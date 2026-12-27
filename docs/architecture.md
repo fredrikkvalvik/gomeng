@@ -39,7 +39,7 @@ Imports only go down these layers. `editor/` is a Go module of its own, so games
 1. A script file calls `script.Register` from `init`. The scripts package has a `Host()` function that returns a `script.Host`.
 2. `engine.Run` loads the scenes and creates a `scripting.Manager`, which gets its first host from the `source`.
 3. For each `Script` component, `Manager.Attach` creates a script instance by name, and sets the fields from the scene. The engine knows it only by ID.
-4. Every tick, `Manager.Reload` polls the source. Unless the game is paused, `game.point` tells the scripts what the mouse does, and `game.step` lets `Manager.Update` start the new scripts, update every script and deliver their messages, and then does what the scripts asked for.
+4. Every tick, `Manager.Reload` polls the source. It loads again when a file changes in one of `filewatch.ScriptDirs`: the scripts, and the game's other packages that they import. The editor builds the game again for changes in all other code. Unless the game is paused, `game.point` tells the scripts what the mouse does, and `game.step` lets `Manager.Update` start the new scripts, update every script and deliver their messages, and then does what the scripts asked for.
 
 ### Messages
 
@@ -75,7 +75,7 @@ Both are in `script/time.go` and belong to one script instance. `Host.Update` mo
 
 ## Scenes
 
-- A `Scene` holds entities in order. An entity has a fixed random ID, a name, a `Transform` relative to its parent, and components. The `Layer` in the transform adds up along the parents, and `Hidden` counts for everything below. The `Tint`s of an entity and its parents are multiplied. None of these is part of its matrix.
+- A `Scene` holds entities in order. An entity has a fixed random ID, a name, a `Transform` relative to its parent, and components. The `Layer` in the transform adds up along the parents, and `Hidden` counts for everything below. The `Tint`s of an entity and its parents are multiplied. None of these is part of its matrix. `Groups`, which scripts search with `Context.Group`, count only for the entity itself. They are in the transform because that is what every entity has, and so edits, files and the inspector need nothing extra. Copies share the slice, so never change it in place.
 - A component is a plain struct registered with `scene.Register`, which also gets the values that a new one begins with. The editor offers every registered type. `scene.ComponentsOf[T]` finds them on an entity.
 - `Scene` ⇄ `Document` ⇄ TOML. `Document` is the scene as plain data, which gob can store directly. Checks on the data (IDs, parents, format version) are in `FromDocument`, so every source gets them.
 - What a file holds but this version cannot use gives a warning, stays in an `unknown` field, and is written back on save.

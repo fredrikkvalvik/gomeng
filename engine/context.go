@@ -3,6 +3,7 @@ package engine
 import (
 	"fmt"
 	"log/slog"
+	"slices"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
@@ -119,6 +120,20 @@ func (e scriptEntity) SetDisabled(disabled bool) {
 	buttons[0].Disabled = disabled
 }
 
+func (e scriptEntity) InGroup(group string) bool { return e.entity.Transform.InGroup(group) }
+
+func (e scriptEntity) JoinGroup(group string) {
+	if t := &e.entity.Transform; !t.InGroup(group) {
+		t.Groups = append(slices.Clone(t.Groups), group)
+	}
+}
+
+func (e scriptEntity) LeaveGroup(group string) {
+	if t := &e.entity.Transform; t.InGroup(group) {
+		t.Groups = slices.DeleteFunc(slices.Clone(t.Groups), func(other string) bool { return other == group })
+	}
+}
+
 // warnOnce warns about something that would otherwise be said on every update.
 func (g *game) warnOnce(problem string, e *scene.Entity) {
 	if key := e.ID() + problem; !g.warned[key] {
@@ -150,22 +165,31 @@ func (c scriptContext) Entity(id string) (api.Entity, bool) {
 }
 
 func (c scriptContext) Find(name string) (api.Entity, bool) {
-	return c.game.forScripts(c.game.find(func(e *scene.Entity) bool { return e.Name == name }))
+	var found *scene.Entity
+	for _, w := range c.game.searched() {
+		for _, e := range w.scene.Entities() {
+			if e.Name != name {
+				continue
+			}
+			if found != nil {
+				c.game.warnOnce(fmt.Sprintf("a script looks for the one %q, but there are several", name), found)
+				return c.game.forScripts(found)
+			}
+			found = e
+		}
+		if found != nil {
+			break // one in the current scene stands in for one in the global scene
+		}
+	}
+	return c.game.forScripts(found)
 }
 
 func (c scriptContext) FindAll(name string) []api.Entity {
-	var all []api.Entity
-	for _, w := range []*world{c.game.current, c.game.global} {
-		if w == nil {
-			continue
-		}
-		for _, e := range w.scene.Entities() {
-			if e.Name == name {
-				all = append(all, scriptEntity{e, c.game})
-			}
-		}
-	}
-	return all
+	return c.game.all(func(e *scene.Entity) bool { return e.Name == name })
+}
+
+func (c scriptContext) Group(group string) []api.Entity {
+	return c.game.all(func(e *scene.Entity) bool { return e.Transform.InGroup(group) })
 }
 
 func (c scriptContext) KeyHeld(key api.Key) bool {

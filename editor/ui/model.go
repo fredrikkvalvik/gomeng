@@ -284,8 +284,8 @@ func (m *model) showEntity() []row {
 	}
 	var rows []row
 	folded := false // the part that is being added
-	show := func(key, name string, v api.Value, change func(api.Value) scene.Edit) {
-		r := row{kind: kindOf(v), label: name}
+	show := func(key, name string, kind rowKind, v api.Value, change func(api.Value) scene.Edit) {
+		r := row{kind: kind, label: name}
 		if m.readOnly {
 			r.kind = readOnlyRow
 		}
@@ -302,7 +302,11 @@ func (m *model) showEntity() []row {
 		}
 	}
 	add := func(component int, name string, v api.Value) {
-		show(fmt.Sprintf("%s/%d/%s", state.ID, component, name), name, v, func(v api.Value) scene.Edit {
+		kind := kindOf(v)
+		if component == scene.TransformIndex && name == "Groups" {
+			kind = wordsRow // an empty list does not say what goes in it
+		}
+		show(fmt.Sprintf("%s/%d/%s", state.ID, component, name), name, kind, v, func(v api.Value) scene.Edit {
 			return scene.SetField{Entity: state.ID, Component: component, Field: name, Value: v}
 		})
 	}
@@ -311,7 +315,7 @@ func (m *model) showEntity() []row {
 		rows = append(rows, row{kind: headerRow, label: label, folded: folded, readOnly: m.readOnly, entity: state.ID, component: component, key: fmt.Sprintf("%s/%d", state.ID, component)})
 	}
 
-	show(state.ID+"/name", "Name", api.Value{Kind: api.KindString, String: m.name}, func(v api.Value) scene.Edit {
+	show(state.ID+"/name", "Name", stringRow, api.Value{Kind: api.KindString, String: m.name}, func(v api.Value) scene.Edit {
 		return scene.Rename{Entity: state.ID, Name: v.String}
 	})
 	header(scene.TransformIndex, "Transform")
@@ -329,11 +333,11 @@ func (m *model) showEntity() []row {
 			for _, f := range c.Fields {
 				switch {
 				case f.Name == "Rows":
-					show(key+"/Rows", "Size", sizeOf(tiles), resize(state.ID, i))
+					show(key+"/Rows", "Size", kindOf(sizeOf(tiles)), sizeOf(tiles), resize(state.ID, i))
 				case f.Name == "Groups" && m.brush != nil && m.brush.component == i:
 					b := *m.brush
 					groups := api.Value{Kind: api.KindString, String: groupsOf(tiles, b.tile)}
-					show(fmt.Sprintf("%s/Groups/%d", key, b.tile), "Groups", groups, m.regroupEdit(b))
+					show(fmt.Sprintf("%s/Groups/%d", key, b.tile), "Groups", stringRow, groups, m.regroupEdit(b))
 				default:
 					add(i, f.Name, f.Value)
 				}

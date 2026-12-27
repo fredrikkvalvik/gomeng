@@ -401,10 +401,7 @@ func (g *game) Entity(id string) *scene.Entity {
 // find returns the first entity that is right, or nil. The current scene comes
 // before the global one.
 func (g *game) find(right func(*scene.Entity) bool) *scene.Entity {
-	for _, w := range []*world{g.current, g.global} {
-		if w == nil {
-			continue
-		}
+	for _, w := range g.searched() {
 		for _, e := range w.scene.Entities() {
 			if right(e) {
 				return e
@@ -412,4 +409,22 @@ func (g *game) find(right func(*scene.Entity) bool) *scene.Entity {
 		}
 	}
 	return nil
+}
+
+// all returns all entities that are right, as scripts see them.
+func (g *game) all(right func(*scene.Entity) bool) []api.Entity {
+	var all []api.Entity
+	for _, w := range g.searched() {
+		for _, e := range w.scene.Entities() {
+			if right(e) {
+				all = append(all, scriptEntity{e, g})
+			}
+		}
+	}
+	return all
+}
+
+// searched returns the worlds in the order in which they are searched.
+func (g *game) searched() []*world {
+	return slices.DeleteFunc([]*world{g.current, g.global}, func(w *world) bool { return w == nil })
 }

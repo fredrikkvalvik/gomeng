@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -44,6 +45,31 @@ func TestFindAll(t *testing.T) {
 	h.g.Entity("b").Name, h.g.Entity("c").Name = name, "Other"
 	h.g.step(1. / 60)
 	assert.EqualValues(t, 1, field(t, h.g, h.g.Entity("a"), "Others").Int)
+}
+
+func TestGroups(t *testing.T) {
+	logs := logged(t)
+	h := newHand(t, touchable("a", "Typist", 50, 50), touchable("b", "Feeler", 60, 50), touchable("c", "Feeler", 70, 50))
+	h.g.Entity("b").Transform.Groups = []string{"flying", "enemy"}
+	h.sets("a", "Group", textValue("enemy"))
+	h.sets("a", "Join", api.Value{Kind: api.KindBool, Bool: true})
+	found := func() int64 {
+		h.g.step(1. / 60)
+		return field(t, h.g, h.g.Entity("a"), "Found").Int
+	}
+	assert.EqualValues(t, 2, found())
+	assert.EqualValues(t, 2, found(), "it joins only once")
+	h.sets("a", "Join", api.Value{Kind: api.KindBool})
+	assert.EqualValues(t, 1, found())
+	assert.Empty(t, h.g.Entity("a").Transform.Groups)
+
+	h.g.Entity("b").Name = "Twin"
+	found()
+	assert.Empty(t, logs.String())
+	h.g.Entity("c").Name = "Twin"
+	found()
+	found()
+	assert.Equal(t, 1, strings.Count(logs.String(), "there are several"), logs.String())
 }
 
 func TestKeyNames(t *testing.T) {

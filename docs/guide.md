@@ -187,7 +187,7 @@ ctx.Destroy(ctx.ID())
 
 Every entity has an **ID**, a short text that never changes. `Spawn` returns the ID of the copy. The copy can also move along with another entity: `ctx.SpawnUnder` takes the ID of its parent first.
 
-With an ID, `ctx.Entity` gives you the entity itself, so that you can read or change its position, rotation, scale, layer, tint and text, or hide it. `ctx.Find` looks for one by its name, `ctx.FindAll` returns all with that name, and `ctx.Child` does so among those that move with an entity. `ctx.Entity`, `ctx.Find` and `ctx.Child` also say if they found anything, because an enemy can be gone from one moment to the next:
+With an ID, `ctx.Entity` gives you the entity itself, so that you can read or change its position, rotation, scale, layer, tint and text, or hide it. `ctx.Find` looks for the one with a name, and `ctx.Child` does so among those that move with an entity. For things there are many of, such as enemies, give them a **group**: write `enemy` in `Groups` at the top of the inspector, with commas between if there are several. `ctx.Group("enemy")` then returns all of them. Scripts can also use `JoinGroup`, `LeaveGroup` and `InGroup`. `ctx.Entity`, `ctx.Find` and `ctx.Child` also say if they found anything, because an enemy can be gone from one moment to the next:
 
 ```go
 target, ok := ctx.Entity(s.Target)
@@ -880,7 +880,7 @@ In the version you give to players, the same files are compiled into the program
 
 ### Changing code without starting over
 
-When you save a script, the engine loads all the scripts into a fresh interpreter in the background. If that works, it asks each running script for its settings and its saved state, hands them to the new version, and carries on from there. If it fails, the old scripts never notice.
+When you save a script, or a file in another package of your game that the scripts import, the engine loads all the scripts into a fresh interpreter in the background. If that works, it asks each running script for its settings and its saved state, hands them to the new version, and carries on from there. If it fails, the old scripts never notice.
 
 Other Go code has to be compiled, so the editor builds a whole new game and starts it next to the old one. When the new game is ready, it receives the scene and the state of every script, and the old one closes.
 

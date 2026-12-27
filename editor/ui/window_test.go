@@ -160,6 +160,7 @@ const (
 	layer     = "a/-1/Layer/3/0"
 	hidden    = "a/-1/Hidden/2/on"
 	tint      = "a/-1/Tint/5/0"
+	groups    = "a/-1/Groups/7/0"
 	speed     = "a/0/Speed/4/0"
 	on        = "a/0/On/2/on"
 )
@@ -246,6 +247,24 @@ func TestAnEditCountsOnEnterOrWhenLeavingTheField(t *testing.T) {
 	assert.Equal(t, scene.SetField{Entity: "a", Component: 0, Field: "On", Value: api.Value{Kind: api.KindBool, Bool: true}}, s.r.edits[2])
 }
 
+func TestGroups(t *testing.T) {
+	s := newScreen(t)
+	s.show(view(5))
+	assert.Empty(t, s.widget(groups).Text)
+	s.typeOver(groups, "enemy, flying,")
+	s.ui.KeyDown(fluidui.KeyEnter, false)
+	word := func(s string) api.Value { return api.Value{Kind: api.KindString, String: s} }
+	assert.Equal(t, []scene.Edit{scene.SetField{
+		Entity: "a", Component: scene.TransformIndex, Field: "Groups",
+		Value: api.Value{Kind: api.KindList, List: []api.Value{word("enemy"), word("flying")}},
+	}}, s.r.edits)
+	grouped := view(5)
+	grouped.Selected.Transform.Groups = []string{"enemy", "flying"}
+	s.show(grouped)
+	require.NoError(t, s.ui.Focus(positionX))
+	assert.Equal(t, "enemy, flying", s.widget(groups).Text)
+}
+
 func TestLiveValuesDoNotDisturbTyping(t *testing.T) {
 	s := newScreen(t)
 	s.show(view(5))
@@ -304,7 +323,7 @@ func TestTabSelectsTheNextField(t *testing.T) {
 	s := newScreen(t)
 	s.show(view(5))
 	s.typeOver(positionX, "7")
-	for _, next := range []string{positionY, rotation, scaleX, scaleY, layer, hidden, tint, speed} {
+	for _, next := range []string{positionY, rotation, scaleX, scaleY, layer, hidden, tint, groups, speed} {
 		s.ui.KeyDown(fluidui.KeyTab, false)
 		s.frame()
 		assert.Equal(t, next, s.ui.Focused())
@@ -314,7 +333,7 @@ func TestTabSelectsTheNextField(t *testing.T) {
 	}
 	require.Len(t, s.r.edits, 1, "leaving the first field makes the edit count")
 	s.ui.KeyDown(fluidui.KeyTab, true)
-	assert.Equal(t, tint, s.ui.Focused())
+	assert.Equal(t, groups, s.ui.Focused())
 }
 
 func TestArrowKeysChangeNumbers(t *testing.T) {

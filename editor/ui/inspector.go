@@ -3,6 +3,7 @@ package ui
 import (
 	"fmt"
 	"math"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -25,6 +26,7 @@ const (
 	floatRow
 	stringRow
 	vectorRow
+	wordsRow   // a list of words, written with commas
 	paletteRow // the tiles of a Tilemap
 	addRow     // the menu for a new component
 )
@@ -57,6 +59,10 @@ func kindOf(v api.Value) rowKind {
 		// This is how a Vec2 looks as a Value.
 		if len(v.List) == 2 && v.List[0].Kind == api.KindFloat && v.List[1].Kind == api.KindFloat {
 			return vectorRow
+		}
+		isWord := func(v api.Value) bool { return v.Kind == api.KindString }
+		if len(v.List) > 0 && !slices.ContainsFunc(v.List, func(v api.Value) bool { return !isWord(v) }) {
+			return wordsRow
 		}
 	}
 	return readOnlyRow
@@ -115,6 +121,9 @@ func (f *field) show(v api.Value) {
 func (f *field) textOf(i int) string {
 	if f.kind == vectorRow {
 		return format(f.value.List[i])
+	}
+	if f.kind == wordsRow {
+		return strings.Trim(format(f.value), "[]")
 	}
 	return format(f.value)
 }
@@ -200,6 +209,15 @@ func (f *field) withText(i int, text string) (api.Value, error) {
 		list := append([]api.Value(nil), f.value.List...)
 		list[i] = number
 		return api.Value{Kind: api.KindList, List: list}, nil
+	}
+	if f.kind == wordsRow {
+		list := api.Value{Kind: api.KindList}
+		for word := range strings.SplitSeq(text, ",") {
+			if word = strings.TrimSpace(word); word != "" {
+				list.List = append(list.List, api.Value{Kind: api.KindString, String: word})
+			}
+		}
+		return list, nil
 	}
 	return f.parse(f.value.Kind, text)
 }

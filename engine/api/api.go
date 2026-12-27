@@ -50,6 +50,11 @@ type Entity interface {
 	Disabled() bool
 	SetDisabled(disabled bool)
 
+	// InGroup says if the entity is in a group, such as enemy.
+	InGroup(group string) bool
+	JoinGroup(group string)
+	LeaveGroup(group string)
+
 	// Child returns the first entity with a name that moves with this one, or
 	// false if there is none.
 	Child(name string) (Entity, bool)
@@ -68,11 +73,14 @@ type Context interface {
 
 	// Entity returns the entity with an ID, or false if there is none.
 	Entity(id string) (Entity, bool)
-	// Find returns the first entity with a name, or false if there is none.
+	// Find returns the entity with a name, or false if there is none. It is for
+	// what there is one of. If there are more, it returns the first and warns.
 	Find(name string) (Entity, bool)
 	// FindAll returns all entities with a name. Do not keep them: ask again in the
 	// next update, or keep their IDs.
 	FindAll(name string) []Entity
+	// Group returns all entities in a group. Do not keep them, as with FindAll.
+	Group(group string) []Entity
 
 	// KeyHeld says if a key is down now.
 	KeyHeld(key Key) bool

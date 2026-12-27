@@ -51,6 +51,7 @@ func decodeEntity(keys map[string]any) (EntityData, error) {
 	t.take("layer", &e.Transform.Layer)
 	t.take("hidden", &e.Transform.Hidden)
 	t.take("tint", &e.Transform.Tint)
+	t.take("groups", &e.Transform.Groups)
 	for i, component := range t.tables("component") {
 		ct := tomlTable{keys: component}
 		var c ComponentData

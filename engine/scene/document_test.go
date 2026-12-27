@@ -28,7 +28,7 @@ func sample(t *testing.T) *Scene {
 	s := New()
 	parent, child := s.Add("Parent \"quoted\" \\ \n\x01 æøå"), s.Add("Child")
 	require.NoError(t, child.SetParent(parent))
-	parent.Transform = Transform{Position: api.Vec2{X: 1.5, Y: -2}, Rotation: 45, Scale: api.Vec2{X: 2, Y: 1e30}}
+	parent.Transform = Transform{Position: api.Vec2{X: 1.5, Y: -2}, Rotation: 45, Scale: api.Vec2{X: 2, Y: 1e30}, Layer: -1, Hidden: true, Tint: "#ff0000", Groups: []string{"enemy", "a \"b\""}}
 
 	sprite, err := NewComponent("Sprite")
 	require.NoError(t, err)

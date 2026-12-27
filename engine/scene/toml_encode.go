@@ -41,6 +41,13 @@ func encodeTOML(doc Document) []byte {
 		if e.Transform.Tint != "" {
 			w.field("tint", tomlString(e.Transform.Tint))
 		}
+		if groups := e.Transform.Groups; len(groups) > 0 {
+			list := make([]string, len(groups))
+			for i, group := range groups {
+				list[i] = tomlString(group)
+			}
+			w.field("groups", "["+strings.Join(list, ", ")+"]")
+		}
 		w.fields(e.Unknown)
 		for _, c := range e.Components {
 			w.header("entity.component")
