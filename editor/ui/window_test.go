@@ -1,0 +1,213 @@
+package ui
+
+import (
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+	"github.com/wailsapp/wails/v3/pkg/fluidui"
+
+	"github.com/fredrikkvalvik/gomeng/editor/session"
+	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/scene"
+	"github.com/fredrikkvalvik/gomeng/protocol"
+)
+
+// recorder is a session that only remembers what the window asked for.
+type recorder struct {
+	selected string
+	playing  bool
+	edits    []scene.Edit
+}
+
+func (r *recorder) Select(id string)           { r.selected = id }
+func (r *recorder) SetPlaying(playing bool)    { r.playing = playing }
+func (r *recorder) Edit(edit scene.Edit) error { r.edits = append(r.edits, edit); return nil }
+
+// screen is the editor's content in a UI without a window.
+type screen struct {
+	t  *testing.T
+	ui *fluidui.UI
+	m  *model
+	r  *recorder
+}
+
+func newScreen(t *testing.T) *screen {
+	t.Helper()
+	s := &screen{t: t, ui: fluidui.NewUI(), m: newModel(), r: &recorder{}}
+	s.m.connect(s.r)
+	require.NoError(t, s.ui.AddTree(content(s.m)))
+	s.frame()
+	return s
+}
+
+// frame lets everything that waits for a frame happen.
+func (s *screen) frame() {
+	s.t.Helper()
+	for range 5 {
+		s.ui.Flush()
+		s.ui.Update(16 * time.Millisecond)
+		require.NoError(s.t, s.ui.Layout(fluidui.Rect{W: 800, H: 600}))
+	}
+}
+
+func (s *screen) show(v session.View) {
+	s.t.Helper()
+	s.m.show(v)
+	s.frame()
+}
+
+func (s *screen) widget(id string) *fluidui.Widget {
+	s.t.Helper()
+	w, ok := s.ui.Lookup(id)
+	require.True(s.t, ok, "no widget %s", id)
+	return w
+}
+
+// press uses a control from the keyboard. Without a window there is no font to
+// measure, so buttons have no size to click on.
+func (s *screen) press(id string) {
+	s.t.Helper()
+	if s.ui.Focus(id) == nil { // it fails for a disabled control
+		s.ui.KeyDown(fluidui.KeySpace, false)
+		s.ui.KeyUp(fluidui.KeySpace, false)
+	}
+	s.frame()
+}
+
+// typeOver replaces the text of a field, without finishing the edit.
+func (s *screen) typeOver(id, text string) {
+	s.t.Helper()
+	require.NoError(s.t, s.ui.Focus(id))
+	require.NoError(s.t, s.ui.KeyDownWithModifiers(fluidui.KeyA, fluidui.Modifiers{Meta: true, Control: true}))
+	for _, r := range text {
+		s.ui.TextInput(string(r))
+		s.frame()
+	}
+}
+
+func float(f float64) api.Value { return api.Value{Kind: api.KindFloat, Float: f} }
+
+// view shows a square at x with one script.
+func view(x float64) session.View {
+	state := &protocol.EntityState{ID: "a", Transform: scene.NewTransform(), Components: []protocol.ComponentState{
+		{Type: "Script", Script: "Mover", Fields: []api.Field{
+			{Name: "Speed", Value: float(2)},
+			{Name: "On", Value: api.Value{Kind: api.KindBool}},
+		}},
+	}}
+	state.Transform.Position = api.Vec2{X: x, Y: 10.12345}
+	return session.View{Phase: session.Running, Entities: []session.Entity{{ID: "a", Name: "Square"}, {ID: "b", Parent: "a", Name: "Child"}}, Selected: state}
+}
+
+// The rows of view, in order.
+const (
+	positionX = "inspector:row:1:first"
+	positionY = "inspector:row:1:second"
+	speed     = "inspector:row:5:first"
+	on        = "inspector:row:6:on"
+)
+
+func TestShowsTheSelectedEntity(t *testing.T) {
+	s := newScreen(t)
+	s.show(view(5))
+	assert.Equal(t, "5", s.widget(positionX).Text)
+	assert.Equal(t, "10.123", s.widget(positionY).Text)
+	assert.Equal(t, "2", s.widget(speed).Text)
+	assert.False(t, s.widget(on).Checked)
+	s.show(view(6))
+	assert.Equal(t, "6", s.widget(positionX).Text)
+
+	s.m.selected.Set("b")
+	assert.Equal(t, "b", s.r.selected)
+}
+
+func TestPlayButton(t *testing.T) {
+	s := newScreen(t)
+	s.press("play")
+	assert.False(t, s.r.playing, "there is no game to play yet")
+	s.show(view(5))
+	s.press("play")
+	assert.True(t, s.r.playing)
+	playing := view(5)
+	playing.Playing = true
+	s.show(playing)
+	assert.Equal(t, "Pause", s.widget("play").Text)
+	s.press("play")
+	assert.False(t, s.r.playing)
+}
+
+func TestAnEditCountsOnEnterOrWhenLeavingTheField(t *testing.T) {
+	speedEdit := func(f float64) scene.Edit {
+		return scene.Edit{Entity: "a", Component: 0, Field: "Speed", Value: float(f)}
+	}
+	s := newScreen(t)
+	s.show(view(5))
+	s.typeOver(speed, "3.5")
+	assert.Empty(t, s.r.edits, "half a number must not reach the game")
+	s.ui.KeyDown(fluidui.KeyEnter, false)
+	assert.Equal(t, []scene.Edit{speedEdit(3.5)}, s.r.edits)
+
+	s.typeOver(speed, "4")
+	require.NoError(t, s.ui.Focus(positionX))
+	assert.Equal(t, []scene.Edit{speedEdit(3.5), speedEdit(4)}, s.r.edits)
+
+	s.press(on)
+	assert.Equal(t, scene.Edit{Entity: "a", Component: 0, Field: "On", Value: api.Value{Kind: api.KindBool, Bool: true}}, s.r.edits[2])
+}
+
+func TestLiveValuesDoNotDisturbTyping(t *testing.T) {
+	s := newScreen(t)
+	s.show(view(5))
+	s.typeOver(positionX, "10")
+	s.show(view(6))
+	s.ui.TextInput("0")
+	s.show(view(7))
+	assert.Equal(t, "100", s.widget(positionX).Text)
+
+	moved := view(8)
+	moved.Selected.Transform.Position.Y = 20.98765
+	s.show(moved)
+	s.ui.KeyDown(fluidui.KeyEnter, false)
+	require.Len(t, s.r.edits, 1)
+	assert.Equal(t, []api.Value{float(100), float(20.98765)}, s.r.edits[0].Value.List, "Y must be the newest, unrounded")
+
+	require.NoError(t, s.ui.Focus(speed))
+	s.show(view(9))
+	assert.Equal(t, "9", s.widget(positionX).Text, "live again after leaving the field")
+	assert.Len(t, s.r.edits, 1)
+}
+
+func TestBadTextIsReportedAndReverted(t *testing.T) {
+	s := newScreen(t)
+	s.show(view(5))
+	s.typeOver(speed, "fast")
+	require.NoError(t, s.ui.Focus(positionX))
+	s.frame()
+	assert.Empty(t, s.r.edits)
+	assert.Contains(t, s.m.problem.Get(), "Speed must be a number")
+	assert.Equal(t, "2", s.widget(speed).Text)
+}
+
+func TestVisitingAFieldChangesNothing(t *testing.T) {
+	s := newScreen(t)
+	s.show(view(5))
+	require.NoError(t, s.ui.Focus(positionY)) // shows a rounded number
+	require.NoError(t, s.ui.Focus(speed))
+	assert.Empty(t, s.r.edits)
+}
+
+func TestFormat(t *testing.T) {
+	for want, v := range map[string]api.Value{
+		"0":            float(0),
+		"437.282":      float(437.2819),
+		"0.00001235":   float(0.0000123456),
+		"-2.5":         float(-2.5),
+		"1000000":      float(1e6),
+		"[1, a]":       {Kind: api.KindList, List: []api.Value{{Kind: api.KindInt, Int: 1}, {Kind: api.KindString, String: "a"}}},
+		"{Name: true}": {Kind: api.KindStruct, Fields: []api.Field{{Name: "Name", Value: api.Value{Kind: api.KindBool, Bool: true}}}},
+	} {
+		assert.Equal(t, want, format(v))
+	}
+}

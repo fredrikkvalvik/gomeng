@@ -18,4 +18,8 @@
 
 ## Outcome
 
-In progress.
+Built 2026-12-27, waiting for the owner's review.
+
+- FluidUI does what the editor needs. One surprise: `BindValue` protects a text while it is typed in, but the next key starts over from the newest bound value. So `editor/ui` holds live values back itself while a field has focus.
+- An edit counts on Enter or when leaving the field, not on every key, so half a number never reaches the game.
+- Driven with real input events against the real game: select, play, change `Radius` while moving, pause, and kill the game. All worked.

@@ -14,9 +14,11 @@ How the code works now. The reasons are in [decisions.md](decisions.md).
 | `protocol` | Messages between the editor and a running game | `api`, `scene` |
 | `engine/editorlink` | The game's side of the connection to the editor | `api`, `scene`, `protocol` |
 | `engine` | What a game's `main` imports: window, loop, images, drawing | all of the above, Ebitengine |
+| `editor/session` | The editor without its window: runs the game, holds the scene | `api`, `value`, `scene`, `protocol` |
+| `editor/ui` | The editor's window | `editor/session`, `api`, `value`, `scene`, `protocol`, FluidUI |
 | `examples/*` | Sample games, laid out like real ones | `engine`, `engine/api`, `engine/script` |
 
-Imports only go down these layers. Only `engine/scripting` knows Yaegi, only `engine/scene` knows TOML, and only `engine` knows Ebitengine. `scene` and `scripting` do not know each other; `engine` connects them.
+Imports only go down these layers. `editor/` is a Go module of its own, so games do not depend on Wails; it uses the engine next to it through a `replace`. Only `editor/ui` knows FluidUI. Only `engine/scripting` knows Yaegi, only `engine/scene` knows TOML, and only `engine` knows Ebitengine. `scene` and `scripting` do not know each other; `engine` connects them.
 
 ## Two modes
 
@@ -64,3 +66,11 @@ Imports only go down these layers. Only `engine/scripting` knows Yaegi, only `en
 4. A `scene.Edit` names an entity, a component by index and a field. `Scene.Apply` makes it in both the editor's scene and the game's; `game.Apply` also passes it on to the running script or loads the new image.
 5. The game sends the selected entity's `EntityState` ten times a second, with script fields read from the script itself.
 6. When the connection is lost, the game quits.
+
+## The editor
+
+- `session.Session` runs one game once: build, listen, launch, accept one connection, talk until it is lost. Every change calls `changed` with a complete `View`, one at a time and in order.
+- The session's scene is the one the game sent, plus the user's edits. `View.Selected` is the game's live state, or comes from the session's scene when there is none.
+- `ui.model` turns a `View` into FluidUI properties, and the widgets follow those. User actions go straight to the session.
+- The inspector is a list of `row`s, which say only what kind of control to show. The values are in a `field` with the same key, so rows are rebuilt only when the entity's shape changes. `kindOf` picks the control for an `api.Value`.
+- While a text has focus, its `field` holds back live values.

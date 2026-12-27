@@ -12,17 +12,23 @@ description = "Run the mover example with scripts compiled in"
 dir = "examples/mover"
 run = "go run ."
 
+[tasks.editor]
+description = "Open the editor on the mover example"
+dir = "editor"
+run = "go run . ../examples/mover"
+
 [tasks.lint]
 description = "Check formatting and run go vet in both modes"
 run = [
   'files=$(gofmt -l .); if [ -n "$files" ]; then echo "not formatted: $files"; exit 1; fi',
   "go vet ./...",
   "go vet -tags dev ./...",
+  "go -C editor vet ./...",
 ]
 
 [tasks.test]
-description = "Fast tests in both modes"
-depends = ["test:dev", "test:release"]
+description = "Fast tests of the engine in both modes and of the editor"
+depends = ["test:dev", "test:release", "test:editor"]
 
 [tasks."test:dev"]
 description = "Fast tests with interpreted scripts"
@@ -32,9 +38,14 @@ run = "go test -short -tags dev ./..."
 description = "Fast tests with compiled scripts"
 run = "go test -short ./..."
 
+[tasks."test:editor"]
+description = "Fast tests of the editor"
+dir = "editor"
+run = "go test -short ./..."
+
 [tasks."test:full"]
-description = "Every test in both modes"
-depends = ["test:full:dev", "test:full:release"]
+description = "Every test of the engine in both modes and of the editor"
+depends = ["test:full:dev", "test:full:release", "test:full:editor"]
 
 [tasks."test:full:dev"]
 description = "Every test with interpreted scripts"
@@ -42,6 +53,11 @@ run = "go test -tags dev ./..."
 
 [tasks."test:full:release"]
 description = "Every test with compiled scripts"
+run = "go test ./..."
+
+[tasks."test:full:editor"]
+description = "Every test of the editor, one with the real game"
+dir = "editor"
 run = "go test ./..."
 
 [tasks.check]

@@ -26,4 +26,5 @@ Choices made after [the brief](brief.md). Where they differ, this file wins.
 | The editor listens and launches the game, which connects back. The port takes one connection per launch, and there is no token. | The editor can pick a free port. A single connection avoids mix-ups; a token would add little on one machine. |
 | An edit changes both the editor's copy of the scene and the running game. | Edits are not lost when the game stops, and what scripts do never ends up in the scene file. |
 | With an editor, the game process always runs and starts paused. | The game draws the scene for the editor, so there is one renderer. |
+| An edit in the inspector counts on Enter or when leaving the field. | Half a number or path should never reach the game. |
 | The editor is its own Go module in this repository. | Games should not depend on Wails. |

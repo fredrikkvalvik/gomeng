@@ -9,7 +9,6 @@ import (
 	"os"
 	"time"
 
-	"github.com/fredrikkvalvik/gomeng/engine/scene"
 	"github.com/fredrikkvalvik/gomeng/protocol"
 )
 
@@ -121,26 +120,8 @@ func (e *editor) sendState() {
 		return
 	}
 	select {
-	case e.states <- e.stateOf(entity):
+	case e.states <- protocol.StateOf(entity, e.game.ScriptFields):
 		e.lastSent = time.Now()
 	default:
 	}
-}
-
-func (e *editor) stateOf(entity *scene.Entity) protocol.EntityState {
-	state := protocol.EntityState{ID: entity.ID(), Transform: entity.Transform}
-	for _, c := range entity.Components {
-		cs := protocol.ComponentState{Type: c.Type}
-		var err error
-		if script, ok := c.Data.(*scene.Script); ok {
-			cs.Script = script.Name
-			if cs.Fields, err = e.game.ScriptFields(c); err != nil {
-				cs.Fields = script.Fields.Fields // what the scene says is the best we have
-			}
-		} else if cs.Fields, err = c.Fields(); err != nil {
-			slog.Warn("component not shown in the editor", "entity", entity.String(), "error", err)
-		}
-		state.Components = append(state.Components, cs)
-	}
-	return state
 }

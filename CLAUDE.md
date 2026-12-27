@@ -39,6 +39,7 @@ mise provides the tools and runs the tasks. Add new commands as tasks in `mise.t
 |---|---|
 | `mise run dev` | Run the example with live script reload |
 | `mise run release` | Run it with scripts compiled in |
+| `mise run editor` | Open the editor on the example |
 | `mise run check` | Lint and fast tests, once at the end of a change |
 | `mise run check:full` | Lint and every test: at the end of a milestone, after a refactor, or when script loading or reloading changed |
 
