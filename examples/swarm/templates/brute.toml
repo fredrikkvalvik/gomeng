@@ -8,10 +8,8 @@ layer = 2
 
 [[entity.component]]
 type = "Sprite"
-image = "assets/brute.png"
-frameSize = [24.0, 24.0]
-first = 0
+image = ""
+sheet = "brute"
+animation = "walk"
+direction = 0
 frame = 0
-frames = 2
-rate = 4.0
-once = false

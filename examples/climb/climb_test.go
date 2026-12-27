@@ -75,15 +75,15 @@ func (c *climber) at() script.Vec2 {
 	return c.Find("Hero").Position()
 }
 
-// picture is the row of the hero's sheet that shows.
-func (c *climber) picture() int {
+// picture is the animation of the hero that plays.
+func (c *climber) picture() string {
 	sprite, _ := script.Get[script.Sprite](c.Find("Hero"))
-	return sprite.First
+	return sprite.Animation
 }
 
-func (c *climber) stands() bool { return c.picture() == 0 || c.picture() == 2 }
+func (c *climber) stands() bool { return c.picture() == "stand" || c.picture() == "run" }
 
-func (c *climber) dead() bool { return c.picture() == 8 }
+func (c *climber) dead() bool { return c.picture() == "die" }
 
 func (c *climber) tiles() script.Map {
 	tiles, ok := c.Find("Map").Map()
@@ -202,7 +202,7 @@ func (c *climber) hops(x, y int) {
 // springs goes to a spring, and lands somewhere else.
 func (c *climber) springs(spring, x, y int) {
 	c.t.Helper()
-	c.until(fmt.Sprintf("go to the spring at %d", spring), func() bool { return c.picture() == 6 }, func() []script.Key { return c.towards(column(spring)()) })
+	c.until(fmt.Sprintf("go to the spring at %d", spring), func() bool { return c.picture() == "jump" }, func() []script.Key { return c.towards(column(spring)()) })
 	c.until(fmt.Sprintf("fly to %d, %d", x, y), c.stands, func() []script.Key { return c.towards(column(x)()) })
 	c.on(x, y)
 }
@@ -588,7 +588,7 @@ func TestForgivesAJump(t *testing.T) {
 			c.tick("ArrowRight")
 		}
 		c.tick("ArrowRight", "Space")
-		return c.picture() == 6
+		return c.picture() == "jump"
 	}
 	assert.True(t, late(1))
 	assert.True(t, late(4))
@@ -605,7 +605,7 @@ func TestForgivesAJump(t *testing.T) {
 			} else {
 				c.tick()
 			}
-			if c.picture() == 6 {
+			if c.picture() == "jump" {
 				return true
 			}
 			if landing > 40 {

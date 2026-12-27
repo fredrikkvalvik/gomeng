@@ -72,6 +72,7 @@ type game struct {
 	config    Config
 	scripts   *scripting.Manager
 	images    images
+	sheets    sheets
 	fonts     fonts
 	templates map[string]*scene.Template // by name, each loaded once
 	editor    editorlink.Link
@@ -117,6 +118,7 @@ func newGameWith(cfg Config, scripts *scripting.Manager, saves *saves) *game {
 	g := &game{config: cfg, saves: saves, scripts: scripts, images: images{}, fonts: newFonts(cfg.PixelArt), warned: map[string]bool{}, plain: plainFrames{}, sounds: newSounds(), speed: 1, focus: newFocus(), templates: map[string]*scene.Template{}}
 	volume := saves.loadVolume()
 	g.sounds.setVolume(volume.Sounds, volume.Music)
+	scripts.WatchData(g.useSheets)
 	return g
 }
 

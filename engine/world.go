@@ -115,6 +115,9 @@ func (g *game) prepare(w *world, e *scene.Entity) error {
 		return fmt.Errorf("entity %s: tint: %w", e, err)
 	}
 	for _, c := range e.Components {
+		if err := g.fetch(c); err != nil {
+			g.warnOfLack(err, e)
+		}
 		if err := g.check(c); err != nil {
 			return fmt.Errorf("entity %s: %w", e, err)
 		}
@@ -131,13 +134,81 @@ func (g *game) prepare(w *world, e *scene.Entity) error {
 	return nil
 }
 
-// check loads what a component needs, and says what is wrong with it.
-func (g *game) check(c *scene.Component) error {
+// fetch loads the images that a component shows, and says what is not there. An edit
+// or a script that causes this is refused. A scene can have it, because sheets and
+// images change without it; the component then shows nothing there.
+func (g *game) fetch(c *scene.Component) error {
 	switch data := c.Data.(type) {
 	case *scene.Sprite:
-		return g.checkSprite(data)
+		return g.fetchSprite(data)
 	case *scene.Tilemap:
-		return g.checkTilemap(data)
+		return g.fetchTilemap(data)
+	case *scene.Panel:
+		return g.images.loadAll(data.Image)
+	case *scene.Button:
+		return g.images.loadAll(data.Image, data.Pointed, data.Held, data.Off)
+	case *scene.Theme:
+		return g.images.loadAll(data.PanelImage, data.ButtonImage, data.ButtonPointed, data.ButtonHeld, data.ButtonOff)
+	}
+	return nil
+}
+
+// lack is something that is not there for a component.
+type lack struct {
+	entity  *scene.Entity
+	problem error
+}
+
+// lacking returns the components of a world for which something is not there.
+func (g *game) lacking(w *world) map[*scene.Component]lack {
+	lacking := map[*scene.Component]lack{}
+	for _, e := range w.scene.Entities() {
+		for _, c := range e.Components {
+			if err := g.fetch(c); err != nil {
+				lacking[c] = lack{e, err}
+			}
+		}
+	}
+	return lacking
+}
+
+// newLack returns an error if a component lacks something that it did not lack
+// before.
+func (g *game) newLack(w *world, before map[*scene.Component]lack) error {
+	for c, now := range g.lacking(w) {
+		if old, ok := before[c]; !ok || old.problem.Error() != now.problem.Error() {
+			return fmt.Errorf("entity %s: %w", now.entity, now.problem)
+		}
+	}
+	return nil
+}
+
+// lookAgain finds out what everything can show now that images or sheets have
+// changed.
+func (g *game) lookAgain() {
+	g.arranged = false
+	for _, w := range g.worlds() {
+		for _, lack := range g.lacking(w) {
+			g.warnOfLack(lack.problem, lack.entity)
+		}
+	}
+}
+
+// warnOfLack warns about something that is not there, once for all entities that
+// need it.
+func (g *game) warnOfLack(err error, e *scene.Entity) {
+	if problem := err.Error(); !g.warned[problem] {
+		g.warned[problem] = true
+		slog.Warn("something cannot be shown", "entity", e, "error", err)
+	}
+}
+
+// check says what is wrong with a component by itself, and loads its fonts and
+// sounds.
+func (g *game) check(c *scene.Component) error {
+	switch data := c.Data.(type) {
+	case *scene.Tilemap:
+		return data.Check(0, 0)
 	case *scene.Text:
 		return g.fonts.check(data)
 	case *scene.Camera:
@@ -145,19 +216,20 @@ func (g *game) check(c *scene.Component) error {
 			return errors.New("the zoom of a camera must be more than 0")
 		}
 	case *scene.Panel:
-		return g.checkPanel(data)
+		if data.Size.X < 0 || data.Size.Y < 0 {
+			return errors.New("the size of a panel cannot be less than 0")
+		}
+		return checkColors(data.Color, data.Border)
 	case *scene.Button:
 		if data.Size.X < 0 || data.Size.Y < 0 {
 			return errors.New("the size of a button cannot be less than 0")
 		}
-		return errors.Join(g.images.loadAll(data.Image, data.Pointed, data.Held, data.Off), checkColors(data.Color, data.Border))
+		return checkColors(data.Color, data.Border)
 	case *scene.Theme:
 		if data.TextSize < 0 {
 			return errors.New("the text size of a theme cannot be less than 0")
 		}
-		return errors.Join(
-			g.images.loadAll(data.PanelImage, data.ButtonImage, data.ButtonPointed, data.ButtonHeld, data.ButtonOff),
-			checkColors(data.TextColor), g.fonts.load(data.Font), g.sounds.load(data.ButtonSound))
+		return errors.Join(checkColors(data.TextColor), g.fonts.load(data.Font), g.sounds.load(data.ButtonSound))
 	case *scene.Music:
 		return g.checkMusic(data)
 	case *scene.Stack:
@@ -168,13 +240,6 @@ func (g *game) check(c *scene.Component) error {
 		return oneOf("the side of an anchor", data.Side, scene.Sides...)
 	}
 	return nil
-}
-
-func (g *game) checkPanel(p *scene.Panel) error {
-	if p.Size.X < 0 || p.Size.Y < 0 {
-		return errors.New("the size of a panel cannot be less than 0")
-	}
-	return errors.Join(g.images.loadAll(p.Image), checkColors(p.Color, p.Border))
 }
 
 func (g *game) checkMusic(m *scene.Music) error {

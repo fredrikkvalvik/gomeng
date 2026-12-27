@@ -11,10 +11,10 @@ import (
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 )
 
-// checkTilemap loads the image of a map and says what is wrong with it.
-func (g *game) checkTilemap(m *scene.Tilemap) error {
+// fetchTilemap loads the image of a map, and says which tiles are not there.
+func (g *game) fetchTilemap(m *scene.Tilemap) error {
 	if m.Image == "" {
-		return m.Check(0, 0) // it has not been chosen yet
+		return nil // it has not been chosen yet
 	}
 	if err := g.images.load(m.Image); err != nil {
 		return err
@@ -26,7 +26,7 @@ func (g *game) checkTilemap(m *scene.Tilemap) error {
 // tilemapVisual is a map with its corner at the entity.
 type tilemapVisual struct {
 	tiles    *scene.Tilemap
-	sheet    *ebiten.Image // nil if it has not been chosen
+	sheet    *ebiten.Image // nil if it has not been chosen or is not there
 	pixelArt bool
 }
 
@@ -47,7 +47,7 @@ func (v tilemapVisual) draw(target *ebiten.Image, place ebiten.GeoM, tint ebiten
 	}
 	first, last := v.inside(target.Bounds(), place)
 	w, h := int(v.tiles.TileSize.X), int(v.tiles.TileSize.Y)
-	across := v.sheet.Bounds().Dx() / w
+	across := max(v.sheet.Bounds().Dx()/w, 1) // the image may have become too small
 	images := map[int]*ebiten.Image{}
 	for y := first.Y; y <= last.Y; y++ {
 		for x := first.X; x <= last.X; x++ {
@@ -97,7 +97,7 @@ func (m scriptMap) SetTile(at api.Cell, tile int) {
 	err := changed.SetTile(at, tile)
 	if err == nil {
 		sheet := scene.Tilemap{Image: m.Image, TileSize: m.TileSize, Rows: [][]int{{tile}}}
-		err = m.entity.game.checkTilemap(&sheet)
+		err = m.entity.game.fetchTilemap(&sheet)
 	}
 	if err != nil {
 		m.entity.game.warnOnce("tile not changed: "+err.Error(), m.entity.entity)

@@ -11,7 +11,7 @@ func init() {
 type CardKind struct {
 	Name  string
 	Words string // what it does, for the player
-	Look  int    // the frame in assets/things.png
+	Look  int    // the frame in the sheet things
 	Cost  int    // energy
 
 	Tower  script.Ref[TowerKind] // what it becomes on the map; without one, it can be dropped anywhere

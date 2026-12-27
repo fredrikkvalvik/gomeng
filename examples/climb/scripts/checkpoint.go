@@ -21,7 +21,7 @@ func (c *Checkpoint) Reach(ctx script.Context, touched Touched) {
 		return
 	}
 	c.Reached = true
-	show(ctx, 1, 2, 4)
+	show(ctx, "wave")
 	ctx.Play("assets/checkpoint.wav")
 	ctx.Announce(CheckpointReached{At: ctx.Position()})
 }

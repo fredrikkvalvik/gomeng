@@ -25,14 +25,10 @@ func vanish(ctx script.Context, move script.Vec2, seconds float64) {
 	})
 }
 
-// show plays a row of a sprite's sheet. It leaves a row alone that plays
-// already, or that would start over on every update.
-func show(ctx script.Context, first, frames int, rate float64) {
+// show plays an animation of an entity's sheet, unless it plays already.
+func show(ctx script.Context, animation string) {
 	sprite, _ := script.Get[script.Sprite](ctx)
-	if sprite.First == first && sprite.Frames == frames {
-		return
-	}
-	sprite.First, sprite.Frame, sprite.Frames, sprite.Rate = first, 0, frames, rate
+	sprite.Play(animation)
 	script.Set(ctx, sprite)
 }
 

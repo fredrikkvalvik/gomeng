@@ -93,13 +93,11 @@ groups = ["solid"]
 
 [[entity.component]]
 type = "Sprite"
-image = "assets/things.png"
-frameSize = [16.0, 16.0]
-first = 1
-frame = 0
-frames = 0
-rate = 0.0
-once = false
+image = ""
+sheet = "things"
+animation = ""
+direction = 0
+frame = 1
 
 [[entity.component]]
 type = "Script"
@@ -115,13 +113,11 @@ groups = ["solid"]
 
 [[entity.component]]
 type = "Sprite"
-image = "assets/people.png"
-frameSize = [16.0, 16.0]
-first = 0
+image = ""
+sheet = "people"
+animation = "runa"
+direction = 0
 frame = 0
-frames = 2
-rate = 1.5
-once = false
 
 [[entity.component]]
 type = "Script"
@@ -137,13 +133,11 @@ groups = ["solid"]
 
 [[entity.component]]
 type = "Sprite"
-image = "assets/people.png"
-frameSize = [16.0, 16.0]
-first = 4
+image = ""
+sheet = "people"
+animation = "tor"
+direction = 0
 frame = 0
-frames = 2
-rate = 1.5
-once = false
 
 [[entity.component]]
 type = "Script"
@@ -159,13 +153,11 @@ groups = ["solid"]
 
 [[entity.component]]
 type = "Sprite"
-image = "assets/people.png"
-frameSize = [16.0, 16.0]
-first = 6
+image = ""
+sheet = "people"
+animation = "liv"
+direction = 0
 frame = 0
-frames = 2
-rate = 1.5
-once = false
 
 [[entity.component]]
 type = "Script"
@@ -181,13 +173,11 @@ groups = ["solid"]
 
 [[entity.component]]
 type = "Sprite"
-image = "assets/people.png"
-frameSize = [16.0, 16.0]
-first = 8
+image = ""
+sheet = "people"
+animation = "pip"
+direction = 0
 frame = 0
-frames = 2
-rate = 1.5
-once = false
 
 [[entity.component]]
 type = "Script"
@@ -203,13 +193,11 @@ groups = ["solid"]
 
 [[entity.component]]
 type = "Sprite"
-image = "assets/people.png"
-frameSize = [16.0, 16.0]
-first = 2
+image = ""
+sheet = "people"
+animation = "odd"
+direction = 0
 frame = 0
-frames = 2
-rate = 1.5
-once = false
 
 [[entity.component]]
 type = "Script"
@@ -230,13 +218,11 @@ groups = ["solid"]
 
 [[entity.component]]
 type = "Sprite"
-image = "assets/things.png"
-frameSize = [16.0, 16.0]
-first = 5
-frame = 0
-frames = 0
-rate = 0.0
-once = false
+image = ""
+sheet = "things"
+animation = ""
+direction = 0
+frame = 5
 
 [[entity.component]]
 type = "Script"
@@ -257,13 +243,11 @@ groups = ["solid"]
 
 [[entity.component]]
 type = "Sprite"
-image = "assets/people.png"
-frameSize = [16.0, 16.0]
-first = 2
+image = ""
+sheet = "people"
+animation = "odd"
+direction = 0
 frame = 0
-frames = 2
-rate = 1.5
-once = false
 
 [[entity.component]]
 type = "Script"
@@ -284,13 +268,11 @@ groups = ["solid"]
 
 [[entity.component]]
 type = "Sprite"
-image = "assets/things.png"
-frameSize = [16.0, 16.0]
-first = 0
+image = ""
+sheet = "things"
+animation = ""
+direction = 0
 frame = 0
-frames = 0
-rate = 0.0
-once = false
 
 [[entity.component]]
 type = "Script"
@@ -306,13 +288,11 @@ groups = ["solid"]
 
 [[entity.component]]
 type = "Sprite"
-image = "assets/chest.png"
-frameSize = [16.0, 16.0]
-first = 0
+image = ""
+sheet = "chest"
+animation = ""
+direction = 0
 frame = 0
-frames = 0
-rate = 0.0
-once = false
 
 [[entity.component]]
 type = "Script"

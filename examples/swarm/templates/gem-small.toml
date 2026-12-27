@@ -8,10 +8,8 @@ layer = 1
 
 [[entity.component]]
 type = "Sprite"
-image = "assets/gem-small.png"
-frameSize = [8.0, 8.0]
-first = 0
+image = ""
+sheet = "gem-small"
+animation = "shine"
+direction = 0
 frame = 0
-frames = 2
-rate = 2.0
-once = false

@@ -38,6 +38,9 @@ func init() {
 			"PathRules": reflect.TypeFor[api.PathRules](),
 
 			"Sprite":      reflect.TypeFor[api.Sprite](),
+			"Sheet":       reflect.TypeFor[api.Sheet](),
+			"Animation":   reflect.TypeFor[api.Animation](),
+			"SheetRef":    reflect.TypeFor[api.SheetRef](),
 			"Text":        reflect.TypeFor[api.Text](),
 			"Camera":      reflect.TypeFor[api.Camera](),
 			"Fixed":       reflect.TypeFor[api.Fixed](),

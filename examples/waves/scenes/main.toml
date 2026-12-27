@@ -8,12 +8,10 @@ position = [320.0, 260.0]
 [[entity.component]]
 type = "Sprite"
 image = "assets/tower.png"
-frameSize = [0.0, 0.0]
-first = 0
+sheet = ""
+animation = ""
+direction = 0
 frame = 0
-frames = 0
-rate = 0.0
-once = false
 
 [[entity.component]]
 type = "Script"

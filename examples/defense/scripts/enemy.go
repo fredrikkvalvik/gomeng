@@ -43,10 +43,11 @@ func (e *Enemy) Become(ctx script.Context, be BeEnemy) {
 	kind := enemyOf(be.Kind)
 	e.state = enemyState{Kind: be.Kind, Number: be.Number, Way: be.Way, Speed: kind.Speed, Health: kind.Health, Most: kind.Health}
 	sprite, _ := script.Get[script.Sprite](ctx)
-	sprite.Image, sprite.FrameSize = kind.Image, script.Vec2{X: kind.Size, Y: kind.Size}
+	sprite.Sheet = script.SheetRef(kind.Sheet)
 	script.Set(ctx, sprite)
 	if health, ok := ctx.Child("Health"); ok {
-		health.SetPosition(script.Vec2{Y: -(kind.Size/2 + 3) / unitPixels})
+		sheet, _ := kind.Sheet.Get()
+		health.SetPosition(script.Vec2{Y: -(sheet.FrameSize.Y/2 + 3) / unitPixels})
 	}
 }
 

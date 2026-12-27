@@ -1,0 +1,137 @@
+package api
+
+import (
+	"fmt"
+	"image"
+	"reflect"
+)
+
+// SheetTable is the name of the DataTable that every game has its sheets in.
+const SheetTable = "sheets"
+
+// SheetRef is the key of a Sheet, or empty. It is for components, which cannot
+// have a Ref of package script.
+type SheetRef string
+
+// RefersTo lets the engine know the type of data.
+func (r SheetRef) RefersTo() reflect.Type { return reflect.TypeFor[Sheet]() }
+
+// Sheet is an image with frames of the same size, counted from 0, row by row from
+// the top left. What is left at the right and the bottom, but too small for a
+// frame, does not count. Sheets are data, in data/sheets.toml.
+type Sheet struct {
+	Image string // path of a PNG file in the game's directory
+	// FrameSize is the size of a frame, in pixels. If it is 0 and 0, the whole image
+	// is the only frame.
+	FrameSize  Vec2
+	Offset     Vec2 // where the first frame begins, in pixels
+	Gap        Vec2 // between two frames, in pixels
+	Animations []Animation
+}
+
+// Animation is a row of frames in a Sheet that belong together.
+type Animation struct {
+	Name   string
+	First  int     // the frame of the sheet that it begins with
+	Frames int     // how many there are
+	Rate   float64 // frames per second; 0 to stand still
+	Once   bool    // stay on the last frame instead of starting over
+	// Directions is how many ways it can be seen from. Each has a row of the sheet,
+	// one below the other from First. Which is which is up to the game.
+	Directions int
+}
+
+// Animation returns the animation with a name, or false if there is none.
+func (s *Sheet) Animation(name string) (Animation, bool) {
+	for _, a := range s.Animations {
+		if a.Name == name {
+			return a, true
+		}
+	}
+	return Animation{}, false
+}
+
+// Grid returns how many frames there are beside and below each other in an image of
+// a size, in pixels. If not even one fits, both are 0.
+func (s *Sheet) Grid(size image.Point) (columns, rows int) {
+	frame := s.frameSize(size)
+	columns = fitting(size.X, frame.X, int(s.Offset.X), int(s.Gap.X))
+	rows = fitting(size.Y, frame.Y, int(s.Offset.Y), int(s.Gap.Y))
+	if columns == 0 || rows == 0 {
+		return 0, 0
+	}
+	return columns, rows
+}
+
+// frameSize returns the size of a frame in an image of a size.
+func (s *Sheet) frameSize(size image.Point) image.Point {
+	if s.FrameSize == (Vec2{}) {
+		return size.Sub(image.Pt(int(s.Offset.X), int(s.Offset.Y)))
+	}
+	return image.Pt(int(s.FrameSize.X), int(s.FrameSize.Y))
+}
+
+// fitting returns how many frames fit in one direction of an image.
+func fitting(length, frame, offset, gap int) int {
+	if frame <= 0 || offset < 0 || gap < 0 || frame > length-offset {
+		return 0
+	}
+	return 1 + (length-offset-frame)/(frame+gap)
+}
+
+// Cut returns where a frame is in an image of a size, or false if it is not in it.
+func (s *Sheet) Cut(frame int, size image.Point) (image.Rectangle, bool) {
+	columns, rows := s.Grid(size)
+	if frame < 0 || frame >= columns*rows {
+		return image.Rectangle{}, false
+	}
+	one := s.frameSize(size)
+	corner := image.Pt(
+		int(s.Offset.X)+frame%columns*(one.X+int(s.Gap.X)),
+		int(s.Offset.Y)+frame/columns*(one.Y+int(s.Gap.Y)))
+	return image.Rectangle{Min: corner, Max: corner.Add(one)}, true
+}
+
+// Shown returns the part of an image of a size that a sprite with this sheet shows,
+// or false if that is nothing. A direction that is not there counts as the first,
+// and so does a frame.
+func (s *Sheet) Shown(sprite *Sprite, size image.Point) (image.Rectangle, bool) {
+	columns, rows := s.Grid(size)
+	first, frames := 0, columns*rows
+	if sprite.Animation != "" {
+		a, ok := s.Animation(sprite.Animation)
+		if !ok {
+			return image.Rectangle{}, false
+		}
+		first, frames = a.First, a.Frames
+		if sprite.Direction > 0 && sprite.Direction < a.Directions {
+			first += sprite.Direction * columns
+		}
+	}
+	if sprite.Frame > 0 && sprite.Frame < frames {
+		if part, ok := s.Cut(first+sprite.Frame, size); ok {
+			return part, true
+		}
+	}
+	return s.Cut(first, size)
+}
+
+// Check says which frames are not there that a sprite with this sheet needs, if the
+// image has a size.
+func (s *Sheet) Check(sprite *Sprite, size image.Point) error {
+	columns, rows := s.Grid(size)
+	if columns == 0 {
+		return fmt.Errorf("a frame of %v by %v does not fit in %s, which is %d by %d", s.FrameSize.X, s.FrameSize.Y, s.Image, size.X, size.Y)
+	}
+	first, last := sprite.Frame, sprite.Frame
+	if a, ok := s.Animation(sprite.Animation); ok {
+		first = a.First
+		last = first + max(a.Directions-1, 0)*columns + max(a.Frames-1, 0)
+	}
+	for _, frame := range []int{first, last} {
+		if frame < 0 || frame >= columns*rows {
+			return fmt.Errorf("there is no frame %d in the sheet %q: its frames are 0 to %d", frame, sprite.Sheet, columns*rows-1)
+		}
+	}
+	return nil
+}

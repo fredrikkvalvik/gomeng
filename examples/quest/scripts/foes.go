@@ -1,7 +1,7 @@
 package scripts
 
-// foeKind is a kind of foe. Its pictures are in rows of assets/foes.png and
-// frames of assets/fight-foes.png, in this order.
+// foeKind is a kind of foe. In the cave it is an animation of the sheet foes, and in
+// a fight a frame of the sheet fight-foes, which has them in this order.
 type foeKind struct {
 	Kind    string
 	Name    string

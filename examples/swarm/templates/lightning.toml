@@ -8,13 +8,11 @@ layer = 5
 
 [[entity.component]]
 type = "Sprite"
-image = "assets/lightning.png"
-frameSize = [24.0, 72.0]
-first = 0
+image = ""
+sheet = "lightning"
+animation = "strike"
+direction = 0
 frame = 0
-frames = 3
-rate = 12.0
-once = true
 
 [[entity.component]]
 type = "Script"

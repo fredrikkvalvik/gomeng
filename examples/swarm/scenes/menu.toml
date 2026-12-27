@@ -32,13 +32,11 @@ position = [2.125, 2.5]
 
 [[entity.component]]
 type = "Sprite"
-image = "assets/blob.png"
-frameSize = [16.0, 16.0]
-first = 0
+image = ""
+sheet = "blob"
+animation = "walk"
+direction = 0
 frame = 0
-frames = 2
-rate = 4.0
-once = false
 
 [[entity]]
 id = "tta6r3"
@@ -47,13 +45,11 @@ position = [3.875, 8.0]
 
 [[entity.component]]
 type = "Sprite"
-image = "assets/blob.png"
-frameSize = [16.0, 16.0]
-first = 0
+image = ""
+sheet = "blob"
+animation = "walk"
+direction = 0
 frame = 0
-frames = 2
-rate = 4.0
-once = false
 
 [[entity]]
 id = "fwa34e"
@@ -62,13 +58,11 @@ position = [5.25, 1.875]
 
 [[entity.component]]
 type = "Sprite"
-image = "assets/bat.png"
-frameSize = [16.0, 16.0]
-first = 0
+image = ""
+sheet = "bat"
+animation = "parade"
+direction = 0
 frame = 0
-frames = 2
-rate = 4.0
-once = false
 
 [[entity]]
 id = "fesw2d"
@@ -77,13 +71,11 @@ position = [15.375, 2.125]
 
 [[entity.component]]
 type = "Sprite"
-image = "assets/bat.png"
-frameSize = [16.0, 16.0]
-first = 0
+image = ""
+sheet = "bat"
+animation = "parade"
+direction = 0
 frame = 0
-frames = 2
-rate = 4.0
-once = false
 
 [[entity]]
 id = "ubmytt"
@@ -92,13 +84,11 @@ position = [2.5, 5.5]
 
 [[entity.component]]
 type = "Sprite"
-image = "assets/skull.png"
-frameSize = [16.0, 16.0]
-first = 0
+image = ""
+sheet = "skull"
+animation = "parade"
+direction = 0
 frame = 0
-frames = 2
-rate = 4.0
-once = false
 
 [[entity]]
 id = "us43d7"
@@ -107,13 +97,11 @@ position = [17.25, 8.0]
 
 [[entity.component]]
 type = "Sprite"
-image = "assets/skull.png"
-frameSize = [16.0, 16.0]
-first = 0
+image = ""
+sheet = "skull"
+animation = "parade"
+direction = 0
 frame = 0
-frames = 2
-rate = 4.0
-once = false
 
 [[entity]]
 id = "ubhgjb"
@@ -122,13 +110,11 @@ position = [17.75, 4.375]
 
 [[entity.component]]
 type = "Sprite"
-image = "assets/spitter.png"
-frameSize = [16.0, 16.0]
-first = 0
+image = ""
+sheet = "spitter"
+animation = "parade"
+direction = 0
 frame = 0
-frames = 2
-rate = 4.0
-once = false
 
 [[entity]]
 id = "3dtrua"
@@ -137,13 +123,11 @@ position = [15.0, 9.375]
 
 [[entity.component]]
 type = "Sprite"
-image = "assets/blob.png"
-frameSize = [16.0, 16.0]
-first = 0
+image = ""
+sheet = "blob"
+animation = "walk"
+direction = 0
 frame = 0
-frames = 2
-rate = 4.0
-once = false
 
 [[entity]]
 id = "378crm"
@@ -152,13 +136,11 @@ position = [1.875, 9.125]
 
 [[entity.component]]
 type = "Sprite"
-image = "assets/brute.png"
-frameSize = [24.0, 24.0]
-first = 0
+image = ""
+sheet = "brute"
+animation = "parade"
+direction = 0
 frame = 0
-frames = 2
-rate = 3.0
-once = false
 
 [[entity]]
 id = "wtwtgz"
@@ -167,13 +149,11 @@ position = [16.375, 6.125]
 
 [[entity.component]]
 type = "Sprite"
-image = "assets/reaper.png"
-frameSize = [32.0, 32.0]
-first = 0
+image = ""
+sheet = "reaper"
+animation = "parade"
+direction = 0
 frame = 0
-frames = 2
-rate = 3.0
-once = false
 
 [[entity]]
 id = "jrtu4s"
@@ -182,13 +162,11 @@ position = [18.75, 1.5]
 
 [[entity.component]]
 type = "Sprite"
-image = "assets/tiles.png"
-frameSize = [16.0, 16.0]
-first = 0
+image = ""
+sheet = "tiles"
+animation = ""
+direction = 0
 frame = 6
-frames = 0
-rate = 0.0
-once = false
 
 [[entity]]
 id = "t9hzt7"
@@ -197,13 +175,11 @@ position = [0.875, 1.125]
 
 [[entity.component]]
 type = "Sprite"
-image = "assets/tiles.png"
-frameSize = [16.0, 16.0]
-first = 0
+image = ""
+sheet = "tiles"
+animation = ""
+direction = 0
 frame = 6
-frames = 0
-rate = 0.0
-once = false
 
 [[entity]]
 id = "798j8u"
@@ -212,13 +188,11 @@ position = [5.25, 10.0]
 
 [[entity.component]]
 type = "Sprite"
-image = "assets/tiles.png"
-frameSize = [16.0, 16.0]
-first = 0
+image = ""
+sheet = "tiles"
+animation = ""
+direction = 0
 frame = 7
-frames = 0
-rate = 0.0
-once = false
 
 [[entity]]
 id = "79g5re"
@@ -277,13 +251,11 @@ position = [0.0, 0.0]
 
 [[entity.component]]
 type = "Sprite"
-image = "assets/hero.png"
-frameSize = [16.0, 16.0]
-first = 0
+image = ""
+sheet = "hero"
+animation = "parade"
+direction = 0
 frame = 0
-frames = 4
-rate = 8.0
-once = false
 
 [[entity]]
 id = "k4d73e"

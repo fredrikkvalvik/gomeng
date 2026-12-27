@@ -2,6 +2,7 @@ package scripts
 
 import (
 	"math"
+	"strings"
 
 	"github.com/fredrikkvalvik/gomeng/engine/script"
 )
@@ -78,12 +79,12 @@ func (h *Hero) way(ctx script.Context) script.Vec2 {
 
 // show lets the body walk or stand, and flash and blink after a hit.
 func (h *Hero) show(body script.Entity, walks bool, dt float64) {
-	rate := 0.
+	animation := "stand"
 	if walks {
-		rate = 9
+		animation = "walk"
 	}
-	if sprite, _ := script.Get[script.Sprite](body); sprite.Rate != rate {
-		sprite.Rate, sprite.Frame = rate, 0
+	if sprite, _ := script.Get[script.Sprite](body); strings.TrimSuffix(sprite.Animation, inWhite) != animation {
+		sprite.Play(animation)
 		script.Set(body, sprite)
 	}
 	if h.state.Left <= 0 {

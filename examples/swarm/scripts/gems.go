@@ -75,7 +75,7 @@ func (g *Gems) reuse(ctx script.Context, beaten Beaten) bool {
 		d.At, d.Worth = beaten.At, d.Worth+beaten.Worth
 		e.SetPosition(d.At)
 		sprite, _ := script.Get[script.Sprite](e)
-		sprite.Image = "assets/" + templateFor(d.Worth) + ".png"
+		sprite.Sheet = script.SheetRef(templateFor(d.Worth))
 		script.Set(e, sprite)
 		g.state.Drops = append(append(g.state.Drops[:i], g.state.Drops[i+1:]...), d)
 		return true
@@ -88,7 +88,7 @@ func (g *Gems) add(ctx script.Context, template string, d drop) {
 	g.state.Drops = append(g.state.Drops, d)
 }
 
-// templateFor returns the template of a gem, which has the name of its image.
+// templateFor returns the template of a gem, which has the name of its sheet.
 func templateFor(worth int) string {
 	switch {
 	case worth >= 10:

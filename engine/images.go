@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"errors"
 	"fmt"
 	"image"
 	_ "image/png" // the only image format games use
@@ -12,17 +13,16 @@ import (
 // images holds the images of a game by path, each loaded once.
 type images map[string]*ebiten.Image
 
-// loadAll loads images. Empty paths have not been chosen yet.
+// loadAll loads images, also after one that is not there. Empty paths have not been
+// chosen yet.
 func (im images) loadAll(paths ...string) error {
+	var problems []error
 	for _, path := range paths {
-		if path == "" {
-			continue
-		}
-		if err := im.load(path); err != nil {
-			return err
+		if path != "" {
+			problems = append(problems, im.load(path))
 		}
 	}
-	return nil
+	return errors.Join(problems...)
 }
 
 // load makes sure the image at path is there.

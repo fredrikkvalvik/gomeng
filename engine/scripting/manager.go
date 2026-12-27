@@ -26,6 +26,7 @@ type Manager struct {
 	hasData     bool            // there is none before FollowData or SetData
 	follows     bool            // the data is what the files have
 	dataProblem string          // why the newest data is not in use
+	watcher     func([]api.DataTable)
 }
 
 // attachment is one script on one entity.
@@ -66,14 +67,14 @@ func NewManager(dir string, compiled Host) (*Manager, error) {
 	return m, nil
 }
 
-// feed gives a host the data.
+// feed gives a host the data, and finds out what types the host has.
 func (m *Manager) feed(host Host) error {
 	types, err := host.Types()
 	if err != nil {
 		return err
 	}
 	if m.hasData {
-		if err := host.LoadData(m.data); err != nil {
+		if err := m.give(host); err != nil {
 			return fmt.Errorf("load data: %w", err)
 		}
 	}
@@ -85,6 +86,21 @@ func (m *Manager) feed(host Host) error {
 	}
 	return nil
 }
+
+// give lets a host load the data.
+func (m *Manager) give(host Host) error {
+	if err := host.LoadData(m.data); err != nil {
+		return err
+	}
+	if m.watcher != nil {
+		m.watcher(m.data)
+	}
+	return nil
+}
+
+// WatchData calls watcher with the data whenever the scripts get it, which is after
+// every change. It replaces the watcher from before.
+func (m *Manager) WatchData(watcher func([]api.DataTable)) { m.watcher = watcher }
 
 // Types describes the types of data and the fields of the scripts. The result is
 // another one whenever the scripts are.
@@ -120,7 +136,7 @@ func (m *Manager) EditData(edit data.Edit) error {
 
 // LoadData gives the scripts their data again. Compiled scripts are the same for
 // every game in a process, as in tests, so each game does so when it starts.
-func (m *Manager) LoadData() error { return m.host.LoadData(m.data) }
+func (m *Manager) LoadData() error { return m.give(m.host) }
 
 // Attach creates the named script for the entity behind ctx and sets its
 // fields. The script starts at the next Begin or Update. The other methods know it by

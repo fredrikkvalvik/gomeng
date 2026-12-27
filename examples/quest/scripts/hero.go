@@ -14,7 +14,7 @@ func init() {
 // heroName is the name of the hero's entity.
 const heroName = "Hero"
 
-// The rows of the hero's sheet. Each has four frames.
+// The directions of the animations in the hero's sheet.
 const (
 	facingDown = iota
 	facingUp
@@ -101,14 +101,13 @@ func (h *Hero) animate(ctx script.Context, way script.Vec2) {
 		h.Facing = facingUp
 	}
 	sprite, _ := script.Get[script.Sprite](ctx)
-	frames := 4
+	sprite.Direction = h.Facing
 	if way == (script.Vec2{}) {
-		frames = 1
+		sprite.Play("stand")
+	} else {
+		sprite.Play("walk")
 	}
-	if first := 4 * h.Facing; sprite.First != first || sprite.Frames != frames {
-		sprite.First, sprite.Frames, sprite.Frame = first, frames, 0
-		script.Set(ctx, sprite)
-	}
+	script.Set(ctx, sprite)
 }
 
 // lookAhead finds what the hero could use, and shows a sign above it.

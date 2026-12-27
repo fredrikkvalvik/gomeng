@@ -3,7 +3,7 @@ package scripts
 import "github.com/fredrikkvalvik/gomeng/engine/script"
 
 func init() {
-	script.RegisterData("enemies", func() EnemyKind { return EnemyKind{Size: 16, Health: 10, Speed: 1, Hurts: 1} })
+	script.RegisterData("enemies", func() EnemyKind { return EnemyKind{Health: 10, Speed: 1, Hurts: 1} })
 }
 
 // EnemyKind is everything there is to know about a kind of enemy. They are in
@@ -11,8 +11,7 @@ func init() {
 type EnemyKind struct {
 	Name   string
 	Plural string
-	Image  string  // four frames of a walk
-	Size   float64 // of a frame, in pixels
+	Sheet  script.Ref[script.Sheet] // with an animation that is called walk
 	Health int
 	Speed  float64 // units per second
 	Hurts  int     // the lives it takes when it gets to the castle

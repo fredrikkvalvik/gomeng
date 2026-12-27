@@ -2,7 +2,6 @@ package engine
 
 import (
 	"cmp"
-	"image"
 	"iter"
 	"slices"
 
@@ -28,8 +27,8 @@ type visual interface {
 func (g *game) visualOf(e *scene.Entity, c *scene.Component) visual {
 	switch data := c.Data.(type) {
 	case *scene.Sprite:
-		if img := g.images[data.Image]; img != nil {
-			return spriteVisual{frameOf(img, data), g.config.PixelArt}
+		if img := g.imageOf(data); img != nil {
+			return spriteVisual{img, g.config.PixelArt}
 		}
 	case *scene.Tilemap:
 		return tilemapVisual{data, g.images[data.Image], g.config.PixelArt}
@@ -45,47 +44,6 @@ func (g *game) visualOf(e *scene.Entity, c *scene.Component) visual {
 		return g.buttonVisual(e, data)
 	}
 	return nil
-}
-
-// frameOf returns the part of a sheet that a sprite shows.
-func frameOf(sheet *ebiten.Image, s *scene.Sprite) *ebiten.Image {
-	w, h := int(s.FrameSize.X), int(s.FrameSize.Y)
-	if w <= 0 || h <= 0 {
-		return sheet
-	}
-	columns, frame := max(sheet.Bounds().Dx()/w, 1), s.First+s.Frame
-	corner := image.Pt(frame%columns*w, frame/columns*h)
-	return sheet.SubImage(image.Rectangle{Min: corner, Max: corner.Add(image.Pt(w, h))}).(*ebiten.Image)
-}
-
-// checkSprite loads the image of a sprite and says what is wrong with it.
-func (g *game) checkSprite(s *scene.Sprite) error {
-	if s.Image == "" {
-		return nil // it has not been chosen yet
-	}
-	if err := g.images.load(s.Image); err != nil {
-		return err
-	}
-	size := g.images[s.Image].Bounds().Size()
-	return s.Check(size.X, size.Y)
-}
-
-// playSprites lets sprites that play go on. The two times are as in step.
-func (g *game) playSprites(gameTime, realTime float64) {
-	for _, w := range g.worlds() {
-		for _, e := range w.scene.Entities() {
-			for _, s := range scene.ComponentsOf[scene.Sprite](e) {
-				if s.Frames <= 1 {
-					continue
-				}
-				if e.IsRealtime() {
-					s.Advance(realTime)
-				} else {
-					s.Advance(gameTime)
-				}
-			}
-		}
-	}
 }
 
 // spriteVisual is an image centred on the entity.

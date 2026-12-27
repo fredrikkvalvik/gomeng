@@ -1,0 +1,138 @@
+format = 1
+
+[[entry]]
+key = "hero"
+image = "assets/hero.png"
+frameSize = [16.0, 16.0]
+animations = [
+  { first = 0, frames = 1, name = "stand" },
+  { first = 4, frames = 1, name = "stand-white" },
+  { first = 0, frames = 4, name = "walk", rate = 9.0 },
+  { first = 4, frames = 4, name = "walk-white", rate = 9.0 },
+  { first = 0, frames = 4, name = "parade", rate = 8.0 },
+]
+
+[[entry]]
+key = "blob"
+image = "assets/blob.png"
+frameSize = [16.0, 16.0]
+animations = [
+  { first = 0, frames = 2, name = "walk", rate = 4.0 },
+  { first = 2, frames = 2, name = "walk-white", rate = 4.0 },
+]
+
+[[entry]]
+key = "bat"
+image = "assets/bat.png"
+frameSize = [16.0, 16.0]
+animations = [
+  { first = 0, frames = 2, name = "walk", rate = 7.0 },
+  { first = 2, frames = 2, name = "walk-white", rate = 7.0 },
+  { first = 0, frames = 2, name = "parade", rate = 4.0 },
+]
+
+[[entry]]
+key = "skull"
+image = "assets/skull.png"
+frameSize = [16.0, 16.0]
+animations = [
+  { first = 0, frames = 2, name = "walk", rate = 5.0 },
+  { first = 2, frames = 2, name = "walk-white", rate = 5.0 },
+  { first = 0, frames = 2, name = "parade", rate = 4.0 },
+]
+
+[[entry]]
+key = "spitter"
+image = "assets/spitter.png"
+frameSize = [16.0, 16.0]
+animations = [
+  { first = 0, frames = 2, name = "walk", rate = 3.0 },
+  { first = 2, frames = 2, name = "walk-white", rate = 3.0 },
+  { first = 0, frames = 2, name = "parade", rate = 4.0 },
+]
+
+[[entry]]
+key = "brute"
+image = "assets/brute.png"
+frameSize = [24.0, 24.0]
+animations = [
+  { first = 0, frames = 2, name = "walk", rate = 4.0 },
+  { first = 2, frames = 2, name = "walk-white", rate = 4.0 },
+  { first = 0, frames = 2, name = "parade", rate = 3.0 },
+]
+
+[[entry]]
+key = "reaper"
+image = "assets/reaper.png"
+frameSize = [32.0, 32.0]
+animations = [
+  { first = 0, frames = 2, name = "walk", rate = 4.0 },
+  { first = 2, frames = 2, name = "walk-white", rate = 4.0 },
+  { first = 0, frames = 2, name = "parade", rate = 3.0 },
+]
+
+[[entry]]
+key = "dart"
+image = "assets/dart.png"
+frameSize = [6.0, 6.0]
+animations = [
+  { first = 0, frames = 2, name = "fly", rate = 8.0 },
+]
+
+[[entry]]
+key = "gem-small"
+image = "assets/gem-small.png"
+frameSize = [8.0, 8.0]
+animations = [
+  { first = 0, frames = 2, name = "shine", rate = 2.0 },
+]
+
+[[entry]]
+key = "gem-medium"
+image = "assets/gem-medium.png"
+frameSize = [8.0, 8.0]
+animations = [
+  { first = 0, frames = 2, name = "shine", rate = 2.0 },
+]
+
+[[entry]]
+key = "gem-large"
+image = "assets/gem-large.png"
+frameSize = [8.0, 8.0]
+animations = [
+  { first = 0, frames = 2, name = "shine", rate = 2.0 },
+]
+
+[[entry]]
+key = "lightning"
+image = "assets/lightning.png"
+frameSize = [24.0, 72.0]
+animations = [
+  { first = 0, frames = 3, name = "strike", once = true, rate = 12.0 },
+]
+
+[[entry]]
+key = "poof"
+image = "assets/poof.png"
+frameSize = [16.0, 16.0]
+animations = [
+  { first = 0, frames = 4, name = "burst", once = true, rate = 14.0 },
+]
+
+[[entry]]
+key = "blast"
+image = "assets/blast.png"
+frameSize = [96.0, 96.0]
+animations = [
+  { first = 0, frames = 6, name = "burst", once = true, rate = 20.0 },
+]
+
+[[entry]]
+key = "icons"
+image = "assets/icons.png"
+frameSize = [16.0, 16.0]
+
+[[entry]]
+key = "tiles"
+image = "assets/tiles.png"
+frameSize = [16.0, 16.0]

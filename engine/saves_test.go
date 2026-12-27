@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"encoding/gob"
 	"os"
 	"path/filepath"
 	"testing"
@@ -110,4 +111,36 @@ func TestVolumesAreKept(t *testing.T) {
 	assert.Equal(t, volume{1, 1}, (&saves{dir: s.dir}).loadVolume(), "it may still change")
 	s.keepVolume(quiet, 0.3)
 	assert.Equal(t, quiet, (&saves{dir: s.dir}).loadVolume())
+}
+
+// Components have changed since the first format of saved games. Records and volumes
+// have not, and players keep them.
+func TestOldSaves(t *testing.T) {
+	h := newKeeper(t, t.TempDir())
+	s := h.g.saves
+	old := func(kind, name string, v any) {
+		t.Helper()
+		path := filepath.Join(s.dir, kind, name)
+		require.NoError(t, os.MkdirAll(filepath.Dir(path), 0o755))
+		file, err := os.Create(path)
+		require.NoError(t, err)
+		defer file.Close()
+		out := gob.NewEncoder(file)
+		require.NoError(t, out.Encode(1))
+		require.NoError(t, out.Encode(v))
+	}
+	old("games", "run", scene.GameState{Editing: "a"})
+	old("values", "best", number(7))
+	old("engine", "volume", volume{0.5, 0.25})
+
+	assert.ErrorContains(t, h.g.loadGame("run"), "has format 1, but this version of the game reads 2")
+	assert.NotNil(t, h.g.Entity("keeper"), "the game that runs stays")
+	v, ok, err := s.recall("best")
+	require.NoError(t, err)
+	assert.True(t, ok)
+	assert.Equal(t, number(7), v)
+	assert.Equal(t, volume{0.5, 0.25}, s.loadVolume())
+
+	require.NoError(t, h.g.saveGame("run"))
+	assert.NoError(t, h.g.loadGame("run"))
 }

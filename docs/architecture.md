@@ -90,13 +90,15 @@ Tables of things such as cards, whose types are in the scripts and whose entries
 - **Types.** `script.RegisterData` keeps them in `engine/script/data.go`. `Host.Types` describes them as an `api.Types`, which is plain data, so that the editor can make forms without knowing the Go types. The fields of scripts are in it too, but only those that can be described. Structs are a flat list, and a shape refers to one by its index, because a type can hold itself. `value.Shapes` makes the description. It finds a `Ref` by its method `RefersTo`, and a choice by `Choices`. What cannot be described cannot be registered, and the game says so when it starts.
 - **Entries.** `data.Load` reads the files as `api.DataTable`s, with everything in them and in the order of the file. `data.Encode` writes the same bytes for the same data.
 - **What does not fit** stays in the table. `value.Fill` leaves it out of the Go value, at any depth, and `data.Check` finds it for the warnings. These two must agree on what fits. Fields of scripts still use `value.Into`, which refuses the whole field.
-- **Who has them.** The `Manager` keeps the tables and gives them to every host in `Manager.feed`: the first one, one with new scripts before the old scripts move there, and the present one when the data has changed. If new scripts cannot take the data, the old ones go on.
+- **Who has them.** The `Manager` keeps the tables and gives them to every host in `Manager.feed`: the first one, one with new scripts before the old scripts move there, and the present one when the data has changed. If new scripts cannot take the data, the old ones go on. Each time, `Manager.WatchData` lets the engine have the tables too, because it needs the [sheets](#sheets).
 - **Where they are from.** On its own, a game reads its files with `FollowData`, and warns about what does not fit. With an editor, it gets them from there with `SetData`, does not look at the files, and leaves the warnings to the editor, which uses the same `data.Check`.
 - **Edits** are plain data, in `data/edit.go`. `data.Apply` returns new tables and the edit that undoes it, and leaves the old tables as they were. The editor and the game make the same edit, so a `SetField` says at which place a new field goes; `data.PlaceOf` knows where that is.
 - Compiled scripts are the same package variables for every game in a process, as in tests. A game therefore loads its data when it starts and in `game.Load`.
 - `script.Data` returns a copy. Only for types with lists does it cost more than an assignment, see `value.Separate`. A lookup takes 44 ns compiled and 0.5 µs interpreted.
 
 Data is not part of a `GameState`: a saved game has only the keys.
+
+`sheets` is a type of data that `engine/script` registers itself, so every game has it and none can use the name for something else.
 
 ## Scenes
 
@@ -157,6 +159,22 @@ With `Config.PixelArt`, `game.render` first draws the screen into `canvas`, whic
 
 An area is a rectangle, so a click on a transparent corner of an image counts too.
 
+### Sheets
+
+A `Sprite` shows a whole image, or a frame of a sheet. An `api.Sheet` is an entry in `data/sheets.toml`: the image, where the frames are in it, and the animations with their names.
+
+- **The key.** A `Sprite` has an `api.SheetRef`, because package `api` cannot import `script` and its `Ref`. Both have the method `RefersTo`, so `value.Shapes` finds both.
+- **Cutting.** `Sheet.Cut` is the only code that knows where a frame is, with the offset and the gap. `Sheet.Grid` says how many there are. `Sheet.Shown` chooses the frame for a `Sprite`, with its animation, direction and frame. All three need only the size of the image, so the editor can use them too.
+- **Looking up.** `game.useSheets` decodes the table into `game.sheets` whenever the data changes. `game.imageOf` and `game.playSprites` look a sheet up by its key every time. So nothing in a `Sprite` has to follow a change, and it keeps its animation and frame. `Shown` takes the first frame for one that is gone.
+- **Playing.** `Sprite.Advance` counts the time that is left over in parts of a frame, so that another `Rate` does not make it jump.
+
+### What is not there
+
+Sheets and images can change without the scenes that use them. `game.fetch` therefore finds out what is not there, apart from `game.check`, which finds what is wrong with a component by itself.
+
+- A scene, a template or a saved game with such a component is loaded. It shows nothing there, and `game.warnOfLack` says so once for everything that needs the same thing. `game.lookAgain` does the same after a change to the sheets.
+- `script.Set` refuses it. So does `game.Apply`, but only if the edit causes it: `game.newLack` compares with what was not there before, or a scene that lacks an image could not be edited any more.
+
 ## Making a part without the engine's
 
 Every ready-made part is built from things that scripts can use too. If a game cannot replace one, the missing piece belongs below it.
@@ -184,11 +202,13 @@ Every ready-made part is built from things that scripts can use too. If a game c
 - `engine/pathfind` is compiled in both modes. It turns the rules into a cost for each cell once, and then searches. 100 paths on a 40 × 23 map take 1.9 ms (`BenchmarkPaths100`).
 - A `PaintTiles` edit has only the cells it changes, so painting does not undo what scripts did elsewhere.
 
-All components but `Script` and `Tilemap` are in `engine/api`, because scripts read and change them as a whole, with `script.Get` and `script.Set`. A script gets a copy, and `scriptEntity.SetComponent` runs `game.check` on it before it counts, as an edit would. None of them may have a slice or a map, because the copy would share it; a test in `engine/scene` checks that. To add a component, define it in `engine/api`, register it in `engine/scene`, and list it in `engine/script/component.go` and the symbol table. `game.playSprites` moves its frames on with the speed that the entity's scripts have.
+All components but `Script` and `Tilemap` are in `engine/api`, because scripts read and change them as a whole, with `script.Get` and `script.Set`. A script gets a copy, and `scriptEntity.SetComponent` runs `game.fetch` and `game.check` on it before it counts, as an edit would. None of them may have a slice or a map, because the copy would share it; a test in `engine/scene` checks that. To add a component, define it in `engine/api`, register it in `engine/scene`, and list it in `engine/script/component.go` and the symbol table. `game.playSprites` moves its frames on with the speed that the entity's scripts have.
 
 ## Saved games
 
-`saves` in `saves.go` keeps files in the user's configuration directory, under `Config.ID`: `games` for whole games, `values` for what scripts store, and `engine` for the volumes. All are gob, start with `saveFormat`, and are written to a new file that then replaces the old one.
+`saves` in `saves.go` keeps files in the user's configuration directory, under `Config.ID`: `games` for whole games, `values` for what scripts store, and `engine` for the volumes. All are gob, and are written to a new file that then replaces the old one.
+
+Each file starts with the version of its format. Games have one of their own, `gameFormat`, because they have components in them. If those change so that an old game cannot go on, raise only that one: players keep their records and volumes, which have `saveFormat`.
 
 A saved game is a `scene.GameState`, as `game.Save` makes for a new version of the game. `game.carryOut` saves and loads at the end of a step, and saves first, so a script can ask for a save and another scene at once. Volumes are written half a second after the last change.
 

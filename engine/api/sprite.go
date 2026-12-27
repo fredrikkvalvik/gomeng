@@ -1,61 +1,46 @@
 package api
 
-import "fmt"
-
 // Sprite draws an image, or one frame of a sheet, centred on the entity. It is
 // a component, and scripts can read and change it.
-//
-// A sheet is an image with frames of the same size, counted from 0, row by row
-// from the top left.
 type Sprite struct {
-	Image string // path of a PNG file in the game's directory
-	// FrameSize is the size of a frame, in pixels. If it is 0 and 0, the whole
-	// image is the only frame.
-	FrameSize Vec2
-	First     int // the frame in the sheet from which the others are counted
-	Frame     int // the one to show, counted from First
+	Image string   // path of a PNG file in the game's directory, to show all of it
+	Sheet SheetRef // where the frames are; if it is set, Image does not count
 
-	// Frames and Rate let the sprite play by itself, from First. It does so if
-	// there is more than one frame and the rate is above 0.
-	Frames int
-	Rate   float64 // frames per second
-	Once   bool    // stay on the last frame instead of starting over
+	// Animation is the one of the sheet that plays. Without one, the sprite stands
+	// still. Play starts one from its beginning; setting it here keeps the Frame.
+	Animation string
+	Direction int // the row of an animation with Directions, from 0; if it is not there, the first
+	Frame     int // the one to show, counted from the start of the animation or of the sheet
 
-	since float64 // seconds that Frame has been shown while it plays
+	part float64 // how much of the time for Frame has passed, from 0 to 1
 }
 
-// Advance plays dt seconds.
-func (s *Sprite) Advance(dt float64) {
-	if s.Frames <= 1 || s.Rate <= 0 {
+// Play starts an animation of the sheet from its first frame, unless the sprite has
+// it already. To start the same one over, set Frame to 0.
+func (s *Sprite) Play(animation string) {
+	if s.Animation != animation {
+		s.Animation, s.Frame, s.part = animation, 0, 0
+	}
+}
+
+// Advance plays dt seconds of an animation, which is the sprite's own.
+func (s *Sprite) Advance(a Animation, dt float64) {
+	if a.Frames <= 1 || !(a.Rate > 0) { // so that it is not NaN either
 		return
 	}
-	s.since += dt
+	if s.Frame < 0 || s.Frame >= a.Frames {
+		s.Frame, s.part = 0, 0 // the animation has become shorter
+	}
+	s.part += dt * a.Rate
 	// A little early is better than a frame that comes late by rounding.
-	passed := int(s.since*s.Rate + 1e-9)
-	s.since -= float64(passed) / s.Rate
-	if s.Frame += passed; s.Frame < s.Frames {
+	passed := int(s.part + 1e-9)
+	s.part -= float64(passed)
+	if s.Frame += passed; s.Frame < a.Frames {
 		return
 	}
-	if s.Once {
-		s.Frame, s.since = s.Frames-1, 0
+	if a.Once {
+		s.Frame, s.part = a.Frames-1, 0
 	} else {
-		s.Frame %= s.Frames
+		s.Frame %= a.Frames
 	}
-}
-
-// Check says what is wrong with a sprite whose image has a size in pixels.
-func (s *Sprite) Check(width, height int) error {
-	w, h := int(s.FrameSize.X), int(s.FrameSize.Y)
-	if w == 0 && h == 0 {
-		w, h = width, height
-	}
-	if w <= 0 || h <= 0 || w > width || h > height {
-		return fmt.Errorf("a frame of %v by %v does not fit in %s, which is %d by %d", s.FrameSize.X, s.FrameSize.Y, s.Image, width, height)
-	}
-	count := (width / w) * (height / h)
-	last := s.First + max(s.Frame, s.Frames-1)
-	if s.First < 0 || s.Frame < 0 || last >= count {
-		return fmt.Errorf("there is no frame %d in %s: its frames are 0 to %d", max(last, s.First), s.Image, count-1)
-	}
-	return nil
 }

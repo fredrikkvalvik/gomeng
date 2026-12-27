@@ -2,6 +2,7 @@ package scripts
 
 import (
 	"math"
+	"strings"
 
 	"github.com/fredrikkvalvik/gomeng/engine/script"
 )
@@ -16,16 +17,19 @@ func open(ctx script.Context) {
 	})
 }
 
-// whiten makes an entity flash: its sheet has the same frames in white after
-// the others. A Tint cannot do that, because it only makes things darker.
+// inWhite ends the name of an animation that is another one in white.
+const inWhite = "-white"
+
+// whiten makes an entity flash. It walks on meanwhile, because the frame stays. A
+// Tint cannot do that, because it only makes things darker.
 func whiten(e script.Entity, white bool) {
 	sprite, _ := script.Get[script.Sprite](e)
-	first := 0
+	animation := strings.TrimSuffix(sprite.Animation, inWhite)
 	if white {
-		first = sprite.Frames
+		animation += inWhite
 	}
-	if sprite.First != first {
-		sprite.First = first
+	if sprite.Animation != animation {
+		sprite.Animation = animation
 		script.Set(e, sprite)
 	}
 }

@@ -79,12 +79,10 @@ position = [13.5, 11.0]
 [[entity.component]]
 type = "Sprite"
 image = "assets/field.png"
-frameSize = [0.0, 0.0]
-first = 0
+sheet = ""
+animation = ""
+direction = 0
 frame = 0
-frames = 0
-rate = 0.0
-once = false
 
 [[entity.component]]
 type = "Area"
@@ -118,12 +116,10 @@ position = [21.5, 9.0]
 [[entity.component]]
 type = "Sprite"
 image = "assets/field.png"
-frameSize = [0.0, 0.0]
-first = 0
+sheet = ""
+animation = ""
+direction = 0
 frame = 0
-frames = 0
-rate = 0.0
-once = false
 
 [[entity.component]]
 type = "Area"
@@ -157,12 +153,10 @@ position = [27.5, 8.0]
 [[entity.component]]
 type = "Sprite"
 image = "assets/field.png"
-frameSize = [0.0, 0.0]
-first = 0
+sheet = ""
+animation = ""
+direction = 0
 frame = 0
-frames = 0
-rate = 0.0
-once = false
 
 [[entity.component]]
 type = "Area"
@@ -196,12 +190,10 @@ position = [34.5, 10.0]
 [[entity.component]]
 type = "Sprite"
 image = "assets/field.png"
-frameSize = [0.0, 0.0]
-first = 0
+sheet = ""
+animation = ""
+direction = 0
 frame = 0
-frames = 0
-rate = 0.0
-once = false
 
 [[entity.component]]
 type = "Area"

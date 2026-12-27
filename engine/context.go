@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"errors"
 	"fmt"
 	"log/slog"
 	"reflect"
@@ -99,7 +100,8 @@ func (e scriptEntity) SetComponent(to any) {
 	}
 	wanted := reflect.New(now.Type())
 	wanted.Elem().Set(reflect.ValueOf(to))
-	if err := e.game.check(&scene.Component{Type: c.Type, Data: wanted.Interface()}); err != nil {
+	next := &scene.Component{Type: c.Type, Data: wanted.Interface()}
+	if err := errors.Join(e.game.fetch(next), e.game.check(next)); err != nil {
 		e.game.warnOnce(strings.ToLower(c.Type)+" not changed: "+err.Error(), e.entity)
 		return
 	}

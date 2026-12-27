@@ -1,0 +1,48 @@
+format = 1
+
+[[entry]]
+key = "hero"
+image = "assets/hero.png"
+frameSize = [16.0, 16.0]
+animations = [
+  { directions = 4, first = 0, frames = 1, name = "stand" },
+  { directions = 4, first = 0, frames = 4, name = "walk", rate = 8.0 },
+]
+
+[[entry]]
+key = "people"
+image = "assets/people.png"
+frameSize = [16.0, 16.0]
+animations = [
+  { first = 0, frames = 2, name = "runa", rate = 1.5 },
+  { first = 2, frames = 2, name = "odd", rate = 1.5 },
+  { first = 4, frames = 2, name = "tor", rate = 1.5 },
+  { first = 6, frames = 2, name = "liv", rate = 1.5 },
+  { first = 8, frames = 2, name = "pip", rate = 1.5 },
+]
+
+[[entry]]
+key = "foes"
+image = "assets/foes.png"
+frameSize = [16.0, 16.0]
+animations = [
+  { first = 0, frames = 4, name = "slime", rate = 6.0 },
+  { first = 4, frames = 4, name = "bat", rate = 10.0 },
+  { first = 8, frames = 4, name = "goblin", rate = 6.0 },
+  { first = 12, frames = 4, name = "king", rate = 6.0 },
+]
+
+[[entry]]
+key = "fight-foes"
+image = "assets/fight-foes.png"
+frameSize = [56.0, 56.0]
+
+[[entry]]
+key = "chest"
+image = "assets/chest.png"
+frameSize = [16.0, 16.0]
+
+[[entry]]
+key = "things"
+image = "assets/things.png"
+frameSize = [16.0, 16.0]

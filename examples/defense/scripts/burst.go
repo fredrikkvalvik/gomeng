@@ -6,7 +6,7 @@ func init() {
 	script.Register(func() script.Script { return &Burst{Seconds: 0.4} })
 }
 
-// burstImage is how far a frame of assets/burst.png reaches, in units.
+// burstImage is how far a frame of the sheet burst reaches, in units.
 const burstImage = 1
 
 // Burst is what is seen of a blast. It goes away when its frames have played.
@@ -26,7 +26,7 @@ func (b *Burst) Fill(ctx script.Context, grow Grow) {
 	ctx.SetScale(script.Vec2{X: grow.Radius / burstImage, Y: grow.Radius / burstImage})
 	if grow.Cold {
 		sprite, _ := script.Get[script.Sprite](ctx)
-		sprite.First = sprite.Frames // the cold one follows the hot one in the sheet
+		sprite.Animation = "cold" // from the frame that it has got to
 		script.Set(ctx, sprite)
 	}
 }

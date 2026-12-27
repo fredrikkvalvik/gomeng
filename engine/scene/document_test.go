@@ -96,12 +96,10 @@ strength = 0.5
 [[entity.component]]
 type = "Sprite"
 image = 7
-frameSize = [0.0, 0.0]
-first = 0
+sheet = ""
+animation = ""
+direction = 0
 frame = 0
-frames = 0
-rate = 0.0
-once = false
 tint = "red"
 `
 	path := filepath.Join(t.TempDir(), "scene.toml")

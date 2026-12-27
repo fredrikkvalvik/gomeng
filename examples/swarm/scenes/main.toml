@@ -111,13 +111,11 @@ position = [0.0, 0.0]
 
 [[entity.component]]
 type = "Sprite"
-image = "assets/hero.png"
-frameSize = [16.0, 16.0]
-first = 0
+image = ""
+sheet = "hero"
+animation = "stand"
+direction = 0
 frame = 0
-frames = 4
-rate = 0.0
-once = false
 
 [[entity]]
 id = "xznvf4"
@@ -300,12 +298,10 @@ position = [7.0, -1.0]
 [[entity.component]]
 type = "Sprite"
 image = "assets/tally.png"
-frameSize = [0.0, 0.0]
-first = 0
+sheet = ""
+animation = ""
+direction = 0
 frame = 0
-frames = 0
-rate = 0.0
-once = false
 
 [[entity]]
 id = "h7sv88"
@@ -466,13 +462,11 @@ position = [0.0, -38.0]
 
 [[entity.component]]
 type = "Sprite"
-image = "assets/icons.png"
-frameSize = [16.0, 16.0]
-first = 0
+image = ""
+sheet = "icons"
+animation = ""
+direction = 0
 frame = 0
-frames = 0
-rate = 0.0
-once = false
 
 [[entity]]
 id = "qqwkre"
@@ -560,13 +554,11 @@ position = [0.0, -38.0]
 
 [[entity.component]]
 type = "Sprite"
-image = "assets/icons.png"
-frameSize = [16.0, 16.0]
-first = 0
+image = ""
+sheet = "icons"
+animation = ""
+direction = 0
 frame = 0
-frames = 0
-rate = 0.0
-once = false
 
 [[entity]]
 id = "7fpjm9"
@@ -654,13 +646,11 @@ position = [0.0, -38.0]
 
 [[entity.component]]
 type = "Sprite"
-image = "assets/icons.png"
-frameSize = [16.0, 16.0]
-first = 0
+image = ""
+sheet = "icons"
+animation = ""
+direction = 0
 frame = 0
-frames = 0
-rate = 0.0
-once = false
 
 [[entity]]
 id = "fd9hrv"

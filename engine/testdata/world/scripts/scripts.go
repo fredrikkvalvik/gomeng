@@ -24,6 +24,7 @@ func init() {
 	script.Register(func() script.Script { return &Line{} })
 	script.Register(func() script.Script { return &Looker{} })
 	script.Register(func() script.Script { return &Band{} })
+	script.Register(func() script.Script { return &Painter{} })
 }
 
 // Greeting is sent to new entities.

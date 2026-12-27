@@ -199,7 +199,7 @@ func TestLoadThatFailsKeepsTheOldScene(t *testing.T) {
 	doc, err := g.current.scene.Document()
 	require.NoError(t, err)
 	doc.Entities = append(doc.Entities, scene.EntityData{ID: "bad", Name: "Bad", Transform: scene.NewTransform(), Components: []scene.ComponentData{
-		{Type: "Sprite", Fields: []api.Field{{Name: "Image", Value: api.Value{Kind: api.KindString, String: "missing.png"}}}},
+		{Type: "Script", Fields: []api.Field{{Name: "Name", Value: textValue("Missing")}}},
 	}})
 	assert.Error(t, g.Load(scene.GameState{Current: scene.State{Document: doc}}))
 	assert.Same(t, e, g.current.scene.Entity(e.ID()))

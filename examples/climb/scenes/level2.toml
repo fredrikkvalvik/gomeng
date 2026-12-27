@@ -60,12 +60,10 @@ groups = ["lift"]
 [[entity.component]]
 type = "Sprite"
 image = "assets/lift.png"
-frameSize = [0.0, 0.0]
-first = 0
+sheet = ""
+animation = ""
+direction = 0
 frame = 0
-frames = 0
-rate = 0.0
-once = false
 
 [[entity.component]]
 type = "Script"
@@ -83,12 +81,10 @@ groups = ["lift"]
 [[entity.component]]
 type = "Sprite"
 image = "assets/lift.png"
-frameSize = [0.0, 0.0]
-first = 0
+sheet = ""
+animation = ""
+direction = 0
 frame = 0
-frames = 0
-rate = 0.0
-once = false
 
 [[entity.component]]
 type = "Script"
@@ -106,12 +102,10 @@ groups = ["lift"]
 [[entity.component]]
 type = "Sprite"
 image = "assets/lift.png"
-frameSize = [0.0, 0.0]
-first = 0
+sheet = ""
+animation = ""
+direction = 0
 frame = 0
-frames = 0
-rate = 0.0
-once = false
 
 [[entity.component]]
 type = "Script"
@@ -129,12 +123,10 @@ groups = ["lift"]
 [[entity.component]]
 type = "Sprite"
 image = "assets/lift.png"
-frameSize = [0.0, 0.0]
-first = 0
+sheet = ""
+animation = ""
+direction = 0
 frame = 0
-frames = 0
-rate = 0.0
-once = false
 
 [[entity.component]]
 type = "Script"
@@ -151,13 +143,11 @@ groups = ["touchable"]
 
 [[entity.component]]
 type = "Sprite"
-image = "assets/urchin.png"
-frameSize = [16.0, 16.0]
-first = 0
+image = ""
+sheet = "urchin"
+animation = "move"
+direction = 0
 frame = 0
-frames = 2
-rate = 4.0
-once = false
 
 [[entity.component]]
 type = "Script"
@@ -178,13 +168,11 @@ groups = ["touchable"]
 
 [[entity.component]]
 type = "Sprite"
-image = "assets/urchin.png"
-frameSize = [16.0, 16.0]
-first = 0
+image = ""
+sheet = "urchin"
+animation = "move"
+direction = 0
 frame = 0
-frames = 2
-rate = 4.0
-once = false
 
 [[entity.component]]
 type = "Script"
@@ -205,13 +193,11 @@ groups = ["touchable"]
 
 [[entity.component]]
 type = "Sprite"
-image = "assets/urchin.png"
-frameSize = [16.0, 16.0]
-first = 0
+image = ""
+sheet = "urchin"
+animation = "move"
+direction = 0
 frame = 0
-frames = 2
-rate = 4.0
-once = false
 
 [[entity.component]]
 type = "Script"
@@ -232,13 +218,11 @@ groups = ["touchable"]
 
 [[entity.component]]
 type = "Sprite"
-image = "assets/urchin.png"
-frameSize = [16.0, 16.0]
-first = 0
+image = ""
+sheet = "urchin"
+animation = "move"
+direction = 0
 frame = 0
-frames = 2
-rate = 4.0
-once = false
 
 [[entity.component]]
 type = "Script"
@@ -259,13 +243,11 @@ groups = ["touchable"]
 
 [[entity.component]]
 type = "Sprite"
-image = "assets/urchin.png"
-frameSize = [16.0, 16.0]
-first = 0
+image = ""
+sheet = "urchin"
+animation = "move"
+direction = 0
 frame = 0
-frames = 2
-rate = 4.0
-once = false
 
 [[entity.component]]
 type = "Script"
@@ -285,13 +267,11 @@ layer = 3
 
 [[entity.component]]
 type = "Sprite"
-image = "assets/hero.png"
-frameSize = [16.0, 16.0]
-first = 0
+image = ""
+sheet = "hero"
+animation = "stand"
+direction = 0
 frame = 0
-frames = 2
-rate = 2.0
-once = false
 
 [[entity.component]]
 type = "Script"
@@ -323,12 +303,10 @@ type = "Fixed"
 [[entity.component]]
 type = "Sprite"
 image = "assets/sky-cave.png"
-frameSize = [0.0, 0.0]
-first = 0
+sheet = ""
+animation = ""
+direction = 0
 frame = 0
-frames = 0
-rate = 0.0
-once = false
 
 [[entity]]
 id = "l20014"
@@ -342,12 +320,10 @@ type = "Fixed"
 [[entity.component]]
 type = "Sprite"
 image = "assets/hills-cave.png"
-frameSize = [0.0, 0.0]
-first = 0
+sheet = ""
+animation = ""
+direction = 0
 frame = 0
-frames = 0
-rate = 0.0
-once = false
 
 [[entity.component]]
 type = "Script"
