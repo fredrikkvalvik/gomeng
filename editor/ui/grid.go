@@ -84,6 +84,7 @@ func (g *entryGrid) show(ui *fluidui.UI, pane string, t session.Table) error {
 // fill shows the entries as they are now. The grid has changed a cell already when
 // the user edits it, also if the edit is refused.
 func (g *entryGrid) fill() {
+	g.grid.Select("") // the grid crashes if the selected row was the last and is gone
 	g.grid.SetRows(g.rows())
 	g.selectEntry()
 }

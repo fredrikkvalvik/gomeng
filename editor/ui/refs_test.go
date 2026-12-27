@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -16,10 +17,8 @@ const boltLevels = "data/weapons/bolt/Levels"
 
 var bolt = session.Place{Table: "weapons", Key: "bolt"}
 
-// newWeaponScreen has a weapon open that has two levels. Another weapon uses the
-// second one too.
-func newWeaponScreen(t *testing.T) *screen {
-	t.Helper()
+// weaponView has a weapon with levels.
+func weaponView(levels ...api.Value) session.View {
 	level := api.Shape{Kind: api.KindString, RefersTo: "levels"}
 	v := view(5)
 	v.SceneFile, v.Scenes = "main.toml", []string{"main.toml", "menu.toml"}
@@ -29,10 +28,17 @@ func newWeaponScreen(t *testing.T) *screen {
 		}},
 		{Name: "weapons", Fields: []api.FieldShape{{Name: "Levels", Shape: api.Shape{Kind: api.KindList, Item: &level}}, {Name: "Best", Shape: level}},
 			Entries: []api.DataEntry{
-				{Key: "bolt", Fields: []api.Field{{Name: "Levels", Value: list(text("one"), text("two"))}, {Name: "Best", Value: text("two")}}},
+				{Key: "bolt", Fields: []api.Field{{Name: "Levels", Value: list(levels...)}, {Name: "Best", Value: text("two")}}},
 				{Key: "wand"},
 			}},
 	}
+	return v
+}
+
+// newWeaponScreen has a weapon open that has two levels. Another weapon uses the
+// second one too.
+func newWeaponScreen(t *testing.T) *screen {
+	t.Helper()
 	s := newScreen(t)
 	s.r.uses = []session.Use{
 		{Reference: data.Reference{Table: "levels", Key: "one", Path: []string{"Levels", "item 1"}}, At: bolt, In: "weapons bolt"},
@@ -40,7 +46,7 @@ func newWeaponScreen(t *testing.T) *screen {
 		{Reference: data.Reference{Table: "levels", Key: "two", Path: []string{"Best"}}, At: session.Place{Table: "weapons", Key: "wand"}, In: "weapons wand"},
 		{Reference: data.Reference{Table: "weapons", Key: "bolt", Path: []string{"Holds"}}, At: session.Place{Scene: "main.toml", Entity: "a"}, In: "main.toml, Hero, Arms"},
 	}
-	s.show(v)
+	s.show(weaponView(text("one"), text("two")))
 	s.m.openTable("weapons")
 	s.m.entry.Set("bolt")
 	s.frame()
@@ -91,6 +97,27 @@ func TestChangingAListOfReferences(t *testing.T) {
 	require.NoError(t, s.levels().set("2", refersColumn, text("one")))
 	assert.Equal(t, []data.Edit{levelsAre("two", "one"), levelsAre("two"), levelsAre("one", "one", "two"), levelsAre("one", "one")}, s.r.data)
 	assert.Equal(t, []string{"add part weapons bolt Levels"}, s.r.calls, "the weapon itself is not duplicated")
+}
+
+// Undo can take away the last row while it is selected.
+func TestTheLastRowOfAListGoes(t *testing.T) {
+	s := newWeaponScreen(t)
+	s.show(weaponView(text("one"), text("two"), text("one")))
+	s.levels().entry.Set("3")
+	s.frame()
+	s.show(weaponView(text("one"), text("two")))
+	assert.Len(t, s.levels().grid.Visible(), 2)
+	assert.Empty(t, s.levels().grid.Selected())
+}
+
+// The session shows the new entry before it answers.
+func TestSelectsWhatWasAddedToAList(t *testing.T) {
+	s := newWeaponScreen(t)
+	s.r.onPart = func() { s.m.show(weaponView(text("one"), text("two"), text("one"))) }
+	s.press(boltLevels + "-add")
+	s.frame()
+	require.Len(t, s.levels().grid.Visible(), 3)
+	assert.Equal(t, "3", s.levels().grid.Selected())
 }
 
 func TestFollowingReferences(t *testing.T) {
@@ -165,4 +192,12 @@ func TestDuplicatingAsksAboutParts(t *testing.T) {
 		}
 		assert.False(t, s.m.asking())
 	}
+}
+
+func TestEnumerate(t *testing.T) {
+	assert.Equal(t, "a", enumerate([]string{"a"}))
+	assert.Equal(t, "a; b and c", enumerate([]string{"a", "b", "c"}))
+	many := strings.Split("a b c d e f g h i", " ")
+	assert.Equal(t, "a; b; c; d; e; f; g; h and i", enumerate(many))
+	assert.Equal(t, "a; b; c; d; e; f; g; h and 2 more", enumerate(append(many, "j")))
 }

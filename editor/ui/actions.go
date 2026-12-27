@@ -4,6 +4,7 @@ import (
 	"errors"
 	"runtime"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
@@ -345,7 +346,7 @@ func (m *model) duplicateEntry() {
 	for i, p := range parts {
 		lines[i] = p.Table + " " + p.Key
 	}
-	m.question.Set("Only " + key + " uses these. If both share them, a change to one changes the other too.\n\n" + strings.Join(lines, "\n"))
+	m.question.Set("Only " + key + " uses " + enumerate(lines) + ". If the copy shares them, a change to them counts for both.")
 	m.share = copied(false)
 	m.ask(m.copying, copied(true))
 }
@@ -442,6 +443,20 @@ func (m *model) save() bool {
 	}
 	m.report(err)
 	return err == nil
+}
+
+// enumerate puts names in a sentence. A dialog has no room for very many, and it has
+// no lines of its own for them.
+func enumerate(names []string) string {
+	const most = 8
+	if more := len(names) - most; more > 1 {
+		names = append(slices.Clone(names[:most]), strconv.Itoa(more)+" more")
+	}
+	last := len(names) - 1
+	if last == 0 {
+		return names[0]
+	}
+	return strings.Join(names[:last], "; ") + " and " + names[last]
 }
 
 // asking says if a dialog waits for an answer.

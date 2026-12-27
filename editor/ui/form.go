@@ -201,24 +201,28 @@ func (m *model) renameEntry(table, key, to string) error {
 	m.mu.Lock()
 	found := m.found
 	m.mu.Unlock()
-	var lines []string
+	var uses, inCode []string
 	closed := false // then the session refuses, and says why
 	if found.at == (session.Place{Table: table, Key: key}) {
 		for _, u := range found.ofEntry() {
-			lines = append(lines, u.String())
+			uses = append(uses, u.String())
 			closed = closed || u.At.Scene != "" && u.At.Scene != m.sceneFile.Get()
 		}
-		if len(found.inCode) > 0 {
-			lines = append(lines, "", "Change these yourself, if they mean this entry:")
-			for _, u := range found.inCode {
-				lines = append(lines, u.String())
-			}
+		for _, u := range found.inCode {
+			inCode = append(inCode, u.String())
 		}
 	}
-	if len(lines) == 0 || closed || data.CheckKey(to) != nil {
+	if len(uses)+len(inCode) == 0 || closed || data.CheckKey(to) != nil {
 		return m.renameNow(table, key, to)
 	}
-	m.question.Set("These refer to " + key + " and will change to " + to + ". If the game is playing, it starts over.\n\n" + strings.Join(lines, "\n"))
+	var question []string
+	if len(uses) > 0 {
+		question = append(question, "This changes "+key+" to "+to+" in "+enumerate(uses)+". If the game is playing, it starts over.")
+	}
+	if len(inCode) > 0 {
+		question = append(question, "The code also has \""+key+"\", in "+enumerate(inCode)+". Change that yourself if it means this entry.")
+	}
+	m.question.Set(strings.Join(question, " "))
 	m.ask(m.renaming, func() { _ = m.renameNow(table, key, to) }) // it shows the error
 	return nil
 }

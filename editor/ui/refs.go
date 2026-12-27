@@ -135,10 +135,11 @@ func (l *refList) set(key, field string, v api.Value) error {
 }
 
 func (l *refList) add() {
+	last := len(l.keys()) // before there is one more
 	_, err := l.m.session().AddPart(l.owner.Table, l.owner.Key, l.field)
 	l.m.report(err)
 	if err == nil {
-		l.entry.Set(placeKey(len(l.keys())))
+		l.entry.Set(placeKey(last))
 	}
 }
 
@@ -290,7 +291,7 @@ func (m *model) showUses(f *form, place string) {
 		f.rows = append(f.rows, row{kind: useRow, key: place + "/used/" + strconv.Itoa(i), label: u.String(), to: u.At})
 	}
 	for _, u := range found.inCode {
-		f.rows = append(f.rows, row{kind: noteRow, key: place + "/used/" + u.String(), label: "The text is in " + u.String()})
+		f.rows = append(f.rows, row{kind: noteRow, key: place + "/used/" + u.String(), label: "The code has this key in " + u.String()})
 	}
 	if len(uses)+len(found.inCode) == 0 {
 		f.rows = append(f.rows, row{kind: noteRow, key: place + "/used/none", label: "Nothing"})

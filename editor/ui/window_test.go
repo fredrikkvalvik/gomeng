@@ -20,6 +20,7 @@ import (
 
 // recorder is a session that only remembers what the window asked for.
 type recorder struct {
+	onPart     func() // what adding a part does, if a test needs that
 	selected   string
 	playing    bool
 	edits      []scene.Edit
@@ -64,6 +65,9 @@ func (r *recorder) RenameEntry(table, key, to string) error {
 }
 func (r *recorder) AddPart(table, owner, field string) (string, error) {
 	r.call("add part", table, owner, field)
+	if r.onPart != nil {
+		r.onPart()
+	}
 	return "part", nil
 }
 func (r *recorder) PartsOf(string, string) ([]session.Part, error) { return r.parts, nil }
