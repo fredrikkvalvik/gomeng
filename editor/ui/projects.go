@@ -74,6 +74,7 @@ func (m *model) switchTo(dir string) {
 	m.panel.clear()
 	m.emptyLog()
 	m.selected.Set("")
+	m.closeTable()
 	m.recent.Set(m.recentProjects())
 }
 

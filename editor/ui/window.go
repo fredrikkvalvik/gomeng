@@ -74,7 +74,10 @@ func content(m *model) fluidui.Element {
 		Panels: map[string]fluidui.ResizablePanelOptions{"entities": {Size: 17, MinSize: 10, MaxSize: 40}, "details": {Size: 31, MinSize: 15, MaxSize: 50}},
 	}},
 		entityPane(m),
-		fluidui.FlexColumn(m.panel.element()).ID("scene-pane"),
+		fluidui.FlexColumn(
+			fluidui.FlexColumn(m.panel.element()).Grow(1).Width(fluidui.Percent(100)).BindVisible(m.noTable),
+			m.data.element(),
+		).ID("scene-pane"),
 		fluidui.FlexColumn(inspector(m)).ID("details"),
 	).ID("panes").Grow(1).BindVisible(m.hasProject)
 	parts := []fluidui.Element{toolbar(m), line(), startPage(m), panes, problemStrip(m), logPanel(m), line(), statusBar(m)}
@@ -167,7 +170,7 @@ func rowElement(m *model, r row) fluidui.Element {
 		}
 	case choiceRow:
 		menu := fluidui.NewNativeSelect(fluidui.NativeSelectProps{Options: r.options, OnChange: f.commitChoice}).ID(r.key + "/choice")
-		parts = append(parts, faded(menu.BindValue(f.chosen).Grow(1).Basis(fluidui.Px(0)), f.missing))
+		parts = append(parts, faded(menu.BindValue(f.chosen).Height(fluidui.Px(rowHeight)).Grow(1).Basis(fluidui.Px(0)), f.missing))
 		if f.optional {
 			parts = append(parts, clearButton(r, f))
 		}
@@ -281,9 +284,15 @@ func (m *model) keyPressed(ui *fluidui.UI) func(fluidui.Key, fluidui.Modifiers) 
 		if m.shortcutPressed(key, modifiers) {
 			return true
 		}
-		if (ui.Focused() == treeID || ui.Focused() == sceneID) && (key == fluidui.KeyBackspace || key == fluidui.KeyDelete) {
-			m.remove()
-			return true
+		if key == fluidui.KeyBackspace || key == fluidui.KeyDelete {
+			switch ui.Focused() {
+			case treeID, sceneID:
+				m.remove()
+				return true
+			case gridRowsID:
+				m.removeEntry()
+				return true
+			}
 		}
 		if m.active == nil {
 			return false

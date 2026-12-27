@@ -15,7 +15,7 @@ const (
 	entityDrag = "entity" // what is dragged, for FluidUI
 )
 
-// entityPane is the tree with its buttons, and the scene they are about.
+// entityPane is the tree with its buttons, the scene they are about, and the data.
 func entityPane(m *model) fluidui.Element {
 	return fluidui.FlexColumn(
 		sceneMenu(m),
@@ -26,6 +26,7 @@ func entityPane(m *model) fluidui.Element {
 		).Gap(space).Padding(space).NoShrink(),
 		line(),
 		tree(m),
+		tableList(m),
 	).ID("entities")
 }
 
@@ -181,6 +182,9 @@ func (t *entityTree) choose(id string) {
 	}
 	if t.view.Select(id) == nil {
 		t.model.selected.Set(id)
+	}
+	if id != "" {
+		t.model.closeTable() // also if it was selected already
 	}
 }
 

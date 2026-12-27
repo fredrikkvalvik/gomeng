@@ -119,6 +119,9 @@ func (p *scenePanel) close() {
 }
 
 func (p *scenePanel) paint(r *fluidui.Renderer, bounds fluidui.Rect) {
+	if p.m.hasTable.Get() {
+		return // it is about to be hidden
+	}
 	p.ask(bounds, r.Scale())
 	r.Fill(bounds, 0, r.Theme.Muted)
 	p.mu.Lock()
@@ -152,6 +155,9 @@ func (p *scenePanel) ask(bounds fluidui.Rect, scale float64) {
 		(*session).ShowPictures(show.Space, show.Pan)
 	}
 }
+
+// rest asks for no more pictures, until the panel is painted again.
+func (p *scenePanel) rest() { p.ask(fluidui.Rect{}, 1) }
 
 // place puts a picture in the middle of the panel.
 func place(picture *protocol.Picture, width, height, density float64) placedPicture {

@@ -2,7 +2,9 @@ package ui
 
 import (
 	"errors"
+	"fmt"
 	"runtime"
+	"slices"
 	"strings"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
@@ -10,6 +12,7 @@ import (
 
 	"github.com/fredrikkvalvik/gomeng/editor/session"
 	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/data"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 )
 
@@ -22,7 +25,8 @@ type action struct {
 	do    func(*model)
 }
 
-// The actions in the menu bar. Those for entities are in the tree's menu too.
+// The actions in the menu bar. Those for entities are in the tree's menu too, and
+// those for entries in the table's.
 var (
 	fileActions = []action{
 		{id: "open", label: "Open Project…", key: fluidui.KeyO, do: (*model).pickProject},
@@ -37,13 +41,32 @@ var (
 	viewActions = []action{
 		{id: "center", label: "Go Back to the Game's Screen", key: "0", do: func(m *model) { m.panel.panTo(api.Vec2{}) }},
 	}
+	// These are for entries while a table is open, except Add Child.
 	entityActions = []action{
-		{id: "add", label: "Add Entity", key: fluidui.KeyN, do: (*model).addEntity},
-		{id: "add-child", label: "Add Child", key: fluidui.KeyN, shift: true, do: (*model).addChild},
-		{id: "duplicate", label: "Duplicate", key: fluidui.KeyD, do: (*model).duplicate},
-		{id: "delete", label: "Delete", do: (*model).remove},
+		{id: "add", label: "Add", key: fluidui.KeyN, do: inTableOrScene((*model).addEntry, (*model).addEntity)},
+		{id: "add-child", label: "Add Child", key: fluidui.KeyN, shift: true, do: inTableOrScene(nothing, (*model).addChild)},
+		{id: "duplicate", label: "Duplicate", key: fluidui.KeyD, do: inTableOrScene((*model).duplicateEntry, (*model).duplicate)},
+		{id: "delete", label: "Delete", do: inTableOrScene((*model).removeEntry, (*model).remove)},
+	}
+	entryActions = []action{
+		{id: "rename", label: "Rename", do: (*model).renameSelected},
+		{id: "move-up", label: "Move Up", do: func(m *model) { m.moveEntry(-1) }},
+		{id: "move-down", label: "Move Down", do: func(m *model) { m.moveEntry(1) }},
 	}
 )
+
+func nothing(*model) {}
+
+// inTableOrScene makes one action of two.
+func inTableOrScene(inTable, inScene func(*model)) func(*model) {
+	return func(m *model) {
+		if m.hasTable.Get() {
+			inTable(m)
+		} else {
+			inScene(m)
+		}
+	}
+}
 
 func (a action) shortcut() string {
 	if a.key == "" {
@@ -88,6 +111,7 @@ func menuBar(m *model) *application.Menu {
 	}
 	add(menu.AddSubmenu("View"), viewActions)
 	add(menu.AddSubmenu("Entity"), entityActions)
+	add(menu.AddSubmenu("Data"), entryActions)
 	menu.AddRole(application.WindowMenu)
 	return menu
 }
@@ -133,20 +157,66 @@ func (m *model) menuOptions(onEntity bool) []fluidui.SelectOption {
 	return options
 }
 
-// act does what was picked in the tree's menu.
+// entryMenu is the menu of the open table.
+func (m *model) entryMenu() []fluidui.SelectOption {
+	var options []fluidui.SelectOption
+	for _, a := range slices.Concat(entityActions, entryActions) {
+		if a.id == "add-child" {
+			continue // entries have none
+		}
+		disabled := !m.hasEntry.Get()
+		if a.id == "add" {
+			disabled = m.opened.Get().ReadOnly != ""
+		}
+		options = append(options, fluidui.SelectOption{Value: a.id, Label: a.label, Disabled: disabled})
+	}
+	return options
+}
+
+// act does what was picked in the menu of the tree or of the table.
 func (m *model) act(id string) {
-	for _, a := range entityActions {
+	for _, a := range slices.Concat(entityActions, entryActions) {
 		if a.id == id {
 			a.do(m)
 		}
 	}
 }
 
+// openTable shows a table where the scene is.
+func (m *model) openTable(name string) {
+	t := m.tableNamed(name)
+	if entryIndex(t, m.entry.Get()) < 0 && len(t.Entries) > 0 {
+		m.entry.Set(t.Entries[0].Key)
+	}
+	m.table.Set(name)
+	m.panel.rest()
+}
+
+// closeTable shows the scene again, without what was wrong in the table.
+func (m *model) closeTable() {
+	if m.table.Get() != "" {
+		m.report(nil)
+		m.table.Set("")
+	}
+}
+
+// goTo shows what an edit was about.
+func (m *model) goTo(at session.Place) {
+	if at.Table == "" {
+		m.closeTable()
+		return
+	}
+	m.entry.Set(at.Key)
+	m.openTable(at.Table)
+}
+
 // travel goes back or forward in the text field with the focus, if the user has
-// changed something there, and otherwise in the scene.
+// changed something there, and otherwise in what the session has. It shows where
+// that is.
 func (m *model) travel(inText fluidui.EditCommand, inSession func() (session.Place, bool)) {
 	ui := m.ui.Load()
-	if target := ui.CurrentEditTarget(); m.active != nil && target.Supports(inText) {
+	typing := m.active != nil || m.data.typing()
+	if target := ui.CurrentEditTarget(); typing && target.Supports(inText) {
 		// FluidUI does this by pressing the shortcut's keys again.
 		m.passKeys = true
 		_, _ = ui.DispatchEditCommand(target, inText) // it fails only if the field is gone
@@ -154,7 +224,9 @@ func (m *model) travel(inText fluidui.EditCommand, inSession func() (session.Pla
 		return
 	}
 	m.report(nil)
-	inSession()
+	if at, ok := inSession(); ok {
+		m.goTo(at)
+	}
 }
 
 func (m *model) addEntity() { m.selectNew(m.session().Add("")) }
@@ -188,6 +260,58 @@ func (m *model) move(entity, parent, before string) {
 	m.report(m.session().Move(entity, parent, before))
 }
 
+func (m *model) addEntry() { m.selectNewEntry(m.session().AddEntry(m.table.Get())) }
+
+func (m *model) duplicateEntry() {
+	if m.hasEntry.Get() {
+		m.selectNewEntry(m.session().DuplicateEntry(m.table.Get(), m.entry.Get()))
+	}
+}
+
+func (m *model) selectNewEntry(key string, err error) {
+	m.report(err)
+	if err == nil {
+		m.entry.Set(key)
+	}
+}
+
+// removeEntry deletes the selected entry, and selects the one after it, or the last.
+func (m *model) removeEntry() {
+	if !m.hasEntry.Get() {
+		return
+	}
+	t, key := m.opened.Get(), m.entry.Get()
+	at := entryIndex(t, key)
+	if m.editData(data.Remove{Table: t.Name, Key: key}) != nil {
+		return
+	}
+	if left := slices.Delete(slices.Clone(t.Entries), at, at+1); len(left) > 0 {
+		m.entry.Set(left[min(at, len(left)-1)].Key)
+	}
+}
+
+// moveEntry moves the selected entry up or down.
+func (m *model) moveEntry(by int) {
+	if !m.hasEntry.Get() {
+		return
+	}
+	if header := m.data.sorted(); header != "" {
+		m.report(fmt.Errorf("the table is sorted by %s, so entries cannot be moved; click that header until its arrow is gone", header))
+		return
+	}
+	t, key := m.opened.Get(), m.entry.Get()
+	if to := entryIndex(t, key) + by; to >= 0 && to < len(t.Entries) {
+		_ = m.editData(data.Move{Table: t.Name, Key: key, To: to}) // it shows the error
+	}
+}
+
+// renameSelected lets the user type another key for the selected entry.
+func (m *model) renameSelected() {
+	if m.hasEntry.Get() && m.data.grid != nil {
+		m.report(m.data.grid.EditCell(m.entry.Get(), keyColumn))
+	}
+}
+
 // The choices for a new component: a type, or a script by name.
 const scriptChoice = "Script: "
 
@@ -212,11 +336,11 @@ func (m *model) addComponent(choice string) {
 	if state == nil {
 		return
 	}
-	data := scene.ComponentData{Type: choice}
+	component := scene.ComponentData{Type: choice}
 	if name, isScript := strings.CutPrefix(choice, scriptChoice); isScript {
-		data = scene.ComponentData{Type: "Script", Fields: []api.Field{{Name: "Name", Value: api.Value{Kind: api.KindString, String: name}}}}
+		component = scene.ComponentData{Type: "Script", Fields: []api.Field{{Name: "Name", Value: api.Value{Kind: api.KindString, String: name}}}}
 	}
-	_ = m.edit(scene.AddComponent{Entity: state.ID, Index: len(state.Components), Component: data}) // edit shows the error
+	_ = m.edit(scene.AddComponent{Entity: state.ID, Index: len(state.Components), Component: component}) // edit shows the error
 }
 
 // save writes everything that has changed, and first counts what the user is
@@ -224,6 +348,11 @@ func (m *model) addComponent(choice string) {
 func (m *model) save() bool {
 	if m.active != nil {
 		m.active.commitText(m.activeInput)
+	}
+	if m.data.typing() {
+		if m.ui.Load().Blur(); m.data.typing() {
+			return false // the text does not fit, and the window says why
+		}
 	}
 	err := m.session().Save(false)
 	if errors.Is(err, session.ErrChangedOnDisk) {

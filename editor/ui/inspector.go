@@ -162,12 +162,7 @@ func (f *field) show(v, start api.Value) {
 }
 
 // current returns the value that counts. Call it with mu held.
-func (f *field) current() api.Value {
-	if f.value.Kind == 0 {
-		return f.start
-	}
-	return f.value
-}
+func (f *field) current() api.Value { return orStart(f.value, f.start) }
 
 // textIn returns the text of input i for a value, or nothing if that is missing.
 func (f *field) textIn(v api.Value, i int) string {

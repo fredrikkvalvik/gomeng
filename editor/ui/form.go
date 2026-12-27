@@ -97,6 +97,14 @@ func valueIn(fields []api.Field, name string) api.Value {
 	return api.Value{}
 }
 
+// orStart returns what counts: a value, or what it starts with if it is missing.
+func orStart(value, start api.Value) api.Value {
+	if value.Kind == 0 {
+		return start
+	}
+	return value
+}
+
 // noChoice stands for an empty text in a menu, which cannot have an empty option. It
 // cannot be a key.
 const noChoice = "(none)"
@@ -144,9 +152,10 @@ func (m *model) optionsFor(shape api.Shape, present ...api.Value) (options []flu
 	return options
 }
 
-// tableNamed returns a table, without a name if there is none.
-func (m *model) tableNamed(name string) session.Table {
-	tables := m.tables.Get()
+func (m *model) tableNamed(name string) session.Table { return tableIn(m.tables.Get(), name) }
+
+// tableIn returns the table with a name, without a name if there is none.
+func tableIn(tables []session.Table, name string) session.Table {
 	if at := slices.IndexFunc(tables, func(t session.Table) bool { return t.Name == name }); at >= 0 {
 		return tables[at]
 	}

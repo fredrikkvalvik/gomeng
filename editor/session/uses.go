@@ -26,7 +26,7 @@ func (s *Session) unused(table, key string, goes bool) error {
 	if len(uses) == 0 {
 		return nil
 	}
-	lines := []string{fmt.Sprintf("%s must keep its key, because it is used here. Go code can use it too, but is not searched.", entryIn(table, key))}
+	lines := []string{fmt.Sprintf("%s cannot be renamed or deleted, because it is used here (Go code can use it too, but is not searched):", entryIn(table, key))}
 	for _, u := range uses {
 		lines = append(lines, u.in+", "+strings.Join(u.path, ", "))
 	}

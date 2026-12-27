@@ -77,8 +77,12 @@ type model struct {
 	scripts    *fluidui.Property[[]string]
 	choices    fluidui.Ref[[]fluidui.SelectOption] // of components to add
 	tables     *fluidui.Property[[]session.Table]
-	table      *fluidui.Property[string] // the name of the one that is open; empty while the scene shows
-	entry      *fluidui.Property[string] // the key of the selected one in it
+	table      *fluidui.Property[string]  // the name of the one that is open; empty while the scene shows
+	entry      *fluidui.Property[string]  // the key of the selected one in it
+	opened     fluidui.Ref[session.Table] // the open table, without a name if there is none
+	hasTable   fluidui.Ref[bool]
+	noTable    fluidui.Ref[bool]
+	hasEntry   fluidui.Ref[bool] // one is selected that can be edited
 
 	unsaved      *fluidui.Property[bool] // something is
 	sceneUnsaved *fluidui.Property[bool]
@@ -108,6 +112,7 @@ type model struct {
 
 	panel *scenePanel
 	tree  *entityTree
+	data  *dataTable
 
 	// The text field with the focus, for the UI thread only.
 	active      *field
@@ -167,6 +172,13 @@ func newModel() *model {
 	}
 	m.panel = newScenePanel(m)
 	m.tree = &entityTree{model: m, unfolded: map[string]bool{}}
+	m.data = &dataTable{m: m, widths: map[string][]fluidui.DataGridColumnLayout{}}
+	m.opened = fluidui.Computed2(m.tables, m.table, tableIn)
+	m.hasTable = fluidui.Computed(m.opened, func(t session.Table) bool { return t.Name != "" })
+	m.noTable = fluidui.Computed(m.opened, func(t session.Table) bool { return t.Name == "" })
+	m.hasEntry = fluidui.Computed2(m.opened, m.entry, func(t session.Table, key string) bool {
+		return t.ReadOnly == "" && entryIndex(t, key) >= 0
+	})
 	m.problem = fluidui.Computed2(m.mistake, m.trouble, func(mistake, trouble string) string {
 		return strings.TrimSpace(mistake + "\n" + trouble)
 	})
@@ -174,7 +186,12 @@ func newModel() *model {
 	m.canPlay = fluidui.Computed(m.playing, func(playing bool) bool { return !playing })
 	var none controls = noProject{}
 	m.current.Store(&none)
-	m.selected.Watch(func(id string) { m.session().Select(id) })
+	m.selected.Watch(func(id string) {
+		m.session().Select(id)
+		if id != "" {
+			m.closeTable()
+		}
+	})
 	m.table.Watch(func(string) { m.refresh() })
 	m.entry.Watch(func(string) { m.refresh() })
 	m.hasProject = fluidui.Computed(m.noProject, func(none bool) bool { return !none })
@@ -303,6 +320,7 @@ func statusOf(v session.View) string {
 // showRows updates the fields of what is selected, an entry while a table is open
 // and otherwise an entity, and returns its rows. Call it with mu held.
 func (m *model) showRows() []row {
+	// Right after a change, m.opened can still be the table before.
 	if t := m.tableNamed(m.table.Get()); t.Name != "" {
 		return m.showEntry(t)
 	}
