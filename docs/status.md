@@ -1,12 +1,12 @@
 # Status
 
-**Now:** games have text, layers, a camera and the mouse. [Plan 011](plans/011-see-and-touch.md) is built and waits for the owner's test.
+**Now:** games have text, layers, a camera and the mouse. See [plan 011](plans/011-see-and-touch.md). Part 3 of milestone 6 has started.
 
 **Next:** milestone 6, genre features, in five parts with a plan each:
 
 1. Scripts control the scene: create and remove entities, talk to each other, switch scenes. Done, see [plan 010](plans/010-scripts-control-the-scene.md).
 2. See and touch: text, a camera, draw order, and clicking, hovering and dragging in the game. Built, see [plan 011](plans/011-see-and-touch.md).
-3. In-game UI: buttons, panels and menus.
+3. Pixel art and in-game UI: buttons, panels and menus. Started, see [plan 012](plans/012-pixel-art-and-ui.md).
 4. Time and sound: timers, tweens, game speed and pause, sound effects and music.
 5. Maps and saving: a grid, pathfinding and save games.
 
