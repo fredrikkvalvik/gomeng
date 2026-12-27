@@ -102,6 +102,7 @@ type Session struct {
 	show      protocol.Show // the pictures that the window wants
 	lastPick  int
 	picked    func(*protocol.Placement) // waits for the answer to it
+	data      gameData
 }
 
 // problems are kept apart, because each is solved in its own way.
@@ -110,6 +111,7 @@ type problems struct {
 	scripts string // the game says when this changes
 	edit    string // the last edit was refused
 	file    string // the scene file has changed and cannot be loaded
+	data    string // files cannot be read, or something in them does not fit
 }
 
 // Output is where a session shows what happens. The functions are called one at
@@ -136,6 +138,7 @@ func start(from launcher, dir string, out Output) *Session {
 		defer from.clean()
 		var following sync.WaitGroup
 		defer following.Wait()
+		s.followData() // before a game needs it
 		following.Go(func() { s.followFile(ctx) })
 		s.run(ctx)
 	}()
@@ -266,7 +269,7 @@ func (s *Session) cycle(ctx context.Context, current *game) *game {
 				s.phase, s.playing, s.game, s.live = Stopped, false, nil, nil
 				s.others = protocol.Others{}
 				s.changes = nil
-				s.problems = problems{game: textOf(current.err), file: s.problems.file}
+				s.problems = problems{game: textOf(current.err), file: s.problems.file, data: s.problems.data}
 			})
 			current = nil
 		case <-codeChanged:
@@ -324,6 +327,9 @@ func (s *Session) takeOver(next, current *game) error {
 		begin, err = s.whereToBegin(current, opened)
 	}
 	if err == nil {
+		s.mu.Lock()
+		begin.Data, s.data.late = s.data.tables, false
+		s.mu.Unlock()
 		err = next.begin(begin)
 	}
 	s.update(func() {
@@ -345,6 +351,9 @@ func (s *Session) takeOver(next, current *game) error {
 		s.others = protocol.Others{} // it tells about its own
 		s.problems.scripts = ""
 		s.changes = nil
+		if s.data.late {
+			s.send(protocol.LoadData{Tables: s.data.tables})
+		}
 		s.send(protocol.Select{Entity: s.selected})
 		s.send(protocol.Play{Playing: s.playing})
 		if s.show.Space != (image.Point{}) {
@@ -469,6 +478,9 @@ func (s *Session) handle(from *game, m protocol.Message) {
 			s.takeBack(m)
 		case protocol.Scripts:
 			s.problems.scripts, s.scripts = m.Problem, m.Names
+		case protocol.Types:
+			s.data.types = m.Types
+			s.checkData()
 		case protocol.Paused:
 			s.playing = false
 		case protocol.Ready:
@@ -556,7 +568,7 @@ func (s *Session) view() View {
 }
 
 func (p problems) String() string {
-	all := slices.DeleteFunc([]string{p.game, p.scripts, p.edit, p.file}, func(one string) bool { return one == "" })
+	all := slices.DeleteFunc([]string{p.game, p.scripts, p.edit, p.file, p.data}, func(one string) bool { return one == "" })
 	return strings.Join(all, "\n")
 }
 

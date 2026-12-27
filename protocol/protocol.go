@@ -4,7 +4,7 @@
 //
 // The editor listens and launches the game with its address in AddressEnv. The
 // game connects and sends Hello and Scene, and waits. The editor answers with
-// Begin, and the game with Ready, and then runs. Its window shows only while it
+// Begin, which has the scene and the data, and the game with Ready, and then runs. Its window shows only while it
 // plays. After that, either side sends its messages at any time.
 package protocol
 
@@ -19,11 +19,12 @@ import (
 	"time"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/data"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 )
 
 // Version changes whenever the messages do. Both sides must have the same one.
-const Version = 12
+const Version = 13
 
 // AddressEnv is the environment variable that tells a game where its editor
 // listens. A game without it runs on its own.
@@ -68,6 +69,10 @@ type (
 		Problem string // what is wrong with them now, or nothing
 		Names   []string
 	}
+
+	// Types describes the types of data and the fields of scripts. It is sent when
+	// the game begins and when its scripts have changed.
+	Types struct{ Types api.Types }
 
 	// Others lists the entities that run and that the editor does not have: those
 	// that scripts have made, and those of other scenes. It is sent when that
@@ -120,12 +125,20 @@ type (
 	// Begin lets the game run.
 	Begin struct {
 		State   scene.GameState // what to start with
+		Data    []api.DataTable // all of it: the game does not read its files
 		Window  *image.Point    // where a window was that this one replaces
 		Playing bool            // the game it replaces is playing
 	}
 
 	// Load replaces everything that runs.
 	Load struct{ State scene.GameState }
+
+	// LoadData replaces all data.
+	LoadData struct{ Tables []api.DataTable }
+
+	// ChangeData makes an edit to the data. The game takes every edit that the
+	// editor could make.
+	ChangeData struct{ Edit data.Edit }
 
 	// Save asks for the whole running state.
 	Save struct{}
@@ -180,6 +193,7 @@ func (Ready) message()       {}
 func (EntityState) message() {}
 func (Refused) message()     {}
 func (Scripts) message()     {}
+func (Types) message()       {}
 func (Others) message()      {}
 func (Log) message()         {}
 func (Paused) message()      {}
@@ -188,6 +202,8 @@ func (Picked) message()      {}
 func (Saved) message()       {}
 func (Begin) message()       {}
 func (Load) message()        {}
+func (LoadData) message()    {}
+func (ChangeData) message()  {}
 func (Save) message()        {}
 func (Select) message()      {}
 func (Show) message()        {}
@@ -203,6 +219,7 @@ func init() {
 	gob.RegisterName("gomeng.EntityState", EntityState{})
 	gob.RegisterName("gomeng.Refused", Refused{})
 	gob.RegisterName("gomeng.Scripts", Scripts{})
+	gob.RegisterName("gomeng.Types", Types{})
 	gob.RegisterName("gomeng.Others", Others{})
 	gob.RegisterName("gomeng.Log", Log{})
 	gob.RegisterName("gomeng.Paused", Paused{})
@@ -211,6 +228,8 @@ func init() {
 	gob.RegisterName("gomeng.Saved", Saved{})
 	gob.RegisterName("gomeng.Begin", Begin{})
 	gob.RegisterName("gomeng.Load", Load{})
+	gob.RegisterName("gomeng.LoadData", LoadData{})
+	gob.RegisterName("gomeng.ChangeData", ChangeData{})
 	gob.RegisterName("gomeng.Save", Save{})
 	gob.RegisterName("gomeng.Select", Select{})
 	gob.RegisterName("gomeng.Show", Show{})
@@ -228,6 +247,13 @@ func init() {
 	gob.RegisterName("gomeng.RemoveComponent", scene.RemoveComponent{})
 	gob.RegisterName("gomeng.PaintTiles", scene.PaintTiles{})
 	gob.RegisterName("gomeng.ResizeTiles", scene.ResizeTiles{})
+
+	// The kinds of edit in ChangeData.
+	gob.RegisterName("gomeng.data.SetField", data.SetField{})
+	gob.RegisterName("gomeng.data.Add", data.Add{})
+	gob.RegisterName("gomeng.data.Remove", data.Remove{})
+	gob.RegisterName("gomeng.data.Move", data.Move{})
+	gob.RegisterName("gomeng.data.Rename", data.Rename{})
 }
 
 // Conn sends and receives messages. One goroutine may receive while others

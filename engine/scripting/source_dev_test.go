@@ -16,6 +16,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/data"
 	"github.com/fredrikkvalvik/gomeng/engine/scripting"
 )
 
@@ -82,6 +83,7 @@ func TestReloadOnSave(t *testing.T) {
 
 	m, err := scripting.NewManager(dir, nil)
 	require.NoError(t, err)
+	require.NoError(t, m.FollowData())
 	e := &entity{}
 	_, err = m.Attach("Walker", nil, e)
 	require.NoError(t, err)
@@ -142,4 +144,20 @@ func TestReloadOnSave(t *testing.T) {
 	runUntil("data and code", func() bool { return e.pos.Y == 8 })
 	assert.Empty(t, m.Problem())
 	assert.Greater(t, e.pos.X, at, "state was lost")
+
+	// With an editor, the files no longer count, but its data does, also in new code.
+	boot := func(sole float64) []api.DataTable {
+		fields := []api.Field{{Name: "Sole", Value: valueOf(t, sole)}}
+		return []api.DataTable{{Name: "shoes", Entries: []api.DataEntry{{Key: "boot", Fields: fields}}}}
+	}
+	require.NoError(t, m.SetData(boot(3)))
+	runUntil("data of the editor", func() bool { return e.pos.Y == 8 })
+	require.NoError(t, m.EditData(data.SetField{Table: "shoes", Key: "boot", Field: "Sole", Value: valueOf(t, 4.)}))
+	write("data/shoes.toml", "format = 1\n")
+	before = e.pos
+	types := m.Types()
+	write("scripts/walker.go", strings.Replace(walker, "Y: steps.Height", "Y: 10 + steps.Height", 1))
+	runUntil("new code", func() bool { return e.pos.Y == 19 })
+	assert.NotSame(t, types, m.Types())
+	assert.Greater(t, e.pos.X, before.X, "state was lost")
 }

@@ -74,4 +74,9 @@ Editing nested values, also a `Sprite` inside an entry; a search for all uses (b
 
 ## Outcome
 
-In progress.
+In progress. Steps 1 and 2 are done:
+
+- `data.Apply` with `SetField`, `Add`, `Remove`, `Move` and `Rename`; `data.Check` returns `Problem`s; `api.Types` has the types of data and the fields of scripts.
+- The messages `Types`, `LoadData` and `ChangeData`, and `Begin.Data`. A game connects before it reads anything, so a broken file no longer keeps it from starting.
+- The shapes of the fields of components are not sent, because the editor has the package `scene` itself. Plan 023 describes them there when it needs them.
+- So that nothing got worse meanwhile, `editor/session/gamedata.go` already gives the game its data, follows the files and shows what does not fit. Step 3 builds on that.

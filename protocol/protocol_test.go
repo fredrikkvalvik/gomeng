@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/data"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 )
 
@@ -32,6 +33,14 @@ func TestEveryMessageArrives(t *testing.T) {
 		Scripts:  []scene.ScriptState{{Entity: "a", Snapshot: api.Snapshot{Script: "Mover", Fields: fields, State: []byte{1}}}},
 	}
 	game := scene.GameState{Editing: "scenes/main.toml", Current: state, Global: &scene.State{Made: []string{"b"}, Strayed: true}}
+
+	tables := []api.DataTable{{Name: "enemies", Entries: []api.DataEntry{{Key: "ogre", Fields: fields}, {Key: "bat"}}}}
+	levels := api.Shape{Kind: api.KindList, Item: &api.Shape{Kind: api.KindStruct, Struct: 0}} // it holds itself
+	types := api.Types{
+		Data:    []api.DataType{{Name: "enemies", Struct: 0, Fresh: fields}},
+		Scripts: []api.ScriptType{{Name: "Mover", Fields: []api.FieldShape{{Name: "Kind", Shape: api.Shape{Kind: api.KindString, RefersTo: "enemies"}}}}},
+		Structs: []api.StructShape{{Fields: []api.FieldShape{{Name: "Levels", Shape: levels}, {Name: "Mood", Shape: api.Shape{Kind: api.KindString, Choices: []string{"calm"}}}}}},
+	}
 
 	transform := scene.NewTransform()
 	placement := Placement{Entity: "a", Look: transform.Matrix(), Parent: transform.Matrix(), Areas: []scene.Rect{{Max: api.Vec2{X: 1, Y: 2}}}}
@@ -57,6 +66,15 @@ func TestEveryMessageArrives(t *testing.T) {
 		Pick{ID: 3, At: api.Vec2{X: 1.5}},
 		Begin{State: game, Window: &image.Point{X: 3}, Playing: true},
 		Load{State: game},
+		Begin{Data: tables},
+		LoadData{Tables: tables},
+		ChangeData{Edit: data.SetField{Table: "enemies", Key: "ogre", Field: "Speed", Value: number, At: 1}},
+		ChangeData{Edit: data.SetField{Table: "enemies", Key: "ogre", Field: "Speed"}},
+		ChangeData{Edit: data.Add{Table: "enemies", Entry: tables[0].Entries[0], At: 2}},
+		ChangeData{Edit: data.Remove{Table: "enemies", Key: "ogre"}},
+		ChangeData{Edit: data.Move{Table: "enemies", Key: "ogre", To: 1}},
+		ChangeData{Edit: data.Rename{Table: "enemies", Key: "ogre", To: "troll"}},
+		Types{Types: types},
 		Save{},
 		Change{ID: 3, Edit: scene.SetField{Entity: "a", Component: scene.TransformIndex, Field: "Rotation", Value: number}},
 		Change{Edit: scene.Rename{Entity: "a", Name: "b"}},

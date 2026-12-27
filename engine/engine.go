@@ -44,8 +44,15 @@ func Run(cfg Config) error {
 	if err != nil {
 		return err
 	}
+	// An editor has the data and the scenes, perhaps not saved yet, so the files do
+	// not count. A broken one must not keep the game from starting either.
 	if g.editor, err = editorlink.Connect(g); err != nil {
 		return err
+	}
+	if !g.editor.Connected() {
+		if err := g.open(); err != nil {
+			return err
+		}
 	}
 	ebiten.SetWindowTitle(cfg.Title)
 	ebiten.SetWindowSize(g.windowSize(image.Pt(ebiten.Monitor().Size())))
@@ -88,6 +95,8 @@ type game struct {
 	canvas    *ebiten.Image              // the screen of a PixelArt game before it is enlarged; nil until it is drawn
 }
 
+// newGame returns a game without anything in it yet: call open, or let an editor
+// load it.
 func newGame(cfg Config) (*game, error) {
 	if cfg.UnitPixels < 0 {
 		return nil, fmt.Errorf("UnitPixels cannot be negative, but is %v", cfg.UnitPixels)
@@ -100,26 +109,29 @@ func newGame(cfg Config) (*game, error) {
 	if err != nil {
 		return nil, err
 	}
-	return newGameWith(cfg, scripts, saves)
+	return newGameWith(cfg, scripts, saves), nil
 }
 
 // newGameWith is newGame with scripts that are loaded already.
-func newGameWith(cfg Config, scripts *scripting.Manager, saves *saves) (_ *game, err error) {
+func newGameWith(cfg Config, scripts *scripting.Manager, saves *saves) *game {
 	g := &game{config: cfg, saves: saves, scripts: scripts, images: images{}, fonts: newFonts(cfg.PixelArt), warned: map[string]bool{}, plain: plainFrames{}, sounds: newSounds(), speed: 1, focus: newFocus(), templates: map[string]*scene.Template{}}
-	if err := scripts.LoadData(); err != nil {
-		return nil, err
-	}
 	volume := saves.loadVolume()
 	g.sounds.setVolume(volume.Sounds, volume.Music)
-	if g.current, err = g.openWorld(cfg.Scene); err != nil {
-		return nil, err
+	return g
+}
+
+// open starts the game from its files.
+func (g *game) open() (err error) {
+	if err := g.scripts.FollowData(); err != nil {
+		return err
 	}
-	if cfg.Global != "" {
-		if g.global, err = g.openWorld(cfg.Global); err != nil {
-			return nil, err
-		}
+	if g.current, err = g.openWorld(g.config.Scene); err != nil {
+		return err
 	}
-	return g, nil
+	if g.config.Global != "" {
+		g.global, err = g.openWorld(g.config.Global)
+	}
+	return err
 }
 
 // pathOf returns the file of a scene, by its name.

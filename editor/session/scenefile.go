@@ -120,6 +120,7 @@ func (s *Session) followFile(ctx context.Context) {
 				s.update(s.compareWithDisk)
 			}
 			s.followScenes()
+			s.followData()
 		}
 	}
 }

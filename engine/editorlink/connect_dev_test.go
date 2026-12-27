@@ -13,6 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/data"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 	"github.com/fredrikkvalvik/gomeng/engine/value"
 	"github.com/fredrikkvalvik/gomeng/protocol"
@@ -27,6 +28,8 @@ type fakeGame struct {
 	loadErr error
 	problem string
 	names   []string
+	types   *api.Types
+	data    []api.DataTable
 }
 
 func (g *fakeGame) ScenePath() string { return "scenes/main.toml" }
@@ -69,6 +72,18 @@ func (g *fakeGame) Look(e *scene.Entity) scene.Matrix { return g.View(e).Mul(e.W
 func (g *fakeGame) ScriptProblem() string { return g.problem }
 
 func (g *fakeGame) ScriptNames() []string { return g.names }
+
+func (g *fakeGame) Types() *api.Types { return g.types }
+
+func (g *fakeGame) SetData(tables []api.DataTable) error {
+	g.data = tables
+	return nil
+}
+
+func (g *fakeGame) EditData(edit data.Edit) (err error) {
+	g.data, _, err = data.Apply(g.data, edit)
+	return err
+}
 
 func (g *fakeGame) WindowPosition() image.Point { return image.Pt(3, 4) }
 
@@ -353,4 +368,38 @@ func TestLargePicturesAreSmallerWhileTheSceneMoves(t *testing.T) {
 	require.NoError(t, link.Update())
 	_, _, wanted := link.WantsPicture()
 	assert.False(t, wanted)
+}
+
+func TestData(t *testing.T) {
+	game := &fakeGame{scene: scene.New(), types: &api.Types{}}
+	ogre := []api.DataTable{{Name: "enemies", Entries: []api.DataEntry{{Key: "ogre"}}}}
+	conn, link, err := launch(t, game, protocol.Begin{Data: ogre})
+	require.NoError(t, err)
+	assert.Equal(t, ogre, game.data)
+	require.NoError(t, conn.Send(protocol.ChangeData{Edit: data.Rename{Table: "enemies", Key: "ogre", To: "troll"}}))
+	updateUntil(t, link, func() bool { return game.data[0].Entries[0].Key == "troll" })
+	require.NoError(t, conn.Send(protocol.LoadData{Tables: ogre}))
+	updateUntil(t, link, func() bool { return game.data[0].Entries[0].Key == "ogre" })
+}
+
+func TestTypesAreSentWhenTheyChange(t *testing.T) {
+	game, link, _, received, _ := connect(t)
+	next := func() protocol.Types {
+		t.Helper()
+		var types protocol.Types
+		updateUntil(t, link, func() bool {
+			for len(received) > 0 {
+				if m, ok := (<-received).(protocol.Types); ok {
+					types = m
+					return true
+				}
+			}
+			return false
+		})
+		return types
+	}
+	game.types = &api.Types{Scripts: []api.ScriptType{{Name: "Mover"}}}
+	assert.Equal(t, *game.types, next().Types)
+	game.types = &api.Types{Data: []api.DataType{{Name: "enemies"}}}
+	assert.Equal(t, *game.types, next().Types)
 }

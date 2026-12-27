@@ -16,13 +16,13 @@ How the code works now. The reasons are in [decisions.md](decisions.md).
 | `engine/data` | Data files, and what in them does not fit the types | `api`, `toml` |
 | `engine/scripting` | Loads, reloads and runs scripts in either mode | `api`, `value`, `script`, `data`, `filewatch`, Yaegi |
 | `engine/scene` | Entities, components and scene files | `api`, `value`, `toml` |
-| `protocol` | Messages between the editor and a running game | `api`, `scene` |
-| `engine/editorlink` | The game's side of the connection to the editor | `api`, `scene`, `protocol` |
+| `protocol` | Messages between the editor and a running game | `api`, `data`, `scene` |
+| `engine/editorlink` | The game's side of the connection to the editor | `api`, `data`, `scene`, `protocol` |
 | `engine` | What a game's `main` imports: window, loop, images, drawing, text, layout, the camera, the mouse, sound, saved games, pictures for the editor | all of the above, Ebitengine |
 | `engine/gametest` | Plays a game from a Go test, without a window | `engine`, `engine/script`, Ebitengine |
 | `packages/camera` | Where a camera goes: following, staying in an area, whole pixels | `engine/script` |
 | `packages/collision` | What touches what, who is near, and moving with walls | `engine/script` |
-| `editor/session` | The editor without its window: runs the game, holds the scene | `api`, `value`, `scene`, `filewatch`, `protocol` |
+| `editor/session` | The editor without its window: runs the game, holds the scene and the data | `api`, `value`, `data`, `scene`, `filewatch`, `protocol` |
 | `editor/ui` | The editor's window | `editor/session`, `api`, `value`, `scene`, `protocol`, FluidUI |
 | `examples/*` | Sample games, laid out like real ones | `engine`, `engine/api`, `engine/script`, `packages/*`, and `engine/gametest` in tests |
 
@@ -46,7 +46,7 @@ What is in `packages/` is optional. Scripts import it, `engine` never does, and 
 ## Running a script
 
 1. A script file calls `script.Register` from `init`. The scripts package has a `Host()` function that returns a `script.Host`.
-2. `engine.Run` loads the scenes and creates a `scripting.Manager`, which gets its first host from the `source`.
+2. `engine.Run` creates a `scripting.Manager`, which gets its first host from the `source`. Then it connects to the editor, if there is one, and has the scenes and the data from there. Only without an editor does `game.open` read them from the files.
 3. For each `Script` component, `Manager.Attach` creates a script instance by name, and sets the fields from the scene. The engine knows it only by ID.
 4. Every tick, `Manager.Reload` polls the source. It loads again when a file changes in one of `filewatch.ScriptDirs`: the scripts, and the game's other packages that they import. The editor builds the game again for changes in all other code. Unless the game is paused, `game.point` tells the scripts what the mouse does, and `game.step` lets `Manager.Update` start the new scripts, update every script and deliver their messages, and then does what the scripts asked for.
 
@@ -87,10 +87,12 @@ Both are in `script/time.go` and belong to one script instance. `Host.Update` mo
 
 Tables of things such as cards, whose types are in the scripts and whose entries are in `data/<name>.toml`.
 
-- **Types.** `script.RegisterData` keeps them in `engine/script/data.go`. `Host.DataTypes` describes them as an `api.DataTypes`, which is plain data, so that the editor can make forms without knowing the Go types. Structs are a flat list, and a shape refers to one by its index, because a type can hold itself. `value.Shapes` makes the description. It finds a `Ref` by its method `RefersTo`, and a choice by `Choices`. What cannot be described cannot be registered, and the game says so when it starts.
+- **Types.** `script.RegisterData` keeps them in `engine/script/data.go`. `Host.Types` describes them as an `api.Types`, which is plain data, so that the editor can make forms without knowing the Go types. The fields of scripts are in it too, but only those that can be described. Structs are a flat list, and a shape refers to one by its index, because a type can hold itself. `value.Shapes` makes the description. It finds a `Ref` by its method `RefersTo`, and a choice by `Choices`. What cannot be described cannot be registered, and the game says so when it starts.
 - **Entries.** `data.Load` reads the files as `api.DataTable`s, with everything in them and in the order of the file. `data.Encode` writes the same bytes for the same data.
 - **What does not fit** stays in the table. `value.Fill` leaves it out of the Go value, at any depth, and `data.Check` finds it for the warnings. These two must agree on what fits. Fields of scripts still use `value.Into`, which refuses the whole field.
-- **Who has them.** The `Manager` keeps the tables and gives them to every host in `Manager.feed`: the first one, one with new scripts before the old scripts move there, and the present one when a file has changed. If new scripts cannot take the data, the old ones go on.
+- **Who has them.** The `Manager` keeps the tables and gives them to every host in `Manager.feed`: the first one, one with new scripts before the old scripts move there, and the present one when the data has changed. If new scripts cannot take the data, the old ones go on.
+- **Where they are from.** On its own, a game reads its files with `FollowData`, and warns about what does not fit. With an editor, it gets them from there with `SetData`, does not look at the files, and leaves the warnings to the editor, which uses the same `data.Check`.
+- **Edits** are plain data, in `data/edit.go`. `data.Apply` returns new tables and the edit that undoes it, and leaves the old tables as they were. The editor and the game make the same edit, so a `SetField` says at which place a new field goes; `data.PlaceOf` knows where that is.
 - Compiled scripts are the same package variables for every game in a process, as in tests. A game therefore loads its data when it starts and in `game.Load`.
 - `script.Data` returns a copy. Only for types with lists does it cost more than an assignment, see `value.Separate`. A lookup takes 44 ns compiled and 0.5 µs interpreted.
 

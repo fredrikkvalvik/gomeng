@@ -53,8 +53,8 @@ func (s *Stage) Restart(start, savesIn string) error {
 	if start != "" {
 		cfg.Scene = filepath.Join(filepath.Dir(cfg.Scene), start+".toml")
 	}
-	g, err := newGameWith(cfg, s.scripts, &saves{dir: savesIn, values: map[string]api.Value{}})
-	if err != nil {
+	g := newGameWith(cfg, s.scripts, &saves{dir: savesIn, values: map[string]api.Value{}})
+	if err := g.open(); err != nil {
 		return err
 	}
 	s.g, s.last = g, Input{Pointer: api.Vec2{X: -1, Y: -1}}

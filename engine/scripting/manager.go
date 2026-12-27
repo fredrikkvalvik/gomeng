@@ -21,7 +21,10 @@ type Manager struct {
 	reloadProblem string // why the newest scripts are not in use
 
 	dir         string
-	data        []api.DataTable // as in the files, also what the scripts cannot use
+	types       *api.Types      // of host
+	data        []api.DataTable // also what the scripts cannot use
+	hasData     bool            // there is none before FollowData or SetData
+	follows     bool            // the data is what the files have
 	dataProblem string          // why the newest data is not in use
 }
 
@@ -46,7 +49,8 @@ type source interface {
 	dataChanged() bool
 }
 
-// NewManager starts the scripts of the game in dir. Release builds use
+// NewManager loads the scripts of the game in dir. Give them their data before any
+// of them starts, with FollowData or SetData. Release builds use
 // compiled; dev builds ignore it and interpret the scripts directory in dir.
 func NewManager(dir string, compiled Host) (*Manager, error) {
 	src := newSource(dir, compiled)
@@ -55,9 +59,6 @@ func NewManager(dir string, compiled Host) (*Manager, error) {
 		return nil, fmt.Errorf("load scripts: %w", err)
 	}
 	m := &Manager{source: src, dir: dir}
-	if m.data, err = data.Load(dir); err != nil {
-		return nil, err
-	}
 	if err := m.feed(host); err != nil {
 		return nil, err
 	}
@@ -65,19 +66,56 @@ func NewManager(dir string, compiled Host) (*Manager, error) {
 	return m, nil
 }
 
-// feed gives a host the data, and warns about what it cannot use.
+// feed gives a host the data.
 func (m *Manager) feed(host Host) error {
 	types, err := host.Types()
 	if err != nil {
 		return err
 	}
-	if err := host.LoadData(m.data); err != nil {
-		return fmt.Errorf("load data: %w", err)
+	if m.hasData {
+		if err := host.LoadData(m.data); err != nil {
+			return fmt.Errorf("load data: %w", err)
+		}
 	}
-	for _, problem := range data.Check(types, m.data) {
-		slog.Warn("data not used", "detail", problem.String())
+	m.types = &types
+	if m.follows {
+		for _, problem := range data.Check(types, m.data) {
+			slog.Warn("data not used", "detail", problem.String())
+		}
 	}
 	return nil
+}
+
+// Types describes the types of data and the fields of the scripts. The result is
+// another one whenever the scripts are.
+func (m *Manager) Types() *api.Types { return m.types }
+
+// FollowData gives the scripts the data in the game's files, now and whenever
+// they change.
+func (m *Manager) FollowData() error {
+	fresh, err := data.Load(m.dir)
+	if err != nil {
+		return err
+	}
+	m.data, m.hasData, m.follows = fresh, true, true
+	return m.feed(m.host)
+}
+
+// SetData gives the scripts the data of the editor. From then on, the files do not
+// count, and it is the editor that says what does not fit.
+func (m *Manager) SetData(tables []api.DataTable) error {
+	m.data, m.hasData, m.follows, m.dataProblem = tables, true, false, ""
+	return m.feed(m.host)
+}
+
+// EditData makes an edit to the data.
+func (m *Manager) EditData(edit data.Edit) error {
+	edited, _, err := data.Apply(m.data, edit)
+	if err != nil {
+		return err
+	}
+	m.data = edited
+	return m.LoadData()
 }
 
 // LoadData gives the scripts their data again. Compiled scripts are the same for
@@ -336,7 +374,7 @@ func (m *Manager) failReceiving(err error) {
 // Reload picks up changed scripts, if there are any. Call it every tick, also
 // when the scripts are paused. attach is as in Update.
 func (m *Manager) Reload(attach func() bool) {
-	if m.source.dataChanged() {
+	if m.follows && m.source.dataChanged() {
 		m.reloadData()
 	}
 	next, err := m.source.poll()
@@ -357,12 +395,7 @@ func (m *Manager) Reload(attach func() bool) {
 // reloadData reads the data files again. What scripts have asked for before stays
 // as it is.
 func (m *Manager) reloadData() {
-	fresh, err := data.Load(m.dir)
-	if err == nil {
-		m.data = fresh
-		err = m.feed(m.host)
-	}
-	if err != nil {
+	if err := m.FollowData(); err != nil {
 		m.dataProblem = err.Error()
 		slog.Error("data not reloaded, keeping the old", "error", err)
 		return

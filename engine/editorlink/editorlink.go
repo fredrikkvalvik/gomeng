@@ -7,6 +7,7 @@ import (
 	"image"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/data"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 )
 
@@ -85,6 +86,13 @@ type Game interface {
 	// Look returns the matrix that turns places in what an entity looks like into
 	// places on the game's screen. They are in pixels, relative to the entity.
 	Look(e *scene.Entity) scene.Matrix
+	// Types describes what the scripts have that the editor makes forms for. The
+	// result is another one whenever the scripts are.
+	Types() *api.Types
+	// SetData replaces all data. From then on, the game's files do not count.
+	SetData(tables []api.DataTable) error
+	// EditData makes an edit to the data.
+	EditData(edit data.Edit) error
 	// ScriptProblem says what is wrong with the scripts now, or nothing.
 	ScriptProblem() string
 	// ScriptNames returns the names of all scripts the game has.

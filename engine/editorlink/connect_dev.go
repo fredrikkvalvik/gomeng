@@ -59,6 +59,7 @@ type editor struct {
 	compared time.Time        // when others was last compared
 	scripts  protocol.Scripts // the last one sent
 	others   protocol.Others  // the last one sent
+	types    *api.Types       // the last one sent
 	pan      api.Vec2         // the corner of the pictures
 	space    image.Point      // for pictures; empty if the editor wants none
 	stale    bool             // the last picture may not be right any more
@@ -101,7 +102,9 @@ func (e *editor) begin(conn *protocol.Conn) error {
 		return fmt.Errorf("the editor's first message is %T, not Begin", m)
 	}
 	e.window, e.playing = begin.Window, begin.Playing
-	err = e.game.Load(begin.State)
+	if err = e.game.SetData(begin.Data); err == nil {
+		err = e.game.Load(begin.State)
+	}
 	return errors.Join(err, conn.Send(protocol.Ready{Problem: textOf(err)}))
 }
 
@@ -169,6 +172,12 @@ func (e *editor) Update() error {
 		}
 		e.scripts = scripts
 	}
+	if types := e.game.Types(); types != e.types {
+		if err := e.queue(protocol.Types{Types: *types}); err != nil {
+			return err
+		}
+		e.types = types
+	}
 	if e.playing {
 		e.stale = true
 	}
@@ -209,6 +218,15 @@ func (e *editor) handle(m protocol.Message) error {
 	case protocol.Change:
 		if err := e.game.Apply(m.Edit); err != nil {
 			return e.queue(protocol.Refused{ID: m.ID, Reason: err.Error()})
+		}
+	case protocol.LoadData:
+		if err := e.game.SetData(m.Tables); err != nil {
+			slog.Error("data from the editor not used", "error", err)
+		}
+	case protocol.ChangeData:
+		if err := e.game.EditData(m.Edit); err != nil {
+			// The editor has made the same edit already, so this is a mistake in one of them.
+			slog.Error("edit to data not made", "error", err)
 		}
 	case protocol.Show:
 		e.space, e.pan = m.Space, m.Pan

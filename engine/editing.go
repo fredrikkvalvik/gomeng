@@ -9,6 +9,7 @@ import (
 	"github.com/hajimehoshi/ebiten/v2"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/data"
 	"github.com/fredrikkvalvik/gomeng/engine/editorlink"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 )
@@ -197,6 +198,15 @@ func sameFile(a, b string) bool {
 	b, errB := filepath.Abs(b)
 	return errA == nil && errB == nil && a == b
 }
+
+// Types describes what the scripts have that the editor makes forms for.
+func (g *game) Types() *api.Types { return g.scripts.Types() }
+
+// SetData replaces all data with that of the editor.
+func (g *game) SetData(tables []api.DataTable) error { return g.scripts.SetData(tables) }
+
+// EditData makes an edit to the data.
+func (g *game) EditData(edit data.Edit) error { return g.scripts.EditData(edit) }
 
 // ScriptProblem says what is wrong with the scripts now, or nothing.
 func (g *game) ScriptProblem() string { return g.scripts.Problem() }
