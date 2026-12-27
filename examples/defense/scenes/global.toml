@@ -1,0 +1,30 @@
+format = 1
+
+[[entity]]
+id = "wj3deg"
+name = "Look"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Theme"
+panelImage = "assets/panel.png"
+panelEdge = 4
+buttonImage = "assets/button.png"
+buttonPointed = "assets/button-lit.png"
+buttonHeld = "assets/button-held.png"
+buttonOff = "assets/button-off.png"
+buttonEdge = 3
+buttonSound = "assets/click.wav"
+font = ""
+textSize = 8.0
+textColor = "#ffffff"
+
+[[entity]]
+id = "zdpcf5"
+name = "Music"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Music"
+file = "assets/music.wav"
+volume = 0.4
