@@ -1,0 +1,1016 @@
+format = 1
+
+[[entity]]
+id = "murrza"
+name = "Rules"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Script"
+name = "SwarmDirector"
+
+[[entity.component]]
+type = "Script"
+name = "SwarmGrowth"
+
+[[entity]]
+id = "8hymzc"
+name = "Map"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Tilemap"
+image = "assets/tiles.png"
+tileSize = [16.0, 16.0]
+rows = [
+  [9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9],
+  [9, 3, 2, 3, 2, 4, 6, 1, 1, 1, 1, 4, 3, 1, 6, 6, 3, 1, 2, 4, 2, 1, 3, 1, 2, 6, 2, 3, 1, 1, 1, 1, 1, 1, 6, 1, 1, 4, 1, 1, 1, 1, 1, 3, 1, 3, 1, 3, 1, 2, 1, 1, 2, 1, 5, 4, 1, 4, 3, 9],
+  [9, 3, 2, 1, 2, 1, 3, 3, 2, 2, 3, 2, 4, 3, 2, 3, 1, 3, 3, 3, 5, 2, 1, 1, 2, 5, 1, 2, 1, 1, 2, 1, 1, 2, 1, 4, 4, 1, 2, 3, 2, 3, 4, 1, 3, 1, 2, 2, 4, 1, 4, 1, 1, 2, 1, 2, 1, 2, 3, 9],
+  [9, 2, 2, 6, 1, 1, 2, 3, 1, 7, 3, 6, 7, 1, 1, 2, 1, 1, 2, 6, 6, 1, 4, 4, 1, 1, 3, 1, 1, 2, 2, 1, 1, 1, 2, 7, 1, 1, 5, 3, 1, 3, 1, 1, 1, 1, 1, 1, 1, 5, 1, 1, 3, 1, 1, 1, 4, 1, 4, 9],
+  [9, 1, 1, 3, 2, 1, 6, 2, 1, 3, 3, 2, 1, 3, 1, 4, 2, 1, 1, 4, 1, 2, 1, 4, 2, 4, 2, 1, 1, 1, 1, 3, 3, 1, 1, 2, 3, 1, 2, 1, 2, 3, 2, 2, 7, 3, 2, 2, 1, 1, 2, 1, 1, 3, 1, 1, 4, 1, 3, 9],
+  [9, 3, 2, 2, 1, 7, 2, 3, 4, 1, 4, 1, 2, 2, 1, 3, 5, 1, 2, 3, 3, 5, 2, 1, 4, 4, 8, 2, 2, 3, 1, 1, 6, 1, 3, 3, 4, 4, 1, 3, 1, 1, 2, 1, 3, 5, 2, 2, 2, 3, 1, 1, 5, 1, 1, 7, 1, 2, 6, 9],
+  [9, 3, 1, 2, 2, 1, 1, 2, 1, 1, 4, 2, 8, 1, 2, 1, 2, 3, 3, 1, 1, 1, 1, 4, 1, 2, 1, 3, 1, 2, 1, 4, 1, 7, 2, 4, 2, 4, 1, 2, 4, 1, 1, 2, 1, 3, 1, 2, 3, 1, 1, 1, 1, 1, 2, 2, 2, 1, 3, 9],
+  [9, 2, 1, 1, 1, 1, 4, 2, 3, 1, 3, 1, 3, 1, 3, 1, 2, 7, 1, 3, 2, 2, 1, 2, 1, 1, 2, 3, 1, 1, 1, 2, 1, 1, 5, 1, 3, 3, 4, 1, 3, 2, 3, 5, 1, 3, 1, 3, 7, 3, 3, 4, 3, 1, 2, 1, 4, 1, 3, 9],
+  [9, 4, 2, 3, 2, 2, 1, 8, 1, 2, 2, 2, 1, 2, 1, 1, 2, 1, 2, 6, 6, 1, 1, 2, 4, 1, 2, 3, 3, 3, 1, 1, 1, 1, 1, 2, 1, 1, 1, 4, 1, 1, 1, 1, 2, 7, 1, 2, 1, 1, 4, 7, 2, 1, 4, 1, 1, 2, 3, 9],
+  [9, 2, 1, 7, 3, 3, 1, 2, 3, 1, 1, 1, 1, 6, 1, 3, 4, 3, 3, 1, 1, 2, 1, 1, 7, 2, 1, 3, 3, 1, 2, 3, 1, 1, 6, 3, 7, 1, 3, 4, 1, 8, 3, 3, 2, 1, 1, 5, 2, 1, 1, 1, 2, 1, 3, 1, 1, 1, 3, 9],
+  [9, 4, 3, 1, 1, 1, 1, 1, 1, 3, 3, 3, 1, 3, 1, 4, 1, 2, 2, 1, 3, 3, 4, 2, 4, 2, 2, 1, 2, 2, 7, 5, 1, 1, 1, 6, 3, 1, 4, 4, 3, 3, 1, 1, 2, 4, 3, 2, 1, 1, 1, 1, 2, 1, 1, 6, 2, 2, 2, 9],
+  [9, 3, 1, 1, 1, 1, 3, 2, 3, 1, 1, 4, 1, 3, 1, 7, 4, 3, 3, 1, 1, 2, 3, 1, 1, 4, 1, 3, 3, 3, 3, 1, 3, 2, 1, 1, 2, 4, 2, 1, 5, 2, 2, 2, 1, 1, 1, 1, 2, 1, 1, 1, 7, 1, 3, 1, 4, 5, 2, 9],
+  [9, 4, 1, 2, 4, 3, 1, 1, 1, 1, 1, 1, 1, 2, 5, 1, 2, 1, 5, 4, 4, 4, 7, 3, 1, 1, 2, 1, 1, 1, 2, 2, 1, 1, 2, 1, 2, 2, 1, 1, 1, 1, 3, 7, 1, 3, 3, 2, 1, 7, 3, 1, 3, 5, 1, 3, 4, 2, 2, 9],
+  [9, 2, 1, 1, 1, 1, 1, 1, 4, 1, 2, 3, 1, 1, 2, 2, 2, 1, 2, 2, 1, 2, 6, 3, 2, 2, 1, 2, 4, 1, 3, 1, 6, 1, 2, 1, 4, 4, 5, 1, 1, 2, 3, 3, 4, 6, 1, 4, 4, 1, 2, 1, 4, 3, 1, 1, 4, 1, 1, 9],
+  [9, 4, 4, 8, 3, 2, 2, 2, 1, 1, 5, 1, 7, 3, 1, 2, 2, 1, 1, 1, 2, 1, 6, 3, 1, 1, 2, 1, 1, 1, 4, 3, 1, 8, 2, 3, 4, 3, 3, 1, 7, 1, 1, 5, 4, 3, 1, 3, 2, 2, 1, 3, 2, 1, 1, 1, 1, 4, 1, 9],
+  [9, 3, 2, 2, 1, 3, 8, 1, 2, 1, 2, 1, 2, 3, 3, 2, 1, 2, 2, 1, 3, 1, 7, 1, 3, 8, 5, 2, 5, 2, 2, 1, 3, 5, 1, 1, 5, 3, 2, 6, 2, 1, 1, 1, 4, 4, 3, 2, 2, 1, 7, 2, 2, 1, 6, 2, 5, 1, 2, 9],
+  [9, 1, 2, 2, 4, 2, 2, 1, 2, 3, 1, 1, 1, 2, 3, 2, 7, 3, 3, 2, 3, 6, 3, 2, 1, 1, 5, 1, 5, 6, 1, 3, 1, 1, 1, 1, 1, 1, 1, 4, 1, 4, 2, 1, 4, 7, 1, 6, 1, 1, 1, 3, 1, 1, 7, 3, 2, 2, 4, 9],
+  [9, 4, 2, 2, 1, 1, 1, 2, 1, 3, 4, 1, 1, 3, 1, 4, 2, 1, 4, 2, 3, 4, 4, 1, 1, 3, 4, 1, 1, 1, 3, 5, 1, 1, 7, 2, 1, 2, 1, 8, 1, 1, 3, 2, 6, 1, 2, 4, 3, 2, 2, 1, 1, 1, 1, 4, 2, 3, 2, 9],
+  [9, 1, 5, 6, 6, 5, 2, 1, 4, 7, 3, 1, 2, 3, 3, 1, 3, 3, 3, 1, 6, 3, 2, 3, 2, 3, 7, 3, 3, 6, 3, 2, 3, 3, 1, 3, 1, 2, 2, 1, 4, 1, 1, 1, 1, 2, 1, 5, 2, 1, 2, 3, 1, 1, 1, 2, 2, 4, 1, 9],
+  [9, 1, 1, 2, 2, 3, 6, 1, 4, 2, 2, 1, 7, 1, 1, 3, 3, 8, 1, 1, 3, 2, 2, 7, 4, 3, 1, 1, 2, 3, 1, 1, 3, 2, 1, 2, 2, 6, 3, 1, 1, 2, 7, 1, 3, 6, 3, 1, 2, 3, 1, 1, 1, 1, 1, 3, 1, 3, 2, 9],
+  [9, 1, 1, 1, 1, 1, 2, 1, 6, 4, 1, 1, 2, 1, 1, 3, 1, 6, 1, 6, 1, 2, 1, 2, 1, 1, 1, 3, 2, 3, 1, 2, 2, 1, 1, 3, 7, 4, 1, 1, 2, 2, 1, 3, 4, 2, 1, 4, 1, 4, 1, 1, 3, 4, 1, 1, 1, 2, 2, 9],
+  [9, 2, 3, 3, 2, 8, 1, 1, 3, 2, 6, 3, 1, 3, 2, 1, 2, 4, 2, 2, 1, 3, 6, 4, 1, 1, 2, 1, 2, 2, 3, 4, 1, 3, 3, 1, 3, 1, 2, 2, 3, 4, 4, 1, 1, 1, 4, 3, 2, 1, 1, 2, 5, 7, 2, 1, 5, 3, 2, 9],
+  [9, 1, 5, 1, 3, 2, 3, 2, 1, 3, 1, 1, 2, 2, 3, 2, 4, 3, 1, 1, 3, 2, 7, 1, 1, 1, 3, 1, 2, 3, 1, 1, 1, 4, 3, 3, 1, 1, 4, 6, 1, 6, 3, 2, 3, 2, 2, 2, 2, 1, 3, 3, 6, 1, 1, 1, 3, 4, 2, 9],
+  [9, 2, 2, 1, 1, 1, 2, 1, 3, 1, 7, 1, 1, 1, 3, 1, 2, 1, 3, 7, 1, 4, 2, 4, 1, 2, 1, 1, 1, 1, 2, 1, 1, 4, 2, 2, 1, 4, 1, 1, 2, 2, 2, 1, 4, 1, 7, 1, 1, 7, 1, 3, 2, 4, 4, 4, 2, 4, 3, 9],
+  [9, 1, 1, 4, 2, 1, 4, 1, 1, 3, 1, 5, 5, 1, 2, 1, 4, 1, 2, 3, 3, 2, 1, 1, 1, 1, 3, 2, 2, 2, 2, 1, 1, 1, 1, 2, 3, 4, 8, 2, 4, 3, 1, 3, 1, 2, 1, 3, 3, 5, 4, 1, 1, 1, 6, 1, 1, 1, 1, 9],
+  [9, 1, 2, 4, 2, 1, 1, 1, 1, 2, 1, 3, 1, 1, 2, 2, 1, 2, 2, 3, 4, 2, 3, 1, 3, 6, 7, 1, 1, 1, 1, 1, 1, 3, 6, 1, 2, 2, 2, 2, 2, 3, 5, 1, 1, 1, 1, 1, 1, 4, 2, 1, 1, 2, 3, 4, 3, 3, 1, 9],
+  [9, 2, 1, 1, 1, 3, 2, 8, 4, 2, 1, 1, 8, 5, 1, 1, 3, 1, 3, 1, 2, 6, 1, 3, 2, 4, 1, 4, 6, 1, 1, 1, 3, 4, 3, 4, 2, 4, 1, 1, 3, 2, 7, 3, 1, 1, 1, 2, 1, 1, 7, 5, 1, 4, 3, 1, 3, 2, 2, 9],
+  [9, 1, 1, 1, 1, 2, 2, 3, 1, 1, 4, 2, 1, 1, 3, 2, 1, 5, 1, 2, 3, 2, 2, 7, 6, 1, 1, 1, 3, 3, 4, 2, 6, 1, 1, 2, 1, 1, 3, 1, 4, 3, 1, 1, 1, 1, 1, 3, 1, 1, 1, 6, 2, 1, 7, 6, 1, 4, 2, 9],
+  [9, 2, 3, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 5, 4, 4, 1, 2, 4, 2, 2, 4, 4, 2, 1, 3, 3, 1, 2, 3, 1, 7, 2, 1, 4, 1, 2, 3, 1, 1, 1, 2, 6, 1, 4, 1, 5, 1, 1, 1, 4, 1, 1, 1, 2, 2, 1, 3, 2, 9],
+  [9, 3, 2, 6, 3, 4, 1, 8, 1, 1, 2, 8, 3, 1, 4, 4, 6, 1, 2, 2, 3, 1, 1, 1, 2, 1, 1, 6, 1, 4, 1, 2, 1, 4, 3, 1, 7, 1, 2, 2, 2, 1, 3, 6, 1, 1, 2, 3, 2, 1, 8, 3, 1, 6, 2, 1, 1, 6, 4, 9],
+  [9, 1, 4, 1, 7, 1, 2, 2, 3, 3, 2, 2, 1, 3, 2, 1, 1, 1, 1, 2, 2, 4, 1, 1, 2, 1, 7, 4, 2, 3, 3, 1, 1, 1, 1, 1, 1, 3, 1, 1, 4, 2, 6, 2, 2, 3, 1, 7, 1, 1, 2, 1, 2, 2, 3, 3, 1, 1, 3, 9],
+  [9, 1, 1, 1, 1, 1, 3, 2, 4, 4, 2, 1, 1, 2, 1, 2, 2, 7, 1, 5, 2, 7, 2, 3, 2, 3, 2, 1, 1, 1, 1, 2, 4, 5, 1, 1, 2, 1, 1, 1, 3, 1, 1, 1, 1, 1, 2, 1, 1, 4, 2, 1, 1, 4, 6, 1, 3, 3, 2, 9],
+  [9, 3, 1, 4, 1, 1, 1, 1, 4, 1, 1, 1, 7, 1, 2, 5, 2, 4, 2, 1, 2, 1, 2, 1, 1, 3, 1, 1, 1, 2, 3, 2, 2, 3, 1, 1, 1, 1, 2, 8, 1, 2, 1, 4, 3, 5, 6, 2, 2, 6, 2, 1, 7, 1, 3, 3, 1, 4, 3, 9],
+  [9, 3, 1, 1, 3, 3, 3, 1, 1, 4, 1, 4, 3, 3, 1, 3, 1, 1, 3, 1, 1, 4, 2, 2, 2, 4, 4, 1, 1, 3, 3, 8, 1, 3, 2, 6, 1, 4, 1, 1, 1, 2, 1, 3, 1, 2, 2, 3, 1, 3, 2, 2, 5, 2, 1, 2, 8, 4, 3, 9],
+  [9, 1, 3, 3, 4, 4, 2, 3, 6, 3, 1, 1, 3, 1, 4, 1, 3, 6, 2, 1, 2, 1, 5, 2, 1, 2, 3, 3, 2, 2, 3, 1, 3, 4, 3, 2, 1, 5, 3, 2, 1, 1, 3, 8, 1, 5, 1, 1, 1, 2, 1, 3, 2, 2, 3, 1, 3, 1, 2, 9],
+  [9, 3, 2, 1, 2, 1, 2, 5, 3, 1, 6, 3, 7, 1, 3, 1, 2, 1, 4, 1, 1, 1, 5, 1, 2, 2, 1, 2, 8, 2, 6, 2, 3, 1, 3, 1, 2, 5, 2, 3, 1, 1, 1, 1, 2, 3, 3, 3, 1, 3, 1, 1, 1, 1, 5, 2, 4, 3, 1, 9],
+  [9, 2, 1, 2, 1, 1, 1, 7, 3, 1, 1, 1, 3, 4, 6, 1, 7, 1, 2, 3, 7, 2, 2, 1, 1, 7, 2, 1, 6, 4, 2, 1, 1, 1, 2, 3, 7, 1, 1, 1, 3, 4, 1, 1, 5, 1, 3, 1, 1, 3, 3, 2, 2, 2, 2, 2, 2, 2, 1, 9],
+  [9, 1, 3, 3, 1, 3, 2, 2, 1, 3, 1, 4, 2, 2, 4, 1, 3, 3, 1, 2, 2, 5, 1, 1, 2, 1, 1, 6, 1, 3, 1, 3, 2, 1, 3, 3, 1, 2, 2, 3, 3, 4, 2, 4, 3, 3, 1, 2, 2, 7, 5, 2, 5, 2, 7, 3, 2, 5, 1, 9],
+  [9, 1, 2, 1, 1, 1, 3, 5, 2, 1, 1, 4, 1, 6, 1, 1, 3, 1, 1, 3, 3, 3, 1, 1, 1, 2, 2, 1, 2, 3, 1, 1, 7, 2, 1, 4, 1, 1, 3, 1, 6, 2, 3, 2, 1, 1, 1, 4, 4, 3, 3, 2, 1, 6, 3, 1, 2, 1, 6, 9],
+  [9, 1, 3, 7, 2, 2, 2, 4, 5, 3, 2, 1, 5, 7, 1, 2, 1, 1, 2, 1, 3, 3, 1, 2, 5, 1, 1, 2, 1, 1, 4, 2, 2, 3, 1, 1, 1, 6, 1, 2, 2, 1, 3, 4, 4, 1, 1, 2, 2, 1, 3, 3, 1, 3, 1, 1, 5, 1, 1, 9],
+  [9, 4, 3, 1, 3, 3, 4, 3, 2, 4, 3, 6, 1, 1, 4, 3, 1, 1, 3, 4, 2, 1, 3, 1, 2, 3, 5, 7, 1, 4, 2, 1, 1, 2, 6, 3, 3, 4, 3, 1, 1, 4, 2, 3, 2, 7, 1, 1, 7, 4, 1, 2, 1, 1, 7, 1, 1, 1, 3, 9],
+  [9, 1, 1, 2, 1, 1, 1, 7, 4, 1, 2, 2, 3, 1, 4, 3, 1, 2, 8, 6, 1, 5, 7, 1, 1, 3, 1, 1, 3, 3, 8, 1, 1, 2, 3, 1, 1, 1, 3, 4, 1, 6, 2, 1, 2, 3, 2, 1, 2, 2, 2, 3, 2, 1, 2, 1, 1, 2, 1, 9],
+  [9, 1, 2, 1, 6, 5, 2, 1, 2, 1, 3, 1, 2, 3, 4, 4, 4, 3, 2, 1, 3, 2, 4, 1, 4, 4, 1, 1, 3, 1, 3, 1, 3, 4, 3, 1, 1, 1, 4, 1, 3, 4, 1, 1, 3, 1, 1, 1, 2, 1, 4, 2, 6, 3, 2, 4, 3, 5, 1, 9],
+  [9, 1, 4, 1, 1, 2, 5, 1, 1, 3, 4, 3, 1, 3, 2, 2, 1, 4, 3, 3, 1, 4, 1, 1, 2, 1, 3, 2, 1, 1, 2, 3, 1, 1, 4, 2, 1, 2, 1, 1, 2, 2, 3, 3, 1, 4, 1, 1, 5, 6, 2, 1, 1, 2, 2, 2, 6, 2, 3, 9],
+  [9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9],
+]
+groups = { solid = [7, 8, 9] }
+
+[[entity]]
+id = "a47sbs"
+name = "Swarm"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Script"
+name = "Swarm"
+
+[[entity]]
+id = "t3m8c3"
+name = "Gems"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Script"
+name = "SwarmGems"
+
+[[entity]]
+id = "wxcg6x"
+name = "Hero"
+position = [480.0, 360.0]
+layer = 3
+
+[[entity.component]]
+type = "Script"
+name = "SwarmHero"
+
+[[entity.component]]
+type = "Script"
+name = "SwarmArsenal"
+
+[[entity]]
+id = "b6n4qc"
+name = "Body"
+parent = "wxcg6x"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Sprite"
+image = "assets/hero.png"
+frameSize = [16.0, 16.0]
+first = 0
+frame = 0
+frames = 4
+rate = 0.0
+once = false
+
+[[entity]]
+id = "xznvf4"
+name = "Blades"
+parent = "wxcg6x"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Script"
+name = "SwarmBlades"
+
+[[entity]]
+id = "9sy32s"
+name = "Camera"
+position = [480.0, 360.0]
+
+[[entity.component]]
+type = "Camera"
+zoom = 1.0
+
+[[entity.component]]
+type = "Script"
+name = "SwarmFollow"
+
+[[entity]]
+id = "ej5z8k"
+name = "Level bar"
+position = [0.0, 0.0]
+layer = 20
+
+[[entity.component]]
+type = "Anchor"
+side = "top"
+offset = [0.0, 0.0]
+
+[[entity.component]]
+type = "Panel"
+size = [322.0, 6.0]
+image = ""
+edge = 0
+color = "#181425"
+border = ""
+
+[[entity.component]]
+type = "Script"
+name = "SwarmLevelBar"
+fields = { Width = 320.0 }
+
+[[entity]]
+id = "7b2r54"
+name = "Fill"
+parent = "ej5z8k"
+position = [0.0, 0.0]
+scale = [0.0, 4.0]
+tint = "#2ce8f5"
+
+[[entity.component]]
+type = "Sprite"
+image = "assets/pixel.png"
+frameSize = [0.0, 0.0]
+first = 0
+frame = 0
+frames = 0
+rate = 0.0
+once = false
+
+[[entity]]
+id = "4yvfqp"
+name = "Level"
+parent = "ej5z8k"
+position = [156.0, 9.0]
+
+[[entity.component]]
+type = "Text"
+text = "Level 1"
+size = 0.0
+color = ""
+align = "right"
+font = ""
+width = 0.0
+
+[[entity]]
+id = "5x496t"
+name = "Health bar"
+position = [0.0, 0.0]
+layer = 20
+
+[[entity.component]]
+type = "Anchor"
+side = "top left"
+offset = [4.0, 9.0]
+
+[[entity.component]]
+type = "Panel"
+size = [62.0, 7.0]
+image = ""
+edge = 0
+color = "#181425"
+border = ""
+
+[[entity.component]]
+type = "Script"
+name = "SwarmHealthBar"
+fields = { Width = 60.0 }
+
+[[entity]]
+id = "k29vux"
+name = "Fill"
+parent = "5x496t"
+position = [0.0, 0.0]
+scale = [0.0, 5.0]
+tint = "#ff0044"
+
+[[entity.component]]
+type = "Sprite"
+image = "assets/pixel.png"
+frameSize = [0.0, 0.0]
+first = 0
+frame = 0
+frames = 0
+rate = 0.0
+once = false
+
+[[entity]]
+id = "9xdc94"
+name = "Clock"
+position = [0.0, 0.0]
+layer = 20
+
+[[entity.component]]
+type = "Anchor"
+side = "top"
+offset = [0.0, 8.0]
+
+[[entity.component]]
+type = "Text"
+text = "0:00"
+size = 10.0
+color = ""
+align = "center"
+font = ""
+width = 0.0
+
+[[entity.component]]
+type = "Script"
+name = "SwarmClock"
+
+[[entity]]
+id = "44j356"
+name = "Tally"
+position = [0.0, 0.0]
+layer = 20
+
+[[entity.component]]
+type = "Anchor"
+side = "top right"
+offset = [-14.0, 18.0]
+
+[[entity.component]]
+type = "Text"
+text = "0"
+size = 0.0
+color = ""
+align = "right"
+font = ""
+width = 0.0
+
+[[entity.component]]
+type = "Script"
+name = "SwarmTally"
+
+[[entity]]
+id = "hhgvru"
+name = "Skull"
+parent = "44j356"
+position = [7.0, -1.0]
+
+[[entity.component]]
+type = "Sprite"
+image = "assets/tally.png"
+frameSize = [0.0, 0.0]
+first = 0
+frame = 0
+frames = 0
+rate = 0.0
+once = false
+
+[[entity]]
+id = "h7sv88"
+name = "Boss bar"
+position = [0.0, 0.0]
+layer = 20
+hidden = true
+
+[[entity.component]]
+type = "Anchor"
+side = "bottom"
+offset = [0.0, -5.0]
+
+[[entity.component]]
+type = "Panel"
+size = [202.0, 7.0]
+image = ""
+edge = 0
+color = "#181425"
+border = ""
+
+[[entity.component]]
+type = "Script"
+name = "SwarmBossBar"
+fields = { Width = 200.0 }
+
+[[entity]]
+id = "y7zbpy"
+name = "Fill"
+parent = "h7sv88"
+position = [0.0, 0.0]
+scale = [0.0, 5.0]
+tint = "#b55088"
+
+[[entity.component]]
+type = "Sprite"
+image = "assets/pixel.png"
+frameSize = [0.0, 0.0]
+first = 0
+frame = 0
+frames = 0
+rate = 0.0
+once = false
+
+[[entity]]
+id = "4p4xy3"
+name = "Name"
+parent = "h7sv88"
+position = [0.0, -9.0]
+
+[[entity.component]]
+type = "Text"
+text = "The Reaper"
+size = 0.0
+color = ""
+align = "center"
+font = ""
+width = 0.0
+
+[[entity]]
+id = "9m5pp9"
+name = "Banner"
+position = [0.0, 0.0]
+layer = 20
+hidden = true
+
+[[entity.component]]
+type = "Anchor"
+side = "center"
+offset = [0.0, -46.0]
+
+[[entity.component]]
+type = "Text"
+text = "Here they come"
+size = 10.0
+color = "#fee761"
+align = "center"
+font = ""
+width = 0.0
+
+[[entity.component]]
+type = "Script"
+name = "SwarmBanner"
+
+[[entity]]
+id = "chxy54"
+name = "Choice"
+position = [0.0, 0.0]
+layer = 30
+hidden = true
+
+[[entity.component]]
+type = "Anchor"
+side = "center"
+offset = [0.0, 0.0]
+
+[[entity.component]]
+type = "Panel"
+size = [320.0, 180.0]
+image = ""
+edge = 0
+color = "#181425b0"
+border = ""
+
+[[entity.component]]
+type = "Area"
+size = [0.0, 0.0]
+
+[[entity.component]]
+type = "Realtime"
+
+[[entity.component]]
+type = "Script"
+name = "SwarmChoice"
+
+[[entity]]
+id = "myw75q"
+name = "Title"
+parent = "chxy54"
+position = [0.0, -66.0]
+
+[[entity.component]]
+type = "Text"
+text = "Level 2! Choose one"
+size = 10.0
+color = "#fee761"
+align = "center"
+font = ""
+width = 0.0
+
+[[entity]]
+id = "4kaksw"
+name = "1"
+parent = "chxy54"
+position = [-101.0, 4.0]
+
+[[entity.component]]
+type = "Button"
+size = [96.0, 108.0]
+image = "assets/choice.png"
+pointed = "assets/choice-lit.png"
+held = ""
+off = ""
+edge = 4
+color = ""
+border = ""
+disabled = false
+
+[[entity]]
+id = "a9d74s"
+name = "Icon"
+parent = "4kaksw"
+position = [0.0, -38.0]
+
+[[entity.component]]
+type = "Sprite"
+image = "assets/icons.png"
+frameSize = [16.0, 16.0]
+first = 0
+frame = 0
+frames = 0
+rate = 0.0
+once = false
+
+[[entity]]
+id = "qqwkre"
+name = "Name"
+parent = "4kaksw"
+position = [0.0, -21.0]
+
+[[entity.component]]
+type = "Text"
+text = "Bolt"
+size = 10.0
+color = ""
+align = "center"
+font = ""
+width = 0.0
+
+[[entity]]
+id = "mugcnp"
+name = "Level"
+parent = "4kaksw"
+position = [0.0, -9.0]
+
+[[entity.component]]
+type = "Text"
+text = "New"
+size = 0.0
+color = "#fee761"
+align = "center"
+font = ""
+width = 0.0
+
+[[entity]]
+id = "6rwbkm"
+name = "Words"
+parent = "4kaksw"
+position = [0.0, 15.0]
+
+[[entity.component]]
+type = "Text"
+text = "What is new"
+size = 0.0
+color = ""
+align = "center"
+font = ""
+width = 86.0
+
+[[entity]]
+id = "cjfz7r"
+name = "Key"
+parent = "4kaksw"
+position = [0.0, 44.0]
+
+[[entity.component]]
+type = "Text"
+text = "1"
+size = 0.0
+color = "#ffffffa0"
+align = "center"
+font = ""
+width = 0.0
+
+[[entity]]
+id = "qyu4hd"
+name = "2"
+parent = "chxy54"
+position = [0.0, 4.0]
+
+[[entity.component]]
+type = "Button"
+size = [96.0, 108.0]
+image = "assets/choice.png"
+pointed = "assets/choice-lit.png"
+held = ""
+off = ""
+edge = 4
+color = ""
+border = ""
+disabled = false
+
+[[entity]]
+id = "gyxbp5"
+name = "Icon"
+parent = "qyu4hd"
+position = [0.0, -38.0]
+
+[[entity.component]]
+type = "Sprite"
+image = "assets/icons.png"
+frameSize = [16.0, 16.0]
+first = 0
+frame = 0
+frames = 0
+rate = 0.0
+once = false
+
+[[entity]]
+id = "7fpjm9"
+name = "Name"
+parent = "qyu4hd"
+position = [0.0, -21.0]
+
+[[entity.component]]
+type = "Text"
+text = "Bolt"
+size = 10.0
+color = ""
+align = "center"
+font = ""
+width = 0.0
+
+[[entity]]
+id = "enfhn7"
+name = "Level"
+parent = "qyu4hd"
+position = [0.0, -9.0]
+
+[[entity.component]]
+type = "Text"
+text = "New"
+size = 0.0
+color = "#fee761"
+align = "center"
+font = ""
+width = 0.0
+
+[[entity]]
+id = "5w779p"
+name = "Words"
+parent = "qyu4hd"
+position = [0.0, 15.0]
+
+[[entity.component]]
+type = "Text"
+text = "What is new"
+size = 0.0
+color = ""
+align = "center"
+font = ""
+width = 86.0
+
+[[entity]]
+id = "ksm97t"
+name = "Key"
+parent = "qyu4hd"
+position = [0.0, 44.0]
+
+[[entity.component]]
+type = "Text"
+text = "2"
+size = 0.0
+color = "#ffffffa0"
+align = "center"
+font = ""
+width = 0.0
+
+[[entity]]
+id = "4wg659"
+name = "3"
+parent = "chxy54"
+position = [101.0, 4.0]
+
+[[entity.component]]
+type = "Button"
+size = [96.0, 108.0]
+image = "assets/choice.png"
+pointed = "assets/choice-lit.png"
+held = ""
+off = ""
+edge = 4
+color = ""
+border = ""
+disabled = false
+
+[[entity]]
+id = "fptaa6"
+name = "Icon"
+parent = "4wg659"
+position = [0.0, -38.0]
+
+[[entity.component]]
+type = "Sprite"
+image = "assets/icons.png"
+frameSize = [16.0, 16.0]
+first = 0
+frame = 0
+frames = 0
+rate = 0.0
+once = false
+
+[[entity]]
+id = "fd9hrv"
+name = "Name"
+parent = "4wg659"
+position = [0.0, -21.0]
+
+[[entity.component]]
+type = "Text"
+text = "Bolt"
+size = 10.0
+color = ""
+align = "center"
+font = ""
+width = 0.0
+
+[[entity]]
+id = "4yj2ny"
+name = "Level"
+parent = "4wg659"
+position = [0.0, -9.0]
+
+[[entity.component]]
+type = "Text"
+text = "New"
+size = 0.0
+color = "#fee761"
+align = "center"
+font = ""
+width = 0.0
+
+[[entity]]
+id = "du263t"
+name = "Words"
+parent = "4wg659"
+position = [0.0, 15.0]
+
+[[entity.component]]
+type = "Text"
+text = "What is new"
+size = 0.0
+color = ""
+align = "center"
+font = ""
+width = 86.0
+
+[[entity]]
+id = "ype837"
+name = "Key"
+parent = "4wg659"
+position = [0.0, 44.0]
+
+[[entity.component]]
+type = "Text"
+text = "3"
+size = 0.0
+color = "#ffffffa0"
+align = "center"
+font = ""
+width = 0.0
+
+[[entity]]
+id = "jyqctw"
+name = "Pause menu"
+position = [0.0, 0.0]
+layer = 30
+hidden = true
+
+[[entity.component]]
+type = "Anchor"
+side = "center"
+offset = [0.0, 0.0]
+
+[[entity.component]]
+type = "Panel"
+size = [320.0, 180.0]
+image = ""
+edge = 0
+color = "#181425b0"
+border = ""
+
+[[entity.component]]
+type = "Area"
+size = [0.0, 0.0]
+
+[[entity.component]]
+type = "Realtime"
+
+[[entity.component]]
+type = "Script"
+name = "SwarmPauseMenu"
+
+[[entity]]
+id = "mrj9kn"
+name = "Window"
+parent = "jyqctw"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Panel"
+size = [0.0, 0.0]
+image = ""
+edge = 0
+color = ""
+border = ""
+
+[[entity.component]]
+type = "Stack"
+direction = "column"
+gap = 5.0
+padding = 10.0
+align = "center"
+
+[[entity]]
+id = "kyzxyp"
+name = "Title"
+parent = "mrj9kn"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Text"
+text = "Pause"
+size = 10.0
+color = "#fee761"
+align = "center"
+font = ""
+width = 0.0
+
+[[entity]]
+id = "9t4yb8"
+name = "Resume"
+parent = "mrj9kn"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Button"
+size = [80.0, 16.0]
+image = ""
+pointed = ""
+held = ""
+off = ""
+edge = 0
+color = ""
+border = ""
+disabled = false
+
+[[entity.component]]
+type = "Text"
+text = "Resume"
+size = 0.0
+color = ""
+align = "center"
+font = ""
+width = 0.0
+
+[[entity]]
+id = "xssnza"
+name = "Start over"
+parent = "mrj9kn"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Button"
+size = [80.0, 16.0]
+image = ""
+pointed = ""
+held = ""
+off = ""
+edge = 0
+color = ""
+border = ""
+disabled = false
+
+[[entity.component]]
+type = "Text"
+text = "Start over"
+size = 0.0
+color = ""
+align = "center"
+font = ""
+width = 0.0
+
+[[entity]]
+id = "b757yd"
+name = "Main menu"
+parent = "mrj9kn"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Button"
+size = [80.0, 16.0]
+image = ""
+pointed = ""
+held = ""
+off = ""
+edge = 0
+color = ""
+border = ""
+disabled = false
+
+[[entity.component]]
+type = "Text"
+text = "Main menu"
+size = 0.0
+color = ""
+align = "center"
+font = ""
+width = 0.0
+
+[[entity]]
+id = "uprk3t"
+name = "End"
+position = [0.0, 0.0]
+layer = 30
+hidden = true
+
+[[entity.component]]
+type = "Anchor"
+side = "center"
+offset = [0.0, 0.0]
+
+[[entity.component]]
+type = "Panel"
+size = [320.0, 180.0]
+image = ""
+edge = 0
+color = "#181425b0"
+border = ""
+
+[[entity.component]]
+type = "Area"
+size = [0.0, 0.0]
+
+[[entity.component]]
+type = "Realtime"
+
+[[entity.component]]
+type = "Script"
+name = "SwarmEnd"
+
+[[entity]]
+id = "7e2w2r"
+name = "Window"
+parent = "uprk3t"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Panel"
+size = [0.0, 0.0]
+image = ""
+edge = 0
+color = ""
+border = ""
+
+[[entity.component]]
+type = "Stack"
+direction = "column"
+gap = 5.0
+padding = 10.0
+align = "center"
+
+[[entity]]
+id = "b9msea"
+name = "Title"
+parent = "7e2w2r"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Text"
+text = "The swarm got you"
+size = 10.0
+color = "#fee761"
+align = "center"
+font = ""
+width = 0.0
+
+[[entity]]
+id = "987jeg"
+name = "Result"
+parent = "7e2w2r"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Text"
+text = "Time 0:00\nLevel 1\nBeaten 0"
+size = 0.0
+color = ""
+align = "center"
+font = ""
+width = 0.0
+
+[[entity]]
+id = "v8vtbp"
+name = "Best"
+parent = "7e2w2r"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Text"
+text = "Best: 0:00"
+size = 0.0
+color = "#8b9bb4"
+align = "center"
+font = ""
+width = 0.0
+
+[[entity]]
+id = "f2vxjx"
+name = "Play again"
+parent = "7e2w2r"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Button"
+size = [80.0, 16.0]
+image = ""
+pointed = ""
+held = ""
+off = ""
+edge = 0
+color = ""
+border = ""
+disabled = false
+
+[[entity.component]]
+type = "Text"
+text = "Play again"
+size = 0.0
+color = ""
+align = "center"
+font = ""
+width = 0.0
+
+[[entity]]
+id = "3hk3ua"
+name = "Main menu"
+parent = "7e2w2r"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Button"
+size = [80.0, 16.0]
+image = ""
+pointed = ""
+held = ""
+off = ""
+edge = 0
+color = ""
+border = ""
+disabled = false
+
+[[entity.component]]
+type = "Text"
+text = "Main menu"
+size = 0.0
+color = ""
+align = "center"
+font = ""
+width = 0.0

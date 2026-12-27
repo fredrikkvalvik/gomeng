@@ -1,0 +1,17 @@
+format = 1
+
+[[entity]]
+id = "6yq3cj"
+name = "Heart"
+position = [160.0, 90.0]
+layer = 1
+
+[[entity.component]]
+type = "Sprite"
+image = "assets/heart.png"
+frameSize = [0.0, 0.0]
+first = 0
+frame = 0
+frames = 0
+rate = 0.0
+once = false

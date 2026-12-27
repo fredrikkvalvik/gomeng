@@ -1,0 +1,16 @@
+format = 1
+
+[[entity]]
+id = "n9zfjk"
+name = "Blade"
+position = [160.0, 90.0]
+
+[[entity.component]]
+type = "Sprite"
+image = "assets/blade.png"
+frameSize = [0.0, 0.0]
+first = 0
+frame = 0
+frames = 0
+rate = 0.0
+once = false

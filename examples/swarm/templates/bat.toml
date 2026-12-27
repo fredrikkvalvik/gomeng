@@ -1,0 +1,17 @@
+format = 1
+
+[[entity]]
+id = "9yxps9"
+name = "Enemy"
+position = [160.0, 90.0]
+layer = 2
+
+[[entity.component]]
+type = "Sprite"
+image = "assets/bat.png"
+frameSize = [16.0, 16.0]
+first = 0
+frame = 0
+frames = 2
+rate = 7.0
+once = false

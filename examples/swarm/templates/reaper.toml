@@ -1,0 +1,17 @@
+format = 1
+
+[[entity]]
+id = "t47bfk"
+name = "Enemy"
+position = [160.0, 90.0]
+layer = 3
+
+[[entity.component]]
+type = "Sprite"
+image = "assets/reaper.png"
+frameSize = [32.0, 32.0]
+first = 0
+frame = 0
+frames = 2
+rate = 4.0
+once = false

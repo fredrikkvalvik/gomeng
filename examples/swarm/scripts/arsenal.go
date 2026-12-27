@@ -1,0 +1,156 @@
+package scripts
+
+import (
+	"math"
+
+	"github.com/fredrikkvalvik/gomeng/engine/script"
+)
+
+func init() {
+	script.Register(func() script.Script { return &Arsenal{} })
+}
+
+// Arsenal is on the hero, and fires all of its weapons by itself.
+type Arsenal struct{ state arsenalState }
+
+type arsenalState struct {
+	Owned []owned
+	Stats Stats
+	Over  bool
+}
+
+// owned is a weapon that the hero has.
+type owned struct {
+	Weapon string
+	Level  int
+	Left   float64 // seconds until it fires
+}
+
+func (a *Arsenal) ScriptName() string { return "SwarmArsenal" }
+
+func (a *Arsenal) Handlers() []script.Handler {
+	return []script.Handler{script.On(a.Learn), script.On(a.Improve), script.On(a.Fire), script.On(a.Stop)}
+}
+
+func (a *Arsenal) Update(ctx script.Context, dt float64) {
+	if a.state.Over {
+		return
+	}
+	for i := range a.state.Owned {
+		o := &a.state.Owned[i]
+		w := weaponNamed(o.Weapon)
+		if w == nil || w.Does == circles {
+			continue
+		}
+		if o.Left -= dt; o.Left > 0 {
+			continue
+		}
+		level := w.Levels[o.Level-1]
+		o.Left += level.Pause * (1 - a.state.Stats.Haste)
+		if w.Does == bursts {
+			a.burst(ctx, w, level)
+			continue
+		}
+		ctx.Announce(AimAsked{
+			By: ctx.ID(), Weapon: w.Name, From: ctx.Position(),
+			Count: level.Count, Reach: level.Reach, Random: w.Does == strikes,
+		})
+	}
+}
+
+func (a *Arsenal) burst(ctx script.Context, w *weapon, level weaponLevel) {
+	ctx.Play(w.Sound)
+	ctx.Announce(Strike{At: ctx.Position(), Radius: level.Reach, Damage: a.damage(level), Push: level.Push})
+	ring := ctx.SpawnUnder(ctx.ID(), "blast", script.Vec2{})
+	ctx.Send(ring, Sized{Scale: level.Reach / 48}) // half of the image
+}
+
+// Fire uses a weapon on the enemies that have been found for it.
+func (a *Arsenal) Fire(ctx script.Context, found AimFound) {
+	w, level, ok := a.owns(found.Weapon)
+	if !ok || a.state.Over {
+		return
+	}
+	ctx.Play(w.Sound)
+	if w.Does == strikes {
+		for _, at := range found.Places {
+			ctx.Announce(Strike{At: at, Radius: 14, Damage: a.damage(level), Push: level.Push})
+			ctx.Spawn("lightning", script.Vec2{X: at.X, Y: at.Y - 30}) // the lower end hits
+		}
+		return
+	}
+	from := ctx.Position()
+	for i := range level.Count {
+		to := found.Places[i%len(found.Places)]
+		angle := math.Atan2(to.Y-from.Y, to.X-from.X)
+		// More bolts than enemies fly next to each other.
+		if again := i / len(found.Places); again%2 == 1 {
+			angle += 0.18 * float64(again/2+1)
+		} else {
+			angle -= 0.18 * float64(again/2)
+		}
+		bolt := ctx.Spawn("bolt", from)
+		ctx.Send(bolt, Flight{
+			Speed:  script.Vec2{X: math.Cos(angle) * 190, Y: math.Sin(angle) * 190},
+			Damage: a.damage(level), Push: level.Push, Pierce: level.Pierce,
+		})
+	}
+}
+
+// owns returns a weapon as the hero has it.
+func (a *Arsenal) owns(name string) (*weapon, weaponLevel, bool) {
+	for _, o := range a.state.Owned {
+		if w := weaponNamed(name); o.Weapon == name && w != nil {
+			return w, w.Levels[o.Level-1], true
+		}
+	}
+	return nil, weaponLevel{}, false
+}
+
+func (a *Arsenal) damage(level weaponLevel) float64 {
+	return level.Damage * (1 + a.state.Stats.Might)
+}
+
+func (a *Arsenal) Learn(ctx script.Context, learned Learned) {
+	known := false
+	for i := range a.state.Owned {
+		if a.state.Owned[i].Weapon == learned.Weapon {
+			a.state.Owned[i].Level, known = learned.Level, true
+		}
+	}
+	if !known {
+		a.state.Owned = append(a.state.Owned, owned{Weapon: learned.Weapon, Level: learned.Level, Left: 0.3})
+	}
+	a.circle(ctx)
+}
+
+func (a *Arsenal) Improve(ctx script.Context, changed StatsChanged) {
+	a.state.Stats = changed.Stats
+	a.circle(ctx)
+}
+
+// circle tells the blades how they are now, if there are any.
+func (a *Arsenal) circle(ctx script.Context) {
+	for _, o := range a.state.Owned {
+		w, level, ok := a.owns(o.Weapon)
+		blades, there := ctx.Child("Blades")
+		if ok && there && w.Does == circles {
+			ctx.Send(blades.ID(), Circling{
+				Count: level.Count, Radius: level.Reach, Damage: a.damage(level), Push: level.Push,
+				Speed: 190 * (1 + a.state.Stats.Haste),
+			})
+		}
+	}
+}
+
+// Stop puts the weapons away when the hero is dead.
+func (a *Arsenal) Stop(ctx script.Context, died HeroDied) {
+	a.state.Over = true
+	if blades, ok := ctx.Child("Blades"); ok {
+		ctx.Destroy(blades.ID())
+	}
+}
+
+func (a *Arsenal) SaveState() ([]byte, error) { return script.Encode(a.state) }
+
+func (a *Arsenal) LoadState(data []byte) error { return script.Decode(data, &a.state) }
