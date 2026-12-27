@@ -67,12 +67,12 @@ func TestReloadMemory(t *testing.T) {
 	}
 	reload() // fill caches
 	before, start := heap(), time.Now()
-	const n = 20
+	const n = 5
 	for range n {
 		reload()
 	}
 	perLoad := time.Since(start) / n
 	grown := heap() - before
 	t.Logf("%v per reload, heap grew %d KB over %d reloads", perLoad, grown/1024, n)
-	assert.LessOrEqual(t, grown, int64(20<<20), "reloading leaks memory")
+	assert.LessOrEqual(t, grown, int64(n<<20), "reloading leaks memory")
 }

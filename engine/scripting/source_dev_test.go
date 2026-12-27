@@ -87,12 +87,10 @@ func TestReloadOnSave(t *testing.T) {
 	defer slog.SetDefault(slog.Default())
 	slog.SetDefault(slog.New(slog.NewTextHandler(&logs, nil)))
 	write("scripts/walker.go", walker+"\nfunc broken( {")
-	settle := time.Now().Add(2 * time.Second)
+	runUntil("broken edit", func() bool { return strings.Contains(logs.String(), "walker.go:21") })
 	at := e.pos.X
-	runUntil("broken edit", func() bool { return time.Now().After(settle) })
-	assert.Greater(t, e.pos.X, at, "the old script stopped")
-	assert.Equal(t, 2.0, e.pos.Y, "the old script was replaced")
-	assert.Contains(t, logs.String(), "walker.go:21", "the log does not say where the error is")
+	m.Update(0.016)
+	assert.Equal(t, api.Vec2{X: at + 1, Y: 2}, e.pos, "the old script is not running")
 
 	// A panicking edit is skipped, and fixing it carries on with the state.
 	write("scripts/walker.go", strings.Replace(walker, "w.steps++", `panic("oops")`, 1))

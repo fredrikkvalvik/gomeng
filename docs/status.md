@@ -20,7 +20,6 @@
 - An endless loop in a script hangs a release build. Only the interpreter can stop one.
 - New defaults for exported fields do not show after a reload, because live values are kept.
 - A reload takes about 0.5 s, mostly loading and type-checking.
-- `mise run check:full` takes over 20 s, mostly in `TestReloadMemory`.
 - `engine.Entity` is a stand-in until milestone 2.
 
 ## Open questions

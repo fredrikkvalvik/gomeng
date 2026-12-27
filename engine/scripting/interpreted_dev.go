@@ -31,8 +31,9 @@ func init() {
 	})
 }
 
-// stepLimit stops a script stuck in an endless loop after a second or two.
-const stepLimit = 1_000_000_000
+// stepLimit is how much a script may do in one call. It stops an endless loop
+// after about half a second.
+const stepLimit = 250_000_000
 
 // Interpreted is a Host whose scripts run in Yaegi.
 type Interpreted struct {

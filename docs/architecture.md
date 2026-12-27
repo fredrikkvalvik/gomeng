@@ -31,7 +31,7 @@ Imports only go down these layers. Only `engine/scripting` knows Yaegi; only `en
 3. `Manager.Attach` creates a script instance by name and starts it. The engine knows it only by ID.
 4. Every tick, `Manager.Update` polls the source, then updates each script.
 
-`script.Host` turns panics into errors. In dev, a step limit also stops endless loops after about two seconds.
+`script.Host` turns panics into errors. In dev, a step limit also stops endless loops after about half a second.
 
 ## Reloading
 
