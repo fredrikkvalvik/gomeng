@@ -1,0 +1,170 @@
+format = 1
+
+[[entity]]
+id = "pefjqi"
+name = "Background"
+position = [160.0, 90.0]
+
+[[entity.component]]
+type = "Sprite"
+image = "assets/title.png"
+frameSize = [0.0, 0.0]
+first = 0
+frame = 0
+frames = 0
+rate = 0.0
+once = false
+
+[[entity]]
+id = "3byxy7"
+name = "Main menu"
+position = [0.0, 0.0]
+layer = 10
+
+[[entity.component]]
+type = "Anchor"
+side = "center"
+offset = [0.0, 0.0]
+
+[[entity.component]]
+type = "Stack"
+direction = "column"
+gap = 4.0
+padding = 0.0
+align = "center"
+
+[[entity.component]]
+type = "Realtime"
+
+[[entity.component]]
+type = "Script"
+name = "QuestMenu"
+fields = { Options = ["Continue", "New game", "How to play"] }
+
+[[entity.component]]
+type = "Script"
+name = "QuestMainMenu"
+
+[[entity]]
+id = "xccbjt"
+name = "Bell"
+parent = "3byxy7"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Sprite"
+image = "assets/bell.png"
+frameSize = [0.0, 0.0]
+first = 0
+frame = 0
+frames = 0
+rate = 0.0
+once = false
+
+[[entity]]
+id = "qg5bsq"
+name = "Title"
+parent = "3byxy7"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Text"
+text = "The Silver Bell"
+size = 20.0
+color = "#fee761"
+align = "center"
+font = ""
+width = 0.0
+
+[[entity]]
+id = "gh5ksa"
+name = "Continue"
+parent = "3byxy7"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Button"
+size = [110.0, 16.0]
+image = ""
+pointed = ""
+held = ""
+off = ""
+edge = 0
+color = ""
+border = ""
+disabled = false
+
+[[entity.component]]
+type = "Text"
+text = "Continue"
+size = 0.0
+color = ""
+align = "center"
+font = ""
+width = 0.0
+
+[[entity.component]]
+type = "Script"
+name = "QuestOption"
+
+[[entity]]
+id = "yybu9g"
+name = "New game"
+parent = "3byxy7"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Button"
+size = [110.0, 16.0]
+image = ""
+pointed = ""
+held = ""
+off = ""
+edge = 0
+color = ""
+border = ""
+disabled = false
+
+[[entity.component]]
+type = "Text"
+text = "New game"
+size = 0.0
+color = ""
+align = "center"
+font = ""
+width = 0.0
+
+[[entity.component]]
+type = "Script"
+name = "QuestOption"
+
+[[entity]]
+id = "bdbs8f"
+name = "How to play"
+parent = "3byxy7"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Button"
+size = [110.0, 16.0]
+image = ""
+pointed = ""
+held = ""
+off = ""
+edge = 0
+color = ""
+border = ""
+disabled = false
+
+[[entity.component]]
+type = "Text"
+text = "How to play"
+size = 0.0
+color = ""
+align = "center"
+font = ""
+width = 0.0
+
+[[entity.component]]
+type = "Script"
+name = "QuestOption"

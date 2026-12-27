@@ -1,0 +1,38 @@
+format = 1
+
+[[entity]]
+id = "5y93iz"
+name = "Hero"
+position = [160.0, 90.0]
+
+[[entity.component]]
+type = "Sprite"
+image = "assets/hero.png"
+frameSize = [16.0, 16.0]
+first = 0
+frame = 0
+frames = 1
+rate = 8.0
+once = false
+
+[[entity.component]]
+type = "Script"
+name = "QuestHero"
+
+[[entity]]
+id = "825rjx"
+name = "Hint"
+parent = "5y93iz"
+position = [0.0, -15.0]
+layer = 500
+hidden = true
+
+[[entity.component]]
+type = "Sprite"
+image = "assets/things.png"
+frameSize = [16.0, 16.0]
+first = 4
+frame = 0
+frames = 0
+rate = 0.0
+once = false
