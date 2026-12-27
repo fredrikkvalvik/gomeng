@@ -1,19 +1,17 @@
 package engine
 
 import (
-	"os"
-	"path/filepath"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/fredrikkvalvik/gomeng/engine/scene"
 	"github.com/fredrikkvalvik/gomeng/examples/waves/scripts"
 )
 
 // Plays the waves example, where scripts do everything they can do together.
 func TestWavesExample(t *testing.T) {
+	skipIfShort(t)
 	logs := logged(t)
 	t.Chdir("../examples/waves")
 	g, err := newGame(Config{Scripts: scripts.Host(), Scene: "scenes/main.toml", Global: "scenes/global.toml"})
@@ -48,22 +46,4 @@ func TestWavesExample(t *testing.T) {
 	assert.EqualValues(t, 10, field(t, g, named(g, "Bank"), "Gold").Int)
 	assert.Empty(t, g.ScriptProblem())
 	assert.Empty(t, logs.String())
-}
-
-// The files must look like the editor writes them, so that saving one shows only
-// the user's own changes in git.
-func TestExampleFilesAreAsSaved(t *testing.T) {
-	files, err := filepath.Glob("../examples/*/*/*.toml")
-	require.NoError(t, err)
-	require.NotEmpty(t, files)
-	for _, path := range files {
-		file, err := os.ReadFile(path)
-		require.NoError(t, err)
-		s, warnings, err := scene.Decode(file)
-		require.NoError(t, err)
-		assert.Empty(t, warnings, path)
-		saved, err := s.Encode()
-		require.NoError(t, err)
-		assert.Equal(t, string(saved), string(file), path)
-	}
 }

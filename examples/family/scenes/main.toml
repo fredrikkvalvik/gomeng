@@ -1,0 +1,50 @@
+format = 1
+
+[[entity]]
+id = "prn4t7"
+name = "Parent"
+position = [320.0, 240.0]
+rotation = 30.0
+scale = [2.0, 2.0]
+
+[[entity.component]]
+type = "Sprite"
+image = "assets/square.png"
+
+[[entity.component]]
+type = "Script"
+name = "Circle"
+fields = { Radius = 40.0, Speed = 1.0 }
+
+[[entity]]
+id = "chd6w2"
+name = "Child"
+parent = "prn4t7"
+position = [60.0, 0.0]
+scale = [0.5, 0.5]
+
+[[entity.component]]
+type = "Sprite"
+image = "assets/square.png"
+
+[[entity.component]]
+type = "Script"
+name = "Circle"
+fields = { Radius = 15.0, Speed = -3.0 }
+
+[[entity]]
+id = "grc8m5"
+name = "Grandchild"
+parent = "chd6w2"
+position = [50.0, 0.0]
+scale = [0.5, 0.5]
+
+[[entity.component]]
+type = "Sprite"
+image = "assets/square.png"
+
+[[entity]]
+id = "emp3k9"
+name = "Empty"
+parent = "prn4t7"
+position = [0.0, 50.0]

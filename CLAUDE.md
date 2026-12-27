@@ -45,10 +45,10 @@ mise provides the tools and runs the tasks. Add new commands as tasks in `mise.t
 
 | Command | Use |
 |---|---|
-| `mise run dev` | Run the example with live script reload |
+| `mise run dev` | Run the `mover` example with live script reload |
 | `mise run release` | Run it with scripts compiled in |
-| `mise run editor` | Open the editor on the example |
-| `mise run waves`, `mise run editor:waves` | The same with the larger example |
+| `mise run editor` | Open the editor on it |
+| `mise run editor waves` | The same with another folder in `examples`; works for `dev` and `release` too |
 | `mise run check` | Lint and fast tests, once at the end of a change |
 | `mise run check:full` | Lint and every test: at the end of a milestone, after a refactor, or when script loading or reloading changed |
 

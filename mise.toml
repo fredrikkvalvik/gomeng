@@ -2,30 +2,22 @@
 go = "1.27.2"
 "go:github.com/wailsapp/wails/v3/cmd/wails3" = "3.2.0"
 
+# These take the name of a folder in examples, such as: mise run editor waves
 [tasks.dev]
-description = "Run the mover example; scripts reload when saved"
-dir = "examples/mover"
-run = "go run -tags dev ."
+description = "Run an example; scripts reload when saved"
+usage = 'arg "[example]" default="mover" help="A folder in examples"'
+run = 'cd "examples/${usage_example?}" && go run -tags dev .'
 
 [tasks.release]
-description = "Run the mover example with scripts compiled in"
-dir = "examples/mover"
-run = "go run ."
+description = "Run an example with scripts compiled in"
+usage = 'arg "[example]" default="mover" help="A folder in examples"'
+run = 'cd "examples/${usage_example?}" && go run .'
 
 [tasks.editor]
-description = "Open the editor on the mover example"
+description = "Open the editor on an example"
+usage = 'arg "[example]" default="mover" help="A folder in examples"'
 dir = "editor"
-run = "go run . ../examples/mover"
-
-[tasks.waves]
-description = "Run the waves example; scripts reload when saved"
-dir = "examples/waves"
-run = "go run -tags dev ."
-
-[tasks."editor:waves"]
-description = "Open the editor on the waves example"
-dir = "editor"
-run = "go run . ../examples/waves"
+run = 'go run . "../examples/${usage_example?}"'
 
 [tasks.lint]
 description = "Check formatting and run go vet in both modes"

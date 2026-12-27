@@ -1,0 +1,15 @@
+format = 1
+
+[[entity]]
+id = "wlk7r4"
+name = "Walker"
+position = [320.0, 240.0]
+scale = [0.25, 0.25]
+
+[[entity.component]]
+type = "Sprite"
+image = "assets/square.png"
+
+[[entity.component]]
+type = "Script"
+name = "Sway"

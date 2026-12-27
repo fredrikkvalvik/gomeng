@@ -164,7 +164,7 @@ Every scene is a file in the `scenes` folder. Players start in the one that `mai
 So far, every script minds its own entity. The second example, `examples/waves`, is a small game: enemies walk across the screen, a tower shoots at them, and each one it beats gives a gold coin. Open it and press **Play**:
 
 ```sh
-mise run editor:waves
+mise run editor waves
 ```
 
 While it plays, entities that scripts make show up at the end of the list, under **Made by scripts**. They are grouped by name, with a count. Unfold a group and select one to see its values, which can only be read. **Stop** removes all of them.
@@ -271,7 +271,7 @@ The global scene of this game has one entity, with the script `Bank`. It listens
 **Projects**
 
 - **File > Open Project…** (Cmd+O) opens a game: choose the folder that has its `main.go`. **File > Open Recent** has the last ones.
-- `mise run editor` opens the first example, and `mise run editor:waves` the second. To open the last project instead, run `go run .` in the `editor` folder.
+- `mise run editor` opens the first example. Add a name to open another, as in `mise run editor waves`; [The examples](#the-examples) lists them. To open the last project instead, run `go run .` in the `editor` folder.
 
 Shortcuts are written for a Mac. On other systems, use Ctrl where it says Cmd.
 
@@ -354,7 +354,19 @@ If a script crashes, only that script stops. Fix it and save, and it starts work
 |---|---|
 | `mise run dev` | Runs the first example by itself. Scripts still update when you save them. |
 | `mise run release` | Runs it the way players would get it, with the scripts built in. |
-| `mise run waves` | Runs the second example by itself |
+
+Both take the name of an example, as in `mise run dev waves`.
+
+## The examples
+
+| Name | What it shows |
+|---|---|
+| `mover` | One square that flies in a circle. The place to start. |
+| `waves` | A small game: templates, messages and going from scene to scene |
+| `family` | Entities with parents, each moving in its own circle. Drag the parent, and the others follow. |
+| `crowd` | A thousand entities with a script each. Change `Count` on **Crowd** to try more. |
+
+Each is a folder in `examples`.
 
 ## How it works inside
 
