@@ -16,7 +16,9 @@
 
 [Plan 023](plans/023-sprite-sheets.md) gives sprites sheets with named animations, and an editor for them. It waits for the owner's review as well.
 
-**Next:** 024, working with references: seeing and editing what an entry points at, and finding what uses it. Then blocks: lists of things whose kind decides their fields, such as the effects of a card. After that previews, and tile maps that use sheets. Then milestone 8, which has to pack the data files. Editing data inside data is not planned; see the decisions.
+**Now building:** [plan 024](plans/024-working-with-references.md), working with references: seeing and editing what an entry points at, and finding what uses it.
+
+**Next:** blocks: lists of things whose kind decides their fields, such as the effects of a card. After that previews, and tile maps that use sheets. Then milestone 8, which has to pack the data files. Editing data inside data is not planned; see the decisions.
 
 Milestone 6, genre features, had five parts with a plan each:
 
