@@ -2,7 +2,18 @@
 
 **Now:** projects, scenes and logs in the editor, the last part of milestone 5, are built and wait for the owner's review. See [plan 008](plans/008-projects-scenes-and-logs.md).
 
-**Next:** milestone 6, genre features. It needs a plan first. Switching scenes from a script and creating entities while playing come early, because most other features need them.
+**Next:** editing scenes visually, proposed as plan 009, starting with a prototype. See below. Then milestone 6, genre features, which needs a plan first. Switching scenes from a script and creating entities while playing come early there, because most other features need them.
+
+## Wanted: editing scenes visually
+
+The owner wants to see the scene inside the editor's window, click an entity to select it and drag it to move it. Typing positions stays possible.
+
+- **Preferred direction:** Ebitengine does all the drawing, so there is one renderer. The game draws to an offscreen image, copies it out with `ReadPixels` and sends it to the editor, which shows it in a panel. Clicks and drags go to the game, which works out what was hit. The editor then makes a normal `scene.Edit`. The game draws outlines, handles and a grid, in dev builds only.
+- **Fallback:** clicking and dragging in the game's own window.
+- **Ruled out:** painting the scene with FluidUI (a second renderer), sharing the picture on the graphics card (probably needs library patches), and running Ebitengine inside the editor (both want the main loop, and a crash would take the editor down).
+- **Found in the libraries, not tried yet:** FluidUI's `NewEmbeddedSurface` is made for showing another renderer and passes on pointer and keys. Its `Bitmap` cannot change, so every frame needs a new one. Ebitengine has `SetWindowVisible(false)`, and `ReadPixels` works only inside its loop, so the windowless mode cannot draw.
+- **To measure:** how long `ReadPixels` holds up the game, whether the panel is smooth, and what high-resolution screens cost. An estimate: 800×600 is about 2 MB a frame, or 115 MB/s at 60 frames a second, and four times that at 2x.
+- **For later:** snapping to a grid, a tilemap component with a tile painter, and an image picker.
 
 ## Milestones
 
