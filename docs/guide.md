@@ -1308,6 +1308,23 @@ copies = 10
 
 With 10 copies in the deck, you soon draw one. The deck is made when a game begins, so go to the main menu and start a new one. The card is also among those that you can choose after a wave.
 
+### Try it: the same in the editor
+
+The editor shows data as tables. If you have just done the exercise above, first take the two sniper entries out of the files again.
+
+1. Open the game with `mise run editor defense`. Under the entities on the left is a list called **Data**, with **cards**, **enemies** and **towers**.
+2. Click **towers**. The table takes the place of the game, with a row for each entry and a column for each field.
+3. Double-click the number under **Damage** in the row of the archer, type `20` and press Enter. Press Cmd+Z to take that back.
+4. Click the row of the ballista and then the **Duplicate** button above the table. The copy, `ballista-2`, is selected, and the panel on the right shows its values.
+5. In that panel, change **Key** to `sniper`, **Range** to `8`, **Pause** to `3` and **Damage** to `25`. Press Enter after each.
+6. Click **cards**, then the row of the ballista, and duplicate that too. Change its **Key** to `sniper`, **Name** to `Sniper`, **Words** to `Hits hard from very far away` and **Copies** to `10`.
+7. Click the menu next to **Tower** and choose **sniper**. The menu has all entries of `towers`, so your new one is there too.
+8. Press Cmd+S. Both files now have the new entry.
+
+Press **Play**, start a new game, and the card is in your deck.
+
+Now go back to **towers** and try to delete the sniper. The editor refuses, and shows that the card uses it.
+
 ## Saving
 
 `ctx.SaveGame("run")` saves the whole game: every entity, what the scripts remember, and everything they wait for. `ctx.LoadGame("run")` goes on from there, also after the game has been closed. The name is yours, so a game can have several.
@@ -1493,6 +1510,23 @@ Moving an entity moves its children too.
 - Press Escape to cancel an edit.
 - Tab goes to the next value. The up and down arrow keys change a number by 1, or by 10 if you hold Shift.
 - Click a header, such as **Transform**, to fold what is below it.
+- A script's field gets a menu if it [points at an entry](#pointing-at-another-entry) of the game's data, or is [a choice between a few words](#a-choice-between-a-few-words).
+
+**Data**
+
+If the game has [data](#data), its types are listed under the entities. The number next to each says how many entries it has.
+
+- Click a type to see its table. The arrow above the table goes back to the scene, and so does a click on an entity.
+- The panel on the right has the values of the selected entry. You can change them there or in the table.
+- To change a cell, double-click it, or select it with the arrow keys and press Enter. Numbers and text can be typed, a cell with a choice opens a menu, and a cell with yes or no changes to the other.
+- Write a list of words with commas between them. A cell of any other list, or of a group of values, says what is in it, such as "3 levels". Change those in the file.
+- A `script.Vec2` has two numbers. Change them in the panel on the right.
+- A grey value is not in the file: it is what an entry starts with. To take a value out of the file again, empty its field, or click the cross next to a menu or a switch.
+- The buttons above the table add, duplicate and delete an entry, and move it up or down. A right click on a row offers the same, and **Rename**. The order in the table is the order in the file.
+- Click the header of a column to sort by it. That changes only what you see. To move entries, click the header until its arrow is gone.
+- An entry that something refers to cannot be renamed or deleted. The editor lists where it is used in the data, the scenes and the templates. It does not search your Go code.
+- Changes count in the running game at once, the next time a script asks for them.
+- If a value in a file does not fit its field, the cell is marked in red. If a file cannot be read at all, its table can only be looked at until the file is repaired.
 
 **The log**
 
@@ -1508,14 +1542,16 @@ Moving an entity moves its children too.
 |---|---|
 | Cmd+Z | Undoes your last edit. While you type in a field, it undoes typing. |
 | Shift+Cmd+Z | Makes the edit again |
-| Cmd+S | Saves the scene |
-| Cmd+N | Adds an entity |
+| Cmd+S | Saves the scene and the data |
+| Cmd+N | Adds an entity, or an entry if a table is open |
 | Shift+Cmd+N | Adds a child to the selected entity |
-| Cmd+D | Duplicates the selected entity |
+| Cmd+D | Duplicates the selected entity or entry |
 | Cmd+0 | Goes back to what the camera sees |
-| Backspace | Deletes the selected entity, when you last clicked in the list or the scene |
+| Backspace | Deletes the selected entity or entry, when you last clicked in the list, the scene or the table |
 
-Only your own edits are saved, never what the scripts did. The window's title says when there is something to save, and the editor asks before it closes without saving. Saving rewrites the whole scene file, so comments in it are lost.
+Edits to the scene and to data are undone in the order you made them. The editor goes to what it changes, so you always see it.
+
+Only your own edits are saved, never what the scripts did. The window's title says when there is something to save, and the editor asks before it closes without saving. Saving rewrites every file that you have changed something in, so comments in it are lost.
 
 **What happens when you save a file**
 
@@ -1524,7 +1560,7 @@ Only your own edits are saved, never what the scripts did. The window's title sa
 | A script | The game loads it within about a second and carries on. |
 | Other Go code, such as `main.go` | A new version of the game takes over after a few seconds, with everything where it was. |
 | Code with a mistake in it | The editor shows the error, and the game carries on with the old code. |
-| The scene | The editor loads it. If you have edits that are not saved, it asks which of the two to keep when you save. |
+| The scene, or a file with data | The editor loads it. If you have edits to it that are not saved, it asks which of the two to keep when you save. |
 | An image | Restart the editor to see it. |
 
 If a script crashes, only that script stops. Fix it and save, and it starts working again. If the whole game stops, click the round arrow at the top to run it again.
