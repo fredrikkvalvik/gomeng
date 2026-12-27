@@ -54,7 +54,7 @@ func newEditor(conn *protocol.Conn, game Game) (*editor, error) {
 	return e, nil
 }
 
-// begin does what the protocol asks for before the window opens.
+// begin does what the protocol asks for before the game runs.
 func (e *editor) begin(conn *protocol.Conn) error {
 	for _, m := range []protocol.Message{protocol.Hello{Version: protocol.Version}, protocol.Scene{Path: e.game.ScenePath()}} {
 		if err := conn.Send(m); err != nil {
@@ -70,7 +70,7 @@ func (e *editor) begin(conn *protocol.Conn) error {
 	if !ok {
 		return fmt.Errorf("the editor's first message is %T, not Begin", m)
 	}
-	e.window = begin.Window
+	e.window, e.playing = begin.Window, begin.Playing
 	err = e.game.Load(begin.State)
 	return errors.Join(err, conn.Send(protocol.Ready{Problem: textOf(err)}))
 }
@@ -96,7 +96,14 @@ func (e *editor) send(conn *protocol.Conn) {
 	}
 }
 
+func (e *editor) Connected() bool { return true }
+
 func (e *editor) Playing() bool { return e.playing }
+
+func (e *editor) Pause() error {
+	e.playing = false
+	return e.queue(protocol.Paused{})
+}
 
 func (e *editor) Window() *image.Point { return e.window }
 

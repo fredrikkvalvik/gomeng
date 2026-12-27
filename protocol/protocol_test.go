@@ -43,7 +43,8 @@ func TestEveryMessageArrives(t *testing.T) {
 		Scripts{Problem: "no", Names: []string{"Mover"}},
 		Saved{State: state, Window: image.Pt(3, 4)},
 		Begin{},
-		Begin{State: state, Window: &image.Point{X: 3}},
+		Paused{},
+		Begin{State: state, Window: &image.Point{X: 3}, Playing: true},
 		Load{State: state},
 		Save{},
 		Change{ID: 3, Edit: scene.SetField{Entity: "a", Component: scene.TransformIndex, Field: "Rotation", Value: number}},
@@ -76,7 +77,7 @@ func TestReceiveHello(t *testing.T) {
 		return to.ReceiveHello()
 	}
 	assert.NoError(t, receive(Hello{Version: Version}))
-	assert.ErrorContains(t, receive(Hello{Version: Version + 1}), "version 4")
+	assert.ErrorContains(t, receive(Hello{Version: Version + 1}), "version 5")
 	assert.ErrorContains(t, receive(Play{}), "not Hello")
 }
 

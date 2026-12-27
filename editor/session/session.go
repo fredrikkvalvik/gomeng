@@ -384,7 +384,9 @@ func (s *Session) whereToBegin(current *game, opened *openedScene) (begin protoc
 			if saved.Problem != "" {
 				return begin, fmt.Errorf("save the running game: %s", saved.Problem)
 			}
-			return protocol.Begin{State: saved.State, Window: &saved.Window}, nil
+			s.mu.Lock()
+			defer s.mu.Unlock()
+			return protocol.Begin{State: saved.State, Window: &saved.Window, Playing: s.playing}, nil
 		case <-current.ended:
 		case <-time.After(saveTime):
 			slog.Warn("the running game did not hand over its state, so the scene starts over")
@@ -416,6 +418,8 @@ func (s *Session) handle(from *game, m protocol.Message) {
 			s.takeBack(m)
 		case protocol.Scripts:
 			s.problems.scripts, s.scripts = m.Problem, m.Names
+		case protocol.Paused:
+			s.playing = false
 		case protocol.Ready:
 			s.problems.edit = m.Problem // the answer to Load
 			s.behind = m.Problem != ""

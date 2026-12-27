@@ -19,8 +19,13 @@ type Link interface {
 	// Update handles what the editor sent since the last call and tells it what
 	// changed. Call it every tick. It returns ErrClosed when the editor is gone.
 	Update() error
+	// Connected says whether there is an editor.
+	Connected() bool
 	// Playing says whether scripts should run.
 	Playing() bool
+	// Pause stops playing, because the user closed the window, and tells the
+	// editor.
+	Pause() error
 	// Window returns the position of the window that the game's own replaces, or
 	// nil if it does not replace one.
 	Window() *image.Point
@@ -54,7 +59,11 @@ type noEditor struct{}
 
 func (noEditor) Update() error { return nil }
 
+func (noEditor) Connected() bool { return false }
+
 func (noEditor) Playing() bool { return true }
+
+func (noEditor) Pause() error { return nil }
 
 func (noEditor) Window() *image.Point { return nil }
 

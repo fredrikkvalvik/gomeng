@@ -3,8 +3,8 @@
 //
 // The editor listens and launches the game with its address in AddressEnv. The
 // game connects and sends Hello and Scene, and waits. The editor answers with
-// Begin, and the game with Ready, and then opens its window. After that, either
-// side sends its messages at any time.
+// Begin, and the game with Ready, and then runs. Its window shows only while it
+// plays. After that, either side sends its messages at any time.
 package protocol
 
 import (
@@ -21,7 +21,7 @@ import (
 )
 
 // Version changes whenever the messages do. Both sides must have the same one.
-const Version = 4
+const Version = 5
 
 // AddressEnv is the environment variable that tells a game where its editor
 // listens. A game without it runs on its own.
@@ -77,6 +77,9 @@ type (
 		Entity string // the ID of the entity it is about, if it is about one
 	}
 
+	// Paused means that the user closed the game's window, which pauses it.
+	Paused struct{}
+
 	// Saved answers Save.
 	Saved struct {
 		Problem string // why there is no State
@@ -87,10 +90,11 @@ type (
 
 // Messages from the editor to the game.
 type (
-	// Begin lets the game open its window.
+	// Begin lets the game run.
 	Begin struct {
-		State  scene.State  // what to start with
-		Window *image.Point // where a window was that this one replaces
+		State   scene.State  // what to start with
+		Window  *image.Point // where a window was that this one replaces
+		Playing bool         // the game it replaces is playing
 	}
 
 	// Load replaces the scene.
@@ -109,7 +113,7 @@ type (
 		Edit scene.Edit
 	}
 
-	// Play starts or pauses the scripts. A game starts paused.
+	// Play starts or pauses the scripts.
 	Play struct{ Playing bool }
 )
 
@@ -127,6 +131,7 @@ func (EntityState) message() {}
 func (Refused) message()     {}
 func (Scripts) message()     {}
 func (Log) message()         {}
+func (Paused) message()      {}
 func (Saved) message()       {}
 func (Begin) message()       {}
 func (Load) message()        {}
@@ -144,6 +149,7 @@ func init() {
 	gob.RegisterName("gomeng.Refused", Refused{})
 	gob.RegisterName("gomeng.Scripts", Scripts{})
 	gob.RegisterName("gomeng.Log", Log{})
+	gob.RegisterName("gomeng.Paused", Paused{})
 	gob.RegisterName("gomeng.Saved", Saved{})
 	gob.RegisterName("gomeng.Begin", Begin{})
 	gob.RegisterName("gomeng.Load", Load{})

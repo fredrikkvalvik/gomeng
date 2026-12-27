@@ -129,25 +129,32 @@ func TestWithoutAnEditorTheGamePlays(t *testing.T) {
 
 func TestBegin(t *testing.T) {
 	state := scene.State{Document: scene.Document{Format: 1}}
-	begin := protocol.Begin{State: state, Window: &image.Point{X: 1, Y: 2}}
+	begin := protocol.Begin{State: state, Window: &image.Point{X: 1, Y: 2}, Playing: true}
 
 	game := &fakeGame{scene: scene.New()}
 	_, link, err := launch(t, game, begin)
 	require.NoError(t, err)
 	assert.Equal(t, []scene.State{state}, game.loaded)
 	assert.Equal(t, begin.Window, link.Window())
+	assert.True(t, link.Playing())
 
 	_, _, err = launch(t, &fakeGame{scene: scene.New(), loadErr: errors.New("no")}, begin)
 	assert.Error(t, err, "a game without a scene must not open its window")
 }
 
 func TestPlayAndPause(t *testing.T) {
-	_, link, conn, _, _ := connect(t)
+	_, link, conn, received, _ := connect(t)
 	assert.False(t, link.Playing(), "the game starts paused")
 	require.NoError(t, conn.Send(protocol.Play{Playing: true}))
 	updateUntil(t, link, link.Playing)
 	require.NoError(t, conn.Send(protocol.Play{}))
 	updateUntil(t, link, func() bool { return !link.Playing() })
+
+	require.NoError(t, conn.Send(protocol.Play{Playing: true}))
+	updateUntil(t, link, link.Playing)
+	require.NoError(t, link.Pause())
+	assert.False(t, link.Playing())
+	assert.Equal(t, protocol.Paused{}, <-received)
 }
 
 func TestChange(t *testing.T) {

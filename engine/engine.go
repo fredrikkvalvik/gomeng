@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
-	"time"
 
 	"github.com/hajimehoshi/ebiten/v2"
 
@@ -23,7 +22,7 @@ type Config struct {
 	Scene         string       // path of the scene file to start with
 }
 
-// Run opens the window and runs the game until it is closed. Games must run
+// Run runs the game until its window is closed. Games must run
 // from their own directory, because paths are relative to it.
 func Run(cfg Config) error {
 	g, err := newGame(cfg)
@@ -33,31 +32,15 @@ func Run(cfg Config) error {
 	if g.editor, err = editorlink.Connect(g); err != nil {
 		return err
 	}
-	if g.editor.Windowless() {
-		return g.runWithoutWindow()
-	}
 	ebiten.SetWindowTitle(cfg.Title)
 	ebiten.SetWindowSize(cfg.Width, cfg.Height)
-	var options ebiten.RunGameOptions
-	if at := g.editor.Window(); at != nil {
-		ebiten.SetWindowPosition(at.X, at.Y)
-		options.InitUnfocused = true // the user is working in another window
+	switch {
+	case !g.editor.Connected():
+		return ebiten.RunGame(g)
+	case g.editor.Windowless():
+		return g.runWithoutWindow()
 	}
-	return ebiten.RunGameWithOptions(g, &options)
-}
-
-// runWithoutWindow is the loop for tests: everything but drawing.
-func (g *game) runWithoutWindow() error {
-	ticks := time.NewTicker(time.Second / time.Duration(ebiten.TPS()))
-	defer ticks.Stop()
-	for range ticks.C {
-		if err := g.Update(); errors.Is(err, ebiten.Termination) {
-			return nil
-		} else if err != nil {
-			return err
-		}
-	}
-	return nil
+	return g.runWithEditor()
 }
 
 // game connects the engine to Ebitengine's loop.
@@ -161,30 +144,6 @@ func (g *game) Update() error {
 	return nil
 }
 
-func (g *game) Draw(screen *ebiten.Image) {
-	for _, e := range g.scene.Entities() {
-		for _, sprite := range scene.ComponentsOf[scene.Sprite](e) {
-			if img := g.images[sprite.Image]; img != nil {
-				drawCentred(screen, img, e.World())
-			}
-		}
-	}
-}
+func (g *game) Draw(screen *ebiten.Image) { g.drawScene(screen, ebiten.GeoM{}) }
 
 func (g *game) Layout(_, _ int) (int, int) { return g.width, g.height }
-
-func drawCentred(screen, img *ebiten.Image, m scene.Matrix) {
-	size := img.Bounds().Size()
-	var world ebiten.GeoM
-	world.SetElement(0, 0, m.A)
-	world.SetElement(0, 1, m.C)
-	world.SetElement(0, 2, m.X)
-	world.SetElement(1, 0, m.B)
-	world.SetElement(1, 1, m.D)
-	world.SetElement(1, 2, m.Y)
-
-	var op ebiten.DrawImageOptions
-	op.GeoM.Translate(-float64(size.X)/2, -float64(size.Y)/2)
-	op.GeoM.Concat(world)
-	screen.DrawImage(img, &op)
-}

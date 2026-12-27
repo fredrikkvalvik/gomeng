@@ -87,7 +87,7 @@ func (g *game) greet(ctx context.Context, listener *net.TCPListener) error {
 	return nil
 }
 
-// begin lets the game open its window, and returns when it has its scene.
+// begin lets the game run, and returns when it has its scene.
 func (g *game) begin(m protocol.Begin) error {
 	if err := g.conn.Send(m); err != nil {
 		return err

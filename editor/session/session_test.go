@@ -293,6 +293,9 @@ func TestPlayPauseAndStop(t *testing.T) {
 		assert.Equal(t, protocol.Play{Playing: playing}, <-p.received)
 		assert.Equal(t, playing, s.viewer.view().Playing)
 	}
+	require.NoError(t, p.conn.Send(protocol.Paused{}))
+	s.waitFor(t, "paused by closing the window", func(v View) bool { return !v.Playing })
+
 	require.NoError(t, s.Edit(s.speed(3)))
 	<-p.received
 	s.Stop()
@@ -318,7 +321,7 @@ func TestChangedCodeReplacesTheGame(t *testing.T) {
 	s.SetPlaying(true)
 	s.launcher.edited <- struct{}{}
 	p := s.next(s.id, true)
-	assert.Equal(t, protocol.Begin{State: saved.State, Window: &saved.Window}, p.begin)
+	assert.Equal(t, protocol.Begin{State: saved.State, Window: &saved.Window, Playing: true}, p.begin)
 	assert.Len(t, s.viewer.view().Entities, 2, "the running state must not end up in the editor's scene")
 
 	_, err := old.conn.Receive()

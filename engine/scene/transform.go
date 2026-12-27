@@ -32,7 +32,7 @@ func (t Transform) Matrix() Matrix {
 func (t Transform) placed(world Matrix, parent *Entity) Transform {
 	local := world
 	if parent != nil {
-		inverse, ok := parent.World().inverse()
+		inverse, ok := parent.World().Inverse()
 		if !ok {
 			return t // the parent has no size, so nothing can be placed in it
 		}
@@ -71,9 +71,9 @@ func (m Matrix) Mul(n Matrix) Matrix {
 
 func (m Matrix) determinant() float64 { return m.A*m.D - m.B*m.C }
 
-// inverse returns the matrix that undoes m. There is none if m flattens
+// Inverse returns the matrix that undoes m. There is none if m flattens
 // everything.
-func (m Matrix) inverse() (inverse Matrix, ok bool) {
+func (m Matrix) Inverse() (inverse Matrix, ok bool) {
 	d := m.determinant()
 	if d == 0 {
 		return Matrix{}, false
@@ -87,4 +87,12 @@ func (m Matrix) inverse() (inverse Matrix, ok bool) {
 // Apply returns the point p after the transform.
 func (m Matrix) Apply(p api.Vec2) api.Vec2 {
 	return api.Vec2{X: m.A*p.X + m.C*p.Y + m.X, Y: m.B*p.X + m.D*p.Y + m.Y}
+}
+
+// Rect is an area between two corners.
+type Rect struct{ Min, Max api.Vec2 }
+
+// Contains says if p is in the area.
+func (r Rect) Contains(p api.Vec2) bool {
+	return p.X >= r.Min.X && p.X < r.Max.X && p.Y >= r.Min.Y && p.Y < r.Max.Y
 }
