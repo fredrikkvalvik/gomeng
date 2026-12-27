@@ -44,7 +44,7 @@ func (s *Scene) Document() (Document, error) {
 			data.Parent = e.parent.id
 		}
 		for _, c := range e.Components {
-			fields, err := c.fields()
+			fields, err := c.Fields()
 			if err != nil {
 				return Document{}, fmt.Errorf("entity %s: %w", e, err)
 			}

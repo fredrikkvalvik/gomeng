@@ -57,8 +57,8 @@ func NewComponent(name string) (*Component, error) {
 	return &Component{Type: name, Data: reflect.New(t).Interface()}, nil
 }
 
-// fields returns everything there is to store about the component.
-func (c *Component) fields() ([]api.Field, error) {
+// Fields returns everything there is to store about the component.
+func (c *Component) Fields() ([]api.Field, error) {
 	if c.Data == nil {
 		return c.unknown, nil
 	}

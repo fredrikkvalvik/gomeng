@@ -2,11 +2,13 @@
 package engine
 
 import (
+	"errors"
 	"fmt"
 	"log/slog"
 
 	"github.com/hajimehoshi/ebiten/v2"
 
+	"github.com/fredrikkvalvik/gomeng/engine/editorlink"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 	"github.com/fredrikkvalvik/gomeng/engine/script"
 	"github.com/fredrikkvalvik/gomeng/engine/scripting"
@@ -27,6 +29,9 @@ func Run(cfg Config) error {
 	if err != nil {
 		return err
 	}
+	if g.editor, err = editorlink.Connect(g); err != nil {
+		return err
+	}
 	ebiten.SetWindowTitle(cfg.Title)
 	ebiten.SetWindowSize(cfg.Width, cfg.Height)
 	return ebiten.RunGame(g)
@@ -36,8 +41,10 @@ func Run(cfg Config) error {
 type game struct {
 	width, height int
 	scripts       *scripting.Manager
+	scriptIDs     map[*scene.Component]int // what the manager calls them
 	scene         *scene.Scene
 	images        images
+	editor        editorlink.Link
 }
 
 func newGame(cfg Config) (*game, error) {
@@ -52,7 +59,7 @@ func newGame(cfg Config) (*game, error) {
 	if err != nil {
 		return nil, err
 	}
-	g := &game{width: cfg.Width, height: cfg.Height, scripts: scripts, scene: s, images: images{}}
+	g := &game{width: cfg.Width, height: cfg.Height, scripts: scripts, scriptIDs: map[*scene.Component]int{}, scene: s, images: images{}}
 	for _, e := range s.Entities() {
 		if err := g.addEntity(e); err != nil {
 			return nil, fmt.Errorf("entity %s: %w", e, err)
@@ -68,16 +75,31 @@ func (g *game) addEntity(e *scene.Entity) error {
 			return err
 		}
 	}
-	for _, s := range scene.ComponentsOf[scene.Script](e) {
-		if err := g.scripts.Attach(s.Name, s.Fields.Fields, scriptContext{entity: e, script: s.Name}); err != nil {
+	for _, c := range e.Components {
+		s, ok := c.Data.(*scene.Script)
+		if !ok {
+			continue
+		}
+		id, err := g.scripts.Attach(s.Name, s.Fields.Fields, scriptContext{entity: e, script: s.Name})
+		if err != nil {
 			return fmt.Errorf("attach script: %w", err)
 		}
+		g.scriptIDs[c] = id
 	}
 	return nil
 }
 
 func (g *game) Update() error {
-	g.scripts.Update(1 / float64(ebiten.TPS()))
+	if err := g.editor.Update(); errors.Is(err, editorlink.ErrClosed) {
+		slog.Info("the editor is gone, so the game stops")
+		return ebiten.Termination
+	} else if err != nil {
+		return err
+	}
+	g.scripts.Reload()
+	if g.editor.Playing() {
+		g.scripts.Update(1 / float64(ebiten.TPS()))
+	}
 	return nil
 }
 

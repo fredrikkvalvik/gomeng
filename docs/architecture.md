@@ -11,6 +11,8 @@ How the code works now. The reasons are in [decisions.md](decisions.md).
 | `engine/script` | What scripts import; also `Host`, which runs them | `api`, `value` |
 | `engine/scripting` | Loads, reloads and runs scripts in either mode | `api`, `value`, `script`, Yaegi |
 | `engine/scene` | Entities, components and scene files | `api`, `value`, the TOML library |
+| `protocol` | Messages between the editor and a running game | `api`, `scene` |
+| `engine/editorlink` | The game's side of the connection to the editor | `api`, `scene`, `protocol` |
 | `engine` | What a game's `main` imports: window, loop, images, drawing | all of the above, Ebitengine |
 | `examples/*` | Sample games, laid out like real ones | `engine`, `engine/api`, `engine/script` |
 
@@ -23,6 +25,7 @@ Imports only go down these layers. Only `engine/scripting` knows Yaegi, only `en
 | Scripts | Interpreted from the game's `scripts/` directory | Compiled into the binary |
 | `scripting.Host` is | `Interpreted`, which forwards to a `script.Host` inside Yaegi | `*script.Host` itself |
 | `source` is | `interpretedSource`, which polls the files | `compiledSource`, which never changes |
+| `editorlink.Connect` | Connects if `GOMENG_EDITOR` is set | Never connects |
 
 `engine/value`, `engine/script` and the game's scripts are the same source in both modes. `engine/api` is always compiled; interpreted code reaches it through the symbol table in `interpreted_dev.go`.
 
@@ -30,8 +33,8 @@ Imports only go down these layers. Only `engine/scripting` knows Yaegi, only `en
 
 1. A script file calls `script.Register` from `init`. The scripts package has a `Host()` function that returns a `script.Host`.
 2. `engine.Run` loads the scene and creates a `scripting.Manager`, which gets its first host from the `source`.
-3. For each `Script` component, `Manager.Attach` creates a script instance by name, sets the fields from the scene and starts it. The engine knows it only by ID.
-4. Every tick, `Manager.Update` polls the source, then updates each script.
+3. For each `Script` component, `Manager.Attach` creates a script instance by name, and sets the fields from the scene. The engine knows it only by ID.
+4. Every tick, `Manager.Reload` polls the source. Unless the game is paused, `Manager.Update` then updates each script, and starts it first if it is new.
 
 `script.Host` turns panics into errors. In dev, a step limit also stops endless loops after about half a second.
 
@@ -52,3 +55,12 @@ Imports only go down these layers. Only `engine/scripting` knows Yaegi, only `en
 - A component is a plain struct registered with `scene.Register`. `scene.ComponentsOf[T]` finds them on an entity.
 - `Scene` ⇄ `Document` ⇄ TOML. `Document` is the scene as plain data, which gob can store directly. Checks on the data (IDs, parents, format version) are in `FromDocument`, so every source gets them.
 - What a file holds but this version cannot use gives a warning, stays in an `unknown` field, and is written back on save.
+
+## The editor connection
+
+1. The editor listens on `127.0.0.1` and launches the game with the address in `GOMENG_EDITOR`. The game connects and sends `Hello`, with the protocol version, then its `Scene`.
+2. A game with an editor starts paused: it draws and reloads scripts, but does not run them.
+3. `Link.Update` runs at the start of each tick, so edits never land in the middle of a frame. Network work happens in goroutines beside the loop.
+4. A `scene.Edit` names an entity, a component by index and a field. `Scene.Apply` makes it in both the editor's scene and the game's; `game.Apply` also passes it on to the running script or loads the new image.
+5. The game sends the selected entity's `EntityState` ten times a second, with script fields read from the script itself.
+6. When the connection is lost, the game quits.

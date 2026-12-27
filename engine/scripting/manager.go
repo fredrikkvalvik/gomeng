@@ -18,10 +18,11 @@ type Manager struct {
 
 // attachment is one script on one entity.
 type attachment struct {
-	id     int
-	ctx    api.Context
-	failed bool         // skipped until the next reload
-	last   api.Snapshot // what to restore from if the script is not running
+	id      int
+	ctx     api.Context
+	started bool
+	failed  bool         // skipped until the next reload
+	last    api.Snapshot // what to restore from if the script is not running
 }
 
 // source provides the scripts. Release builds have one that never changes.
@@ -44,12 +45,13 @@ func NewManager(dir string, compiled Host) (*Manager, error) {
 	return &Manager{source: src, host: host}, nil
 }
 
-// Attach creates the named script for the entity behind ctx, sets its fields
-// and starts it.
-func (m *Manager) Attach(name string, fields []api.Field, ctx api.Context) error {
+// Attach creates the named script for the entity behind ctx and sets its
+// fields. The script starts at the next Update. The ID it returns is for Fields
+// and SetField.
+func (m *Manager) Attach(name string, fields []api.Field, ctx api.Context) (id int, err error) {
 	a := &attachment{id: len(m.attached) + 1, ctx: ctx, last: api.Snapshot{Script: name, Fields: fields}}
 	if err := m.host.Create(a.id, name); err != nil {
-		return err
+		return 0, err
 	}
 	for _, f := range fields {
 		if err := m.host.SetField(a.id, f.Name, f.Value); err != nil {
@@ -57,28 +59,44 @@ func (m *Manager) Attach(name string, fields []api.Field, ctx api.Context) error
 		}
 	}
 	m.attached = append(m.attached, a)
-	if err := m.host.Start(a.id, ctx); err != nil {
-		m.fail(a, "start", err)
-	}
-	return nil
+	return a.id, nil
 }
 
-// Update picks up changed scripts, then runs every script once. A script that
-// fails is reported and skipped until the next reload.
+// Fields returns the exported fields of an attached script as they are now.
+func (m *Manager) Fields(id int) ([]api.Field, error) { return m.host.Fields(id) }
+
+// SetField changes one exported field of an attached script.
+func (m *Manager) SetField(id int, name string, v api.Value) error {
+	return m.host.SetField(id, name, v)
+}
+
+// Update runs every script once. A script that fails is reported and skipped
+// until the next reload.
 func (m *Manager) Update(dt float64) {
-	switch next, err := m.source.poll(); {
-	case err != nil:
-		slog.Error("scripts not reloaded, keeping the old ones", "error", err)
-	case next != nil:
-		m.swap(next)
-	}
 	for _, a := range m.attached {
+		if !a.failed && !a.started {
+			a.started = true
+			if err := m.host.Start(a.id, a.ctx); err != nil {
+				m.fail(a, "start", err)
+			}
+		}
 		if a.failed {
 			continue
 		}
 		if err := m.host.Update(a.id, a.ctx, dt); err != nil {
 			m.fail(a, "update", err)
 		}
+	}
+}
+
+// Reload picks up changed scripts, if there are any. Call it every tick, also
+// when the scripts are paused.
+func (m *Manager) Reload() {
+	switch next, err := m.source.poll(); {
+	case err != nil:
+		slog.Error("scripts not reloaded, keeping the old ones", "error", err)
+	case next != nil:
+		m.swap(next)
 	}
 }
 

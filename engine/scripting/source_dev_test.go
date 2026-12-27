@@ -66,11 +66,13 @@ func TestReloadOnSave(t *testing.T) {
 	m, err := scripting.NewManager(dir, nil)
 	require.NoError(t, err)
 	e := &entity{}
-	require.NoError(t, m.Attach("Walker", nil, e))
+	_, err = m.Attach("Walker", nil, e)
+	require.NoError(t, err)
 	runUntil := func(what string, done func() bool) {
 		t.Helper()
 		for deadline := time.Now().Add(20 * time.Second); !done(); time.Sleep(5 * time.Millisecond) {
 			require.True(t, time.Now().Before(deadline), "timed out: %s", what)
+			m.Reload()
 			m.Update(0.016)
 		}
 	}
