@@ -109,12 +109,18 @@ Messages are delivered and the mouse is read at any speed. A `GameState` carries
 
 ## Sound
 
-`sounds` in `sound.go` keeps the books of what plays, by adding up the time of the updates. Only if it is `audible` does it also open the computer's sound device, at the first sound. Tests and windowless games never do, so tests can check what would be heard.
+`sounds` in `sound.go` keeps the books of what plays: a `voice` for each sound, with its place in the file and how far it has faded. It adds up the time of the updates. Only if it is `audible` does it also open the computer's sound device, at the first sound. Tests and windowless games are not, and have the same books.
 
-- A sound is decoded once and kept in memory. Music is decoded while it plays.
+- **One kind of voice.** A `Music` component is a voice without a world, so it does not belong to an entity, never stands still, and does not count among the loops. `sounds.want` finds it by its file: the same music in the next scene plays on. `game.arrange` finds the component, in the current scene before the global one.
+- **`mixer`** in `mixer.go` turns voices into what is heard. All loops share one, because players of their own would start up to a buffer apart. Every other sound has its own, so that it starts at once. The sound device reads them from its own goroutine. `mixer.set` hands over all changes of an update together; a `tape` belongs to that goroutine from then on.
+- **No jumps.** A tape glides to a new volume and pitch, and takes 5 ms to stop or go on. All tapes take the same number of frames for that, so layers stay together.
+- **`buffered`** is 100 ms. At 40 and 60 ms there were gaps on a busy computer. A change is heard after 0.1 to 0.3 s.
+- Files up to `longFile` seconds are decoded once and kept. Longer ones are decoded while they play.
 - `play` leaves out a sound that started less than `apart` ago, or that can be heard `mostAlike` times already.
-- `game.arrange` finds the `Music`, in the current scene before the global one, and `sounds.update` fades towards it. It goes by real time, so music plays on in a pause that a script makes.
-- `game.Update` silences everything while the editor has the game paused. `game.Load` stops everything.
+
+`worldsound.go` is what sounds have to do with scenes. In every update, `game.hear` ends the loops whose entity or world is gone, holds those whose entity stands still, and gives each voice the volume of its group. Every world has its own group volumes, and those of the current and the global one are multiplied. A voice that is leaving keeps what it had, so that the next scene does not change how it fades. All of this goes by real time.
+
+Loops and group volumes are part of `scene.State`. `Load` cuts all sounds, and then `resumeSounds` starts the saved loops where the books say they were. The `Music` starts from its beginning.
 
 ## What can be seen
 
@@ -148,10 +154,10 @@ Every ready-made part is built from things that scripts can use too. If a game c
 | Timers, animations | `Update` |
 | Messages | Go calls and variables, as all scripts are one package; a reload does not keep variables |
 | Saving | `script.Store` and `script.Recall` |
-| `Music` | Not yet: plan 020 |
+| `Music` | `ctx.PlaySound` with `Loop`, on a `Realtime` entity in the global scene |
 | `Sprite`, `Text`, `Panel` | Not yet: a script cannot draw |
 
-`homemade.go` in `engine/testdata/world/scripts` has a button and a row made this way.
+`homemade.go` in `engine/testdata/world/scripts` has a button, a row and music made this way.
 
 ## Tile maps
 

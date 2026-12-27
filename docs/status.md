@@ -8,7 +8,7 @@
 
 [Plan 019](plans/019-an-open-api.md) opens the API to scripts: any component, the family of an entity, and the raw mouse. It came from a [comparison with other engines](reports/engine-comparison.md), and waits for the owner's review too.
 
-**Now building:** [plan 020](plans/020-sound.md), sound.
+[Plan 020](plans/020-sound.md) gives scripts sounds that they can change, loop, group and fade. It waits for the owner's review as well.
 
 **Next:** a plan for data types in the editor, see below. Then milestone 8, which has to pack their files.
 
@@ -70,6 +70,8 @@ What the code says about it, at plan 019:
 - A saved game keeps its scenes as they were. After a change to a scene, old saves still have the old one.
 - Tile groups belong to one map. Two maps with the same sheet each have their own.
 - A game that runs in the editor saves to the same place as outside of it.
+- There are no effects for sounds, such as echo, and no message when one ends.
+- A `Music` starts from its beginning after a rebuild and in a saved game. The loops of scripts go on where they were.
 - Sound is tried on macOS only. On Linux it needs PulseAudio or ALSA when the game runs, but nothing extra to build it.
 - A `Theme` in the global scene has nothing to show it while that scene is open, because it then runs alone.
 - While the global scene is open in the editor, it runs alone.

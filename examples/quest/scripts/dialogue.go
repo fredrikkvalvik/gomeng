@@ -35,13 +35,13 @@ func (d *Dialogue) Follow(ctx script.Context, changed StoryChanged) { d.state.Ta
 // Begin does nothing if there is nothing to say, as at most entrances.
 func (d *Dialogue) Begin(ctx script.Context, asked TalkAsked) {
 	if found, ok := talkOf(asked.Who, d.state.Tale); ok {
-		open(ctx)
+		d.appear(ctx)
 		d.show(ctx, found)
 	}
 }
 
 func (d *Dialogue) Say(ctx script.Context, asked SayAsked) {
-	open(ctx)
+	d.appear(ctx)
 	d.show(ctx, talk{Told: true, Lines: asked.Lines})
 }
 
@@ -89,9 +89,16 @@ func (d *Dialogue) answer(ctx script.Context, chosen choice) {
 	}
 }
 
+// appear opens the window, and makes the music quieter so that the talk stands out.
+func (d *Dialogue) appear(ctx script.Context) {
+	open(ctx)
+	ctx.SetGroupVolume("music", 0.4, 0.3)
+}
+
 func (d *Dialogue) end(ctx script.Context) {
 	ended := d.state.Talk
 	shut(ctx)
+	ctx.SetGroupVolume("music", 1, 0.6)
 	if ended.Do.changes() {
 		ctx.Announce(ended.Do)
 		if ended.Do.Rest {

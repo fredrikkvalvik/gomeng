@@ -2,6 +2,7 @@ package scripts
 
 import (
 	"math"
+	"math/rand"
 	"strconv"
 
 	"github.com/fredrikkvalvik/gomeng/engine/script"
@@ -259,7 +260,8 @@ func (s *Swarm) hurt(ctx script.Context, f *foe, k *kind, strike Strike) {
 		s.die(ctx, f, k)
 		return
 	}
-	ctx.Play("assets/hit.wav")
+	// A little different each time, because there are so many.
+	ctx.PlaySound(script.Sound{File: "assets/hit.wav", Volume: 1, Pitch: 0.85 + 0.3*rand.Float64()})
 	f.Flash = flash
 	if e, ok := ctx.Entity(f.ID); ok {
 		whiten(e, true)

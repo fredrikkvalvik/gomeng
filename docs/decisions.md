@@ -66,6 +66,10 @@ Choices made after [the brief](brief.md). Where they differ, this file wins.
 | One `Tint` for color and opacity, on every entity. | Owner's idea. They are channels of the same thing, and it works for whole windows. Masks and shaders wait until a game needs them. |
 | A higher speed means more updates, not longer ones. | Nothing flies through a wall at double speed, and scripts need not think of it. |
 | Music plays on while a script has paused the game. | Owner's choice. The editor's Pause silences everything. |
+| A script has its sounds by ID, and changes a copy of a `Sound` as it does a component. The engine does the fades. | One function per setting closes off what nobody has thought of. A fade must also go on when its script or scene is gone. |
+| All loops are mixed into one stream. | Separate players start up to a buffer apart, so layers of music would not stay in time. |
+| A loop belongs to an entity and stands still with it. Other sounds play to their end. | It is as with timers and animated sprites. A coin that goes away should still be heard. |
+| The volumes of groups belong to a scene, and the player's setting to the computer. | A scene that makes music quiet must not leave it like that, or change what the player has chosen. |
 | The entity is at the top left corner of its `Tilemap`. | The map can grow to the right and down without moving. |
 | Tiles have groups with names, and a path has rules as plain data. The engine gives no group a meaning. | It fits every type of game, and two walkers can have different rules. The review of plan 014 asked for this. |
 | Paths are found by compiled code, also in dev builds. | Interpreted, it would be too slow. |

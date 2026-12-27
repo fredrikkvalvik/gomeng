@@ -853,6 +853,107 @@ Only one music plays at a time: the first in the current scene, or else the firs
 
 `ctx.SetVolume(0.5, 0)` sets how loud the whole game is: first the sounds, then the music. `ctx.Volume()` returns both.
 
+### Sounds that you can change
+
+`ctx.PlaySound` plays a sound with settings, and returns its ID:
+
+```go
+rain := ctx.PlaySound(script.Sound{File: "assets/rain.wav", Volume: 0.4, Loop: true, Fade: 2})
+```
+
+| Setting | What it does |
+|---|---|
+| `Volume` | From 0 to 1. It has to be there: without it, the sound is silent |
+| `Pitch` | 2 is twice as high and as fast, and 0.5 half. From 0.25 to 4; if you leave it out, the sound is as in the file |
+| `Pan` | From -1, only on the left, to 1, only on the right |
+| `Loop` | Plays the sound over and over |
+| `Fade` | How many seconds the sound takes to come in, and to go away when it is stopped |
+| `From` | How many seconds into the file it begins |
+| `LoopFrom` | How many seconds into the file a loop starts over. What is before is an introduction, heard only once |
+| `Group` | A name for sounds that belong together |
+
+With the ID, you can change the sound while it plays, and stop it:
+
+```go
+if sound, ok := ctx.Sound(rain); ok {
+	sound.Pitch = 1.2
+	ctx.SetSound(rain, sound)
+}
+ctx.StopSound(rain)
+```
+
+`ok` is false when the sound is over. `File`, `Loop`, `From` and `LoopFrom` stay as they were at the start. You hear a change after one to three tenths of a second.
+
+A sound that loops belongs to the entity whose script started it. It fades out when that entity or its scene goes, and stands still when the game's speed is 0. Give the entity a `Realtime` component to let it go on in a pause. Other sounds always play to their end.
+
+Loops go on where they were after a change to a script and in a saved game. For that, keep the ID in an exported field, such as `Playing string`: other fields are forgotten, and the script could no longer stop its sound.
+
+**A little variation** keeps a sound that is heard often from getting dull. In `examples/swarm`, each hit has a slightly different `Pitch`.
+
+**A group** has a volume of its own. This makes all music quieter over half a second, as `examples/quest` does while somebody talks:
+
+```go
+ctx.SetGroupVolume("music", 0.4, 0.5)
+```
+
+What a `Music` component plays is in the group `music`. The volume of a group counts until the scene ends; if a script in the global scene has set it, it stays. It has nothing to do with `ctx.SetVolume`, which is the player's own setting.
+
+**Your own music.** Loops that start in the same update stay exactly in time. So you can start a tune and its drums together, the drums with the `Volume` 0, and let them be heard when a fight begins. Put `Group: "music"` on both, so that the player's setting for music counts for them.
+
+### Try it: an instrument
+
+In `cards`, make an instrument that you play with the mouse: left and right move the sound to that side, and up and down change how high it is.
+
+1. Create `examples/cards/scripts/instrument.go`:
+
+```go
+package scripts
+
+import (
+	"math"
+
+	"github.com/fredrikkvalvik/gomeng/engine/script"
+)
+
+func init() {
+	script.Register(func() script.Script { return &Instrument{} })
+}
+
+// Instrument plays a tone while the left button of the mouse is down.
+type Instrument struct {
+	Playing string // the ID of the tone
+}
+
+func (i *Instrument) ScriptName() string { return "Instrument" }
+
+func (i *Instrument) Update(ctx script.Context, dt float64) {
+	mouse, view := ctx.Pointer(), ctx.View()
+	if !mouse.Inside || !ctx.KeyHeld(script.MouseLeft) {
+		if i.Playing != "" {
+			ctx.StopSound(i.Playing)
+			ctx.SetGroupVolume("music", 1, 1)
+			i.Playing = ""
+		}
+		return
+	}
+	if i.Playing == "" {
+		i.Playing = ctx.PlaySound(script.Sound{File: "assets/tone.wav", Volume: 0.5, Loop: true, Fade: 0.2})
+		ctx.SetGroupVolume("music", 0.2, 0.5)
+	}
+	if tone, ok := ctx.Sound(i.Playing); ok {
+		// Both go from -1 to 1.
+		right := (mouse.Position.X - view.Center.X) / (view.Size.X / 2)
+		up := (view.Center.Y - mouse.Position.Y) / (view.Size.Y / 2)
+		tone.Pan, tone.Pitch = right, math.Pow(2, up)
+		ctx.SetSound(i.Playing, tone)
+	}
+}
+```
+
+2. Run `mise run editor cards`. Click the button above the list of entities, choose **New Scene…**, and call it `band`.
+3. Click **+** to add an entity, and add the script **Instrument** to it.
+4. Press **Play**, hold the mouse button on the game, and move the mouse. The music of `cards` gets quieter while you play.
+
 In the editor, you hear the game only while it plays. **Pause** and **Stop** silence it.
 
 ## Maps
@@ -1147,6 +1248,7 @@ go test -tags dev ./examples/cards
 - **`Start`** begins where a player does, and **`StartAt`** in the scene you name.
 - **`Hold`** keeps keys down until you say otherwise, and **`Press`** presses one briefly.
 - **`MoveTo`** moves the mouse, and **`Scroll`** turns its wheel. Its buttons work with `Hold`, such as `g.Hold(script.MouseRight)`.
+- **`Sounds()`** returns what can be heard now, with the volume that it has after all fades and settings. Tests themselves are silent.
 - **`Click("Play")`** clicks the entity with that name, and **`Drag`** drags from one place on the screen to another.
 - **`Selected`** is the name of the button that the keyboard would press.
 - **`Wait`** lets seconds pass, and **`WaitUntil`** lets them pass until something is true.
@@ -1185,7 +1287,7 @@ All of an update has to fit into 16 milliseconds. Interpreted scripts are severa
 - Every script takes a little time, even if its `Update` is empty. Hundreds are fine. For thousands of things, let one script move them all.
 - `ctx.Entity`, `ctx.Find`, `ctx.Child` and `ctx.Group` look through all entities. Call them a few times per update, not once for every enemy.
 - Paths in `ctx.Map()` are found quickly. Even so, ask again only when something has changed.
-- Save sounds with 48,000 Hz. Others are converted when they play for the first time, which can make the game stop for a moment.
+- Save sounds with 48,000 Hz. Others are converted when they play, which takes a little time.
 
 ## The components
 

@@ -503,3 +503,16 @@ once = false
 type = "Script"
 name = "Foe"
 fields = { Chase = 2.5, Kind = "king", Range = 0.0, Sight = 3.5, Speed = 0.0 }
+
+[[entity]]
+id = "wnd7k3"
+name = "Wind"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Realtime"
+
+[[entity.component]]
+type = "Script"
+name = "Ambience"
+fields = { File = "assets/wind.wav", Playing = "", Volume = 0.35 }

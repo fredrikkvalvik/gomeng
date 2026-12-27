@@ -636,3 +636,35 @@ func TestSaves(t *testing.T) {
 	assert.Empty(t, q.open())
 	q.ends()
 }
+
+func TestSounds(t *testing.T) {
+	q := newQuester(t)
+	q.begins()
+	loud := func(file string) (volume float64) {
+		for _, sound := range q.Sounds() {
+			if sound.File == "assets/"+file {
+				volume += sound.Volume
+			}
+		}
+		return volume
+	}
+	q.wait(60)
+	assert.InDelta(t, 0.45, loud("music-village.wav"), 0.01)
+	q.uses("Person", 15, 11)
+	require.Equal(t, "Dialogue", q.open())
+	q.wait(30)
+	assert.InDelta(t, 0.45*0.4, loud("music-village.wav"), 0.01)
+	q.reads("I will find it.")
+	q.wait(60)
+	assert.InDelta(t, 0.45, loud("music-village.wav"), 0.01)
+
+	q.stands(36, 3)
+	q.until("the cave", func() bool { return q.Scene() == "cave" && len(q.All("Hero")) > 0 })
+	q.wait(100)
+	assert.InDelta(t, 0.35, loud("wind.wav"), 0.01)
+	q.uses("Thing", 27, 25)
+	q.wait(30)
+	assert.InDelta(t, 0.35, loud("wind.wav"), 0.01, "it goes on in a talk")
+	q.reads()
+	q.ends()
+}
