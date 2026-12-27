@@ -1,14 +1,14 @@
 # Status
 
-**Now:** milestone 3 (editor spike) is built and waits for the owner to test it. See [plan 004](plans/004-editor-spike.md).
+**Now:** milestone 4 (full change loop) is being built. See [plan 005](plans/005-full-change-loop.md).
 
-**Next:** milestone 4 (full change loop). It needs a plan first.
+**Next:** milestone 5 (usable editor). It needs a plan first.
 
 ## Milestones
 
 - [x] 1. Script spike
 - [x] 2. Scene core
-- [ ] 3. Editor spike
+- [x] 3. Editor spike
 - [ ] 4. Full change loop
 - [ ] 5. Usable editor
 - [ ] 6. Genre features
