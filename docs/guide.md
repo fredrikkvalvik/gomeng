@@ -1419,6 +1419,21 @@ Press **Play**, start a new game, and the card is in your deck.
 
 Now go back to **towers** and try to delete the sniper. The editor refuses, and shows that the card uses it.
 
+### Try it: one more level for a weapon
+
+In `examples/swarm`, a weapon refers to its levels, and each level is an entry of its own.
+
+1. Open the game with `mise run editor swarm`, and click **weapons** under **Data**.
+2. Click the row of the bolt. The panel on the right shows its six levels as a small table.
+3. Click the plus above that table. The new row, `bolt-7`, is a copy of the last one. The list **levels** on the left now counts 25.
+4. Click the arrow at the end of the same buttons to go to the new level. Change **Words** to `A wall of bolts` and **Count** to `12`, and press Enter after each.
+5. **Used by** says that the weapon `bolt` has it. Click that line to go back to the weapon.
+6. Press Cmd+S.
+
+Play the game, and choose Bolt whenever it is on offer. It can now be chosen once more than before.
+
+To take the level out again, press Cmd+Z until it is gone, and save.
+
 ## Saving
 
 `ctx.SaveGame("run")` saves the whole game: every entity, what the scripts remember, and everything they wait for. `ctx.LoadGame("run")` goes on from there, also after the game has been closed. The name is yours, so a game can have several.
@@ -1618,7 +1633,12 @@ If the game has [data](#data), its types are listed under the entities. The numb
 - A grey value is not in the file: it is what an entry starts with. To take a value out of the file again, empty its field, or click the cross next to a menu or a switch.
 - The buttons above the table add, duplicate and delete an entry, and move it up or down. A right click on a row offers the same, and **Rename**. The order in the table is the order in the file.
 - Click the header of a column to sort by it. That changes only what you see. To move entries, click the header until its arrow is gone.
-- An entry that something refers to cannot be renamed or deleted. The editor lists where it is used in the data, the scenes and the templates. It does not search your Go code.
+- **Used by**, below the values of an entry, lists everything that refers to it in the data, the scenes and the templates. Click a line to go there. Below that are the places in your scripts that have the key as a text.
+- The arrow next to a value that refers to an entry goes to that entry, and the plus makes a new one for it. After following such a link, the arrow above the table takes you back to where you were.
+- A list that refers to entries shows them as a small table in the panel. A change in there counts for the entry itself. **Also used by** says which others have it too. The buttons above it add, repeat, take off and move rows, and the last one goes to the entry. Taking an entry off a list does not delete it.
+- When you rename an entry, everything that refers to it follows, after a question. Your Go code does not, so change that yourself. If a template or a scene that is not open refers to it, the editor refuses and says which.
+- If you duplicate an entry with a list of things that nothing else uses, the editor asks whether to copy those too. If the two share them, a change to one of those things counts for both.
+- An entry that something refers to cannot be deleted.
 - Changes count in the running game at once, the next time a script asks for them.
 - If a value in a file does not fit its field, the cell is marked in red. If a file cannot be read at all, its table can only be looked at until the file is repaired.
 
@@ -1679,7 +1699,7 @@ Both take the name of an example, as in `mise run dev waves`.
 | `defense` | A whole game: a tower defense with a deck of cards. Win by surviving six waves. Its cards, towers and enemies are data. |
 | `quest` | A whole game: a small RPG with people to talk to, items and fights in turns |
 | `climb` | A whole game: a platformer with three levels, played with the keyboard |
-| `swarm` | A whole game: survive ten minutes of growing swarms, and choose upgrades |
+| `swarm` | A whole game: survive ten minutes of growing swarms, and choose upgrades. Its weapons, enemies and the plan of who comes when are data. |
 | `crowd` | A thousand entities with a script each. Change `Count` on **Crowd** to try more. |
 
 Each is a folder in `examples`.

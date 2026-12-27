@@ -45,4 +45,12 @@ First the history, because a step gets edits to several tables that only fit tog
 
 ## Outcome
 
-In progress.
+Built, and waits for the owner's review. Everything in the plan is there.
+
+- **`swarm` plays exactly as before.** Two seeded runs, 8,400 updates in all, have every entity in the same place as before, in both modes. Only the pitch of the hit sound differs, which is random by design. With 300 enemies, an update takes 2 to 4% longer.
+- **A run without any data** goes on: a test takes all of it away in the middle of a fight. The kinds go, and nothing crashes.
+- **Trying it in a real window found a crash** that the tests had missed: undoing the entry in the last row while it was selected ended the editor. The large table of plan 022 could do that too. It comes from FluidUI's grid, and `entryGrid.fill` now avoids it.
+- **The questions are sentences,** because dialogs do not show line breaks. They name at most eight or nine things and count the rest.
+- **Upgrades and weapons are counted apart** in `swarm` now, so the same key in both is no problem.
+- Finding uses takes about 5 ms for each selection in `swarm`, and 20 ms at worst.
+- Saved games of `swarm` hold only the best run, so none are lost.

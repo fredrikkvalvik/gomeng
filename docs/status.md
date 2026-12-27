@@ -16,7 +16,7 @@
 
 [Plan 023](plans/023-sprite-sheets.md) gives sprites sheets with named animations, and an editor for them. It waits for the owner's review as well.
 
-**Now building:** [plan 024](plans/024-working-with-references.md), working with references: seeing and editing what an entry points at, and finding what uses it.
+[Plan 024](plans/024-working-with-references.md) lets the editor show, follow, copy and rename what entries refer to, and moves the tables of `swarm` into data. It waits for the owner's review too.
 
 **Next:** blocks: lists of things whose kind decides their fields, such as the effects of a card. After that previews, and tile maps that use sheets. Then milestone 8, which has to pack the data files. Editing data inside data is not planned; see the decisions.
 
@@ -44,10 +44,10 @@ Levels 1 and 2 are planned together. Level 3 waits until a game needs it, but th
 
 What the code said about it, at plan 019. Plan 021 has built the files and moved the tables of `defense`, and plan 022 has built the tables, the form and undo:
 
-- *The form.* The fields of the inspector (`editor/ui/inspector.go`) can be reused for numbers, text, switches, vectors and lists of words. Structs inside structs and lists of structs are read-only there. The games need them: the levels of a weapon in `swarm`, and what is said in `quest`.
+- *The form.* The fields of the inspector (`editor/ui/inspector.go`) can be reused for numbers, text, switches, vectors and lists of words. Structs inside structs and lists of structs are read-only there. `swarm` does without them, as its weapons refer to their levels.
 - *The preview.* `protocol.Picture` does not say what it is a picture of, and a game has one current scene. `gametest` already runs a game without a window, but in a process of its own.
 - *Without a game,* the editor does not know the struct. It has only what is in the files.
-- *The need is real.* `defense`, `quest` and `swarm` keep about ten such tables in Go, most of them with a function of their own that looks one up by name.
+- *The need is real.* `defense`, `quest` and `swarm` kept about ten such tables in Go. Those of `quest` still are.
 
 ## Milestones
 
@@ -101,6 +101,9 @@ What the code said about it, at plan 019. Plan 021 has built the files and moved
 - With unsaved edits, ending the editor with a signal (`kill`) also asks first, so it does not stop until someone answers.
 - Undoing an edit to a table that cannot be read is refused, and so are all older steps until the file is repaired.
 - If a step had several edits to the scene and the game refused one, the editor would not take it back correctly. `scene.SetFields` is one edit for several fields, so no step needs that.
+- An entry cannot be renamed while a template or a scene that is not open uses it.
+- A key that code puts together from parts is not found when the editor looks for uses. Saved games keep the old key after a rename.
+- In a list of references, undo leaves nothing selected if it takes the selected row away.
 - The sheet editor cannot zoom. A wide sheet is small in a narrow window.
 - After a change to a sheet's animations, sprites that name one that is gone show nothing, with a warning in the log.
 - Undoing the removal of an entity is refused if it lacked an image or a sheet.

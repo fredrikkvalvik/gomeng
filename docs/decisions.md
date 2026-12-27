@@ -103,7 +103,7 @@ Choices made after [the brief](brief.md). Where they differ, this file wins.
 | What does not fit in a data file is left out with a warning, and kept in the file. | While a type changes, code and files are never quite in step. Nothing may get lost, and the game should go on. |
 | The scene and all data share one history, and undo goes to what it changes. | The user thinks of what they did last, not of where. An undo that nobody sees is confusing. |
 | The editor checks edits to data; the game cannot refuse them. | Data can be edited while the game does not run or compile. |
-| An entry that is used cannot be renamed or deleted, also not by undo. | Nothing should point at an entry that is gone. |
+| An entry that is used cannot be deleted, also not by undo. | Nothing should point at an entry that is gone. |
 | A type of data without a file is an empty table. | A new type can be filled in the editor at once. |
 | Data is connected with references. The editor does not edit data inside data. | Owner's idea. One way to put things together, and anything can be used in more than one place. Files and scripts can still nest, and sheets do. |
 | Renaming an entry changes its uses in data and the open scene, and is refused if another scene or a template uses it. | The editor has one scene open at a time, and undo must be able to take everything back. |
