@@ -1,0 +1,72 @@
+format = 1
+
+[[entry]]
+key = "blob"
+template = "blob"
+health = 6.0
+speed = 1.5
+damage = 5.0
+radius = 0.375
+worth = 1
+
+[[entry]]
+key = "bat"
+template = "bat"
+health = 5.0
+speed = 3.1
+damage = 4.0
+radius = 0.3
+weight = 0.7
+worth = 1
+flies = true
+sway = 2.5
+
+[[entry]]
+key = "skull"
+template = "skull"
+health = 16.0
+speed = 2.1
+damage = 7.0
+radius = 0.375
+weight = 1.2
+worth = 2
+
+[[entry]]
+key = "spitter"
+template = "spitter"
+health = 14.0
+speed = 1.9
+damage = 7.0
+radius = 0.375
+worth = 3
+range = 5.9
+darts = 1
+pause = 3.2
+dartHit = 8.0
+
+[[entry]]
+key = "brute"
+template = "brute"
+health = 70.0
+speed = 1.6
+damage = 14.0
+radius = 0.625
+weight = 5.0
+worth = 10
+heart = 0.25
+
+[[entry]]
+key = "reaper"
+template = "reaper"
+health = 17000.0
+speed = 2.4
+damage = 24.0
+radius = 0.875
+weight = 60.0
+flies = true
+dash = 5.0
+boss = true
+darts = 18
+spread = 20.0
+pause = 2.6
+dartHit = 12.0

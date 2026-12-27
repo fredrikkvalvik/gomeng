@@ -18,9 +18,9 @@ type Director struct {
 }
 
 type directorState struct {
-	Waits     []float64 // seconds until each of the streams brings the next group
-	Surprises int       // how many there have been
-	Second    int       // the last one that was announced
+	Waits     map[string]float64 // seconds until a stream brings the next group, by key
+	Surprised map[string]bool    // which surprises there have been, by key
+	Second    int                // the last one that was announced
 	Level     int
 	Beaten    int
 	Over, Won bool
@@ -35,9 +35,11 @@ func (d *Director) Handlers() []script.Handler {
 }
 
 func (d *Director) Start(ctx script.Context) {
-	d.state = directorState{Waits: make([]float64, len(streams)), Level: 1, Second: -1}
-	for d.state.Surprises < len(surprises) && surprises[d.state.Surprises].At < d.Time {
-		d.state.Surprises++
+	d.state = directorState{Waits: map[string]float64{}, Surprised: map[string]bool{}, Level: 1, Second: -1}
+	for _, key := range script.AllData[Surprise]() {
+		if s, _ := key.Get(); s.At < d.Time {
+			d.state.Surprised[string(key)] = true
+		}
 	}
 }
 
@@ -50,27 +52,34 @@ func (d *Director) Update(ctx script.Context, dt float64) {
 		d.state.Second = second
 		ctx.Announce(SecondPassed{Seconds: second})
 	}
-	for i, s := range streams {
-		if d.Time < s.From || d.Time >= s.To || i >= len(d.state.Waits) {
+	for _, key := range script.AllData[Stream]() {
+		s, _ := key.Get()
+		if d.Time < s.From || d.Time >= s.To {
 			continue
 		}
-		if d.state.Waits[i] -= dt; d.state.Waits[i] <= 0 {
-			d.state.Waits[i] += s.Every
-			ctx.Announce(Come{Kind: s.Kind, Count: s.Count, Tough: toughAt(d.Time) * d.Tough})
+		wait := d.state.Waits[string(key)] - dt
+		if wait <= 0 {
+			wait = max(wait+s.Every, 0)
+			ctx.Announce(Come{Kind: s.Enemy, Count: s.Count, Tough: toughAt(d.Time) * d.Tough})
 		}
+		d.state.Waits[string(key)] = wait
 	}
-	if d.state.Surprises < len(surprises) && d.Time >= surprises[d.state.Surprises].At {
-		s := surprises[d.state.Surprises]
-		d.state.Surprises++
+	for _, key := range script.AllData[Surprise]() {
+		s, _ := key.Get()
+		if d.state.Surprised[string(key)] || d.Time < s.At {
+			continue
+		}
+		d.state.Surprised[string(key)] = true
 		tough := toughAt(d.Time) * d.Tough
-		if s.At == bossTime {
-			tough = d.Tough // without that, the boss has exactly the health it has in kinds
+		if kind, _ := s.Enemy.Get(); kind.Boss {
+			tough = d.Tough // without that, the boss has exactly the health it has in the data
 			ctx.Play("assets/boss.wav")
 		} else {
 			ctx.Play("assets/horde.wav")
 		}
-		ctx.Announce(Come{Kind: s.Kind, Count: s.Count, Tough: tough, Around: true})
+		ctx.Announce(Come{Kind: s.Enemy, Count: s.Count, Tough: tough, Around: true})
 		ctx.Announce(Cried{Words: s.Words})
+		break // one at a time
 	}
 }
 

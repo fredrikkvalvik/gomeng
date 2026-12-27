@@ -21,7 +21,7 @@ type arsenalState struct {
 
 // owned is a weapon that the hero has.
 type owned struct {
-	Weapon string
+	Weapon script.Ref[Weapon]
 	Level  int
 	Left   float64 // seconds until it fires
 }
@@ -38,27 +38,26 @@ func (a *Arsenal) Update(ctx script.Context, dt float64) {
 	}
 	for i := range a.state.Owned {
 		o := &a.state.Owned[i]
-		w := weaponNamed(o.Weapon)
-		if w == nil || w.Does == circles {
+		w, level, ok := o.now()
+		if !ok || w.Does == circles {
 			continue
 		}
 		if o.Left -= dt; o.Left > 0 {
 			continue
 		}
-		level := w.Levels[o.Level-1]
-		o.Left += level.Pause * (1 - a.state.Stats.Haste)
+		o.Left = max(o.Left+level.Pause*(1-a.state.Stats.Haste), 0)
 		if w.Does == bursts {
 			a.burst(ctx, w, level)
 			continue
 		}
 		ctx.Announce(AimAsked{
-			By: ctx.ID(), Weapon: w.Name, From: ctx.Position(),
+			By: ctx.ID(), Weapon: o.Weapon, From: ctx.Position(),
 			Count: level.Count, Reach: level.Reach, Random: w.Does == strikes,
 		})
 	}
 }
 
-func (a *Arsenal) burst(ctx script.Context, w *weapon, level weaponLevel) {
+func (a *Arsenal) burst(ctx script.Context, w Weapon, level WeaponLevel) {
 	ctx.Play(w.Sound)
 	ctx.Announce(Strike{At: ctx.Position(), Radius: level.Reach, Damage: a.damage(level), Push: level.Push})
 	ring := ctx.SpawnUnder(ctx.ID(), "blast", script.Vec2{})
@@ -98,16 +97,23 @@ func (a *Arsenal) Fire(ctx script.Context, found AimFound) {
 }
 
 // owns returns a weapon as the hero has it.
-func (a *Arsenal) owns(name string) (*weapon, weaponLevel, bool) {
+func (a *Arsenal) owns(key script.Ref[Weapon]) (Weapon, WeaponLevel, bool) {
 	for _, o := range a.state.Owned {
-		if w := weaponNamed(name); o.Weapon == name && w != nil {
-			return w, w.Levels[o.Level-1], true
+		if o.Weapon == key {
+			return o.now()
 		}
 	}
-	return nil, weaponLevel{}, false
+	return Weapon{}, WeaponLevel{}, false
 }
 
-func (a *Arsenal) damage(level weaponLevel) float64 {
+// now returns the weapon, and what it is like at its level.
+func (o owned) now() (Weapon, WeaponLevel, bool) {
+	w, _ := o.Weapon.Get()
+	level, ok := w.at(o.Level)
+	return w, level, ok
+}
+
+func (a *Arsenal) damage(level WeaponLevel) float64 {
 	return level.Damage * (1 + a.state.Stats.Might)
 }
 

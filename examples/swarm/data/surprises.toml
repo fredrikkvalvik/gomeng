@@ -1,0 +1,43 @@
+format = 1
+
+[[entry]]
+key = "ring"
+at = 90.0
+enemy = "blob"
+count = 22
+words = "They are all around you!"
+
+[[entry]]
+key = "cloud"
+at = 210.0
+enemy = "bat"
+count = 26
+words = "A cloud of bats!"
+
+[[entry]]
+key = "rising"
+at = 330.0
+enemy = "skull"
+count = 45
+words = "The dead rise!"
+
+[[entry]]
+key = "tremble"
+at = 450.0
+enemy = "brute"
+count = 12
+words = "The ground trembles!"
+
+[[entry]]
+key = "last-horde"
+at = 540.0
+enemy = "skull"
+count = 110
+words = "Hold on!"
+
+[[entry]]
+key = "reaper"
+at = 600.0
+enemy = "reaper"
+count = 1
+words = "The Reaper has come for you"

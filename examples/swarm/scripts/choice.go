@@ -77,7 +77,7 @@ func (c *Choice) choose(ctx script.Context, button string) {
 	}
 	ctx.SetHidden(true)
 	ctx.SetSpeed(1)
-	ctx.Announce(Chosen{Name: c.state.Offers[number-1].Name})
+	ctx.Announce(Chosen{Offer: c.state.Offers[number-1]})
 }
 
 func (c *Choice) SaveState() ([]byte, error) { return script.Encode(c.state) }

@@ -1,0 +1,145 @@
+format = 1
+
+[[entry]]
+key = "blob-1"
+enemy = "blob"
+from = 0.0
+to = 60.0
+every = 0.9
+count = 1
+
+[[entry]]
+key = "blob-2"
+enemy = "blob"
+from = 40.0
+to = 200.0
+every = 1.8
+count = 4
+
+[[entry]]
+key = "bat-1"
+enemy = "bat"
+from = 60.0
+to = 150.0
+every = 2.5
+count = 3
+
+[[entry]]
+key = "skull-1"
+enemy = "skull"
+from = 120.0
+to = 300.0
+every = 2.2
+count = 2
+
+[[entry]]
+key = "bat-2"
+enemy = "bat"
+from = 150.0
+to = 300.0
+every = 3.0
+count = 4
+
+[[entry]]
+key = "spitter-1"
+enemy = "spitter"
+from = 180.0
+to = 420.0
+every = 4.0
+count = 1
+
+[[entry]]
+key = "blob-3"
+enemy = "blob"
+from = 200.0
+to = 300.0
+every = 1.2
+count = 5
+
+[[entry]]
+key = "blob-4"
+enemy = "blob"
+from = 300.0
+to = 420.0
+every = 1.0
+count = 9
+
+[[entry]]
+key = "bat-3"
+enemy = "bat"
+from = 300.0
+to = 420.0
+every = 2.0
+count = 6
+
+[[entry]]
+key = "brute-1"
+enemy = "brute"
+from = 250.0
+to = 400.0
+every = 7.0
+count = 1
+
+[[entry]]
+key = "skull-2"
+enemy = "skull"
+from = 300.0
+to = 420.0
+every = 1.4
+count = 7
+
+[[entry]]
+key = "skull-3"
+enemy = "skull"
+from = 420.0
+to = 590.0
+every = 1.3
+count = 14
+
+[[entry]]
+key = "brute-2"
+enemy = "brute"
+from = 400.0
+to = 590.0
+every = 4.0
+count = 4
+
+[[entry]]
+key = "blob-5"
+enemy = "blob"
+from = 420.0
+to = 590.0
+every = 1.0
+count = 16
+
+[[entry]]
+key = "spitter-2"
+enemy = "spitter"
+from = 420.0
+to = 590.0
+every = 3.0
+count = 2
+
+[[entry]]
+key = "bat-4"
+enemy = "bat"
+from = 420.0
+to = 590.0
+every = 1.5
+count = 13
+
+[[entry]]
+key = "skull-4"
+enemy = "skull"
+from = 602.0
+to = 6000.0
+every = 2.0
+count = 6
+
+[[entry]]
+key = "blob-6"
+enemy = "blob"
+from = 602.0
+to = 6000.0
+every = 1.0
+count = 5

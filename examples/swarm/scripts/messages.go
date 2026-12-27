@@ -4,7 +4,7 @@ import "github.com/fredrikkvalvik/gomeng/engine/script"
 
 // Come is announced by the Director: enemies are to appear out of sight.
 type Come struct {
-	Kind   string // one of kinds
+	Kind   script.Ref[EnemyKind]
 	Count  int
 	Tough  float64 // how many times the health of the kind they have
 	Around bool    // from all sides at once
@@ -26,7 +26,7 @@ type Landed struct{ Enemies []string } // IDs
 // AimAsked is announced to find out where enemies are.
 type AimAsked struct {
 	By     string // the ID of the entity that gets AimFound
-	Weapon string
+	Weapon script.Ref[Weapon]
 	From   script.Vec2
 	Count  int
 	Reach  float64
@@ -35,7 +35,7 @@ type AimAsked struct {
 
 // AimFound is the answer, if there is at least one enemy.
 type AimFound struct {
-	Weapon string
+	Weapon script.Ref[Weapon]
 	Places []script.Vec2
 }
 
@@ -60,9 +60,10 @@ type Written struct{ Text string }
 
 // Beaten is announced when an enemy has no health left.
 type Beaten struct {
-	Kind  string
+	Kind  script.Ref[EnemyKind]
 	At    script.Vec2
 	Worth int
+	Heart float64 // see EnemyKind
 }
 
 // BossBeaten is announced after that, if it was the boss.
@@ -99,11 +100,11 @@ type LevelGained struct {
 }
 
 // Chosen is announced when the player has chosen one.
-type Chosen struct{ Name string }
+type Chosen struct{ Offer Offer }
 
 // Learned is announced when the hero has a new level of a weapon.
 type Learned struct {
-	Weapon string
+	Weapon script.Ref[Weapon]
 	Level  int
 }
 

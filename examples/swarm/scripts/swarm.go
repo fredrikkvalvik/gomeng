@@ -22,8 +22,10 @@ type Swarm struct {
 	state  swarmState
 	grid   grid
 	ground ground
-	number float64 // seconds until the next number can appear
-	poof   float64 // and the next poof
+	kinds  map[string]*EnemyKind // all there are, by key
+	widest float64               // the largest Radius of all kinds
+	number float64               // seconds until the next number can appear
+	poof   float64               // and the next poof
 }
 
 type swarmState struct {
@@ -34,7 +36,7 @@ type swarmState struct {
 // foe is one enemy.
 type foe struct {
 	ID     string
-	Kind   string
+	Kind   script.Ref[EnemyKind]
 	At     script.Vec2
 	Health float64 // none left means that it is dead, and forgotten in the next update
 	Full   float64 // the health it began with
@@ -63,7 +65,27 @@ func (s *Swarm) Handlers() []script.Handler {
 
 func (s *Swarm) Start(ctx script.Context) { s.state.Dice = newDice(s.Seed) }
 
+// look reads the data again, which can change while the game is played. Asking for a
+// kind once for each enemy would take too long.
+func (s *Swarm) look() {
+	s.kinds, s.widest = map[string]*EnemyKind{}, 0
+	for _, key := range script.AllData[EnemyKind]() {
+		k, _ := key.Get()
+		s.kinds[string(key)] = &k
+		s.widest = max(s.widest, k.Radius)
+	}
+}
+
+// kind returns nil if there is none.
+func (s *Swarm) kind(key script.Ref[EnemyKind]) *EnemyKind {
+	if s.kinds == nil {
+		s.look()
+	}
+	return s.kinds[string(key)]
+}
+
 func (s *Swarm) Update(ctx script.Context, dt float64) {
+	s.look()
 	hero, ok := ctx.Find("Hero")
 	if !ok || !s.ground.look(ctx) {
 		return
@@ -75,9 +97,12 @@ func (s *Swarm) Update(ctx script.Context, dt float64) {
 	for i := range s.state.Foes {
 		f := &s.state.Foes[i]
 		e, there := ctx.Entity(f.ID)
-		k := kindNamed(f.Kind)
+		k := s.kind(f.Kind)
 		if !there || k == nil {
 			f.Health = 0
+			if there {
+				ctx.Destroy(f.ID) // its kind has been deleted
+			}
 			continue
 		}
 		distance := s.move(f, k, to, dt)
@@ -113,7 +138,7 @@ func (s *Swarm) bury() {
 }
 
 // move takes one enemy a step further, and returns how far from the hero it is.
-func (s *Swarm) move(f *foe, k *kind, to script.Vec2, dt float64) float64 {
+func (s *Swarm) move(f *foe, k *EnemyKind, to script.Vec2, dt float64) float64 {
 	x, y := to.X-f.At.X, to.Y-f.At.Y
 	distance := math.Sqrt(x*x+y*y) + 0.0001
 	if distance > tooFar {
@@ -151,7 +176,7 @@ func (s *Swarm) move(f *foe, k *kind, to script.Vec2, dt float64) float64 {
 	return distance
 }
 
-func (s *Swarm) shoot(ctx script.Context, f *foe, k *kind, to script.Vec2, distance, dt float64) {
+func (s *Swarm) shoot(ctx script.Context, f *foe, k *EnemyKind, to script.Vec2, distance, dt float64) {
 	if f.Wait -= dt; f.Wait > 0 || !k.Boss && distance > k.Range+1.9 {
 		return
 	}
@@ -168,7 +193,7 @@ func (s *Swarm) shoot(ctx script.Context, f *foe, k *kind, to script.Vec2, dista
 // Appear makes new enemies, as many as there is room for.
 func (s *Swarm) Appear(ctx script.Context, come Come) {
 	hero, ok := ctx.Find("Hero")
-	k := kindNamed(come.Kind)
+	k := s.kind(come.Kind)
 	if !ok || k == nil || !s.ground.look(ctx) {
 		return
 	}
@@ -183,7 +208,7 @@ func (s *Swarm) Appear(ctx script.Context, come Come) {
 			at = s.ground.keep(script.Vec2{X: from.X + math.Cos(angle)*(outX+0.6), Y: from.Y + math.Sin(angle)*(outY+2.5)}, true)
 		}
 		s.state.Foes = append(s.state.Foes, foe{
-			ID: ctx.Spawn(k.Name, at), Kind: k.Name, At: at,
+			ID: ctx.Spawn(k.Template, at), Kind: come.Kind, At: at,
 			Health: k.Health * come.Tough, Full: k.Health * come.Tough,
 			Age: s.state.Dice.roll() * 3, Wait: s.state.Dice.roll() * k.Pause,
 		})
@@ -217,12 +242,15 @@ func (s *Swarm) outside(hero script.Vec2) script.Vec2 {
 // Suffer finds out whom a strike hits.
 func (s *Swarm) Suffer(ctx script.Context, strike Strike) {
 	var hit []string
-	for _, i := range s.grid.near(strike.At, strike.Radius+widest) {
+	for _, i := range s.grid.near(strike.At, strike.Radius+s.widest) {
 		f := &s.state.Foes[i]
 		if f.Health <= 0 || strike.Rest > 0 && f.Rest > 0 {
 			continue
 		}
-		k := kindNamed(f.Kind)
+		k := s.kind(f.Kind)
+		if k == nil {
+			continue // it goes in the next update
+		}
 		x, y, reach := f.At.X-strike.At.X, f.At.Y-strike.At.Y, strike.Radius+k.Radius
 		if x*x+y*y > reach*reach || contains(strike.Spared, f.ID) {
 			continue
@@ -241,10 +269,10 @@ func (s *Swarm) Suffer(ctx script.Context, strike Strike) {
 	}
 }
 
-func (s *Swarm) hurt(ctx script.Context, f *foe, k *kind, strike Strike) {
+func (s *Swarm) hurt(ctx script.Context, f *foe, k *EnemyKind, strike Strike) {
 	f.Health -= strike.Damage
 	x, y := f.At.X-strike.At.X, f.At.Y-strike.At.Y
-	if d := math.Hypot(x, y); d > 0 {
+	if d := math.Hypot(x, y); d > 0 && k.Weight > 0 {
 		f.Push = script.Vec2{X: x / d * strike.Push / k.Weight, Y: y / d * strike.Push / k.Weight}
 	}
 	if s.number <= 0 {
@@ -268,8 +296,8 @@ func (s *Swarm) hurt(ctx script.Context, f *foe, k *kind, strike Strike) {
 	}
 }
 
-func (s *Swarm) die(ctx script.Context, f *foe, k *kind) {
-	ctx.Announce(Beaten{Kind: k.Name, At: f.At, Worth: k.Worth})
+func (s *Swarm) die(ctx script.Context, f *foe, k *EnemyKind) {
+	ctx.Announce(Beaten{Kind: f.Kind, At: f.At, Worth: k.Worth, Heart: k.Heart})
 	if k.Boss {
 		ctx.Announce(BossBeaten{})
 	}

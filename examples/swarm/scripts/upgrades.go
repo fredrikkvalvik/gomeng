@@ -1,5 +1,11 @@
 package scripts
 
+import "github.com/fredrikkvalvik/gomeng/engine/script"
+
+func init() {
+	script.RegisterData("upgrades", func() Upgrade { return Upgrade{Most: 1} })
+}
+
 // Stats are what the hero can do. The first ones are baseStats, and upgrades add
 // to them.
 type Stats struct {
@@ -13,22 +19,15 @@ type Stats struct {
 
 func baseStats() Stats { return Stats{Speed: 4.25, Health: 100, Reach: 1.9} }
 
-// upgrade is something other than a weapon that the player can choose. To add
-// one, a new entry in upgrades is enough.
-type upgrade struct {
+// Upgrade is something other than a weapon that the player can choose. They are in
+// data/upgrades.toml. To add one, a new entry is enough.
+type Upgrade struct {
 	Name, Words string
-	Icon        int   // a frame of icons.png
-	Most        int   // how often it can be chosen
-	Adds        Stats // each time
-}
+	Icon        int // a frame of icons.png
+	Most        int // how often it can be chosen
 
-var upgrades = []upgrade{
-	{Name: "Boots", Words: "You walk faster", Icon: 4, Most: 4, Adds: Stats{Speed: 0.5}},
-	{Name: "Heart", Words: "25 more health", Icon: 5, Most: 5, Adds: Stats{Health: 25}},
-	{Name: "Magnet", Words: "Gems come from further away", Icon: 6, Most: 4, Adds: Stats{Reach: 1}},
-	{Name: "Might", Words: "All weapons hurt more", Icon: 7, Most: 5, Adds: Stats{Might: 0.15}},
-	{Name: "Haste", Words: "Weapons fire more often", Icon: 8, Most: 5, Adds: Stats{Haste: 0.08}},
-	{Name: "Shield", Words: "Every hit hurts less", Icon: 9, Most: 4, Adds: Stats{Armor: 1.5}},
+	// What it adds each time, see Stats.
+	Speed, Health, Reach, Might, Haste, Armor float64
 }
 
 // rest is on offer when there is nothing else left to choose.
@@ -37,41 +36,52 @@ var rest = Offer{Name: "Rest", Words: "Get 40 health back", Icon: 5}
 // restHealth is what it gives.
 const restHealth = 40
 
-// Offer is one of the things that the player can choose at a new level.
+// Offer is one of the things that the player can choose at a new level: a weapon, an
+// upgrade, or neither for a rest.
 type Offer struct {
+	Weapon      script.Ref[Weapon]
+	Upgrade     script.Ref[Upgrade]
 	Name, Words string
 	Icon        int
 	Level       int // the one it would have, or 0 if it has none
 }
 
-// offersFor returns everything that can still be chosen, when taken says how
-// often each thing has been.
-func offersFor(taken map[string]int) []Offer {
+// taken says how often each thing has been chosen, by key.
+type taken struct{ Weapons, Upgrades map[string]int }
+
+// offers returns everything that can still be chosen.
+func (t taken) offers() []Offer {
 	var all []Offer
-	for _, w := range weapons {
-		if level := taken[w.Name]; level < len(w.Levels) {
-			all = append(all, Offer{Name: w.Name, Words: w.Levels[level].Words, Icon: w.Icon, Level: level + 1})
+	for _, key := range script.AllData[Weapon]() {
+		w, _ := key.Get()
+		level := t.Weapons[string(key)]
+		if level >= len(w.Levels) {
+			continue
 		}
+		next, _ := w.at(level + 1)
+		all = append(all, Offer{Weapon: key, Name: w.Name, Words: next.Words, Icon: w.Icon, Level: level + 1})
 	}
-	for _, u := range upgrades {
-		if level := taken[u.Name]; level < u.Most {
-			all = append(all, Offer{Name: u.Name, Words: u.Words, Icon: u.Icon, Level: level + 1})
+	for _, key := range script.AllData[Upgrade]() {
+		u, _ := key.Get()
+		if level := t.Upgrades[string(key)]; level < u.Most {
+			all = append(all, Offer{Upgrade: key, Name: u.Name, Words: u.Words, Icon: u.Icon, Level: level + 1})
 		}
 	}
 	return all
 }
 
-// statsFor adds up what has been taken.
-func statsFor(taken map[string]int) Stats {
+// stats adds up what has been chosen.
+func (t taken) stats() Stats {
 	s := baseStats()
-	for _, u := range upgrades {
-		times := float64(taken[u.Name])
-		s.Speed += u.Adds.Speed * times
-		s.Health += u.Adds.Health * times
-		s.Reach += u.Adds.Reach * times
-		s.Might += u.Adds.Might * times
-		s.Haste += u.Adds.Haste * times
-		s.Armor += u.Adds.Armor * times
+	for _, key := range script.AllData[Upgrade]() {
+		u, _ := key.Get()
+		times := float64(t.Upgrades[string(key)])
+		s.Speed += u.Speed * times
+		s.Health += u.Health * times
+		s.Reach += u.Reach * times
+		s.Might += u.Might * times
+		s.Haste += u.Haste * times
+		s.Armor += u.Armor * times
 	}
 	return s
 }

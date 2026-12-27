@@ -1,0 +1,49 @@
+format = 1
+
+[[entry]]
+key = "boots"
+name = "Boots"
+words = "You walk faster"
+icon = 4
+most = 4
+speed = 0.5
+
+[[entry]]
+key = "heart"
+name = "Heart"
+words = "25 more health"
+icon = 5
+most = 5
+health = 25.0
+
+[[entry]]
+key = "magnet"
+name = "Magnet"
+words = "Gems come from further away"
+icon = 6
+most = 4
+reach = 1.0
+
+[[entry]]
+key = "might"
+name = "Might"
+words = "All weapons hurt more"
+icon = 7
+most = 5
+might = 0.15
+
+[[entry]]
+key = "haste"
+name = "Haste"
+words = "Weapons fire more often"
+icon = 8
+most = 5
+haste = 0.08
+
+[[entry]]
+key = "shield"
+name = "Shield"
+words = "Every hit hurts less"
+icon = 9
+most = 4
+armor = 1.5

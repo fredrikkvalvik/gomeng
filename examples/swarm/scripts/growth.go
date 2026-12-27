@@ -3,7 +3,7 @@ package scripts
 import "github.com/fredrikkvalvik/gomeng/engine/script"
 
 func init() {
-	script.Register(func() script.Script { return &Growth{Gain: 1} })
+	script.Register(func() script.Script { return &Growth{Gain: 1, First: "bolt"} })
 }
 
 // offered is how many upgrades there are to choose from.
@@ -13,14 +13,16 @@ const offered = 3
 type Growth struct {
 	Gain float64 // how many times their worth gems count, to try a run in less time
 	Seed int     // as in Swarm
+	// First is the weapon that the hero begins with.
+	First script.Ref[Weapon]
 
 	state growthState
 }
 
 type growthState struct {
 	Level    int
-	Points   float64        // since the last level
-	Taken    map[string]int // how often each thing was chosen
+	Points   float64 // since the last level
+	Taken    taken
 	Choosing bool
 	Dice     dice
 }
@@ -32,8 +34,8 @@ func (g *Growth) Handlers() []script.Handler {
 }
 
 func (g *Growth) Start(ctx script.Context) {
-	g.state = growthState{Level: 1, Taken: map[string]int{}, Dice: newDice(g.Seed)}
-	g.take(ctx, firstWeapon)
+	g.state = growthState{Level: 1, Taken: taken{Weapons: map[string]int{}, Upgrades: map[string]int{}}, Dice: newDice(g.Seed)}
+	g.take(ctx, Offer{Weapon: g.First})
 	g.tell(ctx)
 }
 
@@ -65,7 +67,7 @@ func (g *Growth) tell(ctx script.Context) {
 
 // draw returns some of what can be chosen, each only once.
 func (g *Growth) draw() []Offer {
-	all := offersFor(g.state.Taken)
+	all := g.state.Taken.offers()
 	var drawn []Offer
 	for len(drawn) < offered && len(all) > 0 {
 		i := g.state.Dice.upTo(len(all))
@@ -80,20 +82,22 @@ func (g *Growth) draw() []Offer {
 
 func (g *Growth) Choose(ctx script.Context, chosen Chosen) {
 	g.state.Choosing = false
-	if chosen.Name == rest.Name {
+	if chosen.Offer.Weapon == "" && chosen.Offer.Upgrade == "" {
 		ctx.Announce(Healed{Health: restHealth})
 	} else {
-		g.take(ctx, chosen.Name)
+		g.take(ctx, chosen.Offer)
 	}
 	g.grow(ctx) // there can be points for another one
 }
 
-func (g *Growth) take(ctx script.Context, name string) {
-	g.state.Taken[name]++
-	if weaponNamed(name) != nil {
-		ctx.Announce(Learned{Weapon: name, Level: g.state.Taken[name]})
+func (g *Growth) take(ctx script.Context, chosen Offer) {
+	if key := string(chosen.Weapon); key != "" {
+		g.state.Taken.Weapons[key]++
+		ctx.Announce(Learned{Weapon: chosen.Weapon, Level: g.state.Taken.Weapons[key]})
+	} else {
+		g.state.Taken.Upgrades[string(chosen.Upgrade)]++
 	}
-	ctx.Announce(StatsChanged{Stats: statsFor(g.state.Taken)})
+	ctx.Announce(StatsChanged{Stats: g.state.Taken.stats()})
 }
 
 func (g *Growth) SaveState() ([]byte, error) { return script.Encode(g.state) }

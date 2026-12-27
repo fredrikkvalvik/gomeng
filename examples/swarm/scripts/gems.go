@@ -55,7 +55,7 @@ func (g *Gems) Fall(ctx script.Context, beaten Beaten) {
 	if !g.reuse(ctx, beaten) {
 		g.add(ctx, templateFor(beaten.Worth), drop{At: beaten.At, Worth: beaten.Worth})
 	}
-	if g.state.Dice.roll() < g.Heart || beaten.Kind == "brute" && g.state.Dice.roll() < 0.25 {
+	if g.state.Dice.roll() < g.Heart || beaten.Heart > 0 && g.state.Dice.roll() < beaten.Heart {
 		g.add(ctx, "heart", drop{At: script.Vec2{X: beaten.At.X + 0.5, Y: beaten.At.Y}, Heals: heartHealth})
 	}
 }

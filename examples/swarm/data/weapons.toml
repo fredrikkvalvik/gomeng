@@ -1,0 +1,32 @@
+format = 1
+
+[[entry]]
+key = "bolt"
+name = "Bolt"
+icon = 0
+does = "shoots"
+sound = "assets/shoot.wav"
+levels = ["bolt-1", "bolt-2", "bolt-3", "bolt-4", "bolt-5", "bolt-6"]
+
+[[entry]]
+key = "blades"
+name = "Blades"
+icon = 1
+does = "circles"
+levels = ["blades-1", "blades-2", "blades-3", "blades-4", "blades-5", "blades-6"]
+
+[[entry]]
+key = "blast"
+name = "Blast"
+icon = 2
+does = "bursts"
+sound = "assets/blast.wav"
+levels = ["blast-1", "blast-2", "blast-3", "blast-4", "blast-5", "blast-6"]
+
+[[entry]]
+key = "lightning"
+name = "Lightning"
+icon = 3
+does = "strikes"
+sound = "assets/zap.wav"
+levels = ["lightning-1", "lightning-2", "lightning-3", "lightning-4", "lightning-5", "lightning-6"]
