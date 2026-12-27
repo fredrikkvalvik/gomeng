@@ -59,4 +59,10 @@ Left for later: tile groups shared between scenes, animated and flipped tiles.
 
 ## Outcome
 
-In progress.
+Built, and waiting for the owner's test. Different from the plan:
+
+- `cards` also saves by itself: a second after each new hand, and when the player goes to the main menu.
+- The main menu shows the most turns ever played, as an example of a value that outlives a saved game.
+- The time for 100 paths is 1.9 ms on a winding map, just within the target.
+
+Checked: tests in both modes for everything in the plan, and painting, undoing, panning and playing in the real editor. Not checked: a real mouse and touchpad, and closing the game and choosing **Continue** in a real window. A test does that with a simulated pointer.

@@ -1,16 +1,16 @@
 # Status
 
-**Now:** scripts can wait, animate, pause and make sound. [Plan 013](plans/013-time-and-sound.md) is done. Part 5 of milestone 6 has started, see [plan 014](plans/014-maps-and-saving.md).
+**Now:** the last part of milestone 6 is built: tile maps, painting, paths, sprites from a sheet, and saving. It waits for the owner's test, see [plan 014](plans/014-maps-and-saving.md).
 
-**Next:** milestone 6, genre features, in five parts with a plan each:
+**Next:** milestone 7, the proof game. Milestone 6, genre features, had five parts with a plan each:
 
 1. Scripts control the scene: create and remove entities, talk to each other, switch scenes. Done, see [plan 010](plans/010-scripts-control-the-scene.md).
 2. See and touch: text, a camera, draw order, and clicking, hovering and dragging in the game. Done, see [plan 011](plans/011-see-and-touch.md).
 3. Pixel art and in-game UI: buttons, panels and menus. Done, see [plan 012](plans/012-pixel-art-and-ui.md).
 4. Time and sound: timers, animations, game speed and pause, sound effects and music. Done, see [plan 013](plans/013-time-and-sound.md).
-5. Maps and saving: a grid, pathfinding, animated sprites and save games.
+5. Maps and saving: a grid, pathfinding, animated sprites and save games. Built, see [plan 014](plans/014-maps-and-saving.md).
 
-**Wanted later in the scene panel:** zooming and panning, handles for rotating and scaling, snapping to a grid, a tilemap component with a tile painter, and an image picker.
+**Wanted later in the scene panel:** zooming, handles for rotating and scaling, snapping to a grid, and an image picker. For tile maps: filling an area, and borders that choose their tiles.
 
 ## Milestones
 
@@ -33,7 +33,10 @@
 - The editor's scene does not know what the layout does. An entity that is moved out of a `Stack` in the list goes to its stored position, which may be somewhere else.
 - An animation jumps to its end when scripts reload or the game is rebuilt. Something that should go on for ever is best started by a timer.
 - Fading an entity whose children lie on top of it lets the entity show through them, because each is faded by itself.
-- The volumes are not remembered between runs. That needs save games.
+- Saving makes the animations that are running jump to their end. `cards` therefore waits a second before it saves.
+- A saved game keeps its scenes as they were. After a change to a scene, old saves still have the old one.
+- Tile groups belong to one map. Two maps with the same sheet each have their own.
+- A game that runs in the editor saves to the same place as outside of it.
 - Sound is tried on macOS only. On Linux it needs PulseAudio or ALSA when the game runs, but nothing extra to build it.
 - A `Theme` in the global scene has nothing to show it while that scene is open, because it then runs alone.
 - While the global scene is open in the editor, it runs alone.
@@ -54,7 +57,7 @@
 - Undoing the removal of an entity or script starts its script over, because its state is gone.
 - Held keys repeat after 400 ms and then 30 times a second, whatever the OS is set to. That is fixed in FluidUI (`internal/fluidui/stage/timing.go`, also in the 3.3.0 nightly of 2026-12-26). The owner does not want to patch the library; look again when Wails is updated.
 - A double click in a text field selects all of it; in a native field it selects a word. That is FluidUI too. The keyboard shortcuts for moving, selecting, deleting and undoing work like native ones.
-- The scene panel shows only what is on the game's screen. An entity outside it can be moved by typing its position.
+- The scene panel shows as much as fits on the game's screen, also when it is panned. It cannot zoom out.
 - Each press of an arrow key in the scene panel is an undo step of its own.
 - Showing and hiding the game's window, and the scene panel, are tried on macOS only.
 - FluidUI has no font to measure without a window, so tests of `editor/ui` use the keyboard, not the mouse.

@@ -2,7 +2,7 @@
 
 Gomeng is a small engine for making 2D games in Go, with a visual editor. You write a game's behaviour as short Go scripts, place things in a scene, and watch the game change as you edit it.
 
-It is a hobby project at an early stage. Today it can show images, bring them to life with scripts, react to the mouse, show menus and windows, go from scene to scene, and change while it runs. Sound and keyboard input are still to come.
+It is a hobby project at an early stage. Today it can show images, bring them to life with scripts, react to the mouse, show menus and windows, play sound, find ways through a map, save, and change while it runs. Keyboard input is still to come.
 
 This guide explains the ideas first, then walks you through adding something to a game, and ends with how it works inside. You need to know a little Go.
 
@@ -276,7 +276,7 @@ The example `examples/cards` is a hand of cards. Open it, press **Play**, and th
 mise run editor cards
 ```
 
-Point at a card, and it rises. Drag it onto a field to play it, which costs the energy in its corner. Drag the map to look around. **End turn** lets you choose a new card, and gives you a new hand.
+Point at a card, and it rises. Drag it onto a field to play it, which costs the energy in its corner. The goblins on the road then walk around it. Drag the map to look around. **End turn** lets you choose a new card, and gives you a new hand.
 
 The entities of this chapter are in the scene `main.toml`. The editor opens with `menu.toml`, so choose the other one with the button above the list.
 
@@ -577,11 +577,153 @@ When many things happen at once, the engine leaves out some of the same sounds, 
 
 In the editor, you hear the game only while it plays. **Pause** and **Stop** silence it.
 
+## Maps
+
+A map is a grid of small images, called **tiles**. In `cards`, the grass, the road and the river are one. The component is `Tilemap`:
+
+- **`Image`** is a sheet with all the tiles, side by side and in rows.
+- **`TileSize`** is how large one tile is, in pixels.
+- **`Size`** is how many columns and rows the map has. If you make it smaller, the tiles outside are gone.
+- **`Groups`** are names for kinds of tiles. You choose them, and scripts give them a meaning.
+
+The entity is at the top left corner of its map.
+
+### Painting
+
+1. Run `mise run editor cards`, choose `main.toml` with the button above the list, and select **Map**.
+2. The tiles are on the right, below the map's values. Click the grey rock.
+3. Paint in the scene: hold the mouse button and move. Everything until you let go is one step for undo.
+4. To see the rest of the map, scroll with two fingers or the mouse wheel. A grey frame then shows where the edge of the game's screen is. Cmd+0 goes back to it.
+
+The eraser empties cells, and you can see through those. The arrow next to it, or Escape, puts the brush away, so that a click selects again. While you have a tile, `Groups` shows the ones it is in. Type other names there, with commas between them, to change that.
+
+### Reading and changing a map
+
+A script on the same entity gets the map with `ctx.Map()`. It works with **cells**: the one in the corner is `script.Cell{X: 0, Y: 0}`.
+
+```go
+tiles, ok := ctx.Map()
+cell := tiles.CellAt(ctx.Position())   // from a position to a cell
+middle := tiles.Center(cell)           // and back
+if tiles.In(cell, "water") { … }
+tiles.SetTile(cell, 3)                 // 0 empties it
+```
+
+Positions are seen from the map. They are right for its children, so make what walks on a map a child of it. `SpawnUnder` does that.
+
+### Finding a way
+
+`Path` returns the cells to walk through, one after the other, or `false` if there is no way:
+
+```go
+cells, ok := tiles.Path(from, to, script.PathRules{
+	Walls: []string{"wall", "water"},
+	Costs: map[string]float64{"grass": 3},
+})
+```
+
+It finds the cheapest way. A step costs 1, unless `Costs` says something else for the group of the tile. Here, grass costs three times as much as the road, so walkers take the road if that is not too far around. Nothing enters a group in `Walls`. `Blocked` has single cells to avoid, and `Diagonal` allows slanted steps.
+
+`tiles.Reach(from, 5, rules)` returns every cell that costs 5 or less to get to, for example to show where a figure can move.
+
+In `cards`, the script `Road` finds the way for the goblins. A card on a field blocks its cells, and before it is played, `Road` tries if there would still be a way.
+
+### Try it: build a wall while you play
+
+1. Create `examples/cards/scripts/builder.go`:
+
+```go
+package scripts
+
+import "github.com/fredrikkvalvik/gomeng/engine/script"
+
+func init() {
+	script.Register(func() script.Script { return &Builder{Tile: 6} })
+}
+
+// Builder changes the tile that is clicked.
+type Builder struct{ Tile int }
+
+func (b *Builder) ScriptName() string { return "Builder" }
+
+func (b *Builder) Handlers() []script.Handler { return []script.Handler{script.On(b.Build)} }
+
+func (b *Builder) Update(ctx script.Context, dt float64) {}
+
+func (b *Builder) Build(ctx script.Context, clicked script.Clicked) {
+	tiles, ok := ctx.Map()
+	if !ok {
+		return
+	}
+	tiles.SetTile(tiles.CellAt(clicked.Position), b.Tile)
+	ctx.Announce(RoadChanged{})
+}
+```
+
+2. In the editor, select **Map** and add the script **Builder**.
+3. Press **Play**, and click on the road in front of a goblin. A rock appears, and the goblin walks around it.
+
+`RoadChanged` is a message of the example's own, which makes goblins ask for the way again.
+
+## Images that move
+
+An image can hold several pictures of the same size, called **frames**. These fields of `Sprite` choose between them:
+
+- **`FrameSize`** is how large a frame is. Leave it at 0 and 0 to show the whole image.
+- **`Frame`** is the one to show, counted from 0.
+- **`Frames`** and **`Rate`** play that many frames, at so many per second. The goblins in `cards` walk with 4 frames at a rate of 8.
+- **`Once`** stays on the last frame, instead of starting over.
+- **`First`** is where the row begins, if a sheet has several.
+
+A script changes any of them, for example to go from walking to falling:
+
+```go
+sprite := ctx.Sprite()
+sprite.First, sprite.Frame, sprite.Frames, sprite.Once = 4, 0, 6, true
+ctx.SetSprite(sprite)
+```
+
+## Saving
+
+`ctx.SaveGame("run")` saves the whole game: every entity, what the scripts remember, and everything they wait for. `ctx.LoadGame("run")` goes on from there, also after the game has been closed. The name is yours, so a game can have several.
+
+```go
+if button, ok := ctx.Child("Continue"); ok {
+	button.SetDisabled(!ctx.HasGame("run"))
+}
+```
+
+- What a script should remember must be in its settings, or in what `SaveState` returns.
+- Animations that are running jump to their end. `cards` therefore saves a second after the cards have been dealt.
+- A saved game keeps its own copy of the map and everything else. If you change the scene later, old saves still have the old one.
+- `ctx.DeleteGame("run")` removes it.
+
+Some things should outlive a single game, such as a record. `Store` keeps one value under a name, and `Recall` reads it:
+
+```go
+most := 0
+ctx.Recall("most-turns", &most)
+if turn > most {
+	ctx.Store("most-turns", turn)
+}
+```
+
+`Recall` returns `false` and changes nothing if there is no such value.
+
+All of this needs a place on the player's computer. Give the game a short name that you never change, as `ID` in `main.go`:
+
+```go
+ID: "gomeng-cards",
+```
+
+On a Mac, the files are then in `~/Library/Application Support/gomeng-cards`, and on Linux in `~/.config/gomeng-cards`. How loud the player wants the game, set with `ctx.SetVolume`, is remembered there too.
+
 ## The components
 
 | Component | What it does |
 |---|---|
-| `Sprite` | Shows an image |
+| `Sprite` | Shows an image, or plays frames of one |
+| `Tilemap` | Shows a grid of tiles |
 | `Text` | Shows words |
 | `Script` | Runs your code |
 | `Area` | Makes the entity react to the mouse |
@@ -621,7 +763,8 @@ The middle of the editor shows the running game. You can work in it while the ga
 - Click an image to select its entity. If several are on top of each other, you get the one in front. Click an empty place to select nothing.
 - Drag it to move it. The whole drag is one step for undo, and Escape takes you back to before it.
 - The arrow keys move the selected entity by 1 pixel on the screen, or by 10 if you hold Shift.
-- You see what the camera sees. To look at another part of the scene, move the entity with the camera.
+- You see what the camera sees. Scroll to look beyond that, and press Cmd+0 to go back. Your camera stays where it is.
+- For a map, see [Painting](#painting).
 - An entity without an image has nothing to click on. Select it in the list, and a small diamond shows where it is. You can drag that.
 
 Moving an entity moves its children too.
@@ -663,6 +806,7 @@ Moving an entity moves its children too.
 | Cmd+N | Adds an entity |
 | Shift+Cmd+N | Adds a child to the selected entity |
 | Cmd+D | Duplicates the selected entity |
+| Cmd+0 | Goes back to what the camera sees |
 | Backspace | Deletes the selected entity, when you last clicked in the list or the scene |
 
 Only your own edits are saved, never what the scripts did. The window's title says when there is something to save, and the editor asks before it closes without saving. Saving rewrites the whole scene file, so comments in it are lost.
@@ -694,7 +838,7 @@ Both take the name of an example, as in `mise run dev waves`.
 |---|---|
 | `mover` | One square that flies in a circle. The place to start. |
 | `waves` | A small game: templates, messages, timers, going faster, and going from scene to scene |
-| `cards` | A hand of cards in pixel art: text, a camera, dragging, menus, windows, animations and music |
+| `cards` | A hand of cards in pixel art: text, a camera, dragging, menus, windows, animations, music, a map with goblins that find their way, and saving |
 | `family` | Entities with parents, each moving in its own circle. Drag the parent, and the others follow. |
 | `crowd` | A thousand entities with a script each. Change `Count` on **Crowd** to try more. |
 

@@ -66,6 +66,12 @@ Choices made after [the brief](brief.md). Where they differ, this file wins.
 | One `Tint` for color and opacity, on every entity. | Owner's idea. They are channels of the same thing, and it works for whole windows. Masks and shaders wait until a game needs them. |
 | A higher speed means more updates, not longer ones. | Nothing flies through a wall at double speed, and scripts need not think of it. |
 | Music plays on while a script has paused the game. | Owner's choice. The editor's Pause silences everything. |
+| The entity is at the top left corner of its `Tilemap`. | The map can grow to the right and down without moving. |
+| Tiles have groups with names, and a path has rules as plain data. The engine gives no group a meaning. | It fits every type of game, and two walkers can have different rules. The review of plan 014 asked for this. |
+| Paths are found by compiled code, also in dev builds. | Interpreted, it would be too slow. |
+| A saved game is the state that also moves a running game to a new version. | One mechanism, and scripts write nothing extra. An old save keeps the old scene. |
+| Values that outlive a saved game are stored one by one, with `Store`. | Records and unlocked things must not go back when an old game is loaded. |
+| Saves are named after `Config.ID`, not the title. | The title may change. |
 | `docs/guide.md` explains the project to outsiders; the other docs are for whoever works on it. | Owner's choice. The two readers need different things, so each has its own text. |
 | FluidUI is used as it is, without patches. | Owner's choice. What it cannot do is listed in `status.md`. |
 | The editor is its own Go module in this repository. | Games should not depend on Wails. |

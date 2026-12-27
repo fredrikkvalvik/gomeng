@@ -10,12 +10,13 @@ How the code works now. The reasons are in [decisions.md](decisions.md).
 | `engine/value` | Converts Go data to and from `api.Value` | `api` |
 | `engine/script` | What scripts import; also `Host`, which runs them | `api`, `value` |
 | `engine/pixelfont` | The font of games in pixel art | standard library, `x/image/font` |
+| `engine/pathfind` | Finds ways through a grid | `api` |
 | `engine/filewatch` | Notices changed Go files, by polling | standard library |
 | `engine/scripting` | Loads, reloads and runs scripts in either mode | `api`, `value`, `script`, `filewatch`, Yaegi |
 | `engine/scene` | Entities, components and scene files | `api`, `value`, the TOML library |
 | `protocol` | Messages between the editor and a running game | `api`, `scene` |
 | `engine/editorlink` | The game's side of the connection to the editor | `api`, `scene`, `protocol` |
-| `engine` | What a game's `main` imports: window, loop, images, drawing, text, layout, the camera, the mouse, sound, pictures for the editor | all of the above, Ebitengine |
+| `engine` | What a game's `main` imports: window, loop, images, drawing, text, layout, the camera, the mouse, sound, saved games, pictures for the editor | all of the above, Ebitengine |
 | `editor/session` | The editor without its window: runs the game, holds the scene | `api`, `value`, `scene`, `filewatch`, `protocol` |
 | `editor/ui` | The editor's window | `editor/session`, `api`, `value`, `scene`, `protocol`, FluidUI |
 | `examples/*` | Sample games, laid out like real ones | `engine`, `engine/api`, `engine/script` |
@@ -96,7 +97,7 @@ A `scene.Template` is a scene file in `templates/` with one entity that has no p
 
 `game.speed` is how fast the game's time goes. `game.step` gives `Manager.Update` a function that says how much time passes for each script. For 0, the script is left out. At a speed above 1, `step` runs that many smaller updates, none longer than usual, and stops early if a script changes the speed or the scene. What is `Realtime` gets the real time, in the first of them only.
 
-Messages are delivered and the mouse is read at any speed. The speed and the volumes are in `scene.Settings`, which a `GameState` carries to a new version of the game. They are not part of any scene.
+Messages are delivered and the mouse is read at any speed. A `GameState` carries the speed to a new version of the game. It is not part of any scene.
 
 ## Sound
 
@@ -120,6 +121,24 @@ There are three kinds of places. The scene's own; the *game's screen*, `Config.W
 With `Config.PixelArt`, `game.render` first draws the screen into `canvas`, which has exactly the game's size, and enlarges that. `fit` then only picks whole numbers, for the window and the editor's pictures, and `Picture.Whole` tells the editor to do the same. `snap` puts everything on whole pixels. The default font is then a `pixelFont`, whose sizes are multiples of the fonts in `engine/pixelfont`.
 
 An area is a rectangle, so a click on a transparent corner of an image counts too.
+
+## Tile maps
+
+- `scene.Tilemap` has the tiles as rows of numbers, and `toml_encode.go` writes one row per line. `SetTile` copies the row it changes, so what was read before stays as it was.
+- `tilemapVisual` draws only the cells that can be seen. It has a `Contains` of its own, so a click goes through empty cells.
+- `scriptMap` is the `api.Map` that scripts get. Its positions are relative to the entity with the map.
+- `engine/pathfind` is compiled in both modes. It turns the rules into a cost for each cell once, and then searches. 100 paths on a 40 × 23 map take 1.9 ms (`BenchmarkPaths100`).
+- A `PaintTiles` edit has only the cells it changes, so painting does not undo what scripts did elsewhere.
+
+`Sprite` is in `engine/api`, because scripts read and change it as a whole. `game.playSprites` moves its frames on with the speed that the entity's scripts have.
+
+## Saved games
+
+`saves` in `saves.go` keeps files in the user's configuration directory, under `Config.ID`: `games` for whole games, `values` for what scripts store, and `engine` for the volumes. All are gob, start with `saveFormat`, and are written to a new file that then replaces the old one.
+
+A saved game is a `scene.GameState`, as `game.Save` makes for a new version of the game. `game.carryOut` saves and loads at the end of a step, and saves first, so a script can ask for a save and another scene at once. Volumes are written half a second after the last change.
+
+Without an ID, saving fails with an error in the log. Tests give `game.saves` a temporary directory; only `cards` has an ID.
 
 ## In-game UI
 
@@ -147,7 +166,7 @@ The editor's scene panel uses `At` instead: what can be seen comes first there, 
 
 ## Editing a scene
 
-A `scene.Edit` is one change to a scene, as plain data: `SetField`, `Rename`, `AddEntities`, `RemoveEntity`, `MoveEntity`, `AddComponent` or `RemoveComponent`. `Scene.Apply` makes it and returns the edit that undoes it; if it fails, nothing has changed. `Scene.NewEntity`, `Duplicate` and `Move` work out the edits that need more than an ID.
+A `scene.Edit` is one change to a scene, as plain data: `SetField`, `Rename`, `AddEntities`, `RemoveEntity`, `MoveEntity`, `AddComponent`, `RemoveComponent`, `PaintTiles` or `ResizeTiles`. `Scene.Apply` makes it and returns the edit that undoes it; if it fails, nothing has changed. `Scene.NewEntity`, `Duplicate` and `Move` work out the edits that need more than an ID.
 
 - Removing or moving an entity includes its family: everything that moves with it. Edits store the index of each member, so an undo puts all of them back in their old places.
 - An entity that gets another parent keeps its place on the screen. Its `Transform` is worked out by whoever applies the edit, because in the game the parent may have moved.
@@ -182,6 +201,7 @@ Once scripts have changed the running scene, it no longer has the same entities 
 - The game never waits for the editor. There are two buffers for pixels, and without a free one the picture is left out.
 - While pictures follow each other closely, they have at most `movingPixels`. When the scene has been still for `stillTime`, one of the full size follows.
 - `protocol.Conn` writes the pixels right after the gob message, as they are. That is four times as fast as gob for a 4K picture.
+- `Show.Pan` is where on the game's screen the corner of the picture is, so the editor can look beyond that screen. `Picture.Pan` returns it, and the panel uses that for the mouse, so both always fit what the user sees.
 - Each picture has the `Placement` of the selected entity, so the outline always fits the picture.
 
 With `GOMENG_WINDOWLESS` set, a game with an editor runs its loop without a window and draws nothing. The slow test of `editor/session` uses that, so it cannot catch faults in drawing or in showing and hiding the window.
@@ -204,6 +224,7 @@ With `GOMENG_WINDOWLESS` set, a game with an editor runs its loop without a wind
 - `ui.model` turns a `View` into FluidUI properties, and the widgets follow those. User actions go straight to the session.
 - An `action` in `actions.go` is something the user can do from the menu bar, the tree's menu or with a shortcut; all three use the same list. On macOS the menu bar gets shortcuts first, elsewhere `model.shortcutPressed` does. Most actions make a `scene.Edit`, and those are what undo works on.
 - `scenePanel` in `scene.go` shows the pictures with a `fluidui.VideoPresenter`, which reuses one texture. FluidUI keeps every `Bitmap` in memory, so those would fill it. The panel draws the selection on top, and turns the mouse and arrow keys into `Preview` and `Edit`.
+- `tiles.go` has painting. A `brush` in the model is what the user paints with, and `scenePanel.paintWith` gets the mouse while there is one. Cells are shown with `Preview` as they are painted, and the whole `stroke` is one `Edit`. The `palette` is a surface that draws the sheet itself. `showEntity` shows the rows of a map as its size, and its groups as those of the tile in the brush.
 - `entityTree` in `tree.go` handles dragging in the list. `place` turns the row under the pointer into the new parent and the sibling to come before.
 - `afterSaving` does something that would lose unsaved edits, such as opening another scene or project, after asking about them. `mayLeave` does the same for closing the window.
 - `model.session()` is the open project's session, or `noProject`, which does nothing. `switchTo` replaces it.
