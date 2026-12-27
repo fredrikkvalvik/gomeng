@@ -12,7 +12,9 @@
 
 [Plan 021](plans/021-data-for-games.md) lets games keep things such as cards and enemies in data files. It waits for the owner's review.
 
-**Now building:** [plan 022](plans/022-table-and-form.md), table and form in the editor, and [plan 023](plans/023-sprite-sheets.md), sprite sheets. The first two steps of 022 come first, and then both are built side by side.
+[Plan 022](plans/022-table-and-form.md) shows that data in the editor, as tables and forms. It is built and waits for the owner's review.
+
+**Now building:** [plan 023](plans/023-sprite-sheets.md), sprite sheets. The editor for them comes after the engine and the games.
 
 **Next:** 024, nested data and finding uses; 025, previews; and tile maps that use sheets. Then milestone 8, which has to pack the data files.
 
@@ -38,10 +40,9 @@ Levels 1 and 2 are planned together. Level 3 waits until a game needs it, but th
 - Undo and saving belong to the editor. Tools ask for changes and do not write files.
 - The editor must still work when the game does not compile.
 
-What the code said about it, at plan 019. Plan 021 has built the files and moved the tables of `defense`:
+What the code said about it, at plan 019. Plan 021 has built the files and moved the tables of `defense`, and plan 022 has built the tables, the form and undo:
 
 - *The form.* The fields of the inspector (`editor/ui/inspector.go`) can be reused for numbers, text, switches, vectors and lists of words. Structs inside structs and lists of structs are read-only there. The games need them: the levels of a weapon in `swarm`, and what is said in `quest`.
-- *Undo* knows only `scene.Edit` and one scene (`editor/session/history.go`), so data needs edits of its own.
 - *The preview.* `protocol.Picture` does not say what it is a picture of, and a game has one current scene. `gametest` already runs a game without a window, but in a process of its own.
 - *Without a game,* the editor does not know the struct. It has only what is in the files.
 - *The need is real.* `defense`, `quest` and `swarm` keep about ten such tables in Go, most of them with a function of their own that looks one up by name.
@@ -96,6 +97,11 @@ What the code said about it, at plan 019. Plan 021 has built the files and moved
 - An entity whose parent is both rotated and stretched can be skewed, which a `Transform` cannot store. Moving it to another parent then changes its shape a little.
 - What the game writes to its error output counts as a warning in the log. That includes the built-in `println` and remarks by macOS.
 - With unsaved edits, ending the editor with a signal (`kill`) also asks first, so it does not stop until someone answers.
+- Undoing an edit to a table that cannot be read is refused, and so are all older steps until the file is repaired.
+- If a step had several edits to the scene and the game refused one, the editor would not take it back correctly. No step has several yet. Plan 024 needs it.
+- A text that starts with something cannot be made empty in the form: emptying the field takes the value out of the file. A word with a comma in a list can only be written in the file.
+- The title says "(unsaved)" next to the name of the scene, also when only data is unsaved.
+- In the menu of a cell, the first Escape closes the menu and the second leaves the cell.
 - Undoing the removal of an entity or script starts its script over, because its state is gone.
 - Held keys repeat after 400 ms and then 30 times a second, whatever the OS is set to. That is fixed in FluidUI (`internal/fluidui/stage/timing.go`, also in the 3.3.0 nightly of 2026-12-26). The owner does not want to patch the library; look again when Wails is updated.
 - A double click in a text field selects all of it; in a native field it selects a word. That is FluidUI too. The keyboard shortcuts for moving, selecting, deleting and undoing work like native ones.

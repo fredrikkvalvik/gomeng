@@ -101,6 +101,10 @@ Choices made after [the brief](brief.md). Where they differ, this file wins.
 | Scripts cannot change data. | Everything refers to the same entry, so a change would reach all of them. What changes in play belongs to a script's state. |
 | A `Ref` is a string with a type, not a struct. | It is the key itself in files, saved games and code, and the editor still knows what it may refer to. |
 | What does not fit in a data file is left out with a warning, and kept in the file. | While a type changes, code and files are never quite in step. Nothing may get lost, and the game should go on. |
+| The scene and all data share one history, and undo goes to what it changes. | The user thinks of what they did last, not of where. An undo that nobody sees is confusing. |
+| The editor checks edits to data; the game cannot refuse them. | Data can be edited while the game does not run or compile. |
+| An entry that is used cannot be renamed or deleted, also not by undo. | Nothing should point at an entry that is gone. |
+| A type of data without a file is an empty table. | A new type can be filled in the editor at once. |
 | `docs/guide.md` explains the project to outsiders; the other docs are for whoever works on it. | Owner's choice. The two readers need different things, so each has its own text. |
 | FluidUI is used as it is, without patches. | Owner's choice. What it cannot do is listed in `status.md`. |
 | The editor is its own Go module in this repository. | Games should not depend on Wails. |

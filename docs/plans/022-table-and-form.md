@@ -74,9 +74,20 @@ Editing nested values, also a `Sprite` inside an entry; a search for all uses (b
 
 ## Outcome
 
-In progress. Steps 1 and 2 are done:
+Built, and waits for the owner's review.
+
+Steps 1 and 2, the edits and the messages:
 
 - `data.Apply` with `SetField`, `Add`, `Remove`, `Move` and `Rename`; `data.Check` returns `Problem`s; `api.Types` has the types of data and the fields of scripts.
 - The messages `Types`, `LoadData` and `ChangeData`, and `Begin.Data`. A game connects before it reads anything, so a broken file no longer keeps it from starting.
 - The shapes of the fields of components are not sent, because the editor has the package `scene` itself. Plan 023 describes them there when it needs them.
-- So that nothing got worse meanwhile, `editor/session/gamedata.go` already gives the game its data, follows the files and shows what does not fit. Step 3 builds on that.
+- So that nothing got worse meanwhile, `editor/session/gamedata.go` already gave the game its data, followed the files and showed what does not fit. Step 3 built on that.
+
+Steps 3 to 6, the editor, were built by an agent in a worktree of its own:
+
+- All five points under "How the owner verifies" were tried in a real window, on a copy of `defense`. The entity was moved by its field, not by dragging.
+- If data changes while a new build takes over, the new game gets all data again instead of the single edits, so none can count twice.
+- Lists of words are edited in cells, with commas between them; a `Vec2` only in the form; a cell with a switch says yes or no.
+- "Add Entity" is now "Add". While a table is open, the menus and shortcuts are for its entries.
+- FluidUI's grid crashes when a screen reader asks for it before its first frame. It always gets a layout, which avoids that, and a test checks it.
+- For 024: `takeBack` and the comparison of problems in `fitted` count on steps with one edit to the scene, and on paths that do not shift when a row is removed.
