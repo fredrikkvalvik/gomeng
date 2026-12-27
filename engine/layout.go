@@ -58,14 +58,14 @@ func (g *game) arrangeWorld(w *world) {
 	}
 }
 
-// arranger places the entities of one scene.
+// arranger places the entities of one scene. It counts in pixels, as sizes do.
 type arranger struct {
 	game     *game
 	children map[*scene.Entity][]*scene.Entity
 	boxes    map[*scene.Entity]box // the ones that are known
 }
 
-// box is what an entity covers without its children, relative to it.
+// box is what an entity covers without its children, in pixels relative to it.
 type box struct {
 	scene.Rect
 	some bool // it covers something
@@ -160,7 +160,7 @@ func (a *arranger) stack(children []*scene.Entity, s *scene.Stack) api.Vec2 {
 		if row {
 			corner = api.Vec2{X: at, Y: across}
 		}
-		put(i.entity, i.box, corner)
+		a.put(i.entity, i.box, corner)
 		at += i.along + s.Gap
 	}
 	if row {
@@ -180,7 +180,7 @@ func (a *arranger) anchor(e *scene.Entity, anchor *scene.Anchor) {
 	}
 	b := a.inParent(e).Rect
 	x, y := sideOf(anchor.Side)
-	put(e, b, api.Vec2{
+	a.put(e, b, api.Vec2{
 		X: in.Min.X + x*(in.Max.X-in.Min.X-b.Max.X+b.Min.X) + anchor.Offset.X,
 		Y: in.Min.Y + y*(in.Max.Y-in.Min.Y-b.Max.Y+b.Min.Y) + anchor.Offset.Y,
 	})
@@ -199,8 +199,9 @@ func sideOf(side string) (x, y float64) {
 
 // put moves an entity so that the corner of its box is at a place, on a whole
 // pixel.
-func put(e *scene.Entity, b scene.Rect, corner api.Vec2) {
-	e.Transform.Position = api.Vec2{X: whole(corner.X) - b.Min.X, Y: whole(corner.Y) - b.Min.Y}
+func (a *arranger) put(e *scene.Entity, b scene.Rect, corner api.Vec2) {
+	unit := a.game.unit(e)
+	e.Transform.Position = api.Vec2{X: (whole(corner.X) - b.Min.X) / unit, Y: (whole(corner.Y) - b.Min.Y) / unit}
 }
 
 // whole rounds to a whole pixel, always the same way for halves.

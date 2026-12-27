@@ -25,7 +25,7 @@ func newCanvas(t *testing.T) (*screen, session.View) {
 	t.Helper()
 	world := scene.NewTransform()
 	world.Position = api.Vec2{X: 100, Y: 50}
-	s := newStage(t, &protocol.Placement{Entity: "a", World: world.Matrix(), Areas: []scene.Rect{{Max: api.Vec2{X: 40, Y: 30}}}})
+	s := newStage(t, &protocol.Placement{Entity: "a", Look: world.Matrix(), Areas: []scene.Rect{{Max: api.Vec2{X: 40, Y: 30}}}})
 	fields, err := value.Fields(&scene.Tilemap{
 		Image: "tiles.png", TileSize: api.Vec2{X: 10, Y: 10}, Rows: [][]int{{1, 0, 0, 0}, {0, 0, 0, 0}, {0, 0, 0, 0}},
 		Groups: map[string][]int{"wall": {2, 3}},

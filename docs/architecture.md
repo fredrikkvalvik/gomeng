@@ -116,6 +116,8 @@ Messages are delivered and the mouse is read at any speed. A `GameState` carries
 
 There are three kinds of places. The scene's own; the *game's screen*, `Config.Width` by `Config.Height`, which is what the camera makes of the scene; and the pixels of the window or the editor's picture. `game.lens` in `camera.go` goes from the first to the second, or changes nothing for an entity that is `Fixed`. `drawScene` gets the matrix from the second to the third.
 
+Positions are in units, and `Config.UnitPixels` says how many pixels one is. Sizes in components are in pixels, as those of images are, and so are `visual`, `box` and `Areas`. Only `lens` in `camera.go` knows both: `lens.of` is for positions, and `lens.look` for what an entity looks like. Two more places convert, with `game.unit`: `arranger.put`, which sets positions, and `scriptMap`, which scripts ask about cells. What is `Fixed` is placed in pixels of the game's screen.
+
 `Layout` asks for as many pixels as the window has on the display, and `Draw` fits the game's screen into them. A `Text` is drawn with letters of the size they end up with, so it is sharp at any zoom.
 
 With `Config.PixelArt`, `game.render` first draws the screen into `canvas`, which has exactly the game's size, and enlarges that. `fit` then only picks whole numbers, for the window and the editor's pictures, and `Picture.Whole` tells the editor to do the same. `snap` puts everything on whole pixels. The default font is then a `pixelFont`, whose sizes are multiples of the fonts in `engine/pixelfont`.

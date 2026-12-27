@@ -4,7 +4,8 @@
 // new exported name there.
 package api
 
-// Vec2 is a 2D point or direction, in pixels.
+// Vec2 is a 2D point or direction. Positions are in units of the world, or in
+// pixels of the game's screen on what is Fixed.
 type Vec2 struct{ X, Y float64 }
 
 // Color is a color with how much of it there is to see, each from 0 to 1.

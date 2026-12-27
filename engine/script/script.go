@@ -11,7 +11,8 @@ import (
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 )
 
-// Vec2 is a 2D point or direction, in pixels.
+// Vec2 is a 2D point or direction. Positions are in units of the world, or in
+// pixels of the game's screen on what is Fixed.
 type Vec2 = api.Vec2
 
 // Script is a behaviour attached to an entity.

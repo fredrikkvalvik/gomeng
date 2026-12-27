@@ -116,9 +116,15 @@ func (m scriptMap) In(at api.Cell, group string) bool {
 	return false
 }
 
+// CellAt and Center go between the units of scripts and the pixels of the map.
+func (m scriptMap) CellAt(p api.Vec2) api.Cell {
+	unit := m.entity.game.unit(m.entity.entity)
+	return m.Tilemap.CellAt(api.Vec2{X: p.X * unit, Y: p.Y * unit})
+}
+
 func (m scriptMap) Center(at api.Cell) api.Vec2 {
-	corner := m.Corner(at)
-	return api.Vec2{X: corner.X + m.TileSize.X/2, Y: corner.Y + m.TileSize.Y/2}
+	corner, unit := m.Corner(at), m.entity.game.unit(m.entity.entity)
+	return api.Vec2{X: (corner.X + m.TileSize.X/2) / unit, Y: (corner.Y + m.TileSize.Y/2) / unit}
 }
 
 func (m scriptMap) Path(from, to api.Cell, rules api.PathRules) ([]api.Cell, bool) {

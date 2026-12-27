@@ -85,12 +85,12 @@ func (m *Tilemap) resize(columns, rows int) {
 	}
 }
 
-// CellAt returns the cell at a position relative to the entity.
+// CellAt returns the cell at a place in pixels relative to the entity.
 func (m *Tilemap) CellAt(p api.Vec2) api.Cell {
 	return api.Cell{X: int(math.Floor(p.X / m.TileSize.X)), Y: int(math.Floor(p.Y / m.TileSize.Y))}
 }
 
-// Corner returns the position of the top left corner of a cell.
+// Corner returns the place of the top left corner of a cell, also in pixels.
 func (m *Tilemap) Corner(at api.Cell) api.Vec2 {
 	return api.Vec2{X: float64(at.X) * m.TileSize.X, Y: float64(at.Y) * m.TileSize.Y}
 }

@@ -9,20 +9,20 @@ import (
 type Placement struct {
 	Entity   string       // an ID
 	Position api.Vec2     // relative to the parent
-	World    scene.Matrix // from the entity to the game's screen
+	Look     scene.Matrix // from pixels relative to the entity to the game's screen
 	Parent   scene.Matrix // from the parent to the game's screen
-	Areas    []scene.Rect // what its components cover, relative to the entity
+	Areas    []scene.Rect // what its components cover, in pixels relative to the entity
 	Placed   bool         // something else decides its position, so it cannot be dragged
 }
 
-// PlacementOf describes where an entity is, given how the scene is seen and what
-// its components cover.
-func PlacementOf(e *scene.Entity, view scene.Matrix, areas []scene.Rect) *Placement {
+// PlacementOf describes where an entity is, given how the scene and the
+// entity's components are seen, and what those cover.
+func PlacementOf(e *scene.Entity, view, look scene.Matrix, areas []scene.Rect) *Placement {
 	parent := view
 	if e.Parent() != nil {
 		parent = view.Mul(e.Parent().World())
 	}
-	return &Placement{Entity: e.ID(), Position: e.Transform.Position, World: view.Mul(e.World()), Parent: parent, Areas: areas, Placed: e.PlacedBy() != ""}
+	return &Placement{Entity: e.ID(), Position: e.Transform.Position, Look: look, Parent: parent, Areas: areas, Placed: e.PlacedBy() != ""}
 }
 
 // StateOf describes an entity. running returns the fields of a running script;

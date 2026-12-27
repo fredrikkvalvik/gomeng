@@ -222,13 +222,13 @@ func (p *scenePanel) paintSelection(r *fluidui.Renderer, panel fluidui.Rect) {
 	for _, area := range selected.Areas {
 		var outline [][2]float64
 		for _, corner := range []api.Vec2{area.Min, {X: area.Max.X, Y: area.Min.Y}, area.Max, {X: area.Min.X, Y: area.Max.Y}, area.Min} {
-			x, y := p.shown.fromScreen(selected.World.Apply(corner))
+			x, y := p.shown.fromScreen(selected.Look.Apply(corner))
 			outline = append(outline, [2]float64{x, y})
 		}
 		line(outline...)
 	}
 	if len(selected.Areas) == 0 {
-		x, y := p.shown.fromScreen(selected.World.Apply(api.Vec2{}))
+		x, y := p.shown.fromScreen(selected.Look.Apply(api.Vec2{}))
 		line([2]float64{x - markerSize, y}, [2]float64{x, y - markerSize}, [2]float64{x + markerSize, y},
 			[2]float64{x, y + markerSize}, [2]float64{x - markerSize, y})
 	}
@@ -316,7 +316,7 @@ func (p *scenePanel) markerAt(at api.Vec2) *protocol.Placement {
 	if p.newest == nil || p.newest.Selected == nil || len(p.newest.Selected.Areas) > 0 {
 		return nil
 	}
-	marked := p.newest.Selected.World.Apply(api.Vec2{})
+	marked := p.newest.Selected.Look.Apply(api.Vec2{})
 	if math.Hypot(at.X-marked.X, at.Y-marked.Y)*p.shown.scale > markerSize+clickSlack {
 		return nil
 	}

@@ -15,7 +15,7 @@ import (
 // uses this: drawing, clicking and outlines. If it is a shape as well, that says
 // where it can be clicked instead of its area.
 type visual interface {
-	// area is what it covers, relative to the entity.
+	// area is what it covers, in pixels relative to the entity.
 	area() scene.Rect
 	// draw draws it with the entity's origin at that of place, and its colors
 	// multiplied with tint.
@@ -149,7 +149,7 @@ func (g *game) drawScene(target *ebiten.Image, view scene.Matrix) {
 				continue
 			}
 			if !placed {
-				place, tint, placed = geoM(view.Mul(lens.of(e)).Mul(e.World())), tintOf(e), true
+				place, tint, placed = geoM(view.Mul(lens.look(e))), tintOf(e), true
 			}
 			v.draw(target, place, tint)
 		}
@@ -176,7 +176,7 @@ func (g *game) topmost(p api.Vec2, shapes func(*scene.Entity) []shape) *scene.En
 		if len(found) == 0 {
 			continue
 		}
-		inverse, ok := lens.of(e).Mul(e.World()).Inverse()
+		inverse, ok := lens.look(e).Inverse()
 		if !ok {
 			continue // it is flat
 		}
@@ -190,7 +190,7 @@ func (g *game) topmost(p api.Vec2, shapes func(*scene.Entity) []shape) *scene.En
 
 // shape is a part of an entity that can be pointed at.
 type shape interface {
-	// Contains says if a point, relative to the entity, is on it.
+	// Contains says if a point, in pixels relative to the entity, is on it.
 	Contains(p api.Vec2) bool
 }
 
@@ -226,7 +226,7 @@ func (g *game) touched(e *scene.Entity) (shapes []shape) {
 	return shapes
 }
 
-// Areas returns what the components of an entity cover, relative to it.
+// Areas returns what the components of an entity cover, in pixels relative to it.
 func (g *game) Areas(e *scene.Entity) []scene.Rect {
 	g.arrange()
 	return g.areasOf(e)

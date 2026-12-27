@@ -34,7 +34,7 @@ func TestEveryMessageArrives(t *testing.T) {
 	game := scene.GameState{Editing: "scenes/main.toml", Current: state, Global: &scene.State{Made: []string{"b"}, Strayed: true}}
 
 	transform := scene.NewTransform()
-	placement := Placement{Entity: "a", World: transform.Matrix(), Parent: transform.Matrix(), Areas: []scene.Rect{{Max: api.Vec2{X: 1, Y: 2}}}}
+	placement := Placement{Entity: "a", Look: transform.Matrix(), Parent: transform.Matrix(), Areas: []scene.Rect{{Max: api.Vec2{X: 1, Y: 2}}}}
 	messages := []Message{
 		Hello{Version: Version},
 		Scene{Path: "scenes/main.toml"},
@@ -88,8 +88,8 @@ func TestPlacementIsOnTheScreen(t *testing.T) {
 	child.Transform.Position = api.Vec2{X: 5}
 	require.NoError(t, child.SetParent(parent))
 	twice := scene.Matrix{A: 2, D: 2, X: -30} // a camera that has moved and zooms
-	p := PlacementOf(child, twice, nil)
-	assert.Equal(t, api.Vec2{X: 180, Y: 20}, p.World.Apply(api.Vec2{}))
+	p := PlacementOf(child, twice, twice.Mul(child.World()), nil)
+	assert.Equal(t, api.Vec2{X: 180, Y: 20}, p.Look.Apply(api.Vec2{}))
 	moved, ok := scene.Moved(p.Position, api.Vec2{X: 8, Y: 4}, p.Parent)
 	assert.True(t, ok)
 	assert.Equal(t, api.Vec2{X: 9, Y: 2}, moved, "8 on the screen is 4 in the scene")

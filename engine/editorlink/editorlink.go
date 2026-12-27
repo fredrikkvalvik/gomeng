@@ -76,11 +76,15 @@ type Game interface {
 	ScriptFields(c *scene.Component) ([]api.Field, error)
 	// At returns the topmost entity at a point on the game's screen, or nil.
 	At(p api.Vec2) *scene.Entity
-	// Areas returns what the components of an entity cover, relative to it.
+	// Areas returns what the components of an entity cover, in pixels relative to
+	// it.
 	Areas(e *scene.Entity) []scene.Rect
 	// View returns the matrix that turns places in the scene into places on the
 	// game's screen, for an entity.
 	View(e *scene.Entity) scene.Matrix
+	// Look returns the matrix that turns places in what an entity looks like into
+	// places on the game's screen. They are in pixels, relative to the entity.
+	Look(e *scene.Entity) scene.Matrix
 	// ScriptProblem says what is wrong with the scripts now, or nothing.
 	ScriptProblem() string
 	// ScriptNames returns the names of all scripts the game has.

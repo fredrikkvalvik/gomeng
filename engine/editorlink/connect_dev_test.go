@@ -64,6 +64,8 @@ func (g *fakeGame) Areas(*scene.Entity) []scene.Rect {
 // View is that of a camera which shows everything twice as large.
 func (g *fakeGame) View(*scene.Entity) scene.Matrix { return scene.Matrix{A: 2, D: 2} }
 
+func (g *fakeGame) Look(e *scene.Entity) scene.Matrix { return g.View(e).Mul(e.World()) }
+
 func (g *fakeGame) ScriptProblem() string { return g.problem }
 
 func (g *fakeGame) ScriptNames() []string { return g.names }

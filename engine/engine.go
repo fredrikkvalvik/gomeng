@@ -3,6 +3,7 @@ package engine
 
 import (
 	"errors"
+	"fmt"
 	"image"
 	"image/color"
 	"log/slog"
@@ -24,6 +25,10 @@ type Config struct {
 	ID            string
 	Title         string
 	Width, Height int // of the game's screen, in its own pixels
+	// UnitPixels is how many pixels make one unit in the world: 1 if it is left
+	// out. Positions are in units, except on what is Fixed. Sizes in components
+	// are in pixels, like those of images.
+	UnitPixels float64
 	// PixelArt draws the game in exactly Width by Height pixels, and enlarges
 	// that by a whole number to fill the window.
 	PixelArt bool
@@ -83,6 +88,9 @@ type game struct {
 }
 
 func newGame(cfg Config) (*game, error) {
+	if cfg.UnitPixels < 0 {
+		return nil, fmt.Errorf("UnitPixels cannot be negative, but is %v", cfg.UnitPixels)
+	}
 	scripts, err := scripting.NewManager(".", cfg.Scripts)
 	if err != nil {
 		return nil, err
