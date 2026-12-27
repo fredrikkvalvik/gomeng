@@ -5,12 +5,59 @@ import (
 	"log/slog"
 	"slices"
 
+	"github.com/fredrikkvalvik/gomeng/engine/data"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 	"github.com/fredrikkvalvik/gomeng/engine/value"
 	"github.com/fredrikkvalvik/gomeng/protocol"
 )
 
 var errNotStarted = errors.New("the game has not started yet")
+
+// documentEdit is one change to one document: a sceneEdit or a tableEdit.
+type documentEdit interface {
+	document() document
+	// apply makes it and returns the one that undoes it. If it fails, the document
+	// is unchanged.
+	apply() (undo documentEdit, err error)
+}
+
+// step is what the user did at once: edits that are undone together. They can be
+// about several documents.
+type step struct{ do, undo []documentEdit }
+
+// edits returns what does the step, or undoes it.
+func (st *step) edits(undoing bool) []documentEdit {
+	if undoing {
+		return st.undo
+	}
+	return st.do
+}
+
+// apply does the step, or undoes it. If it fails, nothing has changed.
+func (st *step) apply(undoing bool) error {
+	var back []documentEdit // in the order to make them
+	for _, e := range st.edits(undoing) {
+		undo, err := e.apply()
+		if err != nil {
+			for _, made := range back {
+				_, _ = made.apply() // it cannot fail right after what it undoes
+			}
+			return err
+		}
+		back = slices.Insert(back, 0, undo)
+	}
+	if undoing {
+		st.do = back
+	} else {
+		st.undo = back
+	}
+	return nil
+}
+
+// isAbout says if a step changes a document.
+func (st *step) isAbout(doc document) bool {
+	return slices.ContainsFunc(st.do, func(e documentEdit) bool { return e.document() == doc })
+}
 
 // change is a step in the scene that the running game was told to do or undo. It
 // may still refuse.
@@ -102,32 +149,73 @@ func (s *Session) do(edits ...documentEdit) error {
 	return nil
 }
 
-// Undo takes back the last edit, if there is one.
-func (s *Session) Undo() {
-	s.update(func() { s.travel(&s.past, &s.future, true) })
+// Place is what an edit is about: an entry of a table, or the scene if there is no
+// table.
+type Place struct{ Table, Key string }
+
+// Undo takes back the last edit, if there is one, and returns where that is. If it
+// cannot be taken back now, the view says why.
+func (s *Session) Undo() (at Place, ok bool) {
+	s.update(func() { at, ok = s.travel(&s.past, &s.future, true) })
+	return at, ok
 }
 
-// Redo makes the last undone edit again, if there is one.
-func (s *Session) Redo() {
-	s.update(func() { s.travel(&s.future, &s.past, false) })
+// Redo makes the last undone edit again, as Undo takes it back.
+func (s *Session) Redo() (at Place, ok bool) {
+	s.update(func() { at, ok = s.travel(&s.future, &s.past, false) })
+	return at, ok
 }
 
 // travel takes the last step of from, and moves it to to. Call it with mu held.
-func (s *Session) travel(from, to *[]*step, undoing bool) {
+func (s *Session) travel(from, to *[]*step, undoing bool) (at Place, ok bool) {
 	last := len(*from) - 1
 	if last < 0 {
-		return
+		return at, false
 	}
 	st := (*from)[last]
 	if err := s.take(st, undoing); err != nil {
 		s.problems.edit = err.Error() // the step stays, for when it is possible
-		return
+	} else {
+		*from, *to = (*from)[:last], append(*to, st)
 	}
-	*from, *to = (*from)[:last], append(*to, st)
+	return placeOf(st.edits(undoing)[0]), true
+}
+
+// placeOf returns where to look for what an edit has done. An entry that is not
+// there has another key, or is gone.
+func placeOf(e documentEdit) Place {
+	made, ok := e.(tableEdit)
+	if !ok {
+		return Place{}
+	}
+	at := Place{Table: made.doc.Name}
+	switch edit := made.edit.(type) {
+	case data.SetField:
+		at.Key = edit.Key
+	case data.Add:
+		at.Key = edit.Entry.Key
+	case data.Remove:
+		at.Key = edit.Key
+	case data.Move:
+		at.Key = edit.Key
+	case data.Rename:
+		at.Key = edit.To
+		if !hasEntry(made.doc.Entries, edit.To) {
+			at.Key = edit.Key // it was refused
+		}
+	}
+	return at
 }
 
 // take does or undoes a step and tells the game. Call it with mu held.
 func (s *Session) take(st *step, undoing bool) error {
+	for _, e := range st.edits(undoing) {
+		if e, ok := e.(tableEdit); ok {
+			if err := s.allowed(e); err != nil {
+				return err
+			}
+		}
+	}
 	if err := st.apply(undoing); err != nil {
 		return err
 	}
@@ -137,6 +225,8 @@ func (s *Session) take(st *step, undoing bool) error {
 		switch e := e.(type) {
 		case sceneEdit:
 			s.changeScene(change{step: st, undoing: undoing, edit: e.edit})
+		case tableEdit:
+			s.changeData(e.edit)
 		}
 	}
 	return nil

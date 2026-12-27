@@ -26,6 +26,7 @@ type recorder struct {
 	calls      []string // the other calls, with their arguments
 	saveError  error
 	sceneError error
+	travelled  session.Place // what the next Undo or Redo is about
 	space      image.Point
 	pan        api.Vec2
 	previews   []scene.Edit
@@ -44,8 +45,8 @@ func (r *recorder) Move(entity, parent, before string) error {
 	r.call("move", entity, parent, before)
 	return nil
 }
-func (r *recorder) Undo()                         { r.call("undo") }
-func (r *recorder) Redo()                         { r.call("redo") }
+func (r *recorder) Undo() (session.Place, bool)   { r.call("undo"); return r.travelled, true }
+func (r *recorder) Redo() (session.Place, bool)   { r.call("redo"); return r.travelled, true }
 func (r *recorder) Revert() error                 { r.call("revert"); return nil }
 func (r *recorder) OpenScene(name string) error   { r.call("open", name); return nil }
 func (r *recorder) NewTemplate(name string) error { r.call("new template", name); return nil }

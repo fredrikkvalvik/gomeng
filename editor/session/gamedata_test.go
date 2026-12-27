@@ -16,12 +16,14 @@ import (
 
 const towers = "format = 1\n\n[[entry]]\nkey = \"archer\"\ndamage = 2\n"
 
-// writeData writes a data file of the game, as another program would.
+// writeData writes a data file of the game, as another program would. The session
+// looks at once, so that tests need not wait for it.
 func (s *studio) writeData(name, text string) {
 	s.t.Helper()
 	path := filepath.Join(filepath.Dir(s.path), "data", name)
 	require.NoError(s.t, os.MkdirAll(filepath.Dir(path), 0o755))
 	require.NoError(s.t, os.WriteFile(path, []byte(text), 0o644))
+	s.followData()
 }
 
 func keysOf(tables []api.DataTable) (keys []string) {

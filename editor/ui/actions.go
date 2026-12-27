@@ -144,7 +144,7 @@ func (m *model) act(id string) {
 
 // travel goes back or forward in the text field with the focus, if the user has
 // changed something there, and otherwise in the scene.
-func (m *model) travel(inText fluidui.EditCommand, inScene func()) {
+func (m *model) travel(inText fluidui.EditCommand, inSession func() (session.Place, bool)) {
 	ui := m.ui.Load()
 	if target := ui.CurrentEditTarget(); m.active != nil && target.Supports(inText) {
 		// FluidUI does this by pressing the shortcut's keys again.
@@ -154,7 +154,7 @@ func (m *model) travel(inText fluidui.EditCommand, inScene func()) {
 		return
 	}
 	m.report(nil)
-	inScene()
+	inSession()
 }
 
 func (m *model) addEntity() { m.selectNew(m.session().Add("")) }
@@ -219,8 +219,8 @@ func (m *model) addComponent(choice string) {
 	_ = m.edit(scene.AddComponent{Entity: state.ID, Index: len(state.Components), Component: data}) // edit shows the error
 }
 
-// save writes the scene, and first counts what the user is typing. It reports
-// false if that failed or needs a decision.
+// save writes everything that has changed, and first counts what the user is
+// typing. It reports false if that failed or needs a decision.
 func (m *model) save() bool {
 	if m.active != nil {
 		m.active.commitText(m.activeInput)
@@ -247,10 +247,10 @@ func (m *model) mayLeave() bool {
 	return false
 }
 
-// afterSaving does something that would lose unsaved edits, if there are any
-// only after the user has decided about them.
-func (m *model) afterSaving(next func()) {
-	if m.unsaved.Get() {
+// afterSaving does something that would lose edits. If they are unsaved, the user
+// decides about them first.
+func (m *model) afterSaving(unsaved *fluidui.Property[bool], next func()) {
+	if unsaved.Get() {
 		m.askToSave(next)
 		return
 	}
@@ -290,15 +290,15 @@ func dialogs(m *model) []fluidui.Element {
 	}
 	return []fluidui.Element{
 		newSceneDialog(m),
-		question("leaving", "Save the scene?", "You have edits that are not saved yet.", m.leaving,
+		question("leaving", "Save your edits?", "Some of them are not saved yet, and would be lost.", m.leaving,
 			fluidui.Button("Don't save").ID("leaving-discard").Variant(fluidui.Destructive).OnClick(m.goOn),
 			fluidui.Button("Save").ID("leaving-save").OnClick(func() {
 				if m.save() {
 					m.goOn()
 				}
 			})),
-		question("conflict", "The scene file has changed on disk", "Something else has changed it since you opened or saved it. You can keep only one of the two.", m.conflict,
-			fluidui.Button("Load the file").ID("conflict-load").Variant(fluidui.Destructive).OnClick(func() { m.report(m.session().Revert()) }),
+		question("conflict", "Files have changed on disk", "Something else has changed what you have edited too. Loading a file ends your edits to it. Edits to other files stay.", m.conflict,
+			fluidui.Button("Load from disk").ID("conflict-load").Variant(fluidui.Destructive).OnClick(func() { m.report(m.session().Revert()) }),
 			fluidui.Button("Keep my edits").ID("conflict-replace").OnClick(func() { m.report(m.session().Save(true)) })),
 	}
 }

@@ -138,6 +138,8 @@ type studio struct {
 	refuse   chan string  // a problem for the next Ready
 	id       string       // the entity in the scene
 	path     string       // the scene file
+
+	meanwhile func() // happens after the next Begin and before its Ready
 }
 
 func newStudio(t *testing.T) *studio {
@@ -166,6 +168,10 @@ func newStudio(t *testing.T) *studio {
 			return err
 		}
 		p.begin = m.(protocol.Begin)
+		if s.meanwhile != nil {
+			s.meanwhile()
+			s.meanwhile = nil
+		}
 		select {
 		case problem := <-s.refuse:
 			p.conn.Send(protocol.Ready{Problem: problem})

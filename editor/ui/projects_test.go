@@ -22,7 +22,8 @@ func (s *screen) eventually(what string, done func() bool) {
 func (s *screen) unsaved() {
 	s.t.Helper()
 	v := view(5)
-	v.SceneFile, v.Scenes, v.Unsaved = "main.toml", []string{"main.toml", "menu.toml"}, true
+	v.SceneFile, v.Scenes = "main.toml", []string{"main.toml", "menu.toml"}
+	v.Unsaved, v.SceneUnsaved = true, true
 	s.show(v)
 }
 

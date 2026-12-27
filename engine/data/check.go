@@ -84,7 +84,7 @@ func (c *checker) value(path []string, shape api.Shape, v api.Value) {
 		c.fail(path, "it must be %s, not %s", nameOf(shape.Kind), nameOf(v.Kind))
 	case shape.Kind == api.KindList:
 		for i, item := range v.List {
-			c.value(append(slices.Clone(path), fmt.Sprintf("item %d", i+1)), *shape.Item, item)
+			c.value(append(slices.Clone(path), itemName(i)), *shape.Item, item)
 		}
 	case shape.Kind == api.KindStruct:
 		c.fields(path, shape.Struct, v.Fields)

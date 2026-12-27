@@ -7,6 +7,7 @@ import (
 
 	"github.com/wailsapp/wails/v3/pkg/fluidui"
 
+	"github.com/fredrikkvalvik/gomeng/editor/session"
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 	"github.com/fredrikkvalvik/gomeng/protocol"
@@ -28,8 +29,8 @@ func (noProject) Pick(api.Vec2, func(*protocol.Placement)) {}
 func (noProject) Add(string) (string, error)               { return "", errNoProject }
 func (noProject) Duplicate(string) (string, error)         { return "", errNoProject }
 func (noProject) Move(string, string, string) error        { return errNoProject }
-func (noProject) Undo()                                    {}
-func (noProject) Redo()                                    {}
+func (noProject) Undo() (session.Place, bool)              { return session.Place{}, false }
+func (noProject) Redo() (session.Place, bool)              { return session.Place{}, false }
 func (noProject) Save(bool) error                          { return errNoProject }
 func (noProject) Revert() error                            { return errNoProject }
 func (noProject) OpenScene(string) error                   { return errNoProject }
@@ -50,7 +51,7 @@ func (m *model) pickProject() {
 
 // openProject opens the game in dir, after asking about unsaved edits.
 func (m *model) openProject(dir string) {
-	m.afterSaving(func() { go m.switchTo(dir) }) // the old game takes a moment to end
+	m.afterSaving(m.unsaved, func() { go m.switchTo(dir) }) // the old game takes a moment to end
 }
 
 // switchTo opens a project in place of the last one. If it is not a game, that
@@ -118,19 +119,19 @@ func (m *model) pickScene(choice string) {
 	case newTemplateChoice:
 		m.askForName(true)
 	default:
-		m.afterSaving(func() { m.report(m.session().OpenScene(choice)) })
+		m.afterSaving(m.sceneUnsaved, func() { m.report(m.session().OpenScene(choice)) })
 	}
 }
 
 func (m *model) newScene() { m.askForName(false) }
 
 // askForName asks for the name of a new scene or template, after asking about
-// unsaved edits.
+// unsaved edits to the open one.
 func (m *model) askForName(template bool) {
 	if !m.hasScene.Get() {
 		return
 	}
-	m.afterSaving(func() {
+	m.afterSaving(m.sceneUnsaved, func() {
 		m.newTemplate.Set(template)
 		m.sceneName.Set("")
 		m.nameProblem.Set("")

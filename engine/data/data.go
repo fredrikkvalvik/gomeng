@@ -24,10 +24,20 @@ const (
 	Format = 1
 )
 
+// Files returns the paths of the data files of the game in a directory, sorted.
+func Files(game string) ([]string, error) { return filepath.Glob(FileOf(game, "*")) }
+
+// FileOf returns the path of the file with a table.
+func FileOf(game, table string) string { return filepath.Join(game, Dir, table+Ext) }
+
+// NameOf returns the name of the table that a file has. It is the reverse of
+// FileOf.
+func NameOf(path string) string { return strings.TrimSuffix(filepath.Base(path), Ext) }
+
 // Load reads all files of the game in a directory, sorted by name. A game without
 // data has none.
 func Load(game string) ([]api.DataTable, error) {
-	files, err := filepath.Glob(filepath.Join(game, Dir, "*"+Ext))
+	files, err := Files(game)
 	if err != nil {
 		return nil, err
 	}
@@ -41,7 +51,7 @@ func Load(game string) ([]api.DataTable, error) {
 		if err != nil {
 			return nil, fmt.Errorf("load data %s: %w", path, err)
 		}
-		tables = append(tables, api.DataTable{Name: strings.TrimSuffix(filepath.Base(path), Ext), Entries: entries})
+		tables = append(tables, api.DataTable{Name: NameOf(path), Entries: entries})
 	}
 	return tables, nil
 }

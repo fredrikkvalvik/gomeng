@@ -37,6 +37,9 @@ func Apply(tables []api.DataTable, edit Edit) (edited []api.DataTable, undo Edit
 	return edited, undo, nil
 }
 
+// TableOf returns the name of the table that an edit changes.
+func TableOf(edit Edit) string { return edit.table() }
+
 // SetField changes one field of an entry.
 type SetField struct {
 	Table, Key, Field string

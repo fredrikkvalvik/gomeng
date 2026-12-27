@@ -28,8 +28,8 @@ type controls interface {
 	Add(parent string) (id string, err error)
 	Duplicate(entity string) (id string, err error)
 	Move(entity, parent, before string) error
-	Undo()
-	Redo()
+	Undo() (at session.Place, ok bool)
+	Redo() (at session.Place, ok bool)
 	Save(replace bool) error
 	Revert() error
 	OpenScene(name string) error
@@ -68,10 +68,12 @@ type model struct {
 	hasScene   *fluidui.Property[bool]
 	brushText  *fluidui.Property[string]
 	hasEntity  *fluidui.Property[bool] // one is selected that can be edited
-	unsaved    *fluidui.Property[bool]
 	title      *fluidui.Property[string]
 	scripts    *fluidui.Property[[]string]
 	choices    fluidui.Ref[[]fluidui.SelectOption] // of components to add
+
+	unsaved      *fluidui.Property[bool] // something is
+	sceneUnsaved *fluidui.Property[bool]
 
 	// The dialogs that are open.
 	leaving  *fluidui.Property[bool] // about unsaved edits; next has what comes after
@@ -131,6 +133,7 @@ func newModel() *model {
 		hasEntity:    fluidui.NewProperty(false),
 		brushText:    fluidui.NewProperty(""),
 		unsaved:      fluidui.NewProperty(false),
+		sceneUnsaved: fluidui.NewProperty(false),
 		title:        fluidui.NewProperty("Gomeng"),
 		scripts:      fluidui.NewProperty([]string(nil)),
 		leaving:      fluidui.NewProperty(false),
@@ -226,6 +229,7 @@ func (m *model) show(v session.View) {
 	m.templates.Set(v.Templates)
 	m.hasScene.Set(v.SceneFile != "")
 	m.unsaved.Set(v.Unsaved)
+	m.sceneUnsaved.Set(v.SceneUnsaved)
 	m.title.Set(titleOf(v))
 	m.scripts.Set(v.Scripts)
 	m.mu.Lock()

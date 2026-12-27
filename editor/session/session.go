@@ -1,5 +1,5 @@
 // Package session is the editor without its window: it builds and runs a game,
-// holds the scene being edited and keeps the two the same.
+// holds the scene and the data being edited, and keeps the game the same as those.
 package session
 
 import (
@@ -13,6 +13,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 	"github.com/fredrikkvalvik/gomeng/protocol"
 )
@@ -46,9 +47,13 @@ type View struct {
 	Templates  []string              // and of the templates
 	SceneFile  string                // the one of either that is being edited; empty until there is a scene
 	Elsewhere  string                // the scene that the game has gone to, if it is not that one
-	Unsaved    bool                  // the scene differs from its file
-	CanUndo    bool
-	CanRedo    bool
+	Tables     []Table               // the data of the game, sorted by name
+	Types      api.Types             // of data and scripts, from the last game that ran
+	Unsaved    bool                  // the scene or some data differs from its file
+	// SceneUnsaved is about the scene alone, which is what opening another one loses.
+	SceneUnsaved bool
+	CanUndo      bool
+	CanRedo      bool
 }
 
 // Entity is a line in the entity tree.
@@ -104,12 +109,11 @@ type Session struct {
 }
 
 // problems are kept apart, because each is solved in its own way. Those of files
-// are with the document.
+// are with the documents, and those of data in gameData.
 type problems struct {
 	game    string // it does not build or has crashed
 	scripts string // the game says when this changes
 	edit    string // the last edit was refused
-	data    string // files cannot be read, or something in them does not fit
 }
 
 // Output is where a session shows what happens. The functions are called one at
@@ -137,7 +141,7 @@ func start(from launcher, dir string, out Output) *Session {
 		var following sync.WaitGroup
 		defer following.Wait()
 		s.followData() // before a game needs it
-		following.Go(func() { s.followFile(ctx) })
+		following.Go(func() { s.followFiles(ctx) })
 		s.run(ctx)
 	}()
 	return s
@@ -268,7 +272,7 @@ func (s *Session) cycle(ctx context.Context, current *game) *game {
 				s.phase, s.playing, s.game, s.live = Stopped, false, nil, nil
 				s.others = protocol.Others{}
 				s.changes = nil
-				s.problems = problems{game: textOf(current.err), data: s.problems.data}
+				s.problems = problems{game: textOf(current.err)}
 			})
 			current = nil
 		case <-codeChanged:
@@ -326,9 +330,6 @@ func (s *Session) takeOver(next, current *game) error {
 		begin, err = s.whereToBegin(current, opened)
 	}
 	if err == nil {
-		s.mu.Lock()
-		begin.Data, s.data.late = s.data.tables, false
-		s.mu.Unlock()
 		err = next.begin(begin)
 	}
 	s.update(func() {
@@ -351,7 +352,8 @@ func (s *Session) takeOver(next, current *game) error {
 		s.problems.scripts = ""
 		s.changes = nil
 		if s.data.late {
-			s.send(protocol.LoadData{Tables: s.data.tables})
+			// All of it instead of the edits, so that none can count twice.
+			s.send(protocol.LoadData{Tables: s.allData()})
 		}
 		s.send(protocol.Select{Entity: s.selected})
 		s.send(protocol.Play{Playing: s.playing})
@@ -410,6 +412,9 @@ func (s *Session) openIfNew(path string) (*sceneDocument, error) {
 // begins with the editor's scene. That is opened, if it is not nil.
 func (s *Session) whereToBegin(current *game, opened *sceneDocument) (begin protocol.Begin, err error) {
 	if opened != nil {
+		s.mu.Lock()
+		defer s.mu.Unlock()
+		begin.Data = s.startMoving()
 		begin.State, err = s.startOf(opened)
 		return begin, err
 	}
@@ -422,7 +427,7 @@ func (s *Session) whereToBegin(current *game, opened *sceneDocument) (begin prot
 		default:
 		}
 		s.update(func() {
-			s.moving = true // edits from here on are not in the state
+			begin.Data = s.startMoving()
 			s.send(protocol.Save{})
 		})
 		select {
@@ -432,7 +437,8 @@ func (s *Session) whereToBegin(current *game, opened *sceneDocument) (begin prot
 			}
 			s.mu.Lock()
 			defer s.mu.Unlock()
-			return protocol.Begin{State: saved.State, Window: &saved.Window, Playing: s.playing}, nil
+			begin.State, begin.Window, begin.Playing = saved.State, &saved.Window, s.playing
+			return begin, nil
 		case <-current.ended:
 		case <-time.After(saveTime):
 			slog.Warn("the running game did not hand over its state, so the scene starts over")
@@ -440,13 +446,20 @@ func (s *Session) whereToBegin(current *game, opened *sceneDocument) (begin prot
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	// All edits so far are in this state, and those from here on are not.
-	s.moving = true
+	begin.Data = s.startMoving()
+	begin.State, err = s.startOf(s.scene)
+	return begin, err
+}
+
+// startMoving returns the data for the next game. All edits so far are in what that
+// game gets, and those from here on are not, so it is told of them later. Call it
+// with mu held, at the moment when the state is taken.
+func (s *Session) startMoving() []api.DataTable {
+	s.moving, s.data.late = true, false
 	for i := range s.changes {
 		s.changes[i].late = false
 	}
-	begin.State, err = s.startOf(s.scene)
-	return begin, err
+	return s.allData()
 }
 
 // handle takes a message from a game.
@@ -478,7 +491,8 @@ func (s *Session) handle(from *game, m protocol.Message) {
 		case protocol.Scripts:
 			s.problems.scripts, s.scripts = m.Problem, m.Names
 		case protocol.Types:
-			s.data.types = m.Types
+			s.data.types = &m.Types
+			s.compareData(false) // a type may have no file yet
 			s.checkData()
 		case protocol.Paused:
 			s.playing = false
@@ -537,6 +551,10 @@ func (s *Session) view() View {
 		Problem: s.problem(), Playing: s.playing,
 		Project: filepath.Base(s.dir), Dir: s.dir, Scenes: s.scenes, Templates: s.templates,
 		Scripts: s.scripts, CanUndo: len(s.past) > 0, CanRedo: len(s.future) > 0,
+		Tables: s.data.shown, Unsaved: slices.ContainsFunc(s.documents(), isUnsaved),
+	}
+	if s.data.types != nil {
+		v.Types = *s.data.types
 	}
 	if s.scene == nil {
 		return v
@@ -551,7 +569,7 @@ func (s *Session) view() View {
 	for _, e := range s.others.Entities {
 		v.Entities = append(v.Entities, Entity{ID: e.ID, Parent: e.Parent, Name: e.Name, Running: true, Scene: s.nameOf(s.pathOf(e.Scene)), Made: e.Made, Hidden: e.Hidden})
 	}
-	v.SceneFile, v.Unsaved = s.nameOf(s.scene.path), s.scene.unsaved
+	v.SceneFile, v.SceneUnsaved = s.nameOf(s.scene.path), s.scene.unsaved
 	if s.others.Scene != "" {
 		v.Elsewhere = s.nameOf(s.pathOf(s.others.Scene))
 	}
@@ -572,7 +590,7 @@ func (s *Session) problem() string {
 	if s.scene != nil {
 		all = append(all, s.scene.problem)
 	}
-	all = append(all, s.problems.data)
+	all = append(all, s.dataProblem())
 	return strings.Join(slices.DeleteFunc(all, func(one string) bool { return one == "" }), "\n")
 }
 
