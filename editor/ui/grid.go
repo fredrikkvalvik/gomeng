@@ -112,9 +112,12 @@ func (g *entryGrid) rows() []fluidui.DataGridRow {
 // cellText is what a cell says, which is nothing if the value is missing.
 func cellText(f api.FieldShape, v api.Value) string {
 	kind := kindOfShape(f.Shape)
+	_, hasBlocks := blockShape(f.Shape)
 	switch {
 	case v.Kind == 0:
 		return ""
+	case hasBlocks:
+		return blockNames(v)
 	case kind == boolRow && v.Bool:
 		return "yes"
 	case kind == boolRow:

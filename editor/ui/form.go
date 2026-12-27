@@ -29,6 +29,7 @@ type rowSpec struct {
 	options  []fluidui.SelectOption // for a choiceRow
 	table    string                 // see row
 	owner    session.Place          // see row
+	inside   bool                   // see row
 	value    api.Value
 	optional bool // the value can be missing, and then start counts
 	start    api.Value
@@ -36,7 +37,7 @@ type rowSpec struct {
 }
 
 func (f *form) add(spec rowSpec) {
-	r := row{kind: spec.kind, label: spec.name, options: spec.options, table: spec.table, owner: spec.owner}
+	r := row{kind: spec.kind, label: spec.name, options: spec.options, table: spec.table, owner: spec.owner, inside: spec.inside}
 	if f.readOnly {
 		r.kind, r.options, r.table, r.owner = readOnlyRow, nil, "", session.Place{}
 	}
@@ -78,6 +79,10 @@ func (m *model) showEntry(t session.Table) []row {
 		value, start := valueIn(t.Entries[at].Fields, known.Name), valueIn(t.Fresh, known.Name)
 		if known.Shape.Kind == api.KindList && !known.Shape.Vec2 && known.Shape.Item.RefersTo != "" {
 			f.addRefs(place+"/"+known.Name, known, orStart(value, start).List, owner, t.ReadOnly)
+			continue
+		}
+		if _, ok := blockShape(known.Shape); ok {
+			f.addBlocks(place, t, known, value, start)
 			continue
 		}
 		f.add(rowSpec{

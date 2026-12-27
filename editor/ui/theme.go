@@ -14,9 +14,10 @@ import (
 var themeFile []byte
 
 const (
-	rowHeight  = 22
-	labelWidth = 84
-	space      = 4 // between things, and around them
+	rowHeight   = 22
+	labelWidth  = 84
+	insideBlock = 12 // how much further in the fields of a block begin
+	space       = 4  // between things, and around them
 )
 
 func loadTheme() (skins.Family, error) { return skins.ParseTheme("editor", themeFile) }

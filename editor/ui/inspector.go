@@ -34,6 +34,8 @@ const (
 	refsRow    // a refList
 	useRow     // a place that uses the entry, to go there
 	noteRow    // a text
+	blocksRow  // a field with blocks, and the menu to add one
+	blockRow   // the kind of a block; its fields follow
 )
 
 // row is a line in the inspector. It holds no values: those are in the field
@@ -45,7 +47,10 @@ type row struct {
 	options []fluidui.SelectOption // for a choiceRow
 	table   string                 // what a choiceRow refers to, if it does
 	owner   session.Place          // the entry with that choiceRow, if it is one that can be edited
-	lines   int                    // how many a refsRow has
+	lines   int                    // how many a refsRow has, or blocks that a field has
+	blocks  blockField             // for a blocksRow and a blockRow
+	at      int                    // the place of a blockRow
+	inside  bool                   // it belongs to a block
 	to      session.Place          // where a useRow leads
 
 	// For a header, and the last two for a palette.

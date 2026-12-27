@@ -162,21 +162,27 @@ func rowElement(m *model, r row) fluidui.Element {
 		m.mu.Unlock()
 		return l.element()
 	case noteRow:
-		return fluidui.FlexRow(fluidui.Text(r.label).Muted().Truncate().Grow(1)).
-			Padding(0, 2*space).Align(fluidui.AlignCenter).Height(fluidui.Px(rowHeight)).NoShrink()
+		return lineOf(r, fluidui.Text(r.label).Muted().Truncate().Grow(1))
+	case blocksRow:
+		return blocksElement(m, r)
+	case blockRow:
+		return blockElement(m, r)
 	case useRow:
-		return fluidui.FlexRow(
+		return lineOf(r,
 			wideButton(r.key, r.label, func() { m.follow(r.to) }),
 			fluidui.Text(r.label).Truncate().Grow(1),
-			fluidui.NewIcon(lucide.ArrowRight, fluidui.IconOptions{}).Size(14, 14),
-		).Gap(space).Padding(0, 2*space).Align(fluidui.AlignCenter).Height(fluidui.Px(rowHeight)).NoShrink()
+			fluidui.NewIcon(lucide.ArrowRight, fluidui.IconOptions{}).Size(14, 14))
 	case addRow:
 		menu := fluidui.NewDropdownMenu(r.label, fluidui.DropdownMenuProps{Variant: fluidui.Outline, OnAction: m.addComponent}).
 			ID("add-component").BindOptions(m.choices)
 		return fluidui.FlexRow(menu).Justify(fluidui.JustifyCenter).Padding(2 * space).NoShrink()
 	}
 	f := m.field(r.key)
-	parts := []fluidui.Element{fluidui.Text(r.label).Muted().Width(fluidui.Px(labelWidth)).NoShrink()}
+	width := float64(labelWidth)
+	if r.inside {
+		width -= insideBlock // so that all controls begin at the same place
+	}
+	parts := []fluidui.Element{fluidui.Text(r.label).Muted().Width(fluidui.Px(width)).NoShrink()}
 	switch r.kind {
 	case boolRow:
 		parts = append(parts, faded(fluidui.Switch().ID(r.key+"/on").BindChecked(f.on).OnChange(f.commitBool), f.missing))
@@ -205,7 +211,16 @@ func rowElement(m *model, r row) fluidui.Element {
 	default:
 		parts = append(parts, textField(m, r, f, 0))
 	}
-	return fluidui.FlexRow(parts...).Gap(space).Padding(0, 2*space).Align(fluidui.AlignCenter).
+	return lineOf(r, parts...)
+}
+
+// lineOf puts the parts of a row next to each other. What is in a block is indented.
+func lineOf(r row, parts ...fluidui.Element) fluidui.Element {
+	left := 2. * space
+	if r.inside {
+		left += insideBlock
+	}
+	return fluidui.FlexRow(parts...).Gap(space).Padding(0, 2*space, 0, left).Align(fluidui.AlignCenter).
 		Height(fluidui.Px(rowHeight)).NoShrink()
 }
 
