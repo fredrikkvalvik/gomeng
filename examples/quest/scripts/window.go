@@ -2,7 +2,19 @@ package scripts
 
 import "github.com/fredrikkvalvik/gomeng/engine/script"
 
-// open shows a window, which fades in and gets the keys from now on.
+// The buttons that several windows have.
+const (
+	next = "Next" // if there is nothing to choose
+	back = "Back"
+)
+
+// goesBack says if a key is one that leaves this window. It is not if the window
+// is hidden: while none is open, all scripts get the keys.
+func goesBack(ctx script.Context, key script.Key) bool {
+	return !ctx.Hidden() && (key == script.KeyEscape || key == script.KeyBackspace)
+}
+
+// open shows a window, which fades in.
 func open(ctx script.Context) {
 	clear := script.Color{R: 1, G: 1, B: 1, A: 0}
 	ctx.SetHidden(false)
@@ -11,10 +23,9 @@ func open(ctx script.Context) {
 		ctx.SetTint(script.MixColor(clear, script.White(), t))
 	})
 	ctx.Announce(Opened{Window: ctx.ID()})
-	ctx.Send(ctx.ID(), Refreshed{})
 }
 
-// shut hides a window. The one below gets the keys again.
+// shut hides a window.
 func shut(ctx script.Context) {
 	ctx.SetHidden(true)
 	ctx.Announce(Closed{Window: ctx.ID()})

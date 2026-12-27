@@ -6,13 +6,11 @@ func init() {
 	script.Register(func() script.Script { return &Focus{} })
 }
 
-// Focus decides who gets the keys: the window that was opened last, or the hero
-// if there is none. It is the only script that hears KeyPressed. If all did, the
-// key that closes a window would also start something behind it. The time of the
-// game stands still while a window is open.
+// Focus stops the time of the game while any window is open. While none is, it
+// turns keys into what the hero can do.
 type Focus struct{ state focusState }
 
-type focusState struct{ Windows []string } // IDs, the one on top last
+type focusState struct{ Windows []string } // IDs of the open ones
 
 func (f *Focus) ScriptName() string { return "Focus" }
 
@@ -47,11 +45,6 @@ func (f *Focus) without(ctx script.Context, window string) {
 }
 
 func (f *Focus) Press(ctx script.Context, pressed script.KeyPressed) {
-	f.without(ctx, "")
-	if open := len(f.state.Windows); open > 0 {
-		ctx.Send(f.state.Windows[open-1], Typed{Key: pressed.Key})
-		return
-	}
 	if _, there := ctx.Find(heroName); !there {
 		return
 	}

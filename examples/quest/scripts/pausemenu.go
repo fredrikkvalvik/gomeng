@@ -14,7 +14,7 @@ func (p *PauseMenu) ScriptName() string { return "PauseMenu" }
 func (p *PauseMenu) Update(ctx script.Context, dt float64) {}
 
 func (p *PauseMenu) Handlers() []script.Handler {
-	return []script.Handler{script.On(p.Open), script.On(p.Press)}
+	return []script.Handler{script.On(p.Open), script.On(p.Press), script.On(p.Type)}
 }
 
 func (p *PauseMenu) Open(ctx script.Context, asked PauseAsked) {
@@ -22,9 +22,15 @@ func (p *PauseMenu) Open(ctx script.Context, asked PauseAsked) {
 	open(ctx)
 }
 
+func (p *PauseMenu) Type(ctx script.Context, pressed script.KeyPressed) {
+	if goesBack(ctx, pressed.Key) {
+		shut(ctx)
+	}
+}
+
 func (p *PauseMenu) Press(ctx script.Context, pressed script.Pressed) {
 	switch pressed.Button {
-	case "Resume", back:
+	case "Resume":
 		shut(ctx)
 	case "Save":
 		shut(ctx) // or the saved game would begin with this menu

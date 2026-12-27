@@ -57,7 +57,7 @@ func (f *Fight) ScriptName() string { return "Fight" }
 
 func (f *Fight) Handlers() []script.Handler {
 	return []script.Handler{
-		script.On(f.Begin), script.On(f.Follow), script.On(f.Press), script.On(f.FoeMoves), script.On(f.HeroMoves),
+		script.On(f.Begin), script.On(f.Follow), script.On(f.Press), script.On(f.Type), script.On(f.FoeMoves), script.On(f.HeroMoves),
 	}
 }
 
@@ -140,6 +140,12 @@ func (f *Fight) Press(ctx script.Context, pressed script.Pressed) {
 	}
 }
 
+func (f *Fight) Type(ctx script.Context, pressed script.KeyPressed) {
+	if goesBack(ctx, pressed.Key) && (f.state.Part == skilling || f.state.Part == throwing) {
+		f.choose(ctx, "What will you do?")
+	}
+}
+
 func (f *Fight) command(ctx script.Context, button string) {
 	switch button {
 	case "Attack":
@@ -184,7 +190,6 @@ func (f *Fight) part(ctx script.Context, part string) {
 	for i := range f.Slots {
 		offer(ctx, strconv.Itoa(i+1), "")
 	}
-	ctx.Send(ctx.ID(), Refreshed{})
 }
 
 func (f *Fight) slot(ctx script.Context, i int, text string, disabled bool) {

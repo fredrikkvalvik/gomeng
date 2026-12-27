@@ -45,9 +45,11 @@ align = "center"
 type = "Realtime"
 
 [[entity.component]]
-type = "Script"
-name = "Menu"
-fields = { Options = ["Main menu"] }
+type = "Window"
+
+[[entity.component]]
+type = "Menu"
+letters = true
 
 [[entity.component]]
 type = "Script"
@@ -140,7 +142,3 @@ color = ""
 align = "center"
 font = ""
 width = 0.0
-
-[[entity.component]]
-type = "Script"
-name = "Option"

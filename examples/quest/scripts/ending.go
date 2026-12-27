@@ -35,7 +35,5 @@ func (e *Ending) Follow(ctx script.Context, changed StoryChanged) {
 }
 
 func (e *Ending) Press(ctx script.Context, pressed script.Pressed) {
-	if pressed.Button != back {
-		ctx.Announce(TravelAsked{Scene: "menu"})
-	}
+	ctx.Announce(TravelAsked{Scene: "menu"})
 }

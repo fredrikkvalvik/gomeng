@@ -37,9 +37,8 @@ align = "center"
 type = "Realtime"
 
 [[entity.component]]
-type = "Script"
-name = "Menu"
-fields = { Options = ["Continue", "New game", "How to play"] }
+type = "Menu"
+letters = true
 
 [[entity.component]]
 type = "Script"
@@ -103,10 +102,6 @@ align = "center"
 font = ""
 width = 0.0
 
-[[entity.component]]
-type = "Script"
-name = "Option"
-
 [[entity]]
 id = "yybu9g"
 name = "New game"
@@ -134,10 +129,6 @@ align = "center"
 font = ""
 width = 0.0
 
-[[entity.component]]
-type = "Script"
-name = "Option"
-
 [[entity]]
 id = "bdbs8f"
 name = "How to play"
@@ -164,7 +155,3 @@ color = ""
 align = "center"
 font = ""
 width = 0.0
-
-[[entity.component]]
-type = "Script"
-name = "Option"

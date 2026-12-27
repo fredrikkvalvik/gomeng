@@ -105,9 +105,9 @@ func (q *quester) chooses(button string) {
 	window := q.open()
 	require.NotEmpty(q.t, window)
 	q.fits(window)
-	option := q.in(window, button)
+	q.in(window, button)
 	for range 10 {
-		if option.Tint() == script.White() {
+		if q.Selected() == button {
 			q.types("Enter")
 			return
 		}

@@ -1,7 +1,5 @@
 package scripts
 
-import "github.com/fredrikkvalvik/gomeng/engine/script"
-
 // About the story
 
 // Happened is announced when something changes the story. Only Story carries it
@@ -31,28 +29,13 @@ type StoryChanged struct{ Tale Tale }
 // StoryBegan is announced for a new game.
 type StoryBegan struct{}
 
-// About windows and keys
+// About windows
 
-// Opened is announced by a window that is to get the keys from now on.
+// Opened is announced by a window that stops the time.
 type Opened struct{ Window string } // an ID
 
 // Closed is announced by a window that has gone away.
 type Closed struct{ Window string } // an ID
-
-// Typed is sent to the window on top when the player presses a key.
-type Typed struct{ Key script.Key }
-
-// Refreshed is sent by a window to itself when it offers other options.
-type Refreshed struct{}
-
-// OptionPointed is announced by an option when the mouse comes onto it.
-type OptionPointed struct{ Option string } // an ID
-
-// OptionSelected is announced when the player moves to another option.
-type OptionSelected struct {
-	Window string // an ID
-	Button string
-}
 
 // PauseAsked is announced when the player wants the pause menu.
 type PauseAsked struct{}

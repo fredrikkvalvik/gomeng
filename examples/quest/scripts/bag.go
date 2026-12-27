@@ -18,14 +18,17 @@ type Bag struct {
 	state bagState
 }
 
-type bagState struct{ Tale Tale }
+type bagState struct {
+	Tale Tale
+	Slot string // the button that is selected
+}
 
 func (b *Bag) ScriptName() string { return "Bag" }
 
 func (b *Bag) Update(ctx script.Context, dt float64) {}
 
 func (b *Bag) Handlers() []script.Handler {
-	return []script.Handler{script.On(b.Open), script.On(b.Follow), script.On(b.Describe), script.On(b.Press)}
+	return []script.Handler{script.On(b.Open), script.On(b.Follow), script.On(b.Select), script.On(b.Press), script.On(b.Type)}
 }
 
 func (b *Bag) Open(ctx script.Context, asked BagAsked) { open(ctx) }
@@ -48,20 +51,30 @@ func (b *Bag) Follow(ctx script.Context, changed StoryChanged) {
 		tale.Level, tale.Health, tale.MostHealth(), tale.Spirit, tale.MostSpirit(),
 		tale.Experience, tale.Needed(), tale.Coins, tale.Weapon().Name))
 	write(ctx, "Goal", "Goal: "+tale.Goal())
-	ctx.Send(ctx.ID(), Refreshed{})
+	b.describe(ctx) // there may be something else in the slot now
 }
 
-func (b *Bag) Describe(ctx script.Context, selected OptionSelected) {
-	if selected.Window != ctx.ID() {
-		return
+func (b *Bag) Select(ctx script.Context, selected script.Selected) {
+	b.state.Slot = selected.Button
+	b.describe(ctx)
+}
+
+func (b *Bag) describe(ctx script.Context) {
+	about := ""
+	if held, ok := b.at(b.state.Slot); ok {
+		about = itemNamed(held.Item).About
 	}
-	if held, ok := b.at(selected.Button); ok {
-		write(ctx, "About", itemNamed(held.Item).About)
+	write(ctx, "About", about)
+}
+
+func (b *Bag) Type(ctx script.Context, pressed script.KeyPressed) {
+	if goesBack(ctx, pressed.Key) {
+		shut(ctx)
 	}
 }
 
 func (b *Bag) Press(ctx script.Context, pressed script.Pressed) {
-	if pressed.Button == back || pressed.Button == next {
+	if pressed.Button == next {
 		shut(ctx)
 		return
 	}

@@ -15,9 +15,15 @@ func (h *Help) ScriptName() string { return "Help" }
 func (h *Help) Update(ctx script.Context, dt float64) {}
 
 func (h *Help) Handlers() []script.Handler {
-	return []script.Handler{script.On(h.Open), script.On(h.Press)}
+	return []script.Handler{script.On(h.Open), script.On(h.Press), script.On(h.Type)}
 }
 
 func (h *Help) Open(ctx script.Context, asked HelpAsked) { open(ctx) }
 
 func (h *Help) Press(ctx script.Context, pressed script.Pressed) { shut(ctx) }
+
+func (h *Help) Type(ctx script.Context, pressed script.KeyPressed) {
+	if goesBack(ctx, pressed.Key) {
+		shut(ctx)
+	}
+}

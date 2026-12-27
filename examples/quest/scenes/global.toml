@@ -290,9 +290,11 @@ size = [0.0, 0.0]
 type = "Realtime"
 
 [[entity.component]]
-type = "Script"
-name = "Menu"
-fields = { Options = ["1", "2", "3"] }
+type = "Window"
+
+[[entity.component]]
+type = "Menu"
+letters = true
 
 [[entity.component]]
 type = "Script"
@@ -308,9 +310,9 @@ position = [0.0, 58.0]
 type = "Button"
 size = [308.0, 58.0]
 image = "assets/panel.png"
-pointed = ""
-held = ""
-off = ""
+pointed = "assets/panel.png"
+held = "assets/panel.png"
+off = "assets/panel.png"
 edge = 4
 color = ""
 border = ""
@@ -415,10 +417,6 @@ align = "center"
 font = ""
 width = 0.0
 
-[[entity.component]]
-type = "Script"
-name = "Option"
-
 [[entity]]
 id = "67vgqq"
 name = "2"
@@ -446,10 +444,6 @@ align = "center"
 font = ""
 width = 0.0
 
-[[entity.component]]
-type = "Script"
-name = "Option"
-
 [[entity]]
 id = "vxjbqh"
 name = "3"
@@ -476,10 +470,6 @@ color = ""
 align = "center"
 font = ""
 width = 0.0
-
-[[entity.component]]
-type = "Script"
-name = "Option"
 
 [[entity]]
 id = "yutzn5"
@@ -509,9 +499,11 @@ size = [0.0, 0.0]
 type = "Realtime"
 
 [[entity.component]]
-type = "Script"
-name = "Menu"
-fields = { Options = ["Attack", "Skill", "Item", "Flee", "1", "2", "3", "4", "Back", "Next"] }
+type = "Window"
+
+[[entity.component]]
+type = "Menu"
+letters = true
 
 [[entity.component]]
 type = "Script"
@@ -787,10 +779,6 @@ align = "center"
 font = ""
 width = 0.0
 
-[[entity.component]]
-type = "Script"
-name = "Option"
-
 [[entity]]
 id = "vcvpe6"
 name = "Skill"
@@ -817,10 +805,6 @@ color = ""
 align = "center"
 font = ""
 width = 0.0
-
-[[entity.component]]
-type = "Script"
-name = "Option"
 
 [[entity]]
 id = "xvqkqp"
@@ -849,10 +833,6 @@ align = "center"
 font = ""
 width = 0.0
 
-[[entity.component]]
-type = "Script"
-name = "Option"
-
 [[entity]]
 id = "nj7ds9"
 name = "Flee"
@@ -879,10 +859,6 @@ color = ""
 align = "center"
 font = ""
 width = 0.0
-
-[[entity.component]]
-type = "Script"
-name = "Option"
 
 [[entity]]
 id = "b3f8fs"
@@ -912,10 +888,6 @@ align = "center"
 font = ""
 width = 0.0
 
-[[entity.component]]
-type = "Script"
-name = "Option"
-
 [[entity]]
 id = "cshsk7"
 name = "2"
@@ -943,10 +915,6 @@ color = ""
 align = "center"
 font = ""
 width = 0.0
-
-[[entity.component]]
-type = "Script"
-name = "Option"
 
 [[entity]]
 id = "5k4gn7"
@@ -976,10 +944,6 @@ align = "center"
 font = ""
 width = 0.0
 
-[[entity.component]]
-type = "Script"
-name = "Option"
-
 [[entity]]
 id = "tsmd49"
 name = "4"
@@ -1007,10 +971,6 @@ color = ""
 align = "center"
 font = ""
 width = 0.0
-
-[[entity.component]]
-type = "Script"
-name = "Option"
 
 [[entity]]
 id = "6if759"
@@ -1040,10 +1000,6 @@ align = "center"
 font = ""
 width = 0.0
 
-[[entity.component]]
-type = "Script"
-name = "Option"
-
 [[entity]]
 id = "t5xiar"
 name = "Next"
@@ -1071,10 +1027,6 @@ color = ""
 align = "center"
 font = ""
 width = 0.0
-
-[[entity.component]]
-type = "Script"
-name = "Option"
 
 [[entity]]
 id = "4egh82"
@@ -1104,9 +1056,11 @@ size = [0.0, 0.0]
 type = "Realtime"
 
 [[entity.component]]
-type = "Script"
-name = "Menu"
-fields = { Options = ["1", "2", "3", "4", "5", "6", "7", "8"] }
+type = "Window"
+
+[[entity.component]]
+type = "Menu"
+letters = true
 
 [[entity.component]]
 type = "Script"
@@ -1247,10 +1201,6 @@ align = "center"
 font = ""
 width = 0.0
 
-[[entity.component]]
-type = "Script"
-name = "Option"
-
 [[entity]]
 id = "vnn5br"
 name = "2"
@@ -1278,10 +1228,6 @@ color = ""
 align = "center"
 font = ""
 width = 0.0
-
-[[entity.component]]
-type = "Script"
-name = "Option"
 
 [[entity]]
 id = "f3swtk"
@@ -1311,10 +1257,6 @@ align = "center"
 font = ""
 width = 0.0
 
-[[entity.component]]
-type = "Script"
-name = "Option"
-
 [[entity]]
 id = "i58ttm"
 name = "4"
@@ -1342,10 +1284,6 @@ color = ""
 align = "center"
 font = ""
 width = 0.0
-
-[[entity.component]]
-type = "Script"
-name = "Option"
 
 [[entity]]
 id = "u6ujq2"
@@ -1375,10 +1313,6 @@ align = "center"
 font = ""
 width = 0.0
 
-[[entity.component]]
-type = "Script"
-name = "Option"
-
 [[entity]]
 id = "qmfuqp"
 name = "6"
@@ -1406,10 +1340,6 @@ color = ""
 align = "center"
 font = ""
 width = 0.0
-
-[[entity.component]]
-type = "Script"
-name = "Option"
 
 [[entity]]
 id = "n7pfz2"
@@ -1439,10 +1369,6 @@ align = "center"
 font = ""
 width = 0.0
 
-[[entity.component]]
-type = "Script"
-name = "Option"
-
 [[entity]]
 id = "jgpg8e"
 name = "8"
@@ -1470,10 +1396,6 @@ color = ""
 align = "center"
 font = ""
 width = 0.0
-
-[[entity.component]]
-type = "Script"
-name = "Option"
 
 [[entity]]
 id = "b5qkvq"
@@ -1530,9 +1452,11 @@ size = [0.0, 0.0]
 type = "Realtime"
 
 [[entity.component]]
-type = "Script"
-name = "Menu"
-fields = { Options = ["Resume", "Save", "How to play", "Sound", "Main menu"] }
+type = "Window"
+
+[[entity.component]]
+type = "Menu"
+letters = true
 
 [[entity.component]]
 type = "Script"
@@ -1601,10 +1525,6 @@ align = "center"
 font = ""
 width = 0.0
 
-[[entity.component]]
-type = "Script"
-name = "Option"
-
 [[entity]]
 id = "mcjqq3"
 name = "Save"
@@ -1631,10 +1551,6 @@ color = ""
 align = "center"
 font = ""
 width = 0.0
-
-[[entity.component]]
-type = "Script"
-name = "Option"
 
 [[entity]]
 id = "q355ek"
@@ -1663,10 +1579,6 @@ align = "center"
 font = ""
 width = 0.0
 
-[[entity.component]]
-type = "Script"
-name = "Option"
-
 [[entity]]
 id = "ismniz"
 name = "Sound"
@@ -1694,10 +1606,6 @@ align = "center"
 font = ""
 width = 0.0
 
-[[entity.component]]
-type = "Script"
-name = "Option"
-
 [[entity]]
 id = "q8dyka"
 name = "Main menu"
@@ -1724,10 +1632,6 @@ color = ""
 align = "center"
 font = ""
 width = 0.0
-
-[[entity.component]]
-type = "Script"
-name = "Option"
 
 [[entity]]
 id = "a9qd8h"
@@ -1757,9 +1661,11 @@ size = [0.0, 0.0]
 type = "Realtime"
 
 [[entity.component]]
-type = "Script"
-name = "Menu"
-fields = { Options = ["Got it"] }
+type = "Window"
+
+[[entity.component]]
+type = "Menu"
+letters = true
 
 [[entity.component]]
 type = "Script"
@@ -1843,10 +1749,6 @@ align = "center"
 font = ""
 width = 0.0
 
-[[entity.component]]
-type = "Script"
-name = "Option"
-
 [[entity]]
 id = "bph42p"
 name = "Curtain"
@@ -1877,3 +1779,12 @@ type = "Realtime"
 [[entity.component]]
 type = "Script"
 name = "Journey"
+
+[[entity]]
+id = "sh13ld"
+name = "Shield"
+parent = "bph42p"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Window"

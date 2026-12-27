@@ -27,7 +27,7 @@ func (d *Dialogue) ScriptName() string { return "Dialogue" }
 func (d *Dialogue) Update(ctx script.Context, dt float64) {}
 
 func (d *Dialogue) Handlers() []script.Handler {
-	return []script.Handler{script.On(d.Follow), script.On(d.Begin), script.On(d.Say), script.On(d.Press)}
+	return []script.Handler{script.On(d.Follow), script.On(d.Begin), script.On(d.Say), script.On(d.Press), script.On(d.Type)}
 }
 
 func (d *Dialogue) Follow(ctx script.Context, changed StoryChanged) { d.state.Tale = changed.Tale }
@@ -45,22 +45,34 @@ func (d *Dialogue) Say(ctx script.Context, asked SayAsked) {
 	d.show(ctx, talk{Told: true, Lines: asked.Lines})
 }
 
-func (d *Dialogue) Press(ctx script.Context, pressed script.Pressed) {
-	last := d.state.Line == len(d.state.Talk.Lines)-1
-	switch pressed.Button {
-	case next:
-		if !last {
-			d.state.Line++
-			d.refresh(ctx)
-		} else if len(d.state.Talk.Choices) == 0 {
-			d.end(ctx)
-		}
-	case back: // a question needs an answer
-	default:
-		if number, err := strconv.Atoi(pressed.Button); err == nil && last && number <= len(d.state.Talk.Choices) {
-			d.answer(ctx, d.state.Talk.Choices[number-1])
-		}
+// Type also goes on with the key that starts a talk. A question needs an answer,
+// so nothing closes the window.
+func (d *Dialogue) Type(ctx script.Context, pressed script.KeyPressed) {
+	if pressed.Key == "E" && !ctx.Hidden() && !d.asks() {
+		d.goOn(ctx)
 	}
+}
+
+func (d *Dialogue) Press(ctx script.Context, pressed script.Pressed) {
+	if number, err := strconv.Atoi(pressed.Button); err != nil {
+		d.goOn(ctx)
+	} else if d.asks() && number <= len(d.state.Talk.Choices) {
+		d.answer(ctx, d.state.Talk.Choices[number-1])
+	}
+}
+
+func (d *Dialogue) isLast() bool { return d.state.Line == len(d.state.Talk.Lines)-1 }
+
+// asks says if the player has to choose something now.
+func (d *Dialogue) asks() bool { return d.isLast() && len(d.state.Talk.Choices) > 0 }
+
+func (d *Dialogue) goOn(ctx script.Context) {
+	if d.isLast() {
+		d.end(ctx)
+		return
+	}
+	d.state.Line++
+	d.refresh(ctx)
 }
 
 func (d *Dialogue) answer(ctx script.Context, chosen choice) {
@@ -106,21 +118,22 @@ func (d *Dialogue) refresh(ctx script.Context) {
 	}
 	write(ctx, "Who", who)
 	write(ctx, "Words", t.Lines[d.state.Line])
-	last := d.state.Line == len(t.Lines)-1
 	for i := range answers {
 		text := ""
-		if last && i < len(t.Choices) {
+		if d.asks() && i < len(t.Choices) {
 			text = t.Choices[i].Text
 		}
 		offer(ctx, strconv.Itoa(i+1), text)
 	}
 	if choices, ok := ctx.Child("Choices"); ok {
-		choices.SetHidden(!last || len(t.Choices) == 0)
+		choices.SetHidden(!d.asks())
 	}
 	if more, ok := ctx.Child("More"); ok {
-		more.SetHidden(last && len(t.Choices) > 0)
+		more.SetHidden(d.asks())
 	}
-	ctx.Send(ctx.ID(), Refreshed{})
+	if button, ok := ctx.Child(next); ok {
+		button.SetDisabled(d.asks())
+	}
 }
 
 func (d *Dialogue) SaveState() ([]byte, error) { return script.Encode(d.state) }
