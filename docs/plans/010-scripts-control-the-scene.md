@@ -56,3 +56,15 @@ Templates are files of their own, and part 1 comes first. The owner signed off w
 ## Outcome
 
 In progress.
+
+**Measured first, 2026-12-27, on an M1 Max.** `Manager.Update` with the `Mover` script on every entity, without drawing. An update has 16.7 ms.
+
+| Scripts | Compiled | Interpreted |
+|---|---|---|
+| 100 | under 0.01 ms | 0.3 ms |
+| 500 | 0.01 ms | 1.4 ms |
+| 2,000 | 0.06 ms | 5.7 ms |
+
+Making or removing a script takes a few microseconds, so there is no pooling.
+
+**Message trial, 2026-12-27.** A tower, two enemies, a bank and a label talked with Go types as messages, with the same result in both modes. The messages stay inside `script.Host`, so they never cross between interpreted and compiled code. 500 announcements at once among 505 scripts took 28 ms interpreted, because each looked at every script; a list of the listeners should fix that. The owner decides on the style before the rest is built.
