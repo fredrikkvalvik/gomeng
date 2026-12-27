@@ -77,7 +77,7 @@ func TestFormShowsAnEntry(t *testing.T) {
 	for _, r := range s.m.rows.Get() {
 		kinds = append(kinds, r.kind)
 	}
-	assert.Equal(t, []rowKind{stringRow, headerRow, stringRow, intRow, floatRow, boolRow, choiceRow, choiceRow, wordsRow, vectorRow, readOnlyRow}, kinds)
+	assert.Equal(t, []rowKind{stringRow, headerRow, stringRow, intRow, floatRow, boolRow, choiceRow, choiceRow, wordsRow, vectorRow, readOnlyRow, headerRow, noteRow}, kinds)
 	assert.Equal(t, "archer", s.widget("data/towers/archer/5/0").Text)
 	assert.Equal(t, "2.5", s.widget("data/towers/archer/Range/4/0").Text)
 	assert.True(t, s.widget("data/towers/archer/Rare/2/on").Checked)
@@ -146,7 +146,7 @@ func TestFieldsThatTheFileDoesNotHave(t *testing.T) {
 func TestATableThatCannotBeEdited(t *testing.T) {
 	s := newTableScreen(t, "cards", "shot")
 	for _, r := range s.m.rows.Get() {
-		assert.Contains(t, []rowKind{headerRow, readOnlyRow}, r.kind, r.label)
+		assert.Contains(t, []rowKind{headerRow, readOnlyRow, noteRow}, r.kind, r.label)
 	}
 	title := s.widget("data/cards/shot/Title/1/value")
 	assert.Equal(t, "Card", title.Text)

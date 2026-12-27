@@ -3,6 +3,7 @@ package ui
 import (
 	"fmt"
 	"slices"
+	"strings"
 
 	"github.com/wailsapp/wails/v3/pkg/fluidui"
 
@@ -26,6 +27,8 @@ type rowSpec struct {
 	name     string
 	kind     rowKind
 	options  []fluidui.SelectOption // for a choiceRow
+	table    string                 // see row
+	owner    session.Place          // see row
 	value    api.Value
 	optional bool // the value can be missing, and then start counts
 	start    api.Value
@@ -33,9 +36,9 @@ type rowSpec struct {
 }
 
 func (f *form) add(spec rowSpec) {
-	r := row{kind: spec.kind, label: spec.name, options: spec.options}
+	r := row{kind: spec.kind, label: spec.name, options: spec.options, table: spec.table, owner: spec.owner}
 	if f.readOnly {
-		r.kind, r.options = readOnlyRow, nil
+		r.kind, r.options, r.table, r.owner = readOnlyRow, nil, "", session.Place{}
 	}
 	// With the kind in the key, a field that changes type gets a new row.
 	r.key = fmt.Sprintf("%s/%d", spec.key, r.kind)
@@ -66,14 +69,19 @@ func (m *model) showEntry(t session.Table) []row {
 		return nil
 	}
 	f := &form{m: m, readOnly: t.ReadOnly != ""}
-	place := "data/" + t.Name + "/" + key
+	place, owner := "data/"+t.Name+"/"+key, session.Place{Table: t.Name, Key: key}
 	f.add(rowSpec{key: place, name: "Key", kind: stringRow, value: api.Value{Kind: api.KindString, String: key}, change: func(v api.Value) error {
 		return m.renameEntry(t.Name, key, v.String)
 	}})
 	f.header(row{label: t.Name, key: place + "/header", component: scene.TransformIndex})
 	for _, known := range t.Fields {
 		value, start := valueIn(t.Entries[at].Fields, known.Name), valueIn(t.Fresh, known.Name)
+		if known.Shape.Kind == api.KindList && !known.Shape.Vec2 && known.Shape.Item.RefersTo != "" {
+			f.addRefs(place+"/"+known.Name, known, orStart(value, start).List, owner, t.ReadOnly)
+			continue
+		}
 		f.add(rowSpec{
+			table: known.Shape.RefersTo, owner: owner,
 			key: place + "/" + known.Name, name: known.Name, kind: kindOfShape(known.Shape),
 			options: m.optionsFor(known.Shape, value, start),
 			value:   value, start: start, optional: true,
@@ -82,7 +90,21 @@ func (m *model) showEntry(t session.Table) []row {
 			},
 		})
 	}
+	m.showUses(f, place)
 	return f.rows
+}
+
+// addRefs adds a list of references to entries.
+func (f *form) addRefs(key string, known api.FieldShape, items []api.Value, owner session.Place, readOnly string) {
+	l := f.m.refs[key]
+	if l == nil {
+		l = newRefList(f.m, key, owner, known.Name)
+		f.m.refs[key] = l
+	}
+	l.table.Set(refTable(f.m.tableNamed(known.Shape.Item.RefersTo), items, owner, f.m.found.uses, readOnly))
+	if !f.folded {
+		f.rows = append(f.rows, row{kind: refsRow, key: key, label: known.Name, lines: len(items)})
+	}
 }
 
 func entryIndex(t session.Table, key string) int {
@@ -163,14 +185,46 @@ func tableIn(tables []session.Table, name string) session.Table {
 }
 
 // editData makes an edit to the data, or says why it could not be made.
-func (m *model) editData(edit data.Edit) error {
-	err := m.session().EditData(session.Place{}, edit)
+func (m *model) editData(edit data.Edit) error { return m.editDataAt(session.Place{}, edit) }
+
+// editDataAt is editData for an edit that the user makes somewhere else than where it
+// counts. Undo goes there.
+func (m *model) editDataAt(at session.Place, edit data.Edit) error {
+	err := m.session().EditData(at, edit)
 	m.report(err)
 	return err
 }
 
-// renameEntry gives an entry another key, and keeps it selected.
+// renameEntry gives an entry another key. If something uses it, it first shows what
+// will change.
 func (m *model) renameEntry(table, key, to string) error {
+	m.mu.Lock()
+	found := m.found
+	m.mu.Unlock()
+	var lines []string
+	closed := false // then the session refuses, and says why
+	if found.at == (session.Place{Table: table, Key: key}) {
+		for _, u := range found.ofEntry() {
+			lines = append(lines, u.String())
+			closed = closed || u.At.Scene != "" && u.At.Scene != m.sceneFile.Get()
+		}
+		if len(found.inCode) > 0 {
+			lines = append(lines, "", "Change these yourself, if they mean this entry:")
+			for _, u := range found.inCode {
+				lines = append(lines, u.String())
+			}
+		}
+	}
+	if len(lines) == 0 || closed || data.CheckKey(to) != nil {
+		return m.renameNow(table, key, to)
+	}
+	m.question.Set("These refer to " + key + " and will change to " + to + ". If the game is playing, it starts over.\n\n" + strings.Join(lines, "\n"))
+	m.ask(m.renaming, func() { _ = m.renameNow(table, key, to) }) // it shows the error
+	return nil
+}
+
+// renameNow does what renameEntry is about, and keeps the entry selected.
+func (m *model) renameNow(table, key, to string) error {
 	err := m.session().RenameEntry(table, key, to)
 	m.report(err)
 	if err == nil && m.table.Get() == table && m.entry.Get() == key {

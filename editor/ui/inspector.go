@@ -10,6 +10,7 @@ import (
 
 	"github.com/wailsapp/wails/v3/pkg/fluidui"
 
+	"github.com/fredrikkvalvik/gomeng/editor/session"
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 	"github.com/fredrikkvalvik/gomeng/engine/value"
@@ -30,6 +31,9 @@ const (
 	choiceRow  // a text from a menu
 	paletteRow // the tiles of a Tilemap
 	addRow     // the menu for a new component
+	refsRow    // a refList
+	useRow     // a place that uses the entry, to go there
+	noteRow    // a text
 )
 
 // row is a line in the inspector. It holds no values: those are in the field
@@ -39,6 +43,10 @@ type row struct {
 	kind    rowKind
 	label   string
 	options []fluidui.SelectOption // for a choiceRow
+	table   string                 // what a choiceRow refers to, if it does
+	owner   session.Place          // the entry with that choiceRow, if it is one that can be edited
+	lines   int                    // how many a refsRow has
+	to      session.Place          // where a useRow leads
 
 	// For a header, and the last two for a palette.
 	folded    bool // the rows below it are left out

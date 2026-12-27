@@ -120,10 +120,37 @@ func (m *model) fromMenuBar(a action) {
 	if ui := m.ui.Load(); ui != nil {
 		ui.Post(func() {
 			if !m.asking() {
-				a.do(m)
+				m.perform(a)
 			}
 		})
 	}
+}
+
+// perform does an action. What is for entries is for those of the list that has the
+// focus, if one has.
+func (m *model) perform(a action) {
+	if g := m.focusedList(); g != nil && slices.Contains([]string{"add", "duplicate", "delete", "move-up", "move-down"}, a.id) {
+		g.act(a.id)
+		return
+	}
+	a.do(m)
+}
+
+// focusedList returns the grid with the focus if it is not the one of the open table:
+// the animations of a sheet, or a list of references.
+func (m *model) focusedList() *entryGrid {
+	focused := m.ui.Load().Focused()
+	if focused == m.sheets.rowsID() {
+		return m.sheets.entryGrid
+	}
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	for _, l := range m.refs {
+		if focused == l.rowsID() {
+			return l.entryGrid
+		}
+	}
+	return nil
 }
 
 // shortcutPressed does the action that belongs to a key, if there is one.
@@ -138,7 +165,7 @@ func (m *model) shortcutPressed(key fluidui.Key, modifiers fluidui.Modifiers) bo
 	for _, actions := range [][]action{fileActions, editActions, viewActions, entityActions} {
 		for _, a := range actions {
 			if a.key == key && a.shift == modifiers.Shift {
-				a.do(m)
+				m.perform(a)
 				return true
 			}
 		}
@@ -199,14 +226,31 @@ func (m *model) openTable(name string) {
 func (m *model) closeTable() {
 	if m.table.Get() != "" {
 		m.report(nil)
+		m.visited = nil
 		m.table.Set("")
 	}
 }
 
-// goTo shows what an edit was about.
+// goTo shows a place: what an edit was about, or what something refers to.
 func (m *model) goTo(at session.Place) {
 	if at.Table == "" {
-		m.closeTable()
+		show := func() {
+			if at.Entity != "" {
+				m.selected.Set(at.Entity)
+			}
+			m.closeTable()
+		}
+		if at.Scene == "" || at.Scene == m.sceneFile.Get() {
+			show()
+			return
+		}
+		m.afterSaving(m.sceneUnsaved, func() {
+			err := m.session().OpenScene(at.Scene)
+			if err == nil {
+				show()
+			}
+			m.report(err)
+		})
 		return
 	}
 	m.entry.Set(at.Key)
@@ -264,14 +308,46 @@ func (m *model) move(entity, parent, before string) {
 }
 
 // typingInCell says if a cell of a table is being edited.
-func (m *model) typingInCell() bool { return m.data.typing() || m.sheets.typing() }
+func (m *model) typingInCell() bool {
+	if m.data.typing() || m.sheets.typing() {
+		return true
+	}
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	for _, l := range m.refs {
+		if l.typing() {
+			return true
+		}
+	}
+	return false
+}
 
 func (m *model) addEntry() { m.selectNewEntry(m.session().AddEntry(m.table.Get())) }
 
 func (m *model) duplicateEntry() {
-	if m.hasEntry.Get() {
-		m.selectNewEntry(m.session().DuplicateEntry(m.table.Get(), m.entry.Get(), false))
+	if !m.hasEntry.Get() {
+		return
 	}
+	table, key := m.table.Get(), m.entry.Get()
+	parts, err := m.session().PartsOf(table, key)
+	if err != nil {
+		m.report(err)
+		return
+	}
+	copied := func(withParts bool) func() {
+		return func() { m.selectNewEntry(m.session().DuplicateEntry(table, key, withParts)) }
+	}
+	if len(parts) == 0 {
+		copied(false)()
+		return
+	}
+	lines := make([]string, len(parts))
+	for i, p := range parts {
+		lines[i] = p.Table + " " + p.Key
+	}
+	m.question.Set("Only " + key + " uses these. If both share them, a change to one changes the other too.\n\n" + strings.Join(lines, "\n"))
+	m.share = copied(false)
+	m.ask(m.copying, copied(true))
 }
 
 func (m *model) selectNewEntry(key string, err error) {
@@ -369,7 +445,9 @@ func (m *model) save() bool {
 }
 
 // asking says if a dialog waits for an answer.
-func (m *model) asking() bool { return m.leaving.Get() || m.conflict.Get() || m.naming.Get() }
+func (m *model) asking() bool {
+	return m.leaving.Get() || m.conflict.Get() || m.naming.Get() || m.renaming.Get() || m.copying.Get()
+}
 
 // mayLeave says if the editor can close now. If not, it asks the user, and the
 // answer closes it.
@@ -391,14 +469,17 @@ func (m *model) afterSaving(unsaved *fluidui.Property[bool], next func()) {
 	next()
 }
 
-func (m *model) askToSave(next func()) {
+func (m *model) askToSave(next func()) { m.ask(m.leaving, next) }
+
+// ask opens a question. The answer can be to do what is next.
+func (m *model) ask(question *fluidui.Property[bool], next func()) {
 	m.mu.Lock()
 	m.next = next
 	m.mu.Unlock()
-	m.leaving.Set(true)
+	question.Set(true)
 }
 
-// goOn does what askToSave was waiting to do.
+// goOn does what ask was waiting to do.
 func (m *model) goOn() {
 	m.mu.Lock()
 	next := m.next
@@ -434,5 +515,10 @@ func dialogs(m *model) []fluidui.Element {
 		question("conflict", "Files have changed on disk", "Something else has changed what you have edited too. Loading a file ends your edits to it. Edits to other files stay.", m.conflict,
 			fluidui.Button("Load from disk").ID("conflict-load").Variant(fluidui.Destructive).OnClick(func() { m.report(m.session().Revert()) }),
 			fluidui.Button("Keep my edits").ID("conflict-replace").OnClick(func() { m.report(m.session().Save(true)) })),
+		question("renaming", "Rename everywhere?", "", m.renaming,
+			fluidui.Button("Rename").ID("renaming-go").OnClick(m.goOn)).BindDescription(m.question),
+		question("copying", "Copy what belongs to it too?", "", m.copying,
+			fluidui.Button("Share").ID("copying-share").Variant(fluidui.Outline).OnClick(func() { m.share() }),
+			fluidui.Button("Copy too").ID("copying-go").OnClick(m.goOn)).BindDescription(m.question),
 	}
 }

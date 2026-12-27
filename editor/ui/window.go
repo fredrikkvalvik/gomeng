@@ -156,6 +156,20 @@ func rowElement(m *model, r row) fluidui.Element {
 		return headerElement(m, r)
 	case paletteRow:
 		return paletteElement(m, r)
+	case refsRow:
+		m.mu.Lock()
+		l := m.refs[r.key]
+		m.mu.Unlock()
+		return l.element()
+	case noteRow:
+		return fluidui.FlexRow(fluidui.Text(r.label).Muted().Truncate().Grow(1)).
+			Padding(0, 2*space).Align(fluidui.AlignCenter).Height(fluidui.Px(rowHeight)).NoShrink()
+	case useRow:
+		return fluidui.FlexRow(
+			wideButton(r.key, r.label, func() { m.follow(r.to) }),
+			fluidui.Text(r.label).Truncate().Grow(1),
+			fluidui.NewIcon(lucide.ArrowRight, fluidui.IconOptions{}).Size(14, 14),
+		).Gap(space).Padding(0, 2*space).Align(fluidui.AlignCenter).Height(fluidui.Px(rowHeight)).NoShrink()
 	case addRow:
 		menu := fluidui.NewDropdownMenu(r.label, fluidui.DropdownMenuProps{Variant: fluidui.Outline, OnAction: m.addComponent}).
 			ID("add-component").BindOptions(m.choices)
@@ -172,6 +186,13 @@ func rowElement(m *model, r row) fluidui.Element {
 	case choiceRow:
 		menu := fluidui.NewNativeSelect(fluidui.NativeSelectProps{Options: r.options, OnChange: f.commitChoice}).ID(r.key + "/choice")
 		parts = append(parts, faded(menu.BindValue(f.chosen).Height(fluidui.Px(rowHeight)).Grow(1).Basis(fluidui.Px(0)), f.missing))
+		if r.table != "" {
+			parts = append(parts, iconButton(r.key+"/go", "arrow-right", "Go to it", func() { m.follow(session.Place{Table: r.table, Key: f.chosen.Get()}) }).
+				BindEnabled(fluidui.Computed(f.chosen, func(choice string) bool { return choice != noChoice })))
+		}
+		if r.owner != (session.Place{}) && r.table != "" {
+			parts = append(parts, iconButton(r.key+"/new", "plus", "Make a new one", func() { m.addReferred(r.owner, r.label, r.table) }))
+		}
 		if f.optional {
 			parts = append(parts, clearButton(r, f))
 		}
@@ -211,18 +232,22 @@ func faded(e fluidui.Element, missing fluidui.Ref[bool]) fluidui.Element {
 	})
 }
 
-// headerElement folds what is below it. A button centres its text, so the
-// label lies on top of an empty one that fills the row.
+// wideButton fills the row that it is in. A button centres its text, so this one has
+// none, and what is after it in the row lies on top.
+func wideButton(id, name string, onClick func()) fluidui.Element {
+	edge := fluidui.Px(0)
+	return fluidui.Button("").ID(id).AccessibleName(name).Variant(fluidui.Ghost).
+		WithFlex(fluidui.FlexStyle{Position: fluidui.Absolute, Left: edge, Right: edge, Top: edge, Bottom: edge}).OnClick(onClick)
+}
+
+// headerElement folds what is below it.
 func headerElement(m *model, r row) fluidui.Element {
 	icon := lucide.ChevronDown
 	if r.folded {
 		icon = lucide.ChevronRight
 	}
-	edge := fluidui.Px(0)
-	button := fluidui.Button("").ID(r.key).AccessibleName(r.label).Variant(fluidui.Ghost).
-		WithFlex(fluidui.FlexStyle{Position: fluidui.Absolute, Left: edge, Right: edge, Top: edge, Bottom: edge}).
-		WithTabStop(func() bool { return false }). // Tab goes from value to value
-		OnClick(func() { m.toggle(r.label) })
+	button := wideButton(r.key, r.label, func() { m.toggle(r.label) }).
+		WithTabStop(func() bool { return false }) // Tab goes from value to value
 	parts := []fluidui.Element{
 		button,
 		fluidui.NewIcon(icon, fluidui.IconOptions{}).Size(14, 14),
@@ -293,8 +318,9 @@ func (m *model) keyPressed(ui *fluidui.UI) func(fluidui.Key, fluidui.Modifiers) 
 			case m.data.rowsID():
 				m.removeEntry()
 				return true
-			case m.sheets.rowsID():
-				m.sheets.remove()
+			}
+			if g := m.focusedList(); g != nil {
+				g.act("delete")
 				return true
 			}
 		}

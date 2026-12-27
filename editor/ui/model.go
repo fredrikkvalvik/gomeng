@@ -97,6 +97,10 @@ type model struct {
 	leaving  *fluidui.Property[bool] // about unsaved edits; next has what comes after
 	conflict *fluidui.Property[bool]
 	naming   *fluidui.Property[bool]
+	renaming *fluidui.Property[bool]   // what else changes; next does it
+	copying  *fluidui.Property[bool]   // whether to copy the parts too
+	question *fluidui.Property[string] // what those two say
+	share    func()                    // the other answer to copying, for the UI thread only
 
 	noProject    *fluidui.Property[bool]
 	hasProject   fluidui.Ref[bool]
@@ -124,8 +128,9 @@ type model struct {
 	// The text field with the focus, for the UI thread only.
 	active      *field
 	activeInput int
-	tabbed      bool // the last key was Tab
-	passKeys    bool // shortcuts are for the text field now
+	tabbed      bool            // the last key was Tab
+	passKeys    bool            // shortcuts are for the text field now
+	visited     []session.Place // where the user came from, the last one last
 
 	mu       sync.Mutex            // guards the fields below
 	next     func()                // what to do when unsaved edits are saved or given up
@@ -135,8 +140,11 @@ type model struct {
 	brush    *brush                // nil if the user does not paint
 	dir      string                // of the project
 	types    api.Types
-	folded   map[string]bool   // by the label of the header, for all entities
-	fields   map[string]*field // by row key; kept, because old rows may still show
+	folded   map[string]bool     // by the label of the header, for all entities
+	fields   map[string]*field   // by row key; kept, because old rows may still show
+	refs     map[string]*refList // by row key too
+	found    usesFound
+	tablesOf *session.Table // the first one of the newest view, to see if there are others
 }
 
 func newModel() *model {
@@ -163,6 +171,9 @@ func newModel() *model {
 		leaving:      fluidui.NewProperty(false),
 		conflict:     fluidui.NewProperty(false),
 		naming:       fluidui.NewProperty(false),
+		renaming:     fluidui.NewProperty(false),
+		copying:      fluidui.NewProperty(false),
+		question:     fluidui.NewProperty(""),
 		noProject:    fluidui.NewProperty(true),
 		recent:       fluidui.NewProperty([]string(nil)),
 		sceneFile:    fluidui.NewProperty(""),
@@ -176,6 +187,7 @@ func newModel() *model {
 		onlyProblems: fluidui.NewProperty(false),
 		folded:       map[string]bool{},
 		fields:       map[string]*field{},
+		refs:         map[string]*refList{},
 	}
 	m.panel = newScenePanel(m)
 	m.tree = &entityTree{model: m, unfolded: map[string]bool{}}
@@ -201,8 +213,8 @@ func newModel() *model {
 			m.closeTable()
 		}
 	})
-	m.table.Watch(func(string) { m.refresh() })
-	m.entry.Watch(func(string) { m.refresh() })
+	m.table.Watch(func(string) { m.showOther() })
+	m.entry.Watch(func(string) { m.showOther() })
 	m.hasProject = fluidui.Computed(m.noProject, func(none bool) bool { return !none })
 	m.sceneChoices = fluidui.Computed2(m.scenes, m.templates, sceneChoices)
 	m.newTitle = fluidui.Computed(m.newTemplate, func(template bool) string {
@@ -249,6 +261,14 @@ func (m *model) refresh() {
 	m.rows.Set(m.showRows())
 }
 
+// showOther is refresh for another entry.
+func (m *model) showOther() {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.findUses()
+	m.rows.Set(m.showRows())
+}
+
 // enterField notes that input i of a field got the focus.
 func (m *model) enterField(f *field, i int) {
 	m.active, m.activeInput = f, i
@@ -289,6 +309,14 @@ func (m *model) show(v session.View) {
 		}
 	}
 	m.hasEntity.Set(v.Selected != nil && !m.readOnly)
+	var first *session.Table
+	if len(v.Tables) > 0 {
+		first = &v.Tables[0]
+	}
+	if first != m.tablesOf {
+		m.tablesOf = first
+		m.findUses()
+	}
 	m.rows.Set(m.showRows())
 }
 
@@ -344,18 +372,19 @@ func (m *model) showEntity() []row {
 		return nil
 	}
 	form := &form{m: m, readOnly: m.readOnly}
-	show := func(key, name string, kind rowKind, v api.Value, options []fluidui.SelectOption, edit func(api.Value) scene.Edit) {
-		form.add(rowSpec{key: key, name: name, kind: kind, options: options, value: v, change: func(v api.Value) error {
+	show := func(key, name string, kind rowKind, v api.Value, shape api.Shape, edit func(api.Value) scene.Edit) {
+		form.add(rowSpec{key: key, name: name, kind: kind, options: m.optionsFor(shape, v), table: shape.RefersTo, value: v, change: func(v api.Value) error {
 			return m.edit(edit(v))
 		}})
 	}
 	// known has the shapes of the fields, as far as there are any.
 	add := func(component int, known []api.FieldShape, name string, v api.Value) {
-		kind, options := kindOf(v), []fluidui.SelectOption(nil)
+		kind, shape := kindOf(v), api.Shape{}
 		if at := slices.IndexFunc(known, func(f api.FieldShape) bool { return f.Name == name }); at >= 0 {
-			kind, options = kindOfShape(known[at].Shape), m.optionsFor(known[at].Shape, v)
+			shape = known[at].Shape
+			kind = kindOfShape(shape)
 		}
-		show(fmt.Sprintf("%s/%d/%s", state.ID, component, name), name, kind, v, options, func(v api.Value) scene.Edit {
+		show(fmt.Sprintf("%s/%d/%s", state.ID, component, name), name, kind, v, shape, func(v api.Value) scene.Edit {
 			set := scene.SetField{Entity: state.ID, Component: component, Field: name, Value: v}
 			if component != scene.TransformIndex && state.Components[component].Type == "Sprite" {
 				return m.spriteEdit(state.Components[component].Fields, set)
@@ -367,7 +396,7 @@ func (m *model) showEntity() []row {
 		form.header(row{label: label, entity: state.ID, component: component, key: fmt.Sprintf("%s/%d", state.ID, component)})
 	}
 
-	show(state.ID+"/name", "Name", stringRow, api.Value{Kind: api.KindString, String: m.name}, nil, func(v api.Value) scene.Edit {
+	show(state.ID+"/name", "Name", stringRow, api.Value{Kind: api.KindString, String: m.name}, api.Shape{}, func(v api.Value) scene.Edit {
 		return scene.Rename{Entity: state.ID, Name: v.String}
 	})
 	header(scene.TransformIndex, "Transform")
@@ -385,11 +414,11 @@ func (m *model) showEntity() []row {
 			for _, f := range c.Fields {
 				switch {
 				case f.Name == "Rows":
-					show(key+"/Rows", "Size", vectorRow, sizeOf(tiles), nil, resize(state.ID, i))
+					show(key+"/Rows", "Size", vectorRow, sizeOf(tiles), api.Shape{}, resize(state.ID, i))
 				case f.Name == "Groups" && m.brush != nil && m.brush.component == i:
 					b := *m.brush
 					groups := api.Value{Kind: api.KindString, String: groupsOf(tiles, b.tile)}
-					show(fmt.Sprintf("%s/Groups/%d", key, b.tile), "Groups", stringRow, groups, nil, m.regroupEdit(b))
+					show(fmt.Sprintf("%s/Groups/%d", key, b.tile), "Groups", stringRow, groups, api.Shape{}, m.regroupEdit(b))
 				default:
 					add(i, scene.ComponentShapes(c.Type), f.Name, f.Value)
 				}

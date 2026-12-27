@@ -20,7 +20,10 @@ const (
 // tableList is where the user chooses which table to see.
 func tableList(m *model) fluidui.Element {
 	var view *fluidui.TreeView
-	element := fluidui.NewTreeView(fluidui.TreeViewOptions{RowHeight: rowHeight, TextSize: 12, OnSelect: m.openTable}).
+	element := fluidui.NewTreeView(fluidui.TreeViewOptions{RowHeight: rowHeight, TextSize: 12, OnSelect: func(name string) {
+		m.visited = nil
+		m.openTable(name)
+	}}).
 		ID(tableListID).Into(&view).NoShrink()
 	element = bind(element, m.tables, fluidui.Target[[]session.Table]{
 		Name: "tables", OneWay: true,
@@ -73,7 +76,7 @@ func (d *dataTable) element() fluidui.Element {
 	})
 	canAdd := fluidui.Computed(m.opened, func(t session.Table) bool { return t.ReadOnly == "" })
 	head := fluidui.FlexRow(
-		iconButton("table-back", "arrow-left", "Back to the scene", m.closeTable),
+		iconButton("table-back", "arrow-left", "Back", m.goBack),
 		fluidui.Text("").ID("table-name").BindText(m.table).Weight(600).NoShrink(),
 		gridButtons("table", canAdd, m.hasEntry, m.addEntry, m.duplicateEntry, m.removeEntry, m.moveEntry),
 		fluidui.Text("").ID("table-read-only").BindText(readOnly).Muted().Truncate().Grow(1),
