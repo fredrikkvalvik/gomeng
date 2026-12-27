@@ -865,6 +865,7 @@ Both take the name of an example, as in `mise run dev waves`.
 | `defense` | A whole game: a tower defense with a deck of cards. Win by surviving six waves. |
 | `quest` | A whole game: a small RPG with people to talk to, items and fights in turns |
 | `climb` | A whole game: a platformer with three levels, played with the keyboard |
+| `swarm` | A whole game: survive ten minutes of growing swarms, and choose upgrades |
 | `crowd` | A thousand entities with a script each. Change `Count` on **Crowd** to try more. |
 
 Each is a folder in `examples`.

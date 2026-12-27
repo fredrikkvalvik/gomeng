@@ -1,8 +1,8 @@
 # Status
 
-**Now:** milestone 7, four proof games in different genres, each built by an agent of its own. See [plan 015](plans/015-proof-games.md).
+**Now:** milestone 7, four proof games in different genres, each built by an agent of its own. All four are merged and wait for the owner to play them. See [plan 015](plans/015-proof-games.md).
 
-**Next:** decide what to build of what the games were missing. Then milestone 8.
+**Next:** decide what to build of [what the games were missing](plans/015-findings/README.md). Then milestone 8.
 
 Milestone 6, genre features, had five parts with a plan each:
 
@@ -44,7 +44,7 @@ Milestone 6, genre features, had five parts with a plan each:
 - While the global scene is open in the editor, it runs alone.
 - `Find`, `FindAll`, `Child` and `Entity` look through all entities, so scripts should not call them hundreds of times in one update.
 - Two examples cannot have scripts with the same name, because the tests of `engine` have all of them in one program. The scripts of the proof games therefore begin with the name of their game.
-- `mise run check:full` takes about a minute, mostly for playing the proof games with interpreted scripts, one after the other.
+- `mise run check:full` takes about a minute and a half, mostly for playing the proof games with interpreted scripts, one after the other.
 - Nothing stops a template from getting a second entity at the top. Then `Spawn` fails, and the log says why.
 - An endless loop in a script hangs a release build. Only the interpreter can stop one.
 - New defaults for exported fields do not show after a reload, because live values are kept.

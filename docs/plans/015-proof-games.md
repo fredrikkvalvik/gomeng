@@ -37,4 +37,9 @@ Play each game to the end, and say what feels wrong. Then go through the list to
 
 ## Outcome
 
-In progress.
+The four games are built and merged, and wait for the owner to play them. What they were missing is in [015-findings](015-findings/README.md).
+
+- The keyboard and `FindAll` came first, as planned. No agent changed the engine.
+- Each game has a test that plays it to the end in both modes. That of `swarm` is shortened: its ten minutes pass 8 times as fast.
+- Checked: all tests, and a few seconds of each game in the real editor. Not checked: how they feel, how hard they are, and how they sound.
+- Fixed while merging: hints in `climb` that could not be read in front of clouds.

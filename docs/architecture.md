@@ -138,7 +138,7 @@ An area is a rectangle, so a click on a transparent corner of an image counts to
 
 A saved game is a `scene.GameState`, as `game.Save` makes for a new version of the game. `game.carryOut` saves and loads at the end of a step, and saves first, so a script can ask for a save and another scene at once. Volumes are written half a second after the last change.
 
-Without an ID, saving fails with an error in the log. Tests give `game.saves` a temporary directory; only `cards` has an ID.
+Without an ID, saving fails with an error in the log. Tests of a game with an ID must give `game.saves` a temporary directory, so that they do not write to the user's own.
 
 ## In-game UI
 
