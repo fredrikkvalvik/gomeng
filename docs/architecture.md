@@ -43,7 +43,7 @@ Imports only go down these layers. `editor/` is a Go module of its own, so games
 
 ### Messages
 
-`script.Host` wraps the engine's `api.Context` in a `script.Context`, which adds `Send` and `Announce`. They put a message in a queue. When all scripts have updated, `Manager.deliver` calls `Host.Deliver` in rounds until the queue is empty: the answers to one round make up the next. After 100 rounds, the script that got the last message is stopped.
+`script.Host` wraps the engine's `api.Context` in a `script.Context`, which adds `Send` and `Announce`. They put a message in a queue. What the user does is in it before the scripts update, so `Manager.Update` empties it first, and again when all scripts have updated. `Manager.deliver` calls `Host.Deliver` in rounds until the queue is empty: the answers to one round make up the next. After 100 rounds, the script that got the last message is stopped.
 
 The host keeps the handlers of every message type in the order of the scripts' IDs, so the order stays the same after a reload. A message that nothing handles gives a warning, once for each type.
 

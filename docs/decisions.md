@@ -74,10 +74,10 @@ Choices made after [the brief](brief.md). Where they differ, this file wins.
 | Saves are named after `Config.ID`, not the title. | The title may change. |
 | The engine is tried on four genres, also a platformer and an action game. | Owner's choice, against the brief. Different games show better what is missing. |
 | Agents that build a game do not change the engine. They report what is missing. | Otherwise the same problem would be solved in several ways. |
-| What the user does reaches the scripts before they update. Not built yet. | Owner's idea, after the proof games: a jump must not come one update late. |
+| What the user does reaches the scripts before they update. | Owner's idea, after the proof games: a jump must not come one update late. |
 | Making things faster waits until a game needs it. | Owner's choice, after the proof games: 300 enemies take a fifth of the time there is. What is slow is listed in [the findings](plans/015-findings/README.md). |
 | Systems in the engine are optional. A game that needs something else leaves one out and writes its own in scripts, with what the engine's own could use too. | Owner's principle. No system fits every game, and a game must never have to work against the engine. |
-| Game logic has its own units, apart from the pixels of images and of the screen. Not built yet. | Owner's choice. Redrawing the art at another size must not change how a game plays. |
+| Game logic has its own units, apart from the pixels of images and of the screen. | Owner's choice. Redrawing the art at another size must not change how a game plays. |
 | Optional help is a Go package in `packages/`, which the engine never imports. | Owner's idea. A game can ignore it, or copy and change it. |
 | `collision` and a later `physics` are two packages. | The games wanted to know what touches what, and had their own rules for the rest. |
 | A key press is a message, and a held key is a question. | Messages arrive once at any speed and in a pause, as those of the mouse do. |

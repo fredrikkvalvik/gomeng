@@ -237,7 +237,7 @@ func (e *Enemy) TakeDamage(ctx script.Context, damage Damage) {
 
 The type of the last argument, `Damage`, decides which messages the method gets. The shot does not know what an enemy is, so it could hurt anything that takes `Damage`.
 
-Messages arrive in the same update, after all scripts have run their `Update`. If no script handles a message, the log says so.
+Messages from scripts arrive in the same update, after all scripts have run their `Update`. Clicks and key presses arrive before it, so `Update` can already use what they changed. If no script handles a message, the log says so.
 
 ### Going to another scene
 

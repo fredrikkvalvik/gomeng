@@ -192,13 +192,15 @@ func (m *Manager) Problem() string {
 // never stop.
 const maxRounds = 100
 
-// Update runs every script once: first Start for new ones, then Update, and
-// then the messages they sent. dt says how many seconds pass for the script with
+// Update runs every script once: first Start for new ones, then the messages that
+// wait, which are what the user did, then Update, and then the messages that the
+// scripts sent. dt says how many seconds pass for the script with
 // that context; for 0, it does not update. Before each round of messages it calls attach,
 // which attaches the scripts of new entities and says if there were any. A
 // script that fails is reported and skipped until the next reload.
 func (m *Manager) Update(dt func(api.Context) float64, attach func() bool) {
 	m.start()
+	m.deliver(attach)
 	for _, a := range m.attached {
 		if a.problem != "" {
 			continue

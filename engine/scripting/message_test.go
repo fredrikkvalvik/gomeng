@@ -82,7 +82,7 @@ func TestMessagesFromTheEngine(t *testing.T) {
 	k.manager.Post("a", api.PointerLeft{})
 	k.manager.Post("gone", api.Clicked{})
 	k.manager.Update(steady(1), nobodyNew)
-	assert.Equal(t, []string{"updated", "clicked at {1 2}", "got b"}, a.logs)
+	assert.Equal(t, []string{"clicked at {1 2}", "got b", "updated"}, a.logs)
 	assert.Empty(t, k.logs.String(), "nothing has to handle them")
 	assert.True(t, k.manager.Handles("a", api.Clicked{}))
 	assert.False(t, k.manager.Handles("a", api.Dragged{}))
