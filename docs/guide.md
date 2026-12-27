@@ -48,7 +48,7 @@ The example game in `examples/mover` has these parts:
 | `scripts/` | The scripts, one per file |
 | `assets/` | Images, as PNG files |
 
-A game can also have a `templates/` folder. The chapter [Scripts that work together](#scripts-that-work-together) shows what it is for.
+A game can also have a `templates/` folder, which the chapter [Scripts that work together](#scripts-that-work-together) explains, and a `data/` folder, see [Data](#data).
 
 This is its whole scene, `scenes/main.toml`:
 
@@ -1175,6 +1175,139 @@ sprite.First, sprite.Frame, sprite.Frames, sprite.Once = 4, 0, 6, true
 script.Set(ctx, sprite)
 ```
 
+## Data
+
+Most games have sets of things that work alike: enemies, weapons, cards. **Data** keeps their numbers in files, one entry for each thing, so that you can add an enemy or change a price without touching code.
+
+### A type and its file
+
+A script file says what an entry consists of:
+
+```go
+package scripts
+
+import "github.com/fredrikkvalvik/gomeng/engine/script"
+
+func init() {
+	script.RegisterData("potions", func() Potion { return Potion{Price: 5} })
+}
+
+// Potion is what the shop sells.
+type Potion struct {
+	Name  string
+	Price int
+	Heals int
+}
+```
+
+`"potions"` is the name of the file, `data/potions.toml`. The function returns what an entry has where the file says nothing, so here a potion costs 5.
+
+```toml
+format = 1
+
+[[entry]]
+key = "small"
+name = "Small potion"
+heals = 10
+
+[[entry]]
+key = "large"
+name = "Large potion"
+price = 12
+heals = 40
+```
+
+Every entry has a **key** of its own, which code and other entries use to find it. It can have the letters a to z, digits, `-` and `_`. Keep it once it is in use, as saved games may have it too. What the player reads belongs in a field such as `name`, which you can change at any time.
+
+Fields can be numbers, text, `true` or `false`, a `script.Vec2`, other structs, and lists of all of these.
+
+### Using it in a script
+
+```go
+potion, ok := script.Data[Potion]("large")
+```
+
+`ok` is false if there is no entry with that key. What you get is a copy: changing it changes nothing else.
+
+`script.AllData[Potion]()` returns the keys of all entries, in the order of the file.
+
+Data is ready when the first script starts. Asking for it earlier, in `init` or in a variable outside of a function, is an error.
+
+### Pointing at another entry
+
+A field of the type `script.Ref` holds the key of another entry:
+
+```go
+type Monster struct {
+	Name  string
+	Drops script.Ref[Potion]
+}
+```
+
+In the file, that is `drops = "small"`. In a script, `Get` returns the potion:
+
+```go
+if potion, ok := monster.Drops.Get(); ok {
+	ctx.Log("dropped " + potion.Name)
+}
+```
+
+A `Ref` is also good for what a script remembers and for messages: it is as small as the key, and `Get` always returns the numbers as they are now.
+
+### A choice between a few words
+
+Give the words a type with a method `Choices`:
+
+```go
+type Rarity string
+
+func (r Rarity) Choices() []string { return []string{"common", "rare"} }
+```
+
+A field of the type `Rarity` can then be one of these. For anything else in a file, you get a warning.
+
+### Changing data while you play
+
+While you develop, a saved data file counts at once. Scripts get the new numbers the next time they ask, so ask when you need them instead of keeping a copy.
+
+If a file cannot be read, the game keeps the data it has and says which line is wrong. A field that the type does not have, a number where text belongs, or a `Ref` to nothing gives a warning in the log. The rest of the entry still counts.
+
+### Try it: a new tower and its card
+
+In `examples/defense`, the towers, the cards and the enemies are data. Start the game with `mise run dev defense`, and begin a new game.
+
+First, make the Archer much stronger. In `examples/defense/data/towers.toml`, change its damage from 2 to 20 and save. The next arrow already hits that hard. Change it back when you have seen enough.
+
+Now add a tower at the end of the same file:
+
+```toml
+[[entry]]
+key = "sniper"
+look = 6
+does = "shoots"
+range = 8
+pause = 3
+shot = 3
+damage = 25
+```
+
+`look` and `shot` choose a picture. This tower borrows those of the Ballista.
+
+Then add its card at the end of `examples/defense/data/cards.toml`:
+
+```toml
+[[entry]]
+key = "sniper"
+name = "Sniper"
+words = "Hits hard from very far away"
+look = 6
+cost = 2
+tower = "sniper"
+copies = 10
+```
+
+With 10 copies in the deck, you soon draw one. The deck is made when a game begins, so go to the main menu and start a new one. The card is also among those that you can choose after a wave.
+
 ## Saving
 
 `ctx.SaveGame("run")` saves the whole game: every entity, what the scripts remember, and everything they wait for. `ctx.LoadGame("run")` goes on from there, also after the game has been closed. The name is yours, so a game can have several.
@@ -1413,7 +1546,7 @@ Both take the name of an example, as in `mise run dev waves`.
 | `waves` | A small game: templates, messages, timers, going faster, and going from scene to scene |
 | `cards` | A hand of cards in pixel art: text, a camera, dragging, menus, windows, animations, music, a map with goblins that find their way, and saving |
 | `family` | Entities with parents, each moving in its own circle. Drag the parent, and the others follow. |
-| `defense` | A whole game: a tower defense with a deck of cards. Win by surviving six waves. |
+| `defense` | A whole game: a tower defense with a deck of cards. Win by surviving six waves. Its cards, towers and enemies are data. |
 | `quest` | A whole game: a small RPG with people to talk to, items and fights in turns |
 | `climb` | A whole game: a platformer with three levels, played with the keyboard |
 | `swarm` | A whole game: survive ten minutes of growing swarms, and choose upgrades |
@@ -1449,6 +1582,7 @@ What you see in the editor is a picture of the running game. The game draws the 
 |---|---|
 | `engine` | Opens the window, runs the game and draws it |
 | `engine/scene` | Scenes, entities, components and their files |
+| `engine/data` | Reads and checks data files |
 | `engine/script` | What you import to write a script |
 | `engine/scripting` | Loads, runs and reloads scripts |
 | `engine/gametest` | Plays a game from a test |

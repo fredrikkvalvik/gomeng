@@ -63,4 +63,12 @@ Old saved games of `defense` may stop working, because names become keys.
 
 ## Outcome
 
-In progress.
+Built, and waits for the owner's review.
+
+- All steps are done. The tests of `defense` play whole runs with fixed seeds, and give the same results as before the move. `mise run check:full` takes 28 s.
+- The guide's chapter was tried in a copy, in both modes. There, a changed damage also counted for the next arrow of a running game.
+- What does not fit is left out field by field, also inside lists. The rest of the entry counts.
+- Maps are refused in data: a list of structs does the same, and fits in a table.
+- Two fields of a card became one: a card with a `Tower` is dropped on a cell, and the tower's `Does` says what happens there.
+- Runs of `defense` that were saved before do not fit any more. Start a new game.
+- For plan 022: the game reads all data files again when one changes. With an editor connected, that would undo what is not saved there, so the editor has to become the only source.

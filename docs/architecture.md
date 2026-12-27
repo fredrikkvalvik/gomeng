@@ -11,9 +11,11 @@ How the code works now. The reasons are in [decisions.md](decisions.md).
 | `engine/script` | What scripts import; also `Host`, which runs them | `api`, `value` |
 | `engine/pixelfont` | The font of games in pixel art | standard library, `x/image/font` |
 | `engine/pathfind` | Finds ways through a grid | `api` |
-| `engine/filewatch` | Notices changed Go files, by polling | standard library |
-| `engine/scripting` | Loads, reloads and runs scripts in either mode | `api`, `value`, `script`, `filewatch`, Yaegi |
-| `engine/scene` | Entities, components and scene files | `api`, `value`, the TOML library |
+| `engine/filewatch` | Notices changed files, by polling | standard library |
+| `engine/toml` | Reads and writes TOML in a fixed form, for scenes and data | `api`, `value`, the TOML library |
+| `engine/data` | Data files, and what in them does not fit the types | `api`, `toml` |
+| `engine/scripting` | Loads, reloads and runs scripts in either mode | `api`, `value`, `script`, `data`, `filewatch`, Yaegi |
+| `engine/scene` | Entities, components and scene files | `api`, `value`, `toml` |
 | `protocol` | Messages between the editor and a running game | `api`, `scene` |
 | `engine/editorlink` | The game's side of the connection to the editor | `api`, `scene`, `protocol` |
 | `engine` | What a game's `main` imports: window, loop, images, drawing, text, layout, the camera, the mouse, sound, saved games, pictures for the editor | all of the above, Ebitengine |
@@ -24,7 +26,7 @@ How the code works now. The reasons are in [decisions.md](decisions.md).
 | `editor/ui` | The editor's window | `editor/session`, `api`, `value`, `scene`, `protocol`, FluidUI |
 | `examples/*` | Sample games, laid out like real ones | `engine`, `engine/api`, `engine/script`, `packages/*`, and `engine/gametest` in tests |
 
-Imports only go down these layers. `editor/` is a Go module of its own, so games do not depend on Wails; it uses the engine next to it through a `replace`. Only `editor/ui` knows FluidUI. Only `engine/scripting` knows Yaegi, only `engine/scene` knows TOML, and only `engine` and `engine/gametest` know Ebitengine. `scene` and `scripting` do not know each other; `engine` connects them.
+Imports only go down these layers. `editor/` is a Go module of its own, so games do not depend on Wails; it uses the engine next to it through a `replace`. Only `editor/ui` knows FluidUI. Only `engine/scripting` knows Yaegi, only `engine/toml` knows TOML, and only `engine` and `engine/gametest` know Ebitengine. `scene` and `scripting` do not know each other; `engine` connects them.
 
 What is in `packages/` is optional. Scripts import it, `engine` never does, and it uses nothing that a game's own package could not. In a dev build it is interpreted like the scripts. With 300 things, `collision` then takes 0.8 ms to fill a `Space`, 0.2 ms for one `Within` and 5 ms to ask for each of them what it touches; compiled, all of it is below 0.1 ms.
 
@@ -80,6 +82,19 @@ Both are in `script/time.go` and belong to one script instance. `Host.Update` mo
 ## Values
 
 `api.Value` describes itself: bool, int, float, string, list or struct. Fields of components and scripts are stored, shown and edited as `Value`, by code that does not know their Go type. `value.Of` and `value.Into` do all conversion. A `Vec2` is a list of two floats, and a map with string keys is a struct. An int fits in a float field; nothing else mixes.
+
+## Data
+
+Tables of things such as cards, whose types are in the scripts and whose entries are in `data/<name>.toml`.
+
+- **Types.** `script.RegisterData` keeps them in `engine/script/data.go`. `Host.DataTypes` describes them as an `api.DataTypes`, which is plain data, so that the editor can make forms without knowing the Go types. Structs are a flat list, and a shape refers to one by its index, because a type can hold itself. `value.Shapes` makes the description. It finds a `Ref` by its method `RefersTo`, and a choice by `Choices`. What cannot be described cannot be registered, and the game says so when it starts.
+- **Entries.** `data.Load` reads the files as `api.DataTable`s, with everything in them and in the order of the file. `data.Encode` writes the same bytes for the same data.
+- **What does not fit** stays in the table. `value.Fill` leaves it out of the Go value, at any depth, and `data.Check` finds it for the warnings. These two must agree on what fits. Fields of scripts still use `value.Into`, which refuses the whole field.
+- **Who has them.** The `Manager` keeps the tables and gives them to every host in `Manager.feed`: the first one, one with new scripts before the old scripts move there, and the present one when a file has changed. If new scripts cannot take the data, the old ones go on.
+- Compiled scripts are the same package variables for every game in a process, as in tests. A game therefore loads its data when it starts and in `game.Load`.
+- `script.Data` returns a copy. Only for types with lists does it cost more than an assignment, see `value.Separate`. A lookup takes 44 ns compiled and 0.5 µs interpreted.
+
+Data is not part of a `GameState`: a saved game has only the keys.
 
 ## Scenes
 
@@ -161,7 +176,7 @@ Every ready-made part is built from things that scripts can use too. If a game c
 
 ## Tile maps
 
-- `scene.Tilemap` has the tiles as rows of numbers, and `toml_encode.go` writes one row per line. `SetTile` copies the row it changes, so what was read before stays as it was.
+- `scene.Tilemap` has the tiles as rows of numbers, and `engine/toml` writes one row per line. `SetTile` copies the row it changes, so what was read before stays as it was.
 - `tilemapVisual` draws only the cells that can be seen. It has a `Contains` of its own, so a click goes through empty cells.
 - `scriptMap` is the `api.Map` that scripts get. Its positions are relative to the entity with the map.
 - `engine/pathfind` is compiled in both modes. It turns the rules into a cost for each cell once, and then searches. 100 paths on a 40 × 23 map take 1.9 ms (`BenchmarkPaths100`).

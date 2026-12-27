@@ -10,7 +10,9 @@
 
 [Plan 020](plans/020-sound.md) gives scripts sounds that they can change, loop, group and fade. It waits for the owner's review as well.
 
-**Now building:** [plan 021](plans/021-data-for-games.md), data for games.
+[Plan 021](plans/021-data-for-games.md) lets games keep things such as cards and enemies in data files. It waits for the owner's review.
+
+**Now planning:** 022 and 023. Drafts are written, and the owner has not seen them yet.
 
 **Next:** 022, table and form in the editor; 023, sprite sheets with named animations and a visual editor; 024, nested data and finding uses; 025, previews. Then milestone 8, which has to pack the data files.
 
@@ -36,12 +38,11 @@ Levels 1 and 2 are planned together. Level 3 waits until a game needs it, but th
 - Undo and saving belong to the editor. Tools ask for changes and do not write files.
 - The editor must still work when the game does not compile.
 
-What the code says about it, at plan 019:
+What the code said about it, at plan 019. Plan 021 has built the files and moved the tables of `defense`:
 
 - *The form.* The fields of the inspector (`editor/ui/inspector.go`) can be reused for numbers, text, switches, vectors and lists of words. Structs inside structs and lists of structs are read-only there. The games need them: the levels of a weapon in `swarm`, and what is said in `quest`.
 - *Undo* knows only `scene.Edit` and one scene (`editor/session/history.go`), so data needs edits of its own.
 - *The preview.* `protocol.Picture` does not say what it is a picture of, and a game has one current scene. `gametest` already runs a game without a window, but in a process of its own.
-- *Files.* Only Go files are watched. Nothing reads or reloads data files, and scenes and saved games have no way to refer to one.
 - *Without a game,* the editor does not know the struct. It has only what is in the files.
 - *The need is real.* `defense`, `quest` and `swarm` keep about ten such tables in Go, most of them with a function of their own that looks one up by name.
 

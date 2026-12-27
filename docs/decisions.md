@@ -96,6 +96,11 @@ Choices made after [the brief](brief.md). Where they differ, this file wins.
 | Moving a camera is a package, `packages/camera`; the engine only says what is visible. | Every game wants its own way to follow, and most of it is a line of arithmetic. |
 | `Convert` takes the IDs of two entities, not matrices. | A script thinks of who sees a position. It never has to know about cameras and parents in between. |
 | A key press is a message, and a held key is a question. | Messages arrive once at any speed and in a pause, as those of the mouse do. |
+| Things such as cards and enemies are data: their type is Go in the scripts, their entries are files. | Owner's idea. The editor can show all games' data in one way, and a script has real types. |
+| An entry has a key that stays, and titles that can change. | Scenes, saved games and other entries refer to it. |
+| Scripts cannot change data. | Everything refers to the same entry, so a change would reach all of them. What changes in play belongs to a script's state. |
+| A `Ref` is a string with a type, not a struct. | It is the key itself in files, saved games and code, and the editor still knows what it may refer to. |
+| What does not fit in a data file is left out with a warning, and kept in the file. | While a type changes, code and files are never quite in step. Nothing may get lost, and the game should go on. |
 | `docs/guide.md` explains the project to outsiders; the other docs are for whoever works on it. | Owner's choice. The two readers need different things, so each has its own text. |
 | FluidUI is used as it is, without patches. | Owner's choice. What it cannot do is listed in `status.md`. |
 | The editor is its own Go module in this repository. | Games should not depend on Wails. |
