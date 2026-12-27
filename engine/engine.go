@@ -99,6 +99,11 @@ func newGame(cfg Config) (*game, error) {
 	if err != nil {
 		return nil, err
 	}
+	return newGameWith(cfg, scripts, saves)
+}
+
+// newGameWith is newGame with scripts that are loaded already.
+func newGameWith(cfg Config, scripts *scripting.Manager, saves *saves) (_ *game, err error) {
 	g := &game{config: cfg, saves: saves, scripts: scripts, images: images{}, fonts: newFonts(cfg.PixelArt), warned: map[string]bool{}, plain: plainFrames{}, sounds: newSounds(), speed: 1, templates: map[string]*scene.Template{}}
 	volume := saves.loadVolume()
 	g.sounds.setVolume(volume.Sounds, volume.Music)

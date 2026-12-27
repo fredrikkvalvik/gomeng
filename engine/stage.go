@@ -1,0 +1,176 @@
+package engine
+
+import (
+	"errors"
+	"fmt"
+	"image"
+	"math"
+	"path/filepath"
+	"strings"
+
+	"github.com/hajimehoshi/ebiten/v2"
+
+	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/scene"
+	"github.com/fredrikkvalvik/gomeng/engine/scripting"
+	"github.com/fredrikkvalvik/gomeng/engine/value"
+)
+
+// Stage is a game without a window that only goes on when it is told to. It is
+// what the package gametest is made of; tests of a game use that.
+type Stage struct {
+	config  Config
+	scripts *scripting.Manager
+	g       *game
+	last    Input
+}
+
+// Input is what the player does during one update.
+type Input struct {
+	Pointer api.Vec2 // on the game's screen, in pixels
+	Down    bool     // the mouse button
+	Keys    []api.Key
+}
+
+// NewStage loads the scripts of the game in the working directory. Call Restart
+// before anything else.
+func NewStage(cfg Config) (*Stage, error) {
+	scripts, err := scripting.NewManager(".", cfg.Scripts)
+	return &Stage{config: cfg, scripts: scripts}, err
+}
+
+// Restart starts the game from its beginning, or from another scene if start is
+// the name of one. It saves in the directory savesIn.
+func (s *Stage) Restart(start, savesIn string) error {
+	if s.g != nil {
+		for _, w := range s.g.worlds() {
+			s.g.end(w)
+		}
+	}
+	cfg := s.config
+	if start != "" {
+		cfg.Scene = filepath.Join(filepath.Dir(cfg.Scene), start+".toml")
+	}
+	g, err := newGameWith(cfg, s.scripts, &saves{dir: savesIn, values: map[string]api.Value{}})
+	if err != nil {
+		return err
+	}
+	s.g, s.last = g, Input{Pointer: api.Vec2{X: -1, Y: -1}}
+	return nil
+}
+
+// Step lets one update of dt seconds pass.
+func (s *Stage) Step(dt float64, in Input) {
+	screen := s.g.screen()
+	inside := in.Pointer.X >= 0 && in.Pointer.Y >= 0 && in.Pointer.X < float64(screen.X) && in.Pointer.Y < float64(screen.Y)
+	s.g.point(pointing{at: in.Pointer, outside: !inside, pressed: in.Down && !s.last.Down, down: in.Down})
+	keys := typing{held: map[api.Key]bool{}}
+	for _, key := range in.Keys {
+		keys.held[key] = true
+		if !s.g.keys[key] {
+			keys.pressed = append(keys.pressed, key)
+		}
+	}
+	s.g.typed(keys)
+	s.g.step(dt)
+	s.last = in
+}
+
+// Scene returns the name of the current scene.
+func (s *Stage) Scene() string {
+	return strings.TrimSuffix(filepath.Base(s.g.current.file), ".toml")
+}
+
+// Entities returns everything that is there, also what is hidden: first that of
+// the current scene, then that of the global one.
+func (s *Stage) Entities() []api.Entity {
+	return s.g.all(func(*scene.Entity) bool { return true })
+}
+
+// Shown says if an entity is there and neither hidden nor in something hidden.
+func (s *Stage) Shown(id string) bool {
+	e := s.g.Entity(id)
+	return e != nil && !e.IsHidden()
+}
+
+// OnScreen returns where an entity is on the game's screen, in pixels.
+func (s *Stage) OnScreen(id string) (at api.Vec2, ok bool) {
+	e := s.g.Entity(id)
+	if e == nil {
+		return at, false
+	}
+	s.g.arrange()
+	return s.g.Look(e).Apply(api.Vec2{}), true
+}
+
+// Field puts a field of a script on an entity, as it is now, in what target
+// points to.
+func (s *Stage) Field(id, field string, target any) error {
+	e := s.g.Entity(id)
+	if e == nil {
+		return fmt.Errorf("there is no entity %s", id)
+	}
+	for _, c := range e.Components {
+		if _, ok := c.Data.(*scene.Script); !ok {
+			continue
+		}
+		fields, err := s.g.ScriptFields(c)
+		if err != nil {
+			return err
+		}
+		for _, f := range fields {
+			if f.Name == field {
+				return value.Into(f.Value, target)
+			}
+		}
+	}
+	return fmt.Errorf("no script on %s has a field %s", e, field)
+}
+
+// SetField changes a field of a script on an entity.
+func (s *Stage) SetField(id, field string, to any) error {
+	e := s.g.Entity(id)
+	if e == nil {
+		return fmt.Errorf("there is no entity %s", id)
+	}
+	v, err := value.Of(to)
+	if err != nil {
+		return err
+	}
+	for i, c := range e.Components {
+		if _, ok := c.Data.(*scene.Script); !ok {
+			continue
+		}
+		fields, err := s.g.ScriptFields(c)
+		if err != nil {
+			return err
+		}
+		for _, f := range fields {
+			if f.Name == field {
+				return s.g.setScriptField(s.g.worldOf(id), scene.SetField{Entity: id, Component: i, Field: field, Value: v})
+			}
+		}
+	}
+	return fmt.Errorf("no script on %s has a field %s", e, field)
+}
+
+// Problem says what is wrong with the scripts now, or nothing.
+func (s *Stage) Problem() string { return s.g.ScriptProblem() }
+
+// Picture draws the game's screen. It only works while Ebitengine runs, and in
+// its loop.
+func (s *Stage) Picture() (*image.RGBA, error) {
+	size := s.g.screen()
+	if size.X <= 0 || size.Y <= 0 {
+		return nil, errors.New("the game has no size")
+	}
+	target := ebiten.NewImage(size.X, size.Y)
+	defer target.Deallocate()
+	s.g.render(target, image.Rectangle{Max: size}, api.Vec2{})
+	picture := image.NewRGBA(image.Rectangle{Max: size})
+	target.ReadPixels(picture.Pix)
+	return picture, nil
+}
+
+// Updates is how many updates a number of seconds takes.
+func Updates(seconds float64) int { return int(math.Ceil(seconds*float64(ebiten.DefaultTPS) - 1e-9)) }

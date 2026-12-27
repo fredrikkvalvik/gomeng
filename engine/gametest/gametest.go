@@ -1,0 +1,236 @@
+// Package gametest plays a game from a Go test, without a window. The test is in
+// the game's own directory, next to its main.go:
+//
+//	func TestJump(t *testing.T) {
+//		g := gametest.Start(t, config)
+//		g.Press(script.KeySpace)
+//		g.Wait(0.2)
+//		assert.Less(t, g.Find("Hero").Position().Y, 100.0)
+//	}
+//
+// With the build tag dev the scripts are interpreted, and without it compiled.
+package gametest
+
+import (
+	"bytes"
+	"image"
+	"image/png"
+	"log/slog"
+	"os"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/fredrikkvalvik/gomeng/engine"
+	"github.com/fredrikkvalvik/gomeng/engine/script"
+)
+
+// Game is a game that is being tested. Time only passes when a method says so.
+type Game struct {
+	t     testing.TB
+	stage *engine.Stage
+	input engine.Input
+	logs  bytes.Buffer
+}
+
+// loaded is the game of the last test. Loading scripts takes a while in a dev
+// build, so the tests of a game share them.
+var loaded struct {
+	stage *engine.Stage
+	dir   string
+}
+
+// Start starts a game from its beginning. It saves in a new directory, so tests
+// neither see nor change the player's own games. Tests that use it cannot run in
+// parallel.
+func Start(t testing.TB, config engine.Config) *Game {
+	t.Helper()
+	return StartAt(t, config, "")
+}
+
+// StartAt is like Start, but from another scene, by the name of its file without
+// .toml.
+func StartAt(t testing.TB, config engine.Config, scene string) *Game {
+	t.Helper()
+	dir, err := os.Getwd()
+	check(t, err)
+	if loaded.stage == nil || loaded.dir != dir {
+		stage, err := engine.NewStage(config)
+		check(t, err)
+		loaded.stage, loaded.dir = stage, dir
+	}
+	g := &Game{t: t, stage: loaded.stage, input: engine.Input{Pointer: script.Vec2{X: -1, Y: -1}}}
+	old := slog.Default()
+	t.Cleanup(func() { slog.SetDefault(old) })
+	slog.SetDefault(slog.New(slog.NewTextHandler(&g.logs, nil)))
+	check(t, g.stage.Restart(scene, t.TempDir()))
+	return g
+}
+
+func check(t testing.TB, err error) {
+	t.Helper()
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
+// Logs returns what the game has logged so far. It is empty if nothing went
+// wrong, unless a script logs something itself.
+func (g *Game) Logs() string { return g.logs.String() }
+
+// Step lets one update pass, a sixtieth of a second.
+func (g *Game) Step() { g.stage.Step(1./60, g.input) }
+
+// Wait lets some seconds pass.
+func (g *Game) Wait(seconds float64) {
+	for range engine.Updates(seconds) {
+		g.Step()
+	}
+}
+
+// WaitUntil lets time pass until something is true. After too many seconds, the
+// test fails.
+func (g *Game) WaitUntil(what string, seconds float64, done func() bool) {
+	g.t.Helper()
+	for range engine.Updates(seconds) {
+		if done() {
+			return
+		}
+		g.Step()
+	}
+	if !done() {
+		g.t.Fatalf("after %v seconds, this has not happened: %s\n%s", seconds, what, g.Logs())
+	}
+}
+
+// Hold keeps exactly these keys down from now on, and lets go of others.
+func (g *Game) Hold(keys ...script.Key) { g.input.Keys = slices.Clone(keys) }
+
+// Press presses a key for one update and lets go of it in the next.
+func (g *Game) Press(key script.Key) {
+	held := g.input.Keys
+	g.input.Keys = append(slices.Clone(held), key)
+	g.Step()
+	g.input.Keys = held
+	g.Step()
+}
+
+// MoveTo moves the mouse to a place on the game's screen, in pixels.
+func (g *Game) MoveTo(at script.Vec2) {
+	g.input.Pointer = at
+	g.Step()
+}
+
+// ClickAt clicks a place on the game's screen.
+func (g *Game) ClickAt(at script.Vec2) {
+	g.MoveTo(at)
+	g.input.Down = true
+	g.Step()
+	g.input.Down = false
+	g.Step()
+}
+
+// Click clicks the entity with a name, where it is on the screen. What covers it
+// gets the click instead.
+func (g *Game) Click(name string) {
+	g.t.Helper()
+	g.ClickAt(g.OnScreen(g.Find(name)))
+}
+
+// Drag presses the mouse button at one place, moves to another in a few steps,
+// and lets go.
+func (g *Game) Drag(from, to script.Vec2) {
+	g.MoveTo(from)
+	g.input.Down = true
+	g.Step()
+	const steps = 4
+	for i := 1; i <= steps; i++ {
+		part := float64(i) / steps
+		g.MoveTo(script.Vec2{X: from.X + (to.X-from.X)*part, Y: from.Y + (to.Y-from.Y)*part})
+	}
+	g.input.Down = false
+	g.Step()
+}
+
+// Scene returns the name of the current scene.
+func (g *Game) Scene() string { return g.stage.Scene() }
+
+// Find returns the first entity with a name. If there is none, the test fails.
+func (g *Game) Find(name string) script.Entity {
+	g.t.Helper()
+	all := g.All(name)
+	if len(all) == 0 {
+		g.t.Fatalf("there is no entity %q in %s\n%s", name, g.Scene(), g.Logs())
+	}
+	return all[0]
+}
+
+// All returns all entities with a name.
+func (g *Game) All(name string) []script.Entity {
+	return g.where(func(e script.Entity) bool { return e.Name() == name })
+}
+
+// Group returns all entities in a group.
+func (g *Game) Group(group string) []script.Entity {
+	return g.where(func(e script.Entity) bool { return e.InGroup(group) })
+}
+
+func (g *Game) where(right func(script.Entity) bool) []script.Entity {
+	return slices.DeleteFunc(g.stage.Entities(), func(e script.Entity) bool { return !right(e) })
+}
+
+// Shown says if an entity with this name can be seen: neither it nor what it
+// moves with is hidden.
+func (g *Game) Shown(name string) bool {
+	return slices.ContainsFunc(g.All(name), func(e script.Entity) bool { return g.stage.Shown(e.ID()) })
+}
+
+// OnScreen returns where an entity is on the game's screen, in pixels.
+func (g *Game) OnScreen(e script.Entity) script.Vec2 {
+	g.t.Helper()
+	at, ok := g.stage.OnScreen(e.ID())
+	if !ok {
+		g.t.Fatalf("%s is gone", e.Name())
+	}
+	return at
+}
+
+// Field puts an exported field of a script on an entity in what target points
+// to.
+func (g *Game) Field(e script.Entity, field string, target any) {
+	g.t.Helper()
+	check(g.t, g.stage.Field(e.ID(), field, target))
+}
+
+// SetField changes an exported field of a script on an entity.
+func (g *Game) SetField(e script.Entity, field string, to any) {
+	g.t.Helper()
+	check(g.t, g.stage.SetField(e.ID(), field, to))
+}
+
+// Problem says what is wrong with the scripts now, or nothing.
+func (g *Game) Problem() string { return strings.TrimSpace(g.stage.Problem()) }
+
+// Picture returns what the player sees now. The tests need a TestMain that calls
+// Main.
+func (g *Game) Picture() image.Image {
+	g.t.Helper()
+	if !drawing.Load() {
+		g.t.Fatal("pictures need this in the tests of the game: func TestMain(m *testing.M) { gametest.Main(m) }")
+	}
+	var picture image.Image
+	var err error
+	draw(func() { picture, err = g.stage.Picture() })
+	check(g.t, err)
+	return picture
+}
+
+// SavePicture writes what the player sees now to a PNG file, to look at it.
+func (g *Game) SavePicture(path string) {
+	g.t.Helper()
+	picture := g.Picture()
+	file, err := os.Create(path)
+	check(g.t, err)
+	check(g.t, png.Encode(file, picture))
+	check(g.t, file.Close())
+}

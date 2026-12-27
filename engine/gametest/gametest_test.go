@@ -1,0 +1,50 @@
+package gametest_test
+
+import (
+	"image"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+
+	"github.com/fredrikkvalvik/gomeng/engine"
+	"github.com/fredrikkvalvik/gomeng/engine/gametest"
+	"github.com/fredrikkvalvik/gomeng/engine/testdata/world/scripts"
+)
+
+func TestMain(m *testing.M) { gametest.Main(m) }
+
+var config = engine.Config{Width: 200, Height: 100, Scripts: scripts.Host(), Scene: "scenes/main.toml", Global: "scenes/global.toml"}
+
+func TestGame(t *testing.T) {
+	t.Chdir("../testdata/world")
+	g := gametest.Start(t, config)
+	assert.Equal(t, "main", g.Scene())
+	at := g.Find("First").Position()
+	g.Wait(0.5)
+	assert.NotEqual(t, at, g.Find("First").Position())
+	assert.True(t, g.Shown("First"))
+	assert.Empty(t, g.All("nobody"))
+	g.Find("Second").SetHidden(true)
+	assert.False(t, g.Shown("Child"), "it is in something hidden")
+	g.Find("Second").JoinGroup("late")
+	assert.Len(t, g.Group("late"), 1)
+
+	g = gametest.Start(t, config)
+	assert.Equal(t, at, g.Find("First").Position(), "it starts over")
+	assert.True(t, g.Shown("Child"))
+	g.SetField(g.Find("First"), "Do", "switch other")
+	var do string
+	g.Field(g.Find("First"), "Do", &do)
+	assert.Equal(t, "switch other", do)
+	g.WaitUntil("the next scene", 1, func() bool { return g.Scene() == "other" })
+	assert.Empty(t, g.Problem())
+	assert.Empty(t, g.Logs())
+
+	assert.Equal(t, "other", gametest.StartAt(t, config, "other").Scene())
+}
+
+func TestPicture(t *testing.T) {
+	t.Chdir("../testdata/world")
+	picture := gametest.Start(t, config).Picture()
+	assert.Equal(t, image.Rect(0, 0, 200, 100), picture.Bounds())
+}
