@@ -18,11 +18,14 @@ How the code works now. The reasons are in [decisions.md](decisions.md).
 | `engine/editorlink` | The game's side of the connection to the editor | `api`, `scene`, `protocol` |
 | `engine` | What a game's `main` imports: window, loop, images, drawing, text, layout, the camera, the mouse, sound, saved games, pictures for the editor | all of the above, Ebitengine |
 | `engine/gametest` | Plays a game from a Go test, without a window | `engine`, `engine/script`, Ebitengine |
+| `packages/collision` | What touches what, who is near, and moving with walls | `engine/script` |
 | `editor/session` | The editor without its window: runs the game, holds the scene | `api`, `value`, `scene`, `filewatch`, `protocol` |
 | `editor/ui` | The editor's window | `editor/session`, `api`, `value`, `scene`, `protocol`, FluidUI |
-| `examples/*` | Sample games, laid out like real ones | `engine`, `engine/api`, `engine/script`, and `engine/gametest` in tests |
+| `examples/*` | Sample games, laid out like real ones | `engine`, `engine/api`, `engine/script`, `packages/*`, and `engine/gametest` in tests |
 
 Imports only go down these layers. `editor/` is a Go module of its own, so games do not depend on Wails; it uses the engine next to it through a `replace`. Only `editor/ui` knows FluidUI. Only `engine/scripting` knows Yaegi, only `engine/scene` knows TOML, and only `engine` and `engine/gametest` know Ebitengine. `scene` and `scripting` do not know each other; `engine` connects them.
+
+What is in `packages/` is optional. Scripts import it, `engine` never does, and it uses nothing that a game's own package could not. In a dev build it is interpreted like the scripts. With 300 things, `collision` then takes 0.8 ms to fill a `Space`, 0.2 ms for one `Within` and 5 ms to ask for each of them what it touches; compiled, all of it is below 0.1 ms.
 
 `gametest` is made of `engine.Stage`, a game that only goes on when it is told to. The tests of one game share its loaded scripts, because loading them takes half a second in a dev build. Pictures need Ebitengine's loop on the main thread, so `gametest.Main` runs one with a hidden window, and the tests hand it what draws.
 
