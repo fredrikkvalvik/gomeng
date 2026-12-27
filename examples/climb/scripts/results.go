@@ -7,22 +7,40 @@ import (
 )
 
 func init() {
-	script.Register(func() script.Script { return &Results{} })
+	script.Register(func() script.Script { return &Results{Moment: 0.4} })
 }
 
 // bestTime is the name of a stored number of seconds.
 const bestTime = "best-time"
 
-// Results shows how the run went when it is over.
-type Results struct{ Won bool }
+// Results shows how the run went when it is over. Its buttons can be pressed after
+// a moment: Space presses them too, and the player may still want to jump.
+type Results struct {
+	Won    bool
+	Moment float64 // in seconds
+}
 
 func (r *Results) ScriptName() string { return "Results" }
 
 func (r *Results) Handlers() []script.Handler {
-	return []script.Handler{script.On(r.Show), script.On(r.Press), script.On(r.Type)}
+	return []script.Handler{script.On(r.Show), script.On(r.Press), script.On(r.Allow)}
 }
 
-func (r *Results) Start(ctx script.Context) { ctx.Announce(RunAsked{}) }
+func (r *Results) Start(ctx script.Context) {
+	ctx.Announce(RunAsked{})
+	r.enable(ctx, false)
+	ctx.After(r.Moment, ButtonsDue{})
+}
+
+func (r *Results) Allow(ctx script.Context, due ButtonsDue) { r.enable(ctx, true) }
+
+func (r *Results) enable(ctx script.Context, enabled bool) {
+	for _, name := range []string{"Play again", "Main menu"} {
+		if button, ok := ctx.Child(name); ok {
+			button.SetDisabled(!enabled)
+		}
+	}
+}
 
 func (r *Results) Update(ctx script.Context, dt float64) {}
 
@@ -51,11 +69,5 @@ func (r *Results) Press(ctx script.Context, pressed script.Pressed) {
 		ctx.Announce(RunBegun{})
 	case "Main menu":
 		ctx.Announce(SceneAsked{Name: "menu"})
-	}
-}
-
-func (r *Results) Type(ctx script.Context, pressed script.KeyPressed) {
-	if pressed.Key == script.KeyEnter {
-		r.Press(ctx, script.Pressed{Button: "Play again"})
 	}
 }

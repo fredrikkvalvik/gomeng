@@ -56,6 +56,10 @@ padding = 10.0
 align = "center"
 
 [[entity.component]]
+type = "Menu"
+letters = true
+
+[[entity.component]]
 type = "Script"
 name = "Results"
 fields = { Won = true }

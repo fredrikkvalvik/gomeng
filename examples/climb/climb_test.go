@@ -678,6 +678,15 @@ func TestDyingAndSaving(t *testing.T) {
 	assert.Equal(t, before, c.run().Seconds)
 	c.tick("Escape")
 	assert.False(t, c.Shown("Pause menu"))
+	c.waits(0.1)
+	c.tick("Escape")
+	height := c.at().Y
+	c.tick("Space")
+	assert.False(t, c.Shown("Pause menu"))
+	for range 10 {
+		c.tick("Space")
+		assert.Equal(t, height, c.at().Y, "Space has pressed Resume, and is no jump")
+	}
 	c.runs(84)
 	c.tick("Escape")
 	c.Click("Main menu")
@@ -701,7 +710,11 @@ func TestDyingAndSaving(t *testing.T) {
 	pit()
 	c.enters("over")
 	assert.Equal(t, "Deaths: 5", c.words("Deaths"))
-	c.Click("Play again")
+	c.tick("Space")
+	assert.Empty(t, c.Selected(), "that was meant as a jump")
+	c.waits(0.5)
+	assert.Equal(t, "Play again", c.Selected())
+	c.tick("Space")
 	c.enters("level1")
 	run = c.run()
 	assert.Equal(t, 5, run.Lives)

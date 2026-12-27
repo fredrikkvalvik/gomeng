@@ -72,3 +72,6 @@ type LeaveDue struct{}
 
 // FadeDue is when a banner has been read.
 type FadeDue struct{}
+
+// ButtonsDue is when the buttons of the results can be pressed.
+type ButtonsDue struct{}
