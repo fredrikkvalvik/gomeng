@@ -148,6 +148,10 @@ func (a *arranger) stack(children []*scene.Entity, s *scene.Stack) api.Vec2 {
 	}
 	length, width = length+2*s.Padding, width+2*s.Padding
 	at := -length/2 + s.Padding
+	from := api.Vec2{X: -width / 2, Y: -length / 2}
+	if row {
+		from = api.Vec2{X: -length / 2, Y: -width / 2}
+	}
 	for _, i := range items {
 		across := -i.across / 2
 		switch s.Align {
@@ -160,7 +164,7 @@ func (a *arranger) stack(children []*scene.Entity, s *scene.Stack) api.Vec2 {
 		if row {
 			corner = api.Vec2{X: at, Y: across}
 		}
-		a.put(i.entity, i.box, corner)
+		a.put(i.entity, i.box, from, corner)
 		at += i.along + s.Gap
 	}
 	if row {
@@ -180,7 +184,7 @@ func (a *arranger) anchor(e *scene.Entity, anchor *scene.Anchor) {
 	}
 	b := a.inParent(e).Rect
 	x, y := sideOf(anchor.Side)
-	a.put(e, b, api.Vec2{
+	a.put(e, b, in.Min, api.Vec2{
 		X: in.Min.X + x*(in.Max.X-in.Min.X-b.Max.X+b.Min.X) + anchor.Offset.X,
 		Y: in.Min.Y + y*(in.Max.Y-in.Min.Y-b.Max.Y+b.Min.Y) + anchor.Offset.Y,
 	})
@@ -197,11 +201,15 @@ func sideOf(side string) (x, y float64) {
 	return 0.5, 0.5
 }
 
-// put moves an entity so that the corner of its box is at a place, on a whole
-// pixel.
-func (a *arranger) put(e *scene.Entity, b scene.Rect, corner api.Vec2) {
+// put moves an entity so that the corner of its box is at a place, a whole number
+// of pixels from the corner of what it is in. That corner is itself between two
+// pixels if the size is odd, because a parent's position is its middle.
+func (a *arranger) put(e *scene.Entity, b scene.Rect, from, corner api.Vec2) {
 	unit := a.game.unit(e)
-	e.Transform.Position = api.Vec2{X: (whole(corner.X) - b.Min.X) / unit, Y: (whole(corner.Y) - b.Min.Y) / unit}
+	e.Transform.Position = api.Vec2{
+		X: (from.X + whole(corner.X-from.X) - b.Min.X) / unit,
+		Y: (from.Y + whole(corner.Y-from.Y) - b.Min.Y) / unit,
+	}
 }
 
 // whole rounds to a whole pixel, always the same way for halves.

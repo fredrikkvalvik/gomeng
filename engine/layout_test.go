@@ -119,6 +119,14 @@ func TestAnchor(t *testing.T) {
 	assert.Same(t, h.g.Entity("close"), h.g.At(api.Vec2{X: 190, Y: 60}))
 }
 
+func TestAnchorInAnOddSize(t *testing.T) {
+	h := newHand(t,
+		part(t, "bar", "", panel(62, 7)),
+		part(t, "fill", "bar", panel(60, 5), &scene.Anchor{Side: "left", Offset: api.Vec2{X: 1}}),
+	)
+	assert.Equal(t, []api.Vec2{{}}, h.places("fill"), "one pixel of the bar is left on every side")
+}
+
 func TestHidden(t *testing.T) {
 	h := newHand(t, touchable("a", "Feeler", 50, 50), part(t, "child", "a", panel(10, 10)))
 	h.moves(50, 50)
