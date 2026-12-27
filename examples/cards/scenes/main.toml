@@ -360,8 +360,11 @@ color = "#181425a0"
 border = ""
 
 [[entity.component]]
-type = "Area"
-size = [0.0, 0.0]
+type = "Window"
+
+[[entity.component]]
+type = "Menu"
+letters = false
 
 [[entity.component]]
 type = "Script"
@@ -581,11 +584,14 @@ color = "#181425a0"
 border = ""
 
 [[entity.component]]
-type = "Area"
-size = [0.0, 0.0]
+type = "Realtime"
 
 [[entity.component]]
-type = "Realtime"
+type = "Window"
+
+[[entity.component]]
+type = "Menu"
+letters = false
 
 [[entity.component]]
 type = "Script"

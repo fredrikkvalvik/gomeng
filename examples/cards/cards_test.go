@@ -187,3 +187,31 @@ func TestTheRoadStaysOpen(t *testing.T) {
 	assert.Equal(t, "Cannon", built(field))
 	p.fine()
 }
+
+func TestMenusWithTheKeyboard(t *testing.T) {
+	p := newPlayer(t, "menu")
+	assert.Equal(t, "Play", p.Selected(), "there is nothing to continue")
+	p.Press("ArrowDown")
+	p.Press("Enter")
+	assert.True(t, p.Shown("Help"))
+	p.Press("Space")
+	assert.False(t, p.Shown("Help"))
+	assert.Equal(t, "How to play", p.Selected(), "it is where the player was")
+	p.Press("ArrowUp")
+	p.Press("Enter")
+	require.Equal(t, "main", p.Scene())
+	p.Wait(0.5)
+
+	p.Press("Escape")
+	assert.True(t, p.Shown("Pause menu"))
+	assert.Equal(t, "Resume", p.Selected())
+	p.MoveTo(p.OnScreen(p.Find("Pause menu")))
+	p.MoveTo(p.OnScreen(p.Find("Main menu")))
+	assert.Equal(t, "Main menu", p.Selected())
+	p.Press("Tab")
+	assert.Equal(t, "Resume", p.Selected(), "the mouse lies still")
+	p.Press("Enter")
+	assert.False(t, p.Shown("Pause menu"))
+	assert.Equal(t, 1., p.Speed())
+	p.fine()
+}

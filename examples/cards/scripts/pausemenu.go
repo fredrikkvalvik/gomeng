@@ -15,7 +15,7 @@ func (p *PauseMenu) ScriptName() string { return "PauseMenu" }
 func (p *PauseMenu) Update(ctx script.Context, dt float64) {}
 
 func (p *PauseMenu) Handlers() []script.Handler {
-	return []script.Handler{script.On(p.Open), script.On(p.Press)}
+	return []script.Handler{script.On(p.Open), script.On(p.Type), script.On(p.Press)}
 }
 
 func (p *PauseMenu) Open(ctx script.Context, asked PauseAsked) {
@@ -23,15 +23,26 @@ func (p *PauseMenu) Open(ctx script.Context, asked PauseAsked) {
 	open(ctx)
 }
 
+// Type opens and closes the menu with Escape.
+func (p *PauseMenu) Type(ctx script.Context, pressed script.KeyPressed) {
+	switch {
+	case pressed.Key != script.KeyEscape:
+	case ctx.Hidden():
+		p.Open(ctx, PauseAsked{})
+	default:
+		p.close(ctx)
+	}
+}
+
 func (p *PauseMenu) Press(ctx script.Context, pressed script.Pressed) {
-	switch pressed.Button {
-	case "Resume":
-		ctx.SetSpeed(1)
-		ctx.SetHidden(true)
-	case "Main menu":
-		ctx.SetSpeed(1) // or the saved game would begin with a pause
-		ctx.SetHidden(true)
+	p.close(ctx) // or the saved game would begin with a pause
+	if pressed.Button == "Main menu" {
 		ctx.SaveGame(savedRun)
 		ctx.SwitchScene("menu")
 	}
+}
+
+func (p *PauseMenu) close(ctx script.Context) {
+	ctx.SetSpeed(1)
+	ctx.SetHidden(true)
 }
