@@ -862,6 +862,9 @@ Both take the name of an example, as in `mise run dev waves`.
 | `waves` | A small game: templates, messages, timers, going faster, and going from scene to scene |
 | `cards` | A hand of cards in pixel art: text, a camera, dragging, menus, windows, animations, music, a map with goblins that find their way, and saving |
 | `family` | Entities with parents, each moving in its own circle. Drag the parent, and the others follow. |
+| `defense` | A whole game: a tower defense with a deck of cards. Win by surviving six waves. |
+| `quest` | A whole game: a small RPG with people to talk to, items and fights in turns |
+| `climb` | A whole game: a platformer with three levels, played with the keyboard |
 | `crowd` | A thousand entities with a script each. Change `Count` on **Crowd** to try more. |
 
 Each is a folder in `examples`.

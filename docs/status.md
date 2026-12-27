@@ -42,7 +42,9 @@ Milestone 6, genre features, had five parts with a plan each:
 - Sound is tried on macOS only. On Linux it needs PulseAudio or ALSA when the game runs, but nothing extra to build it.
 - A `Theme` in the global scene has nothing to show it while that scene is open, because it then runs alone.
 - While the global scene is open in the editor, it runs alone.
-- `Find` and `Entity` look through all entities, so scripts should not call them hundreds of times in one update.
+- `Find`, `FindAll`, `Child` and `Entity` look through all entities, so scripts should not call them hundreds of times in one update.
+- Two examples cannot have scripts with the same name, because the tests of `engine` have all of them in one program. The scripts of the proof games therefore begin with the name of their game.
+- `mise run check:full` takes about a minute, mostly for playing the proof games with interpreted scripts, one after the other.
 - Nothing stops a template from getting a second entity at the top. Then `Spawn` fails, and the log says why.
 - An endless loop in a script hangs a release build. Only the interpreter can stop one.
 - New defaults for exported fields do not show after a reload, because live values are kept.
