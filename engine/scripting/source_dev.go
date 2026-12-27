@@ -6,14 +6,13 @@ import (
 	"context"
 	"fmt"
 	"os/exec"
-	"path/filepath"
 	"strings"
 
 	"github.com/fredrikkvalvik/gomeng/engine/filewatch"
 )
 
-// interpretedSource interprets the scripts directory of a game, and again
-// each time a file in it changes. Loading happens in the background, so the
+// interpretedSource interprets the scripts of a game and the packages of the
+// game that they import, and again each time one of their files changes. Loading happens in the background, so the
 // game keeps running meanwhile.
 type interpretedSource struct {
 	dir     string // the game's directory, with scripts/ in it
@@ -39,7 +38,7 @@ func (s *interpretedSource) load() (Host, error) {
 	}
 	s.pkg = strings.TrimSpace(string(out))
 
-	files := filewatch.New(filepath.Join(s.dir, "scripts"))
+	files := s.files()
 	host, err := s.interpret()
 	if err != nil {
 		return nil, err
@@ -60,9 +59,15 @@ func (s *interpretedSource) poll() (Host, error) {
 	}
 }
 
+// files watches everything that is interpreted, from how it is now.
+func (s *interpretedSource) files() *filewatch.Watcher {
+	return filewatch.New(filewatch.ScriptDirs(context.Background(), s.dir)...)
+}
+
 // watch reloads after every change, for as long as the game runs.
 func (s *interpretedSource) watch(files *filewatch.Watcher) {
 	for files.Wait(context.Background()) {
+		files = s.files() // the scripts may import something else now
 		host, err := s.interpret()
 		s.results <- loadResult{host, err}
 	}

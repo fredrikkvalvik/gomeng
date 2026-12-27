@@ -19,9 +19,19 @@ import (
 	"github.com/fredrikkvalvik/gomeng/engine/scripting"
 )
 
+const steps = `package steps
+
+// Height is how high the walker walks.
+const Height = 1
+`
+
 const walker = `package scripts
 
-import "github.com/fredrikkvalvik/gomeng/engine/script"
+import (
+	"github.com/fredrikkvalvik/gomeng/engine/script"
+
+	"mygame/steps"
+)
 
 func Host() *script.Host { return script.NewHost() }
 
@@ -33,7 +43,7 @@ func (w *Walker) ScriptName() string { return "Walker" }
 
 func (w *Walker) Update(ctx script.Context, dt float64) {
 	w.steps++
-	ctx.SetPosition(script.Vec2{X: float64(w.steps), Y: 1})
+	ctx.SetPosition(script.Vec2{X: float64(w.steps), Y: steps.Height})
 }
 
 func (w *Walker) SaveState() ([]byte, error)  { return script.Encode(w.steps) }
@@ -58,6 +68,7 @@ func TestReloadOnSave(t *testing.T) {
 	write("go.sum", string(sums))
 	write("go.mod", "module mygame\n\ngo 1.27\n\nrequire github.com/fredrikkvalvik/gomeng v0.0.0\n\nreplace github.com/fredrikkvalvik/gomeng => "+abs+"\n")
 	write("scripts/walker.go", walker)
+	write("steps/steps.go", steps)
 	tidy := exec.Command("go", "mod", "tidy")
 	tidy.Dir = dir
 	out, err := tidy.CombinedOutput()
@@ -80,7 +91,7 @@ func TestReloadOnSave(t *testing.T) {
 
 	// A good edit takes effect and the private state survives.
 	before := e.pos
-	write("scripts/walker.go", strings.Replace(walker, "Y: 1}", "Y: 2}", 1))
+	write("scripts/walker.go", strings.Replace(walker, "Y: steps.Height}", "Y: 1 + steps.Height}", 1))
 	runUntil("good edit", func() bool { return e.pos.Y == 2 })
 	assert.Greater(t, e.pos.X, before.X, "state was lost")
 
@@ -89,7 +100,7 @@ func TestReloadOnSave(t *testing.T) {
 	defer slog.SetDefault(slog.Default())
 	slog.SetDefault(slog.New(slog.NewTextHandler(&logs, nil)))
 	write("scripts/walker.go", walker+"\nfunc broken( {")
-	runUntil("broken edit", func() bool { return strings.Contains(logs.String(), "walker.go:21") })
+	runUntil("broken edit", func() bool { return strings.Contains(logs.String(), "walker.go:25") })
 	at := e.pos.X
 	m.Update(steady(0.016), nobodyNew)
 	assert.Equal(t, api.Vec2{X: at + 1, Y: 2}, e.pos, "the old script is not running")
@@ -100,7 +111,13 @@ func TestReloadOnSave(t *testing.T) {
 	runUntil("panicking edit", stopped)
 	at = e.pos.X
 	e.pos = api.Vec2{}
-	write("scripts/walker.go", strings.Replace(walker, "Y: 1}", "Y: 3}", 1))
+	write("scripts/walker.go", strings.Replace(walker, "Y: steps.Height}", "Y: 2 + steps.Height}", 1))
 	runUntil("fixed edit", func() bool { return e.pos.Y == 3 })
+	assert.Greater(t, e.pos.X, at, "state was lost")
+
+	// So does an edit to another package of the game.
+	at = e.pos.X
+	write("steps/steps.go", strings.Replace(steps, "= 1", "= 5", 1))
+	runUntil("edit of a package", func() bool { return e.pos.Y == 7 })
 	assert.Greater(t, e.pos.X, at, "state was lost")
 }

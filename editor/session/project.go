@@ -9,6 +9,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/fredrikkvalvik/gomeng/engine/filewatch"
@@ -66,8 +67,8 @@ func (p *project) build(ctx context.Context) (changed func(context.Context) bool
 }
 
 // watch starts from what the compiled code looks like now. That is the code of the
-// game and of modules it replaces with a local copy, but not the scripts:
-// those the game reloads itself.
+// game and of modules it replaces with a local copy, but not the scripts and what
+// they import from the game: those the game reloads itself.
 func (p *project) watch(ctx context.Context) *filewatch.Watcher {
 	const local = `{{with .Module}}{{if or .Main .Replace}}{{$.Dir}}{{end}}{{end}}`
 	list := exec.CommandContext(ctx, "go", "list", "-e", "-deps", "-tags", "dev", "-f", local, ".")
@@ -79,11 +80,12 @@ func (p *project) watch(ctx context.Context) *filewatch.Watcher {
 		}
 		return filewatch.New(p.code...) // the build says what is wrong
 	}
-	// Packages from elsewhere give empty lines. The game itself comes last.
+	// Packages from elsewhere give empty lines.
+	interpreted := filewatch.ScriptDirs(ctx, p.dir)
 	dirs := strings.FieldsFunc(string(out), func(r rune) bool { return r == '\n' })
 	p.code = nil
 	for _, dir := range dirs {
-		if dir != filepath.Join(dirs[len(dirs)-1], "scripts") {
+		if !slices.Contains(interpreted, dir) {
 			p.code = append(p.code, dir)
 		}
 	}
