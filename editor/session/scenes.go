@@ -24,10 +24,10 @@ func (s *Session) OpenScene(name string) (err error) {
 			return
 		}
 		path := s.fileOf(name)
-		if path == s.file.path {
+		if path == s.scene.path {
 			return
 		}
-		var opened *openedScene
+		var opened *sceneDocument
 		if opened, err = openScene(path); err != nil {
 			return
 		}

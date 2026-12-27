@@ -19,22 +19,26 @@ const fileInterval = 250 * time.Millisecond
 // made to the scene file.
 var ErrChangedOnDisk = errors.New("the scene file has changed on disk")
 
-// sceneFile is where the scene is stored.
-type sceneFile struct {
-	path string
-	disk []byte // the contents as last read or written
-	// saved is the scene of that time, encoded. It differs from disk if someone
-	// wrote the file by hand.
-	saved []byte
+// sceneDocument is a scene with its file.
+type sceneDocument struct {
+	*scene.Scene
+	file
 }
 
-// openedScene is a scene fresh from its file.
-type openedScene struct {
-	scene *scene.Scene
-	file  sceneFile
+// sceneEdit is an edit to a scene.
+type sceneEdit struct {
+	doc  *sceneDocument
+	edit scene.Edit
 }
 
-func openScene(path string) (*openedScene, error) {
+func (e sceneEdit) document() document { return e.doc }
+
+func (e sceneEdit) apply() (undo documentEdit, err error) {
+	back, err := e.doc.Apply(e.edit)
+	return sceneEdit{e.doc, back}, err
+}
+
+func openScene(path string) (*sceneDocument, error) {
 	data, err := os.ReadFile(path)
 	if err != nil {
 		return nil, fmt.Errorf("open scene: %w", err)
@@ -47,22 +51,14 @@ func openScene(path string) (*openedScene, error) {
 	if err != nil {
 		return nil, fmt.Errorf("open scene %s: %w", path, err)
 	}
-	return &openedScene{scene: loaded, file: sceneFile{path: path, disk: data, saved: saved}}, nil
+	return &sceneDocument{Scene: loaded, file: file{path: path, disk: data, saved: saved}}, nil
 }
 
-// use replaces the editor's scene. The history was about the old one, so it
-// ends. Call it with mu held.
-func (s *Session) use(opened *openedScene) {
-	s.scene, s.file, s.unsaved = opened.scene, opened.file, false
-	s.past, s.future, s.changes, s.live = nil, nil, nil, nil
-	s.problems.edit, s.problems.file = "", ""
-}
-
-// compareWithFile finds out if there are unsaved edits. Call it with mu held
-// after every edit.
-func (s *Session) compareWithFile() {
-	now, err := s.scene.Encode()
-	s.unsaved = err != nil || !bytes.Equal(now, s.file.saved)
+// use replaces the editor's scene. Call it with mu held.
+func (s *Session) use(opened *sceneDocument) {
+	s.forgetEdits(s.scene)
+	s.scene, s.changes, s.live = opened, nil, nil
+	s.problems.edit = ""
 }
 
 // Save writes the scene to its file. If something else has changed the file, it
@@ -73,8 +69,8 @@ func (s *Session) Save(replace bool) (err error) {
 			err = errors.New("there is no scene to save yet")
 			return
 		}
-		disk, readErr := os.ReadFile(s.file.path)
-		if !replace && readErr == nil && !bytes.Equal(disk, s.file.disk) {
+		disk, readErr := os.ReadFile(s.scene.path)
+		if !replace && readErr == nil && !bytes.Equal(disk, s.scene.disk) {
 			err = ErrChangedOnDisk
 			return
 		}
@@ -82,12 +78,12 @@ func (s *Session) Save(replace bool) (err error) {
 		if data, err = s.scene.Encode(); err != nil {
 			return
 		}
-		if err = os.WriteFile(s.file.path, data, 0o644); err != nil {
+		if err = os.WriteFile(s.scene.path, data, 0o644); err != nil {
 			err = fmt.Errorf("save scene: %w", err)
 			return
 		}
-		s.file.disk, s.file.saved, s.unsaved = data, data, false
-		s.problems.file = ""
+		s.scene.disk, s.scene.saved, s.scene.unsaved = data, data, false
+		s.scene.problem = ""
 	})
 	return err
 }
@@ -98,8 +94,8 @@ func (s *Session) Revert() (err error) {
 		if s.scene == nil {
 			return
 		}
-		var opened *openedScene
-		if opened, err = openScene(s.file.path); err == nil {
+		var opened *sceneDocument
+		if opened, err = openScene(s.scene.path); err == nil {
 			s.use(opened)
 			s.loadScene()
 		}
@@ -131,30 +127,30 @@ func (s *Session) fileNeedsAttention() bool {
 	if s.scene == nil {
 		return false
 	}
-	disk, err := os.ReadFile(s.file.path)
+	disk, err := os.ReadFile(s.scene.path)
 	// Programs may replace a file by removing it first, so a missing one is no
 	// news.
-	return err == nil && (s.problems.file != "" || !bytes.Equal(disk, s.file.disk))
+	return err == nil && (s.scene.problem != "" || !bytes.Equal(disk, s.scene.disk))
 }
 
 // compareWithDisk takes over a changed scene file, or says why not. Call it
 // with mu held.
 func (s *Session) compareWithDisk() {
-	disk, err := os.ReadFile(s.file.path)
+	disk, err := os.ReadFile(s.scene.path)
 	if err != nil {
 		return
 	}
-	if bytes.Equal(disk, s.file.disk) {
-		s.problems.file = ""
+	if bytes.Equal(disk, s.scene.disk) {
+		s.scene.problem = ""
 		return
 	}
-	if s.unsaved {
-		s.problems.file = fmt.Sprintf("%s has changed on disk, and you have unsaved edits. Save to choose which to keep.", filepath.Base(s.file.path))
+	if s.scene.unsaved {
+		s.scene.problem = fmt.Sprintf("%s has changed on disk, and you have unsaved edits. Save to choose which to keep.", filepath.Base(s.scene.path))
 		return
 	}
-	opened, err := openScene(s.file.path)
+	opened, err := openScene(s.scene.path)
 	if err != nil {
-		s.problems.file = err.Error()
+		s.scene.problem = err.Error()
 		return
 	}
 	s.use(opened)

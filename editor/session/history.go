@@ -12,25 +12,8 @@ import (
 
 var errNotStarted = errors.New("the game has not started yet")
 
-// step is one edit in the history.
-type step struct{ do, undo scene.Edit }
-
-// apply does the step, or undoes it. It returns the edit that did that.
-func (st *step) apply(s *scene.Scene, undoing bool) (edit scene.Edit, err error) {
-	edit, reverse := st.do, &st.undo
-	if undoing {
-		edit, reverse = st.undo, &st.do
-	}
-	back, err := s.Apply(edit)
-	if err != nil {
-		return nil, err
-	}
-	*reverse = back
-	return edit, nil
-}
-
-// change is a step that the running game was told to do or undo. It may still
-// refuse.
+// change is a step in the scene that the running game was told to do or undo. It
+// may still refuse.
 type change struct {
 	id      int // of the message
 	step    *step
@@ -62,7 +45,7 @@ func (s *Session) Preview(edit scene.Edit) {
 // ID.
 func (s *Session) Add(parent string) (id string, err error) {
 	err = s.edit(func(current *scene.Scene) (edit scene.Edit, err error) {
-		if all := current.Entities(); parent == "" && len(all) > 0 && s.isTemplate(s.file.path) {
+		if all := current.Entities(); parent == "" && len(all) > 0 && s.isTemplate(s.scene.path) {
 			parent = rootOf(all[0]).ID()
 		}
 		edit, id = current.NewEntity("Entity", parent)
@@ -101,15 +84,22 @@ func (s *Session) edit(plan func(*scene.Scene) (scene.Edit, error)) (err error) 
 			err = errNotStarted
 			return
 		}
-		st := &step{}
-		if st.do, err = plan(s.scene); err != nil {
-			return
-		}
-		if err = s.take(st, false); err == nil {
-			s.past, s.future = append(s.past, st), nil
+		var edit scene.Edit
+		if edit, err = plan(s.scene.Scene); err == nil {
+			err = s.do(sceneEdit{s.scene, edit})
 		}
 	})
 	return err
+}
+
+// do makes edits as a new step. Call it with mu held.
+func (s *Session) do(edits ...documentEdit) error {
+	st := &step{do: edits}
+	if err := s.take(st, false); err != nil {
+		return err
+	}
+	s.past, s.future = append(s.past, st), nil
+	return nil
 }
 
 // Undo takes back the last edit, if there is one.
@@ -129,34 +119,42 @@ func (s *Session) travel(from, to *[]*step, undoing bool) {
 		return
 	}
 	st := (*from)[last]
-	*from = (*from)[:last]
 	if err := s.take(st, undoing); err != nil {
-		s.problems.edit = err.Error()
+		s.problems.edit = err.Error() // the step stays, for when it is possible
 		return
 	}
-	*to = append(*to, st)
+	*from, *to = (*from)[:last], append(*to, st)
 }
 
-// take does or undoes a step in the scene and tells the game. Call it with mu
-// held.
+// take does or undoes a step and tells the game. Call it with mu held.
 func (s *Session) take(st *step, undoing bool) error {
-	edit, err := st.apply(s.scene, undoing)
-	if err != nil {
+	if err := st.apply(undoing); err != nil {
 		return err
 	}
 	s.problems.edit = ""
-	s.live = withEdit(s.live, edit)
-	s.compareWithFile()
+	for _, e := range st.edits(undoing) {
+		compareWithFile(e.document())
+		switch e := e.(type) {
+		case sceneEdit:
+			s.changeScene(change{step: st, undoing: undoing, edit: e.edit})
+		}
+	}
+	return nil
+}
+
+// changeScene tells the game about an edit to the scene. Call it with mu held.
+func (s *Session) changeScene(c change) {
+	s.live = withEdit(s.live, c.edit)
 	if s.behind {
 		s.loadScene() // this may be the edit that lets the game load it
-		return nil
+		return
 	}
 	if s.game != nil || s.moving {
 		s.lastID++
-		s.changes = append(s.changes, change{id: s.lastID, step: st, undoing: undoing, edit: edit, late: s.moving})
-		s.send(protocol.Change{ID: s.lastID, Edit: edit})
+		c.id, c.late = s.lastID, s.moving
+		s.changes = append(s.changes, c)
+		s.send(protocol.Change{ID: c.id, Edit: c.edit})
 	}
-	return nil
 }
 
 // takeBack makes the scene what it would be without a change that the game
@@ -173,7 +171,7 @@ func (s *Session) takeBack(refused protocol.Refused) {
 	later := slices.Clone(s.changes[at:])
 	s.changes = s.changes[:at]
 	for _, c := range slices.Backward(later) {
-		if _, err := c.step.apply(s.scene, !c.undoing); err != nil {
+		if err := c.step.apply(!c.undoing); err != nil {
 			slog.Error("refused edit not taken back", "error", err)
 			return
 		}
@@ -182,7 +180,7 @@ func (s *Session) takeBack(refused protocol.Refused) {
 		if c.step == bad {
 			continue
 		}
-		if _, err := c.step.apply(s.scene, c.undoing); err != nil {
+		if err := c.step.apply(c.undoing); err != nil {
 			s.forget(c.step)
 			continue
 		}
@@ -190,14 +188,21 @@ func (s *Session) takeBack(refused protocol.Refused) {
 	}
 	s.forget(bad)
 	s.live = nil
-	s.compareWithFile()
+	compareWithFile(s.scene)
 }
 
 // forget removes a step from the history. Call it with mu held.
-func (s *Session) forget(st *step) {
-	isIt := func(other *step) bool { return other == st }
-	s.past = slices.DeleteFunc(s.past, isIt)
-	s.future = slices.DeleteFunc(s.future, isIt)
+func (s *Session) forget(st *step) { s.forgetAll(func(other *step) bool { return other == st }) }
+
+// forgetEdits removes the steps about a document, because it has been replaced.
+// Call it with mu held.
+func (s *Session) forgetEdits(doc document) {
+	s.forgetAll(func(st *step) bool { return st.isAbout(doc) })
+}
+
+func (s *Session) forgetAll(old func(*step) bool) {
+	s.past = slices.DeleteFunc(s.past, old)
+	s.future = slices.DeleteFunc(s.future, old)
 }
 
 // withEdit returns the state as it will be when the game has made the edit, so

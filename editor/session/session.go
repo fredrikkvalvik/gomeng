@@ -81,18 +81,16 @@ type Session struct {
 	building  bool
 	problems  problems
 	playing   bool
-	scene     *scene.Scene // the editor's copy; nil until the first game says where it is
-	starts    string       // the file of the scene that the game starts with
-	scenes    []string     // the names of the files there are
+	scene     *sceneDocument // the editor's copy; nil until the first game says where it is
+	starts    string         // the file of the scene that the game starts with
+	scenes    []string       // the names of the files there are
 	others    protocol.Others
 	templates []string // the names of their files
-	file      sceneFile
-	unsaved   bool
-	past      []*step // what Undo takes back, the last one first
-	future    []*step // what Redo makes again, the last one first
-	game      *game   // nil unless a game is running
-	moving    bool    // a new game is taking over from game
-	selected  string  // an entity ID
+	past      []*step  // what Undo takes back, the last one first
+	future    []*step  // what Redo makes again, the last one first
+	game      *game    // nil unless a game is running
+	moving    bool     // a new game is taking over from game
+	selected  string   // an entity ID
 	live      *protocol.EntityState
 	reload    bool     // the game that takes over must load the scene again
 	behind    bool     // game could not load the scene, so it still has the one before
@@ -105,12 +103,12 @@ type Session struct {
 	data      gameData
 }
 
-// problems are kept apart, because each is solved in its own way.
+// problems are kept apart, because each is solved in its own way. Those of files
+// are with the document.
 type problems struct {
 	game    string // it does not build or has crashed
 	scripts string // the game says when this changes
 	edit    string // the last edit was refused
-	file    string // the scene file has changed and cannot be loaded
 	data    string // files cannot be read, or something in them does not fit
 }
 
@@ -174,7 +172,7 @@ func (s *Session) Stop() {
 // loadScene makes the running game start over with the editor's scene. Call it
 // with mu held.
 func (s *Session) loadScene() {
-	state, err := s.startOf(s.scene, s.file.path)
+	state, err := s.startOf(s.scene)
 	if err != nil {
 		s.problems.edit = err.Error()
 		return
@@ -185,7 +183,8 @@ func (s *Session) loadScene() {
 }
 
 // startOf returns the state of a game that begins with a scene of the editor.
-func (s *Session) startOf(edited *scene.Scene, path string) (state scene.GameState, err error) {
+func (s *Session) startOf(edited *sceneDocument) (state scene.GameState, err error) {
+	path := edited.path
 	if relative, err := filepath.Rel(s.dir, path); err == nil {
 		path = relative
 	}
@@ -269,7 +268,7 @@ func (s *Session) cycle(ctx context.Context, current *game) *game {
 				s.phase, s.playing, s.game, s.live = Stopped, false, nil, nil
 				s.others = protocol.Others{}
 				s.changes = nil
-				s.problems = problems{game: textOf(current.err), file: s.problems.file, data: s.problems.data}
+				s.problems = problems{game: textOf(current.err), data: s.problems.data}
 			})
 			current = nil
 		case <-codeChanged:
@@ -394,24 +393,24 @@ func (s *Session) pathOf(path string) string {
 // openIfNew opens the scene a game starts with. It returns nil if the session
 // should stay with its own: when that is the same one, or another that the user
 // has opened.
-func (s *Session) openIfNew(path string) (*openedScene, error) {
+func (s *Session) openIfNew(path string) (*sceneDocument, error) {
 	path = s.pathOf(path)
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if s.scene != nil && (s.file.path == path || s.file.path != s.starts) {
+	if s.scene != nil && (s.scene.path == path || s.scene.path != s.starts) {
 		return nil, nil
 	}
-	if s.unsaved {
-		return nil, fmt.Errorf("the game now starts with %s: save your edits to %s first, and then the code again", filepath.Base(path), filepath.Base(s.file.path))
+	if s.scene != nil && s.scene.unsaved {
+		return nil, fmt.Errorf("the game now starts with %s: save your edits to %s first, and then the code again", filepath.Base(path), filepath.Base(s.scene.path))
 	}
 	return openScene(path)
 }
 
 // whereToBegin returns the state of the running game. Without one, a game
 // begins with the editor's scene. That is opened, if it is not nil.
-func (s *Session) whereToBegin(current *game, opened *openedScene) (begin protocol.Begin, err error) {
+func (s *Session) whereToBegin(current *game, opened *sceneDocument) (begin protocol.Begin, err error) {
 	if opened != nil {
-		begin.State, err = s.startOf(opened.scene, opened.file.path)
+		begin.State, err = s.startOf(opened)
 		return begin, err
 	}
 	s.mu.Lock()
@@ -446,7 +445,7 @@ func (s *Session) whereToBegin(current *game, opened *openedScene) (begin protoc
 	for i := range s.changes {
 		s.changes[i].late = false
 	}
-	begin.State, err = s.startOf(s.scene, s.file.path)
+	begin.State, err = s.startOf(s.scene)
 	return begin, err
 }
 
@@ -535,9 +534,9 @@ func (s *Session) update(change func()) {
 func (s *Session) view() View {
 	v := View{
 		Phase: s.phase, Rebuilding: s.building && s.phase == Running,
-		Problem: s.problems.String(), Playing: s.playing,
+		Problem: s.problem(), Playing: s.playing,
 		Project: filepath.Base(s.dir), Dir: s.dir, Scenes: s.scenes, Templates: s.templates,
-		Scripts: s.scripts, Unsaved: s.unsaved, CanUndo: len(s.past) > 0, CanRedo: len(s.future) > 0,
+		Scripts: s.scripts, CanUndo: len(s.past) > 0, CanRedo: len(s.future) > 0,
 	}
 	if s.scene == nil {
 		return v
@@ -552,7 +551,7 @@ func (s *Session) view() View {
 	for _, e := range s.others.Entities {
 		v.Entities = append(v.Entities, Entity{ID: e.ID, Parent: e.Parent, Name: e.Name, Running: true, Scene: s.nameOf(s.pathOf(e.Scene)), Made: e.Made, Hidden: e.Hidden})
 	}
-	v.SceneFile = s.nameOf(s.file.path)
+	v.SceneFile, v.Unsaved = s.nameOf(s.scene.path), s.scene.unsaved
 	if s.others.Scene != "" {
 		v.Elsewhere = s.nameOf(s.pathOf(s.others.Scene))
 	}
@@ -567,9 +566,14 @@ func (s *Session) view() View {
 	return v
 }
 
-func (p problems) String() string {
-	all := slices.DeleteFunc([]string{p.game, p.scripts, p.edit, p.file, p.data}, func(one string) bool { return one == "" })
-	return strings.Join(all, "\n")
+// problem returns everything that is wrong now. Call it with mu held.
+func (s *Session) problem() string {
+	all := []string{s.problems.game, s.problems.scripts, s.problems.edit}
+	if s.scene != nil {
+		all = append(all, s.scene.problem)
+	}
+	all = append(all, s.problems.data)
+	return strings.Join(slices.DeleteFunc(all, func(one string) bool { return one == "" }), "\n")
 }
 
 func textOf(err error) string {
