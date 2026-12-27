@@ -1,0 +1,36 @@
+{
+  "extends": "borealis",
+  "tokens": {
+    "background": "#23262b",
+    "foreground": "#d4d7dd",
+    "card": "#2a2e34",
+    "cardForeground": "#d4d7dd",
+    "popover": "#2a2e34",
+    "popoverForeground": "#d4d7dd",
+    "primary": "#4b87c2",
+    "primaryForeground": "#ffffff",
+    "secondary": "#32373f",
+    "secondaryForeground": "#d4d7dd",
+    "muted": "#2a2e34",
+    "mutedForeground": "#8f96a3",
+    "accent": "#34506d",
+    "accentForeground": "#ffffff",
+    "destructive": "#e5746c",
+    "destructiveForeground": "#1b1d21",
+    "border": "#383d46",
+    "input": "#3f4550",
+    "ring": "#4b87c2",
+    "radius": 3
+  },
+  "metrics": {
+    "controlHeight": 22,
+    "buttonHeight": 22,
+    "textSize": 12,
+    "editorFontSize": 12,
+    "menuFontSize": 12,
+    "switchWidth": 26,
+    "switchHeight": 14,
+    "controlRadius": 3,
+    "gap": 4
+  }
+}

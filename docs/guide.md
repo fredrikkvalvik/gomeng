@@ -18,9 +18,9 @@ mise run editor
 Two windows open: the editor, and a small game with an orange square. The first start takes a while, because everything is being compiled.
 
 1. Click **Square** in the editor. Its values appear on the right.
-2. Click **Play**. The square flies in a circle, and you can see its position change.
+2. Click the **Play** button, the triangle at the top left. The square flies in a circle, and you can see its position change.
 3. Set `Radius` to 60 and press Enter. The circle shrinks.
-4. Click **Stop**. The square goes back to where it started. Your new radius stays.
+4. Click the **Stop** button next to it. The square goes back to where it started. Your new radius stays.
 
 Then try changing the code. With the game playing, open `examples/mover/scripts/mover.go`, change `math.Sin(m.state.Angle)` to `math.Sin(m.state.Angle*2)`, and save. The square now flies in a figure eight.
 
@@ -162,6 +162,9 @@ Start the editor again with `mise run editor` and click **Play**. A small square
 **What you change**
 
 - Press Enter, or leave the field, to make an edit count. The game follows at once.
+- Press Escape to cancel an edit.
+- Tab goes to the next value. The up and down arrow keys change a number by 1, or by 10 if you hold Shift.
+- Click a header, such as **Transform**, to fold what is below it.
 - **Stop** puts the scene back the way you edited it. Whatever the scripts did is gone.
 - Edits last until you close the editor. To keep one, write it in the scene file.
 
@@ -174,7 +177,7 @@ Start the editor again with `mise run editor` and click **Play**. A small square
 | Code with a mistake in it | The editor shows the error, and the game carries on with the old code. |
 | A scene or an image | Restart the editor to see it. |
 
-If a script crashes, only that script stops. Fix it and save, and it starts working again. If the whole game stops, click **Run**.
+If a script crashes, only that script stops. Fix it and save, and it starts working again. If the whole game stops, click the round arrow at the top to run it again.
 
 ## Running without the editor
 

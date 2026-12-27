@@ -30,9 +30,10 @@ const (
 // row is a line in the inspector. It holds no values: those are in the field
 // with the same key, so that rows only change when the entity's shape does.
 type row struct {
-	key   string
-	kind  rowKind
-	label string
+	key    string
+	kind   rowKind
+	label  string
+	folded bool // for a header: the rows below it are left out
 }
 
 func kindOf(v api.Value) rowKind {
@@ -118,13 +119,42 @@ func (f *field) begin(i int) {
 	f.inputs[i].before = f.inputs[i].text.Get()
 }
 
-// end is called when the user leaves input i. If there is an edit, it counts.
+// end is called when the user has left input i. It shows the live value again.
 func (f *field) end(i int) {
-	f.commitText(i)
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.inputs[i].editing = false
 	f.inputs[i].text.Set(f.textOf(i))
+}
+
+// cancel takes back what the user typed in input i.
+func (f *field) cancel(i int) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.inputs[i].text.Set(f.inputs[i].before)
+}
+
+func (f *field) isNumber() bool {
+	return f.kind == intRow || f.kind == floatRow || f.kind == vectorRow
+}
+
+// stepped returns the number in input i plus step. It reports false if there
+// is no number.
+func (f *field) stepped(i int, step float64) (text string, ok bool) {
+	if !f.isNumber() {
+		return "", false
+	}
+	kind := api.KindFloat
+	if f.kind == intRow {
+		kind = api.KindInt
+	}
+	v, err := f.parse(kind, f.inputs[i].text.Get())
+	if err != nil {
+		return "", false
+	}
+	v.Int += int64(step)
+	v.Float += step
+	return format(v), true
 }
 
 // commitText makes the edit the user typed in input i, if there is one.

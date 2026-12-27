@@ -80,5 +80,6 @@ Imports only go down these layers. `editor/` is a Go module of its own, so games
 - Every change calls `changed` with a complete `View`, one at a time and in order.
 - The session's scene is the one the game sent, plus the user's edits. `View.Selected` is the game's live state, or comes from the session's scene when there is none.
 - `ui.model` turns a `View` into FluidUI properties, and the widgets follow those. User actions go straight to the session.
-- The inspector is a list of `row`s, which say only what kind of control to show. The values are in a `field` with the same key, so rows are rebuilt only when the entity's shape changes. `kindOf` picks the control for an `api.Value`.
-- While a text has focus, its `field` holds back live values.
+- `editor/ui/editor.theme.json` sets the colours and the sizes of controls; `theme.go` has the few sizes a theme cannot set.
+- The inspector is a column of `row`s, which say only what kind of control to show. The values are in a `field` with the same key, so rows are rebuilt only when the entity's shape changes. `kindOf` picks the control for an `api.Value`.
+- While a text has focus, its `field` holds back live values. `model.keyPressed` sees keys before the text field does, and handles Escape, Up and Down there.

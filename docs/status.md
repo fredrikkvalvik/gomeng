@@ -1,6 +1,6 @@
 # Status
 
-**Now:** the look and feel of the editor, part 1 of milestone 5. See [plan 006](plans/006-look-and-feel.md).
+**Now:** the look and feel of the editor, part 1 of milestone 5, is built and waits for the owner to test it. See [plan 006](plans/006-look-and-feel.md).
 
 **Next:** part 2, editing scenes: saving, undo, and adding, deleting, renaming and moving entities and components. It needs a plan first.
 
@@ -15,13 +15,6 @@
 - [ ] 7. Proof game
 - [ ] 8. Release builds
 
-## Owner's feedback to act on
-
-For milestone 5, unless the owner says sooner:
-
-- **The editor looks bad, with far too much air.** It should be compact, like other editors: small rows, tight spacing.
-- **Text fields do not behave like native ones.** Check word and line movement, selection, undo, Tab and Escape.
-
 ## Known problems and limits
 
 - An endless loop in a script hangs a release build. Only the interpreter can stop one.
@@ -35,4 +28,5 @@ For milestone 5, unless the owner says sooner:
 - When a new game takes over, the old one goes on for a moment after its state was saved, so things can jump back a few frames.
 - Once the editor has its copy of the scene, changes to the scene file on disk do not reach it until the editor is restarted.
 - Held keys repeat after 400 ms and then 30 times a second, whatever the OS is set to. That is fixed in FluidUI (`internal/fluidui/stage/timing.go`, also in the 3.3.0 nightly of 2026-12-26). The owner does not want to patch the library; look again when Wails is updated.
+- A double click in a text field selects all of it; in a native field it selects a word. That is FluidUI too. The keyboard shortcuts for moving, selecting, deleting and undoing work like native ones.
 - FluidUI has no font to measure without a window, so tests of `editor/ui` use the keyboard, not the mouse.

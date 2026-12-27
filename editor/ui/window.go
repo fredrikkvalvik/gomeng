@@ -4,10 +4,12 @@
 package ui
 
 import (
+	"fmt"
 	"sync"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 	"github.com/wailsapp/wails/v3/pkg/fluidui"
+	"github.com/wailsapp/wails/v3/pkg/fluidui/lucide"
 	"github.com/wailsapp/wails/v3/pkg/fluidui/window"
 
 	"github.com/fredrikkvalvik/gomeng/editor/session"
@@ -15,6 +17,10 @@ import (
 
 // Run opens the editor on the game in dir. On macOS it does not return.
 func Run(dir string) error {
+	theme, err := loadTheme()
+	if err != nil {
+		return fmt.Errorf("load the editor's theme: %w", err)
+	}
 	m := newModel()
 	s := session.Start(dir, m.show)
 	m.connect(s)
@@ -24,33 +30,63 @@ func Run(dir string) error {
 		OnShutdown: s.Close,
 	})
 	app.Window.NewFluidUIWindow(application.FluidUIWindowOptions{
-		Title: "Gomeng", Width: 760, Height: 520, MinWidth: 480, MinHeight: 320,
-		Content: window.Content(func() fluidui.Element { return content(m) }),
+		Title: "Gomeng", Width: 720, Height: 520, MinWidth: 420, MinHeight: 280,
+		Content: window.Content(func() fluidui.Element { return content(m) }, window.Theme(theme)),
 	})
 	return app.Run()
 }
 
 func content(m *model) fluidui.Element {
-	toolbar := fluidui.FlexRow(
-		fluidui.Button("Play").ID("play").BindText(m.playLabel).BindEnabled(m.running).OnClick(m.togglePlaying),
-		fluidui.Button("Stop").ID("stop").Variant(fluidui.Outline).BindEnabled(m.running).OnClick(m.stop),
-		fluidui.Button("Run").ID("run").BindVisible(m.stopped).OnClick(m.run),
-		fluidui.Text("").ID("status").BindText(m.status).Muted(),
-	).Gap(12).NoShrink()
-	problem := fluidui.Text("").ID("problem").BindText(m.problem).BindVisible(m.hasProblem).Tone(fluidui.ToneDestructive).NoShrink()
 	panes := fluidui.NewResizable(fluidui.ResizableProps{Options: fluidui.ResizableOptions{
-		WithHandle: true,
-		Panels:     map[string]fluidui.ResizablePanelOptions{"entities": {Size: 35, MinSize: 20, MaxSize: 60}},
+		Panels: map[string]fluidui.ResizablePanelOptions{"entities": {Size: 32, MinSize: 15, MaxSize: 70}},
 	}},
-		fluidui.FlexColumn(tree(m)).ID("entities").Padding(8),
-		fluidui.FlexColumn(inspector(m)).ID("details").Padding(8),
+		fluidui.FlexColumn(tree(m)).ID("entities"),
+		fluidui.FlexColumn(inspector(m)).ID("details"),
 	).ID("panes").Grow(1)
-	return fluidui.FlexColumn(toolbar, problem, panes).Gap(8).Padding(12).Fill()
+	all := fluidui.FlexColumn(toolbar(m), line(), panes, problemStrip(m), line(), statusBar(m)).ID("editor").Fill()
+	return whenShown(all, func(ui *fluidui.UI, _ string) { ui.OnKey = m.keyPressed(ui) })
+}
+
+func toolbar(m *model) fluidui.Element {
+	button := func(id, icon, name string, onClick func()) fluidui.Element {
+		return fluidui.Button("").ID(id).Icon(icon).AccessibleName(name).WithTooltip(name).
+			Variant(fluidui.Ghost).Size(26, rowHeight).OnClick(onClick)
+	}
+	return fluidui.FlexRow(
+		button("play", "play", "Play", m.play).BindVisible(m.canPlay).BindEnabled(m.running),
+		button("pause", "pause", "Pause", m.pause).BindVisible(m.playing),
+		button("stop", "square", "Stop", m.stop).BindEnabled(m.running),
+		button("run", "rotate-cw", "Run the game again", m.run).BindVisible(m.stopped),
+	).Gap(space).Padding(space).Align(fluidui.AlignCenter).NoShrink()
+}
+
+func statusBar(m *model) fluidui.Element {
+	return fluidui.FlexRow(
+		fluidui.Text("").ID("status").BindText(m.status).Muted().FontSize(11),
+	).Padding(space, 2*space).NoShrink()
+}
+
+// problemStrip has a fixed height, so that a long compiler error scrolls
+// instead of pushing everything else away.
+func problemStrip(m *model) fluidui.Element {
+	return fluidui.FlexColumn(
+		line(),
+		fluidui.ScrollArea(
+			fluidui.FlexColumn(
+				fluidui.Text("").ID("problem").BindText(m.problem).Tone(fluidui.ToneDestructive),
+			).Width(fluidui.Percent(100)).Padding(space, 2*space),
+		).ID("problems").Grow(1).Width(fluidui.Percent(100)),
+	).ID("problem-strip").Height(fluidui.Px(64)).NoShrink().BindVisible(m.hasProblem)
+}
+
+func line() fluidui.Element {
+	return fluidui.FlexRow().Height(fluidui.Px(1)).NoShrink().Background(paint(fluidui.ColorBorder))
 }
 
 func tree(m *model) fluidui.Element {
 	var view *fluidui.TreeView
-	element := fluidui.NewTreeView(fluidui.TreeViewOptions{}).ID("tree").Into(&view).BindValue(m.selected).Grow(1)
+	element := fluidui.NewTreeView(fluidui.TreeViewOptions{RowHeight: rowHeight, TextSize: 12, Indent: 14}).
+		ID("tree").Into(&view).BindValue(m.selected).Grow(1)
 	return bind(element, m.entities, fluidui.Target[[]session.Entity]{
 		Name: "entities", OneWay: true,
 		Apply: func(_ *fluidui.UI, _ *fluidui.Widget, entities []session.Entity) error {
@@ -67,60 +103,156 @@ func tree(m *model) fluidui.Element {
 	})
 }
 
+// inspector is a column that is made again when the rows change. A
+// fluidui.List would do that by itself, but there Tab cannot leave a row.
 func inspector(m *model) fluidui.Element {
-	return fluidui.List(m.rows, func(r row) fluidui.Element {
-		if r.kind == headerRow {
-			return fluidui.Text(r.label).Weight(600)
-		}
-		f := m.field(r.key)
-		line := []fluidui.Element{fluidui.Text(r.label).Muted().Width(fluidui.Px(110)).NoShrink()}
-		switch r.kind {
-		case boolRow:
-			line = append(line, fluidui.Switch().ID("on").BindChecked(f.on).OnChange(f.commitBool))
-		case readOnlyRow:
-			line = append(line, fluidui.Text("").ID("value").BindText(f.inputs[0].text).Truncate().Grow(1))
-		default:
-			for i, id := range []string{"first", "second"}[:len(f.inputs)] {
-				line = append(line, textField(id, f, i))
+	const rowsID = "rows"
+	area := fluidui.ScrollArea().ID("inspector").Grow(1).Width(fluidui.Percent(100))
+	return bind(area, m.rows, fluidui.Target[[]row]{
+		Name: "rows", OneWay: true,
+		Apply: func(ui *fluidui.UI, area *fluidui.Widget, rows []row) error {
+			m.leaveField() // its control is about to go
+			if _, exists := ui.Lookup(rowsID); exists {
+				if err := ui.Remove(rowsID); err != nil {
+					return err
+				}
 			}
-		}
-		return fluidui.FlexRow(line...).Gap(8)
-	}).Key(func(r row) string { return r.key }).ID("inspector").Grow(1)
+			elements := make([]fluidui.Element, len(rows))
+			for i, r := range rows {
+				elements[i] = rowElement(m, r)
+			}
+			return ui.AddChildTree(area.ID, fluidui.FlexColumn(elements...).ID(rowsID).Gap(2).Width(fluidui.Percent(100)))
+		},
+	})
 }
 
+func rowElement(m *model, r row) fluidui.Element {
+	if r.kind == headerRow {
+		return headerElement(m, r)
+	}
+	f := m.field(r.key)
+	parts := []fluidui.Element{fluidui.Text(r.label).Muted().Width(fluidui.Px(labelWidth)).NoShrink()}
+	switch r.kind {
+	case boolRow:
+		parts = append(parts, fluidui.Switch().ID(r.key+"/on").BindChecked(f.on).OnChange(f.commitBool))
+	case readOnlyRow:
+		parts = append(parts, fluidui.Text("").ID(r.key+"/value").BindText(f.inputs[0].text).Truncate().Grow(1))
+	case vectorRow:
+		parts = append(parts,
+			fluidui.Text("X").Tone(fluidui.ToneDestructive).NoShrink(), textField(m, r, f, 0),
+			fluidui.Text("Y").Tone(fluidui.ToneSuccess).NoShrink(), textField(m, r, f, 1))
+	default:
+		parts = append(parts, textField(m, r, f, 0))
+	}
+	return fluidui.FlexRow(parts...).Gap(space).Padding(0, 2*space).Align(fluidui.AlignCenter).
+		Height(fluidui.Px(rowHeight)).NoShrink()
+}
+
+// headerElement folds what is below it. A button centres its text, so the
+// label lies on top of an empty one that fills the row.
+func headerElement(m *model, r row) fluidui.Element {
+	icon := lucide.ChevronDown
+	if r.folded {
+		icon = lucide.ChevronRight
+	}
+	edge := fluidui.Px(0)
+	button := fluidui.Button("").ID(r.key).AccessibleName(r.label).Variant(fluidui.Ghost).
+		WithFlex(fluidui.FlexStyle{Position: fluidui.Absolute, Left: edge, Right: edge, Top: edge, Bottom: edge}).
+		WithTabStop(func() bool { return false }). // Tab goes from value to value
+		OnClick(func() { m.toggle(r.label) })
+	return fluidui.FlexRow(
+		button,
+		fluidui.NewIcon(icon, fluidui.IconOptions{}).Size(14, 14),
+		fluidui.Text(r.label).Weight(600),
+	).Gap(space).Padding(0, space).Align(fluidui.AlignCenter).Height(fluidui.Px(rowHeight)).NoShrink().
+		Background(paint(fluidui.ColorSecondary))
+}
+
+func inputID(r row, i int) string { return fmt.Sprintf("%s/%d", r.key, i) }
+
 // textField edits input i of a field. An edit counts when the user presses
-// Enter or leaves the field.
-func textField(id string, f *field, i int) fluidui.Element {
+// Enter or leaves the field; model.keyPressed handles the other keys.
+func textField(m *model, r row, f *field, i int) fluidui.Element {
 	in := f.inputs[i]
-	element := fluidui.Input().ID(id).BindValue(in.text).Grow(1)
+	element := fluidui.Input().ID(inputID(r, i)).BindValue(in.text).Grow(1).Basis(fluidui.Px(0))
 	return bind(element, in.text, fluidui.Target[string]{
 		Name:  "commit",
 		Apply: func(*fluidui.UI, *fluidui.Widget, string) error { return nil }, // BindValue shows it
 		Read: func(ui *fluidui.UI, _ *fluidui.Widget, event fluidui.Event) (string, bool) {
 			switch event.Type {
 			case fluidui.Focus:
-				f.begin(i)
+				m.enterField(f, i)
+				if m.tabbed {
+					selectAll(ui, event.ID)
+				}
 			case fluidui.Commit:
 				ui.Blur() // so that the field shows what became of the edit
 			case fluidui.Blur:
-				f.end(i)
+				f.commitText(i)
+				m.leaveField()
 			}
 			return "", false
 		},
 	})
 }
 
-// bind connects an element to a value in a way FluidUI has no method for. The
-// element must be on screen first, so it happens before the first layout.
+func selectAll(ui *fluidui.UI, id string) {
+	if w, ok := ui.Lookup(id); ok {
+		_ = ui.SetSelection(id, 0, len([]rune(w.Text))) // it fails only for what is not a text field
+	}
+}
+
+// keyPressed returns the handler for the keys that mean something of their own
+// in a text field. It returns true for a key that needs nothing more.
+func (m *model) keyPressed(ui *fluidui.UI) func(fluidui.Key, fluidui.Modifiers) bool {
+	return func(key fluidui.Key, modifiers fluidui.Modifiers) bool {
+		m.tabbed = key == fluidui.KeyTab
+		if m.active == nil {
+			return false
+		}
+		f, i, id := m.active, m.activeInput, ui.Focused()
+		switch key {
+		case fluidui.KeyEscape:
+			f.cancel(i)
+			ui.Blur()
+			return true
+		case fluidui.KeyUp, fluidui.KeyDown:
+			step := 1.0
+			if modifiers.Shift {
+				step = 10
+			}
+			if key == fluidui.KeyDown {
+				step = -step
+			}
+			text, ok := f.stepped(i, step)
+			if !ok {
+				return f.isNumber()
+			}
+			// Typing it is the only way to change a text that has focus.
+			selectAll(ui, id)
+			ui.TextInput(text)
+			selectAll(ui, id)
+			f.commitText(i)
+			return true
+		}
+		return false
+	}
+}
+
+// bind connects an element to a value in a way FluidUI has no method for.
 func bind[T any](e fluidui.Element, r fluidui.Ref[T], target fluidui.Target[T]) fluidui.Element {
+	return whenShown(e, func(ui *fluidui.UI, id string) {
+		_, _ = fluidui.Bind(ui, id, r, target) // it fails only if the element is gone already
+	})
+}
+
+// whenShown calls ready once, on the UI thread, when the element is on screen.
+func whenShown(e fluidui.Element, ready func(ui *fluidui.UI, id string)) fluidui.Element {
 	var once sync.Once
 	return e.WithBeforeLayout(func(ui *fluidui.UI, w *fluidui.Widget) {
 		once.Do(func() {
 			id := w.ID
-			ui.Post(func() {
-				// It fails only if the element is gone already.
-				_, _ = fluidui.Bind(ui, id, r, target)
-			})
+			ui.Post(func() { ready(ui, id) })
 		})
 	})
 }

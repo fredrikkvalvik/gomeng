@@ -16,4 +16,8 @@ Milestone 5 is split into three plans: this one, editing scenes (007), and openi
 
 ## Outcome
 
-In progress.
+Built 2026-12-27, waiting for the owner's review.
+
+- Rows went from about 35 to 24 px. Colours and control sizes are in `editor/ui/editor.theme.json`.
+- The inspector is no longer a FluidUI `List`: there, Tab cannot leave a row. It is a column that is made again when the rows change.
+- Checked with real input events: Option and Cmd with the arrow keys and with backspace, selecting with Shift, Cmd+A, undo and redo all do what a Mac field does. A double click selects everything, which a Mac field does not. Copy and paste were not tried, so as not to overwrite the owner's clipboard.

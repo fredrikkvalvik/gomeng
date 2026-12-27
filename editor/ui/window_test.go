@@ -105,12 +105,15 @@ func view(x float64) session.View {
 	return session.View{Phase: session.Running, Entities: []session.Entity{{ID: "a", Name: "Square"}, {ID: "b", Parent: "a", Name: "Child"}}, Selected: state}
 }
 
-// The rows of view, in order.
+// The controls for view.
 const (
-	positionX = "inspector:row:1:first"
-	positionY = "inspector:row:1:second"
-	speed     = "inspector:row:5:first"
-	on        = "inspector:row:6:on"
+	positionX = "a/-1/Position/6/0"
+	positionY = "a/-1/Position/6/1"
+	scaleX    = "a/-1/Scale/6/0"
+	scaleY    = "a/-1/Scale/6/1"
+	rotation  = "a/-1/Rotation/4/0"
+	speed     = "a/0/Speed/4/0"
+	on        = "a/0/On/2/on"
 )
 
 func TestShowsTheSelectedEntity(t *testing.T) {
@@ -137,8 +140,9 @@ func TestPlayButton(t *testing.T) {
 	playing := view(5)
 	playing.Playing = true
 	s.show(playing)
-	assert.Equal(t, "Pause", s.widget("play").Text)
 	s.press("play")
+	assert.True(t, s.r.playing, "the button is hidden")
+	s.press("pause")
 	assert.False(t, s.r.playing)
 }
 
@@ -235,6 +239,68 @@ func TestBadTextIsReportedAndReverted(t *testing.T) {
 	assert.Empty(t, s.r.edits)
 	assert.Contains(t, s.m.problem.Get(), "Speed must be a number")
 	assert.Equal(t, "2", s.widget(speed).Text)
+}
+
+func TestEscapeCancelsTheEdit(t *testing.T) {
+	s := newScreen(t)
+	s.show(view(5))
+	s.typeOver(speed, "3")
+	s.ui.KeyDown(fluidui.KeyEscape, false)
+	s.frame()
+	assert.Empty(t, s.r.edits)
+	assert.Equal(t, "2", s.widget(speed).Text)
+	assert.Empty(t, s.ui.Focused())
+}
+
+func TestTabSelectsTheNextField(t *testing.T) {
+	s := newScreen(t)
+	s.show(view(5))
+	s.typeOver(positionX, "7")
+	for _, next := range []string{positionY, rotation, scaleX, scaleY, speed} {
+		s.ui.KeyDown(fluidui.KeyTab, false)
+		s.frame()
+		assert.Equal(t, next, s.ui.Focused())
+		assert.Equal(t, s.widget(next).Text, s.ui.SelectedText(next))
+	}
+	require.Len(t, s.r.edits, 1, "leaving the first field makes the edit count")
+	s.ui.KeyDown(fluidui.KeyTab, true)
+	assert.Equal(t, scaleY, s.ui.Focused())
+}
+
+func TestArrowKeysChangeNumbers(t *testing.T) {
+	s := newScreen(t)
+	s.show(view(5))
+	require.NoError(t, s.ui.Focus(speed))
+	press := func(key fluidui.Key, shift bool, want float64) {
+		t.Helper()
+		s.ui.KeyDown(key, shift)
+		s.frame()
+		assert.Equal(t, float(want), s.r.edits[len(s.r.edits)-1].Value)
+		assert.Equal(t, format(float(want)), s.widget(speed).Text)
+	}
+	press(fluidui.KeyUp, false, 3)
+	press(fluidui.KeyUp, true, 13)
+	press(fluidui.KeyDown, false, 12)
+	assert.Len(t, s.r.edits, 3)
+}
+
+func TestFolding(t *testing.T) {
+	s := newScreen(t)
+	s.show(view(5))
+	s.press("a/0")
+	_, shown := s.ui.Lookup(speed)
+	assert.False(t, shown)
+	s.widget(positionX)
+	s.show(view(6))
+	_, shown = s.ui.Lookup(speed)
+	assert.False(t, shown, "new values must not unfold it")
+	s.press("a/0")
+	assert.Equal(t, "2", s.widget(speed).Text)
+}
+
+func TestTheThemeLoads(t *testing.T) {
+	_, err := loadTheme()
+	assert.NoError(t, err)
 }
 
 func TestVisitingAFieldChangesNothing(t *testing.T) {
