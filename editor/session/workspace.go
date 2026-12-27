@@ -13,6 +13,8 @@ import (
 	"strings"
 	"sync"
 	"sync/atomic"
+
+	"github.com/fredrikkvalvik/gomeng/protocol"
 )
 
 const (
@@ -25,19 +27,18 @@ const (
 // Workspace has the project that is open, and remembers the ones before.
 type Workspace struct {
 	recentFile string
-	log        *Log
-	changed    func(View)
+	out        Output
 
 	mu      sync.Mutex // held while opening and closing
 	session *Session   // nil if no project is open
-	replace func()     // stops the views of session
+	replace func()     // stops the output of session
 	recent  []string   // directories, the last one first
 }
 
 // NewWorkspace returns a workspace without an open project. It stores the
-// recent ones in recentFile. Every session it opens uses log and changed.
-func NewWorkspace(recentFile string, log *Log, changed func(View)) *Workspace {
-	return &Workspace{recentFile: recentFile, log: log, changed: changed, recent: readRecent(recentFile)}
+// recent ones in recentFile. Every session it opens uses out.
+func NewWorkspace(recentFile string, out Output) *Workspace {
+	return &Workspace{recentFile: recentFile, out: out, recent: readRecent(recentFile)}
 }
 
 // Open closes the open project and opens the game in dir. Unsaved edits are
@@ -55,11 +56,18 @@ func (w *Workspace) Open(dir string) (*Session, error) {
 	w.close()
 	var replaced atomic.Bool
 	w.replace = func() { replaced.Store(true) }
-	w.session = Start(dir, w.log, func(v View) {
+	out := w.out
+	out.Changed = func(v View) {
 		if !replaced.Load() {
-			w.changed(v)
+			w.out.Changed(v)
 		}
-	})
+	}
+	out.Pictured = func(p protocol.Picture) {
+		if !replaced.Load() {
+			w.out.Pictured(p)
+		}
+	}
+	w.session = Start(dir, out)
 	w.remember(dir)
 	return w.session, nil
 }

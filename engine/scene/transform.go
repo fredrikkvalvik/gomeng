@@ -51,6 +51,18 @@ func (t Transform) placed(world Matrix, parent *Entity) Transform {
 	return t
 }
 
+// Moved returns where an entity at position, relative to a parent, is after it
+// moves by delta in the scene. It fails if the parent has no size.
+func Moved(position, delta api.Vec2, parent Matrix) (moved api.Vec2, ok bool) {
+	inverse, ok := parent.Inverse()
+	if !ok {
+		return position, false
+	}
+	inverse.X, inverse.Y = 0, 0 // a distance has no origin
+	local := inverse.Apply(delta)
+	return api.Vec2{X: tidy(position.X + local.X), Y: tidy(position.Y + local.Y)}, true
+}
+
 // tidy removes rounding errors, which would end up in scene files.
 func tidy(f float64) float64 {
 	return math.Round(f*1e9)/1e9 + 0 // plus 0 turns -0 into 0

@@ -45,6 +45,18 @@ func (s *Session) Edit(edit scene.Edit) error {
 	return s.edit(func(*scene.Scene) (scene.Edit, error) { return edit, nil })
 }
 
+// Preview makes an edit in the running game only, to show what it would look
+// like. Follow it with Edit, or with a Preview of how it was.
+func (s *Session) Preview(edit scene.Edit) {
+	s.update(func() {
+		if s.game == nil || s.moving || s.behind {
+			return
+		}
+		s.live = withEdit(s.live, edit)
+		s.send(protocol.Change{Edit: edit}) // without an ID, because there is nothing to take back
+	})
+}
+
 // Add makes an empty entity that moves with parent, which may be empty. It
 // returns the ID.
 func (s *Session) Add(parent string) (id string, err error) {

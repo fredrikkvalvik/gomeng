@@ -1,0 +1,74 @@
+package session
+
+import (
+	"image"
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/scene"
+	"github.com/fredrikkvalvik/gomeng/protocol"
+)
+
+func TestPicturesArriveFromEveryGame(t *testing.T) {
+	s, p := running(t)
+	show := protocol.Show{Space: image.Pt(3, 4)}
+	s.ShowPictures(show.Space)
+	assert.Equal(t, show, <-p.received)
+	shows := func(p *player, pixel byte) {
+		t.Helper()
+		require.NoError(t, p.conn.Send(protocol.Picture{Size: image.Pt(1, 1), Pixels: []byte{pixel, 0, 0, 0}}))
+		require.Eventually(t, func() bool { return s.picture().Pixels != nil && s.picture().Pixels[0] == pixel }, 5*time.Second, time.Millisecond)
+	}
+	shows(p, 1)
+
+	s.launcher.edited <- struct{}{}
+	p = s.next("", false)
+	assert.Equal(t, show, <-p.received, "the new game does not know yet that there is a panel")
+	shows(p, 2)
+}
+
+func TestPick(t *testing.T) {
+	s, p := running(t)
+	answers := make(chan *protocol.Placement, 10)
+	pick := func(x float64) protocol.Pick {
+		s.Pick(api.Vec2{X: x}, func(hit *protocol.Placement) { answers <- hit })
+		m := (<-p.received).(protocol.Pick)
+		assert.Equal(t, x, m.At.X)
+		return m
+	}
+	old, last := pick(1), pick(2)
+	require.NoError(t, p.conn.Send(protocol.Picked{ID: old.ID}))
+	require.NoError(t, p.conn.Send(protocol.Picked{ID: last.ID, Hit: &protocol.Placement{Entity: "a"}}))
+	assert.Equal(t, "a", (<-answers).Entity, "only the last one counts")
+
+	require.NoError(t, p.conn.Send(protocol.Picked{ID: pick(3).ID}))
+	assert.Nil(t, <-answers)
+}
+
+func TestPreviewIsNotAnEdit(t *testing.T) {
+	s, p := running(t)
+	s.Select(s.id)
+	<-p.received
+	at := func(x float64) scene.Edit {
+		return scene.SetField{Entity: s.id, Component: scene.TransformIndex, Field: "Rotation", Value: float(x)}
+	}
+	s.Preview(at(5))
+	s.Preview(at(6))
+	for _, want := range []float64{5, 6} {
+		assert.Equal(t, protocol.Change{Edit: at(want)}, <-p.received)
+	}
+	require.NoError(t, p.conn.Send(protocol.Refused{Reason: "no"}))
+	view := s.viewer.view()
+	assert.False(t, view.CanUndo)
+	assert.False(t, view.Unsaved)
+
+	require.NoError(t, s.Edit(at(6)))
+	<-p.received
+	s.Undo()
+	undo := (<-p.received).(protocol.Change)
+	assert.Equal(t, at(0), undo.Edit, "one step takes back all of it")
+}

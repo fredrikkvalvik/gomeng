@@ -5,6 +5,7 @@ package session
 import (
 	"context"
 	"fmt"
+	"image"
 	"log/slog"
 	"path/filepath"
 	"slices"
@@ -60,6 +61,7 @@ type Session struct {
 	done     chan struct{}
 	runAgain chan struct{}
 	changed  func(View)
+	pictured func(protocol.Picture)
 
 	notifying sync.Mutex // held while calling changed, so views arrive in order
 
@@ -84,6 +86,9 @@ type Session struct {
 	scripts  []string // their names
 	changes  []change // sent to game, or for the one that takes over
 	lastID   int
+	space    image.Point // for pictures
+	lastPick int
+	picked   func(*protocol.Placement) // waits for the answer to it
 }
 
 // problems are kept apart, because each is solved in its own way.
@@ -94,18 +99,23 @@ type problems struct {
 	file    string // the scene file has changed and cannot be loaded
 }
 
-// Start builds and launches the game in dir. What the game logs goes to log. It
-// calls changed, one call at a
-// time, whenever there is something new to show. changed must not call the
-// session.
-func Start(dir string, log *Log, changed func(View)) *Session {
-	return start(&project{dir: dir, log: log}, dir, log, changed)
+// Output is where a session shows what happens. The functions are called one at
+// a time, and must not call the session.
+type Output struct {
+	Log      *Log // gets what the game logs
+	Changed  func(View)
+	Pictured func(protocol.Picture) // gets the pictures that ShowPictures asks for
 }
 
-func start(from launcher, dir string, log *Log, changed func(View)) *Session {
+// Start builds and launches the game in dir.
+func Start(dir string, out Output) *Session {
+	return start(&project{dir: dir, log: out.Log}, dir, out)
+}
+
+func start(from launcher, dir string, out Output) *Session {
 	ctx, cancel := context.WithCancel(context.Background())
 	s := &Session{
-		launcher: from, dir: dir, log: log, cancel: cancel, changed: changed,
+		launcher: from, dir: dir, log: out.Log, cancel: cancel, changed: out.Changed, pictured: out.Pictured,
 		done: make(chan struct{}), runAgain: make(chan struct{}, 1),
 	}
 	go func() {
@@ -312,6 +322,9 @@ func (s *Session) takeOver(next, current *game) error {
 		s.changes = nil
 		s.send(protocol.Select{Entity: s.selected})
 		s.send(protocol.Play{Playing: s.playing})
+		if s.space != (image.Point{}) {
+			s.send(protocol.Show{Space: s.space})
+		}
 		switch {
 		case opened != nil:
 			s.use(opened)
@@ -405,6 +418,14 @@ func (s *Session) whereToBegin(current *game, opened *openedScene) (begin protoc
 
 // handle takes a message from a game.
 func (s *Session) handle(from *game, m protocol.Message) {
+	switch m := m.(type) {
+	case protocol.Picture:
+		s.showPicture(from, m)
+		return
+	case protocol.Picked:
+		s.answerPick(from, m)
+		return
+	}
 	s.update(func() {
 		if s.game != from {
 			return // it has been replaced

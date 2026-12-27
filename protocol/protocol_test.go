@@ -31,6 +31,7 @@ func TestEveryMessageArrives(t *testing.T) {
 		Scripts:  []scene.ScriptState{{Entity: "a", Snapshot: api.Snapshot{Script: "Mover", Fields: fields, State: []byte{1}}}},
 	}
 	transform := scene.NewTransform()
+	placement := Placement{Entity: "a", World: transform.Matrix(), Parent: transform.Matrix(), Areas: []scene.Rect{{Max: api.Vec2{X: 1, Y: 2}}}}
 	messages := []Message{
 		Hello{Version: Version},
 		Scene{Path: "scenes/main.toml"},
@@ -44,6 +45,12 @@ func TestEveryMessageArrives(t *testing.T) {
 		Saved{State: state, Window: image.Pt(3, 4)},
 		Begin{},
 		Paused{},
+		Picture{Size: image.Pt(2, 1), Scene: image.Pt(20, 10), Selected: &placement, Pixels: []byte{1, 2, 3, 4, 5, 6, 7, 8}},
+		Picture{Size: image.Pt(1, 1), Pixels: []byte{0, 0, 0, 9}},
+		Picked{ID: 3, Hit: &placement},
+		Picked{ID: 4},
+		Show{Space: image.Pt(3, 4)},
+		Pick{ID: 3, At: api.Vec2{X: 1.5}},
 		Begin{State: state, Window: &image.Point{X: 3}, Playing: true},
 		Load{State: state},
 		Save{},
@@ -86,4 +93,11 @@ func TestReceiveFailsWhenTheOtherSideCloses(t *testing.T) {
 	require.NoError(t, a.Close())
 	_, err := b.Receive()
 	assert.Error(t, err)
+}
+
+func TestSendRefusesABadPicture(t *testing.T) {
+	a, _ := pipe(t)
+	assert.Error(t, a.Send(Picture{Size: image.Pt(2, 2), Pixels: []byte{1, 2, 3, 4}}))
+	assert.Error(t, a.Send(Picture{Size: image.Pt(MaxPictureSide+1, 1)}))
+	assert.Error(t, a.Send(Picture{}))
 }

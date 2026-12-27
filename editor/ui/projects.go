@@ -2,11 +2,14 @@ package ui
 
 import (
 	"errors"
+	"image"
 	"path/filepath"
 
 	"github.com/wailsapp/wails/v3/pkg/fluidui"
 
+	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
+	"github.com/fredrikkvalvik/gomeng/protocol"
 )
 
 // noProject takes the actions while no project is open.
@@ -14,20 +17,23 @@ type noProject struct{}
 
 var errNoProject = errors.New("open a project first")
 
-func (noProject) Run()                              {}
-func (noProject) Stop()                             {}
-func (noProject) Select(string)                     {}
-func (noProject) SetPlaying(bool)                   {}
-func (noProject) Edit(scene.Edit) error             { return errNoProject }
-func (noProject) Add(string) (string, error)        { return "", errNoProject }
-func (noProject) Duplicate(string) (string, error)  { return "", errNoProject }
-func (noProject) Move(string, string, string) error { return errNoProject }
-func (noProject) Undo()                             {}
-func (noProject) Redo()                             {}
-func (noProject) Save(bool) error                   { return errNoProject }
-func (noProject) Revert() error                     { return errNoProject }
-func (noProject) OpenScene(string) error            { return errNoProject }
-func (noProject) NewScene(string) error             { return errNoProject }
+func (noProject) Run()                                     {}
+func (noProject) Stop()                                    {}
+func (noProject) Select(string)                            {}
+func (noProject) SetPlaying(bool)                          {}
+func (noProject) ShowPictures(image.Point)                 {}
+func (noProject) Preview(scene.Edit)                       {}
+func (noProject) Edit(scene.Edit) error                    { return errNoProject }
+func (noProject) Pick(api.Vec2, func(*protocol.Placement)) {}
+func (noProject) Add(string) (string, error)               { return "", errNoProject }
+func (noProject) Duplicate(string) (string, error)         { return "", errNoProject }
+func (noProject) Move(string, string, string) error        { return errNoProject }
+func (noProject) Undo()                                    {}
+func (noProject) Redo()                                    {}
+func (noProject) Save(bool) error                          { return errNoProject }
+func (noProject) Revert() error                            { return errNoProject }
+func (noProject) OpenScene(string) error                   { return errNoProject }
+func (noProject) NewScene(string) error                    { return errNoProject }
 
 // pickProject lets the user choose a folder to open.
 func (m *model) pickProject() {
@@ -57,6 +63,7 @@ func (m *model) switchTo(dir string) {
 		return
 	}
 	m.connect(opened)
+	m.panel.clear()
 	m.emptyLog()
 	m.selected.Set("")
 	m.recent.Set(m.recentProjects())

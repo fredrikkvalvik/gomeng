@@ -55,7 +55,7 @@ func TestTheRealGame(t *testing.T) {
 	t.Setenv(protocol.WindowlessEnv, "1")
 	dir, edit := copyMover(t)
 	v := &viewer{}
-	session := Start(dir, NewLog(v.showLog), v.show)
+	session := Start(dir, v.output())
 	defer session.Close()
 	wait := func(what string, done func(View) bool) View {
 		t.Helper()

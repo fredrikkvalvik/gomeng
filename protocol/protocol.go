@@ -1,5 +1,6 @@
 // Package protocol is how the editor and a running game talk: messages sent
-// with gob over a TCP connection on this machine.
+// with gob over a TCP connection on this machine. The pixels of a Picture follow
+// its message as they are, because gob is slow for that much data.
 //
 // The editor listens and launches the game with its address in AddressEnv. The
 // game connects and sends Hello and Scene, and waits. The editor answers with
@@ -8,6 +9,7 @@
 package protocol
 
 import (
+	"bufio"
 	"encoding/gob"
 	"fmt"
 	"image"
@@ -80,6 +82,21 @@ type (
 	// Paused means that the user closed the game's window, which pauses it.
 	Paused struct{}
 
+	// Picture is what the scene looks like. The game sends one when that may have
+	// changed, but only as fast as the editor takes them.
+	Picture struct {
+		Size     image.Point // in pixels
+		Scene    image.Point // the size of the part of the scene it shows, from its origin
+		Selected *Placement  // nil if nothing is selected
+		Pixels   []byte      // RGBA, row by row
+	}
+
+	// Picked answers Pick.
+	Picked struct {
+		ID  int
+		Hit *Placement // nil if there is nothing
+	}
+
 	// Saved answers Save.
 	Saved struct {
 		Problem string // why there is no State
@@ -107,6 +124,16 @@ type (
 	// them.
 	Select struct{ Entity string }
 
+	// Show asks for Pictures that just fit in a space, in pixels. An empty one
+	// stops them.
+	Show struct{ Space image.Point }
+
+	// Pick asks what can be seen at a point in the scene.
+	Pick struct {
+		ID int
+		At api.Vec2
+	}
+
 	// Change makes an edit to the running game. The ID is for Refused.
 	Change struct {
 		ID   int
@@ -132,11 +159,15 @@ func (Refused) message()     {}
 func (Scripts) message()     {}
 func (Log) message()         {}
 func (Paused) message()      {}
+func (Picture) message()     {}
+func (Picked) message()      {}
 func (Saved) message()       {}
 func (Begin) message()       {}
 func (Load) message()        {}
 func (Save) message()        {}
 func (Select) message()      {}
+func (Show) message()        {}
+func (Pick) message()        {}
 func (Change) message()      {}
 func (Play) message()        {}
 
@@ -150,11 +181,15 @@ func init() {
 	gob.RegisterName("gomeng.Scripts", Scripts{})
 	gob.RegisterName("gomeng.Log", Log{})
 	gob.RegisterName("gomeng.Paused", Paused{})
+	gob.RegisterName("gomeng.Picture", Picture{})
+	gob.RegisterName("gomeng.Picked", Picked{})
 	gob.RegisterName("gomeng.Saved", Saved{})
 	gob.RegisterName("gomeng.Begin", Begin{})
 	gob.RegisterName("gomeng.Load", Load{})
 	gob.RegisterName("gomeng.Save", Save{})
 	gob.RegisterName("gomeng.Select", Select{})
+	gob.RegisterName("gomeng.Show", Show{})
+	gob.RegisterName("gomeng.Pick", Pick{})
 	gob.RegisterName("gomeng.Change", Change{})
 	gob.RegisterName("gomeng.Play", Play{})
 
@@ -172,6 +207,7 @@ func init() {
 // send.
 type Conn struct {
 	conn    net.Conn
+	reader  *bufio.Reader // the decoder reads no further than its message
 	decoder *gob.Decoder
 
 	sending sync.Mutex
@@ -180,15 +216,31 @@ type Conn struct {
 
 // NewConn wraps a network connection.
 func NewConn(conn net.Conn) *Conn {
-	return &Conn{conn: conn, decoder: gob.NewDecoder(conn), encoder: gob.NewEncoder(conn)}
+	reader := bufio.NewReader(conn)
+	return &Conn{conn: conn, reader: reader, decoder: gob.NewDecoder(reader), encoder: gob.NewEncoder(conn)}
 }
 
 // Send sends a message.
 func (c *Conn) Send(m Message) error {
 	c.sending.Lock()
 	defer c.sending.Unlock()
+	var pixels []byte
+	if picture, ok := m.(Picture); ok {
+		if n, err := pixelBytes(picture.Size); err != nil {
+			return err
+		} else if n != len(picture.Pixels) {
+			return fmt.Errorf("a picture of %v has %d bytes of pixels, not %d", picture.Size, len(picture.Pixels), n)
+		}
+		pixels, picture.Pixels = picture.Pixels, nil
+		m = picture
+	}
 	if err := c.encoder.Encode(&m); err != nil {
 		return fmt.Errorf("send %T: %w", m, err)
+	}
+	if pixels != nil {
+		if _, err := c.conn.Write(pixels); err != nil {
+			return fmt.Errorf("send pixels: %w", err)
+		}
 	}
 	return nil
 }
@@ -198,6 +250,13 @@ func (c *Conn) Receive() (Message, error) {
 	var m Message
 	if err := c.decoder.Decode(&m); err != nil {
 		return nil, fmt.Errorf("receive message: %w", err)
+	}
+	if picture, ok := m.(Picture); ok {
+		var err error
+		if picture.Pixels, err = receivePixels(c.reader, picture.Size); err != nil {
+			return nil, fmt.Errorf("receive pixels: %w", err)
+		}
+		return picture, nil
 	}
 	return m, nil
 }

@@ -18,6 +18,10 @@ import (
 // stateInterval is how often the editor hears about the selected entity.
 const stateInterval = 100 * time.Millisecond
 
+// pictureBuffers is how many pictures can be on their way. With two, the game
+// can make one while the last is being sent.
+const pictureBuffers = 2
+
 // Connect connects to the editor that launched the game, and waits until the
 // editor lets it begin. Without an editor, it returns a link that always plays.
 func Connect(game Game) (Link, error) {
@@ -42,10 +46,20 @@ type editor struct {
 	playing  bool
 	lastSent time.Time        // when the last EntityState was
 	scripts  protocol.Scripts // the last one sent
+	space    image.Point      // for pictures; empty if the editor wants none
+	stale    bool             // the last picture may not be right any more
+	pictures chan protocol.Picture
+	buffers  chan []byte // for their pixels, when not in use
 }
 
 func newEditor(conn *protocol.Conn, game Game) (*editor, error) {
-	e := &editor{game: game, received: make(chan protocol.Message, 64), outgoing: make(chan protocol.Message, 64)}
+	e := &editor{
+		game: game, received: make(chan protocol.Message, 64), outgoing: make(chan protocol.Message, 64),
+		pictures: make(chan protocol.Picture, pictureBuffers), buffers: make(chan []byte, pictureBuffers),
+	}
+	for range pictureBuffers {
+		e.buffers <- nil
+	}
 	if err := e.begin(conn); err != nil {
 		return nil, err
 	}
@@ -88,8 +102,16 @@ func (e *editor) receive(conn *protocol.Conn) {
 
 // send runs beside the game loop, so that a slow editor cannot hold it up.
 func (e *editor) send(conn *protocol.Conn) {
-	for m := range e.outgoing {
-		if err := conn.Send(m); err != nil {
+	for {
+		var err error
+		select {
+		case m := <-e.outgoing:
+			err = conn.Send(m)
+		case p := <-e.pictures:
+			err = conn.Send(p)
+			e.buffers <- p.Pixels
+		}
+		if err != nil {
 			conn.Close() // receive notices that the connection is lost
 			return
 		}
@@ -101,7 +123,7 @@ func (e *editor) Connected() bool { return true }
 func (e *editor) Playing() bool { return e.playing }
 
 func (e *editor) Pause() error {
-	e.playing = false
+	e.playing, e.stale = false, true
 	return e.queue(protocol.Paused{})
 }
 
@@ -138,6 +160,7 @@ func (e *editor) Update() error {
 }
 
 func (e *editor) handle(m protocol.Message) error {
+	e.stale = true // nearly every message changes what there is to see
 	switch m := m.(type) {
 	case protocol.Select:
 		e.selected = m.Entity
@@ -146,6 +169,14 @@ func (e *editor) handle(m protocol.Message) error {
 		if err := e.game.Apply(m.Edit); err != nil {
 			return e.queue(protocol.Refused{ID: m.ID, Reason: err.Error()})
 		}
+	case protocol.Show:
+		e.space = m.Space
+	case protocol.Pick:
+		picked := protocol.Picked{ID: m.ID}
+		if hit := e.game.At(m.At); hit != nil {
+			picked.Hit = protocol.PlacementOf(hit, e.game.Areas(hit))
+		}
+		return e.queue(picked)
 	case protocol.Play:
 		e.playing = m.Playing
 	case protocol.Load:
@@ -158,6 +189,25 @@ func (e *editor) handle(m protocol.Message) error {
 		slog.Warn("message from the editor not understood", "type", fmt.Sprintf("%T", m))
 	}
 	return nil
+}
+
+func (e *editor) WantsPicture() (space image.Point, wanted bool) {
+	return e.space, e.space.X > 0 && e.space.Y > 0 && (e.stale || e.playing) && len(e.buffers) > 0
+}
+
+func (e *editor) SendPicture(p Picture) {
+	message := protocol.Picture{Size: p.Size, Scene: p.Scene}
+	if selected := e.game.Scene().Entity(e.selected); selected != nil {
+		message.Selected = protocol.PlacementOf(selected, e.game.Areas(selected))
+	}
+	pixels, n := <-e.buffers, 4*p.Size.X*p.Size.Y
+	if cap(pixels) < n {
+		pixels = make([]byte, n)
+	}
+	message.Pixels = pixels[:n]
+	p.Read(message.Pixels)
+	e.pictures <- message // there is room for as many as there are buffers
+	e.stale = false
 }
 
 // queue sends a message that must arrive. An editor that has let this many

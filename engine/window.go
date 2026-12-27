@@ -43,7 +43,8 @@ type editedGame struct {
 	*game
 	unfocused bool // the window never takes the focus by itself
 	shown     bool
-	raised    int // ticks until the window stops floating
+	raised    int           // ticks until the window stops floating
+	picture   *ebiten.Image // what the editor sees; nil until it wants to
 }
 
 func (w *editedGame) Update() error {

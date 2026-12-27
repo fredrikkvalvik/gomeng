@@ -56,6 +56,23 @@ type viewer struct {
 	mu    sync.Mutex
 	last  View
 	lines []LogLine
+	photo protocol.Picture
+}
+
+func (v *viewer) output() Output {
+	return Output{Log: NewLog(v.showLog), Changed: v.show, Pictured: v.showPicture}
+}
+
+func (v *viewer) showPicture(p protocol.Picture) {
+	v.mu.Lock()
+	defer v.mu.Unlock()
+	v.photo = p
+}
+
+func (v *viewer) picture() protocol.Picture {
+	v.mu.Lock()
+	defer v.mu.Unlock()
+	return v.photo
 }
 
 func (v *viewer) showLog(lines []LogLine) {
@@ -177,7 +194,7 @@ func newStudio(t *testing.T) *studio {
 			return ctx.Err()
 		}
 	}}
-	s.Session = start(s.launcher, dir, NewLog(s.showLog), s.show)
+	s.Session = start(s.launcher, dir, s.output())
 	t.Cleanup(s.Close)
 	return s
 }
@@ -414,7 +431,7 @@ func TestFirstGameFails(t *testing.T) {
 		"exit status 1":      {play: func(context.Context, string) error { return errors.New("exit status 1") }},
 	} {
 		v := &viewer{}
-		session := start(launcher, t.TempDir(), NewLog(v.showLog), v.show)
+		session := start(launcher, t.TempDir(), v.output())
 		assert.Contains(t, v.waitFor(t, problem, inPhase(Stopped)).Problem, problem)
 		assert.Error(t, session.Edit(scene.SetField{}), "there is no scene yet")
 		session.Close()
@@ -428,7 +445,7 @@ func TestCloseStopsAGameThatNeverConnects(t *testing.T) {
 		close(started)
 		<-ctx.Done()
 		return ctx.Err()
-	}}, t.TempDir(), NewLog(func([]LogLine) {}), v.show)
+	}}, t.TempDir(), v.output())
 	<-started
 	session.Close()
 	assert.Equal(t, Stopped, v.view().Phase)

@@ -32,7 +32,7 @@ func Run(dir string) error {
 	}
 	m := newModel()
 	log := session.NewLog(m.showLog)
-	projects := session.NewWorkspace(filepath.Join(config, "gomeng", "recent"), log, m.show)
+	projects := session.NewWorkspace(filepath.Join(config, "gomeng", "recent"), session.Output{Log: log, Changed: m.show, Pictured: m.panel.take})
 	m.emptyLog = log.Clear
 	m.recentProjects = projects.Recent
 	m.open = func(dir string) (controls, error) { return projects.Open(dir) }
@@ -54,7 +54,7 @@ func Run(dir string) error {
 	app.Menu.Set(menuBar(m))
 	m.recent.Watch(func([]string) { app.Menu.Set(menuBar(m)) })
 	win := app.Window.NewFluidUIWindow(application.FluidUIWindowOptions{
-		Title: m.title.Get(), Width: 720, Height: 520, MinWidth: 420, MinHeight: 280,
+		Title: m.title.Get(), Width: 1180, Height: 720, MinWidth: 560, MinHeight: 320,
 		Content: window.Content(func() fluidui.Element { return content(m) }, window.Theme(theme)),
 	})
 	win.RegisterHook(events.Common.WindowClosing, func(event *application.WindowEvent) {
@@ -71,9 +71,10 @@ func Run(dir string) error {
 
 func content(m *model) fluidui.Element {
 	panes := fluidui.NewResizable(fluidui.ResizableProps{Options: fluidui.ResizableOptions{
-		Panels: map[string]fluidui.ResizablePanelOptions{"entities": {Size: 32, MinSize: 15, MaxSize: 70}},
+		Panels: map[string]fluidui.ResizablePanelOptions{"entities": {Size: 17, MinSize: 10, MaxSize: 40}, "details": {Size: 31, MinSize: 15, MaxSize: 50}},
 	}},
 		entityPane(m),
+		fluidui.FlexColumn(m.panel.element()).ID("scene-pane"),
 		fluidui.FlexColumn(inspector(m)).ID("details"),
 	).ID("panes").Grow(1).BindVisible(m.hasProject)
 	parts := []fluidui.Element{toolbar(m), line(), startPage(m), panes, problemStrip(m), logPanel(m), line(), statusBar(m)}
@@ -242,7 +243,7 @@ func (m *model) keyPressed(ui *fluidui.UI) func(fluidui.Key, fluidui.Modifiers) 
 		if m.shortcutPressed(key, modifiers) {
 			return true
 		}
-		if ui.Focused() == treeID && (key == fluidui.KeyBackspace || key == fluidui.KeyDelete) {
+		if (ui.Focused() == treeID || ui.Focused() == sceneID) && (key == fluidui.KeyBackspace || key == fluidui.KeyDelete) {
 			m.remove()
 			return true
 		}

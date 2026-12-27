@@ -45,6 +45,17 @@ func (g *fakeGame) Apply(edit scene.Edit) error {
 	return err
 }
 
+func (g *fakeGame) At(p api.Vec2) *scene.Entity {
+	if p.X != 1 {
+		return nil
+	}
+	return g.scene.Entities()[0]
+}
+
+func (g *fakeGame) Areas(*scene.Entity) []scene.Rect {
+	return []scene.Rect{{Max: api.Vec2{X: 2, Y: 2}}}
+}
+
 func (g *fakeGame) ScriptProblem() string { return g.problem }
 
 func (g *fakeGame) ScriptNames() []string { return g.names }
@@ -214,4 +225,78 @@ func TestUpdateFailsWhenTheEditorIsGone(t *testing.T) {
 	require.NoError(t, conn.Close())
 	require.Eventually(t, func() bool { return link.Update() != nil }, 2*time.Second, time.Millisecond)
 	assert.ErrorIs(t, link.Update(), ErrClosed)
+}
+
+func TestPictures(t *testing.T) {
+	_, link, conn, received, entity := connect(t)
+	taken := byte(0)
+	send := func() bool {
+		require.NoError(t, link.Update())
+		space, wanted := link.WantsPicture()
+		if wanted {
+			taken++
+			link.SendPicture(Picture{Size: space, Scene: image.Pt(8, 6), Read: func(pixels []byte) { pixels[0] = taken }})
+		}
+		return wanted
+	}
+	next := func() protocol.Picture {
+		t.Helper()
+		updateUntil(t, link, func() bool { return len(received) > 0 })
+		return (<-received).(protocol.Picture)
+	}
+	assert.False(t, send(), "nobody has asked for one")
+
+	require.NoError(t, conn.Send(protocol.Show{Space: image.Pt(2, 1)}))
+	require.Eventually(t, send, 2*time.Second, time.Millisecond)
+	assert.Equal(t, protocol.Picture{Size: image.Pt(2, 1), Scene: image.Pt(8, 6), Pixels: []byte{1, 0, 0, 0, 0, 0, 0, 0}}, next())
+	assert.False(t, send(), "nothing has changed")
+
+	require.NoError(t, conn.Send(protocol.Select{Entity: entity.ID()}))
+	require.Eventually(t, send, 2*time.Second, time.Millisecond)
+	updateUntil(t, link, func() bool { return len(received) == 2 })
+	for range 2 {
+		if picture, ok := (<-received).(protocol.Picture); ok {
+			assert.Equal(t, entity.ID(), picture.Selected.Entity)
+			assert.Len(t, picture.Selected.Areas, 1)
+		}
+	}
+
+	require.NoError(t, conn.Send(protocol.Play{Playing: true}))
+	updateUntil(t, link, link.Playing)
+	require.Eventually(t, send, 2*time.Second, time.Millisecond)
+	require.Eventually(t, send, 2*time.Second, time.Millisecond, "a playing game changes all the time")
+}
+
+// The editor's end is not read here, as if the editor hangs.
+func TestASlowEditorMissesPictures(t *testing.T) {
+	game := &fakeGame{scene: scene.New()}
+	conn, link, err := launch(t, game, protocol.Begin{Playing: true})
+	require.NoError(t, err)
+	space := image.Pt(4000, 2000) // more than the network holds
+	require.NoError(t, conn.Send(protocol.Show{Space: space}))
+	updateUntil(t, link, func() bool { _, wanted := link.WantsPicture(); return wanted })
+	for range pictureBuffers {
+		link.SendPicture(Picture{Size: space, Read: func([]byte) {}})
+	}
+	_, wanted := link.WantsPicture()
+	assert.False(t, wanted, "the game would wait for the editor")
+	go func() {
+		for {
+			if _, err := conn.Receive(); err != nil {
+				return
+			}
+		}
+	}()
+	updateUntil(t, link, func() bool { _, wanted := link.WantsPicture(); return wanted })
+}
+
+func TestPick(t *testing.T) {
+	_, link, conn, received, entity := connect(t)
+	require.NoError(t, conn.Send(protocol.Pick{ID: 1, At: api.Vec2{X: 1}}))
+	require.NoError(t, conn.Send(protocol.Pick{ID: 2}))
+	updateUntil(t, link, func() bool { return len(received) == 2 })
+	first := (<-received).(protocol.Picked)
+	assert.Equal(t, 1, first.ID)
+	assert.Equal(t, entity.ID(), first.Hit.Entity)
+	assert.Equal(t, protocol.Picked{ID: 2}, <-received)
 }

@@ -1,0 +1,375 @@
+package ui
+
+import (
+	"image"
+	"math"
+	"sync"
+
+	"github.com/wailsapp/wails/v3/pkg/fluidui"
+	"github.com/wailsapp/wails/v3/pkg/fluidui/media"
+
+	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/scene"
+	"github.com/fredrikkvalvik/gomeng/engine/value"
+	"github.com/fredrikkvalvik/gomeng/protocol"
+)
+
+const (
+	sceneID = "scene"
+	// clickSlack is how far the pointer can move in a click.
+	clickSlack = 3
+	// markerSize is the distance from the middle of a marker to its corners.
+	markerSize = 7
+)
+
+// scenePanel shows the running scene, and lets the user click and drag what is
+// in it. The game draws the scene, and the panel draws the selection on top.
+// Everything but the newest picture belongs to the UI thread.
+type scenePanel struct {
+	m *model
+
+	mu     sync.Mutex // guards the two fields below
+	newest *protocol.Picture
+	count  uint64 // of pictures so far
+
+	// presenter keeps one texture for all pictures. A fluidui.Bitmap each would
+	// stay in memory.
+	presenter fluidui.VideoPresenter
+	shown     placedPicture
+	painted   uint64 // the count of the picture on screen
+	askedFor  image.Point
+	asked     *controls // who was asked for pictures of that size
+	press     *press    // nil unless a button is down on the panel
+}
+
+// placedPicture is where a picture is in the panel. Without a picture, the scale
+// is zero.
+type placedPicture struct {
+	bounds fluidui.Rect // relative to the panel, like the pointer
+	scale  float64      // from the scene to the panel
+}
+
+// press is what the user does between pressing and releasing the button.
+type press struct {
+	from, to api.Vec2            // in the scene
+	hit      *protocol.Placement // what is dragged; nil until the game has answered
+	moved    bool                // it is a drag, not a click
+	released bool
+	position api.Vec2 // where hit is now
+}
+
+func newScenePanel(m *model) *scenePanel { return &scenePanel{m: m} }
+
+func (p *scenePanel) element() fluidui.Element {
+	return fluidui.NewEmbeddedSurface(fluidui.EmbeddedSurfaceProps{
+		Update:  p.changed,
+		Paint:   p.paint,
+		Pointer: p.pointer,
+		Key:     p.key,
+		Removed: p.close,
+	}).ID(sceneID).AccessibleName("Scene").Grow(1).Width(fluidui.Percent(100))
+}
+
+// take gets a picture from the session, on any goroutine.
+func (p *scenePanel) take(picture protocol.Picture) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.newest != nil {
+		p.newest.Release() // nobody reads it: that needs mu
+	}
+	p.newest = &picture
+	p.count++
+	p.wake()
+}
+
+// clear forgets the last picture, on any goroutine.
+func (p *scenePanel) clear() {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	p.newest = nil
+	p.count++
+	p.wake()
+}
+
+func (p *scenePanel) wake() {
+	if ui := p.m.ui.Load(); ui != nil {
+		ui.Post(func() {})
+	}
+}
+
+func (p *scenePanel) changed() bool {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return p.count != p.painted
+}
+
+func (p *scenePanel) close() {
+	if p.presenter != nil {
+		_ = p.presenter.Close() // there is nothing to do about it
+		p.presenter = nil
+	}
+}
+
+func (p *scenePanel) paint(r *fluidui.Renderer, bounds fluidui.Rect) {
+	p.ask(bounds, r.Scale())
+	r.Fill(bounds, 0, r.Theme.Muted)
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	p.painted = p.count
+	p.shown = place(p.newest, bounds.W, bounds.H, r.Scale())
+	if p.newest == nil {
+		return
+	}
+	opacity := 1.0
+	if !p.m.running.Get() {
+		opacity = 0.35
+	}
+	r.WithOpacity(opacity, func() { p.paintPicture(r, bounds) })
+	if opacity == 1 {
+		p.paintSelection(r, bounds)
+	}
+}
+
+// ask tells the session how large pictures should be.
+func (p *scenePanel) ask(bounds fluidui.Rect, scale float64) {
+	side := func(length float64) int { return min(int(length*scale), protocol.MaxPictureSide) }
+	space, session := image.Pt(side(bounds.W), side(bounds.H)), p.m.current.Load()
+	if space != p.askedFor || session != p.asked {
+		p.askedFor, p.asked = space, session
+		(*session).ShowPictures(space)
+	}
+}
+
+// place puts a picture in the middle of the panel.
+func place(picture *protocol.Picture, width, height, density float64) placedPicture {
+	if picture == nil {
+		return placedPicture{}
+	}
+	w, h := float64(picture.Size.X), float64(picture.Size.Y)
+	fit := min(width/w, height/h)
+	if math.Abs(fit*density-1) < 0.02 {
+		fit = 1 / density // made for this size, so every pixel stays sharp
+	}
+	whole := func(at float64) float64 { return math.Round(at*density) / density }
+	return placedPicture{
+		bounds: fluidui.Rect{X: whole((width - w*fit) / 2), Y: whole((height - h*fit) / 2), W: w * fit, H: h * fit},
+		scale:  w * fit / float64(picture.Scene.X),
+	}
+}
+
+// paintPicture needs mu, because the pixels are in use.
+func (p *scenePanel) paintPicture(r *fluidui.Renderer, panel fluidui.Rect) {
+	if p.presenter == nil {
+		var err error
+		if p.presenter, err = r.NewVideoPresenter(); err != nil {
+			p.m.report(err)
+			return
+		}
+	}
+	size := p.newest.Size
+	frame := media.Frame{
+		Pixels:   &image.RGBA{Pix: p.newest.Pixels, Stride: 4 * size.X, Rect: image.Rectangle{Max: size}},
+		Sequence: p.count,
+	}
+	target := p.shown.bounds
+	target.X, target.Y = panel.X+target.X, panel.Y+target.Y
+	if err := r.DrawVideoFrame(target, p.presenter, frame, fluidui.ImageFill, 0); err != nil {
+		p.close() // it may belong to a renderer that is gone, so the next paint makes a new one
+	}
+}
+
+// paintSelection draws around what the selected entity covers, or marks where
+// it is if that is nothing.
+func (p *scenePanel) paintSelection(r *fluidui.Renderer, panel fluidui.Rect) {
+	selected := p.newest.Selected
+	if selected == nil {
+		return
+	}
+	line := func(points ...[2]float64) {
+		for i := range points {
+			points[i][0] += panel.X
+			points[i][1] += panel.Y
+		}
+		r.Stroke(points, 1.5, r.Theme.Ring)
+	}
+	for _, area := range selected.Areas {
+		var outline [][2]float64
+		for _, corner := range []api.Vec2{area.Min, {X: area.Max.X, Y: area.Min.Y}, area.Max, {X: area.Min.X, Y: area.Max.Y}, area.Min} {
+			x, y := p.shown.fromScene(selected.World.Apply(corner))
+			outline = append(outline, [2]float64{x, y})
+		}
+		line(outline...)
+	}
+	if len(selected.Areas) == 0 {
+		x, y := p.shown.fromScene(selected.World.Apply(api.Vec2{}))
+		line([2]float64{x - markerSize, y}, [2]float64{x, y - markerSize}, [2]float64{x + markerSize, y},
+			[2]float64{x, y + markerSize}, [2]float64{x - markerSize, y})
+	}
+}
+
+func (s placedPicture) fromScene(at api.Vec2) (x, y float64) {
+	return s.bounds.X + at.X*s.scale, s.bounds.Y + at.Y*s.scale
+}
+
+func (s placedPicture) toScene(x, y float64) api.Vec2 {
+	return api.Vec2{X: (x - s.bounds.X) / s.scale, Y: (y - s.bounds.Y) / s.scale}
+}
+
+// pointer handles the mouse. Its coordinates are relative to the panel.
+func (p *scenePanel) pointer(event fluidui.SurfacePointer) {
+	if event.Phase == "cancel" {
+		p.cancel()
+		return
+	}
+	if p.shown.scale == 0 || !p.m.running.Get() {
+		p.press = nil
+		return
+	}
+	at := p.shown.toScene(event.X, event.Y)
+	switch {
+	case event.Phase == "down":
+		p.begin(at)
+	case p.press == nil || p.press.released:
+	case event.Phase == "move":
+		p.press.to = at
+		p.drag()
+	case event.Phase == "up":
+		p.press.to, p.press.released = at, true
+		p.drag()
+		p.finish()
+	}
+}
+
+// begin asks the game what the button was pressed on.
+func (p *scenePanel) begin(at api.Vec2) {
+	press := &press{from: at, to: at}
+	p.press = press
+	if marked := p.markerAt(at); marked != nil {
+		press.take(marked)
+		return
+	}
+	ui := p.m.ui.Load()
+	p.m.session().Pick(at, func(hit *protocol.Placement) {
+		ui.Post(func() {
+			if p.press != press {
+				return // the user has gone on with something else
+			}
+			if hit == nil {
+				p.press = nil
+				p.m.selected.Set("")
+				return
+			}
+			p.m.selected.Set(hit.Entity)
+			press.take(hit)
+			p.drag()
+			p.finish()
+		})
+	})
+}
+
+// markerAt returns the selected entity if there is a marker for it at a point.
+func (p *scenePanel) markerAt(at api.Vec2) *protocol.Placement {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.newest == nil || p.newest.Selected == nil || len(p.newest.Selected.Areas) > 0 {
+		return nil
+	}
+	marked := p.newest.Selected.World.Apply(api.Vec2{})
+	if math.Hypot(at.X-marked.X, at.Y-marked.Y)*p.shown.scale > markerSize+clickSlack {
+		return nil
+	}
+	return p.newest.Selected
+}
+
+func (pr *press) take(hit *protocol.Placement) { pr.hit, pr.position = hit, hit.Position }
+
+// drag shows the entity where the pointer has taken it.
+func (p *scenePanel) drag() {
+	press := p.press
+	if press.hit == nil || !p.canMove() {
+		return
+	}
+	delta := api.Vec2{X: press.to.X - press.from.X, Y: press.to.Y - press.from.Y}
+	if !press.moved && math.Hypot(delta.X, delta.Y)*p.shown.scale < clickSlack {
+		return
+	}
+	press.moved = true
+	delta = api.Vec2{X: math.Round(delta.X), Y: math.Round(delta.Y)}
+	position, ok := scene.Moved(press.hit.Position, delta, press.hit.Parent)
+	if !ok || position == press.position {
+		return
+	}
+	press.position = position
+	p.m.session().Preview(moveTo(press.hit.Entity, position))
+}
+
+// finish makes a drag that has ended one edit.
+func (p *scenePanel) finish() {
+	press := p.press
+	if !press.released || press.hit == nil {
+		return // the button is down, or the game has not answered yet
+	}
+	p.press = nil
+	if press.position != press.hit.Position {
+		_ = p.m.edit(moveTo(press.hit.Entity, press.position)) // edit shows the error
+	}
+}
+
+// cancel puts back what is being dragged. It returns false if nothing is.
+func (p *scenePanel) cancel() bool {
+	press := p.press
+	p.press = nil
+	if press == nil || press.hit == nil || press.position == press.hit.Position {
+		return press != nil
+	}
+	p.m.session().Preview(moveTo(press.hit.Entity, press.hit.Position))
+	return true
+}
+
+func (p *scenePanel) key(key fluidui.Key, modifiers fluidui.Modifiers) bool {
+	if key == fluidui.KeyEscape {
+		return p.cancel()
+	}
+	delta, ok := map[fluidui.Key]api.Vec2{
+		fluidui.KeyLeft: {X: -1}, fluidui.KeyRight: {X: 1}, fluidui.KeyUp: {Y: -1}, fluidui.KeyDown: {Y: 1},
+	}[key]
+	if !ok || modifiers.Meta || modifiers.Control || modifiers.Alt {
+		return false
+	}
+	if modifiers.Shift {
+		delta = api.Vec2{X: 10 * delta.X, Y: 10 * delta.Y}
+	}
+	p.nudge(delta)
+	return true
+}
+
+// nudge moves the selected entity.
+func (p *scenePanel) nudge(delta api.Vec2) {
+	p.m.mu.Lock()
+	state := p.m.state // newer than the last picture
+	p.m.mu.Unlock()
+	p.mu.Lock()
+	var selected *protocol.Placement
+	if p.newest != nil {
+		selected = p.newest.Selected
+	}
+	p.mu.Unlock()
+	if state == nil || selected == nil || selected.Entity != state.ID || p.press != nil || !p.canMove() {
+		return
+	}
+	if position, ok := scene.Moved(state.Transform.Position, delta, selected.Parent); ok {
+		_ = p.m.edit(moveTo(state.ID, position)) // edit shows the error
+	}
+}
+
+// canMove says if entities stay where the user puts them. While the game plays,
+// scripts move them.
+func (p *scenePanel) canMove() bool { return p.m.running.Get() && !p.m.playing.Get() }
+
+func moveTo(entity string, position api.Vec2) scene.Edit {
+	v, err := value.Of(position)
+	if err != nil {
+		panic(err) // only for types that cannot be a value
+	}
+	return scene.SetField{Entity: entity, Component: scene.TransformIndex, Field: "Position", Value: v}
+}

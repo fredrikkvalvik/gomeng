@@ -29,8 +29,20 @@ type Link interface {
 	// Window returns the position of the window that the game's own replaces, or
 	// nil if it does not replace one.
 	Window() *image.Point
+	// WantsPicture says whether to send a picture of the scene now, and the space
+	// in pixels it should just fit in.
+	WantsPicture() (space image.Point, wanted bool)
+	// SendPicture sends one. Call it only if WantsPicture says so.
+	SendPicture(p Picture)
 	// Windowless says whether to run without a window, as tests do.
 	Windowless() bool
+}
+
+// Picture is what the scene looks like.
+type Picture struct {
+	Size  image.Point         // in pixels
+	Scene image.Point         // the size of the part of the scene it shows, from its origin
+	Read  func(pixels []byte) // gets the pixels, as RGBA
 }
 
 // Game is what the link needs from the game.
@@ -46,6 +58,11 @@ type Game interface {
 	Apply(edit scene.Edit) error
 	// ScriptFields returns the fields of a running script as they are now.
 	ScriptFields(c *scene.Component) ([]api.Field, error)
+	// At returns the topmost entity that can be seen at a point in the scene, or
+	// nil.
+	At(p api.Vec2) *scene.Entity
+	// Areas returns what the components of an entity cover, relative to it.
+	Areas(e *scene.Entity) []scene.Rect
 	// ScriptProblem says what is wrong with the scripts now, or nothing.
 	ScriptProblem() string
 	// ScriptNames returns the names of all scripts the game has.
@@ -66,5 +83,9 @@ func (noEditor) Playing() bool { return true }
 func (noEditor) Pause() error { return nil }
 
 func (noEditor) Window() *image.Point { return nil }
+
+func (noEditor) WantsPicture() (space image.Point, wanted bool) { return space, false }
+
+func (noEditor) SendPicture(Picture) {}
 
 func (noEditor) Windowless() bool { return false }

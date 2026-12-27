@@ -2,6 +2,7 @@ package ui
 
 import (
 	"fmt"
+	"image"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -20,6 +21,9 @@ type controls interface {
 	Stop()
 	Select(id string)
 	SetPlaying(playing bool)
+	ShowPictures(space image.Point)
+	Pick(at api.Vec2, picked func(*protocol.Placement))
+	Preview(edit scene.Edit)
 	Edit(edit scene.Edit) error
 	Add(parent string) (id string, err error)
 	Duplicate(entity string) (id string, err error)
@@ -87,6 +91,8 @@ type model struct {
 	logOpen      *fluidui.Property[bool]
 	onlyProblems *fluidui.Property[bool]
 
+	panel *scenePanel
+
 	// The text field with the focus, for the UI thread only.
 	active      *field
 	activeInput int
@@ -132,6 +138,7 @@ func newModel() *model {
 		folded:       map[string]bool{},
 		fields:       map[string]*field{},
 	}
+	m.panel = newScenePanel(m)
 	m.problem = fluidui.Computed2(m.mistake, m.trouble, func(mistake, trouble string) string {
 		return strings.TrimSpace(mistake + "\n" + trouble)
 	})

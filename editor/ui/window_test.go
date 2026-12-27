@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"image"
 	"strconv"
 	"strings"
 	"testing"
@@ -25,6 +26,10 @@ type recorder struct {
 	calls      []string // the other calls, with their arguments
 	saveError  error
 	sceneError error
+	space      image.Point
+	previews   []scene.Edit
+	picked     func(*protocol.Placement) // answers the last Pick
+	pickedAt   api.Vec2
 }
 
 func (r *recorder) call(parts ...string) { r.calls = append(r.calls, strings.Join(parts, " ")) }
@@ -52,6 +57,12 @@ func (r *recorder) Save(replace bool) error {
 		return nil
 	}
 	return r.saveError
+}
+
+func (r *recorder) ShowPictures(space image.Point) { r.space = space }
+func (r *recorder) Preview(edit scene.Edit)        { r.previews = append(r.previews, edit) }
+func (r *recorder) Pick(at api.Vec2, picked func(*protocol.Placement)) {
+	r.pickedAt, r.picked = at, picked
 }
 
 func (r *recorder) Run()  { r.runs++ }
