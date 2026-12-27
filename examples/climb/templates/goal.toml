@@ -1,0 +1,21 @@
+format = 1
+
+[[entity]]
+id = "goal00"
+name = "Goal"
+position = [160.0, 90.0]
+layer = 1
+
+[[entity.component]]
+type = "Sprite"
+image = "assets/goal.png"
+frameSize = [16.0, 48.0]
+first = 0
+frame = 0
+frames = 2
+rate = 4.0
+once = false
+
+[[entity.component]]
+type = "Script"
+name = "ClimbGoal"

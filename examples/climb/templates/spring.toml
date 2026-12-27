@@ -1,0 +1,21 @@
+format = 1
+
+[[entity]]
+id = "spring"
+name = "Spring"
+position = [160.0, 90.0]
+layer = 1
+
+[[entity.component]]
+type = "Sprite"
+image = "assets/spring.png"
+frameSize = [16.0, 16.0]
+first = 0
+frame = 0
+frames = 0
+rate = 0.0
+once = false
+
+[[entity.component]]
+type = "Script"
+name = "ClimbSpring"

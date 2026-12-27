@@ -1,0 +1,67 @@
+format = 1
+
+[[entity]]
+id = "lok5p2"
+name = "Look"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Theme"
+panelImage = "assets/panel.png"
+panelEdge = 4
+buttonImage = "assets/button.png"
+buttonPointed = "assets/button-lit.png"
+buttonHeld = "assets/button-held.png"
+buttonOff = "assets/button-off.png"
+buttonEdge = 3
+buttonSound = "assets/click.wav"
+font = ""
+textSize = 8.0
+textColor = "#ffffff"
+
+[[entity]]
+id = "msc5p2"
+name = "Music"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Music"
+file = "assets/music.wav"
+volume = 0.4
+
+[[entity]]
+id = "run5p2"
+name = "Run"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Script"
+name = "ClimbRun"
+
+[[entity.component]]
+type = "Script"
+name = "ClimbSaver"
+
+[[entity]]
+id = "crt5p2"
+name = "Curtain"
+position = [0.0, 0.0]
+layer = 100
+hidden = true
+
+[[entity.component]]
+type = "Anchor"
+side = "center"
+offset = [0.0, 0.0]
+
+[[entity.component]]
+type = "Panel"
+size = [320.0, 180.0]
+image = ""
+edge = 0
+color = "#181425"
+border = ""
+
+[[entity.component]]
+type = "Script"
+name = "ClimbCurtain"

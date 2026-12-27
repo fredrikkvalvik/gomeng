@@ -1,0 +1,27 @@
+package scripts
+
+import "github.com/fredrikkvalvik/gomeng/engine/script"
+
+func init() {
+	script.Register(func() script.Script { return &Spring{Speed: 420} })
+}
+
+// Spring throws the hero up, higher than it can jump.
+type Spring struct{ Speed float64 } // pixels per second
+
+func (s *Spring) ScriptName() string { return "ClimbSpring" }
+
+func (s *Spring) Handlers() []script.Handler { return []script.Handler{script.On(s.Throw)} }
+
+func (s *Spring) Update(ctx script.Context, dt float64) {}
+
+func (s *Spring) Throw(ctx script.Context, touched Touched) {
+	if !touched.Falling {
+		return // it has just been thrown
+	}
+	ctx.Send(touched.Hero, Bounced{Speed: s.Speed})
+	ctx.Play("assets/spring.wav")
+	sprite := ctx.Sprite()
+	sprite.Frame, sprite.Frames, sprite.Rate, sprite.Once = 0, 4, 12, true
+	ctx.SetSprite(sprite)
+}

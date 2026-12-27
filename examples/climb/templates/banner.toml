@@ -1,0 +1,25 @@
+format = 1
+
+[[entity]]
+id = "bnr6d4"
+name = "Banner"
+position = [0.0, 0.0]
+layer = 50
+
+[[entity.component]]
+type = "Anchor"
+side = "top"
+offset = [0.0, 40.0]
+
+[[entity.component]]
+type = "Text"
+text = "Level"
+size = 20.0
+color = "#fee761"
+align = "center"
+font = ""
+width = 0.0
+
+[[entity.component]]
+type = "Script"
+name = "ClimbBanner"

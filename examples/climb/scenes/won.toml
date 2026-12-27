@@ -1,0 +1,190 @@
+format = 1
+
+[[entity]]
+id = "skydus"
+name = "Sky"
+position = [160.0, 90.0]
+
+[[entity.component]]
+type = "Sprite"
+image = "assets/sky-dusk.png"
+frameSize = [0.0, 0.0]
+first = 0
+frame = 0
+frames = 0
+rate = 0.0
+once = false
+
+[[entity]]
+id = "hildus"
+name = "Hills"
+position = [320.0, 140.0]
+
+[[entity.component]]
+type = "Sprite"
+image = "assets/hills-dusk.png"
+frameSize = [0.0, 0.0]
+first = 0
+frame = 0
+frames = 0
+rate = 0.0
+once = false
+
+[[entity]]
+id = "res8w2"
+name = "Results"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Anchor"
+side = "center"
+offset = [0.0, 0.0]
+
+[[entity.component]]
+type = "Panel"
+size = [0.0, 0.0]
+image = ""
+edge = 0
+color = ""
+border = ""
+
+[[entity.component]]
+type = "Stack"
+direction = "column"
+gap = 4.0
+padding = 10.0
+align = "center"
+
+[[entity.component]]
+type = "Script"
+name = "ClimbResults"
+fields = { Won = true }
+
+[[entity]]
+id = "ttl8w2"
+name = "Title"
+parent = "res8w2"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Text"
+text = "The summit!"
+size = 20.0
+color = "#fee761"
+align = "center"
+font = ""
+width = 0.0
+
+[[entity]]
+id = "tim8w2"
+name = "Time"
+parent = "res8w2"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Text"
+text = "Time"
+size = 0.0
+color = ""
+align = "center"
+font = ""
+width = 0.0
+
+[[entity]]
+id = "coi8w2"
+name = "Coins"
+parent = "res8w2"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Text"
+text = "Coins"
+size = 0.0
+color = ""
+align = "center"
+font = ""
+width = 0.0
+
+[[entity]]
+id = "dea8w2"
+name = "Deaths"
+parent = "res8w2"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Text"
+text = "Deaths"
+size = 0.0
+color = ""
+align = "center"
+font = ""
+width = 0.0
+
+[[entity]]
+id = "bes8w2"
+name = "Best"
+parent = "res8w2"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Text"
+text = "Best"
+size = 0.0
+color = "#fee761"
+align = "center"
+font = ""
+width = 0.0
+
+[[entity]]
+id = "ply8w2"
+name = "Play again"
+parent = "res8w2"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Button"
+size = [80.0, 16.0]
+image = ""
+pointed = ""
+held = ""
+off = ""
+edge = 0
+color = ""
+border = ""
+disabled = false
+
+[[entity.component]]
+type = "Text"
+text = "Play again"
+size = 0.0
+color = ""
+align = "center"
+font = ""
+width = 0.0
+
+[[entity]]
+id = "mnu8w2"
+name = "Main menu"
+parent = "res8w2"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Button"
+size = [80.0, 16.0]
+image = ""
+pointed = ""
+held = ""
+off = ""
+edge = 0
+color = ""
+border = ""
+disabled = false
+
+[[entity.component]]
+type = "Text"
+text = "Main menu"
+size = 0.0
+color = ""
+align = "center"
+font = ""
+width = 0.0
