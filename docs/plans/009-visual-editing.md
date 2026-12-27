@@ -14,4 +14,17 @@
 
 ## Outcome
 
-In progress.
+In progress. Added after sign-off, from a question by the owner: every kind of component that can be seen gets one place in the engine that says how it is drawn and what area it covers. Drawing, clicking and the outline all use it. `Sprite` is the first.
+
+**Prototype, 2026-12-27, on an M1 Max.** Good enough by a wide margin. A hidden game drew a new picture for every drag, for 10 seconds:
+
+| | 800×600 | 1600×1200 |
+|---|---|---|
+| `ReadPixels`, typical and 95th percentile | 2.1 and 6.9 ms | 2.7 and 3.5 ms |
+| From drag to picture, typical and 95th percentile | 12 and 21 ms | 16 and 16 ms |
+| Pictures a second | 58 | 60 |
+| Updates a second of the game | 59, startup included | 60 |
+
+- A new `fluidui.Bitmap` for every picture does not work: FluidUI keeps them all, 4.3 GB after 10 seconds. `Renderer.NewVideoPresenter` and `DrawVideoFrame` are public, reuse one texture, and need no copy. With them the panel stays near 230 MB.
+- `SetWindowVisible(false)` before the start keeps the game's window hidden, and it draws at full speed.
+- Not tried: Linux and Windows, and showing and hiding the window while the game runs.
