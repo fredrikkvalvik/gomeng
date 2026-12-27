@@ -8,12 +8,17 @@ import "github.com/fredrikkvalvik/gomeng/engine/api"
 // *script.Host itself; dev builds use one that lives inside the interpreter.
 type Host interface {
 	Names() ([]string, error)
-	Create(id int, name string) error
+	Create(id int, name string, ctx api.Context) error
 	Remove(id int) error
-	Start(id int, ctx api.Context) error
-	Update(id int, ctx api.Context, dt float64) error
+	Stop(id int) error
+	Start(id int) error
+	Update(id int, dt float64) error
+	Waiting() (int, error)
+	Deliver() (warnings []string, err error)
+	Receiving() (int, error)
+	Drop() error
 	Fields(id int) ([]api.Field, error)
 	SetField(id int, name string, v api.Value) error
 	Save(id int) (api.Snapshot, error)
-	Restore(id int, snap api.Snapshot) (warnings []string, err error)
+	Restore(id int, snap api.Snapshot, ctx api.Context) (warnings []string, err error)
 }

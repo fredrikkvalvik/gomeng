@@ -11,6 +11,10 @@ Choices made after [the brief](brief.md). Where they differ, this file wins.
 | A script names itself with `ScriptName()`. | The name in a scene survives renaming the Go type. |
 | Exported fields survive a reload. Other state survives through `SaveState`/`LoadState`, usually with gob. | Gob skips unexported fields, so private state goes in a struct with exported fields. |
 | `Start` is not called again after a reload. | It would reset the entity. |
+| Scripts talk through messages, which are Go types of the game's own. A script lists the methods that take them in `Handlers`, and the argument's type says which. | Owner's choice, after Laravel's events for Go. Scripts need not know each other, and one search finds everyone who sends or handles a message. |
+| Messages are delivered after all scripts have updated. | Nothing changes halfway through an update. |
+| Messages stay inside `script.Host`. | They never cross between interpreted and compiled code, so they can be of any type. |
+| Interpreted code may use generics, where the brief says to avoid them. | They work the same in both modes, and `TestGenerics` keeps an eye on it. |
 | A failing script is skipped until the next reload. | One bad script must not stop the game or flood the log. |
 | The game watches its own scripts by polling, also when an editor is open. The editor watches only compiled code. | The same mechanism works with and without the editor, so a second one would only add code. |
 | mise provides the tools and runs the tasks. | Owner's choice. One pinned set of versions and one place for commands. |

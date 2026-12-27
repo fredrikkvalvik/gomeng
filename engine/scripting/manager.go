@@ -56,7 +56,7 @@ func NewManager(dir string, compiled Host) (*Manager, error) {
 // the ID this returns.
 func (m *Manager) Attach(name string, fields []api.Field, ctx api.Context) (id int, err error) {
 	a := &attachment{id: m.lastID + 1, ctx: ctx, last: api.Snapshot{Script: name, Fields: fields}}
-	if err := m.host.Create(a.id, name); err != nil {
+	if err := m.host.Create(a.id, name, ctx); err != nil {
 		return 0, err
 	}
 	for _, f := range fields {
@@ -104,7 +104,7 @@ func (m *Manager) defaultOf(id int, name string) (v api.Value, err error) {
 		return v, fmt.Errorf("there is no script %d", id)
 	}
 	fresh := m.lastID + 1 // not in use, and free again when this returns
-	if err := m.host.Create(fresh, a.last.Script); err != nil {
+	if err := m.host.Create(fresh, a.last.Script, a.ctx); err != nil {
 		return v, err
 	}
 	defer m.host.Remove(fresh)
@@ -167,23 +167,76 @@ func (m *Manager) Problem() string {
 	return strings.Join(problems, "\n")
 }
 
-// Update runs every script once. A script that fails is reported and skipped
+// maxRounds is how often scripts can answer each other's messages in one
+// update. Scripts that go on for longer would never stop.
+const maxRounds = 100
+
+// Update runs every script once: first Start for new ones, then Update, and
+// then the messages they sent. A script that fails is reported and skipped
 // until the next reload.
 func (m *Manager) Update(dt float64) {
+	m.start()
 	for _, a := range m.attached {
-		if a.problem == "" && !a.started {
-			a.started = true
-			if err := m.host.Start(a.id, a.ctx); err != nil {
-				a.fail("start", err)
-			}
-		}
 		if a.problem != "" {
 			continue
 		}
-		if err := m.host.Update(a.id, a.ctx, dt); err != nil {
-			a.fail("update", err)
+		if err := m.host.Update(a.id, dt); err != nil {
+			m.fail(a, "update", err)
 		}
 	}
+	m.deliver()
+}
+
+func (m *Manager) start() {
+	for _, a := range m.attached {
+		if a.started || a.problem != "" {
+			continue
+		}
+		a.started = true
+		if err := m.host.Start(a.id); err != nil {
+			m.fail(a, "start", err)
+		}
+	}
+}
+
+// deliver hands out messages until there are no more.
+func (m *Manager) deliver() {
+	for rounds := 0; ; {
+		waiting, err := m.host.Waiting()
+		if err != nil {
+			slog.Error("messages of scripts not delivered", "error", err)
+			return
+		}
+		if waiting == 0 {
+			return
+		}
+		if rounds == maxRounds {
+			m.failReceiving(fmt.Errorf("scripts keep answering each other's messages"))
+			if err := m.host.Drop(); err != nil {
+				slog.Error("messages of scripts not dropped", "error", err)
+			}
+			return
+		}
+		warnings, err := m.host.Deliver()
+		if err != nil {
+			m.failReceiving(err)
+			continue // with the rest of the round
+		}
+		for _, w := range warnings {
+			slog.Warn(w)
+		}
+		rounds++
+	}
+}
+
+// failReceiving reports the script that got a message last.
+func (m *Manager) failReceiving(err error) {
+	id, idErr := m.host.Receiving()
+	if a := m.find(id); idErr == nil && a != nil {
+		m.fail(a, "a message", err)
+		return
+	}
+	slog.Error("message of a script not delivered", "error", err)
 }
 
 // Reload picks up changed scripts, if there are any. Call it every tick, also
@@ -222,13 +275,13 @@ func (m *Manager) save(a *attachment) {
 
 // restore makes the script again in host, from its last snapshot.
 func (m *Manager) restore(host Host, a *attachment) {
-	warnings, err := host.Restore(a.id, a.last)
+	warnings, err := host.Restore(a.id, a.last, a.ctx)
 	for _, w := range warnings {
 		slog.Warn("script changed", "script", a.last.Script, "entity", a.ctx, "detail", w)
 	}
 	a.problem = ""
 	if err != nil {
-		a.fail("restore", err)
+		m.fail(a, "restore", err)
 	}
 }
 
@@ -241,7 +294,11 @@ func (m *Manager) find(id int) *attachment {
 	return nil
 }
 
-func (a *attachment) fail(during string, err error) {
+// fail reports a script, which is skipped from now on.
+func (m *Manager) fail(a *attachment, during string, err error) {
 	a.problem = fmt.Sprintf("script %s stopped during %s: %v", a.last.Script, during, err)
 	slog.Error("script failed during "+during, "script", a.last.Script, "entity", a.ctx, "error", err)
+	if err := m.host.Stop(a.id); err != nil {
+		slog.Error("script not stopped", "script", a.last.Script, "entity", a.ctx, "error", err)
+	}
 }

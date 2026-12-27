@@ -11,10 +11,8 @@ import (
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 )
 
-type (
-	Context = api.Context
-	Vec2    = api.Vec2
-)
+// Vec2 is a 2D point or direction, in pixels.
+type Vec2 = api.Vec2
 
 // Script is a behaviour attached to an entity.
 type Script interface {

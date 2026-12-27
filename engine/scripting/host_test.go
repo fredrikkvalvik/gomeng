@@ -17,29 +17,29 @@ import (
 func startCounter(t *testing.T) (scripting.Host, *entity) {
 	t.Helper()
 	h, e := newHost(t), &entity{}
-	require.NoError(t, h.Create(1, "Counter"))
-	require.NoError(t, h.Start(1, e))
+	require.NoError(t, h.Create(1, "Counter", e))
+	require.NoError(t, h.Start(1))
 	return h, e
 }
 
 func TestNames(t *testing.T) {
 	names, err := newHost(t).Names()
 	require.NoError(t, err)
-	assert.Equal(t, []string{"Counter", "Faulty", "Kinds", "Plain"}, names)
+	assert.Equal(t, []string{"Counter", "Faulty", "Generic", "Kinds", "Plain", "Talker"}, names)
 }
 
 func TestStartAndUpdate(t *testing.T) {
 	h, e := startCounter(t)
-	require.NoError(t, h.Update(1, e, 0.5))
-	require.NoError(t, h.Update(1, e, 0.5))
+	require.NoError(t, h.Update(1, 0.5))
+	require.NoError(t, h.Update(1, 0.5))
 	assert.Equal(t, api.Vec2{X: 1.5, Y: 202}, e.pos)
 	assert.Equal(t, []string{"started"}, e.logs)
 }
 
 func TestOptionalInterfacesAreOptional(t *testing.T) {
 	h, e := newHost(t), &entity{}
-	require.NoError(t, h.Create(1, "Plain"))
-	require.NoError(t, h.Start(1, e))
+	require.NoError(t, h.Create(1, "Plain", e))
+	require.NoError(t, h.Start(1))
 	snap, err := h.Save(1)
 	require.NoError(t, err)
 	assert.Nil(t, snap.State)
@@ -57,7 +57,7 @@ func TestFields(t *testing.T) {
 		{Name: "Offset", Value: valueOf(t, api.Vec2{X: 3, Y: 4})},
 		{Name: "Tags", Value: valueOf(t, []string{"x", "y"})},
 	}, fields)
-	require.NoError(t, h.Update(1, e, 1))
+	require.NoError(t, h.Update(1, 1))
 	assert.Equal(t, 13.0, e.pos.X, "the script does not see the new values")
 }
 
@@ -67,8 +67,8 @@ func TestFieldKinds(t *testing.T) {
 		Name string
 		Cost int
 	}
-	h := newHost(t)
-	require.NoError(t, h.Create(1, "Kinds"))
+	h, e := newHost(t), &entity{}
+	require.NoError(t, h.Create(1, "Kinds", e))
 	want := []api.Field{
 		{Name: "Bool", Value: valueOf(t, true)},
 		{Name: "Small", Value: valueOf(t, 200)},
@@ -100,16 +100,16 @@ func TestSetFieldRejectsBadInput(t *testing.T) {
 func TestSaveAndRestore(t *testing.T) {
 	h, e := startCounter(t)
 	require.NoError(t, h.SetField(1, "Step", valueOf(t, 5)))
-	require.NoError(t, h.Update(1, e, 0))
-	require.NoError(t, h.Update(1, e, 0))
+	require.NoError(t, h.Update(1, 0))
+	require.NoError(t, h.Update(1, 0))
 	snap, err := h.Save(1)
 	require.NoError(t, err)
 
 	reloaded, e := newReloadedHost(t), &entity{}
-	warnings, err := reloaded.Restore(1, snap)
+	warnings, err := reloaded.Restore(1, snap, e)
 	require.NoError(t, err)
 	assert.Empty(t, warnings)
-	require.NoError(t, reloaded.Update(1, e, 1))
+	require.NoError(t, reloaded.Update(1, 1))
 	assert.Equal(t, api.Vec2{X: 15, Y: 303}, e.pos)
 }
 
@@ -119,7 +119,7 @@ func TestRestoreAfterFieldsChanged(t *testing.T) {
 		{Name: "Step", Value: valueOf(t, 7)},
 		{Name: "Tags", Value: valueOf(t, 1)},
 		{Name: "Gone", Value: valueOf(t, "x")},
-	}})
+	}}, &entity{})
 	require.NoError(t, err)
 	assert.Len(t, warnings, 3)
 	fields, err := h.Fields(1)
@@ -128,25 +128,45 @@ func TestRestoreAfterFieldsChanged(t *testing.T) {
 	assert.Equal(t, valueOf(t, []string{"a"}), fields[2].Value, "Tags lost its default")
 }
 
+func TestGenerics(t *testing.T) {
+	h, e := newHost(t), &entity{}
+	require.NoError(t, h.Create(1, "Generic", e))
+	require.NoError(t, h.Update(1, 0))
+	assert.Equal(t, []string{
+		"popped rock", "sum 6 5.5", "names fire,ice", "cheapest ice", "tree a m z", "state gold 7", "types true false",
+	}, e.logs)
+	fields, err := h.Fields(1)
+	require.NoError(t, err)
+	assert.Equal(t, []api.Field{{Name: "Deck", Value: valueOf(t, struct {
+		Items []struct {
+			Name string
+			Cost int
+		}
+	}{[]struct {
+		Name string
+		Cost int
+	}{{"fire", 3}, {"ice", 1}}})}}, fields)
+}
+
 func TestPanicsBecomeErrors(t *testing.T) {
 	h, e := newHost(t), &entity{}
-	require.NoError(t, h.Create(1, "Faulty"))
+	require.NoError(t, h.Create(1, "Faulty", e))
 	for mode, message := range map[string]string{
 		"panic": "boom", "error": "bad thing", "nil": "nil pointer", "index": "out of range",
 	} {
 		require.NoError(t, h.SetField(1, "Mode", valueOf(t, mode)))
-		assert.ErrorContains(t, h.Update(1, e, 0), message, mode)
+		assert.ErrorContains(t, h.Update(1, 0), message, mode)
 	}
 	require.NoError(t, h.SetField(1, "Mode", valueOf(t, "")))
-	assert.NoError(t, h.Update(1, e, 0), "the script is not usable after a panic")
+	assert.NoError(t, h.Update(1, 0), "the script is not usable after a panic")
 }
 
 func BenchmarkUpdate(b *testing.B) {
 	h, e := newHost(b), &entity{}
-	require.NoError(b, h.Create(1, "Plain"))
+	require.NoError(b, h.Create(1, "Plain", e))
 	for b.Loop() {
 		e.logs = e.logs[:0]
-		if err := h.Update(1, e, 0.016); err != nil {
+		if err := h.Update(1, 0.016); err != nil {
 			b.Fatal(err)
 		}
 	}

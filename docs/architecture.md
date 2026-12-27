@@ -37,7 +37,15 @@ Imports only go down these layers. `editor/` is a Go module of its own, so games
 1. A script file calls `script.Register` from `init`. The scripts package has a `Host()` function that returns a `script.Host`.
 2. `engine.Run` loads the scene and creates a `scripting.Manager`, which gets its first host from the `source`.
 3. For each `Script` component, `Manager.Attach` creates a script instance by name, and sets the fields from the scene. The engine knows it only by ID.
-4. Every tick, `Manager.Reload` polls the source. Unless the game is paused, `Manager.Update` then updates each script, and starts it first if it is new.
+4. Every tick, `Manager.Reload` polls the source. Unless the game is paused, `Manager.Update` then starts the new scripts, updates every script, and delivers their messages.
+
+### Messages
+
+`script.Host` wraps the engine's `api.Context` in a `script.Context`, which adds `Send` and `Announce`. They put a message in a queue. When all scripts have updated, `Manager.deliver` calls `Host.Deliver` in rounds until the queue is empty: the answers to one round make up the next. After 100 rounds, the script that got the last message is stopped.
+
+The host keeps the handlers of every message type in the order of the scripts' IDs, so the order stays the same after a reload. A message that nothing handles gives a warning, once for each type.
+
+### Failures
 
 `script.Host` turns panics into errors. In dev, a step limit also stops endless loops after about half a second.
 

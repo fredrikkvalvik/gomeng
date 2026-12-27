@@ -9,6 +9,8 @@ type Vec2 struct{ X, Y float64 }
 
 // Context is how a script talks to the engine and to the entity it is on.
 type Context interface {
+	// ID returns the ID of the entity, which never changes.
+	ID() string
 	Position() Vec2
 	SetPosition(p Vec2)
 	Log(msg string)

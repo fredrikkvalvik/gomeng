@@ -67,4 +67,6 @@ In progress.
 
 Making or removing a script takes a few microseconds, so there is no pooling.
 
-**Message trial, 2026-12-27.** A tower, two enemies, a bank and a label talked with Go types as messages, with the same result in both modes. The messages stay inside `script.Host`, so they never cross between interpreted and compiled code. 500 announcements at once among 505 scripts took 28 ms interpreted, because each looked at every script; a list of the listeners should fix that. The owner decides on the style before the rest is built.
+**Message trial, 2026-12-27.** A tower, two enemies, a bank and a label talked with Go types as messages, with the same result in both modes. The messages stay inside `script.Host`, so they never cross between interpreted and compiled code. 500 announcements at once among 505 scripts took 28 ms interpreted, because each looked at every script.
+
+**Decided, 2026-12-27.** The owner preferred the way Laravel for Go does events: a method per message, wrapped in `script.On`, and chosen by its argument's type. It takes 0.3 ms for the same 500 announcements. It also needed generics in interpreted code, which turned out to work, so the rule against them is gone.

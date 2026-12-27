@@ -11,10 +11,12 @@ import (
 
 // entity is a Context that records what a script does.
 type entity struct {
+	id   string
 	pos  api.Vec2
 	logs []string
 }
 
+func (e *entity) ID() string             { return e.id }
 func (e *entity) Position() api.Vec2     { return e.pos }
 func (e *entity) SetPosition(p api.Vec2) { e.pos = p }
 func (e *entity) Log(msg string)         { e.logs = append(e.logs, msg) }

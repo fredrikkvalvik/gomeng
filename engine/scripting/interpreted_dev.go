@@ -79,15 +79,25 @@ func (h *Interpreted) Close() error { return h.plugin.Close() }
 
 func (h *Interpreted) Names() ([]string, error) { return call1[[]string](h, "Names") }
 
-func (h *Interpreted) Create(id int, name string) error { return h.call("Create", id, name) }
+func (h *Interpreted) Create(id int, name string, ctx api.Context) error {
+	return h.call("Create", id, name, ctx)
+}
 
 func (h *Interpreted) Remove(id int) error { return h.call("Remove", id) }
 
-func (h *Interpreted) Start(id int, ctx api.Context) error { return h.call("Start", id, ctx) }
+func (h *Interpreted) Stop(id int) error { return h.call("Stop", id) }
 
-func (h *Interpreted) Update(id int, ctx api.Context, dt float64) error {
-	return h.call("Update", id, ctx, dt)
-}
+func (h *Interpreted) Start(id int) error { return h.call("Start", id) }
+
+func (h *Interpreted) Update(id int, dt float64) error { return h.call("Update", id, dt) }
+
+func (h *Interpreted) Waiting() (int, error) { return call1[int](h, "Waiting") }
+
+func (h *Interpreted) Deliver() ([]string, error) { return call1[[]string](h, "Deliver") }
+
+func (h *Interpreted) Receiving() (int, error) { return call1[int](h, "Receiving") }
+
+func (h *Interpreted) Drop() error { return h.call("Drop") }
 
 func (h *Interpreted) Fields(id int) ([]api.Field, error) {
 	return call1[[]api.Field](h, "Fields", id)
@@ -101,8 +111,8 @@ func (h *Interpreted) Save(id int) (api.Snapshot, error) {
 	return call1[api.Snapshot](h, "Save", id)
 }
 
-func (h *Interpreted) Restore(id int, snap api.Snapshot) ([]string, error) {
-	return call1[[]string](h, "Restore", id, snap)
+func (h *Interpreted) Restore(id int, snap api.Snapshot, ctx api.Context) ([]string, error) {
+	return call1[[]string](h, "Restore", id, snap, ctx)
 }
 
 // call calls a method whose only result is an error.

@@ -13,6 +13,8 @@ type scriptContext struct {
 	script string
 }
 
+func (c scriptContext) ID() string { return c.entity.ID() }
+
 func (c scriptContext) Position() api.Vec2 { return c.entity.Transform.Position }
 
 func (c scriptContext) SetPosition(p api.Vec2) { c.entity.Transform.Position = p }

@@ -30,6 +30,19 @@ func newHost(t testing.TB) scripting.Host {
 	return h
 }
 
+var sharedManager = sync.OnceValues(func() (*scripting.Manager, error) {
+	return scripting.NewManager("testdata", nil)
+})
+
+// newManager returns a manager of the test scripts. Tests share it, so they
+// must remove what they attach.
+func newManager(t testing.TB) *scripting.Manager {
+	t.Helper()
+	m, err := sharedManager()
+	require.NoError(t, err)
+	return m
+}
+
 // newReloadedHost returns a host from a separate load, as after a reload.
 func newReloadedHost(t testing.TB) scripting.Host {
 	t.Helper()
@@ -43,10 +56,10 @@ func newReloadedHost(t testing.TB) scripting.Host {
 func TestEndlessLoopIsStopped(t *testing.T) {
 	skipIfShort(t)
 	h := newHost(t)
-	require.NoError(t, h.Create(1, "Faulty"))
+	require.NoError(t, h.Create(1, "Faulty", &entity{}))
 	require.NoError(t, h.SetField(1, "Mode", valueOf(t, "loop")))
 	start := time.Now()
-	require.Error(t, h.Update(1, &entity{}, 0.1))
+	require.Error(t, h.Update(1, 0.1))
 	t.Logf("stopped after %v", time.Since(start))
 }
 

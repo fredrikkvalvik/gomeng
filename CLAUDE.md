@@ -57,7 +57,7 @@ While coding, run only the tests of the package you are changing.
 
 - The build tag `dev` selects dev builds; release is the default. Files for one mode end in `_dev.go` or `_release.go`.
 - Behaviour that differs between modes sits behind an interface with one implementation per mode, never in scattered checks.
-- `engine/value`, `engine/script` and game scripts are interpreted in dev builds: plain structs and functions, no generics or `unsafe`.
+- `engine/value`, `engine/script` and game scripts are interpreted in dev builds. Generics are fine; `unsafe` is not.
 - In interpreted code, never change a slice in place while it is a field of an `engine/api` struct: Yaegi silently loses the change. Build it in a local variable, then store it.
 - A new exported name in `engine/api` also goes in the symbol table in `engine/scripting/interpreted_dev.go`.
 - Return errors with context; log with `slog`, and only where the error is finally handled.

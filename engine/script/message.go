@@ -1,0 +1,192 @@
+package script
+
+import (
+	"fmt"
+	"reflect"
+
+	"github.com/fredrikkvalvik/gomeng/engine/api"
+)
+
+// Context is how a script talks to the engine, to the entity it is on and to
+// other scripts.
+type Context interface {
+	api.Context
+
+	// Send gives a message to the scripts on one entity. A message is a value
+	// of any type of the game's own. If the entity is gone, nothing happens.
+	Send(entity string, message any)
+	// Announce gives a message to every script that handles its type.
+	Announce(message any)
+}
+
+// Receiver is implemented by scripts that react to messages.
+type Receiver interface {
+	// Handlers lists the methods that take messages, each wrapped in On. It is
+	// called once, when the script is made.
+	Handlers() []Handler
+}
+
+// Handler is a method that takes one type of message.
+type Handler struct {
+	message reflect.Type
+	handle  func(ctx Context, message any)
+}
+
+// On makes a Handler of a method. It gets the messages that have the type of
+// its second argument, both those sent to its entity and those announced.
+func On[M any](method func(ctx Context, message M)) Handler {
+	return Handler{
+		message: reflect.TypeFor[M](),
+		handle:  func(ctx Context, message any) { method(ctx, message.(M)) },
+	}
+}
+
+// scriptContext adds messages to what the engine offers.
+type scriptContext struct {
+	api.Context
+	host *Host
+}
+
+func (c scriptContext) Send(entity string, message any) {
+	c.host.waiting = append(c.host.waiting, letter{to: entity, message: message})
+}
+
+func (c scriptContext) Announce(message any) {
+	c.host.waiting = append(c.host.waiting, letter{toAll: true, message: message})
+}
+
+// letter is a message on its way.
+type letter struct {
+	to      string // the ID of an entity
+	toAll   bool
+	message any
+}
+
+// delivery is a message that has reached one handler of one script.
+type delivery struct {
+	script  int
+	handle  func(ctx Context, message any)
+	message any
+}
+
+// Waiting returns how many messages have not been delivered yet.
+func (h *Host) Waiting() (int, error) { return len(h.waiting) + len(h.round), nil }
+
+// Deliver hands out the messages that are waiting, in the order they were
+// sent. Messages sent meanwhile wait for the next call. It stops at a script
+// that fails, which Receiving names; the next call goes on after it. The
+// warnings are about messages that nothing handles, once for each type.
+func (h *Host) Deliver() (warnings []string, err error) {
+	defer catch(&err)
+	if len(h.round) == 0 {
+		letters := h.waiting
+		h.waiting = nil
+		for _, l := range letters {
+			h.round = append(h.round, h.address(l)...)
+		}
+	}
+	for len(h.round) > 0 {
+		d := h.round[0]
+		h.round = h.round[1:]
+		if in, ok := h.live[d.script]; ok && !in.stopped {
+			h.receiving = d.script
+			d.handle(in.ctx, d.message)
+		}
+	}
+	warnings = h.warnings
+	h.warnings = nil
+	return warnings, nil
+}
+
+// Receiving returns the script that got a message last.
+func (h *Host) Receiving() (int, error) { return h.receiving, nil }
+
+// Drop forgets all messages that have not been delivered.
+func (h *Host) Drop() error {
+	h.waiting, h.round = nil, nil
+	return nil
+}
+
+// address finds the handlers for a message.
+func (h *Host) address(l letter) []delivery {
+	kind := reflect.TypeOf(l.message)
+	var out []delivery
+	if l.toAll {
+		for _, s := range h.listeners[kind] {
+			out = append(out, delivery{s.script, s.handle, l.message})
+		}
+	} else {
+		scripts, there := h.byEntity[l.to]
+		if !there {
+			return nil
+		}
+		for _, id := range scripts {
+			for _, on := range h.live[id].handlers {
+				if on.message == kind {
+					out = append(out, delivery{id, on.handle, l.message})
+				}
+			}
+		}
+	}
+	if len(out) == 0 && !h.warned[kind] {
+		h.warned[kind] = true
+		if l.toAll {
+			h.warnings = append(h.warnings, fmt.Sprintf("%T was announced, but no script handles it", l.message))
+		} else {
+			h.warnings = append(h.warnings, fmt.Sprintf("%T was sent to entity %s, but no script on it handles it", l.message, l.to))
+		}
+	}
+	return out
+}
+
+// listener is a handler and the script it belongs to.
+type listener struct {
+	script int
+	handle func(ctx Context, message any)
+}
+
+// listen makes the handlers of a script known. Scripts get announcements in
+// the order of their IDs, also when one of them is made again.
+func (h *Host) listen(id int, in *instance) {
+	entity := in.ctx.ID()
+	h.byEntity[entity] = insert(h.byEntity[entity], id, func(other int) int { return other })
+	for _, on := range in.handlers {
+		h.listeners[on.message] = insert(h.listeners[on.message], listener{id, on.handle}, func(l listener) int { return l.script })
+	}
+}
+
+// unlisten undoes listen.
+func (h *Host) unlisten(id int, in *instance) {
+	entity := in.ctx.ID()
+	h.byEntity[entity] = without(h.byEntity[entity], id, func(other int) int { return other })
+	if len(h.byEntity[entity]) == 0 {
+		delete(h.byEntity, entity)
+	}
+	for _, on := range in.handlers {
+		h.listeners[on.message] = without(h.listeners[on.message], id, func(l listener) int { return l.script })
+	}
+}
+
+// insert adds v to a list in the order of script IDs. New scripts have the
+// highest ID, so it is usually put last.
+func insert[T any](list []T, v T, id func(T) int) []T {
+	at := len(list)
+	for at > 0 && id(list[at-1]) > id(v) {
+		at--
+	}
+	list = append(list, v)
+	copy(list[at+1:], list[at:])
+	list[at] = v
+	return list
+}
+
+// without returns the list without what belongs to a script.
+func without[T any](list []T, script int, id func(T) int) []T {
+	var left []T
+	for _, v := range list {
+		if id(v) != script {
+			left = append(left, v)
+		}
+	}
+	return left
+}
