@@ -19,7 +19,7 @@ import (
 )
 
 // Version changes whenever the messages do. Both sides must have the same one.
-const Version = 2
+const Version = 3
 
 // AddressEnv is the environment variable that tells a game where its editor
 // listens. A game without it runs on its own.
@@ -33,8 +33,9 @@ type (
 	// Hello is always the first message.
 	Hello struct{ Version int }
 
-	// Scene is the scene the game starts with if the editor has no other.
-	Scene struct{ Document scene.Document }
+	// Scene says where the file is of the scene the game starts with, relative
+	// to the game's directory.
+	Scene struct{ Path string }
 
 	// Ready answers Begin and Load. If there is a problem, the scene the game
 	// had before is still there, or if it had none, the game ends.
@@ -54,9 +55,11 @@ type (
 		Reason string
 	}
 
-	// Scripts says what is wrong with the scripts now, or nothing. It is sent
-	// when that changes.
-	Scripts struct{ Problem string }
+	// Scripts says which scripts there are. It is sent when that changes.
+	Scripts struct {
+		Problem string // what is wrong with them now, or nothing
+		Names   []string
+	}
 
 	// Saved answers Save.
 	Saved struct {
@@ -70,7 +73,7 @@ type (
 type (
 	// Begin lets the game open its window.
 	Begin struct {
-		State  *scene.State // what to start with; nil for the game's own scene
+		State  scene.State  // what to start with
 		Window *image.Point // where a window was that this one replaces
 	}
 
@@ -130,6 +133,15 @@ func init() {
 	gob.RegisterName("gomeng.Select", Select{})
 	gob.RegisterName("gomeng.Change", Change{})
 	gob.RegisterName("gomeng.Play", Play{})
+
+	// The kinds of edit in Change.
+	gob.RegisterName("gomeng.SetField", scene.SetField{})
+	gob.RegisterName("gomeng.Rename", scene.Rename{})
+	gob.RegisterName("gomeng.AddEntities", scene.AddEntities{})
+	gob.RegisterName("gomeng.RemoveEntity", scene.RemoveEntity{})
+	gob.RegisterName("gomeng.MoveEntity", scene.MoveEntity{})
+	gob.RegisterName("gomeng.AddComponent", scene.AddComponent{})
+	gob.RegisterName("gomeng.RemoveComponent", scene.RemoveComponent{})
 }
 
 // Conn sends and receives messages. One goroutine may receive while others

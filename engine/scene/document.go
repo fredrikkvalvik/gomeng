@@ -39,20 +39,33 @@ type ComponentData struct {
 func (s *Scene) Document() (Document, error) {
 	doc := Document{Format: Format, Unknown: s.unknown}
 	for _, e := range s.entities {
-		data := EntityData{ID: e.id, Name: e.Name, Transform: e.Transform, Unknown: e.unknown}
-		if e.parent != nil {
-			data.Parent = e.parent.id
-		}
-		for _, c := range e.Components {
-			fields, err := c.Fields()
-			if err != nil {
-				return Document{}, fmt.Errorf("entity %s: %w", e, err)
-			}
-			data.Components = append(data.Components, ComponentData{Type: c.Type, Fields: fields})
+		data, err := e.data()
+		if err != nil {
+			return Document{}, err
 		}
 		doc.Entities = append(doc.Entities, data)
 	}
 	return doc, nil
+}
+
+func (e *Entity) data() (EntityData, error) {
+	data := EntityData{ID: e.id, Name: e.Name, Transform: e.Transform, Unknown: e.unknown}
+	if e.parent != nil {
+		data.Parent = e.parent.id
+	}
+	for _, c := range e.Components {
+		cd, err := c.data()
+		if err != nil {
+			return EntityData{}, fmt.Errorf("entity %s: %w", e, err)
+		}
+		data.Components = append(data.Components, cd)
+	}
+	return data, nil
+}
+
+func (c *Component) data() (ComponentData, error) {
+	fields, err := c.Fields()
+	return ComponentData{Type: c.Type, Fields: fields}, err
 }
 
 // FromDocument builds a scene. Components and fields it cannot use are kept
@@ -61,53 +74,71 @@ func FromDocument(doc Document) (s *Scene, warnings []string, err error) {
 	if doc.Format < 1 || doc.Format > Format {
 		return nil, nil, fmt.Errorf("format %d is not supported: this version reads up to %d", doc.Format, Format)
 	}
-	warn := func(format string, args ...any) { warnings = append(warnings, fmt.Sprintf(format, args...)) }
-
 	s = &Scene{unknown: doc.Unknown}
 	for _, f := range doc.Unknown {
-		warn("unknown field %s", f.Name)
+		warnings = append(warnings, "unknown field "+f.Name)
 	}
 	for _, data := range doc.Entities {
-		e := &Entity{id: data.ID, Name: data.Name, Transform: data.Transform, unknown: data.Unknown}
-		if data.ID == "" {
-			return nil, nil, fmt.Errorf("entity %q has no ID", data.Name)
+		e, unused, err := entityFrom(data)
+		if err != nil {
+			return nil, nil, err
 		}
 		if other := s.Entity(data.ID); other != nil {
 			return nil, nil, fmt.Errorf("entities %s and %s have the same ID", other, e)
 		}
-		for _, f := range data.Unknown {
-			warn("entity %s: unknown field %s", e, f.Name)
-		}
-		for _, cd := range data.Components {
-			c, err := NewComponent(cd.Type)
-			if err != nil {
-				warn("entity %s: %v", e, err)
-				c = &Component{Type: cd.Type, unknown: cd.Fields}
-				e.Components = append(e.Components, c)
-				continue
-			}
-			for _, f := range cd.Fields {
-				if err := value.SetField(c.Data, f.Name, f.Value); err != nil {
-					warn("entity %s: component %s: %v", e, cd.Type, err)
-					c.unknown = append(c.unknown, f)
-				}
-			}
-			e.Components = append(e.Components, c)
-		}
+		warnings = append(warnings, unused...)
 		s.entities = append(s.entities, e)
 	}
 	// Parents come last, because a parent may be listed after its children.
 	for i, data := range doc.Entities {
-		if data.Parent == "" {
-			continue
-		}
-		e, parent := s.entities[i], s.Entity(data.Parent)
-		if parent == nil {
-			return nil, nil, fmt.Errorf("entity %s: there is no parent %s", e, data.Parent)
-		}
-		if err := e.SetParent(parent); err != nil {
+		if err := s.connect(s.entities[i], data.Parent); err != nil {
 			return nil, nil, err
 		}
 	}
 	return s, warnings, nil
+}
+
+// entityFrom builds an entity, still without its parent.
+func entityFrom(data EntityData) (e *Entity, warnings []string, err error) {
+	if data.ID == "" {
+		return nil, nil, fmt.Errorf("entity %q has no ID", data.Name)
+	}
+	e = &Entity{id: data.ID, Name: data.Name, Transform: data.Transform, unknown: data.Unknown}
+	for _, f := range data.Unknown {
+		warnings = append(warnings, fmt.Sprintf("entity %s: unknown field %s", e, f.Name))
+	}
+	for _, cd := range data.Components {
+		c, unused := componentFrom(cd)
+		for _, w := range unused {
+			warnings = append(warnings, fmt.Sprintf("entity %s: %s", e, w))
+		}
+		e.Components = append(e.Components, c)
+	}
+	return e, warnings, nil
+}
+
+func componentFrom(data ComponentData) (c *Component, warnings []string) {
+	c, err := NewComponent(data.Type)
+	if err != nil {
+		return &Component{Type: data.Type, unknown: data.Fields}, []string{err.Error()}
+	}
+	for _, f := range data.Fields {
+		if err := value.SetField(c.Data, f.Name, f.Value); err != nil {
+			warnings = append(warnings, fmt.Sprintf("component %s: %v", data.Type, err))
+			c.unknown = append(c.unknown, f)
+		}
+	}
+	return c, warnings
+}
+
+// connect gives an entity the parent with the given ID, or none if it is empty.
+func (s *Scene) connect(e *Entity, parent string) error {
+	if parent == "" {
+		return e.SetParent(nil)
+	}
+	p := s.Entity(parent)
+	if p == nil {
+		return fmt.Errorf("entity %s: there is no parent %s", e, parent)
+	}
+	return e.SetParent(p)
 }

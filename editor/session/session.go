@@ -4,17 +4,15 @@ package session
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"log/slog"
-	"reflect"
+	"path/filepath"
 	"slices"
 	"strings"
 	"sync"
 	"time"
 
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
-	"github.com/fredrikkvalvik/gomeng/engine/value"
 	"github.com/fredrikkvalvik/gomeng/protocol"
 )
 
@@ -40,6 +38,11 @@ type View struct {
 	Playing    bool
 	Entities   []Entity
 	Selected   *protocol.EntityState // nil if nothing is selected
+	Scripts    []string              // the names of the scripts there are
+	SceneFile  string                // its name; empty until there is a scene
+	Unsaved    bool                  // the scene differs from its file
+	CanUndo    bool
+	CanRedo    bool
 }
 
 // Entity is a line in the entity tree.
@@ -49,6 +52,7 @@ type Entity struct{ ID, Parent, Name string }
 // code changes. The methods can be used from any goroutine.
 type Session struct {
 	launcher launcher
+	dir      string // the game's
 	cancel   context.CancelFunc
 	done     chan struct{}
 	runAgain chan struct{}
@@ -61,12 +65,18 @@ type Session struct {
 	building bool
 	problems problems
 	playing  bool
-	scene    *scene.Scene // the editor's copy; nil until the first game sends it
-	game     *game        // nil unless a game is running
-	moving   bool         // a new game is taking over from game
-	selected string       // an entity ID
+	scene    *scene.Scene // the editor's copy; nil until the first game says where it is
+	file     sceneFile
+	unsaved  bool
+	past     []*step // what Undo takes back, the last one first
+	future   []*step // what Redo makes again, the last one first
+	game     *game   // nil unless a game is running
+	moving   bool    // a new game is taking over from game
+	selected string  // an entity ID
 	live     *protocol.EntityState
-	changes  map[int]change // made in game, by the ID of the message
+	reload   bool     // the game that takes over must load the scene again
+	scripts  []string // their names
+	changes  []change // sent to game, or for the one that takes over
 	lastID   int
 }
 
@@ -75,31 +85,28 @@ type problems struct {
 	game    string // it does not build or has crashed
 	scripts string // the game says when this changes
 	edit    string // the last edit was refused
-}
-
-// change is an edit the game may still refuse.
-type change struct {
-	edit, undo scene.Edit
-	late       bool // the game that takes over has not seen it
+	file    string // the scene file has changed and cannot be loaded
 }
 
 // Start builds and launches the game in dir. It calls changed, one call at a
 // time, whenever there is something new to show. changed must not call the
 // session.
 func Start(dir string, changed func(View)) *Session {
-	return start(&project{dir: dir}, changed)
+	return start(&project{dir: dir}, dir, changed)
 }
 
-func start(from launcher, changed func(View)) *Session {
+func start(from launcher, dir string, changed func(View)) *Session {
 	ctx, cancel := context.WithCancel(context.Background())
 	s := &Session{
-		launcher: from, cancel: cancel, changed: changed,
+		launcher: from, dir: dir, cancel: cancel, changed: changed,
 		done: make(chan struct{}), runAgain: make(chan struct{}, 1),
-		changes: map[int]change{},
 	}
 	go func() {
 		defer close(s.done)
 		defer from.clean()
+		var following sync.WaitGroup
+		defer following.Wait()
+		following.Go(func() { s.followFile(ctx) })
 		s.run(ctx)
 	}()
 	return s
@@ -125,15 +132,23 @@ func (s *Session) Stop() {
 		if s.game == nil {
 			return
 		}
-		doc, err := s.scene.Document()
-		if err != nil {
-			s.problems.edit = err.Error()
-			return
-		}
 		s.playing = false
 		s.send(protocol.Play{})
-		s.send(protocol.Load{State: scene.State{Document: doc}})
+		s.loadScene()
 	})
+}
+
+// loadScene makes the running game start over with the editor's scene. Call it
+// with mu held.
+func (s *Session) loadScene() {
+	doc, err := s.scene.Document()
+	if err != nil {
+		s.problems.edit = err.Error()
+		return
+	}
+	s.live = nil
+	s.reload = s.moving
+	s.send(protocol.Load{State: scene.State{Document: doc}})
 }
 
 // Select chooses the entity to show. An empty ID selects nothing.
@@ -152,29 +167,6 @@ func (s *Session) SetPlaying(playing bool) {
 			s.send(protocol.Play{Playing: playing})
 		}
 	})
-}
-
-// Edit changes the editor's scene, and the running game if there is one. The
-// game can still refuse it: then it is undone, and the view says why.
-func (s *Session) Edit(edit scene.Edit) error {
-	err := errors.New("the game has not started yet")
-	s.update(func() {
-		if s.scene == nil {
-			return
-		}
-		var undo scene.Edit
-		if undo, err = s.scene.Apply(edit); err != nil {
-			return
-		}
-		s.problems.edit = ""
-		s.live = withEdit(s.live, edit)
-		if s.game != nil {
-			s.lastID++
-			s.changes[s.lastID] = change{edit: edit, undo: undo, late: s.moving}
-			s.send(protocol.Change{ID: s.lastID, Edit: edit})
-		}
-	})
-	return err
 }
 
 // run keeps a game running until ctx ends. Only it starts and replaces games.
@@ -228,7 +220,8 @@ func (s *Session) cycle(ctx context.Context, current *game) *game {
 			failed = current.err != nil
 			s.update(func() {
 				s.phase, s.playing, s.game, s.live = Stopped, false, nil, nil
-				s.problems = problems{game: textOf(current.err)}
+				s.changes = nil
+				s.problems = problems{game: textOf(current.err), file: s.problems.file}
 			})
 			current = nil
 		case <-codeChanged:
@@ -280,46 +273,45 @@ func (s *Session) renew(ctx context.Context, current *game, watch func(changed f
 // takeOver lets next continue where current is, and ends current. If it fails,
 // nothing has changed.
 func (s *Session) takeOver(next, current *game) error {
-	begin, err := s.whereToBegin(current)
+	opened, err := s.openIfNew(next.scenePath)
+	var begin protocol.Begin
+	if err == nil {
+		begin, err = s.whereToBegin(current, opened)
+	}
 	if err == nil {
 		err = next.begin(begin)
 	}
-	var loaded *scene.Scene
-	if err == nil && begin.State == nil {
-		loaded, _, err = scene.FromDocument(next.scene) // the game has logged the warnings
-	}
 	s.update(func() {
 		s.moving = false
-		var late []int
-		for id, c := range s.changes {
-			if c.late {
-				late = append(late, id)
-			}
+		late := slices.DeleteFunc(slices.Clone(s.changes), func(c change) bool { return !c.late })
+		for i := range s.changes {
+			s.changes[i].late = false
 		}
 		if err != nil {
-			for _, id := range late {
-				c := s.changes[id]
-				c.late = false
-				s.changes[id] = c
+			if s.game == nil {
+				s.changes = nil // there is no game to refuse them
 			}
+			s.reload = false
 			return
-		}
-		if loaded != nil {
-			s.scene = loaded
 		}
 		s.game, s.phase = next, Running
 		s.problems.scripts = ""
+		s.changes = nil
 		s.send(protocol.Select{Entity: s.selected})
 		s.send(protocol.Play{Playing: s.playing})
-		slices.Sort(late)
-		changes := s.changes
-		s.changes = map[int]change{}
-		for _, id := range late {
-			c := changes[id]
-			c.late = false
-			s.changes[id] = c
-			s.send(protocol.Change{ID: id, Edit: c.edit})
+		switch {
+		case opened != nil:
+			s.use(opened)
+		case s.reload:
+			s.loadScene()
+		default:
+			for _, c := range late {
+				c.late = false
+				s.changes = append(s.changes, c)
+				s.send(protocol.Change{ID: c.id, Edit: c.edit})
+			}
 		}
+		s.reload = false
 	})
 	if err != nil {
 		return err
@@ -331,9 +323,30 @@ func (s *Session) takeOver(next, current *game) error {
 	return nil
 }
 
-// whereToBegin gets the state of the running game. Without one, a game begins
-// with the editor's scene, or the first time with its own.
-func (s *Session) whereToBegin(current *game) (begin protocol.Begin, err error) {
+// openIfNew opens the scene at a path in the game's directory. It returns nil if
+// that is the scene being edited.
+func (s *Session) openIfNew(path string) (*openedScene, error) {
+	if !filepath.IsAbs(path) {
+		path = filepath.Join(s.dir, path)
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.scene != nil && s.file.path == path {
+		return nil, nil
+	}
+	if s.unsaved {
+		return nil, fmt.Errorf("the game now starts with %s: save your edits to %s first, and then the code again", filepath.Base(path), filepath.Base(s.file.path))
+	}
+	return openScene(path)
+}
+
+// whereToBegin returns the state of the running game. Without one, a game
+// begins with the editor's scene. That is opened, if it is not nil.
+func (s *Session) whereToBegin(current *game, opened *openedScene) (begin protocol.Begin, err error) {
+	if opened != nil {
+		begin.State.Document, err = opened.scene.Document()
+		return begin, err
+	}
 	if current != nil {
 		select {
 		case <-current.saved: // one that came too late the last time
@@ -348,7 +361,7 @@ func (s *Session) whereToBegin(current *game) (begin protocol.Begin, err error) 
 			if saved.Problem != "" {
 				return begin, fmt.Errorf("save the running game: %s", saved.Problem)
 			}
-			return protocol.Begin{State: &saved.State, Window: &saved.Window}, nil
+			return protocol.Begin{State: saved.State, Window: &saved.Window}, nil
 		case <-current.ended:
 		case <-time.After(saveTime):
 			slog.Warn("the running game did not hand over its state, so the scene starts over")
@@ -356,14 +369,13 @@ func (s *Session) whereToBegin(current *game) (begin protocol.Begin, err error) 
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if s.scene == nil {
-		return begin, nil
+	// All edits so far are in this state, and those from here on are not.
+	s.moving = true
+	for i := range s.changes {
+		s.changes[i].late = false
 	}
-	doc, err := s.scene.Document()
-	if err != nil {
-		return begin, err
-	}
-	return protocol.Begin{State: &scene.State{Document: doc}}, nil
+	begin.State.Document, err = s.scene.Document()
+	return begin, err
 }
 
 // handle takes a message from a game.
@@ -374,40 +386,32 @@ func (s *Session) handle(from *game, m protocol.Message) {
 		}
 		switch m := m.(type) {
 		case protocol.EntityState:
-			if m.ID == s.selected {
+			if m.ID == s.selected && s.fits(m) {
 				s.live = &m
 			}
 		case protocol.Refused:
-			s.undo(m)
+			s.takeBack(m)
 		case protocol.Scripts:
-			s.problems.scripts = m.Problem
+			s.problems.scripts, s.scripts = m.Problem, m.Names
 		case protocol.Ready:
-			s.problems.edit = m.Problem // the answer to Stop
+			s.problems.edit = m.Problem // the answer to Load
 		default:
 			slog.Warn("message from the game not understood", "type", fmt.Sprintf("%T", m))
 		}
 	})
 }
 
-// undo takes back an edit the game refused. Call it with mu held.
-func (s *Session) undo(refused protocol.Refused) {
-	s.problems.edit = refused.Reason
-	c, ok := s.changes[refused.ID]
-	if !ok {
-		return
+// fits says if a state has the components that the entity has in the editor. One
+// from before an edit does not, and would show or change the wrong ones. Call it
+// with mu held.
+func (s *Session) fits(state protocol.EntityState) bool {
+	e := s.scene.Entity(state.ID)
+	if e == nil {
+		return false
 	}
-	delete(s.changes, refused.ID)
-	redo, err := s.scene.Apply(c.undo)
-	if err != nil {
-		slog.Error("refused edit not undone", "error", err)
-		return
-	}
-	if !reflect.DeepEqual(redo.Value, c.edit.Value) {
-		// The field has been edited again since, and that edit counts.
-		if _, err := s.scene.Apply(redo); err != nil {
-			slog.Error("newer edit not kept", "error", err)
-		}
-	}
+	return slices.EqualFunc(protocol.StateOf(e, nil).Components, state.Components, func(a, b protocol.ComponentState) bool {
+		return a.Type == b.Type && a.Script == b.Script
+	})
 }
 
 // send sends a message if a game is running. Call it with mu held.
@@ -434,7 +438,8 @@ func (s *Session) update(change func()) {
 func (s *Session) view() View {
 	v := View{
 		Phase: s.phase, Rebuilding: s.building && s.phase == Running,
-		Problem: s.problems.String(), Playing: s.playing, Selected: s.live,
+		Problem: s.problems.String(), Playing: s.playing,
+		Scripts: s.scripts, Unsaved: s.unsaved, CanUndo: len(s.past) > 0, CanRedo: len(s.future) > 0,
 	}
 	if s.scene == nil {
 		return v
@@ -446,15 +451,18 @@ func (s *Session) view() View {
 		}
 		v.Entities = append(v.Entities, line)
 	}
-	if e := s.scene.Entity(s.selected); e != nil && v.Selected == nil {
-		state := protocol.StateOf(e, nil)
-		v.Selected = &state
+	v.SceneFile = filepath.Base(s.file.path)
+	if e := s.scene.Entity(s.selected); e != nil {
+		if v.Selected = s.live; v.Selected == nil {
+			state := protocol.StateOf(e, nil)
+			v.Selected = &state
+		}
 	}
 	return v
 }
 
 func (p problems) String() string {
-	all := slices.DeleteFunc([]string{p.game, p.scripts, p.edit}, func(one string) bool { return one == "" })
+	all := slices.DeleteFunc([]string{p.game, p.scripts, p.edit, p.file}, func(one string) bool { return one == "" })
 	return strings.Join(all, "\n")
 }
 
@@ -463,32 +471,4 @@ func textOf(err error) string {
 		return ""
 	}
 	return err.Error()
-}
-
-// withEdit returns the state as it will be when the game has made the edit, so
-// the old value does not come back until then. Views share states, so it makes
-// a new one.
-func withEdit(state *protocol.EntityState, edit scene.Edit) *protocol.EntityState {
-	if state == nil || state.ID != edit.Entity {
-		return state
-	}
-	edited := *state
-	if edit.Component == scene.TransformIndex {
-		if err := value.SetField(&edited.Transform, edit.Field, edit.Value); err != nil {
-			return state
-		}
-		return &edited
-	}
-	if edit.Component >= len(state.Components) {
-		return state
-	}
-	edited.Components = slices.Clone(state.Components)
-	c := &edited.Components[edit.Component]
-	c.Fields = slices.Clone(c.Fields)
-	for i := range c.Fields {
-		if c.Fields[i].Name == edit.Field {
-			c.Fields[i].Value = edit.Value
-		}
-	}
-	return &edited
 }

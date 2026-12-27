@@ -37,13 +37,13 @@ func TestApplyReachesTheRunningScript(t *testing.T) {
 		if !ok {
 			continue
 		}
-		require.NoError(t, g.Apply(scene.Edit{Entity: e.ID(), Component: i, Field: "Speed", Value: number}))
+		require.NoError(t, g.Apply(scene.SetField{Entity: e.ID(), Component: i, Field: "Speed", Value: number}))
 		fields, err := g.ScriptFields(c)
 		require.NoError(t, err)
 		assert.Contains(t, fields, api.Field{Name: "Speed", Value: number})
 		assert.Contains(t, script.Fields.Fields, api.Field{Name: "Speed", Value: number})
 
-		assert.Error(t, g.Apply(scene.Edit{Entity: e.ID(), Component: i, Field: "Missing", Value: number}))
+		assert.Error(t, g.Apply(scene.SetField{Entity: e.ID(), Component: i, Field: "Missing", Value: number}))
 		assert.NotContains(t, script.Fields.Fields, api.Field{Name: "Missing", Value: number})
 		return
 	}
@@ -55,13 +55,93 @@ func TestApplyRefusesAMissingImage(t *testing.T) {
 	for i, c := range e.Components {
 		if sprite, ok := c.Data.(*scene.Sprite); ok {
 			before := sprite.Image
-			edit := scene.Edit{Entity: e.ID(), Component: i, Field: "Image", Value: api.Value{Kind: api.KindString, String: "missing.png"}}
+			edit := scene.SetField{Entity: e.ID(), Component: i, Field: "Image", Value: api.Value{Kind: api.KindString, String: "missing.png"}}
 			assert.Error(t, g.Apply(edit))
 			assert.Equal(t, before, sprite.Image)
 			return
 		}
 	}
 	t.Fatal("the mover example has no sprite")
+}
+
+// scriptOf returns the index of the entity's script and its running fields.
+func scriptOf(t *testing.T, g *game, e *scene.Entity) (index int, fields func() []api.Field) {
+	t.Helper()
+	for i, c := range e.Components {
+		if _, ok := c.Data.(*scene.Script); ok {
+			return i, func() []api.Field {
+				fields, err := g.ScriptFields(c)
+				require.NoError(t, err)
+				return fields
+			}
+		}
+	}
+	require.Fail(t, "the entity has no script")
+	return 0, nil
+}
+
+func TestUndoOfAFirstEditBringsBackTheDefault(t *testing.T) {
+	g, _ := newMover(t)
+	add, id := g.scene.NewEntity("new", "")
+	add.Entities[0].Components = []scene.ComponentData{{Type: "Script", Fields: []api.Field{{Name: "Name", Value: api.Value{Kind: api.KindString, String: "Mover"}}}}}
+	require.NoError(t, g.Apply(add))
+	i, fields := scriptOf(t, g, g.scene.Entity(id))
+	defaults := fields()
+	edit := scene.SetField{Entity: id, Component: i, Field: "Speed", Value: api.Value{Kind: api.KindFloat, Float: 77}}
+	require.NoError(t, g.Apply(edit))
+	assert.NotEqual(t, defaults, fields())
+	edit.Value = api.Value{}
+	require.NoError(t, g.Apply(edit))
+	assert.Equal(t, defaults, fields())
+}
+
+func TestStructureEditsReachTheScripts(t *testing.T) {
+	g, e := newMover(t)
+	duplicate, id, err := g.scene.Duplicate(e.ID())
+	require.NoError(t, err)
+	require.NoError(t, g.Apply(duplicate))
+	added := g.scene.Entity(id)
+	start := added.Transform.Position
+	g.scripts.Update(0.1)
+	assert.NotEqual(t, start, added.Transform.Position, "the new script does not run")
+	require.Len(t, g.scriptIDs, 2)
+
+	i, _ := scriptOf(t, g, added)
+	require.NoError(t, g.Apply(scene.RemoveComponent{Entity: id, Index: i}))
+	assert.Len(t, g.scriptIDs, 1)
+	at := added.Transform.Position
+	g.scripts.Update(0.1)
+	assert.Equal(t, at, added.Transform.Position, "the removed script still runs")
+
+	at = e.Transform.Position
+	require.NoError(t, g.Apply(scene.RemoveEntity{Entity: e.ID()}))
+	g.scripts.Update(0.1)
+	assert.Equal(t, at, e.Transform.Position, "the removed entity's script still runs")
+	assert.Empty(t, g.scriptIDs)
+}
+
+func TestRefusedStructureEditsChangeNothing(t *testing.T) {
+	g, e := newMover(t)
+	text := func(name, s string) []api.Field {
+		return []api.Field{{Name: name, Value: api.Value{Kind: api.KindString, String: s}}}
+	}
+	before, err := g.scene.Document()
+	require.NoError(t, err)
+	good := scene.ComponentData{Type: "Script", Fields: text("Name", "Mover")}
+	for name, bad := range map[string]scene.ComponentData{
+		"script": {Type: "Script", Fields: text("Name", "Missing")},
+		"image":  {Type: "Sprite", Fields: text("Image", "missing.png")},
+	} {
+		add, _ := g.scene.NewEntity("new", "")
+		add.Entities[0].Components = []scene.ComponentData{good, bad}
+		assert.Error(t, g.Apply(add), name)
+		assert.Error(t, g.Apply(scene.AddComponent{Entity: e.ID(), Component: bad}), name)
+		after, err := g.scene.Document()
+		require.NoError(t, err)
+		assert.Equal(t, before, after, name)
+		assert.Len(t, g.scriptIDs, 1, name)
+	}
+	assert.NoError(t, g.Apply(scene.AddComponent{Entity: e.ID(), Component: scene.ComponentData{Type: "Sprite"}}), "its image can be chosen later")
 }
 
 func TestLoadContinuesFromSavedState(t *testing.T) {

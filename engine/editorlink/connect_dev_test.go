@@ -23,7 +23,10 @@ type fakeGame struct {
 	loaded  []scene.State
 	loadErr error
 	problem string
+	names   []string
 }
+
+func (g *fakeGame) ScenePath() string { return "scenes/main.toml" }
 
 func (g *fakeGame) Scene() *scene.Scene { return g.scene }
 
@@ -43,6 +46,8 @@ func (g *fakeGame) Apply(edit scene.Edit) error {
 }
 
 func (g *fakeGame) ScriptProblem() string { return g.problem }
+
+func (g *fakeGame) ScriptNames() []string { return g.names }
 
 func (g *fakeGame) WindowPosition() image.Point { return image.Pt(3, 4) }
 
@@ -73,7 +78,7 @@ func launch(t *testing.T, game *fakeGame, begin protocol.Begin) (*protocol.Conn,
 	require.NoError(t, conn.ReceiveHello())
 	m, err := conn.Receive()
 	require.NoError(t, err)
-	assert.IsType(t, protocol.Scene{}, m)
+	assert.Equal(t, protocol.Scene{Path: "scenes/main.toml"}, m)
 	require.NoError(t, conn.Send(begin))
 	m, err = conn.Receive()
 	require.NoError(t, err)
@@ -94,7 +99,7 @@ func connect(t *testing.T) (*fakeGame, Link, *protocol.Conn, <-chan protocol.Mes
 	}
 	conn, link, err := launch(t, game, protocol.Begin{})
 	require.NoError(t, err)
-	assert.Empty(t, game.loaded)
+	game.loaded = nil
 	received := make(chan protocol.Message, 100)
 	go func() {
 		for {
@@ -124,7 +129,7 @@ func TestWithoutAnEditorTheGamePlays(t *testing.T) {
 
 func TestBegin(t *testing.T) {
 	state := scene.State{Document: scene.Document{Format: 1}}
-	begin := protocol.Begin{State: &state, Window: &image.Point{X: 1, Y: 2}}
+	begin := protocol.Begin{State: state, Window: &image.Point{X: 1, Y: 2}}
 
 	game := &fakeGame{scene: scene.New()}
 	_, link, err := launch(t, game, begin)
@@ -147,7 +152,7 @@ func TestPlayAndPause(t *testing.T) {
 
 func TestChange(t *testing.T) {
 	_, link, conn, received, entity := connect(t)
-	edit := scene.Edit{Entity: entity.ID(), Component: scene.TransformIndex, Field: "Rotation", Value: api.Value{Kind: api.KindInt, Int: 90}}
+	edit := scene.SetField{Entity: entity.ID(), Component: scene.TransformIndex, Field: "Rotation", Value: api.Value{Kind: api.KindInt, Int: 90}}
 	bad := edit
 	bad.Field = "Missing"
 	require.NoError(t, conn.Send(protocol.Change{ID: 7, Edit: bad}))
@@ -172,13 +177,13 @@ func TestLoadAndSave(t *testing.T) {
 	assert.Equal(t, image.Pt(3, 4), saved.Window)
 }
 
-func TestScriptProblemsAreSentWhenTheyChange(t *testing.T) {
+func TestScriptsAreSentWhenTheyChange(t *testing.T) {
 	game, link, _, received, _ := connect(t)
-	for _, problem := range []string{"oops", ""} {
-		game.problem = problem
+	for _, want := range []protocol.Scripts{{Names: []string{"Mover"}}, {Problem: "oops", Names: []string{"Mover"}}, {}} {
+		game.problem, game.names = want.Problem, want.Names
 		require.NoError(t, link.Update())
 		require.NoError(t, link.Update())
-		assert.Equal(t, protocol.Scripts{Problem: problem}, <-received)
+		assert.Equal(t, want, <-received)
 	}
 	assert.Empty(t, received)
 }

@@ -181,7 +181,7 @@ func TestProblemsGoAwayWhenSolved(t *testing.T) {
 
 func TestAnEditCountsOnEnterOrWhenLeavingTheField(t *testing.T) {
 	speedEdit := func(f float64) scene.Edit {
-		return scene.Edit{Entity: "a", Component: 0, Field: "Speed", Value: float(f)}
+		return scene.SetField{Entity: "a", Component: 0, Field: "Speed", Value: float(f)}
 	}
 	s := newScreen(t)
 	s.show(view(5))
@@ -195,7 +195,7 @@ func TestAnEditCountsOnEnterOrWhenLeavingTheField(t *testing.T) {
 	assert.Equal(t, []scene.Edit{speedEdit(3.5), speedEdit(4)}, s.r.edits)
 
 	s.press(on)
-	assert.Equal(t, scene.Edit{Entity: "a", Component: 0, Field: "On", Value: api.Value{Kind: api.KindBool, Bool: true}}, s.r.edits[2])
+	assert.Equal(t, scene.SetField{Entity: "a", Component: 0, Field: "On", Value: api.Value{Kind: api.KindBool, Bool: true}}, s.r.edits[2])
 }
 
 func TestLiveValuesDoNotDisturbTyping(t *testing.T) {
@@ -212,7 +212,7 @@ func TestLiveValuesDoNotDisturbTyping(t *testing.T) {
 	s.show(moved)
 	s.ui.KeyDown(fluidui.KeyEnter, false)
 	require.Len(t, s.r.edits, 1)
-	assert.Equal(t, []api.Value{float(100), float(20.98765)}, s.r.edits[0].Value.List, "Y must be the newest, unrounded")
+	assert.Equal(t, []api.Value{float(100), float(20.98765)}, s.r.edits[0].(scene.SetField).Value.List, "Y must be the newest, unrounded")
 
 	require.NoError(t, s.ui.Focus(speed))
 	s.show(view(9))
@@ -275,7 +275,7 @@ func TestArrowKeysChangeNumbers(t *testing.T) {
 		t.Helper()
 		s.ui.KeyDown(key, shift)
 		s.frame()
-		assert.Equal(t, float(want), s.r.edits[len(s.r.edits)-1].Value)
+		assert.Equal(t, float(want), s.r.edits[len(s.r.edits)-1].(scene.SetField).Value)
 		assert.Equal(t, format(float(want)), s.widget(speed).Text)
 	}
 	press(fluidui.KeyUp, false, 3)

@@ -7,7 +7,6 @@ import (
 	"net"
 	"time"
 
-	"github.com/fredrikkvalvik/gomeng/engine/scene"
 	"github.com/fredrikkvalvik/gomeng/protocol"
 )
 
@@ -20,12 +19,12 @@ const (
 
 // game is one running game process.
 type game struct {
-	conn  *protocol.Conn
-	scene scene.Document // the scene it loaded itself
-	stop  func()         // ends the process; it does not wait
-	saved chan protocol.Saved
-	ended chan struct{} // closed when the process is gone
-	err   error         // why it ended, if something went wrong; read it after ended
+	conn      *protocol.Conn
+	scenePath string // the file of the scene it starts with
+	stop      func() // ends the process; it does not wait
+	saved     chan protocol.Saved
+	ended     chan struct{} // closed when the process is gone
+	err       error         // why it ended, if something went wrong; read it after ended
 }
 
 // launch starts the last build and returns when the game waits for Begin.
@@ -79,11 +78,11 @@ func (g *game) greet(ctx context.Context, listener *net.TCPListener) error {
 	if err != nil {
 		return err
 	}
-	loaded, ok := m.(protocol.Scene)
+	starts, ok := m.(protocol.Scene)
 	if !ok {
-		return fmt.Errorf("the game sent %T, not its scene", m)
+		return fmt.Errorf("the game sent %T, not where its scene is", m)
 	}
-	g.scene = loaded.Document
+	g.scenePath = starts.Path
 	return nil
 }
 

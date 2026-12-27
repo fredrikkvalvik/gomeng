@@ -17,7 +17,7 @@ func TestApply(t *testing.T) {
 	unregistered := &Component{Type: "Glow"}
 	e.Components = []*Component{{Type: "Script", Data: script}, sprite, unregistered}
 	apply := func(component int, field string, v any) error {
-		_, err := s.Apply(Edit{Entity: e.ID(), Component: component, Field: field, Value: valueOf(t, v)})
+		_, err := s.Apply(SetField{Entity: e.ID(), Component: component, Field: field, Value: valueOf(t, v)})
 		return err
 	}
 
@@ -40,7 +40,7 @@ func TestApplyRejectsBadEdits(t *testing.T) {
 	s := New()
 	e := s.Add("a")
 	number := valueOf(t, 1)
-	for name, edit := range map[string]Edit{
+	for name, edit := range map[string]SetField{
 		"entity":    {Entity: "missing", Component: TransformIndex, Field: "Rotation", Value: number},
 		"component": {Entity: e.ID(), Component: 0, Field: "Image", Value: number},
 		"negative":  {Entity: e.ID(), Component: -2, Field: "Image", Value: number},
@@ -59,7 +59,7 @@ func TestApplyReturnsTheUndo(t *testing.T) {
 	e.Components = []*Component{{Type: "Script", Data: &Script{Name: "Mover"}}, {Type: "Sprite", Data: &Sprite{Image: "a.png"}}}
 	before, err := s.Document()
 	require.NoError(t, err)
-	for _, edit := range []Edit{
+	for _, edit := range []SetField{
 		{Component: TransformIndex, Field: "Position", Value: valueOf(t, api.Vec2{X: 1})},
 		{Component: 0, Field: "Speed", Value: valueOf(t, 2.0)},
 		{Component: 1, Field: "Image", Value: valueOf(t, "b.png")},

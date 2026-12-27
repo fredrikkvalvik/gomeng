@@ -1,6 +1,7 @@
 package scene
 
 import (
+	"errors"
 	"fmt"
 	"slices"
 
@@ -8,12 +9,29 @@ import (
 	"github.com/fredrikkvalvik/gomeng/engine/value"
 )
 
-// TransformIndex is the Component of an Edit that changes the transform.
+// Edit is one change to a scene, as plain data: SetField or one of the types in
+// edit_structure.go. The editor makes the same edit to its own scene and to the
+// running game's.
+type Edit interface {
+	// apply makes the edit and returns the one that undoes it. If it fails, the
+	// scene is unchanged.
+	apply(s *Scene) (undo Edit, err error)
+}
+
+// Apply makes an edit and returns the one that undoes it. If it fails, the
+// scene is unchanged.
+func (s *Scene) Apply(edit Edit) (undo Edit, err error) {
+	if edit == nil {
+		return nil, errors.New("there is no edit to make")
+	}
+	return edit.apply(s)
+}
+
+// TransformIndex is the Component of a SetField that changes the transform.
 const TransformIndex = -1
 
-// Edit changes one field of an entity. The editor makes the same edit to its
-// own scene and to the running game's.
-type Edit struct {
+// SetField changes one field of an entity.
+type SetField struct {
 	Entity    string // an ID
 	Component int    // index in Entity.Components, or TransformIndex
 	Field     string // for a Script component, a field of the script itself
@@ -22,22 +40,29 @@ type Edit struct {
 	Value api.Value
 }
 
-// Apply makes an edit and returns the one that undoes it. If it fails, the
-// scene is unchanged.
-func (s *Scene) Apply(edit Edit) (undo Edit, err error) {
-	e := s.Entity(edit.Entity)
-	if e == nil {
-		return Edit{}, fmt.Errorf("there is no entity %s", edit.Entity)
+func (edit SetField) apply(s *Scene) (undo Edit, err error) {
+	e, err := s.find(edit.Entity)
+	if err != nil {
+		return nil, err
 	}
-	undo = edit
-	if undo.Value, err = e.apply(edit); err != nil {
-		return Edit{}, fmt.Errorf("entity %s: %w", e, err)
+	old, err := e.set(edit)
+	if err != nil {
+		return nil, fmt.Errorf("entity %s: %w", e, err)
 	}
-	return undo, nil
+	edit.Value = old
+	return edit, nil
 }
 
-// apply returns the old value.
-func (e *Entity) apply(edit Edit) (old api.Value, err error) {
+// find returns the entity with the given ID, or an error.
+func (s *Scene) find(id string) (*Entity, error) {
+	if e := s.Entity(id); e != nil {
+		return e, nil
+	}
+	return nil, fmt.Errorf("there is no entity %s", id)
+}
+
+// set returns the old value.
+func (e *Entity) set(edit SetField) (old api.Value, err error) {
 	if edit.Component == TransformIndex {
 		return replace(&e.Transform, edit)
 	}
@@ -64,7 +89,7 @@ func (e *Entity) apply(edit Edit) (old api.Value, err error) {
 }
 
 // replace sets a field of the struct data points to and returns its old value.
-func replace(data any, edit Edit) (old api.Value, err error) {
+func replace(data any, edit SetField) (old api.Value, err error) {
 	fields, err := value.Fields(data)
 	if err != nil {
 		return old, err

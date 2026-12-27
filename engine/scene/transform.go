@@ -26,6 +26,36 @@ func (t Transform) Matrix() Matrix {
 	}
 }
 
+// placed returns t changed so that an entity with this parent ends up at world.
+// A parent that is both rotated and stretched can skew what moves with it. A
+// Transform cannot store that, so the result is then only close.
+func (t Transform) placed(world Matrix, parent *Entity) Transform {
+	local := world
+	if parent != nil {
+		inverse, ok := parent.World().inverse()
+		if !ok {
+			return t // the parent has no size, so nothing can be placed in it
+		}
+		local = inverse.Mul(world)
+	}
+	t.Position = api.Vec2{X: tidy(local.X), Y: tidy(local.Y)}
+	scale := math.Hypot(local.A, local.B)
+	if scale == 0 {
+		return t
+	}
+	if t.Scale.X < 0 {
+		scale = -scale // mirrored along the same axis as before
+	}
+	t.Rotation = tidy(math.Atan2(local.B/scale, local.A/scale) * 180 / math.Pi)
+	t.Scale = api.Vec2{X: tidy(scale), Y: tidy(local.determinant() / scale)}
+	return t
+}
+
+// tidy removes rounding errors, which would end up in scene files.
+func tidy(f float64) float64 {
+	return math.Round(f*1e9)/1e9 + 0 // plus 0 turns -0 into 0
+}
+
 // Matrix is a 2D affine transform. It maps a point (x, y) to
 // (A*x + C*y + X, B*x + D*y + Y).
 type Matrix struct{ A, B, C, D, X, Y float64 }
@@ -37,6 +67,21 @@ func (m Matrix) Mul(n Matrix) Matrix {
 		A: m.A*n.A + m.C*n.B, C: m.A*n.C + m.C*n.D, X: origin.X,
 		B: m.B*n.A + m.D*n.B, D: m.B*n.C + m.D*n.D, Y: origin.Y,
 	}
+}
+
+func (m Matrix) determinant() float64 { return m.A*m.D - m.B*m.C }
+
+// inverse returns the matrix that undoes m. There is none if m flattens
+// everything.
+func (m Matrix) inverse() (inverse Matrix, ok bool) {
+	d := m.determinant()
+	if d == 0 {
+		return Matrix{}, false
+	}
+	inverse = Matrix{A: m.D / d, B: -m.B / d, C: -m.C / d, D: m.A / d}
+	origin := inverse.Apply(api.Vec2{X: -m.X, Y: -m.Y})
+	inverse.X, inverse.Y = origin.X, origin.Y
+	return inverse, true
 }
 
 // Apply returns the point p after the transform.

@@ -9,6 +9,7 @@ import (
 	"log/slog"
 	"net"
 	"os"
+	"slices"
 	"time"
 
 	"github.com/fredrikkvalvik/gomeng/protocol"
@@ -39,8 +40,8 @@ type editor struct {
 	outgoing chan protocol.Message
 	selected string
 	playing  bool
-	lastSent time.Time // when the last EntityState was
-	problem  string    // the last one sent in Scripts
+	lastSent time.Time        // when the last EntityState was
+	scripts  protocol.Scripts // the last one sent
 }
 
 func newEditor(conn *protocol.Conn, game Game) (*editor, error) {
@@ -55,11 +56,7 @@ func newEditor(conn *protocol.Conn, game Game) (*editor, error) {
 
 // begin does what the protocol asks for before the window opens.
 func (e *editor) begin(conn *protocol.Conn) error {
-	doc, err := e.game.Scene().Document()
-	if err != nil {
-		return err
-	}
-	for _, m := range []protocol.Message{protocol.Hello{Version: protocol.Version}, protocol.Scene{Document: doc}} {
+	for _, m := range []protocol.Message{protocol.Hello{Version: protocol.Version}, protocol.Scene{Path: e.game.ScenePath()}} {
 		if err := conn.Send(m); err != nil {
 			return err
 		}
@@ -73,9 +70,7 @@ func (e *editor) begin(conn *protocol.Conn) error {
 		return fmt.Errorf("the editor's first message is %T, not Begin", m)
 	}
 	e.window = begin.Window
-	if begin.State != nil {
-		err = e.game.Load(*begin.State)
-	}
+	err = e.game.Load(begin.State)
 	return errors.Join(err, conn.Send(protocol.Ready{Problem: textOf(err)}))
 }
 
@@ -119,11 +114,12 @@ func (e *editor) Update() error {
 		}
 		break
 	}
-	if problem := e.game.ScriptProblem(); problem != e.problem {
-		if err := e.queue(protocol.Scripts{Problem: problem}); err != nil {
+	scripts := protocol.Scripts{Problem: e.game.ScriptProblem(), Names: e.game.ScriptNames()}
+	if scripts.Problem != e.scripts.Problem || !slices.Equal(scripts.Names, e.scripts.Names) {
+		if err := e.queue(scripts); err != nil {
 			return err
 		}
-		e.problem = problem
+		e.scripts = scripts
 	}
 	if time.Since(e.lastSent) >= stateInterval {
 		e.sendState()

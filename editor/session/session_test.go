@@ -5,6 +5,7 @@ import (
 	"errors"
 	"image"
 	"net"
+	"path/filepath"
 	"strings"
 	"sync"
 	"testing"
@@ -106,6 +107,7 @@ type studio struct {
 	players  chan *player // the games that have begun
 	refuse   chan string  // a problem for the next Ready
 	id       string       // the entity in the scene
+	path     string       // the scene file
 }
 
 func newStudio(t *testing.T) *studio {
@@ -114,10 +116,11 @@ func newStudio(t *testing.T) *studio {
 	square := loaded.Add("Square")
 	square.Components = []*scene.Component{{Type: "Script", Data: &scene.Script{Name: "Mover"}}}
 	require.NoError(t, loaded.Add("Child").SetParent(square))
-	doc, err := loaded.Document()
-	require.NoError(t, err)
+	dir := t.TempDir()
+	path := filepath.Join(dir, "main.toml")
+	require.NoError(t, loaded.Save(path))
 
-	s := &studio{t: t, viewer: &viewer{}, id: square.ID(), players: make(chan *player, 1), refuse: make(chan string, 1)}
+	s := &studio{t: t, viewer: &viewer{}, id: square.ID(), path: path, players: make(chan *player, 1), refuse: make(chan string, 1)}
 	s.launcher = fakeGame{builds: make(chan error, 1), edited: make(chan struct{}), play: func(ctx context.Context, address string) error {
 		tcp, err := net.Dial("tcp", address)
 		if err != nil {
@@ -125,7 +128,7 @@ func newStudio(t *testing.T) *studio {
 		}
 		defer tcp.Close()
 		p := &player{conn: protocol.NewConn(tcp), received: make(chan protocol.Message, 100), quit: make(chan error, 1)}
-		if err := errors.Join(p.conn.Send(protocol.Hello{Version: protocol.Version}), p.conn.Send(protocol.Scene{Document: doc})); err != nil {
+		if err := errors.Join(p.conn.Send(protocol.Hello{Version: protocol.Version}), p.conn.Send(protocol.Scene{Path: "main.toml"})); err != nil {
 			return err
 		}
 		m, err := p.conn.Receive()
@@ -161,7 +164,7 @@ func newStudio(t *testing.T) *studio {
 			return ctx.Err()
 		}
 	}}
-	s.Session = start(s.launcher, s.show)
+	s.Session = start(s.launcher, dir, s.show)
 	t.Cleanup(s.Close)
 	return s
 }
@@ -190,7 +193,8 @@ func running(t *testing.T) (*studio, *player) {
 
 func TestShowsTheScene(t *testing.T) {
 	s, p := running(t)
-	assert.Equal(t, protocol.Begin{}, p.begin, "the first game begins with its own scene")
+	assert.Equal(t, s.id, p.begin.State.Document.Entities[0].ID)
+	assert.Nil(t, p.begin.Window)
 	view := s.viewer.view()
 	require.Len(t, view.Entities, 2)
 	assert.Equal(t, Entity{ID: s.id, Name: "Square"}, view.Entities[0])
@@ -206,6 +210,9 @@ func TestSelectShowsLiveValues(t *testing.T) {
 	require.NotNil(t, s.viewer.view().Selected, "the scene's values show until the game answers")
 
 	live := protocol.EntityState{ID: s.id, Transform: scene.NewTransform()}
+	live.Transform.Position.X = 9
+	require.NoError(t, p.conn.Send(live)) // from before its component was added
+	live.Components = []protocol.ComponentState{{Type: "Script", Script: "Mover"}}
 	live.Transform.Position.X = 5
 	require.NoError(t, p.conn.Send(protocol.EntityState{ID: "another"}))
 	require.NoError(t, p.conn.Send(live))
@@ -214,7 +221,7 @@ func TestSelectShowsLiveValues(t *testing.T) {
 }
 
 func (s *studio) speed(f float64) scene.Edit {
-	return scene.Edit{Entity: s.id, Component: 0, Field: "Speed", Value: float(f)}
+	return scene.SetField{Entity: s.id, Component: 0, Field: "Speed", Value: float(f)}
 }
 
 func TestEditChangesTheSceneAndTheGame(t *testing.T) {
@@ -234,7 +241,7 @@ func TestEditChangesTheSceneAndTheGame(t *testing.T) {
 	assert.Equal(t, []api.Field{{Name: "Radius", Value: float(1)}, {Name: "Speed", Value: float(3)}}, selected.Components[0].Fields)
 	assert.Equal(t, 5.0, selected.Transform.Position.X, "the other live values stay")
 
-	assert.Error(t, s.Edit(scene.Edit{Entity: s.id, Component: 9}))
+	assert.Error(t, s.Edit(scene.SetField{Entity: s.id, Component: 9}))
 	assert.Empty(t, p.received, "a bad edit must not reach the game")
 
 	// Without the game, the editor's copy shows only what was edited.
@@ -298,7 +305,7 @@ func TestChangedCodeReplacesTheGame(t *testing.T) {
 	s.SetPlaying(true)
 	s.launcher.edited <- struct{}{}
 	p := s.next(s.id, true)
-	assert.Equal(t, protocol.Begin{State: &saved.State, Window: &saved.Window}, p.begin)
+	assert.Equal(t, protocol.Begin{State: saved.State, Window: &saved.Window}, p.begin)
 	assert.Len(t, s.viewer.view().Entities, 2, "the running state must not end up in the editor's scene")
 
 	_, err := old.conn.Receive()
@@ -391,9 +398,9 @@ func TestFirstGameFails(t *testing.T) {
 		"exit status 1":      {play: func(context.Context, string) error { return errors.New("exit status 1") }},
 	} {
 		v := &viewer{}
-		session := start(launcher, v.show)
+		session := start(launcher, t.TempDir(), v.show)
 		assert.Contains(t, v.waitFor(t, problem, inPhase(Stopped)).Problem, problem)
-		assert.Error(t, session.Edit(scene.Edit{}), "there is no scene yet")
+		assert.Error(t, session.Edit(scene.SetField{}), "there is no scene yet")
 		session.Close()
 	}
 }
@@ -405,7 +412,7 @@ func TestCloseStopsAGameThatNeverConnects(t *testing.T) {
 		close(started)
 		<-ctx.Done()
 		return ctx.Err()
-	}}, v.show)
+	}}, t.TempDir(), v.show)
 	<-started
 	session.Close()
 	assert.Equal(t, Stopped, v.view().Phase)

@@ -47,6 +47,7 @@ type game struct {
 	width, height int
 	scripts       *scripting.Manager
 	scriptIDs     map[*scene.Component]int // what the manager calls them
+	scenePath     string
 	scene         *scene.Scene
 	images        images
 	editor        editorlink.Link
@@ -62,7 +63,7 @@ func newGame(cfg Config) (*game, error) {
 	if err != nil {
 		return nil, err
 	}
-	g := &game{width: cfg.Width, height: cfg.Height, scripts: scripts, images: images{}}
+	g := &game{width: cfg.Width, height: cfg.Height, scenePath: cfg.Scene, scripts: scripts, images: images{}}
 	if err := g.setScene(s, nil); err != nil {
 		return nil, err
 	}
@@ -103,17 +104,20 @@ func (g *game) removeScripts(ids map[*scene.Component]int) {
 	}
 }
 
-// addEntity loads what an entity's components need, and adds its scripts to
-// ids.
+// addEntity loads what an entity's components need, and adds the scripts that
+// are not in ids yet.
 func (g *game) addEntity(e *scene.Entity, ids map[*scene.Component]int) error {
 	for _, sprite := range scene.ComponentsOf[scene.Sprite](e) {
+		if sprite.Image == "" {
+			continue // it has not been chosen yet
+		}
 		if err := g.images.load(sprite.Image); err != nil {
 			return err
 		}
 	}
 	for _, c := range e.Components {
 		s, ok := c.Data.(*scene.Script)
-		if !ok {
+		if _, running := ids[c]; !ok || running {
 			continue
 		}
 		id, err := g.scripts.Attach(s.Name, s.Fields.Fields, scriptContext{entity: e, script: s.Name})
@@ -142,7 +146,9 @@ func (g *game) Update() error {
 func (g *game) Draw(screen *ebiten.Image) {
 	for _, e := range g.scene.Entities() {
 		for _, sprite := range scene.ComponentsOf[scene.Sprite](e) {
-			drawCentred(screen, g.images[sprite.Image], e.World())
+			if img := g.images[sprite.Image]; img != nil {
+				drawCentred(screen, img, e.World())
+			}
 		}
 	}
 }

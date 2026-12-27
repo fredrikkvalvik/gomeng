@@ -63,7 +63,7 @@ func transformFields(t scene.Transform) []api.Field {
 // field is the value behind one row.
 type field struct {
 	model  *model
-	target scene.Edit // what to edit, without the value
+	target scene.SetField // what to edit, without the value
 	kind   rowKind
 	inputs []*input
 	on     *fluidui.Property[bool]
@@ -79,7 +79,7 @@ type input struct {
 	before  string // the text as of the last commit
 }
 
-func newField(m *model, target scene.Edit, kind rowKind) *field {
+func newField(m *model, target scene.SetField, kind rowKind) *field {
 	f := &field{model: m, target: target, kind: kind, on: fluidui.NewProperty(false)}
 	count := 1
 	if kind == vectorRow {

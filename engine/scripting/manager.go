@@ -14,6 +14,7 @@ import (
 type Manager struct {
 	source        source
 	host          Host
+	names         []string      // of the scripts in host
 	attached      []*attachment // in the order they run
 	lastID        int
 	reloadProblem string // why the newest scripts are not in use
@@ -45,7 +46,9 @@ func NewManager(dir string, compiled Host) (*Manager, error) {
 	if err != nil {
 		return nil, fmt.Errorf("load scripts: %w", err)
 	}
-	return &Manager{source: src, host: host}, nil
+	m := &Manager{source: src}
+	m.use(host)
+	return m, nil
 }
 
 // Attach creates the named script for the entity behind ctx and sets its
@@ -82,9 +85,52 @@ func (m *Manager) Remove(id int) {
 // Fields returns the exported fields of an attached script as they are now.
 func (m *Manager) Fields(id int) ([]api.Field, error) { return m.host.Fields(id) }
 
-// SetField changes one exported field of an attached script.
+// SetField changes one exported field of an attached script. A value without a
+// kind brings back the default from the script's code.
 func (m *Manager) SetField(id int, name string, v api.Value) error {
+	if v.Kind == 0 {
+		var err error
+		if v, err = m.defaultOf(id, name); err != nil {
+			return err
+		}
+	}
 	return m.host.SetField(id, name, v)
+}
+
+// defaultOf looks at a new script of the same kind, which nothing has changed.
+func (m *Manager) defaultOf(id int, name string) (v api.Value, err error) {
+	a := m.find(id)
+	if a == nil {
+		return v, fmt.Errorf("there is no script %d", id)
+	}
+	fresh := m.lastID + 1 // not in use, and free again when this returns
+	if err := m.host.Create(fresh, a.last.Script); err != nil {
+		return v, err
+	}
+	defer m.host.Remove(fresh)
+	fields, err := m.host.Fields(fresh)
+	if err != nil {
+		return v, err
+	}
+	for _, f := range fields {
+		if f.Name == name {
+			return f.Value, nil
+		}
+	}
+	return v, fmt.Errorf("script %s has no field %s", a.last.Script, name)
+}
+
+// Names returns the names of all scripts there are, sorted.
+func (m *Manager) Names() []string { return m.names }
+
+// use makes host the one that runs the scripts.
+func (m *Manager) use(host Host) {
+	m.host = host
+	names, err := host.Names()
+	if err != nil {
+		slog.Warn("names of the scripts not found", "error", err)
+	}
+	m.names = names
 }
 
 // Save captures an attached script. It reports false for one that has not
@@ -162,7 +208,7 @@ func (m *Manager) swap(next Host) {
 	if old, ok := m.host.(io.Closer); ok {
 		old.Close()
 	}
-	m.host = next
+	m.use(next)
 	slog.Info("scripts reloaded")
 }
 

@@ -33,13 +33,17 @@ func New() *Scene { return &Scene{} }
 
 // Add creates an entity with a new ID.
 func (s *Scene) Add(name string) *Entity {
+	e := &Entity{id: s.unusedID(), Name: name, Transform: NewTransform()}
+	s.entities = append(s.entities, e)
+	return e
+}
+
+func (s *Scene) unusedID() string {
 	id := newID()
 	for s.Entity(id) != nil {
 		id = newID()
 	}
-	e := &Entity{id: id, Name: name, Transform: NewTransform()}
-	s.entities = append(s.entities, e)
-	return e
+	return id
 }
 
 // Entities returns all entities, in order.

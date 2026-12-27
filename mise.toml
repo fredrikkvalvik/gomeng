@@ -58,7 +58,9 @@ run = "go test ./..."
 [tasks."test:full:editor"]
 description = "Every test of the editor, one with the real game"
 dir = "editor"
-run = "go test ./..."
+# Go does not see that the real game has changed, because it is in another
+# module, so without -count=1 it would show an old result.
+run = "go test -count=1 ./..."
 
 [tasks.check]
 description = "Lint and fast tests: for everyday changes"

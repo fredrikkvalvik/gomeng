@@ -12,11 +12,7 @@ func Load(path string) (s *Scene, warnings []string, err error) {
 	if err != nil {
 		return nil, nil, fmt.Errorf("load scene: %w", err)
 	}
-	doc, err := decodeTOML(data)
-	if err != nil {
-		return nil, nil, fmt.Errorf("load scene %s: %w", path, err)
-	}
-	s, warnings, err = FromDocument(doc)
+	s, warnings, err = Decode(data)
 	if err != nil {
 		return nil, nil, fmt.Errorf("load scene %s: %w", path, err)
 	}
@@ -25,12 +21,31 @@ func Load(path string) (s *Scene, warnings []string, err error) {
 
 // Save writes a scene file.
 func (s *Scene) Save(path string) error {
-	doc, err := s.Document()
+	data, err := s.Encode()
 	if err != nil {
 		return fmt.Errorf("save scene %s: %w", path, err)
 	}
-	if err := os.WriteFile(path, encodeTOML(doc), 0o644); err != nil {
+	if err := os.WriteFile(path, data, 0o644); err != nil {
 		return fmt.Errorf("save scene: %w", err)
 	}
 	return nil
+}
+
+// Decode reads a scene from the contents of a scene file.
+func Decode(data []byte) (s *Scene, warnings []string, err error) {
+	doc, err := decodeTOML(data)
+	if err != nil {
+		return nil, nil, err
+	}
+	return FromDocument(doc)
+}
+
+// Encode returns the contents of a scene file. The same scene always gives the
+// same bytes.
+func (s *Scene) Encode() ([]byte, error) {
+	doc, err := s.Document()
+	if err != nil {
+		return nil, err
+	}
+	return encodeTOML(doc), nil
 }

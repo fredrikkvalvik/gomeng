@@ -156,7 +156,7 @@ func (m *model) showEntity() []row {
 		r.key = fmt.Sprintf("%s/%d/%s/%d", state.ID, component, name, r.kind)
 		f := m.fields[r.key]
 		if f == nil {
-			f = newField(m, scene.Edit{Entity: state.ID, Component: component, Field: name}, r.kind)
+			f = newField(m, scene.SetField{Entity: state.ID, Component: component, Field: name}, r.kind)
 			m.fields[r.key] = f
 		}
 		f.show(v)

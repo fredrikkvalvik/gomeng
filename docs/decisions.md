@@ -28,7 +28,10 @@ Choices made after [the brief](brief.md). Where they differ, this file wins.
 | With an editor, the game process always runs and starts paused. | The game draws the scene for the editor, so there is one renderer. |
 | An edit in the inspector counts on Enter or when leaving the field. | Half a number or path should never reach the game. |
 | A new version of the game is started beside the old one, which ends only when the new one has taken over. | Whatever goes wrong, a game keeps running. |
-| The game judges edits; the editor undoes what it refuses. | Only the game knows if an image exists or a script accepts a value. `Scene.Apply` returns the undo, which milestone 5 can use too. |
+| The game judges edits; the editor undoes what it refuses. | Only the game knows if an image exists or a script accepts a value. `Scene.Apply` returns the undo, which the history uses too. |
+| Every change to a scene is an edit as plain data, one type per kind. | The editor and the game apply the same code, undo works for all of them, and gob can send them. |
+| The editor reads and writes the scene file itself; the game only says where it is. | The file keeps what is in it, and only the user's edits are saved. |
+| A scene file that changes on disk is loaded at once, unless there are unsaved edits. | Neither side may lose work without a question. |
 | `docs/guide.md` explains the project to outsiders; the other docs are for whoever works on it. | Owner's choice. The two readers need different things, so each has its own text. |
 | FluidUI is used as it is, without patches. | Owner's choice. What it cannot do is listed in `status.md`. |
 | The editor is its own Go module in this repository. | Games should not depend on Wails. |

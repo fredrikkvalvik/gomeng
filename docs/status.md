@@ -26,7 +26,8 @@
 - Edits made while the game is stopped are checked only when it runs again. If one is bad, the game does not start, and the editor says why.
 - After compiled code changes, it takes about 3 s until the new game runs: noticing the save, building, linking and loading the scripts. The old game runs meanwhile.
 - When a new game takes over, the old one goes on for a moment after its state was saved, so things can jump back a few frames.
-- Once the editor has its copy of the scene, changes to the scene file on disk do not reach it until the editor is restarted.
+- An entity whose parent is both rotated and stretched can be skewed, which a `Transform` cannot store. Moving it to another parent then changes its shape a little.
+- Undoing the removal of an entity or script starts its script over, because its state is gone.
 - Held keys repeat after 400 ms and then 30 times a second, whatever the OS is set to. That is fixed in FluidUI (`internal/fluidui/stage/timing.go`, also in the 3.3.0 nightly of 2026-12-26). The owner does not want to patch the library; look again when Wails is updated.
 - A double click in a text field selects all of it; in a native field it selects a word. That is FluidUI too. The keyboard shortcuts for moving, selecting, deleting and undoing work like native ones.
 - FluidUI has no font to measure without a window, so tests of `editor/ui` use the keyboard, not the mouse.

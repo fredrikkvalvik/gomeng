@@ -28,6 +28,8 @@ type Link interface {
 
 // Game is what the link needs from the game.
 type Game interface {
+	// ScenePath is where the scene file is that the game starts with.
+	ScenePath() string
 	Scene() *scene.Scene
 	// Load replaces the scene. If it fails, the old one stays.
 	Load(state scene.State) error
@@ -39,6 +41,8 @@ type Game interface {
 	ScriptFields(c *scene.Component) ([]api.Field, error)
 	// ScriptProblem says what is wrong with the scripts now, or nothing.
 	ScriptProblem() string
+	// ScriptNames returns the names of all scripts the game has.
+	ScriptNames() []string
 	// WindowPosition is where the game's window is on the screen.
 	WindowPosition() image.Point
 }

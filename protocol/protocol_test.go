@@ -30,21 +30,29 @@ func TestEveryMessageArrives(t *testing.T) {
 		Document: scene.Document{Format: 1},
 		Scripts:  []scene.ScriptState{{Entity: "a", Snapshot: api.Snapshot{Script: "Mover", Fields: fields, State: []byte{1}}}},
 	}
+	transform := scene.NewTransform()
 	messages := []Message{
 		Hello{Version: Version},
-		Scene{Document: scene.Document{Format: 1, Entities: []scene.EntityData{{ID: "a", Name: "A", Transform: scene.NewTransform()}}}},
+		Scene{Path: "scenes/main.toml"},
 		EntityState{ID: "a", Transform: scene.NewTransform(), Components: []ComponentState{{Type: "Script", Script: "Mover", Fields: fields}}},
 		Select{Entity: "a"},
 		Select{},
 		Ready{Problem: "no"},
 		Refused{ID: 3, Reason: "no"},
 		Scripts{},
+		Scripts{Problem: "no", Names: []string{"Mover"}},
 		Saved{State: state, Window: image.Pt(3, 4)},
 		Begin{},
-		Begin{State: &state, Window: &image.Point{X: 3}},
+		Begin{State: state, Window: &image.Point{X: 3}},
 		Load{State: state},
 		Save{},
-		Change{ID: 3, Edit: scene.Edit{Entity: "a", Component: scene.TransformIndex, Field: "Rotation", Value: number}},
+		Change{ID: 3, Edit: scene.SetField{Entity: "a", Component: scene.TransformIndex, Field: "Rotation", Value: number}},
+		Change{Edit: scene.Rename{Entity: "a", Name: "b"}},
+		Change{Edit: scene.AddEntities{Entities: []scene.EntityData{{ID: "a", Name: "A", Transform: transform}}, At: []int{0}}},
+		Change{Edit: scene.RemoveEntity{Entity: "a"}},
+		Change{Edit: scene.MoveEntity{Entity: "a", Parent: "b", At: []int{0, 2}, Transform: &transform}},
+		Change{Edit: scene.AddComponent{Entity: "a", Index: 1, Component: scene.ComponentData{Type: "Sprite", Fields: fields}}},
+		Change{Edit: scene.RemoveComponent{Entity: "a", Index: 1}},
 		Play{Playing: true},
 		Play{},
 	}
@@ -68,7 +76,7 @@ func TestReceiveHello(t *testing.T) {
 		return to.ReceiveHello()
 	}
 	assert.NoError(t, receive(Hello{Version: Version}))
-	assert.ErrorContains(t, receive(Hello{Version: Version + 1}), "version 3")
+	assert.ErrorContains(t, receive(Hello{Version: Version + 1}), "version 4")
 	assert.ErrorContains(t, receive(Play{}), "not Hello")
 }
 

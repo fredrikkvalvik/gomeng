@@ -1,6 +1,7 @@
 package session
 
 import (
+	"math"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -11,6 +12,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 )
 
@@ -66,11 +68,16 @@ func TestTheRealGame(t *testing.T) {
 
 	// A slow script on a small circle, so that starting over would show.
 	for field, number := range map[string]float64{"Speed": 0.01, "Radius": 50} {
-		require.NoError(t, session.Edit(scene.Edit{Entity: id, Component: moverIndex(t, v), Field: field, Value: float(number)}))
+		require.NoError(t, session.Edit(scene.SetField{Entity: id, Component: moverIndex(t, v), Field: field, Value: float(number)}))
 	}
 	session.SetPlaying(true)
-	moved := wait("moved", func(v View) bool { return v.Selected.Transform.Position.Y > start.Y })
-	before := moved.Selected.Transform.Position
+	// It may circle either way, so only how far it has come counts.
+	furtherThan := func(at api.Vec2) func(View) bool {
+		return func(v View) bool {
+			return math.Abs(v.Selected.Transform.Position.Y-start.Y) > math.Abs(at.Y-start.Y)
+		}
+	}
+	before := wait("moved", furtherThan(start)).Selected.Transform.Position
 
 	// Broken compiled code leaves the game alone.
 	edit("main.go", "func main() {", "func main() { broken")
@@ -83,7 +90,7 @@ func TestTheRealGame(t *testing.T) {
 	view = wait("replaced", func(v View) bool { return !v.Rebuilding })
 	require.Empty(t, view.Problem)
 	assert.True(t, view.Playing)
-	after := wait("moving on", func(v View) bool { return v.Selected.Transform.Position.Y > before.Y }).Selected.Transform.Position
+	after := wait("moving on", furtherThan(before)).Selected.Transform.Position
 	assert.InDelta(t, start.X+50, after.X, 1, "the script lost its state")
 
 	// Stop brings the scene back.
@@ -95,6 +102,33 @@ func TestTheRealGame(t *testing.T) {
 	wait("script error", func(v View) bool { return strings.Contains(v.Problem, "mover.go") })
 	edit("scripts/mover.go", "func (m *Mover) Start(broken", "func (m *Mover) Start(")
 	wait("scripts fixed", func(v View) bool { return v.Problem == "" })
+
+	// A scene built in the editor runs, and is the same after saving and loading.
+	added, err := session.Add(id)
+	require.NoError(t, err)
+	session.Select(added)
+	text := func(name, s string) []api.Field {
+		return []api.Field{{Name: name, Value: api.Value{Kind: api.KindString, String: s}}}
+	}
+	for i, c := range []scene.ComponentData{
+		{Type: "Sprite", Fields: text("Image", "assets/square.png")},
+		{Type: "Script", Fields: text("Name", "Mover")},
+	} {
+		require.NoError(t, session.Edit(scene.AddComponent{Entity: added, Index: i, Component: c}))
+	}
+	session.SetPlaying(true)
+	wait("the new entity moves", func(v View) bool { return v.Selected.Transform.Position != api.Vec2{} })
+	require.NoError(t, session.Save(false))
+	view = v.view()
+	assert.Empty(t, view.Problem)
+	assert.False(t, view.Unsaved)
+	saved, warnings, err := scene.Load(filepath.Join(dir, "scenes", "main.toml"))
+	require.NoError(t, err)
+	assert.Empty(t, warnings)
+	require.NotNil(t, saved.Entity(added))
+	assert.Equal(t, id, saved.Entity(added).Parent().ID())
+	assert.Len(t, saved.Entity(added).Components, 2)
+	assert.Zero(t, saved.Entity(added).Transform.Position, "movement by scripts must not be saved")
 }
 
 // moverIndex finds the script among the selected entity's components.
