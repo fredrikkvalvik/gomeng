@@ -68,4 +68,5 @@ While coding, run only the tests of the package you are changing.
 
 - Use testify: `require` when the test cannot go on, `assert` otherwise. No suites or mocks.
 - Script behaviour is tested by the same tests in both modes. Tests for one mode only are for things the other cannot do.
+- The tests of an example are in its own folder and use `engine/gametest`. Exercises in the guide are tried in a copy of the project.
 - Tests are fast by default. One that takes over 0.5 s must be made faster, or marked slow with `skipIfShort`.

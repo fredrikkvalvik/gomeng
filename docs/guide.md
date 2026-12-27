@@ -70,7 +70,7 @@ name = "Mover"
 fields = { Radius = 120.0, Speed = 2.0 }
 ```
 
-There is one entity with two components. The position is in pixels from the top left corner, and Y grows downwards. `fields` holds the settings for the script.
+There is one entity with two components. The position counts from the top left corner, and Y grows downwards. It is in [units](#units), and in this game a unit is one pixel. `fields` holds the settings for the script.
 
 ## Add something of your own
 
@@ -96,7 +96,7 @@ func init() {
 // Patrol moves its entity from side to side.
 type Patrol struct {
 	Speed    float64
-	Distance float64 // pixels to each side
+	Distance float64 // units to each side
 
 	state patrolState
 }
@@ -187,7 +187,11 @@ ctx.Destroy(ctx.ID())
 
 Every entity has an **ID**, a short text that never changes. `Spawn` returns the ID of the copy. The copy can also move along with another entity: `ctx.SpawnUnder` takes the ID of its parent first.
 
-With an ID, `ctx.Entity` gives you the entity itself, so that you can read or change its position, rotation, scale, layer, tint and text, or hide it. `ctx.Find` looks for the one with a name, and `ctx.Child` does so among those that move with an entity. For things there are many of, such as enemies, give them a **group**: write `enemy` in `Groups` at the top of the inspector, with commas between if there are several. `ctx.Group("enemy")` then returns all of them. Scripts can also use `JoinGroup`, `LeaveGroup` and `InGroup`. `ctx.Entity`, `ctx.Find` and `ctx.Child` also say if they found anything, because an enemy can be gone from one moment to the next:
+Entities appear and disappear at the end of an update, when all scripts have had their turn.
+
+### Finding entities
+
+With an ID, `ctx.Entity` gives you the entity itself, so that you can read or change its position, rotation, scale, layer, tint and text, or hide it. It also says if there is one, because an enemy can be gone from one moment to the next:
 
 ```go
 target, ok := ctx.Entity(s.Target)
@@ -197,7 +201,18 @@ if !ok {
 }
 ```
 
-Entities appear and disappear at the end of an update, when all scripts have had their turn.
+`ctx.Find` returns the entity with a name, such as `Map`. It is for what there is one of. `ctx.Child` looks for a name among the children of an entity, and their children.
+
+Of other things there are many. Those can be in a **group**. Every entity has the value `Groups`, below its position: the names of the groups it is in, with commas between them. The template `enemy` is in the group `enemy`, and the tower shoots at the first one in it:
+
+```go
+enemies := ctx.Group(t.Aim)
+if len(enemies) == 0 {
+	return
+}
+```
+
+You choose the names of the groups, and an entity can be in several. While the game runs, scripts change them with `JoinGroup` and `LeaveGroup`, and ask with `InGroup`.
 
 ### Sending messages
 
@@ -237,7 +252,7 @@ func (e *Enemy) TakeDamage(ctx script.Context, damage Damage) {
 
 The type of the last argument, `Damage`, decides which messages the method gets. The shot does not know what an enemy is, so it could hurt anything that takes `Damage`.
 
-Messages from scripts arrive in the same update, after all scripts have run their `Update`. Clicks and key presses arrive before it, so `Update` can already use what they changed. If no script handles a message, the log says so.
+If no script handles a message, the log says so.
 
 ### Going to another scene
 
@@ -260,7 +275,7 @@ The global scene of this game has one entity, with the script `Bank`. It listens
 
 ### Try it: a boss
 
-1. Click the button above the list, choose **New Template…**, and call it `boss`. The template opens with one entity. Set its `Name` to `Enemy`: the tower shoots at whatever has that name.
+1. Click the button above the list, choose **New Template…**, and call it `boss`. The template opens with one entity. Set its `Groups` to `enemy`, so that the tower shoots at it.
 2. Set its `Position` to 320 and 240, so that you can see it, and its `Scale` to 2 and 2. A copy goes where the script puts it, so the position is only for you.
 3. Add a **Sprite** with the image `assets/enemy.png`.
 4. Add the script **Enemy**. Set its `Health` to 10 and its `Reward` to 5.
@@ -298,7 +313,7 @@ Every entity has a **layer**, a whole number. Higher layers are drawn on top of 
 
 Without a camera, you see the scene from its top left corner. If an entity has a `Camera` component, the screen centres on that entity instead. Move it, and you look at another part of the scene. Set its `Zoom` to 2, and everything is twice as large.
 
-Cards and buttons should stay put when the camera moves. For that, give them the component `Fixed`. It also counts for everything that has them as a parent. Positions then start at the top left corner of the screen.
+Cards and buttons should stay put when the camera moves. For that, give them the component `Fixed`. It also counts for everything that has them as a parent. Positions then start at the top left corner of the screen, and are in its pixels.
 
 ### Reacting to the mouse
 
@@ -404,6 +419,21 @@ With `PixelArt`, the engine enlarges the game by a whole number: 4 times in a wi
 Texts use a pixel font that comes with the engine. It has letters of 8 and 10 pixels, so those are the best sizes, and so are 16, 20, 24 and so on. Other sizes are rounded to one of these.
 
 A width of 320 and a height of 180 fit most screens exactly. So do 640 and 360, which leave more room.
+
+### Units
+
+Positions in a scene are in **units**. A unit is as large as you want. `cards` has tiles of 16 by 16 pixels, so its `main.go` makes a unit just as large:
+
+```go
+UnitPixels: 16, // a tile is one unit
+```
+
+Now a goblin with a speed of 1.9 walks about two tiles per second, and the tile in column 5 and row 3 has its middle at 5.5 and 3.5. If you draw all images twice as large one day, set `UnitPixels` to 32, and the game plays the same. If you leave it out, a unit is one pixel.
+
+Two things are in pixels:
+
+- **Sizes in components**, such as the `Size` of a text or the `TileSize` of a map. They belong to the images.
+- **Positions on the screen**: those of entities with `Fixed`, or with an `Anchor` and no parent, and of everything below them.
 
 ## Menus and windows
 
@@ -687,6 +717,119 @@ func (b *Builder) Build(ctx script.Context, clicked script.Clicked) {
 
 `RoadChanged` is a message of the example's own, which makes goblins ask for the way again.
 
+## Walls and collisions
+
+The package `collision` finds out what touches what, and stops things at walls. It is ordinary Go code in `packages/collision`, and scripts import it like any other package. A game that has no use for it leaves it out.
+
+A **shape** says how much room something takes up. `collision.Size(1, 2)` is a box, one unit wide and two high, with the entity's position in its middle. `collision.Circle{Radius: 0.5}` is a circle.
+
+| Function | What it tells you |
+|---|---|
+| `Overlap(a, at, b, there)` | If shape `a` at one place touches shape `b` at another |
+| `Move(walls, box, from, by)` | Where a box ends up when it moves, and which of its sides hit a wall |
+| `InTiles(tiles, box, at, "water")` | If a box is in a tile of a group |
+
+Positions must be seen from the same place. Those of two children of the same entity are.
+
+### Try it: a walker
+
+1. Create `examples/cards/scripts/walker.go`:
+
+```go
+package scripts
+
+import (
+	"github.com/fredrikkvalvik/gomeng/engine/script"
+	"github.com/fredrikkvalvik/gomeng/packages/collision"
+)
+
+func init() {
+	script.Register(func() script.Script { return &Walker{Speed: 4} })
+}
+
+// body is how much room the walker and the goblins take up.
+var body = collision.Size(0.6, 0.6)
+
+// Walker walks on the map with the arrow keys, and catches goblins.
+type Walker struct {
+	Speed float64 // units per second
+}
+
+func (w *Walker) ScriptName() string { return "Walker" }
+
+func (w *Walker) Update(ctx script.Context, dt float64) {
+	ground, ok := ctx.Find("Map")
+	if !ok {
+		return
+	}
+	tiles, _ := ground.Map()
+	walls := collision.Walls{
+		Map:   tiles,
+		Solid: []string{"wall", "water"},
+		Edges: collision.AllEdges,
+	}
+	at := collision.Move(walls, body, ctx.Position(), w.wish(ctx, dt)).Position
+	ctx.SetPosition(at)
+	for _, goblin := range ctx.Group("goblin") {
+		if collision.Overlap(body, at, body, goblin.Position()) {
+			ctx.Destroy(goblin.ID())
+		}
+	}
+}
+
+// wish is how far the player wants to go.
+func (w *Walker) wish(ctx script.Context, dt float64) (by script.Vec2) {
+	if ctx.KeyHeld(script.KeyLeft) {
+		by.X -= w.Speed * dt
+	}
+	if ctx.KeyHeld(script.KeyRight) {
+		by.X += w.Speed * dt
+	}
+	if ctx.KeyHeld(script.KeyUp) {
+		by.Y -= w.Speed * dt
+	}
+	if ctx.KeyHeld(script.KeyDown) {
+		by.Y += w.Speed * dt
+	}
+	return by
+}
+```
+
+2. Run `mise run editor cards`, choose `templates/goblin.toml` with the button above the list, and set the `Groups` of the goblin to `goblin`. Save, and go to `main.toml`.
+3. Right-click **Map** in the list and choose **Add Child**. Call the new entity `Walker`, and set its `Position` to 19.5 and 11.5.
+4. Add a **Sprite** with the image `assets/goblin.png` and a `FrameSize` of 16 and 16, and the script **Walker**. Save.
+5. Press **Play**, and walk with the arrow keys. Rocks and water stop you, and you slide along them. The goblins you touch are gone.
+
+`Solid` has the groups of [tiles](#maps) that nothing gets into. `Walls` can also have `Ledges`, which you can jump onto from below, and `Boxes`, for things that are not tiles.
+
+`Move` knows nothing of speed or gravity. In a platformer, your script adds gravity to the speed, and sets the speed to 0 when `Move` says that `Bottom` hit something. See `hero.go` in `examples/climb`.
+
+### Among very many
+
+With hundreds of enemies, comparing each with each takes too long. A `Space` remembers where things are, and looks only at those nearby:
+
+```go
+space := collision.NewSpace[string](1) // things are about 1 unit large
+for _, e := range ctx.Group("goblin") {
+	space.Add(e.ID(), body, e.Position())
+}
+nearest, ok := space.Nearest(at, 5) // the closest within 5 units
+near := space.Within(at, 5)         // all of them, the closest first
+hit := space.Touching(body, at)     // those that a shape touches
+```
+
+`string` is what you know the things by, here their IDs. Fill the space once per update, in one script, and let that script ask for everybody.
+
+### Doing it your own way
+
+A game can have packages of its own, next to `scripts`. They reload like scripts do. So if `collision` does almost what you need, make it yours:
+
+1. Copy the folder `packages/collision` to `examples/cards/collision`.
+2. In `walker.go`, import `github.com/fredrikkvalvik/gomeng/examples/cards/collision` instead.
+3. Change the copy however you like, and save.
+
+You can also leave out any part of the engine. A game without a `Tilemap` or an `Area` never notices them. In `examples/swarm`, a script keeps track of hundreds of enemies in its own way, in `grid.go`.
+
 ## Images that move
 
 An image can hold several pictures of the same size, called **frames**. These fields of `Sprite` choose between them:
@@ -735,10 +878,85 @@ if turn > most {
 All of this needs a place on the player's computer. Give the game a short name that you never change, as `ID` in `main.go`:
 
 ```go
-ID: "gomeng-cards",
+ID: "gomeng-cards-2",
 ```
 
-On a Mac, the files are then in `~/Library/Application Support/gomeng-cards`, and on Linux in `~/.config/gomeng-cards`. How loud the player wants the game, set with `ctx.SetVolume`, is remembered there too.
+On a Mac, the files are then in `~/Library/Application Support/gomeng-cards-2`, and on Linux in `~/.config/gomeng-cards-2`. How loud the player wants the game, set with `ctx.SetVolume`, is remembered there too.
+
+## Testing a game
+
+A test can play your game: it presses keys, moves the mouse, lets time pass, and looks at what happened. No window opens, and ten seconds in the game take a fraction of a second.
+
+Tests are ordinary Go tests in the game's folder, next to `main.go`, and use the package `gametest`. This one is for [the walker](#try-it-a-walker). Save it as `examples/cards/walker_test.go`:
+
+```go
+package main
+
+import (
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+
+	"github.com/fredrikkvalvik/gomeng/engine/gametest"
+	"github.com/fredrikkvalvik/gomeng/engine/script"
+)
+
+func TestRocksStopTheWalker(t *testing.T) {
+	g := gametest.StartAt(t, config, "main")
+	g.Hold(script.KeyRight)
+	g.Wait(3)
+	assert.InDelta(t, 22.7, g.Find("Walker").Position().X, 0.01)
+	assert.Empty(t, g.Problem())
+}
+```
+
+Run it with the scripts built in, and then with interpreted ones:
+
+```sh
+go test ./examples/cards
+go test -tags dev ./examples/cards
+```
+
+- **`config`** is the variable in `main.go` that also starts the game.
+- **`Start`** begins where a player does, and **`StartAt`** in the scene you name.
+- **`Hold`** keeps keys down until you say otherwise, and **`Press`** presses one briefly.
+- **`Click("Play")`** clicks the entity with that name, and **`Drag`** drags from one place on the screen to another.
+- **`Wait`** lets seconds pass, and **`WaitUntil`** lets them pass until something is true.
+- **`Problem`** says what is wrong if a script has crashed, and **`Logs`** what the game has logged.
+- **`SetField`** changes a setting of a script, to get to what you want to test sooner.
+
+A test saves games in a folder of its own, so yours are safe.
+
+To see what a test sees, let it save a picture with `g.SavePicture("/tmp/cards.png")`. Pictures need the graphics card, so such a test must also have this, once per game:
+
+```go
+func TestMain(m *testing.M) { gametest.Main(m) }
+```
+
+## When things happen
+
+The engine does the same things in the same order, 60 times a second:
+
+1. **Input.** Clicks and key presses arrive as messages.
+2. **Update.** Every script updates, in the order of the entities in the list. Entities that scripts have made come last.
+3. **Messages** from `Send` and `Announce` arrive. Whatever is sent in answer arrives right after them, until nobody has anything more to say.
+4. **Changes.** New entities appear, those to be destroyed go away, and the scene changes if a script asked for it.
+5. **Drawing.**
+
+That has some consequences:
+
+- `Update` can already use what a key press has changed.
+- If something moves along with something else, such as a hero on a lift, put the one that leads higher up in the list.
+- A key press goes to every script that handles `KeyPressed`, also behind an open window. Let a script that should wait look at `ctx.Speed()`, or have your windows announce when they open.
+
+### What takes time
+
+All of an update has to fit into 16 milliseconds. Interpreted scripts are several times slower than the ones players get, so if a game runs well while you make it, it runs well for them.
+
+- Every script takes a little time, even if its `Update` is empty. Hundreds are fine. For thousands of things, let one script move them all.
+- `ctx.Entity`, `ctx.Find`, `ctx.Child` and `ctx.Group` look through all entities. Call them a few times per update, not once for every enemy.
+- Paths in `ctx.Map()` are found quickly. Even so, ask again only when something has changed.
+- Save sounds with 48,000 Hz. Others are converted when they play for the first time, which can make the game stop for a moment.
 
 ## The components
 
@@ -900,6 +1118,8 @@ What you see in the editor is a picture of the running game. The game draws the 
 | `engine/scene` | Scenes, entities, components and their files |
 | `engine/script` | What you import to write a script |
 | `engine/scripting` | Loads, runs and reloads scripts |
+| `engine/gametest` | Plays a game from a test |
+| `packages` | Go packages that scripts can use, such as `collision` |
 | `protocol` | The messages between editor and game |
 | `editor` | The editor |
 | `examples` | Games to try and learn from |

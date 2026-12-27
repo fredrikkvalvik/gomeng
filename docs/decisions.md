@@ -80,6 +80,9 @@ Choices made after [the brief](brief.md). Where they differ, this file wins.
 | Game logic has its own units, apart from the pixels of images and of the screen. | Owner's choice. Redrawing the art at another size must not change how a game plays. |
 | Optional help is a Go package in `packages/`, which the engine never imports. | Owner's idea. A game can ignore it, or copy and change it. |
 | `collision` and a later `physics` are two packages. | The games wanted to know what touches what, and had their own rules for the rest. |
+| Sizes in components, and what is fixed to the screen, stay in pixels. | They belong to the images and the screen. Only places in the world are game logic. |
+| `Find` is for one entity and warns if there are several; `Group` is for many. There is no search for all with a name. | A name says which one, a group says what kind. A script should not depend on what things are called. |
+| The tests of a game are in its own folder, with `engine/gametest`. | Each game is its own program, so script names cannot clash, and any game can be tested the way ours are. |
 | A key press is a message, and a held key is a question. | Messages arrive once at any speed and in a pause, as those of the mouse do. |
 | `docs/guide.md` explains the project to outsiders; the other docs are for whoever works on it. | Owner's choice. The two readers need different things, so each has its own text. |
 | FluidUI is used as it is, without patches. | Owner's choice. What it cannot do is listed in `status.md`. |

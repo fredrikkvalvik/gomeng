@@ -1,8 +1,8 @@
 # Status
 
-**Now:** milestone 7, four proof games in different genres, each built by an agent of its own. All four are merged and wait for the owner to play them. See [plan 015](plans/015-proof-games.md).
+**Now:** milestone 7. The four proof games are built and merged, and wait for the owner to play them, see [plan 015](plans/015-proof-games.md). [Plan 016](plans/016-units-groups-and-packages.md) builds the first part of [what they were missing](plans/015-findings/README.md): units, input before updates, groups, tests in a game's own folder, and the package `collision`. It is built and waits for the owner's review.
 
-**Next:** decide what to build of [what the games were missing](plans/015-findings/README.md). Then milestone 8.
+**Next:** the rest of that list, such as keys for menus and a bar that fills. Then milestone 8.
 
 Milestone 6, genre features, had five parts with a plan each:
 
@@ -42,9 +42,10 @@ Milestone 6, genre features, had five parts with a plan each:
 - Sound is tried on macOS only. On Linux it needs PulseAudio or ALSA when the game runs, but nothing extra to build it.
 - A `Theme` in the global scene has nothing to show it while that scene is open, because it then runs alone.
 - While the global scene is open in the editor, it runs alone.
-- `Find`, `FindAll`, `Child` and `Entity` look through all entities, so scripts should not call them hundreds of times in one update.
-- Two examples cannot have scripts with the same name, because the tests of `engine` have all of them in one program. The scripts of the proof games therefore begin with the name of their game.
-- `mise run check:full` takes about a minute and a half, mostly for playing the proof games with interpreted scripts, one after the other.
+- `Find`, `Group`, `Child` and `Entity` look through all entities, so scripts should not call them hundreds of times in one update.
+- `mise run check:full` takes about 50 s, because each game's tests are a program of their own and run side by side.
+- A test cannot run a game with two different `Config`s: the tests of a game share its loaded scripts.
+- In `climb`, the title of a level covers the first sign for two seconds.
 - Nothing stops a template from getting a second entity at the top. Then `Spawn` fails, and the log says why.
 - An endless loop in a script hangs a release build. Only the interpreter can stop one.
 - New defaults for exported fields do not show after a reload, because live values are kept.

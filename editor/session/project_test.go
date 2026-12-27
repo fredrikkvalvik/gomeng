@@ -192,7 +192,7 @@ func TestARealBoss(t *testing.T) {
 	require.NoError(t, session.NewTemplate("boss"))
 	boss := find(v.view(), "boss")
 	for _, edit := range []scene.Edit{
-		scene.Rename{Entity: boss, Name: "Enemy"}, // the tower looks for that name
+		scene.SetField{Entity: boss, Component: scene.TransformIndex, Field: "Groups", Value: api.Value{Kind: api.KindList, List: []api.Value{text("enemy")}}},
 		scene.AddComponent{Entity: boss, Index: 0, Component: scene.ComponentData{Type: "Sprite", Fields: []api.Field{{Name: "Image", Value: text("assets/enemy.png")}}}},
 		scene.AddComponent{Entity: boss, Index: 1, Component: scene.ComponentData{Type: "Script", Fields: []api.Field{{Name: "Name", Value: text("Enemy")}}}},
 		scene.SetField{Entity: boss, Component: 1, Field: "Health", Value: whole(2)},
@@ -208,8 +208,8 @@ func TestARealBoss(t *testing.T) {
 	edited := v.view().Entities[:4]
 
 	session.SetPlaying(true)
-	view = wait("the boss", func(v View) bool { return find(v, "Enemy") != "" })
-	session.Select(find(view, "Enemy"))
+	view = wait("the boss", func(v View) bool { return find(v, "boss") != "" })
+	session.Select(find(view, "boss"))
 	wait("its values", func(v View) bool { return v.Selected != nil })
 	wait("the star", func(v View) bool { return v.Elsewhere == "won.toml" })
 	view = v.view()

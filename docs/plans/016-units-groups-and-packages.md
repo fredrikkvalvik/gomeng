@@ -27,4 +27,37 @@ Physics (mass, forces, bouncing), a camera package, steering, keys for menus, ba
 
 ## Outcome
 
-In progress.
+Built, and waits for the owner's review. All eight steps are done.
+
+**What was tried**
+
+- All tests in dev and release builds. Each game is played from start to end by its own tests.
+- All five games in the real editor, with the sound off, for a few seconds each. Moving something by 10 pixels in `cards` changes its position by 0.625.
+- `mover` with an image, a screen and `UnitPixels` twice as large: after a second, its picture is the same, pixel for pixel.
+- The guide's new exercises, in a copy of the project and in both modes.
+
+Not tried: how the games feel, a real mouse, and sound.
+
+**Measured with 300 enemies, per update**
+
+| | Interpreted | Compiled |
+|---|---|---|
+| `swarm`, all of it | 3.0 ms (was 3.2) | 0.6 ms |
+| Filling a `Space` | 0.8 ms | 0.01 ms |
+| `Touching` for each of the 300 | 5.2 ms | 0.07 ms |
+| `Move` for each of the 300 | 2.1 ms | 0.004 ms |
+
+So `collision` stays interpreted in dev builds. `defense` with 100 enemies and 30 towers takes 1 ms in a dev build, as before.
+
+**Where a game kept its own**
+
+- `swarm` has its own grid and its own way around trees. Every enemy looks at its neighbours in every update, and its grid is made for just that. It is our example of a game that replaces a system.
+- `climb` keeps gravity and jumping in its hero, which is what the package leaves to the game. Moving, lifts and touching are from `collision`.
+- `defense` and `cards` do not use `collision`: they have paths, and look for the closest among few.
+
+**Different from the plan**
+
+- Pictures from tests work, so they are in.
+- `FindAll` is gone, although plan 015 had just added it. Everything that used it wanted a group.
+- `waves`, `family` and `crowd` got tests in their own folders too, so that it is the same everywhere.
+- The tower in `waves` aims at a group. Whoever followed the guide's boss exercise earlier must put the boss in the group `enemy`.
