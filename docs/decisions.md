@@ -29,4 +29,5 @@ Choices made after [the brief](brief.md). Where they differ, this file wins.
 | An edit in the inspector counts on Enter or when leaving the field. | Half a number or path should never reach the game. |
 | A new version of the game is started beside the old one, which ends only when the new one has taken over. | Whatever goes wrong, a game keeps running. |
 | The game judges edits; the editor undoes what it refuses. | Only the game knows if an image exists or a script accepts a value. `Scene.Apply` returns the undo, which milestone 5 can use too. |
+| `docs/guide.md` explains the project to outsiders; the other docs are for whoever works on it. | Owner's choice. The two readers need different things, so each has its own text. |
 | The editor is its own Go module in this repository. | Games should not depend on Wails. |

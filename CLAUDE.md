@@ -16,13 +16,21 @@ way is wrong, change it everywhere, not just in the new code.
 | `docs/status.md` | Where we are, what is next, known problems |
 | `docs/plans/` | Every signed-off plan, numbered, and how it turned out |
 
+## The guide
+
+`README.md` and `docs/guide.md` are for people who have never seen the project. Update them whenever what they describe changes. Write them for that reader:
+
+- Say what the thing is and does. Do not contrast it with alternatives, earlier versions or rejected ideas: the reader has never heard of them. Reasons belong in `decisions.md`.
+- Explain a term before using it, and start from what the reader wants to do.
+- Describe only what works today, and run every command and example before writing it down.
+
 ## How we work
 
 Work on one milestone at a time, in iterations. Do not write code before the owner has signed off on a plan for it.
 
 1. **Plan.** Read `status.md`, `architecture.md` and `decisions.md`, then present a plan.
 2. **Sign-off.** Save the approved plan in `docs/plans/` and record new decisions.
-3. **Build.** Do what the plan says, and update `architecture.md` along with the code.
+3. **Build.** Do what the plan says, and update `architecture.md` and the guide along with the code.
 4. **Review.** The owner tests it. Record their findings and the outcome in the plan and `status.md`.
 
 An iteration is not done until these docs match the code.
