@@ -10,7 +10,7 @@ import (
 )
 
 var config = engine.Config{
-	ID:         "gomeng-defense-2",
+	ID:         "gomeng-defense-3",
 	Title:      "Castle and Cards",
 	Width:      320,
 	Height:     180,

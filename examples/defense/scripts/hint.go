@@ -14,12 +14,7 @@ type Hint struct {
 	state hintState
 }
 
-type hintState struct {
-	Refusal  string
-	Refusals int // how many there have been
-	Looking  string
-	Usual    string
-}
+type hintState struct{ Refusal, Looking, Usual string }
 
 func (h *Hint) ScriptName() string { return "Hint" }
 
@@ -34,17 +29,14 @@ func (h *Hint) Update(ctx script.Context, dt float64) {}
 func (h *Hint) Refuse(ctx script.Context, refused Refused) {
 	ctx.Play("assets/no.wav")
 	h.state.Refusal = refused.Why
-	h.state.Refusals++
-	ctx.After(h.Seconds, HintOver{Number: h.state.Refusals})
+	ctx.Cancel(HintOver{})
+	ctx.After(h.Seconds, HintOver{})
 	h.show(ctx)
 }
 
-// Forgive takes a refusal away, unless there is a newer one.
 func (h *Hint) Forgive(ctx script.Context, over HintOver) {
-	if over.Number == h.state.Refusals {
-		h.state.Refusal = ""
-		h.show(ctx)
-	}
+	h.state.Refusal = ""
+	h.show(ctx)
 }
 
 func (h *Hint) Look(ctx script.Context, hinted Hinted) {

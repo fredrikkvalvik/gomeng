@@ -33,3 +33,6 @@ func enemyNamed(name string) EnemyKind {
 	}
 	return enemyKinds[0]
 }
+
+// unitPixels is how many pixels a unit is, as in main.go.
+const unitPixels = 16

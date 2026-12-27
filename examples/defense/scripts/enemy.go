@@ -10,8 +10,14 @@ func init() {
 	script.Register(func() script.Script { return &Enemy{} })
 }
 
-// healthFrames is the last frame of assets/health.png, for full health.
-const healthFrames = 12
+// healthWidth is that of the bar when it is full, in pixels.
+const healthWidth = 12
+
+// The colors of the bar. It is red when there is little left.
+const (
+	healthy = "#63c74d"
+	weak    = "#e43b44"
+)
 
 // Enemy walks to the castle until it has no health left.
 type Enemy struct{ state enemyState }
@@ -86,10 +92,7 @@ func (e *Enemy) Suffer(ctx script.Context, hit Hit) {
 		e.leave(ctx, 0)
 		return
 	}
-	if health, ok := ctx.Child("Health"); ok {
-		health.SetHidden(false)
-		show(health, max(healthFrames*e.state.Health/enemyNamed(e.state.Kind).Health, 1))
-	}
+	e.showHealth(ctx)
 	e.state.Slowed = max(e.state.Slowed, hit.Slow)
 	usual := script.White()
 	if e.state.Slowed > 0 {
@@ -104,6 +107,23 @@ func (e *Enemy) leave(ctx script.Context, hurts int) {
 	e.state.Gone = true
 	ctx.Announce(EnemyGone{Number: e.state.Number, Hurts: hurts})
 	ctx.Destroy(ctx.ID())
+}
+
+func (e *Enemy) showHealth(ctx script.Context) {
+	bar, ok := ctx.Child("Health")
+	if !ok {
+		return
+	}
+	bar.SetHidden(false)
+	if inside, ok := bar.Child("Fill"); ok {
+		wide := max(healthWidth*e.state.Health/enemyNamed(e.state.Kind).Health, 1)
+		panel := inside.Panel()
+		panel.Size.X, panel.Color = float64(wide), healthy
+		if wide*5 < healthWidth*2 {
+			panel.Color = weak
+		}
+		inside.SetPanel(panel)
+	}
 }
 
 func (e *Enemy) SaveState() ([]byte, error) { return script.Encode(e.state) }

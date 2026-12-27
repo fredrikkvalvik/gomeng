@@ -184,8 +184,8 @@ type EnemyDue struct{}
 // SaveDue is when the game is to be saved.
 type SaveDue struct{}
 
-// HintOver is when a refusal has been read. The number says which.
-type HintOver struct{ Number int }
+// HintOver is when a refusal has been read.
+type HintOver struct{}
 
 // BurstOver is when a burst has been seen.
 type BurstOver struct{}

@@ -14,6 +14,15 @@ type = "Script"
 name = "Saver"
 
 [[entity]]
+id = "cam3ra"
+name = "Camera"
+position = [10.0, 5.625]
+
+[[entity.component]]
+type = "Camera"
+zoom = 1.0
+
+[[entity]]
 id = "kh9dpu"
 name = "Map"
 position = [0.0, 0.0]

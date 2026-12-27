@@ -29,11 +29,28 @@ layer = 1
 hidden = true
 
 [[entity.component]]
-type = "Sprite"
-image = "assets/health.png"
-frameSize = [14.0, 4.0]
-first = 0
-frame = 12
-frames = 0
-rate = 0.0
-once = false
+type = "Panel"
+size = [14.0, 4.0]
+image = ""
+edge = 0
+color = "#3e2731"
+border = "#181425"
+
+[[entity]]
+id = "f1llhp"
+name = "Fill"
+parent = "w9jujc"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Panel"
+size = [12.0, 2.0]
+image = ""
+edge = 0
+color = "#63c74d"
+border = ""
+
+[[entity.component]]
+type = "Anchor"
+side = "left"
+offset = [1.0, 0.0]

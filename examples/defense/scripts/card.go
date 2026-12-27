@@ -116,22 +116,25 @@ func (c *Card) Land(ctx script.Context, ended script.DragEnded) {
 	}
 }
 
-// unitPixels is how many pixels a unit is, as in main.go. What is Fixed is placed
-// in pixels, and everything on the map in units.
-const unitPixels = 16
+// Where the screen shows the map, between the bar at the top and the piles, in
+// pixels.
+const (
+	mapTop    = 16
+	mapBottom = 128
+)
 
-// onMap turns a position in the hand into one on the map, and says if it is there
-// and not in the hand or the bar at the top. The hand is Fixed, and the camera never
-// moves, so the top left corner of the screen is that of the map.
+// onMap turns a position in the hand into one on the map, and says if the player
+// can see the map there.
 func onMap(ctx script.Context, p script.Vec2) (at script.Vec2, over bool) {
 	hand, there := ctx.Find("Hand")
-	ground, too := ctx.Find("Map")
+	marker, too := ctx.Find("Marker") // it is on the map
 	if !there || !too {
 		return at, false
 	}
-	at.X = (p.X+hand.Position().X)/unitPixels - ground.Position().X
-	at.Y = (p.Y+hand.Position().Y)/unitPixels - ground.Position().Y
-	return at, at.Y >= 1 && at.Y < 8
+	if y := hand.Position().Y + p.Y; y < mapTop || y >= mapBottom {
+		return at, false
+	}
+	return ctx.Convert(p, ctx.ID(), marker.ID())
 }
 
 func (c *Card) Leave(ctx script.Context, played Played) {
