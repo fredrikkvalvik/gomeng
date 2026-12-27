@@ -1,11 +1,11 @@
 # Status
 
-**Now:** scripts can create and remove entities, send messages and switch scenes. [Plan 010](plans/010-scripts-control-the-scene.md) is built and waits for the owner's test.
+**Now:** scripts can create and remove entities, send messages and switch scenes. See [plan 010](plans/010-scripts-control-the-scene.md). Part 2 of milestone 6 has started.
 
 **Next:** milestone 6, genre features, in five parts with a plan each:
 
-1. Scripts control the scene: create and remove entities, talk to each other, switch scenes. Built, see [plan 010](plans/010-scripts-control-the-scene.md).
-2. See and touch: text, a camera, draw order, and clicking, hovering and dragging in the game.
+1. Scripts control the scene: create and remove entities, talk to each other, switch scenes. Done, see [plan 010](plans/010-scripts-control-the-scene.md).
+2. See and touch: text, a camera, draw order, and clicking, hovering and dragging in the game. Started, see [plan 011](plans/011-see-and-touch.md).
 3. In-game UI: buttons, panels and menus.
 4. Time and sound: timers, tweens, game speed and pause, sound effects and music.
 5. Maps and saving: a grid, pathfinding and save games.

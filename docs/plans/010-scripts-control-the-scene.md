@@ -55,7 +55,7 @@ Templates are files of their own, and part 1 comes first. The owner signed off w
 
 ## Outcome
 
-Built 2026-12-27. Waits for the owner's test.
+Done 2026-12-27. The owner tested it: it all works.
 
 **Measured first, 2026-12-27, on an M1 Max.** `Manager.Update` with the `Mover` script on every entity, without drawing. An update has 16.7 ms.
 
