@@ -250,6 +250,8 @@ func (e *editor) handle(m protocol.Message) error {
 	return nil
 }
 
+func (e *editor) Redraw() { e.stale = true }
+
 // WantsPicture asks for smaller pictures while the scene keeps changing, if the
 // space is large. When it is still, one of the full size follows.
 func (e *editor) WantsPicture() (space image.Point, pan api.Vec2, wanted bool) {

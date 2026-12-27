@@ -175,6 +175,12 @@ Sheets and images can change without the scenes that use them. `game.fetch` ther
 - A scene, a template or a saved game with such a component is loaded. It shows nothing there, and `game.warnOfLack` says so once for everything that needs the same thing. `game.lookAgain` does the same after a change to the sheets.
 - `script.Set` refuses it. So does `game.Apply`, but only if the edit causes it: `game.newLack` compares with what was not there before, or a scene that lacks an image could not be edited any more.
 
+### Changed images
+
+`game.reloadImages` runs in every update and loads the images again whose files have changed, also those that were not there before. Then it does what `game.useSheets` does after a change, and `Link.Redraw` lets the editor have a new picture even in a pause. If a file is broken or gone, the old image stays, with a warning.
+
+An `imageFiles` says which files have changed. In dev builds it is a `filewatch.Files`, which looks at each file about ten times a second, in the game's own loop, and waits until it is still. In release builds nothing ever changes. A `gametest` game does not look either, because it never calls `game.Update`.
+
 ## Making a part without the engine's
 
 Every ready-made part is built from things that scripts can use too. If a game cannot replace one, the missing piece belongs below it.

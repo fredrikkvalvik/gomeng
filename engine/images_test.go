@@ -1,0 +1,101 @@
+package engine
+
+import (
+	"image"
+	"iter"
+	"os"
+	"path/filepath"
+	"testing"
+
+	"github.com/hajimehoshi/ebiten/v2"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/editorlink"
+	"github.com/fredrikkvalvik/gomeng/engine/scene"
+)
+
+// allChanged says that every file has changed, whenever it is asked.
+type allChanged struct{}
+
+func (allChanged) Changed(paths iter.Seq[string]) (changed []string) {
+	for path := range paths {
+		changed = append(changed, path)
+	}
+	return changed
+}
+
+// redrawn is an editor that counts how often it should get a new picture.
+type redrawn struct {
+	editorlink.Link
+	times int
+}
+
+func (r *redrawn) Redraw() { r.times++ }
+
+// redraws gives the game such an editor.
+func (h *hand) redraws() *redrawn {
+	editor, files := &redrawn{}, h.g.files
+	h.g.editor = editor
+	h.t.Cleanup(func() {
+		h.g.editor, h.g.files = nil, files
+		clear(h.g.images)
+	})
+	return editor
+}
+
+func TestImagesAreLoadedAgain(t *testing.T) {
+	dir := t.TempDir()
+	path, late := filepath.Join(dir, "a.png"), filepath.Join(dir, "late.png")
+	paintFile(t, path, image.Pt(4, 4))
+	h := newPainter(t, part(t, "sheet", "", &scene.Sprite{Sheet: "hero"}), part(t, "whole", "", &scene.Sprite{Image: path}),
+		part(t, "row", "", &scene.Stack{Direction: scene.DirectionRow, Align: scene.AlignStart}), part(t, "image", "row", &scene.Sprite{Image: path}), part(t, "beside", "row", panel(2, 2)))
+	editor := h.redraws()
+	h.paints(`
+[[entry]]
+key = "hero"
+image = "` + path + `"
+frameSize = [2.0, 2.0]
+`)
+	h.g.arrange()
+	before := h.g.Entity("beside").Transform.Position
+	h.g.files = allChanged{}
+
+	paintFile(t, path, image.Pt(8, 4))
+	h.g.reloadImages()
+	assert.Equal(t, image.Pt(8, 4), h.shows("whole").Size())
+	assert.Equal(t, image.Pt(2, 2), h.shows("sheet").Size())
+	h.g.arrange()
+	assert.Equal(t, before.X+2, h.g.Entity("beside").Transform.Position.X, "the row has become 4 pixels wider, on both sides")
+	assert.Equal(t, 1, editor.times)
+
+	logs := logged(t)
+	require.NoError(t, os.WriteFile(path, []byte("half a pic"), 0o644))
+	h.g.reloadImages()
+	assert.Equal(t, image.Pt(8, 4), h.shows("whole").Size(), "it keeps the old one")
+	assert.Contains(t, logs.String(), "image not reloaded")
+
+	// One that was not there can still come.
+	assert.Error(t, h.g.Apply(scene.SetField{Entity: "whole", Component: 0, Field: "Image", Value: textValue(late)}))
+	h.sprite("whole").Image = late // as in a file
+	h.g.lookAgain()
+	assert.Nil(t, h.g.imageOf(h.sprite("whole")))
+	paintFile(t, late, image.Pt(6, 6))
+	h.g.reloadImages()
+	assert.Equal(t, image.Pt(6, 6), h.shows("whole").Size())
+}
+
+// A map must not fail on an image that has become too small for a tile.
+func TestAMapSurvivesASmallerImage(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "tiles.png")
+	paintFile(t, path, image.Pt(16, 8))
+	h := newPainter(t, part(t, "map", "", &scene.Tilemap{Image: path, TileSize: api.Vec2{X: 8, Y: 8}, Rows: [][]int{{1, 2}}}))
+	h.redraws()
+	h.g.files = allChanged{}
+	logs := logged(t)
+	paintFile(t, path, image.Pt(4, 4))
+	h.g.reloadImages()
+	assert.Contains(t, logs.String(), "does not fit")
+	assert.NotPanics(t, func() { h.g.Draw(ebiten.NewImage(200, 100)) })
+}
