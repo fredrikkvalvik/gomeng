@@ -19,3 +19,7 @@ Choices made after [the brief](brief.md). Where they differ, this file wins.
 | Work goes plan, sign-off, build, review, and `docs/` is updated at each step. | Owner's choice. The docs are the agent's long-term memory. |
 | The editor and the game talk over a TCP socket on `127.0.0.1` with gob, not JSON over a WebSocket. | Both ends are Go, so there is no browser to please. One encoder per connection, and a version check first. |
 | Gob is the default for data. JSON only where nothing else fits. | Owner's choice: JSON wastes space and blurs types (null, missing, numbers). |
+| Fields are stored and sent as `api.Value`, a self-describing value of our own. | Components, scripts, scene files and the coming editor share one mechanism, and no JSON is left. |
+| Scene files are TOML, in a fixed order. | Readable in git, allows comments, keeps ints and floats apart. Comments added by hand are lost when a scene is saved. |
+| Entity IDs are six random characters. | Counting up would clash when two git branches both add an entity. |
+| Rotation is in degrees, clockwise. | Easier to read and write in scene files than radians. |

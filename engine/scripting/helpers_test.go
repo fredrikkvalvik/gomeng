@@ -3,7 +3,10 @@ package scripting_test
 import (
 	"testing"
 
+	"github.com/stretchr/testify/require"
+
 	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/value"
 )
 
 // entity is a Context that records what a script does.
@@ -15,6 +18,13 @@ type entity struct {
 func (e *entity) Position() api.Vec2     { return e.pos }
 func (e *entity) SetPosition(p api.Vec2) { e.pos = p }
 func (e *entity) Log(msg string)         { e.logs = append(e.logs, msg) }
+
+func valueOf(t *testing.T, v any) api.Value {
+	t.Helper()
+	out, err := value.Of(v)
+	require.NoError(t, err)
+	return out
+}
 
 // skipIfShort marks a test as slow.
 func skipIfShort(t *testing.T) {

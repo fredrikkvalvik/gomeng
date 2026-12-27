@@ -12,7 +12,7 @@ type Host interface {
 	Start(id int, ctx api.Context) error
 	Update(id int, ctx api.Context, dt float64) error
 	Fields(id int) ([]api.Field, error)
-	SetField(id int, name, value string) error
+	SetField(id int, name string, v api.Value) error
 	Save(id int) (api.Snapshot, error)
 	Restore(id int, snap api.Snapshot) (warnings []string, err error)
 }

@@ -1,8 +1,8 @@
 # Status
 
-**Now:** milestone 1 (script spike) is done. See [plan 001](plans/001-milestone-1.md).
+**Now:** milestone 2 (scene core) is built and waiting for the owner's review. See [plan 003](plans/003-scene-core.md).
 
-**Next:** milestone 2 (scene core). It needs a plan first.
+**Next:** milestone 3 (editor spike). It needs a plan first.
 
 ## Milestones
 
@@ -19,10 +19,7 @@
 
 - An endless loop in a script hangs a release build. Only the interpreter can stop one.
 - New defaults for exported fields do not show after a reload, because live values are kept.
+- Yaegi v2.0.1 loses changes made in place to a slice inside a compiled struct (`sort.Slice(v.Fields, ...)` on an `api.Value`). Scripts' own types are fine. Keep slices out of the structs scripts get from `engine/api`, or check this first.
 - A reload takes about 0.5 s, mostly loading and type-checking.
-- `engine.Entity` is a stand-in until milestone 2.
-
-## Open questions
-
-- `api.Field` carries values as JSON text. Gob cannot replace it directly, because the editor does not have the Go types that scripts define. Decide in the milestone 3 plan; a small self-describing value type is one option.
-- The brief proposes JSON for scene files, which should stay readable in git. Decide the format in the milestone 2 plan.
+- A game must run from its own directory, in release builds too: scenes and images are read from disk, not from the binary. Decide how to ship them by milestone 8.
+- Changes a script makes to its own fields are not in what `Scene.Save` writes. The editor will need a way to get them.

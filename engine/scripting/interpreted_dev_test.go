@@ -44,7 +44,7 @@ func TestEndlessLoopIsStopped(t *testing.T) {
 	skipIfShort(t)
 	h := newHost(t)
 	require.NoError(t, h.Create(1, "Faulty"))
-	require.NoError(t, h.SetField(1, "Mode", `"loop"`))
+	require.NoError(t, h.SetField(1, "Mode", valueOf(t, "loop")))
 	start := time.Now()
 	require.Error(t, h.Update(1, &entity{}, 0.1))
 	t.Logf("stopped after %v", time.Since(start))

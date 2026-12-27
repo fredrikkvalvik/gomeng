@@ -1,12 +1,11 @@
 package script
 
 import (
-	"encoding/json"
 	"fmt"
-	"reflect"
 	"sort"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/value"
 )
 
 // Host owns the live script instances. The engine refers to them by ID, so a
@@ -67,42 +66,21 @@ func (h *Host) Update(id int, ctx api.Context, dt float64) (err error) {
 // Fields reads the exported fields of a script.
 func (h *Host) Fields(id int) (fields []api.Field, err error) {
 	defer catch(&err)
-	v, err := h.structOf(id)
+	s, err := h.get(id)
 	if err != nil {
 		return nil, err
 	}
-	for i := 0; i < v.NumField(); i++ {
-		f := v.Type().Field(i)
-		if !f.IsExported() {
-			continue
-		}
-		data, err := json.Marshal(v.Field(i).Interface())
-		if err != nil {
-			return nil, fmt.Errorf("field %s: %w", f.Name, err)
-		}
-		fields = append(fields, api.Field{Name: f.Name, Type: f.Type.String(), JSON: string(data)})
-	}
-	return fields, nil
+	return value.Fields(s)
 }
 
-// SetField sets one exported field from its JSON value.
-func (h *Host) SetField(id int, name, value string) (err error) {
+// SetField sets one exported field of a script.
+func (h *Host) SetField(id int, name string, v api.Value) (err error) {
 	defer catch(&err)
-	v, err := h.structOf(id)
+	s, err := h.get(id)
 	if err != nil {
 		return err
 	}
-	f, ok := v.Type().FieldByName(name)
-	if !ok || !f.IsExported() {
-		return fmt.Errorf("no exported field %s", name)
-	}
-	// Decode into a fresh value, so bad input leaves the field untouched.
-	fresh := reflect.New(f.Type)
-	if err := json.Unmarshal([]byte(value), fresh.Interface()); err != nil {
-		return fmt.Errorf("field %s: %w", name, err)
-	}
-	v.FieldByName(name).Set(fresh.Elem())
-	return nil
+	return value.SetField(s, name, v)
 }
 
 // Save captures a script so Restore can bring it back.
@@ -122,28 +100,16 @@ func (h *Host) Save(id int) (snap api.Snapshot, err error) {
 	return snap, err
 }
 
-// Restore creates a script from a snapshot. Fields that are gone or changed
-// type keep their default and are reported as warnings.
+// Restore creates a script from a snapshot. Fields that are gone, or
+// whose old value no longer fits, keep their default and give a warning.
 func (h *Host) Restore(id int, snap api.Snapshot) (warnings []string, err error) {
 	defer catch(&err)
 	if err := h.Create(id, snap.Script); err != nil {
 		return nil, err
 	}
-	now, err := h.Fields(id)
-	if err != nil {
-		return nil, err
-	}
-	types := map[string]string{}
-	for _, f := range now {
-		types[f.Name] = f.Type
-	}
 	for _, f := range snap.Fields {
-		if types[f.Name] != f.Type {
-			warnings = append(warnings, fmt.Sprintf("%s: dropped field %s (%s)", snap.Script, f.Name, f.Type))
-			continue
-		}
-		if err := h.SetField(id, f.Name, f.JSON); err != nil {
-			return warnings, err
+		if err := h.SetField(id, f.Name, f.Value); err != nil {
+			warnings = append(warnings, fmt.Sprintf("%s: %v", snap.Script, err))
 		}
 	}
 	if st, ok := h.live[id].(Stateful); ok && snap.State != nil {
@@ -160,18 +126,6 @@ func (h *Host) get(id int) (Script, error) {
 		return nil, fmt.Errorf("no script with ID %d", id)
 	}
 	return s, nil
-}
-
-func (h *Host) structOf(id int) (reflect.Value, error) {
-	s, err := h.get(id)
-	if err != nil {
-		return reflect.Value{}, err
-	}
-	v := reflect.ValueOf(s)
-	if v.Kind() != reflect.Pointer || v.Elem().Kind() != reflect.Struct {
-		return reflect.Value{}, fmt.Errorf("script %s is not a pointer to a struct", s.ScriptName())
-	}
-	return v.Elem(), nil
 }
 
 func catch(err *error) {

@@ -27,6 +27,8 @@ Work on one milestone at a time, in iterations. Do not write code before the own
 
 An iteration is not done until these docs match the code.
 
+Change files with the edit tool rather than shell scripts, so the owner can follow along. Never run `rm` on a variable or pattern that could be empty; use a new directory for scratch output instead of clearing an old one.
+
 ## Commands
 
 mise provides the tools and runs the tasks. Add new commands as tasks in `mise.toml`.
@@ -44,7 +46,8 @@ While coding, run only the tests of the package you are changing.
 
 - The build tag `dev` selects dev builds; release is the default. Files for one mode end in `_dev.go` or `_release.go`.
 - Behaviour that differs between modes sits behind an interface with one implementation per mode, never in scattered checks.
-- `engine/script` and game scripts are interpreted in dev builds: plain structs and functions, no generics or `unsafe`.
+- `engine/value`, `engine/script` and game scripts are interpreted in dev builds: plain structs and functions, no generics or `unsafe`.
+- In interpreted code, never change a slice in place while it is a field of an `engine/api` struct: Yaegi silently loses the change. Build it in a local variable, then store it.
 - A new exported name in `engine/api` also goes in the symbol table in `engine/scripting/interpreted_dev.go`.
 - Return errors with context; log with `slog`, and only where the error is finally handled.
 - Every exported name has a doc comment. Comments say why, not what.

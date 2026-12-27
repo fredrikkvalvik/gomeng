@@ -1,0 +1,15 @@
+format = 1
+
+[[entity]]
+id = "k3f9a2"
+name = "Square"
+position = [320.0, 240.0]
+
+[[entity.component]]
+type = "Sprite"
+image = "assets/square.png"
+
+[[entity.component]]
+type = "Script"
+name = "Mover"
+fields = { Radius = 120.0, Speed = 2.0 }

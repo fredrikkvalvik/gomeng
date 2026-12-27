@@ -14,13 +14,6 @@ type Context interface {
 	Log(msg string)
 }
 
-// Field is one exported field of a script, as the inspector sees it.
-type Field struct {
-	Name string
-	Type string
-	JSON string // the value, encoded as JSON
-}
-
 // Snapshot is everything that survives a script reload or a game restart.
 type Snapshot struct {
 	Script string  // the name from Script.ScriptName

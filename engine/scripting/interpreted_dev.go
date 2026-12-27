@@ -25,6 +25,8 @@ func init() {
 		Types: map[string]reflect.Type{
 			"Vec2":     reflect.TypeFor[api.Vec2](),
 			"Context":  reflect.TypeFor[api.Context](),
+			"Kind":     reflect.TypeFor[api.Kind](),
+			"Value":    reflect.TypeFor[api.Value](),
 			"Field":    reflect.TypeFor[api.Field](),
 			"Snapshot": reflect.TypeFor[api.Snapshot](),
 		},
@@ -89,8 +91,8 @@ func (h *Interpreted) Fields(id int) ([]api.Field, error) {
 	return call1[[]api.Field](h, "Fields", id)
 }
 
-func (h *Interpreted) SetField(id int, name, value string) error {
-	return h.call("SetField", id, name, value)
+func (h *Interpreted) SetField(id int, name string, v api.Value) error {
+	return h.call("SetField", id, name, v)
 }
 
 func (h *Interpreted) Save(id int) (api.Snapshot, error) {

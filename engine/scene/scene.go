@@ -1,0 +1,98 @@
+// Package scene holds the entities of a game and stores them in files. It does
+// not draw anything, so it works without a window.
+package scene
+
+import (
+	"crypto/rand"
+	"fmt"
+	"slices"
+
+	"github.com/fredrikkvalvik/gomeng/engine/api"
+)
+
+// Scene is a set of entities, in a fixed order.
+type Scene struct {
+	entities []*Entity
+	unknown  []api.Field // from the file; kept when saving
+}
+
+// Entity is a thing in the game. What it looks like and does comes from its
+// components.
+type Entity struct {
+	Name       string
+	Transform  Transform
+	Components []*Component
+
+	id      string
+	parent  *Entity
+	unknown []api.Field // from the file; kept when saving
+}
+
+// New returns an empty scene.
+func New() *Scene { return &Scene{} }
+
+// Add creates an entity with a new ID.
+func (s *Scene) Add(name string) *Entity {
+	id := newID()
+	for s.Entity(id) != nil {
+		id = newID()
+	}
+	e := &Entity{id: id, Name: name, Transform: NewTransform()}
+	s.entities = append(s.entities, e)
+	return e
+}
+
+// Entities returns all entities, in order.
+func (s *Scene) Entities() []*Entity { return slices.Clone(s.entities) }
+
+// Entity returns the entity with the given ID, or nil.
+func (s *Scene) Entity(id string) *Entity {
+	for _, e := range s.entities {
+		if e.id == id {
+			return e
+		}
+	}
+	return nil
+}
+
+// ID returns the entity's ID, which never changes.
+func (e *Entity) ID() string { return e.id }
+
+// Parent returns the entity this one moves with, or nil.
+func (e *Entity) Parent() *Entity { return e.parent }
+
+// SetParent makes e move with parent, or on its own if parent is nil. It fails
+// if parent is e itself or moves with e.
+func (e *Entity) SetParent(parent *Entity) error {
+	for p := parent; p != nil; p = p.parent {
+		if p == e {
+			return fmt.Errorf("entity %s cannot have %s as its parent: that makes a loop", e, parent)
+		}
+	}
+	e.parent = parent
+	return nil
+}
+
+// World returns the matrix from the entity's own space to the scene's.
+func (e *Entity) World() Matrix {
+	m := e.Transform.Matrix()
+	for p := e.parent; p != nil; p = p.parent {
+		m = p.Transform.Matrix().Mul(m)
+	}
+	return m
+}
+
+// String describes the entity in messages.
+func (e *Entity) String() string { return fmt.Sprintf("%q (%s)", e.Name, e.id) }
+
+// newID returns a short random ID. It is random rather than counted so that
+// entities added on two git branches do not clash.
+func newID() string {
+	const letters = "abcdefghjkmnpqrstuvwxyz23456789"
+	random := make([]byte, 6)
+	rand.Read(random)
+	for i, b := range random {
+		random[i] = letters[int(b)%len(letters)]
+	}
+	return string(random)
+}

@@ -3,6 +3,7 @@ module github.com/fredrikkvalvik/gomeng
 go 1.27
 
 require (
+	github.com/BurntSushi/toml v1.6.0
 	github.com/hajimehoshi/ebiten/v2 v2.10.7
 	github.com/stretchr/testify v1.12.1
 	github.com/traefik/yaegi/v2 v2.0.1

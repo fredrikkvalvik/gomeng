@@ -13,6 +13,7 @@ func init() {
 	script.Register(func() script.Script { return &Counter{Step: 1, Tags: []string{"a"}} })
 	script.Register(func() script.Script { return &Faulty{} })
 	script.Register(func() script.Script { return &Plain{} })
+	script.Register(func() script.Script { return &Kinds{} })
 }
 
 // Counter uses every optional interface.
@@ -55,6 +56,28 @@ type Plain struct{ Note string }
 
 func (p *Plain) ScriptName() string                    { return "Plain" }
 func (p *Plain) Update(ctx script.Context, dt float64) { ctx.Log("plain " + p.Note) }
+
+// Kinds has a field of every kind the inspector can edit.
+type Kinds struct {
+	Bool   bool
+	Small  uint8
+	Big    int64
+	Float  float64
+	Named  element
+	Items  []item
+	Counts map[string]int
+	Pair   [2]bool
+}
+
+type element string
+
+type item struct {
+	Name string
+	Cost int
+}
+
+func (k *Kinds) ScriptName() string                    { return "Kinds" }
+func (k *Kinds) Update(ctx script.Context, dt float64) {}
 
 // Faulty misbehaves in the way Mode says.
 type Faulty struct{ Mode string }

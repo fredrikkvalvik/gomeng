@@ -44,11 +44,17 @@ func NewManager(dir string, compiled Host) (*Manager, error) {
 	return &Manager{source: src, host: host}, nil
 }
 
-// Attach creates the named script for the entity behind ctx and starts it.
-func (m *Manager) Attach(name string, ctx api.Context) error {
-	a := &attachment{id: len(m.attached) + 1, ctx: ctx, last: api.Snapshot{Script: name}}
+// Attach creates the named script for the entity behind ctx, sets its fields
+// and starts it.
+func (m *Manager) Attach(name string, fields []api.Field, ctx api.Context) error {
+	a := &attachment{id: len(m.attached) + 1, ctx: ctx, last: api.Snapshot{Script: name, Fields: fields}}
 	if err := m.host.Create(a.id, name); err != nil {
 		return err
+	}
+	for _, f := range fields {
+		if err := m.host.SetField(a.id, f.Name, f.Value); err != nil {
+			slog.Warn("script field not set", "script", name, "error", err)
+		}
 	}
 	m.attached = append(m.attached, a)
 	if err := m.host.Start(a.id, ctx); err != nil {
