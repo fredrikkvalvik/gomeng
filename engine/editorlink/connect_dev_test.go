@@ -14,6 +14,7 @@ import (
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
+	"github.com/fredrikkvalvik/gomeng/engine/value"
 	"github.com/fredrikkvalvik/gomeng/protocol"
 )
 
@@ -229,8 +230,10 @@ func TestStateOfTheSelectedEntity(t *testing.T) {
 	_, link, conn, received, entity := connect(t)
 	require.NoError(t, conn.Send(protocol.Select{Entity: entity.ID()}))
 	updateUntil(t, link, func() bool { return len(received) == 1 })
+	sprite, err := value.Fields(&scene.Sprite{Image: "a.png"})
+	require.NoError(t, err)
 	assert.Equal(t, protocol.EntityState{ID: entity.ID(), Transform: scene.NewTransform(), Components: []protocol.ComponentState{
-		{Type: "Sprite", Fields: []api.Field{{Name: "Image", Value: api.Value{Kind: api.KindString, String: "a.png"}}}},
+		{Type: "Sprite", Fields: sprite},
 		{Type: "Script", Script: "Mover", Fields: []api.Field{{Name: "Live", Value: api.Value{Kind: api.KindBool, Bool: true}}}},
 	}}, <-received)
 

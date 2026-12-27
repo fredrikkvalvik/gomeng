@@ -18,6 +18,8 @@ func part(t *testing.T, id, parent string, components ...any) scene.EntityData {
 	for _, component := range components {
 		c := &scene.Component{Data: component}
 		switch component.(type) {
+		case *scene.Sprite:
+			c.Type = "Sprite"
 		case *scene.Panel:
 			c.Type = "Panel"
 		case *scene.Button:

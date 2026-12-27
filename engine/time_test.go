@@ -94,3 +94,30 @@ func TestSaveSettles(t *testing.T) {
 	require.NoError(t, h.g.Load(state))
 	assert.Equal(t, 1.0, h.g.speed)
 }
+
+func TestSpritesPlay(t *testing.T) {
+	playing := &scene.Sprite{Image: "square.png", FrameSize: api.Vec2{X: 2, Y: 2}, Frames: 4, Rate: 10}
+	h := newHand(t)
+	h.g.images["square.png"] = ebiten.NewImage(8, 8)
+	add(t, h.g, part(t, "game", "", playing))
+	add(t, h.g, part(t, "menu", "", playing, &scene.Realtime{}))
+	frame := func(id string) int { e, _ := h.g.forScripts(h.g.Entity(id)); return e.Sprite().Frame }
+	h.g.speed = 0
+	h.g.step(0.1)
+	assert.Equal(t, 0, frame("game"))
+	assert.Equal(t, 1, frame("menu"))
+	h.g.speed = 2
+	h.g.step(0.1)
+	assert.Equal(t, 2, frame("game"))
+	assert.Equal(t, 2, frame("menu"))
+	assert.Equal(t, []scene.Rect{around(api.Vec2{X: 2, Y: 2})}, h.g.Areas(h.g.Entity("game")), "only the frame counts")
+
+	logs := logged(t)
+	e, _ := h.g.forScripts(h.g.Entity("game"))
+	wrong := e.Sprite()
+	wrong.First = 999
+	e.SetSprite(wrong)
+	assert.Equal(t, 2, frame("game"))
+	assert.Contains(t, logs.String(), "there is no frame 1002")
+	assert.ErrorContains(t, h.g.Apply(scene.SetField{Entity: "game", Component: 0, Field: "First", Value: api.Value{Kind: api.KindInt, Int: 999}}), "there is no frame")
+}

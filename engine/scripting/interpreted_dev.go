@@ -32,6 +32,7 @@ func init() {
 			"Snapshot": reflect.TypeFor[api.Snapshot](),
 			"Timer":    reflect.TypeFor[api.Timer](),
 			"Color":    reflect.TypeFor[api.Color](),
+			"Sprite":   reflect.TypeFor[api.Sprite](),
 
 			"PointerEntered": reflect.TypeFor[api.PointerEntered](),
 			"PointerLeft":    reflect.TypeFor[api.PointerLeft](),

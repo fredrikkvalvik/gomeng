@@ -32,6 +32,9 @@ func Overshoot(t float64) float64 {
 // Color is a color with how much of it there is to see, each from 0 to 1.
 type Color = api.Color
 
+// Sprite is the image that an entity shows, or a frame of it.
+type Sprite = api.Sprite
+
 // White changes nothing as a Tint.
 func White() Color { return Color{R: 1, G: 1, B: 1, A: 1} }
 

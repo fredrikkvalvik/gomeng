@@ -26,6 +26,12 @@ position = [320.0, 180.0]
 [[entity.component]]
 type = "Sprite"
 image = "assets/map.png"
+frameSize = [0.0, 0.0]
+first = 0
+frame = 0
+frames = 0
+rate = 0.0
+once = false
 
 [[entity.component]]
 type = "Area"
@@ -44,6 +50,12 @@ position = [-95.0, -50.0]
 [[entity.component]]
 type = "Sprite"
 image = "assets/field.png"
+frameSize = [0.0, 0.0]
+first = 0
+frame = 0
+frames = 0
+rate = 0.0
+once = false
 
 [[entity.component]]
 type = "Area"
@@ -77,6 +89,12 @@ position = [0.0, -46.0]
 [[entity.component]]
 type = "Sprite"
 image = "assets/field.png"
+frameSize = [0.0, 0.0]
+first = 0
+frame = 0
+frames = 0
+rate = 0.0
+once = false
 
 [[entity.component]]
 type = "Area"
@@ -110,6 +128,12 @@ position = [95.0, -40.0]
 [[entity.component]]
 type = "Sprite"
 image = "assets/field.png"
+frameSize = [0.0, 0.0]
+first = 0
+frame = 0
+frames = 0
+rate = 0.0
+once = false
 
 [[entity.component]]
 type = "Area"
@@ -143,6 +167,12 @@ position = [200.0, 30.0]
 [[entity.component]]
 type = "Sprite"
 image = "assets/field.png"
+frameSize = [0.0, 0.0]
+first = 0
+frame = 0
+frames = 0
+rate = 0.0
+once = false
 
 [[entity.component]]
 type = "Area"

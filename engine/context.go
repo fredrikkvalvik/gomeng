@@ -64,6 +64,27 @@ func (e scriptEntity) SetText(text string) {
 	}
 }
 
+func (e scriptEntity) Sprite() api.Sprite {
+	if sprites := scene.ComponentsOf[scene.Sprite](e.entity); len(sprites) > 0 {
+		return *sprites[0]
+	}
+	return api.Sprite{}
+}
+
+func (e scriptEntity) SetSprite(s api.Sprite) {
+	sprites := scene.ComponentsOf[scene.Sprite](e.entity)
+	if len(sprites) == 0 {
+		e.game.warnOnce("a script changes the sprite of an entity that has no Sprite component", e.entity)
+		return
+	}
+	if err := e.game.checkSprite(&s); err != nil {
+		e.game.warnOnce("sprite not changed: "+err.Error(), e.entity)
+		return
+	}
+	*sprites[0] = s
+	e.game.arranged = false
+}
+
 func (e scriptEntity) Tint() api.Color { return colorOf(e.entity.Transform.Tint) }
 
 func (e scriptEntity) SetTint(c api.Color) { e.entity.Transform.Tint = textOf(c) }

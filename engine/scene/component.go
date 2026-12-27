@@ -18,10 +18,8 @@ type Component struct {
 	unknown []api.Field // from the file, but not usable; kept when saving
 }
 
-// Sprite draws an image, centred on the entity.
-type Sprite struct {
-	Image string // path of a PNG file in the game's directory
-}
+// Sprite draws an image. It is in api because scripts use it too.
+type Sprite = api.Sprite
 
 // Script runs a script on the entity.
 type Script struct {

@@ -30,6 +30,10 @@ type Entity interface {
 	// Text is what the entity's Text component shows, or empty if it has none.
 	Text() string
 	SetText(text string)
+	// Sprite is the entity's Sprite component, or an empty one if it has none. To
+	// change something, change the copy and give it to SetSprite.
+	Sprite() Sprite
+	SetSprite(s Sprite)
 	// Tint is a color that everything the entity shows is multiplied with, and what
 	// moves with it too. White leaves things as they are, and a lower A makes them
 	// fade.
