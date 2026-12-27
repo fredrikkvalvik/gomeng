@@ -1,0 +1,140 @@
+//go:build dev
+
+package scripting
+
+import (
+	"context"
+	"fmt"
+	"os"
+	"reflect"
+
+	_ "github.com/traefik/yaegi/v2/aot/all" // gob, json and fmt that see script types
+	"github.com/traefik/yaegi/v2/vm"
+
+	"github.com/fredrikkvalvik/gomeng/engine/api"
+)
+
+const apiPath = "github.com/fredrikkvalvik/gomeng/engine/api"
+
+// The api package as interpreted code sees it.
+func init() {
+	vm.RegisterNativePackage(&vm.Package{
+		Path:  apiPath,
+		Funcs: map[string]reflect.Value{},
+		Vars:  map[string]reflect.Value{},
+		Types: map[string]reflect.Type{
+			"Vec2":     reflect.TypeFor[api.Vec2](),
+			"Context":  reflect.TypeFor[api.Context](),
+			"Field":    reflect.TypeFor[api.Field](),
+			"Snapshot": reflect.TypeFor[api.Snapshot](),
+		},
+	})
+}
+
+// stepLimit stops a script stuck in an endless loop after a second or two.
+const stepLimit = 1_000_000_000
+
+// Interpreted is a Host whose scripts run in Yaegi.
+type Interpreted struct {
+	plugin *vm.Plugin
+	host   *vm.Object
+}
+
+// Load interprets the scripts package pkg of the Go module in dir. The package
+// must have a function Host() *script.Host.
+func Load(dir, pkg string) (*Interpreted, error) {
+	p, err := vm.Load(vm.Options{
+		Dir:              dir,
+		GoList:           true, // finds the engine through go.mod, like go build
+		AOT:              true,
+		StaleAOTFallback: true,
+		Modes:            map[string]vm.Mode{apiPath: vm.ModeNative},
+		Budget:           stepLimit,
+		Stdout:           os.Stdout,
+		Stderr:           os.Stderr,
+	}, pkg)
+	if err != nil {
+		return nil, err
+	}
+	res, err := p.Call(context.Background(), "Host")
+	if err != nil {
+		p.Close()
+		return nil, err
+	}
+	if len(res) != 1 {
+		p.Close()
+		return nil, fmt.Errorf("%s: Host must return one *script.Host", pkg)
+	}
+	return &Interpreted{plugin: p, host: res[0]}, nil
+}
+
+// Notes are remarks from the interpreter about the load.
+func (h *Interpreted) Notes() []string { return h.plugin.Notes }
+
+// Close stops the interpreter.
+func (h *Interpreted) Close() error { return h.plugin.Close() }
+
+func (h *Interpreted) Names() ([]string, error) { return call1[[]string](h, "Names") }
+
+func (h *Interpreted) Create(id int, name string) error { return h.call("Create", id, name) }
+
+func (h *Interpreted) Start(id int, ctx api.Context) error { return h.call("Start", id, ctx) }
+
+func (h *Interpreted) Update(id int, ctx api.Context, dt float64) error {
+	return h.call("Update", id, ctx, dt)
+}
+
+func (h *Interpreted) Fields(id int) ([]api.Field, error) {
+	return call1[[]api.Field](h, "Fields", id)
+}
+
+func (h *Interpreted) SetField(id int, name, value string) error {
+	return h.call("SetField", id, name, value)
+}
+
+func (h *Interpreted) Save(id int) (api.Snapshot, error) {
+	return call1[api.Snapshot](h, "Save", id)
+}
+
+func (h *Interpreted) Restore(id int, snap api.Snapshot) ([]string, error) {
+	return call1[[]string](h, "Restore", id, snap)
+}
+
+// call calls a method whose only result is an error.
+func (h *Interpreted) call(method string, args ...any) error {
+	res, err := h.host.Call(context.Background(), method, args...)
+	if err != nil {
+		return err
+	}
+	return asError(res[0])
+}
+
+// call1 calls a method that returns a T, or a T and an error.
+func call1[T any](h *Interpreted, method string, args ...any) (T, error) {
+	var zero T
+	res, err := h.host.Call(context.Background(), method, args...)
+	if err != nil {
+		return zero, err
+	}
+	v, err := res[0].Interface()
+	if err != nil {
+		return zero, err
+	}
+	out, ok := v.(T)
+	if !ok && v != nil {
+		return zero, fmt.Errorf("%s returned %T, want %T", method, v, zero)
+	}
+	if len(res) == 2 {
+		return out, asError(res[1])
+	}
+	return out, nil
+}
+
+func asError(o *vm.Object) error {
+	v, err := o.Interface()
+	if err != nil {
+		return err
+	}
+	e, _ := v.(error)
+	return e
+}

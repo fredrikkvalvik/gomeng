@@ -1,0 +1,78 @@
+//go:build dev
+
+package scripting_test
+
+import (
+	"runtime"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/fredrikkvalvik/gomeng/engine/scripting"
+)
+
+func loadTestScripts() (*scripting.Interpreted, error) {
+	return scripting.Load("../..", "github.com/fredrikkvalvik/gomeng/engine/scripting/testdata/scripts")
+}
+
+// sharedHost is loaded once, because a load takes half a second.
+var sharedHost = sync.OnceValues(loadTestScripts)
+
+// newHost returns a host for a test to use. Tests share it, so they must
+// create the scripts they need and not run in parallel.
+func newHost(t testing.TB) scripting.Host {
+	t.Helper()
+	h, err := sharedHost()
+	require.NoError(t, err)
+	return h
+}
+
+// newReloadedHost returns a host from a separate load, as after a reload.
+func newReloadedHost(t testing.TB) scripting.Host {
+	t.Helper()
+	h, err := loadTestScripts()
+	require.NoError(t, err)
+	t.Cleanup(func() { h.Close() })
+	return h
+}
+
+// An endless loop must come back as an error. Compiled code cannot do this.
+func TestEndlessLoopIsStopped(t *testing.T) {
+	skipIfShort(t)
+	h := newHost(t)
+	require.NoError(t, h.Create(1, "Faulty"))
+	require.NoError(t, h.SetField(1, "Mode", `"loop"`))
+	start := time.Now()
+	require.Error(t, h.Update(1, &entity{}, 0.1))
+	t.Logf("stopped after %v", time.Since(start))
+}
+
+// Reloading on every save must not pile up memory.
+func TestReloadMemory(t *testing.T) {
+	skipIfShort(t)
+	heap := func() int64 {
+		runtime.GC()
+		runtime.GC()
+		var m runtime.MemStats
+		runtime.ReadMemStats(&m)
+		return int64(m.HeapAlloc)
+	}
+	reload := func() {
+		h, err := loadTestScripts()
+		require.NoError(t, err)
+		h.Close()
+	}
+	reload() // fill caches
+	before, start := heap(), time.Now()
+	const n = 20
+	for range n {
+		reload()
+	}
+	perLoad := time.Since(start) / n
+	grown := heap() - before
+	t.Logf("%v per reload, heap grew %d KB over %d reloads", perLoad, grown/1024, n)
+	assert.LessOrEqual(t, grown, int64(20<<20), "reloading leaks memory")
+}

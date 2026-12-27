@@ -1,0 +1,21 @@
+# Decisions
+
+Choices made after [the brief](brief.md). Where they differ, this file wins.
+
+| Decision | Why |
+|---|---|
+| The engine is called Gomeng; engine and editor share one repository. | Owner's choice. |
+| Scripts run on Yaegi v2, pinned. | It uses Go's own type checker, so dev and release agree. It is experimental; we fix things as they come up. Only `engine/scripting` may import it. |
+| `script.Host` owns script instances and is the same source in both modes. | Only plain data and `Context` cross into the interpreter, so optional interfaces and reflection work normally. |
+| All of a game's scripts are one package, one script per file, reloaded together. | Scripts can share code. |
+| A script names itself with `ScriptName()`. | The name in a scene survives renaming the Go type. |
+| Exported fields survive a reload. Other state survives through `SaveState`/`LoadState`, usually with gob. | Gob skips unexported fields, so private state goes in a struct with exported fields. |
+| `Start` is not called again after a reload. | It would reset the entity. |
+| A failing script is skipped until the next reload. | One bad script must not stop the game or flood the log. |
+| For now the game watches its own scripts by polling. | The editor takes this over in milestone 4. |
+| mise provides the tools and runs the tasks. | Owner's choice. One pinned set of versions and one place for commands. |
+| Tests use testify's `require` and `assert`, without suites or mocks. | Owner's choice. |
+| Slow tests skip under `go test -short`; everyday checks run only fast ones. | The full sweep is for milestones, refactors and changes to script loading. |
+| Work goes plan, sign-off, build, review, and `docs/` is updated at each step. | Owner's choice. The docs are the agent's long-term memory. |
+| The editor and the game talk over a TCP socket on `127.0.0.1` with gob, not JSON over a WebSocket. | Both ends are Go, so there is no browser to please. One encoder per connection, and a version check first. |
+| Gob is the default for data. JSON only where nothing else fits. | Owner's choice: JSON wastes space and blurs types (null, missing, numbers). |

@@ -1,0 +1,64 @@
+// Package script is what game scripts import.
+//
+// The same source runs in both modes: Yaegi interprets it in dev builds, and
+// it is compiled in release builds.
+package script
+
+import (
+	"bytes"
+	"encoding/gob"
+
+	"github.com/fredrikkvalvik/gomeng/engine/api"
+)
+
+type (
+	Context = api.Context
+	Vec2    = api.Vec2
+)
+
+// Script is a behaviour attached to an entity.
+type Script interface {
+	// ScriptName identifies the script type in scenes and saves. Renaming the
+	// Go type is safe; changing this name is not.
+	ScriptName() string
+	Update(ctx Context, dt float64)
+}
+
+// Starter is implemented by scripts that need to run code once, before the
+// first Update. It is not called again after a reload.
+type Starter interface {
+	Start(ctx Context)
+}
+
+// Stateful is implemented by scripts with state beyond their exported fields.
+// The data can be in any format; Encode and Decode are the easy choice.
+type Stateful interface {
+	SaveState() ([]byte, error)
+	LoadState(data []byte) error
+}
+
+// Encode turns a value into bytes with gob. Gob skips unexported fields.
+func Encode(v any) ([]byte, error) {
+	var buf bytes.Buffer
+	err := gob.NewEncoder(&buf).Encode(v)
+	return buf.Bytes(), err
+}
+
+// Decode fills the value v points to from bytes made by Encode.
+func Decode(data []byte, v any) error {
+	return gob.NewDecoder(bytes.NewReader(data)).Decode(v)
+}
+
+var registry = map[string]func() Script{}
+
+// Register makes a script type available. Call it from init, once per script.
+func Register(create func() Script) {
+	name := create().ScriptName()
+	if name == "" {
+		panic("script: ScriptName is empty")
+	}
+	if _, taken := registry[name]; taken {
+		panic("script: two scripts are named " + name)
+	}
+	registry[name] = create
+}

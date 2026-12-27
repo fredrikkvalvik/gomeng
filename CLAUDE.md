@@ -1,0 +1,56 @@
+# Gomeng
+
+A small 2D game engine and editor in Go, made for fun and learning.
+
+**Structure and consistency come first.** Before adding code, find where that
+kind of thing already lives and follow how it is done there. If the existing
+way is wrong, change it everywhere, not just in the new code.
+
+## Long-term memory
+
+| File | Holds |
+|---|---|
+| `docs/brief.md` | The original goals and milestones. Do not edit. |
+| `docs/decisions.md` | What we chose and why. Wins over the brief. |
+| `docs/architecture.md` | How the code works now, and which package may import which |
+| `docs/status.md` | Where we are, what is next, known problems |
+| `docs/plans/` | Every signed-off plan, numbered, and how it turned out |
+
+## How we work
+
+Work on one milestone at a time, in iterations. Do not write code before the owner has signed off on a plan for it.
+
+1. **Plan.** Read `status.md`, `architecture.md` and `decisions.md`, then present a plan.
+2. **Sign-off.** Save the approved plan in `docs/plans/` and record new decisions.
+3. **Build.** Do what the plan says, and update `architecture.md` along with the code.
+4. **Review.** The owner tests it. Record their findings and the outcome in the plan and `status.md`.
+
+An iteration is not done until these docs match the code.
+
+## Commands
+
+mise provides the tools and runs the tasks. Add new commands as tasks in `mise.toml`.
+
+| Command | Use |
+|---|---|
+| `mise run dev` | Run the example with live script reload |
+| `mise run release` | Run it with scripts compiled in |
+| `mise run check` | Lint and fast tests, once at the end of a change |
+| `mise run check:full` | Lint and every test: at the end of a milestone, after a refactor, or when script loading or reloading changed |
+
+While coding, run only the tests of the package you are changing.
+
+## Code
+
+- The build tag `dev` selects dev builds; release is the default. Files for one mode end in `_dev.go` or `_release.go`.
+- Behaviour that differs between modes sits behind an interface with one implementation per mode, never in scattered checks.
+- `engine/script` and game scripts are interpreted in dev builds: plain structs and functions, no generics or `unsafe`.
+- A new exported name in `engine/api` also goes in the symbol table in `engine/scripting/interpreted_dev.go`.
+- Return errors with context; log with `slog`, and only where the error is finally handled.
+- Every exported name has a doc comment. Comments say why, not what.
+
+## Tests
+
+- Use testify: `require` when the test cannot go on, `assert` otherwise. No suites or mocks.
+- Script behaviour is tested by the same tests in both modes. Tests for one mode only are for things the other cannot do.
+- Tests are fast by default. One that takes over 0.5 s must be made faster, or marked slow with `skipIfShort`.

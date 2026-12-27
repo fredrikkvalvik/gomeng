@@ -1,0 +1,53 @@
+[tools]
+go = "1.27.2"
+"go:github.com/wailsapp/wails/v3/cmd/wails3" = "3.2.0"
+
+[tasks.dev]
+description = "Run the mover example; scripts reload when saved"
+dir = "examples/mover"
+run = "go run -tags dev ."
+
+[tasks.release]
+description = "Run the mover example with scripts compiled in"
+dir = "examples/mover"
+run = "go run ."
+
+[tasks.lint]
+description = "Check formatting and run go vet in both modes"
+run = [
+  'files=$(gofmt -l .); if [ -n "$files" ]; then echo "not formatted: $files"; exit 1; fi',
+  "go vet ./...",
+  "go vet -tags dev ./...",
+]
+
+[tasks.test]
+description = "Fast tests in both modes"
+depends = ["test:dev", "test:release"]
+
+[tasks."test:dev"]
+description = "Fast tests with interpreted scripts"
+run = "go test -short -tags dev ./..."
+
+[tasks."test:release"]
+description = "Fast tests with compiled scripts"
+run = "go test -short ./..."
+
+[tasks."test:full"]
+description = "Every test in both modes"
+depends = ["test:full:dev", "test:full:release"]
+
+[tasks."test:full:dev"]
+description = "Every test with interpreted scripts"
+run = "go test -tags dev ./..."
+
+[tasks."test:full:release"]
+description = "Every test with compiled scripts"
+run = "go test ./..."
+
+[tasks.check]
+description = "Lint and fast tests: for everyday changes"
+depends = ["lint", "test"]
+
+[tasks."check:full"]
+description = "Lint and every test: for milestones and refactors"
+depends = ["lint", "test:full"]

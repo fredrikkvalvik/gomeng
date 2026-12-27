@@ -1,0 +1,18 @@
+// Package scripting runs a game's scripts: interpreted in dev builds (build
+// tag "dev"), compiled in release builds.
+package scripting
+
+import "github.com/fredrikkvalvik/gomeng/engine/api"
+
+// Host is what the engine needs from script.Host. Release builds use
+// *script.Host itself; dev builds use one that lives inside the interpreter.
+type Host interface {
+	Names() ([]string, error)
+	Create(id int, name string) error
+	Start(id int, ctx api.Context) error
+	Update(id int, ctx api.Context, dt float64) error
+	Fields(id int) ([]api.Field, error)
+	SetField(id int, name, value string) error
+	Save(id int) (api.Snapshot, error)
+	Restore(id int, snap api.Snapshot) (warnings []string, err error)
+}
