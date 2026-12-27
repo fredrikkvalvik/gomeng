@@ -2,7 +2,13 @@
 
 **Now:** visual editing is done. See [plan 009](plans/009-visual-editing.md).
 
-**Next:** milestone 6, genre features. It needs a plan first. Switching scenes from a script and creating entities while playing come early, because most other features need them.
+**Next:** milestone 6, genre features, in five parts with a plan each:
+
+1. Scripts control the scene: create and remove entities, talk to each other, switch scenes. Started, see [plan 010](plans/010-scripts-control-the-scene.md).
+2. See and touch: text, a camera, draw order, and clicking, hovering and dragging in the game.
+3. In-game UI: buttons, panels and menus.
+4. Time and sound: timers, tweens, game speed and pause, sound effects and music.
+5. Maps and saving: a grid, pathfinding and save games.
 
 **Wanted later in the scene panel:** zooming and panning, handles for rotating and scaling, snapping to a grid, a tilemap component with a tile painter, and an image picker.
 
