@@ -90,6 +90,9 @@ A `scene.Edit` is one change to a scene, as plain data: `SetField`, `Rename`, `A
 - `history.go`: every edit is a `step` with its undo, in `past` or, once undone, in `future`. Until a game is replaced, `changes` keeps the order in which it was told of them. When it refuses one, `takeBack` undoes everything since, leaves that step out, and makes the others again where that still works.
 - `scenefile.go`: there are unsaved edits when the encoded scene differs from the one that was last loaded or saved, so undoing all the way back counts as saved. Four times a second the session compares the file with what it last read or wrote. A changed file is loaded if there are no unsaved edits. Otherwise the view says so, and `Save` returns `ErrChangedOnDisk` until it is told to replace the file.
 - `ui.model` turns a `View` into FluidUI properties, and the widgets follow those. User actions go straight to the session.
+- An `action` in `actions.go` is something the user can do from the menu bar, the tree's menu or with a shortcut; all three use the same list. On macOS the menu bar gets shortcuts first, elsewhere `model.shortcutPressed` does. Most actions make a `scene.Edit`, and those are what undo works on.
+- `entityTree` in `tree.go` handles dragging. `place` turns the row under the pointer into the new parent and the sibling to come before.
+- `mayLeave` decides if the window may close, and asks the user when there are unsaved edits.
 - `editor/ui/editor.theme.json` sets the colours and the sizes of controls; `theme.go` has the few sizes a theme cannot set.
 - The inspector is a column of `row`s, which say only what kind of control to show. The values are in a `field` with the same key, so rows are rebuilt only when the entity's shape changes. `kindOf` picks the control for an `api.Value`.
 - While a text has focus, its `field` holds back live values. `model.keyPressed` sees keys before the text field does, and handles Escape, Up and Down there.

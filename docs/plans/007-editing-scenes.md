@@ -22,4 +22,10 @@
 
 ## Outcome
 
-In progress.
+Built 2026-12-27, waiting for the owner's review.
+
+- Dragging in the tree works, so there is no "Move to…" menu.
+- Checked in the real window with simulated input: adding, renaming, components, dragging, the right-click menu, saving, undoing back to the original file, redoing, and the question about a changed file. The guide's walkthrough was followed the same way.
+- Not checked: shortcuts through the macOS menu bar and the window's close button, because simulated input bypasses both. Fast tests cover what they lead to.
+- FluidUI undoes typing by pressing Cmd+Z again, which came back to our own shortcut forever. `model.passKeys` lets the second one through.
+- The slow test of the session failed, because it expected the example's square to turn the other way. `go test` had shown an old result from its cache, since the game is in another module. `test:full:editor` now runs without the cache.

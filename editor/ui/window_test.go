@@ -1,6 +1,8 @@
 package ui
 
 import (
+	"strconv"
+	"strings"
 	"testing"
 	"time"
 
@@ -20,6 +22,30 @@ type recorder struct {
 	playing    bool
 	edits      []scene.Edit
 	runs, stop int
+	calls      []string // the other calls, with their arguments
+	saveError  error
+}
+
+func (r *recorder) call(parts ...string) { r.calls = append(r.calls, strings.Join(parts, " ")) }
+
+func (r *recorder) Add(parent string) (string, error) { r.call("add", parent); return "b", nil }
+func (r *recorder) Duplicate(entity string) (string, error) {
+	r.call("duplicate", entity)
+	return "b", nil
+}
+func (r *recorder) Move(entity, parent, before string) error {
+	r.call("move", entity, parent, before)
+	return nil
+}
+func (r *recorder) Undo()         { r.call("undo") }
+func (r *recorder) Redo()         { r.call("redo") }
+func (r *recorder) Revert() error { r.call("revert"); return nil }
+func (r *recorder) Save(replace bool) error {
+	r.call("save", strconv.FormatBool(replace))
+	if replace {
+		return nil
+	}
+	return r.saveError
 }
 
 func (r *recorder) Run()  { r.runs++ }

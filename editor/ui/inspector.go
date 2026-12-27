@@ -25,15 +25,20 @@ const (
 	floatRow
 	stringRow
 	vectorRow
+	addRow // the menu for a new component
 )
 
 // row is a line in the inspector. It holds no values: those are in the field
 // with the same key, so that rows only change when the entity's shape does.
 type row struct {
-	key    string
-	kind   rowKind
-	label  string
-	folded bool // for a header: the rows below it are left out
+	key   string
+	kind  rowKind
+	label string
+
+	// For a header.
+	folded    bool // the rows below it are left out
+	entity    string
+	component int // its index, or scene.TransformIndex
 }
 
 func kindOf(v api.Value) rowKind {
@@ -63,8 +68,9 @@ func transformFields(t scene.Transform) []api.Field {
 // field is the value behind one row.
 type field struct {
 	model  *model
-	target scene.SetField // what to edit, without the value
+	name   string
 	kind   rowKind
+	change func(api.Value) scene.Edit // the edit that gives it a value
 	inputs []*input
 	on     *fluidui.Property[bool]
 
@@ -79,8 +85,8 @@ type input struct {
 	before  string // the text as of the last commit
 }
 
-func newField(m *model, target scene.SetField, kind rowKind) *field {
-	f := &field{model: m, target: target, kind: kind, on: fluidui.NewProperty(false)}
+func newField(m *model, name string, kind rowKind, change func(api.Value) scene.Edit) *field {
+	f := &field{model: m, name: name, kind: kind, change: change, on: fluidui.NewProperty(false)}
 	count := 1
 	if kind == vectorRow {
 		count = 2
@@ -179,9 +185,7 @@ func (f *field) commitText(i int) {
 func (f *field) commitBool(on bool) { f.commit(api.Value{Kind: api.KindBool, Bool: on}) }
 
 func (f *field) commit(v api.Value) {
-	edit := f.target
-	edit.Value = v
-	_ = f.model.edit(edit) // the model shows the error
+	_ = f.model.edit(f.change(v)) // edit shows the error
 }
 
 // withText returns the field's value with the text of input i in it.
@@ -204,12 +208,12 @@ func (f *field) parse(kind api.Kind, text string) (api.Value, error) {
 	switch kind {
 	case api.KindInt:
 		if v.Int, err = strconv.ParseInt(strings.TrimSpace(text), 10, 64); err != nil {
-			return v, fmt.Errorf("%s must be a whole number, not %q", f.target.Field, text)
+			return v, fmt.Errorf("%s must be a whole number, not %q", f.name, text)
 		}
 	case api.KindFloat:
 		v.Float, err = strconv.ParseFloat(strings.TrimSpace(text), 64)
 		if err != nil || math.IsNaN(v.Float) || math.IsInf(v.Float, 0) {
-			return v, fmt.Errorf("%s must be a number, not %q", f.target.Field, text)
+			return v, fmt.Errorf("%s must be a number, not %q", f.name, text)
 		}
 	default:
 		v.String = text

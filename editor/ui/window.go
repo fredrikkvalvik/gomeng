@@ -8,11 +8,13 @@ import (
 	"sync"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
+	"github.com/wailsapp/wails/v3/pkg/events"
 	"github.com/wailsapp/wails/v3/pkg/fluidui"
 	"github.com/wailsapp/wails/v3/pkg/fluidui/lucide"
 	"github.com/wailsapp/wails/v3/pkg/fluidui/window"
 
 	"github.com/fredrikkvalvik/gomeng/editor/session"
+	"github.com/fredrikkvalvik/gomeng/engine/scene"
 )
 
 // Run opens the editor on the game in dir. On macOS it does not return.
@@ -27,11 +29,23 @@ func Run(dir string) error {
 	app := application.New(application.Options{
 		Name:       "Gomeng",
 		Mac:        application.MacOptions{ApplicationShouldTerminateAfterLastWindowClosed: true},
+		ShouldQuit: m.mayLeave,
 		OnShutdown: s.Close,
 	})
-	app.Window.NewFluidUIWindow(application.FluidUIWindowOptions{
+	m.quit = app.Quit
+	app.Menu.Set(menuBar(m))
+	win := app.Window.NewFluidUIWindow(application.FluidUIWindowOptions{
 		Title: "Gomeng", Width: 720, Height: 520, MinWidth: 420, MinHeight: 280,
 		Content: window.Content(func() fluidui.Element { return content(m) }, window.Theme(theme)),
+	})
+	win.RegisterHook(events.Common.WindowClosing, func(event *application.WindowEvent) {
+		if !m.mayLeave() {
+			event.Cancel()
+		}
+	})
+	m.title.Watch(func(string) {
+		// This waits for the main thread, which may be waiting for the session.
+		go func() { win.SetTitle(m.title.Get()) }()
 	})
 	return app.Run()
 }
@@ -40,24 +54,29 @@ func content(m *model) fluidui.Element {
 	panes := fluidui.NewResizable(fluidui.ResizableProps{Options: fluidui.ResizableOptions{
 		Panels: map[string]fluidui.ResizablePanelOptions{"entities": {Size: 32, MinSize: 15, MaxSize: 70}},
 	}},
-		fluidui.FlexColumn(tree(m)).ID("entities"),
+		entityPane(m),
 		fluidui.FlexColumn(inspector(m)).ID("details"),
 	).ID("panes").Grow(1)
-	all := fluidui.FlexColumn(toolbar(m), line(), panes, problemStrip(m), line(), statusBar(m)).ID("editor").Fill()
-	return whenShown(all, func(ui *fluidui.UI, _ string) { ui.OnKey = m.keyPressed(ui) })
+	parts := []fluidui.Element{toolbar(m), line(), panes, problemStrip(m), line(), statusBar(m)}
+	all := fluidui.FlexColumn(append(parts, dialogs(m)...)...).ID("editor").Fill()
+	return whenShown(all, func(ui *fluidui.UI, _ string) {
+		m.ui.Store(ui)
+		ui.OnKey = m.keyPressed(ui)
+	})
 }
 
 func toolbar(m *model) fluidui.Element {
-	button := func(id, icon, name string, onClick func()) fluidui.Element {
-		return fluidui.Button("").ID(id).Icon(icon).AccessibleName(name).WithTooltip(name).
-			Variant(fluidui.Ghost).Size(26, rowHeight).OnClick(onClick)
-	}
 	return fluidui.FlexRow(
-		button("play", "play", "Play", m.play).BindVisible(m.canPlay).BindEnabled(m.running),
-		button("pause", "pause", "Pause", m.pause).BindVisible(m.playing),
-		button("stop", "square", "Stop", m.stop).BindEnabled(m.running),
-		button("run", "rotate-cw", "Run the game again", m.run).BindVisible(m.stopped),
+		iconButton("play", "play", "Play", m.play).BindVisible(m.canPlay).BindEnabled(m.running),
+		iconButton("pause", "pause", "Pause", m.pause).BindVisible(m.playing),
+		iconButton("stop", "square", "Stop", m.stop).BindEnabled(m.running),
+		iconButton("run", "rotate-cw", "Run the game again", m.run).BindVisible(m.stopped),
 	).Gap(space).Padding(space).Align(fluidui.AlignCenter).NoShrink()
+}
+
+func iconButton(id, icon, name string, onClick func()) fluidui.Element {
+	return fluidui.Button("").ID(id).Icon(icon).AccessibleName(name).WithTooltip(name).
+		Variant(fluidui.Ghost).Size(26, rowHeight).OnClick(onClick)
 }
 
 func statusBar(m *model) fluidui.Element {
@@ -81,26 +100,6 @@ func problemStrip(m *model) fluidui.Element {
 
 func line() fluidui.Element {
 	return fluidui.FlexRow().Height(fluidui.Px(1)).NoShrink().Background(paint(fluidui.ColorBorder))
-}
-
-func tree(m *model) fluidui.Element {
-	var view *fluidui.TreeView
-	element := fluidui.NewTreeView(fluidui.TreeViewOptions{RowHeight: rowHeight, TextSize: 12, Indent: 14}).
-		ID("tree").Into(&view).BindValue(m.selected).Grow(1)
-	return bind(element, m.entities, fluidui.Target[[]session.Entity]{
-		Name: "entities", OneWay: true,
-		Apply: func(_ *fluidui.UI, _ *fluidui.Widget, entities []session.Entity) error {
-			nodes := make([]fluidui.TreeNode, 0, len(entities))
-			var parents []string
-			for _, e := range entities {
-				nodes = append(nodes, fluidui.TreeNode{ID: e.ID, Parent: e.Parent, Text: e.Name})
-				if e.Parent != "" {
-					parents = append(parents, e.Parent)
-				}
-			}
-			return view.SetTree(nodes, parents)
-		},
-	})
 }
 
 // inspector is a column that is made again when the rows change. A
@@ -127,8 +126,13 @@ func inspector(m *model) fluidui.Element {
 }
 
 func rowElement(m *model, r row) fluidui.Element {
-	if r.kind == headerRow {
+	switch r.kind {
+	case headerRow:
 		return headerElement(m, r)
+	case addRow:
+		menu := fluidui.NewDropdownMenu(r.label, fluidui.DropdownMenuProps{Variant: fluidui.Outline, OnAction: m.addComponent}).
+			ID("add-component").BindOptions(m.choices)
+		return fluidui.FlexRow(menu).Justify(fluidui.JustifyCenter).Padding(2 * space).NoShrink()
 	}
 	f := m.field(r.key)
 	parts := []fluidui.Element{fluidui.Text(r.label).Muted().Width(fluidui.Px(labelWidth)).NoShrink()}
@@ -160,11 +164,16 @@ func headerElement(m *model, r row) fluidui.Element {
 		WithFlex(fluidui.FlexStyle{Position: fluidui.Absolute, Left: edge, Right: edge, Top: edge, Bottom: edge}).
 		WithTabStop(func() bool { return false }). // Tab goes from value to value
 		OnClick(func() { m.toggle(r.label) })
-	return fluidui.FlexRow(
+	parts := []fluidui.Element{
 		button,
 		fluidui.NewIcon(icon, fluidui.IconOptions{}).Size(14, 14),
-		fluidui.Text(r.label).Weight(600),
-	).Gap(space).Padding(0, space).Align(fluidui.AlignCenter).Height(fluidui.Px(rowHeight)).NoShrink().
+		fluidui.Text(r.label).Weight(600).Truncate().Grow(1),
+	}
+	if r.component != scene.TransformIndex { // every entity has a transform
+		parts = append(parts, iconButton(r.key+"/remove", "x", "Remove "+r.label, func() { m.removeComponent(r) }).
+			WithTabStop(func() bool { return false }))
+	}
+	return fluidui.FlexRow(parts...).Gap(space).Padding(0, space).Align(fluidui.AlignCenter).Height(fluidui.Px(rowHeight)).NoShrink().
 		Background(paint(fluidui.ColorSecondary))
 }
 
@@ -202,11 +211,21 @@ func selectAll(ui *fluidui.UI, id string) {
 	}
 }
 
-// keyPressed returns the handler for the keys that mean something of their own
-// in a text field. It returns true for a key that needs nothing more.
+// keyPressed returns the handler for shortcuts, and for the keys that mean
+// something of their own in a text field. It returns true for a key that needs nothing more.
 func (m *model) keyPressed(ui *fluidui.UI) func(fluidui.Key, fluidui.Modifiers) bool {
 	return func(key fluidui.Key, modifiers fluidui.Modifiers) bool {
 		m.tabbed = key == fluidui.KeyTab
+		if m.asking() {
+			return false
+		}
+		if m.shortcutPressed(key, modifiers) {
+			return true
+		}
+		if ui.Focused() == treeID && (key == fluidui.KeyBackspace || key == fluidui.KeyDelete) {
+			m.remove()
+			return true
+		}
 		if m.active == nil {
 			return false
 		}

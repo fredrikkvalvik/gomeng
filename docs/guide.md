@@ -2,7 +2,7 @@
 
 Gomeng is a small engine for making 2D games in Go, with a visual editor. You write a game's behaviour as short Go scripts, place things in a scene, and watch the game change as you edit it.
 
-It is a hobby project at an early stage. Today it can show images, move them with scripts and edit them while the game runs. Input, sound, text and saving from the editor are still to come.
+It is a hobby project at an early stage. Today it can show images, move them with scripts and edit them while the game runs. Input, sound and text are still to come.
 
 This guide explains the ideas first, then walks you through adding something to a game, and ends with how it works inside. You need to know a little Go.
 
@@ -134,39 +134,55 @@ Only `ScriptName` and `Update` are required.
 
 ### Put it in the scene
 
-Add this at the end of `examples/mover/scenes/main.toml`:
+Open the editor with `mise run editor`, or go back to it if it is still open.
 
-```toml
-[[entity]]
-id = "patrol"
-name = "Guard"
-position = [320.0, 400.0]
-scale = [0.5, 0.5]
+1. Click **+** above the list on the left. A new entity appears, already selected.
+2. On the right, set its `Name` to `Guard`, its `Position` to 320 and 400, and its `Scale` to 0.5 and 0.5.
+3. Click **Add component** and choose **Sprite**. Set its `Image` to `assets/square.png`.
+4. Click **Add component** again and choose **Script: Patrol**. Set its `Distance` to 200.
+5. Click **Play**. A small square now patrols below the big one.
+6. Press Cmd+S to save the scene. If you look in `examples/mover/scenes/main.toml`, you will find your guard at the end.
 
-[[entity.component]]
-type = "Sprite"
-image = "assets/square.png"
-
-[[entity.component]]
-type = "Script"
-name = "Patrol"
-fields = { Distance = 200.0 }
-```
-
-The `id` can be any text that no other entity uses. `Speed` is left out, so it gets its default.
-
-Start the editor again with `mise run editor` and click **Play**. A small square now patrols below the big one. Select **Guard** to change its speed.
+If something goes wrong on the way, press Cmd+Z to go back a step.
 
 ## Working in the editor
 
-**What you change**
+Shortcuts are written for a Mac. On other systems, use Ctrl where it says Cmd.
+
+**Entities**
+
+- The list on the left shows the scene. An entity with a parent is listed under it.
+- The buttons above the list add, duplicate and delete. A right click on an entity offers the same, and **Add Child**, which makes a new entity with this one as its parent.
+- Drag an entity onto another to make that its parent, or between two others to move it there. It stays where it is on the screen.
+- Entities further down the list are drawn on top of those above.
+- Deleting, duplicating and moving an entity include its children.
+
+**Components**
+
+- **Add component** lists images and all of the game's scripts.
+- The cross on a component's header removes it.
+
+**Values**
 
 - Press Enter, or leave the field, to make an edit count. The game follows at once.
 - Press Escape to cancel an edit.
 - Tab goes to the next value. The up and down arrow keys change a number by 1, or by 10 if you hold Shift.
 - Click a header, such as **Transform**, to fold what is below it.
 - **Stop** puts the scene back the way you edited it. Whatever the scripts did is gone.
-- Edits last until you close the editor. To keep one, write it in the scene file.
+
+**Undo and save**
+
+| Shortcut | What it does |
+|---|---|
+| Cmd+Z | Undoes your last edit. While you type in a field, it undoes typing. |
+| Shift+Cmd+Z | Makes the edit again |
+| Cmd+S | Saves the scene |
+| Cmd+N | Adds an entity |
+| Shift+Cmd+N | Adds a child to the selected entity |
+| Cmd+D | Duplicates the selected entity |
+| Backspace | Deletes the selected entity, when you last clicked in the list |
+
+Only your own edits are saved, never what the scripts did. The window's title says when there is something to save, and the editor asks before it closes without saving. Saving rewrites the whole scene file, so comments in it are lost.
 
 **What happens when you save a file**
 
@@ -175,7 +191,8 @@ Start the editor again with `mise run editor` and click **Play**. A small square
 | A script | The game loads it within about a second and carries on. |
 | Other Go code, such as `main.go` | A new version of the game takes over after a few seconds, with everything where it was. |
 | Code with a mistake in it | The editor shows the error, and the game carries on with the old code. |
-| A scene or an image | Restart the editor to see it. |
+| The scene | The editor loads it. If you have edits that are not saved, it asks which of the two to keep when you save. |
+| An image | Restart the editor to see it. |
 
 If a script crashes, only that script stops. Fix it and save, and it starts working again. If the whole game stops, click the round arrow at the top to run it again.
 
@@ -204,7 +221,7 @@ Other Go code has to be compiled, so the editor builds a whole new game and star
 
 The editor starts the game as a separate program, and the two talk over a network connection that never leaves your computer. If the game crashes, the editor keeps your scene and shows what went wrong.
 
-The editor has a copy of the scene of its own. When you change a value, the change goes into that copy and to the running game. This is how Stop can bring your scene back after the scripts have moved everything around.
+The editor has a copy of the scene of its own. Everything you change is a small message, such as "set Radius to 60" or "remove this entity". It is carried out on that copy and sent to the running game, which carries it out too. Each change has an opposite, and that is what undo uses. This is how Stop can bring your scene back after the scripts have moved everything around.
 
 ### Where the code is
 

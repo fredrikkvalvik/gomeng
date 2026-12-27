@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"strings"
 	"sync"
+	"sync/atomic"
 
 	"github.com/wailsapp/wails/v3/pkg/fluidui"
 
@@ -20,12 +21,22 @@ type controls interface {
 	Select(id string)
 	SetPlaying(playing bool)
 	Edit(edit scene.Edit) error
+	Add(parent string) (id string, err error)
+	Duplicate(entity string) (id string, err error)
+	Move(entity, parent, before string) error
+	Undo()
+	Redo()
+	Save(replace bool) error
+	Revert() error
 }
 
 // model is what the window shows. The session updates it through show, and the
 // widgets follow its properties.
 type model struct {
 	session controls
+	ui      atomic.Pointer[fluidui.UI] // nil until the window shows
+	quit    func()
+	left    atomic.Bool // the user has decided to close the editor
 
 	status     *fluidui.Property[string]
 	mistake    *fluidui.Property[string] // what is wrong with what the user typed
@@ -39,37 +50,57 @@ type model struct {
 	entities   *fluidui.Property[[]session.Entity]
 	selected   *fluidui.Property[string]
 	rows       *fluidui.Property[[]row]
+	hasScene   *fluidui.Property[bool]
+	hasEntity  *fluidui.Property[bool] // one is selected
+	unsaved    *fluidui.Property[bool]
+	title      *fluidui.Property[string]
+	scripts    *fluidui.Property[[]string]
+	choices    fluidui.Ref[[]fluidui.SelectOption] // of components to add
+
+	// The dialogs that are open.
+	leaving  *fluidui.Property[bool]
+	conflict *fluidui.Property[bool]
 
 	// The text field with the focus, for the UI thread only.
 	active      *field
 	activeInput int
 	tabbed      bool // the last key was Tab
+	passKeys    bool // shortcuts are for the text field now
 
 	mu     sync.Mutex
 	state  *protocol.EntityState // what the rows show
+	name   string                // of that entity
 	folded map[string]bool       // by the label of the header, for all entities
 	fields map[string]*field     // by row key; kept, because old rows may still show
 }
 
 func newModel() *model {
 	m := &model{
-		status:   fluidui.NewProperty(""),
-		mistake:  fluidui.NewProperty(""),
-		trouble:  fluidui.NewProperty(""),
-		running:  fluidui.NewProperty(false),
-		stopped:  fluidui.NewProperty(false),
-		playing:  fluidui.NewProperty(false),
-		entities: fluidui.NewProperty([]session.Entity(nil)),
-		selected: fluidui.NewProperty(""),
-		rows:     fluidui.NewProperty([]row(nil)),
-		folded:   map[string]bool{},
-		fields:   map[string]*field{},
+		status:    fluidui.NewProperty(""),
+		mistake:   fluidui.NewProperty(""),
+		trouble:   fluidui.NewProperty(""),
+		running:   fluidui.NewProperty(false),
+		stopped:   fluidui.NewProperty(false),
+		playing:   fluidui.NewProperty(false),
+		entities:  fluidui.NewProperty([]session.Entity(nil)),
+		selected:  fluidui.NewProperty(""),
+		rows:      fluidui.NewProperty([]row(nil)),
+		hasScene:  fluidui.NewProperty(false),
+		hasEntity: fluidui.NewProperty(false),
+		unsaved:   fluidui.NewProperty(false),
+		title:     fluidui.NewProperty("Gomeng"),
+		scripts:   fluidui.NewProperty([]string(nil)),
+		leaving:   fluidui.NewProperty(false),
+		conflict:  fluidui.NewProperty(false),
+		folded:    map[string]bool{},
+		fields:    map[string]*field{},
 	}
 	m.problem = fluidui.Computed2(m.mistake, m.trouble, func(mistake, trouble string) string {
 		return strings.TrimSpace(mistake + "\n" + trouble)
 	})
 	m.hasProblem = fluidui.Computed(m.problem, func(p string) bool { return p != "" })
 	m.canPlay = fluidui.Computed(m.playing, func(playing bool) bool { return !playing })
+	m.choices = fluidui.Computed(m.scripts, componentChoices)
 	return m
 }
 
@@ -117,10 +148,30 @@ func (m *model) show(v session.View) {
 	m.stopped.Set(v.Phase == session.Stopped)
 	m.playing.Set(v.Playing)
 	m.entities.Set(v.Entities)
+	m.hasScene.Set(v.SceneFile != "")
+	m.hasEntity.Set(v.Selected != nil)
+	m.unsaved.Set(v.Unsaved)
+	m.title.Set(titleOf(v))
+	m.scripts.Set(v.Scripts)
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	m.state = v.Selected
+	m.state, m.name = v.Selected, ""
+	for _, e := range v.Entities {
+		if v.Selected != nil && e.ID == v.Selected.ID {
+			m.name = e.Name
+		}
+	}
 	m.rows.Set(m.showEntity())
+}
+
+func titleOf(v session.View) string {
+	switch {
+	case v.SceneFile == "":
+		return "Gomeng"
+	case v.Unsaved:
+		return v.SceneFile + " (unsaved) – Gomeng"
+	}
+	return v.SceneFile + " – Gomeng"
 }
 
 func statusOf(v session.View) string {
@@ -150,13 +201,13 @@ func (m *model) showEntity() []row {
 	}
 	var rows []row
 	folded := false // the part that is being added
-	add := func(component int, name string, v api.Value) {
+	show := func(key, name string, v api.Value, change func(api.Value) scene.Edit) {
 		r := row{kind: kindOf(v), label: name}
 		// With the kind in the key, a field that changes type gets a new row.
-		r.key = fmt.Sprintf("%s/%d/%s/%d", state.ID, component, name, r.kind)
+		r.key = fmt.Sprintf("%s/%d", key, r.kind)
 		f := m.fields[r.key]
 		if f == nil {
-			f = newField(m, scene.SetField{Entity: state.ID, Component: component, Field: name}, r.kind)
+			f = newField(m, name, r.kind, change)
 			m.fields[r.key] = f
 		}
 		f.show(v)
@@ -164,11 +215,19 @@ func (m *model) showEntity() []row {
 			rows = append(rows, r)
 		}
 	}
+	add := func(component int, name string, v api.Value) {
+		show(fmt.Sprintf("%s/%d/%s", state.ID, component, name), name, v, func(v api.Value) scene.Edit {
+			return scene.SetField{Entity: state.ID, Component: component, Field: name, Value: v}
+		})
+	}
 	header := func(component int, label string) {
 		folded = m.folded[label]
-		rows = append(rows, row{kind: headerRow, label: label, folded: folded, key: fmt.Sprintf("%s/%d", state.ID, component)})
+		rows = append(rows, row{kind: headerRow, label: label, folded: folded, entity: state.ID, component: component, key: fmt.Sprintf("%s/%d", state.ID, component)})
 	}
 
+	show(state.ID+"/name", "Name", api.Value{Kind: api.KindString, String: m.name}, func(v api.Value) scene.Edit {
+		return scene.Rename{Entity: state.ID, Name: v.String}
+	})
 	header(scene.TransformIndex, "Transform")
 	for _, f := range transformFields(state.Transform) {
 		add(scene.TransformIndex, f.Name, f.Value)
@@ -183,13 +242,18 @@ func (m *model) showEntity() []row {
 			add(i, f.Name, f.Value)
 		}
 	}
-	return rows
+	return append(rows, row{kind: addRow, label: "Add component", key: state.ID + "/add"})
 }
 
 func (m *model) field(key string) *field {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	return m.fields[key]
+}
+
+// removeComponent takes the component under a header off the selected entity.
+func (m *model) removeComponent(header row) {
+	_ = m.edit(scene.RemoveComponent{Entity: header.entity, Index: header.component}) // edit shows the error
 }
 
 // edit makes an edit, or says why it could not be made.
