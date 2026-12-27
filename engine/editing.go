@@ -91,6 +91,10 @@ func (w *world) adapt(edit scene.Edit) (scene.Edit, bool) {
 		return edit, there(edit.Entity)
 	case scene.RemoveComponent:
 		return edit, there(edit.Entity)
+	case scene.PaintTiles:
+		return edit, there(edit.Entity)
+	case scene.ResizeTiles:
+		return edit, there(edit.Entity)
 	case scene.RemoveEntity:
 		return edit, there(edit.Entity)
 	case scene.AddEntities:

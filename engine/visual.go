@@ -12,7 +12,8 @@ import (
 )
 
 // visual is how a component looks. Everything that has to do with seeing it
-// uses this: drawing, clicking and outlines.
+// uses this: drawing, clicking and outlines. If it is a shape as well, that says
+// where it can be clicked instead of its area.
 type visual interface {
 	// area is what it covers, relative to the entity.
 	area() scene.Rect
@@ -29,6 +30,8 @@ func (g *game) visualOf(e *scene.Entity, c *scene.Component) visual {
 		if img := g.images[data.Image]; img != nil {
 			return spriteVisual{frameOf(img, data), g.config.PixelArt}
 		}
+	case *scene.Tilemap:
+		return tilemapVisual{data, g.images[data.Image], g.config.PixelArt}
 	case *scene.Text:
 		words := g.themed(e, data)
 		if buttons := scene.ComponentsOf[scene.Button](e); len(buttons) > 0 && buttons[0].Disabled {
@@ -195,7 +198,11 @@ type shape interface {
 func (g *game) seen(e *scene.Entity) (shapes []shape) {
 	for _, c := range e.Components {
 		if v := g.visualOf(e, c); v != nil {
-			shapes = append(shapes, v.area())
+			if s, ok := v.(shape); ok {
+				shapes = append(shapes, s)
+			} else {
+				shapes = append(shapes, v.area())
+			}
 		}
 	}
 	return shapes

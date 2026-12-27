@@ -85,6 +85,14 @@ func (e scriptEntity) SetSprite(s api.Sprite) {
 	e.game.arranged = false
 }
 
+func (e scriptEntity) Map() (api.Map, bool) {
+	maps := scene.ComponentsOf[scene.Tilemap](e.entity)
+	if len(maps) == 0 {
+		return nil, false
+	}
+	return scriptMap{maps[0], e}, true
+}
+
 func (e scriptEntity) Tint() api.Color { return colorOf(e.entity.Transform.Tint) }
 
 func (e scriptEntity) SetTint(c api.Color) { e.entity.Transform.Tint = textOf(c) }

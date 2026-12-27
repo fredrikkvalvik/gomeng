@@ -20,6 +20,8 @@ func part(t *testing.T, id, parent string, components ...any) scene.EntityData {
 		switch component.(type) {
 		case *scene.Sprite:
 			c.Type = "Sprite"
+		case *scene.Tilemap:
+			c.Type = "Tilemap"
 		case *scene.Panel:
 			c.Type = "Panel"
 		case *scene.Button:

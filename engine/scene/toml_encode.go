@@ -61,7 +61,7 @@ func (w *tomlWriter) field(key, value string) { fmt.Fprintf(w, "%s = %s\n", toml
 func (w *tomlWriter) fields(fields []api.Field) {
 	for _, f := range fields {
 		if f.Value.Kind != 0 {
-			w.field(f.Name, tomlValue(f.Value))
+			w.field(f.Name, tomlRows(f.Value))
 		}
 	}
 }
@@ -73,6 +73,20 @@ func fileNames(fields []api.Field) []api.Field {
 		renamed[i].Name = lowerFirst(renamed[i].Name)
 	}
 	return renamed
+}
+
+// tomlRows is tomlValue for a whole field: a list of lists, like the rows of a
+// map, gets a line for each.
+func tomlRows(v api.Value) string {
+	if v.Kind != api.KindList || len(v.List) == 0 || v.List[0].Kind != api.KindList {
+		return tomlValue(v)
+	}
+	var b strings.Builder
+	b.WriteString("[\n")
+	for _, item := range v.List {
+		b.WriteString("  " + tomlValue(item) + ",\n")
+	}
+	return b.String() + "]"
 }
 
 func tomlValue(v api.Value) string {

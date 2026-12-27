@@ -152,6 +152,7 @@ func init() {
 	Register("Area", Area{})
 	Register("Realtime", Realtime{})
 	Register("Music", Music{Volume: 1})
+	Register("Tilemap", newTilemap())
 	Register("Panel", Panel{Size: api.Vec2{X: 100, Y: 60}})
 	Register("Button", Button{Size: api.Vec2{X: 80, Y: 20}})
 	Register("Theme", Theme{})

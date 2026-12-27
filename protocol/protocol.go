@@ -221,6 +221,8 @@ func init() {
 	gob.RegisterName("gomeng.MoveEntity", scene.MoveEntity{})
 	gob.RegisterName("gomeng.AddComponent", scene.AddComponent{})
 	gob.RegisterName("gomeng.RemoveComponent", scene.RemoveComponent{})
+	gob.RegisterName("gomeng.PaintTiles", scene.PaintTiles{})
+	gob.RegisterName("gomeng.ResizeTiles", scene.ResizeTiles{})
 }
 
 // Conn sends and receives messages. One goroutine may receive while others

@@ -1,0 +1,40 @@
+package scripts
+
+import (
+	"fmt"
+
+	"github.com/fredrikkvalvik/gomeng/engine/script"
+)
+
+// Walker writes down what it finds out about the map it is on.
+type Walker struct{ Heard []string }
+
+func (w *Walker) ScriptName() string { return "Walker" }
+
+func (w *Walker) hear(what ...any) { w.Heard = append(w.Heard, fmt.Sprint(what...)) }
+
+func (w *Walker) Start(ctx script.Context) {
+	tiles, ok := ctx.Map()
+	if !ok {
+		w.hear("no map")
+		return
+	}
+	from, to := script.Cell{}, script.Cell{X: 2}
+	wet := script.PathRules{Walls: []string{"wall"}, Costs: map[string]float64{"water": 5}}
+	path, ok := tiles.Path(from, to, wet)
+	w.hear(path, ok)
+	_, ok = tiles.Path(from, to, script.PathRules{Walls: []string{"wall", "water"}})
+	w.hear(ok)
+	blocked := wet
+	blocked.Blocked = []script.Cell{{X: 1, Y: 1}}
+	_, ok = tiles.Path(from, to, blocked)
+	w.hear(ok)
+	w.hear(tiles.Reach(from, 1, wet), tiles.In(script.Cell{X: 1}, "wall"))
+	tiles.SetTile(script.Cell{X: 1}, 0)
+	path, _ = tiles.Path(from, to, wet)
+	w.hear(path)
+	w.hear(tiles.CellAt(script.Vec2{X: 9, Y: -1}), tiles.Center(to))
+	tiles.SetTile(from, 99)
+}
+
+func (w *Walker) Update(ctx script.Context, dt float64) {}

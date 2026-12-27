@@ -132,6 +132,8 @@ func (g *game) check(c *scene.Component) error {
 	switch data := c.Data.(type) {
 	case *scene.Sprite:
 		return g.checkSprite(data)
+	case *scene.Tilemap:
+		return g.checkTilemap(data)
 	case *scene.Text:
 		return g.fonts.check(data)
 	case *scene.Camera:

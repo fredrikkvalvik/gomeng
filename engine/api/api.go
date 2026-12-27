@@ -34,6 +34,8 @@ type Entity interface {
 	// change something, change the copy and give it to SetSprite.
 	Sprite() Sprite
 	SetSprite(s Sprite)
+	// Map is the entity's Tilemap, or false if it has none.
+	Map() (Map, bool)
 	// Tint is a color that everything the entity shows is multiplied with, and what
 	// moves with it too. White leaves things as they are, and a lower A makes them
 	// fade.
