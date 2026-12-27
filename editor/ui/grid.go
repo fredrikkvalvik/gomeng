@@ -1,0 +1,426 @@
+package ui
+
+import (
+	"fmt"
+	"image/color"
+	"math"
+	"reflect"
+	"slices"
+
+	"github.com/wailsapp/wails/v3/pkg/fluidui"
+
+	"github.com/fredrikkvalvik/gomeng/editor/session"
+	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/data"
+)
+
+// keyColumn is the first one. No field has this name, because theirs have a capital.
+const keyColumn = "key"
+
+// entryGrid shows entries as rows that can be edited: those of the open table, or
+// what one of them has a list of. It is for the UI thread only.
+type entryGrid struct {
+	m     *model
+	id    string                    // of the DataGrid
+	entry *fluidui.Property[string] // the key of the selected one
+
+	keyTitle string
+	keyWidth float64
+	// These make an edit, or show why that is not possible.
+	change func(key, field string, v api.Value) error
+	rename func(key, to string) error // nil if the keys are not the user's
+
+	menu func() []fluidui.SelectOption // for a right click
+	act  func(choice string)
+
+	grid    *fluidui.DataGrid // nil while there is no table
+	shown   session.Table
+	columns []fluidui.DataGridColumn
+	widths  map[string][]fluidui.DataGridColumnLayout // what the user has made of them, by table
+}
+
+// rowsID is the part of the DataGrid that has the focus and scrolls.
+func (g *entryGrid) rowsID() string { return g.id + "::rows" }
+
+// in puts the grid of a table at the end of a pane, and keeps both the same.
+func (g *entryGrid) in(pane fluidui.Element, table fluidui.Ref[session.Table]) fluidui.Element {
+	pane = bind(pane, table, fluidui.Target[session.Table]{
+		Name: "table", OneWay: true,
+		Apply: func(ui *fluidui.UI, pane *fluidui.Widget, t session.Table) error { return g.show(ui, pane.ID, t) },
+	})
+	return bind(pane, g.entry, fluidui.Target[string]{
+		Name: "entry", OneWay: true,
+		Apply: func(*fluidui.UI, *fluidui.Widget, string) error { g.selectEntry(); return nil },
+	})
+}
+
+// show takes over a new version of the table. A grid keeps its columns, so
+// other fields need a new one.
+func (g *entryGrid) show(ui *fluidui.UI, pane string, t session.Table) error {
+	bodyID := g.id + "-body"
+	before := g.shown
+	g.shown = t
+	if g.grid != nil && t.Name == before.Name && t.ReadOnly == before.ReadOnly && reflect.DeepEqual(t.Fields, before.Fields) {
+		g.fill()
+		return nil
+	}
+	if g.grid != nil {
+		g.grid = nil
+		if err := ui.Remove(bodyID); err != nil {
+			return err
+		}
+	}
+	if t.Name == "" {
+		return nil
+	}
+	if err := ui.AddChildTree(pane, g.newGrid(t).ID(bodyID)); err != nil {
+		return err
+	}
+	g.paintOver(ui)
+	g.fill()
+	return nil
+}
+
+// fill shows the entries as they are now. The grid has changed a cell already when
+// the user edits it, also if the edit is refused.
+func (g *entryGrid) fill() {
+	g.grid.SetRows(g.rows())
+	g.selectEntry()
+}
+
+func (g *entryGrid) selectEntry() {
+	if key := g.entry.Get(); g.grid != nil && g.grid.Selected() != key {
+		g.grid.Select(key)
+	}
+}
+
+func (g *entryGrid) rows() []fluidui.DataGridRow {
+	rows := make([]fluidui.DataGridRow, len(g.shown.Entries))
+	for i, e := range g.shown.Entries {
+		cells, sorted := []string{e.Key}, []string{e.Key}
+		for _, f := range g.shown.Fields {
+			value, start := valueIn(e.Fields, f.Name), valueIn(g.shown.Fresh, f.Name)
+			cells = append(cells, cellText(f, value))
+			sorted = append(sorted, cellText(f, orStart(value, start)))
+		}
+		rows[i] = fluidui.DataGridRow{ID: e.Key, Cells: cells, SortKeys: sorted}
+	}
+	return rows
+}
+
+// cellText is what a cell says, which is nothing if the value is missing.
+func cellText(f api.FieldShape, v api.Value) string {
+	kind := kindOfShape(f.Shape)
+	switch {
+	case v.Kind == 0:
+		return ""
+	case kind == boolRow && v.Bool:
+		return "yes"
+	case kind == boolRow:
+		return "no"
+	case kind == vectorRow && len(v.List) == 2:
+		return format(v.List[0]) + ", " + format(v.List[1])
+	}
+	return textOf(f.Name, kind, v)
+}
+
+// newGrid makes a grid with a column for each field.
+func (g *entryGrid) newGrid(t session.Table) fluidui.Element {
+	g.columns = []fluidui.DataGridColumn{{ID: keyColumn, Title: g.keyTitle, Width: g.keyWidth, Muted: true}}
+	if t.ReadOnly == "" && g.rename != nil {
+		g.columns[0].Editor = fluidui.DataGridTextEditor
+	}
+	for _, f := range t.Fields {
+		column := columnOf(f)
+		if t.ReadOnly == "" {
+			g.makeEditable(&column, f)
+		}
+		g.columns = append(g.columns, column)
+	}
+	const scrollbar = 10
+	width := float64(scrollbar)
+	for _, c := range g.columns {
+		width += c.Width
+	}
+	layout := g.widths[t.Name]
+	if layout == nil {
+		// Without a layout, the grid has no widths until it is first laid out, and
+		// a screen reader that asks for them before that crashes the editor.
+		layout = []fluidui.DataGridColumnLayout{{ID: keyColumn, Width: g.columns[0].Width}}
+	}
+	grid := fluidui.NewDataGrid(fluidui.DataGridOptions{
+		Columns: g.columns, ColumnLayout: layout,
+		RowHeight: rowHeight, FixedRowHeight: true, PageSize: math.MaxInt32, Empty: "There are no entries yet",
+		OnSelect:        g.entry.Set,
+		OnCellCommit:    g.commit,
+		OnColumnsChange: g.keepOrder,
+	}).ID(g.id).Into(&g.grid).Grow(1).WithBeforeLayout(func(ui *fluidui.UI, _ *fluidui.Widget) {
+		if footer, ok := ui.Lookup(g.id + "::footer"); ok {
+			footer.Hidden = true // one page has all rows
+		}
+	})
+	menu := fluidui.NewContextMenu(fluidui.ContextMenuProps{OnAction: g.act}, grid).ID(g.id + "-menu").Grow(1)
+	menu.Widget.OptionsAt = func(x, y float64) []fluidui.SelectOption {
+		if key := g.entryAt(g.m.ui.Load(), x, y); key != "" {
+			g.entry.Set(key)
+			g.selectEntry()
+		}
+		return g.menu()
+	}
+	// The grid squeezes its columns when it is narrow, so it is as wide as they need
+	// and scrolls in something else.
+	return fluidui.ScrollArea(
+		fluidui.FlexColumn(menu).Height(fluidui.Percent(100)).MinWidth(fluidui.Px(width)),
+	).Grow(1).Width(fluidui.Percent(100))
+}
+
+func columnOf(f api.FieldShape) fluidui.DataGridColumn {
+	column := fluidui.DataGridColumn{ID: f.Name, Title: f.Name}
+	switch kindOfShape(f.Shape) {
+	case boolRow:
+		column.Width = 50
+	case intRow, floatRow:
+		column.Width, column.Right = 60, true
+	case stringRow, wordsRow:
+		column.Width = 130
+	default:
+		column.Width = 90
+	}
+	const letter, around = 7, 40 // the title has a grip and an arrow next to it
+	column.Width = max(column.Width, float64(len(f.Name)*letter+around))
+	return column
+}
+
+// makeEditable lets the user edit the cells of a column, if one line is enough for
+// that. The form has the rest.
+func (g *entryGrid) makeEditable(column *fluidui.DataGridColumn, f api.FieldShape) {
+	kind := kindOfShape(f.Shape)
+	withHint := func(editor fluidui.DataGridCellEditor) fluidui.DataGridCellEditor {
+		return func(id, text string) fluidui.Element {
+			_, start := g.valueOf(g.grid.Selected(), f.Name)
+			return editor(id, text).Placeholder(cellText(f, start))
+		}
+	}
+	switch kind {
+	case stringRow, wordsRow:
+		column.Editor = withHint(fluidui.DataGridTextEditor)
+	case intRow, floatRow:
+		column.Editor = withHint(fluidui.DataGridNumberEditor)
+		column.Validate = func(text string) error {
+			if text == "" {
+				return nil // it takes the value away
+			}
+			_, err := parse(f.Name, kind, text)
+			g.m.report(err)
+			return err
+		}
+	case boolRow:
+		column.Editor = func(string, string) fluidui.Element {
+			key := g.grid.Selected()
+			on := orStart(g.valueOf(key, f.Name)).Bool
+			// The grid is not done with this cell yet.
+			g.m.ui.Load().Post(func() { g.set(key, f.Name, api.Value{Kind: api.KindBool, Bool: !on}) })
+			return fluidui.Element{} // so no editor opens
+		}
+	case choiceRow:
+		column.Editor = func(id, _ string) fluidui.Element { return g.menuEditor(id, f) }
+	}
+}
+
+// menuEditor is the menu in a cell. It opens by itself, and choosing ends the edit.
+func (g *entryGrid) menuEditor(id string, f api.FieldShape) fluidui.Element {
+	value, start := g.valueOf(g.grid.Selected(), f.Name)
+	menu := fluidui.NewNativeSelect(fluidui.NativeSelectProps{Value: choiceOf(orStart(value, start).String), Options: g.m.optionsFor(f.Shape, value, start)}).ID(id)
+	w := menu.Widget
+	w.Text = w.Choice // the grid reads it from there
+	w.OnEvent = func(event fluidui.Event) {
+		if event.Type == fluidui.Change {
+			w.Text, _ = event.Value.(string)
+			w.OnEvent(fluidui.Event{Type: fluidui.Commit}) // the grid listens to that
+		}
+	}
+	ui := g.m.ui.Load()
+	ui.Post(func() {
+		if ui.Focused() == id {
+			ui.KeyDown(fluidui.KeySpace, false)
+			ui.KeyUp(fluidui.KeySpace, false)
+		}
+	})
+	return menu
+}
+
+// commit is called with the text of a cell when the user is done with it.
+func (g *entryGrid) commit(key, column, text string) {
+	defer g.fill()
+	if column == keyColumn {
+		if text != key {
+			_ = g.rename(key, text) // it shows the error
+		}
+		return
+	}
+	at := slices.IndexFunc(g.shown.Fields, func(f api.FieldShape) bool { return f.Name == column })
+	f := g.shown.Fields[at]
+	value, start := g.valueOf(key, column)
+	present := orStart(value, start)
+	kind := kindOfShape(f.Shape)
+	switch {
+	case kind == choiceRow:
+		if text != choiceOf(present.String) {
+			g.set(key, column, chosenValue(text, start))
+		}
+	case text == cellText(f, value): // nobody has changed it, and it may be rounded
+	case text == "":
+		g.set(key, column, api.Value{})
+	default:
+		v, err := changed(column, kind, present, text)
+		if err != nil {
+			g.m.report(err)
+			return
+		}
+		g.set(key, column, v)
+	}
+}
+
+func (g *entryGrid) set(key, field string, v api.Value) {
+	_ = g.change(key, field, v) // it shows the error
+}
+
+// valueOf returns a value of an entry, and what counts if there is none.
+func (g *entryGrid) valueOf(key, field string) (value, start api.Value) {
+	if at := entryIndex(g.shown, key); at >= 0 {
+		value = valueIn(g.shown.Entries[at].Fields, field)
+	}
+	return value, valueIn(g.shown.Fresh, field)
+}
+
+// keepOrder lets the user change the widths of the columns, but not their order:
+// after that, a double click edits another cell than the one below the pointer.
+func (g *entryGrid) keepOrder(layout []fluidui.DataGridColumnLayout) {
+	place := func(l fluidui.DataGridColumnLayout) int {
+		return slices.IndexFunc(g.columns, func(c fluidui.DataGridColumn) bool { return c.ID == l.ID })
+	}
+	slices.SortFunc(layout, func(a, b fluidui.DataGridColumnLayout) int { return place(a) - place(b) })
+	g.widths[g.shown.Name] = layout
+	g.grid.SetColumnLayout(layout)
+}
+
+// entryAt returns the key of the row at a point in the window, or nothing.
+func (g *entryGrid) entryAt(ui *fluidui.UI, x, y float64) string {
+	bounds, _ := ui.Bounds(g.rowsID())
+	rows, ok := ui.Lookup(g.rowsID())
+	if !ok || !bounds.Contains(x, y) {
+		return ""
+	}
+	visible := g.grid.Visible()
+	at := int((y - bounds.Y + rows.ScrollY) / rowHeight)
+	if at >= len(visible) {
+		return ""
+	}
+	return visible[at].ID
+}
+
+// mayMove says if the rows are in their own order, so that moving one makes sense.
+// Otherwise it shows why not.
+func (g *entryGrid) mayMove() bool {
+	by := g.grid.State().SortColumn
+	at := slices.IndexFunc(g.columns, func(c fluidui.DataGridColumn) bool { return c.ID == by })
+	if at < 0 {
+		return true
+	}
+	g.m.report(fmt.Errorf("the table is sorted by %s, so nothing in it can be moved; click that header until its arrow is gone", g.columns[at].Title))
+	return false
+}
+
+// typing says if a cell is being edited.
+func (g *entryGrid) typing() bool {
+	if g.grid == nil {
+		return false
+	}
+	_, _, editing := g.grid.Editing()
+	return editing
+}
+
+// paintOver draws what a grid has no way to show: greyed starting values where the
+// file has none, and marks on what does not fit.
+func (g *entryGrid) paintOver(ui *fluidui.UI) {
+	rows, ok := ui.Lookup(g.rowsID() + "::rows")
+	if !ok {
+		return
+	}
+	paintRows := rows.Paint
+	rows.Paint = func(r *fluidui.Renderer, bounds fluidui.Rect) {
+		paintRows(r, bounds)
+		if g.grid == nil {
+			return
+		}
+		area, ok := ui.Lookup(g.rowsID())
+		if !ok {
+			return
+		}
+		visible, layout := g.grid.Visible(), g.grid.ColumnLayout()
+		first := max(0, int(area.ScrollY/rowHeight))
+		last := min(len(visible), int((area.ScrollY+area.Bounds.H)/rowHeight)+1)
+		for i := first; i < last; i++ {
+			cell := fluidui.Rect{X: bounds.X, Y: bounds.Y + float64(i*rowHeight), H: rowHeight}
+			for j, column := range layout {
+				cell.W = column.Width
+				g.paintCell(r, cell, visible[i].ID, g.columns[j])
+				cell.X += cell.W
+			}
+		}
+	}
+}
+
+func (g *entryGrid) paintCell(r *fluidui.Renderer, cell fluidui.Rect, key string, column fluidui.DataGridColumn) {
+	if g.hasProblem(key, column.ID) {
+		r.WithOpacity(0.3, func() { r.Fill(cell, 0, r.Theme.Destructive) })
+	}
+	if column.ID == keyColumn {
+		return
+	}
+	value, start := g.valueOf(key, column.ID)
+	if value.Kind != 0 {
+		return
+	}
+	at := slices.IndexFunc(g.shown.Fields, func(f api.FieldShape) bool { return f.Name == column.ID })
+	g.paintHint(r, cell, cellText(g.shown.Fields[at], start), column.Right, r.Theme.MutedForeground)
+}
+
+// paintHint writes a text where the grid would have it.
+func (g *entryGrid) paintHint(r *fluidui.Renderer, cell fluidui.Rect, text string, right bool, ink color.Color) {
+	const size, weight = 12, 400
+	const before, after = 8, 6
+	at := cell
+	at.X += before
+	if right {
+		width, _ := r.Measure(text, size, weight)
+		at.X = cell.X + cell.W - after - width
+	}
+	inside := fluidui.Rect{X: cell.X, Y: cell.Y, W: cell.W - after, H: cell.H}
+	r.WithOpacity(0.6, func() {
+		r.Clip(inside, 0, func() { r.Text(at, text, size, weight, ink, false) })
+	})
+}
+
+// hasProblem says if something in a cell does not fit. A problem that is about no
+// column marks the key.
+func (g *entryGrid) hasProblem(key, column string) bool {
+	return slices.ContainsFunc(g.shown.Problems, func(p data.Problem) bool {
+		if p.Key != key {
+			return false
+		}
+		known := len(p.Path) > 0 && slices.ContainsFunc(g.columns, func(c fluidui.DataGridColumn) bool { return c.ID == p.Path[0] })
+		return known && p.Path[0] == column || !known && column == keyColumn
+	})
+}
+
+// gridButtons are above a grid. canAdd and hasOne say which of them work now.
+func gridButtons(id string, canAdd, hasOne fluidui.Ref[bool], add, duplicate, remove func(), move func(by int)) fluidui.Element {
+	return fluidui.FlexRow(
+		iconButton(id+"-add", "plus", "Add", add).BindEnabled(canAdd),
+		iconButton(id+"-duplicate", "copy", "Duplicate", duplicate).BindEnabled(hasOne),
+		iconButton(id+"-delete", "trash", "Delete", remove).BindEnabled(hasOne),
+		iconButton(id+"-up", "arrow-up", "Move up", func() { move(-1) }).BindEnabled(hasOne),
+		iconButton(id+"-down", "arrow-down", "Move down", func() { move(1) }).BindEnabled(hasOne),
+	).Gap(space).NoShrink()
+}

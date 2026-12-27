@@ -164,7 +164,7 @@ func TestActionsAreForEntriesWhileATableIsOpen(t *testing.T) {
 	s.frame()
 	s.press("table-up") // it is the first one
 	s.press("table-down")
-	require.NoError(t, s.ui.Focus(gridRowsID))
+	require.NoError(t, s.ui.Focus(s.m.data.rowsID()))
 	s.ui.KeyDown(fluidui.KeyBackspace, false)
 	assert.Equal(t, []data.Edit{
 		data.Move{Table: "towers", Key: "archer", To: 1},

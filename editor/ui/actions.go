@@ -2,7 +2,6 @@ package ui
 
 import (
 	"errors"
-	"fmt"
 	"runtime"
 	"slices"
 	"strings"
@@ -219,7 +218,7 @@ func (m *model) goTo(at session.Place) {
 // that is.
 func (m *model) travel(inText fluidui.EditCommand, inSession func() (session.Place, bool)) {
 	ui := m.ui.Load()
-	typing := m.active != nil || m.data.typing()
+	typing := m.active != nil || m.typingInCell()
 	if target := ui.CurrentEditTarget(); typing && target.Supports(inText) {
 		// FluidUI does this by pressing the shortcut's keys again.
 		m.passKeys = true
@@ -264,6 +263,9 @@ func (m *model) move(entity, parent, before string) {
 	m.report(m.session().Move(entity, parent, before))
 }
 
+// typingInCell says if a cell of a table is being edited.
+func (m *model) typingInCell() bool { return m.data.typing() || m.sheets.typing() }
+
 func (m *model) addEntry() { m.selectNewEntry(m.session().AddEntry(m.table.Get())) }
 
 func (m *model) duplicateEntry() {
@@ -299,8 +301,7 @@ func (m *model) moveEntry(by int) {
 	if !m.hasEntry.Get() {
 		return
 	}
-	if header := m.data.sorted(); header != "" {
-		m.report(fmt.Errorf("the table is sorted by %s, so entries cannot be moved; click that header until its arrow is gone", header))
+	if !m.data.mayMove() {
 		return
 	}
 	t, key := m.opened.Get(), m.entry.Get()
@@ -353,8 +354,8 @@ func (m *model) save() bool {
 	if m.active != nil {
 		m.active.commitText(m.activeInput)
 	}
-	if m.data.typing() {
-		if m.ui.Load().Blur(); m.data.typing() {
+	if m.typingInCell() {
+		if m.ui.Load().Blur(); m.typingInCell() {
 			return false // the text does not fit, and the window says why
 		}
 	}

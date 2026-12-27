@@ -83,6 +83,7 @@ type model struct {
 	hasTable   fluidui.Ref[bool]
 	noTable    fluidui.Ref[bool]
 	hasEntry   fluidui.Ref[bool] // one is selected that can be edited
+	sheet      fluidui.Ref[openSheet]
 
 	unsaved      *fluidui.Property[bool] // something is
 	sceneUnsaved *fluidui.Property[bool]
@@ -110,9 +111,10 @@ type model struct {
 	logOpen      *fluidui.Property[bool]
 	onlyProblems *fluidui.Property[bool]
 
-	panel *scenePanel
-	tree  *entityTree
-	data  *dataTable
+	panel  *scenePanel
+	tree   *entityTree
+	data   *dataTable
+	sheets *sheetEditor
 
 	// The text field with the focus, for the UI thread only.
 	active      *field
@@ -172,13 +174,15 @@ func newModel() *model {
 	}
 	m.panel = newScenePanel(m)
 	m.tree = &entityTree{model: m, unfolded: map[string]bool{}}
-	m.data = &dataTable{m: m, widths: map[string][]fluidui.DataGridColumnLayout{}}
+	m.data = newDataTable(m)
 	m.opened = fluidui.Computed2(m.tables, m.table, tableIn)
 	m.hasTable = fluidui.Computed(m.opened, func(t session.Table) bool { return t.Name != "" })
 	m.noTable = fluidui.Computed(m.opened, func(t session.Table) bool { return t.Name == "" })
 	m.hasEntry = fluidui.Computed2(m.opened, m.entry, func(t session.Table, key string) bool {
 		return t.ReadOnly == "" && entryIndex(t, key) >= 0
 	})
+	m.sheet = fluidui.Computed2(m.opened, m.entry, sheetIn)
+	m.sheets = newSheetEditor(m)
 	m.problem = fluidui.Computed2(m.mistake, m.trouble, func(mistake, trouble string) string {
 		return strings.TrimSpace(mistake + "\n" + trouble)
 	})
@@ -340,18 +344,18 @@ func (m *model) showEntity() []row {
 			return m.edit(edit(v))
 		}})
 	}
-	// known has the shapes of the fields of a script. Those of components show in
-	// their values, as they always have one.
+	// known has the shapes of the fields, as far as there are any.
 	add := func(component int, known []api.FieldShape, name string, v api.Value) {
 		kind, options := kindOf(v), []fluidui.SelectOption(nil)
 		if at := slices.IndexFunc(known, func(f api.FieldShape) bool { return f.Name == name }); at >= 0 {
 			kind, options = kindOfShape(known[at].Shape), m.optionsFor(known[at].Shape, v)
 		}
-		if component == scene.TransformIndex && name == "Groups" {
-			kind = wordsRow // an empty list does not say what goes in it
-		}
 		show(fmt.Sprintf("%s/%d/%s", state.ID, component, name), name, kind, v, options, func(v api.Value) scene.Edit {
-			return scene.SetField{Entity: state.ID, Component: component, Field: name, Value: v}
+			set := scene.SetField{Entity: state.ID, Component: component, Field: name, Value: v}
+			if component != scene.TransformIndex && state.Components[component].Type == "Sprite" {
+				return m.spriteEdit(state.Components[component].Fields, set)
+			}
+			return set
 		})
 	}
 	header := func(component int, label string) {
@@ -363,7 +367,7 @@ func (m *model) showEntity() []row {
 	})
 	header(scene.TransformIndex, "Transform")
 	for _, f := range transformFields(state.Transform) {
-		add(scene.TransformIndex, nil, f.Name, f.Value)
+		add(scene.TransformIndex, scene.TransformShapes(), f.Name, f.Value)
 	}
 	for i, c := range state.Components {
 		label := c.Type
@@ -382,7 +386,7 @@ func (m *model) showEntity() []row {
 					groups := api.Value{Kind: api.KindString, String: groupsOf(tiles, b.tile)}
 					show(fmt.Sprintf("%s/Groups/%d", key, b.tile), "Groups", stringRow, groups, nil, m.regroupEdit(b))
 				default:
-					add(i, nil, f.Name, f.Value)
+					add(i, scene.ComponentShapes(c.Type), f.Name, f.Value)
 				}
 			}
 			if !form.folded && !m.readOnly {
@@ -390,8 +394,15 @@ func (m *model) showEntity() []row {
 			}
 			continue
 		}
+		known := scene.ComponentShapes(c.Type)
+		if c.Script != "" {
+			known = m.scriptFields(c.Script)
+		}
+		if c.Type == "Sprite" {
+			known = m.spriteShapes(c.Fields)
+		}
 		for _, f := range c.Fields {
-			add(i, m.scriptFields(c.Script), f.Name, f.Value)
+			add(i, known, f.Name, f.Value)
 		}
 	}
 	if m.readOnly {

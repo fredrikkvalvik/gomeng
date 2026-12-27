@@ -77,6 +77,7 @@ func content(m *model) fluidui.Element {
 		fluidui.FlexColumn(
 			fluidui.FlexColumn(m.panel.element()).Grow(1).Width(fluidui.Percent(100)).BindVisible(m.noTable),
 			m.data.element(),
+			m.sheets.element(),
 		).ID("scene-pane"),
 		fluidui.FlexColumn(inspector(m)).ID("details"),
 	).ID("panes").Grow(1).BindVisible(m.hasProject)
@@ -289,8 +290,11 @@ func (m *model) keyPressed(ui *fluidui.UI) func(fluidui.Key, fluidui.Modifiers) 
 			case treeID, sceneID:
 				m.remove()
 				return true
-			case gridRowsID:
+			case m.data.rowsID():
 				m.removeEntry()
+				return true
+			case m.sheets.rowsID():
+				m.sheets.remove()
 				return true
 			}
 		}

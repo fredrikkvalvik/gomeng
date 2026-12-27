@@ -3,15 +3,10 @@ package ui
 import (
 	"errors"
 	"fmt"
-	"image"
-	"image/draw"
-	_ "image/png" // the only image format games use
 	"math"
-	"os"
 	"path/filepath"
 	"slices"
 	"strings"
-	"time"
 
 	"github.com/wailsapp/wails/v3/pkg/fluidui"
 
@@ -136,11 +131,8 @@ func (m *model) regroupEdit(b brush) func(api.Value) scene.Edit {
 
 // palette shows the sheet of the selected map, to pick a tile from.
 type palette struct {
-	m       *model
-	sheet   *fluidui.Bitmap
-	size    image.Point // of the sheet, in its own pixels
-	path    string
-	changed time.Time // of the file
+	pictureFile
+	m *model
 
 	shown paintedPalette // what is on screen
 	where fluidui.Rect   // the sheet, relative to the surface
@@ -205,8 +197,8 @@ func (p *palette) paint(r *fluidui.Renderer, bounds fluidui.Rect, row row) {
 	p.where = fluidui.Rect{W: float64(p.size.X) * p.scale, H: float64(p.size.Y) * p.scale}
 	at := p.where
 	at.X, at.Y = bounds.X, bounds.Y
-	if err := r.DrawBitmap(at, p.sheet, fluidui.ImageFill, 0); err != nil {
-		p.sheet = nil // so that it is loaded again
+	if err := r.DrawBitmap(at, p.bitmap, fluidui.ImageFill, 0); err != nil {
+		p.bitmap = nil // so that it is loaded again
 		return
 	}
 	columns, rows := p.grid(tiles)
@@ -228,52 +220,6 @@ func (p *palette) grid(tiles *scene.Tilemap) (columns, rows int) {
 		return 0, 0
 	}
 	return p.size.X / int(tiles.TileSize.X), p.size.Y / int(tiles.TileSize.Y)
-}
-
-// load reads the sheet if it is another one than last time.
-func (p *palette) load(path string) error {
-	info, err := os.Stat(path)
-	if err != nil {
-		return err
-	}
-	if p.sheet != nil && path == p.path && info.ModTime().Equal(p.changed) {
-		return nil
-	}
-	file, err := os.Open(path)
-	if err != nil {
-		return err
-	}
-	defer file.Close()
-	picture, _, err := image.Decode(file)
-	if err != nil {
-		return err
-	}
-	sheet, err := fluidui.NewBitmap(enlarged(picture))
-	if err != nil {
-		return err
-	}
-	p.sheet, p.size, p.path, p.changed = sheet, picture.Bounds().Size(), path, info.ModTime()
-	return nil
-}
-
-// enlarged makes small pictures larger with hard edges, because FluidUI would
-// blur them.
-func enlarged(picture image.Image) image.Image {
-	const wanted = 1024
-	size := picture.Bounds().Size()
-	times := wanted / max(size.X, size.Y, 1)
-	if times <= 1 {
-		return picture
-	}
-	source := image.NewNRGBA(image.Rectangle{Max: size})
-	draw.Draw(source, source.Bounds(), picture, picture.Bounds().Min, draw.Src)
-	large := image.NewNRGBA(image.Rectangle{Max: size.Mul(times)})
-	for y := range large.Rect.Max.Y {
-		for x := range large.Rect.Max.X {
-			copy(large.Pix[large.PixOffset(x, y):], source.Pix[source.PixOffset(x/times, y/times):][:4])
-		}
-	}
-	return large
 }
 
 func (p *palette) pointer(event fluidui.SurfacePointer, r row) {

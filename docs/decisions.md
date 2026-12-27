@@ -105,6 +105,11 @@ Choices made after [the brief](brief.md). Where they differ, this file wins.
 | The editor checks edits to data; the game cannot refuse them. | Data can be edited while the game does not run or compile. |
 | An entry that is used cannot be renamed or deleted, also not by undo. | Nothing should point at an entry that is gone. |
 | A type of data without a file is an empty table. | A new type can be filled in the editor at once. |
+| Data is connected with references. The editor does not edit data inside data. | Owner's idea. One way to put things together, and anything can be used in more than one place. Files and scripts can still nest, and sheets do. |
+| Lists of things with their own numbers, such as effects, become blocks: their kind decides the fields. | Owner's idea. A reference says which thing, not how much. It works like the scripts on an entity. |
+| What a scene shows but is not there gives a warning; only a change that causes it is refused. | Sheets and images change without the scenes that use them. |
+| Saved games have a format number of their own. | A change to components must not cost players their records and volumes. |
+| `Play` starts with a whole first frame. Setting `Animation` keeps the frame. | A new animation always looks the same, and a hero can flash without missing a step. |
 | `docs/guide.md` explains the project to outsiders; the other docs are for whoever works on it. | Owner's choice. The two readers need different things, so each has its own text. |
 | FluidUI is used as it is, without patches. | Owner's choice. What it cannot do is listed in `status.md`. |
 | The editor is its own Go module in this repository. | Games should not depend on Wails. |

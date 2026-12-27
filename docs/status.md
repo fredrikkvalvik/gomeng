@@ -14,9 +14,9 @@
 
 [Plan 022](plans/022-table-and-form.md) shows that data in the editor, as tables and forms. It is built and waits for the owner's review.
 
-**Now building:** [plan 023](plans/023-sprite-sheets.md), sprite sheets. The editor for them comes after the engine and the games.
+[Plan 023](plans/023-sprite-sheets.md) gives sprites sheets with named animations, and an editor for them. It waits for the owner's review as well.
 
-**Next:** 024, nested data and finding uses; 025, previews; and tile maps that use sheets. Then milestone 8, which has to pack the data files.
+**Next:** 024, working with references: seeing and editing what an entry points at, and finding what uses it. Then blocks: lists of things whose kind decides their fields, such as the effects of a card. After that previews, and tile maps that use sheets. Then milestone 8, which has to pack the data files. Editing data inside data is not planned; see the decisions.
 
 Milestone 6, genre features, had five parts with a plan each:
 
@@ -98,7 +98,12 @@ What the code said about it, at plan 019. Plan 021 has built the files and moved
 - What the game writes to its error output counts as a warning in the log. That includes the built-in `println` and remarks by macOS.
 - With unsaved edits, ending the editor with a signal (`kill`) also asks first, so it does not stop until someone answers.
 - Undoing an edit to a table that cannot be read is refused, and so are all older steps until the file is repaired.
-- If a step had several edits to the scene and the game refused one, the editor would not take it back correctly. No step has several yet. Plan 024 needs it.
+- If a step had several edits to the scene and the game refused one, the editor would not take it back correctly. `scene.SetFields` is one edit for several fields, so no step needs that.
+- The sheet editor cannot zoom. A wide sheet is small in a narrow window.
+- After a change to a sheet's animations, sprites that name one that is gone show nothing, with a warning in the log.
+- Undoing the removal of an entity is refused if it lacked an image or a sheet.
+- `HasGame` is true for saved games of an older format. Loading one fails with a message in the log.
+- A warning about something that is not there comes once for each run of the game.
 - A text that starts with something cannot be made empty in the form: emptying the field takes the value out of the file. A word with a comma in a list can only be written in the file.
 - The title says "(unsaved)" next to the name of the scene, also when only data is unsaved.
 - In the menu of a cell, the first Escape closes the menu and the second leaves the cell.

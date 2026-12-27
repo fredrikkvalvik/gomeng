@@ -82,4 +82,16 @@ Frames of different sizes, and files of other programs (Aseprite, TexturePacker)
 
 ## Outcome
 
-In progress.
+Built, and waits for the owner's review.
+
+Steps 1 to 3, the engine and the games, were built by an agent in a worktree of its own, beside plan 022:
+
+- `cards` and `defense` look the same as before. `climb`, `quest` and `swarm` differ in when a step of the hero comes: `Play` gives the first frame its full time, where the old scripts carried over a part of a frame, and the hero of `quest` keeps its step when it turns. With only these two undone, a copy matched about 5,700 old pictures in each mode, apart from a few pixels that also differ between two runs of the same code.
+- A change is refused only if it causes something to be missing. Otherwise nothing about a panel without its image could be changed.
+- A map with tiles that are not in its image now warns on load too.
+
+Step 4, the sheet editor:
+
+- The animations are above the image, not beside it: side by side, both were too narrow.
+- Dragging over frames, undo, another frame size and the guide's exercise were tried in a real window. The menus of a `Sprite` are tried in tests only.
+- Another sheet and a cleared animation are one edit, `scene.SetFields`. Plan 024 can use it to rename an entry in a scene.

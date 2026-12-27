@@ -1231,6 +1231,17 @@ If a sprite has a sheet or an animation that is not there any more, you see noth
 
 Scripts can read sheets like all other [data](#data): `script.Data[script.Sheet]("goblin")`.
 
+### In the editor
+
+The editor shows the frames, so you do not have to count them. Open a game, for example with `mise run editor climb`, and click **sheets** in the list **Data** on the left. Then click a sheet.
+
+- Below the table is the image, with a border around each frame and its number. If the borders do not fit the picture, change `FrameSize`, `Offset` and `Gap` in the panel on the right.
+- Above the image are the animations of the sheet. Click one, and its frames are marked. It also plays next to the image.
+- Drag over frames in the image to choose those of the selected animation.
+- To change its name, its rate or anything else, double-click the cell.
+
+A `Sprite` in a scene has menus for its sheet and its animation.
+
 ### Try it: a hero that cheers
 
 The hero of `examples/climb` can stand, run, jump, fall and die. Here it learns to cheer. That needs no new picture: it changes between the frames of the jump and the fall.
@@ -1253,6 +1264,8 @@ The hero of `examples/climb` can stand, run, jump, fall and die. Here it learns 
 5. Keep holding C, change the rate from 6.0 to 20.0, and save.
 
 `show` is a function of this game. It is in `effects.go`, and calls `Play` as above.
+
+You can do step 2 in the editor too: select the sheet `hero`, press the plus next to **Animations**, name the new one `cheer`, drag over the frames 6 and 7, and set its **Rate** to `6`. Then save with Cmd+S.
 
 To draw frames of your own, add them at the right end of `assets/hero.png`, 16 pixels wide each. The first new one is frame 9.
 
