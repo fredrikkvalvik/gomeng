@@ -10,7 +10,9 @@
 
 [Plan 020](plans/020-sound.md) gives scripts sounds that they can change, loop, group and fade. It waits for the owner's review as well.
 
-**Next:** a plan for data types in the editor, see below. Then milestone 8, which has to pack their files.
+**Now building:** [plan 021](plans/021-data-for-games.md), data for games.
+
+**Next:** 022, table and form in the editor; 023, sprite sheets with named animations and a visual editor; 024, nested data and finding uses; 025, previews. Then milestone 8, which has to pack the data files.
 
 Milestone 6, genre features, had five parts with a plan each:
 
@@ -22,7 +24,7 @@ Milestone 6, genre features, had five parts with a plan each:
 
 **Wanted later in the scene panel:** zooming, handles for rotating and scaling, snapping to a grid, and an image picker. For tile maps: filling an area, and borders that choose their tiles.
 
-**Wanted later: data types and custom tools in the editor.** The owner's idea. It is not signed off, and needs its own plan, reviewed by a new agent, before any code. Most games have sets of things to design, such as cards, enemies, weapons and items. The owner wants to edit them in the editor, structured in one way, without building a tool for each game. A game goes only as far as it needs:
+**Wanted later: data types and custom tools in the editor.** The owner's idea. Plans 021 to 025 build levels 1 and 2. Level 3 is not signed off. Most games have sets of things to design, such as cards, enemies, weapons and items. The owner wants to edit them in the editor, structured in one way, without building a tool for each game. A game goes only as far as it needs:
 
 1. **Data type.** The game defines a Go struct, such as `Enemy`. The editor lists all of them and makes a form, with undo and saving. Scripts ask for one by name, such as "ogre".
 2. **Preview, optional.** The game says which template shows the data. It renders that off screen, with the same code as when playing, and the editor shows the picture next to the form.
