@@ -4,9 +4,9 @@
 
 [Plan 017](plans/017-menus-with-the-keyboard.md) adds windows that take the input, and menus with the keyboard. It is built too, and waits for the owner's review.
 
-**Now building:** [plan 018](plans/018-bars-cameras-and-small-gaps.md), bars, cameras and other small gaps.
+[Plan 018](plans/018-bars-cameras-and-small-gaps.md) lets scripts size panels, change the music, see what the camera shows, convert positions and cancel timers, and adds the package `camera`. It is built as well, and waits for the owner's review.
 
-**Next:** milestone 8.
+**Next:** a plan for milestone 8.
 
 Milestone 6, genre features, had five parts with a plan each:
 

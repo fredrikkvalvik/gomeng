@@ -404,6 +404,32 @@ func TestTowers(t *testing.T) {
 	d.fine()
 }
 
+func TestDropsWhereThePointerIs(t *testing.T) {
+	skipIfShort(t)
+	d := newDefender(t, "main", 2)
+	camera := d.Find("Camera")
+	camera.SetPosition(script.Vec2{X: camera.Position().X + 1, Y: camera.Position().Y})
+	require.True(t, d.drops(d.card("Archer"), 4, 5))
+	require.Len(t, d.All("Tower"), 1)
+	assert.Equal(t, center(5, 5), d.All("Tower")[0].Position())
+	d.fine()
+}
+
+func TestSecondRefusalStays(t *testing.T) {
+	skipIfShort(t)
+	d := newDefender(t, "main", 2)
+	d.drops(d.card("Archer"), 10, 2)
+	refusal := d.words("Hint")
+	d.wait(1.2)
+	d.drops(d.card("Archer"), 10, 2)
+	d.away()
+	d.wait(1)
+	assert.Equal(t, refusal, d.words("Hint"), "3 seconds after the first, but not after the second")
+	d.wait(1.5)
+	assert.NotEqual(t, refusal, d.words("Hint"))
+	d.fine()
+}
+
 func TestFireball(t *testing.T) {
 	skipIfShort(t)
 	d := newDefender(t, "main", 2)

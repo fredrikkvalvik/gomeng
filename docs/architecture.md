@@ -18,6 +18,7 @@ How the code works now. The reasons are in [decisions.md](decisions.md).
 | `engine/editorlink` | The game's side of the connection to the editor | `api`, `scene`, `protocol` |
 | `engine` | What a game's `main` imports: window, loop, images, drawing, text, layout, the camera, the mouse, sound, saved games, pictures for the editor | all of the above, Ebitengine |
 | `engine/gametest` | Plays a game from a Go test, without a window | `engine`, `engine/script`, Ebitengine |
+| `packages/camera` | Where a camera goes: following, staying in an area, whole pixels | `engine/script` |
 | `packages/collision` | What touches what, who is near, and moving with walls | `engine/script` |
 | `editor/session` | The editor without its window: runs the game, holds the scene | `api`, `value`, `scene`, `filewatch`, `protocol` |
 | `editor/ui` | The editor's window | `editor/session`, `api`, `value`, `scene`, `protocol`, FluidUI |
@@ -60,6 +61,7 @@ The engine sends messages too, with `Manager.Post`. Their types are in `engine/a
 Both are in `script/time.go` and belong to one script instance. `Host.Update` moves them on, right after the script's own `Update`, so they stand still whenever the script does.
 
 - A timer puts its message in the queue, for that one script. `After` refuses a message that the script does not handle, or that is not plain data.
+- `Cancel` takes messages out of the timers, out of the queue and out of the round that is being delivered. `delivery.timer` marks those that came from a timer, so it never takes one that somebody sent.
 - An animation is a function, so the engine need not know what it changes.
 - Timers are in the `api.Snapshot`, with the name of the message's type. The new host finds the type among those that the script handles.
 - A function cannot move to another host. `Manager.Settle` therefore gives every animation its last call before a reload and in `game.Save`. What those start is ended too, but only once for each name.
@@ -124,6 +126,8 @@ There are three kinds of places. The scene's own; the *game's screen*, `Config.W
 
 Positions are in units, and `Config.UnitPixels` says how many pixels one is. Sizes in components are in pixels, as those of images are, and so are `visual`, `box` and `Areas`. Only `lens` in `camera.go` knows both: `lens.of` is for positions, and `lens.look` for what an entity looks like. Two more places convert, with `game.unit`: `arranger.put`, which sets positions, and `scriptMap`, which scripts ask about cells. What is `Fixed` is placed in pixels of the game's screen.
 
+For scripts, `game.view` says what the camera shows, and `game.convert` goes from the positions of one entity to those of another, by way of the screen. `game.siblings` is the matrix that both the mouse and `convert` use: from positions next to an entity to the screen.
+
 `Layout` asks for as many pixels as the window has on the display, and `Draw` fits the game's screen into them. A `Text` is drawn with letters of the size they end up with, so it is sharp at any zoom.
 
 With `Config.PixelArt`, `game.render` first draws the screen into `canvas`, which has exactly the game's size, and enlarges that. `fit` then only picks whole numbers, for the window and the editor's pictures, and `Picture.Whole` tells the editor to do the same. `snap` puts everything on whole pixels. The default font is then a `pixelFont`, whose sizes are multiples of the fonts in `engine/pixelfont`.
@@ -138,7 +142,7 @@ An area is a rectangle, so a click on a transparent corner of an image counts to
 - `engine/pathfind` is compiled in both modes. It turns the rules into a cost for each cell once, and then searches. 100 paths on a 40 × 23 map take 1.9 ms (`BenchmarkPaths100`).
 - A `PaintTiles` edit has only the cells it changes, so painting does not undo what scripts did elsewhere.
 
-`Sprite` is in `engine/api`, because scripts read and change it as a whole. `game.playSprites` moves its frames on with the speed that the entity's scripts have.
+`Sprite`, `Panel` and `Music` are in `engine/api`, because scripts read and change them as a whole. A script gets a copy, and the setter in `context.go` checks it before it counts. `game.playSprites` moves its frames on with the speed that the entity's scripts have.
 
 ## Saved games
 
@@ -154,9 +158,10 @@ Panels and buttons are entities like any other. Nothing but the parts below know
 
 - `game.arrange` in `layout.go` works out what every `Stack` and `Anchor` does, and writes it to the positions of the entities. Drawing, clicking, scripts and outlines then need no special case. It runs before drawing and pointing and at the end of a step, but does nothing unless `game.arranged` is false. Whatever changes how large an entity is, or if it is there, must set that to false: edits, new and removed entities, and the setters in `context.go`.
 - It then does all of the layout again. 300 entities, with finding what is under the pointer, take 0.24 ms (`BenchmarkUI300`).
+- Positions are rounded in `arranger.put`, to whole pixels from the corner of the parent. Its middle is between two pixels if its size is odd.
 - `Entity.PlacedBy` says if a position is decided by one of these two. An edit or a script that moves such an entity is refused.
 - The size of an entity in a layout is what its own components cover, without its children. A `Stack` counts, so stacks work inside each other.
-- `frame.go`: a `frameVisual` draws an image in nine parts. A plain color with a border is such an image too, of 3 by 3 pixels.
+- `frame.go`: a `frameVisual` draws an image in nine parts. A plain color with a border is such an image too, of 3 by 3 pixels. These are kept, up to `mostPlainFrames`, because scripts can now ask for any color.
 - `buttonVisual` picks the look of a button from `game.pointer` and `game.focus`, so nothing about it is stored. A selected button without an image for that gets an outline, `frameVisual.mark`. `game.press` sends `Pressed` to the closest entity upwards with a script that handles it.
 - `game.theme` finds the closest `Theme` that says what is asked for: upwards along the parents, then in the global scene.
 

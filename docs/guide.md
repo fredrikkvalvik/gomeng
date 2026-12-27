@@ -315,6 +315,40 @@ Without a camera, you see the scene from its top left corner. If an entity has a
 
 Cards and buttons should stay put when the camera moves. For that, give them the component `Fixed`. It also counts for everything that has them as a parent. Positions then start at the top left corner of the screen, and are in its pixels.
 
+A script can move the camera like any other entity. `ctx.View()` says what it shows: `Center` and `Size` are in units, and `Pixel` is how large one pixel of the screen is.
+
+The package `camera`, in `packages/camera`, has the usual calculations. Like the package for [collisions](#walls-and-collisions), it is ordinary Go code that you can use or leave out.
+
+| Function | What it returns |
+|---|---|
+| `Follow(from, to, haste, dt)` | A place on the way to another: far away it goes fast, and close by slowly |
+| `Keep(at, view, area)` | The closest place from which nothing outside of the area can be seen |
+| `AreaOf(tiles)` | The area of a [map](#maps) |
+| `Snap(at, view)` | The closest place on a whole pixel, so that pixel art does not tremble |
+
+In `cards`, `map.go` moves the camera when you drag the map, and keeps it on the map:
+
+```go
+eye.SetPosition(camera.Keep(at, ctx.View(), camera.AreaOf(tiles)))
+```
+
+For a camera that follows somebody, see `follow.go` in `examples/climb`. Two things matter there:
+
+- The camera comes after the hero in the list of entities. Scripts update in that order, so it follows where the hero is now.
+- The script keeps the exact place in a field of its own, and calls `Snap` only for `SetPosition`. `Follow` goes on from the exact place. Otherwise its smallest steps would be rounded away.
+
+### From one place to another
+
+The position of an entity counts from its parent, or from the corner of the screen if it is `Fixed`. To compare two that do not count from the same place, let the engine convert one:
+
+```go
+at, ok := ctx.Convert(dragged.Position, ctx.ID(), marker.ID())
+```
+
+This takes a position as the script's own entity has it, and returns it as `marker` would have it. If you give `at` to `marker.SetPosition`, the marker is where the pointer is. In `examples/defense`, a card is `Fixed` and the towers are on the map, so this is how a card finds out where it was dropped.
+
+`ok` is false if there is no answer, for example because one of the two entities is gone.
+
 ### Reacting to the mouse
 
 An entity reacts to the mouse if it has an `Area` component. Leave its `Size` at 0 and 0, and it is as large as what the entity shows.
@@ -489,6 +523,8 @@ Here, `open` is a function of the game itself, in `effects.go`. It calls `ctx.Se
 
 To work on a hidden window in the editor, switch `Hidden` off for a while.
 
+A script reads its entity's panel with `ctx.Panel()`, which returns a copy. Change the copy, and hand it to `ctx.SetPanel`. The size of a panel that is as large as its stack reads as 0 and 0.
+
 ### Using a menu with the keyboard
 
 Add a `Menu` component to an entity, and the player can use all buttons below it with the keyboard, without any code:
@@ -551,6 +587,51 @@ Play again, and go through the menu with the arrow keys.
 
 To give all buttons another look, open `global.toml`, select **Look**, and set `ButtonImage` to `assets/panel.png`. Save it, and go back to `menu.toml`.
 
+### Try it: a health bar
+
+A health bar is two panels: a dark one, and a red one in it that gets shorter.
+
+1. Create `examples/cards/scripts/health.go`:
+
+```go
+package scripts
+
+import "github.com/fredrikkvalvik/gomeng/engine/script"
+
+func init() {
+	script.Register(func() script.Script { return &Health{Now: 10, Most: 10, Width: 60} })
+}
+
+// Health shows how much health is left. A click takes some away.
+type Health struct {
+	Now, Most int
+	Width     float64 // of the red part when nothing is missing, in pixels
+}
+
+func (h *Health) ScriptName() string { return "Health" }
+
+func (h *Health) Handlers() []script.Handler { return []script.Handler{script.On(h.Hurt)} }
+
+func (h *Health) Update(ctx script.Context, dt float64) {}
+
+func (h *Health) Hurt(ctx script.Context, clicked script.Clicked) {
+	h.Now = max(h.Now-1, 0)
+	if fill, ok := ctx.Child("Fill"); ok {
+		panel := fill.Panel()
+		panel.Size.X = h.Width * float64(h.Now) / float64(h.Most)
+		fill.SetPanel(panel)
+	}
+}
+```
+
+2. In the editor, press **Stop** if the game is playing, and open `main.toml`. Add an entity, and call it `Health bar`. Set its `Position` to 160 and 40, and its `Layer` to 10.
+3. Add the components **Panel**, **Area**, **Fixed** and **Script: Health**. Set the `Size` of the panel to 62 and 8, and its `Color` to `#181425`.
+4. Right-click **Health bar** in the list and choose **Add Child**. Call the new entity `Fill`.
+5. Add the components **Panel** and **Anchor** to it. Set the `Size` of the panel to 60 and 6, and its `Color` to `#e43b44`. Set the `Side` of the anchor to `left`, and its `Offset` to 1 and 0.
+6. Press **Play**, and click the bar in the game's window. It empties towards the left, because the anchor keeps the left side in its place.
+
+In a real game, something else takes the health away, and tells the bar with a [message](#sending-messages). To use an image, set it on the panel: its borders stay sharp at any width.
+
 ## Time
 
 Things in a game take time: a card glides to its place, a tower reloads, a window fades in. All of this is in the examples `cards` and `waves`.
@@ -571,6 +652,13 @@ func (t *Tower) Load(ctx script.Context, loaded Loaded) { t.loading = false }
 ```
 
 The method must be in the script's `Handlers`.
+
+`ctx.Cancel(Loaded{})` forgets all messages of that type that the script is waiting for. That is useful when something starts over. In `examples/defense`, a line of text says for a few seconds why a card cannot be played. If another reason comes in the meantime, that one should stay for its full time:
+
+```go
+ctx.Cancel(HintOver{})
+ctx.After(h.Seconds, HintOver{})
+```
 
 ### Changing something bit by bit
 
@@ -664,6 +752,14 @@ ctx.Play("assets/shot.wav")
 When many things happen at once, the engine leaves out some of the same sounds, so that they do not become noise.
 
 **Music** is a component. Its `File` plays over and over while the scene runs, as loud as `Volume` says, from 0 to 1. If the next scene has the same music, it plays on; otherwise one fades into the other. In `cards`, it is in the global scene, so all scenes have it.
+
+A script changes the music of its entity with `SetMusic`, and the old fades into the new. An empty `File` ends it:
+
+```go
+ctx.SetMusic(script.Music{File: "assets/music-cave.wav", Volume: 0.6})
+```
+
+Only one music plays at a time: the first in the current scene, or else the first in the global scene. In `examples/quest`, one entity in the global scene plays the music of every place.
 
 **Buttons** get their sound from `ButtonSound` in the `Theme`, so all of them click without a script.
 
@@ -771,7 +867,7 @@ A **shape** says how much room something takes up. `collision.Size(1, 2)` is a b
 | `Move(walls, box, from, by)` | Where a box ends up when it moves, and which of its sides hit a wall |
 | `InTiles(tiles, box, at, "water")` | If a box is in a tile of a group |
 
-Positions must be seen from the same place. Those of two children of the same entity are.
+Positions must be seen from the same place. Those of two children of the same entity are. For others, there is [`ctx.Convert`](#from-one-place-to-another).
 
 ### Try it: a walker
 
