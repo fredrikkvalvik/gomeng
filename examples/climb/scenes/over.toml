@@ -1,0 +1,175 @@
+format = 1
+
+[[entity]]
+id = "skycav"
+name = "Sky"
+position = [160.0, 90.0]
+
+[[entity.component]]
+type = "Sprite"
+image = "assets/sky-cave.png"
+frameSize = [0.0, 0.0]
+first = 0
+frame = 0
+frames = 0
+rate = 0.0
+once = false
+
+[[entity]]
+id = "hilcav"
+name = "Hills"
+position = [320.0, 140.0]
+
+[[entity.component]]
+type = "Sprite"
+image = "assets/hills-cave.png"
+frameSize = [0.0, 0.0]
+first = 0
+frame = 0
+frames = 0
+rate = 0.0
+once = false
+
+[[entity]]
+id = "res3x9"
+name = "Results"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Anchor"
+side = "center"
+offset = [0.0, 0.0]
+
+[[entity.component]]
+type = "Panel"
+size = [0.0, 0.0]
+image = ""
+edge = 0
+color = ""
+border = ""
+
+[[entity.component]]
+type = "Stack"
+direction = "column"
+gap = 4.0
+padding = 10.0
+align = "center"
+
+[[entity.component]]
+type = "Script"
+name = "ClimbResults"
+fields = { Won = false }
+
+[[entity]]
+id = "ttl3x9"
+name = "Title"
+parent = "res3x9"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Text"
+text = "Game over"
+size = 20.0
+color = "#e43b44"
+align = "center"
+font = ""
+width = 0.0
+
+[[entity]]
+id = "tim3x9"
+name = "Time"
+parent = "res3x9"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Text"
+text = "Time"
+size = 0.0
+color = ""
+align = "center"
+font = ""
+width = 0.0
+
+[[entity]]
+id = "coi3x9"
+name = "Coins"
+parent = "res3x9"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Text"
+text = "Coins"
+size = 0.0
+color = ""
+align = "center"
+font = ""
+width = 0.0
+
+[[entity]]
+id = "dea3x9"
+name = "Deaths"
+parent = "res3x9"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Text"
+text = "Deaths"
+size = 0.0
+color = ""
+align = "center"
+font = ""
+width = 0.0
+
+[[entity]]
+id = "ply3x9"
+name = "Play again"
+parent = "res3x9"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Button"
+size = [80.0, 16.0]
+image = ""
+pointed = ""
+held = ""
+off = ""
+edge = 0
+color = ""
+border = ""
+disabled = false
+
+[[entity.component]]
+type = "Text"
+text = "Play again"
+size = 0.0
+color = ""
+align = "center"
+font = ""
+width = 0.0
+
+[[entity]]
+id = "mnu3x9"
+name = "Main menu"
+parent = "res3x9"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Button"
+size = [80.0, 16.0]
+image = ""
+pointed = ""
+held = ""
+off = ""
+edge = 0
+color = ""
+border = ""
+disabled = false
+
+[[entity.component]]
+type = "Text"
+text = "Main menu"
+size = 0.0
+color = ""
+align = "center"
+font = ""
+width = 0.0

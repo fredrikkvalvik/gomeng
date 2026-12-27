@@ -1,0 +1,263 @@
+format = 1
+
+[[entity]]
+id = "skyday"
+name = "Sky"
+position = [160.0, 90.0]
+
+[[entity.component]]
+type = "Sprite"
+image = "assets/sky-day.png"
+frameSize = [0.0, 0.0]
+first = 0
+frame = 0
+frames = 0
+rate = 0.0
+once = false
+
+[[entity]]
+id = "hilday"
+name = "Hills"
+position = [320.0, 140.0]
+
+[[entity.component]]
+type = "Sprite"
+image = "assets/hills-day.png"
+frameSize = [0.0, 0.0]
+first = 0
+frame = 0
+frames = 0
+rate = 0.0
+once = false
+
+[[entity]]
+id = "mnu4c1"
+name = "Main menu"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Anchor"
+side = "center"
+offset = [0.0, 0.0]
+
+[[entity.component]]
+type = "Panel"
+size = [0.0, 0.0]
+image = ""
+edge = 0
+color = ""
+border = ""
+
+[[entity.component]]
+type = "Stack"
+direction = "column"
+gap = 4.0
+padding = 10.0
+align = "center"
+
+[[entity.component]]
+type = "Script"
+name = "ClimbMainMenu"
+
+[[entity]]
+id = "ttl4c1"
+name = "Title"
+parent = "mnu4c1"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Text"
+text = "Climb"
+size = 20.0
+color = "#fee761"
+align = "center"
+font = ""
+width = 0.0
+
+[[entity]]
+id = "cnt4c1"
+name = "Continue"
+parent = "mnu4c1"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Button"
+size = [80.0, 16.0]
+image = ""
+pointed = ""
+held = ""
+off = ""
+edge = 0
+color = ""
+border = ""
+disabled = false
+
+[[entity.component]]
+type = "Text"
+text = "Continue"
+size = 0.0
+color = ""
+align = "center"
+font = ""
+width = 0.0
+
+[[entity]]
+id = "ply4c1"
+name = "Play"
+parent = "mnu4c1"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Button"
+size = [80.0, 16.0]
+image = ""
+pointed = ""
+held = ""
+off = ""
+edge = 0
+color = ""
+border = ""
+disabled = false
+
+[[entity.component]]
+type = "Text"
+text = "Play"
+size = 0.0
+color = ""
+align = "center"
+font = ""
+width = 0.0
+
+[[entity]]
+id = "hlp4c1"
+name = "How to play"
+parent = "mnu4c1"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Button"
+size = [80.0, 16.0]
+image = ""
+pointed = ""
+held = ""
+off = ""
+edge = 0
+color = ""
+border = ""
+disabled = false
+
+[[entity.component]]
+type = "Text"
+text = "How to play"
+size = 0.0
+color = ""
+align = "center"
+font = ""
+width = 0.0
+
+[[entity]]
+id = "bst4c1"
+name = "Best"
+parent = "mnu4c1"
+position = [0.0, 0.0]
+hidden = true
+
+[[entity.component]]
+type = "Text"
+text = "Best time: 0:00"
+size = 0.0
+color = "#8b9bb4"
+align = "center"
+font = ""
+width = 0.0
+
+[[entity]]
+id = "hps7m3"
+name = "Help"
+position = [0.0, 0.0]
+layer = 10
+hidden = true
+
+[[entity.component]]
+type = "Anchor"
+side = "center"
+offset = [0.0, 0.0]
+
+[[entity.component]]
+type = "Panel"
+size = [320.0, 180.0]
+image = ""
+edge = 0
+color = "#181425c0"
+border = ""
+
+[[entity.component]]
+type = "Area"
+size = [0.0, 0.0]
+
+[[entity.component]]
+type = "Script"
+name = "ClimbHelp"
+
+[[entity]]
+id = "hpw7m3"
+name = "Window"
+parent = "hps7m3"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Panel"
+size = [0.0, 0.0]
+image = ""
+edge = 0
+color = ""
+border = ""
+
+[[entity.component]]
+type = "Stack"
+direction = "column"
+gap = 8.0
+padding = 10.0
+align = "center"
+
+[[entity]]
+id = "hpt7m3"
+name = "Words"
+parent = "hpw7m3"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Text"
+text = "Run with the arrow keys, or A and D. Jump with Space, Up or W: hold it to jump higher. Jump on goblins, but never touch an urchin. 25 coins give a life. Escape pauses."
+size = 0.0
+color = ""
+align = "left"
+font = ""
+width = 200.0
+
+[[entity]]
+id = "hpb7m3"
+name = "Got it"
+parent = "hpw7m3"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Button"
+size = [60.0, 16.0]
+image = ""
+pointed = ""
+held = ""
+off = ""
+edge = 0
+color = ""
+border = ""
+disabled = false
+
+[[entity.component]]
+type = "Text"
+text = "Got it"
+size = 0.0
+color = ""
+align = "center"
+font = ""
+width = 0.0
