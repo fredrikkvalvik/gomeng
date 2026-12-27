@@ -212,14 +212,16 @@ func TestARealBoss(t *testing.T) {
 	session.Select(find(view, "Enemy"))
 	wait("its values", func(v View) bool { return v.Selected != nil })
 	wait("the star", func(v View) bool { return v.Elsewhere == "won.toml" })
-	view = wait("the coins", func(v View) bool {
-		coins := 0
-		for _, e := range v.Entities {
-			if e.Name == "Coin" && e.Made && e.Scene == "won.toml" {
-				coins++
-			}
+	view = v.view()
+	for _, e := range view.Entities {
+		if e.Name == "Purse" && e.Scene == "won.toml" {
+			session.Select(e.ID)
 		}
-		return coins == 5
+	}
+	wait("the gold", func(v View) bool {
+		return v.Selected != nil && slices.ContainsFunc(v.Selected.Components, func(c protocol.ComponentState) bool {
+			return slices.ContainsFunc(c.Fields, func(f api.Field) bool { return f.Value.String == "Gold: 5" })
+		})
 	})
 	assert.Equal(t, edited, view.Entities[:3], "the edited scene stays in view")
 	session.Stop()

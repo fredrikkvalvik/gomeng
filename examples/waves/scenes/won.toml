@@ -17,7 +17,15 @@ fields = { Seconds = 3.0 }
 [[entity]]
 id = "prs8h4"
 name = "Purse"
-position = [92.0, 450.0]
+position = [20.0, 450.0]
+
+[[entity.component]]
+type = "Text"
+text = "Gold"
+size = 26.0
+color = "#f5be3c"
+align = "left"
+font = ""
 
 [[entity.component]]
 type = "Script"

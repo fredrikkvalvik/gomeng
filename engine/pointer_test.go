@@ -46,7 +46,7 @@ func (h *hand) releases(x, y float64) {
 	h.moves(x, y)
 }
 
-// heard returns what a Card has written down since the last time.
+// heard returns what a Feeler has written down since the last time.
 func (h *hand) heard(id string) (lines []string) {
 	h.t.Helper()
 	for _, v := range field(h.t, h.g, h.g.Entity(id), "Heard").List {
@@ -70,7 +70,7 @@ func newHand(t *testing.T, entities ...scene.EntityData) *hand {
 }
 
 func TestHoverAndClick(t *testing.T) {
-	h := newHand(t, touchable("a", "Card", 50, 50), touchable("b", "Card", 65, 50))
+	h := newHand(t, touchable("a", "Feeler", 50, 50), touchable("b", "Feeler", 65, 50))
 	h.moves(45, 50)
 	h.moves(46, 50)
 	assert.Equal(t, []string{"entered {45 50}"}, h.heard("a"))
@@ -131,7 +131,7 @@ func TestAButtonIsNotDragged(t *testing.T) {
 func TestDragAndDrop(t *testing.T) {
 	child := touchable("child", "Button", 5, 0)
 	child.Parent = "a"
-	h := newHand(t, touchable("field", "Card", 100, 50), touchable("a", "Card", 50, 50), child)
+	h := newHand(t, touchable("field", "Feeler", 100, 50), touchable("a", "Feeler", 50, 50), child)
 	h.presses(42, 50)
 	h.heard("a")
 	h.moves(48, 50)
@@ -149,7 +149,7 @@ func TestDragAndDrop(t *testing.T) {
 
 func TestAnEntityDisappearsDuringADrag(t *testing.T) {
 	logs := logged(t)
-	h := newHand(t, touchable("field", "Card", 100, 50), touchable("a", "Card", 50, 50))
+	h := newHand(t, touchable("field", "Feeler", 100, 50), touchable("a", "Feeler", 50, 50))
 	h.presses(50, 50)
 	h.moves(60, 50)
 	h.g.destroy("a")
@@ -169,13 +169,13 @@ func TestPointerThroughACamera(t *testing.T) {
 		{Type: "Camera", Fields: []api.Field{{Name: "Zoom", Value: api.Value{Kind: api.KindFloat, Float: 2}}}},
 	}}
 	camera.Transform.Position = api.Vec2{X: 1000, Y: 500}
-	fixed := touchable("fixed", "Card", 20, 20)
+	fixed := touchable("fixed", "Feeler", 20, 20)
 	fixed.Components = append(fixed.Components, scene.ComponentData{Type: "Fixed"})
 	turned := touchable("turned", "Counter", 1000, 500)
 	turned.Transform.Rotation = 90
-	inside := touchable("inside", "Card", 30, 0) // below the middle of the screen
+	inside := touchable("inside", "Feeler", 30, 0) // below the middle of the screen
 	inside.Parent = "turned"
-	h := newHand(t, camera, touchable("world", "Card", 1030, 500), fixed, turned, inside)
+	h := newHand(t, camera, touchable("world", "Feeler", 1030, 500), fixed, turned, inside)
 	h.moves(160, 50) // the middle of the screen is at 100, 50
 	assert.Equal(t, []string{"entered {1030 500}"}, h.heard("world"))
 	h.presses(160, 50)

@@ -1,0 +1,233 @@
+format = 1
+
+[[entity]]
+id = "rls3k8"
+name = "Rules"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Script"
+name = "Rules"
+
+[[entity]]
+id = "cam6t2"
+name = "Camera"
+position = [640.0, 480.0]
+
+[[entity.component]]
+type = "Camera"
+zoom = 1.0
+
+[[entity]]
+id = "map9w4"
+name = "Map"
+position = [640.0, 480.0]
+
+[[entity.component]]
+type = "Sprite"
+image = "assets/map.png"
+
+[[entity.component]]
+type = "Area"
+size = [0.0, 0.0]
+
+[[entity.component]]
+type = "Script"
+name = "Map"
+
+[[entity]]
+id = "fld2a7"
+name = "Field"
+parent = "map9w4"
+position = [-190.0, -110.0]
+
+[[entity.component]]
+type = "Sprite"
+image = "assets/field.png"
+
+[[entity.component]]
+type = "Area"
+size = [0.0, 0.0]
+
+[[entity.component]]
+type = "Script"
+name = "Field"
+
+[[entity]]
+id = "nam2a7"
+name = "Name"
+parent = "fld2a7"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Text"
+text = "Free"
+size = 20.0
+color = "#ffffffa0"
+align = "center"
+font = ""
+
+[[entity]]
+id = "fld5c3"
+name = "Field"
+parent = "map9w4"
+position = [0.0, -130.0]
+
+[[entity.component]]
+type = "Sprite"
+image = "assets/field.png"
+
+[[entity.component]]
+type = "Area"
+size = [0.0, 0.0]
+
+[[entity.component]]
+type = "Script"
+name = "Field"
+
+[[entity]]
+id = "nam5c3"
+name = "Name"
+parent = "fld5c3"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Text"
+text = "Free"
+size = 20.0
+color = "#ffffffa0"
+align = "center"
+font = ""
+
+[[entity]]
+id = "fld8h6"
+name = "Field"
+parent = "map9w4"
+position = [190.0, -90.0]
+
+[[entity.component]]
+type = "Sprite"
+image = "assets/field.png"
+
+[[entity.component]]
+type = "Area"
+size = [0.0, 0.0]
+
+[[entity.component]]
+type = "Script"
+name = "Field"
+
+[[entity]]
+id = "nam8h6"
+name = "Name"
+parent = "fld8h6"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Text"
+text = "Free"
+size = 20.0
+color = "#ffffffa0"
+align = "center"
+font = ""
+
+[[entity]]
+id = "fld4m9"
+name = "Field"
+parent = "map9w4"
+position = [420.0, 60.0]
+
+[[entity.component]]
+type = "Sprite"
+image = "assets/field.png"
+
+[[entity.component]]
+type = "Area"
+size = [0.0, 0.0]
+
+[[entity.component]]
+type = "Script"
+name = "Field"
+
+[[entity]]
+id = "nam4m9"
+name = "Name"
+parent = "fld4m9"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Text"
+text = "Free"
+size = 20.0
+color = "#ffffffa0"
+align = "center"
+font = ""
+
+[[entity]]
+id = "hnd7p5"
+name = "Hand"
+position = [300.0, 440.0]
+layer = 10
+
+[[entity.component]]
+type = "Fixed"
+
+[[entity.component]]
+type = "Script"
+name = "Hand"
+
+[[entity]]
+id = "eng4r8"
+name = "Energy"
+position = [16.0, 28.0]
+layer = 10
+
+[[entity.component]]
+type = "Text"
+text = "Energy"
+size = 26.0
+color = "#ffe9a0"
+align = "left"
+font = ""
+
+[[entity.component]]
+type = "Fixed"
+
+[[entity.component]]
+type = "Script"
+name = "Energy"
+
+[[entity]]
+id = "end6j3"
+name = "End turn"
+position = [572.0, 30.0]
+layer = 10
+
+[[entity.component]]
+type = "Sprite"
+image = "assets/button.png"
+
+[[entity.component]]
+type = "Area"
+size = [0.0, 0.0]
+
+[[entity.component]]
+type = "Fixed"
+
+[[entity.component]]
+type = "Script"
+name = "EndTurn"
+
+[[entity]]
+id = "lbl6j3"
+name = "Label"
+parent = "end6j3"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Text"
+text = "End turn"
+size = 20.0
+color = "#ffffff"
+align = "center"
+font = ""

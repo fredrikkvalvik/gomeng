@@ -12,7 +12,7 @@ func Host() *script.Host { return script.NewHost() }
 func init() {
 	script.Register(func() script.Script { return &Doer{} })
 	script.Register(func() script.Script { return &Counter{} })
-	script.Register(func() script.Script { return &Card{} })
+	script.Register(func() script.Script { return &Feeler{} })
 	script.Register(func() script.Script { return &Button{} })
 }
 

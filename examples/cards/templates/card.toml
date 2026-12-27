@@ -1,0 +1,46 @@
+format = 1
+
+[[entity]]
+id = "crd5w8"
+name = "Card"
+position = [320.0, 240.0]
+
+[[entity.component]]
+type = "Sprite"
+image = "assets/card.png"
+
+[[entity.component]]
+type = "Area"
+size = [0.0, 0.0]
+
+[[entity.component]]
+type = "Script"
+name = "Card"
+
+[[entity]]
+id = "nme5w8"
+name = "Name"
+parent = "crd5w8"
+position = [0.0, -26.0]
+
+[[entity.component]]
+type = "Text"
+text = "Card"
+size = 18.0
+color = "#4a3826"
+align = "center"
+font = ""
+
+[[entity]]
+id = "cst5w8"
+name = "Cost"
+parent = "crd5w8"
+position = [-30.0, -50.0]
+
+[[entity.component]]
+type = "Text"
+text = "0"
+size = 20.0
+color = "#ffffff"
+align = "center"
+font = ""
