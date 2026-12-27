@@ -26,7 +26,7 @@ type choiceState struct {
 func (c *Choice) ScriptName() string { return "Choice" }
 
 func (c *Choice) Handlers() []script.Handler {
-	return []script.Handler{script.On(c.Begin), script.On(c.Open), script.On(c.Press)}
+	return []script.Handler{script.On(c.Begin), script.On(c.Open), script.On(c.Press), script.On(c.Type)}
 }
 
 func (c *Choice) Update(ctx script.Context, dt float64) {}
@@ -61,6 +61,14 @@ func (c *Choice) Press(ctx script.Context, pressed script.Pressed) {
 	c.state.Offers = nil
 	ctx.SetHidden(true)
 	ctx.Announce(CardChosen{Name: chosen})
+}
+
+// Type lets the player pause here too. While the window is hidden, PauseMenu gets
+// the key itself.
+func (c *Choice) Type(ctx script.Context, pressed script.KeyPressed) {
+	if pressed.Key == script.KeyEscape && !ctx.Hidden() {
+		ctx.Announce(PauseAsked{})
+	}
 }
 
 func (c *Choice) SaveState() ([]byte, error) { return script.Encode(c.state) }

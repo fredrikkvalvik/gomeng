@@ -10,15 +10,12 @@ func init() {
 // entity is Realtime, or it could not fade in.
 type PauseMenu struct{ state pauseState }
 
-type pauseState struct {
-	Speed float64 // what it was before the pause
-	Over  bool    // the run has ended, and there is nothing to pause
-}
+type pauseState struct{ Speed float64 } // what it was before the pause
 
 func (p *PauseMenu) ScriptName() string { return "PauseMenu" }
 
 func (p *PauseMenu) Handlers() []script.Handler {
-	return []script.Handler{script.On(p.Open), script.On(p.Type), script.On(p.Press), script.On(p.End)}
+	return []script.Handler{script.On(p.Open), script.On(p.Type), script.On(p.Press)}
 }
 
 func (p *PauseMenu) Update(ctx script.Context, dt float64) {}
@@ -31,7 +28,7 @@ func (p *PauseMenu) Open(ctx script.Context, asked PauseAsked) {
 
 // Type opens and closes the menu with Escape.
 func (p *PauseMenu) Type(ctx script.Context, pressed script.KeyPressed) {
-	if pressed.Key != script.KeyEscape || p.state.Over {
+	if pressed.Key != script.KeyEscape {
 		return
 	}
 	if ctx.Hidden() {
@@ -47,8 +44,6 @@ func (p *PauseMenu) Press(ctx script.Context, pressed script.Pressed) {
 		ctx.Announce(LeaveAsked{})
 	}
 }
-
-func (p *PauseMenu) End(ctx script.Context, ended RunEnded) { p.state.Over = true }
 
 func (p *PauseMenu) close(ctx script.Context) {
 	ctx.SetSpeed(p.state.Speed)

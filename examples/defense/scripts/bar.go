@@ -54,8 +54,6 @@ func (b *Bar) Type(ctx script.Context, pressed script.KeyPressed) {
 
 func (b *Bar) changeSpeed(ctx script.Context) {
 	switch ctx.Speed() {
-	case 0:
-		return // the game is paused
 	case 1:
 		ctx.SetSpeed(b.Fast)
 	default:

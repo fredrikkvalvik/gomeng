@@ -41,6 +41,10 @@ padding = 10.0
 align = "center"
 
 [[entity.component]]
+type = "Menu"
+letters = false
+
+[[entity.component]]
 type = "Script"
 name = "MainMenu"
 
@@ -177,8 +181,11 @@ color = "#181425c0"
 border = ""
 
 [[entity.component]]
-type = "Area"
-size = [0.0, 0.0]
+type = "Window"
+
+[[entity.component]]
+type = "Menu"
+letters = false
 
 [[entity.component]]
 type = "Script"

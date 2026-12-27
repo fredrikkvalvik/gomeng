@@ -221,7 +221,10 @@ func TestIsWon(t *testing.T) {
 	assert.True(t, d.Shown("Help"))
 	d.Click("Got it")
 	d.Click("New game")
-	d.SetField(d.Find("Rules"), "Seed", 5)
+	assert.Equal(t, "main", d.Scene())
+	d.fine()
+
+	d = newDefender(t, "main", 5) // the same run every time
 	d.wait(1)
 	d.Click("Speed")
 	assert.Equal(t, "2x", d.words("Speed"))
@@ -437,9 +440,9 @@ func TestPauseAndSpeed(t *testing.T) {
 	assert.True(t, d.Shown("Pause menu"))
 	assert.Zero(t, walks())
 	d.Press("F")
-	d.Press("Space")
 	assert.Zero(t, walks())
-	d.Press("Escape")
+	assert.Equal(t, "Resume", d.Selected())
+	d.Press("Space")
 	assert.False(t, d.Shown("Pause menu"))
 	d.wait(0.1)
 	assert.Equal(t, 2., d.Speed(), "it is as fast as before")
@@ -534,6 +537,19 @@ func TestMovesToANewVersion(t *testing.T) {
 	assert.Equal(t, left, d.words("Hint"))
 	d.fight()
 	assert.True(t, d.Shown("Choice"))
+
+	// The next card with the keyboard, after a pause
+	d.wait(0.5)
+	d.Press("ArrowRight")
+	d.Press("ArrowRight")
+	assert.Equal(t, "3", d.Selected())
+	d.Press("Escape")
+	assert.True(t, d.Shown("Pause menu"))
+	assert.Equal(t, "Resume", d.Selected())
+	d.Press("Escape")
+	assert.False(t, d.Shown("Pause menu"))
+	d.Press("Enter")
+	assert.False(t, d.Shown("Choice"))
 	d.fine()
 }
 
