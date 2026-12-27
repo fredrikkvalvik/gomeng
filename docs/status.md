@@ -1,6 +1,6 @@
 # Status
 
-**Now:** visual editing is built and waits for the owner's review. See [plan 009](plans/009-visual-editing.md).
+**Now:** visual editing is done. See [plan 009](plans/009-visual-editing.md).
 
 **Next:** milestone 6, genre features. It needs a plan first. Switching scenes from a script and creating entities while playing come early, because most other features need them.
 

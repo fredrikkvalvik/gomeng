@@ -63,7 +63,7 @@ Zooming and panning, rotate and scale handles, grid snapping, tilemaps, an image
 
 ## Outcome
 
-Built 2026-12-27, waiting for the owner's review. Added after sign-off, from a question by the owner: every kind of component that can be seen gets one place in the engine that says how it is drawn and what area it covers. Drawing, clicking and the outline all use it. `Sprite` is the first.
+Built 2026-12-27. The owner: "it does work". Added after sign-off, from a question by the owner: every kind of component that can be seen gets one place in the engine that says how it is drawn and what area it covers. Drawing, clicking and the outline all use it. `Sprite` is the first.
 
 **Prototype, 2026-12-27, on an M1 Max.** Good enough by a wide margin. A hidden game drew a new picture for every drag, for 10 seconds:
 
