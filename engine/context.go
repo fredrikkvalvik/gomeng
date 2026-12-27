@@ -172,7 +172,7 @@ func (c scriptContext) Find(name string) (api.Entity, bool) {
 				continue
 			}
 			if found != nil {
-				c.game.warnOnce(fmt.Sprintf("a script looks for the one %q, but there are several", name), found)
+				c.game.warnOnce(fmt.Sprintf("a script looks for the one %q, but there are several", name), c.entity)
 				return c.game.forScripts(found)
 			}
 			found = e
@@ -182,10 +182,6 @@ func (c scriptContext) Find(name string) (api.Entity, bool) {
 		}
 	}
 	return c.game.forScripts(found)
-}
-
-func (c scriptContext) FindAll(name string) []api.Entity {
-	return c.game.all(func(e *scene.Entity) bool { return e.Name == name })
 }
 
 func (c scriptContext) Group(group string) []api.Entity {

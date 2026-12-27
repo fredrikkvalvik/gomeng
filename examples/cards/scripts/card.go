@@ -10,8 +10,8 @@ func init() {
 	script.Register(func() script.Script { return &Card{} })
 }
 
-// rise is how far a card comes up when the pointer is on it, in pixels. Its
-// lower edge is then at that of the screen.
+// rise is how far a card comes up when the pointer is on it. It is in pixels,
+// because the hand is Fixed. The lower edge is then at that of the screen.
 const rise = 14
 
 // Card can be dragged onto a field to play it.

@@ -4,6 +4,7 @@ format = 1
 id = "nmy3x5"
 name = "Enemy"
 position = [320.0, 240.0]
+groups = ["enemy"]
 
 [[entity.component]]
 type = "Sprite"

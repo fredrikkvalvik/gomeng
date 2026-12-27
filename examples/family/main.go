@@ -9,15 +9,16 @@ import (
 	"github.com/fredrikkvalvik/gomeng/examples/family/scripts"
 )
 
+var config = engine.Config{
+	Title:   "Family",
+	Width:   640,
+	Height:  480,
+	Scripts: scripts.Host(),
+	Scene:   "scenes/main.toml",
+}
+
 func main() {
-	err := engine.Run(engine.Config{
-		Title:   "Family",
-		Width:   640,
-		Height:  480,
-		Scripts: scripts.Host(),
-		Scene:   "scenes/main.toml",
-	})
-	if err != nil {
+	if err := engine.Run(config); err != nil {
 		log.Fatal(err)
 	}
 }

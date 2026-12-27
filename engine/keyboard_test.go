@@ -39,14 +39,6 @@ func TestKeyboard(t *testing.T) {
 	assert.Contains(t, logs.String(), `there is no key \"Left\"`)
 }
 
-func TestFindAll(t *testing.T) {
-	h := newHand(t, touchable("a", "Typist", 50, 50), touchable("b", "Feeler", 60, 50), touchable("c", "Feeler", 70, 50))
-	name := h.g.Entity("a").Name
-	h.g.Entity("b").Name, h.g.Entity("c").Name = name, "Other"
-	h.g.step(1. / 60)
-	assert.EqualValues(t, 1, field(t, h.g, h.g.Entity("a"), "Others").Int)
-}
-
 func TestGroups(t *testing.T) {
 	logs := logged(t)
 	h := newHand(t, touchable("a", "Typist", 50, 50), touchable("b", "Feeler", 60, 50), touchable("c", "Feeler", 70, 50))

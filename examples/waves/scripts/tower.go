@@ -3,10 +3,10 @@ package scripts
 import "github.com/fredrikkvalvik/gomeng/engine/script"
 
 func init() {
-	script.Register(func() script.Script { return &Tower{Aim: "Enemy", Pause: 0.4} })
+	script.Register(func() script.Script { return &Tower{Aim: "enemy", Pause: 0.4} })
 }
 
-// Tower shoots at the first entity with the name in Aim.
+// Tower shoots at the first entity in the group that Aim names.
 type Tower struct {
 	Aim   string
 	Pause float64 // seconds between shots
@@ -22,15 +22,15 @@ func (t *Tower) Update(ctx script.Context, dt float64) {
 	if t.loading {
 		return
 	}
-	enemy, ok := ctx.Find(t.Aim)
-	if !ok {
+	enemies := ctx.Group(t.Aim)
+	if len(enemies) == 0 {
 		return
 	}
 	t.loading = true
 	ctx.After(t.Pause, Loaded{})
 	ctx.Play("assets/shot.wav")
 	shot := ctx.Spawn("shot", ctx.Position())
-	ctx.Send(shot, Target{Entity: enemy.ID()})
+	ctx.Send(shot, Target{Entity: enemies[0].ID()})
 }
 
 func (t *Tower) Load(ctx script.Context, loaded Loaded) { t.loading = false }

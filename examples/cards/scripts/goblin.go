@@ -7,12 +7,12 @@ import (
 )
 
 func init() {
-	script.Register(func() script.Script { return &Goblin{Speed: 30} })
+	script.Register(func() script.Script { return &Goblin{Speed: 1.9} })
 }
 
 // Goblin walks to the end of the road.
 type Goblin struct {
-	Speed float64 // pixels per second
+	Speed float64 // units per second
 
 	state goblinState
 }

@@ -9,16 +9,17 @@ import (
 	"github.com/fredrikkvalvik/gomeng/examples/waves/scripts"
 )
 
+var config = engine.Config{
+	Title:   "Waves",
+	Width:   640,
+	Height:  480,
+	Scripts: scripts.Host(),
+	Scene:   "scenes/main.toml",
+	Global:  "scenes/global.toml",
+}
+
 func main() {
-	err := engine.Run(engine.Config{
-		Title:   "Waves",
-		Width:   640,
-		Height:  480,
-		Scripts: scripts.Host(),
-		Scene:   "scenes/main.toml",
-		Global:  "scenes/global.toml",
-	})
-	if err != nil {
+	if err := engine.Run(config); err != nil {
 		log.Fatal(err)
 	}
 }

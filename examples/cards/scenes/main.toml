@@ -16,7 +16,7 @@ name = "Saver"
 [[entity]]
 id = "cam6t2"
 name = "Camera"
-position = [320.0, 180.0]
+position = [20.0, 11.25]
 
 [[entity.component]]
 type = "Camera"
@@ -74,7 +74,7 @@ name = "Road"
 id = "fld2a7"
 name = "Field"
 parent = "map9w4"
-position = [216.0, 176.0]
+position = [13.5, 11.0]
 
 [[entity.component]]
 type = "Sprite"
@@ -113,7 +113,7 @@ width = 0.0
 id = "fld5c3"
 name = "Field"
 parent = "map9w4"
-position = [344.0, 144.0]
+position = [21.5, 9.0]
 
 [[entity.component]]
 type = "Sprite"
@@ -152,7 +152,7 @@ width = 0.0
 id = "fld8h6"
 name = "Field"
 parent = "map9w4"
-position = [440.0, 128.0]
+position = [27.5, 8.0]
 
 [[entity.component]]
 type = "Sprite"
@@ -191,7 +191,7 @@ width = 0.0
 id = "fld4m9"
 name = "Field"
 parent = "map9w4"
-position = [552.0, 160.0]
+position = [34.5, 10.0]
 
 [[entity.component]]
 type = "Sprite"

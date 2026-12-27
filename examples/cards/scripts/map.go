@@ -6,6 +6,12 @@ func init() {
 	script.Register(func() script.Script { return &Map{} })
 }
 
+// Half the size of the screen, in units. A tile is one unit.
+const (
+	halfWidth  = 10
+	halfHeight = 5.625
+)
+
 // Map moves the camera when the user drags it.
 type Map struct{}
 
@@ -23,11 +29,9 @@ func (m *Map) Pan(ctx script.Context, dragged script.Dragged) {
 		return
 	}
 	columns, rows := tiles.Size()
-	first, beyond := tiles.Center(script.Cell{}), tiles.Center(script.Cell{X: columns, Y: rows})
-	width, height := beyond.X-first.X, beyond.Y-first.Y
 	at := camera.Position()
 	camera.SetPosition(script.Vec2{
-		X: min(max(at.X-dragged.Move.X, 160), width-160), // half a screen from the edge
-		Y: min(max(at.Y-dragged.Move.Y, 90), height-90),
+		X: min(max(at.X-dragged.Move.X, halfWidth), float64(columns)-halfWidth),
+		Y: min(max(at.Y-dragged.Move.Y, halfHeight), float64(rows)-halfHeight),
 	})
 }

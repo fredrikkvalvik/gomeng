@@ -76,10 +76,8 @@ type Context interface {
 	// Find returns the entity with a name, or false if there is none. It is for
 	// what there is one of. If there are more, it returns the first and warns.
 	Find(name string) (Entity, bool)
-	// FindAll returns all entities with a name. Do not keep them: ask again in the
+	// Group returns all entities in a group. Do not keep them: ask again in the
 	// next update, or keep their IDs.
-	FindAll(name string) []Entity
-	// Group returns all entities in a group. Do not keep them, as with FindAll.
 	Group(group string) []Entity
 
 	// KeyHeld says if a key is down now.

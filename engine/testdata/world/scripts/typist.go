@@ -3,15 +3,14 @@ package scripts
 import "github.com/fredrikkvalvik/gomeng/engine/script"
 
 // Typist writes down which keys are pressed, and counts how often it sees Left
-// held. It also looks for others.
+// held. It also looks for a group.
 type Typist struct {
-	Heard  []string
-	Held   int
-	Others int // entities with its own name
-	Wrong  bool
-	Group  string // what to look for
-	Join   bool   // be in it, or else leave it
-	Found  int    // how many are in it, with itself
+	Heard []string
+	Held  int
+	Wrong bool
+	Group string // what to look for
+	Join  bool   // be in it, or else leave it
+	Found int    // how many are in it, with itself
 }
 
 func (y *Typist) ScriptName() string { return "Typist" }
@@ -40,11 +39,5 @@ func (y *Typist) Update(ctx script.Context, dt float64) {
 		}
 		y.Found = len(ctx.Group(y.Group))
 		ctx.Find("Twin")
-	}
-	y.Others = 0
-	for _, e := range ctx.FindAll(ctx.Name()) {
-		if e.ID() != ctx.ID() {
-			y.Others++
-		}
 	}
 }
