@@ -13,9 +13,10 @@ const (
 	entityDrag = "entity" // what is dragged, for FluidUI
 )
 
-// entityPane is the tree with its buttons.
+// entityPane is the tree with its buttons, and the scene they are about.
 func entityPane(m *model) fluidui.Element {
 	return fluidui.FlexColumn(
+		sceneMenu(m),
 		fluidui.FlexRow(
 			iconButton("add", "plus", "Add entity", m.addEntity).BindEnabled(m.hasScene),
 			iconButton("duplicate", "copy", "Duplicate", m.duplicate).BindEnabled(m.hasEntity),

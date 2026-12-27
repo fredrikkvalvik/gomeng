@@ -145,7 +145,22 @@ Open the editor with `mise run editor`, or go back to it if it is still open.
 
 If something goes wrong on the way, press Cmd+Z to go back a step.
 
+### Add a second scene
+
+Most games have more than one scene: a menu, a map, a level. The button above the list of entities shows which one is open.
+
+1. Click it, choose **New Scene…**, and call it `menu`.
+2. The new scene is empty, and so is the game's window. Add entities to it as before, and save.
+3. Click the button again and choose `main.toml` to go back.
+
+Every scene is a file in the `scenes` folder. Players start in the one that `main.go` names.
+
 ## Working in the editor
+
+**Projects**
+
+- **File > Open Project…** (Cmd+O) opens a game: choose the folder that has its `main.go`. **File > Open Recent** has the last ones.
+- `mise run editor` opens the example. To open the last project instead, run `go run .` in the `editor` folder.
 
 Shortcuts are written for a Mac. On other systems, use Ctrl where it says Cmd.
 
@@ -169,6 +184,14 @@ Shortcuts are written for a Mac. On other systems, use Ctrl where it says Cmd.
 - Tab goes to the next value. The up and down arrow keys change a number by 1, or by 10 if you hold Shift.
 - Click a header, such as **Transform**, to fold what is below it.
 - **Stop** puts the scene back the way you edited it. Whatever the scripts did is gone.
+
+**The log**
+
+- Click **Log** in the bottom right corner to see what the game reports: messages, warnings and errors. The button counts the errors.
+- To write a message of your own, call `ctx.Log("hello")` in a script. The line shows which script it is from, and a click on it selects the entity.
+- What the game prints, for example with `fmt.Println`, shows up too.
+- If the game crashes, Go's report of what happened is here.
+- **Only problems** leaves out everything but warnings and errors.
 
 **Undo and save**
 

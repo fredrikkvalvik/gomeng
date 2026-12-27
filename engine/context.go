@@ -18,5 +18,8 @@ func (c scriptContext) Position() api.Vec2 { return c.entity.Transform.Position 
 func (c scriptContext) SetPosition(p api.Vec2) { c.entity.Transform.Position = p }
 
 func (c scriptContext) Log(msg string) {
-	slog.Info(msg, "script", c.script, "entity", c.entity.String())
+	slog.Info(msg, "script", c.script, "entity", c)
 }
+
+// LogValue lets a script be logged by the entity it is on.
+func (c scriptContext) LogValue() slog.Value { return slog.AnyValue(c.entity) }

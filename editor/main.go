@@ -1,4 +1,5 @@
-// Editor is the Gomeng editor. It takes the directory of the game to edit:
+// Editor is the Gomeng editor. It takes the directory of the game to edit, and
+// without one opens the last one again:
 //
 //	go run . ../examples/mover
 package main
@@ -12,11 +13,15 @@ import (
 )
 
 func main() {
-	if len(os.Args) != 2 {
-		fmt.Fprintln(os.Stderr, "usage: editor <game directory>")
+	if len(os.Args) > 2 {
+		fmt.Fprintln(os.Stderr, "usage: editor [game directory]")
 		os.Exit(2)
 	}
-	if err := ui.Run(os.Args[1]); err != nil {
+	dir := ""
+	if len(os.Args) == 2 {
+		dir = os.Args[1]
+	}
+	if err := ui.Run(dir); err != nil {
 		log.Fatal(err)
 	}
 }

@@ -25,11 +25,13 @@ type action struct {
 // The actions in the menu bar. Those for entities are in the tree's menu too.
 var (
 	fileActions = []action{
+		{id: "open", label: "Open Project…", key: fluidui.KeyO, do: (*model).pickProject},
+		{id: "new-scene", label: "New Scene…", do: (*model).newScene},
 		{id: "save", label: "Save", key: fluidui.KeyS, do: func(m *model) { m.save() }},
 	}
 	editActions = []action{
-		{id: "undo", label: "Undo", key: fluidui.KeyZ, do: func(m *model) { m.travel(fluidui.EditUndo, m.session.Undo) }},
-		{id: "redo", label: "Redo", key: fluidui.KeyZ, shift: true, do: func(m *model) { m.travel(fluidui.EditRedo, m.session.Redo) }},
+		{id: "undo", label: "Undo", key: fluidui.KeyZ, do: func(m *model) { m.travel(fluidui.EditUndo, m.session().Undo) }},
+		{id: "redo", label: "Redo", key: fluidui.KeyZ, shift: true, do: func(m *model) { m.travel(fluidui.EditRedo, m.session().Redo) }},
 	}
 	entityActions = []action{
 		{id: "add", label: "Add Entity", key: fluidui.KeyN, do: (*model).addEntity},
@@ -64,7 +66,16 @@ func menuBar(m *model) *application.Menu {
 			}
 		}
 	}
-	add(menu.AddSubmenu("File"), fileActions)
+	file := menu.AddSubmenu("File")
+	add(file, fileActions)
+	recent := file.AddSubmenu("Open Recent")
+	for _, dir := range m.recent.Get() {
+		recent.Add(projectName(dir)).OnClick(func(*application.Context) {
+			if !m.asking() {
+				m.openProject(dir)
+			}
+		})
+	}
 	edit := menu.AddSubmenu("Edit")
 	add(edit, editActions)
 	edit.AddSeparator()
@@ -141,17 +152,17 @@ func (m *model) travel(inText fluidui.EditCommand, inScene func()) {
 	inScene()
 }
 
-func (m *model) addEntity() { m.selectNew(m.session.Add("")) }
+func (m *model) addEntity() { m.selectNew(m.session().Add("")) }
 
 func (m *model) addChild() {
 	if m.hasEntity.Get() {
-		m.selectNew(m.session.Add(m.selected.Get()))
+		m.selectNew(m.session().Add(m.selected.Get()))
 	}
 }
 
 func (m *model) duplicate() {
 	if m.hasEntity.Get() {
-		m.selectNew(m.session.Duplicate(m.selected.Get()))
+		m.selectNew(m.session().Duplicate(m.selected.Get()))
 	}
 }
 
@@ -169,7 +180,7 @@ func (m *model) remove() {
 }
 
 func (m *model) move(entity, parent, before string) {
-	m.report(m.session.Move(entity, parent, before))
+	m.report(m.session().Move(entity, parent, before))
 }
 
 // The choices for a new component: a type, or a script by name.
@@ -204,7 +215,7 @@ func (m *model) save() bool {
 	if m.active != nil {
 		m.active.commitText(m.activeInput)
 	}
-	err := m.session.Save(false)
+	err := m.session().Save(false)
 	if errors.Is(err, session.ErrChangedOnDisk) {
 		m.conflict.Set(true)
 		return false
@@ -214,7 +225,7 @@ func (m *model) save() bool {
 }
 
 // asking says if a dialog waits for an answer.
-func (m *model) asking() bool { return m.leaving.Get() || m.conflict.Get() }
+func (m *model) asking() bool { return m.leaving.Get() || m.conflict.Get() || m.naming.Get() }
 
 // mayLeave says if the editor can close now. If not, it asks the user, and the
 // answer closes it.
@@ -222,8 +233,33 @@ func (m *model) mayLeave() bool {
 	if m.left.Load() || !m.unsaved.Get() {
 		return true
 	}
-	m.leaving.Set(true)
+	m.askToSave(m.leave)
 	return false
+}
+
+// afterSaving does something that would lose unsaved edits, if there are any
+// only after the user has decided about them.
+func (m *model) afterSaving(next func()) {
+	if m.unsaved.Get() {
+		m.askToSave(next)
+		return
+	}
+	next()
+}
+
+func (m *model) askToSave(next func()) {
+	m.mu.Lock()
+	m.next = next
+	m.mu.Unlock()
+	m.leaving.Set(true)
+}
+
+// goOn does what askToSave was waiting to do.
+func (m *model) goOn() {
+	m.mu.Lock()
+	next := m.next
+	m.mu.Unlock()
+	next()
 }
 
 func (m *model) leave() {
@@ -231,7 +267,7 @@ func (m *model) leave() {
 	m.quit()
 }
 
-// dialogs are the questions that saving and closing can lead to.
+// dialogs are the questions the window can ask.
 func dialogs(m *model) []fluidui.Element {
 	question := func(id, title, text string, open *fluidui.Property[bool], answers ...fluidui.Element) fluidui.Element {
 		cancel := fluidui.Button("Cancel").ID(id + "-cancel").Variant(fluidui.Outline).CloseTarget(id)
@@ -243,15 +279,16 @@ func dialogs(m *model) []fluidui.Element {
 			ID(id).Title(title).Description(text).CancelID(id + "-cancel").BindOpen(open)
 	}
 	return []fluidui.Element{
+		newSceneDialog(m),
 		question("leaving", "Save the scene?", "You have edits that are not saved yet.", m.leaving,
-			fluidui.Button("Don't save").ID("leaving-discard").Variant(fluidui.Destructive).OnClick(m.leave),
+			fluidui.Button("Don't save").ID("leaving-discard").Variant(fluidui.Destructive).OnClick(m.goOn),
 			fluidui.Button("Save").ID("leaving-save").OnClick(func() {
 				if m.save() {
-					m.leave()
+					m.goOn()
 				}
 			})),
 		question("conflict", "The scene file has changed on disk", "Something else has changed it since you opened or saved it. You can keep only one of the two.", m.conflict,
-			fluidui.Button("Load the file").ID("conflict-load").Variant(fluidui.Destructive).OnClick(func() { m.report(m.session.Revert()) }),
-			fluidui.Button("Keep my edits").ID("conflict-replace").OnClick(func() { m.report(m.session.Save(true)) })),
+			fluidui.Button("Load the file").ID("conflict-load").Variant(fluidui.Destructive).OnClick(func() { m.report(m.session().Revert()) }),
+			fluidui.Button("Keep my edits").ID("conflict-replace").OnClick(func() { m.report(m.session().Save(true)) })),
 	}
 }

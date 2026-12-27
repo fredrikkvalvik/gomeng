@@ -5,6 +5,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -54,7 +55,7 @@ func TestTheRealGame(t *testing.T) {
 	t.Setenv(protocol.WindowlessEnv, "1")
 	dir, edit := copyMover(t)
 	v := &viewer{}
-	session := Start(dir, v.show)
+	session := Start(dir, NewLog(v.showLog), v.show)
 	defer session.Close()
 	wait := func(what string, done func(View) bool) View {
 		t.Helper()
@@ -93,6 +94,26 @@ func TestTheRealGame(t *testing.T) {
 	assert.True(t, view.Playing)
 	after := wait("moving on", furtherThan(before)).Selected.Transform.Position
 	assert.InDelta(t, start.X+50, after.X, 1, "the script lost its state")
+
+	// A new scene opens in the same game, and what scripts log arrives.
+	edit("scripts/mover.go", "func (m *Mover) Start(ctx script.Context) {", "func (m *Mover) Start(ctx script.Context) { ctx.Log(\"started\"); println(\"printed\");")
+	require.NoError(t, session.NewScene("second"))
+	other, err := session.Add("")
+	require.NoError(t, err)
+	require.Eventually(t, func() bool { return slices.Contains(texts(v.log()), "scripts reloaded") }, 10*time.Second, 10*time.Millisecond)
+	require.NoError(t, session.Edit(scene.AddComponent{Entity: other, Component: scene.ComponentData{Type: "Script", Fields: []api.Field{
+		{Name: "Name", Value: api.Value{Kind: api.KindString, String: "Mover"}},
+	}}}))
+	session.SetPlaying(true)
+	hasLogged := func(text string) func() bool {
+		return func() bool { return slices.Contains(texts(v.log()), text) }
+	}
+	require.Eventually(t, hasLogged("started"), 10*time.Second, 10*time.Millisecond)
+	require.Eventually(t, hasLogged("printed"), 10*time.Second, 10*time.Millisecond)
+	line := v.log()[slices.Index(texts(v.log()), "started")]
+	assert.Equal(t, "Mover", line.Script)
+	assert.Equal(t, other, line.Entity)
+	require.NoError(t, session.OpenScene("main.toml"))
 
 	// Stop brings the scene back.
 	session.Stop()

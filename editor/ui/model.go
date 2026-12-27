@@ -28,15 +28,25 @@ type controls interface {
 	Redo()
 	Save(replace bool) error
 	Revert() error
+	OpenScene(name string) error
+	NewScene(name string) error
 }
 
 // model is what the window shows. The session updates it through show, and the
 // widgets follow its properties.
 type model struct {
-	session controls
-	ui      atomic.Pointer[fluidui.UI] // nil until the window shows
-	quit    func()
-	left    atomic.Bool // the user has decided to close the editor
+	current atomic.Pointer[controls] // see session
+
+	// What the window needs from the rest of the program.
+	open           func(dir string) (controls, error)
+	recentProjects func() []string
+	pickFolder     func() (string, error) // empty if the user has cancelled
+	emptyLog       func()
+
+	switching sync.Mutex                 // held while a project is opened
+	ui        atomic.Pointer[fluidui.UI] // nil until the window shows
+	quit      func()
+	left      atomic.Bool // the user has decided to close the editor
 
 	status     *fluidui.Property[string]
 	mistake    *fluidui.Property[string] // what is wrong with what the user typed
@@ -58,8 +68,24 @@ type model struct {
 	choices    fluidui.Ref[[]fluidui.SelectOption] // of components to add
 
 	// The dialogs that are open.
-	leaving  *fluidui.Property[bool]
+	leaving  *fluidui.Property[bool] // about unsaved edits; next has what comes after
 	conflict *fluidui.Property[bool]
+	naming   *fluidui.Property[bool]
+
+	noProject    *fluidui.Property[bool]
+	hasProject   fluidui.Ref[bool]
+	recent       *fluidui.Property[[]string] // directories
+	sceneFile    *fluidui.Property[string]
+	scenes       *fluidui.Property[[]string]
+	sceneChoices fluidui.Ref[[]fluidui.SelectOption]
+	sceneName    *fluidui.Property[string] // the new one's
+	nameProblem  *fluidui.Property[string]
+
+	logged       *fluidui.Property[[]session.LogLine]
+	shownLog     fluidui.Ref[[]session.LogLine]
+	logTitle     fluidui.Ref[string]
+	logOpen      *fluidui.Property[bool]
+	onlyProblems *fluidui.Property[bool]
 
 	// The text field with the focus, for the UI thread only.
 	active      *field
@@ -67,7 +93,8 @@ type model struct {
 	tabbed      bool // the last key was Tab
 	passKeys    bool // shortcuts are for the text field now
 
-	mu     sync.Mutex
+	mu     sync.Mutex            // guards the fields below
+	next   func()                // what to do when unsaved edits are saved or given up
 	state  *protocol.EntityState // what the rows show
 	name   string                // of that entity
 	folded map[string]bool       // by the label of the header, for all entities
@@ -76,47 +103,67 @@ type model struct {
 
 func newModel() *model {
 	m := &model{
-		status:    fluidui.NewProperty(""),
-		mistake:   fluidui.NewProperty(""),
-		trouble:   fluidui.NewProperty(""),
-		running:   fluidui.NewProperty(false),
-		stopped:   fluidui.NewProperty(false),
-		playing:   fluidui.NewProperty(false),
-		entities:  fluidui.NewProperty([]session.Entity(nil)),
-		selected:  fluidui.NewProperty(""),
-		rows:      fluidui.NewProperty([]row(nil)),
-		hasScene:  fluidui.NewProperty(false),
-		hasEntity: fluidui.NewProperty(false),
-		unsaved:   fluidui.NewProperty(false),
-		title:     fluidui.NewProperty("Gomeng"),
-		scripts:   fluidui.NewProperty([]string(nil)),
-		leaving:   fluidui.NewProperty(false),
-		conflict:  fluidui.NewProperty(false),
-		folded:    map[string]bool{},
-		fields:    map[string]*field{},
+		status:       fluidui.NewProperty(""),
+		mistake:      fluidui.NewProperty(""),
+		trouble:      fluidui.NewProperty(""),
+		running:      fluidui.NewProperty(false),
+		stopped:      fluidui.NewProperty(false),
+		playing:      fluidui.NewProperty(false),
+		entities:     fluidui.NewProperty([]session.Entity(nil)),
+		selected:     fluidui.NewProperty(""),
+		rows:         fluidui.NewProperty([]row(nil)),
+		hasScene:     fluidui.NewProperty(false),
+		hasEntity:    fluidui.NewProperty(false),
+		unsaved:      fluidui.NewProperty(false),
+		title:        fluidui.NewProperty("Gomeng"),
+		scripts:      fluidui.NewProperty([]string(nil)),
+		leaving:      fluidui.NewProperty(false),
+		conflict:     fluidui.NewProperty(false),
+		naming:       fluidui.NewProperty(false),
+		noProject:    fluidui.NewProperty(true),
+		recent:       fluidui.NewProperty([]string(nil)),
+		sceneFile:    fluidui.NewProperty(""),
+		scenes:       fluidui.NewProperty([]string(nil)),
+		sceneName:    fluidui.NewProperty(""),
+		nameProblem:  fluidui.NewProperty(""),
+		logged:       fluidui.NewProperty([]session.LogLine(nil)),
+		logOpen:      fluidui.NewProperty(false),
+		onlyProblems: fluidui.NewProperty(false),
+		folded:       map[string]bool{},
+		fields:       map[string]*field{},
 	}
 	m.problem = fluidui.Computed2(m.mistake, m.trouble, func(mistake, trouble string) string {
 		return strings.TrimSpace(mistake + "\n" + trouble)
 	})
 	m.hasProblem = fluidui.Computed(m.problem, func(p string) bool { return p != "" })
 	m.canPlay = fluidui.Computed(m.playing, func(playing bool) bool { return !playing })
+	var none controls = noProject{}
+	m.current.Store(&none)
+	m.selected.Watch(func(id string) { m.session().Select(id) })
+	m.hasProject = fluidui.Computed(m.noProject, func(none bool) bool { return !none })
+	m.sceneChoices = fluidui.Computed(m.scenes, sceneChoices)
+	m.shownLog = fluidui.Computed2(m.logged, m.onlyProblems, filterLog)
+	m.logTitle = fluidui.Computed(m.logged, logTitle)
 	m.choices = fluidui.Computed(m.scripts, componentChoices)
 	return m
 }
 
-// connect gives the window's actions somewhere to go.
+// session is where the window's actions go.
+func (m *model) session() controls { return *m.current.Load() }
+
+// connect makes a project the one that the window works on.
 func (m *model) connect(c controls) {
-	m.session = c
-	m.selected.Watch(c.Select)
+	m.current.Store(&c)
+	m.noProject.Set(false)
 }
 
-func (m *model) run() { m.session.Run() }
+func (m *model) run() { m.session().Run() }
 
-func (m *model) stop() { m.session.Stop() }
+func (m *model) stop() { m.session().Stop() }
 
-func (m *model) play() { m.session.SetPlaying(true) }
+func (m *model) play() { m.session().SetPlaying(true) }
 
-func (m *model) pause() { m.session.SetPlaying(false) }
+func (m *model) pause() { m.session().SetPlaying(false) }
 
 // toggle folds or unfolds what is under the headers with a label.
 func (m *model) toggle(label string) {
@@ -148,6 +195,8 @@ func (m *model) show(v session.View) {
 	m.stopped.Set(v.Phase == session.Stopped)
 	m.playing.Set(v.Playing)
 	m.entities.Set(v.Entities)
+	m.sceneFile.Set(v.SceneFile)
+	m.scenes.Set(v.Scenes)
 	m.hasScene.Set(v.SceneFile != "")
 	m.hasEntity.Set(v.Selected != nil)
 	m.unsaved.Set(v.Unsaved)
@@ -165,13 +214,14 @@ func (m *model) show(v session.View) {
 }
 
 func titleOf(v session.View) string {
+	title := v.Project + " – Gomeng"
 	switch {
 	case v.SceneFile == "":
-		return "Gomeng"
+		return title
 	case v.Unsaved:
-		return v.SceneFile + " (unsaved) – Gomeng"
+		return v.SceneFile + " (unsaved) – " + title
 	}
-	return v.SceneFile + " – Gomeng"
+	return v.SceneFile + " – " + title
 }
 
 func statusOf(v session.View) string {
@@ -258,7 +308,7 @@ func (m *model) removeComponent(header row) {
 
 // edit makes an edit, or says why it could not be made.
 func (m *model) edit(edit scene.Edit) error {
-	err := m.session.Edit(edit)
+	err := m.session().Edit(edit)
 	m.report(err)
 	return err
 }

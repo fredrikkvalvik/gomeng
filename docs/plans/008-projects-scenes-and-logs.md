@@ -40,4 +40,9 @@ Creating a new game from a template, renaming or deleting scenes, opening code i
 
 ## Outcome
 
-In progress.
+Built 2026-12-27, waiting for the owner's review.
+
+- The windowless game does not even register as an app with macOS. The slow session test takes about 8 s, as before.
+- If the game cannot load a scene, any edit now makes it load the whole scene again. Before, it refused the edits that would have repaired it.
+- The button for the log counts errors, not lines: one crash is hundreds of lines.
+- Checked in the real window with simulated input: the start page, making, opening and saving scenes, the log, and a crash. Not checked there: the folder dialog and Open Recent, because simulated input does not reach macOS's own menus and dialogs. Fast tests cover what comes after them.

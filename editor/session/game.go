@@ -20,6 +20,7 @@ const (
 // game is one running game process.
 type game struct {
 	conn      *protocol.Conn
+	log       *Log
 	scenePath string // the file of the scene it starts with
 	stop      func() // ends the process; it does not wait
 	saved     chan protocol.Saved
@@ -28,7 +29,7 @@ type game struct {
 }
 
 // launch starts the last build and returns when the game waits for Begin.
-func launch(ctx context.Context, from launcher) (*game, error) {
+func launch(ctx context.Context, from launcher, log *Log) (*game, error) {
 	listener, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
 		return nil, fmt.Errorf("listen for the game: %w", err)
@@ -40,10 +41,10 @@ func launch(ctx context.Context, from launcher) (*game, error) {
 		stop()
 		return nil, err
 	}
-	g := &game{stop: stop, saved: make(chan protocol.Saved, 1), ended: make(chan struct{})}
+	g := &game{log: log, stop: stop, saved: make(chan protocol.Saved, 1), ended: make(chan struct{})}
 	go func() {
 		if err := <-exited; err != nil && ctx.Err() == nil {
-			g.err = fmt.Errorf("the game crashed (%w); its output is in the terminal", err)
+			g.err = fmt.Errorf("the game crashed (%w); the log has the details", err)
 		}
 		listener.Close() // stops waiting for a game that never connects
 		close(g.ended)
@@ -74,7 +75,7 @@ func (g *game) greet(ctx context.Context, listener *net.TCPListener) error {
 	if err := g.conn.ReceiveHello(); err != nil {
 		return err
 	}
-	m, err := g.conn.Receive()
+	m, err := g.receive()
 	if err != nil {
 		return err
 	}
@@ -91,7 +92,7 @@ func (g *game) begin(m protocol.Begin) error {
 	if err := g.conn.Send(m); err != nil {
 		return err
 	}
-	answer, err := g.conn.Receive()
+	answer, err := g.receive()
 	if err != nil {
 		return err
 	}
@@ -105,11 +106,26 @@ func (g *game) begin(m protocol.Begin) error {
 	return nil
 }
 
+// receive waits for the next message that is not for the log.
+func (g *game) receive() (protocol.Message, error) {
+	for {
+		m, err := g.conn.Receive()
+		if err != nil {
+			return nil, err
+		}
+		logged, ok := m.(protocol.Log)
+		if !ok {
+			return m, nil
+		}
+		g.log.take(logged)
+	}
+}
+
 // talk passes on the game's messages until the connection is lost, which is
 // how every game ends. Then it makes sure that the process ends too.
 func (g *game) talk(handle func(protocol.Message)) {
 	for {
-		m, err := g.conn.Receive()
+		m, err := g.receive()
 		if err != nil {
 			break
 		}

@@ -61,7 +61,7 @@ func (m *Manager) Attach(name string, fields []api.Field, ctx api.Context) (id i
 	}
 	for _, f := range fields {
 		if err := m.host.SetField(a.id, f.Name, f.Value); err != nil {
-			slog.Warn("script field not set", "script", name, "error", err)
+			slog.Warn("script field not set", "script", name, "entity", ctx, "error", err)
 		}
 	}
 	m.lastID = a.id
@@ -216,7 +216,7 @@ func (m *Manager) save(a *attachment) {
 	if snap, err := m.host.Save(a.id); err == nil {
 		a.last = snap
 	} else {
-		slog.Warn("script not saved, using its last known state", "script", a.last.Script, "error", err)
+		slog.Warn("script not saved, using its last known state", "script", a.last.Script, "entity", a.ctx, "error", err)
 	}
 }
 
@@ -224,7 +224,7 @@ func (m *Manager) save(a *attachment) {
 func (m *Manager) restore(host Host, a *attachment) {
 	warnings, err := host.Restore(a.id, a.last)
 	for _, w := range warnings {
-		slog.Warn("script changed", "detail", w)
+		slog.Warn("script changed", "script", a.last.Script, "entity", a.ctx, "detail", w)
 	}
 	a.problem = ""
 	if err != nil {
@@ -243,5 +243,5 @@ func (m *Manager) find(id int) *attachment {
 
 func (a *attachment) fail(during string, err error) {
 	a.problem = fmt.Sprintf("script %s stopped during %s: %v", a.last.Script, during, err)
-	slog.Error("script failed", "script", a.last.Script, "during", during, "error", err)
+	slog.Error("script failed during "+during, "script", a.last.Script, "entity", a.ctx, "error", err)
 }

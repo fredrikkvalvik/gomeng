@@ -39,7 +39,9 @@ type View struct {
 	Entities   []Entity
 	Selected   *protocol.EntityState // nil if nothing is selected
 	Scripts    []string              // the names of the scripts there are
-	SceneFile  string                // its name; empty until there is a scene
+	Project    string                // the name of the game's directory
+	Scenes     []string              // the names of the scene files there are
+	SceneFile  string                // the one being edited; empty until there is a scene
 	Unsaved    bool                  // the scene differs from its file
 	CanUndo    bool
 	CanRedo    bool
@@ -53,6 +55,7 @@ type Entity struct{ ID, Parent, Name string }
 type Session struct {
 	launcher launcher
 	dir      string // the game's
+	log      *Log
 	cancel   context.CancelFunc
 	done     chan struct{}
 	runAgain chan struct{}
@@ -66,6 +69,8 @@ type Session struct {
 	problems problems
 	playing  bool
 	scene    *scene.Scene // the editor's copy; nil until the first game says where it is
+	starts   string       // the file of the scene that the game starts with
+	scenes   []string     // the files there are
 	file     sceneFile
 	unsaved  bool
 	past     []*step // what Undo takes back, the last one first
@@ -75,6 +80,7 @@ type Session struct {
 	selected string  // an entity ID
 	live     *protocol.EntityState
 	reload   bool     // the game that takes over must load the scene again
+	behind   bool     // game could not load the scene, so it still has the one before
 	scripts  []string // their names
 	changes  []change // sent to game, or for the one that takes over
 	lastID   int
@@ -88,17 +94,18 @@ type problems struct {
 	file    string // the scene file has changed and cannot be loaded
 }
 
-// Start builds and launches the game in dir. It calls changed, one call at a
+// Start builds and launches the game in dir. What the game logs goes to log. It
+// calls changed, one call at a
 // time, whenever there is something new to show. changed must not call the
 // session.
-func Start(dir string, changed func(View)) *Session {
-	return start(&project{dir: dir}, dir, changed)
+func Start(dir string, log *Log, changed func(View)) *Session {
+	return start(&project{dir: dir, log: log}, dir, log, changed)
 }
 
-func start(from launcher, dir string, changed func(View)) *Session {
+func start(from launcher, dir string, log *Log, changed func(View)) *Session {
 	ctx, cancel := context.WithCancel(context.Background())
 	s := &Session{
-		launcher: from, dir: dir, cancel: cancel, changed: changed,
+		launcher: from, dir: dir, log: log, cancel: cancel, changed: changed,
 		done: make(chan struct{}), runAgain: make(chan struct{}, 1),
 	}
 	go func() {
@@ -218,7 +225,11 @@ func (s *Session) cycle(ctx context.Context, current *game) *game {
 			return current
 		case <-ended:
 			failed = current.err != nil
+			if failed {
+				s.log.add(LogLine{Time: time.Now(), Level: slog.LevelError, Text: textOf(current.err)})
+			}
 			s.update(func() {
+				s.behind = false
 				s.phase, s.playing, s.game, s.live = Stopped, false, nil, nil
 				s.changes = nil
 				s.problems = problems{game: textOf(current.err), file: s.problems.file}
@@ -258,7 +269,7 @@ func (s *Session) renew(ctx context.Context, current *game, watch func(changed f
 	if current == nil {
 		s.update(func() { s.phase = Starting })
 	}
-	if next, err = launch(ctx, s.launcher); err != nil {
+	if next, err = launch(ctx, s.launcher, s.log); err != nil {
 		return nil, err
 	}
 	if err := s.takeOver(next, current); err != nil {
@@ -294,7 +305,9 @@ func (s *Session) takeOver(next, current *game) error {
 			s.reload = false
 			return
 		}
-		s.game, s.phase = next, Running
+		s.game, s.phase, s.behind = next, Running, false
+		s.starts = s.pathOf(next.scenePath)
+		s.scenes = s.sceneNames()
 		s.problems.scripts = ""
 		s.changes = nil
 		s.send(protocol.Select{Entity: s.selected})
@@ -323,15 +336,22 @@ func (s *Session) takeOver(next, current *game) error {
 	return nil
 }
 
-// openIfNew opens the scene at a path in the game's directory. It returns nil if
-// that is the scene being edited.
-func (s *Session) openIfNew(path string) (*openedScene, error) {
-	if !filepath.IsAbs(path) {
-		path = filepath.Join(s.dir, path)
+// pathOf completes a path that a game has given.
+func (s *Session) pathOf(path string) string {
+	if filepath.IsAbs(path) {
+		return path
 	}
+	return filepath.Join(s.dir, path)
+}
+
+// openIfNew opens the scene a game starts with. It returns nil if the session
+// should stay with its own: when that is the same one, or another that the user
+// has opened.
+func (s *Session) openIfNew(path string) (*openedScene, error) {
+	path = s.pathOf(path)
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if s.scene != nil && s.file.path == path {
+	if s.scene != nil && (s.file.path == path || s.file.path != s.starts) {
 		return nil, nil
 	}
 	if s.unsaved {
@@ -347,7 +367,10 @@ func (s *Session) whereToBegin(current *game, opened *openedScene) (begin protoc
 		begin.State.Document, err = opened.scene.Document()
 		return begin, err
 	}
-	if current != nil {
+	s.mu.Lock()
+	behind := s.behind
+	s.mu.Unlock()
+	if current != nil && !behind {
 		select {
 		case <-current.saved: // one that came too late the last time
 		default:
@@ -395,6 +418,7 @@ func (s *Session) handle(from *game, m protocol.Message) {
 			s.problems.scripts, s.scripts = m.Problem, m.Names
 		case protocol.Ready:
 			s.problems.edit = m.Problem // the answer to Load
+			s.behind = m.Problem != ""
 		default:
 			slog.Warn("message from the game not understood", "type", fmt.Sprintf("%T", m))
 		}
@@ -439,6 +463,7 @@ func (s *Session) view() View {
 	v := View{
 		Phase: s.phase, Rebuilding: s.building && s.phase == Running,
 		Problem: s.problems.String(), Playing: s.playing,
+		Project: filepath.Base(s.dir), Scenes: s.scenes,
 		Scripts: s.scripts, Unsaved: s.unsaved, CanUndo: len(s.past) > 0, CanRedo: len(s.future) > 0,
 	}
 	if s.scene == nil {

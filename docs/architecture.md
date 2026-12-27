@@ -79,22 +79,29 @@ A `scene.Edit` is one change to a scene, as plain data: `SetField`, `Rename`, `A
 4. `Change` has a `scene.Edit`, which the editor has made in its own scene already. `game.Apply` makes it in the running one, passes a changed field on to its script, loads new images, and starts and removes scripts so that they match the scene. If that fails, the game sends `Refused`, and the editor takes the edit back.
 5. The game sends the selected entity's `EntityState` ten times a second, with script fields read from the script itself.
 6. `Scripts` has the names of the scripts and says what is wrong with them, each time that changes.
-7. When the connection is lost, the game quits.
+7. `Log` has what the game logs. `editorlink` makes its `logHandler` the default for `slog`, and sends at once, so that the last messages before a crash arrive.
+8. When the connection is lost, the game quits.
 
 With `GOMENG_WINDOWLESS` set, a game with an editor runs its loop without a window and draws nothing. The slow test of `editor/session` uses that, so it cannot catch faults in drawing.
 
 ## The editor
 
-- `session.Session` lives as long as the editor, and a `game` as long as one process. `Session.run` is the only goroutine that starts and replaces games: it builds, launches, and waits for changed code, the end of the game or Run.
+- `session.Workspace` has the open project and remembers the recent ones, in `gomeng/recent` in the user's configuration directory. `Open` checks that a folder is a game before it closes the last one.
+- `session.Session` lives as long as a project is open, and a `game` as long as one process. `Session.run` is the only goroutine that starts and replaces games: it builds, launches, and waits for changed code, the end of the game or Run.
 - To replace a game, the session launches the new one, gets the old one's state with `Save`, sends it in `Begin`, and ends the old one when the new one is `Ready`. Edits made in between are sent to the new one afterwards. If any step fails, the old game stays.
 - Every change calls `changed` with a complete `View`, one at a time and in order.
 - The session's scene is the one in the scene file, plus the user's edits. `View.Selected` is the game's live state, or comes from the session's scene when there is none. A state from before an edit that adds or removes components is ignored, so that no edit lands on the wrong one.
 - `history.go`: every edit is a `step` with its undo, in `past` or, once undone, in `future`. Until a game is replaced, `changes` keeps the order in which it was told of them. When it refuses one, `takeBack` undoes everything since, leaves that step out, and makes the others again where that still works.
+- `scenes.go`: the game's scenes are the files next to the one it starts with. `OpenScene` lets the running game load another. A new version of the game goes on with the open scene, unless `main.go` now names another start scene and the last one was open.
+- If the game cannot load a scene, it is `behind`: it still has the last one. Then every edit makes it load the whole scene again, so that an edit can repair it.
+- `log.go`: a `Log` keeps the latest 1,000 lines and lives as long as the editor. What the game logs with `slog` comes as `protocol.Log` messages, with the script and entity. Everything else it prints, and Go's report of a crash, is read from its output. Both go to the terminal too.
 - `scenefile.go`: there are unsaved edits when the encoded scene differs from the one that was last loaded or saved, so undoing all the way back counts as saved. Four times a second the session compares the file with what it last read or wrote. A changed file is loaded if there are no unsaved edits. Otherwise the view says so, and `Save` returns `ErrChangedOnDisk` until it is told to replace the file.
 - `ui.model` turns a `View` into FluidUI properties, and the widgets follow those. User actions go straight to the session.
 - An `action` in `actions.go` is something the user can do from the menu bar, the tree's menu or with a shortcut; all three use the same list. On macOS the menu bar gets shortcuts first, elsewhere `model.shortcutPressed` does. Most actions make a `scene.Edit`, and those are what undo works on.
 - `entityTree` in `tree.go` handles dragging. `place` turns the row under the pointer into the new parent and the sibling to come before.
-- `mayLeave` decides if the window may close, and asks the user when there are unsaved edits.
+- `afterSaving` does something that would lose unsaved edits, such as opening another scene or project, after asking about them. `mayLeave` does the same for closing the window.
+- `model.session()` is the open project's session, or `noProject`, which does nothing. `switchTo` replaces it.
+- `followEnd` in `log.go` keeps the log at its last line, unless the user has scrolled up.
 - `editor/ui/editor.theme.json` sets the colours and the sizes of controls; `theme.go` has the few sizes a theme cannot set.
 - The inspector is a column of `row`s, which say only what kind of control to show. The values are in a `field` with the same key, so rows are rebuilt only when the entity's shape changes. `kindOf` picks the control for an `api.Value`.
 - While a text has focus, its `field` holds back live values. `model.keyPressed` sees keys before the text field does, and handles Escape, Up and Down there.

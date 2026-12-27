@@ -119,6 +119,7 @@ func (s *Session) followFile(ctx context.Context) {
 			if s.fileNeedsAttention() {
 				s.update(s.compareWithDisk)
 			}
+			s.followScenes()
 		}
 	}
 }

@@ -32,6 +32,7 @@ Choices made after [the brief](brief.md). Where they differ, this file wins.
 | Every change to a scene is an edit as plain data, one type per kind. | The editor and the game apply the same code, undo works for all of them, and gob can send them. |
 | The editor reads and writes the scene file itself; the game only says where it is. | The file keeps what is in it, and only the user's edits are saved. |
 | A scene file that changes on disk is loaded at once, unless there are unsaved edits. | Neither side may lose work without a question. |
+| The scenes of a game are the files next to its start scene. | There is nothing to list or keep up to date by hand. |
 | `docs/guide.md` explains the project to outsiders; the other docs are for whoever works on it. | Owner's choice. The two readers need different things, so each has its own text. |
 | FluidUI is used as it is, without patches. | Owner's choice. What it cannot do is listed in `status.md`. |
 | The editor is its own Go module in this repository. | Games should not depend on Wails. |

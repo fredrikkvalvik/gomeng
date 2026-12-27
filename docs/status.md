@@ -1,6 +1,6 @@
 # Status
 
-**Now:** projects, scenes and logs in the editor, the last part of milestone 5. See [plan 008](plans/008-projects-scenes-and-logs.md).
+**Now:** projects, scenes and logs in the editor, the last part of milestone 5, are built and wait for the owner's review. See [plan 008](plans/008-projects-scenes-and-logs.md).
 
 **Next:** milestone 6, genre features. It needs a plan first. Switching scenes from a script and creating entities while playing come early, because most other features need them.
 
@@ -27,6 +27,7 @@
 - After compiled code changes, it takes about 3 s until the new game runs: noticing the save, building, linking and loading the scripts. The old game runs meanwhile.
 - When a new game takes over, the old one goes on for a moment after its state was saved, so things can jump back a few frames.
 - An entity whose parent is both rotated and stretched can be skewed, which a `Transform` cannot store. Moving it to another parent then changes its shape a little.
+- What the game writes to its error output counts as a warning in the log. That includes the built-in `println` and remarks by macOS.
 - With unsaved edits, ending the editor with a signal (`kill`) also asks first, so it does not stop until someone answers.
 - Undoing the removal of an entity or script starts its script over, because its state is gone.
 - Held keys repeat after 400 ms and then 30 times a second, whatever the OS is set to. That is fixed in FluidUI (`internal/fluidui/stage/timing.go`, also in the 3.3.0 nightly of 2026-12-26). The owner does not want to patch the library; look again when Wails is updated.

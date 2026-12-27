@@ -61,6 +61,7 @@ func (e *editor) begin(conn *protocol.Conn) error {
 			return err
 		}
 	}
+	logToEditor(conn)
 	m, err := conn.Receive()
 	if err != nil {
 		return err

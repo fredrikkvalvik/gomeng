@@ -11,15 +11,17 @@ import (
 	"encoding/gob"
 	"fmt"
 	"image"
+	"log/slog"
 	"net"
 	"sync"
+	"time"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 )
 
 // Version changes whenever the messages do. Both sides must have the same one.
-const Version = 3
+const Version = 4
 
 // AddressEnv is the environment variable that tells a game where its editor
 // listens. A game without it runs on its own.
@@ -63,6 +65,16 @@ type (
 	Scripts struct {
 		Problem string // what is wrong with them now, or nothing
 		Names   []string
+	}
+
+	// Log is something the game or a script has logged. It can come at any time
+	// after Hello.
+	Log struct {
+		Time   time.Time
+		Level  slog.Level
+		Text   string
+		Script string // the name of the script it is from, if it is from one
+		Entity string // the ID of the entity it is about, if it is about one
 	}
 
 	// Saved answers Save.
@@ -114,6 +126,7 @@ func (Ready) message()       {}
 func (EntityState) message() {}
 func (Refused) message()     {}
 func (Scripts) message()     {}
+func (Log) message()         {}
 func (Saved) message()       {}
 func (Begin) message()       {}
 func (Load) message()        {}
@@ -130,6 +143,7 @@ func init() {
 	gob.RegisterName("gomeng.EntityState", EntityState{})
 	gob.RegisterName("gomeng.Refused", Refused{})
 	gob.RegisterName("gomeng.Scripts", Scripts{})
+	gob.RegisterName("gomeng.Log", Log{})
 	gob.RegisterName("gomeng.Saved", Saved{})
 	gob.RegisterName("gomeng.Begin", Begin{})
 	gob.RegisterName("gomeng.Load", Load{})

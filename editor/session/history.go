@@ -10,6 +10,8 @@ import (
 	"github.com/fredrikkvalvik/gomeng/protocol"
 )
 
+var errNotStarted = errors.New("the game has not started yet")
+
 // step is one edit in the history.
 type step struct{ do, undo scene.Edit }
 
@@ -73,7 +75,7 @@ func (s *Session) Move(entity, parent, before string) error {
 func (s *Session) edit(plan func(*scene.Scene) (scene.Edit, error)) (err error) {
 	s.update(func() {
 		if s.scene == nil {
-			err = errors.New("the game has not started yet")
+			err = errNotStarted
 			return
 		}
 		st := &step{}
@@ -122,6 +124,10 @@ func (s *Session) take(st *step, undoing bool) error {
 	s.problems.edit = ""
 	s.live = withEdit(s.live, edit)
 	s.compareWithFile()
+	if s.behind {
+		s.loadScene() // this may be the edit that lets the game load it
+		return nil
+	}
 	if s.game != nil || s.moving {
 		s.lastID++
 		s.changes = append(s.changes, change{id: s.lastID, step: st, undoing: undoing, edit: edit, late: s.moving})

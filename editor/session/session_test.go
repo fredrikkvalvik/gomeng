@@ -53,8 +53,21 @@ func (g fakeGame) clean() {}
 
 // viewer keeps the newest view of a session.
 type viewer struct {
-	mu   sync.Mutex
-	last View
+	mu    sync.Mutex
+	last  View
+	lines []LogLine
+}
+
+func (v *viewer) showLog(lines []LogLine) {
+	v.mu.Lock()
+	defer v.mu.Unlock()
+	v.lines = lines
+}
+
+func (v *viewer) log() []LogLine {
+	v.mu.Lock()
+	defer v.mu.Unlock()
+	return v.lines
 }
 
 func (v *viewer) show(view View) {
@@ -164,7 +177,7 @@ func newStudio(t *testing.T) *studio {
 			return ctx.Err()
 		}
 	}}
-	s.Session = start(s.launcher, dir, s.show)
+	s.Session = start(s.launcher, dir, NewLog(s.showLog), s.show)
 	t.Cleanup(s.Close)
 	return s
 }
@@ -398,7 +411,7 @@ func TestFirstGameFails(t *testing.T) {
 		"exit status 1":      {play: func(context.Context, string) error { return errors.New("exit status 1") }},
 	} {
 		v := &viewer{}
-		session := start(launcher, t.TempDir(), v.show)
+		session := start(launcher, t.TempDir(), NewLog(v.showLog), v.show)
 		assert.Contains(t, v.waitFor(t, problem, inPhase(Stopped)).Problem, problem)
 		assert.Error(t, session.Edit(scene.SetField{}), "there is no scene yet")
 		session.Close()
@@ -412,7 +425,7 @@ func TestCloseStopsAGameThatNeverConnects(t *testing.T) {
 		close(started)
 		<-ctx.Done()
 		return ctx.Err()
-	}}, t.TempDir(), v.show)
+	}}, t.TempDir(), NewLog(func([]LogLine) {}), v.show)
 	<-started
 	session.Close()
 	assert.Equal(t, Stopped, v.view().Phase)

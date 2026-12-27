@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -30,6 +31,7 @@ type launcher interface {
 // project is a game's source directory.
 type project struct {
 	dir    string
+	log    *Log   // for what the game prints
 	output string // a temporary directory for binaries
 	builds int
 	binary string   // the last build that worked
@@ -92,12 +94,18 @@ func (p *project) start(ctx context.Context, address string) (<-chan error, erro
 	cmd := exec.CommandContext(ctx, p.binary)
 	cmd.Dir = p.dir
 	cmd.Env = append(os.Environ(), protocol.AddressEnv+"="+address)
-	cmd.Stdout, cmd.Stderr = os.Stdout, os.Stderr
+	printed, complained := p.log.output(slog.LevelInfo, os.Stdout), p.log.output(slog.LevelWarn, os.Stderr)
+	cmd.Stdout, cmd.Stderr = printed, complained
 	if err := cmd.Start(); err != nil {
 		return nil, fmt.Errorf("start the game: %w", err)
 	}
 	exited := make(chan error, 1)
-	go func() { exited <- cmd.Wait() }()
+	go func() {
+		err := cmd.Wait()
+		printed.flush()
+		complained.flush()
+		exited <- err
+	}()
 	return exited, nil
 }
 

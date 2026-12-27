@@ -5,6 +5,8 @@ package ui
 
 import (
 	"fmt"
+	"os"
+	"path/filepath"
 	"sync"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
@@ -17,25 +19,42 @@ import (
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 )
 
-// Run opens the editor on the game in dir. On macOS it does not return.
+// Run opens the editor on the game in dir. If that is empty, it is the last one
+// that was open. On macOS it does not return.
 func Run(dir string) error {
 	theme, err := loadTheme()
 	if err != nil {
 		return fmt.Errorf("load the editor's theme: %w", err)
 	}
+	config, err := os.UserConfigDir()
+	if err != nil {
+		return fmt.Errorf("find where to remember projects: %w", err)
+	}
 	m := newModel()
-	s := session.Start(dir, m.show)
-	m.connect(s)
+	log := session.NewLog(m.showLog)
+	projects := session.NewWorkspace(filepath.Join(config, "gomeng", "recent"), log, m.show)
+	m.emptyLog = log.Clear
+	m.recentProjects = projects.Recent
+	m.open = func(dir string) (controls, error) { return projects.Open(dir) }
+	m.recent.Set(projects.Recent())
+	if last := projects.Recent(); dir == "" && len(last) > 0 {
+		dir = last[0]
+	}
+	if dir != "" {
+		m.switchTo(dir)
+	}
 	app := application.New(application.Options{
 		Name:       "Gomeng",
 		Mac:        application.MacOptions{ApplicationShouldTerminateAfterLastWindowClosed: true},
 		ShouldQuit: m.mayLeave,
-		OnShutdown: s.Close,
+		OnShutdown: projects.Close,
 	})
 	m.quit = app.Quit
+	m.pickFolder = app.Dialog.OpenFile().SetTitle("Open Project").CanChooseDirectories(true).CanChooseFiles(false).PromptForSingleSelection
 	app.Menu.Set(menuBar(m))
+	m.recent.Watch(func([]string) { app.Menu.Set(menuBar(m)) })
 	win := app.Window.NewFluidUIWindow(application.FluidUIWindowOptions{
-		Title: "Gomeng", Width: 720, Height: 520, MinWidth: 420, MinHeight: 280,
+		Title: m.title.Get(), Width: 720, Height: 520, MinWidth: 420, MinHeight: 280,
 		Content: window.Content(func() fluidui.Element { return content(m) }, window.Theme(theme)),
 	})
 	win.RegisterHook(events.Common.WindowClosing, func(event *application.WindowEvent) {
@@ -56,8 +75,8 @@ func content(m *model) fluidui.Element {
 	}},
 		entityPane(m),
 		fluidui.FlexColumn(inspector(m)).ID("details"),
-	).ID("panes").Grow(1)
-	parts := []fluidui.Element{toolbar(m), line(), panes, problemStrip(m), line(), statusBar(m)}
+	).ID("panes").Grow(1).BindVisible(m.hasProject)
+	parts := []fluidui.Element{toolbar(m), line(), startPage(m), panes, problemStrip(m), logPanel(m), line(), statusBar(m)}
 	all := fluidui.FlexColumn(append(parts, dialogs(m)...)...).ID("editor").Fill()
 	return whenShown(all, func(ui *fluidui.UI, _ string) {
 		m.ui.Store(ui)
@@ -71,7 +90,7 @@ func toolbar(m *model) fluidui.Element {
 		iconButton("pause", "pause", "Pause", m.pause).BindVisible(m.playing),
 		iconButton("stop", "square", "Stop", m.stop).BindEnabled(m.running),
 		iconButton("run", "rotate-cw", "Run the game again", m.run).BindVisible(m.stopped),
-	).Gap(space).Padding(space).Align(fluidui.AlignCenter).NoShrink()
+	).Gap(space).Padding(space).Align(fluidui.AlignCenter).NoShrink().BindVisible(m.hasProject)
 }
 
 func iconButton(id, icon, name string, onClick func()) fluidui.Element {
@@ -81,8 +100,9 @@ func iconButton(id, icon, name string, onClick func()) fluidui.Element {
 
 func statusBar(m *model) fluidui.Element {
 	return fluidui.FlexRow(
-		fluidui.Text("").ID("status").BindText(m.status).Muted().FontSize(11),
-	).Padding(space, 2*space).NoShrink()
+		fluidui.Text("").ID("status").BindText(m.status).Muted().FontSize(11).Grow(1),
+		fluidui.Button("").ID("log-button").BindText(m.logTitle).Variant(fluidui.Ghost).Height(fluidui.Px(rowHeight)).OnClick(m.toggleLog),
+	).Padding(0, space, 0, 2*space).Align(fluidui.AlignCenter).NoShrink()
 }
 
 // problemStrip has a fixed height, so that a long compiler error scrolls
