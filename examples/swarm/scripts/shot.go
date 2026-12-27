@@ -7,12 +7,12 @@ import (
 )
 
 func init() {
-	script.Register(func() script.Script { return &Shot{Radius: 4, Seconds: 1.1} })
+	script.Register(func() script.Script { return &Shot{Radius: 0.25, Seconds: 1.1} })
 }
 
 // Shot flies straight on, and hurts the enemies it meets.
 type Shot struct {
-	Radius  float64 // pixels
+	Radius  float64 // units
 	Seconds float64 // how long it flies
 
 	state shotState
@@ -23,7 +23,7 @@ type shotState struct {
 	Hit    []string // the IDs of enemies it has hit, because it hurts each only once
 }
 
-func (s *Shot) ScriptName() string { return "SwarmShot" }
+func (s *Shot) ScriptName() string { return "Shot" }
 
 func (s *Shot) Handlers() []script.Handler {
 	return []script.Handler{script.On(s.Begin), script.On(s.Land)}

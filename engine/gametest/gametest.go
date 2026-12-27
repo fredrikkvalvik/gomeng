@@ -75,6 +75,13 @@ func (g *Game) Restart() {
 	g.start("")
 }
 
+// Reload lets the game go on after its scripts were loaded anew, as when they
+// change in a dev build. What a script keeps must be in its fields or SaveState.
+func (g *Game) Reload() {
+	g.t.Helper()
+	check(g.t, g.stage.Reload())
+}
+
 func (g *Game) start(scene string) {
 	g.t.Helper()
 	g.input = engine.Input{Pointer: script.Vec2{X: -1, Y: -1}}
@@ -220,7 +227,8 @@ func (g *Game) OnScreen(e script.Entity) script.Vec2 {
 }
 
 // Covers returns two corners of the area that an entity covers on the game's
-// screen, in pixels: the top left and the bottom right.
+// screen, in pixels: the top left and the bottom right. They are the same if there
+// is nothing to see, such as an empty text.
 func (g *Game) Covers(e script.Entity) (first, last script.Vec2) {
 	g.t.Helper()
 	first, last, ok := g.stage.Covers(e.ID())
@@ -242,6 +250,17 @@ func (g *Game) SetField(e script.Entity, field string, to any) {
 	g.t.Helper()
 	check(g.t, g.stage.SetField(e.ID(), field, to))
 }
+
+// Speed is that of the game's time, as a script sets it with SetSpeed. It is 0 in
+// a pause.
+func (g *Game) Speed() float64 { return g.stage.Speed() }
+
+// Music returns the file of the music that plays, or nothing.
+func (g *Game) Music() string { return g.stage.Music() }
+
+// Sounds returns the files of the sounds that can be heard now. Tests are silent,
+// but sounds take as long as they would.
+func (g *Game) Sounds() []string { return g.stage.Sounds() }
 
 // Problem says what is wrong with the scripts now, or nothing.
 func (g *Game) Problem() string { return strings.TrimSpace(g.stage.Problem()) }

@@ -3,7 +3,7 @@ format = 1
 [[entity]]
 id = "n9zfjk"
 name = "Blade"
-position = [160.0, 90.0]
+position = [10.0, 5.625]
 
 [[entity.component]]
 type = "Sprite"

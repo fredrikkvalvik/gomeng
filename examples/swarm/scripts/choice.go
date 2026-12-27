@@ -17,7 +17,7 @@ type Choice struct{ state choiceState }
 
 type choiceState struct{ Offers []Offer }
 
-func (c *Choice) ScriptName() string { return "SwarmChoice" }
+func (c *Choice) ScriptName() string { return "Choice" }
 
 func (c *Choice) Update(ctx script.Context, dt float64) {}
 

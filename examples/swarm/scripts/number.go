@@ -3,16 +3,16 @@ package scripts
 import "github.com/fredrikkvalvik/gomeng/engine/script"
 
 func init() {
-	script.Register(func() script.Script { return &Number{Seconds: 0.45, Rise: 12} })
+	script.Register(func() script.Script { return &Number{Seconds: 0.45, Rise: 0.75} })
 }
 
 // Number shows for a moment how much a hit has hurt.
 type Number struct {
 	Seconds float64
-	Rise    float64 // pixels
+	Rise    float64 // units
 }
 
-func (n *Number) ScriptName() string { return "SwarmNumber" }
+func (n *Number) ScriptName() string { return "Number" }
 
 func (n *Number) Handlers() []script.Handler { return []script.Handler{script.On(n.Write)} }
 

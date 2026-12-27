@@ -26,7 +26,7 @@ type owned struct {
 	Left   float64 // seconds until it fires
 }
 
-func (a *Arsenal) ScriptName() string { return "SwarmArsenal" }
+func (a *Arsenal) ScriptName() string { return "Arsenal" }
 
 func (a *Arsenal) Handlers() []script.Handler {
 	return []script.Handler{script.On(a.Learn), script.On(a.Improve), script.On(a.Fire), script.On(a.Stop)}
@@ -62,7 +62,7 @@ func (a *Arsenal) burst(ctx script.Context, w *weapon, level weaponLevel) {
 	ctx.Play(w.Sound)
 	ctx.Announce(Strike{At: ctx.Position(), Radius: level.Reach, Damage: a.damage(level), Push: level.Push})
 	ring := ctx.SpawnUnder(ctx.ID(), "blast", script.Vec2{})
-	ctx.Send(ring, Sized{Scale: level.Reach / 48}) // half of the image
+	ctx.Send(ring, Sized{Scale: level.Reach / 3}) // half of the image
 }
 
 // Fire uses a weapon on the enemies that have been found for it.
@@ -74,8 +74,8 @@ func (a *Arsenal) Fire(ctx script.Context, found AimFound) {
 	ctx.Play(w.Sound)
 	if w.Does == strikes {
 		for _, at := range found.Places {
-			ctx.Announce(Strike{At: at, Radius: 14, Damage: a.damage(level), Push: level.Push})
-			ctx.Spawn("lightning", script.Vec2{X: at.X, Y: at.Y - 30}) // the lower end hits
+			ctx.Announce(Strike{At: at, Radius: 0.875, Damage: a.damage(level), Push: level.Push})
+			ctx.Spawn("lightning", script.Vec2{X: at.X, Y: at.Y - 1.875}) // the lower end hits
 		}
 		return
 	}
@@ -91,7 +91,7 @@ func (a *Arsenal) Fire(ctx script.Context, found AimFound) {
 		}
 		bolt := ctx.Spawn("bolt", from)
 		ctx.Send(bolt, Flight{
-			Speed:  script.Vec2{X: math.Cos(angle) * 190, Y: math.Sin(angle) * 190},
+			Speed:  script.Vec2{X: math.Cos(angle) * 11.9, Y: math.Sin(angle) * 11.9},
 			Damage: a.damage(level), Push: level.Push, Pierce: level.Pierce,
 		})
 	}

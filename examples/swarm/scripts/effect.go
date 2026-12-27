@@ -9,7 +9,7 @@ func init() {
 // Effect is something to look at that is gone after a moment.
 type Effect struct{ Seconds float64 }
 
-func (e *Effect) ScriptName() string { return "SwarmEffect" }
+func (e *Effect) ScriptName() string { return "Effect" }
 
 func (e *Effect) Handlers() []script.Handler {
 	return []script.Handler{script.On(e.Resize), script.On(e.Vanish)}

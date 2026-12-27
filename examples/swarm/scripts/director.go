@@ -26,7 +26,7 @@ type directorState struct {
 	Over, Won bool
 }
 
-func (d *Director) ScriptName() string { return "SwarmDirector" }
+func (d *Director) ScriptName() string { return "Director" }
 
 func (d *Director) Handlers() []script.Handler {
 	return []script.Handler{

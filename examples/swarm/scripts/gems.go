@@ -31,13 +31,13 @@ type drop struct {
 	At    script.Vec2
 	Worth int     // for the next level
 	Heals float64 // health
-	Speed float64 // pixels per second; above 0 when it is on its way to the hero
+	Speed float64 // units per second; above 0 when it is on its way to the hero
 }
 
 // heartHealth is how much a heart gives back.
 const heartHealth = 20
 
-func (g *Gems) ScriptName() string { return "SwarmGems" }
+func (g *Gems) ScriptName() string { return "Gems" }
 
 func (g *Gems) Handlers() []script.Handler {
 	return []script.Handler{script.On(g.Fall), script.On(g.Improve)}
@@ -56,7 +56,7 @@ func (g *Gems) Fall(ctx script.Context, beaten Beaten) {
 		g.add(ctx, templateFor(beaten.Worth), drop{At: beaten.At, Worth: beaten.Worth})
 	}
 	if g.state.Dice.roll() < g.Heart || beaten.Kind == "brute" && g.state.Dice.roll() < 0.25 {
-		g.add(ctx, "heart", drop{At: script.Vec2{X: beaten.At.X + 8, Y: beaten.At.Y}, Heals: heartHealth})
+		g.add(ctx, "heart", drop{At: script.Vec2{X: beaten.At.X + 0.5, Y: beaten.At.Y}, Heals: heartHealth})
 	}
 }
 
@@ -110,10 +110,10 @@ func (g *Gems) Update(ctx script.Context, dt float64) {
 		x, y := to.X-d.At.X, to.Y-d.At.Y
 		distance := math.Sqrt(x*x + y*y)
 		if d.Speed == 0 && distance < g.state.Reach {
-			d.Speed = 60
+			d.Speed = 3.75
 		}
 		if d.Speed > 0 {
-			d.Speed += 420 * dt // so that it always catches up
+			d.Speed += 26 * dt // so that it always catches up
 			step := d.Speed * dt
 			if distance < step+heroRadius {
 				worth, heals = worth+d.Worth, heals+d.Heals

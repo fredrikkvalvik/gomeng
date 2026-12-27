@@ -9,7 +9,7 @@ func init() {
 // BossBar shows how much health the boss has, once it is there.
 type BossBar struct{ Width float64 } // of the full bar, in pixels
 
-func (b *BossBar) ScriptName() string { return "SwarmBossBar" }
+func (b *BossBar) ScriptName() string { return "BossBar" }
 
 func (b *BossBar) Handlers() []script.Handler { return []script.Handler{script.On(b.Show)} }
 

@@ -45,13 +45,13 @@ type foe struct {
 }
 
 const (
-	edge    = 24  // how far from the edge of the map enemies stay, in pixels
-	tooFar  = 250 // an enemy that is further from the hero comes back elsewhere
+	edge    = 1.5  // how far from the edge of the map enemies stay
+	tooFar  = 15.6 // an enemy that is further from the hero comes back elsewhere
 	flash   = 0.08
-	outX    = 178 // just out of sight of the hero, to the sides
-	outY    = 108 // and up and down
-	apart   = 11  // how close small enemies get to each other, in pixels
-	slowing = 7   // how quickly a push ends
+	outX    = 11.1 // just out of sight of the hero, to the sides
+	outY    = 6.75 // and up and down
+	apart   = 0.7  // how close small enemies get to each other
+	slowing = 7    // how quickly a push ends
 )
 
 func (s *Swarm) ScriptName() string { return "Swarm" }
@@ -114,7 +114,7 @@ func (s *Swarm) bury() {
 // move takes one enemy a step further, and returns how far from the hero it is.
 func (s *Swarm) move(f *foe, k *kind, to script.Vec2, dt float64) float64 {
 	x, y := to.X-f.At.X, to.Y-f.At.Y
-	distance := math.Sqrt(x*x+y*y) + 0.001
+	distance := math.Sqrt(x*x+y*y) + 0.0001
 	if distance > tooFar {
 		f.At = s.outside(to)
 		return distance
@@ -134,7 +134,7 @@ func (s *Swarm) move(f *foe, k *kind, to script.Vec2, dt float64) float64 {
 			speed *= 3.6
 		case now > k.Dash-1.3: // it gathers strength, so that the player sees it coming
 			speed = 0
-			f.At.X += math.Sin(f.Age*60) * 0.8
+			f.At.X += math.Sin(f.Age*60) * 0.05
 		}
 	}
 	side := 0.
@@ -151,7 +151,7 @@ func (s *Swarm) move(f *foe, k *kind, to script.Vec2, dt float64) float64 {
 }
 
 func (s *Swarm) shoot(ctx script.Context, f *foe, k *kind, to script.Vec2, distance, dt float64) {
-	if f.Wait -= dt; f.Wait > 0 || !k.Boss && distance > k.Range+30 {
+	if f.Wait -= dt; f.Wait > 0 || !k.Boss && distance > k.Range+1.9 {
 		return
 	}
 	f.Wait = k.Pause
@@ -159,7 +159,7 @@ func (s *Swarm) shoot(ctx script.Context, f *foe, k *kind, to script.Vec2, dista
 	for i := range k.Darts {
 		angle := aim + float64(i)*k.Spread*math.Pi/180
 		dart := ctx.Spawn("dart", f.At)
-		ctx.Send(dart, Flight{Speed: script.Vec2{X: math.Cos(angle) * 75, Y: math.Sin(angle) * 75}, Damage: k.DartHit})
+		ctx.Send(dart, Flight{Speed: script.Vec2{X: math.Cos(angle) * 4.7, Y: math.Sin(angle) * 4.7}, Damage: k.DartHit})
 	}
 	ctx.Play("assets/spit.wav")
 }
@@ -179,7 +179,7 @@ func (s *Swarm) Appear(ctx script.Context, come Come) {
 		at := s.outside(from)
 		if come.Around {
 			angle := float64(i) / float64(come.Count) * 2 * math.Pi
-			at = s.ground.keep(script.Vec2{X: from.X + math.Cos(angle)*(outX+10), Y: from.Y + math.Sin(angle)*(outY+40)}, true)
+			at = s.ground.keep(script.Vec2{X: from.X + math.Cos(angle)*(outX+0.6), Y: from.Y + math.Sin(angle)*(outY+2.5)}, true)
 		}
 		s.state.Foes = append(s.state.Foes, foe{
 			ID: ctx.Spawn(k.Name, at), Kind: k.Name, At: at,
@@ -249,7 +249,7 @@ func (s *Swarm) hurt(ctx script.Context, f *foe, k *kind, strike Strike) {
 	if s.number <= 0 {
 		// Not every hit gets a number, or a blast would bury the screen in them.
 		s.number = 0.04
-		number := ctx.Spawn("number", script.Vec2{X: f.At.X, Y: f.At.Y - k.Radius - 4})
+		number := ctx.Spawn("number", script.Vec2{X: f.At.X, Y: f.At.Y - k.Radius - 0.25})
 		ctx.Send(number, Written{Text: strconv.Itoa(int(strike.Damage + 0.5))})
 	}
 	if k.Boss {

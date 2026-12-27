@@ -3,7 +3,7 @@ format = 1
 [[entity]]
 id = "npmp49"
 name = "Poof"
-position = [160.0, 90.0]
+position = [10.0, 5.625]
 layer = 5
 
 [[entity.component]]
@@ -18,5 +18,5 @@ once = true
 
 [[entity.component]]
 type = "Script"
-name = "SwarmEffect"
+name = "Effect"
 fields = { Seconds = 0.28 }

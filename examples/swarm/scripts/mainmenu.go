@@ -9,7 +9,7 @@ func init() {
 // MainMenu handles the buttons of the main menu, and shows the best result.
 type MainMenu struct{}
 
-func (m *MainMenu) ScriptName() string { return "SwarmMainMenu" }
+func (m *MainMenu) ScriptName() string { return "MainMenu" }
 
 func (m *MainMenu) Start(ctx script.Context) {
 	var best Result

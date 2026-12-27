@@ -41,7 +41,7 @@ type AimFound struct {
 
 // Flight tells a shot or a dart where to go.
 type Flight struct {
-	Speed        script.Vec2 // pixels per second
+	Speed        script.Vec2 // units per second
 	Damage, Push float64
 	Pierce       int // how many enemies it can hit
 }
@@ -120,7 +120,7 @@ type TallyChanged struct{ Beaten int }
 type Cried struct{ Words string }
 
 // Shaken is announced when the screen should shake.
-type Shaken struct{ Strength float64 } // pixels
+type Shaken struct{ Strength float64 } // units
 
 // RunEnded is announced when the hero is dead or the boss is beaten.
 type RunEnded struct{ Result Result }

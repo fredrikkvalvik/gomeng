@@ -28,7 +28,7 @@ groups = { solid = [7, 8, 9] }
 [[entity]]
 id = "87teue"
 name = "Blob"
-position = [34.0, 40.0]
+position = [2.125, 2.5]
 
 [[entity.component]]
 type = "Sprite"
@@ -43,7 +43,7 @@ once = false
 [[entity]]
 id = "tta6r3"
 name = "Blob"
-position = [62.0, 128.0]
+position = [3.875, 8.0]
 
 [[entity.component]]
 type = "Sprite"
@@ -58,7 +58,7 @@ once = false
 [[entity]]
 id = "fwa34e"
 name = "Bat"
-position = [84.0, 30.0]
+position = [5.25, 1.875]
 
 [[entity.component]]
 type = "Sprite"
@@ -73,7 +73,7 @@ once = false
 [[entity]]
 id = "fesw2d"
 name = "Bat"
-position = [246.0, 34.0]
+position = [15.375, 2.125]
 
 [[entity.component]]
 type = "Sprite"
@@ -88,7 +88,7 @@ once = false
 [[entity]]
 id = "ubmytt"
 name = "Skull"
-position = [40.0, 88.0]
+position = [2.5, 5.5]
 
 [[entity.component]]
 type = "Sprite"
@@ -103,7 +103,7 @@ once = false
 [[entity]]
 id = "us43d7"
 name = "Skull"
-position = [276.0, 128.0]
+position = [17.25, 8.0]
 
 [[entity.component]]
 type = "Sprite"
@@ -118,7 +118,7 @@ once = false
 [[entity]]
 id = "ubhgjb"
 name = "Spitter"
-position = [284.0, 70.0]
+position = [17.75, 4.375]
 
 [[entity.component]]
 type = "Sprite"
@@ -133,7 +133,7 @@ once = false
 [[entity]]
 id = "3dtrua"
 name = "Blob"
-position = [240.0, 150.0]
+position = [15.0, 9.375]
 
 [[entity.component]]
 type = "Sprite"
@@ -148,7 +148,7 @@ once = false
 [[entity]]
 id = "378crm"
 name = "Brute"
-position = [30.0, 146.0]
+position = [1.875, 9.125]
 
 [[entity.component]]
 type = "Sprite"
@@ -163,7 +163,7 @@ once = false
 [[entity]]
 id = "wtwtgz"
 name = "Reaper"
-position = [262.0, 98.0]
+position = [16.375, 6.125]
 
 [[entity.component]]
 type = "Sprite"
@@ -178,7 +178,7 @@ once = false
 [[entity]]
 id = "jrtu4s"
 name = "Tree"
-position = [300.0, 24.0]
+position = [18.75, 1.5]
 
 [[entity.component]]
 type = "Sprite"
@@ -193,7 +193,7 @@ once = false
 [[entity]]
 id = "t9hzt7"
 name = "Tree"
-position = [14.0, 18.0]
+position = [0.875, 1.125]
 
 [[entity.component]]
 type = "Sprite"
@@ -208,7 +208,7 @@ once = false
 [[entity]]
 id = "798j8u"
 name = "Stone"
-position = [84.0, 160.0]
+position = [5.25, 10.0]
 
 [[entity.component]]
 type = "Sprite"
@@ -248,7 +248,7 @@ align = "center"
 
 [[entity.component]]
 type = "Script"
-name = "SwarmMainMenu"
+name = "MainMenu"
 
 [[entity]]
 id = "qdprmc"
@@ -377,7 +377,7 @@ size = [0.0, 0.0]
 
 [[entity.component]]
 type = "Script"
-name = "SwarmHelp"
+name = "Help"
 
 [[entity]]
 id = "fy5hfz"

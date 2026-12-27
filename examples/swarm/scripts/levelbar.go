@@ -13,7 +13,7 @@ func init() {
 // LevelBar shows how far the next level is.
 type LevelBar struct{ Width float64 } // of the full bar, in pixels
 
-func (l *LevelBar) ScriptName() string { return "SwarmLevelBar" }
+func (l *LevelBar) ScriptName() string { return "LevelBar" }
 
 func (l *LevelBar) Handlers() []script.Handler { return []script.Handler{script.On(l.Show)} }
 

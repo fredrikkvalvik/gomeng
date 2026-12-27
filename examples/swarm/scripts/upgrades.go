@@ -3,15 +3,15 @@ package scripts
 // Stats are what the hero can do. The first ones are baseStats, and upgrades add
 // to them.
 type Stats struct {
-	Speed  float64 // pixels per second
+	Speed  float64 // units per second
 	Health float64 // at most
-	Reach  float64 // from how far gems come, in pixels
+	Reach  float64 // from how far gems come
 	Might  float64 // 0.1 is a tenth more damage
 	Haste  float64 // 0.1 is a tenth less time between shots
 	Armor  float64 // how much less each hit hurts
 }
 
-func baseStats() Stats { return Stats{Speed: 68, Health: 100, Reach: 30} }
+func baseStats() Stats { return Stats{Speed: 4.25, Health: 100, Reach: 1.9} }
 
 // upgrade is something other than a weapon that the player can choose. To add
 // one, a new entry in upgrades is enough.
@@ -23,9 +23,9 @@ type upgrade struct {
 }
 
 var upgrades = []upgrade{
-	{Name: "Boots", Words: "You walk faster", Icon: 4, Most: 4, Adds: Stats{Speed: 8}},
+	{Name: "Boots", Words: "You walk faster", Icon: 4, Most: 4, Adds: Stats{Speed: 0.5}},
 	{Name: "Heart", Words: "25 more health", Icon: 5, Most: 5, Adds: Stats{Health: 25}},
-	{Name: "Magnet", Words: "Gems come from further away", Icon: 6, Most: 4, Adds: Stats{Reach: 16}},
+	{Name: "Magnet", Words: "Gems come from further away", Icon: 6, Most: 4, Adds: Stats{Reach: 1}},
 	{Name: "Might", Words: "All weapons hurt more", Icon: 7, Most: 5, Adds: Stats{Might: 0.15}},
 	{Name: "Haste", Words: "Weapons fire more often", Icon: 8, Most: 5, Adds: Stats{Haste: 0.08}},
 	{Name: "Shield", Words: "Every hit hurts less", Icon: 9, Most: 4, Adds: Stats{Armor: 1.5}},

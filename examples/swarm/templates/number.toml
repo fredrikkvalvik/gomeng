@@ -3,7 +3,7 @@ format = 1
 [[entity]]
 id = "sjdg88"
 name = "Number"
-position = [160.0, 90.0]
+position = [10.0, 5.625]
 layer = 5
 
 [[entity.component]]
@@ -17,4 +17,4 @@ width = 0.0
 
 [[entity.component]]
 type = "Script"
-name = "SwarmNumber"
+name = "Number"

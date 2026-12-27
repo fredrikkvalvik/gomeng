@@ -9,7 +9,7 @@ func init() {
 // Clock shows how long the run has been, in the Text of its entity.
 type Clock struct{}
 
-func (c *Clock) ScriptName() string { return "SwarmClock" }
+func (c *Clock) ScriptName() string { return "Clock" }
 
 func (c *Clock) Handlers() []script.Handler { return []script.Handler{script.On(c.Show)} }
 

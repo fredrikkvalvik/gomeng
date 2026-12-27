@@ -2,12 +2,16 @@ package scripts
 
 import "github.com/fredrikkvalvik/gomeng/engine/script"
 
-// cellSize is how large the cells of a grid are, in pixels.
-const cellSize = 24
+// cellSize is how large the cells of a grid are, in units.
+const cellSize = 1.5
 
 // grid sorts enemies by where they are. Without it, every shot would have to
 // look at every enemy. It has their places in the list, and is only right until
 // the list changes.
+//
+// The Space in packages/collision does this for most games. Here, every enemy
+// looks at its neighbours in every update. This grid is made for that: crowd
+// stops after a few of them.
 type grid struct {
 	columns, rows int
 	cells         [][]int
@@ -53,7 +57,7 @@ func (g *grid) near(at script.Vec2, radius float64) []int {
 	return all
 }
 
-// crowd returns how the enemies in the same cell push one away, in pixels per
+// crowd returns how the enemies in the same cell push one away, in units per
 // second. It looks at a few of them only: in a dense crowd, that is enough.
 func (g *grid) crowd(foes []foe, f *foe) script.Vec2 {
 	var push script.Vec2

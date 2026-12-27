@@ -63,7 +63,7 @@ func (s *Stage) Restart(start, savesIn string) error {
 func (s *Stage) Step(dt float64, in Input) {
 	screen := s.g.screen()
 	inside := in.Pointer.X >= 0 && in.Pointer.Y >= 0 && in.Pointer.X < float64(screen.X) && in.Pointer.Y < float64(screen.Y)
-	s.g.point(pointing{at: in.Pointer, outside: !inside, pressed: in.Down && !s.last.Down, down: in.Down})
+	mouse := pointing{at: in.Pointer, outside: !inside, pressed: in.Down && !s.last.Down, down: in.Down}
 	keys := typing{held: map[api.Key]bool{}}
 	for _, key := range in.Keys {
 		keys.held[key] = true
@@ -71,9 +71,37 @@ func (s *Stage) Step(dt float64, in Input) {
 			keys.pressed = append(keys.pressed, key)
 		}
 	}
-	s.g.typed(keys)
-	s.g.step(dt)
+	s.g.play(dt, mouse, keys)
 	s.last = in
+}
+
+// Reload lets the game go on in a new copy of itself, as after a change to its
+// scripts.
+func (s *Stage) Reload() error {
+	state, err := s.g.Save()
+	if err != nil {
+		return err
+	}
+	return s.g.Load(state)
+}
+
+// Speed is that of the game's time. It is 0 in a pause.
+func (s *Stage) Speed() float64 { return s.g.speed }
+
+// Music returns the file of the music that plays, or nothing.
+func (s *Stage) Music() string {
+	if s.g.arrange(); s.g.music == nil {
+		return ""
+	}
+	return s.g.music.File
+}
+
+// Sounds returns the files of the sounds that can be heard now.
+func (s *Stage) Sounds() (files []string) {
+	for _, v := range s.g.sounds.voices {
+		files = append(files, v.path)
+	}
+	return files
 }
 
 // Scene returns the name of the current scene.

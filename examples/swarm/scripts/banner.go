@@ -9,7 +9,7 @@ func init() {
 // Banner shows for a moment what happens, in the Text of its entity.
 type Banner struct{ Seconds float64 }
 
-func (b *Banner) ScriptName() string { return "SwarmBanner" }
+func (b *Banner) ScriptName() string { return "Banner" }
 
 func (b *Banner) Handlers() []script.Handler { return []script.Handler{script.On(b.Show)} }
 

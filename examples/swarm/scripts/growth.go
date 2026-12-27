@@ -25,7 +25,7 @@ type growthState struct {
 	Dice     dice
 }
 
-func (g *Growth) ScriptName() string { return "SwarmGrowth" }
+func (g *Growth) ScriptName() string { return "Growth" }
 
 func (g *Growth) Handlers() []script.Handler {
 	return []script.Handler{script.On(g.Collect), script.On(g.Choose)}

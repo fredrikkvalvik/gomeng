@@ -13,7 +13,7 @@ func init() {
 // Tally shows how many enemies are beaten, in the Text of its entity.
 type Tally struct{}
 
-func (t *Tally) ScriptName() string { return "SwarmTally" }
+func (t *Tally) ScriptName() string { return "Tally" }
 
 func (t *Tally) Handlers() []script.Handler { return []script.Handler{script.On(t.Show)} }
 

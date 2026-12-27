@@ -10,8 +10,8 @@ func init() {
 	script.Register(func() script.Script { return &Hero{Health: 100, Safe: 0.7} })
 }
 
-// heroRadius is how large the hero is for what touches it, in pixels.
-const heroRadius = 5
+// heroRadius is how large the hero is for what touches it.
+const heroRadius = 0.3
 
 // Hero walks with the arrow keys or WASD, and owns its health. Nothing else can
 // change that. Its picture is the child Body.
@@ -28,7 +28,7 @@ type heroState struct {
 	Dead  bool
 }
 
-func (h *Hero) ScriptName() string { return "SwarmHero" }
+func (h *Hero) ScriptName() string { return "Hero" }
 
 func (h *Hero) Handlers() []script.Handler {
 	return []script.Handler{script.On(h.Suffer), script.On(h.Heal), script.On(h.Improve)}
@@ -111,11 +111,11 @@ func around(tiles script.Map, at script.Vec2) script.Vec2 {
 			// The closest point of the tile, a little rounder than it is.
 			center := tiles.Center(cell)
 			near := script.Vec2{
-				X: min(max(at.X, center.X-5), center.X+5),
-				Y: min(max(at.Y, center.Y-5), center.Y+5),
+				X: min(max(at.X, center.X-0.3), center.X+0.3),
+				Y: min(max(at.Y, center.Y-0.3), center.Y+0.3),
 			}
 			off := script.Vec2{X: at.X - near.X, Y: at.Y - near.Y}
-			const apart = heroRadius + 3
+			const apart = heroRadius + 0.2
 			if d := math.Hypot(off.X, off.Y); d < apart && d > 0 {
 				at = script.Vec2{X: near.X + off.X/d*apart, Y: near.Y + off.Y/d*apart}
 			}
@@ -131,7 +131,7 @@ func (h *Hero) Suffer(ctx script.Context, hurt Hurt) {
 	h.Health -= max(hurt.Damage-h.state.Stats.Armor, 1)
 	h.state.Left = h.Safe
 	ctx.Play("assets/hurt.wav")
-	ctx.Announce(Shaken{Strength: 3})
+	ctx.Announce(Shaken{Strength: 0.2})
 	h.tell(ctx)
 	if h.Health > 0 {
 		return

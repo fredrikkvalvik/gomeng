@@ -7,11 +7,11 @@ position = [0.0, 0.0]
 
 [[entity.component]]
 type = "Script"
-name = "SwarmDirector"
+name = "Director"
 
 [[entity.component]]
 type = "Script"
-name = "SwarmGrowth"
+name = "Growth"
 
 [[entity]]
 id = "8hymzc"
@@ -87,21 +87,21 @@ position = [0.0, 0.0]
 
 [[entity.component]]
 type = "Script"
-name = "SwarmGems"
+name = "Gems"
 
 [[entity]]
 id = "wxcg6x"
 name = "Hero"
-position = [480.0, 360.0]
+position = [30.0, 22.5]
 layer = 3
 
 [[entity.component]]
 type = "Script"
-name = "SwarmHero"
+name = "Hero"
 
 [[entity.component]]
 type = "Script"
-name = "SwarmArsenal"
+name = "Arsenal"
 
 [[entity]]
 id = "b6n4qc"
@@ -127,12 +127,12 @@ position = [0.0, 0.0]
 
 [[entity.component]]
 type = "Script"
-name = "SwarmBlades"
+name = "Blades"
 
 [[entity]]
 id = "9sy32s"
 name = "Camera"
-position = [480.0, 360.0]
+position = [30.0, 22.5]
 
 [[entity.component]]
 type = "Camera"
@@ -140,7 +140,7 @@ zoom = 1.0
 
 [[entity.component]]
 type = "Script"
-name = "SwarmFollow"
+name = "Follow"
 
 [[entity]]
 id = "ej5z8k"
@@ -163,7 +163,7 @@ border = ""
 
 [[entity.component]]
 type = "Script"
-name = "SwarmLevelBar"
+name = "LevelBar"
 fields = { Width = 320.0 }
 
 [[entity]]
@@ -220,7 +220,7 @@ border = ""
 
 [[entity.component]]
 type = "Script"
-name = "SwarmHealthBar"
+name = "HealthBar"
 fields = { Width = 60.0 }
 
 [[entity]]
@@ -263,7 +263,7 @@ width = 0.0
 
 [[entity.component]]
 type = "Script"
-name = "SwarmClock"
+name = "Clock"
 
 [[entity]]
 id = "44j356"
@@ -287,7 +287,7 @@ width = 0.0
 
 [[entity.component]]
 type = "Script"
-name = "SwarmTally"
+name = "Tally"
 
 [[entity]]
 id = "hhgvru"
@@ -327,7 +327,7 @@ border = ""
 
 [[entity.component]]
 type = "Script"
-name = "SwarmBossBar"
+name = "BossBar"
 fields = { Width = 200.0 }
 
 [[entity]]
@@ -386,7 +386,7 @@ width = 0.0
 
 [[entity.component]]
 type = "Script"
-name = "SwarmBanner"
+name = "Banner"
 
 [[entity]]
 id = "chxy54"
@@ -417,7 +417,7 @@ type = "Realtime"
 
 [[entity.component]]
 type = "Script"
-name = "SwarmChoice"
+name = "Choice"
 
 [[entity]]
 id = "myw75q"
@@ -745,7 +745,7 @@ type = "Realtime"
 
 [[entity.component]]
 type = "Script"
-name = "SwarmPauseMenu"
+name = "PauseMenu"
 
 [[entity]]
 id = "mrj9kn"
@@ -893,7 +893,7 @@ type = "Realtime"
 
 [[entity.component]]
 type = "Script"
-name = "SwarmEnd"
+name = "End"
 
 [[entity]]
 id = "7e2w2r"

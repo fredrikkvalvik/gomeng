@@ -9,7 +9,7 @@ func init() {
 // HealthBar shows how much health the hero has.
 type HealthBar struct{ Width float64 } // of the full bar, in pixels
 
-func (h *HealthBar) ScriptName() string { return "SwarmHealthBar" }
+func (h *HealthBar) ScriptName() string { return "HealthBar" }
 
 func (h *HealthBar) Handlers() []script.Handler { return []script.Handler{script.On(h.Show)} }
 

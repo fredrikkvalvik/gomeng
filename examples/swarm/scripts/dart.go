@@ -7,12 +7,12 @@ import (
 )
 
 func init() {
-	script.Register(func() script.Script { return &Dart{Radius: 2.5, Seconds: 4} })
+	script.Register(func() script.Script { return &Dart{Radius: 0.16, Seconds: 4} })
 }
 
 // Dart is what enemies shoot. It flies straight on and hurts the hero.
 type Dart struct {
-	Radius  float64 // pixels
+	Radius  float64 // units
 	Seconds float64 // how long it flies
 
 	state dartState
@@ -20,7 +20,7 @@ type Dart struct {
 
 type dartState struct{ Flight Flight }
 
-func (d *Dart) ScriptName() string { return "SwarmDart" }
+func (d *Dart) ScriptName() string { return "Dart" }
 
 func (d *Dart) Handlers() []script.Handler {
 	return []script.Handler{script.On(d.Begin), script.On(d.Vanish)}

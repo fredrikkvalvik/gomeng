@@ -7,12 +7,12 @@ import (
 )
 
 func init() {
-	script.Register(func() script.Script { return &Blades{Radius: 6, Rest: 0.45} })
+	script.Register(func() script.Script { return &Blades{Radius: 0.375, Rest: 0.45} })
 }
 
 // Blades circle around the hero, which is the parent of its entity.
 type Blades struct {
-	Radius float64 // of one blade, in pixels
+	Radius float64 // of one blade
 	Rest   float64 // seconds before the blades can hurt the same enemy again
 
 	state bladesState
@@ -24,7 +24,7 @@ type bladesState struct {
 	Blades []string // IDs
 }
 
-func (b *Blades) ScriptName() string { return "SwarmBlades" }
+func (b *Blades) ScriptName() string { return "Blades" }
 
 func (b *Blades) Handlers() []script.Handler { return []script.Handler{script.On(b.Become)} }
 

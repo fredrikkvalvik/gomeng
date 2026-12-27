@@ -37,6 +37,13 @@ func TestGame(t *testing.T) {
 	g.Field(g.Find("First"), "Do", &do)
 	assert.Equal(t, "switch other", do)
 	g.WaitUntil("the next scene", 1, func() bool { return g.Scene() == "other" })
+	assert.Equal(t, 1., g.Speed())
+	g.Find("Other").SetRotation(30)
+	g.Reload()
+	assert.Equal(t, "other", g.Scene(), "it goes on where it was")
+	assert.Equal(t, 30., g.Find("Other").Rotation())
+	assert.Empty(t, g.Music())
+	assert.Empty(t, g.Sounds())
 	assert.Empty(t, g.Problem())
 	assert.Empty(t, g.Logs())
 

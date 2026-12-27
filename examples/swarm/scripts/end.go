@@ -13,7 +13,7 @@ func init() {
 // End is the window with the result of a run.
 type End struct{}
 
-func (e *End) ScriptName() string { return "SwarmEnd" }
+func (e *End) ScriptName() string { return "End" }
 
 func (e *End) Update(ctx script.Context, dt float64) {}
 

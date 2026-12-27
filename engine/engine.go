@@ -144,16 +144,20 @@ func (g *game) Update() error {
 	if !playing {
 		return nil
 	}
-	dt := 1 / float64(ebiten.TPS())
+	g.play(1/float64(ebiten.TPS()), g.readMouse(), readKeyboard())
+	return nil
+}
+
+// play lets dt seconds of the game pass, with what the player does meanwhile.
+func (g *game) play(dt float64, mouse pointing, keys typing) {
 	g.saves.keepVolume(volume{g.sounds.soundVolume, g.sounds.musicVolume}, dt)
-	g.point(g.readMouse())
-	g.typed(readKeyboard())
+	g.point(mouse)
+	g.typed(keys)
 	g.step(dt)
 	if err := g.sounds.update(dt, g.music); err != nil {
 		slog.Error("music not played", "error", err)
 		g.music = nil // or it would be said on every update
 	}
-	return nil
 }
 
 // Draw draws the game as large as fits in the window, with black around it if

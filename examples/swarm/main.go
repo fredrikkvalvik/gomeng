@@ -10,18 +10,20 @@ import (
 	"github.com/fredrikkvalvik/gomeng/examples/swarm/scripts"
 )
 
+var config = engine.Config{
+	ID:         "gomeng-swarm-2",
+	Title:      "Swarm",
+	Width:      320,
+	Height:     180,
+	UnitPixels: 16, // a tile is one unit
+	PixelArt:   true,
+	Scripts:    scripts.Host(),
+	Scene:      "scenes/menu.toml",
+	Global:     "scenes/global.toml", // the Theme and the Music for all scenes
+}
+
 func main() {
-	err := engine.Run(engine.Config{
-		ID:       "gomeng-swarm",
-		Title:    "Swarm",
-		Width:    320,
-		Height:   180,
-		PixelArt: true,
-		Scripts:  scripts.Host(),
-		Scene:    "scenes/menu.toml",
-		Global:   "scenes/global.toml", // the Theme and the Music for all scenes
-	})
-	if err != nil {
+	if err := engine.Run(config); err != nil {
 		log.Fatal(err)
 	}
 }
