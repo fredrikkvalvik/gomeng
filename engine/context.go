@@ -192,7 +192,13 @@ func (c scriptContext) KeyHeld(key api.Key) bool {
 	if !isKey(key) {
 		c.game.warnOnce(fmt.Sprintf("there is no key %q", key), c.entity)
 	}
-	return c.game.keys[key]
+	return c.game.holds(key, c.entity)
+}
+
+func (c scriptContext) Select(button string) {
+	if err := c.game.selectButton(button); err != nil {
+		c.game.warnOnce("nothing selected: "+err.Error(), c.entity)
+	}
 }
 
 func (c scriptContext) Spawn(template string, position api.Vec2) string {

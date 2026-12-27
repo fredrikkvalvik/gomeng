@@ -252,6 +252,15 @@ func (g *Game) Covers(e script.Entity) (first, last script.Vec2) {
 	return first, last
 }
 
+// Selected returns the name of the button that the keys are on in a Menu, or
+// nothing.
+func (g *Game) Selected() string {
+	if e, ok := g.stage.Selected(); ok {
+		return e.Name()
+	}
+	return ""
+}
+
 // Field puts an exported field of a script on an entity in what target points
 // to.
 func (g *Game) Field(e script.Entity, field string, target any) {

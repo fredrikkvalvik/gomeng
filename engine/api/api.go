@@ -80,8 +80,12 @@ type Context interface {
 	// next update, or keep their IDs.
 	Group(group string) []Entity
 
-	// KeyHeld says if a key is down now.
+	// KeyHeld says if a key is down now. Behind an open Window none is, and a key
+	// that was pressed in a Window counts for the others only when it is pressed
+	// again.
 	KeyHeld(key Key) bool
+	// Select moves to a button in a Menu, by the ID of its entity.
+	Select(button string)
 
 	// Spawn makes a copy of a template, the file templates/<template>.toml, at a
 	// position in the scene. It returns the ID the copy will have, which can be

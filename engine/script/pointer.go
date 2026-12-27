@@ -21,7 +21,11 @@ type (
 	DragEnded = api.DragEnded
 	// Dropped means that the user has dropped another entity on this one.
 	Dropped = api.Dropped
-	// Pressed means that the user has clicked a Button. If no script on the button
-	// handles it, the closest parent that does gets it.
+	// Pressed means that the user has pressed a Button, with the mouse or in a
+	// Menu. If no script on the button handles it, the closest parent that does
+	// gets it.
 	Pressed = api.Pressed
+	// Selected means that the user has come to another Button of a Menu, or that
+	// the Menu has just been shown. It goes where Pressed would.
+	Selected = api.Selected
 )

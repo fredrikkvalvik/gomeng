@@ -57,14 +57,28 @@ func (b *Button) Handlers() []script.Handler { return []script.Handler{script.On
 
 func (b *Button) click(ctx script.Context, e script.Clicked) { b.Clicks++ }
 
-// Menu writes down which buttons were pressed. It disables a button named Once.
-type Menu struct{ Heard []string }
+// Menu writes down which buttons were pressed and selected. It disables a button
+// named Once.
+type Menu struct {
+	Heard    []string
+	Selected []string
+	Choose   string // the ID of a button to select, once
+}
 
 func (m *Menu) ScriptName() string { return "Menu" }
 
-func (m *Menu) Update(ctx script.Context, dt float64) {}
+func (m *Menu) Update(ctx script.Context, dt float64) {
+	if m.Choose != "" {
+		ctx.Select(m.Choose)
+		m.Choose = ""
+	}
+}
 
-func (m *Menu) Handlers() []script.Handler { return []script.Handler{script.On(m.press)} }
+func (m *Menu) Handlers() []script.Handler {
+	return []script.Handler{script.On(m.press), script.On(m.see)}
+}
+
+func (m *Menu) see(ctx script.Context, e script.Selected) { m.Selected = append(m.Selected, e.Button) }
 
 func (m *Menu) press(ctx script.Context, e script.Pressed) {
 	m.Heard = append(m.Heard, e.Button)

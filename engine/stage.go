@@ -161,18 +161,17 @@ func (s *Stage) Covers(id string) (first, last api.Vec2, ok bool) {
 	if e == nil {
 		return first, last, false
 	}
-	look := s.g.Look(e)
-	for i, area := range s.g.Areas(e) {
-		for j, corner := range []api.Vec2{area.Min, area.Max, {X: area.Min.X, Y: area.Max.Y}, {X: area.Max.X, Y: area.Min.Y}} {
-			at := look.Apply(corner)
-			if i == 0 && j == 0 {
-				first, last = at, at
-			}
-			first = api.Vec2{X: min(first.X, at.X), Y: min(first.Y, at.Y)}
-			last = api.Vec2{X: max(last.X, at.X), Y: max(last.Y, at.Y)}
-		}
+	area := s.g.covers(e)
+	return area.Min, area.Max, true
+}
+
+// Selected returns the button that the keys are on, or false if there is none.
+func (s *Stage) Selected() (api.Entity, bool) {
+	e := s.g.Entity(s.g.selected())
+	if e == nil {
+		return nil, false
 	}
-	return first, last, true
+	return scriptEntity{e, s.g}, true
 }
 
 // Field puts a field of a script on an entity, as it is now, in what target

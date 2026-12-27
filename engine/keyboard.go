@@ -1,10 +1,13 @@
 package engine
 
 import (
+	"maps"
+
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/inpututil"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/scene"
 )
 
 // typing is what the user does with the keyboard in one update.
@@ -29,12 +32,37 @@ func readKeyboard() typing {
 	return now
 }
 
-// typed tells the scripts what the user does with the keyboard.
+// typed gives what the user does with the keyboard to the Menu, or else tells the
+// scripts.
 func (g *game) typed(now typing) {
 	g.keys = now.held
+	maps.DeleteFunc(g.focus.taken, func(key api.Key, _ string) bool { return !now.held[key] })
+	window := g.focus.window // also for what is pressed after the key that closes it
 	for _, key := range now.pressed {
-		g.scripts.Post("", api.KeyPressed{Key: key})
+		if window != "" {
+			g.focus.taken[key] = window
+		}
+		if g.steer(key, now.held["Shift"]) {
+			continue
+		}
+		pressed := api.KeyPressed{Key: key}
+		if window == "" {
+			g.scripts.Post("", pressed)
+			continue
+		}
+		for _, e := range g.worldOf(window).scene.Entities() {
+			if isIn(e, window) && g.scripts.Handles(e.ID(), pressed) {
+				g.scripts.Post(e.ID(), pressed)
+			}
+		}
 	}
+	g.tellSelected()
+}
+
+// holds says if a key is down as far as an entity can know.
+func (g *game) holds(key api.Key, e *scene.Entity) bool {
+	taken := g.focus.taken[key]
+	return g.keys[key] && g.reaches(e) && (taken == "" || isIn(e, taken))
 }
 
 // isKey says if there is a key with that name. Ebitengine reads other names too,

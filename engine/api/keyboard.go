@@ -5,5 +5,7 @@ package api
 type Key string
 
 // KeyPressed means that the user has pressed a key. Every script that handles it
-// gets it, also in a pause. Holding the key does not repeat it.
+// gets it, also in a pause. If a Window is open, only those in it do, and a Menu
+// keeps the keys that it uses. Holding the
+// key does not repeat it.
 type KeyPressed struct{ Key Key }

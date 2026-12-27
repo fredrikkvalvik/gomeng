@@ -7,7 +7,9 @@ import "github.com/fredrikkvalvik/gomeng/engine/api"
 type Key = api.Key
 
 // KeyPressed means that the user has pressed a key. Every script that handles it
-// gets it, also in a pause. For a key that is held, see Context.KeyHeld.
+// gets it, also in a pause. If a Window is open, only those in it do, and a Menu
+// keeps the keys that it uses. For a key
+// that is held, see Context.KeyHeld.
 type KeyPressed = api.KeyPressed
 
 // Keys without a letter or a digit. Shift, Control and Alt are those on either

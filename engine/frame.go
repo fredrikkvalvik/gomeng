@@ -17,6 +17,13 @@ const (
 	borderColor = "#8b9bb4"
 )
 
+// markGap is how many pixels a mark is outside of what it is around.
+const markGap = 2
+
+// markColor is the color of the mark around a selected button whose look does not
+// change.
+const markColor = "#ffffff"
+
 // faint is how much is left to see of what is disabled.
 const faint = 0.5
 
@@ -32,6 +39,7 @@ type frameVisual struct {
 	frame
 	size     api.Vec2
 	pixelArt bool
+	mark     *frame // drawn around it, if there is one
 }
 
 func (v frameVisual) area() scene.Rect { return around(v.size) }
@@ -39,6 +47,10 @@ func (v frameVisual) area() scene.Rect { return around(v.size) }
 // draw draws the frame in nine parts: the corners as they are, the sides
 // stretched in one direction and the middle in both.
 func (v frameVisual) draw(target *ebiten.Image, place ebiten.GeoM, tint ebiten.ColorScale) {
+	if v.mark != nil {
+		around := api.Vec2{X: v.size.X + 2*markGap, Y: v.size.Y + 2*markGap}
+		frameVisual{frame: *v.mark, size: around, pixelArt: v.pixelArt}.draw(target, place, tint)
+	}
 	var base ebiten.GeoM
 	base.Translate(-v.size.X/2, -v.size.Y/2)
 	base.Concat(place)
@@ -153,7 +165,7 @@ func (g *game) panelVisual(e *scene.Entity, p *scene.Panel) visual {
 	if !ok || size == (api.Vec2{}) {
 		return nil
 	}
-	return frameVisual{f, size, g.config.PixelArt}
+	return frameVisual{frame: f, size: size, pixelArt: g.config.PixelArt}
 }
 
 // imageFrame returns an image as a frame, in its own size if size is zero.
@@ -165,7 +177,7 @@ func (g *game) imageFrame(path string, edge int, size api.Vec2) visual {
 	if size == (api.Vec2{}) {
 		size = api.Vec2{X: float64(img.Bounds().Dx()), Y: float64(img.Bounds().Dy())}
 	}
-	return frameVisual{frame{image: img, edge: edge}, size, g.config.PixelArt}
+	return frameVisual{frame: frame{image: img, edge: edge}, size: size, pixelArt: g.config.PixelArt}
 }
 
 // buttonVisual returns how a button looks now, or nil if there is nothing to
@@ -189,13 +201,22 @@ func (g *game) buttonVisual(e *scene.Entity, b *scene.Button) visual {
 		return ""
 	}
 	path, shade, dim := look.ButtonImage, unchanged, false
-	pointed := g.pointer.over == e.ID() && !g.pointer.dragging
+	over := g.pointer.over == e.ID() && !g.pointer.dragging
+	pointed := over && g.pointer.held == ""
+	var mark *frame
+	if g.inMenu(e) { // only one button is lit, whatever else the pointer is on
+		if pointed = g.selected() == e.ID(); pointed && look.ButtonPointed == "" {
+			if f, ok := g.plain.frame("#00000000", markColor, unchanged); ok {
+				mark = &f
+			}
+		}
+	}
 	switch {
 	case b.Disabled:
 		path, dim = first(look.ButtonOff, path), look.ButtonOff == ""
-	case pointed && g.pointer.held == e.ID():
+	case over && g.pointer.held == e.ID():
 		path, shade = first(look.ButtonHeld, look.ButtonPointed, path), towards(0)
-	case pointed && g.pointer.held == "":
+	case pointed:
 		path, shade = first(look.ButtonPointed, path), towards(255)
 	}
 	if look.ButtonImage != "" {
@@ -203,7 +224,7 @@ func (g *game) buttonVisual(e *scene.Entity, b *scene.Button) visual {
 		if !ok {
 			return nil
 		}
-		v.faint = dim
+		v.faint, v.mark = dim, mark
 		return v
 	}
 	f, ok := g.plain.frame(fill, border, shade)
@@ -211,7 +232,7 @@ func (g *game) buttonVisual(e *scene.Entity, b *scene.Button) visual {
 		return nil
 	}
 	f.faint = dim
-	return frameVisual{f, b.Size, g.config.PixelArt}
+	return frameVisual{f, b.Size, g.config.PixelArt, mark}
 }
 
 // theme returns the closest Theme for an entity that says what is asked for, or

@@ -162,7 +162,7 @@ func (g *game) Load(state scene.GameState) error {
 	g.end(g.global)
 	g.end(g.current)
 	g.global, g.current, g.editing = global, current, state.Editing
-	g.wishes, g.pointer = wishes{}, pointer{}
+	g.wishes, g.pointer, g.focus = wishes{}, pointer{}, newFocus()
 	g.speed = 1
 	if state.Speed != nil {
 		g.speed = state.Speed.Times

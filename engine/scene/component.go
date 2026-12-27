@@ -95,6 +95,17 @@ type Button struct {
 	Disabled bool // it cannot be pressed
 }
 
+// Window takes what the user does while it is shown: only the entity and what
+// moves with it get keys and the mouse. If several are shown, the topmost does.
+type Window struct{}
+
+// Menu lets the user move between the buttons on and below the entity with the
+// arrow keys and Tab, and press them with Enter or Space. If several are shown,
+// the keys work in the topmost, and only in the open Window if there is one.
+type Menu struct {
+	Letters bool // W, A, S and D move too
+}
+
 // Theme says how what is on and below the entity looks, where that does not say
 // so itself. One in the global scene counts for the whole game. What a Theme
 // leaves empty comes from the next one up.
@@ -155,6 +166,8 @@ func init() {
 	Register("Tilemap", newTilemap())
 	Register("Panel", Panel{Size: api.Vec2{X: 100, Y: 60}})
 	Register("Button", Button{Size: api.Vec2{X: 80, Y: 20}})
+	Register("Window", Window{})
+	Register("Menu", Menu{})
 	Register("Theme", Theme{})
 	Register("Stack", Stack{Direction: DirectionColumn, Gap: 4, Padding: 8, Align: AlignCenter})
 	Register("Anchor", Anchor{Side: "center"})

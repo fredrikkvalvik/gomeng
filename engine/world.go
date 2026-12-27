@@ -230,6 +230,7 @@ func (g *game) step(dt float64) {
 		}
 	}
 	g.arrange()
+	g.refocus()
 }
 
 // begin starts the scripts that are new, without letting time pass. What they

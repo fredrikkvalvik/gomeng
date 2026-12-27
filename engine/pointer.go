@@ -54,6 +54,7 @@ type pointer struct {
 	from     api.Vec2 // where that was, on the game's screen
 	last     api.Vec2 // where the pointer was
 	dragging bool
+	known    bool // there is a last place
 }
 
 // leave forgets the entities of a scene that ends.
@@ -71,7 +72,7 @@ func (p *pointer) leave(w *world) {
 // not count. It returns an empty ID if there is none.
 func (g *game) target(at api.Vec2, skip *scene.Entity) string {
 	e := g.topmost(at, func(e *scene.Entity) []shape {
-		if skip != nil && e.MovesWith(skip) {
+		if skip != nil && e.MovesWith(skip) || !g.reaches(e) {
 			return nil
 		}
 		return g.touched(e)
@@ -86,8 +87,15 @@ func (g *game) target(at api.Vec2, skip *scene.Entity) string {
 // it in the next step.
 func (g *game) point(now pointing) {
 	p := &g.pointer
-	defer func() { p.last = now.at }()
+	came := p.known && now.at != p.last
+	defer func() { p.last, p.known = now.at, true }()
 	held := g.Entity(p.held)
+	if held != nil && !g.reaches(held) { // a Window has opened
+		if p.dragging {
+			g.tell(p.held, func(local func(api.Vec2) api.Vec2) any { return api.DragEnded{Position: local(p.last)} })
+		}
+		held = nil
+	}
 	if held == nil {
 		p.held, p.dragging = "", false
 	}
@@ -112,6 +120,10 @@ func (g *game) point(now pointing) {
 	if now.pressed && target != "" {
 		p.held, p.from = target, now.at
 	}
+	// A pointer that lies still does not take the selection from the keys.
+	if e := g.Entity(target); (came || now.pressed) && e != nil && g.inMenu(e) && isEnabled(e) {
+		g.focus.selected[g.focus.menu] = target
+	}
 	if now.down {
 		return
 	}
@@ -122,8 +134,7 @@ func (g *game) point(now pointing) {
 	p.held = ""
 }
 
-// press sends Pressed if a button was clicked: to the closest entity that
-// handles it, from the button itself up.
+// press presses an entity, if it is a button.
 func (g *game) press(e *scene.Entity) {
 	buttons := scene.ComponentsOf[scene.Button](e)
 	if len(buttons) == 0 || buttons[0].Disabled {
@@ -134,14 +145,9 @@ func (g *game) press(e *scene.Entity) {
 			slog.Error("sound not played", "error", err)
 		}
 	}
-	pressed := api.Pressed{Button: e.Name, Entity: e.ID()}
-	for to := e; to != nil; to = to.Parent() {
-		if g.scripts.Handles(to.ID(), pressed) {
-			g.scripts.Post(to.ID(), pressed)
-			return
-		}
+	if !g.tellAbove(e, api.Pressed{Button: e.Name, Entity: e.ID()}) {
+		g.warnOnce("a button was pressed, but no script on it or its parents handles Pressed", e)
 	}
-	g.warnOnce("a button was pressed, but no script on it or its parents handles Pressed", e)
 }
 
 // drag tells the scripts how a drag goes on.

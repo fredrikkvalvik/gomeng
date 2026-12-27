@@ -73,6 +73,7 @@ type game struct {
 	editing   string // the file of the scene that is open in the editor
 	wishes    wishes
 	pointer   pointer
+	focus     focus
 	keys      map[api.Key]bool // those that are down
 	sounds    *sounds
 	saves     *saves
@@ -104,7 +105,7 @@ func newGame(cfg Config) (*game, error) {
 
 // newGameWith is newGame with scripts that are loaded already.
 func newGameWith(cfg Config, scripts *scripting.Manager, saves *saves) (_ *game, err error) {
-	g := &game{config: cfg, saves: saves, scripts: scripts, images: images{}, fonts: newFonts(cfg.PixelArt), warned: map[string]bool{}, plain: plainFrames{}, sounds: newSounds(), speed: 1, templates: map[string]*scene.Template{}}
+	g := &game{config: cfg, saves: saves, scripts: scripts, images: images{}, fonts: newFonts(cfg.PixelArt), warned: map[string]bool{}, plain: plainFrames{}, sounds: newSounds(), speed: 1, focus: newFocus(), templates: map[string]*scene.Template{}}
 	volume := saves.loadVolume()
 	g.sounds.setVolume(volume.Sounds, volume.Music)
 	if g.current, err = g.openWorld(cfg.Scene); err != nil {
@@ -151,6 +152,7 @@ func (g *game) Update() error {
 // play lets dt seconds of the game pass, with what the player does meanwhile.
 func (g *game) play(dt float64, mouse pointing, keys typing) {
 	g.begin() // before the player can do anything to it
+	g.refocus()
 	g.saves.keepVolume(volume{g.sounds.soundVolume, g.sounds.musicVolume}, dt)
 	g.point(mouse)
 	g.typed(keys)

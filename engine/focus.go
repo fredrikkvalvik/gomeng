@@ -1,0 +1,265 @@
+package engine
+
+import (
+	"errors"
+	"maps"
+	"math"
+	"slices"
+
+	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/scene"
+)
+
+// focus is who gets what the user does: the open Window, and in it the selected
+// button of a Menu. Entities are IDs, and empty if there is none.
+type focus struct {
+	window   string
+	menu     string
+	selected map[string]string  // the button in each Menu that is shown
+	told     string             // the button that the last Selected was about
+	taken    map[api.Key]string // held keys that went down while a window was open, and which one
+}
+
+func newFocus() focus {
+	return focus{selected: map[string]string{}, taken: map[api.Key]string{}}
+}
+
+// refocus finds the topmost Window and Menu again. Call it when things may have
+// come, gone or been hidden.
+func (g *game) refocus() {
+	f := &g.focus
+	f.window, f.menu = "", ""
+	f.window = g.topmostWith(scene.Has[scene.Window])
+	f.menu = g.topmostWith(scene.Has[scene.Menu])
+	maps.DeleteFunc(f.selected, func(menu, _ string) bool {
+		e := g.Entity(menu)
+		return e == nil || e.IsHidden() // it begins anew when it is shown again
+	})
+	if f.menu != "" {
+		f.selected[f.menu] = g.selectable(f.menu, f.selected[f.menu])
+	}
+	g.tellSelected()
+}
+
+// topmostWith returns the topmost entity that is right, can be seen, and gets
+// what the user does.
+func (g *game) topmostWith(right func(*scene.Entity) bool) string {
+	var found []*scene.Entity
+	for _, w := range g.worlds() {
+		for _, e := range w.scene.Entities() {
+			if right(e) && !e.IsHidden() && g.reaches(e) {
+				found = append(found, e)
+			}
+		}
+	}
+	switch len(found) {
+	case 0:
+		return ""
+	case 1:
+		return found[0].ID()
+	}
+	for _, e := range slices.Backward(g.entities()) {
+		if slices.Contains(found, e) {
+			return e.ID()
+		}
+	}
+	return ""
+}
+
+// reaches says if an entity gets what the user does: a Window keeps it from
+// everything that is not in it.
+func (g *game) reaches(e *scene.Entity) bool {
+	return g.focus.window == "" || isIn(e, g.focus.window)
+}
+
+// isIn says if an entity is the one with an ID, or moves with it.
+func isIn(e *scene.Entity, id string) bool {
+	for ; e != nil; e = e.Parent() {
+		if e.ID() == id {
+			return true
+		}
+	}
+	return false
+}
+
+// buttons returns the buttons of a Menu that can be seen, in the order of the
+// scene.
+func (g *game) buttons(menu string) (buttons []*scene.Entity) {
+	w := g.worldOf(menu)
+	if w == nil {
+		return nil
+	}
+	for _, e := range w.scene.Entities() {
+		if scene.Has[scene.Button](e) && !e.IsHidden() && isIn(e, menu) {
+			buttons = append(buttons, e)
+		}
+	}
+	return buttons
+}
+
+// inMenu says if an entity is a button of the Menu that the keys work in.
+func (g *game) inMenu(e *scene.Entity) bool {
+	return g.focus.menu != "" && scene.Has[scene.Button](e) && isIn(e, g.focus.menu)
+}
+
+func isEnabled(button *scene.Entity) bool {
+	return !scene.ComponentsOf[scene.Button](button)[0].Disabled
+}
+
+// selectable returns the button itself if it can be selected, or else the next
+// one that can. If there is none, it is empty.
+func (g *game) selectable(menu, button string) string {
+	buttons := g.buttons(menu)
+	at := max(slices.IndexFunc(buttons, func(e *scene.Entity) bool { return e.ID() == button }), 0)
+	for i := range buttons {
+		if e := buttons[(at+i)%len(buttons)]; isEnabled(e) {
+			return e.ID()
+		}
+	}
+	return ""
+}
+
+// selected returns the button that the keys are on, or an empty ID.
+func (g *game) selected() string { return g.focus.selected[g.focus.menu] }
+
+// selectButton moves the selection of the Menu that a button is in.
+func (g *game) selectButton(id string) error {
+	e := g.Entity(id)
+	if e == nil || !scene.Has[scene.Button](e) {
+		return errors.New("there is no such button")
+	}
+	for menu := e; menu != nil; menu = menu.Parent() {
+		if scene.Has[scene.Menu](menu) {
+			g.focus.selected[menu.ID()] = id
+			return nil
+		}
+	}
+	return errors.New("the button is not in a Menu")
+}
+
+// tellSelected tells the scripts if another button is selected now.
+func (g *game) tellSelected() {
+	now := g.selected()
+	if now == g.focus.told {
+		return
+	}
+	g.focus.told = now
+	if e := g.Entity(now); e != nil {
+		g.tellAbove(e, api.Selected{Button: e.Name, Entity: now})
+	}
+}
+
+// tellAbove sends a message to the closest entity that handles it, from e itself
+// up. It says if there was one.
+func (g *game) tellAbove(e *scene.Entity, message any) bool {
+	for ; e != nil; e = e.Parent() {
+		if g.scripts.Handles(e.ID(), message) {
+			g.scripts.Post(e.ID(), message)
+			return true
+		}
+	}
+	return false
+}
+
+// directions are the ways in which the keys move the selection.
+var directions = map[api.Key]api.Vec2{
+	"ArrowLeft": {X: -1}, "ArrowRight": {X: 1}, "ArrowUp": {Y: -1}, "ArrowDown": {Y: 1},
+}
+
+// letters are the keys that a Menu with Letters has too.
+var letters = map[api.Key]api.Key{"A": "ArrowLeft", "D": "ArrowRight", "W": "ArrowUp", "S": "ArrowDown"}
+
+// steer lets a key do its work in the Menu. It says if it had any.
+func (g *game) steer(key api.Key, shift bool) bool {
+	button := g.Entity(g.selected())
+	if button == nil {
+		return false
+	}
+	menu := g.focus.menu
+	if arrow, ok := letters[key]; ok && scene.ComponentsOf[scene.Menu](g.Entity(menu))[0].Letters {
+		key = arrow
+	}
+	direction, isArrow := directions[key]
+	switch {
+	case key == "Enter" || key == "Space":
+		g.press(button)
+	case key == "Tab":
+		g.focus.selected[menu] = g.inTurn(menu, button, shift)
+	case isArrow:
+		g.focus.selected[menu] = g.beside(menu, button, direction)
+	default:
+		return false
+	}
+	return true
+}
+
+// inTurn returns the button after another in the order of the scene, or the one
+// before it.
+func (g *game) inTurn(menu string, from *scene.Entity, back bool) string {
+	buttons := slices.DeleteFunc(g.buttons(menu), func(e *scene.Entity) bool { return !isEnabled(e) })
+	step := 1
+	if back {
+		step = len(buttons) - 1
+	}
+	return buttons[(slices.Index(buttons, from)+step)%len(buttons)].ID()
+}
+
+// beside returns the closest button in a direction on the screen. Behind the last
+// one comes the one at the other end.
+func (g *game) beside(menu string, from *scene.Entity, direction api.Vec2) string {
+	// along turns a place into how far it is in the direction, and how far to the
+	// side of it.
+	along := func(p api.Vec2) (ahead, aside float64) {
+		return p.X*direction.X + p.Y*direction.Y, p.X*direction.Y + p.Y*direction.X
+	}
+	type span struct{ start, end, left, right float64 }
+	spanOf := func(e *scene.Entity) span {
+		area := g.covers(e)
+		a, c := along(area.Min)
+		b, d := along(area.Max)
+		return span{min(a, b), max(a, b), min(c, d), max(c, d)}
+	}
+	const slack = 1 // how many pixels two neighbours can overlap
+	here := spanOf(from)
+	next, best := "", math.Inf(1)
+	around, farthest := from.ID(), here.start
+	for _, e := range g.buttons(menu) {
+		if e == from || !isEnabled(e) {
+			continue
+		}
+		there := spanOf(e)
+		aside := math.Abs(there.left+there.right-here.left-here.right) / 2
+		if ahead := there.start - here.end; ahead > -slack {
+			// Something straight ahead is better than something closer at the side.
+			if cost := ahead + 2*aside; cost < best {
+				next, best = e.ID(), cost
+			}
+		} else if there.left < here.right && here.left < there.right && there.start < farthest {
+			around, farthest = e.ID(), there.start
+		}
+	}
+	if next != "" {
+		return next
+	}
+	return around
+}
+
+// covers returns the area on the game's screen that an entity covers, in pixels,
+// without what moves with it. It is empty, where the entity is, if there is
+// nothing to see.
+func (g *game) covers(e *scene.Entity) scene.Rect {
+	look, all := g.Look(e), scene.Rect{}
+	all.Min = look.Apply(api.Vec2{})
+	all.Max = all.Min
+	for i, area := range g.Areas(e) {
+		for j, corner := range []api.Vec2{area.Min, area.Max, {X: area.Min.X, Y: area.Max.Y}, {X: area.Max.X, Y: area.Min.Y}} {
+			at := look.Apply(corner)
+			if i == 0 && j == 0 {
+				all = scene.Rect{Min: at, Max: at}
+			}
+			all.Min = api.Vec2{X: min(all.Min.X, at.X), Y: min(all.Min.Y, at.Y)}
+			all.Max = api.Vec2{X: max(all.Max.X, at.X), Y: max(all.Max.Y, at.Y)}
+		}
+	}
+	return all
+}
