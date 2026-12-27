@@ -247,6 +247,10 @@ padding = 10.0
 align = "center"
 
 [[entity.component]]
+type = "Menu"
+letters = true
+
+[[entity.component]]
 type = "Script"
 name = "MainMenu"
 
@@ -372,8 +376,11 @@ color = "#181425b0"
 border = ""
 
 [[entity.component]]
-type = "Area"
-size = [0.0, 0.0]
+type = "Window"
+
+[[entity.component]]
+type = "Menu"
+letters = true
 
 [[entity.component]]
 type = "Script"
@@ -408,7 +415,7 @@ position = [0.0, 0.0]
 
 [[entity.component]]
 type = "Text"
-text = "Walk with the arrow keys or with W, A, S and D. Your weapons fire by themselves.\n\nGems make you stronger. At every level, choose an upgrade with the mouse or with 1, 2 and 3.\n\nStay alive for ten minutes, and then beat the Reaper. Escape is a pause."
+text = "Walk with the arrow keys or with W, A, S and D. Your weapons fire by themselves.\n\nGems make you stronger. At every level, choose an upgrade with the mouse, with the arrow keys and Enter, or with 1, 2 and 3.\n\nStay alive for ten minutes, and then beat the Reaper. Escape is a pause."
 size = 0.0
 color = ""
 align = "left"

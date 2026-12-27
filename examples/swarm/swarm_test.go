@@ -389,6 +389,37 @@ func (s *survivor) walks() float64 {
 	return s.Find("Hero").Position().X - from
 }
 
+// The keys that walk also move between the upgrades.
+func TestChoosesWhileWalking(t *testing.T) {
+	skipIfShort(t)
+	s := newRun(t)
+	s.set("Rules", "Gain", 30.)
+	for range 3000 {
+		if s.Shown("Choice") {
+			break
+		}
+		s.plays()
+	}
+	require.True(t, s.Shown("Choice"))
+	s.Hold("ArrowRight")
+	s.waits(20)
+	assert.Equal(t, "2", s.Selected(), "it was pressed after the window had opened")
+	s.types("ArrowLeft")
+	assert.Equal(t, "1", s.Selected())
+	s.types("ArrowRight")
+	before := s.Find("Hero").Position()
+	s.types("Enter")
+	s.Hold()
+	for s.Shown("Choice") {
+		s.types("Enter")
+	}
+	s.waits(1)
+	s.Hold("D")
+	s.waits(30)
+	assert.Greater(t, s.Find("Hero").Position().X, before.X+0.5)
+	s.isFine()
+}
+
 // takesAll lets the first gem count for all levels there are, and returns how
 // often each thing was chosen.
 func (s *survivor) takesAll() map[string]int {

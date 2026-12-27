@@ -21,11 +21,11 @@ func (p *PauseMenu) Handlers() []script.Handler {
 func (p *PauseMenu) Type(ctx script.Context, pressed script.KeyPressed) {
 	switch {
 	case pressed.Key != script.KeyEscape:
-	case !ctx.Hidden():
-		p.resume(ctx)
-	case ctx.Speed() > 0: // or another window is open, which would then lose its pause
+	case ctx.Hidden():
 		ctx.SetSpeed(0)
 		open(ctx)
+	default:
+		p.resume(ctx)
 	}
 }
 

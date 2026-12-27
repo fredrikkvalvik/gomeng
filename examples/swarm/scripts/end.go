@@ -18,7 +18,7 @@ func (e *End) ScriptName() string { return "End" }
 func (e *End) Update(ctx script.Context, dt float64) {}
 
 func (e *End) Handlers() []script.Handler {
-	return []script.Handler{script.On(e.Open), script.On(e.Press), script.On(e.Type)}
+	return []script.Handler{script.On(e.Open), script.On(e.Press)}
 }
 
 func (e *End) Open(ctx script.Context, ended RunEnded) {
@@ -48,11 +48,5 @@ func (e *End) Press(ctx script.Context, pressed script.Pressed) {
 		ctx.SwitchScene("main")
 	case "Main menu":
 		ctx.SwitchScene("menu")
-	}
-}
-
-func (e *End) Type(ctx script.Context, pressed script.KeyPressed) {
-	if pressed.Key == script.KeyEnter && !ctx.Hidden() {
-		ctx.SwitchScene("main")
 	}
 }
