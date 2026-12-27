@@ -22,7 +22,7 @@ type cardState struct {
 	Held bool        // it is being dragged
 }
 
-func (c *Card) ScriptName() string { return "DefenseCard" }
+func (c *Card) ScriptName() string { return "Card" }
 
 func (c *Card) Handlers() []script.Handler {
 	return []script.Handler{
@@ -116,18 +116,22 @@ func (c *Card) Land(ctx script.Context, ended script.DragEnded) {
 	}
 }
 
+// unitPixels is how many pixels a unit is, as in main.go. What is Fixed is placed
+// in pixels, and everything on the map in units.
+const unitPixels = 16
+
 // onMap turns a position in the hand into one on the map, and says if it is there
-// and not in the hand or the bar at the top. Both have no parent and the camera
-// never moves, so it is enough to add the positions.
+// and not in the hand or the bar at the top. The hand is Fixed, and the camera never
+// moves, so the top left corner of the screen is that of the map.
 func onMap(ctx script.Context, p script.Vec2) (at script.Vec2, over bool) {
 	hand, there := ctx.Find("Hand")
 	ground, too := ctx.Find("Map")
 	if !there || !too {
 		return at, false
 	}
-	at.X = p.X + hand.Position().X - ground.Position().X
-	at.Y = p.Y + hand.Position().Y - ground.Position().Y
-	return at, at.Y >= 16 && at.Y < 128
+	at.X = (p.X+hand.Position().X)/unitPixels - ground.Position().X
+	at.Y = (p.Y+hand.Position().Y)/unitPixels - ground.Position().Y
+	return at, at.Y >= 1 && at.Y < 8
 }
 
 func (c *Card) Leave(ctx script.Context, played Played) {

@@ -41,7 +41,7 @@ type rulesState struct {
 	Phase         string
 }
 
-func (r *Rules) ScriptName() string { return "DefenseRules" }
+func (r *Rules) ScriptName() string { return "Rules" }
 
 func (r *Rules) Handlers() []script.Handler {
 	return []script.Handler{

@@ -14,7 +14,7 @@ type groundState struct {
 	Built []script.Cell // enemies walk around these
 }
 
-func (g *Ground) ScriptName() string { return "DefenseGround" }
+func (g *Ground) ScriptName() string { return "Ground" }
 
 func (g *Ground) Handlers() []script.Handler {
 	return []script.Handler{script.On(g.Mark), script.On(g.Unmark), script.On(g.Place), script.On(g.Guide)}
@@ -75,7 +75,7 @@ func (g *Ground) refusal(ctx script.Context, tiles script.Map, card CardKind, ce
 			return "Something stands there already"
 		}
 	}
-	for _, trap := range ctx.FindAll("Trap") {
+	for _, trap := range ctx.Group("trap") {
 		if tiles.CellAt(trap.Position()) == cell {
 			return "Something lies there already"
 		}

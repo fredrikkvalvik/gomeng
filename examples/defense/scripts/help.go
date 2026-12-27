@@ -10,7 +10,7 @@ func init() {
 // button is pressed.
 type Help struct{}
 
-func (h *Help) ScriptName() string { return "DefenseHelp" }
+func (h *Help) ScriptName() string { return "Help" }
 
 func (h *Help) Handlers() []script.Handler {
 	return []script.Handler{script.On(h.Open), script.On(h.Press)}

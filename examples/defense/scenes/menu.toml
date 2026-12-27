@@ -3,7 +3,7 @@ format = 1
 [[entity]]
 id = "4erf5d"
 name = "Background"
-position = [160.0, 90.0]
+position = [10.0, 5.625]
 
 [[entity.component]]
 type = "Sprite"
@@ -42,7 +42,7 @@ align = "center"
 
 [[entity.component]]
 type = "Script"
-name = "DefenseMainMenu"
+name = "MainMenu"
 
 [[entity]]
 id = "ciu4jh"
@@ -182,7 +182,7 @@ size = [0.0, 0.0]
 
 [[entity.component]]
 type = "Script"
-name = "DefenseHelp"
+name = "Help"
 
 [[entity]]
 id = "j94cew"

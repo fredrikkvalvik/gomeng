@@ -263,12 +263,9 @@ func TestIsWon(t *testing.T) {
 	assert.Empty(t, s.enemies(), "the others flee")
 	assert.Empty(t, s.All("Dart"))
 
-	for _, button := range s.All("Main menu") {
-		if s.belongs(button, s.Find("End").ID()) {
-			s.ClickAt(s.OnScreen(button))
-			break
-		}
-	}
+	button, ok := s.Find("End").Child("Main menu")
+	require.True(t, ok)
+	s.ClickAt(s.OnScreen(button))
 	s.waits(2)
 	assert.True(t, s.Shown("Best"))
 	assert.Contains(t, s.words("Best"), "Best: won in 1")

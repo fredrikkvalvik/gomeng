@@ -19,7 +19,7 @@ type Tower struct {
 
 type towerState struct{ Wait float64 } // seconds until it can shoot
 
-func (t *Tower) ScriptName() string { return "DefenseTower" }
+func (t *Tower) ScriptName() string { return "Tower" }
 
 func (t *Tower) Handlers() []script.Handler {
 	return []script.Handler{script.On(t.Become), script.On(t.Shoot)}

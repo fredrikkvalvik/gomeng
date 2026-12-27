@@ -20,13 +20,13 @@ type enemyState struct {
 	Kind   string
 	Number int           // its place in the horde
 	Way    []script.Vec2 // the places it still has to go to
-	Speed  float64       // pixels per second
+	Speed  float64       // units per second
 	Health int
 	Slowed float64 // seconds for which it is slow
 	Gone   bool
 }
 
-func (e *Enemy) ScriptName() string { return "DefenseEnemy" }
+func (e *Enemy) ScriptName() string { return "Enemy" }
 
 func (e *Enemy) Handlers() []script.Handler {
 	return []script.Handler{script.On(e.Become), script.On(e.Suffer)}
@@ -39,7 +39,7 @@ func (e *Enemy) Become(ctx script.Context, be BeEnemy) {
 	sprite.Image, sprite.FrameSize = kind.Image, script.Vec2{X: kind.Size, Y: kind.Size}
 	ctx.SetSprite(sprite)
 	if health, ok := ctx.Child("Health"); ok {
-		health.SetPosition(script.Vec2{Y: -kind.Size/2 - 3})
+		health.SetPosition(script.Vec2{Y: -(kind.Size/2 + 3) / unitPixels})
 	}
 }
 
@@ -69,9 +69,9 @@ func (e *Enemy) Update(ctx script.Context, dt float64) {
 		return
 	}
 	if left > 0 {
-		left += 16 * float64(len(e.state.Way)-1)
+		left += float64(len(e.state.Way) - 1) // each is a tile further, which is one unit
 	} else {
-		left = 16 * float64(len(e.state.Way))
+		left = float64(len(e.state.Way))
 	}
 	ctx.Announce(Walked{Number: e.state.Number, At: at, Left: left})
 }

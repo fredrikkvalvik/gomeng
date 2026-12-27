@@ -3,18 +3,18 @@ package scripts
 import "github.com/fredrikkvalvik/gomeng/engine/script"
 
 func init() {
-	script.Register(func() script.Script { return &Trap{Touch: 9} })
+	script.Register(func() script.Script { return &Trap{Touch: 0.55} })
 }
 
 // Trap waits for an enemy to step on it, and bursts.
 type Trap struct {
 	Card  string  // the name of its card
-	Touch float64 // how close an enemy must come, in pixels
+	Touch float64 // how close an enemy must come
 
 	burst bool
 }
 
-func (t *Trap) ScriptName() string { return "DefenseTrap" }
+func (t *Trap) ScriptName() string { return "Trap" }
 
 func (t *Trap) Handlers() []script.Handler {
 	return []script.Handler{script.On(t.Become), script.On(t.Burst)}

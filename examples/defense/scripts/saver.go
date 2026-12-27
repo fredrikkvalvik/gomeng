@@ -22,7 +22,7 @@ type saverState struct {
 	Holding  bool // a card is in the air, and would be saved like that
 }
 
-func (s *Saver) ScriptName() string { return "DefenseSaver" }
+func (s *Saver) ScriptName() string { return "Saver" }
 
 func (s *Saver) Handlers() []script.Handler {
 	return []script.Handler{

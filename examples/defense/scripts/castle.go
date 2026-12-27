@@ -15,7 +15,7 @@ type Castle struct{ state castleState }
 
 type castleState struct{ At script.Vec2 }
 
-func (c *Castle) ScriptName() string { return "DefenseCastle" }
+func (c *Castle) ScriptName() string { return "Castle" }
 
 func (c *Castle) Handlers() []script.Handler { return []script.Handler{script.On(c.Shake)} }
 
@@ -29,7 +29,7 @@ func (c *Castle) Shake(ctx script.Context, gone EnemyGone) {
 	}
 	ctx.Play("assets/hurt.wav")
 	ctx.Animate("shake", 0.4, script.Linear, func(ctx script.Context, t float64) {
-		ctx.SetPosition(script.Vec2{X: c.state.At.X + 3*(1-t)*math.Sin(t*30), Y: c.state.At.Y})
+		ctx.SetPosition(script.Vec2{X: c.state.At.X + 0.2*(1-t)*math.Sin(t*30), Y: c.state.At.Y})
 		ctx.SetTint(script.MixColor(red, script.White(), t))
 	})
 }

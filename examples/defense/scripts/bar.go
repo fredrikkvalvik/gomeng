@@ -15,7 +15,7 @@ func init() {
 // the buttons there. Space starts the wave too, and F changes the speed.
 type Bar struct{ Fast float64 }
 
-func (b *Bar) ScriptName() string { return "DefenseBar" }
+func (b *Bar) ScriptName() string { return "Bar" }
 
 func (b *Bar) Handlers() []script.Handler {
 	return []script.Handler{script.On(b.Show), script.On(b.Press), script.On(b.Type)}

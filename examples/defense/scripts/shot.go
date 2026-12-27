@@ -7,13 +7,13 @@ import (
 )
 
 func init() {
-	script.Register(func() script.Script { return &Shot{Speed: 180} })
+	script.Register(func() script.Script { return &Shot{Speed: 11.25} })
 }
 
 // Shot flies to an enemy and hurts it. If that is gone meanwhile, the shot lands
 // where it was last.
 type Shot struct {
-	Speed float64 // pixels per second
+	Speed float64 // units per second
 
 	state shotState
 }
@@ -24,7 +24,7 @@ type shotState struct {
 	To    script.Vec2
 }
 
-func (s *Shot) ScriptName() string { return "DefenseShot" }
+func (s *Shot) ScriptName() string { return "Shot" }
 
 func (s *Shot) Handlers() []script.Handler { return []script.Handler{script.On(s.SetOut)} }
 

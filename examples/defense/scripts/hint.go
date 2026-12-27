@@ -21,7 +21,7 @@ type hintState struct {
 	Usual    string
 }
 
-func (h *Hint) ScriptName() string { return "DefenseHint" }
+func (h *Hint) ScriptName() string { return "Hint" }
 
 func (h *Hint) Handlers() []script.Handler {
 	return []script.Handler{

@@ -13,7 +13,7 @@ func init() {
 // MainMenu handles the buttons of the main menu.
 type MainMenu struct{}
 
-func (m *MainMenu) ScriptName() string { return "DefenseMainMenu" }
+func (m *MainMenu) ScriptName() string { return "MainMenu" }
 
 func (m *MainMenu) Handlers() []script.Handler { return []script.Handler{script.On(m.Press)} }
 

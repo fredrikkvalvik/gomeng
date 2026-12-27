@@ -6,13 +6,13 @@ func init() {
 	script.Register(func() script.Script { return &Burst{Seconds: 0.4} })
 }
 
-// burstImage is how far a frame of assets/burst.png reaches, in pixels.
-const burstImage = 16
+// burstImage is how far a frame of assets/burst.png reaches, in units.
+const burstImage = 1
 
 // Burst is what is seen of a blast. It goes away when its frames have played.
 type Burst struct{ Seconds float64 }
 
-func (b *Burst) ScriptName() string { return "DefenseBurst" }
+func (b *Burst) ScriptName() string { return "Burst" }
 
 func (b *Burst) Handlers() []script.Handler {
 	return []script.Handler{script.On(b.Fill), script.On(b.Leave)}

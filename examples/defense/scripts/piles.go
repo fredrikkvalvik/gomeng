@@ -13,7 +13,7 @@ func init() {
 // Piles shows how many cards are in the draw pile and the discard pile.
 type Piles struct{}
 
-func (p *Piles) ScriptName() string { return "DefensePiles" }
+func (p *Piles) ScriptName() string { return "Piles" }
 
 func (p *Piles) Handlers() []script.Handler { return []script.Handler{script.On(p.Show)} }
 

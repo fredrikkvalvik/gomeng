@@ -7,11 +7,11 @@ position = [0.0, 0.0]
 
 [[entity.component]]
 type = "Script"
-name = "DefenseRules"
+name = "Rules"
 
 [[entity.component]]
 type = "Script"
-name = "DefenseSaver"
+name = "Saver"
 
 [[entity]]
 id = "kh9dpu"
@@ -36,17 +36,17 @@ groups = { gate = [4], grass = [1, 2], road = [3, 4], wall = [5, 6, 8], water = 
 
 [[entity.component]]
 type = "Script"
-name = "DefenseGround"
+name = "Ground"
 
 [[entity.component]]
 type = "Script"
-name = "DefenseHorde"
+name = "Horde"
 
 [[entity]]
 id = "ir339f"
 name = "Castle"
 parent = "kh9dpu"
-position = [296.0, 72.0]
+position = [18.5, 4.5]
 layer = 4
 
 [[entity.component]]
@@ -61,13 +61,13 @@ once = false
 
 [[entity.component]]
 type = "Script"
-name = "DefenseCastle"
+name = "Castle"
 
 [[entity]]
 id = "k63ti5"
 name = "Marker"
 parent = "kh9dpu"
-position = [160.0, 72.0]
+position = [10.0, 4.5]
 layer = 7
 hidden = true
 
@@ -83,7 +83,7 @@ once = false
 
 [[entity.component]]
 type = "Script"
-name = "DefenseMarker"
+name = "Marker"
 
 [[entity]]
 id = "t4y2qj"
@@ -136,7 +136,7 @@ border = ""
 
 [[entity.component]]
 type = "Script"
-name = "DefenseBar"
+name = "Bar"
 
 [[entity]]
 id = "4zwid7"
@@ -333,7 +333,7 @@ border = ""
 
 [[entity.component]]
 type = "Script"
-name = "DefensePiles"
+name = "Piles"
 
 [[entity]]
 id = "yqxqnr"
@@ -415,7 +415,7 @@ width = 0.0
 
 [[entity.component]]
 type = "Script"
-name = "DefenseHint"
+name = "Hint"
 
 [[entity]]
 id = "a8yfh2"
@@ -428,7 +428,7 @@ type = "Fixed"
 
 [[entity.component]]
 type = "Script"
-name = "DefenseDeck"
+name = "Deck"
 
 [[entity]]
 id = "n8m5xf"
@@ -456,7 +456,7 @@ size = [0.0, 0.0]
 
 [[entity.component]]
 type = "Script"
-name = "DefenseChoice"
+name = "Choice"
 
 [[entity]]
 id = "373fkk"
@@ -812,7 +812,7 @@ type = "Realtime"
 
 [[entity.component]]
 type = "Script"
-name = "DefensePauseMenu"
+name = "PauseMenu"
 
 [[entity]]
 id = "m5etbf"
@@ -945,7 +945,7 @@ size = [0.0, 0.0]
 
 [[entity.component]]
 type = "Script"
-name = "DefenseEnding"
+name = "Ending"
 
 [[entity]]
 id = "cabn8r"

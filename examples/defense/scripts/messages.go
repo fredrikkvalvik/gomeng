@@ -129,7 +129,7 @@ type BeEnemy struct {
 type Walked struct {
 	Number int
 	At     script.Vec2
-	Left   float64 // pixels to the castle
+	Left   float64 // units to the castle
 }
 
 // EnemyGone is announced by an enemy that is beaten or has got to the castle.

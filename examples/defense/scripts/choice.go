@@ -23,7 +23,7 @@ type choiceState struct {
 	Offers []string // names of cards
 }
 
-func (c *Choice) ScriptName() string { return "DefenseChoice" }
+func (c *Choice) ScriptName() string { return "Choice" }
 
 func (c *Choice) Handlers() []script.Handler {
 	return []script.Handler{script.On(c.Begin), script.On(c.Open), script.On(c.Press)}

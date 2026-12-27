@@ -31,11 +31,11 @@ type hordeState struct {
 type walker struct {
 	Enemy string // an ID
 	At    script.Vec2
-	Left  float64 // pixels to the castle
+	Left  float64 // units to the castle
 	Gone  bool
 }
 
-func (h *Horde) ScriptName() string { return "DefenseHorde" }
+func (h *Horde) ScriptName() string { return "Horde" }
 
 func (h *Horde) Handlers() []script.Handler {
 	return []script.Handler{
@@ -70,12 +70,12 @@ func (h *Horde) SetOut(ctx script.Context, found WayFound) {
 // they do not hide each other.
 func (h *Horde) Send(ctx script.Context, due EnemyDue) {
 	number := len(h.state.Walkers)
-	beside := script.Vec2{X: float64(h.state.Dice.roll(7) - 3), Y: float64(h.state.Dice.roll(7) - 3)}
+	beside := script.Vec2{X: float64(h.state.Dice.roll(7)-3) / unitPixels, Y: float64(h.state.Dice.roll(7)-3) / unitPixels}
 	var way []script.Vec2
 	for _, at := range h.state.Way {
 		way = append(way, script.Vec2{X: at.X + beside.X, Y: at.Y + beside.Y})
 	}
-	start := script.Vec2{X: way[0].X - 16, Y: way[0].Y}
+	start := script.Vec2{X: way[0].X - 1, Y: way[0].Y}
 	enemy := ctx.SpawnUnder(ctx.ID(), "enemy", start)
 	ctx.Send(enemy, BeEnemy{Kind: h.Coming[number], Number: number, Way: way})
 	h.state.Walkers = append(h.state.Walkers, walker{Enemy: enemy, At: start, Left: math.MaxFloat64})

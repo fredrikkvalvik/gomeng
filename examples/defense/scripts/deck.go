@@ -29,7 +29,7 @@ type held struct {
 	Name string
 }
 
-func (d *Deck) ScriptName() string { return "DefenseDeck" }
+func (d *Deck) ScriptName() string { return "Deck" }
 
 func (d *Deck) Handlers() []script.Handler {
 	return []script.Handler{

@@ -104,6 +104,20 @@ func (s *Stage) Sounds() (files []string) {
 	return files
 }
 
+// Spawn adds what is in a template to the current scene, and returns the first
+// entity of it.
+func (s *Stage) Spawn(template string, at api.Vec2) (api.Entity, error) {
+	id, err := s.g.spawn("", template, at)
+	if err != nil {
+		return nil, err
+	}
+	s.g.spawnWished()
+	if e := s.g.Entity(id); e != nil {
+		return scriptEntity{e, s.g}, nil
+	}
+	return nil, fmt.Errorf("the template %s cannot be added to the scene", template)
+}
+
 // Scene returns the name of the current scene.
 func (s *Stage) Scene() string {
 	return strings.TrimSuffix(filepath.Base(s.g.current.file), ".toml")

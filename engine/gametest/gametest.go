@@ -149,9 +149,13 @@ func (g *Game) MoveTo(at script.Vec2) {
 // ClickAt clicks a place on the game's screen.
 func (g *Game) ClickAt(at script.Vec2) {
 	g.MoveTo(at)
-	g.input.Down = true
-	g.Step()
-	g.input.Down = false
+	g.HoldMouse(true)
+	g.HoldMouse(false)
+}
+
+// HoldMouse presses the mouse button where the mouse is, or lets go of it.
+func (g *Game) HoldMouse(down bool) {
+	g.input.Down = down
 	g.Step()
 }
 
@@ -166,15 +170,25 @@ func (g *Game) Click(name string) {
 // and lets go.
 func (g *Game) Drag(from, to script.Vec2) {
 	g.MoveTo(from)
-	g.input.Down = true
-	g.Step()
+	g.HoldMouse(true)
 	const steps = 4
 	for i := 1; i <= steps; i++ {
 		part := float64(i) / steps
 		g.MoveTo(script.Vec2{X: from.X + (to.X-from.X)*part, Y: from.Y + (to.Y-from.Y)*part})
 	}
-	g.input.Down = false
-	g.Step()
+	g.HoldMouse(false)
+}
+
+// SaveDir returns the directory that the game saves in, during this test.
+func (g *Game) SaveDir() string { return g.saves }
+
+// Spawn adds the entities of a template to the current scene, to try something out,
+// and returns the first of them.
+func (g *Game) Spawn(template string, at script.Vec2) script.Entity {
+	g.t.Helper()
+	e, err := g.stage.Spawn(template, at)
+	check(g.t, err)
+	return e
 }
 
 // Scene returns the name of the current scene.

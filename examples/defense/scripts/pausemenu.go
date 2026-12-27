@@ -15,7 +15,7 @@ type pauseState struct {
 	Over  bool    // the run has ended, and there is nothing to pause
 }
 
-func (p *PauseMenu) ScriptName() string { return "DefensePauseMenu" }
+func (p *PauseMenu) ScriptName() string { return "PauseMenu" }
 
 func (p *PauseMenu) Handlers() []script.Handler {
 	return []script.Handler{script.On(p.Open), script.On(p.Type), script.On(p.Press), script.On(p.End)}

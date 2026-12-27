@@ -13,7 +13,7 @@ func init() {
 // Ending is the window that says if the player has won.
 type Ending struct{}
 
-func (e *Ending) ScriptName() string { return "DefenseEnding" }
+func (e *Ending) ScriptName() string { return "Ending" }
 
 func (e *Ending) Handlers() []script.Handler {
 	return []script.Handler{script.On(e.Open), script.On(e.Press)}

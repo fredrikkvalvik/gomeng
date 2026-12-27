@@ -6,14 +6,14 @@ func init() {
 	script.Register(func() script.Script { return &Marker{} })
 }
 
-// rangeImage is how far the circle in assets/range.png reaches, in pixels.
-const rangeImage = 64
+// rangeImage is how far the circle in assets/range.png reaches, in units.
+const rangeImage = 4
 
 // Marker shows the cell that a card is held over, what will be there, and how far
 // it reaches. It is red if the card does not fit.
 type Marker struct{}
 
-func (m *Marker) ScriptName() string { return "DefenseMarker" }
+func (m *Marker) ScriptName() string { return "Marker" }
 
 func (m *Marker) Handlers() []script.Handler {
 	return []script.Handler{script.On(m.Show), script.On(m.Hide), script.On(m.Forget)}
