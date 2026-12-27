@@ -1,0 +1,52 @@
+package scene
+
+import (
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/fredrikkvalvik/gomeng/engine/api"
+)
+
+func TestApply(t *testing.T) {
+	s := New()
+	e := s.Add("a")
+	script := &Script{Name: "Mover"}
+	sprite := &Component{Type: "Sprite", Data: &Sprite{}, unknown: []api.Field{{Name: "Image", Value: valueOf(t, 7)}}}
+	unregistered := &Component{Type: "Glow"}
+	e.Components = []*Component{{Type: "Script", Data: script}, sprite, unregistered}
+	apply := func(component int, field string, v any) error {
+		return s.Apply(Edit{Entity: e.ID(), Component: component, Field: field, Value: valueOf(t, v)})
+	}
+
+	require.NoError(t, apply(TransformIndex, "Position", api.Vec2{X: 1, Y: 2}))
+	assert.Equal(t, api.Vec2{X: 1, Y: 2}, e.Transform.Position)
+
+	require.NoError(t, apply(0, "Speed", 1.0))
+	require.NoError(t, apply(0, "Speed", 2.0))
+	assert.Equal(t, []api.Field{{Name: "Speed", Value: valueOf(t, 2.0)}}, script.Fields.Fields)
+
+	require.NoError(t, apply(1, "Image", "a.png"))
+	assert.Equal(t, "a.png", sprite.Data.(*Sprite).Image)
+	assert.Empty(t, sprite.unknown, "the old value would be saved instead of the new one")
+
+	require.NoError(t, apply(2, "Strength", 0.5))
+	assert.Equal(t, []api.Field{{Name: "Strength", Value: valueOf(t, 0.5)}}, unregistered.unknown)
+}
+
+func TestApplyRejectsBadEdits(t *testing.T) {
+	s := New()
+	e := s.Add("a")
+	number := valueOf(t, 1)
+	for name, edit := range map[string]Edit{
+		"entity":    {Entity: "missing", Component: TransformIndex, Field: "Rotation", Value: number},
+		"component": {Entity: e.ID(), Component: 0, Field: "Image", Value: number},
+		"negative":  {Entity: e.ID(), Component: -2, Field: "Image", Value: number},
+		"field":     {Entity: e.ID(), Component: TransformIndex, Field: "Missing", Value: number},
+		"value":     {Entity: e.ID(), Component: TransformIndex, Field: "Position", Value: number},
+	} {
+		assert.Error(t, s.Apply(edit), name)
+	}
+	assert.Equal(t, NewTransform(), e.Transform)
+}
