@@ -32,10 +32,11 @@ type Script struct {
 // Text shows words, centred on the entity from top to bottom.
 type Text struct {
 	Text  string
-	Size  float64 // the height of a line, in pixels
-	Color string  // as #rrggbb, or #rrggbbaa to see through it
+	Size  float64 // the height of a line, in pixels; zero for the Theme's
+	Color string  // as #rrggbb, or #rrggbbaa to see through it; empty for the Theme's
 	Align string  // AlignLeft, AlignCenter or AlignRight
-	Font  string  // path of a TTF or OTF file in the game's directory; empty for the engine's own font
+	Font  string  // path of a TTF or OTF file in the game's directory; empty for the Theme's
+	Width float64 // where lines wrap, in pixels; zero for never
 }
 
 // The ways to align a Text: which part of it is at the entity's position.
@@ -60,13 +61,90 @@ type Area struct {
 	Size api.Vec2 // centred on the entity; zero for what its components cover
 }
 
+// Panel draws a frame that other things can be in, centred on the entity. An
+// image is stretched to its size, except for the edges, which stay as they are.
+// Without an image or a color it looks like the Theme says.
+type Panel struct {
+	Size   api.Vec2 // zero for that of the entity's Stack, or else of the image
+	Image  string   // path of a PNG file in the game's directory
+	Edge   int      // how much of the image is edge, in pixels; zero for a third
+	Color  string   // without an image; written like that of a Text
+	Border string   // the color of a thin border, for a panel with a Color
+}
+
+// Button is a Panel that can be pressed. That sends script.Pressed. It changes
+// its look by itself.
+type Button struct {
+	Size     api.Vec2 // zero for that of the image
+	Image    string
+	Pointed  string // the image while the pointer is on it; empty for Image
+	Held     string // the image while it is held down; empty for Pointed
+	Off      string // the image while it is disabled; empty for a faint Image
+	Edge     int
+	Color    string
+	Border   string
+	Disabled bool // it cannot be pressed
+}
+
+// Theme says how what is on and below the entity looks, where that does not say
+// so itself. One in the global scene counts for the whole game. What a Theme
+// leaves empty comes from the next one up.
+type Theme struct {
+	PanelImage    string
+	PanelEdge     int
+	ButtonImage   string
+	ButtonPointed string
+	ButtonHeld    string
+	ButtonOff     string
+	ButtonEdge    int
+	Font          string
+	TextSize      float64
+	TextColor     string
+}
+
+// Stack places the children of the entity one after the other, centred on it.
+// It skips the ones that are hidden, have nothing to see, or have an Anchor.
+type Stack struct {
+	Direction string  // DirectionColumn or DirectionRow
+	Gap       float64 // pixels between two children
+	Padding   float64 // pixels around all of them
+	Align     string  // AlignStart, AlignCenter or AlignEnd: where children go that are smaller than the largest
+}
+
+// The directions of a Stack.
+const (
+	DirectionColumn = "column"
+	DirectionRow    = "row"
+)
+
+// The ways to align the children of a Stack, besides AlignCenter.
+const (
+	AlignStart = "start"
+	AlignEnd   = "end"
+)
+
+// Anchor keeps the entity at a side of its parent, just inside of it. Without a
+// parent, that is a side of the screen, wherever the camera is.
+type Anchor struct {
+	Side   string   // one of Sides
+	Offset api.Vec2 // how far from there, in pixels
+}
+
+// Sides are where an Anchor can be.
+var Sides = []string{"top left", "top", "top right", "left", "center", "right", "bottom left", "bottom", "bottom right"}
+
 func init() {
 	Register("Sprite", Sprite{})
 	Register("Script", Script{})
-	Register("Text", Text{Text: "Text", Size: 24, Color: "#ffffff", Align: AlignCenter})
+	Register("Text", Text{Text: "Text", Align: AlignCenter})
 	Register("Camera", Camera{Zoom: 1})
 	Register("Fixed", Fixed{})
 	Register("Area", Area{})
+	Register("Panel", Panel{Size: api.Vec2{X: 100, Y: 60}})
+	Register("Button", Button{Size: api.Vec2{X: 80, Y: 20}})
+	Register("Theme", Theme{})
+	Register("Stack", Stack{Direction: DirectionColumn, Gap: 4, Padding: 8, Align: AlignCenter})
+	Register("Anchor", Anchor{Side: "center"})
 }
 
 // componentTypes holds what a new component of each type looks like.

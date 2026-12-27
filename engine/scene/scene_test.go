@@ -51,7 +51,7 @@ func TestWorldFollowsParents(t *testing.T) {
 }
 
 func TestNewComponentsBeginAsRegistered(t *testing.T) {
-	assert.Equal(t, []string{"Area", "Camera", "Fixed", "Script", "Sprite", "Text"}, ComponentNames())
+	assert.Equal(t, []string{"Anchor", "Area", "Button", "Camera", "Fixed", "Panel", "Script", "Sprite", "Stack", "Text", "Theme"}, ComponentNames())
 	first, err := NewComponent("Camera")
 	require.NoError(t, err)
 	first.Data.(*Camera).Zoom = 5
@@ -71,4 +71,20 @@ func TestLayerInFiles(t *testing.T) {
 	loaded, _, err := Decode(file)
 	require.NoError(t, err)
 	assert.Equal(t, -2, loaded.Entities()[0].Layer())
+}
+
+func TestHiddenIsStored(t *testing.T) {
+	s := New()
+	parent, child := s.Add("Parent"), s.Add("Child")
+	require.NoError(t, child.SetParent(parent))
+	parent.Transform.Hidden = true
+	assert.True(t, child.IsHidden())
+	file, err := s.Encode()
+	require.NoError(t, err)
+	assert.Equal(t, 1, strings.Count(string(file), "hidden = true"))
+	read, warnings, err := Decode(file)
+	require.NoError(t, err)
+	assert.Empty(t, warnings)
+	assert.True(t, read.Entity(parent.ID()).Transform.Hidden)
+	assert.False(t, read.Entity(child.ID()).Transform.Hidden)
 }

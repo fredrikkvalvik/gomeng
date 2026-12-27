@@ -185,7 +185,7 @@ func (e *editor) sendOthers() error {
 	file, running := e.game.Running()
 	others := protocol.Others{Scene: file}
 	for _, other := range running {
-		name := protocol.EntityName{ID: other.Entity.ID(), Name: other.Entity.Name, Scene: other.Scene, Made: other.Made}
+		name := protocol.EntityName{ID: other.Entity.ID(), Name: other.Entity.Name, Scene: other.Scene, Made: other.Made, Hidden: other.Entity.IsHidden()}
 		if parent := other.Entity.Parent(); parent != nil {
 			name.Parent = parent.ID()
 		}

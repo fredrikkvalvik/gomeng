@@ -97,6 +97,18 @@ func TestDragMovesAsOneEdit(t *testing.T) {
 	assert.Len(t, s.r.edits, 2)
 }
 
+func TestDraggingWhatSomethingElsePlaces(t *testing.T) {
+	s := newStage(t, nil)
+	placed := square()
+	placed.Placed = true
+	s.mouse("down", 100, 50)
+	s.answer(placed)
+	s.mouse("move", 130, 50)
+	assert.Empty(t, s.r.previews, "it stays")
+	s.mouse("up", 130, 50)
+	assert.Len(t, s.r.edits, 1, "the session refuses it and says why")
+}
+
 func TestEscapeCancelsADrag(t *testing.T) {
 	s := newStage(t, nil)
 	s.mouse("down", 100, 50)

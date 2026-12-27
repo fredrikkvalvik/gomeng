@@ -159,6 +159,7 @@ type EntityName struct {
 	Parent   string // an ID, or empty
 	Scene    string // the file of the scene it is in
 	Made     bool   // by a script, so it is not in that file
+	Hidden   bool   // it, or one it moves with
 }
 
 // ComponentState is one component in an EntityState.

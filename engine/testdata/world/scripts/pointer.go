@@ -56,3 +56,26 @@ func (b *Button) Update(ctx script.Context, dt float64) {}
 func (b *Button) Handlers() []script.Handler { return []script.Handler{script.On(b.click)} }
 
 func (b *Button) click(ctx script.Context, e script.Clicked) { b.Clicks++ }
+
+// Menu writes down which buttons were pressed. It disables a button named Once.
+type Menu struct{ Heard []string }
+
+func (m *Menu) ScriptName() string { return "Menu" }
+
+func (m *Menu) Update(ctx script.Context, dt float64) {}
+
+func (m *Menu) Handlers() []script.Handler { return []script.Handler{script.On(m.press)} }
+
+func (m *Menu) press(ctx script.Context, e script.Pressed) {
+	m.Heard = append(m.Heard, e.Button)
+	button, ok := ctx.Entity(e.Entity)
+	if !ok {
+		return
+	}
+	switch e.Button {
+	case "Once":
+		button.SetDisabled(!button.Disabled())
+	case "Close":
+		ctx.SetHidden(!ctx.Hidden())
+	}
+}

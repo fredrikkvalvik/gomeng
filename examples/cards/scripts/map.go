@@ -3,7 +3,7 @@ package scripts
 import "github.com/fredrikkvalvik/gomeng/engine/script"
 
 func init() {
-	script.Register(func() script.Script { return &Map{Width: 1280, Height: 960} })
+	script.Register(func() script.Script { return &Map{Width: 640, Height: 360} })
 }
 
 // Map moves the camera when the user drags it.
@@ -26,7 +26,7 @@ func (m *Map) Pan(ctx script.Context, dragged script.Dragged) {
 	}
 	at := camera.Position()
 	camera.SetPosition(script.Vec2{
-		X: min(max(at.X-dragged.Move.X, 320), m.Width-320), // half a screen from the edge
-		Y: min(max(at.Y-dragged.Move.Y, 240), m.Height-240),
+		X: min(max(at.X-dragged.Move.X, 160), m.Width-160), // half a screen from the edge
+		Y: min(max(at.Y-dragged.Move.Y, 90), m.Height-90),
 	})
 }

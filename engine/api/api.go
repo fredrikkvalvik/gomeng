@@ -27,6 +27,13 @@ type Entity interface {
 	// Text is what the entity's Text component shows, or empty if it has none.
 	Text() string
 	SetText(text string)
+	// Hidden says if the entity itself is hidden. What moves with a hidden entity
+	// is not seen either.
+	Hidden() bool
+	SetHidden(hidden bool)
+	// Disabled says if the entity's Button cannot be pressed.
+	Disabled() bool
+	SetDisabled(disabled bool)
 
 	// Child returns the first entity with a name that moves with this one, or
 	// false if there is none.

@@ -78,16 +78,29 @@ func (f pixelFont) letters(wanted, _ float64) (face text.Face, own, size float64
 type fonts struct {
 	pixelArt bool
 	loaded   map[string]typeface
+	wrapped  map[wrapping]string // texts with their lines broken
 }
 
-func newFonts(pixelArt bool) fonts { return fonts{pixelArt: pixelArt, loaded: map[string]typeface{}} }
+// wrapping is what decides where the lines of a text break.
+type wrapping struct {
+	text, font  string
+	size, width float64
+}
+
+// maxWrapped is how many wrapped texts are remembered. Texts that change all the
+// time would fill the memory.
+const maxWrapped = 1000
+
+func newFonts(pixelArt bool) fonts {
+	return fonts{pixelArt: pixelArt, loaded: map[string]typeface{}, wrapped: map[wrapping]string{}}
+}
 
 // check loads what a text needs, and says what is wrong with it.
 func (f fonts) check(t *scene.Text) error {
-	if t.Size <= 0 {
-		return fmt.Errorf("the size of a text must be more than 0")
+	if t.Size < 0 || t.Width < 0 {
+		return fmt.Errorf("the size and width of a text cannot be less than 0")
 	}
-	if _, err := parseColor(t.Color); err != nil {
+	if err := checkColors(t.Color); err != nil {
 		return err
 	}
 	if _, err := parseAlign(t.Align); err != nil {
@@ -124,15 +137,53 @@ func (f fonts) load(path string) error {
 	return nil
 }
 
-// visual returns how a text looks, or nil if there is nothing to see.
-func (f fonts) visual(t *scene.Text) visual {
+// visual returns how a text looks, or nil if there is nothing to see. The Theme
+// must have been filled in. strength is how much of its color it has, from 0 to
+// 1.
+func (f fonts) visual(t *scene.Text, strength float64) visual {
 	font := f.loaded[t.Font]
 	ink, colorErr := parseColor(t.Color)
 	align, alignErr := parseAlign(t.Align)
 	if font == nil || t.Text == "" || colorErr != nil || alignErr != nil {
 		return nil
 	}
-	return textVisual{text: t.Text, font: font, size: t.Size, color: ink, align: align, pixelArt: f.pixelArt}
+	ink.A = uint8(float64(ink.A) * strength)
+	return textVisual{text: f.wrap(t, font), font: font, size: t.Size, color: ink, align: align, pixelArt: f.pixelArt}
+}
+
+// wrap breaks the lines of a text that are too wide. A word that is too wide by
+// itself stays whole.
+func (f fonts) wrap(t *scene.Text, font typeface) string {
+	if t.Width == 0 {
+		return t.Text
+	}
+	key := wrapping{t.Text, t.Font, t.Size, t.Width}
+	if done, ok := f.wrapped[key]; ok {
+		return done
+	}
+	face, own, size := font.letters(t.Size, 1)
+	var lines []string
+	for _, paragraph := range strings.Split(t.Text, "\n") {
+		line := ""
+		for i, word := range strings.Split(paragraph, " ") {
+			longer := line + " " + word
+			switch {
+			case i == 0:
+				line = word
+			case text.Advance(longer, face)*size/own <= t.Width:
+				line = longer
+			default:
+				lines = append(lines, line)
+				line = word
+			}
+		}
+		lines = append(lines, line)
+	}
+	if len(f.wrapped) >= maxWrapped {
+		clear(f.wrapped)
+	}
+	f.wrapped[key] = strings.Join(lines, "\n")
+	return f.wrapped[key]
 }
 
 // textVisual is one or more lines of text.

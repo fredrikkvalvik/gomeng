@@ -12,7 +12,7 @@ name = "Rules"
 [[entity]]
 id = "cam6t2"
 name = "Camera"
-position = [640.0, 480.0]
+position = [320.0, 180.0]
 
 [[entity.component]]
 type = "Camera"
@@ -21,7 +21,7 @@ zoom = 1.0
 [[entity]]
 id = "map9w4"
 name = "Map"
-position = [640.0, 480.0]
+position = [320.0, 180.0]
 
 [[entity.component]]
 type = "Sprite"
@@ -39,7 +39,7 @@ name = "Map"
 id = "fld2a7"
 name = "Field"
 parent = "map9w4"
-position = [-190.0, -110.0]
+position = [-95.0, -50.0]
 
 [[entity.component]]
 type = "Sprite"
@@ -62,16 +62,17 @@ position = [0.0, 0.0]
 [[entity.component]]
 type = "Text"
 text = "Free"
-size = 20.0
+size = 0.0
 color = "#ffffffa0"
 align = "center"
 font = ""
+width = 0.0
 
 [[entity]]
 id = "fld5c3"
 name = "Field"
 parent = "map9w4"
-position = [0.0, -130.0]
+position = [0.0, -46.0]
 
 [[entity.component]]
 type = "Sprite"
@@ -94,16 +95,17 @@ position = [0.0, 0.0]
 [[entity.component]]
 type = "Text"
 text = "Free"
-size = 20.0
+size = 0.0
 color = "#ffffffa0"
 align = "center"
 font = ""
+width = 0.0
 
 [[entity]]
 id = "fld8h6"
 name = "Field"
 parent = "map9w4"
-position = [190.0, -90.0]
+position = [95.0, -40.0]
 
 [[entity.component]]
 type = "Sprite"
@@ -126,16 +128,17 @@ position = [0.0, 0.0]
 [[entity.component]]
 type = "Text"
 text = "Free"
-size = 20.0
+size = 0.0
 color = "#ffffffa0"
 align = "center"
 font = ""
+width = 0.0
 
 [[entity]]
 id = "fld4m9"
 name = "Field"
 parent = "map9w4"
-position = [420.0, 60.0]
+position = [200.0, 30.0]
 
 [[entity.component]]
 type = "Sprite"
@@ -158,15 +161,16 @@ position = [0.0, 0.0]
 [[entity.component]]
 type = "Text"
 text = "Free"
-size = 20.0
+size = 0.0
 color = "#ffffffa0"
 align = "center"
 font = ""
+width = 0.0
 
 [[entity]]
 id = "hnd7p5"
 name = "Hand"
-position = [300.0, 440.0]
+position = [160.0, 162.0]
 layer = 10
 
 [[entity.component]]
@@ -179,55 +183,438 @@ name = "Hand"
 [[entity]]
 id = "eng4r8"
 name = "Energy"
-position = [16.0, 28.0]
+position = [0.0, 0.0]
 layer = 10
+
+[[entity.component]]
+type = "Anchor"
+side = "top left"
+offset = [6.0, 7.0]
 
 [[entity.component]]
 type = "Text"
 text = "Energy"
-size = 26.0
-color = "#ffe9a0"
+size = 10.0
+color = "#fee761"
 align = "left"
 font = ""
-
-[[entity.component]]
-type = "Fixed"
+width = 0.0
 
 [[entity.component]]
 type = "Script"
 name = "Energy"
 
 [[entity]]
-id = "end6j3"
-name = "End turn"
-position = [572.0, 30.0]
+id = "bar6j3"
+name = "Bar"
+position = [0.0, 0.0]
 layer = 10
 
 [[entity.component]]
-type = "Sprite"
-image = "assets/button.png"
+type = "Anchor"
+side = "top right"
+offset = [-4.0, 4.0]
+
+[[entity.component]]
+type = "Stack"
+direction = "row"
+gap = 4.0
+padding = 0.0
+align = "center"
+
+[[entity.component]]
+type = "Script"
+name = "Bar"
+
+[[entity]]
+id = "mnb6j3"
+name = "Menu"
+parent = "bar6j3"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Button"
+size = [36.0, 16.0]
+image = ""
+pointed = ""
+held = ""
+off = ""
+edge = 0
+color = ""
+border = ""
+disabled = false
+
+[[entity.component]]
+type = "Text"
+text = "Menu"
+size = 0.0
+color = ""
+align = "center"
+font = ""
+width = 0.0
+
+[[entity]]
+id = "end6j3"
+name = "End turn"
+parent = "bar6j3"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Button"
+size = [52.0, 16.0]
+image = ""
+pointed = ""
+held = ""
+off = ""
+edge = 0
+color = ""
+border = ""
+disabled = false
+
+[[entity.component]]
+type = "Text"
+text = "End turn"
+size = 0.0
+color = ""
+align = "center"
+font = ""
+width = 0.0
+
+[[entity]]
+id = "chc5v9"
+name = "Choice"
+position = [0.0, 0.0]
+layer = 50
+hidden = true
+
+[[entity.component]]
+type = "Anchor"
+side = "center"
+offset = [0.0, 0.0]
+
+[[entity.component]]
+type = "Panel"
+size = [320.0, 180.0]
+image = ""
+edge = 0
+color = "#181425a0"
+border = ""
 
 [[entity.component]]
 type = "Area"
 size = [0.0, 0.0]
 
 [[entity.component]]
-type = "Fixed"
-
-[[entity.component]]
 type = "Script"
-name = "EndTurn"
+name = "Choice"
 
 [[entity]]
-id = "lbl6j3"
-name = "Label"
-parent = "end6j3"
+id = "chw5v9"
+name = "Window"
+parent = "chc5v9"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Panel"
+size = [0.0, 0.0]
+image = ""
+edge = 0
+color = ""
+border = ""
+
+[[entity.component]]
+type = "Stack"
+direction = "column"
+gap = 8.0
+padding = 10.0
+align = "center"
+
+[[entity]]
+id = "cht5v9"
+name = "Title"
+parent = "chw5v9"
 position = [0.0, 0.0]
 
 [[entity.component]]
 type = "Text"
-text = "End turn"
-size = 20.0
+text = "Choose a new card"
+size = 0.0
+color = ""
+align = "center"
+font = ""
+width = 0.0
+
+[[entity]]
+id = "chr5v9"
+name = "Cards"
+parent = "chw5v9"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Stack"
+direction = "row"
+gap = 8.0
+padding = 0.0
+align = "center"
+
+[[entity]]
+id = "ch15v9"
+name = "1"
+parent = "chr5v9"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Button"
+size = [0.0, 0.0]
+image = "assets/card.png"
+pointed = "assets/card-lit.png"
+held = ""
+off = ""
+edge = 0
+color = ""
+border = ""
+disabled = false
+
+[[entity]]
+id = "cn15v9"
+name = "Name"
+parent = "ch15v9"
+position = [0.0, -8.0]
+
+[[entity.component]]
+type = "Text"
+text = "Card"
+size = 0.0
+color = "#3e2731"
+align = "center"
+font = ""
+width = 0.0
+
+[[entity]]
+id = "cc15v9"
+name = "Cost"
+parent = "ch15v9"
+position = [-15.0, -23.0]
+
+[[entity.component]]
+type = "Text"
+text = "0"
+size = 0.0
 color = "#ffffff"
 align = "center"
 font = ""
+width = 0.0
+
+[[entity]]
+id = "ch25v9"
+name = "2"
+parent = "chr5v9"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Button"
+size = [0.0, 0.0]
+image = "assets/card.png"
+pointed = "assets/card-lit.png"
+held = ""
+off = ""
+edge = 0
+color = ""
+border = ""
+disabled = false
+
+[[entity]]
+id = "cn25v9"
+name = "Name"
+parent = "ch25v9"
+position = [0.0, -8.0]
+
+[[entity.component]]
+type = "Text"
+text = "Card"
+size = 0.0
+color = "#3e2731"
+align = "center"
+font = ""
+width = 0.0
+
+[[entity]]
+id = "cc25v9"
+name = "Cost"
+parent = "ch25v9"
+position = [-15.0, -23.0]
+
+[[entity.component]]
+type = "Text"
+text = "0"
+size = 0.0
+color = "#ffffff"
+align = "center"
+font = ""
+width = 0.0
+
+[[entity]]
+id = "ch35v9"
+name = "3"
+parent = "chr5v9"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Button"
+size = [0.0, 0.0]
+image = "assets/card.png"
+pointed = "assets/card-lit.png"
+held = ""
+off = ""
+edge = 0
+color = ""
+border = ""
+disabled = false
+
+[[entity]]
+id = "cn35v9"
+name = "Name"
+parent = "ch35v9"
+position = [0.0, -8.0]
+
+[[entity.component]]
+type = "Text"
+text = "Card"
+size = 0.0
+color = "#3e2731"
+align = "center"
+font = ""
+width = 0.0
+
+[[entity]]
+id = "cc35v9"
+name = "Cost"
+parent = "ch35v9"
+position = [-15.0, -23.0]
+
+[[entity.component]]
+type = "Text"
+text = "0"
+size = 0.0
+color = "#ffffff"
+align = "center"
+font = ""
+width = 0.0
+
+[[entity]]
+id = "pse2x6"
+name = "Pause menu"
+position = [0.0, 0.0]
+layer = 60
+hidden = true
+
+[[entity.component]]
+type = "Anchor"
+side = "center"
+offset = [0.0, 0.0]
+
+[[entity.component]]
+type = "Panel"
+size = [320.0, 180.0]
+image = ""
+edge = 0
+color = "#181425a0"
+border = ""
+
+[[entity.component]]
+type = "Area"
+size = [0.0, 0.0]
+
+[[entity.component]]
+type = "Script"
+name = "PauseMenu"
+
+[[entity]]
+id = "psw2x6"
+name = "Window"
+parent = "pse2x6"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Panel"
+size = [0.0, 0.0]
+image = ""
+edge = 0
+color = ""
+border = ""
+
+[[entity.component]]
+type = "Stack"
+direction = "column"
+gap = 4.0
+padding = 10.0
+align = "center"
+
+[[entity]]
+id = "pst2x6"
+name = "Title"
+parent = "psw2x6"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Text"
+text = "Paused"
+size = 10.0
+color = ""
+align = "center"
+font = ""
+width = 0.0
+
+[[entity]]
+id = "psr2x6"
+name = "Resume"
+parent = "psw2x6"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Button"
+size = [80.0, 16.0]
+image = ""
+pointed = ""
+held = ""
+off = ""
+edge = 0
+color = ""
+border = ""
+disabled = false
+
+[[entity.component]]
+type = "Text"
+text = "Resume"
+size = 0.0
+color = ""
+align = "center"
+font = ""
+width = 0.0
+
+[[entity]]
+id = "psm2x6"
+name = "Main menu"
+parent = "psw2x6"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Button"
+size = [80.0, 16.0]
+image = ""
+pointed = ""
+held = ""
+off = ""
+edge = 0
+color = ""
+border = ""
+disabled = false
+
+[[entity.component]]
+type = "Text"
+text = "Main menu"
+size = 0.0
+color = ""
+align = "center"
+font = ""
+width = 0.0

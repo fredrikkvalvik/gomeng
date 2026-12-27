@@ -25,3 +25,10 @@ type EnergyChanged struct{ Energy, Most int }
 
 // TurnEnded is announced when the player has had enough.
 type TurnEnded struct{}
+
+// CardChosen is announced when the player has taken a new card. The next turn
+// begins.
+type CardChosen struct{ Card Dealt }
+
+// PauseAsked is announced when the player wants the pause menu.
+type PauseAsked struct{}

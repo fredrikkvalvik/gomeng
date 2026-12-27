@@ -12,6 +12,7 @@ type Placement struct {
 	World    scene.Matrix // from the entity to the game's screen
 	Parent   scene.Matrix // from the parent to the game's screen
 	Areas    []scene.Rect // what its components cover, relative to the entity
+	Placed   bool         // something else decides its position, so it cannot be dragged
 }
 
 // PlacementOf describes where an entity is, given how the scene is seen and what
@@ -21,7 +22,7 @@ func PlacementOf(e *scene.Entity, view scene.Matrix, areas []scene.Rect) *Placem
 	if e.Parent() != nil {
 		parent = view.Mul(e.Parent().World())
 	}
-	return &Placement{Entity: e.ID(), Position: e.Transform.Position, World: view.Mul(e.World()), Parent: parent, Areas: areas}
+	return &Placement{Entity: e.ID(), Position: e.Transform.Position, World: view.Mul(e.World()), Parent: parent, Areas: areas, Placed: e.PlacedBy() != ""}
 }
 
 // StateOf describes an entity. running returns the fields of a running script;

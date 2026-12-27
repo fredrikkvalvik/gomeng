@@ -13,6 +13,9 @@ type Transform struct {
 	Rotation float64 // degrees, clockwise
 	Scale    api.Vec2
 	Layer    int // what is in a higher one is drawn on top; added to the parent's
+	// Hidden means that the entity and what moves with it is not drawn and cannot
+	// be pointed at. Its scripts run.
+	Hidden bool
 }
 
 // NewTransform returns a transform that changes nothing.

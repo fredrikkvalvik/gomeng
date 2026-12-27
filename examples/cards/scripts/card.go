@@ -11,7 +11,7 @@ func init() {
 }
 
 // rise is how far a card comes up when the pointer is on it, in pixels.
-const rise = 40
+const rise = 24
 
 // Card can be dragged onto a field to play it.
 type Card struct {
@@ -39,11 +39,16 @@ func (c *Card) Update(ctx script.Context, dt float64) {}
 // Become makes this the card that the hand has dealt.
 func (c *Card) Become(ctx script.Context, dealt Dealt) {
 	c.Name, c.Cost = dealt.Name, dealt.Cost
-	if name, ok := ctx.Child("Name"); ok {
-		name.SetText(c.Name)
+	label(ctx, dealt)
+}
+
+// label writes on a card what it is.
+func label(card script.Entity, dealt Dealt) {
+	if name, ok := card.Child("Name"); ok {
+		name.SetText(dealt.Name)
 	}
-	if cost, ok := ctx.Child("Cost"); ok {
-		cost.SetText(strconv.Itoa(c.Cost))
+	if cost, ok := card.Child("Cost"); ok {
+		cost.SetText(strconv.Itoa(dealt.Cost))
 	}
 }
 

@@ -1,5 +1,5 @@
-// Cards is a hand of cards to play onto a map with the mouse. It shows text, a
-// camera, and clicking and dragging.
+// Cards is a hand of cards to play onto a map with the mouse. It is in pixel art,
+// and shows text, a camera, dragging, menus and a window.
 package main
 
 import (
@@ -11,11 +11,13 @@ import (
 
 func main() {
 	err := engine.Run(engine.Config{
-		Title:   "Cards",
-		Width:   640,
-		Height:  480,
-		Scripts: scripts.Host(),
-		Scene:   "scenes/main.toml",
+		Title:    "Cards",
+		Width:    320,
+		Height:   180,
+		PixelArt: true,
+		Scripts:  scripts.Host(),
+		Scene:    "scenes/menu.toml",
+		Global:   "scenes/global.toml", // the Theme for all scenes
 	})
 	if err != nil {
 		log.Fatal(err)

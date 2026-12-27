@@ -64,6 +64,9 @@ func (s *Scene) find(id string) (*Entity, error) {
 // set returns the old value.
 func (e *Entity) set(edit SetField) (old api.Value, err error) {
 	if edit.Component == TransformIndex {
+		if by := e.PlacedBy(); by != "" && edit.Field == "Position" {
+			return old, fmt.Errorf("it cannot be moved, because %s places it", by)
+		}
 		return replace(&e.Transform, edit)
 	}
 	if edit.Component < 0 || edit.Component >= len(e.Components) {

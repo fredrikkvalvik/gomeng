@@ -58,6 +58,7 @@ type Entity struct {
 	Running bool
 	Scene   string // for a running one, the name of the scene it is in
 	Made    bool   // a script has made it
+	Hidden  bool   // it, or one it moves with
 }
 
 // Session edits one game. It runs it, and replaces the running game when its
@@ -529,14 +530,14 @@ func (s *Session) view() View {
 		return v
 	}
 	for _, e := range s.scene.Entities() {
-		line := Entity{ID: e.ID(), Name: e.Name}
+		line := Entity{ID: e.ID(), Name: e.Name, Hidden: e.IsHidden()}
 		if e.Parent() != nil {
 			line.Parent = e.Parent().ID()
 		}
 		v.Entities = append(v.Entities, line)
 	}
 	for _, e := range s.others.Entities {
-		v.Entities = append(v.Entities, Entity{ID: e.ID, Parent: e.Parent, Name: e.Name, Running: true, Scene: s.nameOf(s.pathOf(e.Scene)), Made: e.Made})
+		v.Entities = append(v.Entities, Entity{ID: e.ID, Parent: e.Parent, Name: e.Name, Running: true, Scene: s.nameOf(s.pathOf(e.Scene)), Made: e.Made, Hidden: e.Hidden})
 	}
 	v.SceneFile = s.nameOf(s.file.path)
 	if s.others.Scene != "" {

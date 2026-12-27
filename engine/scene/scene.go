@@ -96,14 +96,37 @@ func (e *Entity) Layer() int {
 	return layer
 }
 
-// IsFixed says if the entity, or one it moves with, has a Fixed component.
+// IsFixed says if the entity, or one it moves with, is Fixed or anchored to the
+// screen.
 func (e *Entity) IsFixed() bool {
 	for ; e != nil; e = e.parent {
-		if Has[Fixed](e) {
+		if Has[Fixed](e) || e.parent == nil && Has[Anchor](e) {
 			return true
 		}
 	}
 	return false
+}
+
+// IsHidden says if the entity, or one it moves with, is hidden.
+func (e *Entity) IsHidden() bool {
+	for ; e != nil; e = e.parent {
+		if e.Transform.Hidden {
+			return true
+		}
+	}
+	return false
+}
+
+// PlacedBy says what decides the entity's position, or nothing if that is the
+// position itself.
+func (e *Entity) PlacedBy() string {
+	switch {
+	case Has[Anchor](e):
+		return "its Anchor"
+	case e.parent != nil && Has[Stack](e.parent):
+		return "the Stack of " + e.parent.String()
+	}
+	return ""
 }
 
 // MovesWith says if other is the entity itself or one of its parents.

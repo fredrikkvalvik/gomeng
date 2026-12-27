@@ -35,6 +35,7 @@ size = 26.0
 color = "#f5be3c"
 align = "left"
 font = ""
+width = 0.0
 
 [[entity.component]]
 type = "Script"

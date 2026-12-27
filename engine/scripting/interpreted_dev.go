@@ -38,6 +38,7 @@ func init() {
 			"Dragged":        reflect.TypeFor[api.Dragged](),
 			"DragEnded":      reflect.TypeFor[api.DragEnded](),
 			"Dropped":        reflect.TypeFor[api.Dropped](),
+			"Pressed":        reflect.TypeFor[api.Pressed](),
 		},
 	})
 }

@@ -19,15 +19,27 @@ func (e scriptEntity) Name() string { return e.entity.Name }
 
 func (e scriptEntity) Position() api.Vec2 { return e.entity.Transform.Position }
 
-func (e scriptEntity) SetPosition(p api.Vec2) { e.entity.Transform.Position = p }
+func (e scriptEntity) SetPosition(p api.Vec2) {
+	if by := e.entity.PlacedBy(); by != "" {
+		e.game.warnOnce("a script moves an entity, but "+by+" places it", e.entity)
+		return
+	}
+	e.entity.Transform.Position = p
+}
 
 func (e scriptEntity) Rotation() float64 { return e.entity.Transform.Rotation }
 
-func (e scriptEntity) SetRotation(degrees float64) { e.entity.Transform.Rotation = degrees }
+func (e scriptEntity) SetRotation(degrees float64) {
+	e.entity.Transform.Rotation = degrees
+	e.game.arranged = false
+}
 
 func (e scriptEntity) Scale() api.Vec2 { return e.entity.Transform.Scale }
 
-func (e scriptEntity) SetScale(s api.Vec2) { e.entity.Transform.Scale = s }
+func (e scriptEntity) SetScale(s api.Vec2) {
+	e.entity.Transform.Scale = s
+	e.game.arranged = false
+}
 
 func (e scriptEntity) Layer() int { return e.entity.Transform.Layer }
 
@@ -41,11 +53,43 @@ func (e scriptEntity) Text() string {
 }
 
 func (e scriptEntity) SetText(text string) {
-	if texts := scene.ComponentsOf[scene.Text](e.entity); len(texts) > 0 {
+	texts := scene.ComponentsOf[scene.Text](e.entity)
+	if len(texts) == 0 {
+		e.game.warnOnce("a script sets the text of an entity that has no Text component", e.entity)
+		return
+	}
+	if texts[0].Text != text {
 		texts[0].Text = text
-	} else if !e.game.textless[e.ID()] {
-		e.game.textless[e.ID()] = true
-		slog.Warn("a script sets the text of an entity that has no Text component", "entity", e.entity)
+		e.game.arranged = false
+	}
+}
+
+func (e scriptEntity) Hidden() bool { return e.entity.Transform.Hidden }
+
+func (e scriptEntity) SetHidden(hidden bool) {
+	e.entity.Transform.Hidden = hidden
+	e.game.arranged = false
+}
+
+func (e scriptEntity) Disabled() bool {
+	buttons := scene.ComponentsOf[scene.Button](e.entity)
+	return len(buttons) > 0 && buttons[0].Disabled
+}
+
+func (e scriptEntity) SetDisabled(disabled bool) {
+	buttons := scene.ComponentsOf[scene.Button](e.entity)
+	if len(buttons) == 0 {
+		e.game.warnOnce("a script disables or enables an entity that has no Button component", e.entity)
+		return
+	}
+	buttons[0].Disabled = disabled
+}
+
+// warnOnce warns about something that would otherwise be said on every update.
+func (g *game) warnOnce(problem string, e *scene.Entity) {
+	if key := e.ID() + problem; !g.warned[key] {
+		g.warned[key] = true
+		slog.Warn(problem, "entity", e)
 	}
 }
 

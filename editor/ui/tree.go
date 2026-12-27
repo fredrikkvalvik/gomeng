@@ -113,7 +113,7 @@ func treeNodes(entities []session.Entity) []fluidui.TreeNode {
 	}
 	counts := map[string]int{}
 	for _, e := range entities {
-		node := fluidui.TreeNode{ID: e.ID, Parent: e.Parent, Text: e.Name, Muted: e.Running}
+		node := fluidui.TreeNode{ID: e.ID, Parent: e.Parent, Text: e.Name, Muted: e.Running || e.Hidden}
 		switch {
 		case !e.Running:
 			edited = append(edited, node)

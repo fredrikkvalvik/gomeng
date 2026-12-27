@@ -10,6 +10,7 @@ import (
 
 	"github.com/hajimehoshi/ebiten/v2"
 
+	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/editorlink"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 	"github.com/fredrikkvalvik/gomeng/engine/script"
@@ -63,9 +64,13 @@ type game struct {
 	editing   string // the file of the scene that is open in the editor
 	wishes    wishes
 	pointer   pointer
-	textless  map[string]bool // IDs of entities without a Text that scripts have tried to set
-	window    image.Point     // the size of what Draw draws on, in pixels; zero without a window
-	canvas    *ebiten.Image   // the screen of a PixelArt game before it is enlarged; nil until it is drawn
+	plain     plainFrames
+	arranged  bool                       // what arrange does is up to date
+	stacked   map[*scene.Entity]api.Vec2 // the size of every Stack
+	themes    []*scene.Theme             // those that count for the whole game
+	warned    map[string]bool            // see warnOnce
+	window    image.Point                // the size of what Draw draws on, in pixels; zero without a window
+	canvas    *ebiten.Image              // the screen of a PixelArt game before it is enlarged; nil until it is drawn
 }
 
 func newGame(cfg Config) (*game, error) {
@@ -73,7 +78,7 @@ func newGame(cfg Config) (*game, error) {
 	if err != nil {
 		return nil, err
 	}
-	g := &game{config: cfg, scripts: scripts, images: images{}, fonts: newFonts(cfg.PixelArt), textless: map[string]bool{}, templates: map[string]*scene.Template{}}
+	g := &game{config: cfg, scripts: scripts, images: images{}, fonts: newFonts(cfg.PixelArt), warned: map[string]bool{}, plain: plainFrames{}, templates: map[string]*scene.Template{}}
 	if g.current, err = g.openWorld(cfg.Scene); err != nil {
 		return nil, err
 	}

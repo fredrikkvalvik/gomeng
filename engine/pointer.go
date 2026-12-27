@@ -116,8 +116,26 @@ func (g *game) point(now pointing) {
 	}
 	if p.held != "" && target == p.held {
 		g.tell(target, func(local func(api.Vec2) api.Vec2) any { return api.Clicked{Position: local(now.at)} })
+		g.press(g.Entity(target))
 	}
 	p.held = ""
+}
+
+// press sends Pressed if a button was clicked: to the closest entity that
+// handles it, from the button itself up.
+func (g *game) press(e *scene.Entity) {
+	buttons := scene.ComponentsOf[scene.Button](e)
+	if len(buttons) == 0 || buttons[0].Disabled {
+		return
+	}
+	pressed := api.Pressed{Button: e.Name, Entity: e.ID()}
+	for to := e; to != nil; to = to.Parent() {
+		if g.scripts.Handles(to.ID(), pressed) {
+			g.scripts.Post(to.ID(), pressed)
+			return
+		}
+	}
+	g.warnOnce("a button was pressed, but no script on it or its parents handles Pressed", e)
 }
 
 // drag tells the scripts how a drag goes on.

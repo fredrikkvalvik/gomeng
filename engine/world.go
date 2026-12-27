@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log/slog"
 	"slices"
+	"strings"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
@@ -83,6 +84,7 @@ func (g *game) state(w *world) (state scene.State, err error) {
 // follow loads and starts what is new in a world's scene, and removes the
 // scripts of what is gone.
 func (g *game) follow(w *world) error {
+	g.arranged = false
 	there := map[*scene.Component]bool{}
 	for _, e := range w.scene.Entities() {
 		if err := g.prepare(w, e); err != nil {
@@ -104,25 +106,10 @@ func (g *game) follow(w *world) error {
 // prepare loads what an entity's components need, and attaches the scripts that
 // do not run yet.
 func (g *game) prepare(w *world, e *scene.Entity) error {
-	for _, sprite := range scene.ComponentsOf[scene.Sprite](e) {
-		if sprite.Image == "" {
-			continue // it has not been chosen yet
-		}
-		if err := g.images.load(sprite.Image); err != nil {
-			return fmt.Errorf("entity %s: %w", e, err)
-		}
-	}
-	for _, text := range scene.ComponentsOf[scene.Text](e) {
-		if err := g.fonts.check(text); err != nil {
-			return fmt.Errorf("entity %s: %w", e, err)
-		}
-	}
-	for _, camera := range scene.ComponentsOf[scene.Camera](e) {
-		if camera.Zoom <= 0 {
-			return fmt.Errorf("entity %s: the zoom of a camera must be more than 0", e)
-		}
-	}
 	for _, c := range e.Components {
+		if err := g.check(c); err != nil {
+			return fmt.Errorf("entity %s: %w", e, err)
+		}
 		s, ok := c.Data.(*scene.Script)
 		if _, running := w.scripts[c]; !ok || running {
 			continue
@@ -134,6 +121,55 @@ func (g *game) prepare(w *world, e *scene.Entity) error {
 		w.scripts[c] = id
 	}
 	return nil
+}
+
+// check loads what a component needs, and says what is wrong with it.
+func (g *game) check(c *scene.Component) error {
+	switch data := c.Data.(type) {
+	case *scene.Sprite:
+		return g.images.loadAll(data.Image)
+	case *scene.Text:
+		return g.fonts.check(data)
+	case *scene.Camera:
+		if data.Zoom <= 0 {
+			return errors.New("the zoom of a camera must be more than 0")
+		}
+	case *scene.Panel:
+		return errors.Join(g.images.loadAll(data.Image), checkColors(data.Color, data.Border))
+	case *scene.Button:
+		return errors.Join(g.images.loadAll(data.Image, data.Pointed, data.Held, data.Off), checkColors(data.Color, data.Border))
+	case *scene.Theme:
+		if data.TextSize < 0 {
+			return errors.New("the text size of a theme cannot be less than 0")
+		}
+		return errors.Join(
+			g.images.loadAll(data.PanelImage, data.ButtonImage, data.ButtonPointed, data.ButtonHeld, data.ButtonOff),
+			checkColors(data.TextColor), g.fonts.load(data.Font))
+	case *scene.Stack:
+		return errors.Join(
+			oneOf("the direction of a stack", data.Direction, scene.DirectionColumn, scene.DirectionRow),
+			oneOf("the align of a stack", data.Align, scene.AlignStart, scene.AlignCenter, scene.AlignEnd))
+	case *scene.Anchor:
+		return oneOf("the side of an anchor", data.Side, scene.Sides...)
+	}
+	return nil
+}
+
+// checkColors says what is wrong with colors, which can be empty.
+func checkColors(colors ...string) error {
+	for _, c := range colors {
+		if _, err := parseColor(c); c != "" && err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func oneOf(what, value string, choices ...string) error {
+	if slices.Contains(choices, value) {
+		return nil
+	}
+	return fmt.Errorf("%s must be one of %s, not %q", what, strings.Join(choices, ", "), value)
 }
 
 // wishes are what scripts have asked for. They are carried out at the end of
@@ -164,6 +200,7 @@ func (g *game) step(dt float64) {
 			slog.Error("scene not switched", "error", err)
 		}
 	}
+	g.arrange()
 }
 
 // spawn plans a copy of a template and returns the ID it will have. The parent
@@ -210,6 +247,7 @@ func (g *game) spawnWished() bool {
 
 // add puts entities in a running scene.
 func (g *game) add(w *world, entities []scene.EntityData) error {
+	g.arranged = false
 	undo, err := w.scene.Apply(atTheEnd(w.scene, entities))
 	if err != nil {
 		return err
@@ -267,7 +305,7 @@ func (g *game) switchScene(name string) error {
 	}
 	g.pointer.leave(g.current)
 	g.end(g.current)
-	g.current = next
+	g.current, g.arranged = next, false
 	return nil
 }
 

@@ -45,22 +45,32 @@ func TestCrowdExample(t *testing.T) {
 	assert.Empty(t, logs.String())
 }
 
-// Plays a turn of the cards example with the pointer.
+// Plays the cards example with the pointer, from the main menu and back.
 func TestCardsExample(t *testing.T) {
 	skipIfShort(t)
 	logs := logged(t)
 	t.Chdir("../examples/cards")
-	g, err := newGame(Config{Width: 640, Height: 480, Scripts: cards.Host(), Scene: "scenes/main.toml"})
+	g, err := newGame(Config{Width: 320, Height: 180, PixelArt: true, Scripts: cards.Host(), Scene: "scenes/menu.toml", Global: "scenes/global.toml"})
 	require.NoError(t, err)
 	h := &hand{t: t, g: g}
-	on := func(e *scene.Entity) api.Vec2 { return g.View(e).Mul(e.World()).Apply(api.Vec2{}) }
-	card := func(name string) *scene.Entity {
-		return g.find(func(e *scene.Entity) bool {
-			label, ok := scriptEntity{e, g}.Child("Name")
-			return e.Name == "Card" && ok && label.Text() == name
-		})
+	on := func(e *scene.Entity) api.Vec2 {
+		require.NotNil(t, e)
+		return g.View(e).Mul(e.World()).Apply(api.Vec2{})
 	}
 	words := func(e *scene.Entity) string { return scriptEntity{e, g}.Text() }
+	labelled := func(kind, name string) *scene.Entity {
+		return g.find(func(e *scene.Entity) bool {
+			label, ok := scriptEntity{e, g}.Child("Name")
+			return e.Name == kind && ok && label.Text() == name
+		})
+	}
+	card := func(name string) *scene.Entity { return labelled("Card", name) }
+	shown := func(name string) bool { return !named(g, name).IsHidden() }
+	click := func(e *scene.Entity) {
+		h.moves(on(e).X, on(e).Y)
+		h.presses(on(e).X, on(e).Y)
+		h.releases(on(e).X, on(e).Y)
+	}
 	drag := func(from, to api.Vec2) {
 		h.moves(from.X, from.Y)
 		h.presses(from.X, from.Y)
@@ -68,33 +78,41 @@ func TestCardsExample(t *testing.T) {
 		h.moves(to.X, to.Y)
 		h.releases(to.X, to.Y)
 	}
-	h.moves(5, 200)
+
+	h.moves(5, 5)
+	assert.Less(t, on(named(g, "Play")).Y, on(named(g, "How to play")).Y)
+	click(named(g, "How to play"))
+	assert.True(t, shown("Help"))
+	click(named(g, "Play"))
+	assert.NotNil(t, named(g, "Help"), "the window covers the button")
+	click(named(g, "Got it"))
+	assert.False(t, shown("Help"))
+	click(named(g, "Play"))
+
+	h.moves(5, 80)
 	assert.Equal(t, "Energy: 3 of 3", words(named(g, "Energy")))
 	cannon := card("Cannon")
 	require.NotNil(t, cannon)
 	home := cannon.Transform.Position
-
 	h.moves(on(cannon).X, on(cannon).Y)
 	assert.Less(t, cannon.Transform.Position.Y, home.Y, "it rises")
-	h.moves(5, 200)
+	h.moves(5, 80)
 	assert.Equal(t, home, cannon.Transform.Position)
-
-	drag(on(cannon), api.Vec2{X: 320, Y: 300})
-	h.moves(5, 200)
+	drag(on(cannon), api.Vec2{X: 160, Y: 90})
+	h.moves(5, 80)
 	assert.Equal(t, home, cannon.Transform.Position, "nothing is there but the map")
 
 	camera, field := named(g, "Camera"), named(g, "Field")
 	before := on(field)
-	drag(api.Vec2{X: 320, Y: 300}, api.Vec2{X: 350, Y: 330})
-	assert.Equal(t, api.Vec2{X: 610, Y: 450}, camera.Transform.Position)
-	assert.Equal(t, api.Vec2{X: before.X + 30, Y: before.Y + 30}, on(field), "the map follows the pointer")
+	drag(api.Vec2{X: 160, Y: 90}, api.Vec2{X: 170, Y: 100})
+	assert.Equal(t, api.Vec2{X: 310, Y: 170}, camera.Transform.Position)
+	assert.Equal(t, api.Vec2{X: before.X + 10, Y: before.Y + 10}, on(field), "the map follows the pointer")
 
 	drag(on(cannon), on(field))
 	assert.Nil(t, g.Entity(cannon.ID()), "it has been played")
 	assert.Equal(t, "Energy: 1 of 3", words(named(g, "Energy")))
 	label, _ := scriptEntity{field, g}.Child("Name")
 	assert.Equal(t, "Cannon", label.Text())
-
 	wizard := card("Wizard")
 	free := g.find(func(e *scene.Entity) bool { return e.Name == "Field" && e != field })
 	drag(on(wizard), on(free))
@@ -103,11 +121,16 @@ func TestCardsExample(t *testing.T) {
 	drag(on(archer), on(field))
 	assert.NotNil(t, g.Entity(archer.ID()), "the field is taken")
 
-	button := on(named(g, "End turn"))
-	h.presses(button.X, button.Y)
-	h.releases(button.X, button.Y)
+	click(named(g, "End turn"))
+	assert.Nil(t, g.Entity(archer.ID()))
+	assert.True(t, shown("Choice"))
+	click(named(g, "End turn"))
+	click(named(g, "Menu"))
+	assert.False(t, shown("Pause menu"), "nothing behind the window reacts")
+	click(labelled("2", "Moat"))
+	assert.False(t, shown("Choice"))
+	assert.NotNil(t, card("Moat"), "it is in the new hand")
 	assert.Equal(t, "Energy: 3 of 3", words(named(g, "Energy")))
-	assert.Nil(t, g.Entity(archer.ID()), "there are new cards")
 	count := 0
 	for _, e := range g.entities() {
 		if e.Name == "Card" {
@@ -115,6 +138,14 @@ func TestCardsExample(t *testing.T) {
 		}
 	}
 	assert.Equal(t, 5, count)
+
+	click(named(g, "Menu"))
+	assert.True(t, shown("Pause menu"))
+	click(named(g, "Resume"))
+	assert.False(t, shown("Pause menu"))
+	click(named(g, "Menu"))
+	click(named(g, "Main menu"))
+	assert.NotNil(t, named(g, "How to play"))
 	assert.Empty(t, g.ScriptProblem())
 	assert.Empty(t, logs.String())
 }

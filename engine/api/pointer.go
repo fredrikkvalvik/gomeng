@@ -36,3 +36,10 @@ type Dropped struct {
 	Entity   string // the ID of what was dropped
 	Position Vec2
 }
+
+// Pressed means that the user has clicked a Button. If no script on the button
+// handles it, the closest parent that does gets it.
+type Pressed struct {
+	Button string // the name of its entity
+	Entity string // the ID of that
+}

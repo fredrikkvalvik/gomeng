@@ -3,7 +3,7 @@ format = 1
 [[entity]]
 id = "crd5w8"
 name = "Card"
-position = [320.0, 240.0]
+position = [160.0, 90.0]
 
 [[entity.component]]
 type = "Sprite"
@@ -21,26 +21,28 @@ name = "Card"
 id = "nme5w8"
 name = "Name"
 parent = "crd5w8"
-position = [0.0, -26.0]
+position = [0.0, -8.0]
 
 [[entity.component]]
 type = "Text"
 text = "Card"
-size = 18.0
-color = "#4a3826"
+size = 0.0
+color = "#3e2731"
 align = "center"
 font = ""
+width = 0.0
 
 [[entity]]
 id = "cst5w8"
 name = "Cost"
 parent = "crd5w8"
-position = [-30.0, -50.0]
+position = [-15.0, -23.0]
 
 [[entity.component]]
 type = "Text"
 text = "0"
-size = 20.0
+size = 0.0
 color = "#ffffff"
 align = "center"
 font = ""
+width = 0.0

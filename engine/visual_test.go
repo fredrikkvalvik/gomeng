@@ -95,23 +95,23 @@ func TestText(t *testing.T) {
 	f := newFonts(false)
 	words := &scene.Text{Text: "Hello", Size: 20, Color: "#ffcc0080", Align: scene.AlignLeft}
 	require.NoError(t, f.check(words))
-	left := f.visual(words).area()
+	left := f.visual(words, 1).area()
 	assert.Zero(t, left.Min.X)
 	assert.Greater(t, left.Max.X, 30.0)
 	assert.Equal(t, -left.Min.Y, left.Max.Y)
 	words.Align = scene.AlignRight
-	assert.Equal(t, -left.Max.X, f.visual(words).area().Min.X)
+	assert.Equal(t, -left.Max.X, f.visual(words, 1).area().Min.X)
 	words.Align, words.Text = scene.AlignCenter, "Hello\nHello"
-	lines := f.visual(words).area()
+	lines := f.visual(words, 1).area()
 	assert.InDelta(t, left.Max.X/2, lines.Max.X, 1e-9)
 	assert.InDelta(t, 25, (lines.Max.Y-left.Max.Y)*2, 1e-9, "a line more")
 	words.Text = ""
-	assert.Nil(t, f.visual(words))
+	assert.Nil(t, f.visual(words, 1))
 
 	for wrong, broken := range map[string]scene.Text{
 		"#ffcc00":     {Size: 20, Color: "red", Align: scene.AlignLeft},
 		"left":        {Size: 20, Color: "#ffffff", Align: "middle"},
-		"more than 0": {Color: "#ffffff", Align: scene.AlignLeft},
+		"less than 0": {Size: -1, Color: "#ffffff", Align: scene.AlignLeft},
 		"load font":   {Size: 20, Color: "#ffffff", Align: scene.AlignLeft, Font: "missing.ttf"},
 	} {
 		assert.ErrorContains(t, f.check(&broken), wrong)
@@ -145,7 +145,7 @@ func TestPixelFont(t *testing.T) {
 	} {
 		words.Size = size
 		require.NoError(t, f.check(words))
-		area := f.visual(words).area()
+		area := f.visual(words, 1).area()
 		assert.Equal(t, want, api.Vec2{X: area.Max.X - area.Min.X, Y: area.Max.Y - area.Min.Y}, "size %v", size)
 	}
 }

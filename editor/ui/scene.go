@@ -302,7 +302,9 @@ func (p *scenePanel) drag() {
 		return
 	}
 	press.position = position
-	p.m.session().Preview(moveTo(press.hit.Entity, position))
+	if !press.hit.Placed { // or else finish shows why it cannot be moved
+		p.m.session().Preview(moveTo(press.hit.Entity, position))
+	}
 }
 
 // finish makes a drag that has ended one edit.
@@ -324,7 +326,9 @@ func (p *scenePanel) cancel() bool {
 	if press == nil || press.hit == nil || press.position == press.hit.Position {
 		return press != nil
 	}
-	p.m.session().Preview(moveTo(press.hit.Entity, press.hit.Position))
+	if !press.hit.Placed {
+		p.m.session().Preview(moveTo(press.hit.Entity, press.hit.Position))
+	}
 	return true
 }
 
