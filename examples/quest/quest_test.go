@@ -82,11 +82,8 @@ func (q *quester) words(window, name string) string {
 }
 
 // tune is the music that plays.
-func (q *quester) tune() (name string) {
-	q.t.Helper()
-	require.Len(q.t, q.All("Music"), 1)
-	q.Field(q.Find("Jukebox"), "Playing", &name)
-	return name
+func (q *quester) tune() string {
+	return strings.TrimSuffix(strings.TrimPrefix(q.Music(), "assets/music-"), ".wav")
 }
 
 // open returns the window on top.

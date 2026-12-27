@@ -10,7 +10,7 @@ import (
 )
 
 var config = engine.Config{
-	ID:         "gomeng-quest-2",
+	ID:         "gomeng-quest-3",
 	Title:      "The Silver Bell",
 	Width:      320,
 	Height:     180,

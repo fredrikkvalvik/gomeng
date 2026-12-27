@@ -6,13 +6,12 @@ func init() {
 	script.Register(func() script.Script { return &Jukebox{} })
 }
 
-// Jukebox plays the music. A script cannot change a Music component, so there is
-// a template for every tune, and the jukebox has one of them as its child.
-type Jukebox struct {
-	Playing string // a tune
-	Place   string // the tune of the place
-	Child   string // the ID of the entity with the music
-}
+// tunes are the volumes of the music files. The file of the tune cave is
+// assets/music-cave.wav.
+var tunes = map[string]float64{"village": 0.45, "cave": 0.6, fightTune: 0.45}
+
+// Jukebox changes the music, which is on the same entity.
+type Jukebox struct{ Place string } // the tune of the place
 
 func (j *Jukebox) ScriptName() string { return "Jukebox" }
 
@@ -27,12 +26,5 @@ func (j *Jukebox) Play(ctx script.Context, asked TuneAsked) {
 	} else if tune != fightTune {
 		j.Place = tune
 	}
-	if tune == j.Playing {
-		return
-	}
-	if j.Child != "" {
-		ctx.Destroy(j.Child)
-	}
-	j.Playing = tune
-	j.Child = ctx.SpawnUnder(ctx.ID(), "music-"+tune, script.Vec2{})
+	ctx.SetMusic(script.Music{File: "assets/music-" + tune + ".wav", Volume: tunes[tune]})
 }

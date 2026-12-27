@@ -94,9 +94,6 @@ type Escaped struct{}
 // FightEnded is announced when the hero can walk again.
 type FightEnded struct{}
 
-// Filled tells a Bar how full it is, from 0 to 1.
-type Filled struct{ Part float64 }
-
 // About sound and saving
 
 // TuneAsked is announced to play other music. Without a name, that of the place
@@ -114,15 +111,14 @@ type SaveDue struct{}
 // SavedDue is when the player is told that the game is saved.
 type SavedDue struct{}
 
-// NoticeOver is when a notice has been shown for long enough. Number says which.
-type NoticeOver struct{ Number int }
+// NoticeOver is when a notice has been shown for long enough.
+type NoticeOver struct{}
 
-// FoeDue is when a foe has its turn. It says which, because the fight may be over
-// by then and another one begun.
-type FoeDue struct{ Foe string } // an ID
+// FoeDue is when the foe has its turn.
+type FoeDue struct{}
 
-// TurnDue is when the hero has a turn again, against that foe.
-type TurnDue struct{ Foe string } // an ID
+// TurnDue is when the hero has a turn again.
+type TurnDue struct{}
 
 // Awake is when a foe gets over that the hero has fled.
 type Awake struct{}

@@ -29,9 +29,7 @@ func (s *Status) Update(ctx script.Context, dt float64) {
 func (s *Status) Follow(ctx script.Context, changed StoryChanged) {
 	tale := changed.Tale
 	write(ctx, "Level", fmt.Sprintf("Level %d   %d/%d", tale.Level, tale.Health, tale.MostHealth()))
-	if bar, ok := ctx.Child("Health"); ok {
-		ctx.Send(bar.ID(), Filled{Part: float64(tale.Health) / float64(tale.MostHealth())})
-	}
+	fill(ctx, "Health", tale.Health, tale.MostHealth())
 }
 
 func (s *Status) Press(ctx script.Context, pressed script.Pressed) {

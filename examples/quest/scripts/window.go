@@ -1,6 +1,10 @@
 package scripts
 
-import "github.com/fredrikkvalvik/gomeng/engine/script"
+import (
+	"math"
+
+	"github.com/fredrikkvalvik/gomeng/engine/script"
+)
 
 // The buttons that several windows have.
 const (
@@ -35,6 +39,18 @@ func shut(ctx script.Context) {
 func write(ctx script.Context, name, text string) {
 	if words, ok := ctx.Child(name); ok {
 		words.SetText(text)
+	}
+}
+
+// barWidth is that of a full bar, in pixels.
+const barWidth = 48
+
+// fill shows how full the bar with a name is. It is anchored to the left.
+func fill(ctx script.Context, name string, now, most int) {
+	if bar, ok := ctx.Child(name); ok {
+		panel := bar.Panel()
+		panel.Size.X = math.Ceil(barWidth * float64(now) / float64(most))
+		bar.SetPanel(panel)
 	}
 }
 

@@ -82,7 +82,7 @@ func (f *Fight) Begin(ctx script.Context, asked FightAsked) {
 		hero.SetPosition(heroPlace)
 	}
 	write(ctx, "Foe name", kind.Name)
-	f.fill(ctx, "Foe health", kind.Health, kind.Health)
+	fill(ctx, "Foe health", kind.Health, kind.Health)
 	f.showHero(ctx)
 	ctx.Announce(TuneAsked{Name: fightTune})
 	open(ctx)
@@ -109,13 +109,7 @@ func (f *Fight) showHero(ctx script.Context) {
 	tale := f.state.Tale
 	write(ctx, "Hero name", fmt.Sprintf("Level %d  %d/%d", tale.Level, tale.Health, tale.MostHealth()))
 	write(ctx, "Spirit", fmt.Sprintf("Spirit %d/%d", tale.Spirit, tale.MostSpirit()))
-	f.fill(ctx, "Hero health", tale.Health, tale.MostHealth())
-}
-
-func (f *Fight) fill(ctx script.Context, name string, now, most int) {
-	if bar, ok := ctx.Child(name); ok {
-		ctx.Send(bar.ID(), Filled{Part: float64(now) / float64(most)})
-	}
+	fill(ctx, "Hero health", tale.Health, tale.MostHealth())
 }
 
 // The menus
@@ -273,7 +267,7 @@ func (f *Fight) flee(ctx script.Context) {
 func (f *Fight) hurt(ctx script.Context, damage int) {
 	kind, _ := foeOf(f.state.Kind)
 	f.state.Health = max(f.state.Health-damage, 0)
-	f.fill(ctx, "Foe health", f.state.Health, kind.Health)
+	fill(ctx, "Foe health", f.state.Health, kind.Health)
 	f.pop(ctx, strconv.Itoa(damage), foePlace)
 	flash(ctx, "Foe")
 	ctx.Play("assets/hit.wav")
@@ -305,18 +299,15 @@ func (f *Fight) prize() string {
 func (f *Fight) busy(ctx script.Context, words string) {
 	f.part(ctx, waiting)
 	write(ctx, "Words", words)
-	ctx.After(f.Pause, FoeDue{Foe: f.state.Foe})
+	ctx.After(f.Pause, FoeDue{})
 }
 
 // The foe's moves
 
 func (f *Fight) FoeMoves(ctx script.Context, due FoeDue) {
-	if f.state.Part != waiting || due.Foe != f.state.Foe {
-		return // it has been beaten
-	}
 	kind, _ := foeOf(f.state.Kind)
 	f.state.Turn++
-	ctx.After(f.Pause, TurnDue{Foe: f.state.Foe})
+	ctx.After(f.Pause, TurnDue{})
 	if kind.WindsUp > 0 && f.state.Turn%kind.WindsUp == kind.WindsUp-1 {
 		f.state.WoundUp, f.state.Guard = true, false
 		write(ctx, "Words", "The "+kind.Name+" draws back its arm...")
@@ -342,9 +333,6 @@ func (f *Fight) FoeMoves(ctx script.Context, due FoeDue) {
 }
 
 func (f *Fight) HeroMoves(ctx script.Context, due TurnDue) {
-	if f.state.Part != waiting || due.Foe != f.state.Foe {
-		return // it is over
-	}
 	if f.state.WoundUp {
 		f.choose(ctx, "Something big is coming. What will you do?")
 	} else {
@@ -362,6 +350,8 @@ func (f *Fight) lose(ctx script.Context) {
 }
 
 func (f *Fight) end(ctx script.Context, part, words string) {
+	ctx.Cancel(FoeDue{}) // nobody has another turn
+	ctx.Cancel(TurnDue{})
 	f.part(ctx, part)
 	offer(ctx, next, "Continue")
 	write(ctx, "Words", words)

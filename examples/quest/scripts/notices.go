@@ -8,10 +8,7 @@ func init() {
 
 // Notices shows the latest Notice at the bottom of the screen for a while. It goes
 // away in scenes without a hero, where it would cover other things.
-type Notices struct {
-	Seconds float64
-	Number  int // of the notice that shows
-}
+type Notices struct{ Seconds float64 }
 
 func (n *Notices) ScriptName() string { return "Notices" }
 
@@ -31,12 +28,8 @@ func (n *Notices) Update(ctx script.Context, dt float64) {
 func (n *Notices) Show(ctx script.Context, notice Notice) {
 	write(ctx, "Words", notice.Text)
 	ctx.SetHidden(false)
-	n.Number++
-	ctx.After(n.Seconds, NoticeOver{Number: n.Number})
+	ctx.Cancel(NoticeOver{})
+	ctx.After(n.Seconds, NoticeOver{})
 }
 
-func (n *Notices) Hide(ctx script.Context, over NoticeOver) {
-	if over.Number == n.Number {
-		ctx.SetHidden(true)
-	}
-}
+func (n *Notices) Hide(ctx script.Context, over NoticeOver) { ctx.SetHidden(true) }

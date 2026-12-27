@@ -47,6 +47,11 @@ name = "Jukebox"
 position = [0.0, 0.0]
 
 [[entity.component]]
+type = "Music"
+file = ""
+volume = 0.45
+
+[[entity.component]]
 type = "Script"
 name = "Jukebox"
 
@@ -130,23 +135,21 @@ once = false
 [[entity]]
 id = "hpcjqq"
 name = "Health"
-parent = "jpcsgz"
-position = [-17.0, 6.0]
+parent = "yn6uh3"
+position = [0.0, 0.0]
 
 [[entity.component]]
-type = "Sprite"
+type = "Panel"
+size = [48.0, 4.0]
 image = "assets/bar-health.png"
-frameSize = [0.0, 0.0]
-first = 0
-frame = 0
-frames = 0
-rate = 0.0
-once = false
+edge = 1
+color = ""
+border = ""
 
 [[entity.component]]
-type = "Script"
-name = "Bar"
-fields = { Left = -41.0, Width = 48.0 }
+type = "Anchor"
+side = "left"
+offset = [0.0, 0.0]
 
 [[entity]]
 id = "wbbcfr"
@@ -581,23 +584,21 @@ once = false
 [[entity]]
 id = "punvsy"
 name = "Hero health"
-parent = "4bfvxx"
-position = [-25.0, 2.0]
+parent = "e4vjng"
+position = [0.0, 0.0]
 
 [[entity.component]]
-type = "Sprite"
+type = "Panel"
+size = [48.0, 4.0]
 image = "assets/bar-health.png"
-frameSize = [0.0, 0.0]
-first = 0
-frame = 0
-frames = 0
-rate = 0.0
-once = false
+edge = 1
+color = ""
+border = ""
 
 [[entity.component]]
-type = "Script"
-name = "Bar"
-fields = { Left = -49.0, Width = 48.0 }
+type = "Anchor"
+side = "left"
+offset = [0.0, 0.0]
 
 [[entity]]
 id = "8wmjig"
@@ -662,23 +663,21 @@ once = false
 [[entity]]
 id = "g9tzit"
 name = "Foe health"
-parent = "dcietc"
-position = [-25.0, 6.0]
+parent = "jfmcdz"
+position = [0.0, 0.0]
 
 [[entity.component]]
-type = "Sprite"
+type = "Panel"
+size = [48.0, 4.0]
 image = "assets/bar-health.png"
-frameSize = [0.0, 0.0]
-first = 0
-frame = 0
-frames = 0
-rate = 0.0
-once = false
+edge = 1
+color = ""
+border = ""
 
 [[entity.component]]
-type = "Script"
-name = "Bar"
-fields = { Left = -49.0, Width = 48.0 }
+type = "Anchor"
+side = "left"
+offset = [0.0, 0.0]
 
 [[entity]]
 id = "kkhbze"
