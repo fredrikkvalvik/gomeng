@@ -36,11 +36,11 @@ position = [0.0, 0.0]
 
 [[entity.component]]
 type = "Script"
-name = "ClimbRun"
+name = "Run"
 
 [[entity.component]]
 type = "Script"
-name = "ClimbSaver"
+name = "Saver"
 
 [[entity]]
 id = "crt5p2"
@@ -64,4 +64,4 @@ border = ""
 
 [[entity.component]]
 type = "Script"
-name = "ClimbCurtain"
+name = "Curtain"

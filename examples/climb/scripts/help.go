@@ -10,7 +10,7 @@ func init() {
 // button or Escape is pressed.
 type Help struct{}
 
-func (h *Help) ScriptName() string { return "ClimbHelp" }
+func (h *Help) ScriptName() string { return "Help" }
 
 func (h *Help) Update(ctx script.Context, dt float64) {}
 

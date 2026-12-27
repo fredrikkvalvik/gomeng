@@ -22,4 +22,4 @@ width = 0.0
 
 [[entity.component]]
 type = "Script"
-name = "ClimbBanner"
+name = "Banner"

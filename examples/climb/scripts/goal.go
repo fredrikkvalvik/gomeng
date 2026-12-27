@@ -9,7 +9,7 @@ func init() {
 // Goal ends the level when the hero gets there.
 type Goal struct{ Reached bool }
 
-func (g *Goal) ScriptName() string { return "ClimbGoal" }
+func (g *Goal) ScriptName() string { return "Goal" }
 
 func (g *Goal) Handlers() []script.Handler { return []script.Handler{script.On(g.Reach)} }
 

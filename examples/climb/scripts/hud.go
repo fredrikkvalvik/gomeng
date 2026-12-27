@@ -13,7 +13,7 @@ func init() {
 // Hud shows how the run is going, at the top of the screen.
 type Hud struct{}
 
-func (h *Hud) ScriptName() string { return "ClimbHud" }
+func (h *Hud) ScriptName() string { return "Hud" }
 
 func (h *Hud) Handlers() []script.Handler { return []script.Handler{script.On(h.Show)} }
 

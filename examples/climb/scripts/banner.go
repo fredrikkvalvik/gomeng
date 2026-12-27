@@ -9,7 +9,7 @@ func init() {
 // Banner shows what it is told, in the Text of its entity, and fades.
 type Banner struct{ Seconds float64 }
 
-func (b *Banner) ScriptName() string { return "ClimbBanner" }
+func (b *Banner) ScriptName() string { return "Banner" }
 
 func (b *Banner) Handlers() []script.Handler {
 	return []script.Handler{script.On(b.Say), script.On(b.Fade)}

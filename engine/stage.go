@@ -103,6 +103,27 @@ func (s *Stage) OnScreen(id string) (at api.Vec2, ok bool) {
 	return s.g.Look(e).Apply(api.Vec2{}), true
 }
 
+// Covers returns the area on the game's screen that an entity covers, in pixels,
+// without what moves with it.
+func (s *Stage) Covers(id string) (first, last api.Vec2, ok bool) {
+	e := s.g.Entity(id)
+	if e == nil {
+		return first, last, false
+	}
+	look := s.g.Look(e)
+	for i, area := range s.g.Areas(e) {
+		for j, corner := range []api.Vec2{area.Min, area.Max, {X: area.Min.X, Y: area.Max.Y}, {X: area.Max.X, Y: area.Min.Y}} {
+			at := look.Apply(corner)
+			if i == 0 && j == 0 {
+				first, last = at, at
+			}
+			first = api.Vec2{X: min(first.X, at.X), Y: min(first.Y, at.Y)}
+			last = api.Vec2{X: max(last.X, at.X), Y: max(last.Y, at.Y)}
+		}
+	}
+	return first, last, true
+}
+
 // Field puts a field of a script on an entity, as it is now, in what target
 // points to.
 func (s *Stage) Field(id, field string, target any) error {

@@ -28,7 +28,7 @@ align = "center"
 
 [[entity.component]]
 type = "Script"
-name = "ClimbHud"
+name = "Hud"
 
 [[entity]]
 id = "hrt2k5"

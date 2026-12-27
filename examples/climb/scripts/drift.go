@@ -7,16 +7,20 @@ func init() {
 }
 
 // Drift makes something far away move less than the map does. Its entity is
-// Fixed, and below the camera in the scene, so that the camera has moved before.
+// Fixed, so its position is in pixels, and it is below the camera in the scene, so
+// that the camera has moved before.
 type Drift struct {
 	Share float64 // how much of the camera's way it moves
 
 	state driftState
 }
 
+// unitPixels is how many pixels a unit is, as in main.go.
+const unitPixels = 16
+
 type driftState struct{ Home, Camera script.Vec2 } // where both were at the start
 
-func (d *Drift) ScriptName() string { return "ClimbDrift" }
+func (d *Drift) ScriptName() string { return "Drift" }
 
 func (d *Drift) Start(ctx script.Context) {
 	if camera, ok := ctx.Find("Camera"); ok {
@@ -31,8 +35,8 @@ func (d *Drift) Update(ctx script.Context, dt float64) {
 	}
 	at := camera.Position()
 	ctx.SetPosition(script.Vec2{
-		X: d.state.Home.X - (at.X-d.state.Camera.X)*d.Share,
-		Y: d.state.Home.Y - (at.Y-d.state.Camera.Y)*d.Share,
+		X: d.state.Home.X - (at.X-d.state.Camera.X)*d.Share*unitPixels,
+		Y: d.state.Home.Y - (at.Y-d.state.Camera.Y)*d.Share*unitPixels,
 	})
 }
 

@@ -3,8 +3,9 @@ format = 1
 [[entity]]
 id = "coin00"
 name = "Coin"
-position = [160.0, 90.0]
+position = [10.0, 5.625]
 layer = 1
+groups = ["touchable"]
 
 [[entity.component]]
 type = "Sprite"
@@ -18,4 +19,4 @@ once = false
 
 [[entity.component]]
 type = "Script"
-name = "ClimbCoin"
+name = "Coin"

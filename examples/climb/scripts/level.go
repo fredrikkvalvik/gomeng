@@ -17,7 +17,7 @@ type Level struct {
 	Next  string // the name of a scene
 }
 
-func (l *Level) ScriptName() string { return "ClimbLevel" }
+func (l *Level) ScriptName() string { return "Level" }
 
 func (l *Level) Handlers() []script.Handler {
 	return []script.Handler{script.On(l.Wait), script.On(l.Leave)}

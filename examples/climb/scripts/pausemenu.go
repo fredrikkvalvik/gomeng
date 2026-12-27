@@ -10,7 +10,7 @@ func init() {
 // entity is Realtime, or it could not fade in.
 type PauseMenu struct{}
 
-func (p *PauseMenu) ScriptName() string { return "ClimbPauseMenu" }
+func (p *PauseMenu) ScriptName() string { return "PauseMenu" }
 
 func (p *PauseMenu) Update(ctx script.Context, dt float64) {}
 

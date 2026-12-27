@@ -13,7 +13,7 @@ type Curtain struct {
 	Closing bool
 }
 
-func (c *Curtain) ScriptName() string { return "ClimbCurtain" }
+func (c *Curtain) ScriptName() string { return "Curtain" }
 
 func (c *Curtain) Handlers() []script.Handler { return []script.Handler{script.On(c.Leave)} }
 

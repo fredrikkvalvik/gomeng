@@ -9,18 +9,20 @@ import (
 	"github.com/fredrikkvalvik/gomeng/examples/climb/scripts"
 )
 
+var config = engine.Config{
+	ID:         "gomeng-climb-2",
+	Title:      "Climb",
+	Width:      320,
+	Height:     180,
+	UnitPixels: 16, // a tile is one unit
+	PixelArt:   true,
+	Scripts:    scripts.Host(),
+	Scene:      "scenes/menu.toml",
+	Global:     "scenes/global.toml", // what counts for the whole run
+}
+
 func main() {
-	err := engine.Run(engine.Config{
-		ID:       "gomeng-climb",
-		Title:    "Climb",
-		Width:    320,
-		Height:   180,
-		PixelArt: true,
-		Scripts:  scripts.Host(),
-		Scene:    "scenes/menu.toml",
-		Global:   "scenes/global.toml", // what counts for the whole run
-	})
-	if err != nil {
+	if err := engine.Run(config); err != nil {
 		log.Fatal(err)
 	}
 }

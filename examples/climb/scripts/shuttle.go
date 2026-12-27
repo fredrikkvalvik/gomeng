@@ -24,7 +24,7 @@ type shuttleState struct {
 	Time float64
 }
 
-func (s *Shuttle) ScriptName() string { return "ClimbShuttle" }
+func (s *Shuttle) ScriptName() string { return "Shuttle" }
 
 func (s *Shuttle) Start(ctx script.Context) {
 	s.state = shuttleState{Home: ctx.Position(), Time: s.Begin}

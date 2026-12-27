@@ -21,7 +21,7 @@ type Run struct {
 	Running bool // the time counts
 }
 
-func (r *Run) ScriptName() string { return "ClimbRun" }
+func (r *Run) ScriptName() string { return "Run" }
 
 func (r *Run) Handlers() []script.Handler {
 	return []script.Handler{

@@ -29,7 +29,7 @@ type = "Realtime"
 
 [[entity.component]]
 type = "Script"
-name = "ClimbPauseMenu"
+name = "PauseMenu"
 
 [[entity]]
 id = "psw3v8"

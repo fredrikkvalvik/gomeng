@@ -9,7 +9,7 @@ func init() {
 // Urchin hurts the hero from every side.
 type Urchin struct{}
 
-func (u *Urchin) ScriptName() string { return "ClimbUrchin" }
+func (u *Urchin) ScriptName() string { return "Urchin" }
 
 func (u *Urchin) Handlers() []script.Handler { return []script.Handler{script.On(u.Meet)} }
 

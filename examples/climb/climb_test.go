@@ -1,82 +1,60 @@
-package engine
+package main
 
 import (
+	"cmp"
 	"fmt"
 	"math"
 	"slices"
-	"sync"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/fredrikkvalvik/gomeng/engine/api"
-	"github.com/fredrikkvalvik/gomeng/engine/scene"
-	climb "github.com/fredrikkvalvik/gomeng/examples/climb/scripts"
+	"github.com/fredrikkvalvik/gomeng/engine/gametest"
+	"github.com/fredrikkvalvik/gomeng/engine/script"
 )
 
-// climber plays the climb example with the keyboard. It sees where things are,
-// as a player does, and dying fails the test.
+// climber plays the game with the keyboard. It sees where things are, as a player
+// does, and dying fails the test.
 type climber struct {
-	*hand
-	held map[api.Key]bool
+	*gametest.Game
+	t    *testing.T
 	eyes bool    // it checks what the camera shows
 	last float64 // where the hero was in the update before
 	fast float64 // how far it went in one update
 }
 
-// climbGame is the game, which the tests share because loading its scripts takes
-// time.
-var climbGame = sync.OnceValues(func() (*game, error) {
-	return newGame(Config{Width: 320, Height: 180, PixelArt: true, Scripts: climb.Host(), Scene: "scenes/menu.toml", Global: "scenes/global.toml"})
-})
-
 // newClimber returns the game at the start of a scene.
-func newClimber(t *testing.T, sceneName string) *climber {
-	t.Chdir("../examples/climb")
-	g, err := climbGame()
-	require.NoError(t, err)
-	g.saves = &saves{dir: t.TempDir(), values: map[string]api.Value{}}
-	clear(g.warned)
-	g.pointer, g.sounds = pointer{}, newSounds()
-	require.NoError(t, g.Load(fromFile(t, "scenes/"+sceneName+".toml")))
-	c := &climber{hand: &hand{t: t, g: g}}
+func newClimber(t *testing.T, scene string) *climber {
+	c := &climber{Game: gametest.StartAt(t, config, scene), t: t}
 	c.tick()
 	return c
 }
 
 // tick lets one update pass with some keys down.
-func (c *climber) tick(keys ...api.Key) {
-	now := typing{held: map[api.Key]bool{}}
-	for _, key := range keys {
-		now.held[key] = true
-		if !c.held[key] {
-			now.pressed = append(now.pressed, key)
-		}
-	}
-	c.held = now.held
-	c.g.typed(now)
-	c.g.step(1. / 60)
-	if hero := named(c.g, "Hero"); hero != nil {
-		at := hero.Transform.Position.X
+func (c *climber) tick(keys ...script.Key) {
+	c.Hold(keys...)
+	c.Step()
+	if heroes := c.All("Hero"); len(heroes) > 0 {
+		at := heroes[0].Position().X
 		c.fast, c.last = at-c.last, at
-		if c.eyes && !c.shown("Curtain") {
-			c.sees(hero)
+		if c.eyes && !c.Shown("Curtain") {
+			c.sees()
 		}
 	}
 }
 
 // sees checks that the camera shows the hero, on whole pixels, and nothing beyond
 // the edges of the map.
-func (c *climber) sees(hero *scene.Entity) {
+func (c *climber) sees() {
 	c.t.Helper()
-	at := named(c.g, "Camera").Transform.Position
+	at := c.Find("Camera").Position()
 	columns, rows := c.tiles().Size()
-	require.True(c.t, at.X >= 160 && at.X <= float64(columns)*16-160 && at.Y >= 90 && at.Y <= float64(rows)*16-90, "the camera is at %v", at)
-	require.Equal(c.t, api.Vec2{X: math.Round(at.X), Y: math.Round(at.Y)}, at)
+	require.True(c.t, at.X >= 10 && at.X <= float64(columns)-10 && at.Y >= 5.625 && at.Y <= float64(rows)-5.625, "the camera is at %v", at)
+	require.Equal(c.t, script.Vec2{X: math.Round(at.X * 16), Y: math.Round(at.Y * 16)}, script.Vec2{X: at.X * 16, Y: at.Y * 16})
 	if !c.dead() {
-		require.InDelta(c.t, at.X, hero.Transform.Position.X, 160)
-		require.InDelta(c.t, at.Y, hero.Transform.Position.Y, 90)
+		require.InDelta(c.t, at.X, c.at().X, 10)
+		require.InDelta(c.t, at.Y, c.at().Y, 5.625)
 	}
 }
 
@@ -86,96 +64,72 @@ func (c *climber) waits(seconds float64) {
 	}
 }
 
-func (c *climber) at() api.Vec2 {
+func (c *climber) at() script.Vec2 {
 	c.t.Helper()
-	hero := named(c.g, "Hero")
-	require.NotNil(c.t, hero)
-	return hero.Transform.Position
+	return c.Find("Hero").Position()
 }
 
 // picture is the row of the hero's sheet that shows.
-func (c *climber) picture() int { return scriptEntity{named(c.g, "Hero"), c.g}.Sprite().First }
+func (c *climber) picture() int { return c.Find("Hero").Sprite().First }
 
 func (c *climber) stands() bool { return c.picture() == 0 || c.picture() == 2 }
 
 func (c *climber) dead() bool { return c.picture() == 8 }
 
-func (c *climber) all(name string) (found []*scene.Entity) {
-	for _, e := range c.g.current.scene.Entities() {
-		if e.Name == name {
-			found = append(found, e)
-		}
-	}
-	return found
-}
-
-func (c *climber) tiles() api.Map {
-	tiles, ok := scriptEntity{named(c.g, "Map"), c.g}.Map()
+func (c *climber) tiles() script.Map {
+	tiles, ok := c.Find("Map").Map()
 	require.True(c.t, ok)
 	return tiles
 }
 
 // enters waits for the next scene, and for the curtain to open.
-func (c *climber) enters(sceneName string) {
+func (c *climber) enters(scene string) {
 	c.t.Helper()
 	for range 3 * 60 {
-		if c.g.current.file == "scenes/"+sceneName+".toml" && !c.shown("Curtain") {
+		if c.Scene() == scene && !c.Shown("Curtain") {
 			return
 		}
 		c.tick()
 	}
-	require.Fail(c.t, "the scene did not come", sceneName)
-}
-
-func (c *climber) shown(name string) bool {
-	e := named(c.g, name)
-	return e != nil && !e.IsHidden()
+	require.Fail(c.t, "the scene did not come", scene)
 }
 
 func (c *climber) words(name string) string {
-	e := named(c.g, name)
-	require.NotNil(c.t, e, name)
-	return scriptEntity{e, c.g}.Text()
-}
-
-// clicks presses a button with the mouse.
-func (c *climber) clicks(button string) {
 	c.t.Helper()
-	e := named(c.g, button)
-	require.NotNil(c.t, e, button)
-	at := c.g.View(e).Mul(e.World()).Apply(api.Vec2{})
-	c.moves(at.X, at.Y)
-	c.presses(at.X, at.Y)
-	c.releases(at.X, at.Y)
+	return c.Find(name).Text()
 }
 
-// run returns the fields of the script Run.
-func (c *climber) run() map[string]api.Value {
-	fields, err := c.g.ScriptFields(named(c.g, "Run").Components[0])
-	require.NoError(c.t, err)
-	run := map[string]api.Value{}
-	for _, f := range fields {
-		run[f.Name] = f.Value
-	}
-	return run
+// run is how the script Run counts.
+type run struct {
+	Lives, Coins, Most int
+	Seconds            float64
 }
 
-func column(x int) func() float64 { return func() float64 { return float64(x)*16 + 8 } }
+func (c *climber) run() (r run) {
+	e := c.Find("Run")
+	c.Field(e, "Lives", &r.Lives)
+	c.Field(e, "Coins", &r.Coins)
+	c.Field(e, "Most", &r.Most)
+	c.Field(e, "Seconds", &r.Seconds)
+	return r
+}
+
+func column(x int) func() float64 { return func() float64 { return float64(x) + 0.5 } }
 
 // towards returns the key that brings the hero to x, and lets go in time to stop.
-func (c *climber) towards(x float64) []api.Key {
+func (c *climber) towards(x float64) []script.Key {
 	speed := c.fast * 60
-	switch off := x - c.last - speed*math.Abs(speed)/2700; {
-	case off > 2:
-		return []api.Key{"ArrowRight"}
-	case off < -2:
-		return []api.Key{"ArrowLeft"}
+	switch off := x - c.last - speed*math.Abs(speed)/168.75; {
+	case off > 0.125:
+		return []script.Key{"ArrowRight"}
+	case off < -0.125:
+		return []script.Key{"ArrowLeft"}
 	}
 	return nil
 }
 
 // until lets updates pass until something is so.
-func (c *climber) until(what string, so func() bool, keys func() []api.Key) {
+func (c *climber) until(what string, so func() bool, keys func() []script.Key) {
 	c.t.Helper()
 	for range 20 * 60 {
 		if so() {
@@ -191,21 +145,21 @@ func (c *climber) until(what string, so func() bool, keys func() []api.Key) {
 
 func (c *climber) waitFor(what string, so func() bool) {
 	c.t.Helper()
-	c.until(what, so, func() []api.Key { return nil })
+	c.until(what, so, func() []script.Key { return nil })
 }
 
 // runs goes to a column on foot, and falls if there is no ground.
 func (c *climber) runs(x int) {
 	c.t.Helper()
 	to := column(x)()
-	c.until(fmt.Sprintf("run to %d", x), func() bool { return math.Abs(to-c.last) < 5 && c.stands() }, func() []api.Key { return c.towards(to) })
+	c.until(fmt.Sprintf("run to %d", x), func() bool { return math.Abs(to-c.last) < 0.3125 && c.stands() }, func() []script.Key { return c.towards(to) })
 }
 
 // leaps jumps and comes down at x. It holds the key for so many updates.
 func (c *climber) leaps(what string, x func() float64, hold int) {
 	c.t.Helper()
 	up := 0
-	c.until(what, func() bool { return up > 1 && c.stands() }, func() []api.Key {
+	c.until(what, func() bool { return up > 1 && c.stands() }, func() []script.Key {
 		keys := c.towards(x())
 		if up++; up <= hold {
 			keys = append(keys, "Space")
@@ -239,71 +193,71 @@ func (c *climber) hops(x, y int) {
 // springs goes to a spring, and lands somewhere else.
 func (c *climber) springs(spring, x, y int) {
 	c.t.Helper()
-	c.until(fmt.Sprintf("go to the spring at %d", spring), func() bool { return c.picture() == 6 }, func() []api.Key { return c.towards(column(spring)()) })
-	c.until(fmt.Sprintf("fly to %d, %d", x, y), c.stands, func() []api.Key { return c.towards(column(x)()) })
+	c.until(fmt.Sprintf("go to the spring at %d", spring), func() bool { return c.picture() == 6 }, func() []script.Key { return c.towards(column(spring)()) })
+	c.until(fmt.Sprintf("fly to %d, %d", x, y), c.stands, func() []script.Key { return c.towards(column(x)()) })
 	c.on(x, y)
 }
 
 // beats jumps on the closest goblin when that comes near.
 func (c *climber) beats(hold int) {
 	c.t.Helper()
-	beaten := func(e *scene.Entity) bool { return e.Transform.Scale.Y < 1 }
-	goblins := slices.DeleteFunc(c.all("Goblin"), beaten)
+	beaten := func(e script.Entity) bool { return e.Scale().Y < 1 }
+	goblins := slices.DeleteFunc(c.All("Goblin"), beaten)
 	require.NotEmpty(c.t, goblins)
-	far := func(e *scene.Entity) float64 { return math.Abs(e.Transform.Position.X - c.last) }
-	goblin := slices.MinFunc(goblins, func(a, b *scene.Entity) int { return int(far(a) - far(b)) })
-	near := 52.
+	far := func(e script.Entity) float64 { return math.Abs(e.Position().X - c.last) }
+	goblin := slices.MinFunc(goblins, func(a, b script.Entity) int { return cmp.Compare(far(a), far(b)) })
+	near := 3.25
 	if hold == low {
-		near = 38
+		near = 2.375
 	}
 	c.waitFor("wait for a goblin", func() bool { return far(goblin) < near })
-	c.leaps("jump on a goblin", func() float64 { return goblin.Transform.Position.X }, hold)
+	c.leaps("jump on a goblin", func() float64 { return goblin.Position().X }, hold)
 	require.True(c.t, beaten(goblin), "it missed the goblin")
 }
 
 // boards jumps on a lift when that is in a place.
-func (c *climber) boards(lift int, when func(api.Vec2) bool) {
+func (c *climber) boards(lift int, when func(script.Vec2) bool) {
 	c.t.Helper()
-	e := c.all("Lift")[lift]
-	x := func() float64 { return e.Transform.Position.X }
-	c.waitFor(fmt.Sprintf("wait for lift %d", lift), func() bool { return when(e.Transform.Position) })
+	e := c.All("Lift")[lift]
+	x := func() float64 { return e.Position().X }
+	c.waitFor(fmt.Sprintf("wait for lift %d", lift), func() bool { return when(e.Position()) })
 	c.leaps(fmt.Sprintf("jump on lift %d", lift), x, high)
-	require.InDelta(c.t, e.Transform.Position.Y-12, c.at().Y, 0.01, "it is not on the lift")
+	require.InDelta(c.t, e.Position().Y-0.75, c.at().Y, 0.01, "it is not on the lift")
 }
 
 // rides stands on a lift until that is in a place.
-func (c *climber) rides(lift int, until func(api.Vec2) bool) {
+func (c *climber) rides(lift int, until func(script.Vec2) bool) {
 	c.t.Helper()
-	e := c.all("Lift")[lift]
-	c.waitFor(fmt.Sprintf("ride lift %d", lift), func() bool { return until(e.Transform.Position) })
-	require.InDelta(c.t, e.Transform.Position.Y-12, c.at().Y, 0.01, "it is not on the lift")
+	e := c.All("Lift")[lift]
+	c.waitFor(fmt.Sprintf("ride lift %d", lift), func() bool { return until(e.Position()) })
+	require.InDelta(c.t, e.Position().Y-0.75, c.at().Y, 0.01, "it is not on the lift")
 }
 
 // steps goes to the left (-1) or right (1) end of a lift.
 func (c *climber) steps(lift int, side float64) {
 	c.t.Helper()
-	e := c.all("Lift")[lift]
-	to := func() float64 { return e.Transform.Position.X + side*22 }
-	c.until(fmt.Sprintf("go to the end of lift %d", lift), func() bool { return (to()-c.last)*side < 3 }, func() []api.Key { return c.towards(to()) })
+	e := c.All("Lift")[lift]
+	to := func() float64 { return e.Position().X + side*1.375 }
+	c.until(fmt.Sprintf("go to the end of lift %d", lift), func() bool { return (to()-c.last)*side < 0.1875 }, func() []script.Key { return c.towards(to()) })
 }
 
 // dodges waits until an urchin goes away from where it is in its way.
-func (c *climber) dodges(urchin int, clear func(at api.Vec2) bool) {
+func (c *climber) dodges(urchin int, clear func(at script.Vec2) bool) {
 	c.t.Helper()
-	e := c.all("Urchin")[urchin]
-	before := clear(e.Transform.Position)
+	e := c.All("Urchin")[urchin]
+	before := clear(e.Position())
 	c.waitFor(fmt.Sprintf("wait for urchin %d", urchin), func() bool {
-		now := clear(e.Transform.Position)
+		now := clear(e.Position())
 		defer func() { before = now }()
 		return now && !before
 	})
 }
 
 // These say that something is on one side of a column or row.
-func leftOf(x float64) func(api.Vec2) bool  { return func(at api.Vec2) bool { return at.X < x*16 } }
-func rightOf(x float64) func(api.Vec2) bool { return func(at api.Vec2) bool { return at.X > x*16 } }
-func above(y float64) func(api.Vec2) bool   { return func(at api.Vec2) bool { return at.Y < y*16 } }
-func below(y float64) func(api.Vec2) bool   { return func(at api.Vec2) bool { return at.Y > y*16 } }
+func leftOf(x float64) func(script.Vec2) bool  { return func(at script.Vec2) bool { return at.X < x } }
+func rightOf(x float64) func(script.Vec2) bool { return func(at script.Vec2) bool { return at.X > x } }
+func above(y float64) func(script.Vec2) bool   { return func(at script.Vec2) bool { return at.Y < y } }
+func below(y float64) func(script.Vec2) bool   { return func(at script.Vec2) bool { return at.Y > y } }
 
 // arrives goes to the goal and into the next scene.
 func (c *climber) arrives(x int, next string) {
@@ -463,19 +417,20 @@ func (c *climber) climbsLevel3() {
 }
 
 // Plays the whole game with the keyboard, from the main menu to the best time.
-func TestClimbExample(t *testing.T) {
-	skipIfShort(t)
-	logs := logged(t)
+func TestTheWholeGame(t *testing.T) {
+	if testing.Short() {
+		t.Skip("it plays the whole game")
+	}
 	c := newClimber(t, "menu")
 	c.eyes = true
-	assert.False(t, c.shown("Best"))
-	c.clicks("Continue")
-	assert.NotNil(t, named(c.g, "Continue"), "there is no saved game")
-	c.clicks("How to play")
-	assert.True(t, c.shown("Help"))
+	assert.False(t, c.Shown("Best"))
+	c.Click("Continue")
+	assert.Equal(t, "menu", c.Scene(), "there is no saved game")
+	c.Click("How to play")
+	assert.True(t, c.Shown("Help"))
 	c.tick("Escape")
-	assert.False(t, c.shown("Help"))
-	c.clicks("Play")
+	assert.False(t, c.Shown("Help"))
+	c.Click("Play")
 	c.enters("level1")
 	c.climbsLevel1()
 	c.climbsLevel2()
@@ -484,32 +439,39 @@ func TestClimbExample(t *testing.T) {
 	assert.Equal(t, "Deaths: 0", c.words("Deaths"))
 	assert.Equal(t, "A new best time!", c.words("Best"))
 	run := c.run()
-	assert.EqualValues(t, 96, run["Most"].Int)
-	assert.Equal(t, fmt.Sprintf("Coins: %d of 96", run["Coins"].Int), c.words("Coins"))
-	assert.Equal(t, 5+run["Coins"].Int/25, run["Lives"].Int, "25 coins give a life")
+	assert.Equal(t, 96, run.Most)
+	assert.Equal(t, fmt.Sprintf("Coins: %d of 96", run.Coins), c.words("Coins"))
+	assert.Equal(t, 5+run.Coins/25, run.Lives, "25 coins give a life")
 	t.Log(c.words("Time"), c.words("Coins"))
 
-	c.clicks("Main menu")
+	c.Click("Main menu")
 	c.enters("menu")
 	assert.Contains(t, c.words("Best"), "Best time: ")
 	c.tick("Enter")
 	c.enters("level1")
-	assert.Zero(t, c.run()["Coins"].Int, "there was nothing to go on with, so it is a new run")
-	assert.Empty(t, c.g.ScriptProblem())
-	assert.Empty(t, logs.String())
+	assert.Zero(t, c.run().Coins, "there was nothing to go on with, so it is a new run")
+	assert.Empty(t, c.Problem())
+	assert.Empty(t, c.Logs())
+}
+
+// tiny is what rounding can make of a place, in units.
+const tiny = 1e-6
+
+func ids(entities []script.Entity) (ids []string) {
+	for _, e := range entities {
+		ids = append(ids, e.ID())
+	}
+	return ids
 }
 
 // puts places the hero somewhere, standing still.
-func (c *climber) puts(x, y float64) *scene.Entity {
-	hero := named(c.g, "Hero")
-	hero.Transform.Position = api.Vec2{X: x, Y: y}
+func (c *climber) puts(x, y float64) {
+	c.Find("Hero").SetPosition(script.Vec2{X: x, Y: y})
 	c.last, c.fast = x, 0
-	return hero
 }
 
 // However long an update takes, the hero does not get through anything solid.
-func TestClimbWallsStopEverything(t *testing.T) {
-	logs := logged(t)
+func TestWallsStopEverything(t *testing.T) {
 	c := newClimber(t, "level1")
 	tiles := c.tiles()
 	for y := range 21 { // a room of 12 by 6 cells, with a ledge in it
@@ -518,78 +480,71 @@ func TestClimbWallsStopEverything(t *testing.T) {
 			if x == 3 || x == 16 || y == 10 || y == 17 {
 				tile = 2
 			}
-			tiles.SetTile(api.Cell{X: x, Y: y}, tile)
+			tiles.SetTile(script.Cell{X: x, Y: y}, tile)
 		}
 	}
-	tiles.SetTile(api.Cell{X: 8, Y: 15}, 9)
-	const floor, ceiling, left, right = 17*16 - 8, 11*16 + 6, 4*16 + 5, 16*16 - 5
+	tiles.SetTile(script.Cell{X: 8, Y: 15}, 9)
+	const floor, ceiling, left, right = 17 - 0.5, 11 + 0.375, 4 + 0.3125, 16 - 0.3125
 	for _, seconds := range []float64{1. / 60, 0.1, 0.5, 2} {
-		moves := func(updates int, keys ...api.Key) {
-			c.held = map[api.Key]bool{}
-			for _, key := range keys {
-				c.held[key] = true
-			}
-			c.g.typed(typing{held: c.held})
+		moves := func(updates int, keys ...script.Key) {
+			c.Hold(keys...)
 			for range updates {
-				c.g.step(seconds)
+				c.StepBy(seconds)
 				at := c.at()
-				require.True(t, at.X >= left && at.X <= right && at.Y >= ceiling && at.Y <= floor, "it is at %v after an update of %v", at, seconds)
+				require.True(t, at.X >= left-tiny && at.X <= right+tiny && at.Y >= ceiling-tiny && at.Y <= floor+tiny, "it is at %v after an update of %v", at, seconds)
 			}
 		}
 		long := int(math.Ceil(2 / seconds))
-		c.puts(100, 200)
+		c.puts(6.25, 12.5)
 		moves(long)
-		assert.EqualValues(t, floor, c.at().Y)
+		assert.InDelta(t, floor, c.at().Y, tiny)
 		moves(long, "ArrowRight")
-		assert.EqualValues(t, right, c.at().X)
+		assert.InDelta(t, right, c.at().X, tiny)
 		moves(long, "ArrowLeft", "Space")
-		assert.EqualValues(t, left, c.at().X)
-		c.puts(8*16+8, 200)
+		assert.InDelta(t, left, c.at().X, tiny)
+		c.puts(8.5, 12.5)
 		moves(long)
-		assert.EqualValues(t, 15*16-8, c.at().Y, "it lands on the ledge")
+		assert.InDelta(t, 14.5, c.at().Y, tiny, "it lands on the ledge")
 	}
-	assert.Empty(t, logs.String())
+	assert.Empty(t, c.Logs())
 }
 
-func TestClimbLedgesLetTheHeroUp(t *testing.T) {
-	logs := logged(t)
+func TestLedgesLetTheHeroUp(t *testing.T) {
 	c := newClimber(t, "level1")
-	c.puts(35*16, 17*16-8)
+	c.puts(35, 16.5)
 	c.waits(0.1)
 	c.jumps(35, 13)
 	c.waits(0.5)
 	c.on(35, 13)
 	c.runs(38)
 	assert.Equal(t, 16, c.tiles().CellAt(c.at()).Y, "it walks off the end")
-	assert.Empty(t, logs.String())
+	assert.Empty(t, c.Logs())
 }
 
 // The hero and its lift move in the same update, so there is no gap or slipping.
-func TestClimbLiftsCarry(t *testing.T) {
-	logs := logged(t)
+func TestLiftsCarry(t *testing.T) {
 	c := newClimber(t, "level2")
 	for _, i := range []int{0, 1} { // one goes sideways, one up and down
-		lift := c.all("Lift")[i]
-		at := lift.Transform.Position
-		c.puts(at.X+10, at.Y-14)
+		lift := c.All("Lift")[i]
+		at := lift.Position()
+		c.puts(at.X+0.625, at.Y-0.875)
 		c.waits(0.2)
-		aside := c.at().X - lift.Transform.Position.X
+		aside := c.at().X - lift.Position().X
 		for range 200 {
 			c.tick()
-			require.InDelta(t, lift.Transform.Position.X+aside, c.at().X, 0.001)
-			require.InDelta(t, lift.Transform.Position.Y-12, c.at().Y, 0.001)
+			require.InDelta(t, lift.Position().X+aside, c.at().X, 0.001)
+			require.InDelta(t, lift.Position().Y-0.75, c.at().Y, 0.001)
 		}
-		assert.NotEqual(t, at, lift.Transform.Position)
+		assert.NotEqual(t, at, lift.Position())
 	}
-	assert.Empty(t, logs.String())
+	assert.Empty(t, c.Logs())
 }
 
-func TestClimbForgivesAJump(t *testing.T) {
-	logs := logged(t)
+func TestForgivesAJump(t *testing.T) {
 	c := newClimber(t, "level1")
-	const ground = 17*16 - 8
+	const ground = 16.5
 	stand := func() {
-		c.puts(100, ground)
+		c.puts(6.25, ground)
 		c.waits(1) // it may still have been on its way up
 	}
 	// top returns how high the hero gets with the key held for so many updates.
@@ -608,16 +563,16 @@ func TestClimbForgivesAJump(t *testing.T) {
 	}
 	stand()
 	c.tick("Space")
-	assert.Less(t, c.at().Y, float64(ground), "it jumps in the update in which the key goes down")
-	assert.InDelta(t, 56, top(40), 1)
-	assert.InDelta(t, 22, top(1), 3)
-	assert.Greater(t, top(8), top(1)+10)
-	assert.Less(t, top(8), 50.)
+	assert.Less(t, c.at().Y, ground, "it jumps in the update in which the key goes down")
+	assert.InDelta(t, 3.5, top(40), 0.0625)
+	assert.InDelta(t, 1.375, top(1), 0.1875)
+	assert.Greater(t, top(8), top(1)+0.625)
+	assert.Less(t, top(8), 3.125)
 
 	// late returns if it can still jump so many updates after it left an edge.
 	late := func(updates int) bool {
 		stand()
-		c.puts(21*16+13, 13*16-8) // at the end of the ground, above a pit
+		c.puts(21.8125, 12.5) // at the end of the ground, above a pit
 		c.waits(0.1)
 		for c.stands() {
 			c.tick("ArrowRight")
@@ -635,9 +590,9 @@ func TestClimbForgivesAJump(t *testing.T) {
 	// early returns if it jumps when it lands so many updates after the key.
 	early := func(updates int) bool {
 		stand()
-		c.puts(100, ground-60)
+		c.puts(6.25, ground-3.75)
 		c.tick()
-		for landing := 0; ; landing++ { // it falls 60 pixels in 23 updates
+		for landing := 0; ; landing++ { // it falls 3.75 units in 23 updates
 			if landing == 23-updates {
 				c.tick("Space")
 			} else {
@@ -654,87 +609,85 @@ func TestClimbForgivesAJump(t *testing.T) {
 	assert.True(t, early(2))
 	assert.True(t, early(5))
 	assert.False(t, early(12))
-	assert.Empty(t, logs.String())
+	assert.Empty(t, c.Logs())
 }
 
-func TestClimbEnemies(t *testing.T) {
-	logs := logged(t)
+func TestEnemies(t *testing.T) {
 	c := newClimber(t, "level2")
-	goblin := c.all("Goblin")[0]
-	at := goblin.Transform.Position
-	c.puts(at.X, at.Y-24)
+	goblin := c.All("Goblin")[0]
+	at := goblin.Position()
+	c.puts(at.X, at.Y-1.5)
 	for range 60 {
 		c.tick()
 	}
-	assert.Nil(t, c.g.Entity(goblin.ID()))
-	assert.EqualValues(t, 5, c.run()["Lives"].Int)
+	assert.NotContains(t, ids(c.All("Goblin")), goblin.ID())
+	assert.Equal(t, 5, c.run().Lives)
 
-	goblin = c.all("Goblin")[0]
-	c.puts(goblin.Transform.Position.X-8, goblin.Transform.Position.Y)
+	goblin = c.All("Goblin")[0]
+	c.puts(goblin.Position().X-0.5, goblin.Position().Y)
 	c.tick()
 	assert.True(t, c.dead(), "from the side, it hurts")
-	assert.EqualValues(t, 4, c.run()["Lives"].Int)
+	assert.Equal(t, 4, c.run().Lives)
 	c.waits(1.2)
 	assert.False(t, c.dead())
 
-	urchin := c.all("Urchin")[0]
-	at = urchin.Transform.Position
-	c.puts(at.X, at.Y-20)
+	urchin := c.All("Urchin")[0]
+	at = urchin.Position()
+	c.puts(at.X, at.Y-1.25)
 	c.waits(0.5)
 	assert.True(t, c.dead(), "an urchin hurts from above too")
-	assert.Empty(t, logs.String())
+	assert.Empty(t, c.Logs())
 }
 
-func TestClimbDyingAndSaving(t *testing.T) {
-	logs := logged(t)
+func TestDyingAndSaving(t *testing.T) {
 	c := newClimber(t, "menu")
-	c.clicks("Play")
+	c.Click("Play")
 	c.enters("level1")
 	start := c.at()
 	pit := func() {
-		c.puts(23*16, 15*16)
+		c.puts(23, 15)
 		c.waits(0.7)
 		assert.True(t, c.dead())
 	}
-	c.puts(10*16+8, start.Y)
+	c.puts(10.5, start.Y)
 	c.waits(0.2)
-	assert.EqualValues(t, 1, c.run()["Coins"].Int)
+	assert.Equal(t, 1, c.run().Coins)
 	pit()
 	c.waits(1.2)
 	assert.InDelta(t, start.X, c.at().X, 0.1, "it is back at the start")
 	assert.Equal(t, "4", c.words("Lives"))
 
-	flag := c.all("Checkpoint")[0].Transform.Position
+	flag := c.All("Checkpoint")[0].Position()
 	c.puts(flag.X, flag.Y)
 	c.waits(1)
 	pit()
 	c.waits(2)
 	assert.InDelta(t, flag.X, c.at().X, 0.1, "it is back at the checkpoint")
-	coins := len(c.all("Coin"))
+	coins := len(c.All("Coin"))
 
 	c.tick("Escape")
-	assert.True(t, c.shown("Pause menu"))
-	before := c.run()["Seconds"]
+	assert.True(t, c.Shown("Pause menu"))
+	before := c.run().Seconds
 	c.tick("ArrowRight")
 	c.waits(0.5)
 	assert.InDelta(t, flag.X, c.at().X, 0.1, "nothing moves in a pause")
-	assert.Equal(t, before, c.run()["Seconds"])
+	assert.Equal(t, before, c.run().Seconds)
 	c.tick("Escape")
-	assert.False(t, c.shown("Pause menu"))
+	assert.False(t, c.Shown("Pause menu"))
 	c.runs(84)
 	c.tick("Escape")
-	c.clicks("Main menu")
+	c.Click("Main menu")
 	c.enters("menu")
 	c.waits(1.5)
 
-	c.clicks("Continue")
+	c.Click("Continue")
 	c.enters("level1")
 	c.waits(0.1)
 	assert.InDelta(t, flag.X, c.at().X, 0.1, "it goes on from the checkpoint")
-	assert.Len(t, c.all("Coin"), coins)
+	assert.Len(t, c.All("Coin"), coins)
 	run := c.run()
-	assert.EqualValues(t, 1, run["Coins"].Int)
-	assert.EqualValues(t, 3, run["Lives"].Int, "lives do not come back")
+	assert.Equal(t, 1, run.Coins)
+	assert.Equal(t, 3, run.Lives, "lives do not come back")
 	assert.Equal(t, "3", c.words("Lives"))
 
 	for range 2 {
@@ -743,42 +696,35 @@ func TestClimbDyingAndSaving(t *testing.T) {
 	}
 	pit()
 	c.enters("over")
-	assert.False(t, c.g.saves.has("run"), "there is nothing to go on with")
 	assert.Equal(t, "Deaths: 5", c.words("Deaths"))
-	c.clicks("Play again")
+	c.Click("Play again")
 	c.enters("level1")
 	run = c.run()
-	assert.EqualValues(t, 5, run["Lives"].Int)
-	assert.Zero(t, run["Coins"].Int)
-	assert.Empty(t, c.g.ScriptProblem())
-	assert.Empty(t, logs.String())
+	assert.Equal(t, 5, run.Lives)
+	assert.Zero(t, run.Coins)
+	assert.Empty(t, c.Problem())
+	assert.Empty(t, c.Logs())
 }
 
 // What is on the screen in every scene must be all there.
-func TestClimbFitsOnTheScreen(t *testing.T) {
-	logs := logged(t)
+func TestFitsOnTheScreen(t *testing.T) {
 	c := newClimber(t, "menu")
 	fits := func(name string) {
 		t.Helper()
-		e := named(c.g, name)
-		require.NotNil(t, e, name)
-		for _, area := range c.g.Areas(e) {
-			place := c.g.View(e).Mul(e.World())
-			first, last := place.Apply(area.Min), place.Apply(area.Max)
-			assert.True(t, first.X >= 0 && first.Y >= 0 && last.X <= 320 && last.Y <= 180, "%s is from %v to %v", name, first, last)
-		}
+		first, last := c.Covers(c.Find(name))
+		assert.True(t, first.X >= 0 && first.Y >= 0 && last.X <= 320 && last.Y <= 180, "%s is from %v to %v", name, first, last)
 	}
 	fits("Main menu")
-	c.clicks("How to play")
+	c.Click("How to play")
 	fits("Window")
-	c.clicks("Got it")
-	c.clicks("Play")
+	c.Click("Got it")
+	c.Click("Play")
 	c.enters("level1")
 	c.tick()
 	fits("Hud")
 	fits("Banner")
 	for _, name := range []string{"level2", "level3", "won", "over"} {
-		require.NoError(t, c.g.switchScene(name))
+		c = newClimber(t, name)
 		c.waits(0.1)
 		if name == "won" || name == "over" {
 			fits("Results")
@@ -786,5 +732,5 @@ func TestClimbFitsOnTheScreen(t *testing.T) {
 			fits("Banner")
 		}
 	}
-	assert.Empty(t, logs.String())
+	assert.Empty(t, c.Logs())
 }

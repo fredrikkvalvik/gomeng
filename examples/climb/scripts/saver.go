@@ -16,7 +16,7 @@ type Saver struct {
 	Pause float64 // seconds
 }
 
-func (s *Saver) ScriptName() string { return "ClimbSaver" }
+func (s *Saver) ScriptName() string { return "Saver" }
 
 func (s *Saver) Handlers() []script.Handler {
 	return []script.Handler{script.On(s.SaveStart), script.On(s.SaveCheckpoint), script.On(s.SaveReturn), script.On(s.Save)}

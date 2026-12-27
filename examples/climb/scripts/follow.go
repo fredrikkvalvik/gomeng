@@ -7,19 +7,20 @@ import (
 )
 
 func init() {
-	script.Register(func() script.Script { return &Follow{Target: "Hero", Ahead: 28, Haste: 6} })
+	script.Register(func() script.Script { return &Follow{Target: "Hero", Ahead: 1.75, Haste: 6} })
 }
 
-// The size of the screen, which a script cannot ask for.
+// The size of the screen in units, which a script cannot ask for.
 const (
-	screenWidth  = 320
-	screenHeight = 180
+	screenWidth  = 20
+	screenHeight = 11.25
+	pixel        = 1. / 16
 )
 
 // Follow keeps the camera at its target, and inside of the map.
 type Follow struct {
 	Target string
-	Ahead  float64 // how far it looks to where the target faces, in pixels
+	Ahead  float64 // how far it looks to where the target faces
 	Haste  float64 // how soon it is there
 
 	state followState
@@ -30,7 +31,7 @@ type followState struct {
 	Ahead float64
 }
 
-func (f *Follow) ScriptName() string { return "ClimbFollow" }
+func (f *Follow) ScriptName() string { return "Follow" }
 
 func (f *Follow) Start(ctx script.Context) {
 	if target, ok := ctx.Find(f.Target); ok {
@@ -64,12 +65,11 @@ func (f *Follow) place(ctx script.Context) {
 		return
 	}
 	columns, rows := tiles.Size()
-	size := 2 * half(tiles)
 	f.state.At = script.Vec2{
-		X: min(max(f.state.At.X, screenWidth/2), float64(columns)*size-screenWidth/2),
-		Y: min(max(f.state.At.Y, screenHeight/2), float64(rows)*size-screenHeight/2),
+		X: min(max(f.state.At.X, screenWidth/2), float64(columns)-screenWidth/2),
+		Y: min(max(f.state.At.Y, screenHeight/2), float64(rows)-screenHeight/2),
 	}
-	ctx.SetPosition(script.Vec2{X: math.Round(f.state.At.X), Y: math.Round(f.state.At.Y)})
+	ctx.SetPosition(script.Vec2{X: math.Round(f.state.At.X/pixel) * pixel, Y: math.Round(f.state.At.Y/pixel) * pixel})
 }
 
 func (f *Follow) SaveState() ([]byte, error) { return script.Encode(f.state) }

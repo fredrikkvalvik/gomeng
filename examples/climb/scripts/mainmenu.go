@@ -9,7 +9,7 @@ func init() {
 // MainMenu handles the buttons of the main menu. Enter is the first that works.
 type MainMenu struct{}
 
-func (m *MainMenu) ScriptName() string { return "ClimbMainMenu" }
+func (m *MainMenu) ScriptName() string { return "MainMenu" }
 
 func (m *MainMenu) Start(ctx script.Context) {
 	if button, ok := ctx.Child("Continue"); ok {

@@ -36,15 +36,16 @@ groups = { checkpoint = [20], coin = [17], goal = [21], goblin = [19], ledge = [
 
 [[entity.component]]
 type = "Script"
-name = "ClimbLevel"
+name = "Level"
 fields = { Next = "level2", Title = "1. The foothills" }
 
 [[entity]]
 id = "l10002"
 name = "Lift"
 parent = "l10001"
-position = [2096.0, 276.0]
+position = [131.0, 17.25]
 layer = 1
+groups = ["lift"]
 
 [[entity.component]]
 type = "Sprite"
@@ -58,14 +59,14 @@ once = false
 
 [[entity.component]]
 type = "Script"
-name = "ClimbShuttle"
-fields = { Begin = 0.0, Move = [96.0, 0.0], Seconds = 2.6 }
+name = "Shuttle"
+fields = { Begin = 0.0, Move = [6.0, 0.0], Seconds = 2.6 }
 
 [[entity]]
 id = "l10003"
 name = "Hero"
 parent = "l10001"
-position = [56.0, 264.0]
+position = [3.5, 16.5]
 layer = 3
 
 [[entity.component]]
@@ -80,13 +81,13 @@ once = false
 
 [[entity.component]]
 type = "Script"
-name = "ClimbHero"
+name = "Hero"
 
 [[entity]]
 id = "l10004"
 name = "Camera"
 parent = "l10001"
-position = [160.0, 90.0]
+position = [10.0, 5.625]
 
 [[entity.component]]
 type = "Camera"
@@ -94,7 +95,7 @@ zoom = 1.0
 
 [[entity.component]]
 type = "Script"
-name = "ClimbFollow"
+name = "Follow"
 
 [[entity]]
 id = "l10005"
@@ -136,13 +137,13 @@ once = false
 
 [[entity.component]]
 type = "Script"
-name = "ClimbDrift"
+name = "Drift"
 
 [[entity]]
 id = "l10007"
 name = "Sign"
 parent = "l10001"
-position = [104.0, 196.8]
+position = [6.5, 12.3]
 
 [[entity.component]]
 type = "Text"
@@ -157,7 +158,7 @@ width = 110.0
 id = "l10008"
 name = "Sign"
 parent = "l10001"
-position = [256.0, 153.6]
+position = [16.0, 9.6]
 
 [[entity.component]]
 type = "Text"
@@ -172,7 +173,7 @@ width = 110.0
 id = "l10009"
 name = "Sign"
 parent = "l10001"
-position = [576.0, 120.0]
+position = [36.0, 7.5]
 
 [[entity.component]]
 type = "Text"
@@ -187,7 +188,7 @@ width = 110.0
 id = "l10010"
 name = "Sign"
 parent = "l10001"
-position = [1384.0, 99.2]
+position = [86.5, 6.2]
 
 [[entity.component]]
 type = "Text"

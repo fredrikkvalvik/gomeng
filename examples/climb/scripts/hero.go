@@ -2,21 +2,23 @@ package scripts
 
 import (
 	"math"
+	"slices"
 
 	"github.com/fredrikkvalvik/gomeng/engine/script"
+	"github.com/fredrikkvalvik/gomeng/packages/collision"
 )
 
 func init() {
 	script.Register(func() script.Script {
-		return &Hero{Pace: 110, Push: 900, Jump: 300, Gravity: 800, Fall: 300, Late: 0.09, Early: 0.12}
+		return &Hero{Pace: 6.875, Push: 56.25, Jump: 18.75, Gravity: 50, Fall: 18.75, Late: 0.09, Early: 0.12}
 	})
 }
 
 // Hero is who the player moves. It runs, jumps, and bumps into the map, and
 // tells things that it touches them. They decide what that does.
 type Hero struct {
-	Pace    float64 // the highest speed on foot, in pixels per second
-	Push    float64 // how fast it gets there, in pixels per second per second
+	Pace    float64 // the highest speed on foot, in units per second
+	Push    float64 // how fast it gets there, in units per second per second
 	Jump    float64 // the speed at the start of a jump
 	Gravity float64
 	Fall    float64 // the highest speed down
@@ -30,8 +32,8 @@ type heroState struct {
 	Speed    script.Vec2
 	Air      float64 // seconds since it last stood on something
 	Asked    float64 // seconds in which a pressed jump still counts
-	KeyDown  bool    // the key to jump was down in the last update
-	Rising   bool    // it goes up by a jump, which ends when the key is let go
+	Rising   bool    // it goes up by a jump, and the key is still down
+	Thrown   bool    // something else threw it up, so the key does not matter
 	Lift     string  // the ID of the lift it stands on, or empty
 	LiftAt   script.Vec2
 	Home     script.Vec2 // where it comes back
@@ -42,36 +44,41 @@ type heroState struct {
 // body is what bumps into the map, and heart what spikes can hurt. The heart is
 // smaller, so that a close call is not a death.
 var (
-	body  = box{Side: 5, Top: 6, Bottom: 8}
-	heart = box{Side: 2, Top: 0, Bottom: 2}
+	body  = reach(5, 6, 8)
+	heart = reach(2, 0, 2)
 )
 
-// thing is a kind of entity that wants to be told when it is touched.
-type thing struct {
-	Name string
-	Box  box
+// reach returns a box from how far it goes to each side, up and down, in sixteenths
+// of a unit. Those are the pixels of the images.
+func reach(side, up, down float64) collision.Box {
+	return collision.Box{Min: script.Vec2{X: -side / 16, Y: -up / 16}, Max: script.Vec2{X: side / 16, Y: down / 16}}
 }
 
-var things = []thing{
-	{Name: "Coin", Box: box{Side: 7, Top: 7, Bottom: 11}},
-	{Name: "Spring", Box: box{Side: 5, Top: 1, Bottom: 8}},
-	{Name: "Goblin", Box: box{Side: 5, Top: 4, Bottom: 8}},
-	{Name: "Urchin", Box: box{Side: 5, Top: 5, Bottom: 5}},
-	{Name: "Checkpoint", Box: box{Side: 6, Top: 24, Bottom: 8}},
-	{Name: "Goal", Box: box{Side: 4, Top: 24, Bottom: 8}},
+// touchable is the group of what wants to be told when the hero touches it. How
+// far each reaches goes by its name.
+const touchable = "touchable"
+
+var boxes = map[string]collision.Box{
+	"Coin":       reach(7, 7, 11),
+	"Spring":     reach(5, 1, 8),
+	"Goblin":     reach(5, 4, 8),
+	"Urchin":     reach(5, 5, 5),
+	"Checkpoint": reach(6, 24, 8),
+	"Goal":       reach(4, 24, 8),
 }
 
 // liftBox is the size of a lift.
-var liftBox = box{Side: 24, Top: 4, Bottom: 4}
+var liftBox = collision.Size(3, 0.5)
 
 // soft is how far below the top of a lift the feet can be and still land on it.
-const soft = 4
+const soft = 0.25
 
-func (h *Hero) ScriptName() string { return "ClimbHero" }
+func (h *Hero) ScriptName() string { return "Hero" }
 
 func (h *Hero) Handlers() []script.Handler {
 	return []script.Handler{
 		script.On(h.Suffer), script.On(h.Bounce), script.On(h.Remember), script.On(h.Finish), script.On(h.Return),
+		script.On(h.Press),
 	}
 }
 
@@ -101,7 +108,7 @@ func (h *Hero) Update(ctx script.Context, dt float64) {
 	h.look(ctx)
 
 	_, rows := tiles.Size()
-	if inSpikes(tiles, heart, at) || tiles.CellAt(at).Y > rows {
+	if collision.InTiles(tiles, heart, at, spikes) || tiles.CellAt(at).Y > rows {
 		h.Suffer(ctx, Hurt{})
 		return
 	}
@@ -121,10 +128,9 @@ func (h *Hero) ride(ctx script.Context, tiles script.Map) script.Vec2 {
 		return at
 	}
 	now := lift.Position()
-	at, _ = across(tiles, body, at, now.X-h.state.LiftAt.X)
-	at, _ = along(tiles, body, at, now.Y-h.state.LiftAt.Y)
+	by := script.Vec2{X: now.X - h.state.LiftAt.X, Y: now.Y - h.state.LiftAt.Y}
 	h.state.LiftAt = now
-	return at
+	return collision.Move(walls(tiles), body, at, by).Position
 }
 
 // run speeds up and slows down.
@@ -149,55 +155,58 @@ func (h *Hero) run(ctx script.Context, dt float64) {
 	h.state.Speed.X += min(max(change, -push*dt), push*dt)
 }
 
-// jump asks for the keys itself. KeyPressed arrives after the update, so the
-// hero would leave the ground one update later.
-func (h *Hero) jump(ctx script.Context, dt float64) {
-	down := ctx.KeyHeld(script.KeySpace) || ctx.KeyHeld(script.KeyUp) || ctx.KeyHeld("W")
-	if down && !h.state.KeyDown {
+// Press remembers for a moment that the player wants to jump.
+func (h *Hero) Press(ctx script.Context, pressed script.KeyPressed) {
+	if ctx.Speed() > 0 && slices.Contains(jumpKeys, pressed.Key) {
 		h.state.Asked = h.Early
-	} else {
-		h.state.Asked -= dt
 	}
-	h.state.KeyDown = down
+}
+
+// jumpKeys are the keys for a jump.
+var jumpKeys = []script.Key{script.KeySpace, script.KeyUp, "W"}
+
+func (h *Hero) jump(ctx script.Context, dt float64) {
 	h.state.Air += dt
 	if h.state.Asked > 0 && h.state.Air <= h.Late && !h.state.Finished {
 		h.state.Speed.Y = -h.Jump
 		h.state.Asked, h.state.Air, h.state.Lift = 0, h.Late, ""
-		h.state.Rising = true
+		h.state.Rising, h.state.Thrown = true, false
 		ctx.Play("assets/jump.wav")
 	}
-	if h.state.Speed.Y >= 0 {
+	h.state.Asked -= dt
+	if h.state.Speed.Y >= 0 || !slices.ContainsFunc(jumpKeys, ctx.KeyHeld) {
 		h.state.Rising = false
 	}
 }
 
 // move lets the hero fall and bumps it into the map and the lifts.
 func (h *Hero) move(ctx script.Context, tiles script.Map, at script.Vec2, dt float64) script.Vec2 {
-	at, hit := across(tiles, body, at, h.state.Speed.X*dt)
-	if hit {
-		h.state.Speed.X = 0
-	}
 	gravity := h.Gravity
-	if h.state.Rising && !h.state.KeyDown {
+	if h.state.Speed.Y < 0 && !h.state.Rising && !h.state.Thrown {
 		gravity *= 3 // the key was let go, so the jump is a small one
 	}
 	before := h.state.Speed.Y
 	h.state.Speed.Y = min(before+gravity*dt, h.Fall)
 	fall := (before + h.state.Speed.Y) / 2 * dt // so that a jump is as high at any rate of updates
 	from := at.Y
-	at, hit = along(tiles, body, at, fall)
-	if hit && fall < 0 {
+	moved := collision.Move(walls(tiles), body, at, script.Vec2{X: h.state.Speed.X * dt, Y: fall})
+	at = moved.Position
+	if moved.Left || moved.Right {
+		h.state.Speed.X = 0
+	}
+	if moved.Top {
 		h.state.Speed.Y = 0
 		return at
 	}
+	hit := moved.Bottom
 	h.state.Lift = ""
 	if h.state.Speed.Y < 0 {
 		return at
 	}
-	for _, lift := range ctx.FindAll("Lift") {
+	for _, lift := range ctx.Group("lift") {
 		there := lift.Position()
-		top := there.Y - liftBox.Top - body.Bottom
-		if math.Abs(at.X-there.X) < liftBox.Side+body.Side && from <= top+soft && at.Y >= top {
+		top := there.Y + liftBox.Min.Y - body.Max.Y
+		if math.Abs(at.X-there.X) < liftBox.Max.X+body.Max.X && from <= top+soft && at.Y >= top {
 			at.Y, hit = top, true
 			h.state.Lift, h.state.LiftAt = lift.ID(), there
 		}
@@ -215,7 +224,7 @@ func (h *Hero) look(ctx script.Context) {
 		show(ctx, 6, 1, 0)
 	case h.state.Air > 0:
 		show(ctx, 7, 1, 0)
-	case math.Abs(h.state.Speed.X) > 10:
+	case math.Abs(h.state.Speed.X) > 0.6:
 		show(ctx, 2, 4, 12)
 	default:
 		show(ctx, 0, 2, 2)
@@ -228,13 +237,11 @@ func (h *Hero) touch(ctx script.Context, at script.Vec2) {
 		return
 	}
 	falling := h.state.Speed.Y >= 0
-	for _, kind := range things {
-		for _, e := range ctx.FindAll(kind.Name) {
-			there := e.Position()
-			if body.touches(at, kind.Box, there) {
-				onTop := h.state.Speed.Y > 0 && at.Y < there.Y-4
-				ctx.Send(e.ID(), Touched{Hero: ctx.ID(), Falling: falling, OnTop: onTop})
-			}
+	for _, e := range ctx.Group(touchable) {
+		there := e.Position()
+		if collision.Overlap(body, at, boxes[e.Name()], there) {
+			onTop := h.state.Speed.Y > 0 && at.Y < there.Y-0.25
+			ctx.Send(e.ID(), Touched{Hero: ctx.ID(), Falling: falling, OnTop: onTop})
 		}
 	}
 }
@@ -244,7 +251,7 @@ func (h *Hero) Suffer(ctx script.Context, hurt Hurt) {
 		return
 	}
 	h.state.Dead, h.state.Lift = true, ""
-	h.state.Speed = script.Vec2{Y: -200}
+	h.state.Speed = script.Vec2{Y: -12.5}
 	show(ctx, 8, 1, 0)
 	ctx.Play("assets/hurt.wav")
 	ctx.Announce(HeroDied{})
@@ -263,7 +270,7 @@ func (h *Hero) Bounce(ctx script.Context, bounced Bounced) {
 		return
 	}
 	h.state.Speed.Y, h.state.Air = -bounced.Speed, h.Late
-	h.state.Lift, h.state.Rising = "", false
+	h.state.Lift, h.state.Rising, h.state.Thrown = "", false, true
 }
 
 func (h *Hero) Remember(ctx script.Context, reached CheckpointReached) { h.state.Home = reached.At }
@@ -271,7 +278,7 @@ func (h *Hero) Remember(ctx script.Context, reached CheckpointReached) { h.state
 func (h *Hero) Finish(ctx script.Context, reached GoalReached) { h.state.Finished = true }
 
 func (h *Hero) Return(ctx script.Context, returned HeroReturned) {
-	h.state = heroState{Home: h.state.Home, KeyDown: h.state.KeyDown, Air: h.Late}
+	h.state = heroState{Home: h.state.Home, Air: h.Late}
 	ctx.SetPosition(h.state.Home)
 }
 

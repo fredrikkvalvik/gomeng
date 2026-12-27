@@ -10,7 +10,7 @@ func init() {
 // to the last one.
 type Checkpoint struct{ Reached bool }
 
-func (c *Checkpoint) ScriptName() string { return "ClimbCheckpoint" }
+func (c *Checkpoint) ScriptName() string { return "Checkpoint" }
 
 func (c *Checkpoint) Handlers() []script.Handler { return []script.Handler{script.On(c.Reach)} }
 

@@ -16,7 +16,7 @@ const bestTime = "best-time"
 // Results shows how the run went when it is over.
 type Results struct{ Won bool }
 
-func (r *Results) ScriptName() string { return "ClimbResults" }
+func (r *Results) ScriptName() string { return "Results" }
 
 func (r *Results) Handlers() []script.Handler {
 	return []script.Handler{script.On(r.Show), script.On(r.Press), script.On(r.Type)}

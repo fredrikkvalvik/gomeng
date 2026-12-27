@@ -3,13 +3,13 @@ package scripts
 import "github.com/fredrikkvalvik/gomeng/engine/script"
 
 func init() {
-	script.Register(func() script.Script { return &Spring{Speed: 420} })
+	script.Register(func() script.Script { return &Spring{Speed: 26.25} })
 }
 
 // Spring throws the hero up, higher than it can jump.
-type Spring struct{ Speed float64 } // pixels per second
+type Spring struct{ Speed float64 } // units per second
 
-func (s *Spring) ScriptName() string { return "ClimbSpring" }
+func (s *Spring) ScriptName() string { return "Spring" }
 
 func (s *Spring) Handlers() []script.Handler { return []script.Handler{script.On(s.Throw)} }
 

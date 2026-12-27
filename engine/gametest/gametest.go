@@ -79,7 +79,11 @@ func check(t testing.TB, err error) {
 func (g *Game) Logs() string { return g.logs.String() }
 
 // Step lets one update pass, a sixtieth of a second.
-func (g *Game) Step() { g.stage.Step(1./60, g.input) }
+func (g *Game) Step() { g.StepBy(1. / 60) }
+
+// StepBy lets one update of some seconds pass, to see what a game does on a slow
+// computer.
+func (g *Game) StepBy(seconds float64) { g.stage.Step(seconds, g.input) }
 
 // Wait lets some seconds pass.
 func (g *Game) Wait(seconds float64) {
@@ -193,6 +197,17 @@ func (g *Game) OnScreen(e script.Entity) script.Vec2 {
 		g.t.Fatalf("%s is gone", e.Name())
 	}
 	return at
+}
+
+// Covers returns two corners of the area that an entity covers on the game's
+// screen, in pixels: the top left and the bottom right.
+func (g *Game) Covers(e script.Entity) (first, last script.Vec2) {
+	g.t.Helper()
+	first, last, ok := g.stage.Covers(e.ID())
+	if !ok {
+		g.t.Fatalf("%s is gone", e.Name())
+	}
+	return first, last
 }
 
 // Field puts an exported field of a script on an entity in what target points

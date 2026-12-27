@@ -3,7 +3,7 @@ format = 1
 [[entity]]
 id = "skycav"
 name = "Sky"
-position = [160.0, 90.0]
+position = [10.0, 5.625]
 
 [[entity.component]]
 type = "Sprite"
@@ -18,7 +18,7 @@ once = false
 [[entity]]
 id = "hilcav"
 name = "Hills"
-position = [320.0, 140.0]
+position = [20.0, 8.75]
 
 [[entity.component]]
 type = "Sprite"
@@ -57,7 +57,7 @@ align = "center"
 
 [[entity.component]]
 type = "Script"
-name = "ClimbResults"
+name = "Results"
 fields = { Won = false }
 
 [[entity]]

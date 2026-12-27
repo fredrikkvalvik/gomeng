@@ -14,7 +14,7 @@ type Touched struct {
 type Hurt struct{}
 
 // Bounced is sent to the hero by what throws it up.
-type Bounced struct{ Speed float64 } // pixels per second
+type Bounced struct{ Speed float64 } // units per second
 
 // CoinTaken is announced by a coin when the hero gets it.
 type CoinTaken struct{}
