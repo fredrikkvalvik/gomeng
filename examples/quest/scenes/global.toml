@@ -1,0 +1,1879 @@
+format = 1
+
+[[entity]]
+id = "a9iyy7"
+name = "Look"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Theme"
+panelImage = "assets/panel.png"
+panelEdge = 4
+buttonImage = "assets/button.png"
+buttonPointed = "assets/button-lit.png"
+buttonHeld = "assets/button-held.png"
+buttonOff = "assets/button-off.png"
+buttonEdge = 3
+buttonSound = "assets/click.wav"
+font = ""
+textSize = 8.0
+textColor = "#ffffff"
+
+[[entity]]
+id = "hrfp7a"
+name = "Story"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Script"
+name = "QuestStory"
+
+[[entity.component]]
+type = "Script"
+name = "QuestSaver"
+
+[[entity]]
+id = "r4a3su"
+name = "Focus"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Script"
+name = "QuestFocus"
+
+[[entity]]
+id = "ns4qfx"
+name = "Jukebox"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Script"
+name = "QuestJukebox"
+
+[[entity]]
+id = "5er4ux"
+name = "Status"
+position = [0.0, 0.0]
+layer = 1000
+hidden = true
+
+[[entity.component]]
+type = "Anchor"
+side = "top left"
+offset = [0.0, 0.0]
+
+[[entity.component]]
+type = "Panel"
+size = [320.0, 20.0]
+image = ""
+edge = 0
+color = "#00000000"
+border = ""
+
+[[entity.component]]
+type = "Realtime"
+
+[[entity.component]]
+type = "Script"
+name = "QuestStatus"
+
+[[entity]]
+id = "jpcsgz"
+name = "Hero panel"
+parent = "5er4ux"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Anchor"
+side = "top left"
+offset = [3.0, 3.0]
+
+[[entity.component]]
+type = "Panel"
+size = [92.0, 25.0]
+image = ""
+edge = 0
+color = ""
+border = ""
+
+[[entity]]
+id = "mdcc29"
+name = "Level"
+parent = "jpcsgz"
+position = [-41.0, -4.0]
+
+[[entity.component]]
+type = "Text"
+text = "Level 1"
+size = 0.0
+color = ""
+align = "left"
+font = ""
+width = 0.0
+
+[[entity]]
+id = "yn6uh3"
+name = "Empty"
+parent = "jpcsgz"
+position = [-17.0, 6.0]
+
+[[entity.component]]
+type = "Sprite"
+image = "assets/bar-empty.png"
+frameSize = [0.0, 0.0]
+first = 0
+frame = 0
+frames = 0
+rate = 0.0
+once = false
+
+[[entity]]
+id = "hpcjqq"
+name = "Health"
+parent = "jpcsgz"
+position = [-17.0, 6.0]
+
+[[entity.component]]
+type = "Sprite"
+image = "assets/bar-health.png"
+frameSize = [0.0, 0.0]
+first = 0
+frame = 0
+frames = 0
+rate = 0.0
+once = false
+
+[[entity.component]]
+type = "Script"
+name = "QuestBar"
+fields = { Left = -41.0, Width = 48.0 }
+
+[[entity]]
+id = "wbbcfr"
+name = "Buttons"
+parent = "5er4ux"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Anchor"
+side = "top right"
+offset = [-3.0, 3.0]
+
+[[entity.component]]
+type = "Stack"
+direction = "row"
+gap = 3.0
+padding = 0.0
+align = "center"
+
+[[entity]]
+id = "hs3hhx"
+name = "Bag"
+parent = "wbbcfr"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Button"
+size = [30.0, 14.0]
+image = ""
+pointed = ""
+held = ""
+off = ""
+edge = 0
+color = ""
+border = ""
+disabled = false
+
+[[entity.component]]
+type = "Text"
+text = "Bag"
+size = 0.0
+color = ""
+align = "center"
+font = ""
+width = 0.0
+
+[[entity]]
+id = "4svvmz"
+name = "Menu"
+parent = "wbbcfr"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Button"
+size = [34.0, 14.0]
+image = ""
+pointed = ""
+held = ""
+off = ""
+edge = 0
+color = ""
+border = ""
+disabled = false
+
+[[entity.component]]
+type = "Text"
+text = "Menu"
+size = 0.0
+color = ""
+align = "center"
+font = ""
+width = 0.0
+
+[[entity]]
+id = "cd567g"
+name = "Notices"
+position = [0.0, 0.0]
+layer = 1010
+hidden = true
+
+[[entity.component]]
+type = "Anchor"
+side = "bottom"
+offset = [0.0, -4.0]
+
+[[entity.component]]
+type = "Panel"
+size = [200.0, 18.0]
+image = ""
+edge = 0
+color = ""
+border = ""
+
+[[entity.component]]
+type = "Realtime"
+
+[[entity.component]]
+type = "Script"
+name = "QuestNotices"
+
+[[entity]]
+id = "9jvcut"
+name = "Words"
+parent = "cd567g"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Text"
+text = ""
+size = 0.0
+color = "#fee761"
+align = "center"
+font = ""
+width = 0.0
+
+[[entity]]
+id = "77mup9"
+name = "Dialogue"
+position = [0.0, 0.0]
+layer = 1100
+hidden = true
+
+[[entity.component]]
+type = "Anchor"
+side = "center"
+offset = [0.0, 0.0]
+
+[[entity.component]]
+type = "Panel"
+size = [320.0, 180.0]
+image = ""
+edge = 0
+color = "#00000000"
+border = ""
+
+[[entity.component]]
+type = "Area"
+size = [0.0, 0.0]
+
+[[entity.component]]
+type = "Realtime"
+
+[[entity.component]]
+type = "Script"
+name = "QuestMenu"
+fields = { Options = ["1", "2", "3"] }
+
+[[entity.component]]
+type = "Script"
+name = "QuestDialogue"
+
+[[entity]]
+id = "k8wb3h"
+name = "Next"
+parent = "77mup9"
+position = [0.0, 58.0]
+
+[[entity.component]]
+type = "Button"
+size = [308.0, 58.0]
+image = "assets/panel.png"
+pointed = ""
+held = ""
+off = ""
+edge = 4
+color = ""
+border = ""
+disabled = false
+
+[[entity]]
+id = "yysrtk"
+name = "Who"
+parent = "k8wb3h"
+position = [-144.0, -19.0]
+
+[[entity.component]]
+type = "Text"
+text = ""
+size = 0.0
+color = "#fee761"
+align = "left"
+font = ""
+width = 0.0
+
+[[entity]]
+id = "ifvkfj"
+name = "Words"
+parent = "k8wb3h"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Anchor"
+side = "top left"
+offset = [10.0, 17.0]
+
+[[entity.component]]
+type = "Text"
+text = ""
+size = 0.0
+color = ""
+align = "left"
+font = ""
+width = 288.0
+
+[[entity]]
+id = "t5f4ax"
+name = "More"
+parent = "k8wb3h"
+position = [144.0, 21.0]
+
+[[entity.component]]
+type = "Text"
+text = "Enter"
+size = 0.0
+color = "#8b9bb4"
+align = "right"
+font = ""
+width = 0.0
+
+[[entity]]
+id = "r6zrew"
+name = "Choices"
+parent = "77mup9"
+position = [82.0, -8.0]
+hidden = true
+
+[[entity.component]]
+type = "Panel"
+size = [0.0, 0.0]
+image = ""
+edge = 0
+color = ""
+border = ""
+
+[[entity.component]]
+type = "Stack"
+direction = "column"
+gap = 2.0
+padding = 5.0
+align = "center"
+
+[[entity]]
+id = "jtgdvw"
+name = "1"
+parent = "r6zrew"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Button"
+size = [132.0, 14.0]
+image = ""
+pointed = ""
+held = ""
+off = ""
+edge = 0
+color = ""
+border = ""
+disabled = false
+
+[[entity.component]]
+type = "Text"
+text = ""
+size = 0.0
+color = ""
+align = "center"
+font = ""
+width = 0.0
+
+[[entity.component]]
+type = "Script"
+name = "QuestOption"
+
+[[entity]]
+id = "67vgqq"
+name = "2"
+parent = "r6zrew"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Button"
+size = [132.0, 14.0]
+image = ""
+pointed = ""
+held = ""
+off = ""
+edge = 0
+color = ""
+border = ""
+disabled = false
+
+[[entity.component]]
+type = "Text"
+text = ""
+size = 0.0
+color = ""
+align = "center"
+font = ""
+width = 0.0
+
+[[entity.component]]
+type = "Script"
+name = "QuestOption"
+
+[[entity]]
+id = "vxjbqh"
+name = "3"
+parent = "r6zrew"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Button"
+size = [132.0, 14.0]
+image = ""
+pointed = ""
+held = ""
+off = ""
+edge = 0
+color = ""
+border = ""
+disabled = false
+
+[[entity.component]]
+type = "Text"
+text = ""
+size = 0.0
+color = ""
+align = "center"
+font = ""
+width = 0.0
+
+[[entity.component]]
+type = "Script"
+name = "QuestOption"
+
+[[entity]]
+id = "yutzn5"
+name = "Fight"
+position = [0.0, 0.0]
+layer = 1050
+hidden = true
+
+[[entity.component]]
+type = "Anchor"
+side = "center"
+offset = [0.0, 0.0]
+
+[[entity.component]]
+type = "Panel"
+size = [320.0, 180.0]
+image = "assets/fight.png"
+edge = 1
+color = ""
+border = ""
+
+[[entity.component]]
+type = "Area"
+size = [0.0, 0.0]
+
+[[entity.component]]
+type = "Realtime"
+
+[[entity.component]]
+type = "Script"
+name = "QuestMenu"
+fields = { Options = ["Attack", "Skill", "Item", "Flee", "1", "2", "3", "4", "Back", "Next"] }
+
+[[entity.component]]
+type = "Script"
+name = "QuestFight"
+
+[[entity]]
+id = "9nwcmx"
+name = "Fighter"
+parent = "yutzn5"
+position = [-80.0, 2.0]
+
+[[entity.component]]
+type = "Sprite"
+image = "assets/fighter.png"
+frameSize = [0.0, 0.0]
+first = 0
+frame = 0
+frames = 0
+rate = 0.0
+once = false
+
+[[entity]]
+id = "5qi3i9"
+name = "Foe"
+parent = "yutzn5"
+position = [80.0, -4.0]
+
+[[entity.component]]
+type = "Sprite"
+image = "assets/fight-foes.png"
+frameSize = [56.0, 56.0]
+first = 0
+frame = 0
+frames = 0
+rate = 0.0
+once = false
+
+[[entity]]
+id = "4bfvxx"
+name = "Hero side"
+parent = "yutzn5"
+position = [-101.0, -70.0]
+
+[[entity.component]]
+type = "Panel"
+size = [110.0, 34.0]
+image = ""
+edge = 0
+color = ""
+border = ""
+
+[[entity]]
+id = "qiqrhy"
+name = "Hero name"
+parent = "4bfvxx"
+position = [-49.0, -8.0]
+
+[[entity.component]]
+type = "Text"
+text = ""
+size = 0.0
+color = ""
+align = "left"
+font = ""
+width = 0.0
+
+[[entity]]
+id = "e4vjng"
+name = "Empty"
+parent = "4bfvxx"
+position = [-25.0, 2.0]
+
+[[entity.component]]
+type = "Sprite"
+image = "assets/bar-empty.png"
+frameSize = [0.0, 0.0]
+first = 0
+frame = 0
+frames = 0
+rate = 0.0
+once = false
+
+[[entity]]
+id = "punvsy"
+name = "Hero health"
+parent = "4bfvxx"
+position = [-25.0, 2.0]
+
+[[entity.component]]
+type = "Sprite"
+image = "assets/bar-health.png"
+frameSize = [0.0, 0.0]
+first = 0
+frame = 0
+frames = 0
+rate = 0.0
+once = false
+
+[[entity.component]]
+type = "Script"
+name = "QuestBar"
+fields = { Left = -49.0, Width = 48.0 }
+
+[[entity]]
+id = "8wmjig"
+name = "Spirit"
+parent = "4bfvxx"
+position = [-49.0, 10.0]
+
+[[entity.component]]
+type = "Text"
+text = ""
+size = 0.0
+color = "#2ce8f5"
+align = "left"
+font = ""
+width = 0.0
+
+[[entity]]
+id = "dcietc"
+name = "Foe side"
+parent = "yutzn5"
+position = [101.0, -70.0]
+
+[[entity.component]]
+type = "Panel"
+size = [110.0, 34.0]
+image = ""
+edge = 0
+color = ""
+border = ""
+
+[[entity]]
+id = "qdtk4x"
+name = "Foe name"
+parent = "dcietc"
+position = [-49.0, -6.0]
+
+[[entity.component]]
+type = "Text"
+text = ""
+size = 0.0
+color = ""
+align = "left"
+font = ""
+width = 0.0
+
+[[entity]]
+id = "jfmcdz"
+name = "Empty"
+parent = "dcietc"
+position = [-25.0, 6.0]
+
+[[entity.component]]
+type = "Sprite"
+image = "assets/bar-empty.png"
+frameSize = [0.0, 0.0]
+first = 0
+frame = 0
+frames = 0
+rate = 0.0
+once = false
+
+[[entity]]
+id = "g9tzit"
+name = "Foe health"
+parent = "dcietc"
+position = [-25.0, 6.0]
+
+[[entity.component]]
+type = "Sprite"
+image = "assets/bar-health.png"
+frameSize = [0.0, 0.0]
+first = 0
+frame = 0
+frames = 0
+rate = 0.0
+once = false
+
+[[entity.component]]
+type = "Script"
+name = "QuestBar"
+fields = { Left = -49.0, Width = 48.0 }
+
+[[entity]]
+id = "kkhbze"
+name = "Number"
+parent = "yutzn5"
+position = [0.0, 0.0]
+layer = 2
+hidden = true
+
+[[entity.component]]
+type = "Text"
+text = ""
+size = 16.0
+color = "#fee761"
+align = "center"
+font = ""
+width = 0.0
+
+[[entity]]
+id = "97tn82"
+name = "Commands"
+parent = "yutzn5"
+position = [0.0, 57.0]
+
+[[entity.component]]
+type = "Panel"
+size = [320.0, 66.0]
+image = ""
+edge = 0
+color = ""
+border = ""
+
+[[entity]]
+id = "hvcge6"
+name = "Words"
+parent = "97tn82"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Anchor"
+side = "top left"
+offset = [9.0, 9.0]
+
+[[entity.component]]
+type = "Text"
+text = ""
+size = 0.0
+color = ""
+align = "left"
+font = ""
+width = 196.0
+
+[[entity]]
+id = "utvy2y"
+name = "Options"
+parent = "97tn82"
+position = [104.0, 0.0]
+
+[[entity.component]]
+type = "Stack"
+direction = "column"
+gap = 0.0
+padding = 0.0
+align = "center"
+
+[[entity]]
+id = "iyu57r"
+name = "Attack"
+parent = "utvy2y"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Button"
+size = [102.0, 14.0]
+image = ""
+pointed = ""
+held = ""
+off = ""
+edge = 0
+color = ""
+border = ""
+disabled = false
+
+[[entity.component]]
+type = "Text"
+text = "Attack"
+size = 0.0
+color = ""
+align = "center"
+font = ""
+width = 0.0
+
+[[entity.component]]
+type = "Script"
+name = "QuestOption"
+
+[[entity]]
+id = "vcvpe6"
+name = "Skill"
+parent = "utvy2y"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Button"
+size = [102.0, 14.0]
+image = ""
+pointed = ""
+held = ""
+off = ""
+edge = 0
+color = ""
+border = ""
+disabled = false
+
+[[entity.component]]
+type = "Text"
+text = "Skill"
+size = 0.0
+color = ""
+align = "center"
+font = ""
+width = 0.0
+
+[[entity.component]]
+type = "Script"
+name = "QuestOption"
+
+[[entity]]
+id = "xvqkqp"
+name = "Item"
+parent = "utvy2y"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Button"
+size = [102.0, 14.0]
+image = ""
+pointed = ""
+held = ""
+off = ""
+edge = 0
+color = ""
+border = ""
+disabled = false
+
+[[entity.component]]
+type = "Text"
+text = "Item"
+size = 0.0
+color = ""
+align = "center"
+font = ""
+width = 0.0
+
+[[entity.component]]
+type = "Script"
+name = "QuestOption"
+
+[[entity]]
+id = "nj7ds9"
+name = "Flee"
+parent = "utvy2y"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Button"
+size = [102.0, 14.0]
+image = ""
+pointed = ""
+held = ""
+off = ""
+edge = 0
+color = ""
+border = ""
+disabled = false
+
+[[entity.component]]
+type = "Text"
+text = "Flee"
+size = 0.0
+color = ""
+align = "center"
+font = ""
+width = 0.0
+
+[[entity.component]]
+type = "Script"
+name = "QuestOption"
+
+[[entity]]
+id = "b3f8fs"
+name = "1"
+parent = "utvy2y"
+position = [0.0, 0.0]
+hidden = true
+
+[[entity.component]]
+type = "Button"
+size = [102.0, 13.0]
+image = ""
+pointed = ""
+held = ""
+off = ""
+edge = 0
+color = ""
+border = ""
+disabled = false
+
+[[entity.component]]
+type = "Text"
+text = ""
+size = 0.0
+color = ""
+align = "center"
+font = ""
+width = 0.0
+
+[[entity.component]]
+type = "Script"
+name = "QuestOption"
+
+[[entity]]
+id = "cshsk7"
+name = "2"
+parent = "utvy2y"
+position = [0.0, 0.0]
+hidden = true
+
+[[entity.component]]
+type = "Button"
+size = [102.0, 13.0]
+image = ""
+pointed = ""
+held = ""
+off = ""
+edge = 0
+color = ""
+border = ""
+disabled = false
+
+[[entity.component]]
+type = "Text"
+text = ""
+size = 0.0
+color = ""
+align = "center"
+font = ""
+width = 0.0
+
+[[entity.component]]
+type = "Script"
+name = "QuestOption"
+
+[[entity]]
+id = "5k4gn7"
+name = "3"
+parent = "utvy2y"
+position = [0.0, 0.0]
+hidden = true
+
+[[entity.component]]
+type = "Button"
+size = [102.0, 13.0]
+image = ""
+pointed = ""
+held = ""
+off = ""
+edge = 0
+color = ""
+border = ""
+disabled = false
+
+[[entity.component]]
+type = "Text"
+text = ""
+size = 0.0
+color = ""
+align = "center"
+font = ""
+width = 0.0
+
+[[entity.component]]
+type = "Script"
+name = "QuestOption"
+
+[[entity]]
+id = "tsmd49"
+name = "4"
+parent = "utvy2y"
+position = [0.0, 0.0]
+hidden = true
+
+[[entity.component]]
+type = "Button"
+size = [102.0, 13.0]
+image = ""
+pointed = ""
+held = ""
+off = ""
+edge = 0
+color = ""
+border = ""
+disabled = false
+
+[[entity.component]]
+type = "Text"
+text = ""
+size = 0.0
+color = ""
+align = "center"
+font = ""
+width = 0.0
+
+[[entity.component]]
+type = "Script"
+name = "QuestOption"
+
+[[entity]]
+id = "6if759"
+name = "Back"
+parent = "utvy2y"
+position = [0.0, 0.0]
+hidden = true
+
+[[entity.component]]
+type = "Button"
+size = [102.0, 13.0]
+image = ""
+pointed = ""
+held = ""
+off = ""
+edge = 0
+color = ""
+border = ""
+disabled = false
+
+[[entity.component]]
+type = "Text"
+text = "Back"
+size = 0.0
+color = ""
+align = "center"
+font = ""
+width = 0.0
+
+[[entity.component]]
+type = "Script"
+name = "QuestOption"
+
+[[entity]]
+id = "t5xiar"
+name = "Next"
+parent = "utvy2y"
+position = [0.0, 0.0]
+hidden = true
+
+[[entity.component]]
+type = "Button"
+size = [102.0, 14.0]
+image = ""
+pointed = ""
+held = ""
+off = ""
+edge = 0
+color = ""
+border = ""
+disabled = false
+
+[[entity.component]]
+type = "Text"
+text = "Continue"
+size = 0.0
+color = ""
+align = "center"
+font = ""
+width = 0.0
+
+[[entity.component]]
+type = "Script"
+name = "QuestOption"
+
+[[entity]]
+id = "4egh82"
+name = "Bag window"
+position = [0.0, 0.0]
+layer = 1100
+hidden = true
+
+[[entity.component]]
+type = "Anchor"
+side = "center"
+offset = [0.0, 0.0]
+
+[[entity.component]]
+type = "Panel"
+size = [320.0, 180.0]
+image = ""
+edge = 0
+color = "#181425a0"
+border = ""
+
+[[entity.component]]
+type = "Area"
+size = [0.0, 0.0]
+
+[[entity.component]]
+type = "Realtime"
+
+[[entity.component]]
+type = "Script"
+name = "QuestMenu"
+fields = { Options = ["1", "2", "3", "4", "5", "6", "7", "8"] }
+
+[[entity.component]]
+type = "Script"
+name = "QuestBag"
+
+[[entity]]
+id = "cs3nxh"
+name = "Window"
+parent = "4egh82"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Panel"
+size = [270.0, 172.0]
+image = ""
+edge = 0
+color = ""
+border = ""
+
+[[entity]]
+id = "ze6ebd"
+name = "Title"
+parent = "cs3nxh"
+position = [0.0, -76.0]
+
+[[entity.component]]
+type = "Text"
+text = "Bag"
+size = 10.0
+color = "#fee761"
+align = "center"
+font = ""
+width = 0.0
+
+[[entity]]
+id = "4d6xym"
+name = "Stats"
+parent = "cs3nxh"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Anchor"
+side = "top left"
+offset = [11.0, 22.0]
+
+[[entity.component]]
+type = "Text"
+text = ""
+size = 0.0
+color = ""
+align = "left"
+font = ""
+width = 0.0
+
+[[entity]]
+id = "acwura"
+name = "Goal"
+parent = "cs3nxh"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Anchor"
+side = "top left"
+offset = [11.0, 129.0]
+
+[[entity.component]]
+type = "Text"
+text = ""
+size = 0.0
+color = "#fee761"
+align = "left"
+font = ""
+width = 248.0
+
+[[entity]]
+id = "uzkcxq"
+name = "About"
+parent = "cs3nxh"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Anchor"
+side = "top left"
+offset = [11.0, 142.0]
+
+[[entity.component]]
+type = "Text"
+text = ""
+size = 0.0
+color = ""
+align = "left"
+font = ""
+width = 248.0
+
+[[entity]]
+id = "j68njj"
+name = "Things"
+parent = "cs3nxh"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Anchor"
+side = "top right"
+offset = [-9.0, 20.0]
+
+[[entity.component]]
+type = "Stack"
+direction = "column"
+gap = 0.0
+padding = 0.0
+align = "center"
+
+[[entity]]
+id = "pwqxaj"
+name = "1"
+parent = "j68njj"
+position = [0.0, 0.0]
+hidden = true
+
+[[entity.component]]
+type = "Button"
+size = [120.0, 13.0]
+image = ""
+pointed = ""
+held = ""
+off = ""
+edge = 0
+color = ""
+border = ""
+disabled = false
+
+[[entity.component]]
+type = "Text"
+text = ""
+size = 0.0
+color = ""
+align = "center"
+font = ""
+width = 0.0
+
+[[entity.component]]
+type = "Script"
+name = "QuestOption"
+
+[[entity]]
+id = "vnn5br"
+name = "2"
+parent = "j68njj"
+position = [0.0, 0.0]
+hidden = true
+
+[[entity.component]]
+type = "Button"
+size = [120.0, 13.0]
+image = ""
+pointed = ""
+held = ""
+off = ""
+edge = 0
+color = ""
+border = ""
+disabled = false
+
+[[entity.component]]
+type = "Text"
+text = ""
+size = 0.0
+color = ""
+align = "center"
+font = ""
+width = 0.0
+
+[[entity.component]]
+type = "Script"
+name = "QuestOption"
+
+[[entity]]
+id = "f3swtk"
+name = "3"
+parent = "j68njj"
+position = [0.0, 0.0]
+hidden = true
+
+[[entity.component]]
+type = "Button"
+size = [120.0, 13.0]
+image = ""
+pointed = ""
+held = ""
+off = ""
+edge = 0
+color = ""
+border = ""
+disabled = false
+
+[[entity.component]]
+type = "Text"
+text = ""
+size = 0.0
+color = ""
+align = "center"
+font = ""
+width = 0.0
+
+[[entity.component]]
+type = "Script"
+name = "QuestOption"
+
+[[entity]]
+id = "i58ttm"
+name = "4"
+parent = "j68njj"
+position = [0.0, 0.0]
+hidden = true
+
+[[entity.component]]
+type = "Button"
+size = [120.0, 13.0]
+image = ""
+pointed = ""
+held = ""
+off = ""
+edge = 0
+color = ""
+border = ""
+disabled = false
+
+[[entity.component]]
+type = "Text"
+text = ""
+size = 0.0
+color = ""
+align = "center"
+font = ""
+width = 0.0
+
+[[entity.component]]
+type = "Script"
+name = "QuestOption"
+
+[[entity]]
+id = "u6ujq2"
+name = "5"
+parent = "j68njj"
+position = [0.0, 0.0]
+hidden = true
+
+[[entity.component]]
+type = "Button"
+size = [120.0, 13.0]
+image = ""
+pointed = ""
+held = ""
+off = ""
+edge = 0
+color = ""
+border = ""
+disabled = false
+
+[[entity.component]]
+type = "Text"
+text = ""
+size = 0.0
+color = ""
+align = "center"
+font = ""
+width = 0.0
+
+[[entity.component]]
+type = "Script"
+name = "QuestOption"
+
+[[entity]]
+id = "qmfuqp"
+name = "6"
+parent = "j68njj"
+position = [0.0, 0.0]
+hidden = true
+
+[[entity.component]]
+type = "Button"
+size = [120.0, 13.0]
+image = ""
+pointed = ""
+held = ""
+off = ""
+edge = 0
+color = ""
+border = ""
+disabled = false
+
+[[entity.component]]
+type = "Text"
+text = ""
+size = 0.0
+color = ""
+align = "center"
+font = ""
+width = 0.0
+
+[[entity.component]]
+type = "Script"
+name = "QuestOption"
+
+[[entity]]
+id = "n7pfz2"
+name = "7"
+parent = "j68njj"
+position = [0.0, 0.0]
+hidden = true
+
+[[entity.component]]
+type = "Button"
+size = [120.0, 13.0]
+image = ""
+pointed = ""
+held = ""
+off = ""
+edge = 0
+color = ""
+border = ""
+disabled = false
+
+[[entity.component]]
+type = "Text"
+text = ""
+size = 0.0
+color = ""
+align = "center"
+font = ""
+width = 0.0
+
+[[entity.component]]
+type = "Script"
+name = "QuestOption"
+
+[[entity]]
+id = "jgpg8e"
+name = "8"
+parent = "j68njj"
+position = [0.0, 0.0]
+hidden = true
+
+[[entity.component]]
+type = "Button"
+size = [120.0, 13.0]
+image = ""
+pointed = ""
+held = ""
+off = ""
+edge = 0
+color = ""
+border = ""
+disabled = false
+
+[[entity.component]]
+type = "Text"
+text = ""
+size = 0.0
+color = ""
+align = "center"
+font = ""
+width = 0.0
+
+[[entity.component]]
+type = "Script"
+name = "QuestOption"
+
+[[entity]]
+id = "b5qkvq"
+name = "Next"
+parent = "cs3nxh"
+position = [97.0, 74.0]
+
+[[entity.component]]
+type = "Button"
+size = [60.0, 14.0]
+image = ""
+pointed = ""
+held = ""
+off = ""
+edge = 0
+color = ""
+border = ""
+disabled = false
+
+[[entity.component]]
+type = "Text"
+text = "Close"
+size = 0.0
+color = ""
+align = "center"
+font = ""
+width = 0.0
+
+[[entity]]
+id = "36kwq9"
+name = "Pause menu"
+position = [0.0, 0.0]
+layer = 1100
+hidden = true
+
+[[entity.component]]
+type = "Anchor"
+side = "center"
+offset = [0.0, 0.0]
+
+[[entity.component]]
+type = "Panel"
+size = [320.0, 180.0]
+image = ""
+edge = 0
+color = "#181425a0"
+border = ""
+
+[[entity.component]]
+type = "Area"
+size = [0.0, 0.0]
+
+[[entity.component]]
+type = "Realtime"
+
+[[entity.component]]
+type = "Script"
+name = "QuestMenu"
+fields = { Options = ["Resume", "Save", "How to play", "Sound", "Main menu"] }
+
+[[entity.component]]
+type = "Script"
+name = "QuestPauseMenu"
+
+[[entity]]
+id = "9i8fnb"
+name = "Window"
+parent = "36kwq9"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Panel"
+size = [0.0, 0.0]
+image = ""
+edge = 0
+color = ""
+border = ""
+
+[[entity.component]]
+type = "Stack"
+direction = "column"
+gap = 3.0
+padding = 10.0
+align = "center"
+
+[[entity]]
+id = "jh8xnp"
+name = "Title"
+parent = "9i8fnb"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Text"
+text = "Paused"
+size = 10.0
+color = "#fee761"
+align = "center"
+font = ""
+width = 0.0
+
+[[entity]]
+id = "gdsczv"
+name = "Resume"
+parent = "9i8fnb"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Button"
+size = [100.0, 15.0]
+image = ""
+pointed = ""
+held = ""
+off = ""
+edge = 0
+color = ""
+border = ""
+disabled = false
+
+[[entity.component]]
+type = "Text"
+text = "Resume"
+size = 0.0
+color = ""
+align = "center"
+font = ""
+width = 0.0
+
+[[entity.component]]
+type = "Script"
+name = "QuestOption"
+
+[[entity]]
+id = "mcjqq3"
+name = "Save"
+parent = "9i8fnb"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Button"
+size = [100.0, 15.0]
+image = ""
+pointed = ""
+held = ""
+off = ""
+edge = 0
+color = ""
+border = ""
+disabled = false
+
+[[entity.component]]
+type = "Text"
+text = "Save game"
+size = 0.0
+color = ""
+align = "center"
+font = ""
+width = 0.0
+
+[[entity.component]]
+type = "Script"
+name = "QuestOption"
+
+[[entity]]
+id = "q355ek"
+name = "How to play"
+parent = "9i8fnb"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Button"
+size = [100.0, 15.0]
+image = ""
+pointed = ""
+held = ""
+off = ""
+edge = 0
+color = ""
+border = ""
+disabled = false
+
+[[entity.component]]
+type = "Text"
+text = "How to play"
+size = 0.0
+color = ""
+align = "center"
+font = ""
+width = 0.0
+
+[[entity.component]]
+type = "Script"
+name = "QuestOption"
+
+[[entity]]
+id = "ismniz"
+name = "Sound"
+parent = "9i8fnb"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Button"
+size = [100.0, 15.0]
+image = ""
+pointed = ""
+held = ""
+off = ""
+edge = 0
+color = ""
+border = ""
+disabled = false
+
+[[entity.component]]
+type = "Text"
+text = "Sound: on"
+size = 0.0
+color = ""
+align = "center"
+font = ""
+width = 0.0
+
+[[entity.component]]
+type = "Script"
+name = "QuestOption"
+
+[[entity]]
+id = "q8dyka"
+name = "Main menu"
+parent = "9i8fnb"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Button"
+size = [100.0, 15.0]
+image = ""
+pointed = ""
+held = ""
+off = ""
+edge = 0
+color = ""
+border = ""
+disabled = false
+
+[[entity.component]]
+type = "Text"
+text = "Save and quit"
+size = 0.0
+color = ""
+align = "center"
+font = ""
+width = 0.0
+
+[[entity.component]]
+type = "Script"
+name = "QuestOption"
+
+[[entity]]
+id = "a9qd8h"
+name = "Help"
+position = [0.0, 0.0]
+layer = 1200
+hidden = true
+
+[[entity.component]]
+type = "Anchor"
+side = "center"
+offset = [0.0, 0.0]
+
+[[entity.component]]
+type = "Panel"
+size = [320.0, 180.0]
+image = ""
+edge = 0
+color = "#181425a0"
+border = ""
+
+[[entity.component]]
+type = "Area"
+size = [0.0, 0.0]
+
+[[entity.component]]
+type = "Realtime"
+
+[[entity.component]]
+type = "Script"
+name = "QuestMenu"
+fields = { Options = ["Got it"] }
+
+[[entity.component]]
+type = "Script"
+name = "QuestHelp"
+
+[[entity]]
+id = "6g2ngf"
+name = "Window"
+parent = "a9qd8h"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Panel"
+size = [0.0, 0.0]
+image = ""
+edge = 0
+color = ""
+border = ""
+
+[[entity.component]]
+type = "Stack"
+direction = "column"
+gap = 7.0
+padding = 10.0
+align = "center"
+
+[[entity]]
+id = "9gyiix"
+name = "Title"
+parent = "6g2ngf"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Text"
+text = "How to play"
+size = 10.0
+color = "#fee761"
+align = "center"
+font = ""
+width = 0.0
+
+[[entity]]
+id = "z3pbh8"
+name = "Words"
+parent = "6g2ngf"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Text"
+text = "Arrows or WASD: walk, and choose in menus\nEnter, Space or E: talk, open, choose\nI or Tab: the bag\nEscape: the menu, and back\n\nTalk to everybody. Walk into a foe to fight it. The game saves by itself when you come to a place and after a fight."
+size = 0.0
+color = ""
+align = "left"
+font = ""
+width = 230.0
+
+[[entity]]
+id = "yi5s7e"
+name = "Got it"
+parent = "6g2ngf"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Button"
+size = [60.0, 15.0]
+image = ""
+pointed = ""
+held = ""
+off = ""
+edge = 0
+color = ""
+border = ""
+disabled = false
+
+[[entity.component]]
+type = "Text"
+text = "Got it"
+size = 0.0
+color = ""
+align = "center"
+font = ""
+width = 0.0
+
+[[entity.component]]
+type = "Script"
+name = "QuestOption"
+
+[[entity]]
+id = "bph42p"
+name = "Curtain"
+position = [0.0, 0.0]
+layer = 2000
+hidden = true
+
+[[entity.component]]
+type = "Anchor"
+side = "center"
+offset = [0.0, 0.0]
+
+[[entity.component]]
+type = "Panel"
+size = [320.0, 180.0]
+image = ""
+edge = 0
+color = "#181425"
+border = ""
+
+[[entity.component]]
+type = "Area"
+size = [0.0, 0.0]
+
+[[entity.component]]
+type = "Realtime"
+
+[[entity.component]]
+type = "Script"
+name = "QuestJourney"

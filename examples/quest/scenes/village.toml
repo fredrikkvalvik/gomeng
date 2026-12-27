@@ -1,0 +1,310 @@
+format = 1
+
+[[entity]]
+id = "r4zvgz"
+name = "Camera"
+position = [160.0, 90.0]
+
+[[entity.component]]
+type = "Camera"
+zoom = 1.0
+
+[[entity]]
+id = "qtjg7k"
+name = "Map"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Tilemap"
+image = "assets/tiles.png"
+tileSize = [16.0, 16.0]
+rows = [
+  [6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 7, 7, 7, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6],
+  [6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 7, 7, 7, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6],
+  [5, 5, 1, 1, 1, 1, 1, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 1, 1, 1, 2, 6, 6, 6, 6, 7, 7, 7, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6],
+  [5, 5, 1, 2, 1, 1, 1, 1, 1, 5, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 7, 7, 7, 1, 6, 6, 6, 6, 20, 20, 6, 6, 6, 6, 6, 6, 6],
+  [5, 5, 5, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 5, 2, 1, 1, 1, 1, 1, 1, 1, 7, 7, 7, 1, 2, 1, 1, 1, 3, 3, 1, 1, 1, 1, 1, 1, 5],
+  [5, 5, 1, 2, 9, 10, 11, 1, 1, 1, 1, 1, 9, 10, 11, 1, 1, 1, 1, 2, 1, 1, 1, 1, 1, 2, 1, 7, 7, 7, 1, 1, 1, 1, 1, 3, 3, 1, 1, 1, 1, 1, 1, 5],
+  [5, 5, 1, 1, 12, 13, 14, 1, 1, 1, 1, 1, 12, 13, 14, 1, 1, 1, 1, 1, 2, 2, 1, 1, 5, 1, 1, 7, 7, 7, 1, 1, 1, 1, 1, 3, 3, 1, 1, 1, 1, 1, 1, 5],
+  [5, 5, 1, 1, 17, 18, 19, 1, 1, 1, 1, 1, 17, 18, 19, 1, 1, 1, 1, 1, 5, 1, 2, 1, 1, 1, 1, 7, 7, 7, 1, 1, 1, 1, 1, 3, 3, 1, 5, 1, 1, 1, 5, 5],
+  [5, 5, 1, 2, 3, 3, 3, 3, 3, 1, 1, 1, 1, 3, 3, 1, 1, 1, 1, 1, 1, 5, 1, 5, 2, 1, 1, 1, 7, 7, 7, 1, 1, 5, 2, 3, 3, 1, 1, 1, 1, 1, 1, 5],
+  [5, 1, 1, 1, 1, 1, 1, 1, 1, 3, 3, 1, 1, 3, 3, 1, 1, 1, 1, 2, 1, 1, 1, 1, 1, 1, 1, 1, 7, 7, 7, 1, 1, 1, 1, 3, 3, 1, 2, 1, 5, 1, 5, 5],
+  [5, 5, 1, 1, 1, 1, 1, 1, 1, 3, 3, 21, 21, 21, 21, 21, 21, 21, 1, 1, 1, 1, 1, 1, 1, 2, 1, 1, 7, 7, 7, 1, 1, 1, 1, 3, 3, 1, 1, 1, 1, 1, 1, 5],
+  [5, 5, 5, 1, 2, 1, 1, 1, 1, 3, 3, 21, 21, 21, 21, 21, 21, 21, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 7, 7, 7, 1, 2, 1, 1, 3, 3, 1, 1, 1, 2, 1, 5, 5],
+  [5, 5, 1, 1, 1, 1, 1, 1, 1, 3, 3, 21, 21, 21, 21, 21, 21, 21, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 4, 4, 4, 3, 3, 3, 3, 3, 3, 3, 1, 2, 1, 1, 1, 5],
+  [5, 2, 1, 1, 1, 1, 1, 1, 1, 3, 3, 21, 21, 21, 21, 21, 21, 21, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 4, 4, 4, 3, 3, 3, 3, 3, 3, 3, 1, 1, 1, 1, 1, 5],
+  [5, 5, 1, 1, 9, 10, 11, 1, 1, 3, 3, 21, 21, 21, 21, 21, 21, 21, 1, 1, 1, 1, 1, 2, 1, 1, 1, 1, 7, 7, 7, 1, 1, 1, 2, 1, 1, 1, 2, 1, 2, 5, 5, 5],
+  [5, 5, 1, 1, 12, 13, 14, 2, 2, 3, 3, 21, 21, 21, 21, 21, 21, 21, 1, 9, 10, 11, 1, 1, 1, 1, 1, 1, 7, 7, 7, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 5, 5],
+  [5, 5, 1, 1, 17, 18, 19, 1, 1, 3, 3, 1, 1, 1, 1, 1, 1, 1, 1, 12, 13, 14, 1, 1, 1, 5, 1, 1, 7, 7, 7, 1, 2, 1, 1, 1, 1, 1, 1, 5, 1, 1, 5, 5],
+  [5, 5, 2, 2, 3, 3, 3, 3, 3, 3, 3, 1, 2, 1, 1, 1, 1, 1, 1, 17, 18, 19, 1, 1, 2, 1, 1, 1, 7, 7, 7, 1, 5, 1, 1, 1, 1, 1, 1, 1, 1, 1, 5, 5],
+  [5, 1, 1, 1, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 1, 1, 1, 1, 1, 1, 7, 7, 7, 1, 1, 1, 1, 1, 1, 1, 5, 1, 1, 1, 5, 5],
+  [5, 5, 1, 1, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 1, 1, 5, 2, 1, 1, 2, 7, 7, 7, 2, 1, 5, 1, 1, 1, 1, 1, 1, 1, 1, 5],
+  [5, 5, 1, 1, 15, 15, 15, 15, 15, 15, 15, 15, 15, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 7, 7, 7, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 5, 5],
+  [5, 1, 1, 1, 1, 16, 16, 16, 16, 16, 16, 16, 1, 1, 1, 1, 1, 5, 1, 1, 1, 1, 1, 1, 5, 1, 1, 1, 1, 7, 7, 7, 1, 1, 1, 2, 1, 5, 1, 1, 1, 1, 5, 5],
+  [5, 1, 1, 1, 1, 16, 16, 16, 16, 16, 16, 16, 1, 1, 1, 1, 5, 5, 5, 5, 1, 5, 5, 1, 1, 1, 1, 1, 1, 7, 7, 7, 1, 1, 1, 1, 1, 2, 1, 2, 1, 1, 1, 5],
+  [5, 1, 1, 1, 1, 16, 16, 16, 16, 16, 16, 16, 1, 1, 1, 1, 5, 1, 1, 1, 1, 1, 1, 5, 1, 1, 1, 1, 2, 7, 7, 7, 1, 1, 1, 1, 2, 1, 1, 1, 5, 2, 5, 5],
+  [5, 5, 1, 1, 1, 16, 16, 16, 16, 16, 16, 16, 2, 1, 1, 5, 5, 1, 1, 1, 1, 1, 1, 5, 5, 1, 1, 1, 7, 7, 7, 1, 1, 5, 1, 1, 1, 1, 1, 1, 1, 1, 5, 5],
+  [5, 5, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 5, 5, 5, 5, 5, 5, 5, 5, 1, 1, 1, 1, 7, 7, 7, 1, 1, 1, 1, 1, 5, 1, 1, 1, 1, 2, 1, 5],
+  [5, 5, 1, 5, 5, 1, 1, 5, 1, 5, 5, 5, 5, 5, 1, 5, 5, 5, 1, 5, 1, 5, 1, 5, 5, 1, 5, 5, 7, 7, 7, 5, 5, 1, 5, 1, 1, 1, 5, 5, 5, 5, 5, 5],
+  [5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 7, 7, 7, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5],
+]
+groups = { wall = [0, 5, 6, 9, 10, 11, 12, 13, 14, 15, 17, 18, 19, 24, 25, 26, 28, 29], water = [7, 27] }
+
+[[entity.component]]
+type = "Script"
+name = "QuestPlace"
+fields = { Entrance = "Start", Tune = "village" }
+
+[[entity]]
+id = "7v3keh"
+name = "Start"
+parent = "qtjg7k"
+position = [216.0, 152.0]
+
+[[entity]]
+id = "cjrs98"
+name = "Home"
+parent = "qtjg7k"
+position = [216.0, 136.0]
+
+[[entity]]
+id = "avu86u"
+name = "From cave"
+parent = "qtjg7k"
+position = [576.0, 88.0]
+
+[[entity]]
+id = "gtt3mr"
+name = "Exit"
+parent = "qtjg7k"
+position = [576.0, 56.0]
+
+[[entity.component]]
+type = "Script"
+name = "QuestExit"
+fields = { Entrance = "From village", Reach = [16.0, 8.0], Scene = "cave" }
+
+[[entity]]
+id = "zduz8t"
+name = "Thing"
+parent = "qtjg7k"
+position = [232.0, 200.0]
+
+[[entity.component]]
+type = "Sprite"
+image = "assets/things.png"
+frameSize = [16.0, 16.0]
+first = 1
+frame = 0
+frames = 0
+rate = 0.0
+once = false
+
+[[entity.component]]
+type = "Script"
+name = "QuestPerson"
+fields = { Name = "Well" }
+
+[[entity]]
+id = "9rgbnf"
+name = "Person"
+parent = "qtjg7k"
+position = [248.0, 184.0]
+
+[[entity.component]]
+type = "Sprite"
+image = "assets/people.png"
+frameSize = [16.0, 16.0]
+first = 0
+frame = 0
+frames = 2
+rate = 1.5
+once = false
+
+[[entity.component]]
+type = "Script"
+name = "QuestPerson"
+fields = { Name = "Runa" }
+
+[[entity]]
+id = "w8vhej"
+name = "Person"
+parent = "qtjg7k"
+position = [120.0, 280.0]
+
+[[entity.component]]
+type = "Sprite"
+image = "assets/people.png"
+frameSize = [16.0, 16.0]
+first = 4
+frame = 0
+frames = 2
+rate = 1.5
+once = false
+
+[[entity.component]]
+type = "Script"
+name = "QuestPerson"
+fields = { Name = "Tor" }
+
+[[entity]]
+id = "sqmc6q"
+name = "Person"
+parent = "qtjg7k"
+position = [312.0, 312.0]
+
+[[entity.component]]
+type = "Sprite"
+image = "assets/people.png"
+frameSize = [16.0, 16.0]
+first = 6
+frame = 0
+frames = 2
+rate = 1.5
+once = false
+
+[[entity.component]]
+type = "Script"
+name = "QuestPerson"
+fields = { Name = "Liv" }
+
+[[entity]]
+id = "w7acek"
+name = "Person"
+parent = "qtjg7k"
+position = [200.0, 232.0]
+
+[[entity.component]]
+type = "Sprite"
+image = "assets/people.png"
+frameSize = [16.0, 16.0]
+first = 8
+frame = 0
+frames = 2
+rate = 1.5
+once = false
+
+[[entity.component]]
+type = "Script"
+name = "QuestPerson"
+fields = { Name = "Pip" }
+
+[[entity]]
+id = "5qpvww"
+name = "Person"
+parent = "qtjg7k"
+position = [424.0, 200.0]
+
+[[entity.component]]
+type = "Sprite"
+image = "assets/people.png"
+frameSize = [16.0, 16.0]
+first = 2
+frame = 0
+frames = 2
+rate = 1.5
+once = false
+
+[[entity.component]]
+type = "Script"
+name = "QuestPerson"
+fields = { Name = "Odd" }
+
+[[entity.component]]
+type = "Script"
+name = "QuestPresence"
+fields = { Until = "asked" }
+
+[[entity]]
+id = "ryucyn"
+name = "Thing"
+parent = "qtjg7k"
+position = [424.0, 216.0]
+
+[[entity.component]]
+type = "Sprite"
+image = "assets/things.png"
+frameSize = [16.0, 16.0]
+first = 5
+frame = 0
+frames = 0
+rate = 0.0
+once = false
+
+[[entity.component]]
+type = "Script"
+name = "QuestPerson"
+fields = { Name = "Barrier" }
+
+[[entity.component]]
+type = "Script"
+name = "QuestPresence"
+fields = { Until = "asked" }
+
+[[entity]]
+id = "aejv6k"
+name = "Person"
+parent = "qtjg7k"
+position = [424.0, 184.0]
+
+[[entity.component]]
+type = "Sprite"
+image = "assets/people.png"
+frameSize = [16.0, 16.0]
+first = 2
+frame = 0
+frames = 2
+rate = 1.5
+once = false
+
+[[entity.component]]
+type = "Script"
+name = "QuestPerson"
+fields = { Name = "Odd" }
+
+[[entity.component]]
+type = "Script"
+name = "QuestPresence"
+fields = { After = "asked" }
+
+[[entity]]
+id = "g6w876"
+name = "Thing"
+parent = "qtjg7k"
+position = [296.0, 184.0]
+
+[[entity.component]]
+type = "Sprite"
+image = "assets/things.png"
+frameSize = [16.0, 16.0]
+first = 0
+frame = 0
+frames = 0
+rate = 0.0
+once = false
+
+[[entity.component]]
+type = "Script"
+name = "QuestPerson"
+fields = { Name = "Sign" }
+
+[[entity]]
+id = "uaw569"
+name = "Chest"
+parent = "qtjg7k"
+position = [344.0, 392.0]
+
+[[entity.component]]
+type = "Sprite"
+image = "assets/chest.png"
+frameSize = [16.0, 16.0]
+first = 0
+frame = 0
+frames = 0
+rate = 0.0
+once = false
+
+[[entity.component]]
+type = "Script"
+name = "QuestChest"
+fields = { Coins = 5, Items = ["Potion"] }
