@@ -2,7 +2,7 @@
 
 **Now:** milestone 5 is done. The last part was [plan 008](plans/008-projects-scenes-and-logs.md).
 
-**Next:** editing scenes visually, proposed as plan 009, starting with a prototype. See below. Then milestone 6, genre features, which needs a plan first. Switching scenes from a script and creating entities while playing come early there, because most other features need them.
+**Next:** editing scenes visually, see [plan 009](plans/009-visual-editing.md) and below. It starts with a prototype. Then milestone 6, genre features, which needs a plan first. Switching scenes from a script and creating entities while playing come early there, because most other features need them.
 
 ## Wanted: editing scenes visually
 
