@@ -1,6 +1,6 @@
 # Status
 
-**Now:** projects, scenes and logs in the editor, the last part of milestone 5, are built and wait for the owner's review. See [plan 008](plans/008-projects-scenes-and-logs.md).
+**Now:** milestone 5 is done. The last part was [plan 008](plans/008-projects-scenes-and-logs.md).
 
 **Next:** editing scenes visually, proposed as plan 009, starting with a prototype. See below. Then milestone 6, genre features, which needs a plan first. Switching scenes from a script and creating entities while playing come early there, because most other features need them.
 
@@ -21,7 +21,7 @@ The owner wants to see the scene inside the editor's window, click an entity to 
 - [x] 2. Scene core
 - [x] 3. Editor spike
 - [x] 4. Full change loop
-- [ ] 5. Usable editor
+- [x] 5. Usable editor
 - [ ] 6. Genre features
 - [ ] 7. Proof game
 - [ ] 8. Release builds

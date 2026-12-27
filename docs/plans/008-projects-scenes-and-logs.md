@@ -40,7 +40,7 @@ Creating a new game from a template, renaming or deleting scenes, opening code i
 
 ## Outcome
 
-Built 2026-12-27, waiting for the owner's review.
+Built 2026-12-27. The owner: "the testing went fine".
 
 - The windowless game does not even register as an app with macOS. The slow session test takes about 8 s, as before.
 - If the game cannot load a scene, any edit now makes it load the whole scene again. Before, it refused the edits that would have repaired it.
