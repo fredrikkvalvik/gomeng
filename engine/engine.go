@@ -4,6 +4,7 @@ package engine
 import (
 	"errors"
 	"image"
+	"image/color"
 	"log/slog"
 	"path/filepath"
 
@@ -18,10 +19,13 @@ import (
 // Config describes a game.
 type Config struct {
 	Title         string
-	Width, Height int
-	Scripts       *script.Host // from the game's scripts package
-	Scene         string       // path of the scene file to start with
-	Global        string       // path of a scene that stays when others come and go, if the game has one
+	Width, Height int // of the game's screen, in its own pixels
+	// PixelArt draws the game in exactly Width by Height pixels, and enlarges
+	// that by a whole number to fill the window.
+	PixelArt bool
+	Scripts  *script.Host // from the game's scripts package
+	Scene    string       // path of the scene file to start with
+	Global   string       // path of a scene that stays when others come and go, if the game has one
 }
 
 // Run runs the game until its window is closed. Games must run
@@ -35,7 +39,8 @@ func Run(cfg Config) error {
 		return err
 	}
 	ebiten.SetWindowTitle(cfg.Title)
-	ebiten.SetWindowSize(cfg.Width, cfg.Height)
+	ebiten.SetWindowSize(g.windowSize(image.Pt(ebiten.Monitor().Size())))
+	ebiten.SetWindowResizingMode(ebiten.WindowResizingModeEnabled)
 	switch {
 	case !g.editor.Connected():
 		return ebiten.RunGame(g)
@@ -60,6 +65,7 @@ type game struct {
 	pointer   pointer
 	textless  map[string]bool // IDs of entities without a Text that scripts have tried to set
 	window    image.Point     // the size of what Draw draws on, in pixels; zero without a window
+	canvas    *ebiten.Image   // the screen of a PixelArt game before it is enlarged; nil until it is drawn
 }
 
 func newGame(cfg Config) (*game, error) {
@@ -67,7 +73,7 @@ func newGame(cfg Config) (*game, error) {
 	if err != nil {
 		return nil, err
 	}
-	g := &game{config: cfg, scripts: scripts, images: images{}, fonts: fonts{}, textless: map[string]bool{}, templates: map[string]*scene.Template{}}
+	g := &game{config: cfg, scripts: scripts, images: images{}, fonts: newFonts(cfg.PixelArt), textless: map[string]bool{}, templates: map[string]*scene.Template{}}
 	if g.current, err = g.openWorld(cfg.Scene); err != nil {
 		return nil, err
 	}
@@ -110,18 +116,47 @@ func (g *game) Update() error {
 // Draw draws the game as large as fits in the window, with black around it if
 // the shape differs.
 func (g *game) Draw(window *ebiten.Image) {
-	shown := g.shownIn(window.Bounds().Size())
-	target := window.SubImage(shown).(*ebiten.Image) // so that nothing sticks out
+	g.render(window, g.shownIn(window.Bounds().Size()))
+}
+
+// render draws the game's screen in a part of target.
+func (g *game) render(target *ebiten.Image, part image.Rectangle) {
 	view := scene.Matrix{
-		A: float64(shown.Dx()) / float64(g.config.Width), X: float64(shown.Min.X),
-		D: float64(shown.Dy()) / float64(g.config.Height), Y: float64(shown.Min.Y),
+		A: float64(part.Dx()) / float64(g.config.Width), X: float64(part.Min.X),
+		D: float64(part.Dy()) / float64(g.config.Height), Y: float64(part.Min.Y),
 	}
-	g.drawScene(target, view)
+	if !g.config.PixelArt {
+		g.drawScene(target.SubImage(part).(*ebiten.Image), view) // so that nothing sticks out
+		return
+	}
+	if g.canvas == nil {
+		g.canvas = ebiten.NewImage(g.config.Width, g.config.Height)
+	}
+	g.canvas.Fill(color.Black)
+	g.drawScene(g.canvas, scene.NewTransform().Matrix())
+	target.DrawImage(g.canvas, &ebiten.DrawImageOptions{GeoM: geoM(view)})
+}
+
+// maxWindow is how much of the display a new window of a PixelArt game takes at
+// most, in each direction.
+const maxWindow = 0.75
+
+// windowSize returns how large the window begins on a display of a size.
+// PixelArt games are small, so they are enlarged.
+func (g *game) windowSize(display image.Point) (width, height int) {
+	size := g.screen()
+	if g.config.PixelArt {
+		space := image.Pt(int(float64(display.X)*maxWindow), int(float64(display.Y)*maxWindow))
+		if larger := fit(size, space, true); larger.X > size.X {
+			size = larger
+		}
+	}
+	return size.X, size.Y
 }
 
 // shownIn returns where the game's screen is in a window of a size.
 func (g *game) shownIn(window image.Point) image.Rectangle {
-	size := fit(g.screen(), window)
+	size := fit(g.screen(), window, g.config.PixelArt)
 	return image.Rectangle{Max: size}.Add(window.Sub(size).Div(2))
 }
 

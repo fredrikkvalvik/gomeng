@@ -14,20 +14,73 @@ import (
 	"golang.org/x/image/font/gofont/goregular"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/pixelfont"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 )
 
-const (
-	// lineSpacing is the distance between two lines, for a size of 1.
-	lineSpacing = 1.25
-	// largestFace is the largest size in which letters are drawn. Larger ones are
-	// stretched, because every size takes memory.
-	largestFace = 400
-)
+// lineSpacing is the distance between two lines, for a size of 1.
+const lineSpacing = 1.25
+
+// typeface is a font, which draws letters in the size that suits it.
+type typeface interface {
+	// letters returns what to draw a text of a size with, if it ends up stretched
+	// by some factor. own is how large those letters are, and size how large they
+	// must become before they are stretched.
+	letters(wanted, stretch float64) (face text.Face, own, size float64)
+}
+
+// smoothFont is from a TTF or OTF file.
+type smoothFont struct{ source *text.GoTextFaceSource }
+
+// largestFace is the largest size in which letters are drawn. Larger ones are
+// stretched, because every size takes memory.
+const largestFace = 400
+
+func (f smoothFont) letters(wanted, stretch float64) (face text.Face, own, size float64) {
+	// Letters are only sharp if they are drawn in the size they end up with.
+	own = min(max(math.Round(wanted*stretch), 1), largestFace)
+	return &text.GoTextFace{Source: f.source, Size: own}, own, wanted
+}
+
+// pixelFont has letters in a few sizes, which are enlarged by whole numbers.
+type pixelFont []pixelLetters
+
+type pixelLetters struct {
+	face text.Face
+	size float64
+}
+
+func newPixelFont() (pixelFont, error) {
+	var f pixelFont
+	for _, load := range []func() (*pixelfont.Face, error){pixelfont.Small, pixelfont.Large} {
+		face, err := load()
+		if err != nil {
+			return nil, err
+		}
+		f = append(f, pixelLetters{text.NewGoXFace(face), float64(face.Height())})
+	}
+	return f, nil
+}
+
+func (f pixelFont) letters(wanted, _ float64) (face text.Face, own, size float64) {
+	best := math.Inf(1)
+	for _, l := range f {
+		enlarged := l.size * max(math.Round(wanted/l.size), 1)
+		if off := math.Abs(enlarged - wanted); off < best {
+			best, face, own, size = off, l.face, l.size, enlarged
+		}
+	}
+	return face, own, size
+}
 
 // fonts holds the fonts of a game by path, each loaded once. The engine's own
 // has an empty path.
-type fonts map[string]*text.GoTextFaceSource
+type fonts struct {
+	pixelArt bool
+	loaded   map[string]typeface
+}
+
+func newFonts(pixelArt bool) fonts { return fonts{pixelArt: pixelArt, loaded: map[string]typeface{}} }
 
 // check loads what a text needs, and says what is wrong with it.
 func (f fonts) check(t *scene.Text) error {
@@ -45,7 +98,15 @@ func (f fonts) check(t *scene.Text) error {
 
 // load makes sure the font at path is there.
 func (f fonts) load(path string) error {
-	if _, ok := f[path]; ok {
+	if _, ok := f.loaded[path]; ok {
+		return nil
+	}
+	if path == "" && f.pixelArt {
+		own, err := newPixelFont()
+		if err != nil {
+			return err
+		}
+		f.loaded[path] = own
 		return nil
 	}
 	data := goregular.TTF
@@ -59,32 +120,35 @@ func (f fonts) load(path string) error {
 	if err != nil {
 		return fmt.Errorf("load font %s: %w", path, err)
 	}
-	f[path] = source
+	f.loaded[path] = smoothFont{source}
 	return nil
 }
 
 // visual returns how a text looks, or nil if there is nothing to see.
 func (f fonts) visual(t *scene.Text) visual {
-	source := f[t.Font]
+	font := f.loaded[t.Font]
 	ink, colorErr := parseColor(t.Color)
 	align, alignErr := parseAlign(t.Align)
-	if source == nil || t.Text == "" || colorErr != nil || alignErr != nil {
+	if font == nil || t.Text == "" || colorErr != nil || alignErr != nil {
 		return nil
 	}
-	return textVisual{text: t.Text, source: source, size: t.Size, color: ink, align: align}
+	return textVisual{text: t.Text, font: font, size: t.Size, color: ink, align: align, pixelArt: f.pixelArt}
 }
 
 // textVisual is one or more lines of text.
 type textVisual struct {
-	text   string
-	source *text.GoTextFaceSource
-	size   float64
-	color  color.Color
-	align  text.Align
+	text     string
+	font     typeface
+	size     float64
+	color    color.Color
+	align    text.Align
+	pixelArt bool
 }
 
 func (v textVisual) area() scene.Rect {
-	width, height := text.Measure(v.text, &text.GoTextFace{Source: v.source, Size: v.size}, v.size*lineSpacing)
+	face, own, size := v.font.letters(v.size, 1)
+	width, height := text.Measure(v.text, face, math.Round(own*lineSpacing))
+	width, height = width*size/own, height*size/own
 	area := around(api.Vec2{X: width, Y: height})
 	switch v.align {
 	case text.AlignStart:
@@ -96,18 +160,25 @@ func (v textVisual) area() scene.Rect {
 }
 
 func (v textVisual) draw(target *ebiten.Image, place ebiten.GeoM) {
-	// Letters are only sharp if they are drawn in the size they end up with.
 	stretch := math.Sqrt(math.Abs(place.Element(0, 0)*place.Element(1, 1) - place.Element(0, 1)*place.Element(1, 0)))
-	size := min(max(math.Round(v.size*stretch), 1), largestFace)
+	face, own, size := v.font.letters(v.size, stretch)
 	var op text.DrawOptions
-	op.PrimaryAlign = v.align
-	op.LineSpacing = size * lineSpacing
-	op.Filter = ebiten.FilterLinear
+	op.PrimaryAlign = text.AlignStart
+	op.LineSpacing = math.Round(own * lineSpacing)
 	op.ColorScale.ScaleWithColor(v.color)
-	op.GeoM.Scale(v.size/size, v.size/size)
-	op.GeoM.Translate(0, v.area().Min.Y)
+	op.GeoM.Scale(size/own, size/own)
+	corner := v.area().Min
+	if v.align == text.AlignCenter || v.align == text.AlignEnd {
+		op.PrimaryAlign, corner.X = v.align, 0
+	}
+	op.GeoM.Translate(corner.X, corner.Y)
 	op.GeoM.Concat(place)
-	text.Draw(target, v.text, &text.GoTextFace{Source: v.source, Size: size}, &op)
+	if v.pixelArt {
+		snap(&op.GeoM)
+	} else {
+		op.Filter = ebiten.FilterLinear
+	}
+	text.Draw(target, v.text, face, &op)
 }
 
 func parseAlign(name string) (text.Align, error) {

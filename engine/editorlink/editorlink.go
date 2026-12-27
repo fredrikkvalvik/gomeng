@@ -42,6 +42,7 @@ type Link interface {
 type Picture struct {
 	Size   image.Point         // in pixels
 	Screen image.Point         // the size of the game's screen, in the game's own pixels
+	Whole  bool                // it is enlarged by whole numbers only
 	Read   func(pixels []byte) // gets the pixels, as RGBA
 }
 

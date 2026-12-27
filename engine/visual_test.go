@@ -92,7 +92,7 @@ func TestCamera(t *testing.T) {
 }
 
 func TestText(t *testing.T) {
-	f := fonts{}
+	f := newFonts(false)
 	words := &scene.Text{Text: "Hello", Size: 20, Color: "#ffcc0080", Align: scene.AlignLeft}
 	require.NoError(t, f.check(words))
 	left := f.visual(words).area()
@@ -122,4 +122,38 @@ func TestTheScreenFitsInTheWindow(t *testing.T) {
 	g := &game{config: Config{Width: 640, Height: 480}}
 	assert.Equal(t, image.Rect(0, 0, 1280, 960), g.shownIn(image.Pt(1280, 960)))
 	assert.Equal(t, image.Rect(320, 0, 1600, 960), g.shownIn(image.Pt(1920, 960)))
+}
+
+func TestPixelArtIsEnlargedByWholeNumbers(t *testing.T) {
+	g := &game{config: Config{Width: 320, Height: 180, PixelArt: true}}
+	assert.Equal(t, image.Rect(0, 0, 1920, 1080), g.shownIn(image.Pt(1920, 1080)))
+	assert.Equal(t, image.Rect(70, 40, 1350, 760), g.shownIn(image.Pt(1420, 800)), "4 times, not 4.4")
+	assert.Equal(t, image.Pt(160, 90), g.shownIn(image.Pt(160, 100)).Size(), "too small a window still shows all of it")
+
+	size := func(display image.Point) image.Point { return image.Pt(g.windowSize(display)) }
+	assert.Equal(t, image.Pt(1280, 720), size(image.Pt(1728, 1117)))
+	assert.Equal(t, image.Pt(320, 180), size(image.Pt(400, 200)))
+	g.config.PixelArt = false
+	assert.Equal(t, image.Pt(320, 180), size(image.Pt(1728, 1117)))
+}
+
+func TestPixelFont(t *testing.T) {
+	f := newFonts(true)
+	words := &scene.Text{Text: "Gold", Color: "#ffffff", Align: scene.AlignLeft}
+	for size, want := range map[float64]api.Vec2{
+		8: {X: 20, Y: 8}, 10: {X: 24, Y: 10}, 7: {X: 20, Y: 8}, 16: {X: 40, Y: 16}, 24: {X: 60, Y: 24}, 2: {X: 20, Y: 8},
+	} {
+		words.Size = size
+		require.NoError(t, f.check(words))
+		area := f.visual(words).area()
+		assert.Equal(t, want, api.Vec2{X: area.Max.X - area.Min.X, Y: area.Max.Y - area.Min.Y}, "size %v", size)
+	}
+}
+
+func TestSnap(t *testing.T) {
+	var g ebiten.GeoM
+	g.Translate(10.5, -3.4)
+	snap(&g)
+	assert.Equal(t, 11.0, g.Element(0, 2))
+	assert.Equal(t, -3.0, g.Element(1, 2))
 }

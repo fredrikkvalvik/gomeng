@@ -8,7 +8,6 @@ import (
 	"github.com/hajimehoshi/ebiten/v2"
 
 	"github.com/fredrikkvalvik/gomeng/engine/editorlink"
-	"github.com/fredrikkvalvik/gomeng/engine/scene"
 )
 
 func (w *editedGame) Draw(screen *ebiten.Image) {
@@ -25,7 +24,7 @@ func (w *editedGame) sendPicture() {
 		return
 	}
 	screen := w.screen()
-	size := fit(screen, space)
+	size := fit(screen, space, w.config.PixelArt)
 	if w.picture == nil || w.picture.Bounds().Size() != size {
 		if w.picture != nil {
 			w.picture.Deallocate()
@@ -33,13 +32,18 @@ func (w *editedGame) sendPicture() {
 		w.picture = ebiten.NewImageWithOptions(image.Rectangle{Max: size}, &ebiten.NewImageOptions{Unmanaged: true})
 	}
 	w.picture.Fill(color.Black)
-	w.drawScene(w.picture, scene.Matrix{A: float64(size.X) / float64(screen.X), D: float64(size.Y) / float64(screen.Y)})
-	w.editor.SendPicture(editorlink.Picture{Size: size, Screen: screen, Read: w.picture.ReadPixels})
+	w.render(w.picture, image.Rectangle{Max: size})
+	w.editor.SendPicture(editorlink.Picture{Size: size, Screen: screen, Whole: w.config.PixelArt, Read: w.picture.ReadPixels})
 }
 
-// fit returns the largest size with the shape of screen that fits in space.
-func fit(screen, space image.Point) image.Point {
+// fit returns the largest size with the shape of screen that fits in space. If
+// whole is set, that is a whole number of times the screen, unless not even one
+// fits.
+func fit(screen, space image.Point, whole bool) image.Point {
 	scale := min(float64(space.X)/float64(screen.X), float64(space.Y)/float64(screen.Y))
+	if whole && scale > 1 {
+		scale = math.Floor(scale)
+	}
 	side := func(length int) int { return max(1, int(math.Round(float64(length)*scale))) }
 	return image.Pt(side(screen.X), side(screen.Y))
 }

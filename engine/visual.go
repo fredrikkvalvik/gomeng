@@ -2,6 +2,7 @@ package engine
 
 import (
 	"cmp"
+	"math"
 	"slices"
 
 	"github.com/hajimehoshi/ebiten/v2"
@@ -25,7 +26,7 @@ func (g *game) visualOf(c *scene.Component) visual {
 	switch data := c.Data.(type) {
 	case *scene.Sprite:
 		if img := g.images[data.Image]; img != nil {
-			return spriteVisual{img}
+			return spriteVisual{img, g.config.PixelArt}
 		}
 	case *scene.Text:
 		if v := g.fonts.visual(data); v != nil {
@@ -36,7 +37,10 @@ func (g *game) visualOf(c *scene.Component) visual {
 }
 
 // spriteVisual is an image centred on the entity.
-type spriteVisual struct{ image *ebiten.Image }
+type spriteVisual struct {
+	image    *ebiten.Image
+	pixelArt bool
+}
 
 func (v spriteVisual) area() scene.Rect {
 	size := v.image.Bounds().Size()
@@ -48,6 +52,9 @@ func (v spriteVisual) draw(target *ebiten.Image, place ebiten.GeoM) {
 	corner := v.area().Min
 	op.GeoM.Translate(corner.X, corner.Y)
 	op.GeoM.Concat(place)
+	if v.pixelArt {
+		snap(&op.GeoM)
+	}
 	target.DrawImage(v.image, &op)
 }
 
@@ -167,6 +174,13 @@ func (g *game) Areas(e *scene.Entity) (areas []scene.Rect) {
 func around(size api.Vec2) scene.Rect {
 	half := api.Vec2{X: size.X / 2, Y: size.Y / 2}
 	return scene.Rect{Min: api.Vec2{X: -half.X, Y: -half.Y}, Max: half}
+}
+
+// snap moves what is drawn to a whole pixel, so that its own pixels fall on
+// those of the target.
+func snap(g *ebiten.GeoM) {
+	x, y := g.Element(0, 2), g.Element(1, 2)
+	g.Translate(math.Floor(x+0.5)-x, math.Floor(y+0.5)-y)
 }
 
 func geoM(m scene.Matrix) ebiten.GeoM {

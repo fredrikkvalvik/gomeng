@@ -162,6 +162,11 @@ func TestPlace(t *testing.T) {
 	x, y := shown.fromScreen(api.Vec2{X: 100, Y: 20})
 	assert.Equal(t, api.Vec2{X: 100, Y: 20}, shown.toScreen(x, y))
 
+	// Pixel art leaves space around it, also while pictures are smaller than the
+	// panel because things move.
+	small := &protocol.Picture{Size: image.Pt(640, 360), Screen: image.Pt(320, 180), Whole: true}
+	assert.Equal(t, fluidui.Rect{X: 20, Y: 10, W: 480, H: 270}, place(small, 520, 290, 2).bounds, "3 times on 2 pixels a point")
+
 	// A picture from before the panel became smaller is made to fit.
 	assert.Equal(t, 200.0, place(picture, 200, 300, 2).bounds.W)
 	assert.Zero(t, place(nil, 401, 300, 2))

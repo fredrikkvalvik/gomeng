@@ -147,7 +147,9 @@ func place(picture *protocol.Picture, width, height, density float64) placedPict
 	}
 	w, h := float64(picture.Size.X), float64(picture.Size.Y)
 	fit := min(width/w, height/h)
-	if math.Abs(fit*density-1) < 0.02 {
+	if times := math.Floor(fit * w * density / float64(picture.Screen.X)); picture.Whole && times >= 1 {
+		fit = times * float64(picture.Screen.X) / w / density
+	} else if math.Abs(fit*density-1) < 0.02 {
 		fit = 1 / density // made for this size, so every pixel stays sharp
 	}
 	whole := func(at float64) float64 { return math.Round(at*density) / density }

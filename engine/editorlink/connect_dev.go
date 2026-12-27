@@ -255,7 +255,7 @@ func smaller(space image.Point) image.Point {
 }
 
 func (e *editor) SendPicture(p Picture) {
-	message := protocol.Picture{Size: p.Size, Screen: p.Screen}
+	message := protocol.Picture{Size: p.Size, Screen: p.Screen, Whole: p.Whole}
 	if selected := e.game.Entity(e.selected); selected != nil {
 		message.Selected = protocol.PlacementOf(selected, e.game.View(selected), e.game.Areas(selected))
 	}
