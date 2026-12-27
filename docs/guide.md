@@ -2,7 +2,7 @@
 
 Gomeng is a small engine for making 2D games in Go, with a visual editor. You write a game's behaviour as short Go scripts, place things in a scene, and watch the game change as you edit it.
 
-It is a hobby project at an early stage. Today it can show images, bring them to life with scripts, react to the mouse, go from scene to scene, and change while it runs. Sound, ready-made buttons and keyboard input are still to come.
+It is a hobby project at an early stage. Today it can show images, bring them to life with scripts, react to the mouse, show menus and windows, go from scene to scene, and change while it runs. Sound and keyboard input are still to come.
 
 This guide explains the ideas first, then walks you through adding something to a game, and ends with how it works inside. You need to know a little Go.
 
@@ -43,7 +43,7 @@ The example game in `examples/mover` has these parts:
 
 | File or folder | What is in it |
 |---|---|
-| `main.go` | The window's title and size, and which scene to start with |
+| `main.go` | The game's title and size, and which scene to start with |
 | `scenes/` | The scenes |
 | `scripts/` | The scripts, one per file |
 | `assets/` | Images, as PNG files |
@@ -187,7 +187,7 @@ ctx.Destroy(ctx.ID())
 
 Every entity has an **ID**, a short text that never changes. `Spawn` returns the ID of the copy. The copy can also move along with another entity: `ctx.SpawnUnder` takes the ID of its parent first.
 
-With an ID, `ctx.Entity` gives you the entity itself, so that you can read or change its position, rotation, scale, layer and text. `ctx.Find` looks for one by its name, and `ctx.Child` does so among those that move with an entity. Both also say if they found anything, because an enemy can be gone from one moment to the next:
+With an ID, `ctx.Entity` gives you the entity itself, so that you can read or change its position, rotation, scale, layer and text, or hide it. `ctx.Find` looks for one by its name, and `ctx.Child` does so among those that move with an entity. Both also say if they found anything, because an enemy can be gone from one moment to the next:
 
 ```go
 target, ok := ctx.Entity(s.Target)
@@ -270,17 +270,19 @@ The global scene of this game has one entity, with the script `Bank`. It listens
 
 ## Text, the camera and the mouse
 
-The example `examples/cards` is a hand of cards. Open it and press **Play**:
+The example `examples/cards` is a hand of cards. Open it, press **Play**, and then the **Play** button in the game:
 
 ```sh
 mise run editor cards
 ```
 
-Point at a card, and it rises. Drag it onto a field to play it, which costs the energy in its corner. Drag the map to look around. **End turn** gives you new cards.
+Point at a card, and it rises. Drag it onto a field to play it, which costs the energy in its corner. Drag the map to look around. **End turn** lets you choose a new card, and gives you a new hand.
+
+The entities of this chapter are in the scene `main.toml`. The editor opens with `menu.toml`, so choose the other one with the button above the list.
 
 ### Showing text
 
-A `Text` component shows words. Its `Size` is in pixels, and its `Color` is written as on web pages: `#ff0000` is red. `Align` is `left`, `center` or `right`, and says which part of the text is at the entity's position. To use a font of your own, put the TTF file in `assets` and its path in `Font`.
+A `Text` component shows words. Its `Size` is in pixels, and its `Color` is written as on web pages: `#ff0000` is red. `Align` is `left`, `center` or `right`, and says which part of the text is at the entity's position. If you set a `Width`, longer lines wrap onto the next. To use a font of your own, put the TTF file in `assets` and its path in `Font`.
 
 A script changes the text of its entity with `SetText`:
 
@@ -360,10 +362,97 @@ func (c *Clicks) Click(ctx script.Context, clicked script.Clicked) {
 
 Then, in the editor:
 
-1. Press **Stop** if the game is playing, and add an entity. Call it `Counter`, and set its `Layer` to 10, so that it is above the map.
+1. Press **Stop** if the game is playing, make sure that `main.toml` is open, and add an entity. Call it `Counter`, and set its `Layer` to 10, so that it is above the map.
 2. Add the components **Text**, **Area**, **Fixed** and **Script: Clicks**. Set the `Text` to `Click me`.
-3. Set its `Position` to 320 and 30.
+3. Set its `Position` to 160 and 40.
 4. Press **Play**, and click the text in the game's window.
+
+## Pixel art
+
+Games in pixel art are drawn in a small size, such as 320 by 180 pixels, and then enlarged. `cards` is one of them. This is in its `main.go`:
+
+```go
+Width:    320,
+Height:   180,
+PixelArt: true,
+```
+
+With `PixelArt`, the engine enlarges the game by a whole number: 4 times in a window of 1280 by 720. Every pixel of your art then has the same size, also in text and in images that are turned. If the window has another shape, the rest of it is black.
+
+Texts use a pixel font that comes with the engine. It has letters of 8 and 10 pixels, so those are the best sizes, and so are 16, 20, 24 and so on. Other sizes are rounded to one of these.
+
+A width of 320 and a height of 180 fit most screens exactly. So do 640 and 360, which leave more room.
+
+## Menus and windows
+
+The first thing `cards` shows is a menu. Open `menu.toml` in the editor to see what it is made of: ordinary entities, with a few components that are made for this.
+
+### Buttons
+
+A `Button` changes its look when the pointer is on it and when it is held down. Add a `Text` to the same entity to write something on it.
+
+When the player clicks a button, the engine sends the message `Pressed`, with the button's name. If no script on the button handles it, it goes to the button's parent, and so on upwards. One script on the menu can therefore handle all of its buttons:
+
+```go
+func (p *PauseMenu) Press(ctx script.Context, pressed script.Pressed) {
+	switch pressed.Button {
+	case "Resume":
+		ctx.SetHidden(true)
+	case "Main menu":
+		ctx.SwitchScene("menu")
+	}
+}
+```
+
+A button with `Disabled` switched on looks faint and cannot be pressed. Scripts switch it with `SetDisabled`.
+
+### Placing things
+
+A `Stack` places the children of its entity in a column or a row, with a `Gap` between them. Add a child, and the others make room.
+
+An `Anchor` keeps an entity at a side of its parent, such as `top right` or `center`. An entity without a parent is placed on the screen, and stays there when the camera moves. `Offset` moves it from there.
+
+You cannot drag what these two place. To change the order in a stack, drag the entities in the list.
+
+### Panels and windows
+
+A `Panel` is the background of a menu or a window. If it has a `Size` of 0 and 0, and there is a `Stack` on the same entity, it is as large as the stack.
+
+Its `Image` can be tiny: `assets/panel.png` in `cards` is 12 by 12 pixels. Only the middle is stretched to the size of the panel. The outer pixels, as many as `Edge` says, keep their size, so borders and corners stay sharp. Buttons work the same way.
+
+While a window is open, nothing behind it should react. In `main.toml`, look at **Pause menu**: it is a panel as large as the screen, in a colour you can see through, with an `Area` that takes all clicks. The window itself is its child.
+
+It is **hidden** until it is needed. Every entity has the switch `Hidden`, below its position. It hides the children too, but their scripts keep running, so that the window can wait for the message that opens it:
+
+```go
+func (p *PauseMenu) Open(ctx script.Context, asked PauseAsked) { ctx.SetHidden(false) }
+```
+
+To work on a hidden window in the editor, switch `Hidden` off for a while.
+
+### One look for everything
+
+None of the buttons in `cards` say what they look like. That comes from a `Theme`, a component with the images for panels and buttons, and the font, size and colour of text. It counts for its entity and everything below it. A theme in the global scene, as here, counts for the whole game.
+
+What a button, panel or text says about itself comes before the theme. The three cards you can choose from after a turn are buttons with an image of their own.
+
+### Try it: one more button
+
+1. Open `menu.toml`, and select **How to play** in the list.
+2. Press Cmd+D to make a copy. The menu grows to fit it.
+3. Set the `Name` of the copy to `Credits`, and its `Text` to `Credits`.
+4. In `examples/cards/scripts/mainmenu.go`, add a case to `Press`:
+
+```go
+case "Credits":
+	if title, ok := ctx.Child("Title"); ok {
+		title.SetText("Made by me")
+	}
+```
+
+5. Save both, press **Play**, and click your button in the game's window.
+
+To give all buttons another look, open `global.toml`, select **Look**, and set `ButtonImage` to `assets/panel.png`. Save it, and go back to `menu.toml`.
 
 ## The components
 
@@ -375,6 +464,11 @@ Then, in the editor:
 | `Area` | Makes the entity react to the mouse |
 | `Camera` | Makes the screen centre on the entity |
 | `Fixed` | Keeps the entity in its place on the screen when the camera moves |
+| `Button` | Can be pressed, and tells a script |
+| `Panel` | Draws a frame of any size |
+| `Stack` | Places the children in a row or a column |
+| `Anchor` | Keeps the entity at a side of the screen or of its parent |
+| `Theme` | Says how the panels, buttons and texts below it look |
 
 ## Working in the editor
 
@@ -392,7 +486,8 @@ Shortcuts are written for a Mac. On other systems, use Ctrl where it says Cmd.
 - Drag an entity onto another to make that its parent, or between two others to move it there. It stays where it is on the screen.
 - Entities further down the list are drawn on top of those above, unless their `Layer` is lower.
 - Deleting, duplicating and moving an entity include its children.
-- Dimmed entities are not in the scene you are editing. They are grouped by the scene they belong to, or under **Made by scripts**. You can look at their values, but not change them.
+- Hidden entities are dimmed.
+- So are entities that are not in the scene you are editing. They are grouped by the scene they belong to, or under **Made by scripts**. You can look at their values, but not change them.
 
 **The scene**
 
@@ -474,7 +569,7 @@ Both take the name of an example, as in `mise run dev waves`.
 |---|---|
 | `mover` | One square that flies in a circle. The place to start. |
 | `waves` | A small game: templates, messages and going from scene to scene |
-| `cards` | A hand of cards: text, a camera, and clicking and dragging |
+| `cards` | A hand of cards in pixel art: text, a camera, dragging, menus and windows |
 | `family` | Entities with parents, each moving in its own circle. Drag the parent, and the others follow. |
 | `crowd` | A thousand entities with a script each. Change `Count` on **Crowd** to try more. |
 

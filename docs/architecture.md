@@ -9,12 +9,13 @@ How the code works now. The reasons are in [decisions.md](decisions.md).
 | `engine/api` | Types that cross between engine and scripts | standard library |
 | `engine/value` | Converts Go data to and from `api.Value` | `api` |
 | `engine/script` | What scripts import; also `Host`, which runs them | `api`, `value` |
+| `engine/pixelfont` | The font of games in pixel art | standard library, `x/image/font` |
 | `engine/filewatch` | Notices changed Go files, by polling | standard library |
 | `engine/scripting` | Loads, reloads and runs scripts in either mode | `api`, `value`, `script`, `filewatch`, Yaegi |
 | `engine/scene` | Entities, components and scene files | `api`, `value`, the TOML library |
 | `protocol` | Messages between the editor and a running game | `api`, `scene` |
 | `engine/editorlink` | The game's side of the connection to the editor | `api`, `scene`, `protocol` |
-| `engine` | What a game's `main` imports: window, loop, images, drawing, text, the camera, the mouse, pictures for the editor | all of the above, Ebitengine |
+| `engine` | What a game's `main` imports: window, loop, images, drawing, text, layout, the camera, the mouse, pictures for the editor | all of the above, Ebitengine |
 | `editor/session` | The editor without its window: runs the game, holds the scene | `api`, `value`, `scene`, `filewatch`, `protocol` |
 | `editor/ui` | The editor's window | `editor/session`, `api`, `value`, `scene`, `protocol`, FluidUI |
 | `examples/*` | Sample games, laid out like real ones | `engine`, `engine/api`, `engine/script` |
@@ -64,7 +65,7 @@ The engine sends messages too, with `Manager.Post`. Their types are in `engine/a
 
 ## Scenes
 
-- A `Scene` holds entities in order. An entity has a fixed random ID, a name, a `Transform` relative to its parent, and components. The `Layer` in the transform adds up along the parents, and is no part of its matrix.
+- A `Scene` holds entities in order. An entity has a fixed random ID, a name, a `Transform` relative to its parent, and components. The `Layer` in the transform adds up along the parents, and `Hidden` counts for everything below. Neither is part of its matrix.
 - A component is a plain struct registered with `scene.Register`, which also gets the values that a new one begins with. The editor offers every registered type. `scene.ComponentsOf[T]` finds them on an entity.
 - `Scene` ⇄ `Document` ⇄ TOML. `Document` is the scene as plain data, which gob can store directly. Checks on the data (IDs, parents, format version) are in `FromDocument`, so every source gets them.
 - What a file holds but this version cannot use gives a warning, stays in an `unknown` field, and is written back on save.
@@ -86,20 +87,34 @@ A `scene.Template` is a scene file in `templates/` with one entity that has no p
 
 `game.visualOf` in `visual.go` returns the `visual` of a component: the area it covers and how to draw it. `drawScene`, `At` (what is at a point) and `Areas` (for outlines) all use it. To add a kind of component that can be seen, add its `visual` there; the editor needs no change.
 
-`game.entities` returns everything in the order it is drawn: by layer, then the global scene before the current one, then by place in the scene. Drawing, clicking and the editor all go by this one list.
+`game.entities` returns everything that is not hidden, in the order it is drawn: by layer, then the global scene before the current one, then by place in the scene. Drawing, clicking and the editor all go by this one list.
 
 There are three kinds of places. The scene's own; the *game's screen*, `Config.Width` by `Config.Height`, which is what the camera makes of the scene; and the pixels of the window or the editor's picture. `game.lens` in `camera.go` goes from the first to the second, or changes nothing for an entity that is `Fixed`. `drawScene` gets the matrix from the second to the third.
 
 `Layout` asks for as many pixels as the window has on the display, and `Draw` fits the game's screen into them. A `Text` is drawn with letters of the size they end up with, so it is sharp at any zoom.
 
+With `Config.PixelArt`, `game.render` first draws the screen into `canvas`, which has exactly the game's size, and enlarges that. `fit` then only picks whole numbers, for the window and the editor's pictures, and `Picture.Whole` tells the editor to do the same. `snap` puts everything on whole pixels. The default font is then a `pixelFont`, whose sizes are multiples of the fonts in `engine/pixelfont`.
+
 An area is a rectangle, so a click on a transparent corner of an image counts too.
+
+## In-game UI
+
+Panels and buttons are entities like any other. Nothing but the parts below knows about UI.
+
+- `game.arrange` in `layout.go` works out what every `Stack` and `Anchor` does, and writes it to the positions of the entities. Drawing, clicking, scripts and outlines then need no special case. It runs before drawing and pointing and at the end of a step, but does nothing unless `game.arranged` is false. Whatever changes how large an entity is, or if it is there, must set that to false: edits, new and removed entities, and the setters in `context.go`.
+- It then does all of the layout again. 300 entities, with finding what is under the pointer, take 0.24 ms (`BenchmarkUI300`).
+- `Entity.PlacedBy` says if a position is decided by one of these two. An edit or a script that moves such an entity is refused.
+- The size of an entity in a layout is what its own components cover, without its children. A `Stack` counts, so stacks work inside each other.
+- `frame.go`: a `frameVisual` draws an image in nine parts. A plain color with a border is such an image too, of 3 by 3 pixels.
+- `buttonVisual` picks the look of a button from `game.pointer`, so nothing about it is stored. `game.press` sends `Pressed` to the closest entity upwards with a script that handles it.
+- `game.theme` finds the closest `Theme` that says what is asked for: upwards along the parents, then in the global scene.
 
 ## The mouse
 
 `pointer.go` takes three steps, so that another device can replace the first:
 
 1. `readMouse` says where the pointer is on the game's screen and what the button does.
-2. `target` finds who gets it. `topmost` walks from the entity on top down, and asks for the `shape`s in which each is touched. The first that contains the point takes the event, also if none of its scripts handles it, so nothing behind it hears of it. To add a kind of `Area`, return another `shape` from `touched`.
+2. `target` finds who gets it. `topmost` walks from the entity on top down, and asks for the `shape`s in which each is touched. The first that contains the point takes the event, also if none of its scripts handles it, so nothing behind it hears of it. `Area` and `Button` have such shapes. To add another, return it from `touched`.
 3. `point` compares that with the last update and tells the scripts, with positions relative to the parent of the one that is told.
 
 After 4 pixels a press becomes a drag, but only on an entity with a script that handles drags; `Host.Handles` knows. From then on, the dragged entity gets everything, and `target` skips it and what moves with it to see what is below.

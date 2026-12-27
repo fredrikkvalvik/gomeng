@@ -1,12 +1,12 @@
 # Status
 
-**Now:** games have text, layers, a camera and the mouse. See [plan 011](plans/011-see-and-touch.md). Part 3 of milestone 6 has started.
+**Now:** games can be in pixel art and have menus and windows. [Plan 012](plans/012-pixel-art-and-ui.md) is built and waits for the owner's test.
 
 **Next:** milestone 6, genre features, in five parts with a plan each:
 
 1. Scripts control the scene: create and remove entities, talk to each other, switch scenes. Done, see [plan 010](plans/010-scripts-control-the-scene.md).
-2. See and touch: text, a camera, draw order, and clicking, hovering and dragging in the game. Built, see [plan 011](plans/011-see-and-touch.md).
-3. Pixel art and in-game UI: buttons, panels and menus. Started, see [plan 012](plans/012-pixel-art-and-ui.md).
+2. See and touch: text, a camera, draw order, and clicking, hovering and dragging in the game. Done, see [plan 011](plans/011-see-and-touch.md).
+3. Pixel art and in-game UI: buttons, panels and menus. Built, see [plan 012](plans/012-pixel-art-and-ui.md).
 4. Time and sound: timers, tweens, game speed and pause, sound effects and music.
 5. Maps and saving: a grid, pathfinding and save games.
 
@@ -28,8 +28,11 @@
 - Only the left mouse button is read. There is no keyboard, gamepad or touch input yet, and no right click.
 - An `Area` is a rectangle. `touched` in `visual.go` is the place for other shapes.
 - A card that rises can leave the pointer below it, and then falls and rises again and again. In `cards`, the hand sticks out below the screen to avoid that.
-- A color is typed as text, and so is the alignment. The inspector has no picker for either.
+- A color is typed as text, and so are the alignment, the direction of a `Stack` and the side of an `Anchor`. The inspector has no picker for them. A wrong word is refused, with the ones that are allowed.
 - A camera's rotation does not count.
+- The editor's scene does not know what the layout does. An entity that is moved out of a `Stack` in the list goes to its stored position, which may be somewhere else.
+- A pause menu covers the game, but does not stop it. That comes in part 4.
+- A `Theme` in the global scene has nothing to show it while that scene is open, because it then runs alone.
 - While the global scene is open in the editor, it runs alone.
 - `Find` and `Entity` look through all entities, so scripts should not call them hundreds of times in one update.
 - Nothing stops a template from getting a second entity at the top. Then `Spawn` fails, and the log says why.

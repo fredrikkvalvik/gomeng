@@ -55,7 +55,7 @@ Ready-made buttons and panels (part 3), smooth movement (part 4: cards jump into
 
 ## Outcome
 
-Built 2026-12-27. Waits for the owner's test.
+Built 2026-12-27. The owner was happy with it.
 
 **The risky part.** Messages from compiled code reach typed handlers in interpreted scripts without any change to section 5. Their types are in `engine/api`.
 

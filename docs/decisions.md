@@ -27,6 +27,14 @@ Choices made after [the brief](brief.md). Where they differ, this file wins.
 | What stays on the screen has a `Fixed` component, instead of being in another scene or a UI layer. | It is one mechanism, for one card as for a whole menu, and works with parents. |
 | Layers are whole numbers that add up along the parents. | Raising a card raises what is on it. |
 | The window is drawn at the display's resolution, and positions stay in the game's own pixels. | Text is sharp, and scripts work the same on every display. |
+| Pixel art is drawn in the game's own size and enlarged by whole numbers, also text and turned images. | The owner's games are low-resolution pixel art. Pixels of different sizes on one screen look wrong. |
+| The pixel font is misc-fixed in 8 and 10 pixels. | It is in the public domain and has æ, ø and å. |
+| In-game UI is retained: panels and buttons are entities in the scene. | The editor can show and change them, and they work with layers, parents, templates and messages. |
+| Layout writes to the ordinary position, and only runs when something has changed. | Everything else works without knowing about layout. Laying out too often is a known cause of slow UI. |
+| `Pressed` goes up to the closest parent that handles it. Other messages about the mouse do not. | One script can handle a whole menu. |
+| A `Theme` counts for what is below it, or for the whole game in the global scene. | One place to change the look, with exceptions where they are needed. |
+| `Hidden` is in the transform. | Like the layer, every entity has it and it counts for the children. |
+| UI has no sliders, text input or scrolling lists yet. | Owner's choice: wait until a game needs them. |
 | A failing script is skipped until the next reload. | One bad script must not stop the game or flood the log. |
 | The game watches its own scripts by polling, also when an editor is open. The editor watches only compiled code. | The same mechanism works with and without the editor, so a second one would only add code. |
 | mise provides the tools and runs the tasks. | Owner's choice. One pinned set of versions and one place for commands. |

@@ -57,4 +57,13 @@ Text input, sliders, scrolling lists, tooltips, controller focus, elements that 
 
 ## Outcome
 
-In progress.
+Built 2026-12-27. Waits for the owner's test.
+
+**Differs from the plan**
+- When something changes, all of the layout is done again, not only the part that changed. It is fast enough: 300 UI entities take 0.24 ms, with finding what is under the pointer, of the 1 ms allowed.
+- A `Theme` in the global scene counts for the whole game, so that every scene has the same look.
+- A panel without a size is as large as the `Stack` on its entity. That is how a menu grows with its buttons.
+- An entity with an `Anchor` and no parent stays on the screen without `Fixed`.
+- A new `Text` has no size or color of its own, so that the theme counts.
+
+**Checked.** Tests in both modes play `cards` with a simulated pointer: from the main menu through a turn, the choice of a card and the pause menu, and back. In the real editor: the look of the menu, the help window and the choice of cards, and that dragging a button in a stack says why it stays. Left for the owner's test: the game's own window with a real mouse, and making it larger. Linux and Windows are not tried.
