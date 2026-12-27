@@ -3,6 +3,7 @@ package engine
 import (
 	"cmp"
 	"image"
+	"iter"
 	"slices"
 
 	"github.com/hajimehoshi/ebiten/v2"
@@ -169,24 +170,37 @@ func (g *game) At(p api.Vec2) *scene.Entity {
 // topmost returns the first entity from the top that has one of its shapes at a
 // point on the game's screen, or nil.
 func (g *game) topmost(p api.Vec2, shapes func(*scene.Entity) []shape) *scene.Entity {
-	g.arrange()
-	lens := g.lens()
-	for _, e := range slices.Backward(g.entities()) {
-		found := shapes(e)
-		if len(found) == 0 {
-			continue
-		}
-		inverse, ok := lens.look(e).Inverse()
-		if !ok {
-			continue // it is flat
-		}
-		local := inverse.Apply(p)
-		if slices.ContainsFunc(found, func(s shape) bool { return s.Contains(local) }) {
-			return e
-		}
+	for e := range g.under(p, shapes) {
+		return e
 	}
 	return nil
 }
+
+// under goes through the entities that have one of their shapes at a point on the
+// game's screen, from the top.
+func (g *game) under(p api.Vec2, shapes func(*scene.Entity) []shape) iter.Seq[*scene.Entity] {
+	return func(yield func(*scene.Entity) bool) {
+		g.arrange()
+		lens := g.lens()
+		for _, e := range slices.Backward(g.entities()) {
+			found := shapes(e)
+			if len(found) == 0 {
+				continue
+			}
+			inverse, ok := lens.look(e).Inverse()
+			if !ok {
+				continue // it is flat
+			}
+			local := inverse.Apply(p)
+			if slices.ContainsFunc(found, func(s shape) bool { return s.Contains(local) }) && !yield(e) {
+				return
+			}
+		}
+	}
+}
+
+// pointable returns the shapes in which an entity can be seen or touched.
+func (g *game) pointable(e *scene.Entity) []shape { return append(g.seen(e), g.touched(e)...) }
 
 // shape is a part of an entity that can be pointed at.
 type shape interface {

@@ -21,7 +21,7 @@ func (s *Spring) Throw(ctx script.Context, touched Touched) {
 	}
 	ctx.Send(touched.Hero, Bounced{Speed: s.Speed})
 	ctx.Play("assets/spring.wav")
-	sprite := ctx.Sprite()
+	sprite, _ := script.Get[script.Sprite](ctx)
 	sprite.Frame, sprite.Frames, sprite.Rate, sprite.Once = 0, 4, 12, true
-	ctx.SetSprite(sprite)
+	script.Set(ctx, sprite)
 }

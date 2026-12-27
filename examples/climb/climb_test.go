@@ -76,7 +76,10 @@ func (c *climber) at() script.Vec2 {
 }
 
 // picture is the row of the hero's sheet that shows.
-func (c *climber) picture() int { return c.Find("Hero").Sprite().First }
+func (c *climber) picture() int {
+	sprite, _ := script.Get[script.Sprite](c.Find("Hero"))
+	return sprite.First
+}
 
 func (c *climber) stands() bool { return c.picture() == 0 || c.picture() == 2 }
 

@@ -19,14 +19,14 @@ func open(ctx script.Context) {
 // whiten makes an entity flash: its sheet has the same frames in white after
 // the others. A Tint cannot do that, because it only makes things darker.
 func whiten(e script.Entity, white bool) {
-	sprite := e.Sprite()
+	sprite, _ := script.Get[script.Sprite](e)
 	first := 0
 	if white {
 		first = sprite.Frames
 	}
 	if sprite.First != first {
 		sprite.First = first
-		e.SetSprite(sprite)
+		script.Set(e, sprite)
 	}
 }
 
@@ -34,9 +34,9 @@ func whiten(e script.Entity, white bool) {
 // to the left.
 func fill(bar script.Entity, part, width float64) {
 	if inside, ok := bar.Child("Fill"); ok {
-		panel := inside.Panel()
+		panel, _ := script.Get[script.Panel](inside)
 		panel.Size.X = math.Round(width * min(max(part, 0), 1))
-		inside.SetPanel(panel)
+		script.Set(inside, panel)
 	}
 }
 

@@ -82,9 +82,9 @@ func (h *Hero) show(body script.Entity, walks bool, dt float64) {
 	if walks {
 		rate = 9
 	}
-	if sprite := body.Sprite(); sprite.Rate != rate {
+	if sprite, _ := script.Get[script.Sprite](body); sprite.Rate != rate {
 		sprite.Rate, sprite.Frame = rate, 0
-		body.SetSprite(sprite)
+		script.Set(body, sprite)
 	}
 	if h.state.Left <= 0 {
 		return

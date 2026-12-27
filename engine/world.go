@@ -138,12 +138,15 @@ func (g *game) check(c *scene.Component) error {
 	case *scene.Text:
 		return g.fonts.check(data)
 	case *scene.Camera:
-		if data.Zoom <= 0 {
+		if !(data.Zoom > 0) { // so that it is not NaN either
 			return errors.New("the zoom of a camera must be more than 0")
 		}
 	case *scene.Panel:
 		return g.checkPanel(data)
 	case *scene.Button:
+		if data.Size.X < 0 || data.Size.Y < 0 {
+			return errors.New("the size of a button cannot be less than 0")
+		}
 		return errors.Join(g.images.loadAll(data.Image, data.Pointed, data.Held, data.Off), checkColors(data.Color, data.Border))
 	case *scene.Theme:
 		if data.TextSize < 0 {

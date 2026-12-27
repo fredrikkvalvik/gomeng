@@ -31,20 +31,12 @@ type Entity interface {
 	// Text is what the entity's Text component shows, or empty if it has none.
 	Text() string
 	SetText(text string)
-	// Sprite is the entity's Sprite component, or an empty one if it has none. To
-	// change something, change the copy and give it to SetSprite.
-	Sprite() Sprite
-	SetSprite(s Sprite)
-	// Panel is the entity's Panel component, or an empty one if it has none. Change
-	// a copy and give it to SetPanel, as with a Sprite. A Size of 0 and 0 means that
-	// the panel is as large as its Stack or image, so that is what it says then.
-	Panel() Panel
-	SetPanel(p Panel)
-	// Music is the entity's Music component, or an empty one if it has none. After
-	// SetMusic, the old file fades into the new one. Without a File it fades out.
-	// Only the first Music in the current scene plays, or else in the global one.
-	Music() Music
-	SetMusic(m Music)
+	// Component returns a copy of the entity's component of the type that like has,
+	// or false if there is none. Scripts use Get.
+	Component(like any) (any, bool)
+	// SetComponent makes the entity's component of that type the same as c, if
+	// there is nothing wrong with it. Scripts use Set.
+	SetComponent(c any)
 	// Map is the entity's Tilemap, or false if it has none.
 	Map() (Map, bool)
 	// Tint is a color that everything the entity shows is multiplied with, and what
@@ -65,9 +57,18 @@ type Entity interface {
 	JoinGroup(group string)
 	LeaveGroup(group string)
 
+	// Parent returns what the entity moves with, or false if that is nothing.
+	Parent() (Entity, bool)
+	// Children returns the entities whose parent this is, in the order of the scene.
+	Children() []Entity
 	// Child returns the first entity with a name that moves with this one, or
 	// false if there is none.
 	Child(name string) (Entity, bool)
+
+	// Covers returns two corners of what the entity shows, the top left and the
+	// bottom right, without its children. They count from the same place as its
+	// Position, and are both the same as that if it shows nothing.
+	Covers() (first, last Vec2)
 }
 
 // Context is how a script talks to the engine. It is also the entity that the
@@ -94,6 +95,11 @@ type Context interface {
 	// that was pressed in a Window counts for the others only when it is pressed
 	// again.
 	KeyHeld(key Key) bool
+	// Pointer says where the mouse is.
+	Pointer() Pointer
+	// At returns everything that can be seen or touched at a position, the topmost
+	// first. The position is one that the script's own entity could have.
+	At(position Vec2) []Entity
 	// View is the part of the scene that the camera shows now.
 	View() View
 	// Convert turns a position as one entity has it into the same place as another

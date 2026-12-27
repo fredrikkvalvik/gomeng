@@ -145,7 +145,7 @@ func (g *game) Update() error {
 	if !playing {
 		return nil
 	}
-	g.play(1/float64(ebiten.TPS()), g.readMouse(), readKeyboard())
+	g.play(1/float64(ebiten.TPS()), g.readMouse(), readKeys())
 	return nil
 }
 

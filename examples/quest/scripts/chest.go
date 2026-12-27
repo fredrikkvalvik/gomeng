@@ -34,12 +34,12 @@ func (c *Chest) Update(ctx script.Context, dt float64) {}
 
 func (c *Chest) Follow(ctx script.Context, changed StoryChanged) {
 	c.Open = changed.Tale.Knows(ctx.ID())
-	sprite := ctx.Sprite()
+	sprite, _ := script.Get[script.Sprite](ctx)
 	sprite.Frame = 0
 	if c.Open {
 		sprite.Frame = 1
 	}
-	ctx.SetSprite(sprite)
+	script.Set(ctx, sprite)
 }
 
 func (c *Chest) Use(ctx script.Context, used Used) {

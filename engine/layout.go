@@ -76,16 +76,26 @@ func (a *arranger) box(e *scene.Entity) box {
 	if b, known := a.boxes[e]; known {
 		return b
 	}
-	var b box
 	if stacks := scene.ComponentsOf[scene.Stack](e); len(stacks) > 0 {
 		size := a.stack(a.children[e], stacks[0])
 		if a.game.stacked == nil {
 			a.game.stacked = map[*scene.Entity]api.Vec2{}
 		}
-		a.game.stacked[e] = size // a Panel may need it
+		a.game.stacked[e] = size
+	}
+	b := a.game.boxOf(e)
+	a.boxes[e] = b
+	return b
+}
+
+// boxOf returns the box of an entity. The children of its Stack must have been
+// placed.
+func (g *game) boxOf(e *scene.Entity) box {
+	var b box
+	if size, ok := g.stacked[e]; ok {
 		b = box{around(size), true}
 	}
-	for _, area := range a.game.areasOf(e) {
+	for _, area := range g.areasOf(e) {
 		if !b.some {
 			b = box{area, true}
 			continue
@@ -93,14 +103,24 @@ func (a *arranger) box(e *scene.Entity) box {
 		b.Min = api.Vec2{X: min(b.Min.X, area.Min.X), Y: min(b.Min.Y, area.Min.Y)}
 		b.Max = api.Vec2{X: max(b.Max.X, area.Max.X), Y: max(b.Max.Y, area.Max.Y)}
 	}
-	a.boxes[e] = b
 	return b
 }
 
+// coversBeside returns what an entity covers without its children, counted as its
+// position is.
+func (g *game) coversBeside(e *scene.Entity) scene.Rect {
+	g.arrange()
+	at, unit := e.Transform.Position, g.unit(e)
+	b := inParent(e, g.boxOf(e))
+	return scene.Rect{
+		Min: api.Vec2{X: at.X + b.Min.X/unit, Y: at.Y + b.Min.Y/unit},
+		Max: api.Vec2{X: at.X + b.Max.X/unit, Y: at.Y + b.Max.Y/unit},
+	}
+}
+
 // inParent returns the box around an entity as its parent sees it, but with the
-// entity at the parent's origin.
-func (a *arranger) inParent(e *scene.Entity) box {
-	b := a.box(e)
+// entity at the parent's origin. b is the entity's own box.
+func inParent(e *scene.Entity, b box) box {
 	turned := e.Transform
 	turned.Position = api.Vec2{}
 	m := turned.Matrix()
@@ -135,7 +155,7 @@ func (a *arranger) stack(children []*scene.Entity, s *scene.Stack) api.Vec2 {
 		if child.Transform.Hidden || scene.Has[scene.Anchor](child) {
 			continue
 		}
-		b := a.inParent(child)
+		b := inParent(child, a.box(child))
 		if !b.some {
 			continue
 		}
@@ -182,7 +202,7 @@ func (a *arranger) anchor(e *scene.Entity, anchor *scene.Anchor) {
 		screen := a.game.screen()
 		in.Max = api.Vec2{X: float64(screen.X), Y: float64(screen.Y)}
 	}
-	b := a.inParent(e).Rect
+	b := inParent(e, a.box(e)).Rect
 	x, y := sideOf(anchor.Side)
 	a.put(e, b, in.Min, api.Vec2{
 		X: in.Min.X + x*(in.Max.X-in.Min.X-b.Max.X+b.Min.X) + anchor.Offset.X,

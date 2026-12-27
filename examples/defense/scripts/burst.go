@@ -25,9 +25,9 @@ func (b *Burst) Update(ctx script.Context, dt float64) {}
 func (b *Burst) Fill(ctx script.Context, grow Grow) {
 	ctx.SetScale(script.Vec2{X: grow.Radius / burstImage, Y: grow.Radius / burstImage})
 	if grow.Cold {
-		sprite := ctx.Sprite()
+		sprite, _ := script.Get[script.Sprite](ctx)
 		sprite.First = sprite.Frames // the cold one follows the hot one in the sheet
-		ctx.SetSprite(sprite)
+		script.Set(ctx, sprite)
 	}
 }
 

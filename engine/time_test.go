@@ -9,6 +9,7 @@ import (
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
+	"github.com/fredrikkvalvik/gomeng/engine/script"
 )
 
 func (h *hand) sets(id, name string, v api.Value) {
@@ -101,7 +102,7 @@ func TestSpritesPlay(t *testing.T) {
 	h.g.images["square.png"] = ebiten.NewImage(8, 8)
 	add(t, h.g, part(t, "game", "", playing))
 	add(t, h.g, part(t, "menu", "", playing, &scene.Realtime{}))
-	frame := func(id string) int { e, _ := h.g.forScripts(h.g.Entity(id)); return e.Sprite().Frame }
+	frame := func(id string) int { return scene.ComponentsOf[scene.Sprite](h.g.Entity(id))[0].Frame }
 	h.g.speed = 0
 	h.g.step(0.1)
 	assert.Equal(t, 0, frame("game"))
@@ -114,9 +115,9 @@ func TestSpritesPlay(t *testing.T) {
 
 	logs := logged(t)
 	e, _ := h.g.forScripts(h.g.Entity("game"))
-	wrong := e.Sprite()
+	wrong, _ := script.Get[script.Sprite](e)
 	wrong.First = 999
-	e.SetSprite(wrong)
+	script.Set(e, wrong)
 	assert.Equal(t, 2, frame("game"))
 	assert.Contains(t, logs.String(), "there is no frame 1002")
 	assert.ErrorContains(t, h.g.Apply(scene.SetField{Entity: "game", Component: 0, Field: "First", Value: api.Value{Kind: api.KindInt, Int: 999}}), "there is no frame")

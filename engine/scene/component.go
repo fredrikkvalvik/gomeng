@@ -18,14 +18,23 @@ type Component struct {
 	unknown []api.Field // from the file, but not usable; kept when saving
 }
 
-// These are in api because scripts use them too.
+// These are in api because scripts read and change them too. None may have a slice
+// or a map: a script gets a copy, and would share it.
 type (
-	// Sprite draws an image.
-	Sprite = api.Sprite
-	// Panel draws a frame that other things can be in.
-	Panel = api.Panel
-	// Music plays a file over and over.
-	Music = api.Music
+	Sprite   = api.Sprite
+	Text     = api.Text
+	Camera   = api.Camera
+	Fixed    = api.Fixed
+	Area     = api.Area
+	Realtime = api.Realtime
+	Button   = api.Button
+	Panel    = api.Panel
+	Window   = api.Window
+	Menu     = api.Menu
+	Theme    = api.Theme
+	Stack    = api.Stack
+	Anchor   = api.Anchor
+	Music    = api.Music
 )
 
 // Script runs a script on the entity.
@@ -34,92 +43,12 @@ type Script struct {
 	Fields api.Value // a struct with the exported fields to set
 }
 
-// Text shows words, centred on the entity from top to bottom.
-type Text struct {
-	Text  string
-	Size  float64 // the height of a line, in pixels; zero for the Theme's
-	Color string  // as #rrggbb, or #rrggbbaa to see through it; empty for the Theme's
-	Align string  // AlignLeft, AlignCenter or AlignRight
-	Font  string  // path of a TTF or OTF file in the game's directory; empty for the Theme's
-	Width float64 // where lines wrap, in pixels; zero for never
-}
-
 // The ways to align a Text: which part of it is at the entity's position.
 const (
 	AlignLeft   = "left"
 	AlignCenter = "center"
 	AlignRight  = "right"
 )
-
-// Camera makes the screen centre on the entity.
-type Camera struct {
-	Zoom float64 // 2 shows everything twice as large
-}
-
-// Fixed keeps the entity, and everything that moves with it, in its place on
-// the screen, wherever the camera is.
-type Fixed struct{}
-
-// Area makes the entity react to the mouse. It takes what happens on it, so
-// that nothing behind it does.
-type Area struct {
-	Size api.Vec2 // centred on the entity; zero for what its components cover
-}
-
-// Realtime makes the entity, and everything that moves with it, ignore the speed
-// of the game, so that it goes on in a pause.
-type Realtime struct{}
-
-// Button is a Panel that can be pressed. That sends script.Pressed. It changes
-// its look by itself.
-type Button struct {
-	Size     api.Vec2 // zero for that of the image
-	Image    string
-	Pointed  string // the image while the pointer is on it; empty for Image
-	Held     string // the image while it is held down; empty for Pointed
-	Off      string // the image while it is disabled; empty for a faint Image
-	Edge     int
-	Color    string
-	Border   string
-	Disabled bool // it cannot be pressed
-}
-
-// Window takes what the user does while it is shown: only the entity and what
-// moves with it get keys and the mouse. If several are shown, the topmost does.
-type Window struct{}
-
-// Menu lets the user move between the buttons on and below the entity with the
-// arrow keys and Tab, and press them with Enter or Space. If several are shown,
-// the keys work in the topmost, and only in the open Window if there is one.
-type Menu struct {
-	Letters bool // W, A, S and D move too
-}
-
-// Theme says how what is on and below the entity looks, where that does not say
-// so itself. One in the global scene counts for the whole game. What a Theme
-// leaves empty comes from the next one up.
-type Theme struct {
-	PanelImage    string
-	PanelEdge     int
-	ButtonImage   string
-	ButtonPointed string
-	ButtonHeld    string
-	ButtonOff     string
-	ButtonEdge    int
-	ButtonSound   string // path of a WAV or OGG file, for when a button is pressed
-	Font          string
-	TextSize      float64
-	TextColor     string
-}
-
-// Stack places the children of the entity one after the other, centred on it.
-// It skips the ones that are hidden, have nothing to see, or have an Anchor.
-type Stack struct {
-	Direction string  // DirectionColumn or DirectionRow
-	Gap       float64 // pixels between two children
-	Padding   float64 // pixels around all of them
-	Align     string  // AlignStart, AlignCenter or AlignEnd: where children go that are smaller than the largest
-}
 
 // The directions of a Stack.
 const (
@@ -132,13 +61,6 @@ const (
 	AlignStart = "start"
 	AlignEnd   = "end"
 )
-
-// Anchor keeps the entity at a side of its parent, just inside of it. Without a
-// parent, that is a side of the screen, wherever the camera is.
-type Anchor struct {
-	Side   string   // one of Sides
-	Offset api.Vec2 // how far from there, in pixels
-}
 
 // Sides are where an Anchor can be.
 var Sides = []string{"top left", "top", "top right", "left", "center", "right", "bottom left", "bottom", "bottom right"}

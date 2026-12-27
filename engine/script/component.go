@@ -1,0 +1,52 @@
+package script
+
+import "github.com/fredrikkvalvik/gomeng/engine/api"
+
+// These are the components that Get and Set know.
+type (
+	// Sprite is an image, or a frame of it.
+	Sprite = api.Sprite
+	// Text shows words.
+	Text = api.Text
+	// Camera makes the screen centre on the entity.
+	Camera = api.Camera
+	// Fixed keeps the entity in its place on the screen.
+	Fixed = api.Fixed
+	// Area makes the entity react to the mouse.
+	Area = api.Area
+	// Realtime makes the entity ignore the speed of the game.
+	Realtime = api.Realtime
+	// Button is a Panel that can be pressed.
+	Button = api.Button
+	// Panel is a frame of any size.
+	Panel = api.Panel
+	// Window keeps what the user does from what is behind it.
+	Window = api.Window
+	// Menu lets the user move between buttons with the keyboard.
+	Menu = api.Menu
+	// Theme says how the panels, buttons and texts below it look.
+	Theme = api.Theme
+	// Stack places the children in a row or a column.
+	Stack = api.Stack
+	// Anchor keeps the entity at a side of its parent or the screen.
+	Anchor = api.Anchor
+	// Music is a file that plays over and over.
+	Music = api.Music
+)
+
+// Get returns a copy of an entity's component, or false if it has none of that
+// type. To change the component, change the copy and give it to Set.
+//
+//	eye, ok := script.Get[script.Camera](entity)
+func Get[T any](entity Entity) (T, bool) {
+	var none T
+	found, ok := entity.Component(none)
+	if !ok {
+		return none, false
+	}
+	return found.(T), true
+}
+
+// Set changes an entity's component of that type. If the entity has none, or if
+// something is wrong with the new one, nothing changes, and the log says why.
+func Set[T any](entity Entity, component T) { entity.SetComponent(component) }

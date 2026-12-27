@@ -28,12 +28,12 @@ func vanish(ctx script.Context, move script.Vec2, seconds float64) {
 // show plays a row of a sprite's sheet. It leaves a row alone that plays
 // already, or that would start over on every update.
 func show(ctx script.Context, first, frames int, rate float64) {
-	sprite := ctx.Sprite()
+	sprite, _ := script.Get[script.Sprite](ctx)
 	if sprite.First == first && sprite.Frames == frames {
 		return
 	}
 	sprite.First, sprite.Frame, sprite.Frames, sprite.Rate = first, 0, frames, rate
-	ctx.SetSprite(sprite)
+	script.Set(ctx, sprite)
 }
 
 // face mirrors an entity, so that it looks to the left (-1) or the right (1).

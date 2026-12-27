@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"reflect"
 	"testing"
 
 	"github.com/hajimehoshi/ebiten/v2"
@@ -17,30 +18,7 @@ func part(t *testing.T, id, parent string, components ...any) scene.EntityData {
 	data := scene.EntityData{ID: id, Name: id, Parent: parent, Transform: scene.NewTransform()}
 	for _, component := range components {
 		c := &scene.Component{Data: component}
-		switch component.(type) {
-		case *scene.Sprite:
-			c.Type = "Sprite"
-		case *scene.Tilemap:
-			c.Type = "Tilemap"
-		case *scene.Panel:
-			c.Type = "Panel"
-		case *scene.Button:
-			c.Type = "Button"
-		case *scene.Text:
-			c.Type = "Text"
-		case *scene.Theme:
-			c.Type = "Theme"
-		case *scene.Stack:
-			c.Type = "Stack"
-		case *scene.Anchor:
-			c.Type = "Anchor"
-		case *scene.Music:
-			c.Type = "Music"
-		case *scene.Realtime:
-			c.Type = "Realtime"
-		case *scene.Area:
-			c.Type = "Area"
-		}
+		c.Type = reflect.TypeOf(component).Elem().Name()
 		fields, err := c.Fields()
 		require.NoError(t, err)
 		data.Components = append(data.Components, scene.ComponentData{Type: c.Type, Fields: fields})

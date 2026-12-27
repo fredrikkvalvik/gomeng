@@ -48,9 +48,9 @@ const barWidth = 48
 // fill shows how full the bar with a name is. It is anchored to the left.
 func fill(ctx script.Context, name string, now, most int) {
 	if bar, ok := ctx.Child(name); ok {
-		panel := bar.Panel()
+		panel, _ := script.Get[script.Panel](bar)
 		panel.Size.X = math.Ceil(barWidth * float64(now) / float64(most))
-		bar.SetPanel(panel)
+		script.Set(bar, panel)
 	}
 }
 

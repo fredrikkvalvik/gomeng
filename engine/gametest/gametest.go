@@ -128,7 +128,8 @@ func (g *Game) WaitUntil(what string, seconds float64, done func() bool) {
 	}
 }
 
-// Hold keeps exactly these keys down from now on, and lets go of others.
+// Hold keeps exactly these keys down from now on, and lets go of others. Buttons
+// of the mouse are keys too.
 func (g *Game) Hold(keys ...script.Key) { g.input.Keys = slices.Clone(keys) }
 
 // Press presses a key for one update and lets go of it in the next.
@@ -157,6 +158,13 @@ func (g *Game) ClickAt(at script.Vec2) {
 func (g *Game) HoldMouse(down bool) {
 	g.input.Down = down
 	g.Step()
+}
+
+// Scroll turns the wheel of the mouse, down if the number is above 0.
+func (g *Game) Scroll(by float64) {
+	g.input.Scroll = script.Vec2{Y: by}
+	g.Step()
+	g.input.Scroll = script.Vec2{}
 }
 
 // Click clicks the entity with a name, where it is on the screen. What covers it
@@ -220,9 +228,6 @@ func (g *Game) Group(group string) []script.Entity {
 func (g *Game) where(right func(script.Entity) bool) []script.Entity {
 	return slices.DeleteFunc(g.Entities(), func(e script.Entity) bool { return !right(e) })
 }
-
-// Parent returns what an entity moves with, or false if that is nothing.
-func (g *Game) Parent(e script.Entity) (script.Entity, bool) { return g.stage.Parent(e.ID()) }
 
 // Shown says if an entity with this name can be seen: neither it nor what it
 // moves with is hidden.

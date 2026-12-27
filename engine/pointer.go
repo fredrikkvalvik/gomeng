@@ -24,7 +24,7 @@ const dragSlack = 4
 type pointing struct {
 	at      api.Vec2 // on the game's screen
 	outside bool     // it is not on the screen
-	pressed bool     // the button has gone down since the last update
+	pressed bool     // the left button has gone down since the last update
 	down    bool     // it is down now
 }
 
@@ -55,6 +55,21 @@ type pointer struct {
 	last     api.Vec2 // where the pointer was
 	dragging bool
 	known    bool // there is a last place
+	inside   bool // that was on the screen
+}
+
+// pointerFor returns what an entity can know about the pointer.
+func (g *game) pointerFor(e *scene.Entity) api.Pointer {
+	g.arrange()
+	inverse, ok := g.siblings(e).Inverse()
+	if !ok {
+		return api.Pointer{} // the parent is flat, so there is no such position
+	}
+	p := api.Pointer{Position: inverse.Apply(g.pointer.last), Inside: g.pointer.inside}
+	if g.reaches(e) {
+		p.Over = g.pointer.over
+	}
+	return p
 }
 
 // leave forgets the entities of a scene that ends.
@@ -88,7 +103,7 @@ func (g *game) target(at api.Vec2, skip *scene.Entity) string {
 func (g *game) point(now pointing) {
 	p := &g.pointer
 	came := p.known && now.at != p.last
-	defer func() { p.last, p.known = now.at, true }()
+	defer func() { p.last, p.known, p.inside = now.at, true, !now.outside }()
 	held := g.Entity(p.held)
 	if held != nil && !g.reaches(held) { // a Window has opened
 		if p.dragging {

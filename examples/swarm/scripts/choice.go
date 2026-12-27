@@ -41,9 +41,9 @@ func (c *Choice) Open(ctx script.Context, gained LevelGained) {
 // label writes on a button what it offers.
 func label(button script.Entity, offer Offer) {
 	if icon, ok := button.Child("Icon"); ok {
-		sprite := icon.Sprite()
+		sprite, _ := script.Get[script.Sprite](icon)
 		sprite.Frame = offer.Icon
-		icon.SetSprite(sprite)
+		script.Set(icon, sprite)
 	}
 	write(button, "Name", offer.Name)
 	write(button, "Words", offer.Words)

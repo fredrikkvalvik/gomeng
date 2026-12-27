@@ -74,9 +74,9 @@ func (g *Gems) reuse(ctx script.Context, beaten Beaten) bool {
 		}
 		d.At, d.Worth = beaten.At, d.Worth+beaten.Worth
 		e.SetPosition(d.At)
-		sprite := e.Sprite()
+		sprite, _ := script.Get[script.Sprite](e)
 		sprite.Image = "assets/" + templateFor(d.Worth) + ".png"
-		e.SetSprite(sprite)
+		script.Set(e, sprite)
 		g.state.Drops = append(append(g.state.Drops[:i], g.state.Drops[i+1:]...), d)
 		return true
 	}

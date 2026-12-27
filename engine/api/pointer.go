@@ -50,3 +50,16 @@ type Selected struct {
 	Button string // the name of its entity
 	Entity string // the ID of that
 }
+
+// Pointer is where the mouse is.
+type Pointer struct {
+	Position Vec2   // counted from the same place as the Position of the script's entity
+	Inside   bool   // it is on the game's screen
+	Over     string // the ID of the entity whose Area or Button has the pointer, or empty
+}
+
+// Scrolled means that the user has turned the wheel. It goes to the same scripts
+// as KeyPressed.
+type Scrolled struct {
+	Move Vec2 // Y is above 0 when the wheel is turned towards the user, to see what is further down
+}

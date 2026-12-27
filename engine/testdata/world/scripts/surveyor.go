@@ -23,14 +23,16 @@ func (s *Surveyor) Update(ctx script.Context, dt float64) {
 	view := ctx.View()
 	s.Center, s.Size, s.Pixel = view.Center, view.Size, view.Pixel
 	if s.Width != -1 {
-		panel := ctx.Panel()
+		panel, _ := script.Get[script.Panel](ctx)
 		panel.Size.X = s.Width
-		ctx.SetPanel(panel)
+		script.Set(ctx, panel)
 	}
-	s.Shown = ctx.Panel().Size
+	if panel, ok := script.Get[script.Panel](ctx); ok {
+		s.Shown = panel.Size
+	}
 	if s.Tune != "" {
-		music := ctx.Music()
+		music, _ := script.Get[script.Music](ctx)
 		music.File = s.Tune
-		ctx.SetMusic(music)
+		script.Set(ctx, music)
 	}
 }

@@ -3,7 +3,9 @@ package engine
 import (
 	"fmt"
 	"log/slog"
+	"reflect"
 	"slices"
+	"strings"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
@@ -66,69 +68,42 @@ func (e scriptEntity) SetText(text string) {
 	}
 }
 
-func (e scriptEntity) Sprite() api.Sprite {
-	if sprites := scene.ComponentsOf[scene.Sprite](e.entity); len(sprites) > 0 {
-		return *sprites[0]
+// component returns the entity's component whose struct has the same type as like,
+// or nil.
+func (e scriptEntity) component(like any) *scene.Component {
+	for _, c := range e.entity.Components {
+		if c.Data != nil && reflect.TypeOf(c.Data).Elem() == reflect.TypeOf(like) {
+			return c
+		}
 	}
-	return api.Sprite{}
+	return nil
 }
 
-func (e scriptEntity) SetSprite(s api.Sprite) {
-	sprites := scene.ComponentsOf[scene.Sprite](e.entity)
-	if len(sprites) == 0 {
-		e.game.warnOnce("a script changes the sprite of an entity that has no Sprite component", e.entity)
-		return
+func (e scriptEntity) Component(like any) (any, bool) {
+	c := e.component(like)
+	if c == nil {
+		return nil, false
 	}
-	if err := e.game.checkSprite(&s); err != nil {
-		e.game.warnOnce("sprite not changed: "+err.Error(), e.entity)
-		return
-	}
-	*sprites[0] = s
-	e.game.arranged = false
+	return reflect.ValueOf(c.Data).Elem().Interface(), true
 }
 
-func (e scriptEntity) Panel() api.Panel {
-	if panels := scene.ComponentsOf[scene.Panel](e.entity); len(panels) > 0 {
-		return *panels[0]
-	}
-	return api.Panel{}
-}
-
-func (e scriptEntity) SetPanel(p api.Panel) {
-	panels := scene.ComponentsOf[scene.Panel](e.entity)
-	if len(panels) == 0 {
-		e.game.warnOnce("a script changes the panel of an entity that has no Panel component", e.entity)
+func (e scriptEntity) SetComponent(to any) {
+	c := e.component(to)
+	if c == nil {
+		e.game.warnOnce(fmt.Sprintf("a script changes the %T of an entity that has none", to), e.entity)
 		return
 	}
-	if *panels[0] == p {
+	now := reflect.ValueOf(c.Data).Elem()
+	if now.Interface() == to {
 		return
 	}
-	if err := e.game.checkPanel(&p); err != nil {
-		e.game.warnOnce("panel not changed: "+err.Error(), e.entity)
+	wanted := reflect.New(now.Type())
+	wanted.Elem().Set(reflect.ValueOf(to))
+	if err := e.game.check(&scene.Component{Type: c.Type, Data: wanted.Interface()}); err != nil {
+		e.game.warnOnce(strings.ToLower(c.Type)+" not changed: "+err.Error(), e.entity)
 		return
 	}
-	*panels[0] = p
-	e.game.arranged = false
-}
-
-func (e scriptEntity) Music() api.Music {
-	if music := scene.ComponentsOf[scene.Music](e.entity); len(music) > 0 {
-		return *music[0]
-	}
-	return api.Music{}
-}
-
-func (e scriptEntity) SetMusic(m api.Music) {
-	music := scene.ComponentsOf[scene.Music](e.entity)
-	if len(music) == 0 {
-		e.game.warnOnce("a script changes the music of an entity that has no Music component", e.entity)
-		return
-	}
-	if err := e.game.checkMusic(&m); err != nil {
-		e.game.warnOnce("music not changed: "+err.Error(), e.entity)
-		return
-	}
-	*music[0] = m
+	now.Set(wanted.Elem())
 	e.game.arranged = false
 }
 
@@ -187,6 +162,17 @@ func (g *game) warnOnce(problem string, e *scene.Entity) {
 	}
 }
 
+func (e scriptEntity) Parent() (api.Entity, bool) { return e.game.forScripts(e.entity.Parent()) }
+
+func (e scriptEntity) Children() []api.Entity {
+	return e.game.all(func(other *scene.Entity) bool { return other.Parent() == e.entity })
+}
+
+func (e scriptEntity) Covers() (first, last api.Vec2) {
+	area := e.game.coversBeside(e.entity)
+	return area.Min, area.Max
+}
+
 func (e scriptEntity) Child(name string) (api.Entity, bool) {
 	child := e.game.find(func(other *scene.Entity) bool {
 		return other.Name == name && other != e.entity && other.MovesWith(e.entity)
@@ -238,6 +224,17 @@ func (c scriptContext) KeyHeld(key api.Key) bool {
 		c.game.warnOnce(fmt.Sprintf("there is no key %q", key), c.entity)
 	}
 	return c.game.holds(key, c.entity)
+}
+
+func (c scriptContext) Pointer() api.Pointer { return c.game.pointerFor(c.entity) }
+
+func (c scriptContext) At(position api.Vec2) []api.Entity {
+	c.game.arrange()
+	var found []api.Entity
+	for e := range c.game.under(c.game.siblings(c.entity).Apply(position), c.game.pointable) {
+		found = append(found, scriptEntity{e, c.game})
+	}
+	return found
 }
 
 func (c scriptContext) View() api.View { return c.game.view() }

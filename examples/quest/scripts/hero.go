@@ -100,13 +100,14 @@ func (h *Hero) animate(ctx script.Context, way script.Vec2) {
 	case way.Y < 0:
 		h.Facing = facingUp
 	}
-	sprite, frames := ctx.Sprite(), 4
+	sprite, _ := script.Get[script.Sprite](ctx)
+	frames := 4
 	if way == (script.Vec2{}) {
 		frames = 1
 	}
 	if first := 4 * h.Facing; sprite.First != first || sprite.Frames != frames {
 		sprite.First, sprite.Frames, sprite.Frame = first, frames, 0
-		ctx.SetSprite(sprite)
+		script.Set(ctx, sprite)
 	}
 }
 

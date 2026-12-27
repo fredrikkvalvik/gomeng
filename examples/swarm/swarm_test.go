@@ -180,7 +180,8 @@ func (s *survivor) part(bar string) float64 {
 	require.True(s.t, ok)
 	var width float64
 	s.Field(s.Find(bar), "Width", &width)
-	return fill.Panel().Size.X / width
+	inside, _ := script.Get[script.Panel](fill)
+	return inside.Size.X / width
 }
 
 // fits checks that everything that belongs to an entity can be seen whole, and
@@ -198,7 +199,7 @@ func (s *survivor) fits(name string) {
 			continue // an empty text
 		}
 		assert.True(s.t, first.X >= 0 && first.Y >= 0 && last.X <= 320 && last.Y <= 180, "%s of %s is at %v to %v", e.Name(), name, first, last)
-		if card, ok := s.Parent(e); ok && cards[card.Name()] {
+		if card, ok := e.Parent(); ok && cards[card.Name()] {
 			least, most := s.Covers(card)
 			assert.True(s.t, first.X >= least.X+3 && last.X <= most.X-3 && last.Y <= most.Y, "%q does not fit", e.Text())
 		}
@@ -210,7 +211,7 @@ func (s *survivor) belongs(e script.Entity, to string) bool {
 	if e.ID() == to {
 		return true
 	}
-	parent, ok := s.Parent(e)
+	parent, ok := e.Parent()
 	return ok && s.belongs(parent, to)
 }
 
@@ -245,7 +246,8 @@ func TestIsWon(t *testing.T) {
 		enemies := s.enemies()
 		most = max(most, len(enemies))
 		for _, e := range enemies {
-			seen[e.Sprite().Image] = true
+			sprite, _ := script.Get[script.Sprite](e)
+			seen[sprite.Image] = true
 		}
 		for _, file := range s.Sounds() {
 			sounds[file] = true
@@ -517,7 +519,7 @@ func TestStaysInPlace(t *testing.T) {
 			at := e.Position()
 			require.True(t, at.X >= 1.5 && at.Y >= 1.5 && at.X <= 60-1.5 && at.Y <= 45-1.5, "%v", at)
 			cell := tiles.CellAt(at)
-			if flies := e.Sprite().Image == "assets/bat.png"; !flies && tiles.In(cell, "solid") {
+			if sprite, _ := script.Get[script.Sprite](e); sprite.Image != "assets/bat.png" && tiles.In(cell, "solid") {
 				middle := tiles.Center(cell)
 				require.Greater(t, math.Hypot(at.X-middle.X, at.Y-middle.Y), 0.56)
 			}

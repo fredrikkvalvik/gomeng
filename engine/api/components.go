@@ -1,9 +1,10 @@
 package api
 
+// These are the components that scripts can read and change, besides Sprite.
+
 // Panel draws a frame that other things can be in, centred on the entity. An
 // image is stretched to its size, except for the edges, which stay as they are.
-// Without an image or a color it looks like the Theme says. It is a component, and
-// scripts can read and change it.
+// Without an image or a color it looks like the Theme says.
 type Panel struct {
 	Size   Vec2   // zero for that of the entity's Stack, or else of the image
 	Image  string // path of a PNG file in the game's directory
@@ -13,9 +14,95 @@ type Panel struct {
 }
 
 // Music plays a file over and over while its scene runs. If the next scene has
-// the same music, it goes on; otherwise one fades into the other. It is a
-// component, and scripts can read and change it.
+// the same music, it goes on; otherwise one fades into the other.
 type Music struct {
 	File   string  // path of a WAV or OGG file in the game's directory
 	Volume float64 // from 0 to 1
+}
+
+// Text shows words, centred on the entity from top to bottom.
+type Text struct {
+	Text  string
+	Size  float64 // the height of a line, in pixels; zero for the Theme's
+	Color string  // as #rrggbb, or #rrggbbaa to see through it; empty for the Theme's
+	Align string  // left, center or right
+	Font  string  // path of a TTF or OTF file in the game's directory; empty for the Theme's
+	Width float64 // where lines wrap, in pixels; zero for never
+}
+
+// Camera makes the screen centre on the entity.
+type Camera struct {
+	Zoom float64 // 2 shows everything twice as large
+}
+
+// Fixed keeps the entity, and everything that moves with it, in its place on
+// the screen, wherever the camera is.
+type Fixed struct{}
+
+// Area makes the entity react to the mouse. It takes what happens on it, so
+// that nothing behind it does.
+type Area struct {
+	Size Vec2 // centred on the entity; zero for what its components cover
+}
+
+// Realtime makes the entity, and everything that moves with it, ignore the speed
+// of the game, so that it goes on in a pause.
+type Realtime struct{}
+
+// Button is a Panel that can be pressed. That sends Pressed. It changes
+// its look by itself.
+type Button struct {
+	Size     Vec2 // zero for that of the image
+	Image    string
+	Pointed  string // the image while the pointer is on it; empty for Image
+	Held     string // the image while it is held down; empty for Pointed
+	Off      string // the image while it is disabled; empty for a faint Image
+	Edge     int
+	Color    string
+	Border   string
+	Disabled bool // it cannot be pressed
+}
+
+// Window takes what the user does while it is shown: only the entity and what
+// moves with it get keys and the mouse. If several are shown, the topmost does.
+type Window struct{}
+
+// Menu lets the user move between the buttons on and below the entity with the
+// arrow keys and Tab, and press them with Enter or Space. If several are shown,
+// the keys work in the topmost, and only in the open Window if there is one.
+type Menu struct {
+	Letters bool // W, A, S and D move too
+}
+
+// Theme says how what is on and below the entity looks, where that does not say
+// so itself. One in the global scene counts for the whole game. What a Theme
+// leaves empty comes from the next one up.
+type Theme struct {
+	PanelImage    string
+	PanelEdge     int
+	ButtonImage   string
+	ButtonPointed string
+	ButtonHeld    string
+	ButtonOff     string
+	ButtonEdge    int
+	ButtonSound   string // path of a WAV or OGG file, for when a button is pressed
+	Font          string
+	TextSize      float64
+	TextColor     string
+}
+
+// Stack places the children of the entity one after the other, centred on it.
+// It skips the ones that are hidden, have nothing to see, or have an Anchor.
+type Stack struct {
+	Direction string  // column or row
+	Gap       float64 // pixels between two children
+	Padding   float64 // pixels around all of them
+	Align     string  // start, center or end: where children go that are smaller than the largest
+}
+
+// Anchor keeps the entity at a side of its parent, just inside of it. Without a
+// parent, that is a side of the screen, wherever the camera is.
+type Anchor struct {
+	Side   string // such as top left, bottom or center
+	Offset Vec2   // how far from there, in pixels
 }

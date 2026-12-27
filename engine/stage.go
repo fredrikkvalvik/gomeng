@@ -6,6 +6,7 @@ import (
 	"image"
 	"math"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/hajimehoshi/ebiten/v2"
@@ -28,8 +29,9 @@ type Stage struct {
 // Input is what the player does during one update.
 type Input struct {
 	Pointer api.Vec2 // on the game's screen, in pixels
-	Down    bool     // the mouse button
+	Down    bool     // the left mouse button; the same as MouseLeft in Keys
 	Keys    []api.Key
+	Scroll  api.Vec2 // how far the wheel is turned; Y grows downwards
 }
 
 // NewStage loads the scripts of the game in the working directory. Call Restart
@@ -61,10 +63,15 @@ func (s *Stage) Restart(start, savesIn string) error {
 
 // Step lets one update of dt seconds pass.
 func (s *Stage) Step(dt float64, in Input) {
+	if slices.Contains(in.Keys, "MouseLeft") {
+		in.Down = true
+	} else if in.Down {
+		in.Keys = append(slices.Clone(in.Keys), "MouseLeft")
+	}
 	screen := s.g.screen()
 	inside := in.Pointer.X >= 0 && in.Pointer.Y >= 0 && in.Pointer.X < float64(screen.X) && in.Pointer.Y < float64(screen.Y)
 	mouse := pointing{at: in.Pointer, outside: !inside, pressed: in.Down && !s.last.Down, down: in.Down}
-	keys := typing{held: map[api.Key]bool{}}
+	keys := typing{held: map[api.Key]bool{}, scrolled: in.Scroll}
 	for _, key := range in.Keys {
 		keys.held[key] = true
 		if !s.g.keys[key] {
@@ -127,15 +134,6 @@ func (s *Stage) Scene() string {
 // the current scene, then that of the global one.
 func (s *Stage) Entities() []api.Entity {
 	return s.g.all(func(*scene.Entity) bool { return true })
-}
-
-// Parent returns what an entity moves with, or false if that is nothing.
-func (s *Stage) Parent(id string) (api.Entity, bool) {
-	e := s.g.Entity(id)
-	if e == nil || e.Parent() == nil {
-		return nil, false
-	}
-	return scriptEntity{e.Parent(), s.g}, true
 }
 
 // Shown says if an entity is there and neither hidden nor in something hidden.

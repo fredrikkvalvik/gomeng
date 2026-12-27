@@ -29,3 +29,10 @@ type (
 	// the Menu has just been shown. It goes where Pressed would.
 	Selected = api.Selected
 )
+
+// Pointer is where the mouse is, and what it is on.
+type Pointer = api.Pointer
+
+// Scrolled means that the user has turned the wheel of the mouse. It goes to the
+// same scripts as KeyPressed.
+type Scrolled = api.Scrolled

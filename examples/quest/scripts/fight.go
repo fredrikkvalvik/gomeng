@@ -71,9 +71,9 @@ func (f *Fight) Begin(ctx script.Context, asked FightAsked) {
 	f.state.Foe, f.state.Kind, f.state.Health = asked.Foe, asked.Kind, kind.Health
 	f.state.Turn, f.state.Guard, f.state.WoundUp = 0, false, false
 	if foe, ok := ctx.Child("Foe"); ok {
-		sprite := foe.Sprite()
+		sprite, _ := script.Get[script.Sprite](foe)
 		sprite.First = number
-		foe.SetSprite(sprite)
+		script.Set(foe, sprite)
 		foe.SetTint(script.White())
 		foe.SetPosition(foePlace)
 	}

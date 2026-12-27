@@ -2,15 +2,6 @@ package script
 
 import "github.com/fredrikkvalvik/gomeng/engine/api"
 
-// Sprite is the image that an entity shows, or a frame of it.
-type Sprite = api.Sprite
-
-// Panel is a frame of any size.
-type Panel = api.Panel
-
-// Music is a file that plays over and over.
-type Music = api.Music
-
 // View is what a camera shows.
 type View = api.View
 

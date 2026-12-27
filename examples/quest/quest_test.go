@@ -126,7 +126,7 @@ func (q *quester) fits(window string) {
 		e.SetText(words)
 		margin := 0.
 		if around == end {
-			if parent, ok = q.Parent(e); !ok {
+			if parent, ok = e.Parent(); !ok {
 				continue
 			}
 			around, end = q.Covers(parent)
@@ -146,7 +146,7 @@ func (q *quester) fits(window string) {
 func (q *quester) textsIn(window string) (texts []script.Entity) {
 	var inside func(e script.Entity) bool
 	inside = func(e script.Entity) bool {
-		parent, ok := q.Parent(e)
+		parent, ok := e.Parent()
 		return ok && (parent.ID() == window || inside(parent))
 	}
 	for _, e := range q.Entities() {

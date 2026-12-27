@@ -41,9 +41,9 @@ func (e *Enemy) Handlers() []script.Handler {
 func (e *Enemy) Become(ctx script.Context, be BeEnemy) {
 	kind := enemyNamed(be.Kind)
 	e.state = enemyState{Kind: be.Kind, Number: be.Number, Way: be.Way, Speed: kind.Speed, Health: kind.Health}
-	sprite := ctx.Sprite()
+	sprite, _ := script.Get[script.Sprite](ctx)
 	sprite.Image, sprite.FrameSize = kind.Image, script.Vec2{X: kind.Size, Y: kind.Size}
-	ctx.SetSprite(sprite)
+	script.Set(ctx, sprite)
 	if health, ok := ctx.Child("Health"); ok {
 		health.SetPosition(script.Vec2{Y: -(kind.Size/2 + 3) / unitPixels})
 	}
@@ -117,12 +117,12 @@ func (e *Enemy) showHealth(ctx script.Context) {
 	bar.SetHidden(false)
 	if inside, ok := bar.Child("Fill"); ok {
 		wide := max(healthWidth*e.state.Health/enemyNamed(e.state.Kind).Health, 1)
-		panel := inside.Panel()
+		panel, _ := script.Get[script.Panel](inside)
 		panel.Size.X, panel.Color = float64(wide), healthy
 		if wide*5 < healthWidth*2 {
 			panel.Color = weak
 		}
-		inside.SetPanel(panel)
+		script.Set(inside, panel)
 	}
 }
 

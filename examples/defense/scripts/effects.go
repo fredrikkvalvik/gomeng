@@ -32,7 +32,7 @@ func write(on script.Entity, name, text string) {
 
 // show lets an entity show a frame of its sheet.
 func show(on script.Entity, frame int) {
-	sprite := on.Sprite()
+	sprite, _ := script.Get[script.Sprite](on)
 	sprite.Frame = frame
-	on.SetSprite(sprite)
+	script.Set(on, sprite)
 }
