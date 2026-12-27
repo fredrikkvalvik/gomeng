@@ -27,6 +27,8 @@ Work on one milestone at a time, in iterations. Do not write code before the own
 
 An iteration is not done until these docs match the code.
 
+Commit along the way, without waiting for the review: one commit per finished step of the plan, each passing `mise run check`. Do not push unless asked.
+
 Change files with the edit tool rather than shell scripts, so the owner can follow along. Never run `rm` on a variable or pattern that could be empty; use a new directory for scratch output instead of clearing an old one.
 
 ## Commands
