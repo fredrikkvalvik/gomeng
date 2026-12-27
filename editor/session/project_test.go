@@ -67,6 +67,15 @@ func TestTheRealGame(t *testing.T) {
 	id := view.Entities[0].ID
 	session.Select(id)
 	start := v.view().Selected.Transform.Position
+	hits := make(chan *protocol.Placement, 1)
+	session.Pick(start, func(hit *protocol.Placement) { hits <- hit })
+	select {
+	case hit := <-hits:
+		require.NotNil(t, hit, "the square cannot be clicked")
+		assert.Equal(t, id, hit.Entity)
+	case <-time.After(5 * time.Second):
+		require.Fail(t, "the game did not say what is at a point")
+	}
 
 	// A slow script on a small circle, so that starting over would show.
 	for field, number := range map[string]float64{"Speed": 0.01, "Radius": 50} {

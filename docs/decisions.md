@@ -18,7 +18,7 @@ Choices made after [the brief](brief.md). Where they differ, this file wins.
 | Slow tests skip under `go test -short`; everyday checks run only fast ones. | The full sweep is for milestones, refactors and changes to script loading. |
 | Work goes plan, sign-off, build, review, and `docs/` is updated at each step. | Owner's choice. The docs are the agent's long-term memory. |
 | The editor and the game talk over a TCP socket on `127.0.0.1` with gob, not JSON over a WebSocket. | Both ends are Go, so there is no browser to please. One encoder per connection, and a version check first. |
-| Gob is the default for data. JSON only where nothing else fits. | Owner's choice: JSON wastes space and blurs types (null, missing, numbers). |
+| Gob is the default for data. JSON only where nothing else fits. The pixels of pictures are sent as they are. | Owner's choice: JSON wastes space and blurs types (null, missing, numbers). For 33 MB of pixels, gob takes 22 ms and raw bytes 6 ms. |
 | Fields are stored and sent as `api.Value`, a self-describing value of our own. | Components, scripts, scene files and the coming editor share one mechanism, and no JSON is left. |
 | Scene files are TOML, in a fixed order. | Readable in git, allows comments, keeps ints and floats apart. Comments added by hand are lost when a scene is saved. |
 | Entity IDs are six random characters. | Counting up would clash when two git branches both add an entity. |
@@ -33,6 +33,9 @@ Choices made after [the brief](brief.md). Where they differ, this file wins.
 | The editor reads and writes the scene file itself; the game only says where it is. | The file keeps what is in it, and only the user's edits are saved. |
 | A scene file that changes on disk is loaded at once, unless there are unsaved edits. | Neither side may lose work without a question. |
 | The scenes of a game are the files next to its start scene. | There is nothing to list or keep up to date by hand. |
+| The game draws the scene for the editor, and sends pictures over the TCP connection. | One renderer, so the editor shows exactly what the game does. It is fast enough up to 4K, so there is no shared memory. |
+| Outlines, and handles later, are drawn by the editor. | They are not part of the game, and the protocol stays small: a picture, what is at a point, and where the selected entity is. |
+| Large pictures are smaller while something moves. | Reading a 4K picture back from the graphics card takes 17 ms, too long for 60 a second. A sharp one follows when the scene is still. |
 | Play opens the game's own window; the editor's panel is for editing. | Owner's choice. Playing gets the real mouse, keyboard and speed, and input need not be passed on. |
 | `docs/guide.md` explains the project to outsiders; the other docs are for whoever works on it. | Owner's choice. The two readers need different things, so each has its own text. |
 | FluidUI is used as it is, without patches. | Owner's choice. What it cannot do is listed in `status.md`. |

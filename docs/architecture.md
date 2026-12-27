@@ -14,7 +14,7 @@ How the code works now. The reasons are in [decisions.md](decisions.md).
 | `engine/scene` | Entities, components and scene files | `api`, `value`, the TOML library |
 | `protocol` | Messages between the editor and a running game | `api`, `scene` |
 | `engine/editorlink` | The game's side of the connection to the editor | `api`, `scene`, `protocol` |
-| `engine` | What a game's `main` imports: window, loop, images, drawing | all of the above, Ebitengine |
+| `engine` | What a game's `main` imports: window, loop, images, drawing, pictures for the editor | all of the above, Ebitengine |
 | `editor/session` | The editor without its window: runs the game, holds the scene | `api`, `value`, `scene`, `filewatch`, `protocol` |
 | `editor/ui` | The editor's window | `editor/session`, `api`, `value`, `scene`, `protocol`, FluidUI |
 | `examples/*` | Sample games, laid out like real ones | `engine`, `engine/api`, `engine/script` |
@@ -59,6 +59,12 @@ Imports only go down these layers. `editor/` is a Go module of its own, so games
 - `Scene` ⇄ `Document` ⇄ TOML. `Document` is the scene as plain data, which gob can store directly. Checks on the data (IDs, parents, format version) are in `FromDocument`, so every source gets them.
 - What a file holds but this version cannot use gives a warning, stays in an `unknown` field, and is written back on save.
 
+## What can be seen
+
+`game.visualOf` in `visual.go` returns the `visual` of a component: the area it covers and how to draw it. `drawScene`, `At` (what is at a point) and `Areas` (for outlines) all use it. To add a kind of component that can be seen, add its `visual` there; the editor needs no change.
+
+An area is a rectangle, so a click on a transparent corner of an image counts too.
+
 ## Editing a scene
 
 A `scene.Edit` is one change to a scene, as plain data: `SetField`, `Rename`, `AddEntities`, `RemoveEntity`, `MoveEntity`, `AddComponent` or `RemoveComponent`. `Scene.Apply` makes it and returns the edit that undoes it; if it fails, nothing has changed. `Scene.NewEntity`, `Duplicate` and `Move` work out the edits that need more than an ID.
@@ -73,16 +79,29 @@ A `scene.Edit` is one change to a scene, as plain data: `SetField`, `Rename`, `A
 
 ## The editor connection
 
-1. The editor listens on `127.0.0.1` and launches the game with the address in `GOMENG_EDITOR`. The game connects, sends `Hello`, with the protocol version, and `Scene`, with the path of its scene file, and waits. The editor reads that file itself. `Begin` has the `scene.State` to start from. The game answers `Ready` and opens its window.
-2. A game with an editor starts paused: it draws and reloads scripts, but does not run them.
+1. The editor listens on `127.0.0.1` and launches the game with the address in `GOMENG_EDITOR`. The game connects, sends `Hello`, with the protocol version, and `Scene`, with the path of its scene file, and waits. The editor reads that file itself. `Begin` has the `scene.State` to start from. The game answers `Ready` and runs.
+2. A game with an editor starts paused, unless `Begin` says that the one it replaces was playing. Paused, it draws and reloads scripts, but does not run them.
 3. `Link.Update` runs at the start of each tick, so edits never land in the middle of a frame. Network work happens in goroutines beside the loop.
 4. `Change` has a `scene.Edit`, which the editor has made in its own scene already. `game.Apply` makes it in the running one, passes a changed field on to its script, loads new images, and starts and removes scripts so that they match the scene. If that fails, the game sends `Refused`, and the editor takes the edit back.
 5. The game sends the selected entity's `EntityState` ten times a second, with script fields read from the script itself.
 6. `Scripts` has the names of the scripts and says what is wrong with them, each time that changes.
 7. `Log` has what the game logs. `editorlink` makes its `logHandler` the default for `slog`, and sends at once, so that the last messages before a crash arrive.
-8. When the connection is lost, the game quits.
+8. `Show` asks for a `Picture` of the scene that just fits in the editor's panel. See below.
+9. `Pick` asks what is at a point in the scene, and `Picked` answers with a `Placement`: where the entity is, where its parent is, and what it covers. That is all the editor needs to drag it.
+10. When the connection is lost, the game quits.
 
-With `GOMENG_WINDOWLESS` set, a game with an editor runs its loop without a window and draws nothing. The slow test of `editor/session` uses that, so it cannot catch faults in drawing.
+`editedGame` in `window.go` runs a game that has an editor. Its window shows only while it plays, and closing it pauses the game and sends `Paused`. The window takes the focus when it shows, except in a game that replaced one that was playing: the user has just saved a file in another program. That one floats for a moment to get in front.
+
+### Pictures
+
+- `editedGame.sendPicture` draws the scene into an image of its own, at the size of the panel, whatever the game's resolution is.
+- A picture is sent when the last one may be wrong: after every message from the editor, and after every tick while the game plays. `Link.WantsPicture` decides.
+- The game never waits for the editor. There are two buffers for pixels, and without a free one the picture is left out.
+- While pictures follow each other closely, they have at most `movingPixels`. When the scene has been still for `stillTime`, one of the full size follows.
+- `protocol.Conn` writes the pixels right after the gob message, as they are. That is four times as fast as gob for a 4K picture.
+- Each picture has the `Placement` of the selected entity, so the outline always fits the picture.
+
+With `GOMENG_WINDOWLESS` set, a game with an editor runs its loop without a window and draws nothing. The slow test of `editor/session` uses that, so it cannot catch faults in drawing or in showing and hiding the window.
 
 ## The editor
 
@@ -93,12 +112,15 @@ With `GOMENG_WINDOWLESS` set, a game with an editor runs its loop without a wind
 - The session's scene is the one in the scene file, plus the user's edits. `View.Selected` is the game's live state, or comes from the session's scene when there is none. A state from before an edit that adds or removes components is ignored, so that no edit lands on the wrong one.
 - `history.go`: every edit is a `step` with its undo, in `past` or, once undone, in `future`. Until a game is replaced, `changes` keeps the order in which it was told of them. When it refuses one, `takeBack` undoes everything since, leaves that step out, and makes the others again where that still works.
 - `scenes.go`: the game's scenes are the files next to the one it starts with. `OpenScene` lets the running game load another. A new version of the game goes on with the open scene, unless `main.go` now names another start scene and the last one was open.
+- `pictures.go` passes on the pictures and the answers to `Pick`. They do not go through `View`, which would be too slow for 60 a second.
+- `Preview` makes an edit in the running game only. Dragging uses it, and ends with an `Edit`, so a drag is one step in the history.
 - If the game cannot load a scene, it is `behind`: it still has the last one. Then every edit makes it load the whole scene again, so that an edit can repair it.
 - `log.go`: a `Log` keeps the latest 1,000 lines and lives as long as the editor. What the game logs with `slog` comes as `protocol.Log` messages, with the script and entity. Everything else it prints, and Go's report of a crash, is read from its output. Both go to the terminal too.
 - `scenefile.go`: there are unsaved edits when the encoded scene differs from the one that was last loaded or saved, so undoing all the way back counts as saved. Four times a second the session compares the file with what it last read or wrote. A changed file is loaded if there are no unsaved edits. Otherwise the view says so, and `Save` returns `ErrChangedOnDisk` until it is told to replace the file.
 - `ui.model` turns a `View` into FluidUI properties, and the widgets follow those. User actions go straight to the session.
 - An `action` in `actions.go` is something the user can do from the menu bar, the tree's menu or with a shortcut; all three use the same list. On macOS the menu bar gets shortcuts first, elsewhere `model.shortcutPressed` does. Most actions make a `scene.Edit`, and those are what undo works on.
-- `entityTree` in `tree.go` handles dragging. `place` turns the row under the pointer into the new parent and the sibling to come before.
+- `scenePanel` in `scene.go` shows the pictures with a `fluidui.VideoPresenter`, which reuses one texture. FluidUI keeps every `Bitmap` in memory, so those would fill it. The panel draws the selection on top, and turns the mouse and arrow keys into `Preview` and `Edit`.
+- `entityTree` in `tree.go` handles dragging in the list. `place` turns the row under the pointer into the new parent and the sibling to come before.
 - `afterSaving` does something that would lose unsaved edits, such as opening another scene or project, after asking about them. `mayLeave` does the same for closing the window.
 - `model.session()` is the open project's session, or `noProject`, which does nothing. `switchTo` replaces it.
 - `followEnd` in `log.go` keeps the log at its last line, unless the user has scrolled up.

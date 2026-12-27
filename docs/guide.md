@@ -15,12 +15,13 @@ mise install
 mise run editor
 ```
 
-Two windows open: the editor, and a small game with an orange square. The first start takes a while, because everything is being compiled.
+The editor opens with a small game: an orange square on black. The first start takes a while, because everything is being compiled.
 
-1. Click **Square** in the editor. Its values appear on the right.
-2. Click the **Play** button, the triangle at the top left. The square flies in a circle, and you can see its position change.
-3. Set `Radius` to 60 and press Enter. The circle shrinks.
-4. Click the **Stop** button next to it. The square goes back to where it started. Your new radius stays.
+1. Click the square. Its values appear on the right.
+2. Drag it to another place. Its `Position` follows.
+3. Click the **Play** button, the triangle at the top left. The game opens in a window of its own, and the square flies in a circle.
+4. In the editor, set `Radius` to 60 and press Enter. The circle shrinks.
+5. Click the **Stop** button next to Play. The game's window closes, and the square goes back to where you put it. Your new radius stays.
 
 Then try changing the code. With the game playing, open `examples/mover/scripts/mover.go`, change `math.Sin(m.state.Angle)` to `math.Sin(m.state.Angle*2)`, and save. The square now flies in a figure eight.
 
@@ -137,11 +138,12 @@ Only `ScriptName` and `Update` are required.
 Open the editor with `mise run editor`, or go back to it if it is still open.
 
 1. Click **+** above the list on the left. A new entity appears, already selected.
-2. On the right, set its `Name` to `Guard`, its `Position` to 320 and 400, and its `Scale` to 0.5 and 0.5.
-3. Click **Add component** and choose **Sprite**. Set its `Image` to `assets/square.png`.
-4. Click **Add component** again and choose **Script: Patrol**. Set its `Distance` to 200.
-5. Click **Play**. A small square now patrols below the big one.
-6. Press Cmd+S to save the scene. If you look in `examples/mover/scenes/main.toml`, you will find your guard at the end.
+2. On the right, set its `Name` to `Guard`, and its `Scale` to 0.5 and 0.5.
+3. Click **Add component** and choose **Sprite**. Set its `Image` to `assets/square.png`. A small square appears in the top left corner of the scene: that is position 0, 0.
+4. Drag it to the middle, below the big square.
+5. Click **Add component** again and choose **Script: Patrol**. Set its `Distance` to 200.
+6. Click **Play**. The small square now patrols below the big one.
+7. Press Cmd+S to save the scene. If you look in `examples/mover/scenes/main.toml`, you will find your guard at the end.
 
 If something goes wrong on the way, press Cmd+Z to go back a step.
 
@@ -150,7 +152,7 @@ If something goes wrong on the way, press Cmd+Z to go back a step.
 Most games have more than one scene: a menu, a map, a level. The button above the list of entities shows which one is open.
 
 1. Click it, choose **New Scene…**, and call it `menu`.
-2. The new scene is empty, and so is the game's window. Add entities to it as before, and save.
+2. The new scene is empty. Add entities to it as before, and save.
 3. Click the button again and choose `main.toml` to go back.
 
 Every scene is a file in the `scenes` folder. Players start in the one that `main.go` names.
@@ -172,6 +174,23 @@ Shortcuts are written for a Mac. On other systems, use Ctrl where it says Cmd.
 - Entities further down the list are drawn on top of those above.
 - Deleting, duplicating and moving an entity include its children.
 
+**The scene**
+
+The middle of the editor shows the running game. You can work in it while the game is paused:
+
+- Click an image to select its entity. If several are on top of each other, you get the one in front. Click an empty place to select nothing.
+- Drag it to move it. The whole drag is one step for undo, and Escape takes you back to before it.
+- The arrow keys move the selected entity by 1 pixel, or by 10 if you hold Shift.
+- An entity without an image has nothing to click on. Select it in the list, and a small diamond shows where it is. You can drag that.
+
+Moving an entity moves its children too.
+
+**Playing**
+
+- **Play** opens the game in its own window, where the mouse and keyboard are the game's. **Pause** and **Stop** hide that window again, and so does closing it, which pauses.
+- The editor keeps showing the game while it plays, and you can still select entities there and change their values. To drag them, pause first: while the game plays, the scripts decide where things are.
+- **Stop** puts the scene back the way you edited it. Whatever the scripts did is gone.
+
 **Components**
 
 - **Add component** lists images and all of the game's scripts.
@@ -183,7 +202,6 @@ Shortcuts are written for a Mac. On other systems, use Ctrl where it says Cmd.
 - Press Escape to cancel an edit.
 - Tab goes to the next value. The up and down arrow keys change a number by 1, or by 10 if you hold Shift.
 - Click a header, such as **Transform**, to fold what is below it.
-- **Stop** puts the scene back the way you edited it. Whatever the scripts did is gone.
 
 **The log**
 
@@ -203,7 +221,7 @@ Shortcuts are written for a Mac. On other systems, use Ctrl where it says Cmd.
 | Cmd+N | Adds an entity |
 | Shift+Cmd+N | Adds a child to the selected entity |
 | Cmd+D | Duplicates the selected entity |
-| Backspace | Deletes the selected entity, when you last clicked in the list |
+| Backspace | Deletes the selected entity, when you last clicked in the list or the scene |
 
 Only your own edits are saved, never what the scripts did. The window's title says when there is something to save, and the editor asks before it closes without saving. Saving rewrites the whole scene file, so comments in it are lost.
 
@@ -245,6 +263,8 @@ Other Go code has to be compiled, so the editor builds a whole new game and star
 The editor starts the game as a separate program, and the two talk over a network connection that never leaves your computer. If the game crashes, the editor keeps your scene and shows what went wrong.
 
 The editor has a copy of the scene of its own. Everything you change is a small message, such as "set Radius to 60" or "remove this entity". It is carried out on that copy and sent to the running game, which carries it out too. Each change has an opposite, and that is what undo uses. This is how Stop can bring your scene back after the scripts have moved everything around.
+
+What you see in the editor is a picture of the running game. The game draws the scene the way it draws it for players, and sends the picture over the same connection, up to 60 times a second while things move. The editor adds only the outline around what you have selected. When you click, it asks the game what is at that point.
 
 ### Where the code is
 

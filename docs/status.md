@@ -1,18 +1,10 @@
 # Status
 
-**Now:** milestone 5 is done. The last part was [plan 008](plans/008-projects-scenes-and-logs.md).
+**Now:** visual editing is built and waits for the owner's review. See [plan 009](plans/009-visual-editing.md).
 
-**Next:** editing scenes visually, see [plan 009](plans/009-visual-editing.md) and below. The prototype is done, and the owner decides whether to go on. Then milestone 6, genre features, which needs a plan first. Switching scenes from a script and creating entities while playing come early there, because most other features need them.
+**Next:** milestone 6, genre features. It needs a plan first. Switching scenes from a script and creating entities while playing come early, because most other features need them.
 
-## Wanted: editing scenes visually
-
-The owner wants to see the scene inside the editor's window, click an entity to select it and drag it to move it. Typing positions stays possible.
-
-- **Preferred direction:** Ebitengine does all the drawing, so there is one renderer. The game draws to an offscreen image, copies it out with `ReadPixels` and sends it to the editor, which shows it in a panel. Clicks and drags go to the game, which works out what was hit. The editor then makes a normal `scene.Edit`. The game draws outlines, handles and a grid, in dev builds only.
-- **Fallback:** clicking and dragging in the game's own window.
-- **Ruled out:** painting the scene with FluidUI (a second renderer), sharing the picture on the graphics card (probably needs library patches), and running Ebitengine inside the editor (both want the main loop, and a crash would take the editor down).
-- **The prototype worked:** about 60 pictures a second at 1600×1200. The numbers and what to use from the libraries are in [plan 009](plans/009-visual-editing.md).
-- **For later:** snapping to a grid, a tilemap component with a tile painter, and an image picker.
+**Wanted later in the scene panel:** zooming and panning, handles for rotating and scaling, snapping to a grid, a tilemap component with a tile painter, and an image picker.
 
 ## Milestones
 
@@ -42,4 +34,7 @@ The owner wants to see the scene inside the editor's window, click an entity to 
 - Undoing the removal of an entity or script starts its script over, because its state is gone.
 - Held keys repeat after 400 ms and then 30 times a second, whatever the OS is set to. That is fixed in FluidUI (`internal/fluidui/stage/timing.go`, also in the 3.3.0 nightly of 2026-12-26). The owner does not want to patch the library; look again when Wails is updated.
 - A double click in a text field selects all of it; in a native field it selects a word. That is FluidUI too. The keyboard shortcuts for moving, selecting, deleting and undoing work like native ones.
+- The scene panel shows only what is on the game's screen. An entity outside it can be moved by typing its position.
+- Each press of an arrow key in the scene panel is an undo step of its own.
+- Showing and hiding the game's window, and the scene panel, are tried on macOS only.
 - FluidUI has no font to measure without a window, so tests of `editor/ui` use the keyboard, not the mouse.

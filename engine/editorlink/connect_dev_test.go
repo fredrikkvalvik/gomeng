@@ -300,3 +300,33 @@ func TestPick(t *testing.T) {
 	assert.Equal(t, entity.ID(), first.Hit.Entity)
 	assert.Equal(t, protocol.Picked{ID: 2}, <-received)
 }
+
+func TestLargePicturesAreSmallerWhileTheSceneMoves(t *testing.T) {
+	_, link, conn, received, _ := connect(t)
+	go func() { // they are too large to keep
+		for range received {
+		}
+	}()
+	next := func() image.Point {
+		t.Helper()
+		var space image.Point
+		updateUntil(t, link, func() (wanted bool) { space, wanted = link.WantsPicture(); return wanted })
+		link.SendPicture(Picture{Size: space, Read: func([]byte) {}})
+		return space
+	}
+	full := image.Pt(3840, 2160)
+	require.NoError(t, conn.Send(protocol.Show{Space: full}))
+	assert.Equal(t, full, next(), "a single change")
+	require.NoError(t, conn.Send(protocol.Play{Playing: true}))
+	updateUntil(t, link, link.Playing)
+	for range 3 {
+		assert.Equal(t, image.Pt(2560, 1440), next())
+	}
+	require.NoError(t, conn.Send(protocol.Play{}))
+	updateUntil(t, link, func() bool { return !link.Playing() })
+	assert.Equal(t, image.Pt(2560, 1440), next())
+	assert.Equal(t, full, next(), "sharp again when nothing moves")
+	require.NoError(t, link.Update())
+	_, wanted := link.WantsPicture()
+	assert.False(t, wanted)
+}

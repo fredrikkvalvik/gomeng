@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"image"
 	"log/slog"
+	"math"
 	"net"
 	"os"
 	"slices"
@@ -21,6 +22,15 @@ const stateInterval = 100 * time.Millisecond
 // pictureBuffers is how many pictures can be on their way. With two, the game
 // can make one while the last is being sent.
 const pictureBuffers = 2
+
+const (
+	// movingPixels is the most a picture has while the scene keeps changing.
+	// Larger ones take too long to read back from the graphics card.
+	movingPixels = 2560 * 1440
+	// stillTime is how long nothing must change before the scene counts as
+	// still.
+	stillTime = 100 * time.Millisecond
+)
 
 // Connect connects to the editor that launched the game, and waits until the
 // editor lets it begin. Without an editor, it returns a link that always plays.
@@ -48,6 +58,8 @@ type editor struct {
 	scripts  protocol.Scripts // the last one sent
 	space    image.Point      // for pictures; empty if the editor wants none
 	stale    bool             // the last picture may not be right any more
+	coarse   bool             // the last picture was smaller than the space
+	pictured time.Time        // when the last picture was sent
 	pictures chan protocol.Picture
 	buffers  chan []byte // for their pixels, when not in use
 }
@@ -153,6 +165,9 @@ func (e *editor) Update() error {
 		}
 		e.scripts = scripts
 	}
+	if e.playing {
+		e.stale = true
+	}
 	if time.Since(e.lastSent) >= stateInterval {
 		e.sendState()
 	}
@@ -191,8 +206,28 @@ func (e *editor) handle(m protocol.Message) error {
 	return nil
 }
 
+// WantsPicture asks for smaller pictures while the scene keeps changing, if the
+// space is large. When it is still, one of the full size follows.
 func (e *editor) WantsPicture() (space image.Point, wanted bool) {
-	return e.space, e.space.X > 0 && e.space.Y > 0 && (e.stale || e.playing) && len(e.buffers) > 0
+	if e.space.X <= 0 || e.space.Y <= 0 || len(e.buffers) == 0 {
+		return space, false
+	}
+	if !e.still() {
+		return smaller(e.space), e.stale
+	}
+	return e.space, e.stale || e.coarse
+}
+
+// still says if the scene has not just changed.
+func (e *editor) still() bool { return time.Since(e.pictured) >= stillTime }
+
+// smaller returns space, or the same shape with movingPixels if that is less.
+func smaller(space image.Point) image.Point {
+	scale := math.Sqrt(movingPixels / (float64(space.X) * float64(space.Y)))
+	if scale >= 1 {
+		return space
+	}
+	return image.Pt(int(float64(space.X)*scale), int(float64(space.Y)*scale))
 }
 
 func (e *editor) SendPicture(p Picture) {
@@ -207,7 +242,8 @@ func (e *editor) SendPicture(p Picture) {
 	message.Pixels = pixels[:n]
 	p.Read(message.Pixels)
 	e.pictures <- message // there is room for as many as there are buffers
-	e.stale = false
+	e.coarse = !e.still() && smaller(e.space) != e.space
+	e.stale, e.pictured = false, time.Now()
 }
 
 // queue sends a message that must arrive. An editor that has let this many

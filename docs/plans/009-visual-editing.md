@@ -63,7 +63,7 @@ Zooming and panning, rotate and scale handles, grid snapping, tilemaps, an image
 
 ## Outcome
 
-In progress. Added after sign-off, from a question by the owner: every kind of component that can be seen gets one place in the engine that says how it is drawn and what area it covers. Drawing, clicking and the outline all use it. `Sprite` is the first.
+Built 2026-12-27, waiting for the owner's review. Added after sign-off, from a question by the owner: every kind of component that can be seen gets one place in the engine that says how it is drawn and what area it covers. Drawing, clicking and the outline all use it. `Sprite` is the first.
 
 **Prototype, 2026-12-27, on an M1 Max.** Good enough by a wide margin. A hidden game drew a new picture for every drag, for 10 seconds:
 
@@ -77,3 +77,18 @@ In progress. Added after sign-off, from a question by the owner: every kind of c
 - A new `fluidui.Bitmap` for every picture does not work: FluidUI keeps them all, 4.3 GB after 10 seconds. `Renderer.NewVideoPresenter` and `DrawVideoFrame` are public, reuse one texture, and need no copy. With them the panel stays near 230 MB.
 - `SetWindowVisible(false)` before the start keeps the game's window hidden, and it draws at full speed.
 - Not tried: Linux and Windows, and showing and hiding the window while the game runs.
+
+**The real game, 2026-12-27.** A playing game with an editor, on the same machine. The game kept its 60 updates a second in every case.
+
+| Panel | Sprites | Pictures a second at first | After the two changes below |
+|---|---|---|---|
+| 1600×900 | 100 | 120 | not measured again |
+| 1600×900 | 10,000 | 80 | not measured again |
+| 3840×2160 | 100 | 50 | 60 |
+| 3840×2160 | 1,000 | 47 | 60 |
+| 3840×2160 | 10,000 | 35 | 60 |
+
+- The game now sends at most one picture per update, not one per frame of the screen.
+- While something moves, a picture has at most 2560×1440 pixels. A full one follows when it is still. This was the first remedy on the plan's list; the others were not needed.
+- In the editor's real window, dragging in a scene of 10,000 entities kept up with the mouse.
+- Closing the game's window by hand is not tried: simulated input cannot reach it.
