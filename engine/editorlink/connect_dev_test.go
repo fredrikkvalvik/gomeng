@@ -289,6 +289,9 @@ func TestPictures(t *testing.T) {
 	require.Eventually(t, send, 2*time.Second, time.Millisecond)
 	assert.Equal(t, protocol.Picture{Size: image.Pt(2, 1), Screen: image.Pt(8, 6), Pixels: []byte{1, 0, 0, 0, 0, 0, 0, 0}}, next())
 	assert.False(t, send(), "nothing has changed")
+	link.Redraw()
+	assert.True(t, send())
+	next()
 
 	require.NoError(t, conn.Send(protocol.Select{Entity: entity.ID()}))
 	require.Eventually(t, send, 2*time.Second, time.Millisecond)

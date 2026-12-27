@@ -83,6 +83,9 @@ func TestReloadOnSave(t *testing.T) {
 
 	m, err := scripting.NewManager(dir, nil)
 	require.NoError(t, err)
+	var watched []api.DataTable
+	m.WatchData(func(tables []api.DataTable) { watched = tables })
+	sole := func() float64 { return watched[0].Entries[0].Fields[0].Value.Float }
 	require.NoError(t, m.FollowData())
 	e := &entity{}
 	_, err = m.Attach("Walker", nil, e)
@@ -132,6 +135,7 @@ func TestReloadOnSave(t *testing.T) {
 	// Data counts as soon as its file is there, and a broken file changes nothing.
 	write("data/shoes.toml", "format = 1\n[[entry]]\nkey = \"boot\"\nsole = 0.5\n")
 	runUntil("new data", func() bool { return e.pos.Y == 7.5 })
+	assert.Equal(t, 0.5, sole(), "who watches the data has it too")
 	logs.Reset()
 	write("data/shoes.toml", "format = 1\n[[entry]]\nkey = \"boot\"\nsole = \n")
 	runUntil("broken data", func() bool { return strings.Contains(m.Problem(), "shoes.toml") })
@@ -152,7 +156,9 @@ func TestReloadOnSave(t *testing.T) {
 	}
 	require.NoError(t, m.SetData(boot(3)))
 	runUntil("data of the editor", func() bool { return e.pos.Y == 8 })
+	assert.Equal(t, 3.0, sole())
 	require.NoError(t, m.EditData(data.SetField{Table: "shoes", Key: "boot", Field: "Sole", Value: valueOf(t, 4.)}))
+	assert.Equal(t, 4.0, sole())
 	write("data/shoes.toml", "format = 1\n")
 	before = e.pos
 	types := m.Types()

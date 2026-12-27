@@ -173,7 +173,7 @@ A `Sprite` shows a whole image, or a frame of a sheet. An `api.Sheet` is an entr
 Sheets and images can change without the scenes that use them. `game.fetch` therefore finds out what is not there, apart from `game.check`, which finds what is wrong with a component by itself.
 
 - A scene, a template or a saved game with such a component is loaded. It shows nothing there, and `game.warnOfLack` says so once for everything that needs the same thing. `game.lookAgain` does the same after a change to the sheets.
-- `script.Set` refuses it. So does `game.Apply`, but only if the edit causes it: `game.newLack` compares with what was not there before, or a scene that lacks an image could not be edited any more.
+- `script.Set` and `game.Apply` refuse a change that causes it. `isNew` compares with what was not there before, or nothing about a panel without its image could be changed any more.
 
 ### Changed images
 

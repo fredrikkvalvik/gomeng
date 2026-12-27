@@ -101,7 +101,11 @@ func (e scriptEntity) SetComponent(to any) {
 	wanted := reflect.New(now.Type())
 	wanted.Elem().Set(reflect.ValueOf(to))
 	next := &scene.Component{Type: c.Type, Data: wanted.Interface()}
-	if err := errors.Join(e.game.fetch(next), e.game.check(next)); err != nil {
+	err := e.game.check(next)
+	if lack := e.game.fetch(next); isNew(e.game.fetch(c), lack) {
+		err = errors.Join(err, lack)
+	}
+	if err != nil {
 		e.game.warnOnce(strings.ToLower(c.Type)+" not changed: "+err.Error(), e.entity)
 		return
 	}

@@ -172,11 +172,17 @@ func (g *game) lacking(w *world) map[*scene.Component]lack {
 	return lacking
 }
 
+// isNew says if something is not there now that was not missing before, both as
+// fetch says it. What was missing already is no reason to refuse a change.
+func isNew(before, now error) bool {
+	return now != nil && (before == nil || before.Error() != now.Error())
+}
+
 // newLack returns an error if a component lacks something that it did not lack
 // before.
 func (g *game) newLack(w *world, before map[*scene.Component]lack) error {
 	for c, now := range g.lacking(w) {
-		if old, ok := before[c]; !ok || old.problem.Error() != now.problem.Error() {
+		if isNew(before[c].problem, now.problem) {
 			return fmt.Errorf("entity %s: %w", now.entity, now.problem)
 		}
 	}

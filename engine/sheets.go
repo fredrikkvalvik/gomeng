@@ -15,7 +15,7 @@ import (
 // sheets holds the sprite sheets of a game by key, as its data has them now.
 type sheets map[api.SheetRef]*api.Sheet
 
-// useSheets takes the sheets from the game's data, each time that this is another.
+// useSheets takes the sheets from the game's data, whenever that has changed.
 func (g *game) useSheets(tables []api.DataTable) {
 	g.sheets = sheets{}
 	at := slices.IndexFunc(tables, func(t api.DataTable) bool { return t.Name == api.SheetTable })

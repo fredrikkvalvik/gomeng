@@ -213,6 +213,18 @@ func TestWhatIsNotThere(t *testing.T) {
 	assert.Equal(t, api.SheetRef("hero"), h.sprite(nobody).Sheet)
 }
 
+// A bar whose image is not there still gets longer and shorter.
+func TestScriptsChangeWhatLacksSomething(t *testing.T) {
+	h := newPainter(t, part(t, "bar", "", panel(10, 10)))
+	bar := scene.ComponentsOf[scene.Panel](h.g.Entity("bar"))[0]
+	bar.Image = "missing.png" // as in a file
+	e, _ := h.g.forScripts(h.g.Entity("bar"))
+	e.SetComponent(scene.Panel{Image: "missing.png", Size: api.Vec2{X: 4, Y: 10}, Color: "#000000"})
+	assert.Equal(t, 4.0, bar.Size.X)
+	e.SetComponent(scene.Panel{Image: "another.png", Size: api.Vec2{X: 5, Y: 10}, Color: "#000000"})
+	assert.Equal(t, 4.0, bar.Size.X)
+}
+
 // Images are loaded when a sheet begins to need them.
 func TestASheetGetsAnotherImage(t *testing.T) {
 	h := newPainter(t, part(t, "a", "", &scene.Sprite{Sheet: "hero"}))

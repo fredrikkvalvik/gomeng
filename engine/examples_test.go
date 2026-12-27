@@ -36,6 +36,34 @@ func TestExampleFilesAreAsSaved(t *testing.T) {
 	}
 }
 
+// A game that shows nothing somewhere only warns, so look at every scene and template.
+func TestExamplesHaveWhatTheyShow(t *testing.T) {
+	examples, err := filepath.Glob("../examples/*/scenes")
+	require.NoError(t, err)
+	require.NotEmpty(t, examples)
+	start, err := os.Getwd()
+	require.NoError(t, err)
+	for _, scenes := range examples {
+		t.Chdir(filepath.Join(start, filepath.Dir(scenes)))
+		tables, err := data.Load(".")
+		require.NoError(t, err)
+		g := &game{images: images{}}
+		g.useSheets(tables)
+		files, err := filepath.Glob("*/*.toml")
+		require.NoError(t, err)
+		for _, path := range files {
+			if filepath.Dir(path) == data.Dir {
+				continue
+			}
+			s, _, err := scene.Load(path)
+			require.NoError(t, err)
+			for _, lack := range g.lacking(&world{scene: s}) {
+				assert.NoError(t, lack.problem, "%s: entity %s", filepath.Join(scenes, path), lack.entity)
+			}
+		}
+	}
+}
+
 // skipIfShort marks a test as slow.
 func skipIfShort(t *testing.T) {
 	t.Helper()
