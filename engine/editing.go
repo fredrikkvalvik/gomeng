@@ -168,6 +168,9 @@ func (g *game) Load(state scene.GameState) error {
 		g.speed = state.Speed.Times
 	}
 	g.sounds.stop()
+	for _, w := range g.worlds() {
+		g.resumeSounds(w)
+	}
 	clear(g.templates) // the files may have changed
 	return nil
 }

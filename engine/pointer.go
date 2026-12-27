@@ -156,7 +156,7 @@ func (g *game) press(e *scene.Entity) {
 		return
 	}
 	if theme := g.theme(e, func(t *scene.Theme) bool { return t.ButtonSound != "" }); theme != nil {
-		if err := g.sounds.play(theme.ButtonSound); err != nil {
+		if _, err := g.sounds.play(api.Sound{File: theme.ButtonSound, Volume: 1}, g.worldOf(e.ID()), e.ID(), g.groupVolume("")); err != nil {
 			slog.Error("sound not played", "error", err)
 		}
 	}

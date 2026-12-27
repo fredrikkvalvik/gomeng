@@ -295,10 +295,62 @@ func (c scriptContext) Speed() float64 { return c.game.speed }
 
 func (c scriptContext) SetSpeed(speed float64) { c.game.speed = min(max(speed, 0), mostSpeed) }
 
-func (c scriptContext) Play(path string) {
-	if err := c.game.sounds.play(path); err != nil {
+func (c scriptContext) Play(path string) { c.PlaySound(api.Sound{File: path, Volume: 1}) }
+
+func (c scriptContext) PlaySound(sound api.Sound) string {
+	id, err := c.game.sounds.play(sound, c.world(), c.entity.ID(), c.game.groupVolume(sound.Group))
+	if err != nil {
 		c.game.warnOnce("sound not played: "+err.Error(), c.entity)
 	}
+	return id
+}
+
+func (c scriptContext) Sound(id string) (api.Sound, bool) {
+	v := c.game.sounds.find(id)
+	if v == nil {
+		return api.Sound{}, false
+	}
+	return v.sound, true
+}
+
+func (c scriptContext) SetSound(id string, sound api.Sound) {
+	v := c.game.sounds.find(id)
+	if v == nil {
+		return
+	}
+	if err := c.game.sounds.change(v, sound); err != nil {
+		c.game.warnOnce("sound not changed: "+err.Error(), c.entity)
+	}
+}
+
+func (c scriptContext) StopSound(id string) {
+	if v := c.game.sounds.find(id); v != nil {
+		v.leave()
+	}
+}
+
+func (c scriptContext) GroupVolume(group string) float64 {
+	if v := c.world().groups[group]; v != nil {
+		return v.target
+	}
+	return 1
+}
+
+func (c scriptContext) SetGroupVolume(group string, volume, seconds float64) {
+	groups := c.world().groups
+	if groups[group] == nil {
+		groups[group] = &groupVolume{now: 1}
+	}
+	v := groups[group]
+	v.target, v.left = min(max(volume, 0), 1), max(seconds, 0)
+}
+
+// world returns the scene that the script runs in.
+func (c scriptContext) world() *world {
+	if w := c.game.worldOf(c.entity.ID()); w != nil {
+		return w
+	}
+	return c.game.current // the entity is being removed
 }
 
 func (c scriptContext) Volume() (sounds, music float64) {

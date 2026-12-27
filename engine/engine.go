@@ -157,10 +157,7 @@ func (g *game) play(dt float64, mouse pointing, keys typing) {
 	g.point(mouse)
 	g.typed(keys)
 	g.step(dt)
-	if err := g.sounds.update(dt, g.music); err != nil {
-		slog.Error("music not played", "error", err)
-		g.music = nil // or it would be said on every update
-	}
+	g.hear(dt)
 }
 
 // Draw draws the game as large as fits in the window, with black around it if

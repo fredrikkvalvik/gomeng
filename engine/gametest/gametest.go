@@ -286,9 +286,10 @@ func (g *Game) Speed() float64 { return g.stage.Speed() }
 // Music returns the file of the music that plays, or nothing.
 func (g *Game) Music() string { return g.stage.Music() }
 
-// Sounds returns the files of the sounds that can be heard now. Tests are silent,
-// but sounds take as long as they would.
-func (g *Game) Sounds() []string { return g.stage.Sounds() }
+// Sounds returns what can be heard now, also the Music. The Volume is what it is
+// heard at, with fades, groups and the player's setting. Tests are silent, but
+// sounds take as long as they would.
+func (g *Game) Sounds() []script.Sound { return g.stage.Sounds() }
 
 // Problem says what is wrong with the scripts now, or nothing.
 func (g *Game) Problem() string { return strings.TrimSpace(g.stage.Problem()) }

@@ -103,12 +103,18 @@ func (s *Stage) Music() string {
 	return s.g.music.File
 }
 
-// Sounds returns the files of the sounds that can be heard now.
-func (s *Stage) Sounds() (files []string) {
+// Sounds returns what can be heard now, also the Music, each with the volume at
+// which it is heard.
+func (s *Stage) Sounds() (heard []api.Sound) {
 	for _, v := range s.g.sounds.voices {
-		files = append(files, v.path)
+		if v.still {
+			continue
+		}
+		sound := v.sound
+		sound.Volume = s.g.sounds.loudness(v)
+		heard = append(heard, sound)
 	}
-	return files
+	return heard
 }
 
 // Spawn adds what is in a template to the current scene, and returns the first

@@ -249,8 +249,8 @@ func TestIsWon(t *testing.T) {
 			sprite, _ := script.Get[script.Sprite](e)
 			seen[sprite.Image] = true
 		}
-		for _, file := range s.Sounds() {
-			sounds[file] = true
+		for _, sound := range s.Sounds() {
+			sounds[sound.File] = true
 		}
 	}
 	require.True(t, s.Shown("End"))

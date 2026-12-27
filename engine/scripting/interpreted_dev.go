@@ -51,6 +51,7 @@ func init() {
 			"Stack":    reflect.TypeFor[api.Stack](),
 			"Anchor":   reflect.TypeFor[api.Anchor](),
 			"Music":    reflect.TypeFor[api.Music](),
+			"Sound":    reflect.TypeFor[api.Sound](),
 
 			"Key":        reflect.TypeFor[api.Key](),
 			"KeyPressed": reflect.TypeFor[api.KeyPressed](),

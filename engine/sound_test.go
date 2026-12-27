@@ -10,17 +10,21 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 )
 
-// silence writes a WAV file in which nothing can be heard.
-func silence(t *testing.T, name string, seconds float64) string {
+// wavFile writes a WAV file with one channel.
+func wavFile(t *testing.T, name string, rate, samples int, sample func(i int) int16) string {
 	t.Helper()
-	const rate = 8000
-	size := uint32(seconds*rate) * 2
+	data := make([]int16, samples)
+	for i := range data {
+		data[i] = sample(i)
+	}
+	size := uint32(samples * 2)
 	var file bytes.Buffer
 	file.WriteString("RIFF")
-	for _, part := range []any{36 + size, []byte("WAVEfmt "), uint32(16), uint16(1), uint16(1), uint32(rate), uint32(rate * 2), uint16(2), uint16(16), []byte("data"), size, make([]byte, size)} {
+	for _, part := range []any{36 + size, []byte("WAVEfmt "), uint32(16), uint16(1), uint16(1), uint32(rate), uint32(rate * 2), uint16(2), uint16(16), []byte("data"), size, data} {
 		require.NoError(t, binary.Write(&file, binary.LittleEndian, part))
 	}
 	path := filepath.Join(t.TempDir(), name)
@@ -28,47 +32,62 @@ func silence(t *testing.T, name string, seconds float64) string {
 	return path
 }
 
+// silence writes a WAV file in which nothing can be heard.
+func silence(t *testing.T, name string, seconds float64) string {
+	t.Helper()
+	return wavFile(t, name, 8000, int(seconds*8000), func(int) int16 { return 0 })
+}
+
 func TestSounds(t *testing.T) {
 	s := newSounds()
 	hit := silence(t, "hit.wav", 1)
+	start := func(path string) error {
+		_, err := s.play(api.Sound{File: path, Volume: 1}, &world{}, "", 1)
+		return err
+	}
 	play := func(times int, apart float64) int {
 		for range times {
-			require.NoError(t, s.play(hit))
-			require.NoError(t, s.update(apart, nil))
+			require.NoError(t, start(hit))
+			require.NoError(t, s.update(apart))
 		}
 		return len(s.voices)
 	}
 	assert.Equal(t, 1, play(5, 0.001), "all at once sound like one")
 	assert.Equal(t, mostAlike, play(10, 0.05))
-	require.NoError(t, s.update(1, nil))
+	require.NoError(t, s.update(1))
 	assert.Empty(t, s.voices, "they are over")
 
 	s.pause(true)
 	assert.Zero(t, play(1, 0))
 	s.pause(false)
 
-	assert.ErrorContains(t, s.play("missing.wav"), "load sound")
+	assert.ErrorContains(t, start("missing.wav"), "load sound")
 	text := filepath.Join(t.TempDir(), "words.txt")
 	require.NoError(t, os.WriteFile(text, nil, 0o644))
-	assert.ErrorContains(t, s.play(text), "only WAV and OGG")
+	assert.ErrorContains(t, start(text), "only WAV and OGG")
 	broken := filepath.Join(t.TempDir(), "broken.ogg")
 	require.NoError(t, os.WriteFile(broken, []byte("no"), 0o644))
-	assert.ErrorContains(t, s.play(broken), "broken.ogg")
+	assert.ErrorContains(t, start(broken), "broken.ogg")
 }
 
 func TestMusicFades(t *testing.T) {
 	s := newSounds()
 	calm := &scene.Music{File: silence(t, "calm.wav", 1), Volume: 1}
 	wild := &scene.Music{File: silence(t, "wild.wav", 1), Volume: 1}
-	require.NoError(t, s.update(0.1, calm))
-	assert.Equal(t, 1.0, s.tracks[calm.File].level, "the first one begins at once")
-	require.NoError(t, s.update(0.25, wild))
-	assert.Equal(t, 0.75, s.tracks[calm.File].level)
-	assert.Equal(t, 0.25, s.tracks[wild.File].level)
-	require.NoError(t, s.update(1, wild))
-	assert.Len(t, s.tracks, 1)
-	require.NoError(t, s.update(1, nil))
-	assert.Empty(t, s.tracks)
+	plays := func(dt float64, music *scene.Music) map[string]float64 {
+		require.NoError(t, s.want(music))
+		require.NoError(t, s.update(dt))
+		levels := map[string]float64{}
+		for _, v := range s.voices {
+			levels[filepath.Base(v.sound.File)] = v.level
+		}
+		return levels
+	}
+	assert.Equal(t, map[string]float64{"calm.wav": 1}, plays(0.1, calm), "the first one begins at once")
+	assert.Equal(t, map[string]float64{"calm.wav": 0.75, "wild.wav": 0.25}, plays(0.25, wild))
+	assert.Equal(t, map[string]float64{"calm.wav": 0.875, "wild.wav": 0.125}, plays(0.125, calm), "it comes back")
+	assert.Len(t, plays(1, wild), 1)
+	assert.Empty(t, plays(1, nil))
 }
 
 func TestSoundsInAGame(t *testing.T) {
@@ -85,7 +104,7 @@ func TestSoundsInAGame(t *testing.T) {
 	h.presses(0, 0)
 	h.releases(0, 0)
 	require.Len(t, h.g.sounds.voices, 1)
-	assert.Equal(t, click, h.g.sounds.voices[0].path)
+	assert.Equal(t, click, h.g.sounds.voices[0].sound.File)
 
 	logs := logged(t)
 	add(t, h.g, touchable("clock", "Clock", 50, 50))
