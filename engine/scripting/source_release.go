@@ -10,3 +10,5 @@ func newSource(_ string, compiled Host) source { return compiledSource{compiled}
 func (s compiledSource) load() (Host, error) { return s.host, nil }
 
 func (s compiledSource) poll() (Host, error) { return nil, nil }
+
+func (s compiledSource) dataChanged() bool { return false }

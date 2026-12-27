@@ -137,6 +137,9 @@ func (g *game) setScriptField(w *world, edit scene.SetField) error {
 
 // Load replaces everything that runs. If it fails, all of it stays.
 func (g *game) Load(state scene.GameState) error {
+	if err := g.scripts.LoadData(); err != nil {
+		return err
+	}
 	var global, current *world
 	var err error
 	switch hasGlobal := g.config.Global != ""; {

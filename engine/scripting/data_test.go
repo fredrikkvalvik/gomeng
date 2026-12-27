@@ -1,0 +1,124 @@
+package scripting_test
+
+import (
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/data"
+	"github.com/fredrikkvalvik/gomeng/engine/scripting"
+)
+
+func tables(t *testing.T, monsters, weapons string) []api.DataTable {
+	t.Helper()
+	var all []api.DataTable
+	for _, file := range [][2]string{{"monsters", monsters}, {"weapons", weapons}} {
+		entries, err := data.Decode([]byte("format = 1\n" + file[1]))
+		require.NoError(t, err)
+		all = append(all, api.DataTable{Name: file[0], Entries: entries})
+	}
+	return all
+}
+
+// reads returns what the script Reader finds.
+func reads(t *testing.T, h scripting.Host, key string) []string {
+	t.Helper()
+	e := &entity{}
+	require.NoError(t, h.Create(1, "Reader", e))
+	require.NoError(t, h.SetField(1, "Enemy", valueOf(t, key)))
+	require.NoError(t, h.Update(1, 0))
+	return e.logs
+}
+
+func TestData(t *testing.T) {
+	h := newHost(t)
+	require.NoError(t, h.LoadData(tables(t, `
+[[entry]]
+key = "ogre"
+title = "Ogre"
+speed = 2
+flies = true
+size = [3, 4.5]
+mood = "angry"
+friend = "bat"
+weapon = "club"
+drops = [
+  { weapon = "club", chance = 0.5, then = [{ weapon = "bow", chance = 0.25 }] },
+]
+
+[[entry]]
+key = "bat"
+`, `
+[[entry]]
+key = "club"
+damage = 5
+`)))
+	assert.Equal(t, []string{
+		"all [ogre bat]",
+		"true {Title:Ogre Health:10 Speed:2 Flies:true Size:{X:3 Y:4.5} Mood:angry Friend:bat Weapon:club Drops:[{Weapon:club Chance:0.5 Then:[{Weapon:bow Chance:0.25 Then:[]}]}] hidden:7}",
+		"damage 5",
+		"again 10 [{club 0.5 [{bow 0.25 []}]}]",
+	}, reads(t, h, "ogre"))
+	assert.Contains(t, reads(t, h, "bat")[1], "true {Title: Health:10 Speed:1")
+	assert.Contains(t, reads(t, h, "nobody")[1], "false {Title: Health:0")
+}
+
+// What does not fit is left out, and everything around it counts.
+func TestDataThatDoesNotFit(t *testing.T) {
+	h := newHost(t)
+	all := tables(t, `
+[[entry]]
+key = "ogre"
+title = 5
+health = 3
+mood = "sleepy"
+old = true
+friend = "nobody"
+drops = [{ weapon = "club", chance = 0.5, luck = 1 }, { chance = "high", weapon = "club" }]
+size = [1]
+`, "")
+	require.NoError(t, h.LoadData(all))
+	assert.Contains(t, reads(t, h, "ogre")[1],
+		"true {Title: Health:3 Speed:1 Flies:false Size:{X:0 Y:0} Mood:sleepy Friend:nobody Weapon: Drops:[{Weapon:club Chance:0.5 Then:[]} {Weapon:club Chance:0 Then:[]}]")
+	types, err := h.DataTypes()
+	require.NoError(t, err)
+	assert.Equal(t, []string{
+		"monsters ogre, Title: it must be text, not a whole number",
+		`monsters ogre, Mood: it must be one of calm, angry, not "sleepy"`,
+		"monsters ogre: there is no field Old",
+		`monsters ogre, Friend: there is no "nobody" in monsters`,
+		"monsters ogre, Drops, item 1: there is no field Luck",
+		`monsters ogre, Drops, item 1, Weapon: there is no "club" in weapons`,
+		"monsters ogre, Drops, item 2, Chance: it must be a number, not text",
+		`monsters ogre, Drops, item 2, Weapon: there is no "club" in weapons`,
+		"monsters ogre, Size: it must be two numbers",
+	}, data.Check(types, all))
+}
+
+func TestDataTypes(t *testing.T) {
+	types, err := newHost(t).DataTypes()
+	require.NoError(t, err)
+	require.Len(t, types.Types, 2)
+	assert.Equal(t, "monsters", types.Types[0].Name)
+	assert.Equal(t, "weapons", types.Types[1].Name)
+	assert.Equal(t, api.Field{Name: "Health", Value: valueOf(t, 10)}, types.Types[0].Fresh[1])
+
+	fields := func(at int) (all []api.FieldShape) { return types.Structs[at].Fields }
+	monster := fields(types.Types[0].Struct)
+	var names []string
+	for _, f := range monster {
+		names = append(names, f.Name)
+	}
+	assert.Equal(t, []string{"Title", "Health", "Speed", "Flies", "Size", "Mood", "Friend", "Weapon", "Drops"}, names)
+	assert.True(t, monster[4].Shape.Vec2)
+	assert.Equal(t, []string{"calm", "angry"}, monster[5].Shape.Choices)
+	assert.Equal(t, "monsters", monster[6].Shape.RefersTo)
+	assert.Equal(t, "weapons", monster[7].Shape.RefersTo)
+	drops := monster[8].Shape
+	require.Equal(t, api.KindList, drops.Kind)
+	require.Equal(t, api.KindStruct, drops.Item.Kind)
+	then := fields(drops.Item.Struct)[2].Shape
+	assert.Equal(t, drops.Item.Struct, then.Item.Struct, "it holds itself")
+}

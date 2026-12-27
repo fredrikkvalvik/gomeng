@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/data"
 )
 
 // Manager runs the scripts attached to entities and swaps in new versions
@@ -18,6 +19,10 @@ type Manager struct {
 	attached      []*attachment // in the order they run
 	lastID        int
 	reloadProblem string // why the newest scripts are not in use
+
+	dir         string
+	data        []api.DataTable // as in the files, also what the scripts cannot use
+	dataProblem string          // why the newest data is not in use
 }
 
 // attachment is one script on one entity.
@@ -36,6 +41,9 @@ type source interface {
 	// poll reports a newer host, or why it could not be loaded. It returns
 	// nil, nil when nothing changed, and never blocks.
 	poll() (Host, error)
+	// dataChanged says if data files have changed since the last time. It never
+	// blocks.
+	dataChanged() bool
 }
 
 // NewManager starts the scripts of the game in dir. Release builds use
@@ -46,10 +54,35 @@ func NewManager(dir string, compiled Host) (*Manager, error) {
 	if err != nil {
 		return nil, fmt.Errorf("load scripts: %w", err)
 	}
-	m := &Manager{source: src}
+	m := &Manager{source: src, dir: dir}
+	if m.data, err = data.Load(dir); err != nil {
+		return nil, err
+	}
+	if err := m.feed(host); err != nil {
+		return nil, err
+	}
 	m.use(host)
 	return m, nil
 }
+
+// feed gives a host the data, and warns about what it cannot use.
+func (m *Manager) feed(host Host) error {
+	types, err := host.DataTypes()
+	if err != nil {
+		return err
+	}
+	if err := host.LoadData(m.data); err != nil {
+		return fmt.Errorf("load data: %w", err)
+	}
+	for _, problem := range data.Check(types, m.data) {
+		slog.Warn("data not used", "detail", problem)
+	}
+	return nil
+}
+
+// LoadData gives the scripts their data again. Compiled scripts are the same for
+// every game in a process, as in tests, so each game does so when it starts.
+func (m *Manager) LoadData() error { return m.host.LoadData(m.data) }
 
 // Attach creates the named script for the entity behind ctx and sets its
 // fields. The script starts at the next Begin or Update. The other methods know it by
@@ -179,6 +212,9 @@ func (m *Manager) Problem() string {
 	if m.reloadProblem != "" {
 		problems = append(problems, m.reloadProblem)
 	}
+	if m.dataProblem != "" {
+		problems = append(problems, m.dataProblem)
+	}
 	for _, a := range m.attached {
 		if a.problem != "" {
 			problems = append(problems, a.problem)
@@ -300,7 +336,14 @@ func (m *Manager) failReceiving(err error) {
 // Reload picks up changed scripts, if there are any. Call it every tick, also
 // when the scripts are paused. attach is as in Update.
 func (m *Manager) Reload(attach func() bool) {
-	switch next, err := m.source.poll(); {
+	if m.source.dataChanged() {
+		m.reloadData()
+	}
+	next, err := m.source.poll()
+	if err == nil && next != nil {
+		err = m.feed(next)
+	}
+	switch {
 	case err != nil:
 		m.reloadProblem = err.Error()
 		slog.Error("scripts not reloaded, keeping the old ones", "error", err)
@@ -309,6 +352,23 @@ func (m *Manager) Reload(attach func() bool) {
 		m.Settle(attach)
 		m.swap(next)
 	}
+}
+
+// reloadData reads the data files again. What scripts have asked for before stays
+// as it is.
+func (m *Manager) reloadData() {
+	fresh, err := data.Load(m.dir)
+	if err == nil {
+		m.data = fresh
+		err = m.feed(m.host)
+	}
+	if err != nil {
+		m.dataProblem = err.Error()
+		slog.Error("data not reloaded, keeping the old", "error", err)
+		return
+	}
+	m.dataProblem = ""
+	slog.Info("data reloaded")
 }
 
 // swap moves every script to the next host, with its fields and state.

@@ -1,0 +1,158 @@
+package script
+
+import (
+	"fmt"
+	"reflect"
+	"sort"
+
+	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/value"
+)
+
+// Ref is the key of an entry of data of type T, or empty. As a field of a type of
+// data, it is a choice between the entries.
+type Ref[T any] string
+
+// Get returns the entry, or false if there is none with that key.
+func (r Ref[T]) Get() (T, bool) { return Data[T](string(r)) }
+
+// RefersTo lets the engine know the type of data.
+func (r Ref[T]) RefersTo() reflect.Type { return typeOf[T]() }
+
+// dataTable is all data of one type.
+type dataTable struct {
+	name    string
+	typ     reflect.Type
+	entries map[string]any
+	keys    []string // in the order of the file
+	shared  bool     // copies of an entry would share lists
+
+	fresh func() ([]api.Field, error)
+	entry func(fields []api.Field) (any, error)
+}
+
+var (
+	dataTables = map[reflect.Type]*dataTable{}
+	dataLoaded bool // it is not while the init functions run
+)
+
+// RegisterData makes a type of data available, from the file data/<name>.toml.
+// Call it from init, once per type. fresh returns what an entry has where the
+// file says nothing.
+func RegisterData[T any](name string, fresh func() T) {
+	typ := typeOf[T]()
+	for _, t := range dataTables {
+		if t.name == name {
+			panic("script: two types of data are named " + name)
+		}
+	}
+	if t, taken := dataTables[typ]; taken {
+		panic("script: the types of data " + t.name + " and " + name + " are the same")
+	}
+	if typ.Kind() != reflect.Struct {
+		panic("script: the type of data " + name + " is not a struct")
+	}
+	dataTables[typ] = &dataTable{
+		name:   name,
+		typ:    typ,
+		shared: value.HoldsLists(typ),
+		fresh: func() ([]api.Field, error) {
+			entry := fresh()
+			return value.Fields(&entry)
+		},
+		entry: func(fields []api.Field) (any, error) {
+			entry := fresh()
+			err := value.Fill(&entry, fields)
+			return entry, err
+		},
+	}
+}
+
+func typeOf[T any]() reflect.Type { return reflect.TypeOf((*T)(nil)).Elem() }
+
+func tableOf[T any]() *dataTable {
+	if !dataLoaded {
+		panic("script: data is not there yet: ask for it in a script, not in init or in a variable of the package")
+	}
+	t, ok := dataTables[typeOf[T]()]
+	if !ok {
+		var none T
+		panic(fmt.Sprintf("script: %T is not registered with RegisterData", none))
+	}
+	return t
+}
+
+// Data returns the entry with a key, or false if there is none. It is a copy, so
+// changing it changes nothing else.
+func Data[T any](key string) (T, bool) {
+	t := tableOf[T]()
+	found, ok := t.entries[key]
+	if !ok {
+		var none T
+		return none, false
+	}
+	entry := found.(T)
+	if t.shared {
+		value.Separate(&entry)
+	}
+	return entry, true
+}
+
+// AllData returns the keys of all entries, in the order of the file.
+func AllData[T any]() []Ref[T] {
+	var all []Ref[T]
+	for _, key := range tableOf[T]().keys {
+		all = append(all, Ref[T](key))
+	}
+	return all
+}
+
+// DataTypes describes all registered types of data.
+func (h *Host) DataTypes() (types api.DataTypes, err error) {
+	defer catch(&err)
+	var tables []*dataTable
+	names := map[reflect.Type]string{}
+	for typ, t := range dataTables {
+		tables = append(tables, t)
+		names[typ] = t.name
+	}
+	sort.Slice(tables, func(i, j int) bool { return tables[i].name < tables[j].name })
+	shapes := value.NewShapes(names)
+	var all []api.DataType
+	for _, t := range tables {
+		shape, err := shapes.Of(t.typ)
+		if err != nil {
+			return types, fmt.Errorf("type of data %s: %w", t.name, err)
+		}
+		fresh, err := t.fresh()
+		if err != nil {
+			return types, fmt.Errorf("type of data %s: %w", t.name, err)
+		}
+		all = append(all, api.DataType{Name: t.name, Struct: shape.Struct, Fresh: fresh})
+	}
+	return api.DataTypes{Types: all, Structs: shapes.Structs}, nil
+}
+
+// LoadData replaces all data. What does not fit is left out.
+func (h *Host) LoadData(data []api.DataTable) (err error) {
+	defer catch(&err)
+	for _, t := range dataTables {
+		entries, keys := map[string]any{}, []string{}
+		for _, table := range data {
+			if table.Name != t.name {
+				continue
+			}
+			for _, e := range table.Entries {
+				entry, err := t.entry(e.Fields)
+				if err != nil {
+					return fmt.Errorf("%s %s: %w", t.name, e.Key, err)
+				}
+				entries[e.Key] = entry
+				keys = append(keys, e.Key)
+			}
+		}
+		t.entries, t.keys = entries, keys
+	}
+	dataLoaded = true
+	return nil
+}

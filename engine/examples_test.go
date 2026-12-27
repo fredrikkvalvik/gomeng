@@ -8,6 +8,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/fredrikkvalvik/gomeng/engine/data"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 )
 
@@ -20,6 +21,12 @@ func TestExampleFilesAreAsSaved(t *testing.T) {
 	for _, path := range files {
 		file, err := os.ReadFile(path)
 		require.NoError(t, err)
+		if filepath.Base(filepath.Dir(path)) == data.Dir {
+			entries, err := data.Decode(file)
+			require.NoError(t, err, path)
+			assert.Equal(t, string(data.Encode(entries)), string(file), path)
+			continue
+		}
 		s, warnings, err := scene.Decode(file)
 		require.NoError(t, err)
 		assert.Empty(t, warnings, path)

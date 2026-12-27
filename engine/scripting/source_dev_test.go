@@ -35,7 +35,12 @@ import (
 
 func Host() *script.Host { return script.NewHost() }
 
-func init() { script.Register(func() script.Script { return &Walker{} }) }
+func init() {
+	script.Register(func() script.Script { return &Walker{} })
+	script.RegisterData("shoes", func() Shoe { return Shoe{} })
+}
+
+type Shoe struct{ Sole float64 }
 
 type Walker struct{ steps int }
 
@@ -43,7 +48,8 @@ func (w *Walker) ScriptName() string { return "Walker" }
 
 func (w *Walker) Update(ctx script.Context, dt float64) {
 	w.steps++
-	ctx.SetPosition(script.Vec2{X: float64(w.steps), Y: steps.Height})
+	boot, _ := script.Data[Shoe]("boot")
+	ctx.SetPosition(script.Vec2{X: float64(w.steps), Y: steps.Height + boot.Sole})
 }
 
 func (w *Walker) SaveState() ([]byte, error)  { return script.Encode(w.steps) }
@@ -91,7 +97,7 @@ func TestReloadOnSave(t *testing.T) {
 
 	// A good edit takes effect and the private state survives.
 	before := e.pos
-	write("scripts/walker.go", strings.Replace(walker, "Y: steps.Height}", "Y: 1 + steps.Height}", 1))
+	write("scripts/walker.go", strings.Replace(walker, "Y: steps.Height + boot.Sole}", "Y: 1 + steps.Height + boot.Sole}", 1))
 	runUntil("good edit", func() bool { return e.pos.Y == 2 })
 	assert.Greater(t, e.pos.X, before.X, "state was lost")
 
@@ -100,7 +106,7 @@ func TestReloadOnSave(t *testing.T) {
 	defer slog.SetDefault(slog.Default())
 	slog.SetDefault(slog.New(slog.NewTextHandler(&logs, nil)))
 	write("scripts/walker.go", walker+"\nfunc broken( {")
-	runUntil("broken edit", func() bool { return strings.Contains(logs.String(), "walker.go:25") })
+	runUntil("broken edit", func() bool { return strings.Contains(logs.String(), "walker.go:31") })
 	at := e.pos.X
 	m.Update(steady(0.016), nobodyNew)
 	assert.Equal(t, api.Vec2{X: at + 1, Y: 2}, e.pos, "the old script is not running")
@@ -111,7 +117,7 @@ func TestReloadOnSave(t *testing.T) {
 	runUntil("panicking edit", stopped)
 	at = e.pos.X
 	e.pos = api.Vec2{}
-	write("scripts/walker.go", strings.Replace(walker, "Y: steps.Height}", "Y: 2 + steps.Height}", 1))
+	write("scripts/walker.go", strings.Replace(walker, "Y: steps.Height + boot.Sole}", "Y: 2 + steps.Height + boot.Sole}", 1))
 	runUntil("fixed edit", func() bool { return e.pos.Y == 3 })
 	assert.Greater(t, e.pos.X, at, "state was lost")
 
@@ -119,5 +125,21 @@ func TestReloadOnSave(t *testing.T) {
 	at = e.pos.X
 	write("steps/steps.go", strings.Replace(steps, "= 1", "= 5", 1))
 	runUntil("edit of a package", func() bool { return e.pos.Y == 7 })
+	assert.Greater(t, e.pos.X, at, "state was lost")
+
+	// Data counts as soon as its file is there, and a broken file changes nothing.
+	write("data/shoes.toml", "format = 1\n[[entry]]\nkey = \"boot\"\nsole = 0.5\n")
+	runUntil("new data", func() bool { return e.pos.Y == 7.5 })
+	logs.Reset()
+	write("data/shoes.toml", "format = 1\n[[entry]]\nkey = \"boot\"\nsole = \n")
+	runUntil("broken data", func() bool { return strings.Contains(m.Problem(), "shoes.toml") })
+	assert.Equal(t, 7.5, e.pos.Y)
+
+	// Data that needs new code, whichever is there first.
+	at = e.pos.X
+	write("data/shoes.toml", "format = 1\n[[entry]]\nkey = \"boot\"\nsole = 1\nheel = 2\n")
+	write("scripts/walker.go", strings.NewReplacer("Sole float64", "Sole, Heel float64", "+ boot.Sole", "+ boot.Sole + boot.Heel").Replace(walker))
+	runUntil("data and code", func() bool { return e.pos.Y == 8 })
+	assert.Empty(t, m.Problem())
 	assert.Greater(t, e.pos.X, at, "state was lost")
 }

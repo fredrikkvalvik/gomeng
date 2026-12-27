@@ -37,21 +37,28 @@ func init() {
 			"Map":       reflect.TypeFor[api.Map](),
 			"PathRules": reflect.TypeFor[api.PathRules](),
 
-			"Sprite":   reflect.TypeFor[api.Sprite](),
-			"Text":     reflect.TypeFor[api.Text](),
-			"Camera":   reflect.TypeFor[api.Camera](),
-			"Fixed":    reflect.TypeFor[api.Fixed](),
-			"Area":     reflect.TypeFor[api.Area](),
-			"Realtime": reflect.TypeFor[api.Realtime](),
-			"Button":   reflect.TypeFor[api.Button](),
-			"Panel":    reflect.TypeFor[api.Panel](),
-			"Window":   reflect.TypeFor[api.Window](),
-			"Menu":     reflect.TypeFor[api.Menu](),
-			"Theme":    reflect.TypeFor[api.Theme](),
-			"Stack":    reflect.TypeFor[api.Stack](),
-			"Anchor":   reflect.TypeFor[api.Anchor](),
-			"Music":    reflect.TypeFor[api.Music](),
-			"Sound":    reflect.TypeFor[api.Sound](),
+			"Sprite":      reflect.TypeFor[api.Sprite](),
+			"Text":        reflect.TypeFor[api.Text](),
+			"Camera":      reflect.TypeFor[api.Camera](),
+			"Fixed":       reflect.TypeFor[api.Fixed](),
+			"Area":        reflect.TypeFor[api.Area](),
+			"Realtime":    reflect.TypeFor[api.Realtime](),
+			"Button":      reflect.TypeFor[api.Button](),
+			"Panel":       reflect.TypeFor[api.Panel](),
+			"Window":      reflect.TypeFor[api.Window](),
+			"Menu":        reflect.TypeFor[api.Menu](),
+			"Theme":       reflect.TypeFor[api.Theme](),
+			"Stack":       reflect.TypeFor[api.Stack](),
+			"Anchor":      reflect.TypeFor[api.Anchor](),
+			"Music":       reflect.TypeFor[api.Music](),
+			"Sound":       reflect.TypeFor[api.Sound](),
+			"DataTable":   reflect.TypeFor[api.DataTable](),
+			"DataEntry":   reflect.TypeFor[api.DataEntry](),
+			"DataTypes":   reflect.TypeFor[api.DataTypes](),
+			"DataType":    reflect.TypeFor[api.DataType](),
+			"StructShape": reflect.TypeFor[api.StructShape](),
+			"FieldShape":  reflect.TypeFor[api.FieldShape](),
+			"Shape":       reflect.TypeFor[api.Shape](),
 
 			"Key":        reflect.TypeFor[api.Key](),
 			"KeyPressed": reflect.TypeFor[api.KeyPressed](),
@@ -154,6 +161,12 @@ func (h *Interpreted) Fields(id int) ([]api.Field, error) {
 func (h *Interpreted) SetField(id int, name string, v api.Value) error {
 	return h.call("SetField", id, name, v)
 }
+
+func (h *Interpreted) DataTypes() (api.DataTypes, error) {
+	return call1[api.DataTypes](h, "DataTypes")
+}
+
+func (h *Interpreted) LoadData(data []api.DataTable) error { return h.call("LoadData", data) }
 
 func (h *Interpreted) Save(id int) (api.Snapshot, error) {
 	return call1[api.Snapshot](h, "Save", id)

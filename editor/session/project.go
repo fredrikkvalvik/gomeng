@@ -78,7 +78,7 @@ func (p *project) watch(ctx context.Context) *filewatch.Watcher {
 		if p.code == nil {
 			p.code = []string{p.dir}
 		}
-		return filewatch.New(p.code...) // the build says what is wrong
+		return filewatch.New(".go", p.code...) // the build says what is wrong
 	}
 	// Packages from elsewhere give empty lines.
 	interpreted := filewatch.ScriptDirs(ctx, p.dir)
@@ -89,7 +89,7 @@ func (p *project) watch(ctx context.Context) *filewatch.Watcher {
 			p.code = append(p.code, dir)
 		}
 	}
-	return filewatch.New(p.code...)
+	return filewatch.New(".go", p.code...)
 }
 
 func (p *project) start(ctx context.Context, address string) (<-chan error, error) {

@@ -1,0 +1,176 @@
+package value
+
+import (
+	"fmt"
+	"reflect"
+
+	"github.com/fredrikkvalvik/gomeng/engine/api"
+)
+
+// Reference is a string type that holds the key of an entry of data.
+type Reference interface{ RefersTo() reflect.Type }
+
+// Chooser is a string type that can only have some values.
+type Chooser interface{ Choices() []string }
+
+// Shapes describes types. It is stricter than Of: data has to fit in tables, and
+// tell its fields apart.
+type Shapes struct {
+	Structs []api.StructShape
+
+	known map[reflect.Type]int    // index in Structs
+	names map[reflect.Type]string // of the types that a Reference can refer to
+}
+
+// NewShapes returns an empty Shapes. names are the data tables that there are.
+func NewShapes(names map[reflect.Type]string) *Shapes {
+	return &Shapes{known: map[reflect.Type]int{}, names: names}
+}
+
+// Of describes a type, and adds the structs in it to Structs.
+func (s *Shapes) Of(t reflect.Type) (api.Shape, error) {
+	if t == reflect.TypeOf(api.Vec2{}) {
+		return api.Shape{Kind: api.KindList, Vec2: true}, nil
+	}
+	switch t.Kind() {
+	case reflect.Bool:
+		return api.Shape{Kind: api.KindBool}, nil
+	case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64,
+		reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64:
+		return api.Shape{Kind: api.KindInt}, nil
+	case reflect.Float32, reflect.Float64:
+		return api.Shape{Kind: api.KindFloat}, nil
+	case reflect.String:
+		return s.ofString(t)
+	case reflect.Slice:
+		item, err := s.Of(t.Elem())
+		return api.Shape{Kind: api.KindList, Item: &item}, err
+	case reflect.Struct:
+		return s.ofStruct(t)
+	case reflect.Map:
+		return api.Shape{}, fmt.Errorf("a map cannot be in data: use a list of structs")
+	}
+	return api.Shape{}, fmt.Errorf("a %s cannot be in data", t.Kind())
+}
+
+func (s *Shapes) ofString(t reflect.Type) (api.Shape, error) {
+	shape := api.Shape{Kind: api.KindString}
+	switch x := reflect.New(t).Elem().Interface().(type) {
+	case Reference:
+		name, ok := s.names[x.RefersTo()]
+		if !ok {
+			return shape, fmt.Errorf("it refers to a type that is not registered as data")
+		}
+		shape.RefersTo = name
+	case Chooser:
+		shape.Choices = x.Choices()
+	}
+	return shape, nil
+}
+
+func (s *Shapes) ofStruct(t reflect.Type) (api.Shape, error) {
+	if at, ok := s.known[t]; ok {
+		return api.Shape{Kind: api.KindStruct, Struct: at}, nil
+	}
+	at := len(s.Structs)
+	s.known[t] = at // before its fields, because they can hold it again
+	s.Structs = append(s.Structs, api.StructShape{})
+	shape := api.Shape{Kind: api.KindStruct, Struct: at}
+	var fields []api.FieldShape
+	for i := 0; i < t.NumField(); i++ {
+		f := t.Field(i)
+		if f.Anonymous {
+			return shape, fmt.Errorf("field %s: a struct in data cannot embed another", f.Name)
+		}
+		if !f.IsExported() {
+			continue
+		}
+		inner, err := s.Of(f.Type)
+		if err != nil {
+			return shape, fmt.Errorf("field %s: %w", f.Name, err)
+		}
+		fields = append(fields, api.FieldShape{Name: f.Name, Shape: inner})
+	}
+	s.Structs[at] = api.StructShape{Fields: fields}
+	return shape, nil
+}
+
+// Fill sets the fields of the struct that ptr points to, at any depth, and leaves
+// out what does not fit. Package data says what that is.
+func Fill(ptr any, fields []api.Field) error {
+	s, err := structOf(ptr)
+	if err != nil {
+		return err
+	}
+	fill(api.Value{Kind: api.KindStruct, Fields: fields}, s)
+	return nil
+}
+
+func fill(v api.Value, target reflect.Value) {
+	isVec2 := target.Type() == reflect.TypeOf(api.Vec2{})
+	switch {
+	case target.Kind() == reflect.Struct && v.Kind == api.KindStruct && !isVec2:
+		for _, f := range v.Fields {
+			field, ok := target.Type().FieldByName(f.Name)
+			if !ok || !field.IsExported() {
+				continue
+			}
+			fresh := reflect.New(field.Type).Elem()
+			fresh.Set(target.FieldByName(f.Name))
+			fill(f.Value, fresh)
+			target.FieldByName(f.Name).Set(fresh)
+		}
+	case target.Kind() == reflect.Slice && v.Kind == api.KindList:
+		list := reflect.MakeSlice(target.Type(), len(v.List), len(v.List))
+		for i, item := range v.List {
+			fill(item, list.Index(i))
+		}
+		target.Set(list)
+	default:
+		fresh := reflect.New(target.Type()).Elem()
+		if into(v, fresh) == nil {
+			target.Set(fresh)
+		}
+	}
+}
+
+// HoldsLists says if copies of a type share something.
+func HoldsLists(t reflect.Type) bool {
+	switch t.Kind() {
+	case reflect.Slice:
+		return true
+	case reflect.Struct:
+		for i := 0; i < t.NumField(); i++ {
+			if HoldsLists(t.Field(i).Type) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// Separate gives the struct that ptr points to its own copies of all lists.
+func Separate(ptr any) { separate(reflect.ValueOf(ptr).Elem()) }
+
+func separate(v reflect.Value) {
+	switch v.Kind() {
+	case reflect.Slice:
+		if v.IsNil() {
+			return
+		}
+		list := reflect.MakeSlice(v.Type(), v.Len(), v.Len())
+		reflect.Copy(list, v)
+		if HoldsLists(v.Type().Elem()) {
+			for i := 0; i < list.Len(); i++ {
+				separate(list.Index(i))
+			}
+		}
+		v.Set(list)
+	case reflect.Struct:
+		for i := 0; i < v.NumField(); i++ {
+			if v.Type().Field(i).IsExported() && HoldsLists(v.Type().Field(i).Type) {
+				separate(v.Field(i))
+			}
+		}
+	}
+}

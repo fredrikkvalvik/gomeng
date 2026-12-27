@@ -6,8 +6,10 @@ import (
 	"context"
 	"fmt"
 	"os/exec"
+	"path/filepath"
 	"strings"
 
+	"github.com/fredrikkvalvik/gomeng/engine/data"
 	"github.com/fredrikkvalvik/gomeng/engine/filewatch"
 )
 
@@ -18,6 +20,7 @@ type interpretedSource struct {
 	dir     string // the game's directory, with scripts/ in it
 	pkg     string // import path of the scripts package
 	results chan loadResult
+	data    chan struct{} // has something when data files have changed
 }
 
 type loadResult struct {
@@ -26,7 +29,7 @@ type loadResult struct {
 }
 
 func newSource(dir string, _ Host) source {
-	return &interpretedSource{dir: dir, results: make(chan loadResult, 1)}
+	return &interpretedSource{dir: dir, results: make(chan loadResult, 1), data: make(chan struct{}, 1)}
 }
 
 func (s *interpretedSource) load() (Host, error) {
@@ -44,6 +47,7 @@ func (s *interpretedSource) load() (Host, error) {
 		return nil, err
 	}
 	go s.watch(files)
+	go s.watchData(filewatch.New(data.Ext, filepath.Join(s.dir, data.Dir)))
 	return host, nil
 }
 
@@ -61,7 +65,7 @@ func (s *interpretedSource) poll() (Host, error) {
 
 // files watches everything that is interpreted, from how it is now.
 func (s *interpretedSource) files() *filewatch.Watcher {
-	return filewatch.New(filewatch.ScriptDirs(context.Background(), s.dir)...)
+	return filewatch.New(".go", filewatch.ScriptDirs(context.Background(), s.dir)...)
 }
 
 // watch reloads after every change, for as long as the game runs.
@@ -70,6 +74,24 @@ func (s *interpretedSource) watch(files *filewatch.Watcher) {
 		files = s.files() // the scripts may import something else now
 		host, err := s.interpret()
 		s.results <- loadResult{host, err}
+	}
+}
+
+func (s *interpretedSource) dataChanged() bool {
+	select {
+	case <-s.data:
+		return true
+	default:
+		return false
+	}
+}
+
+func (s *interpretedSource) watchData(files *filewatch.Watcher) {
+	for files.Wait(context.Background()) {
+		select {
+		case s.data <- struct{}{}:
+		default: // the last change has not been picked up yet
+		}
 	}
 }
 

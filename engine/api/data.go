@@ -1,0 +1,48 @@
+package api
+
+// DataTable is what a file in the directory data holds: entries of one type.
+type DataTable struct {
+	Name    string // of the file, without .toml
+	Entries []DataEntry
+}
+
+// DataEntry is one entry, such as one enemy. It has only the fields that are in
+// the file.
+type DataEntry struct {
+	Key    string
+	Fields []Field
+}
+
+// DataTypes describes the types of data that a game has, as plain data.
+type DataTypes struct {
+	Types []DataType // sorted by name
+	// Structs has every struct type once, and shapes refer to it by index, because a
+	// type can hold itself in a list.
+	Structs []StructShape
+}
+
+// DataType is one type of data.
+type DataType struct {
+	Name   string // of its DataTable
+	Struct int    // index in DataTypes.Structs
+	Fresh  []Field
+}
+
+// StructShape has the fields of a struct type, in the order of the code.
+type StructShape struct{ Fields []FieldShape }
+
+// FieldShape describes one field.
+type FieldShape struct {
+	Name  string
+	Shape Shape
+}
+
+// Shape says which values fit.
+type Shape struct {
+	Kind     Kind
+	Vec2     bool     // a KindList that is a Vec2
+	Item     *Shape   // of every other KindList
+	Struct   int      // of a KindStruct: index in DataTypes.Structs
+	RefersTo string   // of a KindString that is a key: the name of the DataTable
+	Choices  []string // of a KindString that can only be one of these
+}

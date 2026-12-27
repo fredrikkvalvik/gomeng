@@ -23,7 +23,7 @@ func TestWait(t *testing.T) {
 		return w.Wait(ctx)
 	}
 	write("a.go", "a")
-	w := New(dir)
+	w := New(".go", dir)
 	write("a.go", "longer")
 	assert.True(t, changed(w, 5*time.Second), "a change right after New")
 

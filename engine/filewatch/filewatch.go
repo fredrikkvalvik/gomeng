@@ -1,4 +1,4 @@
-// Package filewatch notices when Go source files change. It polls, which needs
+// Package filewatch notices when the files of a game change. It polls, which needs
 // no dependency and works the same everywhere.
 package filewatch
 
@@ -13,17 +13,17 @@ import (
 
 const pollInterval = 100 * time.Millisecond
 
-// Watcher watches the Go files directly in some directories, but not their
-// tests.
+// Watcher watches the files directly in some directories, but not Go tests.
 type Watcher struct {
+	ext  string
 	dirs []string
 	seen string
 }
 
-// New returns a watcher that compares with the files as they are now, so
-// create it before reading them.
-func New(dirs ...string) *Watcher {
-	w := &Watcher{dirs: dirs}
+// New returns a watcher of files whose names end in ext. It compares with how they
+// are now, so create it before reading them.
+func New(ext string, dirs ...string) *Watcher {
+	w := &Watcher{ext: ext, dirs: dirs}
 	w.seen = w.stamp()
 	return w
 }
@@ -52,7 +52,7 @@ func (w *Watcher) Wait(ctx context.Context) bool {
 func (w *Watcher) stamp() string {
 	var b strings.Builder
 	for _, dir := range w.dirs {
-		files, _ := filepath.Glob(filepath.Join(dir, "*.go"))
+		files, _ := filepath.Glob(filepath.Join(dir, "*"+w.ext))
 		for _, f := range files {
 			if strings.HasSuffix(f, "_test.go") {
 				continue
