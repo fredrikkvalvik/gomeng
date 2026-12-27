@@ -23,3 +23,7 @@ Choices made after [the brief](brief.md). Where they differ, this file wins.
 | Scene files are TOML, in a fixed order. | Readable in git, allows comments, keeps ints and floats apart. Comments added by hand are lost when a scene is saved. |
 | Entity IDs are six random characters. | Counting up would clash when two git branches both add an entity. |
 | Rotation is in degrees, clockwise. | Easier to read and write in scene files than radians. |
+| The editor listens and launches the game, which connects back. The port takes one connection per launch, and there is no token. | The editor can pick a free port. A single connection avoids mix-ups; a token would add little on one machine. |
+| An edit changes both the editor's copy of the scene and the running game. | Edits are not lost when the game stops, and what scripts do never ends up in the scene file. |
+| With an editor, the game process always runs and starts paused. | The game draws the scene for the editor, so there is one renderer. |
+| The editor is its own Go module in this repository. | Games should not depend on Wails. |

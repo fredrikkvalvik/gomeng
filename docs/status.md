@@ -1,13 +1,13 @@
 # Status
 
-**Now:** milestone 2 (scene core) is built and waiting for the owner's review. See [plan 003](plans/003-scene-core.md).
+**Now:** milestone 3 (editor spike) is being built. See [plan 004](plans/004-editor-spike.md).
 
-**Next:** milestone 3 (editor spike). It needs a plan first.
+**Next:** milestone 4 (full change loop). It needs a plan first.
 
 ## Milestones
 
 - [x] 1. Script spike
-- [ ] 2. Scene core
+- [x] 2. Scene core
 - [ ] 3. Editor spike
 - [ ] 4. Full change loop
 - [ ] 5. Usable editor

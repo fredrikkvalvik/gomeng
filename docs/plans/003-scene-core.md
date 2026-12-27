@@ -14,6 +14,6 @@
 
 ## Outcome
 
-Built; waiting for review.
+Done. The owner moved on to milestone 3 without reporting problems.
 
 Finding: map fields came out in random order in dev builds, because Yaegi loses in-place changes to slices inside compiled structs. Fixed, and the rule is in `CLAUDE.md`.
