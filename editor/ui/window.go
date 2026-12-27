@@ -96,12 +96,12 @@ func textField(id string, f *field, i int) fluidui.Element {
 	return bind(element, in.text, fluidui.Target[string]{
 		Name:  "commit",
 		Apply: func(*fluidui.UI, *fluidui.Widget, string) error { return nil }, // BindValue shows it
-		Read: func(_ *fluidui.UI, _ *fluidui.Widget, event fluidui.Event) (string, bool) {
+		Read: func(ui *fluidui.UI, _ *fluidui.Widget, event fluidui.Event) (string, bool) {
 			switch event.Type {
 			case fluidui.Focus:
 				f.begin(i)
 			case fluidui.Commit:
-				f.commitText(i)
+				ui.Blur() // so that the field shows what became of the edit
 			case fluidui.Blur:
 				f.end(i)
 			}

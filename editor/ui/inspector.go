@@ -118,7 +118,7 @@ func (f *field) begin(i int) {
 	f.inputs[i].before = f.inputs[i].text.Get()
 }
 
-// end is called when the user leaves input i.
+// end is called when the user leaves input i. If there is an edit, it counts.
 func (f *field) end(i int) {
 	f.commitText(i)
 	f.mu.Lock()

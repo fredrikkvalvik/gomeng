@@ -216,6 +216,16 @@ func TestLiveValuesDoNotDisturbTyping(t *testing.T) {
 	assert.Len(t, s.r.edits, 1)
 }
 
+func TestAfterEnterTheFieldShowsWhatTheGameSays(t *testing.T) {
+	s := newScreen(t)
+	s.show(view(5))
+	s.typeOver(speed, "3")
+	s.ui.KeyDown(fluidui.KeyEnter, false)
+	require.Len(t, s.r.edits, 1)
+	s.show(view(5)) // the game refused it
+	assert.Equal(t, "2", s.widget(speed).Text)
+}
+
 func TestBadTextIsReportedAndReverted(t *testing.T) {
 	s := newScreen(t)
 	s.show(view(5))

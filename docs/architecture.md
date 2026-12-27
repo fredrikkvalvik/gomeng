@@ -9,12 +9,13 @@ How the code works now. The reasons are in [decisions.md](decisions.md).
 | `engine/api` | Types that cross between engine and scripts | standard library |
 | `engine/value` | Converts Go data to and from `api.Value` | `api` |
 | `engine/script` | What scripts import; also `Host`, which runs them | `api`, `value` |
-| `engine/scripting` | Loads, reloads and runs scripts in either mode | `api`, `value`, `script`, Yaegi |
+| `engine/filewatch` | Notices changed Go files, by polling | standard library |
+| `engine/scripting` | Loads, reloads and runs scripts in either mode | `api`, `value`, `script`, `filewatch`, Yaegi |
 | `engine/scene` | Entities, components and scene files | `api`, `value`, the TOML library |
 | `protocol` | Messages between the editor and a running game | `api`, `scene` |
 | `engine/editorlink` | The game's side of the connection to the editor | `api`, `scene`, `protocol` |
 | `engine` | What a game's `main` imports: window, loop, images, drawing | all of the above, Ebitengine |
-| `editor/session` | The editor without its window: runs the game, holds the scene | `api`, `value`, `scene`, `protocol` |
+| `editor/session` | The editor without its window: runs the game, holds the scene | `api`, `value`, `scene`, `filewatch`, `protocol` |
 | `editor/ui` | The editor's window | `editor/session`, `api`, `value`, `scene`, `protocol`, FluidUI |
 | `examples/*` | Sample games, laid out like real ones | `engine`, `engine/api`, `engine/script` |
 
@@ -58,18 +59,25 @@ Imports only go down these layers. `editor/` is a Go module of its own, so games
 - `Scene` ⇄ `Document` ⇄ TOML. `Document` is the scene as plain data, which gob can store directly. Checks on the data (IDs, parents, format version) are in `FromDocument`, so every source gets them.
 - What a file holds but this version cannot use gives a warning, stays in an `unknown` field, and is written back on save.
 
+## Rebuilding a scene
+
+`scene.State` is a `Document` plus an `api.Snapshot` of every script that has started. `game.Save` makes one and `game.Load` runs one. `game.setScene` adds everything the new scene needs before it removes the old scene's scripts, so a scene that cannot load changes nothing. Stop is a `Load` of the editor's scene without snapshots.
+
 ## The editor connection
 
-1. The editor listens on `127.0.0.1` and launches the game with the address in `GOMENG_EDITOR`. The game connects and sends `Hello`, with the protocol version, then its `Scene`.
+1. The editor listens on `127.0.0.1` and launches the game with the address in `GOMENG_EDITOR`. The game connects, sends `Hello`, with the protocol version, and its `Scene`, and waits. `Begin` tells it to use that scene or continue from a `scene.State`. It answers `Ready` and opens its window.
 2. A game with an editor starts paused: it draws and reloads scripts, but does not run them.
 3. `Link.Update` runs at the start of each tick, so edits never land in the middle of a frame. Network work happens in goroutines beside the loop.
-4. A `scene.Edit` names an entity, a component by index and a field. `Scene.Apply` makes it in both the editor's scene and the game's; `game.Apply` also passes it on to the running script or loads the new image.
+4. A `scene.Edit` names an entity, a component by index and a field. `Scene.Apply` makes it in both the editor's scene and the game's; `game.Apply` also passes it on to the running script or loads the new image. If that fails, the game sends `Refused`, and the editor undoes the edit.
 5. The game sends the selected entity's `EntityState` ten times a second, with script fields read from the script itself.
-6. When the connection is lost, the game quits.
+6. `Scripts` says what is wrong with the scripts, each time that changes.
+7. When the connection is lost, the game quits.
 
 ## The editor
 
-- `session.Session` runs one game once: build, listen, launch, accept one connection, talk until it is lost. Every change calls `changed` with a complete `View`, one at a time and in order.
+- `session.Session` lives as long as the editor, and a `game` as long as one process. `Session.run` is the only goroutine that starts and replaces games: it builds, launches, and waits for changed code, the end of the game or Run.
+- To replace a game, the session launches the new one, gets the old one's state with `Save`, sends it in `Begin`, and ends the old one when the new one is `Ready`. Edits made in between are sent to the new one afterwards. If any step fails, the old game stays.
+- Every change calls `changed` with a complete `View`, one at a time and in order.
 - The session's scene is the one the game sent, plus the user's edits. `View.Selected` is the game's live state, or comes from the session's scene when there is none.
 - `ui.model` turns a `View` into FluidUI properties, and the widgets follow those. User actions go straight to the session.
 - The inspector is a list of `row`s, which say only what kind of control to show. The values are in a `field` with the same key, so rows are rebuilt only when the entity's shape changes. `kindOf` picks the control for an `api.Value`.

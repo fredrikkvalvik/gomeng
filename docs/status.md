@@ -1,6 +1,6 @@
 # Status
 
-**Now:** milestone 4 (full change loop) is being built. See [plan 005](plans/005-full-change-loop.md).
+**Now:** milestone 4 (full change loop) is built and waits for the owner to test it. See [plan 005](plans/005-full-change-loop.md).
 
 **Next:** milestone 5 (usable editor). It needs a plan first.
 
@@ -30,6 +30,8 @@ For milestone 5, unless the owner says sooner:
 - A reload takes about 0.5 s, mostly loading and type-checking.
 - A game must run from its own directory, in release builds too: scenes and images are read from disk, not from the binary. Decide how to ship them by milestone 8.
 - Changes a script makes to its own fields are not in the editor's scene. That is on purpose: only edits are.
-- The game checks more than the editor does. If it refuses an edit (an image that does not exist, a script value that does not fit), it logs a warning, but the editor's copy has the edit. Settle this before scenes can be saved, in milestone 5.
-- Once the game has stopped, the editor has to be restarted to run it again.
+- Edits made while the game is stopped are checked only when it runs again. If one is bad, the game does not start, and the editor says why.
+- After compiled code changes, it takes about 3 s until the new game runs: noticing the save, building, linking and loading the scripts. The old game runs meanwhile.
+- When a new game takes over, the old one goes on for a moment after its state was saved, so things can jump back a few frames.
+- Once the editor has its copy of the scene, changes to the scene file on disk do not reach it until the editor is restarted.
 - FluidUI has no font to measure without a window, so tests of `editor/ui` use the keyboard, not the mouse.

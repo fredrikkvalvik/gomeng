@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"sync"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -11,13 +12,21 @@ import (
 	"github.com/fredrikkvalvik/gomeng/examples/mover/scripts"
 )
 
-// newMover loads the mover example without opening its window.
+// mover is the mover example, which takes half a second to load in dev builds.
+var mover = sync.OnceValues(func() (*game, error) {
+	return newGame(Config{Scripts: scripts.Host(), Scene: "scenes/main.toml"})
+})
+
+// newMover returns the mover example with a fresh scene, without a window.
 func newMover(t *testing.T) (*game, *scene.Entity) {
 	t.Helper()
 	t.Chdir("../examples/mover")
-	g, err := newGame(Config{Scripts: scripts.Host(), Scene: "scenes/main.toml"})
+	g, err := mover()
 	require.NoError(t, err)
-	return g, g.scene.Entities()[0]
+	s, _, err := scene.Load("scenes/main.toml")
+	require.NoError(t, err)
+	require.NoError(t, g.setScene(s, nil))
+	return g, s.Entities()[0]
 }
 
 func TestApplyReachesTheRunningScript(t *testing.T) {
