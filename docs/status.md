@@ -1,6 +1,6 @@
 # Status
 
-**Now:** the look and feel of the editor, part 1 of milestone 5, is built and waits for the owner to test it. See [plan 006](plans/006-look-and-feel.md).
+**Now:** part 1 of milestone 5, the look and feel of the editor, is done. Part 2 needs a plan.
 
 **Next:** part 2, editing scenes: saving, undo, and adding, deleting, renaming and moving entities and components. It needs a plan first.
 

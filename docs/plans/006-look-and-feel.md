@@ -16,7 +16,7 @@ Milestone 5 is split into three plans: this one, editing scenes (007), and openi
 
 ## Outcome
 
-Built 2026-12-27, waiting for the owner's review.
+Built 2026-12-27. The owner: "it works! and the UI is way better."
 
 - Rows went from about 35 to 24 px. Colours and control sizes are in `editor/ui/editor.theme.json`.
 - The inspector is no longer a FluidUI `List`: there, Tab cannot leave a row. It is a column that is made again when the rows change.
