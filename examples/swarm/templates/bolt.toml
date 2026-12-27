@@ -1,0 +1,21 @@
+format = 1
+
+[[entity]]
+id = "2tfyk8"
+name = "Bolt"
+position = [160.0, 90.0]
+layer = 4
+
+[[entity.component]]
+type = "Sprite"
+image = "assets/bolt.png"
+frameSize = [0.0, 0.0]
+first = 0
+frame = 0
+frames = 0
+rate = 0.0
+once = false
+
+[[entity.component]]
+type = "Script"
+name = "SwarmShot"

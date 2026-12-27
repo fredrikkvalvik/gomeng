@@ -1,0 +1,21 @@
+format = 1
+
+[[entity]]
+id = "bvkp39"
+name = "Dart"
+position = [160.0, 90.0]
+layer = 4
+
+[[entity.component]]
+type = "Sprite"
+image = "assets/dart.png"
+frameSize = [6.0, 6.0]
+first = 0
+frame = 0
+frames = 2
+rate = 8.0
+once = false
+
+[[entity.component]]
+type = "Script"
+name = "SwarmDart"

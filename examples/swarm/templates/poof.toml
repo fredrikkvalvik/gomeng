@@ -1,0 +1,22 @@
+format = 1
+
+[[entity]]
+id = "npmp49"
+name = "Poof"
+position = [160.0, 90.0]
+layer = 5
+
+[[entity.component]]
+type = "Sprite"
+image = "assets/poof.png"
+frameSize = [16.0, 16.0]
+first = 0
+frame = 0
+frames = 4
+rate = 14.0
+once = true
+
+[[entity.component]]
+type = "Script"
+name = "SwarmEffect"
+fields = { Seconds = 0.28 }
