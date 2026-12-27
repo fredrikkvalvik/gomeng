@@ -10,8 +10,9 @@ func init() {
 	script.Register(func() script.Script { return &Card{} })
 }
 
-// rise is how far a card comes up when the pointer is on it, in pixels.
-const rise = 24
+// rise is how far a card comes up when the pointer is on it, in pixels. Its
+// lower edge is then at that of the screen.
+const rise = 14
 
 // Card can be dragged onto a field to play it.
 type Card struct {
@@ -32,7 +33,13 @@ func (c *Card) Handlers() []script.Handler {
 	}
 }
 
-func (c *Card) Start(ctx script.Context) { c.state.Home = ctx.Position() }
+// Start lets the card come in from the lower right.
+func (c *Card) Start(ctx script.Context) {
+	c.state.Home = ctx.Position()
+	ctx.SetPosition(script.Vec2{X: 200, Y: 60})
+	glide(ctx, c.state.Home, 0.4)
+	ctx.Play("assets/deal.wav")
+}
 
 func (c *Card) Update(ctx script.Context, dt float64) {}
 
@@ -53,13 +60,14 @@ func label(card script.Entity, dealt Dealt) {
 }
 
 func (c *Card) Lift(ctx script.Context, entered script.PointerEntered) {
-	ctx.SetPosition(script.Vec2{X: c.state.Home.X, Y: c.state.Home.Y - rise})
+	glide(ctx, script.Vec2{X: c.state.Home.X, Y: c.state.Home.Y - rise}, 0.12)
 	ctx.SetLayer(1)
 }
 
 func (c *Card) Lower(ctx script.Context, left script.PointerLeft) { c.goHome(ctx) }
 
 func (c *Card) Follow(ctx script.Context, dragged script.Dragged) {
+	ctx.StopAnimation("glide")
 	at := ctx.Position()
 	ctx.SetPosition(script.Vec2{X: at.X + dragged.Move.X, Y: at.Y + dragged.Move.Y})
 }
@@ -72,12 +80,15 @@ func (c *Card) Ask(ctx script.Context, invited Invited) {
 	ctx.Announce(PlayAsked{Card: ctx.ID(), Field: invited.Field, Name: c.Name, Cost: c.Cost})
 }
 
-func (c *Card) Leave(ctx script.Context, played Played) { ctx.Destroy(ctx.ID()) }
+func (c *Card) Leave(ctx script.Context, played Played) {
+	ctx.Play("assets/play.wav")
+	ctx.Destroy(ctx.ID())
+}
 
 func (c *Card) Discard(ctx script.Context, ended TurnEnded) { ctx.Destroy(ctx.ID()) }
 
 func (c *Card) goHome(ctx script.Context) {
-	ctx.SetPosition(c.state.Home)
+	glide(ctx, c.state.Home, 0.2)
 	ctx.SetLayer(0)
 }
 

@@ -11,21 +11,26 @@ type Tower struct {
 	Aim   string
 	Pause float64 // seconds between shots
 
-	wait float64
+	loading bool
 }
 
 func (t *Tower) ScriptName() string { return "Tower" }
 
+func (t *Tower) Handlers() []script.Handler { return []script.Handler{script.On(t.Load)} }
+
 func (t *Tower) Update(ctx script.Context, dt float64) {
-	t.wait -= dt
-	if t.wait > 0 {
+	if t.loading {
 		return
 	}
 	enemy, ok := ctx.Find(t.Aim)
 	if !ok {
 		return
 	}
-	t.wait = t.Pause
+	t.loading = true
+	ctx.After(t.Pause, Loaded{})
+	ctx.Play("assets/shot.wav")
 	shot := ctx.Spawn("shot", ctx.Position())
 	ctx.Send(shot, Target{Entity: enemy.ID()})
 }
+
+func (t *Tower) Load(ctx script.Context, loaded Loaded) { t.loading = false }

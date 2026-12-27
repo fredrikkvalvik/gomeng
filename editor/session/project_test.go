@@ -205,7 +205,7 @@ func TestARealBoss(t *testing.T) {
 	spawner := find(v.view(), "Spawner")
 	require.NoError(t, session.Edit(scene.SetField{Entity: spawner, Component: 0, Field: "Template", Value: text("boss")}))
 	require.NoError(t, session.Edit(scene.SetField{Entity: spawner, Component: 0, Field: "Count", Value: whole(1)}))
-	edited := v.view().Entities[:3]
+	edited := v.view().Entities[:4]
 
 	session.SetPlaying(true)
 	view = wait("the boss", func(v View) bool { return find(v, "Enemy") != "" })
@@ -223,10 +223,10 @@ func TestARealBoss(t *testing.T) {
 			return slices.ContainsFunc(c.Fields, func(f api.Field) bool { return f.Value.String == "Gold: 5" })
 		})
 	})
-	assert.Equal(t, edited, view.Entities[:3], "the edited scene stays in view")
+	assert.Equal(t, edited, view.Entities[:4], "the edited scene stays in view")
 	session.Stop()
-	view = wait("stopped", func(v View) bool { return v.Elsewhere == "" && len(v.Entities) == 4 })
-	assert.Equal(t, "Bank", view.Entities[3].Name)
+	view = wait("stopped", func(v View) bool { return v.Elsewhere == "" && len(v.Entities) == 5 })
+	assert.Equal(t, "Bank", view.Entities[4].Name)
 	assert.Empty(t, view.Problem)
 }
 

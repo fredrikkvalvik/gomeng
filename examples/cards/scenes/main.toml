@@ -526,6 +526,9 @@ type = "Area"
 size = [0.0, 0.0]
 
 [[entity.component]]
+type = "Realtime"
+
+[[entity.component]]
 type = "Script"
 name = "PauseMenu"
 

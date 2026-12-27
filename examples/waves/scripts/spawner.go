@@ -19,23 +19,25 @@ type Spawner struct {
 	// How far the wave is.
 	Made int
 	Died int
-
-	wait float64
 }
 
 func (s *Spawner) ScriptName() string { return "Spawner" }
 
 func (s *Spawner) Handlers() []script.Handler {
-	return []script.Handler{script.On(s.CountDead)}
+	return []script.Handler{script.On(s.Make), script.On(s.CountDead)}
 }
 
-func (s *Spawner) Update(ctx script.Context, dt float64) {
-	s.wait -= dt
-	if s.Made < s.Count && s.wait <= 0 {
-		s.wait = s.Pause
-		s.Made++
-		ctx.Spawn(s.Template, ctx.Position())
+func (s *Spawner) Start(ctx script.Context) { s.Make(ctx, EnemyDue{}) }
+
+func (s *Spawner) Update(ctx script.Context, dt float64) {}
+
+func (s *Spawner) Make(ctx script.Context, due EnemyDue) {
+	if s.Made >= s.Count {
+		return
 	}
+	s.Made++
+	ctx.Spawn(s.Template, ctx.Position())
+	ctx.After(s.Pause, EnemyDue{})
 }
 
 func (s *Spawner) CountDead(ctx script.Context, died EnemyDied) {

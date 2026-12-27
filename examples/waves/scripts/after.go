@@ -14,9 +14,10 @@ type After struct {
 
 func (a *After) ScriptName() string { return "After" }
 
-func (a *After) Update(ctx script.Context, dt float64) {
-	a.Seconds -= dt
-	if a.Seconds <= 0 {
-		ctx.SwitchScene(a.Scene)
-	}
-}
+func (a *After) Handlers() []script.Handler { return []script.Handler{script.On(a.Leave)} }
+
+func (a *After) Start(ctx script.Context) { ctx.After(a.Seconds, TimeIsUp{}) }
+
+func (a *After) Update(ctx script.Context, dt float64) {}
+
+func (a *After) Leave(ctx script.Context, up TimeIsUp) { ctx.SwitchScene(a.Scene) }

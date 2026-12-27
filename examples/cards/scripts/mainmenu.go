@@ -20,8 +20,6 @@ func (m *MainMenu) Press(ctx script.Context, pressed script.Pressed) {
 	case "Play":
 		ctx.SwitchScene("main")
 	case "How to play":
-		if help, ok := ctx.Find("Help"); ok {
-			help.SetHidden(false)
-		}
+		ctx.Announce(HelpAsked{})
 	}
 }

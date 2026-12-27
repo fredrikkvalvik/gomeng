@@ -15,7 +15,7 @@ func TestWavesExample(t *testing.T) {
 	skipIfShort(t)
 	logs := logged(t)
 	t.Chdir("../examples/waves")
-	g, err := newGame(Config{Scripts: scripts.Host(), Scene: "scenes/main.toml", Global: "scenes/global.toml"})
+	g, err := newGame(Config{Width: 640, Height: 480, Scripts: scripts.Host(), Scene: "scenes/main.toml", Global: "scenes/global.toml"})
 	require.NoError(t, err)
 	playUntil := func(what string, done func() bool) {
 		t.Helper()
@@ -36,6 +36,12 @@ func TestWavesExample(t *testing.T) {
 	g.step(1. / 60)
 	assert.Equal(t, "Gold: 5", gold(), "it is still there")
 	playUntil("the next wave", in("scenes/main.toml"))
+	h := &hand{t: t, g: g}
+	h.moves(560, 446)
+	h.presses(560, 446)
+	h.releases(560, 446)
+	assert.Equal(t, 2.0, g.speed)
+	assert.Equal(t, "Speed: 2", scene.ComponentsOf[scene.Text](named(g, "Speed"))[0].Text)
 	playUntil("the star again", in("scenes/won.toml"))
 	assert.EqualValues(t, 10, field(t, g, named(g, "Bank"), "Gold").Int)
 	assert.Empty(t, g.ScriptProblem())

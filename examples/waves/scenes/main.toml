@@ -40,3 +40,38 @@ width = 0.0
 [[entity.component]]
 type = "Script"
 name = "Purse"
+
+[[entity]]
+id = "spd7q2"
+name = "Speed"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Anchor"
+side = "bottom right"
+offset = [-20.0, -16.0]
+
+[[entity.component]]
+type = "Button"
+size = [120.0, 36.0]
+image = ""
+pointed = ""
+held = ""
+off = ""
+edge = 0
+color = "#3a4466"
+border = "#8b9bb4"
+disabled = false
+
+[[entity.component]]
+type = "Text"
+text = "Speed: 1"
+size = 20.0
+color = "#ffffff"
+align = "center"
+font = ""
+width = 0.0
+
+[[entity.component]]
+type = "Script"
+name = "Speed"

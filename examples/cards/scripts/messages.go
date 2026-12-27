@@ -32,3 +32,6 @@ type CardChosen struct{ Card Dealt }
 
 // PauseAsked is announced when the player wants the pause menu.
 type PauseAsked struct{}
+
+// HelpAsked is announced when the player wants to know how to play.
+type HelpAsked struct{}

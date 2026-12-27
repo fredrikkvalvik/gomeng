@@ -64,6 +64,11 @@ func TestCardsExample(t *testing.T) {
 			return e.Name == kind && ok && label.Text() == name
 		})
 	}
+	wait := func() {
+		for range 60 {
+			g.step(1. / 60)
+		}
+	}
 	card := func(name string) *scene.Entity { return labelled("Card", name) }
 	shown := func(name string) bool { return !named(g, name).IsHidden() }
 	click := func(e *scene.Entity) {
@@ -90,16 +95,21 @@ func TestCardsExample(t *testing.T) {
 	click(named(g, "Play"))
 
 	h.moves(5, 80)
+	wait()
 	assert.Equal(t, "Energy: 3 of 3", words(named(g, "Energy")))
 	cannon := card("Cannon")
 	require.NotNil(t, cannon)
 	home := cannon.Transform.Position
 	h.moves(on(cannon).X, on(cannon).Y)
-	assert.Less(t, cannon.Transform.Position.Y, home.Y, "it rises")
+	wait()
+	assert.Equal(t, home.Y-14, cannon.Transform.Position.Y, "it rises")
 	h.moves(5, 80)
+	wait()
 	assert.Equal(t, home, cannon.Transform.Position)
 	drag(on(cannon), api.Vec2{X: 160, Y: 90})
 	h.moves(5, 80)
+	assert.NotEqual(t, home, cannon.Transform.Position, "it glides")
+	wait()
 	assert.Equal(t, home, cannon.Transform.Position, "nothing is there but the map")
 
 	camera, field := named(g, "Camera"), named(g, "Field")
@@ -117,6 +127,7 @@ func TestCardsExample(t *testing.T) {
 	free := g.find(func(e *scene.Entity) bool { return e.Name == "Field" && e != field })
 	drag(on(wizard), on(free))
 	assert.NotNil(t, g.Entity(wizard.ID()), "it costs too much")
+	wait()
 	archer := card("Archer")
 	drag(on(archer), on(field))
 	assert.NotNil(t, g.Entity(archer.ID()), "the field is taken")
@@ -140,9 +151,15 @@ func TestCardsExample(t *testing.T) {
 	assert.Equal(t, 5, count)
 
 	click(named(g, "Menu"))
+	wait()
 	assert.True(t, shown("Pause menu"))
+	assert.Empty(t, named(g, "Pause menu").Transform.Tint, "it has faded in")
+	assert.NotEqual(t, card("Moat").Transform.Position.Y, 0., "the cards stand still")
+	assert.Equal(t, "assets/music.wav", g.music.File)
 	click(named(g, "Resume"))
 	assert.False(t, shown("Pause menu"))
+	wait()
+	assert.Zero(t, card("Moat").Transform.Position.Y)
 	click(named(g, "Menu"))
 	click(named(g, "Main menu"))
 	assert.NotNil(t, named(g, "How to play"))

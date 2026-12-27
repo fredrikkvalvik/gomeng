@@ -35,6 +35,13 @@ func (e *Enemy) TakeDamage(ctx script.Context, damage Damage) {
 	e.Health -= damage.Amount
 	if e.Health <= 0 {
 		ctx.Announce(EnemyDied{Reward: e.Reward})
+		ctx.Play("assets/coin.wav")
 		ctx.Destroy(ctx.ID())
+		return
 	}
+	ctx.Play("assets/hit.wav")
+	red := script.Color{R: 1, G: 0.2, B: 0.2, A: 1}
+	ctx.Animate("flash", 0.2, script.Linear, func(ctx script.Context, t float64) {
+		ctx.SetTint(script.MixColor(red, script.White(), t))
+	})
 }

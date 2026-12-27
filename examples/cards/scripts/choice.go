@@ -40,7 +40,7 @@ func (c *Choice) Open(ctx script.Context, ended TurnEnded) {
 			label(button, c.offer(i))
 		}
 	}
-	ctx.SetHidden(false)
+	open(ctx)
 }
 
 func (c *Choice) Press(ctx script.Context, pressed script.Pressed) {
