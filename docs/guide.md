@@ -2,7 +2,7 @@
 
 Gomeng is a small engine for making 2D games in Go, with a visual editor. You write a game's behaviour as short Go scripts, place things in a scene, and watch the game change as you edit it.
 
-It is a hobby project at an early stage. Today it can show images, bring them to life with scripts, react to the mouse, show menus and windows, play sound, find ways through a map, save, and change while it runs. Keyboard input is still to come.
+It is a hobby project at an early stage. Today it can show images, bring them to life with scripts, react to the mouse and keyboard, show menus and windows, play sound, find ways through a map, save, and change while it runs.
 
 This guide explains the ideas first, then walks you through adding something to a game, and ends with how it works inside. You need to know a little Go.
 
@@ -187,7 +187,7 @@ ctx.Destroy(ctx.ID())
 
 Every entity has an **ID**, a short text that never changes. `Spawn` returns the ID of the copy. The copy can also move along with another entity: `ctx.SpawnUnder` takes the ID of its parent first.
 
-With an ID, `ctx.Entity` gives you the entity itself, so that you can read or change its position, rotation, scale, layer, tint and text, or hide it. `ctx.Find` looks for one by its name, and `ctx.Child` does so among those that move with an entity. Both also say if they found anything, because an enemy can be gone from one moment to the next:
+With an ID, `ctx.Entity` gives you the entity itself, so that you can read or change its position, rotation, scale, layer, tint and text, or hide it. `ctx.Find` looks for one by its name, `ctx.FindAll` returns all with that name, and `ctx.Child` does so among those that move with an entity. `ctx.Entity`, `ctx.Find` and `ctx.Child` also say if they found anything, because an enemy can be gone from one moment to the next:
 
 ```go
 target, ok := ctx.Entity(s.Target)
@@ -325,6 +325,28 @@ func (c *Card) Follow(ctx script.Context, dragged script.Dragged) {
 	ctx.SetPosition(script.Vec2{X: at.X + dragged.Move.X, Y: at.Y + dragged.Move.Y})
 }
 ```
+
+### Reacting to the keyboard
+
+`ctx.KeyHeld` says if a key is down right now, which is what you need to walk around. Ask in `Update`:
+
+```go
+if ctx.KeyHeld(script.KeyRight) {
+	at.X += p.Speed * dt
+}
+```
+
+For something that happens once per press, such as a jump or opening a menu, handle the message `KeyPressed`. It also arrives while the game is paused:
+
+```go
+func (p *Player) Press(ctx script.Context, pressed script.KeyPressed) {
+	if pressed.Key == script.KeySpace {
+		p.jump(ctx)
+	}
+}
+```
+
+Letters are `"A"` to `"Z"`, digits `"Digit0"` to `"Digit9"`, and the others have names like `script.KeyEnter`. A key is named by its place on an American keyboard, so W, A, S and D are next to each other for everyone.
 
 ### Try it: a button that counts
 

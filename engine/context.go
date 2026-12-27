@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"fmt"
 	"log/slog"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
@@ -150,6 +151,28 @@ func (c scriptContext) Entity(id string) (api.Entity, bool) {
 
 func (c scriptContext) Find(name string) (api.Entity, bool) {
 	return c.game.forScripts(c.game.find(func(e *scene.Entity) bool { return e.Name == name }))
+}
+
+func (c scriptContext) FindAll(name string) []api.Entity {
+	var all []api.Entity
+	for _, w := range []*world{c.game.current, c.game.global} {
+		if w == nil {
+			continue
+		}
+		for _, e := range w.scene.Entities() {
+			if e.Name == name {
+				all = append(all, scriptEntity{e, c.game})
+			}
+		}
+	}
+	return all
+}
+
+func (c scriptContext) KeyHeld(key api.Key) bool {
+	if !isKey(key) {
+		c.game.warnOnce(fmt.Sprintf("there is no key %q", key), c.entity)
+	}
+	return c.game.keys[key]
 }
 
 func (c scriptContext) Spawn(template string, position api.Vec2) string {

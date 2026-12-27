@@ -69,6 +69,12 @@ type Context interface {
 	Entity(id string) (Entity, bool)
 	// Find returns the first entity with a name, or false if there is none.
 	Find(name string) (Entity, bool)
+	// FindAll returns all entities with a name. Do not keep them: ask again in the
+	// next update, or keep their IDs.
+	FindAll(name string) []Entity
+
+	// KeyHeld says if a key is down now.
+	KeyHeld(key Key) bool
 
 	// Spawn makes a copy of a template, the file templates/<template>.toml, at a
 	// position in the scene. It returns the ID the copy will have, which can be

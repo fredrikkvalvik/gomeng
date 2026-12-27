@@ -37,6 +37,9 @@ func init() {
 			"Map":       reflect.TypeFor[api.Map](),
 			"PathRules": reflect.TypeFor[api.PathRules](),
 
+			"Key":        reflect.TypeFor[api.Key](),
+			"KeyPressed": reflect.TypeFor[api.KeyPressed](),
+
 			"PointerEntered": reflect.TypeFor[api.PointerEntered](),
 			"PointerLeft":    reflect.TypeFor[api.PointerLeft](),
 			"Clicked":        reflect.TypeFor[api.Clicked](),

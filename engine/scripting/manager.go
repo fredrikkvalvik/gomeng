@@ -120,7 +120,8 @@ func (m *Manager) defaultOf(id int, name string) (v api.Value, err error) {
 	return v, fmt.Errorf("script %s has no field %s", a.last.Script, name)
 }
 
-// Post sends a message from the engine to the scripts on an entity. It arrives in
+// Post sends a message from the engine to the scripts on an entity, or to all
+// scripts if entity is empty. It arrives in
 // the next Update, before what scripts send. Its type is one of those in
 // engine/api.
 func (m *Manager) Post(entity string, message any) {

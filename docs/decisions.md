@@ -74,6 +74,7 @@ Choices made after [the brief](brief.md). Where they differ, this file wins.
 | Saves are named after `Config.ID`, not the title. | The title may change. |
 | The engine is tried on four genres, also a platformer and an action game. | Owner's choice, against the brief. Different games show better what is missing. |
 | Agents that build a game do not change the engine. They report what is missing. | Otherwise the same problem would be solved in several ways. |
+| A key press is a message, and a held key is a question. | Messages arrive once at any speed and in a pause, as those of the mouse do. |
 | `docs/guide.md` explains the project to outsiders; the other docs are for whoever works on it. | Owner's choice. The two readers need different things, so each has its own text. |
 | FluidUI is used as it is, without patches. | Owner's choice. What it cannot do is listed in `status.md`. |
 | The editor is its own Go module in this repository. | Games should not depend on Wails. |

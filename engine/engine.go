@@ -68,6 +68,7 @@ type game struct {
 	editing   string // the file of the scene that is open in the editor
 	wishes    wishes
 	pointer   pointer
+	keys      map[api.Key]bool // those that are down
 	sounds    *sounds
 	saves     *saves
 	music     *scene.Music // what should play, or nil
@@ -133,6 +134,7 @@ func (g *game) Update() error {
 	dt := 1 / float64(ebiten.TPS())
 	g.saves.keepVolume(volume{g.sounds.soundVolume, g.sounds.musicVolume}, dt)
 	g.point(g.readMouse())
+	g.typed(readKeyboard())
 	g.step(dt)
 	if err := g.sounds.update(dt, g.music); err != nil {
 		slog.Error("music not played", "error", err)

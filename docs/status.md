@@ -27,7 +27,7 @@ Milestone 6, genre features, had five parts with a plan each:
 
 ## Known problems and limits
 
-- Only the left mouse button is read. There is no keyboard, gamepad or touch input yet, and no right click.
+- Only the left mouse button is read, and there is no gamepad or touch input. Scripts cannot read typed text, only keys.
 - An `Area` is a rectangle. `touched` in `visual.go` is the place for other shapes.
 - Something that moves away from under the pointer when it is pointed at comes back at once, again and again. In `cards`, a card rises only until its lower edge is at the edge of the screen.
 - A color is typed as text, and so are the alignment, the direction of a `Stack` and the side of an `Anchor`. The inspector has no picker for them. A wrong word is refused, with the ones that are allowed.

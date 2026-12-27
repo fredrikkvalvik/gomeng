@@ -164,6 +164,10 @@ After 4 pixels a press becomes a drag, but only on an entity with a script that 
 
 The editor's scene panel uses `At` instead: what can be seen comes first there, and an `Area` only where there is nothing else, so that one as large as the screen is not in the way.
 
+## The keyboard
+
+`readKeyboard` in `keyboard.go` reads the device and `game.typed` tells the scripts, so tests can type too. A press is a `KeyPressed` message to every script that handles it, posted without an entity. It is a message because those arrive once at any speed, and in a pause. The names of the keys are those of Ebitengine; `engine/script` has constants for the common ones.
+
 ## Editing a scene
 
 A `scene.Edit` is one change to a scene, as plain data: `SetField`, `Rename`, `AddEntities`, `RemoveEntity`, `MoveEntity`, `AddComponent`, `RemoveComponent`, `PaintTiles` or `ResizeTiles`. `Scene.Apply` makes it and returns the edit that undoes it; if it fails, nothing has changed. `Scene.NewEntity`, `Duplicate` and `Move` work out the edits that need more than an ID.

@@ -96,10 +96,11 @@ type delivery struct {
 	message any
 }
 
-// Post sends a message from the engine to the scripts on one entity. Its type is
+// Post sends a message from the engine to the scripts on one entity, or to all
+// scripts if entity is empty. Its type is
 // one of those in engine/api. Nothing has to handle it.
 func (h *Host) Post(entity string, message any) error {
-	h.waiting = append(h.waiting, letter{to: entity, quiet: true, message: message})
+	h.waiting = append(h.waiting, letter{to: entity, toAll: entity == "", quiet: true, message: message})
 	return nil
 }
 
