@@ -16,6 +16,21 @@ type Entity interface {
 	// Position is relative to the parent, if the entity has one.
 	Position() Vec2
 	SetPosition(p Vec2)
+	// Rotation is in degrees, clockwise.
+	Rotation() float64
+	SetRotation(degrees float64)
+	Scale() Vec2
+	SetScale(s Vec2)
+	// Layer says what is on top: higher layers are. It is added to the parent's.
+	Layer() int
+	SetLayer(layer int)
+	// Text is what the entity's Text component shows, or empty if it has none.
+	Text() string
+	SetText(text string)
+
+	// Child returns the first entity with a name that moves with this one, or
+	// false if there is none.
+	Child(name string) (Entity, bool)
 }
 
 // Context is how a script talks to the engine. It is also the entity that the
@@ -38,6 +53,10 @@ type Context interface {
 	// position in the scene. It returns the ID the copy will have, which can be
 	// sent messages at once. If there is no such template, the ID is empty.
 	Spawn(template string, position Vec2) (id string)
+	// SpawnUnder is like Spawn, but the copy moves with a parent, and the position
+	// is relative to that. If the parent is gone by the end of the update, no copy
+	// is made.
+	SpawnUnder(parent, template string, position Vec2) (id string)
 	// Destroy removes an entity and everything that moves with it.
 	Destroy(id string)
 	// SwitchScene goes to another scene, by the name of its file without .toml.

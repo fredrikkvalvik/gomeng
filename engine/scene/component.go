@@ -2,6 +2,7 @@ package scene
 
 import (
 	"fmt"
+	"maps"
 	"reflect"
 	"slices"
 
@@ -28,16 +29,53 @@ type Script struct {
 	Fields api.Value // a struct with the exported fields to set
 }
 
-func init() {
-	Register[Sprite]("Sprite")
-	Register[Script]("Script")
+// Text shows words, centred on the entity from top to bottom.
+type Text struct {
+	Text  string
+	Size  float64 // the height of a line, in pixels
+	Color string  // as #rrggbb, or #rrggbbaa to see through it
+	Align string  // AlignLeft, AlignCenter or AlignRight
+	Font  string  // path of a TTF or OTF file in the game's directory; empty for the engine's own font
 }
 
-var componentTypes = map[string]reflect.Type{}
+// The ways to align a Text: which part of it is at the entity's position.
+const (
+	AlignLeft   = "left"
+	AlignCenter = "center"
+	AlignRight  = "right"
+)
+
+// Camera makes the screen centre on the entity.
+type Camera struct {
+	Zoom float64 // 2 shows everything twice as large
+}
+
+// Fixed keeps the entity, and everything that moves with it, in its place on
+// the screen, wherever the camera is.
+type Fixed struct{}
+
+// Area makes the entity react to the mouse. It takes what happens on it, so
+// that nothing behind it does.
+type Area struct {
+	Size api.Vec2 // centred on the entity; zero for what its components cover
+}
+
+func init() {
+	Register("Sprite", Sprite{})
+	Register("Script", Script{})
+	Register("Text", Text{Text: "Text", Size: 24, Color: "#ffffff", Align: AlignCenter})
+	Register("Camera", Camera{Zoom: 1})
+	Register("Fixed", Fixed{})
+	Register("Area", Area{})
+}
+
+// componentTypes holds what a new component of each type looks like.
+var componentTypes = map[string]reflect.Value{}
 
 // Register makes the struct T available as a component. The name is what scene
-// files use; changing it breaks them.
-func Register[T any](name string) {
+// files use; changing it breaks them. New components begin as a copy of start,
+// and so do fields that a file does not have.
+func Register[T any](name string, start T) {
 	if _, taken := componentTypes[name]; taken {
 		panic("scene: two components are named " + name)
 	}
@@ -45,16 +83,21 @@ func Register[T any](name string) {
 	if _, reserved := t.FieldByName("Type"); reserved {
 		panic("scene: component " + name + " has a field named Type, which scene files use for the component's name")
 	}
-	componentTypes[name] = t
+	componentTypes[name] = reflect.ValueOf(start)
 }
 
-// NewComponent returns an empty component of a registered type.
+// ComponentNames returns the names of all registered types, sorted.
+func ComponentNames() []string { return slices.Sorted(maps.Keys(componentTypes)) }
+
+// NewComponent returns a new component of a registered type.
 func NewComponent(name string) (*Component, error) {
-	t, ok := componentTypes[name]
+	start, ok := componentTypes[name]
 	if !ok {
 		return nil, fmt.Errorf("no component is named %q", name)
 	}
-	return &Component{Type: name, Data: reflect.New(t).Interface()}, nil
+	data := reflect.New(start.Type())
+	data.Elem().Set(start)
+	return &Component{Type: name, Data: data.Interface()}, nil
 }
 
 // Fields returns everything there is to store about the component.
@@ -75,6 +118,16 @@ func (c *Component) Fields() ([]api.Field, error) {
 		}
 	}
 	return fields, nil
+}
+
+// Has says if the entity has a component of struct type T.
+func Has[T any](e *Entity) bool {
+	for _, c := range e.Components {
+		if _, ok := c.Data.(*T); ok {
+			return true
+		}
+	}
+	return false
 }
 
 // ComponentsOf returns the entity's components of struct type T.

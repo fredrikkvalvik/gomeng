@@ -12,6 +12,7 @@ type Transform struct {
 	Position api.Vec2
 	Rotation float64 // degrees, clockwise
 	Scale    api.Vec2
+	Layer    int // what is in a higher one is drawn on top; added to the parent's
 }
 
 // NewTransform returns a transform that changes nothing.

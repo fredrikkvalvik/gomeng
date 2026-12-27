@@ -158,7 +158,7 @@ func (g *game) Load(state scene.GameState) error {
 	g.end(g.global)
 	g.end(g.current)
 	g.global, g.current, g.editing = global, current, state.Editing
-	g.wishes = wishes{}
+	g.wishes, g.pointer = wishes{}, pointer{}
 	clear(g.templates) // the files may have changed
 	return nil
 }

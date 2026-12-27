@@ -13,6 +13,8 @@ type Host interface {
 	Stop(id int) error
 	Start(id int) error
 	Update(id int, dt float64) error
+	Post(entity string, message any) error
+	Handles(entity string, message any) (bool, error)
 	Waiting() (int, error)
 	Deliver() (warnings []string, err error)
 	Receiving() (int, error)

@@ -86,7 +86,7 @@ author = "me"
 id = "a"
 name = "A"
 position = [0.0, 0.0]
-layer = 3
+mood = "good"
 
 [[entity.component]]
 type = "Glow"
@@ -102,7 +102,7 @@ tint = "red"
 	require.NoError(t, os.WriteFile(path, []byte(text), 0o644))
 	s, warnings, err := Load(path)
 	require.NoError(t, err)
-	assert.Len(t, warnings, 5, "author, layer, Glow, image and tint")
+	assert.Len(t, warnings, 5, "author, mood, Glow, image and tint")
 	require.NoError(t, s.Save(path))
 	saved, err := os.ReadFile(path)
 	require.NoError(t, err)

@@ -23,7 +23,7 @@ import (
 )
 
 // Version changes whenever the messages do. Both sides must have the same one.
-const Version = 6
+const Version = 7
 
 // AddressEnv is the environment variable that tells a game where its editor
 // listens. A game without it runs on its own.
@@ -94,7 +94,7 @@ type (
 	// changed, but only as fast as the editor takes them.
 	Picture struct {
 		Size     image.Point // in pixels
-		Scene    image.Point // the size of the part of the scene it shows, from its origin
+		Screen   image.Point // the size of the game's screen, in the game's own pixels
 		Selected *Placement  // nil if nothing is selected
 		Pixels   []byte      // RGBA, row by row
 	}
@@ -136,7 +136,7 @@ type (
 	// stops them.
 	Show struct{ Space image.Point }
 
-	// Pick asks what can be seen at a point in the scene.
+	// Pick asks what is at a point on the game's screen.
 	Pick struct {
 		ID int
 		At api.Vec2

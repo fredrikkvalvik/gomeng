@@ -32,6 +32,9 @@ func encodeTOML(doc Document) []byte {
 		if scale := e.Transform.Scale; scale != NewTransform().Scale {
 			w.field("scale", tomlVec2(scale))
 		}
+		if e.Transform.Layer != 0 {
+			w.field("layer", tomlInt(int64(e.Transform.Layer)))
+		}
 		w.fields(e.Unknown)
 		for _, c := range e.Components {
 			w.header("entity.component")

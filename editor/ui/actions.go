@@ -188,7 +188,12 @@ func (m *model) move(entity, parent, before string) {
 const scriptChoice = "Script: "
 
 func componentChoices(scripts []string) []fluidui.SelectOption {
-	options := []fluidui.SelectOption{{Value: "Sprite", Label: "Sprite"}}
+	var options []fluidui.SelectOption
+	for _, name := range scene.ComponentNames() {
+		if name != "Script" {
+			options = append(options, fluidui.SelectOption{Value: name, Label: name})
+		}
+	}
 	for _, name := range scripts {
 		options = append(options, fluidui.SelectOption{Value: scriptChoice + name, Label: scriptChoice + name})
 	}

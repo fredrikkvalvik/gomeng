@@ -1,0 +1,38 @@
+package api
+
+// These are the messages an entity with an Area gets when the user does
+// something with the mouse. Positions are relative to the parent of the entity
+// that gets the message, like its own Position.
+
+// PointerEntered means that the pointer has come onto the entity.
+type PointerEntered struct{ Position Vec2 }
+
+// PointerLeft means that the pointer is no longer on the entity.
+type PointerLeft struct{}
+
+// Clicked means that the user pressed and released the button on the entity.
+type Clicked struct{ Position Vec2 }
+
+// DragStarted means that the user has pressed the button on the entity and
+// begins to move it. Dragged follows at once.
+type DragStarted struct{ Position Vec2 } // where the button was pressed
+
+// Dragged means that the pointer has moved with the button down. The entity
+// that was dragged first gets these wherever the pointer is.
+type Dragged struct {
+	Position Vec2
+	Move     Vec2   // how far the pointer has come since the last one
+	Over     string // the ID of the entity with an Area below the dragged one, or empty
+}
+
+// DragEnded means that the button was released after a drag.
+type DragEnded struct {
+	Position Vec2
+	Over     string // as in Dragged; that entity gets Dropped
+}
+
+// Dropped means that the user has dropped another entity on this one.
+type Dropped struct {
+	Entity   string // the ID of what was dropped
+	Position Vec2
+}

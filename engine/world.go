@@ -112,12 +112,22 @@ func (g *game) prepare(w *world, e *scene.Entity) error {
 			return fmt.Errorf("entity %s: %w", e, err)
 		}
 	}
+	for _, text := range scene.ComponentsOf[scene.Text](e) {
+		if err := g.fonts.check(text); err != nil {
+			return fmt.Errorf("entity %s: %w", e, err)
+		}
+	}
+	for _, camera := range scene.ComponentsOf[scene.Camera](e) {
+		if camera.Zoom <= 0 {
+			return fmt.Errorf("entity %s: the zoom of a camera must be more than 0", e)
+		}
+	}
 	for _, c := range e.Components {
 		s, ok := c.Data.(*scene.Script)
 		if _, running := w.scripts[c]; !ok || running {
 			continue
 		}
-		id, err := g.scripts.Attach(s.Name, s.Fields.Fields, scriptContext{scriptEntity{e}, g, s.Name})
+		id, err := g.scripts.Attach(s.Name, s.Fields.Fields, scriptContext{scriptEntity{e, g}, s.Name})
 		if err != nil {
 			return fmt.Errorf("entity %s: attach script: %w", e, err)
 		}
@@ -129,9 +139,15 @@ func (g *game) prepare(w *world, e *scene.Entity) error {
 // wishes are what scripts have asked for. They are carried out at the end of
 // the update, so that no script sees the scene change halfway through.
 type wishes struct {
-	spawn   [][]scene.EntityData
+	spawn   []newborn
 	destroy []string // IDs
 	scene   string   // the name of the one to switch to, if any
+}
+
+// newborn is a copy of a template that is not in a scene yet.
+type newborn struct {
+	parent   string // an ID, or empty
+	entities []scene.EntityData
 }
 
 // step advances the scripts by dt seconds, and does what they asked for.
@@ -150,8 +166,9 @@ func (g *game) step(dt float64) {
 	}
 }
 
-// spawn plans a copy of a template and returns the ID it will have.
-func (g *game) spawn(template string, position api.Vec2) (id string, err error) {
+// spawn plans a copy of a template and returns the ID it will have. The parent
+// can be empty.
+func (g *game) spawn(parent, template string, position api.Vec2) (id string, err error) {
 	t, ok := g.templates[template]
 	if !ok {
 		var warnings []string
@@ -161,33 +178,38 @@ func (g *game) spawn(template string, position api.Vec2) (id string, err error) 
 		logUnused(warnings)
 		g.templates[template] = t
 	}
-	entities, id := t.Copy(position, func() string {
+	entities, id := t.Copy(parent, position, func() string {
 		id := scene.NewID()
 		for g.Entity(id) != nil {
 			id = scene.NewID()
 		}
 		return id
 	})
-	g.wishes.spawn = append(g.wishes.spawn, entities)
+	g.wishes.spawn = append(g.wishes.spawn, newborn{parent, entities})
 	return id, nil
 }
 
-// spawnWished adds the entities that scripts have asked for to the current
-// scene. It says if there were any.
+// spawnWished adds the entities that scripts have asked for to the scene of
+// their parent, or the current one if they have none. It says if there were any.
 func (g *game) spawnWished() bool {
 	wished := g.wishes.spawn
 	g.wishes.spawn = nil
-	for _, entities := range wished {
-		if err := g.add(entities); err != nil {
+	for _, n := range wished {
+		w := g.current
+		if n.parent != "" {
+			if w = g.worldOf(n.parent); w == nil {
+				continue // the parent is gone
+			}
+		}
+		if err := g.add(w, n.entities); err != nil {
 			slog.Error("entity not made", "error", err)
 		}
 	}
 	return len(wished) > 0
 }
 
-// add puts entities in the current scene.
-func (g *game) add(entities []scene.EntityData) error {
-	w := g.current
+// add puts entities in a running scene.
+func (g *game) add(w *world, entities []scene.EntityData) error {
 	undo, err := w.scene.Apply(atTheEnd(w.scene, entities))
 	if err != nil {
 		return err
@@ -243,6 +265,7 @@ func (g *game) switchScene(name string) error {
 	if err != nil {
 		return err
 	}
+	g.pointer.leave(g.current)
 	g.end(g.current)
 	g.current = next
 	return nil

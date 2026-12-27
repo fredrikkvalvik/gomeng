@@ -46,12 +46,12 @@ type scenePanel struct {
 // is zero.
 type placedPicture struct {
 	bounds fluidui.Rect // relative to the panel, like the pointer
-	scale  float64      // from the scene to the panel
+	scale  float64      // from the game's screen to the panel
 }
 
 // press is what the user does between pressing and releasing the button.
 type press struct {
-	from, to api.Vec2            // in the scene
+	from, to api.Vec2            // on the game's screen
 	hit      *protocol.Placement // what is dragged; nil until the game has answered
 	moved    bool                // it is a drag, not a click
 	released bool
@@ -153,7 +153,7 @@ func place(picture *protocol.Picture, width, height, density float64) placedPict
 	whole := func(at float64) float64 { return math.Round(at*density) / density }
 	return placedPicture{
 		bounds: fluidui.Rect{X: whole((width - w*fit) / 2), Y: whole((height - h*fit) / 2), W: w * fit, H: h * fit},
-		scale:  w * fit / float64(picture.Scene.X),
+		scale:  w * fit / float64(picture.Screen.X),
 	}
 }
 
@@ -195,23 +195,23 @@ func (p *scenePanel) paintSelection(r *fluidui.Renderer, panel fluidui.Rect) {
 	for _, area := range selected.Areas {
 		var outline [][2]float64
 		for _, corner := range []api.Vec2{area.Min, {X: area.Max.X, Y: area.Min.Y}, area.Max, {X: area.Min.X, Y: area.Max.Y}, area.Min} {
-			x, y := p.shown.fromScene(selected.World.Apply(corner))
+			x, y := p.shown.fromScreen(selected.World.Apply(corner))
 			outline = append(outline, [2]float64{x, y})
 		}
 		line(outline...)
 	}
 	if len(selected.Areas) == 0 {
-		x, y := p.shown.fromScene(selected.World.Apply(api.Vec2{}))
+		x, y := p.shown.fromScreen(selected.World.Apply(api.Vec2{}))
 		line([2]float64{x - markerSize, y}, [2]float64{x, y - markerSize}, [2]float64{x + markerSize, y},
 			[2]float64{x, y + markerSize}, [2]float64{x - markerSize, y})
 	}
 }
 
-func (s placedPicture) fromScene(at api.Vec2) (x, y float64) {
+func (s placedPicture) fromScreen(at api.Vec2) (x, y float64) {
 	return s.bounds.X + at.X*s.scale, s.bounds.Y + at.Y*s.scale
 }
 
-func (s placedPicture) toScene(x, y float64) api.Vec2 {
+func (s placedPicture) toScreen(x, y float64) api.Vec2 {
 	return api.Vec2{X: (x - s.bounds.X) / s.scale, Y: (y - s.bounds.Y) / s.scale}
 }
 
@@ -225,7 +225,7 @@ func (p *scenePanel) pointer(event fluidui.SurfacePointer) {
 		p.press = nil
 		return
 	}
-	at := p.shown.toScene(event.X, event.Y)
+	at := p.shown.toScreen(event.X, event.Y)
 	switch {
 	case event.Phase == "down":
 		p.begin(at)

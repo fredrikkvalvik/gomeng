@@ -8,6 +8,7 @@ import (
 	"github.com/hajimehoshi/ebiten/v2"
 
 	"github.com/fredrikkvalvik/gomeng/engine/editorlink"
+	"github.com/fredrikkvalvik/gomeng/engine/scene"
 )
 
 func (w *editedGame) Draw(screen *ebiten.Image) {
@@ -23,7 +24,7 @@ func (w *editedGame) sendPicture() {
 	if !wanted {
 		return
 	}
-	screen := image.Pt(w.config.Width, w.config.Height)
+	screen := w.screen()
 	size := fit(screen, space)
 	if w.picture == nil || w.picture.Bounds().Size() != size {
 		if w.picture != nil {
@@ -32,10 +33,8 @@ func (w *editedGame) sendPicture() {
 		w.picture = ebiten.NewImageWithOptions(image.Rectangle{Max: size}, &ebiten.NewImageOptions{Unmanaged: true})
 	}
 	w.picture.Fill(color.Black)
-	var view ebiten.GeoM
-	view.Scale(float64(size.X)/float64(screen.X), float64(size.Y)/float64(screen.Y))
-	w.drawScene(w.picture, view)
-	w.editor.SendPicture(editorlink.Picture{Size: size, Scene: screen, Read: w.picture.ReadPixels})
+	w.drawScene(w.picture, scene.Matrix{A: float64(size.X) / float64(screen.X), D: float64(size.Y) / float64(screen.Y)})
+	w.editor.SendPicture(editorlink.Picture{Size: size, Screen: screen, Read: w.picture.ReadPixels})
 }
 
 // fit returns the largest size with the shape of screen that fits in space.

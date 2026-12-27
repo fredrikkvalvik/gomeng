@@ -60,6 +60,9 @@ func (g *fakeGame) Areas(*scene.Entity) []scene.Rect {
 	return []scene.Rect{{Max: api.Vec2{X: 2, Y: 2}}}
 }
 
+// View is that of a camera which shows everything twice as large.
+func (g *fakeGame) View(*scene.Entity) scene.Matrix { return scene.Matrix{A: 2, D: 2} }
+
 func (g *fakeGame) ScriptProblem() string { return g.problem }
 
 func (g *fakeGame) ScriptNames() []string { return g.names }
@@ -251,7 +254,7 @@ func TestPictures(t *testing.T) {
 		space, wanted := link.WantsPicture()
 		if wanted {
 			taken++
-			link.SendPicture(Picture{Size: space, Scene: image.Pt(8, 6), Read: func(pixels []byte) { pixels[0] = taken }})
+			link.SendPicture(Picture{Size: space, Screen: image.Pt(8, 6), Read: func(pixels []byte) { pixels[0] = taken }})
 		}
 		return wanted
 	}
@@ -264,7 +267,7 @@ func TestPictures(t *testing.T) {
 
 	require.NoError(t, conn.Send(protocol.Show{Space: image.Pt(2, 1)}))
 	require.Eventually(t, send, 2*time.Second, time.Millisecond)
-	assert.Equal(t, protocol.Picture{Size: image.Pt(2, 1), Scene: image.Pt(8, 6), Pixels: []byte{1, 0, 0, 0, 0, 0, 0, 0}}, next())
+	assert.Equal(t, protocol.Picture{Size: image.Pt(2, 1), Screen: image.Pt(8, 6), Pixels: []byte{1, 0, 0, 0, 0, 0, 0, 0}}, next())
 	assert.False(t, send(), "nothing has changed")
 
 	require.NoError(t, conn.Send(protocol.Select{Entity: entity.ID()}))

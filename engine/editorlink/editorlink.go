@@ -40,9 +40,9 @@ type Link interface {
 
 // Picture is what the scene looks like.
 type Picture struct {
-	Size  image.Point         // in pixels
-	Scene image.Point         // the size of the part of the scene it shows, from its origin
-	Read  func(pixels []byte) // gets the pixels, as RGBA
+	Size   image.Point         // in pixels
+	Screen image.Point         // the size of the game's screen, in the game's own pixels
+	Read   func(pixels []byte) // gets the pixels, as RGBA
 }
 
 // Other is a running entity that the editor does not know.
@@ -72,11 +72,13 @@ type Game interface {
 	Apply(edit scene.Edit) error
 	// ScriptFields returns the fields of a running script as they are now.
 	ScriptFields(c *scene.Component) ([]api.Field, error)
-	// At returns the topmost entity that can be seen at a point in the scene, or
-	// nil.
+	// At returns the topmost entity at a point on the game's screen, or nil.
 	At(p api.Vec2) *scene.Entity
 	// Areas returns what the components of an entity cover, relative to it.
 	Areas(e *scene.Entity) []scene.Rect
+	// View returns the matrix that turns places in the scene into places on the
+	// game's screen, for an entity.
+	View(e *scene.Entity) scene.Matrix
 	// ScriptProblem says what is wrong with the scripts now, or nothing.
 	ScriptProblem() string
 	// ScriptNames returns the names of all scripts the game has.

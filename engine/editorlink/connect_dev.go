@@ -213,7 +213,7 @@ func (e *editor) handle(m protocol.Message) error {
 	case protocol.Pick:
 		picked := protocol.Picked{ID: m.ID}
 		if hit := e.game.At(m.At); hit != nil {
-			picked.Hit = protocol.PlacementOf(hit, e.game.Areas(hit))
+			picked.Hit = protocol.PlacementOf(hit, e.game.View(hit), e.game.Areas(hit))
 		}
 		return e.queue(picked)
 	case protocol.Play:
@@ -255,9 +255,9 @@ func smaller(space image.Point) image.Point {
 }
 
 func (e *editor) SendPicture(p Picture) {
-	message := protocol.Picture{Size: p.Size, Scene: p.Scene}
+	message := protocol.Picture{Size: p.Size, Screen: p.Screen}
 	if selected := e.game.Entity(e.selected); selected != nil {
-		message.Selected = protocol.PlacementOf(selected, e.game.Areas(selected))
+		message.Selected = protocol.PlacementOf(selected, e.game.View(selected), e.game.Areas(selected))
 	}
 	pixels, n := <-e.buffers, 4*p.Size.X*p.Size.Y
 	if cap(pixels) < n {

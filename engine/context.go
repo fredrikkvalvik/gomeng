@@ -8,7 +8,10 @@ import (
 )
 
 // scriptEntity is an entity as scripts see it.
-type scriptEntity struct{ entity *scene.Entity }
+type scriptEntity struct {
+	entity *scene.Entity
+	game   *game
+}
 
 func (e scriptEntity) ID() string { return e.entity.ID() }
 
@@ -18,27 +21,66 @@ func (e scriptEntity) Position() api.Vec2 { return e.entity.Transform.Position }
 
 func (e scriptEntity) SetPosition(p api.Vec2) { e.entity.Transform.Position = p }
 
+func (e scriptEntity) Rotation() float64 { return e.entity.Transform.Rotation }
+
+func (e scriptEntity) SetRotation(degrees float64) { e.entity.Transform.Rotation = degrees }
+
+func (e scriptEntity) Scale() api.Vec2 { return e.entity.Transform.Scale }
+
+func (e scriptEntity) SetScale(s api.Vec2) { e.entity.Transform.Scale = s }
+
+func (e scriptEntity) Layer() int { return e.entity.Transform.Layer }
+
+func (e scriptEntity) SetLayer(layer int) { e.entity.Transform.Layer = layer }
+
+func (e scriptEntity) Text() string {
+	if texts := scene.ComponentsOf[scene.Text](e.entity); len(texts) > 0 {
+		return texts[0].Text
+	}
+	return ""
+}
+
+func (e scriptEntity) SetText(text string) {
+	if texts := scene.ComponentsOf[scene.Text](e.entity); len(texts) > 0 {
+		texts[0].Text = text
+	} else if !e.game.textless[e.ID()] {
+		e.game.textless[e.ID()] = true
+		slog.Warn("a script sets the text of an entity that has no Text component", "entity", e.entity)
+	}
+}
+
+func (e scriptEntity) Child(name string) (api.Entity, bool) {
+	child := e.game.find(func(other *scene.Entity) bool {
+		return other.Name == name && other != e.entity && other.MovesWith(e.entity)
+	})
+	return e.game.forScripts(child)
+}
+
+// forScripts returns an entity as scripts see it, and false if it is nil.
+func (g *game) forScripts(e *scene.Entity) (api.Entity, bool) { return scriptEntity{e, g}, e != nil }
+
 // scriptContext is the Context of one script on an entity.
 type scriptContext struct {
 	scriptEntity
-	game   *game
 	script string
 }
 
 func (c scriptContext) Log(msg string) { slog.Info(msg, "script", c.script, "entity", c) }
 
 func (c scriptContext) Entity(id string) (api.Entity, bool) {
-	e := c.game.Entity(id)
-	return scriptEntity{e}, e != nil
+	return c.game.forScripts(c.game.Entity(id))
 }
 
 func (c scriptContext) Find(name string) (api.Entity, bool) {
-	e := c.game.find(func(e *scene.Entity) bool { return e.Name == name })
-	return scriptEntity{e}, e != nil
+	return c.game.forScripts(c.game.find(func(e *scene.Entity) bool { return e.Name == name }))
 }
 
 func (c scriptContext) Spawn(template string, position api.Vec2) string {
-	id, err := c.game.spawn(template, position)
+	return c.SpawnUnder("", template, position)
+}
+
+func (c scriptContext) SpawnUnder(parent, template string, position api.Vec2) string {
+	id, err := c.game.spawn(parent, template, position)
 	if err != nil {
 		slog.Error("entity not made", "script", c.script, "entity", c, "error", err)
 	}

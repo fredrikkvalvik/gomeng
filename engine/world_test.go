@@ -19,7 +19,7 @@ import (
 
 // small is a game with templates and a global scene.
 var small = sync.OnceValues(func() (*game, error) {
-	return newGame(Config{Scripts: scripts.Host(), Scene: "scenes/main.toml", Global: "scenes/global.toml"})
+	return newGame(Config{Width: 200, Height: 100, Scripts: scripts.Host(), Scene: "scenes/main.toml", Global: "scenes/global.toml"})
 })
 
 // newSmall returns the game at its start, as if the editor had opened its
@@ -30,11 +30,11 @@ func newSmall(t *testing.T, do string) *game {
 	g, err := small()
 	require.NoError(t, err)
 	require.NoError(t, g.Load(fromFile(t, "scenes/main.toml")))
-	require.NoError(t, g.Apply(scene.SetField{Entity: "first1", Component: 0, Field: "Do", Value: text(do)}))
+	require.NoError(t, g.Apply(scene.SetField{Entity: "first1", Component: 0, Field: "Do", Value: textValue(do)}))
 	return g
 }
 
-func text(s string) api.Value { return api.Value{Kind: api.KindString, String: s} }
+func textValue(s string) api.Value { return api.Value{Kind: api.KindString, String: s} }
 
 // field returns a field of the first script on an entity, as it is now.
 func field(t *testing.T, g *game, e *scene.Entity, name string) api.Value {
@@ -56,6 +56,12 @@ func named(g *game, name string) *scene.Entity {
 }
 
 func births(t *testing.T, g *game) int64 { return field(t, g, named(g, "Counter"), "Births").Int }
+
+// add puts an entity in the scene that is being edited.
+func add(t *testing.T, g *game, data scene.EntityData) {
+	t.Helper()
+	require.NoError(t, g.Apply(atTheEnd(g.current.scene, []scene.EntityData{data})))
+}
 
 func namesOf(entities []*scene.Entity) (names []string) {
 	for _, e := range entities {
@@ -86,7 +92,7 @@ func TestSpawn(t *testing.T) {
 	require.NotNil(t, enemy)
 	assert.Equal(t, api.Vec2{X: 10, Y: 20}, enemy.Transform.Position, "it updates only from the next step")
 	assert.Same(t, enemy, named(g, "Hat").Parent())
-	assert.Equal(t, text("First"), field(t, g, enemy, "Heard"), "it starts, and then gets the message")
+	assert.Equal(t, textValue("First"), field(t, g, enemy, "Heard"), "it starts, and then gets the message")
 	assert.EqualValues(t, 4, births(t, g))
 	_, others := g.Running()
 	assert.Equal(t, []string{"Counter", "Enemy", "Hat"}, namesOfOthers(others))
@@ -96,6 +102,49 @@ func TestSpawn(t *testing.T) {
 	g.step(1)
 	assert.Equal(t, 11.0, enemy.Transform.Position.X)
 	assert.Len(t, g.entities(), 6, "it is made once")
+}
+
+func TestSpawnUnder(t *testing.T) {
+	g := newSmall(t, "adopt enemy")
+	g.step(1)
+	enemy := named(g, "Enemy")
+	require.NotNil(t, enemy)
+	assert.Same(t, named(g, "Second"), enemy.Parent())
+	assert.Equal(t, api.Vec2{X: 10, Y: 20}, enemy.Transform.Position)
+	require.NoError(t, g.Apply(scene.RemoveEntity{Entity: "second"}))
+	assert.Nil(t, named(g, "Enemy"), "it goes with its parent")
+}
+
+func TestSpawnUnderNobody(t *testing.T) {
+	logs := logged(t)
+	g := newSmall(t, "orphan enemy")
+	g.step(1)
+	assert.Nil(t, named(g, "Enemy"), "the parent does not exist")
+	assert.Empty(t, logs.String())
+}
+
+func TestSpawnUnderInTheGlobalScene(t *testing.T) {
+	g := newSmall(t, "")
+	_, err := g.spawn("global", "enemy", api.Vec2{})
+	require.NoError(t, err)
+	g.step(1)
+	assert.Same(t, g.global, g.worldOf(named(g, "Enemy").ID()))
+	require.NoError(t, g.switchScene("other"))
+	assert.NotNil(t, named(g, "Enemy"), "it stays")
+}
+
+func TestScriptsChangeHowThingsLook(t *testing.T) {
+	logs := logged(t)
+	g := newSmall(t, "dress Second")
+	add(t, g, scene.EntityData{ID: "label1", Name: "Label", Parent: "child1", Transform: scene.NewTransform(),
+		Components: []scene.ComponentData{{Type: "Text"}}})
+	g.step(1)
+	second := g.Entity("second")
+	assert.Equal(t, 90.0, second.Transform.Rotation)
+	assert.Equal(t, api.Vec2{X: 2, Y: 3}, second.Transform.Scale)
+	assert.Equal(t, 4, second.Transform.Layer)
+	assert.Equal(t, "Text!", scene.ComponentsOf[scene.Text](g.Entity("label1"))[0].Text)
+	assert.Contains(t, logs.String(), "has no Text component")
 }
 
 func TestSpawnBySpawned(t *testing.T) {

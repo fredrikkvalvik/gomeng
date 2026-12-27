@@ -17,7 +17,7 @@ func (s *Session) ShowPictures(space image.Point) {
 	s.send(protocol.Show{Space: space})
 }
 
-// Pick finds the topmost entity that can be seen at a point in the scene. It
+// Pick finds the topmost entity at a point on the game's screen. It
 // calls picked later, with nil if there is none. Only the last Pick gets an
 // answer.
 func (s *Session) Pick(at api.Vec2, picked func(*protocol.Placement)) {

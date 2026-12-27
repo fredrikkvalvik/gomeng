@@ -74,6 +74,21 @@ func TestMessageToNobody(t *testing.T) {
 	assert.Contains(t, k.logs.String(), "scripts.Unheard was sent to entity a, but no script on it handles it")
 }
 
+func TestMessagesFromTheEngine(t *testing.T) {
+	k := newTalk(t)
+	a, _ := k.add("a", "", "")
+	k.manager.Post("a", api.Clicked{Position: api.Vec2{X: 1, Y: 2}})
+	k.manager.Post("a", api.Dropped{Entity: "b"})
+	k.manager.Post("a", api.PointerLeft{})
+	k.manager.Post("gone", api.Clicked{})
+	k.manager.Update(1, nobodyNew)
+	assert.Equal(t, []string{"updated", "clicked at {1 2}", "got b"}, a.logs)
+	assert.Empty(t, k.logs.String(), "nothing has to handle them")
+	assert.True(t, k.manager.Handles("a", api.Clicked{}))
+	assert.False(t, k.manager.Handles("a", api.Dragged{}))
+	assert.False(t, k.manager.Handles("gone", api.Clicked{}))
+}
+
 func TestScriptFailingOnAMessage(t *testing.T) {
 	k := newTalk(t)
 	k.add("a", "ping all", "")

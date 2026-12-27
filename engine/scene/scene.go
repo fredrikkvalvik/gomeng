@@ -86,6 +86,36 @@ func (e *Entity) World() Matrix {
 	return m
 }
 
+// Layer returns the layer the entity is drawn in: its own and those of its
+// parents, added up. Higher ones are on top.
+func (e *Entity) Layer() int {
+	layer := 0
+	for ; e != nil; e = e.parent {
+		layer += e.Transform.Layer
+	}
+	return layer
+}
+
+// IsFixed says if the entity, or one it moves with, has a Fixed component.
+func (e *Entity) IsFixed() bool {
+	for ; e != nil; e = e.parent {
+		if Has[Fixed](e) {
+			return true
+		}
+	}
+	return false
+}
+
+// MovesWith says if other is the entity itself or one of its parents.
+func (e *Entity) MovesWith(other *Entity) bool {
+	for ; e != nil; e = e.parent {
+		if e == other {
+			return true
+		}
+	}
+	return false
+}
+
 // String describes the entity in messages.
 func (e *Entity) String() string { return fmt.Sprintf("%q (%s)", e.Name, e.id) }
 

@@ -1,6 +1,7 @@
 package protocol
 
 import (
+	"fmt"
 	"image"
 	"net"
 	"testing"
@@ -48,7 +49,7 @@ func TestEveryMessageArrives(t *testing.T) {
 		Saved{State: game, Window: image.Pt(3, 4)},
 		Begin{},
 		Paused{},
-		Picture{Size: image.Pt(2, 1), Scene: image.Pt(20, 10), Selected: &placement, Pixels: []byte{1, 2, 3, 4, 5, 6, 7, 8}},
+		Picture{Size: image.Pt(2, 1), Screen: image.Pt(20, 10), Selected: &placement, Pixels: []byte{1, 2, 3, 4, 5, 6, 7, 8}},
 		Picture{Size: image.Pt(1, 1), Pixels: []byte{0, 0, 0, 9}},
 		Picked{ID: 3, Hit: &placement},
 		Picked{ID: 4},
@@ -87,7 +88,7 @@ func TestReceiveHello(t *testing.T) {
 		return to.ReceiveHello()
 	}
 	assert.NoError(t, receive(Hello{Version: Version}))
-	assert.ErrorContains(t, receive(Hello{Version: Version + 1}), "version 6")
+	assert.ErrorContains(t, receive(Hello{Version: Version + 1}), fmt.Sprintf("version %d", Version))
 	assert.ErrorContains(t, receive(Play{}), "not Hello")
 }
 

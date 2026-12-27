@@ -23,7 +23,7 @@ type Talker struct {
 func (t *Talker) ScriptName() string { return "Talker" }
 
 func (t *Talker) Handlers() []script.Handler {
-	return []script.Handler{script.On(t.OnPing), script.On(t.OnPong)}
+	return []script.Handler{script.On(t.OnPing), script.On(t.OnPong), script.On(t.OnClick), script.On(t.OnDrop)}
 }
 
 func (t *Talker) Update(ctx script.Context, dt float64) {
@@ -55,3 +55,9 @@ func (t *Talker) OnPong(ctx script.Context, pong Pong) {
 		ctx.Send(ctx.ID(), pong)
 	}
 }
+
+func (t *Talker) OnClick(ctx script.Context, click script.Clicked) {
+	ctx.Log(fmt.Sprintf("clicked at %v", click.Position))
+}
+
+func (t *Talker) OnDrop(ctx script.Context, drop script.Dropped) { ctx.Log("got " + drop.Entity) }

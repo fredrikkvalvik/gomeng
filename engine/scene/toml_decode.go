@@ -48,6 +48,7 @@ func decodeEntity(keys map[string]any) (EntityData, error) {
 	t.take("position", &e.Transform.Position)
 	t.take("rotation", &e.Transform.Rotation)
 	t.take("scale", &e.Transform.Scale)
+	t.take("layer", &e.Transform.Layer)
 	for i, component := range t.tables("component") {
 		ct := tomlTable{keys: component}
 		var c ComponentData

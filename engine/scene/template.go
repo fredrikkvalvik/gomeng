@@ -45,9 +45,11 @@ func LoadTemplate(path string) (t *Template, warnings []string, err error) {
 }
 
 // Copy returns the entities of a copy at a position, and the ID of the one that
-// the others move with. newID makes the IDs.
-func (t *Template) Copy(position api.Vec2, newID func() string) (entities []EntityData, id string) {
+// the others move with. That one gets the parent, which can be empty. newID
+// makes the IDs.
+func (t *Template) Copy(parent string, position api.Vec2, newID func() string) (entities []EntityData, id string) {
 	entities = copyWithIDs(t.entities, newID)
+	entities[t.root].Parent = parent
 	entities[t.root].Transform.Position = position
 	return entities, entities[t.root].ID
 }

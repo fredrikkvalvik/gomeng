@@ -12,6 +12,8 @@ func Host() *script.Host { return script.NewHost() }
 func init() {
 	script.Register(func() script.Script { return &Doer{} })
 	script.Register(func() script.Script { return &Counter{} })
+	script.Register(func() script.Script { return &Card{} })
+	script.Register(func() script.Script { return &Button{} })
 }
 
 // Greeting is sent to new entities.
@@ -67,6 +69,25 @@ func (d *Doer) Update(ctx script.Context, dt float64) {
 		ctx.Destroy(e.ID())
 		e.SetPosition(script.Vec2{X: -1})
 		ctx.Send(e.ID(), Greeting{From: ctx.Name()})
+	case "adopt":
+		second, _ := ctx.Find("Second")
+		ctx.SpawnUnder(second.ID(), what, script.Vec2{X: 10, Y: 20})
+	case "orphan":
+		ctx.SpawnUnder("nobody", what, script.Vec2{})
+	case "dress":
+		e, _ := ctx.Find(what)
+		e.SetRotation(e.Rotation() + 90)
+		e.SetScale(script.Vec2{X: e.Scale().X * 2, Y: e.Scale().Y * 3})
+		e.SetLayer(e.Layer() + 4)
+		label, ok := e.Child("Label")
+		if !ok {
+			panic("no label")
+		}
+		label.SetText(label.Text() + "!")
+		if _, ok := label.Child("Label"); ok {
+			panic("nothing is its own child")
+		}
+		e.SetText("nowhere to go")
 	case "switch":
 		ctx.SwitchScene(what)
 	}

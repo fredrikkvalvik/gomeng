@@ -64,6 +64,7 @@ func (c scriptContext) Announce(message any) {
 type letter struct {
 	to      string // the ID of an entity
 	toAll   bool
+	quiet   bool // it is fine if nothing handles it
 	message any
 }
 
@@ -72,6 +73,27 @@ type delivery struct {
 	script  int
 	handle  func(ctx Context, message any)
 	message any
+}
+
+// Post sends a message from the engine to the scripts on one entity. Its type is
+// one of those in engine/api. Nothing has to handle it.
+func (h *Host) Post(entity string, message any) error {
+	h.waiting = append(h.waiting, letter{to: entity, quiet: true, message: message})
+	return nil
+}
+
+// Handles says if a script on an entity handles messages of the type that
+// message has.
+func (h *Host) Handles(entity string, message any) (bool, error) {
+	kind := reflect.TypeOf(message)
+	for _, id := range h.byEntity[entity] {
+		for _, on := range h.live[id].handlers {
+			if on.message == kind {
+				return true, nil
+			}
+		}
+	}
+	return false, nil
 }
 
 // Waiting returns how many messages have not been delivered yet.
@@ -133,7 +155,7 @@ func (h *Host) address(l letter) []delivery {
 			}
 		}
 	}
-	if len(out) == 0 && !h.warned[kind] {
+	if len(out) == 0 && !l.quiet && !h.warned[kind] {
 		h.warned[kind] = true
 		if l.toAll {
 			h.warnings = append(h.warnings, fmt.Sprintf("%T was announced, but no script handles it", l.message))

@@ -3,6 +3,7 @@ package engine
 
 import (
 	"errors"
+	"image"
 	"log/slog"
 	"path/filepath"
 
@@ -49,12 +50,16 @@ type game struct {
 	config    Config
 	scripts   *scripting.Manager
 	images    images
+	fonts     fonts
 	templates map[string]*scene.Template // by name, each loaded once
 	editor    editorlink.Link
 	global    *world // the scene that is always there; nil if the game has none
 	current   *world
 	editing   string // the file of the scene that is open in the editor
 	wishes    wishes
+	pointer   pointer
+	textless  map[string]bool // IDs of entities without a Text that scripts have tried to set
+	window    image.Point     // the size of what Draw draws on, in pixels; zero without a window
 }
 
 func newGame(cfg Config) (*game, error) {
@@ -62,7 +67,7 @@ func newGame(cfg Config) (*game, error) {
 	if err != nil {
 		return nil, err
 	}
-	g := &game{config: cfg, scripts: scripts, images: images{}, templates: map[string]*scene.Template{}}
+	g := &game{config: cfg, scripts: scripts, images: images{}, fonts: fonts{}, textless: map[string]bool{}, templates: map[string]*scene.Template{}}
 	if g.current, err = g.openWorld(cfg.Scene); err != nil {
 		return nil, err
 	}
@@ -96,11 +101,37 @@ func (g *game) Update() error {
 	}
 	g.scripts.Reload()
 	if g.editor.Playing() {
+		g.point(g.readMouse())
 		g.step(1 / float64(ebiten.TPS()))
 	}
 	return nil
 }
 
-func (g *game) Draw(screen *ebiten.Image) { g.drawScene(screen, ebiten.GeoM{}) }
+// Draw draws the game as large as fits in the window, with black around it if
+// the shape differs.
+func (g *game) Draw(window *ebiten.Image) {
+	shown := g.shownIn(window.Bounds().Size())
+	target := window.SubImage(shown).(*ebiten.Image) // so that nothing sticks out
+	view := scene.Matrix{
+		A: float64(shown.Dx()) / float64(g.config.Width), X: float64(shown.Min.X),
+		D: float64(shown.Dy()) / float64(g.config.Height), Y: float64(shown.Min.Y),
+	}
+	g.drawScene(target, view)
+}
 
-func (g *game) Layout(_, _ int) (int, int) { return g.config.Width, g.config.Height }
+// shownIn returns where the game's screen is in a window of a size.
+func (g *game) shownIn(window image.Point) image.Rectangle {
+	size := fit(g.screen(), window)
+	return image.Rectangle{Max: size}.Add(window.Sub(size).Div(2))
+}
+
+// screen is the size of what the player sees, in the game's own pixels.
+func (g *game) screen() image.Point { return image.Pt(g.config.Width, g.config.Height) }
+
+// Layout asks for as many pixels as the window has on the display, so that text
+// is sharp.
+func (g *game) Layout(width, height int) (int, int) {
+	density := ebiten.Monitor().DeviceScaleFactor()
+	g.window = image.Pt(int(float64(width)*density), int(float64(height)*density))
+	return g.window.X, g.window.Y
+}

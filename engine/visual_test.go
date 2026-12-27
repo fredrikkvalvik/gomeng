@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"image"
 	"testing"
 
 	"github.com/hajimehoshi/ebiten/v2"
@@ -12,7 +13,7 @@ import (
 )
 
 func TestAt(t *testing.T) {
-	g := &game{current: &world{scene: scene.New()}, images: images{"wide.png": ebiten.NewImage(40, 20)}}
+	g := &game{config: Config{Width: 640, Height: 480}, current: &world{scene: scene.New()}, images: images{"wide.png": ebiten.NewImage(40, 20)}}
 	add := func(name string, x float64, parent *scene.Entity) *scene.Entity {
 		e := g.current.scene.Add(name)
 		e.Transform.Position.X = x
@@ -48,4 +49,77 @@ func TestAt(t *testing.T) {
 		assert.Same(t, test.want, g.At(api.Vec2{X: test.x, Y: test.y}), "at %v, %v", test.x, test.y)
 	}
 	assert.Equal(t, []scene.Rect{{Min: api.Vec2{X: -20, Y: -10}, Max: api.Vec2{X: 20, Y: 10}}}, g.Areas(below))
+}
+
+func TestLayers(t *testing.T) {
+	g := &game{current: &world{scene: scene.New()}, global: &world{scene: scene.New()}}
+	add := func(w *world, name string, layer int) *scene.Entity {
+		e := w.scene.Add(name)
+		e.Transform.Layer = layer
+		return e
+	}
+	add(g.global, "global", 0)
+	add(g.global, "score", 5)
+	high := add(g.current, "high", 2)
+	add(g.current, "first", 0)
+	below := add(g.current, "below its parent", -1)
+	require.NoError(t, below.SetParent(high))
+	add(g.current, "low", -1)
+	add(g.current, "last", 0)
+	assert.Equal(t, []string{"low", "global", "first", "last", "below its parent", "high", "score"}, namesOf(g.entities()))
+}
+
+func TestCamera(t *testing.T) {
+	g := &game{config: Config{Width: 200, Height: 100}, current: &world{scene: scene.New()}, global: &world{scene: scene.New()}}
+	e := g.current.scene.Add("Thing")
+	at := func(p api.Vec2) api.Vec2 { return g.View(e).Apply(p) }
+	assert.Equal(t, api.Vec2{X: 7, Y: 8}, at(api.Vec2{X: 7, Y: 8}), "without a camera")
+
+	camera := func(w *world, x, zoom float64) {
+		c := w.scene.Add("Camera")
+		c.Transform.Position.X = x
+		c.Components = []*scene.Component{{Type: "Camera", Data: &scene.Camera{Zoom: zoom}}}
+	}
+	camera(g.global, 10, 1)
+	assert.Equal(t, api.Vec2{X: 100, Y: 50}, at(api.Vec2{X: 10}))
+	camera(g.current, 20, 2)
+	assert.Equal(t, api.Vec2{X: 102, Y: 50}, at(api.Vec2{X: 21}), "the current scene has its own")
+
+	parent := g.current.scene.Add("Parent")
+	parent.Components = []*scene.Component{{Type: "Fixed", Data: &scene.Fixed{}}}
+	require.NoError(t, e.SetParent(parent))
+	assert.Equal(t, api.Vec2{X: 21}, at(api.Vec2{X: 21}))
+}
+
+func TestText(t *testing.T) {
+	f := fonts{}
+	words := &scene.Text{Text: "Hello", Size: 20, Color: "#ffcc0080", Align: scene.AlignLeft}
+	require.NoError(t, f.check(words))
+	left := f.visual(words).area()
+	assert.Zero(t, left.Min.X)
+	assert.Greater(t, left.Max.X, 30.0)
+	assert.Equal(t, -left.Min.Y, left.Max.Y)
+	words.Align = scene.AlignRight
+	assert.Equal(t, -left.Max.X, f.visual(words).area().Min.X)
+	words.Align, words.Text = scene.AlignCenter, "Hello\nHello"
+	lines := f.visual(words).area()
+	assert.InDelta(t, left.Max.X/2, lines.Max.X, 1e-9)
+	assert.InDelta(t, 25, (lines.Max.Y-left.Max.Y)*2, 1e-9, "a line more")
+	words.Text = ""
+	assert.Nil(t, f.visual(words))
+
+	for wrong, broken := range map[string]scene.Text{
+		"#ffcc00":     {Size: 20, Color: "red", Align: scene.AlignLeft},
+		"left":        {Size: 20, Color: "#ffffff", Align: "middle"},
+		"more than 0": {Color: "#ffffff", Align: scene.AlignLeft},
+		"load font":   {Size: 20, Color: "#ffffff", Align: scene.AlignLeft, Font: "missing.ttf"},
+	} {
+		assert.ErrorContains(t, f.check(&broken), wrong)
+	}
+}
+
+func TestTheScreenFitsInTheWindow(t *testing.T) {
+	g := &game{config: Config{Width: 640, Height: 480}}
+	assert.Equal(t, image.Rect(0, 0, 1280, 960), g.shownIn(image.Pt(1280, 960)))
+	assert.Equal(t, image.Rect(320, 0, 1600, 960), g.shownIn(image.Pt(1920, 960)))
 }

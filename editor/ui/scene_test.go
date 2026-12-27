@@ -34,7 +34,7 @@ func newStage(t *testing.T, selected *protocol.Placement) *screen {
 	t.Helper()
 	s := newScreen(t)
 	s.show(session.View{Phase: session.Running, SceneFile: "main.toml", Selected: &protocol.EntityState{ID: "a", Transform: scene.Transform{Position: api.Vec2{X: 50, Y: -100}}}})
-	s.m.panel.take(protocol.Picture{Size: image.Pt(200, 100), Scene: image.Pt(400, 200), Selected: selected})
+	s.m.panel.take(protocol.Picture{Size: image.Pt(200, 100), Screen: image.Pt(400, 200), Selected: selected})
 	require.Positive(t, s.widget(sceneID).Bounds.W)
 	s.m.panel.shown = placedPicture{bounds: fluidui.Rect{W: 200, H: 100}, scale: 0.5}
 	return s
@@ -156,11 +156,11 @@ func TestAMarkerCanBeDragged(t *testing.T) {
 }
 
 func TestPlace(t *testing.T) {
-	picture := &protocol.Picture{Size: image.Pt(800, 400), Scene: image.Pt(400, 200)}
+	picture := &protocol.Picture{Size: image.Pt(800, 400), Screen: image.Pt(400, 200)}
 	shown := place(picture, 401, 300, 2)
 	assert.Equal(t, fluidui.Rect{X: 0.5, Y: 50, W: 400, H: 200}, shown.bounds, "one pixel of the picture is one on the screen")
-	x, y := shown.fromScene(api.Vec2{X: 100, Y: 20})
-	assert.Equal(t, api.Vec2{X: 100, Y: 20}, shown.toScene(x, y))
+	x, y := shown.fromScreen(api.Vec2{X: 100, Y: 20})
+	assert.Equal(t, api.Vec2{X: 100, Y: 20}, shown.toScreen(x, y))
 
 	// A picture from before the panel became smaller is made to fit.
 	assert.Equal(t, 200.0, place(picture, 200, 300, 2).bounds.W)

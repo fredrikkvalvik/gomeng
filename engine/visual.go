@@ -1,6 +1,9 @@
 package engine
 
 import (
+	"cmp"
+	"slices"
+
 	"github.com/hajimehoshi/ebiten/v2"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
@@ -24,6 +27,10 @@ func (g *game) visualOf(c *scene.Component) visual {
 		if img := g.images[data.Image]; img != nil {
 			return spriteVisual{img}
 		}
+	case *scene.Text:
+		if v := g.fonts.visual(data); v != nil {
+			return v
+		}
 	}
 	return nil
 }
@@ -33,8 +40,7 @@ type spriteVisual struct{ image *ebiten.Image }
 
 func (v spriteVisual) area() scene.Rect {
 	size := v.image.Bounds().Size()
-	half := api.Vec2{X: float64(size.X) / 2, Y: float64(size.Y) / 2}
-	return scene.Rect{Min: api.Vec2{X: -half.X, Y: -half.Y}, Max: half}
+	return around(api.Vec2{X: float64(size.X), Y: float64(size.Y)})
 }
 
 func (v spriteVisual) draw(target *ebiten.Image, place ebiten.GeoM) {
@@ -46,18 +52,29 @@ func (v spriteVisual) draw(target *ebiten.Image, place ebiten.GeoM) {
 }
 
 // entities returns all entities in the order they are drawn: the last one is on
-// top, and the global scene is below the current one.
+// top. Layers count first, then the scenes, the global one below the current
+// one, and then the place in the scene.
 func (g *game) entities() []*scene.Entity {
 	var all []*scene.Entity
 	for _, w := range g.worlds() {
 		all = append(all, w.scene.Entities()...)
 	}
+	layers, layered := make(map[*scene.Entity]int), false
+	for _, e := range all {
+		if layer := e.Layer(); layer != 0 {
+			layers[e], layered = layer, true
+		}
+	}
+	if layered {
+		slices.SortStableFunc(all, func(a, b *scene.Entity) int { return cmp.Compare(layers[a], layers[b]) })
+	}
 	return all
 }
 
-// drawScene draws all entities. view turns places in the scene into places in
-// target.
-func (g *game) drawScene(target *ebiten.Image, view ebiten.GeoM) {
+// drawScene draws all entities. view turns places on the game's screen into
+// places in target.
+func (g *game) drawScene(target *ebiten.Image, view scene.Matrix) {
+	lens := g.lens()
 	for _, e := range g.entities() {
 		var place ebiten.GeoM
 		placed := false
@@ -67,42 +84,89 @@ func (g *game) drawScene(target *ebiten.Image, view ebiten.GeoM) {
 				continue
 			}
 			if !placed {
-				place, placed = geoM(e.World()), true
-				place.Concat(view)
+				place, placed = geoM(view.Mul(lens.of(e)).Mul(e.World())), true
 			}
 			v.draw(target, place)
 		}
 	}
 }
 
-// At returns the topmost entity that can be seen at a point in the scene, or
+// At returns the topmost entity that can be seen at a point on the game's
+// screen. If there is none, it returns the topmost one with an Area there, or
 // nil.
 func (g *game) At(p api.Vec2) *scene.Entity {
-	entities := g.entities()
-	for i := len(entities) - 1; i >= 0; i-- {
-		inverse, ok := entities[i].World().Inverse()
+	if e := g.topmost(p, g.seen); e != nil {
+		return e
+	}
+	return g.topmost(p, g.touched)
+}
+
+// topmost returns the first entity from the top that has one of its shapes at a
+// point on the game's screen, or nil.
+func (g *game) topmost(p api.Vec2, shapes func(*scene.Entity) []shape) *scene.Entity {
+	lens := g.lens()
+	for _, e := range slices.Backward(g.entities()) {
+		found := shapes(e)
+		if len(found) == 0 {
+			continue
+		}
+		inverse, ok := lens.of(e).Mul(e.World()).Inverse()
 		if !ok {
-			continue // it is flat, so it cannot be seen
+			continue // it is flat
 		}
 		local := inverse.Apply(p)
-		for _, area := range g.Areas(entities[i]) {
-			if area.Contains(local) {
-				return entities[i]
-			}
+		if slices.ContainsFunc(found, func(s shape) bool { return s.Contains(local) }) {
+			return e
 		}
 	}
 	return nil
 }
 
+// shape is a part of an entity that can be pointed at.
+type shape interface {
+	// Contains says if a point, relative to the entity, is on it.
+	Contains(p api.Vec2) bool
+}
+
+// seen returns the shapes of what an entity shows.
+func (g *game) seen(e *scene.Entity) (shapes []shape) {
+	for _, c := range e.Components {
+		if v := g.visualOf(c); v != nil {
+			shapes = append(shapes, v.area())
+		}
+	}
+	return shapes
+}
+
+// touched returns the shapes in which an entity takes what the pointer does.
+// This is the place to add a kind of Area.
+func (g *game) touched(e *scene.Entity) (shapes []shape) {
+	for _, area := range scene.ComponentsOf[scene.Area](e) {
+		if area.Size == (api.Vec2{}) {
+			shapes = append(shapes, g.seen(e)...)
+		} else {
+			shapes = append(shapes, around(area.Size))
+		}
+	}
+	return shapes
+}
+
 // Areas returns what the components of an entity cover, relative to it.
-func (g *game) Areas(e *scene.Entity) []scene.Rect {
-	var areas []scene.Rect
+func (g *game) Areas(e *scene.Entity) (areas []scene.Rect) {
 	for _, c := range e.Components {
 		if v := g.visualOf(c); v != nil {
 			areas = append(areas, v.area())
+		} else if area, ok := c.Data.(*scene.Area); ok && area.Size != (api.Vec2{}) {
+			areas = append(areas, around(area.Size))
 		}
 	}
 	return areas
+}
+
+// around returns the area of a size that is centred on the entity.
+func around(size api.Vec2) scene.Rect {
+	half := api.Vec2{X: size.X / 2, Y: size.Y / 2}
+	return scene.Rect{Min: api.Vec2{X: -half.X, Y: -half.Y}, Max: half}
 }
 
 func geoM(m scene.Matrix) ebiten.GeoM {

@@ -1,6 +1,7 @@
 package scene
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -47,4 +48,27 @@ func TestWorldFollowsParents(t *testing.T) {
 	assertAt(parent, 100, 50)
 	assertAt(child, 100, 70)     // 10 right, doubled, then turned to point down
 	assertAt(grandchild, 97, 70) // 1 down, tripled, then turned to point left
+}
+
+func TestNewComponentsBeginAsRegistered(t *testing.T) {
+	assert.Equal(t, []string{"Area", "Camera", "Fixed", "Script", "Sprite", "Text"}, ComponentNames())
+	first, err := NewComponent("Camera")
+	require.NoError(t, err)
+	first.Data.(*Camera).Zoom = 5
+	second, err := NewComponent("Camera")
+	require.NoError(t, err)
+	assert.Equal(t, 1.0, second.Data.(*Camera).Zoom)
+}
+
+func TestLayerInFiles(t *testing.T) {
+	s := New()
+	s.Add("a").Transform.Layer = -2
+	s.Add("b")
+	file, err := s.Encode()
+	require.NoError(t, err)
+	assert.Equal(t, 1, strings.Count(string(file), "layer = -2"))
+	assert.Equal(t, 1, strings.Count(string(file), "layer"))
+	loaded, _, err := Decode(file)
+	require.NoError(t, err)
+	assert.Equal(t, -2, loaded.Entities()[0].Layer())
 }

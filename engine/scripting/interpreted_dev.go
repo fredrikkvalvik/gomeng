@@ -30,6 +30,14 @@ func init() {
 			"Value":    reflect.TypeFor[api.Value](),
 			"Field":    reflect.TypeFor[api.Field](),
 			"Snapshot": reflect.TypeFor[api.Snapshot](),
+
+			"PointerEntered": reflect.TypeFor[api.PointerEntered](),
+			"PointerLeft":    reflect.TypeFor[api.PointerLeft](),
+			"Clicked":        reflect.TypeFor[api.Clicked](),
+			"DragStarted":    reflect.TypeFor[api.DragStarted](),
+			"Dragged":        reflect.TypeFor[api.Dragged](),
+			"DragEnded":      reflect.TypeFor[api.DragEnded](),
+			"Dropped":        reflect.TypeFor[api.Dropped](),
 		},
 	})
 }
@@ -91,6 +99,14 @@ func (h *Interpreted) Stop(id int) error { return h.call("Stop", id) }
 func (h *Interpreted) Start(id int) error { return h.call("Start", id) }
 
 func (h *Interpreted) Update(id int, dt float64) error { return h.call("Update", id, dt) }
+
+func (h *Interpreted) Post(entity string, message any) error {
+	return h.call("Post", entity, message)
+}
+
+func (h *Interpreted) Handles(entity string, message any) (bool, error) {
+	return call1[bool](h, "Handles", entity, message)
+}
 
 func (h *Interpreted) Waiting() (int, error) { return call1[int](h, "Waiting") }
 
