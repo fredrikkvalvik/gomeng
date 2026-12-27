@@ -87,6 +87,15 @@ func (s *Stage) Entities() []api.Entity {
 	return s.g.all(func(*scene.Entity) bool { return true })
 }
 
+// Parent returns what an entity moves with, or false if that is nothing.
+func (s *Stage) Parent(id string) (api.Entity, bool) {
+	e := s.g.Entity(id)
+	if e == nil || e.Parent() == nil {
+		return nil, false
+	}
+	return scriptEntity{e.Parent(), s.g}, true
+}
+
 // Shown says if an entity is there and neither hidden nor in something hidden.
 func (s *Stage) Shown(id string) bool {
 	e := s.g.Entity(id)

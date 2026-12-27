@@ -26,11 +26,11 @@ position = [0.0, 0.0]
 
 [[entity.component]]
 type = "Script"
-name = "QuestStory"
+name = "Story"
 
 [[entity.component]]
 type = "Script"
-name = "QuestSaver"
+name = "Saver"
 
 [[entity]]
 id = "r4a3su"
@@ -39,7 +39,7 @@ position = [0.0, 0.0]
 
 [[entity.component]]
 type = "Script"
-name = "QuestFocus"
+name = "Focus"
 
 [[entity]]
 id = "ns4qfx"
@@ -48,7 +48,7 @@ position = [0.0, 0.0]
 
 [[entity.component]]
 type = "Script"
-name = "QuestJukebox"
+name = "Jukebox"
 
 [[entity]]
 id = "5er4ux"
@@ -75,7 +75,7 @@ type = "Realtime"
 
 [[entity.component]]
 type = "Script"
-name = "QuestStatus"
+name = "Status"
 
 [[entity]]
 id = "jpcsgz"
@@ -145,7 +145,7 @@ once = false
 
 [[entity.component]]
 type = "Script"
-name = "QuestBar"
+name = "Bar"
 fields = { Left = -41.0, Width = 48.0 }
 
 [[entity]]
@@ -245,7 +245,7 @@ type = "Realtime"
 
 [[entity.component]]
 type = "Script"
-name = "QuestNotices"
+name = "Notices"
 
 [[entity]]
 id = "9jvcut"
@@ -291,12 +291,12 @@ type = "Realtime"
 
 [[entity.component]]
 type = "Script"
-name = "QuestMenu"
+name = "Menu"
 fields = { Options = ["1", "2", "3"] }
 
 [[entity.component]]
 type = "Script"
-name = "QuestDialogue"
+name = "Dialogue"
 
 [[entity]]
 id = "k8wb3h"
@@ -417,7 +417,7 @@ width = 0.0
 
 [[entity.component]]
 type = "Script"
-name = "QuestOption"
+name = "Option"
 
 [[entity]]
 id = "67vgqq"
@@ -448,7 +448,7 @@ width = 0.0
 
 [[entity.component]]
 type = "Script"
-name = "QuestOption"
+name = "Option"
 
 [[entity]]
 id = "vxjbqh"
@@ -479,7 +479,7 @@ width = 0.0
 
 [[entity.component]]
 type = "Script"
-name = "QuestOption"
+name = "Option"
 
 [[entity]]
 id = "yutzn5"
@@ -510,12 +510,12 @@ type = "Realtime"
 
 [[entity.component]]
 type = "Script"
-name = "QuestMenu"
+name = "Menu"
 fields = { Options = ["Attack", "Skill", "Item", "Flee", "1", "2", "3", "4", "Back", "Next"] }
 
 [[entity.component]]
 type = "Script"
-name = "QuestFight"
+name = "Fight"
 
 [[entity]]
 id = "9nwcmx"
@@ -612,7 +612,7 @@ once = false
 
 [[entity.component]]
 type = "Script"
-name = "QuestBar"
+name = "Bar"
 fields = { Left = -49.0, Width = 48.0 }
 
 [[entity]]
@@ -693,7 +693,7 @@ once = false
 
 [[entity.component]]
 type = "Script"
-name = "QuestBar"
+name = "Bar"
 fields = { Left = -49.0, Width = 48.0 }
 
 [[entity]]
@@ -789,7 +789,7 @@ width = 0.0
 
 [[entity.component]]
 type = "Script"
-name = "QuestOption"
+name = "Option"
 
 [[entity]]
 id = "vcvpe6"
@@ -820,7 +820,7 @@ width = 0.0
 
 [[entity.component]]
 type = "Script"
-name = "QuestOption"
+name = "Option"
 
 [[entity]]
 id = "xvqkqp"
@@ -851,7 +851,7 @@ width = 0.0
 
 [[entity.component]]
 type = "Script"
-name = "QuestOption"
+name = "Option"
 
 [[entity]]
 id = "nj7ds9"
@@ -882,7 +882,7 @@ width = 0.0
 
 [[entity.component]]
 type = "Script"
-name = "QuestOption"
+name = "Option"
 
 [[entity]]
 id = "b3f8fs"
@@ -914,7 +914,7 @@ width = 0.0
 
 [[entity.component]]
 type = "Script"
-name = "QuestOption"
+name = "Option"
 
 [[entity]]
 id = "cshsk7"
@@ -946,7 +946,7 @@ width = 0.0
 
 [[entity.component]]
 type = "Script"
-name = "QuestOption"
+name = "Option"
 
 [[entity]]
 id = "5k4gn7"
@@ -978,7 +978,7 @@ width = 0.0
 
 [[entity.component]]
 type = "Script"
-name = "QuestOption"
+name = "Option"
 
 [[entity]]
 id = "tsmd49"
@@ -1010,7 +1010,7 @@ width = 0.0
 
 [[entity.component]]
 type = "Script"
-name = "QuestOption"
+name = "Option"
 
 [[entity]]
 id = "6if759"
@@ -1042,7 +1042,7 @@ width = 0.0
 
 [[entity.component]]
 type = "Script"
-name = "QuestOption"
+name = "Option"
 
 [[entity]]
 id = "t5xiar"
@@ -1074,7 +1074,7 @@ width = 0.0
 
 [[entity.component]]
 type = "Script"
-name = "QuestOption"
+name = "Option"
 
 [[entity]]
 id = "4egh82"
@@ -1105,12 +1105,12 @@ type = "Realtime"
 
 [[entity.component]]
 type = "Script"
-name = "QuestMenu"
+name = "Menu"
 fields = { Options = ["1", "2", "3", "4", "5", "6", "7", "8"] }
 
 [[entity.component]]
 type = "Script"
-name = "QuestBag"
+name = "Bag"
 
 [[entity]]
 id = "cs3nxh"
@@ -1249,7 +1249,7 @@ width = 0.0
 
 [[entity.component]]
 type = "Script"
-name = "QuestOption"
+name = "Option"
 
 [[entity]]
 id = "vnn5br"
@@ -1281,7 +1281,7 @@ width = 0.0
 
 [[entity.component]]
 type = "Script"
-name = "QuestOption"
+name = "Option"
 
 [[entity]]
 id = "f3swtk"
@@ -1313,7 +1313,7 @@ width = 0.0
 
 [[entity.component]]
 type = "Script"
-name = "QuestOption"
+name = "Option"
 
 [[entity]]
 id = "i58ttm"
@@ -1345,7 +1345,7 @@ width = 0.0
 
 [[entity.component]]
 type = "Script"
-name = "QuestOption"
+name = "Option"
 
 [[entity]]
 id = "u6ujq2"
@@ -1377,7 +1377,7 @@ width = 0.0
 
 [[entity.component]]
 type = "Script"
-name = "QuestOption"
+name = "Option"
 
 [[entity]]
 id = "qmfuqp"
@@ -1409,7 +1409,7 @@ width = 0.0
 
 [[entity.component]]
 type = "Script"
-name = "QuestOption"
+name = "Option"
 
 [[entity]]
 id = "n7pfz2"
@@ -1441,7 +1441,7 @@ width = 0.0
 
 [[entity.component]]
 type = "Script"
-name = "QuestOption"
+name = "Option"
 
 [[entity]]
 id = "jgpg8e"
@@ -1473,7 +1473,7 @@ width = 0.0
 
 [[entity.component]]
 type = "Script"
-name = "QuestOption"
+name = "Option"
 
 [[entity]]
 id = "b5qkvq"
@@ -1531,12 +1531,12 @@ type = "Realtime"
 
 [[entity.component]]
 type = "Script"
-name = "QuestMenu"
+name = "Menu"
 fields = { Options = ["Resume", "Save", "How to play", "Sound", "Main menu"] }
 
 [[entity.component]]
 type = "Script"
-name = "QuestPauseMenu"
+name = "PauseMenu"
 
 [[entity]]
 id = "9i8fnb"
@@ -1603,7 +1603,7 @@ width = 0.0
 
 [[entity.component]]
 type = "Script"
-name = "QuestOption"
+name = "Option"
 
 [[entity]]
 id = "mcjqq3"
@@ -1634,7 +1634,7 @@ width = 0.0
 
 [[entity.component]]
 type = "Script"
-name = "QuestOption"
+name = "Option"
 
 [[entity]]
 id = "q355ek"
@@ -1665,7 +1665,7 @@ width = 0.0
 
 [[entity.component]]
 type = "Script"
-name = "QuestOption"
+name = "Option"
 
 [[entity]]
 id = "ismniz"
@@ -1696,7 +1696,7 @@ width = 0.0
 
 [[entity.component]]
 type = "Script"
-name = "QuestOption"
+name = "Option"
 
 [[entity]]
 id = "q8dyka"
@@ -1727,7 +1727,7 @@ width = 0.0
 
 [[entity.component]]
 type = "Script"
-name = "QuestOption"
+name = "Option"
 
 [[entity]]
 id = "a9qd8h"
@@ -1758,12 +1758,12 @@ type = "Realtime"
 
 [[entity.component]]
 type = "Script"
-name = "QuestMenu"
+name = "Menu"
 fields = { Options = ["Got it"] }
 
 [[entity.component]]
 type = "Script"
-name = "QuestHelp"
+name = "Help"
 
 [[entity]]
 id = "6g2ngf"
@@ -1845,7 +1845,7 @@ width = 0.0
 
 [[entity.component]]
 type = "Script"
-name = "QuestOption"
+name = "Option"
 
 [[entity]]
 id = "bph42p"
@@ -1876,4 +1876,4 @@ type = "Realtime"
 
 [[entity.component]]
 type = "Script"
-name = "QuestJourney"
+name = "Journey"

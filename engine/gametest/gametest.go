@@ -31,6 +31,7 @@ type Game struct {
 	stage *engine.Stage
 	input engine.Input
 	logs  bytes.Buffer
+	saves string // a directory
 }
 
 // loaded is the game of the last test. Loading scripts takes a while in a dev
@@ -59,12 +60,25 @@ func StartAt(t testing.TB, config engine.Config, scene string) *Game {
 		check(t, err)
 		loaded.stage, loaded.dir = stage, dir
 	}
-	g := &Game{t: t, stage: loaded.stage, input: engine.Input{Pointer: script.Vec2{X: -1, Y: -1}}}
+	g := &Game{t: t, stage: loaded.stage, saves: t.TempDir()}
 	old := slog.Default()
 	t.Cleanup(func() { slog.SetDefault(old) })
 	slog.SetDefault(slog.New(slog.NewTextHandler(&g.logs, nil)))
-	check(t, g.stage.Restart(scene, t.TempDir()))
+	g.start(scene)
 	return g
+}
+
+// Restart starts the game from its beginning once more, as if the player had
+// closed it and come back later. Saved games are still there.
+func (g *Game) Restart() {
+	g.t.Helper()
+	g.start("")
+}
+
+func (g *Game) start(scene string) {
+	g.t.Helper()
+	g.input = engine.Input{Pointer: script.Vec2{X: -1, Y: -1}}
+	check(g.t, g.stage.Restart(scene, g.saves))
 }
 
 func check(t testing.TB, err error) {
@@ -159,6 +173,9 @@ func (g *Game) Drag(from, to script.Vec2) {
 // Scene returns the name of the current scene.
 func (g *Game) Scene() string { return g.stage.Scene() }
 
+// Entities returns everything that is there, also what is hidden.
+func (g *Game) Entities() []script.Entity { return g.stage.Entities() }
+
 // Find returns the first entity with a name. If there is none, the test fails.
 func (g *Game) Find(name string) script.Entity {
 	g.t.Helper()
@@ -180,8 +197,11 @@ func (g *Game) Group(group string) []script.Entity {
 }
 
 func (g *Game) where(right func(script.Entity) bool) []script.Entity {
-	return slices.DeleteFunc(g.stage.Entities(), func(e script.Entity) bool { return !right(e) })
+	return slices.DeleteFunc(g.Entities(), func(e script.Entity) bool { return !right(e) })
 }
+
+// Parent returns what an entity moves with, or false if that is nothing.
+func (g *Game) Parent(e script.Entity) (script.Entity, bool) { return g.stage.Parent(e.ID()) }
 
 // Shown says if an entity with this name can be seen: neither it nor what it
 // moves with is hidden.

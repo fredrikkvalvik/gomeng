@@ -14,7 +14,7 @@ func init() {
 // is only there in scenes with a hero.
 type Status struct{}
 
-func (s *Status) ScriptName() string { return "QuestStatus" }
+func (s *Status) ScriptName() string { return "Status" }
 
 func (s *Status) Handlers() []script.Handler {
 	return []script.Handler{script.On(s.Follow), script.On(s.Press)}

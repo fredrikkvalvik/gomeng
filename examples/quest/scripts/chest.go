@@ -19,7 +19,7 @@ type Chest struct {
 	Open bool
 }
 
-func (c *Chest) ScriptName() string { return "QuestChest" }
+func (c *Chest) ScriptName() string { return "Chest" }
 
 func (c *Chest) Handlers() []script.Handler {
 	return []script.Handler{script.On(c.Follow), script.On(c.Use)}

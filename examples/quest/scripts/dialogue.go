@@ -22,7 +22,7 @@ type dialogueState struct {
 	Line int // the one that shows
 }
 
-func (d *Dialogue) ScriptName() string { return "QuestDialogue" }
+func (d *Dialogue) ScriptName() string { return "Dialogue" }
 
 func (d *Dialogue) Update(ctx script.Context, dt float64) {}
 

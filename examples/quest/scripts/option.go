@@ -9,7 +9,7 @@ func init() {
 // Option is on every button of a Menu, and tells it when the mouse is there.
 type Option struct{}
 
-func (o *Option) ScriptName() string { return "QuestOption" }
+func (o *Option) ScriptName() string { return "Option" }
 
 func (o *Option) Handlers() []script.Handler { return []script.Handler{script.On(o.Point)} }
 

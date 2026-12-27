@@ -16,7 +16,7 @@ type Bar struct {
 	Left  float64 // where its left edge is, among what it moves with
 }
 
-func (b *Bar) ScriptName() string { return "QuestBar" }
+func (b *Bar) ScriptName() string { return "Bar" }
 
 func (b *Bar) Handlers() []script.Handler { return []script.Handler{script.On(b.Fill)} }
 

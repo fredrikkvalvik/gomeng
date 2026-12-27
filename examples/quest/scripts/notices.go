@@ -13,7 +13,7 @@ type Notices struct {
 	Number  int // of the notice that shows
 }
 
-func (n *Notices) ScriptName() string { return "QuestNotices" }
+func (n *Notices) ScriptName() string { return "Notices" }
 
 func (n *Notices) Handlers() []script.Handler {
 	return []script.Handler{script.On(n.Show), script.On(n.Hide)}

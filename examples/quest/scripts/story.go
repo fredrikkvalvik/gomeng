@@ -10,7 +10,7 @@ func init() {
 // announce what has Happened.
 type Story struct{ state Tale }
 
-func (s *Story) ScriptName() string { return "QuestStory" }
+func (s *Story) ScriptName() string { return "Story" }
 
 func (s *Story) Handlers() []script.Handler {
 	return []script.Handler{script.On(s.Begin), script.On(s.Tell), script.On(s.GoOn), script.On(s.Remind)}

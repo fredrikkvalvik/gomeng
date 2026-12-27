@@ -12,7 +12,7 @@ type Presence struct {
 	Until string // a fact; it is only here until then
 }
 
-func (p *Presence) ScriptName() string { return "QuestPresence" }
+func (p *Presence) ScriptName() string { return "Presence" }
 
 func (p *Presence) Handlers() []script.Handler { return []script.Handler{script.On(p.Follow)} }
 

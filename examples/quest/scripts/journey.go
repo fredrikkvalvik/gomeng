@@ -13,7 +13,7 @@ type Journey struct {
 	Entrance string  // where the hero is to come in
 }
 
-func (j *Journey) ScriptName() string { return "QuestJourney" }
+func (j *Journey) ScriptName() string { return "Journey" }
 
 func (j *Journey) Handlers() []script.Handler {
 	return []script.Handler{script.On(j.Travel), script.On(j.Tell), script.On(j.Ignore)}

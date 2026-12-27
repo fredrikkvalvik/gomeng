@@ -19,7 +19,7 @@ type Saver struct {
 	Pause float64 // seconds to wait before it saves by itself
 }
 
-func (s *Saver) ScriptName() string { return "QuestSaver" }
+func (s *Saver) ScriptName() string { return "Saver" }
 
 func (s *Saver) Handlers() []script.Handler {
 	return []script.Handler{

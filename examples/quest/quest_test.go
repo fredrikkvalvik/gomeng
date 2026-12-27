@@ -1,38 +1,32 @@
-package engine
+package main
 
 import (
-	"bytes"
 	"math"
+	"slices"
 	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/fredrikkvalvik/gomeng/engine/api"
-	"github.com/fredrikkvalvik/gomeng/engine/scene"
-	quest "github.com/fredrikkvalvik/gomeng/examples/quest/scripts"
+	"github.com/fredrikkvalvik/gomeng/engine/gametest"
+	"github.com/fredrikkvalvik/gomeng/engine/script"
 )
 
-// quester plays the quest example with the keyboard.
+func skipIfShort(t *testing.T) {
+	if testing.Short() {
+		t.Skip("slow")
+	}
+}
+
+// quester plays the game with the keyboard.
 type quester struct {
-	*hand
-	logs *bytes.Buffer
+	*gametest.Game
+	t *testing.T
 }
 
 func newQuester(t *testing.T) *quester {
-	logs := logged(t)
-	t.Chdir("../examples/quest")
-	return startQuest(t, logs, t.TempDir())
-}
-
-// startQuest starts the game with a directory for its saved games.
-func startQuest(t *testing.T, logs *bytes.Buffer, dir string) *quester {
-	t.Helper()
-	g, err := newGame(Config{Width: 320, Height: 180, PixelArt: true, Scripts: quest.Host(), Scene: "scenes/menu.toml", Global: "scenes/global.toml"})
-	require.NoError(t, err)
-	g.saves = &saves{dir: dir, values: map[string]api.Value{}}
-	q := &quester{&hand{t: t, g: g}, logs}
+	q := &quester{gametest.Start(t, config), t}
 	q.wait(1)
 	return q
 }
@@ -41,14 +35,14 @@ func startQuest(t *testing.T, logs *bytes.Buffer, dir string) *quester {
 func (q *quester) begins() {
 	q.t.Helper()
 	q.chooses("New game")
-	q.until("the village", func() bool { return q.shows("Dialogue") })
+	q.until("the village", func() bool { return q.Shown("Dialogue") })
 	q.reads()
 }
 
 func (q *quester) ends() {
 	q.t.Helper()
-	assert.Empty(q.t, q.g.ScriptProblem())
-	assert.Empty(q.t, q.logs.String())
+	assert.Empty(q.t, q.Problem())
+	assert.Empty(q.t, q.Logs())
 }
 
 func (q *quester) wait(updates int) {
@@ -58,55 +52,47 @@ func (q *quester) wait(updates int) {
 }
 
 // holds lets one update pass with keys down.
-func (q *quester) holds(keys ...api.Key) {
-	held := map[api.Key]bool{}
-	for _, key := range keys {
-		held[key] = true
-	}
-	q.g.typed(typing{held: held})
-	q.g.step(1. / 60)
+func (q *quester) holds(keys ...script.Key) {
+	q.Hold(keys...)
+	q.Step()
 }
 
-func (q *quester) types(key api.Key) {
-	q.g.typed(typing{pressed: []api.Key{key}, held: map[api.Key]bool{key: true}})
-	q.g.step(1. / 60)
-	q.wait(1)
+func (q *quester) types(key script.Key) {
+	q.Hold()
+	q.Press(key)
 }
 
 func (q *quester) until(what string, done func() bool) {
 	q.t.Helper()
-	for range 60 * 20 {
-		if done() {
-			return
-		}
-		q.holds()
-	}
-	require.Fail(q.t, "it never happened: "+what)
-}
-
-func (q *quester) shows(window string) bool {
-	e := named(q.g, window)
-	return e != nil && !e.IsHidden()
+	q.Hold()
+	q.WaitUntil(what, 20, done)
 }
 
 // in returns something in a window.
-func (q *quester) in(window, name string) *scene.Entity {
+func (q *quester) in(window, name string) script.Entity {
 	q.t.Helper()
-	require.NotNil(q.t, named(q.g, window))
-	child, ok := scriptEntity{named(q.g, window), q.g}.Child(name)
+	child, ok := q.Find(window).Child(name)
 	require.True(q.t, ok, "%s in %s", name, window)
-	return child.(scriptEntity).entity
+	return child
 }
 
 func (q *quester) words(window, name string) string {
 	q.t.Helper()
-	return scriptEntity{q.in(window, name), q.g}.Text()
+	return q.in(window, name).Text()
+}
+
+// tune is the music that plays.
+func (q *quester) tune() (name string) {
+	q.t.Helper()
+	require.Len(q.t, q.All("Music"), 1)
+	q.Field(q.Find("Jukebox"), "Playing", &name)
+	return name
 }
 
 // open returns the window on top.
 func (q *quester) open() string {
 	for _, window := range []string{"Help", "Dialogue", "Bag window", "Pause menu", "Fight", "Ending", "Main menu"} {
-		if q.shows(window) {
+		if q.Shown(window) {
 			return window
 		}
 	}
@@ -121,7 +107,7 @@ func (q *quester) chooses(button string) {
 	q.fits(window)
 	option := q.in(window, button)
 	for range 10 {
-		if colorOf(option.Transform.Tint) == (api.Color{R: 1, G: 1, B: 1, A: 1}) {
+		if option.Tint() == script.White() {
 			q.types("Enter")
 			return
 		}
@@ -133,40 +119,55 @@ func (q *quester) chooses(button string) {
 // fits checks that every text of a window stays inside of its button or panel.
 func (q *quester) fits(window string) {
 	q.t.Helper()
-	q.g.arrange()
-	for _, e := range q.g.entities() {
-		texts := scene.ComponentsOf[scene.Text](e)
-		if len(texts) == 0 || texts[0].Text == "" || !e.MovesWith(named(q.g, window)) {
-			continue
+	parent, ok := q.Find(window), true
+	texts := q.textsIn(parent.ID())
+	for _, e := range texts {
+		words := e.Text()
+		first, last := q.Covers(e)
+		e.SetText("")
+		around, end := q.Covers(e) // the button that the text is on
+		e.SetText(words)
+		margin := 0.
+		if around == end {
+			if parent, ok = q.Parent(e); !ok {
+				continue
+			}
+			around, end = q.Covers(parent)
+			margin = 2
 		}
-		around, place := e, api.Vec2{}
-		if !scene.Has[scene.Button](e) {
-			around, place = e.Parent(), e.Transform.Position
+		if around == end {
+			continue // there is nothing around it
 		}
-		if !scene.Has[scene.Button](around) && !scene.Has[scene.Panel](around) {
-			continue
-		}
-		text := q.g.fonts.visual(q.g.themed(e, texts[0]), 1).area()
-		frame := q.g.visualOf(around, around.Components[0])
-		if frame == nil {
-			frame = q.g.visualOf(around, around.Components[1]) // after its Anchor
-		}
-		inside := frame.area()
-		assert.GreaterOrEqual(q.t, place.X+text.Min.X, inside.Min.X+2, texts[0].Text)
-		assert.LessOrEqual(q.t, place.X+text.Max.X, inside.Max.X-2, texts[0].Text)
-		assert.GreaterOrEqual(q.t, place.Y+text.Min.Y, inside.Min.Y, texts[0].Text)
-		assert.LessOrEqual(q.t, place.Y+text.Max.Y, inside.Max.Y, texts[0].Text)
+		assert.GreaterOrEqual(q.t, first.X, around.X+margin, words)
+		assert.LessOrEqual(q.t, last.X, end.X-margin, words)
+		assert.GreaterOrEqual(q.t, first.Y, around.Y, words)
+		assert.LessOrEqual(q.t, last.Y, end.Y, words)
 	}
+}
+
+// textsIn returns everything with a text that moves with an entity.
+func (q *quester) textsIn(window string) (texts []script.Entity) {
+	var inside func(e script.Entity) bool
+	inside = func(e script.Entity) bool {
+		parent, ok := q.Parent(e)
+		return ok && (parent.ID() == window || inside(parent))
+	}
+	for _, e := range q.Entities() {
+		if e.Text() != "" && inside(e) {
+			texts = append(texts, e)
+		}
+	}
+	return texts
 }
 
 // reads goes through a talk, giving these answers, and returns what was said.
 func (q *quester) reads(answers ...string) string {
 	q.t.Helper()
 	var said []string
-	for q.shows("Dialogue") {
+	for q.Shown("Dialogue") {
 		q.fits("Dialogue")
 		said = append(said, q.words("Dialogue", "Words"))
-		if q.in("Dialogue", "Choices").IsHidden() {
+		if q.in("Dialogue", "Choices").Hidden() {
 			q.types("Space")
 			continue
 		}
@@ -185,50 +186,59 @@ func (q *quester) reads(answers ...string) string {
 	return strings.Join(said, "\n")
 }
 
-func (q *quester) hero() *scene.Entity { return named(q.g, "Hero") }
-
-func (q *quester) tiles() api.Map {
+func (q *quester) hero() script.Entity {
 	q.t.Helper()
-	tiles, ok := scriptEntity{named(q.g, "Map"), q.g}.Map()
+	return q.Find("Hero")
+}
+
+func (q *quester) tiles() script.Map {
+	q.t.Helper()
+	tiles, ok := q.Find("Map").Map()
 	require.True(q.t, ok)
 	return tiles
 }
 
-// thing returns the entity in a cell that the hero can use or fight.
-func (q *quester) thing(name string, x, y int) *scene.Entity {
+// thing checks that there is something in a cell that the hero can use.
+func (q *quester) thing(name string, x, y int) {
 	q.t.Helper()
-	e := q.g.find(func(e *scene.Entity) bool {
-		return e.Name == name && !e.IsHidden() && q.tiles().CellAt(e.Transform.Position) == api.Cell{X: x, Y: y}
-	})
-	require.NotNil(q.t, e, "%s in %d, %d", name, x, y)
-	return e
+	require.True(q.t, slices.ContainsFunc(q.All(name), func(e script.Entity) bool {
+		return !e.Hidden() && q.tiles().CellAt(e.Position()) == script.Cell{X: x, Y: y}
+	}), "%s in %d, %d", name, x, y)
+}
+
+// isThere says if there still is an entity with an ID.
+func (q *quester) isThere(id string) bool {
+	return slices.ContainsFunc(q.Entities(), func(e script.Entity) bool { return e.ID() == id })
 }
 
 // rules says where the hero can walk.
-func (q *quester) rules() api.PathRules {
-	rules := api.PathRules{Walls: []string{"wall", "water"}}
-	for _, e := range q.g.current.scene.Entities() {
-		if (e.Name == "Person" || e.Name == "Thing" || e.Name == "Chest") && !e.IsHidden() {
-			rules.Blocked = append(rules.Blocked, q.tiles().CellAt(e.Transform.Position))
+func (q *quester) rules() script.PathRules {
+	rules := script.PathRules{Walls: []string{"wall", "water"}}
+	for _, e := range q.Group("solid") {
+		if !e.Hidden() {
+			rules.Blocked = append(rules.Blocked, q.tiles().CellAt(e.Position()))
 		}
 	}
 	return rules
 }
 
+// pixel is the size of one, in units.
+const pixel = 1. / 16
+
 // walks goes to a cell with the keys, and fights what comes in between. It says
 // if the hero got there, and not to another scene instead.
 func (q *quester) walks(x, y int) bool {
 	q.t.Helper()
-	place := q.g.current
+	place := q.Scene()
 	for range 60 * 60 {
-		if q.shows("Fight") {
+		if q.Shown("Fight") {
 			require.True(q.t, q.fights(), "it is lost")
 		}
-		if q.g.current != place {
+		if q.Scene() != place {
 			return false
 		}
-		at := q.hero().Transform.Position
-		from, to := q.tiles().CellAt(at), api.Cell{X: x, Y: y}
+		at := q.hero().Position()
+		from, to := q.tiles().CellAt(at), script.Cell{X: x, Y: y}
 		next := to
 		if from != to {
 			way, ok := q.tiles().Path(from, to, q.rules())
@@ -236,15 +246,15 @@ func (q *quester) walks(x, y int) bool {
 			next = way[0]
 		}
 		middle := q.tiles().Center(next)
-		var keys []api.Key
-		if at.X < middle.X-1 {
+		var keys []script.Key
+		if at.X < middle.X-pixel {
 			keys = append(keys, "ArrowRight")
-		} else if at.X > middle.X+1 {
+		} else if at.X > middle.X+pixel {
 			keys = append(keys, "A")
 		}
-		if at.Y < middle.Y-1 {
+		if at.Y < middle.Y-pixel {
 			keys = append(keys, "S")
-		} else if at.Y > middle.Y+1 {
+		} else if at.Y > middle.Y+pixel {
 			keys = append(keys, "ArrowUp")
 		}
 		if len(keys) == 0 && from == to {
@@ -260,7 +270,7 @@ func (q *quester) walks(x, y int) bool {
 func (q *quester) travels(x, y int, scene string) {
 	q.t.Helper()
 	require.False(q.t, q.walks(x, y), "the exit does nothing")
-	q.until(scene, func() bool { return q.g.current.file == "scenes/"+scene+".toml" && q.hero() != nil })
+	q.until(scene, func() bool { return q.Scene() == scene && len(q.All("Hero")) > 0 })
 }
 
 // uses walks to a free cell beside something, turns to it and uses it.
@@ -269,11 +279,11 @@ func (q *quester) uses(name string, x, y int) {
 	q.thing(name, x, y)
 	sides := []struct {
 		x, y int
-		key  api.Key
+		key  script.Key
 	}{{x, y + 1, "ArrowUp"}, {x - 1, y, "ArrowRight"}, {x + 1, y, "ArrowLeft"}, {x, y - 1, "ArrowDown"}}
 	for _, side := range sides {
-		at := q.tiles().CellAt(q.hero().Transform.Position)
-		cell := api.Cell{X: side.x, Y: side.y}
+		at := q.tiles().CellAt(q.hero().Position())
+		cell := script.Cell{X: side.x, Y: side.y}
 		if _, ok := q.tiles().Path(at, cell, q.rules()); !ok && at != cell {
 			continue
 		}
@@ -293,7 +303,7 @@ func (q *quester) stats() string { return q.words("Bag window", "Stats") }
 func (q *quester) has(item string) bool {
 	q.t.Helper()
 	for _, slot := range []string{"1", "2", "3", "4", "5", "6", "7", "8"} {
-		if e := q.in("Bag window", slot); !e.Transform.Hidden && strings.HasPrefix(q.words("Bag window", slot), item) {
+		if e := q.in("Bag window", slot); !e.Hidden() && strings.HasPrefix(q.words("Bag window", slot), item) {
 			return true
 		}
 	}
@@ -304,7 +314,7 @@ func (q *quester) has(item string) bool {
 func (q *quester) fights() bool {
 	q.t.Helper()
 	free := func(button string) bool {
-		e := scriptEntity{q.in("Fight", button), q.g}
+		e := q.in("Fight", button)
 		return !e.Hidden() && !e.Disabled()
 	}
 	number := func(name string) (now, most int) {
@@ -317,7 +327,7 @@ func (q *quester) fights() bool {
 		words := q.words("Fight", "Words")
 		if free("Next") {
 			q.chooses("Next")
-			assert.False(q.t, q.shows("Fight"))
+			assert.False(q.t, q.Shown("Fight"))
 			return strings.HasPrefix(words, "You win")
 		}
 		health, most := number("Hero name")
@@ -353,7 +363,7 @@ func atoi(s string) (n int) {
 }
 
 // Plays the whole quest with the keyboard, from the main menu to the end.
-func TestQuestExample(t *testing.T) {
+func TestTheWholeGame(t *testing.T) {
 	skipIfShort(t)
 	q := newQuester(t)
 	q.chooses("How to play")
@@ -383,7 +393,7 @@ func TestQuestExample(t *testing.T) {
 	assert.Contains(t, q.reads(), "Go on, then", "Odd has stepped aside")
 
 	q.travels(36, 3, "cave")
-	assert.Equal(t, "assets/music-cave.wav", q.g.music.File)
+	assert.Equal(t, "cave", q.tune())
 	q.uses("Chest", 13, 19)
 	q.reads()
 	q.uses("Thing", 27, 25)
@@ -415,88 +425,95 @@ func TestQuestExample(t *testing.T) {
 	q.travels(8, 36, "village")
 	q.uses("Person", 15, 11)
 	assert.Contains(t, q.reads(), "You have it!")
-	q.until("the end", func() bool { return q.shows("Ending") })
+	q.until("the end", func() bool { return q.Shown("Ending") })
 	q.wait(1)
 	q.fits("Ending")
-	assert.False(t, q.shows("Notices"), "it would cover the button")
+	assert.False(t, q.Shown("Notices"), "it would cover the button")
 	assert.Contains(t, q.words("Ending", "Score"), "You ended at level")
 	q.wait(90)
-	assert.False(t, q.g.saves.has("game"), "there is nothing left to continue")
 	q.chooses("Main menu")
-	q.until("the main menu", func() bool { return q.shows("Main menu") })
+	q.until("the main menu", func() bool { return q.Scene() == "menu" })
+	q.wait(1)
+	assert.False(t, q.usable("Continue"), "there is nothing left to continue")
 	q.ends()
+}
+
+// usable says if a button of the main menu is there and can be pressed.
+func (q *quester) usable(button string) bool {
+	e := q.in("Main menu", button)
+	return !e.Hidden() && !e.Disabled()
 }
 
 // stands puts the hero somewhere, to save the walk.
 func (q *quester) stands(x, y int) {
-	q.hero().Transform.Position = q.tiles().Center(api.Cell{X: x, Y: y})
+	q.hero().SetPosition(q.tiles().Center(script.Cell{X: x, Y: y}))
 	q.wait(1)
 }
 
-func TestQuestWalls(t *testing.T) {
+func TestWalls(t *testing.T) {
 	skipIfShort(t)
 	q := newQuester(t)
 	q.begins()
-	for _, start := range []api.Cell{{X: 26, Y: 9}, {X: 8, Y: 5}, {X: 14, Y: 13}, {X: 2, Y: 25}, {X: 25, Y: 12}, {X: 24, Y: 3}} {
-		for _, keys := range [][]api.Key{{"ArrowLeft"}, {"D"}, {"W"}, {"ArrowDown"}, {"D", "S"}, {"ArrowUp", "ArrowLeft"}} {
+	for _, start := range []script.Cell{{X: 26, Y: 9}, {X: 8, Y: 5}, {X: 14, Y: 13}, {X: 2, Y: 25}, {X: 25, Y: 12}, {X: 24, Y: 3}} {
+		for _, keys := range [][]script.Key{{"ArrowLeft"}, {"D"}, {"W"}, {"ArrowDown"}, {"D", "S"}, {"ArrowUp", "ArrowLeft"}} {
 			q.stands(start.X, start.Y)
 			for range 90 {
 				q.holds(keys...)
-				at := q.hero().Transform.Position
-				cell := q.tiles().CellAt(api.Vec2{X: at.X, Y: at.Y + 4})
+				at := q.hero().Position()
+				cell := q.tiles().CellAt(script.Vec2{X: at.X, Y: at.Y + 0.25})
 				require.False(t, q.tiles().In(cell, "wall") || q.tiles().In(cell, "water"), "%v from %v leads into %v", keys, start, cell)
 				for _, blocked := range q.rules().Blocked {
 					other := q.tiles().Center(blocked)
 					apart := max(math.Abs(other.X-at.X), math.Abs(other.Y-at.Y))
-					require.GreaterOrEqual(t, apart, 10., "%v from %v leads into who is in %v", keys, start, blocked)
+					require.GreaterOrEqual(t, apart, 0.62, "%v from %v leads into who is in %v", keys, start, blocked)
 				}
 			}
 		}
 	}
 	q.stands(20, 12)
-	before := q.hero().Transform.Position
+	before := q.hero().Position()
 	for range 60 {
 		q.holds("ArrowRight")
 	}
-	assert.InDelta(t, before.X+75, q.hero().Transform.Position.X, 2, "nothing is in the way here")
-	assert.Equal(t, q.hero().Transform.Position, named(q.g, "Camera").Transform.Position, "the camera follows")
+	assert.InDelta(t, before.X+4.7, q.hero().Position().X, 0.125, "nothing is in the way here")
+	assert.Equal(t, q.hero().Position(), q.Find("Camera").Position(), "the camera follows")
 	q.stands(2, 25)
-	assert.Equal(t, api.Vec2{X: 160, Y: 28*16 - 90}, named(q.g, "Camera").Transform.Position, "but not beyond the map")
+	assert.Equal(t, script.Vec2{X: 10, Y: 28 - 5.625}, q.Find("Camera").Position(), "but not beyond the map")
 	q.ends()
 }
 
-func TestQuestLostFight(t *testing.T) {
+func TestLostFight(t *testing.T) {
 	skipIfShort(t)
 	q := newQuester(t)
 	q.begins()
 	q.uses("Chest", 21, 24)
 	q.reads()
 	q.stands(36, 3)
-	q.until("the cave", func() bool { return q.g.current.file == "scenes/cave.toml" && q.hero() != nil })
+	q.until("the cave", func() bool { return q.Scene() == "cave" && len(q.All("Hero")) > 0 })
 	q.wait(60)
 	q.stands(37, 9)
-	q.until("the king", func() bool { return q.shows("Fight") })
-	assert.Equal(t, "assets/music-fight.wav", q.g.music.File)
+	q.until("the king", func() bool { return q.Shown("Fight") })
+	assert.Equal(t, "fight", q.tune())
 	q.types("Escape")
-	assert.True(t, q.shows("Fight"))
-	assert.False(t, q.shows("Pause menu"), "only the window on top gets the keys")
+	assert.True(t, q.Shown("Fight"))
+	assert.False(t, q.Shown("Pause menu"), "only the window on top gets the keys")
 	q.chooses("Flee")
 	assert.Equal(t, "There is no way out!", q.words("Fight", "Words"))
 	for range 40 {
 		q.until("a turn", func() bool {
-			return !q.in("Fight", "Attack").Transform.Hidden || !q.in("Fight", "Next").Transform.Hidden
+			return !q.in("Fight", "Attack").Hidden() || !q.in("Fight", "Next").Hidden()
 		})
-		if !q.in("Fight", "Next").Transform.Hidden {
+		if !q.in("Fight", "Next").Hidden() {
 			break
 		}
 		q.chooses("Attack")
 	}
 	assert.Equal(t, "Everything goes dark...", q.words("Fight", "Words"))
 	q.chooses("Next")
-	q.until("home", func() bool { return q.g.current.file == "scenes/village.toml" && q.shows("Dialogue") })
+	q.until("home", func() bool { return q.Scene() == "village" && q.Shown("Dialogue") })
 	assert.Contains(t, q.reads(), "You wake up")
 	assert.Contains(t, q.stats(), "Health 24 of 24")
-	assert.Equal(t, "assets/music-village.wav", q.g.music.File)
+	assert.Equal(t, "village", q.tune())
 	assert.True(t, q.has("Potion"), "nothing is lost")
 	q.uses("Chest", 21, 24)
 	assert.Contains(t, q.reads(), "It is empty", "what has happened stays")
@@ -510,7 +527,7 @@ func TestQuestLostFight(t *testing.T) {
 	q.ends()
 }
 
-func TestQuestFleeAndHeal(t *testing.T) {
+func TestFleeAndHeal(t *testing.T) {
 	skipIfShort(t)
 	q := newQuester(t)
 	q.begins()
@@ -524,17 +541,17 @@ func TestQuestFleeAndHeal(t *testing.T) {
 	assert.Empty(t, q.open())
 
 	q.stands(36, 3)
-	q.until("the cave", func() bool { return q.g.current.file == "scenes/cave.toml" && q.hero() != nil })
+	q.until("the cave", func() bool { return q.Scene() == "cave" && len(q.All("Hero")) > 0 })
 	q.wait(60)
 	hurt := func() bool { return !strings.Contains(q.stats(), "Health 24 of 24") }
 	for i := 0; i < 20 && !hurt(); i++ {
 		q.stands(24, 11)
-		q.until("a goblin", func() bool { return q.shows("Fight") })
-		for q.shows("Fight") {
+		q.until("a goblin", func() bool { return q.Shown("Fight") })
+		for q.Shown("Fight") {
 			q.until("a turn", func() bool {
-				return !q.in("Fight", "Flee").Transform.Hidden || !q.in("Fight", "Next").Transform.Hidden
+				return !q.in("Fight", "Flee").Hidden() || !q.in("Fight", "Next").Hidden()
 			})
-			if !q.in("Fight", "Next").Transform.Hidden {
+			if !q.in("Fight", "Next").Hidden() {
 				q.chooses("Next")
 			} else if hurt() {
 				q.chooses("Flee")
@@ -545,7 +562,7 @@ func TestQuestFleeAndHeal(t *testing.T) {
 	}
 	require.True(t, hurt())
 	q.wait(60)
-	assert.False(t, q.shows("Fight"), "the goblin needs some time")
+	assert.False(t, q.Shown("Fight"), "the goblin needs some time")
 	q.stands(8, 33)
 	q.types("Tab")
 	q.chooses("2")
@@ -556,23 +573,20 @@ func TestQuestFleeAndHeal(t *testing.T) {
 	q.ends()
 }
 
-func TestQuestSaves(t *testing.T) {
+func TestSaves(t *testing.T) {
 	skipIfShort(t)
-	logs := logged(t)
-	t.Chdir("../examples/quest")
-	dir := t.TempDir()
-	q := startQuest(t, logs, dir)
+	q := newQuester(t)
 	q.begins()
 	q.uses("Person", 15, 11)
 	q.reads("I will find it.")
 	q.uses("Chest", 21, 24)
 	q.reads()
 	q.stands(36, 3)
-	q.until("the cave", func() bool { return q.g.current.file == "scenes/cave.toml" && q.hero() != nil })
-	slime := q.g.find(func(e *scene.Entity) bool { return e.Name == "Foe" }).ID()
+	q.until("the cave", func() bool { return q.Scene() == "cave" && len(q.All("Hero")) > 0 })
+	slime := q.Find("Foe").ID()
 	q.walks(8, 22)
-	q.until("a fight", func() bool { return q.shows("Fight") || q.g.Entity(slime) == nil })
-	if q.shows("Fight") {
+	q.until("a fight", func() bool { return q.Shown("Fight") || !q.isThere(slime) })
+	if q.Shown("Fight") {
 		require.True(t, q.fights())
 	}
 	q.stands(20, 24)
@@ -581,38 +595,33 @@ func TestQuestSaves(t *testing.T) {
 	q.chooses("Save")
 	assert.Empty(t, q.open())
 	q.until("a notice", func() bool { return q.words("Notices", "Words") == "The game is saved" })
-	at, stats := q.hero().Transform.Position, q.stats()
-	beaten := q.g.Entity(slime) == nil
+	at, stats := q.hero().Position(), q.stats()
+	beaten := !q.isThere(slime)
 
-	q = startQuest(t, logs, dir)
+	q.Restart()
+	q.wait(1)
 	q.chooses("New game")
 	assert.Equal(t, "Replace old game?", q.words("Main menu", "New game"))
 	q.types("W")
 	q.types("Enter")
-	require.NotNil(t, q.hero(), "it goes on")
-	assert.Equal(t, "scenes/cave.toml", q.g.current.file)
-	assert.InDelta(t, at.X, q.hero().Transform.Position.X, 1)
-	assert.InDelta(t, at.Y, q.hero().Transform.Position.Y, 1)
+	require.NotEmpty(t, q.All("Hero"), "it goes on")
+	assert.Equal(t, "cave", q.Scene())
+	assert.InDelta(t, at.X, q.hero().Position().X, pixel)
+	assert.InDelta(t, at.Y, q.hero().Position().Y, pixel)
 	assert.Equal(t, stats, q.stats())
-	assert.Equal(t, beaten, q.g.Entity(slime) == nil)
+	assert.Equal(t, beaten, !q.isThere(slime))
 	assert.Empty(t, q.open())
 	q.wait(60)
 	assert.NotEqual(t, "The game is saved", q.words("Notices", "Words"), "that was before")
 	q.stands(7, 36)
-	q.until("the village", func() bool { return q.g.current.file == "scenes/village.toml" && q.hero() != nil })
+	q.until("the village", func() bool { return q.Scene() == "village" && len(q.All("Hero")) > 0 })
 	q.uses("Person", 26, 11)
 	assert.Contains(t, q.reads(), "Go on, then", "the bridge is still open")
 	q.uses("Chest", 21, 24)
 	assert.Contains(t, q.reads(), "It is empty")
 
 	// With the mouse
-	click := func(e *scene.Entity) {
-		at := q.g.View(e).Mul(e.World()).Apply(api.Vec2{})
-		q.moves(at.X, at.Y)
-		q.presses(at.X, at.Y)
-		q.releases(at.X, at.Y)
-		q.wait(1)
-	}
+	click := func(e script.Entity) { q.ClickAt(q.OnScreen(e)) }
 	click(q.in("Status", "Bag"))
 	assert.Equal(t, "Bag window", q.open())
 	click(q.in("Status", "Menu"))
@@ -626,7 +635,7 @@ func TestQuestSaves(t *testing.T) {
 	click(q.in("Pause menu", "Main menu"))
 	assert.Equal(t, "Main menu", q.open())
 	click(q.in("Main menu", "Continue"))
-	require.NotNil(t, q.hero())
+	require.NotEmpty(t, q.All("Hero"))
 	assert.Empty(t, q.open())
 	q.ends()
 }

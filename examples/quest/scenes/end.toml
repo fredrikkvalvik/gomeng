@@ -3,7 +3,7 @@ format = 1
 [[entity]]
 id = "y2t82w"
 name = "Background"
-position = [160.0, 90.0]
+position = [10.0, 5.625]
 
 [[entity.component]]
 type = "Sprite"
@@ -46,12 +46,12 @@ type = "Realtime"
 
 [[entity.component]]
 type = "Script"
-name = "QuestMenu"
+name = "Menu"
 fields = { Options = ["Main menu"] }
 
 [[entity.component]]
 type = "Script"
-name = "QuestEnding"
+name = "Ending"
 
 [[entity]]
 id = "zpz2v4"
@@ -143,4 +143,4 @@ width = 0.0
 
 [[entity.component]]
 type = "Script"
-name = "QuestOption"
+name = "Option"

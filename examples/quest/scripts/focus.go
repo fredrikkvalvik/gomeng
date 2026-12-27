@@ -14,7 +14,7 @@ type Focus struct{ state focusState }
 
 type focusState struct{ Windows []string } // IDs, the one on top last
 
-func (f *Focus) ScriptName() string { return "QuestFocus" }
+func (f *Focus) ScriptName() string { return "Focus" }
 
 func (f *Focus) Handlers() []script.Handler {
 	return []script.Handler{script.On(f.Open), script.On(f.Close), script.On(f.Press)}

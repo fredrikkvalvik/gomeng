@@ -3,7 +3,7 @@ format = 1
 [[entity]]
 id = "r4zvgz"
 name = "Camera"
-position = [160.0, 90.0]
+position = [10.0, 5.625]
 
 [[entity.component]]
 type = "Camera"
@@ -52,43 +52,44 @@ groups = { wall = [0, 5, 6, 9, 10, 11, 12, 13, 14, 15, 17, 18, 19, 24, 25, 26, 2
 
 [[entity.component]]
 type = "Script"
-name = "QuestPlace"
+name = "Place"
 fields = { Entrance = "Start", Tune = "village" }
 
 [[entity]]
 id = "7v3keh"
 name = "Start"
 parent = "qtjg7k"
-position = [216.0, 152.0]
+position = [13.5, 9.5]
 
 [[entity]]
 id = "cjrs98"
 name = "Home"
 parent = "qtjg7k"
-position = [216.0, 136.0]
+position = [13.5, 8.5]
 
 [[entity]]
 id = "avu86u"
 name = "From cave"
 parent = "qtjg7k"
-position = [576.0, 88.0]
+position = [36.0, 5.5]
 
 [[entity]]
 id = "gtt3mr"
 name = "Exit"
 parent = "qtjg7k"
-position = [576.0, 56.0]
+position = [36.0, 3.5]
 
 [[entity.component]]
 type = "Script"
-name = "QuestExit"
-fields = { Entrance = "From village", Reach = [16.0, 8.0], Scene = "cave" }
+name = "Exit"
+fields = { Entrance = "From village", Reach = [1.0, 0.5], Scene = "cave" }
 
 [[entity]]
 id = "zduz8t"
 name = "Thing"
 parent = "qtjg7k"
-position = [232.0, 200.0]
+position = [14.5, 12.5]
+groups = ["solid"]
 
 [[entity.component]]
 type = "Sprite"
@@ -102,14 +103,15 @@ once = false
 
 [[entity.component]]
 type = "Script"
-name = "QuestPerson"
+name = "Person"
 fields = { Name = "Well" }
 
 [[entity]]
 id = "9rgbnf"
 name = "Person"
 parent = "qtjg7k"
-position = [248.0, 184.0]
+position = [15.5, 11.5]
+groups = ["solid"]
 
 [[entity.component]]
 type = "Sprite"
@@ -123,14 +125,15 @@ once = false
 
 [[entity.component]]
 type = "Script"
-name = "QuestPerson"
+name = "Person"
 fields = { Name = "Runa" }
 
 [[entity]]
 id = "w8vhej"
 name = "Person"
 parent = "qtjg7k"
-position = [120.0, 280.0]
+position = [7.5, 17.5]
+groups = ["solid"]
 
 [[entity.component]]
 type = "Sprite"
@@ -144,14 +147,15 @@ once = false
 
 [[entity.component]]
 type = "Script"
-name = "QuestPerson"
+name = "Person"
 fields = { Name = "Tor" }
 
 [[entity]]
 id = "sqmc6q"
 name = "Person"
 parent = "qtjg7k"
-position = [312.0, 312.0]
+position = [19.5, 19.5]
+groups = ["solid"]
 
 [[entity.component]]
 type = "Sprite"
@@ -165,14 +169,15 @@ once = false
 
 [[entity.component]]
 type = "Script"
-name = "QuestPerson"
+name = "Person"
 fields = { Name = "Liv" }
 
 [[entity]]
 id = "w7acek"
 name = "Person"
 parent = "qtjg7k"
-position = [200.0, 232.0]
+position = [12.5, 14.5]
+groups = ["solid"]
 
 [[entity.component]]
 type = "Sprite"
@@ -186,14 +191,15 @@ once = false
 
 [[entity.component]]
 type = "Script"
-name = "QuestPerson"
+name = "Person"
 fields = { Name = "Pip" }
 
 [[entity]]
 id = "5qpvww"
 name = "Person"
 parent = "qtjg7k"
-position = [424.0, 200.0]
+position = [26.5, 12.5]
+groups = ["solid"]
 
 [[entity.component]]
 type = "Sprite"
@@ -207,19 +213,20 @@ once = false
 
 [[entity.component]]
 type = "Script"
-name = "QuestPerson"
+name = "Person"
 fields = { Name = "Odd" }
 
 [[entity.component]]
 type = "Script"
-name = "QuestPresence"
+name = "Presence"
 fields = { Until = "asked" }
 
 [[entity]]
 id = "ryucyn"
 name = "Thing"
 parent = "qtjg7k"
-position = [424.0, 216.0]
+position = [26.5, 13.5]
+groups = ["solid"]
 
 [[entity.component]]
 type = "Sprite"
@@ -233,19 +240,20 @@ once = false
 
 [[entity.component]]
 type = "Script"
-name = "QuestPerson"
+name = "Person"
 fields = { Name = "Barrier" }
 
 [[entity.component]]
 type = "Script"
-name = "QuestPresence"
+name = "Presence"
 fields = { Until = "asked" }
 
 [[entity]]
 id = "aejv6k"
 name = "Person"
 parent = "qtjg7k"
-position = [424.0, 184.0]
+position = [26.5, 11.5]
+groups = ["solid"]
 
 [[entity.component]]
 type = "Sprite"
@@ -259,19 +267,20 @@ once = false
 
 [[entity.component]]
 type = "Script"
-name = "QuestPerson"
+name = "Person"
 fields = { Name = "Odd" }
 
 [[entity.component]]
 type = "Script"
-name = "QuestPresence"
+name = "Presence"
 fields = { After = "asked" }
 
 [[entity]]
 id = "g6w876"
 name = "Thing"
 parent = "qtjg7k"
-position = [296.0, 184.0]
+position = [18.5, 11.5]
+groups = ["solid"]
 
 [[entity.component]]
 type = "Sprite"
@@ -285,14 +294,15 @@ once = false
 
 [[entity.component]]
 type = "Script"
-name = "QuestPerson"
+name = "Person"
 fields = { Name = "Sign" }
 
 [[entity]]
 id = "uaw569"
 name = "Chest"
 parent = "qtjg7k"
-position = [344.0, 392.0]
+position = [21.5, 24.5]
+groups = ["solid"]
 
 [[entity.component]]
 type = "Sprite"
@@ -306,5 +316,5 @@ once = false
 
 [[entity.component]]
 type = "Script"
-name = "QuestChest"
+name = "Chest"
 fields = { Coins = 5, Items = ["Potion"] }

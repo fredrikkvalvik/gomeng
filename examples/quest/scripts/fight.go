@@ -53,7 +53,7 @@ type fightState struct {
 	Luck    int  // where the dice are; the same moves always give the same fight
 }
 
-func (f *Fight) ScriptName() string { return "QuestFight" }
+func (f *Fight) ScriptName() string { return "Fight" }
 
 func (f *Fight) Handlers() []script.Handler {
 	return []script.Handler{

@@ -3,7 +3,7 @@ format = 1
 [[entity]]
 id = "5y93iz"
 name = "Hero"
-position = [160.0, 90.0]
+position = [10.0, 5.625]
 
 [[entity.component]]
 type = "Sprite"
@@ -17,13 +17,13 @@ once = false
 
 [[entity.component]]
 type = "Script"
-name = "QuestHero"
+name = "Hero"
 
 [[entity]]
 id = "825rjx"
 name = "Hint"
 parent = "5y93iz"
-position = [0.0, -15.0]
+position = [0.0, -0.9375]
 layer = 500
 hidden = true
 

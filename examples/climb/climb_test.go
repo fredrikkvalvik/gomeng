@@ -14,6 +14,12 @@ import (
 	"github.com/fredrikkvalvik/gomeng/engine/script"
 )
 
+func skipIfShort(t *testing.T) {
+	if testing.Short() {
+		t.Skip("slow")
+	}
+}
+
 // climber plays the game with the keyboard. It sees where things are, as a player
 // does, and dying fails the test.
 type climber struct {
@@ -418,9 +424,7 @@ func (c *climber) climbsLevel3() {
 
 // Plays the whole game with the keyboard, from the main menu to the best time.
 func TestTheWholeGame(t *testing.T) {
-	if testing.Short() {
-		t.Skip("it plays the whole game")
-	}
+	skipIfShort(t)
 	c := newClimber(t, "menu")
 	c.eyes = true
 	assert.False(t, c.Shown("Best"))

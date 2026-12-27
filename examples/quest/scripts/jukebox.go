@@ -14,7 +14,7 @@ type Jukebox struct {
 	Child   string // the ID of the entity with the music
 }
 
-func (j *Jukebox) ScriptName() string { return "QuestJukebox" }
+func (j *Jukebox) ScriptName() string { return "Jukebox" }
 
 func (j *Jukebox) Handlers() []script.Handler { return []script.Handler{script.On(j.Play)} }
 

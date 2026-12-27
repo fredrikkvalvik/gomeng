@@ -3,7 +3,7 @@ format = 1
 [[entity]]
 id = "dxpmbd"
 name = "Camera"
-position = [160.0, 90.0]
+position = [10.0, 5.625]
 
 [[entity.component]]
 type = "Camera"
@@ -62,31 +62,32 @@ groups = { wall = [0, 5, 6, 9, 10, 11, 12, 13, 14, 15, 17, 18, 19, 24, 25, 26, 2
 
 [[entity.component]]
 type = "Script"
-name = "QuestPlace"
+name = "Place"
 fields = { Entrance = "From village", Tune = "cave" }
 
 [[entity]]
 id = "3d277h"
 name = "From village"
 parent = "rbcb6f"
-position = [128.0, 548.0]
+position = [8.0, 34.25]
 
 [[entity]]
 id = "3aaj9b"
 name = "Exit"
 parent = "rbcb6f"
-position = [128.0, 584.0]
+position = [8.0, 36.5]
 
 [[entity.component]]
 type = "Script"
-name = "QuestExit"
-fields = { Entrance = "From cave", Reach = [16.0, 10.0], Scene = "village" }
+name = "Exit"
+fields = { Entrance = "From cave", Reach = [1.0, 0.625], Scene = "village" }
 
 [[entity]]
 id = "b5324w"
 name = "Thing"
 parent = "rbcb6f"
-position = [600.0, 328.0]
+position = [37.5, 20.5]
+groups = ["solid"]
 
 [[entity.component]]
 type = "Sprite"
@@ -100,19 +101,20 @@ once = false
 
 [[entity.component]]
 type = "Script"
-name = "QuestPerson"
+name = "Person"
 fields = { Name = "Iron door" }
 
 [[entity.component]]
 type = "Script"
-name = "QuestPresence"
+name = "Presence"
 fields = { Until = "door open" }
 
 [[entity]]
 id = "652hyt"
 name = "Thing"
 parent = "rbcb6f"
-position = [616.0, 328.0]
+position = [38.5, 20.5]
+groups = ["solid"]
 
 [[entity.component]]
 type = "Sprite"
@@ -126,19 +128,20 @@ once = false
 
 [[entity.component]]
 type = "Script"
-name = "QuestPerson"
+name = "Person"
 fields = { Name = "Iron door" }
 
 [[entity.component]]
 type = "Script"
-name = "QuestPresence"
+name = "Presence"
 fields = { Until = "door open" }
 
 [[entity]]
 id = "ad7zz7"
 name = "Thing"
 parent = "rbcb6f"
-position = [168.0, 488.0]
+position = [10.5, 30.5]
+groups = ["solid"]
 
 [[entity.component]]
 type = "Sprite"
@@ -152,14 +155,15 @@ once = false
 
 [[entity.component]]
 type = "Script"
-name = "QuestPerson"
+name = "Person"
 fields = { Name = "Old sign" }
 
 [[entity]]
 id = "r7phgh"
 name = "Thing"
 parent = "rbcb6f"
-position = [440.0, 408.0]
+position = [27.5, 25.5]
+groups = ["solid"]
 
 [[entity.component]]
 type = "Sprite"
@@ -173,19 +177,20 @@ once = false
 
 [[entity.component]]
 type = "Script"
-name = "QuestPerson"
+name = "Person"
 fields = { Name = "Lost hammer" }
 
 [[entity.component]]
 type = "Script"
-name = "QuestPresence"
+name = "Presence"
 fields = { After = "", Until = "hammer found" }
 
 [[entity]]
 id = "jwgs2m"
 name = "Chest"
 parent = "rbcb6f"
-position = [408.0, 120.0]
+position = [25.5, 7.5]
+groups = ["solid"]
 
 [[entity.component]]
 type = "Sprite"
@@ -199,14 +204,15 @@ once = false
 
 [[entity.component]]
 type = "Script"
-name = "QuestChest"
+name = "Chest"
 fields = { Coins = 0, Items = ["Iron key"] }
 
 [[entity]]
 id = "bfea4m"
 name = "Chest"
 parent = "rbcb6f"
-position = [72.0, 168.0]
+position = [4.5, 10.5]
+groups = ["solid"]
 
 [[entity.component]]
 type = "Sprite"
@@ -220,14 +226,15 @@ once = false
 
 [[entity.component]]
 type = "Script"
-name = "QuestChest"
+name = "Chest"
 fields = { Coins = 0, Items = ["Fire pot", "Fire pot"] }
 
 [[entity]]
 id = "ugt2b5"
 name = "Chest"
 parent = "rbcb6f"
-position = [216.0, 312.0]
+position = [13.5, 19.5]
+groups = ["solid"]
 
 [[entity.component]]
 type = "Sprite"
@@ -241,14 +248,15 @@ once = false
 
 [[entity.component]]
 type = "Script"
-name = "QuestChest"
+name = "Chest"
 fields = { Coins = 3, Items = ["Potion"] }
 
 [[entity]]
 id = "kpumkz"
 name = "Chest"
 parent = "rbcb6f"
-position = [184.0, 520.0]
+position = [11.5, 32.5]
+groups = ["solid"]
 
 [[entity.component]]
 type = "Sprite"
@@ -262,14 +270,14 @@ once = false
 
 [[entity.component]]
 type = "Script"
-name = "QuestChest"
+name = "Chest"
 fields = { Coins = 4, Items = [] }
 
 [[entity]]
 id = "5by85k"
 name = "Foe"
 parent = "rbcb6f"
-position = [152.0, 328.0]
+position = [9.5, 20.5]
 
 [[entity.component]]
 type = "Sprite"
@@ -283,14 +291,14 @@ once = false
 
 [[entity.component]]
 type = "Script"
-name = "QuestFoe"
-fields = { Chase = 35.0, Kind = "slime", Range = 40.0, Sight = 60.0, Speed = 20.0 }
+name = "Foe"
+fields = { Chase = 2.1875, Kind = "slime", Range = 2.5, Sight = 3.75, Speed = 1.25 }
 
 [[entity]]
 id = "jf7bjq"
 name = "Foe"
 parent = "rbcb6f"
-position = [168.0, 376.0]
+position = [10.5, 23.5]
 
 [[entity.component]]
 type = "Sprite"
@@ -304,14 +312,14 @@ once = false
 
 [[entity.component]]
 type = "Script"
-name = "QuestFoe"
-fields = { Chase = 35.0, Kind = "slime", Range = 30.0, Sight = 60.0, Speed = 20.0 }
+name = "Foe"
+fields = { Chase = 2.1875, Kind = "slime", Range = 1.875, Sight = 3.75, Speed = 1.25 }
 
 [[entity]]
 id = "b68a42"
 name = "Foe"
 parent = "rbcb6f"
-position = [472.0, 296.0]
+position = [29.5, 18.5]
 
 [[entity.component]]
 type = "Sprite"
@@ -325,14 +333,14 @@ once = false
 
 [[entity.component]]
 type = "Script"
-name = "QuestFoe"
-fields = { Chase = 35.0, Kind = "slime", Range = 16.0, Sight = 60.0, Speed = 20.0 }
+name = "Foe"
+fields = { Chase = 2.1875, Kind = "slime", Range = 1.0, Sight = 3.75, Speed = 1.25 }
 
 [[entity]]
 id = "82nik6"
 name = "Foe"
 parent = "rbcb6f"
-position = [408.0, 296.0]
+position = [25.5, 18.5]
 
 [[entity.component]]
 type = "Sprite"
@@ -346,14 +354,14 @@ once = false
 
 [[entity.component]]
 type = "Script"
-name = "QuestFoe"
-fields = { Chase = 58.0, Kind = "bat", Range = 30.0, Sight = 70.0, Speed = 40.0 }
+name = "Foe"
+fields = { Chase = 3.625, Kind = "bat", Range = 1.875, Sight = 4.375, Speed = 2.5 }
 
 [[entity]]
 id = "y8r84k"
 name = "Foe"
 parent = "rbcb6f"
-position = [136.0, 136.0]
+position = [8.5, 8.5]
 
 [[entity.component]]
 type = "Sprite"
@@ -367,14 +375,14 @@ once = false
 
 [[entity.component]]
 type = "Script"
-name = "QuestFoe"
-fields = { Chase = 58.0, Kind = "bat", Range = 40.0, Sight = 70.0, Speed = 40.0 }
+name = "Foe"
+fields = { Chase = 3.625, Kind = "bat", Range = 2.5, Sight = 4.375, Speed = 2.5 }
 
 [[entity]]
 id = "ztff2c"
 name = "Foe"
 parent = "rbcb6f"
-position = [168.0, 168.0]
+position = [10.5, 10.5]
 
 [[entity.component]]
 type = "Sprite"
@@ -388,14 +396,14 @@ once = false
 
 [[entity.component]]
 type = "Script"
-name = "QuestFoe"
-fields = { Chase = 58.0, Kind = "bat", Range = 40.0, Sight = 70.0, Speed = 40.0 }
+name = "Foe"
+fields = { Chase = 3.625, Kind = "bat", Range = 2.5, Sight = 4.375, Speed = 2.5 }
 
 [[entity]]
 id = "6kphdz"
 name = "Foe"
 parent = "rbcb6f"
-position = [392.0, 168.0]
+position = [24.5, 10.5]
 
 [[entity.component]]
 type = "Sprite"
@@ -409,14 +417,14 @@ once = false
 
 [[entity.component]]
 type = "Script"
-name = "QuestFoe"
-fields = { Chase = 45.0, Kind = "goblin", Range = 30.0, Sight = 60.0, Speed = 25.0 }
+name = "Foe"
+fields = { Chase = 2.8125, Kind = "goblin", Range = 1.875, Sight = 3.75, Speed = 1.5625 }
 
 [[entity]]
 id = "wu5uxh"
 name = "Foe"
 parent = "rbcb6f"
-position = [456.0, 136.0]
+position = [28.5, 8.5]
 
 [[entity.component]]
 type = "Sprite"
@@ -430,14 +438,14 @@ once = false
 
 [[entity.component]]
 type = "Script"
-name = "QuestFoe"
-fields = { Chase = 45.0, Kind = "goblin", Range = 30.0, Sight = 60.0, Speed = 25.0 }
+name = "Foe"
+fields = { Chase = 2.8125, Kind = "goblin", Range = 1.875, Sight = 3.75, Speed = 1.5625 }
 
 [[entity]]
 id = "66dn4x"
 name = "Foe"
 parent = "rbcb6f"
-position = [568.0, 408.0]
+position = [35.5, 25.5]
 
 [[entity.component]]
 type = "Sprite"
@@ -451,14 +459,14 @@ once = false
 
 [[entity.component]]
 type = "Script"
-name = "QuestFoe"
-fields = { Chase = 45.0, Kind = "goblin", Range = 8.0, Sight = 60.0, Speed = 25.0 }
+name = "Foe"
+fields = { Chase = 2.8125, Kind = "goblin", Range = 0.5, Sight = 3.75, Speed = 1.5625 }
 
 [[entity]]
 id = "hcrmyv"
 name = "Foe"
 parent = "rbcb6f"
-position = [616.0, 408.0]
+position = [38.5, 25.5]
 
 [[entity.component]]
 type = "Sprite"
@@ -472,14 +480,14 @@ once = false
 
 [[entity.component]]
 type = "Script"
-name = "QuestFoe"
-fields = { Chase = 45.0, Kind = "goblin", Range = 6.0, Sight = 60.0, Speed = 25.0 }
+name = "Foe"
+fields = { Chase = 2.8125, Kind = "goblin", Range = 0.375, Sight = 3.75, Speed = 1.5625 }
 
 [[entity]]
 id = "6wfkix"
 name = "Foe"
 parent = "rbcb6f"
-position = [608.0, 136.0]
+position = [38.0, 8.5]
 
 [[entity.component]]
 type = "Sprite"
@@ -493,5 +501,5 @@ once = false
 
 [[entity.component]]
 type = "Script"
-name = "QuestFoe"
-fields = { Chase = 40.0, Kind = "king", Range = 0.0, Sight = 56.0, Speed = 0.0 }
+name = "Foe"
+fields = { Chase = 2.5, Kind = "king", Range = 0.0, Sight = 3.5, Speed = 0.0 }

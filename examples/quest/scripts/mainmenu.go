@@ -11,7 +11,7 @@ type MainMenu struct {
 	Sure bool // the player knows that a new game replaces the saved one
 }
 
-func (m *MainMenu) ScriptName() string { return "QuestMainMenu" }
+func (m *MainMenu) ScriptName() string { return "MainMenu" }
 
 func (m *MainMenu) Start(ctx script.Context) {
 	if button, ok := ctx.Child("Continue"); ok {

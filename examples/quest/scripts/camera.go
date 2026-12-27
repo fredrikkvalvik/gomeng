@@ -6,6 +6,12 @@ import "github.com/fredrikkvalvik/gomeng/engine/script"
 // is a child of.
 const mapName = "Map"
 
+// Half the size of the screen, in units. A tile is one unit.
+const (
+	halfWidth  = 10
+	halfHeight = 5.625
+)
+
 // look moves the camera to the hero, but never beyond the edges of the map. The
 // hero calls it after walking. A script on the camera could have its turn before
 // the hero's, and would then always be one update behind.
@@ -20,10 +26,9 @@ func look(hero script.Context) {
 		return
 	}
 	columns, rows := tiles.Size()
-	first, beyond := tiles.Center(script.Cell{}), tiles.Center(script.Cell{X: columns, Y: rows})
 	at := hero.Position()
 	camera.SetPosition(script.Vec2{
-		X: min(max(at.X, 160), beyond.X-first.X-160), // half a screen from the edge
-		Y: min(max(at.Y, 90), beyond.Y-first.Y-90),
+		X: min(max(at.X, halfWidth), float64(columns)-halfWidth),
+		Y: min(max(at.Y, halfHeight), float64(rows)-halfHeight),
 	})
 }

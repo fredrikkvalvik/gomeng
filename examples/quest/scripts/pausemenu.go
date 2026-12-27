@@ -9,7 +9,7 @@ func init() {
 // PauseMenu covers the game until the player goes on.
 type PauseMenu struct{}
 
-func (p *PauseMenu) ScriptName() string { return "QuestPauseMenu" }
+func (p *PauseMenu) ScriptName() string { return "PauseMenu" }
 
 func (p *PauseMenu) Update(ctx script.Context, dt float64) {}
 

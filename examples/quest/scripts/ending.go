@@ -13,7 +13,7 @@ func init() {
 // Ending is the window of the last scene.
 type Ending struct{}
 
-func (e *Ending) ScriptName() string { return "QuestEnding" }
+func (e *Ending) ScriptName() string { return "Ending" }
 
 func (e *Ending) Handlers() []script.Handler {
 	return []script.Handler{script.On(e.Follow), script.On(e.Press)}

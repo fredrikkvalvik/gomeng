@@ -7,17 +7,17 @@ import (
 )
 
 func init() {
-	script.Register(func() script.Script { return &Exit{Reach: script.Vec2{X: 8, Y: 8}} })
+	script.Register(func() script.Script { return &Exit{Reach: script.Vec2{X: 0.5, Y: 0.5}} })
 }
 
 // Exit takes the hero to another scene.
 type Exit struct {
 	Scene    string
 	Entrance string      // the name of an entity there
-	Reach    script.Vec2 // how close the hero has to come, in pixels to each side
+	Reach    script.Vec2 // how close the hero has to come, to each side
 }
 
-func (e *Exit) ScriptName() string { return "QuestExit" }
+func (e *Exit) ScriptName() string { return "Exit" }
 
 func (e *Exit) Update(ctx script.Context, dt float64) {
 	hero, ok := ctx.Find(heroName)

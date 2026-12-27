@@ -20,7 +20,7 @@ type Bag struct {
 
 type bagState struct{ Tale Tale }
 
-func (b *Bag) ScriptName() string { return "QuestBag" }
+func (b *Bag) ScriptName() string { return "Bag" }
 
 func (b *Bag) Update(ctx script.Context, dt float64) {}
 

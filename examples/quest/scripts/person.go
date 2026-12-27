@@ -10,7 +10,7 @@ func init() {
 // door can do that too.
 type Person struct{ Name string }
 
-func (p *Person) ScriptName() string { return "QuestPerson" }
+func (p *Person) ScriptName() string { return "Person" }
 
 func (p *Person) Handlers() []script.Handler { return []script.Handler{script.On(p.Talk)} }
 

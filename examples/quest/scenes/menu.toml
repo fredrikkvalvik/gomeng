@@ -3,7 +3,7 @@ format = 1
 [[entity]]
 id = "pefjqi"
 name = "Background"
-position = [160.0, 90.0]
+position = [10.0, 5.625]
 
 [[entity.component]]
 type = "Sprite"
@@ -38,12 +38,12 @@ type = "Realtime"
 
 [[entity.component]]
 type = "Script"
-name = "QuestMenu"
+name = "Menu"
 fields = { Options = ["Continue", "New game", "How to play"] }
 
 [[entity.component]]
 type = "Script"
-name = "QuestMainMenu"
+name = "MainMenu"
 
 [[entity]]
 id = "xccbjt"
@@ -105,7 +105,7 @@ width = 0.0
 
 [[entity.component]]
 type = "Script"
-name = "QuestOption"
+name = "Option"
 
 [[entity]]
 id = "yybu9g"
@@ -136,7 +136,7 @@ width = 0.0
 
 [[entity.component]]
 type = "Script"
-name = "QuestOption"
+name = "Option"
 
 [[entity]]
 id = "bdbs8f"
@@ -167,4 +167,4 @@ width = 0.0
 
 [[entity.component]]
 type = "Script"
-name = "QuestOption"
+name = "Option"

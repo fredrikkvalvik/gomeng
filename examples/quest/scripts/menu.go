@@ -23,7 +23,7 @@ type Menu struct {
 
 type menuState struct{ Selected string } // a name
 
-func (m *Menu) ScriptName() string { return "QuestMenu" }
+func (m *Menu) ScriptName() string { return "Menu" }
 
 func (m *Menu) Handlers() []script.Handler {
 	return []script.Handler{script.On(m.Refresh), script.On(m.Type), script.On(m.Point)}

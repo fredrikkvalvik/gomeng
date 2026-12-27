@@ -1,55 +1,32 @@
 package scripts
 
 import (
-	"math"
-
 	"github.com/fredrikkvalvik/gomeng/engine/script"
+	"github.com/fredrikkvalvik/gomeng/packages/collision"
 )
 
-// solids are the names of the entities that nobody can walk through, and that the
+// solid is the group of the entities that nobody can walk through, and that the
 // hero can use.
-var solids = []string{"Person", "Thing", "Chest"}
+const solid = "solid"
 
-// Feet are a box in the lower half of a figure of 16 by 16 pixels.
-const (
-	feetWide = 5 // to each side
-	feetTop  = 1
-	feetEnd  = 7
+// feet are a box in the lower half of a figure, and thing is what something solid
+// takes up. A tile is one unit, and has 16 pixels.
+var (
+	feet  = collision.Box{Min: script.Vec2{X: -5. / 16, Y: 1. / 16}, Max: script.Vec2{X: 5. / 16, Y: 7. / 16}}
+	thing = collision.Box{Min: script.Vec2{X: -7. / 16, Y: -3. / 16}, Max: script.Vec2{X: 7. / 16, Y: 11. / 16}}
 )
 
-// canStand says if there is ground everywhere below the feet of a figure.
-func canStand(tiles script.Map, at script.Vec2) bool {
-	for _, corner := range []script.Vec2{
-		{X: at.X - feetWide, Y: at.Y + feetTop}, {X: at.X + feetWide, Y: at.Y + feetTop},
-		{X: at.X - feetWide, Y: at.Y + feetEnd}, {X: at.X + feetWide, Y: at.Y + feetEnd},
-	} {
-		cell := tiles.CellAt(corner)
-		if tiles.In(cell, "wall") || tiles.In(cell, "water") {
-			return false
-		}
-	}
-	return true
-}
-
-// inTheWay says if a figure would stand in something solid.
-func inTheWay(solid []script.Entity, at script.Vec2) bool {
-	for _, other := range solid {
-		p := other.Position()
-		if math.Abs(p.X-at.X) < feetWide+7 && math.Abs(p.Y-at.Y) < 10 {
-			return true
-		}
-	}
-	return false
+// ground is what stops everybody who walks.
+func ground(tiles script.Map) collision.Walls {
+	return collision.Walls{Map: tiles, Solid: []string{"wall", "water"}, Edges: collision.AllEdges}
 }
 
 // solidThings returns everything that is in the way now.
 func solidThings(ctx script.Context) []script.Entity {
 	var found []script.Entity
-	for _, name := range solids {
-		for _, other := range ctx.FindAll(name) {
-			if !other.Hidden() {
-				found = append(found, other)
-			}
+	for _, other := range ctx.Group(solid) {
+		if !other.Hidden() {
+			found = append(found, other)
 		}
 	}
 	return found
@@ -59,5 +36,5 @@ func solidThings(ctx script.Context) []script.Entity {
 // from the top is also the layer. Windows have layers above 1000.
 func stand(figure script.Entity, at script.Vec2) {
 	figure.SetPosition(at)
-	figure.SetLayer(int(at.Y))
+	figure.SetLayer(int(at.Y * 16))
 }

@@ -13,7 +13,7 @@ type Place struct {
 	Entrance string // for when the scene runs by itself from the editor
 }
 
-func (p *Place) ScriptName() string { return "QuestPlace" }
+func (p *Place) ScriptName() string { return "Place" }
 
 func (p *Place) Handlers() []script.Handler { return []script.Handler{script.On(p.BringIn)} }
 

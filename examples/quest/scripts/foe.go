@@ -4,25 +4,26 @@ import (
 	"math"
 
 	"github.com/fredrikkvalvik/gomeng/engine/script"
+	"github.com/fredrikkvalvik/gomeng/packages/collision"
 )
 
 func init() {
 	script.Register(func() script.Script {
-		return &Foe{Kind: "slime", Speed: 25, Chase: 45, Range: 24, Sight: 60}
+		return &Foe{Kind: "slime", Speed: 1.6, Chase: 2.8, Range: 1.5, Sight: 3.75}
 	})
 }
 
-// caught is how close a foe comes to the hero before the fight begins, in pixels.
-const caught = 12
+// caught is how close a foe comes to the hero before the fight begins.
+const caught = 0.75
 
 // Foe walks up and down on the map until it sees the hero. Its ID is a fact in
 // the story when it has been beaten.
 type Foe struct {
 	Kind  string  // in foes.go
-	Speed float64 // pixels per second; 0 to stand still
+	Speed float64 // units per second; 0 to stand still
 	Chase float64 // the speed when it sees the hero
-	Range float64 // how far it walks to each side, in pixels
-	Sight float64 // how far it sees, in pixels
+	Range float64 // how far it walks to each side
+	Sight float64 // how far it sees
 
 	state foeState
 }
@@ -33,7 +34,7 @@ type foeState struct {
 	Dazed bool // the hero has just fled from it
 }
 
-func (f *Foe) ScriptName() string { return "QuestFoe" }
+func (f *Foe) ScriptName() string { return "Foe" }
 
 func (f *Foe) Handlers() []script.Handler {
 	return []script.Handler{script.On(f.Follow), script.On(f.Daze), script.On(f.Wake)}
@@ -95,23 +96,16 @@ func (f *Foe) stroll(ctx script.Context, tiles script.Map, dt float64) {
 		f.state.Back = true
 	} else if off < -f.Range {
 		f.state.Back = false
-	} else if step != 0 && !f.move(ctx, tiles, script.Vec2{X: step}) {
+	} else if hit := f.move(ctx, tiles, script.Vec2{X: step}); hit.Left || hit.Right {
 		f.state.Back = !f.state.Back
 	}
 }
 
-// move goes as far as the ground allows, and says if it moved at all.
-func (f *Foe) move(ctx script.Context, tiles script.Map, by script.Vec2) bool {
-	at := ctx.Position()
-	before := at
-	if to := (script.Vec2{X: at.X + by.X, Y: at.Y}); canStand(tiles, to) {
-		at = to
-	}
-	if to := (script.Vec2{X: at.X, Y: at.Y + by.Y}); canStand(tiles, to) {
-		at = to
-	}
-	stand(ctx, at)
-	return at != before
+// move goes as far as the ground allows.
+func (f *Foe) move(ctx script.Context, tiles script.Map, by script.Vec2) collision.Hit {
+	hit := collision.Move(ground(tiles), feet, ctx.Position(), by)
+	stand(ctx, hit.Position)
+	return hit
 }
 
 func (f *Foe) SaveState() ([]byte, error) { return script.Encode(f.state) }

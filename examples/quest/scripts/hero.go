@@ -4,10 +4,11 @@ import (
 	"math"
 
 	"github.com/fredrikkvalvik/gomeng/engine/script"
+	"github.com/fredrikkvalvik/gomeng/packages/collision"
 )
 
 func init() {
-	script.Register(func() script.Script { return &Hero{Speed: 75, Reach: 13} })
+	script.Register(func() script.Script { return &Hero{Speed: 4.7, Reach: 0.8} })
 }
 
 // heroName is the name of the hero's entity.
@@ -23,8 +24,8 @@ const (
 
 // Hero walks with the arrow keys or WASD, and uses what is in front.
 type Hero struct {
-	Speed  float64 // pixels per second
-	Reach  float64 // how far away the middle of a thing in front may be, in pixels
+	Speed  float64 // units per second
+	Reach  float64 // how far away the middle of a thing in front may be
 	Facing int
 
 	state heroState
@@ -32,7 +33,7 @@ type Hero struct {
 
 type heroState struct{ InReach string } // the ID of what can be used now
 
-func (h *Hero) ScriptName() string { return "QuestHero" }
+func (h *Hero) ScriptName() string { return "Hero" }
 
 func (h *Hero) Handlers() []script.Handler { return []script.Handler{script.On(h.Act)} }
 
@@ -71,7 +72,7 @@ func wanted(ctx script.Context) script.Vec2 {
 	return way
 }
 
-// walk tries each direction by itself, so that the hero slides along a wall.
+// walk moves the hero, who slides along what is in the way.
 func (h *Hero) walk(ctx script.Context, solid []script.Entity, move script.Vec2) {
 	place, ok := ctx.Find(mapName)
 	if !ok {
@@ -81,16 +82,11 @@ func (h *Hero) walk(ctx script.Context, solid []script.Entity, move script.Vec2)
 	if !ok {
 		return
 	}
-	at := ctx.Position()
-	stuck := inTheWay(solid, at) // then it must be possible to get out
-	free := func(to script.Vec2) bool { return canStand(tiles, to) && (stuck || !inTheWay(solid, to)) }
-	if to := (script.Vec2{X: at.X + move.X, Y: at.Y}); move.X != 0 && free(to) {
-		at = to
+	walls := ground(tiles)
+	for _, other := range solid {
+		walls.Boxes = append(walls.Boxes, thing.At(other.Position()))
 	}
-	if to := (script.Vec2{X: at.X, Y: at.Y + move.Y}); move.Y != 0 && free(to) {
-		at = to
-	}
-	stand(ctx, at)
+	stand(ctx, collision.Move(walls, feet, ctx.Position(), move).Position)
 }
 
 func (h *Hero) animate(ctx script.Context, way script.Vec2) {
@@ -120,13 +116,13 @@ func (h *Hero) lookAhead(ctx script.Context, solid []script.Entity) {
 	ahead := at
 	switch h.Facing {
 	case facingDown:
-		ahead.Y += 12
+		ahead.Y += 0.75
 	case facingUp:
-		ahead.Y -= 12
+		ahead.Y -= 0.75
 	case facingRight:
-		ahead.X += 12
+		ahead.X += 0.75
 	case facingLeft:
-		ahead.X -= 12
+		ahead.X -= 0.75
 	}
 	h.state.InReach = ""
 	nearest, above := h.Reach, script.Vec2{}
@@ -134,7 +130,7 @@ func (h *Hero) lookAhead(ctx script.Context, solid []script.Entity) {
 		p := other.Position()
 		if away := math.Hypot(p.X-ahead.X, p.Y-ahead.Y); away < nearest {
 			nearest, h.state.InReach = away, other.ID()
-			above = script.Vec2{X: p.X - at.X, Y: p.Y - at.Y - 15}
+			above = script.Vec2{X: p.X - at.X, Y: p.Y - at.Y - 0.9375}
 		}
 	}
 	sign, ok := ctx.Child("Hint")
