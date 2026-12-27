@@ -1,13 +1,13 @@
 # Status
 
-**Now:** games can be in pixel art and have menus and windows. See [plan 012](plans/012-pixel-art-and-ui.md). Part 4 of milestone 6 has started.
+**Now:** scripts can wait, animate, pause and make sound. [Plan 013](plans/013-time-and-sound.md) is built and waits for the owner's test.
 
 **Next:** milestone 6, genre features, in five parts with a plan each:
 
 1. Scripts control the scene: create and remove entities, talk to each other, switch scenes. Done, see [plan 010](plans/010-scripts-control-the-scene.md).
 2. See and touch: text, a camera, draw order, and clicking, hovering and dragging in the game. Done, see [plan 011](plans/011-see-and-touch.md).
 3. Pixel art and in-game UI: buttons, panels and menus. Done, see [plan 012](plans/012-pixel-art-and-ui.md).
-4. Time and sound: timers, animations, game speed and pause, sound effects and music. Started, see [plan 013](plans/013-time-and-sound.md).
+4. Time and sound: timers, animations, game speed and pause, sound effects and music. Built, see [plan 013](plans/013-time-and-sound.md).
 5. Maps and saving: a grid, pathfinding, animated sprites and save games.
 
 **Wanted later in the scene panel:** zooming and panning, handles for rotating and scaling, snapping to a grid, a tilemap component with a tile painter, and an image picker.
@@ -27,11 +27,14 @@
 
 - Only the left mouse button is read. There is no keyboard, gamepad or touch input yet, and no right click.
 - An `Area` is a rectangle. `touched` in `visual.go` is the place for other shapes.
-- A card that rises can leave the pointer below it, and then falls and rises again and again. In `cards`, the hand sticks out below the screen to avoid that.
+- Something that moves away from under the pointer when it is pointed at comes back at once, again and again. In `cards`, a card rises only until its lower edge is at the edge of the screen.
 - A color is typed as text, and so are the alignment, the direction of a `Stack` and the side of an `Anchor`. The inspector has no picker for them. A wrong word is refused, with the ones that are allowed.
 - A camera's rotation does not count.
 - The editor's scene does not know what the layout does. An entity that is moved out of a `Stack` in the list goes to its stored position, which may be somewhere else.
-- A pause menu covers the game, but does not stop it. That comes in part 4.
+- An animation jumps to its end when scripts reload or the game is rebuilt. Something that should go on for ever is best started by a timer.
+- Fading an entity whose children lie on top of it lets the entity show through them, because each is faded by itself.
+- The volumes are not remembered between runs. That needs save games.
+- Sound is tried on macOS only. On Linux it needs PulseAudio or ALSA when the game runs, but nothing extra to build it.
 - A `Theme` in the global scene has nothing to show it while that scene is open, because it then runs alone.
 - While the global scene is open in the editor, it runs alone.
 - `Find` and `Entity` look through all entities, so scripts should not call them hundreds of times in one update.

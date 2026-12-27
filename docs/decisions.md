@@ -61,6 +61,11 @@ Choices made after [the brief](brief.md). Where they differ, this file wins.
 | Outlines, and handles later, are drawn by the editor. | They are not part of the game, and the protocol stays small: a picture, what is at a point, and where the selected entity is. |
 | Large pictures are smaller while something moves. | Reading a 4K picture back from the graphics card takes 17 ms, too long for 60 a second. A sharp one follows when the scene is still. |
 | Play opens the game's own window; the editor's panel is for editing. | Owner's choice. Playing gets the real mouse, keyboard and speed, and input need not be passed on. |
+| Animations are functions of the game that the engine calls with a number from 0 to 1. | Owner's idea. One function covers everything that can change, also what the engine has never heard of. |
+| When scripts reload, animations jump to their end, while timers go on. | A function belongs to the interpreter that made it. A message is plain data. |
+| One `Tint` for color and opacity, on every entity. | Owner's idea. They are channels of the same thing, and it works for whole windows. Masks and shaders wait until a game needs them. |
+| A higher speed means more updates, not longer ones. | Nothing flies through a wall at double speed, and scripts need not think of it. |
+| Music plays on while a script has paused the game. | Owner's choice. The editor's Pause silences everything. |
 | `docs/guide.md` explains the project to outsiders; the other docs are for whoever works on it. | Owner's choice. The two readers need different things, so each has its own text. |
 | FluidUI is used as it is, without patches. | Owner's choice. What it cannot do is listed in `status.md`. |
 | The editor is its own Go module in this repository. | Games should not depend on Wails. |

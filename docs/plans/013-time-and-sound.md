@@ -57,4 +57,13 @@ Animated sprites, particles, ready-made chains of animations, sound that depends
 
 ## Outcome
 
-In progress.
+Built 2026-12-27. Waits for the owner's test.
+
+Different from the plan:
+
+- A timer's message goes only to the script that asked for it, not to the others on its entity. `After` is refused if that script has no handler for it.
+- The speed is at most 10, because every whole number is an update more.
+- A card rises 14 pixels instead of 24. With 24 it left the pointer and fell down again.
+- The music in `cards` is in the global scene, so all scenes share it.
+
+Checked in the real editor with silent copies of the sounds: both examples play, the sound device opens, and scripts reload while playing. Not checked: how it sounds, and the pause menu with a real mouse.

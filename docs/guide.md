@@ -187,7 +187,7 @@ ctx.Destroy(ctx.ID())
 
 Every entity has an **ID**, a short text that never changes. `Spawn` returns the ID of the copy. The copy can also move along with another entity: `ctx.SpawnUnder` takes the ID of its parent first.
 
-With an ID, `ctx.Entity` gives you the entity itself, so that you can read or change its position, rotation, scale, layer and text, or hide it. `ctx.Find` looks for one by its name, and `ctx.Child` does so among those that move with an entity. Both also say if they found anything, because an enemy can be gone from one moment to the next:
+With an ID, `ctx.Entity` gives you the entity itself, so that you can read or change its position, rotation, scale, layer, tint and text, or hide it. `ctx.Find` looks for one by its name, and `ctx.Child` does so among those that move with an entity. Both also say if they found anything, because an enemy can be gone from one moment to the next:
 
 ```go
 target, ok := ctx.Entity(s.Target)
@@ -397,6 +397,7 @@ When the player clicks a button, the engine sends the message `Pressed`, with th
 func (p *PauseMenu) Press(ctx script.Context, pressed script.Pressed) {
 	switch pressed.Button {
 	case "Resume":
+		ctx.SetSpeed(1)
 		ctx.SetHidden(true)
 	case "Main menu":
 		ctx.SwitchScene("menu")
@@ -425,8 +426,10 @@ While a window is open, nothing behind it should react. In `main.toml`, look at 
 It is **hidden** until it is needed. Every entity has the switch `Hidden`, below its position. It hides the children too, but their scripts keep running, so that the window can wait for the message that opens it:
 
 ```go
-func (p *PauseMenu) Open(ctx script.Context, asked PauseAsked) { ctx.SetHidden(false) }
+func (h *Help) Open(ctx script.Context, asked HelpAsked) { open(ctx) }
 ```
+
+Here, `open` is a function of the game itself, in `effects.go`. It calls `ctx.SetHidden(false)` and lets the window fade in, which the next chapter explains.
 
 To work on a hidden window in the editor, switch `Hidden` off for a while.
 
@@ -454,6 +457,126 @@ case "Credits":
 
 To give all buttons another look, open `global.toml`, select **Look**, and set `ButtonImage` to `assets/panel.png`. Save it, and go back to `menu.toml`.
 
+## Time
+
+Things in a game take time: a card glides to its place, a tower reloads, a window fades in. All of this is in the examples `cards` and `waves`.
+
+### Waiting
+
+`After` sends a message to the script itself when some seconds have passed. This is how the tower in `waves` reloads:
+
+```go
+t.loading = true
+ctx.After(t.Pause, Loaded{})
+```
+
+`Loaded` is a type of the game's own, and it arrives like any other message:
+
+```go
+func (t *Tower) Load(ctx script.Context, loaded Loaded) { t.loading = false }
+```
+
+The method must be in the script's `Handlers`.
+
+### Changing something bit by bit
+
+`Animate` calls a function on every update for as long as you say. This moves a card, in `effects.go` of `cards`:
+
+```go
+from := ctx.Position()
+ctx.Animate("glide", seconds, script.EaseOut, func(ctx script.Context, t float64) {
+	ctx.SetPosition(script.MixVec2(from, to, t))
+})
+```
+
+- **`t`** says how far the animation is. It goes from 0 to 1, and the last call always gets exactly 1.
+- **`MixVec2`** returns the position that is a part `t` of the way. `Mix` does the same for numbers, and `MixColor` for colours.
+- **`EaseOut`** is a curve: it makes the card slow down before it arrives. The others are `Linear`, `EaseIn`, `EaseInOut` and `Overshoot`. A curve is a function from a number to a number, so you can write your own.
+- **`"glide"`** is the name of the animation. Starting another one with the same name on the same script stops the first, so a card that is on its way up can turn around at any moment. `ctx.StopAnimation("glide")` stops it where it is.
+
+The function can change anything a script can change, and several things at once.
+
+### Fading and colouring
+
+Every entity has a `Tint`, a colour that everything it shows is multiplied with, and its children too. White changes nothing. A red one makes things red, which `waves` uses when an enemy is hit. The last part of a colour says how much there is to see, so changing that from 0 to 1 fades something in:
+
+```go
+clear := script.Color{R: 1, G: 1, B: 1, A: 0}
+ctx.Animate("fade", 0.2, script.Linear, func(ctx script.Context, t float64) {
+	ctx.SetTint(script.MixColor(clear, script.White(), t))
+})
+```
+
+You can set a tint in the editor as well. There it is written like other colours, such as `#ff8080`, or `#ffffff80` for half see-through.
+
+### Pausing, and going faster
+
+`ctx.SetSpeed(0)` pauses the game: scripts do not update, and everything they wait for or animate stands still. Buttons and messages go on working, so a menu can call `ctx.SetSpeed(1)` to continue. `ctx.SetSpeed(2)` makes the game twice as fast, which is what the button in `waves` does. Going to another scene sets the speed back to 1.
+
+The pause menu in `cards` fades in while the game is paused. It can do so because it has a `Realtime` component, which makes an entity and its children ignore the speed.
+
+### Try it: a tower that beats like a heart
+
+1. Create `examples/waves/scripts/pulse.go`:
+
+```go
+package scripts
+
+import "github.com/fredrikkvalvik/gomeng/engine/script"
+
+func init() {
+	script.Register(func() script.Script { return &Pulse{Size: 1.3, Seconds: 1} })
+}
+
+// Pulse makes its entity grow and shrink like a beating heart.
+type Pulse struct {
+	Size    float64 // how large it gets
+	Seconds float64 // from one beat to the next
+}
+
+// Beat is when the next beat is due.
+type Beat struct{}
+
+func (p *Pulse) ScriptName() string { return "Pulse" }
+
+func (p *Pulse) Handlers() []script.Handler { return []script.Handler{script.On(p.Grow)} }
+
+func (p *Pulse) Start(ctx script.Context) { p.Grow(ctx, Beat{}) }
+
+func (p *Pulse) Update(ctx script.Context, dt float64) {}
+
+func (p *Pulse) Grow(ctx script.Context, due Beat) {
+	ctx.Animate("pulse", p.Seconds, script.EaseOut, func(ctx script.Context, t float64) {
+		size := script.Mix(p.Size, 1, t)
+		ctx.SetScale(script.Vec2{X: size, Y: size})
+	})
+	ctx.After(p.Seconds, Beat{})
+}
+```
+
+2. Run `mise run editor waves`, select **Tower**, and add the script **Pulse**.
+3. Press **Play**. While it beats, change `script.EaseOut` to `script.Overshoot` and save.
+
+When you save a script, animations that are running jump to their end, while everything that waits goes on waiting. That is why the next beat comes from `After`.
+
+## Sound
+
+`ctx.Play` plays a sound once. The file is a WAV or OGG file in the game's folder:
+
+```go
+ctx.Play("assets/shot.wav")
+```
+
+When many things happen at once, the engine leaves out some of the same sounds, so that they do not become noise.
+
+**Music** is a component. Its `File` plays over and over while the scene runs, as loud as `Volume` says, from 0 to 1. If the next scene has the same music, it plays on; otherwise one fades into the other. In `cards`, it is in the global scene, so all scenes have it.
+
+**Buttons** get their sound from `ButtonSound` in the `Theme`, so all of them click without a script.
+
+`ctx.SetVolume(0.5, 0)` sets how loud the whole game is: first the sounds, then the music. `ctx.Volume()` returns both.
+
+In the editor, you hear the game only while it plays. **Pause** and **Stop** silence it.
+
 ## The components
 
 | Component | What it does |
@@ -468,7 +591,9 @@ To give all buttons another look, open `global.toml`, select **Look**, and set `
 | `Panel` | Draws a frame of any size |
 | `Stack` | Places the children in a row or a column |
 | `Anchor` | Keeps the entity at a side of the screen or of its parent |
-| `Theme` | Says how the panels, buttons and texts below it look |
+| `Theme` | Says how the panels, buttons and texts below it look, and how buttons sound |
+| `Music` | Plays a file over and over |
+| `Realtime` | Lets the entity and its children go on when the game is paused, slower or faster |
 
 ## Working in the editor
 
@@ -568,8 +693,8 @@ Both take the name of an example, as in `mise run dev waves`.
 | Name | What it shows |
 |---|---|
 | `mover` | One square that flies in a circle. The place to start. |
-| `waves` | A small game: templates, messages and going from scene to scene |
-| `cards` | A hand of cards in pixel art: text, a camera, dragging, menus and windows |
+| `waves` | A small game: templates, messages, timers, going faster, and going from scene to scene |
+| `cards` | A hand of cards in pixel art: text, a camera, dragging, menus, windows, animations and music |
 | `family` | Entities with parents, each moving in its own circle. Drag the parent, and the others follow. |
 | `crowd` | A thousand entities with a script each. Change `Count` on **Crowd** to try more. |
 

@@ -15,7 +15,7 @@ How the code works now. The reasons are in [decisions.md](decisions.md).
 | `engine/scene` | Entities, components and scene files | `api`, `value`, the TOML library |
 | `protocol` | Messages between the editor and a running game | `api`, `scene` |
 | `engine/editorlink` | The game's side of the connection to the editor | `api`, `scene`, `protocol` |
-| `engine` | What a game's `main` imports: window, loop, images, drawing, text, layout, the camera, the mouse, pictures for the editor | all of the above, Ebitengine |
+| `engine` | What a game's `main` imports: window, loop, images, drawing, text, layout, the camera, the mouse, sound, pictures for the editor | all of the above, Ebitengine |
 | `editor/session` | The editor without its window: runs the game, holds the scene | `api`, `value`, `scene`, `filewatch`, `protocol` |
 | `editor/ui` | The editor's window | `editor/session`, `api`, `value`, `scene`, `protocol`, FluidUI |
 | `examples/*` | Sample games, laid out like real ones | `engine`, `engine/api`, `engine/script` |
@@ -48,6 +48,15 @@ The host keeps the handlers of every message type in the order of the scripts' I
 
 The engine sends messages too, with `Manager.Post`. Their types are in `engine/api`, because they do cross into the interpreter, and `engine/script` gives them their names for scripts. They arrive first, and nothing has to handle them.
 
+### Timers and animations
+
+Both are in `script/time.go` and belong to one script instance. `Host.Update` moves them on, right after the script's own `Update`, so they stand still whenever the script does.
+
+- A timer puts its message in the queue, for that one script. `After` refuses a message that the script does not handle, or that is not plain data.
+- An animation is a function, so the engine need not know what it changes.
+- Timers are in the `api.Snapshot`, with the name of the message's type. The new host finds the type among those that the script handles.
+- A function cannot move to another host. `Manager.Settle` therefore gives every animation its last call before a reload and in `game.Save`. What those start is ended too, but only once for each name.
+
 ### Failures
 
 `script.Host` turns panics into errors. In dev, a step limit also stops endless loops after about half a second.
@@ -56,7 +65,7 @@ The engine sends messages too, with `Manager.Post`. Their types are in `engine/a
 
 1. `interpretedSource` sees a changed file, waits until it has been still for 100 ms, and loads all scripts into a new interpreter in the background.
 2. If that fails, the manager logs the compiler's message and keeps the old scripts.
-3. Otherwise `Manager.swap` saves every script to an `api.Snapshot` and restores it in the new host. A field that is gone, or whose old value no longer fits, keeps its default, with a warning.
+3. Otherwise `Manager.Settle` ends the animations, and `Manager.swap` saves every script to an `api.Snapshot` and restores it in the new host. A field that is gone, or whose old value no longer fits, keeps its default, with a warning.
 4. The old interpreter is closed.
 
 ## Values
@@ -65,7 +74,7 @@ The engine sends messages too, with `Manager.Post`. Their types are in `engine/a
 
 ## Scenes
 
-- A `Scene` holds entities in order. An entity has a fixed random ID, a name, a `Transform` relative to its parent, and components. The `Layer` in the transform adds up along the parents, and `Hidden` counts for everything below. Neither is part of its matrix.
+- A `Scene` holds entities in order. An entity has a fixed random ID, a name, a `Transform` relative to its parent, and components. The `Layer` in the transform adds up along the parents, and `Hidden` counts for everything below. The `Tint`s of an entity and its parents are multiplied. None of these is part of its matrix.
 - A component is a plain struct registered with `scene.Register`, which also gets the values that a new one begins with. The editor offers every registered type. `scene.ComponentsOf[T]` finds them on an entity.
 - `Scene` ⇄ `Document` ⇄ TOML. `Document` is the scene as plain data, which gob can store directly. Checks on the data (IDs, parents, format version) are in `FromDocument`, so every source gets them.
 - What a file holds but this version cannot use gives a warning, stays in an `unknown` field, and is written back on save.
@@ -82,6 +91,21 @@ Scripts change a scene through their `Context`, which only notes what they ask f
 4. If a script asked for another scene, that starts from its file.
 
 A `scene.Template` is a scene file in `templates/` with one entity that has no parent. `game.spawn` reads it once and copies it with new IDs. `game.Load` forgets the templates, so that edits to them count.
+
+## Speed
+
+`game.speed` is how fast the game's time goes. `game.step` gives `Manager.Update` a function that says how much time passes for each script. For 0, the script is left out. At a speed above 1, `step` runs that many smaller updates, none longer than usual, and stops early if a script changes the speed or the scene. What is `Realtime` gets the real time, in the first of them only.
+
+Messages are delivered and the mouse is read at any speed. The speed and the volumes are in `scene.Settings`, which a `GameState` carries to a new version of the game. They are not part of any scene.
+
+## Sound
+
+`sounds` in `sound.go` keeps the books of what plays, by adding up the time of the updates. Only if it is `audible` does it also open the computer's sound device, at the first sound. Tests and windowless games never do, so tests can check what would be heard.
+
+- A sound is decoded once and kept in memory. Music is decoded while it plays.
+- `play` leaves out a sound that started less than `apart` ago, or that can be heard `mostAlike` times already.
+- `game.arrange` finds the `Music`, in the current scene before the global one, and `sounds.update` fades towards it. It goes by real time, so music plays on in a pause that a script makes.
+- `game.Update` silences everything while the editor has the game paused. `game.Load` stops everything.
 
 ## What can be seen
 
