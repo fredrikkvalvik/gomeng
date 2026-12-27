@@ -4,6 +4,7 @@ package editorlink
 
 import (
 	"errors"
+	"image"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
@@ -20,15 +21,26 @@ type Link interface {
 	Update() error
 	// Playing says whether scripts should run.
 	Playing() bool
+	// Window returns the position of the window that the game's own replaces, or
+	// nil if it does not replace one.
+	Window() *image.Point
 }
 
 // Game is what the link needs from the game.
 type Game interface {
 	Scene() *scene.Scene
+	// Load replaces the scene. If it fails, the old one stays.
+	Load(state scene.State) error
+	// Save returns the scene as it is now, with its scripts.
+	Save() (scene.State, error)
 	// Apply makes an edit to the scene and to what runs in it.
 	Apply(edit scene.Edit) error
 	// ScriptFields returns the fields of a running script as they are now.
 	ScriptFields(c *scene.Component) ([]api.Field, error)
+	// ScriptProblem says what is wrong with the scripts now, or nothing.
+	ScriptProblem() string
+	// WindowPosition is where the game's window is on the screen.
+	WindowPosition() image.Point
 }
 
 // noEditor is the link of a game that runs on its own.
@@ -37,3 +49,5 @@ type noEditor struct{}
 func (noEditor) Update() error { return nil }
 
 func (noEditor) Playing() bool { return true }
+
+func (noEditor) Window() *image.Point { return nil }

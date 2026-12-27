@@ -1,66 +1,140 @@
 package session
 
 import (
-	"bytes"
 	"context"
 	"errors"
 	"fmt"
-	"os"
-	"os/exec"
-	"path/filepath"
+	"net"
+	"time"
 
+	"github.com/fredrikkvalvik/gomeng/engine/scene"
 	"github.com/fredrikkvalvik/gomeng/protocol"
 )
 
-// launcher builds and starts a game. Tests have one without a process.
-type launcher interface {
-	build(ctx context.Context) error
-	// start runs the game until it ends or ctx is done, and tells it where the
-	// editor listens. The channel gives the game's result once.
-	start(ctx context.Context, address string) (<-chan error, error)
-	// clean removes what build made.
-	clean()
+const (
+	// connectTime is how long a game gets to load before it must connect.
+	connectTime = 30 * time.Second
+	// exitTime is how long a game that has closed its connection gets to exit.
+	exitTime = 3 * time.Second
+)
+
+// game is one running game process.
+type game struct {
+	conn  *protocol.Conn
+	scene scene.Document // the scene it loaded itself
+	stop  func()         // ends the process; it does not wait
+	saved chan protocol.Saved
+	ended chan struct{} // closed when the process is gone
+	err   error         // why it ended, if something went wrong; read it after ended
 }
 
-// project is a game's source directory.
-type project struct {
-	dir    string
-	output string // a temporary directory for the binary
-}
-
-func (p *project) binary() string { return filepath.Join(p.output, "game") }
-
-func (p *project) build(ctx context.Context) error {
-	var err error
-	if p.output, err = os.MkdirTemp("", "gomeng-editor-"); err != nil {
-		return fmt.Errorf("build the game: %w", err)
+// launch starts the last build and returns when the game waits for Begin.
+func launch(ctx context.Context, from launcher) (*game, error) {
+	listener, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		return nil, fmt.Errorf("listen for the game: %w", err)
 	}
-	cmd := exec.CommandContext(ctx, "go", "build", "-tags", "dev", "-o", p.binary(), ".")
-	cmd.Dir = p.dir
-	if out, err := cmd.CombinedOutput(); err != nil {
-		if out = bytes.TrimSpace(out); len(out) > 0 {
-			err = errors.New(string(out)) // the compiler says more than the exit status
+	defer listener.Close() // one game, one connection
+	ctx, stop := context.WithCancel(ctx)
+	exited, err := from.start(ctx, listener.Addr().String())
+	if err != nil {
+		stop()
+		return nil, err
+	}
+	g := &game{stop: stop, saved: make(chan protocol.Saved, 1), ended: make(chan struct{})}
+	go func() {
+		if err := <-exited; err != nil && ctx.Err() == nil {
+			g.err = fmt.Errorf("the game crashed (%w); its output is in the terminal", err)
 		}
-		return fmt.Errorf("build the game: %w", err)
+		listener.Close() // stops waiting for a game that never connects
+		close(g.ended)
+	}()
+	if err := g.greet(ctx, listener.(*net.TCPListener)); err != nil {
+		stop()
+		<-g.ended
+		if g.err != nil {
+			return nil, g.err // the crash explains the rest
+		}
+		return nil, err
+	}
+	return g, nil
+}
+
+func (g *game) greet(ctx context.Context, listener *net.TCPListener) error {
+	if err := listener.SetDeadline(time.Now().Add(connectTime)); err != nil {
+		return fmt.Errorf("wait for the game to connect: %w", err)
+	}
+	accepted, err := listener.Accept()
+	if errors.Is(err, net.ErrClosed) {
+		return errors.New("the game ended without connecting to the editor")
+	} else if err != nil {
+		return fmt.Errorf("wait for the game to connect: %w", err)
+	}
+	g.conn = protocol.NewConn(accepted)
+	context.AfterFunc(ctx, func() { g.conn.Close() })
+	if err := g.conn.ReceiveHello(); err != nil {
+		return err
+	}
+	m, err := g.conn.Receive()
+	if err != nil {
+		return err
+	}
+	loaded, ok := m.(protocol.Scene)
+	if !ok {
+		return fmt.Errorf("the game sent %T, not its scene", m)
+	}
+	g.scene = loaded.Document
+	return nil
+}
+
+// begin lets the game open its window, and returns when it has its scene.
+func (g *game) begin(m protocol.Begin) error {
+	if err := g.conn.Send(m); err != nil {
+		return err
+	}
+	answer, err := g.conn.Receive()
+	if err != nil {
+		return err
+	}
+	ready, ok := answer.(protocol.Ready)
+	if !ok {
+		return fmt.Errorf("the game sent %T, not Ready", answer)
+	}
+	if ready.Problem != "" {
+		return fmt.Errorf("the game could not load the scene: %s", ready.Problem)
 	}
 	return nil
 }
 
-func (p *project) start(ctx context.Context, address string) (<-chan error, error) {
-	cmd := exec.CommandContext(ctx, p.binary())
-	cmd.Dir = p.dir
-	cmd.Env = append(os.Environ(), protocol.AddressEnv+"="+address)
-	cmd.Stdout, cmd.Stderr = os.Stdout, os.Stderr
-	if err := cmd.Start(); err != nil {
-		return nil, fmt.Errorf("start the game: %w", err)
+// talk passes on the game's messages until the connection is lost, which is
+// how every game ends. Then it makes sure that the process ends too.
+func (g *game) talk(handle func(protocol.Message)) {
+	for {
+		m, err := g.conn.Receive()
+		if err != nil {
+			break
+		}
+		if saved, ok := m.(protocol.Saved); ok {
+			select {
+			case g.saved <- saved:
+			default: // nobody waited for the last one either
+			}
+			continue
+		}
+		handle(m)
 	}
-	exited := make(chan error, 1)
-	go func() { exited <- cmd.Wait() }()
-	return exited, nil
+	select {
+	case <-g.ended:
+	case <-time.After(exitTime):
+	}
+	g.stop()
 }
 
-func (p *project) clean() {
-	if p.output != "" {
-		os.RemoveAll(p.output)
+func (g *game) hasEnded() bool {
+	select {
+	case <-g.ended:
+		return true
+	default:
+		return false
 	}
 }

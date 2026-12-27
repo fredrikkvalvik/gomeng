@@ -3,7 +3,9 @@ package session
 import (
 	"context"
 	"errors"
+	"image"
 	"net"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -16,13 +18,29 @@ import (
 	"github.com/fredrikkvalvik/gomeng/protocol"
 )
 
-// fakeGame is a launcher whose game is a function in this process.
+// fakeGame is a launcher whose games are functions in this process.
 type fakeGame struct {
-	buildErr error
-	play     func(ctx context.Context, address string) error
+	builds chan error    // the results of builds; more of them succeed
+	edited chan struct{} // the code changes
+	play   func(ctx context.Context, address string) error
 }
 
-func (g fakeGame) build(context.Context) error { return g.buildErr }
+func (g fakeGame) build(context.Context) (func(context.Context) bool, error) {
+	changed := func(ctx context.Context) bool {
+		select {
+		case <-g.edited:
+			return true
+		case <-ctx.Done():
+			return false
+		}
+	}
+	select {
+	case err := <-g.builds:
+		return changed, err
+	default:
+		return changed, nil
+	}
+}
 
 func (g fakeGame) start(ctx context.Context, address string) (<-chan error, error) {
 	exited := make(chan error, 1)
@@ -65,135 +83,317 @@ func inPhase(p Phase) func(View) bool { return func(v View) bool { return v.Phas
 
 func float(f float64) api.Value { return api.Value{Kind: api.KindFloat, Float: f} }
 
-// connected starts a session with a game that has sent its scene. It returns
-// the game's end of the connection and what arrives there.
-func connected(t *testing.T) (*Session, *viewer, *protocol.Conn, <-chan protocol.Message, string) {
+// player is the game's side of one fake game.
+type player struct {
+	begin    protocol.Begin
+	conn     *protocol.Conn
+	received chan protocol.Message // all but Save, which it answers itself
+	quit     chan error
+}
+
+// saved is the running state of every player.
+var saved = protocol.Saved{
+	State:  scene.State{Document: scene.Document{Format: 1, Entities: []scene.EntityData{{ID: "moved", Transform: scene.NewTransform()}}}},
+	Window: image.Pt(3, 4),
+}
+
+// studio is a session with fake games.
+type studio struct {
+	t *testing.T
+	*Session
+	*viewer
+	launcher fakeGame
+	players  chan *player // the games that have begun
+	refuse   chan string  // a problem for the next Ready
+	id       string       // the entity in the scene
+}
+
+func newStudio(t *testing.T) *studio {
 	t.Helper()
-	s := scene.New()
-	square := s.Add("Square")
+	loaded := scene.New()
+	square := loaded.Add("Square")
 	square.Components = []*scene.Component{{Type: "Script", Data: &scene.Script{Name: "Mover"}}}
-	require.NoError(t, s.Add("Child").SetParent(square))
-	doc, err := s.Document()
+	require.NoError(t, loaded.Add("Child").SetParent(square))
+	doc, err := loaded.Document()
 	require.NoError(t, err)
 
-	conns := make(chan *protocol.Conn, 1)
-	received := make(chan protocol.Message, 100)
-	play := func(_ context.Context, address string) error {
+	s := &studio{t: t, viewer: &viewer{}, id: square.ID(), players: make(chan *player, 1), refuse: make(chan string, 1)}
+	s.launcher = fakeGame{builds: make(chan error, 1), edited: make(chan struct{}), play: func(ctx context.Context, address string) error {
 		tcp, err := net.Dial("tcp", address)
 		if err != nil {
 			return err
 		}
-		conn := protocol.NewConn(tcp)
-		if err := errors.Join(conn.Send(protocol.Hello{Version: protocol.Version}), conn.Send(protocol.Scene{Document: doc})); err != nil {
+		defer tcp.Close()
+		p := &player{conn: protocol.NewConn(tcp), received: make(chan protocol.Message, 100), quit: make(chan error, 1)}
+		if err := errors.Join(p.conn.Send(protocol.Hello{Version: protocol.Version}), p.conn.Send(protocol.Scene{Document: doc})); err != nil {
 			return err
 		}
-		conns <- conn
-		for {
-			m, err := conn.Receive()
-			if err != nil {
-				return nil
-			}
-			received <- m
+		m, err := p.conn.Receive()
+		if err != nil {
+			return err
 		}
+		p.begin = m.(protocol.Begin)
+		select {
+		case problem := <-s.refuse:
+			p.conn.Send(protocol.Ready{Problem: problem})
+			return errors.New("exit status 1")
+		default:
+			p.conn.Send(protocol.Ready{})
+		}
+		go func() {
+			for {
+				m, err := p.conn.Receive()
+				if err != nil {
+					return
+				}
+				if _, ok := m.(protocol.Save); ok {
+					p.conn.Send(saved)
+				} else {
+					p.received <- m
+				}
+			}
+		}()
+		s.players <- p
+		select {
+		case err := <-p.quit:
+			return err
+		case <-ctx.Done():
+			return ctx.Err()
+		}
+	}}
+	s.Session = start(s.launcher, s.show)
+	t.Cleanup(s.Close)
+	return s
+}
+
+// next returns the next game that begins, after its first messages.
+func (s *studio) next(selected string, playing bool) *player {
+	s.t.Helper()
+	select {
+	case p := <-s.players:
+		assert.Equal(s.t, protocol.Select{Entity: selected}, <-p.received)
+		assert.Equal(s.t, protocol.Play{Playing: playing}, <-p.received)
+		s.waitFor(s.t, "running", func(v View) bool { return v.Phase == Running && !v.Rebuilding })
+		return p
+	case <-time.After(5 * time.Second):
+		require.Fail(s.t, "no game began")
+		return nil
 	}
-	v := &viewer{}
-	session := start(fakeGame{play: play}, v.show)
-	t.Cleanup(session.Close)
-	v.waitFor(t, "running", inPhase(Running))
-	assert.Equal(t, protocol.Select{}, <-received)
-	return session, v, <-conns, received, square.ID()
+}
+
+// running returns a session with a game that has begun.
+func running(t *testing.T) (*studio, *player) {
+	t.Helper()
+	s := newStudio(t)
+	return s, s.next("", false)
 }
 
 func TestShowsTheScene(t *testing.T) {
-	_, v, _, _, id := connected(t)
-	view := v.view()
+	s, p := running(t)
+	assert.Equal(t, protocol.Begin{}, p.begin, "the first game begins with its own scene")
+	view := s.viewer.view()
 	require.Len(t, view.Entities, 2)
-	assert.Equal(t, Entity{ID: id, Name: "Square"}, view.Entities[0])
-	assert.Equal(t, id, view.Entities[1].Parent)
+	assert.Equal(t, Entity{ID: s.id, Name: "Square"}, view.Entities[0])
+	assert.Equal(t, s.id, view.Entities[1].Parent)
 	assert.False(t, view.Playing, "games start paused")
 	assert.Nil(t, view.Selected)
 }
 
 func TestSelectShowsLiveValues(t *testing.T) {
-	session, v, conn, received, id := connected(t)
-	session.Select(id)
-	assert.Equal(t, protocol.Select{Entity: id}, <-received)
-	require.NotNil(t, v.view().Selected, "the scene's values show until the game answers")
+	s, p := running(t)
+	s.Select(s.id)
+	assert.Equal(t, protocol.Select{Entity: s.id}, <-p.received)
+	require.NotNil(t, s.viewer.view().Selected, "the scene's values show until the game answers")
 
-	live := protocol.EntityState{ID: id, Transform: scene.NewTransform()}
+	live := protocol.EntityState{ID: s.id, Transform: scene.NewTransform()}
 	live.Transform.Position.X = 5
-	require.NoError(t, conn.Send(protocol.EntityState{ID: "another"}))
-	require.NoError(t, conn.Send(live))
-	v.waitFor(t, "live state", func(v View) bool { return v.Selected.Transform.Position.X == 5 })
-	assert.Equal(t, live, *v.view().Selected)
+	require.NoError(t, p.conn.Send(protocol.EntityState{ID: "another"}))
+	require.NoError(t, p.conn.Send(live))
+	s.waitFor(t, "live state", func(v View) bool { return v.Selected.Transform.Position.X == 5 })
+	assert.Equal(t, live, *s.viewer.view().Selected)
+}
+
+func (s *studio) speed(f float64) scene.Edit {
+	return scene.Edit{Entity: s.id, Component: 0, Field: "Speed", Value: float(f)}
 }
 
 func TestEditChangesTheSceneAndTheGame(t *testing.T) {
-	session, v, conn, received, id := connected(t)
-	session.Select(id)
-	<-received
-	live := protocol.EntityState{ID: id, Transform: scene.NewTransform(), Components: []protocol.ComponentState{
+	s, p := running(t)
+	s.Select(s.id)
+	<-p.received
+	live := protocol.EntityState{ID: s.id, Transform: scene.NewTransform(), Components: []protocol.ComponentState{
 		{Type: "Script", Script: "Mover", Fields: []api.Field{{Name: "Radius", Value: float(1)}, {Name: "Speed", Value: float(1)}}},
 	}}
 	live.Transform.Position.X = 5
-	require.NoError(t, conn.Send(live))
-	v.waitFor(t, "live state", func(v View) bool { return v.Selected.Transform.Position.X == 5 })
+	require.NoError(t, p.conn.Send(live))
+	s.waitFor(t, "live state", func(v View) bool { return v.Selected.Transform.Position.X == 5 })
 
-	edit := scene.Edit{Entity: id, Component: 0, Field: "Speed", Value: float(3)}
-	require.NoError(t, session.Edit(edit))
-	assert.Equal(t, protocol.Change{Edit: edit}, <-received)
-	selected := v.view().Selected
+	require.NoError(t, s.Edit(s.speed(3)))
+	assert.Equal(t, s.speed(3), (<-p.received).(protocol.Change).Edit)
+	selected := s.viewer.view().Selected
 	assert.Equal(t, []api.Field{{Name: "Radius", Value: float(1)}, {Name: "Speed", Value: float(3)}}, selected.Components[0].Fields)
 	assert.Equal(t, 5.0, selected.Transform.Position.X, "the other live values stay")
 
-	assert.Error(t, session.Edit(scene.Edit{Entity: id, Component: 9}))
-	assert.Empty(t, received, "a bad edit must not reach the game")
+	assert.Error(t, s.Edit(scene.Edit{Entity: s.id, Component: 9}))
+	assert.Empty(t, p.received, "a bad edit must not reach the game")
 
 	// Without the game, the editor's copy shows only what was edited.
-	require.NoError(t, conn.Close())
-	view := v.waitFor(t, "stopped", inPhase(Stopped))
+	p.quit <- nil
+	view := s.waitFor(t, "stopped", inPhase(Stopped))
 	assert.Empty(t, view.Problem, "closing the game is not a problem")
 	assert.Equal(t, []api.Field{{Name: "Speed", Value: float(3)}}, view.Selected.Components[0].Fields)
 	assert.Zero(t, view.Selected.Transform.Position.X, "movement by scripts must not end up in the scene")
 }
 
-func TestPlayAndPause(t *testing.T) {
-	session, v, _, received, _ := connected(t)
-	for _, playing := range []bool{true, false} {
-		session.SetPlaying(playing)
-		assert.Equal(t, protocol.Play{Playing: playing}, <-received)
-		assert.Equal(t, playing, v.view().Playing)
+func TestRefusedEditsAreUndone(t *testing.T) {
+	s, p := running(t)
+	s.Select(s.id)
+	<-p.received
+	fields := func() []api.Field { return s.viewer.view().Selected.Components[0].Fields }
+	refuse := func(id int) {
+		require.NoError(t, p.conn.Send(protocol.Refused{ID: id, Reason: "too fast"}))
+		s.waitFor(t, "refused", func(v View) bool { return v.Problem == "too fast" })
+	}
+	require.NoError(t, s.Edit(s.speed(3)))
+	refuse((<-p.received).(protocol.Change).ID)
+	assert.Empty(t, fields(), "the scene did not have the field before")
+
+	// A newer edit of the same field stays.
+	require.NoError(t, s.Edit(s.speed(4)))
+	assert.Empty(t, s.viewer.view().Problem)
+	require.NoError(t, s.Edit(s.speed(5)))
+	refuse((<-p.received).(protocol.Change).ID)
+	assert.Equal(t, []api.Field{{Name: "Speed", Value: float(5)}}, fields())
+}
+
+func TestPlayPauseAndStop(t *testing.T) {
+	s, p := running(t)
+	for _, playing := range []bool{true, false, true} {
+		s.SetPlaying(playing)
+		assert.Equal(t, protocol.Play{Playing: playing}, <-p.received)
+		assert.Equal(t, playing, s.viewer.view().Playing)
+	}
+	require.NoError(t, s.Edit(s.speed(3)))
+	<-p.received
+	s.Stop()
+	assert.Equal(t, protocol.Play{}, <-p.received)
+	assert.False(t, s.viewer.view().Playing)
+	load := (<-p.received).(protocol.Load)
+	assert.Empty(t, load.State.Scripts, "scripts start over")
+	s.assertEdited(load.State.Document)
+}
+
+// assertEdited checks that a document is the editor's copy after speed(3).
+func (s *studio) assertEdited(doc scene.Document) {
+	s.t.Helper()
+	loaded, _, err := scene.FromDocument(doc)
+	require.NoError(s.t, err)
+	fields := loaded.Entity(s.id).Components[0].Data.(*scene.Script).Fields.Fields
+	assert.Equal(s.t, []api.Field{{Name: "Speed", Value: float(3)}}, fields)
+}
+
+func TestChangedCodeReplacesTheGame(t *testing.T) {
+	s, old := running(t)
+	s.Select(s.id)
+	s.SetPlaying(true)
+	s.launcher.edited <- struct{}{}
+	p := s.next(s.id, true)
+	assert.Equal(t, protocol.Begin{State: &saved.State, Window: &saved.Window}, p.begin)
+	assert.Len(t, s.viewer.view().Entities, 2, "the running state must not end up in the editor's scene")
+
+	_, err := old.conn.Receive()
+	assert.Error(t, err, "the old game still runs")
+	require.NoError(t, s.Edit(s.speed(3)))
+	assert.IsType(t, protocol.Change{}, <-p.received)
+}
+
+func TestAFailedReplacementKeepsTheOldGame(t *testing.T) {
+	s, p := running(t)
+	s.launcher.builds <- errors.New("main.go:3: syntax error")
+	s.launcher.edited <- struct{}{}
+	view := s.waitFor(t, "build error", func(v View) bool { return strings.Contains(v.Problem, "main.go:3") })
+	assert.Equal(t, Running, view.Phase)
+
+	s.refuse <- "bad scene"
+	s.launcher.edited <- struct{}{}
+	view = s.waitFor(t, "start error", func(v View) bool { return strings.Contains(v.Problem, "bad scene") && !v.Rebuilding })
+	assert.Equal(t, Running, view.Phase)
+	require.NoError(t, s.Edit(s.speed(3)))
+	assert.IsType(t, protocol.Change{}, <-p.received)
+
+	s.launcher.edited <- struct{}{}
+	s.next("", false)
+	assert.Empty(t, s.viewer.view().Problem)
+}
+
+func TestRunAgain(t *testing.T) {
+	s, p := running(t)
+	require.NoError(t, s.Edit(s.speed(3)))
+	s.SetPlaying(true)
+	p.quit <- errors.New("exit status 2")
+	assert.Contains(t, s.waitFor(t, "stopped", inPhase(Stopped)).Problem, "exit status 2")
+
+	s.Run()
+	p = s.next("", false)
+	assert.Empty(t, s.viewer.view().Problem)
+	assert.Nil(t, p.begin.Window)
+	s.assertEdited(p.begin.State.Document)
+}
+
+func TestChangedCodeRunsOnlyAGameThatFailed(t *testing.T) {
+	s, p := running(t)
+	p.quit <- nil
+	s.waitFor(t, "stopped", inPhase(Stopped))
+	s.launcher.edited <- struct{}{}
+	time.Sleep(20 * time.Millisecond)
+	assert.Equal(t, Stopped, s.viewer.view().Phase, "the user closed it")
+
+	s.Run()
+	s.next("", false).quit <- errors.New("exit status 2")
+	s.waitFor(t, "stopped", inPhase(Stopped))
+	s.launcher.edited <- struct{}{}
+	s.next("", false)
+}
+
+func TestScriptProblems(t *testing.T) {
+	s, p := running(t)
+	for _, problem := range []string{"mover.go:3", ""} {
+		require.NoError(t, p.conn.Send(protocol.Scripts{Problem: problem}))
+		s.waitFor(t, "problem", func(v View) bool { return v.Problem == problem })
 	}
 }
 
-func TestProblemsAreShown(t *testing.T) {
+func TestFirstGameFails(t *testing.T) {
 	hello := func(version int) func(context.Context, string) error {
 		return func(ctx context.Context, address string) error {
 			tcp, err := net.Dial("tcp", address)
 			if err != nil {
 				return err
 			}
+			defer tcp.Close()
 			if err := protocol.NewConn(tcp).Send(protocol.Hello{Version: version}); err != nil {
 				return err
 			}
 			if version == protocol.Version {
-				tcp.Close()
 				return errors.New("exit status 2")
 			}
 			<-ctx.Done()
 			return ctx.Err()
 		}
 	}
-	for problem, game := range map[string]fakeGame{
-		"mover.go:3":         {buildErr: errors.New("mover.go:3: syntax error")},
+	failed := make(chan error, 1)
+	failed <- errors.New("mover.go:3: syntax error")
+	for problem, launcher := range map[string]fakeGame{
+		"mover.go:3":         {builds: failed},
 		"build both":         {play: hello(protocol.Version + 1)},
-		"crashed":            {play: hello(protocol.Version)},
+		"exit status 2":      {play: hello(protocol.Version)},
 		"without connecting": {play: func(context.Context, string) error { return nil }},
 		"exit status 1":      {play: func(context.Context, string) error { return errors.New("exit status 1") }},
 	} {
 		v := &viewer{}
-		session := start(game, v.show)
+		session := start(launcher, v.show)
 		assert.Contains(t, v.waitFor(t, problem, inPhase(Stopped)).Problem, problem)
+		assert.Error(t, session.Edit(scene.Edit{}), "there is no scene yet")
 		session.Close()
 	}
 }

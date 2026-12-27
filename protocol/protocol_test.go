@@ -1,6 +1,7 @@
 package protocol
 
 import (
+	"image"
 	"net"
 	"testing"
 
@@ -25,13 +26,25 @@ func TestEveryMessageArrives(t *testing.T) {
 		{Name: "Off", Value: api.Value{Kind: api.KindBool}}, // gob leaves out zero values
 		{Name: "List", Value: api.Value{Kind: api.KindList, List: []api.Value{number}}},
 	}
+	state := scene.State{
+		Document: scene.Document{Format: 1},
+		Scripts:  []scene.ScriptState{{Entity: "a", Snapshot: api.Snapshot{Script: "Mover", Fields: fields, State: []byte{1}}}},
+	}
 	messages := []Message{
 		Hello{Version: Version},
 		Scene{Document: scene.Document{Format: 1, Entities: []scene.EntityData{{ID: "a", Name: "A", Transform: scene.NewTransform()}}}},
 		EntityState{ID: "a", Transform: scene.NewTransform(), Components: []ComponentState{{Type: "Script", Script: "Mover", Fields: fields}}},
 		Select{Entity: "a"},
 		Select{},
-		Change{Edit: scene.Edit{Entity: "a", Component: scene.TransformIndex, Field: "Rotation", Value: number}},
+		Ready{Problem: "no"},
+		Refused{ID: 3, Reason: "no"},
+		Scripts{},
+		Saved{State: state, Window: image.Pt(3, 4)},
+		Begin{},
+		Begin{State: &state, Window: &image.Point{X: 3}},
+		Load{State: state},
+		Save{},
+		Change{ID: 3, Edit: scene.Edit{Entity: "a", Component: scene.TransformIndex, Field: "Rotation", Value: number}},
 		Play{Playing: true},
 		Play{},
 	}
@@ -55,7 +68,7 @@ func TestReceiveHello(t *testing.T) {
 		return to.ReceiveHello()
 	}
 	assert.NoError(t, receive(Hello{Version: Version}))
-	assert.ErrorContains(t, receive(Hello{Version: Version + 1}), "version 2")
+	assert.ErrorContains(t, receive(Hello{Version: Version + 1}), "version 3")
 	assert.ErrorContains(t, receive(Play{}), "not Hello")
 }
 

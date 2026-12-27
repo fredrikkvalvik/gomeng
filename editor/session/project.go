@@ -1,0 +1,108 @@
+package session
+
+import (
+	"bytes"
+	"context"
+	"errors"
+	"fmt"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+
+	"github.com/fredrikkvalvik/gomeng/engine/filewatch"
+	"github.com/fredrikkvalvik/gomeng/protocol"
+)
+
+// launcher builds and starts a game. Tests have one without a process.
+type launcher interface {
+	// build compiles the code as it is now. Even if it fails, changed waits
+	// until the code differs from what this build began with. It returns false
+	// if its context ends first.
+	build(ctx context.Context) (changed func(context.Context) bool, err error)
+	// start runs the last build that worked until it ends or ctx is done, and
+	// tells it where the editor listens. The channel gives the result once.
+	start(ctx context.Context, address string) (<-chan error, error)
+	// clean removes what build made.
+	clean()
+}
+
+// project is a game's source directory.
+type project struct {
+	dir    string
+	output string // a temporary directory for binaries
+	builds int
+	binary string   // the last build that worked
+	code   []string // the directories with compiled code
+}
+
+func (p *project) build(ctx context.Context) (changed func(context.Context) bool, err error) {
+	changed = p.watch(ctx).Wait
+	if p.output == "" {
+		output, err := os.MkdirTemp("", "gomeng-editor-")
+		if err != nil {
+			return changed, fmt.Errorf("build the game: %w", err)
+		}
+		p.output = output
+	}
+	// The old binary may be running, so the new one gets a name of its own.
+	p.builds++
+	binary := filepath.Join(p.output, fmt.Sprintf("game-%d", p.builds))
+	cmd := exec.CommandContext(ctx, "go", "build", "-tags", "dev", "-o", binary, ".")
+	cmd.Dir = p.dir
+	if out, err := cmd.CombinedOutput(); err != nil {
+		if out = bytes.TrimSpace(out); len(out) > 0 {
+			err = errors.New(string(out)) // the compiler says more than the exit status
+		}
+		return changed, fmt.Errorf("the game does not build: %w", err)
+	}
+	if p.binary != "" {
+		os.Remove(p.binary) // a running one keeps working; if not, clean gets it
+	}
+	p.binary = binary
+	return changed, nil
+}
+
+// watch starts from what the compiled code looks like now. That is the code of the
+// game and of modules it replaces with a local copy, but not the scripts:
+// those the game reloads itself.
+func (p *project) watch(ctx context.Context) *filewatch.Watcher {
+	const local = `{{with .Module}}{{if or .Main .Replace}}{{$.Dir}}{{end}}{{end}}`
+	list := exec.CommandContext(ctx, "go", "list", "-e", "-deps", "-tags", "dev", "-f", local, ".")
+	list.Dir = p.dir
+	out, err := list.Output()
+	if err != nil || len(bytes.TrimSpace(out)) == 0 {
+		if p.code == nil {
+			p.code = []string{p.dir}
+		}
+		return filewatch.New(p.code...) // the build says what is wrong
+	}
+	// Packages from elsewhere give empty lines. The game itself comes last.
+	dirs := strings.FieldsFunc(string(out), func(r rune) bool { return r == '\n' })
+	p.code = nil
+	for _, dir := range dirs {
+		if dir != filepath.Join(dirs[len(dirs)-1], "scripts") {
+			p.code = append(p.code, dir)
+		}
+	}
+	return filewatch.New(p.code...)
+}
+
+func (p *project) start(ctx context.Context, address string) (<-chan error, error) {
+	cmd := exec.CommandContext(ctx, p.binary)
+	cmd.Dir = p.dir
+	cmd.Env = append(os.Environ(), protocol.AddressEnv+"="+address)
+	cmd.Stdout, cmd.Stderr = os.Stdout, os.Stderr
+	if err := cmd.Start(); err != nil {
+		return nil, fmt.Errorf("start the game: %w", err)
+	}
+	exited := make(chan error, 1)
+	go func() { exited <- cmd.Wait() }()
+	return exited, nil
+}
+
+func (p *project) clean() {
+	if p.output != "" {
+		os.RemoveAll(p.output)
+	}
+}

@@ -34,7 +34,12 @@ func Run(cfg Config) error {
 	}
 	ebiten.SetWindowTitle(cfg.Title)
 	ebiten.SetWindowSize(cfg.Width, cfg.Height)
-	return ebiten.RunGame(g)
+	var options ebiten.RunGameOptions
+	if at := g.editor.Window(); at != nil {
+		ebiten.SetWindowPosition(at.X, at.Y)
+		options.InitUnfocused = true // the user is working in another window
+	}
+	return ebiten.RunGameWithOptions(g, &options)
 }
 
 // game connects the engine to Ebitengine's loop.
@@ -52,24 +57,55 @@ func newGame(cfg Config) (*game, error) {
 	if err != nil {
 		return nil, err
 	}
-	for _, w := range warnings {
-		slog.Warn("scene content not used", "scene", cfg.Scene, "detail", w)
-	}
+	logUnused(warnings)
 	scripts, err := scripting.NewManager(".", cfg.Scripts)
 	if err != nil {
 		return nil, err
 	}
-	g := &game{width: cfg.Width, height: cfg.Height, scripts: scripts, scriptIDs: map[*scene.Component]int{}, scene: s, images: images{}}
-	for _, e := range s.Entities() {
-		if err := g.addEntity(e); err != nil {
-			return nil, fmt.Errorf("entity %s: %w", e, err)
-		}
+	g := &game{width: cfg.Width, height: cfg.Height, scripts: scripts, images: images{}}
+	if err := g.setScene(s, nil); err != nil {
+		return nil, err
 	}
 	return g, nil
 }
 
-// addEntity loads what an entity's components need.
-func (g *game) addEntity(e *scene.Entity) error {
+func logUnused(warnings []string) {
+	for _, w := range warnings {
+		slog.Warn("scene content not used", "detail", w)
+	}
+}
+
+// setScene replaces the running scene. Scripts that have a state continue from
+// it. If it fails, the old scene stays.
+func (g *game) setScene(s *scene.Scene, states []scene.ScriptState) error {
+	ids := map[*scene.Component]int{}
+	for _, e := range s.Entities() {
+		if err := g.addEntity(e, ids); err != nil {
+			g.removeScripts(ids)
+			return fmt.Errorf("entity %s: %w", e, err)
+		}
+	}
+	for _, state := range states {
+		if e := s.Entity(state.Entity); e != nil && state.Component >= 0 && state.Component < len(e.Components) {
+			if id, ok := ids[e.Components[state.Component]]; ok {
+				g.scripts.Restore(id, state.Snapshot)
+			}
+		}
+	}
+	g.removeScripts(g.scriptIDs)
+	g.scene, g.scriptIDs = s, ids
+	return nil
+}
+
+func (g *game) removeScripts(ids map[*scene.Component]int) {
+	for _, id := range ids {
+		g.scripts.Remove(id)
+	}
+}
+
+// addEntity loads what an entity's components need, and adds its scripts to
+// ids.
+func (g *game) addEntity(e *scene.Entity, ids map[*scene.Component]int) error {
 	for _, sprite := range scene.ComponentsOf[scene.Sprite](e) {
 		if err := g.images.load(sprite.Image); err != nil {
 			return err
@@ -84,7 +120,7 @@ func (g *game) addEntity(e *scene.Entity) error {
 		if err != nil {
 			return fmt.Errorf("attach script: %w", err)
 		}
-		g.scriptIDs[c] = id
+		ids[c] = id
 	}
 	return nil
 }

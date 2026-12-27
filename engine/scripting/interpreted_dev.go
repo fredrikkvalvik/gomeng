@@ -81,6 +81,8 @@ func (h *Interpreted) Names() ([]string, error) { return call1[[]string](h, "Nam
 
 func (h *Interpreted) Create(id int, name string) error { return h.call("Create", id, name) }
 
+func (h *Interpreted) Remove(id int) error { return h.call("Remove", id) }
+
 func (h *Interpreted) Start(id int, ctx api.Context) error { return h.call("Start", id, ctx) }
 
 func (h *Interpreted) Update(id int, ctx api.Context, dt float64) error {

@@ -2,13 +2,15 @@
 // with gob over a TCP connection on this machine.
 //
 // The editor listens and launches the game with its address in AddressEnv. The
-// game connects and sends Hello, then its Scene. After that, either side sends
-// its messages at any time.
+// game connects and sends Hello and Scene, and waits. The editor answers with
+// Begin, and the game with Ready, and then opens its window. After that, either
+// side sends its messages at any time.
 package protocol
 
 import (
 	"encoding/gob"
 	"fmt"
+	"image"
 	"net"
 	"sync"
 
@@ -17,7 +19,7 @@ import (
 )
 
 // Version changes whenever the messages do. Both sides must have the same one.
-const Version = 1
+const Version = 2
 
 // AddressEnv is the environment variable that tells a game where its editor
 // listens. A game without it runs on its own.
@@ -31,8 +33,12 @@ type (
 	// Hello is always the first message.
 	Hello struct{ Version int }
 
-	// Scene is the scene the game has loaded.
+	// Scene is the scene the game starts with if the editor has no other.
 	Scene struct{ Document scene.Document }
+
+	// Ready answers Begin and Load. If there is a problem, the scene the game
+	// had before is still there, or if it had none, the game ends.
+	Ready struct{ Problem string }
 
 	// EntityState is what the selected entity looks like right now. It is sent
 	// several times a second.
@@ -41,16 +47,48 @@ type (
 		Transform  scene.Transform
 		Components []ComponentState // in the order of the entity's components
 	}
+
+	// Refused means the game could not make a Change.
+	Refused struct {
+		ID     int
+		Reason string
+	}
+
+	// Scripts says what is wrong with the scripts now, or nothing. It is sent
+	// when that changes.
+	Scripts struct{ Problem string }
+
+	// Saved answers Save.
+	Saved struct {
+		Problem string // why there is no State
+		State   scene.State
+		Window  image.Point // its position on the screen
+	}
 )
 
 // Messages from the editor to the game.
 type (
+	// Begin lets the game open its window.
+	Begin struct {
+		State  *scene.State // what to start with; nil for the game's own scene
+		Window *image.Point // where a window was that this one replaces
+	}
+
+	// Load replaces the scene.
+	Load struct{ State scene.State }
+
+	// Save asks for the whole running state.
+	Save struct{}
+
 	// Select asks for EntityState messages about an entity. An empty ID stops
 	// them.
 	Select struct{ Entity string }
 
-	// Change makes an edit to the running game.
-	Change struct{ Edit scene.Edit }
+	// Change makes an edit to the running game. The ID is for Refused.
+	Change struct {
+		ID   int
+		Edit scene.Edit
+	}
 
 	// Play starts or pauses the scripts. A game starts paused.
 	Play struct{ Playing bool }
@@ -65,7 +103,14 @@ type ComponentState struct {
 
 func (Hello) message()       {}
 func (Scene) message()       {}
+func (Ready) message()       {}
 func (EntityState) message() {}
+func (Refused) message()     {}
+func (Scripts) message()     {}
+func (Saved) message()       {}
+func (Begin) message()       {}
+func (Load) message()        {}
+func (Save) message()        {}
 func (Select) message()      {}
 func (Change) message()      {}
 func (Play) message()        {}
@@ -74,7 +119,14 @@ func init() {
 	// Fixed names, so that Hello can be read even if the packages move.
 	gob.RegisterName("gomeng.Hello", Hello{})
 	gob.RegisterName("gomeng.Scene", Scene{})
+	gob.RegisterName("gomeng.Ready", Ready{})
 	gob.RegisterName("gomeng.EntityState", EntityState{})
+	gob.RegisterName("gomeng.Refused", Refused{})
+	gob.RegisterName("gomeng.Scripts", Scripts{})
+	gob.RegisterName("gomeng.Saved", Saved{})
+	gob.RegisterName("gomeng.Begin", Begin{})
+	gob.RegisterName("gomeng.Load", Load{})
+	gob.RegisterName("gomeng.Save", Save{})
 	gob.RegisterName("gomeng.Select", Select{})
 	gob.RegisterName("gomeng.Change", Change{})
 	gob.RegisterName("gomeng.Play", Play{})

@@ -3,15 +3,14 @@
 package scripting
 
 import (
+	"context"
 	"fmt"
-	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
-	"time"
-)
 
-const pollInterval = 100 * time.Millisecond
+	"github.com/fredrikkvalvik/gomeng/engine/filewatch"
+)
 
 // interpretedSource interprets the scripts directory of a game, and again
 // each time a file in it changes. Loading happens in the background, so the
@@ -40,12 +39,12 @@ func (s *interpretedSource) load() (Host, error) {
 	}
 	s.pkg = strings.TrimSpace(string(out))
 
-	seen := s.stamp()
+	files := filewatch.New(filepath.Join(s.dir, "scripts"))
 	host, err := s.interpret()
 	if err != nil {
 		return nil, err
 	}
-	go s.watch(seen)
+	go s.watch(files)
 	return host, nil
 }
 
@@ -61,19 +60,11 @@ func (s *interpretedSource) poll() (Host, error) {
 	}
 }
 
-// watch reloads after a change, once the files have been still for one
-// interval: editors often write a file several times per save.
-func (s *interpretedSource) watch(loaded string) {
-	previous := loaded
-	for {
-		time.Sleep(pollInterval)
-		now := s.stamp()
-		if now != loaded && now == previous {
-			host, err := s.interpret()
-			s.results <- loadResult{host, err}
-			loaded = now
-		}
-		previous = now
+// watch reloads after every change, for as long as the game runs.
+func (s *interpretedSource) watch(files *filewatch.Watcher) {
+	for files.Wait(context.Background()) {
+		host, err := s.interpret()
+		s.results <- loadResult{host, err}
 	}
 }
 
@@ -90,16 +81,4 @@ func (s *interpretedSource) interpret() (*Interpreted, error) {
 		return nil, fmt.Errorf("%s", strings.TrimSpace(string(out)))
 	}
 	return nil, err
-}
-
-// stamp changes whenever a script file is added, removed or written.
-func (s *interpretedSource) stamp() string {
-	files, _ := filepath.Glob(filepath.Join(s.dir, "scripts", "*.go"))
-	var b strings.Builder
-	for _, f := range files {
-		if info, err := os.Stat(f); err == nil {
-			fmt.Fprintln(&b, f, info.Size(), info.ModTime().UnixNano())
-		}
-	}
-	return b.String()
 }

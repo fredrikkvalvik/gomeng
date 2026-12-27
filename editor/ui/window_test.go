@@ -16,10 +16,14 @@ import (
 
 // recorder is a session that only remembers what the window asked for.
 type recorder struct {
-	selected string
-	playing  bool
-	edits    []scene.Edit
+	selected   string
+	playing    bool
+	edits      []scene.Edit
+	runs, stop int
 }
+
+func (r *recorder) Run()  { r.runs++ }
+func (r *recorder) Stop() { r.stop++ }
 
 func (r *recorder) Select(id string)           { r.selected = id }
 func (r *recorder) SetPlaying(playing bool)    { r.playing = playing }
@@ -136,6 +140,39 @@ func TestPlayButton(t *testing.T) {
 	assert.Equal(t, "Pause", s.widget("play").Text)
 	s.press("play")
 	assert.False(t, s.r.playing)
+}
+
+func TestStopAndRunButtons(t *testing.T) {
+	s := newScreen(t)
+	s.show(view(5))
+	s.press("run")
+	s.press("stop")
+	assert.Equal(t, 0, s.r.runs, "it runs already")
+	assert.Equal(t, 1, s.r.stop)
+
+	stopped := view(5)
+	stopped.Phase = session.Stopped
+	s.show(stopped)
+	s.press("stop")
+	s.press("run")
+	assert.Equal(t, 1, s.r.runs)
+	assert.Equal(t, 1, s.r.stop)
+}
+
+func TestProblemsGoAwayWhenSolved(t *testing.T) {
+	s := newScreen(t)
+	broken := view(5)
+	broken.Problem = "mover.go:3: syntax error"
+	s.show(broken)
+	s.typeOver(speed, "fast")
+	s.ui.KeyDown(fluidui.KeyEnter, false)
+	assert.Contains(t, s.m.problem.Get(), "Speed must be a number")
+	assert.Contains(t, s.m.problem.Get(), broken.Problem)
+	s.show(view(5))
+	assert.NotContains(t, s.m.problem.Get(), broken.Problem)
+	s.typeOver(speed, "3")
+	s.ui.KeyDown(fluidui.KeyEnter, false)
+	assert.Empty(t, s.m.problem.Get())
 }
 
 func TestAnEditCountsOnEnterOrWhenLeavingTheField(t *testing.T) {

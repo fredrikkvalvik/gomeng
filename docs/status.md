@@ -15,6 +15,13 @@
 - [ ] 7. Proof game
 - [ ] 8. Release builds
 
+## Owner's feedback to act on
+
+For milestone 5, unless the owner says sooner:
+
+- **The editor looks bad, with far too much air.** It should be compact, like other editors: small rows, tight spacing.
+- **Text fields do not behave like native ones.** Holding backspace ignores the key repeat speed set in the OS. Check the other habits too: repeat delay, word and line movement, selection, undo, Tab and Escape. Find out whether FluidUI can do this or needs a fix.
+
 ## Known problems and limits
 
 - An endless loop in a script hangs a release build. Only the interpreter can stop one.

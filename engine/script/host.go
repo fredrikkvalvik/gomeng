@@ -39,6 +39,12 @@ func (h *Host) Create(id int, name string) (err error) {
 	return nil
 }
 
+// Remove forgets a script.
+func (h *Host) Remove(id int) error {
+	delete(h.live, id)
+	return nil
+}
+
 // Start calls the script's Start method, if it has one.
 func (h *Host) Start(id int, ctx api.Context) (err error) {
 	defer catch(&err)

@@ -3,7 +3,9 @@
 package editorlink
 
 import (
+	"errors"
 	"fmt"
+	"image"
 	"log/slog"
 	"net"
 	"os"
@@ -15,8 +17,8 @@ import (
 // stateInterval is how often the editor hears about the selected entity.
 const stateInterval = 100 * time.Millisecond
 
-// Connect connects to the editor that launched the game. Without an editor, it
-// returns a link that always plays.
+// Connect connects to the editor that launched the game, and waits until the
+// editor lets it begin. Without an editor, it returns a link that always plays.
 func Connect(game Game) (Link, error) {
 	address := os.Getenv(protocol.AddressEnv)
 	if address == "" {
@@ -32,27 +34,49 @@ func Connect(game Game) (Link, error) {
 // editor is the link to a running editor.
 type editor struct {
 	game     Game
-	received chan protocol.Message     // closed when the connection is lost
-	states   chan protocol.EntityState // holds at most the newest one
+	window   *image.Point
+	received chan protocol.Message // closed when the connection is lost
+	outgoing chan protocol.Message
 	selected string
 	playing  bool
-	lastSent time.Time
+	lastSent time.Time // when the last EntityState was
+	problem  string    // the last one sent in Scripts
 }
 
 func newEditor(conn *protocol.Conn, game Game) (*editor, error) {
-	doc, err := game.Scene().Document()
-	if err != nil {
+	e := &editor{game: game, received: make(chan protocol.Message, 64), outgoing: make(chan protocol.Message, 64)}
+	if err := e.begin(conn); err != nil {
 		return nil, err
 	}
-	for _, m := range []protocol.Message{protocol.Hello{Version: protocol.Version}, protocol.Scene{Document: doc}} {
-		if err := conn.Send(m); err != nil {
-			return nil, err
-		}
-	}
-	e := &editor{game: game, received: make(chan protocol.Message, 64), states: make(chan protocol.EntityState, 1)}
 	go e.receive(conn)
 	go e.send(conn)
 	return e, nil
+}
+
+// begin does what the protocol asks for before the window opens.
+func (e *editor) begin(conn *protocol.Conn) error {
+	doc, err := e.game.Scene().Document()
+	if err != nil {
+		return err
+	}
+	for _, m := range []protocol.Message{protocol.Hello{Version: protocol.Version}, protocol.Scene{Document: doc}} {
+		if err := conn.Send(m); err != nil {
+			return err
+		}
+	}
+	m, err := conn.Receive()
+	if err != nil {
+		return err
+	}
+	begin, ok := m.(protocol.Begin)
+	if !ok {
+		return fmt.Errorf("the editor's first message is %T, not Begin", m)
+	}
+	e.window = begin.Window
+	if begin.State != nil {
+		err = e.game.Load(*begin.State)
+	}
+	return errors.Join(err, conn.Send(protocol.Ready{Problem: textOf(err)}))
 }
 
 func (e *editor) receive(conn *protocol.Conn) {
@@ -68,14 +92,17 @@ func (e *editor) receive(conn *protocol.Conn) {
 
 // send runs beside the game loop, so that a slow editor cannot hold it up.
 func (e *editor) send(conn *protocol.Conn) {
-	for state := range e.states {
-		if err := conn.Send(state); err != nil {
-			return // receive notices that the connection is lost
+	for m := range e.outgoing {
+		if err := conn.Send(m); err != nil {
+			conn.Close() // receive notices that the connection is lost
+			return
 		}
 	}
 }
 
 func (e *editor) Playing() bool { return e.playing }
+
+func (e *editor) Window() *image.Point { return e.window }
 
 func (e *editor) Update() error {
 	for {
@@ -84,11 +111,19 @@ func (e *editor) Update() error {
 			if !ok {
 				return ErrClosed
 			}
-			e.handle(m)
+			if err := e.handle(m); err != nil {
+				return err
+			}
 			continue
 		default:
 		}
 		break
+	}
+	if problem := e.game.ScriptProblem(); problem != e.problem {
+		if err := e.queue(protocol.Scripts{Problem: problem}); err != nil {
+			return err
+		}
+		e.problem = problem
 	}
 	if time.Since(e.lastSent) >= stateInterval {
 		e.sendState()
@@ -96,32 +131,54 @@ func (e *editor) Update() error {
 	return nil
 }
 
-func (e *editor) handle(m protocol.Message) {
+func (e *editor) handle(m protocol.Message) error {
 	switch m := m.(type) {
 	case protocol.Select:
 		e.selected = m.Entity
 		e.lastSent = time.Time{} // answer at once
 	case protocol.Change:
 		if err := e.game.Apply(m.Edit); err != nil {
-			slog.Warn("edit not made", "error", err)
+			return e.queue(protocol.Refused{ID: m.ID, Reason: err.Error()})
 		}
 	case protocol.Play:
 		e.playing = m.Playing
+	case protocol.Load:
+		e.lastSent = time.Time{}
+		return e.queue(protocol.Ready{Problem: textOf(e.game.Load(m.State))})
+	case protocol.Save:
+		state, err := e.game.Save()
+		return e.queue(protocol.Saved{Problem: textOf(err), State: state, Window: e.game.WindowPosition()})
 	default:
 		slog.Warn("message from the editor not understood", "type", fmt.Sprintf("%T", m))
 	}
+	return nil
 }
 
-// sendState queues the state of the selected entity. If the last one has not
-// been sent yet, it is left out: the next one is only a moment away.
+// queue sends a message that must arrive. An editor that has let this many
+// pile up no longer works.
+func (e *editor) queue(m protocol.Message) error {
+	select {
+	case e.outgoing <- m:
+		return nil
+	default:
+		return ErrClosed
+	}
+}
+
+// sendState sends the state of the selected entity. If older messages are
+// still waiting, it is left out: the next one is only a moment away.
 func (e *editor) sendState() {
 	entity := e.game.Scene().Entity(e.selected)
-	if entity == nil {
+	if entity == nil || len(e.outgoing) > 0 {
 		return
 	}
-	select {
-	case e.states <- protocol.StateOf(entity, e.game.ScriptFields):
-		e.lastSent = time.Now()
-	default:
+	e.outgoing <- protocol.StateOf(entity, e.game.ScriptFields)
+	e.lastSent = time.Now()
+}
+
+func textOf(err error) string {
+	if err == nil {
+		return ""
 	}
+	return err.Error()
 }

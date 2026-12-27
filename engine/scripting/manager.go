@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"strings"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 )
@@ -11,9 +12,11 @@ import (
 // Manager runs the scripts attached to entities and swaps in new versions
 // when they change. Use it from the game loop's goroutine only.
 type Manager struct {
-	source   source
-	host     Host
-	attached []*attachment
+	source        source
+	host          Host
+	attached      []*attachment // in the order they run
+	lastID        int
+	reloadProblem string // why the newest scripts are not in use
 }
 
 // attachment is one script on one entity.
@@ -21,7 +24,7 @@ type attachment struct {
 	id      int
 	ctx     api.Context
 	started bool
-	failed  bool         // skipped until the next reload
+	problem string       // why it is skipped until the next reload, if it is
 	last    api.Snapshot // what to restore from if the script is not running
 }
 
@@ -46,10 +49,10 @@ func NewManager(dir string, compiled Host) (*Manager, error) {
 }
 
 // Attach creates the named script for the entity behind ctx and sets its
-// fields. The script starts at the next Update. The ID it returns is for Fields
-// and SetField.
+// fields. The script starts at the next Update. The other methods know it by
+// the ID this returns.
 func (m *Manager) Attach(name string, fields []api.Field, ctx api.Context) (id int, err error) {
-	a := &attachment{id: len(m.attached) + 1, ctx: ctx, last: api.Snapshot{Script: name, Fields: fields}}
+	a := &attachment{id: m.lastID + 1, ctx: ctx, last: api.Snapshot{Script: name, Fields: fields}}
 	if err := m.host.Create(a.id, name); err != nil {
 		return 0, err
 	}
@@ -58,8 +61,22 @@ func (m *Manager) Attach(name string, fields []api.Field, ctx api.Context) (id i
 			slog.Warn("script field not set", "script", name, "error", err)
 		}
 	}
+	m.lastID = a.id
 	m.attached = append(m.attached, a)
 	return a.id, nil
+}
+
+// Remove takes a script off its entity.
+func (m *Manager) Remove(id int) {
+	for i, a := range m.attached {
+		if a.id == id {
+			m.attached = append(m.attached[:i], m.attached[i+1:]...)
+			break
+		}
+	}
+	if err := m.host.Remove(id); err != nil {
+		slog.Warn("script not removed", "error", err)
+	}
 }
 
 // Fields returns the exported fields of an attached script as they are now.
@@ -70,21 +87,55 @@ func (m *Manager) SetField(id int, name string, v api.Value) error {
 	return m.host.SetField(id, name, v)
 }
 
+// Save captures an attached script. It reports false for one that has not
+// started, because there is nothing to continue from.
+func (m *Manager) Save(id int) (snap api.Snapshot, started bool) {
+	a := m.find(id)
+	if a == nil || !a.started {
+		return snap, false
+	}
+	m.save(a)
+	return a.last, true
+}
+
+// Restore lets an attached script continue from a snapshot.
+func (m *Manager) Restore(id int, snap api.Snapshot) {
+	if a := m.find(id); a != nil {
+		a.started = true
+		a.last = snap
+		m.restore(m.host, a)
+	}
+}
+
+// Problem says what is wrong with the scripts now, or nothing.
+func (m *Manager) Problem() string {
+	var problems []string
+	if m.reloadProblem != "" {
+		problems = append(problems, m.reloadProblem)
+	}
+	for _, a := range m.attached {
+		if a.problem != "" {
+			problems = append(problems, a.problem)
+		}
+	}
+	return strings.Join(problems, "\n")
+}
+
 // Update runs every script once. A script that fails is reported and skipped
 // until the next reload.
 func (m *Manager) Update(dt float64) {
 	for _, a := range m.attached {
-		if !a.failed && !a.started {
+		if a.problem == "" && !a.started {
 			a.started = true
 			if err := m.host.Start(a.id, a.ctx); err != nil {
-				m.fail(a, "start", err)
+				a.fail("start", err)
 			}
 		}
-		if a.failed {
+		if a.problem != "" {
 			continue
 		}
 		if err := m.host.Update(a.id, a.ctx, dt); err != nil {
-			m.fail(a, "update", err)
+			a.fail("update", err)
 		}
 	}
 }
@@ -94,8 +145,10 @@ func (m *Manager) Update(dt float64) {
 func (m *Manager) Reload() {
 	switch next, err := m.source.poll(); {
 	case err != nil:
+		m.reloadProblem = err.Error()
 		slog.Error("scripts not reloaded, keeping the old ones", "error", err)
 	case next != nil:
+		m.reloadProblem = ""
 		m.swap(next)
 	}
 }
@@ -103,19 +156,8 @@ func (m *Manager) Reload() {
 // swap moves every script to the next host, with its fields and state.
 func (m *Manager) swap(next Host) {
 	for _, a := range m.attached {
-		if snap, err := m.host.Save(a.id); err == nil {
-			a.last = snap
-		} else {
-			slog.Warn("script not saved, using its last known state", "script", a.last.Script, "error", err)
-		}
-		warnings, err := next.Restore(a.id, a.last)
-		for _, w := range warnings {
-			slog.Warn("script changed", "detail", w)
-		}
-		a.failed = false
-		if err != nil {
-			m.fail(a, "restore", err)
-		}
+		m.save(a)
+		m.restore(next, a)
 	}
 	if old, ok := m.host.(io.Closer); ok {
 		old.Close()
@@ -124,7 +166,36 @@ func (m *Manager) swap(next Host) {
 	slog.Info("scripts reloaded")
 }
 
-func (m *Manager) fail(a *attachment, during string, err error) {
-	a.failed = true
+func (m *Manager) save(a *attachment) {
+	if snap, err := m.host.Save(a.id); err == nil {
+		a.last = snap
+	} else {
+		slog.Warn("script not saved, using its last known state", "script", a.last.Script, "error", err)
+	}
+}
+
+// restore makes the script again in host, from its last snapshot.
+func (m *Manager) restore(host Host, a *attachment) {
+	warnings, err := host.Restore(a.id, a.last)
+	for _, w := range warnings {
+		slog.Warn("script changed", "detail", w)
+	}
+	a.problem = ""
+	if err != nil {
+		a.fail("restore", err)
+	}
+}
+
+func (m *Manager) find(id int) *attachment {
+	for _, a := range m.attached {
+		if a.id == id {
+			return a
+		}
+	}
+	return nil
+}
+
+func (a *attachment) fail(during string, err error) {
+	a.problem = fmt.Sprintf("script %s stopped during %s: %v", a.last.Script, during, err)
 	slog.Error("script failed", "script", a.last.Script, "during", during, "error", err)
 }

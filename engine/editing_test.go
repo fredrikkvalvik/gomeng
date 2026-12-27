@@ -54,3 +54,59 @@ func TestApplyRefusesAMissingImage(t *testing.T) {
 	}
 	t.Fatal("the mover example has no sprite")
 }
+
+func TestLoadContinuesFromSavedState(t *testing.T) {
+	g, e := newMover(t)
+	for range 10 {
+		g.scripts.Update(0.1)
+	}
+	saved, err := g.Save()
+	require.NoError(t, err)
+	require.Len(t, saved.Scripts, 1)
+	at := e.Transform.Position
+
+	g.scripts.Update(0.1)
+	next := e.Transform.Position
+	require.NotEqual(t, at, next)
+
+	require.NoError(t, g.Load(saved))
+	loaded := g.scene.Entity(e.ID())
+	require.NotSame(t, e, loaded)
+	assert.Equal(t, at, loaded.Transform.Position)
+	g.scripts.Update(0.1)
+	assert.Equal(t, next, loaded.Transform.Position, "the script did not continue where it was")
+	assert.Equal(t, next, e.Transform.Position, "the old scene's script still runs")
+}
+
+func TestLoadWithoutStateStartsOver(t *testing.T) {
+	g, e := newMover(t)
+	start := e.Transform.Position
+	doc, err := g.scene.Document()
+	require.NoError(t, err)
+	g.scripts.Update(0.1)
+	first := e.Transform.Position
+	g.scripts.Update(0.1)
+
+	require.NoError(t, g.Load(scene.State{Document: doc}))
+	loaded := g.scene.Entity(e.ID())
+	assert.Equal(t, start, loaded.Transform.Position)
+	saved, err := g.Save()
+	require.NoError(t, err)
+	assert.Empty(t, saved.Scripts, "no script has started")
+	g.scripts.Update(0.1)
+	assert.Equal(t, first, loaded.Transform.Position)
+}
+
+func TestLoadThatFailsKeepsTheOldScene(t *testing.T) {
+	g, e := newMover(t)
+	doc, err := g.scene.Document()
+	require.NoError(t, err)
+	doc.Entities = append(doc.Entities, scene.EntityData{ID: "bad", Name: "Bad", Transform: scene.NewTransform(), Components: []scene.ComponentData{
+		{Type: "Sprite", Fields: []api.Field{{Name: "Image", Value: api.Value{Kind: api.KindString, String: "missing.png"}}}},
+	}})
+	assert.Error(t, g.Load(scene.State{Document: doc}))
+	assert.Same(t, e, g.scene.Entity(e.ID()))
+	before := e.Transform.Position
+	g.scripts.Update(0.1)
+	assert.NotEqual(t, before, e.Transform.Position, "the old scripts must still run")
+}

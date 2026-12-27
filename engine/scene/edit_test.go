@@ -17,7 +17,8 @@ func TestApply(t *testing.T) {
 	unregistered := &Component{Type: "Glow"}
 	e.Components = []*Component{{Type: "Script", Data: script}, sprite, unregistered}
 	apply := func(component int, field string, v any) error {
-		return s.Apply(Edit{Entity: e.ID(), Component: component, Field: field, Value: valueOf(t, v)})
+		_, err := s.Apply(Edit{Entity: e.ID(), Component: component, Field: field, Value: valueOf(t, v)})
+		return err
 	}
 
 	require.NoError(t, apply(TransformIndex, "Position", api.Vec2{X: 1, Y: 2}))
@@ -46,7 +47,33 @@ func TestApplyRejectsBadEdits(t *testing.T) {
 		"field":     {Entity: e.ID(), Component: TransformIndex, Field: "Missing", Value: number},
 		"value":     {Entity: e.ID(), Component: TransformIndex, Field: "Position", Value: number},
 	} {
-		assert.Error(t, s.Apply(edit), name)
+		_, err := s.Apply(edit)
+		assert.Error(t, err, name)
 	}
 	assert.Equal(t, NewTransform(), e.Transform)
+}
+
+func TestApplyReturnsTheUndo(t *testing.T) {
+	s := New()
+	e := s.Add("a")
+	e.Components = []*Component{{Type: "Script", Data: &Script{Name: "Mover"}}, {Type: "Sprite", Data: &Sprite{Image: "a.png"}}}
+	before, err := s.Document()
+	require.NoError(t, err)
+	for _, edit := range []Edit{
+		{Component: TransformIndex, Field: "Position", Value: valueOf(t, api.Vec2{X: 1})},
+		{Component: 0, Field: "Speed", Value: valueOf(t, 2.0)},
+		{Component: 1, Field: "Image", Value: valueOf(t, "b.png")},
+	} {
+		edit.Entity = e.ID()
+		undo, err := s.Apply(edit)
+		require.NoError(t, err)
+		redo, err := s.Apply(undo)
+		require.NoError(t, err)
+		assert.Equal(t, edit, redo)
+	}
+	after, err := s.Document()
+	require.NoError(t, err)
+	assert.Equal(t, before.Entities[0].Transform, after.Entities[0].Transform)
+	assert.Empty(t, e.Components[0].Data.(*Script).Fields.Fields)
+	assert.Equal(t, "a.png", e.Components[1].Data.(*Sprite).Image)
 }

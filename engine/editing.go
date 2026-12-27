@@ -2,6 +2,9 @@ package engine
 
 import (
 	"fmt"
+	"image"
+
+	"github.com/hajimehoshi/ebiten/v2"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
@@ -28,8 +31,45 @@ func (g *game) Apply(edit scene.Edit) error {
 			}
 		}
 	}
-	return g.scene.Apply(edit)
+	_, err := g.scene.Apply(edit)
+	return err
 }
+
+// Load replaces the running scene. If it fails, the old one stays.
+func (g *game) Load(state scene.State) error {
+	s, warnings, err := scene.FromDocument(state.Document)
+	if err != nil {
+		return err
+	}
+	logUnused(warnings)
+	return g.setScene(s, state.Scripts)
+}
+
+// Save returns the running scene and its scripts, so that Load can continue
+// from there.
+func (g *game) Save() (state scene.State, err error) {
+	if state.Document, err = g.scene.Document(); err != nil {
+		return state, err
+	}
+	for _, e := range g.scene.Entities() {
+		for i, c := range e.Components {
+			id, ok := g.scriptIDs[c]
+			if !ok {
+				continue
+			}
+			if snap, started := g.scripts.Save(id); started {
+				state.Scripts = append(state.Scripts, scene.ScriptState{Entity: e.ID(), Component: i, Snapshot: snap})
+			}
+		}
+	}
+	return state, nil
+}
+
+// ScriptProblem says what is wrong with the scripts now, or nothing.
+func (g *game) ScriptProblem() string { return g.scripts.Problem() }
+
+// WindowPosition is where the game's window is on the screen.
+func (g *game) WindowPosition() image.Point { return image.Pt(ebiten.WindowPosition()) }
 
 // ScriptFields returns the fields of a running script as they are now.
 func (g *game) ScriptFields(c *scene.Component) ([]api.Field, error) {

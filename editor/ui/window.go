@@ -33,6 +33,8 @@ func Run(dir string) error {
 func content(m *model) fluidui.Element {
 	toolbar := fluidui.FlexRow(
 		fluidui.Button("Play").ID("play").BindText(m.playLabel).BindEnabled(m.running).OnClick(m.togglePlaying),
+		fluidui.Button("Stop").ID("stop").Variant(fluidui.Outline).BindEnabled(m.running).OnClick(m.stop),
+		fluidui.Button("Run").ID("run").BindVisible(m.stopped).OnClick(m.run),
 		fluidui.Text("").ID("status").BindText(m.status).Muted(),
 	).Gap(12).NoShrink()
 	problem := fluidui.Text("").ID("problem").BindText(m.problem).BindVisible(m.hasProblem).Tone(fluidui.ToneDestructive).NoShrink()

@@ -1,0 +1,110 @@
+package session
+
+import (
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/fredrikkvalvik/gomeng/engine/scene"
+)
+
+// copyMover makes a copy of the example that is a module of its own, as real
+// games are. It returns its directory and what changes a file in it.
+func copyMover(t *testing.T) (dir string, edit func(file, old, new string)) {
+	t.Helper()
+	root, err := filepath.Abs("../..")
+	require.NoError(t, err)
+	dir = t.TempDir()
+	require.NoError(t, os.CopyFS(dir, os.DirFS(filepath.Join(root, "examples", "mover"))))
+	edit = func(file, old, new string) {
+		t.Helper()
+		path := filepath.Join(dir, file)
+		text, err := os.ReadFile(path)
+		require.NoError(t, err)
+		require.Contains(t, string(text), old)
+		require.NoError(t, os.WriteFile(path, []byte(strings.Replace(string(text), old, new, 1)), 0o644))
+	}
+	edit("main.go", "github.com/fredrikkvalvik/gomeng/examples/mover/scripts", "mover/scripts")
+	sums, err := os.ReadFile(filepath.Join(root, "go.sum"))
+	require.NoError(t, err)
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "go.sum"), sums, 0o644))
+	module := "module mover\n\ngo 1.27\n\nrequire github.com/fredrikkvalvik/gomeng v0.0.0\n\nreplace github.com/fredrikkvalvik/gomeng => " + root + "\n"
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "go.mod"), []byte(module), 0o644))
+	tidy := exec.Command("go", "mod", "tidy")
+	tidy.Dir = dir
+	out, err := tidy.CombinedOutput()
+	require.NoError(t, err, "go mod tidy: %s", out)
+	return dir, edit
+}
+
+// This builds a real game, changes its code while it plays, and opens its
+// window for a few seconds.
+func TestTheRealGame(t *testing.T) {
+	if testing.Short() {
+		t.Skip("slow")
+	}
+	dir, edit := copyMover(t)
+	v := &viewer{}
+	session := Start(dir, v.show)
+	defer session.Close()
+	wait := func(what string, done func(View) bool) View {
+		t.Helper()
+		return v.waitAtMost(t, 30*time.Second, what, done)
+	}
+	view := wait("running", func(v View) bool { return v.Phase == Running || v.Phase == Stopped })
+	require.Empty(t, view.Problem)
+	require.Equal(t, Running, view.Phase)
+	id := view.Entities[0].ID
+	session.Select(id)
+	start := v.view().Selected.Transform.Position
+
+	// A slow script on a small circle, so that starting over would show.
+	for field, number := range map[string]float64{"Speed": 0.01, "Radius": 50} {
+		require.NoError(t, session.Edit(scene.Edit{Entity: id, Component: moverIndex(t, v), Field: field, Value: float(number)}))
+	}
+	session.SetPlaying(true)
+	moved := wait("moved", func(v View) bool { return v.Selected.Transform.Position.Y > start.Y })
+	before := moved.Selected.Transform.Position
+
+	// Broken compiled code leaves the game alone.
+	edit("main.go", "func main() {", "func main() { broken")
+	view = wait("build error", func(v View) bool { return strings.Contains(v.Problem, "main.go") })
+	assert.Equal(t, Running, view.Phase)
+
+	// Fixed code replaces it, and the script goes on around the same centre.
+	edit("main.go", "func main() { broken", "func main() {")
+	wait("rebuilding", func(v View) bool { return v.Rebuilding })
+	view = wait("replaced", func(v View) bool { return !v.Rebuilding })
+	require.Empty(t, view.Problem)
+	assert.True(t, view.Playing)
+	after := wait("moving on", func(v View) bool { return v.Selected.Transform.Position.Y > before.Y }).Selected.Transform.Position
+	assert.InDelta(t, start.X+50, after.X, 1, "the script lost its state")
+
+	// Stop brings the scene back.
+	session.Stop()
+	wait("stopped", func(v View) bool { return v.Selected.Transform.Position == start })
+
+	// The game reports broken scripts, and that they are fixed.
+	edit("scripts/mover.go", "func (m *Mover) Start(", "func (m *Mover) Start(broken")
+	wait("script error", func(v View) bool { return strings.Contains(v.Problem, "mover.go") })
+	edit("scripts/mover.go", "func (m *Mover) Start(broken", "func (m *Mover) Start(")
+	wait("scripts fixed", func(v View) bool { return v.Problem == "" })
+}
+
+// moverIndex finds the script among the selected entity's components.
+func moverIndex(t *testing.T, v *viewer) int {
+	t.Helper()
+	for i, c := range v.view().Selected.Components {
+		if c.Script == "Mover" {
+			return i
+		}
+	}
+	require.Fail(t, "the mover example has no script")
+	return -1
+}

@@ -2,6 +2,7 @@ package ui
 
 import (
 	"fmt"
+	"strings"
 	"sync"
 
 	"github.com/wailsapp/wails/v3/pkg/fluidui"
@@ -14,6 +15,8 @@ import (
 
 // controls is what the window does to a session.
 type controls interface {
+	Run()
+	Stop()
 	Select(id string)
 	SetPlaying(playing bool)
 	Edit(edit scene.Edit) error
@@ -25,9 +28,12 @@ type model struct {
 	session controls
 
 	status     *fluidui.Property[string]
-	problem    *fluidui.Property[string]
+	mistake    *fluidui.Property[string] // what is wrong with what the user typed
+	trouble    *fluidui.Property[string] // what is wrong with the game
+	problem    fluidui.Ref[string]       // both of them
 	hasProblem fluidui.Ref[bool]
 	running    *fluidui.Property[bool]
+	stopped    *fluidui.Property[bool]
 	playing    *fluidui.Property[bool]
 	playLabel  fluidui.Ref[string]
 	entities   *fluidui.Property[[]session.Entity]
@@ -41,14 +47,19 @@ type model struct {
 func newModel() *model {
 	m := &model{
 		status:   fluidui.NewProperty(""),
-		problem:  fluidui.NewProperty(""),
+		mistake:  fluidui.NewProperty(""),
+		trouble:  fluidui.NewProperty(""),
 		running:  fluidui.NewProperty(false),
+		stopped:  fluidui.NewProperty(false),
 		playing:  fluidui.NewProperty(false),
 		entities: fluidui.NewProperty([]session.Entity(nil)),
 		selected: fluidui.NewProperty(""),
 		rows:     fluidui.NewProperty([]row(nil)),
 		fields:   map[string]*field{},
 	}
+	m.problem = fluidui.Computed2(m.mistake, m.trouble, func(mistake, trouble string) string {
+		return strings.TrimSpace(mistake + "\n" + trouble)
+	})
 	m.hasProblem = fluidui.Computed(m.problem, func(p string) bool { return p != "" })
 	m.playLabel = fluidui.Computed(m.playing, func(playing bool) string {
 		if playing {
@@ -65,15 +76,18 @@ func (m *model) connect(c controls) {
 	m.selected.Watch(c.Select)
 }
 
+func (m *model) run() { m.session.Run() }
+
+func (m *model) stop() { m.session.Stop() }
+
 func (m *model) togglePlaying() { m.session.SetPlaying(!m.playing.Get()) }
 
 // show takes over a new view of the session.
 func (m *model) show(v session.View) {
 	m.status.Set(statusOf(v))
-	if v.Problem != "" {
-		m.problem.Set(v.Problem)
-	}
+	m.trouble.Set(v.Problem)
 	m.running.Set(v.Phase == session.Running)
+	m.stopped.Set(v.Phase == session.Stopped)
 	m.playing.Set(v.Playing)
 	m.entities.Set(v.Entities)
 	m.rows.Set(m.showEntity(v.Selected))
@@ -81,6 +95,10 @@ func (m *model) show(v session.View) {
 
 func statusOf(v session.View) string {
 	switch {
+	case v.Rebuilding && v.Playing:
+		return "Playing, building the new version…"
+	case v.Rebuilding:
+		return "Paused, building the new version…"
 	case v.Phase == session.Building:
 		return "Building the game…"
 	case v.Phase == session.Starting:
@@ -150,8 +168,8 @@ func (m *model) edit(edit scene.Edit) error {
 // report shows an error, or clears the last one.
 func (m *model) report(err error) {
 	if err != nil {
-		m.problem.Set(err.Error())
+		m.mistake.Set(err.Error())
 		return
 	}
-	m.problem.Set("")
+	m.mistake.Set("")
 }

@@ -9,6 +9,7 @@ import "github.com/fredrikkvalvik/gomeng/engine/api"
 type Host interface {
 	Names() ([]string, error)
 	Create(id int, name string) error
+	Remove(id int) error
 	Start(id int, ctx api.Context) error
 	Update(id int, ctx api.Context, dt float64) error
 	Fields(id int) ([]api.Field, error)
