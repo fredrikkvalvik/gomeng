@@ -22,7 +22,7 @@
 
 ## Outcome
 
-Built 2026-12-27, waiting for the owner's review.
+Built 2026-12-27. The owner changed the direction of the rotation while the game ran: "works like a charm!"
 
 - The new game starts beside the old one and waits. Only when it is ready does it get the state and open its window, so a new version that crashes on start does not cost the running game.
 - Tested with real input events against a copy of the game: replaced while playing, broken and fixed, a refused edit, Stop, a killed game and Run. Replacing took about 3 s.

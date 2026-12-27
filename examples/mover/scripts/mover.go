@@ -7,7 +7,7 @@ import (
 )
 
 func init() {
-	script.Register(func() script.Script { return &Mover{Speed: 1, Radius: 180} })
+	script.Register(func() script.Script { return &Mover{Speed: 3, Radius: 50} })
 }
 
 // Mover flies its entity in a circle around the place it started.
@@ -28,7 +28,7 @@ func (m *Mover) ScriptName() string { return "Mover" }
 func (m *Mover) Start(ctx script.Context) { m.state.Center = ctx.Position() }
 
 func (m *Mover) Update(ctx script.Context, dt float64) {
-	m.state.Angle += m.Speed * dt
+	m.state.Angle -= m.Speed * dt
 	ctx.SetPosition(script.Vec2{
 		X: m.state.Center.X + math.Cos(m.state.Angle)*m.Radius,
 		Y: m.state.Center.Y + math.Sin(m.state.Angle)*m.Radius,

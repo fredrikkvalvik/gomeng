@@ -1,15 +1,15 @@
 # Status
 
-**Now:** milestone 4 (full change loop) is built and waits for the owner to test it. See [plan 005](plans/005-full-change-loop.md).
+**Now:** milestone 4 is done. Milestone 5 (usable editor) needs a plan.
 
-**Next:** milestone 5 (usable editor). It needs a plan first.
+**Next:** milestone 5. It needs a plan first.
 
 ## Milestones
 
 - [x] 1. Script spike
 - [x] 2. Scene core
 - [x] 3. Editor spike
-- [ ] 4. Full change loop
+- [x] 4. Full change loop
 - [ ] 5. Usable editor
 - [ ] 6. Genre features
 - [ ] 7. Proof game
