@@ -52,6 +52,7 @@ func TestCardsExample(t *testing.T) {
 	t.Chdir("../examples/cards")
 	g, err := newGame(Config{Width: 320, Height: 180, PixelArt: true, Scripts: cards.Host(), Scene: "scenes/menu.toml", Global: "scenes/global.toml"})
 	require.NoError(t, err)
+	g.saves = &saves{dir: t.TempDir(), values: map[string]api.Value{}}
 	h := &hand{t: t, g: g}
 	on := func(e *scene.Entity) api.Vec2 {
 		require.NotNil(t, e)
@@ -85,6 +86,9 @@ func TestCardsExample(t *testing.T) {
 	}
 
 	h.moves(5, 5)
+	click(named(g, "Continue"))
+	assert.NotNil(t, named(g, "Continue"), "there is no saved game")
+	assert.False(t, shown("Best"))
 	assert.Less(t, on(named(g, "Play")).Y, on(named(g, "How to play")).Y)
 	click(named(g, "How to play"))
 	assert.True(t, shown("Help"))
@@ -161,8 +165,71 @@ func TestCardsExample(t *testing.T) {
 	wait()
 	assert.Zero(t, card("Moat").Transform.Position.Y)
 	click(named(g, "Menu"))
+	goblin, field := named(g, "Goblin"), named(g, "Field")
+	require.NotNil(t, goblin)
+	id, at := goblin.ID(), goblin.Transform.Position
 	click(named(g, "Main menu"))
-	assert.NotNil(t, named(g, "How to play"))
+	h.moves(5, 5)
+	assert.Nil(t, g.Entity(id))
+	assert.Equal(t, "Most turns: 1", words(named(g, "Best")))
+	assert.True(t, shown("Best"))
+
+	click(named(g, "Continue"))
+	h.moves(5, 80)
+	require.NotNil(t, g.Entity(id), "it is the same game")
+	assert.InDelta(t, at.X, g.Entity(id).Transform.Position.X, 5)
+	label, _ = scriptEntity{g.Entity(field.ID()), g}.Child("Name")
+	assert.Equal(t, "Cannon", label.Text())
+	assert.NotNil(t, card("Moat"))
+	assert.False(t, shown("Pause menu"))
+	wait()
+	assert.Greater(t, g.Entity(id).Transform.Position.X, at.X+10, "it walks on")
+	assert.Empty(t, g.ScriptProblem())
+	assert.Empty(t, logs.String())
+}
+
+// Goblins walk around the cards, so the last way cannot be closed.
+func TestCardsKeepTheRoadOpen(t *testing.T) {
+	skipIfShort(t)
+	logs := logged(t)
+	t.Chdir("../examples/cards")
+	g, err := newGame(Config{Width: 320, Height: 180, PixelArt: true, Scripts: cards.Host(), Scene: "scenes/main.toml", Global: "scenes/global.toml"})
+	require.NoError(t, err)
+	g.saves = &saves{dir: t.TempDir(), values: map[string]api.Value{}}
+	field := g.find(func(e *scene.Entity) bool { return e.Name == "Field" })
+	tiles, ok := scriptEntity{named(g, "Map"), g}.Map()
+	require.True(t, ok)
+	gap := tiles.CellAt(field.Transform.Position)
+	_, rows := tiles.Size()
+	for y := range rows {
+		if y != gap.Y && y != gap.Y-1 {
+			tiles.SetTile(api.Cell{X: gap.X, Y: y}, 6)
+		}
+	}
+	h := &hand{t: t, g: g}
+	play := func(name string) *scene.Entity {
+		for range 60 {
+			g.step(1. / 60)
+		}
+		card := g.find(func(e *scene.Entity) bool {
+			label, ok := scriptEntity{e, g}.Child("Name")
+			return e.Name == "Card" && ok && label.Text() == name
+		})
+		require.NotNil(t, card)
+		from := g.View(card).Mul(card.World()).Apply(api.Vec2{})
+		to := g.View(field).Mul(field.World()).Apply(api.Vec2{})
+		h.moves(from.X, from.Y)
+		h.presses(from.X, from.Y)
+		h.moves(to.X, to.Y)
+		h.releases(to.X, to.Y)
+		for range 3 {
+			g.step(1. / 60)
+		}
+		return g.Entity(card.ID())
+	}
+	assert.NotNil(t, play("Cannon"), "it would close the only way")
+	tiles.SetTile(api.Cell{X: gap.X, Y: 2}, 1)
+	assert.Nil(t, play("Cannon"))
 	assert.Empty(t, g.ScriptProblem())
 	assert.Empty(t, logs.String())
 }

@@ -11,6 +11,7 @@ import (
 
 func main() {
 	err := engine.Run(engine.Config{
+		ID:       "gomeng-cards",
 		Title:    "Cards",
 		Width:    320,
 		Height:   180,

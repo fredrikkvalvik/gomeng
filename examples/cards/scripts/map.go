@@ -3,14 +3,11 @@ package scripts
 import "github.com/fredrikkvalvik/gomeng/engine/script"
 
 func init() {
-	script.Register(func() script.Script { return &Map{Width: 640, Height: 360} })
+	script.Register(func() script.Script { return &Map{} })
 }
 
 // Map moves the camera when the user drags it.
-type Map struct {
-	Width  float64 // pixels
-	Height float64
-}
+type Map struct{}
 
 func (m *Map) ScriptName() string { return "Map" }
 
@@ -21,12 +18,16 @@ func (m *Map) Update(ctx script.Context, dt float64) {}
 // Pan moves the camera the other way, so that the map stays under the pointer.
 func (m *Map) Pan(ctx script.Context, dragged script.Dragged) {
 	camera, ok := ctx.Find("Camera")
-	if !ok {
+	tiles, there := ctx.Map()
+	if !ok || !there {
 		return
 	}
+	columns, rows := tiles.Size()
+	first, beyond := tiles.Center(script.Cell{}), tiles.Center(script.Cell{X: columns, Y: rows})
+	width, height := beyond.X-first.X, beyond.Y-first.Y
 	at := camera.Position()
 	camera.SetPosition(script.Vec2{
-		X: min(max(at.X-dragged.Move.X, 160), m.Width-160), // half a screen from the edge
-		Y: min(max(at.Y-dragged.Move.Y, 90), m.Height-90),
+		X: min(max(at.X-dragged.Move.X, 160), width-160), // half a screen from the edge
+		Y: min(max(at.Y-dragged.Move.Y, 90), height-90),
 	})
 }

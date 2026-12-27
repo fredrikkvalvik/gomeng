@@ -1,5 +1,7 @@
 package scripts
 
+import "github.com/fredrikkvalvik/gomeng/engine/script"
+
 // Dealt tells a new card what it is.
 type Dealt struct {
 	Name string
@@ -35,3 +37,29 @@ type PauseAsked struct{}
 
 // HelpAsked is announced when the player wants to know how to play.
 type HelpAsked struct{}
+
+// BuildAsked is announced when a card can be paid for, to ask if there is room.
+type BuildAsked struct{ Card PlayAsked }
+
+// Built is announced when the card is on its field.
+type Built struct{ Card PlayAsked }
+
+// RoadChanged is announced when the way may have changed.
+type RoadChanged struct{}
+
+// WayAsked is announced by a goblin that does not know where to go.
+type WayAsked struct {
+	Goblin string // an ID
+	From   script.Vec2
+}
+
+// WayFound is the answer: the places to go to, one after the other.
+type WayFound struct{ Way []script.Vec2 }
+
+// The rest are for a script itself, when something it waits for is due.
+
+// GoblinDue is when the next goblin comes.
+type GoblinDue struct{}
+
+// SaveDue is when the game is to be saved.
+type SaveDue struct{}

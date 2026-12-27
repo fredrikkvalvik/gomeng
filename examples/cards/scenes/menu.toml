@@ -60,6 +60,33 @@ font = ""
 width = 0.0
 
 [[entity]]
+id = "cnt6r2"
+name = "Continue"
+parent = "mnu6r2"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Button"
+size = [80.0, 16.0]
+image = ""
+pointed = ""
+held = ""
+off = ""
+edge = 0
+color = ""
+border = ""
+disabled = false
+
+[[entity.component]]
+type = "Text"
+text = "Continue"
+size = 0.0
+color = ""
+align = "center"
+font = ""
+width = 0.0
+
+[[entity]]
 id = "ply6r2"
 name = "Play"
 parent = "mnu6r2"
@@ -109,6 +136,22 @@ type = "Text"
 text = "How to play"
 size = 0.0
 color = ""
+align = "center"
+font = ""
+width = 0.0
+
+[[entity]]
+id = "bst6r2"
+name = "Best"
+parent = "mnu6r2"
+position = [0.0, 0.0]
+hidden = true
+
+[[entity.component]]
+type = "Text"
+text = "Most turns: 0"
+size = 0.0
+color = "#8b9bb4"
 align = "center"
 font = ""
 width = 0.0

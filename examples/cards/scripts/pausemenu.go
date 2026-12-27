@@ -29,6 +29,9 @@ func (p *PauseMenu) Press(ctx script.Context, pressed script.Pressed) {
 		ctx.SetSpeed(1)
 		ctx.SetHidden(true)
 	case "Main menu":
+		ctx.SetSpeed(1) // or the saved game would begin with a pause
+		ctx.SetHidden(true)
+		ctx.SaveGame(savedRun)
 		ctx.SwitchScene("menu")
 	}
 }
