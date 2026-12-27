@@ -2,7 +2,9 @@
 
 **Now:** milestone 7. The four proof games are built and merged, and wait for the owner to play them, see [plan 015](plans/015-proof-games.md). [Plan 016](plans/016-units-groups-and-packages.md) builds the first part of [what they were missing](plans/015-findings/README.md): units, input before updates, groups, tests in a game's own folder, and the package `collision`. It is built and waits for the owner's review.
 
-**Next:** the rest of that list, such as keys for menus and a bar that fills. Then milestone 8.
+**Now building:** [plan 017](plans/017-menus-with-the-keyboard.md), menus with the keyboard.
+
+**Next:** plan 018, with the size of panels, what the camera shows, and other small gaps. Then milestone 8.
 
 Milestone 6, genre features, had five parts with a plan each:
 

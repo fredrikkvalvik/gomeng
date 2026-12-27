@@ -83,6 +83,8 @@ Choices made after [the brief](brief.md). Where they differ, this file wins.
 | Sizes in components, and what is fixed to the screen, stay in pixels. | They belong to the images and the screen. Only places in the world are game logic. |
 | `Find` is for one entity and warns if there are several; `Group` is for many. There is no search for all with a name. | A name says which one, a group says what kind. A script should not depend on what things are called. |
 | The tests of a game are in its own folder, with `engine/gametest`. | Each game is its own program, so script names cannot clash, and any game can be tested the way ours are. |
+| An open `Window` takes keys and mouse; moving between buttons is a component of its own, `Menu`. | A game can have its own way through its menus and still keep keys from what is behind them. |
+| The engine has no bar for health or progress. Scripts will be able to size a `Panel` instead. | A bar is a few lines in the game, and sizes are useful for more. |
 | A key press is a message, and a held key is a question. | Messages arrive once at any speed and in a pause, as those of the mouse do. |
 | `docs/guide.md` explains the project to outsiders; the other docs are for whoever works on it. | Owner's choice. The two readers need different things, so each has its own text. |
 | FluidUI is used as it is, without patches. | Owner's choice. What it cannot do is listed in `status.md`. |
