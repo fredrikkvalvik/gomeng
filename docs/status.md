@@ -8,7 +8,9 @@
 
 [Plan 019](plans/019-an-open-api.md) opens the API to scripts: any component, the family of an entity, and the raw mouse. It came from a [comparison with other engines](reports/engine-comparison.md), and waits for the owner's review too.
 
-**Next:** plan 020, sound. Then milestone 8.
+**Now building:** [plan 020](plans/020-sound.md), sound.
+
+**Next:** a plan for data types in the editor, see below. Then milestone 8, which has to pack their files.
 
 Milestone 6, genre features, had five parts with a plan each:
 
