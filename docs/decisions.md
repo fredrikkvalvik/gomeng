@@ -86,7 +86,9 @@ Choices made after [the brief](brief.md). Where they differ, this file wins.
 | The tests of a game are in its own folder, with `engine/gametest`. | Each game is its own program, so script names cannot clash, and any game can be tested the way ours are. |
 | An open `Window` takes keys and mouse; moving between buttons is a component of its own, `Menu`. | A game can have its own way through its menus and still keep keys from what is behind them. |
 | The engine has no bar for health or progress. Scripts size a `Panel` instead. | A bar is a few lines in the game, and sizes are useful for more. |
-| Scripts get `Panel` and `Music` as copies and set them whole, as they do with `Sprite`. | One way for all components, and everything can be checked at once. |
+| Scripts reach every component with `script.Get` and `script.Set`, by its type. They get a copy and set it whole. | A method for each component closed off what nobody had thought of. A whole component can be checked at once. |
+| The buttons of the mouse are keys. | One way to ask what is held and to hear what is pressed. A game can put an action on either. |
+| An entity says which corners it covers, not only its size. | A text can be beside its position, so a size is not enough to place something next to it. |
 | Moving a camera is a package, `packages/camera`; the engine only says what is visible. | Every game wants its own way to follow, and most of it is a line of arithmetic. |
 | `Convert` takes the IDs of two entities, not matrices. | A script thinks of who sees a position. It never has to know about cameras and parents in between. |
 | A key press is a message, and a held key is a question. | Messages arrive once at any speed and in a pause, as those of the mouse do. |

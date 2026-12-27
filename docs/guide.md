@@ -201,7 +201,7 @@ if !ok {
 }
 ```
 
-`ctx.Find` returns the entity with a name, such as `Map`. It is for what there is one of. `ctx.Child` looks for a name among the children of an entity, and their children.
+`ctx.Find` returns the entity with a name, such as `Map`. It is for what there is one of. `ctx.Child` looks for a name among the children of an entity, and their children. `ctx.Children()` returns the children themselves, and `ctx.Parent()` the parent.
 
 Of other things there are many. Those can be in a **group**. Every entity has the value `Groups`, below its position: the names of the groups it is in, with commas between them. The template `enemy` is in the group `enemy`, and the tower shoots at the first one in it:
 
@@ -213,6 +213,21 @@ if len(enemies) == 0 {
 ```
 
 You choose the names of the groups, and an entity can be in several. While the game runs, scripts change them with `JoinGroup` and `LeaveGroup`, and ask with `InGroup`.
+
+### Reading and changing components
+
+A script can read and change the components of its own entity and of others. `script.Get` returns a copy of a component. Change the copy, and hand it to `script.Set`:
+
+```go
+if eye, ok := script.Get[script.Camera](entity); ok {
+	eye.Zoom = 2
+	script.Set(entity, eye)
+}
+```
+
+In the square brackets is the type of the component. It is called the same as in [the list of components](#the-components), and its fields are the values that you see in the editor. `ok` is false if the entity has no such component. If you set something that cannot be, such as an image that does not exist, everything stays as it was and the log says why.
+
+Two components are different: a `Tilemap` is read and changed [as a map](#reading-and-changing-a-map), and to change something in another script, [send it a message](#sending-messages).
 
 ### Sending messages
 
@@ -399,6 +414,79 @@ While a [window](#panels-and-windows) is open, only its own scripts hear about k
 
 Letters are `"A"` to `"Z"`, digits `"Digit0"` to `"Digit9"`, and the others have names like `script.KeyEnter`. A key is named by its place on an American keyboard, so W, A, S and D are next to each other for everyone.
 
+### Asking where the mouse is
+
+`ctx.Pointer()` says where the mouse is, at any time and without an `Area`:
+
+- **`Position`** counts from the same place as `ctx.Position()`, so you can compare the two.
+- **`Inside`** says if the mouse is on the game's screen.
+- **`Over`** is the ID of the entity whose `Area` or `Button` the mouse is on, or empty.
+
+The buttons of the mouse are keys: `script.MouseLeft`, `script.MouseRight` and `script.MouseMiddle` work with `KeyHeld` and `KeyPressed`. When the player turns the wheel, scripts get the message `Scrolled`; its `Move.Y` is above 0 for down.
+
+A button of the mouse, like any key, reaches all scripts. Look at `Over` first, or the player also shoots when they click a button on the screen.
+
+`ctx.At` returns everything that can be seen or touched at a position, the topmost first.
+
+### Try it: a tower that you aim
+
+In `waves`, the tower shoots by itself. Take over:
+
+1. Create `examples/waves/scripts/gunner.go`:
+
+```go
+package scripts
+
+import (
+	"math"
+
+	"github.com/fredrikkvalvik/gomeng/engine/script"
+)
+
+func init() {
+	script.Register(func() script.Script { return &Gunner{Pause: 0.2} })
+}
+
+// Gunner turns towards the mouse, and shoots at the enemy under it.
+type Gunner struct {
+	Pause float64 // seconds between shots
+
+	loading bool
+}
+
+func (g *Gunner) ScriptName() string { return "Gunner" }
+
+func (g *Gunner) Handlers() []script.Handler { return []script.Handler{script.On(g.Load)} }
+
+func (g *Gunner) Load(ctx script.Context, loaded Loaded) { g.loading = false }
+
+func (g *Gunner) Update(ctx script.Context, dt float64) {
+	mouse, at := ctx.Pointer(), ctx.Position()
+	if !mouse.Inside {
+		return
+	}
+	angle := math.Atan2(mouse.Position.Y-at.Y, mouse.Position.X-at.X)
+	ctx.SetRotation(angle * 180 / math.Pi)
+	if g.loading || mouse.Over != "" || !ctx.KeyHeld(script.MouseLeft) {
+		return
+	}
+	for _, e := range ctx.At(mouse.Position) {
+		if e.InGroup("enemy") {
+			g.loading = true
+			ctx.After(g.Pause, Loaded{})
+			ctx.Send(ctx.Spawn("shot", at), Target{Entity: e.ID()})
+			return
+		}
+	}
+}
+```
+
+2. Run `mise run editor waves`, and select **Tower**. Remove the script **Tower** from it, and add the script **Gunner**.
+3. Right-click **Tower** in the list and choose **Add Child**. Call the new entity `Barrel`, and set its `Position` to 24 and 0. Add a **Panel** to it, with the `Size` 24 and 8 and the `Color` `#8b9bb4`.
+4. Press **Play**. The barrel follows the mouse. Hold the button on an enemy to shoot at it.
+
+The barrel turns with the tower, because it is its child.
+
 ### Try it: a button that counts
 
 Create `examples/cards/scripts/clicks.go`:
@@ -523,7 +611,7 @@ Here, `open` is a function of the game itself, in `effects.go`. It calls `ctx.Se
 
 To work on a hidden window in the editor, switch `Hidden` off for a while.
 
-A script reads its entity's panel with `ctx.Panel()`, which returns a copy. Change the copy, and hand it to `ctx.SetPanel`. The size of a panel that is as large as its stack reads as 0 and 0.
+A script changes a panel like [any other component](#reading-and-changing-components). The size of a panel that is as large as its stack reads as 0 and 0. To know how much room something takes up, ask `entity.Covers()`. It returns the top left and the bottom right corner of what the entity shows, counted like its position.
 
 ### Using a menu with the keyboard
 
@@ -617,9 +705,9 @@ func (h *Health) Update(ctx script.Context, dt float64) {}
 func (h *Health) Hurt(ctx script.Context, clicked script.Clicked) {
 	h.Now = max(h.Now-1, 0)
 	if fill, ok := ctx.Child("Fill"); ok {
-		panel := fill.Panel()
+		panel, _ := script.Get[script.Panel](fill)
 		panel.Size.X = h.Width * float64(h.Now) / float64(h.Most)
-		fill.SetPanel(panel)
+		script.Set(fill, panel)
 	}
 }
 ```
@@ -753,10 +841,10 @@ When many things happen at once, the engine leaves out some of the same sounds, 
 
 **Music** is a component. Its `File` plays over and over while the scene runs, as loud as `Volume` says, from 0 to 1. If the next scene has the same music, it plays on; otherwise one fades into the other. In `cards`, it is in the global scene, so all scenes have it.
 
-A script changes the music of its entity with `SetMusic`, and the old fades into the new. An empty `File` ends it:
+When a script changes the `Music` of an entity, the old fades into the new. An empty `File` ends it:
 
 ```go
-ctx.SetMusic(script.Music{File: "assets/music-cave.wav", Volume: 0.6})
+script.Set(ctx, script.Music{File: "assets/music-cave.wav", Volume: 0.6})
 ```
 
 Only one music plays at a time: the first in the current scene, or else the first in the global scene. In `examples/quest`, one entity in the global scene plays the music of every place.
@@ -966,7 +1054,7 @@ A game can have packages of its own, next to `scripts`. They reload like scripts
 2. In `walker.go`, import `github.com/fredrikkvalvik/gomeng/examples/cards/collision` instead.
 3. Change the copy however you like, and save.
 
-You can also leave out any part of the engine. A game without a `Tilemap` or an `Area` never notices them. In `examples/swarm`, a script keeps track of hundreds of enemies in its own way, in `grid.go`.
+You can also leave out any part of the engine. A game without a `Tilemap` or an `Area` never notices them. If a part does not do what you want, build your own from the same pieces: a button of your own needs `ctx.Pointer`, `ctx.At` and `KeyPressed`, and a row of your own needs `Children`, `Covers` and `SetPosition`. In `examples/swarm`, a script keeps track of hundreds of enemies in its own way, in `grid.go`.
 
 ## Images that move
 
@@ -981,9 +1069,9 @@ An image can hold several pictures of the same size, called **frames**. These fi
 A script changes any of them, for example to go from walking to falling:
 
 ```go
-sprite := ctx.Sprite()
+sprite, _ := script.Get[script.Sprite](ctx)
 sprite.First, sprite.Frame, sprite.Frames, sprite.Once = 4, 0, 6, true
-ctx.SetSprite(sprite)
+script.Set(ctx, sprite)
 ```
 
 ## Saving
@@ -1058,6 +1146,7 @@ go test -tags dev ./examples/cards
 - **`config`** is the variable in `main.go` that also starts the game.
 - **`Start`** begins where a player does, and **`StartAt`** in the scene you name.
 - **`Hold`** keeps keys down until you say otherwise, and **`Press`** presses one briefly.
+- **`MoveTo`** moves the mouse, and **`Scroll`** turns its wheel. Its buttons work with `Hold`, such as `g.Hold(script.MouseRight)`.
 - **`Click("Play")`** clicks the entity with that name, and **`Drag`** drags from one place on the screen to another.
 - **`Selected`** is the name of the button that the keyboard would press.
 - **`Wait`** lets seconds pass, and **`WaitUntil`** lets them pass until something is true.

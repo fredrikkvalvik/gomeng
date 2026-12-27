@@ -6,7 +6,7 @@
 
 [Plan 018](plans/018-bars-cameras-and-small-gaps.md) lets scripts size panels, change the music, see what the camera shows, convert positions and cancel timers, and adds the package `camera`. It is built as well, and waits for the owner's review.
 
-**Now building:** [plan 019](plans/019-an-open-api.md), an open API, after a [comparison with other engines](reports/engine-comparison.md).
+[Plan 019](plans/019-an-open-api.md) opens the API to scripts: any component, the family of an entity, and the raw mouse. It came from a [comparison with other engines](reports/engine-comparison.md), and waits for the owner's review too.
 
 **Next:** plan 020, sound. Then milestone 8.
 
@@ -33,7 +33,9 @@ Milestone 6, genre features, had five parts with a plan each:
 
 ## Known problems and limits
 
-- Only the left mouse button is read, and there is no gamepad or touch input. Scripts cannot read typed text, only keys.
+- There is no gamepad or touch input. An `Area` hears only of the left mouse button.
+- Scripts cannot add or remove components while a game runs, or change an entity's parent. See plan 019 for why.
+- Scripts cannot read typed text, only keys.
 - An `Area` is a rectangle. `touched` in `visual.go` is the place for other shapes.
 - Something that moves away from under the pointer when it is pointed at comes back at once, again and again. In `cards`, a card rises only until its lower edge is at the edge of the screen.
 - A color is typed as text, and so are the alignment, the direction of a `Stack` and the side of an `Anchor`. The inspector has no picker for them. A wrong word is refused, with the ones that are allowed.

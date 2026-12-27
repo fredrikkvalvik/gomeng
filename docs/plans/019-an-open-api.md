@@ -33,4 +33,12 @@ The engine has what only it can know or do, what the editor must show without ru
 
 ## Outcome
 
-In progress.
+Built, and waiting for the owner's review.
+
+- **`Covers` instead of `Size`:** an entity returns two corners, because a text with `Align` left is not centred on its position. A size alone would put it in the wrong place.
+- **`Covers`, `Parent` and `Children`** are methods of every entity, like `Position`, and not of the context.
+- **The five games** look the same: 63 pictures, taken as for plan 018, are equal to the pixel.
+- **Proof:** the scripts `Switch` and `Line` make a button and a row without the engine's.
+- **What still cannot be replaced** is in a table in `architecture.md`: music and sound until plan 020, and everything that is drawn.
+- **On the way:** a button with a size below 0 is now refused, and so is a zoom that is not a number.
+- `gametest` lost `g.Parent(e)`, as `e.Parent()` does the same.

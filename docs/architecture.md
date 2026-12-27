@@ -134,6 +134,25 @@ With `Config.PixelArt`, `game.render` first draws the screen into `canvas`, whic
 
 An area is a rectangle, so a click on a transparent corner of an image counts too.
 
+## Making a part without the engine's
+
+Every ready-made part is built from things that scripts can use too. If a game cannot replace one, the missing piece belongs below it.
+
+| Part | What a game uses instead |
+|---|---|
+| `Area`, `Button` | `ctx.Pointer`, `ctx.At`, and the mouse's buttons in `KeyHeld` and `KeyPressed` |
+| `Window`, `Menu` | The same, and `KeyPressed`; the scripts agree on who listens |
+| `Stack`, `Anchor` | `Children`, `Covers`, `ctx.View` and `SetPosition` |
+| `Theme` | `script.Set` on every panel, button and text |
+| `Tilemap`, pathfinding | An entity per tile, or `Map` with a search of its own, which is slow in dev |
+| Timers, animations | `Update` |
+| Messages | Go calls and variables, as all scripts are one package; a reload does not keep variables |
+| Saving | `script.Store` and `script.Recall` |
+| `Music` | Not yet: plan 020 |
+| `Sprite`, `Text`, `Panel` | Not yet: a script cannot draw |
+
+`homemade.go` in `engine/testdata/world/scripts` has a button and a row made this way.
+
 ## Tile maps
 
 - `scene.Tilemap` has the tiles as rows of numbers, and `toml_encode.go` writes one row per line. `SetTile` copies the row it changes, so what was read before stays as it was.
@@ -142,7 +161,7 @@ An area is a rectangle, so a click on a transparent corner of an image counts to
 - `engine/pathfind` is compiled in both modes. It turns the rules into a cost for each cell once, and then searches. 100 paths on a 40 × 23 map take 1.9 ms (`BenchmarkPaths100`).
 - A `PaintTiles` edit has only the cells it changes, so painting does not undo what scripts did elsewhere.
 
-`Sprite`, `Panel` and `Music` are in `engine/api`, because scripts read and change them as a whole. A script gets a copy, and the setter in `context.go` checks it before it counts. `game.playSprites` moves its frames on with the speed that the entity's scripts have.
+All components but `Script` and `Tilemap` are in `engine/api`, because scripts read and change them as a whole, with `script.Get` and `script.Set`. A script gets a copy, and `scriptEntity.SetComponent` runs `game.check` on it before it counts, as an edit would. None of them may have a slice or a map, because the copy would share it; a test in `engine/scene` checks that. To add a component, define it in `engine/api`, register it in `engine/scene`, and list it in `engine/script/component.go` and the symbol table. `game.playSprites` moves its frames on with the speed that the entity's scripts have.
 
 ## Saved games
 
@@ -177,11 +196,13 @@ After 4 pixels a press becomes a drag, but only on an entity with a script that 
 
 An open `Window` leaves out everything that is not in it, and ends a drag that began behind it.
 
+Scripts can also ask. `game.pointerFor` says where the pointer is as an entity sees it, and `ctx.At` goes through `game.under`, which is also what `topmost` uses. Behind an open `Window`, `Over` is empty and no button is held.
+
 The editor's scene panel uses `At` instead: what can be seen comes first there, and an `Area` only where there is nothing else, so that one as large as the screen is not in the way.
 
 ## The keyboard
 
-`readKeyboard` in `keyboard.go` reads the device and `game.typed` tells the scripts, so tests can type too. A press is a `KeyPressed` message to every script that handles it, posted without an entity; while a `Window` is open, it is posted to each entity in the window instead. It is a message because those arrive once at any speed, and in a pause. The names of the keys are those of Ebitengine; `engine/script` has constants for the common ones.
+`readKeys` in `keyboard.go` reads the keyboard and the buttons and wheel of the mouse, and `game.typed` tells the scripts, so tests can type too. A press is a `KeyPressed` message to every script that handles it, posted without an entity; while a `Window` is open, it is posted to each entity in the window instead. It is a message because those arrive once at any speed, and in a pause. `Scrolled` takes the same way, `game.tellIn`. The names of the keys are those of Ebitengine, and `mouseButtons` has those of the mouse; `engine/script` has constants for the common ones.
 
 ## Windows and menus
 
