@@ -78,6 +78,7 @@ Choices made after [the brief](brief.md). Where they differ, this file wins.
 | Making things faster waits until a game needs it. | Owner's choice, after the proof games: 300 enemies take a fifth of the time there is. What is slow is listed in [the findings](plans/015-findings/README.md). |
 | Systems in the engine are optional. A game that needs something else leaves one out and writes its own in scripts, with what the engine's own could use too. | Owner's principle. No system fits every game, and a game must never have to work against the engine. |
 | Game logic has its own units, apart from the pixels of images and of the screen. | Owner's choice. Redrawing the art at another size must not change how a game plays. |
+| The engine has what only it can know or do, what the editor must show without running scripts, and what is far too slow as a script. Whatever is ready-made is built from things that scripts can use too. | Owner's principle. That something can be left out is not enough: a game must be able to build its own. |
 | Optional help is a Go package in `packages/`, which the engine never imports. | Owner's idea. A game can ignore it, or copy and change it. |
 | `collision` and a later `physics` are two packages. | The games wanted to know what touches what, and had their own rules for the rest. |
 | Sizes in components, and what is fixed to the screen, stay in pixels. | They belong to the images and the screen. Only places in the world are game logic. |

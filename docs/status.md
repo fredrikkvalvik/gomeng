@@ -6,7 +6,9 @@
 
 [Plan 018](plans/018-bars-cameras-and-small-gaps.md) lets scripts size panels, change the music, see what the camera shows, convert positions and cancel timers, and adds the package `camera`. It is built as well, and waits for the owner's review.
 
-**Next:** a plan for milestone 8.
+**Now building:** [plan 019](plans/019-an-open-api.md), an open API, after a [comparison with other engines](reports/engine-comparison.md).
+
+**Next:** plan 020, sound. Then milestone 8.
 
 Milestone 6, genre features, had five parts with a plan each:
 
