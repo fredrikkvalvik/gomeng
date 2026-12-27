@@ -22,6 +22,13 @@ func tables(t *testing.T, monsters, weapons string) []api.DataTable {
 	return all
 }
 
+func texts(problems []data.Problem) (all []string) {
+	for _, p := range problems {
+		all = append(all, p.String())
+	}
+	return all
+}
+
 // reads returns what the script Reader finds.
 func reads(t *testing.T, h scripting.Host, key string) []string {
 	t.Helper()
@@ -82,7 +89,7 @@ size = [1]
 	require.NoError(t, h.LoadData(all))
 	assert.Contains(t, reads(t, h, "ogre")[1],
 		"true {Title: Health:3 Speed:1 Flies:false Size:{X:0 Y:0} Mood:sleepy Friend:nobody Weapon: Drops:[{Weapon:club Chance:0.5 Then:[]} {Weapon:club Chance:0 Then:[]}]")
-	types, err := h.DataTypes()
+	types, err := h.Types()
 	require.NoError(t, err)
 	assert.Equal(t, []string{
 		"monsters ogre, Title: it must be text, not a whole number",
@@ -94,19 +101,19 @@ size = [1]
 		"monsters ogre, Drops, item 2, Chance: it must be a number, not text",
 		`monsters ogre, Drops, item 2, Weapon: there is no "club" in weapons`,
 		"monsters ogre, Size: it must be two numbers",
-	}, data.Check(types, all))
+	}, texts(data.Check(types, all)))
 }
 
 func TestDataTypes(t *testing.T) {
-	types, err := newHost(t).DataTypes()
+	types, err := newHost(t).Types()
 	require.NoError(t, err)
-	require.Len(t, types.Types, 2)
-	assert.Equal(t, "monsters", types.Types[0].Name)
-	assert.Equal(t, "weapons", types.Types[1].Name)
-	assert.Equal(t, api.Field{Name: "Health", Value: valueOf(t, 10)}, types.Types[0].Fresh[1])
+	require.Len(t, types.Data, 2)
+	assert.Equal(t, "monsters", types.Data[0].Name)
+	assert.Equal(t, "weapons", types.Data[1].Name)
+	assert.Equal(t, api.Field{Name: "Health", Value: valueOf(t, 10)}, types.Data[0].Fresh[1])
 
 	fields := func(at int) (all []api.FieldShape) { return types.Structs[at].Fields }
-	monster := fields(types.Types[0].Struct)
+	monster := fields(types.Data[0].Struct)
 	var names []string
 	for _, f := range monster {
 		names = append(names, f.Name)
@@ -121,4 +128,21 @@ func TestDataTypes(t *testing.T) {
 	require.Equal(t, api.KindStruct, drops.Item.Kind)
 	then := fields(drops.Item.Struct)[2].Shape
 	assert.Equal(t, drops.Item.Struct, then.Item.Struct, "it holds itself")
+}
+
+func TestScriptTypes(t *testing.T) {
+	types, err := newHost(t).Types()
+	require.NoError(t, err)
+	fields := map[string][]api.FieldShape{}
+	for _, s := range types.Scripts {
+		fields[s.Name] = s.Fields
+	}
+	assert.Equal(t, []api.FieldShape{{Name: "Enemy", Shape: api.Shape{Kind: api.KindString, RefersTo: "monsters"}}}, fields["Reader"])
+	assert.Equal(t, "Note", fields["Plain"][0].Name)
+	require.NotEmpty(t, fields["Kinds"], "it has a map, which is left out")
+	for _, f := range fields["Kinds"] {
+		if f.Shape.Kind == api.KindStruct {
+			assert.NotEmpty(t, types.Structs[f.Shape.Struct].Fields, f.Name)
+		}
+	}
 }

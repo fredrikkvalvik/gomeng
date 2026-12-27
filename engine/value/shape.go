@@ -95,6 +95,32 @@ func (s *Shapes) ofStruct(t reflect.Type) (api.Shape, error) {
 	return shape, nil
 }
 
+// FieldsOf describes the exported fields of a struct type, and leaves out those
+// that cannot be described.
+func (s *Shapes) FieldsOf(t reflect.Type) []api.FieldShape {
+	var fields []api.FieldShape
+	for i := 0; i < t.NumField(); i++ {
+		f := t.Field(i)
+		if !f.IsExported() || f.Anonymous {
+			continue
+		}
+		before := len(s.Structs)
+		shape, err := s.Of(f.Type)
+		if err == nil {
+			fields = append(fields, api.FieldShape{Name: f.Name, Shape: shape})
+			continue
+		}
+		// Forget the structs in it, which are not complete.
+		s.Structs = s.Structs[:before]
+		for typ, at := range s.known {
+			if at >= before {
+				delete(s.known, typ)
+			}
+		}
+	}
+	return fields
+}
+
 // Fill sets the fields of the struct that ptr points to, at any depth, and leaves
 // out what does not fit. Package data says what that is.
 func Fill(ptr any, fields []api.Field) error {

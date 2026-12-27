@@ -67,7 +67,7 @@ func NewManager(dir string, compiled Host) (*Manager, error) {
 
 // feed gives a host the data, and warns about what it cannot use.
 func (m *Manager) feed(host Host) error {
-	types, err := host.DataTypes()
+	types, err := host.Types()
 	if err != nil {
 		return err
 	}
@@ -75,7 +75,7 @@ func (m *Manager) feed(host Host) error {
 		return fmt.Errorf("load data: %w", err)
 	}
 	for _, problem := range data.Check(types, m.data) {
-		slog.Warn("data not used", "detail", problem)
+		slog.Warn("data not used", "detail", problem.String())
 	}
 	return nil
 }

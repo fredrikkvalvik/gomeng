@@ -54,7 +54,8 @@ func init() {
 			"Sound":       reflect.TypeFor[api.Sound](),
 			"DataTable":   reflect.TypeFor[api.DataTable](),
 			"DataEntry":   reflect.TypeFor[api.DataEntry](),
-			"DataTypes":   reflect.TypeFor[api.DataTypes](),
+			"Types":       reflect.TypeFor[api.Types](),
+			"ScriptType":  reflect.TypeFor[api.ScriptType](),
 			"DataType":    reflect.TypeFor[api.DataType](),
 			"StructShape": reflect.TypeFor[api.StructShape](),
 			"FieldShape":  reflect.TypeFor[api.FieldShape](),
@@ -162,8 +163,8 @@ func (h *Interpreted) SetField(id int, name string, v api.Value) error {
 	return h.call("SetField", id, name, v)
 }
 
-func (h *Interpreted) DataTypes() (api.DataTypes, error) {
-	return call1[api.DataTypes](h, "DataTypes")
+func (h *Interpreted) Types() (api.Types, error) {
+	return call1[api.Types](h, "Types")
 }
 
 func (h *Interpreted) LoadData(data []api.DataTable) error { return h.call("LoadData", data) }

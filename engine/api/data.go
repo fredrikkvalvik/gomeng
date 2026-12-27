@@ -13,9 +13,11 @@ type DataEntry struct {
 	Fields []Field
 }
 
-// DataTypes describes the types of data that a game has, as plain data.
-type DataTypes struct {
-	Types []DataType // sorted by name
+// Types describes the types in a game's scripts that the editor makes forms for,
+// as plain data.
+type Types struct {
+	Data    []DataType   // sorted by name
+	Scripts []ScriptType // sorted by name
 	// Structs has every struct type once, and shapes refer to it by index, because a
 	// type can hold itself in a list.
 	Structs []StructShape
@@ -23,9 +25,16 @@ type DataTypes struct {
 
 // DataType is one type of data.
 type DataType struct {
-	Name   string // of its DataTable
-	Struct int    // index in DataTypes.Structs
-	Fresh  []Field
+	Name   string  // of its DataTable
+	Struct int     // index in Types.Structs
+	Fresh  []Field // what an entry has where the file says nothing
+}
+
+// ScriptType is what the fields of a script can hold.
+type ScriptType struct {
+	Name string
+	// Fields has only those that can be described. A map, for example, cannot.
+	Fields []FieldShape
 }
 
 // StructShape has the fields of a struct type, in the order of the code.
@@ -42,7 +51,7 @@ type Shape struct {
 	Kind     Kind
 	Vec2     bool     // a KindList that is a Vec2
 	Item     *Shape   // of every other KindList
-	Struct   int      // of a KindStruct: index in DataTypes.Structs
+	Struct   int      // of a KindStruct: index in Types.Structs
 	RefersTo string   // of a KindString that is a key: the name of the DataTable
 	Choices  []string // of a KindString that can only be one of these
 }

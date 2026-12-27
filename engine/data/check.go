@@ -8,31 +8,51 @@ import (
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 )
 
+// Problem is something in an entry that does not fit its type.
+type Problem struct {
+	Table string
+	Key   string   // empty if it is about the whole table
+	Path  []string // to the value: the field, and what is inside it
+	Text  string
+}
+
+func (p Problem) String() string {
+	name := p.Table
+	if p.Key != "" {
+		name += " " + p.Key
+	}
+	return strings.Join(append([]string{name}, p.Path...), ", ") + ": " + p.Text
+}
+
 // Check says what in the tables does not fit the types. A game leaves that out,
 // but it stays in the files.
-func Check(types api.DataTypes, tables []api.DataTable) (problems []string) {
+func Check(types api.Types, tables []api.DataTable) (problems []Problem) {
 	c := checker{types: types, tables: tables}
 	for _, table := range tables {
-		at := slices.IndexFunc(types.Types, func(t api.DataType) bool { return t.Name == table.Name })
+		c.table, c.key = table.Name, ""
+		at := slices.IndexFunc(types.Data, func(t api.DataType) bool { return t.Name == table.Name })
 		if at < 0 {
-			c.fail([]string{table.Name}, "the game has no type of data with that name")
+			c.fail(nil, "the game has no type of data with that name")
 			continue
 		}
 		for _, e := range table.Entries {
-			c.fields([]string{table.Name + " " + e.Key}, types.Types[at].Struct, e.Fields)
+			c.key = e.Key
+			c.fields(nil, types.Data[at].Struct, e.Fields)
 		}
 	}
 	return c.problems
 }
 
 type checker struct {
-	types    api.DataTypes
+	types    api.Types
 	tables   []api.DataTable
-	problems []string
+	problems []Problem
+
+	table, key string // of the entry that is being checked
 }
 
 func (c *checker) fail(path []string, problem string, args ...any) {
-	c.problems = append(c.problems, strings.Join(path, ", ")+": "+fmt.Sprintf(problem, args...))
+	c.problems = append(c.problems, Problem{Table: c.table, Key: c.key, Path: path, Text: fmt.Sprintf(problem, args...)})
 }
 
 func (c *checker) fields(path []string, structs int, fields []api.Field) {

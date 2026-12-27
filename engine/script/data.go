@@ -107,8 +107,8 @@ func AllData[T any]() []Ref[T] {
 	return all
 }
 
-// DataTypes describes all registered types of data.
-func (h *Host) DataTypes() (types api.DataTypes, err error) {
+// Types describes all registered types of data, and the fields of all scripts.
+func (h *Host) Types() (types api.Types, err error) {
 	defer catch(&err)
 	var tables []*dataTable
 	names := map[reflect.Type]string{}
@@ -130,7 +130,18 @@ func (h *Host) DataTypes() (types api.DataTypes, err error) {
 		}
 		all = append(all, api.DataType{Name: t.name, Struct: shape.Struct, Fresh: fresh})
 	}
-	return api.DataTypes{Types: all, Structs: shapes.Structs}, nil
+	scripts, err := h.Names()
+	if err != nil {
+		return types, err
+	}
+	var described []api.ScriptType
+	for _, name := range scripts {
+		typ := reflect.TypeOf(registry[name]())
+		if typ.Kind() == reflect.Pointer && typ.Elem().Kind() == reflect.Struct {
+			described = append(described, api.ScriptType{Name: name, Fields: shapes.FieldsOf(typ.Elem())})
+		}
+	}
+	return api.Types{Data: all, Scripts: described, Structs: shapes.Structs}, nil
 }
 
 // LoadData replaces all data. What does not fit is left out.
