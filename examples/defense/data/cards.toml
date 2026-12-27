@@ -51,7 +51,9 @@ name = "Supplies"
 words = "Draw two cards"
 look = 5
 cost = 0
-draw = 2
+effects = [
+  { kind = "draw", count = 2 },
+]
 copies = 1
 
 [[entry]]
@@ -92,4 +94,17 @@ name = "Feast"
 words = "Get two energy"
 look = 10
 cost = 0
-energy = 2
+effects = [
+  { kind = "energy", amount = 2 },
+]
+
+[[entry]]
+key = "second-wind"
+name = "Second Wind"
+words = "Draw a card, get one energy"
+look = 11
+cost = 0
+effects = [
+  { kind = "draw", count = 1 },
+  { kind = "energy", amount = 1 },
+]

@@ -98,6 +98,12 @@ type PlaceAsked struct{ Card PlayAsked }
 // Played is announced when a card has done what it does.
 type Played struct{ Card PlayAsked }
 
+// DrawAsked is announced when the player gets more cards.
+type DrawAsked struct{ Count int }
+
+// EnergyGained is announced when the player gets energy.
+type EnergyGained struct{ Amount int }
+
 // Refused is announced when a card cannot be played.
 type Refused struct{ Why string }
 

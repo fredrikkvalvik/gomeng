@@ -45,7 +45,7 @@ func (r *Rules) ScriptName() string { return "Rules" }
 
 func (r *Rules) Handlers() []script.Handler {
 	return []script.Handler{
-		script.On(r.Play), script.On(r.Pay), script.On(r.Tell),
+		script.On(r.Play), script.On(r.Pay), script.On(r.Gain), script.On(r.Tell),
 		script.On(r.Fight), script.On(r.Suffer), script.On(r.Reward), script.On(r.GoOn),
 	}
 }
@@ -90,9 +90,18 @@ func (r *Rules) Play(ctx script.Context, asked PlayAsked) {
 	ctx.Announce(PlaceAsked{Card: asked}) // Played follows if there is room
 }
 
+// Pay takes the energy, and then lets the card do what it does.
 func (r *Rules) Pay(ctx script.Context, played Played) {
 	card := cardOf(played.Card.Kind)
-	r.state.Energy += card.Energy - card.Cost
+	r.state.Energy -= card.Cost
+	ctx.Announce(r.status())
+	for _, effect := range card.Effects {
+		effect.Play(ctx)
+	}
+}
+
+func (r *Rules) Gain(ctx script.Context, gained EnergyGained) {
+	r.state.Energy += gained.Amount
 	ctx.Announce(r.status())
 }
 

@@ -34,6 +34,7 @@ func (d *Deck) ScriptName() string { return "Deck" }
 func (d *Deck) Handlers() []script.Handler {
 	return []script.Handler{
 		script.On(d.Begin), script.On(d.Deal), script.On(d.Use), script.On(d.Discard), script.On(d.Add),
+		script.On(d.DrawMore),
 	}
 }
 
@@ -63,8 +64,11 @@ func (d *Deck) Use(ctx script.Context, played Played) {
 		}
 	}
 	d.state.Hand = left
-	d.draw(ctx, cardOf(played.Card.Kind).Draw)
+	d.tell(ctx)
 }
+
+// DrawMore is for what lets the player draw during a round.
+func (d *Deck) DrawMore(ctx script.Context, asked DrawAsked) { d.draw(ctx, asked.Count) }
 
 // Discard gets rid of the hand. The cards themselves go away on their own.
 func (d *Deck) Discard(ctx script.Context, started WaveStarted) {

@@ -14,9 +14,8 @@ type CardKind struct {
 	Look  int    // the frame in the sheet things
 	Cost  int    // energy
 
-	Tower  script.Ref[TowerKind] // what it becomes on the map; without one, it can be dropped anywhere
-	Draw   int                   // cards to draw
-	Energy int                   // energy to get
+	Tower   script.Ref[TowerKind] // what it becomes on the map; without one, it can be dropped anywhere
+	Effects []CardEffect          // what else it does, one after the other
 
 	Copies int // how many are in the deck at the start of a run
 }
