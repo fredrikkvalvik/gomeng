@@ -4,18 +4,12 @@ import (
 	"math"
 
 	"github.com/fredrikkvalvik/gomeng/engine/script"
+	"github.com/fredrikkvalvik/gomeng/packages/camera"
 )
 
 func init() {
 	script.Register(func() script.Script { return &Follow{Target: "Hero", Ahead: 1.75, Haste: 6} })
 }
-
-// The size of the screen in units, which a script cannot ask for.
-const (
-	screenWidth  = 20
-	screenHeight = 11.25
-	pixel        = 1. / 16
-)
 
 // Follow keeps the camera at its target, and inside of the map.
 type Follow struct {
@@ -49,12 +43,11 @@ func (f *Follow) Update(ctx script.Context, dt float64) {
 	f.state.Ahead = script.Mix(f.state.Ahead, f.Ahead*target.Scale().X, 1-math.Exp(-f.Haste/3*dt))
 	to := target.Position()
 	to.X += f.state.Ahead
-	f.state.At = script.MixVec2(f.state.At, to, 1-math.Exp(-f.Haste*dt))
+	f.state.At = camera.Follow(f.state.At, to, f.Haste, dt)
 	f.place(ctx)
 }
 
-// place puts the camera on a whole pixel. Otherwise the target and the map are
-// rounded differently, and the target trembles.
+// place puts the camera on a whole pixel, but remembers where it would be.
 func (f *Follow) place(ctx script.Context) {
 	ground, ok := ctx.Find("Map")
 	if !ok {
@@ -64,12 +57,9 @@ func (f *Follow) place(ctx script.Context) {
 	if !ok {
 		return
 	}
-	columns, rows := tiles.Size()
-	f.state.At = script.Vec2{
-		X: min(max(f.state.At.X, screenWidth/2), float64(columns)-screenWidth/2),
-		Y: min(max(f.state.At.Y, screenHeight/2), float64(rows)-screenHeight/2),
-	}
-	ctx.SetPosition(script.Vec2{X: math.Round(f.state.At.X/pixel) * pixel, Y: math.Round(f.state.At.Y/pixel) * pixel})
+	view := ctx.View()
+	f.state.At = camera.Keep(f.state.At, view, camera.AreaOf(tiles))
+	ctx.SetPosition(camera.Snap(f.state.At, view))
 }
 
 func (f *Follow) SaveState() ([]byte, error) { return script.Encode(f.state) }
