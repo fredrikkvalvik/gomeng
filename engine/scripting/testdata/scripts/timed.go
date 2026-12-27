@@ -13,6 +13,9 @@ type Bell struct {
 	Notes []string
 }
 
+// Other is something else that a Timed waits for. It cancels every Bell.
+type Other struct{}
+
 // Timed does what Do says in its first update.
 type Timed struct {
 	Do string
@@ -24,7 +27,9 @@ type timedState struct{ Begun bool }
 
 func (d *Timed) ScriptName() string { return "Timed" }
 
-func (d *Timed) Handlers() []script.Handler { return []script.Handler{script.On(d.Ring)} }
+func (d *Timed) Handlers() []script.Handler {
+	return []script.Handler{script.On(d.Ring), script.On(d.Hush)}
+}
 
 func (d *Timed) Update(ctx script.Context, dt float64) {
 	if d.state.Begun {
@@ -34,6 +39,16 @@ func (d *Timed) Update(ctx script.Context, dt float64) {
 	switch d.Do {
 	case "wait":
 		ctx.After(1, Bell{Times: 2, Notes: []string{"ding", "dong"}})
+	case "wait and cancel":
+		ctx.After(1, Bell{Times: 1})
+		ctx.After(1, Other{})
+		ctx.Cancel(Bell{})
+		ctx.After(1, Bell{Times: 3})
+	case "cancel too late":
+		ctx.After(1, Other{})
+		ctx.After(1, Bell{Times: 1})
+	case "cancel for nobody":
+		ctx.Cancel(Unheard{})
 	case "wait for nobody":
 		ctx.After(1, Unheard{})
 	case "slide":
@@ -80,6 +95,13 @@ func (d *Timed) pulse(ctx script.Context) {
 }
 
 func (d *Timed) Ring(ctx script.Context, bell Bell) { ctx.Log(fmt.Sprint(bell.Times, bell.Notes)) }
+
+func (d *Timed) Hush(ctx script.Context, other Other) {
+	ctx.Log("hush")
+	if d.Do == "cancel too late" {
+		ctx.Cancel(Bell{})
+	}
+}
 
 func (d *Timed) SaveState() ([]byte, error) { return script.Encode(d.state) }
 

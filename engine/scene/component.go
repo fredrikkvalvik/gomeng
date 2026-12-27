@@ -18,8 +18,15 @@ type Component struct {
 	unknown []api.Field // from the file, but not usable; kept when saving
 }
 
-// Sprite draws an image. It is in api because scripts use it too.
-type Sprite = api.Sprite
+// These are in api because scripts use them too.
+type (
+	// Sprite draws an image.
+	Sprite = api.Sprite
+	// Panel draws a frame that other things can be in.
+	Panel = api.Panel
+	// Music plays a file over and over.
+	Music = api.Music
+)
 
 // Script runs a script on the entity.
 type Script struct {
@@ -62,24 +69,6 @@ type Area struct {
 // Realtime makes the entity, and everything that moves with it, ignore the speed
 // of the game, so that it goes on in a pause.
 type Realtime struct{}
-
-// Music plays a file over and over while its scene runs. If the next scene has
-// the same music, it goes on; otherwise one fades into the other.
-type Music struct {
-	File   string  // path of a WAV or OGG file in the game's directory
-	Volume float64 // from 0 to 1
-}
-
-// Panel draws a frame that other things can be in, centred on the entity. An
-// image is stretched to its size, except for the edges, which stay as they are.
-// Without an image or a color it looks like the Theme says.
-type Panel struct {
-	Size   api.Vec2 // zero for that of the entity's Stack, or else of the image
-	Image  string   // path of a PNG file in the game's directory
-	Edge   int      // how much of the image is edge, in pixels; zero for a third
-	Color  string   // without an image; written like that of a Text
-	Border string   // the color of a thin border, for a panel with a Color
-}
 
 // Button is a Panel that can be pressed. That sends script.Pressed. It changes
 // its look by itself.

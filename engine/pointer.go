@@ -192,11 +192,7 @@ func (g *game) tell(entity string, message func(local func(api.Vec2) api.Vec2) a
 	if entity == "" || e == nil {
 		return
 	}
-	toScreen := g.View(e)
-	if e.Parent() != nil {
-		toScreen = toScreen.Mul(e.Parent().World())
-	}
-	inverse, ok := toScreen.Inverse()
+	inverse, ok := g.siblings(e).Inverse()
 	if !ok {
 		return // the parent is flat, so there is nothing to point at
 	}

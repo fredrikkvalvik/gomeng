@@ -34,6 +34,9 @@ type Context interface {
 	// After gives a message to this script when some seconds have passed. The
 	// script must have a handler for it. It goes on waiting when scripts reload.
 	After(seconds float64, message any)
+	// Cancel forgets all messages of a type that this script still waits for from
+	// After. What is in the one given does not matter: ctx.Cancel(Ding{}).
+	Cancel(message any)
 	// Animate calls step on every update until some seconds have passed. t goes
 	// from 0 to 1 the way the curve says, and is exactly 1 in the last call. An
 	// animation with the same name on the same script is stopped first. When
@@ -83,7 +86,7 @@ func (c scriptContext) Announce(message any) {
 // letter is a message on its way.
 type letter struct {
 	to      string // the ID of an entity
-	script  int    // the only script that gets it, or 0
+	script  int    // the only script that gets it, from After, or 0
 	toAll   bool
 	quiet   bool // it is fine if nothing handles it
 	message any
@@ -94,6 +97,7 @@ type delivery struct {
 	script  int
 	handle  func(ctx Context, message any)
 	message any
+	timer   bool // it is from After
 }
 
 // Post sends a message from the engine to the scripts on one entity, or to all
@@ -165,12 +169,12 @@ func (h *Host) address(l letter) []delivery {
 		}
 		for _, on := range in.handlers {
 			if on.message == kind {
-				out = append(out, delivery{l.script, on.handle, l.message})
+				out = append(out, delivery{l.script, on.handle, l.message, true})
 			}
 		}
 	} else if l.toAll {
 		for _, s := range h.listeners[kind] {
-			out = append(out, delivery{s.script, s.handle, l.message})
+			out = append(out, delivery{s.script, s.handle, l.message, false})
 		}
 	} else {
 		scripts, there := h.byEntity[l.to]
@@ -180,7 +184,7 @@ func (h *Host) address(l letter) []delivery {
 		for _, id := range scripts {
 			for _, on := range h.live[id].handlers {
 				if on.message == kind {
-					out = append(out, delivery{id, on.handle, l.message})
+					out = append(out, delivery{id, on.handle, l.message, false})
 				}
 			}
 		}

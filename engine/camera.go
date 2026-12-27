@@ -3,6 +3,7 @@ package engine
 import (
 	"cmp"
 
+	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 )
 
@@ -62,3 +63,39 @@ func (g *game) View(e *scene.Entity) scene.Matrix { return g.lens().of(e) }
 // Look returns the matrix that turns places in what an entity looks like into
 // places on the game's screen. They are in pixels, relative to the entity.
 func (g *game) Look(e *scene.Entity) scene.Matrix { return g.lens().look(e) }
+
+// view returns the part of the scene that is on the game's screen.
+func (g *game) view() api.View {
+	g.arrange()
+	camera, screen := g.lens().camera, g.screen()
+	size := api.Vec2{X: float64(screen.X) / camera.A, Y: float64(screen.Y) / camera.D}
+	return api.View{
+		Center: api.Vec2{X: size.X/2 - camera.X/camera.A, Y: size.Y/2 - camera.Y/camera.D},
+		Size:   size,
+		Pixel:  1 / camera.A,
+	}
+}
+
+// siblings returns the matrix that turns the position of an entity, and any
+// other relative to the same parent, into a place on the game's screen.
+func (g *game) siblings(e *scene.Entity) scene.Matrix {
+	m := g.View(e)
+	if parent := e.Parent(); parent != nil {
+		m = m.Mul(parent.World())
+	}
+	return m
+}
+
+// convert returns the position that to would have at a position of from. Both can
+// be nil.
+func (g *game) convert(position api.Vec2, from, to *scene.Entity) (api.Vec2, bool) {
+	if from == nil || to == nil {
+		return api.Vec2{}, false
+	}
+	g.arrange()
+	inverse, ok := g.siblings(to).Inverse()
+	if !ok {
+		return api.Vec2{}, false
+	}
+	return inverse.Apply(g.siblings(from).Apply(position)), true
+}

@@ -35,6 +35,16 @@ type Entity interface {
 	// change something, change the copy and give it to SetSprite.
 	Sprite() Sprite
 	SetSprite(s Sprite)
+	// Panel is the entity's Panel component, or an empty one if it has none. Change
+	// a copy and give it to SetPanel, as with a Sprite. A Size of 0 and 0 means that
+	// the panel is as large as its Stack or image, so that is what it says then.
+	Panel() Panel
+	SetPanel(p Panel)
+	// Music is the entity's Music component, or an empty one if it has none. After
+	// SetMusic, the old file fades into the new one. Without a File it fades out.
+	// Only the first Music in the current scene plays, or else in the global one.
+	Music() Music
+	SetMusic(m Music)
 	// Map is the entity's Tilemap, or false if it has none.
 	Map() (Map, bool)
 	// Tint is a color that everything the entity shows is multiplied with, and what
@@ -84,6 +94,13 @@ type Context interface {
 	// that was pressed in a Window counts for the others only when it is pressed
 	// again.
 	KeyHeld(key Key) bool
+	// View is the part of the scene that the camera shows now.
+	View() View
+	// Convert turns a position as one entity has it into the same place as another
+	// has it. They are IDs. The entities can have different parents, and one can be
+	// Fixed to the screen while the other is in the world. It returns false if one of
+	// them is gone, or if something is flat, so that there is no answer.
+	Convert(position Vec2, from, to string) (Vec2, bool)
 	// Select moves to a button in a Menu, by the ID of its entity.
 	Select(button string)
 
@@ -129,6 +146,15 @@ type Context interface {
 	// Volume returns how loud sounds and music are, from 0 to 1.
 	Volume() (sounds, music float64)
 	SetVolume(sounds, music float64)
+}
+
+// View is what a camera shows. Its rotation does not count.
+type View struct {
+	Center Vec2 // in the scene, wherever the camera's parent is
+	Size   Vec2 // in units
+	// Pixel is how large a pixel of the game's screen is, in units. It is for placing
+	// a camera exactly. Game logic should not depend on it.
+	Pixel float64
 }
 
 // Snapshot is everything that survives a script reload or a game restart.

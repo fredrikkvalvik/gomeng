@@ -34,6 +34,36 @@ func (c scriptContext) After(seconds float64, message any) {
 	c.instance.timers = append(c.instance.timers, &timer{seconds, message})
 }
 
+func (c scriptContext) Cancel(message any) {
+	kind := reflect.TypeOf(message)
+	if !c.instance.handles(kind) {
+		panic(fmt.Sprintf("Cancel: this script has no handler for %T", message))
+	}
+	var timers []*timer
+	for _, t := range c.instance.timers {
+		if reflect.TypeOf(t.message) != kind {
+			timers = append(timers, t)
+		}
+	}
+	c.instance.timers = timers
+
+	// One that is due has already left, but may not have arrived.
+	var waiting []letter
+	for _, l := range c.host.waiting {
+		if c.host.live[l.script] != c.instance || reflect.TypeOf(l.message) != kind {
+			waiting = append(waiting, l)
+		}
+	}
+	c.host.waiting = waiting
+	var round []delivery
+	for _, d := range c.host.round {
+		if !d.timer || c.host.live[d.script] != c.instance || reflect.TypeOf(d.message) != kind {
+			round = append(round, d)
+		}
+	}
+	c.host.round = round
+}
+
 func (c scriptContext) Animate(name string, seconds float64, curve func(t float64) float64, step func(ctx Context, t float64)) {
 	c.StopAnimation(name)
 	if curve == nil {

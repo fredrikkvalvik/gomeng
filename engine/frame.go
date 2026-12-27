@@ -106,6 +106,10 @@ func cut(from, length, edge int, drawn float64) [3]strip {
 // plainFrames holds frames that are only a color with a border, by those two.
 type plainFrames map[[2]color.NRGBA]*ebiten.Image
 
+// mostPlainFrames is how many are kept. A script can change a color in every
+// update, and would otherwise fill the memory.
+const mostPlainFrames = 500
+
 // frame returns a frame with these colors, changed by shade. border can be empty.
 func (p plainFrames) frame(fill, border string, shade func(color.NRGBA) color.NRGBA) (frame, bool) {
 	inside, err := parseColor(fill)
@@ -130,6 +134,9 @@ func (p plainFrames) frame(fill, border string, shade func(color.NRGBA) color.NR
 		}
 		pixels.SetNRGBA(1, 1, inside)
 		img = ebiten.NewImageFromImage(pixels)
+		if len(p) >= mostPlainFrames {
+			clear(p)
+		}
 		p[key] = img
 	}
 	return frame{image: img, edge: 1}, true

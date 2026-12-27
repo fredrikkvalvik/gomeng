@@ -142,7 +142,7 @@ func (g *game) check(c *scene.Component) error {
 			return errors.New("the zoom of a camera must be more than 0")
 		}
 	case *scene.Panel:
-		return errors.Join(g.images.loadAll(data.Image), checkColors(data.Color, data.Border))
+		return g.checkPanel(data)
 	case *scene.Button:
 		return errors.Join(g.images.loadAll(data.Image, data.Pointed, data.Held, data.Off), checkColors(data.Color, data.Border))
 	case *scene.Theme:
@@ -153,10 +153,7 @@ func (g *game) check(c *scene.Component) error {
 			g.images.loadAll(data.PanelImage, data.ButtonImage, data.ButtonPointed, data.ButtonHeld, data.ButtonOff),
 			checkColors(data.TextColor), g.fonts.load(data.Font), g.sounds.load(data.ButtonSound))
 	case *scene.Music:
-		if data.Volume < 0 || data.Volume > 1 {
-			return errors.New("the volume of music must be from 0 to 1")
-		}
-		return g.sounds.load(data.File)
+		return g.checkMusic(data)
 	case *scene.Stack:
 		return errors.Join(
 			oneOf("the direction of a stack", data.Direction, scene.DirectionColumn, scene.DirectionRow),
@@ -165,6 +162,20 @@ func (g *game) check(c *scene.Component) error {
 		return oneOf("the side of an anchor", data.Side, scene.Sides...)
 	}
 	return nil
+}
+
+func (g *game) checkPanel(p *scene.Panel) error {
+	if p.Size.X < 0 || p.Size.Y < 0 {
+		return errors.New("the size of a panel cannot be less than 0")
+	}
+	return errors.Join(g.images.loadAll(p.Image), checkColors(p.Color, p.Border))
+}
+
+func (g *game) checkMusic(m *scene.Music) error {
+	if m.Volume < 0 || m.Volume > 1 {
+		return errors.New("the volume of music must be from 0 to 1")
+	}
+	return g.sounds.load(m.File)
 }
 
 // checkColors says what is wrong with colors, which can be empty.

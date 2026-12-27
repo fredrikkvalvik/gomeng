@@ -87,6 +87,51 @@ func (e scriptEntity) SetSprite(s api.Sprite) {
 	e.game.arranged = false
 }
 
+func (e scriptEntity) Panel() api.Panel {
+	if panels := scene.ComponentsOf[scene.Panel](e.entity); len(panels) > 0 {
+		return *panels[0]
+	}
+	return api.Panel{}
+}
+
+func (e scriptEntity) SetPanel(p api.Panel) {
+	panels := scene.ComponentsOf[scene.Panel](e.entity)
+	if len(panels) == 0 {
+		e.game.warnOnce("a script changes the panel of an entity that has no Panel component", e.entity)
+		return
+	}
+	if *panels[0] == p {
+		return
+	}
+	if err := e.game.checkPanel(&p); err != nil {
+		e.game.warnOnce("panel not changed: "+err.Error(), e.entity)
+		return
+	}
+	*panels[0] = p
+	e.game.arranged = false
+}
+
+func (e scriptEntity) Music() api.Music {
+	if music := scene.ComponentsOf[scene.Music](e.entity); len(music) > 0 {
+		return *music[0]
+	}
+	return api.Music{}
+}
+
+func (e scriptEntity) SetMusic(m api.Music) {
+	music := scene.ComponentsOf[scene.Music](e.entity)
+	if len(music) == 0 {
+		e.game.warnOnce("a script changes the music of an entity that has no Music component", e.entity)
+		return
+	}
+	if err := e.game.checkMusic(&m); err != nil {
+		e.game.warnOnce("music not changed: "+err.Error(), e.entity)
+		return
+	}
+	*music[0] = m
+	e.game.arranged = false
+}
+
 func (e scriptEntity) Map() (api.Map, bool) {
 	maps := scene.ComponentsOf[scene.Tilemap](e.entity)
 	if len(maps) == 0 {
@@ -193,6 +238,12 @@ func (c scriptContext) KeyHeld(key api.Key) bool {
 		c.game.warnOnce(fmt.Sprintf("there is no key %q", key), c.entity)
 	}
 	return c.game.holds(key, c.entity)
+}
+
+func (c scriptContext) View() api.View { return c.game.view() }
+
+func (c scriptContext) Convert(position api.Vec2, from, to string) (api.Vec2, bool) {
+	return c.game.convert(position, c.game.Entity(from), c.game.Entity(to))
 }
 
 func (c scriptContext) Select(button string) {

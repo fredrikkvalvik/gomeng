@@ -41,6 +41,22 @@ func TestAfterNeedsAHandler(t *testing.T) {
 	assert.Contains(t, k.manager.Problem(), "this script has no handler for scripts.Unheard")
 }
 
+func TestCancel(t *testing.T) {
+	k := newTalk(t)
+	e, _ := k.timed("wait and cancel")
+	k.passes(0.5, 1, 1)
+	assert.Equal(t, []string{"hush", "3 []"}, e.logs)
+
+	e, _ = k.timed("cancel too late")
+	k.passes(0.5, 1, 1)
+	assert.Equal(t, []string{"hush"}, e.logs, "both were due in the same update")
+
+	assert.Empty(t, k.manager.Problem())
+	k.timed("cancel for nobody")
+	k.passes(1)
+	assert.Contains(t, k.manager.Problem(), "Cancel: this script has no handler for scripts.Unheard")
+}
+
 func TestAnimate(t *testing.T) {
 	for do, want := range map[string][]float64{
 		"slide":     {80. / 64, 10, 80, 80},
