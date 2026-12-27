@@ -19,7 +19,7 @@ func (w *editedGame) Draw(screen *ebiten.Image) {
 
 // sendPicture gives the editor a picture of the scene, if it wants one now.
 func (w *editedGame) sendPicture() {
-	space, wanted := w.editor.WantsPicture()
+	space, pan, wanted := w.editor.WantsPicture()
 	if !wanted {
 		return
 	}
@@ -32,8 +32,8 @@ func (w *editedGame) sendPicture() {
 		w.picture = ebiten.NewImageWithOptions(image.Rectangle{Max: size}, &ebiten.NewImageOptions{Unmanaged: true})
 	}
 	w.picture.Fill(color.Black)
-	w.render(w.picture, image.Rectangle{Max: size})
-	w.editor.SendPicture(editorlink.Picture{Size: size, Screen: screen, Whole: w.config.PixelArt, Read: w.picture.ReadPixels})
+	w.render(w.picture, image.Rectangle{Max: size}, pan)
+	w.editor.SendPicture(editorlink.Picture{Size: size, Screen: screen, Pan: pan, Whole: w.config.PixelArt, Read: w.picture.ReadPixels})
 }
 
 // fit returns the largest size with the shape of screen that fits in space. If

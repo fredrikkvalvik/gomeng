@@ -95,6 +95,7 @@ type (
 	Picture struct {
 		Size     image.Point // in pixels
 		Screen   image.Point // the size of the game's screen, in the game's own pixels
+		Pan      api.Vec2    // as in Show
 		Whole    bool        // the screen is enlarged by whole numbers only, so show it like that
 		Selected *Placement  // nil if nothing is selected
 		Pixels   []byte      // RGBA, row by row
@@ -134,8 +135,12 @@ type (
 	Select struct{ Entity string }
 
 	// Show asks for Pictures that just fit in a space, in pixels. An empty one
-	// stops them.
-	Show struct{ Space image.Point }
+	// stops them. Pan is the place on the game's screen that is in the corner of the
+	// picture, so that the user can look beyond the screen.
+	Show struct {
+		Space image.Point
+		Pan   api.Vec2
+	}
 
 	// Pick asks what is at a point on the game's screen.
 	Pick struct {

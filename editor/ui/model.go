@@ -21,7 +21,7 @@ type controls interface {
 	Stop()
 	Select(id string)
 	SetPlaying(playing bool)
-	ShowPictures(space image.Point)
+	ShowPictures(space image.Point, pan api.Vec2)
 	Pick(at api.Vec2, picked func(*protocol.Placement))
 	Preview(edit scene.Edit)
 	Edit(edit scene.Edit) error
@@ -66,6 +66,7 @@ type model struct {
 	selected   *fluidui.Property[string]
 	rows       *fluidui.Property[[]row]
 	hasScene   *fluidui.Property[bool]
+	brushText  *fluidui.Property[string]
 	hasEntity  *fluidui.Property[bool] // one is selected that can be edited
 	unsaved    *fluidui.Property[bool]
 	title      *fluidui.Property[string]
@@ -109,6 +110,8 @@ type model struct {
 	state    *protocol.EntityState // what the rows show
 	name     string                // of that entity
 	readOnly bool                  // it is not in the scene being edited
+	brush    *brush                // nil if the user does not paint
+	dir      string                // of the project
 	folded   map[string]bool       // by the label of the header, for all entities
 	fields   map[string]*field     // by row key; kept, because old rows may still show
 }
@@ -126,6 +129,7 @@ func newModel() *model {
 		rows:         fluidui.NewProperty([]row(nil)),
 		hasScene:     fluidui.NewProperty(false),
 		hasEntity:    fluidui.NewProperty(false),
+		brushText:    fluidui.NewProperty(""),
 		unsaved:      fluidui.NewProperty(false),
 		title:        fluidui.NewProperty("Gomeng"),
 		scripts:      fluidui.NewProperty([]string(nil)),
@@ -226,7 +230,7 @@ func (m *model) show(v session.View) {
 	m.scripts.Set(v.Scripts)
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	m.state, m.name, m.readOnly = v.Selected, "", false
+	m.state, m.name, m.readOnly, m.dir = v.Selected, "", false, v.Dir
 	for _, e := range v.Entities {
 		if v.Selected != nil && e.ID == v.Selected.ID {
 			m.name, m.readOnly = e.Name, e.Running
@@ -273,6 +277,7 @@ func statusOf(v session.View) string {
 // showEntity updates the fields of the entity and returns its rows. Call it
 // with mu held.
 func (m *model) showEntity() []row {
+	m.keepBrush()
 	state := m.state
 	if state == nil {
 		return nil
@@ -319,6 +324,25 @@ func (m *model) showEntity() []row {
 			label += ": " + c.Script
 		}
 		header(i, label)
+		if c.Type == "Tilemap" {
+			tiles, key := tilemapOf(c), fmt.Sprintf("%s/%d", state.ID, i)
+			for _, f := range c.Fields {
+				switch {
+				case f.Name == "Rows":
+					show(key+"/Rows", "Size", sizeOf(tiles), resize(state.ID, i))
+				case f.Name == "Groups" && m.brush != nil && m.brush.component == i:
+					b := *m.brush
+					groups := api.Value{Kind: api.KindString, String: groupsOf(tiles, b.tile)}
+					show(fmt.Sprintf("%s/Groups/%d", key, b.tile), "Groups", groups, m.regroupEdit(b))
+				default:
+					add(i, f.Name, f.Value)
+				}
+			}
+			if !folded && !m.readOnly {
+				rows = append(rows, row{kind: paletteRow, key: key + "/palette", entity: state.ID, component: i})
+			}
+			continue
+		}
 		for _, f := range c.Fields {
 			add(i, f.Name, f.Value)
 		}

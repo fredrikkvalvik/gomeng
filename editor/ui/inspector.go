@@ -25,7 +25,8 @@ const (
 	floatRow
 	stringRow
 	vectorRow
-	addRow // the menu for a new component
+	paletteRow // the tiles of a Tilemap
+	addRow     // the menu for a new component
 )
 
 // row is a line in the inspector. It holds no values: those are in the field
@@ -35,7 +36,7 @@ type row struct {
 	kind  rowKind
 	label string
 
-	// For a header.
+	// For a header, and the last two for a palette.
 	folded    bool // the rows below it are left out
 	readOnly  bool
 	entity    string

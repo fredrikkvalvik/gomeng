@@ -144,24 +144,25 @@ func (g *game) Update() error {
 // Draw draws the game as large as fits in the window, with black around it if
 // the shape differs.
 func (g *game) Draw(window *ebiten.Image) {
-	g.render(window, g.shownIn(window.Bounds().Size()))
+	g.render(window, g.shownIn(window.Bounds().Size()), api.Vec2{})
 }
 
 // render draws the game's screen in a part of target.
-func (g *game) render(target *ebiten.Image, part image.Rectangle) {
+func (g *game) render(target *ebiten.Image, part image.Rectangle, pan api.Vec2) {
 	view := scene.Matrix{
 		A: float64(part.Dx()) / float64(g.config.Width), X: float64(part.Min.X),
 		D: float64(part.Dy()) / float64(g.config.Height), Y: float64(part.Min.Y),
 	}
+	panned := scene.Matrix{A: 1, D: 1, X: -pan.X, Y: -pan.Y}
 	if !g.config.PixelArt {
-		g.drawScene(target.SubImage(part).(*ebiten.Image), view) // so that nothing sticks out
+		g.drawScene(target.SubImage(part).(*ebiten.Image), view.Mul(panned)) // so that nothing sticks out
 		return
 	}
 	if g.canvas == nil {
 		g.canvas = ebiten.NewImage(g.config.Width, g.config.Height)
 	}
 	g.canvas.Fill(color.Black)
-	g.drawScene(g.canvas, scene.NewTransform().Matrix())
+	g.drawScene(g.canvas, panned)
 	target.DrawImage(g.canvas, &ebiten.DrawImageOptions{GeoM: geoM(view)})
 }
 

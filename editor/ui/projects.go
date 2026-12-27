@@ -21,7 +21,7 @@ func (noProject) Run()                                     {}
 func (noProject) Stop()                                    {}
 func (noProject) Select(string)                            {}
 func (noProject) SetPlaying(bool)                          {}
-func (noProject) ShowPictures(image.Point)                 {}
+func (noProject) ShowPictures(image.Point, api.Vec2)       {}
 func (noProject) Preview(scene.Edit)                       {}
 func (noProject) Edit(scene.Edit) error                    { return errNoProject }
 func (noProject) Pick(api.Vec2, func(*protocol.Placement)) {}

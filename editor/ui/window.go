@@ -150,6 +150,8 @@ func rowElement(m *model, r row) fluidui.Element {
 	switch r.kind {
 	case headerRow:
 		return headerElement(m, r)
+	case paletteRow:
+		return paletteElement(m, r)
 	case addRow:
 		menu := fluidui.NewDropdownMenu(r.label, fluidui.DropdownMenuProps{Variant: fluidui.Outline, OnAction: m.addComponent}).
 			ID("add-component").BindOptions(m.choices)

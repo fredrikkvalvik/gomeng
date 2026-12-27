@@ -31,7 +31,7 @@ type Link interface {
 	Window() *image.Point
 	// WantsPicture says whether to send a picture of the scene now, and the space
 	// in pixels it should just fit in.
-	WantsPicture() (space image.Point, wanted bool)
+	WantsPicture() (space image.Point, pan api.Vec2, wanted bool)
 	// SendPicture sends one. Call it only if WantsPicture says so.
 	SendPicture(p Picture)
 	// Windowless says whether to run without a window, as tests do.
@@ -42,6 +42,7 @@ type Link interface {
 type Picture struct {
 	Size   image.Point         // in pixels
 	Screen image.Point         // the size of the game's screen, in the game's own pixels
+	Pan    api.Vec2            // the place on the screen that is in its corner
 	Whole  bool                // it is enlarged by whole numbers only
 	Read   func(pixels []byte) // gets the pixels, as RGBA
 }
@@ -101,7 +102,9 @@ func (noEditor) Pause() error { return nil }
 
 func (noEditor) Window() *image.Point { return nil }
 
-func (noEditor) WantsPicture() (space image.Point, wanted bool) { return space, false }
+func (noEditor) WantsPicture() (space image.Point, pan api.Vec2, wanted bool) {
+	return space, pan, false
+}
 
 func (noEditor) SendPicture(Picture) {}
 

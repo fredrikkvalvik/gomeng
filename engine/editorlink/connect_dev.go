@@ -13,6 +13,7 @@ import (
 	"slices"
 	"time"
 
+	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/protocol"
 )
 
@@ -58,6 +59,7 @@ type editor struct {
 	compared time.Time        // when others was last compared
 	scripts  protocol.Scripts // the last one sent
 	others   protocol.Others  // the last one sent
+	pan      api.Vec2         // the corner of the pictures
 	space    image.Point      // for pictures; empty if the editor wants none
 	stale    bool             // the last picture may not be right any more
 	coarse   bool             // the last picture was smaller than the space
@@ -209,7 +211,7 @@ func (e *editor) handle(m protocol.Message) error {
 			return e.queue(protocol.Refused{ID: m.ID, Reason: err.Error()})
 		}
 	case protocol.Show:
-		e.space = m.Space
+		e.space, e.pan = m.Space, m.Pan
 	case protocol.Pick:
 		picked := protocol.Picked{ID: m.ID}
 		if hit := e.game.At(m.At); hit != nil {
@@ -232,14 +234,14 @@ func (e *editor) handle(m protocol.Message) error {
 
 // WantsPicture asks for smaller pictures while the scene keeps changing, if the
 // space is large. When it is still, one of the full size follows.
-func (e *editor) WantsPicture() (space image.Point, wanted bool) {
+func (e *editor) WantsPicture() (space image.Point, pan api.Vec2, wanted bool) {
 	if e.space.X <= 0 || e.space.Y <= 0 || len(e.buffers) == 0 {
-		return space, false
+		return space, pan, false
 	}
 	if !e.still() {
-		return smaller(e.space), e.stale
+		return smaller(e.space), e.pan, e.stale
 	}
-	return e.space, e.stale || e.coarse
+	return e.space, e.pan, e.stale || e.coarse
 }
 
 // still says if the scene has not just changed.
@@ -255,7 +257,7 @@ func smaller(space image.Point) image.Point {
 }
 
 func (e *editor) SendPicture(p Picture) {
-	message := protocol.Picture{Size: p.Size, Screen: p.Screen, Whole: p.Whole}
+	message := protocol.Picture{Size: p.Size, Screen: p.Screen, Pan: p.Pan, Whole: p.Whole}
 	if selected := e.game.Entity(e.selected); selected != nil {
 		message.Selected = protocol.PlacementOf(selected, e.game.View(selected), e.game.Areas(selected))
 	}

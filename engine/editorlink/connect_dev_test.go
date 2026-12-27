@@ -254,7 +254,7 @@ func TestPictures(t *testing.T) {
 	taken := byte(0)
 	send := func() bool {
 		require.NoError(t, link.Update())
-		space, wanted := link.WantsPicture()
+		space, _, wanted := link.WantsPicture()
 		if wanted {
 			taken++
 			link.SendPicture(Picture{Size: space, Screen: image.Pt(8, 6), Read: func(pixels []byte) { pixels[0] = taken }})
@@ -296,11 +296,11 @@ func TestASlowEditorMissesPictures(t *testing.T) {
 	require.NoError(t, err)
 	space := image.Pt(4000, 2000) // more than the network holds
 	require.NoError(t, conn.Send(protocol.Show{Space: space}))
-	updateUntil(t, link, func() bool { _, wanted := link.WantsPicture(); return wanted })
+	updateUntil(t, link, func() bool { _, _, wanted := link.WantsPicture(); return wanted })
 	for range pictureBuffers {
 		link.SendPicture(Picture{Size: space, Read: func([]byte) {}})
 	}
-	_, wanted := link.WantsPicture()
+	_, _, wanted := link.WantsPicture()
 	assert.False(t, wanted, "the game would wait for the editor")
 	go func() {
 		for {
@@ -309,7 +309,7 @@ func TestASlowEditorMissesPictures(t *testing.T) {
 			}
 		}
 	}()
-	updateUntil(t, link, func() bool { _, wanted := link.WantsPicture(); return wanted })
+	updateUntil(t, link, func() bool { _, _, wanted := link.WantsPicture(); return wanted })
 }
 
 func TestPick(t *testing.T) {
@@ -332,7 +332,7 @@ func TestLargePicturesAreSmallerWhileTheSceneMoves(t *testing.T) {
 	next := func() image.Point {
 		t.Helper()
 		var space image.Point
-		updateUntil(t, link, func() (wanted bool) { space, wanted = link.WantsPicture(); return wanted })
+		updateUntil(t, link, func() (wanted bool) { space, _, wanted = link.WantsPicture(); return wanted })
 		link.SendPicture(Picture{Size: space, Read: func([]byte) {}})
 		return space
 	}
@@ -349,6 +349,6 @@ func TestLargePicturesAreSmallerWhileTheSceneMoves(t *testing.T) {
 	assert.Equal(t, image.Pt(2560, 1440), next())
 	assert.Equal(t, full, next(), "sharp again when nothing moves")
 	require.NoError(t, link.Update())
-	_, wanted := link.WantsPicture()
+	_, _, wanted := link.WantsPicture()
 	assert.False(t, wanted)
 }

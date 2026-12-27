@@ -27,6 +27,7 @@ type recorder struct {
 	saveError  error
 	sceneError error
 	space      image.Point
+	pan        api.Vec2
 	previews   []scene.Edit
 	picked     func(*protocol.Placement) // answers the last Pick
 	pickedAt   api.Vec2
@@ -60,8 +61,8 @@ func (r *recorder) Save(replace bool) error {
 	return r.saveError
 }
 
-func (r *recorder) ShowPictures(space image.Point) { r.space = space }
-func (r *recorder) Preview(edit scene.Edit)        { r.previews = append(r.previews, edit) }
+func (r *recorder) ShowPictures(space image.Point, pan api.Vec2) { r.space, r.pan = space, pan }
+func (r *recorder) Preview(edit scene.Edit)                      { r.previews = append(r.previews, edit) }
 func (r *recorder) Pick(at api.Vec2, picked func(*protocol.Placement)) {
 	r.pickedAt, r.picked = at, picked
 }

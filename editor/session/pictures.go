@@ -9,12 +9,12 @@ import (
 
 // ShowPictures asks for pictures of the running scene that just fit in a space,
 // in pixels. They come whenever the scene looks different, until the space is
-// empty.
-func (s *Session) ShowPictures(space image.Point) {
+// empty. pan is the place on the game's screen that is in their corner.
+func (s *Session) ShowPictures(space image.Point, pan api.Vec2) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	s.space = space
-	s.send(protocol.Show{Space: space})
+	s.show = protocol.Show{Space: space, Pan: pan}
+	s.send(s.show)
 }
 
 // Pick finds the topmost entity at a point on the game's screen. It

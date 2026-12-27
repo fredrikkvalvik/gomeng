@@ -34,6 +34,9 @@ var (
 		{id: "undo", label: "Undo", key: fluidui.KeyZ, do: func(m *model) { m.travel(fluidui.EditUndo, m.session().Undo) }},
 		{id: "redo", label: "Redo", key: fluidui.KeyZ, shift: true, do: func(m *model) { m.travel(fluidui.EditRedo, m.session().Redo) }},
 	}
+	viewActions = []action{
+		{id: "center", label: "Go Back to the Game's Screen", key: "0", do: func(m *model) { m.panel.panTo(api.Vec2{}) }},
+	}
 	entityActions = []action{
 		{id: "add", label: "Add Entity", key: fluidui.KeyN, do: (*model).addEntity},
 		{id: "add-child", label: "Add Child", key: fluidui.KeyN, shift: true, do: (*model).addChild},
@@ -83,6 +86,7 @@ func menuBar(m *model) *application.Menu {
 	for _, role := range []application.Role{application.Cut, application.Copy, application.Paste, application.SelectAll} {
 		edit.AddRole(role)
 	}
+	add(menu.AddSubmenu("View"), viewActions)
 	add(menu.AddSubmenu("Entity"), entityActions)
 	menu.AddRole(application.WindowMenu)
 	return menu
@@ -108,7 +112,7 @@ func (m *model) shortcutPressed(key fluidui.Key, modifiers fluidui.Modifiers) bo
 	if m.passKeys || !command || other || modifiers.Alt {
 		return false
 	}
-	for _, actions := range [][]action{fileActions, editActions, entityActions} {
+	for _, actions := range [][]action{fileActions, editActions, viewActions, entityActions} {
 		for _, a := range actions {
 			if a.key == key && a.shift == modifiers.Shift {
 				a.do(m)

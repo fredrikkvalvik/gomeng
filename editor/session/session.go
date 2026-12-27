@@ -41,6 +41,7 @@ type View struct {
 	Selected   *protocol.EntityState // nil if nothing is selected
 	Scripts    []string              // the names of the scripts there are
 	Project    string                // the name of the game's directory
+	Dir        string                // the directory itself
 	Scenes     []string              // the names of the scene files there are
 	Templates  []string              // and of the templates
 	SceneFile  string                // the one of either that is being edited; empty until there is a scene
@@ -98,7 +99,7 @@ type Session struct {
 	scripts   []string // their names
 	changes   []change // sent to game, or for the one that takes over
 	lastID    int
-	space     image.Point // for pictures
+	show      protocol.Show // the pictures that the window wants
 	lastPick  int
 	picked    func(*protocol.Placement) // waits for the answer to it
 }
@@ -346,8 +347,8 @@ func (s *Session) takeOver(next, current *game) error {
 		s.changes = nil
 		s.send(protocol.Select{Entity: s.selected})
 		s.send(protocol.Play{Playing: s.playing})
-		if s.space != (image.Point{}) {
-			s.send(protocol.Show{Space: s.space})
+		if s.show.Space != (image.Point{}) {
+			s.send(s.show)
 		}
 		switch {
 		case opened != nil:
@@ -523,7 +524,7 @@ func (s *Session) view() View {
 	v := View{
 		Phase: s.phase, Rebuilding: s.building && s.phase == Running,
 		Problem: s.problems.String(), Playing: s.playing,
-		Project: filepath.Base(s.dir), Scenes: s.scenes, Templates: s.templates,
+		Project: filepath.Base(s.dir), Dir: s.dir, Scenes: s.scenes, Templates: s.templates,
 		Scripts: s.scripts, Unsaved: s.unsaved, CanUndo: len(s.past) > 0, CanRedo: len(s.future) > 0,
 	}
 	if s.scene == nil {
