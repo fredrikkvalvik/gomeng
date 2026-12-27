@@ -24,7 +24,7 @@ import (
 )
 
 // Version changes whenever the messages do. Both sides must have the same one.
-const Version = 13
+const Version = 14
 
 // AddressEnv is the environment variable that tells a game where its editor
 // listens. A game without it runs on its own.
@@ -239,6 +239,7 @@ func init() {
 
 	// The kinds of edit in Change.
 	gob.RegisterName("gomeng.SetField", scene.SetField{})
+	gob.RegisterName("gomeng.SetFields", scene.SetFields{})
 	gob.RegisterName("gomeng.Rename", scene.Rename{})
 	gob.RegisterName("gomeng.AddEntities", scene.AddEntities{})
 	gob.RegisterName("gomeng.RemoveEntity", scene.RemoveEntity{})

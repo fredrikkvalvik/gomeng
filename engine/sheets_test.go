@@ -213,6 +213,16 @@ func TestWhatIsNotThere(t *testing.T) {
 	assert.Equal(t, api.SheetRef("hero"), h.sprite(nobody).Sheet)
 }
 
+func TestAnotherSheetWithoutTheAnimation(t *testing.T) {
+	h := newPainter(t, part(t, "hero", "", &scene.Sprite{Sheet: "hero", Animation: "walk"}))
+	set := func(field, to string) scene.SetField {
+		return scene.SetField{Entity: "hero", Field: field, Value: textValue(to)}
+	}
+	require.Error(t, h.g.Apply(set("Sheet", "large")))
+	require.NoError(t, h.g.Apply(scene.SetFields{Fields: []scene.SetField{set("Sheet", "large"), set("Animation", "")}}))
+	assert.Equal(t, scene.Sprite{Sheet: "large"}, *h.sprite("hero"))
+}
+
 // A bar whose image is not there still gets longer and shorter.
 func TestScriptsChangeWhatLacksSomething(t *testing.T) {
 	h := newPainter(t, part(t, "bar", "", panel(10, 10)))

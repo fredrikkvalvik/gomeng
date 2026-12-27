@@ -391,3 +391,20 @@ func TestAStepOfTwoDocuments(t *testing.T) {
 	assert.Equal(t, []string{"Square", "Child"}, s.names())
 	assert.Equal(t, []string{"shot"}, s.keys("cards"))
 }
+
+func TestASheetThatASpriteUsesStays(t *testing.T) {
+	s, p := running(t)
+	s.writeData("sheets.toml", "format = 1\n\n[[entry]]\nkey = \"hero\"\n")
+	<-p.received
+	types := api.Types{Data: []api.DataType{{Name: api.SheetTable}}, Structs: []api.StructShape{{}}}
+	require.NoError(t, p.conn.Send(protocol.Types{Types: types}))
+	s.waitFor(t, "the types", func(v View) bool { return len(v.Types.Data) > 0 && s.table(api.SheetTable).ReadOnly == "" })
+
+	entity, err := s.Add("")
+	require.NoError(t, err)
+	require.NoError(t, s.Edit(scene.AddComponent{Entity: entity, Component: scene.ComponentData{
+		Type: "Sprite", Fields: []api.Field{{Name: "Sheet", Value: text("hero")}},
+	}}))
+	err = s.EditData(data.Remove{Table: api.SheetTable, Key: "hero"})
+	assert.ErrorContains(t, err, "main.toml, Entity, Sprite, Sheet")
+}

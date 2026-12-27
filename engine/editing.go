@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"image"
 	"path/filepath"
+	"slices"
 
 	"github.com/hajimehoshi/ebiten/v2"
 
@@ -62,7 +63,14 @@ func (g *game) Apply(edit scene.Edit) error {
 			return nil
 		}
 	}
-	if set, ok := edit.(scene.SetField); ok {
+	var sets []scene.SetField
+	switch edit := edit.(type) {
+	case scene.SetField:
+		sets = []scene.SetField{edit}
+	case scene.SetFields:
+		sets = edit.Fields
+	}
+	for _, set := range sets {
 		if err := g.setScriptField(w, set); err != nil {
 			return err
 		}
@@ -90,6 +98,9 @@ func (w *world) adapt(edit scene.Edit) (scene.Edit, bool) {
 	switch edit := edit.(type) {
 	case scene.SetField:
 		return edit, there(edit.Entity)
+	case scene.SetFields:
+		left := slices.DeleteFunc(slices.Clone(edit.Fields), func(set scene.SetField) bool { return !there(set.Entity) })
+		return scene.SetFields{Fields: left}, len(left) > 0
 	case scene.Rename:
 		return edit, there(edit.Entity)
 	case scene.AddComponent:

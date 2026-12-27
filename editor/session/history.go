@@ -302,6 +302,11 @@ func withEdit(state *protocol.EntityState, edit scene.Edit) *protocol.EntityStat
 	switch edit := edit.(type) {
 	case scene.SetField:
 		return withField(state, edit)
+	case scene.SetFields:
+		for _, set := range edit.Fields {
+			state = withField(state, set)
+		}
+		return state
 	case scene.Rename:
 		return state // it has no name in it
 	}

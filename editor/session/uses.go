@@ -41,8 +41,8 @@ type use struct {
 
 func entryIn(table, key string) string { return table + " " + key }
 
-// usesOf finds what refers to an entry: other entries, and scripts in scenes and
-// templates. What is open counts as it is in the editor. Call it with mu held.
+// usesOf finds what refers to an entry: other entries, and scripts and components in
+// scenes and templates. What is open counts as it is in the editor. Call it with mu held.
 func (s *Session) usesOf(table, key string) (uses []use, err error) {
 	types := *s.data.types
 	look := func(in string, known []api.FieldShape, fields []api.Field) {
@@ -66,14 +66,19 @@ func (s *Session) usesOf(table, key string) (uses []use, err error) {
 		}
 		for _, e := range doc.Entities() {
 			for _, c := range e.Components {
-				script, ok := c.Data.(*scene.Script)
-				if !ok {
-					continue
+				label, known := c.Type, scene.ComponentShapes(c.Type)
+				fields, err := c.Fields()
+				if err != nil {
+					return nil, err
 				}
-				at := slices.IndexFunc(types.Scripts, func(t api.ScriptType) bool { return t.Name == script.Name })
-				if at >= 0 {
-					look(fmt.Sprintf("%s, %s, %s", name, e.Name, script.Name), types.Scripts[at].Fields, script.Fields.Fields)
+				if script, ok := c.Data.(*scene.Script); ok {
+					at := slices.IndexFunc(types.Scripts, func(t api.ScriptType) bool { return t.Name == script.Name })
+					if at < 0 {
+						continue
+					}
+					label, known, fields = script.Name, types.Scripts[at].Fields, script.Fields.Fields
 				}
+				look(fmt.Sprintf("%s, %s, %s", name, e.Name, label), known, fields)
 			}
 		}
 	}

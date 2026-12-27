@@ -9,8 +9,8 @@ import (
 	"github.com/fredrikkvalvik/gomeng/engine/value"
 )
 
-// Edit is one change to a scene, as plain data: SetField or one of the types in
-// edit_structure.go. The editor makes the same edit to its own scene and to the
+// Edit is one change to a scene, as plain data: SetField, SetFields or one of the
+// types in edit_structure.go. The editor makes the same edit to its own scene and to the
 // running game's.
 type Edit interface {
 	// apply makes the edit and returns the one that undoes it. If it fails, the
@@ -51,6 +51,25 @@ func (edit SetField) apply(s *Scene) (undo Edit, err error) {
 	}
 	edit.Value = old
 	return edit, nil
+}
+
+// SetFields changes several fields at once, or none if one of them fails. It is for
+// values that only fit together.
+type SetFields struct{ Fields []SetField }
+
+func (edit SetFields) apply(s *Scene) (undo Edit, err error) {
+	var back SetFields // in the order to make them
+	for _, set := range edit.Fields {
+		undo, err := set.apply(s)
+		if err != nil {
+			for _, made := range back.Fields {
+				_, _ = made.apply(s) // it cannot fail right after what it undoes
+			}
+			return nil, err
+		}
+		back.Fields = slices.Insert(back.Fields, 0, undo.(SetField))
+	}
+	return back, nil
 }
 
 // find returns the entity with the given ID, or an error.
