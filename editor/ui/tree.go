@@ -53,7 +53,7 @@ func tree(m *model) fluidui.Element {
 	menu.Widget.OptionsAt = func(x, y float64) []fluidui.SelectOption {
 		id, _ := t.view.RowAt(x, y)
 		t.choose(id)
-		return m.menuOptions(id != "")
+		return m.menuOptions(t.canEdit(id))
 	}
 	return menu
 }
@@ -73,7 +73,7 @@ func (t *entityTree) show(entities []session.Entity) error {
 	nodes := make([]fluidui.TreeNode, 0, len(entities))
 	var open []string
 	for _, e := range entities {
-		nodes = append(nodes, fluidui.TreeNode{ID: e.ID, Parent: e.Parent, Text: e.Name})
+		nodes = append(nodes, fluidui.TreeNode{ID: e.ID, Parent: e.Parent, Text: e.Name, Muted: e.Running})
 		if e.Parent != "" && !t.collapsed[e.Parent] {
 			open = append(open, e.Parent)
 		}
@@ -92,6 +92,12 @@ func (t *entityTree) index(id string) int {
 	return slices.IndexFunc(t.entities, func(e session.Entity) bool { return e.ID == id })
 }
 
+// canEdit says if an entity is in the scene that is being edited.
+func (t *entityTree) canEdit(id string) bool {
+	i := t.index(id)
+	return i >= 0 && !t.entities[i].Running
+}
+
 // choose selects an entity, or nothing if the ID is empty.
 func (t *entityTree) choose(id string) {
 	if t.view.Select(id) == nil {
@@ -107,7 +113,7 @@ func (t *entityTree) handlePointer(ui *fluidui.UI) {
 			id, _ := t.view.RowAt(bounds.X+event.X, bounds.Y+event.Y)
 			t.choose(id)
 			t.dragged = id
-			root.Draggable = id != ""
+			root.Draggable = t.canEdit(id)
 		}
 		return false // it may be the start of a drag
 	}
@@ -147,7 +153,7 @@ func (t *entityTree) dropAt(drag fluidui.DragEvent) fluidui.TreeDrop {
 	id, ok := t.view.RowAt(drag.X, drag.Y)
 	if !ok {
 		for _, e := range t.entities {
-			if e.Parent == "" {
+			if e.Parent == "" && !e.Running {
 				id = e.ID
 			}
 		}
@@ -168,7 +174,7 @@ func (t *entityTree) dropAt(drag fluidui.DragEvent) fluidui.TreeDrop {
 // entity cannot go there.
 func (t *entityTree) place(drop fluidui.TreeDrop) (parent, before string, ok bool) {
 	over := t.index(drop.ID)
-	if over < 0 || t.index(t.dragged) < 0 {
+	if !t.canEdit(drop.ID) || !t.canEdit(t.dragged) {
 		return "", "", false
 	}
 	for i := over; i >= 0; i = t.index(t.entities[i].Parent) {
@@ -196,7 +202,7 @@ func (t *entityTree) place(drop fluidui.TreeDrop) (parent, before string, ok boo
 // being dragged.
 func (t *entityTree) next(i int, parent string) string {
 	for _, e := range t.entities[i+1:] {
-		if e.Parent == parent && e.ID != t.dragged {
+		if e.Parent == parent && e.ID != t.dragged && !e.Running {
 			return e.ID
 		}
 	}

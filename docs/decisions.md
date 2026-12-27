@@ -15,6 +15,11 @@ Choices made after [the brief](brief.md). Where they differ, this file wins.
 | Messages are delivered after all scripts have updated. | Nothing changes halfway through an update. |
 | Messages stay inside `script.Host`. | They never cross between interpreted and compiled code, so they can be of any type. |
 | Interpreted code may use generics, where the brief says to avoid them. | They work the same in both modes, and `TestGenerics` keeps an eye on it. |
+| Entities come and go, and scenes switch, at the end of an update. | A script never sees the scene change halfway through, and what is being removed can still be used by everyone. |
+| `Spawn` and `Destroy` are only the basics: a game decides when to remove something. There is no pooling. | Making a script takes microseconds. If it ever matters, reuse can go behind `Spawn`. |
+| Templates are scene files of their own, with one entity at the top. | They can be used in every scene, and edited like one. |
+| State that outlives a scene lives in scripts of a global scene, which change it when they hear a message. | Owner's idea: the state changes in one place, and other scripts cannot write to it. |
+| Entities that only the running game has cannot be edited. | They are in no file, so an edit would be lost. |
 | A failing script is skipped until the next reload. | One bad script must not stop the game or flood the log. |
 | The game watches its own scripts by polling, also when an editor is open. The editor watches only compiled code. | The same mechanism works with and without the editor, so a second one would only add code. |
 | mise provides the tools and runs the tasks. | Owner's choice. One pinned set of versions and one place for commands. |

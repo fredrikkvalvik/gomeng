@@ -34,6 +34,7 @@ func (noProject) Save(bool) error                          { return errNoProject
 func (noProject) Revert() error                            { return errNoProject }
 func (noProject) OpenScene(string) error                   { return errNoProject }
 func (noProject) NewScene(string) error                    { return errNoProject }
+func (noProject) NewTemplate(string) error                 { return errNoProject }
 
 // pickProject lets the user choose a folder to open.
 func (m *model) pickProject() {
@@ -79,8 +80,11 @@ func startPage(m *model) fluidui.Element {
 	return fluidui.FlexColumn(page).ID("start").Grow(1).BindVisible(m.noProject)
 }
 
-// newSceneChoice is not a file name, because it has no extension.
-const newSceneChoice = "new"
+// These are not file names, because they have no extension.
+const (
+	newSceneChoice    = "new"
+	newTemplateChoice = "new-template"
+)
 
 // sceneMenu shows which scene is open, and opens others.
 func sceneMenu(m *model) fluidui.Element {
@@ -89,14 +93,21 @@ func sceneMenu(m *model) fluidui.Element {
 	return fluidui.FlexRow(menu).Padding(space, space, 0, space).NoShrink()
 }
 
-func sceneChoices(files []string) []fluidui.SelectOption {
+func sceneChoices(scenes, templates []string) []fluidui.SelectOption {
 	var options []fluidui.SelectOption
-	for _, name := range files {
+	for _, name := range scenes {
+		options = append(options, fluidui.SelectOption{Value: name, Label: name})
+	}
+	if len(templates) > 0 {
+		options = append(options, fluidui.SelectOption{Kind: fluidui.MenuSeparator})
+	}
+	for _, name := range templates {
 		options = append(options, fluidui.SelectOption{Value: name, Label: name})
 	}
 	return append(options,
 		fluidui.SelectOption{Kind: fluidui.MenuSeparator},
-		fluidui.SelectOption{Value: newSceneChoice, Label: "New Scene…"})
+		fluidui.SelectOption{Value: newSceneChoice, Label: "New Scene…"},
+		fluidui.SelectOption{Value: newTemplateChoice, Label: "New Template…"})
 }
 
 func (m *model) pickScene(choice string) {
@@ -104,17 +115,23 @@ func (m *model) pickScene(choice string) {
 	case m.sceneFile.Get():
 	case newSceneChoice:
 		m.newScene()
+	case newTemplateChoice:
+		m.askForName(true)
 	default:
 		m.afterSaving(func() { m.report(m.session().OpenScene(choice)) })
 	}
 }
 
-// newScene asks for a name, after asking about unsaved edits.
-func (m *model) newScene() {
+func (m *model) newScene() { m.askForName(false) }
+
+// askForName asks for the name of a new scene or template, after asking about
+// unsaved edits.
+func (m *model) askForName(template bool) {
 	if !m.hasScene.Get() {
 		return
 	}
 	m.afterSaving(func() {
+		m.newTemplate.Set(template)
 		m.sceneName.Set("")
 		m.nameProblem.Set("")
 		m.naming.Set(true)
@@ -122,7 +139,11 @@ func (m *model) newScene() {
 }
 
 func (m *model) makeScene() {
-	if err := m.session().NewScene(m.sceneName.Get()); err != nil {
+	create := m.session().NewScene
+	if m.newTemplate.Get() {
+		create = m.session().NewTemplate
+	}
+	if err := create(m.sceneName.Get()); err != nil {
 		m.nameProblem.Set(err.Error())
 		return
 	}
@@ -139,7 +160,7 @@ func newSceneDialog(m *model) fluidui.Element {
 			fluidui.Button("Cancel").ID(id+"-cancel").Variant(fluidui.Outline).CloseTarget(id),
 			fluidui.Button("Create").ID(id+"-create").OnClick(m.makeScene),
 		).Gap(2*space).Justify(fluidui.JustifyEnd),
-	).ID(id).Title("New scene").Description("What should it be called?").BindOpen(m.naming)
+	).ID(id).BindTitle(m.newTitle).Description("What should it be called?").BindOpen(m.naming)
 }
 
 // projectName is how a project's directory is shown.

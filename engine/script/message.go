@@ -7,6 +7,10 @@ import (
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 )
 
+// Entity is an entity in the running game. Keep its ID, not the Entity itself,
+// from one update to the next: it may be gone by then.
+type Entity = api.Entity
+
 // Context is how a script talks to the engine, to the entity it is on and to
 // other scripts.
 type Context interface {
@@ -14,6 +18,7 @@ type Context interface {
 
 	// Send gives a message to the scripts on one entity. A message is a value
 	// of any type of the game's own. If the entity is gone, nothing happens.
+	// Messages arrive when all scripts have run their Update.
 	Send(entity string, message any)
 	// Announce gives a message to every script that handles its type.
 	Announce(message any)

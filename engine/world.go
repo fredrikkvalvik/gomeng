@@ -1,0 +1,299 @@
+package engine
+
+import (
+	"errors"
+	"fmt"
+	"log/slog"
+	"slices"
+
+	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/scene"
+)
+
+// world is a running scene: its entities and their scripts.
+type world struct {
+	file    string // where the scene is from; empty if it is from nowhere
+	scene   *scene.Scene
+	scripts map[*scene.Component]int // what the script manager calls them
+	made    map[string]bool          // the IDs of the entities that scripts made
+	strayed bool                     // scripts have made or removed entities
+}
+
+// newWorld makes what a state describes. Scripts that have a state continue
+// from it.
+func (g *game) newWorld(state scene.State) (*world, error) {
+	s, warnings, err := scene.FromDocument(state.Document)
+	if err != nil {
+		return nil, err
+	}
+	logUnused(warnings)
+	w := &world{file: state.File, scene: s, scripts: map[*scene.Component]int{}, made: map[string]bool{}, strayed: state.Strayed}
+	for _, id := range state.Made {
+		w.made[id] = true
+	}
+	if err := g.follow(w); err != nil {
+		g.end(w)
+		return nil, err
+	}
+	for _, script := range state.Scripts {
+		if e := s.Entity(script.Entity); e != nil && script.Component >= 0 && script.Component < len(e.Components) {
+			if id, ok := w.scripts[e.Components[script.Component]]; ok {
+				g.scripts.Restore(id, script.Snapshot)
+			}
+		}
+	}
+	return w, nil
+}
+
+// end removes the scripts of a world. Its entities stay as they are.
+func (g *game) end(w *world) {
+	if w == nil {
+		return
+	}
+	for _, id := range w.scripts {
+		g.scripts.Remove(id)
+	}
+	clear(w.scripts)
+}
+
+// state returns the world as it is now, so that newWorld can continue from
+// there.
+func (g *game) state(w *world) (state scene.State, err error) {
+	state.File, state.Strayed = w.file, w.strayed
+	if state.Document, err = w.scene.Document(); err != nil {
+		return state, err
+	}
+	for _, e := range w.scene.Entities() {
+		if w.made[e.ID()] {
+			state.Made = append(state.Made, e.ID())
+		}
+		for i, c := range e.Components {
+			id, ok := w.scripts[c]
+			if !ok {
+				continue
+			}
+			if snap, started := g.scripts.Save(id); started {
+				state.Scripts = append(state.Scripts, scene.ScriptState{Entity: e.ID(), Component: i, Snapshot: snap})
+			}
+		}
+	}
+	return state, nil
+}
+
+// follow loads and starts what is new in a world's scene, and removes the
+// scripts of what is gone.
+func (g *game) follow(w *world) error {
+	there := map[*scene.Component]bool{}
+	for _, e := range w.scene.Entities() {
+		if err := g.prepare(w, e); err != nil {
+			return err
+		}
+		for _, c := range e.Components {
+			there[c] = true
+		}
+	}
+	for c, id := range w.scripts {
+		if !there[c] {
+			g.scripts.Remove(id)
+			delete(w.scripts, c)
+		}
+	}
+	return nil
+}
+
+// prepare loads what an entity's components need, and attaches the scripts that
+// do not run yet.
+func (g *game) prepare(w *world, e *scene.Entity) error {
+	for _, sprite := range scene.ComponentsOf[scene.Sprite](e) {
+		if sprite.Image == "" {
+			continue // it has not been chosen yet
+		}
+		if err := g.images.load(sprite.Image); err != nil {
+			return fmt.Errorf("entity %s: %w", e, err)
+		}
+	}
+	for _, c := range e.Components {
+		s, ok := c.Data.(*scene.Script)
+		if _, running := w.scripts[c]; !ok || running {
+			continue
+		}
+		id, err := g.scripts.Attach(s.Name, s.Fields.Fields, scriptContext{scriptEntity{e}, g, s.Name})
+		if err != nil {
+			return fmt.Errorf("entity %s: attach script: %w", e, err)
+		}
+		w.scripts[c] = id
+	}
+	return nil
+}
+
+// wishes are what scripts have asked for. They are carried out at the end of
+// the update, so that no script sees the scene change halfway through.
+type wishes struct {
+	spawn   [][]scene.EntityData
+	destroy []string // IDs
+	scene   string   // the name of the one to switch to, if any
+}
+
+// step advances the scripts by dt seconds, and does what they asked for.
+func (g *game) step(dt float64) {
+	g.scripts.Update(dt, g.spawnWished)
+	wished := g.wishes
+	g.wishes = wishes{spawn: wished.spawn} // too many for one update
+	for _, id := range wished.destroy {
+		g.destroy(id)
+	}
+	if wished.scene != "" {
+		g.wishes = wishes{}
+		if err := g.switchScene(wished.scene); err != nil {
+			slog.Error("scene not switched", "error", err)
+		}
+	}
+}
+
+// spawn plans a copy of a template and returns the ID it will have.
+func (g *game) spawn(template string, position api.Vec2) (id string, err error) {
+	t, ok := g.templates[template]
+	if !ok {
+		var warnings []string
+		if t, warnings, err = scene.LoadTemplate(templatePath(template)); err != nil {
+			return "", err
+		}
+		logUnused(warnings)
+		g.templates[template] = t
+	}
+	entities, id := t.Copy(position, func() string {
+		id := scene.NewID()
+		for g.Entity(id) != nil {
+			id = scene.NewID()
+		}
+		return id
+	})
+	g.wishes.spawn = append(g.wishes.spawn, entities)
+	return id, nil
+}
+
+// spawnWished adds the entities that scripts have asked for to the current
+// scene. It says if there were any.
+func (g *game) spawnWished() bool {
+	wished := g.wishes.spawn
+	g.wishes.spawn = nil
+	for _, entities := range wished {
+		if err := g.add(entities); err != nil {
+			slog.Error("entity not made", "error", err)
+		}
+	}
+	return len(wished) > 0
+}
+
+// add puts entities in the current scene.
+func (g *game) add(entities []scene.EntityData) error {
+	w := g.current
+	undo, err := w.scene.Apply(atTheEnd(w.scene, entities))
+	if err != nil {
+		return err
+	}
+	for _, data := range entities {
+		if err := g.prepare(w, w.scene.Entity(data.ID)); err != nil {
+			_, undoErr := w.scene.Apply(undo)
+			return errors.Join(err, undoErr, g.follow(w))
+		}
+	}
+	for _, data := range entities {
+		w.made[data.ID] = true
+	}
+	w.strayed = true
+	return nil
+}
+
+// atTheEnd returns the edit that adds entities after all others.
+func atTheEnd(s *scene.Scene, entities []scene.EntityData) scene.AddEntities {
+	add := scene.AddEntities{Entities: entities}
+	for i := range entities {
+		add.At = append(add.At, len(s.Entities())+i)
+	}
+	return add
+}
+
+// destroy removes an entity. It may be gone already, for example with its
+// parent.
+func (g *game) destroy(id string) {
+	w := g.worldOf(id)
+	if w == nil {
+		return
+	}
+	if _, err := w.scene.Apply(scene.RemoveEntity{Entity: id}); err != nil {
+		slog.Error("entity not removed", "error", err)
+		return
+	}
+	w.strayed = true
+	if err := g.follow(w); err != nil {
+		slog.Error("scripts of a removed entity not removed", "error", err)
+	}
+	for made := range w.made {
+		if w.scene.Entity(made) == nil {
+			delete(w.made, made)
+		}
+	}
+}
+
+// switchScene goes to another scene, from its beginning. If it fails, the
+// current one stays.
+func (g *game) switchScene(name string) error {
+	next, err := g.openWorld(g.pathOf(name))
+	if err != nil {
+		return err
+	}
+	g.end(g.current)
+	g.current = next
+	return nil
+}
+
+// openWorld starts the scene in a file from its beginning.
+func (g *game) openWorld(path string) (*world, error) {
+	s, warnings, err := scene.Load(path)
+	if err != nil {
+		return nil, err
+	}
+	logUnused(warnings)
+	doc, err := s.Document()
+	if err != nil {
+		return nil, err
+	}
+	return g.newWorld(scene.State{File: path, Document: doc})
+}
+
+// worlds returns the running ones, in the order they are drawn.
+func (g *game) worlds() []*world {
+	return slices.DeleteFunc([]*world{g.global, g.current}, func(w *world) bool { return w == nil })
+}
+
+// worldOf returns the world that an entity is in, or nil.
+func (g *game) worldOf(id string) *world {
+	for _, w := range g.worlds() {
+		if w.scene.Entity(id) != nil {
+			return w
+		}
+	}
+	return nil
+}
+
+// Entity returns the entity with the given ID, or nil.
+func (g *game) Entity(id string) *scene.Entity {
+	return g.find(func(e *scene.Entity) bool { return e.ID() == id })
+}
+
+// find returns the first entity that is right, or nil. The current scene comes
+// before the global one.
+func (g *game) find(right func(*scene.Entity) bool) *scene.Entity {
+	for _, w := range []*world{g.current, g.global} {
+		if w == nil {
+			continue
+		}
+		for _, e := range w.scene.Entities() {
+			if right(e) {
+				return e
+			}
+		}
+	}
+	return nil
+}

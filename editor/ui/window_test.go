@@ -43,10 +43,11 @@ func (r *recorder) Move(entity, parent, before string) error {
 	r.call("move", entity, parent, before)
 	return nil
 }
-func (r *recorder) Undo()                       { r.call("undo") }
-func (r *recorder) Redo()                       { r.call("redo") }
-func (r *recorder) Revert() error               { r.call("revert"); return nil }
-func (r *recorder) OpenScene(name string) error { r.call("open", name); return nil }
+func (r *recorder) Undo()                         { r.call("undo") }
+func (r *recorder) Redo()                         { r.call("redo") }
+func (r *recorder) Revert() error                 { r.call("revert"); return nil }
+func (r *recorder) OpenScene(name string) error   { r.call("open", name); return nil }
+func (r *recorder) NewTemplate(name string) error { r.call("new template", name); return nil }
 func (r *recorder) NewScene(name string) error {
 	r.call("new", name)
 	return r.sceneError
@@ -366,4 +367,25 @@ func TestFormat(t *testing.T) {
 	} {
 		assert.Equal(t, want, format(v))
 	}
+}
+
+func TestEntitiesThatOnlyTheGameHasAreReadOnly(t *testing.T) {
+	s := newScreen(t)
+	v := session.View{Phase: session.Running, SceneFile: "main.toml", Playing: true, Elsewhere: "battle.toml",
+		Entities: []session.Entity{{ID: "a", Name: "Square"}, {ID: "b", Name: "Enemy", Running: true}},
+		Selected: &protocol.EntityState{ID: "b", Transform: scene.NewTransform(), Components: []protocol.ComponentState{
+			{Type: "Script", Script: "Enemy", Fields: []api.Field{{Name: "Health", Value: api.Value{Kind: api.KindInt, Int: 3}}}},
+		}},
+	}
+	s.show(v)
+	assert.Equal(t, "Playing in battle.toml. Stop goes back to main.toml", s.widget("status").Text)
+	assert.False(t, s.m.hasEntity.Get(), "it cannot be deleted or copied")
+	for _, r := range s.m.rows.Get() {
+		assert.Contains(t, []rowKind{headerRow, readOnlyRow}, r.kind, r.label)
+	}
+
+	v.Selected = &protocol.EntityState{ID: "a", Transform: scene.NewTransform()}
+	s.show(v)
+	assert.True(t, s.m.hasEntity.Get())
+	assert.Contains(t, s.m.rows.Get(), row{kind: addRow, label: "Add component", key: "a/add"})
 }

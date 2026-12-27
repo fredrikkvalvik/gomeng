@@ -35,9 +35,9 @@ Imports only go down these layers. `editor/` is a Go module of its own, so games
 ## Running a script
 
 1. A script file calls `script.Register` from `init`. The scripts package has a `Host()` function that returns a `script.Host`.
-2. `engine.Run` loads the scene and creates a `scripting.Manager`, which gets its first host from the `source`.
+2. `engine.Run` loads the scenes and creates a `scripting.Manager`, which gets its first host from the `source`.
 3. For each `Script` component, `Manager.Attach` creates a script instance by name, and sets the fields from the scene. The engine knows it only by ID.
-4. Every tick, `Manager.Reload` polls the source. Unless the game is paused, `Manager.Update` then starts the new scripts, updates every script, and delivers their messages.
+4. Every tick, `Manager.Reload` polls the source. Unless the game is paused, `game.step` lets `Manager.Update` start the new scripts, update every script and deliver their messages, and then does what the scripts asked for.
 
 ### Messages
 
@@ -67,6 +67,19 @@ The host keeps the handlers of every message type in the order of the scripts' I
 - `Scene` ⇄ `Document` ⇄ TOML. `Document` is the scene as plain data, which gob can store directly. Checks on the data (IDs, parents, format version) are in `FromDocument`, so every source gets them.
 - What a file holds but this version cannot use gives a warning, stays in an `unknown` field, and is written back on save.
 
+## Worlds
+
+A running scene is a `world`, in `world.go`: the scene, its scripts, and which entities scripts have made. A game has two: `current`, and `global` if `Config.Global` names a scene that stays when others come and go. The global one is drawn first, and a search for an entity starts in the current one.
+
+Scripts change a scene through their `Context`, which only notes what they ask for in `game.wishes`. `game.step` carries it out:
+
+1. All scripts update.
+2. New entities go into the current scene, and their scripts start. Then the waiting messages are delivered, so a message sent to an entity that was just asked for arrives. This repeats until nothing is left.
+3. Entities to destroy are removed, with everything that moves with them.
+4. If a script asked for another scene, that starts from its file.
+
+A `scene.Template` is a scene file in `templates/` with one entity that has no parent. `game.spawn` reads it once and copies it with new IDs. `game.Load` forgets the templates, so that edits to them count.
+
 ## What can be seen
 
 `game.visualOf` in `visual.go` returns the `visual` of a component: the area it covers and how to draw it. `drawScene`, `At` (what is at a point) and `Areas` (for outlines) all use it. To add a kind of component that can be seen, add its `visual` there; the editor needs no change.
@@ -83,20 +96,23 @@ A `scene.Edit` is one change to a scene, as plain data: `SetField`, `Rename`, `A
 
 ## Rebuilding a scene
 
-`scene.State` is a `Document` plus an `api.Snapshot` of every script that has started. `game.Save` makes one and `game.Load` runs one. `game.setScene` adds everything the new scene needs before it removes the old scene's scripts, so a scene that cannot load changes nothing. Stop is a `Load` of the editor's scene without snapshots.
+`scene.State` is a `Document` plus an `api.Snapshot` of every script that has started, and says which entities scripts have made. `scene.GameState` has one for the current scene and one for the global scene. `game.Save` makes a `GameState` and `game.Load` runs one. `Load` makes both new worlds before it ends the old ones, so a scene that cannot load changes nothing. Stop is a `Load` of the editor's scene without snapshots; then the global scene starts from its file. If the global scene itself is being edited, it runs alone.
+
+Once scripts have changed the running scene, it no longer has the same entities as the editor's. `world.adapt` then turns each edit into one that fits, and leaves out those about entities that are gone. While the game is in another scene, edits wait until it loads the edited one again.
 
 ## The editor connection
 
-1. The editor listens on `127.0.0.1` and launches the game with the address in `GOMENG_EDITOR`. The game connects, sends `Hello`, with the protocol version, and `Scene`, with the path of its scene file, and waits. The editor reads that file itself. `Begin` has the `scene.State` to start from. The game answers `Ready` and runs.
+1. The editor listens on `127.0.0.1` and launches the game with the address in `GOMENG_EDITOR`. The game connects, sends `Hello`, with the protocol version, and `Scene`, with the path of its scene file, and waits. The editor reads that file itself. `Begin` has the `scene.GameState` to start from. The game answers `Ready` and runs.
 2. A game with an editor starts paused, unless `Begin` says that the one it replaces was playing. Paused, it draws and reloads scripts, but does not run them.
 3. `Link.Update` runs at the start of each tick, so edits never land in the middle of a frame. Network work happens in goroutines beside the loop.
 4. `Change` has a `scene.Edit`, which the editor has made in its own scene already. `game.Apply` makes it in the running one, passes a changed field on to its script, loads new images, and starts and removes scripts so that they match the scene. If that fails, the game sends `Refused`, and the editor takes the edit back.
 5. The game sends the selected entity's `EntityState` ten times a second, with script fields read from the script itself.
 6. `Scripts` has the names of the scripts and says what is wrong with them, each time that changes.
-7. `Log` has what the game logs. `editorlink` makes its `logHandler` the default for `slog`, and sends at once, so that the last messages before a crash arrive.
-8. `Show` asks for a `Picture` of the scene that just fits in the editor's panel. See below.
-9. `Pick` asks what is at a point in the scene, and `Picked` answers with a `Placement`: where the entity is, where its parent is, and what it covers. That is all the editor needs to drag it.
-10. When the connection is lost, the game quits.
+7. `Others` lists the entities that run but are not in the editor's scene, and names the current scene if it is another one. It is sent when that changes, at most ten times a second.
+8. `Log` has what the game logs. `editorlink` makes its `logHandler` the default for `slog`, and sends at once, so that the last messages before a crash arrive.
+9. `Show` asks for a `Picture` of the scene that just fits in the editor's panel. See below.
+10. `Pick` asks what is at a point in the scene, and `Picked` answers with a `Placement`: where the entity is, where its parent is, and what it covers. That is all the editor needs to drag it.
+11. When the connection is lost, the game quits.
 
 `editedGame` in `window.go` runs a game that has an editor. Its window shows only while it plays, and closing it pauses the game and sends `Paused`. The window takes the focus when it shows, except in a game that replaced one that was playing: the user has just saved a file in another program. That one floats for a moment to get in front.
 
@@ -119,7 +135,8 @@ With `GOMENG_WINDOWLESS` set, a game with an editor runs its loop without a wind
 - Every change calls `changed` with a complete `View`, one at a time and in order.
 - The session's scene is the one in the scene file, plus the user's edits. `View.Selected` is the game's live state, or comes from the session's scene when there is none. A state from before an edit that adds or removes components is ignored, so that no edit lands on the wrong one.
 - `history.go`: every edit is a `step` with its undo, in `past` or, once undone, in `future`. Until a game is replaced, `changes` keeps the order in which it was told of them. When it refuses one, `takeBack` undoes everything since, leaves that step out, and makes the others again where that still works.
-- `scenes.go`: the game's scenes are the files next to the one it starts with. `OpenScene` lets the running game load another. A new version of the game goes on with the open scene, unless `main.go` now names another start scene and the last one was open.
+- Entities from `Others` are in the `View` with `Running` set. The window shows them dimmed and read-only.
+- `scenes.go`: the game's scenes are the files next to the one it starts with, and its templates those in `templates/`. A template is opened and edited like a scene, except that new entities move with the one at the top. `OpenScene` lets the running game load another. A new version of the game goes on with the open scene, unless `main.go` now names another start scene and the last one was open.
 - `pictures.go` passes on the pictures and the answers to `Pick`. They do not go through `View`, which would be too slow for 60 a second.
 - `Preview` makes an edit in the running game only. Dragging uses it, and ends with an `Edit`, so a drag is one step in the history.
 - If the game cannot load a scene, it is `behind`: it still has the last one. Then every edit makes it load the whole scene again, so that an edit can repair it.

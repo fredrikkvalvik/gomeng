@@ -27,6 +27,7 @@ var (
 	fileActions = []action{
 		{id: "open", label: "Open Project…", key: fluidui.KeyO, do: (*model).pickProject},
 		{id: "new-scene", label: "New Scene…", do: (*model).newScene},
+		{id: "new-template", label: "New Template…", do: func(m *model) { m.askForName(true) }},
 		{id: "save", label: "Save", key: fluidui.KeyS, do: func(m *model) { m.save() }},
 	}
 	editActions = []action{

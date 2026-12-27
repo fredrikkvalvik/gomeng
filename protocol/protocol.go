@@ -23,7 +23,7 @@ import (
 )
 
 // Version changes whenever the messages do. Both sides must have the same one.
-const Version = 5
+const Version = 6
 
 // AddressEnv is the environment variable that tells a game where its editor
 // listens. A game without it runs on its own.
@@ -69,6 +69,14 @@ type (
 		Names   []string
 	}
 
+	// Others lists the entities that run and that the editor does not have: those
+	// that scripts have made, and those of other scenes. It is sent when that
+	// changes.
+	Others struct {
+		Scene    string // the file of the current scene, if it is not the one being edited
+		Entities []EntityName
+	}
+
 	// Log is something the game or a script has logged. It can come at any time
 	// after Hello.
 	Log struct {
@@ -100,7 +108,7 @@ type (
 	// Saved answers Save.
 	Saved struct {
 		Problem string // why there is no State
-		State   scene.State
+		State   scene.GameState
 		Window  image.Point // its position on the screen
 	}
 )
@@ -109,13 +117,13 @@ type (
 type (
 	// Begin lets the game run.
 	Begin struct {
-		State   scene.State  // what to start with
-		Window  *image.Point // where a window was that this one replaces
-		Playing bool         // the game it replaces is playing
+		State   scene.GameState // what to start with
+		Window  *image.Point    // where a window was that this one replaces
+		Playing bool            // the game it replaces is playing
 	}
 
-	// Load replaces the scene.
-	Load struct{ State scene.State }
+	// Load replaces everything that runs.
+	Load struct{ State scene.GameState }
 
 	// Save asks for the whole running state.
 	Save struct{}
@@ -144,6 +152,12 @@ type (
 	Play struct{ Playing bool }
 )
 
+// EntityName is one entity in Others.
+type EntityName struct {
+	ID, Name string
+	Parent   string // an ID, or empty
+}
+
 // ComponentState is one component in an EntityState.
 type ComponentState struct {
 	Type   string
@@ -157,6 +171,7 @@ func (Ready) message()       {}
 func (EntityState) message() {}
 func (Refused) message()     {}
 func (Scripts) message()     {}
+func (Others) message()      {}
 func (Log) message()         {}
 func (Paused) message()      {}
 func (Picture) message()     {}
@@ -179,6 +194,7 @@ func init() {
 	gob.RegisterName("gomeng.EntityState", EntityState{})
 	gob.RegisterName("gomeng.Refused", Refused{})
 	gob.RegisterName("gomeng.Scripts", Scripts{})
+	gob.RegisterName("gomeng.Others", Others{})
 	gob.RegisterName("gomeng.Log", Log{})
 	gob.RegisterName("gomeng.Paused", Paused{})
 	gob.RegisterName("gomeng.Picture", Picture{})

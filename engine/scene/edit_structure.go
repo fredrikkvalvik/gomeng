@@ -69,8 +69,8 @@ func (a AddEntities) apply(s *Scene) (undo Edit, err error) {
 		return nil, err
 	}
 	next := &Scene{entities: entities}
-	for i, e := range entities {
-		if slices.ContainsFunc(entities[:i], func(other *Entity) bool { return other.id == e.id }) {
+	for _, e := range added {
+		if slices.ContainsFunc(entities, func(other *Entity) bool { return other != e && other.id == e.id }) {
 			return nil, fmt.Errorf("there already is an entity %s", e.id)
 		}
 	}
@@ -188,25 +188,19 @@ func (s *Scene) Duplicate(entity string) (add AddEntities, id string, err error)
 		return add, "", err
 	}
 	family, at := s.family(e)
-	ids := map[string]string{} // from the originals to the copies
-	for _, member := range family {
-		ids[member.id] = s.unusedID()
-	}
 	for i, member := range family {
 		data, err := member.data()
 		if err != nil {
 			return add, "", err
 		}
-		data.ID = ids[data.ID]
 		if member == e {
 			data.Name += " copy"
-		} else {
-			data.Parent = ids[data.Parent]
 		}
 		add.Entities = append(add.Entities, data)
 		add.At = append(add.At, slices.Max(at)+1+i)
 	}
-	return add, ids[e.id], nil
+	add.Entities = copyWithIDs(add.Entities, s.unusedID)
+	return add, add.Entities[slices.Index(family, e)].ID, nil
 }
 
 // Move returns the edit that puts an entity under a parent, right before one

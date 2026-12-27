@@ -362,9 +362,11 @@ func (p *scenePanel) nudge(delta api.Vec2) {
 	}
 }
 
-// canMove says if entities stay where the user puts them. While the game plays,
-// scripts move them.
-func (p *scenePanel) canMove() bool { return p.m.running.Get() && !p.m.playing.Get() }
+// canMove says if the selected entity stays where the user puts it. While the
+// game plays, scripts move it.
+func (p *scenePanel) canMove() bool {
+	return p.m.running.Get() && !p.m.playing.Get() && p.m.hasEntity.Get()
+}
 
 func moveTo(entity string, position api.Vec2) scene.Edit {
 	v, err := value.Of(position)

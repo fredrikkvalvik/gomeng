@@ -49,12 +49,19 @@ type Picture struct {
 type Game interface {
 	// ScenePath is where the scene file is that the game starts with.
 	ScenePath() string
-	Scene() *scene.Scene
-	// Load replaces the scene. If it fails, the old one stays.
-	Load(state scene.State) error
-	// Save returns the scene as it is now, with its scripts.
-	Save() (scene.State, error)
-	// Apply makes an edit to the scene and to what runs in it.
+	// Entity returns the running entity with an ID, or nil.
+	Entity(id string) *scene.Entity
+	// Running returns the entities that the editor does not know: those that
+	// scripts have made, and those of other scenes. If the game has gone to
+	// another scene than the one that is being edited, file is where that is
+	// from.
+	Running() (file string, others []*scene.Entity)
+	// Load replaces everything that runs. If it fails, all of it stays.
+	Load(state scene.GameState) error
+	// Save returns everything as it is now.
+	Save() (scene.GameState, error)
+	// Apply makes an edit to the scene that is being edited, and to what runs in
+	// it.
 	Apply(edit scene.Edit) error
 	// ScriptFields returns the fields of a running script as they are now.
 	ScriptFields(c *scene.Component) ([]api.Field, error)

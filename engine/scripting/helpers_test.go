@@ -9,8 +9,11 @@ import (
 	"github.com/fredrikkvalvik/gomeng/engine/value"
 )
 
-// entity is a Context that records what a script does.
+// entity is a Context that records what a script does. It panics on what it
+// does not have.
 type entity struct {
+	api.Context
+
 	id   string
 	pos  api.Vec2
 	logs []string
@@ -35,3 +38,6 @@ func skipIfShort(t *testing.T) {
 		t.Skip("slow")
 	}
 }
+
+// nobodyNew is for updates without new entities.
+func nobodyNew() bool { return false }

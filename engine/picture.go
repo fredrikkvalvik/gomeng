@@ -23,7 +23,7 @@ func (w *editedGame) sendPicture() {
 	if !wanted {
 		return
 	}
-	screen := image.Pt(w.width, w.height)
+	screen := image.Pt(w.config.Width, w.config.Height)
 	size := fit(screen, space)
 	if w.picture == nil || w.picture.Bounds().Size() != size {
 		if w.picture != nil {

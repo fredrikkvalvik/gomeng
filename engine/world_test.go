@@ -1,0 +1,238 @@
+package engine
+
+import (
+	"bytes"
+	"log/slog"
+	"os"
+	"path/filepath"
+	"sync"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/scene"
+	"github.com/fredrikkvalvik/gomeng/engine/testdata/world/scripts"
+)
+
+// small is a game with templates and a global scene.
+var small = sync.OnceValues(func() (*game, error) {
+	return newGame(Config{Scripts: scripts.Host(), Scene: "scenes/main.toml", Global: "scenes/global.toml"})
+})
+
+// newSmall returns the game at its start, as if the editor had opened its
+// scene. do says what the entity First does in its first update.
+func newSmall(t *testing.T, do string) *game {
+	t.Helper()
+	t.Chdir("testdata/world")
+	g, err := small()
+	require.NoError(t, err)
+	require.NoError(t, g.Load(fromFile(t, "scenes/main.toml")))
+	require.NoError(t, g.Apply(scene.SetField{Entity: "first1", Component: 0, Field: "Do", Value: text(do)}))
+	return g
+}
+
+func text(s string) api.Value { return api.Value{Kind: api.KindString, String: s} }
+
+// field returns a field of the first script on an entity, as it is now.
+func field(t *testing.T, g *game, e *scene.Entity, name string) api.Value {
+	t.Helper()
+	require.NotNil(t, e)
+	fields, err := g.ScriptFields(e.Components[0])
+	require.NoError(t, err)
+	for _, f := range fields {
+		if f.Name == name {
+			return f.Value
+		}
+	}
+	require.Fail(t, "no field "+name)
+	return api.Value{}
+}
+
+func named(g *game, name string) *scene.Entity {
+	return g.find(func(e *scene.Entity) bool { return e.Name == name })
+}
+
+func births(t *testing.T, g *game) int64 { return field(t, g, named(g, "Counter"), "Births").Int }
+
+func namesOf(entities []*scene.Entity) (names []string) {
+	for _, e := range entities {
+		names = append(names, e.Name)
+	}
+	return names
+}
+
+func logged(t *testing.T) *bytes.Buffer {
+	var logs bytes.Buffer
+	old := slog.Default()
+	t.Cleanup(func() { slog.SetDefault(old) })
+	slog.SetDefault(slog.New(slog.NewTextHandler(&logs, nil)))
+	return &logs
+}
+
+func TestSpawn(t *testing.T) {
+	g := newSmall(t, "spawn enemy")
+	g.step(1)
+	enemy := named(g, "Enemy")
+	require.NotNil(t, enemy)
+	assert.Equal(t, api.Vec2{X: 10, Y: 20}, enemy.Transform.Position, "it updates only from the next step")
+	assert.Same(t, enemy, named(g, "Hat").Parent())
+	assert.Equal(t, text("First"), field(t, g, enemy, "Heard"), "it starts, and then gets the message")
+	assert.EqualValues(t, 4, births(t, g))
+	_, others := g.Running()
+	assert.Equal(t, []string{"Counter", "Enemy", "Hat"}, namesOf(others))
+
+	g.step(1)
+	assert.Equal(t, 11.0, enemy.Transform.Position.X)
+	assert.Len(t, g.entities(), 6, "it is made once")
+}
+
+func TestSpawnBySpawned(t *testing.T) {
+	g := newSmall(t, "spawn nest")
+	g.step(1)
+	assert.Nil(t, named(g, "Enemy"))
+	g.step(1)
+	assert.NotNil(t, named(g, "Enemy"))
+}
+
+func TestSpawnThatFails(t *testing.T) {
+	logs := logged(t)
+	g := newSmall(t, "spawn missing")
+	g.step(1)
+	assert.Contains(t, logs.String(), "templates/missing.toml")
+	assert.Len(t, g.entities(), 4)
+	assert.Empty(t, g.ScriptProblem())
+}
+
+func TestDestroy(t *testing.T) {
+	g := newSmall(t, "destroy Second")
+	second := named(g, "Second")
+	g.step(1)
+	assert.Nil(t, g.Entity("second"))
+	assert.Nil(t, g.Entity("child1"), "what moves with it goes too")
+	assert.Equal(t, 0.0, second.Transform.Position.X, "it still updates in the step that removes it")
+	assert.Len(t, g.current.scripts, 1)
+	g.step(1)
+	assert.Equal(t, 0.0, second.Transform.Position.X)
+}
+
+func TestSwitchScene(t *testing.T) {
+	g := newSmall(t, "switch other")
+	g.step(1)
+	assert.NotNil(t, named(g, "Other"))
+	assert.Nil(t, named(g, "First"))
+	file, others := g.Running()
+	assert.Equal(t, "scenes/other.toml", file)
+	assert.Equal(t, []string{"Counter", "Other"}, namesOf(others))
+	assert.EqualValues(t, 3, births(t, g))
+	g.step(1)
+	assert.EqualValues(t, 4, births(t, g), "the global scene goes on")
+
+	// Edits to the scene in the editor do not touch this one.
+	require.NoError(t, g.Apply(scene.RemoveEntity{Entity: "first1"}))
+	assert.NotNil(t, named(g, "Other"))
+
+	require.NoError(t, g.Load(fromFile(t, "scenes/main.toml")))
+	file, others = g.Running()
+	assert.Empty(t, file)
+	assert.Equal(t, []string{"Counter"}, namesOf(others))
+	assert.Zero(t, births(t, g), "the global scene starts over too")
+}
+
+func TestSwitchToAMissingScene(t *testing.T) {
+	logs := logged(t)
+	g := newSmall(t, "switch missing")
+	g.step(1)
+	assert.Contains(t, logs.String(), "scenes/missing.toml")
+	assert.NotNil(t, named(g, "First"))
+}
+
+func TestStateContinues(t *testing.T) {
+	g := newSmall(t, "spawn enemy")
+	g.step(1)
+	g.step(1)
+	saved, err := g.Save()
+	require.NoError(t, err)
+	before := named(g, "Enemy")
+	require.NoError(t, g.Load(saved))
+	enemy := named(g, "Enemy")
+	assert.NotSame(t, before, enemy)
+	assert.Equal(t, 11.0, enemy.Transform.Position.X)
+	assert.EqualValues(t, 4, births(t, g))
+	_, others := g.Running()
+	assert.Equal(t, []string{"Counter", "Enemy", "Hat"}, namesOf(others))
+	g.step(1)
+	assert.Equal(t, 12.0, enemy.Transform.Position.X)
+	assert.EqualValues(t, 4, births(t, g), "nothing starts again")
+	assert.Len(t, g.entities(), 6)
+}
+
+func TestStateContinuesInAnotherScene(t *testing.T) {
+	g := newSmall(t, "switch other")
+	g.step(1)
+	saved, err := g.Save()
+	require.NoError(t, err)
+	require.NoError(t, g.Load(saved))
+	file, _ := g.Running()
+	assert.Equal(t, "scenes/other.toml", file)
+}
+
+func TestEditsAfterScriptsChangedTheScene(t *testing.T) {
+	g := newSmall(t, "destroy Second")
+	inEditor, _, err := scene.Load("scenes/main.toml")
+	require.NoError(t, err)
+	g.step(1)
+	edit := func(e scene.Edit) {
+		t.Helper()
+		_, err := inEditor.Apply(e)
+		require.NoError(t, err)
+		require.NoError(t, g.Apply(e))
+	}
+	add, id := inEditor.NewEntity("New", "")
+	edit(add)
+	assert.NotNil(t, g.Entity(id))
+	under, lost := inEditor.NewEntity("Under Second", "second")
+	edit(under)
+	assert.Nil(t, g.Entity(lost))
+	move, err := inEditor.Move(id, "first1", "")
+	require.NoError(t, err)
+	edit(move)
+	assert.Same(t, g.Entity("first1"), g.Entity(id).Parent())
+	edit(scene.Rename{Entity: "second", Name: "Gone"})
+	edit(scene.RemoveEntity{Entity: "second"})
+	edit(scene.RemoveEntity{Entity: "first1"})
+	assert.Nil(t, g.Entity(id))
+}
+
+func TestEditingTheGlobalScene(t *testing.T) {
+	g := newSmall(t, "")
+	require.NoError(t, g.Load(fromFile(t, "scenes/global.toml")))
+	assert.Equal(t, []string{"Counter"}, namesOf(g.entities()), "it runs once, and alone")
+	file, others := g.Running()
+	assert.Empty(t, file)
+	assert.Empty(t, others)
+	require.NoError(t, g.Apply(scene.Rename{Entity: "global", Name: "Renamed"}))
+	assert.NotNil(t, named(g, "Renamed"))
+}
+
+func TestLoadReadsTemplatesAgain(t *testing.T) {
+	g := newSmall(t, "spawn enemy")
+	g.step(1)
+	require.NotEmpty(t, g.templates)
+	require.NoError(t, g.Load(fromFile(t, "scenes/main.toml")))
+	assert.Empty(t, g.templates)
+}
+
+func TestTemplateHasOneRoot(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "two.toml")
+	s := scene.New()
+	s.Add("One")
+	s.Add("Two")
+	require.NoError(t, s.Save(path))
+	_, _, err := scene.LoadTemplate(path)
+	assert.ErrorContains(t, err, `"One" and "Two" both have no parent`)
+	require.NoError(t, os.WriteFile(path, []byte("format = 1\n"), 0o644))
+	_, _, err = scene.LoadTemplate(path)
+	assert.ErrorContains(t, err, "no entities")
+}

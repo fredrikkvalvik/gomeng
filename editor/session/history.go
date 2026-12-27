@@ -57,14 +57,25 @@ func (s *Session) Preview(edit scene.Edit) {
 	})
 }
 
-// Add makes an empty entity that moves with parent, which may be empty. It
-// returns the ID.
+// Add makes an empty entity that moves with parent, which may be empty. In a
+// template, it then moves with the one that all others move with. It returns the
+// ID.
 func (s *Session) Add(parent string) (id string, err error) {
 	err = s.edit(func(current *scene.Scene) (edit scene.Edit, err error) {
+		if all := current.Entities(); parent == "" && len(all) > 0 && s.isTemplate(s.file.path) {
+			parent = rootOf(all[0]).ID()
+		}
 		edit, id = current.NewEntity("Entity", parent)
 		return edit, nil
 	})
 	return id, err
+}
+
+func rootOf(e *scene.Entity) *scene.Entity {
+	for e.Parent() != nil {
+		e = e.Parent()
+	}
+	return e
 }
 
 // Duplicate copies an entity and everything that moves with it. It returns the

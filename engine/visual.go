@@ -45,10 +45,20 @@ func (v spriteVisual) draw(target *ebiten.Image, place ebiten.GeoM) {
 	target.DrawImage(v.image, &op)
 }
 
-// drawScene draws all entities, the last one on top. view turns places in the
-// scene into places in target.
+// entities returns all entities in the order they are drawn: the last one is on
+// top, and the global scene is below the current one.
+func (g *game) entities() []*scene.Entity {
+	var all []*scene.Entity
+	for _, w := range g.worlds() {
+		all = append(all, w.scene.Entities()...)
+	}
+	return all
+}
+
+// drawScene draws all entities. view turns places in the scene into places in
+// target.
 func (g *game) drawScene(target *ebiten.Image, view ebiten.GeoM) {
-	for _, e := range g.scene.Entities() {
+	for _, e := range g.entities() {
 		var place ebiten.GeoM
 		placed := false
 		for _, c := range e.Components {
@@ -68,7 +78,7 @@ func (g *game) drawScene(target *ebiten.Image, view ebiten.GeoM) {
 // At returns the topmost entity that can be seen at a point in the scene, or
 // nil.
 func (g *game) At(p api.Vec2) *scene.Entity {
-	entities := g.scene.Entities()
+	entities := g.entities()
 	for i := len(entities) - 1; i >= 0; i-- {
 		inverse, ok := entities[i].World().Inverse()
 		if !ok {

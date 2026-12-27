@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"image"
+	"path/filepath"
 
 	"github.com/hajimehoshi/ebiten/v2"
 
@@ -14,37 +15,112 @@ import (
 // These methods make game an editorlink.Game.
 
 // ScenePath is where the scene file is that the game starts with.
-func (g *game) ScenePath() string { return g.scenePath }
+func (g *game) ScenePath() string { return g.config.Scene }
 
-// Scene returns the running scene.
-func (g *game) Scene() *scene.Scene { return g.scene }
-
-// Apply makes an edit to the scene and to what was made from it: running
-// scripts and loaded images. If it fails, nothing has changed.
-func (g *game) Apply(edit scene.Edit) error {
-	if set, ok := edit.(scene.SetField); ok {
-		if err := g.setScriptField(set); err != nil {
-			return err
+// edited returns the running scene that is open in the editor, or nil if the
+// game has gone to another one.
+func (g *game) edited() *world {
+	for _, w := range g.worlds() {
+		if w.file != "" && sameFile(w.file, g.editing) {
+			return w
 		}
-	}
-	undo, err := g.scene.Apply(edit)
-	if err != nil {
-		return err
-	}
-	if err := g.followScene(); err != nil {
-		_, undoErr := g.scene.Apply(undo)
-		return errors.Join(err, undoErr, g.followScene())
 	}
 	return nil
 }
 
+// Running returns the entities that the editor does not know: those that
+// scripts have made, and those of other scenes. If the game has gone to another
+// scene than the one that is being edited, file is where that is from.
+func (g *game) Running() (file string, others []*scene.Entity) {
+	edited := g.edited()
+	for _, w := range g.worlds() {
+		for _, e := range w.scene.Entities() {
+			if w != edited || w.made[e.ID()] {
+				others = append(others, e)
+			}
+		}
+	}
+	if edited == nil {
+		file = g.current.file
+	}
+	return file, others
+}
+
+// Apply makes an edit to the scene that is being edited and to what was made
+// from it: running scripts and loaded images. If it fails, nothing has changed.
+// An edit to something that scripts have removed does nothing.
+func (g *game) Apply(edit scene.Edit) error {
+	w := g.edited()
+	if w == nil {
+		return nil // it counts when the game comes back to that scene
+	}
+	if w.strayed {
+		var ok bool
+		if edit, ok = w.adapt(edit); !ok {
+			return nil
+		}
+	}
+	if set, ok := edit.(scene.SetField); ok {
+		if err := g.setScriptField(w, set); err != nil {
+			return err
+		}
+	}
+	undo, err := w.scene.Apply(edit)
+	if err != nil {
+		return err
+	}
+	if err := g.follow(w); err != nil {
+		_, undoErr := w.scene.Apply(undo)
+		return errors.Join(err, undoErr, g.follow(w))
+	}
+	return nil
+}
+
+// adapt turns an edit to the editor's scene into one to the running scene, where
+// scripts have made or removed entities. It reports false if what the edit is
+// about is gone.
+func (w *world) adapt(edit scene.Edit) (scene.Edit, bool) {
+	there := func(id string) bool { return w.scene.Entity(id) != nil }
+	switch edit := edit.(type) {
+	case scene.SetField:
+		return edit, there(edit.Entity)
+	case scene.Rename:
+		return edit, there(edit.Entity)
+	case scene.AddComponent:
+		return edit, there(edit.Entity)
+	case scene.RemoveComponent:
+		return edit, there(edit.Entity)
+	case scene.RemoveEntity:
+		return edit, there(edit.Entity)
+	case scene.AddEntities:
+		added := map[string]bool{}
+		for _, data := range edit.Entities {
+			added[data.ID] = true
+		}
+		for _, data := range edit.Entities {
+			if data.Parent != "" && !added[data.Parent] && !there(data.Parent) {
+				return nil, false
+			}
+		}
+		return atTheEnd(w.scene, edit.Entities), true
+	case scene.MoveEntity:
+		if !there(edit.Entity) || edit.Parent != "" && !there(edit.Parent) {
+			return nil, false
+		}
+		move, err := w.scene.Move(edit.Entity, edit.Parent, "")
+		move.Transform = edit.Transform
+		return move, err == nil
+	}
+	return edit, true
+}
+
 // setScriptField passes an edit on if it is about a running script.
-func (g *game) setScriptField(edit scene.SetField) error {
-	e := g.scene.Entity(edit.Entity)
+func (g *game) setScriptField(w *world, edit scene.SetField) error {
+	e := w.scene.Entity(edit.Entity)
 	if e == nil || edit.Component < 0 || edit.Component >= len(e.Components) {
 		return nil // it is not, or the scene says what is wrong
 	}
-	id, ok := g.scriptIDs[e.Components[edit.Component]]
+	id, ok := w.scripts[e.Components[edit.Component]]
 	if !ok {
 		return nil
 	}
@@ -54,55 +130,53 @@ func (g *game) setScriptField(edit scene.SetField) error {
 	return nil
 }
 
-// followScene loads and starts what is new in the scene, and removes the
-// scripts of what is gone.
-func (g *game) followScene() error {
-	there := map[*scene.Component]bool{}
-	for _, e := range g.scene.Entities() {
-		if err := g.addEntity(e, g.scriptIDs); err != nil {
-			return fmt.Errorf("entity %s: %w", e, err)
+// Load replaces everything that runs. If it fails, all of it stays.
+func (g *game) Load(state scene.GameState) error {
+	var global, current *world
+	var err error
+	switch hasGlobal := g.config.Global != ""; {
+	case hasGlobal && state.Global != nil:
+		if global, err = g.newWorld(*state.Global); err != nil {
+			return err
 		}
-		for _, c := range e.Components {
-			there[c] = true
+	case hasGlobal && sameFile(state.Current.File, g.config.Global):
+		// The global scene is being edited, so it runs alone.
+		if global, err = g.newWorld(state.Current); err != nil {
+			return err
+		}
+		state.Current = scene.State{Document: scene.Document{Format: scene.Format}}
+	case hasGlobal:
+		if global, err = g.openWorld(g.config.Global); err != nil {
+			return err
 		}
 	}
-	for c, id := range g.scriptIDs {
-		if !there[c] {
-			g.scripts.Remove(id)
-			delete(g.scriptIDs, c)
-		}
+	if current, err = g.newWorld(state.Current); err != nil {
+		g.end(global)
+		return err
 	}
+	g.end(g.global)
+	g.end(g.current)
+	g.global, g.current, g.editing = global, current, state.Editing
+	g.wishes = wishes{}
+	clear(g.templates) // the files may have changed
 	return nil
 }
 
-// Load replaces the running scene. If it fails, the old one stays.
-func (g *game) Load(state scene.State) error {
-	s, warnings, err := scene.FromDocument(state.Document)
-	if err != nil {
-		return err
-	}
-	logUnused(warnings)
-	return g.setScene(s, state.Scripts)
-}
-
-// Save returns the running scene and its scripts, so that Load can continue
-// from there.
-func (g *game) Save() (state scene.State, err error) {
-	if state.Document, err = g.scene.Document(); err != nil {
+// Save returns everything that runs, so that Load can continue from there.
+func (g *game) Save() (state scene.GameState, err error) {
+	state.Editing = g.editing
+	if state.Current, err = g.state(g.current); err != nil || g.global == nil {
 		return state, err
 	}
-	for _, e := range g.scene.Entities() {
-		for i, c := range e.Components {
-			id, ok := g.scriptIDs[c]
-			if !ok {
-				continue
-			}
-			if snap, started := g.scripts.Save(id); started {
-				state.Scripts = append(state.Scripts, scene.ScriptState{Entity: e.ID(), Component: i, Snapshot: snap})
-			}
-		}
-	}
-	return state, nil
+	global, err := g.state(g.global)
+	state.Global = &global
+	return state, err
+}
+
+func sameFile(a, b string) bool {
+	a, errA := filepath.Abs(a)
+	b, errB := filepath.Abs(b)
+	return errA == nil && errB == nil && a == b
 }
 
 // ScriptProblem says what is wrong with the scripts now, or nothing.
@@ -116,9 +190,10 @@ func (g *game) WindowPosition() image.Point { return image.Pt(ebiten.WindowPosit
 
 // ScriptFields returns the fields of a running script as they are now.
 func (g *game) ScriptFields(c *scene.Component) ([]api.Field, error) {
-	id, ok := g.scriptIDs[c]
-	if !ok {
-		return nil, fmt.Errorf("the %s component has no running script", c.Type)
+	for _, w := range g.worlds() {
+		if id, ok := w.scripts[c]; ok {
+			return g.scripts.Fields(id)
+		}
 	}
-	return g.scripts.Fields(id)
+	return nil, fmt.Errorf("the %s component has no running script", c.Type)
 }

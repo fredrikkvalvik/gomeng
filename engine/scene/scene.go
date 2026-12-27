@@ -39,9 +39,9 @@ func (s *Scene) Add(name string) *Entity {
 }
 
 func (s *Scene) unusedID() string {
-	id := newID()
+	id := NewID()
 	for s.Entity(id) != nil {
-		id = newID()
+		id = NewID()
 	}
 	return id
 }
@@ -89,9 +89,9 @@ func (e *Entity) World() Matrix {
 // String describes the entity in messages.
 func (e *Entity) String() string { return fmt.Sprintf("%q (%s)", e.Name, e.id) }
 
-// newID returns a short random ID. It is random rather than counted so that
+// NewID returns a short random ID. It is random rather than counted so that
 // entities added on two git branches do not clash.
-func newID() string {
+func NewID() string {
 	const letters = "abcdefghjkmnpqrstuvwxyz23456789"
 	random := make([]byte, 6)
 	rand.Read(random)

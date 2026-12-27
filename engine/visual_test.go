@@ -12,9 +12,9 @@ import (
 )
 
 func TestAt(t *testing.T) {
-	g := &game{scene: scene.New(), images: images{"wide.png": ebiten.NewImage(40, 20)}}
+	g := &game{current: &world{scene: scene.New()}, images: images{"wide.png": ebiten.NewImage(40, 20)}}
 	add := func(name string, x float64, parent *scene.Entity) *scene.Entity {
-		e := g.scene.Add(name)
+		e := g.current.scene.Add(name)
 		e.Transform.Position.X = x
 		e.Components = []*scene.Component{{Type: "Sprite", Data: &scene.Sprite{Image: "wide.png"}}}
 		if parent != nil {
@@ -28,7 +28,7 @@ func TestAt(t *testing.T) {
 	turned.Transform.Rotation = 90
 	child := add("Child", 100, turned) // 100 to the right is now 100 down
 	add("Flat", 500, nil).Transform.Scale.X = 0
-	g.scene.Add("Empty").Transform.Position.X = 700
+	g.current.scene.Add("Empty").Transform.Position.X = 700
 	add("Not chosen yet", 800, nil).Components[0].Data = &scene.Sprite{}
 
 	for _, test := range []struct {

@@ -23,10 +23,18 @@ func newMover(t *testing.T) (*game, *scene.Entity) {
 	t.Chdir("../examples/mover")
 	g, err := mover()
 	require.NoError(t, err)
-	s, _, err := scene.Load("scenes/main.toml")
+	require.NoError(t, g.Load(fromFile(t, "scenes/main.toml")))
+	return g, g.current.scene.Entities()[0]
+}
+
+// fromFile is what the editor sends when it opens a scene.
+func fromFile(t *testing.T, path string) scene.GameState {
+	t.Helper()
+	s, _, err := scene.Load(path)
 	require.NoError(t, err)
-	require.NoError(t, g.setScene(s, nil))
-	return g, s.Entities()[0]
+	doc, err := s.Document()
+	require.NoError(t, err)
+	return scene.GameState{Editing: path, Current: scene.State{File: path, Document: doc}}
 }
 
 func TestApplyReachesTheRunningScript(t *testing.T) {
@@ -82,10 +90,10 @@ func scriptOf(t *testing.T, g *game, e *scene.Entity) (index int, fields func() 
 
 func TestUndoOfAFirstEditBringsBackTheDefault(t *testing.T) {
 	g, _ := newMover(t)
-	add, id := g.scene.NewEntity("new", "")
+	add, id := g.current.scene.NewEntity("new", "")
 	add.Entities[0].Components = []scene.ComponentData{{Type: "Script", Fields: []api.Field{{Name: "Name", Value: api.Value{Kind: api.KindString, String: "Mover"}}}}}
 	require.NoError(t, g.Apply(add))
-	i, fields := scriptOf(t, g, g.scene.Entity(id))
+	i, fields := scriptOf(t, g, g.current.scene.Entity(id))
 	defaults := fields()
 	edit := scene.SetField{Entity: id, Component: i, Field: "Speed", Value: api.Value{Kind: api.KindFloat, Float: 77}}
 	require.NoError(t, g.Apply(edit))
@@ -97,27 +105,27 @@ func TestUndoOfAFirstEditBringsBackTheDefault(t *testing.T) {
 
 func TestStructureEditsReachTheScripts(t *testing.T) {
 	g, e := newMover(t)
-	duplicate, id, err := g.scene.Duplicate(e.ID())
+	duplicate, id, err := g.current.scene.Duplicate(e.ID())
 	require.NoError(t, err)
 	require.NoError(t, g.Apply(duplicate))
-	added := g.scene.Entity(id)
+	added := g.current.scene.Entity(id)
 	start := added.Transform.Position
-	g.scripts.Update(0.1)
+	g.step(0.1)
 	assert.NotEqual(t, start, added.Transform.Position, "the new script does not run")
-	require.Len(t, g.scriptIDs, 2)
+	require.Len(t, g.current.scripts, 2)
 
 	i, _ := scriptOf(t, g, added)
 	require.NoError(t, g.Apply(scene.RemoveComponent{Entity: id, Index: i}))
-	assert.Len(t, g.scriptIDs, 1)
+	assert.Len(t, g.current.scripts, 1)
 	at := added.Transform.Position
-	g.scripts.Update(0.1)
+	g.step(0.1)
 	assert.Equal(t, at, added.Transform.Position, "the removed script still runs")
 
 	at = e.Transform.Position
 	require.NoError(t, g.Apply(scene.RemoveEntity{Entity: e.ID()}))
-	g.scripts.Update(0.1)
+	g.step(0.1)
 	assert.Equal(t, at, e.Transform.Position, "the removed entity's script still runs")
-	assert.Empty(t, g.scriptIDs)
+	assert.Empty(t, g.current.scripts)
 }
 
 func TestRefusedStructureEditsChangeNothing(t *testing.T) {
@@ -125,21 +133,21 @@ func TestRefusedStructureEditsChangeNothing(t *testing.T) {
 	text := func(name, s string) []api.Field {
 		return []api.Field{{Name: name, Value: api.Value{Kind: api.KindString, String: s}}}
 	}
-	before, err := g.scene.Document()
+	before, err := g.current.scene.Document()
 	require.NoError(t, err)
 	good := scene.ComponentData{Type: "Script", Fields: text("Name", "Mover")}
 	for name, bad := range map[string]scene.ComponentData{
 		"script": {Type: "Script", Fields: text("Name", "Missing")},
 		"image":  {Type: "Sprite", Fields: text("Image", "missing.png")},
 	} {
-		add, _ := g.scene.NewEntity("new", "")
+		add, _ := g.current.scene.NewEntity("new", "")
 		add.Entities[0].Components = []scene.ComponentData{good, bad}
 		assert.Error(t, g.Apply(add), name)
 		assert.Error(t, g.Apply(scene.AddComponent{Entity: e.ID(), Component: bad}), name)
-		after, err := g.scene.Document()
+		after, err := g.current.scene.Document()
 		require.NoError(t, err)
 		assert.Equal(t, before, after, name)
-		assert.Len(t, g.scriptIDs, 1, name)
+		assert.Len(t, g.current.scripts, 1, name)
 	}
 	assert.NoError(t, g.Apply(scene.AddComponent{Entity: e.ID(), Component: scene.ComponentData{Type: "Sprite"}}), "its image can be chosen later")
 }
@@ -147,22 +155,22 @@ func TestRefusedStructureEditsChangeNothing(t *testing.T) {
 func TestLoadContinuesFromSavedState(t *testing.T) {
 	g, e := newMover(t)
 	for range 10 {
-		g.scripts.Update(0.1)
+		g.step(0.1)
 	}
 	saved, err := g.Save()
 	require.NoError(t, err)
-	require.Len(t, saved.Scripts, 1)
+	require.Len(t, saved.Current.Scripts, 1)
 	at := e.Transform.Position
 
-	g.scripts.Update(0.1)
+	g.step(0.1)
 	next := e.Transform.Position
 	require.NotEqual(t, at, next)
 
 	require.NoError(t, g.Load(saved))
-	loaded := g.scene.Entity(e.ID())
+	loaded := g.current.scene.Entity(e.ID())
 	require.NotSame(t, e, loaded)
 	assert.Equal(t, at, loaded.Transform.Position)
-	g.scripts.Update(0.1)
+	g.step(0.1)
 	assert.Equal(t, next, loaded.Transform.Position, "the script did not continue where it was")
 	assert.Equal(t, next, e.Transform.Position, "the old scene's script still runs")
 }
@@ -170,32 +178,32 @@ func TestLoadContinuesFromSavedState(t *testing.T) {
 func TestLoadWithoutStateStartsOver(t *testing.T) {
 	g, e := newMover(t)
 	start := e.Transform.Position
-	doc, err := g.scene.Document()
+	doc, err := g.current.scene.Document()
 	require.NoError(t, err)
-	g.scripts.Update(0.1)
+	g.step(0.1)
 	first := e.Transform.Position
-	g.scripts.Update(0.1)
+	g.step(0.1)
 
-	require.NoError(t, g.Load(scene.State{Document: doc}))
-	loaded := g.scene.Entity(e.ID())
+	require.NoError(t, g.Load(scene.GameState{Current: scene.State{Document: doc}}))
+	loaded := g.current.scene.Entity(e.ID())
 	assert.Equal(t, start, loaded.Transform.Position)
 	saved, err := g.Save()
 	require.NoError(t, err)
-	assert.Empty(t, saved.Scripts, "no script has started")
-	g.scripts.Update(0.1)
+	assert.Empty(t, saved.Current.Scripts, "no script has started")
+	g.step(0.1)
 	assert.Equal(t, first, loaded.Transform.Position)
 }
 
 func TestLoadThatFailsKeepsTheOldScene(t *testing.T) {
 	g, e := newMover(t)
-	doc, err := g.scene.Document()
+	doc, err := g.current.scene.Document()
 	require.NoError(t, err)
 	doc.Entities = append(doc.Entities, scene.EntityData{ID: "bad", Name: "Bad", Transform: scene.NewTransform(), Components: []scene.ComponentData{
 		{Type: "Sprite", Fields: []api.Field{{Name: "Image", Value: api.Value{Kind: api.KindString, String: "missing.png"}}}},
 	}})
-	assert.Error(t, g.Load(scene.State{Document: doc}))
-	assert.Same(t, e, g.scene.Entity(e.ID()))
+	assert.Error(t, g.Load(scene.GameState{Current: scene.State{Document: doc}}))
+	assert.Same(t, e, g.current.scene.Entity(e.ID()))
 	before := e.Transform.Position
-	g.scripts.Update(0.1)
+	g.step(0.1)
 	assert.NotEqual(t, before, e.Transform.Position, "the old scripts must still run")
 }

@@ -20,7 +20,7 @@ func TestNewAndOtherScenes(t *testing.T) {
 
 	require.NoError(t, s.NewScene("menu"))
 	assert.Equal(t, protocol.Play{}, <-p.received)
-	assert.Empty(t, (<-p.received).(protocol.Load).State.Document.Entities)
+	assert.Empty(t, (<-p.received).(protocol.Load).State.Current.Document.Entities)
 	view := s.viewer.view()
 	assert.Equal(t, "menu.toml", view.SceneFile)
 	assert.Equal(t, []string{"main.toml", "menu.toml"}, view.Scenes)
@@ -35,9 +35,58 @@ func TestNewAndOtherScenes(t *testing.T) {
 	require.NoError(t, s.Save(false))
 	require.NoError(t, s.OpenScene("main.toml"))
 	assert.Equal(t, protocol.Play{}, <-p.received)
-	assert.Equal(t, s.id, (<-p.received).(protocol.Load).State.Document.Entities[0].ID)
+	assert.Equal(t, s.id, (<-p.received).(protocol.Load).State.Current.Document.Entities[0].ID)
 	require.NoError(t, s.OpenScene("menu.toml"))
 	assert.Equal(t, added, s.viewer.view().Entities[0].ID)
+}
+
+func TestTemplates(t *testing.T) {
+	s, p := running(t)
+	assert.Empty(t, s.viewer.view().Templates)
+	require.NoError(t, s.NewTemplate("enemy"))
+	assert.Equal(t, protocol.Play{}, <-p.received)
+	state := (<-p.received).(protocol.Load).State
+	path := filepath.Join("templates", "enemy.toml")
+	assert.Equal(t, path, state.Editing)
+	assert.Equal(t, path, state.Current.File)
+	view := s.viewer.view()
+	assert.Equal(t, path, view.SceneFile)
+	assert.Equal(t, []string{path}, view.Templates)
+	assert.Equal(t, []string{"main.toml"}, view.Scenes)
+	require.Len(t, view.Entities, 1)
+	assert.Equal(t, "enemy", view.Entities[0].Name)
+
+	// There is one entity that all others move with.
+	added, err := s.Add("")
+	require.NoError(t, err)
+	assert.Contains(t, s.viewer.view().Entities, Entity{ID: added, Parent: view.Entities[0].ID, Name: "Entity"})
+
+	assert.ErrorContains(t, s.NewTemplate("enemy"), "there is a template enemy already")
+	require.NoError(t, s.OpenScene("main.toml"))
+	require.NoError(t, s.OpenScene(path))
+	assert.Equal(t, path, s.viewer.view().SceneFile)
+}
+
+func TestEntitiesThatOnlyTheGameHas(t *testing.T) {
+	s, p := running(t)
+	edited := len(s.viewer.view().Entities)
+	send := func(m protocol.Message) { require.NoError(t, p.conn.Send(m)) }
+	send(protocol.Others{Entities: []protocol.EntityName{{ID: "made", Name: "Enemy"}}})
+	view := s.waitFor(t, "the enemy", func(v View) bool { return len(v.Entities) > edited })
+	assert.Equal(t, Entity{ID: "made", Name: "Enemy", Running: true}, view.Entities[edited])
+	assert.False(t, view.Unsaved)
+
+	s.Select("made")
+	assert.Nil(t, s.viewer.view().Selected, "only the game knows it")
+	send(protocol.EntityState{ID: "made"})
+	s.waitFor(t, "its state", func(v View) bool { return v.Selected != nil && v.Selected.ID == "made" })
+	assert.Error(t, s.Edit(scene.Rename{Entity: "made", Name: "Friend"}))
+
+	send(protocol.Others{Scene: "scenes/battle.toml"})
+	view = s.waitFor(t, "the other scene", func(v View) bool { return v.Elsewhere != "" })
+	assert.Equal(t, "battle.toml", view.Elsewhere)
+	assert.Len(t, view.Entities, edited)
+	assert.Nil(t, view.Selected)
 }
 
 func TestBadSceneNames(t *testing.T) {
@@ -76,7 +125,7 @@ func TestASceneTheGameCannotLoadCanBeRepaired(t *testing.T) {
 	require.NoError(t, err)
 	load, ok := (<-p.received).(protocol.Load)
 	require.True(t, ok, "the game does not have this scene, so the edit alone means nothing to it")
-	assert.Len(t, load.State.Document.Entities, 1)
+	assert.Len(t, load.State.Current.Document.Entities, 1)
 	require.NoError(t, p.conn.Send(protocol.Ready{}))
 	require.Eventually(t, func() bool {
 		s.Session.mu.Lock()

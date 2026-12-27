@@ -14,7 +14,8 @@ import (
 
 const sceneExt = ".toml"
 
-// OpenScene edits another scene of the game, by the name of its file. The
+// OpenScene edits another scene or template of the game, by the name of its file
+// as the view has it. The
 // running game loads it, paused. Unsaved edits to the last one are lost.
 func (s *Session) OpenScene(name string) (err error) {
 	s.update(func() {
@@ -22,7 +23,7 @@ func (s *Session) OpenScene(name string) (err error) {
 			err = errNotStarted
 			return
 		}
-		path := filepath.Join(s.scenesDir(), name)
+		path := s.fileOf(name)
 		if path == s.file.path {
 			return
 		}
@@ -34,64 +35,121 @@ func (s *Session) OpenScene(name string) (err error) {
 		s.playing = false
 		s.send(protocol.Play{})
 		s.loadScene()
-		s.scenes = s.sceneNames()
+		s.listScenes()
 	})
 	return err
 }
 
 // NewScene makes an empty scene and opens it, as OpenScene does.
 func (s *Session) NewScene(name string) error {
+	return s.newFile("scene", name, func(string) (*scene.Scene, string) { return scene.New(), "" })
+}
+
+// NewTemplate makes a template of one empty entity and opens it, as OpenScene
+// does.
+func (s *Session) NewTemplate(name string) error {
+	return s.newFile("template", name, func(name string) (*scene.Scene, string) {
+		template := scene.New()
+		template.Add(name)
+		return template, scene.TemplateDir
+	})
+}
+
+// newFile makes a file and opens it. start returns what is in it, and the
+// directory if it is not that of the scenes.
+func (s *Session) newFile(kind, name string, start func(name string) (*scene.Scene, string)) error {
 	name = strings.TrimSuffix(strings.TrimSpace(name), sceneExt)
 	if name == "" || strings.HasPrefix(name, ".") || strings.ContainsAny(name, `/\:`) {
-		return fmt.Errorf("%q cannot be the name of a scene", name)
+		return fmt.Errorf("%q cannot be the name of a %s", name, kind)
 	}
 	s.mu.Lock()
-	started, dir := s.scene != nil, s.scenesDir()
+	started := s.scene != nil
 	s.mu.Unlock()
 	if !started {
 		return errNotStarted
 	}
-	data, err := scene.New().Encode()
+	contents, dir := start(name)
+	data, err := contents.Encode()
 	if err != nil {
 		return err
 	}
-	file, err := os.OpenFile(filepath.Join(dir, name+sceneExt), os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o644)
+	choice := filepath.Join(dir, name+sceneExt)
+	s.mu.Lock()
+	path := s.fileOf(choice)
+	s.mu.Unlock()
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		return fmt.Errorf("make a %s: %w", kind, err)
+	}
+	file, err := os.OpenFile(path, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o644)
 	if errors.Is(err, os.ErrExist) {
-		return fmt.Errorf("there is a scene %s already", name)
+		return fmt.Errorf("there is a %s %s already", kind, name)
 	} else if err != nil {
-		return fmt.Errorf("make a scene: %w", err)
+		return fmt.Errorf("make a %s: %w", kind, err)
 	}
 	_, err = file.Write(data)
 	if err := errors.Join(err, file.Close()); err != nil {
-		return fmt.Errorf("make a scene: %w", err)
+		return fmt.Errorf("make a %s: %w", kind, err)
 	}
-	return s.OpenScene(name + sceneExt)
+	return s.OpenScene(choice)
 }
 
 // scenesDir is where the game's scenes are: next to the one it starts with.
 // Call it with mu held.
 func (s *Session) scenesDir() string { return filepath.Dir(s.starts) }
 
-// sceneNames lists the files in scenesDir. Call it with mu held.
-func (s *Session) sceneNames() (names []string) {
-	files, err := os.ReadDir(s.scenesDir())
-	if err != nil {
-		return s.scenes // a moment without the directory is no news
+// fileOf returns the path of a scene or template, by its name. That of a
+// template begins with its directory. Call it with mu held.
+func (s *Session) fileOf(name string) string {
+	if filepath.Dir(name) == scene.TemplateDir {
+		return filepath.Join(s.dir, name)
+	}
+	return filepath.Join(s.scenesDir(), name)
+}
+
+// nameOf is the reverse of fileOf.
+func (s *Session) nameOf(path string) string {
+	if s.isTemplate(path) {
+		return filepath.Join(scene.TemplateDir, filepath.Base(path))
+	}
+	return filepath.Base(path)
+}
+
+func (s *Session) isTemplate(path string) bool {
+	return filepath.Dir(path) == filepath.Join(s.dir, scene.TemplateDir)
+}
+
+// listScenes finds out which scenes and templates there are. It reports if that
+// has changed. Call it with mu held.
+func (s *Session) listScenes() (changed bool) {
+	scenes, templates := s.filesIn(s.scenesDir(), s.scenes), s.filesIn(filepath.Join(s.dir, scene.TemplateDir), s.templates)
+	changed = !slices.Equal(scenes, s.scenes) || !slices.Equal(templates, s.templates)
+	s.scenes, s.templates = scenes, templates
+	return changed
+}
+
+// filesIn returns the names of the scene files in a directory. before is what
+// there was, for when it cannot be read.
+func (s *Session) filesIn(dir string, before []string) (names []string) {
+	files, err := os.ReadDir(dir)
+	if errors.Is(err, os.ErrNotExist) && dir != s.scenesDir() {
+		return nil // not every game has templates
+	} else if err != nil {
+		return before // a moment without the directory is no news
 	}
 	for _, f := range files {
 		if !f.IsDir() && filepath.Ext(f.Name()) == sceneExt {
-			names = append(names, f.Name())
+			names = append(names, s.nameOf(filepath.Join(dir, f.Name())))
 		}
 	}
 	return names
 }
 
-// followScenes updates the list of scenes when files come and go.
+// followScenes updates the lists when files come and go.
 func (s *Session) followScenes() {
 	s.mu.Lock()
-	changed := s.scene != nil && !slices.Equal(s.sceneNames(), s.scenes)
+	changed := s.scene != nil && s.listScenes()
 	s.mu.Unlock()
 	if changed {
-		s.update(func() { s.scenes = s.sceneNames() })
+		s.update(func() {})
 	}
 }

@@ -3,8 +3,8 @@ package engine
 
 import (
 	"errors"
-	"fmt"
 	"log/slog"
+	"path/filepath"
 
 	"github.com/hajimehoshi/ebiten/v2"
 
@@ -20,6 +20,7 @@ type Config struct {
 	Width, Height int
 	Scripts       *script.Host // from the game's scripts package
 	Scene         string       // path of the scene file to start with
+	Global        string       // path of a scene that stays when others come and go, if the game has one
 }
 
 // Run runs the game until its window is closed. Games must run
@@ -45,89 +46,45 @@ func Run(cfg Config) error {
 
 // game connects the engine to Ebitengine's loop.
 type game struct {
-	width, height int
-	scripts       *scripting.Manager
-	scriptIDs     map[*scene.Component]int // what the manager calls them
-	scenePath     string
-	scene         *scene.Scene
-	images        images
-	editor        editorlink.Link
+	config    Config
+	scripts   *scripting.Manager
+	images    images
+	templates map[string]*scene.Template // by name, each loaded once
+	editor    editorlink.Link
+	global    *world // the scene that is always there; nil if the game has none
+	current   *world
+	editing   string // the file of the scene that is open in the editor
+	wishes    wishes
 }
 
 func newGame(cfg Config) (*game, error) {
-	s, warnings, err := scene.Load(cfg.Scene)
-	if err != nil {
-		return nil, err
-	}
-	logUnused(warnings)
 	scripts, err := scripting.NewManager(".", cfg.Scripts)
 	if err != nil {
 		return nil, err
 	}
-	g := &game{width: cfg.Width, height: cfg.Height, scenePath: cfg.Scene, scripts: scripts, images: images{}}
-	if err := g.setScene(s, nil); err != nil {
+	g := &game{config: cfg, scripts: scripts, images: images{}, templates: map[string]*scene.Template{}}
+	if g.current, err = g.openWorld(cfg.Scene); err != nil {
 		return nil, err
+	}
+	if cfg.Global != "" {
+		if g.global, err = g.openWorld(cfg.Global); err != nil {
+			return nil, err
+		}
 	}
 	return g, nil
 }
+
+// pathOf returns the file of a scene, by its name.
+func (g *game) pathOf(name string) string {
+	return filepath.Join(filepath.Dir(g.config.Scene), name+".toml")
+}
+
+func templatePath(name string) string { return filepath.Join(scene.TemplateDir, name+".toml") }
 
 func logUnused(warnings []string) {
 	for _, w := range warnings {
 		slog.Warn("scene content not used", "detail", w)
 	}
-}
-
-// setScene replaces the running scene. Scripts that have a state continue from
-// it. If it fails, the old scene stays.
-func (g *game) setScene(s *scene.Scene, states []scene.ScriptState) error {
-	ids := map[*scene.Component]int{}
-	for _, e := range s.Entities() {
-		if err := g.addEntity(e, ids); err != nil {
-			g.removeScripts(ids)
-			return fmt.Errorf("entity %s: %w", e, err)
-		}
-	}
-	for _, state := range states {
-		if e := s.Entity(state.Entity); e != nil && state.Component >= 0 && state.Component < len(e.Components) {
-			if id, ok := ids[e.Components[state.Component]]; ok {
-				g.scripts.Restore(id, state.Snapshot)
-			}
-		}
-	}
-	g.removeScripts(g.scriptIDs)
-	g.scene, g.scriptIDs = s, ids
-	return nil
-}
-
-func (g *game) removeScripts(ids map[*scene.Component]int) {
-	for _, id := range ids {
-		g.scripts.Remove(id)
-	}
-}
-
-// addEntity loads what an entity's components need, and adds the scripts that
-// are not in ids yet.
-func (g *game) addEntity(e *scene.Entity, ids map[*scene.Component]int) error {
-	for _, sprite := range scene.ComponentsOf[scene.Sprite](e) {
-		if sprite.Image == "" {
-			continue // it has not been chosen yet
-		}
-		if err := g.images.load(sprite.Image); err != nil {
-			return err
-		}
-	}
-	for _, c := range e.Components {
-		s, ok := c.Data.(*scene.Script)
-		if _, running := ids[c]; !ok || running {
-			continue
-		}
-		id, err := g.scripts.Attach(s.Name, s.Fields.Fields, scriptContext{entity: e, script: s.Name})
-		if err != nil {
-			return fmt.Errorf("attach script: %w", err)
-		}
-		ids[c] = id
-	}
-	return nil
 }
 
 func (g *game) Update() error {
@@ -139,11 +96,11 @@ func (g *game) Update() error {
 	}
 	g.scripts.Reload()
 	if g.editor.Playing() {
-		g.scripts.Update(1 / float64(ebiten.TPS()))
+		g.step(1 / float64(ebiten.TPS()))
 	}
 	return nil
 }
 
 func (g *game) Draw(screen *ebiten.Image) { g.drawScene(screen, ebiten.GeoM{}) }
 
-func (g *game) Layout(_, _ int) (int, int) { return g.width, g.height }
+func (g *game) Layout(_, _ int) (int, int) { return g.config.Width, g.config.Height }

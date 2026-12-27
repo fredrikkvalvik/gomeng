@@ -55,7 +55,9 @@ type editor struct {
 	selected string
 	playing  bool
 	lastSent time.Time        // when the last EntityState was
+	compared time.Time        // when others was last compared
 	scripts  protocol.Scripts // the last one sent
+	others   protocol.Others  // the last one sent
 	space    image.Point      // for pictures; empty if the editor wants none
 	stale    bool             // the last picture may not be right any more
 	coarse   bool             // the last picture was smaller than the space
@@ -171,7 +173,29 @@ func (e *editor) Update() error {
 	if time.Since(e.lastSent) >= stateInterval {
 		e.sendState()
 	}
-	return nil
+	return e.sendOthers()
+}
+
+// sendOthers tells the editor when entities that it does not have come or go.
+func (e *editor) sendOthers() error {
+	if time.Since(e.compared) < stateInterval {
+		return nil
+	}
+	e.compared = time.Now()
+	file, entities := e.game.Running()
+	others := protocol.Others{Scene: file}
+	for _, entity := range entities {
+		name := protocol.EntityName{ID: entity.ID(), Name: entity.Name}
+		if entity.Parent() != nil {
+			name.Parent = entity.Parent().ID()
+		}
+		others.Entities = append(others.Entities, name)
+	}
+	if others.Scene == e.others.Scene && slices.Equal(others.Entities, e.others.Entities) {
+		return nil
+	}
+	e.others = others
+	return e.queue(others)
 }
 
 func (e *editor) handle(m protocol.Message) error {
@@ -195,7 +219,7 @@ func (e *editor) handle(m protocol.Message) error {
 	case protocol.Play:
 		e.playing = m.Playing
 	case protocol.Load:
-		e.lastSent = time.Time{}
+		e.lastSent, e.compared = time.Time{}, time.Time{}
 		return e.queue(protocol.Ready{Problem: textOf(e.game.Load(m.State))})
 	case protocol.Save:
 		state, err := e.game.Save()
@@ -232,7 +256,7 @@ func smaller(space image.Point) image.Point {
 
 func (e *editor) SendPicture(p Picture) {
 	message := protocol.Picture{Size: p.Size, Scene: p.Scene}
-	if selected := e.game.Scene().Entity(e.selected); selected != nil {
+	if selected := e.game.Entity(e.selected); selected != nil {
 		message.Selected = protocol.PlacementOf(selected, e.game.Areas(selected))
 	}
 	pixels, n := <-e.buffers, 4*p.Size.X*p.Size.Y
@@ -260,7 +284,7 @@ func (e *editor) queue(m protocol.Message) error {
 // sendState sends the state of the selected entity. If older messages are
 // still waiting, it is left out: the next one is only a moment away.
 func (e *editor) sendState() {
-	entity := e.game.Scene().Entity(e.selected)
+	entity := e.game.Entity(e.selected)
 	if entity == nil || len(e.outgoing) > 0 {
 		return
 	}

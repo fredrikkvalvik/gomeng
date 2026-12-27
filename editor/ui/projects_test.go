@@ -85,7 +85,7 @@ func TestSceneMenu(t *testing.T) {
 
 	s.unsaved()
 	assert.Equal(t, "main.toml", s.widget("scenes").Text)
-	assert.Len(t, s.widget("scenes").Options, 4)
+	assert.Len(t, s.widget("scenes").Options, 5)
 	s.m.pickScene("menu.toml")
 	s.frame()
 	s.press("leaving-save")
@@ -108,6 +108,15 @@ func TestNewSceneDialog(t *testing.T) {
 	s.frame()
 	assert.False(t, s.m.naming.Get())
 	assert.Equal(t, []string{"new boss", "new menu"}, s.r.calls)
+}
+
+func TestNewTemplateDialog(t *testing.T) {
+	s := newSceneScreen(t)
+	s.m.pickScene(newTemplateChoice)
+	s.frame()
+	s.typeOver("new-scene-name", "enemy")
+	s.press("new-scene-create")
+	assert.Equal(t, []string{"new template enemy"}, s.r.calls)
 }
 
 func TestTitle(t *testing.T) {

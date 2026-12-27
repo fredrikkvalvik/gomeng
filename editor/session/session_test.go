@@ -124,7 +124,7 @@ type player struct {
 
 // saved is the running state of every player.
 var saved = protocol.Saved{
-	State:  scene.State{Document: scene.Document{Format: 1, Entities: []scene.EntityData{{ID: "moved", Transform: scene.NewTransform()}}}},
+	State:  scene.GameState{Current: scene.State{Document: scene.Document{Format: 1, Entities: []scene.EntityData{{ID: "moved", Transform: scene.NewTransform()}}}}},
 	Window: image.Pt(3, 4),
 }
 
@@ -223,7 +223,7 @@ func running(t *testing.T) (*studio, *player) {
 
 func TestShowsTheScene(t *testing.T) {
 	s, p := running(t)
-	assert.Equal(t, s.id, p.begin.State.Document.Entities[0].ID)
+	assert.Equal(t, s.id, p.begin.State.Current.Document.Entities[0].ID)
 	assert.Nil(t, p.begin.Window)
 	view := s.viewer.view()
 	require.Len(t, view.Entities, 2)
@@ -319,8 +319,8 @@ func TestPlayPauseAndStop(t *testing.T) {
 	assert.Equal(t, protocol.Play{}, <-p.received)
 	assert.False(t, s.viewer.view().Playing)
 	load := (<-p.received).(protocol.Load)
-	assert.Empty(t, load.State.Scripts, "scripts start over")
-	s.assertEdited(load.State.Document)
+	assert.Empty(t, load.State.Current.Scripts, "scripts start over")
+	s.assertEdited(load.State.Current.Document)
 }
 
 // assertEdited checks that a document is the editor's copy after speed(3).
@@ -377,7 +377,7 @@ func TestRunAgain(t *testing.T) {
 	p = s.next("", false)
 	assert.Empty(t, s.viewer.view().Problem)
 	assert.Nil(t, p.begin.Window)
-	s.assertEdited(p.begin.State.Document)
+	s.assertEdited(p.begin.State.Current.Document)
 }
 
 func TestChangedCodeRunsOnlyAGameThatFailed(t *testing.T) {

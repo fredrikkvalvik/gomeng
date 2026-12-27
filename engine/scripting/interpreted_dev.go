@@ -24,6 +24,7 @@ func init() {
 		Vars:  map[string]reflect.Value{},
 		Types: map[string]reflect.Type{
 			"Vec2":     reflect.TypeFor[api.Vec2](),
+			"Entity":   reflect.TypeFor[api.Entity](),
 			"Context":  reflect.TypeFor[api.Context](),
 			"Kind":     reflect.TypeFor[api.Kind](),
 			"Value":    reflect.TypeFor[api.Value](),

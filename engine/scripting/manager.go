@@ -168,13 +168,15 @@ func (m *Manager) Problem() string {
 }
 
 // maxRounds is how often scripts can answer each other's messages in one
-// update. Scripts that go on for longer would never stop.
+// update, or make entities that make more. Scripts that go on for longer might
+// never stop.
 const maxRounds = 100
 
 // Update runs every script once: first Start for new ones, then Update, and
-// then the messages they sent. A script that fails is reported and skipped
-// until the next reload.
-func (m *Manager) Update(dt float64) {
+// then the messages they sent. Before each round of messages it calls attach,
+// which attaches the scripts of new entities and says if there were any. A
+// script that fails is reported and skipped until the next reload.
+func (m *Manager) Update(dt float64, attach func() bool) {
 	m.start()
 	for _, a := range m.attached {
 		if a.problem != "" {
@@ -184,7 +186,7 @@ func (m *Manager) Update(dt float64) {
 			m.fail(a, "update", err)
 		}
 	}
-	m.deliver()
+	m.deliver(attach)
 }
 
 func (m *Manager) start() {
@@ -199,15 +201,24 @@ func (m *Manager) start() {
 	}
 }
 
-// deliver hands out messages until there are no more.
-func (m *Manager) deliver() {
+// deliver hands out messages until there are no more. New scripts start first,
+// so that they are ready for theirs.
+func (m *Manager) deliver(attach func() bool) {
 	for rounds := 0; ; {
+		attached := attach()
+		if attached {
+			m.start()
+		}
 		waiting, err := m.host.Waiting()
 		if err != nil {
 			slog.Error("messages of scripts not delivered", "error", err)
 			return
 		}
 		if waiting == 0 {
+			if attached && rounds < maxRounds {
+				rounds++
+				continue // they may have made more
+			}
 			return
 		}
 		if rounds == maxRounds {

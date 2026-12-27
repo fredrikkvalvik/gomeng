@@ -73,7 +73,7 @@ func TestReloadOnSave(t *testing.T) {
 		for deadline := time.Now().Add(20 * time.Second); !done(); time.Sleep(5 * time.Millisecond) {
 			require.True(t, time.Now().Before(deadline), "timed out: %s", what)
 			m.Reload()
-			m.Update(0.016)
+			m.Update(0.016, nobodyNew)
 		}
 	}
 	runUntil("first steps", func() bool { return e.pos.X >= 3 })
@@ -91,12 +91,12 @@ func TestReloadOnSave(t *testing.T) {
 	write("scripts/walker.go", walker+"\nfunc broken( {")
 	runUntil("broken edit", func() bool { return strings.Contains(logs.String(), "walker.go:21") })
 	at := e.pos.X
-	m.Update(0.016)
+	m.Update(0.016, nobodyNew)
 	assert.Equal(t, api.Vec2{X: at + 1, Y: 2}, e.pos, "the old script is not running")
 
 	// A panicking edit is skipped, and fixing it carries on with the state.
 	write("scripts/walker.go", strings.Replace(walker, "w.steps++", `panic("oops")`, 1))
-	stopped := func() bool { p := e.pos; m.Update(0.016); return e.pos == p }
+	stopped := func() bool { p := e.pos; m.Update(0.016, nobodyNew); return e.pos == p }
 	runUntil("panicking edit", stopped)
 	at = e.pos.X
 	e.pos = api.Vec2{}

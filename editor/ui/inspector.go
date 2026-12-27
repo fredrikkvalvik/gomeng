@@ -37,6 +37,7 @@ type row struct {
 
 	// For a header.
 	folded    bool // the rows below it are left out
+	readOnly  bool
 	entity    string
 	component int // its index, or scene.TransformIndex
 }

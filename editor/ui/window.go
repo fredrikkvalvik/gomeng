@@ -190,7 +190,7 @@ func headerElement(m *model, r row) fluidui.Element {
 		fluidui.NewIcon(icon, fluidui.IconOptions{}).Size(14, 14),
 		fluidui.Text(r.label).Weight(600).Truncate().Grow(1),
 	}
-	if r.component != scene.TransformIndex { // every entity has a transform
+	if r.component != scene.TransformIndex && !r.readOnly { // every entity has a transform
 		parts = append(parts, iconButton(r.key+"/remove", "x", "Remove "+r.label, func() { m.removeComponent(r) }).
 			WithTabStop(func() bool { return false }))
 	}

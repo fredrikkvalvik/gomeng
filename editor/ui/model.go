@@ -34,6 +34,7 @@ type controls interface {
 	Revert() error
 	OpenScene(name string) error
 	NewScene(name string) error
+	NewTemplate(name string) error
 }
 
 // model is what the window shows. The session updates it through show, and the
@@ -65,7 +66,7 @@ type model struct {
 	selected   *fluidui.Property[string]
 	rows       *fluidui.Property[[]row]
 	hasScene   *fluidui.Property[bool]
-	hasEntity  *fluidui.Property[bool] // one is selected
+	hasEntity  *fluidui.Property[bool] // one is selected that can be edited
 	unsaved    *fluidui.Property[bool]
 	title      *fluidui.Property[string]
 	scripts    *fluidui.Property[[]string]
@@ -82,6 +83,9 @@ type model struct {
 	sceneFile    *fluidui.Property[string]
 	scenes       *fluidui.Property[[]string]
 	sceneChoices fluidui.Ref[[]fluidui.SelectOption]
+	templates    *fluidui.Property[[]string]
+	newTemplate  *fluidui.Property[bool] // the new one is a template, not a scene
+	newTitle     fluidui.Ref[string]
 	sceneName    *fluidui.Property[string] // the new one's
 	nameProblem  *fluidui.Property[string]
 
@@ -99,12 +103,13 @@ type model struct {
 	tabbed      bool // the last key was Tab
 	passKeys    bool // shortcuts are for the text field now
 
-	mu     sync.Mutex            // guards the fields below
-	next   func()                // what to do when unsaved edits are saved or given up
-	state  *protocol.EntityState // what the rows show
-	name   string                // of that entity
-	folded map[string]bool       // by the label of the header, for all entities
-	fields map[string]*field     // by row key; kept, because old rows may still show
+	mu       sync.Mutex            // guards the fields below
+	next     func()                // what to do when unsaved edits are saved or given up
+	state    *protocol.EntityState // what the rows show
+	name     string                // of that entity
+	readOnly bool                  // it is not in the scene being edited
+	folded   map[string]bool       // by the label of the header, for all entities
+	fields   map[string]*field     // by row key; kept, because old rows may still show
 }
 
 func newModel() *model {
@@ -130,6 +135,8 @@ func newModel() *model {
 		recent:       fluidui.NewProperty([]string(nil)),
 		sceneFile:    fluidui.NewProperty(""),
 		scenes:       fluidui.NewProperty([]string(nil)),
+		templates:    fluidui.NewProperty([]string(nil)),
+		newTemplate:  fluidui.NewProperty(false),
 		sceneName:    fluidui.NewProperty(""),
 		nameProblem:  fluidui.NewProperty(""),
 		logged:       fluidui.NewProperty([]session.LogLine(nil)),
@@ -148,7 +155,13 @@ func newModel() *model {
 	m.current.Store(&none)
 	m.selected.Watch(func(id string) { m.session().Select(id) })
 	m.hasProject = fluidui.Computed(m.noProject, func(none bool) bool { return !none })
-	m.sceneChoices = fluidui.Computed(m.scenes, sceneChoices)
+	m.sceneChoices = fluidui.Computed2(m.scenes, m.templates, sceneChoices)
+	m.newTitle = fluidui.Computed(m.newTemplate, func(template bool) string {
+		if template {
+			return "New template"
+		}
+		return "New scene"
+	})
 	m.shownLog = fluidui.Computed2(m.logged, m.onlyProblems, filterLog)
 	m.logTitle = fluidui.Computed(m.logged, logTitle)
 	m.choices = fluidui.Computed(m.scripts, componentChoices)
@@ -204,19 +217,20 @@ func (m *model) show(v session.View) {
 	m.entities.Set(v.Entities)
 	m.sceneFile.Set(v.SceneFile)
 	m.scenes.Set(v.Scenes)
+	m.templates.Set(v.Templates)
 	m.hasScene.Set(v.SceneFile != "")
-	m.hasEntity.Set(v.Selected != nil)
 	m.unsaved.Set(v.Unsaved)
 	m.title.Set(titleOf(v))
 	m.scripts.Set(v.Scripts)
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	m.state, m.name = v.Selected, ""
+	m.state, m.name, m.readOnly = v.Selected, "", false
 	for _, e := range v.Entities {
 		if v.Selected != nil && e.ID == v.Selected.ID {
-			m.name = e.Name
+			m.name, m.readOnly = e.Name, e.Running
 		}
 	}
+	m.hasEntity.Set(v.Selected != nil && !m.readOnly)
 	m.rows.Set(m.showEntity())
 }
 
@@ -243,10 +257,15 @@ func statusOf(v session.View) string {
 		return "Starting the game…"
 	case v.Phase == session.Stopped:
 		return "The game has stopped"
-	case v.Playing:
-		return "Playing"
 	}
-	return "Paused"
+	status := "Paused"
+	if v.Playing {
+		status = "Playing"
+	}
+	if v.Elsewhere != "" {
+		status += " in " + v.Elsewhere + ". Stop goes back to " + v.SceneFile
+	}
+	return status
 }
 
 // showEntity updates the fields of the entity and returns its rows. Call it
@@ -260,6 +279,9 @@ func (m *model) showEntity() []row {
 	folded := false // the part that is being added
 	show := func(key, name string, v api.Value, change func(api.Value) scene.Edit) {
 		r := row{kind: kindOf(v), label: name}
+		if m.readOnly {
+			r.kind = readOnlyRow
+		}
 		// With the kind in the key, a field that changes type gets a new row.
 		r.key = fmt.Sprintf("%s/%d", key, r.kind)
 		f := m.fields[r.key]
@@ -279,7 +301,7 @@ func (m *model) showEntity() []row {
 	}
 	header := func(component int, label string) {
 		folded = m.folded[label]
-		rows = append(rows, row{kind: headerRow, label: label, folded: folded, entity: state.ID, component: component, key: fmt.Sprintf("%s/%d", state.ID, component)})
+		rows = append(rows, row{kind: headerRow, label: label, folded: folded, readOnly: m.readOnly, entity: state.ID, component: component, key: fmt.Sprintf("%s/%d", state.ID, component)})
 	}
 
 	show(state.ID+"/name", "Name", api.Value{Kind: api.KindString, String: m.name}, func(v api.Value) scene.Edit {
@@ -298,6 +320,9 @@ func (m *model) showEntity() []row {
 		for _, f := range c.Fields {
 			add(i, f.Name, f.Value)
 		}
+	}
+	if m.readOnly {
+		return rows
 	}
 	return append(rows, row{kind: addRow, label: "Add component", key: state.ID + "/add"})
 }

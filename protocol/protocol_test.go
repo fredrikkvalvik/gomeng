@@ -30,6 +30,8 @@ func TestEveryMessageArrives(t *testing.T) {
 		Document: scene.Document{Format: 1},
 		Scripts:  []scene.ScriptState{{Entity: "a", Snapshot: api.Snapshot{Script: "Mover", Fields: fields, State: []byte{1}}}},
 	}
+	game := scene.GameState{Editing: "scenes/main.toml", Current: state, Global: &scene.State{Made: []string{"b"}, Strayed: true}}
+
 	transform := scene.NewTransform()
 	placement := Placement{Entity: "a", World: transform.Matrix(), Parent: transform.Matrix(), Areas: []scene.Rect{{Max: api.Vec2{X: 1, Y: 2}}}}
 	messages := []Message{
@@ -42,7 +44,8 @@ func TestEveryMessageArrives(t *testing.T) {
 		Refused{ID: 3, Reason: "no"},
 		Scripts{},
 		Scripts{Problem: "no", Names: []string{"Mover"}},
-		Saved{State: state, Window: image.Pt(3, 4)},
+		Others{Scene: "scenes/battle.toml", Entities: []EntityName{{ID: "b", Name: "Enemy", Parent: "a"}}},
+		Saved{State: game, Window: image.Pt(3, 4)},
 		Begin{},
 		Paused{},
 		Picture{Size: image.Pt(2, 1), Scene: image.Pt(20, 10), Selected: &placement, Pixels: []byte{1, 2, 3, 4, 5, 6, 7, 8}},
@@ -51,8 +54,8 @@ func TestEveryMessageArrives(t *testing.T) {
 		Picked{ID: 4},
 		Show{Space: image.Pt(3, 4)},
 		Pick{ID: 3, At: api.Vec2{X: 1.5}},
-		Begin{State: state, Window: &image.Point{X: 3}, Playing: true},
-		Load{State: state},
+		Begin{State: game, Window: &image.Point{X: 3}, Playing: true},
+		Load{State: game},
 		Save{},
 		Change{ID: 3, Edit: scene.SetField{Entity: "a", Component: scene.TransformIndex, Field: "Rotation", Value: number}},
 		Change{Edit: scene.Rename{Entity: "a", Name: "b"}},
@@ -84,7 +87,7 @@ func TestReceiveHello(t *testing.T) {
 		return to.ReceiveHello()
 	}
 	assert.NoError(t, receive(Hello{Version: Version}))
-	assert.ErrorContains(t, receive(Hello{Version: Version + 1}), "version 5")
+	assert.ErrorContains(t, receive(Hello{Version: Version + 1}), "version 6")
 	assert.ErrorContains(t, receive(Play{}), "not Hello")
 }
 

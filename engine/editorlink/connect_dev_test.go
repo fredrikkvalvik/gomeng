@@ -20,7 +20,9 @@ import (
 // fakeGame has a scene, and one field in every running script.
 type fakeGame struct {
 	scene   *scene.Scene
-	loaded  []scene.State
+	loaded  []scene.GameState
+	file    string
+	others  []*scene.Entity
 	loadErr error
 	problem string
 	names   []string
@@ -28,16 +30,18 @@ type fakeGame struct {
 
 func (g *fakeGame) ScenePath() string { return "scenes/main.toml" }
 
-func (g *fakeGame) Scene() *scene.Scene { return g.scene }
+func (g *fakeGame) Entity(id string) *scene.Entity { return g.scene.Entity(id) }
 
-func (g *fakeGame) Load(state scene.State) error {
+func (g *fakeGame) Running() (string, []*scene.Entity) { return g.file, g.others }
+
+func (g *fakeGame) Load(state scene.GameState) error {
 	g.loaded = append(g.loaded, state)
 	return g.loadErr
 }
 
-func (g *fakeGame) Save() (scene.State, error) {
+func (g *fakeGame) Save() (scene.GameState, error) {
 	doc, err := g.scene.Document()
-	return scene.State{Document: doc}, err
+	return scene.GameState{Current: scene.State{Document: doc}}, err
 }
 
 func (g *fakeGame) Apply(edit scene.Edit) error {
@@ -139,13 +143,13 @@ func TestWithoutAnEditorTheGamePlays(t *testing.T) {
 }
 
 func TestBegin(t *testing.T) {
-	state := scene.State{Document: scene.Document{Format: 1}}
+	state := scene.GameState{Current: scene.State{Document: scene.Document{Format: 1}}}
 	begin := protocol.Begin{State: state, Window: &image.Point{X: 1, Y: 2}, Playing: true}
 
 	game := &fakeGame{scene: scene.New()}
 	_, link, err := launch(t, game, begin)
 	require.NoError(t, err)
-	assert.Equal(t, []scene.State{state}, game.loaded)
+	assert.Equal(t, []scene.GameState{state}, game.loaded)
 	assert.Equal(t, begin.Window, link.Window())
 	assert.True(t, link.Playing())
 
@@ -183,15 +187,15 @@ func TestChange(t *testing.T) {
 
 func TestLoadAndSave(t *testing.T) {
 	game, link, conn, received, entity := connect(t)
-	state := scene.State{Document: scene.Document{Format: 1}}
+	state := scene.GameState{Current: scene.State{Document: scene.Document{Format: 1}}}
 	game.loadErr = errors.New("no")
 	require.NoError(t, conn.Send(protocol.Load{State: state}))
 	require.NoError(t, conn.Send(protocol.Save{}))
 	updateUntil(t, link, func() bool { return len(received) == 2 })
-	assert.Equal(t, []scene.State{state}, game.loaded)
+	assert.Equal(t, []scene.GameState{state}, game.loaded)
 	assert.Equal(t, protocol.Ready{Problem: "no"}, <-received)
 	saved := (<-received).(protocol.Saved)
-	assert.Equal(t, entity.ID(), saved.State.Document.Entities[0].ID)
+	assert.Equal(t, entity.ID(), saved.State.Current.Document.Entities[0].ID)
 	assert.Equal(t, image.Pt(3, 4), saved.Window)
 }
 
@@ -204,6 +208,17 @@ func TestScriptsAreSentWhenTheyChange(t *testing.T) {
 		assert.Equal(t, want, <-received)
 	}
 	assert.Empty(t, received)
+}
+
+func TestOthers(t *testing.T) {
+	game, link, _, received, _ := connect(t)
+	parent, child := game.scene.Add("Enemy"), game.scene.Add("Hat")
+	require.NoError(t, child.SetParent(parent))
+	game.file, game.others = "scenes/battle.toml", []*scene.Entity{parent, child}
+	updateUntil(t, link, func() bool { return len(received) > 0 })
+	assert.Equal(t, protocol.Others{Scene: "scenes/battle.toml", Entities: []protocol.EntityName{
+		{ID: parent.ID(), Name: "Enemy"}, {ID: child.ID(), Name: "Hat", Parent: parent.ID()},
+	}}, <-received)
 }
 
 func TestStateOfTheSelectedEntity(t *testing.T) {

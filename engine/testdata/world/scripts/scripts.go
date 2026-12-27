@@ -1,0 +1,87 @@
+// Package scripts holds scripts for the engine's tests.
+package scripts
+
+import (
+	"strings"
+
+	"github.com/fredrikkvalvik/gomeng/engine/script"
+)
+
+func Host() *script.Host { return script.NewHost() }
+
+func init() {
+	script.Register(func() script.Script { return &Doer{} })
+	script.Register(func() script.Script { return &Counter{} })
+}
+
+// Greeting is sent to new entities.
+type Greeting struct{ From string }
+
+// Born is announced by new entities.
+type Born struct{ Entity string }
+
+// Doer does what Do says in its first update.
+type Doer struct {
+	Do      string // a verb and what it is about
+	Heard   string // who greeted it
+	Started bool
+
+	done bool
+}
+
+func (d *Doer) ScriptName() string { return "Doer" }
+
+func (d *Doer) Handlers() []script.Handler { return []script.Handler{script.On(d.Greet)} }
+
+func (d *Doer) Greet(ctx script.Context, g Greeting) {
+	if d.Started {
+		d.Heard = g.From
+	}
+}
+
+func (d *Doer) Start(ctx script.Context) {
+	d.Started = true
+	ctx.Announce(Born{Entity: ctx.ID()})
+}
+
+func (d *Doer) Update(ctx script.Context, dt float64) {
+	at := ctx.Position()
+	ctx.SetPosition(script.Vec2{X: at.X + 1, Y: at.Y})
+	if d.done {
+		return
+	}
+	d.done = true
+	verb, what, _ := strings.Cut(d.Do, " ")
+	switch verb {
+	case "spawn":
+		id := ctx.Spawn(what, script.Vec2{X: 10, Y: 20})
+		if _, there := ctx.Entity(id); there {
+			panic("the entity is there too soon")
+		}
+		ctx.Send(id, Greeting{From: ctx.Name()})
+	case "destroy":
+		e, ok := ctx.Find(what)
+		if !ok {
+			panic("there is no " + what)
+		}
+		ctx.Destroy(e.ID())
+		e.SetPosition(script.Vec2{X: -1})
+		ctx.Send(e.ID(), Greeting{From: ctx.Name()})
+	case "switch":
+		ctx.SwitchScene(what)
+	}
+}
+
+func (d *Doer) SaveState() ([]byte, error)  { return script.Encode(d.done) }
+func (d *Doer) LoadState(data []byte) error { return script.Decode(data, &d.done) }
+
+// Counter counts the entities that are born.
+type Counter struct{ Births int }
+
+func (c *Counter) ScriptName() string { return "Counter" }
+
+func (c *Counter) Handlers() []script.Handler { return []script.Handler{script.On(c.Count)} }
+
+func (c *Counter) Count(ctx script.Context, born Born) { c.Births++ }
+
+func (c *Counter) Update(ctx script.Context, dt float64) {}

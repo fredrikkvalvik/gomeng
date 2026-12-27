@@ -71,7 +71,7 @@ func TestAChangedFileIsLoaded(t *testing.T) {
 	view := s.waitFor(t, "loaded", func(v View) bool { return v.Entities[0].Name == "Castle" })
 	assert.False(t, view.Unsaved)
 	assert.False(t, view.CanRedo, "the history was about another scene")
-	assert.Equal(t, "Castle", (<-p.received).(protocol.Load).State.Document.Entities[0].Name)
+	assert.Equal(t, "Castle", (<-p.received).(protocol.Load).State.Current.Document.Entities[0].Name)
 
 	s.changeFile("format = 1", "format = broken")
 	view = s.waitFor(t, "problem", func(v View) bool { return strings.Contains(v.Problem, "main.toml") })

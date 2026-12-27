@@ -1,0 +1,11 @@
+format = 1
+
+[[entity]]
+id = "nest11"
+name = "Nest"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Script"
+name = "Doer"
+fields = { Do = "spawn enemy" }

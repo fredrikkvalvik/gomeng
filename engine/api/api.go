@@ -7,13 +7,43 @@ package api
 // Vec2 is a 2D point or direction, in pixels.
 type Vec2 struct{ X, Y float64 }
 
-// Context is how a script talks to the engine and to the entity it is on.
-type Context interface {
-	// ID returns the ID of the entity, which never changes.
+// Entity is an entity in the running game. Keep its ID, not the Entity itself,
+// from one update to the next: it may be gone by then.
+type Entity interface {
+	// ID returns the entity's ID, which never changes.
 	ID() string
+	Name() string
+	// Position is relative to the parent, if the entity has one.
 	Position() Vec2
 	SetPosition(p Vec2)
+}
+
+// Context is how a script talks to the engine. It is also the entity that the
+// script is on.
+//
+// Entities come and go at the end of the update, when all scripts have run and
+// all messages have arrived. Until then, a new one cannot be found, and one that
+// is being removed can still be used.
+type Context interface {
+	Entity
+
 	Log(msg string)
+
+	// Entity returns the entity with an ID, or false if there is none.
+	Entity(id string) (Entity, bool)
+	// Find returns the first entity with a name, or false if there is none.
+	Find(name string) (Entity, bool)
+
+	// Spawn makes a copy of a template, the file templates/<template>.toml, at a
+	// position in the scene. It returns the ID the copy will have, which can be
+	// sent messages at once. If there is no such template, the ID is empty.
+	Spawn(template string, position Vec2) (id string)
+	// Destroy removes an entity and everything that moves with it.
+	Destroy(id string)
+	// SwitchScene goes to another scene, by the name of its file without .toml.
+	// The global scene stays as it is. Switching to the same scene starts it
+	// over.
+	SwitchScene(name string)
 }
 
 // Snapshot is everything that survives a script reload or a game restart.
