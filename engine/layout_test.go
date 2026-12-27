@@ -30,6 +30,10 @@ func part(t *testing.T, id, parent string, components ...any) scene.EntityData {
 			c.Type = "Stack"
 		case *scene.Anchor:
 			c.Type = "Anchor"
+		case *scene.Music:
+			c.Type = "Music"
+		case *scene.Realtime:
+			c.Type = "Realtime"
 		case *scene.Area:
 			c.Type = "Area"
 		}

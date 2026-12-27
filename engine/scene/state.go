@@ -19,6 +19,14 @@ type GameState struct {
 	// Global is the scene that stays when others come and go. Without it, a game
 	// that has one starts it from its file.
 	Global *State
+	// Settings is what scripts have set for the whole game, or nil at the start.
+	Settings *Settings
+}
+
+// Settings are for a whole game, not for one of its scenes.
+type Settings struct {
+	Speed                    float64
+	SoundVolume, MusicVolume float64
 }
 
 // ScriptState is a script that has started.

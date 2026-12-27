@@ -7,6 +7,9 @@ package api
 // Vec2 is a 2D point or direction, in pixels.
 type Vec2 struct{ X, Y float64 }
 
+// Color is a color with how much of it there is to see, each from 0 to 1.
+type Color struct{ R, G, B, A float64 }
+
 // Entity is an entity in the running game. Keep its ID, not the Entity itself,
 // from one update to the next: it may be gone by then.
 type Entity interface {
@@ -27,6 +30,11 @@ type Entity interface {
 	// Text is what the entity's Text component shows, or empty if it has none.
 	Text() string
 	SetText(text string)
+	// Tint is a color that everything the entity shows is multiplied with, and what
+	// moves with it too. White leaves things as they are, and a lower A makes them
+	// fade.
+	Tint() Color
+	SetTint(c Color)
 	// Hidden says if the entity itself is hidden. What moves with a hidden entity
 	// is not seen either.
 	Hidden() bool
@@ -68,8 +76,22 @@ type Context interface {
 	Destroy(id string)
 	// SwitchScene goes to another scene, by the name of its file without .toml.
 	// The global scene stays as it is. Switching to the same scene starts it
-	// over.
+	// over. The speed goes back to 1.
 	SwitchScene(name string)
+
+	// Speed is how fast the time of the game goes: 1 is normal, and 0 is a pause.
+	Speed() float64
+	// SetSpeed changes that, up to 10. In a pause, scripts do not update and their timers and
+	// animations stand still, but messages and the mouse work. What has a Realtime
+	// component, and what moves with it, does not notice.
+	SetSpeed(speed float64)
+
+	// Play plays a sound once, from the path of a WAV or OGG file in the game's
+	// directory.
+	Play(path string)
+	// Volume returns how loud sounds and music are, from 0 to 1.
+	Volume() (sounds, music float64)
+	SetVolume(sounds, music float64)
 }
 
 // Snapshot is everything that survives a script reload or a game restart.
@@ -77,4 +99,12 @@ type Snapshot struct {
 	Script string  // the name from Script.ScriptName
 	Fields []Field // exported fields
 	State  []byte  // from Stateful.SaveState; nil when not implemented
+	Timers []Timer // what it waits for
+}
+
+// Timer is a message that a script gets later.
+type Timer struct {
+	Left    float64 // seconds
+	Type    string
+	Message Value
 }

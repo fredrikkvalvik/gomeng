@@ -16,6 +16,9 @@ type Transform struct {
 	// Hidden means that the entity and what moves with it is not drawn and cannot
 	// be pointed at. Its scripts run.
 	Hidden bool
+	// Tint is multiplied with everything the entity and what moves with it shows.
+	// It is written like the color of a Text; empty changes nothing.
+	Tint string
 }
 
 // NewTransform returns a transform that changes nothing.

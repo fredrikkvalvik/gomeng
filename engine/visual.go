@@ -15,8 +15,9 @@ import (
 type visual interface {
 	// area is what it covers, relative to the entity.
 	area() scene.Rect
-	// draw draws it with the entity's origin at that of place.
-	draw(target *ebiten.Image, place ebiten.GeoM)
+	// draw draws it with the entity's origin at that of place, and its colors
+	// multiplied with tint.
+	draw(target *ebiten.Image, place ebiten.GeoM, tint ebiten.ColorScale)
 }
 
 // visualOf returns how a component looks, or nil if there is nothing to see.
@@ -52,7 +53,7 @@ func (v spriteVisual) area() scene.Rect {
 	return around(api.Vec2{X: float64(size.X), Y: float64(size.Y)})
 }
 
-func (v spriteVisual) draw(target *ebiten.Image, place ebiten.GeoM) {
+func (v spriteVisual) draw(target *ebiten.Image, place ebiten.GeoM, tint ebiten.ColorScale) {
 	var op ebiten.DrawImageOptions
 	corner := v.area().Min
 	op.GeoM.Translate(corner.X, corner.Y)
@@ -60,6 +61,7 @@ func (v spriteVisual) draw(target *ebiten.Image, place ebiten.GeoM) {
 	if v.pixelArt {
 		snap(&op.GeoM)
 	}
+	op.ColorScale = tint
 	target.DrawImage(v.image, &op)
 }
 
@@ -94,6 +96,7 @@ func (g *game) drawScene(target *ebiten.Image, view scene.Matrix) {
 	lens := g.lens()
 	for _, e := range g.entities() {
 		var place ebiten.GeoM
+		var tint ebiten.ColorScale
 		placed := false
 		for _, c := range e.Components {
 			v := g.visualOf(e, c)
@@ -101,9 +104,9 @@ func (g *game) drawScene(target *ebiten.Image, view scene.Matrix) {
 				continue
 			}
 			if !placed {
-				place, placed = geoM(view.Mul(lens.of(e)).Mul(e.World())), true
+				place, tint, placed = geoM(view.Mul(lens.of(e)).Mul(e.World())), tintOf(e), true
 			}
-			v.draw(target, place)
+			v.draw(target, place, tint)
 		}
 	}
 }

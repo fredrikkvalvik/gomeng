@@ -2,6 +2,7 @@ package engine
 
 import (
 	"image"
+	"log/slog"
 	"math"
 
 	"github.com/hajimehoshi/ebiten/v2"
@@ -127,6 +128,11 @@ func (g *game) press(e *scene.Entity) {
 	buttons := scene.ComponentsOf[scene.Button](e)
 	if len(buttons) == 0 || buttons[0].Disabled {
 		return
+	}
+	if theme := g.theme(e, func(t *scene.Theme) bool { return t.ButtonSound != "" }); theme != nil {
+		if err := g.sounds.play(theme.ButtonSound); err != nil {
+			slog.Error("sound not played", "error", err)
+		}
 	}
 	pressed := api.Pressed{Button: e.Name, Entity: e.ID()}
 	for to := e; to != nil; to = to.Parent() {

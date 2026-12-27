@@ -42,6 +42,7 @@ func Run(cfg Config) error {
 	ebiten.SetWindowTitle(cfg.Title)
 	ebiten.SetWindowSize(g.windowSize(image.Pt(ebiten.Monitor().Size())))
 	ebiten.SetWindowResizingMode(ebiten.WindowResizingModeEnabled)
+	g.sounds.audible = !g.editor.Windowless()
 	switch {
 	case !g.editor.Connected():
 		return ebiten.RunGame(g)
@@ -64,6 +65,9 @@ type game struct {
 	editing   string // the file of the scene that is open in the editor
 	wishes    wishes
 	pointer   pointer
+	sounds    *sounds
+	music     *scene.Music // what should play, or nil
+	speed     float64      // of the game's time; 0 is a pause
 	plain     plainFrames
 	arranged  bool                       // what arrange does is up to date
 	stacked   map[*scene.Entity]api.Vec2 // the size of every Stack
@@ -78,7 +82,7 @@ func newGame(cfg Config) (*game, error) {
 	if err != nil {
 		return nil, err
 	}
-	g := &game{config: cfg, scripts: scripts, images: images{}, fonts: newFonts(cfg.PixelArt), warned: map[string]bool{}, plain: plainFrames{}, templates: map[string]*scene.Template{}}
+	g := &game{config: cfg, scripts: scripts, images: images{}, fonts: newFonts(cfg.PixelArt), warned: map[string]bool{}, plain: plainFrames{}, sounds: newSounds(), speed: 1, templates: map[string]*scene.Template{}}
 	if g.current, err = g.openWorld(cfg.Scene); err != nil {
 		return nil, err
 	}
@@ -110,10 +114,18 @@ func (g *game) Update() error {
 	} else if err != nil {
 		return err
 	}
-	g.scripts.Reload()
-	if g.editor.Playing() {
-		g.point(g.readMouse())
-		g.step(1 / float64(ebiten.TPS()))
+	g.scripts.Reload(g.spawnWished)
+	playing := g.editor.Playing()
+	g.sounds.pause(!playing)
+	if !playing {
+		return nil
+	}
+	dt := 1 / float64(ebiten.TPS())
+	g.point(g.readMouse())
+	g.step(dt)
+	if err := g.sounds.update(dt, g.music); err != nil {
+		slog.Error("music not played", "error", err)
+		g.music = nil // or it would be said on every update
 	}
 	return nil
 }

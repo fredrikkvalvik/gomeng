@@ -30,6 +30,8 @@ func init() {
 			"Value":    reflect.TypeFor[api.Value](),
 			"Field":    reflect.TypeFor[api.Field](),
 			"Snapshot": reflect.TypeFor[api.Snapshot](),
+			"Timer":    reflect.TypeFor[api.Timer](),
+			"Color":    reflect.TypeFor[api.Color](),
 
 			"PointerEntered": reflect.TypeFor[api.PointerEntered](),
 			"PointerLeft":    reflect.TypeFor[api.PointerLeft](),
@@ -100,6 +102,8 @@ func (h *Interpreted) Stop(id int) error { return h.call("Stop", id) }
 func (h *Interpreted) Start(id int) error { return h.call("Start", id) }
 
 func (h *Interpreted) Update(id int, dt float64) error { return h.call("Update", id, dt) }
+
+func (h *Interpreted) Settle(id int) error { return h.call("Settle", id) }
 
 func (h *Interpreted) Post(entity string, message any) error {
 	return h.call("Post", entity, message)

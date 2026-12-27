@@ -22,6 +22,17 @@ type Context interface {
 	Send(entity string, message any)
 	// Announce gives a message to every script that handles its type.
 	Announce(message any)
+
+	// After gives a message to this script when some seconds have passed. The
+	// script must have a handler for it. It goes on waiting when scripts reload.
+	After(seconds float64, message any)
+	// Animate calls step on every update until some seconds have passed. t goes
+	// from 0 to 1 the way the curve says, and is exactly 1 in the last call. An
+	// animation with the same name on the same script is stopped first. When
+	// scripts reload, step gets its last call at once.
+	Animate(name string, seconds float64, curve func(t float64) float64, step func(ctx Context, t float64))
+	// StopAnimation stops an animation where it is.
+	StopAnimation(name string)
 }
 
 // Receiver is implemented by scripts that react to messages.
@@ -49,7 +60,8 @@ func On[M any](method func(ctx Context, message M)) Handler {
 // scriptContext adds messages to what the engine offers.
 type scriptContext struct {
 	api.Context
-	host *Host
+	host     *Host
+	instance *instance
 }
 
 func (c scriptContext) Send(entity string, message any) {
@@ -63,6 +75,7 @@ func (c scriptContext) Announce(message any) {
 // letter is a message on its way.
 type letter struct {
 	to      string // the ID of an entity
+	script  int    // the only script that gets it, or 0
 	toAll   bool
 	quiet   bool // it is fine if nothing handles it
 	message any
@@ -87,10 +100,8 @@ func (h *Host) Post(entity string, message any) error {
 func (h *Host) Handles(entity string, message any) (bool, error) {
 	kind := reflect.TypeOf(message)
 	for _, id := range h.byEntity[entity] {
-		for _, on := range h.live[id].handlers {
-			if on.message == kind {
-				return true, nil
-			}
+		if h.live[id].handles(kind) {
+			return true, nil
 		}
 	}
 	return false, nil
@@ -138,7 +149,17 @@ func (h *Host) Drop() error {
 func (h *Host) address(l letter) []delivery {
 	kind := reflect.TypeOf(l.message)
 	var out []delivery
-	if l.toAll {
+	if l.script != 0 {
+		in, there := h.live[l.script]
+		if !there {
+			return nil
+		}
+		for _, on := range in.handlers {
+			if on.message == kind {
+				out = append(out, delivery{l.script, on.handle, l.message})
+			}
+		}
+	} else if l.toAll {
 		for _, s := range h.listeners[kind] {
 			out = append(out, delivery{s.script, s.handle, l.message})
 		}

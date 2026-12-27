@@ -107,6 +107,16 @@ func (e *Entity) IsFixed() bool {
 	return false
 }
 
+// IsRealtime says if the entity, or one it moves with, is Realtime.
+func (e *Entity) IsRealtime() bool {
+	for ; e != nil; e = e.parent {
+		if Has[Realtime](e) {
+			return true
+		}
+	}
+	return false
+}
+
 // IsHidden says if the entity, or one it moves with, is hidden.
 func (e *Entity) IsHidden() bool {
 	for ; e != nil; e = e.parent {

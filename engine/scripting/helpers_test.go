@@ -41,3 +41,8 @@ func skipIfShort(t *testing.T) {
 
 // nobodyNew is for updates without new entities.
 func nobodyNew() bool { return false }
+
+// steady lets the same time pass for every script.
+func steady(dt float64) func(api.Context) float64 {
+	return func(api.Context) float64 { return dt }
+}

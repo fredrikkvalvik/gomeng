@@ -61,6 +61,17 @@ type Area struct {
 	Size api.Vec2 // centred on the entity; zero for what its components cover
 }
 
+// Realtime makes the entity, and everything that moves with it, ignore the speed
+// of the game, so that it goes on in a pause.
+type Realtime struct{}
+
+// Music plays a file over and over while its scene runs. If the next scene has
+// the same music, it goes on; otherwise one fades into the other.
+type Music struct {
+	File   string  // path of a WAV or OGG file in the game's directory
+	Volume float64 // from 0 to 1
+}
+
 // Panel draws a frame that other things can be in, centred on the entity. An
 // image is stretched to its size, except for the edges, which stay as they are.
 // Without an image or a color it looks like the Theme says.
@@ -97,6 +108,7 @@ type Theme struct {
 	ButtonHeld    string
 	ButtonOff     string
 	ButtonEdge    int
+	ButtonSound   string // path of a WAV or OGG file, for when a button is pressed
 	Font          string
 	TextSize      float64
 	TextColor     string
@@ -140,6 +152,8 @@ func init() {
 	Register("Camera", Camera{Zoom: 1})
 	Register("Fixed", Fixed{})
 	Register("Area", Area{})
+	Register("Realtime", Realtime{})
+	Register("Music", Music{Volume: 1})
 	Register("Panel", Panel{Size: api.Vec2{X: 100, Y: 60}})
 	Register("Button", Button{Size: api.Vec2{X: 80, Y: 20}})
 	Register("Theme", Theme{})

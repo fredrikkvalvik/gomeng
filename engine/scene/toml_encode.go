@@ -38,6 +38,9 @@ func encodeTOML(doc Document) []byte {
 		if e.Transform.Hidden {
 			w.field("hidden", "true")
 		}
+		if e.Transform.Tint != "" {
+			w.field("tint", tomlString(e.Transform.Tint))
+		}
 		w.fields(e.Unknown)
 		for _, c := range e.Components {
 			w.header("entity.component")

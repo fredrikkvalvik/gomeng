@@ -64,6 +64,10 @@ func (e scriptEntity) SetText(text string) {
 	}
 }
 
+func (e scriptEntity) Tint() api.Color { return colorOf(e.entity.Transform.Tint) }
+
+func (e scriptEntity) SetTint(c api.Color) { e.entity.Transform.Tint = textOf(c) }
+
 func (e scriptEntity) Hidden() bool { return e.entity.Transform.Hidden }
 
 func (e scriptEntity) SetHidden(hidden bool) {
@@ -134,6 +138,22 @@ func (c scriptContext) SpawnUnder(parent, template string, position api.Vec2) st
 func (c scriptContext) Destroy(id string) { c.game.wishes.destroy = append(c.game.wishes.destroy, id) }
 
 func (c scriptContext) SwitchScene(name string) { c.game.wishes.scene = name }
+
+func (c scriptContext) Speed() float64 { return c.game.speed }
+
+func (c scriptContext) SetSpeed(speed float64) { c.game.speed = min(max(speed, 0), mostSpeed) }
+
+func (c scriptContext) Play(path string) {
+	if err := c.game.sounds.play(path); err != nil {
+		c.game.warnOnce("sound not played: "+err.Error(), c.entity)
+	}
+}
+
+func (c scriptContext) Volume() (sounds, music float64) {
+	return c.game.sounds.soundVolume, c.game.sounds.musicVolume
+}
+
+func (c scriptContext) SetVolume(sounds, music float64) { c.game.sounds.setVolume(sounds, music) }
 
 // LogValue lets a script be logged by the entity it is on.
 func (c scriptContext) LogValue() slog.Value { return slog.AnyValue(c.entity) }

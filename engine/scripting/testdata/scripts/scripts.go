@@ -15,6 +15,7 @@ func init() {
 	script.Register(func() script.Script { return &Plain{} })
 	script.Register(func() script.Script { return &Kinds{} })
 	script.Register(func() script.Script { return &Talker{} })
+	script.Register(func() script.Script { return &Timed{} })
 	script.Register(func() script.Script { return &Generic{} })
 }
 

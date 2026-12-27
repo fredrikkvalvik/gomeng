@@ -15,6 +15,7 @@ func init() {
 	script.Register(func() script.Script { return &Feeler{} })
 	script.Register(func() script.Script { return &Button{} })
 	script.Register(func() script.Script { return &Menu{} })
+	script.Register(func() script.Script { return &Clock{} })
 }
 
 // Greeting is sent to new entities.

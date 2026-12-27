@@ -30,6 +30,9 @@ type instance struct {
 	ctx      Context
 	handlers []Handler
 	stopped  bool // it failed, so it gets no messages
+
+	timers     []*timer
+	animations []*animation
 }
 
 // NewHost returns a host for all registered scripts.
@@ -60,7 +63,8 @@ func (h *Host) Create(id int, name string, ctx api.Context) (err error) {
 	if !ok {
 		return fmt.Errorf("no script is named %q", name)
 	}
-	in := &instance{script: create(), ctx: scriptContext{ctx, h}}
+	in := &instance{script: create()}
+	in.ctx = scriptContext{ctx, h, in}
 	if r, ok := in.script.(Receiver); ok {
 		in.handlers = r.Handlers()
 	}
@@ -102,7 +106,7 @@ func (h *Host) Start(id int) (err error) {
 	return nil
 }
 
-// Update advances the script by dt seconds.
+// Update advances the script by dt seconds, with its animations and timers.
 func (h *Host) Update(id int, dt float64) (err error) {
 	defer catch(&err)
 	in, err := h.get(id)
@@ -110,6 +114,7 @@ func (h *Host) Update(id int, dt float64) (err error) {
 		return err
 	}
 	in.script.Update(in.ctx, dt)
+	h.advance(id, in, dt)
 	return nil
 }
 
@@ -145,8 +150,11 @@ func (h *Host) Save(id int) (snap api.Snapshot, err error) {
 		return snap, err
 	}
 	if st, ok := in.script.(Stateful); ok {
-		snap.State, err = st.SaveState()
+		if snap.State, err = st.SaveState(); err != nil {
+			return snap, err
+		}
 	}
+	snap.Timers, err = in.saveTimers()
 	return snap, err
 }
 
@@ -166,6 +174,9 @@ func (h *Host) Restore(id int, snap api.Snapshot, ctx api.Context) (warnings []s
 		if err := st.LoadState(snap.State); err != nil {
 			warnings = append(warnings, fmt.Sprintf("%s: could not load state: %v", snap.Script, err))
 		}
+	}
+	for _, w := range h.live[id].restoreTimers(snap.Timers) {
+		warnings = append(warnings, snap.Script+": "+w)
 	}
 	return warnings, nil
 }

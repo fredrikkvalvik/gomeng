@@ -192,17 +192,36 @@ func (m *Manager) Problem() string {
 const maxRounds = 100
 
 // Update runs every script once: first Start for new ones, then Update, and
-// then the messages they sent. Before each round of messages it calls attach,
+// then the messages they sent. dt says how many seconds pass for the script with
+// that context; for 0, it does not update. Before each round of messages it calls attach,
 // which attaches the scripts of new entities and says if there were any. A
 // script that fails is reported and skipped until the next reload.
-func (m *Manager) Update(dt float64, attach func() bool) {
+func (m *Manager) Update(dt func(api.Context) float64, attach func() bool) {
 	m.start()
 	for _, a := range m.attached {
 		if a.problem != "" {
 			continue
 		}
-		if err := m.host.Update(a.id, dt); err != nil {
+		seconds := dt(a.ctx)
+		if seconds == 0 {
+			continue
+		}
+		if err := m.host.Update(a.id, seconds); err != nil {
 			m.fail(a, "update", err)
+		}
+	}
+	m.deliver(attach)
+}
+
+// Settle takes all animations to their end, because they cannot move to another
+// host. attach is as in Update.
+func (m *Manager) Settle(attach func() bool) {
+	for _, a := range m.attached {
+		if a.problem != "" {
+			continue
+		}
+		if err := m.host.Settle(a.id); err != nil {
+			m.fail(a, "an animation", err)
 		}
 	}
 	m.deliver(attach)
@@ -270,14 +289,15 @@ func (m *Manager) failReceiving(err error) {
 }
 
 // Reload picks up changed scripts, if there are any. Call it every tick, also
-// when the scripts are paused.
-func (m *Manager) Reload() {
+// when the scripts are paused. attach is as in Update.
+func (m *Manager) Reload(attach func() bool) {
 	switch next, err := m.source.poll(); {
 	case err != nil:
 		m.reloadProblem = err.Error()
 		slog.Error("scripts not reloaded, keeping the old ones", "error", err)
 	case next != nil:
 		m.reloadProblem = ""
+		m.Settle(attach)
 		m.swap(next)
 	}
 }

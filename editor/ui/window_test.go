@@ -158,6 +158,7 @@ const (
 	rotation  = "a/-1/Rotation/4/0"
 	layer     = "a/-1/Layer/3/0"
 	hidden    = "a/-1/Hidden/2/on"
+	tint      = "a/-1/Tint/5/0"
 	speed     = "a/0/Speed/4/0"
 	on        = "a/0/On/2/on"
 )
@@ -302,7 +303,7 @@ func TestTabSelectsTheNextField(t *testing.T) {
 	s := newScreen(t)
 	s.show(view(5))
 	s.typeOver(positionX, "7")
-	for _, next := range []string{positionY, rotation, scaleX, scaleY, layer, hidden, speed} {
+	for _, next := range []string{positionY, rotation, scaleX, scaleY, layer, hidden, tint, speed} {
 		s.ui.KeyDown(fluidui.KeyTab, false)
 		s.frame()
 		assert.Equal(t, next, s.ui.Focused())
@@ -312,7 +313,7 @@ func TestTabSelectsTheNextField(t *testing.T) {
 	}
 	require.Len(t, s.r.edits, 1, "leaving the first field makes the edit count")
 	s.ui.KeyDown(fluidui.KeyTab, true)
-	assert.Equal(t, hidden, s.ui.Focused())
+	assert.Equal(t, tint, s.ui.Focused())
 }
 
 func TestArrowKeysChangeNumbers(t *testing.T) {

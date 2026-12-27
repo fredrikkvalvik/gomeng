@@ -14,6 +14,7 @@ buttonPointed = "assets/button-lit.png"
 buttonHeld = "assets/button-held.png"
 buttonOff = "assets/button-off.png"
 buttonEdge = 3
+buttonSound = ""
 font = ""
 textSize = 8.0
 textColor = "#ffffff"

@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"math"
 	"slices"
 	"strings"
 
@@ -106,6 +107,9 @@ func (g *game) follow(w *world) error {
 // prepare loads what an entity's components need, and attaches the scripts that
 // do not run yet.
 func (g *game) prepare(w *world, e *scene.Entity) error {
+	if err := checkColors(e.Transform.Tint); err != nil {
+		return fmt.Errorf("entity %s: tint: %w", e, err)
+	}
 	for _, c := range e.Components {
 		if err := g.check(c); err != nil {
 			return fmt.Errorf("entity %s: %w", e, err)
@@ -144,7 +148,12 @@ func (g *game) check(c *scene.Component) error {
 		}
 		return errors.Join(
 			g.images.loadAll(data.PanelImage, data.ButtonImage, data.ButtonPointed, data.ButtonHeld, data.ButtonOff),
-			checkColors(data.TextColor), g.fonts.load(data.Font))
+			checkColors(data.TextColor), g.fonts.load(data.Font), g.sounds.load(data.ButtonSound))
+	case *scene.Music:
+		if data.Volume < 0 || data.Volume > 1 {
+			return errors.New("the volume of music must be from 0 to 1")
+		}
+		return g.sounds.load(data.File)
 	case *scene.Stack:
 		return errors.Join(
 			oneOf("the direction of a stack", data.Direction, scene.DirectionColumn, scene.DirectionRow),
@@ -186,9 +195,36 @@ type newborn struct {
 	entities []scene.EntityData
 }
 
-// step advances the scripts by dt seconds, and does what they asked for.
+// mostSpeed is the highest speed. Every whole number is an update more, so a
+// very high one would make the game stand still.
+const mostSpeed = 10
+
+// step lets dt seconds pass, and does what the scripts ask for. At a higher
+// speed than 1, the scripts update more often, so that nothing moves further in
+// one update than it would otherwise.
 func (g *game) step(dt float64) {
-	g.scripts.Update(dt, g.spawnWished)
+	times := max(int(math.Ceil(g.speed)), 1)
+	gameTime, realTime := dt*g.speed/float64(times), dt
+	for range times {
+		speed, current := g.speed, g.current
+		g.scripts.Update(func(ctx api.Context) float64 {
+			if ctx.(scriptContext).entity.IsRealtime() {
+				return realTime
+			}
+			return gameTime
+		}, g.spawnWished)
+		g.carryOut()
+		realTime = 0 // it has passed
+		if g.speed != speed || g.current != current {
+			break // the rest was for how things were
+		}
+	}
+	g.arrange()
+}
+
+// carryOut does what scripts have asked for, except for new entities, which are
+// there already.
+func (g *game) carryOut() {
 	wished := g.wishes
 	g.wishes = wishes{spawn: wished.spawn} // too many for one update
 	for _, id := range wished.destroy {
@@ -200,7 +236,6 @@ func (g *game) step(dt float64) {
 			slog.Error("scene not switched", "error", err)
 		}
 	}
-	g.arrange()
 }
 
 // spawn plans a copy of a template and returns the ID it will have. The parent
@@ -305,7 +340,7 @@ func (g *game) switchScene(name string) error {
 	}
 	g.pointer.leave(g.current)
 	g.end(g.current)
-	g.current, g.arranged = next, false
+	g.current, g.arranged, g.speed = next, false, 1
 	return nil
 }
 

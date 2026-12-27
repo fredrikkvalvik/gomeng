@@ -210,12 +210,13 @@ func (v textVisual) area() scene.Rect {
 	return area
 }
 
-func (v textVisual) draw(target *ebiten.Image, place ebiten.GeoM) {
+func (v textVisual) draw(target *ebiten.Image, place ebiten.GeoM, tint ebiten.ColorScale) {
 	stretch := math.Sqrt(math.Abs(place.Element(0, 0)*place.Element(1, 1) - place.Element(0, 1)*place.Element(1, 0)))
 	face, own, size := v.font.letters(v.size, stretch)
 	var op text.DrawOptions
 	op.PrimaryAlign = text.AlignStart
 	op.LineSpacing = math.Round(own * lineSpacing)
+	op.ColorScale = tint
 	op.ColorScale.ScaleWithColor(v.color)
 	op.GeoM.Scale(size/own, size/own)
 	corner := v.area().Min

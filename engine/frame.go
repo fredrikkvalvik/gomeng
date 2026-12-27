@@ -38,7 +38,7 @@ func (v frameVisual) area() scene.Rect { return around(v.size) }
 
 // draw draws the frame in nine parts: the corners as they are, the sides
 // stretched in one direction and the middle in both.
-func (v frameVisual) draw(target *ebiten.Image, place ebiten.GeoM) {
+func (v frameVisual) draw(target *ebiten.Image, place ebiten.GeoM, tint ebiten.ColorScale) {
 	var base ebiten.GeoM
 	base.Translate(-v.size.X/2, -v.size.Y/2)
 	base.Concat(place)
@@ -62,6 +62,7 @@ func (v frameVisual) draw(target *ebiten.Image, place ebiten.GeoM) {
 			op.GeoM.Scale(column.length/float64(part.Dx()), row.length/float64(part.Dy()))
 			op.GeoM.Translate(column.at, row.at)
 			op.GeoM.Concat(base)
+			op.ColorScale = tint
 			if v.faint {
 				op.ColorScale.ScaleAlpha(faint)
 			}
