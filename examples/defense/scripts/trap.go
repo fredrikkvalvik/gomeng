@@ -8,7 +8,7 @@ func init() {
 
 // Trap waits for an enemy to step on it, and bursts.
 type Trap struct {
-	Card  string  // the name of its card
+	Kind  script.Ref[TowerKind]
 	Touch float64 // how close an enemy must come
 
 	burst bool
@@ -21,8 +21,8 @@ func (t *Trap) Handlers() []script.Handler {
 }
 
 func (t *Trap) Become(ctx script.Context, be BeTower) {
-	t.Card = be.Card
-	show(ctx, cardNamed(t.Card).Look)
+	t.Kind = be.Kind
+	show(ctx, towerOf(t.Kind).Look)
 }
 
 func (t *Trap) Update(ctx script.Context, dt float64) {
@@ -34,8 +34,8 @@ func (t *Trap) Burst(ctx script.Context, aimed Aimed) {
 		return
 	}
 	t.burst = true
-	card := cardNamed(t.Card)
+	kind := towerOf(t.Kind)
 	ctx.Play("assets/boom.wav")
-	ctx.Announce(Blast{At: ctx.Position(), Radius: card.Splash, Hit: Hit{Damage: card.Damage, Slow: card.Slow}})
+	ctx.Announce(Blast{At: ctx.Position(), Radius: kind.Splash, Hit: Hit{Damage: kind.Damage, Slow: kind.Slow}})
 	ctx.Destroy(ctx.ID())
 }

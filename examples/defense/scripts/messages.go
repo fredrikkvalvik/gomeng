@@ -24,7 +24,7 @@ type WaveBeaten struct{}
 type CardOffered struct{ Wave int } // the one that was beaten
 
 // CardChosen means that the player has done so.
-type CardChosen struct{ Name string }
+type CardChosen struct{ Kind script.Ref[CardKind] }
 
 // RunEnded means that the player has won or lost.
 type RunEnded struct {
@@ -55,7 +55,7 @@ type HelpAsked struct{}
 // Cards.
 
 // Dealt tells a new card what it is.
-type Dealt struct{ Name string }
+type Dealt struct{ Kind script.Ref[CardKind] }
 
 // Placed tells a card where it belongs in the hand.
 type Placed struct{ At script.Vec2 }
@@ -68,7 +68,7 @@ type CardHeld struct{ Held bool }
 
 // Aiming is announced while a card is held over the map.
 type Aiming struct {
-	Name string
+	Kind script.Ref[CardKind]
 	At   script.Vec2 // on the map
 }
 
@@ -77,7 +77,7 @@ type AimingOver struct{}
 
 // Marked tells the marker what to show.
 type Marked struct {
-	Name string
+	Kind script.Ref[CardKind]
 	At   script.Vec2 // on the map
 	Fits bool
 }
@@ -88,7 +88,7 @@ type Unmarked struct{}
 // PlayAsked is announced by a card that was dropped on the map.
 type PlayAsked struct {
 	Card string // an ID
-	Name string
+	Kind script.Ref[CardKind]
 	At   script.Vec2 // on the map
 }
 
@@ -120,7 +120,7 @@ type WayFound struct{ Way []script.Vec2 }
 
 // BeEnemy tells a new enemy what it is.
 type BeEnemy struct {
-	Kind   string
+	Kind   script.Ref[EnemyKind]
 	Number int // its place in the horde
 	Way    []script.Vec2
 }
@@ -138,8 +138,8 @@ type EnemyGone struct {
 	Hurts  int // lives; 0 if it is beaten
 }
 
-// BeTower tells a new tower or trap which card it is from.
-type BeTower struct{ Card string }
+// BeTower tells a new tower or trap what it is.
+type BeTower struct{ Kind script.Ref[TowerKind] }
 
 // AimAsked is announced by a tower that can shoot.
 type AimAsked struct {
@@ -153,8 +153,8 @@ type Aimed struct{ Enemy string } // an ID
 
 // Fly tells a new shot where it goes.
 type Fly struct {
-	Card  string // the name of the tower's card
-	Enemy string // an ID
+	Kind  script.Ref[TowerKind] // of the tower that shoots
+	Enemy string                // an ID
 }
 
 // Hit hurts the enemy it is sent to.

@@ -1,5 +1,7 @@
 package scripts
 
+import "github.com/fredrikkvalvik/gomeng/engine/script"
+
 // dice makes random numbers. Unlike those of math/rand, they can be saved: a
 // script keeps its dice in its state, and a saved run then goes on with the same
 // luck. This is the generator SplitMix64.
@@ -24,9 +26,9 @@ func (d *dice) roll(sides int) int {
 	return int((z ^ z>>31) % uint64(sides))
 }
 
-// shuffle returns the same names in a random order.
-func (d *dice) shuffle(names []string) []string {
-	mixed := append([]string{}, names...)
+// shuffle returns the same cards in a random order.
+func (d *dice) shuffle(cards []script.Ref[CardKind]) []script.Ref[CardKind] {
+	mixed := append([]script.Ref[CardKind]{}, cards...)
 	for i := len(mixed) - 1; i > 0; i-- {
 		j := d.roll(i + 1)
 		mixed[i], mixed[j] = mixed[j], mixed[i]

@@ -1,0 +1,79 @@
+format = 1
+
+[[entry]]
+key = "archer"
+look = 0
+does = "shoots"
+range = 2.6
+pause = 0.7
+shot = 0
+damage = 2
+
+[[entry]]
+key = "cannon"
+look = 1
+does = "shoots"
+range = 2.9
+pause = 1.8
+shot = 1
+damage = 5
+splash = 1.1
+
+[[entry]]
+key = "frost"
+look = 2
+does = "shoots"
+range = 2.6
+pause = 1.1
+shot = 2
+damage = 1
+slow = 1.6
+
+[[entry]]
+key = "wall"
+look = 3
+does = "blocks"
+
+[[entry]]
+key = "fireball"
+look = 4
+does = "bursts"
+damage = 14
+splash = 1.5
+
+[[entry]]
+key = "ballista"
+look = 6
+does = "shoots"
+range = 4.9
+pause = 1.6
+shot = 3
+damage = 9
+
+[[entry]]
+key = "mortar"
+look = 7
+does = "shoots"
+range = 4.1
+pause = 2.4
+shot = 1
+damage = 9
+splash = 1.75
+
+[[entry]]
+key = "blizzard"
+look = 8
+does = "shoots"
+range = 2.9
+pause = 1.5
+shot = 2
+damage = 2
+splash = 1.5
+slow = 2.0
+
+[[entry]]
+key = "meteor"
+look = 9
+does = "bursts"
+damage = 36
+splash = 2.4

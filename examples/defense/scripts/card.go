@@ -17,7 +17,7 @@ const rise = 3
 type Card struct{ state cardState }
 
 type cardState struct {
-	Name string
+	Kind script.Ref[CardKind]
 	Home script.Vec2 // its place in the hand
 	Held bool        // it is being dragged
 }
@@ -35,8 +35,8 @@ func (c *Card) Handlers() []script.Handler {
 func (c *Card) Update(ctx script.Context, dt float64) {}
 
 func (c *Card) Become(ctx script.Context, dealt Dealt) {
-	c.state.Name = dealt.Name
-	label(ctx, cardNamed(dealt.Name))
+	c.state.Kind = dealt.Kind
+	label(ctx, cardOf(dealt.Kind))
 	ctx.Play("assets/deal.wav")
 	ctx.Announce(StatusAsked{Who: ctx.ID()})
 }
@@ -63,7 +63,7 @@ func (c *Card) CountEnergy(ctx script.Context, changed StatusChanged) {
 	if !ok {
 		return
 	}
-	if cardNamed(c.state.Name).Cost > changed.Energy {
+	if cardOf(c.state.Kind).Cost > changed.Energy {
 		cost.SetTint(red)
 	} else {
 		cost.SetTint(script.White())
@@ -73,7 +73,8 @@ func (c *Card) CountEnergy(ctx script.Context, changed StatusChanged) {
 func (c *Card) Lift(ctx script.Context, entered script.PointerEntered) {
 	glide(ctx, script.Vec2{X: c.state.Home.X, Y: c.state.Home.Y - rise}, 0.1)
 	ctx.SetLayer(1)
-	ctx.Announce(Hinted{Words: c.state.Name + ": " + cardNamed(c.state.Name).Words})
+	card := cardOf(c.state.Kind)
+	ctx.Announce(Hinted{Words: card.Name + ": " + card.Words})
 }
 
 func (c *Card) Lower(ctx script.Context, left script.PointerLeft) {
@@ -92,13 +93,13 @@ func (c *Card) Follow(ctx script.Context, dragged script.Dragged) {
 	at := ctx.Position()
 	ctx.SetPosition(script.Vec2{X: at.X + dragged.Move.X, Y: at.Y + dragged.Move.Y})
 	place, over := onMap(ctx, dragged.Position)
-	if over && cardNamed(c.state.Name).Does != helps {
+	if over && cardOf(c.state.Kind).Tower != "" {
 		ctx.SetTint(script.Color{R: 1, G: 1, B: 1})
 	} else {
 		ctx.SetTint(script.White())
 	}
 	if over {
-		ctx.Announce(Aiming{Name: c.state.Name, At: place})
+		ctx.Announce(Aiming{Kind: c.state.Kind, At: place})
 	} else {
 		ctx.Announce(AimingOver{})
 	}
@@ -112,7 +113,7 @@ func (c *Card) Land(ctx script.Context, ended script.DragEnded) {
 	ctx.Announce(AimingOver{})
 	c.goHome(ctx)
 	if place, over := onMap(ctx, ended.Position); over {
-		ctx.Announce(PlayAsked{Card: ctx.ID(), Name: c.state.Name, At: place})
+		ctx.Announce(PlayAsked{Card: ctx.ID(), Kind: c.state.Kind, At: place})
 	}
 }
 

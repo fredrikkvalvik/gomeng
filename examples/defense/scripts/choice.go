@@ -20,7 +20,7 @@ type Choice struct{ state choiceState }
 
 type choiceState struct {
 	Dice   dice
-	Offers []string // names of cards
+	Offers []script.Ref[CardKind]
 }
 
 func (c *Choice) ScriptName() string { return "Choice" }
@@ -36,13 +36,9 @@ func (c *Choice) Begin(ctx script.Context, started RunStarted) {
 }
 
 func (c *Choice) Open(ctx script.Context, offer CardOffered) {
-	var names []string
-	for _, card := range cardKinds {
-		names = append(names, card.Name)
-	}
-	c.state.Offers = c.state.Dice.shuffle(names)[:offered]
-	for i, name := range c.state.Offers {
-		number, card := strconv.Itoa(i+1), cardNamed(name)
+	c.state.Offers = c.state.Dice.shuffle(script.AllData[CardKind]())[:offered]
+	for i, kind := range c.state.Offers {
+		number, card := strconv.Itoa(i+1), cardOf(kind)
 		if button, ok := ctx.Child(number); ok {
 			label(button, card)
 		}
@@ -60,7 +56,7 @@ func (c *Choice) Press(ctx script.Context, pressed script.Pressed) {
 	chosen := c.state.Offers[number-1]
 	c.state.Offers = nil
 	ctx.SetHidden(true)
-	ctx.Announce(CardChosen{Name: chosen})
+	ctx.Announce(CardChosen{Kind: chosen})
 }
 
 // Type lets the player pause here too. While the window is hidden, PauseMenu gets

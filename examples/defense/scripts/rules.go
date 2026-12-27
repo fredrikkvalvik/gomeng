@@ -83,15 +83,15 @@ func (r *Rules) Play(ctx script.Context, asked PlayAsked) {
 	if r.state.Phase != building || ctx.Speed() == 0 {
 		return
 	}
-	if cost := cardNamed(asked.Name).Cost; cost > r.state.Energy {
-		ctx.Announce(Refused{Why: fmt.Sprintf("%s costs %d energy, and you have %d", asked.Name, cost, r.state.Energy)})
+	if card := cardOf(asked.Kind); card.Cost > r.state.Energy {
+		ctx.Announce(Refused{Why: fmt.Sprintf("%s costs %d energy, and you have %d", card.Name, card.Cost, r.state.Energy)})
 		return
 	}
 	ctx.Announce(PlaceAsked{Card: asked}) // Played follows if there is room
 }
 
 func (r *Rules) Pay(ctx script.Context, played Played) {
-	card := cardNamed(played.Card.Name)
+	card := cardOf(played.Card.Kind)
 	r.state.Energy += card.Energy - card.Cost
 	ctx.Announce(r.status())
 }

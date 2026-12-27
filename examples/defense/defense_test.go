@@ -587,12 +587,12 @@ func BenchmarkUpdate(b *testing.B) {
 	d := &defender{gametest.StartAt(b, config, "main"), b}
 	crowd := make([]string, 110) // some fall before all have come
 	for i := range crowd {
-		crowd[i] = "ogre king" // the strongest, and the slowest
+		crowd[i] = "ogre-king" // the strongest, and the slowest
 	}
 	d.SetField(d.Find("Map"), "Coming", crowd)
 	d.SetField(d.Find("Map"), "Pause", 0.25)
 	for _, cell := range goodCells {
-		d.SetField(d.Spawn("tower", center(cell[0], cell[1])), "Card", "Archer")
+		d.SetField(d.Spawn("tower", center(cell[0], cell[1])), "Kind", "archer")
 	}
 	d.Step()
 	d.Press("Space")

@@ -23,11 +23,12 @@ const (
 type Enemy struct{ state enemyState }
 
 type enemyState struct {
-	Kind   string
+	Kind   script.Ref[EnemyKind]
 	Number int           // its place in the horde
 	Way    []script.Vec2 // the places it still has to go to
 	Speed  float64       // units per second
 	Health int
+	Most   int     // health at the start
 	Slowed float64 // seconds for which it is slow
 	Gone   bool
 }
@@ -39,8 +40,8 @@ func (e *Enemy) Handlers() []script.Handler {
 }
 
 func (e *Enemy) Become(ctx script.Context, be BeEnemy) {
-	kind := enemyNamed(be.Kind)
-	e.state = enemyState{Kind: be.Kind, Number: be.Number, Way: be.Way, Speed: kind.Speed, Health: kind.Health}
+	kind := enemyOf(be.Kind)
+	e.state = enemyState{Kind: be.Kind, Number: be.Number, Way: be.Way, Speed: kind.Speed, Health: kind.Health, Most: kind.Health}
 	sprite, _ := script.Get[script.Sprite](ctx)
 	sprite.Image, sprite.FrameSize = kind.Image, script.Vec2{X: kind.Size, Y: kind.Size}
 	script.Set(ctx, sprite)
@@ -71,7 +72,7 @@ func (e *Enemy) Update(ctx script.Context, dt float64) {
 	}
 	ctx.SetPosition(at)
 	if len(e.state.Way) == 0 {
-		e.leave(ctx, enemyNamed(e.state.Kind).Hurts)
+		e.leave(ctx, enemyOf(e.state.Kind).Hurts)
 		return
 	}
 	if left > 0 {
@@ -116,7 +117,7 @@ func (e *Enemy) showHealth(ctx script.Context) {
 	}
 	bar.SetHidden(false)
 	if inside, ok := bar.Child("Fill"); ok {
-		wide := max(healthWidth*e.state.Health/enemyNamed(e.state.Kind).Health, 1)
+		wide := max(healthWidth*e.state.Health/e.state.Most, 1)
 		panel, _ := script.Get[script.Panel](inside)
 		panel.Size.X, panel.Color = float64(wide), healthy
 		if wide*5 < healthWidth*2 {

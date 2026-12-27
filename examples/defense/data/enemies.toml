@@ -1,0 +1,47 @@
+format = 1
+
+[[entry]]
+key = "goblin"
+name = "goblin"
+plural = "goblins"
+image = "assets/goblin.png"
+size = 16.0
+health = 9
+speed = 1.25
+hurts = 1
+price = 2
+from = 1
+
+[[entry]]
+key = "wolf"
+name = "wolf"
+plural = "wolves"
+image = "assets/wolf.png"
+size = 16.0
+health = 10
+speed = 2.4
+hurts = 1
+price = 3
+from = 2
+
+[[entry]]
+key = "ogre"
+name = "ogre"
+plural = "ogres"
+image = "assets/ogre.png"
+size = 16.0
+health = 55
+speed = 0.75
+hurts = 2
+price = 7
+from = 3
+
+[[entry]]
+key = "ogre-king"
+name = "ogre king"
+plural = "ogre kings"
+image = "assets/boss.png"
+size = 32.0
+health = 480
+speed = 0.625
+hurts = 10

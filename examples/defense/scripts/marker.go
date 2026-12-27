@@ -22,7 +22,7 @@ func (m *Marker) Handlers() []script.Handler {
 func (m *Marker) Update(ctx script.Context, dt float64) {}
 
 func (m *Marker) Show(ctx script.Context, marked Marked) {
-	card := cardNamed(marked.Name)
+	kind := towerOf(cardOf(marked.Kind).Tower)
 	ctx.SetHidden(false)
 	ctx.SetPosition(marked.At)
 	if marked.Fits {
@@ -31,13 +31,10 @@ func (m *Marker) Show(ctx script.Context, marked Marked) {
 		ctx.SetTint(red)
 	}
 	if picture, ok := ctx.Child("Picture"); ok {
-		show(picture, card.Look)
+		show(picture, kind.Look)
 	}
 	if circle, ok := ctx.Child("Range"); ok {
-		reach := card.Range
-		if card.Does == waits {
-			reach = card.Splash
-		}
+		reach := kind.reach()
 		circle.SetHidden(reach == 0)
 		circle.SetScale(script.Vec2{X: reach / rangeImage, Y: reach / rangeImage})
 	}

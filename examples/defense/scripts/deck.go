@@ -18,15 +18,15 @@ type Deck struct {
 
 type deckState struct {
 	Dice    dice
-	Draw    []string // names; the last is on top
+	Draw    []script.Ref[CardKind] // the last is on top
 	Hand    []held
-	Discard []string // names
+	Discard []script.Ref[CardKind]
 }
 
 // held is a card in the hand.
 type held struct {
 	Card string // an ID
-	Name string
+	Kind script.Ref[CardKind]
 }
 
 func (d *Deck) ScriptName() string { return "Deck" }
@@ -41,13 +41,13 @@ func (d *Deck) Update(ctx script.Context, dt float64) {}
 
 func (d *Deck) Begin(ctx script.Context, started RunStarted) {
 	d.state = deckState{Dice: newDice(started.Seed, "deck")}
-	var names []string
-	for _, card := range cardKinds {
-		for range card.Copies {
-			names = append(names, card.Name)
+	var cards []script.Ref[CardKind]
+	for _, kind := range script.AllData[CardKind]() {
+		for range cardOf(kind).Copies {
+			cards = append(cards, kind)
 		}
 	}
-	d.state.Draw = d.state.Dice.shuffle(names)
+	d.state.Draw = d.state.Dice.shuffle(cards)
 }
 
 func (d *Deck) Deal(ctx script.Context, started RoundStarted) { d.draw(ctx, d.Cards) }
@@ -57,19 +57,19 @@ func (d *Deck) Use(ctx script.Context, played Played) {
 	var left []held
 	for _, h := range d.state.Hand {
 		if h.Card == played.Card.Card {
-			d.state.Discard = append(d.state.Discard, h.Name)
+			d.state.Discard = append(d.state.Discard, h.Kind)
 		} else {
 			left = append(left, h)
 		}
 	}
 	d.state.Hand = left
-	d.draw(ctx, cardNamed(played.Card.Name).Draw)
+	d.draw(ctx, cardOf(played.Card.Kind).Draw)
 }
 
 // Discard gets rid of the hand. The cards themselves go away on their own.
 func (d *Deck) Discard(ctx script.Context, started WaveStarted) {
 	for _, h := range d.state.Hand {
-		d.state.Discard = append(d.state.Discard, h.Name)
+		d.state.Discard = append(d.state.Discard, h.Kind)
 	}
 	d.state.Hand = nil
 	d.tell(ctx)
@@ -78,7 +78,7 @@ func (d *Deck) Discard(ctx script.Context, started WaveStarted) {
 // Add puts a new card on top of the draw pile, so that the player gets to use it
 // at once.
 func (d *Deck) Add(ctx script.Context, chosen CardChosen) {
-	d.state.Draw = append(d.state.Draw, chosen.Name)
+	d.state.Draw = append(d.state.Draw, chosen.Kind)
 }
 
 // draw takes cards from the draw pile. When that is empty, the discard pile is
@@ -93,11 +93,11 @@ func (d *Deck) draw(ctx script.Context, count int) {
 		if last < 0 {
 			break // all cards are in the hand
 		}
-		name := d.state.Draw[last]
+		kind := d.state.Draw[last]
 		d.state.Draw = d.state.Draw[:last]
 		card := ctx.SpawnUnder(ctx.ID(), "card", script.Vec2{X: -180})
-		ctx.Send(card, Dealt{Name: name})
-		d.state.Hand = append(d.state.Hand, held{Card: card, Name: name})
+		ctx.Send(card, Dealt{Kind: kind})
+		d.state.Hand = append(d.state.Hand, held{Card: card, Kind: kind})
 	}
 	d.tell(ctx)
 }

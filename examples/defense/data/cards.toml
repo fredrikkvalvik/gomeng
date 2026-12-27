@@ -1,0 +1,95 @@
+format = 1
+
+[[entry]]
+key = "archer"
+name = "Archer"
+words = "Shoots fast at one enemy"
+look = 0
+cost = 1
+tower = "archer"
+copies = 4
+
+[[entry]]
+key = "cannon"
+name = "Cannon"
+words = "Slow, but hits an area"
+look = 1
+cost = 2
+tower = "cannon"
+copies = 1
+
+[[entry]]
+key = "frost"
+name = "Frost"
+words = "Slows one enemy down"
+look = 2
+cost = 1
+tower = "frost"
+copies = 1
+
+[[entry]]
+key = "wall"
+name = "Wall"
+words = "Enemies must walk around it"
+look = 3
+cost = 1
+tower = "wall"
+copies = 2
+
+[[entry]]
+key = "fireball"
+name = "Fireball"
+words = "Bursts when an enemy steps on it"
+look = 4
+cost = 1
+tower = "fireball"
+copies = 1
+
+[[entry]]
+key = "supplies"
+name = "Supplies"
+words = "Draw two cards"
+look = 5
+cost = 0
+draw = 2
+copies = 1
+
+[[entry]]
+key = "ballista"
+name = "Ballista"
+words = "Strong shots, very far"
+look = 6
+cost = 2
+tower = "ballista"
+
+[[entry]]
+key = "mortar"
+name = "Mortar"
+words = "Hits a large area, far away"
+look = 7
+cost = 3
+tower = "mortar"
+
+[[entry]]
+key = "blizzard"
+name = "Blizzard"
+words = "Slows everything in an area"
+look = 8
+cost = 2
+tower = "blizzard"
+
+[[entry]]
+key = "meteor"
+name = "Meteor"
+words = "Like Fireball, but huge"
+look = 9
+cost = 2
+tower = "meteor"
+
+[[entry]]
+key = "feast"
+name = "Feast"
+words = "Get two energy"
+look = 10
+cost = 0
+energy = 2

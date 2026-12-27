@@ -12,7 +12,7 @@ const lookAgain = 0.1
 // Tower is what a card builds. It shoots at the first enemy in range, or just
 // stands there if it is a wall.
 type Tower struct {
-	Card string // the name of its card
+	Kind script.Ref[TowerKind]
 
 	state towerState
 }
@@ -27,14 +27,14 @@ func (t *Tower) Handlers() []script.Handler {
 
 // Start is for a tower that a scene begins with.
 func (t *Tower) Start(ctx script.Context) {
-	if t.Card != "" {
-		t.Become(ctx, BeTower{Card: t.Card})
+	if t.Kind != "" {
+		t.Become(ctx, BeTower{Kind: t.Kind})
 	}
 }
 
 func (t *Tower) Become(ctx script.Context, be BeTower) {
-	t.Card = be.Card
-	show(ctx, cardNamed(t.Card).Look)
+	t.Kind = be.Kind
+	show(ctx, towerOf(t.Kind).Look)
 }
 
 func (t *Tower) Update(ctx script.Context, dt float64) {
@@ -42,8 +42,8 @@ func (t *Tower) Update(ctx script.Context, dt float64) {
 		return
 	}
 	t.state.Wait = lookAgain
-	if card := cardNamed(t.Card); card.Range > 0 {
-		ctx.Announce(AimAsked{Who: ctx.ID(), From: ctx.Position(), Range: card.Range})
+	if kind := towerOf(t.Kind); kind.Does == shoots {
+		ctx.Announce(AimAsked{Who: ctx.ID(), From: ctx.Position(), Range: kind.Range})
 	}
 }
 
@@ -52,10 +52,10 @@ func (t *Tower) Shoot(ctx script.Context, aimed Aimed) {
 	if !ok {
 		return
 	}
-	t.state.Wait = cardNamed(t.Card).Pause
+	t.state.Wait = towerOf(t.Kind).Pause
 	ctx.Play("assets/shot.wav")
 	shot := ctx.SpawnUnder(ground.ID(), "shot", ctx.Position())
-	ctx.Send(shot, Fly{Card: t.Card, Enemy: aimed.Enemy})
+	ctx.Send(shot, Fly{Kind: t.Kind, Enemy: aimed.Enemy})
 }
 
 func (t *Tower) SaveState() ([]byte, error) { return script.Encode(t.state) }

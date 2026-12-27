@@ -25,12 +25,13 @@ func (g *Ground) Update(ctx script.Context, dt float64) {}
 // Mark shows if the card that is held fits on the cell below it.
 func (g *Ground) Mark(ctx script.Context, aiming Aiming) {
 	tiles, ok := ctx.Map()
-	if card := cardNamed(aiming.Name); !ok || card.Does == helps {
+	card := cardOf(aiming.Kind)
+	if !ok || card.Tower == "" {
 		return
 	}
 	cell := tiles.CellAt(aiming.At)
-	why := g.refusal(ctx, tiles, cardNamed(aiming.Name), cell)
-	ctx.Announce(Marked{Name: aiming.Name, At: tiles.Center(cell), Fits: why == ""})
+	why := g.refusal(ctx, tiles, card, cell)
+	ctx.Announce(Marked{Kind: aiming.Kind, At: tiles.Center(cell), Fits: why == ""})
 	ctx.Announce(Hinted{Words: why})
 }
 
@@ -47,19 +48,19 @@ func (g *Ground) Place(ctx script.Context, asked PlaceAsked) {
 	if !ok {
 		return
 	}
-	card, cell := cardNamed(asked.Card.Name), tiles.CellAt(asked.Card.At)
+	card, cell := cardOf(asked.Card.Kind), tiles.CellAt(asked.Card.At)
 	if why := g.refusal(ctx, tiles, card, cell); why != "" {
 		ctx.Announce(Refused{Why: why})
 		return
 	}
-	switch card.Does {
-	case builds:
+	switch towerOf(card.Tower).Does {
+	case shoots, blocks:
 		g.state.Built = append(g.state.Built, cell)
 		tower := ctx.SpawnUnder(ctx.ID(), "tower", tiles.Center(cell))
-		ctx.Send(tower, BeTower{Card: card.Name})
-	case waits:
+		ctx.Send(tower, BeTower{Kind: card.Tower})
+	case bursts:
 		trap := ctx.SpawnUnder(ctx.ID(), "trap", tiles.Center(cell))
-		ctx.Send(trap, BeTower{Card: card.Name})
+		ctx.Send(trap, BeTower{Kind: card.Tower})
 	}
 	ctx.Play("assets/play.wav")
 	ctx.Announce(Played{Card: asked.Card})
@@ -67,7 +68,7 @@ func (g *Ground) Place(ctx script.Context, asked PlaceAsked) {
 
 // refusal says why a card cannot be put on a cell. It is empty if it can.
 func (g *Ground) refusal(ctx script.Context, tiles script.Map, card CardKind, cell script.Cell) string {
-	if card.Does == helps {
+	if card.Tower == "" {
 		return ""
 	}
 	for _, built := range g.state.Built {
@@ -80,7 +81,7 @@ func (g *Ground) refusal(ctx script.Context, tiles script.Map, card CardKind, ce
 			return "Something lies there already"
 		}
 	}
-	if card.Does == waits {
+	if towerOf(card.Tower).Does == bursts {
 		if !tiles.In(cell, "grass") && !tiles.In(cell, "road") {
 			return "No enemy can step there"
 		}
