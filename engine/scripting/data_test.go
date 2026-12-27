@@ -107,9 +107,10 @@ size = [1]
 func TestDataTypes(t *testing.T) {
 	types, err := newHost(t).Types()
 	require.NoError(t, err)
-	require.Len(t, types.Data, 2)
+	require.Len(t, types.Data, 3)
 	assert.Equal(t, "monsters", types.Data[0].Name)
-	assert.Equal(t, "weapons", types.Data[1].Name)
+	assert.Equal(t, api.SheetTable, types.Data[1].Name, "every game has it")
+	assert.Equal(t, "weapons", types.Data[2].Name)
 	assert.Equal(t, api.Field{Name: "Health", Value: valueOf(t, 10)}, types.Data[0].Fresh[1])
 
 	fields := func(at int) (all []api.FieldShape) { return types.Structs[at].Fields }
@@ -128,6 +129,10 @@ func TestDataTypes(t *testing.T) {
 	require.Equal(t, api.KindStruct, drops.Item.Kind)
 	then := fields(drops.Item.Struct)[2].Shape
 	assert.Equal(t, drops.Item.Struct, then.Item.Struct, "it holds itself")
+
+	animations := fields(types.Data[1].Struct)[4]
+	assert.Equal(t, "Animations", animations.Name)
+	assert.Equal(t, "Directions", fields(animations.Shape.Item.Struct)[5].Name)
 }
 
 func TestScriptTypes(t *testing.T) {

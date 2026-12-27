@@ -48,7 +48,7 @@ The example game in `examples/mover` has these parts:
 | `scripts/` | The scripts, one per file |
 | `assets/` | Images, as PNG files |
 
-A game can also have a `templates/` folder, which the chapter [Scripts that work together](#scripts-that-work-together) explains, and a `data/` folder, see [Data](#data).
+A game can also have a `templates/` folder, which the chapter [Scripts that work together](#scripts-that-work-together) explains, and a `data/` folder. In there are the frames of [images that move](#images-that-move), and the [numbers](#data) of things such as enemies and cards.
 
 This is its whole scene, `scenes/main.toml`:
 
@@ -1124,7 +1124,7 @@ func (w *Walker) wish(ctx script.Context, dt float64) (by script.Vec2) {
 
 2. Run `mise run editor cards`, choose `templates/goblin.toml` with the button above the list, and set the `Groups` of the goblin to `goblin`. Save, and go to `main.toml`.
 3. Right-click **Map** in the list and choose **Add Child**. Call the new entity `Walker`, and set its `Position` to 19.5 and 11.5.
-4. Add a **Sprite** with the image `assets/goblin.png` and a `FrameSize` of 16 and 16, and the script **Walker**. Save.
+4. Add a **Sprite**. Set its `Sheet` to `goblin`, and then its `Animation` to `walk`. That lets it move its legs, see [Images that move](#images-that-move). Add the script **Walker**, and save.
 5. Press **Play**, and walk with the arrow keys. Rocks and water stop you, and you slide along them. The goblins you touch are gone.
 
 `Solid` has the groups of [tiles](#maps) that nothing gets into. `Walls` can also have `Ledges`, which you can jump onto from below, and `Boxes`, for things that are not tiles.
@@ -1159,21 +1159,102 @@ You can also leave out any part of the engine. A game without a `Tilemap` or an 
 
 ## Images that move
 
-An image can hold several pictures of the same size, called **frames**. These fields of `Sprite` choose between them:
+An image can hold many pictures of the same size, side by side and in rows. Each is a **frame**, and the image with all of them is a **sheet**. Showing one frame after another makes things move: that is an **animation**.
 
-- **`FrameSize`** is how large a frame is. Leave it at 0 and 0 to show the whole image.
-- **`Frame`** is the one to show, counted from 0.
-- **`Frames`** and **`Rate`** play that many frames, at so many per second. The goblins in `cards` walk with 4 frames at a rate of 8.
-- **`Once`** stays on the last frame, instead of starting over.
-- **`First`** is where the row begins, if a sheet has several.
+### A sheet and its animations
 
-A script changes any of them, for example to go from walking to falling:
+The file `data/sheets.toml` says where the frames are in each sheet, and which of them belong together. This is the goblin of `cards`, which has the four steps of a walk in `assets/goblin.png`:
+
+```toml
+format = 1
+
+[[entry]]
+key = "goblin"
+image = "assets/goblin.png"
+frameSize = [16.0, 16.0]
+animations = [
+  { name = "walk", first = 0, frames = 4, rate = 8.0 },
+]
+```
+
+The `key` is the name that you use for the sheet everywhere else. Add as many entries as you have sheets.
+
+- **`frameSize`** is how wide and how high a frame is, in pixels.
+- **`offset`** is where the first frame begins, for an image with a border, and **`gap`** is the space between two frames. Leave them out if there is none.
+
+Frames are counted from 0, from left to right and then row by row. An animation has these fields, and you can leave out those that you do not need:
+
+- **`name`** is what scripts and entities call it.
+- **`first`** is the frame it begins with, and **`frames`** how many there are.
+- **`rate`** is how many frames there are per second. Without it, the first one stays.
+- **`once`** stays on the last frame, instead of starting over.
+- **`directions`** is for a figure that can be seen from several sides, see [below](#one-animation-seen-from-several-sides).
+
+### Showing it
+
+To show a frame, set these fields of a `Sprite`, in this order:
+
+- **`Sheet`** is the key of a sheet. If you leave it empty, the sprite shows all of its `Image`, which is what you want for a background.
+- **`Animation`** is the one that plays from the start. If you leave it empty, nothing moves.
+- **`Frame`** is the one to show. It is counted from the first frame of the animation or, without one, of the sheet. So a sheet can also hold cards, icons or the two sides of a door.
+
+A script changes them, for example to let a hero walk:
 
 ```go
 sprite, _ := script.Get[script.Sprite](ctx)
-sprite.First, sprite.Frame, sprite.Frames, sprite.Once = 4, 0, 6, true
+sprite.Play("walk")
 script.Set(ctx, sprite)
 ```
+
+`Play` begins with the first frame. If the sprite plays that animation already, it does nothing, so you can call it in every update. To start the same one over, also set `sprite.Frame = 0`.
+
+If you set `sprite.Animation` yourself, the frame stays. In `examples/swarm`, each walk is in the sheet a second time, all in white. Whoever is hit changes from `walk` to `walk-white` for a moment, and does not miss a step.
+
+### One animation, seen from several sides
+
+The hero of `examples/quest` can walk in four directions. Its sheet has a row for each, one below the other, and the animations say so with `directions`:
+
+```toml
+animations = [
+  { directions = 4, first = 0, frames = 1, name = "stand" },
+  { directions = 4, first = 0, frames = 4, name = "walk", rate = 8.0 },
+]
+```
+
+`Direction` in the sprite chooses the row, counted from 0. Which number is which side is up to you: here, 0 is down, 1 up, 2 right and 3 left. When the hero turns, the walk goes on with the same step. A direction that is not there shows the first row.
+
+### Changing a sheet while you play
+
+While you develop, a sheet or an image that you save counts at once, and whatever plays goes on. So you can let the hero run and try out how fast its legs should move.
+
+If a sprite has a sheet or an animation that is not there any more, you see nothing in its place, and the log says what is missing. It comes back when you put that right. A script that asks for something that is not there changes nothing.
+
+Scripts can read sheets like all other [data](#data): `script.Data[script.Sheet]("goblin")`.
+
+### Try it: a hero that cheers
+
+The hero of `examples/climb` can stand, run, jump, fall and die. Here it learns to cheer. That needs no new picture: it changes between the frames of the jump and the fall.
+
+1. Start the game with `mise run dev climb`, and start a new game in its menu.
+2. In `examples/climb/data/sheets.toml`, find the entry `hero` and add a line at the end of its animations:
+
+```toml
+  { first = 6, frames = 2, name = "cheer", rate = 6.0 },
+```
+
+3. In `examples/climb/scripts/hero.go`, find the function `look`, and add these two lines above `default:`:
+
+```go
+	case ctx.KeyHeld("C"):
+		show(ctx, "cheer")
+```
+
+4. Save both files. Now hold C while the hero stands still.
+5. Keep holding C, change the rate from 6.0 to 20.0, and save.
+
+`show` is a function of this game. It is in `effects.go`, and calls `Play` as above.
+
+To draw frames of your own, add them at the right end of `assets/hero.png`, 16 pixels wide each. The first new one is frame 9.
 
 ## Data
 
@@ -1200,7 +1281,7 @@ type Potion struct {
 }
 ```
 
-`"potions"` is the name of the file, `data/potions.toml`. The function returns what an entry has where the file says nothing, so here a potion costs 5.
+`"potions"` is the name of the file, `data/potions.toml`. You can choose any name but `sheets`, which is for [images that move](#images-that-move). The function returns what an entry has where the file says nothing, so here a potion costs 5.
 
 ```toml
 format = 1
@@ -1443,7 +1524,7 @@ All of an update has to fit into 16 milliseconds. Interpreted scripts are severa
 
 | Component | What it does |
 |---|---|
-| `Sprite` | Shows an image, or plays frames of one |
+| `Sprite` | Shows an image, or [plays an animation](#images-that-move) |
 | `Tilemap` | Shows a grid of tiles |
 | `Text` | Shows words |
 | `Script` | Runs your code |
@@ -1561,7 +1642,7 @@ Only your own edits are saved, never what the scripts did. The window's title sa
 | Other Go code, such as `main.go` | A new version of the game takes over after a few seconds, with everything where it was. |
 | Code with a mistake in it | The editor shows the error, and the game carries on with the old code. |
 | The scene, or a file with data | The editor loads it. If you have edits to it that are not saved, it asks which of the two to keep when you save. |
-| An image | Restart the editor to see it. |
+| An image | The game shows the new one at once. If the file is broken, it keeps the old one. |
 
 If a script crashes, only that script stops. Fix it and save, and it starts working again. If the whole game stops, click the round arrow at the top to run it again.
 

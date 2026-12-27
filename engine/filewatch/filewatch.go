@@ -57,10 +57,20 @@ func (w *Watcher) stamp() string {
 			if strings.HasSuffix(f, "_test.go") {
 				continue
 			}
-			if info, err := os.Stat(f); err == nil {
-				fmt.Fprintln(&b, f, info.Size(), info.ModTime().UnixNano())
+			if stamp, _ := stampOf(f); stamp != "" {
+				fmt.Fprintln(&b, f, stamp)
 			}
 		}
 	}
 	return b.String()
+}
+
+// stampOf returns a text that changes whenever a file does, and when that was. It is
+// empty if the file is not there.
+func stampOf(path string) (stamp string, changed time.Time) {
+	info, err := os.Stat(path)
+	if err != nil {
+		return "", changed
+	}
+	return fmt.Sprint(info.Size(), info.ModTime().UnixNano()), info.ModTime()
 }

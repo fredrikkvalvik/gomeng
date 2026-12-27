@@ -91,13 +91,11 @@ groups = ["solid"]
 
 [[entity.component]]
 type = "Sprite"
-image = "assets/things.png"
-frameSize = [16.0, 16.0]
-first = 2
-frame = 0
-frames = 0
-rate = 0.0
-once = false
+image = ""
+sheet = "things"
+animation = ""
+direction = 0
+frame = 2
 
 [[entity.component]]
 type = "Script"
@@ -118,13 +116,11 @@ groups = ["solid"]
 
 [[entity.component]]
 type = "Sprite"
-image = "assets/things.png"
-frameSize = [16.0, 16.0]
-first = 2
-frame = 0
-frames = 0
-rate = 0.0
-once = false
+image = ""
+sheet = "things"
+animation = ""
+direction = 0
+frame = 2
 
 [[entity.component]]
 type = "Script"
@@ -145,13 +141,11 @@ groups = ["solid"]
 
 [[entity.component]]
 type = "Sprite"
-image = "assets/things.png"
-frameSize = [16.0, 16.0]
-first = 0
+image = ""
+sheet = "things"
+animation = ""
+direction = 0
 frame = 0
-frames = 0
-rate = 0.0
-once = false
 
 [[entity.component]]
 type = "Script"
@@ -167,13 +161,11 @@ groups = ["solid"]
 
 [[entity.component]]
 type = "Sprite"
-image = "assets/things.png"
-frameSize = [16.0, 16.0]
-first = 3
-frame = 0
-frames = 0
-rate = 0.0
-once = false
+image = ""
+sheet = "things"
+animation = ""
+direction = 0
+frame = 3
 
 [[entity.component]]
 type = "Script"
@@ -194,13 +186,11 @@ groups = ["solid"]
 
 [[entity.component]]
 type = "Sprite"
-image = "assets/chest.png"
-frameSize = [16.0, 16.0]
-first = 0
+image = ""
+sheet = "chest"
+animation = ""
+direction = 0
 frame = 0
-frames = 0
-rate = 0.0
-once = false
 
 [[entity.component]]
 type = "Script"
@@ -216,13 +206,11 @@ groups = ["solid"]
 
 [[entity.component]]
 type = "Sprite"
-image = "assets/chest.png"
-frameSize = [16.0, 16.0]
-first = 0
+image = ""
+sheet = "chest"
+animation = ""
+direction = 0
 frame = 0
-frames = 0
-rate = 0.0
-once = false
 
 [[entity.component]]
 type = "Script"
@@ -238,13 +226,11 @@ groups = ["solid"]
 
 [[entity.component]]
 type = "Sprite"
-image = "assets/chest.png"
-frameSize = [16.0, 16.0]
-first = 0
+image = ""
+sheet = "chest"
+animation = ""
+direction = 0
 frame = 0
-frames = 0
-rate = 0.0
-once = false
 
 [[entity.component]]
 type = "Script"
@@ -260,13 +246,11 @@ groups = ["solid"]
 
 [[entity.component]]
 type = "Sprite"
-image = "assets/chest.png"
-frameSize = [16.0, 16.0]
-first = 0
+image = ""
+sheet = "chest"
+animation = ""
+direction = 0
 frame = 0
-frames = 0
-rate = 0.0
-once = false
 
 [[entity.component]]
 type = "Script"
@@ -281,13 +265,11 @@ position = [9.5, 20.5]
 
 [[entity.component]]
 type = "Sprite"
-image = "assets/foes.png"
-frameSize = [16.0, 16.0]
-first = 0
+image = ""
+sheet = "foes"
+animation = "slime"
+direction = 0
 frame = 0
-frames = 4
-rate = 6.0
-once = false
 
 [[entity.component]]
 type = "Script"
@@ -302,13 +284,11 @@ position = [10.5, 23.5]
 
 [[entity.component]]
 type = "Sprite"
-image = "assets/foes.png"
-frameSize = [16.0, 16.0]
-first = 0
+image = ""
+sheet = "foes"
+animation = "slime"
+direction = 0
 frame = 0
-frames = 4
-rate = 6.0
-once = false
 
 [[entity.component]]
 type = "Script"
@@ -323,13 +303,11 @@ position = [29.5, 18.5]
 
 [[entity.component]]
 type = "Sprite"
-image = "assets/foes.png"
-frameSize = [16.0, 16.0]
-first = 0
+image = ""
+sheet = "foes"
+animation = "slime"
+direction = 0
 frame = 0
-frames = 4
-rate = 6.0
-once = false
 
 [[entity.component]]
 type = "Script"
@@ -344,13 +322,11 @@ position = [25.5, 18.5]
 
 [[entity.component]]
 type = "Sprite"
-image = "assets/foes.png"
-frameSize = [16.0, 16.0]
-first = 4
+image = ""
+sheet = "foes"
+animation = "bat"
+direction = 0
 frame = 0
-frames = 4
-rate = 10.0
-once = false
 
 [[entity.component]]
 type = "Script"
@@ -365,13 +341,11 @@ position = [8.5, 8.5]
 
 [[entity.component]]
 type = "Sprite"
-image = "assets/foes.png"
-frameSize = [16.0, 16.0]
-first = 4
+image = ""
+sheet = "foes"
+animation = "bat"
+direction = 0
 frame = 0
-frames = 4
-rate = 10.0
-once = false
 
 [[entity.component]]
 type = "Script"
@@ -386,13 +360,11 @@ position = [10.5, 10.5]
 
 [[entity.component]]
 type = "Sprite"
-image = "assets/foes.png"
-frameSize = [16.0, 16.0]
-first = 4
+image = ""
+sheet = "foes"
+animation = "bat"
+direction = 0
 frame = 0
-frames = 4
-rate = 10.0
-once = false
 
 [[entity.component]]
 type = "Script"
@@ -407,13 +379,11 @@ position = [24.5, 10.5]
 
 [[entity.component]]
 type = "Sprite"
-image = "assets/foes.png"
-frameSize = [16.0, 16.0]
-first = 8
+image = ""
+sheet = "foes"
+animation = "goblin"
+direction = 0
 frame = 0
-frames = 4
-rate = 6.0
-once = false
 
 [[entity.component]]
 type = "Script"
@@ -428,13 +398,11 @@ position = [28.5, 8.5]
 
 [[entity.component]]
 type = "Sprite"
-image = "assets/foes.png"
-frameSize = [16.0, 16.0]
-first = 8
+image = ""
+sheet = "foes"
+animation = "goblin"
+direction = 0
 frame = 0
-frames = 4
-rate = 6.0
-once = false
 
 [[entity.component]]
 type = "Script"
@@ -449,13 +417,11 @@ position = [35.5, 25.5]
 
 [[entity.component]]
 type = "Sprite"
-image = "assets/foes.png"
-frameSize = [16.0, 16.0]
-first = 8
+image = ""
+sheet = "foes"
+animation = "goblin"
+direction = 0
 frame = 0
-frames = 4
-rate = 6.0
-once = false
 
 [[entity.component]]
 type = "Script"
@@ -470,13 +436,11 @@ position = [38.5, 25.5]
 
 [[entity.component]]
 type = "Sprite"
-image = "assets/foes.png"
-frameSize = [16.0, 16.0]
-first = 8
+image = ""
+sheet = "foes"
+animation = "goblin"
+direction = 0
 frame = 0
-frames = 4
-rate = 6.0
-once = false
 
 [[entity.component]]
 type = "Script"
@@ -491,13 +455,11 @@ position = [38.0, 8.5]
 
 [[entity.component]]
 type = "Sprite"
-image = "assets/foes.png"
-frameSize = [16.0, 16.0]
-first = 12
+image = ""
+sheet = "foes"
+animation = "king"
+direction = 0
 frame = 0
-frames = 4
-rate = 6.0
-once = false
 
 [[entity.component]]
 type = "Script"

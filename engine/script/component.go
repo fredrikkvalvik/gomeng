@@ -4,7 +4,7 @@ import "github.com/fredrikkvalvik/gomeng/engine/api"
 
 // These are the components that Get and Set know.
 type (
-	// Sprite is an image, or a frame of it.
+	// Sprite shows an image, or plays an animation of a Sheet.
 	Sprite = api.Sprite
 	// Text shows words.
 	Text = api.Text

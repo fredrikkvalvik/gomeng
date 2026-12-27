@@ -15,9 +15,12 @@ import (
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 )
 
-// saveFormat is the version of the files below. Raise it when old files can no
-// longer be read.
-const saveFormat = 1
+// These are the versions of the files below. Raise one when old files can no longer
+// be read.
+const (
+	saveFormat = 1 // values and volumes
+	gameFormat = 2 // whole games, which have the components of a scene in them
+)
 
 // volumeDelay is how many seconds the volumes must be left alone before they
 // are written, so that dragging a slider does not write all the time.
@@ -36,6 +39,9 @@ type saves struct {
 
 // volume is how loud sounds and music are, from 0 to 1.
 type volume struct{ Sounds, Music float64 }
+
+// games is the kind of the files that have a whole game.
+const games = "games"
 
 var errNoID = errors.New("the game has no ID in its engine.Config, so there is no place to save")
 
@@ -72,6 +78,14 @@ func (s *saves) path(kind, name string) (string, error) {
 	return filepath.Join(s.dir, kind, name), checkName(name)
 }
 
+// formatOf returns the version of the files of a kind.
+func formatOf(kind string) int {
+	if kind == games {
+		return gameFormat
+	}
+	return saveFormat
+}
+
 // write puts v in a file. The old file stays whole until the new one is.
 func (s *saves) write(kind, name string, v any) (err error) {
 	path, err := s.path(kind, name)
@@ -91,7 +105,7 @@ func (s *saves) write(kind, name string, v any) (err error) {
 		}
 	}()
 	out := gob.NewEncoder(file)
-	if err := errors.Join(out.Encode(saveFormat), out.Encode(v), file.Sync(), file.Close()); err != nil {
+	if err := errors.Join(out.Encode(formatOf(kind)), out.Encode(v), file.Sync(), file.Close()); err != nil {
 		return err
 	}
 	return os.Rename(file.Name(), path)
@@ -113,8 +127,8 @@ func (s *saves) read(kind, name string, v any) error {
 	if err := in.Decode(&format); err != nil {
 		return fmt.Errorf("read %s: %w", path, err)
 	}
-	if format != saveFormat {
-		return fmt.Errorf("%s has format %d, but this version of the game reads %d", path, format, saveFormat)
+	if want := formatOf(kind); format != want {
+		return fmt.Errorf("%s has format %d, but this version of the game reads %d", path, format, want)
 	}
 	if err := in.Decode(v); err != nil {
 		return fmt.Errorf("read %s: %w", path, err)
@@ -123,7 +137,7 @@ func (s *saves) read(kind, name string, v any) error {
 }
 
 func (s *saves) has(name string) bool {
-	path, err := s.path("games", name)
+	path, err := s.path(games, name)
 	if err != nil {
 		return false
 	}
@@ -132,7 +146,7 @@ func (s *saves) has(name string) bool {
 }
 
 func (s *saves) delete(name string) error {
-	path, err := s.path("games", name)
+	path, err := s.path(games, name)
 	if err != nil {
 		return err
 	}
@@ -203,14 +217,14 @@ func (g *game) saveGame(name string) error {
 	if err != nil {
 		return err
 	}
-	return g.saves.write("games", name, state)
+	return g.saves.write(games, name, state)
 }
 
 // loadGame goes on with a game that was saved. If it fails, the one that runs
 // stays.
 func (g *game) loadGame(name string) error {
 	var state scene.GameState
-	if err := g.saves.read("games", name, &state); err != nil {
+	if err := g.saves.read(games, name, &state); err != nil {
 		return err
 	}
 	state.Editing = g.editing // that is for the editor to say

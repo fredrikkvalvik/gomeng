@@ -8,13 +8,11 @@ layer = 4
 
 [[entity.component]]
 type = "Sprite"
-image = "assets/dart.png"
-frameSize = [6.0, 6.0]
-first = 0
+image = ""
+sheet = "dart"
+animation = "fly"
+direction = 0
 frame = 0
-frames = 2
-rate = 8.0
-once = false
 
 [[entity.component]]
 type = "Script"

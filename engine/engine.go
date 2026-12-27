@@ -72,6 +72,8 @@ type game struct {
 	config    Config
 	scripts   *scripting.Manager
 	images    images
+	files     imageFiles
+	sheets    sheets
 	fonts     fonts
 	templates map[string]*scene.Template // by name, each loaded once
 	editor    editorlink.Link
@@ -114,9 +116,10 @@ func newGame(cfg Config) (*game, error) {
 
 // newGameWith is newGame with scripts that are loaded already.
 func newGameWith(cfg Config, scripts *scripting.Manager, saves *saves) *game {
-	g := &game{config: cfg, saves: saves, scripts: scripts, images: images{}, fonts: newFonts(cfg.PixelArt), warned: map[string]bool{}, plain: plainFrames{}, sounds: newSounds(), speed: 1, focus: newFocus(), templates: map[string]*scene.Template{}}
+	g := &game{config: cfg, saves: saves, scripts: scripts, images: images{}, files: newImageFiles(), fonts: newFonts(cfg.PixelArt), warned: map[string]bool{}, plain: plainFrames{}, sounds: newSounds(), speed: 1, focus: newFocus(), templates: map[string]*scene.Template{}}
 	volume := saves.loadVolume()
 	g.sounds.setVolume(volume.Sounds, volume.Music)
+	scripts.WatchData(g.useSheets)
 	return g
 }
 
@@ -155,6 +158,7 @@ func (g *game) Update() error {
 		return err
 	}
 	g.scripts.Reload(g.spawnWished)
+	g.reloadImages()
 	playing := g.editor.Playing()
 	g.sounds.pause(!playing)
 	if !playing {

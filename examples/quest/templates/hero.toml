@@ -7,13 +7,11 @@ position = [10.0, 5.625]
 
 [[entity.component]]
 type = "Sprite"
-image = "assets/hero.png"
-frameSize = [16.0, 16.0]
-first = 0
+image = ""
+sheet = "hero"
+animation = "stand"
+direction = 0
 frame = 0
-frames = 1
-rate = 8.0
-once = false
 
 [[entity.component]]
 type = "Script"
@@ -29,10 +27,8 @@ hidden = true
 
 [[entity.component]]
 type = "Sprite"
-image = "assets/things.png"
-frameSize = [16.0, 16.0]
-first = 4
-frame = 0
-frames = 0
-rate = 0.0
-once = false
+image = ""
+sheet = "things"
+animation = ""
+direction = 0
+frame = 4

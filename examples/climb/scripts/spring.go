@@ -22,6 +22,7 @@ func (s *Spring) Throw(ctx script.Context, touched Touched) {
 	ctx.Send(touched.Hero, Bounced{Speed: s.Speed})
 	ctx.Play("assets/spring.wav")
 	sprite, _ := script.Get[script.Sprite](ctx)
-	sprite.Frame, sprite.Frames, sprite.Rate, sprite.Once = 0, 4, 12, true
+	sprite.Play("throw")
+	sprite.Frame = 0 // it may still play from the last time
 	script.Set(ctx, sprite)
 }

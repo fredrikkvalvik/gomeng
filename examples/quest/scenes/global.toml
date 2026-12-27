@@ -125,12 +125,10 @@ position = [-17.0, 6.0]
 [[entity.component]]
 type = "Sprite"
 image = "assets/bar-empty.png"
-frameSize = [0.0, 0.0]
-first = 0
+sheet = ""
+animation = ""
+direction = 0
 frame = 0
-frames = 0
-rate = 0.0
-once = false
 
 [[entity]]
 id = "hpcjqq"
@@ -513,12 +511,10 @@ position = [-80.0, 2.0]
 [[entity.component]]
 type = "Sprite"
 image = "assets/fighter.png"
-frameSize = [0.0, 0.0]
-first = 0
+sheet = ""
+animation = ""
+direction = 0
 frame = 0
-frames = 0
-rate = 0.0
-once = false
 
 [[entity]]
 id = "5qi3i9"
@@ -528,13 +524,11 @@ position = [80.0, -4.0]
 
 [[entity.component]]
 type = "Sprite"
-image = "assets/fight-foes.png"
-frameSize = [56.0, 56.0]
-first = 0
+image = ""
+sheet = "fight-foes"
+animation = ""
+direction = 0
 frame = 0
-frames = 0
-rate = 0.0
-once = false
 
 [[entity]]
 id = "4bfvxx"
@@ -574,12 +568,10 @@ position = [-25.0, 2.0]
 [[entity.component]]
 type = "Sprite"
 image = "assets/bar-empty.png"
-frameSize = [0.0, 0.0]
-first = 0
+sheet = ""
+animation = ""
+direction = 0
 frame = 0
-frames = 0
-rate = 0.0
-once = false
 
 [[entity]]
 id = "punvsy"
@@ -653,12 +645,10 @@ position = [-25.0, 6.0]
 [[entity.component]]
 type = "Sprite"
 image = "assets/bar-empty.png"
-frameSize = [0.0, 0.0]
-first = 0
+sheet = ""
+animation = ""
+direction = 0
 frame = 0
-frames = 0
-rate = 0.0
-once = false
 
 [[entity]]
 id = "g9tzit"

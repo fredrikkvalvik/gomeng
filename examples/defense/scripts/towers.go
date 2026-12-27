@@ -20,12 +20,12 @@ func (d deed) Choices() []string { return []string{string(shoots), string(blocks
 // TowerKind is everything there is to know about what a card can put on the map.
 // They are in data/towers.toml.
 type TowerKind struct {
-	Look int // the frame in assets/things.png
+	Look int // the frame in the sheet things
 	Does deed
 
 	Range  float64 // how far it shoots, in units
 	Pause  float64 // seconds between two shots
-	Shot   int     // the frame in assets/shots.png
+	Shot   int     // the frame in the sheet shots
 	Damage int
 	Splash float64 // units around the hit in which everything is hurt, or 0
 	Slow   float64 // seconds that those who are hit walk at half speed

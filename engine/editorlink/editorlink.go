@@ -30,6 +30,8 @@ type Link interface {
 	// Window returns the position of the window that the game's own replaces, or
 	// nil if it does not replace one.
 	Window() *image.Point
+	// Redraw lets the next picture be sent, also if nothing else changes the scene.
+	Redraw()
 	// WantsPicture says whether to send a picture of the scene now, and the space
 	// in pixels it should just fit in.
 	WantsPicture() (space image.Point, pan api.Vec2, wanted bool)
@@ -113,6 +115,8 @@ func (noEditor) Playing() bool { return true }
 func (noEditor) Pause() error { return nil }
 
 func (noEditor) Window() *image.Point { return nil }
+
+func (noEditor) Redraw() {}
 
 func (noEditor) WantsPicture() (space image.Point, pan api.Vec2, wanted bool) {
 	return space, pan, false

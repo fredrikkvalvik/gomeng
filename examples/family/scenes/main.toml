@@ -10,12 +10,10 @@ scale = [2.0, 2.0]
 [[entity.component]]
 type = "Sprite"
 image = "assets/square.png"
-frameSize = [0.0, 0.0]
-first = 0
+sheet = ""
+animation = ""
+direction = 0
 frame = 0
-frames = 0
-rate = 0.0
-once = false
 
 [[entity.component]]
 type = "Script"
@@ -32,12 +30,10 @@ scale = [0.5, 0.5]
 [[entity.component]]
 type = "Sprite"
 image = "assets/square.png"
-frameSize = [0.0, 0.0]
-first = 0
+sheet = ""
+animation = ""
+direction = 0
 frame = 0
-frames = 0
-rate = 0.0
-once = false
 
 [[entity.component]]
 type = "Script"
@@ -54,12 +50,10 @@ scale = [0.5, 0.5]
 [[entity.component]]
 type = "Sprite"
 image = "assets/square.png"
-frameSize = [0.0, 0.0]
-first = 0
+sheet = ""
+animation = ""
+direction = 0
 frame = 0
-frames = 0
-rate = 0.0
-once = false
 
 [[entity]]
 id = "emp3k9"

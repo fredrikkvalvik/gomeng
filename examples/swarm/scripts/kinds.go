@@ -1,8 +1,8 @@
 package scripts
 
 // kind is one sort of enemy. To add one, make a template with its name and an
-// entity called Enemy, whose sheet has the frames in white below the others.
-// Then add it here and to the plan.
+// entity called Enemy, whose sheet has the animations walk and walk-white. Then
+// add it here and to the plan.
 type kind struct {
 	Name    string
 	Health  float64

@@ -221,13 +221,13 @@ func (h *Hero) move(ctx script.Context, tiles script.Map, at script.Vec2, dt flo
 func (h *Hero) look(ctx script.Context) {
 	switch {
 	case h.state.Air > 0 && h.state.Speed.Y < 0:
-		show(ctx, 6, 1, 0)
+		show(ctx, "jump")
 	case h.state.Air > 0:
-		show(ctx, 7, 1, 0)
+		show(ctx, "fall")
 	case math.Abs(h.state.Speed.X) > 0.6:
-		show(ctx, 2, 4, 12)
+		show(ctx, "run")
 	default:
-		show(ctx, 0, 2, 2)
+		show(ctx, "stand")
 	}
 }
 
@@ -252,7 +252,7 @@ func (h *Hero) Suffer(ctx script.Context, hurt Hurt) {
 	}
 	h.state.Dead, h.state.Lift = true, ""
 	h.state.Speed = script.Vec2{Y: -12.5}
-	show(ctx, 8, 1, 0)
+	show(ctx, "die")
 	ctx.Play("assets/hurt.wav")
 	ctx.Announce(HeroDied{})
 }

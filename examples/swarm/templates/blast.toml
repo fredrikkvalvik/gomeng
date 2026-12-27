@@ -8,13 +8,11 @@ layer = -2
 
 [[entity.component]]
 type = "Sprite"
-image = "assets/blast.png"
-frameSize = [96.0, 96.0]
-first = 0
+image = ""
+sheet = "blast"
+animation = "burst"
+direction = 0
 frame = 0
-frames = 6
-rate = 20.0
-once = true
 
 [[entity.component]]
 type = "Script"

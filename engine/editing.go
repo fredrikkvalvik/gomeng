@@ -67,11 +67,15 @@ func (g *game) Apply(edit scene.Edit) error {
 			return err
 		}
 	}
+	lacked := g.lacking(w)
 	undo, err := w.scene.Apply(edit)
 	if err != nil {
 		return err
 	}
-	if err := g.follow(w); err != nil {
+	if err = g.newLack(w, lacked); err == nil {
+		err = g.follow(w)
+	}
+	if err != nil {
 		_, undoErr := w.scene.Apply(undo)
 		return errors.Join(err, undoErr, g.follow(w))
 	}

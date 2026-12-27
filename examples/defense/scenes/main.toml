@@ -61,12 +61,10 @@ layer = 4
 [[entity.component]]
 type = "Sprite"
 image = "assets/castle.png"
-frameSize = [0.0, 0.0]
-first = 0
+sheet = ""
+animation = ""
+direction = 0
 frame = 0
-frames = 0
-rate = 0.0
-once = false
 
 [[entity.component]]
 type = "Script"
@@ -83,12 +81,10 @@ hidden = true
 [[entity.component]]
 type = "Sprite"
 image = "assets/cell.png"
-frameSize = [0.0, 0.0]
-first = 0
+sheet = ""
+animation = ""
+direction = 0
 frame = 0
-frames = 0
-rate = 0.0
-once = false
 
 [[entity.component]]
 type = "Script"
@@ -103,12 +99,10 @@ position = [0.0, 0.0]
 [[entity.component]]
 type = "Sprite"
 image = "assets/range.png"
-frameSize = [0.0, 0.0]
-first = 0
+sheet = ""
+animation = ""
+direction = 0
 frame = 0
-frames = 0
-rate = 0.0
-once = false
 
 [[entity]]
 id = "fmjqqa"
@@ -118,13 +112,11 @@ position = [0.0, 0.0]
 
 [[entity.component]]
 type = "Sprite"
-image = "assets/things.png"
-frameSize = [16.0, 16.0]
-first = 0
+image = ""
+sheet = "things"
+animation = ""
+direction = 0
 frame = 0
-frames = 0
-rate = 0.0
-once = false
 
 [[entity]]
 id = "9msuaj"
@@ -155,13 +147,11 @@ position = [-151.0, 0.0]
 
 [[entity.component]]
 type = "Sprite"
-image = "assets/signs.png"
-frameSize = [10.0, 10.0]
-first = 0
+image = ""
+sheet = "signs"
+animation = ""
+direction = 0
 frame = 0
-frames = 0
-rate = 0.0
-once = false
 
 [[entity]]
 id = "3333g8"
@@ -186,13 +176,11 @@ position = [-122.0, 0.0]
 
 [[entity.component]]
 type = "Sprite"
-image = "assets/signs.png"
-frameSize = [10.0, 10.0]
-first = 0
+image = ""
+sheet = "signs"
+animation = ""
+direction = 0
 frame = 1
-frames = 0
-rate = 0.0
-once = false
 
 [[entity]]
 id = "khxdga"
@@ -558,13 +546,11 @@ position = [0.0, -5.0]
 
 [[entity.component]]
 type = "Sprite"
-image = "assets/things.png"
-frameSize = [16.0, 16.0]
-first = 0
+image = ""
+sheet = "things"
+animation = ""
+direction = 0
 frame = 0
-frames = 0
-rate = 0.0
-once = false
 
 [[entity]]
 id = "jb6maj"
@@ -650,13 +636,11 @@ position = [0.0, -5.0]
 
 [[entity.component]]
 type = "Sprite"
-image = "assets/things.png"
-frameSize = [16.0, 16.0]
-first = 0
+image = ""
+sheet = "things"
+animation = ""
+direction = 0
 frame = 0
-frames = 0
-rate = 0.0
-once = false
 
 [[entity]]
 id = "36wer5"
@@ -742,13 +726,11 @@ position = [0.0, -5.0]
 
 [[entity.component]]
 type = "Sprite"
-image = "assets/things.png"
-frameSize = [16.0, 16.0]
-first = 0
+image = ""
+sheet = "things"
+animation = ""
+direction = 0
 frame = 0
-frames = 0
-rate = 0.0
-once = false
 
 [[entity]]
 id = "b2xueh"

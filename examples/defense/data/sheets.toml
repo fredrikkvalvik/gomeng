@@ -1,0 +1,57 @@
+format = 1
+
+[[entry]]
+key = "goblin"
+image = "assets/goblin.png"
+frameSize = [16.0, 16.0]
+animations = [
+  { first = 0, frames = 4, name = "walk", rate = 8.0 },
+]
+
+[[entry]]
+key = "wolf"
+image = "assets/wolf.png"
+frameSize = [16.0, 16.0]
+animations = [
+  { first = 0, frames = 4, name = "walk", rate = 8.0 },
+]
+
+[[entry]]
+key = "ogre"
+image = "assets/ogre.png"
+frameSize = [16.0, 16.0]
+animations = [
+  { first = 0, frames = 4, name = "walk", rate = 8.0 },
+]
+
+[[entry]]
+key = "ogre-king"
+image = "assets/boss.png"
+frameSize = [32.0, 32.0]
+animations = [
+  { first = 0, frames = 4, name = "walk", rate = 8.0 },
+]
+
+[[entry]]
+key = "burst"
+image = "assets/burst.png"
+frameSize = [32.0, 32.0]
+animations = [
+  { first = 0, frames = 6, name = "hot", once = true, rate = 15.0 },
+  { first = 6, frames = 6, name = "cold", once = true, rate = 15.0 },
+]
+
+[[entry]]
+key = "things"
+image = "assets/things.png"
+frameSize = [16.0, 16.0]
+
+[[entry]]
+key = "shots"
+image = "assets/shots.png"
+frameSize = [8.0, 8.0]
+
+[[entry]]
+key = "signs"
+image = "assets/signs.png"
+frameSize = [10.0, 10.0]

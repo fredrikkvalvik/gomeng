@@ -39,12 +39,10 @@ position = [0.0, 0.0]
 [[entity.component]]
 type = "Sprite"
 image = "assets/heart.png"
-frameSize = [0.0, 0.0]
-first = 0
+sheet = ""
+animation = ""
+direction = 0
 frame = 0
-frames = 0
-rate = 0.0
-once = false
 
 [[entity]]
 id = "lvs2k5"
@@ -69,13 +67,11 @@ position = [0.0, 0.0]
 
 [[entity.component]]
 type = "Sprite"
-image = "assets/coin.png"
-frameSize = [10.0, 10.0]
-first = 0
+image = ""
+sheet = "coin"
+animation = ""
+direction = 0
 frame = 0
-frames = 0
-rate = 0.0
-once = false
 
 [[entity]]
 id = "cns2k5"

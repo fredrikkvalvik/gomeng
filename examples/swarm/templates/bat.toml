@@ -8,10 +8,8 @@ layer = 2
 
 [[entity.component]]
 type = "Sprite"
-image = "assets/bat.png"
-frameSize = [16.0, 16.0]
-first = 0
+image = ""
+sheet = "bat"
+animation = "walk"
+direction = 0
 frame = 0
-frames = 2
-rate = 7.0
-once = false
