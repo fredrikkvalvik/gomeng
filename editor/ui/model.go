@@ -3,6 +3,7 @@ package ui
 import (
 	"fmt"
 	"image"
+	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -11,6 +12,7 @@ import (
 
 	"github.com/fredrikkvalvik/gomeng/editor/session"
 	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/data"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 	"github.com/fredrikkvalvik/gomeng/protocol"
 )
@@ -35,6 +37,9 @@ type controls interface {
 	OpenScene(name string) error
 	NewScene(name string) error
 	NewTemplate(name string) error
+	EditData(edit data.Edit) error
+	AddEntry(table string) (key string, err error)
+	DuplicateEntry(table, key string) (copied string, err error)
 }
 
 // model is what the window shows. The session updates it through show, and the
@@ -71,6 +76,9 @@ type model struct {
 	title      *fluidui.Property[string]
 	scripts    *fluidui.Property[[]string]
 	choices    fluidui.Ref[[]fluidui.SelectOption] // of components to add
+	tables     *fluidui.Property[[]session.Table]
+	table      *fluidui.Property[string] // the name of the one that is open; empty while the scene shows
+	entry      *fluidui.Property[string] // the key of the selected one in it
 
 	unsaved      *fluidui.Property[bool] // something is
 	sceneUnsaved *fluidui.Property[bool]
@@ -114,8 +122,9 @@ type model struct {
 	readOnly bool                  // it is not in the scene being edited
 	brush    *brush                // nil if the user does not paint
 	dir      string                // of the project
-	folded   map[string]bool       // by the label of the header, for all entities
-	fields   map[string]*field     // by row key; kept, because old rows may still show
+	types    api.Types
+	folded   map[string]bool   // by the label of the header, for all entities
+	fields   map[string]*field // by row key; kept, because old rows may still show
 }
 
 func newModel() *model {
@@ -136,6 +145,9 @@ func newModel() *model {
 		sceneUnsaved: fluidui.NewProperty(false),
 		title:        fluidui.NewProperty("Gomeng"),
 		scripts:      fluidui.NewProperty([]string(nil)),
+		tables:       fluidui.NewProperty([]session.Table(nil)),
+		table:        fluidui.NewProperty(""),
+		entry:        fluidui.NewProperty(""),
 		leaving:      fluidui.NewProperty(false),
 		conflict:     fluidui.NewProperty(false),
 		naming:       fluidui.NewProperty(false),
@@ -163,6 +175,8 @@ func newModel() *model {
 	var none controls = noProject{}
 	m.current.Store(&none)
 	m.selected.Watch(func(id string) { m.session().Select(id) })
+	m.table.Watch(func(string) { m.refresh() })
+	m.entry.Watch(func(string) { m.refresh() })
 	m.hasProject = fluidui.Computed(m.noProject, func(none bool) bool { return !none })
 	m.sceneChoices = fluidui.Computed2(m.scenes, m.templates, sceneChoices)
 	m.newTitle = fluidui.Computed(m.newTemplate, func(template bool) string {
@@ -199,7 +213,14 @@ func (m *model) toggle(label string) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	m.folded[label] = !m.folded[label]
-	m.rows.Set(m.showEntity())
+	m.rows.Set(m.showRows())
+}
+
+// refresh shows what is selected now.
+func (m *model) refresh() {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.rows.Set(m.showRows())
 }
 
 // enterField notes that input i of a field got the focus.
@@ -232,16 +253,17 @@ func (m *model) show(v session.View) {
 	m.sceneUnsaved.Set(v.SceneUnsaved)
 	m.title.Set(titleOf(v))
 	m.scripts.Set(v.Scripts)
+	m.tables.Set(v.Tables)
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	m.state, m.name, m.readOnly, m.dir = v.Selected, "", false, v.Dir
+	m.state, m.name, m.readOnly, m.dir, m.types = v.Selected, "", false, v.Dir, v.Types
 	for _, e := range v.Entities {
 		if v.Selected != nil && e.ID == v.Selected.ID {
 			m.name, m.readOnly = e.Name, e.Running
 		}
 	}
 	m.hasEntity.Set(v.Selected != nil && !m.readOnly)
-	m.rows.Set(m.showEntity())
+	m.rows.Set(m.showRows())
 }
 
 func titleOf(v session.View) string {
@@ -278,53 +300,52 @@ func statusOf(v session.View) string {
 	return status
 }
 
-// showEntity updates the fields of the entity and returns its rows. Call it
-// with mu held.
+// showRows updates the fields of what is selected, an entry while a table is open
+// and otherwise an entity, and returns its rows. Call it with mu held.
+func (m *model) showRows() []row {
+	if t := m.tableNamed(m.table.Get()); t.Name != "" {
+		return m.showEntry(t)
+	}
+	return m.showEntity()
+}
+
+// showEntity does so for the selected entity. Call it with mu held.
 func (m *model) showEntity() []row {
 	m.keepBrush()
 	state := m.state
 	if state == nil {
 		return nil
 	}
-	var rows []row
-	folded := false // the part that is being added
-	show := func(key, name string, kind rowKind, v api.Value, change func(api.Value) scene.Edit) {
-		r := row{kind: kind, label: name}
-		if m.readOnly {
-			r.kind = readOnlyRow
-		}
-		// With the kind in the key, a field that changes type gets a new row.
-		r.key = fmt.Sprintf("%s/%d", key, r.kind)
-		f := m.fields[r.key]
-		if f == nil {
-			f = newField(m, name, r.kind, change)
-			m.fields[r.key] = f
-		}
-		f.show(v)
-		if !folded {
-			rows = append(rows, r)
-		}
+	form := &form{m: m, readOnly: m.readOnly}
+	show := func(key, name string, kind rowKind, v api.Value, options []fluidui.SelectOption, edit func(api.Value) scene.Edit) {
+		form.add(rowSpec{key: key, name: name, kind: kind, options: options, value: v, change: func(v api.Value) error {
+			return m.edit(edit(v))
+		}})
 	}
-	add := func(component int, name string, v api.Value) {
-		kind := kindOf(v)
+	// known has the shapes of the fields of a script. Those of components show in
+	// their values, as they always have one.
+	add := func(component int, known []api.FieldShape, name string, v api.Value) {
+		kind, options := kindOf(v), []fluidui.SelectOption(nil)
+		if at := slices.IndexFunc(known, func(f api.FieldShape) bool { return f.Name == name }); at >= 0 {
+			kind, options = kindOfShape(known[at].Shape), m.optionsFor(known[at].Shape, v)
+		}
 		if component == scene.TransformIndex && name == "Groups" {
 			kind = wordsRow // an empty list does not say what goes in it
 		}
-		show(fmt.Sprintf("%s/%d/%s", state.ID, component, name), name, kind, v, func(v api.Value) scene.Edit {
+		show(fmt.Sprintf("%s/%d/%s", state.ID, component, name), name, kind, v, options, func(v api.Value) scene.Edit {
 			return scene.SetField{Entity: state.ID, Component: component, Field: name, Value: v}
 		})
 	}
 	header := func(component int, label string) {
-		folded = m.folded[label]
-		rows = append(rows, row{kind: headerRow, label: label, folded: folded, readOnly: m.readOnly, entity: state.ID, component: component, key: fmt.Sprintf("%s/%d", state.ID, component)})
+		form.header(row{label: label, entity: state.ID, component: component, key: fmt.Sprintf("%s/%d", state.ID, component)})
 	}
 
-	show(state.ID+"/name", "Name", stringRow, api.Value{Kind: api.KindString, String: m.name}, func(v api.Value) scene.Edit {
+	show(state.ID+"/name", "Name", stringRow, api.Value{Kind: api.KindString, String: m.name}, nil, func(v api.Value) scene.Edit {
 		return scene.Rename{Entity: state.ID, Name: v.String}
 	})
 	header(scene.TransformIndex, "Transform")
 	for _, f := range transformFields(state.Transform) {
-		add(scene.TransformIndex, f.Name, f.Value)
+		add(scene.TransformIndex, nil, f.Name, f.Value)
 	}
 	for i, c := range state.Components {
 		label := c.Type
@@ -337,28 +358,37 @@ func (m *model) showEntity() []row {
 			for _, f := range c.Fields {
 				switch {
 				case f.Name == "Rows":
-					show(key+"/Rows", "Size", kindOf(sizeOf(tiles)), sizeOf(tiles), resize(state.ID, i))
+					show(key+"/Rows", "Size", vectorRow, sizeOf(tiles), nil, resize(state.ID, i))
 				case f.Name == "Groups" && m.brush != nil && m.brush.component == i:
 					b := *m.brush
 					groups := api.Value{Kind: api.KindString, String: groupsOf(tiles, b.tile)}
-					show(fmt.Sprintf("%s/Groups/%d", key, b.tile), "Groups", stringRow, groups, m.regroupEdit(b))
+					show(fmt.Sprintf("%s/Groups/%d", key, b.tile), "Groups", stringRow, groups, nil, m.regroupEdit(b))
 				default:
-					add(i, f.Name, f.Value)
+					add(i, nil, f.Name, f.Value)
 				}
 			}
-			if !folded && !m.readOnly {
-				rows = append(rows, row{kind: paletteRow, key: key + "/palette", entity: state.ID, component: i})
+			if !form.folded && !m.readOnly {
+				form.rows = append(form.rows, row{kind: paletteRow, key: key + "/palette", entity: state.ID, component: i})
 			}
 			continue
 		}
 		for _, f := range c.Fields {
-			add(i, f.Name, f.Value)
+			add(i, m.scriptFields(c.Script), f.Name, f.Value)
 		}
 	}
 	if m.readOnly {
-		return rows
+		return form.rows
 	}
-	return append(rows, row{kind: addRow, label: "Add component", key: state.ID + "/add"})
+	return append(form.rows, row{kind: addRow, label: "Add component", key: state.ID + "/add"})
+}
+
+// scriptFields describes the fields of a script, if its name is not empty and the
+// game has it. Call it with mu held.
+func (m *model) scriptFields(name string) []api.FieldShape {
+	if at := slices.IndexFunc(m.types.Scripts, func(t api.ScriptType) bool { return t.Name == name }); at >= 0 {
+		return m.types.Scripts[at].Fields
+	}
+	return nil
 }
 
 func (m *model) field(key string) *field {

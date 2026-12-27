@@ -161,9 +161,18 @@ func rowElement(m *model, r row) fluidui.Element {
 	parts := []fluidui.Element{fluidui.Text(r.label).Muted().Width(fluidui.Px(labelWidth)).NoShrink()}
 	switch r.kind {
 	case boolRow:
-		parts = append(parts, fluidui.Switch().ID(r.key+"/on").BindChecked(f.on).OnChange(f.commitBool))
+		parts = append(parts, faded(fluidui.Switch().ID(r.key+"/on").BindChecked(f.on).OnChange(f.commitBool), f.missing))
+		if f.optional {
+			parts = append(parts, fluidui.FlexRow().Grow(1), clearButton(r, f))
+		}
+	case choiceRow:
+		menu := fluidui.NewNativeSelect(fluidui.NativeSelectProps{Options: r.options, OnChange: f.commitChoice}).ID(r.key + "/choice")
+		parts = append(parts, faded(menu.BindValue(f.chosen).Grow(1).Basis(fluidui.Px(0)), f.missing))
+		if f.optional {
+			parts = append(parts, clearButton(r, f))
+		}
 	case readOnlyRow:
-		parts = append(parts, fluidui.Text("").ID(r.key+"/value").BindText(f.inputs[0].text).Truncate().Grow(1))
+		parts = append(parts, faded(fluidui.Text("").ID(r.key+"/value").BindText(f.inputs[0].text).Truncate().Grow(1), f.missing))
 	case vectorRow:
 		parts = append(parts,
 			fluidui.Text("X").Tone(fluidui.ToneDestructive).NoShrink(), textField(m, r, f, 0),
@@ -173,6 +182,29 @@ func rowElement(m *model, r row) fluidui.Element {
 	}
 	return fluidui.FlexRow(parts...).Gap(space).Padding(0, 2*space).Align(fluidui.AlignCenter).
 		Height(fluidui.Px(rowHeight)).NoShrink()
+}
+
+// clearButton takes the value of a field away, which a text field does when it is
+// emptied.
+func clearButton(r row, f *field) fluidui.Element {
+	return iconButton(r.key+"/clear", "x", "Go back to what "+r.label+" starts with", f.clear).
+		BindVisible(fluidui.Computed(f.missing, func(missing bool) bool { return !missing })).
+		WithTabStop(func() bool { return false })
+}
+
+// faded shows an element greyed out while a value is missing.
+func faded(e fluidui.Element, missing fluidui.Ref[bool]) fluidui.Element {
+	return bind(e, missing, fluidui.Target[bool]{
+		Name: "faded", OneWay: true,
+		Apply: func(_ *fluidui.UI, w *fluidui.Widget, missing bool) error {
+			w.Opacity = nil
+			if missing {
+				half := 0.5
+				w.Opacity = &half
+			}
+			return nil
+		},
+	})
 }
 
 // headerElement folds what is below it. A button centres its text, so the
@@ -207,6 +239,10 @@ func inputID(r row, i int) string { return fmt.Sprintf("%s/%d", r.key, i) }
 func textField(m *model, r row, f *field, i int) fluidui.Element {
 	in := f.inputs[i]
 	element := fluidui.Input().ID(inputID(r, i)).BindValue(in.text).Grow(1).Basis(fluidui.Px(0))
+	element = bind(element, in.hint, fluidui.Target[string]{
+		Name: "hint", OneWay: true,
+		Apply: func(_ *fluidui.UI, w *fluidui.Widget, hint string) error { w.Placeholder = hint; return nil },
+	})
 	return bind(element, in.text, fluidui.Target[string]{
 		Name:  "commit",
 		Apply: func(*fluidui.UI, *fluidui.Widget, string) error { return nil }, // BindValue shows it

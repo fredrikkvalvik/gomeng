@@ -27,16 +27,18 @@ const (
 	stringRow
 	vectorRow
 	wordsRow   // a list of words, written with commas
+	choiceRow  // a text from a menu
 	paletteRow // the tiles of a Tilemap
 	addRow     // the menu for a new component
 )
 
 // row is a line in the inspector. It holds no values: those are in the field
-// with the same key, so that rows only change when the entity's shape does.
+// with the same key, so that rows only change when the shape of what they show does.
 type row struct {
-	key   string
-	kind  rowKind
-	label string
+	key     string
+	kind    rowKind
+	label   string
+	options []fluidui.SelectOption // for a choiceRow
 
 	// For a header, and the last two for a palette.
 	folded    bool // the rows below it are left out
@@ -45,6 +47,33 @@ type row struct {
 	component int // its index, or scene.TransformIndex
 }
 
+// kindOfShape says which row a value of a shape gets. The value alone cannot say it:
+// speed = 2 is a number with decimals too, and an empty list has no words yet.
+func kindOfShape(shape api.Shape) rowKind {
+	switch shape.Kind {
+	case api.KindBool:
+		return boolRow
+	case api.KindInt:
+		return intRow
+	case api.KindFloat:
+		return floatRow
+	case api.KindString:
+		if shape.RefersTo != "" || len(shape.Choices) > 0 {
+			return choiceRow
+		}
+		return stringRow
+	case api.KindList:
+		if shape.Vec2 {
+			return vectorRow
+		}
+		if shape.Item.Kind == api.KindString {
+			return wordsRow
+		}
+	}
+	return readOnlyRow
+}
+
+// kindOf is kindOfShape for a value whose shape is not known.
 func kindOf(v api.Value) rowKind {
 	switch v.Kind {
 	case api.KindBool:
@@ -75,57 +104,105 @@ func transformFields(t scene.Transform) []api.Field {
 
 // field is the value behind one row.
 type field struct {
-	model  *model
-	name   string
-	kind   rowKind
-	change func(api.Value) scene.Edit // the edit that gives it a value
-	inputs []*input
-	on     *fluidui.Property[bool]
+	model    *model
+	name     string
+	kind     rowKind
+	change   func(api.Value) error // gives it a value, or shows why that is not possible
+	optional bool                  // it can have no value, as in data
+	inputs   []*input
+	on       *fluidui.Property[bool]
+	chosen   *fluidui.Property[string]
+	missing  *fluidui.Property[bool] // it has no value, so it shows start
 
 	mu    sync.Mutex
-	value api.Value // the newest from the session
+	value api.Value // the newest from the session; without a kind if there is none
+	start api.Value // what counts then
 }
 
 // input is one text on screen. The mutex of its field guards it.
 type input struct {
 	text    *fluidui.Property[string]
-	editing bool   // the user is in it, so new values wait
-	before  string // the text as of the last commit
+	hint    *fluidui.Property[string] // shows where text is empty
+	editing bool                      // the user is in it, so new values wait
+	before  string                    // the text as of the last commit
 }
 
-func newField(m *model, name string, kind rowKind, change func(api.Value) scene.Edit) *field {
-	f := &field{model: m, name: name, kind: kind, change: change, on: fluidui.NewProperty(false)}
+func newField(m *model, name string, kind rowKind, optional bool, change func(api.Value) error) *field {
+	f := &field{
+		model: m, name: name, kind: kind, optional: optional, change: change,
+		on: fluidui.NewProperty(false), chosen: fluidui.NewProperty(""), missing: fluidui.NewProperty(false),
+	}
 	count := 1
 	if kind == vectorRow {
 		count = 2
 	}
 	for range count {
-		f.inputs = append(f.inputs, &input{text: fluidui.NewProperty("")})
+		f.inputs = append(f.inputs, &input{text: fluidui.NewProperty(""), hint: fluidui.NewProperty("")})
 	}
 	return f
 }
 
-// show takes over a new value. A text the user is editing stays as it is.
-func (f *field) show(v api.Value) {
+// show takes over a new value, and what counts if there is none. A text the user is
+// editing stays as it is.
+func (f *field) show(v, start api.Value) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	f.value = v
-	f.on.Set(v.Bool)
+	f.value, f.start = v, start
+	f.missing.Set(v.Kind == 0)
+	f.on.Set(f.current().Bool)
+	f.chosen.Set(choiceOf(f.current().String))
 	for i, in := range f.inputs {
-		if !in.editing {
-			in.text.Set(f.textOf(i))
+		in.hint.Set(f.textIn(f.start, i))
+		if f.kind == readOnlyRow {
+			in.text.Set(f.textIn(f.current(), i)) // it has no place for a hint
+		} else if !in.editing {
+			in.text.Set(f.textIn(f.value, i))
 		}
 	}
 }
 
-func (f *field) textOf(i int) string {
-	if f.kind == vectorRow {
-		return format(f.value.List[i])
+// current returns the value that counts. Call it with mu held.
+func (f *field) current() api.Value {
+	if f.value.Kind == 0 {
+		return f.start
 	}
-	if f.kind == wordsRow {
-		return strings.Trim(format(f.value), "[]")
+	return f.value
+}
+
+// textIn returns the text of input i for a value, or nothing if that is missing.
+func (f *field) textIn(v api.Value, i int) string {
+	if f.kind != vectorRow {
+		return textOf(f.name, f.kind, v)
 	}
-	return format(f.value)
+	if i >= len(v.List) {
+		return ""
+	}
+	return format(v.List[i])
+}
+
+// textOf writes the value of a field. If the kind of row can be edited, parse reads
+// that text.
+func textOf(name string, kind rowKind, v api.Value) string {
+	switch {
+	case kind == wordsRow:
+		return strings.TrimSuffix(strings.TrimPrefix(format(v), "["), "]")
+	case v.Kind == api.KindList && len(v.List) > 0 && v.List[0].Kind == api.KindStruct:
+		return countOf(name, len(v.List)) // all of it is too long to read
+	}
+	return format(v)
+}
+
+// countOf says how many there are of what a list is named after: "3 levels".
+func countOf(list string, count int) string {
+	things := strings.ToLower(list)
+	if count == 1 {
+		if stem, ok := strings.CutSuffix(things, "ies"); ok {
+			things = stem + "y"
+		} else {
+			things = strings.TrimSuffix(things, "s")
+		}
+	}
+	return fmt.Sprintf("%d %s", count, things)
 }
 
 // begin is called when the user enters input i.
@@ -141,7 +218,7 @@ func (f *field) end(i int) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.inputs[i].editing = false
-	f.inputs[i].text.Set(f.textOf(i))
+	f.inputs[i].text.Set(f.textIn(f.value, i))
 }
 
 // cancel takes back what the user typed in input i.
@@ -161,11 +238,11 @@ func (f *field) stepped(i int, step float64) (text string, ok bool) {
 	if !f.isNumber() {
 		return "", false
 	}
-	kind := api.KindFloat
-	if f.kind == intRow {
-		kind = api.KindInt
+	in := f.inputs[i]
+	if text = in.text.Get(); text == "" {
+		text = in.hint.Get()
 	}
-	v, err := f.parse(kind, f.inputs[i].text.Get())
+	v, err := parse(f.name, f.kind, text)
 	if err != nil {
 		return "", false
 	}
@@ -195,48 +272,72 @@ func (f *field) commitText(i int) {
 
 func (f *field) commitBool(on bool) { f.commit(api.Value{Kind: api.KindBool, Bool: on}) }
 
+func (f *field) commitChoice(choice string) {
+	f.mu.Lock()
+	start := f.start
+	f.mu.Unlock()
+	f.commit(chosenValue(choice, start))
+}
+
+// clear takes the value away.
+func (f *field) clear() { f.commit(api.Value{}) }
+
 func (f *field) commit(v api.Value) {
-	_ = f.model.edit(f.change(v)) // edit shows the error
+	_ = f.change(v) // it shows the error
 }
 
 // withText returns the field's value with the text of input i in it.
 func (f *field) withText(i int, text string) (api.Value, error) {
-	if f.kind == vectorRow {
-		number, err := f.parse(api.KindFloat, text)
-		if err != nil {
-			return api.Value{}, err
-		}
-		list := append([]api.Value(nil), f.value.List...)
-		list[i] = number
-		return api.Value{Kind: api.KindList, List: list}, nil
+	if f.optional && text == "" {
+		return api.Value{}, nil
 	}
-	if f.kind == wordsRow {
-		list := api.Value{Kind: api.KindList}
-		for word := range strings.SplitSeq(text, ",") {
-			if word = strings.TrimSpace(word); word != "" {
-				list.List = append(list.List, api.Value{Kind: api.KindString, String: word})
-			}
-		}
-		return list, nil
+	if f.kind != vectorRow {
+		return changed(f.name, f.kind, f.current(), text)
 	}
-	return f.parse(f.value.Kind, text)
+	number, err := parse(f.name, f.kind, text)
+	if err != nil {
+		return api.Value{}, err
+	}
+	list := []api.Value{{Kind: api.KindFloat}, {Kind: api.KindFloat}}
+	copy(list, f.current().List)
+	list[i] = number
+	return api.Value{Kind: api.KindList, List: list}, nil
 }
 
-func (f *field) parse(kind api.Kind, text string) (api.Value, error) {
-	v := api.Value{Kind: kind}
-	var err error
-	switch kind {
-	case api.KindInt:
-		if v.Int, err = strconv.ParseInt(strings.TrimSpace(text), 10, 64); err != nil {
-			return v, fmt.Errorf("%s must be a whole number, not %q", f.name, text)
+// changed returns the value that a text stands for, in place of an old one.
+func changed(name string, kind rowKind, old api.Value, text string) (api.Value, error) {
+	if kind == wordsRow {
+		// The text of such a list does not say where a word ends.
+		if words, _ := parse(name, kind, textOf(name, kind, old)); len(words.List) != len(old.List) {
+			return old, fmt.Errorf("%s has a text with a comma or without letters, so change it in the file", name)
 		}
-	case api.KindFloat:
+	}
+	return parse(name, kind, text)
+}
+
+// parse reads the text of a row, or of one of the numbers in a vectorRow.
+func parse(name string, kind rowKind, text string) (v api.Value, err error) {
+	switch kind {
+	case intRow:
+		v.Kind = api.KindInt
+		if v.Int, err = strconv.ParseInt(strings.TrimSpace(text), 10, 64); err != nil {
+			return v, fmt.Errorf("%s must be a whole number, not %q", name, text)
+		}
+	case floatRow, vectorRow:
+		v.Kind = api.KindFloat
 		v.Float, err = strconv.ParseFloat(strings.TrimSpace(text), 64)
 		if err != nil || math.IsNaN(v.Float) || math.IsInf(v.Float, 0) {
-			return v, fmt.Errorf("%s must be a number, not %q", f.name, text)
+			return v, fmt.Errorf("%s must be a number, not %q", name, text)
+		}
+	case wordsRow:
+		v.Kind = api.KindList
+		for word := range strings.SplitSeq(text, ",") {
+			if word = strings.TrimSpace(word); word != "" {
+				v.List = append(v.List, api.Value{Kind: api.KindString, String: word})
+			}
 		}
 	default:
-		v.String = text
+		v = api.Value{Kind: api.KindString, String: text}
 	}
 	return v, nil
 }

@@ -73,7 +73,7 @@ func (m *model) takeBrush(b *brush) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	m.brush = b
-	m.rows.Set(m.showEntity())
+	m.rows.Set(m.showRows())
 }
 
 // sizeOf shows the rows of a map as how many columns and rows there are.

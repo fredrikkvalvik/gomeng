@@ -13,6 +13,7 @@ import (
 
 	"github.com/fredrikkvalvik/gomeng/editor/session"
 	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/data"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 	"github.com/fredrikkvalvik/gomeng/protocol"
 )
@@ -26,6 +27,8 @@ type recorder struct {
 	calls      []string // the other calls, with their arguments
 	saveError  error
 	sceneError error
+	data       []data.Edit
+	dataError  error
 	travelled  session.Place // what the next Undo or Redo is about
 	space      image.Point
 	pan        api.Vec2
@@ -47,6 +50,15 @@ func (r *recorder) Move(entity, parent, before string) error {
 }
 func (r *recorder) Undo() (session.Place, bool)   { r.call("undo"); return r.travelled, true }
 func (r *recorder) Redo() (session.Place, bool)   { r.call("redo"); return r.travelled, true }
+func (r *recorder) EditData(edit data.Edit) error { r.data = append(r.data, edit); return r.dataError }
+func (r *recorder) AddEntry(table string) (string, error) {
+	r.call("add to", table)
+	return "new", nil
+}
+func (r *recorder) DuplicateEntry(table, key string) (string, error) {
+	r.call("duplicate in", table, key)
+	return key + "-2", nil
+}
 func (r *recorder) Revert() error                 { r.call("revert"); return nil }
 func (r *recorder) OpenScene(name string) error   { r.call("open", name); return nil }
 func (r *recorder) NewTemplate(name string) error { r.call("new template", name); return nil }

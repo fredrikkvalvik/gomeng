@@ -9,6 +9,7 @@ import (
 
 	"github.com/fredrikkvalvik/gomeng/editor/session"
 	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/data"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 	"github.com/fredrikkvalvik/gomeng/protocol"
 )
@@ -33,9 +34,14 @@ func (noProject) Undo() (session.Place, bool)              { return session.Plac
 func (noProject) Redo() (session.Place, bool)              { return session.Place{}, false }
 func (noProject) Save(bool) error                          { return errNoProject }
 func (noProject) Revert() error                            { return errNoProject }
-func (noProject) OpenScene(string) error                   { return errNoProject }
-func (noProject) NewScene(string) error                    { return errNoProject }
-func (noProject) NewTemplate(string) error                 { return errNoProject }
+func (noProject) EditData(data.Edit) error                 { return errNoProject }
+func (noProject) AddEntry(string) (string, error)          { return "", errNoProject }
+func (noProject) DuplicateEntry(string, string) (string, error) {
+	return "", errNoProject
+}
+func (noProject) OpenScene(string) error   { return errNoProject }
+func (noProject) NewScene(string) error    { return errNoProject }
+func (noProject) NewTemplate(string) error { return errNoProject }
 
 // pickProject lets the user choose a folder to open.
 func (m *model) pickProject() {
