@@ -23,6 +23,14 @@ type Context interface {
 	// Announce gives a message to every script that handles its type.
 	Announce(message any)
 
+	// Store keeps a value under a name of a to z, digits, - and _, until the next
+	// time the game runs. It belongs to no saved game, so it is for what outlives
+	// one, like what the player has unlocked. Only exported fields are kept.
+	Store(name string, v any)
+	// Recall fills what into points to with a stored value, and says if there was
+	// one. Fields that no longer fit stay as they are.
+	Recall(name string, into any) bool
+
 	// After gives a message to this script when some seconds have passed. The
 	// script must have a handler for it. It goes on waiting when scripts reload.
 	After(seconds float64, message any)

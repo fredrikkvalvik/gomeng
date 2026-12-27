@@ -187,6 +187,8 @@ type wishes struct {
 	spawn   []newborn
 	destroy []string // IDs
 	scene   string   // the name of the one to switch to, if any
+	save    string   // the name for a save, if any
+	load    string   // the name of a save to go on with, if any
 }
 
 // newborn is a copy of a template that is not in a scene yet.
@@ -230,7 +232,16 @@ func (g *game) carryOut() {
 	for _, id := range wished.destroy {
 		g.destroy(id)
 	}
-	if wished.scene != "" {
+	if wished.save != "" {
+		if err := g.saveGame(wished.save); err != nil {
+			slog.Error("game not saved", "name", wished.save, "error", err)
+		}
+	}
+	if wished.load != "" {
+		if err := g.loadGame(wished.load); err != nil {
+			slog.Error("saved game not loaded", "name", wished.load, "error", err)
+		}
+	} else if wished.scene != "" {
 		g.wishes = wishes{}
 		if err := g.switchScene(wished.scene); err != nil {
 			slog.Error("scene not switched", "error", err)

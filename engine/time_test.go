@@ -84,16 +84,13 @@ func TestSaveSettles(t *testing.T) {
 	h.sets("a", "Fade", api.Value{Kind: api.KindBool, Bool: true})
 	h.g.step(0.5)
 	h.g.speed = 0
-	h.g.sounds.setVolume(0.5, 0)
 	state, err := h.g.Save()
 	require.NoError(t, err)
 	require.NoError(t, h.g.Load(state))
 	assert.Equal(t, "#ffffff00", h.g.Entity("a").Transform.Tint)
 	assert.Zero(t, h.g.speed)
-	assert.Equal(t, 0.5, h.g.sounds.soundVolume)
-	assert.Zero(t, h.g.sounds.musicVolume)
 
-	state.Settings = nil
+	state.Speed = nil
 	require.NoError(t, h.g.Load(state))
 	assert.Equal(t, 1.0, h.g.speed)
 }

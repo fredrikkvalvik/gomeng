@@ -29,6 +29,9 @@ func newSmall(t *testing.T, do string) *game {
 	t.Chdir("testdata/world")
 	g, err := small()
 	require.NoError(t, err)
+	g.saves, err = newSaves("") // it is the same game in every test
+	require.NoError(t, err)
+	clear(g.warned)
 	require.NoError(t, g.Load(fromFile(t, "scenes/main.toml")))
 	require.NoError(t, g.Apply(scene.SetField{Entity: "first1", Component: 0, Field: "Do", Value: textValue(do)}))
 	return g

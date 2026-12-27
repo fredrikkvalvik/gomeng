@@ -79,6 +79,20 @@ type Context interface {
 	// over. The speed goes back to 1.
 	SwitchScene(name string)
 
+	// SaveGame saves everything that runs, at the end of the update, under a name
+	// of a to z, digits, - and _. Animations jump to their end first. The game needs
+	// an ID in its engine.Config.
+	SaveGame(name string)
+	// LoadGame goes on with a saved game, at the end of the update.
+	LoadGame(name string)
+	// HasGame says if there is a saved game with that name.
+	HasGame(name string) bool
+	DeleteGame(name string)
+	// StoreValue keeps a value until the next time the game runs. Scripts use Store.
+	StoreValue(name string, v Value)
+	// StoredValue returns it, or false if there is none. Scripts use Recall.
+	StoredValue(name string) (Value, bool)
+
 	// Speed is how fast the time of the game goes: 1 is normal, and 0 is a pause.
 	Speed() float64
 	// SetSpeed changes that, up to 10. In a pause, scripts do not update and their timers and

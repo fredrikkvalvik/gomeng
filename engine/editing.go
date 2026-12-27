@@ -159,13 +159,11 @@ func (g *game) Load(state scene.GameState) error {
 	g.end(g.current)
 	g.global, g.current, g.editing = global, current, state.Editing
 	g.wishes, g.pointer = wishes{}, pointer{}
-	settings := scene.Settings{Speed: 1, SoundVolume: 1, MusicVolume: 1}
-	if state.Settings != nil {
-		settings = *state.Settings
+	g.speed = 1
+	if state.Speed != nil {
+		g.speed = state.Speed.Times
 	}
-	g.speed = settings.Speed
 	g.sounds.stop()
-	g.sounds.setVolume(settings.SoundVolume, settings.MusicVolume)
 	clear(g.templates) // the files may have changed
 	return nil
 }
@@ -174,7 +172,7 @@ func (g *game) Load(state scene.GameState) error {
 func (g *game) Save() (state scene.GameState, err error) {
 	g.scripts.Settle(g.spawnWished)
 	g.carryOut()
-	state.Settings = &scene.Settings{Speed: g.speed, SoundVolume: g.sounds.soundVolume, MusicVolume: g.sounds.musicVolume}
+	state.Speed = &scene.Speed{Times: g.speed}
 	state.Editing = g.editing
 	if state.Current, err = g.state(g.current); err != nil || g.global == nil {
 		return state, err

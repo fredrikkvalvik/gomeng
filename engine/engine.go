@@ -19,6 +19,9 @@ import (
 
 // Config describes a game.
 type Config struct {
+	// ID names the directory where the game saves. It has only the letters a to z,
+	// digits, - and _. Never change it, or players lose what they have saved.
+	ID            string
 	Title         string
 	Width, Height int // of the game's screen, in its own pixels
 	// PixelArt draws the game in exactly Width by Height pixels, and enlarges
@@ -66,6 +69,7 @@ type game struct {
 	wishes    wishes
 	pointer   pointer
 	sounds    *sounds
+	saves     *saves
 	music     *scene.Music // what should play, or nil
 	speed     float64      // of the game's time; 0 is a pause
 	plain     plainFrames
@@ -82,7 +86,13 @@ func newGame(cfg Config) (*game, error) {
 	if err != nil {
 		return nil, err
 	}
-	g := &game{config: cfg, scripts: scripts, images: images{}, fonts: newFonts(cfg.PixelArt), warned: map[string]bool{}, plain: plainFrames{}, sounds: newSounds(), speed: 1, templates: map[string]*scene.Template{}}
+	saves, err := newSaves(cfg.ID)
+	if err != nil {
+		return nil, err
+	}
+	g := &game{config: cfg, saves: saves, scripts: scripts, images: images{}, fonts: newFonts(cfg.PixelArt), warned: map[string]bool{}, plain: plainFrames{}, sounds: newSounds(), speed: 1, templates: map[string]*scene.Template{}}
+	volume := saves.loadVolume()
+	g.sounds.setVolume(volume.Sounds, volume.Music)
 	if g.current, err = g.openWorld(cfg.Scene); err != nil {
 		return nil, err
 	}
@@ -121,6 +131,7 @@ func (g *game) Update() error {
 		return nil
 	}
 	dt := 1 / float64(ebiten.TPS())
+	g.saves.keepVolume(volume{g.sounds.soundVolume, g.sounds.musicVolume}, dt)
 	g.point(g.readMouse())
 	g.step(dt)
 	if err := g.sounds.update(dt, g.music); err != nil {

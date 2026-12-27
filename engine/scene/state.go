@@ -19,15 +19,13 @@ type GameState struct {
 	// Global is the scene that stays when others come and go. Without it, a game
 	// that has one starts it from its file.
 	Global *State
-	// Settings is what scripts have set for the whole game, or nil at the start.
-	Settings *Settings
+	// Speed is how fast the game goes, or nil for the normal speed. A plain 0
+	// would be a pause.
+	Speed *Speed
 }
 
-// Settings are for a whole game, not for one of its scenes.
-type Settings struct {
-	Speed                    float64
-	SoundVolume, MusicVolume float64
-}
+// Speed is in a struct because gob does not tell a pointer to 0 from nil.
+type Speed struct{ Times float64 }
 
 // ScriptState is a script that has started.
 type ScriptState struct {

@@ -139,6 +139,32 @@ func (c scriptContext) Destroy(id string) { c.game.wishes.destroy = append(c.gam
 
 func (c scriptContext) SwitchScene(name string) { c.game.wishes.scene = name }
 
+func (c scriptContext) SaveGame(name string) { c.game.wishes.save = name }
+
+func (c scriptContext) LoadGame(name string) { c.game.wishes.load = name }
+
+func (c scriptContext) HasGame(name string) bool { return c.game.saves.has(name) }
+
+func (c scriptContext) DeleteGame(name string) {
+	if err := c.game.saves.delete(name); err != nil {
+		slog.Error("saved game not deleted", "script", c.script, "entity", c, "error", err)
+	}
+}
+
+func (c scriptContext) StoreValue(name string, v api.Value) {
+	if err := c.game.saves.store(name, v); err != nil {
+		c.game.warnOnce("value "+name+" not stored: "+err.Error(), c.entity)
+	}
+}
+
+func (c scriptContext) StoredValue(name string) (api.Value, bool) {
+	v, ok, err := c.game.saves.recall(name)
+	if err != nil {
+		c.game.warnOnce("value "+name+" not read: "+err.Error(), c.entity)
+	}
+	return v, ok
+}
+
 func (c scriptContext) Speed() float64 { return c.game.speed }
 
 func (c scriptContext) SetSpeed(speed float64) { c.game.speed = min(max(speed, 0), mostSpeed) }
