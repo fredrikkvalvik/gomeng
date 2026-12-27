@@ -19,29 +19,32 @@ type noProject struct{}
 
 var errNoProject = errors.New("open a project first")
 
-func (noProject) Run()                                     {}
-func (noProject) Stop()                                    {}
-func (noProject) Select(string)                            {}
-func (noProject) SetPlaying(bool)                          {}
-func (noProject) ShowPictures(image.Point, api.Vec2)       {}
-func (noProject) Preview(scene.Edit)                       {}
-func (noProject) Edit(scene.Edit) error                    { return errNoProject }
-func (noProject) Pick(api.Vec2, func(*protocol.Placement)) {}
-func (noProject) Add(string) (string, error)               { return "", errNoProject }
-func (noProject) Duplicate(string) (string, error)         { return "", errNoProject }
-func (noProject) Move(string, string, string) error        { return errNoProject }
-func (noProject) Undo() (session.Place, bool)              { return session.Place{}, false }
-func (noProject) Redo() (session.Place, bool)              { return session.Place{}, false }
-func (noProject) Save(bool) error                          { return errNoProject }
-func (noProject) Revert() error                            { return errNoProject }
-func (noProject) EditData(data.Edit) error                 { return errNoProject }
-func (noProject) AddEntry(string) (string, error)          { return "", errNoProject }
-func (noProject) DuplicateEntry(string, string) (string, error) {
-	return "", errNoProject
-}
-func (noProject) OpenScene(string) error   { return errNoProject }
-func (noProject) NewScene(string) error    { return errNoProject }
-func (noProject) NewTemplate(string) error { return errNoProject }
+func (noProject) Run()                                                {}
+func (noProject) Stop()                                               {}
+func (noProject) Select(string)                                       {}
+func (noProject) SetPlaying(bool)                                     {}
+func (noProject) ShowPictures(image.Point, api.Vec2)                  {}
+func (noProject) Preview(scene.Edit)                                  {}
+func (noProject) Edit(scene.Edit) error                               { return errNoProject }
+func (noProject) Pick(api.Vec2, func(*protocol.Placement))            {}
+func (noProject) Add(string) (string, error)                          { return "", errNoProject }
+func (noProject) Duplicate(string) (string, error)                    { return "", errNoProject }
+func (noProject) Move(string, string, string) error                   { return errNoProject }
+func (noProject) Undo() (session.Place, bool)                         { return session.Place{}, false }
+func (noProject) Redo() (session.Place, bool)                         { return session.Place{}, false }
+func (noProject) Save(bool) error                                     { return errNoProject }
+func (noProject) Revert() error                                       { return errNoProject }
+func (noProject) EditData(session.Place, ...data.Edit) error          { return errNoProject }
+func (noProject) AddEntry(string) (string, error)                     { return "", errNoProject }
+func (noProject) AddPart(string, string, string) (string, error)      { return "", errNoProject }
+func (noProject) PartsOf(string, string) ([]session.Part, error)      { return nil, errNoProject }
+func (noProject) DuplicateEntry(string, string, bool) (string, error) { return "", errNoProject }
+func (noProject) RenameEntry(string, string, string) error            { return errNoProject }
+func (noProject) Uses() ([]session.Use, error)                        { return nil, errNoProject }
+func (noProject) UsesInCode(string) ([]session.CodeUse, error)        { return nil, errNoProject }
+func (noProject) OpenScene(string) error                              { return errNoProject }
+func (noProject) NewScene(string) error                               { return errNoProject }
+func (noProject) NewTemplate(string) error                            { return errNoProject }
 
 // pickProject lets the user choose a folder to open.
 func (m *model) pickProject() {

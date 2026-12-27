@@ -23,7 +23,13 @@ type documentEdit interface {
 
 // step is what the user did at once: edits that are undone together. They can be
 // about several documents.
-type step struct{ do, undo []documentEdit }
+type step struct {
+	do, undo []documentEdit
+	at       Place // where the user did it, if that is not what the edits are about
+	// restarts means that the running scripts can still have what is gone now, so the
+	// game starts over with the scene.
+	restarts bool
+}
 
 // edits returns what does the step, or undoes it.
 func (st *step) edits(undoing bool) []documentEdit {
@@ -133,15 +139,14 @@ func (s *Session) edit(plan func(*scene.Scene) (scene.Edit, error)) (err error) 
 		}
 		var edit scene.Edit
 		if edit, err = plan(s.scene.Scene); err == nil {
-			err = s.do(sceneEdit{s.scene, edit})
+			err = s.do(&step{do: []documentEdit{sceneEdit{s.scene, edit}}})
 		}
 	})
 	return err
 }
 
-// do makes edits as a new step. Call it with mu held.
-func (s *Session) do(edits ...documentEdit) error {
-	st := &step{do: edits}
+// do makes the edits of a new step. Call it with mu held.
+func (s *Session) do(st *step) error {
 	if err := s.take(st, false); err != nil {
 		return err
 	}
@@ -149,9 +154,12 @@ func (s *Session) do(edits ...documentEdit) error {
 	return nil
 }
 
-// Place is what an edit is about: an entry of a table, or the scene if there is no
-// table.
-type Place struct{ Table, Key string }
+// Place is where something is: an entry of a table, or an entity in a scene. Without
+// any of them, it is the open scene.
+type Place struct {
+	Table, Key    string
+	Scene, Entity string // the name of the scene, and an ID
+}
 
 // Undo takes back the last edit, if there is one, and returns where that is. If it
 // cannot be taken back now, the view says why.
@@ -178,7 +186,23 @@ func (s *Session) travel(from, to *[]*step, undoing bool) (at Place, ok bool) {
 	} else {
 		*from, *to = (*from)[:last], append(*to, st)
 	}
-	return placeOf(st.edits(undoing)[0]), true
+	return st.place(undoing), true
+}
+
+// place returns where to look for what a step has done, or its undoing.
+func (st *step) place(undoing bool) Place {
+	if st.at != (Place{}) {
+		return st.at
+	}
+	edits := st.edits(undoing)
+	for _, e := range edits {
+		if made, ok := e.(tableEdit); ok {
+			if _, ok := made.edit.(data.Rename); ok {
+				return placeOf(e) // the others only follow it
+			}
+		}
+	}
+	return placeOf(edits[0])
 }
 
 // placeOf returns where to look for what an edit has done. An entry that is not
@@ -211,25 +235,61 @@ func placeOf(e documentEdit) Place {
 func (s *Session) take(st *step, undoing bool) error {
 	for _, e := range st.edits(undoing) {
 		if e, ok := e.(tableEdit); ok {
-			if err := s.allowed(e); err != nil {
-				return err
+			if reason := s.whyReadOnly(e.doc); reason != "" {
+				return errors.New(reason)
 			}
 		}
 	}
 	if err := st.apply(undoing); err != nil {
 		return err
 	}
+	// Only now, because one edit can take away what another one still needed.
+	if err := s.unused(goneBy(st.edits(undoing))); err != nil {
+		_ = st.apply(!undoing) // it cannot fail right after what it undoes
+		return err
+	}
 	s.problems.edit = ""
+	defer func() {
+		if st.restarts {
+			s.startOver()
+		}
+	}()
 	for _, e := range st.edits(undoing) {
 		compareWithFile(e.document())
 		switch e := e.(type) {
 		case sceneEdit:
+			if st.restarts {
+				continue // the game gets the whole scene
+			}
 			s.changeScene(change{step: st, undoing: undoing, edit: e.edit})
 		case tableEdit:
 			s.changeData(e.edit)
 		}
 	}
 	return nil
+}
+
+// goneBy returns the entries that are not there any more after some edits.
+func goneBy(edits []documentEdit) (gone []Place) {
+	for _, e := range edits {
+		made, ok := e.(tableEdit)
+		if !ok {
+			continue
+		}
+		var key string
+		switch edit := made.edit.(type) {
+		case data.Remove:
+			key = edit.Key
+		case data.Rename:
+			key = edit.Key
+		default:
+			continue
+		}
+		if !hasEntry(made.doc.Entries, key) {
+			gone = append(gone, Place{Table: made.doc.Name, Key: key})
+		}
+	}
+	return gone
 }
 
 // changeScene tells the game about an edit to the scene. Call it with mu held.
@@ -282,17 +342,34 @@ func (s *Session) takeBack(refused protocol.Refused) {
 }
 
 // forget removes a step from the history. Call it with mu held.
-func (s *Session) forget(st *step) { s.forgetAll(func(other *step) bool { return other == st }) }
-
-// forgetEdits removes the steps about a document, because it has been replaced.
-// Call it with mu held.
-func (s *Session) forgetEdits(doc document) {
-	s.forgetAll(func(st *step) bool { return st.isAbout(doc) })
+func (s *Session) forget(st *step) {
+	isIt := func(other *step) bool { return other == st }
+	s.past, s.future = slices.DeleteFunc(s.past, isIt), slices.DeleteFunc(s.future, isIt)
 }
 
-func (s *Session) forgetAll(old func(*step) bool) {
-	s.past = slices.DeleteFunc(s.past, old)
-	s.future = slices.DeleteFunc(s.future, old)
+// forgetEdits removes the steps about a document, because it has been replaced.
+// What one of them did to other documents stays, so steps that come after it on the
+// way back or forward do not fit those any more and are removed too. Call it with mu
+// held.
+func (s *Session) forgetEdits(doc document) {
+	s.past, s.future = without(s.past, doc), without(s.future, doc)
+}
+
+// without returns steps, of which the last one is the next, without those that need
+// one about a document.
+func without(steps []*step, doc document) (left []*step) {
+	replaced := []document{doc}
+	for _, st := range slices.Backward(steps) {
+		if !slices.ContainsFunc(replaced, st.isAbout) {
+			left = append(left, st)
+			continue
+		}
+		for _, e := range st.do {
+			replaced = append(replaced, e.document())
+		}
+	}
+	slices.Reverse(left)
+	return left
 }
 
 // withEdit returns the state as it will be when the game has made the edit, so

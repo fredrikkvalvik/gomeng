@@ -29,6 +29,10 @@ type recorder struct {
 	sceneError error
 	data       []data.Edit
 	dataError  error
+	editedAt   session.Place // of the last edit to data
+	parts      []session.Part
+	uses       []session.Use
+	inCode     []session.CodeUse
 	travelled  session.Place // what the next Undo or Redo is about
 	space      image.Point
 	pan        api.Vec2
@@ -48,15 +52,29 @@ func (r *recorder) Move(entity, parent, before string) error {
 	r.call("move", entity, parent, before)
 	return nil
 }
-func (r *recorder) Undo() (session.Place, bool)   { r.call("undo"); return r.travelled, true }
-func (r *recorder) Redo() (session.Place, bool)   { r.call("redo"); return r.travelled, true }
-func (r *recorder) EditData(edit data.Edit) error { r.data = append(r.data, edit); return r.dataError }
+func (r *recorder) Undo() (session.Place, bool) { r.call("undo"); return r.travelled, true }
+func (r *recorder) Redo() (session.Place, bool) { r.call("redo"); return r.travelled, true }
+func (r *recorder) EditData(at session.Place, edits ...data.Edit) error {
+	r.data, r.editedAt = append(r.data, edits...), at
+	return r.dataError
+}
+func (r *recorder) RenameEntry(table, key, to string) error {
+	r.call("rename", table, key, to)
+	return r.dataError
+}
+func (r *recorder) AddPart(table, owner, field string) (string, error) {
+	r.call("add part", table, owner, field)
+	return "part", nil
+}
+func (r *recorder) PartsOf(string, string) ([]session.Part, error) { return r.parts, nil }
+func (r *recorder) Uses() ([]session.Use, error)                   { return r.uses, nil }
+func (r *recorder) UsesInCode(string) ([]session.CodeUse, error)   { return r.inCode, nil }
 func (r *recorder) AddEntry(table string) (string, error) {
 	r.call("add to", table)
 	return "new", nil
 }
-func (r *recorder) DuplicateEntry(table, key string) (string, error) {
-	r.call("duplicate in", table, key)
+func (r *recorder) DuplicateEntry(table, key string, withParts bool) (string, error) {
+	r.call("duplicate in", table, key, strconv.FormatBool(withParts))
 	return key + "-2", nil
 }
 func (r *recorder) Revert() error                 { r.call("revert"); return nil }

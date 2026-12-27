@@ -92,8 +92,8 @@ func TestEditingCells(t *testing.T) {
 		setTower("archer", "Damage", api.Value{}),
 		setTower("archer", "Rare", turned(false)),
 		setTower("wall", "Rare", turned(true)),
-		data.Rename{Table: "towers", Key: "archer", To: "bow"},
 	}, s.r.data)
+	assert.Equal(t, []string{"rename towers archer bow"}, s.r.calls)
 	assert.Error(t, s.m.data.grid.EditCell("archer", "Size"), "that is for the form")
 }
 
@@ -157,7 +157,7 @@ func TestActionsAreForEntriesWhileATableIsOpen(t *testing.T) {
 	s.shortcut(fluidui.KeyN, true) // an entry has no children
 	s.shortcut(fluidui.KeyN, false)
 	assert.Equal(t, "new", s.m.entry.Get())
-	assert.Equal(t, []string{"duplicate in towers archer", "add to towers"}, s.r.calls)
+	assert.Equal(t, []string{"duplicate in towers archer false", "add to towers"}, s.r.calls)
 	s.r.calls = nil
 
 	s.m.entry.Set("archer")

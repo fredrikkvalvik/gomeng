@@ -76,7 +76,7 @@ func (s *studio) readData(name string) string {
 
 func TestEditingData(t *testing.T) {
 	s, p := withData(t)
-	require.NoError(t, s.EditData(setRange(2.5)))
+	require.NoError(t, s.EditData(Place{}, setRange(2.5)))
 	assert.Equal(t, protocol.ChangeData{Edit: setRange(2.5)}, <-p.received)
 	view := s.viewer.view()
 	assert.True(t, view.Unsaved)
@@ -93,7 +93,7 @@ func TestEditingData(t *testing.T) {
 	require.NoError(t, err)
 	assert.Len(t, files, 2, "nothing but the data is left")
 
-	require.NoError(t, s.EditData(setRangeToNothing()))
+	require.NoError(t, s.EditData(Place{}, setRangeToNothing()))
 	require.NoError(t, s.Save(false))
 	assert.Equal(t, towers, s.readData("towers.toml"))
 }
@@ -122,11 +122,11 @@ func TestKeysOfNewEntries(t *testing.T) {
 		require.NoError(t, err)
 	}
 	for _, original := range []string{"archer", "archer-2", "new"} {
-		_, err := s.DuplicateEntry("towers", original)
+		_, err := s.DuplicateEntry("towers", original, false)
 		require.NoError(t, err)
 	}
 	assert.Equal(t, []string{"archer", "archer-2", "archer-3", "new", "new-3", "new-2"}, s.keys("towers"))
-	_, err := s.DuplicateEntry("towers", "nobody")
+	_, err := s.DuplicateEntry("towers", "nobody", false)
 	assert.ErrorContains(t, err, "nobody")
 }
 
@@ -139,7 +139,7 @@ func TestValuesThatDoNotFitAreRefused(t *testing.T) {
 		"no data named spells":    data.SetField{Table: "spells", Key: "fire", Field: "Cost", Value: text("1")},
 		`no entry "elf"`:          data.SetField{Table: "towers", Key: "elf", Field: "Range", Value: float(1)},
 	} {
-		assert.ErrorContains(t, s.EditData(edit), problem)
+		assert.ErrorContains(t, s.EditData(Place{}, edit), problem)
 	}
 	assert.Empty(t, p.received)
 	assert.False(t, s.viewer.view().CanUndo)
@@ -148,8 +148,8 @@ func TestValuesThatDoNotFitAreRefused(t *testing.T) {
 func TestUndoAcrossSceneAndData(t *testing.T) {
 	s, p := withData(t)
 	s.rename("Tower")
-	require.NoError(t, s.EditData(setRange(2)))
-	require.NoError(t, s.EditData(data.Rename{Table: "cards", Key: "shot", To: "bolt"}))
+	require.NoError(t, s.EditData(Place{}, setRange(2)))
+	require.NoError(t, s.EditData(Place{}, data.Rename{Table: "cards", Key: "shot", To: "bolt"}))
 	for range 3 {
 		<-p.received
 	}
@@ -160,9 +160,9 @@ func TestUndoAcrossSceneAndData(t *testing.T) {
 	undo := func() (to travel) { to.at, to.ok = s.Undo(); return to }
 	redo := func() (to travel) { to.at, to.ok = s.Redo(); return to }
 
-	assert.Equal(t, travel{Place{"cards", "shot"}, true}, undo())
+	assert.Equal(t, travel{Place{Table: "cards", Key: "shot"}, true}, undo())
 	assert.Equal(t, protocol.ChangeData{Edit: data.Rename{Table: "cards", Key: "bolt", To: "shot"}}, <-p.received)
-	assert.Equal(t, travel{Place{"towers", "archer"}, true}, undo())
+	assert.Equal(t, travel{Place{Table: "towers", Key: "archer"}, true}, undo())
 	assert.IsType(t, protocol.ChangeData{}, <-p.received)
 	assert.Equal(t, []string{"Tower", "Child"}, s.names())
 	assert.Equal(t, travel{Place{}, true}, undo())
@@ -172,8 +172,8 @@ func TestUndoAcrossSceneAndData(t *testing.T) {
 
 	redo()
 	assert.Equal(t, []string{"Tower", "Child"}, s.names())
-	assert.Equal(t, travel{Place{"towers", "archer"}, true}, redo())
-	assert.Equal(t, travel{Place{"cards", "bolt"}, true}, redo())
+	assert.Equal(t, travel{Place{Table: "towers", Key: "archer"}, true}, redo())
+	assert.Equal(t, travel{Place{Table: "cards", Key: "bolt"}, true}, redo())
 	assert.Equal(t, []string{"bolt"}, s.keys("cards"))
 
 	// Another scene ends only what was done to the last one.
@@ -203,8 +203,8 @@ func TestAnEntryInUseStays(t *testing.T) {
 	require.NoError(t, s.Edit(builds("archer"))) // it is not saved
 
 	for _, edit := range []data.Edit{data.Remove{Table: "towers", Key: "archer"}, data.Rename{Table: "towers", Key: "archer", To: "bow"}} {
-		err = s.EditData(edit)
-		for _, use := range []string{"cards shot, Tower", "main.toml, Square, Mover, Builds", "enemy.toml, Entity, Mover, Builds", "Go code"} {
+		err = s.EditData(Place{}, edit)
+		for _, use := range []string{"cards shot, Tower", "main.toml, Square, Mover, Builds", "enemy.toml, Entity, Mover, Builds"} {
 			assert.ErrorContains(t, err, use)
 		}
 	}
@@ -217,7 +217,7 @@ func TestAnEntryInUseStays(t *testing.T) {
 	s.waitFor(t, "the other card", func(View) bool { return s.table("cards").Entries[0].Fields[0].Value.String == key })
 	at, ok := s.Undo()
 	assert.True(t, ok)
-	assert.Equal(t, Place{"towers", key}, at)
+	assert.Equal(t, Place{Table: "towers", Key: key}, at)
 	view := s.viewer.view()
 	assert.Contains(t, view.Problem, "cards shot, Tower")
 	assert.True(t, view.CanUndo)
@@ -236,16 +236,16 @@ func TestAnEntryThatUsesItselfCanGo(t *testing.T) {
 	s.waitFor(t, "the types", func(v View) bool { return len(v.Types.Data) > 0 })
 	key, err := s.AddEntry("towers")
 	require.NoError(t, err)
-	require.NoError(t, s.EditData(data.SetField{Table: "towers", Key: key, Field: "Tower", Value: text(key)}))
-	assert.Error(t, s.EditData(data.Rename{Table: "towers", Key: key, To: "bow"}))
-	assert.NoError(t, s.EditData(data.Remove{Table: "towers", Key: key}))
+	require.NoError(t, s.EditData(Place{}, data.SetField{Table: "towers", Key: key, Field: "Tower", Value: text(key)}))
+	assert.Error(t, s.EditData(Place{}, data.Rename{Table: "towers", Key: key, To: "bow"}))
+	assert.NoError(t, s.EditData(Place{}, data.Remove{Table: "towers", Key: key}))
 }
 
 func TestADataFileThatChangesOnDisk(t *testing.T) {
 	s, p := withData(t)
 	const cannon = "format = 1\n\n[[entry]]\nkey = \"cannon\"\n"
-	require.NoError(t, s.EditData(setRange(2)))
-	require.NoError(t, s.EditData(data.Rename{Table: "cards", Key: "shot", To: "bolt"}))
+	require.NoError(t, s.EditData(Place{}, setRange(2)))
+	require.NoError(t, s.EditData(Place{}, data.Rename{Table: "cards", Key: "shot", To: "bolt"}))
 	s.Undo()
 	for range 3 {
 		<-p.received
@@ -286,12 +286,12 @@ func TestADataFileThatChangesOnDisk(t *testing.T) {
 func TestAFileThatCannotBeRead(t *testing.T) {
 	const broken = "format = 1\n[[entry\n"
 	s, p := withData(t)
-	require.NoError(t, s.EditData(setRange(2)))
+	require.NoError(t, s.EditData(Place{}, setRange(2)))
 	<-p.received
 	s.writeData("towers.toml", broken)
 	s.waitFor(t, "read-only", func(View) bool { return s.table("towers").ReadOnly == "towers.toml cannot be read" })
 	assert.Equal(t, []string{"archer"}, s.keys("towers"), "it shows what was there before")
-	assert.Error(t, s.EditData(setRange(3)))
+	assert.Error(t, s.EditData(Place{}, setRange(3)))
 	s.Undo()
 	assert.True(t, s.viewer.view().CanUndo, "the step waits until the file is repaired")
 
@@ -353,11 +353,11 @@ func TestDataWithoutAGame(t *testing.T) {
 	s, p := withData(t)
 	p.quit <- nil
 	s.waitFor(t, "stopped", inPhase(Stopped))
-	require.NoError(t, s.EditData(setRange(2)), "the types are still known")
+	require.NoError(t, s.EditData(Place{}, setRange(2)), "the types are still known")
 	s.launcher.builds <- errors.New("main.go:3: syntax error")
 	s.Run()
 	s.waitFor(t, "the build error", func(v View) bool { return v.Phase == Stopped && v.Problem != "" })
-	require.NoError(t, s.EditData(setRange(3)))
+	require.NoError(t, s.EditData(Place{}, setRange(3)))
 	require.NoError(t, s.Save(false))
 	assert.Contains(t, s.readData("towers.toml"), "range = 3.0")
 	s.launcher.edited <- struct{}{}
@@ -380,7 +380,10 @@ func TestAStepOfTwoDocuments(t *testing.T) {
 	s, _ := withData(t)
 	do := func(to string) (err error) {
 		s.update(func() {
-			err = s.do(sceneEdit{s.scene, scene.Rename{Entity: s.id, Name: "Bow"}}, tableEdit{s.data.tables[0], data.Rename{Table: "cards", Key: "shot", To: to}})
+			err = s.do(&step{do: []documentEdit{
+				sceneEdit{s.scene, scene.Rename{Entity: s.id, Name: "Bow"}},
+				tableEdit{s.data.tables[0], data.Rename{Table: "cards", Key: "shot", To: to}},
+			}})
 		})
 		return err
 	}
@@ -405,6 +408,6 @@ func TestASheetThatASpriteUsesStays(t *testing.T) {
 	require.NoError(t, s.Edit(scene.AddComponent{Entity: entity, Component: scene.ComponentData{
 		Type: "Sprite", Fields: []api.Field{{Name: "Sheet", Value: text("hero")}},
 	}}))
-	err = s.EditData(data.Remove{Table: api.SheetTable, Key: "hero"})
+	err = s.EditData(Place{}, data.Remove{Table: api.SheetTable, Key: "hero"})
 	assert.ErrorContains(t, err, "main.toml, Entity, Sprite, Sheet")
 }

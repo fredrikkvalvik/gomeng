@@ -270,7 +270,7 @@ func (m *model) addEntry() { m.selectNewEntry(m.session().AddEntry(m.table.Get()
 
 func (m *model) duplicateEntry() {
 	if m.hasEntry.Get() {
-		m.selectNewEntry(m.session().DuplicateEntry(m.table.Get(), m.entry.Get()))
+		m.selectNewEntry(m.session().DuplicateEntry(m.table.Get(), m.entry.Get(), false))
 	}
 }
 

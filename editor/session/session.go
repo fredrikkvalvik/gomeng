@@ -164,13 +164,17 @@ func (s *Session) Run() {
 // Stop puts the running game back to the scene as it was edited, paused.
 func (s *Session) Stop() {
 	s.update(func() {
-		if s.game == nil {
-			return
+		if s.game != nil {
+			s.startOver()
 		}
-		s.playing = false
-		s.send(protocol.Play{})
-		s.loadScene()
 	})
+}
+
+// startOver is Stop for when mu is held.
+func (s *Session) startOver() {
+	s.playing = false
+	s.send(protocol.Play{})
+	s.loadScene()
 }
 
 // loadScene makes the running game start over with the editor's scene. Call it

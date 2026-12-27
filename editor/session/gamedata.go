@@ -67,51 +67,27 @@ func (e tableEdit) apply() (undo documentEdit, err error) {
 	return tableEdit{e.doc, back}, nil
 }
 
-// EditData changes the data, in the editor and in the running game. It refuses a
-// value that does not fit. The place of a new field is worked out here.
-func (s *Session) EditData(edit data.Edit) error {
-	return s.editData(data.TableOf(edit), func(t *table) (data.Edit, error) {
-		if set, ok := edit.(data.SetField); ok {
-			return s.fitted(t, set)
-		}
-		return edit, nil
-	})
+// EditData changes the data, in the editor and in the running game, as one step. It
+// refuses values that do not fit when all edits are made. The places of new fields are
+// worked out here. at is where the user does it, and undo goes there.
+func (s *Session) EditData(at Place, edits ...data.Edit) error {
+	return s.editData(at, func() ([]data.Edit, error) { return edits, nil })
 }
 
 // AddEntry makes an empty entry at the end of a table. It returns the key.
 func (s *Session) AddEntry(table string) (key string, err error) {
-	err = s.addEntry(table, func(t []api.DataEntry) (e api.DataEntry, at int, err error) {
-		e.Key = "new"
-		if hasEntry(t, e.Key) {
-			e.Key = numberedKey(t, e.Key)
+	err = s.editData(Place{}, func() ([]data.Edit, error) {
+		t, err := s.editable(table)
+		if err != nil {
+			return nil, err
 		}
-		key = e.Key
-		return e, len(t), nil
+		key = "new"
+		if hasEntry(t.Entries, key) {
+			key = numberedKey(t.Entries, key)
+		}
+		return []data.Edit{data.Add{Table: table, Entry: api.DataEntry{Key: key}, At: len(t.Entries)}}, nil
 	})
 	return key, err
-}
-
-// DuplicateEntry copies an entry and puts the copy right after it. It returns the
-// key of the copy.
-func (s *Session) DuplicateEntry(table, original string) (key string, err error) {
-	err = s.addEntry(table, func(t []api.DataEntry) (e api.DataEntry, at int, err error) {
-		at = indexOf(t, original)
-		if at < 0 {
-			return e, 0, fmt.Errorf("there is no entry %q", original)
-		}
-		e = t[at]
-		e.Key = numberedKey(t, original)
-		key = e.Key
-		return e, at + 1, nil
-	})
-	return key, err
-}
-
-func (s *Session) addEntry(name string, plan func([]api.DataEntry) (e api.DataEntry, at int, err error)) error {
-	return s.editData(name, func(t *table) (data.Edit, error) {
-		e, at, err := plan(t.Entries)
-		return data.Add{Table: name, Entry: e, At: at}, err
-	})
 }
 
 // numberedKey returns the first free key that is another one with a number. One
@@ -135,46 +111,78 @@ func indexOf(entries []api.DataEntry, key string) int {
 func hasEntry(entries []api.DataEntry, key string) bool { return indexOf(entries, key) >= 0 }
 
 // editData makes a new step of what plan returns.
-func (s *Session) editData(name string, plan func(*table) (data.Edit, error)) (err error) {
+func (s *Session) editData(at Place, plan func() ([]data.Edit, error)) (err error) {
 	s.update(func() {
-		at := slices.IndexFunc(s.data.tables, func(t *table) bool { return t.Name == name })
-		if at < 0 {
-			err = fmt.Errorf("there is no data named %s", name)
+		var edits []data.Edit
+		if edits, err = plan(); err != nil {
 			return
 		}
-		t := s.data.tables[at]
-		if reason := s.whyReadOnly(t); reason != "" {
-			err = errors.New(reason)
-			return
-		}
-		var edit data.Edit
-		if edit, err = plan(t); err == nil {
-			err = s.do(tableEdit{t, edit})
+		var ready []documentEdit
+		if ready, err = s.prepared(edits); err == nil {
+			err = s.do(&step{do: ready, at: at})
 		}
 	})
 	return err
 }
 
-// fitted completes an edit to a field, or says why the value does not fit. Call it
-// with mu held.
-func (s *Session) fitted(t *table, set data.SetField) (data.Edit, error) {
-	if set.Value.Kind == 0 {
-		return set, nil
+// editable returns a table, or says why it cannot be edited. Call it with mu held.
+func (s *Session) editable(name string) (*table, error) {
+	at := slices.IndexFunc(s.data.tables, func(t *table) bool { return t.Name == name })
+	if at < 0 {
+		return nil, fmt.Errorf("there is no data named %s", name)
 	}
-	if at := indexOf(t.Entries, set.Key); at >= 0 {
-		set.At = data.PlaceOf(s.data.types.Structs[s.typeOf(t).Struct], t.Entries[at], set.Field)
+	if reason := s.whyReadOnly(s.data.tables[at]); reason != "" {
+		return nil, errors.New(reason)
 	}
-	edited, _, err := data.Apply(s.allData(), set)
-	if err != nil {
-		return nil, err
+	return s.data.tables[at], nil
+}
+
+// prepared completes edits that are made one after the other, or says why a value in
+// them does not fit. Call it with mu held.
+func (s *Session) prepared(edits []data.Edit) (ready []documentEdit, err error) {
+	after := s.allData()
+	var set []data.SetField
+	for _, edit := range edits {
+		t, err := s.editable(data.TableOf(edit))
+		if err != nil {
+			return nil, err
+		}
+		if field, ok := edit.(data.SetField); ok && field.Value.Kind != 0 {
+			at := slices.IndexFunc(after, func(other api.DataTable) bool { return other.Name == t.Name })
+			if entry := indexOf(after[at].Entries, field.Key); entry >= 0 {
+				field.At = data.PlaceOf(s.data.types.Structs[s.typeOf(t).Struct], after[at].Entries[entry], field.Field)
+			}
+			edit, set = field, append(set, field)
+		}
+		if after, _, err = data.Apply(after, edit); err != nil {
+			return nil, err
+		}
+		ready = append(ready, tableEdit{t, edit})
 	}
-	for _, p := range data.Check(*s.data.types, edited) {
-		isIt := func(old data.Problem) bool { return old.String() == p.String() }
-		if !slices.ContainsFunc(s.data.problems, isIt) {
-			return nil, errors.New(p.String())
+	problems := data.Check(*s.data.types, after)
+	for _, field := range set {
+		// What was wrong already may stay, also at another place in a list.
+		before := problemsIn(s.data.problems, field)
+		for _, p := range problemsIn(problems, field) {
+			at := slices.IndexFunc(before, func(old data.Problem) bool { return old.Text == p.Text })
+			if at < 0 {
+				return nil, errors.New(p.String())
+			}
+			before = slices.Delete(before, at, at+1)
 		}
 	}
-	return set, nil
+	return ready, nil
+}
+
+// problemsIn returns the problems that are about one field of an entry.
+func problemsIn(problems []data.Problem, field data.SetField) (in []data.Problem) {
+	for _, p := range problems {
+		about := len(p.Path) > 0 && p.Path[0] == field.Field || len(p.Path) == 0
+		if p.Table == field.Table && p.Key == field.Key && about {
+			in = append(in, p)
+		}
+	}
+	return in
 }
 
 // typeOf returns the type of a table, or nil if the game has none. Call it with mu
@@ -202,21 +210,6 @@ func (s *Session) whyReadOnly(t *table) string {
 		return "the game has no type of data named " + t.Name
 	}
 	return ""
-}
-
-// allowed says why an edit, new or from the history, cannot be made to the data now.
-// Call it with mu held.
-func (s *Session) allowed(e tableEdit) error {
-	if reason := s.whyReadOnly(e.doc); reason != "" {
-		return errors.New(reason)
-	}
-	switch edit := e.edit.(type) {
-	case data.Remove:
-		return s.unused(edit.Table, edit.Key, true)
-	case data.Rename:
-		return s.unused(edit.Table, edit.Key, false)
-	}
-	return nil
 }
 
 // allData returns the data as the game gets it. Call it with mu held.

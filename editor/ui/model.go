@@ -37,9 +37,14 @@ type controls interface {
 	OpenScene(name string) error
 	NewScene(name string) error
 	NewTemplate(name string) error
-	EditData(edit data.Edit) error
+	EditData(at session.Place, edits ...data.Edit) error
 	AddEntry(table string) (key string, err error)
-	DuplicateEntry(table, key string) (copied string, err error)
+	AddPart(table, owner, field string) (key string, err error)
+	PartsOf(table, key string) ([]session.Part, error)
+	DuplicateEntry(table, key string, withParts bool) (copied string, err error)
+	RenameEntry(table, key, to string) error
+	Uses() ([]session.Use, error)
+	UsesInCode(key string) ([]session.CodeUse, error)
 }
 
 // model is what the window shows. The session updates it through show, and the

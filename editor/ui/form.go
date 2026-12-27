@@ -164,14 +164,15 @@ func tableIn(tables []session.Table, name string) session.Table {
 
 // editData makes an edit to the data, or says why it could not be made.
 func (m *model) editData(edit data.Edit) error {
-	err := m.session().EditData(edit)
+	err := m.session().EditData(session.Place{}, edit)
 	m.report(err)
 	return err
 }
 
 // renameEntry gives an entry another key, and keeps it selected.
 func (m *model) renameEntry(table, key, to string) error {
-	err := m.editData(data.Rename{Table: table, Key: key, To: to})
+	err := m.session().RenameEntry(table, key, to)
+	m.report(err)
 	if err == nil && m.table.Get() == table && m.entry.Get() == key {
 		m.entry.Set(to)
 	}

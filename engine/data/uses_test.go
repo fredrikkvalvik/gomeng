@@ -8,7 +8,7 @@ import (
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 )
 
-func TestUsesOf(t *testing.T) {
+func TestReferences(t *testing.T) {
 	text := func(s string) api.Value { return api.Value{Kind: api.KindString, String: s} }
 	list := func(items ...api.Value) api.Value { return api.Value{Kind: api.KindList, List: items} }
 	drop := func(key string) api.Value {
@@ -31,6 +31,18 @@ func TestUsesOf(t *testing.T) {
 		{Name: "Wrong", Value: list(text("rope"))}, // it does not fit
 		{Name: "Gone", Value: text("rope")},        // the type does not have it
 	}
-	assert.Equal(t, [][]string{{"Holds"}, {"Drops", "item 1", "Item"}, {"Drops", "item 3", "Item"}}, UsesOf(types, known, fields, "items", "rope"))
-	assert.Empty(t, UsesOf(types, known, fields, "items", "lamp"))
+	assert.Equal(t, []Reference{
+		{"items", "rope", []string{"Holds"}},
+		{"monsters", "rope", []string{"Friend"}},
+		{"items", "rope", []string{"Drops", "item 1", "Item"}},
+		{"items", "gold", []string{"Drops", "item 2", "Item"}},
+		{"items", "rope", []string{"Drops", "item 3", "Item"}},
+	}, References(types, known, fields))
+
+	assert.Equal(t, []api.Field{
+		{Name: "Holds", Value: text("cord")},
+		{Name: "Drops", Value: list(drop("cord"), drop("gold"), drop("cord"))},
+	}, Redirect(types, known, fields, "items", map[string]string{"rope": "cord"}))
+	assert.Equal(t, text("rope"), fields[0].Value, "what it is given stays")
+	assert.Empty(t, Redirect(types, known, fields, "items", map[string]string{"lamp": "cord"}))
 }

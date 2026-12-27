@@ -113,8 +113,8 @@ func TestFormEditsAnEntry(t *testing.T) {
 		setTower("archer", "Rare", api.Value{}),
 		setTower("archer", "Does", text("blocks")),
 		setTower("archer", "Next", api.Value{}), // it starts with nothing
-		data.Rename{Table: "towers", Key: "archer", To: "bow"},
 	}, s.r.data)
+	assert.Equal(t, []string{"rename towers archer bow"}, s.r.calls)
 	assert.Equal(t, "bow", s.m.entry.Get(), "it stays selected")
 	assert.Empty(t, s.r.edits)
 }
