@@ -1,8 +1,8 @@
 # Status
 
-**Now:** milestone 4 is done. Milestone 5 (usable editor) needs a plan.
+**Now:** the look and feel of the editor, part 1 of milestone 5. See [plan 006](plans/006-look-and-feel.md).
 
-**Next:** milestone 5. It needs a plan first.
+**Next:** part 2, editing scenes: saving, undo, and adding, deleting, renaming and moving entities and components. It needs a plan first.
 
 ## Milestones
 
@@ -20,7 +20,7 @@
 For milestone 5, unless the owner says sooner:
 
 - **The editor looks bad, with far too much air.** It should be compact, like other editors: small rows, tight spacing.
-- **Text fields do not behave like native ones.** Holding backspace ignores the key repeat speed set in the OS. Check the other habits too: repeat delay, word and line movement, selection, undo, Tab and Escape. Find out whether FluidUI can do this or needs a fix.
+- **Text fields do not behave like native ones.** Check word and line movement, selection, undo, Tab and Escape.
 
 ## Known problems and limits
 
@@ -34,4 +34,5 @@ For milestone 5, unless the owner says sooner:
 - After compiled code changes, it takes about 3 s until the new game runs: noticing the save, building, linking and loading the scripts. The old game runs meanwhile.
 - When a new game takes over, the old one goes on for a moment after its state was saved, so things can jump back a few frames.
 - Once the editor has its copy of the scene, changes to the scene file on disk do not reach it until the editor is restarted.
+- Held keys repeat after 400 ms and then 30 times a second, whatever the OS is set to. That is fixed in FluidUI (`internal/fluidui/stage/timing.go`, also in the 3.3.0 nightly of 2026-12-26). The owner does not want to patch the library; look again when Wails is updated.
 - FluidUI has no font to measure without a window, so tests of `editor/ui` use the keyboard, not the mouse.
