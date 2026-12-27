@@ -1,14 +1,14 @@
 # Status
 
-**Now:** games can be in pixel art and have menus and windows. [Plan 012](plans/012-pixel-art-and-ui.md) is built and waits for the owner's test.
+**Now:** games can be in pixel art and have menus and windows. See [plan 012](plans/012-pixel-art-and-ui.md). Part 4 of milestone 6 has started.
 
 **Next:** milestone 6, genre features, in five parts with a plan each:
 
 1. Scripts control the scene: create and remove entities, talk to each other, switch scenes. Done, see [plan 010](plans/010-scripts-control-the-scene.md).
 2. See and touch: text, a camera, draw order, and clicking, hovering and dragging in the game. Done, see [plan 011](plans/011-see-and-touch.md).
-3. Pixel art and in-game UI: buttons, panels and menus. Built, see [plan 012](plans/012-pixel-art-and-ui.md).
-4. Time and sound: timers, tweens, game speed and pause, sound effects and music.
-5. Maps and saving: a grid, pathfinding and save games.
+3. Pixel art and in-game UI: buttons, panels and menus. Done, see [plan 012](plans/012-pixel-art-and-ui.md).
+4. Time and sound: timers, animations, game speed and pause, sound effects and music. Started, see [plan 013](plans/013-time-and-sound.md).
+5. Maps and saving: a grid, pathfinding, animated sprites and save games.
 
 **Wanted later in the scene panel:** zooming and panning, handles for rotating and scaling, snapping to a grid, a tilemap component with a tile painter, and an image picker.
 

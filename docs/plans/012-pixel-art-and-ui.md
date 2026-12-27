@@ -57,7 +57,7 @@ Text input, sliders, scrolling lists, tooltips, controller focus, elements that 
 
 ## Outcome
 
-Built 2026-12-27. Waits for the owner's test.
+Built 2026-12-27. The owner tested it: it all works.
 
 **Differs from the plan**
 - When something changes, all of the layout is done again, not only the part that changed. It is fast enough: 300 UI entities take 0.24 ms, with finding what is under the pointer, of the 1 ms allowed.
