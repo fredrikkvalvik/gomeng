@@ -58,4 +58,10 @@ Engine, then `defense`, then the form, then the guide. The form is the largest p
 
 ## Outcome
 
-In progress.
+Built. It waits for the owner's review.
+
+- Seeded runs of `defense` were the same before and after its effects became blocks, in both modes: eight runs, compared by every entity on every step. Second Wind came after that. It is one more card to be offered, so runs with the same seed now go another way, and the test that wins a run uses another seed.
+- In a real window, every button for blocks was one undo. An unknown kind kept its values while its neighbours changed, and it got its fields as soon as a script with that kind was saved.
+- The exercise in the guide was followed with the editor open, and played in both modes.
+- The field for a single block has a menu **Change** when there is one, because replacing it was no extra work.
+- How well the new card is balanced is open. A simple test player won 15 of 24 runs with it on offer, and 19 of 24 without. That is too few runs to say much.

@@ -1360,6 +1360,47 @@ func (r Rarity) Choices() []string { return []string{"common", "rare"} }
 
 A field of the type `Rarity` can then be one of these. For anything else in a file, you get a warning.
 
+### Things that each have their own fields
+
+Some cards draw cards, others give energy, and some do both. Such effects need different numbers: how many cards, or how much energy. For this, an entry can have a list of **blocks**. A block is a small group of values with a kind, and the kind decides which fields it has:
+
+```toml
+effects = [
+  { kind = "draw", count = 1 },
+  { kind = "energy", amount = 1 },
+]
+```
+
+In Go, you write an interface that says what all the kinds can do, and a struct for each kind:
+
+```go
+type CardEffect interface{ Play(ctx script.Context) }
+
+type DrawCards struct{ Count int }
+
+func (d DrawCards) Play(ctx script.Context) { ctx.Announce(DrawAsked{Count: d.Count}) }
+
+func init() {
+	script.RegisterBlock("draw", func() DrawCards { return DrawCards{Count: 1} })
+}
+```
+
+`script.RegisterBlock` gives the kind its name in files, and the values that a new block starts with. The struct cannot have a field called `Kind`.
+
+The field of the entry has the type of the interface, `Effects []CardEffect`, and a script goes through the list:
+
+```go
+for _, effect := range card.Effects {
+	effect.Play(ctx)
+}
+```
+
+Every kind with the methods of the interface can be in that list, in any order and as often as you like. A field can also hold a single block: `Effect CardEffect`. It is `nil` if the file has none, so check that before you use it.
+
+If a file has a kind that the game does not know, you get a warning, and the game goes on without that block.
+
+Blocks are for data files. The fields of a script and what it remembers cannot have them. Let those hold a `Ref` to the entry.
+
 ### Changing data while you play
 
 While you develop, a saved data file counts at once. Scripts get the new numbers the next time they ask, so ask when you need them instead of keeping a copy.
@@ -1433,6 +1474,46 @@ In `examples/swarm`, a weapon refers to its levels, and each level is an entry o
 Play the game, and choose Bolt whenever it is on offer. It can now be chosen once more than before.
 
 To take the level out again, press Cmd+Z until it is gone, and save.
+
+### Try it: a card that heals
+
+The effects of the cards in `examples/defense` are blocks. This adds a kind that gives lives back.
+
+1. Open the game with `mise run editor defense`, click **cards** under **Data**, and click the row of the archer. The panel on the right has a line **Effects** with a button **Add**. Its menu offers **draw** and **energy**.
+2. Leave the editor open, and make the file `examples/defense/scripts/cardheal.go`:
+
+   ```go
+   package scripts
+
+   import "github.com/fredrikkvalvik/gomeng/engine/script"
+
+   func init() {
+   	script.RegisterBlock("heal", func() Heal { return Heal{Lives: 1} })
+   }
+
+   // Heal gives lives back.
+   type Heal struct{ Lives int }
+
+   func (h Heal) Play(ctx script.Context) { ctx.Announce(Healed{Lives: h.Lives}) }
+
+   // Healed is announced when the player gets lives.
+   type Healed struct{ Lives int }
+   ```
+
+3. The script `Rules` owns the lives, so it has to listen. In `examples/defense/scripts/rules.go`, add this method:
+
+   ```go
+   func (r *Rules) Heal(ctx script.Context, healed Healed) {
+   	r.state.Lives += healed.Lives
+   	ctx.Announce(r.status())
+   }
+   ```
+
+   Then add `script.On(r.Heal),` to the list in `Handlers`, and save.
+4. Go back to the editor. The menu of **Add** now has **heal** too. Choose it, change **Lives** to `2` and press Enter.
+5. Press Cmd+S, then **Play**, and start a new game. You begin with 10 lives. Drag an Archer onto the map, and you have 12.
+
+To undo all of it, press Cmd+Z until the effect is gone, save, delete `cardheal.go`, and take the two changes out of `rules.go`.
 
 ## Saving
 
@@ -1636,6 +1717,7 @@ If the game has [data](#data), its types are listed under the entities. The numb
 - **Used by**, below the values of an entry, lists everything that refers to it in the data, the scenes and the templates. Click a line to go there. Below that are the places in your scripts that have the key as a text.
 - The arrow next to a value that refers to an entry goes to that entry, and the plus makes a new one for it. After following such a link, the arrow above the table takes you back to where you were.
 - A list that refers to entries shows them as a small table in the panel. A change in there counts for the entry itself. **Also used by** says which others have it too. The buttons above it add, repeat, take off and move rows, and the last one goes to the entry. Taking an entry off a list does not delete it.
+- A list of blocks shows each block with its kind and its fields. **Add** has the kinds that fit. The buttons next to a kind move, duplicate and remove the block. A list or another block inside a block can only be changed in the file.
 - When you rename an entry, everything that refers to it follows, after a question. Your Go code does not, so change that yourself. If a template or a scene that is not open refers to it, the editor refuses and says which.
 - If you duplicate an entry with a list of things that nothing else uses, the editor asks whether to copy those too. If the two share them, a change to one of those things counts for both.
 - An entry that something refers to cannot be deleted.
