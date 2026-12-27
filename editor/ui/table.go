@@ -182,8 +182,14 @@ func (d *dataTable) newGrid(t session.Table) fluidui.Element {
 	for _, c := range d.columns {
 		width += c.Width
 	}
+	layout := d.widths[t.Name]
+	if layout == nil {
+		// Without a layout, the grid has no widths until it is first laid out, and
+		// a screen reader that asks for them before that crashes the editor.
+		layout = []fluidui.DataGridColumnLayout{{ID: keyColumn, Width: d.columns[0].Width}}
+	}
 	grid := fluidui.NewDataGrid(fluidui.DataGridOptions{
-		Columns: d.columns, ColumnLayout: d.widths[t.Name],
+		Columns: d.columns, ColumnLayout: layout,
 		RowHeight: rowHeight, FixedRowHeight: true, PageSize: math.MaxInt32, Empty: "There are no entries yet",
 		OnSelect:        d.m.entry.Set,
 		OnCellCommit:    d.commit,

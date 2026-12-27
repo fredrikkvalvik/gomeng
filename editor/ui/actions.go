@@ -182,8 +182,12 @@ func (m *model) act(id string) {
 	}
 }
 
-// openTable shows a table where the scene is.
+// openTable shows a table where the scene is. What was wrong in another one is
+// forgotten.
 func (m *model) openTable(name string) {
+	if m.table.Get() != name {
+		m.report(nil)
+	}
 	t := m.tableNamed(name)
 	if entryIndex(t, m.entry.Get()) < 0 && len(t.Entries) > 0 {
 		m.entry.Set(t.Entries[0].Key)

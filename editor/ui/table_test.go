@@ -4,6 +4,7 @@ import (
 	"errors"
 	"image"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -241,6 +242,20 @@ func TestAnotherTypeMakesAnotherGrid(t *testing.T) {
 	assert.False(t, s.shown("table-pane"))
 }
 
+// Programs such as a screen reader can ask what is in the window at any time.
+func TestAGridCanBeReadBeforeItsFirstLayout(t *testing.T) {
+	s := newScreen(t)
+	s.show(towersView())
+	s.m.openTable("towers")
+	for i := 0; s.m.data.grid == nil; i++ {
+		require.Less(t, i, 5, "the grid never came")
+		require.NoError(t, s.ui.Layout(fluidui.Rect{W: 800, H: 600}))
+		s.ui.Flush()
+		s.ui.Update(16 * time.Millisecond)
+	}
+	assert.NotPanics(t, func() { s.ui.AccessibilityTree() })
+}
+
 func TestCellsWithProblems(t *testing.T) {
 	s := newTableScreen(t, "towers", "archer")
 	v := towersView()
@@ -253,6 +268,18 @@ func TestCellsWithProblems(t *testing.T) {
 	assert.False(t, s.m.data.hasProblem("archer", keyColumn))
 	assert.True(t, s.m.data.hasProblem("wall", keyColumn), "no cell has it")
 	assert.False(t, s.m.data.hasProblem("wall", "Levels"))
+}
+
+func TestAnotherTableForgetsWhatWasWrong(t *testing.T) {
+	s := newTableScreen(t, "towers", "archer")
+	s.m.report(errors.New("it is used"))
+	s.m.openTable("towers")
+	assert.Equal(t, "it is used", s.m.mistake.Get())
+	s.m.openTable("cards")
+	assert.Empty(t, s.m.mistake.Get())
+	s.m.report(errors.New("it is used"))
+	s.m.closeTable()
+	assert.Empty(t, s.m.mistake.Get())
 }
 
 func TestTheEntityButtonsStayForEntities(t *testing.T) {

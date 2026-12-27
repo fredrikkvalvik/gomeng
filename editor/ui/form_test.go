@@ -187,4 +187,5 @@ func TestCountOf(t *testing.T) {
 	assert.Equal(t, "3 levels", countOf("Levels", 3))
 	assert.Equal(t, "1 level", countOf("Levels", 1))
 	assert.Equal(t, "1 enemy", countOf("Enemies", 1))
+	assert.Equal(t, "0 levels", textOf("Levels", readOnlyRow, api.Value{Kind: api.KindList}))
 }

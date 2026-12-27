@@ -181,7 +181,7 @@ func textOf(name string, kind rowKind, v api.Value) string {
 	switch {
 	case kind == wordsRow:
 		return strings.TrimSuffix(strings.TrimPrefix(format(v), "["), "]")
-	case v.Kind == api.KindList && len(v.List) > 0 && v.List[0].Kind == api.KindStruct:
+	case v.Kind == api.KindList && (len(v.List) == 0 || v.List[0].Kind == api.KindStruct):
 		return countOf(name, len(v.List)) // all of it is too long to read
 	}
 	return format(v)
