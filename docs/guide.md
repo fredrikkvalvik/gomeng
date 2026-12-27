@@ -361,6 +361,8 @@ func (p *Player) Press(ctx script.Context, pressed script.KeyPressed) {
 }
 ```
 
+While a [window](#panels-and-windows) is open, only its own scripts hear about keys. In a [menu](#using-a-menu-with-the-keyboard), the arrow keys, Tab, Enter and Space belong to the buttons.
+
 Letters are `"A"` to `"Z"`, digits `"Digit0"` to `"Digit9"`, and the others have names like `script.KeyEnter`. A key is named by its place on an American keyboard, so W, A, S and D are next to each other for everyone.
 
 ### Try it: a button that counts
@@ -473,7 +475,9 @@ A `Panel` is the background of a menu or a window. If it has a `Size` of 0 and 0
 
 Its `Image` can be tiny: `assets/panel.png` in `cards` is 12 by 12 pixels. Only the middle is stretched to the size of the panel. The outer pixels, as many as `Edge` says, keep their size, so borders and corners stay sharp. Buttons work the same way.
 
-While a window is open, nothing behind it should react. In `main.toml`, look at **Pause menu**: it is a panel as large as the screen, in a colour you can see through, with an `Area` that takes all clicks. The window itself is its child.
+In `main.toml`, look at **Pause menu**: it is a panel as large as the screen, in a colour you can see through. What looks like the window is its child.
+
+While a window is open, nothing behind it should react. That is what the component `Window` on **Pause menu** is for. As long as the entity is shown, keys and the mouse reach only it and its children. If several windows are open, the topmost gets everything. A `Window` does not pause the game; a script does that with [`ctx.SetSpeed(0)`](#pausing-and-going-faster).
 
 It is **hidden** until it is needed. Every entity has the switch `Hidden`, below its position. It hides the children too, but their scripts keep running, so that the window can wait for the message that opens it:
 
@@ -484,6 +488,32 @@ func (h *Help) Open(ctx script.Context, asked HelpAsked) { open(ctx) }
 Here, `open` is a function of the game itself, in `effects.go`. It calls `ctx.SetHidden(false)` and lets the window fade in, which the next chapter explains.
 
 To work on a hidden window in the editor, switch `Hidden` off for a while.
+
+### Using a menu with the keyboard
+
+Add a `Menu` component to an entity, and the player can use all buttons below it with the keyboard, without any code:
+
+- The first button is selected when the menu is shown. It looks as if the pointer were on it.
+- The arrow keys select the next button in that direction, by where it is on the screen. Tab goes through all of them in turn, and Shift+Tab backwards. If you switch on `Letters`, W, A, S and D work like the arrow keys.
+- Enter or Space presses the selected button. Your script gets the same `Pressed` message as after a click.
+- Buttons that are hidden or disabled are left out.
+- Moving the mouse onto a button selects it too, so there is never more than one that stands out.
+
+A window that opens over the game usually has both a `Window` and a `Menu`. A main menu, with nothing behind it, needs only the `Menu`.
+
+Closing a window with Escape is up to its script, because only your game knows what that means:
+
+```go
+func (h *Help) Type(ctx script.Context, pressed script.KeyPressed) {
+	if pressed.Key == script.KeyEscape {
+		ctx.SetHidden(true)
+	}
+}
+```
+
+While no window is open, a key press goes to all scripts, and to those of hidden windows too. That lets the pause menu open itself with Escape. If a key should only do something while the window is open, look at `ctx.Hidden()` first.
+
+When another button is selected, the menu's script gets the message `Selected`, with the button's name. A bag can use that to describe the item. `ctx.Select` selects the button with an ID, for example the one the player used last.
 
 ### One look for everything
 
@@ -506,6 +536,18 @@ case "Credits":
 ```
 
 5. Save both, press **Play**, and click your button in the game's window.
+
+To see the buttons tell what they are, let the title follow the selection. Add this to `mainmenu.go`, and `script.On(m.Describe)` to the list in `Handlers`:
+
+```go
+func (m *MainMenu) Describe(ctx script.Context, selected script.Selected) {
+	if title, ok := ctx.Child("Title"); ok {
+		title.SetText(selected.Button)
+	}
+}
+```
+
+Play again, and go through the menu with the arrow keys.
 
 To give all buttons another look, open `global.toml`, select **Look**, and set `ButtonImage` to `assets/panel.png`. Save it, and go back to `menu.toml`.
 
@@ -921,6 +963,7 @@ go test -tags dev ./examples/cards
 - **`Start`** begins where a player does, and **`StartAt`** in the scene you name.
 - **`Hold`** keeps keys down until you say otherwise, and **`Press`** presses one briefly.
 - **`Click("Play")`** clicks the entity with that name, and **`Drag`** drags from one place on the screen to another.
+- **`Selected`** is the name of the button that the keyboard would press.
 - **`Wait`** lets seconds pass, and **`WaitUntil`** lets them pass until something is true.
 - **`Problem`** says what is wrong if a script has crashed, and **`Logs`** what the game has logged.
 - **`SetField`** changes a setting of a script, to get to what you want to test sooner.
@@ -947,7 +990,8 @@ That has some consequences:
 
 - `Update` can already use what a key press has changed.
 - If something moves along with something else, such as a hero on a lift, put the one that leads higher up in the list.
-- A key press goes to every script that handles `KeyPressed`, also behind an open window. Let a script that should wait look at `ctx.Speed()`, or have your windows announce when they open.
+- The key that closes a window does nothing behind it, even if the player keeps it down. A key that was down since before the window opened, such as the one to walk with, counts again as soon as it closes.
+- The scripts of a new scene run `Start` before the scene is drawn for the first time.
 
 ### What takes time
 
@@ -971,6 +1015,8 @@ All of an update has to fit into 16 milliseconds. Interpreted scripts are severa
 | `Fixed` | Keeps the entity in its place on the screen when the camera moves |
 | `Button` | Can be pressed, and tells a script |
 | `Panel` | Draws a frame of any size |
+| `Window` | Keeps keys and the mouse from everything behind it, while it is shown |
+| `Menu` | Lets the player use the buttons below it with the keyboard |
 | `Stack` | Places the children in a row or a column |
 | `Anchor` | Keeps the entity at a side of the screen or of its parent |
 | `Theme` | Says how the panels, buttons and texts below it look, and how buttons sound |

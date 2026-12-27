@@ -2,7 +2,7 @@
 
 **Now:** milestone 7. The four proof games are built and merged, and wait for the owner to play them, see [plan 015](plans/015-proof-games.md). [Plan 016](plans/016-units-groups-and-packages.md) builds the first part of [what they were missing](plans/015-findings/README.md): units, input before updates, groups, tests in a game's own folder, and the package `collision`. It is built and waits for the owner's review.
 
-**Now building:** [plan 017](plans/017-menus-with-the-keyboard.md), menus with the keyboard.
+[Plan 017](plans/017-menus-with-the-keyboard.md) adds windows that take the input, and menus with the keyboard. It is built too, and waits for the owner's review.
 
 **Next:** plan 018, with the size of panels, what the camera shows, and other small gaps. Then milestone 8.
 
@@ -44,6 +44,7 @@ Milestone 6, genre features, had five parts with a plan each:
 - Sound is tried on macOS only. On Linux it needs PulseAudio or ALSA when the game runs, but nothing extra to build it.
 - A `Theme` in the global scene has nothing to show it while that scene is open, because it then runs alone.
 - While the global scene is open in the editor, it runs alone.
+- While no `Window` is open, the scripts of hidden windows get key presses too. They have to look at `ctx.Hidden()`.
 - `Find`, `Group`, `Child` and `Entity` look through all entities, so scripts should not call them hundreds of times in one update.
 - `mise run check:full` takes about 50 s, because each game's tests are a program of their own and run side by side.
 - A test cannot run a game with two different `Config`s: the tests of a game share its loaded scripts.

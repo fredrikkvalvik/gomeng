@@ -40,4 +40,12 @@ Copies of a template in a scene with their own settings (needs its own plan), fa
 
 ## Outcome
 
-In progress.
+Built, and waiting for the owner's review.
+
+- **Added to the plan:** `Menu` has a setting `Letters`, so that W, A, S and D select too. Three of the games walk with those keys. `cards` got Escape for its pause menu, like the others.
+- **Selection:** a menu remembers its button while it is shown, also under another window, and begins at the first one when it is shown again.
+- **A trap:** while no window is open, all scripts get the keys, those of hidden windows too. `quest`'s talk window reacted to E while it was hidden and gave its items twice. The tests caught it, and the guide warns about it. The keys have to go there, because that is how a pause menu opens itself.
+- **Step 1 made a test of `defense` a matter of luck.** It gave the run its seed after the scene had begun, which was then too late, so every run was another one. It lost about one time in five. The run now starts with its seed, and 25 repeats passed.
+- **`climb`'s results** can be left only after 0.4 seconds, because Space also jumps.
+- **`quest`** has about 100 lines of scripts less. Its curtain has a `Window` inside that is shown only while it closes, because one on the curtain itself would hold the keys until it has opened.
+- The full-screen `Area`s behind the windows of all games are gone.
