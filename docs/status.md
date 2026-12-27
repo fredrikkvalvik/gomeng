@@ -1,8 +1,8 @@
 # Status
 
-**Now:** editing scenes in the editor, part 2 of milestone 5, is built and waits for the owner's review. See [plan 007](plans/007-editing-scenes.md).
+**Now:** projects, scenes and logs in the editor, the last part of milestone 5. See [plan 008](plans/008-projects-scenes-and-logs.md).
 
-**Next:** part 3, opening projects and a log panel. It needs a plan first.
+**Next:** milestone 6, genre features. It needs a plan first. Switching scenes from a script and creating entities while playing come early, because most other features need them.
 
 ## Milestones
 

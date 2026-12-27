@@ -81,6 +81,8 @@ A `scene.Edit` is one change to a scene, as plain data: `SetField`, `Rename`, `A
 6. `Scripts` has the names of the scripts and says what is wrong with them, each time that changes.
 7. When the connection is lost, the game quits.
 
+With `GOMENG_WINDOWLESS` set, a game with an editor runs its loop without a window and draws nothing. The slow test of `editor/session` uses that, so it cannot catch faults in drawing.
+
 ## The editor
 
 - `session.Session` lives as long as the editor, and a `game` as long as one process. `Session.run` is the only goroutine that starts and replaces games: it builds, launches, and waits for changed code, the end of the game or Run.

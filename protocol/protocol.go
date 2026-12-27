@@ -25,6 +25,10 @@ const Version = 3
 // listens. A game without it runs on its own.
 const AddressEnv = "GOMENG_EDITOR"
 
+// WindowlessEnv is the environment variable that, if set, makes a game with an
+// editor run without opening its window. Tests use it.
+const WindowlessEnv = "GOMENG_WINDOWLESS"
+
 // Message is one of the message types below.
 type Message interface{ message() }
 

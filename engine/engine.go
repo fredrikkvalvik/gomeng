@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"time"
 
 	"github.com/hajimehoshi/ebiten/v2"
 
@@ -32,6 +33,9 @@ func Run(cfg Config) error {
 	if g.editor, err = editorlink.Connect(g); err != nil {
 		return err
 	}
+	if g.editor.Windowless() {
+		return g.runWithoutWindow()
+	}
 	ebiten.SetWindowTitle(cfg.Title)
 	ebiten.SetWindowSize(cfg.Width, cfg.Height)
 	var options ebiten.RunGameOptions
@@ -40,6 +44,20 @@ func Run(cfg Config) error {
 		options.InitUnfocused = true // the user is working in another window
 	}
 	return ebiten.RunGameWithOptions(g, &options)
+}
+
+// runWithoutWindow is the loop for tests: everything but drawing.
+func (g *game) runWithoutWindow() error {
+	ticks := time.NewTicker(time.Second / time.Duration(ebiten.TPS()))
+	defer ticks.Stop()
+	for range ticks.C {
+		if err := g.Update(); errors.Is(err, ebiten.Termination) {
+			return nil
+		} else if err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // game connects the engine to Ebitengine's loop.

@@ -99,6 +99,8 @@ func (e *editor) Playing() bool { return e.playing }
 
 func (e *editor) Window() *image.Point { return e.window }
 
+func (e *editor) Windowless() bool { return os.Getenv(protocol.WindowlessEnv) != "" }
+
 func (e *editor) Update() error {
 	for {
 		select {

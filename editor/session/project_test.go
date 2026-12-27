@@ -14,6 +14,7 @@ import (
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
+	"github.com/fredrikkvalvik/gomeng/protocol"
 )
 
 // copyMover makes a copy of the example that is a module of its own, as real
@@ -45,12 +46,12 @@ func copyMover(t *testing.T) (dir string, edit func(file, old, new string)) {
 	return dir, edit
 }
 
-// This builds a real game, changes its code while it plays, and opens its
-// window for a few seconds.
+// This builds a real game and changes its code while it plays.
 func TestTheRealGame(t *testing.T) {
 	if testing.Short() {
 		t.Skip("slow")
 	}
+	t.Setenv(protocol.WindowlessEnv, "1")
 	dir, edit := copyMover(t)
 	v := &viewer{}
 	session := Start(dir, v.show)

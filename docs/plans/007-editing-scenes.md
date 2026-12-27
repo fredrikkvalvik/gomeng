@@ -22,7 +22,7 @@
 
 ## Outcome
 
-Built 2026-12-27, waiting for the owner's review.
+Built 2026-12-27. The owner: "i tested and it worked well!"
 
 - Dragging in the tree works, so there is no "Move to…" menu.
 - Checked in the real window with simulated input: adding, renaming, components, dragging, the right-click menu, saving, undoing back to the original file, redoing, and the question about a changed file. The guide's walkthrough was followed the same way.

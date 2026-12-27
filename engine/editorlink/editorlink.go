@@ -24,6 +24,8 @@ type Link interface {
 	// Window returns the position of the window that the game's own replaces, or
 	// nil if it does not replace one.
 	Window() *image.Point
+	// Windowless says whether to run without a window, as tests do.
+	Windowless() bool
 }
 
 // Game is what the link needs from the game.
@@ -55,3 +57,5 @@ func (noEditor) Update() error { return nil }
 func (noEditor) Playing() bool { return true }
 
 func (noEditor) Window() *image.Point { return nil }
+
+func (noEditor) Windowless() bool { return false }
