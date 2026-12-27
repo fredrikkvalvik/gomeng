@@ -48,4 +48,12 @@ Effects such as echo, sounds with a place in the world (a script can work out vo
 
 ## Outcome
 
-In progress.
+Built, and waiting for the owner's review.
+
+- **As in the file.** A sound with no settings comes out of the mixer sample for sample as it is in the file, WAV and OGG alike.
+- **Layers** that start in the same update have the same place in their files after pauses, changes and reads of any size. The script `Band` in `engine/testdata/world/scripts` makes a cross-fade and layers without a `Music`.
+- **Cost.** 24 short loops take under 2 % of one core. A long loop that has to be converted to 48,000 Hz takes about 2 % by itself.
+- **In a real window,** with silent files and a probe: the device got a full second of sound each second, and Go's race detector found nothing. Nobody has listened yet.
+- **`Sounds()` in `gametest`** gives the volume that is really heard, and has the `Music` too, so that a test can check a fade.
+- **Too many loops** give a warning, because a loop that is missing is not noise that nobody hears.
+- **New files:** `wind.wav` in `quest`, and `tone.wav` in `cards` for the guide. Both are computed, not recorded.

@@ -1287,7 +1287,7 @@ All of an update has to fit into 16 milliseconds. Interpreted scripts are severa
 - Every script takes a little time, even if its `Update` is empty. Hundreds are fine. For thousands of things, let one script move them all.
 - `ctx.Entity`, `ctx.Find`, `ctx.Child` and `ctx.Group` look through all entities. Call them a few times per update, not once for every enemy.
 - Paths in `ctx.Map()` are found quickly. Even so, ask again only when something has changed.
-- Save sounds with 48,000 Hz. Others are converted when they play, which takes a little time.
+- Save sounds with 48,000 Hz. Others are converted while they play. That is no problem for a few, but many long loops at once would leave gaps in the sound.
 
 ## The components
 
