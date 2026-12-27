@@ -12,9 +12,9 @@
 
 [Plan 021](plans/021-data-for-games.md) lets games keep things such as cards and enemies in data files. It waits for the owner's review.
 
-**Now planning:** 022 and 023. Drafts are written, and the owner has not seen them yet.
+**Now building:** [plan 022](plans/022-table-and-form.md), table and form in the editor, and [plan 023](plans/023-sprite-sheets.md), sprite sheets. The first two steps of 022 come first, and then both are built side by side.
 
-**Next:** 022, table and form in the editor; 023, sprite sheets with named animations and a visual editor; 024, nested data and finding uses; 025, previews. Then milestone 8, which has to pack the data files.
+**Next:** 024, nested data and finding uses; 025, previews; and tile maps that use sheets. Then milestone 8, which has to pack the data files.
 
 Milestone 6, genre features, had five parts with a plan each:
 
