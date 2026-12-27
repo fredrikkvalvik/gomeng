@@ -1,0 +1,150 @@
+package scripts
+
+import (
+	"fmt"
+	"math/rand/v2"
+
+	"github.com/fredrikkvalvik/gomeng/engine/script"
+)
+
+func init() {
+	script.Register(func() script.Script { return &Rules{Lives: 10, Most: 3} })
+}
+
+// The names of what is stored for the next runs.
+const (
+	bestWave = "best-wave" // the most waves that were beaten in a run
+	wins     = "wins"
+)
+
+// What the player does now.
+const (
+	building = "building"
+	fighting = "fighting"
+	choosing = "choosing"
+	over     = "over"
+)
+
+// Rules owns the lives and the energy, and says how the run goes on. Nothing else
+// can change these.
+type Rules struct {
+	Lives int // at the start of a run
+	Most  int // the energy at the start of a round
+	Seed  int // the same one gives the same run; 0 for another every time
+
+	state rulesState
+}
+
+type rulesState struct {
+	Lives, Energy int
+	Wave          int // counted from 1
+	Phase         string
+}
+
+func (r *Rules) ScriptName() string { return "DefenseRules" }
+
+func (r *Rules) Handlers() []script.Handler {
+	return []script.Handler{
+		script.On(r.Play), script.On(r.Pay), script.On(r.Tell),
+		script.On(r.Fight), script.On(r.Suffer), script.On(r.Reward), script.On(r.GoOn),
+	}
+}
+
+func (r *Rules) Start(ctx script.Context) {
+	seed := r.Seed
+	if seed == 0 {
+		seed = rand.Int()
+	}
+	r.state.Lives = r.Lives
+	ctx.Announce(RunStarted{Seed: seed})
+	r.nextRound(ctx)
+}
+
+func (r *Rules) Update(ctx script.Context, dt float64) {}
+
+func (r *Rules) nextRound(ctx script.Context) {
+	r.state.Wave++
+	r.state.Energy = r.Most
+	r.state.Phase = building
+	ctx.Announce(RoundStarted{Wave: r.state.Wave})
+	ctx.Announce(r.status())
+}
+
+func (r *Rules) status() StatusChanged {
+	return StatusChanged{
+		Lives: r.state.Lives, Energy: r.state.Energy, Most: r.Most,
+		Wave: r.state.Wave, Waves: len(waves), Building: r.state.Phase == building,
+	}
+}
+
+func (r *Rules) Tell(ctx script.Context, asked StatusAsked) { ctx.Send(asked.Who, r.status()) }
+
+func (r *Rules) Play(ctx script.Context, asked PlayAsked) {
+	if r.state.Phase != building || ctx.Speed() == 0 {
+		return
+	}
+	if cost := cardNamed(asked.Name).Cost; cost > r.state.Energy {
+		ctx.Announce(Refused{Why: fmt.Sprintf("%s costs %d energy, and you have %d", asked.Name, cost, r.state.Energy)})
+		return
+	}
+	ctx.Announce(PlaceAsked{Card: asked}) // Played follows if there is room
+}
+
+func (r *Rules) Pay(ctx script.Context, played Played) {
+	card := cardNamed(played.Card.Name)
+	r.state.Energy += card.Energy - card.Cost
+	ctx.Announce(r.status())
+}
+
+func (r *Rules) Fight(ctx script.Context, asked WaveAsked) {
+	if r.state.Phase != building || ctx.Speed() == 0 {
+		return
+	}
+	r.state.Phase = fighting
+	ctx.Play("assets/horn.wav")
+	ctx.Announce(WaveStarted{Wave: r.state.Wave})
+	ctx.Announce(r.status())
+}
+
+// Suffer takes the lives that an enemy costs.
+func (r *Rules) Suffer(ctx script.Context, gone EnemyGone) {
+	if gone.Hurts == 0 || r.state.Phase != fighting {
+		return
+	}
+	r.state.Lives = max(r.state.Lives-gone.Hurts, 0)
+	if r.state.Lives == 0 {
+		r.end(ctx, false)
+	}
+	ctx.Announce(r.status())
+}
+
+func (r *Rules) Reward(ctx script.Context, beaten WaveBeaten) {
+	if r.state.Phase != fighting {
+		return // the last enemy took the last life
+	}
+	best := 0
+	ctx.Recall(bestWave, &best)
+	if r.state.Wave > best {
+		ctx.Store(bestWave, r.state.Wave)
+	}
+	if r.state.Wave == len(waves) {
+		won := 0
+		ctx.Recall(wins, &won)
+		ctx.Store(wins, won+1)
+		r.end(ctx, true)
+		return
+	}
+	r.state.Phase = choosing
+	ctx.Announce(CardOffered{Wave: r.state.Wave})
+}
+
+func (r *Rules) GoOn(ctx script.Context, chosen CardChosen) { r.nextRound(ctx) }
+
+func (r *Rules) end(ctx script.Context, won bool) {
+	r.state.Phase = over
+	ctx.Announce(RunEnded{Won: won, Wave: r.state.Wave})
+}
+
+func (r *Rules) SaveState() ([]byte, error) { return script.Encode(r.state) }
+
+func (r *Rules) LoadState(data []byte) error { return script.Decode(data, &r.state) }

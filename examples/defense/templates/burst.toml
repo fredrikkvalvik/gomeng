@@ -1,0 +1,21 @@
+format = 1
+
+[[entity]]
+id = "cizg26"
+name = "Burst"
+position = [160.0, 90.0]
+layer = 6
+
+[[entity.component]]
+type = "Sprite"
+image = "assets/burst.png"
+frameSize = [32.0, 32.0]
+first = 0
+frame = 0
+frames = 6
+rate = 15.0
+once = true
+
+[[entity.component]]
+type = "Script"
+name = "DefenseBurst"

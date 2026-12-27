@@ -1,0 +1,70 @@
+format = 1
+
+[[entity]]
+id = "ruc7mk"
+name = "Card"
+position = [160.0, 90.0]
+
+[[entity.component]]
+type = "Sprite"
+image = "assets/card.png"
+frameSize = [0.0, 0.0]
+first = 0
+frame = 0
+frames = 0
+rate = 0.0
+once = false
+
+[[entity.component]]
+type = "Area"
+size = [0.0, 0.0]
+
+[[entity.component]]
+type = "Script"
+name = "DefenseCard"
+
+[[entity]]
+id = "t6aszx"
+name = "Picture"
+parent = "ruc7mk"
+position = [0.0, -5.0]
+
+[[entity.component]]
+type = "Sprite"
+image = "assets/things.png"
+frameSize = [16.0, 16.0]
+first = 0
+frame = 0
+frames = 0
+rate = 0.0
+once = false
+
+[[entity]]
+id = "wrcvpy"
+name = "Name"
+parent = "ruc7mk"
+position = [0.0, 13.0]
+
+[[entity.component]]
+type = "Text"
+text = "Card"
+size = 0.0
+color = "#3e2731"
+align = "center"
+font = ""
+width = 0.0
+
+[[entity]]
+id = "max2f8"
+name = "Cost"
+parent = "ruc7mk"
+position = [-16.0, -12.0]
+
+[[entity.component]]
+type = "Text"
+text = "0"
+size = 0.0
+color = "#ffffff"
+align = "center"
+font = ""
+width = 0.0

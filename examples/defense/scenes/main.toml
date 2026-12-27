@@ -1,0 +1,1053 @@
+format = 1
+
+[[entity]]
+id = "u2yb7y"
+name = "Rules"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Script"
+name = "DefenseRules"
+
+[[entity.component]]
+type = "Script"
+name = "DefenseSaver"
+
+[[entity]]
+id = "kh9dpu"
+name = "Map"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Tilemap"
+image = "assets/tiles.png"
+tileSize = [16.0, 16.0]
+rows = [
+  [5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5],
+  [5, 1, 1, 1, 2, 1, 1, 1, 5, 1, 1, 1, 1, 1, 2, 1, 1, 5, 5, 5],
+  [3, 3, 3, 3, 3, 1, 1, 1, 1, 1, 7, 1, 1, 1, 1, 1, 1, 1, 5, 5],
+  [1, 1, 1, 1, 3, 1, 1, 6, 1, 1, 7, 1, 1, 6, 1, 1, 1, 8, 8, 8],
+  [5, 1, 1, 1, 3, 1, 1, 1, 1, 1, 7, 1, 1, 1, 3, 3, 3, 4, 8, 8],
+  [5, 5, 1, 1, 3, 1, 1, 1, 1, 1, 1, 1, 1, 1, 3, 1, 1, 8, 8, 8],
+  [5, 1, 1, 1, 3, 3, 3, 3, 3, 1, 1, 1, 3, 3, 3, 1, 1, 1, 5, 5],
+  [5, 5, 1, 2, 1, 1, 1, 1, 5, 5, 7, 1, 1, 5, 1, 1, 2, 5, 5, 5],
+]
+groups = { gate = [4], grass = [1, 2], road = [3, 4], wall = [5, 6, 8], water = [7] }
+
+[[entity.component]]
+type = "Script"
+name = "DefenseGround"
+
+[[entity.component]]
+type = "Script"
+name = "DefenseHorde"
+
+[[entity]]
+id = "ir339f"
+name = "Castle"
+parent = "kh9dpu"
+position = [296.0, 72.0]
+layer = 4
+
+[[entity.component]]
+type = "Sprite"
+image = "assets/castle.png"
+frameSize = [0.0, 0.0]
+first = 0
+frame = 0
+frames = 0
+rate = 0.0
+once = false
+
+[[entity.component]]
+type = "Script"
+name = "DefenseCastle"
+
+[[entity]]
+id = "k63ti5"
+name = "Marker"
+parent = "kh9dpu"
+position = [160.0, 72.0]
+layer = 7
+hidden = true
+
+[[entity.component]]
+type = "Sprite"
+image = "assets/cell.png"
+frameSize = [0.0, 0.0]
+first = 0
+frame = 0
+frames = 0
+rate = 0.0
+once = false
+
+[[entity.component]]
+type = "Script"
+name = "DefenseMarker"
+
+[[entity]]
+id = "t4y2qj"
+name = "Range"
+parent = "k63ti5"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Sprite"
+image = "assets/range.png"
+frameSize = [0.0, 0.0]
+first = 0
+frame = 0
+frames = 0
+rate = 0.0
+once = false
+
+[[entity]]
+id = "fmjqqa"
+name = "Picture"
+parent = "k63ti5"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Sprite"
+image = "assets/things.png"
+frameSize = [16.0, 16.0]
+first = 0
+frame = 0
+frames = 0
+rate = 0.0
+once = false
+
+[[entity]]
+id = "9msuaj"
+name = "Bar"
+position = [160.0, 8.0]
+layer = 10
+
+[[entity.component]]
+type = "Fixed"
+
+[[entity.component]]
+type = "Panel"
+size = [320.0, 16.0]
+image = ""
+edge = 0
+color = "#262b44"
+border = ""
+
+[[entity.component]]
+type = "Script"
+name = "DefenseBar"
+
+[[entity]]
+id = "4zwid7"
+name = "Heart"
+parent = "9msuaj"
+position = [-151.0, 0.0]
+
+[[entity.component]]
+type = "Sprite"
+image = "assets/signs.png"
+frameSize = [10.0, 10.0]
+first = 0
+frame = 0
+frames = 0
+rate = 0.0
+once = false
+
+[[entity]]
+id = "3333g8"
+name = "Lives"
+parent = "9msuaj"
+position = [-144.0, 1.0]
+
+[[entity.component]]
+type = "Text"
+text = "10"
+size = 0.0
+color = ""
+align = "left"
+font = ""
+width = 0.0
+
+[[entity]]
+id = "3dnep6"
+name = "Bolt"
+parent = "9msuaj"
+position = [-122.0, 0.0]
+
+[[entity.component]]
+type = "Sprite"
+image = "assets/signs.png"
+frameSize = [10.0, 10.0]
+first = 0
+frame = 1
+frames = 0
+rate = 0.0
+once = false
+
+[[entity]]
+id = "khxdga"
+name = "Energy"
+parent = "9msuaj"
+position = [-115.0, 1.0]
+
+[[entity.component]]
+type = "Text"
+text = "3 of 3"
+size = 0.0
+color = "#fee761"
+align = "left"
+font = ""
+width = 0.0
+
+[[entity]]
+id = "jgzbep"
+name = "Wave"
+parent = "9msuaj"
+position = [-76.0, 1.0]
+
+[[entity.component]]
+type = "Text"
+text = "Wave 1 of 6"
+size = 0.0
+color = ""
+align = "left"
+font = ""
+width = 0.0
+
+[[entity]]
+id = "2jsyz8"
+name = "Buttons"
+parent = "9msuaj"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Anchor"
+side = "right"
+offset = [-2.0, 0.0]
+
+[[entity.component]]
+type = "Stack"
+direction = "row"
+gap = 3.0
+padding = 0.0
+align = "center"
+
+[[entity]]
+id = "hh9788"
+name = "Start wave"
+parent = "2jsyz8"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Button"
+size = [58.0, 14.0]
+image = ""
+pointed = ""
+held = ""
+off = ""
+edge = 0
+color = ""
+border = ""
+disabled = false
+
+[[entity.component]]
+type = "Text"
+text = "Start wave"
+size = 0.0
+color = ""
+align = "center"
+font = ""
+width = 0.0
+
+[[entity]]
+id = "vfjgxs"
+name = "Speed"
+parent = "2jsyz8"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Button"
+size = [22.0, 14.0]
+image = ""
+pointed = ""
+held = ""
+off = ""
+edge = 0
+color = ""
+border = ""
+disabled = false
+
+[[entity.component]]
+type = "Text"
+text = "1x"
+size = 0.0
+color = ""
+align = "center"
+font = ""
+width = 0.0
+
+[[entity]]
+id = "8kbpzj"
+name = "Menu"
+parent = "2jsyz8"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Button"
+size = [30.0, 14.0]
+image = ""
+pointed = ""
+held = ""
+off = ""
+edge = 0
+color = ""
+border = ""
+disabled = false
+
+[[entity.component]]
+type = "Text"
+text = "Menu"
+size = 0.0
+color = ""
+align = "center"
+font = ""
+width = 0.0
+
+[[entity]]
+id = "bvfszk"
+name = "Piles"
+position = [160.0, 154.0]
+layer = 10
+
+[[entity.component]]
+type = "Fixed"
+
+[[entity.component]]
+type = "Panel"
+size = [320.0, 52.0]
+image = ""
+edge = 0
+color = "#262b44"
+border = ""
+
+[[entity.component]]
+type = "Script"
+name = "DefensePiles"
+
+[[entity]]
+id = "yqxqnr"
+name = "Draw"
+parent = "bvfszk"
+position = [-142.0, 0.0]
+
+[[entity.component]]
+type = "Text"
+text = "Draw"
+size = 0.0
+color = "#8b9bb4"
+align = "center"
+font = ""
+width = 0.0
+
+[[entity]]
+id = "3qn9yb"
+name = "Draw count"
+parent = "bvfszk"
+position = [-142.0, 11.0]
+
+[[entity.component]]
+type = "Text"
+text = "0"
+size = 10.0
+color = ""
+align = "center"
+font = ""
+width = 0.0
+
+[[entity]]
+id = "bt8sny"
+name = "Discard"
+parent = "bvfszk"
+position = [141.0, 0.0]
+
+[[entity.component]]
+type = "Text"
+text = "Discard"
+size = 0.0
+color = "#8b9bb4"
+align = "center"
+font = ""
+width = 0.0
+
+[[entity]]
+id = "6yzfqg"
+name = "Discard count"
+parent = "bvfszk"
+position = [141.0, 11.0]
+
+[[entity.component]]
+type = "Text"
+text = "0"
+size = 10.0
+color = ""
+align = "center"
+font = ""
+width = 0.0
+
+[[entity]]
+id = "q8nxp8"
+name = "Hint"
+position = [160.0, 133.0]
+layer = 11
+
+[[entity.component]]
+type = "Fixed"
+
+[[entity.component]]
+type = "Text"
+text = " "
+size = 0.0
+color = ""
+align = "center"
+font = ""
+width = 0.0
+
+[[entity.component]]
+type = "Script"
+name = "DefenseHint"
+
+[[entity]]
+id = "a8yfh2"
+name = "Hand"
+position = [160.0, 160.0]
+layer = 20
+
+[[entity.component]]
+type = "Fixed"
+
+[[entity.component]]
+type = "Script"
+name = "DefenseDeck"
+
+[[entity]]
+id = "n8m5xf"
+name = "Choice"
+position = [0.0, 0.0]
+layer = 50
+hidden = true
+
+[[entity.component]]
+type = "Anchor"
+side = "center"
+offset = [0.0, 0.0]
+
+[[entity.component]]
+type = "Panel"
+size = [320.0, 180.0]
+image = ""
+edge = 0
+color = "#181425a0"
+border = ""
+
+[[entity.component]]
+type = "Area"
+size = [0.0, 0.0]
+
+[[entity.component]]
+type = "Script"
+name = "DefenseChoice"
+
+[[entity]]
+id = "373fkk"
+name = "Window"
+parent = "n8m5xf"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Panel"
+size = [0.0, 0.0]
+image = ""
+edge = 0
+color = ""
+border = ""
+
+[[entity.component]]
+type = "Stack"
+direction = "column"
+gap = 8.0
+padding = 10.0
+align = "center"
+
+[[entity]]
+id = "ibj7j8"
+name = "Title"
+parent = "373fkk"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Text"
+text = "Choose a card"
+size = 0.0
+color = "#fee761"
+align = "center"
+font = ""
+width = 0.0
+
+[[entity]]
+id = "yjibag"
+name = "Cards"
+parent = "373fkk"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Stack"
+direction = "row"
+gap = 8.0
+padding = 0.0
+align = "start"
+
+[[entity]]
+id = "i5npbs"
+name = "Offer 1"
+parent = "yjibag"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Stack"
+direction = "column"
+gap = 5.0
+padding = 0.0
+align = "center"
+
+[[entity]]
+id = "purws4"
+name = "1"
+parent = "i5npbs"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Button"
+size = [0.0, 0.0]
+image = "assets/card.png"
+pointed = "assets/card-lit.png"
+held = ""
+off = ""
+edge = 0
+color = ""
+border = ""
+disabled = false
+
+[[entity]]
+id = "idy74i"
+name = "Picture"
+parent = "purws4"
+position = [0.0, -5.0]
+
+[[entity.component]]
+type = "Sprite"
+image = "assets/things.png"
+frameSize = [16.0, 16.0]
+first = 0
+frame = 0
+frames = 0
+rate = 0.0
+once = false
+
+[[entity]]
+id = "jb6maj"
+name = "Name"
+parent = "purws4"
+position = [0.0, 13.0]
+
+[[entity.component]]
+type = "Text"
+text = "Card"
+size = 0.0
+color = "#3e2731"
+align = "center"
+font = ""
+width = 0.0
+
+[[entity]]
+id = "mj8hdw"
+name = "Cost"
+parent = "purws4"
+position = [-16.0, -12.0]
+
+[[entity.component]]
+type = "Text"
+text = "0"
+size = 0.0
+color = "#ffffff"
+align = "center"
+font = ""
+width = 0.0
+
+[[entity]]
+id = "8gdrnt"
+name = "Words 1"
+parent = "i5npbs"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Text"
+text = "What it does"
+size = 0.0
+color = ""
+align = "center"
+font = ""
+width = 76.0
+
+[[entity]]
+id = "cg6be6"
+name = "Offer 2"
+parent = "yjibag"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Stack"
+direction = "column"
+gap = 5.0
+padding = 0.0
+align = "center"
+
+[[entity]]
+id = "wnt68r"
+name = "2"
+parent = "cg6be6"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Button"
+size = [0.0, 0.0]
+image = "assets/card.png"
+pointed = "assets/card-lit.png"
+held = ""
+off = ""
+edge = 0
+color = ""
+border = ""
+disabled = false
+
+[[entity]]
+id = "sn6i4h"
+name = "Picture"
+parent = "wnt68r"
+position = [0.0, -5.0]
+
+[[entity.component]]
+type = "Sprite"
+image = "assets/things.png"
+frameSize = [16.0, 16.0]
+first = 0
+frame = 0
+frames = 0
+rate = 0.0
+once = false
+
+[[entity]]
+id = "36wer5"
+name = "Name"
+parent = "wnt68r"
+position = [0.0, 13.0]
+
+[[entity.component]]
+type = "Text"
+text = "Card"
+size = 0.0
+color = "#3e2731"
+align = "center"
+font = ""
+width = 0.0
+
+[[entity]]
+id = "epvhjz"
+name = "Cost"
+parent = "wnt68r"
+position = [-16.0, -12.0]
+
+[[entity.component]]
+type = "Text"
+text = "0"
+size = 0.0
+color = "#ffffff"
+align = "center"
+font = ""
+width = 0.0
+
+[[entity]]
+id = "jsi7qg"
+name = "Words 2"
+parent = "cg6be6"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Text"
+text = "What it does"
+size = 0.0
+color = ""
+align = "center"
+font = ""
+width = 76.0
+
+[[entity]]
+id = "39kqk5"
+name = "Offer 3"
+parent = "yjibag"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Stack"
+direction = "column"
+gap = 5.0
+padding = 0.0
+align = "center"
+
+[[entity]]
+id = "3x4nyw"
+name = "3"
+parent = "39kqk5"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Button"
+size = [0.0, 0.0]
+image = "assets/card.png"
+pointed = "assets/card-lit.png"
+held = ""
+off = ""
+edge = 0
+color = ""
+border = ""
+disabled = false
+
+[[entity]]
+id = "fzbx76"
+name = "Picture"
+parent = "3x4nyw"
+position = [0.0, -5.0]
+
+[[entity.component]]
+type = "Sprite"
+image = "assets/things.png"
+frameSize = [16.0, 16.0]
+first = 0
+frame = 0
+frames = 0
+rate = 0.0
+once = false
+
+[[entity]]
+id = "b2xueh"
+name = "Name"
+parent = "3x4nyw"
+position = [0.0, 13.0]
+
+[[entity.component]]
+type = "Text"
+text = "Card"
+size = 0.0
+color = "#3e2731"
+align = "center"
+font = ""
+width = 0.0
+
+[[entity]]
+id = "qgfstc"
+name = "Cost"
+parent = "3x4nyw"
+position = [-16.0, -12.0]
+
+[[entity.component]]
+type = "Text"
+text = "0"
+size = 0.0
+color = "#ffffff"
+align = "center"
+font = ""
+width = 0.0
+
+[[entity]]
+id = "mti5s3"
+name = "Words 3"
+parent = "39kqk5"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Text"
+text = "What it does"
+size = 0.0
+color = ""
+align = "center"
+font = ""
+width = 76.0
+
+[[entity]]
+id = "j9wftd"
+name = "Pause menu"
+position = [0.0, 0.0]
+layer = 60
+hidden = true
+
+[[entity.component]]
+type = "Anchor"
+side = "center"
+offset = [0.0, 0.0]
+
+[[entity.component]]
+type = "Panel"
+size = [320.0, 180.0]
+image = ""
+edge = 0
+color = "#181425a0"
+border = ""
+
+[[entity.component]]
+type = "Area"
+size = [0.0, 0.0]
+
+[[entity.component]]
+type = "Realtime"
+
+[[entity.component]]
+type = "Script"
+name = "DefensePauseMenu"
+
+[[entity]]
+id = "m5etbf"
+name = "Window"
+parent = "j9wftd"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Panel"
+size = [0.0, 0.0]
+image = ""
+edge = 0
+color = ""
+border = ""
+
+[[entity.component]]
+type = "Stack"
+direction = "column"
+gap = 4.0
+padding = 10.0
+align = "center"
+
+[[entity]]
+id = "sfqesh"
+name = "Title"
+parent = "m5etbf"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Text"
+text = "Paused"
+size = 10.0
+color = ""
+align = "center"
+font = ""
+width = 0.0
+
+[[entity]]
+id = "7ax4ti"
+name = "Resume"
+parent = "m5etbf"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Button"
+size = [80.0, 16.0]
+image = ""
+pointed = ""
+held = ""
+off = ""
+edge = 0
+color = ""
+border = ""
+disabled = false
+
+[[entity.component]]
+type = "Text"
+text = "Resume"
+size = 0.0
+color = ""
+align = "center"
+font = ""
+width = 0.0
+
+[[entity]]
+id = "crhksd"
+name = "Main menu"
+parent = "m5etbf"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Button"
+size = [80.0, 16.0]
+image = ""
+pointed = ""
+held = ""
+off = ""
+edge = 0
+color = ""
+border = ""
+disabled = false
+
+[[entity.component]]
+type = "Text"
+text = "Main menu"
+size = 0.0
+color = ""
+align = "center"
+font = ""
+width = 0.0
+
+[[entity]]
+id = "mnvvpu"
+name = "Words"
+parent = "m5etbf"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Text"
+text = "A wave that has begun starts over when you continue later."
+size = 0.0
+color = "#8b9bb4"
+align = "center"
+font = ""
+width = 130.0
+
+[[entity]]
+id = "6mtybs"
+name = "Ending"
+position = [0.0, 0.0]
+layer = 55
+hidden = true
+
+[[entity.component]]
+type = "Anchor"
+side = "center"
+offset = [0.0, 0.0]
+
+[[entity.component]]
+type = "Panel"
+size = [320.0, 180.0]
+image = ""
+edge = 0
+color = "#181425a0"
+border = ""
+
+[[entity.component]]
+type = "Area"
+size = [0.0, 0.0]
+
+[[entity.component]]
+type = "Script"
+name = "DefenseEnding"
+
+[[entity]]
+id = "cabn8r"
+name = "Window"
+parent = "6mtybs"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Panel"
+size = [0.0, 0.0]
+image = ""
+edge = 0
+color = ""
+border = ""
+
+[[entity.component]]
+type = "Stack"
+direction = "column"
+gap = 6.0
+padding = 10.0
+align = "center"
+
+[[entity]]
+id = "6g593v"
+name = "Title"
+parent = "cabn8r"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Text"
+text = "The end"
+size = 16.0
+color = "#fee761"
+align = "center"
+font = ""
+width = 0.0
+
+[[entity]]
+id = "pqxni3"
+name = "Words"
+parent = "cabn8r"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Text"
+text = "How it went"
+size = 0.0
+color = ""
+align = "center"
+font = ""
+width = 150.0
+
+[[entity]]
+id = "ydiaes"
+name = "Play again"
+parent = "cabn8r"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Button"
+size = [80.0, 16.0]
+image = ""
+pointed = ""
+held = ""
+off = ""
+edge = 0
+color = ""
+border = ""
+disabled = false
+
+[[entity.component]]
+type = "Text"
+text = "Play again"
+size = 0.0
+color = ""
+align = "center"
+font = ""
+width = 0.0
+
+[[entity]]
+id = "5kdf2u"
+name = "Main menu"
+parent = "cabn8r"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Button"
+size = [80.0, 16.0]
+image = ""
+pointed = ""
+held = ""
+off = ""
+edge = 0
+color = ""
+border = ""
+disabled = false
+
+[[entity.component]]
+type = "Text"
+text = "Main menu"
+size = 0.0
+color = ""
+align = "center"
+font = ""
+width = 0.0

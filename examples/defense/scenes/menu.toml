@@ -1,0 +1,248 @@
+format = 1
+
+[[entity]]
+id = "4erf5d"
+name = "Background"
+position = [160.0, 90.0]
+
+[[entity.component]]
+type = "Sprite"
+image = "assets/title.png"
+frameSize = [0.0, 0.0]
+first = 0
+frame = 0
+frames = 0
+rate = 0.0
+once = false
+
+[[entity]]
+id = "hqd3dq"
+name = "Main menu"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Anchor"
+side = "center"
+offset = [0.0, 0.0]
+
+[[entity.component]]
+type = "Panel"
+size = [0.0, 0.0]
+image = ""
+edge = 0
+color = ""
+border = ""
+
+[[entity.component]]
+type = "Stack"
+direction = "column"
+gap = 4.0
+padding = 10.0
+align = "center"
+
+[[entity.component]]
+type = "Script"
+name = "DefenseMainMenu"
+
+[[entity]]
+id = "ciu4jh"
+name = "Title"
+parent = "hqd3dq"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Text"
+text = "Castle and Cards"
+size = 16.0
+color = "#fee761"
+align = "center"
+font = ""
+width = 0.0
+
+[[entity]]
+id = "vmgnzg"
+name = "Continue"
+parent = "hqd3dq"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Button"
+size = [80.0, 16.0]
+image = ""
+pointed = ""
+held = ""
+off = ""
+edge = 0
+color = ""
+border = ""
+disabled = false
+
+[[entity.component]]
+type = "Text"
+text = "Continue"
+size = 0.0
+color = ""
+align = "center"
+font = ""
+width = 0.0
+
+[[entity]]
+id = "edp95w"
+name = "New game"
+parent = "hqd3dq"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Button"
+size = [80.0, 16.0]
+image = ""
+pointed = ""
+held = ""
+off = ""
+edge = 0
+color = ""
+border = ""
+disabled = false
+
+[[entity.component]]
+type = "Text"
+text = "New game"
+size = 0.0
+color = ""
+align = "center"
+font = ""
+width = 0.0
+
+[[entity]]
+id = "77zvrm"
+name = "How to play"
+parent = "hqd3dq"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Button"
+size = [80.0, 16.0]
+image = ""
+pointed = ""
+held = ""
+off = ""
+edge = 0
+color = ""
+border = ""
+disabled = false
+
+[[entity.component]]
+type = "Text"
+text = "How to play"
+size = 0.0
+color = ""
+align = "center"
+font = ""
+width = 0.0
+
+[[entity]]
+id = "rfv9x6"
+name = "Best"
+parent = "hqd3dq"
+position = [0.0, 0.0]
+hidden = true
+
+[[entity.component]]
+type = "Text"
+text = "Best: wave 0 of 6"
+size = 0.0
+color = "#8b9bb4"
+align = "center"
+font = ""
+width = 0.0
+
+[[entity]]
+id = "ueh4kx"
+name = "Help"
+position = [0.0, 0.0]
+layer = 10
+hidden = true
+
+[[entity.component]]
+type = "Anchor"
+side = "center"
+offset = [0.0, 0.0]
+
+[[entity.component]]
+type = "Panel"
+size = [320.0, 180.0]
+image = ""
+edge = 0
+color = "#181425c0"
+border = ""
+
+[[entity.component]]
+type = "Area"
+size = [0.0, 0.0]
+
+[[entity.component]]
+type = "Script"
+name = "DefenseHelp"
+
+[[entity]]
+id = "j94cew"
+name = "Window"
+parent = "ueh4kx"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Panel"
+size = [0.0, 0.0]
+image = ""
+edge = 0
+color = ""
+border = ""
+
+[[entity.component]]
+type = "Stack"
+direction = "column"
+gap = 8.0
+padding = 10.0
+align = "center"
+
+[[entity]]
+id = "xy97ef"
+name = "Words"
+parent = "j94cew"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Text"
+text = "Keep the enemies out of your castle for 6 waves.\n\nBefore each wave, drag cards onto the map. Towers and walls need free grass, and enemies walk around them. A Fireball waits until somebody steps on it. Each card costs the energy in its corner.\n\nThen start the wave. When it is beaten, choose a new card for your deck.\n\nSpace: start the wave   F: faster   Escape: pause"
+size = 0.0
+color = ""
+align = "left"
+font = ""
+width = 250.0
+
+[[entity]]
+id = "t8edv6"
+name = "Got it"
+parent = "j94cew"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Button"
+size = [60.0, 16.0]
+image = ""
+pointed = ""
+held = ""
+off = ""
+edge = 0
+color = ""
+border = ""
+disabled = false
+
+[[entity.component]]
+type = "Text"
+text = "Got it"
+size = 0.0
+color = ""
+align = "center"
+font = ""
+width = 0.0

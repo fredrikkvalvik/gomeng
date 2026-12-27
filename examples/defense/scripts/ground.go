@@ -1,0 +1,144 @@
+package scripts
+
+import "github.com/fredrikkvalvik/gomeng/engine/script"
+
+func init() {
+	script.Register(func() script.Script { return &Ground{} })
+}
+
+// Ground is on the map. It knows what is built where, decides what can be put on
+// a cell, and finds the way to the castle.
+type Ground struct{ state groundState }
+
+type groundState struct {
+	Built []script.Cell // enemies walk around these
+}
+
+func (g *Ground) ScriptName() string { return "DefenseGround" }
+
+func (g *Ground) Handlers() []script.Handler {
+	return []script.Handler{script.On(g.Mark), script.On(g.Unmark), script.On(g.Place), script.On(g.Guide)}
+}
+
+func (g *Ground) Update(ctx script.Context, dt float64) {}
+
+// Mark shows if the card that is held fits on the cell below it.
+func (g *Ground) Mark(ctx script.Context, aiming Aiming) {
+	tiles, ok := ctx.Map()
+	if card := cardNamed(aiming.Name); !ok || card.Does == helps {
+		return
+	}
+	cell := tiles.CellAt(aiming.At)
+	why := g.refusal(ctx, tiles, cardNamed(aiming.Name), cell)
+	ctx.Announce(Marked{Name: aiming.Name, At: tiles.Center(cell), Fits: why == ""})
+	ctx.Announce(Hinted{Words: why})
+}
+
+// Unmark is here and not in the marker, because a card can be moved and dropped in
+// one update. The answer to the first would then reach the marker after the drop.
+func (g *Ground) Unmark(ctx script.Context, over AimingOver) {
+	ctx.Announce(Unmarked{})
+	ctx.Announce(Hinted{})
+}
+
+// Place lets a card do what it does, if it can be done there.
+func (g *Ground) Place(ctx script.Context, asked PlaceAsked) {
+	tiles, ok := ctx.Map()
+	if !ok {
+		return
+	}
+	card, cell := cardNamed(asked.Card.Name), tiles.CellAt(asked.Card.At)
+	if why := g.refusal(ctx, tiles, card, cell); why != "" {
+		ctx.Announce(Refused{Why: why})
+		return
+	}
+	switch card.Does {
+	case builds:
+		g.state.Built = append(g.state.Built, cell)
+		tower := ctx.SpawnUnder(ctx.ID(), "tower", tiles.Center(cell))
+		ctx.Send(tower, BeTower{Card: card.Name})
+	case waits:
+		trap := ctx.SpawnUnder(ctx.ID(), "trap", tiles.Center(cell))
+		ctx.Send(trap, BeTower{Card: card.Name})
+	}
+	ctx.Play("assets/play.wav")
+	ctx.Announce(Played{Card: asked.Card})
+}
+
+// refusal says why a card cannot be put on a cell. It is empty if it can.
+func (g *Ground) refusal(ctx script.Context, tiles script.Map, card CardKind, cell script.Cell) string {
+	if card.Does == helps {
+		return ""
+	}
+	for _, built := range g.state.Built {
+		if built == cell {
+			return "Something stands there already"
+		}
+	}
+	for _, trap := range ctx.FindAll("Trap") {
+		if tiles.CellAt(trap.Position()) == cell {
+			return "Something lies there already"
+		}
+	}
+	if card.Does == waits {
+		if !tiles.In(cell, "grass") && !tiles.In(cell, "road") {
+			return "No enemy can step there"
+		}
+		return ""
+	}
+	if !tiles.In(cell, "grass") {
+		return "Build on free grass"
+	}
+	if _, open := way(tiles, append(append([]script.Cell{}, g.state.Built...), cell)); !open {
+		return "That would close the last way to the castle"
+	}
+	return ""
+}
+
+func (g *Ground) Guide(ctx script.Context, asked WayAsked) {
+	tiles, ok := ctx.Map()
+	if !ok {
+		return
+	}
+	cells, ok := way(tiles, g.state.Built)
+	if !ok {
+		return
+	}
+	start, _ := ends(tiles)
+	places := []script.Vec2{tiles.Center(start)}
+	for _, cell := range cells {
+		places = append(places, tiles.Center(cell))
+	}
+	ctx.Announce(WayFound{Way: places})
+}
+
+// way returns the cells that enemies walk through. They like the road best.
+func way(tiles script.Map, built []script.Cell) (cells []script.Cell, open bool) {
+	start, end := ends(tiles)
+	return tiles.Path(start, end, script.PathRules{
+		Walls:   []string{"wall", "water"},
+		Costs:   map[string]float64{"grass": 2},
+		Blocked: built,
+	})
+}
+
+// ends returns where the road enters the map on the left, and the gate of the
+// castle.
+func ends(tiles script.Map) (start, end script.Cell) {
+	columns, rows := tiles.Size()
+	for y := range rows {
+		if tiles.In(script.Cell{Y: y}, "road") {
+			start.Y = y
+		}
+		for x := range columns {
+			if at := (script.Cell{X: x, Y: y}); tiles.In(at, "gate") {
+				end = at
+			}
+		}
+	}
+	return start, end
+}
+
+func (g *Ground) SaveState() ([]byte, error) { return script.Encode(g.state) }
+
+func (g *Ground) LoadState(data []byte) error { return script.Decode(data, &g.state) }

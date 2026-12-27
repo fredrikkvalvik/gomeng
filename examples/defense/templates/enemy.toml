@@ -1,0 +1,39 @@
+format = 1
+
+[[entity]]
+id = "vvqfj2"
+name = "Enemy"
+position = [160.0, 90.0]
+layer = 3
+
+[[entity.component]]
+type = "Sprite"
+image = "assets/goblin.png"
+frameSize = [16.0, 16.0]
+first = 0
+frame = 0
+frames = 4
+rate = 8.0
+once = false
+
+[[entity.component]]
+type = "Script"
+name = "DefenseEnemy"
+
+[[entity]]
+id = "w9jujc"
+name = "Health"
+parent = "vvqfj2"
+position = [0.0, -11.0]
+layer = 1
+hidden = true
+
+[[entity.component]]
+type = "Sprite"
+image = "assets/health.png"
+frameSize = [14.0, 4.0]
+first = 0
+frame = 12
+frames = 0
+rate = 0.0
+once = false
