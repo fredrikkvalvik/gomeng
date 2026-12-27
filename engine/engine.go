@@ -150,6 +150,7 @@ func (g *game) Update() error {
 
 // play lets dt seconds of the game pass, with what the player does meanwhile.
 func (g *game) play(dt float64, mouse pointing, keys typing) {
+	g.begin() // before the player can do anything to it
 	g.saves.keepVolume(volume{g.sounds.soundVolume, g.sounds.musicVolume}, dt)
 	g.point(mouse)
 	g.typed(keys)

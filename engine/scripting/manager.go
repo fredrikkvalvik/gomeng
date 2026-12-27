@@ -52,7 +52,7 @@ func NewManager(dir string, compiled Host) (*Manager, error) {
 }
 
 // Attach creates the named script for the entity behind ctx and sets its
-// fields. The script starts at the next Update. The other methods know it by
+// fields. The script starts at the next Begin or Update. The other methods know it by
 // the ID this returns.
 func (m *Manager) Attach(name string, fields []api.Field, ctx api.Context) (id int, err error) {
 	a := &attachment{id: m.lastID + 1, ctx: ctx, last: api.Snapshot{Script: name, Fields: fields}}
@@ -199,8 +199,7 @@ const maxRounds = 100
 // which attaches the scripts of new entities and says if there were any. A
 // script that fails is reported and skipped until the next reload.
 func (m *Manager) Update(dt func(api.Context) float64, attach func() bool) {
-	m.start()
-	m.deliver(attach)
+	m.Begin(attach)
 	for _, a := range m.attached {
 		if a.problem != "" {
 			continue
@@ -213,6 +212,13 @@ func (m *Manager) Update(dt func(api.Context) float64, attach func() bool) {
 			m.fail(a, "update", err)
 		}
 	}
+	m.deliver(attach)
+}
+
+// Begin starts the scripts that have not started, and delivers the messages that
+// wait. No time passes. attach is as in Update.
+func (m *Manager) Begin(attach func() bool) {
+	m.start()
 	m.deliver(attach)
 }
 

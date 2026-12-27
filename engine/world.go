@@ -221,11 +221,25 @@ func (g *game) step(dt float64) {
 		g.playSprites(gameTime, realTime)
 		g.carryOut()
 		realTime = 0 // it has passed
-		if g.speed != speed || g.current != current {
+		if g.current != current {
+			g.begin() // so that nobody sees a scene that is not ready
+			break
+		}
+		if g.speed != speed {
 			break // the rest was for how things were
 		}
 	}
 	g.arrange()
+}
+
+// begin starts the scripts that are new, without letting time pass. What they
+// want removed goes at once. Other wishes, such as for another scene, wait for the
+// end of the next update: two scenes that lead to each other would go on for ever.
+func (g *game) begin() {
+	g.scripts.Begin(g.spawnWished)
+	gone := g.wishes.destroy
+	g.wishes.destroy = nil
+	g.destroy(gone...)
 }
 
 // carryOut does what scripts have asked for, except for new entities, which are

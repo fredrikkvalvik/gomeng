@@ -221,9 +221,10 @@ func TestSwitchScene(t *testing.T) {
 	file, others := g.Running()
 	assert.Equal(t, "scenes/other.toml", file)
 	assert.Equal(t, []string{"Counter", "Other"}, namesOfOthers(others))
-	assert.EqualValues(t, 3, births(t, g))
+	assert.EqualValues(t, 4, births(t, g), "its scripts have started, and the global scene goes on")
+	assert.Equal(t, api.Vec2{}, named(g, "Other").Transform.Position, "but no time has passed")
 	g.step(1)
-	assert.EqualValues(t, 4, births(t, g), "the global scene goes on")
+	assert.EqualValues(t, 4, births(t, g), "they start only once")
 
 	// Edits to the scene in the editor do not touch this one.
 	require.NoError(t, g.Apply(scene.RemoveEntity{Entity: "first1"}))
@@ -234,6 +235,18 @@ func TestSwitchScene(t *testing.T) {
 	assert.Empty(t, file)
 	assert.Equal(t, []string{"Counter"}, namesOfOthers(others))
 	assert.Zero(t, births(t, g), "the global scene starts over too")
+}
+
+// Two scenes that lead to each other at once take turns.
+func TestBeginLeavesTheNextSceneForLater(t *testing.T) {
+	g := newSmall(t, "")
+	g.wishes.scene = "other"
+	g.wishes.destroy = []string{"first1"}
+	g.begin()
+	assert.Nil(t, g.Entity("first1"))
+	assert.Nil(t, named(g, "Other"))
+	g.step(1)
+	assert.NotNil(t, named(g, "Other"))
 }
 
 func TestSwitchToAMissingScene(t *testing.T) {
