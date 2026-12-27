@@ -1,8 +1,8 @@
 # Status
 
-**Now:** part 1 of milestone 5, the look and feel of the editor, is done. Part 2 needs a plan.
+**Now:** editing scenes in the editor, part 2 of milestone 5. See [plan 007](plans/007-editing-scenes.md).
 
-**Next:** part 2, editing scenes: saving, undo, and adding, deleting, renaming and moving entities and components. It needs a plan first.
+**Next:** part 3, opening projects and a log panel. It needs a plan first.
 
 ## Milestones
 
