@@ -17,14 +17,17 @@ type Chooser interface{ Choices() []string }
 // tell its fields apart.
 type Shapes struct {
 	Structs []api.StructShape
+	Blocks  []api.BlockShape
 
-	known map[reflect.Type]int    // index in Structs
-	names map[reflect.Type]string // of the types that a Reference can refer to
+	known    map[reflect.Type]int    // index in Structs
+	blocks   map[reflect.Type]int    // what Shape.Block is
+	names    map[reflect.Type]string // of the types that a Reference can refer to
+	noBlocks bool
 }
 
 // NewShapes returns an empty Shapes. names are the data tables that there are.
 func NewShapes(names map[reflect.Type]string) *Shapes {
-	return &Shapes{known: map[reflect.Type]int{}, names: names}
+	return &Shapes{known: map[reflect.Type]int{}, blocks: map[reflect.Type]int{}, names: names}
 }
 
 // Of describes a type, and adds the structs in it to Structs.
@@ -47,6 +50,8 @@ func (s *Shapes) Of(t reflect.Type) (api.Shape, error) {
 		return api.Shape{Kind: api.KindList, Item: &item}, err
 	case reflect.Struct:
 		return s.ofStruct(t)
+	case reflect.Interface:
+		return s.ofBlock(t)
 	case reflect.Map:
 		return api.Shape{}, fmt.Errorf("a map cannot be in data: use a list of structs")
 	}
@@ -96,8 +101,10 @@ func (s *Shapes) ofStruct(t reflect.Type) (api.Shape, error) {
 }
 
 // FieldsOf describes the exported fields of a struct type, and leaves out those
-// that cannot be described.
+// that cannot be described. Blocks are for data only, so those are left out too.
 func (s *Shapes) FieldsOf(t reflect.Type) []api.FieldShape {
+	s.noBlocks = true
+	defer func() { s.noBlocks = false }()
 	var fields []api.FieldShape
 	for i := 0; i < t.NumField(); i++ {
 		f := t.Field(i)
@@ -135,6 +142,10 @@ func Fill(ptr any, fields []api.Field) error {
 func fill(v api.Value, target reflect.Value) {
 	isVec2 := target.Type() == reflect.TypeOf(api.Vec2{})
 	switch {
+	case target.Kind() == reflect.Interface:
+		if block, ok := makeBlock(v, target.Type()); ok {
+			target.Set(block)
+		}
 	case target.Kind() == reflect.Struct && v.Kind == api.KindStruct && !isVec2:
 		for _, f := range v.Fields {
 			field, ok := target.Type().FieldByName(f.Name)
@@ -146,6 +157,14 @@ func fill(v api.Value, target reflect.Value) {
 			fill(f.Value, fresh)
 			target.FieldByName(f.Name).Set(fresh)
 		}
+	case target.Kind() == reflect.Slice && v.Kind == api.KindList && target.Type().Elem().Kind() == reflect.Interface:
+		list := reflect.MakeSlice(target.Type(), 0, len(v.List))
+		for _, item := range v.List {
+			if block, ok := makeBlock(item, target.Type().Elem()); ok {
+				list = reflect.Append(list, block)
+			}
+		}
+		target.Set(list)
 	case target.Kind() == reflect.Slice && v.Kind == api.KindList:
 		list := reflect.MakeSlice(target.Type(), len(v.List), len(v.List))
 		for i, item := range v.List {
@@ -163,7 +182,7 @@ func fill(v api.Value, target reflect.Value) {
 // HoldsLists says if copies of a type share something.
 func HoldsLists(t reflect.Type) bool {
 	switch t.Kind() {
-	case reflect.Slice:
+	case reflect.Slice, reflect.Interface: // a block can have a list
 		return true
 	case reflect.Struct:
 		for i := 0; i < t.NumField(); i++ {
@@ -180,6 +199,14 @@ func Separate(ptr any) { separate(reflect.ValueOf(ptr).Elem()) }
 
 func separate(v reflect.Value) {
 	switch v.Kind() {
+	case reflect.Interface:
+		if v.IsNil() {
+			return
+		}
+		block := reflect.New(v.Elem().Type()).Elem()
+		block.Set(v.Elem())
+		separate(block)
+		v.Set(block)
 	case reflect.Slice:
 		if v.IsNil() {
 			return

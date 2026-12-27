@@ -62,6 +62,8 @@ func init() {
 			"DataType":    reflect.TypeFor[api.DataType](),
 			"StructShape": reflect.TypeFor[api.StructShape](),
 			"FieldShape":  reflect.TypeFor[api.FieldShape](),
+			"BlockShape":  reflect.TypeFor[api.BlockShape](),
+			"BlockKind":   reflect.TypeFor[api.BlockKind](),
 			"Shape":       reflect.TypeFor[api.Shape](),
 
 			"Key":        reflect.TypeFor[api.Key](),

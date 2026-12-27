@@ -58,13 +58,27 @@ func RegisterData[T any](name string, fresh func() T) {
 		shared: value.HoldsLists(typ),
 		fresh: func() ([]api.Field, error) {
 			entry := fresh()
-			return value.Fields(&entry)
+			return value.DataFields(&entry)
 		},
 		entry: func(fields []api.Field) (any, error) {
 			entry := fresh()
 			err := value.Fill(&entry, fields)
 			return entry, err
 		},
+	}
+}
+
+// RegisterBlock makes a kind of block available to data: a struct whose methods fit
+// the interface that a field has as its type, or that its list is of. In a file, a
+// block says which one it is, as in { kind = "name" }. Call it from init, once per type.
+// fresh returns what one has where the file says nothing.
+func RegisterBlock[T any](name string, fresh func() T) {
+	err := value.RegisterBlock(name, typeOf[T](), func() any {
+		block := fresh()
+		return &block
+	})
+	if err != nil {
+		panic("script: " + err.Error())
 	}
 }
 
@@ -141,7 +155,7 @@ func (h *Host) Types() (types api.Types, err error) {
 			described = append(described, api.ScriptType{Name: name, Fields: shapes.FieldsOf(typ.Elem())})
 		}
 	}
-	return api.Types{Data: all, Scripts: described, Structs: shapes.Structs}, nil
+	return api.Types{Data: all, Scripts: described, Structs: shapes.Structs, Blocks: shapes.Blocks}, nil
 }
 
 // LoadData replaces all data. What does not fit is left out.

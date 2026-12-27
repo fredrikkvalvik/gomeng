@@ -15,11 +15,16 @@ func tables(t *testing.T, monsters, weapons string) []api.DataTable {
 	t.Helper()
 	var all []api.DataTable
 	for _, file := range [][2]string{{"monsters", monsters}, {"weapons", weapons}} {
-		entries, err := data.Decode([]byte("format = 1\n" + file[1]))
-		require.NoError(t, err)
-		all = append(all, api.DataTable{Name: file[0], Entries: entries})
+		all = append(all, tableOf(t, file[0], file[1]))
 	}
 	return all
+}
+
+func tableOf(t *testing.T, name, file string) api.DataTable {
+	t.Helper()
+	entries, err := data.Decode([]byte("format = 1\n" + file))
+	require.NoError(t, err)
+	return api.DataTable{Name: name, Entries: entries}
 }
 
 func texts(problems []data.Problem) (all []string) {
@@ -107,10 +112,10 @@ size = [1]
 func TestDataTypes(t *testing.T) {
 	types, err := newHost(t).Types()
 	require.NoError(t, err)
-	require.Len(t, types.Data, 3)
+	require.Len(t, types.Data, 4)
 	assert.Equal(t, "monsters", types.Data[0].Name)
 	assert.Equal(t, api.SheetTable, types.Data[1].Name, "every game has it")
-	assert.Equal(t, "weapons", types.Data[2].Name)
+	assert.Equal(t, "weapons", types.Data[3].Name)
 	assert.Equal(t, api.Field{Name: "Health", Value: valueOf(t, 10)}, types.Data[0].Fresh[1])
 
 	fields := func(at int) (all []api.FieldShape) { return types.Structs[at].Fields }

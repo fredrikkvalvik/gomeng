@@ -16,7 +16,7 @@ import (
 // Of converts v. A Vec2 becomes a list of two floats, and a map with string
 // keys becomes a struct. Pointers, functions, channels and interfaces have no
 // Value and give an error.
-func Of(v any) (api.Value, error) { return of(reflect.ValueOf(v)) }
+func Of(v any) (api.Value, error) { return reader{}.of(reflect.ValueOf(v)) }
 
 // Into stores v in the variable target points to. An int fits in a float, but
 // no other kinds mix.
@@ -30,7 +30,21 @@ func Fields(ptr any) ([]api.Field, error) {
 	if err != nil {
 		return nil, err
 	}
-	return fieldsOf(s)
+	return reader{}.fieldsOf(s)
+}
+
+// DataFields is Fields for an entry of data, which can have blocks.
+func DataFields(ptr any) ([]api.Field, error) {
+	s, err := structOf(ptr)
+	if err != nil {
+		return nil, err
+	}
+	return reader{blocks: true}.fieldsOf(s)
+}
+
+// reader turns Go values into Values.
+type reader struct {
+	blocks bool // an interface is a block; otherwise it has no Value
 }
 
 // SetField sets one exported field of the struct that ptr points to. If v does
@@ -51,14 +65,14 @@ func structOf(ptr any) (reflect.Value, error) {
 	return v.Elem(), nil
 }
 
-func fieldsOf(s reflect.Value) ([]api.Field, error) {
+func (r reader) fieldsOf(s reflect.Value) ([]api.Field, error) {
 	var fields []api.Field
 	for i := 0; i < s.NumField(); i++ {
 		f := s.Type().Field(i)
 		if !f.IsExported() {
 			continue
 		}
-		v, err := of(s.Field(i))
+		v, err := r.of(s.Field(i))
 		if err != nil {
 			return nil, fmt.Errorf("field %s: %w", f.Name, err)
 		}
@@ -80,9 +94,12 @@ func setField(s reflect.Value, name string, v api.Value) error {
 	return nil
 }
 
-func of(v reflect.Value) (api.Value, error) {
+func (r reader) of(v reflect.Value) (api.Value, error) {
 	if !v.IsValid() {
 		return api.Value{}, fmt.Errorf("nil has no value")
+	}
+	if r.blocks && v.Kind() == reflect.Interface {
+		return r.blockOf(v)
 	}
 	switch x := v.Interface().(type) {
 	case api.Value:
@@ -110,7 +127,7 @@ func of(v reflect.Value) (api.Value, error) {
 	case reflect.Slice, reflect.Array:
 		out := api.Value{Kind: api.KindList}
 		for i := 0; i < v.Len(); i++ {
-			item, err := of(v.Index(i))
+			item, err := r.of(v.Index(i))
 			if err != nil {
 				return api.Value{}, fmt.Errorf("item %d: %w", i, err)
 			}
@@ -118,15 +135,15 @@ func of(v reflect.Value) (api.Value, error) {
 		}
 		return out, nil
 	case reflect.Struct:
-		fields, err := fieldsOf(v)
+		fields, err := r.fieldsOf(v)
 		return api.Value{Kind: api.KindStruct, Fields: fields}, err
 	case reflect.Map:
-		return ofMap(v)
+		return r.ofMap(v)
 	}
 	return api.Value{}, fmt.Errorf("type %s has no value", v.Type())
 }
 
-func ofMap(v reflect.Value) (api.Value, error) {
+func (r reader) ofMap(v reflect.Value) (api.Value, error) {
 	if v.Type().Key().Kind() != reflect.String {
 		return api.Value{}, fmt.Errorf("type %s has no value: its keys are not strings", v.Type())
 	}
@@ -134,7 +151,7 @@ func ofMap(v reflect.Value) (api.Value, error) {
 	// to a slice inside a compiled struct.
 	var fields []api.Field
 	for _, key := range v.MapKeys() {
-		item, err := of(v.MapIndex(key))
+		item, err := r.of(v.MapIndex(key))
 		if err != nil {
 			return api.Value{}, fmt.Errorf("key %s: %w", key.String(), err)
 		}

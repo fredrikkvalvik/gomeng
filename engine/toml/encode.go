@@ -76,9 +76,17 @@ func valueText(v api.Value) string {
 }
 
 // structText writes fields sorted by name, because reading TOML loses their
-// order.
+// order. The kind of a block comes first.
 func structText(fields []api.Field) string {
-	fields = slices.SortedFunc(slices.Values(fields), func(a, b api.Field) int { return strings.Compare(a.Name, b.Name) })
+	fields = slices.SortedFunc(slices.Values(fields), func(a, b api.Field) int {
+		if kind := LowerFirst(api.BlockKindField); a.Name != b.Name && (a.Name == kind || b.Name == kind) {
+			if a.Name == kind {
+				return -1
+			}
+			return 1
+		}
+		return strings.Compare(a.Name, b.Name)
+	})
 	var items []string
 	for _, f := range fields {
 		if f.Value.Kind != 0 {

@@ -13,7 +13,7 @@ How the code works now. The reasons are in [decisions.md](decisions.md).
 | `engine/pathfind` | Finds ways through a grid | `api` |
 | `engine/filewatch` | Notices changed files, by polling | standard library |
 | `engine/toml` | Reads and writes TOML in a fixed form, for scenes and data | `api`, `value`, the TOML library |
-| `engine/data` | Data files, and what in them does not fit the types | `api`, `toml` |
+| `engine/data` | Data files, and what in them does not fit the types | `api`, `value`, `toml` |
 | `engine/scripting` | Loads, reloads and runs scripts in either mode | `api`, `value`, `script`, `data`, `filewatch`, Yaegi |
 | `engine/scene` | Entities, components and scene files | `api`, `value`, `toml` |
 | `protocol` | Messages between the editor and a running game | `api`, `data`, `scene` |

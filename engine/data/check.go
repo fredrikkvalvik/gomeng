@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/value"
 )
 
 // Problem is something in an entry that does not fit its type.
@@ -37,7 +38,7 @@ func Check(types api.Types, tables []api.DataTable) (problems []Problem) {
 		}
 		for _, e := range table.Entries {
 			c.key = e.Key
-			c.fields(nil, types.Data[at].Struct, e.Fields)
+			c.fields(nil, types.Structs[types.Data[at].Struct].Fields, e.Fields)
 		}
 	}
 	return c.problems
@@ -55,8 +56,7 @@ func (c *checker) fail(path []string, problem string, args ...any) {
 	c.problems = append(c.problems, Problem{Table: c.table, Key: c.key, Path: path, Text: fmt.Sprintf(problem, args...)})
 }
 
-func (c *checker) fields(path []string, structs int, fields []api.Field) {
-	known := c.types.Structs[structs].Fields
+func (c *checker) fields(path []string, known []api.FieldShape, fields []api.Field) {
 	for _, f := range fields {
 		at := slices.IndexFunc(known, func(s api.FieldShape) bool { return s.Name == f.Name })
 		if at < 0 {
@@ -86,13 +86,35 @@ func (c *checker) value(path []string, shape api.Shape, v api.Value) {
 		for i, item := range v.List {
 			c.value(append(slices.Clone(path), itemName(i)), *shape.Item, item)
 		}
+	case shape.Block > 0:
+		kind, ok := BlockKind(c.types, shape, v)
+		if !ok {
+			c.fail(path, "%s", c.noKind(shape, value.KindOf(v)))
+			return
+		}
+		c.fields(path, c.types.Structs[kind.Struct].Fields, withoutKind(v.Fields))
 	case shape.Kind == api.KindStruct:
-		c.fields(path, shape.Struct, v.Fields)
+		c.fields(path, c.types.Structs[shape.Struct].Fields, v.Fields)
 	case shape.RefersTo != "" && v.String != "" && !c.has(shape.RefersTo, v.String):
 		c.fail(path, "there is no %q in %s", v.String, shape.RefersTo)
 	case len(shape.Choices) > 0 && v.String != "" && !slices.Contains(shape.Choices, v.String):
 		c.fail(path, "it must be one of %s, not %q", strings.Join(shape.Choices, ", "), v.String)
 	}
+}
+
+func (c *checker) noKind(shape api.Shape, name string) string {
+	var names []string
+	for _, k := range c.types.Blocks[shape.Block-1].Kinds {
+		names = append(names, k.Name)
+	}
+	fitting := "no kind of block fits here"
+	if len(names) > 0 {
+		fitting = "it can be " + strings.Join(names, ", ")
+	}
+	if name == "" {
+		return "a block needs a kind: " + fitting
+	}
+	return fmt.Sprintf("there is no kind %q for this: %s", name, fitting)
 }
 
 func (c *checker) has(table, key string) bool {

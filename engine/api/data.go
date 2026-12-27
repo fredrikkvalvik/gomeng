@@ -21,6 +21,7 @@ type Types struct {
 	// Structs has every struct type once, and shapes refer to it by index, because a
 	// type can hold itself in a list.
 	Structs []StructShape
+	Blocks  []BlockShape // every interface that is a type of block, once
 }
 
 // DataType is one type of data.
@@ -52,6 +53,20 @@ type Shape struct {
 	Vec2     bool     // a KindList that is a Vec2
 	Item     *Shape   // of every other KindList
 	Struct   int      // of a KindStruct: index in Types.Structs
+	Block    int      // of a KindStruct that is a block: index in Types.Blocks, from 1
 	RefersTo string   // of a KindString that is a key: the name of the DataTable
 	Choices  []string // of a KindString that can only be one of these
 }
+
+// BlockShape says which kinds of blocks fit an interface, sorted by name.
+type BlockShape struct{ Kinds []BlockKind }
+
+// BlockKind is a kind of block. It decides which fields the block has.
+type BlockKind struct {
+	Name   string
+	Struct int     // index in Types.Structs
+	Fresh  []Field // what one has where the file says nothing
+}
+
+// BlockKindField is the field of a block's Value that has the name of its kind.
+const BlockKindField = "Kind"

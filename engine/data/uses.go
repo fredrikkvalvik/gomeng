@@ -58,6 +58,10 @@ func walk(types api.Types, path []string, known []api.FieldShape, fields []api.F
 			for i, item := range v.List {
 				v.List[i] = look(append(slices.Clone(path), itemName(i)), *shape.Item, item)
 			}
+		case shape.Block > 0:
+			if kind, ok := BlockKind(types, shape, v); ok {
+				v.Fields = walk(types, path, types.Structs[kind.Struct].Fields, v.Fields, see)
+			}
 		case shape.Kind == api.KindStruct:
 			v.Fields = walk(types, path, types.Structs[shape.Struct].Fields, v.Fields, see)
 		case shape.RefersTo != "":
