@@ -1,14 +1,16 @@
 # Status
 
-**Now:** the last part of milestone 6 is built: tile maps, painting, paths, sprites from a sheet, and saving. It waits for the owner's test, see [plan 014](plans/014-maps-and-saving.md).
+**Now:** milestone 7, four proof games in different genres, each built by an agent of its own. See [plan 015](plans/015-proof-games.md).
 
-**Next:** milestone 7, the proof game. Milestone 6, genre features, had five parts with a plan each:
+**Next:** decide what to build of what the games were missing. Then milestone 8.
+
+Milestone 6, genre features, had five parts with a plan each:
 
 1. Scripts control the scene: create and remove entities, talk to each other, switch scenes. Done, see [plan 010](plans/010-scripts-control-the-scene.md).
 2. See and touch: text, a camera, draw order, and clicking, hovering and dragging in the game. Done, see [plan 011](plans/011-see-and-touch.md).
 3. Pixel art and in-game UI: buttons, panels and menus. Done, see [plan 012](plans/012-pixel-art-and-ui.md).
 4. Time and sound: timers, animations, game speed and pause, sound effects and music. Done, see [plan 013](plans/013-time-and-sound.md).
-5. Maps and saving: a grid, pathfinding, animated sprites and save games. Built, see [plan 014](plans/014-maps-and-saving.md).
+5. Maps and saving: a grid, pathfinding, animated sprites and save games. Done, see [plan 014](plans/014-maps-and-saving.md).
 
 **Wanted later in the scene panel:** zooming, handles for rotating and scaling, snapping to a grid, and an image picker. For tile maps: filling an area, and borders that choose their tiles.
 
@@ -19,8 +21,8 @@
 - [x] 3. Editor spike
 - [x] 4. Full change loop
 - [x] 5. Usable editor
-- [ ] 6. Genre features
-- [ ] 7. Proof game
+- [x] 6. Genre features
+- [ ] 7. Proof games
 - [ ] 8. Release builds
 
 ## Known problems and limits

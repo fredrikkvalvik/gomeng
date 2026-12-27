@@ -59,7 +59,7 @@ Left for later: tile groups shared between scenes, animated and flipped tiles.
 
 ## Outcome
 
-Built, and waiting for the owner's test. Different from the plan:
+Done. The owner said to continue after the hand-over, without remarks. Different from the plan:
 
 - `cards` also saves by itself: a second after each new hand, and when the player goes to the main menu.
 - The main menu shows the most turns ever played, as an example of a value that outlives a saved game.
