@@ -57,7 +57,7 @@ Animated sprites, particles, ready-made chains of animations, sound that depends
 
 ## Outcome
 
-Built 2026-12-27. Waits for the owner's test.
+Built 2026-12-27. The owner approved it and went on to part 5.
 
 Different from the plan:
 

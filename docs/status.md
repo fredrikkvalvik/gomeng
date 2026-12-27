@@ -1,13 +1,13 @@
 # Status
 
-**Now:** scripts can wait, animate, pause and make sound. [Plan 013](plans/013-time-and-sound.md) is built and waits for the owner's test.
+**Now:** scripts can wait, animate, pause and make sound. [Plan 013](plans/013-time-and-sound.md) is done. Part 5 of milestone 6 has started, see [plan 014](plans/014-maps-and-saving.md).
 
 **Next:** milestone 6, genre features, in five parts with a plan each:
 
 1. Scripts control the scene: create and remove entities, talk to each other, switch scenes. Done, see [plan 010](plans/010-scripts-control-the-scene.md).
 2. See and touch: text, a camera, draw order, and clicking, hovering and dragging in the game. Done, see [plan 011](plans/011-see-and-touch.md).
 3. Pixel art and in-game UI: buttons, panels and menus. Done, see [plan 012](plans/012-pixel-art-and-ui.md).
-4. Time and sound: timers, animations, game speed and pause, sound effects and music. Built, see [plan 013](plans/013-time-and-sound.md).
+4. Time and sound: timers, animations, game speed and pause, sound effects and music. Done, see [plan 013](plans/013-time-and-sound.md).
 5. Maps and saving: a grid, pathfinding, animated sprites and save games.
 
 **Wanted later in the scene panel:** zooming and panning, handles for rotating and scaling, snapping to a grid, a tilemap component with a tile painter, and an image picker.
