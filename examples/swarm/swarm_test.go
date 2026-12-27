@@ -180,7 +180,7 @@ func (s *survivor) part(bar string) float64 {
 	require.True(s.t, ok)
 	var width float64
 	s.Field(s.Find(bar), "Width", &width)
-	return fill.Scale().X / width
+	return fill.Panel().Size.X / width
 }
 
 // fits checks that everything that belongs to an entity can be seen whole, and

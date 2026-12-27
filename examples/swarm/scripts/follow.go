@@ -4,25 +4,18 @@ import (
 	"math"
 
 	"github.com/fredrikkvalvik/gomeng/engine/script"
+	"github.com/fredrikkvalvik/gomeng/packages/camera"
 )
 
 func init() {
-	script.Register(func() script.Script { return &Follow{Target: "Hero", Width: 60, Height: 45, Beyond: 0.875} })
+	script.Register(func() script.Script { return &Follow{Target: "Hero", Beyond: 0.875} })
 }
-
-// Half the size of the screen, and a pixel of it, in units.
-const (
-	halfWidth  = 10
-	halfHeight = 5.625
-	pixel      = 1. / 16
-)
 
 // Follow keeps the camera on an entity, but shows almost nothing beyond the map.
 // It comes after the hero in the scene, so that it sees where the hero is now.
 type Follow struct {
-	Target        string
-	Width, Height float64 // of the map, in units
-	Beyond        float64 // how far it goes past the upper and lower edge, or the bars would cover a hero there
+	Target string
+	Beyond float64 // how far it goes past the upper and lower edge, or the bars would cover a hero there
 
 	state followState
 }
@@ -35,17 +28,20 @@ func (f *Follow) Handlers() []script.Handler { return []script.Handler{script.On
 
 func (f *Follow) Update(ctx script.Context, dt float64) {
 	target, ok := ctx.Find(f.Target)
+	ground, there := ctx.Find("Map")
+	if !ok || !there {
+		return
+	}
+	tiles, ok := ground.Map()
 	if !ok {
 		return
 	}
-	at := target.Position()
-	at = script.Vec2{
-		X: min(max(at.X, halfWidth), f.Width-halfWidth),
-		Y: min(max(at.Y, halfHeight-f.Beyond), f.Height-halfHeight+f.Beyond),
-	}
+	view, area := ctx.View(), camera.AreaOf(tiles)
+	area.Min.Y -= f.Beyond
+	area.Max.Y += f.Beyond
+	at := camera.Keep(target.Position(), view, area)
 	at.X += f.state.Shake
-	// On whole pixels, everything that stands still moves by the same steps.
-	ctx.SetPosition(script.Vec2{X: math.Floor(at.X/pixel) * pixel, Y: math.Floor(at.Y/pixel) * pixel})
+	ctx.SetPosition(camera.Snap(at, view))
 }
 
 func (f *Follow) Shake(ctx script.Context, shaken Shaken) {

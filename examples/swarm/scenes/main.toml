@@ -171,18 +171,19 @@ id = "7b2r54"
 name = "Fill"
 parent = "ej5z8k"
 position = [0.0, 0.0]
-scale = [0.0, 4.0]
-tint = "#2ce8f5"
 
 [[entity.component]]
-type = "Sprite"
-image = "assets/pixel.png"
-frameSize = [0.0, 0.0]
-first = 0
-frame = 0
-frames = 0
-rate = 0.0
-once = false
+type = "Panel"
+size = [0.0, 4.0]
+image = ""
+edge = 0
+color = "#2ce8f5"
+border = ""
+
+[[entity.component]]
+type = "Anchor"
+side = "left"
+offset = [1.0, 0.0]
 
 [[entity]]
 id = "4yvfqp"
@@ -228,18 +229,19 @@ id = "k29vux"
 name = "Fill"
 parent = "5x496t"
 position = [0.0, 0.0]
-scale = [0.0, 5.0]
-tint = "#ff0044"
 
 [[entity.component]]
-type = "Sprite"
-image = "assets/pixel.png"
-frameSize = [0.0, 0.0]
-first = 0
-frame = 0
-frames = 0
-rate = 0.0
-once = false
+type = "Panel"
+size = [0.0, 5.0]
+image = ""
+edge = 0
+color = "#ff0044"
+border = ""
+
+[[entity.component]]
+type = "Anchor"
+side = "left"
+offset = [1.0, 0.0]
 
 [[entity]]
 id = "9xdc94"
@@ -335,18 +337,19 @@ id = "y7zbpy"
 name = "Fill"
 parent = "h7sv88"
 position = [0.0, 0.0]
-scale = [0.0, 5.0]
-tint = "#b55088"
 
 [[entity.component]]
-type = "Sprite"
-image = "assets/pixel.png"
-frameSize = [0.0, 0.0]
-first = 0
-frame = 0
-frames = 0
-rate = 0.0
-once = false
+type = "Panel"
+size = [0.0, 5.0]
+image = ""
+edge = 0
+color = "#b55088"
+border = ""
+
+[[entity.component]]
+type = "Anchor"
+side = "left"
+offset = [1.0, 0.0]
 
 [[entity]]
 id = "4p4xy3"

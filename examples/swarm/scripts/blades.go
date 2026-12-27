@@ -41,7 +41,7 @@ func (b *Blades) Update(ctx script.Context, dt float64) {
 	if !ok || len(b.state.Blades) == 0 {
 		return
 	}
-	middle, now := hero.Position(), b.state.Now
+	now := b.state.Now
 	b.state.Angle = math.Mod(b.state.Angle+now.Speed*dt, 360)
 	for i, id := range b.state.Blades {
 		blade, ok := ctx.Entity(id)
@@ -53,8 +53,12 @@ func (b *Blades) Update(ctx script.Context, dt float64) {
 		off := script.Vec2{X: math.Cos(angle) * now.Radius, Y: math.Sin(angle) * now.Radius}
 		blade.SetPosition(off)
 		blade.SetRotation(degrees + 90) // it points away from the hero
+		at, ok := ctx.Convert(off, id, hero.ID())
+		if !ok {
+			continue
+		}
 		ctx.Announce(Strike{
-			At:     script.Vec2{X: middle.X + off.X, Y: middle.Y + off.Y},
+			At:     at,
 			Radius: b.Radius, Damage: now.Damage, Push: now.Push, Rest: b.Rest,
 		})
 	}

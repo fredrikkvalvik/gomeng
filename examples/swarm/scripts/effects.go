@@ -1,6 +1,10 @@
 package scripts
 
-import "github.com/fredrikkvalvik/gomeng/engine/script"
+import (
+	"math"
+
+	"github.com/fredrikkvalvik/gomeng/engine/script"
+)
 
 // open shows a window, which fades in.
 func open(ctx script.Context) {
@@ -26,16 +30,14 @@ func whiten(e script.Entity, white bool) {
 	}
 }
 
-// fill shows how full a bar is. Its child Fill is one pixel that is stretched
-// over a part of the width, and the bar's entity is in the middle.
+// fill shows how full a bar is, by the width of its child Fill, which is anchored
+// to the left.
 func fill(bar script.Entity, part, width float64) {
-	pixel, ok := bar.Child("Fill")
-	if !ok {
-		return
+	if inside, ok := bar.Child("Fill"); ok {
+		panel := inside.Panel()
+		panel.Size.X = math.Round(width * min(max(part, 0), 1))
+		inside.SetPanel(panel)
 	}
-	wide := float64(int(width*min(max(part, 0), 1) + 0.5))
-	pixel.SetScale(script.Vec2{X: wide, Y: pixel.Scale().Y})
-	pixel.SetPosition(script.Vec2{X: (wide - width) / 2, Y: pixel.Position().Y})
 }
 
 // write changes the text of what moves with an entity and has a name.
