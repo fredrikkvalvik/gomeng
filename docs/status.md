@@ -20,6 +20,27 @@ Milestone 6, genre features, had five parts with a plan each:
 
 **Wanted later in the scene panel:** zooming, handles for rotating and scaling, snapping to a grid, and an image picker. For tile maps: filling an area, and borders that choose their tiles.
 
+**Wanted later: data types and custom tools in the editor.** The owner's idea. It is not signed off, and needs its own plan, reviewed by a new agent, before any code. Most games have sets of things to design, such as cards, enemies, weapons and items. The owner wants to edit them in the editor, structured in one way, without building a tool for each game. A game goes only as far as it needs:
+
+1. **Data type.** The game defines a Go struct, such as `Enemy`. The editor lists all of them and makes a form, with undo and saving. Scripts ask for one by name, such as "ogre".
+2. **Preview, optional.** The game says which template shows the data. It renders that off screen, with the same code as when playing, and the editor shows the picture next to the form.
+3. **A tool of the game's own.** When the game attaches to the editor, it describes some UI and the logic behind it. The editor draws the UI, and the logic runs in the game, interpreted. Release builds leave all of this out.
+
+Levels 1 and 2 are planned together. Level 3 waits until a game needs it, but the first two must not block it.
+
+- The game describes UI and never uses FluidUI directly. The controls stay few: lists, numbers, text, pictures, buttons, preview.
+- Undo and saving belong to the editor. Tools ask for changes and do not write files.
+- The editor must still work when the game does not compile.
+
+What the code says about it, at plan 019:
+
+- *The form.* The fields of the inspector (`editor/ui/inspector.go`) can be reused for numbers, text, switches, vectors and lists of words. Structs inside structs and lists of structs are read-only there. The games need them: the levels of a weapon in `swarm`, and what is said in `quest`.
+- *Undo* knows only `scene.Edit` and one scene (`editor/session/history.go`), so data needs edits of its own.
+- *The preview.* `protocol.Picture` does not say what it is a picture of, and a game has one current scene. `gametest` already runs a game without a window, but in a process of its own.
+- *Files.* Only Go files are watched. Nothing reads or reloads data files, and scenes and saved games have no way to refer to one.
+- *Without a game,* the editor does not know the struct. It has only what is in the files.
+- *The need is real.* `defense`, `quest` and `swarm` keep about ten such tables in Go, most of them with a function of their own that looks one up by name.
+
 ## Milestones
 
 - [x] 1. Script spike
