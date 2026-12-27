@@ -2,6 +2,8 @@ package ui
 
 import (
 	"slices"
+	"strconv"
+	"strings"
 
 	"github.com/wailsapp/wails/v3/pkg/fluidui"
 
@@ -28,12 +30,12 @@ func entityPane(m *model) fluidui.Element {
 }
 
 func tree(m *model) fluidui.Element {
-	t := &entityTree{model: m, collapsed: map[string]bool{}}
+	t := m.tree
 	element := fluidui.NewTreeView(fluidui.TreeViewOptions{
 		RowHeight: rowHeight, TextSize: 12, Indent: 14,
 		ManualPress: true, // or the tree would keep the press that starts a drag
 		OnExpand: func(change fluidui.TreeExpansion) {
-			t.collapsed[change.ID] = !change.Expanded
+			t.unfolded[change.ID] = change.Expanded
 		},
 	}).ID(treeID).Into(&t.view).BindValue(m.selected).Grow(1)
 	element = bind(element, m.entities, fluidui.Target[[]session.Entity]{
@@ -42,8 +44,9 @@ func tree(m *model) fluidui.Element {
 	})
 	element = whenShown(element, func(ui *fluidui.UI, _ string) { t.handlePointer(ui) })
 	element = bind(element, m.selected, fluidui.Target[string]{
-		Name:  "drag",
-		Apply: func(*fluidui.UI, *fluidui.Widget, string) error { return nil }, // BindValue shows it
+		Name: "drag",
+		// BindValue shows it, but not if it is in a folded group.
+		Apply: func(_ *fluidui.UI, _ *fluidui.Widget, id string) error { return t.reveal(id) },
 		Read: func(_ *fluidui.UI, _ *fluidui.Widget, event fluidui.Event) (string, bool) {
 			t.handleDrag(event)
 			return "", false
@@ -61,21 +64,20 @@ func tree(m *model) fluidui.Element {
 // entityTree is the tree view and what the user does to it. It is for the UI
 // thread only.
 type entityTree struct {
-	model     *model
-	view      *fluidui.TreeView
-	entities  []session.Entity
-	collapsed map[string]bool
-	dragged   string // an ID
+	model    *model
+	view     *fluidui.TreeView
+	entities []session.Entity
+	unfolded map[string]bool // what the user has done, by ID; see isOpen
+	dragged  string          // an ID
 }
 
 func (t *entityTree) show(entities []session.Entity) error {
 	t.entities = entities
-	nodes := make([]fluidui.TreeNode, 0, len(entities))
+	nodes := treeNodes(entities)
 	var open []string
-	for _, e := range entities {
-		nodes = append(nodes, fluidui.TreeNode{ID: e.ID, Parent: e.Parent, Text: e.Name, Muted: e.Running})
-		if e.Parent != "" && !t.collapsed[e.Parent] {
-			open = append(open, e.Parent)
+	for _, n := range nodes {
+		if n.Parent != "" && t.isOpen(n.Parent) {
+			open = append(open, n.Parent)
 		}
 	}
 	if err := t.view.SetTree(nodes, open); err != nil {
@@ -88,6 +90,80 @@ func (t *entityTree) show(entities []session.Entity) error {
 	return nil
 }
 
+// Groups are nodes for running entities that are not in the edited scene. Their
+// IDs begin with one of these.
+const (
+	sceneGroup = "scene/" // and the name of the scene
+	madeGroup  = "made/"  // and the name of the entities, or nothing for all of them
+)
+
+// treeNodes returns the edited scene, then the other scenes that run, and then
+// what scripts have made, by name.
+func treeNodes(entities []session.Entity) []fluidui.TreeNode {
+	var edited, others, made []fluidui.TreeNode
+	groups := map[string]int{} // the index in others or made
+	group := func(nodes *[]fluidui.TreeNode, id, parent, text string) int {
+		i, ok := groups[id]
+		if !ok {
+			i = len(*nodes)
+			groups[id] = i
+			*nodes = append(*nodes, fluidui.TreeNode{ID: id, Parent: parent, Text: text, Muted: true})
+		}
+		return i
+	}
+	counts := map[string]int{}
+	for _, e := range entities {
+		node := fluidui.TreeNode{ID: e.ID, Parent: e.Parent, Text: e.Name, Muted: e.Running}
+		switch {
+		case !e.Running:
+			edited = append(edited, node)
+		case e.Made:
+			if e.Parent == "" {
+				node.Parent = madeGroup + e.Name
+				group(&made, madeGroup, "", "Made by scripts")
+				i := group(&made, node.Parent, madeGroup, e.Name)
+				counts[node.Parent]++
+				made[i].Detail = strconv.Itoa(counts[node.Parent])
+			}
+			made = append(made, node)
+		default:
+			if e.Parent == "" {
+				node.Parent = sceneGroup + e.Scene
+				group(&others, node.Parent, "", e.Scene)
+			}
+			others = append(others, node)
+		}
+	}
+	return slices.Concat(edited, others, made)
+}
+
+// isOpen says if what is under a node shows. Entities that scripts have made
+// can be many, so those are folded until the user unfolds them.
+func (t *entityTree) isOpen(id string) bool {
+	if unfolded, ok := t.unfolded[id]; ok {
+		return unfolded
+	}
+	return !strings.HasPrefix(id, madeGroup) || id == madeGroup
+}
+
+// reveal unfolds everything that an entity is under.
+func (t *entityTree) reveal(id string) error {
+	parents := map[string]string{}
+	for _, n := range treeNodes(t.entities) {
+		parents[n.ID] = n.Parent
+	}
+	folded := false
+	for parent := parents[id]; parent != ""; parent = parents[parent] {
+		if !t.isOpen(parent) {
+			t.unfolded[parent], folded = true, true
+		}
+	}
+	if !folded {
+		return nil
+	}
+	return t.show(t.entities)
+}
+
 func (t *entityTree) index(id string) int {
 	return slices.IndexFunc(t.entities, func(e session.Entity) bool { return e.ID == id })
 }
@@ -98,8 +174,11 @@ func (t *entityTree) canEdit(id string) bool {
 	return i >= 0 && !t.entities[i].Running
 }
 
-// choose selects an entity, or nothing if the ID is empty.
+// choose selects an entity, or nothing if the ID is empty or that of a group.
 func (t *entityTree) choose(id string) {
+	if t.index(id) < 0 {
+		id = ""
+	}
 	if t.view.Select(id) == nil {
 		t.model.selected.Set(id)
 	}
@@ -190,7 +269,7 @@ func (t *entityTree) place(drop fluidui.TreeDrop) (parent, before string, ok boo
 		return parent, drop.ID, true
 	case fluidui.TreeDropAfter:
 		// Right below an open parent is where its first child goes.
-		if first := t.next(-1, drop.ID); first != "" && !t.collapsed[drop.ID] {
+		if first := t.next(-1, drop.ID); first != "" && t.isOpen(drop.ID) {
 			return drop.ID, first, true
 		}
 		return parent, t.next(over, parent), true

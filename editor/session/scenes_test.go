@@ -71,9 +71,9 @@ func TestEntitiesThatOnlyTheGameHas(t *testing.T) {
 	s, p := running(t)
 	edited := len(s.viewer.view().Entities)
 	send := func(m protocol.Message) { require.NoError(t, p.conn.Send(m)) }
-	send(protocol.Others{Entities: []protocol.EntityName{{ID: "made", Name: "Enemy"}}})
+	send(protocol.Others{Entities: []protocol.EntityName{{ID: "made", Name: "Enemy", Scene: "scenes/main.toml", Made: true}}})
 	view := s.waitFor(t, "the enemy", func(v View) bool { return len(v.Entities) > edited })
-	assert.Equal(t, Entity{ID: "made", Name: "Enemy", Running: true}, view.Entities[edited])
+	assert.Equal(t, Entity{ID: "made", Name: "Enemy", Running: true, Scene: "main.toml", Made: true}, view.Entities[edited])
 	assert.False(t, view.Unsaved)
 
 	s.Select("made")

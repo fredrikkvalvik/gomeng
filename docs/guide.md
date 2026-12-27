@@ -2,7 +2,7 @@
 
 Gomeng is a small engine for making 2D games in Go, with a visual editor. You write a game's behaviour as short Go scripts, place things in a scene, and watch the game change as you edit it.
 
-It is a hobby project at an early stage. Today it can show images, move them with scripts and edit them while the game runs. Input, sound and text are still to come.
+It is a hobby project at an early stage. Today it can show images, bring them to life with scripts, go from scene to scene, and change while it runs. Input, sound and text are still to come.
 
 This guide explains the ideas first, then walks you through adding something to a game, and ends with how it works inside. You need to know a little Go.
 
@@ -39,7 +39,7 @@ An entity can have a **parent**. It then moves, turns and scales along with the 
 
 ## What a game looks like
 
-The example game in `examples/mover` has four parts:
+The example game in `examples/mover` has these parts:
 
 | File or folder | What is in it |
 |---|---|
@@ -47,6 +47,8 @@ The example game in `examples/mover` has four parts:
 | `scenes/` | The scenes |
 | `scripts/` | The scripts, one per file |
 | `assets/` | Images, as PNG files |
+
+A game can also have a `templates/` folder. The chapter [Scripts that work together](#scripts-that-work-together) shows what it is for.
 
 This is its whole scene, `scenes/main.toml`:
 
@@ -157,12 +159,119 @@ Most games have more than one scene: a menu, a map, a level. The button above th
 
 Every scene is a file in the `scenes` folder. Players start in the one that `main.go` names.
 
+## Scripts that work together
+
+So far, every script minds its own entity. The second example, `examples/waves`, is a small game: enemies walk across the screen, a tower shoots at them, and each one it beats gives a gold coin. Open it and press **Play**:
+
+```sh
+mise run editor:waves
+```
+
+While it plays, entities that scripts make show up at the end of the list, under **Made by scripts**. They are grouped by name, with a count. Unfold a group and select one to see its values, which can only be read. **Stop** removes all of them.
+
+### Making and removing entities
+
+The enemies are copies of a **template**: an entity stored in a file of its own, with everything it needs. The button above the list has the templates below the scenes. Choose `templates/enemy.toml` to see this one: a red circle with the script `Enemy`.
+
+A script makes a copy with `Spawn`, and says where it goes. This is from the script that makes the wave, in `spawner.go`:
+
+```go
+ctx.Spawn(s.Template, ctx.Position())
+```
+
+`Destroy` removes an entity, here the one that the script is on:
+
+```go
+ctx.Destroy(ctx.ID())
+```
+
+Every entity has an **ID**, a short text that never changes. `Spawn` returns the ID of the copy. With an ID, `ctx.Entity` gives you the entity itself, so that you can read or change its position. `ctx.Find` looks for one by its name. Both also say if they found anything, because an enemy can be gone from one moment to the next:
+
+```go
+target, ok := ctx.Entity(s.Target)
+if !ok {
+	ctx.Destroy(ctx.ID()) // another shot was faster
+	return
+}
+```
+
+Entities appear and disappear at the end of an update, when all scripts have had their turn.
+
+### Sending messages
+
+A shot that reaches an enemy has to hurt it. It does that with a **message**, which can be any Go type of your own. All messages of this game are in `messages.go`:
+
+```go
+// Damage hurts the entity it is sent to.
+type Damage struct{ Amount int }
+
+// EnemyDied is announced by an enemy that has no health left.
+type EnemyDied struct{ Reward int }
+```
+
+There are two ways to pass one on. `Send` gives it to one entity:
+
+```go
+ctx.Send(s.Target, Damage{Amount: s.Damage})
+```
+
+`Announce` gives it to every script that wants to know:
+
+```go
+ctx.Announce(EnemyDied{Reward: e.Reward})
+```
+
+A script that wants messages has a method for each type, and lists those methods in `Handlers`. This is how an enemy takes damage:
+
+```go
+func (e *Enemy) Handlers() []script.Handler {
+	return []script.Handler{script.On(e.TakeDamage)}
+}
+
+func (e *Enemy) TakeDamage(ctx script.Context, damage Damage) {
+	// …
+}
+```
+
+The type of the last argument, `Damage`, decides which messages the method gets. The shot does not know what an enemy is, so it could hurt anything that takes `Damage`.
+
+Messages arrive in the same update, after all scripts have run their `Update`. If no script handles a message, the log says so.
+
+### Going to another scene
+
+When the whole wave is beaten, the spawner goes to the scene `won`:
+
+```go
+ctx.SwitchScene(s.Next)
+```
+
+A scene always starts from the beginning. That raises a question: where does the gold stay?
+
+It is in the **global scene**, which is always there while the others come and go. `main.go` names it:
+
+```go
+Scene:  "scenes/main.toml",
+Global: "scenes/global.toml",
+```
+
+The global scene of this game has one entity, with the script `Bank`. It listens for `EnemyDied`, adds the reward to the gold, and announces `GoldChanged`. The script that shows the coins listens for that. No other script can change the gold, so if the number is ever wrong, there is only one file to look in.
+
+### Try it: a boss
+
+1. Click the button above the list, choose **New Template…**, and call it `boss`. The template opens with one entity. Set its `Name` to `Enemy`: the tower shoots at whatever has that name.
+2. Set its `Position` to 320 and 240, so that you can see it, and its `Scale` to 2 and 2. A copy goes where the script puts it, so the position is only for you.
+3. Add a **Sprite** with the image `assets/enemy.png`.
+4. Add the script **Enemy**. Set its `Health` to 10 and its `Reward` to 5.
+5. Press Cmd+S, and go back to `main.toml`.
+6. Select **Spawner** in the list. Set its `Template` to `boss` and its `Count` to 1.
+7. Press **Play**. One large enemy appears, and gives five coins.
+
 ## Working in the editor
 
 **Projects**
 
 - **File > Open Project…** (Cmd+O) opens a game: choose the folder that has its `main.go`. **File > Open Recent** has the last ones.
-- `mise run editor` opens the example. To open the last project instead, run `go run .` in the `editor` folder.
+- `mise run editor` opens the first example, and `mise run editor:waves` the second. To open the last project instead, run `go run .` in the `editor` folder.
 
 Shortcuts are written for a Mac. On other systems, use Ctrl where it says Cmd.
 
@@ -173,6 +282,7 @@ Shortcuts are written for a Mac. On other systems, use Ctrl where it says Cmd.
 - Drag an entity onto another to make that its parent, or between two others to move it there. It stays where it is on the screen.
 - Entities further down the list are drawn on top of those above.
 - Deleting, duplicating and moving an entity include its children.
+- Dimmed entities are not in the scene you are editing. They are grouped by the scene they belong to, or under **Made by scripts**. You can look at their values, but not change them.
 
 **The scene**
 
@@ -189,7 +299,8 @@ Moving an entity moves its children too.
 
 - **Play** opens the game in its own window, where the mouse and keyboard are the game's. **Pause** and **Stop** hide that window again, and so does closing it, which pauses.
 - The editor keeps showing the game while it plays, and you can still select entities there and change their values. To drag them, pause first: while the game plays, the scripts decide where things are.
-- **Stop** puts the scene back the way you edited it. Whatever the scripts did is gone.
+- **Stop** puts the scene back the way you edited it. Whatever the scripts did is gone, and the global scene starts over too.
+- If the game goes to another scene, the line at the bottom says which. The list keeps showing the scene you are editing, and **Stop** takes the game back to it.
 
 **Components**
 
@@ -241,8 +352,9 @@ If a script crashes, only that script stops. Fix it and save, and it starts work
 
 | Command | What it does |
 |---|---|
-| `mise run dev` | Runs the example by itself. Scripts still update when you save them. |
+| `mise run dev` | Runs the first example by itself. Scripts still update when you save them. |
 | `mise run release` | Runs it the way players would get it, with the scripts built in. |
+| `mise run waves` | Runs the second example by itself |
 
 ## How it works inside
 

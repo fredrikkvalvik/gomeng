@@ -17,6 +17,16 @@ description = "Open the editor on the mover example"
 dir = "editor"
 run = "go run . ../examples/mover"
 
+[tasks.waves]
+description = "Run the waves example; scripts reload when saved"
+dir = "examples/waves"
+run = "go run -tags dev ."
+
+[tasks."editor:waves"]
+description = "Open the editor on the waves example"
+dir = "editor"
+run = "go run . ../examples/waves"
+
 [tasks.lint]
 description = "Check formatting and run go vet in both modes"
 run = [

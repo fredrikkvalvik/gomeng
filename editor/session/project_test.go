@@ -18,14 +18,14 @@ import (
 	"github.com/fredrikkvalvik/gomeng/protocol"
 )
 
-// copyMover makes a copy of the example that is a module of its own, as real
+// copyExample makes a copy of an example that is a module of its own, as real
 // games are. It returns its directory and what changes a file in it.
-func copyMover(t *testing.T) (dir string, edit func(file, old, new string)) {
+func copyExample(t *testing.T, name string) (dir string, edit func(file, old, new string)) {
 	t.Helper()
 	root, err := filepath.Abs("../..")
 	require.NoError(t, err)
 	dir = t.TempDir()
-	require.NoError(t, os.CopyFS(dir, os.DirFS(filepath.Join(root, "examples", "mover"))))
+	require.NoError(t, os.CopyFS(dir, os.DirFS(filepath.Join(root, "examples", name))))
 	edit = func(file, old, new string) {
 		t.Helper()
 		path := filepath.Join(dir, file)
@@ -34,11 +34,11 @@ func copyMover(t *testing.T) (dir string, edit func(file, old, new string)) {
 		require.Contains(t, string(text), old)
 		require.NoError(t, os.WriteFile(path, []byte(strings.Replace(string(text), old, new, 1)), 0o644))
 	}
-	edit("main.go", "github.com/fredrikkvalvik/gomeng/examples/mover/scripts", "mover/scripts")
+	edit("main.go", "github.com/fredrikkvalvik/gomeng/examples/"+name+"/scripts", name+"/scripts")
 	sums, err := os.ReadFile(filepath.Join(root, "go.sum"))
 	require.NoError(t, err)
 	require.NoError(t, os.WriteFile(filepath.Join(dir, "go.sum"), sums, 0o644))
-	module := "module mover\n\ngo 1.27\n\nrequire github.com/fredrikkvalvik/gomeng v0.0.0\n\nreplace github.com/fredrikkvalvik/gomeng => " + root + "\n"
+	module := "module " + name + "\n\ngo 1.27\n\nrequire github.com/fredrikkvalvik/gomeng v0.0.0\n\nreplace github.com/fredrikkvalvik/gomeng => " + root + "\n"
 	require.NoError(t, os.WriteFile(filepath.Join(dir, "go.mod"), []byte(module), 0o644))
 	tidy := exec.Command("go", "mod", "tidy")
 	tidy.Dir = dir
@@ -53,7 +53,7 @@ func TestTheRealGame(t *testing.T) {
 		t.Skip("slow")
 	}
 	t.Setenv(protocol.WindowlessEnv, "1")
-	dir, edit := copyMover(t)
+	dir, edit := copyExample(t, "mover")
 	v := &viewer{}
 	session := Start(dir, v.output())
 	defer session.Close()
@@ -160,6 +160,72 @@ func TestTheRealGame(t *testing.T) {
 	assert.Equal(t, id, saved.Entity(added).Parent().ID())
 	assert.Len(t, saved.Entity(added).Components, 2)
 	assert.Zero(t, saved.Entity(added).Transform.Position, "movement by scripts must not be saved")
+}
+
+// This does what the guide's exercise says: a boss from a new template.
+func TestARealBoss(t *testing.T) {
+	if testing.Short() {
+		t.Skip("slow")
+	}
+	t.Setenv(protocol.WindowlessEnv, "1")
+	dir, _ := copyExample(t, "waves")
+	v := &viewer{}
+	session := Start(dir, v.output())
+	defer session.Close()
+	wait := func(what string, done func(View) bool) View {
+		t.Helper()
+		return v.waitAtMost(t, 30*time.Second, what, done)
+	}
+	view := wait("running", func(v View) bool { return v.Phase == Running || v.Phase == Stopped })
+	require.Empty(t, view.Problem)
+	find := func(v View, name string) string {
+		for _, e := range v.Entities {
+			if e.Name == name {
+				return e.ID
+			}
+		}
+		return ""
+	}
+	text := func(s string) api.Value { return api.Value{Kind: api.KindString, String: s} }
+	whole := func(n int64) api.Value { return api.Value{Kind: api.KindInt, Int: n} }
+
+	require.NoError(t, session.NewTemplate("boss"))
+	boss := find(v.view(), "boss")
+	for _, edit := range []scene.Edit{
+		scene.Rename{Entity: boss, Name: "Enemy"}, // the tower looks for that name
+		scene.AddComponent{Entity: boss, Index: 0, Component: scene.ComponentData{Type: "Sprite", Fields: []api.Field{{Name: "Image", Value: text("assets/enemy.png")}}}},
+		scene.AddComponent{Entity: boss, Index: 1, Component: scene.ComponentData{Type: "Script", Fields: []api.Field{{Name: "Name", Value: text("Enemy")}}}},
+		scene.SetField{Entity: boss, Component: 1, Field: "Health", Value: whole(2)},
+		scene.SetField{Entity: boss, Component: 1, Field: "Reward", Value: whole(5)},
+	} {
+		require.NoError(t, session.Edit(edit))
+	}
+	require.NoError(t, session.Save(false))
+	require.NoError(t, session.OpenScene("main.toml"))
+	spawner := find(v.view(), "Spawner")
+	require.NoError(t, session.Edit(scene.SetField{Entity: spawner, Component: 0, Field: "Template", Value: text("boss")}))
+	require.NoError(t, session.Edit(scene.SetField{Entity: spawner, Component: 0, Field: "Count", Value: whole(1)}))
+	edited := v.view().Entities[:3]
+
+	session.SetPlaying(true)
+	view = wait("the boss", func(v View) bool { return find(v, "Enemy") != "" })
+	session.Select(find(view, "Enemy"))
+	wait("its values", func(v View) bool { return v.Selected != nil })
+	wait("the star", func(v View) bool { return v.Elsewhere == "won.toml" })
+	view = wait("the coins", func(v View) bool {
+		coins := 0
+		for _, e := range v.Entities {
+			if e.Name == "Coin" && e.Made && e.Scene == "won.toml" {
+				coins++
+			}
+		}
+		return coins == 5
+	})
+	assert.Equal(t, edited, view.Entities[:3], "the edited scene stays in view")
+	session.Stop()
+	view = wait("stopped", func(v View) bool { return v.Elsewhere == "" && len(v.Entities) == 4 })
+	assert.Equal(t, "Bank", view.Entities[3].Name)
+	assert.Empty(t, view.Problem)
 }
 
 // moverIndex finds the script among the selected entity's components.

@@ -1,0 +1,33 @@
+format = 1
+
+[[entity]]
+id = "twr4m8"
+name = "Tower"
+position = [320.0, 260.0]
+
+[[entity.component]]
+type = "Sprite"
+image = "assets/tower.png"
+
+[[entity.component]]
+type = "Script"
+name = "Tower"
+
+[[entity]]
+id = "spw9c3"
+name = "Spawner"
+position = [-20.0, 120.0]
+
+[[entity.component]]
+type = "Script"
+name = "Spawner"
+fields = { Count = 5, Pause = 1.0 }
+
+[[entity]]
+id = "prs5k6"
+name = "Purse"
+position = [92.0, 450.0]
+
+[[entity.component]]
+type = "Script"
+name = "Purse"

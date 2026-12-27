@@ -96,6 +96,7 @@ type model struct {
 	onlyProblems *fluidui.Property[bool]
 
 	panel *scenePanel
+	tree  *entityTree
 
 	// The text field with the focus, for the UI thread only.
 	active      *field
@@ -146,6 +147,7 @@ func newModel() *model {
 		fields:       map[string]*field{},
 	}
 	m.panel = newScenePanel(m)
+	m.tree = &entityTree{model: m, unfolded: map[string]bool{}}
 	m.problem = fluidui.Computed2(m.mistake, m.trouble, func(mistake, trouble string) string {
 		return strings.TrimSpace(mistake + "\n" + trouble)
 	})

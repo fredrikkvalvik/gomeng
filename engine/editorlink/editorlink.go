@@ -45,6 +45,13 @@ type Picture struct {
 	Read  func(pixels []byte) // gets the pixels, as RGBA
 }
 
+// Other is a running entity that the editor does not know.
+type Other struct {
+	Entity *scene.Entity
+	Scene  string // the file of the scene it is in
+	Made   bool   // by a script, so it is not in that file
+}
+
 // Game is what the link needs from the game.
 type Game interface {
 	// ScenePath is where the scene file is that the game starts with.
@@ -55,7 +62,7 @@ type Game interface {
 	// scripts have made, and those of other scenes. If the game has gone to
 	// another scene than the one that is being edited, file is where that is
 	// from.
-	Running() (file string, others []*scene.Entity)
+	Running() (file string, others []Other)
 	// Load replaces everything that runs. If it fails, all of it stays.
 	Load(state scene.GameState) error
 	// Save returns everything as it is now.

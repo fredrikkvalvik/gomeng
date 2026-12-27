@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/editorlink"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 	"github.com/fredrikkvalvik/gomeng/engine/testdata/world/scripts"
 )
@@ -63,6 +64,13 @@ func namesOf(entities []*scene.Entity) (names []string) {
 	return names
 }
 
+func namesOfOthers(others []editorlink.Other) (names []string) {
+	for _, o := range others {
+		names = append(names, o.Entity.Name)
+	}
+	return names
+}
+
 func logged(t *testing.T) *bytes.Buffer {
 	var logs bytes.Buffer
 	old := slog.Default()
@@ -81,7 +89,9 @@ func TestSpawn(t *testing.T) {
 	assert.Equal(t, text("First"), field(t, g, enemy, "Heard"), "it starts, and then gets the message")
 	assert.EqualValues(t, 4, births(t, g))
 	_, others := g.Running()
-	assert.Equal(t, []string{"Counter", "Enemy", "Hat"}, namesOf(others))
+	assert.Equal(t, []string{"Counter", "Enemy", "Hat"}, namesOfOthers(others))
+	assert.Equal(t, editorlink.Other{Entity: named(g, "Counter"), Scene: "scenes/global.toml"}, others[0])
+	assert.Equal(t, editorlink.Other{Entity: enemy, Scene: "scenes/main.toml", Made: true}, others[1])
 
 	g.step(1)
 	assert.Equal(t, 11.0, enemy.Transform.Position.X)
@@ -124,7 +134,7 @@ func TestSwitchScene(t *testing.T) {
 	assert.Nil(t, named(g, "First"))
 	file, others := g.Running()
 	assert.Equal(t, "scenes/other.toml", file)
-	assert.Equal(t, []string{"Counter", "Other"}, namesOf(others))
+	assert.Equal(t, []string{"Counter", "Other"}, namesOfOthers(others))
 	assert.EqualValues(t, 3, births(t, g))
 	g.step(1)
 	assert.EqualValues(t, 4, births(t, g), "the global scene goes on")
@@ -136,7 +146,7 @@ func TestSwitchScene(t *testing.T) {
 	require.NoError(t, g.Load(fromFile(t, "scenes/main.toml")))
 	file, others = g.Running()
 	assert.Empty(t, file)
-	assert.Equal(t, []string{"Counter"}, namesOf(others))
+	assert.Equal(t, []string{"Counter"}, namesOfOthers(others))
 	assert.Zero(t, births(t, g), "the global scene starts over too")
 }
 
@@ -161,7 +171,7 @@ func TestStateContinues(t *testing.T) {
 	assert.Equal(t, 11.0, enemy.Transform.Position.X)
 	assert.EqualValues(t, 4, births(t, g))
 	_, others := g.Running()
-	assert.Equal(t, []string{"Counter", "Enemy", "Hat"}, namesOf(others))
+	assert.Equal(t, []string{"Counter", "Enemy", "Hat"}, namesOfOthers(others))
 	g.step(1)
 	assert.Equal(t, 12.0, enemy.Transform.Position.X)
 	assert.EqualValues(t, 4, births(t, g), "nothing starts again")

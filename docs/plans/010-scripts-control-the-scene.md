@@ -55,7 +55,7 @@ Templates are files of their own, and part 1 comes first. The owner signed off w
 
 ## Outcome
 
-In progress.
+Built 2026-12-27. Waits for the owner's test.
 
 **Measured first, 2026-12-27, on an M1 Max.** `Manager.Update` with the `Mover` script on every entity, without drawing. An update has 16.7 ms.
 
@@ -70,3 +70,7 @@ Making or removing a script takes a few microseconds, so there is no pooling.
 **Message trial, 2026-12-27.** A tower, two enemies, a bank and a label talked with Go types as messages, with the same result in both modes. The messages stay inside `script.Host`, so they never cross between interpreted and compiled code. 500 announcements at once among 505 scripts took 28 ms interpreted, because each looked at every script.
 
 **Decided, 2026-12-27.** The owner preferred the way Laravel for Go does events: a method per message, wrapped in `script.On`, and chosen by its argument's type. It takes 0.3 ms for the same 500 announcements. It also needed generics in interpreted code, which turned out to work, so the rule against them is gone.
+
+**Added while building.** The owner saw the list of entities fill up with coins, so what scripts make is grouped by name, with a count, and entities of other scenes by scene.
+
+**Checked.** The example `waves` plays to the end in both modes, and a test does the guide's boss exercise with the real game. In the real window, with simulated input: playing, selecting running entities in the list and the scene, switching scenes, a change to `main.go` while in another scene, and Stop.

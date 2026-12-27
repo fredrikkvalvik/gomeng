@@ -1,0 +1,14 @@
+format = 1
+
+[[entity]]
+id = "nmy3x5"
+name = "Enemy"
+position = [320.0, 240.0]
+
+[[entity.component]]
+type = "Sprite"
+image = "assets/enemy.png"
+
+[[entity.component]]
+type = "Script"
+name = "Enemy"

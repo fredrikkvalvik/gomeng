@@ -9,6 +9,7 @@ import (
 	"github.com/hajimehoshi/ebiten/v2"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/editorlink"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 )
 
@@ -31,12 +32,12 @@ func (g *game) edited() *world {
 // Running returns the entities that the editor does not know: those that
 // scripts have made, and those of other scenes. If the game has gone to another
 // scene than the one that is being edited, file is where that is from.
-func (g *game) Running() (file string, others []*scene.Entity) {
+func (g *game) Running() (file string, others []editorlink.Other) {
 	edited := g.edited()
 	for _, w := range g.worlds() {
 		for _, e := range w.scene.Entities() {
-			if w != edited || w.made[e.ID()] {
-				others = append(others, e)
+			if made := w.made[e.ID()]; made || w != edited {
+				others = append(others, editorlink.Other{Entity: e, Scene: w.file, Made: made})
 			}
 		}
 	}

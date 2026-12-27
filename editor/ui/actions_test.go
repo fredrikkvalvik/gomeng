@@ -157,7 +157,7 @@ func TestWhereADropLands(t *testing.T) {
 		"nowhere":               {"a", "", fluidui.TreeDropAfter, false, place{}},
 	} {
 		t.Run(name, func(t *testing.T) {
-			tree := &entityTree{entities: entities, dragged: test.dragged, collapsed: map[string]bool{"a": test.closed}}
+			tree := &entityTree{entities: entities, dragged: test.dragged, unfolded: map[string]bool{"a": !test.closed}}
 			var got place
 			got.parent, got.before, got.ok = tree.place(fluidui.TreeDrop{ID: test.over, Position: test.at})
 			assert.Equal(t, test.want, got)

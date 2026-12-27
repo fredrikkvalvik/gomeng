@@ -1,0 +1,14 @@
+format = 1
+
+[[entity]]
+id = "sht6b9"
+name = "Shot"
+position = [320.0, 240.0]
+
+[[entity.component]]
+type = "Sprite"
+image = "assets/shot.png"
+
+[[entity.component]]
+type = "Script"
+name = "Shot"

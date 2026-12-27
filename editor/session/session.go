@@ -56,6 +56,8 @@ type Entity struct {
 	// Running means that it is not in the scene being edited: a script has made
 	// it, or it is in another scene that runs. It cannot be edited.
 	Running bool
+	Scene   string // for a running one, the name of the scene it is in
+	Made    bool   // a script has made it
 }
 
 // Session edits one game. It runs it, and replaces the running game when its
@@ -534,7 +536,7 @@ func (s *Session) view() View {
 		v.Entities = append(v.Entities, line)
 	}
 	for _, e := range s.others.Entities {
-		v.Entities = append(v.Entities, Entity{ID: e.ID, Parent: e.Parent, Name: e.Name, Running: true})
+		v.Entities = append(v.Entities, Entity{ID: e.ID, Parent: e.Parent, Name: e.Name, Running: true, Scene: s.nameOf(s.pathOf(e.Scene)), Made: e.Made})
 	}
 	v.SceneFile = s.nameOf(s.file.path)
 	if s.others.Scene != "" {

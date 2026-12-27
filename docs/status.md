@@ -1,10 +1,10 @@
 # Status
 
-**Now:** visual editing is done. See [plan 009](plans/009-visual-editing.md).
+**Now:** scripts can create and remove entities, send messages and switch scenes. [Plan 010](plans/010-scripts-control-the-scene.md) is built and waits for the owner's test.
 
 **Next:** milestone 6, genre features, in five parts with a plan each:
 
-1. Scripts control the scene: create and remove entities, talk to each other, switch scenes. Started, see [plan 010](plans/010-scripts-control-the-scene.md).
+1. Scripts control the scene: create and remove entities, talk to each other, switch scenes. Built, see [plan 010](plans/010-scripts-control-the-scene.md).
 2. See and touch: text, a camera, draw order, and clicking, hovering and dragging in the game.
 3. In-game UI: buttons, panels and menus.
 4. Time and sound: timers, tweens, game speed and pause, sound effects and music.
@@ -25,6 +25,11 @@
 
 ## Known problems and limits
 
+- An entity made by a script has no parent. Coins, for example, do not move with the purse that shows them.
+- The global scene is always drawn below the current one. Draw order comes in part 2 of milestone 6.
+- While the global scene is open in the editor, it runs alone.
+- `Find` and `Entity` look through all entities, so scripts should not call them hundreds of times in one update.
+- Nothing stops a template from getting a second entity at the top. Then `Spawn` fails, and the log says why.
 - An endless loop in a script hangs a release build. Only the interpreter can stop one.
 - New defaults for exported fields do not show after a reload, because live values are kept.
 - Yaegi v2.0.1 loses changes made in place to a slice inside a compiled struct (`sort.Slice(v.Fields, ...)` on an `api.Value`). Scripts' own types are fine. Keep slices out of the structs scripts get from `engine/api`, or check this first.

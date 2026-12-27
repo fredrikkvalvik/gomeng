@@ -182,12 +182,12 @@ func (e *editor) sendOthers() error {
 		return nil
 	}
 	e.compared = time.Now()
-	file, entities := e.game.Running()
+	file, running := e.game.Running()
 	others := protocol.Others{Scene: file}
-	for _, entity := range entities {
-		name := protocol.EntityName{ID: entity.ID(), Name: entity.Name}
-		if entity.Parent() != nil {
-			name.Parent = entity.Parent().ID()
+	for _, other := range running {
+		name := protocol.EntityName{ID: other.Entity.ID(), Name: other.Entity.Name, Scene: other.Scene, Made: other.Made}
+		if parent := other.Entity.Parent(); parent != nil {
+			name.Parent = parent.ID()
 		}
 		others.Entities = append(others.Entities, name)
 	}

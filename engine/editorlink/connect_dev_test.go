@@ -22,7 +22,7 @@ type fakeGame struct {
 	scene   *scene.Scene
 	loaded  []scene.GameState
 	file    string
-	others  []*scene.Entity
+	others  []Other
 	loadErr error
 	problem string
 	names   []string
@@ -32,7 +32,7 @@ func (g *fakeGame) ScenePath() string { return "scenes/main.toml" }
 
 func (g *fakeGame) Entity(id string) *scene.Entity { return g.scene.Entity(id) }
 
-func (g *fakeGame) Running() (string, []*scene.Entity) { return g.file, g.others }
+func (g *fakeGame) Running() (string, []Other) { return g.file, g.others }
 
 func (g *fakeGame) Load(state scene.GameState) error {
 	g.loaded = append(g.loaded, state)
@@ -214,10 +214,11 @@ func TestOthers(t *testing.T) {
 	game, link, _, received, _ := connect(t)
 	parent, child := game.scene.Add("Enemy"), game.scene.Add("Hat")
 	require.NoError(t, child.SetParent(parent))
-	game.file, game.others = "scenes/battle.toml", []*scene.Entity{parent, child}
+	game.file, game.others = "scenes/battle.toml", []Other{{parent, "scenes/battle.toml", true}, {child, "scenes/battle.toml", true}}
 	updateUntil(t, link, func() bool { return len(received) > 0 })
 	assert.Equal(t, protocol.Others{Scene: "scenes/battle.toml", Entities: []protocol.EntityName{
-		{ID: parent.ID(), Name: "Enemy"}, {ID: child.ID(), Name: "Hat", Parent: parent.ID()},
+		{ID: parent.ID(), Name: "Enemy", Scene: "scenes/battle.toml", Made: true},
+		{ID: child.ID(), Name: "Hat", Parent: parent.ID(), Scene: "scenes/battle.toml", Made: true},
 	}}, <-received)
 }
 

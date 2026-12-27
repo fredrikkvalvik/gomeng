@@ -389,3 +389,33 @@ func TestEntitiesThatOnlyTheGameHasAreReadOnly(t *testing.T) {
 	assert.True(t, s.m.hasEntity.Get())
 	assert.Contains(t, s.m.rows.Get(), row{kind: addRow, label: "Add component", key: "a/add"})
 }
+
+func TestRunningEntitiesAreGrouped(t *testing.T) {
+	s := newScreen(t)
+	made := func(id, name, parent string) session.Entity {
+		return session.Entity{ID: id, Name: name, Parent: parent, Running: true, Scene: "main.toml", Made: true}
+	}
+	entities := []session.Entity{
+		{ID: "a", Name: "Tower"}, {ID: "b", Name: "Bank", Running: true, Scene: "global.toml"},
+		made("c1", "Coin", ""), made("e1", "Enemy", ""), made("h1", "Hat", "e1"), made("c2", "Coin", ""),
+	}
+	var lines []string
+	for _, n := range treeNodes(entities) {
+		lines = append(lines, strings.TrimSpace(n.Parent+" > "+n.Text+" "+n.Detail))
+	}
+	assert.Equal(t, []string{
+		"> Tower", "> global.toml", "scene/global.toml > Bank",
+		"> Made by scripts", "made/ > Coin 2", "made/Coin > Coin", "made/ > Enemy 1", "made/Enemy > Enemy", "e1 > Hat", "made/Coin > Coin",
+	}, lines)
+
+	// Selecting one, for example with a click in the scene, unfolds its group.
+	open := func() []string { return s.m.tree.view.State().Expanded }
+	s.show(session.View{Phase: session.Running, SceneFile: "main.toml", Entities: entities})
+	assert.ElementsMatch(t, []string{"scene/global.toml", "made/", "e1"}, open())
+	s.m.selected.Set("c2")
+	s.frame()
+	assert.ElementsMatch(t, []string{"scene/global.toml", "made/", "made/Coin", "e1"}, open())
+	assert.Equal(t, "c2", s.m.tree.view.State().Selected)
+	s.show(session.View{Phase: session.Running, SceneFile: "main.toml", Entities: append(entities, made("c3", "Coin", ""))})
+	assert.Contains(t, open(), "made/Coin", "it stays that way")
+}

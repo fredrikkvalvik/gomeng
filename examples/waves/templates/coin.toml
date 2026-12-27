@@ -1,0 +1,10 @@
+format = 1
+
+[[entity]]
+id = "cnn4d2"
+name = "Coin"
+position = [320.0, 240.0]
+
+[[entity.component]]
+type = "Sprite"
+image = "assets/coin.png"
