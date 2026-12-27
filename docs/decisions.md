@@ -78,6 +78,8 @@ Choices made after [the brief](brief.md). Where they differ, this file wins.
 | Making things faster waits until a game needs it. | Owner's choice, after the proof games: 300 enemies take a fifth of the time there is. What is slow is listed in [the findings](plans/015-findings/README.md). |
 | Systems in the engine are optional. A game that needs something else leaves one out and writes its own in scripts, with what the engine's own could use too. | Owner's principle. No system fits every game, and a game must never have to work against the engine. |
 | Game logic has its own units, apart from the pixels of images and of the screen. Not built yet. | Owner's choice. Redrawing the art at another size must not change how a game plays. |
+| Optional help is a Go package in `packages/`, which the engine never imports. | Owner's idea. A game can ignore it, or copy and change it. |
+| `collision` and a later `physics` are two packages. | The games wanted to know what touches what, and had their own rules for the rest. |
 | A key press is a message, and a held key is a question. | Messages arrive once at any speed and in a pause, as those of the mouse do. |
 | `docs/guide.md` explains the project to outsiders; the other docs are for whoever works on it. | Owner's choice. The two readers need different things, so each has its own text. |
 | FluidUI is used as it is, without patches. | Owner's choice. What it cannot do is listed in `status.md`. |
