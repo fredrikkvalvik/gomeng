@@ -449,11 +449,16 @@ func TestRunningEntitiesAreGrouped(t *testing.T) {
 	// Selecting one, for example with a click in the scene, unfolds its group.
 	open := func() []string { return s.m.tree.view.State().Expanded }
 	s.show(session.View{Phase: session.Running, SceneFile: "main.toml", Entities: entities})
-	assert.ElementsMatch(t, []string{"scene/global.toml", "made/", "e1"}, open())
+	assert.Empty(t, open(), "everything starts folded")
 	s.m.selected.Set("c2")
 	s.frame()
-	assert.ElementsMatch(t, []string{"scene/global.toml", "made/", "made/Coin", "e1"}, open())
+	assert.ElementsMatch(t, []string{"made/", "made/Coin"}, open())
 	assert.Equal(t, "c2", s.m.tree.view.State().Selected)
 	s.show(session.View{Phase: session.Running, SceneFile: "main.toml", Entities: append(entities, made("c3", "Coin", ""))})
 	assert.Contains(t, open(), "made/Coin", "it stays that way")
+
+	s.press("fold")
+	assert.Empty(t, open())
+	s.press("fold")
+	assert.ElementsMatch(t, []string{"scene/global.toml", "made/", "made/Coin", "made/Enemy", "e1"}, open())
 }

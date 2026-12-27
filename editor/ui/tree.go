@@ -3,7 +3,6 @@ package ui
 import (
 	"slices"
 	"strconv"
-	"strings"
 
 	"github.com/wailsapp/wails/v3/pkg/fluidui"
 
@@ -23,6 +22,8 @@ func entityPane(m *model) fluidui.Element {
 			iconButton("add", "plus", "Add entity", m.addEntity).BindEnabled(m.hasScene),
 			iconButton("duplicate", "copy", "Duplicate", m.duplicate).BindEnabled(m.hasEntity),
 			iconButton("delete", "trash", "Delete", m.remove).BindEnabled(m.hasEntity),
+			fluidui.FlexRow().Grow(1), // the last one goes to the right
+			iconButton("fold", "chevrons-up-down", "Open or close all", m.tree.foldAll),
 		).Gap(space).Padding(space).NoShrink(),
 		line(),
 		tree(m),
@@ -68,7 +69,7 @@ type entityTree struct {
 	model    *model
 	view     *fluidui.TreeView
 	entities []session.Entity
-	unfolded map[string]bool // what the user has done, by ID; see isOpen
+	unfolded map[string]bool // by ID; what is not in here is folded
 	dragged  string          // an ID
 }
 
@@ -77,7 +78,7 @@ func (t *entityTree) show(entities []session.Entity) error {
 	nodes := treeNodes(entities)
 	var open []string
 	for _, n := range nodes {
-		if n.Parent != "" && t.isOpen(n.Parent) {
+		if n.Parent != "" && t.unfolded[n.Parent] {
 			open = append(open, n.Parent)
 		}
 	}
@@ -138,13 +139,18 @@ func treeNodes(entities []session.Entity) []fluidui.TreeNode {
 	return slices.Concat(edited, others, made)
 }
 
-// isOpen says if what is under a node shows. Entities that scripts have made
-// can be many, so those are folded until the user unfolds them.
-func (t *entityTree) isOpen(id string) bool {
-	if unfolded, ok := t.unfolded[id]; ok {
-		return unfolded
+// foldAll folds everything, or unfolds everything if nothing is unfolded.
+func (t *entityTree) foldAll() {
+	open := len(t.view.State().Expanded) > 0
+	clear(t.unfolded)
+	if !open {
+		for _, n := range treeNodes(t.entities) {
+			if n.Parent != "" {
+				t.unfolded[n.Parent] = true
+			}
+		}
 	}
-	return !strings.HasPrefix(id, madeGroup) || id == madeGroup
+	t.model.report(t.show(t.entities))
 }
 
 // reveal unfolds everything that an entity is under.
@@ -155,7 +161,7 @@ func (t *entityTree) reveal(id string) error {
 	}
 	folded := false
 	for parent := parents[id]; parent != ""; parent = parents[parent] {
-		if !t.isOpen(parent) {
+		if !t.unfolded[parent] {
 			t.unfolded[parent], folded = true, true
 		}
 	}
@@ -223,6 +229,7 @@ func (t *entityTree) handleDrag(event fluidui.Event) {
 		t.view.SetDrop(drop)
 	case fluidui.Drop:
 		if parent, before, ok := t.place(t.dropAt(drag)); ok {
+			t.unfolded[parent] = true // or it would be out of sight
 			t.model.move(t.dragged, parent, before)
 		}
 	case fluidui.DragLeave, fluidui.DragEnd:
@@ -273,7 +280,7 @@ func (t *entityTree) place(drop fluidui.TreeDrop) (parent, before string, ok boo
 		return parent, drop.ID, true
 	case fluidui.TreeDropAfter:
 		// Right below an open parent is where its first child goes.
-		if first := t.next(-1, drop.ID); first != "" && t.isOpen(drop.ID) {
+		if first := t.next(-1, drop.ID); first != "" && t.unfolded[drop.ID] {
 			return drop.ID, first, true
 		}
 		return parent, t.next(over, parent), true

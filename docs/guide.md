@@ -167,7 +167,7 @@ So far, every script minds its own entity. The second example, `examples/waves`,
 mise run editor waves
 ```
 
-While it plays, entities that scripts make show up at the end of the list, under **Made by scripts**. They are grouped by name, with a count. Unfold a group and select one to see its values, which can only be read. **Stop** removes all of them.
+While it plays, entities that scripts make show up at the end of the list, under **Made by scripts**. They are grouped by name, with a count. Click the arrow next to a group to open it, and select an entity to see its values, which can only be read. The button with two arrows, at the top right of the list, closes everything that is open, or opens everything if nothing is. **Stop** removes all of them.
 
 ### Making and removing entities
 
