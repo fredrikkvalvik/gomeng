@@ -20,6 +20,13 @@ Choices made after [the brief](brief.md). Where they differ, this file wins.
 | Templates are scene files of their own, with one entity at the top. | They can be used in every scene, and edited like one. |
 | State that outlives a scene lives in scripts of a global scene, which change it when they hear a message. | Owner's idea: the state changes in one place, and other scripts cannot write to it. |
 | Entities that only the running game has cannot be edited. | They are in no file, so an edit would be lost. |
+| One walk from the topmost entity down decides who gets what the mouse does, in the order things are drawn. An `Area` takes it, and hides it from what is behind. | Owner's idea: a click in a window must never reach something hidden behind it. Scripts cannot get this wrong, because they only hear about it. |
+| An entity needs an `Area` to react to the mouse. | The editor shows what is clickable, and text on a card is not in the way. |
+| The engine moves nothing in a drag; scripts do. | A card, a map and a slider all follow the pointer differently. |
+| Positions in messages about the mouse are relative to the parent. | They mean the same as the entity's own position, so a script need not know about the camera or its parent. |
+| What stays on the screen has a `Fixed` component, instead of being in another scene or a UI layer. | It is one mechanism, for one card as for a whole menu, and works with parents. |
+| Layers are whole numbers that add up along the parents. | Raising a card raises what is on it. |
+| The window is drawn at the display's resolution, and positions stay in the game's own pixels. | Text is sharp, and scripts work the same on every display. |
 | A failing script is skipped until the next reload. | One bad script must not stop the game or flood the log. |
 | The game watches its own scripts by polling, also when an editor is open. The editor watches only compiled code. | The same mechanism works with and without the editor, so a second one would only add code. |
 | mise provides the tools and runs the tasks. | Owner's choice. One pinned set of versions and one place for commands. |

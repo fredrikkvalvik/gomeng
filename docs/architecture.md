@@ -14,7 +14,7 @@ How the code works now. The reasons are in [decisions.md](decisions.md).
 | `engine/scene` | Entities, components and scene files | `api`, `value`, the TOML library |
 | `protocol` | Messages between the editor and a running game | `api`, `scene` |
 | `engine/editorlink` | The game's side of the connection to the editor | `api`, `scene`, `protocol` |
-| `engine` | What a game's `main` imports: window, loop, images, drawing, pictures for the editor | all of the above, Ebitengine |
+| `engine` | What a game's `main` imports: window, loop, images, drawing, text, the camera, the mouse, pictures for the editor | all of the above, Ebitengine |
 | `editor/session` | The editor without its window: runs the game, holds the scene | `api`, `value`, `scene`, `filewatch`, `protocol` |
 | `editor/ui` | The editor's window | `editor/session`, `api`, `value`, `scene`, `protocol`, FluidUI |
 | `examples/*` | Sample games, laid out like real ones | `engine`, `engine/api`, `engine/script` |
@@ -37,13 +37,15 @@ Imports only go down these layers. `editor/` is a Go module of its own, so games
 1. A script file calls `script.Register` from `init`. The scripts package has a `Host()` function that returns a `script.Host`.
 2. `engine.Run` loads the scenes and creates a `scripting.Manager`, which gets its first host from the `source`.
 3. For each `Script` component, `Manager.Attach` creates a script instance by name, and sets the fields from the scene. The engine knows it only by ID.
-4. Every tick, `Manager.Reload` polls the source. Unless the game is paused, `game.step` lets `Manager.Update` start the new scripts, update every script and deliver their messages, and then does what the scripts asked for.
+4. Every tick, `Manager.Reload` polls the source. Unless the game is paused, `game.point` tells the scripts what the mouse does, and `game.step` lets `Manager.Update` start the new scripts, update every script and deliver their messages, and then does what the scripts asked for.
 
 ### Messages
 
 `script.Host` wraps the engine's `api.Context` in a `script.Context`, which adds `Send` and `Announce`. They put a message in a queue. When all scripts have updated, `Manager.deliver` calls `Host.Deliver` in rounds until the queue is empty: the answers to one round make up the next. After 100 rounds, the script that got the last message is stopped.
 
 The host keeps the handlers of every message type in the order of the scripts' IDs, so the order stays the same after a reload. A message that nothing handles gives a warning, once for each type.
+
+The engine sends messages too, with `Manager.Post`. Their types are in `engine/api`, because they do cross into the interpreter, and `engine/script` gives them their names for scripts. They arrive first, and nothing has to handle them.
 
 ### Failures
 
@@ -62,19 +64,19 @@ The host keeps the handlers of every message type in the order of the scripts' I
 
 ## Scenes
 
-- A `Scene` holds entities in order; they are drawn in that order. An entity has a fixed random ID, a name, a `Transform` relative to its parent, and components.
-- A component is a plain struct registered with `scene.Register`. `scene.ComponentsOf[T]` finds them on an entity.
+- A `Scene` holds entities in order. An entity has a fixed random ID, a name, a `Transform` relative to its parent, and components. The `Layer` in the transform adds up along the parents, and is no part of its matrix.
+- A component is a plain struct registered with `scene.Register`, which also gets the values that a new one begins with. The editor offers every registered type. `scene.ComponentsOf[T]` finds them on an entity.
 - `Scene` ⇄ `Document` ⇄ TOML. `Document` is the scene as plain data, which gob can store directly. Checks on the data (IDs, parents, format version) are in `FromDocument`, so every source gets them.
 - What a file holds but this version cannot use gives a warning, stays in an `unknown` field, and is written back on save.
 
 ## Worlds
 
-A running scene is a `world`, in `world.go`: the scene, its scripts, and which entities scripts have made. A game has two: `current`, and `global` if `Config.Global` names a scene that stays when others come and go. The global one is drawn first, and a search for an entity starts in the current one.
+A running scene is a `world`, in `world.go`: the scene, its scripts, and which entities scripts have made. A game has two: `current`, and `global` if `Config.Global` names a scene that stays when others come and go. Within a layer, the global one is drawn first. A search for an entity starts in the current one.
 
 Scripts change a scene through their `Context`, which only notes what they ask for in `game.wishes`. `game.step` carries it out:
 
 1. All scripts update.
-2. New entities go into the current scene, and their scripts start. Then the waiting messages are delivered, so a message sent to an entity that was just asked for arrives. This repeats until nothing is left.
+2. New entities go into the scene of their parent, or into the current one if they have none, and their scripts start. Then the waiting messages are delivered, so a message sent to an entity that was just asked for arrives. This repeats until nothing is left.
 3. Entities to destroy are removed, with everything that moves with them.
 4. If a script asked for another scene, that starts from its file.
 
@@ -84,7 +86,25 @@ A `scene.Template` is a scene file in `templates/` with one entity that has no p
 
 `game.visualOf` in `visual.go` returns the `visual` of a component: the area it covers and how to draw it. `drawScene`, `At` (what is at a point) and `Areas` (for outlines) all use it. To add a kind of component that can be seen, add its `visual` there; the editor needs no change.
 
+`game.entities` returns everything in the order it is drawn: by layer, then the global scene before the current one, then by place in the scene. Drawing, clicking and the editor all go by this one list.
+
+There are three kinds of places. The scene's own; the *game's screen*, `Config.Width` by `Config.Height`, which is what the camera makes of the scene; and the pixels of the window or the editor's picture. `game.lens` in `camera.go` goes from the first to the second, or changes nothing for an entity that is `Fixed`. `drawScene` gets the matrix from the second to the third.
+
+`Layout` asks for as many pixels as the window has on the display, and `Draw` fits the game's screen into them. A `Text` is drawn with letters of the size they end up with, so it is sharp at any zoom.
+
 An area is a rectangle, so a click on a transparent corner of an image counts too.
+
+## The mouse
+
+`pointer.go` takes three steps, so that another device can replace the first:
+
+1. `readMouse` says where the pointer is on the game's screen and what the button does.
+2. `target` finds who gets it. `topmost` walks from the entity on top down, and asks for the `shape`s in which each is touched. The first that contains the point takes the event, also if none of its scripts handles it, so nothing behind it hears of it. To add a kind of `Area`, return another `shape` from `touched`.
+3. `point` compares that with the last update and tells the scripts, with positions relative to the parent of the one that is told.
+
+After 4 pixels a press becomes a drag, but only on an entity with a script that handles drags; `Host.Handles` knows. From then on, the dragged entity gets everything, and `target` skips it and what moves with it to see what is below.
+
+The editor's scene panel uses `At` instead: what can be seen comes first there, and an `Area` only where there is nothing else, so that one as large as the screen is not in the way.
 
 ## Editing a scene
 
@@ -111,7 +131,7 @@ Once scripts have changed the running scene, it no longer has the same entities 
 7. `Others` lists the entities that run but are not in the editor's scene, and names the current scene if it is another one. It is sent when that changes, at most ten times a second.
 8. `Log` has what the game logs. `editorlink` makes its `logHandler` the default for `slog`, and sends at once, so that the last messages before a crash arrive.
 9. `Show` asks for a `Picture` of the scene that just fits in the editor's panel. See below.
-10. `Pick` asks what is at a point in the scene, and `Picked` answers with a `Placement`: where the entity is, where its parent is, and what it covers. That is all the editor needs to drag it.
+10. `Pick` asks what is at a point on the game's screen, and `Picked` answers with a `Placement`: where the entity is on that screen, where its parent is, and what it covers. That is all the editor needs to drag it.
 11. When the connection is lost, the game quits.
 
 `editedGame` in `window.go` runs a game that has an editor. Its window shows only while it plays, and closing it pauses the game and sends `Paused`. The window takes the focus when it shows, except in a game that replaced one that was playing: the user has just saved a file in another program. That one floats for a moment to get in front.

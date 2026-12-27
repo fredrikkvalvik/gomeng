@@ -81,6 +81,20 @@ func TestEveryMessageArrives(t *testing.T) {
 	}
 }
 
+func TestPlacementIsOnTheScreen(t *testing.T) {
+	s := scene.New()
+	parent, child := s.Add("Parent"), s.Add("Child")
+	parent.Transform.Position = api.Vec2{X: 100, Y: 10}
+	child.Transform.Position = api.Vec2{X: 5}
+	require.NoError(t, child.SetParent(parent))
+	twice := scene.Matrix{A: 2, D: 2, X: -30} // a camera that has moved and zooms
+	p := PlacementOf(child, twice, nil)
+	assert.Equal(t, api.Vec2{X: 180, Y: 20}, p.World.Apply(api.Vec2{}))
+	moved, ok := scene.Moved(p.Position, api.Vec2{X: 8, Y: 4}, p.Parent)
+	assert.True(t, ok)
+	assert.Equal(t, api.Vec2{X: 9, Y: 2}, moved, "8 on the screen is 4 in the scene")
+}
+
 func TestReceiveHello(t *testing.T) {
 	receive := func(first Message) error {
 		from, to := pipe(t)

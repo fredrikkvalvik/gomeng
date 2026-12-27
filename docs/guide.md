@@ -2,7 +2,7 @@
 
 Gomeng is a small engine for making 2D games in Go, with a visual editor. You write a game's behaviour as short Go scripts, place things in a scene, and watch the game change as you edit it.
 
-It is a hobby project at an early stage. Today it can show images, bring them to life with scripts, go from scene to scene, and change while it runs. Input, sound and text are still to come.
+It is a hobby project at an early stage. Today it can show images, bring them to life with scripts, react to the mouse, go from scene to scene, and change while it runs. Sound, ready-made buttons and keyboard input are still to come.
 
 This guide explains the ideas first, then walks you through adding something to a game, and ends with how it works inside. You need to know a little Go.
 
@@ -31,7 +31,7 @@ Then try changing the code. With the game playing, open `examples/mover/scripts/
 
 **An entity** is one thing in a scene: a tower, a card, a button. By itself it has a name and a place: position, rotation and scale.
 
-**Components** give an entity its abilities. There are two kinds so far: `Sprite` shows an image, and `Script` runs your code.
+**Components** give an entity its abilities. `Sprite` shows an image, `Text` shows words, and `Script` runs your code. [All of them](#the-components) are listed further down.
 
 **A script** is a piece of Go code that controls the entity it is on. The engine calls it many times a second, and it decides what happens next.
 
@@ -161,7 +161,7 @@ Every scene is a file in the `scenes` folder. Players start in the one that `mai
 
 ## Scripts that work together
 
-So far, every script minds its own entity. The second example, `examples/waves`, is a small game: enemies walk across the screen, a tower shoots at them, and each one it beats gives a gold coin. Open it and press **Play**:
+So far, every script minds its own entity. The second example, `examples/waves`, is a small game: enemies walk across the screen, a tower shoots at them, and each one it beats gives gold. Open it and press **Play**:
 
 ```sh
 mise run editor waves
@@ -185,7 +185,9 @@ ctx.Spawn(s.Template, ctx.Position())
 ctx.Destroy(ctx.ID())
 ```
 
-Every entity has an **ID**, a short text that never changes. `Spawn` returns the ID of the copy. With an ID, `ctx.Entity` gives you the entity itself, so that you can read or change its position. `ctx.Find` looks for one by its name. Both also say if they found anything, because an enemy can be gone from one moment to the next:
+Every entity has an **ID**, a short text that never changes. `Spawn` returns the ID of the copy. The copy can also move along with another entity: `ctx.SpawnUnder` takes the ID of its parent first.
+
+With an ID, `ctx.Entity` gives you the entity itself, so that you can read or change its position, rotation, scale, layer and text. `ctx.Find` looks for one by its name, and `ctx.Child` does so among those that move with an entity. Both also say if they found anything, because an enemy can be gone from one moment to the next:
 
 ```go
 target, ok := ctx.Entity(s.Target)
@@ -254,7 +256,7 @@ Scene:  "scenes/main.toml",
 Global: "scenes/global.toml",
 ```
 
-The global scene of this game has one entity, with the script `Bank`. It listens for `EnemyDied`, adds the reward to the gold, and announces `GoldChanged`. The script that shows the coins listens for that. No other script can change the gold, so if the number is ever wrong, there is only one file to look in.
+The global scene of this game has one entity, with the script `Bank`. It listens for `EnemyDied`, adds the reward to the gold, and announces `GoldChanged`. The script that shows the gold listens for that. No other script can change the gold, so if the number is ever wrong, there is only one file to look in.
 
 ### Try it: a boss
 
@@ -264,7 +266,115 @@ The global scene of this game has one entity, with the script `Bank`. It listens
 4. Add the script **Enemy**. Set its `Health` to 10 and its `Reward` to 5.
 5. Press Cmd+S, and go back to `main.toml`.
 6. Select **Spawner** in the list. Set its `Template` to `boss` and its `Count` to 1.
-7. Press **Play**. One large enemy appears, and gives five coins.
+7. Press **Play**. One large enemy appears, and gives five gold.
+
+## Text, the camera and the mouse
+
+The example `examples/cards` is a hand of cards. Open it and press **Play**:
+
+```sh
+mise run editor cards
+```
+
+Point at a card, and it rises. Drag it onto a field to play it, which costs the energy in its corner. Drag the map to look around. **End turn** gives you new cards.
+
+### Showing text
+
+A `Text` component shows words. Its `Size` is in pixels, and its `Color` is written as on web pages: `#ff0000` is red. `Align` is `left`, `center` or `right`, and says which part of the text is at the entity's position. To use a font of your own, put the TTF file in `assets` and its path in `Font`.
+
+A script changes the text of its entity with `SetText`:
+
+```go
+ctx.SetText(fmt.Sprintf("Energy: %d of %d", changed.Energy, changed.Most))
+```
+
+### What is on top
+
+Every entity has a **layer**, a whole number. Higher layers are drawn on top of lower ones. Within a layer, the last in the list is on top. A layer is added to the one of the parent, so what is printed on a card comes along when the card is raised.
+
+### The camera
+
+Without a camera, you see the scene from its top left corner. If an entity has a `Camera` component, the screen centres on that entity instead. Move it, and you look at another part of the scene. Set its `Zoom` to 2, and everything is twice as large.
+
+Cards and buttons should stay put when the camera moves. For that, give them the component `Fixed`. It also counts for everything that has them as a parent. Positions then start at the top left corner of the screen.
+
+### Reacting to the mouse
+
+An entity reacts to the mouse if it has an `Area` component. Leave its `Size` at 0 and 0, and it is as large as what the entity shows.
+
+What the user does arrives as messages, which scripts handle like [any other](#sending-messages):
+
+| Message | When it comes |
+|---|---|
+| `PointerEntered`, `PointerLeft` | The pointer comes onto the entity, or goes away |
+| `Clicked` | The button was pressed and released on it |
+| `DragStarted` | The user begins to drag it |
+| `Dragged` | It is being dragged, and the pointer has moved |
+| `DragEnded` | The button was released after a drag |
+| `Dropped` | Another entity was dropped on this one |
+
+Only the topmost area under the pointer gets the message. What is behind it hears nothing, so a click in a window never presses a button that the window covers.
+
+The engine does not move anything by itself. This is how a card follows the pointer:
+
+```go
+func (c *Card) Follow(ctx script.Context, dragged script.Dragged) {
+	at := ctx.Position()
+	ctx.SetPosition(script.Vec2{X: at.X + dragged.Move.X, Y: at.Y + dragged.Move.Y})
+}
+```
+
+### Try it: a button that counts
+
+Create `examples/cards/scripts/clicks.go`:
+
+```go
+package scripts
+
+import (
+	"fmt"
+
+	"github.com/fredrikkvalvik/gomeng/engine/script"
+)
+
+func init() {
+	script.Register(func() script.Script { return &Clicks{} })
+}
+
+// Clicks shows how often its entity was clicked.
+type Clicks struct{ Count int }
+
+func (c *Clicks) ScriptName() string { return "Clicks" }
+
+func (c *Clicks) Handlers() []script.Handler {
+	return []script.Handler{script.On(c.Click)}
+}
+
+func (c *Clicks) Update(ctx script.Context, dt float64) {}
+
+func (c *Clicks) Click(ctx script.Context, clicked script.Clicked) {
+	c.Count++
+	ctx.SetText(fmt.Sprintf("Clicked: %d", c.Count))
+}
+```
+
+Then, in the editor:
+
+1. Press **Stop** if the game is playing, and add an entity. Call it `Counter`, and set its `Layer` to 10, so that it is above the map.
+2. Add the components **Text**, **Area**, **Fixed** and **Script: Clicks**. Set the `Text` to `Click me`.
+3. Set its `Position` to 320 and 30.
+4. Press **Play**, and click the text in the game's window.
+
+## The components
+
+| Component | What it does |
+|---|---|
+| `Sprite` | Shows an image |
+| `Text` | Shows words |
+| `Script` | Runs your code |
+| `Area` | Makes the entity react to the mouse |
+| `Camera` | Makes the screen centre on the entity |
+| `Fixed` | Keeps the entity in its place on the screen when the camera moves |
 
 ## Working in the editor
 
@@ -280,7 +390,7 @@ Shortcuts are written for a Mac. On other systems, use Ctrl where it says Cmd.
 - The list on the left shows the scene. An entity with a parent is listed under it.
 - The buttons above the list add, duplicate and delete. A right click on an entity offers the same, and **Add Child**, which makes a new entity with this one as its parent.
 - Drag an entity onto another to make that its parent, or between two others to move it there. It stays where it is on the screen.
-- Entities further down the list are drawn on top of those above.
+- Entities further down the list are drawn on top of those above, unless their `Layer` is lower.
 - Deleting, duplicating and moving an entity include its children.
 - Dimmed entities are not in the scene you are editing. They are grouped by the scene they belong to, or under **Made by scripts**. You can look at their values, but not change them.
 
@@ -290,7 +400,8 @@ The middle of the editor shows the running game. You can work in it while the ga
 
 - Click an image to select its entity. If several are on top of each other, you get the one in front. Click an empty place to select nothing.
 - Drag it to move it. The whole drag is one step for undo, and Escape takes you back to before it.
-- The arrow keys move the selected entity by 1 pixel, or by 10 if you hold Shift.
+- The arrow keys move the selected entity by 1 pixel on the screen, or by 10 if you hold Shift.
+- You see what the camera sees. To look at another part of the scene, move the entity with the camera.
 - An entity without an image has nothing to click on. Select it in the list, and a small diamond shows where it is. You can drag that.
 
 Moving an entity moves its children too.
@@ -304,7 +415,7 @@ Moving an entity moves its children too.
 
 **Components**
 
-- **Add component** lists images and all of the game's scripts.
+- **Add component** lists the kinds of components and all of the game's scripts.
 - The cross on a component's header removes it.
 
 **Values**
@@ -363,6 +474,7 @@ Both take the name of an example, as in `mise run dev waves`.
 |---|---|
 | `mover` | One square that flies in a circle. The place to start. |
 | `waves` | A small game: templates, messages and going from scene to scene |
+| `cards` | A hand of cards: text, a camera, and clicking and dragging |
 | `family` | Entities with parents, each moving in its own circle. Drag the parent, and the others follow. |
 | `crowd` | A thousand entities with a script each. Change `Count` on **Crowd** to try more. |
 

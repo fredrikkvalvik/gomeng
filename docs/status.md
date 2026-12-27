@@ -1,11 +1,11 @@
 # Status
 
-**Now:** scripts can create and remove entities, send messages and switch scenes. See [plan 010](plans/010-scripts-control-the-scene.md). Part 2 of milestone 6 has started.
+**Now:** games have text, layers, a camera and the mouse. [Plan 011](plans/011-see-and-touch.md) is built and waits for the owner's test.
 
 **Next:** milestone 6, genre features, in five parts with a plan each:
 
 1. Scripts control the scene: create and remove entities, talk to each other, switch scenes. Done, see [plan 010](plans/010-scripts-control-the-scene.md).
-2. See and touch: text, a camera, draw order, and clicking, hovering and dragging in the game. Started, see [plan 011](plans/011-see-and-touch.md).
+2. See and touch: text, a camera, draw order, and clicking, hovering and dragging in the game. Built, see [plan 011](plans/011-see-and-touch.md).
 3. In-game UI: buttons, panels and menus.
 4. Time and sound: timers, tweens, game speed and pause, sound effects and music.
 5. Maps and saving: a grid, pathfinding and save games.
@@ -25,8 +25,11 @@
 
 ## Known problems and limits
 
-- An entity made by a script has no parent. Coins, for example, do not move with the purse that shows them.
-- The global scene is always drawn below the current one. Draw order comes in part 2 of milestone 6.
+- Only the left mouse button is read. There is no keyboard, gamepad or touch input yet, and no right click.
+- An `Area` is a rectangle. `touched` in `visual.go` is the place for other shapes.
+- A card that rises can leave the pointer below it, and then falls and rises again and again. In `cards`, the hand sticks out below the screen to avoid that.
+- A color is typed as text, and so is the alignment. The inspector has no picker for either.
+- A camera's rotation does not count.
 - While the global scene is open in the editor, it runs alone.
 - `Find` and `Entity` look through all entities, so scripts should not call them hundreds of times in one update.
 - Nothing stops a template from getting a second entity at the top. Then `Spawn` fails, and the log says why.

@@ -55,4 +55,14 @@ Ready-made buttons and panels (part 3), smooth movement (part 4: cards jump into
 
 ## Outcome
 
-In progress.
+Built 2026-12-27. Waits for the owner's test.
+
+**The risky part.** Messages from compiled code reach typed handlers in interpreted scripts without any change to section 5. Their types are in `engine/api`.
+
+**Differs from the plan**
+- Only an entity whose script handles drags can be dragged. On others, such as a button, a click counts even if the pointer moved a little further.
+- Added `Child(name)`, because the name and cost of a card are entities of their own and scripts need to reach them.
+- `Dragged` also says what is below, so that a field can light up later.
+- The coins in `waves` are gone: its gold is one line of text.
+
+**Checked.** Tests play a turn of `cards` with a simulated pointer in both modes. In the real editor, with simulated input: selecting text, dragging a field through a camera that has moved and zooms, and changing a script while playing. The game's own window was captured: text is sharp at the display's resolution. Its cursor position matched that of macOS, and a card rose under the real pointer. Clicking and dragging with a real mouse in that window is left for the owner's test, and so are Linux and Windows.
