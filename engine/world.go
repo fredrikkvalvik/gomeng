@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"maps"
 	"math"
 	"slices"
 	"strings"
@@ -232,9 +233,7 @@ func (g *game) step(dt float64) {
 func (g *game) carryOut() {
 	wished := g.wishes
 	g.wishes = wishes{spawn: wished.spawn} // too many for one update
-	for _, id := range wished.destroy {
-		g.destroy(id)
-	}
+	g.destroy(wished.destroy...)
 	if wished.save != "" {
 		if err := g.saveGame(wished.save); err != nil {
 			slog.Error("game not saved", "name", wished.save, "error", err)
@@ -323,25 +322,32 @@ func atTheEnd(s *scene.Scene, entities []scene.EntityData) scene.AddEntities {
 	return add
 }
 
-// destroy removes an entity. It may be gone already, for example with its
-// parent.
-func (g *game) destroy(id string) {
-	w := g.worldOf(id)
-	if w == nil {
-		return
-	}
-	if _, err := w.scene.Apply(scene.RemoveEntity{Entity: id}); err != nil {
-		slog.Error("entity not removed", "error", err)
-		return
-	}
-	w.strayed = true
-	if err := g.follow(w); err != nil {
-		slog.Error("scripts of a removed entity not removed", "error", err)
-	}
-	for made := range w.made {
-		if w.scene.Entity(made) == nil {
-			delete(w.made, made)
+// destroy removes entities. Some may be gone already, for example with their
+// parent. What belonged to them is cleaned up once for all of them, because that
+// goes through the whole scene.
+func (g *game) destroy(ids ...string) {
+	changed := map[*world]bool{}
+	for _, id := range ids {
+		w := g.worldOf(id)
+		if w == nil {
+			continue
 		}
+		if _, err := w.scene.Apply(scene.RemoveEntity{Entity: id}); err != nil {
+			slog.Error("entity not removed", "error", err)
+			continue
+		}
+		changed[w] = true
+	}
+	for w := range changed {
+		w.strayed = true
+		if err := g.follow(w); err != nil {
+			slog.Error("scripts of a removed entity not removed", "error", err)
+		}
+		there := map[string]bool{}
+		for _, e := range w.scene.Entities() {
+			there[e.ID()] = true
+		}
+		maps.DeleteFunc(w.made, func(id string, _ bool) bool { return !there[id] })
 	}
 }
 

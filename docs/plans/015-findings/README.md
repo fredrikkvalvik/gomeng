@@ -20,7 +20,7 @@ The four reports beside this file, put together. The number says how many of the
 
 ## Slow
 
-- `Destroy` goes through the whole scene for each entity: 0.2 ms with 300 entities, 0.6 ms with 600.
+- `Destroy` went through the whole scene for each entity. **Fixed:** the scripts of removed entities are cleaned up once per update. Removing 40 of 300 entities at once took 6.2 ms and now takes 1.0 ms, so `swarm` no longer spreads it over several updates.
 - `ctx.Entity` goes through the list: 40 % of an update in release with 300 enemies.
 - The first time a sound plays, it is decoded inside the update. Files that do not have 48,000 Hz take 30 ms or more.
 

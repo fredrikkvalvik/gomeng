@@ -26,9 +26,8 @@ type Swarm struct {
 }
 
 type swarmState struct {
-	Foes   []foe
-	Graves []string // the IDs of dead enemies that are still to be removed
-	Dice   dice
+	Foes []foe
+	Dice dice
 }
 
 // foe is one enemy.
@@ -53,7 +52,6 @@ const (
 	outY    = 108 // and up and down
 	apart   = 11  // how close small enemies get to each other, in pixels
 	slowing = 7   // how quickly a push ends
-	burials = 4   // how many dead enemies are removed in one update
 )
 
 func (s *Swarm) ScriptName() string { return "Swarm" }
@@ -70,7 +68,7 @@ func (s *Swarm) Update(ctx script.Context, dt float64) {
 		return
 	}
 	s.number, s.poof = s.number-dt, s.poof-dt
-	s.bury(ctx)
+	s.bury()
 	s.grid.sort(s.state.Foes, s.ground.width, s.ground.height)
 	to, damage := hero.Position(), 0.
 	for i := range s.state.Foes {
@@ -102,13 +100,8 @@ func (s *Swarm) Update(ctx script.Context, dt float64) {
 }
 
 // bury forgets the dead. They stay in the list until then, because the grid
-// counts on their places. Their entities are hidden, and only a few are removed
-// at a time: a blast that removes forty at once would make the game stutter.
-func (s *Swarm) bury(ctx script.Context) {
-	for range min(len(s.state.Graves), burials) {
-		ctx.Destroy(s.state.Graves[0])
-		s.state.Graves = s.state.Graves[1:]
-	}
+// counts on their places.
+func (s *Swarm) bury() {
 	left := s.state.Foes[:0]
 	for i := range s.state.Foes {
 		if s.state.Foes[i].Health > 0 {
@@ -278,7 +271,7 @@ func (s *Swarm) die(ctx script.Context, f *foe, k *kind) {
 	if k.Boss {
 		ctx.Announce(BossBeaten{})
 	}
-	s.remove(ctx, f)
+	ctx.Destroy(f.ID)
 	ctx.Play("assets/beaten.wav")
 	if s.poof <= 0 || k.Boss {
 		s.poof = 0.02
@@ -286,20 +279,12 @@ func (s *Swarm) die(ctx script.Context, f *foe, k *kind) {
 	}
 }
 
-// remove takes an enemy out of sight, and has its entity removed soon.
-func (s *Swarm) remove(ctx script.Context, f *foe) {
-	if e, ok := ctx.Entity(f.ID); ok {
-		e.SetHidden(true)
-	}
-	s.state.Graves = append(s.state.Graves, f.ID)
-}
-
 // Flee removes all other enemies when the boss is beaten.
 func (s *Swarm) Flee(ctx script.Context, beaten BossBeaten) {
 	for i := range s.state.Foes {
 		if f := &s.state.Foes[i]; f.Health > 0 {
 			f.Health = 0
-			s.remove(ctx, f)
+			ctx.Destroy(f.ID)
 			ctx.Spawn("poof", f.At)
 		}
 	}

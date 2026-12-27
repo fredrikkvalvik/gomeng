@@ -28,7 +28,7 @@ func newMover(t *testing.T) (*game, *scene.Entity) {
 }
 
 // fromFile is what the editor sends when it opens a scene.
-func fromFile(t *testing.T, path string) scene.GameState {
+func fromFile(t testing.TB, path string) scene.GameState {
 	t.Helper()
 	s, _, err := scene.Load(path)
 	require.NoError(t, err)

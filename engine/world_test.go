@@ -2,6 +2,7 @@ package engine
 
 import (
 	"bytes"
+	"fmt"
 	"log/slog"
 	"os"
 	"path/filepath"
@@ -24,7 +25,7 @@ var small = sync.OnceValues(func() (*game, error) {
 
 // newSmall returns the game at its start, as if the editor had opened its
 // scene. do says what the entity First does in its first update.
-func newSmall(t *testing.T, do string) *game {
+func newSmall(t testing.TB, do string) *game {
 	t.Helper()
 	t.Chdir("testdata/world")
 	g, err := small()
@@ -177,6 +178,39 @@ func TestDestroy(t *testing.T) {
 	assert.Len(t, g.current.scripts, 1)
 	g.step(1)
 	assert.Equal(t, 0.0, second.Transform.Position.X)
+}
+
+func TestDestroySeveralAtOnce(t *testing.T) {
+	logs := logged(t)
+	g := newSmall(t, "")
+	require.NotNil(t, g.Entity("child1"))
+	g.wishes.destroy = []string{"second", "child1", "second", "missing", "first1"}
+	g.step(1)
+	for _, id := range []string{"second", "child1", "first1"} {
+		assert.Nil(t, g.Entity(id), id)
+	}
+	assert.Empty(t, g.current.scripts, "their scripts are gone too")
+	assert.Empty(t, logs.String(), "one that is gone already is no problem")
+}
+
+// BenchmarkDestroy40 measures the end of an update in which 40 of 300 entities go.
+func BenchmarkDestroy40(b *testing.B) {
+	g := newSmall(b, "")
+	grow := func(from, to int) {
+		for i := from; i < to; i++ {
+			require.NoError(b, g.add(g.current, []scene.EntityData{touchable(fmt.Sprintf("many%d", i), "Feeler", 0, 0)}))
+		}
+	}
+	grow(40, 300)
+	for b.Loop() {
+		b.StopTimer()
+		grow(0, 40)
+		for i := range 40 {
+			g.wishes.destroy = append(g.wishes.destroy, fmt.Sprintf("many%d", i))
+		}
+		b.StartTimer()
+		g.carryOut()
+	}
 }
 
 func TestSwitchScene(t *testing.T) {
