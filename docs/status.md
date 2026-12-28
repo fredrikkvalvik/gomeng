@@ -32,7 +32,9 @@
 
 [Plan 031](plans/031-gizmos.md) adds handles to drag in the scene. It is built and waits for the owner's review.
 
-**Next**, in the order that the owner has agreed to: handles for data in the preview, plan 032. The preview may zoom out while a range is dragged, and goes back afterwards. Then new projects together with milestone 8, release builds, which has to pack the data files; nothing has been tried on Linux or Windows yet. Then the owner starts a game of their own, which decides the order of the rest. Editing data inside data is not planned; see the decisions.
+[Plan 032](plans/032-gizmos-for-data.md) adds the same handles for data, in the preview. It is being built.
+
+**Next**, in the order that the owner has agreed to: new projects together with milestone 8, release builds, which has to pack the data files; nothing has been tried on Linux or Windows yet. Then the owner starts a game of their own, which decides the order of the rest. Editing data inside data is not planned; see the decisions.
 
 Milestone 6, genre features, had five parts with a plan each:
 
