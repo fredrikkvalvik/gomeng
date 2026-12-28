@@ -69,13 +69,13 @@ func (c *checker) fields(path []string, known []api.FieldShape, fields []api.Fie
 
 func (c *checker) value(path []string, shape api.Shape, v api.Value) {
 	fits := v.Kind == shape.Kind || v.Kind == api.KindInt && shape.Kind == api.KindFloat
-	if shape.Vec2 {
-		fits = len(v.List) == 2
+	if count := shape.Numbers(); count > 0 {
+		fits = len(v.List) == count
 		for _, n := range v.List {
 			fits = fits && (n.Kind == api.KindFloat || n.Kind == api.KindInt)
 		}
 		if !fits {
-			c.fail(path, "it must be two numbers")
+			c.fail(path, "it must be %s numbers", map[int]string{2: "two", 3: "three"}[count])
 		}
 		return
 	}

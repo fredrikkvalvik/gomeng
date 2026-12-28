@@ -52,7 +52,7 @@ func walk(types api.Types, path []string, known []api.FieldShape, fields []api.F
 	var look func(path []string, shape api.Shape, v api.Value) api.Value
 	look = func(path []string, shape api.Shape, v api.Value) api.Value {
 		switch {
-		case v.Kind != shape.Kind || shape.Vec2:
+		case v.Kind != shape.Kind || shape.Numbers() > 0:
 		case shape.Kind == api.KindList:
 			v.List = slices.Clone(v.List)
 			for i, item := range v.List {

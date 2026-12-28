@@ -141,7 +141,7 @@ func (s *Session) AddPart(table, owner, field string) (key string, err error) {
 			return nil, fmt.Errorf("there is no %s in %s", field, entryIn(table, owner))
 		}
 		shape := known[in].Shape
-		list := shape.Kind == api.KindList
+		list := shape.Item != nil
 		if list {
 			shape = *shape.Item
 		}

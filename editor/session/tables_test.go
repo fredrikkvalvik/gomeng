@@ -408,6 +408,7 @@ func TestASheetThatASpriteUsesStays(t *testing.T) {
 	require.NoError(t, s.Edit(scene.AddComponent{Entity: entity, Component: scene.ComponentData{
 		Type: "Sprite", Fields: []api.Field{{Name: "Sheet", Value: text("hero")}},
 	}}))
+	require.NoError(t, s.Edit(scene.AddComponent{Entity: entity, Component: scene.ComponentData{Type: "Transform3D"}})) // it has other kinds of fields
 	err = s.EditData(Place{}, data.Remove{Table: api.SheetTable, Key: "hero"})
 	assert.ErrorContains(t, err, "main, Entity, Sprite, Sheet")
 }

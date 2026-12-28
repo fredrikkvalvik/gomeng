@@ -88,10 +88,10 @@ func kindOfShape(shape api.Shape) rowKind {
 		}
 		return stringRow
 	case api.KindList:
-		if shape.Vec2 {
+		switch shape.Numbers() {
+		case 2:
 			return vectorRow
-		}
-		if shape.Vec3 {
+		case 3:
 			return vector3Row
 		}
 		if shape.Item.Kind == api.KindString {

@@ -71,11 +71,23 @@ type Shape struct {
 	Kind     Kind
 	Vec2     bool     // a KindList that is a Vec2
 	Vec3     bool     // a KindList that is a Vec3
-	Item     *Shape   // of every other KindList
+	Item     *Shape   // of every other KindList; see Numbers
 	Struct   int      // of a KindStruct: index in Types.Structs
 	Block    int      // of a KindStruct that is a block: index in Types.Blocks, from 1
 	RefersTo string   // of a KindString that is a key: the name of the DataTable
 	Choices  []string // of a KindString that can only be one of these
+}
+
+// Numbers returns how many numbers a Vec2 or a Vec3 has, and 0 for anything else. Only a
+// KindList for which it is 0 has an Item.
+func (s Shape) Numbers() int {
+	switch {
+	case s.Vec2:
+		return 2
+	case s.Vec3:
+		return 3
+	}
+	return 0
 }
 
 // BlockShape says which kinds of blocks fit an interface, sorted by name.
