@@ -321,11 +321,11 @@ func (p *previewer) draw(real *game) {
 	enlarge := scene.Matrix{A: scale, D: scale}
 	if real.config.SmallScreen {
 		p.canvas = sized(p.canvas, part)
-		p.game.drawScene(p.canvas, corner)
+		p.game.drawScene(p.canvas, corner, p.game.lens())
 		shown := p.canvas.Image()
 		draw.Image(p.target, shown, enlarge, graphics.White, draw.Crisp, draw.Whole(shown)...)
 	} else {
-		p.game.drawScene(p.target, enlarge.Mul(corner))
+		p.game.drawScene(p.target, enlarge.Mul(corner), p.game.lens())
 	}
 	if n := 4 * size.X * size.Y; len(p.pixels) != n {
 		p.pixels = make([]byte, n)

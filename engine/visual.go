@@ -87,12 +87,11 @@ func (g *game) style(filter api.Filter) draw.Style {
 	return draw.Crisp
 }
 
-// drawScene draws all entities. view turns places on the game's screen into
-// places in target.
-func (g *game) drawScene(target *graphics.Target, view scene.Matrix) {
+// drawScene draws all entities as a lens shows them. view turns places on the game's
+// screen into places in target.
+func (g *game) drawScene(target *graphics.Target, view scene.Matrix, lens lens) {
 	g.arrange()
-	lens := g.lens()
-	for _, p := range g.order() {
+	for _, p := range g.order(lens) {
 		e := p.entity
 		var place scene.Matrix
 		var tint graphics.Tint
@@ -114,16 +113,17 @@ func (g *game) drawScene(target *graphics.Target, view scene.Matrix) {
 // screen. If there is none, it returns the topmost one with an Area there, or
 // nil.
 func (g *game) At(p api.Vec2) *scene.Entity {
-	if e := g.topmost(p, g.seen); e != nil {
+	lens := g.lens()
+	if e := g.topmost(lens, p, g.seen); e != nil {
 		return e
 	}
-	return g.topmost(p, g.touched)
+	return g.topmost(lens, p, g.touched)
 }
 
 // topmost returns the first entity from the top that has one of its shapes at a
 // point on the game's screen, or nil.
-func (g *game) topmost(p api.Vec2, shapes func(*scene.Entity) []shape) *scene.Entity {
-	for e := range g.under(p, shapes) {
+func (g *game) topmost(lens lens, p api.Vec2, shapes func(*scene.Entity) []shape) *scene.Entity {
+	for e := range g.under(lens, p, shapes) {
 		return e
 	}
 	return nil
@@ -143,12 +143,11 @@ func ofRow(v visual, p drawn) visual {
 
 // under goes through the entities that have one of their shapes at a point on the
 // game's screen, from the top.
-func (g *game) under(p api.Vec2, shapes func(*scene.Entity) []shape) iter.Seq[*scene.Entity] {
+func (g *game) under(lens lens, p api.Vec2, shapes func(*scene.Entity) []shape) iter.Seq[*scene.Entity] {
 	return func(yield func(*scene.Entity) bool) {
 		g.arrange()
-		lens := g.lens()
 		done := map[*scene.Entity]bool{} // of those with more than one part
-		for _, part := range slices.Backward(g.order()) {
+		for _, part := range slices.Backward(g.order(lens)) {
 			e := part.entity
 			if done[e] {
 				continue

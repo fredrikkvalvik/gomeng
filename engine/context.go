@@ -238,7 +238,7 @@ func (c scriptContext) Pointer() api.Pointer { return c.game.pointerFor(c.entity
 func (c scriptContext) At(position api.Vec2) []api.Entity {
 	c.game.arrange()
 	var found []api.Entity
-	for e := range c.game.under(c.game.siblings(c.entity).Apply(position), c.game.pointable) {
+	for e := range c.game.under(c.game.lens(), c.game.siblings(c.entity).Apply(position), c.game.pointable) {
 		found = append(found, scriptEntity{e, c.game})
 	}
 	return found

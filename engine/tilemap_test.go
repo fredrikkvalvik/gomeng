@@ -153,7 +153,7 @@ func TestAnimatedTiles(t *testing.T) {
 // drawnOrder shows the order as names, with the rows of maps.
 func (h *hand) drawnOrder() (all []string) {
 	h.g.arrange()
-	for _, d := range h.g.order() {
+	for _, d := range h.g.order(h.g.lens()) {
 		name := d.entity.Name
 		if d.strip != allStrips {
 			name = fmt.Sprint(name, d.strip)

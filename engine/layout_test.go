@@ -281,6 +281,6 @@ func BenchmarkUI300(b *testing.B) {
 	for b.Loop() {
 		g.arranged = false
 		g.arrange()
-		g.topmost(api.Vec2{X: -1}, g.touched)
+		g.topmost(g.lens(), api.Vec2{X: -1}, g.touched)
 	}
 }

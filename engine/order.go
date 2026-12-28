@@ -24,8 +24,8 @@ func (p drawn) first() bool { return p.strip <= 0 }
 // order returns the parts of all entities that are not hidden, in the order they are
 // drawn: the last one is on top. Layers count first, then the scenes, the global one
 // below the current one, and then the place in the scene. What moves with an entity
-// that has a DepthSort comes right after that, sorted by depth.
-func (g *game) order() []drawn {
+// that has a DepthSort comes right after that, sorted by its depth in a lens.
+func (g *game) order(lens lens) []drawn {
 	var all []*scene.Entity
 	var sorting bool
 	for _, w := range g.worlds() {
@@ -38,7 +38,7 @@ func (g *game) order() []drawn {
 	}
 	parts := make([]drawn, 0, len(all))
 	if sorting {
-		parts = g.sorted(all, parts)
+		parts = g.sorted(lens, all, parts)
 	} else {
 		for _, e := range all {
 			parts = append(parts, drawn{e, allStrips})
@@ -59,7 +59,7 @@ func (g *game) order() []drawn {
 // entities is order for those that do not care about the parts.
 func (g *game) entities() []*scene.Entity {
 	var all []*scene.Entity
-	for _, p := range g.order() {
+	for _, p := range g.order(g.lens()) {
 		if p.first() {
 			all = append(all, p.entity)
 		}
@@ -69,14 +69,14 @@ func (g *game) entities() []*scene.Entity {
 
 // sorted adds the parts of entities, in their order except for what a DepthSort
 // changes.
-func (g *game) sorted(all []*scene.Entity, parts []drawn) []drawn {
+func (g *game) sorted(lens lens, all []*scene.Entity, parts []drawn) []drawn {
 	below := map[*scene.Entity]bool{} // a DepthSort
 	for _, e := range all {
 		for up := e.Parent(); up != nil && !below[e]; up = up.Parent() {
 			below[e] = scene.Has[scene.DepthSort](up)
 		}
 	}
-	s := depthSorter{lens: g.lens(), children: map[*scene.Entity][]*scene.Entity{}}
+	s := depthSorter{lens: lens, children: map[*scene.Entity][]*scene.Entity{}}
 	for _, e := range all {
 		if below[e] {
 			s.children[e.Parent()] = append(s.children[e.Parent()], e)

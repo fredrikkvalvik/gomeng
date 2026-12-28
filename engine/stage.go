@@ -247,7 +247,7 @@ func (s *Stage) Picture() (*image.RGBA, error) {
 	}
 	target := graphics.NewTarget(size)
 	defer target.Free()
-	s.g.render(target, image.Rectangle{Max: size}, api.Vec2{})
+	s.g.render(target, image.Rectangle{Max: size}, api.Vec2{}, s.g.lens())
 	picture := image.NewRGBA(image.Rectangle{Max: size})
 	target.Read(picture.Pix)
 	return picture, nil

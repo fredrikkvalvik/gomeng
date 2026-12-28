@@ -27,7 +27,7 @@ func (w *editedGame) sendPicture() {
 	size := fit(screen, space, w.config.WholeSteps)
 	w.picture = sized(w.picture, size)
 	w.picture.Fill(color.Black)
-	w.render(w.picture, image.Rectangle{Max: size}, pan)
+	w.render(w.picture, image.Rectangle{Max: size}, pan, w.lens())
 	w.editor.SendPicture(editorlink.Picture{Size: size, Screen: screen, Pan: pan, Whole: w.config.WholeSteps, Read: w.picture.Read})
 }
 

@@ -214,25 +214,25 @@ func (g *game) play(dt float64, mouse pointing, keys typing) {
 // Draw draws the game as large as fits in the window, with black around it if
 // the shape differs.
 func (g *game) Draw(target *graphics.Target) {
-	g.render(target, g.shownIn(target.Bounds().Size()), api.Vec2{})
+	g.render(target, g.shownIn(target.Bounds().Size()), api.Vec2{}, g.lens())
 }
 
-// render draws the game's screen in a part of target.
-func (g *game) render(target *graphics.Target, part image.Rectangle, pan api.Vec2) {
+// render draws the game's screen in a part of target, as a lens shows the scene.
+func (g *game) render(target *graphics.Target, part image.Rectangle, pan api.Vec2, lens lens) {
 	view := scene.Matrix{
 		A: float64(part.Dx()) / float64(g.config.Width), X: float64(part.Min.X),
 		D: float64(part.Dy()) / float64(g.config.Height), Y: float64(part.Min.Y),
 	}
 	panned := scene.Matrix{A: 1, D: 1, X: -pan.X, Y: -pan.Y}
 	if !g.config.SmallScreen {
-		g.drawScene(target.Part(part), view.Mul(panned)) // so that nothing sticks out
+		g.drawScene(target.Part(part), view.Mul(panned), lens) // so that nothing sticks out
 		return
 	}
 	if g.canvas == nil {
 		g.canvas = graphics.NewTarget(g.screen())
 	}
 	g.canvas.Fill(color.Black)
-	g.drawScene(g.canvas, panned)
+	g.drawScene(g.canvas, panned, lens)
 	shown := g.canvas.Image()
 	draw.Image(target, shown, view, graphics.White, draw.Crisp, draw.Whole(shown)...)
 }

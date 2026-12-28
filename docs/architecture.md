@@ -224,7 +224,7 @@ In `graphics`, these are the `Blending`s `Copied`, `Kept` and `Mixed`. The outer
 
 `game.entities` returns everything that is not hidden, in the order it is drawn: by layer, then the global scene before the current one, then by place in the scene. Drawing, clicking and the editor all go by this one list.
 
-There are three kinds of places. The scene's own; the *game's screen*, `Config.Width` by `Config.Height`, which is what the camera makes of the scene; and the pixels of the window or the editor's picture. `game.lens` in `camera.go` goes from the first to the second, or changes nothing for an entity that is `Fixed`. `drawScene` gets the matrix from the second to the third.
+There are three kinds of places. The scene's own; the *game's screen*, `Config.Width` by `Config.Height`, which is what the camera makes of the scene; and the pixels of the window or the editor's picture. A `lens` in `camera.go` goes from the first to the second, or changes nothing for an entity that is `Fixed`. `game.lens` returns the one of the player, and drawing and clicking get it as a parameter, so that somebody else can look at the scene in another way. `drawScene` also gets the matrix from the second to the third.
 
 Positions are in units, and `Config.UnitPixels` says how many pixels one is. Sizes in components are in pixels, as those of images are, and so are `visual`, `box` and `Areas`. Only `lens` in `camera.go` knows both: `lens.of` is for positions, and `lens.look` for what an entity looks like. Two more places convert, with `game.unit`: `arranger.put`, which sets positions, and `scriptMap`, which scripts ask about cells. What is `Fixed` is placed in pixels of the game's screen.
 

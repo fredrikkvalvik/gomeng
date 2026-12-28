@@ -85,7 +85,7 @@ func (p *pointer) leave(w *world) {
 // screen: the topmost one with an Area there. The ones that move with skip do
 // not count. It returns an empty ID if there is none.
 func (g *game) target(at api.Vec2, skip *scene.Entity) string {
-	e := g.topmost(at, func(e *scene.Entity) []shape {
+	e := g.topmost(g.lens(), at, func(e *scene.Entity) []shape {
 		if skip != nil && e.MovesWith(skip) || !g.reaches(e) {
 			return nil
 		}
