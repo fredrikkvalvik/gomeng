@@ -137,6 +137,20 @@ func (p *scenePanel) newEyeGestures() fluidui.Element {
 	}).Into(&p.gestures).Grow(1).Width(fluidui.Percent(100))
 }
 
+// text zooms with + and -. Where those are depends on the keyboard, and a Key does not
+// know that.
+func (p *scenePanel) text(text string, _ fluidui.Modifiers) {
+	if p.eyeNow() == nil {
+		return
+	}
+	switch text {
+	case "+", "=": // on many keyboards, = is + without Shift
+		p.zoomEye(1 - zoomStep)
+	case "-", "_":
+		p.zoomEye(1 / (1 - zoomStep))
+	}
+}
+
 // keyForEye does what a key means for the eye. It returns false for other keys.
 func (p *scenePanel) keyForEye(key fluidui.Key, modifiers fluidui.Modifiers) bool {
 	if modifiers.Meta || modifiers.Control || modifiers.Alt {
@@ -155,15 +169,11 @@ func (p *scenePanel) keyForEye(key fluidui.Key, modifiers fluidui.Modifiers) boo
 		p.moveEye(0, 0, step)
 	case fluidui.KeyDown:
 		p.moveEye(0, 0, -step)
-	case "e", "E":
+	case fluidui.KeyE:
 		p.moveEye(0, step, 0)
-	case "q", "Q":
+	case fluidui.KeyQ:
 		p.moveEye(0, -step, 0)
-	case "+", "=":
-		p.zoomEye(1 - zoomStep)
-	case "-", "_":
-		p.zoomEye(1 / (1 - zoomStep))
-	case "f", "F":
+	case fluidui.KeyF:
 		p.lookAtSelected()
 	default:
 		return false

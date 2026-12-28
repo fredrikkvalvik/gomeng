@@ -79,7 +79,19 @@ func TestLookingAround(t *testing.T) {
 	assert.InDelta(t, 0.1*before.Distance, s.eyeAsked().Middle.Sub(before.Middle).Length(), 1e-9)
 	assert.InDelta(t, before.Distance, s.eyeAsked().Distance, 0)
 
-	require.True(t, s.m.panel.key("f", fluidui.Modifiers{}))
+	require.NoError(t, s.ui.Focus(sceneID))
+	before = s.eyeAsked()
+	s.ui.TextInput("+")
+	assert.InDelta(t, before.Distance*(1-zoomStep), s.eyeAsked().Distance, 1e-9)
+	s.ui.TextInput("-")
+	assert.InDelta(t, before.Distance, s.eyeAsked().Distance, 1e-9)
+	for _, key := range []fluidui.Key{fluidui.KeyE, fluidui.KeyQ, fluidui.KeyLeft, fluidui.KeyUp} {
+		before = s.eyeAsked()
+		s.ui.KeyDown(key, true)
+		assert.NotEqual(t, before, s.eyeAsked(), key)
+	}
+
+	s.ui.KeyDown(fluidui.KeyF, false)
 	assert.Equal(t, api.Vec3{X: 7, Y: 1}, s.eyeAsked().Middle)
 	assert.InDelta(t, 7, s.eyeAsked().Distance, 1e-9)
 	assert.Empty(t, s.r.edits, "looking changes nothing")

@@ -65,6 +65,7 @@ func (p *scenePanel) element() fluidui.Element {
 		Paint:   p.paint,
 		Pointer: p.pointer,
 		Key:     p.key,
+		Text:    p.text,
 		Scroll:  p.scroll,
 		Removed: p.close,
 	}).ID(sceneID).AccessibleName("Scene")
