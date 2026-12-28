@@ -32,7 +32,7 @@
 
 [Plan 031](plans/031-gizmos.md) adds handles to drag in the scene. It is built and waits for the owner's review.
 
-**Next**, in the order that the owner has agreed to: handles for data in the preview, plan 032. Then new projects together with milestone 8, release builds, which has to pack the data files. Then the owner's own game, which decides the rest. Editing data inside data is not planned; see the decisions.
+**Next**, in the order that the owner has agreed to: handles for data in the preview, plan 032. Then new projects together with milestone 8, release builds, which has to pack the data files; nothing has been tried on Linux or Windows yet. Then the owner starts a game of their own, which decides the order of the rest. Editing data inside data is not planned; see the decisions.
 
 Milestone 6, genre features, had five parts with a plan each:
 
@@ -70,7 +70,7 @@ What the code said about it, at plan 019. Plan 021 has built the files and moved
 - *Without a game,* the editor does not know the struct. It has only what is in the files.
 - *The need is real.* `defense`, `quest` and `swarm` kept about ten such tables in Go. Those of `quest` still are.
 
-**Wanted later: ideas from a side discussion.** The owner's ideas, not signed off. Each part needs a plan of its own, reviewed by a new agent, before any code. Gizmos, new projects and release builds have a place in the order above; the others wait until a game needs them.
+**Wanted later: ideas from a side discussion.** The owner's ideas, not signed off. Each part needs a plan of its own, reviewed by a new agent, before any code. Gizmos, new projects and release builds have a place in the order above; the others wait until a game needs them. Plan 031 has built the gizmos for scenes.
 
 *Starting a game by hand.* A way to start a new project. The editor only opens games that exist, and the guide does not say how to start one.
 
@@ -101,6 +101,35 @@ What the code said about it, at plan 019. Plan 021 has built the files and moved
 - A third view of data next to the table and the form, with entries as boxes and references as arrows. It is for dialogue, the steps of quests, trees of upgrades and the behaviour of enemies.
 - It edits plain data. No Go code is made from graphs.
 - The first step is to move the talks of `quest` from `talks.go` into data, and to see if tables and forms are enough.
+
+**Wanted later: ideas from a second side discussion** (2026-12-28). The owner's ideas, not signed off. Each part needs its own research, plan and review before any code. "Today" is what the code had when this was written.
+
+*Worth adding early,* because it is harder later or saves time every day:
+
+- **Controllers and keys that players can change.** Scripts ask for an action, such as "confirm", and not for a key. Today: scripts and the component `Menu` name keys, the buttons of the mouse are keys too, and there are no controllers.
+- **Saved games that survive updates.** A way to convert old saves. Today: they have a format number of the engine's, and one with another number is refused with a message. Nothing converts them, and a game has no number of its own for its scripts' state.
+- **Zoom and snapping in the scene panel.** Today: it can only pan. A rotation stops at every 15 degrees.
+- **A debug view in the running game:** the time of a frame, the number of entities, and the shapes of collisions. Today: nothing. Collisions are in the package `collision`, so the engine does not know their shapes.
+
+*Working with AI tools,* in or right after milestone 8:
+
+- No MCP server.
+- Possible instead: plain commands that draw a scene to a PNG, send input to a game, read its state and log, and check a project for mistakes. Today: `engine/gametest` does the first three, but only from a Go test in the game's folder. The checks of data, tags and components exist, but only as warnings while a game or the editor runs.
+- A short guide for AI tools in each new project.
+
+*Plugins wait.* Systems of a game can already be shared as Go packages. Panels and tools of a game's own in the editor wait until the owner's game shows what is missing. The likely way is the one under "Editor plugins" above: the scripts describe the tool, and the editor shows it.
+
+*Clearer what is running* (small, can come soon). It should be obvious when a build of the game is running, and when we are in dev mode.
+
+- Ideas: a coloured border and a label while playing, and the kind of build in the title of the game's window.
+- Today: the line at the bottom of the editor says "Playing" or "Paused". The title of the game's window is only the name of the game, in both kinds of builds.
+- To ask the owner: does "dev mode" mean editing or playing, or dev builds or release builds?
+
+*Overhaul of the editor's UI* (large, suggested after milestone 8). The owner finds it janky, and it does not scale to many entities and templates.
+
+- Ideas: search and filters in the list of entities, and a way to tell entities with the same name apart; a project panel with folders for scenes, templates, data and images; "go to anything"; a shorter inspector.
+- Today: the list can fold, and groups what scripts have made. There is no search anywhere. Scenes and templates are in one menu, and images are typed as paths.
+- To ask the owner: what feels janky? Speed, layout, or how it responds to clicks and keys? Some of it may be limits of FluidUI, which we do not change. Those that we know are below.
 
 ## Milestones
 
