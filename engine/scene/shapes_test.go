@@ -33,3 +33,15 @@ func TestComponentsHaveNoStructsInside(t *testing.T) {
 		}
 	}
 }
+
+func TestSizesHaveAGizmo(t *testing.T) {
+	gizmos := map[string]string{}
+	for name := range componentTypes {
+		for _, f := range ComponentShapes(name) {
+			if f.Gizmo != "" {
+				gizmos[name+"."+f.Name] = f.Gizmo
+			}
+		}
+	}
+	assert.Equal(t, map[string]string{"Panel.Size": "size", "Button.Size": "size", "Area.Size": "size"}, gizmos)
+}

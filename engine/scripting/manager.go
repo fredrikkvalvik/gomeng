@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"slices"
 	"strings"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
@@ -43,7 +44,7 @@ func (m *Manager) Copy(log *slog.Logger) (*Manager, error) {
 	if err != nil {
 		return nil, fmt.Errorf("load scripts: %w", err)
 	}
-	c := &Manager{source: fixedSource{}, dir: m.dir, log: log, partial: true}
+	c := &Manager{source: fixedSource{}, dir: m.dir, log: log, partial: true, types: m.types}
 	if err := c.feed(host); err != nil {
 		return nil, err
 	}
@@ -120,6 +121,11 @@ func (m *Manager) feed(host Host) error {
 	if m.hasData {
 		if err := m.give(host); err != nil {
 			return fmt.Errorf("load data: %w", err)
+		}
+	}
+	if m.types == nil || !slices.Equal(m.types.Problems, types.Problems) {
+		for _, problem := range types.Problems {
+			m.logger().Warn("tag not used", "detail", problem)
 		}
 	}
 	m.types = &types

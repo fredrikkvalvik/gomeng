@@ -108,7 +108,7 @@ func TestPlacementIsOnTheScreen(t *testing.T) {
 	twice := scene.Matrix{A: 2, D: 2, X: -30} // a camera that has moved and zooms
 	p := PlacementOf(child, twice, twice.Mul(child.World()), nil)
 	assert.Equal(t, api.Vec2{X: 180, Y: 20}, p.Look.Apply(api.Vec2{}))
-	moved, ok := scene.Moved(p.Position, api.Vec2{X: 8, Y: 4}, p.Parent)
+	moved, ok := scene.Moved(p.Transform.Position, api.Vec2{X: 8, Y: 4}, p.Parent)
 	assert.True(t, ok)
 	assert.Equal(t, api.Vec2{X: 9, Y: 2}, moved, "8 on the screen is 4 in the scene")
 }

@@ -34,6 +34,11 @@ type scenePanel struct {
 	pointed  api.Cell  // the cell under the pointer while painting
 	pointing bool      // there is one
 	stale    bool      // something of the panel's own has changed
+
+	hovered   *grip                 // what the pointer would grab
+	hoveredAt api.Vec2              // where the pointer was then, in the panel
+	held      *gripDrag             // nil unless the user drags a grip
+	drawn     *protocol.EntityState // what the grips were drawn for
 }
 
 // placedPicture is where a picture is in the panel. Without a picture, the scale
@@ -67,7 +72,10 @@ func (p *scenePanel) element() fluidui.Element {
 }
 
 func (p *scenePanel) changed() bool {
-	return p.pictures.changed() || p.stale
+	p.m.mu.Lock()
+	state := p.m.state
+	p.m.mu.Unlock()
+	return p.pictures.changed() || p.stale || p.drawn != state
 }
 
 func (p *scenePanel) paint(r *fluidui.Renderer, bounds fluidui.Rect) {
@@ -79,6 +87,9 @@ func (p *scenePanel) paint(r *fluidui.Renderer, bounds fluidui.Rect) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	p.painted, p.stale = p.count, false
+	p.m.mu.Lock()
+	p.drawn = p.m.state
+	p.m.mu.Unlock()
 	p.shown = place(p.newest, bounds.W, bounds.H, r.Scale())
 	if p.newest == nil {
 		return
@@ -152,7 +163,8 @@ func (p *scenePanel) paintSelection(r *fluidui.Renderer, panel fluidui.Rect) {
 	if selected == nil {
 		return
 	}
-	if b, tiles := p.m.brushed(); b != nil && b.entity == selected.Entity {
+	b, tiles := p.m.brushed()
+	if b != nil && b.entity == selected.Entity {
 		p.paintPointed(tiles, line)
 	}
 	for _, area := range selected.Areas {
@@ -167,6 +179,9 @@ func (p *scenePanel) paintSelection(r *fluidui.Renderer, panel fluidui.Rect) {
 		x, y := p.shown.fromScreen(selected.Look.Apply(api.Vec2{}))
 		line([2]float64{x - markerSize, y}, [2]float64{x, y - markerSize}, [2]float64{x + markerSize, y},
 			[2]float64{x, y + markerSize}, [2]float64{x - markerSize, y})
+	}
+	if b == nil {
+		p.paintGrips(r, panel)
 	}
 }
 
@@ -184,8 +199,12 @@ func (p *scenePanel) pointer(event fluidui.SurfacePointer) {
 		p.cancel()
 		return
 	}
+	if event.Phase == "leave" {
+		p.leave() // it has no coordinates
+		return
+	}
 	if p.shown.scale == 0 || !p.m.running.Get() {
-		p.press = nil
+		p.press, p.held, p.hovered = nil, nil, nil
 		return
 	}
 	at := p.shown.toScreen(event.X, event.Y)
@@ -193,10 +212,22 @@ func (p *scenePanel) pointer(event fluidui.SurfacePointer) {
 		p.paintWith(b, tiles, event.Phase, at)
 		return
 	}
+	in := api.Vec2{X: event.X, Y: event.Y}
 	switch {
 	case event.Phase == "down":
-		p.begin(at)
+		if !p.grab(in, at) {
+			p.begin(at)
+		}
+	case p.held != nil:
+		p.pull(in, at)
+		if event.Phase == "up" {
+			p.letGo()
+			p.hover(in)
+		}
 	case p.press == nil || p.press.released:
+		if event.Phase == "move" {
+			p.hover(in)
+		}
 	case event.Phase == "move":
 		p.press.to = at
 		p.drag()
@@ -259,7 +290,7 @@ func (p *scenePanel) markerAt(at api.Vec2) *protocol.Placement {
 	return p.newest.Selected
 }
 
-func (pr *press) take(hit *protocol.Placement) { pr.hit, pr.position = hit, hit.Position }
+func (pr *press) take(hit *protocol.Placement) { pr.hit, pr.position = hit, hit.Transform.Position }
 
 // drag shows the entity where the pointer has taken it.
 func (p *scenePanel) drag() {
@@ -273,7 +304,7 @@ func (p *scenePanel) drag() {
 	}
 	press.moved = true
 	delta = api.Vec2{X: math.Round(delta.X), Y: math.Round(delta.Y)}
-	position, ok := scene.Moved(press.hit.Position, delta, press.hit.Parent)
+	position, ok := scene.Moved(press.hit.Transform.Position, delta, press.hit.Parent)
 	if !ok || position == press.position {
 		return
 	}
@@ -290,23 +321,23 @@ func (p *scenePanel) finish() {
 		return // the button is down, or the game has not answered yet
 	}
 	p.press = nil
-	if press.position != press.hit.Position {
+	if press.position != press.hit.Transform.Position {
 		_ = p.m.edit(moveTo(press.hit.Entity, press.position)) // edit shows the error
 	}
 }
 
 // cancel puts back what is being dragged. It returns false if nothing is.
 func (p *scenePanel) cancel() bool {
-	if p.unpaint() {
+	if p.unpaint() || p.putBack() {
 		return true
 	}
 	press := p.press
 	p.press = nil
-	if press == nil || press.hit == nil || press.position == press.hit.Position {
+	if press == nil || press.hit == nil || press.position == press.hit.Transform.Position {
 		return press != nil
 	}
 	if !press.hit.Placed {
-		p.m.session().Preview(moveTo(press.hit.Entity, press.hit.Position))
+		p.m.session().Preview(moveTo(press.hit.Entity, press.hit.Transform.Position))
 	}
 	return true
 }
@@ -344,7 +375,7 @@ func (p *scenePanel) nudge(delta api.Vec2) {
 		selected = p.newest.Selected
 	}
 	p.mu.Unlock()
-	if state == nil || selected == nil || selected.Entity != state.ID || p.press != nil || !p.canMove() {
+	if state == nil || selected == nil || selected.Entity != state.ID || p.press != nil || p.held != nil || !p.canMove() {
 		return
 	}
 	if position, ok := scene.Moved(state.Transform.Position, delta, selected.Parent); ok {

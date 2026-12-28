@@ -1,0 +1,185 @@
+package ui
+
+import (
+	"image/color"
+	"math"
+
+	"github.com/wailsapp/wails/v3/pkg/fluidui"
+
+	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/scene"
+)
+
+// selectedGrips returns all grips of the selected entity. Call it with mu held.
+func (p *scenePanel) selectedGrips() (all []grip) {
+	if p.newest == nil || p.shown.scale == 0 {
+		return nil
+	}
+	for _, g := range p.m.gizmos(p.newest.Selected) {
+		all = append(all, g.grips(p.newest.Selected, p.shown)...)
+	}
+	return all
+}
+
+// gripAt returns the closest grip to a place in the panel, if one is close enough.
+func (p *scenePanel) gripAt(at api.Vec2) (found *grip) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	best := float64(lineSlack)
+	for _, g := range p.selectedGrips() {
+		if away := g.away(at); away < best {
+			best, found = away, &g
+		}
+	}
+	return found
+}
+
+// hover shows what the pointer would grab.
+func (p *scenePanel) hover(at api.Vec2) {
+	was := p.hovered
+	p.hovered, p.hoveredAt = p.gripAt(at), at
+	if p.hovered != nil || was != nil {
+		p.stale = true
+	}
+}
+
+func (p *scenePanel) leave() {
+	p.stale = p.stale || p.hovered != nil
+	p.hovered = nil
+}
+
+// grab starts to drag what is under the pointer. It returns false if that is no grip.
+func (p *scenePanel) grab(in, at api.Vec2) bool {
+	found := p.gripAt(in)
+	if found == nil {
+		return false
+	}
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	p.held = &gripDrag{grip: *found, at: p.newest.Selected, from: at, now: found.value, followed: p.m.playing.Get()}
+	return true
+}
+
+// pull shows the value for where the pointer is now.
+func (p *scenePanel) pull(in, at api.Vec2) {
+	d := p.held
+	p.hoveredAt, p.stale = in, true
+	if !d.moved && distance(at, d.from)*p.shown.scale < clickSlack {
+		return
+	}
+	d.moved = true
+	place := d.at
+	if d.followed {
+		p.mu.Lock()
+		if p.newest != nil && p.newest.Selected != nil && p.newest.Selected.Entity == d.at.Entity {
+			place = p.newest.Selected
+		}
+		p.mu.Unlock()
+	}
+	from := d.from
+	if place != d.at {
+		// What was grabbed has moved along.
+		grabbed, _ := d.at.Offset(d.from)
+		from = place.Beside(grabbed)
+	}
+	if v, ok := d.dragged(place, from, at, p.shown.scale); ok && format(v) != format(d.now) {
+		d.now = v
+		p.m.session().Preview(d.edit(v))
+	}
+}
+
+func (d *gripDrag) edit(v api.Value) scene.Edit {
+	return scene.SetField{Entity: d.at.Entity, Component: d.component, Field: d.field, Value: v}
+}
+
+// letGo makes one edit of the drag. If there was none, it was a click on what is below.
+func (p *scenePanel) letGo() {
+	d := p.held
+	p.held = nil
+	if !d.moved {
+		p.begin(d.from)
+		p.press.released = true
+		p.finish()
+		return
+	}
+	if format(d.now) != format(d.value) {
+		_ = p.m.edit(d.edit(d.now)) // edit shows the error
+	}
+}
+
+// putBack ends a drag without an edit. It returns false if there is none.
+func (p *scenePanel) putBack() bool {
+	d := p.held
+	p.held = nil
+	if d == nil {
+		return false
+	}
+	p.stale = true
+	if format(d.now) != format(d.value) {
+		p.m.session().Preview(d.edit(d.value))
+	}
+	return true
+}
+
+// paintGrips draws the grips, and the name and value of the one that the user is at.
+// Call it with mu held.
+func (p *scenePanel) paintGrips(r *fluidui.Renderer, panel fluidui.Rect) {
+	active := p.hovered
+	if p.held != nil {
+		active = &p.held.grip
+	}
+	at := func(v api.Vec2) [2]float64 { return [2]float64{panel.X + v.X, panel.Y + v.Y} }
+	for _, g := range p.selectedGrips() {
+		ink, width := color.Color(r.Theme.Chart[1]), 1.5
+		if g.kind == api.GizmoSize || g.component == scene.TransformIndex {
+			ink = r.Theme.Ring
+		}
+		if g.is(active) {
+			width = 3
+		}
+		if len(g.line) > 1 {
+			var line [][2]float64
+			for _, v := range g.line {
+				line = append(line, at(v))
+			}
+			r.Stroke(line, width, ink)
+			continue
+		}
+		if g.kind == api.GizmoBox && !g.is(active) {
+			continue // the corner of two lines is enough
+		}
+		on, size, radius := at(g.line[0]), gripSize+(width-1.5)/2, 1.0
+		if g.kind == gizmoRotate || g.kind == api.GizmoPoint {
+			size, radius = size+0.5, size+0.5
+		}
+		if g.kind == api.GizmoPoint {
+			x, y := p.shown.fromScreen(p.newest.Selected.Beside(api.Vec2{}))
+			r.StrokeDashed([][2]float64{at(api.Vec2{X: x, Y: y}), on}, 1, ink, []float64{3, 3}, 0)
+		}
+		box := fluidui.Rect{X: on[0] - size, Y: on[1] - size, W: 2 * size, H: 2 * size}
+		r.Fill(box, radius, r.Theme.Background)
+		r.Border(box, radius, 1.5, ink)
+	}
+	if active != nil {
+		v := active.value
+		if p.held != nil {
+			v = p.held.now
+		}
+		p.paintLabel(r, panel, active.field+" "+format(v))
+	}
+}
+
+// paintLabel draws a text next to the pointer.
+func (p *scenePanel) paintLabel(r *fluidui.Renderer, panel fluidui.Rect, text string) {
+	const size, weight, height = 11, 500, 20
+	width, _ := r.Measure(text, size, weight)
+	width += 12
+	box := fluidui.Rect{
+		X: panel.X + max(0, min(p.hoveredAt.X+14, panel.W-width)),
+		Y: panel.Y + max(0, min(p.hoveredAt.Y+14, panel.H-height)),
+		W: math.Ceil(width), H: height,
+	}
+	r.Fill(box, 4, r.Theme.Popover)
+	r.Border(box, 4, 1, r.Theme.Border)
+	r.Text(fluidui.Rect{X: box.X, Y: box.Y, W: box.W, H: box.H}, text, size, weight, r.Theme.PopoverForeground, true)
+}

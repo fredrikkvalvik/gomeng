@@ -1,0 +1,339 @@
+package ui
+
+import (
+	"cmp"
+	"math"
+	"slices"
+
+	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/scene"
+	"github.com/fredrikkvalvik/gomeng/engine/value"
+	"github.com/fredrikkvalvik/gomeng/protocol"
+)
+
+// The gizmos of the transform. The others come from the shapes of the fields.
+const (
+	gizmoScale  = "scale"
+	gizmoRotate = "rotate"
+)
+
+const (
+	// lineSlack is how far from a line the pointer can be to grab it, in points.
+	lineSlack = 5
+	// gripSize is the distance from the middle of a square grip to its sides.
+	gripSize = 3.5
+	// gripGap is how far such grips are outside of what the entity covers.
+	gripGap = 6
+	// turnGap is the same for the grip that turns the entity.
+	turnGap = 24
+	// smallest is how wide and high something must look to get those grips, and
+	// roomy how long a side must be to have one in its middle.
+	smallest, roomy = 16, 40
+	// turnStep is where a rotation likes to stop, in degrees, and turnPull how close
+	// it must be for that.
+	turnStep, turnPull = 15, 3
+)
+
+// gizmo is a value of the selected entity that can be changed in the scene.
+type gizmo struct {
+	component int
+	field     string
+	kind      string
+	value     api.Value
+}
+
+// grip is a part of a gizmo to drag.
+type grip struct {
+	gizmo
+	line []api.Vec2 // in the panel; a single point for a square or round grip
+	// side is what the grip changes. In a box, it has a 1 or -1 for each direction. For
+	// a size or a scale, it is the place of the grip, in pixels relative to the entity,
+	// with a zero for a direction that stays.
+	side api.Vec2
+}
+
+// is says if two grips are the same part, maybe with another value.
+func (g grip) is(other *grip) bool {
+	return other != nil && g.component == other.component && g.field == other.field && g.side == other.side
+}
+
+// gripDrag is what the user does with a grip.
+type gripDrag struct {
+	grip
+	at       *protocol.Placement // from when it began, so that what it changes cannot move it
+	from     api.Vec2            // on the game's screen
+	now      api.Value
+	moved    bool // it is a drag, not a click
+	followed bool // the entity moves by itself, so its newest place counts
+}
+
+// gizmos returns what can be changed. While the game plays, that is only the fields of
+// scripts, because scripts decide the rest.
+func (m *model) gizmos(at *protocol.Placement) (all []gizmo) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if m.state == nil || m.readOnly || at == nil || at.Entity != m.state.ID || !m.running.Get() {
+		return nil
+	}
+	playing := m.playing.Get()
+	var sizes []gizmo
+	fixed := at.Placed || len(at.Areas) == 0
+	for i, c := range m.state.Components {
+		shapes := scene.ComponentShapes(c.Type)
+		if c.Script != "" {
+			shapes = m.scriptFields(c.Script)
+		}
+		for _, f := range shapes {
+			g := gizmo{component: i, field: f.Name, kind: f.Gizmo, value: valueIn(c.Fields, f.Name)}
+			switch {
+			case g.kind == "" || g.value.Kind == 0:
+			case g.kind == api.GizmoSize:
+				sizes = append(sizes, g)
+			default:
+				all = append(all, g)
+			}
+		}
+		fixed = fixed || c.Type == "Tilemap" || c.Type == "Camera"
+	}
+	switch {
+	case playing:
+	case len(sizes) > 0:
+		// Only one, because they would be in the same place. A size of zero follows
+		// something else, so another one is better.
+		isSet := func(g gizmo) bool { return vectorOf(g.value) != api.Vec2{} }
+		all = append(all, sizes[max(0, slices.IndexFunc(sizes, isSet))])
+	case !fixed:
+		for _, kind := range [][2]string{{gizmoScale, "Scale"}, {gizmoRotate, "Rotation"}} {
+			v := valueIn(transformFields(m.state.Transform), kind[1])
+			all = append(all, gizmo{component: scene.TransformIndex, field: kind[1], kind: kind[0], value: v})
+		}
+	}
+	return all
+}
+
+// vectorOf reads a value that is a Vec2.
+func vectorOf(v api.Value) api.Vec2 {
+	if len(v.List) != 2 {
+		return api.Vec2{}
+	}
+	return api.Vec2{X: v.List[0].Float, Y: v.List[1].Float}
+}
+
+func valueOf(v any) api.Value {
+	out, err := value.Of(v)
+	if err != nil {
+		panic(err) // only for types that cannot be a value
+	}
+	return out
+}
+
+// grips returns the parts of a gizmo, as they look in the panel.
+func (g gizmo) grips(at *protocol.Placement, shown placedPicture) []grip {
+	in := func(p api.Vec2) api.Vec2 {
+		x, y := shown.fromScreen(p)
+		return api.Vec2{X: x, Y: y}
+	}
+	beside := func(x, y float64) api.Vec2 { return in(at.Beside(api.Vec2{X: x, Y: y})) }
+	middle := beside(0, 0)
+	switch g.kind {
+	case api.GizmoRadius:
+		const points = 64
+		var ring []api.Vec2
+		widest := 0.
+		for i := range points + 1 {
+			sin, cos := math.Sincos(2 * math.Pi * float64(i) / points)
+			ring = append(ring, beside(g.value.Float*cos, g.value.Float*sin))
+			widest = max(widest, distance(middle, ring[i]))
+		}
+		if widest < gripGap {
+			return nil // it would be in the way of dragging the entity
+		}
+		return []grip{{gizmo: g, line: ring}}
+	case api.GizmoPoint:
+		to := vectorOf(g.value)
+		return []grip{{gizmo: g, line: []api.Vec2{beside(to.X, to.Y)}}}
+	case api.GizmoBox:
+		reach := vectorOf(g.value)
+		corners := []api.Vec2{{X: -1, Y: -1}, {X: 1, Y: -1}, {X: 1, Y: 1}, {X: -1, Y: 1}}
+		var all []grip
+		if distance(middle, beside(reach.X, reach.Y)) < gripGap {
+			return nil
+		}
+		for i, from := range corners {
+			to := corners[(i+1)%len(corners)]
+			line := []api.Vec2{beside(from.X*reach.X, from.Y*reach.Y), beside(to.X*reach.X, to.Y*reach.Y)}
+			all = append(all, grip{gizmo: g, line: line, side: api.Vec2{X: (from.X + to.X) / 2, Y: (from.Y + to.Y) / 2}})
+			all = append(all, grip{gizmo: g, line: line[:1], side: from})
+		}
+		return all
+	}
+	return g.around(g.covers(at), func(p api.Vec2) api.Vec2 { return in(at.Look.Apply(p)) })
+}
+
+// covers returns what a size or the transform changes, in pixels relative to the entity.
+func (g gizmo) covers(at *protocol.Placement) scene.Rect {
+	var all scene.Rect
+	for i, area := range at.Areas {
+		if i == 0 {
+			all = area
+			continue
+		}
+		all.Min = api.Vec2{X: min(all.Min.X, area.Min.X), Y: min(all.Min.Y, area.Min.Y)}
+		all.Max = api.Vec2{X: max(all.Max.X, area.Max.X), Y: max(all.Max.Y, area.Max.Y)}
+	}
+	if g.kind == api.GizmoSize {
+		size := vectorOf(g.value)
+		half := api.Vec2{X: cmp.Or(size.X, all.Max.X-all.Min.X) / 2, Y: cmp.Or(size.Y, all.Max.Y-all.Min.Y) / 2}
+		return scene.Rect{Min: api.Vec2{X: -half.X, Y: -half.Y}, Max: half}
+	}
+	return all
+}
+
+// around returns the grips of a size, a scale or a rotation, a bit outside of a
+// rectangle. look goes from pixels relative to the entity to the panel.
+func (g gizmo) around(r scene.Rect, look func(api.Vec2) api.Vec2) (all []grip) {
+	middle := api.Vec2{X: (r.Min.X + r.Max.X) / 2, Y: (r.Min.Y + r.Max.Y) / 2}
+	along := func(from, to api.Vec2) (direction api.Vec2, length float64) {
+		a, b := look(from), look(to)
+		length = distance(a, b)
+		return api.Vec2{X: (b.X - a.X) / length, Y: (b.Y - a.Y) / length}, length
+	}
+	right, width := along(r.Min, api.Vec2{X: r.Max.X, Y: r.Min.Y})
+	down, height := along(r.Min, api.Vec2{X: r.Min.X, Y: r.Max.Y})
+	if !(min(width, height) >= smallest) { // so that it is true for no number as well
+		return nil
+	}
+	outside := func(p api.Vec2, x, y, gap float64) []api.Vec2 {
+		on := look(p)
+		return []api.Vec2{{X: on.X + gap*(x*right.X+y*down.X), Y: on.Y + gap*(x*right.Y+y*down.Y)}}
+	}
+	if g.kind == gizmoRotate {
+		return []grip{{gizmo: g, line: outside(api.Vec2{X: middle.X, Y: r.Min.Y}, 0, -1, turnGap)}}
+	}
+	pick := func(sign, least, middle, most float64) float64 {
+		return map[float64]float64{-1: least, 0: middle, 1: most}[sign]
+	}
+	for _, sign := range []api.Vec2{{X: -1, Y: -1}, {Y: -1}, {X: 1, Y: -1}, {X: 1}, {X: 1, Y: 1}, {Y: 1}, {X: -1, Y: 1}, {X: -1}} {
+		if sign.X == 0 && width < roomy || sign.Y == 0 && height < roomy {
+			continue
+		}
+		on := api.Vec2{X: pick(sign.X, r.Min.X, middle.X, r.Max.X), Y: pick(sign.Y, r.Min.Y, middle.Y, r.Max.Y)}
+		part := grip{gizmo: g, line: outside(on, sign.X, sign.Y, gripGap), side: api.Vec2{X: on.X * math.Abs(sign.X), Y: on.Y * math.Abs(sign.Y)}}
+		if math.Hypot(part.side.X, part.side.Y) < 0.5 {
+			continue // it is where the entity is, which no scale can move
+		}
+		all = append(all, part)
+	}
+	return all
+}
+
+func distance(a, b api.Vec2) float64 { return math.Hypot(a.X-b.X, a.Y-b.Y) }
+
+// away is how far a place in the panel is from a grip.
+func (g grip) away(at api.Vec2) float64 {
+	if len(g.line) == 1 {
+		return distance(at, g.line[0]) - gripSize // so that it wins from a line below it
+	}
+	least := math.Inf(1)
+	for i := 1; i < len(g.line); i++ {
+		least = min(least, toLine(at, g.line[i-1], g.line[i]))
+	}
+	return least
+}
+
+// toLine is the distance from a place to the line between a and b.
+func toLine(at, a, b api.Vec2) float64 {
+	dx, dy := b.X-a.X, b.Y-a.Y
+	part := 0.
+	if square := dx*dx + dy*dy; square > 0 {
+		part = min(max(((at.X-a.X)*dx+(at.Y-a.Y)*dy)/square, 0), 1)
+	}
+	return distance(at, api.Vec2{X: a.X + part*dx, Y: a.Y + part*dy})
+}
+
+// dragged returns the value after the pointer went from one place on the game's screen
+// to another. scale is that of the picture. It is false if there is no such value.
+func (g grip) dragged(at *protocol.Placement, from, to api.Vec2, scale float64) (api.Value, bool) {
+	switch g.kind {
+	case api.GizmoRadius, api.GizmoBox, api.GizmoPoint:
+		was, _ := at.Offset(from)
+		is, ok := at.Offset(to)
+		if !ok {
+			return api.Value{}, false
+		}
+		step := stepFor(1 / (scale * max(math.Hypot(at.Parent.A, at.Parent.B), math.Hypot(at.Parent.C, at.Parent.D))))
+		if g.kind == api.GizmoRadius {
+			return valueOf(max(0, roundTo(g.value.Float+math.Hypot(is.X, is.Y)-math.Hypot(was.X, was.Y), step))), true
+		}
+		moved, now := api.Vec2{X: is.X - was.X, Y: is.Y - was.Y}, vectorOf(g.value)
+		if g.kind == api.GizmoPoint {
+			return valueOf(api.Vec2{X: roundTo(now.X+moved.X, step), Y: roundTo(now.Y+moved.Y, step)}), true
+		}
+		if g.side.X != 0 {
+			now.X = max(0, roundTo(now.X+g.side.X*moved.X, step))
+		}
+		if g.side.Y != 0 {
+			now.Y = max(0, roundTo(now.Y+g.side.Y*moved.Y, step))
+		}
+		return valueOf(now), true
+	case gizmoRotate:
+		turned, ok := at.Turned(from, to)
+		if near := roundTo(turned, turnStep); math.Abs(near-turned) <= turnPull {
+			return valueOf(near), ok
+		}
+		return valueOf(roundTo(turned, 1)), ok
+	}
+	was, _ := at.Within(from)
+	is, ok := at.Within(to)
+	if !ok {
+		return api.Value{}, false
+	}
+	moved := api.Vec2{X: is.X - was.X, Y: is.Y - was.Y}
+	if g.kind == api.GizmoSize {
+		size, covers := vectorOf(g.value), g.covers(at)
+		// The entity is in the middle, so both sides move.
+		if g.side.X != 0 {
+			size.X = max(1, math.Round(covers.Max.X-covers.Min.X+2*math.Copysign(1, g.side.X)*moved.X))
+		}
+		if g.side.Y != 0 {
+			size.Y = max(1, math.Round(covers.Max.Y-covers.Min.Y+2*math.Copysign(1, g.side.Y)*moved.Y))
+		}
+		return valueOf(size), true
+	}
+	return valueOf(g.scaled(at, moved, scale)), true
+}
+
+// scaled returns the scale after a grip has moved, in pixels relative to the entity. A
+// corner keeps the proportions, and no grip can mirror the entity.
+func (g grip) scaled(at *protocol.Placement, moved api.Vec2, scale float64) api.Vec2 {
+	side, now := g.side, at.Transform.Scale
+	square := side.X*side.X + side.Y*side.Y
+	times := max(0, 1+(moved.X*side.X+moved.Y*side.Y)/square)
+	to := at.Scaled(side, api.Vec2{X: side.X * times, Y: side.Y * times})
+	// Both directions use the step that fits the larger one.
+	a, b := at.Look.Apply(api.Vec2{}), at.Look.Apply(side)
+	step := stepFor(max(math.Abs(now.X), math.Abs(now.Y)) / (scale * distance(a, b)))
+	keep := func(to, now float64) float64 {
+		return math.Copysign(max(step, roundTo(math.Abs(to), step)), now)
+	}
+	if side.X != 0 && side.Y != 0 && math.Abs(now.X) != math.Abs(now.Y) {
+		// Rounding each by itself would change the proportions a little every time.
+		x := keep(to.X, now.X)
+		return api.Vec2{X: x, Y: roundTo(now.Y*x/now.X, step/100)}
+	}
+	if side.X != 0 {
+		now.X = keep(to.X, now.X)
+	}
+	if side.Y != 0 {
+		now.Y = keep(to.Y, now.Y)
+	}
+	return now
+}
+
+// stepFor is the largest of 1, 0.1, 10 and so on that is not more than a value.
+func stepFor(most float64) float64 { return math.Pow(10, math.Floor(math.Log10(most)+1e-9)) }
+
+func roundTo(v, step float64) float64 {
+	// The second time takes away what the first leaves, as in 0.30000000000000004.
+	return math.Round(math.Round(v/step)*step*1e9) / 1e9
+}

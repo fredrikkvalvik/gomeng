@@ -25,7 +25,7 @@ func startCounter(t *testing.T) (scripting.Host, *entity) {
 func TestNames(t *testing.T) {
 	names, err := newHost(t).Names()
 	require.NoError(t, err)
-	assert.Equal(t, []string{"Caster", "Counter", "Faulty", "Generic", "Kinds", "Plain", "Reader", "Talker", "Timed"}, names)
+	assert.Equal(t, []string{"Caster", "Counter", "Faulty", "Generic", "Kinds", "Plain", "Reader", "Tagged", "Talker", "Timed"}, names)
 }
 
 func TestStartAndUpdate(t *testing.T) {

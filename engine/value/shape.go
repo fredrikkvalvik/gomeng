@@ -18,6 +18,8 @@ type Chooser interface{ Choices() []string }
 type Shapes struct {
 	Structs []api.StructShape
 	Blocks  []api.BlockShape
+	// Problems has the tags that have no effect.
+	Problems []string
 
 	known    map[reflect.Type]int    // index in Structs
 	blocks   map[reflect.Type]int    // what Shape.Block is
@@ -94,7 +96,7 @@ func (s *Shapes) ofStruct(t reflect.Type) (api.Shape, error) {
 		if err != nil {
 			return shape, fmt.Errorf("field %s: %w", f.Name, err)
 		}
-		fields = append(fields, api.FieldShape{Name: f.Name, Shape: inner})
+		fields = append(fields, api.FieldShape{Name: f.Name, Shape: inner, Gizmo: s.gizmoOf(t, f, inner)})
 	}
 	s.Structs[at] = api.StructShape{Fields: fields}
 	return shape, nil
@@ -114,7 +116,7 @@ func (s *Shapes) FieldsOf(t reflect.Type) []api.FieldShape {
 		before := len(s.Structs)
 		shape, err := s.Of(f.Type)
 		if err == nil {
-			fields = append(fields, api.FieldShape{Name: f.Name, Shape: shape})
+			fields = append(fields, api.FieldShape{Name: f.Name, Shape: shape, Gizmo: s.gizmoOf(t, f, shape)})
 			continue
 		}
 		// Forget the structs in it, which are not complete.

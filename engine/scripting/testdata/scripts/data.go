@@ -34,10 +34,34 @@ type drop struct {
 
 type weapon struct{ Damage int }
 
+// tagged asks for gizmos, right and wrong ones.
+type tagged struct {
+	Range  float64     `gizmo:"radius"`
+	Reach  script.Vec2 `json:"x" gizmo:"box"`
+	Wrong  int         `gizmo:"radius"`
+	Typo   float64     `gizmo:"radios"`
+	Inside struct {
+		Deep float64 `gizmo:"radius"`
+	}
+}
+
+// Tagged is the same in a script.
+type Tagged struct {
+	Range float64     `gizmo:"radius"`
+	Feet  script.Vec2 `gizmo:"point"`
+	Wrong script.Vec2 `gizmo:"radius"`
+}
+
+func (r *Tagged) ScriptName() string { return "Tagged" }
+
+func (r *Tagged) Update(ctx script.Context, dt float64) {}
+
 func init() {
 	script.RegisterData("monsters", func() monster { return monster{Health: 10, Speed: 1, hidden: 7} })
 	script.RegisterData("weapons", func() weapon { return weapon{Damage: 1} })
 	script.Register(func() script.Script { return &Reader{} })
+	script.Register(func() script.Script { return &Tagged{} })
+	script.RegisterData("tagged", func() tagged { return tagged{Range: 2} })
 }
 
 // Reader logs what it finds in the data.

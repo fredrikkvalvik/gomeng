@@ -22,6 +22,8 @@ type Types struct {
 	// type can hold itself in a list.
 	Structs []StructShape
 	Blocks  []BlockShape // every interface that is a type of block, once
+	// Problems says what in the code has no effect, such as a gizmo that does not exist.
+	Problems []string
 }
 
 // DataType is one type of data.
@@ -52,7 +54,17 @@ type StructShape struct{ Fields []FieldShape }
 type FieldShape struct {
 	Name  string
 	Shape Shape
+	Gizmo string // how the editor shows the field in the scene, or empty
 }
+
+// The gizmos that a field can have. GizmoSize is for components: it is in pixels, and
+// the others are in units.
+const (
+	GizmoRadius = "radius" // a circle around the entity
+	GizmoBox    = "box"    // how far something reaches to each side of the entity
+	GizmoPoint  = "point"  // a place, relative to the entity
+	GizmoSize   = "size"   // the width and height of what is around the entity
+)
 
 // Shape says which values fit.
 type Shape struct {

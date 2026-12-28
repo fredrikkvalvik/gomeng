@@ -17,7 +17,13 @@ func ComponentShapes(name string) []api.FieldShape {
 	if !ok || start.Type() == reflect.TypeFor[Script]() {
 		return nil
 	}
-	return value.NewShapes(engineData).FieldsOf(start.Type())
+	fields := value.NewShapes(engineData).FieldsOf(start.Type())
+	for i, f := range fields {
+		if f.Name == "Size" && f.Shape.Vec2 && f.Gizmo == "" {
+			fields[i].Gizmo = api.GizmoSize
+		}
+	}
+	return fields
 }
 
 // TransformShapes describes the fields of a Transform.

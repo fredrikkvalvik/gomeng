@@ -160,7 +160,7 @@ func (h *Host) Types() (types api.Types, err error) {
 			described = append(described, api.ScriptType{Name: name, Fields: shapes.FieldsOf(typ.Elem())})
 		}
 	}
-	return api.Types{Data: all, Scripts: described, Structs: shapes.Structs, Blocks: shapes.Blocks}, nil
+	return api.Types{Data: all, Scripts: described, Structs: shapes.Structs, Blocks: shapes.Blocks, Problems: shapes.Problems}, nil
 }
 
 // LoadData replaces all data. What does not fit is left out.

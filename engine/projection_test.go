@@ -76,7 +76,7 @@ func TestProjectionAgreesEverywhere(t *testing.T) {
 	// Dragging by 10 and 6 on the screen moves it by that.
 	from := h.shownAt("hero")
 	place = protocol.PlacementOf(hero, h.g.View(hero), h.g.Look(hero), nil)
-	hero.Transform.Position, ok = scene.Moved(place.Position, api.Vec2{X: 10, Y: 6}, place.Parent)
+	hero.Transform.Position, ok = scene.Moved(place.Transform.Position, api.Vec2{X: 10, Y: 6}, place.Parent)
 	require.True(t, ok)
 	assert.Equal(t, api.Vec2{X: from.X + 10, Y: from.Y + 6}, h.shownAt("hero"))
 }

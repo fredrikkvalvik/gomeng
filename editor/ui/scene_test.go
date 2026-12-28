@@ -23,7 +23,7 @@ func square() *protocol.Placement {
 	world := scene.NewTransform()
 	world.Position = at
 	return &protocol.Placement{
-		Entity: "a", Position: at, Parent: parent.Matrix(), Look: parent.Matrix().Mul(world.Matrix()),
+		Entity: "a", Transform: world, Parent: parent.Matrix(), Look: parent.Matrix().Mul(world.Matrix()),
 		Areas: []scene.Rect{{Min: api.Vec2{X: -10, Y: -10}, Max: api.Vec2{X: 10, Y: 10}}},
 	}
 }
