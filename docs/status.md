@@ -57,6 +57,38 @@ What the code said about it, at plan 019. Plan 021 has built the files and moved
 - *Without a game,* the editor does not know the struct. It has only what is in the files.
 - *The need is real.* `defense`, `quest` and `swarm` kept about ten such tables in Go. Those of `quest` still are.
 
+**Wanted later: ideas from a side discussion.** The owner's ideas, not signed off. Each part needs a plan of its own, reviewed by a new agent, before any code. Where they go in the order is open.
+
+*Starting a game by hand.* A way to start a new project. The editor only opens games that exist, and the guide does not say how to start one.
+
+*Release builds (milestone 8).* The owner prefers one binary with all assets and data in it, with Go's `embed`. The engine then reads the files of a game through `fs.FS`: the folder in dev builds and in the editor, the embedded files in release builds. Saved games stay outside of the binary.
+
+*Gizmos in the scene panel.*
+
+- The editor has a small, fixed set: handles to rotate and scale, a radius, a point or path, a box, and a direction. Those to rotate and scale work on any entity.
+- A field asks for one with a tag, so its type stays plain: `Range float64` with the tag `gizmo:"radius"`.
+- The rule: a type when it changes what a value is or can do, such as `Ref`, `Choices` or a curve. A tag when it only changes how the editor shows it.
+- The engine warns about unknown tags, and about tags on the wrong kind of field.
+- A drag is one edit, so one undo takes it back.
+- Tried already: struct tags come through Yaegi, on the fields of scripts, of data, and of structs inside data.
+- To solve in the plan: many ranges are in data, such as those of the towers in `defense`. An entry of data has no place in the scene, so its gizmo can only be in the preview.
+
+*Curves, then particles.* After the gizmos, in this order.
+
+- A type for curves that is data, with an editor in the form and a preview that loops. Scripts can use a curve where they use `EaseOut` now.
+- Particles whose effects are entries of data, designed with the form, curves and previews.
+
+*Editor plugins.* This is level 3 of the custom tools above.
+
+- A plugin is Go code in the game and runs there. It describes its UI and asks for changes over the socket. The editor draws the UI and makes the changes, so undo and saving work.
+- Custom actions come first: functions that a game registers, shown as buttons or in a menu. Panels come when a game needs them.
+
+*Graph view.*
+
+- A third view of data next to the table and the form, with entries as boxes and references as arrows. It is for dialogue, the steps of quests, trees of upgrades and the behaviour of enemies.
+- It edits plain data. No Go code is made from graphs.
+- The first step is to move the talks of `quest` from `talks.go` into data, and to see if tables and forms are enough.
+
 ## Milestones
 
 - [x] 1. Script spike
