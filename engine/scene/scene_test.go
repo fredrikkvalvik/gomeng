@@ -51,7 +51,7 @@ func TestWorldFollowsParents(t *testing.T) {
 }
 
 func TestNewComponentsBeginAsRegistered(t *testing.T) {
-	assert.Equal(t, []string{"Anchor", "Area", "Button", "Camera", "DepthSort", "Fixed", "Menu", "Music", "Panel", "Realtime", "Script", "Sprite", "Stack", "Text", "Theme", "Tilemap", "Window"}, ComponentNames())
+	assert.Equal(t, []string{"Anchor", "Area", "Button", "Camera", "DepthSort", "Fixed", "Menu", "Music", "Panel", "Projection", "Realtime", "Script", "Sprite", "Stack", "Text", "Theme", "Tilemap", "Window"}, ComponentNames())
 	first, err := NewComponent("Camera")
 	require.NoError(t, err)
 	first.Data.(*Camera).Zoom = 5

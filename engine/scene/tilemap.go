@@ -94,12 +94,6 @@ func (m *Tilemap) Corner(at api.Cell) api.Vec2 {
 	return api.Vec2{X: float64(at.X) * m.CellSize.X, Y: float64(at.Y) * m.CellSize.Y}
 }
 
-// Middle returns the place of the middle of a row that is some columns wide, also in
-// pixels. That is where a map is when things are sorted by depth.
-func (m *Tilemap) Middle(columns, row int) api.Vec2 {
-	return api.Vec2{X: float64(columns) * m.CellSize.X / 2, Y: (float64(row) + 0.5) * m.CellSize.Y}
-}
-
 // Check says what is wrong with a map by itself.
 func (m *Tilemap) Check() error {
 	if w, h := m.CellSize.X, m.CellSize.Y; !(w >= 1 && h >= 1) || w != math.Trunc(w) || h != math.Trunc(h) {

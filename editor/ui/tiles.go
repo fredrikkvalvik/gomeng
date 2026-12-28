@@ -294,7 +294,7 @@ func (p *scenePanel) cellAt(b *brush, tiles *scene.Tilemap, at api.Vec2) (api.Ce
 	if p.newest == nil || p.newest.Selected == nil || p.newest.Selected.Entity != b.entity || tiles.CellSize.X <= 0 || tiles.CellSize.Y <= 0 {
 		return api.Cell{}, false
 	}
-	inverse, ok := p.newest.Selected.Look.Inverse()
+	inverse, ok := p.newest.Selected.Look.Mul(p.newest.Selected.Grid).Inverse()
 	if !ok {
 		return api.Cell{}, false
 	}
@@ -365,9 +365,10 @@ func (p *scenePanel) paintPointed(tiles *scene.Tilemap, line func(points ...[2]f
 		return
 	}
 	corner, size := tiles.Corner(p.pointed), tiles.CellSize
+	look := p.newest.Selected.Look.Mul(p.newest.Selected.Grid)
 	var outline [][2]float64
 	for _, by := range []api.Vec2{{}, {X: size.X}, size, {Y: size.Y}, {}} {
-		x, y := p.shown.fromScreen(p.newest.Selected.Look.Apply(api.Vec2{X: corner.X + by.X, Y: corner.Y + by.Y}))
+		x, y := p.shown.fromScreen(look.Apply(api.Vec2{X: corner.X + by.X, Y: corner.Y + by.Y}))
 		outline = append(outline, [2]float64{x, y})
 	}
 	line(outline...)

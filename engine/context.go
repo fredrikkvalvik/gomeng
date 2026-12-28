@@ -249,6 +249,10 @@ func (c scriptContext) Convert(position api.Vec2, from, to string) (api.Vec2, bo
 	return c.game.convert(position, c.game.Entity(from), c.game.Entity(to))
 }
 
+func (c scriptContext) Inside(position api.Vec2) (api.Vec2, bool) {
+	return c.game.inside(position, c.entity)
+}
+
 func (c scriptContext) Select(button string) {
 	if err := c.game.selectButton(button); err != nil {
 		c.game.warnOnce("nothing selected: "+err.Error(), c.entity)

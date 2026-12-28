@@ -23,7 +23,7 @@ func newCanvas(t *testing.T) (*screen, session.View) {
 	t.Helper()
 	world := scene.NewTransform()
 	world.Position = api.Vec2{X: 100, Y: 50}
-	s := newStage(t, &protocol.Placement{Entity: "a", Look: world.Matrix(), Areas: []scene.Rect{{Max: api.Vec2{X: 40, Y: 30}}}})
+	s := newStage(t, &protocol.Placement{Entity: "a", Look: world.Matrix(), Grid: scene.NewTransform().Matrix(), Areas: []scene.Rect{{Max: api.Vec2{X: 40, Y: 30}}}})
 	fields, err := value.Fields(&scene.Tilemap{
 		Sheet: "ground", CellSize: api.Vec2{X: 10, Y: 10}, Rows: [][]int{{1, 0, 0, 0}, {0, 0, 0, 0}, {0, 0, 0, 0}},
 	})
@@ -48,6 +48,21 @@ func painted(tile int, cells ...api.Cell) scene.PaintTiles {
 		edit.Tiles = append(edit.Tiles, scene.PaintedTile{Cell: c, Tile: tile})
 	}
 	return edit
+}
+
+func TestPaintingOnAProjection(t *testing.T) {
+	s, _ := newCanvas(t)
+	s.m.panel.newest.Selected.Grid = scene.Matrix{A: 1, B: 0.5, C: -1, D: 0.5}
+	s.m.takeBrush(&brush{"a", 0, 2})
+	s.frame()
+	s.mouse("move", 110, 60) // the middle of the diamond of cell 1, 0
+	s.mouse("down", 110, 60)
+	s.mouse("up", 110, 60)
+	assert.Equal(t, []scene.Edit{painted(2, api.Cell{X: 1})}, s.r.edits)
+	s.mouse("move", 104, 51) // above the first diamond, but in the box around it
+	s.mouse("down", 104, 51)
+	s.mouse("up", 104, 51)
+	assert.Len(t, s.r.edits, 1)
 }
 
 func TestAStrokeIsOneEdit(t *testing.T) {

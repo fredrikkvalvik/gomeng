@@ -107,6 +107,10 @@ type Context interface {
 	// Fixed to the screen while the other is in the world. It returns false if one of
 	// them is gone, or if something is flat, so that there is no answer.
 	Convert(position Vec2, from, to string) (Vec2, bool)
+	// Inside turns a position of the script's own entity into the same place as its
+	// children have it, and its Map. So it says which cell was clicked. It returns
+	// false if the entity is flat.
+	Inside(position Vec2) (Vec2, bool)
 	// Select moves to a button in a Menu, by the ID of its entity.
 	Select(button string)
 

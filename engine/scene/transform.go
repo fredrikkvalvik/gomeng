@@ -45,15 +45,20 @@ func (t Transform) Matrix() Matrix {
 // A parent that is both rotated and stretched can skew what moves with it. A
 // Transform cannot store that, so the result is then only close.
 func (t Transform) placed(world Matrix, parent *Entity) Transform {
-	local := world
+	local, at := world, api.Vec2{X: world.X, Y: world.Y}
 	if parent != nil {
 		inverse, ok := parent.World().Inverse()
 		if !ok {
 			return t // the parent has no size, so nothing can be placed in it
 		}
+		grid, ok := parent.Grid().Inverse()
+		if !ok {
+			return t
+		}
 		local = inverse.Mul(world)
+		at = grid.Apply(api.Vec2{X: local.X, Y: local.Y})
 	}
-	t.Position = api.Vec2{X: tidy(local.X), Y: tidy(local.Y)}
+	t.Position = api.Vec2{X: tidy(at.X), Y: tidy(at.Y)}
 	scale := math.Hypot(local.A, local.B)
 	if scale == 0 {
 		return t
@@ -114,6 +119,18 @@ func (m Matrix) Inverse() (inverse Matrix, ok bool) {
 // Apply returns the point p after the transform.
 func (m Matrix) Apply(p api.Vec2) api.Vec2 {
 	return api.Vec2{X: m.A*p.X + m.C*p.Y + m.X, Y: m.B*p.X + m.D*p.Y + m.Y}
+}
+
+// Around returns the smallest area that has all of another in it after the transform.
+func (m Matrix) Around(r Rect) Rect {
+	first := m.Apply(r.Min)
+	around := Rect{Min: first, Max: first}
+	for _, corner := range []api.Vec2{r.Max, {X: r.Min.X, Y: r.Max.Y}, {X: r.Max.X, Y: r.Min.Y}} {
+		p := m.Apply(corner)
+		around.Min = api.Vec2{X: min(around.Min.X, p.X), Y: min(around.Min.Y, p.Y)}
+		around.Max = api.Vec2{X: max(around.Max.X, p.X), Y: max(around.Max.Y, p.Y)}
+	}
+	return around
 }
 
 // Rect is an area between two corners.

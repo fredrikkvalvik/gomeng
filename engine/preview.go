@@ -227,13 +227,7 @@ func (g *game) visible() (all []scene.Rect) {
 			if v == nil || v.area().Min == v.area().Max {
 				continue
 			}
-			area := v.area()
-			var corners []scene.Rect
-			for _, corner := range []api.Vec2{area.Min, area.Max, {X: area.Min.X, Y: area.Max.Y}, {X: area.Max.X, Y: area.Min.Y}} {
-				at := look.Apply(corner)
-				corners = append(corners, scene.Rect{Min: at, Max: at})
-			}
-			all = append(all, union(corners))
+			all = append(all, look.Around(v.area()))
 		}
 	}
 	return all

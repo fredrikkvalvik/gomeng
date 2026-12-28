@@ -28,6 +28,7 @@ type Sheet struct {
 	Gap        Vec2   // between two frames, in pixels
 	Filter     Filter // how it is drawn larger than it is; empty for that of the game
 	Origin     Origin // what part of a frame is at the position of a sprite; empty for the center
+	DrawOffset Vec2   // how far a sprite or a tile is drawn from where it would be, in pixels
 	Animations []Animation
 	Groups     []FrameGroup // for maps: which tiles are walls, water and so on
 }

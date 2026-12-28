@@ -135,7 +135,7 @@ func TestDataTypes(t *testing.T) {
 	then := fields(drops.Item.Struct)[2].Shape
 	assert.Equal(t, drops.Item.Struct, then.Item.Struct, "it holds itself")
 
-	animations := fields(types.Data[1].Struct)[6]
+	animations := fields(types.Data[1].Struct)[7]
 	assert.Equal(t, "Animations", animations.Name)
 	assert.Equal(t, []string{"crisp", "smooth"}, fields(types.Data[1].Struct)[4].Shape.Choices)
 	assert.Equal(t, "Directions", fields(animations.Shape.Item.Struct)[5].Name)

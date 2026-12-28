@@ -100,14 +100,14 @@ func TestOnlyWhatIsSeenIsDrawn(t *testing.T) {
 	for y := range m.Rows {
 		m.Rows[y] = make([]int, 100)
 	}
-	v := tilemapVisual{tiles: m, row: allRows}
+	v := tilemapVisual{tiles: m, strip: allStrips, grid: scene.NewTransform().Matrix()}
 	var place ebiten.GeoM
 	place.Translate(-160, 8)
-	first, last := v.inside(image.Rect(0, 0, 320, 180), place)
-	assert.Equal(t, [2]api.Cell{{X: 10}, {X: 30, Y: 10}}, [2]api.Cell{first, last})
+	seen := v.cells(seenIn(image.Rect(0, 0, 320, 180), place))
+	assert.Equal(t, api.Cell{X: 9}, seen[0], "it touches the edge")
+	assert.Equal(t, api.Cell{X: 30, Y: 10}, seen[len(seen)-1])
 	place.Translate(9999, 0)
-	first, last = v.inside(image.Rect(0, 0, 320, 180), place)
-	assert.Greater(t, first.X, last.X, "nothing")
+	assert.Empty(t, v.cells(seenIn(image.Rect(0, 0, 320, 180), place)))
 }
 
 func TestTallTiles(t *testing.T) {
@@ -125,8 +125,7 @@ func TestTallTiles(t *testing.T) {
 	v := h.g.tilemapVisual(trees, scene.ComponentsOf[scene.Tilemap](trees)[0])
 	var place ebiten.GeoM
 	place.Translate(0, -8)
-	first, last := v.inside(image.Rect(0, -8, 30, 0), place)
-	assert.Equal(t, [2]api.Cell{{X: 0}, {X: 2, Y: 2}}, [2]api.Cell{first, last}, "the crown is there, although its cell is not")
+	assert.Contains(t, v.cells(seenIn(image.Rect(0, -8, 30, 0), place)), api.Cell{X: 1, Y: 2}, "the crown is there, although its cell is not")
 }
 
 func TestAnimatedTiles(t *testing.T) {
@@ -160,8 +159,8 @@ func (h *hand) drawnOrder() (all []string) {
 	h.g.arrange()
 	for _, d := range h.g.order() {
 		name := d.entity.Name
-		if d.row != allRows {
-			name = fmt.Sprint(name, d.row)
+		if d.strip != allStrips {
+			name = fmt.Sprint(name, d.strip)
 		}
 		all = append(all, name)
 	}

@@ -214,6 +214,10 @@ func (g *game) check(c *scene.Component) error {
 	switch data := c.Data.(type) {
 	case *scene.Tilemap:
 		return data.Check()
+	case *scene.Projection:
+		if size := data.Right.X*data.Down.Y - data.Right.Y*data.Down.X; !(size != 0) || math.IsNaN(size) || math.IsInf(size, 0) {
+			return errors.New("a projection must go two different ways: Right and Down cannot be on one line")
+		}
 	case *scene.Text:
 		return g.fonts.check(data)
 	case *scene.Camera:

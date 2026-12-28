@@ -49,6 +49,16 @@ type Area struct {
 // of the game, so that it goes on in a pause.
 type Realtime struct{}
 
+// Projection lays the positions of what moves with the entity on a grid that is seen at
+// an angle, as in an isometric game. Pictures stay upright. It counts for the children
+// of the entity, and for its Tilemap. A Tilemap that lies on such a grid passes it on to
+// its own children; what is below anything else is flat again.
+type Projection struct {
+	// Right and Down say where a step of 1 to the right and 1 down goes on the picture.
+	Right Vec2
+	Down  Vec2
+}
+
 // DepthSort draws everything that moves with the entity by how far down the screen it
 // is: what is further down is in front. Layers count before that. The place of an entity
 // counts, and what moves with it stays with it. A Tilemap is sorted row by row.

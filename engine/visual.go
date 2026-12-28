@@ -29,7 +29,8 @@ func (g *game) visualOf(e *scene.Entity, c *scene.Component) visual {
 	switch data := c.Data.(type) {
 	case *scene.Sprite:
 		if img := g.imageOf(data); img != nil {
-			return spriteVisual{img, g.style(g.filterOf(data)), g.originOf(data)}
+			sheet := g.sheetOf(data)
+			return spriteVisual{img, g.style(sheet.Filter), sheet.Origin, sheet.DrawOffset}
 		}
 	case *scene.Tilemap:
 		return g.tilemapVisual(e, data)
@@ -52,6 +53,7 @@ type spriteVisual struct {
 	image  *ebiten.Image
 	style  draw.Style
 	origin api.Origin
+	offset api.Vec2 // of its sheet
 }
 
 func (v spriteVisual) area() scene.Rect {
@@ -60,7 +62,10 @@ func (v spriteVisual) area() scene.Rect {
 	if v.origin == api.OriginBottom {
 		area.Min.Y, area.Max.Y = -float64(size.Y), 0
 	}
-	return area
+	return scene.Rect{
+		Min: api.Vec2{X: area.Min.X + v.offset.X, Y: area.Min.Y + v.offset.Y},
+		Max: api.Vec2{X: area.Max.X + v.offset.X, Y: area.Max.Y + v.offset.Y},
+	}
 }
 
 func (v spriteVisual) draw(target *ebiten.Image, place ebiten.GeoM, tint ebiten.ColorScale) {
@@ -131,7 +136,7 @@ func (g *game) topmost(p api.Vec2, shapes func(*scene.Entity) []shape) *scene.En
 // ofRow returns what is seen of a visual in a part of an entity, or nil.
 func ofRow(v visual, p drawn) visual {
 	if tiles, ok := v.(tilemapVisual); ok {
-		tiles.row = p.row
+		tiles.strip = p.strip
 		return tiles
 	}
 	if p.first() {
@@ -155,7 +160,7 @@ func (g *game) under(p api.Vec2, shapes func(*scene.Entity) []shape) iter.Seq[*s
 			var found []shape
 			for _, s := range shapes(e) {
 				if v, ok := s.(tilemapVisual); ok {
-					v.row = part.row
+					v.strip = part.strip
 					found = append(found, v)
 				} else if part.first() {
 					found = append(found, s)
@@ -172,7 +177,7 @@ func (g *game) under(p api.Vec2, shapes func(*scene.Entity) []shape) iter.Seq[*s
 			if !slices.ContainsFunc(found, func(s shape) bool { return s.Contains(local) }) {
 				continue
 			}
-			if part.row != allRows {
+			if part.strip != allStrips {
 				done[e] = true
 			}
 			if !yield(e) {

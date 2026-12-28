@@ -18,6 +18,8 @@ type (
 	Realtime = api.Realtime
 	// DepthSort draws what moves with the entity by how far down it is.
 	DepthSort = api.DepthSort
+	// Projection lays what moves with the entity on a grid that is seen at an angle.
+	Projection = api.Projection
 	// Button is a Panel that can be pressed.
 	Button = api.Button
 	// Panel is a frame of any size.

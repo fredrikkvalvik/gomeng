@@ -173,6 +173,8 @@ There are three kinds of places. The scene's own; the *game's screen*, `Config.W
 
 Positions are in units, and `Config.UnitPixels` says how many pixels one is. Sizes in components are in pixels, as those of images are, and so are `visual`, `box` and `Areas`. Only `lens` in `camera.go` knows both: `lens.of` is for positions, and `lens.look` for what an entity looks like. Two more places convert, with `game.unit`: `arranger.put`, which sets positions, and `scriptMap`, which scripts ask about cells. What is `Fixed` is placed in pixels of the game's screen.
 
+A `Projection` puts a grid between an entity and the positions of its children. `scene.Entity.Grid` is the matrix from that grid to the entity's own space, and changes nothing without one. `Entity.World` sends only the position of a child through it, so that nothing gets skewed, and `Entity.Inside` is the matrix for all positions in an entity. What turns places into positions must use `Inside`, not `World`: `game.siblings`, `game.inside`, `Transform.placed`, `arranger.put` and `protocol.PlacementOf` do.
+
 For scripts, `game.view` says what the camera shows, and `game.convert` goes from the positions of one entity to those of another, by way of the screen. `game.siblings` is the matrix that both the mouse and `convert` use: from positions next to an entity to the screen.
 
 `Layout` asks for as many pixels as the window has on the display, and `Draw` fits the game's screen into them. A `Text` is drawn with letters of the size they end up with, so it is sharp at any zoom.
@@ -187,13 +189,13 @@ An area is a rectangle, so a click on a transparent corner of an image counts to
 
 ### The order
 
-`game.order` in `order.go` lists what is drawn, from the back to the front, and drawing, clicking and focus all go by it. An item is a `drawn`: an entity, or one row of its map.
+`game.order` in `order.go` lists what is drawn, from the back to the front, and drawing, clicking and focus all go by it. An item is a `drawn`: an entity, or one strip of its map.
 
 1. Without a `DepthSort`, the order is the one in the scene.
-2. Below a `DepthSort`, `depthSorter` makes a `clump` of each child with everything that moves with it, and sorts them by where their positions are on the screen, after all parents. A map becomes one clump for each row, with the middle of the row as its place (`Tilemap.Middle`). What is below a map or another `DepthSort` is sorted along with the rest.
+2. Below a `DepthSort`, `depthSorter` makes a `clump` of each child with everything that moves with it, and sorts them by where their positions are on the screen, after all parents. A map becomes one clump for each of its `strips`: the cells that are equally far down its picture. Those are rows, or diagonals on an isometric `Projection`. If the steps of a `Projection` do not fit each other, a strip is a pixel high. What is below a map or another `DepthSort` is sorted along with the rest.
 3. Layers are sorted last and keep that order among equals.
 
-Another shape of grid needs only other rows and another `Middle`. In a map that is sorted, `ofRow` gives the visual the one row to draw or to click on; everything else of the entity goes with row 0.
+In a map that is sorted, `tilemapVisual.strip` is the one to draw or to click on; everything else of the entity goes with strip 0.
 
 ### Sheets
 
@@ -240,7 +242,8 @@ Every ready-made part is built from things that scripts can use too. If a game c
 
 - `scene.Tilemap` names a sheet, and has the tiles as rows of numbers: tile n is frame n−1, and 0 is empty. Image, filter, animations and groups all come from the sheet. `scene.Tilemap.Check` looks at the map alone, `game.fetchTilemap` at what is not there of the sheet. Without its sheet, a map has cells but no groups, so nothing is a wall; that gives a warning.
 - `api.Sheet.Moving` finds the frame that a tile shows. The time comes from `game.clock`, or `game.realClock` for what is `Realtime`, so all tiles are in step. Neither is saved.
-- A tile that is larger than its cell stands on the lower edge of it. `tilemapVisual.around` widens the cells to look at by as much as tiles reach over, for drawing and clicking.
+- `tilemapVisual.cell` is the box around a cell on the picture, and a tile stands in the middle of the lower edge of that. On a `Projection` the cell is a diamond in the box, and the tile stays upright. `cells` finds the cells whose tiles reach into an area, from the back to the front, for drawing and clicking.
+- `covers` says if a tile was clicked: in its cell, or above or below it as far as the tile goes over the box.
 - `engine/toml` writes one row of tiles per line. `SetTile` copies the row it changes, so what was read before stays as it was.
 - `tilemapVisual` draws only the cells that can be seen. It has a `Contains` of its own, so a click goes through empty cells.
 - In the editor, the groups of a tile are changed where it is painted, but the edit is one to the data of the sheet, with the entity as the place that undo goes to.

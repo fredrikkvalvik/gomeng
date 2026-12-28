@@ -79,12 +79,41 @@ func (e *Entity) SetParent(parent *Entity) error {
 
 // World returns the matrix from the entity's own space to the scene's.
 func (e *Entity) World() Matrix {
-	m := e.Transform.Matrix()
+	m := e.inParent()
 	for p := e.parent; p != nil; p = p.parent {
-		m = p.Transform.Matrix().Mul(m)
+		m = p.inParent().Mul(m)
 	}
 	return m
 }
+
+// inParent returns the matrix from the entity's own space to its parent's. A grid in the
+// parent only counts for the position, so nothing gets skewed by it.
+func (e *Entity) inParent() Matrix {
+	m := e.Transform.Matrix()
+	if e.parent != nil {
+		at := e.parent.Grid().Apply(e.Transform.Position)
+		m.X, m.Y = at.X, at.Y
+	}
+	return m
+}
+
+// Grid returns the matrix from the grid in an entity to the entity's own space. The
+// positions of its children are on it, and the cells of its map. It is that of a
+// Projection, or changes nothing. A map passes on the grid that it lies on.
+func (e *Entity) Grid() Matrix {
+	for ; e != nil; e = e.parent {
+		if p := ComponentsOf[Projection](e); len(p) > 0 {
+			return Matrix{A: p[0].Right.X, B: p[0].Right.Y, C: p[0].Down.X, D: p[0].Down.Y}
+		}
+		if !Has[Tilemap](e) {
+			break
+		}
+	}
+	return NewTransform().Matrix()
+}
+
+// Inside returns the matrix from the positions of the entity's children to the scene.
+func (e *Entity) Inside() Matrix { return e.World().Mul(e.Grid()) }
 
 // Layer returns the layer the entity is drawn in: its own and those of its
 // parents, added up. Higher ones are on top.

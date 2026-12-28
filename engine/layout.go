@@ -122,15 +122,7 @@ func (g *game) coversBeside(e *scene.Entity) scene.Rect {
 func inParent(e *scene.Entity, b box) box {
 	turned := e.Transform
 	turned.Position = api.Vec2{}
-	m := turned.Matrix()
-	first := m.Apply(b.Min)
-	around := scene.Rect{Min: first, Max: first}
-	for _, corner := range []api.Vec2{b.Max, {X: b.Min.X, Y: b.Max.Y}, {X: b.Max.X, Y: b.Min.Y}} {
-		p := m.Apply(corner)
-		around.Min = api.Vec2{X: min(around.Min.X, p.X), Y: min(around.Min.Y, p.Y)}
-		around.Max = api.Vec2{X: max(around.Max.X, p.X), Y: max(around.Max.Y, p.Y)}
-	}
-	return box{around, b.some}
+	return box{turned.Matrix().Around(b.Rect), b.some}
 }
 
 // stack places children and returns the size of all of them together.
@@ -225,8 +217,14 @@ func sideOf(side string) (x, y float64) {
 // pixels if the size is odd, because a parent's position is its middle.
 func (a *arranger) put(e *scene.Entity, b scene.Rect, from, corner api.Vec2) {
 	unit := a.game.unit(e)
-	e.Transform.Position = api.Vec2{
+	at := api.Vec2{
 		X: (from.X + draw.Round(corner.X-from.X) - b.Min.X) / unit,
 		Y: (from.Y + draw.Round(corner.Y-from.Y) - b.Min.Y) / unit,
 	}
+	if e.Parent() != nil {
+		if grid, ok := e.Parent().Grid().Inverse(); ok {
+			at = grid.Apply(at)
+		}
+	}
+	e.Transform.Position = at
 }

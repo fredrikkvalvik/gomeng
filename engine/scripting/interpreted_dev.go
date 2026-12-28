@@ -50,6 +50,7 @@ func init() {
 			"Area":        reflect.TypeFor[api.Area](),
 			"Realtime":    reflect.TypeFor[api.Realtime](),
 			"DepthSort":   reflect.TypeFor[api.DepthSort](),
+			"Projection":  reflect.TypeFor[api.Projection](),
 			"Button":      reflect.TypeFor[api.Button](),
 			"Panel":       reflect.TypeFor[api.Panel](),
 			"Window":      reflect.TypeFor[api.Window](),

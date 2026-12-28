@@ -10,16 +10,16 @@ import (
 )
 
 // drawn is what is drawn of an entity at one place in the order. A map between things
-// that are sorted by depth has a part for each of its rows, all others have one.
+// that are sorted by depth has a part for each of its strips, all others have one.
 type drawn struct {
 	entity *scene.Entity
-	row    int // of its map, or allRows
+	strip  int // of its map, or allStrips
 }
 
-const allRows = -1
+const allStrips = -1
 
 // first says if this is the only part of an entity, or the first of them.
-func (p drawn) first() bool { return p.row <= 0 }
+func (p drawn) first() bool { return p.strip <= 0 }
 
 // order returns the parts of all entities that are not hidden, in the order they are
 // drawn: the last one is on top. Layers count first, then the scenes, the global one
@@ -41,7 +41,7 @@ func (g *game) order() []drawn {
 		parts = g.sorted(all, parts)
 	} else {
 		for _, e := range all {
-			parts = append(parts, drawn{e, allRows})
+			parts = append(parts, drawn{e, allStrips})
 		}
 	}
 	layers := map[*scene.Entity]int{}
@@ -88,7 +88,7 @@ func (g *game) sorted(all []*scene.Entity, parts []drawn) []drawn {
 		case scene.Has[scene.DepthSort](e):
 			parts = s.family(e, parts)
 		default:
-			parts = append(parts, drawn{e, allRows})
+			parts = append(parts, drawn{e, allStrips})
 		}
 	}
 	return parts
@@ -107,7 +107,7 @@ type clump struct {
 
 // family adds an entity and what moves with it.
 func (s depthSorter) family(e *scene.Entity, parts []drawn) []drawn {
-	parts = append(parts, drawn{e, allRows})
+	parts = append(parts, drawn{e, allStrips})
 	if !scene.Has[scene.DepthSort](e) {
 		for _, child := range s.children[e] {
 			parts = s.family(child, parts)
@@ -129,15 +129,15 @@ func (s depthSorter) clumps(e *scene.Entity, found []clump) []clump {
 	for _, child := range s.children[e] {
 		look := s.lens.look(child)
 		if maps := scene.ComponentsOf[scene.Tilemap](child); len(maps) > 0 {
-			columns, rows := maps[0].Size()
-			for row := range max(rows, 1) { // the first also has the other components
-				found = append(found, clump{depthAt(look, maps[0].Middle(columns, row)), []drawn{{child, row}}})
+			strips := stripsOf(maps[0], child.Grid())
+			for _, strip := range strips.all() { // the first also has the other components
+				found = append(found, clump{depthAt(look, strips.middle(strip)), []drawn{{child, strip}}})
 			}
 			found = s.clumps(child, found)
 			continue
 		}
 		if scene.Has[scene.DepthSort](child) {
-			found = append(found, clump{depthAt(look, api.Vec2{}), []drawn{{child, allRows}}})
+			found = append(found, clump{depthAt(look, api.Vec2{}), []drawn{{child, allStrips}}})
 			found = s.clumps(child, found)
 			continue
 		}

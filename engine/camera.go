@@ -85,9 +85,20 @@ func (g *game) view() api.View {
 func (g *game) siblings(e *scene.Entity) scene.Matrix {
 	m := g.View(e)
 	if parent := e.Parent(); parent != nil {
-		m = m.Mul(parent.World())
+		m = m.Mul(parent.Inside())
 	}
 	return m
+}
+
+// inside returns what a position of an entity is for its children and its map. It is
+// false if the entity is flat.
+func (g *game) inside(position api.Vec2, e *scene.Entity) (api.Vec2, bool) {
+	g.arrange()
+	inverse, ok := g.View(e).Mul(e.Inside()).Inverse()
+	if !ok {
+		return api.Vec2{}, false
+	}
+	return inverse.Apply(g.siblings(e).Apply(position)), true
 }
 
 // convert returns the position that to would have at a position of from. Both can

@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"image"
 	"math"
+	"slices"
 
 	"github.com/hajimehoshi/ebiten/v2"
 
@@ -42,12 +43,13 @@ type tilemapVisual struct {
 	sheet *api.Sheet    // nil if it has not been chosen or is not there
 	image *ebiten.Image // the same
 	style draw.Style
-	clock float64 // seconds, for tiles that are animated
-	row   int     // the only one that counts, or allRows
+	clock float64      // seconds, for tiles that are animated
+	strip int          // the only one that counts, or allStrips
+	grid  scene.Matrix // from the grid that it lies on to its picture
 }
 
 func (g *game) tilemapVisual(e *scene.Entity, m *scene.Tilemap) tilemapVisual {
-	v := tilemapVisual{tiles: m, clock: g.clock, row: allRows}
+	v := tilemapVisual{tiles: m, clock: g.clock, strip: allStrips, grid: e.Grid()}
 	if e.IsRealtime() {
 		v.clock = g.realClock
 	}
@@ -66,39 +68,96 @@ func (v tilemapVisual) tileSize() api.Vec2 {
 	return api.Vec2{X: float64(frame.Dx()), Y: float64(frame.Dy())}
 }
 
-// over is how far a tile goes over the edges of its cell: at both sides, and at the top.
-func (v tilemapVisual) over() (side, top float64) {
-	size, cell := v.tileSize(), v.tiles.CellSize
-	return max((size.X-cell.X)/2, 0), max(size.Y-cell.Y, 0)
+// cell returns the area around a cell on the picture, in pixels relative to the entity.
+func (v tilemapVisual) cell(at api.Cell) scene.Rect {
+	return v.grid.Around(scene.Rect{Min: v.tiles.Corner(at), Max: v.tiles.Corner(api.Cell{X: at.X + 1, Y: at.Y + 1})})
 }
 
 // place returns where the tile in a cell is drawn, in pixels relative to the entity.
 func (v tilemapVisual) place(at api.Cell) scene.Rect {
-	size, cell, corner := v.tileSize(), v.tiles.CellSize, v.tiles.Corner(at)
-	left, bottom := corner.X+(cell.X-size.X)/2, corner.Y+cell.Y
+	size, cell := v.tileSize(), v.cell(at)
+	left, bottom := (cell.Min.X+cell.Max.X-size.X)/2, cell.Max.Y
+	if v.sheet != nil {
+		left, bottom = left+v.sheet.DrawOffset.X, bottom+v.sheet.DrawOffset.Y
+	}
 	return scene.Rect{Min: api.Vec2{X: left, Y: bottom - size.Y}, Max: api.Vec2{X: left + size.X, Y: bottom}}
+}
+
+// reach returns how far a cell and its tile go from the corner of the cell.
+func (v tilemapVisual) reach() scene.Rect {
+	return union([]scene.Rect{v.cell(api.Cell{}), v.place(api.Cell{})})
 }
 
 func (v tilemapVisual) area() scene.Rect {
 	columns, rows := v.tiles.Size()
-	corner := v.tiles.Corner(api.Cell{X: columns, Y: rows})
-	side, top := v.over()
-	return scene.Rect{Min: api.Vec2{X: -side, Y: -top}, Max: api.Vec2{X: corner.X + side, Y: corner.Y}}
+	all := v.grid.Around(scene.Rect{Max: v.tiles.Corner(api.Cell{X: columns, Y: rows})})
+	one, reach := v.cell(api.Cell{}), v.reach()
+	return scene.Rect{
+		Min: api.Vec2{X: all.Min.X + reach.Min.X - one.Min.X, Y: all.Min.Y + reach.Min.Y - one.Min.Y},
+		Max: api.Vec2{X: all.Max.X + reach.Max.X - one.Max.X, Y: all.Max.Y + reach.Max.Y - one.Max.Y},
+	}
 }
 
-// Contains makes it a shape of its own: a click goes through empty cells. A tile can be
-// clicked in its cell, and where it reaches over others.
+// Contains makes it a shape of its own: a click goes through empty cells.
 func (v tilemapVisual) Contains(p api.Vec2) bool {
-	first, last := v.around(v.tiles.CellAt(p), v.tiles.CellAt(p))
-	for y := first.Y; y <= last.Y; y++ {
-		for x := first.X; x <= last.X; x++ {
-			at := api.Cell{X: x, Y: y}
-			if v.tiles.Tile(at) != 0 && (at == v.tiles.CellAt(p) || v.place(at).Contains(p)) {
-				return true
-			}
+	for _, at := range v.cells(scene.Rect{Min: p, Max: p}) {
+		if v.tiles.Tile(at) != 0 && v.covers(at, p) {
+			return true
 		}
 	}
 	return false
+}
+
+// covers says if a point is on the tile in a cell. That is in the cell, and also above
+// and below it as far as the tile goes over its edges.
+func (v tilemapVisual) covers(at api.Cell, p api.Vec2) bool {
+	const hair = 1e-6
+	inverse, ok := v.grid.Inverse()
+	if !ok {
+		return false
+	}
+	cell, place := v.cell(at), v.place(at)
+	from, to := 0., 0. // how far the cell can be from the point, downwards
+	if place.Contains(p) {
+		from, to = min(cell.Max.Y-place.Max.Y, 0), max(cell.Min.Y-place.Min.Y, 0)
+		p.X = min(max(p.X, cell.Min.X+hair), cell.Max.X-hair)
+	}
+	start, way := inverse.Apply(p), inverse.Apply(api.Vec2{Y: 1})
+	corner, size := v.tiles.Corner(at), v.tiles.CellSize
+	for _, side := range [2][3]float64{{start.X - corner.X, way.X, size.X}, {start.Y - corner.Y, way.Y, size.Y}} {
+		in, step, length := side[0], side[1], side[2]
+		if step == 0 {
+			if in < 0 || in >= length {
+				return false
+			}
+			continue
+		}
+		a, b := -in/step, (length-hair-in)/step
+		from, to = max(from, min(a, b)), min(to, max(a, b))
+	}
+	return from <= to
+}
+
+// cells returns the cells that reach into an area, or whose tiles do, in pixels relative
+// to the entity. They go from the back to the front, and are in the strip that counts.
+func (v tilemapVisual) cells(area scene.Rect) []api.Cell {
+	inverse, ok := v.grid.Inverse()
+	if !ok {
+		return nil
+	}
+	reach := v.reach()
+	corners := scene.Rect{ // where the corner of such a cell can be
+		Min: api.Vec2{X: area.Min.X - reach.Max.X, Y: area.Min.Y - reach.Max.Y},
+		Max: api.Vec2{X: area.Max.X - reach.Min.X, Y: area.Max.Y - reach.Min.Y},
+	}
+	on := inverse.Around(corners)
+	from, to := v.tiles.CellAt(on.Min), v.tiles.CellAt(on.Max)
+	columns, rows := v.tiles.Size()
+	from, to = api.Cell{X: max(from.X, 0), Y: max(from.Y, 0)}, api.Cell{X: min(to.X, columns-1), Y: min(to.Y, rows-1)}
+	return slices.DeleteFunc(stripsOf(v.tiles, v.grid).cells(v.strip, from, to), func(at api.Cell) bool {
+		corner := v.grid.Apply(v.tiles.Corner(at))
+		return corner.X < corners.Min.X || corner.X > corners.Max.X || corner.Y < corners.Min.Y || corner.Y > corners.Max.Y
+	})
 }
 
 func (v tilemapVisual) draw(target *ebiten.Image, place ebiten.GeoM, tint ebiten.ColorScale) {
@@ -108,61 +167,46 @@ func (v tilemapVisual) draw(target *ebiten.Image, place ebiten.GeoM, tint ebiten
 	if v.style == draw.Pixels {
 		draw.Snap(&place) // before looking which cells can be seen
 	}
-	first, last := v.inside(target.Bounds(), place)
-	whole := v.tileSize() == v.tiles.CellSize
+	if !place.IsInvertible() {
+		return // it is flat
+	}
+	// Tiles that fill their cells touch the ones next to them.
+	whole := v.tileSize() == v.tiles.CellSize && v.grid == scene.NewTransform().Matrix()
 	joined := func(x, y int) bool { return whole && v.tiles.Tile(api.Cell{X: x, Y: y}) != 0 }
 	var pieces []draw.Piece
-	for y := first.Y; y <= last.Y; y++ {
-		for x := first.X; x <= last.X; x++ {
-			at := api.Cell{X: x, Y: y}
-			tile := v.tiles.Tile(at)
-			if tile == 0 {
-				continue
-			}
-			picture, ok := v.sheet.Cut(v.sheet.Moving(tile-1, v.clock), v.image.Bounds().Size())
-			if !ok {
-				continue // the sheet has become too small
-			}
-			pieces = append(pieces, draw.Piece{
-				Picture: picture,
-				From:    picture,
-				To:      v.place(at),
-				Joined:  draw.Sides{Left: joined(x-1, y), Top: joined(x, y-1), Right: joined(x+1, y), Bottom: joined(x, y+1)},
-			})
+	for _, at := range v.cells(seenIn(target.Bounds(), place)) {
+		tile := v.tiles.Tile(at)
+		if tile == 0 {
+			continue
 		}
+		picture, ok := v.sheet.Cut(v.sheet.Moving(tile-1, v.clock), v.image.Bounds().Size())
+		if !ok {
+			continue // the sheet has become too small
+		}
+		pieces = append(pieces, draw.Piece{
+			Picture: picture,
+			From:    picture,
+			To:      v.place(at),
+			Joined: draw.Sides{
+				Left: joined(at.X-1, at.Y), Top: joined(at.X, at.Y-1),
+				Right: joined(at.X+1, at.Y), Bottom: joined(at.X, at.Y+1),
+			},
+		})
 	}
 	draw.Image(target, v.image, place, tint, v.style, pieces...)
 }
 
-// inside returns the first and the last cell whose tiles can be seen in target.
-func (v tilemapVisual) inside(target image.Rectangle, place ebiten.GeoM) (first, last api.Cell) {
-	columns, rows := v.tiles.Size()
-	first, last = api.Cell{X: columns, Y: rows}, api.Cell{X: -1, Y: -1}
-	if !place.IsInvertible() {
-		return first, last // it is flat
-	}
+// seenIn returns the area that is seen in a target, in the pixels that place begins with.
+func seenIn(target image.Rectangle, place ebiten.GeoM) scene.Rect {
 	place.Invert()
-	for _, corner := range []image.Point{target.Min, target.Max, {X: target.Min.X, Y: target.Max.Y}, {X: target.Max.X, Y: target.Min.Y}} {
-		x, y := place.Apply(float64(corner.X), float64(corner.Y))
-		at := v.tiles.CellAt(api.Vec2{X: x, Y: y})
-		first = api.Cell{X: min(first.X, at.X), Y: min(first.Y, at.Y)}
-		last = api.Cell{X: max(last.X, at.X), Y: max(last.Y, at.Y)}
+	back := scene.Matrix{
+		A: place.Element(0, 0), C: place.Element(0, 1), X: place.Element(0, 2),
+		B: place.Element(1, 0), D: place.Element(1, 1), Y: place.Element(1, 2),
 	}
-	return v.around(first, last)
-}
-
-// around returns the first and the last cell of the map whose tiles can reach into some
-// cells, in the rows that count.
-func (v tilemapVisual) around(first, last api.Cell) (from, to api.Cell) {
-	columns, rows := v.tiles.Size()
-	side, top := v.over()
-	aside := int(math.Ceil(side / v.tiles.CellSize.X))
-	from = api.Cell{X: max(first.X-aside, 0), Y: max(first.Y, 0)}
-	to = api.Cell{X: min(last.X+aside, columns-1), Y: min(last.Y+int(math.Ceil(top/v.tiles.CellSize.Y)), rows-1)}
-	if v.row != allRows {
-		from.Y, to.Y = max(from.Y, v.row), min(to.Y, v.row)
-	}
-	return from, to
+	return back.Around(scene.Rect{
+		Min: api.Vec2{X: float64(target.Min.X), Y: float64(target.Min.Y)},
+		Max: api.Vec2{X: float64(target.Max.X), Y: float64(target.Max.Y)},
+	})
 }
 
 // scriptMap is the map of an entity as scripts see it.
