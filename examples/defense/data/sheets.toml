@@ -55,3 +55,15 @@ frameSize = [8.0, 8.0]
 key = "signs"
 image = "assets/signs.png"
 frameSize = [10.0, 10.0]
+
+[[entry]]
+key = "tiles"
+image = "assets/tiles.png"
+frameSize = [16.0, 16.0]
+groups = [
+  { frames = [3], name = "gate" },
+  { frames = [0, 1], name = "grass" },
+  { frames = [2, 3], name = "road" },
+  { frames = [4, 5, 7], name = "wall" },
+  { frames = [6], name = "water" },
+]

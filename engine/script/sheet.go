@@ -11,11 +11,18 @@ type (
 	SheetRef = api.SheetRef
 	// Filter is how an image is drawn larger than it is.
 	Filter = api.Filter
+	// FrameGroup is a name for frames of a Sheet that have something in common.
+	FrameGroup = api.FrameGroup
+	// Origin is the part of a frame that is at the position of a sprite.
+	Origin = api.Origin
 )
 
 const (
 	Crisp  = api.Crisp  // keeps its pixels, for pixel art
 	Smooth = api.Smooth // blends them, for detailed pictures
+
+	OriginCenter = api.OriginCenter
+	OriginBottom = api.OriginBottom // where a figure has its feet
 )
 
 func init() {

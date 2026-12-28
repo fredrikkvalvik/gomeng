@@ -133,7 +133,7 @@ func TestOldSaves(t *testing.T) {
 	old("values", "best", number(7))
 	old("engine", "volume", volume{0.5, 0.25})
 
-	assert.ErrorContains(t, h.g.loadGame("run"), "has format 1, but this version of the game reads 2")
+	assert.ErrorContains(t, h.g.loadGame("run"), "has format 1, but this version of the game reads 3")
 	assert.NotNil(t, h.g.Entity("keeper"), "the game that runs stays")
 	v, ok, err := s.recall("best")
 	require.NoError(t, err)

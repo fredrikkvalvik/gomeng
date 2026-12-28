@@ -37,13 +37,16 @@ func (m tiles) Center(at script.Cell) vec { return vec{X: float64(at.X) + 0.5, Y
 
 func TestMove(t *testing.T) {
 	walls := collision.Walls{
-		Map: tiles{rows: []string{
+		Maps: []script.Map{tiles{rows: []string{
 			"......",
-			"...#..",
+			"......",
 			"......",
 			".--...",
 			"######",
-		}},
+		}}, tiles{rows: []string{ // a smaller one, whose edges do not count
+			"....",
+			"...#",
+		}}},
 		Solid: []string{"solid"}, Ledges: []string{"ledge"}, Edges: collision.Left | collision.Right,
 	}
 	box := collision.Size(0.8, 1)
@@ -72,7 +75,7 @@ func TestMove(t *testing.T) {
 }
 
 func TestMoveStaysWhereItStopped(t *testing.T) {
-	walls := collision.Walls{Map: tiles{rows: []string{"...", "...", "###"}}, Solid: []string{"solid"}, Edges: collision.AllEdges}
+	walls := collision.Walls{Maps: []script.Map{tiles{rows: []string{"...", "...", "###"}}}, Solid: []string{"solid"}, Edges: collision.AllEdges}
 	box, at := collision.Size(0.7, 0.9), vec{X: 1.1, Y: 0.6}
 	for range 100 {
 		at = collision.Move(walls, box, at, vec{X: 0.13, Y: 0.17}).Position

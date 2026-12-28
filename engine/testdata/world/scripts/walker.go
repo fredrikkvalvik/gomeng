@@ -35,6 +35,13 @@ func (w *Walker) Start(ctx script.Context) {
 	w.hear(path)
 	w.hear(tiles.CellAt(script.Vec2{X: 9, Y: -1}), tiles.Center(to))
 	tiles.SetTile(from, 99)
+	if trees, ok := ctx.Find("trees"); ok {
+		more, _ := trees.Map()
+		wet.Maps = []script.Map{more}
+		path, ok = tiles.Path(from, to, wet)
+		w.hear(path, ok)
+		w.hear(more.In(script.Cell{X: 1}, "wall"), more.In(script.Cell{}, "wall"))
+	}
 }
 
 func (w *Walker) Update(ctx script.Context, dt float64) {}

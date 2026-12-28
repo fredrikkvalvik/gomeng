@@ -29,10 +29,10 @@ func (g *game) visualOf(e *scene.Entity, c *scene.Component) visual {
 	switch data := c.Data.(type) {
 	case *scene.Sprite:
 		if img := g.imageOf(data); img != nil {
-			return spriteVisual{img, g.style(g.filterOf(data))}
+			return spriteVisual{img, g.style(g.filterOf(data)), g.originOf(data)}
 		}
 	case *scene.Tilemap:
-		return tilemapVisual{data, g.images[data.Image], g.style("")}
+		return g.tilemapVisual(e, data)
 	case *scene.Text:
 		words := g.themed(e, data)
 		if buttons := scene.ComponentsOf[scene.Button](e); len(buttons) > 0 && buttons[0].Disabled {
@@ -47,15 +47,20 @@ func (g *game) visualOf(e *scene.Entity, c *scene.Component) visual {
 	return nil
 }
 
-// spriteVisual is an image centred on the entity.
+// spriteVisual is an image that has its origin at the entity.
 type spriteVisual struct {
-	image *ebiten.Image
-	style draw.Style
+	image  *ebiten.Image
+	style  draw.Style
+	origin api.Origin
 }
 
 func (v spriteVisual) area() scene.Rect {
 	size := v.image.Bounds().Size()
-	return around(api.Vec2{X: float64(size.X), Y: float64(size.Y)})
+	area := around(api.Vec2{X: float64(size.X), Y: float64(size.Y)})
+	if v.origin == api.OriginBottom {
+		area.Min.Y, area.Max.Y = -float64(size.Y), 0
+	}
+	return area
 }
 
 func (v spriteVisual) draw(target *ebiten.Image, place ebiten.GeoM, tint ebiten.ColorScale) {
@@ -81,42 +86,19 @@ func (g *game) style(filter api.Filter) draw.Style {
 	return draw.Crisp
 }
 
-// entities returns all entities that are not hidden, in the order they are
-// drawn: the last one is on top. Layers count first, then the scenes, the global one below the current
-// one, and then the place in the scene.
-func (g *game) entities() []*scene.Entity {
-	var all []*scene.Entity
-	for _, w := range g.worlds() {
-		for _, e := range w.scene.Entities() {
-			if !e.IsHidden() {
-				all = append(all, e)
-			}
-		}
-	}
-	layers, layered := make(map[*scene.Entity]int), false
-	for _, e := range all {
-		if layer := e.Layer(); layer != 0 {
-			layers[e], layered = layer, true
-		}
-	}
-	if layered {
-		slices.SortStableFunc(all, func(a, b *scene.Entity) int { return cmp.Compare(layers[a], layers[b]) })
-	}
-	return all
-}
-
 // drawScene draws all entities. view turns places on the game's screen into
 // places in target.
 func (g *game) drawScene(target *ebiten.Image, view scene.Matrix) {
 	g.arrange()
 	lens := g.lens()
-	for _, e := range g.entities() {
+	for _, p := range g.order() {
+		e := p.entity
 		var place ebiten.GeoM
 		var tint ebiten.ColorScale
 		placed := false
 		for _, c := range e.Components {
 			v := g.visualOf(e, c)
-			if v == nil {
+			if v = ofRow(v, p); v == nil {
 				continue
 			}
 			if !placed {
@@ -146,14 +128,39 @@ func (g *game) topmost(p api.Vec2, shapes func(*scene.Entity) []shape) *scene.En
 	return nil
 }
 
+// ofRow returns what is seen of a visual in a part of an entity, or nil.
+func ofRow(v visual, p drawn) visual {
+	if tiles, ok := v.(tilemapVisual); ok {
+		tiles.row = p.row
+		return tiles
+	}
+	if p.first() {
+		return v
+	}
+	return nil
+}
+
 // under goes through the entities that have one of their shapes at a point on the
 // game's screen, from the top.
 func (g *game) under(p api.Vec2, shapes func(*scene.Entity) []shape) iter.Seq[*scene.Entity] {
 	return func(yield func(*scene.Entity) bool) {
 		g.arrange()
 		lens := g.lens()
-		for _, e := range slices.Backward(g.entities()) {
-			found := shapes(e)
+		done := map[*scene.Entity]bool{} // of those with more than one part
+		for _, part := range slices.Backward(g.order()) {
+			e := part.entity
+			if done[e] {
+				continue
+			}
+			var found []shape
+			for _, s := range shapes(e) {
+				if v, ok := s.(tilemapVisual); ok {
+					v.row = part.row
+					found = append(found, v)
+				} else if part.first() {
+					found = append(found, s)
+				}
+			}
 			if len(found) == 0 {
 				continue
 			}
@@ -162,7 +169,13 @@ func (g *game) under(p api.Vec2, shapes func(*scene.Entity) []shape) iter.Seq[*s
 				continue // it is flat
 			}
 			local := inverse.Apply(p)
-			if slices.ContainsFunc(found, func(s shape) bool { return s.Contains(local) }) && !yield(e) {
+			if !slices.ContainsFunc(found, func(s shape) bool { return s.Contains(local) }) {
+				continue
+			}
+			if part.row != allRows {
+				done[e] = true
+			}
+			if !yield(e) {
 				return
 			}
 		}

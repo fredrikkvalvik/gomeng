@@ -13,7 +13,8 @@ type Map interface {
 	// outside of the map.
 	Tile(at Cell) int
 	SetTile(at Cell, tile int)
-	// In says if the tile in a cell belongs to a group of the map.
+	// In says if the tile in a cell belongs to a group of the map's sheet. An empty
+	// cell is in none.
 	In(at Cell, group string) bool
 
 	// CellAt returns the cell at a position. It can be outside of the map.
@@ -38,6 +39,9 @@ type PathRules struct {
 	Costs map[string]float64
 	// Walls has the groups that cannot be entered.
 	Walls []string
+	// Maps are more maps that count, with the same cells. A cell costs the most that
+	// one of them says, and is a wall if one of them has a wall there.
+	Maps []Map
 	// Blocked has more cells that cannot be entered.
 	Blocked []Cell
 	// Diagonal allows steps to all eight neighbours. A diagonal one costs about 1.4

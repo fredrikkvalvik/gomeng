@@ -2,9 +2,6 @@ package ui
 
 import (
 	"errors"
-	"fmt"
-	"math"
-	"path/filepath"
 	"reflect"
 	"slices"
 	"strconv"
@@ -67,7 +64,7 @@ func placeKey(i int) string { return strconv.Itoa(i + 1) }
 // selected sheet, and its picture, where the user can drag over the frames of one.
 type sheetEditor struct {
 	*entryGrid
-	pictureFile
+	sheetPicture
 
 	stale  bool
 	time   float64 // of the last update, in seconds
@@ -77,9 +74,7 @@ type sheetEditor struct {
 	playing api.Sprite
 	rested  float64 // for how long one that plays once has been at its end
 
-	where fluidui.Rect // the picture, relative to the surface
-	scale float64      // from the pixels of the file; 0 without a picture
-	drag  *frameDrag   // nil unless the user drags over frames
+	drag *frameDrag // nil unless the user drags over frames
 }
 
 // frameDrag is from where to where the user drags, both frames of the sheet.
@@ -185,7 +180,7 @@ func (s *sheetEditor) paint(r *fluidui.Renderer, bounds fluidui.Rect) {
 	if open.key == "" {
 		return
 	}
-	if err := s.loadImage(open.sheet.Image); err != nil {
+	if err := s.loadImage(s.m, open.sheet.Image); err != nil {
 		r.Text(fluidui.Rect{X: bounds.X + margin, Y: bounds.Y, W: bounds.W - 2*margin, H: 2 * rowHeight}, err.Error(), 12, 400, r.Theme.MutedForeground, false)
 		return
 	}
@@ -194,8 +189,7 @@ func (s *sheetEditor) paint(r *fluidui.Renderer, bounds fluidui.Rect) {
 	at := s.where
 	at.X, at.Y = onPixel(bounds.X+margin, r.Scale()), onPixel(bounds.Y+margin, r.Scale())
 	r.Fill(at, 0, r.Theme.Background)
-	if err := r.DrawBitmap(at, s.bitmap, fluidui.ImageFill, 0); err != nil {
-		s.bitmap = nil // so that it is loaded again
+	if !s.draw(r, at) {
 		return
 	}
 	s.paintGrid(r, at, &open.sheet)
@@ -203,40 +197,6 @@ func (s *sheetEditor) paint(r *fluidui.Renderer, bounds fluidui.Rect) {
 		s.paintChosen(r, at, &open.sheet, a)
 		s.paintPlaying(r, fluidui.Rect{X: onPixel(bounds.X+bounds.W-side-margin, r.Scale()), Y: at.Y, W: side, H: side}, open.sheet, a)
 	}
-}
-
-func (s *sheetEditor) loadImage(name string) error {
-	if name == "" {
-		return errors.New("the sheet has no image yet: write its path next to Image, such as assets/hero.png")
-	}
-	s.m.mu.Lock()
-	path := filepath.Join(s.m.dir, name)
-	s.m.mu.Unlock()
-	if err := s.load(path); err != nil {
-		return fmt.Errorf("%s cannot be shown: %w", name, err)
-	}
-	return nil
-}
-
-// scaleFor returns the largest scale at which something fits, in whole pixels of the
-// screen for each of its own if it is not larger than the space.
-func scaleFor(width, height, spaceX, spaceY, device float64) float64 {
-	fits := max(min(spaceX/width, spaceY/height), 0)
-	if whole := math.Floor(fits * device); whole >= 1 {
-		return whole / device
-	}
-	return fits
-}
-
-func onPixel(v, device float64) float64 { return math.Round(v*device) / device }
-
-// frameIn returns where a frame is in a picture that is drawn at a place.
-func (s *sheetEditor) frameIn(at fluidui.Rect, sheet *api.Sheet, frame int) (fluidui.Rect, bool) {
-	part, ok := sheet.Cut(frame, s.size)
-	return fluidui.Rect{
-		X: at.X + float64(part.Min.X)*s.scale, Y: at.Y + float64(part.Min.Y)*s.scale,
-		W: float64(part.Dx()) * s.scale, H: float64(part.Dy()) * s.scale,
-	}, ok
 }
 
 // paintGrid draws around all frames and numbers them, as far as they are large
@@ -295,20 +255,6 @@ func (s *sheetEditor) paintPlaying(r *fluidui.Renderer, box fluidui.Rect, sheet 
 		W: float64(s.size.X) * scale, H: float64(s.size.Y) * scale,
 	}
 	_ = r.DrawBitmapClipped(all, frame, s.bitmap, fluidui.ImageFill, 0) // DrawBitmap has just said if it works
-}
-
-// frameAt returns the frame at a point on the surface.
-func (s *sheetEditor) frameAt(sheet *api.Sheet, x, y float64) (int, bool) {
-	if s.scale == 0 {
-		return 0, false
-	}
-	columns, rows := sheet.Grid(s.size)
-	for frame := range columns * rows {
-		if box, _ := s.frameIn(s.where, sheet, frame); box.Contains(x, y) {
-			return frame, true
-		}
-	}
-	return 0, false
 }
 
 // pointer lets the user drag over the frames of the selected animation. It becomes

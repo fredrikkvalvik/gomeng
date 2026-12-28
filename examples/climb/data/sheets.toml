@@ -59,3 +59,18 @@ frameSize = [16.0, 48.0]
 animations = [
   { first = 0, frames = 2, name = "wave", rate = 4.0 },
 ]
+
+[[entry]]
+key = "tiles"
+image = "assets/tiles.png"
+frameSize = [16.0, 16.0]
+groups = [
+  { frames = [19], name = "checkpoint" },
+  { frames = [16], name = "coin" },
+  { frames = [20], name = "goal" },
+  { frames = [18], name = "goblin" },
+  { frames = [8], name = "ledge" },
+  { frames = [0, 1, 2, 3, 4, 5, 6, 7], name = "solid" },
+  { frames = [9, 10], name = "spikes" },
+  { frames = [17], name = "spring" },
+]

@@ -18,7 +18,7 @@ var (
 
 // ground is what stops everybody who walks.
 func ground(tiles script.Map) collision.Walls {
-	return collision.Walls{Map: tiles, Solid: []string{"wall", "water"}, Edges: collision.AllEdges}
+	return collision.Walls{Maps: []script.Map{tiles}, Solid: []string{"wall", "water"}, Edges: collision.AllEdges}
 }
 
 // solidThings returns everything that is in the way now.

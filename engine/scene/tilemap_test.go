@@ -1,6 +1,7 @@
 package scene
 
 import (
+	"math"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -57,10 +58,10 @@ func TestResizeTiles(t *testing.T) {
 
 func TestTilemapFile(t *testing.T) {
 	s, m, _ := withMap(t, []int{1, 0}, []int{0, 2})
-	m.Groups = map[string][]int{"wall": {1, 2}}
+	m.Sheet = "ground"
 	file, err := s.Encode()
 	require.NoError(t, err)
-	assert.Contains(t, string(file), "tileSize = [16.0, 16.0]\nrows = [\n  [1, 0],\n  [0, 2],\n]\ngroups = { wall = [1, 2] }\n")
+	assert.Contains(t, string(file), "sheet = \"ground\"\ncellSize = [16.0, 16.0]\nrows = [\n  [1, 0],\n  [0, 2],\n]\n")
 	back, warnings, err := Decode(file)
 	require.NoError(t, err)
 	assert.Empty(t, warnings)
@@ -79,13 +80,28 @@ func TestNewTilemapsShareNothing(t *testing.T) {
 }
 
 func TestTilemapCheck(t *testing.T) {
-	check := func(size api.Vec2, tile int) error {
-		m := Tilemap{Image: "a.png", TileSize: size, Rows: [][]int{{tile}}}
-		return m.Check(32, 16)
-	}
-	assert.NoError(t, check(api.Vec2{X: 16, Y: 16}, 2))
-	assert.EqualError(t, check(api.Vec2{X: 16, Y: 16}, 3), "there is no tile 3 in a.png: it has 1 to 2")
-	assert.NoError(t, check(api.Vec2{X: 8, Y: 16}, 4), "tiles need not be square")
-	assert.Error(t, check(api.Vec2{X: 0.5, Y: 16}, 1))
-	assert.Error(t, check(api.Vec2{X: 64, Y: 16}, 0))
+	check := func(size api.Vec2) error { return (&Tilemap{CellSize: size}).Check() }
+	assert.NoError(t, check(api.Vec2{X: 8, Y: 16}), "cells need not be square")
+	assert.Error(t, check(api.Vec2{X: 0.5, Y: 16}))
+	assert.Error(t, check(api.Vec2{X: 16.5, Y: 16}))
+	assert.Error(t, check(api.Vec2{X: math.NaN(), Y: 16}))
+
+	m := Tilemap{Sheet: "ground", Rows: [][]int{{0, 2}}}
+	assert.NoError(t, m.CheckTiles(2))
+	assert.EqualError(t, m.CheckTiles(1), `there is no tile 2 in the sheet "ground": it has 1 to 1`)
+}
+
+func TestOldTilemap(t *testing.T) {
+	_, warnings, err := Decode([]byte(`format = 1
+[[entity]]
+id = "a"
+name = "Map"
+[[entity.component]]
+type = "Tilemap"
+image = "tiles.png"
+rows = [[1]]
+`))
+	require.NoError(t, err)
+	require.Len(t, warnings, 1)
+	assert.Contains(t, warnings[0], "there is no field Image any more: make an entry in data/sheets.toml")
 }

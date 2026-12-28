@@ -49,6 +49,11 @@ type Area struct {
 // of the game, so that it goes on in a pause.
 type Realtime struct{}
 
+// DepthSort draws everything that moves with the entity by how far down the screen it
+// is: what is further down is in front. Layers count before that. The place of an entity
+// counts, and what moves with it stays with it. A Tilemap is sorted row by row.
+type DepthSort struct{}
+
 // Button is a Panel that can be pressed. That sends Pressed. It changes
 // its look by itself.
 type Button struct {

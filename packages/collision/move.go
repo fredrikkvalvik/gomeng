@@ -1,16 +1,21 @@
 package collision
 
-import "github.com/fredrikkvalvik/gomeng/engine/script"
+import (
+	"math"
+
+	"github.com/fredrikkvalvik/gomeng/engine/script"
+)
 
 // Walls is what stops something that moves. All of it can be left out.
 type Walls struct {
-	// Map is a tile map. Positions are relative to its entity.
-	Map script.Map
+	// Maps are tile maps, such as the ground and what stands on it. Positions are relative
+	// to their entities, so those must be at the same place.
+	Maps []script.Map
 	// Solid has the groups of tiles that nothing gets into.
 	Solid []string
 	// Ledges has the groups of tiles that only stop what comes from above.
 	Ledges []string
-	// Edges are the sides of the map that nothing gets out of.
+	// Edges are the sides of the first map that nothing gets out of.
 	Edges Edges
 	// Boxes are other things in the way, each where it is now: Box.At moves one.
 	Boxes []Box
@@ -96,8 +101,13 @@ func (a axis) join(along, across float64) script.Vec2 {
 // slide returns how far a box gets along an axis, and if something stopped it.
 func (w Walls) slide(b Box, by float64, a axis) (moved float64, stopped bool) {
 	moved = by
-	if w.Map != nil {
-		moved, stopped = w.slideOnMap(b, by, a)
+	for i, tiles := range w.Maps {
+		if i > 0 {
+			w.Edges = 0
+		}
+		if far, hit := w.slideOnMap(tiles, b, by, a); hit && (!stopped || math.Abs(far) < math.Abs(moved)) {
+			moved, stopped = far, true
+		}
 	}
 	low, lowAcross := a.split(b.Min)
 	high, highAcross := a.split(b.Max)
@@ -118,8 +128,8 @@ func (w Walls) slide(b Box, by float64, a axis) (moved float64, stopped bool) {
 }
 
 // slideOnMap goes through the rows of cells in front of the box, one by one.
-func (w Walls) slideOnMap(b Box, by float64, a axis) (moved float64, stopped bool) {
-	size, sizeAcross := a.split(tileSize(w.Map))
+func (w Walls) slideOnMap(tiles script.Map, b Box, by float64, a axis) (moved float64, stopped bool) {
+	size, sizeAcross := a.split(tileSize(tiles))
 	low, lowAcross := a.split(b.Min)
 	high, highAcross := a.split(b.Max)
 	hair, hairAcross := size*hairs, sizeAcross*hairs
@@ -128,7 +138,7 @@ func (w Walls) slideOnMap(b Box, by float64, a axis) (moved float64, stopped boo
 		front, step = low+hair, -1
 	}
 	cell := func(along, across float64) (int, int) {
-		at := w.Map.CellAt(a.join(along, across))
+		at := tiles.CellAt(a.join(along, across))
 		if a.upright {
 			return at.Y, at.X
 		}
@@ -144,7 +154,7 @@ func (w Walls) slideOnMap(b Box, by float64, a axis) (moved float64, stopped boo
 			if a.upright {
 				at = script.Cell{X: i, Y: row}
 			}
-			if !w.stops(at, a.upright && step > 0) {
+			if !w.stops(tiles, at, a.upright && step > 0) {
 				continue
 			}
 			if step > 0 {
@@ -157,8 +167,8 @@ func (w Walls) slideOnMap(b Box, by float64, a axis) (moved float64, stopped boo
 }
 
 // stops says if a cell is in the way.
-func (w Walls) stops(at script.Cell, falling bool) bool {
-	columns, rows := w.Map.Size()
+func (w Walls) stops(tiles script.Map, at script.Cell, falling bool) bool {
+	columns, rows := tiles.Size()
 	switch {
 	case at.X < 0:
 		return w.Edges&Left != 0
@@ -169,7 +179,7 @@ func (w Walls) stops(at script.Cell, falling bool) bool {
 	case at.Y >= rows:
 		return w.Edges&Bottom != 0
 	}
-	return inGroups(w.Map, at, w.Solid) || falling && inGroups(w.Map, at, w.Ledges)
+	return inGroups(tiles, at, w.Solid) || falling && inGroups(tiles, at, w.Ledges)
 }
 
 func inGroups(tiles script.Map, at script.Cell, groups []string) bool {

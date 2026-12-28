@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"fmt"
 	"image"
 	"iter"
 	"os"
@@ -90,7 +91,9 @@ frameSize = [2.0, 2.0]
 func TestAMapSurvivesASmallerImage(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "tiles.png")
 	paintFile(t, path, image.Pt(16, 8))
-	h := newPainter(t, part(t, "map", "", &scene.Tilemap{Image: path, TileSize: api.Vec2{X: 8, Y: 8}, Rows: [][]int{{1, 2}}}))
+	h := newPainter(t)
+	h.paints(fmt.Sprintf("[[entry]]\nkey = \"tiles\"\nimage = %q\nframeSize = [8.0, 8.0]\n", path))
+	add(t, h.g, part(t, "map", "", &scene.Tilemap{Sheet: "tiles", CellSize: api.Vec2{X: 8, Y: 8}, Rows: [][]int{{1, 2}}}))
 	h.redraws()
 	h.g.files = allChanged{}
 	logs := logged(t)

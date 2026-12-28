@@ -7,3 +7,14 @@ frameSize = [16.0, 16.0]
 animations = [
   { first = 0, frames = 4, name = "walk", rate = 8.0 },
 ]
+
+[[entry]]
+key = "tiles"
+image = "assets/tiles.png"
+frameSize = [16.0, 16.0]
+groups = [
+  { frames = [0, 1, 7], name = "grass" },
+  { frames = [2, 3], name = "road" },
+  { frames = [4, 5], name = "wall" },
+  { frames = [6], name = "water" },
+]

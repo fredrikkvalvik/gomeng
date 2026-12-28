@@ -16,7 +16,7 @@ const (
 // walls is what stops the hero. One can jump out at the top of a map and fall
 // out at the bottom, but not leave it at the sides.
 func walls(tiles script.Map) collision.Walls {
-	return collision.Walls{Map: tiles, Solid: []string{solid}, Ledges: []string{ledge}, Edges: collision.Left | collision.Right}
+	return collision.Walls{Maps: []script.Map{tiles}, Solid: []string{solid}, Ledges: []string{ledge}, Edges: collision.Left | collision.Right}
 }
 
 // isWall says if a cell is solid, or beside the map.

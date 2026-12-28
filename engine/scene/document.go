@@ -117,6 +117,13 @@ func entityFrom(data EntityData) (e *Entity, warnings []string, err error) {
 	return e, warnings, nil
 }
 
+// gone says what to do about fields that components had once.
+var gone = map[string]string{
+	"Tilemap.Image":    "make an entry in data/sheets.toml with the image, and choose it as the Sheet",
+	"Tilemap.TileSize": "set CellSize, and the FrameSize of the sheet",
+	"Tilemap.Groups":   "groups belong to the sheet, where frames are counted from 0",
+}
+
 func componentFrom(data ComponentData) (c *Component, warnings []string) {
 	c, err := NewComponent(data.Type)
 	if err != nil {
@@ -124,6 +131,9 @@ func componentFrom(data ComponentData) (c *Component, warnings []string) {
 	}
 	for _, f := range data.Fields {
 		if err := value.SetField(c.Data, f.Name, f.Value); err != nil {
+			if advice, ok := gone[data.Type+"."+f.Name]; ok {
+				err = fmt.Errorf("there is no field %s any more: %s", f.Name, advice)
+			}
 			warnings = append(warnings, fmt.Sprintf("component %s: %v", data.Type, err))
 			c.unknown = append(c.unknown, f)
 		}

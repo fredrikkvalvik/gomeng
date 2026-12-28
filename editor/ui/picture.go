@@ -1,13 +1,19 @@
 package ui
 
 import (
+	"errors"
+	"fmt"
 	"image"
 	"image/draw"
 	_ "image/png" // the only image format games use
+	"math"
 	"os"
+	"path/filepath"
 	"time"
 
 	"github.com/wailsapp/wails/v3/pkg/fluidui"
+
+	"github.com/fredrikkvalvik/gomeng/engine/api"
 )
 
 // pictureFile is an image of the game, as the editor draws it.
@@ -62,4 +68,68 @@ func enlarged(picture image.Image) image.Image {
 		}
 	}
 	return large
+}
+
+// sheetPicture is the image of a sheet, as it is on a surface.
+type sheetPicture struct {
+	pictureFile
+	where fluidui.Rect // relative to the surface
+	scale float64      // from the pixels of the file; 0 without a picture
+}
+
+func (s *sheetPicture) loadImage(m *model, name string) error {
+	if name == "" {
+		return errors.New("the sheet has no image yet: write its path next to Image, such as assets/hero.png")
+	}
+	m.mu.Lock()
+	path := filepath.Join(m.dir, name)
+	m.mu.Unlock()
+	if err := s.load(path); err != nil {
+		return fmt.Errorf("%s cannot be shown: %w", name, err)
+	}
+	return nil
+}
+
+// draw draws all of it, or says that it could not.
+func (s *sheetPicture) draw(r *fluidui.Renderer, at fluidui.Rect) bool {
+	if err := r.DrawBitmap(at, s.bitmap, fluidui.ImageFill, 0); err != nil {
+		s.bitmap = nil // so that it is loaded again
+		return false
+	}
+	return true
+}
+
+// scaleFor returns the largest scale at which something fits, in whole pixels of the
+// screen for each of its own if it is not larger than the space.
+func scaleFor(width, height, spaceX, spaceY, device float64) float64 {
+	fits := max(min(spaceX/width, spaceY/height), 0)
+	if whole := math.Floor(fits * device); whole >= 1 {
+		return whole / device
+	}
+	return fits
+}
+
+func onPixel(v, device float64) float64 { return math.Round(v*device) / device }
+
+// frameIn returns where a frame is in a picture that is drawn at a place.
+func (s *sheetPicture) frameIn(at fluidui.Rect, sheet *api.Sheet, frame int) (fluidui.Rect, bool) {
+	part, ok := sheet.Cut(frame, s.size)
+	return fluidui.Rect{
+		X: at.X + float64(part.Min.X)*s.scale, Y: at.Y + float64(part.Min.Y)*s.scale,
+		W: float64(part.Dx()) * s.scale, H: float64(part.Dy()) * s.scale,
+	}, ok
+}
+
+// frameAt returns the frame at a point on the surface.
+func (s *sheetPicture) frameAt(sheet *api.Sheet, x, y float64) (int, bool) {
+	if s.scale == 0 {
+		return 0, false
+	}
+	columns, rows := sheet.Grid(s.size)
+	for frame := range columns * rows {
+		if box, _ := s.frameIn(s.where, sheet, frame); box.Contains(x, y) {
+			return frame, true
+		}
+	}
+	return 0, false
 }

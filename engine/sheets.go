@@ -57,6 +57,14 @@ func (g *game) filterOf(s *scene.Sprite) api.Filter {
 	return ""
 }
 
+// originOf returns the origin of the sheet of a sprite.
+func (g *game) originOf(s *scene.Sprite) api.Origin {
+	if sheet := g.sheets[s.Sheet]; sheet != nil {
+		return sheet.Origin
+	}
+	return api.OriginCenter
+}
+
 // fetchSprite loads the image of a sprite, and says what is not there of what it
 // names.
 func (g *game) fetchSprite(s *scene.Sprite) error {
@@ -82,8 +90,10 @@ func (g *game) fetchSprite(s *scene.Sprite) error {
 	return sheet.Check(s, g.images[sheet.Image].Bounds().Size())
 }
 
-// playSprites lets sprites that play go on. The two times are as in step.
-func (g *game) playSprites(gameTime, realTime float64) {
+// animate lets sprites and tiles that are animated go on. The two times are as in step.
+func (g *game) animate(gameTime, realTime float64) {
+	g.clock += gameTime
+	g.realClock += realTime
 	for _, w := range g.worlds() {
 		for _, e := range w.scene.Entities() {
 			for _, s := range scene.ComponentsOf[scene.Sprite](e) {

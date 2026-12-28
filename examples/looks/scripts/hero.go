@@ -35,7 +35,7 @@ func (h *Hero) Update(ctx script.Context, dt float64) {
 		return
 	}
 	step := h.Speed * dt / math.Hypot(way.X, way.Y)
-	walls := collision.Walls{Map: ground, Solid: []string{"solid"}, Edges: collision.AllEdges}
+	walls := collision.Walls{Maps: []script.Map{ground}, Solid: []string{"solid"}, Edges: collision.AllEdges}
 	ctx.SetPosition(collision.Move(walls, feet, ctx.Position(), script.Vec2{X: way.X * step, Y: way.Y * step}).Position)
 }
 

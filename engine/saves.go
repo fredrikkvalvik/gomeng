@@ -19,7 +19,7 @@ import (
 // be read.
 const (
 	saveFormat = 1 // values and volumes
-	gameFormat = 2 // whole games, which have the components of a scene in them
+	gameFormat = 3 // whole games, which have the components of a scene in them
 )
 
 // volumeDelay is how many seconds the volumes must be left alone before they

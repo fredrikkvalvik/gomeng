@@ -8,18 +8,17 @@ import (
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 )
 
-// Tilemap draws a grid of tiles from a sheet, an image with tiles of the same
-// size. The entity is at its top left corner.
+// Tilemap draws a grid of tiles, which are the frames of a sheet. The entity is at its
+// top left corner.
 type Tilemap struct {
-	Image    string   // path of a PNG file in the game's directory
-	TileSize api.Vec2 // in pixels
-	// Rows has the number of the tile in every cell, from the top. The tiles of the
-	// sheet are counted from 1, row by row; 0 is an empty cell. Cells that are
-	// missing at the end of a row are empty too.
+	Sheet api.SheetRef
+	// CellSize is how far it is from one cell to the next, in pixels. A tile that is
+	// larger stands in the middle of the lower edge of its cell.
+	CellSize api.Vec2
+	// Rows has the number of the tile in every cell, from the top. Tile 1 is the first
+	// frame of the sheet; 0 is an empty cell. Cells that are missing at the end of a row
+	// are empty too.
 	Rows [][]int
-	// Groups has the tiles that belong together, under names that the game chooses.
-	// 0 can be in a group as well.
-	Groups map[string][]int
 }
 
 // mostTiles is how many cells a side of a map can have.
@@ -27,7 +26,7 @@ const mostTiles = 1000
 
 // newTilemap is an empty map that is large enough to paint on.
 func newTilemap() Tilemap {
-	m := Tilemap{TileSize: api.Vec2{X: 16, Y: 16}}
+	m := Tilemap{CellSize: api.Vec2{X: 16, Y: 16}}
 	m.resize(20, 12)
 	return m
 }
@@ -87,34 +86,37 @@ func (m *Tilemap) resize(columns, rows int) {
 
 // CellAt returns the cell at a place in pixels relative to the entity.
 func (m *Tilemap) CellAt(p api.Vec2) api.Cell {
-	return api.Cell{X: int(math.Floor(p.X / m.TileSize.X)), Y: int(math.Floor(p.Y / m.TileSize.Y))}
+	return api.Cell{X: int(math.Floor(p.X / m.CellSize.X)), Y: int(math.Floor(p.Y / m.CellSize.Y))}
 }
 
 // Corner returns the place of the top left corner of a cell, also in pixels.
 func (m *Tilemap) Corner(at api.Cell) api.Vec2 {
-	return api.Vec2{X: float64(at.X) * m.TileSize.X, Y: float64(at.Y) * m.TileSize.Y}
+	return api.Vec2{X: float64(at.X) * m.CellSize.X, Y: float64(at.Y) * m.CellSize.Y}
 }
 
-// Check says what is wrong with a map whose image has a size in pixels. Without
-// an image, both are 0.
-func (m *Tilemap) Check(width, height int) error {
-	w, h := int(m.TileSize.X), int(m.TileSize.Y)
-	if w < 1 || h < 1 || float64(w) != m.TileSize.X || float64(h) != m.TileSize.Y {
-		return fmt.Errorf("the size of a tile must be whole pixels, not %v by %v", m.TileSize.X, m.TileSize.Y)
+// Middle returns the place of the middle of a row that is some columns wide, also in
+// pixels. That is where a map is when things are sorted by depth.
+func (m *Tilemap) Middle(columns, row int) api.Vec2 {
+	return api.Vec2{X: float64(columns) * m.CellSize.X / 2, Y: (float64(row) + 0.5) * m.CellSize.Y}
+}
+
+// Check says what is wrong with a map by itself.
+func (m *Tilemap) Check() error {
+	if w, h := m.CellSize.X, m.CellSize.Y; !(w >= 1 && h >= 1) || w != math.Trunc(w) || h != math.Trunc(h) {
+		return fmt.Errorf("the size of a cell must be whole pixels, not %v by %v", w, h)
 	}
 	if columns, rows := m.Size(); columns > mostTiles || rows > mostTiles {
 		return fmt.Errorf("a map of %d by %d is too large: the most is %d", columns, rows, mostTiles)
 	}
-	count := math.MaxInt
-	if width > 0 {
-		if count = (width / w) * (height / h); count == 0 {
-			return fmt.Errorf("a tile of %d by %d does not fit in %s, which is %d by %d", w, h, m.Image, width, height)
-		}
-	}
+	return m.CheckTiles(math.MaxInt)
+}
+
+// CheckTiles says which tiles are not there in a sheet with a number of frames.
+func (m *Tilemap) CheckTiles(frames int) error {
 	for _, row := range m.Rows {
 		for _, tile := range row {
-			if tile < 0 || tile > count {
-				return fmt.Errorf("there is no tile %d in %s: it has 1 to %d", tile, m.Image, count)
+			if tile < 0 || tile > frames {
+				return fmt.Errorf("there is no tile %d in the sheet %q: it has 1 to %d", tile, m.Sheet, frames)
 			}
 		}
 	}

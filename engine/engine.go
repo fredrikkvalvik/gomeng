@@ -106,6 +106,8 @@ type game struct {
 	music     *scene.Music // what should play, or nil
 	speed     float64      // of the game's time; 0 is a pause
 	plain     plainFrames
+	clock     float64                    // how long tiles have been animated, in seconds of the game
+	realClock float64                    // the same, whatever the speed of the game is
 	arranged  bool                       // what arrange does is up to date
 	stacked   map[*scene.Entity]api.Vec2 // the size of every Stack
 	themes    []*scene.Theme             // those that count for the whole game

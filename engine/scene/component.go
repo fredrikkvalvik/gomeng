@@ -21,20 +21,21 @@ type Component struct {
 // These are in api because scripts read and change them too. None may have a slice
 // or a map: a script gets a copy, and would share it.
 type (
-	Sprite   = api.Sprite
-	Text     = api.Text
-	Camera   = api.Camera
-	Fixed    = api.Fixed
-	Area     = api.Area
-	Realtime = api.Realtime
-	Button   = api.Button
-	Panel    = api.Panel
-	Window   = api.Window
-	Menu     = api.Menu
-	Theme    = api.Theme
-	Stack    = api.Stack
-	Anchor   = api.Anchor
-	Music    = api.Music
+	Sprite    = api.Sprite
+	Text      = api.Text
+	Camera    = api.Camera
+	Fixed     = api.Fixed
+	Area      = api.Area
+	Realtime  = api.Realtime
+	DepthSort = api.DepthSort
+	Button    = api.Button
+	Panel     = api.Panel
+	Window    = api.Window
+	Menu      = api.Menu
+	Theme     = api.Theme
+	Stack     = api.Stack
+	Anchor    = api.Anchor
+	Music     = api.Music
 )
 
 // Script runs a script on the entity.
@@ -77,6 +78,7 @@ func init() {
 	Register("Fixed", Fixed{})
 	Register("Area", Area{})
 	Register("Realtime", Realtime{})
+	Register("DepthSort", DepthSort{})
 	Register("Music", Music{Volume: 1})
 	Register("Tilemap", newTilemap())
 	Register("Panel", Panel{Size: api.Vec2{X: 100, Y: 60}})

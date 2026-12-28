@@ -213,7 +213,7 @@ func (g *game) warnOfLack(err error, e *scene.Entity) {
 func (g *game) check(c *scene.Component) error {
 	switch data := c.Data.(type) {
 	case *scene.Tilemap:
-		return data.Check(0, 0)
+		return data.Check()
 	case *scene.Text:
 		return g.fonts.check(data)
 	case *scene.Camera:
@@ -305,7 +305,7 @@ func (g *game) step(dt float64) {
 			}
 			return gameTime
 		}, g.spawnWished)
-		g.playSprites(gameTime, realTime)
+		g.animate(gameTime, realTime)
 		g.carryOut()
 		realTime = 0 // it has passed
 		if g.current != current {

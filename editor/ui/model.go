@@ -426,13 +426,12 @@ func (m *model) showEntity() []row {
 				switch {
 				case f.Name == "Rows":
 					show(key+"/Rows", "Size", vectorRow, sizeOf(tiles), api.Shape{}, resize(state.ID, i))
-				case f.Name == "Groups" && m.brush != nil && m.brush.component == i:
-					b := *m.brush
-					groups := api.Value{Kind: api.KindString, String: groupsOf(tiles, b.tile)}
-					show(fmt.Sprintf("%s/Groups/%d", key, b.tile), "Groups", stringRow, groups, api.Shape{}, m.regroupEdit(b))
 				default:
 					add(i, scene.ComponentShapes(c.Type), f.Name, f.Value)
 				}
+			}
+			if m.brush != nil && m.brush.component == i && m.brush.tile > 0 && tiles.Sheet != "" {
+				form.add(m.groupsRow(key, tiles.Sheet, m.brush.tile))
 			}
 			if !form.folded && !m.readOnly {
 				form.rows = append(form.rows, row{kind: paletteRow, key: key + "/palette", entity: state.ID, component: i})

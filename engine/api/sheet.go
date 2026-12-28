@@ -27,7 +27,61 @@ type Sheet struct {
 	Offset     Vec2   // where the first frame begins, in pixels
 	Gap        Vec2   // between two frames, in pixels
 	Filter     Filter // how it is drawn larger than it is; empty for that of the game
+	Origin     Origin // what part of a frame is at the position of a sprite; empty for the center
 	Animations []Animation
+	Groups     []FrameGroup // for maps: which tiles are walls, water and so on
+}
+
+// Origin is the part of a frame that is at the position of a sprite.
+type Origin string
+
+const (
+	OriginCenter Origin = "center"
+	OriginBottom Origin = "bottom" // the middle of the lower edge, where a figure has its feet
+)
+
+// Choices are what an Origin in data can be.
+func (o Origin) Choices() []string { return []string{string(OriginCenter), string(OriginBottom)} }
+
+// FrameGroup is a name for frames of a Sheet that have something in common.
+type FrameGroup struct {
+	Name   string
+	Frames []int
+}
+
+// InGroup says if a frame is in the group with a name.
+func (s *Sheet) InGroup(frame int, name string) bool {
+	for _, g := range s.Groups {
+		if g.Name == name {
+			for _, f := range g.Frames {
+				if f == frame {
+					return true
+				}
+			}
+		}
+	}
+	return false
+}
+
+// Moving returns the frame that a tile shows some seconds after the start of the
+// scene. If an animation begins with its frame, it plays, unless it is for Once.
+func (s *Sheet) Moving(frame int, seconds float64) int {
+	if a := s.moving(frame); a != nil {
+		return frame + int(seconds*a.Rate+1e-9)%a.Frames
+	}
+	return frame
+}
+
+// IsMoving says if a tile with this frame is animated.
+func (s *Sheet) IsMoving(frame int) bool { return s.moving(frame) != nil }
+
+func (s *Sheet) moving(frame int) *Animation {
+	for i := range s.Animations {
+		if a := &s.Animations[i]; a.First == frame && a.Frames > 1 && a.Rate > 0 && !a.Once {
+			return a
+		}
+	}
+	return nil
 }
 
 // Filter is how an image is drawn larger than it is.
@@ -128,13 +182,21 @@ func (s *Sheet) Shown(sprite *Sprite, size image.Point) (image.Rectangle, bool) 
 	return s.Cut(first, size)
 }
 
+// Fits says why there are no frames in an image of a size, or nil if there are.
+func (s *Sheet) Fits(size image.Point) error {
+	if columns, _ := s.Grid(size); columns == 0 {
+		return fmt.Errorf("a frame of %v by %v does not fit in %s, which is %d by %d", s.FrameSize.X, s.FrameSize.Y, s.Image, size.X, size.Y)
+	}
+	return nil
+}
+
 // Check says which frames are not there that a sprite with this sheet needs, if the
 // image has a size.
 func (s *Sheet) Check(sprite *Sprite, size image.Point) error {
-	columns, rows := s.Grid(size)
-	if columns == 0 {
-		return fmt.Errorf("a frame of %v by %v does not fit in %s, which is %d by %d", s.FrameSize.X, s.FrameSize.Y, s.Image, size.X, size.Y)
+	if err := s.Fits(size); err != nil {
+		return err
 	}
+	columns, rows := s.Grid(size)
 	first, last := sprite.Frame, sprite.Frame
 	if a, ok := s.Animation(sprite.Animation); ok {
 		first = a.First

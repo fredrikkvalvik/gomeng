@@ -80,7 +80,7 @@ func TestComponents(t *testing.T) {
 	for _, option := range s.m.choices.Get() {
 		choices = append(choices, option.Value)
 	}
-	assert.Equal(t, []string{"Anchor", "Area", "Button", "Camera", "Fixed", "Menu", "Music", "Panel", "Realtime", "Sprite", "Stack", "Text", "Theme", "Tilemap", "Window", "Script: Mover"}, choices)
+	assert.Equal(t, []string{"Anchor", "Area", "Button", "Camera", "DepthSort", "Fixed", "Menu", "Music", "Panel", "Realtime", "Sprite", "Stack", "Text", "Theme", "Tilemap", "Window", "Script: Mover"}, choices)
 
 	s.m.addComponent("Script: Mover")
 	s.press("a/0/remove")

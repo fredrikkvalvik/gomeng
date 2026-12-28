@@ -46,3 +46,12 @@ frameSize = [16.0, 16.0]
 key = "things"
 image = "assets/things.png"
 frameSize = [16.0, 16.0]
+
+[[entry]]
+key = "tiles"
+image = "assets/tiles.png"
+frameSize = [16.0, 16.0]
+groups = [
+  { frames = [4, 5, 8, 9, 10, 11, 12, 13, 14, 16, 17, 18, 23, 24, 25, 27, 28], name = "wall" },
+  { frames = [6, 26], name = "water" },
+]

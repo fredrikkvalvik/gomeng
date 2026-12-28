@@ -4,13 +4,14 @@ import (
 	"errors"
 	"fmt"
 	"math"
-	"path/filepath"
 	"slices"
 	"strings"
 
 	"github.com/wailsapp/wails/v3/pkg/fluidui"
 
+	"github.com/fredrikkvalvik/gomeng/editor/session"
 	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/data"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 	"github.com/fredrikkvalvik/gomeng/engine/value"
 	"github.com/fredrikkvalvik/gomeng/protocol"
@@ -59,7 +60,12 @@ func (m *model) keepBrush() {
 	case m.brush.tile == 0:
 		m.brushText.Set("Erasing")
 	default:
-		m.brushText.Set(fmt.Sprintf("Painting tile %d", m.brush.tile))
+		text := fmt.Sprintf("Painting tile %d", m.brush.tile)
+		open := sheetIn(m.tableNamed(api.SheetTable), string(tilemapOf(state.Components[b.component]).Sheet))
+		if open.sheet.IsMoving(m.brush.tile - 1) {
+			text += ", which is animated"
+		}
+		m.brushText.Set(text)
 	}
 }
 
@@ -85,72 +91,88 @@ func resize(entity string, component int) func(api.Value) scene.Edit {
 	}
 }
 
-// groupsOf returns the names of the groups that a tile is in.
-func groupsOf(tiles *scene.Tilemap, tile int) string {
+// groupsOf returns the names of the groups that a frame is in.
+func groupsOf(sheet *api.Sheet, frame int) string {
 	var names []string
-	for name, members := range tiles.Groups {
-		if slices.Contains(members, tile) {
-			names = append(names, name)
+	for _, g := range sheet.Groups {
+		if slices.Contains(g.Frames, frame) {
+			names = append(names, g.Name)
 		}
 	}
-	slices.Sort(names)
 	return strings.Join(names, ", ")
 }
 
-// regroup returns the groups of a map when a tile is in those with the names in
-// a text, and in no others.
-func regroup(tiles *scene.Tilemap, tile int, text string) map[string][]int {
-	groups := map[string][]int{}
-	for name, members := range tiles.Groups {
-		if rest := slices.DeleteFunc(slices.Clone(members), func(other int) bool { return other == tile }); len(rest) > 0 {
-			groups[name] = rest
+// regroup returns the groups of a sheet when a frame is in those with the names in a
+// text, and in no others.
+func regroup(sheet *api.Sheet, frame int, text string) []api.FrameGroup {
+	var names []string
+	for name := range strings.SplitSeq(text, ",") {
+		if name = strings.TrimSpace(name); name != "" && !slices.Contains(names, name) {
+			names = append(names, name)
 		}
 	}
-	for name := range strings.SplitSeq(text, ",") {
-		if name = strings.TrimSpace(name); name != "" && !slices.Contains(groups[name], tile) {
-			groups[name] = append(groups[name], tile)
-			slices.Sort(groups[name])
+	var groups []api.FrameGroup
+	for _, g := range sheet.Groups {
+		g.Frames = slices.DeleteFunc(slices.Clone(g.Frames), func(other int) bool { return other == frame })
+		if at := slices.Index(names, g.Name); at >= 0 {
+			names = slices.Delete(names, at, at+1)
+			g.Frames = append(g.Frames, frame)
+			slices.Sort(g.Frames)
 		}
+		if len(g.Frames) > 0 {
+			groups = append(groups, g)
+		}
+	}
+	for _, name := range names {
+		groups = append(groups, api.FrameGroup{Name: name, Frames: []int{frame}})
 	}
 	return groups
 }
 
-// regroupEdit is the edit for a text with the groups of the brush's tile.
-func (m *model) regroupEdit(b brush) func(api.Value) scene.Edit {
-	return func(v api.Value) scene.Edit {
-		m.mu.Lock()
-		defer m.mu.Unlock()
-		tiles := &scene.Tilemap{}
-		if m.state != nil && b.component < len(m.state.Components) {
-			tiles = tilemapOf(m.state.Components[b.component])
-		}
-		groups, _ := value.Of(regroup(tiles, b.tile, v.String)) // lists of numbers always convert
-		return scene.SetField{Entity: b.entity, Component: b.component, Field: "Groups", Value: groups}
+// groupsRow lets the user change the groups of the tile that the brush has. They are
+// in the sheet, so that is what changes. Call it with mu held.
+func (m *model) groupsRow(key string, sheet api.SheetRef, tile int) rowSpec {
+	table := m.tableNamed(api.SheetTable)
+	open := sheetIn(table, string(sheet))
+	spec := rowSpec{
+		key: fmt.Sprintf("%s/Groups/%d", key, tile), name: "Groups", kind: stringRow,
+		value: api.Value{Kind: api.KindString, String: groupsOf(&open.sheet, tile-1)},
 	}
+	if table.ReadOnly != "" {
+		spec.kind = readOnlyRow
+	}
+	from := session.Place{Scene: m.sceneFile.Get(), Entity: m.state.ID}
+	spec.change = func(v api.Value) error {
+		now := sheetIn(m.tableNamed(api.SheetTable), string(sheet))
+		var groups api.Value // without any, the file does not say so
+		if all := regroup(&now.sheet, tile-1, v.String); len(all) > 0 {
+			groups, _ = value.Of(all) // names and numbers always convert
+		}
+		return m.editDataAt(from, data.SetField{Table: api.SheetTable, Key: string(sheet), Field: "Groups", Value: groups})
+	}
+	return spec
 }
 
 // palette shows the sheet of the selected map, to pick a tile from.
 type palette struct {
-	pictureFile
-	m *model
-
+	sheetPicture
+	m     *model
 	shown paintedPalette // what is on screen
-	where fluidui.Rect   // the sheet, relative to the surface
-	scale float64
 }
 
 // paintedPalette is everything that the look of a palette depends on.
 type paintedPalette struct {
-	dir, image string
-	tileSize   api.Vec2
-	tile       int // -1 if the user does not paint
+	dir    string
+	sheet  api.SheetRef
+	tables *session.Table // the first one, which is another one when data has changed
+	tile   int            // -1 if the user does not paint
 }
 
 // paletteElement is the row with the palette of a Tilemap.
 func paletteElement(m *model, r row) fluidui.Element {
 	p := &palette{m: m}
 	surface := fluidui.NewEmbeddedSurface(fluidui.EmbeddedSurfaceProps{
-		Update:  func() bool { now, _ := p.now(r); return now != p.shown },
+		Update:  func() bool { return p.now(r) != p.shown },
 		Paint:   func(renderer *fluidui.Renderer, bounds fluidui.Rect) { p.paint(renderer, bounds, r) },
 		Pointer: func(event fluidui.SurfacePointer) { p.pointer(event, r) },
 	}).ID(r.key).AccessibleName("Tiles").Height(fluidui.Px(paletteHeight)).Width(fluidui.Percent(100))
@@ -162,76 +184,63 @@ func paletteElement(m *model, r row) fluidui.Element {
 	return fluidui.FlexColumn(tools, surface).Gap(space).Padding(space, 2*space).NoShrink()
 }
 
-func (p *palette) now(r row) (paintedPalette, *scene.Tilemap) {
+func (p *palette) now(r row) paintedPalette {
 	p.m.mu.Lock()
 	defer p.m.mu.Unlock()
 	state := p.m.state
 	if state == nil || state.ID != r.entity || r.component >= len(state.Components) {
-		return p.shown, nil // the row is about to go
+		return p.shown // the row is about to go
 	}
-	tiles := tilemapOf(state.Components[r.component])
-	now := paintedPalette{dir: p.m.dir, image: tiles.Image, tileSize: tiles.TileSize, tile: -1}
+	now := paintedPalette{dir: p.m.dir, sheet: tilemapOf(state.Components[r.component]).Sheet, tables: p.m.tablesOf, tile: -1}
 	if p.m.brush != nil {
 		now.tile = p.m.brush.tile
 	}
-	return now, tiles
+	return now
+}
+
+// sheet returns the sheet on screen.
+func (p *palette) sheet() api.Sheet {
+	return sheetIn(p.m.tableNamed(api.SheetTable), string(p.shown.sheet)).sheet
 }
 
 func (p *palette) paint(r *fluidui.Renderer, bounds fluidui.Rect, row row) {
+	const mark = 5
 	r.Fill(bounds, 0, r.Theme.Muted)
-	now, tiles := p.now(row)
-	if tiles == nil {
+	p.shown, p.scale = p.now(row), 0
+	sheet := p.sheet()
+	if sheet.Image == "" {
 		return
 	}
-	p.shown, p.scale = now, 0
-	if tiles.Image == "" {
-		return
-	}
-	if err := p.load(filepath.Join(now.dir, tiles.Image)); err != nil {
+	if err := p.loadImage(p.m, sheet.Image); err != nil {
 		return // the game says so too, with more words
 	}
-	p.scale = min(bounds.W/float64(p.size.X), bounds.H/float64(p.size.Y))
-	if p.scale > 1 {
-		p.scale = math.Floor(p.scale)
-	}
+	p.scale = scaleFor(float64(p.size.X), float64(p.size.Y), bounds.W, bounds.H, r.Scale())
 	p.where = fluidui.Rect{W: float64(p.size.X) * p.scale, H: float64(p.size.Y) * p.scale}
 	at := p.where
-	at.X, at.Y = bounds.X, bounds.Y
-	if err := r.DrawBitmap(at, p.bitmap, fluidui.ImageFill, 0); err != nil {
-		p.bitmap = nil // so that it is loaded again
+	at.X, at.Y = onPixel(bounds.X, r.Scale()), onPixel(bounds.Y, r.Scale())
+	if !p.draw(r, at) {
 		return
 	}
-	columns, rows := p.grid(tiles)
-	for tile := 1; tile <= columns*rows; tile++ {
-		x, y := float64((tile-1)%columns), float64((tile-1)/columns)
-		w, h := tiles.TileSize.X*p.scale, tiles.TileSize.Y*p.scale
-		left, top := at.X+x*w, at.Y+y*h
-		width, color := 1.0, r.Theme.Border
-		if tile == now.tile {
-			width, color = 2, r.Theme.Ring
+	columns, rows := sheet.Grid(p.size)
+	for frame := range columns * rows {
+		box, _ := p.frameIn(at, &sheet, frame)
+		r.Border(box, 0, 1, r.Theme.Border)
+		if frame == p.shown.tile-1 {
+			defer r.Border(box, 0, 2, r.Theme.Ring) // on top of those next to it
 		}
-		defer r.Stroke([][2]float64{{left, top}, {left + w, top}, {left + w, top + h}, {left, top + h}, {left, top}}, width, color)
+		if sheet.IsMoving(frame) && min(box.W, box.H) > 2*mark {
+			r.Fill(fluidui.Rect{X: box.X + box.W - mark - 2, Y: box.Y + 2, W: mark, H: mark}, mark/2, r.Theme.Ring)
+		}
 	}
-}
-
-// grid is how many tiles there are beside and below each other in the sheet.
-func (p *palette) grid(tiles *scene.Tilemap) (columns, rows int) {
-	if tiles.TileSize.X < 1 || tiles.TileSize.Y < 1 {
-		return 0, 0
-	}
-	return p.size.X / int(tiles.TileSize.X), p.size.Y / int(tiles.TileSize.Y)
 }
 
 func (p *palette) pointer(event fluidui.SurfacePointer, r row) {
-	_, tiles := p.now(r)
-	if event.Phase != "down" || p.scale == 0 || tiles == nil {
+	if event.Phase != "down" {
 		return
 	}
-	columns, rows := p.grid(tiles)
-	x := int(math.Floor(event.X / p.scale / tiles.TileSize.X))
-	y := int(math.Floor(event.Y / p.scale / tiles.TileSize.Y))
-	if x >= 0 && y >= 0 && x < columns && y < rows {
-		p.m.takeBrush(&brush{r.entity, r.component, y*columns + x + 1})
+	sheet := p.sheet()
+	if frame, ok := p.frameAt(&sheet, event.X, event.Y); ok {
+		p.m.takeBrush(&brush{r.entity, r.component, frame + 1})
 	}
 }
 
@@ -280,7 +289,7 @@ func (p *scenePanel) paintWith(b *brush, tiles *scene.Tilemap, phase string, at 
 func (p *scenePanel) cellAt(b *brush, tiles *scene.Tilemap, at api.Vec2) (api.Cell, bool) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	if p.newest == nil || p.newest.Selected == nil || p.newest.Selected.Entity != b.entity || tiles.TileSize.X <= 0 || tiles.TileSize.Y <= 0 {
+	if p.newest == nil || p.newest.Selected == nil || p.newest.Selected.Entity != b.entity || tiles.CellSize.X <= 0 || tiles.CellSize.Y <= 0 {
 		return api.Cell{}, false
 	}
 	inverse, ok := p.newest.Selected.Look.Inverse()
@@ -353,7 +362,7 @@ func (p *scenePanel) paintPointed(tiles *scene.Tilemap, line func(points ...[2]f
 	if !p.pointing || p.newest.Selected == nil {
 		return
 	}
-	corner, size := tiles.Corner(p.pointed), tiles.TileSize
+	corner, size := tiles.Corner(p.pointed), tiles.CellSize
 	var outline [][2]float64
 	for _, by := range []api.Vec2{{}, {X: size.X}, size, {Y: size.Y}, {}} {
 		x, y := p.shown.fromScreen(p.newest.Selected.Look.Apply(api.Vec2{X: corner.X + by.X, Y: corner.Y + by.Y}))

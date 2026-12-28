@@ -16,6 +16,8 @@ type (
 	Area = api.Area
 	// Realtime makes the entity ignore the speed of the game.
 	Realtime = api.Realtime
+	// DepthSort draws what moves with the entity by how far down it is.
+	DepthSort = api.DepthSort
 	// Button is a Panel that can be pressed.
 	Button = api.Button
 	// Panel is a frame of any size.

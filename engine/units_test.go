@@ -58,7 +58,7 @@ func TestUnitsInALayout(t *testing.T) {
 }
 
 func TestUnitsOfAMap(t *testing.T) {
-	tiles := &scene.Tilemap{TileSize: api.Vec2{X: 16, Y: 8}, Rows: [][]int{{0, 0}, {0, 0}}}
+	tiles := &scene.Tilemap{CellSize: api.Vec2{X: 16, Y: 8}, Rows: [][]int{{0, 0}, {0, 0}}}
 	g, e := inUnits(tiles)
 	m := scriptMap{tiles, scriptEntity{e, g}}
 	assert.Equal(t, api.Vec2{X: 1.5, Y: 0.75}, m.Center(api.Cell{X: 1, Y: 1}))

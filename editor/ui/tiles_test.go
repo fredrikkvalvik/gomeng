@@ -2,9 +2,6 @@ package ui
 
 import (
 	"image"
-	"image/png"
-	"os"
-	"path/filepath"
 	"strings"
 	"testing"
 
@@ -14,6 +11,7 @@ import (
 
 	"github.com/fredrikkvalvik/gomeng/editor/session"
 	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/data"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 	"github.com/fredrikkvalvik/gomeng/engine/value"
 	"github.com/fredrikkvalvik/gomeng/protocol"
@@ -27,13 +25,19 @@ func newCanvas(t *testing.T) (*screen, session.View) {
 	world.Position = api.Vec2{X: 100, Y: 50}
 	s := newStage(t, &protocol.Placement{Entity: "a", Look: world.Matrix(), Areas: []scene.Rect{{Max: api.Vec2{X: 40, Y: 30}}}})
 	fields, err := value.Fields(&scene.Tilemap{
-		Image: "tiles.png", TileSize: api.Vec2{X: 10, Y: 10}, Rows: [][]int{{1, 0, 0, 0}, {0, 0, 0, 0}, {0, 0, 0, 0}},
-		Groups: map[string][]int{"wall": {2, 3}},
+		Sheet: "ground", CellSize: api.Vec2{X: 10, Y: 10}, Rows: [][]int{{1, 0, 0, 0}, {0, 0, 0, 0}, {0, 0, 0, 0}},
 	})
 	require.NoError(t, err)
 	v := session.View{Phase: session.Running, SceneFile: "main.toml", Selected: &protocol.EntityState{
 		ID: "a", Transform: scene.NewTransform(), Components: []protocol.ComponentState{{Type: "Tilemap", Fields: fields}},
 	}}
+	sheet, err := value.Fields(&api.Sheet{
+		Image: "tiles.png", FrameSize: api.Vec2{X: 10, Y: 10}, Gap: api.Vec2{X: 1, Y: 1},
+		Animations: []api.Animation{{Name: "waves", First: 3, Frames: 2, Rate: 4}},
+		Groups:     []api.FrameGroup{{Name: "wall", Frames: []int{1, 2}}},
+	})
+	require.NoError(t, err)
+	v.Tables = []session.Table{{Name: api.SheetTable, Entries: []api.DataEntry{{Key: "ground", Fields: sheet}}}}
 	s.show(v)
 	return s, v
 }
@@ -114,26 +118,31 @@ func TestSizeAndGroups(t *testing.T) {
 	s.typeOver(groups, "water, deep")
 	s.ui.KeyDown(fluidui.KeyEnter, false)
 	s.frame()
-	want, err := value.Of(map[string][]int{"wall": {2}, "water": {3}, "deep": {3}})
+	want, err := value.Of([]api.FrameGroup{{Name: "wall", Frames: []int{1}}, {Name: "water", Frames: []int{2}}, {Name: "deep", Frames: []int{2}}})
 	require.NoError(t, err)
-	assert.Equal(t, scene.SetField{Entity: "a", Field: "Groups", Value: want}, s.r.edits[1])
+	assert.Equal(t, []data.Edit{data.SetField{Table: api.SheetTable, Key: "ground", Field: "Groups", Value: want}}, s.r.data, "they belong to the sheet")
+	assert.Equal(t, session.Place{Scene: "main.toml", Entity: "a"}, s.r.editedAt, "undo comes back here")
+	assert.Len(t, s.r.edits, 1)
+	assert.Empty(t, regroup(&api.Sheet{Groups: []api.FrameGroup{{Name: "wall", Frames: []int{4}}}}, 4, " , "))
 }
 
 func TestPalettePicksATile(t *testing.T) {
-	s, v := newCanvas(t)
-	v.Dir = t.TempDir()
-	file, err := os.Create(filepath.Join(v.Dir, "tiles.png"))
-	require.NoError(t, err)
-	require.NoError(t, png.Encode(file, image.NewNRGBA(image.Rect(0, 0, 35, 20)))) // 3 by 2 tiles, and some pixels
-	require.NoError(t, file.Close())
-	s.show(v)
-	p := &palette{m: s.m, scale: 2}
-	require.NoError(t, p.load(filepath.Join(v.Dir, "tiles.png")))
+	s, _ := newCanvas(t)
 	r := row{entity: "a"}
-	p.pointer(fluidui.SurfacePointer{Phase: "down", X: 45, Y: 25}, r)
+	p := &palette{m: s.m, sheetPicture: sheetPicture{pictureFile: pictureFile{size: image.Pt(34, 21)}}} // 3 by 2 tiles, and some pixels
+	p.shown = p.now(r)
+	pick := func(x, y float64) { p.pointer(fluidui.SurfacePointer{Phase: "down", X: x, Y: y}, r) }
+	pick(1, 1)
+	assert.Nil(t, s.m.brush, "there is no picture yet")
+	p.scale, p.where = 2, fluidui.Rect{W: 68, H: 42}
+	pick(45, 25)
 	assert.Equal(t, &brush{"a", 0, 6}, s.m.brush)
-	p.pointer(fluidui.SurfacePointer{Phase: "down", X: 65, Y: 25}, r)
+	pick(43, 25)
+	assert.Equal(t, 6, s.m.brush.tile, "that is a gap")
+	pick(67, 25)
 	assert.Equal(t, 6, s.m.brush.tile, "there is no tile")
+	pick(1, 25)
+	assert.Equal(t, "Painting tile 4, which is animated", s.m.brushText.Get())
 }
 
 func TestPanning(t *testing.T) {

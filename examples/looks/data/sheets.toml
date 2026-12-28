@@ -24,3 +24,11 @@ animations = [
 key = "things"
 image = "assets/things.png"
 frameSize = [16.0, 16.0]
+
+[[entry]]
+key = "tiles"
+image = "assets/tiles.png"
+frameSize = [16.0, 16.0]
+groups = [
+  { frames = [4, 6, 8, 9, 10, 11, 12, 13, 14, 16, 17, 18], name = "solid" },
+]
