@@ -2,7 +2,7 @@
 
 **Goal:** a scene can mix 2D and 3D freely, in the game and in the editor, and there is a small 3D game to play.
 
-**Status:** signed off on 28 December 2026, together with [plan 035](035-raylib.md), which comes first. A fresh agent reviewed the draft.
+**Status:** built on 28 and 29 December 2026, waits for the owner's review. Signed off on 28 December, together with [plan 035](035-raylib.md). A fresh agent reviewed the draft.
 
 ## Three ways to mix
 
@@ -61,3 +61,43 @@ Each step is a commit that passes `mise run check`: the camera as a parameter of
 - Plan 037: arrows and snapping to move things in the editor, previews of 3D, lamps.
 - Plan 038: shaders and effects of your own.
 - 3D physics, building levels, and sound in 3D.
+
+## Outcome
+
+All 27 rules are built. Waits for the owner's review. The game is `ferry`: `mise run dev ferry` plays it, and `mise run editor ferry` opens it.
+
+**Different from the plan:**
+
+- Shapes, light and flat things are one commit, because the order of drawing needs all three at once.
+- A component `Shading` says if a thing takes light and throws a shadow (rule 16). It counts for all that moves with the entity.
+- The scene in the editor cannot be dragged in 3D: that is plan 037. Until then, a click never moves anything.
+- The editor's own camera shows the 3D world without what is 2D on the screen, and a button shows what the player sees. While the game plays, it is always the player's view.
+- Rule 25: the new scene also has a sky and a box, so that there is something to look at.
+- `Position` in the messages of the mouse also exists for a 3D entity: it is where something 2D on it would be.
+- An `Anchor` is refused on a 3D entity. In something 2D that is in the 3D world, it works with its parent.
+- `MixVec3`, `TurnTo`, `LookAt`, `Covers3D`, `Convert3D` and `Hits` were not in the plan. `ferry` or the tests needed them.
+
+**Measured** on the owner's Mac, 29 December 2026:
+
+| | Before | Now |
+|---|---|---|
+| Pictures of the 2D scenes that differ | | 0 of 46, not by one pixel |
+| `crowd`, a picture 1920 wide | 3.2 to 3.3 ms | 3.3 to 3.4 ms |
+| `swarm` | 4.2 to 4.3 ms | 4.2 to 4.3 ms |
+| `quest`, the village | 4.5 to 4.6 ms | 4.4 to 4.7 ms |
+| `looks`, isometric | 4.5 to 4.7 ms | 4.6 to 4.8 ms |
+| `climb`, level 3 | 4.3 to 4.5 ms | 4.3 to 4.5 ms |
+| `cards` | 4.2 to 4.4 ms | 4.3 to 4.4 ms |
+| `ferry`, the day, with chart | | 8.4 to 8.5 ms |
+| `ferry`, the menu | | 6.1 to 6.3 ms |
+| 50 animated foxes | | 5.3 ms |
+| 2,000 boxes and 1,000 figures | | about 9.7 ms |
+
+These times include reading the picture back, which a window does not do.
+
+- **`ferry`** is won by a test that steers with the arrow keys and sees only what a player sees. It needs 175 of the 270 seconds, with one heart lost. Other tests lose by sunset and by rocks. All of them pass in both modes.
+- **The real editor**, driven by a program with `ferry`: the new scene in 3D with its dialog, looking around, zooming, F, selecting by a click, the outline, adding 3D components, the player's view, and playing.
+- **Export:** a `ferry` for the Mac was started from an empty folder. Those for Linux and Windows were only built.
+- **The two exercises** in the guide were done in a copy: the scene partly in the editor and partly in its file, the scripts as printed.
+
+**Not tested:** Windows and Linux with 3D, other graphics cards, how the sounds of `ferry` sound, a person playing it, a real trackpad, and models made by an artist's program, apart from two samples of Khronos: a duck, and a fox with animations.

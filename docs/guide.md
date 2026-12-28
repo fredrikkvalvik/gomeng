@@ -1,8 +1,8 @@
 # A guide to Gomeng
 
-Gomeng is a small engine for making 2D games in Go, with a visual editor. You write a game's behaviour as short Go scripts, place things in a scene, and watch the game change as you edit it.
+Gomeng is a small engine for making games in Go, in 2D, in 3D or in a mix of both, with a visual editor. You write a game's behaviour as short Go scripts, place things in a scene, and watch the game change as you edit it.
 
-It is a hobby project at an early stage. Today it can show images, bring them to life with scripts, react to the mouse and keyboard, show menus and windows, play sound, find ways through a map, show a scene at an angle, save, and change while it runs.
+It is a hobby project at an early stage. Today it can show images, bring them to life with scripts, react to the mouse and keyboard, show menus and windows, play sound, find ways through a map, show a scene at an angle, mix 2D with 3D models, light and shadows, save, and change while it runs.
 
 This guide explains the ideas first, then walks you through adding something to a game, and ends with how it works inside. You need to know a little Go.
 
@@ -270,7 +270,7 @@ The same works for an area that enemies guard: the area is an entity with a radi
 Most games have more than one scene: a menu, a map, a level. The button above the list of entities shows which one is open. A scene called `main` is the file `scenes/main.toml`.
 
 1. Click it, choose **New Scene…**, and call it `menu`.
-2. The new scene is empty. Add entities to it as before, and save.
+2. The new scene is empty. Add entities to it as before, and save. For one in 3D, see [that chapter](#3d).
 3. Click the button again and choose `main` to go back.
 
 Every scene is a file in the `scenes` folder. Players start in the one that `main.go` names.
@@ -1460,6 +1460,229 @@ func (m *Mason) Build(ctx script.Context, clicked script.Clicked) {
 2. In the editor, choose `isometric` and select **Map**. Add an **Area**, which lets it react to the mouse, and the script **Mason**.
 3. Press **Play**, and click on the grass. A wall appears, and the hero cannot walk through it. Click on the lower part of the wall, and it is gone.
 
+## 3D
+
+A scene can have a 3D world in it. It is seen through a 3D camera and lit by a sun, and it can mix with everything from the chapters before. The game `ferry` does that: people in pixel art stand on jetties in a world of 3D models.
+
+There are three ways to mix:
+
+- **2D over 3D.** The 3D world fills the screen, and what is 2D comes on top of it: points, buttons, menus.
+- **2D inside 3D.** A sprite, a text, a map or a panel can be in the 3D world, like a cardboard figure on a stage. It is hidden by what is in front of it, and throws a shadow.
+- **3D inside 2D.** A `View3D` shows the 3D world in a picture, anywhere on the screen. A menu can have a turning model in it that way.
+
+### Places in 3D
+
+An entity is in the 3D world if it has the component `Transform3D`. That has its position, rotation and scale, with three numbers each. The numbers of the ordinary **Transform** for those do not count then, and the editor hides them.
+
+- **X** goes to the right, **Y** up, and **Z** towards you. On the map of a flat world, X and Z are the two directions of the ground.
+- One unit is one metre.
+- `Rotation` is in degrees around each of the three. For something that stands on the ground, you mostly need Y.
+
+A 3D entity can move with another 3D entity, but not with a 2D one. What is 2D can move with a 3D entity: then it is in the 3D world too.
+
+### What there is to see
+
+| Component | What it is |
+|---|---|
+| `Camera3D` | Where you see the world from. With an `Angle` of 45, far things look smaller. With 0 they do not, which gives the look of a drawing at a slant; `Height` then says how many metres fit on the screen. |
+| `Light` | The sun. The rotation of its entity says where it shines. The place does not matter. |
+| `Surroundings` | The color of the sky, the light that comes from everywhere, and fog. If shadows are too dark, make its `Light` brighter. |
+| `Shape` | A box, a ball, a cylinder or a plane, with a color |
+| `Model` | A 3D model from a file |
+
+A camera looks to where its Z gets smaller, and so does the sun. If you give one a rotation of -50 around X, it looks down.
+
+`Reach` of the `Light` says how far from the camera there are shadows. A small number makes them sharper.
+
+To keep the light off something, or to let it have no shadow, give it the component `Shading`. That also counts for everything that moves with it.
+
+### Try it: a walk on the beach
+
+1. Open `ferry` with `mise run editor ferry`. Click the button above the list of entities, choose **New Scene…**, call it `beach`, and switch on **In 3D, with a camera, a sun and a ground**.
+2. You see a box on a meadow. Drag in the picture to look at it from another side, and turn the mouse wheel to come closer.
+3. Add an entity, and call it `Walker`. Add the component `Facing`: it brings a `Transform3D` with it. Set the X of its `Position` to 2.
+4. Add a `Sprite`. Choose the sheet `folk` and the animation `stand`. Somebody with a hat stands next to the box.
+5. Add another entity, `Boat`, with the component `Model`. Type `assets/boat.glb` as its `File`, and give it the position -3, 0, 0 and the rotation 0, 60, 0.
+6. Create `examples/ferry/scripts/stroll.go`:
+
+```go
+package scripts
+
+import "github.com/fredrikkvalvik/gomeng/engine/script"
+
+func init() {
+	script.Register(func() script.Script { return &Stroll{Who: "Walker", Pace: 3} })
+}
+
+// Stroll lets somebody walk to where the ground is clicked.
+type Stroll struct {
+	Who  string
+	Pace float64 // metres per second
+}
+
+func (s *Stroll) ScriptName() string { return "Stroll" }
+
+func (s *Stroll) Handlers() []script.Handler { return []script.Handler{script.On(s.Walk)} }
+
+func (s *Stroll) Update(ctx script.Context, dt float64) {}
+
+func (s *Stroll) Walk(ctx script.Context, clicked script.Clicked) {
+	walker, ok := ctx.Find(s.Who)
+	if !ok {
+		return
+	}
+	place, _ := script.Get[script.Transform3D](walker)
+	from, to := place.Position, clicked.Place
+	seconds := to.Sub(from).Length() / s.Pace
+	ctx.Animate("walk", seconds, script.Linear, func(ctx script.Context, t float64) {
+		place.Position = script.MixVec3(from, to, t)
+		script.Set(walker, place)
+	})
+}
+```
+
+7. Select **Ground**. Add an `Area`, so that it hears of the mouse, and the script **Stroll**.
+8. Press **Play**, and click on the ground. The figure walks there, and always turns to the camera.
+
+### Flat things in the 3D world
+
+`Facing` says how a flat picture on a 3D entity is turned:
+
+| Turn | What it is for |
+|---|---|
+| `upright` | People and trees. It turns to the camera, but does not lean. |
+| `camera` | Signs and speech bubbles. It always looks straight at the camera. |
+| `ground` | A floor, a road, a trail of foam. It lies on the ground. A `Tilemap` can be the ground itself. |
+| `entity` | A poster on a wall. It is turned as its entity is, and so is a picture without a `Facing`. |
+
+- `UnitPixels` in `main.go` says how many pixels of an image are one metre, see [units](#units). With 16, a figure 24 pixels high is as large as a wall of 1.5 metres.
+- Everything 2D that is on one 3D entity is one picture. In there, the order of [What is on top](#what-is-on-top) decides, and in the rest of the world, what is closer.
+- Set the origin of a figure to `bottom` in its [sheet](#a-sheet-and-its-animations), so that it stands on its feet.
+- A `Text` can be there as well. For what belongs to the screen, such as `Fixed`, `Window` and `Menu`, the 3D world is the wrong place, and the engine refuses them.
+- `Layer` counts too: a higher one is seen in front of everything lower, wherever it is.
+
+### Models
+
+A `Model` shows a file in the format glTF, which programs such as Blender can write. A `.glb` file has everything in it. A `.gltf` file needs others beside it, and `check` and [export](#before-you-export) tell you if one is missing.
+
+Many models have animations, such as walking. The menu of `Animation` does not know their names, so type the one that your 3D program shows. In a script:
+
+```go
+model, _ := script.Get[script.Model](ctx)
+model.Play("walk")
+script.Set(ctx, model)
+```
+
+`Rate` makes it faster or slower, and with `Once` it stops at its end.
+
+A model that should look ahead has its front towards Z.
+
+### A picture of the 3D world
+
+A `View3D` shows what a second camera sees. In `ferry`, the chart in the corner is one: it looks at the sea from above.
+
+1. Add an entity with a `Camera3D`, and switch its `Screen` off, so that it does not fill the screen.
+2. Add a `View3D` to something 2D, and type the name of the camera's entity in its `Camera`.
+
+`Size` is in pixels, like that of an image. `Pixels` says of how many rows of pixels the picture is made: with 40, the 3D world in there looks like pixel art, while the text next to it stays sharp. `NoSky` leaves the sky out, so that you see a model without a background.
+
+To make the whole game look like that, use [a small screen](#a-small-screen). `ferry` does.
+
+### 3D in scripts
+
+`script.Transform3D` has the place of an entity. Get it, change it, and set it, like any [component](#reading-and-changing-components):
+
+```go
+place, _ := script.Get[script.Transform3D](ctx)
+place.Position.Y += 2 * dt
+script.Set(ctx, place)
+```
+
+`place.TurnTo(there)` turns the front of a model to a place, and `place.LookAt(there)` turns a camera.
+
+A place is a `script.Vec3`, with `X`, `Y` and `Z`. `Add`, `Sub`, `Mul` and `Length` calculate with them, and `script.MixVec3` finds one between two others.
+
+| Function | What it does |
+|---|---|
+| `ctx.Spawn3D(template, place)` | Makes a copy of a template that has a `Transform3D`, see [making entities](#making-and-removing-entities) |
+| `ctx.Convert3D(place, from, to)` | Turns the place of one entity into that of another. With `""` as the last one, you get the place in the world. |
+| `ctx.OnScreen(place)` | Says where a place is on the screen, for example to put a sign there |
+| `ctx.Ray(at)` | Returns the line from the camera through a point on the screen |
+| `ctx.Hits(ray)` | Returns everything that such a line meets, the closest first |
+
+An entity with an `Area` gets the [messages of the mouse](#reacting-to-the-mouse) in 3D too. They have a `Place`, which is where in the world it was. What is 2D and on the screen comes first, and then what is closest.
+
+`ctx.Pointer().Ray` is the line through the mouse. This is where it meets the ground, which is a plane through 0, 0, 0 that looks up:
+
+```go
+at, ok := ctx.Pointer().Ray.Meets(script.Vec3{}, script.Vec3{Y: 1})
+```
+
+### A game in 2D and 3D: ferry
+
+In `ferry` you steer a small boat between five islands. People wait on the jetties, and a bubble shows where each of them wants to go. Bring all twelve home before the sun sets. Rocks and whales break the boat, and the third time it sinks.
+
+Start it with `mise run dev ferry`. Steer with the arrow keys or W, A, S and D, or hold the mouse button where you want to go. Slow down next to a jetty, and people get on and off by themselves. Q and E turn the view.
+
+This is how the game mixes 2D and 3D. Open `day` in the editor to see each part:
+
+| What | How it is made |
+|---|---|
+| Islands, rocks, whales and the boat | Entities with a `Model`. The mill turns and the whales swim with the animations of their files. |
+| The people | The template `folk`: a `Sprite` in the 3D world, with a `Facing` |
+| The bubble over somebody | A 3D entity that moves with the person. Its `Shading` keeps the evening light off it. |
+| The sea | A `Tilemap` that lies on the ground, with animated tiles |
+| The hearts, the sun's way and the number of people | Ordinary 2D, see [placing things](#placing-things) |
+| The chart | A `View3D` with a camera high above, and icons on top of it. `chart.go` puts them in the right places. |
+| The boat in the window at the end | A `View3D` as well |
+| The evening | `sun.go` changes the `Light` and the `Surroundings` as time passes |
+
+Nothing in the engine knows of water, so `boat.go` does that. The game is flat: the script calculates with X and Z only, and Y is just for the eye.
+
+The camera has an `Angle` of 0, and is as high as 270 pixels of the pixel art. So one pixel of a figure is one pixel of the small screen, and a model has the same pixels as the figures next to it. `chase.go` moves the camera by whole pixels, and nothing trembles.
+
+### Try it: a buoy that rings
+
+1. Create `examples/ferry/scripts/buoy.go`:
+
+```go
+package scripts
+
+import "github.com/fredrikkvalvik/gomeng/engine/script"
+
+func init() {
+	script.Register(func() script.Script { return &Buoy{Near: 4} })
+}
+
+// Buoy rings when the boat comes close.
+type Buoy struct {
+	Near float64 // metres
+	Rung bool
+}
+
+func (b *Buoy) ScriptName() string { return "Buoy" }
+
+func (b *Buoy) Update(ctx script.Context, dt float64) {
+	boat, ok := ctx.Find("Boat")
+	if !ok {
+		return
+	}
+	near := distance(flat(placeOf(ctx, boat)), flat(placeOf(ctx, ctx))) < b.Near
+	if near && !b.Rung {
+		ctx.Play("assets/arrive.wav")
+	}
+	b.Rung = near
+}
+```
+
+`distance`, `flat` and `placeOf` are functions of the game, in `places.go`.
+
+2. In the editor, open the scene `day` and add an entity with a `Shape`. Set its `Form` to `cylinder`, its `Size` to 0.8, 1.5, 0.8 and its `Color` to `#e0524f`. Its place is 7, 0, 15.
+3. Add the scripts **Bob**, which lets it move with the waves, and **Buoy**.
+4. Press **Play**, and steer the boat down and to the right. The buoy rings when you pass.
+
+To let more people wait, add entries to `trips` in the list **Data**. `Comes` is when somebody appears, in seconds after the start.
+
 ## Walls and collisions
 
 The package `collision` finds out what touches what, and stops things at walls. It is ordinary Go code in `packages/collision`, and scripts import it like any other package. A game that has no use for it leaves it out.
@@ -2161,7 +2384,7 @@ It looks at scenes, templates, data and your Go code. It cannot see a name that 
 
 To check without exporting, run `go run ./cmd/gomeng check examples/cards`.
 
-Only files in `assets`, `data`, `scenes` and `templates` are in the release, and only the formats that the engine reads: `.png`, `.wav`, `.ogg`, `.ttf`, `.otf` and `.toml`. You can keep the files of your drawing program next to the images.
+Only files in `assets`, `data`, `scenes` and `templates` are in the release, and only the formats that the engine reads: `.png`, `.wav`, `.ogg`, `.ttf`, `.otf`, `.toml`, and `.glb`, `.gltf`, `.bin`, `.jpg` and `.jpeg` for [models](#models). You can keep the files of your drawing program next to the images.
 
 ### When a player has a problem
 
@@ -2218,6 +2441,20 @@ All of an update has to fit into 16 milliseconds. Interpreted scripts are severa
 | `Music` | Plays a file over and over |
 | `Realtime` | Lets the entity and its children go on when the game is paused, slower or faster |
 
+These are for the [3D world](#3d):
+
+| Component | What it does |
+|---|---|
+| `Transform3D` | Puts the entity in the 3D world, at a place there |
+| `Camera3D` | Shows the 3D world |
+| `Light` | The sun, with shadows |
+| `Surroundings` | The sky, the light from everywhere, and fog |
+| `Shape` | Shows a box, a ball, a cylinder or a plane |
+| `Model` | Shows a 3D model, and plays its animations |
+| `Facing` | Says how what is 2D on the entity [is turned](#flat-things-in-the-3d-world) |
+| `Shading` | Says if the entity takes light, and if it throws a shadow |
+| `View3D` | Shows the 3D world in [a picture](#a-picture-of-the-3d-world) on something 2D |
+
 ## Working in the editor
 
 **Projects**
@@ -2256,6 +2493,17 @@ The middle of the editor shows the running game. You can work in it while the ga
 - An entity without an image has nothing to click on. Select it in the list, and a small diamond shows where it is. You can drag that.
 
 Moving an entity moves its children too.
+
+**The scene in 3D**
+
+If something in the scene is [in 3D](#3d), you look at it with a camera of your own while the game is paused. It never changes the scene, and what is 2D on the screen is left out.
+
+- Drag to turn around the middle of the picture. The mouse wheel, `+` and `-` go closer or further away.
+- The arrow keys move you over the ground, and Q and E down and up. Hold Shift to go faster. On a touchpad, move two fingers.
+- Press F to look at what is selected.
+- Click something to select it. Lines show how large it is. To move it, change its numbers on the right.
+- The grid on the ground has squares of one metre. The red line is X and the blue one Z.
+- The button with the photo camera, next to **Stop**, shows what the player sees, with everything 2D. Click it again to look around.
 
 **Playing**
 
@@ -2369,6 +2617,7 @@ CGO_ENABLED=0 go run -tags dev .
 | `climb` | A whole game: a platformer with three levels, played with the keyboard |
 | `swarm` | A whole game: survive ten minutes of growing swarms, and choose upgrades. Its weapons, enemies and the plan of who comes when are data. |
 | `looks` | A small scene to try the choices of a [look](#choosing-a-look), and the same kind of scene in an [isometric](#isometric-and-other-slanted-views) view |
+| `ferry` | A whole game in [2D and 3D](#a-game-in-2d-and-3d-ferry): bring twelve people home by boat before the sun sets |
 | `crowd` | A thousand entities with a script each. Change `Count` on **Crowd** to try more. |
 
 Each is a folder in `examples`.
@@ -2403,6 +2652,8 @@ What you see in the editor is a picture of the running game. The game draws the 
 | `engine/scene` | Scenes, entities, components and their files |
 | `engine/window` | Opens the window, and reads the keys and the mouse |
 | `engine/graphics`, `engine/draw` | Draw images, crisp, smoothly or pixel by pixel |
+| `engine/space` | The 3D world: what is in it, and in which order it is drawn |
+| `engine/model` | Reads 3D models |
 | `engine/letters` | Turns text into images |
 | `engine/soundfile` | Reads sounds |
 | `engine/data` | Reads and checks data files |

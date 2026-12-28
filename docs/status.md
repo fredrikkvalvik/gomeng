@@ -38,9 +38,11 @@
 
 [Plan 034](plans/034-new-projects.md) is the second part: **New Project…** in the editor, `gomeng new`, and a chapter in the guide about a first game. It is built and waits for the owner's review. The engine is in the private repository `github.com/fredrikkvalvik/gomeng`, and new games get it from there.
 
-[Plan 035](plans/035-raylib.md) replaces Ebitengine with raylib. It is built and waits for the owner's review, above all on Windows, where it has never run. [Plan 036](plans/036-3d-beside-2d.md) adds 3D beside 2D. It is signed off and comes next.
+[Plan 035](plans/035-raylib.md) replaces Ebitengine with raylib. It is built and waits for the owner's review, above all on Windows, where it has never run. 
 
-**Next**, in the order that the owner has agreed to: after milestone 8, the owner starts a game of their own, which decides the order of the rest. Editing data inside data is not planned; see the decisions.
+[Plan 036](plans/036-3d-beside-2d.md) adds 3D beside 2D, and `ferry`, a small game with both. It is built and waits for the owner's review.
+
+**Next**, in the order that the owner has agreed to: plan 037 (arrows and snapping to move 3D things in the editor, previews of 3D, lamps) and plan 038 (shaders and effects of a game's own), which are still to be written. After milestone 8, the owner starts a game of their own, which decides the order of the rest. Editing data inside data is not planned; see the decisions.
 
 Milestone 6, genre features, had five parts with a plan each:
 
@@ -56,6 +58,16 @@ Milestone 6, genre features, had five parts with a plan each:
 - With uneven steps, some places are sorted slightly wrong.
 - The arrow keys of the editor move by a pixel on the picture, which gives uneven positions on the grid.
 - A camera can see past the corners of the map.
+
+**Known limits of 3D** (plan 036):
+
+- In the editor, 3D things are moved by typing numbers. They cannot be dragged, and previews leave them out.
+- There is one sun, and no lamps. Shadows reach as far as the `Reach` of the `Light`.
+- Planes that can be seen through and cut each other may be drawn in the wrong order where they cross.
+- Models do not blend between shapes (morph targets), and an `Animation` is typed, not chosen from a menu.
+- There is no 3D physics. `ferry` calculates with circles on the ground.
+- A `View3D` in the world of another `View3D` stays empty.
+- The 3D world takes light and shadow for each pixel, which has only been measured on an M1 Max.
 
 **Wanted later in the scene panel:** zooming, snapping to a grid, and an image picker. For gizmos: paths and directions, once a game has such a field, and gizmos that a game draws itself. For tile maps: filling an area, and borders that choose their tiles.
 

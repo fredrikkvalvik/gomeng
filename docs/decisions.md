@@ -157,3 +157,24 @@ Choices made after [the brief](brief.md). Where they differ, this file wins.
 | Text and sound files have small packages of our own. | raylib draws text without kerning or shaping. It can read sound files, but its audio part comes with a sound device of its own. |
 | Linux games carry `libffi`, taken from Debian 12, and prefer the one of the system. | Debian 11 does not have it. The packed one works wherever raylib itself does, on systems since about 2019. |
 | Emojis are not drawn, unless the font has them as plain shapes. | Colored letters need three more ways to draw, and no game uses them. |
+| 3D stands beside 2D in the same scene, and any mix is possible. This replaces "2D only" in the brief. | Owner's choice: the main draw is options, to match 2D and 3D into an interesting look, and to have control over the tool and understand it. |
+| What makes an entity 3D is one component, `Transform3D`. | There is one kind of entity, one tree and one editor. A 2D game never meets it. |
+| Y is up and a unit is a metre, as in glTF. 2D keeps Y down. | Models come out right without turning them. `Facing` "ground" says how the two meet. |
+| 3D things only move with 3D things, and what is 2D on one is flat there. | A model inside a sprite would have no depth. `View3D` is the way for 3D in 2D. |
+| All 2D on one 3D entity is one picture, with the order it has in 2D. | Panels and texts at the same depth would flicker, and authors would have to move them apart. |
+| `Facing` turns only the picture, and starts as `upright`. | What moves with a figure should not swing around it. Figures are what most sprites in 3D are. |
+| Figures that turn to the camera take the light of the ground, and throw their shadow as seen from the sun. | They would otherwise change their color, and lose their shadow, as the camera turns. |
+| The sun and the light from everywhere multiply colors. Together at 1, art keeps its colors. | Pixel art is painted in the colors that it should have. |
+| A higher `Layer` is in front in 3D too, for the eye and the mouse. | It means the same in both worlds, and is how a marker shows through a wall. |
+| There is one sun. Lamps come later. | It needs one shadow map, and gives most of the look. |
+| The 3D world is drawn at twice the size against jagged edges. | It also works for shadows and pixel art inside of it, and needs nothing from the graphics card. Above 2560 by 1600 it is left out. |
+| Models are read in Go, with `qmuntal/gltf`. | raylib reads only from disk, and draws at once. Games without a window need the size of a model too, and exported ones have it inside. |
+| Skins are bent on the processor. | 50 animated foxes take 5 ms for a picture, which is enough for now. |
+| `Shape` in scripts is `Shape3D` in `engine/api`. | `api.Shape` was taken by the shapes of data. |
+| `Shading` and other parts of 3D need a `Transform3D` on the same entity. | On a 2D child they would silently do nothing. |
+| The mouse in 3D gets the entities with an `Area` only; other things do not block it. | It works the same way in 2D. |
+| A `View3D` passes the mouse on to what it shows. | A model in a menu can be clicked like one in the world. |
+| The editor has a camera of its own in 3D, but only while the game is paused. | One wants to look at the scene from all sides. While playing, what the player sees is what counts. |
+| In the editor, 3D things are moved by typing numbers for now. | Dragging in 3D needs arrows and snapping, which are plan 037. |
+| The art and sounds of `ferry` were made by scripts, which are not kept. | It is like that for the other examples. |
+| In `ferry`, one pixel of the art is one pixel of the screen, and the camera moves by whole ones. | It makes models and sprites look alike, and nothing trembles. |

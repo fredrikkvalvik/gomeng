@@ -18,7 +18,10 @@ How the code works now. The reasons are in [decisions.md](decisions.md).
 | `engine/scene` | Entities, components and scene files | `api`, `value`, `toml` |
 | `protocol` | Messages between the editor and a running game | `api`, `data`, `scene` |
 | `engine/libffi` | Loads the library that raylib is called with, on Linux computers without it | standard library, `purego` |
-| `engine/graphics` | Images, targets to draw on, and the shader | `api`, `scene`, `libffi`, raylib |
+| `engine/graphics` | Images, targets to draw on, triangles in 3D, and the shaders | `api`, `scene`, `libffi`, raylib |
+| `engine/space` | The 3D world: its camera, what is in it, and in which order it is drawn | `api`, `scene`, `graphics` |
+| `engine/modelfile` | Which files belong to a model | standard library, `qmuntal/gltf` |
+| `engine/model` | Reads models, and moves them | `api`, `scene`, `graphics`, `modelfile`, `qmuntal/gltf` |
 | `engine/window` | The window, the loop, the keys and the mouse | `api`, `graphics`, raylib |
 | `engine/draw` | Draws images made of pieces: crisp, smoothly or pixel by pixel | `api`, `scene`, `graphics` |
 | `engine/letters` | Turns text into images of letters, each with its place | `api`, `graphics`, `pixelfont`, `go-text/typesetting`, `x/image` |
@@ -28,7 +31,7 @@ How the code works now. The reasons are in [decisions.md](decisions.md).
 | `engine/gametest` | Plays a game from a Go test, without a window | `engine`, `engine/script`, `engine/window` |
 | `packages/camera` | Where a camera goes: following, staying in an area, whole pixels | `engine/script` |
 | `packages/collision` | What touches what, who is near, and moving with walls | `engine/script` |
-| `project` | Makes the folder of a new game, checks a game, and makes releases of it | `api`, `data`, `scene` |
+| `project` | Makes the folder of a new game, checks a game, and makes releases of it | `api`, `data`, `scene`, `modelfile` |
 | `cmd/gomeng` | The same from the command line | `project` |
 | `editor/session` | The editor without its window: runs the game, holds the scene and the data | `api`, `value`, `data`, `scene`, `filewatch`, `protocol`, `project` |
 | `editor/ui` | The editor's window | `editor/session`, `api`, `value`, `data`, `scene`, `protocol`, FluidUI |
@@ -293,6 +296,34 @@ Every ready-made part is built from things that scripts can use too. If a game c
 
 `homemade.go` in `engine/testdata/world/scripts` has a button, a row and music made this way.
 
+## The 3D world
+
+An entity with a `Transform3D` is in the 3D world, and so is everything that moves with it. `scene.Entity.Space` returns the closest 3D entity, and `World3D` its matrix. `checkSpace` in `engine/scene/space.go` is the one place that says what goes together; loading, editing, spawning and moving to another parent all call it. A `Matrix3D` has four columns, as OpenGL wants them.
+
+What there is goes through three layers:
+
+1. **`engine/space.go`** turns the scene into a `space.World`: `solidsOf` makes the `Thing`s of `Shape` and `Model`, `flatOn` those of everything 2D on a 3D entity, and `surround` adds the sun, the sky and the fog. To add a kind of component that is solid, add it to `solidsOf`; drawing, the mouse and the editor then know it.
+2. **`engine/space`** decides what is drawn in which order, what is out of sight, and what the sun sees. It knows no scene and draws nothing, so its tests need no window.
+3. **`graphics.World`** is what is left: a list of `Step`s with triangles. `Target.DrawWorld` writes it down like any other drawing, and `Submit` runs it in the same order as the rest.
+
+**The camera is a parameter.** `cameraOf` makes a `space.Camera` of an entity, and `cameraFor` one of the editor's `scene.Eye`. `drawScene` draws the world of `game.eye` first, and all that is 2D over it.
+
+**Flat things** are drawings of the usual kind on a sheet. `flatOn` runs the same `visual`s as in 2D, with a matrix that ends on the sheet and not on the screen. All that is on one 3D entity is one `space.Flat`: its drawings keep their order, and only the first test against the depth counts for them. So a panel and its text cannot flicker. Text gets letters in a few sizes, by `game.fine`, whatever the camera does.
+
+**The order** in `World.Picture`, for each layer: solids, which hide each other by depth; then what is flat or can be seen through, from the back (`fromTheBack`). A layer above starts with a new depth, so it is seen in front of the others. Pixels with less than half of their color leave no depth and no shadow.
+
+**Light** is worked out for each pixel, in `light.glsl`. The sun and the light from everywhere are added and multiply the color, so together they keep it as it is when they make 1. What is upright, or turned to the camera, takes the light of the ground it stands on: else it would get darker as the camera turns. In the shadow map it is turned to the sun, so that its shadow never gets thin.
+
+**Shadows** come from one map of 2048 by 2048. `shaded` fits it around what the camera sees, as far as the `Reach` of the `Light`, and moves it by whole pixels of the map, so that the edges do not crawl.
+
+**Edges** are smooth because the world is drawn at twice the size and then made smaller, unless the target has more than 2560 by 1600 pixels or is a small screen. The large target with its depth, a `room`, is shared by all worlds of the same size.
+
+**Models.** `engine/model` reads glTF with `qmuntal/gltf` into meshes, pictures, joints and animations, all in memory, so it works without a window. `model.Pose` works out where the joints are; skins are bent on the processor. Shapes to blend between (morph targets) are ignored. `game.models` keeps what is loaded, and the dev build loads a changed file again. `engine/modelfile` only knows which files belong to a model. It has no graphics, so `project` and the editor can use it.
+
+**`View3D`** is a `visual`, in `view3d.go`. It draws the world into a target of its own and that like an image. A `View3D` in the world of another one stays empty, so there is no endless mirror.
+
+**Points and lines.** A `sight` in `sight.go` is a way to look at the world: through the main camera or a `View3D`. `sightAt` finds the one at a point on the screen. `inWorld` returns what a ray meets, by the triangles of solids and the areas of flat things. `toScreen` and `fromScreen` are what the mouse, `At`, `Convert` and `Inside` use for entities of all kinds. A drag keeps the height at which it began.
+
 ## Tile maps
 
 - `scene.Tilemap` names a sheet, and has the tiles as rows of numbers: tile n is frame n−1, and 0 is empty. Image, filter, animations and groups all come from the sheet. `scene.Tilemap.Check` looks at the map alone, `game.fetchTilemap` at what is not there of the sheet. Without its sheet, a map has cells but no groups, so nothing is a wall; that gives a warning.
@@ -403,6 +434,8 @@ Once scripts have changed the running scene, it no longer has the same entities 
 - While pictures follow each other closely, they have at most `movingPixels`. When the scene has been still for `stillTime`, one of the full size follows.
 - `protocol.Conn` writes the pixels right after the gob message, as they are. That is four times as fast as gob for a 4K picture.
 - `Show.Pan` is where on the game's screen the corner of the picture is, so the editor can look beyond that screen. `Picture.Pan` returns it, and the panel uses that for the mouse, so both always fit what the user sees.
+- `Show.Eye` is the editor's own camera in 3D. With one, `game.drawFor` draws only the 3D world, without fog, and a grid. `Picture.Eye` returns it, as `Pan` does.
+- For a 3D entity, `Placement.Outline` has the lines around it, made by `game.Outline`. The editor only draws them.
 - Each picture has the `Placement` of the selected entity, so the outline always fits the picture.
 
 With `GOMENG_WINDOWLESS` set, a game with an editor runs its loop without a window and draws nothing. The slow test of `editor/session` uses that, so it cannot catch faults in drawing or in showing and hiding the window.
@@ -437,6 +470,7 @@ With `GOMENG_WINDOWLESS` set, a game with an editor runs its loop without a wind
 - `previewPanel` in `preview.go` is above the inspector. `follow` asks for the entry that `model.preview` names, and until its picture is there, the one of the last entry stays. `around` decides how much it shows, from the gizmos and the field that has the focus.
 - `scenePanel` in `scene.go` draws the selection on top, and turns the mouse and arrow keys into `Preview` and `Edit`.
 - `gizmos.go` has the gizmos: what each looks like, and what a drag makes of its value. A `gizmo` is a value, and its `grip`s are the parts to drag. `model.gizmos` returns those of an entity, and `model.entryGizmos` those of an entry of data and its blocks. Which fields have one is in their `FieldShape`: from the tag for a script, and set by `scene.ComponentShapes` for the `Size` of a component. The geometry that depends on parents, cameras and projections is in the methods of `protocol.Placement`. `gripped` in `grips.go` draws them and handles the mouse, for `scenePanel` and `previewPanel`. In a scene, a drag is a `Preview` for every new value, and one `Edit`. In a preview it is only one `EditData`, because new data starts the preview over.
+- `look.go` has the camera of the user's own for 3D: turning, moving, zooming, and F. `looking` keeps the `scene.Eye` of the open scene. While the game plays, or with **See what the player sees**, there is none, and the game's camera shows the scene.
 - `tiles.go` has painting. A `brush` in the model is what the user paints with, and `scenePanel.paintWith` gets the mouse while there is one. Cells are shown with `Preview` as they are painted, and the whole `stroke` is one `Edit`. The `palette` is a surface that draws the sheet itself. `showEntity` shows the rows of a map as its size, and its groups as those of the tile in the brush.
 - `entityTree` in `tree.go` handles searching and dragging in the list. `matching` keeps what a search finds. `place` turns the row under the pointer into the new parent and the sibling to come before.
 - `afterSaving` does something that would lose unsaved edits, such as opening another scene or project, after asking about them. `mayLeave` does the same for closing the window.

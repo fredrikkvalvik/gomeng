@@ -1,6 +1,6 @@
 # Gomeng
 
-A small engine for making 2D games in Go, with a visual editor. Behaviour is written as short Go scripts, and the running game changes as you edit it.
+A small engine for making games in Go, in 2D, in 3D or in a mix of both, with a visual editor. Behaviour is written as short Go scripts, and the running game changes as you edit it.
 
 This is a hobby project at an early stage.
 
