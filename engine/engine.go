@@ -11,14 +11,14 @@ import (
 	"log/slog"
 	"path"
 
-	"github.com/hajimehoshi/ebiten/v2"
-
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/draw"
 	"github.com/fredrikkvalvik/gomeng/engine/editorlink"
+	"github.com/fredrikkvalvik/gomeng/engine/graphics"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 	"github.com/fredrikkvalvik/gomeng/engine/script"
 	"github.com/fredrikkvalvik/gomeng/engine/scripting"
+	"github.com/fredrikkvalvik/gomeng/engine/window"
 )
 
 // Config describes a game.
@@ -78,20 +78,17 @@ func Run(cfg Config) error {
 			return err
 		}
 	}
-	ebiten.SetWindowTitle(cfg.Title)
-	ebiten.SetWindowSize(g.windowSize(image.Pt(ebiten.Monitor().Size())))
-	ebiten.SetWindowResizingMode(ebiten.WindowResizingModeEnabled)
 	g.sounds.audible = !g.editor.Windowless()
 	switch {
 	case !g.editor.Connected():
-		return ebiten.RunGame(g)
+		return window.Run(g, window.Options{Title: cfg.Title, Size: g.windowSize})
 	case g.editor.Windowless():
 		return g.runWithoutWindow()
 	}
 	return g.runWithEditor()
 }
 
-// game connects the engine to Ebitengine's loop.
+// game is what runs in the window.
 type game struct {
 	config    Config
 	source    fs.FS // its files; paths in there have a /, on every system
@@ -120,11 +117,10 @@ type game struct {
 	stacked   map[*scene.Entity]api.Vec2 // the size of every Stack
 	themes    []*scene.Theme             // those that count for the whole game
 	warned    map[string]bool            // see warnOnce
-	window    image.Point                // the size of what Draw draws on, in pixels; zero without a window
 	log       *slog.Logger               // nil for the usual one
 	alone     bool                       // it cannot go to other scenes or to saved games
 	previewer previewer                  // for the editor
-	canvas    *ebiten.Image              // the SmallScreen before it is enlarged; nil until it is drawn
+	canvas    *graphics.Target           // the SmallScreen before it is enlarged; nil until it is drawn
 }
 
 // newGame returns a game without anything in it yet: call open, or let an editor
@@ -183,10 +179,11 @@ func (g *game) logUnused(warnings []string) {
 
 func (g *game) logger() *slog.Logger { return cmp.Or(g.log, slog.Default()) }
 
+// Update lets one update of the window pass.
 func (g *game) Update() error {
 	if err := g.editor.Update(); errors.Is(err, editorlink.ErrClosed) {
 		slog.Info("the editor is gone, so the game stops")
-		return ebiten.Termination
+		return window.ErrOver
 	} else if err != nil {
 		return err
 	}
@@ -198,7 +195,8 @@ func (g *game) Update() error {
 	if !playing {
 		return nil
 	}
-	g.play(1/float64(ebiten.TPS()), g.readMouse(), readKeys())
+	input := window.Now()
+	g.play(1./window.UpdatesPerSecond, g.readMouse(input), typing{pressed: input.Pressed, held: input.Held, scrolled: input.Scrolled})
 	return nil
 }
 
@@ -215,27 +213,28 @@ func (g *game) play(dt float64, mouse pointing, keys typing) {
 
 // Draw draws the game as large as fits in the window, with black around it if
 // the shape differs.
-func (g *game) Draw(window *ebiten.Image) {
-	g.render(window, g.shownIn(window.Bounds().Size()), api.Vec2{})
+func (g *game) Draw(target *graphics.Target) {
+	g.render(target, g.shownIn(target.Bounds().Size()), api.Vec2{})
 }
 
 // render draws the game's screen in a part of target.
-func (g *game) render(target *ebiten.Image, part image.Rectangle, pan api.Vec2) {
+func (g *game) render(target *graphics.Target, part image.Rectangle, pan api.Vec2) {
 	view := scene.Matrix{
 		A: float64(part.Dx()) / float64(g.config.Width), X: float64(part.Min.X),
 		D: float64(part.Dy()) / float64(g.config.Height), Y: float64(part.Min.Y),
 	}
 	panned := scene.Matrix{A: 1, D: 1, X: -pan.X, Y: -pan.Y}
 	if !g.config.SmallScreen {
-		g.drawScene(target.SubImage(part).(*ebiten.Image), view.Mul(panned)) // so that nothing sticks out
+		g.drawScene(target.Part(part), view.Mul(panned)) // so that nothing sticks out
 		return
 	}
 	if g.canvas == nil {
-		g.canvas = ebiten.NewImage(g.config.Width, g.config.Height)
+		g.canvas = graphics.NewTarget(g.screen())
 	}
 	g.canvas.Fill(color.Black)
 	g.drawScene(g.canvas, panned)
-	draw.Image(target, g.canvas, geoM(view), ebiten.ColorScale{}, draw.Crisp, draw.Whole(g.canvas)...)
+	shown := g.canvas.Image()
+	draw.Image(target, shown, view, graphics.White, draw.Crisp, draw.Whole(shown)...)
 }
 
 // maxWindow is how much of the display a new window takes at most, in
@@ -244,28 +243,20 @@ const maxWindow = 0.75
 
 // windowSize returns how large the window begins on a display of a size: enlarged as
 // often as there is space for, or in the size of the game.
-func (g *game) windowSize(display image.Point) (width, height int) {
+func (g *game) windowSize(display image.Point) image.Point {
 	size := g.screen()
 	space := image.Pt(int(float64(display.X)*maxWindow), int(float64(display.Y)*maxWindow))
 	if larger := fit(size, space, true); larger.X > size.X {
 		size = larger
 	}
-	return size.X, size.Y
+	return size
 }
 
 // shownIn returns where the game's screen is in a window of a size.
-func (g *game) shownIn(window image.Point) image.Rectangle {
-	size := fit(g.screen(), window, g.config.WholeSteps)
-	return image.Rectangle{Max: size}.Add(window.Sub(size).Div(2))
+func (g *game) shownIn(space image.Point) image.Rectangle {
+	size := fit(g.screen(), space, g.config.WholeSteps)
+	return image.Rectangle{Max: size}.Add(space.Sub(size).Div(2))
 }
 
 // screen is the size of what the player sees, in the game's own pixels.
 func (g *game) screen() image.Point { return image.Pt(g.config.Width, g.config.Height) }
-
-// Layout asks for as many pixels as the window has on the display, so that text
-// is sharp.
-func (g *game) Layout(width, height int) (int, int) {
-	density := ebiten.Monitor().DeviceScaleFactor()
-	g.window = image.Pt(int(float64(width)*density), int(float64(height)*density))
-	return g.window.X, g.window.Y
-}

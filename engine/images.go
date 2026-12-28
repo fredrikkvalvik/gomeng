@@ -9,12 +9,12 @@ import (
 	"iter"
 	"maps"
 
-	"github.com/hajimehoshi/ebiten/v2"
+	"github.com/fredrikkvalvik/gomeng/engine/graphics"
 )
 
 // images holds the images of a game by path, each loaded once. One that is not there
 // is nil.
-type images map[string]*ebiten.Image
+type images map[string]*graphics.Image
 
 // imageFiles knows when the files of images change. In release builds they never do.
 type imageFiles interface {
@@ -55,7 +55,7 @@ func (im images) read(files fs.FS, path string) error {
 	if err != nil {
 		return fmt.Errorf("load image %s: %w", path, err)
 	}
-	im[path] = ebiten.NewImageFromImage(img)
+	im[path] = graphics.NewImage(img)
 	return nil
 }
 

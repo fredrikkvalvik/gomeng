@@ -4,17 +4,18 @@ import (
 	"bytes"
 	"context"
 	"image"
+	"image/color"
 	"log/slog"
 	"math"
 	"slices"
 
-	"github.com/hajimehoshi/ebiten/v2"
-
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/draw"
 	"github.com/fredrikkvalvik/gomeng/engine/editorlink"
+	"github.com/fredrikkvalvik/gomeng/engine/graphics"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 	"github.com/fredrikkvalvik/gomeng/engine/scripting"
+	"github.com/fredrikkvalvik/gomeng/engine/window"
 )
 
 const (
@@ -54,12 +55,12 @@ type previewer struct {
 	empty   int        // for how many updates there was nothing to see
 	moved   bool       // it may look different from the last picture
 
-	canvas  *ebiten.Image // the part, for a SmallScreen
-	target  *ebiten.Image // the picture
-	pixels  []byte        // of the target
-	sent    []byte        // the pixels of the last picture; empty if the editor has none of this entry
-	sentFor image.Point   // the size of that picture
-	sentAt  [3]any        // where it showed things
+	canvas  *graphics.Target // the part, for a SmallScreen
+	target  *graphics.Target // the picture
+	pixels  []byte           // of the target
+	sent    []byte           // the pixels of the last picture; empty if the editor has none of this entry
+	sentFor image.Point      // the size of that picture
+	sentAt  [3]any           // where it showed things
 }
 
 type copyResult struct {
@@ -195,7 +196,7 @@ func (p *previewer) step(real *game) {
 	if p.problem == "" {
 		p.game.reloadImages()
 		p.game.begin()
-		p.game.step(1 / float64(ebiten.TPS()))
+		p.game.step(1 / window.UpdatesPerSecond)
 		p.moved = true
 		p.look(real)
 	}
@@ -305,8 +306,8 @@ func (g *game) around(seen scene.Rect) scene.Rect {
 	return part
 }
 
-// draw sends a picture if the preview looks different from the last one. Call it while
-// Ebitengine draws.
+// draw sends a picture if the preview looks different from the last one. Call it where
+// the game is drawn.
 func (p *previewer) draw(real *game) {
 	space := p.entry.Space
 	if !p.moved || !p.framed || p.problem != "" || space.X <= 0 || space.Y <= 0 {
@@ -321,14 +322,15 @@ func (p *previewer) draw(real *game) {
 	if real.config.SmallScreen {
 		p.canvas = sized(p.canvas, part)
 		p.game.drawScene(p.canvas, corner)
-		draw.Image(p.target, p.canvas, geoM(enlarge), ebiten.ColorScale{}, draw.Crisp, draw.Whole(p.canvas)...)
+		shown := p.canvas.Image()
+		draw.Image(p.target, shown, enlarge, graphics.White, draw.Crisp, draw.Whole(shown)...)
 	} else {
 		p.game.drawScene(p.target, enlarge.Mul(corner))
 	}
 	if n := 4 * size.X * size.Y; len(p.pixels) != n {
 		p.pixels = make([]byte, n)
 	}
-	p.target.ReadPixels(p.pixels)
+	p.target.Read(p.pixels)
 	message := editorlink.EntryPicture{Entry: p.entry, Entity: p.entity()}
 	if message.Entity != nil {
 		message.View, message.Look = p.game.View(message.Entity), p.game.Look(message.Entity)
@@ -344,16 +346,16 @@ func (p *previewer) draw(real *game) {
 	}
 }
 
-// sized returns an empty image of a size, the old one if that fits.
-func sized(old *ebiten.Image, size image.Point) *ebiten.Image {
+// sized returns an empty target of a size, the old one if that fits.
+func sized(old *graphics.Target, size image.Point) *graphics.Target {
 	if old != nil && old.Bounds().Size() == size {
-		old.Clear()
+		old.Fill(color.Transparent)
 		return old
 	}
 	if old != nil {
-		old.Deallocate()
+		old.Free()
 	}
-	return ebiten.NewImageWithOptions(image.Rectangle{Max: size}, &ebiten.NewImageOptions{Unmanaged: true})
+	return graphics.NewTarget(size)
 }
 
 // problemLog keeps the first warning or error, instead of writing any.

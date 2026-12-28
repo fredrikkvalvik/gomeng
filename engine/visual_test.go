@@ -4,7 +4,6 @@ import (
 	"image"
 	"testing"
 
-	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -13,7 +12,7 @@ import (
 )
 
 func TestAt(t *testing.T) {
-	g := &game{config: Config{Width: 640, Height: 480}, current: &world{scene: scene.New()}, images: images{"wide.png": ebiten.NewImage(40, 20)}}
+	g := &game{config: Config{Width: 640, Height: 480}, current: &world{scene: scene.New()}, images: images{"wide.png": blank(40, 20)}}
 	add := func(name string, x float64, parent *scene.Entity) *scene.Entity {
 		e := g.current.scene.Add(name)
 		e.Transform.Position.X = x
@@ -130,7 +129,7 @@ func TestWholeSteps(t *testing.T) {
 	assert.Equal(t, image.Rect(70, 40, 1350, 760), g.shownIn(image.Pt(1420, 800)), "4 times, not 4.4")
 	assert.Equal(t, image.Pt(160, 90), g.shownIn(image.Pt(160, 100)).Size(), "too small a window still shows all of it")
 
-	size := func(display image.Point) image.Point { return image.Pt(g.windowSize(display)) }
+	size := func(display image.Point) image.Point { return g.windowSize(display) }
 	assert.Equal(t, image.Pt(1280, 720), size(image.Pt(1728, 1117)))
 	assert.Equal(t, image.Pt(320, 180), size(image.Pt(400, 200)))
 	g.config.WholeSteps = false

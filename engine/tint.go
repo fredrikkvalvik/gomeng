@@ -4,22 +4,21 @@ import (
 	"fmt"
 	"math"
 
-	"github.com/hajimehoshi/ebiten/v2"
-
 	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/graphics"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 )
 
 // tintOf returns what the pixels of an entity are multiplied with: its own Tint
 // and those of its parents.
-func tintOf(e *scene.Entity) ebiten.ColorScale {
-	var tint ebiten.ColorScale // white
+func tintOf(e *scene.Entity) graphics.Tint {
+	tint := graphics.White
 	for ; e != nil; e = e.Parent() {
 		if e.Transform.Tint == "" {
 			continue
 		}
 		if c, err := parseColor(e.Transform.Tint); err == nil {
-			tint.ScaleWithColor(c)
+			tint = tint.Times(c)
 		}
 	}
 	return tint

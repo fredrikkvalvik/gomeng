@@ -9,47 +9,24 @@ import (
 	"os"
 	"testing"
 
-	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/stretchr/testify/assert"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/graphics"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
+	"github.com/fredrikkvalvik/gomeng/engine/window"
 )
 
-// Pixels can only be read while Ebitengine runs, so the slow tests run inside of
-// it, in a window that is never shown.
 func TestMain(m *testing.M) {
 	flag.Parse()
 	if testing.Short() {
 		os.Exit(m.Run())
 	}
-	ebiten.SetWindowVisible(false)
-	h := &harness{tests: m}
-	if err := ebiten.RunGame(h); err != nil {
+	code := 1
+	if err := window.Beside(func() { code = m.Run() }); err != nil {
 		log.Fatal(err)
 	}
-	os.Exit(h.code)
-}
-
-type harness struct {
-	tests *testing.M
-	code  int
-	done  bool
-}
-
-func (h *harness) Layout(w, height int) (int, int) { return w, height }
-
-func (h *harness) Update() error {
-	if h.done {
-		return ebiten.Termination
-	}
-	return nil
-}
-
-func (h *harness) Draw(*ebiten.Image) {
-	if !h.done {
-		h.code, h.done = h.tests.Run(), true
-	}
+	os.Exit(code)
 }
 
 func skipIfShort(t *testing.T) {
@@ -70,18 +47,29 @@ var (
 // middle is a green picture of a sheet that has blue ones next to it.
 var middle = image.Rect(tile, 0, 2*tile, tile)
 
-func sheet() *ebiten.Image {
-	img := ebiten.NewImage(3*tile, tile)
-	img.Fill(blue)
-	img.SubImage(middle).(*ebiten.Image).Fill(green)
-	return img
+func sheet() *graphics.Image {
+	return painted(3*tile, tile, func(x, y int) color.Color {
+		if image.Pt(x, y).In(middle) {
+			return green
+		}
+		return blue
+	})
 }
 
-func at(x, y, scale, degrees float64) (place ebiten.GeoM) {
-	place.Scale(scale, scale)
-	place.Rotate(degrees * math.Pi / 180)
-	place.Translate(x, y)
-	return place
+// painted returns an image with a color for each pixel.
+func painted(width, height int, of func(x, y int) color.Color) *graphics.Image {
+	img := image.NewRGBA(image.Rect(0, 0, width, height))
+	for y := range height {
+		for x := range width {
+			img.Set(x, y, of(x, y))
+		}
+	}
+	return graphics.NewImage(img)
+}
+
+func at(x, y, scale, degrees float64) scene.Matrix {
+	sin, cos := math.Sincos(degrees * math.Pi / 180)
+	return scene.Matrix{A: scale * cos, B: scale * sin, C: -scale * sin, D: scale * cos, X: x, Y: y}
 }
 
 func box(x, y, w, h float64) scene.Rect {
@@ -91,13 +79,15 @@ func box(x, y, w, h float64) scene.Rect {
 const side = 400
 
 // drawn returns the pixels of a target after draw.
-func drawn(background color.Color, draw func(target *ebiten.Image)) *image.RGBA {
-	target := ebiten.NewImage(side, side)
-	defer target.Deallocate()
-	target.Fill(background)
-	draw(target)
+func drawn(background color.Color, draw func(target *graphics.Target)) *image.RGBA {
 	pixels := image.NewRGBA(image.Rect(0, 0, side, side))
-	target.ReadPixels(pixels.Pix)
+	window.Do(func() {
+		target := graphics.NewTarget(pixels.Rect.Size())
+		defer target.Free()
+		target.Fill(background)
+		draw(target)
+		target.Read(pixels.Pix)
+	})
 	return pixels
 }
 
@@ -124,16 +114,15 @@ func tilesTouch(t *testing.T, style Style) {
 	for _, degrees := range []float64{0, 10, 45} {
 		for _, scale := range []float64{0.2, 0.43, 0.75, 1, 1.37, 2} {
 			place := at(190.3, 20.7, scale, degrees)
-			pixels := drawn(red, func(target *ebiten.Image) { Image(target, img, place, ebiten.ColorScale{}, style, pieces...) })
-			back := place
-			back.Invert()
+			pixels := drawn(red, func(target *graphics.Target) { Image(target, img, place, graphics.White, style, pieces...) })
+			back, _ := place.Inverse()
 			seen, wrong, soft := 0, 0, 0
 			for y := range side {
 				for x := range side {
-					px, py := back.Apply(float64(x)+0.5, float64(y)+0.5)
+					p := back.Apply(api.Vec2{X: float64(x) + 0.5, Y: float64(y) + 0.5})
 					edge := 1.5 / scale
 					c := pixels.RGBAAt(x, y)
-					if px > edge && py > edge && px < cells*tile-edge && py < cells*tile-edge {
+					if p.X > edge && p.Y > edge && p.X < cells*tile-edge && p.Y < cells*tile-edge {
 						seen++
 						if c != green {
 							wrong++
@@ -163,10 +152,10 @@ func TestSprite(t *testing.T) {
 func showsSprite(t *testing.T, style Style) {
 	t.Helper()
 	img := sheet()
-	frame := img.SubImage(middle).(*ebiten.Image)
+	frame := img.Part(middle)
 	// look returns where the middle of the sprite is, how large it is and what else shows.
-	look := func(place ebiten.GeoM) (x, area float64, others, soft int) {
-		pixels := drawn(color.Transparent, func(target *ebiten.Image) { Image(target, frame, place, ebiten.ColorScale{}, style, Whole(frame)...) })
+	look := func(place scene.Matrix) (x, area float64, others, soft int) {
+		pixels := drawn(color.Transparent, func(target *graphics.Target) { Image(target, frame, place, graphics.White, style, Whole(frame)...) })
 		for i := 0; i < len(pixels.Pix); i += 4 {
 			covered := float64(pixels.Pix[i+3]) / 255
 			area += covered
@@ -200,16 +189,15 @@ func showsSprite(t *testing.T, style Style) {
 // Parts of one picture that are stretched join without a line.
 func TestSmoothParts(t *testing.T) {
 	skipIfShort(t)
-	img := ebiten.NewImage(30, 30)
-	img.Fill(green)
+	img := painted(30, 30, func(int, int) color.Color { return green })
 	all := img.Bounds()
 	pieces := []Piece{
 		{Picture: all, From: image.Rect(0, 0, 10, 30), To: box(0, 0, 10, 30)},
 		{Picture: all, From: image.Rect(10, 0, 20, 30), To: box(10, 0, 100, 30)},
 		{Picture: all, From: image.Rect(20, 0, 30, 30), To: box(110, 0, 10, 30)},
 	}
-	pixels := drawn(red, func(target *ebiten.Image) {
-		Image(target, img, at(5.3, 5.6, 1.7, 0), ebiten.ColorScale{}, Smooth, pieces...)
+	pixels := drawn(red, func(target *graphics.Target) {
+		Image(target, img, at(5.3, 5.6, 1.7, 0), graphics.White, Smooth, pieces...)
 	})
 	for x := 7; x < 5+int(1.7*120)-1; x++ {
 		assert.Equal(t, green, pixels.RGBAAt(x, 30), "at %d", x)
@@ -220,8 +208,8 @@ func TestSmoothParts(t *testing.T) {
 func TestPixelsAreCopied(t *testing.T) {
 	skipIfShort(t)
 	img := sheet()
-	pixels := drawn(red, func(target *ebiten.Image) {
-		Image(target, img, at(10, 10, 2.5, 10), ebiten.ColorScale{}, Pixels, Whole(img)...)
+	pixels := drawn(red, func(target *graphics.Target) {
+		Image(target, img, at(10, 10, 2.5, 10), graphics.White, Pixels, Whole(img)...)
 	})
 	for y := range side {
 		for x := range side {
@@ -235,17 +223,12 @@ func TestPixelsAreCopied(t *testing.T) {
 func TestCrisp(t *testing.T) {
 	skipIfShort(t)
 	const count = 8
-	img := ebiten.NewImage(count, count)
-	for y := range count {
-		for x := range count {
-			img.Set(x, y, []color.Color{green, blue}[(x+y)%2])
-		}
-	}
+	img := painted(count, count, func(x, y int) color.Color { return []color.Color{green, blue}[(x+y)%2] })
 	for _, scale := range []float64{3, 4.69, 10} {
 		for _, moved := range []float64{0, 0.1, 0.5} {
 			left := 20 + moved
-			pixels := drawn(red, func(target *ebiten.Image) {
-				Image(target, img, at(left, 20, scale, 0), ebiten.ColorScale{}, Crisp, Whole(img)...)
+			pixels := drawn(red, func(target *graphics.Target) {
+				Image(target, img, at(left, 20, scale, 0), graphics.White, Crisp, Whole(img)...)
 			})
 			y := 20 + int(scale/2)
 			for x := range side {
@@ -275,16 +258,11 @@ func TestCrisp(t *testing.T) {
 // A small screen that is enlarged by a whole number keeps every pixel as it is.
 func TestCrispByWholeNumbers(t *testing.T) {
 	skipIfShort(t)
-	img := ebiten.NewImage(50, 50)
-	for y := range 50 {
-		for x := range 50 {
-			img.Set(x, y, color.RGBA{uint8(x * 5), uint8(y * 5), uint8((x * y) % 256), 255})
-		}
-	}
+	img := painted(50, 50, func(x, y int) color.Color { return color.RGBA{uint8(x * 5), uint8(y * 5), uint8((x * y) % 256), 255} })
 	for _, scale := range []float64{1, 3, 4} {
 		place := at(7, 9, scale, 0)
-		crisp := drawn(red, func(target *ebiten.Image) { Image(target, img, place, ebiten.ColorScale{}, Crisp, Whole(img)...) })
-		copied := drawn(red, func(target *ebiten.Image) { Image(target, img, place, ebiten.ColorScale{}, Pixels, Whole(img)...) })
+		crisp := drawn(red, func(target *graphics.Target) { Image(target, img, place, graphics.White, Crisp, Whole(img)...) })
+		copied := drawn(red, func(target *graphics.Target) { Image(target, img, place, graphics.White, Pixels, Whole(img)...) })
 		assert.Equal(t, copied.Pix, crisp.Pix, "scale %v", scale)
 	}
 }
@@ -292,19 +270,13 @@ func TestCrispByWholeNumbers(t *testing.T) {
 func TestTint(t *testing.T) {
 	skipIfShort(t)
 	img := sheet()
-	var tint ebiten.ColorScale
-	tint.Scale(1, 0.5, 1, 1)
-	tint.ScaleAlpha(0.5)
+	tint := graphics.White.Times(color.RGBA{255, 127, 255, 255}).Fade(0.5)
 	for _, style := range []Style{Smooth, Crisp} {
-		pixels := drawn(color.Black, func(target *ebiten.Image) { Image(target, img, at(0, 0, 1, 0), tint, style, Whole(img)...) })
+		pixels := drawn(color.Black, func(target *graphics.Target) { Image(target, img, at(0, 0, 1, 0), tint, style, Whole(img)...) })
 		assert.InDelta(t, 50, pixels.RGBAAt(tile+5, 5).G, 1, "style %v", style)
 	}
 }
 
 func TestSnap(t *testing.T) {
-	var g ebiten.GeoM
-	g.Translate(10.5, -3.4)
-	Snap(&g)
-	assert.Equal(t, 11.0, g.Element(0, 2))
-	assert.Equal(t, -3.0, g.Element(1, 2))
+	assert.Equal(t, scene.Matrix{A: 2, D: 2, X: 11, Y: -3}, Snap(scene.Matrix{A: 2, D: 2, X: 10.5, Y: -3.4}))
 }

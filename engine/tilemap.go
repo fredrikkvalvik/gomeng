@@ -6,10 +6,9 @@ import (
 	"math"
 	"slices"
 
-	"github.com/hajimehoshi/ebiten/v2"
-
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/draw"
+	"github.com/fredrikkvalvik/gomeng/engine/graphics"
 	"github.com/fredrikkvalvik/gomeng/engine/pathfind"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 )
@@ -40,8 +39,8 @@ func (g *game) fetchTilemap(m *scene.Tilemap) error {
 // tilemapVisual is a map with its corner at the entity.
 type tilemapVisual struct {
 	tiles *scene.Tilemap
-	sheet *api.Sheet    // nil if it has not been chosen or is not there
-	image *ebiten.Image // the same
+	sheet *api.Sheet      // nil if it has not been chosen or is not there
+	image *graphics.Image // the same
 	style draw.Style
 	clock float64      // seconds, for tiles that are animated
 	strip int          // the only one that counts, or allStrips
@@ -160,21 +159,22 @@ func (v tilemapVisual) cells(area scene.Rect) []api.Cell {
 	})
 }
 
-func (v tilemapVisual) draw(target *ebiten.Image, place ebiten.GeoM, tint ebiten.ColorScale) {
+func (v tilemapVisual) draw(target *graphics.Target, place scene.Matrix, tint graphics.Tint) {
 	if v.sheet == nil {
 		return
 	}
 	if v.style == draw.Pixels {
-		draw.Snap(&place) // before looking which cells can be seen
+		place = draw.Snap(place) // before looking which cells can be seen
 	}
-	if !place.IsInvertible() {
+	back, ok := place.Inverse()
+	if !ok {
 		return // it is flat
 	}
 	// Tiles that fill their cells touch the ones next to them.
 	whole := v.tileSize() == v.tiles.CellSize && v.grid == scene.NewTransform().Matrix()
 	joined := func(x, y int) bool { return whole && v.tiles.Tile(api.Cell{X: x, Y: y}) != 0 }
 	var pieces []draw.Piece
-	for _, at := range v.cells(seenIn(target.Bounds(), place)) {
+	for _, at := range v.cells(seenIn(target.Bounds(), back)) {
 		tile := v.tiles.Tile(at)
 		if tile == 0 {
 			continue
@@ -196,13 +196,9 @@ func (v tilemapVisual) draw(target *ebiten.Image, place ebiten.GeoM, tint ebiten
 	draw.Image(target, v.image, place, tint, v.style, pieces...)
 }
 
-// seenIn returns the area that is seen in a target, in the pixels that place begins with.
-func seenIn(target image.Rectangle, place ebiten.GeoM) scene.Rect {
-	place.Invert()
-	back := scene.Matrix{
-		A: place.Element(0, 0), C: place.Element(0, 1), X: place.Element(0, 2),
-		B: place.Element(1, 0), D: place.Element(1, 1), Y: place.Element(1, 2),
-	}
+// seenIn returns the area that is seen in a target. back turns its places into those of
+// what is drawn.
+func seenIn(target image.Rectangle, back scene.Matrix) scene.Rect {
 	return back.Around(scene.Rect{
 		Min: api.Vec2{X: float64(target.Min.X), Y: float64(target.Min.Y)},
 		Max: api.Vec2{X: float64(target.Max.X), Y: float64(target.Max.Y)},

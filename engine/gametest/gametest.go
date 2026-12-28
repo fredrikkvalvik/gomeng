@@ -23,6 +23,7 @@ import (
 
 	"github.com/fredrikkvalvik/gomeng/engine"
 	"github.com/fredrikkvalvik/gomeng/engine/script"
+	"github.com/fredrikkvalvik/gomeng/engine/window"
 )
 
 // Game is a game that is being tested. Time only passes when a method says so.
@@ -298,12 +299,11 @@ func (g *Game) Problem() string { return strings.TrimSpace(g.stage.Problem()) }
 // Main.
 func (g *Game) Picture() image.Image {
 	g.t.Helper()
-	if !drawing.Load() {
-		g.t.Fatal("pictures need this in the tests of the game: func TestMain(m *testing.M) { gametest.Main(m) }")
-	}
 	var picture image.Image
 	var err error
-	draw(func() { picture, err = g.stage.Picture() })
+	if !window.Do(func() { picture, err = g.stage.Picture() }) {
+		g.t.Fatal("pictures need this in the tests of the game: func TestMain(m *testing.M) { gametest.Main(m) }")
+	}
 	check(g.t, err)
 	return picture
 }

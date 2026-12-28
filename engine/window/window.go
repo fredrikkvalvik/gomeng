@@ -159,8 +159,11 @@ func Float(on bool) {
 	}
 }
 
-// Position is where the window is on the display.
+// Position is where the window is on the display. It is the origin without a window.
 func Position() image.Point {
+	if !rl.IsWindowReady() {
+		return image.Point{}
+	}
 	at := rl.GetWindowPosition()
 	return image.Pt(int(at.X), int(at.Y))
 }

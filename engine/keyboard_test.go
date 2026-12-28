@@ -63,13 +63,3 @@ func TestGroups(t *testing.T) {
 	found()
 	assert.Equal(t, 1, strings.Count(logs.String(), "there are several"), logs.String())
 }
-
-func TestKeyNames(t *testing.T) {
-	for _, name := range []api.Key{
-		"ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Space", "Enter", "Escape", "Tab", "Backspace", "Shift", "Control", "Alt",
-		"A", "Z", "Digit0", "Digit9", "F1", "F12",
-	} {
-		assert.True(t, isKey(name), name)
-	}
-	assert.False(t, isKey("Left"))
-}

@@ -7,17 +7,14 @@ import (
 	"io"
 	"io/fs"
 	"math"
-	"path"
 	"slices"
-	"strings"
 	"time"
 
 	"github.com/ebitengine/oto/v3"
-	"github.com/hajimehoshi/ebiten/v2/audio/vorbis"
-	"github.com/hajimehoshi/ebiten/v2/audio/wav"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
+	"github.com/fredrikkvalvik/gomeng/engine/soundfile"
 )
 
 const (
@@ -49,8 +46,7 @@ const (
 // plays, where in its file it is, and how loud. The mixers follow them.
 type sounds struct {
 	audible bool // it uses the computer's sound; if not, it only keeps the books
-	// device is that of oto, which Ebitengine uses too. Ebitengine would end the game if
-	// the computer has no sound. It is nil until something is to be heard.
+	// device is nil until something is to be heard.
 	device *oto.Context
 
 	source fs.FS // the files of the game
@@ -120,25 +116,11 @@ func (s *sounds) load(path string) error {
 	return nil
 }
 
-// stream is a sound that is being decoded.
-type stream interface {
-	io.ReadSeeker
-	Length() int64
-}
-
-func decode(file string, data []byte) (stream, error) {
-	var s stream
-	var err error
-	switch strings.ToLower(path.Ext(file)) {
-	case ".wav":
-		s, err = wav.DecodeWithSampleRate(sampleRate, bytes.NewReader(data))
-	case ".ogg":
-		s, err = vorbis.DecodeWithSampleRate(sampleRate, bytes.NewReader(data))
-	default:
-		return nil, fmt.Errorf("load sound %s: only WAV and OGG files work", file)
-	}
+// decode opens a file whose frames are read while it plays.
+func decode(path string, data []byte) (*soundfile.Stream, error) {
+	s, err := soundfile.Open(path, data, sampleRate)
 	if err != nil {
-		return nil, fmt.Errorf("load sound %s: %w", file, err)
+		return nil, fmt.Errorf("load sound %s: %w", path, err)
 	}
 	return s, nil
 }

@@ -5,10 +5,9 @@ import (
 	"iter"
 	"slices"
 
-	"github.com/hajimehoshi/ebiten/v2"
-
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/draw"
+	"github.com/fredrikkvalvik/gomeng/engine/graphics"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 )
 
@@ -20,7 +19,7 @@ type visual interface {
 	area() scene.Rect
 	// draw draws it with the entity's origin at that of place, and its colors
 	// multiplied with tint.
-	draw(target *ebiten.Image, place ebiten.GeoM, tint ebiten.ColorScale)
+	draw(target *graphics.Target, place scene.Matrix, tint graphics.Tint)
 }
 
 // visualOf returns how a component looks, or nil if there is nothing to see.
@@ -50,7 +49,7 @@ func (g *game) visualOf(e *scene.Entity, c *scene.Component) visual {
 
 // spriteVisual is an image that has its origin at the entity.
 type spriteVisual struct {
-	image  *ebiten.Image
+	image  *graphics.Image
 	style  draw.Style
 	origin api.Origin
 	offset api.Vec2 // of its sheet
@@ -68,16 +67,13 @@ func (v spriteVisual) area() scene.Rect {
 	}
 }
 
-func (v spriteVisual) draw(target *ebiten.Image, place ebiten.GeoM, tint ebiten.ColorScale) {
+func (v spriteVisual) draw(target *graphics.Target, place scene.Matrix, tint graphics.Tint) {
 	draw.Image(target, v.image, from(v.area().Min, place), tint, v.style, draw.Whole(v.image)...)
 }
 
 // from returns place for something that begins at a corner instead of the origin.
-func from(corner api.Vec2, place ebiten.GeoM) ebiten.GeoM {
-	var moved ebiten.GeoM
-	moved.Translate(corner.X, corner.Y)
-	moved.Concat(place)
-	return moved
+func from(corner api.Vec2, place scene.Matrix) scene.Matrix {
+	return place.Mul(scene.Matrix{A: 1, D: 1, X: corner.X, Y: corner.Y})
 }
 
 // style is how an image with a filter is drawn. An empty one is that of the game.
@@ -93,13 +89,13 @@ func (g *game) style(filter api.Filter) draw.Style {
 
 // drawScene draws all entities. view turns places on the game's screen into
 // places in target.
-func (g *game) drawScene(target *ebiten.Image, view scene.Matrix) {
+func (g *game) drawScene(target *graphics.Target, view scene.Matrix) {
 	g.arrange()
 	lens := g.lens()
 	for _, p := range g.order() {
 		e := p.entity
-		var place ebiten.GeoM
-		var tint ebiten.ColorScale
+		var place scene.Matrix
+		var tint graphics.Tint
 		placed := false
 		for _, c := range e.Components {
 			v := g.visualOf(e, c)
@@ -107,7 +103,7 @@ func (g *game) drawScene(target *ebiten.Image, view scene.Matrix) {
 				continue
 			}
 			if !placed {
-				place, tint, placed = geoM(view.Mul(lens.look(e))), tintOf(e), true
+				place, tint, placed = view.Mul(lens.look(e)), tintOf(e), true
 			}
 			v.draw(target, place, tint)
 		}
@@ -250,15 +246,4 @@ func (g *game) areasOf(e *scene.Entity) (areas []scene.Rect) {
 func around(size api.Vec2) scene.Rect {
 	half := api.Vec2{X: size.X / 2, Y: size.Y / 2}
 	return scene.Rect{Min: api.Vec2{X: -half.X, Y: -half.Y}, Max: half}
-}
-
-func geoM(m scene.Matrix) ebiten.GeoM {
-	var g ebiten.GeoM
-	g.SetElement(0, 0, m.A)
-	g.SetElement(0, 1, m.C)
-	g.SetElement(0, 2, m.X)
-	g.SetElement(1, 0, m.B)
-	g.SetElement(1, 1, m.D)
-	g.SetElement(1, 2, m.Y)
-	return g
 }

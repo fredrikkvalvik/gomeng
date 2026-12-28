@@ -84,7 +84,7 @@ func upload() {
 		}
 		size := image.Pt(pageSize, pageSize)
 		if p.texture == 0 {
-			p.texture = newTexture(size, nil)
+			p.texture = newTexture(size, make([]byte, 4*size.X*size.Y))
 		}
 		for _, a := range p.arriving {
 			to := rl.NewRectangle(float32(a.at.X), float32(a.at.Y), float32(a.pixels.Rect.Dx()), float32(a.pixels.Rect.Dy()))
@@ -94,8 +94,12 @@ func upload() {
 	}
 	for _, c := range waiting.commands {
 		c.target.makeTarget()
-		if own := c.texture.own; own != nil {
-			own.makeTexture()
+		if own := c.texture.own; own != nil && own.texture == 0 {
+			if own.pixels == nil {
+				own.makeTarget() // nothing was ever drawn on it
+			} else {
+				own.makeTexture()
+			}
 		}
 	}
 }
@@ -210,19 +214,27 @@ func (s *source) makeTarget() {
 	if s.framebuffer != 0 {
 		return
 	}
+	empty := s.pixels == nil && s.texture == 0
 	s.makeTexture()
 	s.framebuffer = rl.LoadFramebuffer()
 	rl.FramebufferAttach(s.framebuffer, s.texture, rl.AttachmentColorChannel0, rl.AttachmentTexture2d, 0)
+	if empty { // it has what was in that memory before
+		rl.EnableFramebuffer(s.framebuffer)
+		rl.ClearColor(0, 0, 0, 0)
+		rl.ClearScreenBuffers()
+		rl.DisableFramebuffer()
+	}
 	s.cleanup.Stop()
 	s.cleanup = runtime.AddCleanup(s, discard, handles{s.texture, s.framebuffer})
 }
 
-// newTexture returns a texture with these pixels, or an empty one.
+// newTexture returns a texture with these pixels. Without any, it can have every color.
 func newTexture(size image.Point, pixels []byte) uint32 {
-	if pixels == nil {
-		pixels = make([]byte, 4*size.X*size.Y) // or it has what was in that memory before
+	img := rl.Image{Width: int32(size.X), Height: int32(size.Y), Mipmaps: 1, Format: rl.UncompressedR8g8b8a8}
+	if pixels != nil {
+		img.Data = unsafe.Pointer(&pixels[0])
 	}
-	return rl.LoadTextureFromImage(rl.NewImage(pixels, int32(size.X), int32(size.Y), 1, rl.UncompressedR8g8b8a8)).ID
+	return rl.LoadTextureFromImage(&img).ID
 }
 
 // texture is a texture as raylib's own functions want it.

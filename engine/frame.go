@@ -4,10 +4,9 @@ import (
 	"image"
 	"image/color"
 
-	"github.com/hajimehoshi/ebiten/v2"
-
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/draw"
+	"github.com/fredrikkvalvik/gomeng/engine/graphics"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 )
 
@@ -30,7 +29,7 @@ const faint = 0.5
 
 // frame is an image that can be stretched without its edges.
 type frame struct {
-	image *ebiten.Image
+	image *graphics.Image
 	edge  int // in pixels; zero for a third of the image
 	faint bool
 }
@@ -47,7 +46,7 @@ func (v frameVisual) area() scene.Rect { return around(v.size) }
 
 // draw draws the frame in nine parts: the corners as they are, the sides
 // stretched in one direction and the middle in both.
-func (v frameVisual) draw(target *ebiten.Image, place ebiten.GeoM, tint ebiten.ColorScale) {
+func (v frameVisual) draw(target *graphics.Target, place scene.Matrix, tint graphics.Tint) {
 	if v.mark != nil {
 		around := api.Vec2{X: v.size.X + 2*markGap, Y: v.size.Y + 2*markGap}
 		frameVisual{frame: *v.mark, size: around, style: v.style.OfPlain()}.draw(target, place, tint)
@@ -75,7 +74,7 @@ func (v frameVisual) draw(target *ebiten.Image, place ebiten.GeoM, tint ebiten.C
 		}
 	}
 	if v.faint {
-		tint.ScaleAlpha(faint)
+		tint = tint.Fade(faint)
 	}
 	draw.Image(target, v.image, from(v.area().Min, place), tint, v.style, pieces...)
 }
@@ -101,7 +100,7 @@ func cut(from, length, edge int, drawn float64) [3]strip {
 }
 
 // plainFrames holds frames that are only a color with a border, by those two.
-type plainFrames map[[2]color.NRGBA]*ebiten.Image
+type plainFrames map[[2]color.NRGBA]*graphics.Image
 
 // mostPlainFrames is how many are kept. A script can change a color in every
 // update, and would otherwise fill the memory.
@@ -130,7 +129,7 @@ func (p plainFrames) frame(fill, border string, shade func(color.NRGBA) color.NR
 			}
 		}
 		pixels.SetNRGBA(1, 1, inside)
-		img = ebiten.NewImageFromImage(pixels)
+		img = graphics.NewImage(pixels)
 		if len(p) >= mostPlainFrames {
 			clear(p)
 		}

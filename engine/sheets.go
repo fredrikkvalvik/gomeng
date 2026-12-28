@@ -4,9 +4,8 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/hajimehoshi/ebiten/v2"
-
 	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/graphics"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 	"github.com/fredrikkvalvik/gomeng/engine/value"
 )
@@ -32,7 +31,7 @@ func (g *game) useSheets(tables []api.DataTable) {
 }
 
 // imageOf returns what a sprite shows now, or nil if that is nothing.
-func (g *game) imageOf(s *scene.Sprite) *ebiten.Image {
+func (g *game) imageOf(s *scene.Sprite) *graphics.Image {
 	if s.Sheet == "" {
 		return g.images[s.Image]
 	}
@@ -45,7 +44,7 @@ func (g *game) imageOf(s *scene.Sprite) *ebiten.Image {
 	if !ok {
 		return nil
 	}
-	return img.SubImage(part).(*ebiten.Image)
+	return img.Part(part)
 }
 
 // sheetOf returns the sheet of a sprite, or an empty one.

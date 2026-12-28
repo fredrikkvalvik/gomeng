@@ -1,16 +1,22 @@
 package engine
 
 import (
+	"image"
 	"reflect"
 	"testing"
 
-	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/graphics"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 )
+
+// blank returns an image without colors.
+func blank(width, height int) *graphics.Image {
+	return graphics.NewImage(image.NewRGBA(image.Rect(0, 0, width, height)))
+}
 
 // part describes an entity with components.
 func part(t *testing.T, id, parent string, components ...any) scene.EntityData {
@@ -163,8 +169,8 @@ func TestButtons(t *testing.T) {
 
 func TestButtonLooks(t *testing.T) {
 	h := newHand(t, part(t, "b", "", button(20, 10)))
-	normal, pointed, held, off, wide := ebiten.NewImage(9, 9), ebiten.NewImage(9, 9), ebiten.NewImage(9, 9), ebiten.NewImage(9, 9), ebiten.NewImage(30, 12)
-	for path, img := range map[string]*ebiten.Image{"normal": normal, "pointed": pointed, "held": held, "off": off, "wide": wide} {
+	normal, pointed, held, off, wide := blank(9, 9), blank(9, 9), blank(9, 9), blank(9, 9), blank(30, 12)
+	for path, img := range map[string]*graphics.Image{"normal": normal, "pointed": pointed, "held": held, "off": off, "wide": wide} {
 		h.g.images[path] = img
 	}
 	t.Cleanup(func() { clear(h.g.images) })

@@ -166,8 +166,8 @@ var directions = map[api.Key]api.Vec2{
 	"ArrowLeft": {X: -1}, "ArrowRight": {X: 1}, "ArrowUp": {Y: -1}, "ArrowDown": {Y: 1},
 }
 
-// letters are the keys that a Menu with Letters has too.
-var letters = map[api.Key]api.Key{"A": "ArrowLeft", "D": "ArrowRight", "W": "ArrowUp", "S": "ArrowDown"}
+// wasd are the keys that a Menu with Letters has too.
+var wasd = map[api.Key]api.Key{"A": "ArrowLeft", "D": "ArrowRight", "W": "ArrowUp", "S": "ArrowDown"}
 
 // steer lets a key do its work in the Menu. It says if it had any.
 func (g *game) steer(key api.Key, shift bool) bool {
@@ -176,7 +176,7 @@ func (g *game) steer(key api.Key, shift bool) bool {
 		return false
 	}
 	menu := g.focus.menu
-	if arrow, ok := letters[key]; ok && scene.ComponentsOf[scene.Menu](g.Entity(menu))[0].Letters {
+	if arrow, ok := wasd[key]; ok && scene.ComponentsOf[scene.Menu](g.Entity(menu))[0].Letters {
 		key = arrow
 	}
 	direction, isArrow := directions[key]

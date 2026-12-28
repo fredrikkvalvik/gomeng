@@ -31,7 +31,10 @@ func TestBeside(t *testing.T) {
 }
 
 func TestIsKey(t *testing.T) {
-	for _, name := range []api.Key{"A", "Z", "Digit0", "Numpad9", "Shift", "ShiftLeft", "ArrowLeft", "F12", "MouseMiddle"} {
+	for _, name := range []api.Key{
+		"ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Space", "Enter", "Escape", "Tab", "Backspace", "Shift", "ShiftLeft", "Control", "Alt",
+		"A", "Z", "Digit0", "Digit9", "Numpad9", "F1", "F12", "MouseMiddle",
+	} {
 		assert.True(t, IsKey(name), name)
 	}
 	for _, name := range []api.Key{"", "a", "Left", "0", "F13"} {

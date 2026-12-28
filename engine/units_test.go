@@ -3,7 +3,6 @@ package engine
 import (
 	"testing"
 
-	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -13,7 +12,7 @@ import (
 
 // inUnits is a game with 16 pixels to a unit, and an entity with a component.
 func inUnits(data ...any) (*game, *scene.Entity) {
-	g := &game{config: Config{Width: 320, Height: 180, UnitPixels: 16}, images: images{"tile": ebiten.NewImage(16, 16)}, current: &world{scene: scene.New()}}
+	g := &game{config: Config{Width: 320, Height: 180, UnitPixels: 16}, images: images{"tile": blank(16, 16)}, current: &world{scene: scene.New()}}
 	e := g.current.scene.Add("Thing")
 	for _, d := range data {
 		e.Components = append(e.Components, &scene.Component{Data: d})

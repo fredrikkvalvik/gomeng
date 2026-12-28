@@ -3,11 +3,11 @@ package engine
 import (
 	"testing"
 
-	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/graphics"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 )
 
@@ -67,12 +67,12 @@ func TestTint(t *testing.T) {
 	assert.InDelta(t, 0.5, e.Tint().A, 0.01)
 	h.g.Entity("child").Transform.Tint = "#ff0000"
 	tint := tintOf(h.g.Entity("child"))
-	assert.InDelta(t, 0.5, tint.A(), 0.01, "the parent's counts")
-	assert.InDelta(t, 0.5, tint.R(), 0.01, "as Ebitengine wants it: multiplied with A")
-	assert.Zero(t, tint.G())
+	assert.InDelta(t, 0.5, tint.A, 0.01, "the parent's counts")
+	assert.InDelta(t, 0.5, tint.R, 0.01, "multiplied with A")
+	assert.Zero(t, tint.G)
 	e.SetTint(api.Color{R: 1, G: 1, B: 1, A: 1})
 	assert.Empty(t, h.g.Entity("a").Transform.Tint, "white needs no place in the file")
-	assert.Equal(t, ebiten.ColorScale{}, tintOf(h.g.Entity("a")))
+	assert.Equal(t, graphics.White, tintOf(h.g.Entity("a")))
 
 	err := h.g.Apply(scene.SetField{Entity: "a", Component: scene.TransformIndex, Field: "Tint", Value: textValue("red")})
 	assert.ErrorContains(t, err, "tint: a color must look like")

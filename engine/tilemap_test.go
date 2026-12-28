@@ -7,7 +7,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -34,7 +33,7 @@ groups = [{ name = "wall", frames = [0] }]
 func newMapper(t *testing.T, entities ...scene.EntityData) *hand {
 	t.Helper()
 	h := newPainter(t)
-	h.g.images["tiles.png"] = ebiten.NewImage(32, 8)
+	h.g.images["tiles.png"] = blank(32, 8)
 	t.Cleanup(func() { delete(h.g.images, "tiles.png") })
 	h.paints(ground)
 	for _, e := range entities {
@@ -101,14 +100,13 @@ func TestOnlyWhatIsSeenIsDrawn(t *testing.T) {
 		m.Rows[y] = make([]int, 100)
 	}
 	v := tilemapVisual{tiles: m, strip: allStrips, grid: scene.NewTransform().Matrix()}
-	var place ebiten.GeoM
-	place.Translate(-160, 8)
-	seen := v.cells(seenIn(image.Rect(0, 0, 320, 180), place))
+	seen := v.cells(seenIn(image.Rect(0, 0, 320, 180), moved(160, -8)))
 	assert.Equal(t, api.Cell{X: 9}, seen[0], "it touches the edge")
 	assert.Equal(t, api.Cell{X: 30, Y: 10}, seen[len(seen)-1])
-	place.Translate(9999, 0)
-	assert.Empty(t, v.cells(seenIn(image.Rect(0, 0, 320, 180), place)))
+	assert.Empty(t, v.cells(seenIn(image.Rect(0, 0, 320, 180), moved(-9999, 0))))
 }
+
+func moved(x, y float64) scene.Matrix { return scene.Matrix{A: 1, D: 1, X: x, Y: y} }
 
 func TestTallTiles(t *testing.T) {
 	h := newMapper(t)
@@ -123,9 +121,7 @@ func TestTallTiles(t *testing.T) {
 	}
 
 	v := h.g.tilemapVisual(trees, scene.ComponentsOf[scene.Tilemap](trees)[0])
-	var place ebiten.GeoM
-	place.Translate(0, -8)
-	assert.Contains(t, v.cells(seenIn(image.Rect(0, -8, 30, 0), place)), api.Cell{X: 1, Y: 2}, "the crown is there, although its cell is not")
+	assert.Contains(t, v.cells(seenIn(image.Rect(0, -8, 30, 0), moved(0, 8))), api.Cell{X: 1, Y: 2}, "the crown is there, although its cell is not")
 }
 
 func TestAnimatedTiles(t *testing.T) {

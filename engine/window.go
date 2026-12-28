@@ -4,29 +4,29 @@ import (
 	"errors"
 	"time"
 
-	"github.com/hajimehoshi/ebiten/v2"
+	"github.com/fredrikkvalvik/gomeng/engine/graphics"
+	"github.com/fredrikkvalvik/gomeng/engine/window"
 )
 
 // runWithEditor runs a game whose window shows only while it plays.
 func (g *game) runWithEditor() error {
-	ebiten.SetWindowVisible(false)
-	ebiten.SetWindowClosingHandled(true)
 	w := &editedGame{game: g}
-	if at := g.editor.Window(); at != nil {
-		ebiten.SetWindowPosition(at.X, at.Y)
+	o := window.Options{Title: g.config.Title, Size: g.windowSize, Position: g.editor.Window(), Hidden: true, KeepsOpen: true}
+	if o.Position != nil {
 		// A new version that goes on playing was made by saving a file, so the
 		// user is typing in another window.
 		w.unfocused = g.editor.Playing()
 	}
-	return ebiten.RunGameWithOptions(w, &ebiten.RunGameOptions{InitUnfocused: w.unfocused})
+	o.Unfocused = w.unfocused
+	return window.Run(w, o)
 }
 
 // runWithoutWindow is the loop for tests: everything but drawing.
 func (g *game) runWithoutWindow() error {
-	ticks := time.NewTicker(time.Second / time.Duration(ebiten.TPS()))
+	ticks := time.NewTicker(time.Second / window.UpdatesPerSecond)
 	defer ticks.Stop()
 	for range ticks.C {
-		if err := g.Update(); errors.Is(err, ebiten.Termination) {
+		if err := g.Update(); errors.Is(err, window.ErrOver) {
 			return nil
 		} else if err != nil {
 			return err
@@ -38,17 +38,17 @@ func (g *game) runWithoutWindow() error {
 // raiseTicks is how long a window without focus floats to get in front.
 const raiseTicks = 5
 
-// editedGame is a game with an editor, in Ebitengine's loop.
+// editedGame is a game with an editor, in the window's loop.
 type editedGame struct {
 	*game
 	unfocused bool // the window never takes the focus by itself
 	shown     bool
-	raised    int           // ticks until the window stops floating
-	picture   *ebiten.Image // what the editor sees; nil until it wants to
+	raised    int              // ticks until the window stops floating
+	picture   *graphics.Target // what the editor sees; nil until it wants to
 }
 
 func (w *editedGame) Update() error {
-	if ebiten.IsWindowBeingClosed() {
+	if window.Closing() {
 		if err := w.editor.Pause(); err != nil {
 			return err
 		}
@@ -58,17 +58,17 @@ func (w *editedGame) Update() error {
 	}
 	if w.raised > 0 {
 		if w.raised--; w.raised == 0 {
-			ebiten.SetWindowFloating(false)
+			window.Float(false)
 		}
 	}
 	if playing := w.editor.Playing(); playing != w.shown {
 		w.shown = playing
 		if playing && w.unfocused {
 			// Without the focus, a window opens behind the active one.
-			ebiten.SetWindowFloating(true)
+			window.Float(true)
 			w.raised = raiseTicks
 		}
-		ebiten.SetWindowVisible(playing)
+		window.Show(playing)
 	}
 	return nil
 }

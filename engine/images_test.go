@@ -8,12 +8,12 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/editorlink"
+	"github.com/fredrikkvalvik/gomeng/engine/graphics"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 )
 
@@ -100,5 +100,5 @@ func TestAMapSurvivesASmallerImage(t *testing.T) {
 	paintFile(t, path, image.Pt(4, 4))
 	h.g.reloadImages()
 	assert.Contains(t, logs.String(), "does not fit")
-	assert.NotPanics(t, func() { h.g.Draw(ebiten.NewImage(200, 100)) })
+	assert.NotPanics(t, func() { h.g.Draw(graphics.NewTarget(image.Pt(200, 100))) })
 }

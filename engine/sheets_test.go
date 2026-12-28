@@ -8,7 +8,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -39,7 +38,7 @@ frameSize = [4.0, 4.0]
 func newPainter(t *testing.T, entities ...scene.EntityData) *hand {
 	t.Helper()
 	h := newHand(t)
-	h.g.images["square.png"] = ebiten.NewImage(8, 4)
+	h.g.images["square.png"] = blank(8, 4)
 	t.Cleanup(func() {
 		delete(h.g.images, "square.png")
 		require.NoError(t, h.g.SetData(nil)) // it is the same game in every test

@@ -5,12 +5,11 @@ import (
 	"image/color"
 	"math"
 
-	"github.com/hajimehoshi/ebiten/v2"
-
 	"github.com/fredrikkvalvik/gomeng/engine/editorlink"
+	"github.com/fredrikkvalvik/gomeng/engine/graphics"
 )
 
-func (w *editedGame) Draw(screen *ebiten.Image) {
+func (w *editedGame) Draw(screen *graphics.Target) {
 	if w.shown {
 		w.game.Draw(screen)
 	}
@@ -29,7 +28,7 @@ func (w *editedGame) sendPicture() {
 	w.picture = sized(w.picture, size)
 	w.picture.Fill(color.Black)
 	w.render(w.picture, image.Rectangle{Max: size}, pan)
-	w.editor.SendPicture(editorlink.Picture{Size: size, Screen: screen, Pan: pan, Whole: w.config.WholeSteps, Read: w.picture.ReadPixels})
+	w.editor.SendPicture(editorlink.Picture{Size: size, Screen: screen, Pan: pan, Whole: w.config.WholeSteps, Read: w.picture.Read})
 }
 
 // fit returns the largest size with the shape of screen that fits in space. If

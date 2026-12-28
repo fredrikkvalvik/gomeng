@@ -7,12 +7,11 @@ import (
 	"path"
 	"slices"
 
-	"github.com/hajimehoshi/ebiten/v2"
-
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/data"
 	"github.com/fredrikkvalvik/gomeng/engine/editorlink"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
+	"github.com/fredrikkvalvik/gomeng/engine/window"
 )
 
 // These methods make game an editorlink.Game.
@@ -229,7 +228,7 @@ func (g *game) ScriptProblem() string { return g.scripts.Problem() }
 func (g *game) ScriptNames() []string { return g.scripts.Names() }
 
 // WindowPosition is where the game's window is on the screen.
-func (g *game) WindowPosition() image.Point { return image.Pt(ebiten.WindowPosition()) }
+func (g *game) WindowPosition() image.Point { return window.Position() }
 
 // ScriptFields returns the fields of a running script as they are now.
 func (g *game) ScriptFields(c *scene.Component) ([]api.Field, error) {

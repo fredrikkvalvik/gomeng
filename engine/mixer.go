@@ -8,11 +8,13 @@ import (
 	"math"
 	"slices"
 	"sync"
+
+	"github.com/fredrikkvalvik/gomeng/engine/soundfile"
 )
 
 const (
 	// frameBytes is what decoded files have for one moment: two channels of 16 bits.
-	frameBytes = 4
+	frameBytes = soundfile.FrameBytes
 	// heardBytes is the same for what a mixer gives: two channels of 32 bits.
 	heardBytes = 8
 	// rampFrames is how long a sound takes to stop or go on. At once would click.

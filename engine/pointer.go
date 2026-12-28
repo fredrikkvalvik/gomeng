@@ -3,12 +3,11 @@ package engine
 import (
 	"image"
 	"math"
-
-	"github.com/hajimehoshi/ebiten/v2"
-	"github.com/hajimehoshi/ebiten/v2/inpututil"
+	"slices"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
+	"github.com/fredrikkvalvik/gomeng/engine/window"
 )
 
 // Input takes three steps, so that another device can replace the first:
@@ -28,20 +27,21 @@ type pointing struct {
 }
 
 // readMouse returns what the mouse does.
-func (g *game) readMouse() pointing {
-	if g.window == (image.Point{}) {
+func (g *game) readMouse(input window.Input) pointing {
+	size := window.Size()
+	if size == (image.Point{}) {
 		return pointing{outside: true}
 	}
-	shown := g.shownIn(g.window)
-	x, y := ebiten.CursorPosition()
+	shown := g.shownIn(size)
+	at := input.Pointer
 	return pointing{
 		at: api.Vec2{
-			X: float64(x-shown.Min.X) * float64(g.config.Width) / float64(shown.Dx()),
-			Y: float64(y-shown.Min.Y) * float64(g.config.Height) / float64(shown.Dy()),
+			X: float64(at.X-shown.Min.X) * float64(g.config.Width) / float64(shown.Dx()),
+			Y: float64(at.Y-shown.Min.Y) * float64(g.config.Height) / float64(shown.Dy()),
 		},
-		outside: !image.Pt(x, y).In(shown),
-		pressed: inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonLeft),
-		down:    ebiten.IsMouseButtonPressed(ebiten.MouseButtonLeft),
+		outside: !at.In(shown),
+		pressed: slices.Contains(input.Pressed, "MouseLeft"),
+		down:    input.Held["MouseLeft"],
 	}
 }
 

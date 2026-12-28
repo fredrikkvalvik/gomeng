@@ -166,8 +166,8 @@ func TestMouseAndKeysShareTheSelection(t *testing.T) {
 	assert.Equal(t, "m2", p.g.selected(), "it stays when the mouse leaves")
 }
 
-// window makes the first entity a Window too, and hides it.
-func window(entities []scene.EntityData) []scene.EntityData {
+// asWindow makes the first entity a Window too, and hides it.
+func asWindow(entities []scene.EntityData) []scene.EntityData {
 	entities[0].Components = append(entities[0].Components, scene.ComponentData{Type: "Window"})
 	entities[0].Transform.Hidden = true
 	return entities
@@ -176,7 +176,7 @@ func window(entities []scene.EntityData) []scene.EntityData {
 func TestWindowTakesTheKeys(t *testing.T) {
 	inside := touchable("in", "Typist", 0, 200)
 	inside.Parent = "w"
-	entities := append(window(menuOf("w", column(2)...)), inside, touchable("out", "Typist", 300, 300))
+	entities := append(asWindow(menuOf("w", column(2)...)), inside, touchable("out", "Typist", 300, 300))
 	p := newTypist(t, append(entities, menuOf("m", column(2)...)...)...)
 	held := func(id string) int64 { return field(t, p.g, p.g.Entity(id), "Held").Int }
 
@@ -229,7 +229,7 @@ func TestAMenuThatIsShownAgainBeginsAnew(t *testing.T) {
 }
 
 func TestTheTopmostWindowCounts(t *testing.T) {
-	low, high := window(menuOf("low", column(2)...)), window(menuOf("high", column(2)...))
+	low, high := asWindow(menuOf("low", column(2)...)), asWindow(menuOf("high", column(2)...))
 	low[0].Transform.Hidden, high[0].Transform.Hidden = false, false
 	high[0].Transform.Layer = 5
 	p := newTypist(t, append(high, low...)...)
@@ -243,7 +243,7 @@ func TestTheTopmostWindowCounts(t *testing.T) {
 }
 
 func TestWindowTakesTheMouse(t *testing.T) {
-	entities := append(window(menuOf("w", column(1)...)), touchable("a", "Feeler", 50, 50), touchable("b", "Button", 200, 50))
+	entities := append(asWindow(menuOf("w", column(1)...)), touchable("a", "Feeler", 50, 50), touchable("b", "Button", 200, 50))
 	p := newTypist(t, entities...)
 	p.presses(50, 50)
 	p.moves(60, 50)
@@ -263,7 +263,7 @@ func TestWindowTakesTheMouse(t *testing.T) {
 }
 
 func TestSelectionAfterLoading(t *testing.T) {
-	p := newTypist(t, window(menuOf("w", column(2)...))...)
+	p := newTypist(t, asWindow(menuOf("w", column(2)...))...)
 	p.g.Entity("w").Transform.Hidden = false
 	p.types()
 	p.types("ArrowDown")

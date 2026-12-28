@@ -9,12 +9,12 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/hajimehoshi/ebiten/v2"
-
 	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/graphics"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 	"github.com/fredrikkvalvik/gomeng/engine/scripting"
 	"github.com/fredrikkvalvik/gomeng/engine/value"
+	"github.com/fredrikkvalvik/gomeng/engine/window"
 )
 
 // Stage is a game without a window that only goes on when it is told to. It is
@@ -235,8 +235,8 @@ func (s *Stage) Problem() string { return s.g.ScriptProblem() }
 // pictureSpace is how large a Picture is at most, if the game is not larger.
 var pictureSpace = image.Pt(1920, 1080)
 
-// Picture draws the game's screen, enlarged as in a window. It only works while Ebitengine runs, and in
-// its loop.
+// Picture draws the game's screen, enlarged as in a window. It needs a window, and the
+// main thread: see window.Beside.
 func (s *Stage) Picture() (*image.RGBA, error) {
 	size := s.g.screen()
 	if size.X <= 0 || size.Y <= 0 {
@@ -245,13 +245,13 @@ func (s *Stage) Picture() (*image.RGBA, error) {
 	if larger := fit(size, pictureSpace, true); larger.X > size.X {
 		size = larger
 	}
-	target := ebiten.NewImage(size.X, size.Y)
-	defer target.Deallocate()
+	target := graphics.NewTarget(size)
+	defer target.Free()
 	s.g.render(target, image.Rectangle{Max: size}, api.Vec2{})
 	picture := image.NewRGBA(image.Rectangle{Max: size})
-	target.ReadPixels(picture.Pix)
+	target.Read(picture.Pix)
 	return picture, nil
 }
 
 // Updates is how many updates a number of seconds takes.
-func Updates(seconds float64) int { return int(math.Ceil(seconds*float64(ebiten.DefaultTPS) - 1e-9)) }
+func Updates(seconds float64) int { return int(math.Ceil(seconds*window.UpdatesPerSecond - 1e-9)) }

@@ -1,7 +1,6 @@
 package engine
 
 import (
-	"bytes"
 	"encoding/hex"
 	"fmt"
 	"image/color"
@@ -9,12 +8,12 @@ import (
 	"math"
 	"strings"
 
-	"github.com/hajimehoshi/ebiten/v2"
-	"github.com/hajimehoshi/ebiten/v2/text/v2"
 	"golang.org/x/image/font/gofont/goregular"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/draw"
+	"github.com/fredrikkvalvik/gomeng/engine/graphics"
+	"github.com/fredrikkvalvik/gomeng/engine/letters"
 	"github.com/fredrikkvalvik/gomeng/engine/pixelfont"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 )
@@ -27,20 +26,20 @@ type typeface interface {
 	// letters returns what to draw a text of a size with, if it ends up stretched
 	// by some factor. own is how large those letters are, and size how large they
 	// must become before they are stretched.
-	letters(wanted, stretch float64) (face text.Face, own, size float64)
+	letters(wanted, stretch float64) (face letters.Face, own, size float64)
 }
 
 // smoothFont is from a TTF or OTF file.
-type smoothFont struct{ source *text.GoTextFaceSource }
+type smoothFont struct{ font *letters.Font }
 
 // largestFace is the largest size in which letters are drawn. Larger ones are
 // stretched, because every size takes memory.
 const largestFace = 400
 
-func (f smoothFont) letters(wanted, stretch float64) (face text.Face, own, size float64) {
+func (f smoothFont) letters(wanted, stretch float64) (face letters.Face, own, size float64) {
 	// Letters are only sharp if they are drawn in the size they end up with.
 	own = min(max(math.Round(wanted*stretch), 1), largestFace)
-	return &text.GoTextFace{Source: f.source, Size: own}, own, wanted
+	return f.font.Face(own), own, wanted
 }
 
 // pixelFont has letters in a few sizes, which are enlarged.
@@ -50,7 +49,7 @@ type pixelFont struct {
 }
 
 type pixelLetters struct {
-	face text.Face
+	face letters.Face
 	size float64
 }
 
@@ -61,12 +60,12 @@ func newPixelFont(whole bool) (pixelFont, error) {
 		if err != nil {
 			return pixelFont{}, err
 		}
-		f.letterings = append(f.letterings, pixelLetters{text.NewGoXFace(face), float64(face.Height())})
+		f.letterings = append(f.letterings, pixelLetters{letters.Pixel(face), float64(face.Height())})
 	}
 	return f, nil
 }
 
-func (f pixelFont) letters(wanted, _ float64) (face text.Face, own, size float64) {
+func (f pixelFont) letters(wanted, _ float64) (face letters.Face, own, size float64) {
 	best := math.Inf(1)
 	for _, l := range f.letterings {
 		enlarged := l.size * max(math.Round(wanted/l.size), 1)
@@ -137,11 +136,11 @@ func (f fonts) load(path string) error {
 			return fmt.Errorf("load font: %w", err)
 		}
 	}
-	source, err := text.NewGoTextFaceSource(bytes.NewReader(data))
+	font, err := letters.Parse(data)
 	if err != nil {
 		return fmt.Errorf("load font %s: %w", path, err)
 	}
-	f.loaded[path] = smoothFont{source}
+	f.loaded[path] = smoothFont{font}
 	return nil
 }
 
@@ -184,7 +183,7 @@ func (f fonts) wrap(t *scene.Text, font typeface) string {
 			switch {
 			case i == 0:
 				line = word
-			case text.Advance(longer, face)*size/own <= t.Width:
+			case letters.Width(longer, face)*size/own <= t.Width:
 				line = longer
 			default:
 				lines = append(lines, line)
@@ -206,63 +205,49 @@ type textVisual struct {
 	font  typeface
 	size  float64
 	color color.Color
-	align text.Align
+	align letters.Align
 	style draw.Style
 }
 
 func (v textVisual) area() scene.Rect {
 	face, own, size := v.font.letters(v.size, 1)
-	width, height := text.Measure(v.text, face, math.Round(own*lineSpacing))
+	width, height := letters.Measure(v.text, face, math.Round(own*lineSpacing))
 	width, height = width*size/own, height*size/own
 	area := around(api.Vec2{X: width, Y: height})
 	switch v.align {
-	case text.AlignStart:
+	case letters.Start:
 		area.Min.X, area.Max.X = 0, width
-	case text.AlignEnd:
+	case letters.End:
 		area.Min.X, area.Max.X = -width, 0
 	}
 	return area
 }
 
-func (v textVisual) draw(target *ebiten.Image, place ebiten.GeoM, tint ebiten.ColorScale) {
-	stretch := math.Sqrt(math.Abs(place.Element(0, 0)*place.Element(1, 1) - place.Element(0, 1)*place.Element(1, 0)))
+func (v textVisual) draw(target *graphics.Target, place scene.Matrix, tint graphics.Tint) {
+	stretch := math.Sqrt(math.Abs(place.A*place.D - place.B*place.C))
 	face, own, size := v.font.letters(v.size, stretch)
-	var op text.DrawOptions
-	op.PrimaryAlign = text.AlignStart
-	op.LineSpacing = math.Round(own * lineSpacing)
-	op.ColorScale = tint
-	op.ColorScale.ScaleWithColor(v.color)
-	op.GeoM.Scale(size/own, size/own)
 	corner := v.area().Min
-	if v.align == text.AlignCenter || v.align == text.AlignEnd {
-		op.PrimaryAlign, corner.X = v.align, 0
+	if v.align != letters.Start {
+		corner.X = 0
 	}
-	op.GeoM.Translate(corner.X, corner.Y)
-	op.GeoM.Concat(place)
-	switch v.style {
-	case draw.Crisp:
-		for _, letter := range text.AppendGlyphs(nil, v.text, face, &op.LayoutOptions) {
-			if letter.Image != nil {
-				draw.Image(target, letter.Image, from(api.Vec2{X: letter.X, Y: letter.Y}, op.GeoM), op.ColorScale, draw.Crisp, draw.Whole(letter.Image)...)
-			}
-		}
-		return
-	case draw.Pixels:
-		draw.Snap(&op.GeoM)
-	default:
-		op.Filter = ebiten.FilterLinear
+	place = from(corner, place).Mul(scene.Matrix{A: size / own, D: size / own})
+	if v.style == draw.Pixels {
+		place = draw.Snap(place)
 	}
-	text.Draw(target, v.text, face, &op)
+	tint = tint.Times(v.color)
+	for _, letter := range letters.Lay(v.text, face, v.align, math.Round(own*lineSpacing)) {
+		draw.Snapped(target, letter.Image, from(letter.At, place), tint, v.style, draw.Whole(letter.Image)...)
+	}
 }
 
-func parseAlign(name string) (text.Align, error) {
+func parseAlign(name string) (letters.Align, error) {
 	switch name {
 	case scene.AlignLeft:
-		return text.AlignStart, nil
+		return letters.Start, nil
 	case scene.AlignCenter:
-		return text.AlignCenter, nil
+		return letters.Center, nil
 	case scene.AlignRight:
-		return text.AlignEnd, nil
+		return letters.End, nil
 	}
 	return 0, fmt.Errorf("the align of a text must be %s, %s or %s, not %q", scene.AlignLeft, scene.AlignCenter, scene.AlignRight, name)
 }
