@@ -130,5 +130,27 @@ func TestManyImages(t *testing.T) {
 			show(i)
 		}
 		check("all at once")
+		assert.Greater(t, graphics.Pages(), graphics.MostPages)
+		for range graphics.Patience + 1 {
+			graphics.Submit()
+		}
+		assert.Equal(t, graphics.MostPages, graphics.Pages())
+		for i := range images {
+			show(i)
+		}
+		check("after pages were given back")
+	})
+}
+
+// While somebody resizes a window, each picture has another size.
+func TestResizingAWorld(t *testing.T) {
+	window.Do(func() {
+		for i := range 30 {
+			target := graphics.NewTarget(image.Pt(100+i, 50))
+			target.DrawWorld(graphics.World{Sky: graphics.White})
+			graphics.Submit()
+			target.Free()
+			assert.LessOrEqual(t, graphics.Rooms(), 3)
+		}
 	})
 }

@@ -58,7 +58,7 @@ func (v viewVisual) draw(target *graphics.Target, place scene.Matrix, tint graph
 	}
 	size := image.Pt(pixels(v.view.Size.X, place.A, place.C), pixels(v.view.Size.Y, place.B, place.D))
 	if rows := v.view.Pixels; rows > 0 {
-		size = image.Pt(max(int(math.Round(float64(rows)*camera.Ratio)), 1), rows)
+		size = image.Pt(pixels(float64(rows), camera.Ratio, 0), pixels(float64(rows), 1, 0))
 	}
 	on := g.views.target(v.of, size)
 	g.views.drawing = true

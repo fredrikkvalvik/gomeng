@@ -102,3 +102,14 @@ func TestAMapSurvivesASmallerImage(t *testing.T) {
 	assert.Contains(t, logs.String(), "does not fit")
 	assert.NotPanics(t, func() { h.g.Draw(graphics.NewTarget(image.Pt(200, 100))) })
 }
+
+func TestImagesThatAreTooLarge(t *testing.T) {
+	dir := t.TempDir()
+	paintFile(t, filepath.Join(dir, "wide.png"), image.Pt(graphics.LargestSide, 1))
+	paintFile(t, filepath.Join(dir, "wider.png"), image.Pt(graphics.LargestSide+1, 1))
+	all := images{}
+	assert.EqualError(t, all.loadAll(os.DirFS(dir), "wide.png", "wider.png"),
+		"load image wider.png: it is 16385 by 1 pixels, and a side can have 16384 at most")
+	assert.NotNil(t, all["wide.png"])
+	assert.Nil(t, all["wider.png"])
+}

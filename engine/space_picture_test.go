@@ -173,6 +173,11 @@ func TestView3D(t *testing.T) {
 	assert.Equal(t, red, h.pixels()(7, 2))
 	assert.Equal(t, green, h.pixels()(7.6, 2), "it sees more than the other")
 
+	view.Camera, view.Size = "side", api.Vec2{X: 10000, Y: 1} // wider than a picture can be
+	view.Pixels = 10
+	assert.Equal(t, green, h.pixels()(8.5, 3))
+	view.Camera, view.Size = "eye", api.Vec2{X: 40, Y: 40}
+
 	// As a screen in the 3D world, which does not see itself.
 	add(t, h.g, part(t, "wall", "", in3D(-5, 0, 0), &scene.View3D{Camera: "side", Size: api.Vec2{X: 40, Y: 40}}))
 	assert.Equal(t, red, h.pixels()(-5, 0))

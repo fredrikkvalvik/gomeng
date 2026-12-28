@@ -80,9 +80,14 @@ func Submit() {
 		waiting.solids, waiting.flats = waiting.solids[:0], waiting.flats[:0]
 	}
 	submits++
-	forgetRooms()
+	forgetRooms(patience)
+	forgetPages()
 	deleteDiscarded()
 }
+
+// patience is for how many Submits something stays on the graphics card without being
+// drawn, in case it comes back.
+const patience = 60
 
 // upload makes the textures and copies the pixels that the commands need.
 func upload() {

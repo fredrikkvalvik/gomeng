@@ -1,6 +1,11 @@
 package graphics
 
-import "image"
+import (
+	"image"
+	"slices"
+
+	rl "github.com/gen2brain/raylib-go/raylib"
+)
 
 // Small pictures share the textures of pages, because the graphics card is much faster at
 // drawing many things from one texture than from many. A picture gets its place when it
@@ -73,6 +78,19 @@ func placeFor(size image.Point) (*page, image.Point) {
 	}
 	at, _ := p.find(size)
 	return p, at
+}
+
+// forgetPages gives back those that are too many, once nothing has needed them for a while.
+func forgetPages() {
+	for len(pages) > mostPages {
+		p := leastUsed()
+		if submits-p.used < patience {
+			return
+		}
+		pages = slices.DeleteFunc(pages, func(other *page) bool { return other == p })
+		p.turn++ // what is on it must find another place
+		rl.UnloadTexture(rl.Texture2D{ID: p.texture})
+	}
 }
 
 func leastUsed() (oldest *page) {

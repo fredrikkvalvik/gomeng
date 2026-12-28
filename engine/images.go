@@ -55,6 +55,9 @@ func (im images) read(files fs.FS, path string) error {
 	if err != nil {
 		return fmt.Errorf("load image %s: %w", path, err)
 	}
+	if size := img.Bounds().Size(); max(size.X, size.Y) > graphics.LargestSide {
+		return fmt.Errorf("load image %s: it is %d by %d pixels, and a side can have %d at most", path, size.X, size.Y, graphics.LargestSide)
+	}
 	im[path] = graphics.NewImage(img)
 	return nil
 }

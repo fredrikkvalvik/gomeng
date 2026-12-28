@@ -367,6 +367,7 @@ func roomOf(size image.Point) *room {
 			return r
 		}
 	}
+	forgetRooms(2) // a new size often replaces another, and while a window is resized, all are new
 	r := &room{size: size, used: submits, framebuffer: rl.LoadFramebuffer(), color: newTexture(size, nil)}
 	r.depth = rl.LoadTextureDepth(int32(size.X), int32(size.Y), true)
 	rl.FramebufferAttach(r.framebuffer, r.color, rl.AttachmentColorChannel0, rl.AttachmentTexture2d, 0)
@@ -375,9 +376,8 @@ func roomOf(size image.Point) *room {
 	return r
 }
 
-// forgetRooms gives back those of a size that is not drawn any more.
-func forgetRooms() {
-	const patience = 60 // pictures
+// forgetRooms gives back those that the last Submits did not draw.
+func forgetRooms(patience int) {
 	kept := three.rooms[:0]
 	for _, r := range three.rooms {
 		if submits-r.used < patience {

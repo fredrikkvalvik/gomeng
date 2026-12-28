@@ -37,7 +37,12 @@ type source struct {
 	cleanup              runtime.Cleanup
 }
 
-// NewImage copies a picture from memory. Its corner becomes the origin.
+// LargestSide is how wide and high an image can be. Every graphics card that is likely to
+// run a game can do it, and few can do more.
+const LargestSide = 16384
+
+// NewImage copies a picture from memory. Its corner becomes the origin. No side can be
+// longer than LargestSide.
 func NewImage(img image.Image) *Image {
 	size := img.Bounds().Size()
 	pixels := image.NewRGBA(image.Rectangle{Max: size})
