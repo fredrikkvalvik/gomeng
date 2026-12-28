@@ -63,7 +63,7 @@ func (m *model) keepBrush() {
 		text := fmt.Sprintf("Painting tile %d", m.brush.tile)
 		open := sheetIn(m.tableNamed(api.SheetTable), string(tilemapOf(state.Components[b.component]).Sheet))
 		if open.sheet.IsMoving(m.brush.tile - 1) {
-			text += ", which is animated"
+			text += " (animated)"
 		}
 		m.brushText.Set(text)
 	}
@@ -204,7 +204,7 @@ func (p *palette) sheet() api.Sheet {
 }
 
 func (p *palette) paint(r *fluidui.Renderer, bounds fluidui.Rect, row row) {
-	const mark = 5
+	const mark = 5.0 // the size of the dot on animated tiles
 	r.Fill(bounds, 0, r.Theme.Muted)
 	p.shown, p.scale = p.now(row), 0
 	sheet := p.sheet()
@@ -229,7 +229,9 @@ func (p *palette) paint(r *fluidui.Renderer, bounds fluidui.Rect, row row) {
 			defer r.Border(box, 0, 2, r.Theme.Ring) // on top of those next to it
 		}
 		if sheet.IsMoving(frame) && min(box.W, box.H) > 2*mark {
-			r.Fill(fluidui.Rect{X: box.X + box.W - mark - 2, Y: box.Y + 2, W: mark, H: mark}, mark/2, r.Theme.Ring)
+			dot := fluidui.Rect{X: box.X + box.W - mark - 3, Y: box.Y + 3, W: mark, H: mark}
+			r.Fill(fluidui.Rect{X: dot.X - 1, Y: dot.Y - 1, W: mark + 2, H: mark + 2}, mark/2+1, r.Theme.Background)
+			r.Fill(dot, mark/2, r.Theme.Foreground) // to be seen on any tile
 		}
 	}
 }

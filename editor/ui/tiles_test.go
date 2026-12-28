@@ -142,7 +142,7 @@ func TestPalettePicksATile(t *testing.T) {
 	pick(67, 25)
 	assert.Equal(t, 6, s.m.brush.tile, "there is no tile")
 	pick(1, 25)
-	assert.Equal(t, "Painting tile 4, which is animated", s.m.brushText.Get())
+	assert.Equal(t, "Painting tile 4 (animated)", s.m.brushText.Get())
 }
 
 func TestPanning(t *testing.T) {

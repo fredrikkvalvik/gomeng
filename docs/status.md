@@ -116,14 +116,16 @@ What the code said about it, at plan 019. Plan 021 has built the files and moved
 - Fading an entity whose children lie on top of it lets the entity show through them, because each is faded by itself.
 - Saving makes the animations that are running jump to their end. `cards` therefore waits a second before it saves.
 - A saved game keeps its scenes as they were. After a change to a scene, old saves still have the old one.
-- Tile groups belong to one map. Two maps with the same sheet each have their own.
+- A map has one size of tiles, that of its sheet. Tiles of another size need another map.
+- Below a `DepthSort`, what is in a plain folder is sorted as one thing, at the place of the folder. Give the folder a `DepthSort` too.
+- Groups can be renamed only tile by tile, or in `data/sheets.toml`.
 - A game that runs in the editor saves to the same place as outside of it.
 - There are no effects for sounds, such as echo, and no message when one ends.
 - A `Music` starts from its beginning after a rebuild and in a saved game. The loops of scripts go on where they were.
 - Sound is tried on macOS only. On Linux it needs PulseAudio or ALSA when the game runs, but nothing extra to build it.
 - Smooth pictures do not blend across the border between two tiles.
 - Two separate sprites that touch can show a faint line between them. Use a tile map or one image.
-- Images on panels, buttons and tile maps always have the `Filter` of the game.
+- Images on panels and buttons always have the `Filter` of the game.
 - A thousand smooth sprites that take turns between eight images take about 8 ms to draw, against 3 ms in pixel art. Few images, or sheets, are faster.
 - `mise run dev` does not notice changes in packages outside of the game's folder, such as `packages`. The editor does, and builds the game anew.
 - A `Theme` in the global scene has nothing to show it while that scene is open, because it then runs alone.

@@ -73,6 +73,11 @@ Choices made after [the brief](brief.md). Where they differ, this file wins.
 | A loop belongs to an entity and stands still with it. Other sounds play to their end. | It is as with timers and animated sprites. A coin that goes away should still be heard. |
 | The volumes of groups belong to a scene, and the player's setting to the computer. | A scene that makes music quiet must not leave it like that, or change what the player has chosen. |
 | The entity is at the top left corner of its `Tilemap`. | The map can grow to the right and down without moving. |
+| A map uses a sheet, and groups belong to the sheet. | One way to cut an image, with its gaps, filter and animations. A wall is a wall in every map. |
+| A tile plays the animation that begins with its frame. | No setting is needed, and scripts see the same number all the time. |
+| Tiles larger than a cell stand on its lower edge. | Trees and pillars need no entities of their own, and where one can walk still goes by cells. |
+| `DepthSort` is a component on what everything moves with, and layers count before it. | A game that is seen from the side leaves it out, and scripts need no code for it. |
+| Depth is how far down the screen something is, after all parents. | It fits maps with other shapes of cells, and nobody has to know whose position is meant. |
 | Tiles have groups with names, and a path has rules as plain data. The engine gives no group a meaning. | It fits every type of game, and two walkers can have different rules. The review of plan 014 asked for this. |
 | Paths are found by compiled code, also in dev builds. | Interpreted, it would be too slow. |
 | A saved game is the state that also moves a running game to a new version. | One mechanism, and scripts write nothing extra. An old save keeps the old scene. |

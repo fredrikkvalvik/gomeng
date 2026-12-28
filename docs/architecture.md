@@ -185,13 +185,23 @@ The choices of a look are independent of each other:
 
 An area is a rectangle, so a click on a transparent corner of an image counts too.
 
+### The order
+
+`game.order` in `order.go` lists what is drawn, from the back to the front, and drawing, clicking and focus all go by it. An item is a `drawn`: an entity, or one row of its map.
+
+1. Without a `DepthSort`, the order is the one in the scene.
+2. Below a `DepthSort`, `depthSorter` makes a `clump` of each child with everything that moves with it, and sorts them by where their positions are on the screen, after all parents. A map becomes one clump for each row, with the middle of the row as its place (`Tilemap.Middle`). What is below a map or another `DepthSort` is sorted along with the rest.
+3. Layers are sorted last and keep that order among equals.
+
+Another shape of grid needs only other rows and another `Middle`. In a map that is sorted, `ofRow` gives the visual the one row to draw or to click on; everything else of the entity goes with row 0.
+
 ### Sheets
 
 A `Sprite` shows a whole image, or a frame of a sheet. An `api.Sheet` is an entry in `data/sheets.toml`: the image, where the frames are in it, and the animations with their names.
 
 - **The key.** A `Sprite` has an `api.SheetRef`, because package `api` cannot import `script` and its `Ref`. Both have the method `RefersTo`, so `value.Shapes` finds both.
 - **Cutting.** `Sheet.Cut` is the only code that knows where a frame is, with the offset and the gap. `Sheet.Grid` says how many there are. `Sheet.Shown` chooses the frame for a `Sprite`, with its animation, direction and frame. All three need only the size of the image, so the editor can use them too.
-- **Looking up.** `game.useSheets` decodes the table into `game.sheets` whenever the data changes. `game.imageOf` and `game.playSprites` look a sheet up by its key every time. So nothing in a `Sprite` has to follow a change, and it keeps its animation and frame. `Shown` takes the first frame for one that is gone.
+- **Looking up.** `game.useSheets` decodes the table into `game.sheets` whenever the data changes. `game.imageOf` and `game.animate` look a sheet up by its key every time. So nothing in a `Sprite` has to follow a change, and it keeps its animation and frame. `Shown` takes the first frame for one that is gone.
 - **Playing.** `Sprite.Advance` counts the time that is left over in parts of a frame, so that another `Rate` does not make it jump.
 
 ### What is not there
@@ -228,13 +238,17 @@ Every ready-made part is built from things that scripts can use too. If a game c
 
 ## Tile maps
 
-- `scene.Tilemap` has the tiles as rows of numbers, and `engine/toml` writes one row per line. `SetTile` copies the row it changes, so what was read before stays as it was.
+- `scene.Tilemap` names a sheet, and has the tiles as rows of numbers: tile n is frame n−1, and 0 is empty. Image, filter, animations and groups all come from the sheet. `scene.Tilemap.Check` looks at the map alone, `game.fetchTilemap` at what is not there of the sheet. Without its sheet, a map has cells but no groups, so nothing is a wall; that gives a warning.
+- `api.Sheet.Moving` finds the frame that a tile shows. The time comes from `game.clock`, or `game.realClock` for what is `Realtime`, so all tiles are in step. Neither is saved.
+- A tile that is larger than its cell stands on the lower edge of it. `tilemapVisual.around` widens the cells to look at by as much as tiles reach over, for drawing and clicking.
+- `engine/toml` writes one row of tiles per line. `SetTile` copies the row it changes, so what was read before stays as it was.
 - `tilemapVisual` draws only the cells that can be seen. It has a `Contains` of its own, so a click goes through empty cells.
+- In the editor, the groups of a tile are changed where it is painted, but the edit is one to the data of the sheet, with the entity as the place that undo goes to.
 - `scriptMap` is the `api.Map` that scripts get. Its positions are relative to the entity with the map.
 - `engine/pathfind` is compiled in both modes. It turns the rules into a cost for each cell once, and then searches. 100 paths on a 40 × 23 map take 1.9 ms (`BenchmarkPaths100`).
 - A `PaintTiles` edit has only the cells it changes, so painting does not undo what scripts did elsewhere.
 
-All components but `Script` and `Tilemap` are in `engine/api`, because scripts read and change them as a whole, with `script.Get` and `script.Set`. A script gets a copy, and `scriptEntity.SetComponent` runs `game.fetch` and `game.check` on it before it counts, as an edit would. None of them may have a slice or a map, because the copy would share it; a test in `engine/scene` checks that. To add a component, define it in `engine/api`, register it in `engine/scene`, and list it in `engine/script/component.go` and the symbol table. `game.playSprites` moves its frames on with the speed that the entity's scripts have.
+All components but `Script` and `Tilemap` are in `engine/api`, because scripts read and change them as a whole, with `script.Get` and `script.Set`. A script gets a copy, and `scriptEntity.SetComponent` runs `game.fetch` and `game.check` on it before it counts, as an edit would. None of them may have a slice or a map, because the copy would share it; a test in `engine/scene` checks that. To add a component, define it in `engine/api`, register it in `engine/scene`, and list it in `engine/script/component.go` and the symbol table. `game.animate` moves its frames on with the speed that the entity's scripts have.
 
 ## Saved games
 

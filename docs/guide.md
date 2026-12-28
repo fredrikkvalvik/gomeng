@@ -324,6 +324,17 @@ ctx.SetText(fmt.Sprintf("Energy: %d of %d", changed.Energy, changed.Most))
 
 Every entity has a **layer**, a whole number. Higher layers are drawn on top of lower ones. Within a layer, the last in the list is on top. A layer is added to the one of the parent, so what is printed on a card comes along when the card is raised.
 
+### Further down is in front
+
+In a scene that is seen from above at a slant, a hero below a tree stands in front of it, and one above it is behind it. Give the entity that they are children of the component `DepthSort`. Everything that moves with it is then drawn by how far down the screen it is.
+
+- Often, that entity is the map with the ground. The ground itself is drawn first, below everything that stands on it.
+- What counts is the position of each child of that entity. What moves with a child, such as the sword of a hero, stays together with it.
+- A map among the children is sorted row by row. So a hero can walk between two rows of trees.
+- Layers still count first. Leave the layers of everything that is to be sorted at 0, and use a higher one for something that is always on top, such as a speech bubble.
+
+The position of a sprite is in its middle. If you have figures of different heights, sort them by their feet: set `origin = "bottom"` in their [sheet](#a-sheet-and-its-animations), and the lower edge of the image is at the position.
+
 ### The camera
 
 Without a camera, you see the scene from its top left corner. If an entity has a `Camera` component, the screen centres on that entity instead. Move it, and you look at another part of the scene. Set its `Zoom` to 2, and everything is twice as large.
@@ -1014,12 +1025,13 @@ In the editor, you hear the game only while it plays. **Pause** and **Stop** sil
 
 A map is a grid of small images, called **tiles**. In `cards`, the grass, the road and the river are one. The component is `Tilemap`:
 
-- **`Image`** is a sheet with all the tiles, side by side and in rows.
-- **`TileSize`** is how large one tile is, in pixels.
+- **`Sheet`** has the tiles. It is an entry in `data/sheets.toml`, as for [images that move](#a-sheet-and-its-animations), and each of its frames is a tile.
+- **`CellSize`** is how far it is from one cell of the grid to the next, in pixels.
 - **`Size`** is how many columns and rows the map has. If you make it smaller, the tiles outside are gone.
-- **`Groups`** are names for kinds of tiles. You choose them, and scripts give them a meaning.
 
 The entity is at the top left corner of its map.
+
+The number of a tile is that of its frame plus 1, because 0 is an empty cell. So frame 0 is tile 1.
 
 ### Painting
 
@@ -1028,7 +1040,38 @@ The entity is at the top left corner of its map.
 3. Paint in the scene: hold the mouse button and move. Everything until you let go is one step for undo.
 4. To see the rest of the map, scroll with two fingers or the mouse wheel. A grey frame then shows where the edge of the game's screen is. Cmd+0 goes back to it.
 
-The eraser empties cells, and you can see through those. The arrow next to it, or Escape, puts the brush away, so that a click selects again. While you have a tile, `Groups` shows the ones it is in. Type other names there, with commas between them, to change that.
+The eraser empties cells, and you can see through those. The arrow next to it, or Escape, puts the brush away, so that a click selects again.
+
+### Kinds of tiles
+
+A **group** is a name for tiles that have something in common, such as `wall` or `water`. You choose the names, and scripts give them a meaning. A tile can be in several groups.
+
+While you have a tile to paint with, `Groups` shows the ones it is in. Type other names there, with commas between them, to change that. Groups belong to the sheet, so the change counts for every map that uses it. In `data/sheets.toml`, they look like this:
+
+```toml
+groups = [
+  { name = "road", frames = [2, 3] },
+  { name = "water", frames = [6] },
+]
+```
+
+### Tiles that move
+
+If an animation of the sheet begins with the frame of a tile, the tile plays it. For moving water, draw its frames next to each other, and add this to the sheet:
+
+```toml
+animations = [
+  { name = "water", first = 32, frames = 4, rate = 3.0 },
+]
+```
+
+Every tile 33 then moves, and all of them in step. Among the tiles to choose from, a dot marks those that move. Animations with `once` do not play in a map.
+
+### Tiles that are taller than a cell
+
+A tile can be larger than a cell. It then stands on the lower edge of its cell, in the middle, and reaches over the cells above and beside it. That is how you make trees and pillars: give them a sheet of their own, with a larger `frameSize`, and a map of their own with the same `CellSize` as the ground.
+
+Only the cell that a tile stands in counts as its place. A tree is in the way at its trunk, and a figure can walk behind its crown. For the figure to be drawn behind it too, see [what is on top](#further-down-is-in-front).
 
 ### Reading and changing a map
 
@@ -1056,6 +1099,8 @@ cells, ok := tiles.Path(from, to, script.PathRules{
 ```
 
 It finds the cheapest way. A step costs 1, unless `Costs` says something else for the group of the tile. Here, grass costs three times as much as the road, so walkers take the road if that is not too far around. Nothing enters a group in `Walls`. `Blocked` has single cells to avoid, and `Diagonal` allows slanted steps.
+
+If there is another map on top, such as one with trees, add it with `Maps: []script.Map{trees}`. Both need cells of the same size, and the same corner. A step then costs the most that one of them says, and a wall in one of them is a wall.
 
 `tiles.Reach(from, 5, rules)` returns every cell that costs 5 or less to get to, for example to show where a figure can move.
 
@@ -1145,7 +1190,7 @@ func (w *Walker) Update(ctx script.Context, dt float64) {
 	}
 	tiles, _ := ground.Map()
 	walls := collision.Walls{
-		Map:   tiles,
+		Maps:  []script.Map{tiles},
 		Solid: []string{"wall", "water"},
 		Edges: collision.AllEdges,
 	}
@@ -1181,7 +1226,7 @@ func (w *Walker) wish(ctx script.Context, dt float64) (by script.Vec2) {
 4. Add a **Sprite**. Set its `Sheet` to `goblin`, and then its `Animation` to `walk`. That lets it move its legs, see [Images that move](#images-that-move). Add the script **Walker**, and save.
 5. Press **Play**, and walk with the arrow keys. Rocks and water stop you, and you slide along them. The goblins you touch are gone.
 
-`Solid` has the groups of [tiles](#maps) that nothing gets into. `Walls` can also have `Ledges`, which you can jump onto from below, and `Boxes`, for things that are not tiles.
+`Maps` are the maps that count: often one for the ground, and one for what stands on it. `Solid` has the groups of [tiles](#kinds-of-tiles) that nothing gets into. `Walls` can also have `Ledges`, which you can jump onto from below, and `Boxes`, for things that are not tiles.
 
 `Move` knows nothing of speed or gravity. In a platformer, your script adds gravity to the speed, and sets the speed to 0 when `Move` says that `Bottom` hit something. See `hero.go` in `examples/climb`.
 
@@ -1236,6 +1281,8 @@ The `key` is the name that you use for the sheet everywhere else. Add as many en
 - **`frameSize`** is how wide and how high a frame is, in pixels.
 - **`offset`** is where the first frame begins, for an image with a border, and **`gap`** is the space between two frames. Leave them out if there is none.
 - **`filter`** is `"crisp"` or `"smooth"`, and says [how the image is enlarged](#how-images-are-enlarged). Leave it out to use the choice of the game.
+- **`origin`** says which part of a frame is at the position of the entity: `"center"`, or `"bottom"` for the middle of the lower edge, where a figure has its feet. Without it, it is the center.
+- **`groups`** are names for frames, for sheets that are used as [the tiles of a map](#kinds-of-tiles).
 
 Frames are counted from 0, from left to right and then row by row. An animation has these fields, and you can leave out those that you do not need:
 
@@ -1732,6 +1779,7 @@ All of an update has to fit into 16 milliseconds. Interpreted scripts are severa
 |---|---|
 | `Sprite` | Shows an image, or [plays an animation](#images-that-move) |
 | `Tilemap` | Shows a grid of tiles |
+| `DepthSort` | Draws what moves with the entity by [how far down it is](#further-down-is-in-front) |
 | `Text` | Shows words |
 | `Script` | Runs your code |
 | `Area` | Makes the entity react to the mouse |
@@ -1761,7 +1809,7 @@ Shortcuts are written for a Mac. On other systems, use Ctrl where it says Cmd.
 - The list on the left shows the scene. An entity with a parent is listed under it.
 - The buttons above the list add, duplicate and delete. A right click on an entity offers the same, and **Add Child**, which makes a new entity with this one as its parent.
 - Drag an entity onto another to make that its parent, or between two others to move it there. It stays where it is on the screen.
-- Entities further down the list are drawn on top of those above, unless their `Layer` is lower.
+- Entities further down the list are drawn on top of those above, unless their `Layer` is lower or [a `DepthSort`](#further-down-is-in-front) decides.
 - Deleting, duplicating and moving an entity include its children.
 - Hidden entities are dimmed.
 - So are entities that are not in the scene you are editing. They are grouped by the scene they belong to, or under **Made by scripts**. You can look at their values, but not change them.
