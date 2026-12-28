@@ -50,6 +50,9 @@ rows = [
 ]
 
 [[entity.component]]
+type = "DepthSort"
+
+[[entity.component]]
 type = "Script"
 name = "Place"
 fields = { Entrance = "Start", Tune = "village" }

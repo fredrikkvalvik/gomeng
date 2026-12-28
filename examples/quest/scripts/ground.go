@@ -31,10 +31,3 @@ func solidThings(ctx script.Context) []script.Entity {
 	}
 	return found
 }
-
-// stand puts a figure somewhere. What is further down is in front, so the place
-// from the top is also the layer. Windows have layers above 1000.
-func stand(figure script.Entity, at script.Vec2) {
-	figure.SetPosition(at)
-	figure.SetLayer(int(at.Y * 16))
-}

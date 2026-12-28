@@ -42,7 +42,6 @@ func (f *Foe) Handlers() []script.Handler {
 
 func (f *Foe) Start(ctx script.Context) {
 	f.state.Home = ctx.Position()
-	stand(ctx, ctx.Position())
 	ctx.Announce(StoryAsked{From: ctx.ID()})
 }
 
@@ -104,7 +103,7 @@ func (f *Foe) stroll(ctx script.Context, tiles script.Map, dt float64) {
 // move goes as far as the ground allows.
 func (f *Foe) move(ctx script.Context, tiles script.Map, by script.Vec2) collision.Hit {
 	hit := collision.Move(ground(tiles), feet, ctx.Position(), by)
-	stand(ctx, hit.Position)
+	ctx.SetPosition(hit.Position)
 	return hit
 }
 

@@ -14,8 +14,6 @@ func (p *Person) ScriptName() string { return "Person" }
 
 func (p *Person) Handlers() []script.Handler { return []script.Handler{script.On(p.Talk)} }
 
-func (p *Person) Start(ctx script.Context) { stand(ctx, ctx.Position()) }
-
 func (p *Person) Update(ctx script.Context, dt float64) {}
 
 func (p *Person) Talk(ctx script.Context, used Used) { ctx.Announce(TalkAsked{Who: p.Name}) }

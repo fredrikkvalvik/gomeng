@@ -37,10 +37,7 @@ func (h *Hero) ScriptName() string { return "Hero" }
 
 func (h *Hero) Handlers() []script.Handler { return []script.Handler{script.On(h.Act)} }
 
-func (h *Hero) Start(ctx script.Context) {
-	stand(ctx, ctx.Position())
-	look(ctx)
-}
+func (h *Hero) Start(ctx script.Context) { look(ctx) }
 
 func (h *Hero) Update(ctx script.Context, dt float64) {
 	solid := solidThings(ctx)
@@ -86,7 +83,7 @@ func (h *Hero) walk(ctx script.Context, solid []script.Entity, move script.Vec2)
 	for _, other := range solid {
 		walls.Boxes = append(walls.Boxes, thing.At(other.Position()))
 	}
-	stand(ctx, collision.Move(walls, feet, ctx.Position(), move).Position)
+	ctx.SetPosition(collision.Move(walls, feet, ctx.Position(), move).Position)
 }
 
 func (h *Hero) animate(ctx script.Context, way script.Vec2) {

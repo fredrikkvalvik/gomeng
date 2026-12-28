@@ -26,7 +26,6 @@ func (c *Chest) Handlers() []script.Handler {
 }
 
 func (c *Chest) Start(ctx script.Context) {
-	stand(ctx, ctx.Position())
 	ctx.Announce(StoryAsked{From: ctx.ID()})
 }
 
