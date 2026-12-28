@@ -36,6 +36,8 @@ func TestGizmoTags(t *testing.T) {
 		"script.Range": "radius", "script.Feet": "point", "script.Wrong": "",
 	}, got)
 	assert.ElementsMatch(t, []string{
+		"tagged.Range: the gizmo radius of data is only seen in a preview, see RegisterPreview",
+		"tagged.Reach: the gizmo box of data is only seen in a preview, see RegisterPreview",
 		"tagged.Wrong: the gizmo radius is for a float64",
 		`tagged.Typo: there is no gizmo "radios"`,
 		"Tagged.Wrong: the gizmo radius is for a float64",

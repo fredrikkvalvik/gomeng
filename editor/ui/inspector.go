@@ -122,6 +122,7 @@ type field struct {
 	kind     rowKind
 	change   func(api.Value) error // gives it a value, or shows why that is not possible
 	optional bool                  // it can have no value, as in data
+	gizmo    string                // guarded by the model's mu: the ID of its gizmo in the preview, or empty
 	inputs   []*input
 	on       *fluidui.Property[bool]
 	chosen   *fluidui.Property[string]

@@ -24,7 +24,7 @@ import (
 )
 
 // Version changes whenever the messages do. Both sides must have the same one.
-const Version = 18
+const Version = 19
 
 // AddressEnv is the environment variable that tells a game where its editor
 // listens. A game without it runs on its own.
@@ -110,8 +110,10 @@ type (
 	// shown. It answers ShowEntry, and comes again whenever that has changed.
 	EntryPicture struct {
 		Table, Key string
-		Problem    string  // why there is no Picture, or nothing
-		Picture    Picture // Screen is the size of the part of the screen that it shows
+		Problem    string // why there is no Picture, or nothing
+		// Picture shows a part of the screen: Screen is its size and Pan its corner.
+		// Selected is the entity that the script of the preview is on.
+		Picture Picture
 	}
 
 	// Picked answers Pick.
@@ -168,6 +170,9 @@ type (
 	ShowEntry struct {
 		Table, Key string
 		Space      image.Point
+		// Around has to be in the picture as well. It is relative to the entity of the
+		// preview, counted like positions. Without a size, it changes nothing.
+		Around scene.Rect
 	}
 
 	// Pick asks what is at a point on the game's screen.

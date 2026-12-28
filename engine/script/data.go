@@ -138,6 +138,13 @@ func (h *Host) Types() (types api.Types, err error) {
 		if err != nil {
 			return types, fmt.Errorf("type of data %s: %w", t.name, err)
 		}
+		if previews[t.typ] == nil {
+			for _, f := range shapes.Structs[shape.Struct].Fields {
+				if f.Gizmo != "" {
+					shapes.Problems = append(shapes.Problems, fmt.Sprintf("%s.%s: the gizmo %s of data is only seen in a preview, see RegisterPreview", t.typ.Name(), f.Name, f.Gizmo))
+				}
+			}
+		}
 		fresh, err := t.fresh()
 		if err != nil {
 			return types, fmt.Errorf("type of data %s: %w", t.name, err)

@@ -9,6 +9,7 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/fluidui"
 
 	"github.com/fredrikkvalvik/gomeng/editor/session"
+	"github.com/fredrikkvalvik/gomeng/engine/scene"
 	"github.com/fredrikkvalvik/gomeng/protocol"
 )
 
@@ -37,7 +38,7 @@ func TestPreviewFollowsTheSelection(t *testing.T) {
 	assert.False(t, s.shown(previewPaneID))
 
 	s.m.openTable("towers")
-	assert.Equal(t, shownEntry{session.Place{Table: "towers", Key: "archer"}, p.space}, asked())
+	assert.Equal(t, shownEntry{session.Place{Table: "towers", Key: "archer"}, p.space, scene.Rect{}}, asked())
 	assert.True(t, s.shown(previewPaneID))
 	assert.Equal(t, "Loading the preview…", message())
 	p.takeEntry(picture("wall", ""))
@@ -54,6 +55,7 @@ func TestPreviewFollowsTheSelection(t *testing.T) {
 
 	before := len(s.r.entries)
 	p.pointer(fluidui.SurfacePointer{Phase: "down"})
+	p.pointer(fluidui.SurfacePointer{Phase: "up"})
 	assert.Len(t, s.r.entries, before+1, "a click starts it over")
 	assert.Equal(t, "wall", asked().at.Key)
 

@@ -6,7 +6,9 @@ import (
 	"math"
 	"slices"
 
+	"github.com/fredrikkvalvik/gomeng/editor/session"
 	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/data"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 	"github.com/fredrikkvalvik/gomeng/engine/value"
 	"github.com/fredrikkvalvik/gomeng/protocol"
@@ -41,6 +43,7 @@ type gizmo struct {
 	field string // its name, for the user
 	kind  string
 	value api.Value
+	unset bool // the value is what the field starts with
 	// preview shows another value while the user drags, or is nil if only the end counts.
 	preview func(api.Value)
 	// change gives it another value, as one step for undo. It is nil if it cannot change.
@@ -130,6 +133,60 @@ func (m *model) gizmos(at *protocol.Placement) (all []gizmo) {
 		}
 	}
 	return all
+}
+
+// entryGizmos returns those of an entry of data. Its fields and those of its blocks can
+// have one, as far as the form can change them.
+func (m *model) entryGizmos(t session.Table, key string) (all []gizmo) {
+	at := entryIndex(t, key)
+	if at < 0 {
+		return nil
+	}
+	owner := session.Place{Table: t.Name, Key: key}
+	add := func(place string, known api.FieldShape, v, start api.Value, change func(api.Value) error) {
+		g := gizmo{id: place + "/" + known.Name, field: known.Name, kind: known.Gizmo, value: orStart(v, start), unset: v.Kind == 0}
+		if g.kind == "" || g.value.Kind == 0 {
+			return
+		}
+		if t.ReadOnly == "" {
+			g.change = func(v api.Value) { _ = change(v) } // it shows the error
+		}
+		all = append(all, g)
+	}
+	place := placeOfEntry(owner)
+	for _, known := range t.Fields {
+		v, start := valueIn(t.Entries[at].Fields, known.Name), valueIn(t.Fresh, known.Name)
+		shape, ok := blockShape(known.Shape)
+		if !ok {
+			add(place, known, v, start, func(v api.Value) error { return m.setEntryField(owner, known.Name, v) })
+			continue
+		}
+		of := blockField{owner: owner, name: known.Name, list: known.Shape.Kind == api.KindList}
+		for i, b := range blocksOf(orStart(v, start)) {
+			kind, ok := data.BlockKind(*t.Types, shape, b)
+			if !ok {
+				continue
+			}
+			for _, inner := range t.Types.Structs[kind.Struct].Fields {
+				add(placeOfBlock(place+"/"+known.Name, i, b), inner, valueIn(b.Fields, inner.Name), valueIn(kind.Fresh, inner.Name),
+					func(v api.Value) error { return m.setBlockField(of, i, kind.Name, inner.Name, v) })
+			}
+		}
+	}
+	return all
+}
+
+// reach is how far the gizmo of a setting goes from its entity.
+func (g gizmo) reach() scene.Rect {
+	far := vectorOf(g.value)
+	switch g.kind {
+	case api.GizmoRadius:
+		far = api.Vec2{X: g.value.Float, Y: g.value.Float}
+	case api.GizmoPoint:
+		return scene.Rect{Min: api.Vec2{X: min(0, far.X), Y: min(0, far.Y)}, Max: api.Vec2{X: max(0, far.X), Y: max(0, far.Y)}}
+	}
+	far = api.Vec2{X: math.Abs(far.X), Y: math.Abs(far.Y)}
+	return scene.Rect{Min: api.Vec2{X: -far.X, Y: -far.Y}, Max: far}
 }
 
 // vectorOf reads a value that is a Vec2.

@@ -33,6 +33,7 @@ type rowSpec struct {
 	value    api.Value
 	optional bool // the value can be missing, and then start counts
 	start    api.Value
+	gizmo    bool                  // it has one in the preview, with the key as its ID
 	change   func(api.Value) error // see field
 }
 
@@ -47,6 +48,10 @@ func (f *form) add(spec rowSpec) {
 	if behind == nil {
 		behind = newField(f.m, spec.name, r.kind, spec.optional, spec.change)
 		f.m.fields[r.key] = behind
+	}
+	behind.gizmo = "" // new scripts can change it
+	if spec.gizmo {
+		behind.gizmo = spec.key
 	}
 	behind.show(spec.value, spec.start)
 	if !f.folded {
@@ -70,7 +75,8 @@ func (m *model) showEntry(t session.Table) []row {
 		return nil
 	}
 	f := &form{m: m, readOnly: t.ReadOnly != ""}
-	place, owner := "data/"+t.Name+"/"+key, session.Place{Table: t.Name, Key: key}
+	owner := session.Place{Table: t.Name, Key: key}
+	place := placeOfEntry(owner)
 	f.add(rowSpec{key: place, name: "Key", kind: stringRow, value: api.Value{Kind: api.KindString, String: key}, change: func(v api.Value) error {
 		return m.renameEntry(t.Name, key, v.String)
 	}})
@@ -89,14 +95,19 @@ func (m *model) showEntry(t session.Table) []row {
 			table: known.Shape.RefersTo, owner: owner,
 			key: place + "/" + known.Name, name: known.Name, kind: kindOfShape(known.Shape),
 			options: m.optionsFor(known.Shape, value, start),
-			value:   value, start: start, optional: true,
-			change: func(v api.Value) error {
-				return m.editData(data.SetField{Table: t.Name, Key: key, Field: known.Name, Value: v})
-			},
+			value:   value, start: start, optional: true, gizmo: known.Gizmo != "",
+			change: func(v api.Value) error { return m.setEntryField(owner, known.Name, v) },
 		})
 	}
 	m.showUses(f, place)
 	return f.rows
+}
+
+// placeOfEntry is what the keys of an entry's rows begin with.
+func placeOfEntry(at session.Place) string { return "data/" + at.Table + "/" + at.Key }
+
+func (m *model) setEntryField(at session.Place, field string, v api.Value) error {
+	return m.editData(data.SetField{Table: at.Table, Key: at.Key, Field: field, Value: v})
 }
 
 // addRefs adds a list of references to entries.

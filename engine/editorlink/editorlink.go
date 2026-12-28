@@ -60,6 +60,7 @@ type Picture struct {
 type Entry struct {
 	Table, Key string
 	Space      image.Point // in pixels, that the picture should just fit in
+	Around     scene.Rect  // has to be in the picture as well; see protocol.ShowEntry
 	Version    int         // another one whenever it must start over
 }
 
@@ -68,6 +69,9 @@ type EntryPicture struct {
 	Entry   Entry
 	Problem string // why there is no Picture, if there is none
 	Picture Picture
+	Entity  *scene.Entity // that the script of the preview is on, or nil if it is gone
+	// View and Look are those of Entity; see Game.
+	View, Look scene.Matrix
 }
 
 // Other is a running entity that the editor does not know.

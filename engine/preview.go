@@ -26,6 +26,12 @@ const (
 	// previewRest is how many updates a preview goes on when there is nothing left to
 	// see, before it starts over.
 	previewRest = 60
+	// previewMost is how many times as wide and high as the screen a preview can be. It
+	// keeps a mistake in the data from asking for a huge picture.
+	previewMost = 4
+	// previewRim is the part of the picture's width and height that is left free on each
+	// side of what the editor wants to see.
+	previewRim = 1. / 16
 )
 
 // previewer shows an entry of data by itself, for the editor. It runs a second, small
@@ -41,8 +47,10 @@ type previewer struct {
 
 	problem string     // why there is no picture
 	told    bool       // the editor knows the problem
-	part    scene.Rect // what the picture shows of the screen; it stays until the preview starts over
-	framed  bool       // there is a part
+	middle  string     // the ID of the entity that the script of the preview is on
+	near    scene.Rect // the part of the screen that has everything to see; it stays until the preview starts over
+	framed  bool       // there is such a part
+	part    scene.Rect // what the picture shows: near, and what the editor wants to see
 	empty   int        // for how many updates there was nothing to see
 	moved   bool       // it may look different from the last picture
 
@@ -51,6 +59,7 @@ type previewer struct {
 	pixels  []byte        // of the target
 	sent    []byte        // the pixels of the last picture; empty if the editor has none of this entry
 	sentFor image.Point   // the size of that picture
+	sentAt  [3]any        // where it showed things
 }
 
 type copyResult struct {
@@ -71,8 +80,10 @@ func (p *previewer) update(real *game) {
 		return
 	}
 	if same := *entry; !copied && p.game != nil {
-		if same.Space = p.entry.Space; same == p.entry {
-			p.entry = *entry
+		if same.Space, same.Around = p.entry.Space, p.entry.Around; same == p.entry {
+			if p.entry = *entry; p.framed {
+				p.frame()
+			}
 			p.step(real)
 			return
 		}
@@ -169,8 +180,9 @@ func (p *previewer) document() scene.Document {
 	text := func(name, s string) api.Field {
 		return api.Field{Name: name, Value: api.Value{Kind: api.KindString, String: s}}
 	}
+	p.middle = scene.NewID()
 	return scene.Document{Format: scene.Format, Entities: []scene.EntityData{{
-		ID: scene.NewID(), Name: "Preview", Transform: scene.NewTransform(),
+		ID: p.middle, Name: "Preview", Transform: scene.NewTransform(),
 		Components: []scene.ComponentData{{Type: "Script", Fields: []api.Field{
 			text("Name", api.PreviewScript),
 			{Name: "Fields", Value: api.Value{Kind: api.KindStruct, Fields: []api.Field{text("Table", p.entry.Table), text("Key", p.entry.Key)}}},
@@ -201,10 +213,11 @@ func (p *previewer) look(real *game) {
 		return
 	}
 	seen := p.game.visible()
-	left := slices.ContainsFunc(seen, func(area scene.Rect) bool { return !p.framed || overlap(area, p.part) })
+	left := slices.ContainsFunc(seen, func(area scene.Rect) bool { return !p.framed || overlap(area, p.near) })
 	switch {
 	case left && !p.framed:
-		p.part, p.framed = p.game.around(union(seen)), true
+		p.near, p.framed = p.game.around(union(seen)), true
+		p.frame()
 	case left:
 		p.empty = 0
 	case p.empty < previewRest:
@@ -214,6 +227,36 @@ func (p *previewer) look(real *game) {
 	default:
 		p.problem = "There is nothing to see."
 	}
+}
+
+// entity returns the one that the script of the preview is on, or nil if it is gone.
+func (p *previewer) entity() *scene.Entity {
+	if p.game == nil || p.game.current == nil {
+		return nil
+	}
+	return p.game.current.scene.Entity(p.middle)
+}
+
+// frame decides what the picture shows. There must be a near part.
+func (p *previewer) frame() {
+	p.part, p.moved = p.near, true
+	e, around := p.entity(), p.entry.Around
+	if e == nil || around.Min == around.Max {
+		return
+	}
+	at := e.Transform.Position
+	around.Min, around.Max = api.Vec2{X: at.X + around.Min.X, Y: at.Y + around.Min.Y}, api.Vec2{X: at.X + around.Max.X, Y: at.Y + around.Max.Y}
+	view := p.game.View(e)
+	all := union([]scene.Rect{p.near, view.Around(around)})
+	middle := view.Apply(at)
+	// The side that is too far away is cut off, and the entity stays in the picture.
+	cut := func(from, to, at float64, screen int) (float64, float64) {
+		rim, most := previewRim*(to-from), previewMost*float64(screen)
+		from, to = max(from-rim, at-most/2), min(to+rim, at+most/2)
+		return math.Floor(from), math.Ceil(to)
+	}
+	p.part.Min.X, p.part.Max.X = cut(all.Min.X, all.Max.X, middle.X, p.game.config.Width)
+	p.part.Min.Y, p.part.Max.Y = cut(all.Min.Y, all.Max.Y, middle.Y, p.game.config.Height)
 }
 
 // visible returns the area on the game's screen of everything there is to see, in pixels.
@@ -286,13 +329,18 @@ func (p *previewer) draw(real *game) {
 		p.pixels = make([]byte, n)
 	}
 	p.target.ReadPixels(p.pixels)
-	if size == p.sentFor && bytes.Equal(p.pixels, p.sent) {
+	message := editorlink.EntryPicture{Entry: p.entry, Entity: p.entity()}
+	if message.Entity != nil {
+		message.View, message.Look = p.game.View(message.Entity), p.game.Look(message.Entity)
+	}
+	at := [3]any{p.part.Min, message.View, message.Look}
+	if size == p.sentFor && at == p.sentAt && bytes.Equal(p.pixels, p.sent) {
 		p.moved = false
 		return
 	}
-	picture := editorlink.Picture{Size: size, Screen: part, Whole: real.config.WholeSteps, Read: func(pixels []byte) { copy(pixels, p.pixels) }}
-	if real.editor.SendEntry(editorlink.EntryPicture{Entry: p.entry, Picture: picture}) {
-		p.sent, p.sentFor, p.moved = append(p.sent[:0], p.pixels...), size, false
+	message.Picture = editorlink.Picture{Size: size, Screen: part, Pan: p.part.Min, Whole: real.config.WholeSteps, Read: func(pixels []byte) { copy(pixels, p.pixels) }}
+	if real.editor.SendEntry(message) {
+		p.sent, p.sentFor, p.sentAt, p.moved = append(p.sent[:0], p.pixels...), size, at, false
 	}
 }
 

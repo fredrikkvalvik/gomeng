@@ -73,7 +73,7 @@ func (f *form) addBlocks(place string, t session.Table, known api.FieldShape, v,
 	}
 	f.rows = append(f.rows, top)
 	for i, b := range blocks {
-		key := place + "/" + strconv.Itoa(i) + "/" + value.KindOf(b)
+		key := placeOfBlock(place, i, b)
 		f.rows = append(f.rows, row{
 			kind: blockRow, key: key + "/block", label: blockName(b), blocks: of, at: i, lines: len(blocks), inside: true,
 			readOnly: f.readOnly || v.Kind == 0 && !of.list, // that one is not in the file
@@ -94,17 +94,26 @@ func (f *form) addBlock(place string, t session.Table, of blockField, at int, sh
 		f.add(rowSpec{
 			key: place + "/" + known.Name, name: known.Name, kind: kindOfShape(known.Shape), inside: true,
 			table: known.Shape.RefersTo, options: f.m.optionsFor(known.Shape, v, start),
-			value: v, start: start, optional: true,
-			change: func(v api.Value) error {
-				return f.m.editBlocks(of, func(blocks []api.Value) []api.Value {
-					if at < len(blocks) && value.KindOf(blocks[at]) == kind.Name {
-						blocks[at].Fields = withField(blocks[at].Fields, known.Name, v)
-					}
-					return blocks
-				})
-			},
+			value: v, start: start, optional: true, gizmo: known.Gizmo != "",
+			change: func(v api.Value) error { return f.m.setBlockField(of, at, kind.Name, known.Name, v) },
 		})
 	}
+}
+
+// placeOfBlock is what the keys of a block's rows begin with. field is that of the
+// field it is in.
+func placeOfBlock(field string, at int, block api.Value) string {
+	return field + "/" + strconv.Itoa(at) + "/" + value.KindOf(block)
+}
+
+// setBlockField changes a field of a block, if that is still of the same kind.
+func (m *model) setBlockField(of blockField, at int, kind, field string, v api.Value) error {
+	return m.editBlocks(of, func(blocks []api.Value) []api.Value {
+		if at < len(blocks) && value.KindOf(blocks[at]) == kind {
+			blocks[at].Fields = withField(blocks[at].Fields, field, v)
+		}
+		return blocks
+	})
 }
 
 // withField returns fields with another value for one of them, or without it if the

@@ -4,6 +4,7 @@ import (
 	"image"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/scene"
 	"github.com/fredrikkvalvik/gomeng/protocol"
 )
 
@@ -19,11 +20,12 @@ func (s *Session) ShowPictures(space image.Point, pan api.Vec2) {
 
 // ShowEntry asks for pictures of an entry of data by itself that just fit in a space,
 // in pixels. They come whenever it looks different, until the space is empty. Asking
-// again for the same starts it over.
-func (s *Session) ShowEntry(at Place, space image.Point) {
+// again for the same starts it over. What is around the entry is in them too; see
+// protocol.ShowEntry.
+func (s *Session) ShowEntry(at Place, space image.Point, around scene.Rect) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	s.showEntry = protocol.ShowEntry{Table: at.Table, Key: at.Key, Space: space}
+	s.showEntry = protocol.ShowEntry{Table: at.Table, Key: at.Key, Space: space, Around: around}
 	s.send(s.showEntry)
 }
 

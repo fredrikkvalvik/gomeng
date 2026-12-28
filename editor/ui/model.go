@@ -24,7 +24,7 @@ type controls interface {
 	Select(id string)
 	SetPlaying(playing bool)
 	ShowPictures(space image.Point, pan api.Vec2)
-	ShowEntry(at session.Place, space image.Point)
+	ShowEntry(at session.Place, space image.Point, around scene.Rect)
 	Pick(at api.Vec2, picked func(*protocol.Placement))
 	Preview(edit scene.Edit)
 	Edit(edit scene.Edit) error

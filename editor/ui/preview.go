@@ -2,10 +2,13 @@ package ui
 
 import (
 	"image"
+	"slices"
 
 	"github.com/wailsapp/wails/v3/pkg/fluidui"
 
 	"github.com/fredrikkvalvik/gomeng/editor/session"
+	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/scene"
 	"github.com/fredrikkvalvik/gomeng/protocol"
 )
 
@@ -19,17 +22,32 @@ const (
 // form. The game draws it. The fields of its own belong to the UI thread, apart from
 // what the mutex of pictures guards.
 type previewPanel struct {
-	pictures
+	gripped
 
 	wanted  session.Place // guarded: the entry that pictures are taken of, or none
+	taken   session.Place // guarded: the entry in the newest picture
 	problem string        // guarded: why there is no picture
 
-	space    image.Point // of the surface when it was last painted
-	askedFor image.Point // the space that the session was asked to fill
-	asked    *controls   // who was asked
+	space       image.Point // of the surface when it was last painted
+	askedFor    image.Point // the space that the session was asked to fill
+	askedAround scene.Rect  // what it was asked to show around the entry
+	asked       *controls   // who was asked
+
+	size    fluidui.Rect // of the surface
+	wide    bool         // it shows all gizmos until the pointer leaves
+	pressed bool         // the button is down, and not on a grip
 }
 
-func newPreviewPanel(m *model) *previewPanel { return &previewPanel{pictures: pictures{m: m}} }
+func newPreviewPanel(m *model) *previewPanel {
+	p := &previewPanel{gripped: gripped{pictures: pictures{m: m}}}
+	p.gizmos = func(at *protocol.Placement) []gizmo { // with mu held
+		if at == nil || p.taken != p.wanted || !m.running.Get() {
+			return nil
+		}
+		return m.entryGizmos(m.opened.Get(), p.wanted.Key)
+	}
+	return p
+}
 
 // previewed returns the place of an entry that the game can show by itself, or none.
 func previewed(t session.Table, key string) session.Place {
@@ -40,35 +58,82 @@ func previewed(t session.Table, key string) session.Place {
 }
 
 func (p *previewPanel) element() fluidui.Element {
+	edge, free := fluidui.Px(space), fluidui.Length{}
 	return fluidui.FlexColumn(
 		fluidui.NewEmbeddedSurface(fluidui.EmbeddedSurfaceProps{
-			Update: p.changed, Paint: p.paint, Pointer: p.pointer, Removed: p.close,
+			Update: p.changed, Paint: p.paint, Pointer: p.pointer, Key: p.key, Removed: p.close,
 		}).ID(previewID).AccessibleName("Preview").Grow(1).Width(fluidui.Percent(100)),
 		line(),
+		iconButton(previewID+"/gizmos", "maximize", "Show all gizmos", p.toggle).Absolute(edge, edge, free, free).
+			BindVisible(fluidui.Computed2(p.m.opened, p.m.entry, func(t session.Table, key string) bool {
+				return slices.ContainsFunc(p.m.entryGizmos(t, key), func(g gizmo) bool { return !g.unset })
+			})),
 	).ID(previewPaneID).Height(fluidui.Px(previewHeight)).Width(fluidui.Percent(100)).NoShrink().
 		BindVisible(fluidui.Computed(p.m.preview, func(at session.Place) bool { return at != session.Place{} }))
+}
+
+func (p *previewPanel) toggle() { p.wide, p.stale = !p.wide, true }
+
+// changed also notices that the view must change, which paint does.
+func (p *previewPanel) changed() bool {
+	return p.pictures.changed() || p.stale || p.around() != p.askedAround
+}
+
+// focused returns the ID of the gizmo whose field the user is in, or nothing.
+func (p *previewPanel) focused() string {
+	if p.m.active == nil {
+		return ""
+	}
+	p.m.mu.Lock()
+	defer p.m.mu.Unlock()
+	return p.m.active.gizmo
+}
+
+// around is what has to be in the picture besides the entry. It has no size while the
+// preview shows only that. It never changes during a drag.
+func (p *previewPanel) around() (all scene.Rect) {
+	if p.held != nil {
+		return p.askedAround
+	}
+	at, focused := p.m.preview.Get(), p.focused()
+	if at == (session.Place{}) || !p.wide && focused == "" {
+		return all
+	}
+	for _, g := range p.m.entryGizmos(p.m.opened.Get(), at.Key) {
+		if g.unset && g.id != focused {
+			continue
+		}
+		reach := g.reach()
+		all.Min = api.Vec2{X: min(all.Min.X, reach.Min.X), Y: min(all.Min.Y, reach.Min.Y)}
+		all.Max = api.Vec2{X: max(all.Max.X, reach.Max.X), Y: max(all.Max.Y, reach.Max.Y)}
+	}
+	return all
 }
 
 // follow asks for pictures of the selected entry, or for no more if there is none
 // to show.
 func (p *previewPanel) follow() {
-	at, space, current := p.m.preview.Get(), p.space, p.m.current.Load()
+	at, space, around, current := p.m.preview.Get(), p.space, p.around(), p.m.current.Load()
 	if at == (session.Place{}) {
 		space = image.Point{}
 	}
 	p.mu.Lock()
-	same := at == p.wanted && space == p.askedFor && current == p.asked
+	same := at == p.wanted && space == p.askedFor && around == p.askedAround && current == p.asked
 	if at.Table != p.wanted.Table || current != p.asked {
 		p.replace(nil) // within a table, the old picture stays for the moment that a new one takes
 	}
 	if at != p.wanted {
 		p.problem = ""
 	}
+	another := at != p.wanted
 	p.wanted = at
 	p.mu.Unlock()
+	if another {
+		p.held, p.hovered, p.pressed = nil, nil, false
+	}
 	if !same {
-		p.askedFor, p.asked = space, current
-		(*current).ShowEntry(at, space)
+		p.askedFor, p.askedAround, p.asked = space, around, current
+		(*current).ShowEntry(at, space, around)
 	}
 }
 
@@ -85,16 +150,18 @@ func (p *previewPanel) takeEntry(picture protocol.EntryPicture) {
 		p.replace(nil)
 		return
 	}
+	p.taken = p.wanted
 	p.replace(&picture.Picture)
 }
 
 func (p *previewPanel) paint(r *fluidui.Renderer, bounds fluidui.Rect) {
-	p.space = spaceFor(bounds, r.Scale())
+	p.space, p.size = spaceFor(bounds, r.Scale()), bounds
 	p.follow()
 	r.Fill(bounds, 0, r.Theme.Muted)
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	p.painted = p.count
+	p.painted, p.stale = p.count, false
+	p.shown = place(p.newest, bounds.W, bounds.H, r.Scale())
 	if p.newest == nil {
 		p.write(r, bounds, p.message())
 		return
@@ -103,8 +170,8 @@ func (p *previewPanel) paint(r *fluidui.Renderer, bounds fluidui.Rect) {
 	if !p.m.running.Get() {
 		opacity = 0.35
 	}
-	at := place(p.newest, bounds.W, bounds.H, r.Scale()).bounds
-	r.WithOpacity(opacity, func() { p.paintNewest(r, bounds, at) })
+	r.WithOpacity(opacity, func() { p.paintNewest(r, bounds, p.shown.bounds) })
+	r.Clip(bounds, 0, func() { p.paintGrips(r, bounds) })
 }
 
 // message says why there is no picture. It needs mu.
@@ -129,9 +196,52 @@ func (p *previewPanel) write(r *fluidui.Renderer, bounds fluidui.Rect, text stri
 	}
 }
 
-// pointer starts the preview over when it is clicked.
+// pointer drags the grips, and starts the preview over when it is clicked.
 func (p *previewPanel) pointer(event fluidui.SurfacePointer) {
-	if event.Phase == "down" && p.askedFor != (image.Point{}) {
-		p.m.session().ShowEntry(p.m.preview.Get(), p.askedFor)
+	if event.Phase == "leave" {
+		p.leave() // it has no coordinates
+		p.narrow()
+		return
 	}
+	if event.Phase == "cancel" {
+		p.pressed = false
+		p.putBack()
+		return
+	}
+	if p.focused() != "" {
+		p.wide = true // the field is about to lose the focus, but the user is not done
+	}
+	in, at := api.Vec2{X: event.X, Y: event.Y}, p.shown.toScreen(event.X, event.Y)
+	switch {
+	case event.Phase == "down":
+		p.pressed = p.shown.scale == 0 || !p.grab(in, at)
+	case p.held != nil:
+		p.pull(in, at)
+		if event.Phase == "up" {
+			if p.held != nil && !p.letGo() {
+				p.restart()
+			}
+			p.hover(in)
+		}
+	case event.Phase == "up" && p.pressed:
+		p.pressed = false
+		p.restart()
+	default:
+		p.hover(in)
+	}
+	if event.Phase == "up" && (in.X < 0 || in.Y < 0 || in.X > p.size.W || in.Y > p.size.H) {
+		p.narrow() // no leave comes after a drag that ends outside
+	}
+}
+
+func (p *previewPanel) narrow() { p.stale, p.wide = p.stale || p.wide, false }
+
+func (p *previewPanel) restart() {
+	if p.askedFor != (image.Point{}) {
+		p.m.session().ShowEntry(p.m.preview.Get(), p.askedFor, p.askedAround)
+	}
+}
+
+func (p *previewPanel) key(key fluidui.Key, _ fluidui.Modifiers) bool {
+	return key == fluidui.KeyEscape && p.putBack()
 }

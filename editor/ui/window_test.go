@@ -44,8 +44,9 @@ type recorder struct {
 }
 
 type shownEntry struct {
-	at    session.Place
-	space image.Point
+	at     session.Place
+	space  image.Point
+	around scene.Rect
 }
 
 func (r *recorder) call(parts ...string) { r.calls = append(r.calls, strings.Join(parts, " ")) }
@@ -103,8 +104,8 @@ func (r *recorder) Save(replace bool) error {
 }
 
 func (r *recorder) ShowPictures(space image.Point, pan api.Vec2) { r.space, r.pan = space, pan }
-func (r *recorder) ShowEntry(at session.Place, space image.Point) {
-	r.entries = append(r.entries, shownEntry{at, space})
+func (r *recorder) ShowEntry(at session.Place, space image.Point, around scene.Rect) {
+	r.entries = append(r.entries, shownEntry{at, space, around})
 }
 func (r *recorder) Preview(edit scene.Edit) { r.previews = append(r.previews, edit) }
 func (r *recorder) Pick(at api.Vec2, picked func(*protocol.Placement)) {

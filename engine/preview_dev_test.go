@@ -177,3 +177,30 @@ func TestPartOfAPreview(t *testing.T) {
 	assert.Equal(t, area(-15, -15, 30, 30), g.around(area(-4, -4, 8, 8)), "small things stay small")
 	assert.Equal(t, area(-160, -15, 320, 30), g.around(area(-500, -1, 1000, 2)), "it is no larger than the screen")
 }
+
+func TestPreviewShowsMoreAround(t *testing.T) {
+	skipIfShort(t)
+	g, v := previewed(t, "../examples/defense")
+	p := &g.previewer
+	v.ask("towers", "archer")
+	waitForPreview(t, g)
+	p.update(g)
+	running, near := p.game, p.part
+	reach := func(units float64) {
+		at := api.Vec2{X: units, Y: units}
+		v.entry.Around = scene.Rect{Min: api.Vec2{X: -at.X, Y: -at.Y}, Max: at}
+		p.update(g)
+	}
+	reach(2.5) // 40 pixels
+	middle := p.game.View(p.entity()).Apply(p.entity().Transform.Position)
+	assert.Less(t, p.part.Min.X, middle.X-40)
+	assert.Greater(t, p.part.Max.Y, middle.Y+40)
+	assert.Less(t, p.part.Max.X-p.part.Min.X, 100., "but not much more")
+	reach(1000)
+	assert.LessOrEqual(t, p.part.Max.X-p.part.Min.X, 4*320.+1)
+	assert.LessOrEqual(t, p.part.Max.Y-p.part.Min.Y, 4*180.+1)
+	assert.Less(t, p.part.Min.X, middle.X)
+	reach(0)
+	assert.Equal(t, near, p.part)
+	assert.Same(t, running, p.game, "it did not start over")
+}

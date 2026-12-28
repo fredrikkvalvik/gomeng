@@ -33,8 +33,8 @@ func TestPicturesArriveFromEveryGame(t *testing.T) {
 
 func TestEntriesAreShownByEveryGame(t *testing.T) {
 	s, p := running(t)
-	show := protocol.ShowEntry{Table: "towers", Key: "archer", Space: image.Pt(3, 4)}
-	s.ShowEntry(Place{Table: "towers", Key: "archer"}, show.Space)
+	show := protocol.ShowEntry{Table: "towers", Key: "archer", Space: image.Pt(3, 4), Around: scene.Rect{Max: api.Vec2{X: 1}}}
+	s.ShowEntry(Place{Table: "towers", Key: "archer"}, show.Space, show.Around)
 	assert.Equal(t, show, <-p.received)
 	shows := func(p *player, pixel byte) {
 		t.Helper()

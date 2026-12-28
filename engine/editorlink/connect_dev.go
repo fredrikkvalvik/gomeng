@@ -316,11 +316,11 @@ func (e *editor) showEntry(m protocol.ShowEntry) {
 	version := 0
 	if e.entry != nil {
 		version = e.entry.Version
-		if e.entry.Space == m.Space || e.entry.Table != m.Table || e.entry.Key != m.Key {
-			version++ // or else it is only the space that is different
+		if e.entry.Space == m.Space && e.entry.Around == m.Around || e.entry.Table != m.Table || e.entry.Key != m.Key {
+			version++ // or else it is only the view that is different
 		}
 	}
-	e.entry = &Entry{Table: m.Table, Key: m.Key, Space: m.Space, Version: version}
+	e.entry = &Entry{Table: m.Table, Key: m.Key, Space: m.Space, Around: m.Around, Version: version}
 }
 
 // restartEntry lets the entry start over because of new data.
@@ -340,7 +340,10 @@ func (e *editor) SendEntry(p EntryPicture) bool {
 	if len(e.buffers) == 0 {
 		return false
 	}
-	m.Picture = protocol.Picture{Size: p.Picture.Size, Screen: p.Picture.Screen, Whole: p.Picture.Whole, Pixels: e.read(p.Picture)}
+	m.Picture = protocol.Picture{Size: p.Picture.Size, Screen: p.Picture.Screen, Pan: p.Picture.Pan, Whole: p.Picture.Whole, Pixels: e.read(p.Picture)}
+	if p.Entity != nil {
+		m.Picture.Selected = protocol.PlacementOf(p.Entity, p.View, p.Look, nil)
+	}
 	e.pictures <- pictured{m, m.Picture.Pixels}
 	return true
 }

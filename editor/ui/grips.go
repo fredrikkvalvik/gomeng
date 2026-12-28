@@ -3,6 +3,7 @@ package ui
 import (
 	"image/color"
 	"math"
+	"slices"
 
 	"github.com/wailsapp/wails/v3/pkg/fluidui"
 
@@ -82,6 +83,10 @@ func (p *gripped) grab(in, at api.Vec2) bool {
 func (p *gripped) pull(in, at api.Vec2) {
 	d := p.held
 	p.hoveredAt, p.stale = in, true
+	if p.outdated() {
+		p.putBack()
+		return
+	}
 	if !d.moved && distance(at, d.from)*p.shown.scale < clickSlack {
 		return
 	}
@@ -108,12 +113,30 @@ func (p *gripped) pull(in, at api.Vec2) {
 	}
 }
 
+// outdated says if the value has changed in another way since the drag began. One that
+// previews changes all the time, so there it is always false.
+func (p *gripped) outdated() bool {
+	d := p.held
+	if d.preview != nil {
+		return false
+	}
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.newest == nil {
+		return true
+	}
+	return !slices.ContainsFunc(p.gizmos(p.newest.Selected), func(g gizmo) bool {
+		return g.id == d.id && format(g.value) == format(d.value)
+	})
+}
+
 // letGo makes one edit of the drag. It returns false if there was none: then it was a
 // click on what is below.
 func (p *gripped) letGo() bool {
 	d := p.held
+	outdated := p.outdated()
 	p.held = nil
-	if d.moved && format(d.now) != format(d.value) {
+	if d.moved && !outdated && format(d.now) != format(d.value) {
 		d.change(d.now)
 	}
 	return d.moved
@@ -154,7 +177,11 @@ func (p *gripped) paintGrips(r *fluidui.Renderer, panel fluidui.Rect) {
 			for _, v := range g.line {
 				line = append(line, at(v))
 			}
-			r.Stroke(line, width, ink)
+			if g.unset {
+				r.StrokeDashed(line, width, ink, []float64{4, 4}, 0)
+			} else {
+				r.Stroke(line, width, ink)
+			}
 			continue
 		}
 		if g.kind == api.GizmoBox && !g.is(active) {
