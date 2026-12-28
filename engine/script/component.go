@@ -26,6 +26,8 @@ type (
 	Facing = api.Facing
 	// Shape is a box, a ball, a cylinder or a plane in 3D.
 	Shape = api.Shape3D
+	// Model shows a glTF file.
+	Model = api.Model
 	// Light is the sun of the 3D world.
 	Light = api.Light
 	// Shading says if something takes light and throws a shadow.

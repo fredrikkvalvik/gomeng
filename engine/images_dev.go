@@ -4,5 +4,5 @@ package engine
 
 import "github.com/fredrikkvalvik/gomeng/engine/filewatch"
 
-// newImageFiles watches the images, so that a changed one can be loaded again.
-func newImageFiles() imageFiles { return filewatch.NewFiles() }
+// newChanges watches the images, so that a changed one can be loaded again.
+func newChanges() changes { return filewatch.NewFiles() }

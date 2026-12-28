@@ -133,7 +133,7 @@ func (g *game) prepare(w *world, e *scene.Entity) error {
 	return nil
 }
 
-// fetch loads the images that a component shows, and says what is not there. An edit
+// fetch loads the images and models that a component shows, and says what is not there. An edit
 // or a script that causes this is refused. A scene can have it, because sheets and
 // images change without it; the component then shows nothing there.
 func (g *game) fetch(c *scene.Component) error {
@@ -142,6 +142,8 @@ func (g *game) fetch(c *scene.Component) error {
 		return g.fetchSprite(data)
 	case *scene.Tilemap:
 		return g.fetchTilemap(data)
+	case *scene.Model:
+		return g.fetchModel(data)
 	case *scene.Panel:
 		return g.images.loadAll(g.source, data.Image)
 	case *scene.Button:
@@ -224,6 +226,27 @@ func (g *game) check(c *scene.Component) error {
 		if !(data.Zoom > 0) { // so that it is not NaN either
 			return errors.New("the zoom of a camera must be more than 0")
 		}
+	case *scene.Shape:
+		if data.Size.X < 0 || data.Size.Y < 0 || data.Size.Z < 0 {
+			return errors.New("the size of a shape cannot be less than 0")
+		}
+		return errors.Join(checkColors(data.Color), checkChoice("the form of a shape", data.Form))
+	case *scene.Facing:
+		return checkChoice("the turn of a facing", data.Turn)
+	case *scene.Light:
+		if data.Strength < 0 || data.Reach < 0 {
+			return errors.New("the strength and the reach of a light cannot be less than 0")
+		}
+		return checkColors(data.Color)
+	case *scene.Surroundings:
+		return checkColors(data.Sky, data.Light, data.Fog)
+	case *scene.Camera3D:
+		if data.Angle < 0 || data.Angle > widest {
+			return fmt.Errorf("the angle of a camera must be from 0 to %v", float64(widest))
+		}
+		if !(data.Far > 0) || data.Angle == 0 && !(data.Height > 0) {
+			return errors.New("a camera must see some way: its Far, and without an angle its Height, must be more than 0")
+		}
 	case *scene.Panel:
 		if data.Size.X < 0 || data.Size.Y < 0 {
 			return errors.New("the size of a panel cannot be less than 0")
@@ -266,6 +289,14 @@ func checkColors(colors ...string) error {
 		}
 	}
 	return nil
+}
+
+// checkChoice is oneOf for a type that knows its choices.
+func checkChoice[T interface {
+	~string
+	Choices() []string
+}](what string, value T) error {
+	return oneOf(what, string(value), value.Choices()...)
 }
 
 func oneOf(what, value string, choices ...string) error {

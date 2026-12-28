@@ -16,8 +16,8 @@ import (
 // is nil.
 type images map[string]*graphics.Image
 
-// imageFiles knows when the files of images change. In release builds they never do.
-type imageFiles interface {
+// changes knows when files of the game change. In release builds they never do.
+type changes interface {
 	// Changed returns those of the files that have changed since the last time. It
 	// never blocks.
 	Changed(paths iter.Seq[string]) []string
@@ -59,15 +59,35 @@ func (im images) read(files fs.FS, path string) error {
 	return nil
 }
 
-// reloadImages loads the images again whose files have changed.
+// shownFiles goes through the files of all images and models.
+func (g *game) shownFiles() iter.Seq[string] {
+	return func(yield func(string) bool) {
+		for _, files := range []iter.Seq[string]{maps.Keys(g.images), g.models.files()} {
+			for file := range files {
+				if !yield(file) {
+					return
+				}
+			}
+		}
+	}
+}
+
+// reloadImages loads the images and models again whose files have changed.
 func (g *game) reloadImages() {
-	changed := g.files.Changed(maps.Keys(g.images))
+	changed := g.files.Changed(g.shownFiles())
 	if len(changed) == 0 {
 		return
 	}
 	for _, path := range changed {
-		if err := g.images.read(g.source, path); err != nil {
-			g.logger().Warn("image not reloaded, keeping the old one", "error", err)
+		if _, ok := g.images[path]; ok {
+			if err := g.images.read(g.source, path); err != nil {
+				g.logger().Warn("image not reloaded, keeping the old one", "error", err)
+			}
+		}
+		for _, path := range g.models.from(path) {
+			if err := g.models.read(g.source, path); err != nil {
+				g.logger().Warn("model not reloaded, keeping the old one", "error", err)
+			}
 		}
 	}
 	g.lookAgain()

@@ -4,8 +4,8 @@ package engine
 
 import "iter"
 
-// newImageFiles returns files that never change, as those of a finished game.
-func newImageFiles() imageFiles { return fixedImages{} }
+// newChanges returns files that never change, as those of a finished game.
+func newChanges() changes { return fixedImages{} }
 
 type fixedImages struct{}
 

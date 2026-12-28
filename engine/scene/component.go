@@ -32,6 +32,7 @@ type (
 	Transform3D  = api.Transform3D
 	Facing       = api.Facing
 	Shape        = api.Shape3D
+	Model        = api.Model
 	Light        = api.Light
 	Shading      = api.Shading
 	Surroundings = api.Surroundings
@@ -91,6 +92,7 @@ func init() {
 	Register("Transform3D", Transform3D{Scale: api.Vec3{X: 1, Y: 1, Z: 1}})
 	Register("Facing", Facing{Turn: api.TurnUpright})
 	Register("Shape", Shape{Form: api.FormBox, Size: api.Vec3{X: 1, Y: 1, Z: 1}, Color: "#c8c8c8"})
+	Register("Model", Model{Rate: 1})
 	Register("Light", Light{Color: "#ffffff", Strength: 0.8, Shadows: true, Reach: 40})
 	Register("Shading", Shading{Lit: true, Shadow: true})
 	Register("Surroundings", Surroundings{Sky: "#8fb8de", Light: "#9aa2b4", Fog: "#8fb8de", FogStart: 20})

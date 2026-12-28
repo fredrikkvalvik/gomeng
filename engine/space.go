@@ -33,19 +33,14 @@ func (g *game) eye() (space.Camera, bool) {
 	return cameraOf(e, float64(screen.X)/float64(screen.Y)), true
 }
 
+// widest is the largest angle that a camera can see. At 180 degrees there is no picture.
+const widest = 170
+
 // cameraOf returns the camera of an entity with a Camera3D, for a picture that is this
 // much wider than high.
 func cameraOf(e *scene.Entity, ratio float64) space.Camera {
 	c := scene.ComponentsOf[scene.Camera3D](e)[0]
-	camera := space.Camera{Place: e.World3D(), Angle: min(max(c.Angle, 0), 170), Height: c.Height, Far: c.Far, Ratio: ratio}
-	// With these it would see nothing at all, and an editor has them while one types.
-	if camera.Height <= 0 {
-		camera.Height = 10
-	}
-	if camera.Far <= 1 {
-		camera.Far = 1
-	}
-	return camera
+	return space.Camera{Place: e.World3D(), Angle: c.Angle, Height: c.Height, Far: c.Far, Ratio: ratio}
 }
 
 // mostFiner is how many pixels a picture has at most to be drawn finer. In a larger one
@@ -144,7 +139,7 @@ func (g *game) addSolids(w *space.World, e *scene.Entity) {
 			tint := tintOf(e)
 			solid.Solid.Place = e.World3D().Mul(solid.Solid.Place)
 			solid.Solid.Tint = tint.Mul(solid.Solid.Tint)
-			solid.Solid.Lit = lit
+			solid.Solid.Lit = solid.Solid.Lit && lit
 			solid.Layer, solid.Shadow = e.Layer(), shadow
 			solid.Through = solid.Through || solid.Solid.Tint.A < 1
 			if solid.Solid.Tint.A > 0 {
@@ -170,8 +165,10 @@ func (g *game) solidsOf(e *scene.Entity, c *scene.Component) []space.Thing {
 		}
 		mesh := space.Shape(data.Form)
 		return []space.Thing{{Around: mesh.Box(), Solid: &graphics.Solid{
-			Mesh: mesh, Place: scene.Stretch(size), Tint: graphics.White.Times(color), Both: data.Form == api.FormPlane,
+			Mesh: mesh, Place: scene.Stretch(size), Tint: graphics.White.Times(color), Both: data.Form == api.FormPlane, Lit: true,
 		}}}
+	case *scene.Model:
+		return g.modelSolids(c, data)
 	}
 	return nil
 }

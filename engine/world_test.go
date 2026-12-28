@@ -34,6 +34,7 @@ func newSmall(t testing.TB, do string) *game {
 	require.NoError(t, err)
 	g.source, g.sounds.source, g.fonts.source = anywhere{}, anywhere{}, anywhere{} // also what a test makes
 	clear(g.warned)
+	clear(g.models)
 	require.NoError(t, g.Load(fromFile(t, "scenes/main.toml")))
 	require.NoError(t, g.Apply(scene.SetField{Entity: "first1", Component: 0, Field: "Do", Value: textValue(do)}))
 	return g

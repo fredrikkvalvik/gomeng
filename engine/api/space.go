@@ -171,3 +171,36 @@ func (r Ray) Meets(place, looks Vec3) (at Vec3, ok bool) {
 	}
 	return r.At(distance), true
 }
+
+// Model shows a 3D model from a glTF file, with its own origin at the entity.
+type Model struct {
+	File string // path of a .glb or .gltf file in the game's directory
+
+	// Animation is the one of the model that plays. Without one, it stands still. Play
+	// starts one from its beginning; setting it here keeps the Time.
+	Animation string
+	Time      float64 // how long the animation has played, in seconds
+	Rate      float64 // how fast it plays: 1 as it was made, 0 not at all
+	Once      bool    // it stops at the end, instead of beginning again
+}
+
+// Play starts an animation from its beginning, unless the model has it already. To start
+// the same one over, set Time to 0.
+func (m *Model) Play(animation string) {
+	if m.Animation != animation {
+		m.Animation, m.Time = animation, 0
+	}
+}
+
+// Advance plays dt seconds of the animation, which has this length.
+func (m *Model) Advance(length, dt float64) {
+	m.Time += dt * m.Rate
+	switch {
+	case !(length > 0):
+		m.Time = 0
+	case m.Once:
+		m.Time = min(max(m.Time, 0), length)
+	case m.Time < 0 || m.Time >= length:
+		m.Time -= length * math.Floor(m.Time/length)
+	}
+}

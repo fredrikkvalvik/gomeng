@@ -80,12 +80,23 @@ func (g *game) fetchSprite(s *scene.Sprite) error {
 	return sheet.Check(s, g.images[sheet.Image].Bounds().Size())
 }
 
-// animate lets sprites and tiles that are animated go on. The two times are as in step.
+// animate lets sprites, models and tiles that are animated go on. The two times are as in step.
 func (g *game) animate(gameTime, realTime float64) {
 	g.clock += gameTime
 	g.realClock += realTime
+	clear(g.poses) // they would keep models that are gone
 	for _, w := range g.worlds() {
 		for _, e := range w.scene.Entities() {
+			for _, m := range scene.ComponentsOf[scene.Model](e) {
+				if from := g.models[m.File]; from != nil && m.Animation != "" {
+					a, _ := from.Animation(m.Animation)
+					if e.IsRealtime() {
+						m.Advance(a.Length, realTime)
+					} else {
+						m.Advance(a.Length, gameTime)
+					}
+				}
+			}
 			for _, s := range scene.ComponentsOf[scene.Sprite](e) {
 				sheet := g.sheets[s.Sheet]
 				if sheet == nil || s.Animation == "" {

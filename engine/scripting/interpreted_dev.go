@@ -57,6 +57,7 @@ func init() {
 			"Turn":         reflect.TypeFor[api.Turn](),
 			"Shape3D":      reflect.TypeFor[api.Shape3D](),
 			"Form":         reflect.TypeFor[api.Form](),
+			"Model":        reflect.TypeFor[api.Model](),
 			"Light":        reflect.TypeFor[api.Light](),
 			"Shading":      reflect.TypeFor[api.Shading](),
 			"Surroundings": reflect.TypeFor[api.Surroundings](),

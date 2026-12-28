@@ -18,7 +18,7 @@ func TestAChangedImageIsNoticed(t *testing.T) {
 	paintFile(t, path, image.Pt(4, 4))
 	h := newPainter(t, part(t, "a", "", &scene.Sprite{Image: path}))
 	h.redraws()
-	h.g.files = newImageFiles()
+	h.g.files = newChanges()
 	paintFile(t, path, image.Pt(8, 6))
 	require.Eventually(t, func() bool {
 		h.g.reloadImages()

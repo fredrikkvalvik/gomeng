@@ -94,7 +94,9 @@ type game struct {
 	source    fs.FS // its files; paths in there have a /, on every system
 	scripts   *scripting.Manager
 	images    images
-	files     imageFiles
+	models    models
+	poses     map[*scene.Component]posed // of the models that were drawn last
+	files     changes
 	sheets    sheets
 	fonts     fonts
 	templates map[string]*scene.Template // by name, each loaded once
@@ -143,7 +145,7 @@ func newGame(cfg Config) (*game, error) {
 // newGameWith is newGame with scripts that are loaded already.
 func newGameWith(cfg Config, scripts *scripting.Manager, saves *saves) *game {
 	source := gameFiles()
-	g := &game{config: cfg, source: source, saves: saves, scripts: scripts, images: images{}, files: newImageFiles(), fonts: newFonts(source, cfg.SmallScreen), warned: map[string]bool{}, plain: plainFrames{}, sounds: newSounds(source), speed: 1, focus: newFocus(), templates: map[string]*scene.Template{}}
+	g := &game{config: cfg, source: source, saves: saves, scripts: scripts, images: images{}, models: models{}, poses: map[*scene.Component]posed{}, files: newChanges(), fonts: newFonts(source, cfg.SmallScreen), warned: map[string]bool{}, plain: plainFrames{}, sounds: newSounds(source), speed: 1, focus: newFocus(), templates: map[string]*scene.Template{}}
 	volume := saves.loadVolume()
 	g.sounds.setVolume(volume.Sounds, volume.Music)
 	scripts.WatchData(g.useSheets)
