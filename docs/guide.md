@@ -2,7 +2,7 @@
 
 Gomeng is a small engine for making 2D games in Go, with a visual editor. You write a game's behaviour as short Go scripts, place things in a scene, and watch the game change as you edit it.
 
-It is a hobby project at an early stage. Today it can show images, bring them to life with scripts, react to the mouse and keyboard, show menus and windows, play sound, find ways through a map, save, and change while it runs.
+It is a hobby project at an early stage. Today it can show images, bring them to life with scripts, react to the mouse and keyboard, show menus and windows, play sound, find ways through a map, show a scene at an angle, save, and change while it runs.
 
 This guide explains the ideas first, then walks you through adding something to a game, and ends with how it works inside. You need to know a little Go.
 
@@ -330,7 +330,7 @@ In a scene that is seen from above at a slant, a hero below a tree stands in fro
 
 - Often, that entity is the map with the ground. The ground itself is drawn first, below everything that stands on it.
 - What counts is the position of each child of that entity. What moves with a child, such as the sword of a hero, stays together with it.
-- A map among the children is sorted row by row. So a hero can walk between two rows of trees.
+- A map among the children is sorted row by row, or by its diagonals in an [isometric scene](#isometric-and-other-slanted-views). So a hero can walk between two rows of trees.
 - Layers still count first. Leave the layers of everything that is to be sorted at 0, and use a higher one for something that is always on top, such as a speech bubble.
 
 The position of a sprite is in its middle. If you have figures of different heights, sort them by their feet: set `origin = "bottom"` in their [sheet](#a-sheet-and-its-animations), and the lower edge of the image is at the position.
@@ -349,7 +349,7 @@ The package `camera`, in `packages/camera`, has the usual calculations. Like the
 |---|---|
 | `Follow(from, to, haste, dt)` | A place on the way to another: far away it goes fast, and close by slowly |
 | `Keep(at, view, area)` | The closest place from which nothing outside of the area can be seen |
-| `AreaOf(tiles)` | The area of a [map](#maps) |
+| `AreaOf(tiles)` | The area of a [map](#maps) that is seen straight from above |
 | `Snap(at, view)` | The closest place on a whole pixel of a [small screen](#a-small-screen), so that nothing trembles |
 
 In `cards`, `map.go` moves the camera when you drag the map, and keeps it on the map:
@@ -609,7 +609,7 @@ Now a goblin with a speed of 1.9 walks about two tiles per second, and the tile 
 
 Two things are in pixels:
 
-- **Sizes in components**, such as the `Size` of a text or the `TileSize` of a map. They belong to the images.
+- **Sizes in components**, such as the `Size` of a text or the `CellSize` of a map. They belong to the images.
 - **Positions on the screen**: those of entities with `Fixed`, or with an `Anchor` and no parent, and of everything below them.
 
 ### Try it: an old console
@@ -1152,6 +1152,105 @@ func (b *Builder) Build(ctx script.Context, clicked script.Clicked) {
 
 `RoadChanged` is a message of the example's own, which makes goblins ask for the way again.
 
+## Isometric and other slanted views
+
+In an isometric game, you look at the world from above at an angle: squares on the ground look like diamonds, and you see two sides of every wall. The example `looks` has such a scene. Run `mise run editor looks`, choose `isometric.toml` at the top of the list, and press **Play**. The button in the corner of the game goes to the flat scene and back.
+
+### Laying a scene on a slant
+
+Give the entity with the map of the ground the component `Projection`. Its two values say where things go on the picture:
+
+| Value | Isometric | What it means |
+|---|---|---|
+| `Right` | 1, 0.5 | A step to the right on the map goes right on the picture, and half as far down |
+| `Down` | -1, 0.5 | A step down on the map goes left on the picture, and half as far down |
+
+A new `Projection` has these values. Others give other angles, and each scene can have its own.
+
+- **Positions stay on a square grid.** They count along the rows and columns of the map, as in a flat scene. So speeds, distances, [ways](#finding-a-way) and [walls](#walls-and-collisions) work as always.
+- **Images are not slanted.** You draw them the way they should look.
+- **It counts for the children of the entity.** What is a child of a child is placed on the picture again: a health bar at 0, -20 below a hero is straight above their head.
+- **A map passes it on.** If the entity with the `Projection` has a child with a `Tilemap`, such as one with trees, the children of that are on the same grid. If a child is only there to hold others together, give it a `Projection` too.
+
+Make everything in the world a child of the ground, and give the ground a [`DepthSort`](#further-down-is-in-front) as well. Then figures walk behind walls and in front of them.
+
+### Drawing the tiles
+
+`CellSize` is still the size of a square on the map. With the values above, a cell of 16 by 16 is a diamond of 32 by 16 on the picture. A tile stands in the middle of the lower edge of the box around that diamond:
+
+- **Ground** is a diamond that fills the box. Draw it one pixel larger at the top, the left and the right, so 34 by 17. Otherwise thin gaps can show between the tiles.
+- **Walls and trees** are higher. The diamond at the bottom of the image is where they stand.
+- **Slabs** show their sides below their top, as those at the edge of the island do. Set `drawOffset` in their [sheet](#a-sheet-and-its-animations), so that the top is still where it should be: `[0.0, 8.0]` for sides of 8 pixels.
+
+A figure should have its feet at its position. Set `origin = "bottom"` in its sheet.
+
+### Scripts that know what the player sees
+
+Two things are about the screen and not about the map. A script has to translate between them.
+
+**Walking.** When the player holds the right arrow, the hero should go right on the screen. `Hero` in `looks` asks where a place beside it on the screen is on the map. It uses the camera, whose positions are those of the picture:
+
+```go
+seen, _ := ctx.Convert(ctx.Position(), ctx.ID(), eye.ID())
+there, ok := ctx.Convert(script.Vec2{X: seen.X + way.X, Y: seen.Y + way.Y}, eye.ID(), ctx.ID())
+```
+
+The way from `ctx.Position()` to `there` is the direction to walk in.
+
+**Following.** The camera is not a child of the ground, so it needs the position of the hero as the camera has it:
+
+```go
+at, ok := ctx.Convert(target.Position(), target.ID(), ctx.ID())
+```
+
+To keep the camera close to the map, use the corners that `Covers` returns for the ground. In a corner of the screen, you can still see past the edge of the map.
+
+Both also work in a flat scene, so both scenes of `looks` have the same scripts.
+
+### Try it: a mason
+
+A script on the ground itself is not on the grid, only its children are. `ctx.Inside` turns a position of the entity, such as that of a click, into one on its grid.
+
+1. Create `examples/looks/scripts/mason.go`:
+
+```go
+package scripts
+
+import "github.com/fredrikkvalvik/gomeng/engine/script"
+
+func init() {
+	script.Register(func() script.Script { return &Mason{Tile: 1} })
+}
+
+// Mason builds a wall in the cell that is clicked, or takes it away.
+type Mason struct{ Tile int }
+
+func (m *Mason) ScriptName() string { return "Mason" }
+
+func (m *Mason) Handlers() []script.Handler { return []script.Handler{script.On(m.Build)} }
+
+func (m *Mason) Update(ctx script.Context, dt float64) {}
+
+func (m *Mason) Build(ctx script.Context, clicked script.Clicked) {
+	at, ok := ctx.Inside(clicked.Position)
+	walls, there := tiles(ctx, "Trees")
+	if !ok || !there {
+		return
+	}
+	cell := walls.CellAt(at)
+	if walls.Tile(cell) == 0 {
+		walls.SetTile(cell, m.Tile)
+	} else {
+		walls.SetTile(cell, 0)
+	}
+}
+```
+
+`tiles` is a function of the example that finds a map by the name of its entity.
+
+2. In the editor, choose `isometric.toml` and select **Map**. Add an **Area**, which lets it react to the mouse, and the script **Mason**.
+3. Press **Play**, and click on the grass. A wall appears, and the hero cannot walk through it. Click on the lower part of the wall, and it is gone.
+
 ## Walls and collisions
 
 The package `collision` finds out what touches what, and stops things at walls. It is ordinary Go code in `packages/collision`, and scripts import it like any other package. A game that has no use for it leaves it out.
@@ -1291,6 +1390,7 @@ The `key` is the name that you use for the sheet everywhere else. Add as many en
 - **`offset`** is where the first frame begins, for an image with a border, and **`gap`** is the space between two frames. Leave them out if there is none.
 - **`filter`** is `"crisp"` or `"smooth"`, and says [how the image is enlarged](#how-images-are-enlarged). Leave it out to use the choice of the game.
 - **`origin`** says which part of a frame is at the position of the entity: `"center"`, or `"bottom"` for the middle of the lower edge, where a figure has its feet. Without it, it is the center.
+- **`drawOffset`** moves the image on the screen, in pixels, without moving the entity. Leave it out for most images.
 - **`groups`** are names for frames, for sheets that are used as [the tiles of a map](#kinds-of-tiles).
 
 Frames are counted from 0, from left to right and then row by row. An animation has these fields, and you can leave out those that you do not need:
@@ -1789,6 +1889,7 @@ All of an update has to fit into 16 milliseconds. Interpreted scripts are severa
 | `Sprite` | Shows an image, or [plays an animation](#images-that-move) |
 | `Tilemap` | Shows a grid of tiles |
 | `DepthSort` | Draws what moves with the entity by [how far down it is](#further-down-is-in-front) |
+| `Projection` | Shows what moves with the entity [from an angle](#isometric-and-other-slanted-views), as in an isometric game |
 | `Text` | Shows words |
 | `Script` | Runs your code |
 | `Area` | Makes the entity react to the mouse |
@@ -1937,7 +2038,7 @@ Both take the name of an example, as in `mise run dev waves`.
 | `quest` | A whole game: a small RPG with people to talk to, items and fights in turns |
 | `climb` | A whole game: a platformer with three levels, played with the keyboard |
 | `swarm` | A whole game: survive ten minutes of growing swarms, and choose upgrades. Its weapons, enemies and the plan of who comes when are data. |
-| `looks` | A small scene to try the choices of a [look](#choosing-a-look) |
+| `looks` | A small scene to try the choices of a [look](#choosing-a-look), and the same kind of scene in an [isometric](#isometric-and-other-slanted-views) view |
 | `crowd` | A thousand entities with a script each. Change `Count` on **Crowd** to try more. |
 
 Each is a folder in `examples`.

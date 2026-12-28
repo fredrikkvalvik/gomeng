@@ -10,6 +10,45 @@ animations = [
 ]
 
 [[entry]]
+key = "hero-standing"
+image = "assets/hero.png"
+frameSize = [16.0, 16.0]
+origin = "bottom"
+animations = [
+  { directions = 4, first = 0, frames = 1, name = "stand" },
+  { directions = 4, first = 0, frames = 4, name = "walk", rate = 8.0 },
+]
+
+[[entry]]
+key = "foes-standing"
+image = "assets/foes.png"
+frameSize = [16.0, 16.0]
+origin = "bottom"
+animations = [
+  { first = 0, frames = 4, name = "slime", rate = 6.0 },
+]
+
+[[entry]]
+key = "slabs"
+image = "assets/slabs.png"
+frameSize = [34.0, 25.0]
+drawOffset = [0.0, 8.0]
+animations = [
+  { first = 5, frames = 4, name = "water", rate = 3.0 },
+]
+groups = [
+  { frames = [5], name = "solid" },
+]
+
+[[entry]]
+key = "blocks"
+image = "assets/blocks.png"
+frameSize = [34.0, 41.0]
+groups = [
+  { frames = [0, 1, 2, 3, 4, 5], name = "solid" },
+]
+
+[[entry]]
 key = "foes"
 image = "assets/foes.png"
 frameSize = [16.0, 16.0]

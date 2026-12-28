@@ -1,6 +1,7 @@
 package main
 
 import (
+	"math"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -29,7 +30,7 @@ func walk(t *testing.T, config engine.Config) (places []map[string]place) {
 		g.Wait(1)
 		now := map[string]place{}
 		for _, e := range g.Entities() {
-			if e.Name() != "Camera" && e.Name() != "Help" && e.Name() != "Zoom" { // those two are laid out in pixels
+			if name := e.Name(); name != "Camera" && name != "Help" && name != "Zoom" && name != "View" { // all but the first are laid out in pixels
 				now[e.Name()] = place{e.Position(), e.Rotation()}
 			}
 		}
@@ -73,4 +74,30 @@ func TestTreesAreInTheWay(t *testing.T) {
 	g.Hold(script.KeyDown)
 	g.Wait(1)
 	assert.InDelta(t, 6.55, g.Find("Hero").Position().Y, 0.01, "behind the crown, at the trunk")
+}
+
+func TestTheIsometricScene(t *testing.T) {
+	g := gametest.Start(t, config)
+	g.Click("View")
+	g.Wait(0.1)
+	hero := g.Find("Hero")
+	start := hero.Position()
+	g.Hold(script.KeyRight)
+	g.Wait(0.25)
+	at := hero.Position()
+	assert.InDelta(t, start.X-at.X, at.Y-start.Y, 1e-9, "right on the screen is right and up on the grid")
+	assert.Greater(t, at.X, start.X+0.5)
+	assert.InDelta(t, 1, math.Hypot(at.X-start.X, at.Y-start.Y), 0.1, "as fast as in the flat scene")
+
+	hero.SetPosition(script.Vec2{X: 6.5, Y: 6.5}) // in the ruin
+	g.Hold(script.KeyUp)
+	g.Wait(3)
+	assert.InDelta(t, 3.25, hero.Position().X, 0.01, "the walls stop it in the corner")
+	assert.InDelta(t, 3.175, hero.Position().Y, 0.01)
+
+	g.Click("View")
+	g.Wait(0.1)
+	assert.Empty(t, g.Problem())
+	assert.Empty(t, g.Logs())
+	assert.Equal(t, "main", g.Scene())
 }

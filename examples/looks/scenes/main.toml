@@ -119,7 +119,7 @@ frame = 0
 [[entity.component]]
 type = "Script"
 name = "LooksHero"
-fields = { Speed = 4.0 }
+fields = { Feet = [0.0, 0.275], Speed = 4.0 }
 
 [[entity]]
 id = "cam2r5"
@@ -197,3 +197,39 @@ width = 0.0
 type = "Script"
 name = "LooksZoom"
 fields = { Close = 2.0, Seconds = 0.5 }
+
+[[entity]]
+id = "vwb1n4"
+name = "View"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Anchor"
+side = "bottom left"
+offset = [4.0, -4.0]
+
+[[entity.component]]
+type = "Button"
+size = [60.0, 20.0]
+image = "assets/button.png"
+pointed = "assets/button-lit.png"
+held = "assets/button-held.png"
+off = ""
+edge = 3
+color = ""
+border = ""
+disabled = false
+
+[[entity.component]]
+type = "Text"
+text = "Isometric"
+size = 8.0
+color = ""
+align = "center"
+font = "pixel"
+width = 0.0
+
+[[entity.component]]
+type = "Script"
+name = "LooksView"
+fields = { Scene = "isometric" }

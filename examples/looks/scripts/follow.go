@@ -20,25 +20,36 @@ type Follow struct {
 func (f *Follow) ScriptName() string { return "LooksFollow" }
 
 func (f *Follow) Start(ctx script.Context) {
-	if target, ok := ctx.Find(f.Target); ok {
-		f.state = target.Position()
+	if at, ok := f.target(ctx); ok {
+		f.state = at
 		f.place(ctx)
 	}
 }
 
 func (f *Follow) Update(ctx script.Context, dt float64) {
-	if target, ok := ctx.Find(f.Target); ok {
-		f.state = camera.Follow(f.state, target.Position(), f.Haste, dt)
+	if at, ok := f.target(ctx); ok {
+		f.state = camera.Follow(f.state, at, f.Haste, dt)
 		f.place(ctx)
 	}
 }
 
+// target returns where the target is for the camera. In an isometric scene its own
+// position is on the grid.
+func (f *Follow) target(ctx script.Context) (script.Vec2, bool) {
+	target, ok := ctx.Find(f.Target)
+	if !ok {
+		return script.Vec2{}, false
+	}
+	return ctx.Convert(target.Position(), target.ID(), ctx.ID())
+}
+
 func (f *Follow) place(ctx script.Context) {
-	ground, ok := tiles(ctx, "Map")
+	ground, ok := ctx.Find("Map")
 	if !ok {
 		return
 	}
-	at := camera.Keep(f.state, ctx.View(), camera.AreaOf(ground))
+	first, last := ground.Covers()
+	at := camera.Keep(f.state, ctx.View(), camera.Area{Min: first, Max: last})
 	ctx.SetPosition(camera.Snap(at, ctx.View()))
 }
 

@@ -30,3 +30,17 @@ Every place agrees: drawing, clicking, `Convert`, dragging, new parents, `Stack`
 
 ## Not included
 Height, hexagons, and keeping the camera within a diamond. Height can come later as a third vector.
+
+## Outcome
+
+Built, and waits for the owner's review. The owner has seen the art. It is as planned, with these details:
+
+- A map is divided into strips of equal depth. If the two steps of a projection do not fit each other, a strip is one pixel high.
+- A tall tile is clicked in its diamond and as far above it as the tile goes, not in its whole rectangle. The corners beside a diamond count for its neighbours.
+- `DrawOffset` counts for sprites too, as the other fields of a sheet do.
+- The scripts of `looks` are the same in both scenes. The camera uses `Covers` of the ground. `AreaOf` stays on the grid, and its comment says so.
+- Without a projection, 42 of 44 pictures of the examples are byte for byte as before. The other two are of `defense`, whose hand is random.
+- In the real editor, on a copy: selecting, dragging, painting, undoing, a new parent and playing. The outline of a cell was seen while painting, but not while only pointing: the tool that moved the mouse does not show that on flat maps either.
+- The exercise of the guide was run as a test, not by hand.
+- The speed was measured in the trial, not again after it.
+- Nothing was tried on Linux or Windows.

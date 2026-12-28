@@ -8,14 +8,14 @@ import (
 )
 
 func init() {
-	script.Register(func() script.Script { return &Hero{Speed: 4} })
+	script.Register(func() script.Script { return &Hero{Speed: 4, Feet: script.Vec2{Y: 0.275}} })
 }
 
 // Hero walks with the arrow keys or WASD, and not through water, bushes or trees.
-type Hero struct{ Speed float64 }
-
-// feet is the part of the hero that bumps into things.
-var feet = collision.Box{Min: script.Vec2{X: -0.25, Y: 0.1}, Max: script.Vec2{X: 0.25, Y: 0.45}}
+type Hero struct {
+	Speed float64
+	Feet  script.Vec2 // the middle of what bumps into things, from its position
+}
 
 // The rows of the hero's sheet.
 const (
@@ -34,7 +34,15 @@ func (h *Hero) Update(ctx script.Context, dt float64) {
 	if !ok || way == (script.Vec2{}) {
 		return
 	}
+	way, ok = onGrid(ctx, way)
+	if !ok {
+		return
+	}
 	step := h.Speed * dt / math.Hypot(way.X, way.Y)
+	feet := collision.Box{
+		Min: script.Vec2{X: h.Feet.X - 0.25, Y: h.Feet.Y - 0.175},
+		Max: script.Vec2{X: h.Feet.X + 0.25, Y: h.Feet.Y + 0.175},
+	}
 	walls := collision.Walls{Maps: []script.Map{ground}, Solid: []string{"solid"}, Edges: collision.AllEdges}
 	if trees, ok := tiles(ctx, "Trees"); ok {
 		walls.Maps = append(walls.Maps, trees)
@@ -42,7 +50,7 @@ func (h *Hero) Update(ctx script.Context, dt float64) {
 	ctx.SetPosition(collision.Move(walls, feet, ctx.Position(), script.Vec2{X: way.X * step, Y: way.Y * step}).Position)
 }
 
-// way returns where the user wants to go.
+// way returns where the user wants to go on the screen.
 func (h *Hero) way(ctx script.Context) (way script.Vec2) {
 	if ctx.KeyHeld(script.KeyLeft) || ctx.KeyHeld("A") {
 		way.X--
@@ -57,6 +65,23 @@ func (h *Hero) way(ctx script.Context) (way script.Vec2) {
 		way.Y++
 	}
 	return way
+}
+
+// onGrid turns a direction on the screen into the one that takes the script's entity
+// there. In a flat scene they are the same. In an isometric one, right on the screen is
+// right and up on the grid.
+func onGrid(ctx script.Context, way script.Vec2) (script.Vec2, bool) {
+	eye, ok := ctx.Find("Camera")
+	if !ok {
+		return script.Vec2{}, false
+	}
+	here := ctx.Position()
+	seen, ok := ctx.Convert(here, ctx.ID(), eye.ID())
+	if !ok {
+		return script.Vec2{}, false
+	}
+	there, ok := ctx.Convert(script.Vec2{X: seen.X + way.X, Y: seen.Y + way.Y}, eye.ID(), ctx.ID())
+	return script.Vec2{X: there.X - here.X, Y: there.Y - here.Y}, ok
 }
 
 func (h *Hero) animate(ctx script.Context, way script.Vec2) {

@@ -17,7 +17,8 @@ import (
 // Area is a part of the scene between two corners, in units.
 type Area struct{ Min, Max script.Vec2 }
 
-// AreaOf returns the area of a tile map whose entity is at 0, 0.
+// AreaOf returns the area of a tile map whose entity is at 0, 0. It is that of its grid.
+// If the map lies on a Projection, use what Entity.Covers returns for it.
 func AreaOf(tiles script.Map) Area {
 	columns, rows := tiles.Size()
 	first, last := tiles.Center(script.Cell{}), tiles.Center(script.Cell{X: columns - 1, Y: rows - 1})

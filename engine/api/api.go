@@ -67,7 +67,8 @@ type Entity interface {
 
 	// Covers returns two corners of what the entity shows, the top left and the
 	// bottom right, without its children. They count from the same place as its
-	// Position, and are both the same as that if it shows nothing.
+	// Position, and are both the same as that if it shows nothing. On a Projection only
+	// their distance counts: it is the size on the picture.
 	Covers() (first, last Vec2)
 }
 

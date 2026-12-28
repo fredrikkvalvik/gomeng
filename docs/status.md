@@ -28,7 +28,7 @@
 
 [Plan 029](plans/029-tile-maps-with-sheets.md) gives tile maps sheets, with animated and tall tiles, and sorts by depth. The owner has tried it, and likes it.
 
-[Plan 030](plans/030-isometric.md) adds slanted views, such as isometric. It is being built.
+[Plan 030](plans/030-isometric.md) adds slanted views, such as isometric. It is built and waits for the owner's review.
 
 **Next**, in the order that the owner has agreed to: gizmos. Then new projects together with milestone 8, release builds, which has to pack the data files. Then the owner's own game, which decides the rest. Editing data inside data is not planned; see the decisions.
 
@@ -39,6 +39,13 @@ Milestone 6, genre features, had five parts with a plan each:
 3. Pixel art and in-game UI: buttons, panels and menus. Done, see [plan 012](plans/012-pixel-art-and-ui.md).
 4. Time and sound: timers, animations, game speed and pause, sound effects and music. Done, see [plan 013](plans/013-time-and-sound.md).
 5. Maps and saving: a grid, pathfinding, animated sprites and save games. Done, see [plan 014](plans/014-maps-and-saving.md).
+
+**Known limits of slanted views** (plan 030):
+
+- Nothing has a height. Hills, stairs and floors above each other could come as a third step of a `Projection`.
+- With uneven steps, some places are sorted slightly wrong.
+- The arrow keys of the editor move by a pixel on the picture, which gives uneven positions on the grid.
+- A camera can see past the corners of the map.
 
 **Wanted later in the scene panel:** zooming, handles for rotating and scaling, snapping to a grid, and an image picker. For tile maps: filling an area, and borders that choose their tiles.
 
