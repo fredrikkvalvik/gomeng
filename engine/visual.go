@@ -87,25 +87,40 @@ func (g *game) style(filter api.Filter) draw.Style {
 	return draw.Crisp
 }
 
-// drawScene draws all entities as a lens shows them. view turns places on the game's
-// screen into places in target.
+// drawScene draws all entities as a lens shows them, over what the camera of the 3D world
+// sees. view turns places on the game's screen into places in target.
 func (g *game) drawScene(target *graphics.Target, view scene.Matrix, lens lens) {
 	g.arrange()
-	for _, p := range g.order(lens) {
-		e := p.entity
-		var place scene.Matrix
-		var tint graphics.Tint
-		placed := false
-		for _, c := range e.Components {
-			v := g.visualOf(e, c)
-			if v = ofRow(v, p); v == nil {
-				continue
-			}
-			if !placed {
-				place, tint, placed = view.Mul(lens.look(e)), tintOf(e), true
-			}
-			v.draw(target, place, tint)
+	parts := g.order(lens)
+	in3D := is3D(parts)
+	if in3D {
+		if camera, ok := g.eye(); ok {
+			g.draw3D(target, camera, parts, g.config.SmallScreen)
 		}
+	}
+	for _, p := range parts {
+		if in3D && p.entity.Space() != nil {
+			continue
+		}
+		g.drawPart(target, p, func() scene.Matrix { return view.Mul(lens.look(p.entity)) })
+	}
+}
+
+// drawPart draws what is 2D of a part of an entity. place returns the matrix for that, and
+// is only called if there is something to see.
+func (g *game) drawPart(target *graphics.Target, p drawn, place func() scene.Matrix) {
+	var at scene.Matrix
+	var tint graphics.Tint
+	placed := false
+	for _, c := range p.entity.Components {
+		v := g.visualOf(p.entity, c)
+		if v = ofRow(v, p); v == nil {
+			continue
+		}
+		if !placed {
+			at, tint, placed = place(), tintOf(p.entity), true
+		}
+		v.draw(target, at, tint)
 	}
 }
 

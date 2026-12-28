@@ -25,6 +25,9 @@ func part(t *testing.T, id, parent string, components ...any) scene.EntityData {
 	for _, component := range components {
 		c := &scene.Component{Data: component}
 		c.Type = reflect.TypeOf(component).Elem().Name()
+		if _, ok := component.(*scene.Shape); ok {
+			c.Type = "Shape" // api.Shape is something else
+		}
 		fields, err := c.Fields()
 		require.NoError(t, err)
 		data.Components = append(data.Components, scene.ComponentData{Type: c.Type, Fields: fields})

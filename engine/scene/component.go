@@ -21,23 +21,29 @@ type Component struct {
 // These are in api because scripts read and change them too. None may have a slice
 // or a map: a script gets a copy, and would share it.
 type (
-	Sprite      = api.Sprite
-	Text        = api.Text
-	Camera      = api.Camera
-	Fixed       = api.Fixed
-	Area        = api.Area
-	Realtime    = api.Realtime
-	DepthSort   = api.DepthSort
-	Projection  = api.Projection
-	Transform3D = api.Transform3D
-	Button      = api.Button
-	Panel       = api.Panel
-	Window      = api.Window
-	Menu        = api.Menu
-	Theme       = api.Theme
-	Stack       = api.Stack
-	Anchor      = api.Anchor
-	Music       = api.Music
+	Sprite       = api.Sprite
+	Text         = api.Text
+	Camera       = api.Camera
+	Fixed        = api.Fixed
+	Area         = api.Area
+	Realtime     = api.Realtime
+	DepthSort    = api.DepthSort
+	Projection   = api.Projection
+	Transform3D  = api.Transform3D
+	Facing       = api.Facing
+	Shape        = api.Shape3D
+	Light        = api.Light
+	Shading      = api.Shading
+	Surroundings = api.Surroundings
+	Camera3D     = api.Camera3D
+	Button       = api.Button
+	Panel        = api.Panel
+	Window       = api.Window
+	Menu         = api.Menu
+	Theme        = api.Theme
+	Stack        = api.Stack
+	Anchor       = api.Anchor
+	Music        = api.Music
 )
 
 // Script runs a script on the entity.
@@ -83,6 +89,12 @@ func init() {
 	Register("DepthSort", DepthSort{})
 	Register("Projection", Projection{Right: api.Vec2{X: 1, Y: 0.5}, Down: api.Vec2{X: -1, Y: 0.5}}) // isometric
 	Register("Transform3D", Transform3D{Scale: api.Vec3{X: 1, Y: 1, Z: 1}})
+	Register("Facing", Facing{Turn: api.TurnUpright})
+	Register("Shape", Shape{Form: api.FormBox, Size: api.Vec3{X: 1, Y: 1, Z: 1}, Color: "#c8c8c8"})
+	Register("Light", Light{Color: "#ffffff", Strength: 0.8, Shadows: true, Reach: 40})
+	Register("Shading", Shading{Lit: true, Shadow: true})
+	Register("Surroundings", Surroundings{Sky: "#8fb8de", Light: "#9aa2b4", Fog: "#8fb8de", FogStart: 20})
+	Register("Camera3D", Camera3D{Angle: 45, Height: 10, Far: 200, Screen: true})
 	Register("Music", Music{Volume: 1})
 	Register("Tilemap", newTilemap())
 	Register("Panel", Panel{Size: api.Vec2{X: 100, Y: 60}})

@@ -125,7 +125,8 @@ func inParent(e *scene.Entity, b box) box {
 	return box{turned.Matrix().Around(b.Rect), b.some}
 }
 
-// stack places children and returns the size of all of them together.
+// stack places children and returns the size of all of them together. Those that are 3D
+// have a place of their own.
 func (a *arranger) stack(children []*scene.Entity, s *scene.Stack) api.Vec2 {
 	row := s.Direction == scene.DirectionRow
 	// Along is the direction of the stack, and across the other one.
@@ -143,7 +144,7 @@ func (a *arranger) stack(children []*scene.Entity, s *scene.Stack) api.Vec2 {
 	var items []item
 	var length, width float64
 	for _, child := range children {
-		if child.Transform.Hidden || scene.Has[scene.Anchor](child) {
+		if child.Transform.Hidden || scene.Has[scene.Anchor](child) || child.Is3D() {
 			continue
 		}
 		b := inParent(child, a.box(child))

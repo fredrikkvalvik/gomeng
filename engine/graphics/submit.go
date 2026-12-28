@@ -15,7 +15,7 @@ import (
 )
 
 // command is something for the graphics card to do: to fill a part of a target, or to
-// draw triangles there.
+// draw triangles or a World there.
 type command struct {
 	target *source
 	clip   image.Rectangle
@@ -25,6 +25,8 @@ type command struct {
 
 	texture      textured
 	first, count int // vertices
+
+	world *drawnWorld
 }
 
 // vertex is a corner of a triangle, as the shader gets it.
@@ -43,6 +45,8 @@ var parts = []int32{2, 2, 4, 4, 1}
 type queue struct {
 	commands []command
 	vertices []vertex
+	solids   []solidVertex
+	flats    []flatVertex
 }
 
 var (
@@ -52,9 +56,9 @@ var (
 
 // add adds a command, or makes the last one longer if that does the same.
 func (q *queue) add(c command) {
-	if n := len(q.commands); n > 0 && !c.fill {
+	if n := len(q.commands); n > 0 && !c.fill && c.world == nil {
 		last := &q.commands[n-1]
-		if !last.fill && last.target == c.target && last.clip == c.clip && last.texture == c.texture {
+		if !last.fill && last.world == nil && last.target == c.target && last.clip == c.clip && last.texture == c.texture {
 			last.count += c.count
 			return
 		}
@@ -73,8 +77,10 @@ func Submit() {
 		run()
 		clear(waiting.commands) // they would keep what they draw in memory
 		waiting.commands, waiting.vertices = waiting.commands[:0], waiting.vertices[:0]
+		waiting.solids, waiting.flats = waiting.solids[:0], waiting.flats[:0]
 	}
 	submits++
+	forgetRooms()
 	deleteDiscarded()
 }
 
@@ -96,13 +102,22 @@ func upload() {
 	}
 	for _, c := range waiting.commands {
 		c.target.makeTarget()
-		if own := c.texture.own; own != nil && own.texture == 0 {
-			if own.pixels == nil {
-				own.makeTarget() // nothing was ever drawn on it
-			} else {
-				own.makeTexture()
-			}
+		c.texture.make()
+		if c.world != nil {
+			c.world.make()
 		}
+	}
+}
+
+// make makes the texture, if it is one of its own.
+func (t textured) make() {
+	own := t.own
+	switch {
+	case own == nil || own.texture != 0:
+	case own.pixels == nil:
+		own.makeTarget() // nothing was ever drawn on it
+	default:
+		own.makeTexture()
 	}
 }
 
@@ -112,58 +127,85 @@ var vertexCode string
 //go:embed blend.frag
 var fragmentCode string
 
-// blend is the only program for the graphics card, and what it needs.
+//go:embed picture.glsl
+var pictureCode string
+
+// version must be the first line of a program.
+const version = "#version 330\n"
+
+// blend is the program for 2D, and what it needs.
 var blend struct {
-	program, layout, buffer uint32
-	size                    int32 // where the program takes the size of the target
-	room                    int   // vertices in the buffer
+	program uint32
+	size    int32 // where the program takes the size of the target
+	stream  stream
 }
 
-// prepare puts the vertices that wait on the graphics card.
-func prepare() {
-	if blend.program == 0 {
-		blend.program = rl.LoadShaderProgram(vertexCode, fragmentCode)
-		blend.size = rl.GetLocationUniform(blend.program, "size")
-		blend.layout = rl.LoadVertexArray()
+// stream has the vertices of one kind that are new in each Submit.
+type stream struct {
+	layout, buffer uint32
+	room           int // vertices in the buffer
+}
+
+// bind puts vertices on the graphics card and lets the next drawing take them. parts are
+// how many numbers the parts of one have.
+func bind[V any](s *stream, vertices []V, parts []int32) {
+	if s.layout == 0 {
+		s.layout = rl.LoadVertexArray()
 	}
-	rl.EnableVertexArray(blend.layout)
-	if len(waiting.vertices) <= blend.room {
-		if len(waiting.vertices) > 0 {
-			rl.UpdateVertexBuffer(blend.buffer, waiting.vertices, 0)
+	rl.EnableVertexArray(s.layout)
+	if len(vertices) <= s.room {
+		if len(vertices) > 0 {
+			rl.UpdateVertexBuffer(s.buffer, vertices, 0)
 		}
 		return
 	}
-	if blend.buffer != 0 {
-		rl.UnloadVertexBuffer(blend.buffer)
+	if s.buffer != 0 {
+		rl.UnloadVertexBuffer(s.buffer)
 	}
-	blend.room = 2 * len(waiting.vertices)
-	filled := make([]vertex, blend.room)
-	copy(filled, waiting.vertices)
-	blend.buffer = rl.LoadVertexBuffer(filled, true)
+	s.room = 2 * len(vertices)
+	filled := make([]V, s.room)
+	copy(filled, vertices)
+	s.buffer = rl.LoadVertexBuffer(filled, true)
+	describe(int32(unsafe.Sizeof(filled[0])), parts)
+}
+
+// describe says how the vertices in the buffer that was just made are laid out.
+func describe(size int32, parts []int32) {
 	at := int32(0)
 	for i, count := range parts {
-		rl.SetVertexAttribute(uint32(i), count, rl.Float, false, int32(unsafe.Sizeof(vertex{})), at)
+		rl.SetVertexAttribute(uint32(i), count, rl.Float, false, size, at)
 		rl.EnableVertexAttribute(uint32(i))
 		at += 4 * count
 	}
 }
 
+// prepare puts the vertices that wait on the graphics card.
+func prepare() {
+	if blend.program == 0 {
+		blend.program = rl.LoadShaderProgram(vertexCode, version+pictureCode+fragmentCode)
+		blend.size = rl.GetLocationUniform(blend.program, "size")
+	}
+	bind(&blend.stream, waiting.vertices, parts)
+	if len(waiting.solids) > 0 {
+		bind(&three.solids, waiting.solids, solidParts)
+	}
+	if len(waiting.flats) > 0 {
+		bind(&three.flats, waiting.flats, flatParts)
+	}
+}
+
 // run does what the commands say, and then leaves everything as raylib expects it.
 func run() {
-	// This also draws what raylib itself has waiting and lets go of the shader, so it
-	// must come first.
-	rl.SetBlendFactors(rl.One, rl.OneMinusSrcAlpha, rl.FuncAdd)
-	rl.SetBlendMode(rl.BlendMode(rl.BlendCustom))
-	rl.EnableColorBlend()
-	rl.DisableBackfaceCulling()
-	rl.DisableDepthTest()
-	rl.EnableScissorTest()
 	prepare()
-	rl.EnableShader(blend.program)
-	rl.ActiveTextureSlot(0)
-
+	start2D()
 	var target *source
 	for _, c := range waiting.commands {
+		if c.world != nil {
+			c.world.run(c.target, c.clip)
+			start2D()
+			target = nil
+			continue
+		}
 		if c.target != target {
 			target = c.target
 			rl.EnableFramebuffer(target.framebuffer)
@@ -189,6 +231,21 @@ func run() {
 	rl.SetBlendMode(rl.BlendMode(rl.BlendAlpha))
 }
 
+// start2D makes everything ready for the commands that draw in 2D.
+func start2D() {
+	// This also draws what raylib itself has waiting and lets go of the shader, so it
+	// must come first.
+	rl.SetBlendFactors(rl.One, rl.OneMinusSrcAlpha, rl.FuncAdd)
+	rl.SetBlendMode(rl.BlendMode(rl.BlendCustom))
+	rl.EnableColorBlend()
+	rl.DisableBackfaceCulling()
+	rl.DisableDepthTest()
+	rl.EnableScissorTest()
+	rl.EnableShader(blend.program)
+	rl.EnableVertexArray(blend.stream.layout)
+	rl.ActiveTextureSlot(0)
+}
+
 func (t textured) id() uint32 {
 	if t.page != nil {
 		return t.page.texture
@@ -196,8 +253,8 @@ func (t textured) id() uint32 {
 	return t.own.texture
 }
 
-// handles name what a source has on the graphics card.
-type handles struct{ texture, framebuffer uint32 }
+// handles name what something has on the graphics card. Those that are 0 it has not.
+type handles struct{ texture, framebuffer, layout, buffer uint32 }
 
 func (s *source) makeTexture() {
 	if s.texture != 0 {
@@ -209,7 +266,7 @@ func (s *source) makeTexture() {
 	}
 	s.texture = newTexture(s.size, pixels)
 	s.pixels = nil // the graphics card has them now
-	s.cleanup = runtime.AddCleanup(s, discard, handles{s.texture, 0})
+	s.cleanup = runtime.AddCleanup(s, discard, handles{texture: s.texture})
 }
 
 func (s *source) makeTarget() {
@@ -227,7 +284,7 @@ func (s *source) makeTarget() {
 		rl.DisableFramebuffer()
 	}
 	s.cleanup.Stop()
-	s.cleanup = runtime.AddCleanup(s, discard, handles{s.texture, s.framebuffer})
+	s.cleanup = runtime.AddCleanup(s, discard, handles{texture: s.texture, framebuffer: s.framebuffer})
 }
 
 // newTexture returns a texture with these pixels. Without any, it can have every color.
@@ -265,7 +322,13 @@ func deleteDiscarded() {
 		if h.framebuffer != 0 {
 			rl.UnloadFramebuffer(h.framebuffer)
 		}
-		rl.UnloadTexture(rl.Texture2D{ID: h.texture})
+		if h.texture != 0 {
+			rl.UnloadTexture(rl.Texture2D{ID: h.texture})
+		}
+		if h.buffer != 0 {
+			rl.UnloadVertexArray(h.layout)
+			rl.UnloadVertexBuffer(h.buffer)
+		}
 	}
 }
 

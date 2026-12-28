@@ -13,20 +13,21 @@ import (
 
 // Target is something to draw on, or a part of it. Nothing gets outside of the part.
 type Target struct {
-	on   *source
-	part image.Rectangle
+	on    *source
+	part  image.Rectangle
+	sheet *Sheet // if it is not a real one
 }
 
 // NewTarget returns an empty target.
 func NewTarget(size image.Point) *Target {
-	return &Target{&source{size: size}, image.Rectangle{Max: size}}
+	return &Target{on: &source{size: size}, part: image.Rectangle{Max: size}}
 }
 
 // Bounds is where the target is in the whole one, in pixels.
 func (t *Target) Bounds() image.Rectangle { return t.part }
 
 // Part returns the part of the target in r, which is measured like Bounds.
-func (t *Target) Part(r image.Rectangle) *Target { return &Target{t.on, r.Intersect(t.part)} }
+func (t *Target) Part(r image.Rectangle) *Target { return &Target{t.on, r.Intersect(t.part), t.sheet} }
 
 // Image returns what is drawn on the target, to draw it on another one.
 func (t *Target) Image() *Image { return &Image{t.on, t.part} }
@@ -71,6 +72,10 @@ func (t *Target) Draw(img *Image, quads []Quad, place scene.Matrix, tint Tint, b
 	if len(quads) == 0 || t.part.Empty() {
 		return
 	}
+	if t.sheet != nil {
+		t.sheet.Drawings = append(t.sheet.Drawings, Drawing{img, quads, place, tint, blending})
+		return
+	}
 	texture, moved := textureOf(img.from)
 	first := len(waiting.vertices)
 	for _, quad := range quads {
@@ -107,6 +112,6 @@ func (t *Target) Free() {
 		return
 	}
 	t.on.cleanup.Stop()
-	discard(handles{t.on.texture, t.on.framebuffer})
+	discard(handles{texture: t.on.texture, framebuffer: t.on.framebuffer})
 	t.on.texture, t.on.framebuffer = 0, 0
 }

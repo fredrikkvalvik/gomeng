@@ -22,6 +22,22 @@ type (
 	Projection = api.Projection
 	// Transform3D puts the entity in the 3D world.
 	Transform3D = api.Transform3D
+	// Facing says how what is 2D on a 3D entity is turned.
+	Facing = api.Facing
+	// Shape is a box, a ball, a cylinder or a plane in 3D.
+	Shape = api.Shape3D
+	// Light is the sun of the 3D world.
+	Light = api.Light
+	// Shading says if something takes light and throws a shadow.
+	Shading = api.Shading
+	// Surroundings are the sky, the light from all sides and the fog.
+	Surroundings = api.Surroundings
+	// Camera3D shows the 3D world.
+	Camera3D = api.Camera3D
+	// Turn is what a Facing turns a picture to.
+	Turn = api.Turn
+	// Form is what a Shape looks like.
+	Form = api.Form
 	// Button is a Panel that can be pressed.
 	Button = api.Button
 	// Panel is a frame of any size.
@@ -38,6 +54,18 @@ type (
 	Anchor = api.Anchor
 	// Music is a file that plays over and over.
 	Music = api.Music
+)
+
+const (
+	TurnEntity  = api.TurnEntity
+	TurnUpright = api.TurnUpright // to the camera, but upright
+	TurnCamera  = api.TurnCamera
+	TurnGround  = api.TurnGround // lying on the ground
+
+	FormBox      = api.FormBox
+	FormBall     = api.FormBall
+	FormCylinder = api.FormCylinder
+	FormPlane    = api.FormPlane
 )
 
 // Get returns a copy of an entity's component, or false if it has none of that
