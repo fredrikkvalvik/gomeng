@@ -448,7 +448,7 @@ func TestEntitiesThatOnlyTheGameHasAreReadOnly(t *testing.T) {
 		}},
 	}
 	s.show(v)
-	assert.Equal(t, "Playing in battle.toml. Stop goes back to main.toml", s.widget("status").Text)
+	assert.Equal(t, "Playing in battle. Stop goes back to main", s.widget("status").Text)
 	assert.False(t, s.m.hasEntity.Get(), "it cannot be deleted or copied")
 	for _, r := range s.m.rows.Get() {
 		assert.Contains(t, []rowKind{headerRow, readOnlyRow}, r.kind, r.label)
@@ -474,7 +474,7 @@ func TestRunningEntitiesAreGrouped(t *testing.T) {
 		lines = append(lines, strings.TrimSpace(n.Parent+" > "+n.Text+" "+n.Detail))
 	}
 	assert.Equal(t, []string{
-		"> Tower", "> global.toml", "scene/global.toml > Bank",
+		"> Tower", "> global", "scene/global.toml > Bank",
 		"> Made by scripts", "made/ > Coin 2", "made/Coin > Coin", "made/ > Enemy 1", "made/Enemy > Enemy", "e1 > Hat", "made/Coin > Coin",
 	}, lines)
 
@@ -493,4 +493,57 @@ func TestRunningEntitiesAreGrouped(t *testing.T) {
 	assert.Empty(t, open())
 	s.press("fold")
 	assert.ElementsMatch(t, []string{"scene/global.toml", "made/", "made/Coin", "made/Enemy", "e1"}, open())
+}
+
+func TestSearchForAnEntity(t *testing.T) {
+	s := newScreen(t)
+	v := session.View{Phase: session.Running, SceneFile: "main.toml", Entities: []session.Entity{
+		{ID: "a", Name: "Menu"}, {ID: "b", Name: "Buttons", Parent: "a"}, {ID: "c", Name: "Start", Parent: "b"}, {ID: "d", Name: "Stop", Parent: "b"},
+		{ID: "e", Name: "Tower"}, {ID: "f", Name: "Star", Running: true, Made: true},
+	}}
+	s.show(v)
+	search := func(text string) {
+		s.m.search.Set(text)
+		s.frame()
+	}
+	shown := func() (ids []string) {
+		for _, id := range []string{"a", "b", "c", "d", "e", "made/", "made/Star", "f"} {
+			if _, ok := s.m.tree.view.RowBounds(id); ok {
+				ids = append(ids, id)
+			}
+		}
+		return ids
+	}
+	assert.Equal(t, []string{"a", "e", "made/"}, shown())
+	search("sTAr")
+	assert.Equal(t, []string{"a", "b", "c", "made/", "made/Star", "f"}, shown(), "with what they are under")
+	s.show(v)
+	assert.Equal(t, []string{"a", "b", "c", "made/", "made/Star", "f"}, shown(), "it stays that way")
+	search("made")
+	assert.Empty(t, shown(), "a group is not an entity")
+
+	// What is not in the list can be selected in the scene.
+	search("tower")
+	s.m.selected.Set("d")
+	s.frame()
+	assert.Equal(t, []string{"e"}, shown())
+	assert.Equal(t, "d", s.m.selected.Get())
+
+	s.m.findEntity()
+	s.ui.TextInput("stop")
+	s.frame()
+	assert.Equal(t, []string{"a", "b", "d"}, shown())
+	s.ui.KeyDown(fluidui.KeyEscape, false)
+	s.frame()
+	assert.Empty(t, s.m.search.Get())
+	assert.Empty(t, s.widget(searchID).Text)
+	assert.Equal(t, []string{"a", "b", "c", "d", "e", "made/"}, shown(), "it shows what is selected")
+	assert.Equal(t, "d", s.m.tree.view.State().Selected)
+}
+
+func TestFindShortcut(t *testing.T) {
+	s := newScreen(t)
+	s.show(view(5))
+	s.m.findEntity()
+	assert.Equal(t, searchID, s.ui.Focused())
 }

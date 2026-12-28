@@ -39,6 +39,7 @@ var (
 		{id: "redo", label: "Redo", key: fluidui.KeyZ, shift: true, do: func(m *model) { m.travel(fluidui.EditRedo, m.session().Redo) }},
 	}
 	viewActions = []action{
+		{id: "find", label: "Find Entity", key: "f", do: (*model).findEntity},
 		{id: "center", label: "Go Back to the Game's Screen", key: "0", do: func(m *model) { m.panel.panTo(api.Vec2{}) }},
 	}
 	// These are for entries while a table is open, except Add Child.

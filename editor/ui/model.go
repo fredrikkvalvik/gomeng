@@ -108,6 +108,7 @@ type model struct {
 	hasProject   fluidui.Ref[bool]
 	recent       *fluidui.Property[[]string] // directories
 	sceneFile    *fluidui.Property[string]
+	search       *fluidui.Property[string] // what the names in the entity list must have
 	scenes       *fluidui.Property[[]string]
 	sceneChoices fluidui.Ref[[]fluidui.SelectOption]
 	templates    *fluidui.Property[[]string]
@@ -180,6 +181,7 @@ func newModel() *model {
 		noProject:    fluidui.NewProperty(true),
 		recent:       fluidui.NewProperty([]string(nil)),
 		sceneFile:    fluidui.NewProperty(""),
+		search:       fluidui.NewProperty(""),
 		scenes:       fluidui.NewProperty([]string(nil)),
 		templates:    fluidui.NewProperty([]string(nil)),
 		newTemplate:  fluidui.NewProperty(false),
@@ -337,9 +339,9 @@ func titleOf(v session.View) string {
 	case v.SceneFile == "":
 		return title
 	case v.Unsaved:
-		return v.SceneFile + " (unsaved) – " + title
+		return session.SceneTitle(v.SceneFile) + " (unsaved) – " + title
 	}
-	return v.SceneFile + " – " + title
+	return session.SceneTitle(v.SceneFile) + " – " + title
 }
 
 func statusOf(v session.View) string {
@@ -360,7 +362,7 @@ func statusOf(v session.View) string {
 		status = "Playing"
 	}
 	if v.Elsewhere != "" {
-		status += " in " + v.Elsewhere + ". Stop goes back to " + v.SceneFile
+		status += " in " + session.SceneTitle(v.Elsewhere) + ". Stop goes back to " + session.SceneTitle(v.SceneFile)
 	}
 	return status
 }

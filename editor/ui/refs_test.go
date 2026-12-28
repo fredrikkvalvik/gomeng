@@ -44,7 +44,7 @@ func newWeaponScreen(t *testing.T) *screen {
 		{Reference: data.Reference{Table: "levels", Key: "one", Path: []string{"Levels", "item 1"}}, At: bolt, In: "weapons bolt"},
 		{Reference: data.Reference{Table: "levels", Key: "two", Path: []string{"Levels", "item 2"}}, At: bolt, In: "weapons bolt"},
 		{Reference: data.Reference{Table: "levels", Key: "two", Path: []string{"Best"}}, At: session.Place{Table: "weapons", Key: "wand"}, In: "weapons wand"},
-		{Reference: data.Reference{Table: "weapons", Key: "bolt", Path: []string{"Holds"}}, At: session.Place{Scene: "main.toml", Entity: "a"}, In: "main.toml, Hero, Arms"},
+		{Reference: data.Reference{Table: "weapons", Key: "bolt", Path: []string{"Holds"}}, At: session.Place{Scene: "main.toml", Entity: "a"}, In: "main, Hero, Arms"},
 	}
 	s.show(weaponView(text("one"), text("two")))
 	s.m.openTable("weapons")
@@ -162,7 +162,7 @@ func TestRenamingShowsTheUsesFirst(t *testing.T) {
 	require.NoError(t, s.m.renameEntry("weapons", "bolt", "arrow"))
 	s.frame()
 	assert.Empty(t, s.r.calls)
-	assert.Contains(t, s.m.question.Get(), "main.toml, Hero, Arms, Holds")
+	assert.Contains(t, s.m.question.Get(), "main, Hero, Arms, Holds")
 	assert.Contains(t, s.m.question.Get(), "scripts/hero.go:3")
 	s.press("renaming-go")
 	assert.Equal(t, []string{"rename weapons bolt arrow"}, s.r.calls)

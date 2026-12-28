@@ -79,6 +79,7 @@ func (m *model) switchTo(dir string) {
 	m.shownEntry.clear()
 	m.emptyLog()
 	m.selected.Set("")
+	m.search.Set("")
 	m.closeTable()
 	m.recent.Set(m.recentProjects())
 }
@@ -102,20 +103,20 @@ const (
 // sceneMenu shows which scene is open, and opens others.
 func sceneMenu(m *model) fluidui.Element {
 	menu := fluidui.NewDropdownMenu("", fluidui.DropdownMenuProps{Variant: fluidui.Outline, OnAction: m.pickScene}).
-		ID("scenes").Icon("chevron-down").BindText(m.sceneFile).BindOptions(m.sceneChoices).BindEnabled(m.hasScene).Grow(1)
+		ID("scenes").Icon("chevron-down").BindText(fluidui.Computed(m.sceneFile, session.SceneTitle)).BindOptions(m.sceneChoices).BindEnabled(m.hasScene).Grow(1)
 	return fluidui.FlexRow(menu).Padding(space, space, 0, space).NoShrink()
 }
 
 func sceneChoices(scenes, templates []string) []fluidui.SelectOption {
 	var options []fluidui.SelectOption
 	for _, name := range scenes {
-		options = append(options, fluidui.SelectOption{Value: name, Label: name})
+		options = append(options, fluidui.SelectOption{Value: name, Label: session.SceneTitle(name)})
 	}
 	if len(templates) > 0 {
 		options = append(options, fluidui.SelectOption{Kind: fluidui.MenuSeparator})
 	}
 	for _, name := range templates {
-		options = append(options, fluidui.SelectOption{Value: name, Label: name})
+		options = append(options, fluidui.SelectOption{Value: name, Label: session.SceneTitle(name)})
 	}
 	return append(options,
 		fluidui.SelectOption{Kind: fluidui.MenuSeparator},

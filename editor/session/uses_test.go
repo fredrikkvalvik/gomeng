@@ -98,7 +98,7 @@ func TestUsesSayWhereTheyAre(t *testing.T) {
 	require.Len(t, ofBolt, 2)
 	assert.Equal(t, Place{Table: "weapons", Key: "staff"}, ofBolt[0].At)
 	assert.Equal(t, Place{Scene: "main.toml", Entity: s.id}, ofBolt[1].At)
-	assert.Equal(t, "main.toml, Square, Mover, Holds", ofBolt[1].String())
+	assert.Equal(t, "main, Square, Mover, Holds", ofBolt[1].String())
 }
 
 func TestUsesInCode(t *testing.T) {
@@ -161,7 +161,7 @@ func TestRenamingWhatAClosedSceneUses(t *testing.T) {
 	require.NoError(t, s.Save(false))
 	require.NoError(t, s.NewScene("menu"))
 	err := s.RenameEntry("weapons", "bolt", "arrow")
-	assert.ErrorContains(t, err, "main.toml, Square, Mover, Holds")
+	assert.ErrorContains(t, err, "main, Square, Mover, Holds")
 	assert.NotContains(t, err.Error(), "staff", "the editor can change that one")
 	assert.Equal(t, []string{"bolt", "wand", "staff"}, s.keys("weapons"))
 }

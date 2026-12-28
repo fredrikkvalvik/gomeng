@@ -114,6 +114,10 @@ func (s *Session) nameOf(path string) string {
 	return filepath.Base(path)
 }
 
+// SceneTitle is what the user calls a scene or template: its name without the
+// extension that all of them have.
+func SceneTitle(name string) string { return strings.TrimSuffix(name, sceneExt) }
+
 func (s *Session) isTemplate(path string) bool {
 	return filepath.Dir(path) == filepath.Join(s.dir, scene.TemplateDir)
 }

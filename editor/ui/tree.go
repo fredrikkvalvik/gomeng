@@ -3,6 +3,7 @@ package ui
 import (
 	"slices"
 	"strconv"
+	"strings"
 
 	"github.com/wailsapp/wails/v3/pkg/fluidui"
 
@@ -11,6 +12,7 @@ import (
 
 const (
 	treeID     = "tree"
+	searchID   = "search"
 	entityDrag = "entity" // what is dragged, for FluidUI
 )
 
@@ -23,12 +25,42 @@ func entityPane(m *model) fluidui.Element {
 			iconButton("duplicate", "copy", "Duplicate", m.duplicate).BindEnabled(m.hasEntity),
 			iconButton("delete", "trash", "Delete", m.remove).BindEnabled(m.hasEntity),
 			fluidui.FlexRow().Grow(1), // the last one goes to the right
-			iconButton("fold", "chevrons-up-down", "Open or close all", m.tree.foldAll),
+			iconButton("fold", "chevrons-up-down", "Open or close all", m.tree.foldAll).BindEnabled(fluidui.Computed(m.search, func(search string) bool { return search == "" })),
 		).Gap(space).Padding(space).NoShrink(),
+		searchField(m),
 		line(),
 		tree(m),
 		tableList(m),
 	).ID("entities")
+}
+
+// searchField has what the names in the list must contain. Escape empties it.
+func searchField(m *model) fluidui.Element {
+	clear := func() {
+		if ui := m.ui.Load(); ui != nil && ui.Focused() == searchID {
+			ui.Blur() // a text that has the focus only changes by typing
+		}
+		m.search.Set("")
+	}
+	input := fluidui.Input().ID(searchID).AccessibleName("Search for an entity").Placeholder("Search").BindValue(m.search).Grow(1).Basis(fluidui.Px(0))
+	input.Widget.OnKey = func(key fluidui.Key, _ fluidui.Modifiers) bool {
+		if key != fluidui.KeyEscape || m.search.Get() == "" {
+			return false
+		}
+		clear()
+		return true
+	}
+	return fluidui.FlexRow(input,
+		iconButton(searchID+"/clear", "x", "Clear the search", clear).
+			BindVisible(fluidui.Computed(m.search, func(search string) bool { return search != "" })),
+	).Gap(space).Padding(0, space, space, space).Align(fluidui.AlignCenter).NoShrink()
+}
+
+// findEntity puts the cursor in the search field.
+func (m *model) findEntity() {
+	if ui := m.ui.Load(); ui != nil && ui.Focus(searchID) == nil { // it fails while no project is open
+		selectAll(ui, searchID)
+	}
 }
 
 func tree(m *model) fluidui.Element {
@@ -37,12 +69,23 @@ func tree(m *model) fluidui.Element {
 		RowHeight: rowHeight, TextSize: 12, Indent: 14,
 		ManualPress: true, // or the tree would keep the press that starts a drag
 		OnExpand: func(change fluidui.TreeExpansion) {
-			t.unfolded[change.ID] = change.Expanded
+			if m.search.Get() == "" { // or else it only counts until the list changes
+				t.unfolded[change.ID] = change.Expanded
+			}
 		},
 	}).ID(treeID).Into(&t.view).BindValue(m.selected).Grow(1)
 	element = bind(element, m.entities, fluidui.Target[[]session.Entity]{
 		Name: "entities", OneWay: true,
 		Apply: func(_ *fluidui.UI, _ *fluidui.Widget, entities []session.Entity) error { return t.show(entities) },
+	})
+	element = bind(element, m.search, fluidui.Target[string]{
+		Name: "search", OneWay: true,
+		Apply: func(_ *fluidui.UI, _ *fluidui.Widget, search string) error {
+			if err := t.show(t.entities); err != nil || search != "" {
+				return err
+			}
+			return t.reveal(m.selected.Get()) // it may have been found with the search
+		},
 	})
 	element = whenShown(element, func(ui *fluidui.UI, _ string) { t.handlePointer(ui) })
 	element = bind(element, m.selected, fluidui.Target[string]{
@@ -75,10 +118,11 @@ type entityTree struct {
 
 func (t *entityTree) show(entities []session.Entity) error {
 	t.entities = entities
-	nodes := treeNodes(entities)
+	search := t.model.search.Get()
+	nodes := matching(treeNodes(entities), search)
 	var open []string
 	for _, n := range nodes {
-		if n.Parent != "" && t.unfolded[n.Parent] {
+		if n.Parent != "" && (search != "" || t.unfolded[n.Parent]) {
 			open = append(open, n.Parent)
 		}
 	}
@@ -86,10 +130,33 @@ func (t *entityTree) show(entities []session.Entity) error {
 		return err
 	}
 	// The tree forgets a selected entity that is gone, but undo can bring it back.
-	if id := t.model.selected.Get(); id != t.view.State().Selected && t.index(id) >= 0 {
+	if id := t.model.selected.Get(); id != t.view.State().Selected && slices.ContainsFunc(nodes, func(n fluidui.TreeNode) bool { return n.ID == id }) {
 		return t.view.Select(id)
 	}
 	return nil
+}
+
+// matching returns the entities whose name contains a search, and what they are under.
+// Capitals do not matter.
+func matching(nodes []fluidui.TreeNode, search string) []fluidui.TreeNode {
+	if search == "" {
+		return nodes
+	}
+	parents, found := map[string]string{}, map[string]bool{}
+	for _, n := range nodes {
+		parents[n.ID] = n.Parent
+	}
+	search = strings.ToLower(search)
+	for _, n := range nodes {
+		group := strings.HasPrefix(n.ID, sceneGroup) || strings.HasPrefix(n.ID, madeGroup)
+		if group || !strings.Contains(strings.ToLower(n.Text), search) {
+			continue
+		}
+		for id := n.ID; id != "" && !found[id]; id = parents[id] {
+			found[id] = true
+		}
+	}
+	return slices.DeleteFunc(nodes, func(n fluidui.TreeNode) bool { return !found[n.ID] })
 }
 
 // Groups are nodes for running entities that are not in the edited scene. Their
@@ -131,7 +198,7 @@ func treeNodes(entities []session.Entity) []fluidui.TreeNode {
 		default:
 			if e.Parent == "" {
 				node.Parent = sceneGroup + e.Scene
-				group(&others, node.Parent, "", e.Scene)
+				group(&others, node.Parent, "", session.SceneTitle(e.Scene))
 			}
 			others = append(others, node)
 		}
@@ -202,7 +269,8 @@ func (t *entityTree) handlePointer(ui *fluidui.UI) {
 			id, _ := t.view.RowAt(bounds.X+event.X, bounds.Y+event.Y)
 			t.choose(id)
 			t.dragged = id
-			root.Draggable = t.canEdit(id)
+			// With entities missing from the list, it is not clear where one would go.
+			root.Draggable = t.canEdit(id) && t.model.search.Get() == ""
 		}
 		return false // it may be the start of a drag
 	}

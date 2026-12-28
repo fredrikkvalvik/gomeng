@@ -67,7 +67,7 @@ func (s *Session) uses() (uses []Use, err error) {
 				if err != nil {
 					return nil, err
 				}
-				look(Place{Scene: name, Entity: e.ID()}, fmt.Sprintf("%s, %s, %s", name, e.Name, label), known, fields)
+				look(Place{Scene: name, Entity: e.ID()}, fmt.Sprintf("%s, %s, %s", SceneTitle(name), e.Name, label), known, fields)
 			}
 		}
 	}

@@ -204,7 +204,7 @@ func TestAnEntryInUseStays(t *testing.T) {
 
 	for _, edit := range []data.Edit{data.Remove{Table: "towers", Key: "archer"}, data.Rename{Table: "towers", Key: "archer", To: "bow"}} {
 		err = s.EditData(Place{}, edit)
-		for _, use := range []string{"cards shot, Tower", "main.toml, Square, Mover, Builds", "enemy.toml, Entity, Mover, Builds"} {
+		for _, use := range []string{"cards shot, Tower", "main, Square, Mover, Builds", "enemy, Entity, Mover, Builds"} {
 			assert.ErrorContains(t, err, use)
 		}
 	}
@@ -409,5 +409,5 @@ func TestASheetThatASpriteUsesStays(t *testing.T) {
 		Type: "Sprite", Fields: []api.Field{{Name: "Sheet", Value: text("hero")}},
 	}}))
 	err = s.EditData(Place{}, data.Remove{Table: api.SheetTable, Key: "hero"})
-	assert.ErrorContains(t, err, "main.toml, Entity, Sprite, Sheet")
+	assert.ErrorContains(t, err, "main, Entity, Sprite, Sheet")
 }

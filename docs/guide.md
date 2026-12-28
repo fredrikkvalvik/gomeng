@@ -211,11 +211,11 @@ func (l *Lamp) Update(ctx script.Context, dt float64) {
 
 ### Add a second scene
 
-Most games have more than one scene: a menu, a map, a level. The button above the list of entities shows which one is open.
+Most games have more than one scene: a menu, a map, a level. The button above the list of entities shows which one is open. A scene called `main` is the file `scenes/main.toml`.
 
 1. Click it, choose **New Scene…**, and call it `menu`.
 2. The new scene is empty. Add entities to it as before, and save.
-3. Click the button again and choose `main.toml` to go back.
+3. Click the button again and choose `main` to go back.
 
 Every scene is a file in the `scenes` folder. Players start in the one that `main.go` names.
 
@@ -231,7 +231,7 @@ While it plays, entities that scripts make show up at the end of the list, under
 
 ### Making and removing entities
 
-The enemies are copies of a **template**: an entity stored in a file of its own, with everything it needs. The button above the list has the templates below the scenes. Choose `templates/enemy.toml` to see this one: a red circle with the script `Enemy`.
+The enemies are copies of a **template**: an entity stored in a file of its own, with everything it needs. The button above the list has the templates below the scenes. Choose `templates/enemy` to see this one: a red circle with the script `Enemy`.
 
 A script makes a copy with `Spawn`, and says where it goes. This is from the script that makes the wave, in `spawner.go`:
 
@@ -354,7 +354,7 @@ The global scene of this game has one entity, with the script `Bank`. It listens
 2. Set its `Position` to 320 and 240, so that you can see it, and its `Scale` to 2 and 2. A copy goes where the script puts it, so the position is only for you.
 3. Add a **Sprite** with the image `assets/enemy.png`.
 4. Add the script **Enemy**. Set its `Health` to 10 and its `Reward` to 5.
-5. Press Cmd+S, and go back to `main.toml`.
+5. Press Cmd+S, and go back to `main`.
 6. Select **Spawner** in the list. Set its `Template` to `boss` and its `Count` to 1.
 7. Press **Play**. One large enemy appears, and gives five gold.
 
@@ -368,7 +368,7 @@ mise run editor cards
 
 Point at a card, and it rises. Drag it onto a field to play it, which costs the energy in its corner. The goblins on the road then walk around it. Drag the map to look around. **End turn** lets you choose a new card, and gives you a new hand.
 
-The entities of this chapter are in the scene `main.toml`. The editor opens with `menu.toml`, so choose the other one with the button above the list.
+The entities of this chapter are in the scene `main`. The editor opens with `menu`, so choose the other one with the button above the list.
 
 ### Showing text
 
@@ -594,7 +594,7 @@ func (c *Clicks) Click(ctx script.Context, clicked script.Clicked) {
 
 Then, in the editor:
 
-1. Press **Stop** if the game is playing, make sure that `main.toml` is open, and add an entity. Call it `Counter`, and set its `Layer` to 10, so that it is above the map.
+1. Press **Stop** if the game is playing, make sure that `main` is open, and add an entity. Call it `Counter`, and set its `Layer` to 10, so that it is above the map.
 2. Add the components **Text**, **Area**, **Fixed** and **Script: Clicks**. Set the `Text` to `Click me`.
 3. Set its `Position` to 160 and 40.
 4. Press **Play**, and click the text in the game's window.
@@ -686,7 +686,7 @@ Two things are in pixels:
 
 ## Menus and windows
 
-The first thing `cards` shows is a menu. Open `menu.toml` in the editor to see what it is made of: ordinary entities, with a few components that are made for this.
+The first thing `cards` shows is a menu. Open `menu` in the editor to see what it is made of: ordinary entities, with a few components that are made for this.
 
 ### Buttons
 
@@ -722,7 +722,7 @@ A `Panel` is the background of a menu or a window. If it has a `Size` of 0 and 0
 
 Its `Image` can be tiny: `assets/panel.png` in `cards` is 12 by 12 pixels. Only the middle is stretched to the size of the panel. The outer pixels, as many as `Edge` says, keep their size, so borders and corners stay sharp. Buttons work the same way.
 
-In `main.toml`, look at **Pause menu**: it is a panel as large as the screen, in a colour you can see through. What looks like the window is its child.
+In `main`, look at **Pause menu**: it is a panel as large as the screen, in a colour you can see through. What looks like the window is its child.
 
 While a window is open, nothing behind it should react. That is what the component `Window` on **Pause menu** is for. As long as the entity is shown, keys and the mouse reach only it and its children. If several windows are open, the topmost gets everything. A `Window` does not pause the game; a script does that with [`ctx.SetSpeed(0)`](#pausing-and-going-faster).
 
@@ -772,7 +772,7 @@ What a button, panel or text says about itself comes before the theme. The three
 
 ### Try it: one more button
 
-1. Open `menu.toml`, and select **How to play** in the list.
+1. Open `menu`, and select **How to play** in the list.
 2. Press Cmd+D to make a copy. The menu grows to fit it.
 3. Set the `Name` of the copy to `Credits`, and its `Text` to `Credits`.
 4. In `examples/cards/scripts/mainmenu.go`, add a case to `Press`:
@@ -798,7 +798,7 @@ func (m *MainMenu) Describe(ctx script.Context, selected script.Selected) {
 
 Play again, and go through the menu with the arrow keys.
 
-To give all buttons another look, open `global.toml`, select **Look**, and set `ButtonImage` to `assets/panel.png`. Save it, and go back to `menu.toml`.
+To give all buttons another look, open `global`, select **Look**, and set `ButtonImage` to `assets/panel.png`. Save it, and go back to `menu`.
 
 ### Try it: a health bar
 
@@ -837,7 +837,7 @@ func (h *Health) Hurt(ctx script.Context, clicked script.Clicked) {
 }
 ```
 
-2. In the editor, press **Stop** if the game is playing, and open `main.toml`. Add an entity, and call it `Health bar`. Set its `Position` to 160 and 40, and its `Layer` to 10.
+2. In the editor, press **Stop** if the game is playing, and open `main`. Add an entity, and call it `Health bar`. Set its `Position` to 160 and 40, and its `Layer` to 10.
 3. Add the components **Panel**, **Area**, **Fixed** and **Script: Health**. Set the `Size` of the panel to 62 and 8, and its `Color` to `#181425`.
 4. Right-click **Health bar** in the list and choose **Add Child**. Call the new entity `Fill`.
 5. Add the components **Panel** and **Anchor** to it. Set the `Size` of the panel to 60 and 6, and its `Color` to `#e43b44`. Set the `Side` of the anchor to `left`, and its `Offset` to 1 and 0.
@@ -1095,7 +1095,7 @@ The number of a tile is that of its frame plus 1, because 0 is an empty cell. So
 
 ### Painting
 
-1. Run `mise run editor cards`, choose `main.toml` with the button above the list, and select **Map**.
+1. Run `mise run editor cards`, choose `main` with the button above the list, and select **Map**.
 2. The tiles are on the right, below the map's values. Click the grey rock.
 3. Paint in the scene: hold the mouse button and move. Everything until you let go is one step for undo.
 4. To see the rest of the map, scroll with two fingers or the mouse wheel. A grey frame then shows where the edge of the game's screen is. Cmd+0 goes back to it.
@@ -1214,7 +1214,7 @@ func (b *Builder) Build(ctx script.Context, clicked script.Clicked) {
 
 ## Isometric and other slanted views
 
-In an isometric game, you look at the world from above at an angle: squares on the ground look like diamonds, and you see two sides of every wall. The example `looks` has such a scene. Run `mise run editor looks`, choose `isometric.toml` at the top of the list, and press **Play**. The button in the corner of the game goes to the flat scene and back.
+In an isometric game, you look at the world from above at an angle: squares on the ground look like diamonds, and you see two sides of every wall. The example `looks` has such a scene. Run `mise run editor looks`, choose `isometric` at the top of the list, and press **Play**. The button in the corner of the game goes to the flat scene and back.
 
 ### Laying a scene on a slant
 
@@ -1308,7 +1308,7 @@ func (m *Mason) Build(ctx script.Context, clicked script.Clicked) {
 
 `tiles` is a function of the example that finds a map by the name of its entity.
 
-2. In the editor, choose `isometric.toml` and select **Map**. Add an **Area**, which lets it react to the mouse, and the script **Mason**.
+2. In the editor, choose `isometric` and select **Map**. Add an **Area**, which lets it react to the mouse, and the script **Mason**.
 3. Press **Play**, and click on the grass. A wall appears, and the hero cannot walk through it. Click on the lower part of the wall, and it is gone.
 
 ## Walls and collisions
@@ -1389,7 +1389,7 @@ func (w *Walker) wish(ctx script.Context, dt float64) (by script.Vec2) {
 }
 ```
 
-2. Run `mise run editor cards`, choose `templates/goblin.toml` with the button above the list, and set the `Groups` of the goblin to `goblin`. Save, and go to `main.toml`.
+2. Run `mise run editor cards`, choose `templates/goblin` with the button above the list, and set the `Groups` of the goblin to `goblin`. Save, and go to `main`.
 3. Right-click **Map** in the list and choose **Add Child**. Call the new entity `Walker`, and set its `Position` to 19.5 and 11.5.
 4. Add a **Sprite**. Set its `Sheet` to `goblin`, and then its `Animation` to `walk`. That lets it move its legs, see [Images that move](#images-that-move). Add the script **Walker**, and save.
 5. Press **Play**, and walk with the arrow keys. Rocks and water stop you, and you slide along them. The goblins you touch are gone.
@@ -2009,6 +2009,7 @@ Shortcuts are written for a Mac. On other systems, use Ctrl where it says Cmd.
 
 - The list on the left shows the scene. An entity with a parent is listed under it.
 - The buttons above the list add, duplicate and delete. A right click on an entity offers the same, and **Add Child**, which makes a new entity with this one as its parent.
+- Type in **Search**, above the list, to see only the entities whose name contains that, and what they are under. Escape or the cross shows all of them again. While you search, entities cannot be dragged.
 - Drag an entity onto another to make that its parent, or between two others to move it there. It stays where it is on the screen.
 - Entities further down the list are drawn on top of those above, unless their `Layer` is lower or [a `DepthSort`](#further-down-is-in-front) decides.
 - Deleting, duplicating and moving an entity include its children.
@@ -2094,6 +2095,7 @@ If the game has [data](#data), its types are listed under the entities. The numb
 | Cmd+N | Adds an entity, or an entry if a table is open |
 | Shift+Cmd+N | Adds a child to the selected entity |
 | Cmd+D | Duplicates the selected entity or entry |
+| Cmd+F | Goes to the search field above the list of entities |
 | Cmd+0 | Goes back to what the camera sees |
 | Backspace | Deletes the selected entity or entry, when you last clicked in the list, the scene or the table |
 

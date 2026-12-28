@@ -85,7 +85,7 @@ func TestSceneMenu(t *testing.T) {
 	assert.Equal(t, []string{"open menu.toml"}, s.r.calls)
 
 	s.unsaved()
-	assert.Equal(t, "main.toml", s.widget("scenes").Text)
+	assert.Equal(t, "main", s.widget("scenes").Text)
 	assert.Len(t, s.widget("scenes").Options, 5)
 	s.m.pickScene("menu.toml")
 	s.frame()
@@ -122,5 +122,5 @@ func TestNewTemplateDialog(t *testing.T) {
 
 func TestTitle(t *testing.T) {
 	assert.Equal(t, "mover – Gomeng", titleOf(session.View{Project: "mover"}))
-	assert.Equal(t, "main.toml (unsaved) – mover – Gomeng", titleOf(session.View{Project: "mover", SceneFile: "main.toml", Unsaved: true}))
+	assert.Equal(t, "main (unsaved) – mover – Gomeng", titleOf(session.View{Project: "mover", SceneFile: "main.toml", Unsaved: true}))
 }
