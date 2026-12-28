@@ -289,6 +289,9 @@ func inputID(r row, i int) string { return fmt.Sprintf("%s/%d", r.key, i) }
 func textField(m *model, r row, f *field, i int) fluidui.Element {
 	in := f.inputs[i]
 	element := fluidui.Input().ID(inputID(r, i)).BindValue(in.text).Grow(1).Basis(fluidui.Px(0))
+	if r.kind == vector3Row {
+		element = element.Padding(0, space/2) // three of them are narrow
+	}
 	element = bind(element, in.hint, fluidui.Target[string]{
 		Name: "hint", OneWay: true,
 		Apply: func(_ *fluidui.UI, w *fluidui.Widget, hint string) error { w.Placeholder = hint; return nil },
