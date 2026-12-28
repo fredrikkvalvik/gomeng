@@ -46,7 +46,7 @@ A fresh agent reviewed the draft and built the drawing part in a copy. Sorting c
 
 ## Outcome
 
-Built. It waits for the owner's review, who has seen and approved the art. It is as planned, with these details:
+Built. The owner has tried it, and likes it. It is as planned, with these details:
 
 - After the conversion, and before the new art, every scene of the examples was drawn as before, except for what is random: the hand of `defense` and a drip in the cave of `quest`.
 - `Moving` takes the first animation that begins with the frame of a tile and has more than one frame, a rate and no `Once`.
