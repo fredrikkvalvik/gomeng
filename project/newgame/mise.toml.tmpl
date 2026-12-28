@@ -1,0 +1,14 @@
+[tools]
+go = "{{.Go}}"
+
+[tasks.dev]
+description = "Run the game; scripts reload when saved"
+run = "go run -tags dev ."
+
+[tasks.test]
+description = "Test the game with its scripts built in, and interpreted"
+run = ["go test ./...", "go test -tags dev ./..."]
+
+[tasks.export]
+description = "Make files to give to players, in the folder build"
+run = "go tool gomeng export"

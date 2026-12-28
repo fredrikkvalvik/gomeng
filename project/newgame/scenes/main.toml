@@ -1,0 +1,19 @@
+format = 1
+
+[[entity]]
+id = "plyr01"
+name = "Player"
+position = [320.0, 180.0]
+
+[[entity.component]]
+type = "Sprite"
+image = "assets/player.png"
+sheet = ""
+animation = ""
+direction = 0
+frame = 0
+
+[[entity.component]]
+type = "Script"
+name = "Player"
+fields = { Speed = 200.0 }

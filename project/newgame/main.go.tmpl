@@ -1,0 +1,43 @@
+package main
+
+import (
+	"log"
+
+	"github.com/fredrikkvalvik/gomeng/engine"
+
+	"{{.Module}}/scripts"
+)
+
+var config = engine.Config{
+	Title: {{printf "%q" .Title}},
+	// Saved games are stored under this name. Players lose them if you change it.
+	ID: "{{.ID}}",
+	// Raise this by one with every version that you give to players.
+	Version: 1,
+
+	// How much of the game the screen shows. The window can be larger or smaller.
+	Width:  640,
+	Height: 360,
+
+	// For pixel art that is moved to whole pixels, as on an old console. Choose a small
+	// Width and Height with it, such as 320 and 180.
+	// SmallScreen: true,
+
+	// For detailed pictures, which look better blended than with sharp pixels.
+	// Filter: engine.Smooth,
+
+	// Counts positions in tiles instead of pixels, here for tiles of 16 pixels.
+	// UnitPixels: 16,
+
+	// A scene that stays when the others come and go, for example for music.
+	// Global: "scenes/global.toml",
+
+	Scene:   "scenes/main.toml",
+	Scripts: scripts.Host(),
+}
+
+func main() {
+	if err := engine.Run(config); err != nil {
+		log.Fatal(err)
+	}
+}
