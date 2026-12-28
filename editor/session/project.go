@@ -53,6 +53,7 @@ func (p *sourceDir) build(ctx context.Context) (changed func(context.Context) bo
 	binary := filepath.Join(p.output, fmt.Sprintf("game-%d", p.builds))
 	cmd := exec.CommandContext(ctx, "go", "build", "-tags", "dev", "-o", binary, ".")
 	cmd.Dir = p.dir
+	cmd.Env = append(os.Environ(), "CGO_ENABLED=0") // a game needs no C compiler, but the editor may run with one
 	if out, err := cmd.CombinedOutput(); err != nil {
 		if out = bytes.TrimSpace(out); len(out) > 0 {
 			err = errors.New(string(out)) // the compiler says more than the exit status

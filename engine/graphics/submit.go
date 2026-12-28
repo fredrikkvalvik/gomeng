@@ -10,6 +10,8 @@ import (
 	"unsafe"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
+
+	_ "github.com/fredrikkvalvik/gomeng/engine/libffi" // for raylib on Linux
 )
 
 // command is something for the graphics card to do: to fill a part of a target, or to
