@@ -1,7 +1,6 @@
 package engine
 
 import (
-	"log/slog"
 	"slices"
 
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
@@ -38,7 +37,7 @@ func (g *game) groupVolume(name string) float64 {
 // hear lets dt seconds of the player's time pass for all sounds.
 func (g *game) hear(dt float64) {
 	if err := g.sounds.want(g.music); err != nil {
-		slog.Error("music not played", "error", err)
+		g.logger().Error("music not played", "error", err)
 		g.music = nil // or it would be said on every update
 	}
 	worlds := g.worlds()
@@ -68,7 +67,7 @@ func (g *game) hear(dt float64) {
 		}
 	}
 	if err := g.sounds.update(dt); err != nil {
-		slog.Error("sound not played", "error", err)
+		g.logger().Error("sound not played", "error", err)
 	}
 }
 
@@ -100,7 +99,7 @@ func (g *game) resumeSounds(w *world) {
 			err = g.sounds.begin(&voice{id: loop.ID, sound: sound, world: w, entity: loop.Entity, at: loop.At, level: loop.Level, group: 1})
 		}
 		if err != nil {
-			slog.Warn("a sound does not go on", "error", err)
+			g.logger().Warn("a sound does not go on", "error", err)
 		}
 	}
 	w.loops = nil

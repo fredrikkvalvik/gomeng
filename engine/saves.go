@@ -30,6 +30,7 @@ const volumeDelay = 0.5
 // and single values. Each has a file of its own.
 type saves struct {
 	dir    string // empty if the game has no ID
+	forget bool   // nothing is written: values stay until the game ends, and games are not kept
 	values map[string]api.Value
 
 	volume volume  // as in its file
@@ -71,6 +72,9 @@ func checkName(name string) error {
 	return nil
 }
 
+// noSaves is for a game that must not leave anything behind.
+func noSaves() *saves { return &saves{forget: true, values: map[string]api.Value{}} }
+
 func (s *saves) path(kind, name string) (string, error) {
 	if s.dir == "" {
 		return "", errNoID
@@ -88,6 +92,9 @@ func formatOf(kind string) int {
 
 // write puts v in a file. The old file stays whole until the new one is.
 func (s *saves) write(kind, name string, v any) (err error) {
+	if s.forget {
+		return checkName(name)
+	}
 	path, err := s.path(kind, name)
 	if err != nil {
 		return err
@@ -114,6 +121,9 @@ func (s *saves) write(kind, name string, v any) (err error) {
 // read fills what v points to from a file. If there is none, the error is
 // fs.ErrNotExist.
 func (s *saves) read(kind, name string, v any) error {
+	if s.forget {
+		return errors.Join(checkName(name), fs.ErrNotExist)
+	}
 	path, err := s.path(kind, name)
 	if err != nil {
 		return err
@@ -146,6 +156,9 @@ func (s *saves) has(name string) bool {
 }
 
 func (s *saves) delete(name string) error {
+	if s.forget {
+		return checkName(name)
+	}
 	path, err := s.path(games, name)
 	if err != nil {
 		return err

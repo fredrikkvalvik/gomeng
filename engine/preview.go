@@ -1,0 +1,326 @@
+package engine
+
+import (
+	"bytes"
+	"context"
+	"image"
+	"log/slog"
+	"math"
+
+	"github.com/hajimehoshi/ebiten/v2"
+
+	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/editorlink"
+	"github.com/fredrikkvalvik/gomeng/engine/scene"
+	"github.com/fredrikkvalvik/gomeng/engine/scripting"
+)
+
+const (
+	// previewMargin is how many pixels are around what a preview shows.
+	previewMargin = 2
+	// previewShare is the part of the screen's height that a preview shows at least, so
+	// that small things look smaller than large ones.
+	previewShare = 1. / 6
+	// previewRest is how many updates a preview goes on when there is nothing left to
+	// see, before it starts over.
+	previewRest = 60
+)
+
+// previewer shows an entry of data by itself, for the editor. It runs a second, small
+// game with its own copy of the scripts, so nothing that happens there gets to the real
+// game. It does nothing while the editor asks for no entry. Use it in the loop.
+type previewer struct {
+	scripts *scripting.Manager
+	types   *api.Types       // those of the real game when it was time to copy the scripts
+	copying chan copyResult  // nil unless scripts are being copied
+	log     *problemLog      // of scripts and game
+	game    *game            // nil until there is something to show
+	entry   editorlink.Entry // what it shows
+
+	problem string     // why there is no picture
+	told    bool       // the editor knows the problem
+	part    scene.Rect // what the picture shows of the screen; it stays until the preview starts over
+	framed  bool       // there is a part
+	empty   int        // for how many updates there was nothing to see
+	moved   bool       // it may look different from the last picture
+
+	canvas  *ebiten.Image // the part, for PixelArt
+	target  *ebiten.Image // the picture
+	pixels  []byte        // of the target
+	sent    []byte        // the pixels of the last picture; empty if the editor has none of this entry
+	sentFor image.Point   // the size of that picture
+}
+
+type copyResult struct {
+	scripts *scripting.Manager
+	log     *problemLog
+	err     error
+}
+
+// update lets the preview go on by one update, if the editor wants one.
+func (p *previewer) update(real *game) {
+	entry := real.editor.WantsEntry()
+	if entry == nil {
+		p.entry = editorlink.Entry{} // the next one starts from its beginning
+		return
+	}
+	copied := p.copyScripts(real)
+	if p.scripts == nil {
+		return
+	}
+	if same := *entry; !copied && p.game != nil {
+		if same.Space = p.entry.Space; same == p.entry {
+			p.entry = *entry
+			p.step(real)
+			return
+		}
+	}
+	p.entry = *entry
+	p.start(real)
+	p.step(real)
+}
+
+// copyScripts gets a new copy whenever the real game has new scripts. It returns true
+// when one has come.
+func (p *previewer) copyScripts(real *game) bool {
+	if types := real.scripts.Types(); types != p.types && p.copying == nil {
+		p.types = types
+		done := make(chan copyResult, 1)
+		p.copying = done
+		go func() {
+			log := &problemLog{}
+			scripts, err := real.scripts.Copy(slog.New(log))
+			done <- copyResult{scripts, log, err}
+		}()
+	}
+	select {
+	case r := <-p.copying:
+		p.copying = nil
+		if r.err != nil {
+			if p.scripts == nil {
+				real.logger().Error("previews do not work", "error", r.err)
+			}
+			return false // the real game says what is wrong with new scripts
+		}
+		if p.scripts != nil {
+			p.scripts.Close()
+		}
+		p.scripts, p.log = r.scripts, r.log
+		if p.game != nil {
+			p.game.global, p.game.current = nil, nil // their scripts are gone
+		}
+		return true
+	default:
+		return false
+	}
+}
+
+// start makes the entry from its beginning, in a new game that keeps only what takes
+// long to load.
+func (p *previewer) start(real *game) {
+	old := p.game
+	g := newGameWith(real.config, p.scripts, noSaves())
+	g.editor, g.log, g.alone = editorlink.None, slog.New(p.log), true
+	if old != nil {
+		old.end(old.global)
+		old.end(old.current)
+		g.images, g.files, g.fonts, g.plain = old.images, old.files, old.fonts, old.plain
+	}
+	p.game, p.log.first = g, ""
+	p.problem, p.told, p.framed, p.empty, p.sent = "", false, false, 0, p.sent[:0]
+	err := p.scripts.SetData(real.scripts.Data())
+	if err == nil {
+		g.global, err = g.newWorld(scene.State{Document: lookOf(real.global)})
+	}
+	if err == nil {
+		g.current, err = g.newWorld(scene.State{Document: p.document()})
+	}
+	if err != nil {
+		p.problem = err.Error()
+	}
+}
+
+// lookOf returns a scene that has only what the Themes of a world say.
+func lookOf(w *world) scene.Document {
+	doc := scene.Document{Format: scene.Format}
+	if w == nil {
+		return doc
+	}
+	for _, e := range w.scene.Entities() {
+		for _, c := range e.Components {
+			if _, ok := c.Data.(*scene.Theme); !ok {
+				continue
+			}
+			if fields, err := c.Fields(); err == nil { // a Theme always converts
+				doc.Entities = append(doc.Entities, scene.EntityData{
+					ID: scene.NewID(), Name: e.Name, Transform: scene.NewTransform(),
+					Components: []scene.ComponentData{{Type: c.Type, Fields: fields}},
+				})
+			}
+		}
+	}
+	return doc
+}
+
+// document returns the scene that shows the entry.
+func (p *previewer) document() scene.Document {
+	text := func(name, s string) api.Field {
+		return api.Field{Name: name, Value: api.Value{Kind: api.KindString, String: s}}
+	}
+	return scene.Document{Format: scene.Format, Entities: []scene.EntityData{{
+		ID: scene.NewID(), Name: "Preview", Transform: scene.NewTransform(),
+		Components: []scene.ComponentData{{Type: "Script", Fields: []api.Field{
+			text("Name", api.PreviewScript),
+			{Name: "Fields", Value: api.Value{Kind: api.KindStruct, Fields: []api.Field{text("Table", p.entry.Table), text("Key", p.entry.Key)}}},
+		}}},
+	}}}
+}
+
+// step lets one update pass. A preview with a problem stands still.
+func (p *previewer) step(real *game) {
+	if p.problem == "" {
+		p.game.reloadImages()
+		p.game.begin()
+		p.game.step(1 / float64(ebiten.TPS()))
+		p.moved = true
+		p.look(real)
+	}
+	if p.problem != "" && !p.told {
+		p.told = real.editor.SendEntry(editorlink.EntryPicture{Entry: p.entry, Problem: p.problem})
+	}
+}
+
+// look finds out what there is to see, and if something is wrong.
+func (p *previewer) look(real *game) {
+	if p.problem = p.game.ScriptProblem(); p.problem == "" {
+		p.problem = p.log.first
+	}
+	if p.problem != "" {
+		return
+	}
+	seen, some := p.game.visible()
+	switch {
+	case some && !p.framed:
+		p.part, p.framed = p.game.around(seen), true
+	case some:
+		p.empty = 0
+	case p.empty < previewRest:
+		p.empty++
+	case p.framed:
+		p.start(real)
+	default:
+		p.problem = "There is nothing to see."
+	}
+}
+
+// visible returns the area on the game's screen that has everything there is to see, in
+// pixels, or false if there is nothing.
+func (g *game) visible() (all scene.Rect, some bool) {
+	g.arrange()
+	lens := g.lens()
+	for _, e := range g.entities() {
+		look := lens.look(e)
+		for _, c := range e.Components {
+			v := g.visualOf(e, c)
+			if v == nil || v.area().Min == v.area().Max {
+				continue
+			}
+			area := v.area()
+			for _, corner := range []api.Vec2{area.Min, area.Max, {X: area.Min.X, Y: area.Max.Y}, {X: area.Max.X, Y: area.Min.Y}} {
+				at := look.Apply(corner)
+				if !some {
+					all, some = scene.Rect{Min: at, Max: at}, true
+				}
+				all.Min = api.Vec2{X: min(all.Min.X, at.X), Y: min(all.Min.Y, at.Y)}
+				all.Max = api.Vec2{X: max(all.Max.X, at.X), Y: max(all.Max.Y, at.Y)}
+			}
+		}
+	}
+	return all, some
+}
+
+// around returns the part of the screen that a preview of something shows, in whole
+// pixels. It is no larger than the screen.
+func (g *game) around(seen scene.Rect) scene.Rect {
+	least := previewShare * float64(g.config.Height)
+	grow := func(from, to, most float64) (float64, float64) {
+		length := min(max(to-from+2*previewMargin, least), most)
+		start := math.Floor((from + to - length) / 2)
+		return start, start + math.Ceil(length)
+	}
+	var part scene.Rect
+	part.Min.X, part.Max.X = grow(seen.Min.X, seen.Max.X, float64(g.config.Width))
+	part.Min.Y, part.Max.Y = grow(seen.Min.Y, seen.Max.Y, float64(g.config.Height))
+	return part
+}
+
+// draw sends a picture if the preview looks different from the last one. Call it while
+// Ebitengine draws.
+func (p *previewer) draw(real *game) {
+	space := p.entry.Space
+	if !p.moved || !p.framed || p.problem != "" || space.X <= 0 || space.Y <= 0 {
+		return
+	}
+	part := image.Pt(int(p.part.Max.X-p.part.Min.X), int(p.part.Max.Y-p.part.Min.Y))
+	size := fit(part, space, real.config.PixelArt)
+	p.target = sized(p.target, size)
+	scale := float64(size.X) / float64(part.X)
+	corner := scene.Matrix{A: 1, D: 1, X: -p.part.Min.X, Y: -p.part.Min.Y}
+	enlarge := scene.Matrix{A: scale, D: scale}
+	if real.config.PixelArt {
+		p.canvas = sized(p.canvas, part)
+		p.game.drawScene(p.canvas, corner)
+		p.target.DrawImage(p.canvas, &ebiten.DrawImageOptions{GeoM: geoM(enlarge)})
+	} else {
+		p.game.drawScene(p.target, enlarge.Mul(corner))
+	}
+	if n := 4 * size.X * size.Y; len(p.pixels) != n {
+		p.pixels = make([]byte, n)
+	}
+	p.target.ReadPixels(p.pixels)
+	if size == p.sentFor && bytes.Equal(p.pixels, p.sent) {
+		p.moved = false
+		return
+	}
+	picture := editorlink.Picture{Size: size, Screen: part, Whole: real.config.PixelArt, Read: func(pixels []byte) { copy(pixels, p.pixels) }}
+	if real.editor.SendEntry(editorlink.EntryPicture{Entry: p.entry, Picture: picture}) {
+		p.sent, p.sentFor, p.moved = append(p.sent[:0], p.pixels...), size, false
+	}
+}
+
+// sized returns an empty image of a size, the old one if that fits.
+func sized(old *ebiten.Image, size image.Point) *ebiten.Image {
+	if old != nil && old.Bounds().Size() == size {
+		old.Clear()
+		return old
+	}
+	if old != nil {
+		old.Deallocate()
+	}
+	return ebiten.NewImageWithOptions(image.Rectangle{Max: size}, &ebiten.NewImageOptions{Unmanaged: true})
+}
+
+// problemLog keeps the first warning or error, instead of writing any.
+type problemLog struct{ first string }
+
+func (l *problemLog) Enabled(_ context.Context, level slog.Level) bool {
+	return level >= slog.LevelWarn
+}
+
+func (l *problemLog) Handle(_ context.Context, r slog.Record) error {
+	if l.first != "" {
+		return nil
+	}
+	l.first = r.Message
+	r.Attrs(func(a slog.Attr) bool {
+		if a.Key == "error" || a.Key == "detail" {
+			l.first += ": " + a.Value.String()
+		}
+		return true
+	})
+	return nil
+}
+
+func (l *problemLog) WithAttrs([]slog.Attr) slog.Handler { return l }
+
+func (l *problemLog) WithGroup(string) slog.Handler { return l }

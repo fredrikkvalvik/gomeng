@@ -51,6 +51,14 @@ func (s *interpretedSource) load() (Host, error) {
 	return host, nil
 }
 
+func (s *interpretedSource) copy() (Host, error) {
+	host, err := s.interpret()
+	if err != nil {
+		return nil, err // not host, which would be a Host that is not nil
+	}
+	return host, nil
+}
+
 func (s *interpretedSource) poll() (Host, error) {
 	select {
 	case r := <-s.results:

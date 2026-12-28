@@ -37,6 +37,12 @@ type Link interface {
 	WantsPicture() (space image.Point, pan api.Vec2, wanted bool)
 	// SendPicture sends one. Call it only if WantsPicture says so.
 	SendPicture(p Picture)
+	// WantsEntry returns the entry of data that the editor wants to see by itself, or
+	// nil.
+	WantsEntry() *Entry
+	// SendEntry sends what an entry looks like, or why it cannot be seen. It returns
+	// false if the editor has not taken the last ones yet.
+	SendEntry(p EntryPicture) bool
 	// Windowless says whether to run without a window, as tests do.
 	Windowless() bool
 }
@@ -48,6 +54,20 @@ type Picture struct {
 	Pan    api.Vec2            // the place on the screen that is in its corner
 	Whole  bool                // it is enlarged by whole numbers only
 	Read   func(pixels []byte) // gets the pixels, as RGBA
+}
+
+// Entry is an entry of data to show by itself.
+type Entry struct {
+	Table, Key string
+	Space      image.Point // in pixels, that the picture should just fit in
+	Version    int         // another one whenever it must start over
+}
+
+// EntryPicture is what an Entry looks like.
+type EntryPicture struct {
+	Entry   Entry
+	Problem string // why there is no Picture, if there is none
+	Picture Picture
 }
 
 // Other is a running entity that the editor does not know.
@@ -103,6 +123,9 @@ type Game interface {
 	WindowPosition() image.Point
 }
 
+// None is the link of a game that has no editor.
+var None Link = noEditor{}
+
 // noEditor is the link of a game that runs on its own.
 type noEditor struct{}
 
@@ -123,5 +146,9 @@ func (noEditor) WantsPicture() (space image.Point, pan api.Vec2, wanted bool) {
 }
 
 func (noEditor) SendPicture(Picture) {}
+
+func (noEditor) WantsEntry() *Entry { return nil }
+
+func (noEditor) SendEntry(EntryPicture) bool { return true }
 
 func (noEditor) Windowless() bool { return false }

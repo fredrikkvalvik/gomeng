@@ -163,7 +163,7 @@ func (d *defender) build() {
 		}
 		played := false
 		switch d.cardName(best) {
-		case "Supplies", "Feast", "Second Wind":
+		case "Supplies", "Feast", "2nd Wind":
 			played = d.drops(best, 9, 3)
 		case "Fireball", "Meteor":
 			for x := 5; x < 9 && !played; x++ {
@@ -199,7 +199,7 @@ func (d *defender) fight() {
 func (d *defender) choose() string {
 	d.t.Helper()
 	d.wait(0.7)
-	liked := []string{"Ballista", "Blizzard", "Mortar", "Cannon", "Feast", "Archer", "Meteor", "Frost", "Second Wind", "Supplies", "Fireball", "Wall"}
+	liked := []string{"Ballista", "Blizzard", "Mortar", "Cannon", "Feast", "Archer", "Meteor", "Frost", "2nd Wind", "Supplies", "Fireball", "Wall"}
 	best := slices.MinFunc([]string{"1", "2", "3"}, func(a, b string) int {
 		return slices.Index(liked, d.cardName(d.Find(a))) - slices.Index(liked, d.cardName(d.Find(b)))
 	})
@@ -285,7 +285,7 @@ func TestIsLost(t *testing.T) {
 	d.fine()
 }
 
-// Second Wind does two things.
+// The 2nd Wind does two things.
 func TestCardWithTwoEffects(t *testing.T) {
 	skipIfShort(t)
 	for seed := 1; seed <= 12; seed++ {
@@ -294,13 +294,13 @@ func TestCardWithTwoEffects(t *testing.T) {
 		d.fight()
 		d.wait(0.7)
 		for _, button := range []string{"1", "2", "3"} {
-			if d.cardName(d.Find(button)) != "Second Wind" {
+			if d.cardName(d.Find(button)) != "2nd Wind" {
 				continue
 			}
 			d.Click(button)
 			d.wait(0.7)
 			hand := len(d.cards())
-			assert.True(t, d.drops(d.card("Second Wind"), 9, 3))
+			assert.True(t, d.drops(d.card("2nd Wind"), 9, 3))
 			assert.Equal(t, "4 of 3", d.words("Energy"))
 			assert.Len(t, d.cards(), hand, "another one has come for it")
 			d.fine()

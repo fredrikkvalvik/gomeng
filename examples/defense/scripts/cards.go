@@ -4,6 +4,9 @@ import "github.com/fredrikkvalvik/gomeng/engine/script"
 
 func init() {
 	script.RegisterData("cards", func() CardKind { return CardKind{Cost: 1} })
+	script.RegisterPreview(func(ctx script.Context, card script.Ref[CardKind]) {
+		ctx.Send(ctx.Spawn("card", script.Vec2{}), Dealt{Kind: card})
+	})
 }
 
 // CardKind is everything there is to know about a card. They are in

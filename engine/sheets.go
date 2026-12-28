@@ -2,7 +2,6 @@ package engine
 
 import (
 	"fmt"
-	"log/slog"
 	"slices"
 
 	"github.com/hajimehoshi/ebiten/v2"
@@ -23,7 +22,7 @@ func (g *game) useSheets(tables []api.DataTable) {
 		for _, e := range tables[at].Entries {
 			sheet := &api.Sheet{}
 			if err := value.Fill(sheet, e.Fields); err != nil {
-				slog.Error("sheet not used", "sheet", e.Key, "error", err)
+				g.logger().Error("sheet not used", "sheet", e.Key, "error", err)
 				continue
 			}
 			g.sheets[api.SheetRef(e.Key)] = sheet

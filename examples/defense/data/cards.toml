@@ -100,7 +100,7 @@ effects = [
 
 [[entry]]
 key = "second-wind"
-name = "Second Wind"
+name = "2nd Wind"
 words = "Draw a card, get one energy"
 look = 11
 cost = 0

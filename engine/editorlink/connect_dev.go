@@ -65,14 +65,21 @@ type editor struct {
 	stale    bool             // the last picture may not be right any more
 	coarse   bool             // the last picture was smaller than the space
 	pictured time.Time        // when the last picture was sent
-	pictures chan protocol.Picture
+	entry    *Entry           // to show by itself, or nil
+	pictures chan pictured
 	buffers  chan []byte // for their pixels, when not in use
+}
+
+// pictured is a message with a picture, and the buffer that has its pixels.
+type pictured struct {
+	message protocol.Message
+	pixels  []byte
 }
 
 func newEditor(conn *protocol.Conn, game Game) (*editor, error) {
 	e := &editor{
 		game: game, received: make(chan protocol.Message, 64), outgoing: make(chan protocol.Message, 64),
-		pictures: make(chan protocol.Picture, pictureBuffers), buffers: make(chan []byte, pictureBuffers),
+		pictures: make(chan pictured, pictureBuffers), buffers: make(chan []byte, pictureBuffers),
 	}
 	for range pictureBuffers {
 		e.buffers <- nil
@@ -127,8 +134,8 @@ func (e *editor) send(conn *protocol.Conn) {
 		case m := <-e.outgoing:
 			err = conn.Send(m)
 		case p := <-e.pictures:
-			err = conn.Send(p)
-			e.buffers <- p.Pixels
+			err = conn.Send(p.message)
+			e.buffers <- p.pixels
 		}
 		if err != nil {
 			conn.Close() // receive notices that the connection is lost
@@ -220,16 +227,20 @@ func (e *editor) handle(m protocol.Message) error {
 			return e.queue(protocol.Refused{ID: m.ID, Reason: err.Error()})
 		}
 	case protocol.LoadData:
+		e.restartEntry()
 		if err := e.game.SetData(m.Tables); err != nil {
 			slog.Error("data from the editor not used", "error", err)
 		}
 	case protocol.ChangeData:
+		e.restartEntry()
 		if err := e.game.EditData(m.Edit); err != nil {
 			// The editor has made the same edit already, so this is a mistake in one of them.
 			slog.Error("edit to data not made", "error", err)
 		}
 	case protocol.Show:
 		e.space, e.pan = m.Space, m.Pan
+	case protocol.ShowEntry:
+		e.showEntry(m)
 	case protocol.Pick:
 		picked := protocol.Picked{ID: m.ID}
 		if hit := e.game.At(m.At); hit != nil {
@@ -281,15 +292,57 @@ func (e *editor) SendPicture(p Picture) {
 	if selected := e.game.Entity(e.selected); selected != nil {
 		message.Selected = protocol.PlacementOf(selected, e.game.View(selected), e.game.Look(selected), e.game.Areas(selected))
 	}
+	message.Pixels = e.read(p)
+	e.pictures <- pictured{message, message.Pixels} // there is room for as many as there are buffers
+	e.coarse = !e.still() && smaller(e.space) != e.space
+	e.stale, e.pictured = false, time.Now()
+}
+
+// read puts the pixels of a picture in the next free buffer.
+func (e *editor) read(p Picture) []byte {
 	pixels, n := <-e.buffers, 4*p.Size.X*p.Size.Y
 	if cap(pixels) < n {
 		pixels = make([]byte, n)
 	}
-	message.Pixels = pixels[:n]
-	p.Read(message.Pixels)
-	e.pictures <- message // there is room for as many as there are buffers
-	e.coarse = !e.still() && smaller(e.space) != e.space
-	e.stale, e.pictured = false, time.Now()
+	p.Read(pixels[:n])
+	return pixels[:n]
+}
+
+func (e *editor) showEntry(m protocol.ShowEntry) {
+	if m.Space.X <= 0 || m.Space.Y <= 0 {
+		e.entry = nil
+		return
+	}
+	version := 0
+	if e.entry != nil {
+		version = e.entry.Version
+		if e.entry.Space == m.Space || e.entry.Table != m.Table || e.entry.Key != m.Key {
+			version++ // or else it is only the space that is different
+		}
+	}
+	e.entry = &Entry{Table: m.Table, Key: m.Key, Space: m.Space, Version: version}
+}
+
+// restartEntry lets the entry start over because of new data.
+func (e *editor) restartEntry() {
+	if e.entry != nil {
+		e.entry.Version++
+	}
+}
+
+func (e *editor) WantsEntry() *Entry { return e.entry }
+
+func (e *editor) SendEntry(p EntryPicture) bool {
+	m := protocol.EntryPicture{Table: p.Entry.Table, Key: p.Entry.Key, Problem: p.Problem}
+	if p.Problem != "" {
+		return e.queue(m) == nil // Update finds out that the editor is gone
+	}
+	if len(e.buffers) == 0 {
+		return false
+	}
+	m.Picture = protocol.Picture{Size: p.Picture.Size, Screen: p.Picture.Screen, Whole: p.Picture.Whole, Pixels: e.read(p.Picture)}
+	e.pictures <- pictured{m, m.Picture.Pixels}
+	return true
 }
 
 // queue sends a message that must arrive. An editor that has let this many

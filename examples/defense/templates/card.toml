@@ -6,6 +6,9 @@ name = "Card"
 position = [160.0, 90.0]
 
 [[entity.component]]
+type = "Fixed"
+
+[[entity.component]]
 type = "Sprite"
 image = "assets/card.png"
 sheet = ""

@@ -164,7 +164,7 @@ func (e scriptEntity) LeaveGroup(group string) {
 func (g *game) warnOnce(problem string, e *scene.Entity) {
 	if key := e.ID() + problem; !g.warned[key] {
 		g.warned[key] = true
-		slog.Warn(problem, "entity", e)
+		g.logger().Warn(problem, "entity", e)
 	}
 }
 
@@ -195,7 +195,7 @@ type scriptContext struct {
 	script string
 }
 
-func (c scriptContext) Log(msg string) { slog.Info(msg, "script", c.script, "entity", c) }
+func (c scriptContext) Log(msg string) { c.game.logger().Info(msg, "script", c.script, "entity", c) }
 
 func (c scriptContext) Entity(id string) (api.Entity, bool) {
 	return c.game.forScripts(c.game.Entity(id))
@@ -262,7 +262,7 @@ func (c scriptContext) Spawn(template string, position api.Vec2) string {
 func (c scriptContext) SpawnUnder(parent, template string, position api.Vec2) string {
 	id, err := c.game.spawn(parent, template, position)
 	if err != nil {
-		slog.Error("entity not made", "script", c.script, "entity", c, "error", err)
+		c.game.logger().Error("entity not made", "script", c.script, "entity", c, "error", err)
 	}
 	return id
 }
@@ -279,7 +279,7 @@ func (c scriptContext) HasGame(name string) bool { return c.game.saves.has(name)
 
 func (c scriptContext) DeleteGame(name string) {
 	if err := c.game.saves.delete(name); err != nil {
-		slog.Error("saved game not deleted", "script", c.script, "entity", c, "error", err)
+		c.game.logger().Error("saved game not deleted", "script", c.script, "entity", c, "error", err)
 	}
 }
 

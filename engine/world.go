@@ -3,7 +3,6 @@ package engine
 import (
 	"errors"
 	"fmt"
-	"log/slog"
 	"maps"
 	"math"
 	"slices"
@@ -31,7 +30,7 @@ func (g *game) newWorld(state scene.State) (*world, error) {
 	if err != nil {
 		return nil, err
 	}
-	logUnused(warnings)
+	g.logUnused(warnings)
 	w := &world{file: state.File, scene: s, scripts: map[*scene.Component]int{}, made: map[string]bool{}, strayed: state.Strayed, groups: groupsOf(state), loops: state.Loops}
 	for _, id := range state.Made {
 		w.made[id] = true
@@ -205,7 +204,7 @@ func (g *game) lookAgain() {
 func (g *game) warnOfLack(err error, e *scene.Entity) {
 	if problem := err.Error(); !g.warned[problem] {
 		g.warned[problem] = true
-		slog.Warn("something cannot be shown", "entity", e, "error", err)
+		g.logger().Warn("something cannot be shown", "entity", e, "error", err)
 	}
 }
 
@@ -336,20 +335,23 @@ func (g *game) begin() {
 func (g *game) carryOut() {
 	wished := g.wishes
 	g.wishes = wishes{spawn: wished.spawn} // too many for one update
+	if g.alone {
+		wished.scene, wished.save, wished.load = "", "", ""
+	}
 	g.destroy(wished.destroy...)
 	if wished.save != "" {
 		if err := g.saveGame(wished.save); err != nil {
-			slog.Error("game not saved", "name", wished.save, "error", err)
+			g.logger().Error("game not saved", "name", wished.save, "error", err)
 		}
 	}
 	if wished.load != "" {
 		if err := g.loadGame(wished.load); err != nil {
-			slog.Error("saved game not loaded", "name", wished.load, "error", err)
+			g.logger().Error("saved game not loaded", "name", wished.load, "error", err)
 		}
 	} else if wished.scene != "" {
 		g.wishes = wishes{}
 		if err := g.switchScene(wished.scene); err != nil {
-			slog.Error("scene not switched", "error", err)
+			g.logger().Error("scene not switched", "error", err)
 		}
 	}
 }
@@ -363,7 +365,7 @@ func (g *game) spawn(parent, template string, position api.Vec2) (id string, err
 		if t, warnings, err = scene.LoadTemplate(templatePath(template)); err != nil {
 			return "", err
 		}
-		logUnused(warnings)
+		g.logUnused(warnings)
 		g.templates[template] = t
 	}
 	entities, id := t.Copy(parent, position, func() string {
@@ -390,7 +392,7 @@ func (g *game) spawnWished() bool {
 			}
 		}
 		if err := g.add(w, n.entities); err != nil {
-			slog.Error("entity not made", "error", err)
+			g.logger().Error("entity not made", "error", err)
 		}
 	}
 	return len(wished) > 0
@@ -436,7 +438,7 @@ func (g *game) destroy(ids ...string) {
 			continue
 		}
 		if _, err := w.scene.Apply(scene.RemoveEntity{Entity: id}); err != nil {
-			slog.Error("entity not removed", "error", err)
+			g.logger().Error("entity not removed", "error", err)
 			continue
 		}
 		changed[w] = true
@@ -444,7 +446,7 @@ func (g *game) destroy(ids ...string) {
 	for w := range changed {
 		w.strayed = true
 		if err := g.follow(w); err != nil {
-			slog.Error("scripts of a removed entity not removed", "error", err)
+			g.logger().Error("scripts of a removed entity not removed", "error", err)
 		}
 		there := map[string]bool{}
 		for _, e := range w.scene.Entities() {
@@ -473,7 +475,7 @@ func (g *game) openWorld(path string) (*world, error) {
 	if err != nil {
 		return nil, err
 	}
-	logUnused(warnings)
+	g.logUnused(warnings)
 	doc, err := s.Document()
 	if err != nil {
 		return nil, err

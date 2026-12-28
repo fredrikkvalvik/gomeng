@@ -1,6 +1,6 @@
 // Package protocol is how the editor and a running game talk: messages sent
 // with gob over a TCP connection on this machine. The pixels of a Picture follow
-// its message as they are, because gob is slow for that much data.
+// the message that it is or is in as they are, because gob is slow for that much data.
 //
 // The editor listens and launches the game with its address in AddressEnv. The
 // game connects and sends Hello and Scene, and waits. The editor answers with
@@ -24,7 +24,7 @@ import (
 )
 
 // Version changes whenever the messages do. Both sides must have the same one.
-const Version = 15
+const Version = 16
 
 // AddressEnv is the environment variable that tells a game where its editor
 // listens. A game without it runs on its own.
@@ -106,6 +106,14 @@ type (
 		Pixels   []byte      // RGBA, row by row
 	}
 
+	// EntryPicture is what an entry of data looks like by itself, or why it cannot be
+	// shown. It answers ShowEntry, and comes again whenever that has changed.
+	EntryPicture struct {
+		Table, Key string
+		Problem    string  // why there is no Picture, or nothing
+		Picture    Picture // Screen is the size of the part of the screen that it shows
+	}
+
 	// Picked answers Pick.
 	Picked struct {
 		ID  int
@@ -155,6 +163,13 @@ type (
 		Pan   api.Vec2
 	}
 
+	// ShowEntry asks for EntryPictures of an entry of data that just fit in a space, in
+	// pixels. An empty one stops them. Asking again for the same one starts it over.
+	ShowEntry struct {
+		Table, Key string
+		Space      image.Point
+	}
+
 	// Pick asks what is at a point on the game's screen.
 	Pick struct {
 		ID int
@@ -187,29 +202,31 @@ type ComponentState struct {
 	Fields []api.Field // for a Script component, the fields of the script itself
 }
 
-func (Hello) message()       {}
-func (Scene) message()       {}
-func (Ready) message()       {}
-func (EntityState) message() {}
-func (Refused) message()     {}
-func (Scripts) message()     {}
-func (Types) message()       {}
-func (Others) message()      {}
-func (Log) message()         {}
-func (Paused) message()      {}
-func (Picture) message()     {}
-func (Picked) message()      {}
-func (Saved) message()       {}
-func (Begin) message()       {}
-func (Load) message()        {}
-func (LoadData) message()    {}
-func (ChangeData) message()  {}
-func (Save) message()        {}
-func (Select) message()      {}
-func (Show) message()        {}
-func (Pick) message()        {}
-func (Change) message()      {}
-func (Play) message()        {}
+func (Hello) message()        {}
+func (Scene) message()        {}
+func (Ready) message()        {}
+func (EntityState) message()  {}
+func (Refused) message()      {}
+func (Scripts) message()      {}
+func (Types) message()        {}
+func (Others) message()       {}
+func (Log) message()          {}
+func (Paused) message()       {}
+func (Picture) message()      {}
+func (EntryPicture) message() {}
+func (ShowEntry) message()    {}
+func (Picked) message()       {}
+func (Saved) message()        {}
+func (Begin) message()        {}
+func (Load) message()         {}
+func (LoadData) message()     {}
+func (ChangeData) message()   {}
+func (Save) message()         {}
+func (Select) message()       {}
+func (Show) message()         {}
+func (Pick) message()         {}
+func (Change) message()       {}
+func (Play) message()         {}
 
 func init() {
 	// Fixed names, so that Hello can be read even if the packages move.
@@ -224,6 +241,8 @@ func init() {
 	gob.RegisterName("gomeng.Log", Log{})
 	gob.RegisterName("gomeng.Paused", Paused{})
 	gob.RegisterName("gomeng.Picture", Picture{})
+	gob.RegisterName("gomeng.EntryPicture", EntryPicture{})
+	gob.RegisterName("gomeng.ShowEntry", ShowEntry{})
 	gob.RegisterName("gomeng.Picked", Picked{})
 	gob.RegisterName("gomeng.Saved", Saved{})
 	gob.RegisterName("gomeng.Begin", Begin{})
@@ -279,14 +298,14 @@ func (c *Conn) Send(m Message) error {
 	c.sending.Lock()
 	defer c.sending.Unlock()
 	var pixels []byte
-	if picture, ok := m.(Picture); ok {
+	if picture, ok := pictureIn(m); ok {
 		if n, err := pixelBytes(picture.Size); err != nil {
 			return err
 		} else if n != len(picture.Pixels) {
 			return fmt.Errorf("a picture of %v has %d bytes of pixels, not %d", picture.Size, len(picture.Pixels), n)
 		}
 		pixels, picture.Pixels = picture.Pixels, nil
-		m = picture
+		m = withPicture(m, picture)
 	}
 	if err := c.encoder.Encode(&m); err != nil {
 		return fmt.Errorf("send %T: %w", m, err)
@@ -305,12 +324,12 @@ func (c *Conn) Receive() (Message, error) {
 	if err := c.decoder.Decode(&m); err != nil {
 		return nil, fmt.Errorf("receive message: %w", err)
 	}
-	if picture, ok := m.(Picture); ok {
+	if picture, ok := pictureIn(m); ok {
 		var err error
 		if picture.Pixels, err = receivePixels(c.reader, picture.Size); err != nil {
 			return nil, fmt.Errorf("receive pixels: %w", err)
 		}
-		return picture, nil
+		return withPicture(m, picture), nil
 	}
 	return m, nil
 }

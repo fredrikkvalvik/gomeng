@@ -29,7 +29,14 @@ type DataType struct {
 	Name   string  // of its DataTable
 	Struct int     // index in Types.Structs
 	Fresh  []Field // what an entry has where the file says nothing
+	// Preview says that the game can show an entry by itself.
+	Preview bool
 }
+
+// PreviewScript is the name of the script that shows an entry of data, for the editor.
+// It is in every game, but not among the names of its scripts. Its fields are Table and
+// Key.
+const PreviewScript = "(preview)"
 
 // ScriptType is what the fields of a script can hold.
 type ScriptType struct {

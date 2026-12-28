@@ -2,6 +2,7 @@
 package engine
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"image"
@@ -94,6 +95,9 @@ type game struct {
 	themes    []*scene.Theme             // those that count for the whole game
 	warned    map[string]bool            // see warnOnce
 	window    image.Point                // the size of what Draw draws on, in pixels; zero without a window
+	log       *slog.Logger               // nil for the usual one
+	alone     bool                       // it cannot go to other scenes or to saved games
+	previewer previewer                  // for the editor
 	canvas    *ebiten.Image              // the screen of a PixelArt game before it is enlarged; nil until it is drawn
 }
 
@@ -144,11 +148,13 @@ func (g *game) pathOf(name string) string {
 
 func templatePath(name string) string { return filepath.Join(scene.TemplateDir, name+".toml") }
 
-func logUnused(warnings []string) {
+func (g *game) logUnused(warnings []string) {
 	for _, w := range warnings {
-		slog.Warn("scene content not used", "detail", w)
+		g.logger().Warn("scene content not used", "detail", w)
 	}
 }
+
+func (g *game) logger() *slog.Logger { return cmp.Or(g.log, slog.Default()) }
 
 func (g *game) Update() error {
 	if err := g.editor.Update(); errors.Is(err, editorlink.ErrClosed) {
@@ -159,6 +165,7 @@ func (g *game) Update() error {
 	}
 	g.scripts.Reload(g.spawnWished)
 	g.reloadImages()
+	g.previewer.update(g)
 	playing := g.editor.Playing()
 	g.sounds.pause(!playing)
 	if !playing {

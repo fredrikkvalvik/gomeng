@@ -20,6 +20,26 @@ func (p Picture) Release() {
 	}
 }
 
+// pictureIn returns the picture that a message is or has, or false if there is none.
+func pictureIn(m Message) (Picture, bool) {
+	switch m := m.(type) {
+	case Picture:
+		return m, true
+	case EntryPicture:
+		return m.Picture, m.Problem == ""
+	}
+	return Picture{}, false
+}
+
+// withPicture returns the message with another picture in it.
+func withPicture(m Message, picture Picture) Message {
+	if entry, ok := m.(EntryPicture); ok {
+		entry.Picture = picture
+		return entry
+	}
+	return picture
+}
+
 // pixelBytes returns how many bytes a picture of this size has.
 func pixelBytes(size image.Point) (int, error) {
 	if size.X <= 0 || size.Y <= 0 || size.X > MaxPictureSide || size.Y > MaxPictureSide {

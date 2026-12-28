@@ -60,6 +60,9 @@ func (h *Host) Names() ([]string, error) {
 func (h *Host) Create(id int, name string, ctx api.Context) (err error) {
 	defer catch(&err)
 	create, ok := registry[name]
+	if name == api.PreviewScript {
+		create, ok = func() Script { return &preview{} }, true
+	}
 	if !ok {
 		return fmt.Errorf("no script is named %q", name)
 	}

@@ -1,6 +1,8 @@
 package scripting
 
 import (
+	"cmp"
+	"errors"
 	"fmt"
 	"io"
 	"log/slog"
@@ -27,7 +29,36 @@ type Manager struct {
 	follows     bool            // the data is what the files have
 	dataProblem string          // why the newest data is not in use
 	watcher     func([]api.DataTable)
+
+	log     *slog.Logger // nil for the usual one
+	partial bool         // most of the game is not there, so messages can go unheard
 }
+
+// Copy loads the scripts once more, as they are now, for a Manager of its own that
+// shares nothing with this one. It is for running a part of the game, so it does not
+// mind messages that nobody handles. Its scripts stay as they are when files change. It
+// takes a while and can be called from any goroutine. Give it data with SetData.
+func (m *Manager) Copy(log *slog.Logger) (*Manager, error) {
+	host, err := m.source.copy()
+	if err != nil {
+		return nil, fmt.Errorf("load scripts: %w", err)
+	}
+	c := &Manager{source: fixedSource{}, dir: m.dir, log: log, partial: true}
+	if err := c.feed(host); err != nil {
+		return nil, err
+	}
+	c.use(host)
+	return c, nil
+}
+
+// Close ends the scripts that are in use.
+func (m *Manager) Close() {
+	if host, ok := m.host.(io.Closer); ok {
+		host.Close()
+	}
+}
+
+func (m *Manager) logger() *slog.Logger { return cmp.Or(m.log, slog.Default()) }
 
 // attachment is one script on one entity.
 type attachment struct {
@@ -42,6 +73,8 @@ type attachment struct {
 type source interface {
 	// load returns the first host.
 	load() (Host, error)
+	// copy returns another host with the same scripts, on any goroutine.
+	copy() (Host, error)
 	// poll reports a newer host, or why it could not be loaded. It returns
 	// nil, nil when nothing changed, and never blocks.
 	poll() (Host, error)
@@ -49,6 +82,17 @@ type source interface {
 	// blocks.
 	dataChanged() bool
 }
+
+// fixedSource is for scripts that never change. They are there already.
+type fixedSource struct{}
+
+func (fixedSource) load() (Host, error) { return nil, errors.New("there is nothing to load") }
+
+func (fixedSource) copy() (Host, error) { return nil, errors.New("there is nothing to copy") }
+
+func (fixedSource) poll() (Host, error) { return nil, nil }
+
+func (fixedSource) dataChanged() bool { return false }
 
 // NewManager loads the scripts of the game in dir. Give them their data before any
 // of them starts, with FollowData or SetData. Release builds use
@@ -81,7 +125,7 @@ func (m *Manager) feed(host Host) error {
 	m.types = &types
 	if m.follows {
 		for _, problem := range data.Check(types, m.data) {
-			slog.Warn("data not used", "detail", problem.String())
+			m.logger().Warn("data not used", "detail", problem.String())
 		}
 	}
 	return nil
@@ -134,6 +178,9 @@ func (m *Manager) EditData(edit data.Edit) error {
 	return m.LoadData()
 }
 
+// Data returns all data, also what the scripts cannot use. Do not change it.
+func (m *Manager) Data() []api.DataTable { return m.data }
+
 // LoadData gives the scripts their data again. Compiled scripts are the same for
 // every game in a process, as in tests, so each game does so when it starts.
 func (m *Manager) LoadData() error { return m.give(m.host) }
@@ -148,7 +195,7 @@ func (m *Manager) Attach(name string, fields []api.Field, ctx api.Context) (id i
 	}
 	for _, f := range fields {
 		if err := m.host.SetField(a.id, f.Name, f.Value); err != nil {
-			slog.Warn("script field not set", "script", name, "entity", ctx, "error", err)
+			m.logger().Warn("script field not set", "script", name, "entity", ctx, "error", err)
 		}
 	}
 	m.lastID = a.id
@@ -165,7 +212,7 @@ func (m *Manager) Remove(id int) {
 		}
 	}
 	if err := m.host.Remove(id); err != nil {
-		slog.Warn("script not removed", "error", err)
+		m.logger().Warn("script not removed", "error", err)
 	}
 }
 
@@ -213,7 +260,7 @@ func (m *Manager) defaultOf(id int, name string) (v api.Value, err error) {
 // engine/api.
 func (m *Manager) Post(entity string, message any) {
 	if err := m.host.Post(entity, message); err != nil {
-		slog.Error("message to scripts not sent", "entity", entity, "error", err)
+		m.logger().Error("message to scripts not sent", "entity", entity, "error", err)
 	}
 }
 
@@ -222,7 +269,7 @@ func (m *Manager) Post(entity string, message any) {
 func (m *Manager) Handles(entity string, message any) bool {
 	handles, err := m.host.Handles(entity, message)
 	if err != nil {
-		slog.Error("scripts not asked what they handle", "entity", entity, "error", err)
+		m.logger().Error("scripts not asked what they handle", "entity", entity, "error", err)
 	}
 	return handles
 }
@@ -235,7 +282,7 @@ func (m *Manager) use(host Host) {
 	m.host = host
 	names, err := host.Names()
 	if err != nil {
-		slog.Warn("names of the scripts not found", "error", err)
+		m.logger().Warn("names of the scripts not found", "error", err)
 	}
 	m.names = names
 }
@@ -348,7 +395,7 @@ func (m *Manager) deliver(attach func() bool) {
 		}
 		waiting, err := m.host.Waiting()
 		if err != nil {
-			slog.Error("messages of scripts not delivered", "error", err)
+			m.logger().Error("messages of scripts not delivered", "error", err)
 			return
 		}
 		if waiting == 0 {
@@ -361,7 +408,7 @@ func (m *Manager) deliver(attach func() bool) {
 		if rounds == maxRounds {
 			m.failReceiving(fmt.Errorf("scripts keep answering each other's messages"))
 			if err := m.host.Drop(); err != nil {
-				slog.Error("messages of scripts not dropped", "error", err)
+				m.logger().Error("messages of scripts not dropped", "error", err)
 			}
 			return
 		}
@@ -371,7 +418,9 @@ func (m *Manager) deliver(attach func() bool) {
 			continue // with the rest of the round
 		}
 		for _, w := range warnings {
-			slog.Warn(w)
+			if !m.partial {
+				m.logger().Warn(w)
+			}
 		}
 		rounds++
 	}
@@ -384,7 +433,7 @@ func (m *Manager) failReceiving(err error) {
 		m.fail(a, "a message", err)
 		return
 	}
-	slog.Error("message of a script not delivered", "error", err)
+	m.logger().Error("message of a script not delivered", "error", err)
 }
 
 // Reload picks up changed scripts, if there are any. Call it every tick, also
@@ -400,7 +449,7 @@ func (m *Manager) Reload(attach func() bool) {
 	switch {
 	case err != nil:
 		m.reloadProblem = err.Error()
-		slog.Error("scripts not reloaded, keeping the old ones", "error", err)
+		m.logger().Error("scripts not reloaded, keeping the old ones", "error", err)
 	case next != nil:
 		m.reloadProblem = ""
 		m.Settle(attach)
@@ -413,11 +462,11 @@ func (m *Manager) Reload(attach func() bool) {
 func (m *Manager) reloadData() {
 	if err := m.FollowData(); err != nil {
 		m.dataProblem = err.Error()
-		slog.Error("data not reloaded, keeping the old", "error", err)
+		m.logger().Error("data not reloaded, keeping the old", "error", err)
 		return
 	}
 	m.dataProblem = ""
-	slog.Info("data reloaded")
+	m.logger().Info("data reloaded")
 }
 
 // swap moves every script to the next host, with its fields and state.
@@ -426,18 +475,16 @@ func (m *Manager) swap(next Host) {
 		m.save(a)
 		m.restore(next, a)
 	}
-	if old, ok := m.host.(io.Closer); ok {
-		old.Close()
-	}
+	m.Close()
 	m.use(next)
-	slog.Info("scripts reloaded")
+	m.logger().Info("scripts reloaded")
 }
 
 func (m *Manager) save(a *attachment) {
 	if snap, err := m.host.Save(a.id); err == nil {
 		a.last = snap
 	} else {
-		slog.Warn("script not saved, using its last known state", "script", a.last.Script, "entity", a.ctx, "error", err)
+		m.logger().Warn("script not saved, using its last known state", "script", a.last.Script, "entity", a.ctx, "error", err)
 	}
 }
 
@@ -445,7 +492,7 @@ func (m *Manager) save(a *attachment) {
 func (m *Manager) restore(host Host, a *attachment) {
 	warnings, err := host.Restore(a.id, a.last, a.ctx)
 	for _, w := range warnings {
-		slog.Warn("script changed", "script", a.last.Script, "entity", a.ctx, "detail", w)
+		m.logger().Warn("script changed", "script", a.last.Script, "entity", a.ctx, "detail", w)
 	}
 	a.problem = ""
 	if err != nil {
@@ -465,8 +512,8 @@ func (m *Manager) find(id int) *attachment {
 // fail reports a script, which is skipped from now on.
 func (m *Manager) fail(a *attachment, during string, err error) {
 	a.problem = fmt.Sprintf("script %s stopped during %s: %v", a.last.Script, during, err)
-	slog.Error("script failed during "+during, "script", a.last.Script, "entity", a.ctx, "error", err)
+	m.logger().Error("script failed during "+during, "script", a.last.Script, "entity", a.ctx, "error", err)
 	if err := m.host.Stop(a.id); err != nil {
-		slog.Error("script not stopped", "script", a.last.Script, "entity", a.ctx, "error", err)
+		m.logger().Error("script not stopped", "script", a.last.Script, "entity", a.ctx, "error", err)
 	}
 }

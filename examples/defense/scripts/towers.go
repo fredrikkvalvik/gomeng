@@ -4,6 +4,9 @@ import "github.com/fredrikkvalvik/gomeng/engine/script"
 
 func init() {
 	script.RegisterData("towers", func() TowerKind { return TowerKind{Does: shoots, Range: 2.5, Pause: 1} })
+	script.RegisterPreview(func(ctx script.Context, tower script.Ref[TowerKind]) {
+		ctx.Send(ctx.Spawn("tower", script.Vec2{}), BeTower{Kind: tower})
+	})
 }
 
 // What a tower does.

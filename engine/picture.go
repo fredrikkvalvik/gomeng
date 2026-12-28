@@ -15,6 +15,7 @@ func (w *editedGame) Draw(screen *ebiten.Image) {
 		w.game.Draw(screen)
 	}
 	w.sendPicture()
+	w.previewer.draw(w.game)
 }
 
 // sendPicture gives the editor a picture of the scene, if it wants one now.
@@ -25,12 +26,7 @@ func (w *editedGame) sendPicture() {
 	}
 	screen := w.screen()
 	size := fit(screen, space, w.config.PixelArt)
-	if w.picture == nil || w.picture.Bounds().Size() != size {
-		if w.picture != nil {
-			w.picture.Deallocate()
-		}
-		w.picture = ebiten.NewImageWithOptions(image.Rectangle{Max: size}, &ebiten.NewImageOptions{Unmanaged: true})
-	}
+	w.picture = sized(w.picture, size)
 	w.picture.Fill(color.Black)
 	w.render(w.picture, image.Rectangle{Max: size}, pan)
 	w.editor.SendPicture(editorlink.Picture{Size: size, Screen: screen, Pan: pan, Whole: w.config.PixelArt, Read: w.picture.ReadPixels})

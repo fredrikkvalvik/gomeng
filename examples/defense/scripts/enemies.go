@@ -4,6 +4,9 @@ import "github.com/fredrikkvalvik/gomeng/engine/script"
 
 func init() {
 	script.RegisterData("enemies", func() EnemyKind { return EnemyKind{Health: 10, Speed: 1, Hurts: 1} })
+	script.RegisterPreview(func(ctx script.Context, enemy script.Ref[EnemyKind]) {
+		ctx.Send(ctx.Spawn("enemy", script.Vec2{}), BeEnemy{Kind: enemy})
+	})
 }
 
 // EnemyKind is everything there is to know about a kind of enemy. They are in

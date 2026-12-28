@@ -142,7 +142,12 @@ func (h *Host) Types() (types api.Types, err error) {
 		if err != nil {
 			return types, fmt.Errorf("type of data %s: %w", t.name, err)
 		}
-		all = append(all, api.DataType{Name: t.name, Struct: shape.Struct, Fresh: fresh})
+		all = append(all, api.DataType{Name: t.name, Struct: shape.Struct, Fresh: fresh, Preview: previews[t.typ] != nil})
+	}
+	for typ := range previews {
+		if dataTables[typ] == nil {
+			return types, fmt.Errorf("there is a preview for %s, but it is not registered with RegisterData", typ)
+		}
 	}
 	scripts, err := h.Names()
 	if err != nil {

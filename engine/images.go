@@ -6,7 +6,6 @@ import (
 	"image"
 	_ "image/png" // the only image format games use
 	"iter"
-	"log/slog"
 	"maps"
 	"os"
 
@@ -68,7 +67,7 @@ func (g *game) reloadImages() {
 	}
 	for _, path := range changed {
 		if err := g.images.read(path); err != nil {
-			slog.Warn("image not reloaded, keeping the old one", "error", err)
+			g.logger().Warn("image not reloaded, keeping the old one", "error", err)
 		}
 	}
 	g.lookAgain()
