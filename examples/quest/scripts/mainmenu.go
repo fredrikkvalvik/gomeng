@@ -23,7 +23,9 @@ func (m *MainMenu) Start(ctx script.Context) {
 
 func (m *MainMenu) Update(ctx script.Context, dt float64) {}
 
-func (m *MainMenu) Handlers() []script.Handler { return []script.Handler{script.On(m.Press)} }
+func (m *MainMenu) Handlers() []script.Handler {
+	return []script.Handler{script.On(m.Press), script.On(m.Refuse)}
+}
 
 func (m *MainMenu) Press(ctx script.Context, pressed script.Pressed) {
 	switch pressed.Button {
@@ -39,5 +41,13 @@ func (m *MainMenu) Press(ctx script.Context, pressed script.Pressed) {
 		ctx.Announce(TravelAsked{Scene: "village", Entrance: "Start"})
 	case "How to play":
 		ctx.Announce(HelpAsked{})
+	}
+}
+
+// Refuse tells the player that the saved game cannot go on.
+func (m *MainMenu) Refuse(ctx script.Context, lost script.GameNotLoaded) {
+	if button, ok := ctx.Child("Continue"); ok {
+		button.SetText("Cannot load")
+		button.SetDisabled(true)
 	}
 }

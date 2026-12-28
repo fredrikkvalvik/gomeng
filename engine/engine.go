@@ -25,8 +25,11 @@ import (
 type Config struct {
 	// ID names the directory where the game saves. It has only the letters a to z,
 	// digits, - and _. Never change it, or players lose what they have saved.
-	ID            string
-	Title         string
+	ID    string
+	Title string
+	// Version is a number to raise with every version that players get. It is in the log
+	// and in every saved game, and an older version refuses the games of a newer one.
+	Version       int
 	Width, Height int // of the game's screen, in its own pixels
 	// UnitPixels is how many pixels make one unit in the world: 1 if it is left
 	// out. Positions are in units, except on what is Fixed. Sizes in components
@@ -61,6 +64,9 @@ func Run(cfg Config) error {
 	g, err := newGame(cfg)
 	if err != nil {
 		return err
+	}
+	if err := keepLog(g.saves.dir, cfg); err != nil {
+		slog.Warn("log not written to a file", "error", err)
 	}
 	// An editor has the data and the scenes, perhaps not saved yet, so the files do
 	// not count. A broken one must not keep the game from starting either.

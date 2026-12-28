@@ -15,7 +15,9 @@ type MainMenu struct{}
 
 func (m *MainMenu) ScriptName() string { return "MainMenu" }
 
-func (m *MainMenu) Handlers() []script.Handler { return []script.Handler{script.On(m.Press)} }
+func (m *MainMenu) Handlers() []script.Handler {
+	return []script.Handler{script.On(m.Press), script.On(m.Refuse)}
+}
 
 func (m *MainMenu) Start(ctx script.Context) {
 	if button, ok := ctx.Child("Continue"); ok {
@@ -39,5 +41,13 @@ func (m *MainMenu) Press(ctx script.Context, pressed script.Pressed) {
 		ctx.SwitchScene("main")
 	case "How to play":
 		ctx.Announce(HelpAsked{})
+	}
+}
+
+// Refuse tells the player that the saved game cannot go on.
+func (m *MainMenu) Refuse(ctx script.Context, lost script.GameNotLoaded) {
+	if button, ok := ctx.Child("Continue"); ok {
+		button.SetText("Cannot load")
+		button.SetDisabled(true)
 	}
 }

@@ -85,6 +85,7 @@ func init() {
 			"Dropped":        reflect.TypeFor[api.Dropped](),
 			"Pressed":        reflect.TypeFor[api.Pressed](),
 			"Selected":       reflect.TypeFor[api.Selected](),
+			"GameNotLoaded":  reflect.TypeFor[api.GameNotLoaded](),
 		},
 	})
 }

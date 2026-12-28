@@ -46,6 +46,9 @@ const games = "games"
 
 var errNoID = errors.New("the game has no ID in its engine.Config, so there is no place to save")
 
+// errNewer means that a later version of the game has written a file.
+var errNewer = errors.New("a newer version of the game has saved it")
+
 // newSaves finds the directory of the game with an ID.
 func newSaves(id string) (*saves, error) {
 	s := &saves{values: map[string]api.Value{}}
@@ -137,7 +140,9 @@ func (s *saves) read(kind, name string, v any) error {
 	if err := in.Decode(&format); err != nil {
 		return fmt.Errorf("read %s: %w", path, err)
 	}
-	if want := formatOf(kind); format != want {
+	if want := formatOf(kind); format > want {
+		return fmt.Errorf("%s has format %d, but this version of the game reads %d: %w", path, format, want, errNewer)
+	} else if format != want {
 		return fmt.Errorf("%s has format %d, but this version of the game reads %d", path, format, want)
 	}
 	if err := in.Decode(v); err != nil {
@@ -230,6 +235,7 @@ func (g *game) saveGame(name string) error {
 	if err != nil {
 		return err
 	}
+	state.Version = g.config.Version
 	return g.saves.write(games, name, state)
 }
 
@@ -239,6 +245,9 @@ func (g *game) loadGame(name string) error {
 	var state scene.GameState
 	if err := g.saves.read(games, name, &state); err != nil {
 		return err
+	}
+	if state.Version > g.config.Version {
+		return fmt.Errorf("version %d, and this is %d: %w", state.Version, g.config.Version, errNewer)
 	}
 	state.Editing = g.editing // that is for the editor to say
 	return g.Load(state)

@@ -21,6 +21,12 @@ type Keeper struct {
 
 func (k *Keeper) ScriptName() string { return "Keeper" }
 
+func (k *Keeper) Handlers() []script.Handler { return []script.Handler{script.On(k.Miss)} }
+
+func (k *Keeper) Miss(ctx script.Context, lost script.GameNotLoaded) {
+	k.Heard = fmt.Sprintf("no %s, newer: %t", lost.Name, lost.Newer)
+}
+
 func (k *Keeper) Update(ctx script.Context, dt float64) {
 	k.Updates++
 	do := k.Do

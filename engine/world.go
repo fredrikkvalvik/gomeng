@@ -351,6 +351,7 @@ func (g *game) carryOut() {
 	if wished.load != "" {
 		if err := g.loadGame(wished.load); err != nil {
 			g.logger().Error("saved game not loaded", "name", wished.load, "error", err)
+			g.scripts.Post("", api.GameNotLoaded{Name: wished.load, Newer: errors.Is(err, errNewer)})
 		}
 	} else if wished.scene != "" {
 		g.wishes = wishes{}

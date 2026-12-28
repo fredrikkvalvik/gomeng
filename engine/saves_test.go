@@ -55,6 +55,8 @@ func TestSaveGame(t *testing.T) {
 	next.does("load nothing")
 	assert.NotNil(t, next.g.Entity("keeper"))
 	assert.Contains(t, logs.String(), "saved game not loaded")
+	next.g.step(0.1)
+	assert.Equal(t, "no nothing, newer: false", next.hears())
 	next.does("delete")
 	next.does("delete")
 	next.does("look")
@@ -85,6 +87,28 @@ func TestSavesNeedAnID(t *testing.T) {
 	assert.Contains(t, logs.String(), "game not saved")
 	_, err := newSaves("../elsewhere")
 	assert.ErrorContains(t, err, "must have only")
+}
+
+// A player may go back to an older version of the game, or have it on another computer.
+func TestSavesOfANewerVersion(t *testing.T) {
+	h := newKeeper(t, t.TempDir())
+	was := h.g.config.Version // tests share the game
+	t.Cleanup(func() { h.g.config.Version = was })
+	logs := logged(t)
+	loads := func(version int) string {
+		t.Helper()
+		h.g.config.Version = version
+		h.sets("keeper", "Heard", textValue(""))
+		h.does("load")
+		h.g.step(0.1)
+		return h.hears()
+	}
+	h.g.config.Version = 2
+	require.NoError(t, h.g.saveGame("run"))
+	assert.Equal(t, "no run, newer: true", loads(1))
+	assert.Contains(t, logs.String(), "version 2, and this is 1")
+	assert.Empty(t, loads(2))
+	assert.Empty(t, loads(3), "older ones can go on")
 }
 
 func TestBrokenSaves(t *testing.T) {

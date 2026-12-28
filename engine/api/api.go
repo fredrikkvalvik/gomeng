@@ -134,7 +134,8 @@ type Context interface {
 	// of a to z, digits, - and _. Animations jump to their end first. The game needs
 	// an ID in its engine.Config.
 	SaveGame(name string)
-	// LoadGame goes on with a saved game, at the end of the update.
+	// LoadGame goes on with a saved game, at the end of the update. If that fails, all
+	// scripts get a GameNotLoaded.
 	LoadGame(name string)
 	// HasGame says if there is a saved game with that name.
 	HasGame(name string) bool
