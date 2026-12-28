@@ -209,6 +209,62 @@ func (l *Lamp) Update(ctx script.Context, dt float64) {
 4. Drag the circle while the game plays. The larger it is, the longer the lamp stays on.
 5. Press Cmd+Z to undo that.
 
+### Try it: a moon that goes around
+
+A gizmo is always around its own entity, and moves along with it. So put a setting on the entity that is in the middle of it. For something that flies in a circle, that is not the thing that flies: it is the place it flies around. Make that place an entity too, and the parent of what moves.
+
+Create `examples/mover/scripts/orbit.go`:
+
+```go
+package scripts
+
+import (
+	"math"
+
+	"github.com/fredrikkvalvik/gomeng/engine/script"
+)
+
+func init() {
+	script.Register(func() script.Script { return &Orbit{Speed: 2, Radius: 60} })
+}
+
+// Orbit moves the children of its entity in a circle around it.
+type Orbit struct {
+	Speed  float64 // radians per second
+	Radius float64 `gizmo:"radius"`
+
+	state orbitState
+}
+
+type orbitState struct{ Angle float64 }
+
+func (o *Orbit) ScriptName() string { return "Orbit" }
+
+func (o *Orbit) Update(ctx script.Context, dt float64) {
+	o.state.Angle += o.Speed * dt
+	for _, child := range ctx.Children() {
+		child.SetPosition(script.Vec2{
+			X: math.Cos(o.state.Angle) * o.Radius,
+			Y: math.Sin(o.state.Angle) * o.Radius,
+		})
+	}
+}
+
+func (o *Orbit) SaveState() ([]byte, error) { return script.Encode(o.state) }
+
+func (o *Orbit) LoadState(data []byte) error { return script.Decode(data, &o.state) }
+```
+
+The position of a child counts from its parent, so the script does not need to know where the middle is.
+
+1. Add an entity called `Planet`, with the `Position` 500 and 120, and **Script: Orbit**. It has no image, so the scene shows a small diamond in the middle of the circle.
+2. Add another entity called `Moon`, with the `Scale` 0.3 and 0.3, and a **Sprite** with the `Image` `assets/square.png`.
+3. In the list on the left, drag **Moon** onto **Planet**.
+4. Select **Planet** and click **Play**. The moon follows the circle.
+5. Drag the circle while the game plays. The moon flies closer or further away.
+
+The same works for an area that enemies guard: the area is an entity with a radius, and the enemies are its children. You can then move an enemy without moving the area, and move the area with all its enemies.
+
 ### Add a second scene
 
 Most games have more than one scene: a menu, a map, a level. The button above the list of entities shows which one is open. A scene called `main` is the file `scenes/main.toml`.

@@ -30,7 +30,7 @@
 
 [Plan 030](plans/030-isometric.md) adds slanted views, such as isometric. The owner has seen the scene, and likes it.
 
-[Plan 031](plans/031-gizmos.md) adds handles to drag in the scene. It is built and waits for the owner's review.
+[Plan 031](plans/031-gizmos.md) adds handles to drag in the scene. The owner tried it in `mover`, and three tags that were in the wrong place are gone. The rest of the review is still open.
 
 [Plan 032](plans/032-gizmos-for-data.md) adds the same handles for data, in the preview. It is built and waits for the owner's review. Together with it, scenes are shown without `.toml`, and the list of entities can be searched.
 

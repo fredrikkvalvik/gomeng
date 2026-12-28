@@ -12,7 +12,7 @@ func init() {
 
 // Shuttle moves its entity to another place and back, over and over.
 type Shuttle struct {
-	Move    script.Vec2 `gizmo:"point"` // from where it starts
+	Move    script.Vec2 // from where it starts
 	Seconds float64     // for one way
 	Begin   float64     // seconds that it is ahead at the start
 
