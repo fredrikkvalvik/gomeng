@@ -12,7 +12,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/hajimehoshi/ebiten/v2/audio"
+	"github.com/ebitengine/oto/v3"
 	"github.com/hajimehoshi/ebiten/v2/audio/vorbis"
 	"github.com/hajimehoshi/ebiten/v2/audio/wav"
 
@@ -48,14 +48,17 @@ const (
 // sounds plays the sounds and the music of a game. It keeps the books: what
 // plays, where in its file it is, and how loud. The mixers follow them.
 type sounds struct {
-	audible bool           // it uses the computer's sound; if not, it only keeps the books
-	device  *audio.Context // nil until something is to be heard
+	audible bool // it uses the computer's sound; if not, it only keeps the books
+	// device is that of oto, which Ebitengine uses too. Ebitengine would end the game if
+	// the computer has no sound. It is nil until something is to be heard.
+	device *oto.Context
 
 	source fs.FS // the files of the game
 	files  map[string]soundFile
-	voices []*voice // in the order they began
-	loops  *output  // all that loop, so that they stay in time; nil until there is one
-	paused bool     // by the editor
+	voices []*voice  // in the order they began
+	loops  *output   // all that loop, so that they stay in time; nil until there is one
+	last   []*output // of voices that are over, but the end of them is still to be heard
+	paused bool      // by the editor
 
 	soundVolume, musicVolume float64 // the player's setting
 }
@@ -89,7 +92,7 @@ type voice struct {
 // output is a mixer that is heard.
 type output struct {
 	*mixer
-	player *audio.Player
+	player *oto.Player // it ends when nothing has it any more
 }
 
 func newSounds(source fs.FS) *sounds {
@@ -254,16 +257,19 @@ func (s *sounds) decoded(path string) (io.ReadSeeker, error) {
 	return bytes.NewReader(file.decoded), nil
 }
 
-// open lets a mixer be heard. Only a game that has sounds needs a device.
+// open lets a mixer be heard. Only a game that has sounds needs a device, and it takes a
+// moment until that can say that there is none.
 func (s *sounds) open(m *mixer) (*output, error) {
 	if s.device == nil {
-		s.device = audio.NewContext(sampleRate)
+		device, _, err := oto.NewContext(&oto.NewContextOptions{SampleRate: sampleRate, ChannelCount: 2, Format: oto.FormatFloat32LE})
+		if err != nil {
+			s.audible = false
+			return nil, fmt.Errorf("the game is silent: %w", err)
+		}
+		s.device = device
 	}
-	player, err := s.device.NewPlayerF32(m)
-	if err != nil {
-		return nil, fmt.Errorf("play sound: %w", err)
-	}
-	player.SetBufferSize(buffered)
+	player := s.device.NewPlayer(m)
+	player.SetBufferSize(int(buffered.Seconds()*sampleRate) * heardBytes)
 	if !s.paused {
 		player.Play()
 	}
@@ -344,6 +350,15 @@ func (s *sounds) want(music *scene.Music) error {
 // update moves on by dt seconds.
 func (s *sounds) update(dt float64) error {
 	var problems []error
+	if s.audible && s.device != nil {
+		if err := s.device.Err(); err != nil {
+			s.audible = false
+			problems = append(problems, fmt.Errorf("the game is silent: %w", err))
+		}
+	}
+	if !s.paused {
+		s.last = slices.DeleteFunc(s.last, func(o *output) bool { return !o.player.IsPlaying() })
+	}
 	s.voices = slices.DeleteFunc(s.voices, func(v *voice) bool {
 		if v.own != nil {
 			problems = append(problems, v.own.problem())
@@ -351,10 +366,11 @@ func (s *sounds) update(dt float64) error {
 		if v.passes(dt) {
 			return false
 		}
-		// One that came to its end is left alone, for the last of it is still to be
-		// heard.
-		if v.own != nil && v.leaving {
-			v.own.set(nil)
+		if v.own != nil {
+			if v.leaving {
+				v.own.set(nil)
+			}
+			s.last = append(s.last, v.own)
 		}
 		return true
 	})
@@ -431,7 +447,8 @@ func (s *sounds) setVolume(sounds, music float64) {
 }
 
 // outputs returns all that can be heard.
-func (s *sounds) outputs() (all []*output) {
+func (s *sounds) outputs() []*output {
+	all := slices.Clone(s.last)
 	if s.loops != nil {
 		all = append(all, s.loops)
 	}
@@ -461,7 +478,7 @@ func (s *sounds) pause(paused bool) {
 // stop ends everything at once.
 func (s *sounds) stop() {
 	for _, o := range s.outputs() {
-		o.player.Close()
+		o.player.Pause()
 	}
-	s.voices, s.loops = nil, nil
+	s.voices, s.loops, s.last = nil, nil, nil
 }
