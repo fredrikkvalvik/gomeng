@@ -41,6 +41,6 @@ Built as planned. The command `gomeng` is a tool in the game's `go.mod`, so `mis
 
 All steps of the new chapter were done in the real editor, in a project outside of this repository, with a local copy standing in for GitHub. The arrow keys were pressed by a test, not by hand. Making a game took 8 seconds.
 
-Open: the repository has to be created on GitHub, and `main` pushed. Until then, **New Project…** fails with the error from Git, and leaves nothing behind.
+The owner then had the private repository created and `main` pushed. A game made from it built, and passed its test.
 
 Waits for the owner's review.
