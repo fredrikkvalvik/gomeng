@@ -7,22 +7,40 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/fluidui"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
-	"github.com/fredrikkvalvik/gomeng/engine/scene"
+	"github.com/fredrikkvalvik/gomeng/protocol"
 )
 
-// selectedGrips returns all grips of the selected entity. Call it with mu held.
-func (p *scenePanel) selectedGrips() (all []grip) {
+// gripped is a surface with pictures, and with grips around what is selected in them.
+// Apart from what the mutex of pictures guards, it belongs to the UI thread.
+type gripped struct {
+	pictures
+
+	gizmos func(at *protocol.Placement) []gizmo // of what is selected, which is at a place
+
+	shown placedPicture
+	stale bool // something of the surface's own has changed
+
+	hovered   *grip     // what the pointer would grab
+	hoveredAt api.Vec2  // where the pointer was then, in the surface
+	held      *gripDrag // nil unless the user drags a grip
+}
+
+// selectedGrips returns all grips of what is selected. Call it with mu held.
+func (p *gripped) selectedGrips() (all []grip) {
 	if p.newest == nil || p.shown.scale == 0 {
 		return nil
 	}
-	for _, g := range p.m.gizmos(p.newest.Selected) {
+	for _, g := range p.gizmos(p.newest.Selected) {
+		if p.held != nil && p.held.id == g.id {
+			g.value = p.held.now
+		}
 		all = append(all, g.grips(p.newest.Selected, p.shown)...)
 	}
 	return all
 }
 
-// gripAt returns the closest grip to a place in the panel, if one is close enough.
-func (p *scenePanel) gripAt(at api.Vec2) (found *grip) {
+// gripAt returns the closest grip to a place in the surface, if one is close enough.
+func (p *gripped) gripAt(at api.Vec2) (found *grip) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	best := float64(lineSlack)
@@ -35,7 +53,7 @@ func (p *scenePanel) gripAt(at api.Vec2) (found *grip) {
 }
 
 // hover shows what the pointer would grab.
-func (p *scenePanel) hover(at api.Vec2) {
+func (p *gripped) hover(at api.Vec2) {
 	was := p.hovered
 	p.hovered, p.hoveredAt = p.gripAt(at), at
 	if p.hovered != nil || was != nil {
@@ -43,15 +61,15 @@ func (p *scenePanel) hover(at api.Vec2) {
 	}
 }
 
-func (p *scenePanel) leave() {
+func (p *gripped) leave() {
 	p.stale = p.stale || p.hovered != nil
 	p.hovered = nil
 }
 
 // grab starts to drag what is under the pointer. It returns false if that is no grip.
-func (p *scenePanel) grab(in, at api.Vec2) bool {
+func (p *gripped) grab(in, at api.Vec2) bool {
 	found := p.gripAt(in)
-	if found == nil {
+	if found == nil || found.change == nil {
 		return false
 	}
 	p.mu.Lock()
@@ -61,7 +79,7 @@ func (p *scenePanel) grab(in, at api.Vec2) bool {
 }
 
 // pull shows the value for where the pointer is now.
-func (p *scenePanel) pull(in, at api.Vec2) {
+func (p *gripped) pull(in, at api.Vec2) {
 	d := p.held
 	p.hoveredAt, p.stale = in, true
 	if !d.moved && distance(at, d.from)*p.shown.scale < clickSlack {
@@ -84,46 +102,40 @@ func (p *scenePanel) pull(in, at api.Vec2) {
 	}
 	if v, ok := d.dragged(place, from, at, p.shown.scale); ok && format(v) != format(d.now) {
 		d.now = v
-		p.m.session().Preview(d.edit(v))
+		if d.preview != nil {
+			d.preview(v)
+		}
 	}
 }
 
-func (d *gripDrag) edit(v api.Value) scene.Edit {
-	return scene.SetField{Entity: d.at.Entity, Component: d.component, Field: d.field, Value: v}
-}
-
-// letGo makes one edit of the drag. If there was none, it was a click on what is below.
-func (p *scenePanel) letGo() {
+// letGo makes one edit of the drag. It returns false if there was none: then it was a
+// click on what is below.
+func (p *gripped) letGo() bool {
 	d := p.held
 	p.held = nil
-	if !d.moved {
-		p.begin(d.from)
-		p.press.released = true
-		p.finish()
-		return
+	if d.moved && format(d.now) != format(d.value) {
+		d.change(d.now)
 	}
-	if format(d.now) != format(d.value) {
-		_ = p.m.edit(d.edit(d.now)) // edit shows the error
-	}
+	return d.moved
 }
 
 // putBack ends a drag without an edit. It returns false if there is none.
-func (p *scenePanel) putBack() bool {
+func (p *gripped) putBack() bool {
 	d := p.held
 	p.held = nil
 	if d == nil {
 		return false
 	}
 	p.stale = true
-	if format(d.now) != format(d.value) {
-		p.m.session().Preview(d.edit(d.value))
+	if d.preview != nil && format(d.now) != format(d.value) {
+		d.preview(d.value)
 	}
 	return true
 }
 
 // paintGrips draws the grips, and the name and value of the one that the user is at.
 // Call it with mu held.
-func (p *scenePanel) paintGrips(r *fluidui.Renderer, panel fluidui.Rect) {
+func (p *gripped) paintGrips(r *fluidui.Renderer, panel fluidui.Rect) {
 	active := p.hovered
 	if p.held != nil {
 		active = &p.held.grip
@@ -131,7 +143,7 @@ func (p *scenePanel) paintGrips(r *fluidui.Renderer, panel fluidui.Rect) {
 	at := func(v api.Vec2) [2]float64 { return [2]float64{panel.X + v.X, panel.Y + v.Y} }
 	for _, g := range p.selectedGrips() {
 		ink, width := color.Color(r.Theme.Chart[1]), 1.5
-		if g.kind == api.GizmoSize || g.component == scene.TransformIndex {
+		if g.ofEntity() {
 			ink = r.Theme.Ring
 		}
 		if g.is(active) {
@@ -170,7 +182,7 @@ func (p *scenePanel) paintGrips(r *fluidui.Renderer, panel fluidui.Rect) {
 }
 
 // paintLabel draws a text next to the pointer.
-func (p *scenePanel) paintLabel(r *fluidui.Renderer, panel fluidui.Rect, text string) {
+func (p *gripped) paintLabel(r *fluidui.Renderer, panel fluidui.Rect, text string) {
 	const size, weight, height = 11, 500, 20
 	width, _ := r.Measure(text, size, weight)
 	width += 12

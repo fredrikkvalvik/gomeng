@@ -2,6 +2,7 @@ package ui
 
 import (
 	"cmp"
+	"fmt"
 	"math"
 	"slices"
 
@@ -34,12 +35,21 @@ const (
 	turnStep, turnPull = 15, 3
 )
 
-// gizmo is a value of the selected entity that can be changed in the scene.
+// gizmo is a value that is shown next to what it belongs to, and can be dragged there.
 type gizmo struct {
-	component int
-	field     string
-	kind      string
-	value     api.Value
+	id    string // different for every gizmo that can be shown at the same time
+	field string // its name, for the user
+	kind  string
+	value api.Value
+	// preview shows another value while the user drags, or is nil if only the end counts.
+	preview func(api.Value)
+	// change gives it another value, as one step for undo. It is nil if it cannot change.
+	change func(api.Value)
+}
+
+// ofEntity says if the gizmo is about the entity itself, not about a setting.
+func (g gizmo) ofEntity() bool {
+	return g.kind == gizmoScale || g.kind == gizmoRotate || g.kind == api.GizmoSize
 }
 
 // grip is a part of a gizmo to drag.
@@ -54,7 +64,7 @@ type grip struct {
 
 // is says if two grips are the same part, maybe with another value.
 func (g grip) is(other *grip) bool {
-	return other != nil && g.component == other.component && g.field == other.field && g.side == other.side
+	return other != nil && g.id == other.id && g.side == other.side
 }
 
 // gripDrag is what the user does with a grip.
@@ -67,7 +77,7 @@ type gripDrag struct {
 	followed bool // the entity moves by itself, so its newest place counts
 }
 
-// gizmos returns what can be changed. While the game plays, that is only the fields of
+// gizmos returns what can be changed in the scene. While the game plays, that is only the fields of
 // scripts, because scripts decide the rest.
 func (m *model) gizmos(at *protocol.Placement) (all []gizmo) {
 	m.mu.Lock()
@@ -76,6 +86,17 @@ func (m *model) gizmos(at *protocol.Placement) (all []gizmo) {
 		return nil
 	}
 	playing := m.playing.Get()
+	entity := at.Entity
+	gizmoOf := func(component int, field, kind string, v api.Value) gizmo {
+		edit := func(v api.Value) scene.Edit {
+			return scene.SetField{Entity: entity, Component: component, Field: field, Value: v}
+		}
+		return gizmo{
+			id: fmt.Sprintf("%s/%d/%s", entity, component, field), field: field, kind: kind, value: v,
+			preview: func(v api.Value) { m.session().Preview(edit(v)) },
+			change:  func(v api.Value) { _ = m.edit(edit(v)) }, // edit shows the error
+		}
+	}
 	var sizes []gizmo
 	fixed := at.Placed || len(at.Areas) == 0
 	for i, c := range m.state.Components {
@@ -84,7 +105,7 @@ func (m *model) gizmos(at *protocol.Placement) (all []gizmo) {
 			shapes = m.scriptFields(c.Script)
 		}
 		for _, f := range shapes {
-			g := gizmo{component: i, field: f.Name, kind: f.Gizmo, value: valueIn(c.Fields, f.Name)}
+			g := gizmoOf(i, f.Name, f.Gizmo, valueIn(c.Fields, f.Name))
 			switch {
 			case g.kind == "" || g.value.Kind == 0:
 			case g.kind == api.GizmoSize:
@@ -105,7 +126,7 @@ func (m *model) gizmos(at *protocol.Placement) (all []gizmo) {
 	case !fixed:
 		for _, kind := range [][2]string{{gizmoScale, "Scale"}, {gizmoRotate, "Rotation"}} {
 			v := valueIn(transformFields(m.state.Transform), kind[1])
-			all = append(all, gizmo{component: scene.TransformIndex, field: kind[1], kind: kind[0], value: v})
+			all = append(all, gizmoOf(scene.TransformIndex, kind[1], kind[0], v))
 		}
 	}
 	return all

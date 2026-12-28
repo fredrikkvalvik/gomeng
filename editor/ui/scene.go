@@ -23,9 +23,8 @@ const (
 // scenePanel shows the running scene, and lets the user click and drag what is
 // in it. The game draws the scene, and the panel draws the selection on top.
 type scenePanel struct {
-	pictures
+	gripped
 
-	shown    placedPicture
 	askedFor protocol.Show
 	asked    *controls // who was asked for pictures of that size
 	press    *press    // nil unless a button is down on the panel
@@ -33,12 +32,8 @@ type scenePanel struct {
 	pan      api.Vec2  // the place on the game's screen in the corner of the picture
 	pointed  api.Cell  // the cell under the pointer while painting
 	pointing bool      // there is one
-	stale    bool      // something of the panel's own has changed
 
-	hovered   *grip                 // what the pointer would grab
-	hoveredAt api.Vec2              // where the pointer was then, in the panel
-	held      *gripDrag             // nil unless the user drags a grip
-	drawn     *protocol.EntityState // what the grips were drawn for
+	drawn *protocol.EntityState // what the grips were drawn for
 }
 
 // placedPicture is where a picture is in the panel. Without a picture, the scale
@@ -58,7 +53,9 @@ type press struct {
 	position api.Vec2 // where hit is now
 }
 
-func newScenePanel(m *model) *scenePanel { return &scenePanel{pictures: pictures{m: m}} }
+func newScenePanel(m *model) *scenePanel {
+	return &scenePanel{gripped: gripped{pictures: pictures{m: m}, gizmos: m.gizmos}}
+}
 
 func (p *scenePanel) element() fluidui.Element {
 	return fluidui.NewEmbeddedSurface(fluidui.EmbeddedSurfaceProps{
@@ -221,7 +218,11 @@ func (p *scenePanel) pointer(event fluidui.SurfacePointer) {
 	case p.held != nil:
 		p.pull(in, at)
 		if event.Phase == "up" {
-			p.letGo()
+			if from := p.held.from; !p.letGo() {
+				p.begin(from)
+				p.press.released = true
+				p.finish()
+			}
 			p.hover(in)
 		}
 	case p.press == nil || p.press.released:
