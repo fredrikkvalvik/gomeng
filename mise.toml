@@ -2,6 +2,11 @@
 go = "1.27.2"
 "go:github.com/wailsapp/wails/v3/cmd/wails3" = "3.2.0"
 
+# Games need no C compiler: raylib comes as a finished library. Only the editor is made
+# with one, so its tasks set this to 1.
+[env]
+CGO_ENABLED = "0"
+
 # These take the name of a folder in examples, such as: mise run editor waves
 [tasks.dev]
 description = "Run an example; scripts reload when saved"
@@ -17,6 +22,7 @@ run = 'cd "examples/${usage_example?}" && go run .'
 description = "Open the editor on an example"
 usage = 'arg "[example]" default="mover" help="A folder in examples"'
 dir = "editor"
+env = { CGO_ENABLED = "1" }
 run = 'go run . "../examples/${usage_example?}"'
 
 [tasks.export]
@@ -30,7 +36,7 @@ run = [
   'files=$(gofmt -l engine editor packages project protocol cmd examples); if [ -n "$files" ]; then echo "not formatted: $files"; exit 1; fi',
   "go vet ./...",
   "go vet -tags dev ./...",
-  "go -C editor vet ./...",
+  "CGO_ENABLED=1 go -C editor vet ./...",
 ]
 
 [tasks.test]
@@ -48,6 +54,7 @@ run = "go test -short ./..."
 [tasks."test:editor"]
 description = "Fast tests of the editor"
 dir = "editor"
+env = { CGO_ENABLED = "1" }
 run = "go test -short ./..."
 
 [tasks."test:full"]
@@ -65,6 +72,7 @@ run = "go test ./..."
 [tasks."test:full:editor"]
 description = "Every test of the editor, one with the real game"
 dir = "editor"
+env = { CGO_ENABLED = "1" }
 # Go does not see that the real game has changed, because it is in another
 # module, so without -count=1 it would show an old result.
 run = "go test -count=1 ./..."
