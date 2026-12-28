@@ -211,6 +211,11 @@ func (q *quester) isThere(id string) bool {
 // rules says where the hero can walk.
 func (q *quester) rules() script.PathRules {
 	rules := script.PathRules{Walls: []string{"wall", "water"}}
+	if trees := q.All("Trees"); len(trees) > 0 {
+		tiles, ok := trees[0].Map()
+		require.True(q.t, ok)
+		rules.Maps = []script.Map{tiles}
+	}
 	for _, e := range q.Group("solid") {
 		if !e.Hidden() {
 			rules.Blocked = append(rules.Blocked, q.tiles().CellAt(e.Position()))
@@ -459,6 +464,7 @@ func TestWalls(t *testing.T) {
 				at := q.hero().Position()
 				cell := q.tiles().CellAt(script.Vec2{X: at.X, Y: at.Y + 0.25})
 				require.False(t, q.tiles().In(cell, "wall") || q.tiles().In(cell, "water"), "%v from %v leads into %v", keys, start, cell)
+				require.False(t, q.rules().Maps[0].In(cell, "wall"), "%v from %v leads into the tree in %v", keys, start, cell)
 				for _, blocked := range q.rules().Blocked {
 					other := q.tiles().Center(blocked)
 					apart := max(math.Abs(other.X-at.X), math.Abs(other.Y-at.Y))

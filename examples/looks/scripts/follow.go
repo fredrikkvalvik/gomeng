@@ -34,7 +34,7 @@ func (f *Follow) Update(ctx script.Context, dt float64) {
 }
 
 func (f *Follow) place(ctx script.Context) {
-	ground, ok := tiles(ctx)
+	ground, ok := tiles(ctx, "Map")
 	if !ok {
 		return
 	}

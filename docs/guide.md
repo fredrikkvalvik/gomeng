@@ -1073,6 +1073,15 @@ A tile can be larger than a cell. It then stands on the lower edge of its cell, 
 
 Only the cell that a tile stands in counts as its place. A tree is in the way at its trunk, and a figure can walk behind its crown. For the figure to be drawn behind it too, see [what is on top](#further-down-is-in-front).
 
+### Try it: plant a tree
+
+1. Run `mise run editor looks`. In the list, open **Map** with the arrow in front of it, and select **Trees**. That is a map of its own, on top of the ground.
+2. Click one of the trees on the right, and then the grass right below the hero. The hero now stands behind the tree.
+3. Press **Play**, and walk around the tree with the arrow keys. In front of it, you see all of the hero. The trunk stops you, because the tree is in the group `solid`, which the script of the hero uses for its [walls](#walls-and-collisions).
+4. Press **Stop**. Select **Map**, and remove its **DepthSort** with the cross. The hero is now in front of every tree, also those further down. Cmd+Z brings it back.
+
+The water in this scene is an animated tile. To change it, click **sheets** below the list, select **tiles**, and drag over other frames in the picture.
+
 ### Reading and changing a map
 
 A script on the same entity gets the map with `ctx.Map()`. It works with **cells**: the one in the corner is `script.Cell{X: 0, Y: 0}`.

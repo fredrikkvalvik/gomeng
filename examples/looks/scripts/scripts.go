@@ -8,11 +8,11 @@ import "github.com/fredrikkvalvik/gomeng/engine/script"
 // Host is how the engine gets at the scripts in this package.
 func Host() *script.Host { return script.NewHost() }
 
-// tiles returns the map of the scene, if it is there.
-func tiles(ctx script.Context) (script.Map, bool) {
-	ground, ok := ctx.Find("Map")
+// tiles returns the map of the entity with a name, if it is there.
+func tiles(ctx script.Context, name string) (script.Map, bool) {
+	place, ok := ctx.Find(name)
 	if !ok {
 		return nil, false
 	}
-	return ground.Map()
+	return place.Map()
 }

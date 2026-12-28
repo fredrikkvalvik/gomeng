@@ -51,7 +51,19 @@ frameSize = [16.0, 16.0]
 key = "tiles"
 image = "assets/tiles.png"
 frameSize = [16.0, 16.0]
+animations = [
+  { first = 32, frames = 4, name = "water", rate = 3.0 },
+  { first = 36, frames = 4, name = "dark-water", rate = 2.0 },
+]
 groups = [
   { frames = [4, 5, 8, 9, 10, 11, 12, 13, 14, 16, 17, 18, 23, 24, 25, 27, 28], name = "wall" },
-  { frames = [6, 26], name = "water" },
+  { frames = [6, 26, 32, 36], name = "water" },
+]
+
+[[entry]]
+key = "trees"
+image = "assets/trees.png"
+frameSize = [24.0, 32.0]
+groups = [
+  { frames = [0, 1, 2], name = "wall" },
 ]

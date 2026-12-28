@@ -64,11 +64,10 @@ func (f *Foe) Wake(ctx script.Context, awake Awake) {
 
 func (f *Foe) Update(ctx script.Context, dt float64) {
 	hero, there := ctx.Find(heroName)
-	place, ok := ctx.Find(mapName)
-	if !there || !ok || f.state.Dazed {
+	if !there || f.state.Dazed {
 		return
 	}
-	tiles, ok := place.Map()
+	walls, ok := ground(ctx)
 	if !ok {
 		return
 	}
@@ -79,13 +78,13 @@ func (f *Foe) Update(ctx script.Context, dt float64) {
 		ctx.Announce(FightAsked{Foe: ctx.ID(), Kind: f.Kind})
 	case away < f.Sight:
 		step := min(f.Chase*dt/away, 1)
-		f.move(ctx, tiles, script.Vec2{X: (to.X - at.X) * step, Y: (to.Y - at.Y) * step})
+		f.move(ctx, walls, script.Vec2{X: (to.X - at.X) * step, Y: (to.Y - at.Y) * step})
 	default:
-		f.stroll(ctx, tiles, dt)
+		f.stroll(ctx, walls, dt)
 	}
 }
 
-func (f *Foe) stroll(ctx script.Context, tiles script.Map, dt float64) {
+func (f *Foe) stroll(ctx script.Context, walls collision.Walls, dt float64) {
 	step := f.Speed * dt
 	if f.state.Back {
 		step = -step
@@ -95,14 +94,14 @@ func (f *Foe) stroll(ctx script.Context, tiles script.Map, dt float64) {
 		f.state.Back = true
 	} else if off < -f.Range {
 		f.state.Back = false
-	} else if hit := f.move(ctx, tiles, script.Vec2{X: step}); hit.Left || hit.Right {
+	} else if hit := f.move(ctx, walls, script.Vec2{X: step}); hit.Left || hit.Right {
 		f.state.Back = !f.state.Back
 	}
 }
 
 // move goes as far as the ground allows.
-func (f *Foe) move(ctx script.Context, tiles script.Map, by script.Vec2) collision.Hit {
-	hit := collision.Move(ground(tiles), feet, ctx.Position(), by)
+func (f *Foe) move(ctx script.Context, walls collision.Walls, by script.Vec2) collision.Hit {
+	hit := collision.Move(walls, feet, ctx.Position(), by)
 	ctx.SetPosition(hit.Position)
 	return hit
 }

@@ -71,15 +71,10 @@ func wanted(ctx script.Context) script.Vec2 {
 
 // walk moves the hero, who slides along what is in the way.
 func (h *Hero) walk(ctx script.Context, solid []script.Entity, move script.Vec2) {
-	place, ok := ctx.Find(mapName)
+	walls, ok := ground(ctx)
 	if !ok {
 		return
 	}
-	tiles, ok := place.Map()
-	if !ok {
-		return
-	}
-	walls := ground(tiles)
 	for _, other := range solid {
 		walls.Boxes = append(walls.Boxes, thing.At(other.Position()))
 	}

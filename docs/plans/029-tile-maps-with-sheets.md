@@ -43,3 +43,15 @@ A fresh agent reviewed the draft and built the drawing part in a copy. Sorting c
 1. `mise run editor quest`: walk behind a tree and in front of it, and watch the water.
 2. Paint a tree in `looks`, and undo it.
 3. Change the frames of the water in **sheets** while the game runs.
+
+## Outcome
+
+Built. It waits for the owner's review, who has seen and approved the art. It is as planned, with these details:
+
+- After the conversion, and before the new art, every scene of the examples was drawn as before, except for what is random: the hand of `defense` and a drip in the cave of `quest`.
+- `Moving` takes the first animation that begins with the frame of a tile and has more than one frame, a rate and no `Once`.
+- What moves with a map or with a second `DepthSort` below the first is sorted along with everything else.
+- Below a `DepthSort`, a plain folder is sorted as one thing. No warning says so; the limit is in `status.md`.
+- In `quest`, trees replace three of four bushes, but not where a crown would hide somebody. They block the same cells.
+- In the real editor, on a copy: clicking a crown, painting and undoing, changing a group and undoing, changing the frames of the water while playing, and the exercise of the guide up to walking around, which a test covers in part. `Origin` was only tried in a test.
+- Nothing was tried on Linux or Windows.

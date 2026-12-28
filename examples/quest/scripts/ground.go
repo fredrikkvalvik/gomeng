@@ -16,9 +16,18 @@ var (
 	thing = collision.Box{Min: script.Vec2{X: -7. / 16, Y: -3. / 16}, Max: script.Vec2{X: 7. / 16, Y: 11. / 16}}
 )
 
-// ground is what stops everybody who walks.
-func ground(tiles script.Map) collision.Walls {
-	return collision.Walls{Maps: []script.Map{tiles}, Solid: []string{"wall", "water"}, Edges: collision.AllEdges}
+// ground is what stops everybody who walks: the map, and the trees if there are any.
+// It is false without a map.
+func ground(ctx script.Context) (collision.Walls, bool) {
+	walls := collision.Walls{Solid: []string{"wall", "water"}, Edges: collision.AllEdges}
+	for _, name := range []string{mapName, "Trees"} {
+		if place, ok := ctx.Find(name); ok {
+			if tiles, ok := place.Map(); ok {
+				walls.Maps = append(walls.Maps, tiles)
+			}
+		}
+	}
+	return walls, len(walls.Maps) > 0
 }
 
 // solidThings returns everything that is in the way now.

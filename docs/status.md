@@ -26,7 +26,7 @@
 
 [Plan 028](plans/028-looks-from-separate-choices.md) replaces `PixelArt` by separate choices, and pixel art now moves smoothly. It is built and waits for the owner's review.
 
-[Plan 029](plans/029-tile-maps-with-sheets.md) gives tile maps sheets, with animated and tall tiles, and sorts by depth. It is being built.
+[Plan 029](plans/029-tile-maps-with-sheets.md) gives tile maps sheets, with animated and tall tiles, and sorts by depth. It is built and waits for the owner's review.
 
 **Next**, in the order that the owner has agreed to: an isometric look for the scene in `looks`, see section 4 of the [comparison](reports/engine-comparison.md). Then gizmos. Then new projects together with milestone 8, release builds, which has to pack the data files. Then the owner's own game, which decides the rest. Editing data inside data is not planned; see the decisions.
 
