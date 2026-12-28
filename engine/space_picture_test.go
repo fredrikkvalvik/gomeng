@@ -139,3 +139,44 @@ func TestStackLeaves3DAlone(t *testing.T) {
 		part(t, "a", "shelf", panel(10, 10)), part(t, "ball", "shelf", in3D(1, 0, 0), panel(50, 50)), part(t, "b", "shelf", panel(10, 10)))
 	assert.Equal(t, []api.Vec2{{X: -6}, {}, {X: 6}}, h.places("a", "ball", "b"))
 }
+
+func TestView3D(t *testing.T) {
+	view := &scene.View3D{Size: api.Vec2{X: 40, Y: 40}, Pixels: 4}
+	h := newRoom(t,
+		part(t, "side", "", in3D(0, 0, 20), &scene.Camera3D{Height: 4, Far: 50}),
+		part(t, "box", "", in3D(0, 0, 0), boxOfSize(2, "#ff0000")),
+		placed(part(t, "view", "", view), 17, 3),
+		placed(part(t, "over", "", &scene.Panel{Size: api.Vec2{X: 4, Y: 4}, Color: "#00ff00"}), 15, 1),
+	)
+	view = scene.ComponentsOf[scene.View3D](h.g.Entity("view"))[0]
+	at := h.pixels() // the view is around 7, 2, and shows 4 metres in as many
+	assert.Equal(t, red, at(0, 0))
+	assert.Equal(t, red, at(7, 2))
+	assert.Equal(t, red, at(7.9, 2.9))
+	assert.Equal(t, black, at(8.1, 2), "the sky")
+	h.g.Entity("view").Transform.Tint = "#00ff00"
+	assert.Equal(t, black, h.pixels()(7, 2))
+	h.g.Entity("view").Transform.Tint = ""
+
+	h.g.Entity("eye").Transform.Hidden = true // so that nothing 3D is behind it
+	scene.ComponentsOf[scene.Surroundings](h.g.Entity("around"))[0].Sky = "#00ff00"
+	assert.Equal(t, green, h.pixels()(8.5, 2))
+	view.NoSky = true
+	assert.Zero(t, h.pixels()(8.5, 2).G, "what is behind shows")
+	assert.Equal(t, red, h.pixels()(7, 2))
+	view.NoSky = false
+
+	view.Camera = "eye"
+	assert.Zero(t, h.pixels()(7, 2).A, "a hidden camera sees nothing")
+	h.g.Entity("eye").Transform.Hidden = false
+	view.Pixels = 20
+	assert.Equal(t, red, h.pixels()(7, 2))
+	assert.Equal(t, green, h.pixels()(7.6, 2), "it sees more than the other")
+
+	// As a screen in the 3D world, which does not see itself.
+	add(t, h.g, part(t, "wall", "", in3D(-5, 0, 0), &scene.View3D{Camera: "side", Size: api.Vec2{X: 40, Y: 40}}))
+	assert.Equal(t, red, h.pixels()(-5, 0))
+	assert.Equal(t, green, h.pixels()(-3.5, 0))
+
+	assert.Error(t, h.g.Apply(scene.SetField{Entity: "view", Component: 0, Field: "Pixels", Value: number(-1)}))
+}

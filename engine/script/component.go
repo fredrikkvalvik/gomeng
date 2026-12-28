@@ -36,6 +36,8 @@ type (
 	Surroundings = api.Surroundings
 	// Camera3D shows the 3D world.
 	Camera3D = api.Camera3D
+	// View3D is a picture of the 3D world in 2D.
+	View3D = api.View3D
 	// Turn is what a Facing turns a picture to.
 	Turn = api.Turn
 	// Form is what a Shape looks like.

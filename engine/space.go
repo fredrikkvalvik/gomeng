@@ -49,8 +49,11 @@ const mostFiner = 2560 * 1600
 
 // draw3D draws the 3D world on all of a target. A sharp one shows its pixels as they are.
 func (g *game) draw3D(target *graphics.Target, camera space.Camera, parts []drawn, sharp bool) {
+	g.show3D(target, g.world3D(camera, parts, float64(target.Bounds().Dy())), sharp)
+}
+
+func (g *game) show3D(target *graphics.Target, world *space.World, sharp bool) {
 	size := target.Bounds().Size()
-	world := g.world3D(camera, parts, float64(size.Y))
 	target.DrawWorld(world.Picture(!sharp && size.X*size.Y <= mostFiner))
 }
 

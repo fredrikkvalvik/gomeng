@@ -247,6 +247,10 @@ func (g *game) check(c *scene.Component) error {
 		if !(data.Far > 0) || data.Angle == 0 && !(data.Height > 0) {
 			return errors.New("a camera must see some way: its Far, and without an angle its Height, must be more than 0")
 		}
+	case *scene.View3D:
+		if !(data.Size.X > 0 && data.Size.Y > 0) || data.Pixels < 0 || data.Pixels > largestView {
+			return fmt.Errorf("the size of a view must be more than 0, and its pixels from 0 to %d", largestView)
+		}
 	case *scene.Panel:
 		if data.Size.X < 0 || data.Size.Y < 0 {
 			return errors.New("the size of a panel cannot be less than 0")

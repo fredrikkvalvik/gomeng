@@ -43,6 +43,8 @@ func (g *game) visualOf(e *scene.Entity, c *scene.Component) visual {
 		return g.panelVisual(e, data)
 	case *scene.Button:
 		return g.buttonVisual(e, data)
+	case *scene.View3D:
+		return viewVisual{g, c, data}
 	}
 	return nil
 }

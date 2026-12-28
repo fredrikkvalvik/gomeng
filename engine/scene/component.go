@@ -33,6 +33,7 @@ type (
 	Facing       = api.Facing
 	Shape        = api.Shape3D
 	Model        = api.Model
+	View3D       = api.View3D
 	Light        = api.Light
 	Shading      = api.Shading
 	Surroundings = api.Surroundings
@@ -97,6 +98,7 @@ func init() {
 	Register("Shading", Shading{Lit: true, Shadow: true})
 	Register("Surroundings", Surroundings{Sky: "#8fb8de", Light: "#9aa2b4", Fog: "#8fb8de", FogStart: 20})
 	Register("Camera3D", Camera3D{Angle: 45, Height: 10, Far: 200, Screen: true})
+	Register("View3D", View3D{Size: api.Vec2{X: 160, Y: 90}})
 	Register("Music", Music{Volume: 1})
 	Register("Tilemap", newTilemap())
 	Register("Panel", Panel{Size: api.Vec2{X: 100, Y: 60}})

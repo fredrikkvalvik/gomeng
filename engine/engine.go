@@ -96,6 +96,7 @@ type game struct {
 	images    images
 	models    models
 	poses     map[*scene.Component]posed // of the models that were drawn last
+	views     views
 	files     changes
 	sheets    sheets
 	fonts     fonts
@@ -221,6 +222,7 @@ func (g *game) Draw(target *graphics.Target) {
 
 // render draws the game's screen in a part of target, as a lens shows the scene.
 func (g *game) render(target *graphics.Target, part image.Rectangle, pan api.Vec2, lens lens) {
+	g.views.forget()
 	view := scene.Matrix{
 		A: float64(part.Dx()) / float64(g.config.Width), X: float64(part.Min.X),
 		D: float64(part.Dy()) / float64(g.config.Height), Y: float64(part.Min.Y),
