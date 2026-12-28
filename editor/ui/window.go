@@ -51,6 +51,7 @@ func Run(dir string) error {
 	})
 	m.quit = app.Quit
 	m.pickFolder = app.Dialog.OpenFile().SetTitle("Open Project").CanChooseDirectories(true).CanChooseFiles(false).PromptForSingleSelection
+	m.showFolder = func(dir string) error { return app.Env.OpenFileManager(dir, false) }
 	app.Menu.Set(menuBar(m))
 	m.recent.Watch(func([]string) { app.Menu.Set(menuBar(m)) })
 	win := app.Window.NewFluidUIWindow(application.FluidUIWindowOptions{

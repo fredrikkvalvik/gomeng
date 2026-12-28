@@ -73,7 +73,9 @@ type Session struct {
 	launcher      launcher
 	dir           string // the game's
 	log           *Log
+	ctx           context.Context // ends when the session is closed
 	cancel        context.CancelFunc
+	exports       sync.WaitGroup // those that go on
 	done          chan struct{}
 	runAgain      chan struct{}
 	changed       func(View)
@@ -129,13 +131,13 @@ type Output struct {
 
 // Start builds and launches the game in dir.
 func Start(dir string, out Output) *Session {
-	return start(&project{dir: dir, log: out.Log}, dir, out)
+	return start(&sourceDir{dir: dir, log: out.Log}, dir, out)
 }
 
 func start(from launcher, dir string, out Output) *Session {
 	ctx, cancel := context.WithCancel(context.Background())
 	s := &Session{
-		launcher: from, dir: dir, log: out.Log, cancel: cancel, changed: out.Changed, pictured: out.Pictured, entryPictured: out.EntryPictured,
+		launcher: from, dir: dir, log: out.Log, ctx: ctx, cancel: cancel, changed: out.Changed, pictured: out.Pictured, entryPictured: out.EntryPictured,
 		done: make(chan struct{}), runAgain: make(chan struct{}, 1),
 	}
 	go func() {
@@ -154,6 +156,7 @@ func start(from launcher, dir string, out Output) *Session {
 func (s *Session) Close() {
 	s.cancel()
 	<-s.done
+	s.exports.Wait()
 }
 
 // Run starts the game again after it has stopped.

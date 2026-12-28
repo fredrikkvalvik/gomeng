@@ -30,4 +30,13 @@ Tests, and exported games in a Linux container with and without sound. The owner
 ## Answers
 The owner said "go". Whether there is a Linux and a Windows computer to test on is not answered yet.
 
+## Outcome
+Built as planned, in the package `project`, with the command `cmd/gomeng`. `mise run export` was added for the examples.
+
+- An exported `quest` ran from an empty folder: on Linux for ordinary PCs (in a container, with a silent sound server) and on a Mac. A `quest` with the same sound code also ran there without any sound device. **The Windows file has only been built, never run.**
+- The tests found that nothing was packed, without an error, when the game's folder was reached through a link. The folder is now resolved first.
+- The menus of `quest`, `defense`, `cards` and `climb` say "Cannot load" when a saved game is refused.
+
+Waits for the owner's review.
+
 Facts from trying: Ebitengine 2.10 needs no C compiler for Linux, unlike what the brief expected.

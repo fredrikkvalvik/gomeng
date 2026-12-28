@@ -34,7 +34,9 @@
 
 [Plan 032](plans/032-gizmos-for-data.md) adds the same handles for data, in the preview. It is built and waits for the owner's review. Together with it, scenes are shown without `.toml`, and the list of entities can be searched.
 
-**Next**, in the order that the owner has agreed to: new projects together with milestone 8, release builds, which has to pack the data files; nothing has been tried on Linux or Windows yet. Then the owner starts a game of their own, which decides the order of the rest. Editing data inside data is not planned; see the decisions.
+[Plan 033](plans/033-releases.md) is the first part of milestone 8. It turns a game into one file for Linux and one for Windows. It is built and waits for the owner's review, above all on a real Windows computer: exported games have only been tried in a Linux container and on a Mac.
+
+**Next**, in the order that the owner has agreed to: plan 034, new projects, which is the second part of milestone 8. Then the owner starts a game of their own, which decides the order of the rest. Editing data inside data is not planned; see the decisions.
 
 Milestone 6, genre features, had five parts with a plan each:
 
@@ -157,14 +159,16 @@ What the code said about it, at plan 019. Plan 021 has built the files and moved
 - An animation jumps to its end when scripts reload or the game is rebuilt. Something that should go on for ever is best started by a timer.
 - Fading an entity whose children lie on top of it lets the entity show through them, because each is faded by itself.
 - Saving makes the animations that are running jump to their end. `cards` therefore waits a second before it saves.
-- A saved game keeps its scenes as they were. After a change to a scene, old saves still have the old one.
+- A saved game keeps its scenes as they were. After a change to a scene, old saves still have the old one. One that uses a script, sound or font that is gone is refused.
 - A map has one size of tiles, that of its sheet. Tiles of another size need another map.
 - Below a `DepthSort`, what is in a plain folder is sorted as one thing, at the place of the folder. Give the folder a `DepthSort` too.
 - Groups can be renamed only tile by tile, or in `data/sheets.toml`.
 - A game that runs in the editor saves to the same place as outside of it.
 - There are no effects for sounds, such as echo, and no message when one ends.
 - A `Music` starts from its beginning after a rebuild and in a saved game. The loops of scripts go on where they were.
-- Sound is tried on macOS only. On Linux it needs PulseAudio or ALSA when the game runs, but nothing extra to build it.
+- Sound on Linux is tried only with a silent PulseAudio server in a container, and on Windows not at all.
+- Once a sound device has failed, the game stays silent until it is started again.
+- An exported game has no icon, is not signed, and is no app on a Mac.
 - Smooth pictures do not blend across the border between two tiles.
 - Two separate sprites that touch can show a faint line between them. Use a tile map or one image.
 - Images on panels and buttons always have the `Filter` of the game.
@@ -182,7 +186,7 @@ What the code said about it, at plan 019. Plan 021 has built the files and moved
 - New defaults for exported fields do not show after a reload, because live values are kept.
 - Yaegi v2.0.1 loses changes made in place to a slice inside a compiled struct (`sort.Slice(v.Fields, ...)` on an `api.Value`). Scripts' own types are fine. Keep slices out of the structs scripts get from `engine/api`, or check this first.
 - A reload takes about 0.5 s, mostly loading and type-checking.
-- A game must run from its own directory, in release builds too: scenes and images are read from disk, not from the binary. Decide how to ship them by milestone 8.
+- `mise run release` and `mise run dev` must run from the game's own directory, because only an exported game has its files inside.
 - Changes a script makes to its own fields are not in the editor's scene. That is on purpose: only edits are.
 - Edits made while the game is stopped are checked only when it runs again. If one is bad, the game does not start, and the editor says why.
 - After compiled code changes, it takes about 3 s until the new game runs: noticing the save, building, linking and loading the scripts. The old game runs meanwhile.

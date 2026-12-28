@@ -20,27 +20,28 @@ import (
 
 // recorder is a session that only remembers what the window asked for.
 type recorder struct {
-	onPart     func() // what adding a part does, if a test needs that
-	selected   string
-	playing    bool
-	edits      []scene.Edit
-	runs, stop int
-	calls      []string // the other calls, with their arguments
-	saveError  error
-	sceneError error
-	data       []data.Edit
-	dataError  error
-	editedAt   session.Place // of the last edit to data
-	parts      []session.Part
-	uses       []session.Use
-	inCode     []session.CodeUse
-	travelled  session.Place // what the next Undo or Redo is about
-	space      image.Point
-	pan        api.Vec2
-	previews   []scene.Edit
-	entries    []shownEntry              // what ShowEntry was called with
-	picked     func(*protocol.Placement) // answers the last Pick
-	pickedAt   api.Vec2
+	onPart      func() // what adding a part does, if a test needs that
+	selected    string
+	playing     bool
+	edits       []scene.Edit
+	runs, stop  int
+	calls       []string // the other calls, with their arguments
+	saveError   error
+	sceneError  error
+	exportError error
+	data        []data.Edit
+	dataError   error
+	editedAt    session.Place // of the last edit to data
+	parts       []session.Part
+	uses        []session.Use
+	inCode      []session.CodeUse
+	travelled   session.Place // what the next Undo or Redo is about
+	space       image.Point
+	pan         api.Vec2
+	previews    []scene.Edit
+	entries     []shownEntry              // what ShowEntry was called with
+	picked      func(*protocol.Placement) // answers the last Pick
+	pickedAt    api.Vec2
 }
 
 type shownEntry struct {
@@ -51,6 +52,7 @@ type shownEntry struct {
 
 func (r *recorder) call(parts ...string) { r.calls = append(r.calls, strings.Join(parts, " ")) }
 
+func (r *recorder) Export() (string, error)           { r.call("export"); return "/game/build", r.exportError }
 func (r *recorder) Add(parent string) (string, error) { r.call("add", parent); return "b", nil }
 func (r *recorder) Duplicate(entity string) (string, error) {
 	r.call("duplicate", entity)

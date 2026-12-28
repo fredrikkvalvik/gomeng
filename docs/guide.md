@@ -1927,8 +1927,26 @@ if button, ok := ctx.Child("Continue"); ok {
 
 - What a script should remember must be in its settings, or in what `SaveState` returns.
 - Animations that are running jump to their end. `cards` therefore saves a second after the cards have been dealt.
-- A saved game keeps its own copy of the map and everything else. If you change the scene later, old saves still have the old one.
 - `ctx.DeleteGame("run")` removes it.
+
+A player who gets a new version of your game still has the games saved with the old one. Three things to know about those:
+
+- A saved game keeps its own copy of the map and everything else. If you change the scene later, old saves still have the old one.
+- A setting that you add to a script later has the value that a new script gets in `script.Register`. `Start` does not run again.
+- An old save cannot be loaded if it uses something that is gone, such as a script or a sound that you have removed.
+
+If a game cannot be loaded, the one that runs goes on, and all scripts get the message `GameNotLoaded`. The main menu of `cards` handles it like this:
+
+```go
+func (m *MainMenu) Refuse(ctx script.Context, lost script.GameNotLoaded) {
+	if button, ok := ctx.Child("Continue"); ok {
+		button.SetText("Cannot load")
+		button.SetDisabled(true)
+	}
+}
+```
+
+`lost.Name` is the name it was saved under. `lost.Newer` is true if a newer version of your game has saved it; see [`Version`](#before-you-export).
 
 Some things should outlive a single game, such as a record. `Store` keeps one value under a name, and `Recall` reads it:
 
@@ -1948,7 +1966,7 @@ All of this needs a place on the player's computer. Give the game a short name t
 ID: "gomeng-cards-2",
 ```
 
-On a Mac, the files are then in `~/Library/Application Support/gomeng-cards-2`, and on Linux in `~/.config/gomeng-cards-2`. How loud the player wants the game, set with `ctx.SetVolume`, is remembered there too.
+On a Mac, the files are then in `~/Library/Application Support/gomeng-cards-2`, and on Linux in `~/.config/gomeng-cards-2`. How loud the player wants the game, set with `ctx.SetVolume`, is remembered there too. On Windows, look in `%AppData%\gomeng-cards-2`.
 
 ## Testing a game
 
@@ -2002,6 +2020,61 @@ To see what a test sees, let it save a picture with `g.SavePicture("/tmp/cards.p
 ```go
 func TestMain(m *testing.M) { gametest.Main(m) }
 ```
+
+## Giving the game to players
+
+*Exporting* turns a game into a single file that a player can start. The images, sounds, scenes and data are inside it, and the player needs nothing else.
+
+In the editor, choose **File > Export…**. From the command line, for the example `cards`:
+
+```sh
+mise run export cards
+```
+
+It takes a few seconds, longer the first time. The files are then in the folder `build` of the game:
+
+| File | For |
+|---|---|
+| `build/linux/cards` | Linux on ordinary PCs |
+| `build/windows/cards.exe` | Windows |
+| `build/darwin/cards` | The computer you are on, here a Mac, to try the game |
+
+You can make all of them on any computer. The Mac one is a plain program for yourself: it is not an app with an icon, and macOS does not let other people open it just like that.
+
+### Before you export
+
+Look at these in `main.go`:
+
+- `Title` is what the player sees at the top of the window.
+- `ID` says where saved games go. Without it, players cannot save.
+- `Version` is a whole number. Raise it with every version that you give to players. It is stored in saved games, and a game refuses those of a newer version.
+
+```go
+Version: 2,
+```
+
+### What it checks
+
+Export first looks for files that the game names but does not have. If it finds any, it makes nothing and lists them:
+
+```
+the game is not exported:
+scenes/main.toml: Square, Sprite: assets/Square.png is called assets/square.png: capital letters count
+```
+
+Linux sees `Square.png` and `square.png` as two files, even though your own computer may not. That is why capital letters must be right.
+
+It looks at scenes, templates, data and your Go code. It cannot see a name that code puts together, such as `"assets/music-" + name`, so play those parts of the game once.
+
+To check without exporting, run `go run ./cmd/gomeng check examples/cards`.
+
+Only files in `assets`, `data`, `scenes` and `templates` are in the release, and only the formats that the engine reads: `.png`, `.wav`, `.ogg`, `.ttf`, `.otf` and `.toml`. You can keep the files of your drawing program next to the images.
+
+### When a player has a problem
+
+A released game writes a *log*: a text file with warnings, errors and crashes. It is called `log.txt` and lies next to the saved games. Ask the player to send it. `log-before.txt` is from the time before, in case they have started the game again.
+
+If the player's computer has no sound, the game goes on in silence, and the log says why.
 
 ## When things happen
 
@@ -2177,6 +2250,7 @@ If a script crashes, only that script stops. Fix it and save, and it starts work
 |---|---|
 | `mise run dev` | Runs the first example by itself. Scripts still update when you save them. |
 | `mise run release` | Runs it the way players would get it, with the scripts built in. |
+| `mise run export` | Makes files to give to players, see [Giving the game to players](#giving-the-game-to-players). |
 
 Both take the name of an example, as in `mise run dev waves`.
 

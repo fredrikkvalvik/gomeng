@@ -23,7 +23,9 @@ How the code works now. The reasons are in [decisions.md](decisions.md).
 | `engine/gametest` | Plays a game from a Go test, without a window | `engine`, `engine/script`, Ebitengine |
 | `packages/camera` | Where a camera goes: following, staying in an area, whole pixels | `engine/script` |
 | `packages/collision` | What touches what, who is near, and moving with walls | `engine/script` |
-| `editor/session` | The editor without its window: runs the game, holds the scene and the data | `api`, `value`, `data`, `scene`, `filewatch`, `protocol` |
+| `project` | Checks the folder of a game, and makes releases of it | `api`, `data`, `scene` |
+| `cmd/gomeng` | The same from the command line | `project` |
+| `editor/session` | The editor without its window: runs the game, holds the scene and the data | `api`, `value`, `data`, `scene`, `filewatch`, `protocol`, `project` |
 | `editor/ui` | The editor's window | `editor/session`, `api`, `value`, `data`, `scene`, `protocol`, FluidUI |
 | `examples/*` | Sample games, laid out like real ones | `engine`, `engine/api`, `engine/script`, `packages/*`, and `engine/gametest` in tests |
 
@@ -41,8 +43,21 @@ What is in `packages/` is optional. Scripts import it, `engine` never does, and 
 | `scripting.Host` is | `Interpreted`, which forwards to a `script.Host` inside Yaegi | `*script.Host` itself |
 | `source` is | `interpretedSource`, which polls the files | `compiledSource`, which never changes |
 | `editorlink.Connect` | Connects if `GOMENG_EDITOR` is set | Never connects |
+| `keepLog` | Does nothing | Writes `log.txt`, with crashes, next to the saves |
 
 `engine/value`, `engine/script` and the game's scripts are the same source in both modes. `engine/api` is always compiled; interpreted code reaches it through the symbol table in `interpreted_dev.go`.
+
+## Files and releases
+
+`gameFiles` in `files.go` is the only place that says where a game's files are: the current folder, or what `Pack` was given. Everything that reads one gets that `fs.FS`, so paths in a game use `/` and the package `path`. Saves and the log are the only files that go through `os`.
+
+`project.Export` works like this:
+
+1. `Check` finds the files (`filesOf`), and looks for names of missing ones in texts: those of scenes, templates and data, and the plain ones in Go code. It goes by how a text ends, so it needs no types. For `SwitchScene`, `Spawn` and `SpawnUnder` it knows the folder; a new method that takes such a name goes in `called`.
+2. `pack` writes a Go file with a `//go:embed` line for each file and an `init` that calls `engine.Pack`. `go build -overlay` makes Go see it in the game's folder, so nothing is written there.
+3. It builds each target with `CGO_ENABLED=0` into a temporary folder, and moves them to `build/` when all have worked.
+
+`realDir` comes first: Go compares paths without links, and otherwise ignores the overlay without a word.
 
 ## Running a script
 
@@ -144,7 +159,9 @@ Messages are delivered and the mouse is read at any speed. A `GameState` carries
 
 ## Sound
 
-`sounds` in `sound.go` keeps the books of what plays: a `voice` for each sound, with its place in the file and how far it has faded. It adds up the time of the updates. Only if it is `audible` does it also open the computer's sound device, at the first sound. Tests and windowless games are not, and have the same books.
+`sounds` in `sound.go` keeps the books of what plays: a `voice` for each sound, with its place in the file and how far it has faded. It adds up the time of the updates. Only if it is `audible` does it also open the computer's sound device, at the first sound. Tests and windowless games are not, and have the same books. Nor is a game whose device fails: `sounds.update` asks it for its error.
+
+The device is that of `oto`, not of Ebitengine's `audio`, which ends the game if there is none. There can be only one, so nothing may use `audio.Context` as well. An `oto` player goes silent when nothing refers to it any more, so `sounds.last` keeps those whose voice is over until they have played what they had read.
 
 - **One kind of voice.** A `Music` component is a voice without a world, so it does not belong to an entity, never stands still, and does not count among the loops. `sounds.want` finds it by its file: the same music in the next scene plays on. `game.arrange` finds the component, in the current scene before the global one.
 - **`mixer`** in `mixer.go` turns voices into what is heard. All loops share one, because players of their own would start up to a buffer apart. Every other sound has its own, so that it starts at once. The sound device reads them from its own goroutine. `mixer.set` hands over all changes of an update together; a `tape` belongs to that goroutine from then on.
@@ -260,7 +277,7 @@ All components but `Script` and `Tilemap` are in `engine/api`, because scripts r
 
 Each file starts with the version of its format. Games have one of their own, `gameFormat`, because they have components in them. If those change so that an old game cannot go on, raise only that one: players keep their records and volumes, which have `saveFormat`.
 
-A saved game is a `scene.GameState`, as `game.Save` makes for a new version of the game. `game.carryOut` saves and loads at the end of a step, and saves first, so a script can ask for a save and another scene at once. Volumes are written half a second after the last change.
+A saved game is a `scene.GameState`, as `game.Save` makes for a new version of the game. `GameState.Version` is that of the game, and `loadGame` refuses a higher one. If loading fails, `carryOut` posts `GameNotLoaded` to all scripts. `game.carryOut` saves and loads at the end of a step, and saves first, so a script can ask for a save and another scene at once. Volumes are written half a second after the last change.
 
 Without an ID, saving fails with an error in the log. Tests inside `engine` of a game with an ID must give `game.saves` a temporary directory, so that they do not write to the user's own; `gametest` does so itself.
 
@@ -371,6 +388,7 @@ With `GOMENG_WINDOWLESS` set, a game with an editor runs its loop without a wind
 - Entities from `Others` are in the `View` with `Running` set. The window shows them dimmed and read-only; `treeNodes` groups them by scene, and those that scripts have made by name.
 - `scenes.go`: the game's scenes are the files next to the one it starts with, and its templates those in `templates/`. A template is opened and edited like a scene, except that new entities move with the one at the top. `OpenScene` lets the running game load another. A new version of the game goes on with the open scene, unless `main.go` now names another start scene and the last one was open.
 - `pictures.go` passes on the pictures and the answers to `Pick`. They do not go through `View`, which would be too slow for 60 a second.
+- `export.go`: `Export` takes the files as they are on disk, so the window asks about unsaved edits first. `Close` waits for it.
 - `ShowEntry` is kept, like `ShowPictures`, and sent to every new game.
 - `Preview` makes an edit in the running game only. Dragging uses it, and ends with an `Edit`, so a drag is one step in the history.
 - If the game cannot load a scene, it is `behind`: it still has the last one. Then every edit makes it load the whole scene again, so that an edit can repair it.

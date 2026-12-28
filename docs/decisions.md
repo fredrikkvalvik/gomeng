@@ -139,3 +139,11 @@ Choices made after [the brief](brief.md). Where they differ, this file wins.
 | A shader of our own draws crisp and smooth images. | The filter of Ebitengine reads pixels next to a frame, leaves seams between tiles, and moves pictures in steps of a third of a pixel. Putting tiles together in another image first was slower. |
 | FluidUI is used as it is, without patches. | Owner's choice. What it cannot do is listed in `status.md`. |
 | The editor is its own Go module in this repository. | Games should not depend on Wails. |
+| Export packs everything in the four folders, with a generated file that only `go build -overlay` sees. | Nobody has to list files or keep code for it in the game. Files that code names in pieces are there too. |
+| Export checks names by how a text ends, and stops at the first run with problems. | A missing file on Linux is otherwise found by a player. Looking at texts covers the types of every game without knowing them. |
+| Releases are for Linux and Windows on amd64, and for the computer at hand to try. | That is where the owner's game goes. The rest waits until somebody needs it. |
+| Releases are built without cgo, on any computer. | Since version 2.10, Ebitengine needs no C compiler for Linux either. The brief expected to need a container. |
+| Sound uses `oto` directly. | Ebitengine ends the game when a computer has no sound. |
+| Only release builds write a log file. | While developing, the terminal and the editor show the log. |
+| `Config.Version` is a whole number that the owner of the game raises. | It only has to say which of two versions is newer. |
+| Old saves are not converted. | Owner's agreement to plan 033. It waits until a game needs it. |

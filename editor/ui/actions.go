@@ -33,6 +33,7 @@ var (
 		{id: "new-scene", label: "New Scene…", do: (*model).newScene},
 		{id: "new-template", label: "New Template…", do: func(m *model) { m.askForName(true) }},
 		{id: "save", label: "Save", key: fluidui.KeyS, do: func(m *model) { m.save() }},
+		{id: "export", label: "Export…", do: (*model).export},
 	}
 	editActions = []action{
 		{id: "undo", label: "Undo", key: fluidui.KeyZ, do: func(m *model) { m.travel(fluidui.EditUndo, m.session().Undo) }},
@@ -462,7 +463,7 @@ func enumerate(names []string) string {
 
 // asking says if a dialog waits for an answer.
 func (m *model) asking() bool {
-	return m.leaving.Get() || m.conflict.Get() || m.naming.Get() || m.renaming.Get() || m.copying.Get()
+	return m.leaving.Get() || m.conflict.Get() || m.naming.Get() || m.renaming.Get() || m.copying.Get() || m.exporting.open.Get()
 }
 
 // mayLeave says if the editor can close now. If not, it asks the user, and the
@@ -521,6 +522,7 @@ func dialogs(m *model) []fluidui.Element {
 	}
 	return []fluidui.Element{
 		newSceneDialog(m),
+		exportDialog(m),
 		question("leaving", "Save your edits?", "Some of them are not saved yet, and would be lost.", m.leaving,
 			fluidui.Button("Don't save").ID("leaving-discard").Variant(fluidui.Destructive).OnClick(m.goOn),
 			fluidui.Button("Save").ID("leaving-save").OnClick(func() {

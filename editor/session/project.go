@@ -29,8 +29,8 @@ type launcher interface {
 	clean()
 }
 
-// project is a game's source directory.
-type project struct {
+// sourceDir is a game's source directory.
+type sourceDir struct {
 	dir    string
 	log    *Log   // for what the game prints
 	output string // a temporary directory for binaries
@@ -39,7 +39,7 @@ type project struct {
 	code   []string // the directories with compiled code
 }
 
-func (p *project) build(ctx context.Context) (changed func(context.Context) bool, err error) {
+func (p *sourceDir) build(ctx context.Context) (changed func(context.Context) bool, err error) {
 	changed = p.watch(ctx).Wait
 	if p.output == "" {
 		output, err := os.MkdirTemp("", "gomeng-editor-")
@@ -69,7 +69,7 @@ func (p *project) build(ctx context.Context) (changed func(context.Context) bool
 // watch starts from what the compiled code looks like now. That is the code of the
 // game and of modules it replaces with a local copy, but not the scripts and what
 // they import from the game: those the game reloads itself.
-func (p *project) watch(ctx context.Context) *filewatch.Watcher {
+func (p *sourceDir) watch(ctx context.Context) *filewatch.Watcher {
 	const local = `{{with .Module}}{{if or .Main .Replace}}{{$.Dir}}{{end}}{{end}}`
 	list := exec.CommandContext(ctx, "go", "list", "-e", "-deps", "-tags", "dev", "-f", local, ".")
 	list.Dir = p.dir
@@ -92,7 +92,7 @@ func (p *project) watch(ctx context.Context) *filewatch.Watcher {
 	return filewatch.New(".go", p.code...)
 }
 
-func (p *project) start(ctx context.Context, address string) (<-chan error, error) {
+func (p *sourceDir) start(ctx context.Context, address string) (<-chan error, error) {
 	cmd := exec.CommandContext(ctx, p.binary)
 	cmd.Dir = p.dir
 	cmd.Env = append(os.Environ(), protocol.AddressEnv+"="+address)
@@ -111,7 +111,7 @@ func (p *project) start(ctx context.Context, address string) (<-chan error, erro
 	return exited, nil
 }
 
-func (p *project) clean() {
+func (p *sourceDir) clean() {
 	if p.output != "" {
 		os.RemoveAll(p.output)
 	}

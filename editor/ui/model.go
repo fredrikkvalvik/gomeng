@@ -38,6 +38,7 @@ type controls interface {
 	OpenScene(name string) error
 	NewScene(name string) error
 	NewTemplate(name string) error
+	Export() (folder string, err error)
 	EditData(at session.Place, edits ...data.Edit) error
 	AddEntry(table string) (key string, err error)
 	AddPart(table, owner, field string) (key string, err error)
@@ -57,6 +58,7 @@ type model struct {
 	open           func(dir string) (controls, error)
 	recentProjects func() []string
 	pickFolder     func() (string, error) // empty if the user has cancelled
+	showFolder     func(dir string) error // outside the editor
 	emptyLog       func()
 
 	switching sync.Mutex                 // held while a project is opened
@@ -103,6 +105,8 @@ type model struct {
 	copying  *fluidui.Property[bool]   // whether to copy the parts too
 	question *fluidui.Property[string] // what those two say
 	share    func()                    // the other answer to copying, for the UI thread only
+
+	exporting exporting
 
 	noProject    *fluidui.Property[bool]
 	hasProject   fluidui.Ref[bool]
@@ -178,6 +182,7 @@ func newModel() *model {
 		renaming:     fluidui.NewProperty(false),
 		copying:      fluidui.NewProperty(false),
 		question:     fluidui.NewProperty(""),
+		exporting:    newExporting(),
 		noProject:    fluidui.NewProperty(true),
 		recent:       fluidui.NewProperty([]string(nil)),
 		sceneFile:    fluidui.NewProperty(""),

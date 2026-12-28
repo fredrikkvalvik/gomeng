@@ -46,6 +46,7 @@ func (noProject) UsesInCode(string) ([]session.CodeUse, error)        { return n
 func (noProject) OpenScene(string) error                              { return errNoProject }
 func (noProject) NewScene(string) error                               { return errNoProject }
 func (noProject) NewTemplate(string) error                            { return errNoProject }
+func (noProject) Export() (string, error)                             { return "", errNoProject }
 
 // pickProject lets the user choose a folder to open.
 func (m *model) pickProject() {
