@@ -528,21 +528,47 @@ Then, in the editor:
 3. Set its `Position` to 160 and 40.
 4. Press **Play**, and click the text in the game's window.
 
-## Pixel art
+## Choosing a look
 
-Games in pixel art are drawn in a small size, such as 320 by 180 pixels, and then enlarged. `cards` is one of them. This is in its `main.go`:
+The size of the screen in `main.go` and one setting, `PixelArt`, decide what kind of pictures a game has. The example `looks-pixel` and the example `looks-smooth` are the same small scene in two looks, with the same scripts. Open one after the other, and press **Play**:
+
+```sh
+mise run editor looks-pixel
+mise run editor looks-smooth
+```
+
+Walk with the arrow keys, and press the button **Closer** in the corner.
+
+| Look | `Width` and `Height` | `PixelArt` | A tile, for example |
+|---|---|---|---|
+| Pixel art | 320 and 180 | `true` | 16 by 16 pixels |
+| Detailed pixel art | 640 and 360 | `true` | 32 by 32 pixels |
+| Smooth pictures | 1280 and 720 | left out | 64 by 64 pixels |
+
+### Pixel art
+
+Games in pixel art are drawn in a small size and then enlarged. This is in the `main.go` of `looks-pixel`:
 
 ```go
-Width:    320,
-Height:   180,
-PixelArt: true,
+Width:      320,
+Height:     180,
+UnitPixels: 16, // a tile is one unit
+PixelArt:   true,
 ```
 
 With `PixelArt`, the engine enlarges the game by a whole number: 4 times in a window of 1280 by 720. Every pixel of your art then has the same size, also in text and in images that are turned. If the window has another shape, the rest of it is black.
 
 Texts use a pixel font that comes with the engine. It has letters of 8 and 10 pixels, so those are the best sizes, and so are 16, 20, 24 and so on. Other sizes are rounded to one of these.
 
-A width of 320 and a height of 180 fit most screens exactly. So do 640 and 360, which leave more room.
+A width of 320 and a height of 180 fit most screens exactly. So do 640 and 360. With those, you can draw everything with twice as many pixels, or keep the size of your art and show more of the world at once.
+
+### Smooth pictures
+
+Without `PixelArt`, the game is drawn with as many pixels as the window has, and the pixels of your images are blended. So images can be turned, moved a little and shown in any size, and their edges stay soft.
+
+`Width` and `Height` are then not the number of pixels on the screen. They say how much fits on it: a sprite of 64 by 64 pixels in a game with a height of 720 always takes 64/720 of the height, however large the window is. In a window that is twice as large, each pixel of the image covers more of the screen. Draw your images larger if they look blurred in a large window, and make them smaller again with the `Scale` of their entity.
+
+A `Panel` or `Button` that has only a color and a border stays sharp.
 
 ### Units
 
@@ -558,6 +584,14 @@ Two things are in pixels:
 
 - **Sizes in components**, such as the `Size` of a text or the `TileSize` of a map. They belong to the images.
 - **Positions on the screen**: those of entities with `Fixed`, or with an `Anchor` and no parent, and of everything below them.
+
+That is why the two scenes of `looks-pixel` and `looks-smooth` have the same positions, but a panel that is 134 pixels wide in one and 536 in the other. The scripts only use units, so both games have them from the same package, `examples/looks`.
+
+### Try it: see more of the world
+
+1. Open `looks-pixel` in the editor and press **Play**.
+2. In `examples/looks-pixel/main.go`, set `Width` to 384 and `Height` to 216, and save.
+3. After a few seconds, the new version is there. Each tile is still 16 by 16 pixels, but now 24 of them fit next to each other instead of 20. The button is still in its corner, because it has an `Anchor`.
 
 ## Menus and windows
 
@@ -1825,6 +1859,7 @@ Both take the name of an example, as in `mise run dev waves`.
 | `quest` | A whole game: a small RPG with people to talk to, items and fights in turns |
 | `climb` | A whole game: a platformer with three levels, played with the keyboard |
 | `swarm` | A whole game: survive ten minutes of growing swarms, and choose upgrades. Its weapons, enemies and the plan of who comes when are data. |
+| `looks-pixel`, `looks-smooth` | One small scene in two looks, with the same scripts, which are in `looks` |
 | `crowd` | A thousand entities with a script each. Change `Count` on **Crowd** to try more. |
 
 Each is a folder in `examples`.
@@ -1857,6 +1892,7 @@ What you see in the editor is a picture of the running game. The game draws the 
 |---|---|
 | `engine` | Opens the window, runs the game and draws it |
 | `engine/scene` | Scenes, entities, components and their files |
+| `engine/draw` | Draws images, with whole pixels or smoothly |
 | `engine/data` | Reads and checks data files |
 | `engine/script` | What you import to write a script |
 | `engine/scripting` | Loads, runs and reloads scripts |

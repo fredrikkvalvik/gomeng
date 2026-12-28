@@ -41,7 +41,15 @@ func (v *viewer) ask(table, key string) {
 func previewed(t *testing.T, dir string) (*game, *viewer) {
 	t.Helper()
 	t.Chdir(dir)
-	g, err := newGame(Config{Width: 320, Height: 180, UnitPixels: 16, PixelArt: true, Scene: "scenes/menu.toml", Global: "scenes/global.toml"})
+	start := "scenes/menu.toml"
+	if _, err := os.Stat(start); err != nil {
+		start = "scenes/main.toml"
+	}
+	cfg := Config{Width: 320, Height: 180, UnitPixels: 16, PixelArt: true, Scene: start}
+	if _, err := os.Stat("scenes/global.toml"); err == nil {
+		cfg.Global = "scenes/global.toml"
+	}
+	g, err := newGame(cfg)
 	require.NoError(t, err)
 	require.NoError(t, g.open())
 	v := &viewer{Link: editorlink.None}

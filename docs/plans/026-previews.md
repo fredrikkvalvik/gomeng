@@ -49,7 +49,7 @@ A fresh agent reviewed the draft and tried it on `swarm` too. It found what a pr
 
 ## Outcome
 
-Built. It waits for the owner's review. It is as planned.
+Built as planned. The owner has tried it: "The preview looks really good".
 
 - A test shows all 25 entries of `defense` and the enemies of `swarm`. In a real window, I tried an edit and undo, a sheet that does not exist, a new and a broken version of the script, a new version of the game, playing, `swarm`, and the exercise of the guide.
 - Twelve new versions of the scripts in a row took no more memory than one. A preview that is running takes 6 µs per update, without drawing.
