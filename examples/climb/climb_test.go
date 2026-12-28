@@ -50,14 +50,12 @@ func (c *climber) tick(keys ...script.Key) {
 	}
 }
 
-// sees checks that the camera shows the hero, on whole pixels, and nothing beyond
-// the edges of the map.
+// sees checks that the camera shows the hero, and nothing beyond the edges of the map.
 func (c *climber) sees() {
 	c.t.Helper()
 	at := c.Find("Camera").Position()
 	columns, rows := c.tiles().Size()
 	require.True(c.t, at.X >= 10 && at.X <= float64(columns)-10 && at.Y >= 5.625 && at.Y <= float64(rows)-5.625, "the camera is at %v", at)
-	require.Equal(c.t, script.Vec2{X: math.Round(at.X * 16), Y: math.Round(at.Y * 16)}, script.Vec2{X: at.X * 16, Y: at.Y * 16})
 	if !c.dead() {
 		require.InDelta(c.t, at.X, c.at().X, 10)
 		require.InDelta(c.t, at.Y, c.at().Y, 5.625)

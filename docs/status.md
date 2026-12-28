@@ -22,9 +22,11 @@
 
 [Plan 026](plans/026-previews.md) adds previews: a picture of an entry next to its values, drawn by the game. The owner has tried it, and likes it.
 
-[Plan 027](plans/027-smooth-images.md) draws detailed pictures smoothly in games without `PixelArt`, and adds one scene in two looks. It is built and waits for the owner's review.
+[Plan 027](plans/027-smooth-images.md) draws detailed pictures smoothly. The owner has tried it, and wanted control over each part of a look, and better art in the example.
 
-**Next:** tile maps that use sheets, with room for tiles that are taller than their cell. Then an isometric look for the scene of plan 027, see section 4 of the [comparison](reports/engine-comparison.md). Then milestone 8, which has to pack the data files, and after that the owner's own game. Editing data inside data is not planned; see the decisions.
+[Plan 028](plans/028-looks-from-separate-choices.md) replaces `PixelArt` by separate choices, and pixel art now moves smoothly. It is built and waits for the owner's review.
+
+**Next:** tile maps that use sheets, with room for tiles that are taller than their cell. Then an isometric look for the scene in `looks`, see section 4 of the [comparison](reports/engine-comparison.md). Then milestone 8, which has to pack the data files, and after that the owner's own game. Editing data inside data is not planned; see the decisions.
 
 Milestone 6, genre features, had five parts with a plan each:
 
@@ -85,9 +87,11 @@ What the code said about it, at plan 019. Plan 021 has built the files and moved
 - There are no effects for sounds, such as echo, and no message when one ends.
 - A `Music` starts from its beginning after a rebuild and in a saved game. The loops of scripts go on where they were.
 - Sound is tried on macOS only. On Linux it needs PulseAudio or ALSA when the game runs, but nothing extra to build it.
-- Smooth pictures do not blend across the border between two tiles. In the art of `looks-smooth`, that cannot be seen at twice the size.
+- Smooth pictures do not blend across the border between two tiles.
+- Two separate sprites that touch can show a faint line between them. Use a tile map or one image.
+- Images on panels, buttons and tile maps always have the `Filter` of the game.
 - A thousand smooth sprites that take turns between eight images take about 8 ms to draw, against 3 ms in pixel art. Few images, or sheets, are faster.
-- `mise run dev` does not notice changes in packages outside of the game's folder, such as `examples/looks` and `packages`. The editor does, and builds the game anew.
+- `mise run dev` does not notice changes in packages outside of the game's folder, such as `packages`. The editor does, and builds the game anew.
 - A `Theme` in the global scene has nothing to show it while that scene is open, because it then runs alone.
 - While the global scene is open in the editor, it runs alone.
 - While no `Window` is open, the scripts of hidden windows get key presses too. They have to look at `ctx.Hidden()`.

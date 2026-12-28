@@ -9,7 +9,7 @@ How the code works now. The reasons are in [decisions.md](decisions.md).
 | `engine/api` | Types that cross between engine and scripts | standard library |
 | `engine/value` | Converts Go data to and from `api.Value` | `api` |
 | `engine/script` | What scripts import; also `Host`, which runs them | `api`, `value` |
-| `engine/pixelfont` | The font of games in pixel art | standard library, `x/image/font` |
+| `engine/pixelfont` | The font `pixel` | standard library, `x/image/font` |
 | `engine/pathfind` | Finds ways through a grid | `api` |
 | `engine/filewatch` | Notices changed files, by polling | standard library |
 | `engine/toml` | Reads and writes TOML in a fixed form, for scenes and data | `api`, `value`, the TOML library |
@@ -17,7 +17,7 @@ How the code works now. The reasons are in [decisions.md](decisions.md).
 | `engine/scripting` | Loads, reloads and runs scripts in either mode | `api`, `value`, `script`, `data`, `filewatch`, Yaegi |
 | `engine/scene` | Entities, components and scene files | `api`, `value`, `toml` |
 | `protocol` | Messages between the editor and a running game | `api`, `data`, `scene` |
-| `engine/draw` | Draws images made of pieces, smoothly or in whole pixels | `api`, `scene`, Ebitengine |
+| `engine/draw` | Draws images made of pieces: crisp, smoothly or pixel by pixel | `api`, `scene`, Ebitengine |
 | `engine/editorlink` | The game's side of the connection to the editor | `api`, `data`, `scene`, `protocol` |
 | `engine` | What a game's `main` imports: window, loop, images, drawing, text, layout, the camera, the mouse, sound, saved games, pictures for the editor | all of the above, Ebitengine |
 | `engine/gametest` | Plays a game from a Go test, without a window | `engine`, `engine/script`, Ebitengine |
@@ -160,7 +160,12 @@ Loops and group volumes are part of `scene.State`. `Load` cuts all sounds, and t
 
 `game.visualOf` in `visual.go` returns the `visual` of a component: the area it covers and how to draw it. `drawScene`, `At` (what is at a point) and `Areas` (for outlines) all use it. To add a kind of component that can be seen, add its `visual` there; the editor needs no change.
 
-A `visual` that shows an image only says which `draw.Piece`s it consists of, and `draw.Image` draws them in the `Style` of the game. `Pixels` copies whole pixels. `Smooth` uses `smooth.kage`, which blends the four closest pixels, or 16 samples when the picture is made smaller, and never reads outside the `Picture` of a piece. The outer edges of a picture fade out over one pixel. Sides that are `Joined`, such as those of a tile with a neighbour, do not. `OfPlain` keeps plain colors sharp, because their images have 3 by 3 pixels. The tests of the package read pixels, so the slow ones run inside Ebitengine, in a window that is never shown.
+A `visual` that shows an image only says which `draw.Piece`s it consists of, and `draw.Image` draws them in a `Style`. `game.style` picks that from the `Filter` of the sheet, or else of the game, and from `SmallScreen`.
+
+- `Pixels` copies whole pixels, for a small screen.
+- `Crisp` and `Smooth` use `blend.kage`, which blends the four closest pixels, or 16 samples when the picture is made smaller, and never reads outside the `Picture` of a piece. For `Crisp`, it first moves the place it reads to the middle of a pixel, except within half a pixel of the display from where two meet.
+
+The vertices say how far it is to the sides of the picture. The shader must not ask where the image is with `imageSrc0Origin`, because Ebitengine could then not draw different images in one go. The outer edges of a picture fade out over one pixel. Sides that are `Joined`, such as those of a tile with a neighbour, do not. `OfPlain` keeps plain colors crisp, because their images have 3 by 3 pixels. The tests of the package read pixels, so the slow ones run inside Ebitengine, in a window that is never shown.
 
 `game.entities` returns everything that is not hidden, in the order it is drawn: by layer, then the global scene before the current one, then by place in the scene. Drawing, clicking and the editor all go by this one list.
 
@@ -172,7 +177,11 @@ For scripts, `game.view` says what the camera shows, and `game.convert` goes fro
 
 `Layout` asks for as many pixels as the window has on the display, and `Draw` fits the game's screen into them. A `Text` is drawn with letters of the size they end up with, so it is sharp at any zoom.
 
-With `Config.PixelArt`, `game.render` first draws the screen into `canvas`, which has exactly the game's size, and enlarges that. `fit` then only picks whole numbers, for the window and the editor's pictures, and `Picture.Whole` tells the editor to do the same. `snap` puts everything on whole pixels. The default font is then a `pixelFont`, whose sizes are multiples of the fonts in `engine/pixelfont`.
+The choices of a look are independent of each other:
+
+- With `Config.SmallScreen`, `game.render` first draws the screen into `canvas`, which has exactly the game's size, and enlarges that. `draw.Snap` puts everything on whole pixels, and `View.Pixel` is their size. It is 0 without a small screen, so `camera.Snap` changes nothing.
+- With `Config.WholeSteps`, `fit` only picks whole numbers, for the window and the editor's pictures, and `Picture.Whole` tells the editor to do the same.
+- `scene.PixelFont` is a `pixelFont`, with the letters of `engine/pixelfont`. Its letters are images, and drawn like them. On a small screen, its sizes are multiples of theirs.
 
 An area is a rectangle, so a click on a transparent corner of an image counts too.
 

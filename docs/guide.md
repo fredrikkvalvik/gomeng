@@ -330,7 +330,7 @@ Without a camera, you see the scene from its top left corner. If an entity has a
 
 Cards and buttons should stay put when the camera moves. For that, give them the component `Fixed`. It also counts for everything that has them as a parent. Positions then start at the top left corner of the screen, and are in its pixels.
 
-A script can move the camera like any other entity. `ctx.View()` says what it shows: `Center` and `Size` are in units, and `Pixel` is how large one pixel of the screen is.
+A script can move the camera like any other entity. `ctx.View()` says what it shows: `Center` and `Size` are in units, and `Pixel` is how large one pixel of a [small screen](#a-small-screen) is, or 0 if the game has none.
 
 The package `camera`, in `packages/camera`, has the usual calculations. Like the package for [collisions](#walls-and-collisions), it is ordinary Go code that you can use or leave out.
 
@@ -339,7 +339,7 @@ The package `camera`, in `packages/camera`, has the usual calculations. Like the
 | `Follow(from, to, haste, dt)` | A place on the way to another: far away it goes fast, and close by slowly |
 | `Keep(at, view, area)` | The closest place from which nothing outside of the area can be seen |
 | `AreaOf(tiles)` | The area of a [map](#maps) |
-| `Snap(at, view)` | The closest place on a whole pixel, so that pixel art does not tremble |
+| `Snap(at, view)` | The closest place on a whole pixel of a [small screen](#a-small-screen), so that nothing trembles |
 
 In `cards`, `map.go` moves the camera when you drag the map, and keeps it on the map:
 
@@ -530,45 +530,61 @@ Then, in the editor:
 
 ## Choosing a look
 
-The size of the screen in `main.go` and one setting, `PixelArt`, decide what kind of pictures a game has. The example `looks-pixel` and the example `looks-smooth` are the same small scene in two looks, with the same scripts. Open one after the other, and press **Play**:
+What a game looks like comes from a few choices in its `main.go`. The example `looks` is a small scene to try them in. Open it, and press **Play**:
 
 ```sh
-mise run editor looks-pixel
-mise run editor looks-smooth
+mise run editor looks
 ```
 
-Walk with the arrow keys, and press the button **Closer** in the corner.
-
-| Look | `Width` and `Height` | `PixelArt` | A tile, for example |
-|---|---|---|---|
-| Pixel art | 320 and 180 | `true` | 16 by 16 pixels |
-| Detailed pixel art | 640 and 360 | `true` | 32 by 32 pixels |
-| Smooth pictures | 1280 and 720 | left out | 64 by 64 pixels |
-
-### Pixel art
-
-Games in pixel art are drawn in a small size and then enlarged. This is in the `main.go` of `looks-pixel`:
+Walk with the arrow keys, and press the button **Closer** in the corner. These lines of its `main.go` decide the look:
 
 ```go
-Width:      320,
-Height:     180,
-UnitPixels: 16, // a tile is one unit
-PixelArt:   true,
+Width:       320,
+Height:      180,
+UnitPixels:  16, // a tile is one unit
+Filter:      engine.Crisp,
+SmallScreen: false,
+WholeSteps:  false,
 ```
 
-With `PixelArt`, the engine enlarges the game by a whole number: 4 times in a window of 1280 by 720. Every pixel of your art then has the same size, also in text and in images that are turned. If the window has another shape, the rest of it is black.
+The last three have the values here that they also have if you leave them out. With those, pixel art keeps its square pixels, while everything moves, turns and zooms smoothly.
 
-Texts use a pixel font that comes with the engine. It has letters of 8 and 10 pixels, so those are the best sizes, and so are 16, 20, 24 and so on. Other sizes are rounded to one of these.
+### How much fits on the screen
 
-A width of 320 and a height of 180 fit most screens exactly. So do 640 and 360. With those, you can draw everything with twice as many pixels, or keep the size of your art and show more of the world at once.
+`Width` and `Height` are the size of the game's screen. The window can have any size: the engine enlarges the game to fill it, and what is left over is black. A new window is as large as fits well on your display.
 
-### Smooth pictures
+A tile of 16 by 16 pixels on a screen of 320 by 180 takes a twentieth of the width, however large the window is. So choose the size together with your art:
 
-Without `PixelArt`, the game is drawn with as many pixels as the window has, and the pixels of your images are blended. So images can be turned, moved a little and shown in any size, and their edges stay soft.
+| Art | `Width` and `Height` | A tile, for example |
+|---|---|---|
+| Pixel art | 320 and 180 | 16 by 16 pixels |
+| Detailed pixel art | 640 and 360 | 32 by 32 pixels |
+| Painted pictures | 1280 and 720 | 64 by 64 pixels |
 
-`Width` and `Height` are then not the number of pixels on the screen. They say how much fits on it: a sprite of 64 by 64 pixels in a game with a height of 720 always takes 64/720 of the height, however large the window is. In a window that is twice as large, each pixel of the image covers more of the screen. Draw your images larger if they look blurred in a large window, and make them smaller again with the `Scale` of their entity.
+### How images are enlarged
 
-A `Panel` or `Button` that has only a color and a border stays sharp.
+`Filter` says what happens to the pixels of an image when it is larger on the display than in its file:
+
+- `engine.Crisp` keeps them as squares with clean edges. This is for pixel art.
+- `engine.Smooth` blends them into each other. This is for painted pictures and photos. If they look blurred in a large window, draw them larger, and make them smaller again with the `Scale` of their entity.
+
+A [sheet](#a-sheet-and-its-animations) can have its own `Filter`, `"crisp"` or `"smooth"`. So characters in pixel art can stand in front of a painted background. A sheet can also be a single image, if you leave out its `FrameSize`.
+
+A `Panel` or `Button` that has only a color and a border is always sharp.
+
+### A small screen
+
+With `SmallScreen: true`, the game is drawn on a screen that really has only `Width` by `Height` pixels, like that of an old console. That is then enlarged. Things move from one large pixel to the next, and an image that is turned gets stairs along its edges.
+
+`WholeSteps: true` enlarges the game only by whole numbers, such as 4 times in a window of 1280 by 720. Every pixel is then exactly as large as all others, and there is more black around the game. Use both for the strictest look of an old game.
+
+A camera that moves slowly over a small screen can make things tremble. `camera.Snap` prevents that, see [the camera](#text-the-camera-and-the-mouse). On any other screen it changes nothing, so a script can always use it.
+
+### Fonts
+
+The engine comes with two fonts. Texts have a plain one, unless their `Font` is `pixel`: then they have one that is made of pixels. To use it in the whole game, set the `Font` of the [`Theme`](#one-look-for-everything) in the global scene. Its letters are 8 and 10 pixels high, so sizes such as 8, 10, 16 and 20 look best. On a small screen, other sizes are rounded to one of these.
+
+`Font` can also be the path of your own TTF or OTF file.
 
 ### Units
 
@@ -585,13 +601,17 @@ Two things are in pixels:
 - **Sizes in components**, such as the `Size` of a text or the `TileSize` of a map. They belong to the images.
 - **Positions on the screen**: those of entities with `Fixed`, or with an `Anchor` and no parent, and of everything below them.
 
-That is why the two scenes of `looks-pixel` and `looks-smooth` have the same positions, but a panel that is 134 pixels wide in one and 536 in the other. The scripts only use units, so both games have them from the same package, `examples/looks`.
+### Try it: an old console
+
+1. Open `looks` in the editor and press **Play**. Look closely at the hammer that turns.
+2. In `examples/looks/main.go`, set `SmallScreen` and `WholeSteps` to `true`, and save.
+3. After a few seconds, the new version is there. The hammer now has stairs along its edges, and the slime moves from pixel to pixel.
+4. Set both to `false` again, and `Filter` to `engine.Smooth`. Now the pictures are blurred: this art is too small for it.
 
 ### Try it: see more of the world
 
-1. Open `looks-pixel` in the editor and press **Play**.
-2. In `examples/looks-pixel/main.go`, set `Width` to 384 and `Height` to 216, and save.
-3. After a few seconds, the new version is there. Each tile is still 16 by 16 pixels, but now 24 of them fit next to each other instead of 20. The button is still in its corner, because it has an `Anchor`.
+1. In the same file, set `Filter` back to `engine.Crisp`, `Width` to 384 and `Height` to 216, and save.
+2. Each tile is still 16 by 16 pixels, but now 24 of them fit next to each other instead of 20. The button is still in its corner, because it has an `Anchor`.
 
 ## Menus and windows
 
@@ -1215,6 +1235,7 @@ The `key` is the name that you use for the sheet everywhere else. Add as many en
 
 - **`frameSize`** is how wide and how high a frame is, in pixels.
 - **`offset`** is where the first frame begins, for an image with a border, and **`gap`** is the space between two frames. Leave them out if there is none.
+- **`filter`** is `"crisp"` or `"smooth"`, and says [how the image is enlarged](#how-images-are-enlarged). Leave it out to use the choice of the game.
 
 Frames are counted from 0, from left to right and then row by row. An animation has these fields, and you can leave out those that you do not need:
 
@@ -1673,7 +1694,7 @@ go test -tags dev ./examples/cards
 
 A test saves games in a folder of its own, so yours are safe.
 
-To see what a test sees, let it save a picture with `g.SavePicture("/tmp/cards.png")`. Pictures need the graphics card, so such a test must also have this, once per game:
+To see what a test sees, let it save a picture with `g.SavePicture("/tmp/cards.png")`. It is enlarged, as in a window. Pictures need the graphics card, so such a test must also have this, once per game:
 
 ```go
 func TestMain(m *testing.M) { gametest.Main(m) }
@@ -1859,7 +1880,7 @@ Both take the name of an example, as in `mise run dev waves`.
 | `quest` | A whole game: a small RPG with people to talk to, items and fights in turns |
 | `climb` | A whole game: a platformer with three levels, played with the keyboard |
 | `swarm` | A whole game: survive ten minutes of growing swarms, and choose upgrades. Its weapons, enemies and the plan of who comes when are data. |
-| `looks-pixel`, `looks-smooth` | One small scene in two looks, with the same scripts, which are in `looks` |
+| `looks` | A small scene to try the choices of a [look](#choosing-a-look) |
 | `crowd` | A thousand entities with a script each. Change `Count` on **Crowd** to try more. |
 
 Each is a folder in `examples`.
@@ -1892,7 +1913,7 @@ What you see in the editor is a picture of the running game. The game draws the 
 |---|---|
 | `engine` | Opens the window, runs the game and draws it |
 | `engine/scene` | Scenes, entities, components and their files |
-| `engine/draw` | Draws images, with whole pixels or smoothly |
+| `engine/draw` | Draws images, crisp, smoothly or pixel by pixel |
 | `engine/data` | Reads and checks data files |
 | `engine/script` | What you import to write a script |
 | `engine/scripting` | Loads, runs and reloads scripts |

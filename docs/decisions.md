@@ -28,7 +28,8 @@ Choices made after [the brief](brief.md). Where they differ, this file wins.
 | What stays on the screen has a `Fixed` component, instead of being in another scene or a UI layer. | It is one mechanism, for one card as for a whole menu, and works with parents. |
 | Layers are whole numbers that add up along the parents. | Raising a card raises what is on it. |
 | The window is drawn at the display's resolution, and positions stay in the game's own pixels. | Text is sharp, and scripts work the same on every display. |
-| Pixel art is drawn in the game's own size and enlarged by whole numbers, also text and turned images. | The owner's games are low-resolution pixel art. Pixels of different sizes on one screen look wrong. |
+| What a game looks like is several separate choices: `Filter`, `SmallScreen`, `WholeSteps` and the font. A single `PixelArt` setting was tried and removed. | It decided too much at once. The owner wants art with hard pixels that moves smoothly, and Godot and Unity separate these choices too. |
+| `Crisp` on the full resolution is the default. | It is the look the owner chose from three. The strict look of old games is `SmallScreen` with `WholeSteps`. |
 | The pixel font is misc-fixed in 8 and 10 pixels. | It is in the public domain and has æ, ø and å. |
 | In-game UI is retained: panels and buttons are entities in the scene. | The editor can show and change them, and they work with layers, parents, templates and messages. |
 | Layout writes to the ordinary position, and only runs when something has changed. | Everything else works without knowing about layout. Laying out too often is a known cause of slow UI. |
@@ -117,7 +118,8 @@ Choices made after [the brief](brief.md). Where they differ, this file wins.
 | Saved games have a format number of their own. | A change to components must not cost players their records and volumes. |
 | `Play` starts with a whole first frame. Setting `Animation` keeps the frame. | A new animation always looks the same, and a hero can flash without missing a step. |
 | `docs/guide.md` explains the project to outsiders; the other docs are for whoever works on it. | Owner's choice. The two readers need different things, so each has its own text. |
-| Images are drawn smoothly unless the game has `PixelArt`. | Both looks are one choice for the whole game, and that setting already says that pixels are to be kept. |
-| A shader of our own draws smooth images. | The filter of Ebitengine reads pixels next to a frame, leaves seams between tiles, and moves pictures in steps of a third of a pixel. Putting tiles together in another image first was slower. |
+| `Filter` is set for the game, and a sheet can have its own. | One scene can mix pixel art with painted pictures, and the art is what decides. |
+| `View.Pixel` is 0 without a small screen. | A pixel of the window there would make scripts depend on the size of the window. |
+| A shader of our own draws crisp and smooth images. | The filter of Ebitengine reads pixels next to a frame, leaves seams between tiles, and moves pictures in steps of a third of a pixel. Putting tiles together in another image first was slower. |
 | FluidUI is used as it is, without patches. | Owner's choice. What it cannot do is listed in `status.md`. |
 | The editor is its own Go module in this repository. | Games should not depend on Wails. |

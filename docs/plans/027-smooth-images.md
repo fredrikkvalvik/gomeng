@@ -36,7 +36,7 @@ The shader does not blend across the border between two tiles. Detailed tiles th
 
 ## Outcome
 
-Built. It waits for the owner's review. It is as planned, and all images are now drawn in one place, `engine/draw`.
+Built, and tried by the owner. It works, but `PixelArt` decided too much at once, pixel art should move smoothly, and the art of the examples was poor. [Plan 028](028-looks-from-separate-choices.md) changes that. It is as planned, and all images are now drawn in one place, `engine/draw`.
 
 - Every scene of the pixel-art examples was drawn with the old and the new code, in two sizes. The pictures are the same byte for byte, except for the cards of `defense`, which are dealt at random.
 - The parts of a panel know the whole picture they belong to, so they blend into each other. Tiles do not, and in the art of `looks-smooth` that cannot be seen at twice the size.

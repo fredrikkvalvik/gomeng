@@ -42,3 +42,14 @@ A small screen for only part of a scene, changing the look while playing, and sh
 1. Run `mise run editor defense`, play, drag cards and resize the window.
 2. Run `mise run editor swarm` and watch the movement.
 3. Set `SmallScreen` and `WholeSteps` in `defense`, and compare with the old look.
+
+## Outcome
+
+Built. It waits for the owner's review. It is as planned, with these details:
+
+- With `SmallScreen` and `WholeSteps`, every scene of the examples in pixel art is drawn byte for byte as before. The hand of `defense` is dealt at random, so it cannot be compared. With `Smooth`, `waves`, `crowd` and `family` differ by at most 1 of 255 in a few pixels.
+- `mover`, `crowd` and `family` have images without detail and use the default.
+- Measured in the engine at 2560 by 1440: 1,000 sprites from 8 images take 4.0 ms, against 3.5 ms on a small screen. `swarm` was only measured in the trial.
+- `gametest` saves its pictures enlarged, as in a window. In the size of the small screen, everything between two pixels would be blurred.
+- The test of `climb` no longer wants the camera on whole pixels. The test of `swarm` failed once in hundreds of runs, because it expected a certain time for a run with random dice. It does not any more.
+- The exercises of the guide were done in the real editor. Nothing was tried on Linux or Windows.
