@@ -12,7 +12,7 @@ func init() {
 
 // Shot flies straight on, and hurts the enemies it meets.
 type Shot struct {
-	Radius  float64 // units
+	Radius  float64 `gizmo:"radius"` // units
 	Seconds float64 // how long it flies
 
 	state shotState

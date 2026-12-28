@@ -14,7 +14,7 @@ func init() {
 // Hero walks with the arrow keys or WASD, and not through water, bushes or trees.
 type Hero struct {
 	Speed float64
-	Feet  script.Vec2 // the middle of what bumps into things, from its position
+	Feet  script.Vec2 `gizmo:"point"` // the middle of what bumps into things, from its position
 }
 
 // The rows of the hero's sheet.

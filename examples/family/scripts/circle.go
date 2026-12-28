@@ -14,7 +14,7 @@ func init() {
 // Everything that has the entity as its parent comes along.
 type Circle struct {
 	Speed  float64 // radians per second
-	Radius float64 // pixels, before the parent's scale
+	Radius float64 `gizmo:"radius"` // pixels, before the parent's scale
 
 	state circleState
 }

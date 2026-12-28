@@ -30,7 +30,7 @@
 
 [Plan 030](plans/030-isometric.md) adds slanted views, such as isometric. The owner has seen the scene, and likes it.
 
-[Plan 031](plans/031-gizmos.md) adds handles to drag in the scene. It is being built.
+[Plan 031](plans/031-gizmos.md) adds handles to drag in the scene. It is built and waits for the owner's review.
 
 **Next**, in the order that the owner has agreed to: handles for data in the preview, plan 032. Then new projects together with milestone 8, release builds, which has to pack the data files. Then the owner's own game, which decides the rest. Editing data inside data is not planned; see the decisions.
 
@@ -49,7 +49,7 @@ Milestone 6, genre features, had five parts with a plan each:
 - The arrow keys of the editor move by a pixel on the picture, which gives uneven positions on the grid.
 - A camera can see past the corners of the map.
 
-**Wanted later in the scene panel:** zooming, handles for rotating and scaling, snapping to a grid, and an image picker. For tile maps: filling an area, and borders that choose their tiles.
+**Wanted later in the scene panel:** zooming, snapping to a grid, and an image picker. For gizmos: paths and directions, once a game has such a field, and gizmos that a game draws itself. For tile maps: filling an area, and borders that choose their tiles.
 
 **Wanted later: data types and custom tools in the editor.** The owner's idea. Plans 021 to 026 build levels 1 and 2. Level 3 is not signed off. Most games have sets of things to design, such as cards, enemies, weapons and items. The owner wants to edit them in the editor, structured in one way, without building a tool for each game. A game goes only as far as it needs:
 

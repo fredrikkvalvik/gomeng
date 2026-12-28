@@ -127,6 +127,10 @@ Choices made after [the brief](brief.md). Where they differ, this file wins.
 | Saved games have a format number of their own. | A change to components must not cost players their records and volumes. |
 | `Play` starts with a whole first frame. Setting `Animation` keeps the frame. | A new animation always looks the same, and a hero can flash without missing a step. |
 | `docs/guide.md` explains the project to outsiders; the other docs are for whoever works on it. | Owner's choice. The two readers need different things, so each has its own text. |
+| A tag on a field asks for a gizmo, and the field keeps its plain type. | Nothing changes for the script, and other engines do the same. A game cannot draw gizmos of its own yet. |
+| All gizmos show at once, without modes for moving, turning and scaling. | In the examples, 5 of 490 entities are turned or scaled, so modes would mostly be in the way. |
+| Corners keep proportions and sides change one direction. No key changes what a drag does. | FluidUI does not say which keys are held while the mouse is down. |
+| `Panel`, `Button` and `Area` change their `Size`, and have no handles for scale. | Scaling would also stretch borders and text. |
 | `Filter` is set for the game, and a sheet can have its own. | One scene can mix pixel art with painted pictures, and the art is what decides. |
 | `View.Pixel` is 0 without a small screen. | A pixel of the window there would make scripts depend on the size of the window. |
 | A shader of our own draws crisp and smooth images. | The filter of Ebitengine reads pixels next to a frame, leaves seams between tiles, and moves pictures in steps of a third of a pixel. Putting tiles together in another image first was slower. |

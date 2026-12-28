@@ -14,7 +14,7 @@ func init() {
 type Exit struct {
 	Scene    string
 	Entrance string      // the name of an entity there
-	Reach    script.Vec2 // how close the hero has to come, to each side
+	Reach    script.Vec2 `gizmo:"box"` // how close the hero has to come, to each side
 }
 
 func (e *Exit) ScriptName() string { return "Exit" }

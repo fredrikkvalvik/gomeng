@@ -149,6 +149,66 @@ Open the editor with `mise run editor`, or go back to it if it is still open.
 
 If something goes wrong on the way, press Cmd+Z to go back a step.
 
+### Show a setting in the scene
+
+Some settings are easier to see than to read. A distance is one: is 60 far? A *gizmo* draws such a setting around the selected entity in the editor, and you can drag it to change it. Players never see it.
+
+To ask for one, write a tag after the field:
+
+```go
+Reach float64 `gizmo:"radius"`
+```
+
+| Tag | For | What you see |
+|---|---|---|
+| `gizmo:"radius"` | a `float64` | A circle around the entity. Drag it anywhere to make it larger or smaller. |
+| `gizmo:"box"` | a `script.Vec2` | A rectangle that reaches this far to each side. Drag a side or a corner. |
+| `gizmo:"point"` | a `script.Vec2` | A place next to the entity, counted from the entity. Drag the dot. |
+
+Only settings can have one, so the name of the field must start with a capital letter. If a tag is misspelled, or does not fit its field, the log says so.
+
+Try it with a lamp that lights up while the square is near. Create `examples/mover/scripts/lamp.go`:
+
+```go
+package scripts
+
+import (
+	"math"
+
+	"github.com/fredrikkvalvik/gomeng/engine/script"
+)
+
+func init() {
+	script.Register(func() script.Script { return &Lamp{Reach: 60} })
+}
+
+// Lamp lights up while the square is near.
+type Lamp struct {
+	Reach float64 `gizmo:"radius"`
+}
+
+func (l *Lamp) ScriptName() string { return "Lamp" }
+
+func (l *Lamp) Update(ctx script.Context, dt float64) {
+	square, ok := ctx.Find("Square")
+	if !ok {
+		return
+	}
+	at, to := ctx.Position(), square.Position()
+	light := script.Color{R: 0.3, G: 0.3, B: 0.3, A: 1}
+	if math.Hypot(to.X-at.X, to.Y-at.Y) < l.Reach {
+		light = script.White()
+	}
+	ctx.SetTint(light)
+}
+```
+
+1. Add an entity called `Lamp`, with the `Position` 320 and 60, and the `Scale` 0.5 and 0.5.
+2. Add a **Sprite** with the `Image` `assets/square.png`, and **Script: Lamp**. A circle appears around the lamp.
+3. Click **Play**. The lamp lights up whenever the square passes through the circle.
+4. Drag the circle while the game plays. The larger it is, the longer the lamp stays on.
+5. Press Cmd+Z to undo that.
+
 ### Add a second scene
 
 Most games have more than one scene: a menu, a map, a level. The button above the list of entities shows which one is open.
@@ -1933,6 +1993,11 @@ The middle of the editor shows the running game. You can work in it while the ga
 - The arrow keys move the selected entity by 1 pixel on the screen, or by 10 if you hold Shift.
 - You see what the camera sees. Scroll to look beyond that, and press Cmd+0 to go back. Your camera stays where it is.
 - For a map, see [Painting](#painting).
+- The small handles around the selected entity change its size. A corner keeps the proportions, and a handle in the middle of a side changes one direction.
+- Drag the round handle above the entity to turn it around its position. It likes to stop at every 15 degrees.
+- A `Panel`, a `Button` and an `Area` have handles that change their `Size` instead, so that their borders keep their shape. There, a corner changes both directions freely. The middle stays where it is.
+- Lines in another colour belong to [settings of a script](#show-a-setting-in-the-scene). Point at one to see its name and value, and drag it to change that. This works while the game plays, too.
+- Handles need some room, so things that look very small have none. Neither do maps and cameras. What a `Stack` or an `Anchor` places can be resized if it has a `Size`, but not scaled or turned.
 - An entity without an image has nothing to click on. Select it in the list, and a small diamond shows where it is. You can drag that.
 
 Moving an entity moves its children too.
@@ -1940,7 +2005,7 @@ Moving an entity moves its children too.
 **Playing**
 
 - **Play** opens the game in its own window, where the mouse and keyboard are the game's. **Pause** and **Stop** hide that window again, and so does closing it, which pauses.
-- The editor keeps showing the game while it plays, and you can still select entities there and change their values. To drag them, pause first: while the game plays, the scripts decide where things are.
+- The editor keeps showing the game while it plays, and you can still select entities there and change their values. To move them, pause first: while the game plays, the scripts decide where things are.
 - **Stop** puts the scene back the way you edited it. Whatever the scripts did is gone, and the global scene starts over too.
 - If the game goes to another scene, the line at the bottom says which. The list keeps showing the scene you are editing, and **Stop** takes the game back to it.
 

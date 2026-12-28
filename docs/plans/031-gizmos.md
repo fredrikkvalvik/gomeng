@@ -41,3 +41,12 @@ One agent researched how other editors do this, without seeing the draft. Anothe
 
 ## Answers
 The owner said "Go" to the plan, which shows all handles at once. How far a preview may zoom out is a question for plan 032.
+
+## Outcome
+Built as planned, with one change to point 7. FluidUI does not say whether Shift is held while the mouse is down, and we do not change FluidUI. So corners always keep the proportions, handles on the sides change one direction, and a rotation stops at every 15 degrees when it is close.
+
+- A `Panel` and an `Area` on the same entity would have handles in the same place, so only the first `Size` that is set has them.
+- `Shuttle` in `climb` and `Trap` in `defense` got tags as well. `Blades` in `swarm` did not: its radius is that of one blade.
+- A circle or box that looks smaller than a few points cannot be dragged, or else it would be in the way of moving the entity. The inspector still changes it.
+- A `point` at 0, 0 lies on the middle of its entity, so a drag from there moves the point.
+- The geometry is tested with turned, stretched, mirrored and isometric parents, in units and in pixels. Dragging, undoing and playing were tried in the real editor on a copy.

@@ -12,7 +12,7 @@ func init() {
 
 // Dart is what enemies shoot. It flies straight on and hurts the hero.
 type Dart struct {
-	Radius  float64 // units
+	Radius  float64 `gizmo:"radius"` // units
 	Seconds float64 // how long it flies
 
 	state dartState

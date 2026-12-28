@@ -9,7 +9,7 @@ func init() {
 // Trap waits for an enemy to step on it, and bursts.
 type Trap struct {
 	Kind  script.Ref[TowerKind]
-	Touch float64 // how close an enemy must come
+	Touch float64 `gizmo:"radius"` // how close an enemy must come
 
 	burst bool
 }

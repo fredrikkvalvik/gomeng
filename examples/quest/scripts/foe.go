@@ -23,7 +23,7 @@ type Foe struct {
 	Speed float64 // units per second; 0 to stand still
 	Chase float64 // the speed when it sees the hero
 	Range float64 // how far it walks to each side
-	Sight float64 // how far it sees
+	Sight float64 `gizmo:"radius"` // how far it sees
 
 	state foeState
 }
