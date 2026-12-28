@@ -35,3 +35,12 @@ Version numbers for the engine, templates to choose from, `git init`, renaming a
 
 ## Answers
 The owner said "Start the plan" without answering two questions, so the suggestions count: the first scene has the small example, and new games go where the last one went, or into the home folder. The owner chose that `go.mod` names the repository on GitHub, instead of a folder on the computer.
+
+## Outcome
+Built as planned. The command `gomeng` is a tool in the game's `go.mod`, so `mise run export` in a game needs nothing installed.
+
+All steps of the new chapter were done in the real editor, in a project outside of this repository, with a local copy standing in for GitHub. The arrow keys were pressed by a test, not by hand. Making a game took 8 seconds.
+
+Open: the repository has to be created on GitHub, and `main` pushed. Until then, **New Project…** fails with the error from Git, and leaves nothing behind.
+
+Waits for the owner's review.

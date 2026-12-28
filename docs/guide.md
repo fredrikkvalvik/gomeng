@@ -275,6 +275,99 @@ Most games have more than one scene: a menu, a map, a level. The button above th
 
 Every scene is a file in the `scenes` folder. Players start in the one that `main.go` names.
 
+## Your first own game
+
+This chapter makes a small game from nothing: the player collects coins. In the end you have a file that you can give to somebody.
+
+You need access to `github.com/fredrikkvalvik/gomeng`, because a new game gets the engine from there. It is a private repository, so Go has to know that it must ask Git for it:
+
+```sh
+go env -w GOPRIVATE='github.com/fredrikkvalvik/*'
+```
+
+### Make it
+
+1. Open the editor with `mise run editor`, and choose **File > New Project…**.
+2. Type `Coin Hunt`. The line below shows the folder that it will get. Click **Choose…** to put it somewhere else.
+3. Click **Create**. Getting the engine takes a moment, the first time longer. Then the game opens.
+4. Click **Play**, and move the square with the arrow keys. Click **Stop**.
+
+The next time you start the editor from its own folder with `go run .` in `editor`, this game opens by itself. You also find it under **File > Open Recent**.
+
+The folder has the parts from [What a game looks like](#what-a-game-looks-like), and these:
+
+| File | What is in it |
+|---|---|
+| `main_test.go` | A [test](#testing-a-game) that plays the game |
+| `go.mod`, `go.sum` | Which version of the engine the game uses |
+| `mise.toml` | The version of Go, and commands: `mise run dev`, `mise run test` and `mise run export` |
+
+Look into `main.go`: it has more choices, such as a small screen for pixel art, as lines that you can switch on by removing the `//`.
+
+### Add a coin
+
+A coin needs an image and a script.
+
+1. Put a small PNG image in the folder `assets`, and call it `coin.png`. If you have none, copy `player.png`.
+2. Create `scripts/coin.go`:
+
+```go
+package scripts
+
+import (
+	"math"
+	"math/rand"
+
+	"github.com/fredrikkvalvik/gomeng/engine/script"
+)
+
+func init() {
+	script.Register(func() script.Script { return &Coin{Reach: 24} })
+}
+
+// Coin jumps to another place when the player comes close.
+type Coin struct {
+	Reach float64 `gizmo:"radius"` // units
+	Found int
+}
+
+func (c *Coin) ScriptName() string { return "Coin" }
+
+func (c *Coin) Update(ctx script.Context, dt float64) {
+	player, ok := ctx.Find("Player")
+	if !ok {
+		return
+	}
+	at, other := ctx.Position(), player.Position()
+	if math.Hypot(at.X-other.X, at.Y-other.Y) > c.Reach {
+		return
+	}
+	c.Found++
+	ctx.SetPosition(script.Vec2{X: 20 + 600*rand.Float64(), Y: 20 + 320*rand.Float64()})
+}
+```
+
+`Find` returns the entity with that name. `math.Hypot` is how far away it is. `Found` counts the coins.
+
+3. In the editor, click **+** above the list. Set the `Name` of the new entity to `Coin`, and its `Scale` to 0.5 and 0.5.
+4. Click **Add component** and choose **Sprite**. Set its `Image` to `assets/coin.png`.
+5. Drag the coin from the top left corner to a place next to the player.
+6. Click **Add component** and choose **Script: Coin**. The circle around the coin is its `Reach`, and you can drag it.
+7. Click **Play** and collect some. While the coin is selected in the editor, `Found` counts up.
+8. Click **Stop**, and press Cmd+S.
+
+### Give it to somebody
+
+Choose **File > Export…**. The folder `build` then has a file for Windows and one for Linux. [Giving the game to players](#giving-the-game-to-players) has the details.
+
+### Get a newer engine
+
+A game keeps the version of the engine that it was made with. To get the latest one, run this in the game's folder:
+
+```sh
+go get github.com/fredrikkvalvik/gomeng@main
+```
+
 ## Scripts that work together
 
 So far, every script minds its own entity. The second example, `examples/waves`, is a small game: enemies walk across the screen, a tower shoots at them, and each one it beats gives gold. Open it and press **Play**:
@@ -2129,6 +2222,7 @@ All of an update has to fit into 16 milliseconds. Interpreted scripts are severa
 
 **Projects**
 
+- **File > New Project…** makes a game, see [Your first own game](#your-first-own-game).
 - **File > Open Project…** (Cmd+O) opens a game: choose the folder that has its `main.go`. **File > Open Recent** has the last ones.
 - `mise run editor` opens the first example. Add a name to open another, as in `mise run editor waves`; [The examples](#the-examples) lists them. To open the last project instead, run `go run .` in the `editor` folder.
 

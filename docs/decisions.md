@@ -147,3 +147,6 @@ Choices made after [the brief](brief.md). Where they differ, this file wins.
 | Only release builds write a log file. | While developing, the terminal and the editor show the log. |
 | `Config.Version` is a whole number that the owner of the game raises. | It only has to say which of two versions is newer. |
 | Old saves are not converted. | Owner's agreement to plan 033. It waits until a game needs it. |
+| A new game names the engine's repository on GitHub in its `go.mod`. | Owner's choice. It works like any Go library, on every computer that has access. |
+| There is one kind of new project, with a small example that runs. | The view belongs to a scene, so there is nothing to choose up front. An empty black window would not show that it works. |
+| The command `gomeng` is a tool in the `go.mod` of a game. | A game can be checked and exported with the version of the engine that it uses, without installing anything. |

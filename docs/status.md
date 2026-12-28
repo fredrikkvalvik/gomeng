@@ -36,7 +36,9 @@
 
 [Plan 033](plans/033-releases.md) is the first part of milestone 8. It turns a game into one file for Linux and one for Windows. It is built and waits for the owner's review, above all on a real Windows computer: exported games have only been tried in a Linux container and on a Mac.
 
-**Next**, in the order that the owner has agreed to: plan 034, new projects, which is the second part of milestone 8. Then the owner starts a game of their own, which decides the order of the rest. Editing data inside data is not planned; see the decisions.
+[Plan 034](plans/034-new-projects.md) is the second part: **New Project…** in the editor, `gomeng new`, and a chapter in the guide about a first game. It is built and waits for the owner's review. **It works for real only when the repository is on GitHub,** which it is not yet.
+
+**Next**, in the order that the owner has agreed to: after milestone 8, the owner starts a game of their own, which decides the order of the rest. Editing data inside data is not planned; see the decisions.
 
 Milestone 6, genre features, had five parts with a plan each:
 
@@ -75,8 +77,6 @@ What the code said about it, at plan 019. Plan 021 has built the files and moved
 - *The need is real.* `defense`, `quest` and `swarm` kept about ten such tables in Go. Those of `quest` still are.
 
 **Wanted later: ideas from a side discussion.** The owner's ideas, not signed off. Each part needs a plan of its own, reviewed by a new agent, before any code. Gizmos, new projects and release builds have a place in the order above; the others wait until a game needs them. Plan 031 has built the gizmos for scenes.
-
-*Starting a game by hand.* A way to start a new project. The editor only opens games that exist, and the guide does not say how to start one.
 
 *Release builds (milestone 8).* The owner prefers one binary with all assets and data in it, with Go's `embed`. The engine then reads the files of a game through `fs.FS`: the folder in dev builds and in the editor, the embedded files in release builds. Saved games stay outside of the binary.
 
@@ -168,6 +168,7 @@ What the code said about it, at plan 019. Plan 021 has built the files and moved
 - A `Music` starts from its beginning after a rebuild and in a saved game. The loops of scripts go on where they were.
 - Sound on Linux is tried only with a silent PulseAudio server in a container, and on Windows not at all.
 - Once a sound device has failed, the game stays silent until it is started again.
+- A new game gets the engine as it was last pushed. If the editor is newer than that, or the game older, the two may not understand each other, and the editor says so.
 - An exported game has no icon, is not signed, and is no app on a Mac.
 - Smooth pictures do not blend across the border between two tiles.
 - Two separate sprites that touch can show a faint line between them. Use a tile map or one image.

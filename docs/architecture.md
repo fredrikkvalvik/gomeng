@@ -23,7 +23,7 @@ How the code works now. The reasons are in [decisions.md](decisions.md).
 | `engine/gametest` | Plays a game from a Go test, without a window | `engine`, `engine/script`, Ebitengine |
 | `packages/camera` | Where a camera goes: following, staying in an area, whole pixels | `engine/script` |
 | `packages/collision` | What touches what, who is near, and moving with walls | `engine/script` |
-| `project` | Checks the folder of a game, and makes releases of it | `api`, `data`, `scene` |
+| `project` | Makes the folder of a new game, checks a game, and makes releases of it | `api`, `data`, `scene` |
 | `cmd/gomeng` | The same from the command line | `project` |
 | `editor/session` | The editor without its window: runs the game, holds the scene and the data | `api`, `value`, `data`, `scene`, `filewatch`, `protocol`, `project` |
 | `editor/ui` | The editor's window | `editor/session`, `api`, `value`, `data`, `scene`, `protocol`, FluidUI |
@@ -57,7 +57,11 @@ What is in `packages/` is optional. Scripts import it, `engine` never does, and 
 2. `pack` writes a Go file with a `//go:embed` line for each file and an `init` that calls `engine.Pack`. `go build -overlay` makes Go see it in the game's folder, so nothing is written there.
 3. It builds each target with `CGO_ENABLED=0` into a temporary folder, and moves them to `build/` when all have worked.
 
-`realDir` comes first: Go compares paths without links, and otherwise ignores the overlay without a word.
+`project.New` makes a game from the files in `project/newgame`. Those that end in `.tmpl` are filled in; the ending also keeps Go from compiling them here. It works in a temporary folder next to the new one, so a failure leaves nothing. `go get -tool` adds the engine from GitHub, together with the command `gomeng`, which the game then has as `go tool gomeng`.
+
+A game has the engine as it was pushed. To try changes that are not, point the game to this folder with `go mod edit -replace=github.com/fredrikkvalvik/gomeng=<folder>`, and take that out again with `-dropreplace`. The tests do the same.
+
+`realDir` comes first in `Export`: Go compares paths without links, and otherwise ignores the overlay without a word.
 
 ## Running a script
 
@@ -388,6 +392,7 @@ With `GOMENG_WINDOWLESS` set, a game with an editor runs its loop without a wind
 - Entities from `Others` are in the `View` with `Running` set. The window shows them dimmed and read-only; `treeNodes` groups them by scene, and those that scripts have made by name.
 - `scenes.go`: the game's scenes are the files next to the one it starts with, and its templates those in `templates/`. A template is opened and edited like a scene, except that new entities move with the one at the top. `OpenScene` lets the running game load another. A new version of the game goes on with the open scene, unless `main.go` now names another start scene and the last one was open.
 - `pictures.go` passes on the pictures and the answers to `Pick`. They do not go through `View`, which would be too slow for 60 a second.
+- `workspace.go`: `Create` makes a new game but does not open it. The workspace remembers where it went, for the next one.
 - `export.go`: `Export` takes the files as they are on disk, so the window asks about unsaved edits first. `Close` waits for it.
 - `ShowEntry` is kept, like `ShowPictures`, and sent to every new game.
 - `Preview` makes an edit in the running game only. Dragging uses it, and ends with an `Edit`, so a drag is one step in the history.
