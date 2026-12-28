@@ -38,7 +38,7 @@
 
 [Plan 034](plans/034-new-projects.md) is the second part: **New Project…** in the editor, `gomeng new`, and a chapter in the guide about a first game. It is built and waits for the owner's review. The engine is in the private repository `github.com/fredrikkvalvik/gomeng`, and new games get it from there.
 
-**Under discussion:** the owner wants 3D next to 2D, perhaps with raylib instead of Ebitengine. There is [research](reports/2d-and-3d.md) and a [trial](reports/raylib-trial.md). Nothing is decided.
+[Plan 035](plans/035-raylib.md) replaces Ebitengine with raylib, and [plan 036](plans/036-3d-beside-2d.md) adds 3D beside 2D. Both are signed off, and plan 035 is being built.
 
 **Next**, in the order that the owner has agreed to: after milestone 8, the owner starts a game of their own, which decides the order of the rest. Editing data inside data is not planned; see the decisions.
 
