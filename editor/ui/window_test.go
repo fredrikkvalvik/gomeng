@@ -28,6 +28,7 @@ type recorder struct {
 	calls       []string // the other calls, with their arguments
 	saveError   error
 	sceneError  error
+	in3D        bool // that is what the last new scene was
 	exportError error
 	data        []data.Edit
 	dataError   error
@@ -38,6 +39,7 @@ type recorder struct {
 	travelled   session.Place // what the next Undo or Redo is about
 	space       image.Point
 	pan         api.Vec2
+	eye         *scene.Eye
 	previews    []scene.Edit
 	entries     []shownEntry              // what ShowEntry was called with
 	picked      func(*protocol.Placement) // answers the last Pick
@@ -93,8 +95,9 @@ func (r *recorder) DuplicateEntry(table, key string, withParts bool) (string, er
 func (r *recorder) Revert() error                 { r.call("revert"); return nil }
 func (r *recorder) OpenScene(name string) error   { r.call("open", name); return nil }
 func (r *recorder) NewTemplate(name string) error { r.call("new template", name); return nil }
-func (r *recorder) NewScene(name string) error {
+func (r *recorder) NewScene(name string, in3D bool) error {
 	r.call("new", name)
+	r.in3D = in3D
 	return r.sceneError
 }
 func (r *recorder) Save(replace bool) error {
@@ -105,7 +108,9 @@ func (r *recorder) Save(replace bool) error {
 	return r.saveError
 }
 
-func (r *recorder) ShowPictures(space image.Point, pan api.Vec2) { r.space, r.pan = space, pan }
+func (r *recorder) ShowPictures(show protocol.Show) {
+	r.space, r.pan, r.eye = show.Space, show.Pan, show.Eye
+}
 func (r *recorder) ShowEntry(at session.Place, space image.Point, around scene.Rect) {
 	r.entries = append(r.entries, shownEntry{at, space, around})
 }

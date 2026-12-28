@@ -14,21 +14,15 @@ import (
 	"net/url"
 	"path"
 	"slices"
-	"strings"
 
 	"github.com/qmuntal/gltf"
 	"github.com/qmuntal/gltf/modeler"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/graphics"
+	"github.com/fredrikkvalvik/gomeng/engine/modelfile"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 )
-
-// IsModel says if a path is that of a model.
-func IsModel(file string) bool {
-	ext := strings.ToLower(path.Ext(file))
-	return ext == ".glb" || ext == ".gltf"
-}
 
 // unlit is the name of an extension of glTF for materials that take no light.
 const unlit = "KHR_materials_unlit"
@@ -50,7 +44,7 @@ func Read(files fs.FS, file string) (m *Model, err error) {
 	if err := r.read(); err != nil {
 		return nil, fmt.Errorf("load model %s: %w", file, err)
 	}
-	for _, name := range named(doc) {
+	for _, name := range modelfile.Of(doc) {
 		r.m.Files = append(r.m.Files, path.Join(r.dir, name))
 	}
 	return r.m, nil
@@ -80,46 +74,6 @@ type beside struct {
 }
 
 func (b beside) Open(name string) (fs.File, error) { return b.files.Open(path.Join(b.dir, name)) }
-
-// Named returns the files that a .gltf file needs beside it, relative to its folder. A
-// .glb file has everything in itself, but may name others too.
-func Named(data []byte) ([]string, error) {
-	doc := new(gltf.Document)
-	// Without a file system, only what is in the file itself is read.
-	err := gltf.NewDecoderFS(bytes.NewReader(data), nothing{}).Decode(doc)
-	if names := named(doc); len(names) > 0 {
-		return names, nil
-	}
-	return nil, err
-}
-
-type nothing struct{}
-
-func (nothing) Open(name string) (fs.File, error) {
-	return nil, &fs.PathError{Op: "open", Path: name, Err: fs.ErrNotExist}
-}
-
-// named returns the files that a document names, each once.
-func named(doc *gltf.Document) (names []string) {
-	add := func(uri string) {
-		if uri == "" || strings.HasPrefix(uri, "data:") {
-			return
-		}
-		if plain, err := url.PathUnescape(uri); err == nil {
-			uri = plain
-		}
-		if !slices.Contains(names, uri) {
-			names = append(names, uri)
-		}
-	}
-	for _, b := range doc.Buffers {
-		add(b.URI)
-	}
-	for _, i := range doc.Images {
-		add(i.URI)
-	}
-	return names
-}
 
 // reader turns a document into a Model.
 type reader struct {

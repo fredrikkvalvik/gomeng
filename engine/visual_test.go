@@ -45,7 +45,7 @@ func TestAt(t *testing.T) {
 		{700, 0, nil},
 		{800, 0, nil},
 	} {
-		assert.Same(t, test.want, g.At(api.Vec2{X: test.x, Y: test.y}), "at %v, %v", test.x, test.y)
+		assert.Same(t, test.want, g.At(api.Vec2{X: test.x, Y: test.y}, nil), "at %v, %v", test.x, test.y)
 	}
 	assert.Equal(t, []scene.Rect{{Min: api.Vec2{X: -20, Y: -10}, Max: api.Vec2{X: 20, Y: 10}}}, g.Areas(below))
 }

@@ -65,6 +65,7 @@ type Entity struct {
 	Scene   string // for a running one, the name of the scene it is in
 	Made    bool   // a script has made it
 	Hidden  bool   // it, or one it moves with
+	Is3D    bool   // it has a place in the 3D world; not known of a running one
 }
 
 // Session edits one game. It runs it, and replaces the running game when its
@@ -576,7 +577,7 @@ func (s *Session) view() View {
 		return v
 	}
 	for _, e := range s.scene.Entities() {
-		line := Entity{ID: e.ID(), Name: e.Name, Hidden: e.IsHidden()}
+		line := Entity{ID: e.ID(), Name: e.Name, Hidden: e.IsHidden(), Is3D: e.Is3D()}
 		if e.Parent() != nil {
 			line.Parent = e.Parent().ID()
 		}

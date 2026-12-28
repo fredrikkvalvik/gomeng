@@ -33,8 +33,8 @@ type Link interface {
 	// Redraw lets the next picture be sent, also if nothing else changes the scene.
 	Redraw()
 	// WantsPicture says whether to send a picture of the scene now, and the space
-	// in pixels it should just fit in.
-	WantsPicture() (space image.Point, pan api.Vec2, wanted bool)
+	// in pixels it should just fit in. With an eye, it shows the 3D world from there.
+	WantsPicture() (space image.Point, pan api.Vec2, eye *scene.Eye, wanted bool)
 	// SendPicture sends one. Call it only if WantsPicture says so.
 	SendPicture(p Picture)
 	// WantsEntry returns the entry of data that the editor wants to see by itself, or
@@ -101,8 +101,12 @@ type Game interface {
 	Apply(edit scene.Edit) error
 	// ScriptFields returns the fields of a running script as they are now.
 	ScriptFields(c *scene.Component) ([]api.Field, error)
-	// At returns the topmost entity at a point on the game's screen, or nil.
-	At(p api.Vec2) *scene.Entity
+	// At returns the topmost entity at a point on the game's screen, or nil. With an eye,
+	// that is in the 3D world as it is seen from there.
+	At(p api.Vec2, eye *scene.Eye) *scene.Entity
+	// Outline returns where an entity in the 3D world is seen, also from an eye. It is nil
+	// for others.
+	Outline(e *scene.Entity, eye *scene.Eye) *scene.Outline
 	// Areas returns what the components of an entity cover, in pixels relative to
 	// it.
 	Areas(e *scene.Entity) []scene.Rect
@@ -145,8 +149,8 @@ func (noEditor) Window() *image.Point { return nil }
 
 func (noEditor) Redraw() {}
 
-func (noEditor) WantsPicture() (space image.Point, pan api.Vec2, wanted bool) {
-	return space, pan, false
+func (noEditor) WantsPicture() (space image.Point, pan api.Vec2, eye *scene.Eye, wanted bool) {
+	return space, pan, nil, false
 }
 
 func (noEditor) SendPicture(Picture) {}

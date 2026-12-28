@@ -30,6 +30,7 @@ type fakeGame struct {
 	names   []string
 	types   *api.Types
 	data    []api.DataTable
+	outline *scene.Outline
 }
 
 func (g *fakeGame) ScenePath() string { return "scenes/main.toml" }
@@ -53,12 +54,14 @@ func (g *fakeGame) Apply(edit scene.Edit) error {
 	return err
 }
 
-func (g *fakeGame) At(p api.Vec2) *scene.Entity {
+func (g *fakeGame) At(p api.Vec2, _ *scene.Eye) *scene.Entity {
 	if p.X != 1 {
 		return nil
 	}
 	return g.scene.Entities()[0]
 }
+
+func (g *fakeGame) Outline(*scene.Entity, *scene.Eye) *scene.Outline { return g.outline }
 
 func (g *fakeGame) Areas(*scene.Entity) []scene.Rect {
 	return []scene.Rect{{Max: api.Vec2{X: 2, Y: 2}}}
@@ -271,7 +274,7 @@ func TestPictures(t *testing.T) {
 	taken := byte(0)
 	send := func() bool {
 		require.NoError(t, link.Update())
-		space, _, wanted := link.WantsPicture()
+		space, _, _, wanted := link.WantsPicture()
 		if wanted {
 			taken++
 			link.SendPicture(Picture{Size: space, Screen: image.Pt(8, 6), Read: func(pixels []byte) { pixels[0] = taken }})
@@ -316,11 +319,11 @@ func TestASlowEditorMissesPictures(t *testing.T) {
 	require.NoError(t, err)
 	space := image.Pt(4000, 2000) // more than the network holds
 	require.NoError(t, conn.Send(protocol.Show{Space: space}))
-	updateUntil(t, link, func() bool { _, _, wanted := link.WantsPicture(); return wanted })
+	updateUntil(t, link, func() bool { _, _, _, wanted := link.WantsPicture(); return wanted })
 	for range pictureBuffers {
 		link.SendPicture(Picture{Size: space, Read: func([]byte) {}})
 	}
-	_, _, wanted := link.WantsPicture()
+	_, _, _, wanted := link.WantsPicture()
 	assert.False(t, wanted, "the game would wait for the editor")
 	go func() {
 		for {
@@ -329,7 +332,7 @@ func TestASlowEditorMissesPictures(t *testing.T) {
 			}
 		}
 	}()
-	updateUntil(t, link, func() bool { _, _, wanted := link.WantsPicture(); return wanted })
+	updateUntil(t, link, func() bool { _, _, _, wanted := link.WantsPicture(); return wanted })
 }
 
 func TestPick(t *testing.T) {
@@ -341,6 +344,27 @@ func TestPick(t *testing.T) {
 	assert.Equal(t, 1, first.ID)
 	assert.Equal(t, entity.ID(), first.Hit.Entity)
 	assert.Equal(t, protocol.Picked{ID: 2}, <-received)
+	assert.NotEmpty(t, first.Hit.Areas)
+}
+
+func TestTheEditorsOwnEye(t *testing.T) {
+	game, link, conn, received, entity := connect(t)
+	game.outline = &scene.Outline{Lines: [][]api.Vec2{{{X: 1}, {Y: 1}}}, Seen: true, Middle: api.Vec3{Z: 2}}
+	eye := &scene.Eye{Turn: 30, Distance: 5}
+	require.NoError(t, conn.Send(protocol.Select{Entity: entity.ID()}))
+	require.NoError(t, conn.Send(protocol.Show{Space: image.Pt(4, 4), Eye: eye}))
+	updateUntil(t, link, func() bool { _, _, seen, wanted := link.WantsPicture(); return wanted && seen != nil })
+	_, _, seen, _ := link.WantsPicture()
+	assert.Equal(t, eye, seen)
+	link.SendPicture(Picture{Size: image.Pt(1, 1), Screen: image.Pt(1, 1), Read: func([]byte) {}})
+	for m := range received {
+		if p, ok := m.(protocol.Picture); ok {
+			assert.True(t, p.Eye)
+			assert.Equal(t, game.outline, p.Selected.Outline)
+			assert.Empty(t, p.Selected.Areas, "those are not on the screen")
+			return
+		}
+	}
 }
 
 func TestLargePicturesAreSmallerWhileTheSceneMoves(t *testing.T) {
@@ -352,7 +376,7 @@ func TestLargePicturesAreSmallerWhileTheSceneMoves(t *testing.T) {
 	next := func() image.Point {
 		t.Helper()
 		var space image.Point
-		updateUntil(t, link, func() (wanted bool) { space, _, wanted = link.WantsPicture(); return wanted })
+		updateUntil(t, link, func() (wanted bool) { space, _, _, wanted = link.WantsPicture(); return wanted })
 		link.SendPicture(Picture{Size: space, Read: func([]byte) {}})
 		return space
 	}
@@ -369,7 +393,7 @@ func TestLargePicturesAreSmallerWhileTheSceneMoves(t *testing.T) {
 	assert.Equal(t, image.Pt(2560, 1440), next())
 	assert.Equal(t, full, next(), "sharp again when nothing moves")
 	require.NoError(t, link.Update())
-	_, _, wanted := link.WantsPicture()
+	_, _, _, wanted := link.WantsPicture()
 	assert.False(t, wanted)
 }
 

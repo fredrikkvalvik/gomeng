@@ -14,6 +14,9 @@ type Placement struct {
 	Parent    scene.Matrix // from the positions of the parent's children to the game's screen
 	Areas     []scene.Rect // what its components cover, in pixels relative to the entity
 	Placed    bool         // something else decides its position, so it cannot be dragged
+	// Outline is where it is seen, if it is in the 3D world. Then what is above does not
+	// say that, except for Transform and Grid.
+	Outline *scene.Outline
 }
 
 // PlacementOf describes where an entity is, given how the scene and the

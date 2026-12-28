@@ -14,6 +14,7 @@ import (
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/data"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
+	"github.com/fredrikkvalvik/gomeng/protocol"
 )
 
 // action is something the user can do from a menu or with a shortcut.
@@ -43,6 +44,7 @@ var (
 	viewActions = []action{
 		{id: "find", label: "Find Entity", key: "f", do: (*model).findEntity},
 		{id: "center", label: "Go Back to the Game's Screen", key: "0", do: func(m *model) { m.panel.panTo(api.Vec2{}) }},
+		{id: "look", label: "Look at the Selection in 3D", do: func(m *model) { m.panel.lookAtSelected() }},
 	}
 	// These are for entries while a table is open, except Add Child.
 	entityActions = []action{
@@ -425,7 +427,15 @@ func (m *model) addComponent(choice string) {
 	if name, isScript := strings.CutPrefix(choice, scriptChoice); isScript {
 		component = scene.ComponentData{Type: "Script", Fields: []api.Field{{Name: "Name", Value: api.Value{Kind: api.KindString, String: name}}}}
 	}
-	_ = m.edit(scene.AddComponent{Entity: state.ID, Index: len(state.Components), Component: component}) // edit shows the error
+	at := len(state.Components)
+	in3D := slices.ContainsFunc(state.Components, func(c protocol.ComponentState) bool { return c.Type == "Transform3D" })
+	if scene.NeedsSpace(choice) && !in3D {
+		if m.edit(scene.AddComponent{Entity: state.ID, Index: at, Component: scene.ComponentData{Type: "Transform3D"}}) != nil {
+			return
+		}
+		at++
+	}
+	_ = m.edit(scene.AddComponent{Entity: state.ID, Index: at, Component: component}) // edit shows the error
 }
 
 // save writes everything that has changed, and first counts what the user is

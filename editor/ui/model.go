@@ -23,7 +23,7 @@ type controls interface {
 	Stop()
 	Select(id string)
 	SetPlaying(playing bool)
-	ShowPictures(space image.Point, pan api.Vec2)
+	ShowPictures(show protocol.Show)
 	ShowEntry(at session.Place, space image.Point, around scene.Rect)
 	Pick(at api.Vec2, picked func(*protocol.Placement))
 	Preview(edit scene.Edit)
@@ -36,7 +36,7 @@ type controls interface {
 	Save(replace bool) error
 	Revert() error
 	OpenScene(name string) error
-	NewScene(name string) error
+	NewScene(name string, in3D bool) error
 	NewTemplate(name string) error
 	Export() (folder string, err error)
 	EditData(at session.Place, edits ...data.Edit) error
@@ -82,6 +82,8 @@ type model struct {
 	selected   *fluidui.Property[string]
 	rows       *fluidui.Property[[]row]
 	hasScene   *fluidui.Property[bool]
+	has3D      fluidui.Ref[bool]       // something of the scene is in the 3D world
+	ownEye     *fluidui.Property[bool] // the user looks at that with an eye of their own
 	brushText  *fluidui.Property[string]
 	hasEntity  *fluidui.Property[bool] // one is selected that can be edited
 	title      *fluidui.Property[string]
@@ -122,6 +124,7 @@ type model struct {
 	templates    *fluidui.Property[[]string]
 	newTemplate  *fluidui.Property[bool] // the new one is a template, not a scene
 	newTitle     fluidui.Ref[string]
+	newScene3D   *fluidui.Property[bool]   // the new scene begins with a camera, a sun and a ground
 	sceneName    *fluidui.Property[string] // the new one's
 	nameProblem  *fluidui.Property[string]
 
@@ -195,6 +198,8 @@ func newModel() *model {
 		scenes:       fluidui.NewProperty([]string(nil)),
 		templates:    fluidui.NewProperty([]string(nil)),
 		newTemplate:  fluidui.NewProperty(false),
+		newScene3D:   fluidui.NewProperty(false),
+		ownEye:       fluidui.NewProperty(true),
 		sceneName:    fluidui.NewProperty(""),
 		nameProblem:  fluidui.NewProperty(""),
 		logged:       fluidui.NewProperty([]session.LogLine(nil)),
@@ -240,6 +245,7 @@ func newModel() *model {
 	m.entry.Watch(func(string) { m.showOther() })
 	m.hasProject = fluidui.Computed(m.noProject, func(none bool) bool { return !none })
 	m.sceneChoices = fluidui.Computed2(m.scenes, m.templates, sceneChoices)
+	m.has3D = fluidui.Computed(m.entities, in3D)
 	m.newTitle = fluidui.Computed(m.newTemplate, func(template bool) string {
 		if template {
 			return "New template"

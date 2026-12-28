@@ -40,9 +40,14 @@ func (s *Session) OpenScene(name string) (err error) {
 	return err
 }
 
-// NewScene makes an empty scene and opens it, as OpenScene does.
-func (s *Session) NewScene(name string) error {
-	return s.newFile("scene", name, func(string) (*scene.Scene, string) { return scene.New(), "" })
+// NewScene makes an empty scene and opens it, as OpenScene does. One in 3D begins with a
+// camera, a sun and a ground.
+func (s *Session) NewScene(name string, in3D bool) error {
+	start := scene.New
+	if in3D {
+		start = scene.New3D
+	}
+	return s.newFile("scene", name, func(string) (*scene.Scene, string) { return start(), "" })
 }
 
 // NewTemplate makes a template of one empty entity and opens it, as OpenScene

@@ -11,9 +11,9 @@ import (
 // folders are where a game has its files. What is elsewhere is not in a release.
 var folders = []string{"assets", "data", "scenes", "templates"}
 
-// formats are the files that the engine reads. Others, such as those of a drawing
+// formats are the files that the engine reads; the last three belong to models. Others, such as those of a drawing
 // program, are not in a release.
-var formats = []string{".png", ".wav", ".ogg", ".ttf", ".otf", ".toml"}
+var formats = []string{".png", ".wav", ".ogg", ".ttf", ".otf", ".toml", ".glb", ".gltf", ".bin", ".jpg", ".jpeg"}
 
 func hasFormat(name string) bool {
 	return slices.Contains(formats, strings.ToLower(path.Ext(name)))

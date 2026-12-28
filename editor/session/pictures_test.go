@@ -16,7 +16,7 @@ import (
 func TestPicturesArriveFromEveryGame(t *testing.T) {
 	s, p := running(t)
 	show := protocol.Show{Space: image.Pt(3, 4), Pan: api.Vec2{X: 5}}
-	s.ShowPictures(show.Space, show.Pan)
+	s.ShowPictures(show)
 	assert.Equal(t, show, <-p.received)
 	shows := func(p *player, pixel byte) {
 		t.Helper()

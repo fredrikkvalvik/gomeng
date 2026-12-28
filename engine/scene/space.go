@@ -34,6 +34,36 @@ func (e *Entity) World3D() Matrix3D {
 	return m
 }
 
+// Eye is where the editor looks at the 3D world from, whatever the cameras of the scene
+// do. It looks at the middle from a distance.
+type Eye struct {
+	Middle   api.Vec3
+	Turn     float64 // around the middle, in degrees; from the front with 0
+	Tilt     float64 // how far above the ground, in degrees; from straight above with 90
+	Distance float64
+}
+
+// Place returns the matrix of a camera that is there.
+func (e Eye) Place() Matrix3D {
+	return MoveTo(e.Middle).Mul(Turn(api.Vec3{X: -e.Tilt, Y: e.Turn})).Mul(MoveTo(api.Vec3{Z: e.Distance}))
+}
+
+// Outline is where the editor shows that something in the 3D world is selected.
+type Outline struct {
+	Lines  [][]api.Vec2 // around what it shows, on the game's screen
+	Seen   bool         // the camera sees where it is
+	At     api.Vec2     // where that is on the game's screen
+	Middle api.Vec3     // of what it shows, in the world
+	Size   float64      // from the middle to the farthest of that
+	Plane  Projective   // from pixels relative to the entity to the game's screen, for what is flat
+}
+
+// NeedsSpace says if a component is only for entities with a Transform3D.
+func NeedsSpace(component string) bool {
+	c, err := NewComponent(component)
+	return err == nil && c.checkSpace(false, false) != nil
+}
+
 // Beside3D returns the matrix from the space of a 3D entity to that of its parent.
 func (e *Entity) Beside3D() Matrix3D {
 	if t := ComponentsOf[Transform3D](e); len(t) > 0 {

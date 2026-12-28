@@ -20,7 +20,8 @@ func (g *game) unit(e *scene.Entity) float64 {
 // only thing that knows both.
 type lens struct {
 	camera scene.Matrix
-	unit   float64 // in pixels, for what is not fixed
+	unit   float64    // in pixels, for what is not fixed
+	eye    *scene.Eye // of the editor; with it, only the 3D world is seen, from there
 }
 
 // lens looks through the first camera of the current scene, or else of the
@@ -29,14 +30,21 @@ func (g *game) lens() lens {
 	unit := cmp.Or(g.config.UnitPixels, 1)
 	e := g.find(scene.Has[scene.Camera])
 	if e == nil {
-		return lens{scene.Matrix{A: unit, D: unit}, unit}
+		return lens{camera: scene.Matrix{A: unit, D: unit}, unit: unit}
 	}
 	scale := scene.ComponentsOf[scene.Camera](e)[0].Zoom * unit
 	at, screen := e.World(), g.screen()
-	return lens{scene.Matrix{
+	return lens{camera: scene.Matrix{
 		A: scale, X: float64(screen.X)/2 - at.X*scale,
 		D: scale, Y: float64(screen.Y)/2 - at.Y*scale,
-	}, unit}
+	}, unit: unit}
+}
+
+// lensOf is the lens of the editor. Without an eye of its own, that is the game's.
+func (g *game) lensOf(eye *scene.Eye) lens {
+	l := g.lens()
+	l.eye = eye
+	return l
 }
 
 // of returns the matrix for the position of one entity: fixed ones stay where

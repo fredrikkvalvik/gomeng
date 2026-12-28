@@ -81,11 +81,11 @@ type gripDrag struct {
 }
 
 // gizmos returns what can be changed in the scene. While the game plays, that is only the fields of
-// scripts, because scripts decide the rest.
+// scripts, because scripts decide the rest. In the 3D world there are none.
 func (m *model) gizmos(at *protocol.Placement) (all []gizmo) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	if m.state == nil || m.readOnly || at == nil || at.Entity != m.state.ID || !m.running.Get() {
+	if m.state == nil || m.readOnly || at == nil || at.Outline != nil || at.Entity != m.state.ID || !m.running.Get() {
 		return nil
 	}
 	playing := m.playing.Get()

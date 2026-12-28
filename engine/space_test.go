@@ -85,7 +85,7 @@ func TestMouseIn3D(t *testing.T) {
 	h.moves(106, 45)
 	h.moves(106, 45)
 	assert.Equal(t, []string{"entered {0.6 -0.5} {0.6 0.5 0}"}, h.heard("back"), "a higher layer is drawn over the others")
-	assert.Equal(t, "back", h.g.At(api.Vec2{X: 105, Y: 45}).ID())
+	assert.Equal(t, "back", h.g.At(api.Vec2{X: 105, Y: 45}, nil).ID())
 }
 
 func TestDragIn3D(t *testing.T) {

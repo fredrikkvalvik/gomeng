@@ -94,12 +94,12 @@ func content(m *model) fluidui.Element {
 }
 
 func toolbar(m *model) fluidui.Element {
-	return fluidui.FlexRow(
+	return fluidui.FlexRow(append([]fluidui.Element{
 		iconButton("play", "play", "Play", m.play).BindVisible(m.canPlay).BindEnabled(m.running),
 		iconButton("pause", "pause", "Pause", m.pause).BindVisible(m.playing),
 		iconButton("stop", "square", "Stop", m.stop).BindEnabled(m.running),
 		iconButton("run", "rotate-cw", "Run the game again", m.run).BindVisible(m.stopped),
-	).Gap(space).Padding(space).Align(fluidui.AlignCenter).NoShrink().BindVisible(m.hasProject)
+	}, eyeButtons(m)...)...).Gap(space).Padding(space).Align(fluidui.AlignCenter).NoShrink().BindVisible(m.hasProject)
 }
 
 func iconButton(id, icon, name string, onClick func()) fluidui.Element {

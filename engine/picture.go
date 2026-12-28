@@ -19,7 +19,7 @@ func (w *editedGame) Draw(screen *graphics.Target) {
 
 // sendPicture gives the editor a picture of the scene, if it wants one now.
 func (w *editedGame) sendPicture() {
-	space, pan, wanted := w.editor.WantsPicture()
+	space, pan, eye, wanted := w.editor.WantsPicture()
 	if !wanted {
 		return
 	}
@@ -27,7 +27,7 @@ func (w *editedGame) sendPicture() {
 	size := fit(screen, space, w.config.WholeSteps)
 	w.picture = sized(w.picture, size)
 	w.picture.Fill(color.Black)
-	w.render(w.picture, image.Rectangle{Max: size}, pan, w.lens())
+	w.render(w.picture, image.Rectangle{Max: size}, pan, w.lensOf(eye))
 	w.editor.SendPicture(editorlink.Picture{Size: size, Screen: screen, Pan: pan, Whole: w.config.WholeSteps, Read: w.picture.Read})
 }
 

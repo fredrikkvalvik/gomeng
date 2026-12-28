@@ -19,6 +19,7 @@ import (
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/data"
+	"github.com/fredrikkvalvik/gomeng/engine/modelfile"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 )
 
@@ -79,8 +80,12 @@ type checker struct {
 	problems []Problem
 }
 
-// checkFile looks through a scene, a template or a file with data.
+// checkFile looks through a scene, a template, a file with data or a model.
 func (c *checker) checkFile(file string) {
+	if modelfile.IsModel(file) {
+		c.checkModel(file)
+		return
+	}
 	if path.Ext(file) != data.Ext {
 		return
 	}
@@ -104,6 +109,21 @@ func (c *checker) checkFile(file string) {
 	}
 	if err != nil {
 		c.problems = append(c.problems, Problem{File: file, Text: err.Error()})
+	}
+}
+
+// checkModel looks for the files beside a model.
+func (c *checker) checkModel(file string) {
+	text, err := fs.ReadFile(c.game, file)
+	var names []string
+	if err == nil {
+		names, err = modelfile.Named(text)
+	}
+	if err != nil {
+		c.problems = append(c.problems, Problem{File: file, Text: err.Error()})
+	}
+	for _, name := range names {
+		c.need(Problem{File: file}, path.Join(path.Dir(file), name))
 	}
 }
 
@@ -184,9 +204,11 @@ var called = map[string]struct {
 	argument int
 	folder   string
 }{
-	"SwitchScene": {0, "scenes"},
-	"Spawn":       {0, scene.TemplateDir},
-	"SpawnUnder":  {1, scene.TemplateDir},
+	"SwitchScene":  {0, "scenes"},
+	"Spawn":        {0, scene.TemplateDir},
+	"SpawnUnder":   {1, scene.TemplateDir},
+	"Spawn3D":      {0, scene.TemplateDir},
+	"SpawnUnder3D": {1, scene.TemplateDir},
 }
 
 func (c *checker) checkGo(name string) error {

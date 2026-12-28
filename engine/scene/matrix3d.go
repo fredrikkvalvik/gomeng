@@ -128,3 +128,60 @@ func (b Box) Corners() (corners [8]api.Vec3) {
 	}
 	return corners
 }
+
+// Projective is a matrix from one plane to another as a camera sees it, where what is far
+// away gets smaller.
+type Projective [3][3]float64
+
+// Flat returns what a matrix from space to a picture does with the plane of X and Y.
+func (m Matrix3D) Flat() Projective {
+	var p Projective
+	for r, row := range []int{0, 1, 3} {
+		p[r] = [3]float64{m[row][0], m[row][1], m[row][3]}
+	}
+	return p
+}
+
+// After returns the matrix that does before first, and then p.
+func (p Projective) After(before Matrix) Projective {
+	for r := range p {
+		a, b, c := p[r][0], p[r][1], p[r][2]
+		p[r] = [3]float64{a*before.A + b*before.B, a*before.C + b*before.D, a*before.X + b*before.Y + c}
+	}
+	return p
+}
+
+// Before returns the matrix that does p first, and then after.
+func (p Projective) Before(after Matrix) Projective {
+	var both Projective
+	for c := range 3 {
+		both[0][c] = after.A*p[0][c] + after.C*p[1][c] + after.X*p[2][c]
+		both[1][c] = after.B*p[0][c] + after.D*p[1][c] + after.Y*p[2][c]
+		both[2][c] = p[2][c]
+	}
+	return both
+}
+
+// Apply returns where a place ends up. It is false if that is behind the camera.
+func (p Projective) Apply(at api.Vec2) (api.Vec2, bool) {
+	var on [3]float64
+	for r, row := range p {
+		on[r] = row[0]*at.X + row[1]*at.Y + row[2]
+	}
+	return api.Vec2{X: on[0] / on[2], Y: on[1] / on[2]}, on[2] > 0
+}
+
+// Undo returns the place that ends up at another. It is false if there is none in front
+// of the camera.
+func (p Projective) Undo(at api.Vec2) (api.Vec2, bool) {
+	// Two equations with two unknowns: where X and Y are what they should be.
+	a, b, e := p[0][0]-at.X*p[2][0], p[0][1]-at.X*p[2][1], at.X*p[2][2]-p[0][2]
+	c, d, f := p[1][0]-at.Y*p[2][0], p[1][1]-at.Y*p[2][1], at.Y*p[2][2]-p[1][2]
+	size := a*d - b*c
+	if size == 0 {
+		return api.Vec2{}, false
+	}
+	from := api.Vec2{X: (e*d - b*f) / size, Y: (a*f - e*c) / size}
+	_, ok := p.Apply(from)
+	return from, ok
+}

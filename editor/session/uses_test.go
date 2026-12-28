@@ -159,7 +159,7 @@ func TestRenamingWhatAClosedSceneUses(t *testing.T) {
 	s, _ := withWeapons(t)
 	require.NoError(t, s.Edit(s.holds("bolt")))
 	require.NoError(t, s.Save(false))
-	require.NoError(t, s.NewScene("menu"))
+	require.NoError(t, s.NewScene("menu", false))
 	err := s.RenameEntry("weapons", "bolt", "arrow")
 	assert.ErrorContains(t, err, "main, Square, Mover, Holds")
 	assert.NotContains(t, err.Error(), "staff", "the editor can change that one")

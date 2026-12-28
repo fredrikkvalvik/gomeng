@@ -26,6 +26,7 @@ type scenePanel struct {
 	gripped
 
 	askedFor protocol.Show
+	look     looking   // in the 3D world
 	asked    *controls // who was asked for pictures of that size
 	press    *press    // nil unless a button is down on the panel
 	stroke   *stroke   // the same while painting
@@ -63,7 +64,7 @@ func (p *scenePanel) element() fluidui.Element {
 		Paint:   p.paint,
 		Pointer: p.pointer,
 		Key:     p.key,
-		Wheel:   p.scroll,
+		Scroll:  p.scroll,
 		Removed: p.close,
 	}).ID(sceneID).AccessibleName("Scene").Grow(1).Width(fluidui.Percent(100))
 }
@@ -105,15 +106,22 @@ func (p *scenePanel) paint(r *fluidui.Renderer, bounds fluidui.Rect) {
 func (p *scenePanel) ask(bounds fluidui.Rect, scale float64) {
 	space, session := spaceFor(bounds, scale), p.m.current.Load()
 	if session != p.asked {
-		p.pan = api.Vec2{} // it is another project
+		p.pan, p.look = api.Vec2{}, looking{} // it is another project
 	}
 	// Whole pixels, so that pixel art stays sharp.
-	show := protocol.Show{Space: space, Pan: api.Vec2{X: math.Round(p.pan.X), Y: math.Round(p.pan.Y)}}
-	if show != p.askedFor || session != p.asked {
+	show := protocol.Show{Space: space, Pan: api.Vec2{X: math.Round(p.pan.X), Y: math.Round(p.pan.Y)}, Eye: p.eyeNow()}
+	if show.Eye != nil {
+		show.Pan = api.Vec2{}
+	}
+	same := show.Space == p.askedFor.Space && show.Pan == p.askedFor.Pan && equal(show.Eye, p.askedFor.Eye)
+	if !same || session != p.asked {
 		p.askedFor, p.asked = show, session
-		(*session).ShowPictures(show.Space, show.Pan)
+		(*session).ShowPictures(show)
 	}
 }
+
+// equal says if two eyes, which can be nil, are the same.
+func equal(a, b *scene.Eye) bool { return a == b || a != nil && b != nil && *a == *b }
 
 // rest asks for no more pictures, until the panel is painted again.
 func (p *scenePanel) rest() { p.ask(fluidui.Rect{}, 1) }
@@ -164,6 +172,10 @@ func (p *scenePanel) paintSelection(r *fluidui.Renderer, panel fluidui.Rect) {
 	if b != nil && b.entity == selected.Entity {
 		p.paintPointed(tiles, line)
 	}
+	if selected.Outline != nil {
+		p.paintOutline(selected.Outline, line)
+		return
+	}
 	for _, area := range selected.Areas {
 		var outline [][2]float64
 		for _, corner := range []api.Vec2{area.Min, {X: area.Max.X, Y: area.Min.Y}, area.Max, {X: area.Min.X, Y: area.Max.Y}, area.Min} {
@@ -173,12 +185,32 @@ func (p *scenePanel) paintSelection(r *fluidui.Renderer, panel fluidui.Rect) {
 		line(outline...)
 	}
 	if len(selected.Areas) == 0 {
-		x, y := p.shown.fromScreen(selected.Look.Apply(api.Vec2{}))
-		line([2]float64{x - markerSize, y}, [2]float64{x, y - markerSize}, [2]float64{x + markerSize, y},
-			[2]float64{x, y + markerSize}, [2]float64{x - markerSize, y})
+		p.paintMarker(selected.Look.Apply(api.Vec2{}), line)
 	}
 	if b == nil {
 		p.paintGrips(r, panel)
+	}
+}
+
+// paintMarker shows where something is that covers nothing.
+func (p *scenePanel) paintMarker(at api.Vec2, line func(points ...[2]float64)) {
+	x, y := p.shown.fromScreen(at)
+	line([2]float64{x - markerSize, y}, [2]float64{x, y - markerSize}, [2]float64{x + markerSize, y},
+		[2]float64{x, y + markerSize}, [2]float64{x - markerSize, y})
+}
+
+// paintOutline is paintSelection for something in the 3D world.
+func (p *scenePanel) paintOutline(o *scene.Outline, line func(points ...[2]float64)) {
+	for _, l := range o.Lines {
+		var points [][2]float64
+		for _, at := range l {
+			x, y := p.shown.fromScreen(at)
+			points = append(points, [2]float64{x, y})
+		}
+		line(points...)
+	}
+	if len(o.Lines) == 0 && o.Seen {
+		p.paintMarker(o.At, line)
 	}
 }
 
@@ -210,6 +242,10 @@ func (p *scenePanel) pointer(event fluidui.SurfacePointer) {
 		return
 	}
 	in := api.Vec2{X: event.X, Y: event.Y}
+	if p.eyeNow() != nil && p.press == nil && p.held == nil || p.look.down {
+		p.lookWith(event.Phase, in, at)
+		return
+	}
 	switch {
 	case event.Phase == "down":
 		if !p.grab(in, at) {
@@ -240,9 +276,13 @@ func (p *scenePanel) pointer(event fluidui.SurfacePointer) {
 }
 
 // scroll looks at another part of the scene.
-func (p *scenePanel) scroll(_, _, dx, dy float64) bool {
+func (p *scenePanel) scroll(_, _, dx, dy float64, precise bool) bool {
 	if p.shown.scale == 0 {
 		return false
+	}
+	if p.eyeNow() != nil {
+		p.scrollEye(dx, dy, precise)
+		return true
 	}
 	p.panTo(api.Vec2{X: p.pan.X + dx/p.shown.scale, Y: p.pan.Y + dy/p.shown.scale})
 	return true
@@ -281,7 +321,7 @@ func (p *scenePanel) begin(at api.Vec2) {
 func (p *scenePanel) markerAt(at api.Vec2) *protocol.Placement {
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	if p.newest == nil || p.newest.Selected == nil || len(p.newest.Selected.Areas) > 0 {
+	if p.newest == nil || p.newest.Selected == nil || len(p.newest.Selected.Areas) > 0 || p.newest.Selected.Outline != nil {
 		return nil
 	}
 	marked := p.newest.Selected.Look.Apply(api.Vec2{})
@@ -296,7 +336,7 @@ func (pr *press) take(hit *protocol.Placement) { pr.hit, pr.position = hit, hit.
 // drag shows the entity where the pointer has taken it.
 func (p *scenePanel) drag() {
 	press := p.press
-	if press.hit == nil || !p.canMove() {
+	if press.hit == nil || press.hit.Outline != nil || !p.canMove() {
 		return
 	}
 	delta := api.Vec2{X: press.to.X - press.from.X, Y: press.to.Y - press.from.Y}
@@ -329,6 +369,7 @@ func (p *scenePanel) finish() {
 
 // cancel puts back what is being dragged. It returns false if nothing is.
 func (p *scenePanel) cancel() bool {
+	p.look.down = false
 	if p.unpaint() || p.putBack() {
 		return true
 	}
@@ -351,6 +392,9 @@ func (p *scenePanel) key(key fluidui.Key, modifiers fluidui.Modifiers) bool {
 		b, _ := p.m.brushed()
 		p.m.takeBrush(nil)
 		return b != nil
+	}
+	if p.eyeNow() != nil {
+		return p.keyForEye(key, modifiers)
 	}
 	delta, ok := map[fluidui.Key]api.Vec2{
 		fluidui.KeyLeft: {X: -1}, fluidui.KeyRight: {X: 1}, fluidui.KeyUp: {Y: -1}, fluidui.KeyDown: {Y: 1},
@@ -376,7 +420,7 @@ func (p *scenePanel) nudge(delta api.Vec2) {
 		selected = p.newest.Selected
 	}
 	p.mu.Unlock()
-	if state == nil || selected == nil || selected.Entity != state.ID || p.press != nil || p.held != nil || !p.canMove() {
+	if state == nil || selected == nil || selected.Outline != nil || selected.Entity != state.ID || p.press != nil || p.held != nil || !p.canMove() {
 		return
 	}
 	if position, ok := scene.Moved(state.Transform.Position, delta, selected.Parent); ok {

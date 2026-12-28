@@ -39,11 +39,25 @@ func cameraOf(e *scene.Entity, ratio float64) space.Camera {
 // jagged edges can hardly be seen, and it would cost too much.
 const mostFiner = 2560 * 1600
 
-// draw3D draws the 3D world on all of a target. A sharp one shows its pixels as they are.
-func (g *game) draw3D(target *graphics.Target, camera space.Camera, parts []drawn, sharp bool) {
-	g.show3D(target, g.world3D(camera, parts, float64(target.Bounds().Dy())), sharp)
+// partOf returns the matrix from the picture of the camera that fills the screen to a
+// target, or nil if that is all of it. view turns places on the screen into those in the
+// target.
+func (g *game) partOf(view scene.Matrix, target *graphics.Target) *scene.Matrix {
+	size, screen := target.Bounds(), g.screen()
+	picture := scene.Matrix{A: float64(screen.X) / 2, X: float64(screen.X) / 2, D: -float64(screen.Y) / 2, Y: float64(screen.Y) / 2}
+	drawn := scene.Matrix{
+		A: 2 / float64(size.Dx()), X: -1 - 2*float64(size.Min.X)/float64(size.Dx()),
+		D: -2 / float64(size.Dy()), Y: 1 + 2*float64(size.Min.Y)/float64(size.Dy()),
+	}
+	part := drawn.Mul(view).Mul(picture)
+	const same = 1e-9
+	if math.Abs(part.A-1) < same && math.Abs(part.D-1) < same && math.Abs(part.X) < same && math.Abs(part.Y) < same {
+		return nil
+	}
+	return &part
 }
 
+// show3D draws the 3D world on all of a target. A sharp one shows its pixels as they are.
 func (g *game) show3D(target *graphics.Target, world *space.World, sharp bool) {
 	size := target.Bounds().Size()
 	target.DrawWorld(world.Picture(!sharp && size.X*size.Y <= mostFiner))

@@ -250,7 +250,7 @@ func (g *game) beside(menu string, from *scene.Entity, direction api.Vec2) strin
 func (g *game) covers(e *scene.Entity) scene.Rect {
 	at, _ := g.onScreen(e)
 	all, first := scene.Rect{Min: at, Max: at}, true
-	for _, at := range g.cornersOf(e) {
+	for _, at := range g.seenCorners(e) {
 		if first {
 			all, first = scene.Rect{Min: at, Max: at}, false
 		}
@@ -276,43 +276,58 @@ func (g *game) onScreen(e *scene.Entity) (api.Vec2, bool) {
 	return s.onScreen(s.plane(at).Apply(api.Vec3{X: flat.X, Y: flat.Y}))
 }
 
-// cornersOf returns where the corners of all that an entity shows are on the game's
+// seenCorners returns where the corners of all that an entity shows are on the game's
 // screen. Those that a 3D camera does not see are left out.
-func (g *game) cornersOf(e *scene.Entity) (corners []api.Vec2) {
-	flat := func(corner func(api.Vec2)) {
+func (g *game) seenCorners(e *scene.Entity) (corners []api.Vec2) {
+	if e.Space() == nil {
+		look := g.Look(e)
 		for _, area := range g.Areas(e) {
-			for _, at := range []api.Vec2{area.Min, {X: area.Max.X, Y: area.Min.Y}, area.Max, {X: area.Min.X, Y: area.Max.Y}} {
-				corner(at)
+			for _, at := range cornersOf(area) {
+				corners = append(corners, look.Apply(at))
 			}
 		}
-	}
-	at := e.Space()
-	if at == nil {
-		look := g.Look(e)
-		flat(func(p api.Vec2) { corners = append(corners, look.Apply(p)) })
 		return corners
 	}
 	s, ok := g.mainSight()
 	if !ok {
 		return nil
 	}
-	add := func(place api.Vec3) {
-		if p, ok := s.onScreen(place); ok {
-			corners = append(corners, p)
-		}
-	}
-	unit := g.unit(e)
-	plane, look := s.plane(at), e.World().Mul(scene.Matrix{A: 1 / unit, D: 1 / unit})
-	flat(func(p api.Vec2) {
-		p = look.Apply(p)
-		add(plane.Apply(api.Vec3{X: p.X, Y: p.Y}))
-	})
-	if b, ok := g.bodyOf(e); ok {
-		for _, t := range b.things {
-			for _, corner := range t.Around.Corners() {
-				add(e.World3D().Mul(t.Solid.Place).Apply(corner))
+	for _, shape := range g.shapesIn3D(e, s) {
+		for _, place := range shape {
+			if p, ok := s.onScreen(place); ok {
+				corners = append(corners, p)
 			}
 		}
 	}
 	return corners
+}
+
+// cornersOf returns the corners of an area, one after the other.
+func cornersOf(area scene.Rect) [4]api.Vec2 {
+	return [4]api.Vec2{area.Min, {X: area.Max.X, Y: area.Min.Y}, area.Max, {X: area.Min.X, Y: area.Max.Y}}
+}
+
+// shapesIn3D returns the corners of all that an entity in the 3D world shows: four for
+// what is flat, and those of a box around what is solid.
+func (g *game) shapesIn3D(e *scene.Entity, s sight) (shapes [][]api.Vec3) {
+	unit := g.unit(e)
+	plane, look := s.plane(e.Space()), e.World().Mul(scene.Matrix{A: 1 / unit, D: 1 / unit})
+	for _, area := range g.Areas(e) {
+		var places []api.Vec3
+		for _, at := range cornersOf(area) {
+			at = look.Apply(at)
+			places = append(places, plane.Apply(api.Vec3{X: at.X, Y: at.Y}))
+		}
+		shapes = append(shapes, places)
+	}
+	if b, ok := g.bodyOf(e); ok {
+		for _, t := range b.things {
+			corners := t.Around.Corners()
+			for i, corner := range corners {
+				corners[i] = e.World3D().Mul(t.Solid.Place).Apply(corner)
+			}
+			shapes = append(shapes, corners[:])
+		}
+	}
+	return shapes
 }

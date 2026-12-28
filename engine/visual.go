@@ -94,9 +94,15 @@ func (g *game) style(filter api.Filter) draw.Style {
 func (g *game) drawScene(target *graphics.Target, view scene.Matrix, lens lens) {
 	g.arrange()
 	parts := g.order(lens)
+	if lens.eye != nil {
+		g.drawFor(target, lens.eye, parts)
+		return
+	}
 	if g.in3D {
 		if camera, ok := g.eye(); ok {
-			g.draw3D(target, camera, parts, g.config.SmallScreen)
+			camera.Part = g.partOf(view, target)
+			height := view.D * float64(g.config.Height)
+			g.show3D(target, g.world3D(camera, parts, height), g.config.SmallScreen)
 		}
 	}
 	for _, p := range parts {
@@ -127,9 +133,9 @@ func (g *game) drawPart(target *graphics.Target, p drawn, place func() scene.Mat
 
 // At returns the topmost entity that can be seen at a point on the game's
 // screen. If there is none, it returns the topmost one with an Area there, or
-// nil.
-func (g *game) At(p api.Vec2) *scene.Entity {
-	lens := g.lens()
+// nil. With an eye, only the 3D world is seen, from there.
+func (g *game) At(p api.Vec2, eye *scene.Eye) *scene.Entity {
+	lens := g.lensOf(eye)
 	if e := g.topmost(lens, p, g.seen).entity; e != nil {
 		return e
 	}
@@ -179,7 +185,7 @@ func (g *game) under(lens lens, p api.Vec2, shapes func(*scene.Entity) []shape) 
 		parts := g.order(lens)
 		for _, part := range slices.Backward(parts) {
 			e := part.entity
-			if done[e] || g.in3D && e.Space() != nil {
+			if done[e] || lens.eye != nil || g.in3D && e.Space() != nil {
 				continue
 			}
 			if g.in3D && !g.underView(e, p, parts, shapes, yield) {
@@ -204,7 +210,7 @@ func (g *game) under(lens lens, p api.Vec2, shapes func(*scene.Entity) []shape) 
 				return
 			}
 		}
-		if s, ok := g.mainSight(); ok {
+		if s, ok := g.sightOf(lens); ok {
 			for _, h := range g.seenAt(p, s, parts, shapes) {
 				if !yield(h) {
 					return

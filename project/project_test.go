@@ -5,6 +5,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"testing"
 
@@ -73,6 +74,9 @@ func Run(ctx context) {
 		"data/foes.toml":          "format = 1\n\n[[entry]]\nkey = \"imp\"\npicture = \"assets/imp.png\"\nmore = [{ sound = \"assets/imp.wav\" }]\n",
 		"data/broken.toml":        "format = ",
 		"scenes/main.toml":        entity("type = \"Sprite\"\nimage = \"assets/Hero.png\""),
+		"assets/tree/tree.gltf":   `{"asset": {"version": "2.0"}, "buffers": [{"uri": "tree.bin", "byteLength": 4}], "images": [{"uri": "Bark.jpg"}, {"uri": "../leaf%20green.png"}]}`,
+		"assets/tree/bark.jpg":    "",
+		"assets/broken.glb":       "glTF",
 		"templates/foe.toml":      entity("type = \"Script\"\nname = \"Foe\"\nfields = { Look = \"assets/foe.png\" }"),
 	})
 	require.NoError(t, os.Symlink("hero.png", filepath.Join(dir, "assets", "link.png")))
@@ -85,17 +89,18 @@ func Run(ctx context) {
 	for _, p := range problems {
 		got = append(got, p.String())
 	}
-	broken := ""
-	for i, p := range got {
-		if strings.HasPrefix(p, "data/broken.toml") {
-			broken, got = p, append(got[:i:i], got[i+1:]...)
-			break
+	for _, broken := range []string{"data/broken.toml", "assets/broken.glb"} {
+		i := slices.IndexFunc(got, func(p string) bool { return strings.HasPrefix(p, broken) })
+		if assert.GreaterOrEqual(t, i, 0, broken) {
+			got = slices.Delete(got, i, i+1)
 		}
 	}
-	assert.NotEmpty(t, broken)
 	assert.ElementsMatch(t, []string{
 		"assets/it's.png: has a character in its name that a release cannot have: " + unnameable,
 		"assets/link.png: is a link to another file, which a release cannot have",
+		"assets/tree/tree.gltf: assets/tree/tree.bin is not there",
+		"assets/tree/tree.gltf: assets/tree/Bark.jpg is called assets/tree/bark.jpg: capital letters count",
+		"assets/tree/tree.gltf: assets/leaf green.png is not there",
 		"data/foes.toml: imp: assets/imp.png is not there",
 		"data/foes.toml: imp: assets/imp.wav is not there",
 		"scenes/main.toml: Hero, Sprite: assets/Hero.png is called assets/hero.png: capital letters count",
@@ -161,6 +166,8 @@ func main() {
 `,
 		"assets/my hæro.png": "x",
 		"assets/hero.psd":    "x",
+		"assets/tree.gltf":   `{"asset": {"version": "2.0"}, "buffers": [{"uri": "tree.bin", "byteLength": 1}]}`,
+		"assets/tree.bin":    "x",
 		"scenes/main.toml":   "format = 1\n",
 		"data/.DS_Store":     "x",
 	})
@@ -175,7 +182,7 @@ func main() {
 	run.Dir = t.TempDir()
 	out, err := run.CombinedOutput()
 	require.NoError(t, err, string(out))
-	assert.Equal(t, "assets/my hæro.png\nscenes/main.toml\n", string(out))
+	assert.Equal(t, "assets/my hæro.png\nassets/tree.bin\nassets/tree.gltf\nscenes/main.toml\n", string(out))
 
 	require.NoError(t, os.WriteFile(filepath.Join(dir, "wrong.go"), []byte("package main\n\nvar x int = nothing\n"), 0o644))
 	_, err = Export(t.Context(), dir, here)

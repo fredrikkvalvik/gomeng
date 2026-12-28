@@ -103,7 +103,7 @@ func TestAnchor(t *testing.T) {
 	assert.Equal(t, []api.Vec2{{X: 165, Y: 75}, {X: 25, Y: -15}}, h.places("window", "close"))
 	assert.Equal(t, -30.0, h.places("words")[0].X, "its left side, not its middle")
 	assert.True(t, h.g.Entity("close").IsFixed(), "the screen does not move")
-	assert.Same(t, h.g.Entity("close"), h.g.At(api.Vec2{X: 190, Y: 60}))
+	assert.Same(t, h.g.Entity("close"), h.g.At(api.Vec2{X: 190, Y: 60}, nil))
 }
 
 func TestAnchorInAnOddSize(t *testing.T) {
@@ -123,7 +123,7 @@ func TestHidden(t *testing.T) {
 	assert.True(t, e.Hidden())
 	h.moves(50, 50)
 	assert.Equal(t, []string{"left"}, h.heard("a"))
-	assert.Nil(t, h.g.At(api.Vec2{X: 50, Y: 50}), "nor is its child there")
+	assert.Nil(t, h.g.At(api.Vec2{X: 50, Y: 50}, nil), "nor is its child there")
 }
 
 func TestButtons(t *testing.T) {

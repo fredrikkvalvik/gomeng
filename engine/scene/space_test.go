@@ -142,3 +142,42 @@ func TestTransform3DInAFile(t *testing.T) {
 	assert.Empty(t, warnings)
 	assert.Equal(t, ComponentsOf[Transform3D](hero), ComponentsOf[Transform3D](loaded.Entity(hero.ID())))
 }
+
+func TestNew3DCanBeSavedAndLoaded(t *testing.T) {
+	s := New3D()
+	doc, err := s.Document()
+	require.NoError(t, err)
+	again, warnings, err := FromDocument(doc)
+	require.NoError(t, err)
+	assert.Empty(t, warnings)
+	assert.Len(t, again.Entities(), 5)
+	assert.True(t, NeedsSpace("Shape"))
+	assert.True(t, NeedsSpace("Camera3D"))
+	assert.False(t, NeedsSpace("Sprite"))
+	assert.False(t, NeedsSpace("Surroundings"))
+}
+
+func TestEyeLooksAtTheMiddle(t *testing.T) {
+	eye := Eye{Middle: api.Vec3{X: 1, Y: 2, Z: 3}, Turn: 90, Tilt: 30, Distance: 10}
+	place := eye.Place()
+	at := place.Origin()
+	assert.InDelta(t, 1+10*0.8660254, at.X, 1e-6)
+	assert.InDelta(t, 7, at.Y, 1e-6)
+	assert.InDelta(t, 3, at.Z, 1e-6)
+	assert.InDelta(t, 0, place.Apply(api.Vec3{Z: -10}).Sub(eye.Middle).Length(), 1e-9)
+}
+
+func TestProjective(t *testing.T) {
+	// A plane that is farther away the higher it is.
+	p := Projective{{100, 0, 0}, {0, 100, 0}, {0, 0.5, 1}}.Before(Matrix{A: 1, D: -1, X: 50, Y: 50}).After(Matrix{A: 2, D: 2})
+	for _, at := range []api.Vec2{{}, {X: 1, Y: 1}, {X: -0.3, Y: 0.2}} {
+		on, ok := p.Apply(at)
+		assert.True(t, ok)
+		back, ok := p.Undo(on)
+		assert.True(t, ok)
+		assert.InDelta(t, at.X, back.X, 1e-9)
+		assert.InDelta(t, at.Y, back.Y, 1e-9)
+	}
+	_, ok := p.Apply(api.Vec2{Y: -5})
+	assert.False(t, ok, "that is behind the camera")
+}

@@ -21,6 +21,9 @@ type Camera struct {
 	Height float64 // without perspective: how much of the world is seen from top to bottom
 	Far    float64 // how far it sees; without perspective also behind it
 	Ratio  float64 // the width of the picture divided by its height
+	// Part is the matrix from the picture to the part of it that is drawn, if that is not
+	// all of it. Both go from -1 to 1.
+	Part *scene.Matrix
 }
 
 // axes returns where right, up and back are for the camera, each with a length of 1.
@@ -37,7 +40,11 @@ func (c Camera) Way() api.Vec3 { return c.Place.Axis(2).Unit().Mul(-1) }
 
 // Sees returns the matrix from the world to the picture, see graphics.Eye.
 func (c Camera) Sees() scene.Matrix3D {
-	return c.lens().Mul(viewFrom(c.Place))
+	sees := c.lens().Mul(viewFrom(c.Place))
+	if c.Part == nil {
+		return sees
+	}
+	return scene.Matrix3D{{c.Part.A, 0, 0, c.Part.X}, {0, c.Part.D, 0, c.Part.Y}, {0, 0, 1, 0}, {0, 0, 0, 1}}.Mul(sees)
 }
 
 // lens returns the matrix from what is relative to the camera to the picture.
@@ -86,6 +93,29 @@ func (c Camera) Ray(at api.Vec2) api.Ray {
 	}
 	way = way.Add(right.Mul(at.X * c.slope() * c.Ratio)).Add(up.Mul(at.Y * c.slope()))
 	return api.Ray{From: from, Way: way.Unit()}
+}
+
+// Line returns where a line between two places is in the picture. It is false if all of it
+// is behind the camera.
+func (c Camera) Line(a, b api.Vec3) (from, to api.Vec2, ok bool) {
+	if c.Angle != 0 {
+		// What is just in front of the camera is far beside the picture already.
+		const front = 2 * near
+		farA, farB := a.Sub(c.Place.Origin()).Dot(c.Way()), b.Sub(c.Place.Origin()).Dot(c.Way())
+		if farA < front && farB < front {
+			return from, to, false
+		}
+		cut := func(a, b api.Vec3, farA, farB float64) api.Vec3 {
+			if farA >= front {
+				return a
+			}
+			return a.Add(b.Sub(a).Mul((front - farA) / (farB - farA)))
+		}
+		a, b = cut(a, b, farA, farB), cut(b, a, farB, farA)
+	}
+	from, _, okA := c.OnPicture(a)
+	to, _, okB := c.OnPicture(b)
+	return from, to, okA && okB
 }
 
 // Pixels returns how many pixels a length of 1 has at a place, in a picture of a height.

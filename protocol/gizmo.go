@@ -58,3 +58,23 @@ func (p *Placement) Scaled(from, to api.Vec2) api.Vec2 {
 	}
 	return scale
 }
+
+// FromMap returns where a place on the entity's map is on the game's screen, in pixels as
+// the map counts them. It is false if that cannot be seen.
+func (p *Placement) FromMap(at api.Vec2) (api.Vec2, bool) {
+	if p.Outline != nil {
+		return p.Outline.Plane.Apply(p.Grid.Apply(at))
+	}
+	return p.Look.Mul(p.Grid).Apply(at), true
+}
+
+// ToMap is the way back from FromMap. It is false if there is no such place.
+func (p *Placement) ToMap(at api.Vec2) (api.Vec2, bool) {
+	if p.Outline == nil {
+		inverse, ok := p.Look.Mul(p.Grid).Inverse()
+		return inverse.Apply(at), ok
+	}
+	inverse, ok := p.Grid.Inverse()
+	on, seen := p.Outline.Plane.Undo(at)
+	return inverse.Apply(on), ok && seen
+}

@@ -1,0 +1,182 @@
+package ui
+
+import (
+	"math"
+
+	"github.com/wailsapp/wails/v3/pkg/fluidui"
+
+	"github.com/fredrikkvalvik/gomeng/editor/session"
+	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/scene"
+)
+
+const (
+	// turnSpeed is how many degrees the eye turns for each point that the pointer moves.
+	turnSpeed = 0.4
+	// zoomSpeed is how much of the distance goes away for each point of the wheel, and
+	// zoomStep what a key does.
+	zoomSpeed, zoomStep = 0.002, 0.2
+	// eyeStep is how much of the distance a key moves the eye.
+	eyeStep = 0.05
+	// closest and farthest are how far from the middle the eye can be, in metres.
+	closest, farthest = 0.2, 1000
+	// highest is how steep the eye can look down, and up from below. At 90 degrees, there
+	// would be no ahead.
+	highest = 89
+)
+
+// home is where the eye begins.
+var home = scene.Eye{Middle: api.Vec3{Y: 1}, Turn: 30, Tilt: 25, Distance: 14}
+
+// looking is the user's own eye in the 3D world of a scene. It never changes the scene.
+type looking struct {
+	eye   scene.Eye
+	scene string // that it looks at
+	from  api.Vec2
+	moved bool // it is a drag, not a click
+	down  bool
+}
+
+func in3D(entities []session.Entity) bool {
+	for _, e := range entities {
+		if e.Is3D {
+			return true
+		}
+	}
+	return false
+}
+
+// eyeButtons switch between the user's own eye and the game's camera.
+func eyeButtons(m *model) []fluidui.Element {
+	return []fluidui.Element{
+		iconButton("look-around", "box", "Look around in 3D", func() { m.ownEye.Set(true) }).
+			BindVisible(fluidui.Computed2(m.has3D, m.ownEye, func(some, own bool) bool { return some && !own })),
+		iconButton("look-as-player", "camera", "See what the player sees", func() { m.ownEye.Set(false) }).
+			BindVisible(fluidui.Computed2(m.has3D, m.ownEye, func(some, own bool) bool { return some && own })),
+	}
+}
+
+// eyeNow returns the user's own eye, or nil while the game's camera shows the scene. That
+// is always so while the game plays.
+func (p *scenePanel) eyeNow() *scene.Eye {
+	if !p.m.has3D.Get() || !p.m.ownEye.Get() || p.m.playing.Get() {
+		return nil
+	}
+	if file := p.m.sceneFile.Get(); p.look.scene != file {
+		p.look = looking{eye: home, scene: file}
+	}
+	eye := p.look.eye
+	return &eye
+}
+
+// lookWith handles the mouse for the eye: a drag turns it, and a click selects.
+func (p *scenePanel) lookWith(phase string, in, at api.Vec2) {
+	l := &p.look
+	switch {
+	case phase == "down":
+		l.from, l.moved, l.down = in, false, true
+	case !l.down:
+	case phase == "move":
+		by := api.Vec2{X: in.X - l.from.X, Y: in.Y - l.from.Y}
+		if !l.moved && math.Hypot(by.X, by.Y) < clickSlack {
+			return
+		}
+		l.moved, l.from = true, in
+		p.turnEye(-by.X*turnSpeed, by.Y*turnSpeed)
+	case phase == "up":
+		l.down = false
+		if !l.moved {
+			p.begin(at)
+			p.press.released = true
+			p.finish()
+		}
+	}
+}
+
+func (p *scenePanel) turnEye(turn, tilt float64) {
+	eye := &p.look.eye
+	eye.Turn = math.Remainder(eye.Turn+turn, 360)
+	eye.Tilt = min(max(eye.Tilt+tilt, -highest), highest)
+	p.stale = true
+}
+
+func (p *scenePanel) zoomEye(times float64) {
+	eye := &p.look.eye
+	eye.Distance = min(max(eye.Distance*times, closest), farthest)
+	p.stale = true
+}
+
+// moveEye moves the eye and what it looks at, by parts of the distance: to the right as the
+// user sees it, up, and ahead on the ground.
+func (p *scenePanel) moveEye(right, up, ahead float64) {
+	eye := &p.look.eye
+	sin, cos := math.Sincos(eye.Turn * math.Pi / 180)
+	right, up, ahead = right*eye.Distance, up*eye.Distance, ahead*eye.Distance
+	eye.Middle = eye.Middle.Add(api.Vec3{X: right*cos - ahead*sin, Y: up, Z: -right*sin - ahead*cos})
+	p.stale = true
+}
+
+// scrollEye moves the eye with two fingers on a touchpad, and zooms with a wheel.
+func (p *scenePanel) scrollEye(dx, dy float64, precise bool) {
+	if !precise {
+		p.zoomEye(math.Exp(dy * zoomSpeed))
+		return
+	}
+	height := p.shown.bounds.H
+	if height <= 0 {
+		return
+	}
+	p.moveEye(dx/height, 0, -dy/height)
+}
+
+// keyForEye does what a key means for the eye. It returns false for other keys.
+func (p *scenePanel) keyForEye(key fluidui.Key, modifiers fluidui.Modifiers) bool {
+	if modifiers.Meta || modifiers.Control || modifiers.Alt {
+		return false
+	}
+	step := eyeStep
+	if modifiers.Shift {
+		step *= 4
+	}
+	switch key {
+	case fluidui.KeyLeft:
+		p.moveEye(-step, 0, 0)
+	case fluidui.KeyRight:
+		p.moveEye(step, 0, 0)
+	case fluidui.KeyUp:
+		p.moveEye(0, 0, step)
+	case fluidui.KeyDown:
+		p.moveEye(0, 0, -step)
+	case "e", "E":
+		p.moveEye(0, step, 0)
+	case "q", "Q":
+		p.moveEye(0, -step, 0)
+	case "+", "=":
+		p.zoomEye(1 - zoomStep)
+	case "-", "_":
+		p.zoomEye(1 / (1 - zoomStep))
+	case "f", "F":
+		p.lookAtSelected()
+	default:
+		return false
+	}
+	return true
+}
+
+// lookAtSelected moves the eye to the selected entity, as far away as shows all of it.
+// Without one, it goes back to where it began.
+func (p *scenePanel) lookAtSelected() {
+	if p.eyeNow() == nil {
+		return
+	}
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	eye := &p.look.eye
+	p.stale = true
+	if p.newest == nil || p.newest.Selected == nil || p.newest.Selected.Outline == nil {
+		*eye = home
+		return
+	}
+	at := p.newest.Selected.Outline
+	eye.Middle, eye.Distance = at.Middle, min(max(3.5*at.Size, 2), farthest)
+}

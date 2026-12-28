@@ -229,7 +229,7 @@ func (g *game) render(target *graphics.Target, part image.Rectangle, pan api.Vec
 		D: float64(part.Dy()) / float64(g.config.Height), Y: float64(part.Min.Y),
 	}
 	panned := scene.Matrix{A: 1, D: 1, X: -pan.X, Y: -pan.Y}
-	if !g.config.SmallScreen {
+	if !g.config.SmallScreen || lens.eye != nil {
 		g.drawScene(target.Part(part), view.Mul(panned), lens) // so that nothing sticks out
 		return
 	}

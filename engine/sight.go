@@ -36,6 +36,16 @@ func (g *game) mainSight() (sight, bool) {
 	return sight{camera: camera, picture: scene.Matrix{A: 2 / float64(screen.X), X: -1, D: -2 / float64(screen.Y), Y: 1}}, ok
 }
 
+// sightOf is mainSight for a lens of the editor.
+func (g *game) sightOf(l lens) (sight, bool) {
+	s, ok := g.mainSight()
+	if l.eye == nil {
+		return s, ok
+	}
+	s.camera = g.cameraFor(l.eye)
+	return s, true
+}
+
 // through looks through a View3D on an entity.
 func (g *game) through(e *scene.Entity, v *scene.View3D) (sight, bool) {
 	camera, ok := g.viewCamera(v)

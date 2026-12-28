@@ -106,7 +106,7 @@ func TestTheRealGame(t *testing.T) {
 
 	// A new scene opens in the same game, and what scripts log arrives.
 	edit("scripts/mover.go", "func (m *Mover) Start(ctx script.Context) {", "func (m *Mover) Start(ctx script.Context) { ctx.Log(\"started\"); println(\"printed\");")
-	require.NoError(t, session.NewScene("second"))
+	require.NoError(t, session.NewScene("second", false))
 	other, err := session.Add("")
 	require.NoError(t, err)
 	require.Eventually(t, func() bool { return slices.Contains(texts(v.log()), "scripts reloaded") }, 10*time.Second, 10*time.Millisecond)

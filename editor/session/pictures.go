@@ -10,11 +10,11 @@ import (
 
 // ShowPictures asks for pictures of the running scene that just fit in a space,
 // in pixels. They come whenever the scene looks different, until the space is
-// empty. pan is the place on the game's screen that is in their corner.
-func (s *Session) ShowPictures(space image.Point, pan api.Vec2) {
+// empty. See protocol.Show for what else they can be.
+func (s *Session) ShowPictures(show protocol.Show) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	s.show = protocol.Show{Space: space, Pan: pan}
+	s.show = show
 	s.send(s.show)
 }
 

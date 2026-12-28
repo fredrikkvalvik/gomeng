@@ -101,8 +101,13 @@ func (s *Session) Add(parent string) (id string, err error) {
 		if all := current.Entities(); parent == "" && len(all) > 0 && s.isTemplate(s.scene.path) {
 			parent = rootOf(all[0]).ID()
 		}
-		edit, id = current.NewEntity("Entity", parent)
-		return edit, nil
+		add, made := current.NewEntity("Entity", parent)
+		if e := current.Entity(parent); e != nil && e.Is3D() {
+			// Or else it would be flat, and nothing 3D could move with it.
+			add.Entities[0].Components = []scene.ComponentData{{Type: "Transform3D"}}
+		}
+		id = made
+		return add, nil
 	})
 	return id, err
 }

@@ -265,6 +265,9 @@ func (g *game) visible() (all []scene.Rect) {
 	g.arrange()
 	lens := g.lens()
 	for _, e := range g.entities() {
+		if e.Space() != nil {
+			continue // it has no place on the screen of its own
+		}
 		look := lens.look(e)
 		for _, c := range e.Components {
 			v := g.visualOf(e, c)

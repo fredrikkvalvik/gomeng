@@ -167,9 +167,19 @@ func (w *World) addShadows(picture *graphics.World, things []*Thing, boxes []sce
 	if w.Sun.Reach <= 0 || w.Sun.Light == [3]float32{} || len(things) == 0 {
 		return
 	}
-	all := boxes[0]
-	for _, b := range boxes[1:] {
-		all = all.With(b)
+	var all scene.Box
+	some := false
+	for i, t := range things {
+		if !t.takesPart() {
+			continue
+		}
+		if !some {
+			all, some = boxes[i], true
+		}
+		all = all.With(boxes[i])
+	}
+	if !some {
+		return
 	}
 	middle, radius := w.shaded(all)
 	place := LookAlong(w.Sun.Way)
@@ -220,6 +230,11 @@ func (w *World) addShadows(picture *graphics.World, things []*Thing, boxes []sce
 	if len(flats) > 0 {
 		picture.Sun.Shadows = append(picture.Sun.Shadows, graphics.Step{Flats: flats})
 	}
+}
+
+// takesPart says if a thing has to do with shadows: it throws one, or can have one on it.
+func (t *Thing) takesPart() bool {
+	return t.Shadow || t.Solid != nil && t.Solid.Lit || t.Flat != nil && t.Flat.Lit
 }
 
 // shaded returns the ball in which there are shadows: what the camera sees as far as they

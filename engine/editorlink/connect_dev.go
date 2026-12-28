@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/scene"
 	"github.com/fredrikkvalvik/gomeng/protocol"
 )
 
@@ -61,6 +62,7 @@ type editor struct {
 	others   protocol.Others  // the last one sent
 	types    *api.Types       // the last one sent
 	pan      api.Vec2         // the corner of the pictures
+	eye      *scene.Eye       // where they are seen from, or nil for the game's own camera
 	space    image.Point      // for pictures; empty if the editor wants none
 	stale    bool             // the last picture may not be right any more
 	coarse   bool             // the last picture was smaller than the space
@@ -238,13 +240,13 @@ func (e *editor) handle(m protocol.Message) error {
 			slog.Error("edit to data not made", "error", err)
 		}
 	case protocol.Show:
-		e.space, e.pan = m.Space, m.Pan
+		e.space, e.pan, e.eye = m.Space, m.Pan, m.Eye
 	case protocol.ShowEntry:
 		e.showEntry(m)
 	case protocol.Pick:
 		picked := protocol.Picked{ID: m.ID}
-		if hit := e.game.At(m.At); hit != nil {
-			picked.Hit = protocol.PlacementOf(hit, e.game.View(hit), e.game.Look(hit), e.game.Areas(hit))
+		if hit := e.game.At(m.At, e.eye); hit != nil {
+			picked.Hit = e.placementOf(hit)
 		}
 		return e.queue(picked)
 	case protocol.Play:
@@ -265,14 +267,23 @@ func (e *editor) Redraw() { e.stale = true }
 
 // WantsPicture asks for smaller pictures while the scene keeps changing, if the
 // space is large. When it is still, one of the full size follows.
-func (e *editor) WantsPicture() (space image.Point, pan api.Vec2, wanted bool) {
+func (e *editor) WantsPicture() (space image.Point, pan api.Vec2, eye *scene.Eye, wanted bool) {
 	if e.space.X <= 0 || e.space.Y <= 0 || len(e.buffers) == 0 {
-		return space, pan, false
+		return space, pan, nil, false
 	}
 	if !e.still() {
-		return smaller(e.space), e.pan, e.stale
+		return smaller(e.space), e.pan, e.eye, e.stale
 	}
-	return e.space, e.pan, e.stale || e.coarse
+	return e.space, e.pan, e.eye, e.stale || e.coarse
+}
+
+// placementOf says where an entity is in the pictures.
+func (e *editor) placementOf(entity *scene.Entity) *protocol.Placement {
+	at := protocol.PlacementOf(entity, e.game.View(entity), e.game.Look(entity), e.game.Areas(entity))
+	if at.Outline = e.game.Outline(entity, e.eye); at.Outline != nil {
+		at.Areas = nil // those are on its plane, not on the screen
+	}
+	return at
 }
 
 // still says if the scene has not just changed.
@@ -288,9 +299,12 @@ func smaller(space image.Point) image.Point {
 }
 
 func (e *editor) SendPicture(p Picture) {
-	message := protocol.Picture{Size: p.Size, Screen: p.Screen, Pan: p.Pan, Whole: p.Whole}
+	message := protocol.Picture{Size: p.Size, Screen: p.Screen, Pan: p.Pan, Whole: p.Whole, Eye: e.eye != nil}
 	if selected := e.game.Entity(e.selected); selected != nil {
-		message.Selected = protocol.PlacementOf(selected, e.game.View(selected), e.game.Look(selected), e.game.Areas(selected))
+		message.Selected = e.placementOf(selected)
+		if message.Eye && message.Selected.Outline == nil {
+			message.Selected = nil // it is on the game's screen, which is not in the picture
+		}
 	}
 	message.Pixels = e.read(p)
 	e.pictures <- pictured{message, message.Pixels} // there is room for as many as there are buffers

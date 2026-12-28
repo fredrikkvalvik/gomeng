@@ -2,6 +2,7 @@ package session
 
 import (
 	"path/filepath"
+	"slices"
 	"testing"
 	"time"
 
@@ -18,7 +19,7 @@ func TestNewAndOtherScenes(t *testing.T) {
 	s.SetPlaying(true)
 	<-p.received
 
-	require.NoError(t, s.NewScene("menu"))
+	require.NoError(t, s.NewScene("menu", false))
 	assert.Equal(t, protocol.Play{}, <-p.received)
 	assert.Empty(t, (<-p.received).(protocol.Load).State.Current.Document.Entities)
 	view := s.viewer.view()
@@ -92,7 +93,7 @@ func TestEntitiesThatOnlyTheGameHas(t *testing.T) {
 func TestBadSceneNames(t *testing.T) {
 	s, _ := running(t)
 	for _, name := range []string{"", "  ", "../up", `a\b`, ".hidden", "main", "main.toml"} {
-		assert.Error(t, s.NewScene(name), name)
+		assert.Error(t, s.NewScene(name, false), name)
 	}
 	assert.Error(t, s.OpenScene("missing.toml"))
 	assert.Equal(t, "main.toml", s.viewer.view().SceneFile)
@@ -107,7 +108,7 @@ func TestScenesOnDiskShowUp(t *testing.T) {
 
 func TestANewVersionStaysInTheOpenScene(t *testing.T) {
 	s, _ := running(t)
-	require.NoError(t, s.NewScene("menu"))
+	require.NoError(t, s.NewScene("menu", false))
 	s.launcher.edited <- struct{}{}
 	s.next("", false)
 	assert.Equal(t, "menu.toml", s.viewer.view().SceneFile, "the game still starts with main.toml")
@@ -115,7 +116,7 @@ func TestANewVersionStaysInTheOpenScene(t *testing.T) {
 
 func TestASceneTheGameCannotLoadCanBeRepaired(t *testing.T) {
 	s, p := running(t)
-	require.NoError(t, s.NewScene("menu"))
+	require.NoError(t, s.NewScene("menu", false))
 	<-p.received
 	<-p.received
 	require.NoError(t, p.conn.Send(protocol.Ready{Problem: "no such image"}))
@@ -135,4 +136,18 @@ func TestASceneTheGameCannotLoadCanBeRepaired(t *testing.T) {
 	_, err = s.Add("")
 	require.NoError(t, err)
 	assert.IsType(t, protocol.Change{}, <-p.received)
+}
+
+func TestNewSceneIn3D(t *testing.T) {
+	s, _ := running(t)
+	require.NoError(t, s.NewScene("island", true))
+	view := s.viewer.view()
+	require.Len(t, view.Entities, 5)
+	assert.True(t, view.Entities[0].Is3D)
+
+	added, err := s.Add(view.Entities[0].ID)
+	require.NoError(t, err)
+	i := slices.IndexFunc(s.viewer.view().Entities, func(e Entity) bool { return e.ID == added })
+	require.GreaterOrEqual(t, i, 0)
+	assert.True(t, s.viewer.view().Entities[i].Is3D, "a child of something in 3D is in 3D too")
 }

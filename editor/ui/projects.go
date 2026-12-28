@@ -23,7 +23,7 @@ func (noProject) Run()                                                {}
 func (noProject) Stop()                                               {}
 func (noProject) Select(string)                                       {}
 func (noProject) SetPlaying(bool)                                     {}
-func (noProject) ShowPictures(image.Point, api.Vec2)                  {}
+func (noProject) ShowPictures(protocol.Show)                          {}
 func (noProject) ShowEntry(session.Place, image.Point, scene.Rect)    {}
 func (noProject) Preview(scene.Edit)                                  {}
 func (noProject) Edit(scene.Edit) error                               { return errNoProject }
@@ -44,7 +44,7 @@ func (noProject) RenameEntry(string, string, string) error            { return e
 func (noProject) Uses() ([]session.Use, error)                        { return nil, errNoProject }
 func (noProject) UsesInCode(string) ([]session.CodeUse, error)        { return nil, errNoProject }
 func (noProject) OpenScene(string) error                              { return errNoProject }
-func (noProject) NewScene(string) error                               { return errNoProject }
+func (noProject) NewScene(string, bool) error                         { return errNoProject }
 func (noProject) NewTemplate(string) error                            { return errNoProject }
 func (noProject) Export() (string, error)                             { return "", errNoProject }
 
@@ -151,13 +151,14 @@ func (m *model) askForName(template bool) {
 	m.afterSaving(m.sceneUnsaved, func() {
 		m.newTemplate.Set(template)
 		m.sceneName.Set("")
+		m.newScene3D.Set(false)
 		m.nameProblem.Set("")
 		m.naming.Set(true)
 	})
 }
 
 func (m *model) makeScene() {
-	create := m.session().NewScene
+	create := func(name string) error { return m.session().NewScene(name, m.newScene3D.Get()) }
 	if m.newTemplate.Get() {
 		create = m.session().NewTemplate
 	}
@@ -173,6 +174,10 @@ func newSceneDialog(m *model) fluidui.Element {
 	const id = "new-scene"
 	return fluidui.Dialog(
 		fluidui.Input().ID(id+"-name").AccessibleName("Name").BindValue(m.sceneName).Fluid(), // Enter presses Create
+		fluidui.FlexRow(
+			fluidui.Switch().ID(id+"-3d").AccessibleName("In 3D").BindChecked(m.newScene3D),
+			fluidui.Text("In 3D, with a camera, a sun and a ground"),
+		).Gap(2*space).Align(fluidui.AlignCenter).BindVisible(fluidui.Computed(m.newTemplate, func(template bool) bool { return !template })),
 		fluidui.Text("").ID(id+"-problem").BindText(m.nameProblem).Tone(fluidui.ToneDestructive),
 		fluidui.FlexRow(
 			fluidui.Button("Cancel").ID(id+"-cancel").Variant(fluidui.Outline).CloseTarget(id),

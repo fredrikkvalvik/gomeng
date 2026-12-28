@@ -24,22 +24,22 @@ func TestUnits(t *testing.T) {
 	g, e := inUnits(&scene.Sprite{Image: "tile"})
 	e.Transform.Position = api.Vec2{X: 2, Y: 3}
 	assert.Equal(t, api.Vec2{X: 32, Y: 48}, g.View(e).Apply(api.Vec2{X: 2, Y: 3}))
-	assert.Equal(t, e, g.At(api.Vec2{X: 25, Y: 41}), "the image is as large as before")
-	assert.Nil(t, g.At(api.Vec2{X: 23, Y: 41}))
-	assert.Nil(t, g.At(api.Vec2{X: 41, Y: 48}))
+	assert.Equal(t, e, g.At(api.Vec2{X: 25, Y: 41}, nil), "the image is as large as before")
+	assert.Nil(t, g.At(api.Vec2{X: 23, Y: 41}, nil))
+	assert.Nil(t, g.At(api.Vec2{X: 41, Y: 48}, nil))
 
 	camera := g.current.scene.Add("Camera")
 	camera.Components = []*scene.Component{{Data: &scene.Camera{Zoom: 2}}}
 	camera.Transform.Position = api.Vec2{X: 1, Y: 3}
 	assert.Equal(t, api.Vec2{X: 192, Y: 90}, g.Look(e).Apply(api.Vec2{}), "one unit is 32 pixels of the screen")
-	assert.Equal(t, e, g.At(api.Vec2{X: 207, Y: 90}))
+	assert.Equal(t, e, g.At(api.Vec2{X: 207, Y: 90}, nil))
 }
 
 func TestUnitsOfWhatIsFixed(t *testing.T) {
 	g, e := inUnits(&scene.Sprite{Image: "tile"}, &scene.Fixed{})
 	e.Transform.Position = api.Vec2{X: 20, Y: 30}
 	assert.Equal(t, api.Vec2{X: 20, Y: 30}, g.Look(e).Apply(api.Vec2{}))
-	assert.Equal(t, e, g.At(api.Vec2{X: 27, Y: 30}))
+	assert.Equal(t, e, g.At(api.Vec2{X: 27, Y: 30}, nil))
 }
 
 func TestUnitsInALayout(t *testing.T) {

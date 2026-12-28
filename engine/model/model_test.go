@@ -16,6 +16,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/modelfile"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 )
 
@@ -125,7 +126,7 @@ func TestReadWithOtherFiles(t *testing.T) {
 	require.NoError(t, e.Encode(doc))
 	files["models/arm.gltf"] = &fstest.MapFile{Data: file.Bytes()}
 
-	names, err := Named(file.Bytes())
+	names, err := modelfile.Named(file.Bytes())
 	require.NoError(t, err)
 	assert.Equal(t, []string{"arm data.bin", "skin.png"}, names)
 	_, err = Read(files, "models/arm.gltf")

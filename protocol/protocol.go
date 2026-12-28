@@ -24,7 +24,7 @@ import (
 )
 
 // Version changes whenever the messages do. Both sides must have the same one.
-const Version = 19
+const Version = 20
 
 // AddressEnv is the environment variable that tells a game where its editor
 // listens. A game without it runs on its own.
@@ -98,12 +98,14 @@ type (
 	// Picture is what the scene looks like. The game sends one when that may have
 	// changed, but only as fast as the editor takes them.
 	Picture struct {
-		Size     image.Point // in pixels
-		Screen   image.Point // the size of the game's screen, in the game's own pixels
-		Pan      api.Vec2    // as in Show
-		Whole    bool        // the screen is enlarged by whole numbers only, so show it like that
-		Selected *Placement  // nil if nothing is selected
-		Pixels   []byte      // RGBA, row by row
+		Size   image.Point // in pixels
+		Screen image.Point // the size of the game's screen, in the game's own pixels
+		Pan    api.Vec2    // as in Show
+		Whole  bool        // the screen is enlarged by whole numbers only, so show it like that
+		Eye    bool        // it is the 3D world, seen from the Eye of Show
+		// Selected is nil if nothing is, and for what is in 2D when it is seen from an Eye.
+		Selected *Placement // nil if nothing is selected
+		Pixels   []byte     // RGBA, row by row
 	}
 
 	// EntryPicture is what an entry of data looks like by itself, or why it cannot be
@@ -159,10 +161,12 @@ type (
 
 	// Show asks for Pictures that just fit in a space, in pixels. An empty one
 	// stops them. Pan is the place on the game's screen that is in the corner of the
-	// picture, so that the user can look beyond the screen.
+	// picture, so that the user can look beyond the screen. With an Eye, the pictures show
+	// the 3D world from there instead of the game's screen, and Pick goes by that too.
 	Show struct {
 		Space image.Point
 		Pan   api.Vec2
+		Eye   *scene.Eye
 	}
 
 	// ShowEntry asks for EntryPictures of an entry of data that just fit in a space, in

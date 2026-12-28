@@ -177,7 +177,7 @@ func TestUndoAcrossSceneAndData(t *testing.T) {
 	assert.Equal(t, []string{"bolt"}, s.keys("cards"))
 
 	// Another scene ends only what was done to the last one.
-	require.NoError(t, s.NewScene("menu"))
+	require.NoError(t, s.NewScene("menu", false))
 	view := s.viewer.view()
 	assert.True(t, view.Unsaved)
 	assert.False(t, view.SceneUnsaved)
