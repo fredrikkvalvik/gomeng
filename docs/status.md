@@ -62,6 +62,7 @@ Milestone 6, genre features, had five parts with a plan each:
 **Known limits of 3D** (plan 036):
 
 - In the editor, 3D things are moved by typing numbers. They cannot be dragged, and previews leave them out.
+- While the game plays, the editor's window can get so narrow that the three numbers of a place cannot be read.
 - There is one sun, and no lamps. Shadows reach as far as the `Reach` of the `Light`.
 - Planes that can be seen through and cut each other may be drawn in the wrong order where they cross.
 - Models do not blend between shapes (morph targets), and an `Animation` is typed, not chosen from a menu.
