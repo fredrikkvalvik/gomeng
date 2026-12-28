@@ -1,0 +1,4 @@
+# The editor is made with a C compiler, unlike games. This is for commands that are typed
+# in this folder; the tasks are in the folder above.
+[env]
+CGO_ENABLED = "1"
