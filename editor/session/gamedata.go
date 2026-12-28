@@ -24,6 +24,7 @@ type Table struct {
 	Fresh    []api.Field      // what an entry has where the file says nothing
 	ReadOnly string           // why it cannot be edited now, or nothing
 	Problems []data.Problem   // what in it does not fit
+	Preview  bool             // the game can show an entry by itself, see Session.ShowEntry
 	Types    *api.Types       // to look up what is inside a field; nil if the game has no such type
 }
 
@@ -319,6 +320,7 @@ func (s *Session) checkData() {
 		shown := Table{Name: t.Name, Entries: t.Entries, ReadOnly: s.whyReadOnly(t)}
 		if typ := s.typeOf(t); typ != nil {
 			shown.Fields, shown.Fresh, shown.Types = s.data.types.Structs[typ.Struct].Fields, typ.Fresh, s.data.types
+			shown.Preview = typ.Preview
 		} else {
 			shown.Fields = fieldsIn(t.Entries)
 		}

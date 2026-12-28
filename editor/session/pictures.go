@@ -17,6 +17,16 @@ func (s *Session) ShowPictures(space image.Point, pan api.Vec2) {
 	s.send(s.show)
 }
 
+// ShowEntry asks for pictures of an entry of data by itself that just fit in a space,
+// in pixels. They come whenever it looks different, until the space is empty. Asking
+// again for the same starts it over.
+func (s *Session) ShowEntry(at Place, space image.Point) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.showEntry = protocol.ShowEntry{Table: at.Table, Key: at.Key, Space: space}
+	s.send(s.showEntry)
+}
+
 // Pick finds the topmost entity at a point on the game's screen. It
 // calls picked later, with nil if there is none. Only the last Pick gets an
 // answer.
@@ -33,6 +43,14 @@ func (s *Session) showPicture(from *game, p protocol.Picture) {
 	defer s.mu.Unlock()
 	if s.game == from {
 		s.pictured(p)
+	}
+}
+
+func (s *Session) showEntryPicture(from *game, p protocol.EntryPicture) {
+	s.mu.Lock() // see showPicture
+	defer s.mu.Unlock()
+	if s.game == from {
+		s.entryPictured(p)
 	}
 }
 

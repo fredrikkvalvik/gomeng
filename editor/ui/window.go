@@ -32,7 +32,7 @@ func Run(dir string) error {
 	}
 	m := newModel()
 	log := session.NewLog(m.showLog)
-	projects := session.NewWorkspace(filepath.Join(config, "gomeng", "recent"), session.Output{Log: log, Changed: m.show, Pictured: m.panel.take})
+	projects := session.NewWorkspace(filepath.Join(config, "gomeng", "recent"), session.Output{Log: log, Changed: m.show, Pictured: m.panel.take, EntryPictured: m.shownEntry.takeEntry})
 	m.emptyLog = log.Clear
 	m.recentProjects = projects.Recent
 	m.open = func(dir string) (controls, error) { return projects.Open(dir) }
@@ -79,7 +79,7 @@ func content(m *model) fluidui.Element {
 			m.data.element(),
 			m.sheets.element(),
 		).ID("scene-pane"),
-		fluidui.FlexColumn(inspector(m)).ID("details"),
+		fluidui.FlexColumn(m.shownEntry.element(), inspector(m)).ID("details"),
 	).ID("panes").Grow(1).BindVisible(m.hasProject)
 	parts := []fluidui.Element{toolbar(m), line(), startPage(m), panes, problemStrip(m), logPanel(m), line(), statusBar(m)}
 	all := fluidui.FlexColumn(append(parts, dialogs(m)...)...).ID("editor").Fill()

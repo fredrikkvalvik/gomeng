@@ -1,13 +1,10 @@
 package ui
 
 import (
-	"image"
 	"image/color"
 	"math"
-	"sync"
 
 	"github.com/wailsapp/wails/v3/pkg/fluidui"
-	"github.com/wailsapp/wails/v3/pkg/fluidui/media"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
@@ -25,27 +22,18 @@ const (
 
 // scenePanel shows the running scene, and lets the user click and drag what is
 // in it. The game draws the scene, and the panel draws the selection on top.
-// Everything but the newest picture belongs to the UI thread.
 type scenePanel struct {
-	m *model
+	pictures
 
-	mu     sync.Mutex // guards the two fields below
-	newest *protocol.Picture
-	count  uint64 // of pictures so far
-
-	// presenter keeps one texture for all pictures. A fluidui.Bitmap each would
-	// stay in memory.
-	presenter fluidui.VideoPresenter
-	shown     placedPicture
-	painted   uint64 // the count of the picture on screen
-	askedFor  protocol.Show
-	asked     *controls // who was asked for pictures of that size
-	press     *press    // nil unless a button is down on the panel
-	stroke    *stroke   // the same while painting
-	pan       api.Vec2  // the place on the game's screen in the corner of the picture
-	pointed   api.Cell  // the cell under the pointer while painting
-	pointing  bool      // there is one
-	stale     bool      // something of the panel's own has changed
+	shown    placedPicture
+	askedFor protocol.Show
+	asked    *controls // who was asked for pictures of that size
+	press    *press    // nil unless a button is down on the panel
+	stroke   *stroke   // the same while painting
+	pan      api.Vec2  // the place on the game's screen in the corner of the picture
+	pointed  api.Cell  // the cell under the pointer while painting
+	pointing bool      // there is one
+	stale    bool      // something of the panel's own has changed
 }
 
 // placedPicture is where a picture is in the panel. Without a picture, the scale
@@ -65,7 +53,7 @@ type press struct {
 	position api.Vec2 // where hit is now
 }
 
-func newScenePanel(m *model) *scenePanel { return &scenePanel{m: m} }
+func newScenePanel(m *model) *scenePanel { return &scenePanel{pictures: pictures{m: m}} }
 
 func (p *scenePanel) element() fluidui.Element {
 	return fluidui.NewEmbeddedSurface(fluidui.EmbeddedSurfaceProps{
@@ -78,44 +66,8 @@ func (p *scenePanel) element() fluidui.Element {
 	}).ID(sceneID).AccessibleName("Scene").Grow(1).Width(fluidui.Percent(100))
 }
 
-// take gets a picture from the session, on any goroutine.
-func (p *scenePanel) take(picture protocol.Picture) {
-	p.mu.Lock()
-	defer p.mu.Unlock()
-	if p.newest != nil {
-		p.newest.Release() // nobody reads it: that needs mu
-	}
-	p.newest = &picture
-	p.count++
-	p.wake()
-}
-
-// clear forgets the last picture, on any goroutine.
-func (p *scenePanel) clear() {
-	p.mu.Lock()
-	defer p.mu.Unlock()
-	p.newest = nil
-	p.count++
-	p.wake()
-}
-
-func (p *scenePanel) wake() {
-	if ui := p.m.ui.Load(); ui != nil {
-		ui.Post(func() {})
-	}
-}
-
 func (p *scenePanel) changed() bool {
-	p.mu.Lock()
-	defer p.mu.Unlock()
-	return p.count != p.painted || p.stale
-}
-
-func (p *scenePanel) close() {
-	if p.presenter != nil {
-		_ = p.presenter.Close() // there is nothing to do about it
-		p.presenter = nil
-	}
+	return p.pictures.changed() || p.stale
 }
 
 func (p *scenePanel) paint(r *fluidui.Renderer, bounds fluidui.Rect) {
@@ -135,7 +87,7 @@ func (p *scenePanel) paint(r *fluidui.Renderer, bounds fluidui.Rect) {
 	if !p.m.running.Get() {
 		opacity = 0.35
 	}
-	r.WithOpacity(opacity, func() { p.paintPicture(r, bounds) })
+	r.WithOpacity(opacity, func() { p.paintNewest(r, bounds, p.shown.bounds) })
 	if opacity == 1 {
 		r.Clip(bounds, 0, func() { p.paintSelection(r, bounds) })
 	}
@@ -143,8 +95,7 @@ func (p *scenePanel) paint(r *fluidui.Renderer, bounds fluidui.Rect) {
 
 // ask tells the session how large pictures should be.
 func (p *scenePanel) ask(bounds fluidui.Rect, scale float64) {
-	side := func(length float64) int { return min(int(length*scale), protocol.MaxPictureSide) }
-	space, session := image.Pt(side(bounds.W), side(bounds.H)), p.m.current.Load()
+	space, session := spaceFor(bounds, scale), p.m.current.Load()
 	if session != p.asked {
 		p.pan = api.Vec2{} // it is another project
 	}
@@ -176,27 +127,6 @@ func place(picture *protocol.Picture, width, height, density float64) placedPict
 		bounds: fluidui.Rect{X: whole((width - w*fit) / 2), Y: whole((height - h*fit) / 2), W: w * fit, H: h * fit},
 		scale:  w * fit / float64(picture.Screen.X),
 		pan:    picture.Pan,
-	}
-}
-
-// paintPicture needs mu, because the pixels are in use.
-func (p *scenePanel) paintPicture(r *fluidui.Renderer, panel fluidui.Rect) {
-	if p.presenter == nil {
-		var err error
-		if p.presenter, err = r.NewVideoPresenter(); err != nil {
-			p.m.report(err)
-			return
-		}
-	}
-	size := p.newest.Size
-	frame := media.Frame{
-		Pixels:   &image.RGBA{Pix: p.newest.Pixels, Stride: 4 * size.X, Rect: image.Rectangle{Max: size}},
-		Sequence: p.count,
-	}
-	target := p.shown.bounds
-	target.X, target.Y = panel.X+target.X, panel.Y+target.Y
-	if err := r.DrawVideoFrame(target, p.presenter, frame, fluidui.ImageFill, 0); err != nil {
-		p.close() // it may belong to a renderer that is gone, so the next paint makes a new one
 	}
 }
 

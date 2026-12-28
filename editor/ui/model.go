@@ -24,6 +24,7 @@ type controls interface {
 	Select(id string)
 	SetPlaying(playing bool)
 	ShowPictures(space image.Point, pan api.Vec2)
+	ShowEntry(at session.Place, space image.Point)
 	Pick(at api.Vec2, picked func(*protocol.Placement))
 	Preview(edit scene.Edit)
 	Edit(edit scene.Edit) error
@@ -89,6 +90,7 @@ type model struct {
 	noTable    fluidui.Ref[bool]
 	hasEntry   fluidui.Ref[bool] // one is selected that can be edited
 	sheet      fluidui.Ref[openSheet]
+	preview    fluidui.Ref[session.Place] // the selected entry, if the game can show it by itself
 
 	unsaved      *fluidui.Property[bool] // something is
 	sceneUnsaved *fluidui.Property[bool]
@@ -120,10 +122,11 @@ type model struct {
 	logOpen      *fluidui.Property[bool]
 	onlyProblems *fluidui.Property[bool]
 
-	panel  *scenePanel
-	tree   *entityTree
-	data   *dataTable
-	sheets *sheetEditor
+	panel      *scenePanel
+	shownEntry *previewPanel
+	tree       *entityTree
+	data       *dataTable
+	sheets     *sheetEditor
 
 	// The text field with the focus, for the UI thread only.
 	active      *field
@@ -200,6 +203,14 @@ func newModel() *model {
 	})
 	m.sheet = fluidui.Computed2(m.opened, m.entry, sheetIn)
 	m.sheets = newSheetEditor(m)
+	m.preview = fluidui.Computed2(m.opened, m.entry, previewed)
+	m.shownEntry = newPreviewPanel(m)
+	m.preview.Watch(func(session.Place) {
+		// The session may be waiting for this, so ask it later.
+		if ui := m.ui.Load(); ui != nil {
+			ui.Post(m.shownEntry.follow)
+		}
+	})
 	m.problem = fluidui.Computed2(m.mistake, m.trouble, func(mistake, trouble string) string {
 		return strings.TrimSpace(mistake + "\n" + trouble)
 	})
