@@ -143,10 +143,23 @@ func TestHowMuchThePreviewShows(t *testing.T) {
 	s.inPreview("move", 500, 100)
 	assert.Equal(t, square2(2.5), p.around())
 	s.inPreview("up", 500, 100)
+	p.changed()
 	assert.Zero(t, p.around(), "the drag ended outside")
 
+	// The button is in the preview, so on the way to it the pointer leaves.
+	at, ok := s.ui.Bounds(wideID)
+	require.True(t, ok)
+	s.ui.PointerMove(at.X+at.W/2, at.Y+at.H/2)
+	require.Equal(t, wideID, s.ui.Hovered())
 	p.toggle()
-	s.inPreview("leave", 0, 0)
+	p.changed()
+	assert.Equal(t, square2(2.5), p.around())
+	p.toggle()
+	p.changed()
+	assert.Zero(t, p.around())
+	p.toggle()
+	s.ui.PointerMove(1, 1)
+	p.changed()
 	assert.Zero(t, p.around())
 
 	// The user goes from the field to the preview, which takes the focus.
@@ -158,6 +171,7 @@ func TestHowMuchThePreviewShows(t *testing.T) {
 	s.m.leaveField()
 	assert.Equal(t, square2(2.5), p.around())
 	s.inPreview("leave", 0, 0)
+	p.changed()
 	assert.Zero(t, p.around())
 }
 
@@ -168,4 +182,26 @@ func TestStartingValuesDoNotWidenThePreview(t *testing.T) {
 	assert.Zero(t, p.around())
 	s.m.enterField(s.m.field("data/towers/wall/Range/"+strconv.Itoa(int(floatRow))), 0)
 	assert.Equal(t, square2(3), p.around())
+}
+
+func TestDragAValueInABlock(t *testing.T) {
+	reach := func(r float64) api.Field { return api.Field{Name: "Reach", Value: float(r)} }
+	types := blockTypes
+	types.Structs = append([]api.StructShape{}, types.Structs...)
+	types.Structs[0].Fields = append([]api.FieldShape{{Name: "Reach", Gizmo: api.GizmoRadius, Shape: api.Shape{Kind: api.KindFloat}}}, types.Structs[0].Fields...)
+	v := blockView(api.Value{}, blockWith("draw", reach(1)), blockWith("draw", reach(2)))
+	v.Phase = session.Running
+	v.Tables[0].Types, v.Tables[0].Preview = &types, true
+	s := newScreen(t)
+	s.show(v)
+	s.m.openTable("cards")
+	s.m.entry.Set("feast")
+	s.frame()
+
+	all := s.m.entryGizmos(s.m.opened.Get(), "feast")
+	require.Len(t, all, 2)
+	assert.NotEqual(t, all[0].id, all[1].id)
+	assert.NotNil(t, s.m.field(all[1].id+"/"+strconv.Itoa(int(floatRow))), "the form knows it by the same name")
+	all[1].change(float(3))
+	assert.Equal(t, []data.Edit{effectsAre(blockWith("draw", reach(1)), blockWith("draw", reach(3)))}, s.r.data)
 }

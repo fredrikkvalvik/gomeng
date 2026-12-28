@@ -35,6 +35,7 @@ type previewPanel struct {
 
 	size    fluidui.Rect // of the surface
 	wide    bool         // it shows all gizmos until the pointer leaves
+	outside bool         // the pointer has left the surface; it can be on the button in it
 	pressed bool         // the button is down, and not on a grip
 }
 
@@ -64,7 +65,7 @@ func (p *previewPanel) element() fluidui.Element {
 			Update: p.changed, Paint: p.paint, Pointer: p.pointer, Key: p.key, Removed: p.close,
 		}).ID(previewID).AccessibleName("Preview").Grow(1).Width(fluidui.Percent(100)),
 		line(),
-		iconButton(previewID+"/gizmos", "maximize", "Show all gizmos", p.toggle).Absolute(edge, edge, free, free).
+		iconButton(wideID, "maximize", "Show all gizmos", p.toggle).Absolute(edge, edge, free, free).
 			BindVisible(fluidui.Computed2(p.m.opened, p.m.entry, func(t session.Table, key string) bool {
 				return slices.ContainsFunc(p.m.entryGizmos(t, key), func(g gizmo) bool { return !g.unset })
 			})),
@@ -72,10 +73,20 @@ func (p *previewPanel) element() fluidui.Element {
 		BindVisible(fluidui.Computed(p.m.preview, func(at session.Place) bool { return at != session.Place{} }))
 }
 
-func (p *previewPanel) toggle() { p.wide, p.stale = !p.wide, true }
+// wideID is the ID of the button that shows all gizmos.
+const wideID = previewID + "/gizmos"
+
+func (p *previewPanel) toggle() {
+	ui := p.m.ui.Load()
+	p.wide, p.stale = !p.wide, true
+	p.outside = ui != nil && ui.Hovered() == wideID // or else a key pressed it, and nothing leaves
+}
 
 // changed also notices that the view must change, which paint does.
 func (p *previewPanel) changed() bool {
+	if ui := p.m.ui.Load(); p.wide && p.outside && ui != nil && ui.Hovered() != wideID {
+		p.wide = false
+	}
 	return p.pictures.changed() || p.stale || p.around() != p.askedAround
 }
 
@@ -200,9 +211,10 @@ func (p *previewPanel) write(r *fluidui.Renderer, bounds fluidui.Rect, text stri
 func (p *previewPanel) pointer(event fluidui.SurfacePointer) {
 	if event.Phase == "leave" {
 		p.leave() // it has no coordinates
-		p.narrow()
+		p.outside = true
 		return
 	}
+	p.outside = false
 	if event.Phase == "cancel" {
 		p.pressed = false
 		p.putBack()
@@ -230,11 +242,9 @@ func (p *previewPanel) pointer(event fluidui.SurfacePointer) {
 		p.hover(in)
 	}
 	if event.Phase == "up" && (in.X < 0 || in.Y < 0 || in.X > p.size.W || in.Y > p.size.H) {
-		p.narrow() // no leave comes after a drag that ends outside
+		p.outside = true // no leave comes after a drag that ends there
 	}
 }
-
-func (p *previewPanel) narrow() { p.stale, p.wide = p.stale || p.wide, false }
 
 func (p *previewPanel) restart() {
 	if p.askedFor != (image.Point{}) {
