@@ -26,7 +26,9 @@
 
 [Plan 028](plans/028-looks-from-separate-choices.md) replaces `PixelArt` by separate choices, and pixel art now moves smoothly. It is built and waits for the owner's review.
 
-**Next:** tile maps that use sheets, with room for tiles that are taller than their cell. Then an isometric look for the scene in `looks`, see section 4 of the [comparison](reports/engine-comparison.md). Then milestone 8, which has to pack the data files, and after that the owner's own game. Editing data inside data is not planned; see the decisions.
+[Plan 029](plans/029-tile-maps-with-sheets.md) gives tile maps sheets, with animated and tall tiles, and sorts by depth. It is being built.
+
+**Next**, in the order that the owner has agreed to: an isometric look for the scene in `looks`, see section 4 of the [comparison](reports/engine-comparison.md). Then gizmos. Then new projects together with milestone 8, release builds, which has to pack the data files. Then the owner's own game, which decides the rest. Editing data inside data is not planned; see the decisions.
 
 Milestone 6, genre features, had five parts with a plan each:
 
@@ -57,7 +59,7 @@ What the code said about it, at plan 019. Plan 021 has built the files and moved
 - *Without a game,* the editor does not know the struct. It has only what is in the files.
 - *The need is real.* `defense`, `quest` and `swarm` kept about ten such tables in Go. Those of `quest` still are.
 
-**Wanted later: ideas from a side discussion.** The owner's ideas, not signed off. Each part needs a plan of its own, reviewed by a new agent, before any code. Where they go in the order is open.
+**Wanted later: ideas from a side discussion.** The owner's ideas, not signed off. Each part needs a plan of its own, reviewed by a new agent, before any code. Gizmos, new projects and release builds have a place in the order above; the others wait until a game needs them.
 
 *Starting a game by hand.* A way to start a new project. The editor only opens games that exist, and the guide does not say how to start one.
 
