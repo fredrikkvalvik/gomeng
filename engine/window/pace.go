@@ -2,8 +2,9 @@ package window
 
 import "time"
 
-// UpdatesPerSecond is how often a game is updated.
-const UpdatesPerSecond = 60
+// UpdatesPerSecond is how often a game is updated. It has a fraction, so that
+// 1 / UpdatesPerSecond is not 0.
+const UpdatesPerSecond = 60.0
 
 const (
 	tick = time.Second / UpdatesPerSecond

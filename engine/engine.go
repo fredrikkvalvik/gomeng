@@ -196,7 +196,7 @@ func (g *game) Update() error {
 		return nil
 	}
 	input := window.Now()
-	g.play(1./window.UpdatesPerSecond, g.readMouse(input), typing{pressed: input.Pressed, held: input.Held, scrolled: input.Scrolled})
+	g.play(1/window.UpdatesPerSecond, g.readMouse(input), typing{pressed: input.Pressed, held: input.Held, scrolled: input.Scrolled})
 	return nil
 }
 
