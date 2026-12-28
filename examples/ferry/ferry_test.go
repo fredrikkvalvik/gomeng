@@ -364,6 +364,7 @@ func TestRocksBreakTheBoat(t *testing.T) {
 		assert.Greater(t, distance(rock, s.boat()), 2.)
 		s.Hold()
 		s.Wait(2.5)
+		assert.Equal(t, script.White(), s.Find("Hull").Tint(), "it blinks only while it is safe")
 	}
 	assert.True(t, s.over())
 	s.Wait(1)

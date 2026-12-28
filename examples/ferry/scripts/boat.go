@@ -186,7 +186,7 @@ func (b *Boat) breaks(ctx script.Context) {
 	hurt := script.Color{R: 1, G: 0.35, B: 0.3, A: 1}
 	ctx.Animate("hurt", b.Safe, script.Linear, func(ctx script.Context, t float64) {
 		hull.SetTint(script.White())
-		if int(t*10)%2 == 0 {
+		if t < 1 && int(t*10)%2 == 0 {
 			hull.SetTint(hurt)
 		}
 	})

@@ -164,7 +164,7 @@ width = 110.0
 id = "l10009"
 name = "Sign"
 parent = "l10001"
-position = [36.0, 7.5]
+position = [36.0, 9.5]
 
 [[entity.component]]
 type = "Text"
