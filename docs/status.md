@@ -28,9 +28,11 @@
 
 [Plan 029](plans/029-tile-maps-with-sheets.md) gives tile maps sheets, with animated and tall tiles, and sorts by depth. The owner has tried it, and likes it.
 
-[Plan 030](plans/030-isometric.md) adds slanted views, such as isometric. It is built and waits for the owner's review.
+[Plan 030](plans/030-isometric.md) adds slanted views, such as isometric. The owner has seen the scene, and likes it.
 
-**Next**, in the order that the owner has agreed to: gizmos. Then new projects together with milestone 8, release builds, which has to pack the data files. Then the owner's own game, which decides the rest. Editing data inside data is not planned; see the decisions.
+[Plan 031](plans/031-gizmos.md) adds handles to drag in the scene. It is being built.
+
+**Next**, in the order that the owner has agreed to: handles for data in the preview, plan 032. Then new projects together with milestone 8, release builds, which has to pack the data files. Then the owner's own game, which decides the rest. Editing data inside data is not planned; see the decisions.
 
 Milestone 6, genre features, had five parts with a plan each:
 
