@@ -32,7 +32,7 @@
 
 [Plan 031](plans/031-gizmos.md) adds handles to drag in the scene. It is built and waits for the owner's review.
 
-**Next**, in the order that the owner has agreed to: handles for data in the preview, plan 032. Then new projects together with milestone 8, release builds, which has to pack the data files; nothing has been tried on Linux or Windows yet. Then the owner starts a game of their own, which decides the order of the rest. Editing data inside data is not planned; see the decisions.
+**Next**, in the order that the owner has agreed to: handles for data in the preview, plan 032. The preview may zoom out while a range is dragged, and goes back afterwards. Then new projects together with milestone 8, release builds, which has to pack the data files; nothing has been tried on Linux or Windows yet. Then the owner starts a game of their own, which decides the order of the rest. Editing data inside data is not planned; see the decisions.
 
 Milestone 6, genre features, had five parts with a plan each:
 
@@ -109,7 +109,7 @@ What the code said about it, at plan 019. Plan 021 has built the files and moved
 - **Controllers and keys that players can change.** Scripts ask for an action, such as "confirm", and not for a key. Today: scripts and the component `Menu` name keys, the buttons of the mouse are keys too, and there are no controllers.
 - **Saved games that survive updates.** A way to convert old saves. Today: they have a format number of the engine's, and one with another number is refused with a message. Nothing converts them, and a game has no number of its own for its scripts' state.
 - **Zoom and snapping in the scene panel.** Today: it can only pan. A rotation stops at every 15 degrees.
-- **A debug view in the running game:** the time of a frame, the number of entities, and the shapes of collisions. Today: nothing. Collisions are in the package `collision`, so the engine does not know their shapes.
+- **A debug view in the running game:** the time of a frame, the number of entities, and the shapes of collisions. The owner would rather have this, as UI of the engine inside the game, than a dev mode that game builds have by default. Today: nothing. Collisions are in the package `collision`, so the engine does not know their shapes.
 
 *Working with AI tools,* in or right after milestone 8:
 
@@ -123,13 +123,13 @@ What the code said about it, at plan 019. Plan 021 has built the files and moved
 
 - Ideas: a coloured border and a label while playing, and the kind of build in the title of the game's window.
 - Today: the line at the bottom of the editor says "Playing" or "Paused". The title of the game's window is only the name of the game, in both kinds of builds.
-- To ask the owner: does "dev mode" mean editing or playing, or dev builds or release builds?
+- The owner's answer: game builds may not need a dev mode by default. See the debug view above. Whether playing in the editor still needs a border or a label is open.
 
 *Overhaul of the editor's UI* (large, suggested after milestone 8). The owner finds it janky, and it does not scale to many entities and templates.
 
 - Ideas: search and filters in the list of entities, and a way to tell entities with the same name apart; a project panel with folders for scenes, templates, data and images; "go to anything"; a shorter inspector.
 - Today: the list can fold, and groups what scripts have made. There is no search anywhere. Scenes and templates are in one menu, and images are typed as paths.
-- To ask the owner: what feels janky? Speed, layout, or how it responds to clicks and keys? Some of it may be limits of FluidUI, which we do not change. Those that we know are below.
+- What the owner finds janky: the panels are hard-coded, it is hard to find the way around, big lists cannot be searched, and a scene is called by its file, such as `main.toml`, and not by a name. So it is about layout and navigation. Some of it may be limits of FluidUI, which we do not change. Those that we know are below.
 
 ## Milestones
 
