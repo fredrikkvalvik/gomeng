@@ -89,8 +89,11 @@ func (m *model) switchTo(dir string) {
 func startPage(m *model) fluidui.Element {
 	page := fluidui.FlexColumn(
 		fluidui.Text("Gomeng").FontSize(20).Weight(600),
-		fluidui.Text("Open the folder of a game to edit it.").Muted(),
-		fluidui.Button("Open Project…").ID("open-project").OnClick(m.pickProject),
+		fluidui.Text("Make a game, or open the folder of one to edit it.").Muted(),
+		fluidui.FlexRow(
+			fluidui.Button("New Project…").ID("start-new-project").OnClick(m.askForProject),
+			fluidui.Button("Open Project…").ID("open-project").Variant(fluidui.Outline).OnClick(m.pickProject),
+		).Gap(2*space),
 	).Gap(3 * space).Align(fluidui.AlignCenter).Justify(fluidui.JustifyCenter).Grow(1)
 	return fluidui.FlexColumn(page).ID("start").Grow(1).BindVisible(m.noProject)
 }

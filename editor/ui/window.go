@@ -32,9 +32,11 @@ func Run(dir string) error {
 	}
 	m := newModel()
 	log := session.NewLog(m.showLog)
-	projects := session.NewWorkspace(filepath.Join(config, "gomeng", "recent"), session.Output{Log: log, Changed: m.show, Pictured: m.panel.take, EntryPictured: m.shownEntry.takeEntry})
+	projects := session.NewWorkspace(filepath.Join(config, "gomeng"), session.Output{Log: log, Changed: m.show, Pictured: m.panel.take, EntryPictured: m.shownEntry.takeEntry})
 	m.emptyLog = log.Clear
 	m.recentProjects = projects.Recent
+	m.newGamesIn = projects.NewGamesIn
+	m.makeGame = projects.Create
 	m.open = func(dir string) (controls, error) { return projects.Open(dir) }
 	m.recent.Set(projects.Recent())
 	if last := projects.Recent(); dir == "" && len(last) > 0 {
@@ -51,6 +53,7 @@ func Run(dir string) error {
 	})
 	m.quit = app.Quit
 	m.pickFolder = app.Dialog.OpenFile().SetTitle("Open Project").CanChooseDirectories(true).CanChooseFiles(false).PromptForSingleSelection
+	m.pickPlace = app.Dialog.OpenFile().SetTitle("Where to Put the Game").CanChooseDirectories(true).CanCreateDirectories(true).CanChooseFiles(false).PromptForSingleSelection
 	m.showFolder = func(dir string) error { return app.Env.OpenFileManager(dir, false) }
 	app.Menu.Set(menuBar(m))
 	m.recent.Watch(func([]string) { app.Menu.Set(menuBar(m)) })

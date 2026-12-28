@@ -1,6 +1,7 @@
 package session
 
 import (
+	"context"
 	"encoding/gob"
 	"errors"
 	"fmt"
@@ -14,6 +15,7 @@ import (
 	"sync"
 	"sync/atomic"
 
+	"github.com/fredrikkvalvik/gomeng/project"
 	"github.com/fredrikkvalvik/gomeng/protocol"
 )
 
@@ -26,7 +28,8 @@ const (
 
 // Workspace has the project that is open, and remembers the ones before.
 type Workspace struct {
-	recentFile string
+	recentFile string // has the recent directories
+	placeFile  string // has the directory that the last new game went in
 	out        Output
 
 	mu      sync.Mutex // held while opening and closing
@@ -35,10 +38,42 @@ type Workspace struct {
 	recent  []string   // directories, the last one first
 }
 
-// NewWorkspace returns a workspace without an open project. It stores the
-// recent ones in recentFile. Every session it opens uses out.
-func NewWorkspace(recentFile string, out Output) *Workspace {
-	return &Workspace{recentFile: recentFile, out: out, recent: readRecent(recentFile)}
+// NewWorkspace returns a workspace without an open project. It stores
+// what it remembers in dir. Every session it opens uses out.
+func NewWorkspace(dir string, out Output) *Workspace {
+	recent := filepath.Join(dir, "recent")
+	return &Workspace{recentFile: recent, placeFile: filepath.Join(dir, "new-games"), out: out, recent: readRecent(recent)}
+}
+
+// NewGamesIn returns the directory that the last new game went in, or that of the user.
+func (w *Workspace) NewGamesIn() string {
+	if place, err := os.ReadFile(w.placeFile); err == nil {
+		if info, err := os.Stat(string(place)); err == nil && info.IsDir() {
+			return string(place)
+		}
+	}
+	home, _ := os.UserHomeDir() // without one, the user has to choose
+	return home
+}
+
+// Create makes a new game in a directory of its own in parent. It does not open it.
+func (w *Workspace) Create(parent, title string) (dir string, err error) {
+	dir = filepath.Join(parent, project.FolderName(title))
+	if err := project.New(context.Background(), dir, title); err != nil {
+		return "", err
+	}
+	w.rememberPlace(parent)
+	return dir, nil
+}
+
+func (w *Workspace) rememberPlace(parent string) {
+	err := os.MkdirAll(filepath.Dir(w.placeFile), 0o755)
+	if err == nil {
+		err = os.WriteFile(w.placeFile, []byte(parent), 0o644)
+	}
+	if err != nil {
+		slog.Warn("place of new games not saved", "error", err) // the game is there all the same
+	}
 }
 
 // Open closes the open project and opens the game in dir. Unsaved edits are

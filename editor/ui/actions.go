@@ -29,6 +29,7 @@ type action struct {
 // those for entries in the table's.
 var (
 	fileActions = []action{
+		{id: "new-project", label: "New Project…", do: (*model).askForProject},
 		{id: "open", label: "Open Project…", key: fluidui.KeyO, do: (*model).pickProject},
 		{id: "new-scene", label: "New Scene…", do: (*model).newScene},
 		{id: "new-template", label: "New Template…", do: func(m *model) { m.askForName(true) }},
@@ -463,7 +464,7 @@ func enumerate(names []string) string {
 
 // asking says if a dialog waits for an answer.
 func (m *model) asking() bool {
-	return m.leaving.Get() || m.conflict.Get() || m.naming.Get() || m.renaming.Get() || m.copying.Get() || m.exporting.open.Get()
+	return m.leaving.Get() || m.conflict.Get() || m.naming.Get() || m.renaming.Get() || m.copying.Get() || m.exporting.open.Get() || m.creating.open.Get()
 }
 
 // mayLeave says if the editor can close now. If not, it asks the user, and the
@@ -523,6 +524,7 @@ func dialogs(m *model) []fluidui.Element {
 	return []fluidui.Element{
 		newSceneDialog(m),
 		exportDialog(m),
+		newProjectDialog(m),
 		question("leaving", "Save your edits?", "Some of them are not saved yet, and would be lost.", m.leaving,
 			fluidui.Button("Don't save").ID("leaving-discard").Variant(fluidui.Destructive).OnClick(m.goOn),
 			fluidui.Button("Save").ID("leaving-save").OnClick(func() {

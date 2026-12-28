@@ -58,6 +58,9 @@ type model struct {
 	open           func(dir string) (controls, error)
 	recentProjects func() []string
 	pickFolder     func() (string, error) // empty if the user has cancelled
+	pickPlace      func() (string, error) // the same for where a new game goes
+	newGamesIn     func() string          // where the last one went
+	makeGame       func(parent, name string) (dir string, err error)
 	showFolder     func(dir string) error // outside the editor
 	emptyLog       func()
 
@@ -107,6 +110,7 @@ type model struct {
 	share    func()                    // the other answer to copying, for the UI thread only
 
 	exporting exporting
+	creating  newProject
 
 	noProject    *fluidui.Property[bool]
 	hasProject   fluidui.Ref[bool]
@@ -183,6 +187,7 @@ func newModel() *model {
 		copying:      fluidui.NewProperty(false),
 		question:     fluidui.NewProperty(""),
 		exporting:    newExporting(),
+		creating:     newNewProject(),
 		noProject:    fluidui.NewProperty(true),
 		recent:       fluidui.NewProperty([]string(nil)),
 		sceneFile:    fluidui.NewProperty(""),
