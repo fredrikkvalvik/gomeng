@@ -58,7 +58,7 @@ Engine, then `defense`, then the form, then the guide. The form is the largest p
 
 ## Outcome
 
-Built. It waits for the owner's review.
+Built, and the owner has tried it: it works.
 
 - Seeded runs of `defense` were the same before and after its effects became blocks, in both modes: eight runs, compared by every entity on every step. Second Wind came after that. It is one more card to be offered, so runs with the same seed now go another way, and the test that wins a run uses another seed.
 - In a real window, every button for blocks was one undo. An unknown kind kept its values while its neighbours changed, and it got its fields as soon as a script with that kind was saved.

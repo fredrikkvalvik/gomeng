@@ -18,9 +18,11 @@
 
 [Plan 024](plans/024-working-with-references.md) lets the editor show, follow, copy and rename what entries refer to, and moves the tables of `swarm` into data. It waits for the owner's review too.
 
-[Plan 025](plans/025-blocks.md) adds blocks: lists of things whose kind decides their fields, such as the effects of a card. It is built and waits for the owner's review.
+[Plan 025](plans/025-blocks.md) adds blocks: lists of things whose kind decides their fields, such as the effects of a card. The owner has tried it, and it works.
 
-**Next:** previews, and tile maps that use sheets. Then milestone 8, which has to pack the data files. Editing data inside data is not planned; see the decisions.
+**Now building:** [plan 026](plans/026-previews.md), previews: a picture of an entry next to its values, drawn by the game.
+
+**Next:** tile maps that use sheets. Then milestone 8, which has to pack the data files. Editing data inside data is not planned; see the decisions.
 
 Milestone 6, genre features, had five parts with a plan each:
 
