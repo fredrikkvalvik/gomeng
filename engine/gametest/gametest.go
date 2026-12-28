@@ -200,6 +200,14 @@ func (g *Game) Spawn(template string, at script.Vec2) script.Entity {
 	return e
 }
 
+// Spawn3D is Spawn for a template that has a Transform3D.
+func (g *Game) Spawn3D(template string, place script.Vec3) script.Entity {
+	g.t.Helper()
+	e, err := g.stage.Spawn3D(template, place)
+	check(g.t, err)
+	return e
+}
+
 // Scene returns the name of the current scene.
 func (g *Game) Scene() string { return g.stage.Scene() }
 
@@ -241,7 +249,7 @@ func (g *Game) OnScreen(e script.Entity) script.Vec2 {
 	g.t.Helper()
 	at, ok := g.stage.OnScreen(e.ID())
 	if !ok {
-		g.t.Fatalf("%s is gone", e.Name())
+		g.t.Fatalf("%s is gone, or not where the 3D camera looks", e.Name())
 	}
 	return at
 }

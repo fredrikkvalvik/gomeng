@@ -399,24 +399,53 @@ func (g *game) carryOut() {
 // spawn plans a copy of a template and returns the ID it will have. The parent
 // can be empty.
 func (g *game) spawn(parent, template string, position api.Vec2) (id string, err error) {
-	t, ok := g.templates[template]
-	if !ok {
-		var warnings []string
-		if t, warnings, err = scene.LoadTemplate(g.source, templatePath(template)); err != nil {
-			return "", err
-		}
-		g.logUnused(warnings)
-		g.templates[template] = t
+	t, err := g.template(template)
+	if err != nil {
+		return "", err
 	}
-	entities, id := t.Copy(parent, position, func() string {
-		id := scene.NewID()
-		for g.Entity(id) != nil {
-			id = scene.NewID()
-		}
-		return id
-	})
+	if t.Is3D() {
+		return "", fmt.Errorf("the template %s is 3D, so it needs a place in the 3D world: use Spawn3D or SpawnUnder3D", template)
+	}
+	entities, id := t.Copy(parent, position, g.newID)
 	g.wishes.spawn = append(g.wishes.spawn, newborn{parent, entities})
 	return id, nil
+}
+
+// spawn3D is spawn for a template that is 3D.
+func (g *game) spawn3D(parent, template string, place api.Vec3) (id string, err error) {
+	t, err := g.template(template)
+	if err != nil {
+		return "", err
+	}
+	if !t.Is3D() {
+		return "", fmt.Errorf("the template %s has no Transform3D, so it has no place in the 3D world: use Spawn or SpawnUnder", template)
+	}
+	entities, id := t.Copy3D(parent, place, g.newID)
+	g.wishes.spawn = append(g.wishes.spawn, newborn{parent, entities})
+	return id, nil
+}
+
+// template returns a template, which is loaded once.
+func (g *game) template(name string) (*scene.Template, error) {
+	if t, ok := g.templates[name]; ok {
+		return t, nil
+	}
+	t, warnings, err := scene.LoadTemplate(g.source, templatePath(name))
+	if err != nil {
+		return nil, err
+	}
+	g.logUnused(warnings)
+	g.templates[name] = t
+	return t, nil
+}
+
+// newID returns one that nothing has yet.
+func (g *game) newID() string {
+	id := scene.NewID()
+	for g.Entity(id) != nil {
+		id = scene.NewID()
+	}
+	return id
 }
 
 // spawnWished adds the entities that scripts have asked for to the scene of

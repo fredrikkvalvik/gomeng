@@ -195,6 +195,25 @@ func (e scriptEntity) Covers() (first, last api.Vec2) {
 	return area.Min, area.Max
 }
 
+func (e scriptEntity) Covers3D() (first, last api.Vec3) {
+	places := scene.ComponentsOf[scene.Transform3D](e.entity)
+	if len(places) == 0 {
+		return first, last
+	}
+	first = places[0].Position
+	box, some := scene.Box{Min: first, Max: first}, false
+	if b, ok := e.game.bodyOf(e.entity); ok {
+		for _, t := range b.things {
+			around := e.entity.Beside3D().Mul(t.Solid.Place).Around(t.Around)
+			if !some {
+				box, some = around, true
+			}
+			box = box.With(around)
+		}
+	}
+	return box.Min, box.Max
+}
+
 func (e scriptEntity) Child(name string) (api.Entity, bool) {
 	child := e.game.find(func(other *scene.Entity) bool {
 		return other.Name == name && other != e.entity && other.MovesWith(e.entity)
@@ -252,17 +271,54 @@ func (c scriptContext) Pointer() api.Pointer { return c.game.pointerFor(c.entity
 
 func (c scriptContext) At(position api.Vec2) []api.Entity {
 	c.game.arrange()
+	at, ok := c.game.toScreen(c.entity, position)
+	if !ok {
+		return nil
+	}
 	var found []api.Entity
-	for e := range c.game.under(c.game.lens(), c.game.siblings(c.entity).Apply(position), c.game.pointable) {
-		found = append(found, scriptEntity{e, c.game})
+	for h := range c.game.under(c.game.lens(), at, c.game.pointable) {
+		found = append(found, scriptEntity{h.entity, c.game})
 	}
 	return found
+}
+
+func (c scriptContext) OnScreen(place api.Vec3) (api.Vec2, bool) {
+	s, ok := c.game.mainSight()
+	if !ok {
+		return api.Vec2{}, false
+	}
+	return s.onScreen(place)
+}
+
+func (c scriptContext) Ray(at api.Vec2) (api.Ray, bool) {
+	s, ok := c.game.mainSight()
+	if !ok {
+		return api.Ray{}, false
+	}
+	return s.ray(at), true
+}
+
+func (c scriptContext) Hits(ray api.Ray) []api.Hit {
+	ray.Way = ray.Way.Unit()
+	s, _ := c.game.mainSight()
+	if c.game.arrange(); !c.game.in3D || ray.Way == (api.Vec3{}) {
+		return nil
+	}
+	var hits []api.Hit
+	for _, h := range c.game.inWorld(ray, s, c.game.order(c.game.lens()), c.game.pointable) {
+		hits = append(hits, api.Hit{Entity: scriptEntity{h.entity, c.game}, Place: h.place, Distance: h.distance})
+	}
+	return hits
 }
 
 func (c scriptContext) View() api.View { return c.game.view() }
 
 func (c scriptContext) Convert(position api.Vec2, from, to string) (api.Vec2, bool) {
 	return c.game.convert(position, c.game.Entity(from), c.game.Entity(to))
+}
+
+func (c scriptContext) Convert3D(place api.Vec3, from, to string) (api.Vec3, bool) {
+	return c.game.convert3D(place, from, to)
 }
 
 func (c scriptContext) Inside(position api.Vec2) (api.Vec2, bool) {
@@ -280,7 +336,18 @@ func (c scriptContext) Spawn(template string, position api.Vec2) string {
 }
 
 func (c scriptContext) SpawnUnder(parent, template string, position api.Vec2) string {
-	id, err := c.game.spawn(parent, template, position)
+	return c.spawned(c.game.spawn(parent, template, position))
+}
+
+func (c scriptContext) Spawn3D(template string, place api.Vec3) string {
+	return c.SpawnUnder3D("", template, place)
+}
+
+func (c scriptContext) SpawnUnder3D(parent, template string, place api.Vec3) string {
+	return c.spawned(c.game.spawn3D(parent, template, place))
+}
+
+func (c scriptContext) spawned(id string, err error) string {
 	if err != nil {
 		c.game.logger().Error("entity not made", "script", c.script, "entity", c, "error", err)
 	}

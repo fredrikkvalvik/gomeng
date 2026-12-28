@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"slices"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 )
@@ -53,6 +54,30 @@ func (t *Template) Copy(parent string, position api.Vec2, newID func() string) (
 	entities[t.root].Parent = parent
 	entities[t.root].Transform.Position = position
 	return entities, entities[t.root].ID
+}
+
+// Is3D says if the entity of the template has a place in the 3D world.
+func (t *Template) Is3D() bool {
+	return slices.ContainsFunc(t.entities[t.root].Components, func(c ComponentData) bool { return c.Type == "Transform3D" })
+}
+
+// Copy3D is Copy for a template that is 3D.
+func (t *Template) Copy3D(parent string, place api.Vec3, newID func() string) (entities []EntityData, id string) {
+	entities, id = t.Copy(parent, api.Vec2{}, newID)
+	root := &entities[t.root]
+	root.Components = slices.Clone(root.Components)
+	for i, c := range root.Components {
+		if c.Type != "Transform3D" {
+			continue
+		}
+		at := api.Value{Kind: api.KindList}
+		for _, part := range []float64{place.X, place.Y, place.Z} {
+			at.List = append(at.List, api.Value{Kind: api.KindFloat, Float: part})
+		}
+		fields := slices.DeleteFunc(slices.Clone(c.Fields), func(f api.Field) bool { return f.Name == "Position" })
+		root.Components[i].Fields = append(fields, api.Field{Name: "Position", Value: at})
+	}
+	return entities, id
 }
 
 // copyWithIDs returns the entities with new IDs, also where one is the parent

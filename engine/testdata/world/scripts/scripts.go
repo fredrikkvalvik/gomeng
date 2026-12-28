@@ -20,6 +20,7 @@ func init() {
 	script.Register(func() script.Script { return &Typist{} })
 	script.Register(func() script.Script { return &Walker{} })
 	script.Register(func() script.Script { return &Climber{} })
+	script.Register(func() script.Script { return &Explorer{} })
 	script.Register(func() script.Script { return &Surveyor{} })
 	script.Register(func() script.Script { return &Switch{} })
 	script.Register(func() script.Script { return &Line{} })

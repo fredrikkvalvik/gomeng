@@ -121,6 +121,16 @@ func (s *Stage) Sounds() (heard []api.Sound) {
 // entity of it.
 func (s *Stage) Spawn(template string, at api.Vec2) (api.Entity, error) {
 	id, err := s.g.spawn("", template, at)
+	return s.spawned(template, id, err)
+}
+
+// Spawn3D is Spawn for a template that is 3D.
+func (s *Stage) Spawn3D(template string, place api.Vec3) (api.Entity, error) {
+	id, err := s.g.spawn3D("", template, place)
+	return s.spawned(template, id, err)
+}
+
+func (s *Stage) spawned(template, id string, err error) (api.Entity, error) {
 	if err != nil {
 		return nil, err
 	}
@@ -148,14 +158,15 @@ func (s *Stage) Shown(id string) bool {
 	return e != nil && !e.IsHidden()
 }
 
-// OnScreen returns where an entity is on the game's screen, in pixels.
+// OnScreen returns where an entity is on the game's screen, in pixels. It is false if it is
+// gone, or in the 3D world where the camera does not see it.
 func (s *Stage) OnScreen(id string) (at api.Vec2, ok bool) {
 	e := s.g.Entity(id)
 	if e == nil {
 		return at, false
 	}
 	s.g.arrange()
-	return s.g.Look(e).Apply(api.Vec2{}), true
+	return s.g.onScreen(e)
 }
 
 // Covers returns the area on the game's screen that an entity covers, in pixels,

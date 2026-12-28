@@ -248,18 +248,71 @@ func (g *game) beside(menu string, from *scene.Entity, direction api.Vec2) strin
 // without what moves with it. It is empty, where the entity is, if there is
 // nothing to see.
 func (g *game) covers(e *scene.Entity) scene.Rect {
-	look, all := g.Look(e), scene.Rect{}
-	all.Min = look.Apply(api.Vec2{})
-	all.Max = all.Min
-	for i, area := range g.Areas(e) {
-		for j, corner := range []api.Vec2{area.Min, area.Max, {X: area.Min.X, Y: area.Max.Y}, {X: area.Max.X, Y: area.Min.Y}} {
-			at := look.Apply(corner)
-			if i == 0 && j == 0 {
-				all = scene.Rect{Min: at, Max: at}
-			}
-			all.Min = api.Vec2{X: min(all.Min.X, at.X), Y: min(all.Min.Y, at.Y)}
-			all.Max = api.Vec2{X: max(all.Max.X, at.X), Y: max(all.Max.Y, at.Y)}
+	at, _ := g.onScreen(e)
+	all, first := scene.Rect{Min: at, Max: at}, true
+	for _, at := range g.cornersOf(e) {
+		if first {
+			all, first = scene.Rect{Min: at, Max: at}, false
 		}
+		all.Min = api.Vec2{X: min(all.Min.X, at.X), Y: min(all.Min.Y, at.Y)}
+		all.Max = api.Vec2{X: max(all.Max.X, at.X), Y: max(all.Max.Y, at.Y)}
 	}
 	return all
+}
+
+// onScreen returns where an entity is on the game's screen. It is false if it is in the 3D
+// world and the camera does not see it.
+func (g *game) onScreen(e *scene.Entity) (api.Vec2, bool) {
+	g.arrange()
+	at := e.Space()
+	if at == nil {
+		return g.Look(e).Apply(api.Vec2{}), true
+	}
+	s, ok := g.mainSight()
+	if !ok {
+		return api.Vec2{}, false
+	}
+	flat := e.World().Apply(api.Vec2{})
+	return s.onScreen(s.plane(at).Apply(api.Vec3{X: flat.X, Y: flat.Y}))
+}
+
+// cornersOf returns where the corners of all that an entity shows are on the game's
+// screen. Those that a 3D camera does not see are left out.
+func (g *game) cornersOf(e *scene.Entity) (corners []api.Vec2) {
+	flat := func(corner func(api.Vec2)) {
+		for _, area := range g.Areas(e) {
+			for _, at := range []api.Vec2{area.Min, {X: area.Max.X, Y: area.Min.Y}, area.Max, {X: area.Min.X, Y: area.Max.Y}} {
+				corner(at)
+			}
+		}
+	}
+	at := e.Space()
+	if at == nil {
+		look := g.Look(e)
+		flat(func(p api.Vec2) { corners = append(corners, look.Apply(p)) })
+		return corners
+	}
+	s, ok := g.mainSight()
+	if !ok {
+		return nil
+	}
+	add := func(place api.Vec3) {
+		if p, ok := s.onScreen(place); ok {
+			corners = append(corners, p)
+		}
+	}
+	unit := g.unit(e)
+	plane, look := s.plane(at), e.World().Mul(scene.Matrix{A: 1 / unit, D: 1 / unit})
+	flat(func(p api.Vec2) {
+		p = look.Apply(p)
+		add(plane.Apply(api.Vec3{X: p.X, Y: p.Y}))
+	})
+	if b, ok := g.bodyOf(e); ok {
+		for _, t := range b.things {
+			for _, corner := range t.Around.Corners() {
+				add(e.World3D().Mul(t.Solid.Place).Apply(corner))
+			}
+		}
+	}
+	return corners
 }

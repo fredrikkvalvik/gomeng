@@ -1,0 +1,24 @@
+format = 1
+
+[[entity]]
+id = "crate1"
+name = "Crate"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Transform3D"
+position = [9.0, 9.0, 9.0]
+rotation = [0.0, 0.0, 0.0]
+scale = [2.0, 1.0, 1.0]
+
+[[entity.component]]
+type = "Shape"
+form = "box"
+size = [1.0, 1.0, 1.0]
+color = "#ffffff"
+
+[[entity]]
+id = "label1"
+name = "Label"
+position = [0.0, 0.0]
+parent = "crate1"

@@ -184,7 +184,7 @@ func TestPointerThroughACamera(t *testing.T) {
 	h.releases(170, 50)
 	h.moves(20, 20)
 	assert.Equal(t, []string{"entered {20 20}"}, h.heard("fixed"))
-	assert.Equal(t, "inside", h.g.target(api.Vec2{X: 100, Y: 105}, nil))
+	assert.Equal(t, "inside", h.g.target(api.Vec2{X: 100, Y: 105}, nil).id())
 	h.presses(100, 100)
 	h.moves(100, 106)
 	assert.Contains(t, h.heard("inside"), "dragged {28 0} by {3 0} over ", "relative to its parent")

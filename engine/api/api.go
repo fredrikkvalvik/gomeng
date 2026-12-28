@@ -70,6 +70,10 @@ type Entity interface {
 	// Position, and are both the same as that if it shows nothing. On a Projection only
 	// their distance counts: it is the size on the picture.
 	Covers() (first, last Vec2)
+	// Covers3D is like Covers for a 3D entity, and for its shapes and models: it returns
+	// the least and the most of each number of the places in them. They count from the
+	// same place as the Position of its Transform3D.
+	Covers3D() (first, last Vec3)
 }
 
 // Context is how a script talks to the engine. It is also the entity that the
@@ -99,15 +103,34 @@ type Context interface {
 	// Pointer says where the mouse is.
 	Pointer() Pointer
 	// At returns everything that can be seen or touched at a position, the topmost
-	// first. The position is one that the script's own entity could have.
+	// first. The position is one that the script's own entity could have. The 3D world is
+	// behind everything else.
 	At(position Vec2) []Entity
-	// View is the part of the scene that the camera shows now.
+	// View is the part of the scene that the 2D camera shows now.
 	View() View
+	// OnScreen returns where a place in the 3D world is on the game's screen, in pixels as
+	// for something Fixed, but it can be beside the screen. It returns false for what is
+	// behind the camera, and without a camera that fills the screen.
+	OnScreen(place Vec3) (Vec2, bool)
+	// Ray returns the line into the 3D world that is seen at a point on the game's screen,
+	// in pixels as for something Fixed. That of the mouse is in Pointer. It returns false
+	// without a camera that fills the screen.
+	Ray(at Vec2) (Ray, bool)
+	// Hits returns everything in the 3D world that a line meets, the closest first. An
+	// entity counts with what it shows, and with its Area. What is hidden does not count.
+	Hits(ray Ray) []Hit
 	// Convert turns a position as one entity has it into the same place as another
 	// has it. They are IDs. The entities can have different parents, and one can be
 	// Fixed to the screen while the other is in the world. It returns false if one of
 	// them is gone, or if something is flat, so that there is no answer.
+	//
+	// What is flat in the 3D world has a position as well: on its plane, where the camera
+	// sees it. There is no answer without a camera, or if it looks past the plane.
 	Convert(position Vec2, from, to string) (Vec2, bool)
+	// Convert3D turns a place as one 3D entity has it into the same place as another has
+	// it. They are IDs. An empty one stands for something without a parent, so that is how
+	// to get a place in the world.
+	Convert3D(place Vec3, from, to string) (Vec3, bool)
 	// Inside turns a position of the script's own entity into the same place as its
 	// children have it, and its Map. So it says which cell was clicked. It returns
 	// false if the entity is flat.
@@ -123,6 +146,9 @@ type Context interface {
 	// is relative to that. If the parent is gone by the end of the update, no copy
 	// is made.
 	SpawnUnder(parent, template string, position Vec2) (id string)
+	// Spawn3D and SpawnUnder3D are for templates that have a Transform3D.
+	Spawn3D(template string, place Vec3) (id string)
+	SpawnUnder3D(parent, template string, place Vec3) (id string)
 	// Destroy removes an entity and everything that moves with it.
 	Destroy(id string)
 	// SwitchScene goes to another scene, by the name of its file without .toml.

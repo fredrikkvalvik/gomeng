@@ -55,16 +55,31 @@ type pointer struct {
 	dragging bool
 	known    bool // there is a last place
 	inside   bool // that was on the screen
+
+	grab  hit      // what held was when the button was pressed
+	looks api.Vec3 // where the plane looks on which something in the 3D world is dragged
+	spot  spot     // of the drag, the last time that there was one
+}
+
+// spot is a point on the game's screen, as one entity has it.
+type spot struct {
+	position api.Vec2
+	place    api.Vec3 // in the 3D world
 }
 
 // pointerFor returns what an entity can know about the pointer.
 func (g *game) pointerFor(e *scene.Entity) api.Pointer {
 	g.arrange()
-	inverse, ok := g.siblings(e).Inverse()
-	if !ok {
+	p := api.Pointer{Inside: g.pointer.inside}
+	var through *sight
+	if s, ok := g.sightAt(g.pointer.last); ok {
+		through, p.Ray = &s, s.ray(g.pointer.last)
+	}
+	position, ok := g.fromScreen(e, g.pointer.last, through)
+	if !ok && e.Space() == nil {
 		return api.Pointer{} // the parent is flat, so there is no such position
 	}
-	p := api.Pointer{Position: inverse.Apply(g.pointer.last), Inside: g.pointer.inside}
+	p.Position = position
 	if g.reaches(e) {
 		p.Over = g.pointer.over
 	}
@@ -83,18 +98,22 @@ func (p *pointer) leave(w *world) {
 
 // target returns the entity that takes what happens at a point on the game's
 // screen: the topmost one with an Area there. The ones that move with skip do
-// not count. It returns an empty ID if there is none.
-func (g *game) target(at api.Vec2, skip *scene.Entity) string {
-	e := g.topmost(g.lens(), at, func(e *scene.Entity) []shape {
+// not count.
+func (g *game) target(at api.Vec2, skip *scene.Entity) hit {
+	return g.topmost(g.lens(), at, func(e *scene.Entity) []shape {
 		if skip != nil && e.MovesWith(skip) || !g.reaches(e) {
 			return nil
 		}
 		return g.touched(e)
 	})
-	if e == nil {
+}
+
+// id returns the ID of the entity, or nothing.
+func (h hit) id() string {
+	if h.entity == nil {
 		return ""
 	}
-	return e.ID()
+	return h.entity.ID()
 }
 
 // point tells the scripts what the user does with the pointer. They hear about
@@ -106,7 +125,8 @@ func (g *game) point(now pointing) {
 	held := g.Entity(p.held)
 	if held != nil && !g.reaches(held) { // a Window has opened
 		if p.dragging {
-			g.tell(p.held, func(local func(api.Vec2) api.Vec2) any { return api.DragEnded{Position: local(p.last)} })
+			at := g.dragSpot(held, p.last)
+			g.scripts.Post(p.held, api.DragEnded{Position: at.position, Place: at.place})
 		}
 		held = nil
 	}
@@ -116,34 +136,37 @@ func (g *game) point(now pointing) {
 	moved := math.Hypot(now.at.X-p.from.X, now.at.Y-p.from.Y) >= dragSlack
 	if held != nil && !p.dragging && now.down && moved && g.draggable(p.held) {
 		p.dragging, p.last = true, p.from
-		g.tell(p.held, func(local func(api.Vec2) api.Vec2) any { return api.DragStarted{Position: local(p.from)} })
+		g.beginDrag(held)
 	}
 	if p.dragging {
 		g.drag(held, now)
 		return
 	}
-	target := ""
+	var target hit
 	if !now.outside {
 		target = g.target(now.at, nil)
 	}
-	if target != p.over {
-		g.tell(p.over, func(func(api.Vec2) api.Vec2) any { return api.PointerLeft{} })
-		g.tell(target, func(local func(api.Vec2) api.Vec2) any { return api.PointerEntered{Position: local(now.at)} })
-		p.over = target
+	id := target.id()
+	if id != p.over {
+		if g.Entity(p.over) != nil {
+			g.scripts.Post(p.over, api.PointerLeft{})
+		}
+		g.tell(target, now.at, func(at spot) any { return api.PointerEntered{Position: at.position, Place: at.place} })
+		p.over = id
 	}
-	if now.pressed && target != "" {
-		p.held, p.from = target, now.at
+	if now.pressed && id != "" {
+		p.held, p.from, p.grab = id, now.at, target
 	}
 	// A pointer that lies still does not take the selection from the keys.
-	if e := g.Entity(target); (came || now.pressed) && e != nil && g.inMenu(e) && isEnabled(e) {
-		g.focus.selected[g.focus.menu] = target
+	if e := target.entity; (came || now.pressed) && e != nil && g.inMenu(e) && isEnabled(e) {
+		g.focus.selected[g.focus.menu] = id
 	}
 	if now.down {
 		return
 	}
-	if p.held != "" && target == p.held {
-		g.tell(target, func(local func(api.Vec2) api.Vec2) any { return api.Clicked{Position: local(now.at)} })
-		g.press(g.Entity(target))
+	if p.held != "" && id == p.held {
+		g.tell(target, now.at, func(at spot) any { return api.Clicked{Position: at.position, Place: at.place} })
+		g.press(target.entity)
 	}
 	p.held = ""
 }
@@ -164,25 +187,58 @@ func (g *game) press(e *scene.Entity) {
 	}
 }
 
+// beginDrag tells the scripts that a drag of the held entity starts.
+func (g *game) beginDrag(held *scene.Entity) {
+	p := &g.pointer
+	p.spot, p.looks = spot{place: p.grab.place}, api.Vec3{Y: 1}
+	if s := p.grab.sight; s != nil {
+		// Close to level with the ground, a small move of the pointer would go very far.
+		const steep = 0.1
+		if way := s.ray(p.from).Way; math.Abs(way.Y) < steep {
+			p.looks = s.camera.Way()
+		}
+	}
+	at := g.dragSpot(held, p.from)
+	g.scripts.Post(p.held, api.DragStarted{Position: at.position, Place: at.place})
+}
+
+// dragSpot returns where a drag is when the pointer is at a point on the game's screen.
+// Where there is no such place, it is still the last one.
+func (g *game) dragSpot(held *scene.Entity, at api.Vec2) spot {
+	p := &g.pointer
+	var through *sight
+	if p.grab.sight != nil {
+		through = g.now(p.grab.sight)
+		ray := through.ray(at)
+		if place, ok := ray.Meets(p.grab.place, p.looks); ok && place.Sub(ray.From).Length() <= 2*through.camera.Far {
+			p.spot.place = place
+		}
+	}
+	if position, ok := g.fromScreen(held, at, through); ok {
+		p.spot.position = position
+	}
+	return p.spot
+}
+
 // drag tells the scripts how a drag goes on.
 func (g *game) drag(held *scene.Entity, now pointing) {
 	p := &g.pointer
-	over := ""
+	var over hit
 	if !now.outside {
 		over = g.target(now.at, held)
 	}
 	if now.at != p.last {
-		g.tell(p.held, func(local func(api.Vec2) api.Vec2) any {
-			from, to := local(p.last), local(now.at)
-			return api.Dragged{Position: to, Move: api.Vec2{X: to.X - from.X, Y: to.Y - from.Y}, Over: over}
-		})
+		from, to := g.dragSpot(held, p.last), g.dragSpot(held, now.at)
+		move := api.Vec2{X: to.position.X - from.position.X, Y: to.position.Y - from.position.Y}
+		g.scripts.Post(p.held, api.Dragged{Position: to.position, Place: to.place, Move: move, Over: over.id()})
 	}
 	if now.down {
 		return
 	}
-	g.tell(p.held, func(local func(api.Vec2) api.Vec2) any { return api.DragEnded{Position: local(now.at), Over: over} })
-	g.tell(over, func(local func(api.Vec2) api.Vec2) any {
-		return api.Dropped{Entity: p.held, Position: local(now.at)}
+	at := g.dragSpot(held, now.at)
+	g.scripts.Post(p.held, api.DragEnded{Position: at.position, Place: at.place, Over: over.id()})
+	g.tell(over, now.at, func(at spot) any {
+		return api.Dropped{Entity: p.held, Position: at.position, Place: at.place}
 	})
 	p.held, p.dragging = "", false
 }
@@ -198,17 +254,15 @@ func (g *game) draggable(entity string) bool {
 	return false
 }
 
-// tell sends a message to an entity, if it is there. message gets a function
-// that turns places on the game's screen into ones relative to the entity's
-// parent.
-func (g *game) tell(entity string, message func(local func(api.Vec2) api.Vec2) any) {
-	e := g.Entity(entity)
-	if entity == "" || e == nil {
+// tell sends a message to the entity that was hit at a point on the game's screen, if there
+// is one.
+func (g *game) tell(to hit, p api.Vec2, message func(spot) any) {
+	if to.entity == nil {
 		return
 	}
-	inverse, ok := g.siblings(e).Inverse()
-	if !ok {
+	position, ok := g.fromScreen(to.entity, p, to.sight)
+	if !ok && to.sight == nil {
 		return // the parent is flat, so there is nothing to point at
 	}
-	g.scripts.Post(entity, message(inverse.Apply))
+	g.scripts.Post(to.id(), message(spot{position, to.place}))
 }

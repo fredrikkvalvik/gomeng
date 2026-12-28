@@ -336,3 +336,33 @@ func Test2DAfterAWorld(t *testing.T) {
 	same(t, red, picture.RGBAAt(8, 5), "only in its part, over what is there")
 	same(t, color.RGBA{255, 255, 255, 255}, picture.RGBAAt(14, 5))
 }
+
+func TestLinesMeetSolids(t *testing.T) {
+	ball := Shape(api.FormBall)
+	thing := Thing{Around: ball.Box(), Solid: &graphics.Solid{Mesh: ball, Place: scene.MoveTo(api.Vec3{Z: -10}).Mul(scene.Stretch(api.Vec3{X: 4, Y: 4, Z: 4}))}}
+	meets := func(x, y, way float64) (float64, bool) {
+		return thing.Meets(api.Ray{From: api.Vec3{X: x, Y: y}, Way: api.Vec3{Z: way}})
+	}
+	d, ok := meets(0.01, 0.02, -1)
+	assert.True(t, ok)
+	assert.InDelta(t, 8, d, 0.05)
+	_, ok = meets(1.6, 1.6, -1)
+	assert.False(t, ok, "it is in the box, but beside the ball")
+	_, ok = meets(3, 0, -1)
+	assert.False(t, ok)
+	_, ok = meets(0, 0, 1)
+	assert.False(t, ok, "it is behind")
+
+	plane := Shape(api.FormPlane)
+	thing = Thing{Around: plane.Box(), Solid: &graphics.Solid{Mesh: plane, Place: scene.Unmoved()}}
+	from := func(y float64) bool {
+		_, ok := thing.Meets(api.Ray{From: api.Vec3{X: 0.1, Y: y, Z: 0.2}, Way: api.Vec3{Y: -y}})
+		return ok
+	}
+	assert.True(t, from(1))
+	assert.False(t, from(-1), "it has no back")
+	thing.Solid.Both = true
+	assert.True(t, from(-1))
+	thing.Solid.Place = scene.Stretch(api.Vec3{X: 1, Z: 1})
+	assert.False(t, from(1), "it has no size")
+}

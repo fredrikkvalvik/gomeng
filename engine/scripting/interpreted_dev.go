@@ -62,6 +62,7 @@ func init() {
 			"Shading":      reflect.TypeFor[api.Shading](),
 			"Surroundings": reflect.TypeFor[api.Surroundings](),
 			"Camera3D":     reflect.TypeFor[api.Camera3D](),
+			"Hit":          reflect.TypeFor[api.Hit](),
 			"View3D":       reflect.TypeFor[api.View3D](),
 			"Ray":          reflect.TypeFor[api.Ray](),
 			"Button":       reflect.TypeFor[api.Button](),

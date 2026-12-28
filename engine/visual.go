@@ -94,14 +94,13 @@ func (g *game) style(filter api.Filter) draw.Style {
 func (g *game) drawScene(target *graphics.Target, view scene.Matrix, lens lens) {
 	g.arrange()
 	parts := g.order(lens)
-	in3D := is3D(parts)
-	if in3D {
+	if g.in3D {
 		if camera, ok := g.eye(); ok {
 			g.draw3D(target, camera, parts, g.config.SmallScreen)
 		}
 	}
 	for _, p := range parts {
-		if in3D && p.entity.Space() != nil {
+		if g.in3D && p.entity.Space() != nil {
 			continue
 		}
 		g.drawPart(target, p, func() scene.Matrix { return view.Mul(lens.look(p.entity)) })
@@ -131,19 +130,19 @@ func (g *game) drawPart(target *graphics.Target, p drawn, place func() scene.Mat
 // nil.
 func (g *game) At(p api.Vec2) *scene.Entity {
 	lens := g.lens()
-	if e := g.topmost(lens, p, g.seen); e != nil {
+	if e := g.topmost(lens, p, g.seen).entity; e != nil {
 		return e
 	}
-	return g.topmost(lens, p, g.touched)
+	return g.topmost(lens, p, g.touched).entity
 }
 
 // topmost returns the first entity from the top that has one of its shapes at a
-// point on the game's screen, or nil.
-func (g *game) topmost(lens lens, p api.Vec2, shapes func(*scene.Entity) []shape) *scene.Entity {
-	for e := range g.under(lens, p, shapes) {
-		return e
+// point on the game's screen, or a hit of nothing.
+func (g *game) topmost(lens lens, p api.Vec2, shapes func(*scene.Entity) []shape) hit {
+	for h := range g.under(lens, p, shapes) {
+		return h
 	}
-	return nil
+	return hit{}
 }
 
 // ofRow returns what is seen of a visual in a part of an entity, or nil.
@@ -158,26 +157,35 @@ func ofRow(v visual, p drawn) visual {
 	return nil
 }
 
+// ofPart returns those of the shapes of an entity that are in a part of it.
+func ofPart(shapes []shape, p drawn) (found []shape) {
+	for _, s := range shapes {
+		if v, ok := s.(tilemapVisual); ok {
+			v.strip = p.strip
+			found = append(found, v)
+		} else if p.first() {
+			found = append(found, s)
+		}
+	}
+	return found
+}
+
 // under goes through the entities that have one of their shapes at a point on the
-// game's screen, from the top.
-func (g *game) under(lens lens, p api.Vec2, shapes func(*scene.Entity) []shape) iter.Seq[*scene.Entity] {
-	return func(yield func(*scene.Entity) bool) {
+// game's screen, from the top. The 3D world is behind all others, or in a View3D.
+func (g *game) under(lens lens, p api.Vec2, shapes func(*scene.Entity) []shape) iter.Seq[hit] {
+	return func(yield func(hit) bool) {
 		g.arrange()
 		done := map[*scene.Entity]bool{} // of those with more than one part
-		for _, part := range slices.Backward(g.order(lens)) {
+		parts := g.order(lens)
+		for _, part := range slices.Backward(parts) {
 			e := part.entity
-			if done[e] {
+			if done[e] || g.in3D && e.Space() != nil {
 				continue
 			}
-			var found []shape
-			for _, s := range shapes(e) {
-				if v, ok := s.(tilemapVisual); ok {
-					v.strip = part.strip
-					found = append(found, v)
-				} else if part.first() {
-					found = append(found, s)
-				}
+			if g.in3D && !g.underView(e, p, parts, shapes, yield) {
+				return
 			}
+			found := ofPart(shapes(e), part)
 			if len(found) == 0 {
 				continue
 			}
@@ -192,11 +200,35 @@ func (g *game) under(lens lens, p api.Vec2, shapes func(*scene.Entity) []shape) 
 			if part.strip != allStrips {
 				done[e] = true
 			}
-			if !yield(e) {
+			if !yield(hit{entity: e}) {
 				return
 			}
 		}
+		if s, ok := g.mainSight(); ok {
+			for _, h := range g.seenAt(p, s, parts, shapes) {
+				if !yield(h) {
+					return
+				}
+			}
+		}
 	}
+}
+
+// underView is under for what is seen in the View3D of an entity. It is false if there is
+// no more to do.
+func (g *game) underView(e *scene.Entity, p api.Vec2, parts []drawn, shapes func(*scene.Entity) []shape, yield func(hit) bool) bool {
+	for _, v := range scene.ComponentsOf[scene.View3D](e) {
+		s, ok := g.through(e, v)
+		if !ok || !s.shows(p) {
+			continue
+		}
+		for _, h := range g.seenAt(p, s, parts, shapes) {
+			if !yield(h) {
+				return false
+			}
+		}
+	}
+	return true
 }
 
 // pointable returns the shapes in which an entity can be seen or touched.
@@ -218,6 +250,9 @@ func (g *game) seen(e *scene.Entity) (shapes []shape) {
 				shapes = append(shapes, v.area())
 			}
 		}
+	}
+	if b, ok := g.bodyOf(e); ok {
+		shapes = append(shapes, b)
 	}
 	return shapes
 }

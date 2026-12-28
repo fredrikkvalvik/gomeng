@@ -96,6 +96,7 @@ type game struct {
 	images    images
 	models    models
 	poses     map[*scene.Component]posed // of the models that were drawn last
+	in3D      bool                       // something is in the 3D world
 	views     views
 	files     changes
 	sheets    sheets

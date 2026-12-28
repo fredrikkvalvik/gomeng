@@ -29,11 +29,17 @@ func (e *Entity) Space() *Entity {
 func (e *Entity) World3D() Matrix3D {
 	m := Unmoved()
 	for ; e != nil; e = e.parent {
-		if t := ComponentsOf[Transform3D](e); len(t) > 0 {
-			m = matrixOf(*t[0]).Mul(m)
-		}
+		m = e.Beside3D().Mul(m)
 	}
 	return m
+}
+
+// Beside3D returns the matrix from the space of a 3D entity to that of its parent.
+func (e *Entity) Beside3D() Matrix3D {
+	if t := ComponentsOf[Transform3D](e); len(t) > 0 {
+		return matrixOf(*t[0])
+	}
+	return Unmoved()
 }
 
 func matrixOf(t Transform3D) Matrix3D {

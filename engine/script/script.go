@@ -19,6 +19,12 @@ type Vec2 = api.Vec2
 // towards the viewer. One unit is a metre.
 type Vec3 = api.Vec3
 
+// Ray is a line that begins somewhere in the 3D world and goes on in one direction.
+type Ray = api.Ray
+
+// Hit is an entity that a Ray meets.
+type Hit = api.Hit
+
 // Script is a behaviour attached to an entity.
 type Script interface {
 	// ScriptName identifies the script type in scenes and saves. Renaming the

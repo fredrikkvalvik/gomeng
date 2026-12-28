@@ -9,19 +9,11 @@ import (
 	"github.com/fredrikkvalvik/gomeng/engine/space"
 )
 
-// is3D says if any of these is in the 3D world. Most games have nothing there, and this
-// keeps them from doing any work for it.
-func is3D(parts []drawn) bool {
-	for _, p := range parts {
-		if p.entity.Is3D() {
-			return true
-		}
-	}
-	return false
-}
-
 // eye returns the camera whose 3D world fills the screen, or false if there is none.
 func (g *game) eye() (space.Camera, bool) {
+	if g.arrange(); !g.in3D {
+		return space.Camera{}, false
+	}
 	screen := g.screen()
 	e := g.find(func(e *scene.Entity) bool {
 		cameras := scene.ComponentsOf[scene.Camera3D](e)

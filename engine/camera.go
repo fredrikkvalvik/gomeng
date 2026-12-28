@@ -94,6 +94,13 @@ func (g *game) siblings(e *scene.Entity) scene.Matrix {
 // false if the entity is flat.
 func (g *game) inside(position api.Vec2, e *scene.Entity) (api.Vec2, bool) {
 	g.arrange()
+	if e.Is3D() {
+		return position, true // it has the positions of its children already
+	}
+	if e.Space() != nil {
+		inverse, ok := e.Inside().Inverse()
+		return inverse.Apply(beside(e).Apply(position)), ok
+	}
 	inverse, ok := g.View(e).Mul(e.Inside()).Inverse()
 	if !ok {
 		return api.Vec2{}, false
@@ -108,9 +115,39 @@ func (g *game) convert(position api.Vec2, from, to *scene.Entity) (api.Vec2, boo
 		return api.Vec2{}, false
 	}
 	g.arrange()
-	inverse, ok := g.siblings(to).Inverse()
+	if in := from.Space(); in != nil && in == to.Space() {
+		inverse, ok := beside(to).Inverse() // that needs no camera
+		return inverse.Apply(beside(from).Apply(position)), ok
+	}
+	at, ok := g.toScreen(from, position)
 	if !ok {
 		return api.Vec2{}, false
 	}
-	return inverse.Apply(g.siblings(from).Apply(position)), true
+	var through *sight
+	if s, ok := g.mainSight(); ok {
+		through = &s
+	}
+	return g.fromScreen(to, at, through)
+}
+
+// convert3D returns the place that to would have at a place of from. An empty ID stands for
+// something without a parent. It is false if one of them is gone or flat.
+func (g *game) convert3D(place api.Vec3, from, to string) (api.Vec3, bool) {
+	outside := func(id string) (scene.Matrix3D, bool) {
+		if id == "" {
+			return scene.Unmoved(), true
+		}
+		e := g.Entity(id)
+		if e == nil {
+			return scene.Matrix3D{}, false
+		}
+		return e.Parent().World3D(), true
+	}
+	a, okA := outside(from)
+	b, okB := outside(to)
+	inverse, ok := b.Inverse()
+	if !okA || !okB || !ok {
+		return api.Vec3{}, false
+	}
+	return inverse.Apply(a.Apply(place)), true
 }

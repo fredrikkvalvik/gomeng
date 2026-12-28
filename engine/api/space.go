@@ -172,6 +172,13 @@ func (r Ray) Meets(place, looks Vec3) (at Vec3, ok bool) {
 	return r.At(distance), true
 }
 
+// Hit is an entity that a line meets.
+type Hit struct {
+	Entity   Entity
+	Place    Vec3    // where the line meets it first
+	Distance float64 // from the beginning of the line
+}
+
 // Model shows a 3D model from a glTF file, with its own origin at the entity.
 type Model struct {
 	File string // path of a .glb or .gltf file in the game's directory
