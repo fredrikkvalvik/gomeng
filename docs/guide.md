@@ -2498,8 +2498,9 @@ Moving an entity moves its children too.
 
 If something in the scene is [in 3D](#3d), you look at it with a camera of your own while the game is paused. It never changes the scene, and what is 2D on the screen is left out.
 
-- Drag to turn around the middle of the picture. The mouse wheel, `+` and `-` go closer or further away.
-- The arrow keys move you over the ground, and Q and E down and up. Hold Shift to go faster. On a touchpad, move two fingers.
+- Drag to turn around the middle of the picture.
+- To go closer or further away, pinch on a touchpad, turn the wheel of a mouse, or click the picture and press `+` or `-`. Moving two fingers with Command or Control held does the same.
+- To move over the ground, move two fingers on a touchpad, or use the arrow keys. Q and E go down and up. Hold Shift to go faster.
 - Press F to look at what is selected.
 - Click something to select it. Lines show how large it is. To move it, change its numbers on the right.
 - The grid on the ground has squares of one metre. The red line is X and the blue one Z.

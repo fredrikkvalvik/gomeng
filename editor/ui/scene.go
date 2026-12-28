@@ -26,7 +26,8 @@ type scenePanel struct {
 	gripped
 
 	askedFor protocol.Show
-	look     looking   // in the 3D world
+	look     looking // in the 3D world
+	gestures *fluidui.PanZoom
 	asked    *controls // who was asked for pictures of that size
 	press    *press    // nil unless a button is down on the panel
 	stroke   *stroke   // the same while painting
@@ -59,14 +60,16 @@ func newScenePanel(m *model) *scenePanel {
 }
 
 func (p *scenePanel) element() fluidui.Element {
-	return fluidui.NewEmbeddedSurface(fluidui.EmbeddedSurfaceProps{
+	picture := fluidui.NewEmbeddedSurface(fluidui.EmbeddedSurfaceProps{
 		Update:  p.changed,
 		Paint:   p.paint,
 		Pointer: p.pointer,
 		Key:     p.key,
 		Scroll:  p.scroll,
 		Removed: p.close,
-	}).ID(sceneID).AccessibleName("Scene").Grow(1).Width(fluidui.Percent(100))
+	}).ID(sceneID).AccessibleName("Scene")
+	edge := fluidui.Px(0)
+	return fluidui.FlexColumn(p.newEyeGestures(), picture.Absolute(edge, edge, edge, edge)).Grow(1).Width(fluidui.Percent(100))
 }
 
 func (p *scenePanel) changed() bool {
@@ -110,6 +113,7 @@ func (p *scenePanel) ask(bounds fluidui.Rect, scale float64) {
 	}
 	// Whole pixels, so that pixel art stays sharp.
 	show := protocol.Show{Space: space, Pan: api.Vec2{X: math.Round(p.pan.X), Y: math.Round(p.pan.Y)}, Eye: p.eyeNow()}
+	p.gestures.SetGestures(show.Eye != nil)
 	if show.Eye != nil {
 		show.Pan = api.Vec2{}
 	}
@@ -275,14 +279,10 @@ func (p *scenePanel) pointer(event fluidui.SurfacePointer) {
 	}
 }
 
-// scroll looks at another part of the scene.
-func (p *scenePanel) scroll(_, _, dx, dy float64, precise bool) bool {
+// scroll looks at another part of a 2D scene. In 3D, p.gestures takes the scrolling.
+func (p *scenePanel) scroll(_, _, dx, dy float64, _ bool) bool {
 	if p.shown.scale == 0 {
 		return false
-	}
-	if p.eyeNow() != nil {
-		p.scrollEye(dx, dy, precise)
-		return true
 	}
 	p.panTo(api.Vec2{X: p.pan.X + dx/p.shown.scale, Y: p.pan.Y + dy/p.shown.scale})
 	return true

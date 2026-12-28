@@ -4,6 +4,7 @@ import (
 	"math"
 
 	"github.com/wailsapp/wails/v3/pkg/fluidui"
+	"github.com/wailsapp/wails/v3/pkg/fluidui/flow"
 
 	"github.com/fredrikkvalvik/gomeng/editor/session"
 	"github.com/fredrikkvalvik/gomeng/engine/api"
@@ -13,9 +14,8 @@ import (
 const (
 	// turnSpeed is how many degrees the eye turns for each point that the pointer moves.
 	turnSpeed = 0.4
-	// zoomSpeed is how much of the distance goes away for each point of the wheel, and
-	// zoomStep what a key does.
-	zoomSpeed, zoomStep = 0.002, 0.2
+	// zoomStep is how much of the distance goes away with a key.
+	zoomStep = 0.2
 	// eyeStep is how much of the distance a key moves the eye.
 	eyeStep = 0.05
 	// closest and farthest are how far from the middle the eye can be, in metres.
@@ -116,17 +116,25 @@ func (p *scenePanel) moveEye(right, up, ahead float64) {
 	p.stale = true
 }
 
-// scrollEye moves the eye with two fingers on a touchpad, and zooms with a wheel.
-func (p *scenePanel) scrollEye(dx, dy float64, precise bool) {
-	if !precise {
-		p.zoomEye(math.Exp(dy * zoomSpeed))
-		return
-	}
-	height := p.shown.bounds.H
-	if height <= 0 {
-		return
-	}
-	p.moveEye(dx/height, 0, -dy/height)
+// newEyeGestures returns what the gestures for the eye go to: two fingers on a touchpad
+// move it, and a pinch, a wheel, or two fingers with Command or Control zoom. It lies
+// behind the picture, because only a PanZoom is told about a pinch.
+func (p *scenePanel) newEyeGestures() fluidui.Element {
+	return fluidui.NewPanZoom(fluidui.PanZoomOptions{
+		MinZoom: closest / farthest, MaxZoom: farthest / closest, Background: fluidui.FlowBackgroundNone,
+		OnViewportChange: func(v flow.Viewport) {
+			switch height := p.shown.bounds.H; {
+			case v == flow.Viewport{Zoom: 1}:
+				return // it is the answer to the lines below
+			case p.eyeNow() == nil:
+			case v.Zoom != 1:
+				p.zoomEye(1 / v.Zoom)
+			case height > 0:
+				p.moveEye(-v.X/height, 0, v.Y/height)
+			}
+			p.gestures.SetViewport(flow.Viewport{Zoom: 1}) // so that the next one starts afresh
+		},
+	}).Into(&p.gestures).Grow(1).Width(fluidui.Percent(100))
 }
 
 // keyForEye does what a key means for the eye. It returns false for other keys.

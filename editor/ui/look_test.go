@@ -58,11 +58,26 @@ func TestLookingAround(t *testing.T) {
 	s.mouse("up", 100, 5000)
 	assert.InDelta(t, highest, s.eyeAsked().Tilt, 0)
 
-	s.m.panel.scroll(0, 0, 0, -100, false)
-	assert.Less(t, s.eyeAsked().Distance, home.Distance)
+	over := s.widget(sceneID).Bounds
+	x, y := over.X+over.W/2, over.Y+over.H/2
+	scroll := func(dx, dy float64, precise, command bool) {
+		s.ui.HandleScroll(fluidui.ScrollInput{X: x, Y: y, DeltaX: dx, DeltaY: dy, Precise: precise, Modifiers: fluidui.Modifiers{Meta: command}})
+		s.frame()
+	}
+	scroll(0, -100, false, false)
+	assert.Less(t, s.eyeAsked().Distance, home.Distance, "a wheel zooms")
 	before := s.eyeAsked()
-	s.m.panel.scroll(0, 0, 10, 0, true)
+	require.True(t, s.ui.Pinch(x, y, 2))
+	assert.InDelta(t, before.Distance/2, s.eyeAsked().Distance, 1e-9)
+	require.True(t, s.ui.Pinch(x, y, 0.5))
+	assert.Equal(t, before.Middle, s.eyeAsked().Middle)
+	assert.InDelta(t, before.Distance, s.eyeAsked().Distance, 1e-9)
+	scroll(0, -100, true, true)
+	assert.Less(t, s.eyeAsked().Distance, before.Distance, "so do two fingers with Command")
+	before = s.eyeAsked()
+	scroll(10, 0, true, false)
 	assert.InDelta(t, 0.1*before.Distance, s.eyeAsked().Middle.Sub(before.Middle).Length(), 1e-9)
+	assert.InDelta(t, before.Distance, s.eyeAsked().Distance, 0)
 
 	require.True(t, s.m.panel.key("f", fluidui.Modifiers{}))
 	assert.Equal(t, api.Vec3{X: 7, Y: 1}, s.eyeAsked().Middle)
