@@ -6,6 +6,7 @@ import (
 	"math"
 	"reflect"
 	"slices"
+	"strings"
 
 	"github.com/wailsapp/wails/v3/pkg/fluidui"
 
@@ -122,8 +123,8 @@ func cellText(f api.FieldShape, v api.Value) string {
 		return "yes"
 	case kind == boolRow:
 		return "no"
-	case kind == vectorRow && len(v.List) == 2:
-		return format(v.List[0]) + ", " + format(v.List[1])
+	case kind.numbers() > 0 && len(v.List) == kind.numbers():
+		return strings.Trim(format(v), "[]")
 	}
 	return textOf(f.Name, kind, v)
 }

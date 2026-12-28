@@ -4,6 +4,8 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+
+	"github.com/fredrikkvalvik/gomeng/engine/api"
 )
 
 // Rename changes the name of an entity.
@@ -27,8 +29,11 @@ type MoveEntity struct {
 	Parent string // an ID, or empty
 	At     []int  // the index the entity and each that moves with it get, from low to high
 	// Transform is the entity's new transform. If it is nil, an entity that gets
-	// another parent stays where it is on the screen.
+	// another parent stays where it is. What goes from the screen to something in the
+	// 3D world, or back, begins at the origin there.
 	Transform *Transform
+	// Transform3D is the same for its component of that type, if it has one.
+	Transform3D *Transform3D
 }
 
 // AddComponent gives an entity a component.
@@ -76,6 +81,11 @@ func (a AddEntities) apply(s *Scene) (undo Edit, err error) {
 	}
 	for i, data := range a.Entities {
 		if err := next.connect(added[i], data.Parent); err != nil {
+			return nil, err
+		}
+	}
+	for _, e := range added {
+		if err := e.checkSpace(); err != nil {
 			return nil, err
 		}
 	}
@@ -129,15 +139,35 @@ func (m MoveEntity) apply(s *Scene) (undo Edit, err error) {
 	if e.parent != nil {
 		before.Parent = e.parent.id
 	}
-	world := e.World()
+	var in3D *Transform3D
+	if places := ComponentsOf[Transform3D](e); len(places) > 0 {
+		in3D = places[0]
+		before.Transform3D = new(Transform3D)
+		*before.Transform3D = *in3D
+	}
+	world, world3D, space, old := e.World(), e.World3D(), e.Space(), e.parent
 	if err := e.SetParent(parent); err != nil {
 		return nil, err
 	}
+	if err := s.checkSpaces(e); err != nil {
+		e.parent = old
+		return nil, err
+	}
+	another := m.Parent != before.Parent
 	switch {
 	case m.Transform != nil:
 		e.Transform = *m.Transform
-	case m.Parent != before.Parent:
+	case another && e.Space() != space:
+		e.Transform.Position = api.Vec2{}
+	case another:
 		e.Transform = e.Transform.placed(world, parent)
+	}
+	switch {
+	case in3D == nil:
+	case m.Transform3D != nil:
+		*in3D = *m.Transform3D
+	case another:
+		*in3D = placed3D(*in3D, world3D, parent)
 	}
 	s.entities = entities
 	return before, nil
@@ -152,7 +182,12 @@ func (a AddComponent) apply(s *Scene) (undo Edit, err error) {
 		return nil, fmt.Errorf("entity %s: there is no place %d for a component", e, a.Index)
 	}
 	c, _ := componentFrom(a.Component)
+	before := e.Components
 	e.Components = slices.Insert(slices.Clone(e.Components), a.Index, c)
+	if err := s.checkSpaces(e); err != nil {
+		e.Components = before
+		return nil, err
+	}
 	return RemoveComponent{Entity: a.Entity, Index: a.Index}, nil
 }
 
@@ -168,7 +203,12 @@ func (r RemoveComponent) apply(s *Scene) (undo Edit, err error) {
 	if err != nil {
 		return nil, fmt.Errorf("entity %s: %w", e, err)
 	}
+	before := e.Components
 	e.Components = slices.Delete(slices.Clone(e.Components), r.Index, r.Index+1)
+	if err := s.checkSpaces(e); err != nil {
+		e.Components = before
+		return nil, err
+	}
 	return AddComponent{Entity: r.Entity, Index: r.Index, Component: data}, nil
 }
 

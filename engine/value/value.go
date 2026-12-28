@@ -13,8 +13,8 @@ import (
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 )
 
-// Of converts v. A Vec2 becomes a list of two floats, and a map with string
-// keys becomes a struct. Pointers, functions, channels and interfaces have no
+// Of converts v. A Vec2 becomes a list of two floats, a Vec3 one of three, and a map
+// with string keys a struct. Pointers, functions, channels and interfaces have no
 // Value and give an error.
 func Of(v any) (api.Value, error) { return reader{}.of(reflect.ValueOf(v)) }
 
@@ -109,6 +109,12 @@ func (r reader) of(v reflect.Value) (api.Value, error) {
 			{Kind: api.KindFloat, Float: x.X},
 			{Kind: api.KindFloat, Float: x.Y},
 		}}, nil
+	case api.Vec3:
+		return api.Value{Kind: api.KindList, List: []api.Value{
+			{Kind: api.KindFloat, Float: x.X},
+			{Kind: api.KindFloat, Float: x.Y},
+			{Kind: api.KindFloat, Float: x.Z},
+		}}, nil
 	}
 	switch v.Kind() {
 	case reflect.Bool:
@@ -172,6 +178,13 @@ func into(v api.Value, target reflect.Value) error {
 			return err
 		}
 		target.Set(reflect.ValueOf(api.Vec2{X: xy[0], Y: xy[1]}))
+		return nil
+	case api.Vec3:
+		var xyz [3]float64
+		if err := Into(v, &xyz); err != nil {
+			return err
+		}
+		target.Set(reflect.ValueOf(api.Vec3{X: xyz[0], Y: xyz[1], Z: xyz[2]}))
 		return nil
 	}
 	switch target.Kind() {

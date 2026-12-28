@@ -208,10 +208,12 @@ func rowElement(m *model, r row) fluidui.Element {
 		}
 	case readOnlyRow:
 		parts = append(parts, faded(fluidui.Text("").ID(r.key+"/value").BindText(f.inputs[0].text).Truncate().Grow(1), f.missing))
-	case vectorRow:
-		parts = append(parts,
-			fluidui.Text("X").Tone(fluidui.ToneDestructive).NoShrink(), textField(m, r, f, 0),
-			fluidui.Text("Y").Tone(fluidui.ToneSuccess).NoShrink(), textField(m, r, f, 1))
+	case vectorRow, vector3Row:
+		names := []string{"X", "Y", "Z"}
+		tones := []fluidui.Tone{fluidui.ToneDestructive, fluidui.ToneSuccess, fluidui.ToneInfo}
+		for i := range r.kind.numbers() {
+			parts = append(parts, fluidui.Text(names[i]).Tone(tones[i]).NoShrink(), textField(m, r, f, i))
+		}
 	default:
 		parts = append(parts, textField(m, r, f, 0))
 	}

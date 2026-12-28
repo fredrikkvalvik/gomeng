@@ -36,6 +36,7 @@ const (
 	noteRow    // a text
 	blocksRow  // a field with blocks, and the menu to add one
 	blockRow   // the kind of a block; its fields follow
+	vector3Row
 )
 
 // row is a line in the inspector. It holds no values: those are in the field
@@ -60,6 +61,17 @@ type row struct {
 	component int // its index, or scene.TransformIndex
 }
 
+// numbers says how many a row has next to each other, or 0 if it is no such row.
+func (k rowKind) numbers() int {
+	switch k {
+	case vectorRow:
+		return 2
+	case vector3Row:
+		return 3
+	}
+	return 0
+}
+
 // kindOfShape says which row a value of a shape gets. The value alone cannot say it:
 // speed = 2 is a number with decimals too, and an empty list has no words yet.
 func kindOfShape(shape api.Shape) rowKind {
@@ -78,6 +90,9 @@ func kindOfShape(shape api.Shape) rowKind {
 	case api.KindList:
 		if shape.Vec2 {
 			return vectorRow
+		}
+		if shape.Vec3 {
+			return vector3Row
 		}
 		if shape.Item.Kind == api.KindString {
 			return wordsRow
@@ -98,9 +113,14 @@ func kindOf(v api.Value) rowKind {
 	case api.KindString:
 		return stringRow
 	case api.KindList:
-		// This is how a Vec2 looks as a Value.
-		if len(v.List) == 2 && v.List[0].Kind == api.KindFloat && v.List[1].Kind == api.KindFloat {
-			return vectorRow
+		// This is how a Vec2 and a Vec3 look as a Value.
+		if !slices.ContainsFunc(v.List, func(v api.Value) bool { return v.Kind != api.KindFloat }) {
+			switch len(v.List) {
+			case 2:
+				return vectorRow
+			case 3:
+				return vector3Row
+			}
 		}
 		isWord := func(v api.Value) bool { return v.Kind == api.KindString }
 		if len(v.List) > 0 && !slices.ContainsFunc(v.List, func(v api.Value) bool { return !isWord(v) }) {
@@ -146,11 +166,7 @@ func newField(m *model, name string, kind rowKind, optional bool, change func(ap
 		model: m, name: name, kind: kind, optional: optional, change: change,
 		on: fluidui.NewProperty(false), chosen: fluidui.NewProperty(""), missing: fluidui.NewProperty(false),
 	}
-	count := 1
-	if kind == vectorRow {
-		count = 2
-	}
-	for range count {
+	for range max(kind.numbers(), 1) {
 		f.inputs = append(f.inputs, &input{text: fluidui.NewProperty(""), hint: fluidui.NewProperty("")})
 	}
 	return f
@@ -180,7 +196,7 @@ func (f *field) current() api.Value { return orStart(f.value, f.start) }
 
 // textIn returns the text of input i for a value, or nothing if that is missing.
 func (f *field) textIn(v api.Value, i int) string {
-	if f.kind != vectorRow {
+	if f.kind.numbers() == 0 {
 		return textOf(f.name, f.kind, v)
 	}
 	if i >= len(v.List) {
@@ -238,7 +254,7 @@ func (f *field) cancel(i int) {
 }
 
 func (f *field) isNumber() bool {
-	return f.kind == intRow || f.kind == floatRow || f.kind == vectorRow
+	return f.kind == intRow || f.kind == floatRow || f.kind.numbers() > 0
 }
 
 // stepped returns the number in input i plus step. It reports false if there
@@ -300,14 +316,17 @@ func (f *field) withText(i int, text string) (api.Value, error) {
 	if f.optional && text == "" {
 		return api.Value{}, nil
 	}
-	if f.kind != vectorRow {
+	if f.kind.numbers() == 0 {
 		return changed(f.name, f.kind, f.current(), text)
 	}
 	number, err := parse(f.name, f.kind, text)
 	if err != nil {
 		return api.Value{}, err
 	}
-	list := []api.Value{{Kind: api.KindFloat}, {Kind: api.KindFloat}}
+	list := make([]api.Value, f.kind.numbers())
+	for n := range list {
+		list[n].Kind = api.KindFloat
+	}
 	copy(list, f.current().List)
 	list[i] = number
 	return api.Value{Kind: api.KindList, List: list}, nil
@@ -324,7 +343,7 @@ func changed(name string, kind rowKind, old api.Value, text string) (api.Value, 
 	return parse(name, kind, text)
 }
 
-// parse reads the text of a row, or of one of the numbers in a vectorRow.
+// parse reads the text of a row, or of one of the numbers in a vectorRow or a vector3Row.
 func parse(name string, kind rowKind, text string) (v api.Value, err error) {
 	switch kind {
 	case intRow:
@@ -332,7 +351,7 @@ func parse(name string, kind rowKind, text string) (v api.Value, err error) {
 		if v.Int, err = strconv.ParseInt(strings.TrimSpace(text), 10, 64); err != nil {
 			return v, fmt.Errorf("%s must be a whole number, not %q", name, text)
 		}
-	case floatRow, vectorRow:
+	case floatRow, vectorRow, vector3Row:
 		v.Kind = api.KindFloat
 		v.Float, err = strconv.ParseFloat(strings.TrimSpace(text), 64)
 		if err != nil || math.IsNaN(v.Float) || math.IsInf(v.Float, 0) {

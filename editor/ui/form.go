@@ -83,7 +83,7 @@ func (m *model) showEntry(t session.Table) []row {
 	f.header(row{label: t.Name, key: place + "/header", component: scene.TransformIndex})
 	for _, known := range t.Fields {
 		value, start := valueIn(t.Entries[at].Fields, known.Name), valueIn(t.Fresh, known.Name)
-		if known.Shape.Kind == api.KindList && !known.Shape.Vec2 && known.Shape.Item.RefersTo != "" {
+		if known.Shape.Item != nil && known.Shape.Item.RefersTo != "" {
 			f.addRefs(place+"/"+known.Name, known, orStart(value, start).List, owner, t.ReadOnly)
 			continue
 		}

@@ -31,7 +31,7 @@ func (s *Session) partsOf(t *table, key string) (parts []Part, err error) {
 		return nil, fmt.Errorf("there is no entry %q", key)
 	}
 	for _, f := range s.data.types.Structs[s.typeOf(t).Struct].Fields {
-		if f.Shape.Kind != api.KindList || f.Shape.Item.RefersTo == "" || f.Shape.Item.RefersTo == api.SheetTable {
+		if f.Shape.Item == nil || f.Shape.Item.RefersTo == "" || f.Shape.Item.RefersTo == api.SheetTable {
 			continue
 		}
 		for _, v := range fieldOf(t.Entries[at], f.Name).List {

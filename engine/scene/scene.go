@@ -78,10 +78,14 @@ func (e *Entity) SetParent(parent *Entity) error {
 }
 
 // World returns the matrix from the entity's own space to the scene's.
+//
+// What is flat in the 3D world has no place in the scene, and then it is the matrix to the
+// plane of its Space.
 func (e *Entity) World() Matrix {
 	m := e.inParent()
-	for p := e.parent; p != nil; p = p.parent {
-		m = p.inParent().Mul(m)
+	for !e.Is3D() && e.parent != nil {
+		e = e.parent
+		m = e.inParent().Mul(m)
 	}
 	return m
 }
@@ -89,6 +93,9 @@ func (e *Entity) World() Matrix {
 // inParent returns the matrix from the entity's own space to its parent's. A grid in the
 // parent only counts for the position, so nothing gets skewed by it.
 func (e *Entity) inParent() Matrix {
+	if e.Is3D() {
+		return NewTransform().Matrix()
+	}
 	m := e.Transform.Matrix()
 	if e.parent != nil {
 		at := e.parent.Grid().Apply(e.Transform.Position)
@@ -105,7 +112,7 @@ func (e *Entity) Grid() Matrix {
 		if p := ComponentsOf[Projection](e); len(p) > 0 {
 			return Matrix{A: p[0].Right.X, B: p[0].Right.Y, C: p[0].Down.X, D: p[0].Down.Y}
 		}
-		if !Has[Tilemap](e) {
+		if !Has[Tilemap](e) || e.Is3D() {
 			break
 		}
 	}
@@ -160,6 +167,8 @@ func (e *Entity) IsHidden() bool {
 // position itself.
 func (e *Entity) PlacedBy() string {
 	switch {
+	case e.Is3D():
+		return "its Transform3D"
 	case Has[Anchor](e):
 		return "its Anchor"
 	case e.parent != nil && Has[Stack](e.parent):

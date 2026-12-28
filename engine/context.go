@@ -36,13 +36,28 @@ func (e scriptEntity) SetPosition(p api.Vec2) {
 func (e scriptEntity) Rotation() float64 { return e.entity.Transform.Rotation }
 
 func (e scriptEntity) SetRotation(degrees float64) {
+	if e.in3D() {
+		return
+	}
 	e.entity.Transform.Rotation = degrees
 	e.game.arranged = false
+}
+
+// in3D warns a script that wants to change a 3D entity in 2D.
+func (e scriptEntity) in3D() bool {
+	if !e.entity.Is3D() {
+		return false
+	}
+	e.game.warnOnce("a script turns or scales an entity in 2D, but its Transform3D places it", e.entity)
+	return true
 }
 
 func (e scriptEntity) Scale() api.Vec2 { return e.entity.Transform.Scale }
 
 func (e scriptEntity) SetScale(s api.Vec2) {
+	if e.in3D() {
+		return
+	}
 	e.entity.Transform.Scale = s
 	e.game.arranged = false
 }

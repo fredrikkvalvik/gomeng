@@ -423,7 +423,11 @@ func (m *model) showEntity() []row {
 		return scene.Rename{Entity: state.ID, Name: v.String}
 	})
 	header(scene.TransformIndex, "Transform")
+	in3D := slices.ContainsFunc(state.Components, func(c protocol.ComponentState) bool { return c.Type == "Transform3D" })
 	for _, f := range transformFields(state.Transform) {
+		if in3D && slices.Contains([]string{"Position", "Rotation", "Scale"}, f.Name) {
+			continue // its Transform3D has those that count
+		}
 		add(scene.TransformIndex, scene.TransformShapes(), f.Name, f.Value)
 	}
 	for i, c := range state.Components {

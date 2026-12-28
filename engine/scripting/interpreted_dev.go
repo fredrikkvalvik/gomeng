@@ -24,6 +24,7 @@ func init() {
 		Vars:  map[string]reflect.Value{},
 		Types: map[string]reflect.Type{
 			"Vec2":      reflect.TypeFor[api.Vec2](),
+			"Vec3":      reflect.TypeFor[api.Vec3](),
 			"Entity":    reflect.TypeFor[api.Entity](),
 			"Context":   reflect.TypeFor[api.Context](),
 			"Kind":      reflect.TypeFor[api.Kind](),
@@ -51,6 +52,7 @@ func init() {
 			"Realtime":    reflect.TypeFor[api.Realtime](),
 			"DepthSort":   reflect.TypeFor[api.DepthSort](),
 			"Projection":  reflect.TypeFor[api.Projection](),
+			"Transform3D": reflect.TypeFor[api.Transform3D](),
 			"Button":      reflect.TypeFor[api.Button](),
 			"Panel":       reflect.TypeFor[api.Panel](),
 			"Window":      reflect.TypeFor[api.Window](),

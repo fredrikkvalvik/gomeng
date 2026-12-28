@@ -20,6 +20,8 @@ type (
 	DepthSort = api.DepthSort
 	// Projection lays what moves with the entity on a grid that is seen at an angle.
 	Projection = api.Projection
+	// Transform3D puts the entity in the 3D world.
+	Transform3D = api.Transform3D
 	// Button is a Panel that can be pressed.
 	Button = api.Button
 	// Panel is a frame of any size.

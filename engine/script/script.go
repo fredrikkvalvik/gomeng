@@ -15,6 +15,10 @@ import (
 // pixels of the game's screen on what is Fixed.
 type Vec2 = api.Vec2
 
+// Vec3 is a place or a direction in three dimensions. X goes to the right, Y up, and Z
+// towards the viewer. One unit is a metre.
+type Vec3 = api.Vec3
+
 // Script is a behaviour attached to an entity.
 type Script interface {
 	// ScriptName identifies the script type in scenes and saves. Renaming the

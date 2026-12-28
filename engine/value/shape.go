@@ -37,6 +37,9 @@ func (s *Shapes) Of(t reflect.Type) (api.Shape, error) {
 	if t == reflect.TypeOf(api.Vec2{}) {
 		return api.Shape{Kind: api.KindList, Vec2: true}, nil
 	}
+	if t == reflect.TypeOf(api.Vec3{}) {
+		return api.Shape{Kind: api.KindList, Vec3: true}, nil
+	}
 	switch t.Kind() {
 	case reflect.Bool:
 		return api.Shape{Kind: api.KindBool}, nil
@@ -142,13 +145,13 @@ func Fill(ptr any, fields []api.Field) error {
 }
 
 func fill(v api.Value, target reflect.Value) {
-	isVec2 := target.Type() == reflect.TypeOf(api.Vec2{})
+	isVector := target.Type() == reflect.TypeOf(api.Vec2{}) || target.Type() == reflect.TypeOf(api.Vec3{})
 	switch {
 	case target.Kind() == reflect.Interface:
 		if block, ok := makeBlock(v, target.Type()); ok {
 			target.Set(block)
 		}
-	case target.Kind() == reflect.Struct && v.Kind == api.KindStruct && !isVec2:
+	case target.Kind() == reflect.Struct && v.Kind == api.KindStruct && !isVector:
 		for _, f := range v.Fields {
 			field, ok := target.Type().FieldByName(f.Name)
 			if !ok || !field.IsExported() {

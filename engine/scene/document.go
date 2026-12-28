@@ -95,6 +95,11 @@ func FromDocument(doc Document) (s *Scene, warnings []string, err error) {
 			return nil, nil, err
 		}
 	}
+	for _, e := range s.entities {
+		if err := e.checkSpace(); err != nil {
+			return nil, nil, err
+		}
+	}
 	return s, warnings, nil
 }
 

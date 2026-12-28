@@ -70,6 +70,7 @@ const (
 type Shape struct {
 	Kind     Kind
 	Vec2     bool     // a KindList that is a Vec2
+	Vec3     bool     // a KindList that is a Vec3
 	Item     *Shape   // of every other KindList
 	Struct   int      // of a KindStruct: index in Types.Structs
 	Block    int      // of a KindStruct that is a block: index in Types.Blocks, from 1

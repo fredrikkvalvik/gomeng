@@ -1,0 +1,122 @@
+package scene
+
+import (
+	"errors"
+	"fmt"
+	"math"
+
+	"github.com/fredrikkvalvik/gomeng/engine/api"
+)
+
+// An entity with a Transform3D is in the 3D world, and so is everything that moves with it.
+// What is 2D there is flat, on a plane at the place of the closest 3D entity.
+
+// Is3D says if the entity itself has a place in the 3D world.
+func (e *Entity) Is3D() bool { return Has[Transform3D](e) }
+
+// Space returns the closest 3D entity, from the entity itself up. It is nil for what is on
+// the screen.
+func (e *Entity) Space() *Entity {
+	for ; e != nil; e = e.parent {
+		if e.Is3D() {
+			return e
+		}
+	}
+	return nil
+}
+
+// World3D returns the matrix from the space of a 3D entity to the 3D world.
+func (e *Entity) World3D() Matrix3D {
+	m := Unmoved()
+	for ; e != nil; e = e.parent {
+		if t := ComponentsOf[Transform3D](e); len(t) > 0 {
+			m = matrixOf(*t[0]).Mul(m)
+		}
+	}
+	return m
+}
+
+func matrixOf(t Transform3D) Matrix3D {
+	return MoveTo(t.Position).Mul(Turn(t.Rotation)).Mul(Stretch(t.Scale))
+}
+
+// placed3D returns t changed so that an entity with this parent ends up at world, or close
+// to it as with Transform.placed.
+func placed3D(t Transform3D, world Matrix3D, parent *Entity) Transform3D {
+	local := world
+	if parent != nil {
+		inverse, ok := parent.World3D().Inverse()
+		if !ok {
+			return t // the parent is flat, so nothing can be placed in it
+		}
+		local = inverse.Mul(world)
+	}
+	at := local.Origin()
+	t.Position = api.Vec3{X: tidy(at.X), Y: tidy(at.Y), Z: tidy(at.Z)}
+	x, y, z := local.Axis(0), local.Axis(1), local.Axis(2)
+	scale := api.Vec3{X: x.Length(), Y: y.Length(), Z: z.Length()}
+	if scale.X == 0 || scale.Y == 0 || scale.Z == 0 {
+		return t
+	}
+	if local.Volume() < 0 {
+		scale.X = -scale.X
+	}
+	x, y, z = x.Mul(1/scale.X), y.Mul(1/scale.Y), z.Mul(1/scale.Z)
+	// These undo Turn.
+	turn := api.Vec3{X: math.Asin(max(-1, min(1, -z.Y)))}
+	if math.Abs(z.Y) < 1-1e-9 {
+		turn.Y, turn.Z = math.Atan2(z.X, z.Z), math.Atan2(x.Y, y.Y)
+	} else {
+		turn.Y = math.Atan2(-x.Z, x.X) // looking straight up or down, the two are one
+	}
+	turn = turn.Mul(180 / math.Pi)
+	t.Rotation = api.Vec3{X: tidy(turn.X), Y: tidy(turn.Y), Z: tidy(turn.Z)}
+	t.Scale = api.Vec3{X: tidy(scale.X), Y: tidy(scale.Y), Z: tidy(scale.Z)}
+	return t
+}
+
+// checkSpace says what is wrong with where an entity is: some components only make sense
+// in the 3D world, and others only on the screen.
+func (e *Entity) checkSpace() error {
+	places := len(ComponentsOf[Transform3D](e))
+	if places > 1 {
+		return fmt.Errorf("entity %s: an entity can only have one Transform3D", e)
+	}
+	if places == 1 && e.parent != nil && !e.parent.Is3D() {
+		return fmt.Errorf("entity %s is in the 3D world, so it cannot move with %s, which is 2D: that needs a Transform3D too", e, e.parent)
+	}
+	space := e.Space()
+	for _, c := range e.Components {
+		if err := c.checkSpace(places == 1, space != nil); err != nil {
+			return fmt.Errorf("entity %s: %w", e, err)
+		}
+	}
+	return nil
+}
+
+func (c *Component) checkSpace(is3D, inSpace bool) error {
+	switch c.Data.(type) {
+	case *Fixed, *Window, *Menu, *Camera:
+		if inSpace {
+			return fmt.Errorf("a %s is for what is on the screen, not in the 3D world", c.Type)
+		}
+	case *Anchor:
+		if is3D {
+			return errors.New("an Anchor is for what is on the screen or in something 2D, not for a 3D entity")
+		}
+	}
+	return nil
+}
+
+// checkSpaces is checkSpace for some entities, and all that move with them.
+func (s *Scene) checkSpaces(entities ...*Entity) error {
+	for _, e := range entities {
+		family, _ := s.family(e)
+		for _, member := range family {
+			if err := member.checkSpace(); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}

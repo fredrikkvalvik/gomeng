@@ -86,6 +86,9 @@ func (e *Entity) set(edit SetField) (old api.Value, err error) {
 		if by := e.PlacedBy(); by != "" && edit.Field == "Position" {
 			return old, fmt.Errorf("it cannot be moved, because %s places it", by)
 		}
+		if e.Is3D() && (edit.Field == "Rotation" || edit.Field == "Scale") {
+			return old, fmt.Errorf("its %s in 2D does not count: change that of its Transform3D", edit.Field)
+		}
 		return replace(&e.Transform, edit)
 	}
 	if edit.Component < 0 || edit.Component >= len(e.Components) {
