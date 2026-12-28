@@ -99,7 +99,7 @@ type Interpreted struct {
 func Load(dir, pkg string) (*Interpreted, error) {
 	p, err := vm.Load(vm.Options{
 		Dir:              dir,
-		GoList:           true, // finds the engine through go.mod, like go build
+		GoList:           true, // finds the engine when the game is a module of its own
 		AOT:              true,
 		StaleAOTFallback: true,
 		Modes:            map[string]vm.Mode{apiPath: vm.ModeNative},
