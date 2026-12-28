@@ -7,6 +7,7 @@ import (
 	"github.com/hajimehoshi/ebiten/v2"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/draw"
 	"github.com/fredrikkvalvik/gomeng/engine/pathfind"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 )
@@ -25,9 +26,9 @@ func (g *game) fetchTilemap(m *scene.Tilemap) error {
 
 // tilemapVisual is a map with its corner at the entity.
 type tilemapVisual struct {
-	tiles    *scene.Tilemap
-	sheet    *ebiten.Image // nil if it has not been chosen or is not there
-	pixelArt bool
+	tiles *scene.Tilemap
+	sheet *ebiten.Image // nil if it has not been chosen or is not there
+	style draw.Style
 }
 
 func (v tilemapVisual) area() scene.Rect {
@@ -42,31 +43,32 @@ func (v tilemapVisual) draw(target *ebiten.Image, place ebiten.GeoM, tint ebiten
 	if v.sheet == nil {
 		return
 	}
-	if v.pixelArt {
-		snap(&place)
+	if v.style == draw.Pixels {
+		draw.Snap(&place) // before looking which cells can be seen
 	}
 	first, last := v.inside(target.Bounds(), place)
 	w, h := int(v.tiles.TileSize.X), int(v.tiles.TileSize.Y)
 	across := max(v.sheet.Bounds().Dx()/w, 1) // the image may have become too small
-	images := map[int]*ebiten.Image{}
+	empty := func(x, y int) bool { return v.tiles.Tile(api.Cell{X: x, Y: y}) == 0 }
+	var pieces []draw.Piece
 	for y := first.Y; y <= last.Y; y++ {
 		for x := first.X; x <= last.X; x++ {
-			tile := v.tiles.Tile(api.Cell{X: x, Y: y})
+			at := api.Cell{X: x, Y: y}
+			tile := v.tiles.Tile(at)
 			if tile == 0 {
 				continue
 			}
-			if images[tile] == nil {
-				corner := image.Pt((tile-1)%across*w, (tile-1)/across*h)
-				images[tile] = v.sheet.SubImage(image.Rectangle{Min: corner, Max: corner.Add(image.Pt(w, h))}).(*ebiten.Image)
-			}
-			var op ebiten.DrawImageOptions
-			corner := v.tiles.Corner(api.Cell{X: x, Y: y})
-			op.GeoM.Translate(corner.X, corner.Y)
-			op.GeoM.Concat(place)
-			op.ColorScale = tint
-			target.DrawImage(images[tile], &op)
+			corner := image.Pt((tile-1)%across*w, (tile-1)/across*h)
+			picture := image.Rectangle{Min: corner, Max: corner.Add(image.Pt(w, h))}
+			pieces = append(pieces, draw.Piece{
+				Picture: picture,
+				From:    picture,
+				To:      scene.Rect{Min: v.tiles.Corner(at), Max: v.tiles.Corner(api.Cell{X: x + 1, Y: y + 1})},
+				Joined:  draw.Sides{Left: !empty(x-1, y), Top: !empty(x, y-1), Right: !empty(x+1, y), Bottom: !empty(x, y+1)},
+			})
 		}
 	}
+	draw.Image(target, v.sheet, place, tint, v.style, pieces...)
 }
 
 // inside returns the first and the last cell that can be seen in target.

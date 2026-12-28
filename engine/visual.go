@@ -8,6 +8,7 @@ import (
 	"github.com/hajimehoshi/ebiten/v2"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/draw"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 )
 
@@ -28,10 +29,10 @@ func (g *game) visualOf(e *scene.Entity, c *scene.Component) visual {
 	switch data := c.Data.(type) {
 	case *scene.Sprite:
 		if img := g.imageOf(data); img != nil {
-			return spriteVisual{img, g.config.PixelArt}
+			return spriteVisual{img, g.style()}
 		}
 	case *scene.Tilemap:
-		return tilemapVisual{data, g.images[data.Image], g.config.PixelArt}
+		return tilemapVisual{data, g.images[data.Image], g.style()}
 	case *scene.Text:
 		words := g.themed(e, data)
 		if buttons := scene.ComponentsOf[scene.Button](e); len(buttons) > 0 && buttons[0].Disabled {
@@ -48,8 +49,8 @@ func (g *game) visualOf(e *scene.Entity, c *scene.Component) visual {
 
 // spriteVisual is an image centred on the entity.
 type spriteVisual struct {
-	image    *ebiten.Image
-	pixelArt bool
+	image *ebiten.Image
+	style draw.Style
 }
 
 func (v spriteVisual) area() scene.Rect {
@@ -58,15 +59,23 @@ func (v spriteVisual) area() scene.Rect {
 }
 
 func (v spriteVisual) draw(target *ebiten.Image, place ebiten.GeoM, tint ebiten.ColorScale) {
-	var op ebiten.DrawImageOptions
-	corner := v.area().Min
-	op.GeoM.Translate(corner.X, corner.Y)
-	op.GeoM.Concat(place)
-	if v.pixelArt {
-		snap(&op.GeoM)
+	draw.Image(target, v.image, from(v.area().Min, place), tint, v.style, draw.Whole(v.image)...)
+}
+
+// from returns place for something that begins at a corner instead of the origin.
+func from(corner api.Vec2, place ebiten.GeoM) ebiten.GeoM {
+	var moved ebiten.GeoM
+	moved.Translate(corner.X, corner.Y)
+	moved.Concat(place)
+	return moved
+}
+
+// style is how the images of the game are drawn.
+func (g *game) style() draw.Style {
+	if g.config.PixelArt {
+		return draw.Pixels
 	}
-	op.ColorScale = tint
-	target.DrawImage(v.image, &op)
+	return draw.Smooth
 }
 
 // entities returns all entities that are not hidden, in the order they are
@@ -220,13 +229,6 @@ func (g *game) areasOf(e *scene.Entity) (areas []scene.Rect) {
 func around(size api.Vec2) scene.Rect {
 	half := api.Vec2{X: size.X / 2, Y: size.Y / 2}
 	return scene.Rect{Min: api.Vec2{X: -half.X, Y: -half.Y}, Max: half}
-}
-
-// snap moves what is drawn to a whole pixel, so that its own pixels fall on
-// those of the target.
-func snap(g *ebiten.GeoM) {
-	x, y := g.Element(0, 2), g.Element(1, 2)
-	g.Translate(whole(x)-x, whole(y)-y)
 }
 
 func geoM(m scene.Matrix) ebiten.GeoM {

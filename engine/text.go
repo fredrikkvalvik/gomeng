@@ -14,6 +14,7 @@ import (
 	"golang.org/x/image/font/gofont/goregular"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/draw"
 	"github.com/fredrikkvalvik/gomeng/engine/pixelfont"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 )
@@ -226,7 +227,7 @@ func (v textVisual) draw(target *ebiten.Image, place ebiten.GeoM, tint ebiten.Co
 	op.GeoM.Translate(corner.X, corner.Y)
 	op.GeoM.Concat(place)
 	if v.pixelArt {
-		snap(&op.GeoM)
+		draw.Snap(&op.GeoM)
 	} else {
 		op.Filter = ebiten.FilterLinear
 	}

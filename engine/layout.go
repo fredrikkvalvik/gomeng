@@ -1,9 +1,8 @@
 package engine
 
 import (
-	"math"
-
 	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/draw"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 )
 
@@ -227,10 +226,7 @@ func sideOf(side string) (x, y float64) {
 func (a *arranger) put(e *scene.Entity, b scene.Rect, from, corner api.Vec2) {
 	unit := a.game.unit(e)
 	e.Transform.Position = api.Vec2{
-		X: (from.X + whole(corner.X-from.X) - b.Min.X) / unit,
-		Y: (from.Y + whole(corner.Y-from.Y) - b.Min.Y) / unit,
+		X: (from.X + draw.Round(corner.X-from.X) - b.Min.X) / unit,
+		Y: (from.Y + draw.Round(corner.Y-from.Y) - b.Min.Y) / unit,
 	}
 }
-
-// whole rounds to a whole pixel, always the same way for halves.
-func whole(at float64) float64 { return math.Floor(at + 0.5) }

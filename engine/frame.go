@@ -7,6 +7,7 @@ import (
 	"github.com/hajimehoshi/ebiten/v2"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/draw"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 )
 
@@ -37,9 +38,9 @@ type frame struct {
 // frameVisual is a frame in some size, centred on the entity.
 type frameVisual struct {
 	frame
-	size     api.Vec2
-	pixelArt bool
-	mark     *frame // drawn around it, if there is one
+	size  api.Vec2
+	style draw.Style
+	mark  *frame // drawn around it, if there is one
 }
 
 func (v frameVisual) area() scene.Rect { return around(v.size) }
@@ -49,13 +50,7 @@ func (v frameVisual) area() scene.Rect { return around(v.size) }
 func (v frameVisual) draw(target *ebiten.Image, place ebiten.GeoM, tint ebiten.ColorScale) {
 	if v.mark != nil {
 		around := api.Vec2{X: v.size.X + 2*markGap, Y: v.size.Y + 2*markGap}
-		frameVisual{frame: *v.mark, size: around, pixelArt: v.pixelArt}.draw(target, place, tint)
-	}
-	var base ebiten.GeoM
-	base.Translate(-v.size.X/2, -v.size.Y/2)
-	base.Concat(place)
-	if v.pixelArt {
-		snap(&base)
+		frameVisual{frame: *v.mark, size: around, style: v.style.OfPlain()}.draw(target, place, tint)
 	}
 	bounds := v.image.Bounds()
 	edge := v.edge
@@ -63,24 +58,26 @@ func (v frameVisual) draw(target *ebiten.Image, place ebiten.GeoM, tint ebiten.C
 		edge = min(bounds.Dx(), bounds.Dy()) / 3
 	}
 	edge = min(edge, (bounds.Dx()-1)/2, (bounds.Dy()-1)/2)
-	columns, rows := cut(bounds.Min.X, bounds.Dx(), edge, v.size.X), cut(bounds.Min.Y, bounds.Dy(), edge, v.size.Y)
-	for _, row := range rows {
-		for _, column := range columns {
+	var pieces []draw.Piece
+	for _, row := range cut(bounds.Min.Y, bounds.Dy(), edge, v.size.Y) {
+		for _, column := range cut(bounds.Min.X, bounds.Dx(), edge, v.size.X) {
 			if column.length <= 0 || row.length <= 0 {
 				continue
 			}
-			part := image.Rect(column.from, row.from, column.to, row.to)
-			var op ebiten.DrawImageOptions
-			op.GeoM.Scale(column.length/float64(part.Dx()), row.length/float64(part.Dy()))
-			op.GeoM.Translate(column.at, row.at)
-			op.GeoM.Concat(base)
-			op.ColorScale = tint
-			if v.faint {
-				op.ColorScale.ScaleAlpha(faint)
-			}
-			target.DrawImage(v.image.SubImage(part).(*ebiten.Image), &op)
+			pieces = append(pieces, draw.Piece{
+				Picture: bounds,
+				From:    image.Rect(column.from, row.from, column.to, row.to),
+				To: scene.Rect{
+					Min: api.Vec2{X: column.at, Y: row.at},
+					Max: api.Vec2{X: column.at + column.length, Y: row.at + row.length},
+				},
+			})
 		}
 	}
+	if v.faint {
+		tint.ScaleAlpha(faint)
+	}
+	draw.Image(target, v.image, from(v.area().Min, place), tint, v.style, pieces...)
 }
 
 // strip is a part of an image in one direction, and where it is drawn.
@@ -172,7 +169,7 @@ func (g *game) panelVisual(e *scene.Entity, p *scene.Panel) visual {
 	if !ok || size == (api.Vec2{}) {
 		return nil
 	}
-	return frameVisual{frame: f, size: size, pixelArt: g.config.PixelArt}
+	return frameVisual{frame: f, size: size, style: g.style().OfPlain()}
 }
 
 // imageFrame returns an image as a frame, in its own size if size is zero.
@@ -184,7 +181,7 @@ func (g *game) imageFrame(path string, edge int, size api.Vec2) visual {
 	if size == (api.Vec2{}) {
 		size = api.Vec2{X: float64(img.Bounds().Dx()), Y: float64(img.Bounds().Dy())}
 	}
-	return frameVisual{frame: frame{image: img, edge: edge}, size: size, pixelArt: g.config.PixelArt}
+	return frameVisual{frame: frame{image: img, edge: edge}, size: size, style: g.style()}
 }
 
 // buttonVisual returns how a button looks now, or nil if there is nothing to
@@ -239,7 +236,7 @@ func (g *game) buttonVisual(e *scene.Entity, b *scene.Button) visual {
 		return nil
 	}
 	f.faint = dim
-	return frameVisual{f, b.Size, g.config.PixelArt, mark}
+	return frameVisual{f, b.Size, g.style().OfPlain(), mark}
 }
 
 // theme returns the closest Theme for an entity that says what is asked for, or

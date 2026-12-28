@@ -149,11 +149,3 @@ func TestPixelFont(t *testing.T) {
 		assert.Equal(t, want, api.Vec2{X: area.Max.X - area.Min.X, Y: area.Max.Y - area.Min.Y}, "size %v", size)
 	}
 }
-
-func TestSnap(t *testing.T) {
-	var g ebiten.GeoM
-	g.Translate(10.5, -3.4)
-	snap(&g)
-	assert.Equal(t, 11.0, g.Element(0, 2))
-	assert.Equal(t, -3.0, g.Element(1, 2))
-}

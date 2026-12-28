@@ -117,5 +117,7 @@ Choices made after [the brief](brief.md). Where they differ, this file wins.
 | Saved games have a format number of their own. | A change to components must not cost players their records and volumes. |
 | `Play` starts with a whole first frame. Setting `Animation` keeps the frame. | A new animation always looks the same, and a hero can flash without missing a step. |
 | `docs/guide.md` explains the project to outsiders; the other docs are for whoever works on it. | Owner's choice. The two readers need different things, so each has its own text. |
+| Images are drawn smoothly unless the game has `PixelArt`. | Both looks are one choice for the whole game, and that setting already says that pixels are to be kept. |
+| A shader of our own draws smooth images. | The filter of Ebitengine reads pixels next to a frame, leaves seams between tiles, and moves pictures in steps of a third of a pixel. Putting tiles together in another image first was slower. |
 | FluidUI is used as it is, without patches. | Owner's choice. What it cannot do is listed in `status.md`. |
 | The editor is its own Go module in this repository. | Games should not depend on Wails. |
