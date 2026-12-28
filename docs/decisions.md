@@ -136,17 +136,24 @@ Choices made after [the brief](brief.md). Where they differ, this file wins.
 | `Panel`, `Button` and `Area` change their `Size`, and have no handles for scale. | Scaling would also stretch borders and text. |
 | `Filter` is set for the game, and a sheet can have its own. | One scene can mix pixel art with painted pictures, and the art is what decides. |
 | `View.Pixel` is 0 without a small screen. | A pixel of the window there would make scripts depend on the size of the window. |
-| A shader of our own draws crisp and smooth images. | The filter of Ebitengine reads pixels next to a frame, leaves seams between tiles, and moves pictures in steps of a third of a pixel. Putting tiles together in another image first was slower. |
+| A shader of our own draws crisp and smooth images. | The filter of a graphics card reads pixels next to a frame and leaves seams between tiles. Putting tiles together in another image first was slower. |
 | FluidUI is used as it is, without patches. | Owner's choice. What it cannot do is listed in `status.md`. |
 | The editor is its own Go module in this repository. | Games should not depend on Wails. |
 | Export packs everything in the four folders, with a generated file that only `go build -overlay` sees. | Nobody has to list files or keep code for it in the game. Files that code names in pieces are there too. |
 | Export checks names by how a text ends, and stops at the first run with problems. | A missing file on Linux is otherwise found by a player. Looking at texts covers the types of every game without knowing them. |
 | Releases are for Linux and Windows on amd64, and for the computer at hand to try. | That is where the owner's game goes. The rest waits until somebody needs it. |
-| Releases are built without cgo, on any computer. | Since version 2.10, Ebitengine needs no C compiler for Linux either. The brief expected to need a container. |
-| Sound uses `oto` directly. | Ebitengine ends the game when a computer has no sound. |
+| Games are built without cgo, on any computer. | raylib comes as a finished library for each system. The brief expected to need a container for Linux. |
+| Sound uses `oto` directly, not raylib. | A game must go on when a computer has no sound, and our mixer keeps loops in time. `oto` needs no C compiler. |
 | Only release builds write a log file. | While developing, the terminal and the editor show the log. |
 | `Config.Version` is a whole number that the owner of the game raises. | It only has to say which of two versions is newer. |
 | Old saves are not converted. | Owner's agreement to plan 033. It waits until a game needs it. |
 | A new game names the engine's repository on GitHub in its `go.mod`. | Owner's choice. It works like any Go library, on every computer that has access. |
 | There is one kind of new project, with a small example that runs. | The view belongs to a scene, so there is nothing to choose up front. An empty black window would not show that it works. |
 | The command `gomeng` is a tool in the `go.mod` of a game. | A game can be checked and exported with the version of the engine that it uses, without installing anything. |
+| raylib draws, and opens the window. This replaces the brief's choice, Ebitengine. | The owner wants to mix 2D and 3D into a look of their own, with control over how it is drawn. Ebitengine has no depth, no textures for shadows and no 3D models. See the [trial](reports/raylib-trial.md). |
+| Only `engine/graphics` and `engine/window` import raylib. | It can be replaced again. This time it took changes in many files. |
+| Drawing is written down and sent to the graphics card in one go. | One call for hundreds of images is what makes it fast. Tests and games without a window can draw without a graphics card, as long as nobody looks. |
+| raylib's own drawing functions are not used. | They draw one image at a time with one filter, and know nothing of our edges and seams. |
+| Text and sound files have small packages of our own. | raylib draws text without kerning or shaping. It can read sound files, but its audio part comes with a sound device of its own. |
+| Linux games carry `libffi`, taken from Debian 12, and prefer the one of the system. | Debian 11 does not have it. The packed one works wherever raylib itself does, on systems since about 2019. |
+| Emojis are not drawn, unless the font has them as plain shapes. | Colored letters need three more ways to draw, and no game uses them. |

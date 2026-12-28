@@ -2116,7 +2116,7 @@ func TestMain(m *testing.M) { gametest.Main(m) }
 
 ## Giving the game to players
 
-*Exporting* turns a game into a single file that a player can start. The images, sounds, scenes and data are inside it, and the player needs nothing else.
+*Exporting* turns a game into a single file that a player can start. The images, sounds, scenes and data are inside it, and the player needs nothing else. The computer must have OpenGL 3.3, which nearly all since about 2010 do.
 
 In the editor, choose **File > Export…**. From the command line, for the example `cards`:
 
@@ -2346,7 +2346,15 @@ If a script crashes, only that script stops. Fix it and save, and it starts work
 | `mise run release` | Runs it the way players would get it, with the scripts built in. |
 | `mise run export` | Makes files to give to players, see [Giving the game to players](#giving-the-game-to-players). |
 
-Both take the name of an example, as in `mise run dev waves`.
+All three take the name of an example, as in `mise run dev waves`.
+
+You can also call Go yourself, in the folder of the game:
+
+```sh
+CGO_ENABLED=0 go run -tags dev .
+```
+
+`-tags dev` is for scripts that update when you save them. Without it, they are built in. `CGO_ENABLED=0` tells Go not to use a C compiler. The engine works with one too, but then a part of it is compiled first, which takes longer and needs more packages on Linux. In the folder of the engine, mise sets this for you if it is [active in your terminal](https://mise.jdx.dev/getting-started.html).
 
 ## The examples
 
@@ -2391,9 +2399,12 @@ What you see in the editor is a picture of the running game. The game draws the 
 
 | Folder | What it does |
 |---|---|
-| `engine` | Opens the window, runs the game and draws it |
+| `engine` | Runs the game: what is seen, heard and touched |
 | `engine/scene` | Scenes, entities, components and their files |
-| `engine/draw` | Draws images, crisp, smoothly or pixel by pixel |
+| `engine/window` | Opens the window, and reads the keys and the mouse |
+| `engine/graphics`, `engine/draw` | Draw images, crisp, smoothly or pixel by pixel |
+| `engine/letters` | Turns text into images |
+| `engine/soundfile` | Reads sounds |
 | `engine/data` | Reads and checks data files |
 | `engine/script` | What you import to write a script |
 | `engine/scripting` | Loads, runs and reloads scripts |

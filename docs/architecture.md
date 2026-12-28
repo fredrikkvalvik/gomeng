@@ -17,10 +17,15 @@ How the code works now. The reasons are in [decisions.md](decisions.md).
 | `engine/scripting` | Loads, reloads and runs scripts in either mode | `api`, `value`, `script`, `data`, `filewatch`, Yaegi |
 | `engine/scene` | Entities, components and scene files | `api`, `value`, `toml` |
 | `protocol` | Messages between the editor and a running game | `api`, `data`, `scene` |
-| `engine/draw` | Draws images made of pieces: crisp, smoothly or pixel by pixel | `api`, `scene`, Ebitengine |
+| `engine/libffi` | Loads the library that raylib is called with, on Linux computers without it | standard library, `purego` |
+| `engine/graphics` | Images, targets to draw on, and the shader | `api`, `scene`, `libffi`, raylib |
+| `engine/window` | The window, the loop, the keys and the mouse | `api`, `graphics`, raylib |
+| `engine/draw` | Draws images made of pieces: crisp, smoothly or pixel by pixel | `api`, `scene`, `graphics` |
+| `engine/letters` | Turns text into images of letters, each with its place | `api`, `graphics`, `pixelfont`, `go-text/typesetting`, `x/image` |
+| `engine/soundfile` | Reads WAV and OGG files while they play | standard library, `oggvorbis` |
 | `engine/editorlink` | The game's side of the connection to the editor | `api`, `data`, `scene`, `protocol` |
-| `engine` | What a game's `main` imports: window, loop, images, drawing, text, layout, the camera, the mouse, sound, saved games, pictures for the editor | all of the above, Ebitengine |
-| `engine/gametest` | Plays a game from a Go test, without a window | `engine`, `engine/script`, Ebitengine |
+| `engine` | What a game's `main` imports: window, loop, images, drawing, text, layout, the camera, the mouse, sound, saved games, pictures for the editor | all of the above, `oto` |
+| `engine/gametest` | Plays a game from a Go test, without a window | `engine`, `engine/script`, `engine/window` |
 | `packages/camera` | Where a camera goes: following, staying in an area, whole pixels | `engine/script` |
 | `packages/collision` | What touches what, who is near, and moving with walls | `engine/script` |
 | `project` | Makes the folder of a new game, checks a game, and makes releases of it | `api`, `data`, `scene` |
@@ -29,11 +34,11 @@ How the code works now. The reasons are in [decisions.md](decisions.md).
 | `editor/ui` | The editor's window | `editor/session`, `api`, `value`, `data`, `scene`, `protocol`, FluidUI |
 | `examples/*` | Sample games, laid out like real ones | `engine`, `engine/api`, `engine/script`, `packages/*`, and `engine/gametest` in tests |
 
-Imports only go down these layers. `editor/` is a Go module of its own, so games do not depend on Wails; it uses the engine next to it through a `replace`. Only `editor/ui` knows FluidUI. Only `engine/scripting` knows Yaegi, only `engine/toml` knows TOML, and only `engine` and `engine/gametest` know Ebitengine. `scene` and `scripting` do not know each other; `engine` connects them.
+Imports only go down these layers. `editor/` is a Go module of its own, so games do not depend on Wails; it uses the engine next to it through a `replace`. Only `editor/ui` knows FluidUI. Only `engine/scripting` knows Yaegi, only `engine/toml` knows TOML, only `engine/graphics` and `engine/window` know raylib, and only `engine` knows `oto`. `scene` and `scripting` do not know each other; `engine` connects them.
 
 What is in `packages/` is optional. Scripts import it, `engine` never does, and it uses nothing that a game's own package could not. In a dev build it is interpreted like the scripts. With 300 things, `collision` then takes 0.8 ms to fill a `Space`, 0.2 ms for one `Within` and 5 ms to ask for each of them what it touches; compiled, all of it is below 0.1 ms.
 
-`gametest` is made of `engine.Stage`, a game that only goes on when it is told to. The tests of one game share its loaded scripts, because loading them takes half a second in a dev build. Pictures need Ebitengine's loop on the main thread, so `gametest.Main` runs one with a hidden window, and the tests hand it what draws.
+`gametest` is made of `engine.Stage`, a game that only goes on when it is told to. The tests of one game share its loaded scripts, because loading them takes half a second in a dev build. Pictures need a window and the main thread, so `gametest.Main` runs the tests with `window.Beside`: it keeps a hidden window on the main thread, and `window.Do` hands it what draws.
 
 ## Two modes
 
@@ -55,7 +60,7 @@ What is in `packages/` is optional. Scripts import it, `engine` never does, and 
 
 1. `Check` finds the files (`filesOf`), and looks for names of missing ones in texts: those of scenes, templates and data, and the plain ones in Go code. It goes by how a text ends, so it needs no types. For `SwitchScene`, `Spawn` and `SpawnUnder` it knows the folder; a new method that takes such a name goes in `called`.
 2. `pack` writes a Go file with a `//go:embed` line for each file and an `init` that calls `engine.Pack`. `go build -overlay` makes Go see it in the game's folder, so nothing is written there.
-3. It builds each target with `CGO_ENABLED=0` into a temporary folder, and moves them to `build/` when all have worked.
+3. It builds each target with `CGO_ENABLED=0` into a temporary folder, and moves them to `build/` when all have worked. See [Without a C compiler](#without-a-c-compiler).
 
 `project.New` makes a game from the files in `project/newgame`. Those that end in `.tmpl` are filled in; the ending also keeps Go from compiling them here. It works in a temporary folder next to the new one, so a failure leaves nothing. `go get -tool` adds the engine from GitHub, together with the command `gomeng`, which the game then has as `go tool gomeng`.
 
@@ -165,18 +170,46 @@ Messages are delivered and the mouse is read at any speed. A `GameState` carries
 
 `sounds` in `sound.go` keeps the books of what plays: a `voice` for each sound, with its place in the file and how far it has faded. It adds up the time of the updates. Only if it is `audible` does it also open the computer's sound device, at the first sound. Tests and windowless games are not, and have the same books. Nor is a game whose device fails: `sounds.update` asks it for its error.
 
-The device is that of `oto`, not of Ebitengine's `audio`, which ends the game if there is none. There can be only one, so nothing may use `audio.Context` as well. An `oto` player goes silent when nothing refers to it any more, so `sounds.last` keeps those whose voice is over until they have played what they had read.
+The device is that of `oto`, of which there can be only one. An `oto` player goes silent when nothing refers to it any more, so `sounds.last` keeps those whose voice is over until they have played what they had read.
 
 - **One kind of voice.** A `Music` component is a voice without a world, so it does not belong to an entity, never stands still, and does not count among the loops. `sounds.want` finds it by its file: the same music in the next scene plays on. `game.arrange` finds the component, in the current scene before the global one.
 - **`mixer`** in `mixer.go` turns voices into what is heard. All loops share one, because players of their own would start up to a buffer apart. Every other sound has its own, so that it starts at once. The sound device reads them from its own goroutine. `mixer.set` hands over all changes of an update together; a `tape` belongs to that goroutine from then on.
 - **No jumps.** A tape glides to a new volume and pitch, and takes 5 ms to stop or go on. All tapes take the same number of frames for that, so layers stay together.
 - **`buffered`** is 100 ms. At 40 and 60 ms there were gaps on a busy computer. A change is heard after 0.1 to 0.3 s.
-- Files up to `longFile` seconds are decoded once and kept. Longer ones are decoded while they play.
+- Files up to `longFile` seconds are decoded once and kept. Longer ones are decoded while they play. `soundfile.Open` gives a stream with the rate of the device for both.
 - `play` leaves out a sound that started less than `apart` ago, or that can be heard `mostAlike` times already.
 
 `worldsound.go` is what sounds have to do with scenes. In every update, `game.hear` ends the loops whose entity or world is gone, holds those whose entity stands still, and gives each voice the volume of its group. Every world has its own group volumes, and those of the current and the global one are multiplied. A voice that is leaving keeps what it had, so that the next scene does not change how it fades. All of this goes by real time.
 
 Loops and group volumes are part of `scene.State`. `Load` cuts all sounds, and then `resumeSounds` starts the saved loops where the books say they were. The `Music` starts from its beginning.
+
+## The window and the graphics card
+
+`engine/window` and `engine/graphics` stand between the engine and raylib. raylib opens the window and talks to the graphics card with OpenGL 3.3. Its drawing functions and its loop are not used.
+
+**The loop.** `window.Run` calls `Update` 60 times a second. After a delay it catches up with several updates, but with five at most. It draws once after those, and only then. `window.Now` is the input for one update. It also has keys and clicks that were over before the update; on a Mac, `clicks_darwin.go` finds those clicks, because raylib does not tell.
+
+**Images** begin in memory. `graphics.NewImage` needs no window, so loading a scene does not either. When an image is first drawn, it goes to the graphics card: up to 512 pixels wide and high on a page of 2048 by 2048 that it shares with others, and a larger one by itself. There are at most four pages, unless one picture needs more. When they are full, the page with the fewest pixels in use is emptied.
+
+**Drawing** is written down first. `Target.Draw` adds triangles to a list, and `Submit` sends them to the graphics card together. What follows each other on the same target and from the same page becomes one call, however each part is blended, because the vertices carry the `Blending`. The window submits after each picture, and `Target.Read` before it reads. So everything but those two works without a window, and only they must be on the main thread.
+
+**What an image is made of is apart from where it goes.** A `Quad` has four corners, with a place, a part of the image, and the distances to the sides of the picture. `Target.Draw` takes a matrix for all of them. Colors are multiplied with their opacity everywhere, also in a `Tint`.
+
+raylib has a batch of its own, and changes the state of OpenGL when it empties that. `run` in `submit.go` therefore sets the blend mode first, before it binds the shader, and puts everything back at the end.
+
+**Memory on the graphics card** is given back by the garbage collector: `runtime.AddCleanup` puts what nobody has any more on a list, which the next `Submit` deletes on the main thread. `Target.Free` does it at once.
+
+### Letters
+
+`letters.Lay` turns text into images with their places, and `textVisual` draws those like any other image. For a font from a file, `go-text/typesetting` chooses and places the letters. `outline.go` fills their shapes, in up to four places between two pixels if they are small. Each image is kept, and so is the layout of each line. Both caches start over when they are full. An emoji shows only if the font has it as a shape.
+
+### Without a C compiler
+
+raylib is written in C. With `CGO_ENABLED=0`, the Go package for it has the finished library inside, unpacks it to a temporary folder when the program starts, and calls it with `libffi`. With cgo, it compiles raylib instead, which takes longer and needs header files on Linux. Both draw the same.
+
+`CGO_ENABLED=0` is set by `mise.toml`, by the tasks of a new game, by `project.Export`, and by the editor when it builds a game. The editor itself needs cgo, so its tasks and `editor/mise.toml` set 1.
+
+On Linux, `libffi.so.8` is missing in older systems, such as Debian 11. The package `engine/libffi` has it inside and loads it if the system has none. This must happen before the package that needs it starts, and there is no call to put in the right place. It works because Go starts packages in the order of their import paths, as soon as what they import is ready. A test watches over that.
 
 ## What can be seen
 
@@ -185,9 +218,9 @@ Loops and group volumes are part of `scene.State`. `Load` cuts all sounds, and t
 A `visual` that shows an image only says which `draw.Piece`s it consists of, and `draw.Image` draws them in a `Style`. `game.style` picks that from the `Filter` of the sheet, or else of the game, and from `SmallScreen`.
 
 - `Pixels` copies whole pixels, for a small screen.
-- `Crisp` and `Smooth` use `blend.kage`, which blends the four closest pixels, or 16 samples when the picture is made smaller, and never reads outside the `Picture` of a piece. For `Crisp`, it first moves the place it reads to the middle of a pixel, except within half a pixel of the display from where two meet.
+- `Crisp` and `Smooth` blend the four closest pixels, or 16 samples when the picture is made smaller, and never read outside the `Picture` of a piece. `Crisp` first moves the place it reads to the middle of a pixel, except within half a pixel of the display from where two meet.
 
-The vertices say how far it is to the sides of the picture. The shader must not ask where the image is with `imageSrc0Origin`, because Ebitengine could then not draw different images in one go. The outer edges of a picture fade out over one pixel. Sides that are `Joined`, such as those of a tile with a neighbour, do not. `OfPlain` keeps plain colors crisp, because their images have 3 by 3 pixels. The tests of the package read pixels, so the slow ones run inside Ebitengine, in a window that is never shown.
+In `graphics`, these are the `Blending`s `Copied`, `Kept` and `Mixed`. The outer edges of a picture fade out over one pixel. Sides that are `Joined`, such as those of a tile with a neighbour, do not. `OfPlain` keeps plain colors crisp, because their images have 3 by 3 pixels. The tests of the package read pixels, so the slow ones run inside of `window.Beside`.
 
 `game.entities` returns everything that is not hidden, in the order it is drawn: by layer, then the global scene before the current one, then by place in the scene. Drawing, clicking and the editor all go by this one list.
 
@@ -199,7 +232,7 @@ A `Projection` puts a grid between an entity and the positions of its children. 
 
 For scripts, `game.view` says what the camera shows, and `game.convert` goes from the positions of one entity to those of another, by way of the screen. `game.siblings` is the matrix that both the mouse and `convert` use: from positions next to an entity to the screen.
 
-`Layout` asks for as many pixels as the window has on the display, and `Draw` fits the game's screen into them. A `Text` is drawn with letters of the size they end up with, so it is sharp at any zoom.
+`Draw` gets a target with as many pixels as the window has on the display, and fits the game's screen into them. A `Text` is drawn with letters of the size they end up with, so it is sharp at any zoom.
 
 The choices of a look are independent of each other:
 
@@ -302,7 +335,7 @@ Panels and buttons are entities like any other. Nothing but the parts below know
 
 `pointer.go` takes three steps, so that another device can replace the first:
 
-1. `readMouse` says where the pointer is on the game's screen and what the button does.
+1. `readMouse` takes the mouse from `window.Now`, and says where the pointer is on the game's screen and what the button does.
 2. `target` finds who gets it. `topmost` walks from the entity on top down, and asks for the `shape`s in which each is touched. The first that contains the point takes the event, also if none of its scripts handles it, so nothing behind it hears of it. `Area` and `Button` have such shapes. To add another, return it from `touched`.
 3. `point` compares that with the last update and tells the scripts, with positions relative to the parent of the one that is told.
 
@@ -316,7 +349,7 @@ The editor's scene panel uses `At` instead: what can be seen comes first there, 
 
 ## The keyboard
 
-`readKeys` in `keyboard.go` reads the keyboard and the buttons and wheel of the mouse, and `game.typed` tells the scripts, so tests can type too. A press is a `KeyPressed` message to every script that handles it, posted without an entity; while a `Window` is open, it is posted to each entity in the window instead. It is a message because those arrive once at any speed, and in a pause. `Scrolled` takes the same way, `game.tellIn`. The names of the keys are those of Ebitengine, and `mouseButtons` has those of the mouse; `engine/script` has constants for the common ones.
+`window.Now` has the keys, and the buttons and wheel of the mouse, and `game.typed` tells the scripts, so tests can type too. A press is a `KeyPressed` message to every script that handles it, posted without an entity; while a `Window` is open, it is posted to each entity in the window instead. It is a message because those arrive once at any speed, and in a pause. `Scrolled` takes the same way, `game.tellIn`. The names of the keys are in `input.go` of `window`; `engine/script` has constants for the common ones.
 
 ## Windows and menus
 

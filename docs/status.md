@@ -38,7 +38,7 @@
 
 [Plan 034](plans/034-new-projects.md) is the second part: **New Project…** in the editor, `gomeng new`, and a chapter in the guide about a first game. It is built and waits for the owner's review. The engine is in the private repository `github.com/fredrikkvalvik/gomeng`, and new games get it from there.
 
-[Plan 035](plans/035-raylib.md) replaces Ebitengine with raylib, and [plan 036](plans/036-3d-beside-2d.md) adds 3D beside 2D. Both are signed off, and plan 035 is being built.
+[Plan 035](plans/035-raylib.md) replaces Ebitengine with raylib. It is built and waits for the owner's review, above all on Windows, where it has never run. [Plan 036](plans/036-3d-beside-2d.md) adds 3D beside 2D. It is signed off and comes next.
 
 **Next**, in the order that the owner has agreed to: after milestone 8, the owner starts a game of their own, which decides the order of the rest. Editing data inside data is not planned; see the decisions.
 
@@ -171,11 +171,15 @@ What the code said about it, at plan 019. Plan 021 has built the files and moved
 - Sound on Linux is tried only with a silent PulseAudio server in a container, and on Windows not at all.
 - Once a sound device has failed, the game stays silent until it is started again.
 - A new game gets the engine as it was last pushed. If the editor is newer than that, or the game older, the two may not understand each other, and the editor says so.
+- Scripts cannot use the keys F13 to F24, nor the key next to the left Shift on European keyboards, because raylib does not tell them apart from others.
+- On Linux, a key or a button that goes down and up within a 60th of a second can be missed.
+- Emojis in a text are not shown, unless the font has them as plain shapes.
+- A player on Linux needs OpenGL 3.3 and EGL. Every desktop has them, but a bare server does not.
 - An exported game has no icon, is not signed, and is no app on a Mac.
 - Smooth pictures do not blend across the border between two tiles.
 - Two separate sprites that touch can show a faint line between them. Use a tile map or one image.
 - Images on panels and buttons always have the `Filter` of the game.
-- A thousand smooth sprites that take turns between eight images take about 8 ms to draw, against 3 ms in pixel art. Few images, or sheets, are faster.
+- A thousand sprites that take turns between eight images of more than 512 pixels take about 15 ms to draw, against 4 ms with smaller images. Large images do not share a texture.
 - `mise run dev` does not notice changes in packages outside of the game's folder, such as `packages`. The editor does, and builds the game anew.
 - A `Theme` in the global scene has nothing to show it while that scene is open, because it then runs alone.
 - While the global scene is open in the editor, it runs alone.
