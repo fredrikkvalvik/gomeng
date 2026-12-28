@@ -25,11 +25,11 @@ func (w *editedGame) sendPicture() {
 		return
 	}
 	screen := w.screen()
-	size := fit(screen, space, w.config.PixelArt)
+	size := fit(screen, space, w.config.WholeSteps)
 	w.picture = sized(w.picture, size)
 	w.picture.Fill(color.Black)
 	w.render(w.picture, image.Rectangle{Max: size}, pan)
-	w.editor.SendPicture(editorlink.Picture{Size: size, Screen: screen, Pan: pan, Whole: w.config.PixelArt, Read: w.picture.ReadPixels})
+	w.editor.SendPicture(editorlink.Picture{Size: size, Screen: screen, Pan: pan, Whole: w.config.WholeSteps, Read: w.picture.ReadPixels})
 }
 
 // fit returns the largest size with the shape of screen that fits in space. If

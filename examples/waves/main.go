@@ -13,6 +13,7 @@ var config = engine.Config{
 	Title:   "Waves",
 	Width:   640,
 	Height:  480,
+	Filter:  engine.Smooth, // its images have soft edges
 	Scripts: scripts.Host(),
 	Scene:   "scenes/main.toml",
 	Global:  "scenes/global.toml",

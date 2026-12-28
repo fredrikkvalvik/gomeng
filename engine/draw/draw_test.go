@@ -102,8 +102,15 @@ func drawn(background color.Color, draw func(target *ebiten.Image)) *image.RGBA 
 }
 
 // Tiles that touch leave no gaps, and show nothing of their neighbours in the sheet.
-func TestSmoothTiles(t *testing.T) {
+func TestTilesTouch(t *testing.T) {
 	skipIfShort(t)
+	for _, style := range []Style{Crisp, Smooth} {
+		tilesTouch(t, style)
+	}
+}
+
+func tilesTouch(t *testing.T, style Style) {
+	t.Helper()
 	const cells = 4
 	img := sheet()
 	var pieces []Piece
@@ -117,7 +124,7 @@ func TestSmoothTiles(t *testing.T) {
 	for _, degrees := range []float64{0, 10, 45} {
 		for _, scale := range []float64{0.2, 0.43, 0.75, 1, 1.37, 2} {
 			place := at(190.3, 20.7, scale, degrees)
-			pixels := drawn(red, func(target *ebiten.Image) { Image(target, img, place, ebiten.ColorScale{}, Smooth, pieces...) })
+			pixels := drawn(red, func(target *ebiten.Image) { Image(target, img, place, ebiten.ColorScale{}, style, pieces...) })
 			back := place
 			back.Invert()
 			seen, wrong, soft := 0, 0, 0
@@ -145,13 +152,21 @@ func TestSmoothTiles(t *testing.T) {
 	}
 }
 
-func TestSmoothSprite(t *testing.T) {
+// A sprite shows even a small movement, and nothing of its neighbours.
+func TestSprite(t *testing.T) {
 	skipIfShort(t)
+	for _, style := range []Style{Crisp, Smooth} {
+		showsSprite(t, style)
+	}
+}
+
+func showsSprite(t *testing.T, style Style) {
+	t.Helper()
 	img := sheet()
 	frame := img.SubImage(middle).(*ebiten.Image)
 	// look returns where the middle of the sprite is, how large it is and what else shows.
 	look := func(place ebiten.GeoM) (x, area float64, others, soft int) {
-		pixels := drawn(color.Transparent, func(target *ebiten.Image) { Image(target, frame, place, ebiten.ColorScale{}, Smooth, Whole(frame)...) })
+		pixels := drawn(color.Transparent, func(target *ebiten.Image) { Image(target, frame, place, ebiten.ColorScale{}, style, Whole(frame)...) })
 		for i := 0; i < len(pixels.Pix); i += 4 {
 			covered := float64(pixels.Pix[i+3]) / 255
 			area += covered
@@ -201,19 +216,76 @@ func TestSmoothParts(t *testing.T) {
 	}
 }
 
-// Pixel art and plain colors keep their pixels.
-func TestKeepsPixels(t *testing.T) {
+// A small screen gets the pixels of the art as they are.
+func TestPixelsAreCopied(t *testing.T) {
 	skipIfShort(t)
 	img := sheet()
-	for _, style := range []Style{Sharp, Pixels} {
-		pixels := drawn(red, func(target *ebiten.Image) {
-			Image(target, img, at(10, 10, 2.5, 10), ebiten.ColorScale{}, style, Whole(img)...)
-		})
-		for y := range side {
+	pixels := drawn(red, func(target *ebiten.Image) {
+		Image(target, img, at(10, 10, 2.5, 10), ebiten.ColorScale{}, Pixels, Whole(img)...)
+	})
+	for y := range side {
+		for x := range side {
+			assert.Contains(t, []color.RGBA{red, green, blue}, pixels.RGBAAt(x, y))
+		}
+	}
+}
+
+// Crisp art keeps the exact color of its pixels, and blends over one pixel of the
+// target where two of them meet, wherever it is.
+func TestCrisp(t *testing.T) {
+	skipIfShort(t)
+	const count = 8
+	img := ebiten.NewImage(count, count)
+	for y := range count {
+		for x := range count {
+			img.Set(x, y, []color.Color{green, blue}[(x+y)%2])
+		}
+	}
+	for _, scale := range []float64{3, 4.69, 10} {
+		for _, moved := range []float64{0, 0.1, 0.5} {
+			left := 20 + moved
+			pixels := drawn(red, func(target *ebiten.Image) {
+				Image(target, img, at(left, 20, scale, 0), ebiten.ColorScale{}, Crisp, Whole(img)...)
+			})
+			y := 20 + int(scale/2)
 			for x := range side {
-				assert.Contains(t, []color.RGBA{red, green, blue}, pixels.RGBAAt(x, y))
+				from, to := (float64(x)-left)/scale, (float64(x)+1-left)/scale // in the art
+				if from < 0 || to > count {
+					continue
+				}
+				first, last := int(from), min(int(to), count-1)
+				if to == math.Floor(to) {
+					last = first
+				}
+				want := []color.RGBA{green, blue}[first%2]
+				if first == last {
+					assert.Equal(t, want, pixels.RGBAAt(x, y), "scale %v, moved %v, at %d", scale, moved, x)
+					continue
+				}
+				next := (to - float64(last)) / (to - from) // how much of this pixel is the next one of the art
+				if first%2 == 1 {
+					next = 1 - next
+				}
+				assert.InDelta(t, 255*next, pixels.RGBAAt(x, y).B, 3, "scale %v, moved %v, at %d", scale, moved, x)
 			}
 		}
+	}
+}
+
+// A small screen that is enlarged by a whole number keeps every pixel as it is.
+func TestCrispByWholeNumbers(t *testing.T) {
+	skipIfShort(t)
+	img := ebiten.NewImage(50, 50)
+	for y := range 50 {
+		for x := range 50 {
+			img.Set(x, y, color.RGBA{uint8(x * 5), uint8(y * 5), uint8((x * y) % 256), 255})
+		}
+	}
+	for _, scale := range []float64{1, 3, 4} {
+		place := at(7, 9, scale, 0)
+		crisp := drawn(red, func(target *ebiten.Image) { Image(target, img, place, ebiten.ColorScale{}, Crisp, Whole(img)...) })
+		copied := drawn(red, func(target *ebiten.Image) { Image(target, img, place, ebiten.ColorScale{}, Pixels, Whole(img)...) })
+		assert.Equal(t, copied.Pix, crisp.Pix, "scale %v", scale)
 	}
 }
 
@@ -223,7 +295,7 @@ func TestTint(t *testing.T) {
 	var tint ebiten.ColorScale
 	tint.Scale(1, 0.5, 1, 1)
 	tint.ScaleAlpha(0.5)
-	for _, style := range []Style{Smooth, Sharp} {
+	for _, style := range []Style{Smooth, Crisp} {
 		pixels := drawn(color.Black, func(target *ebiten.Image) { Image(target, img, at(0, 0, 1, 0), tint, style, Whole(img)...) })
 		assert.InDelta(t, 50, pixels.RGBAAt(tile+5, 5).G, 1, "style %v", style)
 	}

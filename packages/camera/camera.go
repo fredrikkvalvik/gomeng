@@ -57,10 +57,13 @@ func keep(at, half, least, most float64) float64 {
 	return min(max(at, least+half), most-half)
 }
 
-// Snap returns the closest place where things that stand still are on whole
-// pixels of the screen. Without it, they tremble against each other when the
-// camera moves slowly.
+// Snap returns the closest place where things that stand still are on whole pixels
+// of a SmallScreen. Without it, they tremble against each other when the camera moves
+// slowly. In a game without a SmallScreen, that does not happen, and at stays as it is.
 func Snap(at script.Vec2, view script.View) script.Vec2 {
+	if view.Pixel == 0 {
+		return at
+	}
 	return script.Vec2{X: snap(at.X, view.Size.X/2, view.Pixel), Y: snap(at.Y, view.Size.Y/2, view.Pixel)}
 }
 

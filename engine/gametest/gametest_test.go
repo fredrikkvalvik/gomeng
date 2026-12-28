@@ -53,5 +53,5 @@ func TestGame(t *testing.T) {
 func TestPicture(t *testing.T) {
 	t.Chdir("../testdata/world")
 	picture := gametest.Start(t, config).Picture()
-	assert.Equal(t, image.Rect(0, 0, 200, 100), picture.Bounds())
+	assert.Equal(t, image.Rect(0, 0, 1800, 900), picture.Bounds(), "the screen of 200 by 100, enlarged")
 }

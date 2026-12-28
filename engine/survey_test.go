@@ -83,6 +83,10 @@ func TestView(t *testing.T) {
 	h.g.step(0.1)
 	h.near("Center", 10, 5.625)
 	h.near("Size", 20, 11.25)
+	assert.Zero(t, field(t, h.g, h.g.Entity("surveyor"), "Pixel").Float, "nothing has to be on whole pixels")
+
+	h.g.config.SmallScreen = true
+	h.g.step(0.1)
 	assert.Equal(t, 1./16, field(t, h.g, h.g.Entity("surveyor"), "Pixel").Float)
 
 	h.g.Entity("camera").Transform.Position = api.Vec2{X: -3, Y: 4}

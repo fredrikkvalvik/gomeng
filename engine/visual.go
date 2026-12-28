@@ -29,10 +29,10 @@ func (g *game) visualOf(e *scene.Entity, c *scene.Component) visual {
 	switch data := c.Data.(type) {
 	case *scene.Sprite:
 		if img := g.imageOf(data); img != nil {
-			return spriteVisual{img, g.style()}
+			return spriteVisual{img, g.style(g.filterOf(data))}
 		}
 	case *scene.Tilemap:
-		return tilemapVisual{data, g.images[data.Image], g.style()}
+		return tilemapVisual{data, g.images[data.Image], g.style("")}
 	case *scene.Text:
 		words := g.themed(e, data)
 		if buttons := scene.ComponentsOf[scene.Button](e); len(buttons) > 0 && buttons[0].Disabled {
@@ -70,12 +70,15 @@ func from(corner api.Vec2, place ebiten.GeoM) ebiten.GeoM {
 	return moved
 }
 
-// style is how the images of the game are drawn.
-func (g *game) style() draw.Style {
-	if g.config.PixelArt {
+// style is how an image with a filter is drawn. An empty one is that of the game.
+func (g *game) style(filter api.Filter) draw.Style {
+	switch {
+	case g.config.SmallScreen:
 		return draw.Pixels
+	case cmp.Or(filter, g.config.Filter) == api.Smooth:
+		return draw.Smooth
 	}
-	return draw.Smooth
+	return draw.Crisp
 }
 
 // entities returns all entities that are not hidden, in the order they are

@@ -175,8 +175,9 @@ type Context interface {
 type View struct {
 	Center Vec2 // in the scene, wherever the camera's parent is
 	Size   Vec2 // in units
-	// Pixel is how large a pixel of the game's screen is, in units. It is for placing
-	// a camera exactly. Game logic should not depend on it.
+	// Pixel is how large a pixel of a SmallScreen is, in units, or 0 if the game has
+	// none and nothing has to be on whole pixels. It is for placing a camera exactly.
+	// Game logic should not depend on it.
 	Pixel float64
 }
 

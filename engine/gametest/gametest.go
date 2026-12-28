@@ -294,7 +294,7 @@ func (g *Game) Sounds() []script.Sound { return g.stage.Sounds() }
 // Problem says what is wrong with the scripts now, or nothing.
 func (g *Game) Problem() string { return strings.TrimSpace(g.stage.Problem()) }
 
-// Picture returns what the player sees now. The tests need a TestMain that calls
+// Picture returns what the player sees now, enlarged as in a window. The tests need a TestMain that calls
 // Main.
 func (g *Game) Picture() image.Image {
 	g.t.Helper()

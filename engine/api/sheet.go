@@ -24,10 +24,22 @@ type Sheet struct {
 	// FrameSize is the size of a frame, in pixels. If it is 0 and 0, the whole image
 	// is the only frame.
 	FrameSize  Vec2
-	Offset     Vec2 // where the first frame begins, in pixels
-	Gap        Vec2 // between two frames, in pixels
+	Offset     Vec2   // where the first frame begins, in pixels
+	Gap        Vec2   // between two frames, in pixels
+	Filter     Filter // how it is drawn larger than it is; empty for that of the game
 	Animations []Animation
 }
+
+// Filter is how an image is drawn larger than it is.
+type Filter string
+
+const (
+	Crisp  Filter = "crisp"  // keeps its pixels, for pixel art
+	Smooth Filter = "smooth" // blends them, for detailed pictures
+)
+
+// Choices are what a Filter in data can be.
+func (f Filter) Choices() []string { return []string{string(Crisp), string(Smooth)} }
 
 // Animation is a row of frames in a Sheet that belong together.
 type Animation struct {

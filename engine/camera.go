@@ -69,10 +69,14 @@ func (g *game) view() api.View {
 	g.arrange()
 	camera, screen := g.lens().camera, g.screen()
 	size := api.Vec2{X: float64(screen.X) / camera.A, Y: float64(screen.Y) / camera.D}
+	pixel := 0.
+	if g.config.SmallScreen {
+		pixel = 1 / camera.A
+	}
 	return api.View{
 		Center: api.Vec2{X: size.X/2 - camera.X/camera.A, Y: size.Y/2 - camera.Y/camera.D},
 		Size:   size,
-		Pixel:  1 / camera.A,
+		Pixel:  pixel,
 	}
 }
 

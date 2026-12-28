@@ -43,43 +43,49 @@ func (f smoothFont) letters(wanted, stretch float64) (face text.Face, own, size 
 	return &text.GoTextFace{Source: f.source, Size: own}, own, wanted
 }
 
-// pixelFont has letters in a few sizes, which are enlarged by whole numbers.
-type pixelFont []pixelLetters
+// pixelFont has letters in a few sizes, which are enlarged.
+type pixelFont struct {
+	letterings []pixelLetters
+	whole      bool // only by whole numbers, for a SmallScreen
+}
 
 type pixelLetters struct {
 	face text.Face
 	size float64
 }
 
-func newPixelFont() (pixelFont, error) {
-	var f pixelFont
+func newPixelFont(whole bool) (pixelFont, error) {
+	f := pixelFont{whole: whole}
 	for _, load := range []func() (*pixelfont.Face, error){pixelfont.Small, pixelfont.Large} {
 		face, err := load()
 		if err != nil {
-			return nil, err
+			return pixelFont{}, err
 		}
-		f = append(f, pixelLetters{text.NewGoXFace(face), float64(face.Height())})
+		f.letterings = append(f.letterings, pixelLetters{text.NewGoXFace(face), float64(face.Height())})
 	}
 	return f, nil
 }
 
 func (f pixelFont) letters(wanted, _ float64) (face text.Face, own, size float64) {
 	best := math.Inf(1)
-	for _, l := range f {
+	for _, l := range f.letterings {
 		enlarged := l.size * max(math.Round(wanted/l.size), 1)
 		if off := math.Abs(enlarged - wanted); off < best {
 			best, face, own, size = off, l.face, l.size, enlarged
 		}
 	}
+	if !f.whole {
+		size = wanted
+	}
 	return face, own, size
 }
 
-// fonts holds the fonts of a game by path, each loaded once. The engine's own
-// has an empty path.
+// fonts holds the fonts of a game by path, each loaded once. Those of the engine have
+// an empty path, or scene.PixelFont.
 type fonts struct {
-	pixelArt bool
-	loaded   map[string]typeface
-	wrapped  map[wrapping]string // texts with their lines broken
+	smallScreen bool
+	loaded      map[string]typeface
+	wrapped     map[wrapping]string // texts with their lines broken
 }
 
 // wrapping is what decides where the lines of a text break.
@@ -92,8 +98,8 @@ type wrapping struct {
 // time would fill the memory.
 const maxWrapped = 1000
 
-func newFonts(pixelArt bool) fonts {
-	return fonts{pixelArt: pixelArt, loaded: map[string]typeface{}, wrapped: map[wrapping]string{}}
+func newFonts(smallScreen bool) fonts {
+	return fonts{smallScreen: smallScreen, loaded: map[string]typeface{}, wrapped: map[wrapping]string{}}
 }
 
 // check loads what a text needs, and says what is wrong with it.
@@ -115,8 +121,8 @@ func (f fonts) load(path string) error {
 	if _, ok := f.loaded[path]; ok {
 		return nil
 	}
-	if path == "" && f.pixelArt {
-		own, err := newPixelFont()
+	if path == scene.PixelFont {
+		own, err := newPixelFont(f.smallScreen)
 		if err != nil {
 			return err
 		}
@@ -149,7 +155,13 @@ func (f fonts) visual(t *scene.Text, strength float64) visual {
 		return nil
 	}
 	ink.A = uint8(float64(ink.A) * strength)
-	return textVisual{text: f.wrap(t, font), font: font, size: t.Size, color: ink, align: align, pixelArt: f.pixelArt}
+	style := draw.Smooth
+	if f.smallScreen {
+		style = draw.Pixels
+	} else if t.Font == scene.PixelFont {
+		style = draw.Crisp
+	}
+	return textVisual{text: f.wrap(t, font), font: font, size: t.Size, color: ink, align: align, style: style}
 }
 
 // wrap breaks the lines of a text that are too wide. A word that is too wide by
@@ -189,12 +201,12 @@ func (f fonts) wrap(t *scene.Text, font typeface) string {
 
 // textVisual is one or more lines of text.
 type textVisual struct {
-	text     string
-	font     typeface
-	size     float64
-	color    color.Color
-	align    text.Align
-	pixelArt bool
+	text  string
+	font  typeface
+	size  float64
+	color color.Color
+	align text.Align
+	style draw.Style
 }
 
 func (v textVisual) area() scene.Rect {
@@ -226,9 +238,17 @@ func (v textVisual) draw(target *ebiten.Image, place ebiten.GeoM, tint ebiten.Co
 	}
 	op.GeoM.Translate(corner.X, corner.Y)
 	op.GeoM.Concat(place)
-	if v.pixelArt {
+	switch v.style {
+	case draw.Crisp:
+		for _, letter := range text.AppendGlyphs(nil, v.text, face, &op.LayoutOptions) {
+			if letter.Image != nil {
+				draw.Image(target, letter.Image, from(api.Vec2{X: letter.X, Y: letter.Y}, op.GeoM), op.ColorScale, draw.Crisp, draw.Whole(letter.Image)...)
+			}
+		}
+		return
+	case draw.Pixels:
 		draw.Snap(&op.GeoM)
-	} else {
+	default:
 		op.Filter = ebiten.FilterLinear
 	}
 	text.Draw(target, v.text, face, &op)

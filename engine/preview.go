@@ -11,6 +11,7 @@ import (
 	"github.com/hajimehoshi/ebiten/v2"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/draw"
 	"github.com/fredrikkvalvik/gomeng/engine/editorlink"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 	"github.com/fredrikkvalvik/gomeng/engine/scripting"
@@ -45,7 +46,7 @@ type previewer struct {
 	empty   int        // for how many updates there was nothing to see
 	moved   bool       // it may look different from the last picture
 
-	canvas  *ebiten.Image // the part, for PixelArt
+	canvas  *ebiten.Image // the part, for a SmallScreen
 	target  *ebiten.Image // the picture
 	pixels  []byte        // of the target
 	sent    []byte        // the pixels of the last picture; empty if the editor has none of this entry
@@ -275,15 +276,15 @@ func (p *previewer) draw(real *game) {
 		return
 	}
 	part := image.Pt(int(p.part.Max.X-p.part.Min.X), int(p.part.Max.Y-p.part.Min.Y))
-	size := fit(part, space, real.config.PixelArt)
+	size := fit(part, space, real.config.WholeSteps)
 	p.target = sized(p.target, size)
 	scale := float64(size.X) / float64(part.X)
 	corner := scene.Matrix{A: 1, D: 1, X: -p.part.Min.X, Y: -p.part.Min.Y}
 	enlarge := scene.Matrix{A: scale, D: scale}
-	if real.config.PixelArt {
+	if real.config.SmallScreen {
 		p.canvas = sized(p.canvas, part)
 		p.game.drawScene(p.canvas, corner)
-		p.target.DrawImage(p.canvas, &ebiten.DrawImageOptions{GeoM: geoM(enlarge)})
+		draw.Image(p.target, p.canvas, geoM(enlarge), ebiten.ColorScale{}, draw.Crisp, draw.Whole(p.canvas)...)
 	} else {
 		p.game.drawScene(p.target, enlarge.Mul(corner))
 	}
@@ -295,7 +296,7 @@ func (p *previewer) draw(real *game) {
 		p.moved = false
 		return
 	}
-	picture := editorlink.Picture{Size: size, Screen: part, Whole: real.config.PixelArt, Read: func(pixels []byte) { copy(pixels, p.pixels) }}
+	picture := editorlink.Picture{Size: size, Screen: part, Whole: real.config.WholeSteps, Read: func(pixels []byte) { copy(pixels, p.pixels) }}
 	if real.editor.SendEntry(editorlink.EntryPicture{Entry: p.entry, Picture: picture}) {
 		p.sent, p.sentFor, p.moved = append(p.sent[:0], p.pixels...), size, false
 	}

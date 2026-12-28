@@ -169,7 +169,7 @@ func (g *game) panelVisual(e *scene.Entity, p *scene.Panel) visual {
 	if !ok || size == (api.Vec2{}) {
 		return nil
 	}
-	return frameVisual{frame: f, size: size, style: g.style().OfPlain()}
+	return frameVisual{frame: f, size: size, style: g.style("").OfPlain()}
 }
 
 // imageFrame returns an image as a frame, in its own size if size is zero.
@@ -181,7 +181,7 @@ func (g *game) imageFrame(path string, edge int, size api.Vec2) visual {
 	if size == (api.Vec2{}) {
 		size = api.Vec2{X: float64(img.Bounds().Dx()), Y: float64(img.Bounds().Dy())}
 	}
-	return frameVisual{frame: frame{image: img, edge: edge}, size: size, style: g.style()}
+	return frameVisual{frame: frame{image: img, edge: edge}, size: size, style: g.style("")}
 }
 
 // buttonVisual returns how a button looks now, or nil if there is nothing to
@@ -236,7 +236,7 @@ func (g *game) buttonVisual(e *scene.Entity, b *scene.Button) visual {
 		return nil
 	}
 	f.faint = dim
-	return frameVisual{f, b.Size, g.style().OfPlain(), mark}
+	return frameVisual{f, b.Size, g.style("").OfPlain(), mark}
 }
 
 // theme returns the closest Theme for an entity that says what is asked for, or
@@ -260,9 +260,14 @@ func (g *game) theme(e *scene.Entity, says func(*scene.Theme) bool) *scene.Theme
 // themed returns a text with what it leaves empty filled in.
 func (g *game) themed(e *scene.Entity, words *scene.Text) *scene.Text {
 	full := *words
+	if full.Font == "" {
+		if t := g.theme(e, func(t *scene.Theme) bool { return t.Font != "" }); t != nil {
+			full.Font = t.Font
+		}
+	}
 	if full.Size == 0 {
 		full.Size = 24
-		if g.config.PixelArt {
+		if full.Font == scene.PixelFont {
 			full.Size = 10
 		}
 		if t := g.theme(e, func(t *scene.Theme) bool { return t.TextSize != 0 }); t != nil {
@@ -273,11 +278,6 @@ func (g *game) themed(e *scene.Entity, words *scene.Text) *scene.Text {
 		full.Color = "#ffffff"
 		if t := g.theme(e, func(t *scene.Theme) bool { return t.TextColor != "" }); t != nil {
 			full.Color = t.TextColor
-		}
-	}
-	if full.Font == "" {
-		if t := g.theme(e, func(t *scene.Theme) bool { return t.Font != "" }); t != nil {
-			full.Font = t.Font
 		}
 	}
 	return &full

@@ -13,6 +13,7 @@ import (
 	"github.com/hajimehoshi/ebiten/v2"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/draw"
 	"github.com/fredrikkvalvik/gomeng/engine/editorlink"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 	"github.com/fredrikkvalvik/gomeng/engine/script"
@@ -30,13 +31,28 @@ type Config struct {
 	// out. Positions are in units, except on what is Fixed. Sizes in components
 	// are in pixels, like those of images.
 	UnitPixels float64
-	// PixelArt draws the game in exactly Width by Height pixels, and enlarges
-	// that by a whole number to fill the window.
-	PixelArt bool
-	Scripts  *script.Host // from the game's scripts package
-	Scene    string       // path of the scene file to start with
-	Global   string       // path of a scene that stays when others come and go, if the game has one
+	// Filter is how images are drawn larger than they are: Crisp if it is left out.
+	// A Sheet can have another one.
+	Filter Filter
+	// SmallScreen draws the game on a screen of exactly Width by Height pixels, and
+	// then enlarges that. Everything is moved to its pixels. If it is left out, the
+	// game is drawn with all the pixels of the window.
+	SmallScreen bool
+	// WholeSteps enlarges the game only by whole numbers to fill the window, with
+	// black around it.
+	WholeSteps bool
+	Scripts    *script.Host // from the game's scripts package
+	Scene      string       // path of the scene file to start with
+	Global     string       // path of a scene that stays when others come and go, if the game has one
 }
+
+// Filter is how an image is drawn larger than it is.
+type Filter = api.Filter
+
+const (
+	Crisp  = api.Crisp  // keeps its pixels, for pixel art
+	Smooth = api.Smooth // blends them, for detailed pictures
+)
 
 // Run runs the game until its window is closed. Games must run
 // from their own directory, because paths are relative to it.
@@ -98,7 +114,7 @@ type game struct {
 	log       *slog.Logger               // nil for the usual one
 	alone     bool                       // it cannot go to other scenes or to saved games
 	previewer previewer                  // for the editor
-	canvas    *ebiten.Image              // the screen of a PixelArt game before it is enlarged; nil until it is drawn
+	canvas    *ebiten.Image              // the SmallScreen before it is enlarged; nil until it is drawn
 }
 
 // newGame returns a game without anything in it yet: call open, or let an editor
@@ -120,7 +136,7 @@ func newGame(cfg Config) (*game, error) {
 
 // newGameWith is newGame with scripts that are loaded already.
 func newGameWith(cfg Config, scripts *scripting.Manager, saves *saves) *game {
-	g := &game{config: cfg, saves: saves, scripts: scripts, images: images{}, files: newImageFiles(), fonts: newFonts(cfg.PixelArt), warned: map[string]bool{}, plain: plainFrames{}, sounds: newSounds(), speed: 1, focus: newFocus(), templates: map[string]*scene.Template{}}
+	g := &game{config: cfg, saves: saves, scripts: scripts, images: images{}, files: newImageFiles(), fonts: newFonts(cfg.SmallScreen), warned: map[string]bool{}, plain: plainFrames{}, sounds: newSounds(), speed: 1, focus: newFocus(), templates: map[string]*scene.Template{}}
 	volume := saves.loadVolume()
 	g.sounds.setVolume(volume.Sounds, volume.Music)
 	scripts.WatchData(g.useSheets)
@@ -199,7 +215,7 @@ func (g *game) render(target *ebiten.Image, part image.Rectangle, pan api.Vec2) 
 		D: float64(part.Dy()) / float64(g.config.Height), Y: float64(part.Min.Y),
 	}
 	panned := scene.Matrix{A: 1, D: 1, X: -pan.X, Y: -pan.Y}
-	if !g.config.PixelArt {
+	if !g.config.SmallScreen {
 		g.drawScene(target.SubImage(part).(*ebiten.Image), view.Mul(panned)) // so that nothing sticks out
 		return
 	}
@@ -208,29 +224,27 @@ func (g *game) render(target *ebiten.Image, part image.Rectangle, pan api.Vec2) 
 	}
 	g.canvas.Fill(color.Black)
 	g.drawScene(g.canvas, panned)
-	target.DrawImage(g.canvas, &ebiten.DrawImageOptions{GeoM: geoM(view)})
+	draw.Image(target, g.canvas, geoM(view), ebiten.ColorScale{}, draw.Crisp, draw.Whole(g.canvas)...)
 }
 
-// maxWindow is how much of the display a new window of a PixelArt game takes at
-// most, in each direction.
+// maxWindow is how much of the display a new window takes at most, in
+// each direction.
 const maxWindow = 0.75
 
-// windowSize returns how large the window begins on a display of a size.
-// PixelArt games are small, so they are enlarged.
+// windowSize returns how large the window begins on a display of a size: enlarged as
+// often as there is space for, or in the size of the game.
 func (g *game) windowSize(display image.Point) (width, height int) {
 	size := g.screen()
-	if g.config.PixelArt {
-		space := image.Pt(int(float64(display.X)*maxWindow), int(float64(display.Y)*maxWindow))
-		if larger := fit(size, space, true); larger.X > size.X {
-			size = larger
-		}
+	space := image.Pt(int(float64(display.X)*maxWindow), int(float64(display.Y)*maxWindow))
+	if larger := fit(size, space, true); larger.X > size.X {
+		size = larger
 	}
 	return size.X, size.Y
 }
 
 // shownIn returns where the game's screen is in a window of a size.
 func (g *game) shownIn(window image.Point) image.Rectangle {
-	size := fit(g.screen(), window, g.config.PixelArt)
+	size := fit(g.screen(), window, g.config.WholeSteps)
 	return image.Rectangle{Max: size}.Add(window.Sub(size).Div(2))
 }
 

@@ -55,6 +55,7 @@ func TestSnap(t *testing.T) {
 	assert.Equal(t, vec{X: 3.0625, Y: 7}, camera.Snap(vec{X: 3.07, Y: 6.98}, view))
 	odd := script.View{Size: vec{X: 321. / 16, Y: 181. / 16}, Pixel: 1. / 16}
 	at := camera.Snap(vec{X: 3.07, Y: 6.98}, odd)
+	assert.Equal(t, vec{X: 3.07}, camera.Snap(vec{X: 3.07}, script.View{Size: view.Size}), "nothing to snap to")
 	corner := (at.X - odd.Size.X/2) * 16
 	assert.InDelta(t, math.Round(corner), corner, 1e-9)
 }

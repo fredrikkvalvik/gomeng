@@ -45,7 +45,7 @@ func previewed(t *testing.T, dir string) (*game, *viewer) {
 	if _, err := os.Stat(start); err != nil {
 		start = "scenes/main.toml"
 	}
-	cfg := Config{Width: 320, Height: 180, UnitPixels: 16, PixelArt: true, Scene: start}
+	cfg := Config{Width: 320, Height: 180, UnitPixels: 16, SmallScreen: true, WholeSteps: true, Scene: start}
 	if _, err := os.Stat("scenes/global.toml"); err == nil {
 		cfg.Global = "scenes/global.toml"
 	}

@@ -232,12 +232,18 @@ func (s *Stage) SetField(id, field string, to any) error {
 // Problem says what is wrong with the scripts now, or nothing.
 func (s *Stage) Problem() string { return s.g.ScriptProblem() }
 
-// Picture draws the game's screen. It only works while Ebitengine runs, and in
+// pictureSpace is how large a Picture is at most, if the game is not larger.
+var pictureSpace = image.Pt(1920, 1080)
+
+// Picture draws the game's screen, enlarged as in a window. It only works while Ebitengine runs, and in
 // its loop.
 func (s *Stage) Picture() (*image.RGBA, error) {
 	size := s.g.screen()
 	if size.X <= 0 || size.Y <= 0 {
 		return nil, errors.New("the game has no size")
+	}
+	if larger := fit(size, pictureSpace, true); larger.X > size.X {
+		size = larger
 	}
 	target := ebiten.NewImage(size.X, size.Y)
 	defer target.Deallocate()

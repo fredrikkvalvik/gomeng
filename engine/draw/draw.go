@@ -15,12 +15,13 @@ import (
 type Style int
 
 const (
+	// Crisp keeps them, and blends only over one pixel of the target where two meet.
+	// So they look the same at every place, size and angle.
+	Crisp Style = iota
 	// Smooth blends them, for detailed pictures.
-	Smooth Style = iota
-	// Sharp keeps them, for plain colors.
-	Sharp
-	// Pixels keeps them and moves the drawing to a whole pixel of the target, for
-	// pixel art.
+	Smooth
+	// Pixels copies them and moves the drawing to a whole pixel of the target, for
+	// a target with the size of the pixels of the art.
 	Pixels
 )
 
@@ -28,7 +29,7 @@ const (
 // Its image is tiny, and blending that would blur the border.
 func (s Style) OfPlain() Style {
 	if s == Smooth {
-		return Sharp
+		return Crisp
 	}
 	return s
 }
@@ -55,15 +56,12 @@ func Whole(img *ebiten.Image) []Piece {
 // Image draws pieces of img with their origin at that of place, and their colors
 // multiplied with tint.
 func Image(target, img *ebiten.Image, place ebiten.GeoM, tint ebiten.ColorScale, style Style, pieces ...Piece) {
-	switch style {
-	case Smooth:
-		smooth(target, img, place, tint, pieces)
-	case Pixels:
+	if style == Pixels {
 		Snap(&place)
-		sharp(target, img, place, tint, pieces)
-	default:
-		sharp(target, img, place, tint, pieces)
+		copyPixels(target, img, place, tint, pieces)
+		return
 	}
+	blend(target, img, place, tint, style == Crisp, pieces)
 }
 
 // Snap moves what is drawn to a whole pixel, so that its own pixels fall on
@@ -76,7 +74,7 @@ func Snap(place *ebiten.GeoM) {
 // Round returns the closest whole pixel, always the same way for halves.
 func Round(at float64) float64 { return math.Floor(at + 0.5) }
 
-func sharp(target, img *ebiten.Image, place ebiten.GeoM, tint ebiten.ColorScale, pieces []Piece) {
+func copyPixels(target, img *ebiten.Image, place ebiten.GeoM, tint ebiten.ColorScale, pieces []Piece) {
 	parts := map[image.Rectangle]*ebiten.Image{img.Bounds(): img}
 	for _, p := range pieces {
 		if p.From.Empty() {

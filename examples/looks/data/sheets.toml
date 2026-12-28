@@ -1,0 +1,26 @@
+format = 1
+
+[[entry]]
+key = "hero"
+image = "assets/hero.png"
+frameSize = [16.0, 16.0]
+animations = [
+  { directions = 4, first = 0, frames = 1, name = "stand" },
+  { directions = 4, first = 0, frames = 4, name = "walk", rate = 8.0 },
+]
+
+[[entry]]
+key = "foes"
+image = "assets/foes.png"
+frameSize = [16.0, 16.0]
+animations = [
+  { first = 0, frames = 4, name = "slime", rate = 6.0 },
+  { first = 4, frames = 4, name = "bat", rate = 10.0 },
+  { first = 8, frames = 4, name = "goblin", rate = 6.0 },
+  { first = 12, frames = 4, name = "king", rate = 6.0 },
+]
+
+[[entry]]
+key = "things"
+image = "assets/things.png"
+frameSize = [16.0, 16.0]

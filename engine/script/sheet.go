@@ -9,6 +9,13 @@ type (
 	Animation = api.Animation
 	// SheetRef is the key of a Sheet in a component. Data has a Ref[Sheet] instead.
 	SheetRef = api.SheetRef
+	// Filter is how an image is drawn larger than it is.
+	Filter = api.Filter
+)
+
+const (
+	Crisp  = api.Crisp  // keeps its pixels, for pixel art
+	Smooth = api.Smooth // blends them, for detailed pictures
 )
 
 func init() {

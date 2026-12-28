@@ -222,7 +222,7 @@ func TestTheme(t *testing.T) {
 
 func TestWrap(t *testing.T) {
 	f := newFonts(true) // 5 pixels for a letter
-	words := &scene.Text{Text: "one two three\n\nunbreakable a", Size: 8, Color: "#ffffff", Align: scene.AlignLeft, Width: 40}
+	words := &scene.Text{Text: "one two three\n\nunbreakable a", Font: scene.PixelFont, Size: 8, Color: "#ffffff", Align: scene.AlignLeft, Width: 40}
 	require.NoError(t, f.check(words))
 	assert.Equal(t, "one two\nthree\n\nunbreakable\na", f.visual(words, 1).(textVisual).text)
 	words.Width = 0
@@ -253,7 +253,7 @@ func TestWrongComponents(t *testing.T) {
 // A screen full of UI must be cheap, also when something in it changes on every
 // update.
 func BenchmarkUI300(b *testing.B) {
-	g := &game{config: Config{Width: 320, Height: 180, PixelArt: true}, current: &world{scene: scene.New()}, images: images{}, fonts: newFonts(true), plain: plainFrames{}}
+	g := &game{config: Config{Width: 320, Height: 180, SmallScreen: true, WholeSteps: true}, current: &world{scene: scene.New()}, images: images{}, fonts: newFonts(true), plain: plainFrames{}}
 	if err := g.fonts.load(""); err != nil {
 		b.Fatal(err)
 	}

@@ -15,7 +15,6 @@ var config = engine.Config{
 	Width:      320,
 	Height:     180,
 	UnitPixels: 16, // a tile is one unit
-	PixelArt:   true,
 	Scripts:    scripts.Host(),
 	Scene:      "scenes/menu.toml",
 	Global:     "scenes/global.toml", // the Theme and the music for all scenes

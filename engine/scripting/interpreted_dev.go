@@ -41,6 +41,7 @@ func init() {
 			"Sheet":       reflect.TypeFor[api.Sheet](),
 			"Animation":   reflect.TypeFor[api.Animation](),
 			"SheetRef":    reflect.TypeFor[api.SheetRef](),
+			"Filter":      reflect.TypeFor[api.Filter](),
 			"Text":        reflect.TypeFor[api.Text](),
 			"Camera":      reflect.TypeFor[api.Camera](),
 			"Fixed":       reflect.TypeFor[api.Fixed](),

@@ -48,6 +48,15 @@ func (g *game) imageOf(s *scene.Sprite) *ebiten.Image {
 	return img.SubImage(part).(*ebiten.Image)
 }
 
+// filterOf returns the filter of the sheet of a sprite, or nothing for that of the
+// game.
+func (g *game) filterOf(s *scene.Sprite) api.Filter {
+	if sheet := g.sheets[s.Sheet]; sheet != nil {
+		return sheet.Filter
+	}
+	return ""
+}
+
 // fetchSprite loads the image of a sprite, and says what is not there of what it
 // names.
 func (g *game) fetchSprite(s *scene.Sprite) error {

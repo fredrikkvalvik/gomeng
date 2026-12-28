@@ -15,7 +15,7 @@ buttonHeld = "assets/button-held.png"
 buttonOff = "assets/button-off.png"
 buttonEdge = 3
 buttonSound = "assets/click.wav"
-font = ""
+font = "pixel"
 textSize = 8.0
 textColor = "#ffffff"
 
