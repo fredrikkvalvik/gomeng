@@ -109,6 +109,9 @@ Choices made after [the brief](brief.md). Where they differ, this file wins.
 | Renaming an entry changes its uses in data and the open scene, and is refused if another scene or a template uses it. | The editor has one scene open at a time, and undo must be able to take everything back. |
 | Lists of things with their own numbers, such as effects, become blocks: their kind decides the fields. | Owner's idea. A reference says which thing, not how much. It works like the scripts on an entity, and it is the one kind of data inside data that the editor edits. |
 | The interface of a field decides which kinds of blocks fit it. | A new kind needs no list to be added to, and its behaviour is a method next to its numbers. |
+| The game draws the preview of an entry, with the scripts and templates that it plays with. | The editor cannot know what a card looks like, and a picture made in another way would soon be wrong. |
+| A preview is a second game inside the running one, with its own copy of the scripts. | In the same scripts, its messages would reach the real game. Another process would take seconds to start. |
+| In a preview, any warning counts as a failure, except for a message that nobody handles. | A picture that is only partly right misleads. Most of the game is not there, so many messages have no one to go to. |
 | What a scene shows but is not there gives a warning; only a change that causes it is refused. | Sheets and images change without the scenes that use them. |
 | Saved games have a format number of their own. | A change to components must not cost players their records and volumes. |
 | `Play` starts with a whole first frame. Setting `Animation` keeps the frame. | A new animation always looks the same, and a hero can flash without missing a step. |

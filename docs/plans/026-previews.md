@@ -49,4 +49,9 @@ A fresh agent reviewed the draft and tried it on `swarm` too. It found what a pr
 
 ## Outcome
 
-In progress.
+Built. It waits for the owner's review. It is as planned.
+
+- A test shows all 25 entries of `defense` and the enemies of `swarm`. In a real window, I tried an edit and undo, a sheet that does not exist, a new and a broken version of the script, a new version of the game, playing, `swarm`, and the exercise of the guide.
+- Twelve new versions of the scripts in a row took no more memory than one. A preview that is running takes 6 µs per update, without drawing.
+- Not measured: what drawing it and reading the picture back costs while a large scene plays.
+- A type with a preview of which little can be seen, such as the enemies of `swarm`, still gets the whole picture. There is no way to hide it.

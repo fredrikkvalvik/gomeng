@@ -1515,6 +1515,48 @@ The effects of the cards in `examples/defense` are blocks. This adds a kind that
 
 To undo all of it, press Cmd+Z until the effect is gone, save, delete `cardheal.go`, and take the two changes out of `rules.go`.
 
+### Seeing an entry while you edit it
+
+The numbers and names of a card say little about how it looks. The editor can show a **preview**: a picture of the selected entry, above its values. Your game draws it, so you say what belongs in it. This is how `examples/defense` does that for its enemies:
+
+```go
+func init() {
+	script.RegisterPreview(func(ctx script.Context, enemy script.Ref[EnemyKind]) {
+		ctx.Send(ctx.Spawn("enemy", script.Vec2{}), BeEnemy{Kind: enemy})
+	})
+}
+```
+
+`enemy` is the selected entry. The function makes an entity from a template and sends it the message that it would get in the game. The scripts on it do the rest. `ctx` belongs to an entity at the origin of an empty scene, so a position such as `script.Vec2{}` is right for a single thing. You can make several things too.
+
+- The preview starts over whenever you change the data or save a script. Click the picture to start it over yourself.
+- Its scripts run, also while the game is paused. An enemy walks on the spot, for example.
+- The picture shows as much as is needed for what is visible when the preview starts. If a thing leaves that part, you do not see it any more. When nothing is left, the preview starts over.
+- Nothing else of your game is there: no map, no player, and no scripts of the global scene. Only its `Theme` counts. A message that nobody gets is therefore fine here, but a script that cannot go on without another entity stops.
+- If a script stops, if there is any warning or if there is nothing to see, the reason is shown instead of the picture.
+- There is no sound, `ctx.Store` forgets everything afterwards, and the preview cannot go to another scene.
+
+Something that is laid out in pixels, such as a card with a text and a picture on it, needs the component `Fixed` on its topmost entity. If it is a child of something fixed in your game, it does not need that there, but in a preview it is alone.
+
+### Try it: a wounded enemy
+
+In `examples/defense`, an enemy has a small bar for its health, which shows only when it has been hit. Let the preview show it too.
+
+1. Open the game with `mise run editor defense`, click **enemies** under **Data**, and click the row of the ogre. It walks in the picture on the right.
+2. Leave the editor open. In `examples/defense/scripts/enemies.go`, change the preview to this, and save:
+
+   ```go
+   script.RegisterPreview(func(ctx script.Context, enemy script.Ref[EnemyKind]) {
+   	id := ctx.Spawn("enemy", script.Vec2{})
+   	ctx.Send(id, BeEnemy{Kind: enemy})
+   	kind, _ := enemy.Get()
+   	ctx.Send(id, Hit{Damage: kind.Health / 2})
+   })
+   ```
+
+3. After a moment, the ogre has a bar over its head that is half full.
+4. Next to **Sheet**, choose **wolf**. The picture changes at once. Press Cmd+Z to get the ogre back.
+
 ## Saving
 
 `ctx.SaveGame("run")` saves the whole game: every entity, what the scripts remember, and everything they wait for. `ctx.LoadGame("run")` goes on from there, also after the game has been closed. The name is yours, so a game can have several.
@@ -1718,6 +1760,7 @@ If the game has [data](#data), its types are listed under the entities. The numb
 - The arrow next to a value that refers to an entry goes to that entry, and the plus makes a new one for it. After following such a link, the arrow above the table takes you back to where you were.
 - A list that refers to entries shows them as a small table in the panel. A change in there counts for the entry itself. **Also used by** says which others have it too. The buttons above it add, repeat, take off and move rows, and the last one goes to the entry. Taking an entry off a list does not delete it.
 - A list of blocks shows each block with its kind and its fields. **Add** has the kinds that fit. The buttons next to a kind move, duplicate and remove the block. A list or another block inside a block can only be changed in the file.
+- Above the values can be a picture of the entry, if the game [has a preview](#seeing-an-entry-while-you-edit-it) for this type. Click it to start it over.
 - When you rename an entry, everything that refers to it follows, after a question. Your Go code does not, so change that yourself. If a template or a scene that is not open refers to it, the editor refuses and says which.
 - If you duplicate an entry with a list of things that nothing else uses, the editor asks whether to copy those too. If the two share them, a change to one of those things counts for both.
 - An entry that something refers to cannot be deleted.

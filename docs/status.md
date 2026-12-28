@@ -20,7 +20,7 @@
 
 [Plan 025](plans/025-blocks.md) adds blocks: lists of things whose kind decides their fields, such as the effects of a card. The owner has tried it, and it works.
 
-**Now building:** [plan 026](plans/026-previews.md), previews: a picture of an entry next to its values, drawn by the game.
+[Plan 026](plans/026-previews.md) adds previews: a picture of an entry next to its values, drawn by the game. It is built and waits for the owner's review.
 
 **Next:** tile maps that use sheets. Then milestone 8, which has to pack the data files. Editing data inside data is not planned; see the decisions.
 
@@ -34,7 +34,7 @@ Milestone 6, genre features, had five parts with a plan each:
 
 **Wanted later in the scene panel:** zooming, handles for rotating and scaling, snapping to a grid, and an image picker. For tile maps: filling an area, and borders that choose their tiles.
 
-**Wanted later: data types and custom tools in the editor.** The owner's idea. Plans 021 to 025 build levels 1 and 2. Level 3 is not signed off. Most games have sets of things to design, such as cards, enemies, weapons and items. The owner wants to edit them in the editor, structured in one way, without building a tool for each game. A game goes only as far as it needs:
+**Wanted later: data types and custom tools in the editor.** The owner's idea. Plans 021 to 026 build levels 1 and 2. Level 3 is not signed off. Most games have sets of things to design, such as cards, enemies, weapons and items. The owner wants to edit them in the editor, structured in one way, without building a tool for each game. A game goes only as far as it needs:
 
 1. **Data type.** The game defines a Go struct, such as `Enemy`. The editor lists all of them and makes a form, with undo and saving. Scripts ask for one by name, such as "ogre".
 2. **Preview, optional.** The game says which template shows the data. It renders that off screen, with the same code as when playing, and the editor shows the picture next to the form.
@@ -49,7 +49,7 @@ Levels 1 and 2 are planned together. Level 3 waits until a game needs it, but th
 What the code said about it, at plan 019. Plan 021 has built the files and moved the tables of `defense`, and plan 022 has built the tables, the form and undo:
 
 - *The form.* The fields of the inspector (`editor/ui/inspector.go`) can be reused for numbers, text, switches, vectors and lists of words. Structs inside structs and lists of structs are read-only there. `swarm` does without them, as its weapons refer to their levels.
-- *The preview.* `protocol.Picture` does not say what it is a picture of, and a game has one current scene. `gametest` already runs a game without a window, but in a process of its own.
+- *The preview.* Plan 026 runs a second game inside the running one.
 - *Without a game,* the editor does not know the struct. It has only what is in the files.
 - *The need is real.* `defense`, `quest` and `swarm` kept about ten such tables in Go. Those of `quest` still are.
 

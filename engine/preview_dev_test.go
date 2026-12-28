@@ -118,8 +118,26 @@ func TestPreview(t *testing.T) {
 	assert.Len(t, g.current.scene.Entities(), entities, "the real game has nothing of it")
 
 	running := p.game
-	p.update(g)
+	frames := map[int]bool{}
+	for range 60 {
+		p.update(g)
+		for _, e := range p.game.current.scene.Entities() {
+			for _, sprite := range scene.ComponentsOf[scene.Sprite](e) {
+				frames[sprite.Frame] = true
+			}
+		}
+	}
+	assert.Len(t, frames, 4, "it walks")
 	assert.Same(t, running, p.game, "it goes on")
+	for _, e := range p.game.current.scene.Entities() {
+		e.Transform.Position.X += 100
+	}
+	p.update(g)
+	assert.Same(t, running, p.game, "it does not start over at once")
+	for range previewRest + 1 {
+		p.update(g)
+	}
+	assert.NotSame(t, running, p.game, "nothing was left in the picture")
 	require.NoError(t, g.EditData(data.SetField{Table: "enemies", Key: "ogre", Field: "Sheet", Value: api.Value{Kind: api.KindString, String: "wolf"}}))
 	v.entry.Version++
 	p.update(g)

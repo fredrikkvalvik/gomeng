@@ -6,6 +6,7 @@ import (
 	"image"
 	"log/slog"
 	"math"
+	"slices"
 
 	"github.com/hajimehoshi/ebiten/v2"
 
@@ -198,11 +199,12 @@ func (p *previewer) look(real *game) {
 	if p.problem != "" {
 		return
 	}
-	seen, some := p.game.visible()
+	seen := p.game.visible()
+	left := slices.ContainsFunc(seen, func(area scene.Rect) bool { return !p.framed || overlap(area, p.part) })
 	switch {
-	case some && !p.framed:
-		p.part, p.framed = p.game.around(seen), true
-	case some:
+	case left && !p.framed:
+		p.part, p.framed = p.game.around(union(seen)), true
+	case left:
 		p.empty = 0
 	case p.empty < previewRest:
 		p.empty++
@@ -213,9 +215,8 @@ func (p *previewer) look(real *game) {
 	}
 }
 
-// visible returns the area on the game's screen that has everything there is to see, in
-// pixels, or false if there is nothing.
-func (g *game) visible() (all scene.Rect, some bool) {
+// visible returns the area on the game's screen of everything there is to see, in pixels.
+func (g *game) visible() (all []scene.Rect) {
 	g.arrange()
 	lens := g.lens()
 	for _, e := range g.entities() {
@@ -226,17 +227,29 @@ func (g *game) visible() (all scene.Rect, some bool) {
 				continue
 			}
 			area := v.area()
+			var corners []scene.Rect
 			for _, corner := range []api.Vec2{area.Min, area.Max, {X: area.Min.X, Y: area.Max.Y}, {X: area.Max.X, Y: area.Min.Y}} {
 				at := look.Apply(corner)
-				if !some {
-					all, some = scene.Rect{Min: at, Max: at}, true
-				}
-				all.Min = api.Vec2{X: min(all.Min.X, at.X), Y: min(all.Min.Y, at.Y)}
-				all.Max = api.Vec2{X: max(all.Max.X, at.X), Y: max(all.Max.Y, at.Y)}
+				corners = append(corners, scene.Rect{Min: at, Max: at})
 			}
+			all = append(all, union(corners))
 		}
 	}
-	return all, some
+	return all
+}
+
+// union returns the smallest area that has all others in it. There must be one.
+func union(areas []scene.Rect) scene.Rect {
+	all := areas[0]
+	for _, a := range areas[1:] {
+		all.Min = api.Vec2{X: min(all.Min.X, a.Min.X), Y: min(all.Min.Y, a.Min.Y)}
+		all.Max = api.Vec2{X: max(all.Max.X, a.Max.X), Y: max(all.Max.Y, a.Max.Y)}
+	}
+	return all
+}
+
+func overlap(a, b scene.Rect) bool {
+	return a.Min.X < b.Max.X && b.Min.X < a.Max.X && a.Min.Y < b.Max.Y && b.Min.Y < a.Max.Y
 }
 
 // around returns the part of the screen that a preview of something shows, in whole

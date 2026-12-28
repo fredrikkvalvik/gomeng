@@ -98,6 +98,18 @@ Tables of things such as cards, whose types are in the scripts and whose entries
 - Compiled scripts are the same package variables for every game in a process, as in tests. A game therefore loads its data when it starts and in `game.Load`.
 - `script.Data` returns a copy. Only for types with lists does it cost more than an assignment, see `value.Separate`. A lookup takes 44 ns compiled and 0.5 µs interpreted.
 
+### Previews
+
+`script.RegisterPreview` has a function that makes what there is to see of an entry. `api.DataType.Preview` tells the editor which types have one.
+
+- `previewer` in `engine/preview.go` runs a second, small `game` inside the real one, from `game.Update`, also while that is paused. It does nothing until the editor asks for an entry with `ShowEntry`, and nothing once the entry is no longer shown.
+- It has its own `Manager`, made by `Manager.Copy`, so that messages, scripts and timers of the two cannot meet. Interpreting the scripts takes about 0.6 s and 90 MB, so it happens beside the loop. The copy does not watch files: when the real game has new scripts, the previewer makes a new one. If that fails, the last one stays.
+- Each start is a new `game` with the loaded images and fonts of the last one. Its scene is one entity with the script `api.PreviewScript`, which calls the function. That script is in every `Host`, but not among its `Names`.
+- `noSaves` keeps nothing after the start, `game.alone` ignores wishes for other scenes and saved games, nothing calls `hear`, and `lookOf` takes only the `Theme`s from the global scene.
+- Each `game` and `Manager` has its own logger. That of a preview is a `problemLog`, which keeps the first warning or error, and that is what the editor shows. A copied `Manager` does not mind messages that nobody handles.
+- `game.around` decides which part of the screen to show, from what is visible after the first update that has anything. A picture is sent only if it differs from the last one.
+- `Entry.Version` goes up when the editor changes data or asks again for the same entry, and the previewer starts over.
+
 Data is not part of a `GameState`: a saved game has only the keys.
 
 `sheets` is a type of data that `engine/script` registers itself, so every game has it and none can use the name for something else.
@@ -294,7 +306,8 @@ Once scripts have changed the running scene, it no longer has the same entities 
 8. `Log` has what the game logs. `editorlink` makes its `logHandler` the default for `slog`, and sends at once, so that the last messages before a crash arrive.
 9. `Show` asks for a `Picture` of the scene that just fits in the editor's panel. See below.
 10. `Pick` asks what is at a point on the game's screen, and `Picked` answers with a `Placement`: where the entity is on that screen, where its parent is, and what it covers. That is all the editor needs to drag it.
-11. When the connection is lost, the game quits.
+11. `ShowEntry` asks for pictures of an entry of data by itself, and `EntryPicture` has one, or says why there is none. See [Previews](#previews).
+12. When the connection is lost, the game quits.
 
 `editedGame` in `window.go` runs a game that has an editor. Its window shows only while it plays, and closing it pauses the game and sends `Paused`. The window takes the focus when it shows, except in a game that replaced one that was playing: the user has just saved a file in another program. That one floats for a moment to get in front.
 
@@ -328,12 +341,15 @@ With `GOMENG_WINDOWLESS` set, a game with an editor runs its loop without a wind
 - Entities from `Others` are in the `View` with `Running` set. The window shows them dimmed and read-only; `treeNodes` groups them by scene, and those that scripts have made by name.
 - `scenes.go`: the game's scenes are the files next to the one it starts with, and its templates those in `templates/`. A template is opened and edited like a scene, except that new entities move with the one at the top. `OpenScene` lets the running game load another. A new version of the game goes on with the open scene, unless `main.go` now names another start scene and the last one was open.
 - `pictures.go` passes on the pictures and the answers to `Pick`. They do not go through `View`, which would be too slow for 60 a second.
+- `ShowEntry` is kept, like `ShowPictures`, and sent to every new game.
 - `Preview` makes an edit in the running game only. Dragging uses it, and ends with an `Edit`, so a drag is one step in the history.
 - If the game cannot load a scene, it is `behind`: it still has the last one. Then every edit makes it load the whole scene again, so that an edit can repair it.
 - `log.go`: a `Log` keeps the latest 1,000 lines and lives as long as the editor. What the game logs with `slog` comes as `protocol.Log` messages, with the script and entity. Everything else it prints, and Go's report of a crash, is read from its output. Both go to the terminal too.
 - `ui.model` turns a `View` into FluidUI properties, and the widgets follow those. User actions go straight to the session.
 - An `action` in `actions.go` is something the user can do from the menu bar, the tree's menu or with a shortcut; all three use the same list. On macOS the menu bar gets shortcuts first, elsewhere `model.shortcutPressed` does. Most actions make an edit, and those are what undo works on. While a table is open, `inTableOrScene` gives the actions for entities to its entries.
-- `scenePanel` in `scene.go` shows the pictures with a `fluidui.VideoPresenter`, which reuses one texture. FluidUI keeps every `Bitmap` in memory, so those would fill it. The panel draws the selection on top, and turns the mouse and arrow keys into `Preview` and `Edit`.
+- `pictures` in `pictures.go` shows the newest picture in a surface with a `fluidui.VideoPresenter`, which reuses one texture. FluidUI keeps every `Bitmap` in memory, so those would fill it. `scenePanel` and `previewPanel` are made of it.
+- `previewPanel` in `preview.go` is above the inspector. `follow` asks for the entry that `model.preview` names, and until its picture is there, the one of the last entry stays.
+- `scenePanel` in `scene.go` draws the selection on top, and turns the mouse and arrow keys into `Preview` and `Edit`.
 - `tiles.go` has painting. A `brush` in the model is what the user paints with, and `scenePanel.paintWith` gets the mouse while there is one. Cells are shown with `Preview` as they are painted, and the whole `stroke` is one `Edit`. The `palette` is a surface that draws the sheet itself. `showEntity` shows the rows of a map as its size, and its groups as those of the tile in the brush.
 - `entityTree` in `tree.go` handles dragging in the list. `place` turns the row under the pointer into the new parent and the sibling to come before.
 - `afterSaving` does something that would lose unsaved edits, such as opening another scene or project, after asking about them. `mayLeave` does the same for closing the window.
