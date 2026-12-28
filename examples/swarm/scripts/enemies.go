@@ -20,7 +20,7 @@ type EnemyKind struct {
 	Health   float64
 	Speed    float64 // units per second
 	Damage   float64 // when it touches the hero
-	Radius   float64 // units
+	Radius   float64 `gizmo:"radius"` // units
 	Weight   float64 // how little a push moves it; 1 is normal
 	Worth    int     // of the gem it leaves
 	Heart    float64 // how likely it leaves a heart, on top of what Gems says; 1 is always
@@ -28,7 +28,7 @@ type EnemyKind struct {
 	Sway     float64 // how fast it goes from side to side, in units per second
 	Dash     float64 // seconds from one dash to the next, or 0
 	Boss     bool    // beating it wins the run
-	Range    float64 // how close it comes, for those that shoot
+	Range    float64 `gizmo:"radius"` // how close it comes, for those that shoot
 	Darts    int     // how many it shoots at once, or 0
 	Spread   float64 // degrees between two darts
 	Pause    float64 // seconds between two shots

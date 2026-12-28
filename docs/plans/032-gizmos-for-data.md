@@ -30,3 +30,14 @@ Off-centre boxes, cones and paths, zooming by hand, and seeing the range of an e
 
 ## Agreed at the same time, as a separate commit
 In the editor, `main` instead of `main.toml`, and a search field above the list of entities.
+
+## Outcome
+Built as planned. The scene behaves as before, and its tests did not change.
+
+- The button lies on the preview, so FluidUI counts moving onto it as leaving. The view stays wide while the pointer is on it.
+- The button is only there if a value that is in the file has a shape. For others, there is the field.
+- Small shapes, such as the body of an enemy in `swarm`, are visible close up as well.
+- Tags on data without a preview give their warning together with those about misspelled tags.
+- Dragging, cancelling, undoing and a tag that is added while the editor is open were tried in the real editor on a copy, with `defense`. In `swarm`, the shapes were looked at. Values in blocks have only been tried in the tests, because no example has one with a shape.
+
+While the Mac was asleep, the tests that start a real game failed: Ebitengine finds no screen then, and `engine.Run` crashes. That was so before this plan.

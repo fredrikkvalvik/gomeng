@@ -165,7 +165,7 @@ Reach float64 `gizmo:"radius"`
 | `gizmo:"box"` | a `script.Vec2` | A rectangle that reaches this far to each side. Drag a side or a corner. |
 | `gizmo:"point"` | a `script.Vec2` | A place next to the entity, counted from the entity. Drag the dot. |
 
-Only settings can have one, so the name of the field must start with a capital letter. If a tag is misspelled, or does not fit its field, the log says so.
+Only settings can have one, so the name of the field must start with a capital letter. If a tag is misspelled, or does not fit its field, the log says so. The values of data can have gizmos as well, see [See and drag a value in the preview](#see-and-drag-a-value-in-the-preview).
 
 Try it with a lamp that lights up while the square is near. Create `examples/mover/scripts/lamp.go`:
 
@@ -1828,6 +1828,37 @@ In `examples/defense`, an enemy has a small bar for its health, which shows only
 3. After a moment, the ogre has a bar over its head that is half full.
 4. Next to **Sheet**, choose **wolf**. The picture changes at once. Press Cmd+Z to get the ogre back.
 
+### See and drag a value in the preview
+
+A [gizmo](#show-a-setting-in-the-scene) works for data too, in the preview. The tags are the same, and they can also be on the fields of a block. In `examples/defense`, this is how far a tower shoots:
+
+```go
+Range float64 `gizmo:"radius"` // how far it shoots, in units
+```
+
+The shape is drawn around the entity that your preview function gets as `ctx`, which is in the middle.
+
+- Click into the field, and the preview zooms out until its shape fits. The button in the corner of the preview does that for all shapes at once. The preview goes back when the pointer has left it and you have left the field.
+- Drag the shape to change the value. The game gets the new value when you let go. Escape cancels, and Cmd+Z takes it back afterwards.
+- A dashed shape is a value that is not in the file: it is what an entry starts with. Dragging it puts it in the file.
+- The preview has only the values of the entry itself. For those of an entry that it refers to, click the arrow next to that value.
+- A circle is always round here, also if your game shows it as an oval because of a `Projection`.
+
+### Try it: how far a fireball reaches
+
+A fireball hurts everything around it. How far is the value **Splash**.
+
+1. Open the game with `mise run editor defense`, click **towers** under **Data**, and click the row of the fireball.
+2. Leave the editor open. In `examples/defense/scripts/towers.go`, add the tag to the field `Splash`, and save:
+
+   ```go
+   Splash float64 `gizmo:"radius"` // units around the hit in which everything is hurt, or 0
+   ```
+
+3. After a moment, there is a circle around the fireball. Click into the field **Splash** to see all of it. The dashed circle is its **Range**, which a fireball does not use.
+4. Drag the inner circle. The number next to the pointer is the new value.
+5. Press Cmd+Z to get the old one back.
+
 ## Saving
 
 `ctx.SaveGame("run")` saves the whole game: every entity, what the scripts remember, and everything they wait for. `ctx.LoadGame("run")` goes on from there, also after the game has been closed. The name is yours, so a game can have several.
@@ -2038,7 +2069,7 @@ If the game has [data](#data), its types are listed under the entities. The numb
 - The arrow next to a value that refers to an entry goes to that entry, and the plus makes a new one for it. After following such a link, the arrow above the table takes you back to where you were.
 - A list that refers to entries shows them as a small table in the panel. A change in there counts for the entry itself. **Also used by** says which others have it too. The buttons above it add, repeat, take off and move rows, and the last one goes to the entry. Taking an entry off a list does not delete it.
 - A list of blocks shows each block with its kind and its fields. **Add** has the kinds that fit. The buttons next to a kind move, duplicate and remove the block. A list or another block inside a block can only be changed in the file.
-- Above the values can be a picture of the entry, if the game [has a preview](#seeing-an-entry-while-you-edit-it) for this type. Click it to start it over.
+- Above the values can be a picture of the entry, if the game [has a preview](#seeing-an-entry-while-you-edit-it) for this type. Click it to start it over. If it has [shapes](#see-and-drag-a-value-in-the-preview), you can drag those.
 - When you rename an entry, everything that refers to it follows, after a question. Your Go code does not, so change that yourself. If a template or a scene that is not open refers to it, the editor refuses and says which.
 - If you duplicate an entry with a list of things that nothing else uses, the editor asks whether to copy those too. If the two share them, a change to one of those things counts for both.
 - An entry that something refers to cannot be deleted.

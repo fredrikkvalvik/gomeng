@@ -26,7 +26,7 @@ type TowerKind struct {
 	Look int // the frame in the sheet things
 	Does deed
 
-	Range  float64 // how far it shoots, in units
+	Range  float64 `gizmo:"radius"` // how far it shoots, in units
 	Pause  float64 // seconds between two shots
 	Shot   int     // the frame in the sheet shots
 	Damage int

@@ -129,6 +129,8 @@ Choices made after [the brief](brief.md). Where they differ, this file wins.
 | `docs/guide.md` explains the project to outsiders; the other docs are for whoever works on it. | Owner's choice. The two readers need different things, so each has its own text. |
 | A tag on a field asks for a gizmo, and the field keeps its plain type. | Nothing changes for the script, and other engines do the same. A game cannot draw gizmos of its own yet. |
 | All gizmos show at once, without modes for moving, turning and scaling. | In the examples, 5 of 490 entities are turned or scaled, so modes would mostly be in the way. |
+| Values of data have their gizmos in the preview, around its entity. The game gets a new value when the drag ends. | The preview is where the entry is edited. Every change of data starts it over, which would make a drag flicker. |
+| The preview is close up, and zooms out for gizmos only while the user works on them. | At the size where a long range fits, the thing itself is tiny. |
 | Corners keep proportions and sides change one direction. No key changes what a drag does. | FluidUI does not say which keys are held while the mouse is down. |
 | `Panel`, `Button` and `Area` change their `Size`, and have no handles for scale. | Scaling would also stretch borders and text. |
 | `Filter` is set for the game, and a sheet can have its own. | One scene can mix pixel art with painted pictures, and the art is what decides. |
