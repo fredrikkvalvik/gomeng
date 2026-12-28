@@ -5,9 +5,9 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"math"
-	"os"
-	"path/filepath"
+	"path"
 	"slices"
 	"strings"
 	"time"
@@ -51,6 +51,7 @@ type sounds struct {
 	audible bool           // it uses the computer's sound; if not, it only keeps the books
 	device  *audio.Context // nil until something is to be heard
 
+	source fs.FS // the files of the game
 	files  map[string]soundFile
 	voices []*voice // in the order they began
 	loops  *output  // all that loop, so that they stay in time; nil until there is one
@@ -91,8 +92,8 @@ type output struct {
 	player *audio.Player
 }
 
-func newSounds() *sounds {
-	return &sounds{files: map[string]soundFile{}, soundVolume: 1, musicVolume: 1}
+func newSounds(source fs.FS) *sounds {
+	return &sounds{source: source, files: map[string]soundFile{}, soundVolume: 1, musicVolume: 1}
 }
 
 // load makes sure that a file is there and is a sound. An empty path has not
@@ -101,7 +102,7 @@ func (s *sounds) load(path string) error {
 	if _, ok := s.files[path]; ok || path == "" {
 		return nil
 	}
-	data, err := os.ReadFile(path)
+	data, err := fs.ReadFile(s.source, path)
 	if err != nil {
 		return fmt.Errorf("load sound: %w", err)
 	}
@@ -122,19 +123,19 @@ type stream interface {
 	Length() int64
 }
 
-func decode(path string, data []byte) (stream, error) {
+func decode(file string, data []byte) (stream, error) {
 	var s stream
 	var err error
-	switch strings.ToLower(filepath.Ext(path)) {
+	switch strings.ToLower(path.Ext(file)) {
 	case ".wav":
 		s, err = wav.DecodeWithSampleRate(sampleRate, bytes.NewReader(data))
 	case ".ogg":
 		s, err = vorbis.DecodeWithSampleRate(sampleRate, bytes.NewReader(data))
 	default:
-		return nil, fmt.Errorf("load sound %s: only WAV and OGG files work", path)
+		return nil, fmt.Errorf("load sound %s: only WAV and OGG files work", file)
 	}
 	if err != nil {
-		return nil, fmt.Errorf("load sound %s: %w", path, err)
+		return nil, fmt.Errorf("load sound %s: %w", file, err)
 	}
 	return s, nil
 }
@@ -220,7 +221,7 @@ func (s *sounds) crowded(file string) bool {
 func (s *sounds) begin(v *voice) error {
 	v.until = s.files[v.sound.File].seconds
 	if s.audible {
-		src, err := s.source(v.sound.File)
+		src, err := s.decoded(v.sound.File)
 		if err != nil {
 			return err
 		}
@@ -237,8 +238,8 @@ func (s *sounds) begin(v *voice) error {
 	return nil
 }
 
-// source returns the decoded file, for one voice.
-func (s *sounds) source(path string) (io.ReadSeeker, error) {
+// decoded returns the decoded file, for one voice.
+func (s *sounds) decoded(path string) (io.ReadSeeker, error) {
 	file := s.files[path]
 	if file.decoded == nil {
 		decoded, err := decode(path, file.data)

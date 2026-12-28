@@ -5,7 +5,7 @@ package data
 import (
 	"errors"
 	"fmt"
-	"os"
+	"io/fs"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -34,16 +34,16 @@ func FileOf(game, table string) string { return filepath.Join(game, Dir, table+E
 // FileOf.
 func NameOf(path string) string { return strings.TrimSuffix(filepath.Base(path), Ext) }
 
-// Load reads all files of the game in a directory, sorted by name. A game without
+// Load reads all data from the files of a game, sorted by name. A game without
 // data has none.
-func Load(game string) ([]api.DataTable, error) {
-	files, err := Files(game)
+func Load(files fs.FS) ([]api.DataTable, error) {
+	paths, err := fs.Glob(files, Dir+"/*"+Ext)
 	if err != nil {
 		return nil, err
 	}
 	var tables []api.DataTable
-	for _, path := range files {
-		file, err := os.ReadFile(path)
+	for _, path := range paths {
+		file, err := fs.ReadFile(files, path)
 		if err != nil {
 			return nil, fmt.Errorf("load data: %w", err)
 		}

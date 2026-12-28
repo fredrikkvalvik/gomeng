@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"image"
 	"math"
-	"path/filepath"
+	"path"
 	"slices"
 	"strings"
 
@@ -37,7 +37,7 @@ type Input struct {
 // NewStage loads the scripts of the game in the working directory. Call Restart
 // before anything else.
 func NewStage(cfg Config) (*Stage, error) {
-	scripts, err := scripting.NewManager(".", cfg.Scripts)
+	scripts, err := scripting.NewManager(".", gameFiles(), cfg.Scripts)
 	return &Stage{config: cfg, scripts: scripts}, err
 }
 
@@ -51,7 +51,7 @@ func (s *Stage) Restart(start, savesIn string) error {
 	}
 	cfg := s.config
 	if start != "" {
-		cfg.Scene = filepath.Join(filepath.Dir(cfg.Scene), start+".toml")
+		cfg.Scene = path.Join(path.Dir(cfg.Scene), start+".toml")
 	}
 	g := newGameWith(cfg, s.scripts, &saves{dir: savesIn, values: map[string]api.Value{}})
 	if err := g.open(); err != nil {
@@ -133,7 +133,7 @@ func (s *Stage) Spawn(template string, at api.Vec2) (api.Entity, error) {
 
 // Scene returns the name of the current scene.
 func (s *Stage) Scene() string {
-	return strings.TrimSuffix(filepath.Base(s.g.current.file), ".toml")
+	return strings.TrimSuffix(path.Base(s.g.current.file), ".toml")
 }
 
 // Entities returns everything that is there, also what is hidden: first that of

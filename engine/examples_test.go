@@ -45,9 +45,9 @@ func TestExamplesHaveWhatTheyShow(t *testing.T) {
 	require.NoError(t, err)
 	for _, scenes := range examples {
 		t.Chdir(filepath.Join(start, filepath.Dir(scenes)))
-		tables, err := data.Load(".")
+		tables, err := data.Load(os.DirFS("."))
 		require.NoError(t, err)
-		g := &game{images: images{}}
+		g := &game{source: os.DirFS("."), images: images{}}
 		g.useSheets(tables)
 		files, err := filepath.Glob("*/*.toml")
 		require.NoError(t, err)
@@ -55,7 +55,7 @@ func TestExamplesHaveWhatTheyShow(t *testing.T) {
 			if filepath.Dir(path) == data.Dir {
 				continue
 			}
-			s, _, err := scene.Load(path)
+			s, _, err := scene.Load(os.DirFS("."), path)
 			require.NoError(t, err)
 			for _, lack := range g.lacking(&world{scene: s}) {
 				assert.NoError(t, lack.problem, "%s: entity %s", filepath.Join(scenes, path), lack.entity)

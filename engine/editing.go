@@ -4,7 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"image"
-	"path/filepath"
+	"path"
 	"slices"
 
 	"github.com/hajimehoshi/ebiten/v2"
@@ -208,10 +208,9 @@ func (g *game) Save() (state scene.GameState, err error) {
 	return state, err
 }
 
+// sameFile compares two paths in the files of the game.
 func sameFile(a, b string) bool {
-	a, errA := filepath.Abs(a)
-	b, errB := filepath.Abs(b)
-	return errA == nil && errB == nil && a == b
+	return path.Clean(a) == path.Clean(b)
 }
 
 // Types describes what the scripts have that the editor makes forms for.

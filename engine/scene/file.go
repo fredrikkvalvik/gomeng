@@ -2,13 +2,14 @@ package scene
 
 import (
 	"fmt"
+	"io/fs"
 	"os"
 )
 
-// Load reads a scene file. Warnings are about content that is kept but not
+// Load reads a scene from the files of a game. Warnings are about content that is kept but not
 // used.
-func Load(path string) (s *Scene, warnings []string, err error) {
-	data, err := os.ReadFile(path)
+func Load(files fs.FS, path string) (s *Scene, warnings []string, err error) {
+	data, err := fs.ReadFile(files, path)
 	if err != nil {
 		return nil, nil, fmt.Errorf("load scene: %w", err)
 	}

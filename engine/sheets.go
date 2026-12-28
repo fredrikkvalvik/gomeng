@@ -63,7 +63,7 @@ func (g *game) fetchSprite(s *scene.Sprite) error {
 		if s.Animation != "" {
 			return fmt.Errorf("there is no animation %q without a sheet", s.Animation)
 		}
-		return g.images.loadAll(s.Image)
+		return g.images.loadAll(g.source, s.Image)
 	}
 	sheet := g.sheets[s.Sheet]
 	if sheet == nil {
@@ -75,7 +75,7 @@ func (g *game) fetchSprite(s *scene.Sprite) error {
 	if sheet.Image == "" {
 		return nil // it has not been chosen yet
 	}
-	if err := g.images.loadAll(sheet.Image); err != nil {
+	if err := g.images.loadAll(g.source, sheet.Image); err != nil {
 		return err
 	}
 	return sheet.Check(s, g.images[sheet.Image].Bounds().Size())

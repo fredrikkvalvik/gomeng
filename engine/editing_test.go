@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"os"
 	"sync"
 	"testing"
 
@@ -30,7 +31,7 @@ func newMover(t *testing.T) (*game, *scene.Entity) {
 // fromFile is what the editor sends when it opens a scene.
 func fromFile(t testing.TB, path string) scene.GameState {
 	t.Helper()
-	s, _, err := scene.Load(path)
+	s, _, err := scene.Load(os.DirFS("."), path)
 	require.NoError(t, err)
 	doc, err := s.Document()
 	require.NoError(t, err)

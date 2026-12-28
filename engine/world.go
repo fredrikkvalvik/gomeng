@@ -143,11 +143,11 @@ func (g *game) fetch(c *scene.Component) error {
 	case *scene.Tilemap:
 		return g.fetchTilemap(data)
 	case *scene.Panel:
-		return g.images.loadAll(data.Image)
+		return g.images.loadAll(g.source, data.Image)
 	case *scene.Button:
-		return g.images.loadAll(data.Image, data.Pointed, data.Held, data.Off)
+		return g.images.loadAll(g.source, data.Image, data.Pointed, data.Held, data.Off)
 	case *scene.Theme:
-		return g.images.loadAll(data.PanelImage, data.ButtonImage, data.ButtonPointed, data.ButtonHeld, data.ButtonOff)
+		return g.images.loadAll(g.source, data.PanelImage, data.ButtonImage, data.ButtonPointed, data.ButtonHeld, data.ButtonOff)
 	}
 	return nil
 }
@@ -366,7 +366,7 @@ func (g *game) spawn(parent, template string, position api.Vec2) (id string, err
 	t, ok := g.templates[template]
 	if !ok {
 		var warnings []string
-		if t, warnings, err = scene.LoadTemplate(templatePath(template)); err != nil {
+		if t, warnings, err = scene.LoadTemplate(g.source, templatePath(template)); err != nil {
 			return "", err
 		}
 		g.logUnused(warnings)
@@ -475,7 +475,7 @@ func (g *game) switchScene(name string) error {
 
 // openWorld starts the scene in a file from its beginning.
 func (g *game) openWorld(path string) (*world, error) {
-	s, warnings, err := scene.Load(path)
+	s, warnings, err := scene.Load(g.source, path)
 	if err != nil {
 		return nil, err
 	}

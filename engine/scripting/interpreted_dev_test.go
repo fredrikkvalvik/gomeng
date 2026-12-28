@@ -3,6 +3,7 @@
 package scripting_test
 
 import (
+	"os"
 	"runtime"
 	"sync"
 	"testing"
@@ -31,7 +32,7 @@ func newHost(t testing.TB) scripting.Host {
 }
 
 var sharedManager = sync.OnceValues(func() (*scripting.Manager, error) {
-	return scripting.NewManager("testdata", nil)
+	return scripting.NewManager("testdata", os.DirFS("testdata"), nil)
 })
 
 // newManager returns a manager of the test scripts. Tests share it, so they

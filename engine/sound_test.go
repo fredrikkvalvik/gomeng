@@ -39,7 +39,7 @@ func silence(t *testing.T, name string, seconds float64) string {
 }
 
 func TestSounds(t *testing.T) {
-	s := newSounds()
+	s := newSounds(anywhere{})
 	hit := silence(t, "hit.wav", 1)
 	start := func(path string) error {
 		_, err := s.play(api.Sound{File: path, Volume: 1}, &world{}, "", 1)
@@ -71,7 +71,7 @@ func TestSounds(t *testing.T) {
 }
 
 func TestMusicFades(t *testing.T) {
-	s := newSounds()
+	s := newSounds(anywhere{})
 	calm := &scene.Music{File: silence(t, "calm.wav", 1), Volume: 1}
 	wild := &scene.Music{File: silence(t, "wild.wav", 1), Volume: 1}
 	plays := func(dt float64, music *scene.Music) map[string]float64 {

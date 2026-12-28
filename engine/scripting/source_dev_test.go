@@ -81,7 +81,7 @@ func TestReloadOnSave(t *testing.T) {
 	out, err := tidy.CombinedOutput()
 	require.NoError(t, err, "go mod tidy: %s", out)
 
-	m, err := scripting.NewManager(dir, nil)
+	m, err := scripting.NewManager(dir, os.DirFS(dir), nil)
 	require.NoError(t, err)
 	var watched []api.DataTable
 	m.WatchData(func(tables []api.DataTable) { watched = tables })

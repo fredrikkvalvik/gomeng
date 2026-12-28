@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"log/slog"
 	"slices"
 	"strings"
@@ -23,7 +24,7 @@ type Manager struct {
 	lastID        int
 	reloadProblem string // why the newest scripts are not in use
 
-	dir         string
+	files       fs.FS           // of the game, for its data
 	types       *api.Types      // of host
 	data        []api.DataTable // also what the scripts cannot use
 	hasData     bool            // there is none before FollowData or SetData
@@ -44,7 +45,7 @@ func (m *Manager) Copy(log *slog.Logger) (*Manager, error) {
 	if err != nil {
 		return nil, fmt.Errorf("load scripts: %w", err)
 	}
-	c := &Manager{source: fixedSource{}, dir: m.dir, log: log, partial: true, types: m.types}
+	c := &Manager{source: fixedSource{}, files: m.files, log: log, partial: true, types: m.types}
 	if err := c.feed(host); err != nil {
 		return nil, err
 	}
@@ -95,16 +96,16 @@ func (fixedSource) poll() (Host, error) { return nil, nil }
 
 func (fixedSource) dataChanged() bool { return false }
 
-// NewManager loads the scripts of the game in dir. Give them their data before any
+// NewManager loads the scripts of the game in dir, whose data is in files. Give them their data before any
 // of them starts, with FollowData or SetData. Release builds use
 // compiled; dev builds ignore it and interpret the scripts directory in dir.
-func NewManager(dir string, compiled Host) (*Manager, error) {
+func NewManager(dir string, files fs.FS, compiled Host) (*Manager, error) {
 	src := newSource(dir, compiled)
 	host, err := src.load()
 	if err != nil {
 		return nil, fmt.Errorf("load scripts: %w", err)
 	}
-	m := &Manager{source: src, dir: dir}
+	m := &Manager{source: src, files: files}
 	if err := m.feed(host); err != nil {
 		return nil, err
 	}
@@ -159,7 +160,7 @@ func (m *Manager) Types() *api.Types { return m.types }
 // FollowData gives the scripts the data in the game's files, now and whenever
 // they change.
 func (m *Manager) FollowData() error {
-	fresh, err := data.Load(m.dir)
+	fresh, err := data.Load(m.files)
 	if err != nil {
 		return err
 	}

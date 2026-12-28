@@ -26,7 +26,7 @@ func (g *game) fetchTilemap(m *scene.Tilemap) error {
 	if sheet.Image == "" {
 		return nil // neither has this
 	}
-	if err := g.images.load(sheet.Image); err != nil {
+	if err := g.images.load(g.source, sheet.Image); err != nil {
 		return err
 	}
 	size := g.images[sheet.Image].Bounds().Size()

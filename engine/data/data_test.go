@@ -61,7 +61,7 @@ func TestRefuses(t *testing.T) {
 
 func TestLoad(t *testing.T) {
 	game := t.TempDir()
-	tables, err := Load(game)
+	tables, err := Load(os.DirFS(game))
 	require.NoError(t, err)
 	assert.Empty(t, tables, "a game does not need data")
 
@@ -71,12 +71,12 @@ func TestLoad(t *testing.T) {
 	}
 	write("monsters.toml", monsters)
 	write("empty.toml", "format = 1\n")
-	tables, err = Load(game)
+	tables, err = Load(os.DirFS(game))
 	require.NoError(t, err)
 	require.Len(t, tables, 2)
 	assert.Equal(t, api.DataTable{Name: "empty"}, tables[0])
 	assert.Equal(t, "monsters", tables[1].Name)
 	write("empty.toml", strings.Repeat("[", 3))
-	_, err = Load(game)
+	_, err = Load(os.DirFS(game))
 	assert.ErrorContains(t, err, "empty.toml")
 }

@@ -3,6 +3,7 @@ package scene
 import (
 	"errors"
 	"fmt"
+	"io/fs"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 )
@@ -17,10 +18,10 @@ type Template struct {
 	root     int // the index of the one without a parent
 }
 
-// LoadTemplate reads a template from a scene file. Warnings are about content
+// LoadTemplate reads a template from the files of a game. Warnings are about content
 // that is not used.
-func LoadTemplate(path string) (t *Template, warnings []string, err error) {
-	s, warnings, err := Load(path)
+func LoadTemplate(files fs.FS, path string) (t *Template, warnings []string, err error) {
+	s, warnings, err := Load(files, path)
 	if err != nil {
 		return nil, nil, err
 	}

@@ -3,6 +3,7 @@
 package scripting_test
 
 import (
+	"os"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -15,7 +16,7 @@ func newHost(testing.TB) scripting.Host { return scripts.Host() }
 
 func newManager(t testing.TB) *scripting.Manager {
 	t.Helper()
-	m, err := scripting.NewManager("testdata", scripts.Host())
+	m, err := scripting.NewManager("testdata", os.DirFS("testdata"), scripts.Host())
 	require.NoError(t, err)
 	return m
 }

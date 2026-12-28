@@ -7,8 +7,9 @@ import (
 	"fmt"
 	"image"
 	"image/color"
+	"io/fs"
 	"log/slog"
-	"path/filepath"
+	"path"
 
 	"github.com/hajimehoshi/ebiten/v2"
 
@@ -54,8 +55,8 @@ const (
 	Smooth = api.Smooth // blends them, for detailed pictures
 )
 
-// Run runs the game until its window is closed. Games must run
-// from their own directory, because paths are relative to it.
+// Run runs the game until its window is closed. Unless its files are packed, a game
+// must run from its own directory, because paths are relative to it.
 func Run(cfg Config) error {
 	g, err := newGame(cfg)
 	if err != nil {
@@ -87,6 +88,7 @@ func Run(cfg Config) error {
 // game connects the engine to Ebitengine's loop.
 type game struct {
 	config    Config
+	source    fs.FS // its files; paths in there have a /, on every system
 	scripts   *scripting.Manager
 	images    images
 	files     imageFiles
@@ -125,7 +127,7 @@ func newGame(cfg Config) (*game, error) {
 	if cfg.UnitPixels < 0 {
 		return nil, fmt.Errorf("UnitPixels cannot be negative, but is %v", cfg.UnitPixels)
 	}
-	scripts, err := scripting.NewManager(".", cfg.Scripts)
+	scripts, err := scripting.NewManager(".", gameFiles(), cfg.Scripts)
 	if err != nil {
 		return nil, err
 	}
@@ -138,7 +140,8 @@ func newGame(cfg Config) (*game, error) {
 
 // newGameWith is newGame with scripts that are loaded already.
 func newGameWith(cfg Config, scripts *scripting.Manager, saves *saves) *game {
-	g := &game{config: cfg, saves: saves, scripts: scripts, images: images{}, files: newImageFiles(), fonts: newFonts(cfg.SmallScreen), warned: map[string]bool{}, plain: plainFrames{}, sounds: newSounds(), speed: 1, focus: newFocus(), templates: map[string]*scene.Template{}}
+	source := gameFiles()
+	g := &game{config: cfg, source: source, saves: saves, scripts: scripts, images: images{}, files: newImageFiles(), fonts: newFonts(source, cfg.SmallScreen), warned: map[string]bool{}, plain: plainFrames{}, sounds: newSounds(source), speed: 1, focus: newFocus(), templates: map[string]*scene.Template{}}
 	volume := saves.loadVolume()
 	g.sounds.setVolume(volume.Sounds, volume.Music)
 	scripts.WatchData(g.useSheets)
@@ -161,10 +164,10 @@ func (g *game) open() (err error) {
 
 // pathOf returns the file of a scene, by its name.
 func (g *game) pathOf(name string) string {
-	return filepath.Join(filepath.Dir(g.config.Scene), name+".toml")
+	return path.Join(path.Dir(g.config.Scene), name+".toml")
 }
 
-func templatePath(name string) string { return filepath.Join(scene.TemplateDir, name+".toml") }
+func templatePath(name string) string { return path.Join(scene.TemplateDir, name+".toml") }
 
 func (g *game) logUnused(warnings []string) {
 	for _, w := range warnings {

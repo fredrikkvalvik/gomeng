@@ -52,7 +52,7 @@ func TestFileRoundTrip(t *testing.T) {
 	first, err := os.ReadFile(path)
 	require.NoError(t, err)
 
-	loaded, warnings, err := Load(path)
+	loaded, warnings, err := Load(os.DirFS(filepath.Dir(path)), filepath.Base(path))
 	require.NoError(t, err, "%s", first)
 	assert.Empty(t, warnings)
 	assert.Equal(t, s, loaded, "%s", first)
@@ -104,7 +104,7 @@ tint = "red"
 `
 	path := filepath.Join(t.TempDir(), "scene.toml")
 	require.NoError(t, os.WriteFile(path, []byte(text), 0o644))
-	s, warnings, err := Load(path)
+	s, warnings, err := Load(os.DirFS(filepath.Dir(path)), filepath.Base(path))
 	require.NoError(t, err)
 	assert.Len(t, warnings, 5, "author, mood, Glow, image and tint")
 	require.NoError(t, s.Save(path))
@@ -138,7 +138,7 @@ func TestBadFiles(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			path := filepath.Join(t.TempDir(), "scene.toml")
 			require.NoError(t, os.WriteFile(path, []byte(c.text), 0o644))
-			_, _, err := Load(path)
+			_, _, err := Load(os.DirFS(filepath.Dir(path)), filepath.Base(path))
 			require.ErrorContains(t, err, c.message)
 			assert.ErrorContains(t, err, "scene.toml")
 		})
@@ -148,7 +148,7 @@ func TestBadFiles(t *testing.T) {
 // The example's scene is written the way Save writes it.
 func TestExampleSceneIsUnchangedBySave(t *testing.T) {
 	const example = "../../examples/mover/scenes/main.toml"
-	s, warnings, err := Load(example)
+	s, warnings, err := Load(os.DirFS(filepath.Dir(example)), filepath.Base(example))
 	require.NoError(t, err)
 	assert.Empty(t, warnings)
 	path := filepath.Join(t.TempDir(), "scene.toml")

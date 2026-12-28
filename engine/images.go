@@ -5,9 +5,9 @@ import (
 	"fmt"
 	"image"
 	_ "image/png" // the only image format games use
+	"io/fs"
 	"iter"
 	"maps"
-	"os"
 
 	"github.com/hajimehoshi/ebiten/v2"
 )
@@ -25,28 +25,28 @@ type imageFiles interface {
 
 // loadAll loads images, also after one that is not there. Empty paths have not been
 // chosen yet.
-func (im images) loadAll(paths ...string) error {
+func (im images) loadAll(files fs.FS, paths ...string) error {
 	var problems []error
 	for _, path := range paths {
 		if path != "" {
-			problems = append(problems, im.load(path))
+			problems = append(problems, im.load(files, path))
 		}
 	}
 	return errors.Join(problems...)
 }
 
 // load makes sure the image at path is there.
-func (im images) load(path string) error {
+func (im images) load(files fs.FS, path string) error {
 	if im[path] != nil {
 		return nil
 	}
 	im[path] = nil // so that it is noticed when the file comes
-	return im.read(path)
+	return im.read(files, path)
 }
 
 // read takes the image from its file. If that fails, the old one stays.
-func (im images) read(path string) error {
-	file, err := os.Open(path)
+func (im images) read(files fs.FS, path string) error {
+	file, err := files.Open(path)
 	if err != nil {
 		return fmt.Errorf("load image: %w", err)
 	}
@@ -66,7 +66,7 @@ func (g *game) reloadImages() {
 		return
 	}
 	for _, path := range changed {
-		if err := g.images.read(path); err != nil {
+		if err := g.images.read(g.source, path); err != nil {
 			g.logger().Warn("image not reloaded, keeping the old one", "error", err)
 		}
 	}

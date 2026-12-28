@@ -5,8 +5,8 @@ import (
 	"encoding/hex"
 	"fmt"
 	"image/color"
+	"io/fs"
 	"math"
-	"os"
 	"strings"
 
 	"github.com/hajimehoshi/ebiten/v2"
@@ -83,6 +83,7 @@ func (f pixelFont) letters(wanted, _ float64) (face text.Face, own, size float64
 // fonts holds the fonts of a game by path, each loaded once. Those of the engine have
 // an empty path, or scene.PixelFont.
 type fonts struct {
+	source      fs.FS // the files of the game
 	smallScreen bool
 	loaded      map[string]typeface
 	wrapped     map[wrapping]string // texts with their lines broken
@@ -98,8 +99,8 @@ type wrapping struct {
 // time would fill the memory.
 const maxWrapped = 1000
 
-func newFonts(smallScreen bool) fonts {
-	return fonts{smallScreen: smallScreen, loaded: map[string]typeface{}, wrapped: map[wrapping]string{}}
+func newFonts(source fs.FS, smallScreen bool) fonts {
+	return fonts{source: source, smallScreen: smallScreen, loaded: map[string]typeface{}, wrapped: map[wrapping]string{}}
 }
 
 // check loads what a text needs, and says what is wrong with it.
@@ -132,7 +133,7 @@ func (f fonts) load(path string) error {
 	data := goregular.TTF
 	if path != "" {
 		var err error
-		if data, err = os.ReadFile(path); err != nil {
+		if data, err = fs.ReadFile(f.source, path); err != nil {
 			return fmt.Errorf("load font: %w", err)
 		}
 	}

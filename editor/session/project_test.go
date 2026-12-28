@@ -153,7 +153,7 @@ func TestTheRealGame(t *testing.T) {
 	view = v.view()
 	assert.Empty(t, view.Problem)
 	assert.False(t, view.Unsaved)
-	saved, warnings, err := scene.Load(filepath.Join(dir, "scenes", "main.toml"))
+	saved, warnings, err := scene.Load(os.DirFS(dir), "scenes/main.toml")
 	require.NoError(t, err)
 	assert.Empty(t, warnings)
 	require.NotNil(t, saved.Entity(added))
