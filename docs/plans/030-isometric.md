@@ -42,5 +42,5 @@ Built, and waits for the owner's review. The owner has seen the art. It is as pl
 - Without a projection, 42 of 44 pictures of the examples are byte for byte as before. The other two are of `defense`, whose hand is random.
 - In the real editor, on a copy: selecting, dragging, painting, undoing, a new parent and playing. The outline of a cell was seen while painting, but not while only pointing: the tool that moved the mouse does not show that on flat maps either.
 - The exercise of the guide was run as a test, not by hand.
-- The speed was measured in the trial, not again after it.
+- Finding the tiles to draw of two maps of 100 by 100 cells on a screen of 640 by 360 takes 0.23 ms per frame, against 0.08 ms for flat ones. The drawing itself was only measured in the trial, where both took about 0.9 ms in all.
 - Nothing was tried on Linux or Windows.
