@@ -1,0 +1,53 @@
+format = 1
+
+[[entry]]
+key = "folk"
+image = "assets/folk.png"
+frameSize = [16.0, 22.0]
+origin = "bottom"
+animations = [
+  { directions = 6, first = 0, frames = 2, name = "stand", rate = 1.5 },
+  { directions = 6, first = 2, frames = 2, name = "wave", rate = 5.0 },
+  { directions = 6, first = 4, frames = 1, name = "sit" },
+]
+
+[[entry]]
+key = "bubbles"
+image = "assets/bubbles.png"
+frameSize = [20.0, 21.0]
+origin = "bottom"
+
+[[entry]]
+key = "places"
+image = "assets/places.png"
+frameSize = [12.0, 12.0]
+
+[[entry]]
+key = "hearts"
+image = "assets/hearts.png"
+frameSize = [11.0, 10.0]
+
+[[entry]]
+key = "dots"
+image = "assets/dots.png"
+frameSize = [7.0, 7.0]
+
+[[entry]]
+key = "foam"
+image = "assets/foam.png"
+frameSize = [16.0, 16.0]
+animations = [
+  { first = 0, frames = 4, name = "spread", once = true, rate = 3.0 },
+]
+
+[[entry]]
+key = "sea"
+image = "assets/sea.png"
+frameSize = [32.0, 32.0]
+animations = [
+  { first = 12, frames = 4, name = "glint-1", rate = 2.0 },
+  { first = 16, frames = 4, name = "glint-2", rate = 2.0 },
+  { first = 20, frames = 4, name = "glint-3", rate = 2.0 },
+  { first = 24, frames = 4, name = "glint-4", rate = 2.0 },
+  { first = 28, frames = 4, name = "glint-5", rate = 2.0 },
+]

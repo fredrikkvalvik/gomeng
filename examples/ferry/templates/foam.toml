@@ -1,0 +1,33 @@
+format = 1
+
+[[entity]]
+id = "cgqd6a"
+name = "Foam"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Transform3D"
+position = [0.0, 0.0, 0.0]
+rotation = [0.0, 0.0, 0.0]
+scale = [1.0, 1.0, 1.0]
+
+[[entity.component]]
+type = "Facing"
+turn = "ground"
+
+[[entity.component]]
+type = "Shading"
+lit = true
+shadow = false
+
+[[entity.component]]
+type = "Sprite"
+image = ""
+sheet = "foam"
+animation = "spread"
+direction = 0
+frame = 0
+
+[[entity.component]]
+type = "Script"
+name = "Foam"

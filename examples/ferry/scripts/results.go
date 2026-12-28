@@ -1,0 +1,65 @@
+package scripts
+
+import (
+	"fmt"
+
+	"github.com/fredrikkvalvik/gomeng/engine/script"
+)
+
+func init() {
+	script.Register(func() script.Script { return &Results{Moment: 2} })
+}
+
+// bestTime is the name of a stored number of seconds that were left.
+const bestTime = "best-left"
+
+// Results is a window that shows how the day ended, a moment after it did.
+type Results struct {
+	Moment float64 // in seconds
+	Over   DayOver
+}
+
+func (r *Results) ScriptName() string { return "Results" }
+
+func (r *Results) Update(ctx script.Context, dt float64) {}
+
+func (r *Results) Handlers() []script.Handler {
+	return []script.Handler{script.On(r.Wait), script.On(r.Show), script.On(r.Press)}
+}
+
+func (r *Results) Wait(ctx script.Context, over DayOver) {
+	r.Over = over
+	ctx.After(r.Moment, ResultDue{})
+}
+
+func (r *Results) Show(ctx script.Context, due ResultDue) {
+	title, words, sound := "The sun has set", "It is too dark to go on.", "assets/lost.wav"
+	switch {
+	case r.Over.Won:
+		title, words, sound = "Everybody is home!", "Time left: "+clock(r.Over.Left), "assets/won.wav"
+		best := 0.0
+		if !ctx.Recall(bestTime, &best) || best < r.Over.Left {
+			best = r.Over.Left
+			ctx.Store(bestTime, best)
+		}
+		write(ctx, "Best", "Best: "+clock(best))
+	case r.Over.Sunk:
+		title, words = "The boat has sunk", "Keep away from rocks and whales."
+	}
+	write(ctx, "Title", title)
+	write(ctx, "Words", words)
+	if !r.Over.Won {
+		write(ctx, "Best", fmt.Sprintf("%d of %d people got home.", r.Over.Landed, r.Over.All))
+	}
+	ctx.Play(sound)
+	open(ctx)
+}
+
+func (r *Results) Press(ctx script.Context, pressed script.Pressed) {
+	switch pressed.Button {
+	case "Sail again":
+		ctx.Announce(SceneAsked{Name: "day"})
+	case "Main menu":
+		ctx.Announce(SceneAsked{Name: "menu"})
+	}
+}

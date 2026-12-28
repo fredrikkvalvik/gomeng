@@ -1,0 +1,85 @@
+format = 1
+
+[[entry]]
+key = "trip-1"
+from = "orchard"
+to = "harbour"
+look = 0
+comes = 0.0
+
+[[entry]]
+key = "trip-2"
+from = "mill"
+to = "chapel"
+look = 3
+comes = 0.0
+
+[[entry]]
+key = "trip-3"
+from = "harbour"
+to = "lighthouse"
+look = 1
+comes = 12.0
+
+[[entry]]
+key = "trip-4"
+from = "harbour"
+to = "mill"
+look = 0
+comes = 30.0
+
+[[entry]]
+key = "trip-5"
+from = "chapel"
+to = "orchard"
+look = 2
+comes = 45.0
+
+[[entry]]
+key = "trip-6"
+from = "lighthouse"
+to = "harbour"
+look = 5
+comes = 60.0
+
+[[entry]]
+key = "trip-7"
+from = "orchard"
+to = "lighthouse"
+look = 4
+comes = 80.0
+
+[[entry]]
+key = "trip-8"
+from = "mill"
+to = "harbour"
+look = 2
+comes = 95.0
+
+[[entry]]
+key = "trip-9"
+from = "chapel"
+to = "mill"
+look = 5
+comes = 110.0
+
+[[entry]]
+key = "trip-10"
+from = "harbour"
+to = "chapel"
+look = 3
+comes = 125.0
+
+[[entry]]
+key = "trip-11"
+from = "lighthouse"
+to = "orchard"
+look = 1
+comes = 140.0
+
+[[entry]]
+key = "trip-12"
+from = "orchard"
+to = "chapel"
+look = 4
+comes = 150.0

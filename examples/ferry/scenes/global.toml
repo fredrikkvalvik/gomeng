@@ -1,0 +1,67 @@
+format = 1
+
+[[entity]]
+id = "m98guq"
+name = "Look"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Theme"
+panelImage = "assets/panel.png"
+panelEdge = 4
+buttonImage = "assets/button.png"
+buttonPointed = "assets/button-lit.png"
+buttonHeld = "assets/button-held.png"
+buttonOff = "assets/button-off.png"
+buttonEdge = 4
+buttonSound = "assets/click.wav"
+font = "pixel"
+textSize = 8.0
+textColor = "#fbf7ea"
+
+[[entity]]
+id = "ki8uyt"
+name = "Music"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Music"
+file = "assets/music.wav"
+volume = 0.35
+
+[[entity]]
+id = "gaax7b"
+name = "Waves"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Realtime"
+
+[[entity.component]]
+type = "Script"
+name = "Ambience"
+fields = { File = "assets/sea.wav", Volume = 0.3 }
+
+[[entity]]
+id = "mnpzqt"
+name = "Curtain"
+position = [0.0, 0.0]
+layer = 100
+hidden = true
+
+[[entity.component]]
+type = "Anchor"
+side = "center"
+offset = [0.0, 0.0]
+
+[[entity.component]]
+type = "Panel"
+size = [480.0, 270.0]
+image = ""
+edge = 0
+color = "#2e2840"
+border = ""
+
+[[entity.component]]
+type = "Script"
+name = "Curtain"

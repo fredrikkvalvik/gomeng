@@ -136,7 +136,7 @@ func (c *Component) checkSpace(is3D, inSpace bool) error {
 		if inSpace {
 			return fmt.Errorf("a %s is for what is on the screen, not in the 3D world", c.Type)
 		}
-	case *Facing, *Shape, *Model, *Light, *Camera3D:
+	case *Facing, *Shape, *Model, *Light, *Shading, *Camera3D:
 		if !is3D {
 			return fmt.Errorf("a %s needs a Transform3D on the same entity", c.Type)
 		}

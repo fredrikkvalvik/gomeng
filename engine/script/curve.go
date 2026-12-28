@@ -43,6 +43,9 @@ func MixVec2(from, to Vec2, t float64) Vec2 {
 	return Vec2{X: Mix(from.X, to.X, t), Y: Mix(from.Y, to.Y, t)}
 }
 
+// MixVec3 returns the place that is a part t of the way from one to another in 3D.
+func MixVec3(from, to Vec3, t float64) Vec3 { return from.Add(to.Sub(from).Mul(t)) }
+
 // MixColor returns the color that is a part t of the way.
 func MixColor(from, to Color, t float64) Color {
 	return Color{R: Mix(from.R, to.R, t), G: Mix(from.G, to.G, t), B: Mix(from.B, to.B, t), A: Mix(from.A, to.A, t)}

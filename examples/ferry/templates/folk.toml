@@ -1,0 +1,64 @@
+format = 1
+
+[[entity]]
+id = "f2ru6d"
+name = "Folk"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Transform3D"
+position = [0.0, 0.0, 0.0]
+rotation = [0.0, 0.0, 0.0]
+scale = [1.0, 1.0, 1.0]
+
+[[entity.component]]
+type = "Facing"
+turn = "camera"
+
+[[entity.component]]
+type = "Script"
+name = "Folk"
+
+[[entity]]
+id = "3dwmmn"
+name = "Body"
+parent = "f2ru6d"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Sprite"
+image = ""
+sheet = "folk"
+animation = "stand"
+direction = 0
+frame = 0
+
+[[entity]]
+id = "xh8kzc"
+name = "Bubble"
+parent = "f2ru6d"
+position = [0.0, 0.0]
+hidden = true
+
+[[entity.component]]
+type = "Transform3D"
+position = [0.0, 1.9, 0.0]
+rotation = [0.0, 0.0, 0.0]
+scale = [1.0, 1.0, 1.0]
+
+[[entity.component]]
+type = "Facing"
+turn = "camera"
+
+[[entity.component]]
+type = "Shading"
+lit = false
+shadow = false
+
+[[entity.component]]
+type = "Sprite"
+image = ""
+sheet = "bubbles"
+animation = ""
+direction = 0
+frame = 0

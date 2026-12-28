@@ -1,0 +1,26 @@
+format = 1
+
+[[entry]]
+key = "harbour"
+radius = 5.6
+icon = 0
+
+[[entry]]
+key = "mill"
+radius = 5.0
+icon = 1
+
+[[entry]]
+key = "lighthouse"
+radius = 4.2
+icon = 2
+
+[[entry]]
+key = "orchard"
+radius = 5.6
+icon = 3
+
+[[entry]]
+key = "chapel"
+radius = 4.7
+icon = 4

@@ -1,0 +1,1993 @@
+format = 1
+
+[[entity]]
+id = "q4cvr3"
+name = "Camera"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Transform3D"
+position = [0.0, 38.6, 54.0]
+rotation = [-40.0, 0.0, 0.0]
+scale = [1.0, 1.0, 1.0]
+
+[[entity.component]]
+type = "Camera3D"
+angle = 0.0
+height = 16.875
+far = 200.0
+screen = true
+
+[[entity.component]]
+type = "Script"
+name = "Chase"
+
+[[entity]]
+id = "59gy7e"
+name = "Chart camera"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Transform3D"
+position = [0.0, 60.0, 0.0]
+rotation = [-90.0, 0.0, 0.0]
+scale = [1.0, 1.0, 1.0]
+
+[[entity.component]]
+type = "Camera3D"
+angle = 0.0
+height = 84.0
+far = 200.0
+screen = false
+
+[[entity]]
+id = "5iirkx"
+name = "Sun"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Transform3D"
+position = [0.0, 0.0, 0.0]
+rotation = [-40.0, 40.0, 0.0]
+scale = [1.0, 1.0, 1.0]
+
+[[entity.component]]
+type = "Light"
+color = "#ffe8c4"
+strength = 0.75
+shadows = true
+reach = 60.0
+
+[[entity.component]]
+type = "Script"
+name = "Sun"
+
+[[entity]]
+id = "pgy5s7"
+name = "Surroundings"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Surroundings"
+sky = "#2f8590"
+light = "#949cbe"
+fog = "#8fb8de"
+fogStart = 20.0
+fogEnd = 0.0
+
+[[entity]]
+id = "iaawna"
+name = "Sea"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Transform3D"
+position = [-64.0, 0.0, -64.0]
+rotation = [0.0, 0.0, 0.0]
+scale = [1.0, 1.0, 1.0]
+
+[[entity.component]]
+type = "Facing"
+turn = "ground"
+
+[[entity.component]]
+type = "Shading"
+lit = true
+shadow = false
+
+[[entity.component]]
+type = "Tilemap"
+sheet = "sea"
+cellSize = [32.0, 32.0]
+rows = [
+  [5, 25, 5, 1, 1, 5, 5, 13, 1, 5, 17, 9, 9, 5, 17, 9, 9, 1, 1, 5, 25, 1, 9, 9, 1, 13, 5, 9, 9, 9, 21, 5, 13, 5, 9, 1, 1, 5, 1, 9, 13, 9, 1, 9, 9, 1, 1, 5, 5, 1, 1, 1, 5, 29, 21, 1, 5, 5, 5, 5, 13, 1, 9, 5],
+  [9, 21, 5, 9, 1, 17, 13, 5, 9, 5, 13, 9, 5, 25, 5, 9, 1, 9, 9, 5, 5, 5, 1, 5, 21, 17, 13, 13, 9, 25, 25, 5, 9, 17, 9, 5, 1, 1, 9, 1, 17, 25, 5, 5, 5, 29, 5, 21, 5, 29, 17, 25, 5, 29, 5, 5, 1, 9, 25, 29, 17, 5, 9, 5],
+  [29, 5, 1, 5, 5, 1, 17, 1, 1, 5, 5, 9, 5, 5, 9, 1, 5, 9, 21, 1, 9, 21, 9, 5, 1, 1, 9, 1, 29, 5, 1, 1, 17, 1, 25, 5, 5, 9, 1, 1, 5, 1, 9, 21, 13, 9, 29, 9, 1, 9, 25, 9, 25, 5, 9, 5, 5, 5, 29, 5, 5, 1, 9, 29],
+  [13, 1, 9, 13, 9, 1, 5, 1, 5, 1, 9, 1, 1, 9, 13, 29, 9, 13, 5, 21, 13, 5, 29, 5, 1, 1, 1, 9, 21, 13, 5, 17, 1, 1, 9, 1, 9, 5, 13, 9, 25, 25, 25, 5, 25, 21, 9, 5, 1, 13, 5, 5, 9, 9, 25, 21, 21, 9, 1, 5, 17, 17, 9, 1],
+  [29, 25, 5, 1, 17, 9, 9, 29, 25, 9, 5, 13, 5, 25, 25, 5, 1, 1, 1, 1, 5, 1, 9, 1, 21, 9, 1, 21, 29, 13, 17, 1, 21, 9, 9, 29, 5, 9, 5, 1, 9, 5, 13, 17, 29, 5, 9, 1, 13, 1, 9, 13, 25, 1, 9, 13, 5, 13, 1, 1, 5, 17, 9, 29],
+  [5, 1, 21, 9, 9, 29, 9, 9, 5, 1, 5, 25, 17, 5, 5, 9, 9, 9, 29, 5, 9, 17, 9, 13, 1, 9, 21, 1, 9, 1, 1, 13, 1, 9, 5, 21, 5, 5, 9, 5, 9, 5, 5, 5, 17, 21, 5, 9, 5, 9, 13, 25, 13, 5, 5, 5, 21, 17, 1, 1, 25, 5, 17, 17],
+  [5, 5, 1, 9, 1, 5, 1, 1, 1, 25, 9, 13, 29, 25, 25, 29, 5, 1, 17, 5, 13, 29, 1, 9, 1, 5, 29, 21, 9, 17, 9, 1, 1, 5, 21, 9, 1, 13, 5, 5, 1, 5, 21, 13, 29, 5, 29, 5, 9, 9, 5, 1, 17, 1, 9, 5, 25, 13, 1, 5, 25, 17, 9, 9],
+  [21, 17, 5, 5, 1, 5, 1, 9, 21, 5, 25, 9, 5, 13, 1, 9, 1, 13, 25, 29, 5, 5, 1, 1, 5, 9, 29, 1, 1, 25, 5, 17, 5, 17, 25, 1, 1, 25, 9, 1, 1, 29, 17, 25, 13, 17, 5, 21, 9, 1, 9, 9, 1, 5, 13, 1, 1, 9, 5, 9, 17, 9, 1, 1],
+  [9, 1, 5, 17, 5, 21, 1, 5, 25, 1, 29, 17, 1, 1, 5, 29, 5, 5, 25, 1, 9, 13, 1, 1, 5, 9, 17, 25, 1, 5, 1, 9, 1, 21, 1, 1, 5, 25, 13, 9, 1, 9, 1, 5, 1, 13, 9, 13, 21, 29, 9, 5, 13, 5, 25, 5, 1, 5, 5, 17, 9, 5, 5, 5],
+  [9, 9, 17, 1, 1, 9, 1, 9, 21, 1, 1, 9, 1, 5, 5, 5, 5, 1, 13, 9, 9, 9, 29, 5, 1, 9, 9, 21, 1, 25, 9, 9, 5, 25, 21, 5, 21, 1, 9, 1, 5, 21, 13, 1, 9, 25, 17, 5, 1, 9, 1, 5, 1, 1, 5, 9, 17, 5, 9, 5, 9, 1, 5, 5],
+  [5, 25, 1, 25, 5, 5, 1, 9, 21, 13, 1, 1, 1, 1, 9, 29, 5, 13, 1, 9, 5, 9, 9, 5, 1, 5, 9, 13, 5, 5, 5, 21, 5, 9, 5, 5, 5, 21, 13, 9, 13, 9, 5, 5, 9, 21, 13, 1, 1, 9, 17, 9, 1, 5, 9, 9, 9, 9, 1, 21, 13, 9, 1, 9],
+  [1, 1, 1, 21, 25, 1, 1, 9, 5, 9, 9, 9, 25, 1, 1, 5, 5, 17, 5, 21, 1, 5, 1, 9, 5, 5, 9, 25, 5, 9, 9, 17, 1, 21, 9, 17, 1, 21, 5, 29, 5, 5, 1, 1, 1, 21, 5, 5, 9, 5, 29, 1, 1, 1, 1, 5, 25, 29, 1, 13, 13, 5, 21, 17],
+  [9, 9, 9, 1, 5, 25, 29, 1, 25, 1, 5, 9, 9, 1, 5, 9, 29, 17, 9, 25, 5, 1, 5, 5, 1, 5, 1, 17, 1, 5, 5, 9, 9, 1, 29, 25, 17, 29, 25, 1, 5, 9, 21, 9, 5, 1, 1, 13, 17, 1, 21, 5, 5, 21, 5, 9, 9, 17, 9, 9, 29, 29, 1, 29],
+  [29, 9, 17, 9, 17, 1, 9, 9, 25, 29, 5, 9, 9, 29, 9, 29, 29, 29, 9, 29, 13, 9, 1, 9, 29, 29, 9, 9, 9, 1, 25, 9, 9, 5, 9, 9, 13, 9, 1, 1, 9, 13, 17, 25, 5, 5, 5, 9, 9, 1, 21, 25, 21, 9, 9, 1, 9, 5, 17, 5, 1, 13, 9, 17],
+  [1, 1, 5, 5, 1, 17, 5, 5, 1, 9, 5, 5, 13, 1, 17, 1, 1, 13, 9, 1, 17, 5, 1, 9, 1, 1, 1, 5, 9, 9, 25, 5, 9, 5, 1, 1, 1, 5, 5, 1, 9, 1, 9, 1, 1, 1, 13, 5, 17, 1, 29, 9, 1, 9, 9, 17, 1, 1, 5, 9, 29, 9, 13, 1],
+  [5, 29, 1, 1, 5, 5, 5, 25, 17, 13, 17, 5, 1, 21, 5, 5, 21, 9, 13, 25, 1, 9, 1, 13, 9, 9, 5, 25, 9, 1, 29, 5, 1, 5, 5, 9, 1, 1, 25, 1, 1, 1, 5, 5, 13, 1, 9, 5, 1, 25, 21, 29, 21, 5, 29, 5, 1, 5, 9, 1, 17, 17, 9, 9],
+  [25, 5, 21, 9, 1, 9, 21, 9, 5, 29, 5, 9, 1, 25, 9, 9, 21, 13, 17, 1, 9, 13, 1, 5, 25, 9, 9, 9, 1, 9, 9, 25, 5, 5, 13, 29, 21, 9, 9, 9, 5, 9, 1, 9, 1, 1, 25, 1, 9, 9, 5, 5, 21, 17, 9, 5, 21, 1, 13, 1, 5, 1, 1, 1],
+  [1, 9, 13, 9, 5, 9, 9, 17, 13, 13, 1, 5, 29, 5, 5, 9, 9, 5, 9, 5, 5, 1, 9, 9, 9, 9, 5, 9, 5, 9, 17, 21, 5, 9, 25, 1, 5, 9, 9, 17, 9, 9, 5, 5, 5, 9, 9, 5, 9, 9, 21, 17, 1, 9, 25, 17, 1, 5, 1, 9, 5, 9, 9, 25],
+  [5, 13, 9, 1, 13, 17, 21, 1, 29, 25, 9, 5, 5, 5, 9, 1, 25, 1, 1, 1, 29, 9, 1, 17, 17, 1, 5, 9, 5, 9, 9, 1, 13, 5, 5, 5, 1, 25, 5, 9, 9, 9, 13, 13, 9, 1, 13, 9, 29, 1, 5, 1, 5, 5, 1, 5, 5, 1, 1, 1, 5, 1, 1, 29],
+  [21, 1, 13, 1, 5, 5, 1, 1, 5, 1, 5, 13, 1, 29, 5, 5, 13, 9, 9, 5, 13, 1, 5, 29, 5, 25, 25, 5, 5, 9, 1, 5, 21, 13, 5, 13, 1, 17, 9, 5, 9, 9, 5, 1, 1, 5, 1, 1, 1, 1, 9, 25, 5, 1, 9, 9, 1, 13, 5, 1, 9, 9, 5, 29],
+  [25, 25, 5, 1, 1, 9, 9, 21, 25, 9, 5, 9, 5, 9, 5, 1, 5, 9, 9, 5, 9, 1, 5, 1, 13, 5, 5, 1, 29, 21, 5, 5, 5, 5, 5, 9, 9, 29, 9, 9, 9, 29, 9, 9, 5, 5, 29, 1, 1, 1, 1, 21, 5, 9, 9, 21, 9, 9, 21, 13, 21, 9, 9, 1],
+  [13, 21, 29, 9, 21, 1, 29, 25, 5, 9, 9, 1, 9, 9, 5, 1, 5, 5, 5, 1, 29, 9, 29, 9, 9, 1, 5, 29, 29, 5, 13, 21, 13, 17, 5, 17, 1, 17, 9, 29, 5, 29, 13, 17, 1, 1, 21, 5, 21, 5, 9, 1, 5, 9, 17, 9, 13, 25, 9, 21, 13, 9, 5, 1],
+  [21, 1, 25, 1, 5, 9, 5, 25, 9, 17, 13, 21, 5, 29, 5, 5, 25, 1, 1, 5, 9, 21, 9, 5, 21, 5, 5, 5, 17, 9, 1, 9, 25, 21, 1, 17, 5, 29, 13, 25, 9, 5, 21, 17, 1, 5, 17, 9, 29, 5, 5, 1, 9, 9, 9, 5, 9, 9, 9, 9, 13, 9, 17, 5],
+  [9, 9, 9, 5, 5, 5, 1, 1, 9, 5, 5, 1, 1, 13, 29, 1, 5, 9, 5, 29, 1, 1, 9, 1, 29, 9, 1, 5, 17, 9, 1, 21, 17, 1, 17, 13, 25, 13, 29, 9, 9, 5, 25, 5, 1, 29, 13, 21, 5, 21, 1, 9, 5, 1, 5, 1, 5, 5, 9, 5, 17, 9, 1, 5],
+  [9, 5, 5, 1, 21, 5, 17, 1, 1, 1, 9, 9, 9, 5, 13, 1, 1, 13, 9, 5, 9, 1, 25, 1, 1, 5, 1, 29, 1, 21, 5, 21, 9, 5, 1, 5, 17, 5, 9, 5, 9, 1, 1, 1, 1, 1, 29, 1, 1, 9, 1, 1, 9, 5, 9, 9, 1, 9, 5, 9, 9, 21, 1, 21],
+  [17, 1, 5, 1, 1, 1, 17, 5, 9, 9, 1, 1, 17, 1, 1, 5, 5, 5, 5, 29, 21, 17, 9, 9, 25, 13, 1, 5, 9, 25, 5, 9, 9, 9, 9, 1, 9, 5, 13, 1, 25, 9, 25, 1, 9, 25, 17, 1, 9, 9, 5, 9, 9, 1, 5, 1, 1, 1, 5, 9, 5, 5, 17, 25],
+  [9, 9, 9, 5, 9, 9, 5, 1, 1, 5, 1, 5, 21, 21, 17, 13, 1, 1, 1, 29, 9, 1, 25, 5, 1, 1, 5, 1, 13, 5, 9, 9, 1, 5, 1, 17, 17, 1, 9, 9, 5, 29, 1, 5, 9, 1, 17, 1, 5, 9, 13, 17, 1, 1, 5, 5, 9, 9, 17, 1, 21, 5, 5, 29],
+  [9, 5, 25, 25, 1, 1, 21, 5, 9, 1, 9, 1, 9, 13, 9, 5, 9, 9, 1, 9, 9, 25, 1, 1, 13, 1, 1, 29, 25, 25, 1, 5, 5, 9, 29, 5, 9, 25, 9, 5, 5, 29, 13, 1, 1, 17, 5, 9, 9, 25, 1, 5, 25, 9, 1, 1, 1, 9, 13, 29, 9, 9, 17, 17],
+  [1, 29, 9, 29, 29, 1, 1, 25, 1, 13, 1, 5, 5, 29, 5, 5, 13, 9, 5, 21, 1, 1, 1, 1, 17, 9, 5, 5, 5, 9, 9, 9, 1, 9, 5, 1, 9, 25, 25, 13, 9, 1, 5, 1, 17, 21, 1, 5, 9, 5, 29, 1, 5, 5, 17, 1, 9, 1, 25, 9, 25, 13, 13, 1],
+  [9, 1, 25, 5, 1, 5, 1, 1, 25, 5, 25, 21, 5, 1, 5, 5, 9, 1, 1, 25, 1, 29, 1, 21, 9, 1, 9, 1, 9, 1, 5, 29, 1, 5, 1, 5, 13, 25, 29, 9, 5, 5, 5, 5, 21, 1, 9, 5, 5, 9, 5, 25, 5, 5, 5, 25, 5, 1, 5, 9, 9, 1, 5, 1],
+  [1, 13, 9, 25, 1, 1, 9, 9, 5, 29, 9, 5, 1, 25, 25, 5, 5, 1, 25, 1, 29, 1, 9, 1, 1, 13, 29, 1, 17, 1, 17, 5, 5, 21, 21, 1, 1, 5, 5, 9, 25, 9, 1, 1, 29, 9, 5, 29, 5, 29, 13, 5, 17, 5, 5, 13, 9, 25, 5, 29, 9, 9, 25, 9],
+  [5, 9, 25, 9, 1, 25, 25, 9, 13, 5, 1, 9, 13, 5, 1, 29, 9, 9, 9, 1, 9, 25, 13, 21, 17, 17, 9, 29, 5, 17, 5, 21, 1, 21, 9, 9, 29, 9, 5, 1, 9, 1, 1, 13, 21, 21, 9, 5, 9, 5, 1, 1, 5, 1, 5, 5, 13, 9, 1, 21, 13, 5, 1, 21],
+  [5, 1, 5, 25, 9, 5, 9, 9, 5, 1, 17, 5, 17, 1, 1, 1, 29, 25, 9, 25, 5, 1, 21, 1, 1, 9, 17, 1, 17, 5, 5, 9, 21, 1, 1, 29, 9, 9, 5, 1, 21, 17, 9, 1, 29, 17, 1, 9, 1, 5, 29, 1, 9, 1, 5, 1, 17, 5, 1, 9, 9, 1, 9, 25],
+  [5, 1, 13, 5, 1, 17, 25, 21, 9, 21, 9, 9, 9, 5, 13, 25, 1, 21, 29, 5, 9, 5, 5, 1, 5, 5, 29, 9, 9, 9, 1, 1, 5, 17, 9, 5, 5, 5, 17, 17, 21, 9, 1, 5, 5, 5, 25, 13, 5, 1, 13, 1, 1, 9, 9, 5, 5, 9, 5, 25, 1, 9, 1, 1],
+  [9, 1, 9, 1, 1, 5, 1, 9, 5, 9, 5, 9, 1, 5, 5, 13, 25, 25, 21, 5, 13, 29, 1, 1, 9, 25, 1, 1, 5, 9, 13, 5, 1, 5, 5, 21, 5, 5, 9, 21, 9, 9, 9, 5, 1, 9, 5, 9, 29, 5, 9, 17, 1, 5, 9, 17, 1, 5, 5, 9, 9, 13, 13, 9],
+  [9, 5, 5, 5, 5, 25, 5, 5, 5, 25, 21, 29, 21, 1, 1, 5, 21, 1, 1, 1, 5, 9, 5, 5, 21, 5, 5, 29, 1, 25, 9, 5, 9, 25, 5, 1, 1, 25, 29, 17, 1, 1, 17, 9, 5, 29, 5, 25, 21, 1, 9, 5, 17, 5, 5, 25, 5, 5, 1, 17, 9, 5, 5, 9],
+  [5, 5, 9, 1, 21, 13, 9, 1, 9, 1, 5, 5, 1, 5, 21, 1, 1, 13, 5, 9, 9, 9, 29, 9, 5, 17, 5, 5, 1, 25, 13, 17, 1, 1, 21, 17, 1, 17, 13, 5, 1, 9, 1, 1, 1, 25, 9, 25, 1, 1, 1, 17, 25, 9, 29, 5, 9, 5, 17, 5, 21, 17, 21, 9],
+  [1, 13, 25, 9, 25, 5, 1, 9, 1, 9, 21, 5, 5, 1, 1, 5, 13, 1, 9, 9, 1, 9, 13, 5, 17, 1, 17, 21, 1, 5, 5, 1, 9, 1, 5, 5, 1, 5, 1, 9, 1, 1, 5, 13, 5, 1, 17, 13, 1, 9, 5, 13, 17, 5, 1, 5, 5, 13, 1, 5, 25, 1, 5, 13],
+  [9, 25, 13, 9, 5, 5, 9, 5, 1, 1, 5, 5, 9, 5, 5, 1, 9, 1, 13, 29, 1, 17, 1, 5, 1, 5, 13, 21, 1, 9, 5, 13, 25, 1, 1, 5, 5, 29, 13, 13, 9, 1, 1, 1, 13, 1, 1, 1, 5, 25, 25, 9, 17, 9, 13, 25, 9, 9, 25, 5, 5, 29, 13, 5],
+  [9, 25, 9, 13, 5, 21, 21, 5, 29, 1, 25, 9, 1, 25, 5, 1, 1, 1, 9, 29, 9, 25, 1, 21, 29, 1, 9, 9, 25, 21, 9, 21, 5, 9, 25, 17, 1, 9, 5, 13, 25, 17, 25, 5, 5, 5, 25, 9, 9, 9, 25, 1, 1, 1, 25, 5, 9, 17, 1, 9, 5, 1, 9, 5],
+  [9, 9, 25, 1, 13, 17, 1, 1, 1, 9, 9, 17, 5, 29, 21, 9, 1, 1, 5, 5, 21, 25, 17, 9, 1, 1, 9, 1, 1, 9, 5, 9, 9, 13, 1, 9, 17, 1, 5, 9, 9, 17, 5, 5, 5, 9, 29, 1, 9, 9, 5, 1, 1, 29, 13, 5, 5, 9, 1, 5, 9, 5, 29, 13],
+  [5, 1, 1, 9, 21, 9, 9, 5, 1, 9, 1, 5, 9, 5, 1, 1, 13, 21, 5, 21, 1, 1, 1, 9, 1, 25, 25, 1, 9, 17, 5, 5, 1, 29, 1, 13, 25, 25, 5, 1, 1, 5, 5, 25, 1, 5, 5, 1, 1, 1, 1, 5, 13, 1, 5, 21, 5, 5, 9, 9, 5, 29, 5, 9],
+  [5, 5, 1, 5, 1, 21, 13, 9, 1, 9, 1, 1, 5, 25, 5, 9, 5, 9, 5, 9, 17, 5, 1, 9, 5, 5, 21, 1, 5, 1, 13, 1, 9, 1, 1, 5, 9, 1, 9, 1, 5, 21, 5, 9, 5, 1, 1, 9, 9, 5, 9, 5, 5, 21, 5, 5, 5, 5, 29, 9, 9, 9, 5, 9],
+  [1, 29, 1, 25, 13, 9, 9, 13, 1, 9, 9, 5, 5, 5, 29, 5, 5, 25, 9, 9, 5, 1, 9, 1, 9, 17, 5, 1, 9, 5, 13, 1, 9, 13, 5, 1, 9, 5, 13, 9, 25, 9, 9, 29, 5, 29, 5, 5, 5, 1, 17, 5, 9, 9, 1, 5, 29, 25, 1, 1, 5, 29, 9, 25],
+  [1, 1, 17, 1, 5, 9, 1, 13, 9, 1, 5, 5, 21, 29, 5, 9, 9, 5, 9, 5, 25, 1, 21, 9, 9, 5, 9, 5, 1, 17, 17, 1, 1, 9, 9, 1, 9, 9, 1, 1, 1, 5, 29, 1, 1, 25, 1, 25, 29, 5, 1, 5, 9, 5, 1, 5, 9, 5, 21, 13, 5, 5, 5, 5],
+  [1, 1, 9, 9, 5, 9, 1, 5, 9, 5, 9, 5, 25, 5, 21, 1, 5, 5, 9, 9, 5, 5, 29, 5, 5, 9, 21, 1, 9, 17, 9, 1, 13, 5, 1, 5, 9, 1, 9, 5, 9, 1, 9, 17, 9, 1, 29, 17, 9, 9, 1, 29, 5, 13, 13, 29, 1, 9, 1, 13, 9, 1, 1, 17],
+  [1, 17, 1, 1, 9, 9, 9, 5, 5, 5, 9, 9, 9, 5, 5, 9, 1, 25, 5, 5, 9, 9, 9, 17, 25, 21, 13, 17, 1, 9, 5, 5, 25, 1, 1, 5, 9, 29, 5, 9, 9, 5, 1, 1, 5, 1, 9, 1, 9, 5, 9, 9, 5, 9, 1, 9, 21, 17, 9, 13, 29, 9, 9, 5],
+  [25, 5, 1, 17, 5, 1, 9, 29, 13, 13, 1, 9, 5, 5, 21, 9, 9, 25, 17, 9, 9, 25, 5, 9, 21, 21, 25, 1, 5, 5, 29, 5, 21, 1, 25, 5, 9, 9, 9, 21, 9, 5, 1, 1, 1, 5, 9, 5, 9, 9, 5, 1, 5, 5, 17, 21, 1, 1, 5, 25, 25, 9, 1, 9],
+  [9, 1, 1, 29, 5, 5, 1, 5, 17, 17, 1, 5, 9, 5, 21, 5, 5, 21, 1, 13, 17, 1, 29, 9, 9, 25, 5, 25, 29, 9, 13, 25, 17, 1, 9, 1, 5, 29, 5, 1, 29, 17, 9, 13, 9, 1, 1, 29, 5, 1, 5, 25, 9, 1, 21, 9, 21, 5, 5, 1, 25, 1, 9, 29],
+  [5, 9, 17, 5, 1, 5, 1, 9, 5, 1, 9, 9, 5, 1, 1, 9, 1, 5, 1, 1, 5, 5, 5, 25, 9, 29, 1, 21, 25, 13, 1, 9, 9, 1, 9, 1, 5, 17, 9, 17, 9, 5, 5, 1, 13, 29, 1, 5, 13, 25, 21, 5, 21, 5, 1, 13, 5, 29, 9, 29, 9, 9, 1, 5],
+  [21, 1, 25, 5, 29, 29, 5, 9, 5, 5, 25, 17, 1, 1, 9, 9, 1, 1, 1, 5, 25, 1, 1, 25, 9, 1, 25, 9, 5, 25, 17, 1, 1, 25, 5, 1, 1, 5, 9, 9, 5, 25, 5, 1, 9, 17, 9, 5, 5, 29, 13, 1, 9, 25, 5, 1, 5, 1, 5, 9, 5, 5, 25, 9],
+  [9, 29, 9, 25, 1, 17, 1, 1, 1, 5, 5, 1, 5, 9, 17, 5, 13, 1, 29, 5, 13, 5, 9, 1, 9, 13, 1, 5, 21, 1, 25, 9, 21, 1, 9, 1, 29, 29, 5, 5, 21, 1, 17, 5, 9, 1, 5, 5, 1, 17, 17, 17, 1, 9, 9, 13, 13, 1, 25, 5, 9, 5, 1, 21],
+  [5, 1, 5, 5, 9, 25, 9, 5, 5, 13, 5, 1, 5, 1, 29, 1, 1, 5, 9, 29, 21, 25, 5, 5, 9, 29, 5, 5, 29, 1, 9, 9, 9, 1, 5, 29, 5, 1, 9, 1, 1, 17, 29, 25, 13, 9, 9, 9, 17, 5, 5, 25, 21, 9, 5, 1, 1, 25, 5, 5, 9, 1, 1, 5],
+  [5, 29, 1, 1, 13, 5, 25, 9, 5, 5, 5, 13, 5, 13, 1, 5, 5, 9, 29, 1, 13, 25, 9, 9, 1, 5, 5, 13, 1, 5, 9, 9, 9, 21, 5, 1, 9, 1, 1, 29, 9, 1, 5, 1, 9, 1, 5, 1, 21, 9, 5, 1, 17, 25, 25, 29, 5, 29, 1, 9, 1, 5, 17, 9],
+  [1, 21, 5, 25, 1, 1, 9, 9, 1, 25, 25, 21, 5, 1, 1, 17, 21, 25, 9, 5, 9, 21, 5, 17, 5, 25, 13, 21, 9, 1, 21, 5, 5, 1, 5, 1, 9, 5, 5, 21, 5, 13, 5, 29, 5, 9, 17, 9, 5, 5, 5, 29, 1, 17, 1, 1, 13, 25, 17, 1, 9, 29, 9, 1],
+  [1, 5, 29, 21, 13, 1, 5, 5, 9, 9, 21, 5, 5, 13, 5, 9, 1, 5, 25, 29, 29, 21, 29, 1, 1, 1, 1, 5, 17, 5, 13, 9, 9, 17, 1, 5, 9, 21, 29, 5, 5, 1, 9, 9, 1, 1, 9, 25, 9, 5, 1, 25, 5, 5, 1, 25, 29, 1, 5, 9, 5, 5, 25, 29],
+  [9, 29, 5, 5, 9, 9, 1, 5, 1, 9, 5, 1, 5, 1, 1, 13, 21, 17, 1, 17, 17, 29, 5, 9, 5, 13, 13, 9, 13, 9, 5, 5, 9, 25, 1, 5, 9, 5, 17, 1, 13, 9, 13, 21, 1, 5, 17, 1, 13, 5, 1, 29, 17, 9, 9, 13, 13, 17, 1, 1, 9, 1, 1, 1],
+  [5, 1, 5, 9, 9, 1, 1, 21, 1, 9, 1, 1, 5, 21, 9, 5, 5, 1, 5, 29, 29, 17, 1, 1, 1, 1, 9, 1, 1, 1, 5, 21, 1, 29, 5, 1, 1, 9, 5, 5, 29, 25, 5, 5, 5, 1, 5, 1, 17, 17, 13, 9, 5, 1, 13, 13, 13, 9, 17, 13, 1, 1, 9, 1],
+  [1, 17, 5, 9, 17, 17, 1, 9, 17, 29, 9, 29, 1, 5, 5, 5, 17, 9, 5, 1, 9, 5, 9, 13, 5, 13, 9, 1, 21, 1, 1, 29, 25, 9, 1, 9, 9, 9, 1, 17, 1, 29, 9, 1, 1, 9, 17, 9, 9, 29, 9, 9, 5, 5, 1, 1, 25, 25, 1, 9, 9, 25, 13, 9],
+  [1, 9, 1, 21, 9, 5, 13, 1, 21, 5, 9, 5, 25, 17, 13, 29, 1, 9, 1, 13, 1, 1, 1, 29, 21, 17, 5, 5, 1, 17, 17, 9, 1, 21, 1, 21, 13, 1, 17, 25, 5, 1, 1, 9, 9, 1, 25, 1, 1, 9, 9, 9, 9, 5, 5, 5, 21, 21, 9, 29, 17, 9, 9, 29],
+  [9, 13, 5, 1, 9, 1, 9, 9, 9, 1, 1, 5, 29, 9, 1, 1, 5, 5, 1, 1, 9, 25, 21, 9, 5, 21, 1, 5, 1, 1, 9, 1, 1, 1, 21, 21, 9, 5, 9, 9, 1, 1, 9, 13, 9, 5, 13, 1, 1, 1, 13, 1, 5, 29, 5, 1, 5, 1, 1, 9, 25, 1, 29, 9],
+  [5, 1, 5, 5, 1, 9, 25, 5, 21, 5, 29, 9, 1, 9, 5, 21, 5, 1, 17, 5, 5, 5, 9, 29, 29, 1, 1, 21, 9, 1, 1, 5, 13, 1, 5, 1, 5, 5, 5, 9, 5, 17, 25, 9, 9, 29, 5, 25, 5, 9, 13, 1, 9, 5, 5, 1, 9, 29, 17, 9, 29, 17, 5, 1],
+  [5, 9, 13, 17, 9, 29, 9, 17, 5, 17, 9, 1, 9, 9, 1, 1, 5, 5, 9, 9, 5, 1, 9, 13, 1, 9, 9, 13, 1, 29, 5, 1, 9, 1, 1, 9, 1, 1, 13, 1, 25, 29, 5, 29, 1, 1, 5, 21, 13, 1, 21, 5, 9, 21, 9, 5, 9, 9, 1, 9, 1, 5, 21, 17],
+  [21, 1, 25, 9, 17, 17, 9, 13, 13, 9, 21, 9, 5, 5, 9, 13, 9, 9, 1, 25, 21, 29, 5, 1, 5, 9, 25, 9, 1, 13, 5, 9, 1, 1, 5, 25, 13, 5, 1, 5, 21, 9, 17, 17, 21, 25, 21, 25, 17, 25, 5, 9, 25, 5, 13, 21, 5, 9, 9, 9, 1, 1, 5, 1],
+]
+
+[[entity]]
+id = "2uqz96"
+name = "Isles"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Transform3D"
+position = [0.0, 0.0, 0.0]
+rotation = [0.0, 0.0, 0.0]
+scale = [1.0, 1.0, 1.0]
+
+[[entity]]
+id = "2qcwnw"
+name = "Harbour"
+parent = "2uqz96"
+position = [0.0, 0.0]
+groups = ["isle"]
+
+[[entity.component]]
+type = "Transform3D"
+position = [0.0, 0.0, -2.0]
+rotation = [0.0, 0.0, 0.0]
+scale = [1.0, 1.0, 1.0]
+
+[[entity.component]]
+type = "Model"
+file = "assets/harbour.glb"
+animation = ""
+time = 0.0
+rate = 1.0
+once = false
+
+[[entity]]
+id = "ez2jp7"
+name = "Jetty"
+parent = "2qcwnw"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Transform3D"
+position = [0.0, 0.0, 4.816]
+rotation = [0.0, 0.0, 0.0]
+scale = [1.0, 1.0, 1.0]
+
+[[entity.component]]
+type = "Model"
+file = "assets/jetty.glb"
+animation = ""
+time = 0.0
+rate = 1.0
+once = false
+
+[[entity]]
+id = "xpvpue"
+name = "Sign"
+parent = "2qcwnw"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Transform3D"
+position = [0.0, 4.6, 0.0]
+rotation = [0.0, 0.0, 0.0]
+scale = [1.0, 1.0, 1.0]
+
+[[entity.component]]
+type = "Facing"
+turn = "camera"
+
+[[entity.component]]
+type = "Shading"
+lit = false
+shadow = false
+
+[[entity]]
+id = "qfxum8"
+name = "Plate"
+parent = "xpvpue"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Panel"
+size = [0.0, 0.0]
+image = ""
+edge = 0
+color = "#2e2840d0"
+border = ""
+
+[[entity.component]]
+type = "Stack"
+direction = "row"
+gap = 3.0
+padding = 2.0
+align = "center"
+
+[[entity]]
+id = "j4ncaj"
+name = "Icon"
+parent = "qfxum8"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Sprite"
+image = ""
+sheet = "places"
+animation = ""
+direction = 0
+frame = 0
+
+[[entity]]
+id = "7k9ju9"
+name = "Words"
+parent = "qfxum8"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Text"
+text = "Harbour"
+size = 0.0
+color = ""
+align = "center"
+font = ""
+width = 0.0
+
+[[entity]]
+id = "nxh3da"
+name = "Mill"
+parent = "2uqz96"
+position = [0.0, 0.0]
+groups = ["isle"]
+
+[[entity.component]]
+type = "Transform3D"
+position = [-24.0, 0.0, -14.0]
+rotation = [0.0, 0.0, 0.0]
+scale = [1.0, 1.0, 1.0]
+
+[[entity.component]]
+type = "Model"
+file = "assets/mill.glb"
+animation = "turn"
+time = 0.0
+rate = 1.0
+once = false
+
+[[entity]]
+id = "azzt73"
+name = "Jetty"
+parent = "nxh3da"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Transform3D"
+position = [3.5223537904426645, 0.0, 2.466378676309498]
+rotation = [0.0, 55.0, 0.0]
+scale = [1.0, 1.0, 1.0]
+
+[[entity.component]]
+type = "Model"
+file = "assets/jetty.glb"
+animation = ""
+time = 0.0
+rate = 1.0
+once = false
+
+[[entity]]
+id = "e2yhbj"
+name = "Sign"
+parent = "nxh3da"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Transform3D"
+position = [0.0, 6.4, 0.0]
+rotation = [0.0, 0.0, 0.0]
+scale = [1.0, 1.0, 1.0]
+
+[[entity.component]]
+type = "Facing"
+turn = "camera"
+
+[[entity.component]]
+type = "Shading"
+lit = false
+shadow = false
+
+[[entity]]
+id = "ym9dea"
+name = "Plate"
+parent = "e2yhbj"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Panel"
+size = [0.0, 0.0]
+image = ""
+edge = 0
+color = "#2e2840d0"
+border = ""
+
+[[entity.component]]
+type = "Stack"
+direction = "row"
+gap = 3.0
+padding = 2.0
+align = "center"
+
+[[entity]]
+id = "dkibjp"
+name = "Icon"
+parent = "ym9dea"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Sprite"
+image = ""
+sheet = "places"
+animation = ""
+direction = 0
+frame = 1
+
+[[entity]]
+id = "5kpera"
+name = "Words"
+parent = "ym9dea"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Text"
+text = "Mill"
+size = 0.0
+color = ""
+align = "center"
+font = ""
+width = 0.0
+
+[[entity]]
+id = "g6vu3z"
+name = "Lighthouse"
+parent = "2uqz96"
+position = [0.0, 0.0]
+groups = ["isle"]
+
+[[entity.component]]
+type = "Transform3D"
+position = [18.0, 0.0, -24.0]
+rotation = [0.0, 0.0, 0.0]
+scale = [1.0, 1.0, 1.0]
+
+[[entity.component]]
+type = "Model"
+file = "assets/lighthouse.glb"
+animation = ""
+time = 0.0
+rate = 1.0
+once = false
+
+[[entity]]
+id = "dfsiwi"
+name = "Jetty"
+parent = "g6vu3z"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Transform3D"
+position = [-2.0717580880999784, 0.0, 2.9587771839718386]
+rotation = [0.0, -35.0, 0.0]
+scale = [1.0, 1.0, 1.0]
+
+[[entity.component]]
+type = "Model"
+file = "assets/jetty.glb"
+animation = ""
+time = 0.0
+rate = 1.0
+once = false
+
+[[entity]]
+id = "swjvvj"
+name = "Sign"
+parent = "g6vu3z"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Transform3D"
+position = [0.0, 8.6, 0.0]
+rotation = [0.0, 0.0, 0.0]
+scale = [1.0, 1.0, 1.0]
+
+[[entity.component]]
+type = "Facing"
+turn = "camera"
+
+[[entity.component]]
+type = "Shading"
+lit = false
+shadow = false
+
+[[entity]]
+id = "cha3z3"
+name = "Plate"
+parent = "swjvvj"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Panel"
+size = [0.0, 0.0]
+image = ""
+edge = 0
+color = "#2e2840d0"
+border = ""
+
+[[entity.component]]
+type = "Stack"
+direction = "row"
+gap = 3.0
+padding = 2.0
+align = "center"
+
+[[entity]]
+id = "ragmnb"
+name = "Icon"
+parent = "cha3z3"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Sprite"
+image = ""
+sheet = "places"
+animation = ""
+direction = 0
+frame = 2
+
+[[entity]]
+id = "kjetts"
+name = "Words"
+parent = "cha3z3"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Text"
+text = "Lighthouse"
+size = 0.0
+color = ""
+align = "center"
+font = ""
+width = 0.0
+
+[[entity]]
+id = "3tpdbq"
+name = "Beam"
+parent = "g6vu3z"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Transform3D"
+position = [0.0, 6.15, -0.4]
+rotation = [0.0, 0.0, 0.0]
+scale = [1.0, 1.0, 1.0]
+
+[[entity.component]]
+type = "Facing"
+turn = "ground"
+
+[[entity.component]]
+type = "Shading"
+lit = false
+shadow = false
+
+[[entity.component]]
+type = "Script"
+name = "Beam"
+
+[[entity]]
+id = "enzs5s"
+name = "Light"
+parent = "3tpdbq"
+position = [3.2, 0.0]
+
+[[entity.component]]
+type = "Sprite"
+image = "assets/beam.png"
+sheet = ""
+animation = ""
+direction = 0
+frame = 0
+
+[[entity]]
+id = "s8d47e"
+name = "Orchard"
+parent = "2uqz96"
+position = [0.0, 0.0]
+groups = ["isle"]
+
+[[entity.component]]
+type = "Transform3D"
+position = [27.0, 0.0, 10.0]
+rotation = [0.0, 0.0, 0.0]
+scale = [1.0, 1.0, 1.0]
+
+[[entity.component]]
+type = "Model"
+file = "assets/orchard.glb"
+animation = ""
+time = 0.0
+rate = 1.0
+once = false
+
+[[entity]]
+id = "c6rujx"
+name = "Jetty"
+parent = "s8d47e"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Transform3D"
+position = [-4.651898779408153, 0.0, 1.2464725212137397]
+rotation = [0.0, -75.0, 0.0]
+scale = [1.0, 1.0, 1.0]
+
+[[entity.component]]
+type = "Model"
+file = "assets/jetty.glb"
+animation = ""
+time = 0.0
+rate = 1.0
+once = false
+
+[[entity]]
+id = "wcmst4"
+name = "Sign"
+parent = "s8d47e"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Transform3D"
+position = [0.0, 4.4, 0.0]
+rotation = [0.0, 0.0, 0.0]
+scale = [1.0, 1.0, 1.0]
+
+[[entity.component]]
+type = "Facing"
+turn = "camera"
+
+[[entity.component]]
+type = "Shading"
+lit = false
+shadow = false
+
+[[entity]]
+id = "8dv4at"
+name = "Plate"
+parent = "wcmst4"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Panel"
+size = [0.0, 0.0]
+image = ""
+edge = 0
+color = "#2e2840d0"
+border = ""
+
+[[entity.component]]
+type = "Stack"
+direction = "row"
+gap = 3.0
+padding = 2.0
+align = "center"
+
+[[entity]]
+id = "ita7ak"
+name = "Icon"
+parent = "8dv4at"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Sprite"
+image = ""
+sheet = "places"
+animation = ""
+direction = 0
+frame = 3
+
+[[entity]]
+id = "5jzfig"
+name = "Words"
+parent = "8dv4at"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Text"
+text = "Orchard"
+size = 0.0
+color = ""
+align = "center"
+font = ""
+width = 0.0
+
+[[entity]]
+id = "drs8aq"
+name = "Chapel"
+parent = "2uqz96"
+position = [0.0, 0.0]
+groups = ["isle"]
+
+[[entity.component]]
+type = "Transform3D"
+position = [-17.0, 0.0, 20.0]
+rotation = [0.0, 0.0, 0.0]
+scale = [1.0, 1.0, 1.0]
+
+[[entity.component]]
+type = "Model"
+file = "assets/chapel.glb"
+animation = ""
+time = 0.0
+rate = 1.0
+once = false
+
+[[entity]]
+id = "y8ggrv"
+name = "Jetty"
+parent = "drs8aq"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Transform3D"
+position = [4.026618969686836, 0.0, -0.3522835121860346]
+rotation = [0.0, 95.0, 0.0]
+scale = [1.0, 1.0, 1.0]
+
+[[entity.component]]
+type = "Model"
+file = "assets/jetty.glb"
+animation = ""
+time = 0.0
+rate = 1.0
+once = false
+
+[[entity]]
+id = "7cy4qy"
+name = "Sign"
+parent = "drs8aq"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Transform3D"
+position = [0.0, 7.0, 0.0]
+rotation = [0.0, 0.0, 0.0]
+scale = [1.0, 1.0, 1.0]
+
+[[entity.component]]
+type = "Facing"
+turn = "camera"
+
+[[entity.component]]
+type = "Shading"
+lit = false
+shadow = false
+
+[[entity]]
+id = "7c57ej"
+name = "Plate"
+parent = "7cy4qy"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Panel"
+size = [0.0, 0.0]
+image = ""
+edge = 0
+color = "#2e2840d0"
+border = ""
+
+[[entity.component]]
+type = "Stack"
+direction = "row"
+gap = 3.0
+padding = 2.0
+align = "center"
+
+[[entity]]
+id = "vt9ht7"
+name = "Icon"
+parent = "7c57ej"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Sprite"
+image = ""
+sheet = "places"
+animation = ""
+direction = 0
+frame = 4
+
+[[entity]]
+id = "rfkupa"
+name = "Words"
+parent = "7c57ej"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Text"
+text = "Chapel"
+size = 0.0
+color = ""
+align = "center"
+font = ""
+width = 0.0
+
+[[entity]]
+id = "dtjw76"
+name = "Rocks"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Transform3D"
+position = [0.0, 0.0, 0.0]
+rotation = [0.0, 0.0, 0.0]
+scale = [1.0, 1.0, 1.0]
+
+[[entity]]
+id = "ixy2tw"
+name = "Rock"
+parent = "dtjw76"
+position = [0.0, 0.0]
+groups = ["hard"]
+
+[[entity.component]]
+type = "Transform3D"
+position = [9.5, 0.0, -11.0]
+rotation = [0.0, 10.0, 0.0]
+scale = [1.2, 1.2, 1.2]
+
+[[entity.component]]
+type = "Model"
+file = "assets/rock.glb"
+animation = ""
+time = 0.0
+rate = 1.0
+once = false
+
+[[entity]]
+id = "5zxwtz"
+name = "Rock"
+parent = "dtjw76"
+position = [0.0, 0.0]
+groups = ["hard"]
+
+[[entity.component]]
+type = "Transform3D"
+position = [-10.0, 0.0, -10.0]
+rotation = [0.0, 80.0, 0.0]
+scale = [1.0, 1.0, 1.0]
+
+[[entity.component]]
+type = "Model"
+file = "assets/rock.glb"
+animation = ""
+time = 0.0
+rate = 1.0
+once = false
+
+[[entity]]
+id = "64kqzj"
+name = "Rock"
+parent = "dtjw76"
+position = [0.0, 0.0]
+groups = ["hard"]
+
+[[entity.component]]
+type = "Transform3D"
+position = [14.0, 0.0, 3.0]
+rotation = [0.0, 200.0, 0.0]
+scale = [1.0, 1.0, 1.0]
+
+[[entity.component]]
+type = "Model"
+file = "assets/rock.glb"
+animation = ""
+time = 0.0
+rate = 1.0
+once = false
+
+[[entity]]
+id = "i78fe4"
+name = "Rock"
+parent = "dtjw76"
+position = [0.0, 0.0]
+groups = ["hard"]
+
+[[entity.component]]
+type = "Transform3D"
+position = [-9.0, 0.0, 10.0]
+rotation = [0.0, 130.0, 0.0]
+scale = [1.3, 1.3, 1.3]
+
+[[entity.component]]
+type = "Model"
+file = "assets/rock.glb"
+animation = ""
+time = 0.0
+rate = 1.0
+once = false
+
+[[entity]]
+id = "jfutt9"
+name = "Rock"
+parent = "dtjw76"
+position = [0.0, 0.0]
+groups = ["hard"]
+
+[[entity.component]]
+type = "Transform3D"
+position = [3.0, 0.0, 15.0]
+rotation = [0.0, 40.0, 0.0]
+scale = [1.1, 1.1, 1.1]
+
+[[entity.component]]
+type = "Model"
+file = "assets/rock.glb"
+animation = ""
+time = 0.0
+rate = 1.0
+once = false
+
+[[entity]]
+id = "ipa9h5"
+name = "Rock"
+parent = "dtjw76"
+position = [0.0, 0.0]
+groups = ["hard"]
+
+[[entity.component]]
+type = "Transform3D"
+position = [-29.0, 0.0, 3.0]
+rotation = [0.0, 300.0, 0.0]
+scale = [1.2, 1.2, 1.2]
+
+[[entity.component]]
+type = "Model"
+file = "assets/rock.glb"
+animation = ""
+time = 0.0
+rate = 1.0
+once = false
+
+[[entity]]
+id = "jnu7kc"
+name = "Rock"
+parent = "dtjw76"
+position = [0.0, 0.0]
+groups = ["hard"]
+
+[[entity.component]]
+type = "Transform3D"
+position = [3.0, 0.0, -26.0]
+rotation = [0.0, 250.0, 0.0]
+scale = [1.2, 1.2, 1.2]
+
+[[entity.component]]
+type = "Model"
+file = "assets/rock.glb"
+animation = ""
+time = 0.0
+rate = 1.0
+once = false
+
+[[entity]]
+id = "rxu7bt"
+name = "Rock"
+parent = "dtjw76"
+position = [0.0, 0.0]
+groups = ["hard"]
+
+[[entity.component]]
+type = "Transform3D"
+position = [31.0, 0.0, -9.0]
+rotation = [0.0, 20.0, 0.0]
+scale = [1.0, 1.0, 1.0]
+
+[[entity.component]]
+type = "Model"
+file = "assets/rock.glb"
+animation = ""
+time = 0.0
+rate = 1.0
+once = false
+
+[[entity]]
+id = "8ybubf"
+name = "Rock"
+parent = "dtjw76"
+position = [0.0, 0.0]
+groups = ["hard"]
+
+[[entity.component]]
+type = "Transform3D"
+position = [-3.0, 0.0, 28.0]
+rotation = [0.0, 170.0, 0.0]
+scale = [1.0, 1.0, 1.0]
+
+[[entity.component]]
+type = "Model"
+file = "assets/rock.glb"
+animation = ""
+time = 0.0
+rate = 1.0
+once = false
+
+[[entity]]
+id = "a2nrzv"
+name = "Rock"
+parent = "dtjw76"
+position = [0.0, 0.0]
+groups = ["hard"]
+
+[[entity.component]]
+type = "Transform3D"
+position = [18.0, 0.0, 25.0]
+rotation = [0.0, 100.0, 0.0]
+scale = [1.2, 1.2, 1.2]
+
+[[entity.component]]
+type = "Model"
+file = "assets/rock.glb"
+animation = ""
+time = 0.0
+rate = 1.0
+once = false
+
+[[entity]]
+id = "cdq4xn"
+name = "Rock"
+parent = "dtjw76"
+position = [0.0, 0.0]
+groups = ["hard"]
+
+[[entity.component]]
+type = "Transform3D"
+position = [-13.0, 0.0, -28.0]
+rotation = [0.0, 60.0, 0.0]
+scale = [1.0, 1.0, 1.0]
+
+[[entity.component]]
+type = "Model"
+file = "assets/rock.glb"
+animation = ""
+time = 0.0
+rate = 1.0
+once = false
+
+[[entity]]
+id = "px7ydr"
+name = "Rock"
+parent = "dtjw76"
+position = [0.0, 0.0]
+groups = ["hard"]
+
+[[entity.component]]
+type = "Transform3D"
+position = [30.0, 0.0, -12.0]
+rotation = [0.0, 0.0, 0.0]
+scale = [0.8, 0.8, 0.8]
+
+[[entity.component]]
+type = "Model"
+file = "assets/rock.glb"
+animation = ""
+time = 0.0
+rate = 1.0
+once = false
+
+[[entity]]
+id = "7isqt7"
+name = "Whale"
+position = [0.0, 0.0]
+groups = ["hard"]
+
+[[entity.component]]
+type = "Transform3D"
+position = [-6.0, 0.0, -20.0]
+rotation = [0.0, 0.0, 0.0]
+scale = [1.2, 1.2, 1.2]
+
+[[entity.component]]
+type = "Model"
+file = "assets/whale.glb"
+animation = "swim"
+time = 0.0
+rate = 1.0
+once = false
+
+[[entity.component]]
+type = "Script"
+name = "Whale"
+
+[[entity]]
+id = "4ph99e"
+name = "Whale"
+position = [0.0, 0.0]
+groups = ["hard"]
+
+[[entity.component]]
+type = "Transform3D"
+position = [12.0, 0.0, 16.0]
+rotation = [0.0, 0.0, 0.0]
+scale = [1.2, 1.2, 1.2]
+
+[[entity.component]]
+type = "Model"
+file = "assets/whale.glb"
+animation = "swim"
+time = 0.0
+rate = 1.0
+once = false
+
+[[entity.component]]
+type = "Script"
+name = "Whale"
+fields = { Radius = 5.0, Speed = -1.5 }
+
+[[entity]]
+id = "xxuvte"
+name = "Boat"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Transform3D"
+position = [3.2, 0.0, 6.0]
+rotation = [0.0, 90.0, 0.0]
+scale = [1.0, 1.0, 1.0]
+
+[[entity.component]]
+type = "Script"
+name = "Boat"
+
+[[entity.component]]
+type = "Script"
+name = "Crew"
+
+[[entity.component]]
+type = "Script"
+name = "Engine"
+
+[[entity]]
+id = "kae7xg"
+name = "Hull"
+parent = "xxuvte"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Transform3D"
+position = [0.0, 0.0, 0.0]
+rotation = [0.0, 0.0, 0.0]
+scale = [1.2, 1.2, 1.2]
+
+[[entity.component]]
+type = "Model"
+file = "assets/boat.glb"
+animation = ""
+time = 0.0
+rate = 1.0
+once = false
+
+[[entity]]
+id = "c96629"
+name = "Seat 1"
+parent = "kae7xg"
+position = [0.0, 0.0]
+hidden = true
+
+[[entity.component]]
+type = "Transform3D"
+position = [-0.28, 0.32, 0.0]
+rotation = [0.0, 0.0, 0.0]
+scale = [1.0, 1.0, 1.0]
+
+[[entity.component]]
+type = "Facing"
+turn = "camera"
+
+[[entity]]
+id = "hgspzy"
+name = "Body"
+parent = "c96629"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Sprite"
+image = ""
+sheet = "folk"
+animation = "sit"
+direction = 0
+frame = 0
+
+[[entity]]
+id = "bgnpjt"
+name = "Seat 2"
+parent = "kae7xg"
+position = [0.0, 0.0]
+hidden = true
+
+[[entity.component]]
+type = "Transform3D"
+position = [0.3, 0.32, 0.28]
+rotation = [0.0, 0.0, 0.0]
+scale = [1.0, 1.0, 1.0]
+
+[[entity.component]]
+type = "Facing"
+turn = "camera"
+
+[[entity]]
+id = "i9mzpq"
+name = "Body"
+parent = "bgnpjt"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Sprite"
+image = ""
+sheet = "folk"
+animation = "sit"
+direction = 0
+frame = 0
+
+[[entity]]
+id = "ykn27y"
+name = "Seat 3"
+parent = "kae7xg"
+position = [0.0, 0.0]
+hidden = true
+
+[[entity.component]]
+type = "Transform3D"
+position = [-0.2, 0.32, 0.75]
+rotation = [0.0, 0.0, 0.0]
+scale = [1.0, 1.0, 1.0]
+
+[[entity.component]]
+type = "Facing"
+turn = "camera"
+
+[[entity]]
+id = "294y64"
+name = "Body"
+parent = "ykn27y"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Sprite"
+image = ""
+sheet = "folk"
+animation = "sit"
+direction = 0
+frame = 0
+
+[[entity]]
+id = "s8mwcs"
+name = "Portrait camera"
+parent = "xxuvte"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Transform3D"
+position = [3.4, 2.6, 4.6]
+rotation = [-18.374408263778964, 36.46923439005187, 0.0]
+scale = [1.0, 1.0, 1.0]
+
+[[entity.component]]
+type = "Camera3D"
+angle = 30.0
+height = 10.0
+far = 60.0
+screen = false
+
+[[entity]]
+id = "3bipvj"
+name = "Day"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Script"
+name = "Day"
+
+[[entity]]
+id = "a92cu4"
+name = "Hud"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Anchor"
+side = "center"
+offset = [0.0, 0.0]
+
+[[entity.component]]
+type = "Panel"
+size = [480.0, 270.0]
+image = ""
+edge = 0
+color = "#00000000"
+border = ""
+
+[[entity.component]]
+type = "Script"
+name = "Hud"
+
+[[entity]]
+id = "u4kbcw"
+name = "Heart 1"
+parent = "a92cu4"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Anchor"
+side = "top left"
+offset = [8.0, 8.0]
+
+[[entity.component]]
+type = "Sprite"
+image = ""
+sheet = "hearts"
+animation = ""
+direction = 0
+frame = 0
+
+[[entity]]
+id = "hupchq"
+name = "Heart 2"
+parent = "a92cu4"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Anchor"
+side = "top left"
+offset = [21.0, 8.0]
+
+[[entity.component]]
+type = "Sprite"
+image = ""
+sheet = "hearts"
+animation = ""
+direction = 0
+frame = 0
+
+[[entity]]
+id = "m7n57i"
+name = "Heart 3"
+parent = "a92cu4"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Anchor"
+side = "top left"
+offset = [34.0, 8.0]
+
+[[entity.component]]
+type = "Sprite"
+image = ""
+sheet = "hearts"
+animation = ""
+direction = 0
+frame = 0
+
+[[entity]]
+id = "ebabur"
+name = "Rider 1"
+parent = "a92cu4"
+position = [0.0, 0.0]
+hidden = true
+
+[[entity.component]]
+type = "Anchor"
+side = "top left"
+offset = [8.0, 22.0]
+
+[[entity.component]]
+type = "Sprite"
+image = ""
+sheet = "places"
+animation = ""
+direction = 0
+frame = 0
+
+[[entity]]
+id = "94w6nc"
+name = "Rider 2"
+parent = "a92cu4"
+position = [0.0, 0.0]
+hidden = true
+
+[[entity.component]]
+type = "Anchor"
+side = "top left"
+offset = [23.0, 22.0]
+
+[[entity.component]]
+type = "Sprite"
+image = ""
+sheet = "places"
+animation = ""
+direction = 0
+frame = 0
+
+[[entity]]
+id = "gy5jee"
+name = "Rider 3"
+parent = "a92cu4"
+position = [0.0, 0.0]
+hidden = true
+
+[[entity.component]]
+type = "Anchor"
+side = "top left"
+offset = [38.0, 22.0]
+
+[[entity.component]]
+type = "Sprite"
+image = ""
+sheet = "places"
+animation = ""
+direction = 0
+frame = 0
+
+[[entity]]
+id = "9qwuqm"
+name = "Sky"
+parent = "a92cu4"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Anchor"
+side = "top"
+offset = [0.0, 6.0]
+
+[[entity.component]]
+type = "Panel"
+size = [112.0, 30.0]
+image = ""
+edge = 0
+color = ""
+border = ""
+
+[[entity]]
+id = "z3zxv3"
+name = "Air"
+parent = "9qwuqm"
+position = [0.0, -5.5]
+
+[[entity.component]]
+type = "Panel"
+size = [106.0, 13.0]
+image = ""
+edge = 0
+color = "#8fc1e8"
+border = ""
+
+[[entity]]
+id = "5vhcms"
+name = "Sun"
+parent = "9qwuqm"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Sprite"
+image = "assets/sun.png"
+sheet = ""
+animation = ""
+direction = 0
+frame = 0
+
+[[entity]]
+id = "2488xq"
+name = "Water"
+parent = "9qwuqm"
+position = [0.0, 7.5]
+
+[[entity.component]]
+type = "Panel"
+size = [106.0, 11.0]
+image = ""
+edge = 0
+color = "#2f8590"
+border = ""
+
+[[entity]]
+id = "bb8g8i"
+name = "Count"
+parent = "9qwuqm"
+position = [0.0, 7.5]
+
+[[entity.component]]
+type = "Text"
+text = "0 of 12 home"
+size = 0.0
+color = ""
+align = "center"
+font = ""
+width = 0.0
+
+[[entity]]
+id = "mau2hv"
+name = "Hint"
+parent = "a92cu4"
+position = [0.0, 0.0]
+hidden = true
+
+[[entity.component]]
+type = "Anchor"
+side = "bottom"
+offset = [0.0, -8.0]
+
+[[entity.component]]
+type = "Panel"
+size = [0.0, 0.0]
+image = ""
+edge = 0
+color = ""
+border = ""
+
+[[entity.component]]
+type = "Stack"
+direction = "column"
+gap = 0.0
+padding = 6.0
+align = "center"
+
+[[entity]]
+id = "7g5f9v"
+name = "Words"
+parent = "mau2hv"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Text"
+text = "Hint"
+size = 0.0
+color = ""
+align = "center"
+font = ""
+width = 0.0
+
+[[entity]]
+id = "g5jidg"
+name = "Chart"
+parent = "a92cu4"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Anchor"
+side = "top right"
+offset = [-8.0, 8.0]
+
+[[entity.component]]
+type = "View3D"
+camera = "Chart camera"
+size = [80.0, 80.0]
+pixels = 80
+noSky = false
+
+[[entity.component]]
+type = "Script"
+name = "Chart"
+
+[[entity]]
+id = "cqfkbn"
+name = "Frame"
+parent = "g5jidg"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Panel"
+size = [84.0, 84.0]
+image = "assets/frame.png"
+edge = 4
+color = ""
+border = ""
+
+[[entity]]
+id = "4cykcd"
+name = "Harbour sign"
+parent = "g5jidg"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Sprite"
+image = ""
+sheet = "places"
+animation = ""
+direction = 0
+frame = 0
+
+[[entity]]
+id = "6hfwvj"
+name = "Waits"
+parent = "4cykcd"
+position = [6.0, -5.0]
+hidden = true
+
+[[entity.component]]
+type = "Sprite"
+image = ""
+sheet = "dots"
+animation = ""
+direction = 0
+frame = 1
+
+[[entity]]
+id = "mxwme5"
+name = "Mill sign"
+parent = "g5jidg"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Sprite"
+image = ""
+sheet = "places"
+animation = ""
+direction = 0
+frame = 1
+
+[[entity]]
+id = "vm2xy6"
+name = "Waits"
+parent = "mxwme5"
+position = [6.0, -5.0]
+hidden = true
+
+[[entity.component]]
+type = "Sprite"
+image = ""
+sheet = "dots"
+animation = ""
+direction = 0
+frame = 1
+
+[[entity]]
+id = "8qy6bd"
+name = "Lighthouse sign"
+parent = "g5jidg"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Sprite"
+image = ""
+sheet = "places"
+animation = ""
+direction = 0
+frame = 2
+
+[[entity]]
+id = "9tbk85"
+name = "Waits"
+parent = "8qy6bd"
+position = [6.0, -5.0]
+hidden = true
+
+[[entity.component]]
+type = "Sprite"
+image = ""
+sheet = "dots"
+animation = ""
+direction = 0
+frame = 1
+
+[[entity]]
+id = "d62atm"
+name = "Orchard sign"
+parent = "g5jidg"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Sprite"
+image = ""
+sheet = "places"
+animation = ""
+direction = 0
+frame = 3
+
+[[entity]]
+id = "xbcz6n"
+name = "Waits"
+parent = "d62atm"
+position = [6.0, -5.0]
+hidden = true
+
+[[entity.component]]
+type = "Sprite"
+image = ""
+sheet = "dots"
+animation = ""
+direction = 0
+frame = 1
+
+[[entity]]
+id = "5wgpwh"
+name = "Chapel sign"
+parent = "g5jidg"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Sprite"
+image = ""
+sheet = "places"
+animation = ""
+direction = 0
+frame = 4
+
+[[entity]]
+id = "j9n8hu"
+name = "Waits"
+parent = "5wgpwh"
+position = [6.0, -5.0]
+hidden = true
+
+[[entity.component]]
+type = "Sprite"
+image = ""
+sheet = "dots"
+animation = ""
+direction = 0
+frame = 1
+
+[[entity]]
+id = "pvkhs8"
+name = "Boat sign"
+parent = "g5jidg"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Sprite"
+image = ""
+sheet = "dots"
+animation = ""
+direction = 0
+frame = 2
+
+[[entity]]
+id = "b7bc6g"
+name = "Pause menu"
+position = [0.0, 0.0]
+layer = 60
+hidden = true
+
+[[entity.component]]
+type = "Anchor"
+side = "center"
+offset = [0.0, 0.0]
+
+[[entity.component]]
+type = "Panel"
+size = [480.0, 270.0]
+image = ""
+edge = 0
+color = "#2e284090"
+border = ""
+
+[[entity.component]]
+type = "Realtime"
+
+[[entity.component]]
+type = "Window"
+
+[[entity.component]]
+type = "Menu"
+letters = true
+
+[[entity.component]]
+type = "Script"
+name = "PauseMenu"
+
+[[entity]]
+id = "q8mny7"
+name = "Window"
+parent = "b7bc6g"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Panel"
+size = [0.0, 0.0]
+image = ""
+edge = 0
+color = ""
+border = ""
+
+[[entity.component]]
+type = "Stack"
+direction = "column"
+gap = 6.0
+padding = 12.0
+align = "center"
+
+[[entity]]
+id = "8ewnj9"
+name = "Title"
+parent = "q8mny7"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Text"
+text = "Paused"
+size = 16.0
+color = ""
+align = "center"
+font = ""
+width = 0.0
+
+[[entity]]
+id = "7nsgyj"
+name = "Resume"
+parent = "q8mny7"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Button"
+size = [90.0, 18.0]
+image = ""
+pointed = ""
+held = ""
+off = ""
+edge = 0
+color = ""
+border = ""
+disabled = false
+
+[[entity.component]]
+type = "Text"
+text = "Resume"
+size = 0.0
+color = ""
+align = "center"
+font = ""
+width = 0.0
+
+[[entity]]
+id = "sdn59t"
+name = "Main menu"
+parent = "q8mny7"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Button"
+size = [90.0, 18.0]
+image = ""
+pointed = ""
+held = ""
+off = ""
+edge = 0
+color = ""
+border = ""
+disabled = false
+
+[[entity.component]]
+type = "Text"
+text = "Main menu"
+size = 0.0
+color = ""
+align = "center"
+font = ""
+width = 0.0
+
+[[entity]]
+id = "tn5e5i"
+name = "Results"
+position = [0.0, 0.0]
+layer = 60
+hidden = true
+
+[[entity.component]]
+type = "Anchor"
+side = "center"
+offset = [0.0, 0.0]
+
+[[entity.component]]
+type = "Panel"
+size = [480.0, 270.0]
+image = ""
+edge = 0
+color = "#2e284090"
+border = ""
+
+[[entity.component]]
+type = "Window"
+
+[[entity.component]]
+type = "Menu"
+letters = true
+
+[[entity.component]]
+type = "Script"
+name = "Results"
+
+[[entity]]
+id = "a47e8h"
+name = "Window"
+parent = "tn5e5i"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Panel"
+size = [0.0, 0.0]
+image = ""
+edge = 0
+color = ""
+border = ""
+
+[[entity.component]]
+type = "Stack"
+direction = "column"
+gap = 6.0
+padding = 12.0
+align = "center"
+
+[[entity]]
+id = "6x5agy"
+name = "Title"
+parent = "a47e8h"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Text"
+text = "Everybody is home!"
+size = 16.0
+color = "#f6bd47"
+align = "center"
+font = ""
+width = 0.0
+
+[[entity]]
+id = "zesw8j"
+name = "Portrait"
+parent = "a47e8h"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "View3D"
+camera = "Portrait camera"
+size = [128.0, 72.0]
+pixels = 72
+noSky = false
+
+[[entity]]
+id = "n7ts9v"
+name = "Words"
+parent = "a47e8h"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Text"
+text = "Time left: 0:00"
+size = 0.0
+color = ""
+align = "center"
+font = ""
+width = 0.0
+
+[[entity]]
+id = "m7ynfw"
+name = "Best"
+parent = "a47e8h"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Text"
+text = "Best: 0:00"
+size = 0.0
+color = "#8fc1e8"
+align = "center"
+font = ""
+width = 0.0
+
+[[entity]]
+id = "9b5h4h"
+name = "Sail again"
+parent = "a47e8h"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Button"
+size = [90.0, 18.0]
+image = ""
+pointed = ""
+held = ""
+off = ""
+edge = 0
+color = ""
+border = ""
+disabled = false
+
+[[entity.component]]
+type = "Text"
+text = "Sail again"
+size = 0.0
+color = ""
+align = "center"
+font = ""
+width = 0.0
+
+[[entity]]
+id = "i5aur4"
+name = "Main menu"
+parent = "a47e8h"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Button"
+size = [90.0, 18.0]
+image = ""
+pointed = ""
+held = ""
+off = ""
+edge = 0
+color = ""
+border = ""
+disabled = false
+
+[[entity.component]]
+type = "Text"
+text = "Main menu"
+size = 0.0
+color = ""
+align = "center"
+font = ""
+width = 0.0
