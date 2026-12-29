@@ -47,12 +47,14 @@ var (
 		{id: "center", label: "Go Back to the Game's Screen", key: "0", do: func(m *model) { m.panel.panTo(api.Vec2{}) }},
 		{id: "look", label: "Look at the Selection in 3D", do: func(m *model) { m.panel.lookAtSelected() }},
 	}
-	// These are for entries while a table is open, except Add Child.
+	// These are for entries while a table is open, except Add Child and Make
+	// Template.
 	entityActions = []action{
 		{id: "add", label: "Add", key: fluidui.KeyN, do: inTableOrScene((*model).addEntry, (*model).addEntity)},
 		{id: "add-child", label: "Add Child", key: fluidui.KeyN, shift: true, do: inTableOrScene(nothing, (*model).addChild)},
 		{id: "duplicate", label: "Duplicate", key: fluidui.KeyD, do: inTableOrScene((*model).duplicateEntry, (*model).duplicate)},
 		{id: "delete", label: "Delete", do: inTableOrScene((*model).removeEntry, (*model).remove)},
+		{id: "make-template", label: "Make Template…", do: inTableOrScene(nothing, (*model).askForTemplateName)},
 	}
 	entryActions = []action{
 		{id: "rename", label: "Rename", do: (*model).renameSelected},
@@ -194,8 +196,8 @@ func (m *model) menuOptions(onEntity bool) []fluidui.SelectOption {
 func (m *model) entryMenu() []fluidui.SelectOption {
 	var options []fluidui.SelectOption
 	for _, a := range slices.Concat(entityActions, entryActions) {
-		if a.id == "add-child" {
-			continue // entries have none
+		if a.id == "add-child" || a.id == "make-template" {
+			continue // not for entries
 		}
 		disabled := !m.hasEntry.Get()
 		if a.id == "add" {

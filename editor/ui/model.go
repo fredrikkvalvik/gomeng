@@ -31,6 +31,7 @@ type controls interface {
 	Follow(entity string, component int, field string) error
 	FollowAll(entity string) error
 	Unlink(entity string) error
+	MakeTemplate(entity, name string) error
 	TemplateIs3D(name string) (bool, error)
 	Add(what session.New) (id string, err error)
 	Duplicate(entity string) (id string, err error)
@@ -139,7 +140,8 @@ type model struct {
 	scenes       *fluidui.Property[[]string]
 	sceneChoices fluidui.Ref[[]fluidui.SelectOption]
 	templates    *fluidui.Property[[]string]
-	newTemplate  *fluidui.Property[bool] // the new one is a template, not a scene
+	newTemplate  *fluidui.Property[bool]   // the new one is a template, not a scene
+	templateOf   *fluidui.Property[string] // the entity that the new template is made of, or empty
 	newTitle     fluidui.Ref[string]
 	newScene3D   *fluidui.Property[bool]   // the new scene begins with a camera, a sun and a ground
 	sceneName    *fluidui.Property[string] // the new one's
@@ -219,6 +221,7 @@ func newModel() *model {
 		scenes:       fluidui.NewProperty([]string(nil)),
 		templates:    fluidui.NewProperty([]string(nil)),
 		newTemplate:  fluidui.NewProperty(false),
+		templateOf:   fluidui.NewProperty(""),
 		newScene3D:   fluidui.NewProperty(false),
 		ownEye:       fluidui.NewProperty(true),
 		sceneName:    fluidui.NewProperty(""),

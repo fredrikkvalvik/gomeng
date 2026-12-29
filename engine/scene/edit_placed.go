@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"io/fs"
 	"slices"
+
+	"github.com/fredrikkvalvik/gomeng/engine/api"
 )
 
 // SetLinks changes what links entities to their templates, but none of their values.
@@ -117,6 +119,79 @@ func (s *Scene) Place(t *Template, name, parent string) (add AddEntities, id str
 		add.At = append(add.At, len(s.entities)+i)
 	}
 	return add, id
+}
+
+// MakeTemplate returns what belongs in the file of a new template, made from an entity and
+// everything that moves with it.
+func (s *Scene) MakeTemplate(entity string) (*Scene, error) {
+	e, err := s.find(entity)
+	if err != nil {
+		return nil, err
+	}
+	if err := s.inTemplate(e); err != nil {
+		return nil, err
+	}
+	if e.placed != nil {
+		return nil, fmt.Errorf("%q comes from the template %s already: unlink it first", e.Name, e.placed.Template)
+	}
+	doc := Document{Format: Format}
+	family, _ := s.family(e)
+	for _, member := range family {
+		data, err := member.data()
+		if err != nil {
+			return nil, err
+		}
+		if member == e {
+			data.Parent, data.Transform.Position = "", api.Vec2{}
+			if e.Is3D() {
+				data.SetPosition3D(api.Vec3{})
+			}
+		}
+		doc.Entities = append(doc.Entities, data)
+	}
+	made, _, err := FromDocument(doc)
+	return made, err
+}
+
+// Swap returns the edits that put a template in the place of the entity it was made from,
+// linked and with the same ID.
+func (s *Scene) Swap(entity string, t *Template, name string) ([]Edit, error) {
+	e, err := s.find(entity)
+	if err != nil {
+		return nil, err
+	}
+	before, err := e.data()
+	if err != nil {
+		return nil, err
+	}
+	family, places := s.family(e)
+	add := AddEntities{Entities: t.placed(e.id)}
+	top := &add.Entities[t.root]
+	top.Parent, top.Placed.Template = before.Parent, name
+	top.Transform.Position, top.Transform.Rotation = before.Transform.Position, before.Transform.Rotation
+	for i, c := range top.Components {
+		if c.Type != "Transform3D" {
+			continue
+		}
+		was := before.Components[slices.IndexFunc(before.Components, func(c ComponentData) bool { return c.Type == "Transform3D" })]
+		fields := slices.Clone(c.Fields)
+		for j, f := range fields {
+			if at := slices.IndexFunc(was.Fields, func(w api.Field) bool { return w.Name == f.Name }); at >= 0 && IsPlace(c.Type, f.Name) {
+				fields[j] = was.Fields[at]
+			}
+		}
+		top.Components[i].Fields = fields
+	}
+	at := places[slices.Index(family, e)] // but without those of its family that are before it
+	for _, place := range places {
+		if place < at {
+			at--
+		}
+	}
+	for i := range add.Entities {
+		add.At = append(add.At, at+i)
+	}
+	return []Edit{RemoveEntity{entity}, add}, nil
 }
 
 // linked returns the entity at the top of the placed template that e belongs to, and all

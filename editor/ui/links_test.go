@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"errors"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -111,6 +112,27 @@ func TestPlacedTemplatesInTheList(t *testing.T) {
 		}
 	}
 	assert.True(t, tree.isPart("a.f"))
+}
+
+func TestMakeTemplateDialog(t *testing.T) {
+	s := newScreen(t)
+	view := placedRock()
+	view.Selected = &protocol.EntityState{ID: "d", Transform: scene.NewTransform()}
+	view.Link, view.Unsaved = nil, true
+	s.m.show(view)
+	s.m.selected.Set("d")
+	s.frame()
+	s.m.act("make-template")
+	s.frame()
+	assert.Equal(t, "other", s.m.sceneName.Get(), "it begins with the entity's name")
+	s.typeOver("new-scene-name", "tower")
+	s.r.sceneError = errors.New("there is a template tower already")
+	s.press("new-scene-create")
+	assert.True(t, s.m.naming.Get())
+	s.r.sceneError = nil
+	s.press("new-scene-create")
+	assert.False(t, s.m.naming.Get())
+	assert.Contains(t, s.r.calls, "make template d tower")
 }
 
 func TestDropATemplate(t *testing.T) {

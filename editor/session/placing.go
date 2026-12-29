@@ -174,6 +174,40 @@ func (s *Session) Unlink(entity string) error {
 	return s.edit(func(current *scene.Scene) (scene.Edit, error) { return current.Unlink(entity) })
 }
 
+// MakeTemplate makes a template of an entity and everything that moves with it, and puts
+// that in its place, linked. Undo brings the entity back, but leaves the file.
+func (s *Session) MakeTemplate(entity, name string) error {
+	name, err := newName("template", name)
+	if err != nil {
+		return err
+	}
+	made := ""
+	err = s.editAll(func(current *scene.Scene) ([]scene.Edit, error) {
+		if e := current.Entity(entity); e != nil && e.Parent() == nil && s.isTemplate(s.scene.path) {
+			return nil, fmt.Errorf("%q is at the top of a template already", e.Name)
+		}
+		contents, err := current.MakeTemplate(entity)
+		if err != nil {
+			return nil, err
+		}
+		choice, err := s.create("template", name, scene.TemplateDir, contents)
+		if err != nil {
+			return nil, err
+		}
+		made = s.fileOf(choice)
+		t, err := scene.LoadToPlace(s.filesOf(s.scene), name, s.inGame(s.scene.path))
+		if err != nil {
+			return nil, err
+		}
+		return current.Swap(entity, t, name)
+	})
+	if err != nil && made != "" {
+		return errors.Join(err, os.Remove(made)) // it was not there before
+	}
+	s.update(func() { s.listScenes() })
+	return err
+}
+
 // linkOf returns what ties an entity to a template, or nil.
 func linkOf(current *scene.Scene, e *scene.Entity) *Link {
 	placed := e.Placed()

@@ -63,39 +63,55 @@ func (s *Session) NewTemplate(name string) error {
 // newFile makes a file and opens it. start returns what is in it, and the
 // directory if it is not that of the scenes.
 func (s *Session) newFile(kind, name string, start func(name string) (*scene.Scene, string)) error {
-	name = strings.TrimSuffix(strings.TrimSpace(name), sceneExt)
-	if name == "" || strings.HasPrefix(name, ".") || strings.ContainsAny(name, `/\:`) {
-		return fmt.Errorf("%q cannot be the name of a %s", name, kind)
-	}
-	s.mu.Lock()
-	started := s.scene != nil
-	s.mu.Unlock()
-	if !started {
-		return errNotStarted
-	}
-	contents, dir := start(name)
-	data, err := contents.Encode()
+	name, err := newName(kind, name)
 	if err != nil {
 		return err
 	}
-	choice := filepath.Join(dir, name+sceneExt)
+	contents, dir := start(name)
 	s.mu.Lock()
-	path := s.fileOf(choice)
+	choice, err := s.create(kind, name, dir, contents)
 	s.mu.Unlock()
+	if err != nil {
+		return err
+	}
+	return s.OpenScene(choice)
+}
+
+// newName returns the name for a new scene or template from what the user has typed.
+func newName(kind, name string) (string, error) {
+	name = strings.TrimSuffix(strings.TrimSpace(name), sceneExt)
+	if name == "" || strings.HasPrefix(name, ".") || strings.ContainsAny(name, `/\:`) {
+		return "", fmt.Errorf("%q cannot be the name of a %s", name, kind)
+	}
+	return name, nil
+}
+
+// create writes a file that is not there yet, and returns what the view calls it. Call it
+// with mu held.
+func (s *Session) create(kind, name, dir string, contents *scene.Scene) (choice string, err error) {
+	if s.scene == nil {
+		return "", errNotStarted
+	}
+	data, err := contents.Encode()
+	if err != nil {
+		return "", err
+	}
+	choice = filepath.Join(dir, name+sceneExt)
+	path := s.fileOf(choice)
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
-		return fmt.Errorf("make a %s: %w", kind, err)
+		return "", fmt.Errorf("make a %s: %w", kind, err)
 	}
 	file, err := os.OpenFile(path, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o644)
 	if errors.Is(err, os.ErrExist) {
-		return fmt.Errorf("there is a %s %s already", kind, name)
+		return "", fmt.Errorf("there is a %s %s already", kind, name)
 	} else if err != nil {
-		return fmt.Errorf("make a %s: %w", kind, err)
+		return "", fmt.Errorf("make a %s: %w", kind, err)
 	}
 	_, err = file.Write(data)
 	if err := errors.Join(err, file.Close()); err != nil {
-		return fmt.Errorf("make a %s: %w", kind, err)
+		return "", fmt.Errorf("make a %s: %w", kind, err)
 	}
-	return s.OpenScene(choice)
+	return choice, nil
 }
 
 // scenesDir is where the game's scenes are: next to the one it starts with.

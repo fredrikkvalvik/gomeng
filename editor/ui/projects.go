@@ -4,6 +4,8 @@ import (
 	"errors"
 	"image"
 	"path/filepath"
+	"slices"
+	"strings"
 
 	"github.com/wailsapp/wails/v3/pkg/fluidui"
 
@@ -28,6 +30,7 @@ func (noProject) ShowEntry(session.Place, image.Point, scene.Rect)    {}
 func (noProject) Preview(scene.Edit)                                  {}
 func (noProject) Follow(string, int, string) error                    { return errNoProject }
 func (noProject) FollowAll(string) error                              { return errNoProject }
+func (noProject) MakeTemplate(string, string) error                   { return errNoProject }
 func (noProject) Unlink(string) error                                 { return errNoProject }
 func (noProject) TemplateIs3D(string) (bool, error)                   { return false, errNoProject }
 func (noProject) Edit(scene.Edit) error                               { return errNoProject }
@@ -156,19 +159,36 @@ func (m *model) askForName(template bool) {
 	if !m.hasScene.Get() {
 		return
 	}
-	m.afterSaving(m.sceneUnsaved, func() {
-		m.newTemplate.Set(template)
-		m.sceneName.Set("")
-		m.newScene3D.Set(false)
-		m.nameProblem.Set("")
-		m.naming.Set(true)
-	})
+	m.afterSaving(m.sceneUnsaved, func() { m.showNaming(template, "", "") })
+}
+
+// askForTemplateName asks for the name of the template to make of the selected entity.
+func (m *model) askForTemplateName() {
+	id := m.selected.Get()
+	i := slices.IndexFunc(m.entities.Get(), func(e session.Entity) bool { return e.ID == id && !e.Running })
+	if i < 0 {
+		return
+	}
+	m.showNaming(true, id, strings.ToLower(m.entities.Get()[i].Name))
+}
+
+// showNaming asks for a name. of is what templateOf becomes.
+func (m *model) showNaming(template bool, of, name string) {
+	m.newTemplate.Set(template)
+	m.templateOf.Set(of)
+	m.sceneName.Set(name)
+	m.newScene3D.Set(false)
+	m.nameProblem.Set("")
+	m.naming.Set(true)
 }
 
 func (m *model) makeScene() {
 	create := func(name string) error { return m.session().NewScene(name, m.newScene3D.Get()) }
 	if m.newTemplate.Get() {
 		create = m.session().NewTemplate
+	}
+	if of := m.templateOf.Get(); of != "" {
+		create = func(name string) error { return m.session().MakeTemplate(of, name) }
 	}
 	if err := create(m.sceneName.Get()); err != nil {
 		m.nameProblem.Set(err.Error())
@@ -186,6 +206,8 @@ func newSceneDialog(m *model) fluidui.Element {
 			fluidui.Switch().ID(id+"-3d").AccessibleName("In 3D").BindChecked(m.newScene3D),
 			fluidui.Text("In 3D, with a camera, a sun and a ground"),
 		).Gap(2*space).Align(fluidui.AlignCenter).BindVisible(fluidui.Computed(m.newTemplate, func(template bool) bool { return !template })),
+		fluidui.Text("The entity and all that moves with it go into the template, and a linked one takes their place. Undo brings them back, but the template stays.").Muted().
+			BindVisible(fluidui.Computed(m.templateOf, func(of string) bool { return of != "" })),
 		fluidui.Text("").ID(id+"-problem").BindText(m.nameProblem).Tone(fluidui.ToneDestructive),
 		fluidui.FlexRow(
 			fluidui.Button("Cancel").ID(id+"-cancel").Variant(fluidui.Outline).CloseTarget(id),

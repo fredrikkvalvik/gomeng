@@ -69,6 +69,10 @@ func (r *recorder) Follow(entity string, component int, field string) error {
 }
 func (r *recorder) FollowAll(entity string) error { r.call("follow all", entity); return nil }
 func (r *recorder) Unlink(entity string) error    { r.call("unlink", entity); return nil }
+func (r *recorder) MakeTemplate(entity, name string) error {
+	r.call("make template", entity, name)
+	return r.sceneError
+}
 func (r *recorder) TemplateIs3D(name string) (bool, error) {
 	return strings.Contains(name, "box"), nil
 }

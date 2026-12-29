@@ -111,6 +111,71 @@ func TestATemplateCannotBePlacedInItself(t *testing.T) {
 	assert.ErrorContains(t, err, "hold each other: rock, pile, rock")
 }
 
+func TestMakeATemplate(t *testing.T) {
+	s, p := running(t)
+	s.writeTemplate("rock.toml", rock)
+	parent, err := s.Add(New{Name: "Parent"})
+	require.NoError(t, err)
+	id, err := s.Add(New{Name: "Tower", Parent: parent, Place: OnScreen{At: api.Vec2{X: 7, Y: 8}, View: scene.NewTransform().Matrix()}})
+	require.NoError(t, err)
+	flag, err := s.Add(New{Name: "Flag", Parent: id})
+	require.NoError(t, err)
+	inside, err := s.Add(New{Template: stone, Parent: id})
+	require.NoError(t, err)
+	last, err := s.Add(New{Name: "Last", Parent: parent})
+	require.NoError(t, err)
+	s.Select(id)
+	before := s.viewer.view().Entities
+	for range 6 { // five edits and the selection
+		<-p.received
+	}
+
+	for name, want := range map[string]string{"": "cannot be the name", "a/b": "cannot be the name", "rock": "there is a template rock already"} {
+		assert.ErrorContains(t, s.MakeTemplate(id, name), want)
+	}
+	assert.ErrorContains(t, s.MakeTemplate(inside, "more"), "unlink it first")
+	assert.ErrorContains(t, s.MakeTemplate(inside+".f", "more"), "comes from the template")
+	assert.NoFileExists(t, filepath.Join(s.dir, "templates", "more.toml"))
+
+	require.NoError(t, s.MakeTemplate(id, "tower"))
+	assert.Equal(t, scene.RemoveEntity{Entity: id}, (<-p.received).(protocol.Change).Edit)
+	assert.IsType(t, scene.AddEntities{}, (<-p.received).(protocol.Change).Edit)
+	assert.Equal(t, Entity{ID: id, Name: "Tower", Parent: parent, Template: "tower"}, s.entity(id))
+	assert.True(t, s.entity(id+"."+flag).Part)
+	assert.True(t, s.entity(id+"."+inside+".f").Part)
+	assert.Equal(t, api.Vec2{X: 7, Y: 8}, s.scene.Entity(id).Transform.Position)
+	view := s.viewer.view()
+	assert.Equal(t, last, view.Entities[len(view.Entities)-1].ID, "it is where it was in the list")
+	assert.Contains(t, view.Templates, "templates/tower.toml")
+	require.NotNil(t, view.Link)
+	assert.Empty(t, view.Link.Own)
+	made, _, err := scene.LoadTemplate(os.DirFS(s.dir), "templates/tower.toml")
+	require.NoError(t, err)
+	copied, _ := made.Copy("", api.Vec2{}, func() string { return scene.NewID() })
+	assert.Len(t, copied, 4)
+
+	s.Undo()
+	assert.Equal(t, before, s.viewer.view().Entities)
+	assert.FileExists(t, filepath.Join(s.dir, "templates", "tower.toml"))
+	s.Redo()
+	assert.Equal(t, "tower", s.entity(id).Template)
+
+	require.NoError(t, s.Save(false))
+	require.NoError(t, s.OpenScene("templates/tower.toml"))
+	assert.ErrorContains(t, s.MakeTemplate(id, "again"), "at the top of a template already")
+}
+
+func TestMakeATemplateIn3D(t *testing.T) {
+	s, _ := running(t)
+	id, err := s.Add(New{Name: "Box", Place: InWorld{At: api.Vec3{X: 1, Z: 2}}})
+	require.NoError(t, err)
+	require.NoError(t, s.MakeTemplate(id, "box"))
+	assert.Equal(t, api.Vec3{X: 1, Z: 2}, scene.ComponentsOf[scene.Transform3D](s.scene.Entity(id))[0].Position)
+	data, err := os.ReadFile(filepath.Join(s.dir, "templates", "box.toml"))
+	require.NoError(t, err)
+	assert.Contains(t, string(data), "position = [0.0, 0.0, 0.0]")
+}
+
 // The scene follows a template that something else changes, and keeps what is not saved.
 func TestFollowsAChangedTemplate(t *testing.T) {
 	s, p := running(t)
