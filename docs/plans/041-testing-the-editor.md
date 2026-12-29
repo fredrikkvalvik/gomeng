@@ -1,0 +1,57 @@
+# Plan 041: Testing the editor
+
+**Goal:** a test describes a small game, says what the user does, and says what they see. It says nothing about frames, waiting, widget IDs or the inside of the window's code.
+
+**Signed off** on 2026-12-29. One agent researched how others do it, and another reviewed the draft and tried its risky parts.
+
+```go
+func TestSpeedReachesTheGame(t *testing.T) {
+	editortest.Run(t, twoScenes, func(t *testing.T, e *editortest.Editor) {
+		e.Click("Square")
+		e.Fill("Speed", "3")
+		assert.Equal(t, 3.0, e.Game.Field("Square", "Speed"))
+		e.Press("Cmd+P")
+		e.Type("boss")
+		e.Press("Enter")
+		e.Sees("Dragon")
+	})
+}
+```
+
+## How tests work
+
+1. **The real editor, a fake game.** The package `editor/editortest` runs the real window content on the real session, over the real protocol. Replaced are the system's window and dialogs, sound, the code editor, `go build` and the game itself. A test decides what those answer.
+2. **Test projects.** A few small, shared ones, each with a stated purpose. A project is its files plus the script fields the game would report. `project.With(…)` adds what one test needs. Every test gets its own copy.
+3. **Finding by what the user sees:** a name, and if needed the panel it is in. No match, or more than one, fails the test. Widget IDs cannot be used.
+4. **More than names:** `In(panel, …)`, `Cell(row, column)`, `At(x, y)` in the scene, and `Before(…)` for drops. Every verb takes any of them.
+5. **Doing:** click, drag, scroll, type and press send real mouse and key events. `Type` only types; `Fill` replaces a field's text and presses Enter. A drag can be held, for painting or pressing Escape halfway.
+6. **No waiting by hand.** Each step runs until the editor and the game are both idle, on fake time (`testing/synctest`). A test can let time pass, for example for a file that changes on disk.
+7. **The fake game** holds a real scene and applies edits with the engine's own code. It can refuse, crash, log, fail to build or be replaced. Tests check what the game has, not which messages were sent.
+8. **Keeping the fake honest:** the same steps also run against a real game in `check:full`. Without a window that game sends no pictures, so there we compare what a click hits instead.
+9. **Failures** print the step, what was on the screen, and the last messages.
+10. testify stays underneath. No chained calls, step files or stored snapshots.
+
+## What changes in the editor
+
+11. Fields and panels get the names that tests, and screen readers, find them by.
+12. The scene works out where its picture is before drawing, not while drawing. Without this, a drag does nothing in a test. The preview, sheet editor and tile palette get the same change.
+13. The session gets one place where it connects to a game, so tests can connect in memory.
+
+## Steps, each at least one commit
+
+1. The three changes above (12 for the scene first), the connection in memory, and the fake game with its shared check.
+2. The library, built on five real tests: an inspector edit, a drag in the scene, a table cell, a new scene, and a failed build.
+3. Move about 20 existing tests of different kinds. **Then you look at how they read**, before the rest moves.
+4. Move the other tests of what a user does, with a list of old test → new test so that nothing is lost.
+5. Delete the stand-in session (`recorder`). `architecture.md` and `CLAUDE.md` get one example to copy.
+
+**Tests that stay direct:** geometry, 3D handles, snapping, ranking, and the order of messages. They read worse through the window.
+
+## Known so far
+
+- Tried in a copy: scene drags, pictures, a failed build, a crash and a replaced game all worked, 30 runs out of 30.
+- 200 such tests in parallel took under 3 seconds. All window tests take about 3.5 seconds today.
+- Not tried yet: 3D, previews, tiles, the sheet editor, drops and dialogs. If fake time fails for one, that test waits with a time limit instead.
+- Text sizes are estimates without a window, so tests cannot check layout to the pixel.
+
+**Later:** test projects for 3D and large games, a test that every control has a name, and a few checks in the real window.
