@@ -81,6 +81,7 @@ func Run(dir string) error {
 
 func content(m *model) fluidui.Element {
 	middle := fluidui.FlexColumn(
+		pathBar(m),
 		fluidui.FlexColumn(m.panel.element()).Grow(1).Width(fluidui.Percent(100)).BindVisible(m.sceneInMiddle),
 		tableInMiddle(m),
 		m.sheets.element(),
@@ -428,6 +429,12 @@ func (m *model) keyPressed(ui *fluidui.UI) func(fluidui.Key, fluidui.Modifiers) 
 			// the scene has the focus until the key is up.
 			m.lentFocus = ui.Focus(sceneID) == nil
 			return true
+		}
+		if at := ui.Focused(); key == fluidui.KeyEscape && m.inside.Get() && m.search.Get() == "" && (at == treeID || at == searchID) {
+			if _, dragging := ui.DragState(); !dragging {
+				m.showProject()
+				return true
+			}
 		}
 		if v := m.viewAt(ui); key == fluidui.KeySpace && v != nil {
 			v.hold(true)

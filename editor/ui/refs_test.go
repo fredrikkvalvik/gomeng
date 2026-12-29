@@ -127,18 +127,18 @@ func TestFollowingReferences(t *testing.T) {
 	assert.Equal(t, session.Place{Table: "levels", Key: "two"}, at())
 	s.press("data/levels/two/used/1")
 	assert.Equal(t, session.Place{Table: "weapons", Key: "wand"}, at())
-	s.press("table-back")
+	s.press("back")
 	assert.Equal(t, session.Place{Table: "levels", Key: "two"}, at())
-	s.press("table-back")
+	s.press("back")
 	assert.Equal(t, bolt, at())
 
 	s.press("data/weapons/bolt/used/0")
 	assert.Equal(t, "", s.m.table.Get(), "that one is in the scene")
 	assert.Equal(t, "a", s.r.selected)
 
-	s.m.openTable("weapons")
+	s.m.visit(session.Place{Table: "weapons"})
 	s.frame()
-	s.press("table-back")
+	s.press("back")
 	assert.Equal(t, "", s.m.table.Get())
 }
 

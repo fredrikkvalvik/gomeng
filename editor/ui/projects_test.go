@@ -77,24 +77,9 @@ func TestOpeningAsksAboutUnsavedEdits(t *testing.T) {
 	assert.Empty(t, s.r.calls, "nothing was saved")
 }
 
-func TestSceneMenu(t *testing.T) {
-	s := newSceneScreen(t)
-	s.m.pickScene("main.toml")
-	assert.Empty(t, s.r.calls, "it is open already")
-	s.m.pickScene("menu.toml")
-	assert.Equal(t, []string{"open menu.toml"}, s.r.calls)
-
-	s.unsaved()
-	assert.Equal(t, "main", s.widget("scenes").Text)
-	assert.Len(t, s.widget("scenes").Options, 5)
-	assert.Equal(t, "main •", s.widget("scenes").Options[0].Label)
-	s.m.pickScene("menu.toml")
-	assert.Equal(t, []string{"open menu.toml", "open menu.toml"}, s.r.calls, "edits stay, so there is nothing to ask")
-}
-
 func TestNewSceneDialog(t *testing.T) {
 	s := newSceneScreen(t)
-	s.m.pickScene(newSceneChoice)
+	s.m.newScene()
 	s.frame()
 	s.r.sceneError = errors.New("there is one already")
 	s.typeOver("new-scene-name", "boss")
@@ -112,7 +97,7 @@ func TestNewSceneDialog(t *testing.T) {
 
 func TestNewTemplateDialog(t *testing.T) {
 	s := newSceneScreen(t)
-	s.m.pickScene(newTemplateChoice)
+	s.m.askForName(true)
 	s.frame()
 	s.typeOver("new-scene-name", "enemy")
 	s.press("new-scene-create")

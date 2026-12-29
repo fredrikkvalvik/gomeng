@@ -23,6 +23,7 @@ type action struct {
 	// key works together with Cmd, or Ctrl on other systems.
 	key   fluidui.Key
 	shift bool
+	alt   bool
 	do    func(*model)
 }
 
@@ -43,7 +44,9 @@ var (
 		{id: "redo", label: "Redo", key: fluidui.KeyZ, shift: true, do: func(m *model) { m.travel(fluidui.EditRedo, m.session().Redo) }},
 	}
 	viewActions = []action{
-		{id: "find", label: "Find Entity", key: "f", do: (*model).findEntity},
+		{id: "back", label: "Back", key: fluidui.KeyLeft, alt: true, do: (*model).goBack},
+		{id: "forward", label: "Forward", key: fluidui.KeyRight, alt: true, do: (*model).goForward},
+		{id: "find", label: "Search the List", key: "f", do: (*model).findEntity},
 		{id: "show-selection", label: "Show the Selection (F)", do: inView(func(v *viewControls) { v.of.showSelected() })},
 		{id: "show-all", label: "Show Everything (Shift+F)", do: inView(func(v *viewControls) { v.of.showAll() })},
 		{id: "center", label: "Fit in the Window", key: "0", do: inView((*viewControls).back)},
@@ -81,10 +84,14 @@ func (a action) shortcut() string {
 	if a.key == "" {
 		return ""
 	}
+	keys := "CmdOrCtrl+"
 	if a.shift {
-		return "CmdOrCtrl+Shift+" + string(a.key)
+		keys += "Shift+"
 	}
-	return "CmdOrCtrl+" + string(a.key)
+	if a.alt {
+		keys += "OptionOrAlt+"
+	}
+	return keys + string(a.key)
 }
 
 // menuBar is the application's menu. On macOS it gets shortcuts before the
@@ -172,12 +179,12 @@ func (m *model) shortcutPressed(key fluidui.Key, modifiers fluidui.Modifiers) bo
 	if runtime.GOOS == "darwin" {
 		command, other = other, command
 	}
-	if m.passKeys || !command || other || modifiers.Alt {
+	if m.passKeys || !command || other {
 		return false
 	}
 	for _, actions := range [][]action{fileActions, editActions, viewActions, panelActions, entityActions} {
 		for _, a := range actions {
-			if a.key == key && a.shift == modifiers.Shift {
+			if a.key == key && a.shift == modifiers.Shift && a.alt == modifiers.Alt {
 				m.perform(a)
 				return true
 			}
@@ -214,7 +221,7 @@ func (m *model) entryMenu() []fluidui.SelectOption {
 
 // act does what was picked in the menu of the tree or of the table.
 func (m *model) act(id string) {
-	for _, a := range slices.Concat(entityActions, entryActions) {
+	for _, a := range slices.Concat(viewActions, entityActions, entryActions) {
 		if a.id == id {
 			a.do(m)
 		}
@@ -253,31 +260,9 @@ func (m *model) openEntry(name, key string) {
 func (m *model) closeTable() {
 	if m.table.Get() != "" || m.middle.Get() != "" {
 		m.report(nil)
-		m.visited = nil
 		m.table.Set("")
 		m.middle.Set("")
 	}
-}
-
-// goTo shows a place: what an edit was about, or what something refers to.
-func (m *model) goTo(at session.Place) {
-	if at.Table == "" {
-		show := func() {
-			if at.Entity != "" {
-				m.selected.Set(at.Entity)
-			}
-			m.closeTable()
-		}
-		if at.Scene == "" || at.Scene == m.sceneFile.Get() {
-			show()
-			return
-		}
-		if m.openScene(at.Scene) {
-			show()
-		}
-		return
-	}
-	m.openEntry(at.Table, at.Key)
 }
 
 // travel goes back or forward in the text field with the focus, if the user has
@@ -295,7 +280,7 @@ func (m *model) travel(inText fluidui.EditCommand, inSession func() (session.Pla
 	}
 	m.report(nil)
 	if at, ok := inSession(); ok {
-		m.goTo(at)
+		m.visit(at)
 	}
 }
 

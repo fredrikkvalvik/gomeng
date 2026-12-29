@@ -35,6 +35,8 @@ type fakeGame struct {
 
 func (g *fakeGame) ScenePath() string { return "scenes/main.toml" }
 
+func (g *fakeGame) GlobalPath() string { return "scenes/global.toml" }
+
 func (g *fakeGame) Entity(id string) *scene.Entity { return g.scene.Entity(id) }
 
 func (g *fakeGame) Running() (string, []Other) { return g.file, g.others }
@@ -120,7 +122,7 @@ func launch(t *testing.T, game *fakeGame, begin protocol.Begin) (*protocol.Conn,
 	require.NoError(t, conn.ReceiveHello())
 	m, err := conn.Receive()
 	require.NoError(t, err)
-	assert.Equal(t, protocol.Scene{Path: "scenes/main.toml"}, m)
+	assert.Equal(t, protocol.Scenes{Start: "scenes/main.toml", Global: "scenes/global.toml"}, m)
 	require.NoError(t, conn.Send(begin))
 	m, err = conn.Receive()
 	require.NoError(t, err)

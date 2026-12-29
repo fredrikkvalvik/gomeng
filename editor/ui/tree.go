@@ -17,44 +17,38 @@ const (
 	entityDrag = "entity" // what is dragged, for FluidUI
 )
 
-// entityPane is the tree with its buttons, the scene they are about, and the data.
-func entityPane(m *model) fluidui.Element {
-	return fluidui.FlexColumn(
-		sceneMenu(m),
-		fluidui.FlexRow(
-			iconButton("add", "plus", "Add entity", m.addEntity).BindEnabled(m.hasScene),
-			iconButton("duplicate", "copy", "Duplicate", m.duplicate).BindEnabled(m.hasEntity),
-			iconButton("delete", "trash", "Delete", m.remove).BindEnabled(m.hasEntity),
-			fluidui.FlexRow().Grow(1), // the last one goes to the right
-			iconButton("fold", "chevrons-up-down", "Open or close all", m.tree.foldAll).BindEnabled(fluidui.Computed(m.search, func(search string) bool { return search == "" })),
-		).Gap(space).Padding(space).NoShrink(),
-		searchField(m),
-		line(),
-		tree(m),
-		tableList(m),
-	)
+// entityButtons are above the tree.
+func entityButtons(m *model) fluidui.Element {
+	return fluidui.FlexRow(
+		iconButton("add", "plus", "Add entity", m.addEntity).BindEnabled(m.hasScene),
+		iconButton("duplicate", "copy", "Duplicate", m.duplicate).BindEnabled(m.hasEntity),
+		iconButton("delete", "trash", "Delete", m.remove).BindEnabled(m.hasEntity),
+		fluidui.FlexRow().Grow(1), // the last one goes to the right
+		iconButton("fold", "chevrons-up-down", "Open or close all", m.tree.foldAll).BindEnabled(fluidui.Computed(m.search, func(search string) bool { return search == "" })),
+	).Gap(space).Padding(space).NoShrink()
 }
 
 // searchField has what the names in the list must contain. Escape empties it.
 func searchField(m *model) fluidui.Element {
-	clear := func() {
-		if ui := m.ui.Load(); ui != nil && ui.Focused() == searchID {
-			ui.Blur() // a text that has the focus only changes by typing
-		}
-		m.search.Set("")
-	}
-	input := fluidui.Input().ID(searchID).AccessibleName("Search for an entity").Placeholder("Search").BindValue(m.search).Grow(1).Basis(fluidui.Px(0))
+	input := fluidui.Input().ID(searchID).AccessibleName("Search the list").Placeholder("Search").BindValue(m.search).Grow(1).Basis(fluidui.Px(0))
 	input.Widget.OnKey = func(key fluidui.Key, _ fluidui.Modifiers) bool {
 		if key != fluidui.KeyEscape || m.search.Get() == "" {
 			return false
 		}
-		clear()
+		m.clearSearch()
 		return true
 	}
 	return fluidui.FlexRow(input,
-		iconButton(searchID+"/clear", "x", "Clear the search", clear).
+		iconButton(searchID+"/clear", "x", "Clear the search", m.clearSearch).
 			BindVisible(fluidui.Computed(m.search, func(search string) bool { return search != "" })),
 	).Gap(space).Padding(0, space, space, space).Align(fluidui.AlignCenter).NoShrink()
+}
+
+func (m *model) clearSearch() {
+	if ui := m.ui.Load(); ui != nil && ui.Focused() == searchID {
+		ui.Blur() // a text that has the focus only changes by typing
+	}
+	m.search.Set("")
 }
 
 // findEntity puts the cursor in the search field, and shows that if it is hidden.
@@ -79,7 +73,7 @@ func (m *model) findEntity() {
 func tree(m *model) fluidui.Element {
 	t := m.tree
 	element := fluidui.NewTreeView(fluidui.TreeViewOptions{
-		RowHeight: rowHeight, TextSize: 12, Indent: 14,
+		RowHeight: rowHeight, TextSize: 12, Indent: listIndent,
 		ManualPress: true, // or the tree would keep the press that starts a drag
 		OnExpand: func(change fluidui.TreeExpansion) {
 			if m.search.Get() == "" { // or else it only counts until the list changes
@@ -107,7 +101,10 @@ func tree(m *model) fluidui.Element {
 			return t.reveal(m.selected.Get()) // it may have been found with the search
 		},
 	})
-	element = whenShown(element, func(ui *fluidui.UI, _ string) { t.handlePointer(ui) })
+	element = whenShown(element, func(ui *fluidui.UI, _ string) {
+		t.handlePointer(ui)
+		inkIcons(ui, t.view, listIndent, func() map[string]treeMark { return t.marks })
+	})
 	element = bind(element, m.selected, fluidui.Target[string]{
 		Name: "drag",
 		// The binding above shows it, but not if it is in a folded group.
@@ -135,6 +132,7 @@ type entityTree struct {
 	listed   map[string]bool // the IDs of all nodes
 	unfolded map[string]bool // by ID; what is not in here is folded
 	dragged  string          // an ID
+	marks    map[string]treeMark
 }
 
 func (t *entityTree) show(entities []session.Entity) error {
@@ -152,6 +150,11 @@ func (t *entityTree) show(entities []session.Entity) error {
 	if err := t.view.SetTree(nodes, open); err != nil {
 		return err
 	}
+	placed := map[string]bool{}
+	for _, e := range entities {
+		placed[e.ID] = e.Template != "" && !e.Broken
+	}
+	t.marks = treeMarks(nodes, func(id string) (mark, bool) { return templateMark, placed[id] })
 	// The tree forgets a selected entity that is gone, but undo can bring it back.
 	if id := t.model.selected.Get(); id != t.view.State().Selected && t.listed[id] {
 		return t.view.Select(id)
@@ -210,7 +213,7 @@ func treeNodes(entities []session.Entity) []fluidui.TreeNode {
 		case e.Broken:
 			node.Icon = lucide.TriangleAlert
 		case e.Template != "":
-			node.Icon = iconOf(templateKind)
+			node.Icon = templateMark.icon
 		}
 		switch {
 		case !e.Running:

@@ -19,13 +19,13 @@ const (
 
 // game is one running game process.
 type game struct {
-	conn      *protocol.Conn
-	log       *Log
-	scenePath string // the file of the scene it starts with
-	stop      func() // ends the process; it does not wait
-	saved     chan protocol.Saved
-	ended     chan struct{} // closed when the process is gone
-	err       error         // why it ended, if something went wrong; read it after ended
+	conn   *protocol.Conn
+	log    *Log
+	scenes protocol.Scenes // where those are that have a role
+	stop   func()          // ends the process; it does not wait
+	saved  chan protocol.Saved
+	ended  chan struct{} // closed when the process is gone
+	err    error         // why it ended, if something went wrong; read it after ended
 }
 
 // launch starts the last build and returns when the game waits for Begin.
@@ -80,11 +80,11 @@ func (g *game) greet(ctx context.Context, listener *net.TCPListener) error {
 	if err != nil {
 		return err
 	}
-	starts, ok := m.(protocol.Scene)
+	scenes, ok := m.(protocol.Scenes)
 	if !ok {
-		return fmt.Errorf("the game sent %T, not where its scene is", m)
+		return fmt.Errorf("the game sent %T, not where its scenes are", m)
 	}
-	g.scenePath = starts.Path
+	g.scenes = scenes
 	return nil
 }
 

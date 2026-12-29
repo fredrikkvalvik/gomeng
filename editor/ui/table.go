@@ -1,8 +1,6 @@
 package ui
 
 import (
-	"strconv"
-
 	"github.com/wailsapp/wails/v3/pkg/fluidui"
 
 	"github.com/fredrikkvalvik/gomeng/editor/session"
@@ -11,45 +9,8 @@ import (
 )
 
 const (
-	tableListID = "tables"
-	gridID      = "grid"
-	// mostTables is how many types show at once in the list.
-	mostTables = 8
+	gridID = "grid"
 )
-
-// tableList is where the user chooses which table to see.
-func tableList(m *model) fluidui.Element {
-	var view *fluidui.TreeView
-	element := fluidui.NewTreeView(fluidui.TreeViewOptions{RowHeight: rowHeight, TextSize: 12, OnSelect: func(name string) {
-		m.visited = nil
-		m.openTable(name)
-	}}).
-		ID(tableListID).Into(&view).NoShrink()
-	element = bind(element, m.tables, fluidui.Target[[]session.Table]{
-		Name: "tables", OneWay: true,
-		Apply: func(_ *fluidui.UI, w *fluidui.Widget, tables []session.Table) error {
-			var nodes []fluidui.TreeNode
-			for _, t := range tables {
-				nodes = append(nodes, fluidui.TreeNode{ID: t.Name, Text: t.Name, Detail: strconv.Itoa(len(t.Entries)), Muted: t.ReadOnly != ""})
-			}
-			w.Flex.Height = fluidui.Px(float64(rowHeight * min(len(nodes), mostTables)))
-			if err := view.SetTree(nodes, nil); err != nil {
-				return err
-			}
-			return view.Select(m.opened.Get().Name)
-		},
-	})
-	element = bind(element, m.opened, fluidui.Target[session.Table]{
-		Name: "opened", OneWay: true,
-		Apply: func(_ *fluidui.UI, _ *fluidui.Widget, t session.Table) error { return view.Select(t.Name) },
-	})
-	return fluidui.FlexColumn(
-		line(),
-		fluidui.FlexRow(fluidui.Text("Data").Weight(600)).Padding(space, 2*space).NoShrink(),
-		element,
-	).ID("data").NoShrink().Padding(0, 0, space, 0).
-		BindVisible(fluidui.Computed(m.tables, func(tables []session.Table) bool { return len(tables) > 0 }))
-}
 
 // dataTable shows a table of data, in the middle or in a panel. It has a selected entry of
 // its own. What the user clicks is what the inspector shows and actions are about: see
@@ -134,11 +95,6 @@ func (m *model) followEntry() {
 
 // tableInMiddle shows the open table in place of the scene.
 func tableInMiddle(m *model) fluidui.Element {
-	head := fluidui.FlexRow(append([]fluidui.Element{
-		iconButton("table-back", "arrow-left", "Back", m.goBack),
-		fluidui.Text("").ID("table-name").BindText(m.middle).Weight(600).NoShrink(),
-		fluidui.FlexRow().Grow(1),
-	}, m.data.controls("table")...)...).Gap(space).Padding(space).Align(fluidui.AlignCenter).NoShrink()
-	return fluidui.FlexColumn(head, line(), m.data.element().Grow(1).Basis(fluidui.Px(0)).Width(fluidui.Percent(100))).
+	return fluidui.FlexColumn(m.data.element().Grow(1).Basis(fluidui.Px(0)).Width(fluidui.Percent(100))).
 		ID("table-pane").Grow(1).Basis(fluidui.Px(0)).Width(fluidui.Percent(100)).BindVisible(m.tableInMiddle)
 }

@@ -74,7 +74,7 @@ func newPanels(m *model) *panels {
 // viewsFor returns every view that a panel can show in a game with these tables.
 func viewsFor(m *model, tables []session.Table) []panelView {
 	views := []panelView{
-		{name: projectView, title: "Project", home: leftPanel, content: func(*fluidui.UI) fluidui.Element { return entityPane(m) }},
+		{name: projectView, title: "Project", home: leftPanel, content: func(*fluidui.UI) fluidui.Element { return projectPane(m) }},
 		{name: inspectorView, title: "Inspector", home: rightPanel, content: func(*fluidui.UI) fluidui.Element {
 			return fluidui.FlexColumn(m.shownEntry.element(), inspector(m))
 		}},

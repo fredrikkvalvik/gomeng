@@ -72,7 +72,7 @@ func templateElement(m *model, r row) fluidui.Element {
 		fluidui.Text(r.template).Truncate().Grow(1),
 		button("follow-all", "undo-2", "Reset all: follow the template in everything but the place", func() { m.report(m.session().FollowAll(r.entity)) }),
 		button("unlink", "unlink", "Unlink: make ordinary entities of it", func() { m.report(m.session().Unlink(r.entity)) }),
-		button("open", "arrow-right", "Open the template", func() { m.pickScene(templateFile(r.template)) }),
+		button("open", "arrow-right", "Open the template", func() { m.visit(session.Place{Scene: templateFile(r.template)}) }),
 	)
 }
 

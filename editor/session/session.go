@@ -46,12 +46,15 @@ type View struct {
 	Dir        string                // the directory itself
 	Scenes     []string              // the names of the scene files there are
 	Templates  []string              // and of the templates
-	SceneFile  string                // the one of either that is being edited; empty until there is a scene
-	Elsewhere  string                // the scene that the game has gone to, if it is not that one
-	Tables     []Table               // the data of the game, sorted by name
-	Files      []File                // in AssetDir, sorted by path
-	Types      api.Types             // of data and scripts, from the last game that ran
-	Unsaved    bool                  // the scene or some data differs from its file
+	// StartScene is the name of the scene that the game starts with, and GlobalScene of
+	// the one that is always there, if there is one.
+	StartScene, GlobalScene string
+	SceneFile               string    // the one of either that is being edited; empty until there is a scene
+	Elsewhere               string    // the scene that the game has gone to, if it is not that one
+	Tables                  []Table   // the data of the game, sorted by name
+	Files                   []File    // in AssetDir, sorted by path
+	Types                   api.Types // of data and scripts, from the last game that ran
+	Unsaved                 bool      // the scene or some data differs from its file
 	// UnsavedScenes are the names of the scenes and templates among them.
 	UnsavedScenes []string
 	CanUndo       bool
@@ -103,6 +106,7 @@ type Session struct {
 	open        []*sceneDocument    // that one, and those with edits
 	lastUses    map[string]fileUses // by the name of the scene or template
 	starts      string              // the file of the scene that the game starts with
+	global      string              // that of the one that is always there, or empty
 	scenes      []string            // the names of the files there are
 	others      protocol.Others
 	templates   []string // the names of their files
@@ -350,7 +354,7 @@ func (s *Session) renew(ctx context.Context, current *game, watch func(changed f
 // takeOver lets next continue where current is, and ends current. If it fails,
 // nothing has changed.
 func (s *Session) takeOver(next, current *game) error {
-	opened, err := s.openIfNew(next.scenePath)
+	opened, err := s.openIfNew(next.scenes.Start)
 	var begin protocol.Begin
 	if err == nil {
 		begin, err = s.whereToBegin(current, opened)
@@ -372,7 +376,11 @@ func (s *Session) takeOver(next, current *game) error {
 			return
 		}
 		s.game, s.phase, s.behind = next, Running, false
-		s.starts = s.pathOf(next.scenePath)
+		s.starts = s.pathOf(next.scenes.Start)
+		s.global = ""
+		if next.scenes.Global != "" {
+			s.global = s.pathOf(next.scenes.Global)
+		}
 		s.listScenes()
 		s.others = protocol.Others{} // it tells about its own
 		s.problems.scripts = ""
@@ -596,6 +604,10 @@ func (s *Session) view() View {
 	}
 	if s.scene == nil {
 		return v
+	}
+	v.StartScene = s.nameOf(s.starts)
+	if s.global != "" {
+		v.GlobalScene = s.nameOf(s.global)
 	}
 	for _, e := range s.scene.Entities() {
 		line := Entity{ID: e.ID(), Name: e.Name, Hidden: e.IsHidden(), Is3D: e.Is3D()}

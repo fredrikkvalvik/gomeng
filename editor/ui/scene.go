@@ -91,6 +91,12 @@ func (p *scenePanel) paint(r *fluidui.Renderer, bounds fluidui.Rect) {
 	}
 	p.ask(bounds, r.Scale())
 	r.Fill(bounds, 0, r.Theme.Muted)
+	if isTemplateFile(p.m.sceneFile.Get()) {
+		tint := templateInk
+		tint.A = 0x14
+		r.Fill(bounds, 0, tint)
+		defer r.Border(bounds, 0, 2, templateInk)
+	}
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	p.painted, p.stale = p.count, false

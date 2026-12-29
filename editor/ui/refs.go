@@ -205,34 +205,12 @@ func (l *refList) do(choice string) {
 }
 
 // follow goes to a place that something refers to, or that refers to something. The
-// button above the table goes back.
+// button above it goes back.
 func (m *model) follow(to session.Place) {
-	from := session.Place{Scene: m.sceneFile.Get(), Entity: m.selected.Get()}
-	if m.hasTable.Get() {
-		from = session.Place{Table: m.table.Get(), Key: m.entry.Get()}
-	}
 	if to.Table != "" && entryIndex(m.tableNamed(to.Table), to.Key) < 0 {
 		return // nothing is chosen, or it is gone
 	}
-	m.goTo(to)
-	if to.Table != "" {
-		m.visited = append(m.visited, from)
-	}
-}
-
-// goBack returns to where the user came from, which is the scene if they have followed
-// nothing.
-func (m *model) goBack() {
-	last := len(m.visited) - 1
-	if last < 0 {
-		m.closeTable()
-		return
-	}
-	to, left := m.visited[last], m.visited[:last]
-	m.goTo(to)
-	if to.Table != "" {
-		m.visited = left // going to the scene forgets all of them
-	}
+	m.visit(to)
 }
 
 // addReferred makes a new entry for a field that refers to one, and goes there.

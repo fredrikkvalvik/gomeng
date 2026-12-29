@@ -30,8 +30,14 @@ func newSceneScreen(t *testing.T) *screen {
 // shortcut presses a key with Cmd, or Ctrl on other systems.
 func (s *screen) shortcut(key fluidui.Key, shift bool) {
 	s.t.Helper()
+	s.shortcutWith(key, fluidui.Modifiers{Shift: shift})
+}
+
+func (s *screen) shortcutWith(key fluidui.Key, modifiers fluidui.Modifiers) {
+	s.t.Helper()
 	mac := runtime.GOOS == "darwin"
-	s.ui.KeyDownWithModifiers(key, fluidui.Modifiers{Meta: mac, Control: !mac, Shift: shift})
+	modifiers.Meta, modifiers.Control = mac, !mac
+	s.ui.KeyDownWithModifiers(key, modifiers)
 	s.frame()
 }
 

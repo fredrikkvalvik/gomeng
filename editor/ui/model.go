@@ -3,6 +3,7 @@ package ui
 import (
 	"fmt"
 	"image"
+	"path/filepath"
 	"slices"
 	"strings"
 	"sync"
@@ -141,20 +142,23 @@ type model struct {
 
 	thumbnails *thumbnails
 
-	noProject    *fluidui.Property[bool]
-	hasProject   fluidui.Ref[bool]
-	recent       *fluidui.Property[[]string] // directories
-	sceneFile    *fluidui.Property[string]
-	search       *fluidui.Property[string] // what the names in the entity list must have
-	scenes       *fluidui.Property[[]string]
-	sceneChoices fluidui.Ref[[]fluidui.SelectOption]
-	templates    *fluidui.Property[[]string]
-	newTemplate  *fluidui.Property[bool]   // the new one is a template, not a scene
-	templateOf   *fluidui.Property[string] // the entity that the new template is made of, or empty
-	newTitle     fluidui.Ref[string]
-	newScene3D   *fluidui.Property[bool]   // the new scene begins with a camera, a sun and a ground
-	sceneName    *fluidui.Property[string] // the new one's
-	nameProblem  *fluidui.Property[string]
+	noProject   *fluidui.Property[bool]
+	hasProject  fluidui.Ref[bool]
+	recent      *fluidui.Property[[]string] // directories
+	project     *fluidui.Property[contents]
+	projectName fluidui.Ref[string]
+	outside     *fluidui.Property[bool] // the user has left the inside of the scene
+	inside      fluidui.Ref[bool]       // the project view shows that
+	sceneFile   *fluidui.Property[string]
+	search      *fluidui.Property[string] // what the names in the entity list must have
+	scenes      *fluidui.Property[[]string]
+	templates   *fluidui.Property[[]string]
+	newTemplate *fluidui.Property[bool]   // the new one is a template, not a scene
+	templateOf  *fluidui.Property[string] // the entity that the new template is made of, or empty
+	newTitle    fluidui.Ref[string]
+	newScene3D  *fluidui.Property[bool]   // the new scene begins with a camera, a sun and a ground
+	sceneName   *fluidui.Property[string] // the new one's
+	nameProblem *fluidui.Property[string]
 
 	logged       *fluidui.Property[[]session.LogLine]
 	shownLog     fluidui.Ref[[]session.LogLine]
@@ -164,6 +168,8 @@ type model struct {
 	panel      *scenePanel
 	shownEntry *previewPanel
 	tree       *entityTree
+	list       *projectList
+	trail      *trail
 	data       *dataTable // the one in the middle
 	panels     *panels
 	sheets     *sheetEditor
@@ -171,10 +177,9 @@ type model struct {
 	// The text field with the focus, for the UI thread only.
 	active      *field
 	activeInput int
-	inField     atomic.Bool     // active is set; for other threads
-	tabbed      bool            // the last key was Tab
-	passKeys    bool            // shortcuts are for the text field now
-	visited     []session.Place // where the user came from, the last one last
+	inField     atomic.Bool // active is set; for other threads
+	tabbed      bool        // the last key was Tab
+	passKeys    bool        // shortcuts are for the text field now
 
 	mu       sync.Mutex            // guards the fields below
 	next     func()                // what to do when unsaved edits are saved or given up
@@ -225,6 +230,8 @@ func newModel() *model {
 		creating:      newNewProject(),
 		noProject:     fluidui.NewProperty(true),
 		recent:        fluidui.NewProperty([]string(nil)),
+		project:       fluidui.NewProperty(contents{}),
+		outside:       fluidui.NewProperty(false),
 		sceneFile:     fluidui.NewProperty(""),
 		search:        fluidui.NewProperty(""),
 		scenes:        fluidui.NewProperty([]string(nil)),
@@ -253,10 +260,15 @@ func newModel() *model {
 	m.browser.drags = true
 	m.panel = newScenePanel(m)
 	m.tree = &entityTree{model: m, unfolded: map[string]bool{}}
+	m.list = &projectList{m: m, folded: map[string]bool{}}
+	m.trail = newTrail()
 	m.data = newDataTable(m, gridID, m.middle)
 	m.panels = newPanels(m)
 	m.tableInMiddle = fluidui.Computed(m.data.opened, func(t session.Table) bool { return t.Name != "" })
 	m.sceneInMiddle = fluidui.Computed(m.data.opened, func(t session.Table) bool { return t.Name == "" })
+	m.inside = fluidui.Computed2(fluidui.Computed2(m.sceneInMiddle, m.outside, func(scene, outside bool) bool { return scene && !outside }), m.hasScene, func(in, open bool) bool { return in && open })
+	m.inside.Watch(func(bool) { m.clearSearch() }) // it was about the other list
+	m.projectName = fluidui.Computed(m.dir, filepath.Base)
 	m.opened = fluidui.Computed2(m.tables, m.table, tableIn)
 	m.hasTable = fluidui.Computed(m.opened, func(t session.Table) bool { return t.Name != "" })
 	m.hasEntry = fluidui.Computed2(m.opened, m.entry, canEditEntry)
@@ -286,7 +298,6 @@ func newModel() *model {
 	m.table.Watch(func(string) { m.showOther() })
 	m.entry.Watch(func(string) { m.followEntry(); m.showOther() })
 	m.hasProject = fluidui.Computed(m.noProject, func(none bool) bool { return !none })
-	m.sceneChoices = fluidui.Computed2(fluidui.Computed2(m.scenes, m.templates, sceneChoices), m.unsavedScenes, markUnsaved)
 	m.has3D = fluidui.Computed(m.entities, in3D)
 	both := func(a, b bool) bool { return a && b }
 	m.ownView3D = fluidui.Computed2(fluidui.Computed2(m.has3D, m.ownEye, both), m.playing, func(own, playing bool) bool { return own && !playing })
@@ -367,6 +378,7 @@ func (m *model) show(v session.View) {
 	m.playing.Set(v.Playing)
 	m.entities.Set(v.Entities)
 	m.sceneFile.Set(v.SceneFile)
+	m.project.Set(contentsOf(v))
 	m.scenes.Set(v.Scenes)
 	m.templates.Set(v.Templates)
 	m.hasScene.Set(v.SceneFile != "")

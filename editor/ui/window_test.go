@@ -21,7 +21,8 @@ import (
 // recorder is a session that only remembers what the window asked for.
 type recorder struct {
 	added       []session.New
-	onPart      func() // what adding a part does, if a test needs that
+	onPart      func()            // what adding a part does, if a test needs that
+	onOpen      func(name string) // the same for opening a scene
 	selected    string
 	playing     bool
 	edits       []scene.Edit
@@ -122,8 +123,14 @@ func (r *recorder) DuplicateEntry(table, key string, withParts bool) (string, er
 	r.call("duplicate in", table, key, strconv.FormatBool(withParts))
 	return key + "-2", nil
 }
-func (r *recorder) Revert() error                 { r.call("revert"); return nil }
-func (r *recorder) OpenScene(name string) error   { r.call("open", name); return nil }
+func (r *recorder) Revert() error { r.call("revert"); return nil }
+func (r *recorder) OpenScene(name string) error {
+	r.call("open", name)
+	if r.onOpen != nil {
+		r.onOpen(name)
+	}
+	return nil
+}
 func (r *recorder) NewTemplate(name string) error { r.call("new template", name); return nil }
 func (r *recorder) NewScene(name string, in3D bool) error {
 	r.call("new", name)
@@ -230,7 +237,7 @@ func view(x float64) session.View {
 		}},
 	}}
 	state.Transform.Position = api.Vec2{X: x, Y: 10.12345}
-	return session.View{Phase: session.Running, Entities: []session.Entity{{ID: "a", Name: "Square"}, {ID: "b", Parent: "a", Name: "Child"}}, Selected: state}
+	return session.View{Phase: session.Running, SceneFile: "main.toml", Entities: []session.Entity{{ID: "a", Name: "Square"}, {ID: "b", Parent: "a", Name: "Child"}}, Selected: state}
 }
 
 // The controls for view.

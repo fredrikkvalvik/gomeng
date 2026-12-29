@@ -19,6 +19,9 @@ import (
 // ScenePath is where the scene file is that the game starts with.
 func (g *game) ScenePath() string { return g.config.Scene }
 
+// GlobalPath is where the global scene is, or empty if the game has none.
+func (g *game) GlobalPath() string { return g.config.Global }
+
 // edited returns the running scene that is open in the editor, or nil if the
 // game has gone to another one.
 func (g *game) edited() *world {

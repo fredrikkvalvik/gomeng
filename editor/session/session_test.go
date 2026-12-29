@@ -173,7 +173,7 @@ func newStudio(t *testing.T) *studio {
 		}
 		defer tcp.Close()
 		p := &player{conn: protocol.NewConn(tcp), received: make(chan protocol.Message, 100), quit: make(chan error, 1)}
-		if err := errors.Join(p.conn.Send(protocol.Hello{Version: protocol.Version}), p.conn.Send(protocol.Scene{Path: "main.toml"})); err != nil {
+		if err := errors.Join(p.conn.Send(protocol.Hello{Version: protocol.Version}), p.conn.Send(protocol.Scenes{Start: "main.toml"})); err != nil {
 			return err
 		}
 		m, err := p.conn.Receive()

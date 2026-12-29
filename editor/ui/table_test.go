@@ -20,7 +20,12 @@ const cellEditor = gridID + "::cell-editor"
 
 func (s *screen) shown(id string) bool {
 	s.t.Helper()
-	return !s.widget(id).Hidden
+	for ; id != ""; id = s.widget(id).Parent {
+		if s.widget(id).Hidden {
+			return false
+		}
+	}
+	return true
 }
 
 // cells returns the texts of a row of the open table.
@@ -44,15 +49,13 @@ func (s *screen) typeInCell(entry, column, text string) {
 
 func TestOpeningATable(t *testing.T) {
 	s := newScreen(t)
-	assert.False(t, s.shown("data"), "a game without data has no list of it")
 	s.show(towersView())
-	assert.True(t, s.shown("data"))
 	s.m.selected.Set("a")
 	s.frame()
 
 	s.m.panel.askedFor.Space = image.Pt(100, 100) // as if the scene had been painted
 	s.r.space = image.Pt(100, 100)
-	s.m.openTable("towers")
+	s.m.visit(session.Place{Table: "towers"})
 	s.frame()
 	assert.True(t, s.shown("table-pane"))
 	assert.Zero(t, s.r.space, "nobody sees the pictures of the game")
@@ -61,7 +64,7 @@ func TestOpeningATable(t *testing.T) {
 	assert.Equal(t, []string{"wall", "", "", "", "", "", "", "", "", ""}, s.cells(1))
 	assert.True(t, s.widget(gridID+"::footer").Hidden)
 
-	s.press("table-back")
+	s.press("back")
 	assert.False(t, s.shown("table-pane"))
 	s.m.openTable("cards")
 	s.frame()
@@ -102,7 +105,7 @@ func TestACellThatNobodyChanged(t *testing.T) {
 	for _, column := range []string{"Range", "Title", "Tags", "key", "Does"} {
 		for _, entry := range []string{"archer", "wall"} {
 			s.editCell(entry, column)
-			require.NoError(t, s.ui.Focus(tableListID))
+			require.NoError(t, s.ui.Focus(projectListID))
 			s.frame()
 		}
 	}
@@ -283,9 +286,12 @@ func TestAnotherTableForgetsWhatWasWrong(t *testing.T) {
 }
 
 func TestTheEntityButtonsStayForEntities(t *testing.T) {
-	s := newTableScreen(t, "towers", "archer")
+	s := newScreen(t)
+	s.show(towersView())
 	s.m.selected.Set("a")
-	s.m.openTable("towers")
+	s.m.panels.choose(bottomPanel, tableViews+"towers")
+	s.frame()
+	s.m.panels.tables["towers"].pick("archer")
 	s.frame()
 	s.press("delete")
 	assert.Equal(t, []scene.Edit{scene.RemoveEntity{Entity: "a"}}, s.r.edits)

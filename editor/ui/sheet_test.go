@@ -89,7 +89,8 @@ func TestTheSheetEditorIsForSheets(t *testing.T) {
 	rows := s.m.sheets.grid.Visible()
 	require.Len(t, rows, 2)
 	assert.Equal(t, []string{"2", "walk", "4", "4", "8", "", ""}, rows[1].Cells)
-	s.press("table-back")
+	s.m.closeTable()
+	s.frame()
 	assert.False(t, s.shown("sheet-pane"))
 }
 
@@ -253,7 +254,7 @@ func TestLookingAtASheet(t *testing.T) {
 	assert.Nil(t, sheets.here().look)
 	s.m.entry.Set("hero")
 	assert.NotNil(t, sheets.here().look)
-	s.m.perform(viewActions[3])
+	s.m.act("center")
 	assert.Equal(t, fits, look())
 
 	s.ui.KeyDown(fluidui.KeySpace, false)

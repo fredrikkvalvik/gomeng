@@ -94,6 +94,8 @@ func (m *model) switchTo(dir string) {
 	m.selected.Set("")
 	m.search.Set("")
 	m.closeTable()
+	m.trail.clear()
+	m.outside.Set(false)
 	m.recent.Set(m.recentProjects())
 }
 
@@ -108,59 +110,6 @@ func startPage(m *model) fluidui.Element {
 		).Gap(2*space),
 	).Gap(3 * space).Align(fluidui.AlignCenter).Justify(fluidui.JustifyCenter).Grow(1)
 	return fluidui.FlexColumn(page).ID("start").Grow(1).BindVisible(m.noProject)
-}
-
-// These are not file names, because they have no extension.
-const (
-	newSceneChoice    = "new"
-	newTemplateChoice = "new-template"
-)
-
-// sceneMenu shows which scene is open, and opens others.
-func sceneMenu(m *model) fluidui.Element {
-	menu := fluidui.NewDropdownMenu("", fluidui.DropdownMenuProps{Variant: fluidui.Outline, OnAction: m.pickScene}).
-		ID("scenes").Icon("chevron-down").BindText(fluidui.Computed(m.sceneFile, session.SceneTitle)).BindOptions(m.sceneChoices).BindEnabled(m.hasScene).Grow(1)
-	return fluidui.FlexRow(menu).Padding(space, space, 0, space).NoShrink()
-}
-
-func sceneChoices(scenes, templates []string) []fluidui.SelectOption {
-	var options []fluidui.SelectOption
-	for _, name := range scenes {
-		options = append(options, fluidui.SelectOption{Value: name, Label: session.SceneTitle(name)})
-	}
-	if len(templates) > 0 {
-		options = append(options, fluidui.SelectOption{Kind: fluidui.MenuSeparator})
-	}
-	for _, name := range templates {
-		options = append(options, fluidui.SelectOption{Value: name, Label: session.SceneTitle(name)})
-	}
-	return append(options,
-		fluidui.SelectOption{Kind: fluidui.MenuSeparator},
-		fluidui.SelectOption{Value: newSceneChoice, Label: "New Scene…"},
-		fluidui.SelectOption{Value: newTemplateChoice, Label: "New Template…"})
-}
-
-// markUnsaved puts a dot after the scenes and templates with unsaved edits.
-func markUnsaved(choices []fluidui.SelectOption, unsaved []string) []fluidui.SelectOption {
-	choices = slices.Clone(choices)
-	for i := range choices {
-		if slices.Contains(unsaved, choices[i].Value) {
-			choices[i].Label += " •"
-		}
-	}
-	return choices
-}
-
-func (m *model) pickScene(choice string) {
-	switch choice {
-	case m.sceneFile.Get():
-	case newSceneChoice:
-		m.newScene()
-	case newTemplateChoice:
-		m.askForName(true)
-	default:
-		m.openScene(choice)
-	}
 }
 
 func (m *model) newScene() { m.askForName(false) }
@@ -200,9 +149,15 @@ func (m *model) makeScene() {
 	if of := m.templateOf.Get(); of != "" {
 		create = func(name string) error { return m.session().MakeTemplate(of, name) }
 	}
+	from := m.here()
 	if err := create(m.sceneName.Get()); err != nil {
 		m.nameProblem.Set(err.Error())
 		return
+	}
+	if at := m.sceneFile.Get(); at != from.Scene {
+		m.closeTable()
+		m.outside.Set(false)
+		m.cameFrom(from)
 	}
 	m.report(nil)
 	m.naming.Set(false)

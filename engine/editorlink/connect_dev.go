@@ -94,7 +94,7 @@ func newEditor(conn *protocol.Conn, game Game) (*editor, error) {
 
 // begin does what the protocol asks for before the game runs.
 func (e *editor) begin(conn *protocol.Conn) error {
-	for _, m := range []protocol.Message{protocol.Hello{Version: protocol.Version}, protocol.Scene{Path: e.game.ScenePath()}} {
+	for _, m := range []protocol.Message{protocol.Hello{Version: protocol.Version}, protocol.Scenes{Start: e.game.ScenePath(), Global: e.game.GlobalPath()}} {
 		if err := conn.Send(m); err != nil {
 			return err
 		}

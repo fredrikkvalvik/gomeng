@@ -184,13 +184,13 @@ func TestComponentsThatNeedAPlaceIn3D(t *testing.T) {
 
 func TestNewSceneIn3D(t *testing.T) {
 	s := newSceneScreen(t)
-	s.m.pickScene(newSceneChoice)
+	s.m.newScene()
 	s.frame()
 	s.press("new-scene-3d")
 	s.typeOver("new-scene-name", "island")
 	s.press("new-scene-create")
 	assert.True(t, s.r.in3D)
-	s.m.pickScene(newSceneChoice)
+	s.m.newScene()
 	s.frame()
 	s.typeOver("new-scene-name", "menu")
 	s.press("new-scene-create")

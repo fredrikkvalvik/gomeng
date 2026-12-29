@@ -267,11 +267,11 @@ The same works for an area that enemies guard: the area is an entity with a radi
 
 ### Add a second scene
 
-Most games have more than one scene: a menu, a map, a level. The button above the list of entities shows which one is open. A scene called `main` is the file `scenes/main.toml`.
+Most games have more than one scene: a menu, a map, a level. The arrow above the list of entities leads out of the open scene, to the project: a list of all its scenes, templates and data. A scene called `main` is the file `scenes/main.toml`.
 
-1. Click it, choose **New Scene…**, and call it `menu`.
+1. Click the arrow, then the plus above the list. Choose **New Scene…**, and call it `menu`.
 2. The new scene is empty. Add entities to it as before, and save. For one in 3D, see [that chapter](#3d).
-3. Click the button again and choose `main` to go back.
+3. Click the arrow again and then `main` to go back.
 
 Every scene is a file in the `scenes` folder. Players start in the one that `main.go` names.
 
@@ -378,7 +378,7 @@ While it plays, entities that scripts make show up at the end of the list, under
 
 ### Making and removing entities
 
-The enemies are copies of a **template**: an entity stored in a file of its own, with everything it needs. The button above the list has the templates below the scenes. Choose `templates/enemy` to see this one: a red circle with the script `Enemy`.
+The enemies are copies of a **template**: an entity stored in a file of its own, with everything it needs. The project has the templates below the scenes: click the arrow above the list, and then `enemy`, to see this one: a red circle with the script `Enemy`.
 
 A script makes a copy with `Spawn`, and says where it goes. This is from the script that makes the wave, in `spawner.go`:
 
@@ -497,7 +497,7 @@ The global scene of this game has one entity, with the script `Bank`. It listens
 
 ### Try it: a boss
 
-1. Click the button above the list, choose **New Template…**, and call it `boss`. The template opens with one entity. Set its `Groups` to `enemy`, so that the tower shoots at it.
+1. Click the arrow above the list and then the plus. Choose **New Template…**, and call it `boss`. The template opens with one entity. Set its `Groups` to `enemy`, so that the tower shoots at it.
 2. Set its `Position` to 320 and 240, so that you can see it, and its `Scale` to 2 and 2. A copy goes where the script puts it, so the position is only for you.
 3. Add a **Sprite** with the image `assets/enemy.png`.
 4. Add the script **Enemy**. Set its `Health` to 10 and its `Reward` to 5.
@@ -513,7 +513,7 @@ A template can also be placed in a scene by hand, as often as you like. Every pl
 mise run editor ferry
 ```
 
-1. Choose `day` with the button above the list, and type `rock` in **Search**. Rocks have the icon of a template in front of their name.
+1. Click the arrow above the list, choose the scene `day`, and type `rock` in **Search**. Rocks have the icon of a template in front of their name.
 2. Select one. Next to **Template** is the name of its template, and an arrow that opens it. Click the arrow.
 3. Set the three numbers of `Scale` to 1, and press Cmd+S.
 4. Go back to `day`. The rocks are smaller now, all but one: the last in the list is still huge, because it has a `Scale` of its own.
@@ -544,7 +544,7 @@ mise run editor cards
 
 Point at a card, and it rises. Drag it onto a field to play it, which costs the energy in its corner. The goblins on the road then walk around it. Drag the map to look around. **End turn** lets you choose a new card, and gives you a new hand.
 
-The entities of this chapter are in the scene `main`. The editor opens with `menu`, so choose the other one with the button above the list.
+The entities of this chapter are in the scene `main`. The editor opens with `menu`, so click the arrow above the list and choose the other one.
 
 ### Showing text
 
@@ -1251,7 +1251,7 @@ func (i *Instrument) Update(ctx script.Context, dt float64) {
 }
 ```
 
-2. Run `mise run editor cards`. Click the button above the list of entities, choose **New Scene…**, and call it `band`.
+2. Run `mise run editor cards`. Click the arrow above the list of entities and then the plus. Choose **New Scene…**, and call it `band`.
 3. Click **+** to add an entity, and add the script **Instrument** to it.
 4. Press **Play**, hold the mouse button on the game, and move the mouse. The music of `cards` gets quieter while you play.
 
@@ -1271,7 +1271,7 @@ The number of a tile is that of its frame plus 1, because 0 is an empty cell. So
 
 ### Painting
 
-1. Run `mise run editor cards`, choose `main` with the button above the list, and select **Map**.
+1. Run `mise run editor cards`, click the arrow above the list, choose the scene `main`, and select **Map**.
 2. The tiles are on the right, below the map's values. Click the grey rock.
 3. Paint in the scene: hold the mouse button and move. Everything until you let go is one step for undo.
 4. To see the rest of the map, move the picture with two fingers, or hold Space and drag. Pinch, or turn the mouse wheel, to zoom. Cmd+0 goes back to the game's screen.
@@ -1316,7 +1316,7 @@ Only the cell that a tile stands in counts as its place. A tree is in the way at
 3. Press **Play**, and walk around the tree with the arrow keys. In front of it, you see all of the hero. The trunk stops you, because the tree is in the group `solid`, which the script of the hero uses for its [walls](#walls-and-collisions).
 4. Press **Stop**. Select **Map**, and remove its **DepthSort** with the cross. The hero is now in front of every tree, also those further down. Cmd+Z brings it back.
 
-The water in this scene is an animated tile. To change it, click **sheets** below the list, select **tiles**, and drag over other frames in the picture.
+The water in this scene is an animated tile. To change it, click the arrow above the list and then **sheets**, select **tiles**, and drag over other frames in the picture.
 
 ### Reading and changing a map
 
@@ -1525,7 +1525,7 @@ To keep the light off something, or to let it have no shadow, give it the compon
 
 ### Try it: a walk on the beach
 
-1. Open `ferry` with `mise run editor ferry`. Click the button above the list of entities, choose **New Scene…**, call it `beach`, and switch on **In 3D, with a camera, a sun and a ground**.
+1. Open `ferry` with `mise run editor ferry`. Click the arrow above the list of entities and then the plus. Choose **New Scene…**, call it `beach`, and switch on **In 3D, with a camera, a sun and a ground**.
 2. You see a box on a meadow. Drag in the picture to look at it from another side, and turn the mouse wheel to come closer.
 3. Add an entity, and call it `Walker`. Add the component `Facing`: it brings a `Transform3D` with it. Set the X of its `Position` to 2.
 4. Add a `Sprite`. Choose the sheet `folk` and the animation `stand`. Somebody with a hat stands next to the box.
@@ -1709,7 +1709,7 @@ func (b *Buoy) Update(ctx script.Context, dt float64) {
 3. Add the scripts **Bob**, which lets it move with the waves, and **Buoy**.
 4. Press **Play**, and steer the boat down and to the right. The buoy rings when you pass.
 
-To let more people wait, add entries to `trips` in the list **Data**. `Comes` is when somebody appears, in seconds after the start.
+To let more people wait, add entries to `trips`, under **Data** in the project. `Comes` is when somebody appears, in seconds after the start.
 
 ## Walls and collisions
 
@@ -1789,7 +1789,7 @@ func (w *Walker) wish(ctx script.Context, dt float64) (by script.Vec2) {
 }
 ```
 
-2. Run `mise run editor cards`, choose `templates/goblin` with the button above the list, and set the `Groups` of the goblin to `goblin`. Save, and go to `main`.
+2. Run `mise run editor cards`, click the arrow above the list, choose the template `goblin`, and set the `Groups` of the goblin to `goblin`. Save, and go to `main`.
 3. Right-click **Map** in the list and choose **Add Child**. Call the new entity `Walker`, and set its `Position` to 19.5 and 11.5.
 4. Add a **Sprite**. Set its `Sheet` to `goblin`, and then its `Animation` to `walk`. That lets it move its legs, see [Images that move](#images-that-move). Add the script **Walker**, and save.
 5. Press **Play**, and walk with the arrow keys. Rocks and water stop you, and you slide along them. The goblins you touch are gone.
@@ -1904,7 +1904,7 @@ Scripts can read sheets like all other [data](#data): `script.Data[script.Sheet]
 
 ### In the editor
 
-The editor shows the frames, so you do not have to count them. Open a game, for example with `mise run editor climb`, and click **sheets** in the list **Data** on the left. Then click a sheet.
+The editor shows the frames, so you do not have to count them. Open a game, for example with `mise run editor climb`, click the arrow above the list of entities, and then **sheets** under **Data**. Then click a sheet.
 
 - Below the table is the image, with a border around each frame and its number. If the borders do not fit the picture, change `FrameSize`, `Offset` and `Gap` in the panel on the right.
 - Above the image are the animations of the sheet. Click one, and its frames are marked. It also plays next to the image.
@@ -2118,7 +2118,7 @@ With 10 copies in the deck, you soon draw one. The deck is made when a game begi
 
 The editor shows data as tables. If you have just done the exercise above, first take the two sniper entries out of the files again.
 
-1. Open the game with `mise run editor defense`. Under the entities on the left is a list called **Data**, with **cards**, **enemies** and **towers**.
+1. Open the game with `mise run editor defense`. Click the arrow above the list of entities. Under **Data** are **cards**, **enemies** and **towers**, and the sheets with the images.
 2. Click **towers**. The table takes the place of the game, with a row for each entry and a column for each field.
 3. Double-click the number under **Damage** in the row of the archer, type `20` and press Enter. Press Cmd+Z to take that back.
 4. Click the row of the ballista and then the **Duplicate** button above the table. The copy, `ballista-2`, is selected, and the panel on the right shows its values.
@@ -2135,7 +2135,7 @@ Now go back to **towers** and try to delete the sniper. The editor refuses, and 
 
 In `examples/swarm`, a weapon refers to its levels, and each level is an entry of its own.
 
-1. Open the game with `mise run editor swarm`, and click **weapons** under **Data**.
+1. Open the game with `mise run editor swarm`, click the arrow above the list, and then **weapons** under **Data**.
 2. Click the row of the bolt. The panel on the right shows its six levels as a small table.
 3. Click the plus above that table. The new row, `bolt-7`, is a copy of the last one. The list **levels** on the left now counts 25.
 4. Click the arrow at the end of the same buttons to go to the new level. Change **Words** to `A wall of bolts` and **Count** to `12`, and press Enter after each.
@@ -2150,7 +2150,7 @@ To take the level out again, press Cmd+Z until it is gone, and save.
 
 The effects of the cards in `examples/defense` are blocks. This adds a kind that gives lives back.
 
-1. Open the game with `mise run editor defense`, click **cards** under **Data**, and click the row of the archer. The panel on the right has a line **Effects** with a button **Add**. Its menu offers **draw** and **energy**.
+1. Open the game with `mise run editor defense`, click the arrow above the list, then **cards** under **Data**, and click the row of the archer. The panel on the right has a line **Effects** with a button **Add**. Its menu offers **draw** and **energy**.
 2. Leave the editor open, and make the file `examples/defense/scripts/cardheal.go`:
 
    ```go
@@ -2213,7 +2213,7 @@ Something that is laid out in pixels, such as a card with a text and a picture o
 
 In `examples/defense`, an enemy has a small bar for its health, which shows only when it has been hit. Let the preview show it too.
 
-1. Open the game with `mise run editor defense`, click **enemies** under **Data**, and click the row of the ogre. It walks in the picture on the right.
+1. Open the game with `mise run editor defense`, click the arrow above the list, then **enemies** under **Data**, and click the row of the ogre. It walks in the picture on the right.
 2. Leave the editor open. In `examples/defense/scripts/enemies.go`, change the preview to this, and save:
 
    ```go
@@ -2248,7 +2248,7 @@ The shape is drawn around the entity that your preview function gets as `ctx`, w
 
 A fireball hurts everything around it. How far is the value **Splash**.
 
-1. Open the game with `mise run editor defense`, click **towers** under **Data**, and click the row of the fireball.
+1. Open the game with `mise run editor defense`, click the arrow above the list, then **towers** under **Data**, and click the row of the fireball.
 2. Leave the editor open. In `examples/defense/scripts/towers.go`, add the tag to the field `Splash`, and save:
 
    ```go
@@ -2493,9 +2493,18 @@ These are for the [3D world](#3d):
 
 Shortcuts are written for a Mac. On other systems, use Ctrl where it says Cmd.
 
+**The project**
+
+The view on the left has two levels: the project, and what is inside the open scene or template.
+
+- The project lists every scene, template and table of data. Click one to open it. A scene or template then shows its entities.
+- The arrow above the entities leads out to the project again, and so does Escape. The scene stays open in the middle.
+- Scenes are blue, templates purple and data yellow. The house is the scene that the game starts with, and the globe is [the global scene](#going-to-another-scene), which is always there. A template also has a purple frame in the middle, so you see that you are changing all its copies.
+- The path above the middle says what is open. Its arrows go back to where you were before, and forward again, with what you had selected there.
+
 **Entities**
 
-- The list on the left shows the scene. An entity with a parent is listed under it.
+- Inside a scene, the list shows its entities. An entity with a parent is listed under it.
 - The buttons above the list add, duplicate and delete. A new entity is in the middle of what you see. A right click on an entity offers the same, and **Add Child**, which makes a new entity with this one as its parent.
 - Type in **Search**, above the list, to see only the entities whose name contains that, and what they are under. Escape or the cross shows all of them again. While you search, entities cannot be dragged.
 - Drag an entity onto another to make that its parent, or between two others to move it there. It stays where it is on the screen.
@@ -2650,7 +2659,7 @@ Put quotes around a part that has spaces of its own. For anything longer, write 
 
 If the game has [data](#data), its types are listed under the entities. The number next to each says how many entries it has.
 
-- Click a type to see its table. The arrow above the table goes back to the scene, and so does a click on an entity.
+- Click a type in the project to see its table. The arrow above the table goes back to where you were.
 - The inspector on the right has the values of what you clicked last: an entry, or an entity in the scene. You can change them there or in the table.
 - To change a cell, double-click it, or select it with the arrow keys and press Enter. Numbers and text can be typed, a cell with a choice opens a menu, and a cell with yes or no changes to the other.
 - Write a list of words with commas between them. A cell of any other list, or of a group of values, says what is in it, such as "3 levels". Change those in the file.
@@ -2687,7 +2696,9 @@ If the game has [data](#data), its types are listed under the entities. The numb
 | Cmd+N | Adds an entity, or an entry if a table is open |
 | Shift+Cmd+N | Adds a child to the selected entity |
 | Cmd+D | Duplicates the selected entity or entry |
-| Cmd+F | Goes to the search field above the list of entities |
+| Cmd+F | Goes to the search field above the list |
+| Option+Cmd+Left, Option+Cmd+Right | Goes back to where you were, and forward again |
+| Escape | Leaves the inside of a scene or template, when you last clicked in the list |
 | Cmd+1, Cmd+2, Cmd+3 | Hides or shows the left, bottom and right panel |
 | F | Shows what is selected, when you last clicked in the list or the scene |
 | Shift+F | Shows everything, when you last clicked in the scene |
@@ -2696,7 +2707,7 @@ If the game has [data](#data), its types are listed under the entities. The numb
 
 Edits to scenes, templates and data are undone in the order you made them. The editor goes to what it changes, so you always see it.
 
-You can go to another scene without saving. The menu with the scenes has a dot after each one with unsaved edits. When you edit a template, the scenes that have it show that at once in the editor. The game makes new ones as they were last saved.
+You can go to another scene without saving. The project has a dot after each one with unsaved edits. When you edit a template, the scenes that have it show that at once in the editor. The game makes new ones as they were last saved.
 
 Only your own edits are saved, never what the scripts did. The window's title says when there is something to save, and the editor asks before it closes without saving. Saving rewrites every file that you have changed something in, so comments in it are lost.
 

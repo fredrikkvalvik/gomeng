@@ -46,7 +46,7 @@ func TestEveryMessageArrives(t *testing.T) {
 	placement := Placement{Entity: "a", Look: transform.Matrix(), Parent: transform.Matrix(), Areas: []scene.Rect{{Max: api.Vec2{X: 1, Y: 2}}}}
 	messages := []Message{
 		Hello{Version: Version},
-		Scene{Path: "scenes/main.toml"},
+		Scenes{Start: "scenes/main.toml", Global: "scenes/global.toml"},
 		EntityState{ID: "a", Transform: scene.NewTransform(), Components: []ComponentState{{Type: "Script", Script: "Mover", Fields: fields}}},
 		Select{Entity: "a"},
 		Select{},
