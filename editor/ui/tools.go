@@ -86,8 +86,9 @@ type toolUse struct {
 type toolAsked struct {
 	at       session.ToolPlace
 	call     api.ToolCall
-	types    any // tells the types of these scripts apart from those of others
-	entities int // how many there are, as a tool can say something about them
+	types    any            // tells the types of these scripts apart from those of others
+	data     *session.Table // the same for all data, which a tool can look at: see workbench.tablesOf
+	entities int            // how many there are, as a tool can say something about them
 }
 
 // toolTarget is a value that tools can be used on.
@@ -159,7 +160,7 @@ func (m *workbench) askTool(box *toolbox, tool string, of toolTarget) bool {
 	if of.at.Field != "" {
 		call.Fields = of.value(of.at.Field).Fields
 	}
-	ask := toolAsked{at: of.at, call: call, entities: len(m.entities.Get())}
+	ask := toolAsked{at: of.at, call: call, data: m.tablesOf, entities: len(m.entities.Get())}
 	switch types := m.types; { // the game sends all of them again when its code has changed
 	case len(types.Data) > 0:
 		ask.types = &types.Data[0]
@@ -256,7 +257,7 @@ func (f *form) addToolField(place string, box *toolbox, c api.ToolControl, of to
 }
 
 func (a toolAsked) is(b toolAsked) bool {
-	return a.at == b.at && a.types == b.types && a.entities == b.entities && reflect.DeepEqual(a.call, b.call)
+	return a.at == b.at && a.types == b.types && a.data == b.data && a.entities == b.entities && reflect.DeepEqual(a.call, b.call)
 }
 
 // add puts something in the queue. Call it with the mu of the workbench held.

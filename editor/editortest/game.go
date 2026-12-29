@@ -59,23 +59,24 @@ type Game struct {
 
 // run is one process of a game.
 type run struct {
-	conn     *protocol.Conn
-	quit     chan error
-	scene    *scene.Scene
-	data     []api.DataTable
-	host     *script.Host
-	scripts  map[*scene.Component]int // the IDs in host
-	selected string
-	show     protocol.Show
-	previews map[int]protocol.ShowPreview // those that the editor shows, by their ID
-	begun    int                          // how often one of them has begun
-	handles  []api.PreviewHandle          // in every preview
-	playing  bool
-	shown    []string       // the fields that a drag has shown other values of
-	look     api.ToolAnswer // what the tool that was used last looks like
-	others   []beside
-	current  string          // the scene that the game has gone to, if that is not the open one
-	told     protocol.Others // what the editor knows of those
+	conn      *protocol.Conn
+	quit      chan error
+	scene     *scene.Scene
+	data      []api.DataTable
+	host      *script.Host
+	scripts   map[*scene.Component]int // the IDs in host
+	selected  string
+	show      protocol.Show
+	previews  map[int]protocol.ShowPreview // those that the editor shows, by their ID
+	begun     int                          // how often one of them has begun
+	handles   []api.PreviewHandle          // in every preview
+	playing   bool
+	shown     []string       // the fields that a drag has shown other values of
+	look      api.ToolAnswer // what the tool that was used last looks like
+	toolsUsed int
+	others    []beside
+	current   string          // the scene that the game has gone to, if that is not the open one
+	told      protocol.Others // what the editor knows of those
 }
 
 func newGame(t testing.TB, dir string) *Game {
@@ -263,6 +264,7 @@ func (g *Game) answer(r *run, m protocol.Message) (answers []protocol.Message) {
 	case protocol.Touch:
 		return []protocol.Message{protocol.Touched{ID: m.ID, Places: r.surface(m)}}
 	case protocol.UseTool:
+		r.toolsUsed++
 		used := protocol.ToolUsed{ID: m.ID}
 		answer, err := r.host.RunTool(m.Call)
 		if err != nil {

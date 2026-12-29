@@ -84,6 +84,23 @@ func TestAWorkbenchRemembers(t *testing.T) {
 	})
 }
 
+func TestToolsSeeOtherDataChange(t *testing.T) {
+	atGate(t, func(t *testing.T, e *editortest.Editor, north *editortest.Entry) {
+		assert.True(t, panelSees(e, "Sums", "north covers 12"))
+		var used int
+		e.Window("main", func() {
+			e.Table("towers", func(towers *editortest.Table) {
+				towers.Entry("archer", func(archer *editortest.Entry) {
+					archer.Select()
+					used = e.Game.ToolsUsed()
+					archer.Field("Cost", func(cost *editortest.Field) { cost.Fill("7") })
+				})
+			})
+		})
+		assert.Equal(t, used+1, e.Game.ToolsUsed(), "a panel can say something about any data")
+	})
+}
+
 func TestAMistakeInAPanel(t *testing.T) {
 	atGate(t, func(t *testing.T, e *editortest.Editor, north *editortest.Entry) {
 		e.Panel("Shape", func(shape *editortest.Scope) { shape.Fill("Wide", "10") })

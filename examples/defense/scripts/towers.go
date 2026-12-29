@@ -9,7 +9,7 @@ func init() {
 	script.RegisterData("towers", func() TowerKind {
 		return TowerKind{
 			Look: script.Sprite{Sheet: "things"}, Does: shoots, Range: 2.5, Pause: 1,
-			Shot: script.Sprite{Sheet: "shots"}, Projectile: "shot", Effect: "burst",
+			Shot: script.Sprite{Sheet: "shots"}, Flight: trajectory.Trajectory{Speed: 11.25}, Projectile: "shot", Effect: "burst",
 		}
 	})
 }
