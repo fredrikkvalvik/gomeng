@@ -209,6 +209,13 @@ func (p *gripped) paintGrips(r *fluidui.Renderer, panel fluidui.Rect) {
 		r.Fill(box, radius, r.Theme.Background)
 		r.Border(box, radius, 1.5, ink)
 	}
+	if active != nil && (active.kind == gizmoRotate || active.kind == gizmoTurn3D) {
+		from := p.shown.toScreen(p.hoveredAt.X, p.hoveredAt.Y)
+		if p.held != nil {
+			from = p.held.from
+		}
+		p.paintDial(r, panel, active, from)
+	}
 	if active != nil {
 		v := active.value
 		if p.held != nil {

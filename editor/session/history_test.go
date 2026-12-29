@@ -153,6 +153,10 @@ func TestAddAtAPlace(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, api.Vec2{X: 0.5}, placeOf(child))
 
+	snapped, err := s.Add(New{Place: OnScreen{At: api.Vec2{X: 120, Y: 66}, View: view, Step: 4, Unit: 2}})
+	require.NoError(t, err)
+	assert.Equal(t, api.Vec2{X: 12, Y: 8}, placeOf(snapped))
+
 	model := scene.ComponentData{Type: "Model"}
 	first, err := s.Add(New{Components: []scene.ComponentData{model}, Place: InWorld{At: api.Vec3{X: 1.23456, Z: -3}}})
 	require.NoError(t, err)

@@ -114,6 +114,8 @@ type Spot interface{ isSpot() }
 type OnScreen struct {
 	At   api.Vec2
 	View scene.Matrix // from the scene to the screen, for what is not fixed
+	Step float64      // where its position stops; 0 for as close as anybody can see
+	Unit float64      // of the scene, in pixels: what is fixed counts in those
 }
 
 // InWorld is a place in the 3D world.
@@ -151,15 +153,19 @@ func put(e *scene.EntityData, parent *scene.Entity, at Spot) ([]scene.ComponentD
 	in3D := scene.ComponentData{Type: "Transform3D"}
 	switch at := at.(type) {
 	case OnScreen:
-		view := at.View
+		view, step := at.View, at.Step
 		if parent != nil {
 			if parent.IsFixed() {
-				view = scene.NewTransform().Matrix()
+				view, step = scene.NewTransform().Matrix(), step*at.Unit
 			}
 			view = view.Mul(parent.Inside())
 		}
 		if back, ok := view.Inverse(); ok { // or else its parent has no size, and no place is better
-			e.Transform.Position = rounded(back.Apply(at.At))
+			on := back.Apply(at.At)
+			if step > 0 {
+				on = api.Vec2{X: math.Round(on.X/step) * step, Y: math.Round(on.Y/step) * step}
+			}
+			e.Transform.Position = rounded(on)
 		}
 	case InWorld:
 		place := at.At

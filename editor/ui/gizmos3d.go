@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"cmp"
 	"image/color"
 	"math"
 	"slices"
@@ -102,18 +103,14 @@ func (g gizmo) grips3D(f *scene.Frame, shown placedPicture) (all []grip) {
 // dragged3D is dragged for the parts in 3D.
 func (g grip) dragged3D(f *scene.Frame, from, to api.Vec2, scale float64) (api.Value, bool) {
 	now, pixels := vector3Of(g.value), f.Pixels()
-	step := stepFor(1 / (pixels * scale))
+	step := cmp.Or(g.step, stepFor(1/(pixels*scale)))
 	switch {
 	case g.kind == gizmoStretch3D:
 		return g.stretched(f, from, to, scale)
 	case g.kind == gizmoTurn3D:
 		was, _, _ := f.Heading(from)
-		is, _, ok := f.Heading(to)
-		turned := now.Y + math.Remainder(is-was, 360)
-		if near := roundTo(turned, turnStep); math.Abs(near-turned) <= turnPull {
-			turned = near
-		}
-		now.Y = roundTo(turned, 1)
+		is, away, ok := f.Heading(to)
+		now.Y = turnTo(now.Y+math.Remainder(is-was, 360), away*pixels*scale, ringSize)
 		return valueOf(now), ok
 	case g.part != (api.Vec3{}):
 		was, _ := f.Along(g.part, from)
@@ -256,13 +253,7 @@ func (g grip) stretched(f *scene.Frame, from, to api.Vec2, scale float64) (api.V
 
 // onSteps rounds the numbers of a place that have changed.
 func onSteps(now, was api.Vec3, step float64) api.Vec3 {
-	keep := func(now, was float64) float64 {
-		if math.Abs(now-was) < 1e-9 {
-			return was
-		}
-		return roundTo(now, step)
-	}
-	return api.Vec3{X: keep(now.X, was.X), Y: keep(now.Y, was.Y), Z: keep(now.Z, was.Z)}
+	return api.Vec3{X: onStep(now.X, was.X, step), Y: onStep(now.Y, was.Y, step), Z: onStep(now.Z, was.Z, step)}
 }
 
 // vector3Of reads a value that is a Vec3.
@@ -310,13 +301,14 @@ func (p *scenePanel) nudge3D(key fluidui.Key, modifiers fluidui.Modifiers) bool 
 	if math.Abs(z.X) > math.Abs(x.X) {
 		sideways, ahead, side, up = ahead, sideways, z.X, x.Y
 	}
-	step := nudgeStep3D
+	snap := p.m.snapping.in(true)
+	step := cmp.Or(snap, nudgeStep3D)
 	if modifiers.Shift {
-		step = wideNudge3D
+		step = cmp.Or(10*snap, wideNudge3D)
 	}
 	way := sideways.Mul(math.Copysign(step, side) * to.X).Add(ahead.Mul(math.Copysign(step, up) * to.Y))
 	was := vector3Of(inFloats(valueIn(state.Components[i].Fields, "Position")))
-	now := onSteps(was.Add(way), was, 1e-6)
+	now := onSteps(was.Add(way), was, cmp.Or(snap, 1e-6))
 	_ = p.m.edit(scene.SetField{Entity: state.ID, Component: i, Field: "Position", Value: valueOf(now)}) // edit shows the error
 	return true
 }

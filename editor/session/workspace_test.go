@@ -45,6 +45,18 @@ func TestRecentProjects(t *testing.T) {
 	assert.Empty(t, NewWorkspace(dir, Output{}).Recent())
 }
 
+func TestSnappingIsKeptForEachGame(t *testing.T) {
+	dir := filepath.Join(t.TempDir(), "gomeng")
+	w := NewWorkspace(dir, Output{})
+	assert.Zero(t, w.Snapping("a"))
+	chosen := Snapping{On: true, Step: 8, Step3D: 2}
+	w.KeepSnapping("a", chosen)
+	w.KeepSnapping("b", Snapping{Step: 1, Step3D: 1})
+	later := NewWorkspace(dir, Output{})
+	assert.Equal(t, chosen, later.Snapping("a"))
+	assert.Zero(t, later.Snapping("c"))
+}
+
 func TestNewGamesIn(t *testing.T) {
 	home, place, dir := t.TempDir(), t.TempDir(), t.TempDir()
 	t.Setenv("HOME", home)

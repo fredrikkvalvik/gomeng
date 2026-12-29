@@ -92,14 +92,14 @@ func (p *scenePanel) view() (seen protocol.Picture, ok bool) {
 		return seen, false
 	}
 	n := p.newest
-	return protocol.Picture{Size: n.Size, Screen: n.Screen, Pan: n.Pan, Whole: n.Whole, Eye: n.Eye, Scene: n.Scene, World: n.World}, true
+	return protocol.Picture{Size: n.Size, Screen: n.Screen, Pan: n.Pan, Whole: n.Whole, Eye: n.Eye, Scene: n.Scene, World: n.World, Unit: n.Unit}, true
 }
 
 // spotAt returns the place in the scene that is seen at a point on the game's screen. In
 // 3D it is on the ground, or below the middle of the view where there is no ground.
 func (p *scenePanel) spotAt(seen protocol.Picture, at api.Vec2, in3D bool) session.Spot {
 	if !in3D || seen.World == nil {
-		return session.OnScreen{At: api.Vec2{X: math.Round(at.X), Y: math.Round(at.Y)}, View: seen.Scene}
+		return session.OnScreen{At: api.Vec2{X: math.Round(at.X), Y: math.Round(at.Y)}, View: seen.Scene, Step: p.m.snapping.in(false), Unit: seen.Unit}
 	}
 	_, place, ok := seen.World.On(scene.Ground(0), at)
 	if seen.Eye {
@@ -110,6 +110,9 @@ func (p *scenePanel) spotAt(seen protocol.Picture, at api.Vec2, in3D bool) sessi
 		}
 	} else if !ok {
 		place = api.Vec3{}
+	}
+	if step := p.m.snapping.in(true); step > 0 {
+		place = api.Vec3{X: roundTo(place.X, step), Y: place.Y, Z: roundTo(place.Z, step)}
 	}
 	return session.InWorld{At: place}
 }

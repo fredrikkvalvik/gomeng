@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"sync"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
@@ -33,8 +34,10 @@ func Run(dir string) error {
 	}
 	m := newModel()
 	log := session.NewLog(m.showLog)
-	projects := session.NewWorkspace(filepath.Join(config, "gomeng"), session.Output{Log: log, Changed: m.show, Pictured: m.panel.take, EntryPictured: m.shownEntry.takeEntry})
+	projects := session.NewWorkspace(filepath.Join(config, "gomeng"), session.Output{Log: log, Changed: m.show, Pictured: m.pictured, EntryPictured: m.shownEntry.takeEntry})
 	m.emptyLog = log.Clear
+	m.snapping.keep = projects.KeepSnapping
+	m.dir.Watch(func(dir string) { m.snapping.load(dir, projects.Snapping(dir)) })
 	var sounds player.Player
 	m.playSound = sounds.Play
 	m.recentProjects = projects.Recent
@@ -103,7 +106,7 @@ func toolbar(m *model) fluidui.Element {
 		iconButton("pause", "pause", "Pause", m.pause).BindVisible(m.playing),
 		iconButton("stop", "square", "Stop", m.stop).BindEnabled(m.running),
 		iconButton("run", "rotate-cw", "Run the game again", m.run).BindVisible(m.stopped),
-	}, eyeButtons(m)...)...).Gap(space).Padding(space).Align(fluidui.AlignCenter).NoShrink().BindVisible(m.hasProject)
+	}, slices.Concat(eyeButtons(m), snapControls(m))...)...).Gap(space).Padding(space).Align(fluidui.AlignCenter).NoShrink().BindVisible(m.hasProject)
 }
 
 func iconButton(id, icon, name string, onClick func()) fluidui.Element {

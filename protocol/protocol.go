@@ -24,7 +24,7 @@ import (
 )
 
 // Version changes whenever the messages do. Both sides must have the same one.
-const Version = 23
+const Version = 24
 
 // AddressEnv is the environment variable that tells a game where its editor
 // listens. A game without it runs on its own.
@@ -108,6 +108,7 @@ type (
 		// See Matrix3D.See. An EntryPicture has neither.
 		Scene scene.Matrix
 		World *scene.Matrix3D
+		Unit  float64 // of the places in the scene, in the game's own pixels
 		// Selected is nil if nothing is, and for what is in 2D when it is seen from an Eye.
 		Selected *Placement // nil if nothing is selected
 		Pixels   []byte     // RGBA, row by row

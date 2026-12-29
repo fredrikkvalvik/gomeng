@@ -55,6 +55,7 @@ type Picture struct {
 	Whole  bool                // it is enlarged by whole numbers only
 	Scene  scene.Matrix        // from places in the scene to the screen, for what is not fixed
 	World  *scene.Matrix3D     // the same from the 3D world, or nil if that does not fill the screen
+	Unit   float64             // of the places in the scene, in the game's own pixels
 	Read   func(pixels []byte) // gets the pixels, as RGBA
 }
 

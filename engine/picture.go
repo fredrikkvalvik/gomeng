@@ -30,7 +30,7 @@ func (w *editedGame) sendPicture() {
 	w.render(w.picture, image.Rectangle{Max: size}, pan, w.lensOf(eye))
 	l := w.lensOf(eye)
 	w.editor.SendPicture(editorlink.Picture{
-		Size: size, Screen: screen, Pan: pan, Whole: w.config.WholeSteps, Scene: l.camera, World: w.worldTo(l), Read: w.picture.Read,
+		Size: size, Screen: screen, Pan: pan, Whole: w.config.WholeSteps, Scene: l.camera, World: w.worldTo(l), Unit: l.unit, Read: w.picture.Read,
 	})
 }
 

@@ -2493,7 +2493,7 @@ The middle of the editor shows the running game. You can work in it while the ga
 - You see what the camera sees. Scroll to look beyond that, and press Cmd+0 to go back. Your camera stays where it is.
 - For a map, see [Painting](#painting).
 - The small handles around the selected entity change its size. A corner keeps the proportions, and a handle in the middle of a side changes one direction.
-- Drag the round handle above the entity to turn it around its position. It likes to stop at every 15 degrees.
+- Drag the round handle above the entity to turn it around its position. How far away the pointer is decides where it stops, see "Stopping at steps" below.
 - A `Panel`, a `Button` and an `Area` have handles that change their `Size` instead, so that their borders keep their shape. There, a corner changes both directions freely. The middle stays where it is.
 - Lines in another colour belong to [settings of a script](#show-a-setting-in-the-scene). Point at one to see its name and value, and drag it to change that. This works while the game plays, too.
 - Handles need some room, so things that look very small have none. Neither do maps and cameras. What a `Stack` or an `Anchor` places can be resized if it has a `Size`, but not scaled or turned.
@@ -2512,7 +2512,7 @@ If something in the scene is [in 3D](#3d), you look at it with a camera of your 
 - Click something to select it. Lines show how large it is, and these handles change it:
   - The square in the middle moves it over the ground.
   - An arrow moves it along one axis: red is X, green is Y, which goes up, and blue is Z.
-  - The ring turns it around.
+  - The ring turns it around. How far away the pointer is decides where it stops, see "Stopping at steps" below.
   - The squares on the box around it stretch it. A corner keeps the proportions, and one on a side changes one direction. A `Shape` gets another `Size`, anything else another `Scale`.
 - The axes are those of its parent, so an arrow changes one number on the right.
 - The arrow keys move what is selected over the ground by 0.1 metres, or by 1 if you hold Shift. With nothing selected, they move the view.
@@ -2520,6 +2520,27 @@ If something in the scene is [in 3D](#3d), you look at it with a camera of your 
 - From the side you cannot see how far away something is, so the square and the ring are gone. Look at it from higher up to get them back.
 - The grid on the ground has squares of one metre. The red line is X and the blue one Z.
 - The button with the photo camera, next to **Stop**, shows what the player sees, with everything 2D. Click it again to look around.
+
+**Stopping at steps**
+
+Switch on **Snap** at the top to place things in line with each other. What you drag, drop or move with the arrow keys then stops at every step. The field next to the switch has the step:
+
+- In a 2D scene, it counts in the units of the game. It starts as one unit, or as 16 pixels in a game that has no unit of its own.
+- In the 3D world, it counts in metres and starts as half a metre.
+- What is fixed to the screen moves by the same length, though its position is in pixels.
+
+Only the numbers that you change stop at a step. The editor remembers the switch and the steps for each game, on this computer.
+
+Turning needs no switch. While you turn something, circles show around it:
+
+| The pointer is | It stops at every |
+|---|---|
+| near the middle | 90 degrees |
+| inside the ring, or closer than the handle | 15 degrees |
+| around the ring or the handle | 5 degrees |
+| further out | degree, and the further out, the finer |
+
+The marks on the circle that you are in show where it stops.
 
 **Playing**
 

@@ -14,6 +14,7 @@ type Placement struct {
 	Parent    scene.Matrix // from the positions of the parent's children to the game's screen
 	Areas     []scene.Rect // what its components cover, in pixels relative to the entity
 	Placed    bool         // a Stack or an Anchor decides its position, so it cannot be dragged
+	Fixed     bool         // it is fixed to the screen, so its position counts in pixels
 	// Outline is where it is seen, if it is in the 3D world. Then Look and Parent do not say
 	// that. Use the methods of Placement, which know both.
 	Outline *scene.Outline
@@ -26,7 +27,7 @@ func PlacementOf(e *scene.Entity, view, look scene.Matrix, areas []scene.Rect) *
 	if e.Parent() != nil {
 		parent = view.Mul(e.Parent().Inside())
 	}
-	return &Placement{Entity: e.ID(), Transform: e.Transform, Look: look, Grid: e.Grid(), Parent: parent, Areas: areas, Placed: !e.Is3D() && e.PlacedBy() != ""}
+	return &Placement{Entity: e.ID(), Transform: e.Transform, Look: look, Grid: e.Grid(), Parent: parent, Areas: areas, Placed: !e.Is3D() && e.PlacedBy() != "", Fixed: e.IsFixed()}
 }
 
 // StateOf describes an entity. running returns the fields of a running script;

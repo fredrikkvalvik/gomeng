@@ -297,7 +297,7 @@ func smaller(space image.Point) image.Point {
 }
 
 func (e *editor) SendPicture(p Picture) {
-	message := protocol.Picture{Size: p.Size, Screen: p.Screen, Pan: p.Pan, Whole: p.Whole, Eye: e.eye != nil, Scene: p.Scene, World: p.World}
+	message := protocol.Picture{Size: p.Size, Screen: p.Screen, Pan: p.Pan, Whole: p.Whole, Eye: e.eye != nil, Scene: p.Scene, World: p.World, Unit: p.Unit}
 	if selected := e.game.Entity(e.selected); selected != nil {
 		message.Selected = e.placementOf(selected)
 		if message.Eye && message.Selected.Outline == nil {

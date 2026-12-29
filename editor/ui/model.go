@@ -119,6 +119,7 @@ type model struct {
 	creating  newProject
 	picker    *filePicker
 	browser   *fileBrowser
+	snapping  *snapping
 
 	thumbnails *thumbnails
 
@@ -226,6 +227,7 @@ func newModel() *model {
 			ui.Post(func() {})
 		}
 	})
+	m.snapping = newSnapping()
 	m.picker = newFilePicker(m)
 	m.browser = newFileBrowser(m, "files", m.openCard)
 	m.browser.drags = true

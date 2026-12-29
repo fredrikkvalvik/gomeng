@@ -32,6 +32,9 @@ type Workspace struct {
 	placeFile  string // has the directory that the last new game went in
 	out        Output
 
+	settings     sync.Mutex // held while using snappingFile
+	snappingFile string     // has a Snapping for each directory
+
 	mu      sync.Mutex // held while opening and closing
 	session *Session   // nil if no project is open
 	replace func()     // stops the output of session
@@ -42,7 +45,7 @@ type Workspace struct {
 // what it remembers in dir. Every session it opens uses out.
 func NewWorkspace(dir string, out Output) *Workspace {
 	recent := filepath.Join(dir, "recent")
-	return &Workspace{recentFile: recent, placeFile: filepath.Join(dir, "new-games"), out: out, recent: readRecent(recent)}
+	return &Workspace{recentFile: recent, placeFile: filepath.Join(dir, "new-games"), snappingFile: filepath.Join(dir, "snapping"), out: out, recent: readAs[[]string](recent)}
 }
 
 // NewGamesIn returns the directory that the last new game went in, or that of the user.
@@ -133,7 +136,7 @@ func (w *Workspace) remember(dir string) {
 	w.recent = slices.DeleteFunc(w.recent, func(other string) bool { return other == dir })
 	w.recent = slices.Insert(w.recent, 0, dir)
 	w.recent = w.recent[:min(len(w.recent), recentLimit)]
-	if err := writeRecent(w.recentFile, w.recent); err != nil {
+	if err := writeAs(w.recentFile, w.recent); err != nil {
 		slog.Warn("recent projects not saved", "error", err) // the project is open all the same
 	}
 }
@@ -159,19 +162,21 @@ func checkGame(dir string) error {
 	return nil
 }
 
-func readRecent(path string) (recent []string) {
+// readAs reads something that writeAs has written. What cannot be read is as if it had never
+// been there.
+func readAs[T any](path string) (what T) {
 	file, err := os.Open(path)
 	if err == nil {
 		defer file.Close()
-		err = gob.NewDecoder(file).Decode(&recent)
+		err = gob.NewDecoder(file).Decode(&what)
 	}
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {
-		slog.Warn("recent projects not read", "error", err)
+		slog.Warn("what the editor remembers not read", "file", path, "error", err)
 	}
-	return recent
+	return what
 }
 
-func writeRecent(path string, recent []string) error {
+func writeAs[T any](path string, what T) error {
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		return err
 	}
@@ -179,5 +184,5 @@ func writeRecent(path string, recent []string) error {
 	if err != nil {
 		return err
 	}
-	return errors.Join(gob.NewEncoder(file).Encode(recent), file.Close())
+	return errors.Join(gob.NewEncoder(file).Encode(what), file.Close())
 }

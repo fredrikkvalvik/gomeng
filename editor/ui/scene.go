@@ -354,6 +354,7 @@ func (p *scenePanel) drag() {
 	press.moved = true
 	delta = api.Vec2{X: math.Round(delta.X), Y: math.Round(delta.Y)}
 	position, ok := scene.Moved(press.hit.Transform.Position, delta, press.hit.Parent)
+	position = snapped(position, press.hit.Transform.Position, p.m.snapping.of(press.hit))
 	if !ok || position == press.position {
 		return
 	}
@@ -445,6 +446,17 @@ func (p *scenePanel) nudge(delta api.Vec2) {
 		step := stepFor(1 / selected.Pixels())
 		position, ok = state.Transform.Position, transform3DOf(state) < 0 && selected.Outline.Seen
 		position = api.Vec2{X: roundTo(position.X+step*delta.X, step), Y: roundTo(position.Y+step*delta.Y, step)}
+	}
+	if step := p.m.snapping.of(selected); step > 0 && ok {
+		// The key goes along the axis that looks most like it, to the next step.
+		was, times := state.Transform.Position, step*max(math.Abs(delta.X), math.Abs(delta.Y))
+		by := api.Vec2{X: position.X - was.X, Y: position.Y - was.Y}
+		position = was
+		if math.Abs(by.X) >= math.Abs(by.Y) {
+			position.X = roundTo(was.X+math.Copysign(times, by.X), step)
+		} else {
+			position.Y = roundTo(was.Y+math.Copysign(times, by.Y), step)
+		}
 	}
 	if ok {
 		_ = p.m.edit(moveTo(state.ID, position)) // edit shows the error

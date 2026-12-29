@@ -37,9 +37,6 @@ const (
 	// smallest is how wide and high something must look to get those grips, and
 	// roomy how long a side must be to have one in its middle.
 	smallest, roomy = 16, 40
-	// turnStep is where a rotation likes to stop, in degrees, and turnPull how close
-	// it must be for that.
-	turnStep, turnPull = 15, 3
 )
 
 // gizmo is a value that is shown next to what it belongs to, and can be dragged there.
@@ -48,7 +45,8 @@ type gizmo struct {
 	field string // its name, for the user
 	kind  string
 	value api.Value
-	unset bool // the value is what the field starts with
+	unset bool    // the value is what the field starts with
+	step  float64 // where a place stops; 0 for wherever the pointer is
 	// preview shows another value while the user drags, or is nil if only the end counts.
 	preview func(api.Value)
 	// change gives it another value, as one step for undo. It is nil if it cannot change.
@@ -70,7 +68,8 @@ type grip struct {
 	side api.Vec2
 	// part is the same for grips in 3D. An arrow has a 1 for its axis. On the box that
 	// stretches an entity, it is the place of the grip in the own space of that, with zeros.
-	part api.Vec3
+	part   api.Vec3
+	radius float64 // of the dial, if it turns something in 2D
 }
 
 // is says if two grips are the same part, maybe with another value.
@@ -141,11 +140,15 @@ func (m *model) gizmos(at *protocol.Placement) (all []gizmo) {
 	case in3D:
 		for _, kind := range [][2]string{{gizmoMove3D, "Position"}, {gizmoTurn3D, "Rotation"}, {gizmoStretch3D, "Scale"}} {
 			if kind[0] != gizmoStretch3D || len(sizes) == 0 {
-				all = append(all, gizmoOf(transform3D, kind[1], kind[0], valueIn(m.state.Components[transform3D].Fields, kind[1])))
+				g := gizmoOf(transform3D, kind[1], kind[0], valueIn(m.state.Components[transform3D].Fields, kind[1]))
+				g.step = m.snapping.of(at)
+				all = append(all, g)
 			}
 		}
 	case at.Outline != nil && !at.Placed:
-		all = append(all, gizmoOf(scene.TransformIndex, "Position", gizmoMove, valueOf(m.state.Transform.Position)))
+		g := gizmoOf(scene.TransformIndex, "Position", gizmoMove, valueOf(m.state.Transform.Position))
+		g.step = m.snapping.of(at)
+		all = append(all, g)
 	}
 	switch {
 	case len(sizes) > 0:
@@ -293,7 +296,13 @@ func (g gizmo) grips(at *protocol.Placement, shown placedPicture) []grip {
 		}
 		return all
 	}
-	return g.around(g.covers(at), func(p api.Vec2) api.Vec2 { return in(at.Seen(p)) })
+	all := g.around(g.covers(at), func(p api.Vec2) api.Vec2 { return in(at.Seen(p)) })
+	if g.kind == gizmoRotate {
+		for i := range all {
+			all[i].radius = max(leastDial, distance(middle, all[i].line[0]))
+		}
+	}
+	return all
 }
 
 // covers returns what a size or the transform changes, in pixels relative to the entity.
@@ -394,6 +403,9 @@ func (g grip) dragged(at *protocol.Placement, from, to api.Vec2, scale float64) 
 			return valueOf(max(0, roundTo(g.value.Float+math.Hypot(is.X, is.Y)-math.Hypot(was.X, was.Y), step))), true
 		}
 		moved, now := api.Vec2{X: is.X - was.X, Y: is.Y - was.Y}, vectorOf(g.value)
+		if g.kind == gizmoMove && g.step > 0 {
+			return valueOf(api.Vec2{X: onStep(now.X+moved.X, now.X, g.step), Y: onStep(now.Y+moved.Y, now.Y, g.step)}), true
+		}
 		if g.kind == api.GizmoPoint || g.kind == gizmoMove {
 			return valueOf(api.Vec2{X: roundTo(now.X+moved.X, step), Y: roundTo(now.Y+moved.Y, step)}), true
 		}
@@ -406,10 +418,8 @@ func (g grip) dragged(at *protocol.Placement, from, to api.Vec2, scale float64) 
 		return valueOf(now), true
 	case gizmoRotate:
 		turned, ok := at.Turned(from, to)
-		if near := roundTo(turned, turnStep); math.Abs(near-turned) <= turnPull {
-			return valueOf(near), ok
-		}
-		return valueOf(roundTo(turned, 1)), ok
+		_, away, _ := g.dial(at, placedPicture{scale: scale}).heading(to)
+		return valueOf(turnTo(turned, away, g.radius)), ok
 	}
 	was, _ := at.Within(from)
 	is, ok := at.Within(to)
