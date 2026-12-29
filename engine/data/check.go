@@ -108,6 +108,9 @@ func (c *checker) value(path []string, shape api.Shape, v api.Value) {
 		c.fields(path, c.types.Structs[kind.Struct].Fields, withoutKind(v.Fields))
 	case shape.Kind == api.KindStruct:
 		c.fields(path, c.types.Structs[shape.Struct].Fields, v.Fields)
+		if shape.Trajectory {
+			c.trajectory(path, v)
+		}
 	case shape.RefersTo != "" && v.String != "" && !c.has(shape.RefersTo, v.String):
 		c.fail(path, "there is no %q in %s", v.String, shape.RefersTo)
 	case len(shape.Choices) > 0 && v.String != "" && !slices.Contains(shape.Choices, v.String):
@@ -126,6 +129,16 @@ func (c *checker) curve(path []string, v api.Value) {
 		return // the points themselves have a problem
 	}
 	if problem := curve.Problem(); problem != "" {
+		c.fail(path, "%s", problem)
+	}
+}
+
+func (c *checker) trajectory(path []string, v api.Value) {
+	var way api.Trajectory
+	if value.Into(v, &way) != nil {
+		return // something in it has a problem
+	}
+	if problem := way.Problem(); problem != "" {
 		c.fail(path, "%s", problem)
 	}
 }

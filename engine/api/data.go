@@ -89,16 +89,18 @@ const (
 // Shape says which values fit.
 type Shape struct {
 	Kind     Kind
-	Vec2     bool     // a KindList that is a Vec2
-	Vec3     bool     // a KindList that is a Vec3
-	Bits     int      // of a KindInt or KindFloat that is smaller than usual
-	Unsigned bool     // a KindInt that cannot be less than 0
-	Item     *Shape   // of every other KindList; see Numbers
-	Struct   int      // of a KindStruct: index in Types.Structs
-	Curve    bool     // a KindList that is a Curve
-	Block    int      // of a KindStruct that is a block: index in Types.Blocks, from 1
-	RefersTo string   // of a KindString that is a key: the name of the DataTable
-	Choices  []string // of a KindString that can only be one of these
+	Vec2     bool   // a KindList that is a Vec2
+	Vec3     bool   // a KindList that is a Vec3
+	Bits     int    // of a KindInt or KindFloat that is smaller than usual
+	Unsigned bool   // a KindInt that cannot be less than 0
+	Item     *Shape // of every other KindList; see Numbers
+	Struct   int    // of a KindStruct: index in Types.Structs
+	Curve    bool   // a KindList that is a Curve
+	// Trajectory is for a KindStruct that is one.
+	Trajectory bool
+	Block      int      // of a KindStruct that is a block: index in Types.Blocks, from 1
+	RefersTo   string   // of a KindString that is a key: the name of the DataTable
+	Choices    []string // of a KindString that can only be one of these
 }
 
 // Numbers returns how many numbers a Vec2 or a Vec3 has, and 0 for anything else. Only a
