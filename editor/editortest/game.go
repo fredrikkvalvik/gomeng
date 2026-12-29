@@ -62,6 +62,7 @@ type run struct {
 	selected string
 	show     protocol.Show
 	entry    protocol.ShowEntry // empty if the editor shows none
+	begun    int                // how often an entry was shown
 	playing  bool
 }
 
@@ -211,6 +212,7 @@ func (g *Game) answer(r *run, m protocol.Message) (answers []protocol.Message) {
 			return nil
 		}
 		r.entry = m
+		r.begun++
 		return []protocol.Message{r.entryPicture(m)}
 	case protocol.Pick:
 		return []protocol.Message{protocol.Picked{ID: m.ID, Hit: g.hit(r, m.At)}}
@@ -499,14 +501,4 @@ func (g *Game) picture(r *run) protocol.Picture {
 		p.Selected = g.placementOf(r, e)
 	}
 	return p
-}
-
-// entryPicture shows an entry of data in the middle, with 16 pixels for each unit.
-func (r *run) entryPicture(m protocol.ShowEntry) protocol.EntryPicture {
-	const unit = 16
-	parent := scene.Matrix{A: unit, D: unit, X: float64(m.Space.X) / 2, Y: float64(m.Space.Y) / 2}
-	return protocol.EntryPicture{Table: m.Table, Key: m.Key, Picture: protocol.Picture{
-		Size: m.Space, Screen: m.Space, Scale: 1, Pixels: make([]byte, 4*m.Space.X*m.Space.Y),
-		Selected: &protocol.Placement{Entity: "preview", Transform: scene.NewTransform(), Look: scene.Matrix{A: 1, D: 1, X: parent.X, Y: parent.Y}, Parent: parent},
-	}}
 }

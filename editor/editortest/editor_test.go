@@ -94,6 +94,7 @@ func TestAWrongTestFails(t *testing.T) {
 		}, `Box > Speed: "Speed": nothing in view has that name`},
 		"an entry that is not there": {func(e *Editor) { e.Table("sheets", func(s *Table) { s.Entry("hero", func(*Entry) {}) }) }, `sheets: there is no entry "hero"`},
 		"a sheet that is not there":  {func(e *Editor) { e.Sheet("hero", func(*Sheet) {}) }, `sheets: there is no entry "hero"`},
+		"a place in no preview":      {func(e *Editor) { e.Click(InPreview(0, 0)) }, `0, 0 in the preview: nothing in view has that name`},
 		"a row that is not there":    {func(e *Editor) { e.Sheet("box", func(box *Sheet) { box.Row(1, func(*Row) {}) }) }, "sheet box: there is no row 1: there are 0"},
 		"a column that is not there": {func(e *Editor) { e.Table("sheets", func(s *Table) { s.Column("Speed") }) }, `sheets: there is no column "Speed"`},
 		"a list that is not there": {func(e *Editor) {

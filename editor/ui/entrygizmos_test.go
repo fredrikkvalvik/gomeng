@@ -58,60 +58,6 @@ func square2(reach float64) scene.Rect {
 	return scene.Rect{Min: api.Vec2{X: -reach, Y: -reach}, Max: api.Vec2{X: reach, Y: reach}}
 }
 
-func TestDragTheRangeOfAnEntry(t *testing.T) {
-	s := newPreviewStage(t, "archer")
-	s.inPreview("move", 280, 100)
-	require.NotNil(t, s.m.shownEntry.hovered)
-	s.inPreview("down", 280, 100)
-	s.inPreview("move", 312, 100)
-	assert.Empty(t, s.r.data, "the game gets it at the end")
-	assert.Equal(t, 3.5, s.m.shownEntry.held.now.Float)
-	s.inPreview("up", 312, 100)
-	assert.Equal(t, []data.Edit{setTower("archer", "Range", float(3.5))}, s.r.data)
-}
-
-func TestDragAStartingValue(t *testing.T) {
-	s := newPreviewStage(t, "wall")
-	s.inPreview("down", 200+96, 100)
-	s.inPreview("move", 200+64, 100)
-	s.inPreview("up", 200+64, 100)
-	assert.Equal(t, []data.Edit{setTower("wall", "Range", float(2))}, s.r.data)
-}
-
-func TestCancelInThePreview(t *testing.T) {
-	s := newPreviewStage(t, "archer")
-	p := s.m.shownEntry
-	s.inPreview("down", 280, 100)
-	s.inPreview("move", 312, 100)
-	assert.True(t, p.key(fluidui.KeyEscape, fluidui.Modifiers{}))
-	s.inPreview("up", 312, 100)
-	assert.Empty(t, s.r.data)
-	assert.False(t, p.key(fluidui.KeyEscape, fluidui.Modifiers{}))
-
-	// Something else changes the value.
-	s.inPreview("down", 280, 100)
-	v := rangedView()
-	v.Tables[1].Entries[0].Fields = []api.Field{{Name: "Range", Value: float(4)}}
-	s.show(v)
-	s.inPreview("move", 312, 100)
-	s.inPreview("up", 312, 100)
-	assert.Empty(t, s.r.data)
-}
-
-func TestClickStartsThePreviewOver(t *testing.T) {
-	s := newPreviewStage(t, "archer")
-	s.m.shownEntry.follow()
-	for name, x := range map[string]float64{"beside a grip": 200, "on a grip": 280} {
-		before := len(s.r.entries)
-		s.inPreview("down", x, 100)
-		assert.Len(t, s.r.entries, before, name)
-		s.inPreview("up", x, 100)
-		require.Len(t, s.r.entries, before+1, name)
-		assert.Equal(t, s.r.entries[before-1], s.r.entries[before], name)
-	}
-	assert.Empty(t, s.r.data)
-}
-
 func TestReadOnlyEntriesOnlyShowGizmos(t *testing.T) {
 	s := newPreviewStage(t, "archer")
 	v := rangedView()

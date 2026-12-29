@@ -92,14 +92,6 @@ func (g *Game) Eye() (eye *scene.Eye) {
 	return eye
 }
 
-// Previews returns the table and the key of the entry that the editor shows by itself, or
-// nothing.
-func (g *Game) Previews() (table, key string) {
-	g.t.Helper()
-	g.now(func(r *run) { table, key = r.entry.Table, r.entry.Key })
-	return table, key
-}
-
 // Log makes the game log a line.
 func (g *Game) Log(level slog.Level, text string) {
 	g.t.Helper()

@@ -223,7 +223,7 @@ func (w *Walker) Update(script.Context, float64) {}
 // Tower is an entry of the table towers.
 type Tower struct {
 	Cost  int
-	Range float64
+	Range float64 `gizmo:"radius"`
 	Next  script.Ref[Tower]
 	Hit   Effect
 }
@@ -266,6 +266,7 @@ func init() {
 	script.Register(func() script.Script { return &Walker{Speed: 1, Says: "hello", Sight: 60} })
 	script.RegisterData("towers", func() Tower { return Tower{Range: 3} })
 	script.RegisterData("cards", func() Card { return Card{Copies: 1, Reach: 3, Does: "blocks", Size: script.Vec2{X: 1, Y: 1}} })
+	script.RegisterPreview(func(script.Context, script.Ref[Tower]) {}) // the fake game shows nothing in it
 	script.RegisterBlock("burn", func() Burn { return Burn{Seconds: 2} })
 	script.RegisterBlock("push", func() Push { return Push{Far: 1} })
 }

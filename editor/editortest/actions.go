@@ -196,6 +196,9 @@ func (e *Editor) key(keys string) {
 	if err := e.ui.KeyDownWithModifiers(key, modifiers); err != nil {
 		e.fail("press %s: %v", keys, err)
 	}
+	if len(key) == 1 && len(held) == 0 {
+		e.ui.TextInput(string(key)) // as a keyboard does
+	}
 	e.ui.KeyUpWithModifiers(key, modifiers)
 }
 

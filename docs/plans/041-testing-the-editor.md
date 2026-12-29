@@ -162,6 +162,20 @@ Steps 1–3 are done. Each old test was removed only when a new one covers all o
 | TestOpenAScript | TestOpenAScript |
 | TestOpenTheCodeOfAnError | TestOpenTheCodeOfAnError |
 | TestAskForTheEditorFirst | TestOpenAScript |
+| TestClickSelects | TestClickInTheScene |
+| TestArrowKeysMove | TestArrowKeysMoveAnEntity |
+| TestAMarkerCanBeDragged | TestDragWhatHasNoPicture |
+| TestMoveTheView | TestLookAtTheScene |
+| TestKeysAndButtonsOfTheView | TestLookAtTheScene, TestZoomWithTheKeysAndButtons |
+| TestEverySceneHasItsView | TestEverySceneHasItsView |
+| TestLookingAround | TestLookAroundIn3D, TestThePlayersViewOf3D |
+| TestShowEverythingIn3D | TestLookAroundIn3D |
+| TestDragTheRangeOfAnEntry | TestDragInAPreview |
+| TestDragAStartingValue | TestDragInAPreview |
+| TestCancelInThePreview | TestDragInAPreview, TestDragAPreviewThatChanges |
+| TestClickStartsThePreviewOver | TestClickStartsAPreviewOver |
+| TestAStrokeIsOneEdit | TestPaintAMap, TestPaintAndErase |
+| TestErasing | TestPaintAndErase |
 
 - New without an old one: a whole drag as one edit, a gizmo, painting a map, moving in the list, following a reference, a failed build, a refused edit, and a view in another panel.
 - They found a mistake at once: after a search, a new entity showed the whole list again, but the text stayed in the search field. The old test only looked at the value behind the field.
