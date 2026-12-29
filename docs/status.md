@@ -48,7 +48,7 @@ After the port, on 29 December 2026, four agents clicked through everything: dat
 
 The owner has tried [plan 038](plans/038-choosing-files-and-placing-things.md) and likes it. After it, they asked for a button that opens scripts in their own code editor. It is built, and waits for their review.
 
-**Next:** the owner asked for better camera controls in the editor. [Plan 037](plans/037-looking-around.md) adds zooming and moving, the same way in 2D, in 3D and in the sheet editor. It is built, and the owner likes it. [Plan 040](plans/040-finding-your-way.md), the first part of the overhaul of the editor, is built, and the owner likes it: the project list, panels that show any view, and going to anything with Cmd+P. [Plan 041](plans/041-testing-the-editor.md), a library for testing the editor, is signed off and being built. [Plan 039](plans/039-linked-templates.md), linked templates, is built, and the owner likes it. After 037 come, in plans still to be written, previews of 3D and lamps, and shaders and effects of a game's own. After milestone 8, the owner starts a game of their own, which decides the order of the rest. Editing data inside data is not planned; see the decisions.
+**Next:** the owner asked for better camera controls in the editor. [Plan 037](plans/037-looking-around.md) adds zooming and moving, the same way in 2D, in 3D and in the sheet editor. It is built, and the owner likes it. [Plan 040](plans/040-finding-your-way.md), the first part of the overhaul of the editor, is built, and the owner likes it: the project list, panels that show any view, and going to anything with Cmd+P. [Plan 041](plans/041-testing-the-editor.md), a library for testing the editor, is built, and the tests of what a user does have moved to it. It waits for the owner's review. [Plan 039](plans/039-linked-templates.md), linked templates, is built, and the owner likes it. After 037 come, in plans still to be written, previews of 3D and lamps, and shaders and effects of a game's own. After milestone 8, the owner starts a game of their own, which decides the order of the rest. Editing data inside data is not planned; see the decisions.
 
 Milestone 6, genre features, had five parts with a plan each:
 
@@ -148,13 +148,6 @@ What the code said about it, at plan 019. Plan 021 has built the files and moved
 - Ideas: a coloured border and a label while playing, and the kind of build in the title of the game's window.
 - Today: the line at the bottom of the editor says "Playing" or "Paused". The title of the game's window is only the name of the game, in both kinds of builds.
 - The owner's answer: game builds may not need a dev mode by default. See the debug view above. Whether playing in the editor still needs a border or a label is open.
-
-*A testing library for the editor* (the owner's idea of 2026-12-29, right after the overhaul of the UI). It should be a foundation for all tests of the editor, and make them much easier to write: declarative, with a fake game on the other side of the protocol, and steps in the UI said as what the user does. Research and a plan come first.
-
-- Today: tests of the window use a `recorder` in place of the session, so nothing tests both together. `project_test.go` has to say itself what the view is after a scene opens.
-- Tests know the IDs of widgets and set fields of the model, so moving a button breaks tests about something else.
-- `shown` said for long that a widget was visible while what it is in was hidden.
-- What was tried in the real editor, with a script that clicks, is not kept as a test.
 
 *Overhaul of the editor's UI* (large, suggested after milestone 8). The owner finds it janky, and it does not scale to many entities and templates.
 

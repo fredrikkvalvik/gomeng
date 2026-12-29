@@ -64,9 +64,9 @@ Flat steps and names in strings made tests of several entities hard to write and
 - `Scope` is a plain struct with what a user can do anywhere. A kind of thing with more operations, such as `Table`, has a `Scope` in it and adds methods, in a file of its own. There are no interfaces.
 - An `Entity` is tied to its ID, so it stays the same one after a new name or parent, and two can have the same name.
 
-## Moved so far
+## What moved
 
-Steps 1–3 are done. Each old test was removed only when a new one covers all of it.
+All steps are done. Each old test was removed only when new ones cover what it checked. These are 106.
 
 | Old test | New test |
 |---|---|
@@ -179,4 +179,12 @@ Steps 1–3 are done. Each old test was removed only when a new one covers all o
 
 - New without an old one: a whole drag as one edit, a gizmo, painting a map, moving in the list, following a reference, a failed build, a refused edit, and a view in another panel.
 - They found a mistake at once: after a search, a new entity showed the whole list again, but the text stayed in the search field. The old test only looked at the value behind the field.
-- FluidUI leaves two things out of its accessibility tree: the menu of a right click, and the explanation in a dialog. The library adds them.
+- FluidUI leaves three things out of its accessibility tree: the menu of a right click, the explanation in a dialog, and what is chosen in a list of choices. The library adds them.
+
+## Outcome
+
+- Everything that was untried works on fake time: 3D, previews, tiles, the sheet editor, drops, and dialogs for folders. The menu of a right click takes real clicks too.
+- The tests run side by side, without data races. The rest of the moved tests found no more mistakes in the editor.
+- **Stay direct:** geometry, 3D handles, gizmos, snapping, ranking, thumbnails and the order of messages, as planned. Also a missing file's mark, which is only an icon; groups of tiles; and exporting and making a game, which run the Go tools.
+- `recorder` is not gone, but has 12 calls in place of 39. The direct tests of handles and gizmos compare edits to the last decimal, before a session has seen them.
+- The handles in 3D are not in the fake game's pictures. They need the engine's camera, which the editor cannot import.

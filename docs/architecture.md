@@ -37,9 +37,10 @@ How the code works now. The reasons are in [decisions.md](decisions.md).
 | `editor/session` | The editor without its window: runs the game, holds the scene and the data | `api`, `value`, `data`, `scene`, `filewatch`, `protocol`, `project` |
 | `editor/player` | Plays a sound file in the editor, without the game | `soundfile`, `oto` |
 | `editor/ui` | The editor's window | `editor/session`, `editor/player`, `api`, `value`, `data`, `scene`, `protocol`, FluidUI |
+| `editor/editortest` | Tests of the editor: its real window, with a fake game | `editor/ui`, `editor/session`, `api`, `value`, `data`, `scene`, `script`, `protocol`, FluidUI, testify |
 | `examples/*` | Sample games, laid out like real ones | `engine`, `engine/api`, `engine/script`, `packages/*`, and `engine/gametest` in tests |
 
-Imports only go down these layers. `editor/` is a Go module of its own, so games do not depend on Wails; it uses the engine next to it through a `replace`. Only `editor/ui` knows FluidUI. Only `engine/scripting` knows Yaegi, only `engine/toml` knows TOML, only `engine/graphics` and `engine/window` know raylib, and only `engine` knows `oto`. `scene` and `scripting` do not know each other; `engine` connects them.
+Imports only go down these layers. `editor/` is a Go module of its own, so games do not depend on Wails; it uses the engine next to it through a `replace`. Only `editor/ui`, and `editor/editortest` for its tests, know FluidUI. Only `engine/scripting` knows Yaegi, only `engine/toml` knows TOML, only `engine/graphics` and `engine/window` know raylib, and only `engine` knows `oto`. `scene` and `scripting` do not know each other; `engine` connects them.
 
 What is in `packages/` is optional. Scripts import it, `engine` never does, and it uses nothing that a game's own package could not. In a dev build it is interpreted like the scripts. With 300 things, `collision` then takes 0.8 ms to fill a `Space`, 0.2 ms for one `Within` and 5 ms to ask for each of them what it touches; compiled, all of it is below 0.1 ms.
 
@@ -518,3 +519,19 @@ With `GOMENG_WINDOWLESS` set, a game with an editor runs its loop without a wind
 - `findUses` runs when another entry is selected or the data changes, which takes about 5 ms in `swarm`. The rows under **Used by** and the questions come from what it found. `follow` goes to a place.
 - The menu of a `Sprite`'s animation has those of its sheet (`spriteShapes`). Choosing a sheet that lacks the animation also clears it, with one `scene.SetFields` (`spriteEdit`), because the game refuses one without the other.
 - While a text has focus, its `field` holds back live values. `model.keyPressed` sees keys before the text field does, and handles Escape, Up and Down there.
+
+### Testing the editor
+
+Two things can be replaced from outside. `session.Launcher` builds and starts a game: `session.FromSource` does so with the Go tools, and `session.Games` is the function that returns one for a folder. `ui.Outside` is what `ui.NewWindow` gets of the computer: the folder that the editor remembers things in, `Games`, the dialogs for folders, the file manager, sound and quitting.
+
+`editor/editortest` gives both of them its own, and the rest is real: the content of the window, the session, and the protocol, over a connection in memory. `Game` holds a real scene and applies edits with the engine's own code, but it draws nothing: its pictures are empty and say where things are. `TestGameIsLikeARealOne` takes the same steps in it and in a real game. When a test needs the fake to do more, that test is where to compare it.
+
+- `Run` opens a copy of a `Project` on fake time, with `testing/synctest`. After each step, `settle` goes on until neither the editor nor the game has anything to do, so no test waits. A test that is about time uses `Wait`.
+- A test finds things as the user does, by the name that is on the screen or that a screen reader says, never by the ID of a widget. A thing without a name gets one with `AccessibleName`. Icons are not in FluidUI's accessibility tree, so what only an icon says cannot be tested this way.
+- A `Target` is something to point at: a name, or `At` in the scene, `InWorld` in 3D, `InPreview`, `Point` on a picture and `Before` in a list.
+- A `Scope` is a part of the window with everything that a user can do there. `Panel`, `Dialog`, `Entity`, `Table` and so on call a function with theirs, and fail the test if there is no such thing, or more than one.
+- A failure prints the steps so far, what is on the screen and the last messages of the protocol.
+
+**A new kind of thing** gets a file of its own, with a struct that has a `*Scope` in it and the methods that only it has. The method of `Editor` that opens it finds it, fails if it is not there, and calls the test inside `enter`, which puts its name in front of what fails. `sheet.go` is a short one to copy. Each way to use it wrongly gets a line in `TestAWrongTestFails`.
+
+Tests in the package `ui` itself are for what reads worse through the window: geometry, handles, snapping, ranking, texts, and messages in a certain order. Their `recorder` is a session that only remembers the calls that these tests need.

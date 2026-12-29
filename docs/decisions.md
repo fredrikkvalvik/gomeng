@@ -196,3 +196,7 @@ Choices made after [the brief](brief.md). Where they differ, this file wins.
 | The art and sounds of `ferry` were made by scripts, which are not kept. | It is like that for the other examples. |
 | In `ferry`, one pixel of the art is one pixel of the screen, and the camera moves by whole ones. | It makes models and sprites look alike, and nothing trembles. |
 | A field that holds a file has a tag with the kind, such as `file:"model"`, and stays a string. | A tag is for how the editor shows a field, as with gizmos. Scene files and scripts do not change. |
+| Tests of the editor use its real window and session, with a fake game. | Only the game is slow and out of reach of a test. Mistakes between the window and the session show up. |
+| Tests go into things with functions, such as `Entity(name, func)`. | Owner's idea. What a test asks for must be there, and it can be used by itself without repeating its name. |
+| A kind of thing in tests is a struct with a `Scope` in it. There are no interfaces. | Owner's choice. They share what works anywhere, and a new kind, such as graphs, adds what only it has. |
+| Tests of the editor's geometry and of the order of messages do not go through the window. | They are about exact numbers and moments, which a user cannot aim at. |
