@@ -28,6 +28,7 @@ type rowSpec struct {
 	kind     rowKind
 	options  []fluidui.SelectOption // for a choiceRow
 	table    string                 // see row
+	file     string                 // see row
 	owner    session.Place          // see row
 	inside   bool                   // see row
 	value    api.Value
@@ -40,9 +41,9 @@ type rowSpec struct {
 }
 
 func (f *form) add(spec rowSpec) {
-	r := row{kind: spec.kind, label: spec.name, options: spec.options, table: spec.table, owner: spec.owner, inside: spec.inside}
+	r := row{kind: spec.kind, label: spec.name, options: spec.options, table: spec.table, file: spec.file, owner: spec.owner, inside: spec.inside}
 	if f.readOnly {
-		r.kind, r.options, r.table, r.owner = readOnlyRow, nil, "", session.Place{}
+		r.kind, r.options, r.table, r.file, r.owner = readOnlyRow, nil, "", "", session.Place{}
 	}
 	// With the kind in the key, a field that changes type gets a new row.
 	r.key = fmt.Sprintf("%s/%d", spec.key, r.kind)
@@ -95,7 +96,7 @@ func (m *model) showEntry(t session.Table) []row {
 			continue
 		}
 		f.add(rowSpec{
-			table: known.Shape.RefersTo, owner: owner,
+			table: known.Shape.RefersTo, file: known.File, owner: owner,
 			key: place + "/" + known.Name, name: known.Name, kind: kindOfShape(known.Shape),
 			options: m.optionsFor(known.Shape, value, start),
 			value:   value, start: start, optional: true, gizmo: known.Gizmo != "",

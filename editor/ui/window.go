@@ -222,8 +222,21 @@ func rowElement(m *model, r row) fluidui.Element {
 		}
 	default:
 		parts = append(parts, textField(m, r, f, 0))
+		if r.file != "" {
+			parts = append(parts, fileControls(m, r, f)...)
+		}
 	}
 	return lineOf(r, parts...)
+}
+
+// fileControls are what a field with the path of a file has after its text.
+func fileControls(m *model, r row, f *field) []fluidui.Element {
+	missing := fluidui.Computed2(f.chosen, m.files, m.isMissing)
+	return []fluidui.Element{
+		fluidui.NewIcon(lucide.TriangleAlert, fluidui.IconOptions{}).ID(r.key+"/missing").Size(14, 14).Tone(fluidui.ToneDestructive).
+			WithTooltip("There is no such file").BindVisible(missing),
+		iconButton(r.key+"/file", "folder-open", "Choose a file", func() { m.picker.ask(f, r.file) }),
+	}
 }
 
 // lineOf puts the parts of a row next to each other. What is in a block is indented.

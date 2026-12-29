@@ -191,7 +191,7 @@ func (p *palette) now(r row) paintedPalette {
 	if state == nil || state.ID != r.entity || r.component >= len(state.Components) {
 		return p.shown // the row is about to go
 	}
-	now := paintedPalette{dir: p.m.dir, sheet: tilemapOf(state.Components[r.component]).Sheet, tables: p.m.tablesOf, tile: -1}
+	now := paintedPalette{dir: p.m.dir.Get(), sheet: tilemapOf(state.Components[r.component]).Sheet, tables: p.m.tablesOf, tile: -1}
 	if p.m.brush != nil {
 		now.tile = p.m.brush.tile
 	}

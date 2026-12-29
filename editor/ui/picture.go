@@ -53,10 +53,12 @@ func (p *pictureFile) load(path string) error {
 
 // enlarged makes small pictures larger with hard edges, because FluidUI would
 // blur them.
-func enlarged(picture image.Image) image.Image {
-	const wanted = 1024
+func enlarged(picture image.Image) image.Image { return enlargedTo(picture, 1024) }
+
+// enlargedTo makes a picture so many whole times larger that no side is longer than most.
+func enlargedTo(picture image.Image, most int) image.Image {
 	size := picture.Bounds().Size()
-	times := wanted / max(size.X, size.Y, 1)
+	times := most / max(size.X, size.Y, 1)
 	if times <= 1 {
 		return picture
 	}
@@ -82,10 +84,7 @@ func (s *sheetPicture) loadImage(m *model, name string) error {
 	if name == "" {
 		return errors.New("the sheet has no image yet: write its path next to Image, such as assets/hero.png")
 	}
-	m.mu.Lock()
-	path := filepath.Join(m.dir, name)
-	m.mu.Unlock()
-	err := s.load(path)
+	err := s.load(filepath.Join(m.dir.Get(), name))
 	var inPath *fs.PathError
 	if errors.As(err, &inPath) {
 		err = inPath.Err // without the whole path, which leaves no room for the reason

@@ -89,6 +89,8 @@ type model struct {
 	title      *fluidui.Property[string]
 	scripts    *fluidui.Property[[]string]
 	choices    fluidui.Ref[[]fluidui.SelectOption] // of components to add
+	dir        *fluidui.Property[string]           // the whole path of the project
+	files      *fluidui.Property[[]session.File]
 	tables     *fluidui.Property[[]session.Table]
 	table      *fluidui.Property[string]  // the name of the one that is open; empty while the scene shows
 	entry      *fluidui.Property[string]  // the key of the selected one in it
@@ -114,6 +116,9 @@ type model struct {
 
 	exporting exporting
 	creating  newProject
+	picker    *filePicker
+
+	thumbnails *thumbnails
 
 	noProject    *fluidui.Property[bool]
 	hasProject   fluidui.Ref[bool]
@@ -155,7 +160,6 @@ type model struct {
 	name     string                // of that entity
 	readOnly bool                  // it is not in the scene being edited
 	brush    *brush                // nil if the user does not paint
-	dir      string                // of the project
 	types    api.Types
 	folded   map[string]bool     // by the label of the header, for all entities
 	fields   map[string]*field   // by row key; kept, because old rows may still show
@@ -182,6 +186,8 @@ func newModel() *model {
 		sceneUnsaved: fluidui.NewProperty(false),
 		title:        fluidui.NewProperty("Gomeng"),
 		scripts:      fluidui.NewProperty([]string(nil)),
+		dir:          fluidui.NewProperty(""),
+		files:        fluidui.NewProperty([]session.File(nil)),
 		tables:       fluidui.NewProperty([]session.Table(nil)),
 		table:        fluidui.NewProperty(""),
 		entry:        fluidui.NewProperty(""),
@@ -211,6 +217,12 @@ func newModel() *model {
 		fields:       map[string]*field{},
 		refs:         map[string]*refList{},
 	}
+	m.thumbnails = newThumbnails(func() {
+		if ui := m.ui.Load(); ui != nil {
+			ui.Post(func() {})
+		}
+	})
+	m.picker = newFilePicker(m)
 	m.panel = newScenePanel(m)
 	m.tree = &entityTree{model: m, unfolded: map[string]bool{}}
 	m.data = newDataTable(m)
@@ -332,10 +344,12 @@ func (m *model) show(v session.View) {
 	m.sceneUnsaved.Set(v.SceneUnsaved)
 	m.title.Set(titleOf(v))
 	m.scripts.Set(v.Scripts)
+	m.dir.Set(v.Dir)
+	m.files.Set(v.Files)
 	m.tables.Set(v.Tables)
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	m.state, m.name, m.readOnly, m.dir, m.types = v.Selected, "", false, v.Dir, v.Types
+	m.state, m.name, m.readOnly, m.types = v.Selected, "", false, v.Types
 	for _, e := range v.Entities {
 		if v.Selected != nil && e.ID == v.Selected.ID {
 			m.name, m.readOnly = e.Name, e.Running
@@ -405,8 +419,8 @@ func (m *model) showEntity() []row {
 		return nil
 	}
 	form := &form{m: m, readOnly: m.readOnly}
-	show := func(key, name string, kind rowKind, v api.Value, shape api.Shape, edit func(api.Value) scene.Edit) {
-		form.add(rowSpec{key: key, name: name, kind: kind, options: m.optionsFor(shape, v), table: shape.RefersTo, value: v, change: func(v api.Value) error {
+	show := func(key, name string, kind rowKind, v api.Value, known api.FieldShape, edit func(api.Value) scene.Edit) {
+		form.add(rowSpec{key: key, name: name, kind: kind, options: m.optionsFor(known.Shape, v), table: known.Shape.RefersTo, file: known.File, value: v, change: func(v api.Value) error {
 			return m.edit(edit(v))
 		}, changeItem: func(v api.Value, item int) error {
 			made := edit(v)
@@ -419,10 +433,10 @@ func (m *model) showEntity() []row {
 	}
 	// known has the shapes of the fields, as far as there are any.
 	add := func(component int, known []api.FieldShape, name string, v api.Value) {
-		kind, shape := kindOf(v), api.Shape{}
+		kind, shape := kindOf(v), api.FieldShape{}
 		if at := slices.IndexFunc(known, func(f api.FieldShape) bool { return f.Name == name }); at >= 0 {
-			shape = known[at].Shape
-			kind = kindOfShape(shape)
+			shape = known[at]
+			kind = kindOfShape(shape.Shape)
 		}
 		show(fmt.Sprintf("%s/%d/%s", state.ID, component, name), name, kind, v, shape, func(v api.Value) scene.Edit {
 			set := scene.SetField{Entity: state.ID, Component: component, Field: name, Value: v}
@@ -436,7 +450,7 @@ func (m *model) showEntity() []row {
 		form.header(row{label: label, entity: state.ID, component: component, key: fmt.Sprintf("%s/%d", state.ID, component)})
 	}
 
-	show(state.ID+"/name", "Name", stringRow, api.Value{Kind: api.KindString, String: m.name}, api.Shape{}, func(v api.Value) scene.Edit {
+	show(state.ID+"/name", "Name", stringRow, api.Value{Kind: api.KindString, String: m.name}, api.FieldShape{}, func(v api.Value) scene.Edit {
 		return scene.Rename{Entity: state.ID, Name: v.String}
 	})
 	header(scene.TransformIndex, "Transform")
@@ -458,7 +472,7 @@ func (m *model) showEntity() []row {
 			for _, f := range c.Fields {
 				switch {
 				case f.Name == "Rows":
-					show(key+"/Rows", "Size", vectorRow, sizeOf(tiles), api.Shape{}, resize(state.ID, i))
+					show(key+"/Rows", "Size", vectorRow, sizeOf(tiles), api.FieldShape{}, resize(state.ID, i))
 				default:
 					add(i, scene.ComponentShapes(c.Type), f.Name, f.Value)
 				}

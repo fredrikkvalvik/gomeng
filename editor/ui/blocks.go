@@ -93,7 +93,7 @@ func (f *form) addBlock(place string, t session.Table, of blockField, at int, sh
 		v, start := valueIn(block.Fields, known.Name), valueIn(kind.Fresh, known.Name)
 		f.add(rowSpec{
 			key: place + "/" + known.Name, name: known.Name, kind: kindOfShape(known.Shape), inside: true,
-			table: known.Shape.RefersTo, options: f.m.optionsFor(known.Shape, v, start),
+			table: known.Shape.RefersTo, file: known.File, options: f.m.optionsFor(known.Shape, v, start),
 			value: v, start: start, optional: true, gizmo: known.Gizmo != "",
 			change: func(v api.Value) error { return f.m.setBlockField(of, at, kind.Name, known.Name, v) },
 		})

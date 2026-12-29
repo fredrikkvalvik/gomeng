@@ -47,6 +47,7 @@ type row struct {
 	label   string
 	options []fluidui.SelectOption // for a choiceRow
 	table   string                 // what a choiceRow refers to, if it does
+	file    string                 // the kind of file that a stringRow has the path of, if it does
 	owner   session.Place          // the entry with that choiceRow, if it is one that can be edited
 	lines   int                    // how many a refsRow has, or blocks that a field has
 	blocks  blockField             // for a blocksRow and a blockRow

@@ -46,7 +46,7 @@ The example game in `examples/mover` has these parts:
 | `main.go` | The game's title and size, and which scene to start with |
 | `scenes/` | The scenes |
 | `scripts/` | The scripts, one per file |
-| `assets/` | Images, as PNG files |
+| `assets/` | Images, models, sounds and fonts, in folders of your own if you like |
 
 A game can also have a `templates/` folder, which the chapter [Scripts that work together](#scripts-that-work-together) explains, and a `data/` folder. In there are the frames of [images that move](#images-that-move), and the [numbers](#data) of things such as enemies and cards.
 
@@ -141,7 +141,7 @@ Open the editor with `mise run editor`, or go back to it if it is still open.
 
 1. Click **+** above the list on the left. A new entity appears, already selected.
 2. On the right, set its `Name` to `Guard`, and its `Scale` to 0.5 and 0.5.
-3. Click **Add component** and choose **Sprite**. Set its `Image` to `assets/square.png`. A small square appears in the top left corner of the scene: that is position 0, 0.
+3. Click **Add component** and choose **Sprite**. Click the folder next to `Image`, and choose `square.png`. A small square appears in the top left corner of the scene: that is position 0, 0.
 4. Drag it to the middle, below the big square.
 5. Click **Add component** again and choose **Script: Patrol**. Set its `Distance` to 200.
 6. Click **Play**. The small square now patrols below the big one.
@@ -165,7 +165,9 @@ Reach float64 `gizmo:"radius"`
 | `gizmo:"box"` | a `script.Vec2` | A rectangle that reaches this far to each side. Drag a side or a corner. |
 | `gizmo:"point"` | a `script.Vec2` | A place next to the entity, counted from the entity. Drag the dot. |
 
-Only settings can have one, so the name of the field must start with a capital letter. If a tag is misspelled, or does not fit its field, the log says so. The values of data can have gizmos as well, see [See and drag a value in the preview](#see-and-drag-a-value-in-the-preview).
+A `string` that holds a file can have the tag `file:"image"`, or `model`, `sound` or `font`. Next to it, the editor then has a button that shows those files of the game to choose from, with a search. New files in `assets/` show up there by themselves. If the file is not there, the field has a red mark.
+
+Only settings can have a tag, so the name of the field must start with a capital letter. If a tag is misspelled, or does not fit its field, the log says so. The values of data can have gizmos as well, see [See and drag a value in the preview](#see-and-drag-a-value-in-the-preview).
 
 Try it with a lamp that lights up while the square is near. Create `examples/mover/scripts/lamp.go`:
 
@@ -350,7 +352,7 @@ func (c *Coin) Update(ctx script.Context, dt float64) {
 `Find` returns the entity with that name. `math.Hypot` is how far away it is. `Found` counts the coins.
 
 3. In the editor, click **+** above the list. Set the `Name` of the new entity to `Coin`, and its `Scale` to 0.5 and 0.5.
-4. Click **Add component** and choose **Sprite**. Set its `Image` to `assets/coin.png`.
+4. Click **Add component** and choose **Sprite**. Click the folder next to `Image`, and choose `coin.png`.
 5. Drag the coin from the top left corner to a place next to the player.
 6. Click **Add component** and choose **Script: Coin**. The circle around the coin is its `Reach`, and you can drag it.
 7. Click **Play** and collect some. While the coin is selected in the editor, `Found` counts up.
@@ -1502,7 +1504,7 @@ To keep the light off something, or to let it have no shadow, give it the compon
 2. You see a box on a meadow. Drag in the picture to look at it from another side, and turn the mouse wheel to come closer.
 3. Add an entity, and call it `Walker`. Add the component `Facing`: it brings a `Transform3D` with it. Set the X of its `Position` to 2.
 4. Add a `Sprite`. Choose the sheet `folk` and the animation `stand`. Somebody with a hat stands next to the box.
-5. Add another entity, `Boat`, with the component `Model`. Type `assets/boat.glb` as its `File`, and give it the position -3, 0, 0 and the rotation 0, 60, 0.
+5. Add another entity, `Boat`, with the component `Model`. Click the folder next to `File` and choose `boat.glb`. Give it the position -3, 0, 0 and the rotation 0, 60, 0.
 6. Create `examples/ferry/scripts/stroll.go`:
 
 ```go
