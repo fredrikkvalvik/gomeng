@@ -44,6 +44,8 @@ type Layout struct {
 	Left   Panel `toml:"left"`
 	Right  Panel `toml:"right"`
 	Bottom Panel `toml:"bottom"`
+	// Preview is how high the preview above the fields is, in percent of the inspector.
+	Preview float64 `toml:"preview"`
 }
 
 // Snapping says where things stop while the user drags them.

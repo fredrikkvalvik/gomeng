@@ -42,13 +42,22 @@ const (
 	panesID  = "panes"  // the panels at the sides, and what is between them
 	centreID = "centre" // the middle and the panel below it
 	middleID = "middle"
+
+	inspectorPartsID = "inspector-parts" // the preview and the fields below it
+	previewPaneID    = "preview-pane"
+	inspectorID      = "inspector"
 )
+
+// edgesOf are what has edges to drag.
+var edgesOf = []string{panesID, centreID, inspectorPartsID}
 
 // firstLayout is what the window looks like until the user changes it.
 var firstLayout = session.Layout{
 	Left:   session.Panel{View: projectView, Size: 17},
 	Right:  session.Panel{View: inspectorView, Size: 31},
 	Bottom: session.Panel{View: filesView, Size: 30},
+
+	Preview: 30,
 }
 
 // panels are what is around the middle. Which view is where is a setting.
@@ -77,7 +86,7 @@ func viewsFor(m *model, tables []session.Table) []panelView {
 	views := []panelView{
 		{name: projectView, title: "Project", home: leftPanel, content: func(*fluidui.UI) fluidui.Element { return projectPane(m) }},
 		{name: inspectorView, title: "Inspector", home: rightPanel, content: func(*fluidui.UI) fluidui.Element {
-			return fluidui.FlexColumn(m.shownEntry.aboveFields(), inspector(m))
+			return m.shownEntry.above(inspector(m))
 		}},
 		{name: previewView, title: "Preview", home: bottomPanel, content: func(*fluidui.UI) fluidui.Element { return m.shownEntry.element(m.shownEntry.large) }},
 		{name: filesView, title: "Files", home: bottomPanel, controls: func() []fluidui.Element { return filesControls(m) }, content: func(*fluidui.UI) fluidui.Element { return filesPane(m) }},
@@ -205,7 +214,7 @@ func (p *panels) element(middle fluidui.Element) fluidui.Element {
 		OnCommit: p.resized,
 	}, p.panel(leftPanel), centre, p.panel(rightPanel)).ID(panesID)
 	all.Widget.OnStep = func(ui *fluidui.UI, _ *fluidui.Widget) bool {
-		letEdgesPass(ui)
+		p.letEdgesPass(ui)
 		return false
 	}
 	shown := map[string]string{} // what each panel has now
@@ -222,12 +231,16 @@ func (p *panels) element(middle fluidui.Element) fluidui.Element {
 	})
 }
 
-// letEdgesPass makes the panels ignore the pointer while it drags an edge between them.
+// letEdgesPass makes what is around an edge ignore the pointer while that is dragged.
 // Otherwise a surface below the pointer, such as the scene, takes the drag and its release.
-func letEdgesPass(ui *fluidui.UI) {
-	for _, name := range append([]string{middleID}, panelNames...) {
+func (p *panels) letEdgesPass(ui *fluidui.UI) {
+	has := "" // the panel that the edge is in, if it is in one
+	if strings.HasPrefix(ui.Focused(), inspectorPartsID) {
+		has = p.whereIs(inspectorView)
+	}
+	for _, name := range append([]string{middleID, previewPaneID, inspectorID}, panelNames...) {
 		if w, ok := ui.Lookup(name); ok {
-			w.Inert = dragsEdge(ui)
+			w.Inert = name != has && dragsEdge(ui)
 		}
 	}
 }
@@ -236,7 +249,7 @@ func letEdgesPass(ui *fluidui.UI) {
 // but a press gives the edge the focus, and the pointer stays over it until the release.
 func dragsEdge(ui *fluidui.UI) bool {
 	edge := ui.Focused()
-	return edge == ui.Hovered() && (strings.HasPrefix(edge, panesID+"::handle:") || strings.HasPrefix(edge, centreID+"::handle:"))
+	return edge == ui.Hovered() && slices.ContainsFunc(edgesOf, func(id string) bool { return strings.HasPrefix(edge, id+"::handle:") })
 }
 
 func (p *panels) panel(name string) fluidui.Element {
@@ -337,18 +350,25 @@ func (p *panels) resize(ui *fluidui.UI) {
 	}
 	apply(panesID, centreID, leftPanel, rightPanel)
 	apply(centreID, middleID, bottomPanel)
+	if w, ok := ui.Lookup(previewPaneID); ok && !w.Hidden {
+		p.m.report(ui.SetResizableLayout(inspectorPartsID, map[string]float64{previewPaneID: l.Preview, inspectorID: 100 - l.Preview}))
+	}
 }
 
 // resized takes over what the user has dragged.
 func (p *panels) resized(sizes []fluidui.ResizablePanelSize) {
 	if ui := p.m.ui.Load(); dragsEdge(ui) {
 		ui.Blur() // the drag is over
-		letEdgesPass(ui)
+		p.letEdgesPass(ui)
 	}
 	p.change(func(l *session.Layout) {
 		for _, s := range sizes {
-			if slices.Contains(panelNames, s.ID) {
-				panelIn(l, s.ID).Size = float64(int(s.Size*10+0.5)) / 10
+			size := float64(int(s.Size*10+0.5)) / 10
+			switch {
+			case slices.Contains(panelNames, s.ID):
+				panelIn(l, s.ID).Size = size
+			case s.ID == previewPaneID:
+				l.Preview = size
 			}
 		}
 	})

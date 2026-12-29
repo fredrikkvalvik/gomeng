@@ -62,3 +62,4 @@ Built. It waits for the owner's review. It is as planned, with these details:
 - The isles of `ferry` got the fields `Model` and `Animation` for their preview. The scene still has its own, so the two can differ.
 - Measured on an M1 Max: the scene of `ferry` at 1600×900 takes 4.7 ms with reading its pixels back, and its preview 1.4 ms at 900×340 or 3 ms at 1600×900. A frame has 16.7 ms. An update of a preview takes 0.025 ms.
 - `After` and other waiting is not possible in the preview's function itself. Use `Update`, or a script on an entity.
+- Later, the owner asked for a preview that can be resized. The edge below it can be dragged, and the editor remembers the height with the sizes of the panels.

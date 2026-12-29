@@ -14,9 +14,8 @@ import (
 )
 
 const (
-	previewID     = "preview"       // above the fields
-	previewLarge  = "preview-large" // in a panel of its own
-	previewHeight = 200
+	previewID    = "preview"       // above the fields
+	previewLarge = "preview-large" // in a panel of its own
 	// slowly is how fast the time of a preview goes when the user wants to see more.
 	slowly = 0.2
 )
@@ -78,13 +77,23 @@ func (p *previewPanel) view() *sceneView {
 	return p.views[table]
 }
 
-// aboveFields is the preview while no panel shows it.
-func (p *previewPanel) aboveFields() fluidui.Element {
+// above puts the preview above the fields while no panel shows it, with an edge between them.
+func (p *previewPanel) above(fields fluidui.Element) fluidui.Element {
+	panels := p.m.panels
 	shown := fluidui.Computed2(p.m.preview, p.m.panels.layout, func(at session.Place, _ session.Layout) bool {
 		return at != session.Place{} && !p.m.panels.shows(previewView)
 	})
-	return fluidui.FlexColumn(p.element(p.small), line()).ID("preview-pane").Height(fluidui.Px(previewHeight)).Width(fluidui.Percent(100)).NoShrink().
-		BindVisible(shown)
+	both := fluidui.NewResizable(fluidui.ResizableProps{
+		Options:  fluidui.ResizableOptions{Vertical: true, Panels: map[string]fluidui.ResizablePanelOptions{previewPaneID: {MinSize: 10}, inspectorID: {MinSize: 10}}},
+		OnCommit: panels.resized,
+	}, fluidui.FlexColumn(p.element(p.small)).ID(previewPaneID).BindVisible(shown), fields).ID(inspectorPartsID)
+	return bind(both, shown, fluidui.Target[bool]{
+		Name: "sizes", OneWay: true,
+		Apply: func(ui *fluidui.UI, _ *fluidui.Widget, _ bool) error {
+			ui.Post(func() { panels.resize(ui) }) // it has to be seen or hidden first
+			return nil
+		},
+	})
 }
 
 // element is the surface with its buttons. Both elements can be there, but only one is seen.

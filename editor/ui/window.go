@@ -229,7 +229,7 @@ func line() fluidui.Element {
 // fluidui.List would do that by itself, but there Tab cannot leave a row.
 func inspector(m *model) fluidui.Element {
 	const rowsID = "rows"
-	area := fluidui.ScrollArea().ID("inspector").Grow(1).Width(fluidui.Percent(100))
+	area := fluidui.ScrollArea().ID(inspectorID).Grow(1).Width(fluidui.Percent(100))
 	return bind(area, m.rows, fluidui.Target[[]row]{
 		Name: "rows", OneWay: true,
 		Apply: func(ui *fluidui.UI, area *fluidui.Widget, rows []row) error {

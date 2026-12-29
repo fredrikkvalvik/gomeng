@@ -276,3 +276,30 @@ func TestAPreviewThatComesLate(t *testing.T) {
 		})
 	})
 }
+
+func TestResizeThePreview(t *testing.T) {
+	inPreview(t, deck, "archer", func(t *testing.T, e *editortest.Editor, reach *editortest.Field) {
+		first := *e.Game.Preview().Look
+		height := func() float64 { return float64(e.Game.Preview().Space.Y) }
+		for _, by := range []float64{150, -50, -30} {
+			want := height() + by
+			e.StretchPreview(by)
+			assert.InDelta(t, want, height(), 1)
+			e.PointAt("Play")
+			assert.InDelta(t, want, height(), 1, "it stays after the release")
+		}
+		higher := height()
+		assert.Greater(t, e.Game.Preview().Look.Scale, first.Scale, "it fits the larger space")
+		e.Drag(editortest.InPreview(2.5, 0), editortest.InPreview(3.5, 0))
+		assert.Equal(t, 3.5, reach.InGame())
+
+		assert.Regexp(t, `preview = \d\d`, e.Read(".gomeng/editor.local.toml"))
+		e.Table("cards", func(*editortest.Table) {})
+		e.Table("towers", func(*editortest.Table) { assert.InDelta(t, higher, height(), 1, "it is there again") })
+
+		e.Click("Zoom in (pinch, wheel or +)")
+		zoomed := *e.Game.Preview().Look
+		e.StretchPreview(-40)
+		assert.Equal(t, zoomed, *e.Game.Preview().Look, "the user has moved the view")
+	})
+}

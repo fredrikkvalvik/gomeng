@@ -69,6 +69,19 @@ func inPreview(text string, where func(*run) (api.Vec2, bool)) Target {
 	}}
 }
 
+// StretchPreview drags the edge below the preview in the inspector, to make it higher by a
+// number of points.
+func (e *Editor) StretchPreview(by float64) {
+	e.t.Helper()
+	at, problem := named("Preview picture").find(e, e.inView())
+	if problem != "" {
+		e.fail("%s", problem)
+	}
+	b := at.at.Bounds
+	edge, to := spot{x: b.X + b.W/2, y: b.Y + b.H + 0.5}, spot{x: b.X + b.W/2, y: b.Y + b.H + 0.5 + by}
+	e.Drag(fixed("the edge below the preview", edge), fixed("another height", to))
+}
+
 // Previews returns the table and key of the entry that the editor shows by itself, such as
 // "towers archer", or nothing.
 func (g *Game) Previews() string {

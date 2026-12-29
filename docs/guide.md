@@ -2412,7 +2412,7 @@ func init() {
 
 - Look around in it as in [the scene](#working-in-the-editor): pinch or turn the wheel to zoom, and drag to move. The view stays as you left it, also when you select another entry. Cmd+0 goes back to the first view, and Shift+F shows everything.
 - The buttons at the top pause it, slow it down and start it over. It also starts over whenever you change the data or save a script, and when nothing is left to see.
-- To see it larger, click the name at the top of a panel, such as **Files** at the bottom, and choose **Preview**.
+- Drag the edge below it to make it higher. To see it in a panel of its own, click the name at the top of one, such as **Files** at the bottom, and choose **Preview**.
 - Its scripts run, also while the game is paused. An enemy walks on the spot, for example.
 - Nothing else of your game is there: no map, no player, and no scripts of the global scene. Only its `Theme` counts. A message that nobody gets is therefore fine here, but a script that cannot go on without another entity stops.
 - If a script stops, if there is any warning or if there is nothing to see, the reason is shown instead of the picture.
