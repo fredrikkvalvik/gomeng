@@ -17,6 +17,7 @@ import (
 type form struct {
 	m        *model
 	readOnly bool
+	linked   bool // it is about something from a template, which decides which parts there are
 	rows     []row
 	folded   bool // the part that is being added
 }
@@ -31,6 +32,7 @@ type rowSpec struct {
 	file     string                 // see row
 	owner    session.Place          // see row
 	inside   bool                   // see row
+	link     fieldLink
 	value    api.Value
 	optional bool // the value can be missing, and then start counts
 	start    api.Value
@@ -41,7 +43,7 @@ type rowSpec struct {
 }
 
 func (f *form) add(spec rowSpec) {
-	r := row{kind: spec.kind, label: spec.name, options: spec.options, table: spec.table, file: spec.file, owner: spec.owner, inside: spec.inside}
+	r := row{kind: spec.kind, label: spec.name, options: spec.options, table: spec.table, file: spec.file, owner: spec.owner, inside: spec.inside, template: spec.link.template}
 	if f.readOnly {
 		r.kind, r.options, r.table, r.file, r.owner = readOnlyRow, nil, "", "", session.Place{}
 	}
@@ -57,6 +59,8 @@ func (f *form) add(spec rowSpec) {
 		behind.gizmo = spec.key
 	}
 	behind.changeItem = spec.changeItem
+	behind.follow = spec.link.follow
+	behind.own.Set(spec.link.own)
 	behind.show(spec.value, spec.start)
 	if !f.folded {
 		f.rows = append(f.rows, r)
@@ -66,7 +70,7 @@ func (f *form) add(spec rowSpec) {
 // header begins a new part, which the user can fold.
 func (f *form) header(r row) {
 	f.folded = f.m.folded[r.label]
-	r.kind, r.folded, r.readOnly = headerRow, f.folded, f.readOnly
+	r.kind, r.folded, r.readOnly = headerRow, f.folded, f.readOnly || f.linked
 	f.rows = append(f.rows, r)
 }
 

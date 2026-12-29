@@ -3,7 +3,6 @@ package session
 import (
 	"fmt"
 	"os"
-	"path/filepath"
 
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 )
@@ -12,6 +11,7 @@ import (
 type sceneDocument struct {
 	*scene.Scene
 	file
+	templates map[string][]byte // see templateFiles
 }
 
 // sceneEdit is an edit to a scene.
@@ -33,19 +33,15 @@ func (s *Session) openScene(path string) (*sceneDocument, error) {
 	if err != nil {
 		return nil, fmt.Errorf("open scene: %w", err)
 	}
-	name, err := filepath.Rel(s.dir, path)
-	if err != nil {
-		return nil, fmt.Errorf("open scene: %w", err)
-	}
-	loaded, _, err := scene.Decode(os.DirFS(s.dir), filepath.ToSlash(name), data) // the game logs the warnings
+	doc := &sceneDocument{file: file{path: path, disk: data}}
+	doc.Scene, _, err = scene.Decode(s.filesOf(doc), s.inGame(path), data) // the game logs the warnings
 	if err != nil {
 		return nil, fmt.Errorf("open scene %s: %w", path, err)
 	}
-	saved, err := loaded.Encode()
-	if err != nil {
+	if doc.saved, err = doc.Encode(); err != nil {
 		return nil, fmt.Errorf("open scene %s: %w", path, err)
 	}
-	return &sceneDocument{Scene: loaded, file: file{path: path, disk: data, saved: saved}}, nil
+	return doc, nil
 }
 
 // use replaces the editor's scene. Call it with mu held.
@@ -55,13 +51,19 @@ func (s *Session) use(opened *sceneDocument) {
 	s.problems.edit = ""
 }
 
-// followScene takes over the scene file if it has changed.
+// followScene takes over the scene file if it has changed, or a template that is in it.
 func (s *Session) followScene() {
 	s.mu.Lock()
 	changed := s.scene != nil && (s.scene.problem != "" || s.scene.hasChanged())
 	s.mu.Unlock()
 	if changed {
 		s.update(s.compareScene)
+	}
+	s.mu.Lock()
+	changed = s.scene != nil && s.scene.templatesChanged(s.dir)
+	s.mu.Unlock()
+	if changed {
+		s.update(s.refill)
 	}
 }
 

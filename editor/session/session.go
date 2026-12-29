@@ -40,6 +40,7 @@ type View struct {
 	Playing    bool
 	Entities   []Entity
 	Selected   *protocol.EntityState // nil if nothing is selected
+	Link       *Link                 // nil if that does not come from a placed template
 	Scripts    []string              // the names of the scripts there are
 	Project    string                // the name of the game's directory
 	Dir        string                // the directory itself
@@ -67,6 +68,11 @@ type Entity struct {
 	Made    bool   // a script has made it
 	Hidden  bool   // it, or one it moves with
 	Is3D    bool   // it has a place in the 3D world; not known of a running one
+	// Template is the name of the template that is placed here. Part means that it comes
+	// with one, and is not at its top.
+	Template string
+	Part     bool
+	Broken   bool // the template cannot be shown
 }
 
 // Session edits one game. It runs it, and replaces the running game when its
@@ -580,6 +586,9 @@ func (s *Session) view() View {
 	}
 	for _, e := range s.scene.Entities() {
 		line := Entity{ID: e.ID(), Name: e.Name, Hidden: e.IsHidden(), Is3D: e.Is3D()}
+		if placed := e.Placed(); placed != nil {
+			line.Template, line.Part, line.Broken = placed.Template, placed.Top != e.ID(), placed.Problem != ""
+		}
 		if e.Parent() != nil {
 			line.Parent = e.Parent().ID()
 		}
@@ -598,6 +607,7 @@ func (s *Session) view() View {
 	if s.isRunning(s.selected) {
 		v.Selected = s.live // nil until the game has told
 	} else if e := s.scene.Entity(s.selected); e != nil {
+		v.Link = linkOf(s.scene.Scene, e)
 		if v.Selected = s.live; v.Selected == nil {
 			state := protocol.StateOf(e, nil)
 			v.Selected = &state

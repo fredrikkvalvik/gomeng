@@ -37,27 +37,29 @@ const (
 	blocksRow  // a field with blocks, and the menu to add one
 	blockRow   // the kind of a block; its fields follow
 	vector3Row
+	templateRow // the template that an entity comes from
 )
 
 // row is a line in the inspector. It holds no values: those are in the field
 // with the same key, so that rows only change when the shape of what they show does.
 type row struct {
-	key     string
-	kind    rowKind
-	label   string
-	options []fluidui.SelectOption // for a choiceRow
-	table   string                 // what a choiceRow refers to, if it does
-	file    string                 // the kind of file that a stringRow has the path of, if it does
-	owner   session.Place          // the entry with that choiceRow, if it is one that can be edited
-	lines   int                    // how many a refsRow has, or blocks that a field has
-	blocks  blockField             // for a blocksRow and a blockRow
-	at      int                    // the place of a blockRow
-	inside  bool                   // it belongs to a block
-	to      session.Place          // where a useRow leads
+	key      string
+	kind     rowKind
+	label    string
+	options  []fluidui.SelectOption // for a choiceRow
+	table    string                 // what a choiceRow refers to, if it does
+	file     string                 // the kind of file that a stringRow has the path of, if it does
+	owner    session.Place          // the entry with that choiceRow, if it is one that can be edited
+	lines    int                    // how many a refsRow has, or blocks that a field has
+	blocks   blockField             // for a blocksRow and a blockRow
+	at       int                    // the place of a blockRow
+	inside   bool                   // it belongs to a block
+	to       session.Place          // where a useRow leads
+	template string                 // the one that the field can follow, or that a templateRow is about
 
 	// For a header, and the last two for a palette.
-	folded    bool // the rows below it are left out
-	readOnly  bool
+	folded    bool   // the rows below it are left out
+	readOnly  bool   // the component cannot be removed
 	script    string // the name of the script that the header is for, if it is for one
 	entity    string
 	component int // its index, or scene.TransformIndex
@@ -150,6 +152,8 @@ type field struct {
 	on         *fluidui.Property[bool]
 	chosen     *fluidui.Property[string]
 	missing    *fluidui.Property[bool] // it has no value, so it shows start
+	own        *fluidui.Property[bool] // it could follow a template, and does not
+	follow     func()                  // makes it do that
 
 	mu    sync.Mutex
 	value api.Value // the newest from the session; without a kind if there is none
@@ -167,7 +171,7 @@ type input struct {
 func newField(m *model, name string, kind rowKind, optional bool, change func(api.Value) error) *field {
 	f := &field{
 		model: m, name: name, kind: kind, optional: optional, change: change,
-		on: fluidui.NewProperty(false), chosen: fluidui.NewProperty(""), missing: fluidui.NewProperty(false),
+		on: fluidui.NewProperty(false), chosen: fluidui.NewProperty(""), missing: fluidui.NewProperty(false), own: fluidui.NewProperty(false),
 	}
 	for range max(kind.numbers(), 1) {
 		f.inputs = append(f.inputs, &input{text: fluidui.NewProperty(""), hint: fluidui.NewProperty("")})

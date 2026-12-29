@@ -35,7 +35,7 @@ func (edit SetLinks) apply(s *Scene) (undo Edit, err error) {
 // setOwn notes that the value of a field is the entity's own, or that it follows the
 // template. It does nothing for an entity without one, or for its place.
 func (e *Entity) setOwn(component int, field string, own bool) {
-	if e.placed == nil || e.placed.Top == e.id && isPlace(e.typeOf(component), field) {
+	if e.placed == nil || e.placed.Top == e.id && IsPlace(e.typeOf(component), field) {
 		return
 	}
 	of := OwnField{component, field}

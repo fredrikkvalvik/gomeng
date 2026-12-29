@@ -26,6 +26,10 @@ func (noProject) SetPlaying(bool)                                     {}
 func (noProject) ShowPictures(protocol.Show)                          {}
 func (noProject) ShowEntry(session.Place, image.Point, scene.Rect)    {}
 func (noProject) Preview(scene.Edit)                                  {}
+func (noProject) Follow(string, int, string) error                    { return errNoProject }
+func (noProject) FollowAll(string) error                              { return errNoProject }
+func (noProject) Unlink(string) error                                 { return errNoProject }
+func (noProject) TemplateIs3D(string) (bool, error)                   { return false, errNoProject }
 func (noProject) Edit(scene.Edit) error                               { return errNoProject }
 func (noProject) Pick(api.Vec2, func(*protocol.Placement))            {}
 func (noProject) Add(session.New) (string, error)                     { return "", errNoProject }

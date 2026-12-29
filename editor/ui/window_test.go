@@ -63,6 +63,15 @@ func (r *recorder) Add(what session.New) (string, error) {
 	r.added = append(r.added, what)
 	return "b", nil
 }
+func (r *recorder) Follow(entity string, component int, field string) error {
+	r.call("follow", entity, strconv.Itoa(component), field)
+	return nil
+}
+func (r *recorder) FollowAll(entity string) error { r.call("follow all", entity); return nil }
+func (r *recorder) Unlink(entity string) error    { r.call("unlink", entity); return nil }
+func (r *recorder) TemplateIs3D(name string) (bool, error) {
+	return strings.Contains(name, "box"), nil
+}
 func (r *recorder) Duplicate(entity string) (string, error) {
 	r.call("duplicate", entity)
 	return "b", nil

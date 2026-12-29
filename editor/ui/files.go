@@ -41,7 +41,7 @@ func (c fileCard) path() string {
 // name is what the user reads below a card.
 func (c fileCard) name() string {
 	if c.file.Kind == templateKind {
-		return session.SceneTitle(c.file.Path)
+		return session.SceneTitle(path.Base(c.file.Path))
 	}
 	return path.Base(c.path())
 }
@@ -71,7 +71,7 @@ func cardsIn(files []session.File, kind, folder, search string) (cards []fileCar
 			}
 			continue
 		}
-		if name, _, deeper := strings.Cut(below, "/"); deeper {
+		if name, _, deeper := strings.Cut(below, "/"); deeper && !inNoFolder(kind) {
 			inner := fileCard{folder: folder + "/" + name}
 			if !slices.Contains(folders, inner) {
 				folders = append(folders, inner)
@@ -218,7 +218,7 @@ func (b *fileBrowser) cards(cards []fileCard) fluidui.Element {
 		case kind == sheetKind:
 			text = "There are no sheets yet. Make one under Data."
 		case kind == templateKind:
-			text = "There are no templates yet. Make one in the menu with the scenes."
+			text = "There are no templates yet. Make one in the menu with the scenes, and it can be placed from here."
 		default:
 			text = "There are no such files yet. Put them in the folder " + b.folder.Get() + " of the game, and they show up here."
 		}
@@ -359,7 +359,7 @@ func (m *model) openCard(file session.File) {
 	case sheetKind:
 		m.follow(session.Place{Table: api.SheetTable, Key: file.Path})
 	case templateKind:
-		m.pickScene(file.Path)
+		m.clickTemplate(file)
 	}
 }
 

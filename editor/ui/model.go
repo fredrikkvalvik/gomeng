@@ -28,6 +28,10 @@ type controls interface {
 	Pick(at api.Vec2, picked func(*protocol.Placement))
 	Preview(edit scene.Edit)
 	Edit(edit scene.Edit) error
+	Follow(entity string, component int, field string) error
+	FollowAll(entity string) error
+	Unlink(entity string) error
+	TemplateIs3D(name string) (bool, error)
 	Add(what session.New) (id string, err error)
 	Duplicate(entity string) (id string, err error)
 	Move(entity, parent, before string) error
@@ -123,6 +127,7 @@ type model struct {
 	browser   *fileBrowser
 	snapping  *snapping
 	code      *codeOpener
+	clicks    clicks
 
 	thumbnails *thumbnails
 
@@ -166,6 +171,7 @@ type model struct {
 	state    *protocol.EntityState // what the rows show
 	name     string                // of that entity
 	readOnly bool                  // it is not in the scene being edited
+	link     *session.Link         // nil if it does not come from a placed template
 	brush    *brush                // nil if the user does not paint
 	types    api.Types
 	folded   map[string]bool     // by the label of the header, for all entities
@@ -361,7 +367,7 @@ func (m *model) show(v session.View) {
 	m.tables.Set(v.Tables)
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	m.state, m.name, m.readOnly, m.types = v.Selected, "", false, v.Types
+	m.state, m.name, m.readOnly, m.link, m.types = v.Selected, "", false, v.Link, v.Types
 	for _, e := range v.Entities {
 		if v.Selected != nil && e.ID == v.Selected.ID {
 			m.name, m.readOnly = e.Name, e.Running
@@ -430,9 +436,10 @@ func (m *model) showEntity() []row {
 	if state == nil {
 		return nil
 	}
-	form := &form{m: m, readOnly: m.readOnly}
-	show := func(key, name string, kind rowKind, v api.Value, known api.FieldShape, edit func(api.Value) scene.Edit) {
-		form.add(rowSpec{key: key, name: name, kind: kind, options: m.optionsFor(known.Shape, v), table: known.Shape.RefersTo, file: known.File, value: v, change: func(v api.Value) error {
+	form := &form{m: m, readOnly: m.readOnly, linked: m.link != nil}
+	show := func(key string, of scene.OwnField, kind rowKind, v api.Value, known api.FieldShape, edit func(api.Value) scene.Edit) {
+		name := of.Field
+		form.add(rowSpec{link: m.linkRow(state, of), key: key, name: name, kind: kind, options: m.optionsFor(known.Shape, v), table: known.Shape.RefersTo, file: known.File, value: v, change: func(v api.Value) error {
 			return m.edit(edit(v))
 		}, changeItem: func(v api.Value, item int) error {
 			made := edit(v)
@@ -450,7 +457,7 @@ func (m *model) showEntity() []row {
 			shape = known[at]
 			kind = kindOfShape(shape.Shape)
 		}
-		show(fmt.Sprintf("%s/%d/%s", state.ID, component, name), name, kind, v, shape, func(v api.Value) scene.Edit {
+		show(fmt.Sprintf("%s/%d/%s", state.ID, component, name), scene.OwnField{Component: component, Field: name}, kind, v, shape, func(v api.Value) scene.Edit {
 			set := scene.SetField{Entity: state.ID, Component: component, Field: name, Value: v}
 			if component != scene.TransformIndex && state.Components[component].Type == "Sprite" {
 				return m.spriteEdit(state.Components[component].Fields, set)
@@ -462,9 +469,10 @@ func (m *model) showEntity() []row {
 		form.header(row{label: label, script: script, entity: state.ID, component: component, key: fmt.Sprintf("%s/%d", state.ID, component)})
 	}
 
-	show(state.ID+"/name", "Name", stringRow, api.Value{Kind: api.KindString, String: m.name}, api.FieldShape{}, func(v api.Value) scene.Edit {
+	show(state.ID+"/name", scene.OwnField{Component: scene.TransformIndex, Field: scene.NameField}, stringRow, api.Value{Kind: api.KindString, String: m.name}, api.FieldShape{}, func(v api.Value) scene.Edit {
 		return scene.Rename{Entity: state.ID, Name: v.String}
 	})
+	form.rows = append(form.rows, m.templateRows(state.ID)...)
 	header(scene.TransformIndex, "Transform", "")
 	in3D := slices.ContainsFunc(state.Components, func(c protocol.ComponentState) bool { return c.Type == "Transform3D" })
 	for _, f := range transformFields(state.Transform) {
@@ -484,7 +492,7 @@ func (m *model) showEntity() []row {
 			for _, f := range c.Fields {
 				switch {
 				case f.Name == "Rows":
-					show(key+"/Rows", "Size", vectorRow, sizeOf(tiles), api.FieldShape{}, resize(state.ID, i))
+					show(key+"/Rows", scene.OwnField{Component: i, Field: "Size"}, vectorRow, sizeOf(tiles), api.FieldShape{}, resize(state.ID, i))
 				default:
 					add(i, scene.ComponentShapes(c.Type), f.Name, f.Value)
 				}
@@ -492,7 +500,7 @@ func (m *model) showEntity() []row {
 			if m.brush != nil && m.brush.component == i && m.brush.tile > 0 && tiles.Sheet != "" {
 				form.add(m.groupsRow(key, tiles.Sheet, m.brush.tile))
 			}
-			if !form.folded && !m.readOnly {
+			if !form.folded && !m.readOnly && m.link == nil {
 				form.rows = append(form.rows, row{kind: paletteRow, key: key + "/palette", entity: state.ID, component: i})
 			}
 			continue
@@ -508,7 +516,7 @@ func (m *model) showEntity() []row {
 			add(i, known, f.Name, f.Value)
 		}
 	}
-	if m.readOnly {
+	if m.readOnly || m.link != nil {
 		return form.rows
 	}
 	return append(form.rows, row{kind: addRow, label: "Add component", key: state.ID + "/add"})

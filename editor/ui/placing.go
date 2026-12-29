@@ -46,20 +46,20 @@ func (p *scenePanel) drop(card fileCard, at api.Vec2) {
 	if !ok {
 		return
 	}
-	what, needs3D, err := thingOf(card)
+	what, needs3D, err := p.m.thingOf(card)
 	if err == nil && needs3D && seen.World == nil {
-		err = fmt.Errorf("%s is a model, and those are only in 3D: this view is 2D. A new scene can be in 3D", card.name())
+		err = fmt.Errorf("%s is 3D, and this view is 2D. A new scene can be in 3D", card.name())
 	}
 	if err != nil {
 		p.m.report(err)
 		return
 	}
-	what.Place = p.spotAt(seen, at, needs3D || seen.Eye)
+	what.Place = p.spotAt(seen, at, needs3D || seen.Eye) // the session refuses a 2D template in the 3D world
 	p.m.selectNew(p.m.session().Add(what))
 }
 
 // thingOf returns the entity that shows what is on a card, still without a place.
-func thingOf(card fileCard) (what session.New, needs3D bool, err error) {
+func (m *model) thingOf(card fileCard) (what session.New, needs3D bool, err error) {
 	if card.folder != "" {
 		return what, false, errors.New("a folder cannot be in a scene: drag a file from it")
 	}
@@ -71,7 +71,9 @@ func thingOf(card fileCard) (what session.New, needs3D bool, err error) {
 	case api.FileModel:
 		component, field, needs3D = "Model", "File", true
 	case templateKind:
-		return what, false, errors.New("templates cannot be placed by hand yet: a script can, with Spawn")
+		what.Template = card.file.Path
+		needs3D, err = m.session().TemplateIs3D(what.Template)
+		return what, needs3D, err
 	default:
 		return what, false, fmt.Errorf("%s has nothing to see. Choose it in a component or a script", card.name())
 	}

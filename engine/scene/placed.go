@@ -83,9 +83,9 @@ func compareOwn(a, b OwnField) int {
 // isTop says if the entity is the one at the top of a placed template.
 func (e EntityData) isTop() bool { return e.Placed != nil && e.Placed.Top == e.ID }
 
-// isPlace says if a field is part of where an entity is, which never comes from the
+// IsPlace says if a field is part of where an entity is, which never comes from the
 // template for the one at the top.
-func isPlace(component, field string) bool {
+func IsPlace(component, field string) bool {
 	return (component == "" || component == "Transform3D") && (field == "Position" || field == "Rotation")
 }
 
@@ -98,7 +98,7 @@ func (e *Entity) IsOwn(component int, field string) bool {
 	if e.placed == nil || slices.Contains(e.placed.Own, OwnField{component, field}) {
 		return true
 	}
-	return e.placed.Top == e.id && isPlace(e.typeOf(component), field)
+	return e.placed.Top == e.id && IsPlace(e.typeOf(component), field)
 }
 
 // typeOf returns the type of a component, or nothing for the transform.
@@ -255,7 +255,7 @@ func (t *Template) fillIn(link EntityData) []EntityData {
 		if err != nil {
 			k.Why = err.Error()
 			top.Placed.Kept = append(top.Placed.Kept, k)
-		} else if e != top || !isPlace(k.Component, k.Field) || k.Script != "" {
+		} else if e != top || !IsPlace(k.Component, k.Field) || k.Script != "" {
 			e.Placed.setOwn(OwnField{component, k.Field}, true)
 		}
 	}

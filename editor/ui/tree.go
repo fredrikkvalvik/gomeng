@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/wailsapp/wails/v3/pkg/fluidui"
+	"github.com/wailsapp/wails/v3/pkg/fluidui/lucide"
 
 	"github.com/fredrikkvalvik/gomeng/editor/session"
 )
@@ -194,6 +195,12 @@ func treeNodes(entities []session.Entity) []fluidui.TreeNode {
 	for _, e := range entities {
 		node := fluidui.TreeNode{ID: e.ID, Parent: e.Parent, Text: e.Name, Muted: e.Running || e.Hidden}
 		switch {
+		case e.Broken:
+			node.Icon = lucide.TriangleAlert
+		case e.Template != "":
+			node.Icon = iconOf(templateKind)
+		}
+		switch {
 		case !e.Running:
 			edited = append(edited, node)
 		case e.Made:
@@ -258,6 +265,13 @@ func (t *entityTree) canEdit(id string) bool {
 	return i >= 0 && !t.entities[i].Running
 }
 
+// isPart says if an entity is in a placed template, and not the one at its top. The
+// template decides where that is.
+func (t *entityTree) isPart(id string) bool {
+	i := t.index(id)
+	return i >= 0 && t.entities[i].Part
+}
+
 // choose selects an entity, or nothing if the ID is empty or that of a group.
 func (t *entityTree) choose(id string) {
 	if t.index(id) < 0 {
@@ -280,7 +294,7 @@ func (t *entityTree) handlePointer(ui *fluidui.UI) {
 			t.choose(id)
 			t.dragged = id
 			// With entities missing from the list, it is not clear where one would go.
-			root.Draggable = t.canEdit(id) && t.model.search.Get() == ""
+			root.Draggable = t.canEdit(id) && !t.isPart(id) && t.model.search.Get() == ""
 		}
 		return false // it may be the start of a drag
 	}
@@ -353,24 +367,28 @@ func (t *entityTree) place(drop fluidui.TreeDrop) (parent, before string, ok boo
 	parent = t.entities[over].Parent
 	switch drop.Position {
 	case fluidui.TreeDropInside:
-		return drop.ID, "", true
+		parent, before = drop.ID, ""
 	case fluidui.TreeDropBefore:
-		return parent, drop.ID, true
+		if before = drop.ID; t.isPart(before) {
+			before = t.next(over, parent) // what the scene adds comes after the parts
+		}
 	case fluidui.TreeDropAfter:
 		// Right below an open parent is where its first child goes.
-		if first := t.next(-1, drop.ID); first != "" && t.unfolded[drop.ID] {
-			return drop.ID, first, true
+		if t.unfolded[drop.ID] && slices.ContainsFunc(t.entities, func(e session.Entity) bool { return e.Parent == drop.ID && e.ID != t.dragged && !e.Running }) {
+			parent, over = drop.ID, -1
 		}
-		return parent, t.next(over, parent), true
+		before = t.next(over, parent)
+	default:
+		return "", "", false
 	}
-	return "", "", false
+	return parent, before, !t.isPart(parent)
 }
 
-// next returns the first entity after index i that has this parent and is not
-// being dragged.
+// next returns the first entity after index i that has this parent, is not being dragged,
+// and is not part of a placed template.
 func (t *entityTree) next(i int, parent string) string {
 	for _, e := range t.entities[i+1:] {
-		if e.Parent == parent && e.ID != t.dragged && !e.Running {
+		if e.Parent == parent && e.ID != t.dragged && !e.Running && !e.Part {
 			return e.ID
 		}
 	}

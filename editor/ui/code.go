@@ -1,8 +1,6 @@
 package ui
 
 import (
-	"time"
-
 	"github.com/wailsapp/wails/v3/pkg/fluidui"
 
 	"github.com/fredrikkvalvik/gomeng/editor/session"
@@ -18,9 +16,6 @@ type codeOpener struct {
 	text    *fluidui.Property[string]
 	problem *fluidui.Property[string]
 	waiting func() (session.CodeLine, error) // to open once there is a command, or nil
-
-	folded   string // the header that was clicked last
-	foldedAt time.Time
 }
 
 func newCodeOpener() *codeOpener {
@@ -113,13 +108,9 @@ func (m *model) saveSettings() {
 // clickHeader folds what is below a header. A double click on the header of a script opens
 // that, and leaves it folded or not as it was.
 func (m *model) clickHeader(r row) {
-	const doubleClick = 400 * time.Millisecond
-	c := m.code
-	double := r.script != "" && c.folded == r.key && time.Since(c.foldedAt) < doubleClick
-	c.folded, c.foldedAt = r.key, time.Now()
+	double := m.clicks.isDouble(r.key)
 	m.toggle(r.label)
-	if double {
-		c.folded = ""
+	if double && r.script != "" {
 		m.openScript(r.script)
 	}
 }

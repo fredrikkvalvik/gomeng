@@ -23,7 +23,7 @@ func newFloor(t *testing.T, in3D bool) *screen {
 	t.Helper()
 	s := newStage(t, nil)
 	s.show(session.View{
-		Phase: session.Running, SceneFile: "main.toml", Files: someFiles, Templates: []string{"tree.toml"},
+		Phase: session.Running, SceneFile: "main.toml", Files: someFiles, Templates: []string{"templates/tree.toml"},
 		Entities: []session.Entity{{ID: "a", Is3D: in3D}},
 		Tables:   []session.Table{{Name: api.SheetTable, Entries: []api.DataEntry{{Key: "walker"}}}},
 	})
@@ -78,9 +78,9 @@ func TestWhatCannotBeDropped(t *testing.T) {
 		file session.File
 		want string
 	}{
-		{someFiles[1], "only in 3D"},
+		{someFiles[1], "is 3D"},
 		{someFiles[4], "nothing to see"},
-		{session.File{Path: "tree.toml", Kind: templateKind}, "templates"},
+		{session.File{Path: "templates/box.toml", Kind: templateKind}, "box is 3D"},
 	} {
 		s.m.panel.drop(fileCard{file: c.file}, api.Vec2{})
 		assert.Contains(t, s.m.mistake.Get(), c.want)

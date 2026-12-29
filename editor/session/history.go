@@ -104,7 +104,10 @@ type New struct {
 	// that all others move with.
 	Parent     string
 	Components []scene.ComponentData // but no Transform3D, which it gets by itself
-	Place      Spot                  // nil for that of its parent
+	// Template is the name of the file of a template, as the view has it, to place that
+	// instead. Then Name and Components do not count.
+	Template string
+	Place    Spot // nil for that of its parent
 }
 
 // Spot is a place for a new entity: OnScreen or InWorld.
@@ -131,6 +134,10 @@ func (s *Session) Add(what New) (id string, err error) {
 		if all := current.Entities(); what.Parent == "" && len(all) > 0 && s.isTemplate(s.scene.path) {
 			parent = rootOf(all[0])
 		}
+		if what.Template != "" {
+			edit, id, err = s.place(what, parent)
+			return edit, err
+		}
 		name, under := cmp.Or(what.Name, "Entity"), what.Parent
 		if parent != nil {
 			under = parent.ID()
@@ -153,28 +160,9 @@ func put(e *scene.EntityData, parent *scene.Entity, at Spot) ([]scene.ComponentD
 	in3D := scene.ComponentData{Type: "Transform3D"}
 	switch at := at.(type) {
 	case OnScreen:
-		view, step := at.View, at.Step
-		if parent != nil {
-			if parent.IsFixed() {
-				view, step = scene.NewTransform().Matrix(), step*at.Unit
-			}
-			view = view.Mul(parent.Inside())
-		}
-		if back, ok := view.Inverse(); ok { // or else its parent has no size, and no place is better
-			on := back.Apply(at.At)
-			if step > 0 {
-				on = api.Vec2{X: math.Round(on.X/step) * step, Y: math.Round(on.Y/step) * step}
-			}
-			e.Transform.Position = rounded(on)
-		}
+		onScreen(e, at, parent)
 	case InWorld:
-		place := at.At
-		if parent != nil {
-			if back, ok := parent.World3D().Inverse(); ok {
-				place = back.Apply(place)
-			}
-		}
-		v, err := value.Of(api.Vec3{X: round(place.X), Y: round(place.Y), Z: round(place.Z)})
+		v, err := value.Of(inWorld(at, parent))
 		if err != nil {
 			return nil, fmt.Errorf("store the place of a new entity: %w", err)
 		}
@@ -186,6 +174,24 @@ func put(e *scene.EntityData, parent *scene.Entity, at Spot) ([]scene.ComponentD
 		return []scene.ComponentData{in3D}, nil
 	}
 	return nil, nil
+}
+
+// onScreen gives a new entity a place on the screen, relative to its parent if it has one.
+func onScreen(e *scene.EntityData, at OnScreen, parent *scene.Entity) {
+	view, step := at.View, at.Step
+	if parent != nil {
+		if parent.IsFixed() {
+			view, step = scene.NewTransform().Matrix(), step*at.Unit
+		}
+		view = view.Mul(parent.Inside())
+	}
+	if back, ok := view.Inverse(); ok { // or else its parent has no size, and no place is better
+		on := back.Apply(at.At)
+		if step > 0 {
+			on = api.Vec2{X: math.Round(on.X/step) * step, Y: math.Round(on.Y/step) * step}
+		}
+		e.Transform.Position = rounded(on)
+	}
 }
 
 // round leaves out what nobody can see, so that scene files have short numbers.
@@ -217,16 +223,29 @@ func (s *Session) Move(entity, parent, before string) error {
 }
 
 // edit makes a new step of what plan returns.
-func (s *Session) edit(plan func(*scene.Scene) (scene.Edit, error)) (err error) {
+func (s *Session) edit(plan func(*scene.Scene) (scene.Edit, error)) error {
+	return s.editAll(func(current *scene.Scene) ([]scene.Edit, error) {
+		edit, err := plan(current)
+		return []scene.Edit{edit}, err
+	})
+}
+
+// editAll is edit for several edits that are undone together.
+func (s *Session) editAll(plan func(*scene.Scene) ([]scene.Edit, error)) (err error) {
 	s.update(func() {
 		if s.scene == nil {
 			err = errNotStarted
 			return
 		}
-		var edit scene.Edit
-		if edit, err = plan(s.scene.Scene); err == nil {
-			err = s.do(&step{do: []documentEdit{sceneEdit{s.scene, edit}}})
+		var edits []scene.Edit
+		if edits, err = plan(s.scene.Scene); err != nil {
+			return
 		}
+		var st step
+		for _, edit := range edits {
+			st.do = append(st.do, sceneEdit{s.scene, edit})
+		}
+		err = s.do(&st)
 	})
 	return err
 }

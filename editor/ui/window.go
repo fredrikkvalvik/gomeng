@@ -180,6 +180,8 @@ func rowElement(m *model, r row) fluidui.Element {
 		return l.element()
 	case noteRow:
 		return lineOf(r, fluidui.Text(r.label).Muted().Truncate().Grow(1))
+	case templateRow:
+		return templateElement(m, r)
 	case blocksRow:
 		return blocksElement(m, r)
 	case blockRow:
@@ -238,6 +240,9 @@ func rowElement(m *model, r row) fluidui.Element {
 		if r.file != "" {
 			parts = append(parts, fileControls(m, r, f)...)
 		}
+	}
+	if r.template != "" {
+		parts = append(parts, followButton(r, f))
 	}
 	return lineOf(r, parts...)
 }
