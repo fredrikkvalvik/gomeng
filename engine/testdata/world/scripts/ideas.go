@@ -39,6 +39,13 @@ func init() {
 			for i := range 3 {
 				p.Spawn("enemy", script.Vec2{X: 10 * float64(i)})
 			}
+			more := script.Remember(p, "more", 0)
+			made := 0
+			p.Update(func(float64) {
+				for ; made < *more; made++ {
+					p.Spawn("enemy", script.Vec2{})
+				}
+			})
 		})
 	})
 }

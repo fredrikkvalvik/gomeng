@@ -19,6 +19,7 @@ type Tool struct {
 	panel  string        // of a workbench, or empty
 	failed bool          // the panel that the user did something in did not get to its end
 	seen   map[string]bool
+	memory memory
 
 	controls []api.ToolControl
 	data     []api.ToolEntry
@@ -119,7 +120,7 @@ func (h *Host) RunTool(call api.ToolCall) (answer api.ToolAnswer, err error) {
 		return answer, err
 	}
 	run := func() *Tool {
-		t := &Tool{call: call, target: reflect.ValueOf(v).Elem(), seen: map[string]bool{}}
+		t := &Tool{call: call, target: reflect.ValueOf(v).Elem(), seen: map[string]bool{}, memory: memory{kept: call.Remembered}}
 		tool.run(t, v)
 		return t
 	}
@@ -152,6 +153,10 @@ func (h *Host) RunTool(call api.ToolCall) (answer api.ToolAnswer, err error) {
 			}
 		}
 		answer.Changed, answer.Data = changed, acted.data
+		if answer.Remembered, err = acted.memory.changed(); err != nil {
+			return answer, err
+		}
+		call.Remembered = with(call.Remembered, answer.Remembered)
 		answer.Spawn, answer.Move, answer.Remove = acted.spawn, acted.move, acted.remove
 		if answer.Select = acted.selects; answer.Select != "" {
 			call.Selected = answer.Select
@@ -215,9 +220,12 @@ func (t *Tool) kept(label string, start api.Value) api.Value {
 }
 
 // Field shows the row that the inspector has for a field. field is a pointer to it in the
-// value of the tool, such as &v.Size or &v.Waves[0].Count.
+// value of the tool, such as &v.Size or &v.Waves[0].Count, or what Remember has returned.
 func (t *Tool) Field(field any) {
 	path, ok := pathTo(t.target, reflect.ValueOf(field))
+	if !ok && t.rememberedField(reflect.ValueOf(field)) {
+		return
+	}
 	if !ok {
 		panic(fmt.Sprintf("%T does not point to a field of the %s that the tool got", field, t.target.Type()))
 	}

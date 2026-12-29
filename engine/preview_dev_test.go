@@ -195,6 +195,21 @@ func TestTheSurfaceOfAWorkbench(t *testing.T) {
 	v.wants = &next
 	g.previews.update(g)
 	assert.Equal(t, 3*(small-1), entities()-1, "it has three enemies, and the preview one")
+
+	running := p.game
+	remember := func(more int64) {
+		next := *v.wants
+		next.Remembered = []api.Field{{Name: "more", Value: api.Value{Kind: api.KindInt, Int: more}}}
+		v.wants = &next
+		g.previews.update(g)
+	}
+	remember(2)
+	assert.Equal(t, 5*(small-1), entities()-1)
+	assert.Same(t, running, p.game, "it goes on with what the editor remembers now")
+	v.wants.Version++
+	g.previews.update(g)
+	assert.NotSame(t, running, p.game)
+	assert.Equal(t, 5*(small-1), entities()-1, "and starts with it")
 	assert.Empty(t, v.problems)
 }
 

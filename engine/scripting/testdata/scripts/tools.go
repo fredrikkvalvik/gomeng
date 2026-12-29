@@ -42,6 +42,20 @@ func init() {
 			script.SetData(t, "copy", *c)
 		}
 	})
+	script.RegisterTool("Remembers", func(t *script.Tool, c *chart) {
+		of := script.Remember(t, "Of", script.Ref[chart]("sales"))
+		rough := script.Remember(t, "Rough", limits{Low: 1, High: 2})
+		t.Field(of)
+		t.Field(&rough.High)
+		if t.Button("Higher") {
+			rough.High++
+			*script.Remember(t, "Of", script.Ref[chart]("")) = "copy"
+		}
+	})
+	script.RegisterTool("Confuses", func(t *script.Tool, c *chart) {
+		script.Remember(t, "Of", 1)
+		script.Remember(t, "Of", 1.5)
+	})
 	script.RegisterTool("Panics", func(t *script.Tool, c *chart) { panic("oops") })
 	script.RegisterTool("Waits", func(t *script.Tool, c *chart) { <-make(chan int) })
 	script.RegisterTool("Loops", func(t *script.Tool, c *chart) {

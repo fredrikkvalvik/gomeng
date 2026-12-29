@@ -677,7 +677,10 @@ func init() {
 	script.RegisterData("flags", func() Flag { return Flag{Art: script.Sprite{Sheet: "hero", Frame: 2}} })
 	script.RegisterTool("Paint", func(t *script.Tool, f *Flag) { t.Field(&f.Art) })
 	script.RegisterData("gates", func() Gate { return Gate{Wide: 2, High: 3, Swing: Swing{Far: 1}} })
-	script.RegisterTool("Open", func(t *script.Tool, s *Swing) { s.Far = t.Handle("Edge", script.Vec2{X: s.Far}).At.X })
+	script.RegisterTool("Open", func(t *script.Tool, s *Swing) {
+		s.Far = t.Handle("Edge", script.Vec2{X: s.Far}).At.X
+		t.Text(fmt.Sprintf("Before %d carts", script.Remember(t, "Traffic", traffic{Carts: 1}).Carts))
+	})
 	script.RegisterWorkbench("Gate", func(w *script.Workbench[Gate]) {
 		w.Surface(func(script.Preview, script.Ref[Gate]) {})
 		w.Panel("Shape", shapeOfGate)
@@ -704,6 +707,12 @@ func init() {
 	script.RegisterBlock("push", func() Push { return Push{Far: 1} })
 }
 
+// traffic is what a gate is tried with.
+type traffic struct {
+	Carts int
+	Who   script.Ref[Tower]
+}
+
 func shapeOfGate(t *script.Tool, g *Gate) {
 	t.Field(&g.Wide)
 	if g.Wide > 9 {
@@ -720,6 +729,12 @@ func sumsOfGate(t *script.Tool, g *Gate) {
 	t.Handle("Hinge", script.Vec2{X: -1})
 	if t.Button("Make it square") {
 		g.High = g.Wide
+	}
+	now := script.Remember(t, "Traffic", traffic{Carts: 1})
+	t.Field(&now.Carts)
+	t.Field(&now.Who)
+	if t.Button("Another cart") {
+		now.Carts++
 	}
 }
 

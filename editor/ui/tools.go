@@ -19,6 +19,10 @@ type toolboxes struct {
 	open []*toolbox             // the user opens one at a time, beside the one that stays
 	kept map[string][]api.Field // what the user has set the controls of each to, by the name of its box
 
+	// remembered is what tools and previews have from script.Remember, by the table that they
+	// are for, or by the name of the box if that is on a script.
+	remembered map[string][]api.Field
+
 	handles   []api.PreviewHandle // those of the preview
 	preview3D bool                // it is in 3D
 
@@ -31,6 +35,27 @@ func (b *toolboxes) named(name string) *toolbox {
 		return b.open[at]
 	}
 	return nil
+}
+
+// remember keeps some values for later, beside those that it has.
+func (b *toolboxes) remember(of string, values ...api.Field) {
+	if b.remembered == nil {
+		b.remembered = map[string][]api.Field{}
+	}
+	all := slices.Clone(b.remembered[of]) // the game may still be told about the others
+	for _, v := range values {
+		all = withField(all, v.Name, v.Value)
+	}
+	b.remembered[of] = all
+	b.looks++
+}
+
+// sharedAs returns what a tool in this box remembers things for, when it is used at a place.
+func (b *toolbox) sharedAs(at session.ToolPlace) string {
+	if at.Table != "" {
+		return at.Table
+	}
+	return b.name
 }
 
 // toolbox is one open tool.
@@ -125,7 +150,7 @@ func (m *workbench) askTool(box *toolbox, tool string, of toolTarget) bool {
 	if box.held == nil && box.asked.at != of.at {
 		box.selected = "" // another value has other marks
 	}
-	call := api.ToolCall{Tool: tool, Key: of.at.Key, Fields: of.fields, Kept: m.tools.kept[box.name], Selected: box.selected}
+	call := api.ToolCall{Tool: tool, Key: of.at.Key, Fields: of.fields, Kept: m.tools.kept[box.name], Remembered: m.tools.remembered[box.sharedAs(of.at)], Selected: box.selected}
 	if of.at.Table != "" {
 		call.Handles, call.In3D = m.tools.handles, m.tools.preview3D
 	} else {
@@ -191,6 +216,18 @@ func (f *form) addControls(place string, box *toolbox, controls []api.ToolContro
 
 // addToolField adds the row of a field that a tool shows, which can be inside another one.
 func (f *form) addToolField(place string, box *toolbox, c api.ToolControl, of toolTarget) {
+	if c.Remembered != "" {
+		now := orStart(valueAt(c.Value, c.Path), emptyOf(c.Shape))
+		f.add(rowSpec{
+			key: place + c.ID, name: c.Label, kind: kindOfShape(c.Shape), inside: !box.stays, table: c.Shape.RefersTo, file: c.Shape.File,
+			options: f.m.optionsFor(c.Shape, now), value: now,
+			change: func(v api.Value) error {
+				f.m.changeRemembered(box.name, c.ID, v)
+				return nil
+			},
+		})
+		return
+	}
 	path := c.Path
 	if of.at.Field != "" {
 		path = slices.Concat([]string{of.at.Field}, path)
@@ -248,6 +285,9 @@ func (m *workbench) nextTool(box *toolbox) {
 		box.waiting = false
 		if use.act.Kind != 0 && !use.try {
 			box.held, box.tried = nil, nil
+			if len(answer.Remembered) > 0 {
+				m.tools.remember(box.sharedAs(ask.at), answer.Remembered...)
+			}
 		}
 		if problem == "" {
 			box.look = answer // with a problem, the last one stays
@@ -385,6 +425,20 @@ func (m *workbench) keepControl(name, id string, v api.Value) {
 		m.tools.kept = map[string][]api.Field{}
 	}
 	m.tools.kept[name] = withField(slices.Clone(m.tools.kept[name]), id, v)
+	m.mu.Unlock()
+	m.refresh()
+}
+
+// changeRemembered stores what the user has set the field of something remembered to. The
+// newest look of the tool has the rest of that.
+func (m *workbench) changeRemembered(name, id string, v api.Value) {
+	m.mu.Lock()
+	if box := m.tools.named(name); box != nil {
+		if at := slices.IndexFunc(box.look.Controls, func(c api.ToolControl) bool { return c.ID == id }); at >= 0 {
+			c := box.look.Controls[at]
+			m.tools.remember(box.sharedAs(box.of.at), api.Field{Name: c.Remembered, Value: changedAt(c.Value, c.Path, v)})
+		}
+	}
 	m.mu.Unlock()
 	m.refresh()
 }

@@ -21,7 +21,9 @@ type ToolCall struct {
 	Key    string  // of the entry that it is used on, or empty
 	Fields []Field // of the value that it is for; a missing one is what it starts with
 	Kept   []Field // what the user has set its own controls to, by their ID
-	Act    ToolAct // what the user has done with it, if anything
+	// Remembered is what the editor has for script.Remember, by name.
+	Remembered []Field
+	Act        ToolAct // what the user has done with it, if anything
 
 	Selected string          // the ID of the mark that was used last, or empty
 	In3D     bool            // the places below are in 3D
@@ -57,9 +59,10 @@ type ToolChild struct {
 
 // ToolAnswer is what a tool has done, and what it looks like after that.
 type ToolAnswer struct {
-	Changed  []Field // of the value, only those that are different
-	Data     []ToolEntry
-	Controls []ToolControl
+	Changed    []Field // of the value, only those that are different
+	Data       []ToolEntry
+	Remembered []Field // only what is different
+	Controls   []ToolControl
 
 	Spawn  []ToolChild // with a Template and a Place; they get their IDs later
 	Move   []ToolChild // with an ID and a Place
@@ -111,10 +114,14 @@ type ToolControl struct {
 	Label string
 	Panel string // the one of a workbench that it is in; its ID begins with that and a slash
 	// Path leads to the field of a ToolField: the names of fields and the indexes in lists.
-	Path      []string
-	Value     Value    // of a slider, a switch or a choice
-	Low, High float64  // of a slider
-	Choices   []string // of a choice
+	Path []string
+	// Remembered is a name in ToolCall.Remembered if the ToolField is in that and not in the
+	// value of the tool. Then Value is all of it, and Shape is that of the field.
+	Remembered string
+	Shape      Shape
+	Value      Value    // of a slider, a switch or a choice
+	Low, High  float64  // of a slider
+	Choices    []string // of a choice
 }
 
 // ToolControlKind says what a ToolControl is.

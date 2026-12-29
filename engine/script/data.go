@@ -124,17 +124,24 @@ func AllData[T any]() []Ref[T] {
 	return all
 }
 
+// tableNames returns the names of all tables, by the type of their entries.
+func tableNames() map[reflect.Type]string {
+	names := map[reflect.Type]string{}
+	for typ, t := range dataTables {
+		names[typ] = t.name
+	}
+	return names
+}
+
 // Types describes all registered types of data, and the fields of all scripts.
 func (h *Host) Types() (types api.Types, err error) {
 	defer catch(&err)
 	var tables []*dataTable
-	names := map[reflect.Type]string{}
-	for typ, t := range dataTables {
+	for _, t := range dataTables {
 		tables = append(tables, t)
-		names[typ] = t.name
 	}
 	sort.Slice(tables, func(i, j int) bool { return tables[i].name < tables[j].name })
-	shapes := value.NewShapes(names)
+	shapes := value.NewShapes(tableNames())
 	shapes.ToolsOf = toolsOf
 	var all []api.DataType
 	for _, t := range tables {

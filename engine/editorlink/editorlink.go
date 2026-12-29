@@ -76,10 +76,11 @@ type Preview struct {
 	Table, Key string
 	Surface    bool
 	Wanted
-	Speed   float64
-	Handles []api.PreviewHandle
-	Try     data.Edit
-	Version int // another one whenever it must start over
+	Speed      float64
+	Handles    []api.PreviewHandle
+	Remembered []api.Field
+	Try        data.Edit
+	Version    int // another one whenever it must start over
 }
 
 // PreviewPicture is what a Preview looks like. See protocol.PreviewPicture.

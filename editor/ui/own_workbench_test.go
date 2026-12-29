@@ -56,6 +56,34 @@ func TestTheToolOfAFieldBesideAWorkbench(t *testing.T) {
 	})
 }
 
+func TestAWorkbenchRemembers(t *testing.T) {
+	atGate(t, func(t *testing.T, e *editortest.Editor, north *editortest.Entry) {
+		e.Panel("Shape", func(shape *editortest.Scope) { shape.Click("Open") })
+		carts := func() int64 {
+			remembered := e.Game.Preview().Remembered
+			if assert.Len(t, remembered, 1) {
+				return remembered[0].Value.Fields[0].Value.Int
+			}
+			return 0
+		}
+		assert.Empty(t, e.Game.Preview().Remembered)
+		e.Panel("Sums", func(sums *editortest.Scope) {
+			sums.Fill("Carts", "4")
+			assert.Equal(t, int64(4), carts())
+			sums.Choose("Who", "archer")
+			sums.Click("Another cart")
+			assert.Equal(t, "5", sums.Value("Carts"))
+			assert.Equal(t, "archer", sums.Value("Who"))
+		})
+		assert.Equal(t, int64(5), carts())
+		assert.True(t, panelSees(e, "Shape", "Before 5 carts"), "all tools of the entry have the same")
+		e.Press("cmd+z")
+		e.Press("cmd+s")
+		assert.Equal(t, int64(5), carts(), "it is not in the history")
+		assert.Equal(t, fenced["data/gates.toml"], e.Read("data/gates.toml"), "or in the data")
+	})
+}
+
 func TestAMistakeInAPanel(t *testing.T) {
 	atGate(t, func(t *testing.T, e *editortest.Editor, north *editortest.Entry) {
 		e.Panel("Shape", func(shape *editortest.Scope) { shape.Fill("Wide", "10") })
