@@ -177,10 +177,12 @@ func (p *gripped) paintGrips(r *fluidui.Renderer, panel fluidui.Rect) {
 			for _, v := range g.line {
 				line = append(line, at(v))
 			}
-			if g.unset {
-				r.StrokeDashed(line, width, ink, []float64{4, 4}, 0)
-			} else {
-				r.Stroke(line, width, ink)
+			for _, part := range within(panel, line) {
+				if g.unset {
+					r.StrokeDashed(part, width, ink, []float64{4, 4}, 0)
+				} else {
+					r.Stroke(part, width, ink)
+				}
 			}
 			continue
 		}
@@ -193,7 +195,9 @@ func (p *gripped) paintGrips(r *fluidui.Renderer, panel fluidui.Rect) {
 		}
 		if g.kind == api.GizmoPoint {
 			x, y := p.shown.fromScreen(p.newest.Selected.Beside(api.Vec2{}))
-			r.StrokeDashed([][2]float64{at(api.Vec2{X: x, Y: y}), on}, 1, ink, []float64{3, 3}, 0)
+			for _, part := range within(panel, [][2]float64{at(api.Vec2{X: x, Y: y}), on}) {
+				r.StrokeDashed(part, 1, ink, []float64{3, 3}, 0)
+			}
 		}
 		box := fluidui.Rect{X: on[0] - size, Y: on[1] - size, W: 2 * size, H: 2 * size}
 		r.Fill(box, radius, r.Theme.Background)
@@ -206,6 +210,48 @@ func (p *gripped) paintGrips(r *fluidui.Renderer, panel fluidui.Rect) {
 		}
 		p.paintLabel(r, panel, active.field+" "+format(v))
 	}
+}
+
+// within returns the parts of a line that are in a panel or close to it. FluidUI makes
+// every dash of a line, so one to a place far away would take forever.
+func within(panel fluidui.Rect, line [][2]float64) (parts [][][2]float64) {
+	const around = 20
+	least, most := [2]float64{panel.X - around, panel.Y - around}, [2]float64{panel.X + panel.W + around, panel.Y + panel.H + around}
+	goesOn := false // the last part ends where the next segment begins
+	for i := 1; i < len(line); i++ {
+		a, b := line[i-1], line[i]
+		from, to := 0., 1. // how far along the segment it is inside
+		for axis := range 2 {
+			step := b[axis] - a[axis]
+			enter, leave := (least[axis]-a[axis])/step, (most[axis]-a[axis])/step
+			switch {
+			case step == 0 && (a[axis] < least[axis] || a[axis] > most[axis]):
+				to = -1
+			case step == 0:
+			default:
+				from, to = max(from, min(enter, leave)), min(to, max(enter, leave))
+			}
+		}
+		if !(from < to) { // so that it is true for no number as well
+			goesOn = false
+			continue
+		}
+		along := func(t float64) [2]float64 { return [2]float64{a[0] + t*(b[0]-a[0]), a[1] + t*(b[1]-a[1])} }
+		start, end := a, b
+		if from > 0 {
+			start = along(from)
+		}
+		if to < 1 {
+			end = along(to)
+		}
+		if !goesOn || from > 0 {
+			parts = append(parts, [][2]float64{start})
+		}
+		last := len(parts) - 1
+		parts[last] = append(parts[last], end)
+		goesOn = to == 1
+	}
+	return parts
 }
 
 // paintLabel draws a text next to the pointer.

@@ -181,3 +181,33 @@ func TestClosingCountsWhatIsBeingTyped(t *testing.T) {
 	assert.Len(t, s.r.edits, 1)
 	assert.Equal(t, 1, quits, "nothing says that the edit is unsaved here")
 }
+
+func TestKeepingEditsInAConflictGoesOn(t *testing.T) {
+	s := newSceneScreen(t)
+	s.r.saveError = session.ErrChangedOnDisk
+	went := 0
+	s.m.askToSave(func() { went++ })
+	s.frame()
+	s.press("leaving-save")
+	assert.True(t, s.m.conflict.Get())
+	assert.Zero(t, went)
+	s.r.saveError = nil
+	s.press("conflict-replace")
+	assert.Equal(t, 1, went)
+
+	// A plain save has nothing to go on with.
+	s.r.saveError = session.ErrChangedOnDisk
+	s.shortcut(fluidui.KeyS, false)
+	s.r.saveError = nil
+	s.press("conflict-replace")
+	assert.Equal(t, 1, went)
+}
+
+func TestANewEntityEndsTheSearch(t *testing.T) {
+	s := newSceneScreen(t)
+	s.m.search.Set("nothing")
+	s.m.selectNew("a", nil)
+	s.frame()
+	assert.Empty(t, s.m.search.Get())
+	assert.Equal(t, "a", s.m.tree.view.State().Selected)
+}

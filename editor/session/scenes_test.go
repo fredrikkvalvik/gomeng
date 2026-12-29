@@ -151,3 +151,17 @@ func TestNewSceneIn3D(t *testing.T) {
 	require.GreaterOrEqual(t, i, 0)
 	assert.True(t, s.viewer.view().Entities[i].Is3D, "a child of something in 3D is in 3D too")
 }
+
+// Until the game has loaded a scene, it still tells about it as one that runs beside
+// another. That happens when the global scene is opened.
+func TestNoEntityIsListedTwice(t *testing.T) {
+	s, p := running(t)
+	before := s.viewer.view().Entities
+	require.NoError(t, p.conn.Send(protocol.Others{Entities: []protocol.EntityName{
+		{ID: before[0].ID, Name: "Same", Scene: "scenes/global.toml"},
+		{ID: "other", Name: "Other", Scene: "scenes/global.toml"},
+	}}))
+	view := s.waitFor(t, "the other", func(v View) bool { return len(v.Entities) > len(before) })
+	assert.Equal(t, before, view.Entities[:len(before)])
+	assert.Len(t, view.Entities, len(before)+1)
+}

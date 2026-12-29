@@ -299,6 +299,7 @@ func (m *model) duplicate() {
 func (m *model) selectNew(id string, err error) {
 	m.report(err)
 	if err == nil {
+		m.search.Set("") // it could leave the new entity out
 		m.selected.Set(id)
 	}
 }
@@ -444,6 +445,7 @@ func (m *model) save() bool {
 	if !m.finishTyping() {
 		return false
 	}
+	m.goesOn = false
 	err := m.session().Save(false)
 	if errors.Is(err, session.ErrChangedOnDisk) {
 		m.conflict.Set(true)
@@ -551,11 +553,18 @@ func dialogs(m *model) []fluidui.Element {
 			fluidui.Button("Save").ID("leaving-save").OnClick(func() {
 				if m.save() {
 					m.goOn()
+				} else {
+					m.goesOn = m.conflict.Get()
 				}
 			})),
 		question("conflict", "Files have changed on disk", "Something else has changed what you have edited too. Loading a file ends your edits to it. Edits to other files stay.", m.conflict,
 			fluidui.Button("Load from disk").ID("conflict-load").Variant(fluidui.Destructive).OnClick(func() { m.report(m.session().Revert()) }),
-			fluidui.Button("Keep my edits").ID("conflict-replace").OnClick(func() { m.report(m.session().Save(true)) })),
+			fluidui.Button("Keep my edits").ID("conflict-replace").OnClick(func() {
+				err := m.session().Save(true)
+				if m.report(err); err == nil && m.goesOn {
+					m.goOn()
+				}
+			})),
 		question("renaming", "Rename everywhere?", "", m.renaming,
 			fluidui.Button("Rename").ID("renaming-go").OnClick(m.goOn)).BindDescription(m.question),
 		question("copying", "Copy what belongs to it too?", "", m.copying,

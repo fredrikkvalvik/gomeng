@@ -2,6 +2,7 @@ package ui
 
 import (
 	"image"
+	"math"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -221,4 +222,31 @@ func TestDragAGizmoOfWhatMoves(t *testing.T) {
 	s.m.panel.take(protocol.Picture{Size: image.Pt(400, 200), Screen: image.Pt(200, 100), Selected: &moved})
 	s.pointer("move", api.Vec2{X: 256 + 32 + 32, Y: 160})
 	assert.Equal(t, []scene.Edit{fieldEdit(0, "Sight", 3.)}, s.r.previews)
+}
+
+func TestLinesEndAtThePanel(t *testing.T) {
+	panel := fluidui.Rect{X: 100, Y: 100, W: 200, H: 100} // and 20 around it
+	type line = [][2]float64
+	nan := math.NaN()
+	for name, test := range map[string]struct {
+		line line
+		want []line
+	}{
+		"inside":          {line{{110, 110}, {200, 150}, {210, 160}}, []line{{{110, 110}, {200, 150}, {210, 160}}}},
+		"far away":        {line{{200, 150}, {1e9, 150}}, []line{{{200, 150}, {320, 150}}}},
+		"through":         {line{{-1e9, 150}, {1e9, 150}}, []line{{{80, 150}, {320, 150}}}},
+		"outside":         {line{{0, 0}, {1000, 0}}, nil},
+		"beside":          {line{{0, 150}, {0, 160}}, nil},
+		"out and back in": {line{{200, 150}, {200, 1000}, {210, 1000}, {210, 150}}, []line{{{200, 150}, {200, 220}}, {{210, 220}, {210, 150}}}},
+		"no number":       {line{{200, 150}, {nan, nan}}, nil},
+	} {
+		got := within(panel, test.line)
+		require.Len(t, got, len(test.want), name)
+		for i := range got {
+			require.Len(t, got[i], len(test.want[i]), name)
+			for j := range got[i] {
+				assert.InDeltaSlice(t, test.want[i][j][:], got[i][j][:], 1e-6, name)
+			}
+		}
+	}
 }

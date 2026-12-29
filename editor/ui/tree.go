@@ -73,7 +73,14 @@ func tree(m *model) fluidui.Element {
 				t.unfolded[change.ID] = change.Expanded
 			}
 		},
-	}).ID(treeID).Into(&t.view).BindValue(m.selected).Grow(1)
+	}).ID(treeID).Into(&t.view).Grow(1)
+	// A search can leave out what is selected. show selects it when it is back.
+	element = bind(element, m.selected, fluidui.Target[string]{Name: "value", Show: func(id string) string {
+		if !t.listed[id] {
+			return ""
+		}
+		return id
+	}})
 	element = bind(element, m.entities, fluidui.Target[[]session.Entity]{
 		Name: "entities", OneWay: true,
 		Apply: func(_ *fluidui.UI, _ *fluidui.Widget, entities []session.Entity) error { return t.show(entities) },
@@ -90,7 +97,7 @@ func tree(m *model) fluidui.Element {
 	element = whenShown(element, func(ui *fluidui.UI, _ string) { t.handlePointer(ui) })
 	element = bind(element, m.selected, fluidui.Target[string]{
 		Name: "drag",
-		// BindValue shows it, but not if it is in a folded group.
+		// The binding above shows it, but not if it is in a folded group.
 		Apply: func(_ *fluidui.UI, _ *fluidui.Widget, id string) error { return t.reveal(id) },
 		Read: func(_ *fluidui.UI, _ *fluidui.Widget, event fluidui.Event) (string, bool) {
 			t.handleDrag(event)
@@ -112,6 +119,7 @@ type entityTree struct {
 	model    *model
 	view     *fluidui.TreeView
 	entities []session.Entity
+	listed   map[string]bool // the IDs of all nodes
 	unfolded map[string]bool // by ID; what is not in here is folded
 	dragged  string          // an ID
 }
@@ -121,7 +129,9 @@ func (t *entityTree) show(entities []session.Entity) error {
 	search := t.model.search.Get()
 	nodes := matching(treeNodes(entities), search)
 	var open []string
+	t.listed = map[string]bool{}
 	for _, n := range nodes {
+		t.listed[n.ID] = true
 		if n.Parent != "" && (search != "" || t.unfolded[n.Parent]) {
 			open = append(open, n.Parent)
 		}
@@ -130,7 +140,7 @@ func (t *entityTree) show(entities []session.Entity) error {
 		return err
 	}
 	// The tree forgets a selected entity that is gone, but undo can bring it back.
-	if id := t.model.selected.Get(); id != t.view.State().Selected && slices.ContainsFunc(nodes, func(n fluidui.TreeNode) bool { return n.ID == id }) {
+	if id := t.model.selected.Get(); id != t.view.State().Selected && t.listed[id] {
 		return t.view.Select(id)
 	}
 	return nil

@@ -584,6 +584,9 @@ func (s *Session) view() View {
 		v.Entities = append(v.Entities, line)
 	}
 	for _, e := range s.others.Entities {
+		if s.scene.Entity(e.ID) != nil {
+			continue // it ran beside the last scene, and the game has not told of this one yet
+		}
 		v.Entities = append(v.Entities, Entity{ID: e.ID, Parent: e.Parent, Name: e.Name, Running: true, Scene: s.nameOf(s.pathOf(e.Scene)), Made: e.Made, Hidden: e.Hidden})
 	}
 	v.SceneFile, v.SceneUnsaved = s.nameOf(s.scene.path), s.scene.unsaved

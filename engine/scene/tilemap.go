@@ -109,7 +109,10 @@ func (m *Tilemap) Check() error {
 func (m *Tilemap) CheckTiles(frames int) error {
 	for _, row := range m.Rows {
 		for _, tile := range row {
-			if tile < 0 || tile > frames {
+			if tile < 0 {
+				return fmt.Errorf("a map cannot have a tile %d: they begin at 1, and 0 is an empty cell", tile)
+			}
+			if tile > frames {
 				return fmt.Errorf("there is no tile %d in the sheet %q: it has 1 to %d", tile, m.Sheet, frames)
 			}
 		}

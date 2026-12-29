@@ -535,6 +535,7 @@ func TestSearchForAnEntity(t *testing.T) {
 	s.frame()
 	assert.Equal(t, []string{"e"}, shown())
 	assert.Equal(t, "d", s.m.selected.Get())
+	assert.Empty(t, s.m.tree.view.State().Selected)
 
 	s.m.findEntity()
 	s.ui.TextInput("stop")

@@ -105,6 +105,7 @@ type model struct {
 	// The dialogs that are open.
 	leaving  *fluidui.Property[bool] // about unsaved edits; next has what comes after
 	conflict *fluidui.Property[bool]
+	goesOn   bool // keeping the edits in a conflict ends what leaving has asked about; for the UI thread only
 	naming   *fluidui.Property[bool]
 	renaming *fluidui.Property[bool]   // what else changes; next does it
 	copying  *fluidui.Property[bool]   // whether to copy the parts too

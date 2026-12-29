@@ -255,12 +255,22 @@ func (g *game) check(c *scene.Component) error {
 		if data.Size.X < 0 || data.Size.Y < 0 {
 			return errors.New("the size of a panel cannot be less than 0")
 		}
+		if data.Edge < 0 {
+			return errors.New("the edge of a panel cannot be less than 0")
+		}
 		return checkColors(data.Color, data.Border)
 	case *scene.Button:
 		if data.Size.X < 0 || data.Size.Y < 0 {
 			return errors.New("the size of a button cannot be less than 0")
 		}
+		if data.Edge < 0 {
+			return errors.New("the edge of a button cannot be less than 0")
+		}
 		return checkColors(data.Color, data.Border)
+	case *scene.Area:
+		if data.Size.X < 0 || data.Size.Y < 0 {
+			return errors.New("the size of an area cannot be less than 0")
+		}
 	case *scene.Theme:
 		if data.TextSize < 0 {
 			return errors.New("the text size of a theme cannot be less than 0")
