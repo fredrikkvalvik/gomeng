@@ -479,7 +479,7 @@ func enumerate(names []string) string {
 
 // asking says if a dialog waits for an answer.
 func (m *model) asking() bool {
-	return m.leaving.Get() || m.conflict.Get() || m.renaming.Get() || m.copying.Get() || m.exporting.open.Get() || m.creating.open.Get() || m.picker.open.Get() || m.code.open.Get() || m.finder.open.Get()
+	return m.leaving.Get() || m.conflict.Get() || m.renaming.Get() || m.copying.Get() || m.clearing.Get() || m.exporting.open.Get() || m.creating.open.Get() || m.picker.open.Get() || m.code.open.Get() || m.finder.open.Get()
 }
 
 // mayLeave says if the editor can close now. If not, it asks the user, and the
@@ -594,5 +594,7 @@ func dialogs(m *model) []fluidui.Element {
 		question("copying", "Copy what belongs to it too?", "", m.copying,
 			fluidui.Button("Share").ID("copying-share").Variant(fluidui.Outline).OnClick(func() { m.share() }),
 			fluidui.Button("Copy too").ID("copying-go").OnClick(m.goOn)).BindDescription(m.question),
+		question("clearing", "Clear the build cache?", "", m.clearing,
+			fluidui.Button("Clear").ID("clearing-go").Variant(fluidui.Destructive).OnClick(m.goOn)).BindDescription(m.question),
 	}
 }

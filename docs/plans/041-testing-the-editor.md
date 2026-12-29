@@ -45,7 +45,7 @@ func TestSpeedReachesTheGame(t *testing.T) {
 4. Move the other tests of what a user does, with a list of old test → new test so that nothing is lost.
 5. Delete the stand-in session (`recorder`). `architecture.md` and `CLAUDE.md` get one example to copy.
 
-**Tests that stay direct:** geometry, 3D handles, snapping, ranking, and the order of messages. They read worse through the window.
+**Tests that stay direct:** geometry, 3D handles, snapping, ranking, and the order of messages. They read worse through the window. (Changed later: see the outcome.)
 
 ## Known so far
 
@@ -66,7 +66,7 @@ Flat steps and names in strings made tests of several entities hard to write and
 
 ## What moved
 
-All steps are done. Each old test was removed only when new ones cover what it checked. These are 106.
+All steps are done. Each old test was removed only when new ones cover what it checked. These are 155.
 
 | Old test | New test |
 |---|---|
@@ -233,7 +233,10 @@ All steps are done. Each old test was removed only when new ones cover what it c
 ## Outcome
 
 - Everything that was untried works on fake time: 3D, previews, tiles, the sheet editor, drops, and dialogs for folders. The menu of a right click takes real clicks too.
-- The tests run side by side, without data races. The rest of the moved tests found no more mistakes in the editor.
-- **Stay direct:** geometry, 3D handles, gizmos, snapping, ranking, thumbnails and the order of messages, as planned. Also a missing file's mark, which is only an icon; groups of tiles; and exporting and making a game, which run the Go tools.
-- `recorder` is not gone, but has 12 calls in place of 39. The direct tests of handles and gizmos compare edits to the last decimal, before a session has seen them.
-- The handles in 3D are not in the fake game's pictures. They need the engine's camera, which the editor cannot import.
+- The tests run side by side, without data races.
+- **The owner then wanted the direct tests in the library as well**, so geometry, handles in 2D and 3D, gizmos, snapping, tiles, previews and the order of messages moved too. `recorder` is deleted. They are as exact as before: `Game` has the numbers that the editor asked for, a test takes a handle by its name, and `Silent` with `AnswerOne` lets a game answer late.
+- Only tests of plain functions stay in the package `ui`, such as ranking, formatting and thumbnails. So do marks and icons that are only painted: without a window, nothing is painted.
+- The handles in 3D did not need the engine's camera. `Frame` and `Matrix3D` in `engine/scene`, which the editor itself uses, are enough.
+- Go is replaced as well, so that exporting and making a game have a test through the window. What Go does for them is tested in `project`.
+- Moving the panel tests showed a mistake that the old ones did not: the scene took the mouse from the edge of a panel, so a panel could not be made wider. It is fixed.
+- To see that the tests notice mistakes, the code was broken in 22 places, one at a time. One got through: the cells that a fast mouse skips while painting. It has a test now.

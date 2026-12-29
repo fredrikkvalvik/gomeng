@@ -73,6 +73,8 @@ type model struct {
 	makeGame       func(parent, name string) (dir string, err error)
 	showFolder     func(dir string) error // outside the editor
 	emptyLog       func()
+	note           func(text string) // puts a line in the log
+	cache          session.Cache
 	playSound      func(file string) error // or stop it, if it plays
 
 	switching sync.Mutex                 // held while a project is opened
@@ -129,6 +131,7 @@ type model struct {
 	goesOn   bool                      // keeping the edits in a conflict ends what leaving has asked about; for the UI thread only
 	renaming *fluidui.Property[bool]   // what else changes; next does it
 	copying  *fluidui.Property[bool]   // whether to copy the parts too
+	clearing *fluidui.Property[bool]   // whether to clear the build cache
 	question *fluidui.Property[string] // what those two say
 	share    func()                    // the other answer to copying, for the UI thread only
 
@@ -222,6 +225,7 @@ func newModel() *model {
 		conflict:      fluidui.NewProperty(false),
 		renaming:      fluidui.NewProperty(false),
 		copying:       fluidui.NewProperty(false),
+		clearing:      fluidui.NewProperty(false),
 		question:      fluidui.NewProperty(""),
 		exporting:     newExporting(),
 		creating:      newNewProject(),
