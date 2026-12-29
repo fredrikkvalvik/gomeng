@@ -199,8 +199,21 @@ func Run(dir string) error {
 		ShouldQuit: w.MayClose,
 		OnShutdown: w.Close,
 	})
-	m.showMenu = func() { app.Menu.Set(menuBar(w.inFront(), m)) }
-	m.showMenu()
+	app.Menu.Set(menuBar(w.inFront(), m))
+	// One at a time, and once more after the last change, or an older menu could be put in place
+	// after a newer one. Nobody waits, because this waits for the main thread.
+	menus := make(chan struct{}, 1)
+	go func() {
+		for range menus {
+			app.Menu.Set(menuBar(w.inFront(), m))
+		}
+	}()
+	m.showMenu = func() {
+		select {
+		case menus <- struct{}{}:
+		default:
+		}
+	}
 	m.recent.Watch(func([]string) { m.showMenu() })
 	w.Show()
 	return app.Run()

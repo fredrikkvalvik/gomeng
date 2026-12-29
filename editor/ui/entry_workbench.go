@@ -137,7 +137,7 @@ func (w *entryWorkbench) look(at session.Place) {
 func (w *entryWorkbench) show(v session.View) {
 	w.workbench.show(v)
 	if w.followActions() {
-		go w.showMenu() // it waits for the main thread, which may be waiting for the session
+		w.showMenu()
 	}
 	if at := (session.Place{Table: w.table.Get(), Key: w.entry.Get()}); at.Table != "" {
 		w.look(at)

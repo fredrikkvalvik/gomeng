@@ -84,7 +84,7 @@ Built. The owner has not reviewed it yet.
 - Steps 6 and 7 are one commit: a test cannot use several windows before the editor has them.
 - `data.Move` past the end also goes to the end, like putting something back.
 - Undo is also refused if it would bring back a reference to an entry that another workbench has since deleted. A step about things of two workbenches holds back the older ones until the other window is closed.
-- Undo in a window can take back the step that made its entry. The window then closes.
+- Undo in a window can take back the step that made its entry. The window then closes. (Changed in plan 052: undo stops there.)
 - Following a reference in the window of an entry shows it there if the window owns it. Otherwise the main window comes to the front with it.
 - Problems show only in the window where they came up. A question, such as saving over a changed file, always comes in the main window.
 - Whether a window has a large preview is decided when it opens. Its panels are not remembered. New, opening another project, settings and exporting are only in the menu bar of the main window.
