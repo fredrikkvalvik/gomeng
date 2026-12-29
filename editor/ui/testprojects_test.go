@@ -402,6 +402,7 @@ type Tower struct {
 	Range float64 `gizmo:"radius"`
 	Next  script.Ref[Tower]
 	Hit   Effect
+	Traps []Effect
 }
 
 // Card is an entry of the table cards.
@@ -425,7 +426,7 @@ type Deed string
 
 func (Deed) Choices() []string { return []string{"shoots", "blocks"} }
 
-// Effect is a block with two kinds.
+// Effect is a block with three kinds. A wave has a gizmo.
 type Effect interface{ Apply() }
 
 type Burn struct{ Seconds float64 }
@@ -435,6 +436,11 @@ type Push struct {
 	Into script.Ref[Tower]
 }
 
+type Wave struct {
+	Wide float64 `gizmo:"radius"`
+}
+
+func (Wave) Apply() {}
 func (Burn) Apply() {}
 func (Push) Apply() {}
 
@@ -445,5 +451,6 @@ func init() {
 	script.RegisterData("cards", func() Card { return Card{Copies: 1, Reach: 3, Does: "blocks", Size: script.Vec2{X: 1, Y: 1}} })
 	script.RegisterPreview(func(script.Context, script.Ref[Tower]) {}) // the fake game shows nothing in it
 	script.RegisterBlock("burn", func() Burn { return Burn{Seconds: 2} })
+	script.RegisterBlock("wave", func() Wave { return Wave{Wide: 1} })
 	script.RegisterBlock("push", func() Push { return Push{Far: 1} })
 }

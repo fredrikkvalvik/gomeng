@@ -114,6 +114,7 @@ func TestAWrongTestFails(t *testing.T) {
 		"a pinch on a button":      {func(e *Editor) { e.Pinch("Play", 2) }, "nothing there gets larger"},
 		"choices of a button":      {func(e *Editor) { e.Choices("Zoom in (pinch, wheel or +)") }, "has no choices"},
 		"holding no key":           {func(e *Editor) { e.Holding("spacebar", func() {}) }, `"spacebar" is not a key`},
+		"an answer to nothing":     {func(e *Editor) { e.Game.AnswerOne() }, "nobody has asked a silent game anything"},
 		"a file that is not there": {func(e *Editor) { e.Read("scenes/none.toml") }, "no such file"},
 	} {
 		t.Run(name, func(t *testing.T) {

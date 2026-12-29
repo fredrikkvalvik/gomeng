@@ -39,6 +39,14 @@ func (g *Game) PreviewsBegun() (begun int) {
 	return begun
 }
 
+// PreviewAround returns what the editor wants to see around the entry in the preview, in units
+// from its middle. It is empty if that is only the entry.
+func (g *Game) PreviewAround() (around scene.Rect) {
+	g.t.Helper()
+	g.now(func(r *run) { around = r.entry.Around })
+	return around
+}
+
 // entryPicture shows an entry of data in the middle.
 func (r *run) entryPicture(m protocol.ShowEntry) protocol.EntryPicture {
 	parent := scene.Matrix{A: previewUnit, D: previewUnit, X: float64(m.Space.X) / 2, Y: float64(m.Space.Y) / 2}

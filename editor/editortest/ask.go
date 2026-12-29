@@ -131,6 +131,20 @@ func (g *Game) Silent(test func()) {
 	g.settle()
 }
 
+// AnswerOne answers the oldest thing that a silent game has not answered yet.
+func (g *Game) AnswerOne() {
+	g.t.Helper()
+	g.now(func(r *run) {
+		if len(g.waiting) == 0 {
+			g.t.Fatal("answer: nobody has asked a silent game anything")
+		}
+		m := g.waiting[0]
+		g.waiting = g.waiting[1:]
+		g.send(r, g.answer(r, m))
+	})
+	g.settle()
+}
+
 // Refuse makes the game refuse the next edit.
 func (g *Game) Refuse(reason string) {
 	g.mu.Lock()
