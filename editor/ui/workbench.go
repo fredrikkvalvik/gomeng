@@ -80,11 +80,11 @@ type workbench struct {
 	spritePicker *spritePicker
 	sprites      *spritePictures
 
-	visit  func(at session.Place)                   // goes where something is
-	rename func(table, key, to string) error        // nil if entries keep their key here
-	others func() []row                             // what the inspector shows while no table is open; called with mu held
-	drawn  map[rowKind]func(row) fluidui.Element    // the rows that only this window has
-	try    func(ask toolAsked, changed []api.Field) // shows what a tool would do to something that is no entry
+	visit  func(at session.Place)                                 // goes where something is
+	rename func(table, key, to string) error                      // nil if entries keep their key here
+	others func() []row                                           // what the inspector shows while no table is open; called with mu held
+	drawn  map[rowKind]func(row) fluidui.Element                  // the rows that only this window has
+	try    func(box *toolbox, ask toolAsked, changed []api.Field) // shows what a tool would do to something that is no entry
 
 	mu       sync.Mutex // guards the fields below
 	types    api.Types
@@ -92,7 +92,7 @@ type workbench struct {
 	fields   map[string]*field   // by row key; kept, because old rows may still show
 	refs     map[string]*refList // by row key too
 	found    usesFound
-	tools    toolbox
+	tools    toolboxes
 	tablesOf *session.Table // the first one of the newest view, to see if there are others
 }
 

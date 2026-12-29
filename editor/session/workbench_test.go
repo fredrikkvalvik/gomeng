@@ -156,16 +156,16 @@ func TestEachWorkbenchGetsItsOwnAnswers(t *testing.T) {
 	bolt := s.openEntry("weapons", "bolt")
 	windows := []*Workbench{s.Workbench, bolt.Workbench}
 
-	answers := make(chan string, 2)
+	answers := make(chan string, 3)
 	var asked []protocol.UseTool
-	for i, w := range windows {
+	for i, w := range append(windows[:2:2], bolt.Workbench) { // two tools can be open in one
 		w.UseTool(ToolPlace{}, api.ToolCall{}, true, func(_ api.ToolAnswer, problem string) { answers <- string(rune('a'+i)) + problem })
 		asked = append(asked, nextOf[protocol.UseTool](p))
 	}
 	for i := len(asked) - 1; i >= 0; i-- {
 		require.NoError(t, p.conn.Send(protocol.ToolUsed{ID: asked[i].ID, Problem: "!"}))
 	}
-	assert.Equal(t, []string{"b!", "a!"}, []string{<-answers, <-answers})
+	assert.Equal(t, []string{"c!", "b!", "a!"}, []string{<-answers, <-answers, <-answers})
 
 	wanted := protocol.ShowPreview{Show: protocol.Show{Space: image.Pt(1, 1)}}
 	for i, w := range windows {

@@ -60,7 +60,7 @@ func newScenePanel(m *model) *scenePanel {
 		gripped: gripped{pictures: pictures{m: m.workbench}, gizmos: m.gizmos},
 		here:    p.view, free: func() bool { return m.ownView3D.Get() }, click: p.clicked,
 	}
-	p.tool, p.surface = p.toolNow, p.surfaceOf
+	p.tools, p.surface = p.toolsNow, p.surfaceOf
 	p.controls = newViewControls(m.workbench, sceneID, p)
 	return p
 }
@@ -351,7 +351,7 @@ func (p *scenePanel) pointer(event fluidui.SurfacePointer) {
 	in := api.Vec2{X: event.X, Y: event.Y}
 	if p.painting.stroke != nil || p.held == nil && p.hasBrush() && p.gripAt(in) == nil {
 		p.leave()
-		p.paintTool(event.Phase, at)
+		p.useBrush(event.Phase, at)
 		return
 	}
 	p.leaveTool()

@@ -65,7 +65,8 @@ type row struct {
 	inside   bool                   // it belongs to a block
 	open     bool                   // for a curveRow: the large picture is there; for a toolRow: its controls are
 	of       string                 // the field that a toolRow is for, if it is for one
-	tool     string                 // which one a toolRow is, or the ID of a toolButtonRow or a toolMenuRow
+	tool     string                 // which one a toolRow is, or has a toolButtonRow or a toolMenuRow
+	control  string                 // the ID of the last two
 	low      float64                // for a sliderRow
 	high     float64
 	to       session.Place // where a useRow leads, or the entry of a header that can have a window of its own

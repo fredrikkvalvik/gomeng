@@ -17,13 +17,13 @@ type gripped struct {
 	pictures
 
 	gizmos func(at *protocol.Placement) []gizmo // of what is selected, which is at a place
-	// tool returns what the open tool of the game shows here, if anything. Call it with mu held.
-	tool func() (toolView, bool)
-	// surface finds the places of the tool at points on the game's screen, now or later.
+	// tools returns what the open tools of the game show here. Call it with mu held.
+	tools func() []toolView
+	// surface finds the places of the tools at points on the game's screen, now or later.
 	surface  func(at []api.Vec2, found func(places []api.Vec3))
 	painting painting
 
-	paintedLook int // which look of the tool is on the screen
+	paintedLook int // which look of the tools is on the screen
 
 	shown placedPicture
 	stale bool // something of the surface's own has changed
@@ -39,7 +39,7 @@ func (p *gripped) selectedGrips() (all []grip) {
 		return nil
 	}
 	shown := p.toolGizmos()
-	if v, ok := p.tool(); !ok || v.brush == 0 { // or they would be in the way of painting
+	if _, paints := p.brush(); !paints { // or they would be in the way of painting
 		shown = append(p.gizmos(p.newest.Selected), shown...)
 	}
 	for _, g := range shown {

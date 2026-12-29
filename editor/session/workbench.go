@@ -22,10 +22,9 @@ type Workbench struct {
 	tables  []Table // the data as its view has it
 	refused string  // why its last edit was not made
 
-	id       int                     // of its preview, for the game
-	preview  protocol.ShowPreview    // the pictures of it that the window wants
-	tool     int                     // the ID of its last UseTool
-	toolUsed func(protocol.ToolUsed) // waits for the answer to that
+	id       int                             // of its preview, for the game
+	preview  protocol.ShowPreview            // the pictures of it that the window wants
+	toolUsed map[int]func(protocol.ToolUsed) // wait for the answer to a UseTool, by its ID
 }
 
 // all returns the main workbench and the others. Call it with mu held.

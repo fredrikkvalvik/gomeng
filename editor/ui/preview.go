@@ -55,7 +55,7 @@ func newPreviewPanel(m *workbench) *previewPanel {
 		gripped: gripped{pictures: pictures{m: m}, gizmos: p.gizmosNow},
 		here:    p.view, free: p.in3D.Get, click: func(api.Vec2) {},
 	}
-	p.tool, p.surface = p.toolNow, p.surfaceOf
+	p.tools, p.surface = p.toolsNow, p.surfaceOf
 	p.small, p.large = newViewControls(m, previewID, p), newViewControls(m, previewLarge, p)
 	p.controls = p.small
 	return p
@@ -420,7 +420,7 @@ func (p *previewPanel) pointer(event fluidui.SurfacePointer) {
 	at := p.shown.toScreen(event.X, event.Y)
 	if p.painting.stroke != nil || p.held == nil && p.hasBrush() && p.gripAt(in) == nil {
 		p.leave()
-		p.paintTool(event.Phase, at)
+		p.useBrush(event.Phase, at)
 		return
 	}
 	p.leaveTool()
