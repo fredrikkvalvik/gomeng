@@ -50,6 +50,8 @@ The owner has tried [plan 038](plans/038-choosing-files-and-placing-things.md) a
 
 **Next:** the owner asked for better camera controls in the editor. [Plan 037](plans/037-looking-around.md) adds zooming and moving, the same way in 2D, in 3D and in the sheet editor. It is built, and the owner likes it. [Plan 040](plans/040-finding-your-way.md), the first part of the overhaul of the editor, is built, and the owner likes it: the project list, panels that show any view, and going to anything with Cmd+P. [Plan 041](plans/041-testing-the-editor.md), a library for testing the editor, is signed off and being built. [Plan 039](plans/039-linked-templates.md), linked templates, is built, and the owner likes it. After 037 come, in plans still to be written, previews of 3D and lamps, and shaders and effects of a game's own. After milestone 8, the owner starts a game of their own, which decides the order of the rest. Editing data inside data is not planned; see the decisions.
 
+[Plan 042](plans/042-maths-for-scripts.md) gives scripts vectors, angles and random numbers that can be saved. It is built and waits for the owner's review.
+
 Milestone 6, genre features, had five parts with a plan each:
 
 1. Scripts control the scene: create and remove entities, talk to each other, switch scenes. Done, see [plan 010](plans/010-scripts-control-the-scene.md).

@@ -32,6 +32,7 @@ How the code works now. The reasons are in [decisions.md](decisions.md).
 | `engine/gametest` | Plays a game from a Go test, without a window | `engine`, `engine/script`, `engine/window` |
 | `packages/camera` | Where a camera goes: following, staying in an area, whole pixels | `engine/script` |
 | `packages/collision` | What touches what, who is near, and moving with walls | `engine/script` |
+| `packages/random` | Random numbers from a seed, which can be saved | nothing |
 | `project` | Makes the folder of a new game, checks a game, and makes releases of it | `api`, `data`, `scene`, `filekind`, `modelfile` |
 | `cmd/gomeng` | The same from the command line | `project` |
 | `editor/session` | The editor without its window: runs the game, holds the scene and the data | `api`, `value`, `data`, `scene`, `filewatch`, `protocol`, `project` |

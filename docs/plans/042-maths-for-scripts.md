@@ -50,3 +50,14 @@ The direction from the arrow keys (plan 043), noise, matrices, quaternions, spri
 
 1. Play `defense`, `swarm`, `quest` and `ferry`: moving and aiming feel as before.
 2. Save in `defense`, load twice, and draw the same cards both times.
+
+## Outcome
+
+Built. It waits for the owner's review. It is as planned, with these details:
+
+- **The games move as before.** Every scene of the examples ran for 27 seconds with the same keys, before and after the scripts changed, and the place, rotation and scale of everything was compared. All are equal, except the boat of `ferry`: when it rubs along something, the last digit of a number decides about small bumps, and it ends up to 2 cm away. The menus of `defense` and `swarm` show another random fight each time and cannot be compared.
+- Runs with a seed roll differently than before. Two tests of `defense` depend on what a seed deals: `TestDeck` expects the same hand in another order, and `TestTowers` uses seed 4 in place of 2.
+- `Mover`, `Circle` and the exercises with a circle keep their sine and cosine: their speed is in radians, and the guide lets the reader change the sine.
+- `diceOf` in `swarm` stays as a small function, for "0 is another one every time".
+- `collision` keeps a `distance` of its own inside, for speed.
+- The pitch of a hit in `swarm` and the coin in the guide use `math/rand`, as nobody needs to repeat them.
