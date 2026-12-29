@@ -215,4 +215,7 @@ Choices made after [the brief](brief.md). Where they differ, this file wins.
 | A click on a `Button` is no action, but one on an `Area` is. | Pressing "Pause" must not shoot. An `Area` can cover a whole map that the player shoots at. |
 | A curve goes smoothly through its points and never past them. A point has no handles for its slope. | A size that dips below 0 between two points is a surprise. More points give the same control. |
 | `Animate` ends with what its curve gives for 1, not with 1. | A drawn curve can end anywhere, such as at 0 for something that fades. |
+| A trajectory only says where something is between two places. Following, missing and hitting are code. | Games differ in those, and the end can be another place in every update. |
+| The pace of a trajectory is how far along it is, not how fast. | It always arrives, whatever one draws. |
+| A trajectory is drawn between two handles of the preview, which `Between` names. | The game decides what is there, and the editor needs no scene of its own. |
 | A field with the name of a template has the tag `file:"template"`, and holds the name, not the path. | It is what `ctx.Spawn` takes. |

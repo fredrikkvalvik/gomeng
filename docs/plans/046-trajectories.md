@@ -35,3 +35,18 @@ Paths that lie in the world, such as the way of enemies, a timeline to drag, wob
 1. Run `mise run editor defense`, select the cannon among the towers, and drag its shot while it flies.
 2. Draw a pace that starts slowly, and see it in the preview and in the game.
 3. Move the target closer and further away, choose another projectile and another effect.
+
+## Outcome
+
+Built, except for the fields `projectile` and `effect` of `defense`. They name templates, and the owner is deciding whether files get types of their own first. Until then, `defense` uses its templates `shot` and `burst`.
+
+- A point of the shape has `Along` and `Arc`. The two choices are `Sideways` and `Fixed`, which are off for an arc that goes up and grows with the distance.
+- The function of the preview calls `p.Between(from, to)` with two of its handles, or `p.Between3D`.
+- In the inspector, a trajectory has a row for its shape, with ready-made ones, and a row for each other part. The points are only in the preview.
+- The pace cannot go before the start or past the end, but it can go back and forth between them. The editor puts its first point at 0 and its last at 1.
+- In `defense`, only the balls of the cannon and the mortar fly in an arc. All shots are as fast as before, for the length of the straight way.
+- A shot that is in the air when the target moves in the preview still lands at the old place. The next one goes to the new one.
+
+**Measured** on an M1 Max: one place on a trajectory takes 0.5 µs. An update with 300 shots of `defense` in the air takes 1 ms in a release build and 4.9 ms in a dev build, almost all of it in the script of the shot.
+
+**Tried in the real editor:** the exercise of the guide up to drawing the pace, dragging a point of the cannon in slow motion, saving, and a trajectory in 3D in a copy of `ferry`. Moving the ends, corners, adding and removing points, Escape and dragging in 3D are covered by tests of the editor only.

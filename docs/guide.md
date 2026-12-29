@@ -2493,6 +2493,45 @@ A fireball hurts everything around it. How far is the value **Splash**.
 4. Drag the inner circle. The number next to the pointer is the new value.
 5. Press Cmd+Z to get the old one back.
 
+### Draw how something flies
+
+A **trajectory** says how something gets from one place to another: an arrow, a cannon ball, a coin that goes to the counter. It has a shape, which you draw in the preview, and a pace, which says when it is fast. A field for one has the type `script.Trajectory`. It fits any two places, so a script asks it where to be:
+
+```go
+part := s.Flown / s.Takes // how much of the time has passed, from 0 to 1
+ctx.SetPosition(kind.Flight.At(part, from, to))
+ctx.SetRotation(kind.Flight.Heading(part, from, to).Angle())
+```
+
+`Heading` is the direction in which it goes at that moment. How long it takes is up to you, and `to` can be another place each time, so a shot can follow an enemy that walks. In 3D, use `At3D` and `Heading3D`. An empty trajectory goes straight, always at the same speed.
+
+To see and draw it, the entry needs a [preview](#seeing-an-entry-while-you-edit-it) with two handles. `Between` tells the editor that the trajectories of the entry go from the one to the other:
+
+```go
+from, to := p.Handle("From", script.Vec2{}), p.Handle("Target", script.Vec2{X: 2})
+p.Between(from, to)
+```
+
+In 3D, that is `p.Between3D`. The preview then has a line, with a dot at equal times: where they are far apart, it is fast.
+
+- Double-click on the line to add a point, and drag a point to move it. The preview shows it while you drag, and Escape cancels.
+- Click a point to select it. Delete removes it, and the buttons next to the name of the field, in the inspector, do the same or make it a corner, as where something bounces.
+- The first of these buttons has ready-made shapes.
+- **Sideways** is for a game that is seen from above: the arc turns with the direction. Without it, an arc always goes up.
+- **Fixed** makes an arc as high for a short way as for a long one. Its points then count in units, and otherwise in parts of the distance.
+- **Pace** is a [curve](#drawing-a-change). It says how far along the way it is, and always begins with 0 and ends with 1. Steep is fast.
+
+### Try it: an arrow in an arc
+
+The towers in `examples/defense` have a trajectory, `Flight`. The balls of the cannon fly in an arc, and the arrows of the archer straight.
+
+1. Open the game with `mise run editor defense`, click the arrow above the list, then **towers** under **Data**, and click the row of the cannon. It shoots at the handle on the right, again and again. Click the turtle in the preview to see it more slowly.
+2. Drag the point at the top of the arc. The next balls take the new way.
+3. Click the row of the archer. Its line is straight. In the inspector, click the first button next to **Flight**, and choose **Arc**. The arrow points ahead all the way.
+4. Click the line next to **Pace**, and double-click in the middle of the large picture. Drag the new point down. The dots on the way are now close together at the start, and the arrow gets faster and faster.
+5. Drag the handle where it lands. The arc gets larger with the distance.
+6. Press Cmd+Z until the line is straight again.
+
 ## Saving
 
 `ctx.SaveGame("run")` saves the whole game: every entity, what the scripts remember, and everything they wait for. `ctx.LoadGame("run")` goes on from there, also after the game has been closed. The name is yours, so a game can have several.
