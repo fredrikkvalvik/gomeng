@@ -44,11 +44,11 @@
 
 After the port, on 29 December 2026, four agents clicked through everything: data, 2D scenes, 3D with new projects, and the games. What they found is fixed, or below under "Known problems and limits".
 
-**From the owner's first try of 3D in the editor** (2026-12-29): looking around and selecting work. Placing things does not: a rock in `ferry` can only be moved by typing coordinates, and choosing a model means knowing its path. Both are the core of [plan 038](plans/038-choosing-files-and-placing-things.md), which is built: a browser for files, dragging them into the scene, handles in 3D, and snapping. Templates placed in a scene should stay linked to the template, which gets a plan of its own, 039; it is being researched. Panels that can be resized and hidden are wanted too, and can wait for the overhaul of the editor's UI.
+**From the owner's first try of 3D in the editor** (2026-12-29): looking around and selecting work. Placing things does not: a rock in `ferry` can only be moved by typing coordinates, and choosing a model means knowing its path. Both are the core of [plan 038](plans/038-choosing-files-and-placing-things.md), which is built: a browser for files, dragging them into the scene, handles in 3D, and snapping. Templates placed in a scene stay linked to the template since [plan 039](plans/039-linked-templates.md). Panels that can be resized and hidden are wanted too, and can wait for the overhaul of the editor's UI.
 
 The owner has tried [plan 038](plans/038-choosing-files-and-placing-things.md) and likes it. After it, they asked for a button that opens scripts in their own code editor. It is built, and waits for their review.
 
-**Next:** the owner asked for better camera controls in the editor. A plan for that, 037, is written and waits for sign-off. [Plan 039](plans/039-linked-templates.md), linked templates, goes before it: it is signed off and being built. After it come, in plans still to be written, previews of 3D and lamps, and shaders and effects of a game's own. After milestone 8, the owner starts a game of their own, which decides the order of the rest. Editing data inside data is not planned; see the decisions.
+**Next:** the owner asked for better camera controls in the editor. A plan for that, 037, is written and waits for sign-off. [Plan 039](plans/039-linked-templates.md), linked templates, is built and waits for the owner's review. After 037 come, in plans still to be written, previews of 3D and lamps, and shaders and effects of a game's own. After milestone 8, the owner starts a game of their own, which decides the order of the rest. Editing data inside data is not planned; see the decisions.
 
 Milestone 6, genre features, had five parts with a plan each:
 
@@ -209,6 +209,8 @@ What the code said about it, at plan 019. Plan 021 has built the files and moved
 - A test cannot run a game with two different `Config`s: the tests of a game share its loaded scripts.
 - In `climb`, the title of a level covers the first sign for two seconds.
 - Nothing stops a template from getting a second entity at the top. Then `Spawn` fails, and the log says why.
+- When the file of a template changes, undo cannot go back to before that in scenes that have it.
+- Renaming the file of a template breaks the links to it. They keep their values, and work again when the name is back.
 - An endless loop in a script hangs a release build. Only the interpreter can stop one.
 - New defaults for exported fields do not show after a reload, because live values are kept.
 - Yaegi v2.0.1 loses changes made in place to a slice inside a compiled struct (`sort.Slice(v.Fields, ...)` on an `api.Value`). Scripts' own types are fine. Keep slices out of the structs scripts get from `engine/api`, or check this first.

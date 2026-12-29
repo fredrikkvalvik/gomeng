@@ -505,6 +505,35 @@ The global scene of this game has one entity, with the script `Bank`. It listens
 6. Select **Spawner** in the list. Set its `Template` to `boss` and its `Count` to 1.
 7. Press **Play**. One large enemy appears, and gives five gold.
 
+### Placing a template many times
+
+A template can also be placed in a scene by hand, as often as you like. Every placed one stays **linked** to the template: when the template changes, they all change with it. The rocks in the sea of the example `examples/ferry` are made that way:
+
+```sh
+mise run editor ferry
+```
+
+1. Choose `day` with the button above the list, and type `rock` in **Search**. Rocks have the icon of a template in front of their name.
+2. Select one. Next to **Template** is the name of its template, and an arrow that opens it. Click the arrow.
+3. Set the three numbers of `Scale` to 2, and press Cmd+S.
+4. Go back to `day`. Eleven rocks are larger now. The twelfth is as small as it was, because it has a `Scale` of its own.
+
+To place one more, choose **Templates** in the menu of the [files panel](#working-in-the-editor), and drag `rock` into the scene.
+
+A placed template follows its template in everything until you set a value on it. From then on it keeps that value, and an arrow next to the value says so. Click the arrow to follow the template again. The position and the rotation are always its own.
+
+The template also decides which entities and components there are. You can put more entities under a placed one, such as a flag on a tower, but to change what comes from the template, open that. The line **Template** has three buttons:
+
+| Button | What it does |
+|---|---|
+| Curved arrow | Everything follows the template again, except the place |
+| Broken chain | Unlinks it: it becomes ordinary entities that you can change as you like |
+| Arrow to the right | Opens the template |
+
+To make a template of something that is in a scene already, right-click it in the list and choose **Make Template…**. The entity and everything under it move to the template, and a linked one takes their place.
+
+Templates can hold other templates, but not themselves. Copies that a script makes with `Spawn` are not linked: they are made from the template as it is at that moment.
+
 ## Text, the camera and the mouse
 
 The example `examples/cards` is a hand of cards. Open it, press **Play**, and then the **Play** button in the game:
@@ -1626,7 +1655,8 @@ This is how the game mixes 2D and 3D. Open `day` in the editor to see each part:
 
 | What | How it is made |
 |---|---|
-| Islands, rocks, whales and the boat | Entities with a `Model`. The mill turns and the whales swim with the animations of their files. |
+| Islands, whales and the boat | Entities with a `Model`. The mill turns and the whales swim with the animations of their files. |
+| The rocks | The template `rock`, [placed twelve times](#placing-a-template-many-times) |
 | The people | The template `folk`: a `Sprite` in the 3D world, with a `Facing` |
 | The bubble over somebody | A 3D entity that moves with the person. Its `Shading` keeps the evening light off it. |
 | The sea | A `Tilemap` that lies on the ground, with animated tiles |
@@ -2471,6 +2501,7 @@ Shortcuts are written for a Mac. On other systems, use Ctrl where it says Cmd.
 - Drag an entity onto another to make that its parent, or between two others to move it there. It stays where it is on the screen.
 - Entities further down the list are drawn on top of those above, unless their `Layer` is lower or [a `DepthSort`](#further-down-is-in-front) decides.
 - Deleting, duplicating and moving an entity include its children.
+- **Make Template…**, in the menu that a right click on an entity opens, [makes a template of it](#placing-a-template-many-times). Placed templates have an icon in front of their name, or a warning sign if the template is missing or broken.
 - Hidden entities are dimmed.
 - So are entities that are not in the scene you are editing. They are grouped by the scene they belong to, or under **Made by scripts**. You can look at their values, but not change them.
 
@@ -2480,7 +2511,8 @@ The panel below the scene has what is in the `assets` folder of the game. A file
 
 - Type in **Search** to find a file in any folder, or choose a kind in the menu next to it. The menu also has the game's [sheets](#images-that-move) and [templates](#making-and-removing-entities).
 - Drag an image, a sheet or a model into the scene. That makes an entity that shows it, where you let go. A model needs a scene [in 3D](#3d), and lands on the ground.
-- Click the triangle on a sound to hear it, and again to stop it. Clicking a sheet or a template opens it.
+- Drag a template to [place it](#placing-a-template-many-times), or double-click it to place it in the middle of the view. One with a `Transform3D` needs a 3D scene too.
+- Click the triangle on a sound to hear it, and again to stop it. Clicking a sheet opens it.
 - The cross closes the panel. **Files**, in the lower right corner of the window, opens and closes it too.
 
 **The scene**

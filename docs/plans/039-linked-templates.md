@@ -46,3 +46,21 @@
 ## Not included
 
 Sending a value from a scene back to its template, extra components on one placed template, templates based on another, painting tiles on a placed one, linked copies from `Spawn`, and renaming template files.
+
+## Outcome
+
+Built on 2026-12-29 in five commits. `mise run check:full` passes. It waits for the owner's review.
+
+**Decided while building:**
+
+- The buttons of a placed template are icons on one line, **Template**, with their names as tooltips.
+- A double click places a template in the middle of the view. To open one, there is the button on a placed one, and the menu with the scenes.
+- **Make Template…** keeps the entity's ID, so that nothing loses track of it. It is refused for a placed template, and for the top of a template that is open.
+- After a template's file changes, undo cannot go back to before that: the older steps have values of the old template.
+- The rocks in `ferry` had five sizes. Eleven now follow the template's 1.1, and one has 0.8 of its own.
+
+**Found on the way:** since plan 038 the files panel showed a folder that led nowhere in place of the templates. Fixed.
+
+**Tried in the real editor**, driven by a program in a copy of the project: two rocks dropped in 3D, the template's file changed while they were open, a template made of the boat in the menu with its nine entities, the steps in the guide, the mark of an own value, and undo. An exported `ferry` starts.
+
+**Only in unit tests:** templates in 2D scenes, templates in templates, unlinking, following everything again, and missing or broken templates. **Not tested:** the exported game on Linux and Windows, and a person doing any of it.

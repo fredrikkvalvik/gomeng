@@ -1,0 +1,21 @@
+format = 1
+
+[[entity]]
+id = "r4ckt8"
+name = "Rock"
+position = [0.0, 0.0]
+groups = ["hard"]
+
+[[entity.component]]
+type = "Transform3D"
+position = [0.0, 0.0, 0.0]
+rotation = [0.0, 0.0, 0.0]
+scale = [1.1, 1.1, 1.1]
+
+[[entity.component]]
+type = "Model"
+file = "assets/rock.glb"
+animation = ""
+time = 0.0
+rate = 1.0
+once = false

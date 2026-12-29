@@ -165,6 +165,18 @@ Scripts change a scene through their `Context`, which only notes what they ask f
 
 A `scene.Template` is a scene file in `templates/` with one entity that has no parent. `game.spawn` reads it once and copies it with new IDs. `game.Load` forgets the templates, so that edits to them count.
 
+## Placed templates
+
+A template that is placed in a scene is one `[[entity]]` with a `template` in the file, its place, and an `[[entity.own]]` for each value that does not follow the template. In memory it is ordinary entities, so that the engine and scripts need to know nothing about it.
+
+- `Decode` fills in the links, also those inside templates, and refuses none: one that is missing, broken or in a loop becomes an empty entity with a `Problem`. `Encode` writes only the link again. Values for something that the template no longer has are `Kept`, and written back. A file with links has `format = 2`; others keep their bytes.
+- The entities of a template get the ID of the one at the top, a dot, and their own ID in the template.
+- `Entity.Placed` says where an entity comes from and which fields are its `Own`. `IsPlace` names the fields that always are. Edits keep that up to date: `SetField`, `SetFields` and `Rename` make a value its own, and undoing the first one makes it follow again. `Follow` in those two, and `Scene.Follow` and `FollowAll`, take the value of the template.
+- What would change the parts of a placed template is refused by `inTemplate` and `withoutLink`. `Scene.Unlink` takes the links away and keeps the values.
+- `Scene.MakeTemplate` and `Scene.Swap` turn an entity into a template and a linked one with the same ID.
+- `Spawn` copies without links, and saved games have none.
+- `project.Check`, `data.UsesOf` and renames look only at values that are set in the file itself.
+
 ## Speed
 
 `game.speed` is how fast the game's time goes. `game.step` gives `Manager.Update` a function that says how much time passes for each script. For 0, the script is left out. At a speed above 1, `step` runs that many smaller updates, none longer than usual, and stops early if a script changes the speed or the scene. What is `Realtime` gets the real time, in the first of them only.
@@ -460,6 +472,7 @@ With `GOMENG_WINDOWLESS` set, a game with an editor runs its loop without a wind
 - `parts.go`: the parts of an entry are the entries in its lists of references that nothing else uses. `DuplicateEntry` can copy them too, and `AddPart` makes another one.
 - Entities from `Others` are in the `View` with `Running` set. The window shows them dimmed and read-only; `treeNodes` groups them by scene, and those that scripts have made by name.
 - `scenes.go`: the game's scenes are the files next to the one it starts with, and its templates those in `templates/`. A template is opened and edited like a scene, except that new entities move with the one at the top. `OpenScene` lets the running game load another. A new version of the game goes on with the open scene, unless `main.go` now names another start scene and the last one was open.
+- `placing.go` places templates, and follows them: a `sceneDocument` remembers the template files that were read for it. When one changes, `refill` writes the scene to memory with its unsaved edits, reads it again, and starts the game over, paused. Undo forgets everything before that, because it has values of the old template.
 - `pictures.go` passes on the pictures and the answers to `Pick`. They do not go through `View`, which would be too slow for 60 a second.
 - `workspace.go`: `Create` makes a new game but does not open it. The workspace remembers where it went, for the next one.
 - `export.go`: `Export` takes the files as they are on disk, so the window asks about unsaved edits first. `Close` waits for it.
@@ -470,6 +483,7 @@ With `GOMENG_WINDOWLESS` set, a game with an editor runs its loop without a wind
 - `ui.model` turns a `View` into FluidUI properties, and the widgets follow those. User actions go straight to the session.
 - An `action` in `actions.go` is something the user can do from the menu bar, the tree's menu or with a shortcut; all three use the same list. On macOS the menu bar gets shortcuts first, elsewhere `model.shortcutPressed` does. Most actions make an edit, and those are what undo works on. While a table is open, `inTableOrScene` gives the actions for entities to its entries.
 - `files.go` has the `fileBrowser`: the files of a game as cards, with folders and a search. `filesPanel` is one below the scene, which also has sheets and templates, as if those were files. The `filePicker` is a dialog around another, for fields whose `FieldShape` has a `File`. The session lists the files itself, in its own `files.go`, so that this works while the game does not compile. `thumbnails.go` makes small bitmaps in the background, because FluidUI keeps every one in memory.
+- `links.go` has what the inspector shows of a placed template. The mark of a value hangs on its `field`, because rows are made again when their keys change, and Tab would lose its place.
 - `placing.go` adds what is dropped on the scene. `spotAt` turns a point on the screen into a `session.Spot`, `OnScreen` or `InWorld`, and `Session.Add` turns that into a position below the parent. The entity and its components are one step.
 - `pictures` in `pictures.go` shows the newest picture in a surface with a `fluidui.VideoPresenter`, which reuses one texture. FluidUI keeps every `Bitmap` in memory, so those would fill it. `scenePanel` and `previewPanel` are made of it.
 - `previewPanel` in `preview.go` is above the inspector. `follow` asks for the entry that `model.preview` names, and until its picture is there, the one of the last entry stays. `around` decides how much it shows, from the gizmos and the field that has the focus.
