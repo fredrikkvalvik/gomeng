@@ -62,6 +62,7 @@ func (b *toolbox) sharedAs(at session.ToolPlace) string {
 type toolbox struct {
 	name     string // see toolTarget.name
 	stays    bool   // it is that of the window's own panels, see showOwnPanels
+	mode     string // the one in use, if the window has some
 	selected string // the ID of the mark that was used last
 
 	asked   toolAsked
@@ -151,7 +152,7 @@ func (m *workbench) askTool(box *toolbox, tool string, of toolTarget) bool {
 	if box.held == nil && box.asked.at != of.at {
 		box.selected = "" // another value has other marks
 	}
-	call := api.ToolCall{Tool: tool, Key: of.at.Key, Fields: of.fields, Kept: m.tools.kept[box.name], Remembered: m.tools.remembered[box.sharedAs(of.at)], Selected: box.selected}
+	call := api.ToolCall{Tool: tool, Key: of.at.Key, Fields: of.fields, Kept: m.tools.kept[box.name], Remembered: m.tools.remembered[box.sharedAs(of.at)], Selected: box.selected, Mode: box.mode}
 	if of.at.Table != "" {
 		call.Handles, call.In3D = m.tools.handles, m.tools.preview3D
 	} else {

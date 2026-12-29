@@ -222,6 +222,18 @@ animation = "walk"
 // fenced is yard with a gate, for the workbench of those.
 var fenced = yard.With("data/gates.toml", "format = 1\n\n[[entry]]\nkey = \"north\"\nwide = 4\n")
 
+// pinned is yard with a board, whose workbench has modes: see Board in board_test.go.
+var pinned = yard.With("data/boards.toml", `format = 1
+
+[[entry]]
+key = "wall"
+pins = [
+	{ name = "a", at = [-2.0, 0.0] },
+	{ name = "b", at = [0.0, 0.0] },
+	{ name = "c", at = [2.0, 0.0] },
+]
+`)
+
 // flagged is animated with flags, which show a picture out of a sheet. The one of foe says
 // nothing, and a new one is frame 2 of hero.
 var flagged = animated.With("data/flags.toml", `format = 1

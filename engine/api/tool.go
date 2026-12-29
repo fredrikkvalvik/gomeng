@@ -7,9 +7,10 @@ type ToolType struct {
 }
 
 // WorkbenchType is a window that a game has for the entries of a type of data, see
-// script.RegisterWorkbench. All its panels are one tool.
+// script.RegisterWorkbench. All its modes and panels are one tool.
 type WorkbenchType struct {
 	ToolType
+	Modes  []string // what the pointer can be for on the surface; one is in use
 	Panels []string
 	// Surface says that it has a preview of its own.
 	Surface bool
@@ -24,6 +25,7 @@ type ToolCall struct {
 	// Remembered is what the editor has for script.Remember, by name.
 	Remembered []Field
 	Act        ToolAct // what the user has done with it, if anything
+	Mode       string  // the one of a workbench that is in use; another name means the first
 
 	Selected string          // the ID of the mark that was used last, or empty
 	In3D     bool            // the places below are in 3D
@@ -112,7 +114,9 @@ type ToolControl struct {
 	ID    string // different for every control of a tool, with those of its groups and a slash before it
 	Kind  ToolControlKind
 	Label string
-	Panel string // the one of a workbench that it is in; its ID begins with that and a slash
+	// Panel is the one of a workbench that it is in; its ID begins with that and a slash. That of
+	// a mode is empty.
+	Panel string
 	// Path leads to the field of a ToolField: the names of fields and the indexes in lists.
 	Path []string
 	// Remembered is a name in ToolCall.Remembered if the ToolField is in that and not in the

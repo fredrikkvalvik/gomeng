@@ -3,19 +3,22 @@ package script
 import (
 	"fmt"
 	"reflect"
+	"slices"
 	"strings"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 )
 
 // Workbench describes a window of the editor for one entry of a type of data: a surface in
-// the middle, and panels around it. See RegisterWorkbench.
+// the middle, modes for working on that, and panels around it. See RegisterWorkbench.
 type Workbench[T any] struct {
 	surface func(p Preview, entry Ref[T])
-	panels  []benchPanel[T]
+	modes   []benchPart[T]
+	panels  []benchPart[T]
 }
 
-type benchPanel[T any] struct {
+// benchPart is a mode or a panel.
+type benchPart[T any] struct {
 	name string
 	show func(t *Tool, v *T)
 }
@@ -28,18 +31,31 @@ func (w *Workbench[T]) Surface(show func(p Preview, entry Ref[T])) { w.surface =
 // The first panel starts at the left, the next ones at the right and at the bottom. Those
 // after that wait in the menu of these places, where the user can choose another panel.
 func (w *Workbench[T]) Panel(name string, show func(t *Tool, v *T)) {
-	for _, other := range w.panels {
-		if other.name == name {
-			panic(fmt.Sprintf("script: two panels of a workbench are named %s", name))
-		}
-	}
-	w.panels = append(w.panels, benchPanel[T]{name, show})
+	w.panels = append(w.panels, newPart("panels", w.panels, name, show))
 }
 
-// workbenchType is a workbench for one type. Its tool runs all panels in one call, so that
-// they always agree.
+// Mode adds something that the pointer can be for on the surface, such as moving things or
+// drawing new ones. The user chooses one at a time, and the first is in use at the start. use
+// is like the show of a Panel, but only the one of the mode in use runs, before the panels. Its
+// handles and lines are on the surface, and its controls in a corner of that.
+func (w *Workbench[T]) Mode(name string, use func(t *Tool, v *T)) {
+	w.modes = append(w.modes, newPart("modes", w.modes, name, use))
+}
+
+func newPart[T any](kind string, others []benchPart[T], name string, show func(t *Tool, v *T)) benchPart[T] {
+	for _, other := range others {
+		if other.name == name {
+			panic(fmt.Sprintf("script: two %s of a workbench are named %s", kind, name))
+		}
+	}
+	return benchPart[T]{name, show}
+}
+
+// workbenchType is a workbench for one type. Its tool runs the mode and all panels in one call,
+// so that they always agree.
 type workbenchType struct {
 	toolType
+	modes   []string
 	panels  []string
 	surface func(p Preview, key string) // nil if it has none
 }
@@ -60,16 +76,25 @@ func RegisterWorkbench[T any](name string, describe func(w *Workbench[T])) {
 	}
 	w := &Workbench[T]{}
 	describe(w)
-	b := workbenchType{toolType: toolType{
+	var b workbenchType
+	b = workbenchType{toolType: toolType{
 		ToolType: api.ToolType{ID: fullName(typ) + "/workbench/" + name, Name: name},
 		typ:      typ,
 		fresh:    func() any { return new(T) },
 		run: func(t *Tool, v any) {
+			for i, m := range w.modes {
+				if m.name == t.call.Mode || i == 0 && !slices.Contains(b.modes, t.call.Mode) {
+					t.showPart("", "mode:"+m.name+"/", func() { m.show(t, v.(*T)) })
+				}
+			}
 			for _, p := range w.panels {
-				t.showPanel(p.name, func() { p.show(t, v.(*T)) })
+				t.showPart(p.name, p.name+"/", func() { p.show(t, v.(*T)) })
 			}
 		},
 	}}
+	for _, m := range w.modes {
+		b.modes = append(b.modes, m.name)
+	}
 	for _, p := range w.panels {
 		b.panels = append(b.panels, p.name)
 	}
@@ -85,16 +110,17 @@ func workbenchOf(typ reflect.Type) *api.WorkbenchType {
 	if !ok {
 		return nil
 	}
-	return &api.WorkbenchType{ToolType: b.ToolType, Panels: b.panels, Surface: b.surface != nil}
+	return &api.WorkbenchType{ToolType: b.ToolType, Modes: b.modes, Panels: b.panels, Surface: b.surface != nil}
 }
 
-// showPanel shows one panel of a workbench. If that fails, the others go on.
-func (t *Tool) showPanel(name string, show func()) {
-	t.panel, t.group = name, name+"/"
+// showPart shows one part of a workbench, whose IDs begin with group. Its controls are for a
+// panel, or for the surface if that is empty. If it fails, the others go on.
+func (t *Tool) showPart(panel, group string, show func()) {
+	t.panel, t.group, t.heard = panel, group, false
 	defer func() {
 		if problem := recover(); problem != nil {
-			t.controls = append(t.controls, api.ToolControl{Kind: api.ToolProblem, Label: fmt.Sprint(problem), Panel: name})
-			if t.call.Act.Kind != 0 && strings.HasPrefix(t.call.Act.ID, t.panel+"/") {
+			t.controls = append(t.controls, api.ToolControl{Kind: api.ToolProblem, Label: fmt.Sprint(problem), Panel: panel})
+			if t.call.Act.Kind != 0 && (t.heard || strings.HasPrefix(t.call.Act.ID, group)) {
 				t.failed = true
 			}
 		}

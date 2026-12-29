@@ -75,6 +75,8 @@ type workbench struct {
 	preview  fluidui.Ref[session.Place] // the selected entry, if the game can show it by itself, or else what the window is for
 	rows     *fluidui.Property[[]row]
 
+	mode *fluidui.Property[string] // that the user has chosen, see modeOf
+
 	shownEntry   *previewPanel
 	picker       *filePicker
 	spritePicker *spritePicker
@@ -93,7 +95,7 @@ type workbench struct {
 	refs     map[string]*refList // by row key too
 	found    usesFound
 	tools    toolboxes
-	own      map[string]*fluidui.Property[[]row] // of the panels that the game has for the window, by name
+	own      map[string]*fluidui.Property[[]row] // of the panels that the game has for the window, by name, and of its mode without one
 	tablesOf *session.Table                      // the first one of the newest view, to see if there are others
 }
 
@@ -129,6 +131,7 @@ func newWorkbench(in *shared, of session.Place) *workbench {
 		fields:  map[string]*field{},
 		refs:    map[string]*refList{},
 		own:     map[string]*fluidui.Property[[]row]{},
+		mode:    fluidui.NewProperty(""),
 	}
 	m.opened = fluidui.Computed2(m.tables, m.table, tableIn)
 	m.hasTable = fluidui.Computed(m.opened, func(t session.Table) bool { return t.Name != "" })
@@ -160,6 +163,7 @@ func newWorkbench(in *shared, of session.Place) *workbench {
 	})
 	m.table.Watch(func(string) { m.showOther() })
 	m.entry.Watch(func(string) { m.showOther() })
+	m.mode.Watch(func(string) { m.refresh() })
 	return m
 }
 

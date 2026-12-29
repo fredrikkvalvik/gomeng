@@ -2,6 +2,7 @@ package ui
 
 import (
 	"slices"
+	"strings"
 
 	"github.com/wailsapp/wails/v3/pkg/fluidui"
 
@@ -10,11 +11,15 @@ import (
 )
 
 // This file has what the window of an entry shows if the game has a workbench of its own for
-// that, see script.RegisterWorkbench. Its panels are one tool, which stays open.
+// that, see script.RegisterWorkbench. Its panels and modes are one tool, which stays open.
 
 const (
-	ownPanels = "own/" // what the names of its panels begin with, for the settings
-	ownWidth  = 25     // how wide the panels at the sides are at first
+	modesID     = "modes"
+	modeButtons = modesID + "/buttons"
+	modeRows    = "mode-rows" // what the mode in use shows on the surface
+	modeWidth   = 230         // of that
+	ownPanels   = "own/"      // what the names of its panels begin with, for the settings
+	ownWidth    = 25          // how wide the panels at the sides are at first
 )
 
 // registerOwn gives the window the panels of a workbench of the game, and then those that
@@ -90,10 +95,11 @@ func (m *workbench) showOwnPanels() {
 		box = &toolbox{name: name, stays: true}
 		m.tools.open = append(m.tools.open, box)
 	}
+	box.mode = modeOf(t.Workbench, m.mode.Get())
 	if !m.askTool(box, t.Workbench.ID, on) {
 		return
 	}
-	for _, panel := range t.Workbench.Panels {
+	for _, panel := range append([]string{""}, t.Workbench.Panels...) {
 		var controls []api.ToolControl
 		for _, c := range box.look.Controls {
 			if c.Panel == panel {
@@ -104,6 +110,66 @@ func (m *workbench) showOwnPanels() {
 		f.addControls(on.place+"/"+ownPanels+panel+"/", box, controls, on)
 		m.ownRows(panel).Set(f.rows)
 	}
+}
+
+// modeOf returns the mode of a workbench that is in use: the one that was chosen, or the first.
+func modeOf(b *api.WorkbenchType, chosen string) string {
+	if b == nil || len(b.Modes) == 0 {
+		return ""
+	}
+	if slices.Contains(b.Modes, chosen) {
+		return chosen
+	}
+	return b.Modes[0]
+}
+
+// modesElement has the modes of the workbench, and what the one in use shows.
+func (m *workbench) modesElement(surface *viewControls) fluidui.Element {
+	// The game can get other modes while the window is open. It is one text, because lists always
+	// count as different.
+	modes := fluidui.Computed(m.tables, func(tables []session.Table) string {
+		if own := tableIn(tables, m.of.Table).Workbench; own != nil {
+			return strings.Join(own.Modes, "\n")
+		}
+		return ""
+	})
+	buttons := func(names string) fluidui.Element {
+		var all []fluidui.Element
+		for name := range strings.SplitSeq(names, "\n") {
+			button := func(id string, variant fluidui.Variant, when bool) fluidui.Element {
+				return fluidui.Button(name).ID(modesID + "/" + name + id).Variant(variant).Height(fluidui.Px(rowHeight)).
+					OnClick(func() {
+						m.mode.Set(name)
+						m.ui.Load().RestoreFocus(surface.id) // so that the keys are for what the mode shows
+					}).
+					BindVisible(fluidui.Computed2(m.tables, m.mode, func(tables []session.Table, chosen string) bool {
+						return (modeOf(tableIn(tables, m.of.Table).Workbench, chosen) == name) == when
+					}))
+			}
+			all = append(all, button("", fluidui.Ghost, false), button("/now", fluidui.Secondary, true))
+		}
+		return fluidui.FlexRow(all...).ID(modeButtons)
+	}
+	bar := bind(surface.onPicture(modesID).AccessibleName("Modes"), modes, fluidui.Target[string]{
+		Name: "modes", OneWay: true,
+		Apply: func(ui *fluidui.UI, bar *fluidui.Widget, names string) error {
+			if _, exists := ui.Lookup(modeButtons); exists {
+				if err := ui.Remove(modeButtons); err != nil {
+					return err
+				}
+			}
+			return ui.AddChildTree(bar.ID, buttons(names))
+		},
+	})
+	m.mu.Lock()
+	rows := m.ownRows("")
+	m.mu.Unlock()
+	some := fluidui.Computed(rows, func(rows []row) bool { return len(rows) > 0 })
+	controls := withRows(m, surface.onPicture(modeRows).Width(fluidui.Px(modeWidth)).Padding(space, 0), modeRows, rows).BindVisible(some)
+	edge, free := fluidui.Px(space), fluidui.Length{}
+	return fluidui.FlexColumn(
+		bar.BindVisible(fluidui.Computed(modes, func(names string) bool { return names != "" })), controls,
+	).Gap(space).Align(fluidui.AlignEnd).Absolute(edge, edge, free, free)
 }
 
 // hasElsewhere says if other rows than these have a field.

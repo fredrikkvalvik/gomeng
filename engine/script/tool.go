@@ -17,7 +17,8 @@ type Tool struct {
 	target reflect.Value // the struct that the tool is for
 	group  string        // what the IDs of controls begin with
 	panel  string        // of a workbench, or empty
-	failed bool          // the panel that the user did something in did not get to its end
+	heard  bool          // the part of a workbench that runs now was told what the user did
+	failed bool          // that part did not get to its end
 	seen   map[string]bool
 	memory memory
 
@@ -206,7 +207,9 @@ func (t *Tool) idOf(name string) string {
 
 // did returns the places of an act, if that is what the user has done now.
 func (t *Tool) did(kind api.ToolActKind, id string) ([]Vec3, bool) {
-	return t.call.Act.Places, t.call.Act.Kind == kind && t.call.Act.ID == id
+	is := t.call.Act.Kind == kind && t.call.Act.ID == id
+	t.heard = t.heard || is
+	return t.call.Act.Places, is
 }
 
 // kept returns what the user has set a control to, or start.

@@ -117,7 +117,11 @@ func (p *previewPanel) element(v *viewControls) fluidui.Element {
 		pressed("/faster", "turtle", "As fast as in the game", p.slow, true, fluidui.Secondary),
 		iconButton(v.id+"/again", "rotate-ccw", "Start over", p.restart),
 	).Align(fluidui.AlignCenter).Absolute(edge, free, free, edge).BindVisible(some)
-	return fluidui.FlexColumn(v.around(surface, p.in3D, some), buttons).Grow(1).Width(fluidui.Percent(100))
+	parts := []fluidui.Element{v.around(surface, p.in3D, some), buttons}
+	if p.inMiddle {
+		parts = append(parts, p.m.modesElement(v))
+	}
+	return fluidui.FlexColumn(parts...).Grow(1).Width(fluidui.Percent(100))
 }
 
 // isIn says if the preview is seen in the surface with these controls.

@@ -7,6 +7,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/scripting"
 )
 
 func TestWorkbenchRunsAllItsPanels(t *testing.T) {
@@ -52,4 +53,52 @@ func TestWorkbenchRunsAllItsPanels(t *testing.T) {
 	require.NoError(t, err)
 	assert.Empty(t, done.Changed)
 	assert.Equal(t, append(shown("Size 2"), api.ToolControl{Kind: api.ToolProblem, Label: "it broke", Panel: "Size"}), done.Controls)
+}
+
+// canvasOf returns the workbench with modes, and a call of it for an entry with two spots.
+func canvasOf(t *testing.T, h scripting.Host) (*api.WorkbenchType, api.ToolCall) {
+	t.Helper()
+	types, err := h.Types()
+	require.NoError(t, err)
+	bench := dataType(t, types, "canvases").Workbench
+	require.NotNil(t, bench)
+	return bench, api.ToolCall{Tool: bench.ID, Key: "one", Fields: []api.Field{{Name: "Spots", Value: valueOf(t, []api.Vec2{{X: 1}, {X: 2}})}}}
+}
+
+func TestOnlyTheModeInUseRuns(t *testing.T) {
+	h := newHost(t)
+	bench, call := canvasOf(t, h)
+	assert.Equal(t, []string{"Move", "Draw"}, bench.Modes)
+	ids := func(a api.ToolAnswer) (all []string) {
+		for _, m := range a.Marks {
+			all = append(all, m.ID)
+		}
+		for _, c := range a.Controls {
+			all = append(all, c.Panel+":"+c.ID)
+		}
+		return all
+	}
+	for _, mode := range []string{"", "Move", "Gone"} {
+		call.Mode = mode
+		look, err := h.RunTool(call)
+		require.NoError(t, err)
+		assert.Equal(t, []string{"mode:Move/0", "mode:Move/1", "Count:Count/", "Count:Count/Size"}, ids(look), mode)
+	}
+	call.Mode = "Draw"
+	look, err := h.RunTool(call)
+	require.NoError(t, err)
+	assert.Equal(t, []string{":mode:Draw/Size", ":mode:Draw/Clear", ":mode:Draw/Break", "Count:Count/", "Count:Count/Size"}, ids(look))
+
+	call.Act = api.ToolAct{Kind: api.ToolClick, ID: "mode:Draw/Break"}
+	done, err := h.RunTool(call)
+	require.NoError(t, err)
+	assert.Empty(t, done.Changed)
+	assert.Equal(t, api.ToolControl{Kind: api.ToolProblem, Label: "it broke"}, done.Controls[len(done.Controls)-1])
+
+	call.Act.ID = "mode:Draw/Clear"
+	done, err = h.RunTool(call)
+	require.NoError(t, err)
+	require.Len(t, done.Changed, 1)
+	assert.Equal(t, "Spots", done.Changed[0].Name)
+	assert.Equal(t, "0 spots", done.Controls[3].Label, "the panels run after the mode")
 }

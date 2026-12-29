@@ -261,8 +261,12 @@ func inspector(m *workbench) fluidui.Element { return rowsArea(m, inspectorID, m
 
 // rowsArea shows some rows, as the inspector does.
 func rowsArea(m *workbench, id string, rows *fluidui.Property[[]row]) fluidui.Element {
+	return withRows(m, fluidui.ScrollArea().ID(id).Grow(1).Width(fluidui.Percent(100)), id, rows)
+}
+
+// withRows puts rows in an element with an ID.
+func withRows(m *workbench, area fluidui.Element, id string, rows *fluidui.Property[[]row]) fluidui.Element {
 	rowsID := id + "/rows"
-	area := fluidui.ScrollArea().ID(id).Grow(1).Width(fluidui.Percent(100))
 	return bind(area, rows, fluidui.Target[[]row]{
 		Name: "rows", OneWay: true,
 		Apply: func(ui *fluidui.UI, area *fluidui.Widget, now []row) error {
