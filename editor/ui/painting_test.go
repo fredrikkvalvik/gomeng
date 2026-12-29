@@ -1,6 +1,7 @@
 package ui_test
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -22,6 +23,20 @@ func TestPaintingOnAProjection(t *testing.T) {
 				assert.Equal(t, painted, rows.InGame())
 				e.Click(editortest.At(100, 53)) // in its upper corner
 				assert.Equal(t, [][]int{{2, 2, 1, 1}, {1, 1, 1, 1}, {1, 1, 1, 1}}, rows.InGame())
+			})
+		})
+	})
+}
+
+// The mouse is faster than its messages: it is over a few cells of the way only.
+func TestPaintWithAFastMouse(t *testing.T) {
+	wide := strings.Replace(painted["scenes/main.toml"], "[1, 1, 1, 1],", "[1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],", 1)
+	editortest.Run(t, painted.With("scenes/main.toml", wide), func(t *testing.T, e *editortest.Editor) {
+		e.Entity("Map", func(ground *editortest.Entity) {
+			ground.Field("Rows", func(rows *editortest.Field) {
+				e.Click(editortest.Point("Tiles", 200, 60))
+				e.Drag(editortest.At(16, 16), editortest.At(16+11*32, 16))
+				assert.Equal(t, []int{2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2}, rows.InGame().([][]int)[0])
 			})
 		})
 	})
