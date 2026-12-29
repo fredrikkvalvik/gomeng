@@ -64,7 +64,7 @@ func (w *Window) Open(dir string) { w.m.switchTo(dir) }
 
 // Command does what an item of the menu bar does. It returns false if there is no such item.
 func (w *Window) Command(label string) bool {
-	for _, a := range slices.Concat(fileActions, editActions, viewActions, panelActions, entityActions, entryActions) {
+	for _, a := range w.m.allActions() {
 		if a.label == label {
 			w.m.fromMenuBar(a)
 			return true
@@ -81,7 +81,7 @@ func (w *Window) MayClose() bool { return w.m.mayLeave() }
 func (w *Window) Close() { w.projects.Close() }
 
 // Content makes everything in the window.
-func (w *Window) Content() fluidui.Element { return content(w.m) }
+func (w *Window) Content() fluidui.Element { return w.m.element() }
 
 // Run opens the editor on the game in dir. If that is empty, it is the last one
 // that was open. On macOS it does not return.
@@ -144,43 +144,15 @@ func Run(dir string) error {
 	return app.Run()
 }
 
-func content(m *model) fluidui.Element {
-	middle := fluidui.FlexColumn(
-		pathBar(m),
-		fluidui.FlexColumn(m.panel.element()).Grow(1).Width(fluidui.Percent(100)).BindVisible(m.sceneInMiddle),
-		tableInMiddle(m),
-		m.sheets.element(),
-	)
-	panes := m.panels.element(middle).Grow(1).BindVisible(m.hasProject)
-	parts := []fluidui.Element{toolbar(m), line(), startPage(m), panes, problemStrip(m), line(), statusBar(m), m.cover()}
-	all := fluidui.FlexColumn(append(parts, dialogs(m)...)...).ID("editor").Fill()
-	return whenShown(all, func(ui *fluidui.UI, _ string) {
-		m.ui.Store(ui)
-		ui.OnKey = m.keyPressed(ui)
-		ui.OnKeyUp = func(key fluidui.Key, _ fluidui.Modifiers) {
-			switch {
-			case key == fluidui.KeySpace:
-				m.panel.controls.hold(false)
-				m.sheets.controls.hold(false)
-			case key == fluidui.KeyF && m.lentFocus:
-				m.lentFocus = false
-				if ui.Focused() == sceneID {
-					_ = ui.Focus(treeID)
-				}
-			}
-		}
-	})
-}
-
 // loadSettings takes over those of the game in a directory.
 func (m *model) loadSettings(dir string) {
-	settings := session.SettingsOf(dir)
+	settings, first := session.SettingsOf(dir), m.panels.first
 	m.snapping.keep = settings.KeepSnapping
 	m.snapping.load(settings.Snapping())
-	m.panels.keep = func(l session.Layout) { settings.KeepLayout(l, firstLayout) }
-	m.panels.reset = func() session.Layout { return settings.ResetLayout(firstLayout) }
+	m.panels.keep = func(l session.Layout) { settings.KeepLayout(l, first) }
+	m.panels.reset = func() session.Layout { return settings.ResetLayout(first) }
 	m.panels.share = settings.ShareLayout
-	m.panels.set(settings.Layout(firstLayout))
+	m.panels.set(settings.Layout(first))
 }
 
 func toolbar(m *model) fluidui.Element {
@@ -201,13 +173,13 @@ func statusBar(m *model) fluidui.Element {
 	return fluidui.FlexRow(
 		fluidui.Text("").ID("status").BindText(m.status).Muted().FontSize(11).Grow(1),
 		fluidui.Button("").ID("log-button").BindText(m.logTitle).Variant(fluidui.Ghost).Height(fluidui.Px(rowHeight)).OnClick(func() { m.panels.toggleView(logView) }).BindVisible(m.hasProject),
-		panelButtons(m),
+		panelButtons(m.workbench),
 	).Padding(0, space, 0, 2*space).Align(fluidui.AlignCenter).NoShrink()
 }
 
 // problemStrip has a fixed height, so that a long compiler error scrolls
 // instead of pushing everything else away.
-func problemStrip(m *model) fluidui.Element {
+func problemStrip(m *workbench) fluidui.Element {
 	return fluidui.FlexColumn(
 		line(),
 		fluidui.FlexRow(
@@ -228,7 +200,7 @@ func line() fluidui.Element {
 
 // inspector is a column that is made again when the rows change. A
 // fluidui.List would do that by itself, but there Tab cannot leave a row.
-func inspector(m *model) fluidui.Element {
+func inspector(m *workbench) fluidui.Element {
 	const rowsID = "rows"
 	area := fluidui.ScrollArea().ID(inspectorID).Grow(1).Width(fluidui.Percent(100))
 	return bind(area, m.rows, fluidui.Target[[]row]{
@@ -250,12 +222,13 @@ func inspector(m *model) fluidui.Element {
 	})
 }
 
-func rowElement(m *model, r row) fluidui.Element {
+func rowElement(m *workbench, r row) fluidui.Element {
+	if element := m.drawn[r.kind]; element != nil {
+		return element(r)
+	}
 	switch r.kind {
 	case headerRow:
 		return headerElement(m, r)
-	case paletteRow:
-		return paletteElement(m, r)
 	case refsRow:
 		m.mu.Lock()
 		l := m.refs[r.key]
@@ -263,8 +236,6 @@ func rowElement(m *model, r row) fluidui.Element {
 		return l.element()
 	case noteRow:
 		return lineOf(r, fluidui.Text(r.label).Muted().Truncate().Grow(1))
-	case templateRow:
-		return templateElement(m, r)
 	case toolRow:
 		return toolElement(m, r)
 	case toolMenuRow:
@@ -284,10 +255,6 @@ func rowElement(m *model, r row) fluidui.Element {
 			wideButton(r.key, r.label, func() { m.follow(r.to) }),
 			fluidui.Text(r.label).Truncate().Grow(1),
 			fluidui.NewIcon(lucide.ArrowRight, fluidui.IconOptions{}).Size(14, 14))
-	case addRow:
-		menu := fluidui.NewDropdownMenu(r.label, fluidui.DropdownMenuProps{Variant: fluidui.Outline, OnAction: m.addComponent}).
-			ID("add-component").BindOptions(m.choices)
-		return fluidui.FlexRow(menu).Justify(fluidui.JustifyCenter).Padding(2 * space).NoShrink()
 	}
 	f := m.field(r.key)
 	parts := []fluidui.Element{rowLabel(r)}
@@ -340,6 +307,13 @@ func rowElement(m *model, r row) fluidui.Element {
 	return lineOf(r, parts...)
 }
 
+// addComponentElement is the menu for a new component.
+func addComponentElement(m *model, r row) fluidui.Element {
+	menu := fluidui.NewDropdownMenu(r.label, fluidui.DropdownMenuProps{Variant: fluidui.Outline, OnAction: m.addComponent}).
+		ID("add-component").BindOptions(m.choices)
+	return fluidui.FlexRow(menu).Justify(fluidui.JustifyCenter).Padding(2 * space).NoShrink()
+}
+
 // rowLabel is the name in front of the controls of a row.
 func rowLabel(r row) fluidui.Element {
 	width := float64(labelWidth)
@@ -370,7 +344,7 @@ func curveElement(r row, f *field) fluidui.Element {
 }
 
 // fileControls are what a field with the path of a file has after its text.
-func fileControls(m *model, r row, f *field) []fluidui.Element {
+func fileControls(m *workbench, r row, f *field) []fluidui.Element {
 	return []fluidui.Element{
 		missingMark(m, r, f),
 		iconButton(r.key+"/file", "folder-open", "Choose a file", func() { m.picker.ask(f, r.file) }).AccessibleName("Choose a file for " + r.label),
@@ -378,7 +352,7 @@ func fileControls(m *model, r row, f *field) []fluidui.Element {
 }
 
 // missingMark shows when there is no file that a field names.
-func missingMark(m *model, r row, f *field) fluidui.Element {
+func missingMark(m *workbench, r row, f *field) fluidui.Element {
 	missing := fluidui.Computed2(f.chosen, m.files, m.isMissing)
 	switch r.file {
 	case api.FileScene:
@@ -435,29 +409,35 @@ func wideButton(id, name string, onClick func()) fluidui.Element {
 		WithFlex(fluidui.FlexStyle{Position: fluidui.Absolute, Left: edge, Right: edge, Top: edge, Bottom: edge}).OnClick(onClick)
 }
 
-// headerElement folds what is below it.
-func headerElement(m *model, r row) fluidui.Element {
+// headerElement folds what is below it. more goes to the right of its name.
+func headerElement(m *workbench, r row, more ...fluidui.Element) fluidui.Element {
 	icon := lucide.ChevronDown
 	if r.folded {
 		icon = lucide.ChevronRight
 	}
 	button := wideButton(r.key, r.label, func() { m.clickHeader(r) }).
 		WithTabStop(func() bool { return false }) // Tab goes from value to value
-	parts := []fluidui.Element{
+	parts := append([]fluidui.Element{
 		button,
 		fluidui.NewIcon(icon, fluidui.IconOptions{}).Size(14, 14),
 		fluidui.Text(r.label).Weight(600).Truncate().Grow(1),
-	}
+	}, more...)
+	return fluidui.FlexRow(parts...).Gap(space).Padding(0, space).Align(fluidui.AlignCenter).Height(fluidui.Px(rowHeight)).NoShrink().
+		Background(paint(fluidui.ColorSecondary))
+}
+
+// componentHeader is headerElement for a component, or for an entry of a table.
+func componentHeader(m *model, r row) fluidui.Element {
+	var more []fluidui.Element
 	if r.script != "" {
-		parts = append(parts, iconButton(r.key+"/code", "square-pen", "Open the code of "+r.script, func() { m.openScript(r.script) }).
+		more = append(more, iconButton(r.key+"/code", "square-pen", "Open the code of "+r.script, func() { m.openScript(r.script) }).
 			WithTabStop(func() bool { return false }))
 	}
 	if r.component != scene.TransformIndex && !r.readOnly { // every entity has a transform
-		parts = append(parts, iconButton(r.key+"/remove", "x", "Remove "+r.label, func() { m.removeComponent(r) }).
+		more = append(more, iconButton(r.key+"/remove", "x", "Remove "+r.label, func() { m.removeComponent(r) }).
 			WithTabStop(func() bool { return false }))
 	}
-	return fluidui.FlexRow(parts...).Gap(space).Padding(0, space).Align(fluidui.AlignCenter).Height(fluidui.Px(rowHeight)).NoShrink().
-		Background(paint(fluidui.ColorSecondary))
+	return headerElement(m.workbench, r, more...)
 }
 
 func inputID(r row, i int) string { return fmt.Sprintf("%s/%d", r.key, i) }
@@ -466,8 +446,8 @@ func inputID(r row, i int) string { return fmt.Sprintf("%s/%d", r.key, i) }
 var axes = []string{"X", "Y", "Z"}
 
 // textField edits input i of a field. An edit counts when the user presses
-// Enter or leaves the field; model.keyPressed handles the other keys.
-func textField(m *model, r row, f *field, i int) fluidui.Element {
+// Enter or leaves the field; workbench.keyPressed handles the other keys.
+func textField(m *workbench, r row, f *field, i int) fluidui.Element {
 	in, name := f.inputs[i], r.label
 	if r.kind.numbers() > 0 {
 		name += " " + axes[i]
@@ -516,24 +496,18 @@ func selectAll(ui *fluidui.UI, id string) {
 	}
 }
 
-// openView returns the preview if the user is in it, and else the view in the middle. It is
-// nil while another table is there.
-func (m *model) openView() *viewControls {
-	ui, preview := m.ui.Load(), m.shownEntry.controls
-	switch {
-	case ui != nil && ui.Focused() == preview.id:
+// openView returns the preview if the user is in it, and else the view in the middle, which
+// can be nil.
+func (m *workbench) openView() *viewControls {
+	if ui, preview := m.ui.Load(), m.shownEntry.controls; ui != nil && ui.Focused() == preview.id {
 		return preview
-	case m.sceneInMiddle.Get():
-		return m.panel.controls
-	case m.sheet.Get().key != "":
-		return m.sheets.controls
 	}
-	return nil
+	return m.surface.view()
 }
 
 // inView makes an action for the view that is on screen.
-func inView(do func(*viewControls)) func(*model) {
-	return func(m *model) {
+func (m *workbench) inView(do func(*viewControls)) func() {
+	return func() {
 		if v := m.openView(); v != nil {
 			do(v)
 			v.of.repaint()
@@ -542,10 +516,11 @@ func inView(do func(*viewControls)) func(*model) {
 }
 
 // viewAt returns the view that Space is for: the one that has the focus, or the one under
-// the pointer while the focus is in the list of entities. It can be nil.
-func (m *model) viewAt(ui *fluidui.UI) *viewControls {
-	for _, v := range []*viewControls{m.panel.controls, m.sheets.controls, m.shownEntry.controls} {
-		if at := ui.Focused(); at == v.id || ui.Hovered() == v.id && (at == "" || at == treeID) {
+// the pointer while the focus is in the list of the surface. It can be nil.
+func (m *workbench) viewAt(ui *fluidui.UI) *viewControls {
+	at := ui.Focused()
+	for _, v := range []*viewControls{m.surface.view(), m.shownEntry.controls} {
+		if v != nil && (at == v.id || ui.Hovered() == v.id && (at == "" || at == m.surface.list)) {
 			return v
 		}
 	}
@@ -554,7 +529,7 @@ func (m *model) viewAt(ui *fluidui.UI) *viewControls {
 
 // keyPressed returns the handler for shortcuts, and for the keys that mean
 // something of their own in a text field. It returns true for a key that needs nothing more.
-func (m *model) keyPressed(ui *fluidui.UI) func(fluidui.Key, fluidui.Modifiers) bool {
+func (m *workbench) keyPressed(ui *fluidui.UI) func(fluidui.Key, fluidui.Modifiers) bool {
 	return func(key fluidui.Key, modifiers fluidui.Modifiers) bool {
 		m.tabbed = key == fluidui.KeyTab
 		if m.asking() {
@@ -566,34 +541,15 @@ func (m *model) keyPressed(ui *fluidui.UI) func(fluidui.Key, fluidui.Modifiers) 
 		if m.shortcutPressed(key, modifiers) {
 			return true
 		}
-		if key == fluidui.KeyF && ui.Focused() == treeID && m.panel.controls.key(key, modifiers) {
-			// The letter comes as text too, and the list would go to a name with it. So
-			// the scene has the focus until the key is up.
-			m.lentFocus = ui.Focus(sceneID) == nil
+		if m.keyDown != nil && m.keyDown(ui, key, modifiers) {
 			return true
-		}
-		if at := ui.Focused(); key == fluidui.KeyEscape && m.inside.Get() && m.search.Get() == "" && (at == treeID || at == searchID) {
-			if _, dragging := ui.DragState(); !dragging {
-				m.showProject()
-				return true
-			}
 		}
 		if v := m.viewAt(ui); key == fluidui.KeySpace && v != nil {
 			v.hold(true)
+			m.holding = v
 			return true
 		}
 		if key == fluidui.KeyBackspace || key == fluidui.KeyDelete {
-			switch ui.Focused() {
-			case treeID, sceneID:
-				if ui.Focused() != sceneID || !m.panel.deleteMark() {
-					m.remove()
-				}
-				return true
-			}
-			if g := m.grid(); g != nil && ui.Focused() == g.rowsID() {
-				m.removeEntry()
-				return true
-			}
 			if g := m.focusedList(); g != nil {
 				g.act("delete")
 				return true

@@ -17,19 +17,20 @@ const (
 // model.lookAt.
 type dataTable struct {
 	*entryGrid
+	m      *model
 	name   *fluidui.Property[string]
 	opened fluidui.Ref[session.Table] // without a name if there is none
 }
 
 func newDataTable(m *model, id string, name *fluidui.Property[string]) *dataTable {
-	d := &dataTable{name: name, opened: fluidui.Computed2(m.tables, name, tableIn), entryGrid: &entryGrid{
-		m: m, id: id, entry: fluidui.NewProperty(""), keyTitle: "Key", keyWidth: 90,
+	d := &dataTable{m: m, name: name, opened: fluidui.Computed2(m.tables, name, tableIn), entryGrid: &entryGrid{
+		m: m.workbench, id: id, whole: true, entry: fluidui.NewProperty(""), keyTitle: "Key", keyWidth: 90,
 		change: func(key, field string, v api.Value) error {
 			return m.editData(data.SetField{Table: name.Get(), Key: key, Field: field, Value: v})
 		},
 		rename: func(key, to string) error { return m.renameEntry(name.Get(), key, to) },
 		choose: func(key string) { m.lookAt(name.Get(), key) },
-		menu:   m.entryMenu, act: m.act,
+		menu:   m.entryOptions, act: m.act,
 		widths: map[string][]fluidui.DataGridColumnLayout{},
 	}}
 	if name.Get() != "" && name.Get() == m.table.Get() {
@@ -82,7 +83,7 @@ func (m *model) grid() *dataTable {
 	case name == m.middle.Get():
 		return m.data
 	default:
-		return m.panels.tables[name]
+		return m.panelTables[name]
 	}
 }
 

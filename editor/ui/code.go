@@ -27,12 +27,12 @@ func newCodeOpener() *codeOpener {
 	}
 }
 
-func (m *model) openScript(name string) {
-	m.openCode(func() (session.CodeLine, error) { return m.session().ScriptCode(name) })
+func (m *workbench) openScript(name string) {
+	m.openCode(func() (session.CodeLine, error) { return m.shared.session().ScriptCode(name) })
 }
 
 // openNamed opens the code that a text names, and says if there is some.
-func (m *model) openNamed(text string) bool {
+func (m *workbench) openNamed(text string) bool {
 	at, ok := session.CodeIn(text)
 	if ok {
 		m.openCode(func() (session.CodeLine, error) { return at, nil })
@@ -41,7 +41,7 @@ func (m *model) openNamed(text string) bool {
 }
 
 // openCode opens what find returns, or asks how to do that first.
-func (m *model) openCode(find func() (session.CodeLine, error)) {
+func (m *workbench) openCode(find func() (session.CodeLine, error)) {
 	command := m.code.command()
 	if command == "" {
 		m.askForEditor(find)
@@ -51,7 +51,7 @@ func (m *model) openCode(find func() (session.CodeLine, error)) {
 }
 
 // runEditor does not wait for the editor. failed gets what is wrong, or nil at first.
-func (m *model) runEditor(command string, find func() (session.CodeLine, error), failed func(error)) {
+func (m *shared) runEditor(command string, find func() (session.CodeLine, error), failed func(error)) {
 	failed(nil)
 	s := m.session()
 	go func() {
@@ -68,7 +68,7 @@ func (m *model) runEditor(command string, find func() (session.CodeLine, error),
 func (m *model) showSettings() { m.askForEditor(nil) }
 
 // askForEditor opens the dialog. After that, it opens what find returns, unless it is nil.
-func (m *model) askForEditor(find func() (session.CodeLine, error)) {
+func (m *shared) askForEditor(find func() (session.CodeLine, error)) {
 	c := m.code
 	c.text.Set(c.command())
 	c.problem.Set("")
@@ -129,7 +129,7 @@ func megabytes(bytes int64) string { return fmt.Sprintf("%.1f MB", float64(bytes
 
 // clickHeader folds what is below a header. A double click on the header of a script opens
 // that, and leaves it folded or not as it was.
-func (m *model) clickHeader(r row) {
+func (m *workbench) clickHeader(r row) {
 	double := m.clicks.isDouble(r.key)
 	m.toggle(r.label)
 	if double && r.script != "" {

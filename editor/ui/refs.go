@@ -30,7 +30,7 @@ type refList struct {
 	table *fluidui.Property[session.Table] // what the grid shows
 }
 
-func newRefList(m *model, id string, owner session.Place, field string) *refList {
+func newRefList(m *workbench, id string, owner session.Place, field string) *refList {
 	l := &refList{owner: owner, field: field, table: fluidui.NewProperty(session.Table{})}
 	l.entryGrid = &entryGrid{
 		m: m, id: id, entry: fluidui.NewProperty(placeKey(0)), keyTitle: "#", keyWidth: 40,
@@ -206,7 +206,7 @@ func (l *refList) do(choice string) {
 
 // follow goes to a place that something refers to, or that refers to something. The
 // button above it goes back.
-func (m *model) follow(to session.Place) {
+func (m *workbench) follow(to session.Place) {
 	if to.Table != "" && entryIndex(m.tableNamed(to.Table), to.Key) < 0 {
 		return // nothing is chosen, or it is gone
 	}
@@ -214,7 +214,7 @@ func (m *model) follow(to session.Place) {
 }
 
 // addReferred makes a new entry for a field that refers to one, and goes there.
-func (m *model) addReferred(owner session.Place, field, table string) {
+func (m *workbench) addReferred(owner session.Place, field, table string) {
 	key, err := m.session().AddPart(owner.Table, owner.Key, field)
 	m.report(err)
 	if err == nil {
@@ -232,7 +232,7 @@ type usesFound struct {
 
 // findUses finds out what refers to what, for the selected entry. It reads files, so
 // it is only for when that entry or the data has changed. Call it with mu held.
-func (m *model) findUses() {
+func (m *workbench) findUses() {
 	at := session.Place{Table: m.table.Get(), Key: m.entry.Get()}
 	m.found = usesFound{at: at}
 	if at.Table == "" || at.Key == "" {
@@ -254,7 +254,7 @@ func (f usesFound) ofEntry() (uses []session.Use) {
 }
 
 // showUses adds what refers to the entry.
-func (m *model) showUses(f *form, place string) {
+func (m *workbench) showUses(f *form, place string) {
 	f.header(row{label: "Used by", key: place + "/used", component: scene.TransformIndex})
 	if f.folded {
 		return

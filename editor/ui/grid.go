@@ -21,9 +21,10 @@ const keyColumn = "key"
 // entryGrid shows entries as rows that can be edited: those of the open table, or
 // what one of them has a list of. It is for the UI thread only.
 type entryGrid struct {
-	m     *model
+	m     *workbench
 	id    string                    // of the DataGrid
 	entry *fluidui.Property[string] // the key of the selected one
+	whole bool                      // it shows a whole table, so the actions in the menu bar are for its entries
 
 	keyTitle string
 	keyWidth float64

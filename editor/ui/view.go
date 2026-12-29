@@ -39,7 +39,7 @@ type viewed interface {
 // viewControls has the gestures, keys and buttons that are the same for everything that is
 // viewed. It is for the UI thread only.
 type viewControls struct {
-	m        *model
+	m        *workbench
 	id       string // of the surface
 	of       viewed
 	gestures *fluidui.PanZoom
@@ -49,7 +49,7 @@ type viewControls struct {
 	dragged  *api.Vec2                 // where the pointer is while it drags the view, or nil
 }
 
-func newViewControls(m *model, id string, of viewed) *viewControls {
+func newViewControls(m *workbench, id string, of viewed) *viewControls {
 	return &viewControls{m: m, id: id, of: of, percent: fluidui.NewProperty("")}
 }
 

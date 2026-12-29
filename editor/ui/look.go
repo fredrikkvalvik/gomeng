@@ -54,11 +54,10 @@ type looking struct {
 	gripped
 
 	controls *viewControls
-	here     func() *sceneView                 // the view of what is open
-	free     func() bool                       // the user has an eye of their own now
-	measure  func(measured func(scene.Extent)) // asks the game how far everything goes
-	click    func(at api.Vec2)                 // on the game's screen, while the eye is free
-	turning  *turning                          // nil unless a button is down for the eye
+	here     func() *sceneView // the view of what is open
+	free     func() bool       // the user has an eye of their own now
+	click    func(at api.Vec2) // on the game's screen, while the eye is free
+	turning  *turning          // nil unless a button is down for the eye
 }
 
 // turning is what the user does with the button down, while it can be a drag that turns the
@@ -225,46 +224,6 @@ func (p *looking) goBack() {
 		here.moved = nil
 	} else {
 		here.look = nil
-	}
-}
-
-// showAll looks at everything in the scene that is not hidden, when the game has said
-// where that is.
-func (p *looking) showAll() {
-	here, ui := p.here(), p.m.ui.Load()
-	if !p.m.running.Get() || ui == nil {
-		return
-	}
-	p.measure(func(extent scene.Extent) {
-		ui.Post(func() {
-			switch {
-			case p.eyeNow() == nil:
-				here.show(extent.Screen)
-			case extent.World != nil:
-				here.see(extent.World.Min.Add(extent.World.Max).Mul(0.5), extent.World.Max.Sub(extent.World.Min).Length()/2)
-			}
-			p.stale = true
-		})
-	})
-}
-
-// showSelected looks at the selected entity, or at everything if there is none.
-func (p *looking) showSelected() {
-	p.mu.Lock()
-	var at *protocol.Placement
-	if p.newest != nil {
-		at = p.newest.Selected
-	}
-	p.mu.Unlock()
-	switch {
-	case at == nil || at.Entity != p.m.selected.Get():
-		p.showAll()
-	case p.eyeNow() == nil:
-		if places := seenOf(at); len(places) > 0 {
-			p.here().show(boundsOf(places))
-		}
-	case at.Outline != nil:
-		p.here().see(at.Outline.Middle, at.Outline.Size)
 	}
 }
 

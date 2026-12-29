@@ -24,7 +24,7 @@ const (
 // curveEditor shows a curve, and lets the user change it. It does not know what the curve
 // is for: change takes a new one. It is for the UI thread, except for show.
 type curveEditor struct {
-	m        *model
+	m        *workbench
 	id, name string
 	change   func(api.Curve) error // it shows what is wrong
 	readOnly bool
@@ -47,7 +47,7 @@ type curveDrag struct {
 	moved bool
 }
 
-func newCurveEditor(m *model, id, name string, change func(api.Curve) error) *curveEditor {
+func newCurveEditor(m *workbench, id, name string, change func(api.Curve) error) *curveEditor {
 	return &curveEditor{m: m, id: id, name: name, change: change, curve: fluidui.NewProperty(api.Curve(nil)), at: fluidui.NewProperty(-1)}
 }
 

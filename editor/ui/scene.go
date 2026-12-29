@@ -25,6 +25,7 @@ const (
 type scenePanel struct {
 	looking
 
+	m        *model
 	askedFor protocol.Show
 	views    map[string]*sceneView // what the user looks at, by the file of the scene
 	asked    *controls             // who was asked for pictures of that size
@@ -54,15 +55,54 @@ type press struct {
 }
 
 func newScenePanel(m *model) *scenePanel {
-	p := &scenePanel{views: map[string]*sceneView{}}
+	p := &scenePanel{m: m, views: map[string]*sceneView{}}
 	p.looking = looking{
-		gripped: gripped{pictures: pictures{m: m}, gizmos: m.gizmos},
+		gripped: gripped{pictures: pictures{m: m.workbench}, gizmos: m.gizmos},
 		here:    p.view, free: func() bool { return m.ownView3D.Get() }, click: p.clicked,
-		measure: func(measured func(scene.Extent)) { m.session().Measure(measured) },
 	}
 	p.tool, p.surface = p.toolNow, p.surfaceOf
-	p.controls = newViewControls(m, sceneID, p)
+	p.controls = newViewControls(m.workbench, sceneID, p)
 	return p
+}
+
+// showAll looks at everything in the scene that is not hidden, when the game has said
+// where that is.
+func (p *scenePanel) showAll() {
+	here, ui := p.here(), p.m.ui.Load()
+	if !p.m.running.Get() || ui == nil {
+		return
+	}
+	p.m.session().Measure(func(extent scene.Extent) {
+		ui.Post(func() {
+			switch {
+			case p.eyeNow() == nil:
+				here.show(extent.Screen)
+			case extent.World != nil:
+				here.see(extent.World.Min.Add(extent.World.Max).Mul(0.5), extent.World.Max.Sub(extent.World.Min).Length()/2)
+			}
+			p.stale = true
+		})
+	})
+}
+
+// showSelected looks at the selected entity, or at everything if there is none.
+func (p *scenePanel) showSelected() {
+	p.mu.Lock()
+	var at *protocol.Placement
+	if p.newest != nil {
+		at = p.newest.Selected
+	}
+	p.mu.Unlock()
+	switch {
+	case at == nil || at.Entity != p.m.selected.Get():
+		p.showAll()
+	case p.eyeNow() == nil:
+		if places := seenOf(at); len(places) > 0 {
+			p.here().show(boundsOf(places))
+		}
+	case at.Outline != nil:
+		p.here().see(at.Outline.Middle, at.Outline.Size)
+	}
 }
 
 // view returns the view of the open scene.

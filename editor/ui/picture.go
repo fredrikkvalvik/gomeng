@@ -105,7 +105,7 @@ type sheetPicture struct {
 	scale float64      // from the pixels of the file; 0 without a picture
 }
 
-func (s *sheetPicture) loadImage(m *model, name string) error {
+func (s *sheetPicture) loadImage(m *workbench, name string) error {
 	if name == "" {
 		return errors.New("the sheet has no image yet: write its path next to Image, such as assets/hero.png")
 	}

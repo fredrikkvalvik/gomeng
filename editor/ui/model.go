@@ -107,6 +107,8 @@ type model struct {
 	data   *dataTable // the one in the middle
 	sheets *sheetEditor
 
+	panelTables map[string]*dataTable // those that a panel shows, by their name; for the UI thread only
+
 	// The mu of the workbench guards these.
 	next     func()                // what to do when unsaved edits are saved or given up
 	state    *protocol.EntityState // what the rows show while no table is open
@@ -135,6 +137,7 @@ func newModel() *model {
 		search:       fluidui.NewProperty(""),
 		ownEye:       fluidui.NewProperty(true),
 		onlyProblems: fluidui.NewProperty(false),
+		panelTables:  map[string]*dataTable{},
 	}
 	m.thumbnails = newThumbnails(func() {
 		if ui := m.ui.Load(); ui != nil {
@@ -142,8 +145,7 @@ func newModel() *model {
 		}
 	}, func(file string) { m.session().DrawThumbnail(file, thumbnailSide) })
 	m.snapping = newSnapping()
-	m.picker = newFilePicker(m)
-	m.browser = newFileBrowser(m, "files", m.openCard)
+	m.browser = newFileBrowser(m.workbench, "files", m.openCard)
 	m.finder = newFinder(m)
 	m.browser.drags = true
 	m.panel = newScenePanel(m)
@@ -151,35 +153,30 @@ func newModel() *model {
 	m.list = newProjectList(m)
 	m.trail = newTrail()
 	m.data = newDataTable(m, gridID, m.middle)
-	m.panels = newPanels(m)
 	m.tableInMiddle = fluidui.Computed(m.data.opened, func(t session.Table) bool { return t.Name != "" })
 	m.sceneInMiddle = fluidui.Computed(m.data.opened, func(t session.Table) bool { return t.Name == "" })
 	m.inside = fluidui.Computed2(fluidui.Computed2(m.sceneInMiddle, m.outside, func(scene, outside bool) bool { return scene && !outside }), m.hasScene, func(in, open bool) bool { return in && open })
 	m.inside.Watch(func(bool) { m.clearSearch() }) // it was about the other list
 	m.sheet = fluidui.Computed2(m.data.opened, m.data.entry, sheetIn)
 	m.sheets = newSheetEditor(m)
-	m.shownEntry = newPreviewPanel(m)
-	m.preview.Watch(func(session.Place) {
-		// The session may be waiting for this, so ask it later.
-		if ui := m.ui.Load(); ui != nil {
-			ui.Post(m.shownEntry.rest)
-		}
-	})
 	m.selected.Watch(func(id string) {
 		m.session().Select(id)
 		if id != "" {
 			m.closeTable()
 		}
 	})
-	m.table.Watch(func(string) { m.showOther() })
-	m.entry.Watch(func(string) { m.followEntry(); m.showOther() })
+	m.entry.Watch(func(string) { m.followEntry() })
 	m.has3D = fluidui.Computed(m.entities, in3D)
 	both := func(a, b bool) bool { return a && b }
 	m.ownView3D = fluidui.Computed2(fluidui.Computed2(m.has3D, m.ownEye, both), m.playing, func(own, playing bool) bool { return own && !playing })
 	m.shownLog = fluidui.Computed2(m.logged, m.onlyProblems, filterLog)
 	m.choices = fluidui.Computed(m.scripts, componentChoices)
+	m.register()
 	return m
 }
+
+// session is where the actions of the main window go: also those that only it has.
+func (m *model) session() controls { return m.shared.session() }
 
 func (m *model) run() { m.session().Run() }
 
@@ -189,52 +186,25 @@ func (m *model) play() { m.session().SetPlaying(true) }
 
 func (m *model) pause() { m.session().SetPlaying(false) }
 
-// toggle folds or unfolds what is under the headers with a label.
-func (m *model) toggle(label string) {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	m.folded[label] = !m.folded[label]
-	m.rows.Set(m.showRows())
-}
-
-// refresh shows what is selected now.
-func (m *model) refresh() {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	m.rows.Set(m.showRows())
-}
-
-// showOther is refresh for another entry.
-func (m *model) showOther() {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	m.findUses()
-	m.rows.Set(m.showRows())
-}
-
 // show takes over a new view of the session.
 func (m *model) show(v session.View) {
 	m.shared.show(v)
 	m.title.Set(titleOf(v))
-	m.tables.Set(v.Tables)
+	m.showState(v)
+	m.workbench.show(v)
+}
+
+// showState takes over the state of the selected entity.
+func (m *model) showState(v session.View) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	m.state, m.name, m.readOnly, m.link, m.types = v.Selected, "", false, v.Link, v.Types
+	m.state, m.name, m.readOnly, m.link = v.Selected, "", false, v.Link
 	for _, e := range v.Entities {
 		if v.Selected != nil && e.ID == v.Selected.ID {
 			m.name, m.readOnly = e.Name, e.Running
 		}
 	}
 	m.hasEntity.Set(v.Selected != nil && !m.readOnly)
-	var first *session.Table
-	if len(v.Tables) > 0 {
-		first = &v.Tables[0]
-	}
-	if first != m.tablesOf {
-		m.tablesOf = first
-		m.findUses()
-	}
-	m.rows.Set(m.showRows())
 }
 
 func titleOf(v session.View) string {
@@ -248,24 +218,15 @@ func titleOf(v session.View) string {
 	return session.SceneTitle(v.SceneFile) + " – " + title
 }
 
-// showRows updates the fields of what is selected, an entry while a table is open
-// and otherwise an entity, and returns its rows. Call it with mu held.
-func (m *model) showRows() []row {
-	// Right after a change, m.opened can still be the table before.
-	if t := m.tableNamed(m.table.Get()); t.Name != "" {
-		return m.showEntry(t)
-	}
-	return m.showEntity()
-}
-
-// showEntity does so for the selected entity. Call it with mu held.
+// showEntity updates the fields of the selected entity, and returns its rows. Call it with
+// mu held.
 func (m *model) showEntity() []row {
 	m.keepBrush()
 	state := m.state
 	if state == nil {
 		return nil
 	}
-	form := &form{m: m, readOnly: m.readOnly, linked: m.link != nil}
+	form := &form{m: m.workbench, readOnly: m.readOnly, linked: m.link != nil}
 	show := func(key string, of scene.OwnField, kind rowKind, v api.Value, known api.FieldShape, edit func(api.Value) scene.Edit) {
 		name, typ := of.Field, ""
 		if of.Component != scene.TransformIndex {
@@ -344,7 +305,7 @@ func (m *model) showEntity() []row {
 		if c.Type == "Sprite" {
 			known = m.spriteShapes(c.Fields)
 		}
-		on := toolTarget{at: session.ToolPlace{Place: session.Place{Entity: state.ID}, Component: i}, place: fmt.Sprintf("%s/%d", state.ID, i), known: known, fields: c.Fields, set: func(field string, v api.Value) error {
+		on := toolTarget{at: session.ToolPlace{Place: session.Place{Entity: state.ID}, Component: i}, in3D: in3D, place: fmt.Sprintf("%s/%d", state.ID, i), known: known, fields: c.Fields, set: func(field string, v api.Value) error {
 			return m.edit(scene.SetField{Entity: state.ID, Component: i, Field: field, Value: v})
 		}, now: func() []api.Field {
 			if m.state == nil || m.state.ID != state.ID || i >= len(m.state.Components) {
@@ -373,12 +334,6 @@ func (m *model) scriptFields(name string) []api.FieldShape {
 		return m.types.Scripts[at].Fields
 	}
 	return nil
-}
-
-func (m *model) field(key string) *field {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	return m.fields[key]
 }
 
 // removeComponent takes the component under a header off the selected entity.

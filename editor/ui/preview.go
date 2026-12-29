@@ -45,7 +45,7 @@ type previewPanel struct {
 	asked    *controls // who was asked
 }
 
-func newPreviewPanel(m *model) *previewPanel {
+func newPreviewPanel(m *workbench) *previewPanel {
 	p := &previewPanel{
 		in3D: fluidui.NewProperty(false), playing: fluidui.NewProperty(true), slow: fluidui.NewProperty(false),
 		views: map[string]*sceneView{}, reached: map[string]scene.Rect{}, handles: map[string][]api.PreviewHandle{},
@@ -294,7 +294,7 @@ func (p *previewPanel) ask(size fluidui.Rect) {
 	}
 	if current != p.asked || !reflect.DeepEqual(show, p.askedFor) {
 		p.askedFor, p.asked = show, current
-		(*current).ShowPreview(show)
+		p.m.session().ShowPreview(show)
 	}
 }
 
@@ -308,7 +308,7 @@ func (p *previewPanel) rest() {
 func (p *previewPanel) restart() {
 	p.askedFor.Round++
 	p.stale = true
-	(*p.m.current.Load()).ShowPreview(p.askedFor)
+	p.m.session().ShowPreview(p.askedFor)
 }
 
 // takePreview gets a picture from the session, on any goroutine.
@@ -487,10 +487,10 @@ func (p *previewPanel) showSelected() { p.showAll() }
 
 // tryOut shows in the preview, or in the scene, what a change would do. It counts only until
 // the drag that it is for ends: then make the change, and call endTry.
-func (m *model) tryOut(change func()) {
+func (m *workbench) tryOut(change func()) {
 	m.trying = true
 	change()
 	m.trying = false
 }
 
-func (m *model) endTry() { m.shownEntry.try, m.shownEntry.stale = nil, true }
+func (m *workbench) endTry() { m.shownEntry.try, m.shownEntry.stale = nil, true }

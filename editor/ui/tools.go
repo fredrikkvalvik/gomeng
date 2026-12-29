@@ -53,6 +53,7 @@ type toolAsked struct {
 // toolTarget is a value that tools can be used on.
 type toolTarget struct {
 	at     session.ToolPlace
+	in3D   bool             // it is in the 3D world; for an entry, its preview says so
 	place  string           // what the keys of its rows begin with
 	known  []api.FieldShape // of the entry or the script
 	fields []api.Field      // the same; what is missing starts with fresh
@@ -103,8 +104,8 @@ func (f *form) addControls(tool api.ToolType, of toolTarget) {
 	call := api.ToolCall{Tool: tool.ID, Fields: of.fields, Kept: box.kept[name], Selected: box.selected}
 	if of.at.Table != "" {
 		call.Handles, call.In3D = box.handles, box.preview3D
-	} else if f.m.state != nil {
-		call.In3D = transform3DOf(f.m.state) >= 0
+	} else {
+		call.In3D = of.in3D
 	}
 	if of.at.Field != "" {
 		call.Fields = of.value(of.at.Field).Fields
@@ -194,7 +195,7 @@ func (b *toolbox) add(use toolUse) {
 }
 
 // nextTool sends the next use to the game, if that has answered the one before.
-func (m *model) nextTool() {
+func (m *workbench) nextTool() {
 	m.mu.Lock()
 	box := &m.tools
 	if box.waiting || len(box.queue) == 0 || box.open == "" {
@@ -236,7 +237,7 @@ func (m *model) nextTool() {
 }
 
 // actTool lets the open tool act. With try, it only shows what that would do.
-func (m *model) actTool(act api.ToolAct, try bool) {
+func (m *workbench) actTool(act api.ToolAct, try bool) {
 	m.mu.Lock()
 	if box := &m.tools; try && box.held == nil {
 		ask := box.asked
@@ -252,7 +253,7 @@ func (m *model) actTool(act api.ToolAct, try bool) {
 }
 
 // showTry shows in the running game what a drag does to the value, or ends that.
-func (m *model) showTry(ask toolAsked, use toolUse, answer api.ToolAnswer) {
+func (m *workbench) showTry(ask toolAsked, use toolUse, answer api.ToolAnswer) {
 	ui := m.ui.Load()
 	if ui == nil {
 		return
@@ -272,7 +273,7 @@ func (m *model) showTry(ask toolAsked, use toolUse, answer api.ToolAnswer) {
 
 // tryFields shows other values for the fields of what a tool is used on. What was tried
 // before, and is not among them, goes back.
-func (m *model) tryFields(ask toolAsked, changed []api.Field) {
+func (m *workbench) tryFields(ask toolAsked, changed []api.Field) {
 	if field := ask.at.Field; field != "" {
 		now := ask.call.Fields
 		for _, f := range changed {
@@ -280,15 +281,20 @@ func (m *model) tryFields(ask toolAsked, changed []api.Field) {
 		}
 		changed = []api.Field{{Name: field, Value: api.Value{Kind: api.KindStruct, Fields: now}}}
 	}
-	if ask.at.Table != "" {
-		m.shownEntry.try, m.shownEntry.stale = nil, true
-		m.tryOut(func() {
-			for _, f := range changed { // the preview can show one of them
-				_ = m.setEntryField(ask.at.Place, f.Name, f.Value)
-			}
-		})
+	if ask.at.Table == "" {
+		m.try(ask, changed)
 		return
 	}
+	m.shownEntry.try, m.shownEntry.stale = nil, true
+	m.tryOut(func() {
+		for _, f := range changed { // the preview can show one of them
+			_ = m.setEntryField(ask.at.Place, f.Name, f.Value)
+		}
+	})
+}
+
+// tryOnEntity is tryFields for a script of an entity in the running game.
+func (m *model) tryOnEntity(ask toolAsked, changed []api.Field) {
 	var all scene.Together
 	set := func(f api.Field) {
 		all.Edits = append(all.Edits, scene.SetField{Entity: ask.at.Entity, Component: ask.at.Component, Field: f.Name, Value: f.Value})
@@ -312,7 +318,7 @@ func (m *model) tryFields(ask toolAsked, changed []api.Field) {
 }
 
 // putBackTool ends a drag without an edit.
-func (m *model) putBackTool() {
+func (m *workbench) putBackTool() {
 	m.mu.Lock()
 	ask := m.tools.held
 	m.mu.Unlock()
@@ -330,7 +336,7 @@ func (m *model) putBackTool() {
 }
 
 // openTool shows the controls of a tool, or hides them.
-func (m *model) openTool(name string) {
+func (m *workbench) openTool(name string) {
 	m.mu.Lock()
 	if m.tools.open == name {
 		name = ""
@@ -342,7 +348,7 @@ func (m *model) openTool(name string) {
 }
 
 // keepControl remembers what the user has set a control of a tool to.
-func (m *model) keepControl(name, id string, v api.Value) {
+func (m *workbench) keepControl(name, id string, v api.Value) {
 	m.mu.Lock()
 	if m.tools.kept == nil {
 		m.tools.kept = map[string][]api.Field{}
@@ -353,7 +359,7 @@ func (m *model) keepControl(name, id string, v api.Value) {
 }
 
 // clickTool clicks a button of the open tool.
-func (m *model) clickTool(button string) {
+func (m *workbench) clickTool(button string) {
 	m.actTool(api.ToolAct{Kind: api.ToolClick, ID: button}, false)
 }
 
@@ -420,7 +426,7 @@ func changedAt(v api.Value, path []string, to api.Value) api.Value {
 	return v
 }
 
-func toolElement(m *model, r row) fluidui.Element {
+func toolElement(m *workbench, r row) fluidui.Element {
 	look := fluidui.Outline
 	if r.open {
 		look = fluidui.Secondary
@@ -432,13 +438,13 @@ func toolElement(m *model, r row) fluidui.Element {
 	return lineOf(r, rowLabel(row{label: r.of}), button)
 }
 
-func toolMenu(m *model, r row) fluidui.Element {
+func toolMenu(m *workbench, r row) fluidui.Element {
 	return lineOf(r, fluidui.NewDropdownMenu(r.label, fluidui.DropdownMenuProps{
 		Variant: fluidui.Outline, Options: r.options, OnAction: func(picked string) { m.clickTool(r.tool + "/" + picked) },
 	}).ID(r.key).Height(fluidui.Px(rowHeight)).Grow(1))
 }
 
-func toolButton(m *model, r row) fluidui.Element {
+func toolButton(m *workbench, r row) fluidui.Element {
 	return lineOf(r, fluidui.Button(r.label).ID(r.key).Variant(fluidui.Outline).Height(fluidui.Px(rowHeight)).Grow(1).OnClick(func() { m.clickTool(r.tool) }))
 }
 
@@ -453,7 +459,7 @@ func problemElement(r row) fluidui.Element {
 }
 
 // sliderElement is a number between two others, with a knob for it.
-func sliderElement(m *model, r row, f *field) fluidui.Element {
+func sliderElement(m *workbench, r row, f *field) fluidui.Element {
 	step := math.Pow(10, math.Floor(math.Log10(math.Max(r.high-r.low, 1e-6)))-2)
 	in := f.inputs[0]
 	slider := fluidui.NewSlider(fluidui.SliderProps{
@@ -480,7 +486,7 @@ func (o toolTarget) ofField(name string) toolTarget {
 }
 
 // toolsOfData returns the tools for the entries of a table. Call it with mu held.
-func (m *model) toolsOfData(table string) []api.ToolType {
+func (m *workbench) toolsOfData(table string) []api.ToolType {
 	if at := slices.IndexFunc(m.types.Data, func(t api.DataType) bool { return t.Name == table }); at >= 0 {
 		return m.types.Data[at].Tools
 	}
@@ -488,7 +494,7 @@ func (m *model) toolsOfData(table string) []api.ToolType {
 }
 
 // toolsOfScript returns the tools for a script. Call it with mu held.
-func (m *model) toolsOfScript(name string) []api.ToolType {
+func (m *workbench) toolsOfScript(name string) []api.ToolType {
 	if at := slices.IndexFunc(m.types.Scripts, func(t api.ScriptType) bool { return t.Name == name }); at >= 0 {
 		return m.types.Scripts[at].Tools
 	}

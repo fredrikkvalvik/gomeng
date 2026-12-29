@@ -66,7 +66,7 @@ type toolView struct {
 
 // toolOf returns what the open tool shows for a place, apart from where that is. It is false
 // if the tool is for something else.
-func (m *model) toolOf(at session.Place) (v toolView, ok bool) {
+func (m *workbench) toolOf(at session.Place) (v toolView, ok bool) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	box := &m.tools
@@ -158,7 +158,7 @@ func (p *gripped) chooseMark() {
 	p.m.selectMark(chosen)
 }
 
-func (m *model) selectMark(id string) {
+func (m *workbench) selectMark(id string) {
 	m.mu.Lock()
 	was := m.tools.selected
 	m.tools.selected = id
@@ -421,7 +421,7 @@ func (p *gripped) paintedMarks() {
 }
 
 // tellHandles lets the tool know where the handles of the preview are.
-func (m *model) tellHandles(about protocol.PreviewPicture) {
+func (m *workbench) tellHandles(about protocol.PreviewPicture) {
 	m.mu.Lock()
 	box := &m.tools
 	in3D := about.First.World != nil

@@ -157,7 +157,7 @@ func transformFields(t scene.Transform) []api.Field {
 
 // field is the value behind one row.
 type field struct {
-	model      *model
+	model      *workbench
 	name       string
 	kind       rowKind
 	change     func(api.Value) error             // gives it a value, or shows why that is not possible
@@ -187,7 +187,7 @@ type input struct {
 	before  string                    // the text as of the last commit
 }
 
-func newField(m *model, id, name string, kind rowKind, optional bool, change func(api.Value) error) *field {
+func newField(m *workbench, id, name string, kind rowKind, optional bool, change func(api.Value) error) *field {
 	f := &field{
 		model: m, name: name, kind: kind, optional: optional, change: change,
 		on: fluidui.NewProperty(false), chosen: fluidui.NewProperty(""), missing: fluidui.NewProperty(false), own: fluidui.NewProperty(false),

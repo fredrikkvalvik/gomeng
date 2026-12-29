@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -9,14 +10,40 @@ import (
 
 	"github.com/fredrikkvalvik/gomeng/editor/session"
 	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/data"
+	"github.com/fredrikkvalvik/gomeng/protocol"
 )
 
-// workbench is a window of the editor. What is in here, every window has one of.
+// work is what every workbench does to a session. An edit counts only for what it owns.
+type work interface {
+	ShowPreview(show protocol.ShowPreview)
+	UseTool(at session.ToolPlace, call api.ToolCall, try bool, answered func(answer api.ToolAnswer, problem string))
+	EditData(at session.Place, edits ...data.Edit) error
+	AddPart(table, owner, field string) (key string, err error)
+	Undo() (at session.Place, ok bool)
+	Redo() (at session.Place, ok bool)
+	Uses() ([]session.Use, error)
+	UsesInCode(key string) ([]session.CodeLine, error)
+}
+
+// workbench is a window of the editor, for working on one thing: a surface in the middle,
+// panels around it, and actions in the menu bar. What it is for registers those with
+// setSurface, addPanel and addActions, so nothing in here knows what that is. The rest is what
+// every window has: an inspector, a preview, tools, and the text field that the user is in.
 type workbench struct {
 	*shared
 
 	ui    atomic.Pointer[fluidui.UI] // nil until the window shows
 	title *fluidui.Property[string]
+
+	surface surface
+	panels  *panels
+	menus   []menu
+	dialogs []fluidui.Ref[bool] // which of them are open
+	// What a window can have more of, or nil.
+	keyDown func(ui *fluidui.UI, key fluidui.Key, modifiers fluidui.Modifiers) bool // true if the key was for it
+	keyUp   func(ui *fluidui.UI, key fluidui.Key)
+	grids   func() []*entryGrid // besides those in the inspector
 
 	mistake    *fluidui.Property[string] // what is wrong with what the user typed
 	problem    fluidui.Ref[string]       // that, and the trouble of the game
@@ -33,6 +60,7 @@ type workbench struct {
 	density     float64         // how many pixels of the display there are for each point, for the UI thread only
 	passKeys    bool            // shortcuts are for the text field now
 	clicks      clicks
+	holding     *viewControls // the view that Space is held for, or nil
 
 	tables *fluidui.Property[[]session.Table]
 	// What the inspector shows: an entry of a table, unless table is empty.
@@ -45,8 +73,13 @@ type workbench struct {
 	rows     *fluidui.Property[[]row]
 
 	shownEntry *previewPanel
-	panels     *panels
 	picker     *filePicker
+
+	visit  func(at session.Place)                   // goes where something is
+	rename func(table, key, to string) error        // nil if entries keep their key here
+	others func() []row                             // what the inspector shows while no table is open; called with mu held
+	drawn  map[rowKind]func(row) fluidui.Element    // the rows that only this window has
+	try    func(ask toolAsked, changed []api.Field) // shows what a tool would do to something that is no entry
 
 	mu       sync.Mutex // guards the fields below
 	types    api.Types
@@ -58,8 +91,21 @@ type workbench struct {
 	tablesOf *session.Table // the first one of the newest view, to see if there are others
 }
 
+// surface is the large area in the middle of a workbench.
+type surface struct {
+	element func() fluidui.Element
+	view    func() *viewControls // for looking around in what is there now, or nil if that cannot be
+	list    string               // the ID of a list that belongs to it: with the focus there, Space is for what is below the pointer
+}
+
+// menu has actions of a workbench, under a name that the menu bar knows.
+type menu struct {
+	name    string
+	actions []action
+}
+
 func newWorkbench(of *shared) *workbench {
-	w := &workbench{
+	m := &workbench{
 		shared:  of,
 		density: 1,
 		title:   fluidui.NewProperty("Gomeng"),
@@ -68,42 +114,181 @@ func newWorkbench(of *shared) *workbench {
 		table:   fluidui.NewProperty(""),
 		entry:   fluidui.NewProperty(""),
 		rows:    fluidui.NewProperty([]row(nil)),
+		grids:   func() []*entryGrid { return nil },
+		others:  func() []row { return nil },
 		folded:  map[string]bool{},
 		fields:  map[string]*field{},
 		refs:    map[string]*refList{},
 	}
-	w.opened = fluidui.Computed2(w.tables, w.table, tableIn)
-	w.hasTable = fluidui.Computed(w.opened, func(t session.Table) bool { return t.Name != "" })
-	w.hasEntry = fluidui.Computed2(w.opened, w.entry, canEditEntry)
-	w.preview = fluidui.Computed2(w.opened, w.entry, previewed)
-	w.problem = fluidui.Computed2(w.mistake, w.trouble, func(mistake, trouble string) string {
+	m.opened = fluidui.Computed2(m.tables, m.table, tableIn)
+	m.hasTable = fluidui.Computed(m.opened, func(t session.Table) bool { return t.Name != "" })
+	m.hasEntry = fluidui.Computed2(m.opened, m.entry, canEditEntry)
+	m.preview = fluidui.Computed2(m.opened, m.entry, previewed)
+	m.problem = fluidui.Computed2(m.mistake, m.trouble, func(mistake, trouble string) string {
 		return strings.TrimSpace(mistake + "\n" + trouble)
 	})
-	w.hasProblem = fluidui.Computed(w.problem, func(p string) bool { return p != "" })
-	return w
+	m.hasProblem = fluidui.Computed(m.problem, func(p string) bool { return p != "" })
+	m.panels = newPanels(m)
+	m.picker = newFilePicker(m)
+	m.dialogs = append(m.dialogs, m.picker.open)
+	m.shownEntry = newPreviewPanel(m)
+	m.preview.Watch(func(session.Place) {
+		// The session may be waiting for this, so ask it later.
+		if ui := m.ui.Load(); ui != nil {
+			ui.Post(m.shownEntry.rest)
+		}
+	})
+	m.table.Watch(func(string) { m.showOther() })
+	m.entry.Watch(func(string) { m.showOther() })
+	return m
+}
+
+// setSurface says what is in the middle.
+func (m *workbench) setSurface(s surface) { m.surface = s }
+
+// addPanel lets a panel show something. Without a home, it starts in the next place: the
+// first one left, then right, at the bottom, and left again. What starts in the same place as
+// another waits in the menu.
+func (m *workbench) addPanel(v panelView) { m.panels.add(v) }
+
+// addActions puts actions in a menu of the menu bar. Their shortcuts work while this window
+// has the focus.
+func (m *workbench) addActions(name string, actions ...action) {
+	m.menus = append(m.menus, menu{name: name, actions: actions})
+}
+
+// session is where the window's actions go.
+func (m *workbench) session() work { return m.shared.session() }
+
+// element is the whole window. Things go above and below the panes, and dialogs on top.
+func (m *workbench) element(above, below, dialogs []fluidui.Element) fluidui.Element {
+	parts := slices.Concat(above, []fluidui.Element{
+		m.panels.element(m.surface.element()).Grow(1).BindVisible(m.hasProject), problemStrip(m),
+	}, below, []fluidui.Element{m.cover(), filePickerDialog(m)}, dialogs)
+	return whenShown(fluidui.FlexColumn(parts...).ID("editor").Fill(), func(ui *fluidui.UI, _ string) {
+		m.ui.Store(ui)
+		ui.OnKey = m.keyPressed(ui)
+		ui.OnKeyUp = func(key fluidui.Key, _ fluidui.Modifiers) {
+			if key == fluidui.KeySpace && m.holding != nil {
+				m.holding.hold(false)
+				m.holding = nil
+			}
+			if m.keyUp != nil {
+				m.keyUp(ui, key)
+			}
+		}
+	})
+}
+
+// toggle folds or unfolds what is under the headers with a label.
+func (m *workbench) toggle(label string) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.folded[label] = !m.folded[label]
+	m.rows.Set(m.showRows())
+}
+
+// refresh shows what is selected now.
+func (m *workbench) refresh() {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.rows.Set(m.showRows())
+}
+
+// showOther is refresh for another entry.
+func (m *workbench) showOther() {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.findUses()
+	m.rows.Set(m.showRows())
+}
+
+// show takes over a new view of the session.
+func (m *workbench) show(v session.View) {
+	m.tables.Set(v.Tables)
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.types = v.Types
+	var first *session.Table
+	if len(v.Tables) > 0 {
+		first = &v.Tables[0]
+	}
+	if first != m.tablesOf {
+		m.tablesOf = first
+		m.findUses()
+	}
+	m.rows.Set(m.showRows())
+}
+
+// showRows updates the fields of what is selected, an entry while a table is open, and
+// returns its rows. Call it with mu held.
+func (m *workbench) showRows() []row {
+	// Right after a change, m.opened can still be the table before.
+	if t := m.tableNamed(m.table.Get()); t.Name != "" {
+		return m.showEntry(t)
+	}
+	return m.others()
+}
+
+func (m *workbench) field(key string) *field {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return m.fields[key]
 }
 
 // enterField notes that input i of a field got the focus.
-func (w *workbench) enterField(f *field, i int) {
-	w.active, w.activeInput = f, i
-	w.inField.Store(true)
+func (m *workbench) enterField(f *field, i int) {
+	m.active, m.activeInput = f, i
+	m.inField.Store(true)
 	f.begin(i)
 }
 
 // leaveField is called when the active text field lost the focus.
-func (w *workbench) leaveField() {
-	if w.active != nil {
-		w.active.end(w.activeInput)
-		w.active = nil
-		w.inField.Store(false)
+func (m *workbench) leaveField() {
+	if m.active != nil {
+		m.active.end(m.activeInput)
+		m.active = nil
+		m.inField.Store(false)
 	}
 }
 
+// finishTyping makes the edit that the user is typing. It returns false if the text does
+// not fit, and the window says why.
+func (m *workbench) finishTyping() bool {
+	if m.active != nil && !m.active.commitText(m.activeInput) {
+		return false
+	}
+	if m.typingInCell() {
+		m.ui.Load().Blur()
+	}
+	return !m.typingInCell()
+}
+
+// typingInCell says if a cell of a table is being edited.
+func (m *workbench) typingInCell() bool {
+	if slices.ContainsFunc(m.grids(), (*entryGrid).typing) {
+		return true
+	}
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	for _, l := range m.refs {
+		if l.typing() {
+			return true
+		}
+	}
+	return false
+}
+
+// asking says if a dialog waits for an answer.
+func (m *workbench) asking() bool {
+	return slices.ContainsFunc(m.dialogs, func(open fluidui.Ref[bool]) bool { return open.Get() })
+}
+
 // report shows an error, or clears the last one.
-func (w *workbench) report(err error) {
+func (m *workbench) report(err error) {
 	if err != nil {
-		w.mistake.Set(err.Error())
+		m.mistake.Set(err.Error())
 		return
 	}
-	w.mistake.Set("")
+	m.mistake.Set("")
 }

@@ -15,11 +15,10 @@ import (
 // finder is the list that goes to anything: the user types a part of a name, and picks one
 // of the best matches.
 type finder struct {
-	m        *model
-	commands []action
-	open     *fluidui.Property[bool]
-	all      []found // everything there was when it opened
-	query    string  // what the list shows the matches of
+	m     *model
+	open  *fluidui.Property[bool]
+	all   []found // everything there was when it opened
+	query string  // what the list shows the matches of
 }
 
 // found is something the finder can go to.
@@ -37,10 +36,7 @@ const (
 )
 
 func newFinder(m *model) *finder {
-	return &finder{
-		m: m, open: fluidui.NewProperty(false),
-		commands: slices.Concat(fileActions, editActions, viewActions, panelActions, entityActions, entryActions),
-	}
+	return &finder{m: m, open: fluidui.NewProperty(false)}
 }
 
 // start opens the list, with what the user had open last at the top.
@@ -104,7 +100,7 @@ func (f *finder) everything() []found {
 			m.panels.reveal(filesView)
 		}})
 	}
-	for _, a := range f.commands {
+	for _, a := range m.allActions() {
 		if a.id != "go-to" {
 			all = append(all, found{id: "command:" + a.id, name: strings.TrimSuffix(a.label, "…"), detail: "command", do: func() { m.perform(a) }})
 		}

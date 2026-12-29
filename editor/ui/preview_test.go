@@ -11,7 +11,7 @@ import (
 // The text is only painted, so nothing else can ask for it.
 func TestWhyThereIsNoPreview(t *testing.T) {
 	m := newModel()
-	p := newPreviewPanel(m)
+	p := newPreviewPanel(m.workbench)
 	assert.Equal(t, "The game is not running.", p.message())
 	m.running.Set(true)
 	assert.Equal(t, "Loading the preview…", p.message())

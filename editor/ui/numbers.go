@@ -90,7 +90,7 @@ func (f *field) letDrag(w *fluidui.Widget, i int) {
 
 // cover lies over everything while a number is held. Otherwise a surface below the pointer, such
 // as the scene, would take the drag and its release, and the cursor would change on the way.
-func (m *model) cover() fluidui.Element {
+func (m *workbench) cover() fluidui.Element {
 	edge := fluidui.Px(0)
 	all := fluidui.FlexRow().ID("cover").Absolute(edge, edge, edge, edge)
 	m.covering = all.Widget
@@ -98,7 +98,7 @@ func (m *model) cover() fluidui.Element {
 }
 
 // holdNumber begins a drag, or ends it with nil.
-func (m *model) holdNumber(d *numberDrag) {
+func (m *workbench) holdNumber(d *numberDrag) {
 	m.dragged = d
 	m.covering.OnPointer, m.covering.CursorOverride = nil, nil // then it is not there for the mouse
 	if d != nil {
@@ -115,7 +115,7 @@ func (f *field) pointed(ui *fluidui.UI, w *fluidui.Widget, i int) {
 }
 
 // dragNumber shows the number for where the pointer is now.
-func (m *model) dragNumber(x float64) {
+func (m *workbench) dragNumber(x float64) {
 	d := m.dragged
 	if d == nil {
 		return
@@ -140,7 +140,7 @@ func (m *model) dragNumber(x float64) {
 }
 
 // letGoOfNumber makes one edit of a drag. A press without one is a click in the text.
-func (m *model) letGoOfNumber() {
+func (m *workbench) letGoOfNumber() {
 	d := m.dragged
 	if d == nil {
 		return
@@ -162,7 +162,7 @@ func (m *model) letGoOfNumber() {
 }
 
 // putBackNumber ends a drag without an edit. It returns false if there is none.
-func (m *model) putBackNumber() bool {
+func (m *workbench) putBackNumber() bool {
 	d := m.dragged
 	if d == nil {
 		return false

@@ -13,7 +13,7 @@ import (
 // pictures shows the newest picture from the game in a surface. Everything but
 // what mu guards belongs to the UI thread.
 type pictures struct {
-	m *model
+	m *workbench
 
 	mu     sync.Mutex // guards the two fields below
 	newest *protocol.Picture
@@ -92,7 +92,7 @@ func (p *pictures) paintNewest(r *fluidui.Renderer, surface, at fluidui.Rect) {
 // sizeOnScreen returns how large a surface is, without its place, or nothing if it has no
 // size yet. Surfaces work out where things are in Update as well as in Paint: the pointer can
 // come first.
-func (m *model) sizeOnScreen(id string) (fluidui.Rect, bool) {
+func (m *workbench) sizeOnScreen(id string) (fluidui.Rect, bool) {
 	ui := m.ui.Load()
 	if ui == nil {
 		return fluidui.Rect{}, false

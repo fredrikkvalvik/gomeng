@@ -104,7 +104,7 @@ func withOthers(files []session.File, tables []session.Table, templates []string
 // fileBrowser shows the files of the game as cards, with a search and a way through the
 // folders. It is for the UI thread, except for its properties.
 type fileBrowser struct {
-	m       *model
+	m       *workbench
 	id      string
 	pick    func(file session.File)
 	drags   bool                      // cards can be dragged; then Space no longer opens one, but Enter does
@@ -115,7 +115,7 @@ type fileBrowser struct {
 	shown   fluidui.Ref[[]fileCard]
 }
 
-func newFileBrowser(m *model, id string, pick func(session.File)) *fileBrowser {
+func newFileBrowser(m *workbench, id string, pick func(session.File)) *fileBrowser {
 	b := &fileBrowser{
 		m: m, id: id, pick: pick,
 		kind: fluidui.NewProperty(anyKind), folder: fluidui.NewProperty(session.AssetDir),
@@ -377,7 +377,7 @@ func (m *model) openCard(file session.File) {
 }
 
 // listen plays a sound, or stops it if it plays.
-func (m *model) listen(file session.File) {
+func (m *workbench) listen(file session.File) {
 	m.report(m.playSound(filepath.Join(m.dir.Get(), filepath.FromSlash(file.Path))))
 }
 
@@ -389,7 +389,7 @@ type filePicker struct {
 	field   *field // what gets the file; for the UI thread
 }
 
-func newFilePicker(m *model) *filePicker {
+func newFilePicker(m *workbench) *filePicker {
 	p := &filePicker{open: fluidui.NewProperty(false), title: fluidui.NewProperty("")}
 	p.browser = newFileBrowser(m, "pick-file", func(file session.File) {
 		if file.Kind == templateKind {
@@ -424,7 +424,7 @@ func (p *filePicker) choose(path string) {
 	p.field = nil
 }
 
-func filePickerDialog(m *model) fluidui.Element {
+func filePickerDialog(m *workbench) fluidui.Element {
 	const id = "file-picker"
 	p := m.picker
 	return fluidui.Dialog(
@@ -437,7 +437,7 @@ func filePickerDialog(m *model) fluidui.Element {
 }
 
 // isMissing says if a path leads to no file of the game. known are those in its assets.
-func (m *model) isMissing(file string, known []session.File) bool {
+func (m *workbench) isMissing(file string, known []session.File) bool {
 	if file == noChoice || file == api.PixelFont || slices.ContainsFunc(known, func(f session.File) bool { return f.Path == file }) {
 		return false
 	}

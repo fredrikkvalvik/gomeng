@@ -178,7 +178,7 @@ func (m *model) gizmos(at *protocol.Placement) (all []gizmo) {
 
 // entryGizmos returns those of an entry of data. Its fields and those of its blocks can
 // have one, as far as the form can change them.
-func (m *model) entryGizmos(t session.Table, key string) (all []gizmo) {
+func (m *workbench) entryGizmos(t session.Table, key string) (all []gizmo) {
 	at := entryIndex(t, key)
 	if at < 0 {
 		return nil

@@ -15,7 +15,7 @@ import (
 
 // form collects the rows of the inspector. Use it with the model's mu held.
 type form struct {
-	m        *model
+	m        *workbench
 	readOnly bool
 	linked   bool // it is about something from a template, which decides which parts there are
 	rows     []row
@@ -82,7 +82,7 @@ func (f *form) header(r row) {
 
 // showEntry updates the fields of the selected entry and returns its rows. Call it
 // with mu held.
-func (m *model) showEntry(t session.Table) []row {
+func (m *workbench) showEntry(t session.Table) []row {
 	key := m.entry.Get()
 	at := entryIndex(t, key)
 	if at < 0 {
@@ -92,7 +92,7 @@ func (m *model) showEntry(t session.Table) []row {
 	owner := session.Place{Table: t.Name, Key: key}
 	place := placeOfEntry(owner)
 	f.add(rowSpec{key: place, name: "Key", kind: stringRow, value: api.Value{Kind: api.KindString, String: key}, change: func(v api.Value) error {
-		return m.renameEntry(t.Name, key, v.String)
+		return m.rename(t.Name, key, v.String)
 	}})
 	f.header(row{label: t.Name, key: place + "/header", component: scene.TransformIndex})
 	on := toolTarget{at: session.ToolPlace{Place: owner}, place: place, known: t.Fields, fields: t.Entries[at].Fields, fresh: t.Fresh, set: func(field string, v api.Value) error {
@@ -132,7 +132,7 @@ func (m *model) showEntry(t session.Table) []row {
 // placeOfEntry is what the keys of an entry's rows begin with.
 func placeOfEntry(at session.Place) string { return "data/" + at.Table + "/" + at.Key }
 
-func (m *model) setEntryField(at session.Place, field string, v api.Value) error {
+func (m *workbench) setEntryField(at session.Place, field string, v api.Value) error {
 	return m.editData(data.SetField{Table: at.Table, Key: at.Key, Field: field, Value: v})
 }
 
@@ -194,7 +194,7 @@ func chosenValue(choice string, start api.Value) api.Value {
 
 // optionsFor returns the menu for a text of a shape that is a choice, a key or a scene. It
 // has the texts that are there already too, also if they do not fit.
-func (m *model) optionsFor(shape api.Shape, present ...api.Value) (options []fluidui.SelectOption) {
+func (m *workbench) optionsFor(shape api.Shape, present ...api.Value) (options []fluidui.SelectOption) {
 	if kindOfShape(shape) != choiceRow {
 		return nil
 	}
@@ -222,7 +222,7 @@ func (m *model) optionsFor(shape api.Shape, present ...api.Value) (options []flu
 	return options
 }
 
-func (m *model) tableNamed(name string) session.Table { return tableIn(m.tables.Get(), name) }
+func (m *workbench) tableNamed(name string) session.Table { return tableIn(m.tables.Get(), name) }
 
 // tableIn returns the table with a name, without a name if there is none.
 func tableIn(tables []session.Table, name string) session.Table {
@@ -233,11 +233,11 @@ func tableIn(tables []session.Table, name string) session.Table {
 }
 
 // editData makes an edit to the data, or says why it could not be made.
-func (m *model) editData(edit data.Edit) error { return m.editDataAt(session.Place{}, edit) }
+func (m *workbench) editData(edit data.Edit) error { return m.editDataAt(session.Place{}, edit) }
 
 // editDataAt is editData for an edit that the user makes somewhere else than where it
 // counts. Undo goes there.
-func (m *model) editDataAt(at session.Place, edit data.Edit) error {
+func (m *workbench) editDataAt(at session.Place, edit data.Edit) error {
 	if m.trying {
 		m.shownEntry.try, m.shownEntry.stale = edit, true
 		return nil

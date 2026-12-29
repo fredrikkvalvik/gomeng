@@ -230,7 +230,7 @@ func (p *palette) sheet(r row) api.Sheet {
 func (p *palette) arrange(size fluidui.Rect, r row) {
 	p.scale = 0
 	sheet := p.sheet(r)
-	if sheet.Image == "" || p.loadImage(p.m, string(sheet.Image)) != nil {
+	if sheet.Image == "" || p.loadImage(p.m.workbench, string(sheet.Image)) != nil {
 		return // the game says what is wrong too, with more words
 	}
 	p.scale = scaleFor(float64(p.size.X), float64(p.size.Y), size.W, size.H, p.m.density)

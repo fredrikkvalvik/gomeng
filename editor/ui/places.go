@@ -46,8 +46,8 @@ func (m *model) here() session.Place {
 	return session.Place{Scene: m.sceneFile.Get(), Entity: m.selected.Get()}
 }
 
-// visit goes to a place, and remembers where the user was.
-func (m *model) visit(to session.Place) {
+// goAndRemember goes to a place, and remembers where the user was.
+func (m *model) goAndRemember(to session.Place) {
 	from := m.here()
 	if m.goTo(to) {
 		m.cameFrom(from)

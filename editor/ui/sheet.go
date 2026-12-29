@@ -70,6 +70,7 @@ func placeKey(i int) string { return strconv.Itoa(i + 1) }
 type sheetEditor struct {
 	*entryGrid
 	sheetPicture
+	m *model
 
 	stale  bool
 	time   float64 // of the last update, in seconds
@@ -89,13 +90,13 @@ type sheetEditor struct {
 type frameDrag struct{ from, to int }
 
 func newSheetEditor(m *model) *sheetEditor {
-	s := &sheetEditor{entryGrid: &entryGrid{
-		m: m, id: animationsID, entry: fluidui.NewProperty(placeKey(0)), keyTitle: "#", keyWidth: 40,
+	s := &sheetEditor{m: m, entryGrid: &entryGrid{
+		m: m.workbench, id: animationsID, entry: fluidui.NewProperty(placeKey(0)), keyTitle: "#", keyWidth: 40,
 		widths: map[string][]fluidui.DataGridColumnLayout{},
 	}}
 	s.change = func(key, field string, v api.Value) error { return s.set(key, api.Field{Name: field, Value: v}) }
 	s.menu, s.act = s.animationMenu, s.do
-	s.views, s.controls = map[string]*flatView{}, newViewControls(m, sheetID, s)
+	s.views, s.controls = map[string]*flatView{}, newViewControls(m.workbench, sheetID, s)
 	m.dir.Watch(func(string) { s.views = map[string]*flatView{} })
 	m.data.entry.Watch(func(string) { s.entry.Set(placeKey(0)) })
 	return s
@@ -241,7 +242,7 @@ func (s *sheetEditor) arrange(size fluidui.Rect) error {
 	if open.key == "" {
 		return nil
 	}
-	if err := s.loadImage(s.m, string(open.sheet.Image)); err != nil {
+	if err := s.loadImage(s.m.workbench, string(open.sheet.Image)); err != nil {
 		return err
 	}
 	here := s.here()

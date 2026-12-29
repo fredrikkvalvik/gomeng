@@ -107,7 +107,7 @@ func placeOfBlock(field string, at int, block api.Value) string {
 }
 
 // setBlockField changes a field of a block, if that is still of the same kind.
-func (m *model) setBlockField(of blockField, at int, kind, field string, v api.Value) error {
+func (m *workbench) setBlockField(of blockField, at int, kind, field string, v api.Value) error {
 	return m.editBlocks(of, func(blocks []api.Value) []api.Value {
 		if at < len(blocks) && value.KindOf(blocks[at]) == kind {
 			blocks[at].Fields = withField(blocks[at].Fields, field, v)
@@ -135,7 +135,7 @@ func withField(fields []api.Field, name string, v api.Value) []api.Field {
 
 // editBlocks changes the blocks in a field, in one step. change gets a copy of the list
 // as it is now, and can change it in place.
-func (m *model) editBlocks(of blockField, change func([]api.Value) []api.Value) error {
+func (m *workbench) editBlocks(of blockField, change func([]api.Value) []api.Value) error {
 	t := m.tableNamed(of.owner.Table)
 	at := entryIndex(t, of.owner.Key)
 	if at < 0 {
@@ -154,7 +154,7 @@ func (m *model) editBlocks(of blockField, change func([]api.Value) []api.Value) 
 }
 
 // addBlock puts a new block after the others, or in the place of the only one.
-func (m *model) addBlock(of blockField, kind string) {
+func (m *workbench) addBlock(of blockField, kind string) {
 	block := api.Value{Kind: api.KindStruct, Fields: []api.Field{{Name: api.BlockKindField, Value: api.Value{Kind: api.KindString, String: kind}}}}
 	_ = m.editBlocks(of, func(blocks []api.Value) []api.Value { // it shows the error
 		if !of.list {
@@ -164,7 +164,7 @@ func (m *model) addBlock(of blockField, kind string) {
 	})
 }
 
-func (m *model) moveBlock(r row, by int) {
+func (m *workbench) moveBlock(r row, by int) {
 	_ = m.editBlocks(r.blocks, func(blocks []api.Value) []api.Value {
 		if to := r.at + by; r.at < len(blocks) && to >= 0 && to < len(blocks) {
 			blocks[r.at], blocks[to] = blocks[to], blocks[r.at]
@@ -173,7 +173,7 @@ func (m *model) moveBlock(r row, by int) {
 	})
 }
 
-func (m *model) duplicateBlock(r row) {
+func (m *workbench) duplicateBlock(r row) {
 	_ = m.editBlocks(r.blocks, func(blocks []api.Value) []api.Value {
 		if r.at < len(blocks) {
 			blocks = slices.Insert(blocks, r.at, blocks[r.at])
@@ -182,7 +182,7 @@ func (m *model) duplicateBlock(r row) {
 	})
 }
 
-func (m *model) removeBlock(r row) {
+func (m *workbench) removeBlock(r row) {
 	_ = m.editBlocks(r.blocks, func(blocks []api.Value) []api.Value {
 		if r.at < len(blocks) {
 			blocks = slices.Delete(blocks, r.at, r.at+1)
@@ -192,7 +192,7 @@ func (m *model) removeBlock(r row) {
 }
 
 // blocksElement names the field, and has the menu for a new block.
-func blocksElement(m *model, r row) fluidui.Element {
+func blocksElement(m *workbench, r row) fluidui.Element {
 	parts := []fluidui.Element{fluidui.Text(r.label).Muted().Truncate().Grow(1)}
 	if !r.readOnly && len(r.options) > 0 {
 		title := "Add"
@@ -207,7 +207,7 @@ func blocksElement(m *model, r row) fluidui.Element {
 }
 
 // blockElement is the first row of a block.
-func blockElement(m *model, r row) fluidui.Element {
+func blockElement(m *workbench, r row) fluidui.Element {
 	parts := []fluidui.Element{fluidui.Text(r.label).Weight(600).Truncate().Grow(1)}
 	button := func(id, icon, name string, enabled bool, do func()) {
 		b := iconButton(r.key+"/"+id, icon, name, do).AccessibleName(name + " " + r.label)
