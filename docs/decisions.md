@@ -134,8 +134,10 @@ Choices made after [the brief](brief.md). Where they differ, this file wins.
 | A tag on a field asks for a gizmo, and the field keeps its plain type. | Nothing changes for the script, and other engines do the same. A game cannot draw gizmos of its own yet. |
 | A gizmo is always measured from its own entity. A setting that is around another place goes on an entity there, with what moves as its children. | Owner's idea, after trying tags that count from where an entity started, from its parent or from another field. An entity can also be named, moved and shared. If a child entity ever handles a case badly, the option is called `anchor`, with the words of the `Anchor` component. |
 | All gizmos show at once, without modes for moving, turning and scaling. | In the examples, 5 of 490 entities are turned or scaled, so modes would mostly be in the way. |
-| Values of data have their gizmos in the preview, around its entity. The game gets a new value when the drag ends. | The preview is where the entry is edited. Every change of data starts it over, which would make a drag flicker. |
-| The preview is close up, and zooms out for gizmos only while the user works on them. | At the size where a long range fits, the thing itself is tiny. |
+| Values of data have their gizmos in the preview, around its entity. The preview shows a change during a drag, and the game gets it when the drag ends. | The preview is where the entry is edited. One drag is one step to undo. |
+| The preview begins close up. It makes room for a gizmo when the user goes into its field, and never moves again once the user has moved the view. | At the size where a long range fits, the thing itself is tiny. A view that moves by itself is in the way. |
+| A preview is a small scene, made by one function that gets a `Preview`: a `Context` that can also have handles, updates and a new start. | Owner's idea. One looks around in it with the same controls and the same code as in any scene, in 2D and 3D. |
+| A handle of a preview is not saved. | It is for trying things out, such as where a target is, and says nothing about the entry. |
 | Corners keep proportions and sides change one direction. No key changes what a drag does. | FluidUI does not say which keys are held while the mouse is down. |
 | `Panel`, `Button` and `Area` change their `Size`, and have no handles for scale. | Scaling would also stretch borders and text. |
 | `Filter` is set for the game, and a sheet can have its own. | One scene can mix pixel art with painted pictures, and the art is what decides. |

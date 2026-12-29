@@ -2398,24 +2398,27 @@ To undo all of it, press Cmd+Z until the effect is gone, save, delete `cardheal.
 
 ### Seeing an entry while you edit it
 
-The numbers and names of a card say little about how it looks. The editor can show a **preview**: a picture of the selected entry, above its values. Your game draws it, so you say what belongs in it. This is how `examples/defense` does that for its enemies:
+The numbers and names of a card say little about how it looks. The editor can show a **preview** of the selected entry, above its values: a small scene that has only that entry in it. Your game makes the scene, so you say what belongs in it. This is how `examples/defense` does that for its enemies:
 
 ```go
 func init() {
-	script.RegisterPreview(func(ctx script.Context, enemy script.Ref[EnemyKind]) {
-		ctx.Send(ctx.Spawn("enemy", script.Vec2{}), BeEnemy{Kind: enemy})
+	script.RegisterPreview(func(p script.Preview, enemy script.Ref[EnemyKind]) {
+		p.Send(p.Spawn("enemy", script.Vec2{}), BeEnemy{Kind: enemy})
 	})
 }
 ```
 
-`enemy` is the selected entry. The function makes an entity from a template and sends it the message that it would get in the game. The scripts on it do the rest. `ctx` belongs to an entity at the origin of an empty scene, so a position such as `script.Vec2{}` is right for a single thing. You can make several things too.
+`enemy` is the selected entry. The function makes an entity from a template and sends it the message that it would get in the game. The scripts on it do the rest. `p` can do everything that the `ctx` of a script can, for an entity at the origin of an empty scene. You can make several things, and a template with a ground or a wall gives them surroundings.
 
-- The preview starts over whenever you change the data or save a script. Click the picture to start it over yourself.
+- Look around in it as in [the scene](#working-in-the-editor): pinch or turn the wheel to zoom, and drag to move. The view stays as you left it, also when you select another entry. Cmd+0 goes back to the first view, and Shift+F shows everything.
+- The buttons at the top pause it, slow it down and start it over. It also starts over whenever you change the data or save a script, and when nothing is left to see.
+- To see it larger, click the name at the top of a panel, such as **Files** at the bottom, and choose **Preview**.
 - Its scripts run, also while the game is paused. An enemy walks on the spot, for example.
-- The picture shows as much as is needed for what is visible when the preview starts. If a thing leaves that part, you do not see it any more. When nothing is left, the preview starts over.
 - Nothing else of your game is there: no map, no player, and no scripts of the global scene. Only its `Theme` counts. A message that nobody gets is therefore fine here, but a script that cannot go on without another entity stops.
 - If a script stops, if there is any warning or if there is nothing to see, the reason is shown instead of the picture.
-- There is no sound, `ctx.Store` forgets everything afterwards, and the preview cannot go to another scene.
+- There is no sound, `p.Store` forgets everything afterwards, and the preview cannot go to another scene.
+
+A preview is in 3D as soon as something in it is. It has a light, unless you put one there. Dragging then turns the view around the middle. The isles of `examples/ferry` have such a preview, made with `p.Spawn3D`.
 
 Something that is laid out in pixels, such as a card with a text and a picture on it, needs the component `Fixed` on its topmost entity. If it is a child of something fixed in your game, it does not need that there, but in a preview it is alone.
 
@@ -2427,16 +2430,37 @@ In `examples/defense`, an enemy has a small bar for its health, which shows only
 2. Leave the editor open. In `examples/defense/scripts/enemies.go`, change the preview to this, and save:
 
    ```go
-   script.RegisterPreview(func(ctx script.Context, enemy script.Ref[EnemyKind]) {
-   	id := ctx.Spawn("enemy", script.Vec2{})
-   	ctx.Send(id, BeEnemy{Kind: enemy})
+   script.RegisterPreview(func(p script.Preview, enemy script.Ref[EnemyKind]) {
+   	id := p.Spawn("enemy", script.Vec2{})
+   	p.Send(id, BeEnemy{Kind: enemy})
    	kind, _ := enemy.Get()
-   	ctx.Send(id, Hit{Damage: kind.Health / 2})
+   	p.Send(id, Hit{Damage: kind.Health / 2})
    })
    ```
 
 3. After a moment, the ogre has a bar over its head that is half full.
 4. Next to **Sheet**, choose **wolf**. The picture changes at once. Press Cmd+Z to get the ogre back.
+
+### Trying things out in a preview
+
+Some things only make sense together with something else: a shot needs a target. A **handle** is a place in the preview that you can drag, to try things out. It is not part of your data, but the editor remembers where you put it until you close the game.
+
+`p.Handle("Place", script.Vec2{X: 1})` makes one with a name and the place where it begins. Its method `Place` says where it is now. As it can move at any time, look at it in every update: `p.Update` takes a function that is called then, with the seconds that have passed. In 3D, use `p.Handle3D`. `p.StartOver()` begins the preview again, for example when a shot has landed.
+
+To try it, go on with the wounded enemy, and add this at the end of the function:
+
+```go
+place := p.Handle("Place", script.Vec2{X: 1})
+p.Update(func(dt float64) {
+	if e, ok := p.Entity(id); ok {
+		e.SetPosition(place.Place())
+	}
+})
+```
+
+The enemy is on a small circle now. Drag that, and the enemy comes along.
+
+A preview with `p.Update` also has to notice when you change a value by dragging: read the entry inside that function, with `enemy.Get()`, and the change shows while you drag. A preview without it starts over instead.
 
 ### See and drag a value in the preview
 
@@ -2446,10 +2470,10 @@ A [gizmo](#show-a-setting-in-the-scene) works for data too, in the preview. The 
 Range float64 `gizmo:"radius"` // how far it shoots, in units
 ```
 
-The shape is drawn around the entity that your preview function gets as `ctx`, which is in the middle.
+The shape is drawn around the origin of the preview. In 3D, it lies on the ground.
 
-- Click into the field, and the preview zooms out until its shape fits. The button in the corner of the preview does that for all shapes at once. The preview goes back when the pointer has left it and you have left the field.
-- Drag the shape to change the value. The game gets the new value when you let go. Escape cancels, and Cmd+Z takes it back afterwards.
+- Click into the field, and the preview zooms out until its shape fits, unless you have moved the view yourself. Shift+F in the preview shows all shapes at once.
+- Drag the shape to change the value. The preview shows it at once, and the rest of the game gets the new value when you let go. Escape cancels, and Cmd+Z takes it back afterwards.
 - A dashed shape is a value that is not in the file: it is what an entry starts with. Dragging it puts it in the file.
 - The preview has only the values of the entry itself. For those of an entry that it refers to, click the arrow next to that value.
 - A circle is always round here, also if your game shows it as an oval because of a `Projection`.
@@ -2884,7 +2908,7 @@ If the game has [data](#data), its types are listed under the entities. The numb
 - A list that refers to entries shows them as a small table in the panel. A change in there counts for the entry itself. **Also used by** says which others have it too. The buttons above it add, repeat, take off and move rows, and the last one goes to the entry. Taking an entry off a list does not delete it.
 - A curve shows as a small picture. Click it to [draw it](#drawing-a-change).
 - A list of blocks shows each block with its kind and its fields. **Add** has the kinds that fit. The buttons next to a kind move, duplicate and remove the block. A list or another block inside a block can only be changed in the file.
-- Above the values can be a picture of the entry, if the game [has a preview](#seeing-an-entry-while-you-edit-it) for this type. Click it to start it over. If it has [shapes](#see-and-drag-a-value-in-the-preview), you can drag those.
+- Above the values can be a small scene with the entry, if the game [has a preview](#seeing-an-entry-while-you-edit-it) for this type. You can look around in it. If it has [shapes](#see-and-drag-a-value-in-the-preview), you can drag those.
 - When you rename an entry, everything that refers to it follows, after a question. Your Go code does not, so change that yourself. Scenes and templates that refer to it change too, and are saved with everything else.
 - If you duplicate an entry with a list of things that nothing else uses, the editor asks whether to copy those too. If the two share them, a change to one of those things counts for both.
 - An entry that something refers to cannot be deleted.

@@ -48,3 +48,17 @@ Thumbnails and previews of a template or a model by itself (plan 047, but the me
 1. Run `mise run editor defense`, select a tower, zoom and move in its preview, and pause it.
 2. Run `mise run editor ferry`, select an entry with a model, and look around it.
 3. Drag a value and see the preview follow at once.
+
+## Outcome
+
+Built. It waits for the owner's review. It is as planned, with these details:
+
+- The preview is one of the views that every panel can show, from the menu on the panel's name. While one does, the small one above the values is gone.
+- Clicking a preview no longer starts it over, since a drag looks around now. The button does. "Show all gizmos" is gone too: Shift+F shows everything, as in the scene.
+- The time buttons are at the top left, and those for the view at the bottom right, so that they do not overlap in a narrow panel.
+- Handles are remembered by table and name, until the editor closes the game.
+- A preview without `Update` starts over during a drag, but keeps its view. In a pause, a drag shows as well.
+- A drag in the curve editor shows in the preview at once, like that of a gizmo.
+- The isles of `ferry` got the fields `Model` and `Animation` for their preview. The scene still has its own, so the two can differ.
+- Measured on an M1 Max: the scene of `ferry` at 1600×900 takes 4.7 ms with reading its pixels back, and its preview 1.4 ms at 900×340 or 3 ms at 1600×900. A frame has 16.7 ms. An update of a preview takes 0.025 ms.
+- `After` and other waiting is not possible in the preview's function itself. Use `Update`, or a script on an entity.

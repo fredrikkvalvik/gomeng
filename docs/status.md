@@ -54,7 +54,9 @@ The owner has tried [plan 038](plans/038-choosing-files-and-placing-things.md) a
 
 [Plan 043](plans/043-actions.md) lets scripts ask for actions such as "jump", with the keys for them in a table. It waits for the owner's review too.
 
-[Plan 044](plans/044-curves.md) adds curves that are drawn in the inspector, and a picker for templates. It is built and waits for the owner's review. After it come [plan 045](plans/045-previews-are-small-scenes.md) and [plan 046](plans/046-trajectories.md), which lead to the owner's tool for projectiles.
+[Plan 044](plans/044-curves.md) adds curves that are drawn in the inspector, and a picker for templates. It is built and waits for the owner's review. It is the first of three plans that lead to the owner's tool for projectiles.
+
+[Plan 045](plans/045-previews-are-small-scenes.md) makes a preview a small scene, in which one looks around as in any other, in 2D and 3D. It is built and waits for the owner's review. [Plan 046](plans/046-trajectories.md) is next.
 
 Milestone 6, genre features, had five parts with a plan each:
 
@@ -73,7 +75,6 @@ Milestone 6, genre features, had five parts with a plan each:
 
 **Known limits of 3D** (plan 036):
 
-- Previews of data leave out what is in 3D.
 - While the game plays, the editor's window can get so narrow that the three numbers of a place cannot be read.
 - There is one sun, and no lamps. Shadows reach as far as the `Reach` of the `Light`.
 - Planes that can be seen through and cut each other may be drawn in the wrong order where they cross.

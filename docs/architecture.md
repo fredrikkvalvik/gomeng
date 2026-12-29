@@ -135,14 +135,17 @@ Tables of things such as cards, whose types are in the scripts and whose entries
 
 `script.RegisterPreview` has a function that makes what there is to see of an entry. `api.DataType.Preview` tells the editor which types have one.
 
-- `previewer` in `engine/preview.go` runs a second, small `game` inside the real one, from `game.Update`, also while that is paused. It does nothing until the editor asks for an entry with `ShowEntry`, and nothing once the entry is no longer shown.
+- `previewer` in `engine/preview.go` runs a second, small `game` inside the real one, from `game.Update`, also while that is paused. It does nothing until the editor asks for an entry with `ShowPreview`, and nothing once the entry is no longer shown.
 - It has its own `Manager`, made by `Manager.Copy`, so that messages, scripts and timers of the two cannot meet. Interpreting the scripts takes about 0.6 s and 90 MB, so it happens beside the loop. The copy does not watch files: when the real game has new scripts, the previewer makes a new one. If that fails, the last one stays.
-- Each start is a new `game` with the loaded images and fonts of the last one. Its scene is one entity with the script `api.PreviewScript`, which calls the function. That script is in every `Host`, but not among its `Names`.
+- Each start is a new `game` with the loaded images and fonts of the last one. Its scene is one entity with the script `api.PreviewScript`, which calls the function and has its handles. That script is in every `Host`, but not among its `Names`.
+- `script.Preview` is a `Context` with `Handle`, `Update` and `StartOver`. `previewer` reads the handles from the script, and tells it where the user has dragged them.
 - `noSaves` keeps nothing after the start, `game.alone` ignores wishes for other scenes and saved games, nothing calls `hear`, and `lookOf` takes only the `Theme`s from the global scene.
 - Each `game` and `Manager` has its own logger. That of a preview is a `problemLog`, which keeps the first warning or error, and that is what the editor shows. A copied `Manager` does not mind messages that nobody handles.
-- `game.around` decides which part of the screen to show, from what is visible after the first update that has anything. A picture is sent only if it differs from the last one.
-- `Entry.Around` is what the editor wants to see as well, relative to the entity with the script. `previewer.frame` widens the picture for it, up to four screens. That does not start the preview over, and `near` keeps the close view to go back to. `EntryPicture.Picture.Selected` says where that entity is, for the gizmos.
-- `Entry.Version` goes up when the editor changes data or asks again for the same entry, and the previewer starts over.
+- `PreviewPicture.First` is how far everything went at first, and `Now` how far it goes, both as a `scene.Extent`. `Extent.LookAll` makes the first view of it, in the game and in the editor. After that, the editor says with `Look` and `Eye` what it wants, as for the scene. `picture.take` draws both.
+- `ShowPreview` always has all that the editor wants: the entry, the view, the speed, the handles and `Try`, an edit that is shown but not made. Another `Round` starts over. A script with `Update` sees a try in its next update; without one, the preview starts over but keeps its first view.
+- In a pause, a drag still counts: `previewer` then steps by `moment`, because scripts are not updated with no time at all.
+- `game.daylight` gives a preview in 3D a sun, if it has no `Light`.
+- `Preview.Version` goes up when the editor changes data or asks for another round, and the previewer starts over.
 
 Data is not part of a `GameState`: a saved game has only the keys.
 
@@ -440,7 +443,7 @@ Once scripts have changed the running scene, it no longer has the same entities 
 8. `Log` has what the game logs. `editorlink` makes its `logHandler` the default for `slog`, and sends at once, so that the last messages before a crash arrive.
 9. `Show` asks for a `Picture` of any part of the scene at any size, see below. `Measure` asks how large the scene is, and `Measured` has its `scene.Extent`.
 10. `Pick` asks what is at a point on the game's screen, and `Picked` answers with a `Placement`: where the entity is on that screen, where its parent is, and what it covers. That is all the editor needs to drag it.
-11. `ShowEntry` asks for pictures of an entry of data by itself, and `EntryPicture` has one, or says why there is none. See [Previews](#previews).
+11. `ShowPreview` asks for pictures of an entry of data by itself, and `PreviewPicture` has one, or says why there is none. See [Previews](#previews).
 12. When the connection is lost, the game quits.
 
 `editedGame` in `window.go` runs a game that has an editor. Its window shows only while it plays, and closing it pauses the game and sends `Paused`. The window takes the focus when it shows, except in a game that replaced one that was playing: the user has just saved a file in another program. That one floats for a moment to get in front.
@@ -494,8 +497,9 @@ With `GOMENG_WINDOWLESS` set, a game with an editor runs its loop without a wind
 - `files.go` has the `fileBrowser`: the files of a game as cards, with folders and a search. `filesPane` is one of the views, and also has sheets and templates, as if those were files. The `filePicker` is a dialog around another, for fields whose `FieldShape` has a `File`. The session lists the files itself, in its own `files.go`, so that this works while the game does not compile. `thumbnails.go` makes small bitmaps in the background, because FluidUI keeps every one in memory.
 - `links.go` has what the inspector shows of a placed template. The mark of a value hangs on its `field`, because rows are made again when their keys change, and Tab would lose its place.
 - `placing.go` adds what is dropped on the scene. `spotAt` turns a point on the screen into a `session.Spot`, `OnScreen` or `InWorld`, and `Session.Add` turns that into a position below the parent. The entity and its components are one step.
-- `pictures` in `pictures.go` shows the newest picture in a surface with a `fluidui.VideoPresenter`, which reuses one texture. FluidUI keeps every `Bitmap` in memory, so those would fill it. `scenePanel` and `previewPanel` are made of it.
-- `previewPanel` in `preview.go` is above the inspector. `follow` asks for the entry that `model.preview` names, and until its picture is there, the one of the last entry stays. `around` decides how much it shows, from the gizmos and the field that has the focus.
+- `pictures` in `pictures.go` shows the newest picture in a surface with a `fluidui.VideoPresenter`, which reuses one texture. FluidUI keeps every `Bitmap` in memory, so those would fill it. `looking` is made of it.
+- `looking` in `look.go` is what `scenePanel` and `previewPanel` have in common: a `sceneView`, with the look in 2D and the eye in 3D, the grips on top, and the keys and drags that change the view.
+- `previewPanel` in `preview.go` shows the entry that `model.preview` names, above the inspector, or in the view `preview` if a panel has that. It keeps a view for each table. `begin` works out the first view, also from the gizmo whose field has the focus. `model.tryOut` makes any edit a try: with it, gizmos and the curve editor show a change during a drag.
 - `scenePanel` in `scene.go` draws the selection on top, and turns the mouse and arrow keys into `Preview` and `Edit`.
 - `code.go` opens scripts in the user's own code editor, and has the settings dialog with the command for that. `session.Session.ScriptCode` finds the type of a script in the code, `session.CodeIn` a line that an error names, and `OpenCode` starts the command.
 - `snapping.go` has the steps where places stop. `snapping.of` returns the one for an entity, in what its position counts in: the game sends its unit with every picture. `session.Settings` keeps the steps for each game.
