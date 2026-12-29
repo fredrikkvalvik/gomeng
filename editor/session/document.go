@@ -164,6 +164,8 @@ func (s *Session) Revert() (err error) {
 func (s *Session) followFiles(ctx context.Context) {
 	ticker := time.NewTicker(fileInterval)
 	defer ticker.Stop()
+	files := &assets{dir: s.dir}
+	s.followAssets(files)
 	for {
 		select {
 		case <-ctx.Done():
@@ -172,6 +174,7 @@ func (s *Session) followFiles(ctx context.Context) {
 			s.followScene()
 			s.followScenes()
 			s.followData()
+			s.followAssets(files)
 		}
 	}
 }

@@ -48,6 +48,7 @@ type View struct {
 	SceneFile  string                // the one of either that is being edited; empty until there is a scene
 	Elsewhere  string                // the scene that the game has gone to, if it is not that one
 	Tables     []Table               // the data of the game, sorted by name
+	Files      []File                // in AssetDir, sorted by path
 	Types      api.Types             // of data and scripts, from the last game that ran
 	Unsaved    bool                  // the scene or some data differs from its file
 	// SceneUnsaved is about the scene alone, which is what opening another one loses.
@@ -95,6 +96,7 @@ type Session struct {
 	scenes    []string       // the names of the files there are
 	others    protocol.Others
 	templates []string // the names of their files
+	files     []File   // see assets
 	past      []*step  // what Undo takes back, the last one first
 	future    []*step  // what Redo makes again, the last one first
 	game      *game    // nil unless a game is running
@@ -568,7 +570,7 @@ func (s *Session) view() View {
 		Problem: s.problem(), Playing: s.playing,
 		Project: filepath.Base(s.dir), Dir: s.dir, Scenes: s.scenes, Templates: s.templates,
 		Scripts: s.scripts, CanUndo: len(s.past) > 0, CanRedo: len(s.future) > 0,
-		Tables: s.data.shown, Unsaved: slices.ContainsFunc(s.documents(), isUnsaved),
+		Files: s.files, Tables: s.data.shown, Unsaved: slices.ContainsFunc(s.documents(), isUnsaved),
 	}
 	if s.data.types != nil {
 		v.Types = *s.data.types
