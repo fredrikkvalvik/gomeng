@@ -105,7 +105,7 @@ func (p *previewPanel) element(v *viewControls) fluidui.Element {
 		pressed("/slower", "turtle", "Slower", p.slow, false, fluidui.Ghost),
 		pressed("/faster", "turtle", "As fast as in the game", p.slow, true, fluidui.Secondary),
 		iconButton(v.id+"/again", "rotate-ccw", "Start over", p.restart),
-	).Align(fluidui.AlignCenter).Absolute(free, free, edge, edge).BindVisible(some)
+	).Align(fluidui.AlignCenter).Absolute(edge, free, free, edge).BindVisible(some)
 	return fluidui.FlexColumn(v.around(surface, p.in3D, some), buttons).Grow(1).Width(fluidui.Percent(100))
 }
 
@@ -215,10 +215,10 @@ func (p *previewPanel) begin(size fluidui.Rect) {
 		}
 	}
 	look, eye := seen.LookAll(p.newest.Screen, spaceFor(size, p.m.density), p.newest.Whole)
-	if here := p.here(); eye != nil {
+	here := p.here()
+	here.first = &look
+	if eye != nil {
 		here.home = *eye
-	} else {
-		here.first = &look
 	}
 }
 

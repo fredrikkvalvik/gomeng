@@ -17,7 +17,7 @@ const (
 	// eyeStep is how much of the distance a key moves the eye.
 	eyeStep = 0.05
 	// closest and farthest are how far from the middle the eye can be, in metres.
-	closest, farthest = 1, 1000
+	closest, farthest = 1, scene.Farthest
 	// highest is how steep the eye can look down, and up from below. At 90 degrees, there
 	// would be no ahead.
 	highest = 89
@@ -81,7 +81,7 @@ func (p *looking) request(bounds fluidui.Rect, scale float64) protocol.Show {
 	here.whole = scene.WholeScreen(p.newest.Screen, show.Space, p.newest.Whole)
 	look := here.now()
 	if show.Eye != nil {
-		look = here.whole
+		look = here.begin() // the eye does the rest
 	}
 	show.Look = &look
 	return show
@@ -93,7 +93,7 @@ func (p *looking) showNewest() {
 	defer p.mu.Unlock()
 	var shown placedPicture
 	if here := p.here(); p.newest != nil && p.eyeNow() != nil {
-		shown = here.placed(here.whole)
+		shown = here.placed(here.begin())
 	} else if p.newest != nil {
 		shown = here.placed(here.now())
 	}
@@ -322,6 +322,5 @@ func (p *looking) keyForEye(key fluidui.Key, modifiers fluidui.Modifiers) bool {
 // see moves the eye so far away that it sees something of a size, from its middle to its
 // farthest point.
 func (v *sceneView) see(middle api.Vec3, size float64) {
-	const away = 2.8 // just more than what shows all of a ball
-	v.lookFrom(func(eye *scene.Eye) { eye.Middle, eye.Distance = middle, min(max(away*size, 2), farthest) })
+	v.lookFrom(func(eye *scene.Eye) { *eye = eye.SeeingBall(middle, size) })
 }

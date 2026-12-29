@@ -32,7 +32,10 @@ func LookAt(area Rect, size image.Point) Look {
 func (e Extent) LookAll(screen, size image.Point, whole bool) (Look, *Eye) {
 	if e.World != nil {
 		eye := Eye{Turn: 30, Tilt: 25}.Seeing(*e.World)
-		return WholeScreen(screen, size, whole), &eye
+		look := WholeScreen(screen, size, false)
+		// The eye sees all from the top to the bottom of the screen, and as much to the sides.
+		look.Scale = float64(min(size.X, size.Y)) / float64(screen.Y)
+		return look, &eye
 	}
 	look := LookAt(e.Screen, size)
 	if whole && look.Scale > 1 {

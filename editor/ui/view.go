@@ -183,6 +183,11 @@ func (f *flatView) now() scene.Look {
 	if f.look != nil {
 		return *f.look
 	}
+	return f.begin()
+}
+
+// begin returns the look before the user looks somewhere.
+func (f *flatView) begin() scene.Look {
 	if f.first != nil {
 		return *f.first
 	}

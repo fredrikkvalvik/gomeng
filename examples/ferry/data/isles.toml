@@ -4,23 +4,29 @@ format = 1
 key = "harbour"
 radius = 5.6
 icon = 0
+model = "assets/harbour.glb"
 
 [[entry]]
 key = "mill"
 radius = 5.0
 icon = 1
+model = "assets/mill.glb"
+animation = "turn"
 
 [[entry]]
 key = "lighthouse"
 radius = 4.2
 icon = 2
+model = "assets/lighthouse.glb"
 
 [[entry]]
 key = "orchard"
 radius = 5.6
 icon = 3
+model = "assets/orchard.glb"
 
 [[entry]]
 key = "chapel"
 radius = 4.7
 icon = 4
+model = "assets/chapel.glb"

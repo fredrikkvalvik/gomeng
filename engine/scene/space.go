@@ -53,9 +53,13 @@ const Farthest = 1000
 
 // Seeing returns the eye with everything in a box in view, from the same side.
 func (e Eye) Seeing(b Box) Eye {
+	return e.SeeingBall(b.Min.Add(b.Max).Mul(0.5), b.Max.Sub(b.Min).Length()/2)
+}
+
+// SeeingBall is Seeing for everything that is not farther from a place than radius.
+func (e Eye) SeeingBall(middle api.Vec3, radius float64) Eye {
 	const away, closest = 2.8, 2 // just more than what shows all of a ball
-	e.Middle = b.Min.Add(b.Max).Mul(0.5)
-	e.Distance = min(max(away*b.Max.Sub(b.Min).Length()/2, closest), Farthest)
+	e.Middle, e.Distance = middle, min(max(away*radius, closest), Farthest)
 	return e
 }
 

@@ -1,0 +1,20 @@
+format = 1
+
+[[entity]]
+id = "h7pq2m"
+name = "Isle"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Transform3D"
+position = [0.0, 0.0, 0.0]
+rotation = [0.0, 0.0, 0.0]
+scale = [1.0, 1.0, 1.0]
+
+[[entity.component]]
+type = "Model"
+file = "assets/harbour.glb"
+animation = ""
+time = 0.0
+rate = 1.0
+once = false
