@@ -8,36 +8,20 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/fluidui/lucide"
 
 	"github.com/fredrikkvalvik/gomeng/editor/session"
-	"github.com/fredrikkvalvik/gomeng/engine/api"
-	"github.com/fredrikkvalvik/gomeng/engine/scene"
-	"github.com/fredrikkvalvik/gomeng/protocol"
 )
 
-// placedRock is a view of a rock with a flag from a template, and something on it that is
-// the scene's own. The rock is selected.
-func placedRock(own ...scene.OwnField) session.View {
-	return session.View{
-		Phase: session.Running, SceneFile: "main.toml",
-		Entities: []session.Entity{
-			{ID: "a", Name: "Rock", Template: "rock"}, {ID: "a.f", Name: "Flag", Parent: "a", Part: true},
-			{ID: "c", Name: "On it", Parent: "a"}, {ID: "d", Name: "Other"},
-		},
-		Selected: &protocol.EntityState{ID: "a", Transform: scene.NewTransform(), Components: []protocol.ComponentState{{Type: "Text", Fields: []api.Field{{Name: "Text", Value: api.Value{Kind: api.KindString, String: "hi"}}}}}},
-		Link:     &session.Link{Template: "rock", Top: "a", Own: own},
-	}
-}
-
 func TestPlacedTemplatesInTheList(t *testing.T) {
-	s := newScreen(t)
-	view := placedRock()
-	view.Entities[3].Template, view.Entities[3].Broken = "gone", true
-	nodes := treeNodes(view.Entities)
-	assert.Equal(t, []lucide.Icon{lucide.Component, 0, 0, lucide.TriangleAlert}, []lucide.Icon{nodes[0].Icon, nodes[1].Icon, nodes[2].Icon, nodes[3].Icon})
+	entities := []session.Entity{
+		{ID: "a", Name: "Rock", Template: "rock"}, {ID: "a.f", Name: "Flag", Parent: "a", Part: true},
+		{ID: "c", Name: "On it", Parent: "a"}, {ID: "d", Name: "Other", Template: "gone", Broken: true},
+	}
+	var icons []lucide.Icon
+	for _, n := range treeNodes(entities) {
+		icons = append(icons, n.Icon)
+	}
+	assert.Equal(t, []lucide.Icon{lucide.Component, 0, 0, lucide.TriangleAlert}, icons)
 
-	s.m.show(placedRock())
-	s.frame()
-	tree := s.m.tree
-	tree.dragged, tree.unfolded["a"] = "d", true
+	tree := &entityTree{entities: entities, dragged: "d", unfolded: map[string]bool{"a": true}}
 	for _, test := range []struct {
 		over           string
 		at             fluidui.TreeDropPosition

@@ -3,6 +3,7 @@ package editortest
 import (
 	"fmt"
 	"slices"
+	"strings"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
@@ -75,12 +76,22 @@ func (e *Editor) entities(where Where) (found []*Entity) {
 	return found
 }
 
+// GoTo moves it as a script does while the game plays, which is no edit.
+func (x *Entity) GoTo(to api.Vec2) {
+	x.e.t.Helper()
+	x.ask(func(r *run, in *scene.Entity) {
+		in.Transform.Position = to
+		x.e.Game.send(r, x.e.Game.news(r))
+	})
+	x.e.settle()
+}
+
 // ask runs f on the entity in the game, or ends the test if it is gone.
 func (x *Entity) ask(f func(*run, *scene.Entity)) {
 	x.e.t.Helper()
 	gone := false
 	x.e.Game.now(func(r *run) {
-		if in := r.scene.Entity(x.id); in != nil {
+		if in := r.entity(x.id); in != nil {
 			f(r, in)
 		} else {
 			gone = true
@@ -204,6 +215,24 @@ func (x *Entity) Field(name string, test func(field *Field)) {
 		x.Select()
 	}
 	x.e.inspectorField(name, func() any { return x.value(name) }, test)
+}
+
+// Component is the inspector's part about one of its components, by its type or the name of its
+// script. It is for names that more than one component has.
+func (x *Entity) Component(name string, test func(component *Scope)) {
+	x.e.t.Helper()
+	if !x.IsSelected() {
+		x.Select()
+	}
+	at := slices.Index(x.Components(), name)
+	if at < 0 {
+		x.e.fail("%s has no component %q: it has %q", x.name, name, x.Components())
+	}
+	test(&Scope{e: x.e, inside: func() ([]node, string) {
+		return slices.DeleteFunc(x.e.inView(), func(n node) bool {
+			return !strings.HasPrefix(n.WidgetID, fmt.Sprintf("%s/%d/", x.id, at)) && !isMenuItem(n)
+		}), ""
+	}})
 }
 
 // value returns a field of its components in the game. Only one of them can have it.

@@ -68,6 +68,16 @@ func Point(target any, x, y float64) Target {
 	}}
 }
 
+// Beside is a place at a distance from the middle of a target, in points.
+func Beside(target any, right, down float64) Target {
+	of := targetOf(target)
+	return Target{text: fmt.Sprintf("%v, %v from %s", right, down, of.text), find: func(e *Editor, nodes []node) (spot, string) {
+		found, problem := of.find(e, nodes)
+		found.x, found.y = found.x+right, found.y+down
+		return found, problem
+	}}
+}
+
 // Before is where to drop something so that it comes before a target in a list.
 func Before(target any) Target {
 	of := targetOf(target)
@@ -77,6 +87,14 @@ func Before(target any) Target {
 			found.y = found.at.VisibleBounds.Y + 2
 		}
 		return found, problem
+	}}
+}
+
+// fixed is a place in the window.
+func fixed(text string, at spot) Target {
+	return Target{text: text, find: func(e *Editor, _ []node) (spot, string) {
+		at.at = &node{}
+		return at, ""
 	}}
 }
 
@@ -149,11 +167,31 @@ func (e *Editor) inView() []node {
 		if n.Modal && n.Description == "" {
 			nodes[i].Description = w.Content
 		}
+		if w.Kind == fluidui.ButtonKind && w.Text != n.Name {
+			nodes[i].ValueText = w.Text
+		}
 		if at := slices.IndexFunc(w.Options, func(o fluidui.SelectOption) bool { return o.Value == w.Choice }); w.Kind == fluidui.SelectKind && at >= 0 {
 			nodes[i].ValueText = w.Options[at].Label
 		}
 	}
-	return append(nodes, e.contextMenu()...)
+	rows := e.ui.Inspect()
+	return append(append(nodes, e.icons(rows, nodes)...), e.contextMenu(rows)...)
+}
+
+// icons returns the icons that say something when the pointer is on them, by what they say.
+// FluidUI's accessibility tree does not have them.
+func (e *Editor) icons(rows []fluidui.WidgetInfo, nodes []node) (icons []node) {
+	for _, row := range rows {
+		if row.Kind != fluidui.IconKind || row.Hidden || row.Bounds.W == 0 {
+			continue
+		}
+		w, _ := e.ui.Lookup(row.ID)
+		in := slices.IndexFunc(nodes, func(n node) bool { return n.WidgetID == row.Parent })
+		if w != nil && w.Tooltip != "" && in >= 0 {
+			icons = append(icons, node{Role: fluidui.AccessibilityImage, Name: w.Tooltip, Parent: nodes[in].ID, WidgetID: row.ID, Bounds: row.Bounds, VisibleBounds: row.Bounds})
+		}
+	}
+	return icons
 }
 
 // outline is what is in view, for people.

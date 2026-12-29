@@ -1,6 +1,9 @@
 package ui_test
 
 import (
+	"fmt"
+	"strings"
+
 	"github.com/fredrikkvalvik/gomeng/editor/editortest"
 	"github.com/fredrikkvalvik/gomeng/engine/script"
 )
@@ -127,6 +130,49 @@ rows = [
 `,
 }
 
+// slanted is painted at 100, 50, on a grid that is seen at an angle: a step to the right goes 1 to
+// the right and half as far down, and a step down goes 1 to the left and half as far down.
+var slanted = painted.With("scenes/main.toml", strings.Replace(painted["scenes/main.toml"], `name = "Map"
+`, `name = "Map"
+position = [100.0, 50.0]
+
+[[entity.component]]
+type = "Projection"
+right = [1.0, 0.5]
+down = [-1.0, 0.5]
+`, 1))
+
+// gapped is an empty map of 2 by 2 cells. Its sheet has 3 by 2 tiles of 10 pixels, with a pixel
+// between them and some more on the right: 2 and 3 are walls, and 4 moves.
+var gapped = editortest.Project{
+	"assets/tiles.png": editortest.Image(34, 21),
+	"data/sheets.toml": `format = 1
+
+[[entry]]
+key = "ground"
+image = "assets/tiles.png"
+frameSize = [10.0, 10.0]
+gap = [1.0, 1.0]
+animations = [{ name = "waves", first = 3, frames = 2, rate = 4.0 }]
+groups = [{ name = "wall", frames = [1, 2] }]
+`,
+	"scenes/main.toml": `format = 1
+
+[[entity]]
+id = "map"
+name = "Map"
+
+[[entity.component]]
+type = "Tilemap"
+sheet = "ground"
+cellSize = [32.0, 32.0]
+rows = [
+  [0, 0],
+  [0, 0],
+]
+`,
+}
+
 // animated has a sheet, hero, with 4 by 2 frames of 40 pixels and two animations. foe can walk
 // too, and box has no animations. Its scene has a hero that walks.
 var animated = editortest.Project{
@@ -162,6 +208,53 @@ animation = "walk"
 `,
 }
 
+// guarded has a Guard at 96, 80, for whom a unit is 16 pixels. He looks as large as 32 of them,
+// and his home is 5 units above. Banner is a panel of 32 by 32 pixels at 300, 200.
+var guarded = guardWith("Home", "[0.0, -5.0]")
+
+// guardWith is guarded with one setting of the guard. What it does not set has no gizmo.
+func guardWith(field, value string) editortest.Project {
+	fields := fmt.Sprintf("Home = [0.0, -5.0], %s = %s", field, value)
+	if field == "Home" {
+		fields = fmt.Sprintf("Home = %s", value)
+	}
+	return editortest.Project{
+		"assets/box.png": editortest.Image(32, 32),
+		"scenes/main.toml": fmt.Sprintf(`format = 1
+
+[[entity]]
+id = "camp"
+name = "Camp"
+scale = [16.0, 16.0]
+
+[[entity]]
+id = "guard"
+name = "Guard"
+parent = "camp"
+position = [6.0, 5.0]
+scale = [0.0625, 0.0625]
+
+[[entity.component]]
+type = "Sprite"
+image = "assets/box.png"
+
+[[entity.component]]
+type = "Script"
+name = "Guard"
+fields = { %s }
+
+[[entity]]
+id = "banner"
+name = "Banner"
+position = [300.0, 200.0]
+
+[[entity.component]]
+type = "Panel"
+size = [32.0, 32.0]
+`, fields),
+	}
+}
+
 // valley is a scene in the 3D world, with a ball at 2, 0, 1.
 var valley = editortest.Project{
 	"scenes/main.toml": `format = 1
@@ -173,6 +266,158 @@ name = "Ball"
 [[entity.component]]
 type = "Transform3D"
 position = [2.0, 0.0, 1.0]
+`,
+}
+
+// stacked has a Square whose place its parent decides, a Shelf.
+var stacked = editortest.Project{
+	"assets/box.png": editortest.Image(32, 32),
+	"scenes/main.toml": `format = 1
+
+[[entity]]
+id = "shelf"
+name = "Shelf"
+position = [100.0, 100.0]
+
+[[entity.component]]
+type = "Stack"
+
+[[entity]]
+id = "square"
+name = "Square"
+parent = "shelf"
+position = [50.0, 20.0]
+
+[[entity.component]]
+type = "Sprite"
+image = "assets/box.png"
+`,
+}
+
+// turned has a Square at 100, 50 whose parent is turned a quarter to the right, so that right in
+// the scene is up for the square.
+var turned = editortest.Project{
+	"assets/box.png": editortest.Image(32, 32),
+	"scenes/main.toml": `format = 1
+
+[[entity]]
+id = "arm"
+name = "Arm"
+rotation = 90.0
+
+[[entity]]
+id = "square"
+name = "Square"
+parent = "arm"
+position = [50.0, -100.0]
+
+[[entity.component]]
+type = "Sprite"
+image = "assets/box.png"
+`,
+}
+
+// signposted has a Post in the 3D world and on it a Sign, which is flat.
+var signposted = editortest.Project{
+	"assets/box.png": editortest.Image(32, 32),
+	"scenes/main.toml": `format = 1
+
+[[entity]]
+id = "post"
+name = "Post"
+
+[[entity.component]]
+type = "Transform3D"
+
+[[entity]]
+id = "sign"
+name = "Sign"
+parent = "post"
+scale = [0.05, 0.05]
+
+[[entity.component]]
+type = "Sprite"
+image = "assets/box.png"
+`,
+}
+
+// filmed is valley with a camera that looks at the ball from the front.
+var filmed = valley.With("scenes/main.toml", valley["scenes/main.toml"]+`
+[[entity]]
+id = "camera"
+name = "Camera"
+
+[[entity.component]]
+type = "Transform3D"
+position = [2.0, 0.0, 11.0]
+
+[[entity.component]]
+type = "Camera3D"
+screen = true
+`)
+
+// modelled has a Statue at 0, 0, 0 that stands on the ground, and a Block at 4, 0, 0 of 2 by 1 by 1
+// metres.
+var modelled = editortest.Project{
+	"scenes/main.toml": `format = 1
+
+[[entity]]
+id = "statue"
+name = "Statue"
+
+[[entity.component]]
+type = "Transform3D"
+
+[[entity.component]]
+type = "Model"
+
+[[entity]]
+id = "block"
+name = "Block"
+
+[[entity.component]]
+type = "Transform3D"
+position = [4.0, 0.0, 0.0]
+
+[[entity.component]]
+type = "Shape"
+size = [2.0, 1.0, 1.0]
+`,
+}
+
+// menus has entities in entities: Start and Stop on Buttons on Menu. Stop can be clicked on at 200,
+// 300. Tower is beside them.
+var menus = editortest.Project{
+	"assets/box.png": editortest.Image(32, 32),
+	"scenes/main.toml": `format = 1
+
+[[entity]]
+id = "menu"
+name = "Menu"
+
+[[entity]]
+id = "buttons"
+name = "Buttons"
+parent = "menu"
+
+[[entity]]
+id = "start"
+name = "Start"
+parent = "buttons"
+
+[[entity]]
+id = "stop"
+name = "Stop"
+parent = "buttons"
+position = [200.0, 300.0]
+
+[[entity.component]]
+type = "Sprite"
+image = "assets/box.png"
+
+[[entity]]
+id = "tower"
+name = "Tower"
 `,
 }
 
@@ -222,12 +467,24 @@ type Walker struct {
 func (w *Walker) ScriptName() string             { return "Walker" }
 func (w *Walker) Update(script.Context, float64) {}
 
+// Guard is a script with a gizmo of each kind.
+type Guard struct {
+	Sight float64     `gizmo:"radius"`
+	Reach script.Vec2 `gizmo:"box"`
+	Home  script.Vec2 `gizmo:"point"`
+	Speed float64
+}
+
+func (g *Guard) ScriptName() string             { return "Guard" }
+func (g *Guard) Update(script.Context, float64) {}
+
 // Tower is an entry of the table towers.
 type Tower struct {
 	Cost  int
 	Range float64 `gizmo:"radius"`
 	Next  script.Ref[Tower]
 	Hit   Effect
+	Traps []Effect
 }
 
 // Card is an entry of the table cards.
@@ -253,7 +510,7 @@ type Deed string
 
 func (Deed) Choices() []string { return []string{"shoots", "blocks"} }
 
-// Effect is a block with two kinds.
+// Effect is a block with three kinds. A wave has a gizmo.
 type Effect interface{ Apply() }
 
 type Burn struct{ Seconds float64 }
@@ -263,6 +520,11 @@ type Push struct {
 	Into script.Ref[Tower]
 }
 
+type Wave struct {
+	Wide float64 `gizmo:"radius"`
+}
+
+func (Wave) Apply() {}
 func (Burn) Apply() {}
 func (Push) Apply() {}
 
@@ -270,9 +532,11 @@ func init() {
 	script.Register(func() script.Script {
 		return &Walker{Speed: 1, Says: "hello", Sight: 60, Fade: script.Curve{{Value: 1}, {At: 1}}}
 	})
+	script.Register(func() script.Script { return &Guard{} })
 	script.RegisterData("towers", func() Tower { return Tower{Range: 3} })
 	script.RegisterData("cards", func() Card { return Card{Copies: 1, Reach: 3, Does: "blocks", Size: script.Vec2{X: 1, Y: 1}} })
 	script.RegisterPreview(func(script.Context, script.Ref[Tower]) {}) // the fake game shows nothing in it
 	script.RegisterBlock("burn", func() Burn { return Burn{Seconds: 2} })
+	script.RegisterBlock("wave", func() Wave { return Wave{Wide: 1} })
 	script.RegisterBlock("push", func() Push { return Push{Far: 1} })
 }

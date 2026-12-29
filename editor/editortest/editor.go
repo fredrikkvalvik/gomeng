@@ -55,6 +55,7 @@ type Editor struct {
 	ui     *fluidui.UI
 	steps  []string // what the test has done
 	path   []string // the scopes that the test is in
+	read   bool     // a screen reader is on
 }
 
 // Outside is what the editor has asked of the computer, and what that answers.
@@ -157,10 +158,20 @@ func (e *Editor) frame() bool {
 	e.ui.AnimationTime += frameTime.Seconds()
 	e.ui.StepScroll(frameTime.Seconds())
 	e.ui.StepMenus()
+	if e.read {
+		e.ui.AccessibilityTree()
+	}
 	require.NoError(e.t, e.ui.Layout(fluidui.Rect{W: windowWidth, H: windowHeight}))
 	time.Sleep(frameTime)
 	synctest.Wait()
 	return busy || e.ui.Scrolling() || e.Game.heard() != before
+}
+
+// Aloud runs a test while a screen reader is on, which asks what is in the window at any time.
+func (e *Editor) Aloud(test func()) {
+	e.read = true
+	defer func() { e.read = false }()
+	test()
 }
 
 // Close closes the window, as far as the editor lets it.

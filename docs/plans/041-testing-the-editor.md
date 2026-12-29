@@ -166,16 +166,62 @@ All steps are done. Each old test was removed only when new ones cover what it c
 | TestArrowKeysMove | TestArrowKeysMoveAnEntity |
 | TestAMarkerCanBeDragged | TestDragWhatHasNoPicture |
 | TestMoveTheView | TestLookAtTheScene |
-| TestKeysAndButtonsOfTheView | TestLookAtTheScene, TestZoomWithTheKeysAndButtons |
+| TestKeysAndButtonsOfTheView | TestKeysAndButtonsOfTheView |
 | TestEverySceneHasItsView | TestEverySceneHasItsView |
-| TestLookingAround | TestLookAroundIn3D, TestThePlayersViewOf3D |
-| TestShowEverythingIn3D | TestLookAroundIn3D |
+| TestLookingAround | TestTurnTheViewIn3D, TestMoveTheViewIn3D, TestThePlayersViewOf3D |
+| TestShowEverythingIn3D | TestMoveTheViewIn3D |
 | TestDragTheRangeOfAnEntry | TestDragInAPreview |
 | TestDragAStartingValue | TestDragInAPreview |
 | TestCancelInThePreview | TestDragInAPreview, TestDragAPreviewThatChanges |
 | TestClickStartsThePreviewOver | TestClickStartsAPreviewOver |
 | TestAStrokeIsOneEdit | TestPaintAMap, TestPaintAndErase |
 | TestErasing | TestPaintAndErase |
+| TestDragGizmos | TestGizmosOfSettings, TestScaleAndTurn, TestStretchASize, TestStretchTheSizeOfAnImage |
+| TestCancelAGizmo | TestEscapeWhileDraggingAGizmo |
+| TestClickThroughAGizmo | TestClickThroughAGizmo |
+| TestWhichGizmos | TestWhichHandles, TestOnlyOneSizeHasHandles, TestHandlesWhilePlaying, TestNoGizmosOfAnotherEntity |
+| TestTinyThingsHaveNoGrips | TestTinyThingsHaveNoHandles |
+| TestDragAGizmoOfWhatMoves | TestHandlesWhilePlaying |
+| TestMoveIn3D | TestMoveIn3D, TestAnArrowOnlyMovesAlongItsAxis |
+| TestTurnIn3D | TestTurnIn3D |
+| TestHandlesIn3DLeaveTheViewAlone | TestHandlesIn3DLeaveTheViewAlone, TestTurnTheViewIn3D |
+| TestHandlesThatWouldJump | TestHandlesThatWouldJump |
+| TestArrowKeysIn3D | TestArrowKeysIn3D, TestMoveTheViewIn3D |
+| TestStretchIn3D | TestStretchIn3D, TestStretchingIn3DHasAnEnd |
+| TestAShapeChangesItsSize | TestAShapeChangesItsSize |
+| TestFlatThingsIn3D | TestFlatThingsIn3D |
+| TestTurnByZonesIn2D | TestScaleAndTurn |
+| TestTurnByZonesIn3D | TestTurnIn3D |
+| TestSnapIn2D | TestSnapIn2D, TestSnapUnderATurnedParent |
+| TestSnapIn3D | TestSnapIn3D |
+| TestZoomAroundThePointer | TestZoomAroundThePointer |
+| TestZoomingIn3DNeverStops | TestZoomingIn3DNeverStops |
+| TestClickIn3DSelects | TestThe3DWorldOnTheGamesScreen |
+| TestDragMovesAsOneEdit | TestDragBeforeTheGameAnswers |
+| TestDraggingWhatSomethingElsePlaces | TestDragWhatSomethingElsePlaces |
+| TestReadOnlyEntriesOnlyShowGizmos | TestAPreviewOfWhatCannotBeRead |
+| TestHowMuchThePreviewShows | TestHowMuchThePreviewShows |
+| TestStartingValuesDoNotWidenThePreview | TestStartingValuesDoNotWidenThePreview |
+| TestDragAValueInABlock | TestDragAValueInABlock |
+| TestDragAWholeNumber | TestDragAWholeNumber |
+| TestPreviewFollowsTheSelection | TestThePreviewFollowsTheSelection, TestAPreviewThatComesLate, TestClickStartsAPreviewOver |
+| TestLiveValuesDoNotDisturbTyping | TestLiveValuesDoNotDisturbTyping |
+| TestEntitiesThatOnlyTheGameHasAreReadOnly | TestEntitiesThatOnlyTheGameHasAreReadOnly |
+| TestRunningEntitiesAreGrouped | TestRunningEntitiesAreGrouped |
+| TestSearchForAnEntity | TestSearchForAnEntity |
+| TestLookingAtASheet | TestLookingAtASheet |
+| TestTheMenusOfATable | TestTheMenusOfATable |
+| TestColumnsKeepTheirOrder | TestColumnsKeepTheirOrder |
+| TestAnotherTypeMakesAnotherGrid | TestAnotherTypeMakesAnotherGrid |
+| TestAGridCanBeReadBeforeItsFirstLayout | TestAGridCanBeReadBeforeItsFirstLayout |
+| TestATableThatCannotBeEdited | TestATableThatCannotBeEdited |
+| TestAListWithoutAType | TestAListWithoutAType |
+| TestATableThatIsGone | TestATableThatIsGone |
+| TestPaintingOnAProjection | TestPaintingOnAProjection |
+| TestSizeAndGroups | TestSizeOfAMap, TestGroupsOfATile |
+| TestPalettePicksATile | TestPalettePicksATile |
+| TestPanelsHideAndKeepTheirSize | TestPanelsHideAndKeepTheirSize |
+| TestLogFollowsTheEnd | TestLogFollowsTheEnd |
 
 - New without an old one: a whole drag as one edit, a gizmo, painting a map, moving in the list, following a reference, a failed build, a refused edit, and a view in another panel.
 - They found a mistake at once: after a search, a new entity showed the whole list again, but the text stayed in the search field. The old test only looked at the value behind the field.

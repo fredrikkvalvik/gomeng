@@ -5,7 +5,6 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
 
 	"github.com/fredrikkvalvik/gomeng/editor/session"
 )
@@ -79,13 +78,6 @@ func TestScenesUnderNames(t *testing.T) {
 	s.m.search.Set("gob")
 	s.frame()
 	assert.Equal(t, []string{"Templates", "  Enemies", "  goblin", "  Small"}, s.listed())
-}
-
-func (s *screen) row(id string) [2]float64 {
-	s.t.Helper()
-	b, ok := s.m.list.view.RowBounds(id)
-	require.True(s.t, ok, id)
-	return [2]float64{b.X + 70, b.Y + b.H/2}
 }
 
 func TestSiblingsWithTheSameName(t *testing.T) {

@@ -4,46 +4,11 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
-	"github.com/wailsapp/wails/v3/pkg/fluidui"
 
 	"github.com/fredrikkvalvik/gomeng/editor/session"
-	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 	"github.com/fredrikkvalvik/gomeng/protocol"
 )
-
-func (s *screen) snapTo(step, step3D float64) {
-	s.m.snapping.load(session.Snapping{On: true, Step: step, Step3D: step3D})
-}
-
-func TestSnapIn2D(t *testing.T) {
-	at := square()
-	s := newStage(t, at)
-	s.snapTo(16, 1)
-	start := at.Transform.Position
-	to := at.Seen(api.Vec2{})
-	s.mouse("down", to.X, to.Y)
-	s.answer(at)
-	s.mouse("move", to.X+21, to.Y)
-	s.mouse("up", to.X+21, to.Y)
-	require.Len(t, s.r.edits, 1)
-	want := api.Vec2{X: start.X, Y: -128} // its parent is turned, and -121 is closest to that
-	assert.Equal(t, moveTo(at.Entity, want), s.r.edits[0], "only what changes snaps")
-}
-
-func TestSnapIn3D(t *testing.T) {
-	s := newHandles(t)
-	s.snapTo(16, 2)
-	s.dragTo(200, 100, 224, 100) // 2.4 metres along X, from 7
-	assert.Equal(t, set3D("Position", place3D(10, 1, 0)), s.r.edits[0], "Y and Z stay off the steps")
-
-	s.m.panel.key(fluidui.KeyRight, fluidui.Modifiers{})
-	assert.Equal(t, set3D("Position", place3D(10, 1, 0)), s.r.edits[1], "9 goes to the next step")
-	s.m.snapping.on.Set(false)
-	s.m.panel.key(fluidui.KeyRight, fluidui.Modifiers{})
-	assert.Equal(t, set3D("Position", place3D(7.1, 1, 0)), s.r.edits[2])
-}
 
 func TestTheStepGoesByTheUnit(t *testing.T) {
 	s := newSnapping()

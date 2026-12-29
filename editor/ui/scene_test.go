@@ -38,58 +38,6 @@ func newStage(t *testing.T, selected *protocol.Placement) *screen {
 	return s
 }
 
-// mouse sends events to the panel. The coordinates are in the scene.
-func (s *screen) mouse(phase string, x, y float64) {
-	s.t.Helper()
-	s.m.panel.pointer(fluidui.SurfacePointer{Phase: phase, X: x / 2, Y: y / 2})
-	s.frame()
-}
-
-func (s *screen) answer(hit *protocol.Placement) {
-	s.t.Helper()
-	s.r.picked(hit)
-	s.frame()
-}
-
-func TestDragMovesAsOneEdit(t *testing.T) {
-	s := newStage(t, nil)
-	s.mouse("down", 100, 50)
-	s.mouse("move", 110, 50)
-	assert.Empty(t, s.r.previews, "nobody knows yet what is there")
-	s.answer(square())
-	s.mouse("move", 130, 70)
-	want := func(x, y float64) scene.Edit { return moveTo("a", api.Vec2{X: x, Y: y}) }
-	assert.Equal(t, []scene.Edit{want(50, -110), want(70, -130)}, s.r.previews, "the parent is turned")
-	assert.Empty(t, s.r.edits)
-	s.mouse("up", 130, 70)
-	assert.Equal(t, []scene.Edit{want(70, -130)}, s.r.edits)
-
-	// The button can be up again before the game has answered.
-	s.mouse("down", 100, 50)
-	s.mouse("up", 120, 50)
-	s.answer(square())
-	assert.Equal(t, want(50, -120), s.r.edits[1])
-
-	// Back where it was is no edit.
-	s.mouse("down", 100, 50)
-	s.answer(square())
-	s.mouse("move", 130, 50)
-	s.mouse("up", 100, 50)
-	assert.Len(t, s.r.edits, 2)
-}
-
-func TestDraggingWhatSomethingElsePlaces(t *testing.T) {
-	s := newStage(t, nil)
-	placed := square()
-	placed.Placed = true
-	s.mouse("down", 100, 50)
-	s.answer(placed)
-	s.mouse("move", 130, 50)
-	assert.Empty(t, s.r.previews, "it stays")
-	s.mouse("up", 130, 50)
-	assert.Len(t, s.r.edits, 1, "the session refuses it and says why")
-}
-
 func TestPlace(t *testing.T) {
 	picture := &protocol.Picture{Size: image.Pt(800, 400), Screen: image.Pt(400, 200), Scale: 2}
 	shown := place(picture, 401, 300, 2)

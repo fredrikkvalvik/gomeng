@@ -107,10 +107,15 @@ func TestAWrongTestFails(t *testing.T) {
 		}, "nothing in the open menu has that name"},
 		"a place in no 3D world":     {func(e *Editor) { e.Click(InWorld(0, 0, 0)) }, "the editor does not show that"},
 		"a 3D place of something 2D": {func(e *Editor) { e.Entity("Box", func(box *Entity) { box.Place3D() }) }, "Box has no place in the 3D world"},
-		"a pinch on a button":        {func(e *Editor) { e.Pinch("Play", 2) }, "nothing there gets larger"},
-		"choices of a button":        {func(e *Editor) { e.Choices("Zoom in (pinch, wheel or +)") }, "has no choices"},
-		"holding no key":             {func(e *Editor) { e.Holding("spacebar", func() {}) }, `"spacebar" is not a key`},
-		"a file that is not there":   {func(e *Editor) { e.Read("scenes/none.toml") }, "no such file"},
+		"a handle that is not there": {func(e *Editor) { e.Entity("Box", func(box *Entity) { box.Handle("along X", func(*Handle) {}) }) }, `Box: the handle "along X": there is no such handle in 2D`},
+		"turning a side": {func(e *Editor) {
+			e.Entity("Box", func(box *Entity) { box.Handle("left", func(h *Handle) { h.TurnBy(9, 1) }) })
+		}, "Box > left: it turns nothing"},
+		"a pinch on a button":      {func(e *Editor) { e.Pinch("Play", 2) }, "nothing there gets larger"},
+		"choices of a button":      {func(e *Editor) { e.Choices("Zoom in (pinch, wheel or +)") }, "has no choices"},
+		"holding no key":           {func(e *Editor) { e.Holding("spacebar", func() {}) }, `"spacebar" is not a key`},
+		"an answer to nothing":     {func(e *Editor) { e.Game.AnswerOne() }, "nobody has asked a silent game anything"},
+		"a file that is not there": {func(e *Editor) { e.Read("scenes/none.toml") }, "no such file"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			Run(t, pair, func(t *testing.T, e *Editor) {

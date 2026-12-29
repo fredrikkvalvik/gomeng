@@ -2,6 +2,7 @@ package editortest
 
 import (
 	"errors"
+	"image"
 	"log/slog"
 	"reflect"
 	"slices"
@@ -74,6 +75,14 @@ func (g *Game) IsWatched() (is bool) {
 	return is
 }
 
+// PictureSize returns how large the picture is that the editor shows. In a test, a pixel of it
+// is a point on the screen.
+func (g *Game) PictureSize() (size image.Point) {
+	g.t.Helper()
+	g.now(func(r *run) { size = r.show.Space })
+	return size
+}
+
 // Look returns the part of the screen that the editor shows.
 func (g *Game) Look() (look scene.Look) {
 	g.t.Helper()
@@ -92,15 +101,49 @@ func (g *Game) Eye() (eye *scene.Eye) {
 	return eye
 }
 
-// Log makes the game log a line.
-func (g *Game) Log(level slog.Level, text string) {
+// Log makes the game log lines.
+func (g *Game) Log(level slog.Level, lines ...string) {
 	g.t.Helper()
 	g.now(func(r *run) {
-		if err := r.conn.Send(protocol.Log{Time: time.Now(), Level: level, Text: text}); err != nil {
-			g.t.Fatal("log: ", err)
+		for _, text := range lines {
+			if err := r.conn.Send(protocol.Log{Time: time.Now(), Level: level, Text: text}); err != nil {
+				g.t.Fatal("log: ", err)
+			}
 		}
 	})
 	time.Sleep(time.Second) // the editor gathers lines for a moment
+	g.settle()
+}
+
+// Silent keeps the game from hearing the editor for as long as the test runs, as if it had
+// something else to do. Then it answers everything, in order.
+func (g *Game) Silent(test func()) {
+	g.t.Helper()
+	g.mu.Lock()
+	g.silent = true
+	g.mu.Unlock()
+	test()
+	g.now(func(r *run) {
+		waiting := g.waiting
+		g.silent, g.waiting = false, nil
+		for _, m := range waiting {
+			g.send(r, g.answer(r, m))
+		}
+	})
+	g.settle()
+}
+
+// AnswerOne answers the oldest thing that a silent game has not answered yet.
+func (g *Game) AnswerOne() {
+	g.t.Helper()
+	g.now(func(r *run) {
+		if len(g.waiting) == 0 {
+			g.t.Fatal("answer: nobody has asked a silent game anything")
+		}
+		m := g.waiting[0]
+		g.waiting = g.waiting[1:]
+		g.send(r, g.answer(r, m))
+	})
 	g.settle()
 }
 
@@ -119,6 +162,20 @@ func (g *Game) Rebuild(problem string) {
 	close(g.edited)
 	g.edited = make(chan struct{})
 	g.mu.Unlock()
+	g.settle()
+}
+
+// ChangeTypes changes the types of data and scripts, as other code does.
+func (g *Game) ChangeTypes(change func(types *api.Types)) {
+	g.t.Helper()
+	g.now(func(r *run) {
+		types, err := r.host.Types()
+		if err != nil {
+			g.t.Fatal("types: ", err)
+		}
+		change(&types)
+		g.send(r, []protocol.Message{protocol.Types{Types: types}})
+	})
 	g.settle()
 }
 

@@ -9,8 +9,7 @@ import (
 
 // contextMenu returns the items of the menu that a right click has opened, which FluidUI's
 // accessibility tree does not have.
-func (e *Editor) contextMenu() (items []node) {
-	rows := e.ui.Inspect()
+func (e *Editor) contextMenu(rows []fluidui.WidgetInfo) (items []node) {
 	for _, w := range rows {
 		if w.Kind != fluidui.ContextMenuKind || !e.ui.SelectOpen(w.ID) {
 			continue

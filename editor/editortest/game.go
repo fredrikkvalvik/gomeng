@@ -1,6 +1,7 @@
 package editortest
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -49,6 +50,8 @@ type Game struct {
 	runs          int
 	messagesHeard int
 	last          []string // the newest messages, for when a test fails
+	silent        bool
+	waiting       []protocol.Message // what the game heard while it was silent
 }
 
 // run is one process of a game.
@@ -64,6 +67,10 @@ type run struct {
 	entry    protocol.ShowEntry // empty if the editor shows none
 	begun    int                // how often an entry was shown
 	playing  bool
+	shown    []string // the fields that a drag has shown other values of
+	others   []beside
+	current  string          // the scene that the game has gone to, if that is not the open one
+	told     protocol.Others // what the editor knows of those
 }
 
 func newGame(t testing.TB, dir string) *Game {
@@ -129,7 +136,7 @@ func (g *Game) play(ctx context.Context, conn *protocol.Conn) error {
 		return err
 	}
 	g.mu.Lock()
-	err = r.load(begin.State)
+	err = r.load(g.dir, begin.State)
 	g.run = r
 	g.runs++
 	g.mu.Unlock()
@@ -157,17 +164,26 @@ func (g *Game) listen(r *run) {
 		g.mu.Lock()
 		g.messagesHeard++
 		g.last = append(g.last, "to the game:   "+describe(m))
-		for _, answer := range g.answer(r, m) {
-			if _, ok := answer.(protocol.EntityState); !ok {
-				g.last = append(g.last, "from the game: "+describe(answer))
-			}
-			if r.conn.Send(answer) != nil {
-				break // the editor has gone, which Receive says too
-			}
+		if g.silent {
+			g.waiting = append(g.waiting, m)
+		} else {
+			g.send(r, g.answer(r, m))
 		}
-		g.last = g.last[max(0, len(g.last)-12):]
 		g.mu.Unlock()
 	}
+}
+
+// send gives messages to the editor. It needs mu.
+func (g *Game) send(r *run, messages []protocol.Message) {
+	for _, m := range messages {
+		if _, ok := m.(protocol.EntityState); !ok {
+			g.last = append(g.last, "from the game: "+describe(m))
+		}
+		if r.conn.Send(m) != nil {
+			break // the editor has gone, which Receive says too
+		}
+	}
+	g.last = g.last[max(0, len(g.last)-12):]
 }
 
 // describe makes a message short enough to read.
@@ -192,6 +208,9 @@ func (g *Game) answer(r *run, m protocol.Message) (answers []protocol.Message) {
 	case protocol.Select:
 		r.selected = m.Entity
 	case protocol.Change:
+		if set, ok := m.Edit.(scene.SetField); ok && m.ID == 0 {
+			r.shown = append(r.shown, set.Field)
+		}
 		if err := g.apply(r, m.Edit); err != nil {
 			return []protocol.Message{protocol.Refused{ID: m.ID, Reason: err.Error()}}
 		}
@@ -222,7 +241,7 @@ func (g *Game) answer(r *run, m protocol.Message) (answers []protocol.Message) {
 		r.playing = m.Playing
 	case protocol.Load:
 		ready := protocol.Ready{}
-		if err := r.load(m.State); err != nil {
+		if err := r.load(g.dir, m.State); err != nil {
 			ready.Problem = err.Error()
 		}
 		answers = append(answers, ready)
@@ -236,7 +255,13 @@ func (g *Game) answer(r *run, m protocol.Message) (answers []protocol.Message) {
 	default:
 		g.t.Errorf("the game in the test does not know the message %T", m)
 	}
-	if e := r.scene.Entity(r.selected); e != nil {
+	return append(answers, g.news(r)...)
+}
+
+// news is what the editor always gets to know: how the selected entity is, and a picture.
+func (g *Game) news(r *run) (answers []protocol.Message) {
+	answers = r.tellOthers()
+	if e := r.entity(r.selected); e != nil {
 		answers = append(answers, protocol.StateOf(e, r.fields))
 	}
 	if r.show.Space.X > 0 && r.show.Space.Y > 0 {
@@ -245,12 +270,15 @@ func (g *Game) answer(r *run, m protocol.Message) (answers []protocol.Message) {
 	return answers
 }
 
-func (r *run) load(state scene.GameState) error {
+func (r *run) load(dir string, state scene.GameState) error {
 	loaded, _, err := scene.FromDocument(state.Current.Document)
 	if err != nil {
 		return err
 	}
-	r.scene, r.scripts = loaded, map[*scene.Component]int{}
+	r.scene, r.scripts, r.others, r.current = loaded, map[*scene.Component]int{}, nil, ""
+	if _, err := os.Stat(filepath.Join(dir, globalScene)); err == nil && state.Current.File != globalScene {
+		return r.runBeside(dir, globalScene)
+	}
 	return nil
 }
 
@@ -397,6 +425,10 @@ func (g *Game) areas(r *run, e *scene.Entity) (areas []scene.Rect) {
 			size := g.sizeOf(r, of)
 			half := api.Vec2{X: float64(size.X) / 2, Y: float64(size.Y) / 2}
 			areas = append(areas, scene.Rect{Min: api.Vec2{X: -half.X, Y: -half.Y}, Max: half})
+		case *scene.Panel:
+			size := g.sizeOfImage(of.Image)
+			half := api.Vec2{X: cmp.Or(of.Size.X, float64(size.X)) / 2, Y: cmp.Or(of.Size.Y, float64(size.Y)) / 2}
+			areas = append(areas, scene.Rect{Min: api.Vec2{X: -half.X, Y: -half.Y}, Max: half})
 		case *scene.Tilemap:
 			columns, rows := of.Size()
 			areas = append(areas, scene.Rect{Max: api.Vec2{X: float64(columns) * of.CellSize.X, Y: float64(rows) * of.CellSize.Y}})
@@ -415,6 +447,11 @@ func (g *Game) sizeOf(r *run, of *scene.Sprite) image.Point {
 		}
 		path = sheet.Image
 	}
+	return g.sizeOfImage(path)
+}
+
+// sizeOfImage returns the size of a file, which is nothing if it is not there.
+func (g *Game) sizeOfImage(path string) image.Point {
 	file, err := os.Open(filepath.Join(g.dir, path))
 	if err != nil {
 		return image.Point{}
@@ -451,9 +488,9 @@ func (g *Game) hit(r *run, at api.Vec2) *protocol.Placement {
 		return g.hitInWorld(r, at)
 	}
 	var top *scene.Entity
-	for _, e := range r.scene.Entities() {
+	for _, e := range r.all() {
 		back, ok := e.World().Inverse()
-		if !ok || e.IsHidden() || top != nil && e.Transform.Layer < top.Transform.Layer {
+		if !ok || e.IsHidden() || e.Space() != nil || top != nil && e.Transform.Layer < top.Transform.Layer {
 			continue
 		}
 		in := back.Apply(at)
@@ -464,6 +501,9 @@ func (g *Game) hit(r *run, at api.Vec2) *protocol.Placement {
 		}
 	}
 	if top == nil {
+		if _, _, ok := r.sight(); ok { // the world is behind everything that is 2D
+			return g.hitInWorld(r, at)
+		}
 		return nil
 	}
 	return g.placementOf(r, top)
@@ -494,10 +534,10 @@ func (g *Game) picture(r *run) protocol.Picture {
 		Scene: scene.NewTransform().Matrix(), Unit: 1, Pixels: make([]byte, 4*r.show.Space.X*r.show.Space.Y),
 	}
 	if r.show.Eye != nil && r.in3D() {
-		world := worldFrom(*r.show.Eye)
+		world := worldFrom(r.show.Eye.Place())
 		p.Eye, p.World = true, &world
 	}
-	if e := r.scene.Entity(r.selected); e != nil && (!p.Eye || e.Space() != nil) {
+	if e := r.entity(r.selected); e != nil && (!p.Eye || e.Space() != nil) {
 		p.Selected = g.placementOf(r, e)
 	}
 	return p
