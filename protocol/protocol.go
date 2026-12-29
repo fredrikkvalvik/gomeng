@@ -222,6 +222,7 @@ type (
 		Speed      float64             // of its time; 0 is a pause
 		Handles    []api.PreviewHandle // those that the user has dragged
 		Remembered []api.Field         // what the editor has for script.Remember
+		Selected   []string            // the names of the handles and spots of the entry's tools that are
 		Try        data.Edit           // an edit to the data that counts only here, or nil
 	}
 

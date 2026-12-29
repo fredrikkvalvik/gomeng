@@ -60,10 +60,10 @@ func (b *toolbox) sharedAs(at session.ToolPlace) string {
 
 // toolbox is one open tool.
 type toolbox struct {
-	name     string // see toolTarget.name
-	stays    bool   // it is that of the window's own panels, see showOwnPanels
-	mode     string // the one in use, if the window has some
-	selected string // the ID of the mark that was used last
+	name     string   // see toolTarget.name
+	stays    bool     // it is that of the window's own panels, see showOwnPanels
+	mode     string   // the one in use, if the window has some
+	selected []string // the names of handles and spots, see api.ToolCall
 
 	asked   toolAsked
 	of      toolAsked // what the look is the answer to
@@ -150,7 +150,7 @@ func (f *form) addTools(tools []api.ToolType, of toolTarget) {
 // if the look of the box is for something else. Call it with mu held.
 func (m *workbench) askTool(box *toolbox, tool string, of toolTarget) bool {
 	if box.held == nil && box.asked.at != of.at {
-		box.selected = "" // another value has other marks
+		box.selected = nil // another value has other marks
 	}
 	call := api.ToolCall{Tool: tool, Key: of.at.Key, Fields: of.fields, Kept: m.tools.kept[box.name], Remembered: m.tools.remembered[box.sharedAs(of.at)], Selected: box.selected, Mode: box.mode}
 	if of.at.Table != "" {
@@ -302,8 +302,8 @@ func (m *workbench) nextTool(box *toolbox) {
 		}
 		box.of, box.problem = ask, problem
 		m.tools.looks++
-		if answer.Select != "" {
-			box.selected = answer.Select
+		if answer.Selects && !use.try {
+			box.selected = answer.Selected
 		}
 		m.mu.Unlock()
 		if use.act.Kind != 0 {

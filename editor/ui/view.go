@@ -44,6 +44,7 @@ type viewControls struct {
 	of       viewed
 	gestures *fluidui.PanZoom
 	surface  *fluidui.Widget
+	glass    *fluidui.Widget           // lies over that, see glass
 	percent  *fluidui.Property[string] // how large things are; empty where that means nothing
 	held     bool                      // Space is
 	hand     *fluidui.Property[bool]   // the same for as long as the user wants, with a button
@@ -54,9 +55,10 @@ func newViewControls(m *workbench, id string, of viewed) *viewControls {
 	return &viewControls{m: m, id: id, of: of, percent: fluidui.NewProperty(""), hand: fluidui.NewProperty(false)}
 }
 
-// around puts the controls on a surface. in3D says if it shows a 3D world, and shown if
-// there is anything to look at.
-func (v *viewControls) around(surface fluidui.Element, in3D, shown fluidui.Ref[bool]) fluidui.Element {
+// around puts the controls on a surface. pointer gets what the pointer does on it and if Shift was
+// down at a press, or is nil if the surface sees to that itself. in3D says if it shows a 3D world,
+// and shown if there is anything to look at.
+func (v *viewControls) around(surface fluidui.Element, pointer func(event fluidui.SurfacePointer, shift bool), in3D, shown fluidui.Ref[bool]) fluidui.Element {
 	v.surface = surface.Widget
 	all, edge, free := fluidui.Px(0), fluidui.Px(space), fluidui.Length{}
 	flat := fluidui.Computed(in3D, func(in3D bool) bool { return !in3D })
@@ -73,11 +75,59 @@ func (v *viewControls) around(surface fluidui.Element, in3D, shown fluidui.Ref[b
 		iconButton(v.id+"/in", "plus", "Zoom in (pinch, wheel or +)", func() { v.step(1 / (1 - zoomStep)) }),
 		iconButton(v.id+"/all", "maximize", "Show everything (Shift+F). F shows what is selected", v.of.showAll),
 	).Align(fluidui.AlignCenter).Absolute(free, edge, edge, free).BindVisible(shown)
-	return fluidui.FlexColumn(
-		v.newGestures(),
-		surface.Absolute(all, all, all, all),
-		buttons,
-	).Grow(1).Width(fluidui.Percent(100))
+	parts := []fluidui.Element{v.newGestures(), surface.Absolute(all, all, all, all)}
+	if pointer != nil {
+		over := fluidui.NewCustomElement(&glass{of: v, pointer: pointer}, fluidui.CustomElementOptions{}).ID(v.glassID())
+		v.glass = over.Widget
+		parts = append(parts, over.Absolute(all, all, all, all))
+	}
+	return fluidui.FlexColumn(append(parts, buttons)...).Grow(1).Width(fluidui.Percent(100))
+}
+
+func (v *viewControls) glassID() string { return v.id + "/glass" }
+
+// isUnder says if the pointer is over the surface.
+func (v *viewControls) isUnder(ui *fluidui.UI) bool {
+	at := ui.Hovered()
+	return at == v.id || at == v.glassID()
+}
+
+// glass gets what the pointer does on a surface, because FluidUI does not tell the surface which
+// keys are down then. Nobody sees it, and the keys are still for the surface.
+type glass struct {
+	of      *viewControls
+	pointer func(event fluidui.SurfacePointer, shift bool)
+	down    bool
+}
+
+func (g *glass) Measure(fluidui.ElementConstraints) fluidui.ElementSize {
+	return fluidui.ElementSize{}
+}
+func (g *glass) Layout(fluidui.ElementSize)                          {}
+func (g *glass) Paint(*fluidui.Renderer, fluidui.CustomPaintContext) {}
+
+func (g *glass) HandleEvent(_ fluidui.CustomElementContext, event fluidui.CustomElementEvent) bool {
+	at := fluidui.SurfacePointer{X: event.Pointer.X, Y: event.Pointer.Y}
+	switch {
+	case event.Kind == fluidui.CustomPointerLeave:
+		at.Phase = "leave"
+	case event.Kind != fluidui.CustomPointer:
+		return false
+	case event.Pointer.Phase == fluidui.PointerPress:
+		at.Phase, g.down = "down", true
+		if ui := g.of.m.ui.Load(); ui != nil {
+			ui.RestoreFocus(g.of.id)
+		}
+	case event.Pointer.Phase == fluidui.PointerMove:
+		at.Phase = "move"
+	case event.Pointer.Phase == fluidui.PointerRelease:
+		at.Phase, g.down = "up", false
+	case event.Pointer.Phase == fluidui.PointerCancel:
+		at.Phase, g.down = "cancel", false
+	}
+	at.Down = g.down
+	g.pointer(at, event.Modifiers.Shift)
+	return true
 }
 
 // onPicture is a row that can be read on top of any picture.
@@ -128,9 +178,13 @@ func (v *viewControls) hold(on bool) {
 
 // showHand lets the pointer say if a drag moves the view.
 func (v *viewControls) showHand() {
-	v.surface.CursorOverride = nil
+	var cursor *fluidui.Cursor
 	if grab := fluidui.CursorGrab; v.held || v.hand.Get() {
-		v.surface.CursorOverride = &grab
+		cursor = &grab
+	}
+	v.surface.CursorOverride = cursor
+	if v.glass != nil {
+		v.glass.CursorOverride = cursor
 	}
 }
 

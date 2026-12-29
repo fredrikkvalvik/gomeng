@@ -31,7 +31,8 @@ type Tool struct {
 
 	spawn, move []api.ToolChild
 	remove      []string
-	selects     string
+	selected    []string
+	selects     bool // the tool has chosen that
 }
 
 // toolType is a tool for one type.
@@ -123,7 +124,7 @@ func (h *Host) RunTool(call api.ToolCall) (answer api.ToolAnswer, err error) {
 		return answer, err
 	}
 	run := func() *Tool {
-		t := &Tool{call: call, target: reflect.ValueOf(v).Elem(), seen: map[string]bool{}, memory: memory{kept: call.Remembered}}
+		t := &Tool{call: call, selected: call.Selected, target: reflect.ValueOf(v).Elem(), seen: map[string]bool{}, memory: memory{kept: call.Remembered}}
 		tool.run(t, v)
 		return t
 	}
@@ -162,8 +163,9 @@ func (h *Host) RunTool(call api.ToolCall) (answer api.ToolAnswer, err error) {
 		}
 		call.Remembered = with(call.Remembered, answer.Remembered)
 		answer.Spawn, answer.Move, answer.Remove = acted.spawn, acted.move, acted.remove
-		if answer.Select = acted.selects; answer.Select != "" {
-			call.Selected = answer.Select
+		if acted.selects {
+			answer.Selected, answer.Selects = acted.selected, true
+			call.Selected = acted.selected
 		}
 		if call.Act.GoesOn {
 			during = acted.marks

@@ -118,12 +118,11 @@ func (p *scenePanel) element() fluidui.Element {
 	picture := fluidui.NewEmbeddedSurface(fluidui.EmbeddedSurfaceProps{
 		Update:  p.changed,
 		Paint:   p.paint,
-		Pointer: p.pointer,
 		Key:     p.key,
 		Text:    p.controls.text,
 		Removed: p.close,
 	}).ID(sceneID).AccessibleName("Scene")
-	column := p.controls.around(picture, p.m.ownView3D, p.m.running)
+	column := p.controls.around(picture, p.pointer, p.m.ownView3D, p.m.running)
 	p.takeDrops(column.Widget)
 	return column
 }
@@ -325,7 +324,7 @@ func (s placedPicture) toScreen(x, y float64) api.Vec2 {
 }
 
 // pointer handles the mouse. Its coordinates are relative to the panel.
-func (p *scenePanel) pointer(event fluidui.SurfacePointer) {
+func (p *scenePanel) pointer(event fluidui.SurfacePointer, shift bool) {
 	if p.controls.drag(event) {
 		return
 	}
@@ -342,6 +341,9 @@ func (p *scenePanel) pointer(event fluidui.SurfacePointer) {
 		p.press, p.held, p.hovered = nil, nil, nil
 		p.dropStroke()
 		return
+	}
+	if event.Phase == "down" {
+		p.drawing.adds = shift
 	}
 	at := p.shown.toScreen(event.X, event.Y)
 	if b, tiles := p.m.brushed(); b != nil {

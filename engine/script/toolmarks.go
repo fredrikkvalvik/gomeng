@@ -1,6 +1,8 @@
 package script
 
 import (
+	"math"
+	"slices"
 	"strings"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
@@ -15,8 +17,8 @@ type ToolChild = api.ToolChild
 // Grip is a handle of a tool, and what the user has done with it.
 type Grip struct {
 	At       Vec2 // where it is now
-	Moved    bool // the user drags it, so store At
-	Selected bool // it was the last one that the user pressed
+	Moved    bool // the user drags it, or another one that is selected too, so store At
+	Selected bool
 	Deleted  bool // the user wants it gone
 }
 
@@ -51,13 +53,29 @@ func (t *Tool) HandleOn(name string, on Plane, at Vec2, square bool) Grip {
 
 func (t *Tool) handle(name string, m api.ToolMark) Grip3D {
 	m.ID, m.Name, m.Kind, m.Label = t.idOf(name), t.nameOf(name), api.ToolHandle, name
-	g := Grip3D{At: m.Points[0], Selected: t.call.Selected == m.ID}
+	g := Grip3D{At: m.Points[0], Selected: slices.Contains(t.selected, m.Name)}
 	if to, ok := t.did(api.ToolDrag, m.ID); ok && len(to) == 1 {
 		g.At, g.Moved = to[0], true
+	} else if act := t.call.Act; g.Selected && act.Kind == api.ToolDrag && strings.HasPrefix(act.ID, t.part) {
+		g.At, g.Moved = movedBy(m, act.By), true
 	}
-	_, g.Deleted = t.did(api.ToolDelete, m.ID)
+	if g.Selected {
+		_, g.Deleted = t.did(api.ToolDelete, "")
+	}
 	t.marks = append(t.marks, m)
 	return g
+}
+
+// movedBy returns where a handle goes with another one that is dragged.
+func movedBy(m api.ToolMark, by Vec3) Vec3 {
+	at := m.Points[0]
+	if m.Plane != nil {
+		x, y, _ := m.Plane.Steps(by)
+		by = Vec3{X: x, Y: y}
+	}
+	exact := func(v float64) float64 { return math.Round(v*1e9) / 1e9 } // or 0.1 and 0.2 are not 0.3
+	at = at.Add(by)
+	return Vec3{X: exact(at.X), Y: exact(at.Y), Z: exact(at.Z)}
 }
 
 // nameOf returns the name of a mark with those of its groups, which is the same in every mode
@@ -68,8 +86,13 @@ func flatGrip(g Grip3D) Grip {
 	return Grip{At: Vec2{X: g.At.X, Y: g.At.Y}, Moved: g.Moved, Selected: g.Selected, Deleted: g.Deleted}
 }
 
-// Select makes a handle of the same group the selected one, such as one that is new.
-func (t *Tool) Select(handle string) { t.selects = t.group + handle }
+// Selected returns what the user has selected: the names of handles and spots, in the order in
+// which that happened. In a workbench it is the same in all modes and panels. The name of one in
+// a Group begins with the title of that and a slash. Names of what is gone can be among them.
+func (t *Tool) Selected() []string { return slices.Clone(t.selected) }
+
+// Select changes what is selected to these, such as something that is new, or to nothing.
+func (t *Tool) Select(names ...string) { t.selected, t.selects = slices.Clone(names), true }
 
 // Line draws a line through places. When the user clicks twice on it, Line returns where.
 func (t *Tool) Line(name string, through []Vec2) (at Vec2, clicked bool) {

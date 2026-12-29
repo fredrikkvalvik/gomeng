@@ -95,6 +95,7 @@ func draw(t *script.Tool, w *Trajectory, from, to script.Vec3) (selected int) {
 	}
 	if len(left) < len(w.Shape) {
 		selected = -1
+		t.Select() // the next point gets the name of the one that is gone
 	}
 	w.Shape = left
 
@@ -135,12 +136,8 @@ func add(t *script.Tool, w *Trajectory, on script.Plane) {
 	}
 	i := min(closest/steps, len(all)-1)
 	p, _ := all[i].at(float64(closest-i*steps) / steps)
-	// The place in steps of the plane, if that is no line.
-	way := place.Sub(on.Middle)
-	xx, xy, yy := on.X.Dot(on.X), on.X.Dot(on.Y), on.Y.Dot(on.Y)
-	if flat := xx*yy - xy*xy; flat > 1e-9*xx*yy {
-		x, y := way.Dot(on.X), way.Dot(on.Y)
-		p = Point{Along: (x*yy - y*xy) / flat, Arc: (y*xx - x*xy) / flat}
+	if along, arc, ok := on.Steps(place.Sub(on.Middle)); ok {
+		p = Point{Along: along, Arc: arc}
 	}
 	w.Shape = slices.Insert(slices.Clone(w.Shape), i, Point{Along: rounded(p.Along), Arc: rounded(p.Arc)})
 	t.Select(nameOf(i))

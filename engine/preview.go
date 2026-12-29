@@ -111,8 +111,8 @@ type previewer struct {
 
 // previewScript is what the engine reads from the fields of api.PreviewScript.
 type previewScript struct {
-	Handles                         []api.PreviewHandle
-	Follows, Repeats, Spawned, Over bool
+	Handles                                  []api.PreviewHandle
+	Follows, Repeats, Spawned, Selects, Over bool
 }
 
 type copyResult struct {
@@ -188,7 +188,8 @@ func (p *previewer) changed(real *game, was editorlink.Preview, stored bool) boo
 	}
 	tries := !reflect.DeepEqual(was.Try, p.wanted.Try)
 	remembers := !reflect.DeepEqual(was.Remembered, p.wanted.Remembered)
-	if (tries || remembers) && (!p.script.Follows && !p.script.Repeats || p.problem != "") {
+	selects := p.script.Selects && !slices.Equal(was.Selected, p.wanted.Selected)
+	if (tries || remembers || selects) && (!p.script.Follows && !p.script.Repeats || p.problem != "") {
 		p.startAgain(real)
 		return true
 	}
@@ -204,7 +205,10 @@ func (p *previewer) changed(real *game, was editorlink.Preview, stored bool) boo
 	if remembers {
 		p.tell("Remembered", p.wanted.Remembered)
 	}
-	some := tries || stored || drags || remembers
+	if !slices.Equal(was.Selected, p.wanted.Selected) {
+		p.tell("Selection", p.wanted.Selected) // a later step can ask for it
+	}
+	some := tries || stored || drags || remembers || selects
 	if some && p.script.Repeats {
 		p.tell("Changed", true)
 	}
@@ -332,12 +336,16 @@ func (p *previewer) document() (scene.Document, error) {
 		return scene.Document{}, err
 	}
 	remembered, err := value.Of(p.wanted.Remembered)
+	if err != nil {
+		return scene.Document{}, err
+	}
+	selection, err := value.Of(p.wanted.Selected)
 	return scene.Document{Format: scene.Format, Entities: []scene.EntityData{{
 		ID: p.middle, Name: "Preview", Transform: scene.NewTransform(),
 		Components: []scene.ComponentData{{Type: "Script", Fields: []api.Field{
 			text("Name", api.PreviewScript),
 			{Name: "Fields", Value: api.Value{Kind: api.KindStruct, Fields: []api.Field{
-				text("Table", p.wanted.Table), text("Key", p.wanted.Key), {Name: "Moved", Value: moved}, {Name: "Remembered", Value: remembered},
+				text("Table", p.wanted.Table), text("Key", p.wanted.Key), {Name: "Moved", Value: moved}, {Name: "Remembered", Value: remembered}, {Name: "Selection", Value: selection},
 				{Name: "Surface", Value: api.Value{Kind: api.KindBool, Bool: p.wanted.Surface}},
 			}}},
 		}}},
@@ -405,7 +413,7 @@ func (p *previewer) read() {
 	if err == nil {
 		p.script = previewScript{}
 		err = value.Into(api.Value{Kind: api.KindStruct, Fields: slices.DeleteFunc(fields, func(f api.Field) bool {
-			return !slices.Contains([]string{"Handles", "Follows", "Repeats", "Spawned", "Over"}, f.Name)
+			return !slices.Contains([]string{"Handles", "Follows", "Repeats", "Spawned", "Selects", "Over"}, f.Name)
 		})}, &p.script)
 	}
 	if err != nil {

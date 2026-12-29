@@ -3,6 +3,7 @@ package ui_test
 import (
 	"fmt"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -39,6 +40,7 @@ func init() {
 		w.Mode("Draw", drawRopes)
 		w.Panel("Pins", func(t *script.Tool, b *Board) {
 			t.Text(fmt.Sprintf("%d pins", len(b.Pins)))
+			t.Text(fmt.Sprint("Selected: ", strings.Join(t.Selected(), " ")))
 			for i := range b.Pins {
 				t.Group(fmt.Sprint("Pin ", i+1), func() { t.Field(&b.Pins[i].Name) })
 			}
@@ -47,9 +49,13 @@ func init() {
 }
 
 func pickPins(t *script.Tool, b *Board) {
-	for i := range b.Pins {
-		b.Pins[i].At = t.Handle(b.Pins[i].Name, b.Pins[i].At).At
+	var left []Pin
+	for _, p := range b.Pins {
+		if grip := t.Handle(p.Name, p.At); !grip.Deleted {
+			left = append(left, Pin{p.Name, grip.At})
+		}
 	}
+	b.Pins = left
 }
 
 func tidyPins(t *script.Tool, b *Board) {
@@ -117,7 +123,7 @@ func TestModesOfAWorkbench(t *testing.T) {
 		e.Click("Tidy")
 		assert.True(t, e.Sees("Lower all"))
 		assert.Equal(t, "Preview picture", e.Focus())
-		e.Drag(editortest.InPreview(2, 0), editortest.InPreview(2, 1))
+		e.Drag(editortest.InPreview(2, 0), editortest.InPreview(2, 3))
 		assert.Equal(t, script.Vec2{X: 2}, pinsOf(t, wall)[2].At, "the handles are of the other mode")
 		e.Fill("Down", "2")
 		e.Click("Lower all")
@@ -211,5 +217,65 @@ func TestMoveTheViewWithAButton(t *testing.T) {
 		e.Click(hand)
 		e.Drag(editortest.InPreview(-2, 0), editortest.InPreview(0, 0))
 		assert.Len(t, ropesOf(t, wall), 1)
+	})
+}
+
+func TestSelectWithABox(t *testing.T) {
+	atBoard(t, func(t *testing.T, e *editortest.Editor, wall *editortest.Entry) {
+		selected := func(names ...string) {
+			t.Helper()
+			assert.Equal(t, names, e.Game.Preview().Selected, "the surface knows")
+			assert.True(t, panelSees(e, "Pins", "Selected: "+strings.Join(names, " ")), "and the panels")
+		}
+		places := func() (all []script.Vec2) {
+			for _, p := range pinsOf(t, wall) {
+				all = append(all, p.At)
+			}
+			return all
+		}
+		look := e.Game.Preview().Look
+		e.Drag(editortest.InPreview(-3, -1), editortest.InPreview(1, 1))
+		assert.Equal(t, look, e.Game.Preview().Look, "that does not move the view")
+		selected("a", "b")
+
+		e.Drag(editortest.InPreview(0, 0), editortest.InPreview(0, 2))
+		assert.Equal(t, []script.Vec2{{X: -2, Y: 2}, {Y: 2}, {X: 2}}, places())
+		selected("a", "b")
+		e.Press("cmd+z")
+		assert.Equal(t, []script.Vec2{{X: -2}, {}, {X: 2}}, places(), "all of it is one step")
+
+		e.Click(editortest.InPreview(2, 0), "shift")
+		selected("a", "b", "c")
+		e.Click(editortest.InPreview(-2, 0), "shift")
+		selected("b", "c")
+		e.Click("Draw")
+		selected("b", "c")
+		e.Click("Pick")
+		e.Press("backspace")
+		assert.Equal(t, []script.Vec2{{X: -2}}, places())
+		e.Press("cmd+z")
+		selected("b", "c")
+		e.Game.ChangeTypes(func(*api.Types) {})
+		selected("b", "c")
+
+		e.Click(editortest.InPreview(2, 0))
+		selected("c")
+		e.Drag(editortest.InPreview(-3, -1), editortest.InPreview(-1, 1), "shift")
+		selected("c", "a")
+		e.Hold(editortest.InPreview(-3, -1), func(d *editortest.Drag) {
+			d.To(editortest.InPreview(3, 1))
+			e.Press("escape")
+		})
+		selected("c", "a")
+		e.Click(editortest.InPreview(1, 3))
+		assert.Empty(t, e.Game.Preview().Selected)
+	})
+}
+
+func TestADragWithoutModesMovesTheView(t *testing.T) {
+	atGate(t, func(t *testing.T, e *editortest.Editor, _ *editortest.Entry) {
+		before := e.Game.Preview().Look
+		e.Drag(editortest.InPreview(1, 1), editortest.InPreview(2, 1))
+		assert.NotEqual(t, before, e.Game.Preview().Look)
 	})
 }

@@ -162,6 +162,9 @@ func (p *gripped) letGo() bool {
 	} else if d.moved && d.putBack != nil {
 		d.putBack()
 	}
+	if !d.moved && d.click != nil {
+		d.click()
+	}
 	return d.moved
 }
 

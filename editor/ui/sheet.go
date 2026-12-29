@@ -125,7 +125,7 @@ func (s *sheetEditor) element() fluidui.Element {
 		Name: "animation", OneWay: true,
 		Apply: func(*fluidui.UI, *fluidui.Widget, string) error { s.restart(); return nil },
 	})
-	looks := s.controls.around(picture, fluidui.NewProperty(false), fluidui.Computed(m.sheet, func(open openSheet) bool { return open.sheet.Image != "" })).
+	looks := s.controls.around(picture, nil, fluidui.NewProperty(false), fluidui.Computed(m.sheet, func(open openSheet) bool { return open.sheet.Image != "" })).
 		Grow(3).Basis(fluidui.Px(0))
 	return fluidui.FlexColumn(animations, line(), looks).ID("sheet-pane").Grow(3).Basis(fluidui.Px(0)).Width(fluidui.Percent(100)).
 		BindVisible(fluidui.Computed(m.data.opened, func(t session.Table) bool { return t.Name == api.SheetTable }))

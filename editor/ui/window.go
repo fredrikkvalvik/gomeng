@@ -599,7 +599,7 @@ func (m *workbench) inView(do func(*viewControls)) func() {
 func (m *workbench) viewAt(ui *fluidui.UI) *viewControls {
 	at := ui.Focused()
 	for _, v := range []*viewControls{m.surface.view(), m.shownEntry.controls} {
-		if v != nil && (at == v.id || ui.Hovered() == v.id && (at == "" || at == m.surface.list)) {
+		if v != nil && (at == v.id || v.isUnder(ui) && (at == "" || at == m.surface.list)) {
 			return v
 		}
 	}

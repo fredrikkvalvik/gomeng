@@ -19,15 +19,29 @@ func init() {
 		w.Mode("Draw", drawSpots)
 		w.Panel("Count", func(t *script.Tool, c *canvas) {
 			t.Text(fmt.Sprint(len(c.Spots), " spots"))
+			if t.Button("Select the last") {
+				t.Select(fmt.Sprint(len(c.Spots) - 1))
+			}
 			t.Field(&c.Size)
 		})
 	})
 }
 
 func moveSpots(t *script.Tool, c *canvas) {
-	for i := range c.Spots {
-		c.Spots[i] = t.Handle(fmt.Sprint(i), c.Spots[i]).At
+	var left []script.Vec2
+	for i, at := range c.Spots {
+		var grip script.Grip
+		if i%2 == 0 {
+			grip = t.Handle(fmt.Sprint(i), at)
+		} else { // on a plane that is twice as wide
+			grip = t.HandleOn(fmt.Sprint(i), script.Plane{X: script.Vec3{X: 2}, Y: script.Vec3{Y: 1}}, script.Vec2{X: at.X / 2, Y: at.Y}, true)
+			grip.At.X *= 2
+		}
+		if !grip.Deleted {
+			left = append(left, grip.At)
+		}
 	}
+	c.Spots = left
 }
 
 func drawSpots(t *script.Tool, c *canvas) {

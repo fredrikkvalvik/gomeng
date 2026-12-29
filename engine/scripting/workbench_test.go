@@ -82,12 +82,12 @@ func TestOnlyTheModeInUseRuns(t *testing.T) {
 		call.Mode = mode
 		look, err := h.RunTool(call)
 		require.NoError(t, err)
-		assert.Equal(t, []string{"mode:Move/0", "mode:Move/1", "Count:Count/", "Count:Count/Size"}, ids(look), mode)
+		assert.Equal(t, []string{"mode:Move/0", "mode:Move/1", "Count:Count/", "Count:Count/Select the last", "Count:Count/Size"}, ids(look), mode)
 	}
 	call.Mode = "Draw"
 	look, err := h.RunTool(call)
 	require.NoError(t, err)
-	assert.Equal(t, []string{"mode:Draw/0", "mode:Draw/1", ":mode:Draw/Size", ":mode:Draw/Clear", ":mode:Draw/Break", "Count:Count/", "Count:Count/Size"}, ids(look))
+	assert.Equal(t, []string{"mode:Draw/0", "mode:Draw/1", ":mode:Draw/Size", ":mode:Draw/Clear", ":mode:Draw/Break", "Count:Count/", "Count:Count/Select the last", "Count:Count/Size"}, ids(look))
 
 	call.Act = api.ToolAct{Kind: api.ToolClick, ID: "mode:Draw/Break"}
 	done, err := h.RunTool(call)
@@ -129,4 +129,28 @@ func TestAStroke(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, three, done.Changed)
 	assert.Equal(t, []string{"0", "1", "2"}, labels(done.Marks))
+}
+
+func TestAllThatIsSelectedMoves(t *testing.T) {
+	h := newHost(t)
+	_, call := canvasOf(t, h)
+	spots := func(at ...api.Vec2) []api.Field { return []api.Field{{Name: "Spots", Value: valueOf(t, at)}} }
+	call.Fields = spots(api.Vec2{X: 1}, api.Vec2{X: 2}, api.Vec2{X: 3})
+	call.Selected = []string{"1", "gone", "0"}
+	call.Act = api.ToolAct{Kind: api.ToolDrag, ID: "mode:Move/0", Places: []api.Vec3{{X: 1.1, Y: 5}}, By: api.Vec3{X: 0.1, Y: 5}}
+	done, err := h.RunTool(call)
+	require.NoError(t, err)
+	assert.Equal(t, spots(api.Vec2{X: 1.1, Y: 5}, api.Vec2{X: 2.1, Y: 5}, api.Vec2{X: 3}), done.Changed)
+	assert.False(t, done.Selects)
+
+	call.Act = api.ToolAct{Kind: api.ToolDelete}
+	done, err = h.RunTool(call)
+	require.NoError(t, err)
+	assert.Equal(t, spots(api.Vec2{X: 3}), done.Changed)
+
+	call.Act = api.ToolAct{Kind: api.ToolClick, ID: "Count/Select the last"}
+	done, err = h.RunTool(call)
+	require.NoError(t, err)
+	assert.Equal(t, []string{"2"}, done.Selected)
+	assert.True(t, done.Selects)
 }

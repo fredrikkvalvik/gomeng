@@ -1,6 +1,10 @@
 package scripts
 
-import "github.com/fredrikkvalvik/gomeng/engine/script"
+import (
+	"slices"
+
+	"github.com/fredrikkvalvik/gomeng/engine/script"
+)
 
 // Board is data whose workbench shows it with Show.
 type Board struct {
@@ -26,7 +30,11 @@ func init() {
 				p.Show3D(tile.Name, "crate", script.Vec3{X: tile.Place.X}, nil)
 				continue
 			}
-			p.Show(tile.Name, "tile", tile.Place, Written{Text: tile.Says, Leave: tile.Leave})
+			says := tile.Says
+			if slices.Contains(p.Selected(), tile.Name) {
+				says += " selected"
+			}
+			p.Show(tile.Name, "tile", tile.Place, Written{Text: says, Leave: tile.Leave})
 		}
 		switch board.Wrong {
 		case "loop":

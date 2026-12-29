@@ -381,7 +381,7 @@ func (e *editor) showPreview(m protocol.ShowPreview) {
 	}
 	p.round = m.Round
 	// It hardly ever stands still, so it never gets the larger pictures that the scene does.
-	p.Preview = Preview{ID: m.ID, Table: m.Of.Table, Key: m.Of.Key, Surface: m.Surface, Wanted: wantedOf(m.Show, smaller(m.Space)), Speed: m.Speed, Handles: m.Handles, Remembered: m.Remembered, Try: m.Try, Version: version, Data: p.Data}
+	p.Preview = Preview{ID: m.ID, Table: m.Of.Table, Key: m.Of.Key, Surface: m.Surface, Wanted: wantedOf(m.Show, smaller(m.Space)), Speed: m.Speed, Handles: m.Handles, Remembered: m.Remembered, Selected: m.Selected, Try: m.Try, Version: version, Data: p.Data}
 }
 
 // newData lets the previews know that the data is not the same.

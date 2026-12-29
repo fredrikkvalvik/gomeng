@@ -79,6 +79,7 @@ type Preview struct {
 	Speed      float64
 	Handles    []api.PreviewHandle
 	Remembered []api.Field
+	Selected   []string // the names of handles and spots
 	Try        data.Edit
 	Version    int // another one whenever it must start over
 	Data       int // another one whenever the data is, which can be all that a preview needs to go on

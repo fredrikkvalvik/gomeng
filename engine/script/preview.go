@@ -3,6 +3,7 @@ package script
 import (
 	"fmt"
 	"reflect"
+	"slices"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 )
@@ -25,6 +26,10 @@ type Preview interface {
 	Show(id string, template TemplateName, position Vec2, message any)
 	// Show3D is Show for a template that has a Transform3D.
 	Show3D(id string, template TemplateName, place Vec3, message any)
+
+	// Selected returns what the user has selected with the tools of the entry, see
+	// Tool.Selected.
+	Selected() []string
 
 	// Handle is a place that the user can drag in the preview, to try things out: where a
 	// target is, for example. It begins at start, and the editor remembers it by its name.
@@ -84,6 +89,7 @@ type preview struct {
 	Surface    bool                // that of the workbench, if there is one
 	Moved      []api.PreviewHandle // where the user has dragged handles
 	Remembered []api.Field         // what the editor has for Remember
+	Selection  []string            // what is selected in the editor
 	Changed    bool                // the engine sets it to have show called again
 
 	// The engine reads these.
@@ -91,6 +97,7 @@ type preview struct {
 	Follows bool // it calls step
 	Repeats bool // show can be called again without starting over: nothing is from Spawn
 	Spawned bool // something is from Spawn
+	Selects bool // it depends on the Selection
 	Over    bool // it wants to start over
 
 	show    func(p Preview, key string)
@@ -148,7 +155,7 @@ func (p *preview) Update(ctx Context, dt float64) {
 
 // showAll calls show, and removes what it does not show any more.
 func (p *preview) showAll(ctx Context) {
-	p.Handles, p.step, p.Follows = nil, nil, false
+	p.Handles, p.step, p.Follows, p.Selects = nil, nil, false, false
 	p.calls++
 	p.showing = true
 	p.show(previewContext{ctx, p}, p.Key)
@@ -268,6 +275,11 @@ func (p *preview) spawns() {
 }
 
 const noSpawn = "a preview with Show cannot use Spawn as well: show everything"
+
+func (c previewContext) Selected() []string {
+	c.of.Selects = true
+	return slices.Clone(c.of.Selection)
+}
 
 func (c previewContext) Handle(name string, start Vec2) Handle {
 	at := Vec3{X: start.X, Y: start.Y}
