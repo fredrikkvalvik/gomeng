@@ -541,6 +541,7 @@ func (s *Session) handle(from *game, m protocol.Message) {
 		return
 	case protocol.Touched:
 		s.answerTouch(from, m)
+		return
 	case protocol.ToolUsed:
 		s.answerTool(from, m)
 		return

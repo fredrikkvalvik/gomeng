@@ -38,7 +38,11 @@ func (p *gripped) selectedGrips() (all []grip) {
 	if p.newest == nil || p.shown.scale == 0 {
 		return nil
 	}
-	for _, g := range append(p.gizmos(p.newest.Selected), p.toolGizmos()...) {
+	shown := p.toolGizmos()
+	if v, ok := p.tool(); !ok || v.brush == 0 { // or they would be in the way of painting
+		shown = append(p.gizmos(p.newest.Selected), shown...)
+	}
+	for _, g := range shown {
 		if p.held != nil && p.held.id == g.id {
 			g.value = p.held.now
 		}

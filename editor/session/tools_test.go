@@ -138,3 +138,18 @@ func TestAToolIsAnsweredWhenTheGameEnds(t *testing.T) {
 	require.NoError(t, p.conn.Close())
 	assert.Equal(t, "The game has stopped.", <-problems)
 }
+
+func TestTouch(t *testing.T) {
+	s, p := running(t)
+	found := make(chan []api.Vec3, 1)
+	s.Touch(s.id, []api.Vec2{{X: 1}}, func(places []api.Vec3) { found <- places })
+	asked := (<-p.received).(protocol.Touch)
+	assert.Equal(t, protocol.Touch{ID: asked.ID, Entity: s.id, At: []api.Vec2{{X: 1}}}, asked)
+	require.NoError(t, p.conn.Send(protocol.Touched{ID: asked.ID, Places: []api.Vec3{{Y: 2}}}))
+	assert.Equal(t, []api.Vec3{{Y: 2}}, <-found)
+
+	s.Touch(s.id, nil, func(places []api.Vec3) { found <- places })
+	<-p.received
+	require.NoError(t, p.conn.Close())
+	assert.Empty(t, <-found, "it waits for a game that has ended")
+}
