@@ -3,6 +3,7 @@ package scripts
 import (
 	"math"
 	"math/rand"
+	"slices"
 	"strconv"
 
 	"github.com/fredrikkvalvik/gomeng/engine/script"
@@ -252,7 +253,7 @@ func (s *Swarm) Suffer(ctx script.Context, strike Strike) {
 			continue // it goes in the next update
 		}
 		x, y, reach := f.At.X-strike.At.X, f.At.Y-strike.At.Y, strike.Radius+k.Radius
-		if x*x+y*y > reach*reach || contains(strike.Spared, f.ID) {
+		if x*x+y*y > reach*reach || slices.Contains(strike.Spared, f.ID) {
 			continue
 		}
 		if strike.Rest > 0 {
@@ -353,15 +354,6 @@ func (s *Swarm) Aim(ctx script.Context, asked AimAsked) {
 	if len(places) > 0 {
 		ctx.Send(asked.By, AimFound{Weapon: asked.Weapon, Places: places})
 	}
-}
-
-func contains(ids []string, id string) bool {
-	for _, other := range ids {
-		if other == id {
-			return true
-		}
-	}
-	return false
 }
 
 func (s *Swarm) SaveState() ([]byte, error) { return script.Encode(s.state) }
