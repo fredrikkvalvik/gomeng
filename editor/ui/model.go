@@ -95,7 +95,6 @@ type model struct {
 	ownEye     *fluidui.Property[bool] // the user looks at that with an eye of their own
 	lentFocus  bool                    // the scene has the focus of the list while F is held
 	ownView3D  fluidui.Ref[bool]       // that is so now: never while the game plays
-	hint       *viewHint
 	brushText  *fluidui.Property[string]
 	hasEntity  *fluidui.Property[bool] // one is selected that can be edited
 	title      *fluidui.Property[string]
@@ -228,7 +227,6 @@ func newModel() *model {
 		templateOf:   fluidui.NewProperty(""),
 		newScene3D:   fluidui.NewProperty(false),
 		ownEye:       fluidui.NewProperty(true),
-		hint:         newViewHint(),
 		sceneName:    fluidui.NewProperty(""),
 		nameProblem:  fluidui.NewProperty(""),
 		logged:       fluidui.NewProperty([]session.LogLine(nil)),

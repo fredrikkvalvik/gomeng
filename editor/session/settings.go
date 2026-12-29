@@ -31,19 +31,3 @@ func (w *Workspace) KeepSnapping(dir string, s Snapping) {
 		slog.Warn("snapping not saved", "error", err) // it counts until the editor closes
 	}
 }
-
-// HintsShown returns how often the editor has said how to look around, on this computer.
-func (w *Workspace) HintsShown() int {
-	w.settings.Lock()
-	defer w.settings.Unlock()
-	return readAs[int](w.hintsFile)
-}
-
-// KeepHintsShown remembers that.
-func (w *Workspace) KeepHintsShown(times int) {
-	w.settings.Lock()
-	defer w.settings.Unlock()
-	if err := writeAs(w.hintsFile, times); err != nil {
-		slog.Warn("not saved that the hint was shown", "error", err) // it only comes again
-	}
-}

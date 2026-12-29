@@ -182,6 +182,7 @@ Choices made after [the brief](brief.md). Where they differ, this file wins.
 | In the editor, a click selects a 3D thing, and only its handles move it. Dragging elsewhere turns the view. | A drag on the thing itself would have to guess the direction, and large things leave no room to turn the view. |
 | The handles go by the axes of the parent. | An arrow then changes one number, and the ground is level in nearly all scenes. |
 | Views zoom and move the same way everywhere, and the buttons for it are on the picture. | The owner did not find out how to zoom. One way to learn is enough. |
+| The editor does not explain itself with text on the screen. Tooltips and the guide do that. | Owner's choice: it is a tool, and would soon be nothing but text boxes. |
 | A plain drag never moves the picture in 2D; Space with a drag does. | A plain drag moves things. FluidUI does not tell a surface about the other mouse buttons. |
 | Code opens with a command that the user types, and Gomeng suggests none. | Owner's choice. Any editor works, also in a terminal, and there is no list to keep up to date. |
 | Places snap with a switch, and turning by how far the pointer is from the middle. | The owner likes how PrusaSlicer turns things: free far out, small steps closer in, quarters near the middle. A place has no such middle. |

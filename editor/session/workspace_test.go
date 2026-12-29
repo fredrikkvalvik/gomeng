@@ -57,14 +57,6 @@ func TestSnappingIsKeptForEachGame(t *testing.T) {
 	assert.Zero(t, later.Snapping("c"))
 }
 
-func TestHintsShownAreKept(t *testing.T) {
-	dir := filepath.Join(t.TempDir(), "gomeng")
-	w := NewWorkspace(dir, Output{})
-	assert.Zero(t, w.HintsShown())
-	w.KeepHintsShown(1)
-	assert.Equal(t, 1, NewWorkspace(dir, Output{}).HintsShown())
-}
-
 func TestNewGamesIn(t *testing.T) {
 	home, place, dir := t.TempDir(), t.TempDir(), t.TempDir()
 	t.Setenv("HOME", home)

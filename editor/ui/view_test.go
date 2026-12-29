@@ -3,7 +3,6 @@ package ui
 import (
 	"image"
 	"testing"
-	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -44,7 +43,6 @@ func TestZoomAroundThePointer(t *testing.T) {
 	s := newStage(t, nil)
 	fits := s.lookAsked()
 	assert.Equal(t, api.Vec2{X: 200, Y: 100}, fits.Middle)
-	assert.False(t, s.widget(sceneID+"/hint").Hidden)
 	bounds, _ := s.ui.Bounds(sceneID)
 	x, y := bounds.X+30, bounds.Y+40
 	under := func() api.Vec2 { return s.m.panel.shown.toScreen(30, 40) }
@@ -61,7 +59,6 @@ func TestZoomAroundThePointer(t *testing.T) {
 		assert.InDelta(t, was.X, under().X, 1/before, name)
 		assert.InDelta(t, was.Y, under().Y, 1/before, name)
 	}
-	assert.True(t, s.widget(sceneID+"/hint").Hidden, "the user knows how")
 
 	for range 100 {
 		s.ui.Pinch(x, y, 2)
@@ -174,25 +171,4 @@ func TestAnOldPictureMovesAlong(t *testing.T) {
 	assert.Equal(t, fluidui.Rect{W: 800, H: 400}, view.placed(view.now()).areaOf(old, 2))
 	view.moveBy(api.Vec2{X: 7, Y: -3})
 	assert.Equal(t, fluidui.Rect{X: 7, Y: -3, W: 800, H: 400}, view.placed(view.now()).areaOf(old, 2))
-}
-
-func TestTheHintGoesAwayByItself(t *testing.T) {
-	var kept []int
-	h, now := newViewHint(), time.Now()
-	h.load(1, func(times int) { kept = append(kept, times) })
-	h.seen(now)
-	h.seen(now.Add(hintTime / 2))
-	assert.True(t, h.on.Get())
-	h.seen(now.Add(hintTime + 1))
-	assert.False(t, h.on.Get())
-	assert.Equal(t, []int{2}, kept)
-	h.load(2, h.keep)
-	assert.False(t, h.on.Get(), "twice is enough")
-
-	h = newViewHint()
-	h.load(0, func(times int) { kept = append(kept, times) })
-	h.seen(now)
-	h.learned()
-	assert.False(t, h.on.Get())
-	assert.Equal(t, []int{2, 1, hintTimes}, kept, "who has done it needs no second time")
 }

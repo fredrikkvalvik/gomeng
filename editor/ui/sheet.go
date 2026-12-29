@@ -8,7 +8,6 @@ import (
 	"slices"
 	"strconv"
 	"strings"
-	"time"
 
 	"github.com/wailsapp/wails/v3/pkg/fluidui"
 
@@ -203,7 +202,6 @@ func (s *sheetEditor) update(seconds float64) bool {
 	const longest, look = 0.5, 0.5
 	if here := s.here(); here.whole.Scale > 0 {
 		s.controls.percent.Set(here.percent())
-		s.m.hint.seen(time.Now())
 	}
 	passed := seconds - s.time
 	s.time = seconds

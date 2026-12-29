@@ -58,14 +58,7 @@ func newViewControls(m *model, id string, of viewed) *viewControls {
 func (v *viewControls) around(surface fluidui.Element, in3D, shown fluidui.Ref[bool]) fluidui.Element {
 	v.surface = surface.Widget
 	all, edge, free := fluidui.Px(0), fluidui.Px(space), fluidui.Length{}
-	hint := func(id, text string, visible fluidui.Ref[bool]) fluidui.Element {
-		// The row is as wide as the surface, so that the text wraps in a small one.
-		return fluidui.FlexRow(v.onPicture(id+"/text", fluidui.Text(text).Muted().FontSize(11)).Padding(space, 2*space)).ID(id).
-			Absolute(edge, edge, free, edge).BindVisible(visible)
-	}
-	unknown := fluidui.Computed2(v.m.hint.on, shown, func(on, shown bool) bool { return on && shown })
 	flat := fluidui.Computed(in3D, func(in3D bool) bool { return !in3D })
-	both := func(a, b bool) bool { return a && b }
 	buttons := v.onPicture(v.id+"/view",
 		iconButton(v.id+"/out", "minus", "Zoom out (pinch, wheel or −)", func() { v.step(1 - zoomStep) }),
 		fluidui.Button("").ID(v.id+"/percent").BindText(v.percent).Variant(fluidui.Ghost).Size(64, rowHeight).
@@ -77,8 +70,6 @@ func (v *viewControls) around(surface fluidui.Element, in3D, shown fluidui.Ref[b
 	return fluidui.FlexColumn(
 		v.newGestures(),
 		surface.Absolute(all, all, all, all),
-		hint(v.id+"/hint", "Zoom: pinch or wheel · Move: two fingers, or Space and drag", fluidui.Computed2(unknown, flat, both)),
-		hint(v.id+"/hint-3d", "Zoom: pinch or wheel · Move: two fingers, or Space and drag · Turn: drag", fluidui.Computed2(unknown, in3D, both)),
 		buttons,
 	).Grow(1).Width(fluidui.Percent(100))
 }
@@ -96,13 +87,11 @@ func (v *viewControls) step(times float64) { v.zoom(times, v.of.middle()) }
 func (v *viewControls) zoom(times float64, at api.Vec2) {
 	v.of.zoomBy(times, at)
 	v.of.repaint()
-	v.m.hint.learned()
 }
 
 func (v *viewControls) move(by api.Vec2) {
 	v.of.moveBy(by)
 	v.of.repaint()
-	v.m.hint.learned()
 }
 
 // newGestures returns what the gestures go to: two fingers on a touchpad move, and a pinch,
