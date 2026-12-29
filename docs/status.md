@@ -42,7 +42,9 @@
 
 [Plan 036](plans/036-3d-beside-2d.md) adds 3D beside 2D, and `ferry`, a small game with both. It is built and waits for the owner's review.
 
-**Next**, in the order that the owner has agreed to: plan 037 (arrows and snapping to move 3D things in the editor, previews of 3D, lamps) and plan 038 (shaders and effects of a game's own), which are still to be written. After milestone 8, the owner starts a game of their own, which decides the order of the rest. Editing data inside data is not planned; see the decisions.
+After the port, on 29 December 2026, four agents clicked through everything: data, 2D scenes, 3D with new projects, and the games. What they found is fixed, or below under "Known problems and limits".
+
+**Next:** the owner asked for better camera controls in the editor. A plan for that, 037, is written and waits for sign-off. After it come arrows and snapping to move 3D things in the editor, previews of 3D and lamps (038), and shaders and effects of a game's own (039), which are still to be written. After milestone 8, the owner starts a game of their own, which decides the order of the rest. Editing data inside data is not planned; see the decisions.
 
 Milestone 6, genre features, had five parts with a plan each:
 
@@ -233,4 +235,11 @@ What the code said about it, at plan 019. Plan 021 has built the files and moved
 - The scene panel shows as much as fits on the game's screen, also when it is panned. It cannot zoom out.
 - Each press of an arrow key in the scene panel is an undo step of its own.
 - Showing and hiding the game's window, and the scene panel, are tried on macOS only.
+- While the list of entities has the focus, F and the arrow keys are for the list, not for the picture.
+- Adding a component that needs a place in 3D to something 2D takes two undos.
+- When another program deletes the file of the open scene, the editor does not say so, and saves it again only after an edit.
+- A sheet whose frames are single pixels makes the sheet editor slow, because it looks through all of them for the one under the pointer.
+- Emptying one of the numbers of a vector in a form takes the whole vector out of the file.
+- On a Mac, a file is also found by a name with other capitals. On Linux it is not.
+- On a Mac, a game does not start if it has no folder for caches, which is where the library for its window goes.
 - FluidUI has no font to measure without a window, so tests of `editor/ui` use the keyboard, not the mouse.
