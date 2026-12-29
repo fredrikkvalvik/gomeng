@@ -23,14 +23,42 @@ const (
 	highest = 89
 )
 
-// home is where the eye begins.
+// home is where the eye begins in a scene.
 var home = scene.Eye{Middle: api.Vec3{Y: 1}, Turn: 30, Tilt: 25, Distance: 14}
 
 // sceneView is what the user looks at in a scene. It never changes the scene, and the editor
 // remembers it until it closes.
 type sceneView struct {
-	flatView           // of the game's screen
-	eye      scene.Eye // the user's own, in the 3D world
+	flatView            // of the game's screen
+	home     scene.Eye  // where the eye begins in the 3D world
+	moved    *scene.Eye // where the user has taken it, or nil
+}
+
+func (v *sceneView) eye() scene.Eye {
+	if v.moved != nil {
+		return *v.moved
+	}
+	return v.home
+}
+
+// lookFrom takes the eye somewhere else.
+func (v *sceneView) lookFrom(change func(*scene.Eye)) {
+	eye := v.eye()
+	change(&eye)
+	v.moved = &eye
+}
+
+// looking is a surface with pictures from the game in which the user looks around, in 2D and
+// in 3D. Its fields belong to the UI thread, apart from what the mutex of pictures guards.
+type looking struct {
+	gripped
+
+	controls *viewControls
+	here     func() *sceneView                 // the view of what is open
+	free     func() bool                       // the user has an eye of their own now
+	measure  func(measured func(scene.Extent)) // asks the game how far everything goes
+	click    func(at api.Vec2)                 // on the game's screen, while the eye is free
+	turning  *turning                          // nil unless a button is down for the eye
 }
 
 // turning is what the user does with the button down, while it can be a drag that turns the
@@ -40,13 +68,37 @@ type turning struct {
 	moved bool // it is a drag
 }
 
-// here returns the view of the open scene.
-func (p *scenePanel) here() *sceneView {
-	file := p.m.sceneFile.Get()
-	if p.views[file] == nil {
-		p.views[file] = &sceneView{eye: home}
+// request returns which pictures the surface needs of a scene.
+func (p *looking) request(bounds fluidui.Rect, scale float64) protocol.Show {
+	show := protocol.Show{Space: spaceFor(bounds, scale), Eye: p.eyeNow()}
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.newest == nil || show.Space.X <= 0 || show.Space.Y <= 0 {
+		return show
 	}
-	return p.views[file]
+	here := p.here()
+	here.space, here.density = show.Space, scale
+	here.whole = scene.WholeScreen(p.newest.Screen, show.Space, p.newest.Whole)
+	look := here.now()
+	if show.Eye != nil {
+		look = here.whole
+	}
+	show.Look = &look
+	return show
+}
+
+// showNewest works out where the newest picture is.
+func (p *looking) showNewest() {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	var shown placedPicture
+	if here := p.here(); p.newest != nil && p.eyeNow() != nil {
+		shown = here.placed(here.whole)
+	} else if p.newest != nil {
+		shown = here.placed(here.now())
+	}
+	p.stale = p.stale || shown != p.shown
+	p.shown = shown
 }
 
 func in3D(entities []session.Entity) bool {
@@ -73,19 +125,18 @@ func viewSwitch(m *model) []fluidui.Element {
 	return append(side("view-2d", "2D", "The game's screen, as the player sees it", false), side("view-3d", "3D", "Look around in the 3D world", true)...)
 }
 
-// eyeNow returns the user's own eye, or nil while the game's camera shows the scene. That
-// is always so while the game plays.
-func (p *scenePanel) eyeNow() *scene.Eye {
-	if !p.m.ownView3D.Get() {
+// eyeNow returns the user's own eye, or nil while the game's camera shows the scene.
+func (p *looking) eyeNow() *scene.Eye {
+	if !p.free() {
 		return nil
 	}
-	eye := p.here().eye
+	eye := p.here().eye()
 	return &eye
 }
 
 // lookWith handles the mouse for the eye: a drag turns it, and a click selects. On a grip,
 // a drag is for that.
-func (p *scenePanel) lookWith(phase string, in, at api.Vec2) {
+func (p *looking) lookWith(phase string, in, at api.Vec2) {
 	t := p.turning
 	switch {
 	case phase == "down" && p.grab(in, at):
@@ -104,53 +155,54 @@ func (p *scenePanel) lookWith(phase string, in, at api.Vec2) {
 	case phase == "up":
 		p.turning = nil
 		if !t.moved {
-			p.begin(at)
-			p.press.released = true
-			p.finish()
+			p.click(at)
 		}
 	}
 }
 
-func (p *scenePanel) turnEye(turn, tilt float64) {
-	eye := &p.here().eye
-	eye.Turn = math.Remainder(eye.Turn+turn, 360)
-	eye.Tilt = min(max(eye.Tilt+tilt, -highest), highest)
+func (p *looking) turnEye(turn, tilt float64) {
+	p.here().lookFrom(func(eye *scene.Eye) {
+		eye.Turn = math.Remainder(eye.Turn+turn, 360)
+		eye.Tilt = min(max(eye.Tilt+tilt, -highest), highest)
+	})
 	p.stale = true
 }
 
 // zoomEye goes towards the middle of the view. Close to it, the middle moves ahead too, so
 // that there is always a way on.
-func (p *scenePanel) zoomEye(times float64) {
+func (p *looking) zoomEye(times float64) {
 	if p.held != nil {
 		return // or what the user drags would jump
 	}
-	eye := &p.here().eye
-	distance := eye.Distance / times
-	if distance < closest {
-		way := eye.Place().Axis(2).Unit().Mul(-1)
-		eye.Middle = eye.Middle.Add(way.Mul(closest - distance))
-	}
-	eye.Distance = min(max(distance, closest), farthest)
+	p.here().lookFrom(func(eye *scene.Eye) {
+		distance := eye.Distance / times
+		if distance < closest {
+			way := eye.Place().Axis(2).Unit().Mul(-1)
+			eye.Middle = eye.Middle.Add(way.Mul(closest - distance))
+		}
+		eye.Distance = min(max(distance, closest), farthest)
+	})
 	p.stale = true
 }
 
 // moveEye moves the eye and what it looks at, by parts of the distance: to the right as the
 // user sees it, up, and ahead on the ground.
-func (p *scenePanel) moveEye(right, up, ahead float64) {
+func (p *looking) moveEye(right, up, ahead float64) {
 	if p.held != nil {
 		return
 	}
-	eye := &p.here().eye
-	sin, cos := math.Sincos(eye.Turn * math.Pi / 180)
-	right, up, ahead = right*eye.Distance, up*eye.Distance, ahead*eye.Distance
-	eye.Middle = eye.Middle.Add(api.Vec3{X: right*cos - ahead*sin, Y: up, Z: -right*sin - ahead*cos})
+	p.here().lookFrom(func(eye *scene.Eye) {
+		sin, cos := math.Sincos(eye.Turn * math.Pi / 180)
+		by := api.Vec3{X: right*cos - ahead*sin, Y: up, Z: -right*sin - ahead*cos}
+		eye.Middle = eye.Middle.Add(by.Mul(eye.Distance))
+	})
 	p.stale = true
 }
 
-func (p *scenePanel) repaint()         { p.stale = true }
-func (p *scenePanel) middle() api.Vec2 { return p.here().middle() }
+func (p *looking) repaint()         { p.stale = true }
+func (p *looking) middle() api.Vec2 { return p.here().middle() }
 
-func (p *scenePanel) zoomBy(times float64, at api.Vec2) {
+func (p *looking) zoomBy(times float64, at api.Vec2) {
 	if p.eyeNow() != nil {
 		p.zoomEye(times)
 		return
@@ -158,7 +210,7 @@ func (p *scenePanel) zoomBy(times float64, at api.Vec2) {
 	p.here().zoomBy(times, at)
 }
 
-func (p *scenePanel) moveBy(by api.Vec2) {
+func (p *looking) moveBy(by api.Vec2) {
 	height := p.shown.bounds.H
 	if p.eyeNow() == nil {
 		p.here().moveBy(by)
@@ -167,10 +219,10 @@ func (p *scenePanel) moveBy(by api.Vec2) {
 	}
 }
 
-func (p *scenePanel) goBack() {
+func (p *looking) goBack() {
 	here := p.here()
 	if p.eyeNow() != nil {
-		here.eye = home
+		here.moved = nil
 	} else {
 		here.look = nil
 	}
@@ -178,18 +230,18 @@ func (p *scenePanel) goBack() {
 
 // showAll looks at everything in the scene that is not hidden, when the game has said
 // where that is.
-func (p *scenePanel) showAll() {
+func (p *looking) showAll() {
 	here, ui := p.here(), p.m.ui.Load()
 	if !p.m.running.Get() || ui == nil {
 		return
 	}
-	p.m.session().Measure(func(extent scene.Extent) {
+	p.measure(func(extent scene.Extent) {
 		ui.Post(func() {
 			switch {
 			case p.eyeNow() == nil:
 				here.show(extent.Screen)
 			case extent.World != nil:
-				see(&here.eye, extent.World.Min.Add(extent.World.Max).Mul(0.5), extent.World.Max.Sub(extent.World.Min).Length()/2)
+				here.see(extent.World.Min.Add(extent.World.Max).Mul(0.5), extent.World.Max.Sub(extent.World.Min).Length()/2)
 			}
 			p.stale = true
 		})
@@ -197,7 +249,7 @@ func (p *scenePanel) showAll() {
 }
 
 // showSelected looks at the selected entity, or at everything if there is none.
-func (p *scenePanel) showSelected() {
+func (p *looking) showSelected() {
 	p.mu.Lock()
 	var at *protocol.Placement
 	if p.newest != nil {
@@ -212,7 +264,7 @@ func (p *scenePanel) showSelected() {
 			p.here().show(boundsOf(places))
 		}
 	case at.Outline != nil:
-		see(&p.here().eye, at.Outline.Middle, at.Outline.Size)
+		p.here().see(at.Outline.Middle, at.Outline.Size)
 	}
 }
 
@@ -240,7 +292,7 @@ func seenOf(at *protocol.Placement) (places []api.Vec2) {
 }
 
 // keyForEye does what a key means for the eye. It returns false for other keys.
-func (p *scenePanel) keyForEye(key fluidui.Key, modifiers fluidui.Modifiers) bool {
+func (p *looking) keyForEye(key fluidui.Key, modifiers fluidui.Modifiers) bool {
 	if modifiers.Meta || modifiers.Control || modifiers.Alt {
 		return false
 	}
@@ -267,9 +319,9 @@ func (p *scenePanel) keyForEye(key fluidui.Key, modifiers fluidui.Modifiers) boo
 	return true
 }
 
-// see moves an eye so far away that it sees something of a size, from its middle to its
+// see moves the eye so far away that it sees something of a size, from its middle to its
 // farthest point.
-func see(eye *scene.Eye, middle api.Vec3, size float64) {
+func (v *sceneView) see(middle api.Vec3, size float64) {
 	const away = 2.8 // just more than what shows all of a ball
-	eye.Middle, eye.Distance = middle, min(max(away*size, 2), farthest)
+	v.lookFrom(func(eye *scene.Eye) { eye.Middle, eye.Distance = middle, min(max(away*size, 2), farthest) })
 }

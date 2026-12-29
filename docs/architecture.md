@@ -485,6 +485,7 @@ With `GOMENG_WINDOWLESS` set, a game with an editor runs its loop without a wind
 - `ShowEntry` is kept, like `ShowPictures`, and sent to every new game.
 - `Preview` makes an edit in the running game only. Dragging uses it, and ends with an `Edit`, so a drag is one step in the history.
 - If the game cannot load a scene, it is `behind`: it still has the last one. Then every edit makes it load the whole scene again, so that an edit can repair it.
+- `builds.go`: where the binaries of games go, in the user's cache directory. Each editor has a folder there with the ID of its process, and removes those of editors that no longer run.
 - `settings.go`: `Settings` reads and writes `.gomeng/editor.toml` and `editor.local.toml` in the folder of the game. The local file is merged over the other one, setting by setting, and gets only what differs. A file with a mistake is never replaced. The session keeps which scene is open and, in `names.go`, what scenes are listed under; the window keeps the rest.
 - `log.go`: a `Log` keeps the latest 1,000 lines and lives as long as the editor. What the game logs with `slog` comes as `protocol.Log` messages, with the script and entity. Everything else it prints, and Go's report of a crash, is read from its output. Both go to the terminal too.
 - `ui.model` turns a `View` into FluidUI properties, and the widgets follow those. User actions go straight to the session.

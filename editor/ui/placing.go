@@ -42,7 +42,7 @@ func (p *scenePanel) takeDrops(scene *fluidui.Widget) {
 
 // drop adds what a card shows to the scene, at a point on the game's screen.
 func (p *scenePanel) drop(card fileCard, at api.Vec2) {
-	seen, ok := p.view()
+	seen, ok := p.seen()
 	if !ok {
 		return
 	}
@@ -86,8 +86,8 @@ func (m *model) thingOf(card fileCard) (what session.New, needs3D bool, err erro
 	return what, needs3D, nil
 }
 
-// view returns the newest picture, without its pixels. It is false if there is none.
-func (p *scenePanel) view() (seen protocol.Picture, ok bool) {
+// seen returns the newest picture, without its pixels. It is false if there is none.
+func (p *scenePanel) seen() (seen protocol.Picture, ok bool) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	if p.newest == nil {
@@ -105,7 +105,7 @@ func (p *scenePanel) spotAt(seen protocol.Picture, at api.Vec2, in3D bool) sessi
 	}
 	_, place, ok := seen.World.On(scene.Ground(0), at)
 	if seen.Eye {
-		eye := p.here().eye
+		eye := p.here().eye()
 		middle := eye.Middle
 		middle.Y = 0
 		if !ok || place.Sub(middle).Length() > farthestDrop*eye.Distance {
@@ -123,7 +123,7 @@ func (p *scenePanel) spotAt(seen protocol.Picture, at api.Vec2, in3D bool) sessi
 // middleSpot returns the place in the middle of the view, for what is added without pointing.
 // It is nil if nothing is seen.
 func (p *scenePanel) middleSpot() session.Spot {
-	seen, ok := p.view()
+	seen, ok := p.seen()
 	if !ok || p.shown.scale == 0 {
 		return nil
 	}

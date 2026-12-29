@@ -23,12 +23,10 @@ const (
 // scenePanel shows the running scene, and lets the user click and drag what is
 // in it. The game draws the scene, and the panel draws the selection on top.
 type scenePanel struct {
-	gripped
+	looking
 
 	askedFor protocol.Show
-	controls *viewControls
 	views    map[string]*sceneView // what the user looks at, by the file of the scene
-	turning  *turning              // nil unless a button is down for the eye
 	asked    *controls             // who was asked for pictures of that size
 	press    *press                // nil unless a button is down on the panel
 	stroke   *stroke               // the same while painting
@@ -56,9 +54,23 @@ type press struct {
 }
 
 func newScenePanel(m *model) *scenePanel {
-	p := &scenePanel{gripped: gripped{pictures: pictures{m: m}, gizmos: m.gizmos}, views: map[string]*sceneView{}}
+	p := &scenePanel{views: map[string]*sceneView{}}
+	p.looking = looking{
+		gripped: gripped{pictures: pictures{m: m}, gizmos: m.gizmos},
+		here:    p.view, free: func() bool { return m.ownView3D.Get() }, click: p.clicked,
+		measure: func(measured func(scene.Extent)) { m.session().Measure(measured) },
+	}
 	p.controls = newViewControls(m, sceneID, p)
 	return p
+}
+
+// view returns the view of the open scene.
+func (p *scenePanel) view() *sceneView {
+	file := p.m.sceneFile.Get()
+	if p.views[file] == nil {
+		p.views[file] = &sceneView{home: home}
+	}
+	return p.views[file]
 }
 
 func (p *scenePanel) element() fluidui.Element {
@@ -91,16 +103,7 @@ func (p *scenePanel) changed() bool {
 // arrange asks for the pictures that the panel needs, and works out where the newest is.
 func (p *scenePanel) arrange(size fluidui.Rect) {
 	p.ask(size, p.m.density)
-	p.mu.Lock()
-	defer p.mu.Unlock()
-	var shown placedPicture
-	if here := p.here(); p.newest != nil && p.eyeNow() != nil {
-		shown = here.placed(here.whole)
-	} else if p.newest != nil {
-		shown = here.placed(here.now())
-	}
-	p.stale = p.stale || shown != p.shown
-	p.shown = shown
+	p.showNewest()
 }
 
 func (p *scenePanel) paint(r *fluidui.Renderer, bounds fluidui.Rect) {
@@ -140,22 +143,11 @@ func (p *scenePanel) paint(r *fluidui.Renderer, bounds fluidui.Rect) {
 
 // ask tells the session which pictures the panel needs.
 func (p *scenePanel) ask(bounds fluidui.Rect, scale float64) {
-	show, session := protocol.Show{Space: spaceFor(bounds, scale), Eye: p.eyeNow()}, p.m.current.Load()
+	session := p.m.current.Load()
 	if session != p.asked {
 		p.views = map[string]*sceneView{} // it is another project
 	}
-	p.mu.Lock()
-	if p.newest != nil && show.Space.X > 0 && show.Space.Y > 0 {
-		here := p.here()
-		here.space, here.density = show.Space, scale
-		here.whole = scene.WholeScreen(p.newest.Screen, show.Space, p.newest.Whole)
-		look := here.now()
-		if show.Eye != nil {
-			look = here.whole
-		}
-		show.Look = &look
-	}
-	p.mu.Unlock()
+	show := p.request(bounds, scale)
 	same := show.Space == p.askedFor.Space && equal(show.Look, p.askedFor.Look) && equal(show.Eye, p.askedFor.Eye)
 	if !same || session != p.asked {
 		p.askedFor, p.asked = show, session
@@ -325,9 +317,7 @@ func (p *scenePanel) pointer(event fluidui.SurfacePointer) {
 		p.pull(in, at)
 		if event.Phase == "up" {
 			if from := p.held.from; !p.letGo() {
-				p.begin(from)
-				p.press.released = true
-				p.finish()
+				p.clicked(from)
 			}
 			p.hover(in)
 		}
@@ -343,6 +333,13 @@ func (p *scenePanel) pointer(event fluidui.SurfacePointer) {
 		p.drag()
 		p.finish()
 	}
+}
+
+// clicked selects what is at a point, without dragging it.
+func (p *scenePanel) clicked(at api.Vec2) {
+	p.begin(at)
+	p.press.released = true
+	p.finish()
 }
 
 // begin asks the game what the button was pressed on.
