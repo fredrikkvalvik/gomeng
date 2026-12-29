@@ -19,17 +19,34 @@ type toolbox struct {
 	open string                 // which one, see toolTarget.name
 	kept map[string][]api.Field // what the user has set the controls of each to
 
-	asked    toolAsked
-	of       toolAsked // what the rest is the answer to
-	controls []api.ToolControl
-	problem  string
+	selected  string              // the ID of the mark that was used last
+	handles   []api.PreviewHandle // those of the preview
+	preview3D bool                // it is in 3D
+
+	asked   toolAsked
+	of      toolAsked // what the look is the answer to
+	look    api.ToolAnswer
+	problem string
+
+	// The game answers one use at a time. Until then, a newer look replaces one that waits.
+	waiting bool
+	queue   []toolUse
+	held    *toolAsked      // what the tool was used on when the drag began that goes on
+	tried   map[string]bool // the fields that the drag has changed in the running game
+}
+
+// toolUse is something to send to the game.
+type toolUse struct {
+	act api.ToolAct
+	try bool // it is only shown
 }
 
 // toolAsked is what a tool shows its controls for.
 type toolAsked struct {
-	at    session.ToolPlace
-	call  api.ToolCall
-	types any // tells the types of these scripts apart from those of others
+	at       session.ToolPlace
+	call     api.ToolCall
+	types    any // tells the types of these scripts apart from those of others
+	entities int // how many there are, as a tool can say something about them
 }
 
 // toolTarget is a value that tools can be used on.
@@ -66,20 +83,26 @@ func (f *form) addTools(tools []api.ToolType, of toolTarget) {
 
 func (f *form) addControls(tool api.ToolType, of toolTarget) {
 	box, name := &f.m.tools, of.name(tool)
-	call := api.ToolCall{Tool: tool.ID, Fields: of.fields, Kept: box.kept[name]}
+	call := api.ToolCall{Tool: tool.ID, Fields: of.fields, Kept: box.kept[name], Selected: box.selected}
+	if of.at.Table != "" {
+		call.Handles, call.In3D = box.handles, box.preview3D
+	} else if f.m.state != nil {
+		call.In3D = transform3DOf(f.m.state) >= 0
+	}
 	if of.at.Field != "" {
 		call.Fields = of.value(of.at.Field).Fields
 	}
-	ask := toolAsked{at: of.at, call: call}
+	ask := toolAsked{at: of.at, call: call, entities: len(f.m.entities.Get())}
 	switch types := f.m.types; { // the game sends all of them again when its code has changed
 	case len(types.Data) > 0:
 		ask.types = &types.Data[0]
 	case len(types.Scripts) > 0:
 		ask.types = &types.Scripts[0]
 	}
-	if !ask.is(box.asked) {
+	if box.held == nil && !ask.is(box.asked) {
 		box.asked = ask
-		go f.m.useTool(ask) // the session may be waiting for this to end
+		box.add(toolUse{})
+		go f.m.nextTool() // the session may be waiting for this to end
 	}
 	if box.of.at != of.at || box.of.call.Tool != tool.ID {
 		return // the answer is on its way
@@ -88,7 +111,7 @@ func (f *form) addControls(tool api.ToolType, of toolTarget) {
 	if box.problem != "" {
 		f.rows = append(f.rows, row{kind: problemRow, key: place + "problem", label: box.problem})
 	}
-	for i, c := range box.controls {
+	for i, c := range box.look.Controls {
 		keep := func(v api.Value) error { f.m.keepControl(name, c.ID, v); return nil }
 		switch c.Kind {
 		case api.ToolField:
@@ -139,20 +162,143 @@ func (f *form) addToolField(place string, c api.ToolControl, of toolTarget) {
 }
 
 func (a toolAsked) is(b toolAsked) bool {
-	return a.at == b.at && a.types == b.types && reflect.DeepEqual(a.call, b.call)
+	return a.at == b.at && a.types == b.types && a.entities == b.entities && reflect.DeepEqual(a.call, b.call)
 }
 
-// useTool asks the game for the controls of a tool, and to act if the call has a button.
-func (m *model) useTool(ask toolAsked) {
-	m.session().UseTool(ask.at, ask.call, func(controls []api.ToolControl, problem string) {
-		m.mu.Lock()
-		if len(controls) > 0 || problem == "" || m.tools.of.call.Tool != ask.call.Tool {
-			m.tools.controls = controls // with a problem, the last ones stay
-		}
-		m.tools.of, m.tools.problem = ask, problem
+// add puts something in the queue. Call it with the mu of the model held.
+func (b *toolbox) add(use toolUse) {
+	b.queue = append(slices.DeleteFunc(b.queue, func(u toolUse) bool { return u.try || u.act.Kind == 0 }), use)
+}
+
+// nextTool sends the next use to the game, if that has answered the one before.
+func (m *model) nextTool() {
+	m.mu.Lock()
+	box := &m.tools
+	if box.waiting || len(box.queue) == 0 || box.open == "" {
 		m.mu.Unlock()
+		return
+	}
+	use, name := box.queue[0], box.open
+	box.queue, box.waiting = box.queue[1:], true
+	ask := box.asked
+	if box.held != nil {
+		ask = *box.held
+	}
+	m.mu.Unlock()
+	call := ask.call
+	call.Act = use.act
+	m.session().UseTool(ask.at, call, use.try, func(answer api.ToolAnswer, problem string) {
+		m.mu.Lock()
+		box.waiting = false
+		if use.act.Kind != 0 && !use.try {
+			box.held, box.tried = nil, nil
+		}
+		if box.open == name {
+			if problem == "" || box.of.call.Tool != ask.call.Tool {
+				box.look = answer // with a problem, the last one stays
+			}
+			box.of, box.problem = ask, problem
+			if answer.Select != "" {
+				box.selected = answer.Select
+			}
+		}
+		m.mu.Unlock()
+		if use.act.Kind != 0 {
+			m.showTry(ask, use, answer)
+		}
 		m.refresh()
+		m.nextTool()
 	})
+}
+
+// actTool lets the open tool act. With try, it only shows what that would do.
+func (m *model) actTool(act api.ToolAct, try bool) {
+	m.mu.Lock()
+	if box := &m.tools; try && box.held == nil {
+		ask := box.asked
+		box.held, box.tried = &ask, map[string]bool{}
+	}
+	m.tools.add(toolUse{act: act, try: try})
+	m.mu.Unlock()
+	m.nextTool()
+}
+
+// showTry shows in the running game what a drag does to the value, or ends that.
+func (m *model) showTry(ask toolAsked, use toolUse, answer api.ToolAnswer) {
+	ui := m.ui.Load()
+	if ui == nil {
+		return
+	}
+	ui.Post(func() {
+		m.mu.Lock()
+		going := m.tools.held != nil
+		m.mu.Unlock()
+		switch {
+		case ask.at.Table != "" && (!use.try || !going):
+			m.endTry()
+		case use.try && going:
+			m.tryFields(ask, answer.Changed)
+		}
+	})
+}
+
+// tryFields shows other values for the fields of what a tool is used on. What was tried
+// before, and is not among them, goes back.
+func (m *model) tryFields(ask toolAsked, changed []api.Field) {
+	if field := ask.at.Field; field != "" {
+		now := ask.call.Fields
+		for _, f := range changed {
+			now = withField(slices.Clone(now), f.Name, f.Value)
+		}
+		changed = []api.Field{{Name: field, Value: api.Value{Kind: api.KindStruct, Fields: now}}}
+	}
+	if ask.at.Table != "" {
+		m.shownEntry.try, m.shownEntry.stale = nil, true
+		m.tryOut(func() {
+			for _, f := range changed { // the preview can show one of them
+				_ = m.setEntryField(ask.at.Place, f.Name, f.Value)
+			}
+		})
+		return
+	}
+	var all scene.Together
+	set := func(f api.Field) {
+		all.Edits = append(all.Edits, scene.SetField{Entity: ask.at.Entity, Component: ask.at.Component, Field: f.Name, Value: f.Value})
+	}
+	m.mu.Lock()
+	for _, f := range ask.call.Fields {
+		if ask.at.Field == "" && m.tools.tried[f.Name] && valueIn(changed, f.Name).Kind == 0 {
+			set(f)
+		}
+	}
+	for _, f := range changed {
+		set(f)
+		if m.tools.tried != nil {
+			m.tools.tried[f.Name] = true
+		}
+	}
+	m.mu.Unlock()
+	if len(all.Edits) > 0 {
+		m.session().Preview(all)
+	}
+}
+
+// putBackTool ends a drag without an edit.
+func (m *model) putBackTool() {
+	m.mu.Lock()
+	ask := m.tools.held
+	m.mu.Unlock()
+	if ask != nil {
+		if ask.at.Table != "" {
+			m.endTry()
+		} else {
+			m.tryFields(*ask, nil)
+		}
+	}
+	m.mu.Lock()
+	m.tools.held, m.tools.tried, m.tools.asked = nil, nil, toolAsked{} // so that it is asked again
+	m.mu.Unlock()
+	m.refresh()
 }
 
 // openTool shows the controls of a tool, or hides them.
@@ -162,7 +308,7 @@ func (m *model) openTool(name string) {
 		name = ""
 	}
 	kept := m.tools.kept
-	m.tools = toolbox{open: name, kept: kept}
+	m.tools = toolbox{open: name, kept: kept, handles: m.tools.handles, preview3D: m.tools.preview3D, waiting: m.tools.waiting}
 	m.mu.Unlock()
 	m.refresh()
 }
@@ -178,13 +324,9 @@ func (m *model) keepControl(name, id string, v api.Value) {
 	m.refresh()
 }
 
-// clickTool lets the open tool act.
+// clickTool clicks a button of the open tool.
 func (m *model) clickTool(button string) {
-	m.mu.Lock()
-	ask := m.tools.asked
-	m.mu.Unlock()
-	ask.call.Act = api.ToolAct{Kind: api.ToolClick, ID: button}
-	m.useTool(ask)
+	m.actTool(api.ToolAct{Kind: api.ToolClick, ID: button}, false)
 }
 
 // shapeAt describes the field that a path leads to.

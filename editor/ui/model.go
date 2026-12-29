@@ -28,7 +28,8 @@ type controls interface {
 	DrawThumbnail(file string, side int)
 	Pick(at api.Vec2, picked func(*protocol.Placement))
 	Measure(measured func(scene.Extent))
-	UseTool(at session.ToolPlace, call api.ToolCall, answered func(controls []api.ToolControl, problem string))
+	UseTool(at session.ToolPlace, call api.ToolCall, try bool, answered func(answer api.ToolAnswer, problem string))
+	Touch(entity string, at []api.Vec2, touched func(places []api.Vec3))
 	Preview(edit scene.Edit)
 	Edit(edit scene.Edit) error
 	Follow(entity string, component int, field string) error

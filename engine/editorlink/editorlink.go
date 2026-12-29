@@ -132,6 +132,9 @@ type Game interface {
 	// At returns the topmost entity at a point on the game's screen, or nil. With an eye,
 	// that is in the 3D world as it is seen from there.
 	At(p api.Vec2, eye *scene.Eye) *scene.Entity
+	// Surface returns the places at some points on the game's screen, as the children of an
+	// entity count them. It leaves out points where nothing is.
+	Surface(entity string, at []api.Vec2, eye *scene.Eye) []api.Vec3
 	// Outline returns where an entity in the 3D world is seen, also from an eye. It is nil
 	// for others.
 	Outline(e *scene.Entity, eye *scene.Eye) *scene.Outline

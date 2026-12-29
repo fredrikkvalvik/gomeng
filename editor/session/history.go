@@ -122,7 +122,7 @@ type New struct {
 	Place    Spot // nil for that of its parent
 }
 
-// Spot is a place for a new entity: OnScreen or InWorld.
+// Spot is a place for a new entity: OnScreen, InWorld or Under.
 type Spot interface{ isSpot() }
 
 // OnScreen is a place on the game's screen, for something in 2D.
@@ -136,8 +136,12 @@ type OnScreen struct {
 // InWorld is a place in the 3D world.
 type InWorld struct{ At api.Vec3 }
 
+// Under is a place relative to the parent, in 2D or 3D like the template that is placed.
+type Under struct{ At api.Vec3 }
+
 func (OnScreen) isSpot() {}
 func (InWorld) isSpot()  {}
+func (Under) isSpot()    {}
 
 // Add makes an entity and returns its ID.
 func (s *Session) Add(what New) (id string, err error) {
@@ -210,6 +214,8 @@ func onScreen(e *scene.EntityData, at OnScreen, parent *scene.Entity) {
 func round(f float64) float64 { return math.Round(f*100)/100 + 0 } // plus 0 turns -0 into 0
 
 func rounded(v api.Vec2) api.Vec2 { return api.Vec2{X: round(v.X), Y: round(v.Y)} }
+
+func rounded3D(v api.Vec3) api.Vec3 { return api.Vec3{X: round(v.X), Y: round(v.Y), Z: round(v.Z)} }
 
 func rootOf(e *scene.Entity) *scene.Entity {
 	for e.Parent() != nil {

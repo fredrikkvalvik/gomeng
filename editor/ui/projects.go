@@ -18,38 +18,39 @@ type noProject struct{}
 
 var errNoProject = errors.New("open a project first")
 
-func (noProject) Run()                                                                     {}
-func (noProject) Stop()                                                                    {}
-func (noProject) Select(string)                                                            {}
-func (noProject) SetPlaying(bool)                                                          {}
-func (noProject) ShowPictures(protocol.Show)                                               {}
-func (noProject) ShowPreview(protocol.ShowPreview)                                         {}
-func (noProject) DrawThumbnail(string, int)                                                {}
-func (noProject) Preview(scene.Edit)                                                       {}
-func (noProject) Follow(string, int, string) error                                         { return errNoProject }
-func (noProject) FollowAll(string) error                                                   { return errNoProject }
-func (noProject) MakeTemplate(string, string) error                                        { return errNoProject }
-func (noProject) Unlink(string) error                                                      { return errNoProject }
-func (noProject) TemplateIs3D(string) (bool, error)                                        { return false, errNoProject }
-func (noProject) Edit(scene.Edit) error                                                    { return errNoProject }
-func (noProject) Pick(api.Vec2, func(*protocol.Placement))                                 {}
-func (noProject) Measure(func(scene.Extent))                                               {}
-func (noProject) UseTool(session.ToolPlace, api.ToolCall, func([]api.ToolControl, string)) {}
-func (noProject) Add(session.New) (string, error)                                          { return "", errNoProject }
-func (noProject) Duplicate(string) (string, error)                                         { return "", errNoProject }
-func (noProject) Move(string, string, string) error                                        { return errNoProject }
-func (noProject) Undo() (session.Place, bool)                                              { return session.Place{}, false }
-func (noProject) Redo() (session.Place, bool)                                              { return session.Place{}, false }
-func (noProject) Save(bool) error                                                          { return errNoProject }
-func (noProject) Revert() error                                                            { return errNoProject }
-func (noProject) EditData(session.Place, ...data.Edit) error                               { return errNoProject }
-func (noProject) AddEntry(string) (string, error)                                          { return "", errNoProject }
-func (noProject) AddPart(string, string, string) (string, error)                           { return "", errNoProject }
-func (noProject) PartsOf(string, string) ([]session.Part, error)                           { return nil, errNoProject }
-func (noProject) DuplicateEntry(string, string, bool) (string, error)                      { return "", errNoProject }
-func (noProject) RenameEntry(string, string, string) error                                 { return errNoProject }
-func (noProject) Uses() ([]session.Use, error)                                             { return nil, errNoProject }
-func (noProject) UsesInCode(string) ([]session.CodeLine, error)                            { return nil, errNoProject }
+func (noProject) Run()                                                                        {}
+func (noProject) Stop()                                                                       {}
+func (noProject) Select(string)                                                               {}
+func (noProject) SetPlaying(bool)                                                             {}
+func (noProject) ShowPictures(protocol.Show)                                                  {}
+func (noProject) ShowPreview(protocol.ShowPreview)                                            {}
+func (noProject) DrawThumbnail(string, int)                                                   {}
+func (noProject) Preview(scene.Edit)                                                          {}
+func (noProject) Follow(string, int, string) error                                            { return errNoProject }
+func (noProject) FollowAll(string) error                                                      { return errNoProject }
+func (noProject) MakeTemplate(string, string) error                                           { return errNoProject }
+func (noProject) Unlink(string) error                                                         { return errNoProject }
+func (noProject) TemplateIs3D(string) (bool, error)                                           { return false, errNoProject }
+func (noProject) Edit(scene.Edit) error                                                       { return errNoProject }
+func (noProject) Pick(api.Vec2, func(*protocol.Placement))                                    {}
+func (noProject) Measure(func(scene.Extent))                                                  {}
+func (noProject) UseTool(session.ToolPlace, api.ToolCall, bool, func(api.ToolAnswer, string)) {}
+func (noProject) Touch(string, []api.Vec2, func([]api.Vec3))                                  {}
+func (noProject) Add(session.New) (string, error)                                             { return "", errNoProject }
+func (noProject) Duplicate(string) (string, error)                                            { return "", errNoProject }
+func (noProject) Move(string, string, string) error                                           { return errNoProject }
+func (noProject) Undo() (session.Place, bool)                                                 { return session.Place{}, false }
+func (noProject) Redo() (session.Place, bool)                                                 { return session.Place{}, false }
+func (noProject) Save(bool) error                                                             { return errNoProject }
+func (noProject) Revert() error                                                               { return errNoProject }
+func (noProject) EditData(session.Place, ...data.Edit) error                                  { return errNoProject }
+func (noProject) AddEntry(string) (string, error)                                             { return "", errNoProject }
+func (noProject) AddPart(string, string, string) (string, error)                              { return "", errNoProject }
+func (noProject) PartsOf(string, string) ([]session.Part, error)                              { return nil, errNoProject }
+func (noProject) DuplicateEntry(string, string, bool) (string, error)                         { return "", errNoProject }
+func (noProject) RenameEntry(string, string, string) error                                    { return errNoProject }
+func (noProject) Uses() ([]session.Use, error)                                                { return nil, errNoProject }
+func (noProject) UsesInCode(string) ([]session.CodeLine, error)                               { return nil, errNoProject }
 func (noProject) ScriptCode(string) (session.CodeLine, error) {
 	return session.CodeLine{}, errNoProject
 }

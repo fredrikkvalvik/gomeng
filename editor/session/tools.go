@@ -1,12 +1,15 @@
 package session
 
 import (
+	"errors"
+	"fmt"
 	"reflect"
 	"slices"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/data"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
+	"github.com/fredrikkvalvik/gomeng/engine/value"
 	"github.com/fredrikkvalvik/gomeng/protocol"
 )
 
@@ -19,21 +22,78 @@ type ToolPlace struct {
 }
 
 // UseTool lets a tool of the game act on a value, and calls answered later with what the
-// tool looks like, or with a problem. If a button was clicked, all that the tool has
-// changed is one step for undo. Only the last UseTool gets an answer.
-func (s *Session) UseTool(at ToolPlace, call api.ToolCall, answered func(controls []api.ToolControl, problem string)) {
+// tool looks like, or with a problem. If the user did something, all that the tool has changed
+// is one step for undo. With try, it is not stored: the answer says what it would be. Only the
+// last UseTool gets an answer, also when the game ends before.
+func (s *Session) UseTool(at ToolPlace, call api.ToolCall, try bool, answered func(answer api.ToolAnswer, problem string)) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.lastTool++
 	s.toolUsed = func(m protocol.ToolUsed) {
-		if m.Problem == "" {
+		if m.Problem == "" && !try {
 			if err := s.takeOverTool(at, call.Fields, m.Answer); err != nil {
 				m.Problem = err.Error()
 			}
 		}
-		answered(m.Answer.Controls, m.Problem)
+		answered(m.Answer, m.Problem)
+	}
+	if s.game == nil {
+		s.giveUpTool()
+		return
+	}
+	if at.Entity != "" && s.scene != nil {
+		call.Children = childrenOf(s.scene.Scene, at.Entity)
 	}
 	s.send(protocol.UseTool{ID: s.lastTool, Call: call})
+}
+
+// giveUpTool answers for a game that is gone. Call it with mu held.
+func (s *Session) giveUpTool() {
+	if used := s.toolUsed; used != nil {
+		s.toolUsed = nil
+		go used(protocol.ToolUsed{Problem: "The game has stopped."})
+	}
+}
+
+// childrenOf returns what is right under an entity.
+func childrenOf(in *scene.Scene, entity string) (all []api.ToolChild) {
+	for _, e := range in.Entities() {
+		if e.Parent() == nil || e.Parent().ID() != entity {
+			continue
+		}
+		child := api.ToolChild{ID: e.ID(), Name: e.Name, Place: api.Vec3{X: e.Transform.Position.X, Y: e.Transform.Position.Y}}
+		if t := scene.ComponentsOf[scene.Transform3D](e); len(t) > 0 {
+			child.Place = t[0].Position
+		}
+		if p := e.Placed(); p != nil {
+			child.Template = p.Template
+		}
+		all = append(all, child)
+	}
+	return all
+}
+
+// Touch finds the places at some points on the game's screen, as the children of an entity
+// count them. It calls touched later. Only the last Touch gets an answer.
+func (s *Session) Touch(entity string, at []api.Vec2, touched func(places []api.Vec3)) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.lastTouch++
+	s.touched = touched
+	s.send(protocol.Touch{ID: s.lastTouch, Entity: entity, At: at})
+}
+
+func (s *Session) answerTouch(from *game, m protocol.Touched) {
+	s.mu.Lock()
+	touched := s.touched
+	wanted := s.game == from && m.ID == s.lastTouch && touched != nil
+	if wanted {
+		s.touched = nil
+	}
+	s.mu.Unlock()
+	if wanted {
+		touched(m.Places)
+	}
 }
 
 func (s *Session) answerTool(from *game, m protocol.ToolUsed) {
@@ -58,21 +118,22 @@ func (s *Session) takeOverTool(at ToolPlace, fields []api.Field, answer api.Tool
 		}
 		changed = []api.Field{{Name: at.Field, Value: api.Value{Kind: api.KindStruct, Fields: fields}}}
 	}
-	if len(changed)+len(answer.Data) == 0 {
+	if len(changed)+len(answer.Data)+len(answer.Spawn)+len(answer.Move)+len(answer.Remove) == 0 {
 		return nil
 	}
 	s.update(func() {
 		var st step
-		if st, err = s.stepOfTool(at, changed, answer.Data); err == nil && len(st.do) > 0 {
+		if st, err = s.stepOfTool(at, changed, answer); err == nil && len(st.do) > 0 {
 			err = s.do(&st)
 		}
 	})
 	return err
 }
 
-// stepOfTool returns the step that changes fields of a value and stores entries of data.
+// stepOfTool returns the step that changes fields of a value, and does the rest of what a tool
+// has done.
 // Call it with mu held.
-func (s *Session) stepOfTool(at ToolPlace, changed []api.Field, entries []api.ToolEntry) (st step, err error) {
+func (s *Session) stepOfTool(at ToolPlace, changed []api.Field, answer api.ToolAnswer) (st step, err error) {
 	var edits []data.Edit
 	for _, f := range changed {
 		if at.Table != "" {
@@ -84,7 +145,14 @@ func (s *Session) stepOfTool(at ToolPlace, changed []api.Field, entries []api.To
 		}
 		st.do = append(st.do, sceneEdit{s.scene, scene.SetField{Entity: at.Entity, Component: at.Component, Field: f.Name, Value: f.Value}})
 	}
-	for _, e := range entries {
+	under, err := s.underTool(at, answer)
+	if err != nil {
+		return st, err
+	}
+	for _, edit := range under {
+		st.do = append(st.do, sceneEdit{s.scene, edit})
+	}
+	for _, e := range answer.Data {
 		more, err := s.storing(e)
 		if err != nil {
 			return st, err
@@ -102,6 +170,63 @@ func (s *Session) stepOfTool(at ToolPlace, changed []api.Field, entries []api.To
 		st.at = at.Place
 	}
 	return st, nil
+}
+
+// underTool returns the edits to what is under the entity of a tool. Call it with mu held.
+func (s *Session) underTool(at ToolPlace, answer api.ToolAnswer) (edits []scene.Edit, err error) {
+	if len(answer.Spawn)+len(answer.Move)+len(answer.Remove) == 0 {
+		return nil, nil
+	}
+	if at.Entity == "" || s.scene == nil {
+		return nil, errors.New("only the tool of a script can change what is under its entity")
+	}
+	top := s.scene.Entity(at.Entity)
+	child := func(id string) (*scene.Entity, error) {
+		if e := s.scene.Entity(id); e != nil && e.Parent() == top {
+			return e, nil
+		}
+		return nil, fmt.Errorf("%q is not right under the entity of the tool", id)
+	}
+	for _, move := range answer.Move {
+		e, err := child(move.ID)
+		if err != nil {
+			return nil, err
+		}
+		edits = append(edits, placeAt(e, move.Place))
+	}
+	added := 0
+	for _, c := range answer.Spawn {
+		edit, _, err := s.place(New{Template: c.Template, Place: Under{c.Place}}, top)
+		if err != nil {
+			return nil, err
+		}
+		add := edit.(scene.AddEntities)
+		for i := range add.At {
+			add.At[i] += added // those before it are there by then
+		}
+		added += len(add.Entities)
+		edits = append(edits, add)
+	}
+	for _, id := range answer.Remove {
+		if _, err := child(id); err != nil {
+			return nil, err
+		}
+		edits = append(edits, scene.RemoveEntity{Entity: id})
+	}
+	return edits, nil
+}
+
+// placeAt returns the edit that moves an entity, relative to its parent.
+func placeAt(e *scene.Entity, to api.Vec3) scene.Edit {
+	set := scene.SetField{Entity: e.ID(), Component: scene.TransformIndex, Field: "Position"}
+	place := any(rounded(api.Vec2{X: to.X, Y: to.Y}))
+	for i, c := range e.Components {
+		if _, ok := c.Data.(*scene.Transform3D); ok {
+			set.Component, place = i, rounded3D(to)
+		}
+	}
+	set.Value, _ = value.Of(place) // a place always converts
+	return set
 }
 
 // storing returns the edits that make an entry what a tool wants. They leave out what is

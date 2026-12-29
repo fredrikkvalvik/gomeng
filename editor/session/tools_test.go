@@ -16,7 +16,10 @@ import (
 func answerTool(t *testing.T, s *studio, p *player, at ToolPlace, call api.ToolCall, answer api.ToolAnswer) string {
 	t.Helper()
 	problems := make(chan string, 1)
-	s.UseTool(at, call, func(_ []api.ToolControl, problem string) { problems <- problem })
+	s.UseTool(at, call, false, func(_ api.ToolAnswer, problem string) { problems <- problem })
+	if at.Entity != "" {
+		call.Children = childrenOf(s.scene.Scene, at.Entity)
+	}
 	var asked protocol.UseTool
 	for ok := false; !ok; { // edits from before can come first
 		asked, ok = (<-p.received).(protocol.UseTool)
@@ -72,4 +75,66 @@ func TestAToolChangesAFieldOfAScript(t *testing.T) {
 	require.True(t, ok)
 	want := api.Value{Kind: api.KindStruct, Fields: []api.Field{{Name: "Low", Value: whole(1)}, {Name: "High", Value: whole(9)}}}
 	assert.Equal(t, scene.SetField{Entity: s.id, Component: 0, Field: "Reach", Value: want}, change.Edit)
+}
+
+func TestAToolPlacesTemplatesInOneStep(t *testing.T) {
+	s, p := running(t)
+	s.writeTemplate("rock.toml", rock)
+	names := func() (all []string) {
+		for _, e := range s.viewer.view().Entities {
+			all = append(all, e.Name)
+		}
+		return all
+	}
+	before := names()
+	at := ToolPlace{Place: Place{Entity: s.id}, Component: 0}
+	call := api.ToolCall{Act: api.ToolAct{Kind: api.ToolStroke}}
+	under := childrenOf(s.scene.Scene, s.id)
+	require.Len(t, under, 1)
+	child := under[0]
+
+	stroke := api.ToolAnswer{
+		Spawn:  []api.ToolChild{{Template: "rock", Place: api.Vec3{X: 1.234}}, {Template: "rock", Place: api.Vec3{X: 5}}},
+		Move:   []api.ToolChild{{ID: child.ID, Place: api.Vec3{X: 8, Y: 9}}},
+		Remove: nil,
+	}
+	require.Empty(t, answerTool(t, s, p, at, call, stroke))
+	now := childrenOf(s.scene.Scene, s.id)
+	require.Len(t, now, 3)
+	assert.Equal(t, api.Vec3{X: 8, Y: 9}, now[0].Place)
+	assert.Equal(t, api.Vec3{X: 1.23}, now[1].Place)
+	assert.Equal(t, api.Vec3{X: 5}, now[2].Place, "they are in the order in which they were painted")
+	assert.Equal(t, "rock", now[2].Template)
+
+	_, ok := s.Undo()
+	require.True(t, ok)
+	assert.Equal(t, before, names(), "a stroke is one step")
+
+	problem := answerTool(t, s, p, at, call, api.ToolAnswer{Spawn: stroke.Spawn, Remove: []string{"gone"}})
+	assert.Equal(t, `"gone" is not right under the entity of the tool`, problem)
+	assert.Equal(t, before, names())
+
+	require.Empty(t, answerTool(t, s, p, at, call, api.ToolAnswer{Remove: []string{child.ID}}))
+	assert.Empty(t, childrenOf(s.scene.Scene, s.id))
+}
+
+func TestAToolThatIsOnlyTriedChangesNothing(t *testing.T) {
+	s, p := running(t)
+	tried := make(chan api.ToolAnswer, 1)
+	s.UseTool(ToolPlace{Place: Place{Entity: s.id}}, api.ToolCall{}, true, func(a api.ToolAnswer, _ string) { tried <- a })
+	asked := (<-p.received).(protocol.UseTool)
+	answer := api.ToolAnswer{Changed: []api.Field{{Name: "Speed", Value: whole(9)}}}
+	require.NoError(t, p.conn.Send(protocol.ToolUsed{ID: asked.ID, Answer: answer}))
+	assert.Equal(t, answer, <-tried)
+	_, ok := s.Undo()
+	assert.False(t, ok)
+}
+
+func TestAToolIsAnsweredWhenTheGameEnds(t *testing.T) {
+	s, p := running(t)
+	problems := make(chan string, 1)
+	s.UseTool(ToolPlace{Place: Place{Entity: s.id}}, api.ToolCall{}, false, func(_ api.ToolAnswer, problem string) { problems <- problem })
+	<-p.received
+	require.NoError(t, p.conn.Close())
+	assert.Equal(t, "The game has stopped.", <-problems)
 }

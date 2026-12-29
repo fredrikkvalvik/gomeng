@@ -278,3 +278,46 @@ func (g *game) ScriptFields(c *scene.Component) ([]api.Field, error) {
 	}
 	return nil, fmt.Errorf("the %s component has no running script", c.Type)
 }
+
+// Surface returns the places at some points on the game's screen, as the children of an entity
+// count them. In the 3D world that is on what is seen there apart from those children, or
+// else on the ground of the entity. It leaves out points where nothing is.
+func (g *game) Surface(entity string, at []api.Vec2, eye *scene.Eye) (places []api.Vec3) {
+	e := g.Entity(entity)
+	if e == nil {
+		return nil
+	}
+	g.arrange()
+	if !e.Is3D() {
+		back, ok := g.View(e).Mul(e.Inside()).Inverse()
+		if e.Space() != nil || !ok {
+			return nil // a flat thing in the 3D world has no such places
+		}
+		for _, p := range at {
+			on := back.Apply(p)
+			places = append(places, api.Vec3{X: on.X, Y: on.Y})
+		}
+		return places
+	}
+	lens := g.lensOf(eye)
+	s, ok := g.sightOf(lens)
+	back, some := e.World3D().Inverse()
+	if !ok || !some {
+		return nil
+	}
+	others := func(o *scene.Entity) []shape {
+		if o != e && o.MovesWith(e) {
+			return nil
+		}
+		return g.seen(o)
+	}
+	parts := g.order(lens)
+	for _, p := range at {
+		if hits := g.seenAt(p, s, parts, others); len(hits) > 0 {
+			places = append(places, back.Apply(hits[0].place))
+		} else if on, ok := s.ray(p).Meets(e.World3D().Origin(), api.Vec3{Y: 1}); ok {
+			places = append(places, back.Apply(on))
+		}
+	}
+	return places
+}

@@ -140,6 +140,8 @@ type Session struct {
 	measured    func(scene.Extent) // the same
 	lastTool    int
 	toolUsed    func(protocol.ToolUsed) // the same
+	lastTouch   int
+	touched     func([]api.Vec3) // the same
 	data        gameData
 }
 
@@ -264,7 +266,10 @@ func (s *Session) run(ctx context.Context) {
 		current.stop()
 		<-current.ended
 	}
-	s.update(func() { s.phase, s.building, s.playing, s.game, s.live = Stopped, false, false, nil, nil })
+	s.update(func() {
+		s.phase, s.building, s.playing, s.game, s.live = Stopped, false, false, nil, nil
+		s.giveUpTool()
+	})
 }
 
 // cycle builds the game, starts it in place of current, and waits until that
@@ -309,6 +314,7 @@ func (s *Session) cycle(ctx context.Context, current *game) *game {
 			s.update(func() {
 				s.behind = false
 				s.phase, s.playing, s.game, s.live = Stopped, false, nil, nil
+				s.giveUpTool()
 				s.others = protocol.Others{}
 				s.changes = nil
 				s.problems = problems{game: textOf(current.err)}
@@ -384,6 +390,7 @@ func (s *Session) takeOver(next, current *game) error {
 			s.reload = false
 			return
 		}
+		s.giveUpTool()
 		s.game, s.phase, s.behind = next, Running, false
 		s.starts = s.pathOf(next.scenes.Start)
 		s.global = ""
@@ -532,6 +539,8 @@ func (s *Session) handle(from *game, m protocol.Message) {
 	case protocol.Measured:
 		s.answerMeasure(from, m)
 		return
+	case protocol.Touched:
+		s.answerTouch(from, m)
 	case protocol.ToolUsed:
 		s.answerTool(from, m)
 		return

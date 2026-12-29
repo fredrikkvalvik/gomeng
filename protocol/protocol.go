@@ -24,7 +24,7 @@ import (
 )
 
 // Version changes whenever the messages do. Both sides must have the same one.
-const Version = 33
+const Version = 34
 
 // AddressEnv is the environment variable that tells a game where its editor
 // listens. A game without it runs on its own.
@@ -145,6 +145,12 @@ type (
 		Hit *Placement // nil if there is nothing
 	}
 
+	// Touched answers Touch, with what is found at each point where something is.
+	Touched struct {
+		ID     int
+		Places []api.Vec3
+	}
+
 	// ToolUsed answers UseTool.
 	ToolUsed struct {
 		ID      int
@@ -239,6 +245,14 @@ type (
 		At api.Vec2
 	}
 
+	// Touch asks for the places at some points on the game's screen, as the children of an
+	// entity count them. In 3D that is on what is seen there, or on the ground of the entity.
+	Touch struct {
+		ID     int
+		Entity string // an ID
+		At     []api.Vec2
+	}
+
 	// Change makes an edit to the running game. The ID is for Refused.
 	Change struct {
 		ID   int
@@ -279,6 +293,8 @@ func (Others) message()         {}
 func (Log) message()            {}
 func (Paused) message()         {}
 func (Picture) message()        {}
+func (Touch) message()          {}
+func (Touched) message()        {}
 func (PreviewPicture) message() {}
 func (ShowPreview) message()    {}
 func (Picked) message()         {}
@@ -331,6 +347,8 @@ func init() {
 	gob.RegisterName("gomeng.Show", Show{})
 	gob.RegisterName("gomeng.Pick", Pick{})
 	gob.RegisterName("gomeng.Measure", Measure{})
+	gob.RegisterName("gomeng.Touch", Touch{})
+	gob.RegisterName("gomeng.Touched", Touched{})
 	gob.RegisterName("gomeng.Change", Change{})
 	gob.RegisterName("gomeng.Play", Play{})
 

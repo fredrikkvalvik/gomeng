@@ -183,6 +183,15 @@ func (s *Session) place(what New, parent *scene.Entity) (scene.Edit, string, err
 				return nil, "", fmt.Errorf("%s is 2D, and this view is of the 3D world. Look through the camera of the game to place it, or give the template a Transform3D", name)
 			}
 			top.SetPosition3D(inWorld(at, parent))
+		case Under:
+			if parent != nil && t.Is3D() != parent.Is3D() {
+				return nil, "", fmt.Errorf("%s and %s are not both in 3D", name, parent.Name)
+			}
+			top.Transform.Position = rounded(api.Vec2{X: at.At.X, Y: at.At.Y})
+			if t.Is3D() {
+				top.Transform.Position = api.Vec2{}
+				top.SetPosition3D(rounded3D(at.At))
+			}
 		case OnScreen:
 			if t.Is3D() {
 				return nil, "", fmt.Errorf("%s is 3D, and this view is 2D. A new scene can be in 3D", name)
@@ -288,5 +297,5 @@ func inWorld(at InWorld, parent *scene.Entity) api.Vec3 {
 			place = back.Apply(place)
 		}
 	}
-	return api.Vec3{X: round(place.X), Y: round(place.Y), Z: round(place.Z)}
+	return rounded3D(place)
 }

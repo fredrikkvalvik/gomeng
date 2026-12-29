@@ -93,6 +93,16 @@ func (g *fakeGame) EditData(edit data.Edit) (err error) {
 	return err
 }
 
+// Surface finds a place where X is not 0.
+func (g *fakeGame) Surface(_ string, at []api.Vec2, _ *scene.Eye) (places []api.Vec3) {
+	for _, p := range at {
+		if p.X != 0 {
+			places = append(places, api.Vec3{X: p.X, Z: p.Y})
+		}
+	}
+	return places
+}
+
 // RunTool answers with the button that was clicked, or a mistake if there was none.
 func (g *fakeGame) RunTool(call api.ToolCall) (api.ToolAnswer, error) {
 	if call.Act.ID == "" {
@@ -459,4 +469,11 @@ func TestTypesAreSentWhenTheyChange(t *testing.T) {
 	assert.Equal(t, *game.types, next().Types)
 	game.types = &api.Types{Data: []api.DataType{{Name: "enemies"}}}
 	assert.Equal(t, *game.types, next().Types)
+}
+
+func TestTouch(t *testing.T) {
+	_, link, conn, received, _ := connect(t)
+	require.NoError(t, conn.Send(protocol.Touch{ID: 4, Entity: "a", At: []api.Vec2{{X: 1, Y: 2}, {}, {X: 3}}}))
+	updateUntil(t, link, func() bool { return len(received) == 1 })
+	assert.Equal(t, protocol.Touched{ID: 4, Places: []api.Vec3{{X: 1, Z: 2}, {X: 3}}}, <-received)
 }
