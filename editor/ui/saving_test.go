@@ -10,16 +10,20 @@ import (
 
 func TestCloseWithUnsavedEdits(t *testing.T) {
 	editortest.Run(t, yard, func(t *testing.T, e *editortest.Editor) {
-		e.Click("Square")
-		e.Fill("Speed", "3")
+		e.Entity("Square", func(square *editortest.Entity) {
+			square.Field("Speed", func(speed *editortest.Field) { speed.Fill("3") })
+		})
+
 		e.Close()
-		e.Press("cmd+d")
-		assert.NotContains(t, e.Game.Entities(), "Square copy", "a question is open")
-		e.Click("Cancel")
+		e.Dialog("Save your edits?", func(question *editortest.Scope) {
+			e.Press("cmd+d")
+			assert.NotContains(t, e.Game.Entities(), "Square copy", "a question is open")
+			question.Click("Cancel")
+		})
 		assert.False(t, e.Outside.Quit)
 
 		e.Close()
-		e.Click("Save")
+		e.Dialog("Save your edits?", func(question *editortest.Scope) { question.Click("Save") })
 		assert.True(t, e.Outside.Quit)
 		assert.Contains(t, e.Read("scenes/main.toml"), "Speed = 3.0")
 	})
@@ -27,24 +31,27 @@ func TestCloseWithUnsavedEdits(t *testing.T) {
 
 func TestSaveOverAFileThatChanged(t *testing.T) {
 	editortest.Run(t, yard, func(t *testing.T, e *editortest.Editor) {
-		e.Click("Square")
-		e.Fill("Speed", "3")
+		e.Entity("Square", func(square *editortest.Entity) {
+			square.Field("Speed", func(speed *editortest.Field) { speed.Fill("3") })
+		})
 		e.Write("scenes/main.toml", yard["scenes/boss.toml"])
 		e.Press("cmd+s")
-		assert.Contains(t, e.Read("scenes/main.toml"), "Boss", "it asks first")
-
-		e.Click("Keep my edits")
+		e.Dialog("Files have changed on disk", func(question *editortest.Scope) {
+			assert.Contains(t, e.Read("scenes/main.toml"), "Boss")
+			question.Click("Keep my edits")
+		})
 		assert.Contains(t, e.Read("scenes/main.toml"), "Speed = 3.0")
 	})
 }
 
 func TestLoadAFileThatChanged(t *testing.T) {
 	editortest.Run(t, yard, func(t *testing.T, e *editortest.Editor) {
-		e.Click("Square")
-		e.Fill("Speed", "3")
+		e.Entity("Square", func(square *editortest.Entity) {
+			square.Field("Speed", func(speed *editortest.Field) { speed.Fill("3") })
+		})
 		e.Write("scenes/main.toml", yard["scenes/boss.toml"])
 		e.Press("cmd+s")
-		e.Click("Load from disk")
+		e.Dialog("Files have changed on disk", func(question *editortest.Scope) { question.Click("Load from disk") })
 		assert.Equal(t, []string{"Boss"}, e.Game.Entities())
 	})
 }

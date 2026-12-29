@@ -11,7 +11,7 @@ import (
 )
 
 // Target is something on the screen. Where a method takes a target, it can also be a string:
-// the whole name of something, which only one thing in view may have.
+// the whole name of something, which only one thing in the scope may have.
 type Target struct {
 	text string // how the test says it
 	find func(*Editor, []node) (spot, string)
@@ -25,74 +25,10 @@ type spot struct {
 
 type node = fluidui.AccessibilityNode
 
-// In is a target in a part of the window: a panel, by its title, or a dialog.
-func In(part string, target any) Target {
-	of := targetOf(target)
-	return Target{text: fmt.Sprintf("%s in %s", of.text, part), find: func(e *Editor, nodes []node) (spot, string) {
-		var inside []node
-		found := 0
-		for _, n := range nodes {
-			if n.Name != part || !isPart(n) {
-				continue
-			}
-			found++
-			for _, other := range nodes {
-				if isIn(nodes, other, n.ID) {
-					inside = append(inside, other)
-				}
-			}
-		}
-		if found != 1 {
-			return spot{}, fmt.Sprintf("%d parts of the window are named %q", found, part)
-		}
-		return of.find(e, inside)
-	}}
-}
-
-func isPart(n node) bool { return n.Role == fluidui.AccessibilityGroup || n.Modal }
-
-func isIn(nodes []node, n node, parent fluidui.AccessibilityID) bool {
-	for n.Parent != parent {
-		at := slices.IndexFunc(nodes, func(other node) bool { return other.ID == n.Parent })
-		if at < 0 {
-			return false
-		}
-		n = nodes[at]
-	}
-	return true
-}
-
-// Cell is a cell of a table, by what is in the first column of its row, and the title of its
-// column.
-func Cell(row, column string) Target {
-	return Target{text: fmt.Sprintf("the cell %s of %s", column, row), find: func(_ *Editor, nodes []node) (spot, string) {
-		var titles, keys []node
-		for _, n := range nodes {
-			switch {
-			case n.Role == fluidui.AccessibilityColumnHeader && n.Name == column:
-				titles = append(titles, n)
-			case n.Role == fluidui.AccessibilityCell && n.ColumnIndex == firstColumn && n.Name == row:
-				keys = append(keys, n)
-			}
-		}
-		if len(titles) != 1 || len(keys) != 1 {
-			return spot{}, fmt.Sprintf("%d columns have the title %q, and %d rows begin with %q", len(titles), column, len(keys), row)
-		}
-		for _, n := range nodes {
-			if n.Role == fluidui.AccessibilityCell && n.RowIndex == keys[0].RowIndex && n.ColumnIndex == titles[0].ColumnIndex {
-				return middleOf(n)
-			}
-		}
-		return spot{}, "the cell is out of view"
-	}}
-}
-
-const firstColumn = 0
-
 // At is a place in the scene, as positions in it count.
 func At(x, y float64) Target {
-	return Target{text: fmt.Sprintf("%v, %v in the scene", x, y), find: func(e *Editor, nodes []node) (spot, string) {
-		scene, problem := named("Scene").find(e, nodes)
+	return Target{text: fmt.Sprintf("%v, %v in the scene", x, y), find: func(e *Editor, _ []node) (spot, string) {
+		scene, problem := named("Scene").find(e, e.inView())
 		if problem != "" {
 			return spot{}, problem
 		}
@@ -180,7 +116,7 @@ func named(name string) Target {
 		for _, n := range found {
 			roles = append(roles, fmt.Sprintf("a %s at %.0f, %.0f", n.Role, n.Bounds.X, n.Bounds.Y))
 		}
-		return spot{}, fmt.Sprintf("%d things have that name: %s. Say which with In", len(found), strings.Join(roles, ", "))
+		return spot{}, fmt.Sprintf("%d things have that name: %s. Say which with a scope, such as Panel", len(found), strings.Join(roles, ", "))
 	}}
 }
 
@@ -207,27 +143,6 @@ func (e *Editor) inView() []node {
 		nodes = append(nodes, menuItems(menu)...)
 	}
 	return nodes
-}
-
-// reach returns where a target is that the user is about to use, or ends the test.
-func (e *Editor) reach(target any) spot {
-	e.t.Helper()
-	at := e.find(target)
-	if at.at.Disabled {
-		e.t.Fatalf("%s: it is disabled", targetOf(target).text)
-	}
-	return at
-}
-
-// find returns where a target is, or ends the test.
-func (e *Editor) find(target any) spot {
-	e.t.Helper()
-	of := targetOf(target)
-	found, problem := of.find(e, e.inView())
-	if problem != "" {
-		e.t.Fatalf("%s: %s", of.text, problem)
-	}
-	return found
 }
 
 // outline is what is in view, for people.

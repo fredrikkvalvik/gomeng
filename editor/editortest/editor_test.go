@@ -6,6 +6,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/fredrikkvalvik/gomeng/engine/api"
 )
 
 // pair is a project with two entities of the same name and one of another.
@@ -70,8 +72,8 @@ func TestAWrongTestFails(t *testing.T) {
 		"a name that is not there":    {func(e *Editor) { e.Click("Nobody") }, `"Nobody": nothing in view has that name`},
 		"part of a name":              {func(e *Editor) { e.Click("Bo") }, "nothing in view has that name"},
 		"a name that two things have": {func(e *Editor) { e.Click("Twin") }, "2 things have that name"},
-		"a panel that is not there":   {func(e *Editor) { e.Click(In("Nowhere", "Box")) }, `0 parts of the window are named "Nowhere"`},
-		"a place in another panel":    {func(e *Editor) { e.Click(In("Files", "Box")) }, "nothing in view has that name"},
+		"a panel that is not there":   {func(e *Editor) { e.Panel("Nowhere", func(*Scope) {}) }, `Nowhere: 0 parts of the window in view are named "Nowhere"`},
+		"a place in another panel":    {func(e *Editor) { e.Panel("Files", func(files *Scope) { files.Click("Box") }) }, `Files: "Box": nothing in view has that name`},
 		"a place outside the picture": {func(e *Editor) { e.Click(At(-5000, 0)) }, "outside the picture"},
 		"behind a menu":               {func(e *Editor) { e.RightClick("Box"); e.Click("Play") }, "nothing in the open menu has that name"},
 		"a button that is off":        {func(e *Editor) { e.Click("Back") }, `"Back": it is disabled`},
@@ -80,10 +82,17 @@ func TestAWrongTestFails(t *testing.T) {
 		"a value of a button":         {func(e *Editor) { e.Value("Play") }, `"Play" has no value`},
 		"a key that is not held":      {func(e *Editor) { e.Press("hyper+a") }, `"hyper" is not a key that can be held`},
 		"a key that is not there":     {func(e *Editor) { e.Press("enterr") }, `"enterr" is not a key`},
-		"an entity that is not there": {func(e *Editor) { e.Game.Transform("Nobody") }, `0 entities named "Nobody"`},
-		"a field that is not there":   {func(e *Editor) { e.Game.Field("Box", "Speed") }, "0 components of Box have a field Speed"},
-		"an entry that is not there":  {func(e *Editor) { e.Game.Entry("towers", "archer", "Cost") }, "no entry archer in towers"},
-		"a file that is not there":    {func(e *Editor) { e.Read("scenes/none.toml") }, "no such file"},
+		"an entity that is not there": {func(e *Editor) { e.Entity("Nobody", func(*Entity) {}) }, `0 entities are named "Nobody"`},
+		"two entities for one":        {func(e *Editor) { e.Entity("Twin", func(*Entity) {}) }, `2 entities are named "Twin"`},
+		"no entities at all":          {func(e *Editor) { e.Entities(With("Camera"), func([]*Entity) {}) }, "no entity is with Camera"},
+		"an entity that has gone":     {func(e *Editor) { e.Entity("Box", func(box *Entity) { box.Choose("Delete"); box.Select() }) }, "Box: Box is no longer in the scene"},
+		"a drag of nothing":           {func(e *Editor) { e.Entities(Named("Twin"), func(all []*Entity) { all[0].DragTo(api.Vec2{}) }) }, "a click in the scene does not hit Twin"},
+		"a dialog without an answer":  {func(e *Editor) { e.Press("cmd+p"); e.Dialog("Go to Anything", func(*Scope) {}) }, "the dialog is still open"},
+		"a field that is not there": {func(e *Editor) {
+			e.Entity("Box", func(box *Entity) { box.Field("Speed", func(f *Field) { f.Value() }) })
+		}, `Box > Speed: "Speed": nothing in view has that name`},
+		"an entry that is not there": {func(e *Editor) { e.Table("sheets", func(s *Table) { s.Entry("hero", func(*Entry) {}) }) }, `sheets: there is no entry "hero"`},
+		"a file that is not there":   {func(e *Editor) { e.Read("scenes/none.toml") }, "no such file"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			Run(t, pair, func(t *testing.T, e *Editor) {
@@ -110,16 +119,6 @@ func TestTheMenuOfARightClick(t *testing.T) {
 		e.Click("Duplicate")
 		assert.Equal(t, []string{"Twin", "Twin", "Box", "Box copy"}, e.Game.Entities())
 		assert.False(t, e.Sees("Make Template"), "the menu has closed")
-	})
-}
-
-func TestADragThatIsHeld(t *testing.T) {
-	Run(t, pair, func(t *testing.T, e *Editor) {
-		held := e.Hold(At(100, 100)).To(At(150, 100))
-		assert.InDelta(t, 150, e.Game.Transform("Box").Position.X, 1, "it follows the pointer")
-		e.Press("escape")
-		held.Release()
-		assert.InDelta(t, 100, e.Game.Transform("Box").Position.X, 1)
 	})
 }
 

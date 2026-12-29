@@ -4,10 +4,14 @@
 //
 // A test says what the user does and sees:
 //
-//	editortest.Run(t, square, func(t *testing.T, e *editortest.Editor) {
-//		e.Click("Square")
-//		e.Fill("Speed", "3")
-//		assert.Equal(t, 3.0, e.Game.Field("Square", "Speed"))
+//	editortest.Run(t, yard, func(t *testing.T, e *editortest.Editor) {
+//		e.Entity("Square", func(square *editortest.Entity) {
+//			square.Field("Speed", func(speed *editortest.Field) {
+//				speed.Fill("3")
+//				assert.Equal(t, 3.0, speed.InGame())
+//			})
+//		})
+//		e.Press("cmd+z")
 //	})
 //
 // Everything is found by the name that the user sees or a screen reader says. Each step waits
@@ -38,8 +42,9 @@ const (
 	clickTime = 600 * time.Millisecond
 )
 
-// Editor is an editor with a project open.
+// Editor is an editor with a project open. Its scope is the whole window.
 type Editor struct {
+	*Scope
 	Game    *Game
 	Outside Outside
 	Dir     string // of the project
@@ -49,6 +54,7 @@ type Editor struct {
 	ui     *fluidui.UI
 	menu   string   // the ID of the context menu that a right click opened last
 	steps  []string // what the test has done
+	path   []string // the scopes that the test is in
 }
 
 // Outside is what the editor has asked of the computer, and what that answers.
@@ -68,6 +74,7 @@ func Run(t *testing.T, project Project, test func(t *testing.T, e *Editor)) {
 	project.writeTo(t, dir)
 	synctest.Test(t, func(t *testing.T) {
 		e := &Editor{t: t, Dir: dir, ui: fluidui.NewUI(), Game: newGame(t, dir)}
+		e.Scope = &Scope{e: e, inside: func() ([]node, string) { return e.inView(), "" }}
 		e.Game.settle = e.settle
 		window := ui.NewWindow(ui.Outside{
 			Memory:     memory,
@@ -124,10 +131,13 @@ func (e *Editor) frame() bool {
 	before := e.Game.heard()
 	busy := e.ui.Flush()
 	e.ui.Update(frameTime)
+	e.ui.AnimationTime += frameTime.Seconds()
+	e.ui.StepScroll(frameTime.Seconds())
+	e.ui.StepMenus()
 	require.NoError(e.t, e.ui.Layout(fluidui.Rect{W: windowWidth, H: windowHeight}))
 	time.Sleep(frameTime)
 	synctest.Wait()
-	return busy || e.Game.heard() != before
+	return busy || e.ui.Scrolling() || e.Game.heard() != before
 }
 
 // Close closes the window, as far as the editor lets it.

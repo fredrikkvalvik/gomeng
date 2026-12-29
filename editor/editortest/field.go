@@ -1,0 +1,77 @@
+package editortest
+
+import "github.com/wailsapp/wails/v3/pkg/fluidui"
+
+// Field is a value that the user can change: a field in the inspector or a cell of a table.
+type Field struct {
+	in     *Scope
+	name   string
+	target Target
+	inGame func() any
+}
+
+// inspectorField finds a field in the inspector, and scrolls to it.
+func (e *Editor) inspectorField(name string, inGame func() any, test func(*Field)) {
+	e.t.Helper()
+	panel := e.part("Inspector", func(n node) bool { return n.Role == fluidui.AccessibilityGroup })
+	e.scrollTo(panel, name)
+	e.enter(name, func() { test(&Field{panel, name, named(name), inGame}) })
+}
+
+// scrollTo turns the wheel in a panel until something in it is in view.
+func (e *Editor) scrollTo(panel *Scope, name string) {
+	e.t.Helper()
+	view := panel.nodes()[0].VisibleBounds
+	for _, n := range e.ui.AccessibilityTree() {
+		if n.Name == name && n.Offscreen && n.Bounds.X >= view.X && n.Bounds.X < view.X+view.W && n.Role != fluidui.AccessibilityText {
+			e.ui.PointerMove(view.X+view.W/2, view.Y+view.H/2)
+			e.ui.Wheel(view.X+view.W/2, view.Y+view.H/2, 0, n.Bounds.Y+n.Bounds.H/2-view.Y-view.H/2)
+			e.settle()
+			return
+		}
+	}
+}
+
+// Fill puts a text in it instead of what it has, and presses Enter.
+func (f *Field) Fill(text string) {
+	f.in.e.t.Helper()
+	f.in.Fill(f.target, text)
+}
+
+// Choose picks one of its choices.
+func (f *Field) Choose(choice string) {
+	f.in.e.t.Helper()
+	if f.in.find(f.target).at.Role == fluidui.AccessibilityCell {
+		f.in.DoubleClick(f.target)
+		f.in.e.Click(choice)
+		return
+	}
+	f.in.Choose(f.target, choice)
+}
+
+// Click clicks in it, to type there.
+func (f *Field) Click() {
+	f.in.e.t.Helper()
+	f.in.Click(f.target)
+}
+
+// Button clicks a button that belongs to it, by the first part of its name: "Go to" for the
+// button Go to Next of the field Next.
+func (f *Field) Button(name string) {
+	f.in.e.t.Helper()
+	f.in.Click(name + " " + f.name)
+}
+
+// Value returns what the user sees in it: its text, or "on" or "off".
+func (f *Field) Value() string {
+	f.in.e.t.Helper()
+	return f.in.Value(f.target)
+}
+
+// InGame returns the value that the game has: a bool, int, float64 or string, or nil if data
+// does not set it. A list in a component is what the engine has, and any other list or struct
+// is an api.Value.
+func (f *Field) InGame() any {
+	f.in.e.t.Helper()
+	return f.inGame()
+}

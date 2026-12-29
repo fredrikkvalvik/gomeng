@@ -56,6 +56,14 @@ func TestSpeedReachesTheGame(t *testing.T) {
 
 **Later:** test projects for 3D and large games, a test that every control has a name, and a few checks in the real window.
 
+## Changed after the owner's first look
+
+Flat steps and names in strings made tests of several entities hard to write and read. So a test now goes into a **scope** with a function:
+
+- `Entity`, `Entities`, `Table`, `Entry`, `Cell`, `Field`, `Panel` and `Dialog` each take a function. What they ask for must be there, and be the only one, or else the test fails there.
+- `Scope` is a plain struct with what a user can do anywhere. A kind of thing with more operations, such as `Table`, has a `Scope` in it and adds methods, in a file of its own. There are no interfaces.
+- An `Entity` is tied to its ID, so it stays the same one after a new name or parent, and two can have the same name.
+
 ## Moved so far
 
 Steps 1–3 are done. Each old test was removed only when a new one covers all of it.

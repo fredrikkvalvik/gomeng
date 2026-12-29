@@ -105,6 +105,38 @@ rows = [
 `,
 }
 
+// quarry has a template, rock, that its scene has three of.
+var quarry = editortest.Project{
+	"templates/rock.toml": `format = 1
+
+[[entity]]
+id = "top"
+name = "Rock"
+
+[[entity.component]]
+type = "Script"
+name = "Walker"
+fields = { Speed = 2.0, Steps = 1 }
+`,
+	"scenes/main.toml": `format = 1
+
+[[entity]]
+id = "rock1"
+template = "rock"
+position = [100.0, 100.0]
+
+[[entity]]
+id = "rock2"
+template = "rock"
+position = [200.0, 100.0]
+
+[[entity]]
+id = "rock3"
+template = "rock"
+position = [300.0, 100.0]
+`,
+}
+
 // Walker is a script with a field of each simple kind, and a gizmo.
 type Walker struct {
 	Speed float64

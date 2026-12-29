@@ -10,22 +10,21 @@ import (
 
 func TestMakeAScene(t *testing.T) {
 	editortest.Run(t, yard, func(t *testing.T, e *editortest.Editor) {
-		e.Click("Show the project")
-		e.Choose("New", "New Scene")
-		e.Type("boss")
-		e.Press("enter")
-		assert.True(t, e.Sees("there is a scene boss already"), "boss is taken")
-
+		newScene := func(kind, name string) {
+			e.Click("Show the project")
+			e.Choose("New", kind)
+			e.Type(name)
+			e.Press("enter")
+		}
+		newScene("New Scene", "boss")
+		assert.True(t, e.Sees("there is a scene boss already"))
 		e.Press("cmd+a")
 		e.Type("cave")
 		e.Press("enter")
 		assert.Empty(t, e.Game.Entities())
 		assert.NotEmpty(t, e.Read("scenes/cave.toml"))
 
-		e.Click("Show the project")
-		e.Choose("New", "New Scene in 3D")
-		e.Type("island")
-		e.Press("enter")
+		newScene("New Scene in 3D", "island")
 		assert.Contains(t, e.Read("scenes/island.toml"), "Camera3D")
 	})
 }
@@ -44,14 +43,15 @@ func TestMakeNoSceneAfterAll(t *testing.T) {
 
 func TestBackAndForwardBetweenScenes(t *testing.T) {
 	editortest.Run(t, yard, func(t *testing.T, e *editortest.Editor) {
-		e.Click("Square")
+		e.Entity("Square", func(square *editortest.Entity) { square.Select() })
 		e.Click("Show the project")
 		e.DoubleClick("boss")
 		assert.Equal(t, []string{"Boss"}, e.Game.Entities())
 
 		e.Click("Back")
-		assert.Contains(t, e.Game.Entities(), "Square")
-		assert.Equal(t, "Square", e.Value("Name"), "each place keeps its selection")
+		e.Entity("Square", func(square *editortest.Entity) {
+			assert.True(t, square.IsSelected(), "each place keeps its selection")
+		})
 		e.Click("Forward")
 		assert.Equal(t, []string{"Boss"}, e.Game.Entities())
 	})
@@ -72,61 +72,27 @@ func TestGoToASceneByTyping(t *testing.T) {
 
 func TestSearchInTheList(t *testing.T) {
 	editortest.Run(t, yard, func(t *testing.T, e *editortest.Editor) {
-		assert.False(t, e.Sees("Child"), "groups start closed")
-		e.Press("cmd+f")
-		e.Type("chi")
-		assert.True(t, e.Sees(editortest.In("Project", "Child")))
-		assert.True(t, e.Sees(editortest.In("Project", "Other")), "with what it is under")
-		assert.False(t, e.Sees(editortest.In("Project", "Square")))
+		e.Panel("Project", func(list *editortest.Scope) {
+			assert.False(t, list.Sees("Child"), "groups start closed")
+			e.Press("cmd+f")
+			e.Type("chi")
+			assert.True(t, list.Sees("Child"))
+			assert.True(t, list.Sees("Other"), "with what it is under")
+			assert.False(t, list.Sees("Square"))
 
-		e.Press("escape")
-		assert.True(t, e.Sees(editortest.In("Project", "Square")))
-	})
-}
-
-func TestANewEntityEndsTheSearch(t *testing.T) {
-	editortest.Run(t, yard, func(t *testing.T, e *editortest.Editor) {
-		e.Fill("Search the list", "chi")
-		e.Press("cmd+n")
-		assert.Empty(t, e.Value("Search the list"))
-		assert.True(t, e.Sees(editortest.In("Project", "Square")))
-	})
-}
-
-func TestShortcutsForEntities(t *testing.T) {
-	editortest.Run(t, yard, func(t *testing.T, e *editortest.Editor) {
-		e.Click("Square")
-		e.Press("cmd+d")
-		assert.Equal(t, "Square copy", e.Value("Name"), "the copy is selected")
-		e.Press("cmd+z")
-		assert.NotContains(t, e.Game.Entities(), "Square copy")
-		e.Press("cmd+shift+z")
-		assert.Contains(t, e.Game.Entities(), "Square copy")
-
-		e.Press("shift+cmd+n")
-		assert.Equal(t, "Square copy", e.Game.Parent(e.Value("Name")))
-	})
-}
-
-func TestBackspaceDeletesOnlyInTheList(t *testing.T) {
-	editortest.Run(t, yard, func(t *testing.T, e *editortest.Editor) {
-		e.Click("Square")
-		e.Click("Speed")
-		e.Press("backspace")
-		assert.Contains(t, e.Game.Entities(), "Square")
-
-		e.Press("escape")
-		e.Click("Square")
-		e.Press("backspace")
-		assert.Equal(t, []string{"Other", "Child"}, e.Game.Entities())
+			e.Press("escape")
+			assert.True(t, list.Sees("Square"))
+		})
 	})
 }
 
 func TestAViewInAnotherPanel(t *testing.T) {
 	editortest.Run(t, yard, func(t *testing.T, e *editortest.Editor) {
-		e.Click("Square")
-		e.Choose(editortest.In("Files", "Files"), "Inspector")
-		assert.True(t, e.Sees(editortest.In("Inspector", "Name")))
-		assert.True(t, e.Sees("Files"), "the two have swapped")
+		e.Entity("Square", func(square *editortest.Entity) {
+			square.Select()
+			e.Panel("Files", func(files *editortest.Scope) { files.Choose("Files", "Inspector") })
+			square.Field("Speed", func(speed *editortest.Field) { assert.Equal(t, "2", speed.Value(), "it still works there") })
+		})
+		e.Panel("Files", func(files *editortest.Scope) { assert.True(t, files.Sees("box.png"), "the two have swapped") })
 	})
 }
