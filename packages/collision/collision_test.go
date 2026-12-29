@@ -142,10 +142,10 @@ func TestSpaceFindsEverything(t *testing.T) {
 		from, radius := place(), r.Float64()*10
 		var near, touching []int
 		for i, p := range at {
-			if collision.Distance(from, p) <= radius {
+			if from.Distance(p) <= radius {
 				near = append(near, i)
 			}
-			if collision.Distance(from, p) < radius+0.5 {
+			if from.Distance(p) < radius+0.5 {
 				touching = append(touching, i)
 			}
 		}
@@ -163,7 +163,7 @@ func TestSpaceFindsEverything(t *testing.T) {
 func distances(from vec, at []vec, which []int) []float64 {
 	far := []float64{}
 	for _, i := range which {
-		far = append(far, collision.Distance(from, at[i]))
+		far = append(far, from.Distance(at[i]))
 	}
 	return far
 }

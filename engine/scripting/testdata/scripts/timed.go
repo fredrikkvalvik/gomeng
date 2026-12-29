@@ -81,7 +81,7 @@ func (d *Timed) Update(ctx script.Context, dt float64) {
 func (d *Timed) slide(ctx script.Context, curve func(t float64) float64, to float64) {
 	from := ctx.Position()
 	ctx.Animate("slide", 1, curve, func(ctx script.Context, t float64) {
-		ctx.SetPosition(script.MixVec2(from, script.Vec2{X: to}, t))
+		ctx.SetPosition(from.Mix(script.Vec2{X: to}, t))
 	})
 }
 

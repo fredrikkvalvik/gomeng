@@ -2,9 +2,9 @@ package scripts
 
 import (
 	"fmt"
-	"math/rand/v2"
 
 	"github.com/fredrikkvalvik/gomeng/engine/script"
+	"github.com/fredrikkvalvik/gomeng/packages/random"
 )
 
 func init() {
@@ -53,7 +53,7 @@ func (r *Rules) Handlers() []script.Handler {
 func (r *Rules) Start(ctx script.Context) {
 	seed := r.Seed
 	if seed == 0 {
-		seed = rand.Int()
+		seed = random.NewSeed()
 	}
 	r.state.Lives = r.Lives
 	ctx.Announce(RunStarted{Seed: seed})

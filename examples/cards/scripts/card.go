@@ -60,7 +60,7 @@ func label(card script.Entity, dealt Dealt) {
 }
 
 func (c *Card) Lift(ctx script.Context, entered script.PointerEntered) {
-	glide(ctx, script.Vec2{X: c.state.Home.X, Y: c.state.Home.Y - rise}, 0.12)
+	glide(ctx, c.state.Home.Sub(script.Vec2{Y: rise}), 0.12)
 	ctx.SetLayer(1)
 }
 
@@ -68,8 +68,7 @@ func (c *Card) Lower(ctx script.Context, left script.PointerLeft) { c.goHome(ctx
 
 func (c *Card) Follow(ctx script.Context, dragged script.Dragged) {
 	ctx.StopAnimation("glide")
-	at := ctx.Position()
-	ctx.SetPosition(script.Vec2{X: at.X + dragged.Move.X, Y: at.Y + dragged.Move.Y})
+	ctx.SetPosition(ctx.Position().Add(dragged.Move))
 }
 
 // Land goes back to the hand. If the card was dropped on a free field, Invited

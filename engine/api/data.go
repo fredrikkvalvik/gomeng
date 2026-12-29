@@ -75,6 +75,8 @@ const (
 	FileModel = "model"
 	FileSound = "sound"
 	FileFont  = "font"
+	// FileTemplate is for the name of a template, as Spawn takes it, and not for a path.
+	FileTemplate = "template"
 )
 
 // Shape says which values fit.
@@ -86,6 +88,7 @@ type Shape struct {
 	Unsigned bool     // a KindInt that cannot be less than 0
 	Item     *Shape   // of every other KindList; see Numbers
 	Struct   int      // of a KindStruct: index in Types.Structs
+	Curve    bool     // a KindList that is a Curve
 	Block    int      // of a KindStruct that is a block: index in Types.Blocks, from 1
 	RefersTo string   // of a KindString that is a key: the name of the DataTable
 	Choices  []string // of a KindString that can only be one of these

@@ -38,6 +38,7 @@ const (
 	blockRow   // the kind of a block; its fields follow
 	vector3Row
 	templateRow // the template that an entity comes from
+	curveRow    // a curve, which opens in place
 )
 
 // row is a line in the inspector. It holds no values: those are in the field
@@ -54,6 +55,7 @@ type row struct {
 	blocks   blockField             // for a blocksRow and a blockRow
 	at       int                    // the place of a blockRow
 	inside   bool                   // it belongs to a block
+	open     bool                   // for a curveRow: the large picture is there
 	to       session.Place          // where a useRow leads
 	template string                 // the one that the field can follow, or that a templateRow is about
 
@@ -97,6 +99,9 @@ func kindOfShape(shape api.Shape) rowKind {
 			return vectorRow
 		case 3:
 			return vector3Row
+		}
+		if shape.Curve {
+			return curveRow
 		}
 		if shape.Item.Kind == api.KindString {
 			return wordsRow
@@ -154,6 +159,7 @@ type field struct {
 	missing    *fluidui.Property[bool] // it has no value, so it shows start
 	own        *fluidui.Property[bool] // it could follow a template, and does not
 	follow     func()                  // makes it do that
+	curve      *curveEditor            // for a curveRow
 
 	mu    sync.Mutex
 	value api.Value // the newest from the session; without a kind if there is none
@@ -168,13 +174,22 @@ type input struct {
 	before  string                    // the text as of the last commit
 }
 
-func newField(m *model, name string, kind rowKind, optional bool, change func(api.Value) error) *field {
+func newField(m *model, id, name string, kind rowKind, optional bool, change func(api.Value) error) *field {
 	f := &field{
 		model: m, name: name, kind: kind, optional: optional, change: change,
 		on: fluidui.NewProperty(false), chosen: fluidui.NewProperty(""), missing: fluidui.NewProperty(false), own: fluidui.NewProperty(false),
 	}
 	for range max(kind.numbers(), 1) {
 		f.inputs = append(f.inputs, &input{text: fluidui.NewProperty(""), hint: fluidui.NewProperty("")})
+	}
+	if kind == curveRow {
+		f.curve = newCurveEditor(m, id, name, func(c api.Curve) error {
+			v, err := value.Of(c)
+			if err != nil {
+				return err
+			}
+			return f.change(v)
+		})
 	}
 	return f
 }
@@ -188,6 +203,11 @@ func (f *field) show(v, start api.Value) {
 	f.missing.Set(v.Kind == 0)
 	f.on.Set(f.current().Bool)
 	f.chosen.Set(choiceOf(f.current().String))
+	if f.curve != nil {
+		var curve api.Curve
+		_ = value.Into(f.current(), &curve) // what does not fit is marked in the table
+		f.curve.show(curve)
+	}
 	for i, in := range f.inputs {
 		in.hint.Set(f.textIn(f.start, i))
 		if f.kind == readOnlyRow {
@@ -216,6 +236,8 @@ func (f *field) textIn(v api.Value, i int) string {
 // that text.
 func textOf(name string, kind rowKind, v api.Value) string {
 	switch {
+	case kind == curveRow && v.Kind == api.KindList:
+		return countOf("Points", len(v.List))
 	case kind == wordsRow:
 		return strings.TrimSuffix(strings.TrimPrefix(format(v), "["), "]")
 	case v.Kind == api.KindList && (len(v.List) == 0 || v.List[0].Kind == api.KindStruct):

@@ -1,10 +1,6 @@
 package scripts
 
-import (
-	"math"
-
-	"github.com/fredrikkvalvik/gomeng/engine/script"
-)
+import "github.com/fredrikkvalvik/gomeng/engine/script"
 
 func init() {
 	script.Register(func() script.Script { return &Arsenal{} })
@@ -64,6 +60,9 @@ func (a *Arsenal) burst(ctx script.Context, w Weapon, level WeaponLevel) {
 	ctx.Send(ring, Sized{Scale: level.Reach / 3}) // half of the image
 }
 
+// beside is the angle between bolts that fly at the same enemy, in degrees.
+const beside = 10.3
+
 // Fire uses a weapon on the enemies that have been found for it.
 func (a *Arsenal) Fire(ctx script.Context, found AimFound) {
 	w, level, ok := a.owns(found.Weapon)
@@ -74,23 +73,23 @@ func (a *Arsenal) Fire(ctx script.Context, found AimFound) {
 	if w.Does == strikes {
 		for _, at := range found.Places {
 			ctx.Announce(Strike{At: at, Radius: 0.875, Damage: a.damage(level), Push: level.Push})
-			ctx.Spawn("lightning", script.Vec2{X: at.X, Y: at.Y - 1.875}) // the lower end hits
+			ctx.Spawn("lightning", at.Sub(script.Vec2{Y: 1.875})) // the lower end hits
 		}
 		return
 	}
 	from := ctx.Position()
 	for i := range level.Count {
 		to := found.Places[i%len(found.Places)]
-		angle := math.Atan2(to.Y-from.Y, to.X-from.X)
+		angle := to.Sub(from).Angle()
 		// More bolts than enemies fly next to each other.
 		if again := i / len(found.Places); again%2 == 1 {
-			angle += 0.18 * float64(again/2+1)
+			angle += beside * float64(again/2+1)
 		} else {
-			angle -= 0.18 * float64(again/2)
+			angle -= beside * float64(again/2)
 		}
 		bolt := ctx.Spawn("bolt", from)
 		ctx.Send(bolt, Flight{
-			Speed:  script.Vec2{X: math.Cos(angle) * 11.9, Y: math.Sin(angle) * 11.9},
+			Speed:  script.FromAngle(angle).Mul(11.9),
 			Damage: a.damage(level), Push: level.Push, Pierce: level.Pierce,
 		})
 	}

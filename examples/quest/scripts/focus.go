@@ -48,12 +48,12 @@ func (f *Focus) Press(ctx script.Context, pressed script.KeyPressed) {
 	if _, there := ctx.Find(heroName); !there {
 		return
 	}
-	switch pressed.Key {
-	case script.KeyEscape, "P":
+	switch {
+	case pressed.Is("pause"):
 		ctx.Announce(PauseAsked{})
-	case script.KeyTab, "I", "B":
+	case pressed.Is("bag"):
 		ctx.Announce(BagAsked{})
-	case script.KeySpace, script.KeyEnter, "E":
+	case pressed.Is("act"):
 		ctx.Announce(ActAsked{})
 	}
 }

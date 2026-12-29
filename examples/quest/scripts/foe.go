@@ -1,8 +1,6 @@
 package scripts
 
 import (
-	"math"
-
 	"github.com/fredrikkvalvik/gomeng/engine/script"
 	"github.com/fredrikkvalvik/gomeng/packages/collision"
 )
@@ -72,13 +70,11 @@ func (f *Foe) Update(ctx script.Context, dt float64) {
 		return
 	}
 	at, to := ctx.Position(), hero.Position()
-	away := math.Hypot(to.X-at.X, to.Y-at.Y)
-	switch {
+	switch away := at.Distance(to); {
 	case away < caught:
 		ctx.Announce(FightAsked{Foe: ctx.ID(), Kind: f.Kind})
 	case away < f.Sight:
-		step := min(f.Chase*dt/away, 1)
-		f.move(ctx, walls, script.Vec2{X: (to.X - at.X) * step, Y: (to.Y - at.Y) * step})
+		f.move(ctx, walls, at.Toward(to, f.Chase*dt).Sub(at))
 	default:
 		f.stroll(ctx, walls, dt)
 	}

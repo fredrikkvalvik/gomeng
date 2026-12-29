@@ -1,10 +1,6 @@
 package scripts
 
-import (
-	"math"
-
-	"github.com/fredrikkvalvik/gomeng/engine/script"
-)
+import "github.com/fredrikkvalvik/gomeng/engine/script"
 
 func init() {
 	script.Register(func() script.Script { return &Shot{Speed: 11.25} })
@@ -34,8 +30,7 @@ func (s *Shot) SetOut(ctx script.Context, fly Fly) {
 	if enemy, ok := ctx.Entity(fly.Enemy); ok {
 		s.state.To = enemy.Position()
 	}
-	at := ctx.Position()
-	ctx.SetRotation(math.Atan2(s.state.To.Y-at.Y, s.state.To.X-at.X) * 180 / math.Pi)
+	ctx.SetRotation(s.state.To.Sub(ctx.Position()).Angle())
 }
 
 func (s *Shot) Update(ctx script.Context, dt float64) {
@@ -43,10 +38,9 @@ func (s *Shot) Update(ctx script.Context, dt float64) {
 	if there {
 		s.state.To = enemy.Position()
 	}
-	at, to := ctx.Position(), s.state.To
-	left, step := math.Hypot(to.X-at.X, to.Y-at.Y), s.Speed*dt
-	if left > step {
-		ctx.SetPosition(script.MixVec2(at, to, step/left))
+	to := s.state.To
+	if at := ctx.Position().Toward(to, s.Speed*dt); at != to {
+		ctx.SetPosition(at)
 		return
 	}
 	kind := towerOf(s.state.Kind)

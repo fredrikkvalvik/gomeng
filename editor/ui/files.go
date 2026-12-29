@@ -22,7 +22,7 @@ import (
 // of the sheet or the file name of the template.
 const (
 	sheetKind    = "sheet"
-	templateKind = "template"
+	templateKind = api.FileTemplate
 )
 
 // fileCard is something that a fileBrowser shows: a folder, a file, a sheet or a template.
@@ -377,7 +377,13 @@ type filePicker struct {
 
 func newFilePicker(m *model) *filePicker {
 	p := &filePicker{open: fluidui.NewProperty(false), title: fluidui.NewProperty("")}
-	p.browser = newFileBrowser(m, "pick-file", func(file session.File) { p.choose(file.Path) })
+	p.browser = newFileBrowser(m, "pick-file", func(file session.File) {
+		if file.Kind == templateKind {
+			p.choose(templateName(file.Path)) // as scripts spawn it
+			return
+		}
+		p.choose(file.Path)
+	})
 	return p
 }
 
@@ -388,6 +394,8 @@ func (p *filePicker) ask(f *field, kind string) {
 	current := f.chosen.Get()
 	if current == noChoice {
 		current = ""
+	} else if kind == templateKind {
+		current = templateFile(current)
 	}
 	p.browser.start(kind, current)
 	p.open.Set(true)

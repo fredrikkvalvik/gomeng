@@ -17,6 +17,7 @@ func init() {
 	script.Register(func() script.Script { return &Talker{} })
 	script.Register(func() script.Script { return &Timed{} })
 	script.Register(func() script.Script { return &Generic{} })
+	script.Register(func() script.Script { return &Gambler{} })
 }
 
 // Counter uses every optional interface.

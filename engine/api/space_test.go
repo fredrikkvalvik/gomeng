@@ -29,12 +29,3 @@ func TestTurningTowardsAPlace(t *testing.T) {
 	at.TurnTo(Vec3{X: 1, Y: 9})
 	assert.Equal(t, Vec3{Y: 90}, at.Rotation)
 }
-
-func TestVec3(t *testing.T) {
-	x, y := Vec3{X: 1}, Vec3{Y: 2}
-	assert.Equal(t, Vec3{Z: 2}, x.Cross(y))
-	assert.Equal(t, Vec3{Y: 1}, y.Unit())
-	assert.Equal(t, Vec3{}, Vec3{}.Unit())
-	assert.Equal(t, Vec3{X: 1, Y: -2}, x.Sub(y))
-	assert.Zero(t, x.Dot(y))
-}

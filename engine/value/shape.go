@@ -3,6 +3,7 @@ package value
 import (
 	"fmt"
 	"reflect"
+	"sync"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 )
@@ -61,7 +62,7 @@ func (s *Shapes) Of(t reflect.Type) (api.Shape, error) {
 		return s.ofString(t)
 	case reflect.Slice:
 		item, err := s.Of(t.Elem())
-		return api.Shape{Kind: api.KindList, Item: &item}, err
+		return api.Shape{Kind: api.KindList, Item: &item, Curve: t == reflect.TypeOf(api.Curve{})}, err
 	case reflect.Struct:
 		return s.ofStruct(t)
 	case reflect.Interface:
@@ -225,6 +226,10 @@ func separate(v reflect.Value) {
 		if v.IsNil() {
 			return
 		}
+		if curve, ok := v.Interface().(api.Curve); ok {
+			v.Set(reflect.ValueOf(curve.Clone())) // which is compiled, and much faster
+			return
+		}
 		list := reflect.MakeSlice(v.Type(), v.Len(), v.Len())
 		reflect.Copy(list, v)
 		if HoldsLists(v.Type().Elem()) {
@@ -234,10 +239,26 @@ func separate(v reflect.Value) {
 		}
 		v.Set(list)
 	case reflect.Struct:
-		for i := 0; i < v.NumField(); i++ {
-			if v.Type().Field(i).IsExported() && HoldsLists(v.Type().Field(i).Type) {
-				separate(v.Field(i))
-			}
+		for _, i := range listFields(v.Type()) {
+			separate(v.Field(i))
 		}
 	}
+}
+
+// withLists remembers what listFields found, because entries of data are read often.
+var withLists sync.Map // of the fields by reflect.Type
+
+// listFields returns the places of the exported fields of a struct that hold lists.
+func listFields(t reflect.Type) []int {
+	if known, ok := withLists.Load(t); ok {
+		return known.([]int)
+	}
+	var fields []int
+	for i := 0; i < t.NumField(); i++ {
+		if t.Field(i).IsExported() && HoldsLists(t.Field(i).Type) {
+			fields = append(fields, i)
+		}
+	}
+	withLists.Store(t, fields)
+	return fields
 }

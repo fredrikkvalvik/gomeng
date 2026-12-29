@@ -66,5 +66,5 @@ func TestFileTags(t *testing.T) {
 	for _, s := range types.Scripts {
 		note(s.Name, s.Fields)
 	}
-	assert.Equal(t, map[string]string{"sheets.Image": "image", "tagged.Picture": "image", "Tagged.Noise": "sound"}, got)
+	assert.Equal(t, map[string]string{"sheets.Image": "image", "tagged.Picture": "image", "tagged.Shot": "template", "Tagged.Noise": "sound"}, got)
 }

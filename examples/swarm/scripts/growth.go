@@ -1,6 +1,9 @@
 package scripts
 
-import "github.com/fredrikkvalvik/gomeng/engine/script"
+import (
+	"github.com/fredrikkvalvik/gomeng/engine/script"
+	"github.com/fredrikkvalvik/gomeng/packages/random"
+)
 
 func init() {
 	script.Register(func() script.Script { return &Growth{Gain: 1, First: "bolt"} })
@@ -24,7 +27,7 @@ type growthState struct {
 	Points   float64 // since the last level
 	Taken    taken
 	Choosing bool
-	Dice     dice
+	Dice     random.Source
 }
 
 func (g *Growth) ScriptName() string { return "Growth" }
@@ -34,7 +37,7 @@ func (g *Growth) Handlers() []script.Handler {
 }
 
 func (g *Growth) Start(ctx script.Context) {
-	g.state = growthState{Level: 1, Taken: taken{Weapons: map[string]int{}, Upgrades: map[string]int{}}, Dice: newDice(g.Seed)}
+	g.state = growthState{Level: 1, Taken: taken{Weapons: map[string]int{}, Upgrades: map[string]int{}}, Dice: diceOf(g.Seed, "growth")}
 	g.take(ctx, Offer{Weapon: g.First})
 	g.tell(ctx)
 }
@@ -70,7 +73,7 @@ func (g *Growth) draw() []Offer {
 	all := g.state.Taken.offers()
 	var drawn []Offer
 	for len(drawn) < offered && len(all) > 0 {
-		i := g.state.Dice.upTo(len(all))
+		i := g.state.Dice.Int(len(all))
 		drawn = append(drawn, all[i])
 		all = append(all[:i], all[i+1:]...)
 	}

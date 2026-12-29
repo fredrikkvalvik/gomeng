@@ -3,7 +3,7 @@
 //
 //	func TestJump(t *testing.T) {
 //		g := gametest.Start(t, config)
-//		g.Press(script.KeySpace)
+//		g.Press("jump")
 //		g.Wait(0.2)
 //		assert.Less(t, g.Find("Hero").Position().Y, 100.0)
 //	}
@@ -129,17 +129,36 @@ func (g *Game) WaitUntil(what string, seconds float64, done func() bool) {
 	}
 }
 
-// Hold keeps exactly these keys down from now on, and lets go of others. Buttons
-// of the mouse are keys too.
-func (g *Game) Hold(keys ...script.Key) { g.input.Keys = slices.Clone(keys) }
+// Hold keeps exactly these inputs down from now on, and lets go of others. An input is an
+// action of the game, such as "jump", or a key. Buttons of the mouse are keys too.
+func (g *Game) Hold(inputs ...script.Key) {
+	g.t.Helper()
+	var keys []script.Key
+	for _, input := range inputs {
+		keys = append(keys, g.keyFor(input))
+	}
+	g.input.Keys = keys
+}
 
-// Press presses a key for one update and lets go of it in the next.
-func (g *Game) Press(key script.Key) {
+// Press presses an action or a key for one update and lets go of it in the next.
+func (g *Game) Press(input script.Key) {
+	g.t.Helper()
 	held := g.input.Keys
-	g.input.Keys = append(slices.Clone(held), key)
+	g.input.Keys = append(slices.Clone(held), g.keyFor(input))
 	g.Step()
 	g.input.Keys = held
 	g.Step()
+}
+
+// keyFor returns the key for an action, or the key itself. The game cannot tell that from
+// a player who presses it.
+func (g *Game) keyFor(input script.Key) script.Key {
+	g.t.Helper()
+	key, ok := g.stage.KeyFor(input)
+	if !ok {
+		g.t.Fatalf("%q is neither a key nor an action with a key", input)
+	}
+	return key
 }
 
 // MoveTo moves the mouse to a place on the game's screen, in pixels.

@@ -42,6 +42,6 @@ func (e *Enemy) TakeDamage(ctx script.Context, damage Damage) {
 	ctx.Play("assets/hit.wav")
 	red := script.Color{R: 1, G: 0.2, B: 0.2, A: 1}
 	ctx.Animate("flash", 0.2, script.Linear, func(ctx script.Context, t float64) {
-		ctx.SetTint(script.MixColor(red, script.White(), t))
+		ctx.SetTint(red.Mix(script.White(), t))
 	})
 }

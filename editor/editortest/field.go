@@ -18,12 +18,12 @@ func (e *Editor) inspectorField(name string, inGame func() any, test func(*Field
 	e.enter(name, func() { test(&Field{panel, name, named(name), inGame}) })
 }
 
-// scrollTo turns the wheel in a panel until something in it is in view.
+// scrollTo turns the wheel in a panel until all of something in it is in view.
 func (e *Editor) scrollTo(panel *Scope, name string) {
 	e.t.Helper()
 	view := panel.nodes()[0].VisibleBounds
 	for _, n := range e.ui.AccessibilityTree() {
-		if n.Name == name && n.Offscreen && n.Bounds.X >= view.X && n.Bounds.X < view.X+view.W && n.Role != fluidui.AccessibilityText {
+		if n.Name == name && (n.Offscreen || n.VisibleBounds.H < n.Bounds.H) && n.Bounds.X >= view.X && n.Bounds.X < view.X+view.W && n.Role != fluidui.AccessibilityText {
 			e.ui.PointerMove(view.X+view.W/2, view.Y+view.H/2)
 			e.ui.Wheel(view.X+view.W/2, view.Y+view.H/2, 0, n.Bounds.Y+n.Bounds.H/2-view.Y-view.H/2)
 			e.settle()

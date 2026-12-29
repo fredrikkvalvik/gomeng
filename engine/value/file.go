@@ -15,7 +15,7 @@ func (s *Shapes) fileOf(of reflect.Type, f reflect.StructField, shape api.Shape)
 		return ""
 	}
 	switch kind {
-	case api.FileImage, api.FileModel, api.FileSound, api.FileFont:
+	case api.FileImage, api.FileModel, api.FileSound, api.FileFont, api.FileTemplate:
 	default:
 		s.Problems = append(s.Problems, fmt.Sprintf("%s.%s: there is no kind of file %q", of.Name(), f.Name, kind))
 		return ""

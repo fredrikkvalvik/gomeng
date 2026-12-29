@@ -26,14 +26,12 @@ func (p *PauseMenu) Open(ctx script.Context, asked PauseAsked) {
 	open(ctx)
 }
 
-// Type opens and closes the menu with Escape.
+// Type opens and closes the menu.
 func (p *PauseMenu) Type(ctx script.Context, pressed script.KeyPressed) {
-	if pressed.Key != script.KeyEscape {
-		return
-	}
-	if ctx.Hidden() {
+	switch {
+	case ctx.Hidden() && pressed.Is("pause"):
 		p.Open(ctx, PauseAsked{})
-	} else {
+	case !ctx.Hidden() && (pressed.Is("pause") || pressed.Is("back")):
 		p.close(ctx)
 	}
 }

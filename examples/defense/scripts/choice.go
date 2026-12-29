@@ -5,6 +5,7 @@ import (
 	"strconv"
 
 	"github.com/fredrikkvalvik/gomeng/engine/script"
+	"github.com/fredrikkvalvik/gomeng/packages/random"
 )
 
 func init() {
@@ -19,7 +20,7 @@ const offered = 3
 type Choice struct{ state choiceState }
 
 type choiceState struct {
-	Dice   dice
+	Dice   random.Source
 	Offers []script.Ref[CardKind]
 }
 
@@ -32,11 +33,11 @@ func (c *Choice) Handlers() []script.Handler {
 func (c *Choice) Update(ctx script.Context, dt float64) {}
 
 func (c *Choice) Begin(ctx script.Context, started RunStarted) {
-	c.state = choiceState{Dice: newDice(started.Seed, "choice")}
+	c.state = choiceState{Dice: random.New(started.Seed, "choice")}
 }
 
 func (c *Choice) Open(ctx script.Context, offer CardOffered) {
-	c.state.Offers = c.state.Dice.shuffle(script.AllData[CardKind]())[:offered]
+	c.state.Offers = c.state.Dice.Shuffle(script.AllData[CardKind]())[:offered]
 	for i, kind := range c.state.Offers {
 		number, card := strconv.Itoa(i+1), cardOf(kind)
 		if button, ok := ctx.Child(number); ok {
@@ -62,7 +63,7 @@ func (c *Choice) Press(ctx script.Context, pressed script.Pressed) {
 // Type lets the player pause here too. While the window is hidden, PauseMenu gets
 // the key itself.
 func (c *Choice) Type(ctx script.Context, pressed script.KeyPressed) {
-	if pressed.Key == script.KeyEscape && !ctx.Hidden() {
+	if !ctx.Hidden() && pressed.Is("pause") {
 		ctx.Announce(PauseAsked{})
 	}
 }

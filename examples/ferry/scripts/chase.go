@@ -49,10 +49,10 @@ func (c *Chase) Handlers() []script.Handler {
 }
 
 func (c *Chase) Type(ctx script.Context, pressed script.KeyPressed) {
-	switch pressed.Key {
-	case "Q":
+	switch {
+	case pressed.Is("turn-left"):
 		c.state.Want -= 45
-	case "E":
+	case pressed.Is("turn-right"):
 		c.state.Want += 45
 	}
 }
@@ -70,10 +70,10 @@ func (c *Chase) Update(ctx script.Context, dt float64) {
 		return
 	}
 	at := flat(placeOf(ctx, target))
-	to := script.Vec2{X: at.X + (at.X-c.state.Last.X)/dt*c.Ahead, Y: at.Y + (at.Y-c.state.Last.Y)/dt*c.Ahead}
+	to := at.Add(at.Sub(c.state.Last).Mul(c.Ahead / dt))
 	c.state.Last = at
-	c.state.At = script.MixVec2(c.state.At, to, 1-math.Exp(-c.Haste*dt))
-	c.state.Turn = script.Mix(c.state.Turn, c.state.Want, 1-math.Exp(-9*dt))
+	c.state.At = c.state.At.Mix(to, script.Closer(c.Haste, dt))
+	c.state.Turn = script.Mix(c.state.Turn, c.state.Want, script.Closer(9, dt))
 	if math.Abs(c.state.Turn-c.state.Want) < 0.05 {
 		c.state.Turn = c.state.Want
 	}
@@ -83,16 +83,15 @@ func (c *Chase) Update(ctx script.Context, dt float64) {
 
 // place puts the camera behind and above what it looks at.
 func (c *Chase) place(ctx script.Context, shake float64) {
-	sin, cos := math.Sincos(c.state.Turn * math.Pi / 180)
-	steep, level := math.Sincos(c.Tilt * math.Pi / 180)
-	right := script.Vec3{X: cos, Z: -sin}
-	back := script.Vec3{X: sin * level, Y: steep, Z: cos * level}
+	place, _ := script.Get[script.Transform3D](ctx)
+	place.Rotation = script.Vec3{X: -c.Tilt, Y: c.state.Turn}
+	back := place.Front() // of a camera, that is the way it does not look
+	right := script.Transform3D{Rotation: script.Vec3{Y: c.state.Turn + 90}}.Front()
 	above := back.Cross(right)
 	at := up(c.state.At, 0)
 	whole := func(v float64) float64 { return math.Round(v/pixel) * pixel }
 	at = right.Mul(whole(at.Dot(right)) + whole(shake)).Add(above.Mul(whole(at.Dot(above)))).Add(back.Mul(c.Away))
-	place, _ := script.Get[script.Transform3D](ctx)
-	place.Position, place.Rotation = at, script.Vec3{X: -c.Tilt, Y: c.state.Turn}
+	place.Position = at
 	script.Set(ctx, place)
 }
 

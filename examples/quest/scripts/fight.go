@@ -5,6 +5,7 @@ import (
 	"strconv"
 
 	"github.com/fredrikkvalvik/gomeng/engine/script"
+	"github.com/fredrikkvalvik/gomeng/packages/random"
 )
 
 func init() {
@@ -48,9 +49,9 @@ type fightState struct {
 	Health  int // the foe's
 	Part    string
 	Turn    int
-	Guard   bool // the hero holds up the shield
-	WoundUp bool // the foe hits harder this time
-	Luck    int  // where the dice are; the same moves always give the same fight
+	Guard   bool          // the hero holds up the shield
+	WoundUp bool          // the foe hits harder this time
+	Luck    random.Source // at the start of a game always the same: the same moves give the same fight
 }
 
 func (f *Fight) ScriptName() string { return "Fight" }
@@ -135,7 +136,7 @@ func (f *Fight) Press(ctx script.Context, pressed script.Pressed) {
 }
 
 func (f *Fight) Type(ctx script.Context, pressed script.KeyPressed) {
-	if goesBack(ctx, pressed.Key) && (f.state.Part == skilling || f.state.Part == throwing) {
+	if goesBack(ctx, pressed) && (f.state.Part == skilling || f.state.Part == throwing) {
 		f.choose(ctx, "What will you do?")
 	}
 }
@@ -211,13 +212,13 @@ func (f *Fight) strike(ctx script.Context, words string, times int, sure bool) {
 	kind, _ := foeOf(f.state.Kind)
 	f.busy(ctx, words)
 	lunge(ctx, "Fighter", heroPlace, 24)
-	if !sure && f.luck(100) < kind.Dodges {
+	if !sure && f.state.Luck.Int(100) < kind.Dodges {
 		ctx.Play("assets/miss.wav")
 		write(ctx, "Words", words+" The "+kind.Name+" dodges!")
 		f.pop(ctx, "Miss", foePlace)
 		return
 	}
-	f.hurt(ctx, (f.state.Tale.Power()+f.luck(3))*times)
+	f.hurt(ctx, (f.state.Tale.Power()+f.state.Luck.Int(3))*times)
 }
 
 func (f *Fight) useSkill(ctx script.Context, i int) {
@@ -256,7 +257,7 @@ func (f *Fight) flee(ctx script.Context) {
 	switch {
 	case kind.Boss:
 		write(ctx, "Words", "There is no way out!")
-	case f.luck(100) < 70:
+	case f.state.Luck.Chance(0.7):
 		f.end(ctx, fled, "You run as fast as you can.")
 	default:
 		f.busy(ctx, "You try to run, but the "+kind.Name+" is faster.")
@@ -313,7 +314,7 @@ func (f *Fight) FoeMoves(ctx script.Context, due FoeDue) {
 		write(ctx, "Words", "The "+kind.Name+" draws back its arm...")
 		return
 	}
-	damage := kind.Hits + f.luck(3)
+	damage := kind.Hits + f.state.Luck.Int(3)
 	words := "The " + kind.Name + " hits you."
 	if f.state.WoundUp {
 		damage *= 2
@@ -373,19 +374,13 @@ func (f *Fight) leave(ctx script.Context) {
 	ctx.Announce(FightEnded{})
 }
 
-// luck returns a number from 0 to below most.
-func (f *Fight) luck(most int) int {
-	f.state.Luck = (f.state.Luck*1103515245 + 12345) % (1 << 31)
-	return (f.state.Luck >> 16) % most
-}
-
 // pop lets a number rise from who it is about.
 func (f *Fight) pop(ctx script.Context, text string, from script.Vec2) {
 	ctx.Animate("pop", 0.6, script.EaseOut, func(ctx script.Context, t float64) {
 		if number, ok := ctx.Child("Number"); ok {
 			number.SetText(text)
 			number.SetHidden(t == 1)
-			number.SetPosition(script.Vec2{X: from.X, Y: from.Y - 20 - 12*t})
+			number.SetPosition(from.Sub(script.Vec2{Y: 20 + 12*t}))
 		}
 	})
 }
@@ -394,7 +389,7 @@ func (f *Fight) pop(ctx script.Context, text string, from script.Vec2) {
 func lunge(ctx script.Context, name string, from script.Vec2, far float64) {
 	ctx.Animate("lunge "+name, 0.3, script.EaseOut, func(ctx script.Context, t float64) {
 		if fighter, ok := ctx.Child(name); ok {
-			fighter.SetPosition(script.Vec2{X: from.X + far*4*t*(1-t), Y: from.Y})
+			fighter.SetPosition(from.Add(script.Vec2{X: far * 4 * t * (1 - t)}))
 		}
 	})
 }
@@ -403,7 +398,7 @@ func lunge(ctx script.Context, name string, from script.Vec2, far float64) {
 func flash(ctx script.Context, name string) {
 	ctx.Animate("flash "+name, 0.3, script.Linear, func(ctx script.Context, t float64) {
 		if fighter, ok := ctx.Child(name); ok {
-			fighter.SetTint(script.MixColor(script.Color{R: 1, G: 0.3, B: 0.3, A: 1}, script.White(), t))
+			fighter.SetTint(script.Color{R: 1, G: 0.3, B: 0.3, A: 1}.Mix(script.White(), t))
 		}
 	})
 }

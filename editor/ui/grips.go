@@ -221,7 +221,7 @@ func (p *gripped) paintGrips(r *fluidui.Renderer, panel fluidui.Rect) {
 		if p.held != nil {
 			v = p.held.now
 		}
-		p.paintLabel(r, panel, active.field+" "+format(v))
+		paintLabel(r, panel, p.hoveredAt, active.field+" "+format(v))
 	}
 }
 
@@ -267,14 +267,14 @@ func within(panel fluidui.Rect, line [][2]float64) (parts [][][2]float64) {
 	return parts
 }
 
-// paintLabel draws a text next to the pointer.
-func (p *gripped) paintLabel(r *fluidui.Renderer, panel fluidui.Rect, text string) {
+// paintLabel draws a text next to a place in a panel, such as where the pointer is.
+func paintLabel(r *fluidui.Renderer, panel fluidui.Rect, at api.Vec2, text string) {
 	const size, weight, height = 11, 500, 20
 	width, _ := r.Measure(text, size, weight)
 	width += 12
 	box := fluidui.Rect{
-		X: panel.X + max(0, min(p.hoveredAt.X+14, panel.W-width)),
-		Y: panel.Y + max(0, min(p.hoveredAt.Y+14, panel.H-height)),
+		X: panel.X + max(0, min(at.X+14, panel.W-width)),
+		Y: panel.Y + max(0, min(at.Y+14, panel.H-height)),
 		W: math.Ceil(width), H: height,
 	}
 	r.Fill(box, 4, r.Theme.Popover)

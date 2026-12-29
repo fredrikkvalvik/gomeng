@@ -82,6 +82,20 @@ func (s *Stage) Step(dt float64, in Input) {
 	s.last = in
 }
 
+// KeyFor returns the key for an input: the key itself, or the first one of an action. It is
+// false if there is none.
+func (s *Stage) KeyFor(input api.Key) (api.Key, bool) {
+	if input.IsKey() {
+		return input, true
+	}
+	if action := string(input); s.g.actions.Knows(action) {
+		if keys := s.g.actions.Inputs(action); len(keys) > 0 {
+			return keys[0], true
+		}
+	}
+	return "", false
+}
+
 // Reload lets the game go on in a new copy of itself, as after a change to its
 // scripts.
 func (s *Stage) Reload() error {

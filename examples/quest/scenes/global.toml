@@ -291,7 +291,6 @@ type = "Window"
 
 [[entity.component]]
 type = "Menu"
-letters = true
 
 [[entity.component]]
 type = "Script"
@@ -496,7 +495,6 @@ type = "Window"
 
 [[entity.component]]
 type = "Menu"
-letters = true
 
 [[entity.component]]
 type = "Script"
@@ -1037,7 +1035,6 @@ type = "Window"
 
 [[entity.component]]
 type = "Menu"
-letters = true
 
 [[entity.component]]
 type = "Script"
@@ -1429,7 +1426,6 @@ type = "Window"
 
 [[entity.component]]
 type = "Menu"
-letters = true
 
 [[entity.component]]
 type = "Script"
@@ -1634,7 +1630,6 @@ type = "Window"
 
 [[entity.component]]
 type = "Menu"
-letters = true
 
 [[entity.component]]
 type = "Script"

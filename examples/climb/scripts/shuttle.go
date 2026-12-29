@@ -34,7 +34,7 @@ func (s *Shuttle) Start(ctx script.Context) {
 func (s *Shuttle) Update(ctx script.Context, dt float64) {
 	s.state.Time += dt
 	way := (1 - math.Cos(s.state.Time/s.Seconds*math.Pi)) / 2
-	ctx.SetPosition(script.Vec2{X: s.state.Home.X + s.Move.X*way, Y: s.state.Home.Y + s.Move.Y*way})
+	ctx.SetPosition(s.state.Home.Add(s.Move.Mul(way)))
 }
 
 func (s *Shuttle) SaveState() ([]byte, error) { return script.Encode(s.state) }

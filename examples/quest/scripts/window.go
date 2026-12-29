@@ -12,10 +12,10 @@ const (
 	back = "Back"
 )
 
-// goesBack says if a key is one that leaves this window. It is not if the window
-// is hidden: while none is open, all scripts get the keys.
-func goesBack(ctx script.Context, key script.Key) bool {
-	return !ctx.Hidden() && (key == script.KeyEscape || key == script.KeyBackspace)
+// goesBack says if a press leaves this window. It does not if the window is hidden: while
+// none is open, all scripts get the keys.
+func goesBack(ctx script.Context, pressed script.KeyPressed) bool {
+	return !ctx.Hidden() && pressed.Is("back")
 }
 
 // open shows a window, which fades in.
@@ -24,7 +24,7 @@ func open(ctx script.Context) {
 	ctx.SetHidden(false)
 	ctx.SetTint(clear)
 	ctx.Animate("fade", 0.12, script.Linear, func(ctx script.Context, t float64) {
-		ctx.SetTint(script.MixColor(clear, script.White(), t))
+		ctx.SetTint(clear.Mix(script.White(), t))
 	})
 	ctx.Announce(Opened{Window: ctx.ID()})
 }

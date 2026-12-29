@@ -163,7 +163,7 @@ Reach float64 `gizmo:"radius"`
 | `gizmo:"box"` | a `script.Vec2` | A rectangle that reaches this far to each side. Drag a side or a corner. |
 | `gizmo:"point"` | a `script.Vec2` | A place next to the entity, counted from the entity. Drag the dot. |
 
-A `string` that holds a file can have the tag `file:"image"`, or `model`, `sound` or `font`. Next to it, the editor then has a button that shows those files of the game to choose from, with a search. New files in `assets/` show up there by themselves. If the file is not there, the field has a red mark.
+A `string` that holds a file can have the tag `file:"image"`, or `model`, `sound` or `font`. With `file:"template"` it holds the name of a template, as `ctx.Spawn` takes it. Next to it, the editor then has a button that shows what the game has of them to choose from, with a search. New files in `assets/` show up there by themselves. If the file is not there, the field has a red mark.
 
 Only settings can have a tag, so the name of the field must start with a capital letter. If a tag is misspelled, or does not fit its field, the log says so. The values of data can have gizmos as well, see [See and drag a value in the preview](#see-and-drag-a-value-in-the-preview).
 
@@ -172,11 +172,7 @@ Try it with a lamp that lights up while the square is near. Create `examples/mov
 ```go
 package scripts
 
-import (
-	"math"
-
-	"github.com/fredrikkvalvik/gomeng/engine/script"
-)
+import "github.com/fredrikkvalvik/gomeng/engine/script"
 
 func init() {
 	script.Register(func() script.Script { return &Lamp{Reach: 60} })
@@ -194,9 +190,8 @@ func (l *Lamp) Update(ctx script.Context, dt float64) {
 	if !ok {
 		return
 	}
-	at, to := ctx.Position(), square.Position()
 	light := script.Color{R: 0.3, G: 0.3, B: 0.3, A: 1}
-	if math.Hypot(to.X-at.X, to.Y-at.Y) < l.Reach {
+	if ctx.Position().Distance(square.Position()) < l.Reach {
 		light = script.White()
 	}
 	ctx.SetTint(light)
@@ -299,6 +294,7 @@ The folder has the parts from [What a game looks like](#what-a-game-looks-like),
 | File | What is in it |
 |---|---|
 | `main_test.go` | A [test](#testing-a-game) that plays the game |
+| `data/actions.toml` | Which [keys](#reacting-to-the-keyboard) do what |
 | `go.mod`, `go.sum` | Which version of the engine the game uses |
 | `mise.toml` | The version of Go, and commands: `mise run dev`, `mise run test` and `mise run export` |
 
@@ -315,7 +311,6 @@ A coin needs an image and a script.
 package scripts
 
 import (
-	"math"
 	"math/rand"
 
 	"github.com/fredrikkvalvik/gomeng/engine/script"
@@ -338,8 +333,7 @@ func (c *Coin) Update(ctx script.Context, dt float64) {
 	if !ok {
 		return
 	}
-	at, other := ctx.Position(), player.Position()
-	if math.Hypot(at.X-other.X, at.Y-other.Y) > c.Reach {
+	if ctx.Position().Distance(player.Position()) > c.Reach {
 		return
 	}
 	c.Found++
@@ -347,7 +341,7 @@ func (c *Coin) Update(ctx script.Context, dt float64) {
 }
 ```
 
-`Find` returns the entity with that name. `math.Hypot` is how far away it is. `Found` counts the coins.
+`Find` returns the entity with that name. `Distance` is how far away it is. `Found` counts the coins.
 
 3. In the editor, drag `coin.png` from the panel below the scene to a place next to the player. Set the `Name` of the new entity to `Coin`, and its `Scale` to 0.5 and 0.5.
 4. Click **Add component** and choose **Script: Coin**. The circle around the coin is its `Reach`, and you can drag it.
@@ -632,34 +626,80 @@ The engine does not move anything by itself. This is how a card follows the poin
 
 ```go
 func (c *Card) Follow(ctx script.Context, dragged script.Dragged) {
-	at := ctx.Position()
-	ctx.SetPosition(script.Vec2{X: at.X + dragged.Move.X, Y: at.Y + dragged.Move.Y})
+	ctx.SetPosition(ctx.Position().Add(dragged.Move))
 }
 ```
 
 ### Reacting to the keyboard
 
-`ctx.KeyHeld` says if a key is down right now, which is what you need to walk around. Ask in `Update`:
+An **action** is something that the player can do, such as `jump`. It has a name and a list of keys. Scripts ask for the action, so you can change the keys without touching the code.
 
-```go
-if ctx.KeyHeld(script.KeyRight) {
-	at.X += p.Speed * dt
-}
+A game lists its actions in `data/actions.toml`:
+
+```toml
+format = 1
+
+[[entry]]
+key = "jump"
+inputs = ["Space", "W"]
 ```
 
-For something that happens once per press, such as a jump or opening a menu, handle the message `KeyPressed`. It also arrives while the game is paused:
+The editor shows this table under **Data**. There you type the keys of an action with commas between them: `Space, W`. A change counts at once, also while the game plays.
+
+Six actions are in every game, even if the file does not have them:
+
+| Action | Keys |
+|---|---|
+| `left`, `right`, `up`, `down` | The arrow keys, and A, D, W and S |
+| `confirm` | Enter and Space |
+| `back` | Escape |
+
+An entry with `inputs` gives one of them other keys. `inputs = []` takes all of its keys away.
+
+To walk around, ask in `Update` for a direction:
+
+```go
+way := ctx.Direction("left", "right", "up", "down")
+ctx.SetPosition(ctx.Position().Add(way.Mul(p.Speed * dt)))
+```
+
+Its length is 1, or 0 if the player holds nothing, so walking at a slant is as fast as walking straight. Left and right together cancel out. For one line only, `ctx.Axis("left", "right")` returns -1, 0 or 1. `ctx.Held("jump")` says if the player holds a key of an action right now.
+
+For something that happens once per press, such as a jump or opening a menu, handle the message `KeyPressed`, and ask it with `Is`. It also arrives while the game is paused:
 
 ```go
 func (p *Player) Press(ctx script.Context, pressed script.KeyPressed) {
-	if pressed.Key == script.KeySpace {
+	if pressed.Is("jump") {
 		p.jump(ctx)
 	}
 }
 ```
 
-While a [window](#panels-and-windows) is open, only its own scripts hear about keys. In a [menu](#using-a-menu-with-the-keyboard), the arrow keys, Tab, Enter and Space belong to the buttons.
+One key can belong to several actions, such as Escape to `pause` and `back`. It is still one message, so look at everything that a press can mean in the same place:
 
-Letters are `"A"` to `"Z"`, digits `"Digit0"` to `"Digit9"`, and the others have names like `script.KeyEnter`. A key is named by its place on an American keyboard, so W, A, S and D are next to each other for everyone.
+```go
+switch {
+case ctx.Hidden() && pressed.Is("pause"):
+	p.open(ctx)
+case !ctx.Hidden() && pressed.Is("back"):
+	p.close(ctx)
+}
+```
+
+If a script asks for an action that does not exist, the log says so once.
+
+While a [window](#panels-and-windows) is open, only its own scripts hear about keys. In a [menu](#using-a-menu-with-the-keyboard), the keys that move between the buttons and press them belong to the menu.
+
+**The names of keys.** Letters are `A` to `Z`, digits `Digit0` to `Digit9`, and others are `Space`, `Enter`, `Escape`, `Tab`, `Shift`, `ArrowLeft` and so on. Capital letters matter. A key is named by its place on an American keyboard, so W, A, S and D are next to each other for everyone. The buttons of the mouse are keys too: `MouseLeft`, `MouseRight` and `MouseMiddle`.
+
+A script can also ask for a certain key: `ctx.KeyHeld(script.KeyShift)`, and `pressed.Key` in the message.
+
+### Try it: another key for a jump
+
+1. Run `mise run editor climb`, click **Play**, and start a new game. Space, the up arrow and W make the hero jump.
+2. In the editor, click the arrow above the list of entities, and then **actions** under **Data**.
+3. Click the row **jump**. In the panel on the right, change **Inputs** to `Space, ArrowUp, W, J`, and press Enter.
+4. Go back to the game, and press J.
 
 ### Asking where the mouse is
 
@@ -669,9 +709,9 @@ Letters are `"A"` to `"Z"`, digits `"Digit0"` to `"Digit9"`, and the others have
 - **`Inside`** says if the mouse is on the game's screen.
 - **`Over`** is the ID of the entity whose `Area` or `Button` the mouse is on, or empty.
 
-The buttons of the mouse are keys: `script.MouseLeft`, `script.MouseRight` and `script.MouseMiddle` work with `KeyHeld` and `KeyPressed`. When the player turns the wheel, scripts get the message `Scrolled`; its `Move.Y` is above 0 for down.
+The buttons of the mouse are keys, so an [action](#reacting-to-the-keyboard) can have them, and `script.MouseLeft`, `script.MouseRight` and `script.MouseMiddle` work with `KeyHeld` and `pressed.Key`. When the player turns the wheel, scripts get the message `Scrolled`; its `Move.Y` is above 0 for down.
 
-A button of the mouse, like any key, reaches all scripts. Look at `Over` first, or the player also shoots when they click a button on the screen.
+A click on a `Button` is no action: with `MouseLeft` for `shoot`, clicking **Pause** does not shoot. `KeyHeld` and `pressed.Key` tell you about every click, so look at `Over` first if you use those.
 
 `ctx.At` returns everything that can be seen or touched at a position, the topmost first.
 
@@ -684,11 +724,7 @@ In `waves`, the tower shoots by itself. Take over:
 ```go
 package scripts
 
-import (
-	"math"
-
-	"github.com/fredrikkvalvik/gomeng/engine/script"
-)
+import "github.com/fredrikkvalvik/gomeng/engine/script"
 
 func init() {
 	script.Register(func() script.Script { return &Gunner{Pause: 0.2} })
@@ -712,8 +748,7 @@ func (g *Gunner) Update(ctx script.Context, dt float64) {
 	if !mouse.Inside {
 		return
 	}
-	angle := math.Atan2(mouse.Position.Y-at.Y, mouse.Position.X-at.X)
-	ctx.SetRotation(angle * 180 / math.Pi)
+	ctx.SetRotation(mouse.Position.Sub(at).Angle())
 	if g.loading || mouse.Over != "" || !ctx.KeyHeld(script.MouseLeft) {
 		return
 	}
@@ -774,6 +809,131 @@ Then, in the editor:
 2. Add the components **Text**, **Area**, **Fixed** and **Script: Clicks**. Set the `Text` to `Click me`.
 3. Set its `Position` to 160 and 40.
 4. Press **Play**, and click the text in the game's window.
+
+## Moving, aiming and luck
+
+A place and a direction are both a `script.Vec2`, with an `X` and a `Y`. These methods calculate with them, so that a script says what it wants:
+
+| You want | Write |
+|---|---|
+| The way from one place to another | `to.Sub(at)` |
+| How far that is | `at.Distance(to)` |
+| Only its direction, with a length of 1 | `to.Sub(at).Unit()` |
+| To go on in a direction | `at.Add(way.Mul(speed * dt))` |
+| To go a step towards a place, and stop there | `at.Toward(to, speed*dt)` |
+| To slow down as you come closer | `at.Mix(to, script.Closer(5, dt))` |
+| To be no faster than something | `speed.Limit(most)` |
+
+`Toward` returns exactly the place it goes to once it is there, so `at == to` tells you that something has arrived. The 5 in `Closer` is its haste: with a higher one, it is there sooner.
+
+In 3D, a place is a `script.Vec3`, which has these methods as well.
+
+### Angles
+
+Angles are in degrees, clockwise, and 0 is to the right. That is how the `Rotation` of an entity works, so this turns something towards a target:
+
+```go
+ctx.SetRotation(target.Sub(ctx.Position()).Angle())
+```
+
+- **`script.FromAngle(30)`** is the other way around: the direction of an angle.
+- **`way.Rotated(15)`** turns a direction a little, such as for shots that fan out.
+- **`script.RotateToward(angle, to, step)`** turns by a step, and takes the short way: from 350 to 10 is 20 degrees, not 340.
+- **`script.ShortestTurn(from, to)`** says how far that is, and is below 0 to the left.
+
+In 3D, `Front()` of a `Transform3D` is the way a model looks. A camera looks the other way.
+
+### Numbers
+
+`script.Clamp(health, 0, 100)` keeps a number between two others. `script.Wrap(choice+1, 0, 4)` begins again at 0 when it gets to 4, as in a menu. `script.Toward` goes to a number in steps, and `script.Part(20, 80, x)` says how far `x` is on the way from 20 to 80, from 0 to 1.
+
+### Luck
+
+Go's `math/rand` makes random numbers, and is all you need for a coin that jumps somewhere else. In a card game you want more: the same start should deal the same cards, and a saved game should go on with the same luck. The package `random`, in `packages/random`, does that:
+
+```go
+func (d *Deck) Start(ctx script.Context) {
+	d.state.Luck = random.New(d.Seed, "deck")
+	d.state.Cards = d.state.Luck.Shuffle(d.state.Cards)
+}
+```
+
+- A **seed** is a number that decides all luck to come: the same one gives the same game. `random.NewSeed()` returns another one every time. Take one at the start of a game, and use it everywhere.
+- **`"deck"`** is what this luck is for. Give the rewards another name, and drawing one more card does not change them.
+- Keep what `New` returns in what your script [saves](#saving), here `d.state`. To hand it to a function, pass a pointer: a copy would give the same numbers again.
+
+| Method | What it returns |
+|---|---|
+| `Int(6)` | A whole number from 0 to 5 |
+| `Between(2, 5)` | Any number from 2 to 5 |
+| `Chance(0.2)` | `true` one time out of five |
+| `Pick(list)` | One thing of a list |
+| `PickWeighted(list, weight)` | One thing of a list, where a function says how likely each is |
+| `Shuffle(list)` | The same things in another order |
+
+### Try it: a moth
+
+1. Create `examples/mover/scripts/moth.go`:
+
+```go
+package scripts
+
+import (
+	"github.com/fredrikkvalvik/gomeng/engine/script"
+	"github.com/fredrikkvalvik/gomeng/packages/random"
+)
+
+func init() {
+	script.Register(func() script.Script { return &Moth{Speed: 150, Turn: 240, Seed: 1} })
+}
+
+// Moth flies from one place to another, and cannot turn at once.
+type Moth struct {
+	Speed float64 // units per second
+	Turn  float64 // degrees per second
+	Seed  int
+
+	state mothState
+}
+
+type mothState struct {
+	Luck  random.Source
+	To    script.Vec2
+	Angle float64
+}
+
+func (m *Moth) ScriptName() string { return "Moth" }
+
+func (m *Moth) Start(ctx script.Context) {
+	m.state.Luck = random.New(m.Seed, "moth")
+	m.choose()
+}
+
+// choose picks the next place.
+func (m *Moth) choose() {
+	m.state.To = script.Vec2{X: m.state.Luck.Between(40, 600), Y: m.state.Luck.Between(40, 440)}
+}
+
+func (m *Moth) Update(ctx script.Context, dt float64) {
+	at := ctx.Position()
+	if at.Distance(m.state.To) < 50 {
+		m.choose()
+	}
+	want := m.state.To.Sub(at).Angle()
+	m.state.Angle = script.RotateToward(m.state.Angle, want, m.Turn*dt)
+	ctx.SetPosition(at.Add(script.FromAngle(m.state.Angle).Mul(m.Speed * dt)))
+	ctx.SetRotation(m.state.Angle)
+}
+
+func (m *Moth) SaveState() ([]byte, error) { return script.Encode(m.state) }
+
+func (m *Moth) LoadState(data []byte) error { return script.Decode(data, &m.state) }
+```
+
+2. Run `mise run editor`, and add an entity called `Moth` in the middle, with the `Scale` 0.4 and 0.2. Add a **Sprite** with the `Image` `assets/square.png`, and **Script: Moth**.
+3. Press **Play**. The moth flies around in curves. Press **Stop** and then **Play**, and it flies the same way again.
+4. Stop, change its `Seed`, and play again: now it flies another way.
+5. While it plays, set `Turn` to 90. It needs much wider curves, and can miss a place and circle around it.
 
 ## Choosing a look
 
@@ -919,24 +1079,24 @@ A script changes a panel like [any other component](#reading-and-changing-compon
 Add a `Menu` component to an entity, and the player can use all buttons below it with the keyboard, without any code:
 
 - The first button is selected when the menu is shown. It looks as if the pointer were on it.
-- The arrow keys select the next button in that direction, by where it is on the screen. Tab goes through all of them in turn, and Shift+Tab backwards. If you switch on `Letters`, W, A, S and D work like the arrow keys.
-- Enter or Space presses the selected button. Your script gets the same `Pressed` message as after a click.
+- The arrow keys select the next button in that direction, by where it is on the screen. Tab goes through all of them in turn, and Shift+Tab backwards. The keys of the actions `left`, `right`, `up` and `down` do the same as the arrow keys.
+- Enter presses the selected button, and so do the keys of the action `confirm`. Your script gets the same `Pressed` message as after a click.
 - Buttons that are hidden or disabled are left out.
 - Moving the mouse onto a button selects it too, so there is never more than one that stands out.
 
 A window that opens over the game usually has both a `Window` and a `Menu`. A main menu, with nothing behind it, needs only the `Menu`.
 
-Closing a window with Escape is up to its script, because only your game knows what that means:
+Closing a window is up to its script, because only your game knows what that means:
 
 ```go
 func (h *Help) Type(ctx script.Context, pressed script.KeyPressed) {
-	if pressed.Key == script.KeyEscape {
+	if pressed.Is("back") {
 		ctx.SetHidden(true)
 	}
 }
 ```
 
-While no window is open, a key press goes to all scripts, and to those of hidden windows too. That lets the pause menu open itself with Escape. If a key should only do something while the window is open, look at `ctx.Hidden()` first.
+While no window is open, a key press goes to all scripts, and to those of hidden windows too. That lets the pause menu open itself. If a key should only do something while the window is open, look at `ctx.Hidden()` first.
 
 When another button is selected, the menu's script gets the message `Selected`, with the button's name. A bag can use that to describe the item. `ctx.Select` selects the button with an ID, for example the one the player used last.
 
@@ -1056,13 +1216,13 @@ ctx.After(h.Seconds, HintOver{})
 ```go
 from := ctx.Position()
 ctx.Animate("glide", seconds, script.EaseOut, func(ctx script.Context, t float64) {
-	ctx.SetPosition(script.MixVec2(from, to, t))
+	ctx.SetPosition(from.Mix(to, t))
 })
 ```
 
-- **`t`** says how far the animation is. It goes from 0 to 1, and the last call always gets exactly 1.
-- **`MixVec2`** returns the position that is a part `t` of the way. `Mix` does the same for numbers, and `MixColor` for colours.
-- **`EaseOut`** is a curve: it makes the card slow down before it arrives. The others are `Linear`, `EaseIn`, `EaseInOut` and `Overshoot`. A curve is a function from a number to a number, so you can write your own.
+- **`t`** says how far the animation is. It goes from 0 to 1, and with the curves below the last call always gets exactly 1.
+- **`from.Mix(to, t)`** returns the position that is a part `t` of the way. Colours have a `Mix` too, and for numbers there is `script.Mix(from, to, t)`.
+- **`EaseOut`** is a curve: it makes the card slow down before it arrives. The others are `Linear`, `EaseIn`, `EaseInOut` and `Overshoot`. A curve is a function from a number to a number, so you can write your own, or [draw one](#drawing-a-change).
 - **`"glide"`** is the name of the animation. Starting another one with the same name on the same script stops the first, so a card that is on its way up can turn around at any moment. `ctx.StopAnimation("glide")` stops it where it is.
 
 The function can change anything a script can change, and several things at once.
@@ -1074,7 +1234,7 @@ Every entity has a `Tint`, a colour that everything it shows is multiplied with,
 ```go
 clear := script.Color{R: 1, G: 1, B: 1, A: 0}
 ctx.Animate("fade", 0.2, script.Linear, func(ctx script.Context, t float64) {
-	ctx.SetTint(script.MixColor(clear, script.White(), t))
+	ctx.SetTint(clear.Mix(script.White(), t))
 })
 ```
 
@@ -1129,6 +1289,72 @@ func (p *Pulse) Grow(ctx script.Context, due Beat) {
 3. Press **Play**. While it beats, change `script.EaseOut` to `script.Overshoot` and save.
 
 When you save a script, animations that are running jump to their end, while everything that waits goes on waiting. That is why the next beat comes from `After`.
+
+### Drawing a change
+
+A `script.Curve` is a setting that you draw in the editor. It says what a value is at each moment, from the time 0, when something begins, to the time 1, when it is over. `curve.At(t)` returns the value at a time. In `swarm`, the number that shows how much a hit has hurt has two:
+
+```go
+type Number struct {
+	Seconds float64
+	Rise    float64      // units
+	Size    script.Curve // how large it is meanwhile; 1 is normal
+	Fade    script.Curve // how much of it there is to see, from 0 to 1
+}
+```
+
+Its animation asks both for their value on every update. Here `show` sets the scale and the tint:
+
+```go
+ctx.Animate("rise", n.Seconds, script.Linear, func(ctx script.Context, t float64) {
+	ctx.SetPosition(from.Mix(to, script.EaseOut(t)))
+	show(ctx, n.Size.At(t), n.Fade.At(t))
+	if t == 1 {
+		ctx.Destroy(ctx.ID())
+	}
+})
+```
+
+- **In the inspector,** a curve is a small picture. Click it to open it large. Drag its points, double-click to add one, and press Backspace to delete the selected one.
+- **The line is smooth,** and stays between the two points that it goes between. To make a point a sharp corner, select it and click the button with the line below the picture. Two points at the same time make the value jump.
+- **Values can be anything,** also below 0 or above 1. The picture always fits all points.
+- **The button with the shapes** has curves to begin with, such as `EaseOut`. They go from the first value of your curve to its last.
+- **A curve without points** goes straight from 0 to 1. To start with something else, list the points in the function that makes the script, in the order of their time: `script.Curve{{At: 0, Value: 1}, {At: 1, Value: 0}}`.
+
+`Animate` takes a curve too, as `n.Size.At`. Its function then gets the values of the curve, and ends with the last one.
+
+Data can have curves as well, see [Data](#data).
+
+### Try it: draw a heartbeat
+
+A real heart beats twice, and then rests. This goes on from the tower above.
+
+1. In `pulse.go`, replace the field `Size` by a curve:
+
+```go
+	Size    script.Curve // how large it is during a beat; 1 is normal
+```
+
+2. Give it two beats to start with:
+
+```go
+	script.Register(func() script.Script {
+		return &Pulse{Seconds: 1, Size: script.Curve{
+			{At: 0, Value: 1}, {At: 0.1, Value: 1.3}, {At: 0.2, Value: 1},
+			{At: 0.3, Value: 1.2}, {At: 0.5, Value: 1},
+		}}
+	})
+```
+
+3. In `Grow`, use it for the animation. Its values are the sizes, so the line with `script.Mix` goes:
+
+```go
+	ctx.Animate("pulse", p.Seconds, p.Size.At, func(ctx script.Context, size float64) {
+		ctx.SetScale(script.Vec2{X: size, Y: size})
+	})
+```
+
+4. Save. In the editor, select **Tower** and click the picture next to **Size**. Press **Play**, and drag the points while it beats.
 
 ## Sound
 
@@ -1428,7 +1654,7 @@ Two things are about the screen and not about the map. A script has to translate
 
 ```go
 seen, _ := ctx.Convert(ctx.Position(), ctx.ID(), eye.ID())
-there, ok := ctx.Convert(script.Vec2{X: seen.X + way.X, Y: seen.Y + way.Y}, eye.ID(), ctx.ID())
+there, ok := ctx.Convert(seen.Add(way), eye.ID(), ctx.ID())
 ```
 
 The way from `ctx.Position()` to `there` is the direction to walk in.
@@ -1562,7 +1788,7 @@ func (s *Stroll) Walk(ctx script.Context, clicked script.Clicked) {
 	from, to := place.Position, clicked.Place
 	seconds := to.Sub(from).Length() / s.Pace
 	ctx.Animate("walk", seconds, script.Linear, func(ctx script.Context, t float64) {
-		place.Position = script.MixVec3(from, to, t)
+		place.Position = from.Mix(to, t)
 		script.Set(walker, place)
 	})
 }
@@ -1627,7 +1853,7 @@ script.Set(ctx, place)
 
 `place.TurnTo(there)` turns the front of a model to a place, and `place.LookAt(there)` turns a camera.
 
-A place is a `script.Vec3`, with `X`, `Y` and `Z`. `Add`, `Sub`, `Mul` and `Length` calculate with them, and `script.MixVec3` finds one between two others.
+A place is a `script.Vec3`, with `X`, `Y` and `Z`. `Add`, `Sub`, `Mul` and `Length` calculate with them, and `Mix` finds one between two others.
 
 | Function | What it does |
 |---|---|
@@ -1744,7 +1970,7 @@ func init() {
 // body is how much room the walker and the goblins take up.
 var body = collision.Size(0.6, 0.6)
 
-// Walker walks on the map with the arrow keys, and catches goblins.
+// Walker walks on the map, and catches goblins.
 type Walker struct {
 	Speed float64 // units per second
 }
@@ -1762,30 +1988,14 @@ func (w *Walker) Update(ctx script.Context, dt float64) {
 		Solid: []string{"wall", "water"},
 		Edges: collision.AllEdges,
 	}
-	at := collision.Move(walls, body, ctx.Position(), w.wish(ctx, dt)).Position
+	way := ctx.Direction("left", "right", "up", "down")
+	at := collision.Move(walls, body, ctx.Position(), way.Mul(w.Speed*dt)).Position
 	ctx.SetPosition(at)
 	for _, goblin := range ctx.Group("goblin") {
 		if collision.Overlap(body, at, body, goblin.Position()) {
 			ctx.Destroy(goblin.ID())
 		}
 	}
-}
-
-// wish is how far the player wants to go.
-func (w *Walker) wish(ctx script.Context, dt float64) (by script.Vec2) {
-	if ctx.KeyHeld(script.KeyLeft) {
-		by.X -= w.Speed * dt
-	}
-	if ctx.KeyHeld(script.KeyRight) {
-		by.X += w.Speed * dt
-	}
-	if ctx.KeyHeld(script.KeyUp) {
-		by.Y -= w.Speed * dt
-	}
-	if ctx.KeyHeld(script.KeyDown) {
-		by.Y += w.Speed * dt
-	}
-	return by
 }
 ```
 
@@ -1965,7 +2175,7 @@ type Potion struct {
 }
 ```
 
-`"potions"` is the name of the file, `data/potions.toml`. You can choose any name but `sheets`, which is for [images that move](#images-that-move). The function returns what an entry has where the file says nothing, so here a potion costs 5. The struct cannot have a field called `Key`, because every entry in the file has a `key` already.
+`"potions"` is the name of the file, `data/potions.toml`. You can choose any name but `sheets`, which is for [images that move](#images-that-move), and `actions`, which is for [keys](#reacting-to-the-keyboard). The function returns what an entry has where the file says nothing, so here a potion costs 5. The struct cannot have a field called `Key`, because every entry in the file has a `key` already.
 
 ```toml
 format = 1
@@ -2327,12 +2537,11 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/fredrikkvalvik/gomeng/engine/gametest"
-	"github.com/fredrikkvalvik/gomeng/engine/script"
 )
 
 func TestRocksStopTheWalker(t *testing.T) {
 	g := gametest.StartAt(t, config, "main")
-	g.Hold(script.KeyRight)
+	g.Hold("right")
 	g.Wait(3)
 	assert.InDelta(t, 22.7, g.Find("Walker").Position().X, 0.01)
 	assert.Empty(t, g.Problem())
@@ -2348,7 +2557,7 @@ go test -tags dev ./examples/cards
 
 - **`config`** is the variable in `main.go` that also starts the game.
 - **`Start`** begins where a player does, and **`StartAt`** in the scene you name.
-- **`Hold`** keeps keys down until you say otherwise, and **`Press`** presses one briefly.
+- **`Hold`** keeps [actions](#reacting-to-the-keyboard) or keys down until you say otherwise, and **`Press`** presses one briefly.
 - **`MoveTo`** moves the mouse, and **`Scroll`** turns its wheel. Its buttons work with `Hold`, such as `g.Hold(script.MouseRight)`.
 - **`Sounds()`** returns what can be heard now, with the volume that it has after all fades and settings. Tests themselves are silent.
 - **`Click("Play")`** clicks the entity with that name, and **`Drag`** drags from one place on the screen to another.
@@ -2673,6 +2882,7 @@ If the game has [data](#data), its types are listed under the entities. The numb
 - **Used by**, below the values of an entry, lists everything that refers to it in the data, the scenes and the templates. Click a line to go there. Below that are the places in your scripts that have the key as a text.
 - The arrow next to a value that refers to an entry goes to that entry, and the plus makes a new one for it. After following such a link, the arrow above the table takes you back to where you were.
 - A list that refers to entries shows them as a small table in the panel. A change in there counts for the entry itself. **Also used by** says which others have it too. The buttons above it add, repeat, take off and move rows, and the last one goes to the entry. Taking an entry off a list does not delete it.
+- A curve shows as a small picture. Click it to [draw it](#drawing-a-change).
 - A list of blocks shows each block with its kind and its fields. **Add** has the kinds that fit. The buttons next to a kind move, duplicate and remove the block. A list or another block inside a block can only be changed in the file.
 - Above the values can be a picture of the entry, if the game [has a preview](#seeing-an-entry-while-you-edit-it) for this type. Click it to start it over. If it has [shapes](#see-and-drag-a-value-in-the-preview), you can drag those.
 - When you rename an entry, everything that refers to it follows, after a question. Your Go code does not, so change that yourself. Scenes and templates that refer to it change too, and are saved with everything else.

@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/fredrikkvalvik/gomeng/engine/script"
+	"github.com/fredrikkvalvik/gomeng/packages/random"
 )
 
 // waves says how large each wave is, as the sum of what its enemies are worth.
@@ -12,7 +13,7 @@ var waves = []int{16, 48, 88, 138, 196, 180}
 
 // comers picks the enemies of a wave, counted from 1. The last one has the boss
 // in its middle.
-func comers(d *dice, wave int) []script.Ref[EnemyKind] {
+func comers(luck *random.Source, wave int) []script.Ref[EnemyKind] {
 	var coming []script.Ref[EnemyKind]
 	for left := waves[wave-1]; ; {
 		var fitting []script.Ref[EnemyKind]
@@ -24,7 +25,7 @@ func comers(d *dice, wave int) []script.Ref[EnemyKind] {
 		if len(fitting) == 0 {
 			break
 		}
-		chosen := fitting[d.roll(len(fitting))]
+		chosen := luck.Pick(fitting)
 		coming = append(coming, chosen)
 		left -= enemyOf(chosen).Price
 	}

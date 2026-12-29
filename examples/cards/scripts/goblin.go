@@ -1,10 +1,6 @@
 package scripts
 
-import (
-	"math"
-
-	"github.com/fredrikkvalvik/gomeng/engine/script"
-)
+import "github.com/fredrikkvalvik/gomeng/engine/script"
 
 func init() {
 	script.Register(func() script.Script { return &Goblin{Speed: 1.9} })
@@ -41,13 +37,12 @@ func (g *Goblin) Update(ctx script.Context, dt float64) {
 	if g.state.Gone || len(g.state.Way) == 0 {
 		return
 	}
-	at, to := ctx.Position(), g.state.Way[0]
-	left, step := math.Hypot(to.X-at.X, to.Y-at.Y), g.Speed*dt
-	if left > step {
-		ctx.SetPosition(script.MixVec2(at, to, step/left))
+	to := g.state.Way[0]
+	at := ctx.Position().Toward(to, g.Speed*dt)
+	ctx.SetPosition(at)
+	if at != to {
 		return
 	}
-	ctx.SetPosition(to)
 	g.state.Way = g.state.Way[1:]
 	if len(g.state.Way) == 0 {
 		g.leave(ctx)
@@ -58,7 +53,7 @@ func (g *Goblin) leave(ctx script.Context) {
 	g.state.Gone = true
 	clear := script.Color{R: 1, G: 1, B: 1}
 	ctx.Animate("fade", 0.5, script.Linear, func(ctx script.Context, t float64) {
-		ctx.SetTint(script.MixColor(script.White(), clear, t))
+		ctx.SetTint(script.White().Mix(clear, t))
 		if t == 1 {
 			ctx.Destroy(ctx.ID())
 		}

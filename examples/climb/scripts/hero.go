@@ -2,7 +2,6 @@ package scripts
 
 import (
 	"math"
-	"slices"
 
 	"github.com/fredrikkvalvik/gomeng/engine/script"
 	"github.com/fredrikkvalvik/gomeng/packages/collision"
@@ -128,7 +127,7 @@ func (h *Hero) ride(ctx script.Context, tiles script.Map) script.Vec2 {
 		return at
 	}
 	now := lift.Position()
-	by := script.Vec2{X: now.X - h.state.LiftAt.X, Y: now.Y - h.state.LiftAt.Y}
+	by := now.Sub(h.state.LiftAt)
 	h.state.LiftAt = now
 	return collision.Move(walls(tiles), body, at, by).Position
 }
@@ -137,12 +136,7 @@ func (h *Hero) ride(ctx script.Context, tiles script.Map) script.Vec2 {
 func (h *Hero) run(ctx script.Context, dt float64) {
 	want := 0.0
 	if !h.state.Finished {
-		if ctx.KeyHeld(script.KeyLeft) || ctx.KeyHeld("A") {
-			want -= h.Pace
-		}
-		if ctx.KeyHeld(script.KeyRight) || ctx.KeyHeld("D") {
-			want += h.Pace
-		}
+		want = ctx.Axis("left", "right") * h.Pace
 	}
 	if want != 0 {
 		face(ctx, math.Copysign(1, want))
@@ -151,19 +145,15 @@ func (h *Hero) run(ctx script.Context, dt float64) {
 	if want*h.state.Speed.X <= 0 {
 		push *= 1.5 // stopping and turning are quicker than getting going
 	}
-	change := want - h.state.Speed.X
-	h.state.Speed.X += min(max(change, -push*dt), push*dt)
+	h.state.Speed.X = script.Toward(h.state.Speed.X, want, push*dt)
 }
 
 // Press remembers for a moment that the player wants to jump.
 func (h *Hero) Press(ctx script.Context, pressed script.KeyPressed) {
-	if ctx.Speed() > 0 && slices.Contains(jumpKeys, pressed.Key) {
+	if ctx.Speed() > 0 && pressed.Is("jump") {
 		h.state.Asked = h.Early
 	}
 }
-
-// jumpKeys are the keys for a jump.
-var jumpKeys = []script.Key{script.KeySpace, script.KeyUp, "W"}
 
 func (h *Hero) jump(ctx script.Context, dt float64) {
 	h.state.Air += dt
@@ -174,7 +164,7 @@ func (h *Hero) jump(ctx script.Context, dt float64) {
 		ctx.Play("assets/jump.wav")
 	}
 	h.state.Asked -= dt
-	if h.state.Speed.Y >= 0 || !slices.ContainsFunc(jumpKeys, ctx.KeyHeld) {
+	if h.state.Speed.Y >= 0 || !ctx.Held("jump") {
 		h.state.Rising = false
 	}
 }

@@ -29,8 +29,8 @@ func (c *Castle) Shake(ctx script.Context, gone EnemyGone) {
 	}
 	ctx.Play("assets/hurt.wav")
 	ctx.Animate("shake", 0.4, script.Linear, func(ctx script.Context, t float64) {
-		ctx.SetPosition(script.Vec2{X: c.state.At.X + 0.2*(1-t)*math.Sin(t*30), Y: c.state.At.Y})
-		ctx.SetTint(script.MixColor(red, script.White(), t))
+		ctx.SetPosition(c.state.At.Add(script.Vec2{X: 0.2 * (1 - t) * math.Sin(t*30)}))
+		ctx.SetTint(red.Mix(script.White(), t))
 	})
 }
 

@@ -30,7 +30,7 @@ func (j *Journey) Travel(ctx script.Context, asked TravelAsked) {
 	ctx.SetTint(clear)
 	ctx.SetHidden(false)
 	ctx.Animate("curtain", j.Seconds, script.Linear, func(ctx script.Context, t float64) {
-		ctx.SetTint(script.MixColor(clear, script.White(), t))
+		ctx.SetTint(clear.Mix(script.White(), t))
 		if t < 1 {
 			return
 		}
@@ -38,7 +38,7 @@ func (j *Journey) Travel(ctx script.Context, asked TravelAsked) {
 		shield(ctx, false)
 		ctx.SwitchScene(asked.Scene)
 		ctx.Animate("open", 2*j.Seconds, script.EaseIn, func(ctx script.Context, t float64) {
-			ctx.SetTint(script.MixColor(script.White(), clear, t))
+			ctx.SetTint(script.White().Mix(clear, t))
 			ctx.SetHidden(t == 1)
 		})
 	})

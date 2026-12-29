@@ -1,10 +1,6 @@
 package scripts
 
-import (
-	"math"
-
-	"github.com/fredrikkvalvik/gomeng/engine/script"
-)
+import "github.com/fredrikkvalvik/gomeng/engine/script"
 
 func init() {
 	script.Register(func() script.Script { return &Shot{Radius: 0.25, Seconds: 1.1} })
@@ -31,7 +27,7 @@ func (s *Shot) Handlers() []script.Handler {
 
 func (s *Shot) Begin(ctx script.Context, flight Flight) {
 	s.state.Flight = flight
-	ctx.SetRotation(math.Atan2(flight.Speed.Y, flight.Speed.X) * 180 / math.Pi)
+	ctx.SetRotation(flight.Speed.Angle())
 }
 
 func (s *Shot) Update(ctx script.Context, dt float64) {
@@ -39,8 +35,8 @@ func (s *Shot) Update(ctx script.Context, dt float64) {
 		ctx.Destroy(ctx.ID())
 		return
 	}
-	at, flight := ctx.Position(), s.state.Flight
-	at = script.Vec2{X: at.X + flight.Speed.X*dt, Y: at.Y + flight.Speed.Y*dt}
+	flight := s.state.Flight
+	at := ctx.Position().Add(flight.Speed.Mul(dt))
 	ctx.SetPosition(at)
 	ctx.Announce(Strike{
 		By: ctx.ID(), At: at, Radius: s.Radius, Damage: flight.Damage, Push: flight.Push,

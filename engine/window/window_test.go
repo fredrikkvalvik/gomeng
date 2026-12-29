@@ -3,6 +3,7 @@ package window
 import (
 	"log"
 	"os"
+	"slices"
 	"testing"
 	"time"
 
@@ -30,16 +31,21 @@ func TestBeside(t *testing.T) {
 	})
 }
 
-func TestIsKey(t *testing.T) {
-	for _, name := range []api.Key{
-		"ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Space", "Enter", "Escape", "Tab", "Backspace", "Shift", "ShiftLeft", "Control", "Alt",
-		"A", "Z", "Digit0", "Digit9", "Numpad9", "F1", "F12", "MouseMiddle",
-	} {
-		assert.True(t, IsKey(name), name)
+// The names are in package api, where the editor and the data find them too.
+func TestEveryKeyHasAName(t *testing.T) {
+	var named []string
+	for _, name := range keys {
+		named = append(named, string(name))
 	}
-	for _, name := range []api.Key{"", "a", "Left", "0", "F13"} {
-		assert.False(t, IsKey(name), name)
+	for _, name := range buttons {
+		named = append(named, string(name))
 	}
+	for _, name := range either {
+		if !slices.Contains(named, string(name)) {
+			named = append(named, string(name))
+		}
+	}
+	assert.ElementsMatch(t, api.Key("").Choices(), named)
 }
 
 // runs returns how many updates come with each picture, if those take this long.

@@ -9,7 +9,8 @@ type Key = api.Key
 
 // KeyPressed means that the user has pressed a key or a button of the mouse. Every script that handles it
 // gets it, also in a pause. If a Window is open, only those in it do, and a Menu
-// keeps the keys that it uses. For a key that is held, see Context.KeyHeld.
+// keeps the keys that it uses. Ask it with Is which action of the game it belongs to. For
+// a key that is held, see Context.Held and Context.KeyHeld.
 type KeyPressed = api.KeyPressed
 
 // Keys without a letter or a digit. Shift, Control and Alt are those on either

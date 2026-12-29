@@ -33,11 +33,8 @@ func (d *Drift) Update(ctx script.Context, dt float64) {
 	if !ok {
 		return
 	}
-	at := camera.Position()
-	ctx.SetPosition(script.Vec2{
-		X: d.state.Home.X - (at.X-d.state.Camera.X)*d.Share*unitPixels,
-		Y: d.state.Home.Y - (at.Y-d.state.Camera.Y)*d.Share*unitPixels,
-	})
+	moved := camera.Position().Sub(d.state.Camera)
+	ctx.SetPosition(d.state.Home.Sub(moved.Mul(d.Share * unitPixels)))
 }
 
 func (d *Drift) SaveState() ([]byte, error) { return script.Encode(d.state) }

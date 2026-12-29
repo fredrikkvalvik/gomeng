@@ -13,8 +13,14 @@ func open(ctx script.Context) {
 	ctx.SetHidden(false)
 	ctx.SetTint(clear)
 	ctx.Animate("fade", 0.15, script.Linear, func(ctx script.Context, t float64) {
-		ctx.SetTint(script.MixColor(clear, script.White(), t))
+		ctx.SetTint(clear.Mix(script.White(), t))
 	})
+}
+
+// show makes something as large and as clear as a curve says.
+func show(e script.Entity, size, fade float64) {
+	e.SetScale(script.Vec2{X: size, Y: size})
+	e.SetTint(script.Color{R: 1, G: 1, B: 1, A: fade})
 }
 
 // inWhite ends the name of an animation that is another one in white.
@@ -39,7 +45,7 @@ func whiten(e script.Entity, white bool) {
 func fill(bar script.Entity, part, width float64) {
 	if inside, ok := bar.Child("Fill"); ok {
 		panel, _ := script.Get[script.Panel](inside)
-		panel.Size.X = math.Round(width * min(max(part, 0), 1))
+		panel.Size.X = math.Round(width * script.Clamp(part, 0, 1))
 		script.Set(inside, panel)
 	}
 }

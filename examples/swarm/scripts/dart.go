@@ -1,10 +1,6 @@
 package scripts
 
-import (
-	"math"
-
-	"github.com/fredrikkvalvik/gomeng/engine/script"
-)
+import "github.com/fredrikkvalvik/gomeng/engine/script"
 
 func init() {
 	script.Register(func() script.Script { return &Dart{Radius: 0.16, Seconds: 4} })
@@ -34,10 +30,9 @@ func (d *Dart) Update(ctx script.Context, dt float64) {
 		ctx.Destroy(ctx.ID())
 		return
 	}
-	at, to := ctx.Position(), hero.Position()
-	at = script.Vec2{X: at.X + d.state.Flight.Speed.X*dt, Y: at.Y + d.state.Flight.Speed.Y*dt}
+	at := ctx.Position().Add(d.state.Flight.Speed.Mul(dt))
 	ctx.SetPosition(at)
-	if math.Hypot(to.X-at.X, to.Y-at.Y) < d.Radius+heroRadius {
+	if at.Distance(hero.Position()) < d.Radius+heroRadius {
 		ctx.Send(hero.ID(), Hurt{Damage: d.state.Flight.Damage})
 		ctx.Destroy(ctx.ID())
 	}

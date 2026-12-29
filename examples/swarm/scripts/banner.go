@@ -20,7 +20,7 @@ func (b *Banner) Show(ctx script.Context, cried Cried) {
 	ctx.SetText(cried.Words)
 	ctx.SetHidden(false)
 	ctx.Animate("fade", b.Seconds, script.EaseIn, func(ctx script.Context, t float64) {
-		ctx.SetTint(script.MixColor(script.White(), clear, t))
+		ctx.SetTint(script.White().Mix(clear, t))
 		if t == 1 {
 			ctx.SetHidden(true)
 		}

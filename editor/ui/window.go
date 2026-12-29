@@ -260,17 +260,7 @@ func rowElement(m *model, r row) fluidui.Element {
 		return fluidui.FlexRow(menu).Justify(fluidui.JustifyCenter).Padding(2 * space).NoShrink()
 	}
 	f := m.field(r.key)
-	width := float64(labelWidth)
-	if r.inside {
-		width -= insideBlock // so that all controls begin at the same place
-	}
-	label := fluidui.Text(r.label).Muted().Width(fluidui.Px(width))
-	if r.kind.numbers() > 0 {
-		label = label.MinWidth(fluidui.Px(leastLabel)).Truncate() // the numbers matter more
-	} else {
-		label = label.NoShrink()
-	}
-	parts := []fluidui.Element{label}
+	parts := []fluidui.Element{rowLabel(r)}
 	switch r.kind {
 	case boolRow:
 		parts = append(parts, faded(fluidui.Switch().ID(r.key+"/on").AccessibleName(r.label).BindChecked(f.on).OnChange(f.commitBool), f.missing))
@@ -292,6 +282,8 @@ func rowElement(m *model, r row) fluidui.Element {
 		if f.optional {
 			parts = append(parts, clearButton(r, f))
 		}
+	case curveRow:
+		return curveElement(r, f)
 	case readOnlyRow:
 		parts = append(parts, faded(fluidui.Text("").ID(r.key+"/value").BindText(f.inputs[0].text).Truncate().Grow(1), f.missing))
 	case vectorRow, vector3Row:
@@ -311,9 +303,43 @@ func rowElement(m *model, r row) fluidui.Element {
 	return lineOf(r, parts...)
 }
 
+// rowLabel is the name in front of the controls of a row.
+func rowLabel(r row) fluidui.Element {
+	width := float64(labelWidth)
+	if r.inside {
+		width -= insideBlock // so that all controls begin at the same place
+	}
+	label := fluidui.Text(r.label).Muted().Width(fluidui.Px(width))
+	if r.kind.numbers() > 0 {
+		return label.MinWidth(fluidui.Px(leastLabel)).Truncate() // the numbers matter more
+	}
+	return label.NoShrink()
+}
+
+// curveElement is a curve as a small picture, and as a large one while it is open.
+func curveElement(r row, f *field) fluidui.Element {
+	var more []fluidui.Element
+	if f.optional && !f.curve.readOnly {
+		more = append(more, clearButton(r, f))
+	}
+	if r.template != "" {
+		more = append(more, followButton(r, f))
+	}
+	line := faded(f.curve.row(r, more...), f.missing)
+	if !r.open {
+		return line
+	}
+	return fluidui.FlexColumn(line, f.curve.element()).Width(fluidui.Percent(100)).NoShrink()
+}
+
 // fileControls are what a field with the path of a file has after its text.
 func fileControls(m *model, r row, f *field) []fluidui.Element {
 	missing := fluidui.Computed2(f.chosen, m.files, m.isMissing)
+	if r.file == templateKind {
+		missing = fluidui.Computed2(f.chosen, m.templates, func(name string, known []string) bool {
+			return name != noChoice && !slices.Contains(known, templateFile(name))
+		})
+	}
 	return []fluidui.Element{
 		fluidui.NewIcon(lucide.TriangleAlert, fluidui.IconOptions{}).ID(r.key+"/missing").Size(14, 14).Tone(fluidui.ToneDestructive).
 			WithTooltip("There is no such file").BindVisible(missing),

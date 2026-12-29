@@ -1,7 +1,6 @@
 package scripts
 
 import (
-	"math"
 	"strings"
 
 	"github.com/fredrikkvalvik/gomeng/engine/script"
@@ -39,42 +38,20 @@ func (h *Hero) Update(ctx script.Context, dt float64) {
 	if h.state.Dead {
 		return
 	}
-	way := h.way(ctx)
+	way := ctx.Direction("left", "right", "up", "down")
 	if body, ok := ctx.Child("Body"); ok {
 		h.show(body, way != script.Vec2{}, dt)
 	}
 	if way == (script.Vec2{}) {
 		return
 	}
-	at, step := ctx.Position(), h.state.Stats.Speed*dt
-	at = script.Vec2{X: at.X + way.X*step, Y: at.Y + way.Y*step}
+	at := ctx.Position().Add(way.Mul(h.state.Stats.Speed * dt))
 	if ground, ok := ctx.Find("Map"); ok {
 		if tiles, ok := ground.Map(); ok {
 			at = around(tiles, at)
 		}
 	}
 	ctx.SetPosition(at)
-}
-
-// way returns where the keys point, with a length of 1, or 0 if nowhere.
-func (h *Hero) way(ctx script.Context) script.Vec2 {
-	var way script.Vec2
-	if ctx.KeyHeld(script.KeyLeft) || ctx.KeyHeld("A") {
-		way.X--
-	}
-	if ctx.KeyHeld(script.KeyRight) || ctx.KeyHeld("D") {
-		way.X++
-	}
-	if ctx.KeyHeld(script.KeyUp) || ctx.KeyHeld("W") {
-		way.Y--
-	}
-	if ctx.KeyHeld(script.KeyDown) || ctx.KeyHeld("S") {
-		way.Y++
-	}
-	if way.X != 0 && way.Y != 0 {
-		way.X, way.Y = way.X*math.Sqrt2/2, way.Y*math.Sqrt2/2
-	}
-	return way
 }
 
 // show lets the body walk or stand, and flash and blink after a hit.
@@ -112,13 +89,13 @@ func around(tiles script.Map, at script.Vec2) script.Vec2 {
 			// The closest point of the tile, a little rounder than it is.
 			center := tiles.Center(cell)
 			near := script.Vec2{
-				X: min(max(at.X, center.X-0.3), center.X+0.3),
-				Y: min(max(at.Y, center.Y-0.3), center.Y+0.3),
+				X: script.Clamp(at.X, center.X-0.3, center.X+0.3),
+				Y: script.Clamp(at.Y, center.Y-0.3, center.Y+0.3),
 			}
-			off := script.Vec2{X: at.X - near.X, Y: at.Y - near.Y}
+			off := at.Sub(near)
 			const apart = heroRadius + 0.2
-			if d := math.Hypot(off.X, off.Y); d < apart && d > 0 {
-				at = script.Vec2{X: near.X + off.X/d*apart, Y: near.Y + off.Y/d*apart}
+			if d := off.Length(); d < apart && d > 0 {
+				at = near.Add(off.Unit().Mul(apart))
 			}
 		}
 	}

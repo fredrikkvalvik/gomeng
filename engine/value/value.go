@@ -115,6 +115,8 @@ func (r reader) of(v reflect.Value) (api.Value, error) {
 			{Kind: api.KindFloat, Float: x.Y},
 			{Kind: api.KindFloat, Float: x.Z},
 		}}, nil
+	case api.Curve:
+		return ofCurve(x), nil
 	}
 	switch v.Kind() {
 	case reflect.Bool:
@@ -147,6 +149,22 @@ func (r reader) of(v reflect.Value) (api.Value, error) {
 		return r.ofMap(v)
 	}
 	return api.Value{}, fmt.Errorf("type %s has no value", v.Type())
+}
+
+// ofCurve leaves out what most points are not, so that files stay short.
+func ofCurve(c api.Curve) api.Value {
+	var points []api.Value
+	for _, p := range c {
+		fields := []api.Field{
+			{Name: "At", Value: api.Value{Kind: api.KindFloat, Float: p.At}},
+			{Name: "Value", Value: api.Value{Kind: api.KindFloat, Float: p.Value}},
+		}
+		if p.Corner {
+			fields = append(fields, api.Field{Name: "Corner", Value: api.Value{Kind: api.KindBool, Bool: true}})
+		}
+		points = append(points, api.Value{Kind: api.KindStruct, Fields: fields})
+	}
+	return api.Value{Kind: api.KindList, List: points}
 }
 
 func (r reader) ofMap(v reflect.Value) (api.Value, error) {

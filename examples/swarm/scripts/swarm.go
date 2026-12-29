@@ -7,6 +7,7 @@ import (
 	"strconv"
 
 	"github.com/fredrikkvalvik/gomeng/engine/script"
+	"github.com/fredrikkvalvik/gomeng/packages/random"
 )
 
 func init() {
@@ -31,7 +32,7 @@ type Swarm struct {
 
 type swarmState struct {
 	Foes []foe
-	Dice dice
+	Dice random.Source
 }
 
 // foe is one enemy.
@@ -64,7 +65,7 @@ func (s *Swarm) Handlers() []script.Handler {
 	return []script.Handler{script.On(s.Appear), script.On(s.Suffer), script.On(s.Aim), script.On(s.Flee)}
 }
 
-func (s *Swarm) Start(ctx script.Context) { s.state.Dice = newDice(s.Seed) }
+func (s *Swarm) Start(ctx script.Context) { s.state.Dice = diceOf(s.Seed, "swarm") }
 
 // look reads the data again, which can change while the game is played. Asking for a
 // kind once for each enemy would take too long.
@@ -211,7 +212,7 @@ func (s *Swarm) Appear(ctx script.Context, come Come) {
 		s.state.Foes = append(s.state.Foes, foe{
 			ID: ctx.Spawn(k.Template, at), Kind: come.Kind, At: at,
 			Health: k.Health * come.Tough, Full: k.Health * come.Tough,
-			Age: s.state.Dice.roll() * 3, Wait: s.state.Dice.roll() * k.Pause,
+			Age: s.state.Dice.Float() * 3, Wait: s.state.Dice.Float() * k.Pause,
 		})
 	}
 	if k.Boss {
@@ -224,9 +225,9 @@ func (s *Swarm) Appear(ctx script.Context, come Come) {
 // the screen.
 func (s *Swarm) outside(hero script.Vec2) script.Vec2 {
 	for {
-		along := s.state.Dice.roll()*2 - 1
+		along := s.state.Dice.Between(-1, 1)
 		at := script.Vec2{X: hero.X + along*outX, Y: hero.Y - outY}
-		switch s.state.Dice.upTo(4) {
+		switch s.state.Dice.Int(4) {
 		case 0:
 			at.Y = hero.Y + outY
 		case 1:
@@ -333,7 +334,7 @@ func (s *Swarm) Aim(ctx script.Context, asked AimAsked) {
 			continue
 		}
 		if asked.Random {
-			d = s.state.Dice.roll()
+			d = s.state.Dice.Float()
 		}
 		at := len(far)
 		for at > 0 && far[at-1] > d {

@@ -1,8 +1,6 @@
 package scripts
 
 import (
-	"math"
-
 	"github.com/fredrikkvalvik/gomeng/engine/script"
 	"github.com/fredrikkvalvik/gomeng/packages/camera"
 )
@@ -40,7 +38,7 @@ func (f *Follow) Update(ctx script.Context, dt float64) {
 		return
 	}
 	// Turning around moves the view a long way, so that takes more time.
-	f.state.Ahead = script.Mix(f.state.Ahead, f.Ahead*target.Scale().X, 1-math.Exp(-f.Haste/3*dt))
+	f.state.Ahead = script.Mix(f.state.Ahead, f.Ahead*target.Scale().X, script.Closer(f.Haste/3, dt))
 	to := target.Position()
 	to.X += f.state.Ahead
 	f.state.At = camera.Follow(f.state.At, to, f.Haste, dt)

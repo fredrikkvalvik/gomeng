@@ -98,7 +98,7 @@ func (h *Host) advance(id int, in *instance, dt float64) {
 		}
 		if a.at += dt; a.at >= a.seconds {
 			a.over = true
-			a.step(in.ctx, 1)
+			a.step(in.ctx, a.curve(1))
 		} else {
 			a.step(in.ctx, a.curve(a.at/a.seconds))
 		}
@@ -141,7 +141,7 @@ func (h *Host) Settle(id int) (err error) {
 			}
 			settled[a.name] = true
 			a.over = true
-			a.step(in.ctx, 1)
+			a.step(in.ctx, a.curve(1))
 		}
 	}
 	return nil
