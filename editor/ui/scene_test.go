@@ -38,13 +38,6 @@ func newStage(t *testing.T, selected *protocol.Placement) *screen {
 	return s
 }
 
-// mouse sends events to the panel. The coordinates are in the scene.
-func (s *screen) mouse(phase string, x, y float64) {
-	s.t.Helper()
-	s.m.panel.pointer(fluidui.SurfacePointer{Phase: phase, X: x / 2, Y: y / 2})
-	s.frame()
-}
-
 func TestPlace(t *testing.T) {
 	picture := &protocol.Picture{Size: image.Pt(800, 400), Screen: image.Pt(400, 200), Scale: 2}
 	shown := place(picture, 401, 300, 2)

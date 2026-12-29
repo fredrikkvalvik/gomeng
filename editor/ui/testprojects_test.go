@@ -2,6 +2,7 @@ package ui_test
 
 import (
 	"fmt"
+	"strings"
 
 	"github.com/fredrikkvalvik/gomeng/editor/editortest"
 	"github.com/fredrikkvalvik/gomeng/engine/script"
@@ -124,6 +125,49 @@ rows = [
   [1, 1, 1, 1],
   [1, 1, 1, 1],
   [1, 1, 1, 1],
+]
+`,
+}
+
+// slanted is painted at 100, 50, on a grid that is seen at an angle: a step to the right goes 1 to
+// the right and half as far down, and a step down goes 1 to the left and half as far down.
+var slanted = painted.With("scenes/main.toml", strings.Replace(painted["scenes/main.toml"], `name = "Map"
+`, `name = "Map"
+position = [100.0, 50.0]
+
+[[entity.component]]
+type = "Projection"
+right = [1.0, 0.5]
+down = [-1.0, 0.5]
+`, 1))
+
+// gapped is an empty map of 2 by 2 cells. Its sheet has 3 by 2 tiles of 10 pixels, with a pixel
+// between them and some more on the right: 2 and 3 are walls, and 4 moves.
+var gapped = editortest.Project{
+	"assets/tiles.png": editortest.Image(34, 21),
+	"data/sheets.toml": `format = 1
+
+[[entry]]
+key = "ground"
+image = "assets/tiles.png"
+frameSize = [10.0, 10.0]
+gap = [1.0, 1.0]
+animations = [{ name = "waves", first = 3, frames = 2, rate = 4.0 }]
+groups = [{ name = "wall", frames = [1, 2] }]
+`,
+	"scenes/main.toml": `format = 1
+
+[[entity]]
+id = "map"
+name = "Map"
+
+[[entity.component]]
+type = "Tilemap"
+sheet = "ground"
+cellSize = [32.0, 32.0]
+rows = [
+  [0, 0],
+  [0, 0],
 ]
 `,
 }

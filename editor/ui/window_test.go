@@ -158,8 +158,7 @@ func view(x float64) session.View {
 
 // The controls for view.
 const (
-	groups = "a/-1/Groups/7/0"
-	on     = "a/0/On/2/on"
+	on = "a/0/On/2/on"
 )
 
 func TestTheThemeLoads(t *testing.T) {

@@ -10,11 +10,6 @@ import (
 	"github.com/fredrikkvalvik/gomeng/protocol"
 )
 
-// box is an entity in the 3D world, as the picture shows it.
-func box() *protocol.Placement {
-	return &protocol.Placement{Entity: "a", Outline: &scene.Outline{Seen: true, Middle: api.Vec3{X: 7, Y: 1}, Size: 2, At: api.Vec2{X: 50, Y: 50}}}
-}
-
 func TestPaintingAMapIn3D(t *testing.T) {
 	// From above, one pixel of the map is two of the screen, 10 to the right.
 	at := &protocol.Placement{Grid: scene.Matrix{A: 1, D: 1}, Outline: &scene.Outline{Plane: scene.Projective{{2, 0, 10}, {0, 2, 0}, {0, 0, 1}}}}

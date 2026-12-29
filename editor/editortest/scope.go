@@ -63,12 +63,13 @@ func (e *Editor) StretchPanel(title string, by float64) {
 	e.Panel(title, func(panel *Scope) {
 		e.t.Helper()
 		b := panel.nodes()[0].Bounds
-		edge, to := spot{x: b.X, y: b.Y + b.H/2}, spot{x: b.X - by, y: b.Y + b.H/2} // on the right
+		// There is a line of a point between them, which is what the user takes.
+		edge, to := spot{x: b.X - 0.5, y: b.Y + b.H/2}, spot{x: b.X - 0.5 - by, y: b.Y + b.H/2} // on the right
 		switch {
 		case b.X == 0:
-			edge.x, to.x = b.W, b.W+by
+			edge.x, to.x = b.W+0.5, b.W+0.5+by
 		case b.X+b.W < windowWidth: // below
-			edge, to = spot{x: b.X + b.W/2, y: b.Y}, spot{x: b.X + b.W/2, y: b.Y - by}
+			edge, to = spot{x: b.X + b.W/2, y: b.Y - 0.5}, spot{x: b.X + b.W/2, y: b.Y - 0.5 - by}
 		}
 		e.Drag(fixed("the edge of "+title, edge), fixed("another size", to))
 	})
