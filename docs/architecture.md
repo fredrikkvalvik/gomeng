@@ -137,8 +137,8 @@ Tables of things such as cards, whose types are in the scripts and whose entries
 
 `script.RegisterPreview` has a function that makes what there is to see of an entry. `api.DataType.Preview` tells the editor which types have one.
 
-- `previewer` in `engine/preview.go` runs a second, small `game` inside the real one, from `game.Update`, also while that is paused. It does nothing until the editor asks for an entry with `ShowPreview`, and nothing once the entry is no longer shown.
-- It has its own `Manager`, made by `Manager.Copy`, so that messages, scripts and timers of the two cannot meet. Interpreting the scripts takes about 0.6 s and 90 MB, so it happens beside the loop. The copy does not watch files: when the real game has new scripts, the previewer makes a new one. If that fails, the last one stays.
+- `previewer` in `engine/preview.go` runs a second, small `game` inside the real one, from `game.Update`, also while that is paused. There is one for each `ShowPreview.ID` that the editor asks for, all in `previews`. The last one that is no longer shown is kept, without running, for the next preview.
+- Each has its own `Manager`, made by `Manager.Copy`, so that messages, scripts and timers of the two cannot meet. Interpreting the scripts takes about 0.6 s and 90 MB, so it happens beside the loop. The copy does not watch files: when the real game has new scripts, the previewer makes a new one. If that fails, the last one stays.
 - Each start is a new `game` with the loaded images and fonts of the last one. Its scene is one entity with the script `api.PreviewScript`, which calls the function and has its handles. That script is in every `Host`, but not among its `Names`.
 - `script.Preview` is a `Context` with `Handle`, `Update` and `StartOver`. `previewer` reads the handles from the script, and tells it where the user has dragged them.
 - `noSaves` keeps nothing after the start, `game.alone` ignores wishes for other scenes and saved games, nothing calls `hear`, and `lookOf` takes only the `Theme`s from the global scene.
@@ -464,7 +464,7 @@ Once scripts have changed the running scene, it no longer has the same entities 
 8. `Log` has what the game logs. `editorlink` makes its `logHandler` the default for `slog`, and sends at once, so that the last messages before a crash arrive.
 9. `Show` asks for a `Picture` of any part of the scene at any size, see below. `Measure` asks how large the scene is, and `Measured` has its `scene.Extent`.
 10. `Pick` asks what is at a point on the game's screen, and `Picked` answers with a `Placement`: where the entity is on that screen, where its parent is, and what it covers. That is all the editor needs to drag it.
-11. `ShowPreview` asks for pictures of an entry of data by itself, and `PreviewPicture` has one, or says why there is none. See [Previews](#previews).
+11. `ShowPreview` asks for pictures of an entry of data by itself, and `PreviewPicture` has one, or says why there is none. Each window of the editor has a preview with an ID of its own. The scene needs none, because only the main window shows it. See [Previews](#previews).
 12. `DrawThumbnail` asks for a small picture of a model or a template, and `Thumbnail` has it. See [Thumbnails](#thumbnails).
 13. `UseTool` lets a tool of the game act, and `ToolUsed` has its answer. `Touch` and `Touched` are about places under the pointer. See [Tools of a game](#tools-of-a-game).
 14. When the connection is lost, the game quits.

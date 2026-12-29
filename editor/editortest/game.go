@@ -66,9 +66,9 @@ type run struct {
 	scripts  map[*scene.Component]int // the IDs in host
 	selected string
 	show     protocol.Show
-	preview  protocol.ShowPreview // empty if the editor shows none
-	begun    int                  // how often the preview has begun
-	handles  []api.PreviewHandle  // in every preview
+	previews map[int]protocol.ShowPreview // those that the editor shows, by their ID
+	begun    int                          // how often one of them has begun
+	handles  []api.PreviewHandle          // in every preview
 	playing  bool
 	shown    []string       // the fields that a drag has shown other values of
 	look     api.ToolAnswer // what the tool that was used last looks like
@@ -146,7 +146,7 @@ func (g *Game) play(ctx context.Context, conn *protocol.Conn) error {
 	if !ok {
 		return fmt.Errorf("the editor's first message is %T, not Begin", m)
 	}
-	r := &run{conn: conn, quit: make(chan error, 1), data: begin.Data, playing: begin.Playing, host: script.NewHost()}
+	r := &run{conn: conn, quit: make(chan error, 1), data: begin.Data, playing: begin.Playing, host: script.NewHost(), previews: map[int]protocol.ShowPreview{}}
 	names, err := r.host.Names()
 	if err != nil {
 		return err
@@ -247,14 +247,14 @@ func (g *Game) answer(r *run, m protocol.Message) (answers []protocol.Message) {
 		r.show = m
 	case protocol.ShowPreview:
 		if m.Space.X <= 0 || m.Space.Y <= 0 {
-			r.preview = protocol.ShowPreview{}
+			delete(r.previews, m.ID)
 			return nil
 		}
-		if m.Of != r.preview.Of || m.Round != r.preview.Round {
+		if was := r.previews[m.ID]; m.Of != was.Of || m.Round != was.Round {
 			r.begun++
 		}
-		r.preview = m
-		return []protocol.Message{r.previewPicture()}
+		r.previews[m.ID] = m
+		return []protocol.Message{r.previewPicture(m)}
 	case protocol.Pick:
 		return []protocol.Message{protocol.Picked{ID: m.ID, Hit: g.hit(r, m.At)}}
 	case protocol.Measure:

@@ -65,15 +65,21 @@ type editor struct {
 	stale     bool                   // the last picture may not be right any more
 	coarse    bool                   // the last picture was smaller than the space
 	pictured  time.Time              // when the last picture was sent
-	preview   *Preview               // to show by itself, or nil
-	round     int                    // the last one of ShowPreview
+	previews  []*preview             // to show by themselves
 	thumbnail protocol.DrawThumbnail // the one that the editor waits for, if it has a File
 	pictures  chan pictured
-	// The buffers for the pixels of both, when not in use. Each has its own, so that one
-	// cannot keep the other from being seen.
-	buffers, previewBuffers buffers
+	buffers   buffers // for the pixels of the scene
 }
 
+// preview is one that the editor wants. It has buffers of its own, so that one cannot keep
+// another or the scene from being seen.
+type preview struct {
+	Preview
+	round   int // the last one of ShowPreview
+	buffers buffers
+}
+
+// buffers are those that are not in use.
 type buffers chan []byte
 
 func newBuffers() buffers {
@@ -94,7 +100,7 @@ type pictured struct {
 func newEditor(conn *protocol.Conn, game Game) (*editor, error) {
 	e := &editor{
 		game: game, received: make(chan protocol.Message, 64), outgoing: make(chan protocol.Message, 64),
-		pictures: make(chan pictured, 2*pictureBuffers), buffers: newBuffers(), previewBuffers: newBuffers(),
+		pictures: make(chan pictured, 64), buffers: newBuffers(),
 	}
 	if err := e.begin(conn); err != nil {
 		return nil, err
@@ -239,12 +245,12 @@ func (e *editor) handle(m protocol.Message) error {
 			return e.queue(protocol.Refused{ID: m.ID, Reason: err.Error()})
 		}
 	case protocol.LoadData:
-		e.restartPreview()
+		e.restartPreviews()
 		if err := e.game.SetData(m.Tables); err != nil {
 			slog.Error("data from the editor not used", "error", err)
 		}
 	case protocol.ChangeData:
-		e.restartPreview()
+		e.restartPreviews()
 		if err := e.game.EditData(m.Edit); err != nil {
 			// The editor has made the same edit already, so this is a mistake in one of them.
 			slog.Error("edit to data not made", "error", err)
@@ -336,7 +342,7 @@ func (e *editor) SendPicture(p Picture) {
 		}
 	}
 	message.Pixels = e.buffers.read(p)
-	e.pictures <- pictured{message, message.Pixels, e.buffers} // there is room for as many as there are buffers
+	e.pictures <- pictured{message, message.Pixels, e.buffers} // SendPreview leaves room for it
 	e.coarse = !e.still() && smaller(e.show.Space) != e.show.Space
 	e.stale, e.pictured = false, time.Now()
 }
@@ -357,46 +363,59 @@ func (b buffers) read(p Picture) []byte {
 }
 
 func (e *editor) showPreview(m protocol.ShowPreview) {
+	at := slices.IndexFunc(e.previews, func(p *preview) bool { return p.ID == m.ID })
 	if m.Space.X <= 0 || m.Space.Y <= 0 {
-		e.preview = nil
+		if at >= 0 {
+			e.previews = slices.Delete(e.previews, at, at+1)
+		}
 		return
 	}
-	version := 0
-	if e.preview != nil {
-		version = e.preview.Version
-		if m.Round != e.round {
-			version++
-		}
+	if at < 0 {
+		at = len(e.previews)
+		e.previews = append(e.previews, &preview{round: m.Round, buffers: newBuffers()})
 	}
-	e.round = m.Round
+	p := e.previews[at]
+	version := p.Version
+	if m.Round != p.round {
+		version++
+	}
+	p.round = m.Round
 	// It hardly ever stands still, so it never gets the larger pictures that the scene does.
-	e.preview = &Preview{Table: m.Of.Table, Key: m.Of.Key, Wanted: wantedOf(m.Show, smaller(m.Space)), Speed: m.Speed, Handles: m.Handles, Try: m.Try, Version: version}
+	p.Preview = Preview{ID: m.ID, Table: m.Of.Table, Key: m.Of.Key, Wanted: wantedOf(m.Show, smaller(m.Space)), Speed: m.Speed, Handles: m.Handles, Try: m.Try, Version: version}
 }
 
-// restartPreview lets the preview start over because of new data.
-func (e *editor) restartPreview() {
-	if e.preview != nil {
-		e.preview.Version++
+// restartPreviews lets the previews start over because of new data.
+func (e *editor) restartPreviews() {
+	for _, p := range e.previews {
+		p.Version++
 	}
 }
 
-func (e *editor) WantsPreview() *Preview { return e.preview }
+func (e *editor) WantsPreviews() []Preview {
+	wanted := make([]Preview, len(e.previews))
+	for i, p := range e.previews {
+		wanted[i] = p.Preview
+	}
+	return wanted
+}
 
 func (e *editor) SendPreview(p PreviewPicture) bool {
-	m := protocol.PreviewPicture{Of: protocol.Subject{Table: p.Table, Key: p.Key}, Problem: p.Problem, First: p.First, Now: p.Now, Handles: p.Handles}
+	m := protocol.PreviewPicture{ID: p.ID, Of: protocol.Subject{Table: p.Table, Key: p.Key}, Problem: p.Problem, First: p.First, Now: p.Now, Handles: p.Handles}
 	if p.Problem != "" {
 		return e.queue(m) == nil // Update finds out that the editor is gone
 	}
-	if len(e.previewBuffers) == 0 {
+	at := slices.IndexFunc(e.previews, func(wanted *preview) bool { return wanted.ID == p.ID })
+	if at < 0 || len(e.previews[at].buffers) == 0 || len(e.pictures) >= cap(e.pictures)-pictureBuffers {
 		return false
 	}
+	buffers := e.previews[at].buffers
 	m.Picture = pictureOf(p.Picture)
 	m.Picture.Eye = p.First.World != nil
 	if p.Entity != nil {
 		m.Picture.Selected = protocol.PlacementOf(p.Entity, p.View, p.Look, nil)
 	}
-	m.Picture.Pixels = e.previewBuffers.read(p.Picture)
-	e.pictures <- pictured{m, m.Picture.Pixels, e.previewBuffers}
+	m.Picture.Pixels = buffers.read(p.Picture)
+	e.pictures <- pictured{m, m.Picture.Pixels, buffers}
 	return true
 }
 

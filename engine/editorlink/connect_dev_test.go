@@ -358,6 +358,42 @@ func TestASlowEditorMissesPictures(t *testing.T) {
 	updateUntil(t, link, func() bool { _, wanted := link.WantsPicture(); return wanted })
 }
 
+func TestSeveralPreviews(t *testing.T) {
+	_, link, conn, received, _ := connect(t)
+	show := func(id int, key string, side int) {
+		t.Helper()
+		require.NoError(t, conn.Send(protocol.ShowPreview{ID: id, Of: protocol.Subject{Table: "towers", Key: key}, Show: protocol.Show{Space: image.Pt(side, side)}}))
+	}
+	keys := func() (all []string) {
+		for _, p := range link.WantsPreviews() {
+			all = append(all, p.Key)
+		}
+		return all
+	}
+	show(0, "archer", 2)
+	show(4, "cannon", 2)
+	show(0, "mage", 2)
+	updateUntil(t, link, func() bool { return assert.ObjectsAreEqual([]string{"mage", "cannon"}, keys()) })
+
+	picture := func(id int) PreviewPicture {
+		return PreviewPicture{ID: id, Picture: Picture{Size: image.Pt(1, 1), Read: func([]byte) {}}}
+	}
+	assert.True(t, link.SendPreview(picture(4)))
+	for sent := false; !sent; {
+		p, ok := (<-received).(protocol.PreviewPicture)
+		sent = ok && p.ID == 4
+	}
+	require.NoError(t, conn.Send(protocol.ChangeData{}))
+	updateUntil(t, link, func() bool {
+		all := link.WantsPreviews()
+		return all[0].Version == 1 && all[1].Version == 1
+	})
+
+	show(0, "", 0)
+	updateUntil(t, link, func() bool { return assert.ObjectsAreEqual([]string{"cannon"}, keys()) })
+	assert.False(t, link.SendPreview(picture(0)))
+}
+
 func TestPick(t *testing.T) {
 	_, link, conn, received, entity := connect(t)
 	require.NoError(t, conn.Send(protocol.Pick{ID: 1, At: api.Vec2{X: 1}}))

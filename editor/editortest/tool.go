@@ -25,8 +25,8 @@ func (y *Entry) Tool(name string, test func(*Tool)) {
 	y.table.e.tool(name, test, func(text string, where func(*run) (api.Vec3, bool)) Target {
 		return inPreview(text, func(r *run) (api.Vec2, bool) {
 			at, ok := where(r)
-			if ok && r.preview.Eye != nil {
-				return worldFrom(r.preview.Eye.Place()).See(at)
+			if eye := r.previews[0].Eye; ok && eye != nil {
+				return worldFrom(eye.Place()).See(at)
 			}
 			return api.Vec2{X: at.X, Y: at.Y}.Mul(previewUnit), ok
 		})

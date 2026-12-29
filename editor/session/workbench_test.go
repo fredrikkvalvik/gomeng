@@ -1,7 +1,9 @@
 package session
 
 import (
+	"image"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -138,6 +140,51 @@ func TestToolsAskWhoOwnsAThing(t *testing.T) {
 	}
 	assert.Equal(t, int64(8), s.damageOf("shared"))
 	assert.Same(t, bolt.Workbench, s.OwnerOf("levels", "shared"))
+}
+
+// nextOf returns the next message of one kind that a game gets.
+func nextOf[M protocol.Message](p *player) M {
+	for {
+		if m, ok := (<-p.received).(M); ok {
+			return m
+		}
+	}
+}
+
+func TestEachWorkbenchGetsItsOwnAnswers(t *testing.T) {
+	s, p := withWeapons(t)
+	bolt := s.openEntry("weapons", "bolt")
+	windows := []*Workbench{s.Workbench, bolt.Workbench}
+
+	answers := make(chan string, 2)
+	var asked []protocol.UseTool
+	for i, w := range windows {
+		w.UseTool(ToolPlace{}, api.ToolCall{}, true, func(_ api.ToolAnswer, problem string) { answers <- string(rune('a'+i)) + problem })
+		asked = append(asked, nextOf[protocol.UseTool](p))
+	}
+	for i := len(asked) - 1; i >= 0; i-- {
+		require.NoError(t, p.conn.Send(protocol.ToolUsed{ID: asked[i].ID, Problem: "!"}))
+	}
+	assert.Equal(t, []string{"b!", "a!"}, []string{<-answers, <-answers})
+
+	wanted := protocol.ShowPreview{Show: protocol.Show{Space: image.Pt(1, 1)}}
+	for i, w := range windows {
+		wanted.ID, wanted.Speed = i, float64(i)
+		w.ShowPreview(wanted)
+		assert.Equal(t, wanted, nextOf[protocol.ShowPreview](p))
+	}
+	s.launcher.edited <- struct{}{}
+	p = s.next("", false)
+	for i := range windows {
+		assert.Equal(t, i, nextOf[protocol.ShowPreview](p).ID, "the new game does not know yet what each one shows")
+		require.NoError(t, p.conn.Send(protocol.PreviewPicture{ID: i, Problem: string(rune('a' + i))}))
+	}
+	require.Eventually(t, func() bool { return bolt.previewPicture().Problem == "b" }, 5*time.Second, time.Millisecond)
+	assert.Equal(t, "a", s.previewPicture().Problem)
+
+	bolt.Close()
+	assert.Equal(t, protocol.ShowPreview{ID: 1}, nextOf[protocol.ShowPreview](p), "the game can stop")
+	assert.EqualError(t, bolt.EditData(Place{}, damage("shared", 3)), "the window is closed")
 }
 
 func TestAPreviewTriesOnlyWhatMayChange(t *testing.T) {

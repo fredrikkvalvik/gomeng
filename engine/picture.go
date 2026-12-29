@@ -17,7 +17,7 @@ func (w *editedGame) Draw(screen *graphics.Target) {
 		w.game.Draw(screen)
 	}
 	w.sendPicture()
-	w.previewer.draw(w.game)
+	w.previews.draw(w.game)
 	w.drawThumbnail()
 }
 

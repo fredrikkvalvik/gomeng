@@ -23,10 +23,17 @@ import (
 type viewer struct {
 	editorlink.Link
 	wants    *editorlink.Preview
+	others   []editorlink.Preview // beside that
 	problems []string
 }
 
-func (v *viewer) WantsPreview() *editorlink.Preview { return v.wants }
+func (v *viewer) WantsPreviews() []editorlink.Preview {
+	all := slices.Clone(v.others)
+	if v.wants != nil {
+		all = append(all, *v.wants)
+	}
+	return all
+}
 
 func (v *viewer) SendPreview(p editorlink.PreviewPicture) bool {
 	v.problems = append(v.problems, p.Problem)
@@ -57,8 +64,10 @@ func previewed(t *testing.T, dir string) (*game, *viewer) {
 	g.editor = v
 	t.Cleanup(g.scripts.Close)
 	t.Cleanup(func() {
-		if g.previewer.scripts != nil {
-			g.previewer.scripts.Close()
+		v.wants, v.others = nil, nil
+		g.previews.update(g)
+		if g.previews.spare != nil {
+			g.previews.spare.close()
 		}
 	})
 	return g, v
@@ -67,7 +76,10 @@ func previewed(t *testing.T, dir string) (*game, *viewer) {
 // waitForPreview returns when the copy of the scripts is there.
 func waitForPreview(t *testing.T, g *game) {
 	t.Helper()
-	require.Eventually(t, func() bool { g.previewer.update(g); return g.previewer.game != nil }, 10*time.Second, time.Millisecond)
+	require.Eventually(t, func() bool {
+		g.previews.update(g)
+		return !slices.ContainsFunc(g.previews.open, func(p *previewer) bool { return p.game == nil })
+	}, 10*time.Second, time.Millisecond)
 }
 
 // Every entry that can be shown by itself must have something to show.
@@ -92,10 +104,10 @@ func TestPreviewsOfTheExamples(t *testing.T) {
 					v.ask(table.Name, e.Key)
 					waitForPreview(t, g)
 					for range 30 {
-						g.previewer.update(g)
+						g.previews.update(g)
 					}
 					assert.Empty(t, v.problems, "%s: %s %s", dir, table.Name, e.Key)
-					assert.True(t, g.previewer.framed, "%s: %s %s", dir, table.Name, e.Key)
+					assert.True(t, g.previews.of(0).framed, "%s: %s %s", dir, table.Name, e.Key)
 					shown++
 				}
 			}
@@ -108,12 +120,12 @@ func TestPreview(t *testing.T) {
 	skipIfShort(t)
 	g, v := previewed(t, "../examples/defense")
 	entities := len(g.current.scene.Entities())
-	p := &g.previewer
-	p.update(g)
-	assert.Nil(t, p.copying, "nothing runs before the editor asks")
+	g.previews.update(g)
+	assert.Empty(t, g.previews.open, "nothing runs before the editor asks")
 
 	v.ask("enemies", "ogre")
 	waitForPreview(t, g)
+	p := g.previews.of(0)
 	sheet := func() api.SheetRef {
 		for _, e := range p.game.current.scene.Entities() {
 			if e.Name == "Enemy" {
@@ -129,7 +141,7 @@ func TestPreview(t *testing.T) {
 	running := p.game
 	frames := map[int]bool{}
 	for range 60 {
-		p.update(g)
+		g.previews.update(g)
 		for _, e := range p.game.current.scene.Entities() {
 			for _, sprite := range scene.ComponentsOf[scene.Sprite](e) {
 				frames[sprite.Frame] = true
@@ -141,32 +153,61 @@ func TestPreview(t *testing.T) {
 	for _, e := range p.game.current.scene.Entities() {
 		e.Transform.Position.X += 100
 	}
-	p.update(g)
+	g.previews.update(g)
 	assert.Same(t, running, p.game, "it does not start over at once")
 	for range previewRest + 1 {
-		p.update(g)
+		g.previews.update(g)
 	}
 	assert.NotSame(t, running, p.game, "nothing was left in the picture")
 	require.NoError(t, g.EditData(data.SetField{Table: "enemies", Key: "ogre", Field: "Sheet", Value: api.Value{Kind: api.KindString, String: "wolf"}}))
 	v.wants.Version++
-	p.update(g)
+	g.previews.update(g)
 	assert.Equal(t, api.SheetRef("wolf"), sheet())
 
 	require.NoError(t, g.EditData(data.SetField{Table: "enemies", Key: "ogre", Field: "Sheet", Value: api.Value{Kind: api.KindString, String: "none"}}))
 	v.wants.Version++
-	p.update(g)
-	p.update(g)
+	g.previews.update(g)
+	g.previews.update(g)
 	require.Len(t, v.problems, 1, "it is told once")
 	assert.Contains(t, v.problems[0], `"none"`)
 	assert.Empty(t, g.ScriptProblem())
 
 	v.ask("enemies", "wolf")
-	p.update(g)
+	g.previews.update(g)
 	assert.Empty(t, v.problems, "another entry is not affected")
 	v.wants = nil
 	running = p.game
-	p.update(g)
+	g.previews.update(g)
 	assert.Same(t, running, p.game)
+}
+
+func TestPreviewsAreApart(t *testing.T) {
+	skipIfShort(t)
+	g, v := previewed(t, "testdata/world")
+	v.ask("ideas", "crate")
+	other := *v.wants
+	other.ID, other.Key = 7, "blink"
+	v.others = []editorlink.Preview{other}
+	waitForPreview(t, g)
+	crate, blink := g.previews.of(0), g.previews.of(7)
+	assert.NotSame(t, crate.scripts, blink.scripts)
+	running := crate.game
+	for range 40 {
+		g.previews.update(g)
+	}
+	assert.Same(t, running, crate.game, "only the other one has started over")
+	require.Empty(t, v.problems)
+
+	v.wants = nil
+	g.previews.update(g)
+	assert.Equal(t, []*previewer{blink}, g.previews.open)
+	v.others = nil
+	g.previews.update(g)
+	assert.Empty(t, g.previews.open)
+	v.ask("ideas", "blink")
+	g.previews.update(g)
+	assert.Same(t, crate, g.previews.of(0), "one is kept, so the next is there at once")
+	assert.True(t, crate.framed)
 }
 
 func TestWhatAPreviewShowsAtLeast(t *testing.T) {
@@ -182,7 +223,7 @@ func TestWhatAPreviewShowsAtLeast(t *testing.T) {
 // far returns how far the crate in the preview of an idea is along X and Z.
 func far(t *testing.T, g *game) (x, z float64) {
 	t.Helper()
-	crate := named(g.previewer.game, "Crate")
+	crate := named(g.previews.of(0).game, "Crate")
 	require.NotNil(t, crate)
 	at := crate.World3D().Origin()
 	return at.X, at.Z
@@ -191,7 +232,7 @@ func far(t *testing.T, g *game) (x, z float64) {
 func TestPreviewIn3D(t *testing.T) {
 	skipIfShort(t)
 	g, v := previewed(t, "testdata/world")
-	p := &g.previewer
+	p := g.previews.of(0)
 	v.ask("ideas", "crate")
 	waitForPreview(t, g)
 	require.Empty(t, v.problems)
@@ -206,7 +247,7 @@ func TestPreviewIn3D(t *testing.T) {
 		next := *v.wants // it is another one for every message
 		how(&next)
 		v.wants = &next
-		p.update(g)
+		g.previews.update(g)
 	}
 	change(func(w *editorlink.Preview) { w.Look, w.Eye = &scene.Look{Scale: 1}, eye })
 	assert.Equal(t, eye, p.view(g).Eye, "the user has looked around")
@@ -241,16 +282,16 @@ func TestPreviewIn3D(t *testing.T) {
 func TestAPreviewStartsOver(t *testing.T) {
 	skipIfShort(t)
 	g, v := previewed(t, "testdata/world")
-	p := &g.previewer
+	p := g.previews.of(0)
 	v.ask("ideas", "blink")
 	waitForPreview(t, g)
 	running := p.game
 	for range 25 {
-		p.update(g)
+		g.previews.update(g)
 	}
 	assert.Same(t, running, p.game)
 	for range 10 {
-		p.update(g)
+		g.previews.update(g)
 	}
 	assert.NotSame(t, running, p.game)
 	require.Empty(t, v.problems)
@@ -260,14 +301,14 @@ func TestAPreviewStartsOver(t *testing.T) {
 func TestTryInAPreviewWithoutUpdate(t *testing.T) {
 	skipIfShort(t)
 	g, v := previewed(t, "../examples/swarm")
-	p := &g.previewer
+	p := g.previews.of(0)
 	v.ask("enemies", string(g.scripts.Data()[indexOf(g, "enemies")].Entries[0].Key))
 	waitForPreview(t, g)
 	running, first := p.game, p.first
 	next := *v.wants
 	next.Try = data.SetField{Table: "enemies", Key: next.Key, Field: "Template", Value: api.Value{Kind: api.KindString, String: g.scripts.Data()[indexOf(g, "enemies")].Entries[1].Fields[0].Value.String}}
 	v.wants = &next
-	p.update(g)
+	g.previews.update(g)
 	assert.NotSame(t, running, p.game)
 	assert.Equal(t, first, p.first, "the view stays")
 	assert.Empty(t, v.problems)

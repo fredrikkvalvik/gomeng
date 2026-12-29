@@ -24,13 +24,16 @@ type ToolPlace struct {
 // UseTool lets a tool of the game act on a value, and calls answered later with what the
 // tool looks like, or with a problem. If the user did something, all that the tool has changed
 // is one step for undo. With try, it is not stored: the answer says what it would be. Only the
-// last UseTool gets an answer, also when the game ends before.
+// last UseTool of a workbench gets an answer, also when the game ends before.
 func (w *Workbench) UseTool(at ToolPlace, call api.ToolCall, try bool, answered func(answer api.ToolAnswer, problem string)) {
 	s := w.s
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if !w.isOpen() {
+		return
+	}
 	s.lastTool++
-	s.toolUsed = func(m protocol.ToolUsed) {
+	w.tool, w.toolUsed = s.lastTool, func(m protocol.ToolUsed) {
 		if m.Problem == "" {
 			do := w.takeOverTool
 			if try {
@@ -49,14 +52,16 @@ func (w *Workbench) UseTool(at ToolPlace, call api.ToolCall, try bool, answered 
 	if at.Entity != "" && s.scene != nil {
 		call.Children = childrenOf(s.scene.Scene, at.Entity)
 	}
-	s.send(protocol.UseTool{ID: s.lastTool, Call: call})
+	s.send(protocol.UseTool{ID: w.tool, Call: call})
 }
 
 // giveUpTool answers for a game that is gone. Call it with mu held.
 func (s *Session) giveUpTool() {
-	if used := s.toolUsed; used != nil {
-		s.toolUsed = nil
-		go used(protocol.ToolUsed{Problem: "The game has stopped."})
+	for _, w := range s.all() {
+		if used := w.toolUsed; used != nil {
+			w.toolUsed = nil
+			go used(protocol.ToolUsed{Problem: "The game has stopped."})
+		}
 	}
 	if touched := s.touched; touched != nil {
 		s.touched = nil
@@ -111,13 +116,14 @@ func (s *Session) answerTouch(from *game, m protocol.Touched) {
 
 func (s *Session) answerTool(from *game, m protocol.ToolUsed) {
 	s.mu.Lock()
-	used := s.toolUsed
-	wanted := s.game == from && m.ID == s.lastTool && used != nil
-	if wanted {
-		s.toolUsed = nil
+	var used func(protocol.ToolUsed)
+	for _, w := range s.all() {
+		if s.game == from && w.tool == m.ID {
+			used, w.toolUsed = w.toolUsed, nil
+		}
 	}
 	s.mu.Unlock()
-	if wanted {
+	if used != nil {
 		used(m)
 	}
 }

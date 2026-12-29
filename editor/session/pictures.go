@@ -17,16 +17,20 @@ func (s *Session) ShowPictures(show protocol.Show) {
 
 // ShowPreview asks for pictures of something by itself. They come whenever it looks
 // different, until their space is empty. See protocol.ShowPreview for what they can be.
-// It leaves out a Try that the workbench may not make.
+// Each workbench has its own. It leaves out a Try that the workbench may not make.
 func (w *Workbench) ShowPreview(show protocol.ShowPreview) {
 	s := w.s
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if !w.isOpen() {
+		return
+	}
 	if show.Try != nil && w.mayChange(partsInData(show.Try), !w.isMain()) != nil {
 		show.Try = nil
 	}
-	s.preview = show
-	s.send(s.preview)
+	show.ID = w.id
+	w.preview = show
+	s.send(w.preview)
 }
 
 // DrawThumbnail asks for a small picture of a model or a template, which comes later. Only
@@ -70,8 +74,13 @@ func (s *Session) showPicture(from *game, p protocol.Picture) {
 func (s *Session) showPreviewPicture(from *game, p protocol.PreviewPicture) {
 	s.mu.Lock() // see showPicture
 	defer s.mu.Unlock()
-	if s.game == from {
-		s.out.PreviewPictured(p)
+	if s.game != from {
+		return
+	}
+	for _, w := range s.all() {
+		if w.id == p.ID {
+			w.out.PreviewPictured(p)
+		}
 	}
 }
 

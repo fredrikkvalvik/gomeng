@@ -119,6 +119,7 @@ type Session struct {
 	files       []File               // see assets
 	times       map[string]time.Time // see View.Changed
 	workbenches []*Workbench         // those that are open beside the main one
+	lastOpened  int                  // the id of the last one of them
 	past        []*step              // what Undo takes back, the last one first
 	future      []*step              // what Redo makes again, the last one first
 	lastStep    int                  // see step.made
@@ -132,14 +133,12 @@ type Session struct {
 	changes     []change // sent to game, or for the one that takes over
 	lastID      int
 	show        protocol.Show          // the pictures that the window wants
-	preview     protocol.ShowPreview   // the same for a preview
 	thumbnail   protocol.DrawThumbnail // has a File until the game has drawn it
 	lastPick    int
 	picked      func(*protocol.Placement) // waits for the answer to it
 	lastMeasure int
 	measured    func(scene.Extent) // the same
-	lastTool    int
-	toolUsed    func(protocol.ToolUsed) // the same
+	lastTool    int                // of all workbenches
 	lastTouch   int
 	touched     func([]api.Vec3) // the same
 	data        gameData
@@ -411,8 +410,10 @@ func (s *Session) takeOver(next, current *game) error {
 		if s.show.Space != (image.Point{}) {
 			s.send(s.show)
 		}
-		if s.preview.Space != (image.Point{}) {
-			s.send(s.preview)
+		for _, w := range s.all() {
+			if w.preview.Space != (image.Point{}) {
+				s.send(w.preview)
+			}
 		}
 		if s.thumbnail.File != "" {
 			s.send(s.thumbnail)
@@ -616,7 +617,7 @@ func (s *Session) update(change func()) {
 	s.mu.Lock()
 	change()
 	gone := s.closeGone()
-	shared, all := s.view(), append([]*Workbench{s.Workbench}, s.workbenches...)
+	shared, all := s.view(), s.all()
 	views := make([]View, len(all))
 	for i, w := range all {
 		views[i] = w.complete(shared)

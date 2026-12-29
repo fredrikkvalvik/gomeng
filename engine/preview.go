@@ -29,10 +29,57 @@ const (
 	moment = 1e-9
 )
 
+// previews has a previewer for each preview that the editor wants. Use it in the loop.
+type previews struct {
+	open  []*previewer
+	spare *previewer // the last one that was not wanted any more, because a copy of the scripts takes long; can be nil
+}
+
+// update lets the previews go on by one update.
+func (all *previews) update(real *game) {
+	wanted := real.editor.WantsPreviews()
+	all.open = slices.DeleteFunc(all.open, func(p *previewer) bool {
+		if slices.ContainsFunc(wanted, func(w editorlink.Preview) bool { return w.ID == p.id }) {
+			return false
+		}
+		if all.spare == nil {
+			all.spare = p
+		} else {
+			p.close()
+		}
+		return true
+	})
+	for _, w := range wanted {
+		all.of(w.ID).update(real, w)
+	}
+}
+
+// of returns the previewer of a preview, which starts from its beginning if it is a new one.
+func (all *previews) of(id int) *previewer {
+	if at := slices.IndexFunc(all.open, func(p *previewer) bool { return p.id == id }); at >= 0 {
+		return all.open[at]
+	}
+	p := all.spare
+	if p == nil {
+		p = &previewer{}
+	}
+	all.spare, p.id, p.wanted = nil, id, editorlink.Preview{}
+	all.open = append(all.open, p)
+	return p
+}
+
+// draw sends the pictures of the previews that look different from their last ones.
+func (all *previews) draw(real *game) {
+	for _, p := range all.open {
+		p.draw(real)
+	}
+}
+
 // previewer shows an entry of data by itself, for the editor. It runs a second, small
 // game with its own copy of the scripts, so nothing that happens there gets to the real
-// game. It does nothing while the editor asks for no preview. Use it in the loop.
+// game.
 type previewer struct {
+	id      int // of the preview, see protocol.ShowPreview
 	scripts *scripting.Manager
 	types   *api.Types         // those of the real game when it was time to copy the scripts
 	copying chan copyResult    // nil unless scripts are being copied
@@ -68,19 +115,28 @@ type copyResult struct {
 	err     error
 }
 
-// update lets the preview go on by one update, if the editor wants one.
-func (p *previewer) update(real *game) {
-	wanted := real.editor.WantsPreview()
-	if wanted == nil {
-		p.wanted = editorlink.Preview{} // the next one starts from its beginning
-		return
+// close ends a previewer that is not used again.
+func (p *previewer) close() {
+	if p.scripts != nil {
+		p.scripts.Close()
 	}
+	if p.copying != nil {
+		go func() {
+			if r := <-p.copying; r.scripts != nil {
+				r.scripts.Close()
+			}
+		}()
+	}
+}
+
+// update lets the preview go on by one update.
+func (p *previewer) update(real *game, wanted editorlink.Preview) {
 	copied := p.copyScripts(real)
 	if p.scripts == nil {
 		return
 	}
 	was := p.wanted
-	p.wanted = *wanted
+	p.wanted = wanted
 	if copied || p.game == nil || was.Table != wanted.Table || was.Key != wanted.Key || was.Version != wanted.Version {
 		p.start(real)
 	} else if p.changed(real, was) {
@@ -251,7 +307,7 @@ func (p *previewer) step(real *game, seconds float64) {
 		p.look(real)
 	}
 	if p.problem != "" && !p.told {
-		p.told = real.editor.SendPreview(editorlink.PreviewPicture{Table: p.wanted.Table, Key: p.wanted.Key, Problem: p.problem})
+		p.told = real.editor.SendPreview(editorlink.PreviewPicture{ID: p.id, Table: p.wanted.Table, Key: p.wanted.Key, Problem: p.problem})
 	}
 }
 
@@ -440,7 +496,7 @@ func (p *previewer) draw(real *game) {
 		return
 	}
 	message := editorlink.PreviewPicture{
-		Table: p.wanted.Table, Key: p.wanted.Key, First: p.first, Now: p.now, Handles: p.script.Handles,
+		ID: p.id, Table: p.wanted.Table, Key: p.wanted.Key, First: p.first, Now: p.now, Handles: p.script.Handles,
 		Picture: p.picture.take(p.game, p.view(real)),
 	}
 	size := message.Picture.Size

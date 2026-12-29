@@ -127,7 +127,7 @@ type game struct {
 	alone     bool                       // it cannot go to other scenes or to saved games
 	daylight  bool                       // the 3D world has a light if nothing in it is one
 	cutout    bool                       // the eye of the editor sees neither the sky nor a grid
-	previewer previewer                  // for the editor
+	previews  previews                   // for the editor
 	canvas    *graphics.Target           // the SmallScreen before it is enlarged; nil until it is drawn
 }
 
@@ -204,7 +204,7 @@ func (g *game) Update() error {
 	}
 	g.scripts.Reload(g.spawnWished)
 	g.reloadImages()
-	g.previewer.update(g)
+	g.previews.update(g)
 	playing := g.editor.Playing()
 	g.sounds.pause(!playing)
 	if !playing {

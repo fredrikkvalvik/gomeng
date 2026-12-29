@@ -36,10 +36,10 @@ type Link interface {
 	WantsPicture() (Wanted, bool)
 	// SendPicture sends one. Call it only if WantsPicture says so.
 	SendPicture(p Picture)
-	// WantsPreview returns what the editor wants to see by itself, or nil.
-	WantsPreview() *Preview
+	// WantsPreviews returns what the editor wants to see by itself, each with another ID.
+	WantsPreviews() []Preview
 	// SendPreview sends what a preview looks like, or why it cannot be seen. It returns
-	// false if the editor has not taken the last ones yet.
+	// false if the editor has not taken the last ones of it yet.
 	SendPreview(p PreviewPicture) bool
 	// WantsThumbnail returns the file of a model or a template that the editor wants a small
 	// picture of, or nothing, and how long its sides are in pixels.
@@ -72,6 +72,7 @@ type Picture struct {
 
 // Preview is an entry of data to show by itself. See protocol.ShowPreview.
 type Preview struct {
+	ID         int
 	Table, Key string
 	Wanted
 	Speed   float64
@@ -82,6 +83,7 @@ type Preview struct {
 
 // PreviewPicture is what a Preview looks like. See protocol.PreviewPicture.
 type PreviewPicture struct {
+	ID         int // of the Preview
 	Table, Key string
 	Problem    string // why there is no Picture, if there is none
 	Picture    Picture
@@ -187,7 +189,7 @@ func (noEditor) WantsPicture() (Wanted, bool) { return Wanted{}, false }
 
 func (noEditor) SendPicture(Picture) {}
 
-func (noEditor) WantsPreview() *Preview { return nil }
+func (noEditor) WantsPreviews() []Preview { return nil }
 
 func (noEditor) SendPreview(PreviewPicture) bool { return true }
 

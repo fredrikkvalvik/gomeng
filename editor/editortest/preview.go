@@ -29,10 +29,11 @@ func InPreview(x, y float64) Target {
 // InPreviewWorld is a place in a 3D preview, in metres.
 func InPreviewWorld(x, y, z float64) Target {
 	return inPreview(fmt.Sprintf("%v, %v, %v in the world of the preview", x, y, z), func(r *run) (api.Vec2, bool) {
-		if r.preview.Eye == nil {
+		eye := r.previews[0].Eye
+		if eye == nil {
 			return api.Vec2{}, false
 		}
-		return worldFrom(r.preview.Eye.Place()).See(api.Vec3{X: x, Y: y, Z: z})
+		return worldFrom(eye.Place()).See(api.Vec3{X: x, Y: y, Z: z})
 	})
 }
 
@@ -50,12 +51,12 @@ func inPreview(text string, where func(*run) (api.Vec2, bool)) Target {
 		seen := false
 		e.Game.now(func(r *run) {
 			var at api.Vec2
-			show := r.preview.Show
+			show := r.previews[0]
 			if at, seen = where(r); !seen {
 				return
 			}
 			if show.Look == nil {
-				look, _ := r.previewPicture().First.LookAll(screenSize, show.Space, false)
+				look, _ := r.previewPicture(show).First.LookAll(screenSize, show.Space, false)
 				show.Look = &look
 			}
 			in := func(at, middle float64, side int, long float64) float64 {
@@ -94,7 +95,7 @@ func (g *Game) Previews() string {
 // Preview returns what the editor has asked for last. It is empty if it shows no preview.
 func (g *Game) Preview() (show protocol.ShowPreview) {
 	g.t.Helper()
-	g.now(func(r *run) { show = r.preview })
+	g.now(func(r *run) { show = r.previews[0] })
 	return show
 }
 
@@ -110,18 +111,17 @@ func (g *Game) HasInPreviews(handles ...api.PreviewHandle) {
 	g.t.Helper()
 	g.now(func(r *run) {
 		r.handles = handles
-		if r.preview.Space.X > 0 {
-			g.send(r, []protocol.Message{r.previewPicture()})
+		for _, show := range r.previews {
+			g.send(r, []protocol.Message{r.previewPicture(show)})
 		}
 	})
 	g.settle()
 }
 
 // previewPicture shows what the editor asks for.
-func (r *run) previewPicture() protocol.PreviewPicture {
-	m := r.preview
+func (r *run) previewPicture(m protocol.ShowPreview) protocol.PreviewPicture {
 	far := previewReach * previewUnit
-	p := protocol.PreviewPicture{Of: m.Of, First: scene.Extent{Screen: scene.Rect{Min: api.Vec2{X: -far, Y: -far}, Max: api.Vec2{X: far, Y: far}}}}
+	p := protocol.PreviewPicture{ID: m.ID, Of: m.Of, First: scene.Extent{Screen: scene.Rect{Min: api.Vec2{X: -far, Y: -far}, Max: api.Vec2{X: far, Y: far}}}}
 	for _, h := range r.handles {
 		for _, moved := range m.Handles {
 			if moved.Name == h.Name {

@@ -24,7 +24,7 @@ import (
 )
 
 // Version changes whenever the messages do. Both sides must have the same one.
-const Version = 35
+const Version = 36
 
 // AddressEnv is the environment variable that tells a game where its editor
 // listens. A game without it runs on its own.
@@ -120,6 +120,7 @@ type (
 	// why it cannot be shown. It answers ShowPreview, and comes again whenever that has
 	// changed.
 	PreviewPicture struct {
+		ID      int // of the ShowPreview
 		Of      Subject
 		Problem string // why there is no Picture, or nothing
 		// Picture is of the small scene. Selected is the entity in its middle, or nil in 3D.
@@ -209,6 +210,9 @@ type (
 	// ShowPreview asks for PreviewPictures of something by itself. An empty Space stops
 	// them. Every message has all that the editor wants, not only what is new.
 	ShowPreview struct {
+		// ID says which preview this is about: the game shows one for each. An editor has
+		// one in each of its windows.
+		ID int
 		// Show is about the small scene. Without a Look in 2D or an Eye in 3D, it is seen
 		// as First.LookAll says.
 		Show

@@ -3,10 +3,12 @@ package session
 import (
 	"errors"
 	"fmt"
+	"image"
 	"slices"
 	"strings"
 
 	"github.com/fredrikkvalvik/gomeng/engine/data"
+	"github.com/fredrikkvalvik/gomeng/protocol"
 )
 
 // Workbench is a window's side of a session: what it owns, and undo for that. Only the owner
@@ -19,7 +21,15 @@ type Workbench struct {
 	out     Output
 	tables  []Table // the data as its view has it
 	refused string  // why its last edit was not made
+
+	id       int                     // of its preview, for the game
+	preview  protocol.ShowPreview    // the pictures of it that the window wants
+	tool     int                     // the ID of its last UseTool
+	toolUsed func(protocol.ToolUsed) // waits for the answer to that
 }
+
+// all returns the main workbench and the others. Call it with mu held.
+func (s *Session) all() []*Workbench { return append([]*Workbench{s.Workbench}, s.workbenches...) }
 
 // errKept is what every other workbench than the main one says about new keys.
 var errKept = errors.New("an entry can only be renamed in the main window")
@@ -40,7 +50,8 @@ func (s *Session) OpenEntry(name, key string, out Output) (w *Workbench, err err
 		if parts, err = s.partsOf(t, key); err != nil {
 			return
 		}
-		w = &Workbench{s: s, of: of, out: out}
+		s.lastOpened++
+		w = &Workbench{s: s, of: of, out: out, id: s.lastOpened}
 		w.own([]Part{of})
 		w.own(slices.DeleteFunc(parts, func(p Part) bool { return s.ownerOf(p) != s.Workbench }))
 		s.workbenches = append(s.workbenches, w)
@@ -56,8 +67,15 @@ func (w *Workbench) Close() {
 
 func (s *Session) closeWorkbench(w *Workbench) {
 	s.workbenches = slices.DeleteFunc(s.workbenches, func(other *Workbench) bool { return other == w })
+	w.toolUsed = nil
+	if w.preview.Space != (image.Point{}) {
+		w.preview = protocol.ShowPreview{ID: w.id}
+		s.send(w.preview)
+	}
 	s.showTables()
 }
+
+func (w *Workbench) isOpen() bool { return slices.Contains(w.s.all(), w) }
 
 // closeGone closes the workbenches whose entry is not there any more, and returns them. Call
 // it with mu held.
@@ -111,6 +129,9 @@ func (w *Workbench) String() string {
 // mayChange says why a workbench cannot change all of some things, if it cannot. With taking,
 // what only the main one owns will be its own. Call it with mu held.
 func (w *Workbench) mayChange(parts []Part, taking bool) error {
+	if !w.isOpen() {
+		return errors.New("the window is closed")
+	}
 	for _, p := range parts {
 		owner := w.s.ownerOf(p)
 		switch {
@@ -218,7 +239,7 @@ func newIn(lines, others []string) error {
 // showTables works out the data that each workbench shows. Call it with mu held when the data
 // has changed, or who owns it.
 func (s *Session) showTables() {
-	for _, w := range append([]*Workbench{s.Workbench}, s.workbenches...) {
+	for _, w := range s.all() {
 		w.tables = s.data.shown
 		if len(s.workbenches) == 0 {
 			continue
