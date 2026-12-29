@@ -160,7 +160,8 @@ type Aimed struct{ Enemy string } // an ID
 // Fly tells a new shot where it goes.
 type Fly struct {
 	Kind  script.Ref[TowerKind] // of the tower that shoots
-	Enemy string                // an ID
+	Enemy string                // an ID, or nothing to fly to To
+	To    script.Vec2
 }
 
 // Hit hurts the enemy it is sent to.

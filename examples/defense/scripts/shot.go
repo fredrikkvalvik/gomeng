@@ -16,8 +16,11 @@ type Shot struct {
 
 type shotState struct {
 	Kind  script.Ref[TowerKind] // of the tower
-	Enemy string                // an ID
+	Enemy string                // an ID, or nothing if it flies to a place
+	From  script.Vec2
 	To    script.Vec2
+	Takes float64 // seconds from there to there
+	Flown float64 // seconds
 }
 
 func (s *Shot) ScriptName() string { return "Shot" }
@@ -25,12 +28,23 @@ func (s *Shot) ScriptName() string { return "Shot" }
 func (s *Shot) Handlers() []script.Handler { return []script.Handler{script.On(s.SetOut)} }
 
 func (s *Shot) SetOut(ctx script.Context, fly Fly) {
-	s.state = shotState{Kind: fly.Kind, Enemy: fly.Enemy, To: ctx.Position()}
+	s.state = shotState{Kind: fly.Kind, Enemy: fly.Enemy, From: ctx.Position(), To: ctx.Position()}
+	if fly.Enemy == "" {
+		s.state.To = fly.To
+	}
 	show(ctx, towerOf(fly.Kind).Shot)
 	if enemy, ok := ctx.Entity(fly.Enemy); ok {
 		s.state.To = enemy.Position()
 	}
-	ctx.SetRotation(s.state.To.Sub(ctx.Position()).Angle())
+	s.state.Takes = s.state.From.Distance(s.state.To) / s.Speed
+	s.fly(ctx)
+}
+
+// fly puts it where it is by now, pointing ahead. The enemy walks, so the end moves too.
+func (s *Shot) fly(ctx script.Context) {
+	flight, part := towerOf(s.state.Kind).Flight, s.state.Flown/s.state.Takes
+	ctx.SetPosition(flight.At(part, s.state.From, s.state.To))
+	ctx.SetRotation(flight.Heading(part, s.state.From, s.state.To).Angle())
 }
 
 func (s *Shot) Update(ctx script.Context, dt float64) {
@@ -38,15 +52,14 @@ func (s *Shot) Update(ctx script.Context, dt float64) {
 	if there {
 		s.state.To = enemy.Position()
 	}
-	to := s.state.To
-	if at := ctx.Position().Toward(to, s.Speed*dt); at != to {
-		ctx.SetPosition(at)
+	if s.state.Flown += dt; s.state.Flown < s.state.Takes {
+		s.fly(ctx)
 		return
 	}
 	kind := towerOf(s.state.Kind)
 	hit := Hit{Damage: kind.Damage, Slow: kind.Slow}
 	if kind.Splash > 0 {
-		ctx.Announce(Blast{At: to, Radius: kind.Splash, Hit: hit})
+		ctx.Announce(Blast{At: s.state.To, Radius: kind.Splash, Hit: hit})
 	} else if there {
 		ctx.Send(s.state.Enemy, hit)
 	}

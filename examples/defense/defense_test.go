@@ -429,6 +429,26 @@ func TestTowers(t *testing.T) {
 	d.fine()
 }
 
+func TestACannonShootsInAnArc(t *testing.T) {
+	skipIfShort(t)
+	d := newDefender(t, "main", 4)
+	d.SetField(d.Find("Map"), "Coming", []string{"ogre"})
+	d.SetField(d.Spawn("tower", center(8, 5)), "Kind", "cannon")
+	d.Step()
+	d.Press("Space")
+	d.WaitUntil("it shoots", 20, func() bool { return len(d.All("Shot")) > 0 })
+	shot, ogre := d.All("Shot")[0], d.Find("Enemy")
+	from, highest, last := shot.Position(), 0., shot.Position()
+	for d.isThere(shot) {
+		last = shot.Position()
+		highest = max(highest, min(from.Y, ogre.Position().Y)-last.Y)
+		d.Step()
+	}
+	assert.Greater(t, highest, 0.3, "it is above both of them on the way")
+	assert.Less(t, last.Distance(ogre.Position()), 0.6, "and comes down where the ogre has gone")
+	d.fine()
+}
+
 func TestDropsWhereThePointerIs(t *testing.T) {
 	skipIfShort(t)
 	d := newDefender(t, "main", 2)

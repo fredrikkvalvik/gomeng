@@ -6,6 +6,33 @@ func init() {
 	script.RegisterData("towers", func() TowerKind { return TowerKind{Does: shoots, Range: 2.5, Pause: 1} })
 	script.RegisterPreview(func(p script.Preview, tower script.Ref[TowerKind]) {
 		p.Send(p.Spawn("tower", script.Vec2{}), BeTower{Kind: tower})
+		if kind := towerOf(tower); kind.Does == shoots {
+			shootAgain(p, tower)
+		}
+	})
+}
+
+// shootAgain shoots at a handle in a preview, again and again.
+func shootAgain(p script.Preview, tower script.Ref[TowerKind]) {
+	const pause = 0.5 // seconds between two shots
+	from, to := p.Handle("From", script.Vec2{}), p.Handle("Target", script.Vec2{X: 2.25, Y: 0.25})
+	p.Between(from, to)
+	shot, target, wait := "", script.Vec2{}, 0.0
+	p.Update(func(dt float64) {
+		if _, flies := p.Entity(shot); flies {
+			return
+		}
+		if shot != "" {
+			shot, wait = "", pause
+			if kind := towerOf(tower); kind.Splash > 0 {
+				p.Send(p.Spawn("burst", target), Grow{Radius: kind.Splash, Cold: kind.Slow > 0})
+			}
+		}
+		if wait -= dt; wait <= 0 {
+			target = to.Place()
+			shot = p.Spawn("shot", from.Place())
+			p.Send(shot, Fly{Kind: tower, To: target})
+		}
 	})
 }
 
@@ -29,6 +56,7 @@ type TowerKind struct {
 	Range  float64 `gizmo:"radius"` // how far it shoots, in units
 	Pause  float64 // seconds between two shots
 	Shot   int     // the frame in the sheet shots
+	Flight script.Trajectory
 	Damage int
 	Splash float64 // units around the hit in which everything is hurt, or 0
 	Slow   float64 // seconds that those who are hit walk at half speed

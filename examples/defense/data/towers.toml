@@ -16,6 +16,9 @@ does = "shoots"
 range = 2.9
 pause = 1.8
 shot = 1
+flight = { shape = [
+  { along = 0.5, arc = 0.35 },
+] }
 damage = 5
 splash = 1.1
 
@@ -57,6 +60,9 @@ does = "shoots"
 range = 4.1
 pause = 2.4
 shot = 1
+flight = { shape = [
+  { along = 0.5, arc = 0.5 },
+] }
 damage = 9
 splash = 1.75
 
