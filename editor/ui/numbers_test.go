@@ -149,6 +149,17 @@ func TestDragAPartOfAVector(t *testing.T) {
 	})
 }
 
+func TestAPartOfAVectorLeavesWhatTheGameHasMoved(t *testing.T) {
+	inSquare(t, "2.0", func(t *testing.T, e *editortest.Editor, square *editortest.Entity) {
+		square.Select()
+		e.Game.Silent(func() {
+			e.Fill("Position Y", "150")
+			square.GoTo(api.Vec2{X: 30, Y: 120}) // before it hears of the edit
+		})
+		assert.Equal(t, api.Vec2{X: 30, Y: 150}, square.Place())
+	})
+}
+
 func TestAZeroGoesByTheOthersInItsVector(t *testing.T) {
 	editortest.Run(t, yard, func(t *testing.T, e *editortest.Editor) {
 		e.Entity("Child", func(child *editortest.Entity) {

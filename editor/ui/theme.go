@@ -14,12 +14,13 @@ import (
 var themeFile []byte
 
 const (
-	rowHeight   = 22
-	labelWidth  = 84
-	leastLabel  = 24 // how narrow a label can get next to several numbers
-	leastNumber = 30 // and each of those
-	insideBlock = 12 // how much further in the fields of a block begin
-	space       = 4  // between things, and around them
+	rowHeight    = 22
+	labelWidth   = 84
+	leastLabel   = 24 // how narrow a label can get next to several numbers
+	leastNumber  = 30 // and each of those
+	sliderNumber = 52 // the number next to a slider
+	insideBlock  = 12 // how much further in the fields of a block begin
+	space        = 4  // between things, and around them
 )
 
 func loadTheme() (skins.Family, error) { return skins.ParseTheme("editor", themeFile) }

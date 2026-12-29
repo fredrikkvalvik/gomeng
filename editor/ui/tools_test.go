@@ -43,6 +43,29 @@ func TestUseAToolOfTheGame(t *testing.T) {
 	})
 }
 
+func TestDragTheNumbersOfATool(t *testing.T) {
+	editortest.Run(t, deck, func(t *testing.T, e *editortest.Editor) {
+		e.Table("towers", func(towers *editortest.Table) {
+			towers.Entry("archer", func(archer *editortest.Entry) {
+				archer.Tool("Upgrade", func(upgrade *editortest.Tool) {
+					upgrade.Drag("Cost", editortest.Beside("Cost", 13, 0))
+					cost := archer.InGame("Cost").(int)
+					assert.Greater(t, cost, 50)
+					e.Press("cmd+z")
+					assert.Equal(t, 50, archer.InGame("Cost"), "a drag is one step")
+
+					upgrade.Drag("By", editortest.Beside("By", 1200, 0))
+					assert.Equal(t, "10", upgrade.Value("By"), "it stops at the end of the slider")
+					upgrade.Click("Raise")
+					assert.Equal(t, 60, archer.InGame("Cost"))
+					upgrade.Fill("By", "25")
+					assert.Equal(t, "10", upgrade.Value("By"))
+				})
+			})
+		})
+	})
+}
+
 func TestAToolWithAMistake(t *testing.T) {
 	editortest.Run(t, deck, func(t *testing.T, e *editortest.Editor) {
 		e.Table("towers", func(towers *editortest.Table) {

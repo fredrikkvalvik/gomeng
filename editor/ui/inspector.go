@@ -295,7 +295,7 @@ func (f *field) cancel(i int) {
 }
 
 func (f *field) isNumber() bool {
-	return f.kind == intRow || f.kind == floatRow || f.kind.numbers() > 0
+	return f.kind == intRow || f.kind == floatRow || f.kind == sliderRow || f.kind.numbers() > 0
 }
 
 // stepped returns the number in input i plus step. It reports false if there
@@ -410,7 +410,7 @@ func parse(name string, kind rowKind, text string) (v api.Value, err error) {
 		if v.Int, err = strconv.ParseInt(strings.TrimSpace(text), 10, 64); err != nil {
 			return v, fmt.Errorf("%s must be a whole number, not %q", name, text)
 		}
-	case floatRow, vectorRow, vector3Row:
+	case floatRow, sliderRow, vectorRow, vector3Row:
 		v.Kind = api.KindFloat
 		v.Float, err = strconv.ParseFloat(strings.TrimSpace(text), 64)
 		if err != nil || math.IsNaN(v.Float) || math.IsInf(v.Float, 0) {

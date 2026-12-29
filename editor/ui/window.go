@@ -320,7 +320,7 @@ func rowElement(m *model, r row) fluidui.Element {
 	case toolTextRow:
 		return toolText(r, f)
 	case sliderRow:
-		return sliderElement(r, f)
+		return sliderElement(m, r, f)
 	case readOnlyRow:
 		parts = append(parts, faded(fluidui.Text("").ID(r.key+"/value").BindText(f.inputs[0].text).Truncate().Grow(1), f.missing))
 	case vectorRow, vector3Row:

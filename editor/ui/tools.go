@@ -1,7 +1,6 @@
 package ui
 
 import (
-	"fmt"
 	"math"
 	"reflect"
 	"slices"
@@ -11,6 +10,7 @@ import (
 
 	"github.com/fredrikkvalvik/gomeng/editor/session"
 	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/scene"
 )
 
 // toolbox has the tool of the game that is open, if there is one. The mu of the model
@@ -94,7 +94,11 @@ func (f *form) addControls(tool api.ToolType, of toolTarget) {
 		case api.ToolField:
 			f.addToolField(place, c, of)
 		case api.ToolSlider:
-			f.add(rowSpec{key: place + c.ID, name: c.Label, kind: sliderRow, inside: true, value: c.Value, low: c.Low, high: c.High, change: keep})
+			f.add(rowSpec{
+				key: place + c.ID, name: c.Label, kind: sliderRow, inside: true, value: c.Value,
+				low: c.Low, high: c.High, limits: scene.Limits{Least: c.Low, Most: c.High},
+				change: func(v api.Value) error { return keep(valueOf(min(max(v.Float, c.Low), c.High))) },
+			})
 		case api.ToolSwitch:
 			f.add(rowSpec{key: place + c.ID, name: c.Label, kind: boolRow, inside: true, value: c.Value, change: keep})
 		case api.ToolChoice:
@@ -123,7 +127,7 @@ func (f *form) addToolField(place string, c api.ToolControl, of toolTarget) {
 	}
 	now := valueAt(of.value(path[0]), path[1:])
 	f.add(rowSpec{
-		key: place + c.ID, name: known.Name, kind: kindOfShape(known.Shape), inside: true, table: known.Shape.RefersTo, file: known.Shape.File,
+		key: place + c.ID, name: known.Name, kind: kindOfShape(known.Shape), inside: true, table: known.Shape.RefersTo, file: known.Shape.File, limits: limitsOf("", known),
 		options: f.m.optionsFor(known.Shape, now), value: now,
 		change: func(v api.Value) error {
 			f.m.mu.Lock()
@@ -259,26 +263,25 @@ func problemElement(r row) fluidui.Element {
 	return fluidui.FlexRow(fluidui.Text(r.label).ID(r.key).Tone(fluidui.ToneDestructive).Grow(1).Basis(fluidui.Px(0))).Padding(space, 2*space).NoShrink()
 }
 
-// sliderElement is a number that is dragged between two others.
-func sliderElement(r row, f *field) fluidui.Element {
+// sliderElement is a number between two others, with a knob for it.
+func sliderElement(m *model, r row, f *field) fluidui.Element {
 	step := math.Pow(10, math.Floor(math.Log10(math.Max(r.high-r.low, 1e-6)))-2)
 	in := f.inputs[0]
 	slider := fluidui.NewSlider(fluidui.SliderProps{
 		Min: r.low, Max: r.high, Step: step,
 		OnChange: func(v float64) { in.text.Set(format(valueOf(roundTo(v, step)))) },
-		OnCommit: func(v float64) { _ = f.change(valueOf(roundTo(v, step))) }, // it cannot fail
-	}).ID(r.key + "/slider").AccessibleName(r.label).Grow(1).Basis(fluidui.Px(0))
+		OnCommit: func(v float64) { _ = f.change(valueOf(roundTo(v, step))) }, // which cannot fail
+	}).ID(r.key + "/slider").AccessibleName("Knob of " + r.label).Grow(1).Basis(fluidui.Px(0))
 	slider = bind(slider, in.text, fluidui.Target[string]{
 		Name: "number", OneWay: true,
-		Apply: func(_ *fluidui.UI, w *fluidui.Widget, text string) (err error) {
-			w.Value, err = strconv.ParseFloat(text, 64)
-			if err != nil {
-				return fmt.Errorf("show a slider: %w", err)
+		Apply: func(_ *fluidui.UI, w *fluidui.Widget, text string) error {
+			if v, err := parse(f.name, sliderRow, text); err == nil { // or else the user is typing
+				w.Value = v.Float
 			}
 			return nil
 		},
 	})
-	return lineOf(r, rowLabel(r), slider, fluidui.Text("").ID(r.key+"/number").BindText(in.text).Width(fluidui.Px(leastNumber)).NoShrink())
+	return lineOf(r, rowLabel(r), slider, fluidui.FlexRow(textField(m, r, f, 0)).Width(fluidui.Px(sliderNumber)).NoShrink())
 }
 
 // ofField returns the target for the tools of a field.
