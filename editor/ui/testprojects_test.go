@@ -464,6 +464,84 @@ position = [300.0, 100.0]
 `,
 }
 
+// planted is quarry with a Trail that begins at 100, 200 and goes 50 to the right. Rocks can be
+// painted under it.
+var planted = quarry.With("scenes/main.toml", `format = 1
+
+[[entity]]
+id = "trail"
+name = "Trail"
+position = [100.0, 200.0]
+
+[[entity.component]]
+type = "Script"
+name = "Trail"
+fields = { Way = [[0.0, 0.0], [50.0, 0.0]] }
+`)
+
+// grown is a Trail in the 3D world, where trees can be painted.
+var grown = editortest.Project{
+	"templates/rock.toml": `format = 1
+
+[[entity]]
+id = "top"
+name = "Rock"
+
+[[entity.component]]
+type = "Transform3D"
+`,
+	"scenes/main.toml": `format = 1
+
+[[entity]]
+id = "trail"
+name = "Trail"
+
+[[entity.component]]
+type = "Transform3D"
+position = [2.0, 0.0, 0.0]
+
+[[entity.component]]
+type = "Script"
+name = "Trail"
+`,
+}
+
+// Trail is a script with places that its tools change.
+type Trail struct{ Way []script.Vec2 }
+
+func (r *Trail) ScriptName() string             { return "Trail" }
+func (r *Trail) Update(script.Context, float64) {}
+
+// walkTrail is a tool with a line, and handles that can be moved, added and deleted.
+func walkTrail(t *script.Tool, r *Trail) {
+	if at, clicked := t.Line("Way", r.Way); clicked {
+		r.Way = append(r.Way, at)
+		t.Select(fmt.Sprint("Place ", len(r.Way)))
+	}
+	way := []script.Vec2{}
+	for i, at := range r.Way {
+		grip := t.Handle(fmt.Sprint("Place ", i+1), at)
+		if !grip.Deleted {
+			way = append(way, grip.At)
+		}
+	}
+	r.Way = way
+}
+
+func plantTrail(t *script.Tool, _ *Trail) {
+	if t.In3D() {
+		stroke, _ := t.Brush3D(1)
+		for _, at := range stroke {
+			t.Spawn3D("rock", at)
+		}
+		return
+	}
+	stroke, _ := t.Brush(20)
+	for _, at := range stroke {
+		t.Spawn("rock", at)
+	}
+}
+
 // Walker is a script with a field of each simple kind, a gizmo and a reference.
 type Walker struct {
 	Speed  float64
@@ -548,6 +626,10 @@ func init() {
 		return &Walker{Speed: 1, Says: "hello", Sight: 60, Fade: script.Curve{{Value: 1}, {At: 1}}}
 	})
 	script.Register(func() script.Script { return &Guard{} })
+	script.Register(func() script.Script { return &Trail{} })
+	script.RegisterTool("Walk", walkTrail)
+	script.RegisterTool("Plant", plantTrail)
+	script.RegisterTool("Aim", func(t *script.Tool, w *Tower) { w.Range = t.Handle("Reach", script.Vec2{X: w.Range}).At.X })
 	script.RegisterData("towers", func() Tower { return Tower{Range: 3} })
 	script.RegisterData("cards", func() Card { return Card{Copies: 1, Reach: 3, Does: "blocks", Size: script.Vec2{X: 1, Y: 1}} })
 	script.RegisterData("shots", func() Shot { return Shot{} })

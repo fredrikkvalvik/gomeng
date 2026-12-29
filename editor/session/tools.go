@@ -53,6 +53,10 @@ func (s *Session) giveUpTool() {
 		s.toolUsed = nil
 		go used(protocol.ToolUsed{Problem: "The game has stopped."})
 	}
+	if touched := s.touched; touched != nil {
+		s.touched = nil
+		go touched(nil)
+	}
 }
 
 // childrenOf returns what is right under an entity.
@@ -80,6 +84,10 @@ func (s *Session) Touch(entity string, at []api.Vec2, touched func(places []api.
 	defer s.mu.Unlock()
 	s.lastTouch++
 	s.touched = touched
+	if s.game == nil {
+		s.giveUpTool()
+		return
+	}
 	s.send(protocol.Touch{ID: s.lastTouch, Entity: entity, At: at})
 }
 

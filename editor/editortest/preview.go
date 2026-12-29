@@ -39,7 +39,8 @@ func InPreviewWorld(x, y, z float64) Target {
 // inPreview is a place on the game's screen, as the preview shows it now.
 func inPreview(text string, where func(*run) (api.Vec2, bool)) Target {
 	preview := named("Preview picture")
-	return Target{text: text, find: func(e *Editor, nodes []node) (spot, string) {
+	return Target{text: text, find: func(e *Editor, _ []node) (spot, string) {
+		nodes := e.inView() // the preview is not in the scope of what is beside it
 		found, problem := preview.find(e, nodes)
 		if problem != "" {
 			return spot{}, problem

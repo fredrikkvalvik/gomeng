@@ -26,6 +26,7 @@ type toolbox struct {
 	asked   toolAsked
 	of      toolAsked // what the look is the answer to
 	look    api.ToolAnswer
+	looks   int // counts how often that has changed
 	problem string
 
 	// The game answers one use at a time. Until then, a newer look replaces one that waits.
@@ -83,6 +84,9 @@ func (f *form) addTools(tools []api.ToolType, of toolTarget) {
 
 func (f *form) addControls(tool api.ToolType, of toolTarget) {
 	box, name := &f.m.tools, of.name(tool)
+	if box.held == nil && box.asked.at != of.at {
+		box.selected = "" // another value has other marks
+	}
 	call := api.ToolCall{Tool: tool.ID, Fields: of.fields, Kept: box.kept[name], Selected: box.selected}
 	if of.at.Table != "" {
 		call.Handles, call.In3D = box.handles, box.preview3D
@@ -198,6 +202,7 @@ func (m *model) nextTool() {
 				box.look = answer // with a problem, the last one stays
 			}
 			box.of, box.problem = ask, problem
+			box.looks++
 			if answer.Select != "" {
 				box.selected = answer.Select
 			}
@@ -216,6 +221,10 @@ func (m *model) actTool(act api.ToolAct, try bool) {
 	m.mu.Lock()
 	if box := &m.tools; try && box.held == nil {
 		ask := box.asked
+		if ask.call.Tool == "" {
+			ask = box.of
+		}
+		ask.call.Selected = box.selected
 		box.held, box.tried = &ask, map[string]bool{}
 	}
 	m.tools.add(toolUse{act: act, try: try})
@@ -308,7 +317,7 @@ func (m *model) openTool(name string) {
 		name = ""
 	}
 	kept := m.tools.kept
-	m.tools = toolbox{open: name, kept: kept, handles: m.tools.handles, preview3D: m.tools.preview3D, waiting: m.tools.waiting}
+	m.tools = toolbox{open: name, kept: kept, handles: m.tools.handles, preview3D: m.tools.preview3D, waiting: m.tools.waiting, looks: m.tools.looks + 1}
 	m.mu.Unlock()
 	m.refresh()
 }

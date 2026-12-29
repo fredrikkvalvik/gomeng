@@ -96,7 +96,7 @@ func lifted(flat []Vec2) []Vec3 {
 }
 
 // Brush lets the user paint, with a circle around the pointer that is size wide. When a
-// stroke is done, it returns the places that it went through, half a circle apart.
+// stroke is done, it returns the places that it went through, about half a circle apart.
 func (t *Tool) Brush(size float64) (stroke []Vec2, painted bool) {
 	places, painted := t.Brush3D(size)
 	for _, at := range places {

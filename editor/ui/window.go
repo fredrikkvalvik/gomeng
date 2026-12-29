@@ -585,7 +585,9 @@ func (m *model) keyPressed(ui *fluidui.UI) func(fluidui.Key, fluidui.Modifiers) 
 		if key == fluidui.KeyBackspace || key == fluidui.KeyDelete {
 			switch ui.Focused() {
 			case treeID, sceneID:
-				m.remove()
+				if ui.Focused() != sceneID || !m.panel.deleteMark() {
+					m.remove()
+				}
 				return true
 			}
 			if g := m.grid(); g != nil && ui.Focused() == g.rowsID() {

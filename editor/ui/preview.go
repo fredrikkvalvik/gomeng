@@ -55,6 +55,7 @@ func newPreviewPanel(m *model) *previewPanel {
 		gripped: gripped{pictures: pictures{m: m}, gizmos: p.gizmosNow},
 		here:    p.view, free: p.in3D.Get, click: func(api.Vec2) {},
 	}
+	p.tool, p.surface = p.toolNow, p.surfaceOf
 	p.small, p.large = newViewControls(m, previewID, p), newViewControls(m, previewLarge, p)
 	p.controls = p.small
 	return p
@@ -196,7 +197,7 @@ func (p *previewPanel) changed(v *viewControls) bool {
 	if here := p.here(); here.whole.Scale > 0 {
 		p.controls.percent.Set(here.percent())
 	}
-	return p.pictures.changed() || p.stale
+	return p.pictures.changed() || p.stale || p.marksChanged()
 }
 
 // focused returns the ID of the gizmo whose field the user is in, or nothing.
@@ -267,6 +268,10 @@ func (p *previewPanel) ask(size fluidui.Rect) {
 	p.wanted = at
 	p.mu.Unlock()
 	if another {
+		if p.held != nil && p.held.putBack != nil {
+			p.held.putBack()
+		}
+		p.dropStroke()
 		p.held, p.hovered, p.turning, p.try = nil, nil, nil, nil
 		p.point.Set(noWayPoint)
 	}
@@ -311,21 +316,29 @@ func (p *previewPanel) restart() {
 
 // takePreview gets a picture from the session, on any goroutine.
 func (p *previewPanel) takePreview(picture protocol.PreviewPicture) {
+	if p.keep(picture) {
+		p.m.tellHandles(picture)
+	}
+}
+
+// keep is false for a picture of something else, or if there is none.
+func (p *previewPanel) keep(picture protocol.PreviewPicture) bool {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	if picture.Of.Table != p.wanted.Table || picture.Of.Key != p.wanted.Key {
 		picture.Picture.Release()
-		return
+		return false
 	}
 	p.problem = picture.Problem
 	if picture.Problem != "" {
 		p.replace(nil)
-		return
+		return false
 	}
 	p.taken = p.wanted
 	p.replace(&picture.Picture)
 	p.about = picture
 	p.in3D.Set(picture.First.World != nil)
+	return true
 }
 
 // arrange asks for the picture that the preview needs, and works out where the newest is.
@@ -341,6 +354,7 @@ func (p *previewPanel) paint(r *fluidui.Renderer, bounds fluidui.Rect) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	p.painted, p.stale = p.count, false
+	p.paintedMarks()
 	if p.newest == nil {
 		if p.wanted != (session.Place{}) {
 			p.write(r, bounds, p.message())
@@ -356,6 +370,7 @@ func (p *previewPanel) paint(r *fluidui.Renderer, bounds fluidui.Rect) {
 	})
 	r.Clip(bounds, 0, func() {
 		p.paintWays(r, bounds)
+		p.paintMarks(r, bounds)
 		p.paintGrips(r, bounds)
 	})
 }
@@ -390,6 +405,7 @@ func (p *previewPanel) pointer(event fluidui.SurfacePointer) {
 		return
 	case event.Phase == "leave":
 		p.leave() // it has no coordinates
+		p.leaveTool()
 		return
 	case event.Phase == "cancel":
 		p.cancel()
@@ -404,20 +420,30 @@ func (p *previewPanel) pointer(event fluidui.SurfacePointer) {
 		return // it is a picture of what was here before
 	}
 	at := p.shown.toScreen(event.X, event.Y)
+	if p.painting.stroke != nil || p.held == nil && p.hasBrush() && p.gripAt(in) == nil {
+		p.leave()
+		p.paintTool(event.Phase, at)
+		return
+	}
+	p.leaveTool()
 	if event.Phase == "down" {
-		if p.m.clicks.isDouble(previewID) && p.gripAt(in) == nil && p.addPoint(in) {
+		if p.m.clicks.isDouble(previewID) && p.gripAt(in) == nil && (p.addPoint(in) || p.pressLine(in, true)) {
 			return
 		}
+		defer p.chooseMark()
 		defer p.choosePoint()
 	}
 	switch {
 	case p.held != nil:
 		p.pull(in, at)
 		if event.Phase == "up" {
+			ofTool := p.held != nil && p.held.putBack != nil
 			if p.held != nil {
 				p.letGo()
 			}
-			p.try = nil
+			if !ofTool { // that shows the last try until the game has answered
+				p.try = nil
+			}
 			p.hover(in)
 		}
 	case p.in3D.Get():
@@ -434,16 +460,23 @@ func (p *previewPanel) pointer(event fluidui.SurfacePointer) {
 // cancel puts back what is being dragged. It returns false if nothing is.
 func (p *previewPanel) cancel() bool {
 	p.turning = nil
-	was := p.putBack()
+	was := p.dropStroke() || p.putBack()
 	p.try = nil
 	return was
 }
 
 func (p *previewPanel) key(key fluidui.Key, modifiers fluidui.Modifiers) bool {
 	if key == fluidui.KeyEscape {
-		return p.cancel()
+		if p.cancel() {
+			return true
+		}
+		if !p.hasBrush() {
+			return false
+		}
+		p.m.openTool("")
+		return true
 	}
-	if (key == fluidui.KeyBackspace || key == fluidui.KeyDelete) && p.held == nil && p.deletePoint() {
+	if (key == fluidui.KeyBackspace || key == fluidui.KeyDelete) && p.held == nil && (p.deletePoint() || p.deleteMark()) {
 		return true
 	}
 	return p.controls.key(key, modifiers) || p.eyeNow() != nil && p.keyForEye(key, modifiers)

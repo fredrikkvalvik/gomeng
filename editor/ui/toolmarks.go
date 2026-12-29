@@ -1,0 +1,435 @@
+package ui
+
+import (
+	"cmp"
+	"image/color"
+	"math"
+	"slices"
+	"strings"
+
+	"github.com/wailsapp/wails/v3/pkg/fluidui"
+
+	"github.com/fredrikkvalvik/gomeng/editor/session"
+	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/scene"
+	"github.com/fredrikkvalvik/gomeng/protocol"
+)
+
+// This file is what the open tool of the game shows in a surface: that of the scene for the tool
+// of a script, and that of the preview for one of data.
+
+const (
+	toolDot = 1.75 // half the size of a dot of a tool
+	// brushStep is how far apart the points of a stroke are that the game finds places for, in
+	// points of the surface, and mostSteps how many there can be between two moves of the pointer.
+	brushStep, mostSteps = 3, 100
+)
+
+// toolSpace is where the places of a tool are on the game's screen.
+type toolSpace struct {
+	flat  scene.Matrix
+	world *scene.Matrix3D // nil in 2D
+}
+
+func (s toolSpace) see(place api.Vec3) (api.Vec2, bool) {
+	if s.world != nil {
+		return s.world.See(place)
+	}
+	return s.flat.Apply(api.Vec2{X: place.X, Y: place.Y}), true
+}
+
+// on returns a placement whose offsets are X and Y on a plane.
+func (s toolSpace) on(p api.Plane) *protocol.Placement {
+	if s.world != nil {
+		m := scene.Matrix3D{{p.X.X, p.Y.X, 0, p.Middle.X}, {p.X.Y, p.Y.Y, 0, p.Middle.Y}, {p.X.Z, p.Y.Z, 0, p.Middle.Z}, {0, 0, 0, 1}}
+		return &protocol.Placement{Outline: &scene.Outline{Seen: true, Beside: s.world.Mul(m).Flat()}}
+	}
+	return &protocol.Placement{Transform: scene.NewTransform(), Parent: s.flat.Mul(scene.Matrix{A: p.X.X, B: p.X.Y, C: p.Y.X, D: p.Y.Y, X: p.Middle.X, Y: p.Middle.Y})}
+}
+
+// at returns the placement of something that can go anywhere in the 3D world.
+func (s toolSpace) at(place api.Vec3) *protocol.Placement {
+	t := scene.Transform3D{Position: place, Scale: api.Vec3{X: 1, Y: 1, Z: 1}}
+	return &protocol.Placement{Outline: &scene.Outline{
+		Seen: true, Beside: s.world.Mul(scene.Ground(0)).Flat(),
+		Frame: &scene.Frame{Transform: t, Parent: *s.world, Own: s.world.Mul(scene.MoveTo(place))},
+	}}
+}
+
+// toolView is what the open tool shows.
+type toolView struct {
+	toolSpace
+	marks    []api.ToolMark
+	brush    float64
+	selected string
+}
+
+// toolOf returns what the open tool shows for a place, apart from where that is. It is false
+// if the tool is for something else.
+func (m *model) toolOf(at session.Place) (v toolView, ok bool) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	box := &m.tools
+	of := box.of.at
+	if box.open == "" || of.Table != at.Table || of.Key != at.Key || of.Entity != at.Entity || box.of.call.Tool != box.asked.call.Tool {
+		return v, false
+	}
+	return toolView{marks: box.look.Marks, brush: box.look.Brush, selected: box.selected}, true
+}
+
+// toolNow returns what the tool of the selected script shows. Call it with mu held.
+func (p *scenePanel) toolNow() (v toolView, ok bool) {
+	if p.newest == nil || p.newest.Selected == nil || !p.canMove() {
+		return v, false
+	}
+	at := p.newest.Selected
+	if v, ok = p.m.toolOf(session.Place{Entity: at.Entity}); !ok {
+		return v, false
+	}
+	if at.Outline == nil {
+		v.flat = at.Look.Mul(at.Grid)
+		return v, true
+	}
+	if at.Outline.Frame == nil {
+		return v, false
+	}
+	v.world = &at.Outline.Frame.Own
+	return v, true
+}
+
+// toolNow returns what the tool of the entry shows. Call it with mu held.
+func (p *previewPanel) toolNow() (v toolView, ok bool) {
+	if p.newest == nil || p.taken != p.wanted || !p.m.running.Get() || p.newest.World == nil && p.newest.Selected == nil {
+		return v, false
+	}
+	if v, ok = p.m.toolOf(p.wanted); !ok {
+		return v, false
+	}
+	if v.world = p.newest.World; v.world == nil {
+		middle := p.newest.Selected.Transform.Position
+		v.flat = p.newest.Selected.Parent.Mul(scene.Matrix{A: 1, D: 1, X: middle.X, Y: middle.Y})
+	}
+	return v, true
+}
+
+const toolGizmo = "tool/" // what the IDs of the gizmos for its handles begin with
+
+// toolGizmos returns one for each handle of the tool. Call it with mu held.
+func (p *gripped) toolGizmos() (all []gizmo) {
+	v, ok := p.tool()
+	if !ok {
+		return nil
+	}
+	for _, mark := range v.marks {
+		if mark.Kind != api.ToolHandle || len(mark.Points) != 1 {
+			continue
+		}
+		at := mark.Points[0]
+		g := gizmo{id: toolGizmo + mark.ID, field: mark.Label, chosen: mark.ID == v.selected, corner: mark.Square, echoes: true}
+		place := vector3Of
+		switch {
+		case mark.Plane != nil:
+			g.kind, g.value, g.at = gizmoPlace, valueOf(api.Vec2{X: at.X, Y: at.Y}), v.on(*mark.Plane)
+			place = func(v api.Value) api.Vec3 { to := vectorOf(v); return api.Vec3{X: to.X, Y: to.Y} }
+		case v.world != nil:
+			g.kind, g.value, g.at = gizmoMove3D, valueOf(at), v.at(at)
+		default:
+			continue // a place in the 3D world is nowhere in 2D
+		}
+		drag := func(try bool) func(api.Value) {
+			return func(v api.Value) {
+				p.m.actTool(api.ToolAct{Kind: api.ToolDrag, ID: mark.ID, Places: []api.Vec3{place(v)}}, try)
+			}
+		}
+		g.preview, g.change, g.putBack = drag(true), drag(false), p.m.putBackTool
+		all = append(all, g)
+	}
+	return all
+}
+
+// chooseMark selects the handle that was grabbed, or none.
+func (p *gripped) chooseMark() {
+	chosen := ""
+	if p.held != nil {
+		if id, ok := strings.CutPrefix(p.held.id, toolGizmo); ok {
+			chosen = id
+		}
+	}
+	p.m.selectMark(chosen)
+}
+
+func (m *model) selectMark(id string) {
+	m.mu.Lock()
+	was := m.tools.selected
+	m.tools.selected = id
+	m.mu.Unlock()
+	if was != id {
+		m.refresh()
+	}
+}
+
+// deleteMark lets the tool delete its selected handle. It returns false if there is none.
+func (p *gripped) deleteMark() bool {
+	p.mu.Lock()
+	v, ok := p.tool()
+	p.mu.Unlock()
+	if !ok || p.held != nil || v.selected == "" || !slices.ContainsFunc(v.marks, func(m api.ToolMark) bool { return m.Kind == api.ToolHandle && m.ID == v.selected }) {
+		return false
+	}
+	p.m.actTool(api.ToolAct{Kind: api.ToolDelete, ID: v.selected}, false)
+	p.m.selectMark("")
+	return true
+}
+
+// lineAt finds the line of the tool at a place in the surface, and where on it that is.
+func (p *gripped) lineAt(in api.Vec2) (id string, place api.Vec3, found bool) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	v, ok := p.tool()
+	if !ok {
+		return "", place, false
+	}
+	best := float64(lineSlack)
+	for _, mark := range v.marks {
+		if mark.Kind != api.ToolLine {
+			continue
+		}
+		for i := 1; i < len(mark.Points); i++ {
+			a, okA := p.inSurface(v, mark.Points[i-1])
+			b, okB := p.inSurface(v, mark.Points[i])
+			along, long := api.Vec2{X: b.X - a.X, Y: b.Y - a.Y}, distance(a, b)
+			if !okA || !okB || long == 0 {
+				continue
+			}
+			part := min(max(((in.X-a.X)*along.X+(in.Y-a.Y)*along.Y)/(long*long), 0), 1)
+			if away := distance(in, api.Vec2{X: a.X + part*along.X, Y: a.Y + part*along.Y}); away < best {
+				from, to := mark.Points[i-1], mark.Points[i]
+				step := stepFor(to.Sub(from).Length() / long) // as for a handle, less than a pixel
+				at := from.Mix(to, part)
+				place = api.Vec3{X: roundTo(at.X, step), Y: roundTo(at.Y, step), Z: roundTo(at.Z, step)}
+				best, id, found = away, mark.ID, true
+			}
+		}
+	}
+	return id, place, found
+}
+
+func (p *gripped) inSurface(v toolView, place api.Vec3) (api.Vec2, bool) {
+	at, ok := v.see(place)
+	x, y := p.shown.fromScreen(at)
+	return api.Vec2{X: x, Y: y}, ok
+}
+
+// pressLine is for pressing the button on a line of the tool, which hears of it if it was the
+// second time. It returns false if there is no line.
+func (p *gripped) pressLine(in api.Vec2, double bool) bool {
+	id, place, found := p.lineAt(in)
+	if found && double {
+		p.m.actTool(api.ToolAct{Kind: api.ToolClick, ID: id, Places: []api.Vec3{place}}, false)
+	}
+	return found
+}
+
+// paintMarks draws the lines and dots of the tool, and its brush. Call it with mu held.
+func (p *gripped) paintMarks(r *fluidui.Renderer, panel fluidui.Rect) {
+	v, ok := p.tool()
+	if !ok {
+		return
+	}
+	line := func(points []api.Vec3, ink color.Color, wide float64) {
+		var part [][2]float64
+		end := func() {
+			for _, seen := range within(panel, part) {
+				r.Stroke(seen, wide, ink)
+			}
+			part = nil
+		}
+		for _, place := range points {
+			if at, ok := p.inSurface(v, place); ok {
+				part = append(part, [2]float64{panel.X + at.X, panel.Y + at.Y})
+			} else {
+				end()
+			}
+		}
+		end()
+	}
+	dots := func(places []api.Vec3) {
+		for _, place := range places {
+			if at, ok := p.inSurface(v, place); ok && !math.IsNaN(at.X+at.Y) {
+				r.Fill(fluidui.Rect{X: panel.X + at.X - toolDot, Y: panel.Y + at.Y - toolDot, W: 2 * toolDot, H: 2 * toolDot}, toolDot, r.Theme.Foreground)
+			}
+		}
+	}
+	for _, mark := range v.marks {
+		switch mark.Kind {
+		case api.ToolLine:
+			line(mark.Points, r.Theme.Chart[1], 1.5)
+		case api.ToolDots:
+			dots(mark.Points)
+		}
+	}
+	if s := p.painting.stroke; s != nil {
+		dots(s.places)
+	}
+	if middle := p.painting.at; v.brush > 0 && middle != nil {
+		const points = 48
+		var ring []api.Vec3
+		for i := range points + 1 {
+			sin, cos := math.Sincos(2 * math.Pi * float64(i) / points)
+			way := api.Vec3{X: cos, Y: sin}
+			if v.world != nil {
+				way = api.Vec3{X: cos, Z: sin}
+			}
+			ring = append(ring, middle.Add(way.Mul(v.brush/2)))
+		}
+		line(ring, r.Theme.Ring, 1.5)
+	}
+}
+
+// painting is what the user does with the brush of a tool.
+type painting struct {
+	at     *api.Vec3   // where the pointer is, or nil if nothing is there
+	points []api.Vec2  // on the game's screen, that there are no places for yet
+	asked  bool        // the places of others are on their way
+	last   api.Vec2    // where the pointer was, on the game's screen
+	stroke *toolStroke // nil unless the button is down, or its last places are on their way
+}
+
+type toolStroke struct {
+	places []api.Vec3
+	size   float64
+	done   bool // the button is up
+}
+
+// hasBrush says if the pointer paints.
+func (p *gripped) hasBrush() bool {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	v, ok := p.tool()
+	return ok && v.brush > 0
+}
+
+// paintTool handles the mouse while the tool has a brush. at is on the game's screen.
+func (p *gripped) paintTool(phase string, at api.Vec2) {
+	b := &p.painting
+	switch s := b.stroke; {
+	case phase == "down" && s == nil:
+		p.mu.Lock()
+		v, _ := p.tool()
+		p.mu.Unlock()
+		b.stroke, b.points = &toolStroke{size: v.brush}, []api.Vec2{at}
+	case s != nil && !s.done:
+		// A fast mouse skips some.
+		steps := min(max(1, math.Ceil(distance(b.last, at)*p.shown.scale/brushStep)), mostSteps)
+		for i := 1.; i <= steps; i++ {
+			b.points = append(b.points, b.last.Mix(at, i/steps))
+		}
+		s.done = phase == "up"
+	case s == nil:
+		b.points = []api.Vec2{at} // only the newest counts
+	}
+	b.last = at
+	p.findPlaces()
+}
+
+// findPlaces asks where the points are, and ends the stroke after the last of them.
+func (p *gripped) findPlaces() {
+	b := &p.painting
+	if b.asked {
+		return
+	}
+	if len(b.points) == 0 {
+		if s := b.stroke; s != nil && s.done {
+			b.stroke = nil
+			if len(s.places) > 0 {
+				p.m.actTool(api.ToolAct{Kind: api.ToolStroke, Places: s.places}, false)
+			}
+		}
+		return
+	}
+	points, stroke := b.points, b.stroke
+	b.points, b.asked = nil, true
+	p.surface(points, func(places []api.Vec3) {
+		b.asked, b.at, p.stale = false, nil, true
+		if len(places) > 0 {
+			b.at = &places[len(places)-1]
+		}
+		if stroke != nil {
+			for _, at := range places {
+				if n := len(stroke.places); n == 0 || at.Sub(stroke.places[n-1]).Length() >= stroke.size/2 {
+					stroke.places = append(stroke.places, at)
+				}
+			}
+		}
+		p.findPlaces()
+	})
+}
+
+// dropStroke ends a stroke without painting. It returns false if there is none.
+func (p *gripped) dropStroke() bool {
+	was := p.painting.stroke != nil
+	p.painting.stroke, p.painting.points, p.stale = nil, nil, p.stale || was
+	return was
+}
+
+// leaveTool hides the brush.
+func (p *gripped) leaveTool() {
+	if p.painting.at != nil && p.painting.stroke == nil {
+		p.painting.at, p.painting.points, p.stale = nil, nil, true
+	}
+}
+
+// surfaceOf lets the game find the places at points of the scene.
+func (p *scenePanel) surfaceOf(at []api.Vec2, found func([]api.Vec3)) {
+	ui := p.m.ui.Load()
+	p.m.session().Touch(p.m.selected.Get(), at, func(places []api.Vec3) { ui.Post(func() { found(places) }) })
+}
+
+// surfaceOf finds the places at points of the preview: in the 3D world, on the ground.
+func (p *previewPanel) surfaceOf(at []api.Vec2, found func([]api.Vec3)) {
+	p.mu.Lock()
+	v, ok := p.toolNow()
+	p.mu.Unlock()
+	var places []api.Vec3
+	back, some := v.flat.Inverse()
+	for _, on := range at {
+		switch {
+		case !ok:
+		case v.world != nil:
+			if _, place, ok := v.world.On(scene.Ground(0), on); ok {
+				places = append(places, place)
+			}
+		case some:
+			flat := back.Apply(on)
+			places = append(places, api.Vec3{X: flat.X, Y: flat.Y})
+		}
+	}
+	found(places)
+}
+
+// marksChanged says if the tool shows something else than when it was painted last.
+func (p *gripped) marksChanged() bool {
+	p.m.mu.Lock()
+	defer p.m.mu.Unlock()
+	return p.paintedLook != p.m.tools.looks
+}
+
+func (p *gripped) paintedMarks() {
+	p.m.mu.Lock()
+	defer p.m.mu.Unlock()
+	p.paintedLook = p.m.tools.looks
+}
+
+// tellHandles lets the tool know where the handles of the preview are.
+func (m *model) tellHandles(about protocol.PreviewPicture) {
+	m.mu.Lock()
+	box := &m.tools
+	in3D := about.First.World != nil
+	same := box.preview3D == in3D && slices.Equal(box.handles, about.Handles)
+	box.handles, box.preview3D = about.Handles, in3D
+	uses := !same && box.open != "" && cmp.Or(box.asked.at.Table, box.of.at.Table) != ""
+	m.mu.Unlock()
+	if uses {
+		m.refresh()
+	}
+}

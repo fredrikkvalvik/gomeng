@@ -60,6 +60,7 @@ func newScenePanel(m *model) *scenePanel {
 		here:    p.view, free: func() bool { return m.ownView3D.Get() }, click: p.clicked,
 		measure: func(measured func(scene.Extent)) { m.session().Measure(measured) },
 	}
+	p.tool, p.surface = p.toolNow, p.surfaceOf
 	p.controls = newViewControls(m, sceneID, p)
 	return p
 }
@@ -97,7 +98,7 @@ func (p *scenePanel) changed() bool {
 	if here := p.here(); here.whole.Scale > 0 {
 		p.controls.percent.Set(here.percent())
 	}
-	return p.pictures.changed() || p.stale || p.drawn != state
+	return p.pictures.changed() || p.stale || p.drawn != state || p.marksChanged()
 }
 
 // arrange asks for the pictures that the panel needs, and works out where the newest is.
@@ -122,6 +123,7 @@ func (p *scenePanel) paint(r *fluidui.Renderer, bounds fluidui.Rect) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	p.painted, p.stale = p.count, false
+	p.paintedMarks()
 	p.m.mu.Lock()
 	p.drawn = p.m.state
 	p.m.mu.Unlock()
@@ -232,6 +234,7 @@ func (p *scenePanel) paintSelection(r *fluidui.Renderer, panel fluidui.Rect) {
 		p.paintAreas(selected, line)
 	}
 	if b == nil {
+		p.paintMarks(r, panel)
 		p.paintGrips(r, panel)
 	}
 }
@@ -292,10 +295,12 @@ func (p *scenePanel) pointer(event fluidui.SurfacePointer) {
 	}
 	if event.Phase == "leave" {
 		p.leave() // it has no coordinates
+		p.leaveTool()
 		return
 	}
 	if p.shown.scale == 0 || !p.m.running.Get() {
 		p.press, p.held, p.hovered = nil, nil, nil
+		p.dropStroke()
 		return
 	}
 	at := p.shown.toScreen(event.X, event.Y)
@@ -304,6 +309,18 @@ func (p *scenePanel) pointer(event fluidui.SurfacePointer) {
 		return
 	}
 	in := api.Vec2{X: event.X, Y: event.Y}
+	if p.painting.stroke != nil || p.held == nil && p.hasBrush() && p.gripAt(in) == nil {
+		p.leave()
+		p.paintTool(event.Phase, at)
+		return
+	}
+	p.leaveTool()
+	if event.Phase == "down" {
+		defer p.chooseMark()
+		if double := p.m.clicks.isDouble(sceneID); p.gripAt(in) == nil && p.pressLine(in, double) {
+			return
+		}
+	}
 	if p.eyeNow() != nil && p.press == nil && p.held == nil || p.turning != nil {
 		p.lookWith(event.Phase, in, at)
 		return
@@ -424,7 +441,7 @@ func (p *scenePanel) finish() {
 // cancel puts back what is being dragged. It returns false if nothing is.
 func (p *scenePanel) cancel() bool {
 	p.turning = nil
-	if p.unpaint() || p.putBack() {
+	if p.unpaint() || p.dropStroke() || p.putBack() {
 		return true
 	}
 	press := p.press
@@ -445,6 +462,10 @@ func (p *scenePanel) key(key fluidui.Key, modifiers fluidui.Modifiers) bool {
 		}
 		b, _ := p.m.brushed()
 		p.m.takeBrush(nil)
+		if b == nil && p.hasBrush() {
+			p.m.openTool("")
+			return true
+		}
 		return b != nil
 	}
 	if p.controls.key(key, modifiers) || p.nudge3D(key, modifiers) {

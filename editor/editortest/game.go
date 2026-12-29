@@ -71,7 +71,8 @@ type run struct {
 	handles  []api.PreviewHandle  // in every preview
 	between  []string             // the names of two of them, if something flies there
 	playing  bool
-	shown    []string // the fields that a drag has shown other values of
+	shown    []string       // the fields that a drag has shown other values of
+	look     api.ToolAnswer // what the tool that was used last looks like
 	others   []beside
 	current  string          // the scene that the game has gone to, if that is not the open one
 	told     protocol.Others // what the editor knows of those
@@ -259,13 +260,15 @@ func (g *Game) answer(r *run, m protocol.Message) (answers []protocol.Message) {
 		return []protocol.Message{protocol.Picked{ID: m.ID, Hit: g.hit(r, m.At)}}
 	case protocol.Measure:
 		return []protocol.Message{protocol.Measured{ID: m.ID, Extent: scene.Extent{Screen: g.extent(r), World: r.extent3D()}}}
+	case protocol.Touch:
+		return []protocol.Message{protocol.Touched{ID: m.ID, Places: r.surface(m)}}
 	case protocol.UseTool:
 		used := protocol.ToolUsed{ID: m.ID}
 		answer, err := r.host.RunTool(m.Call)
 		if err != nil {
 			used.Problem = err.Error()
 		}
-		used.Answer = answer
+		used.Answer, r.look = answer, answer
 		return []protocol.Message{used}
 	case protocol.Play:
 		r.playing = m.Playing

@@ -17,6 +17,13 @@ type gripped struct {
 	pictures
 
 	gizmos func(at *protocol.Placement) []gizmo // of what is selected, which is at a place
+	// tool returns what the open tool of the game shows here, if anything. Call it with mu held.
+	tool func() (toolView, bool)
+	// surface finds the places of the tool at points on the game's screen, now or later.
+	surface  func(at []api.Vec2, found func(places []api.Vec3))
+	painting painting
+
+	paintedLook int // which look of the tool is on the screen
 
 	shown placedPicture
 	stale bool // something of the surface's own has changed
@@ -31,7 +38,7 @@ func (p *gripped) selectedGrips() (all []grip) {
 	if p.newest == nil || p.shown.scale == 0 {
 		return nil
 	}
-	for _, g := range p.gizmos(p.newest.Selected) {
+	for _, g := range append(p.gizmos(p.newest.Selected), p.toolGizmos()...) {
 		if p.held != nil && p.held.id == g.id {
 			g.value = p.held.now
 		}
@@ -148,6 +155,8 @@ func (p *gripped) letGo() bool {
 	p.held = nil
 	if d.moved && !outdated && format(d.now) != format(d.value) {
 		d.change(d.now)
+	} else if d.moved && d.putBack != nil {
+		d.putBack()
 	}
 	return d.moved
 }
@@ -160,7 +169,10 @@ func (p *gripped) putBack() bool {
 		return false
 	}
 	p.stale = true
-	if d.preview != nil && format(d.now) != format(d.value) {
+	switch {
+	case d.putBack != nil:
+		d.putBack()
+	case d.preview != nil && format(d.now) != format(d.value):
 		d.preview(d.value)
 	}
 	return true

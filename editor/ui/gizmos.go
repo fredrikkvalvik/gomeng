@@ -56,6 +56,8 @@ type gizmo struct {
 	echoes bool
 	// preview shows another value while the user drags, or is nil if only the end counts.
 	preview func(api.Value)
+	// putBack ends what preview has shown, or is nil if preview with the first value does that.
+	putBack func()
 	// change gives it another value, as one step for undo. It is nil if it cannot change.
 	change func(api.Value)
 }
