@@ -49,7 +49,7 @@ Choices made after [the brief](brief.md). Where they differ, this file wins.
 | Work goes plan, sign-off, build, review, and `docs/` is updated at each step. | Owner's choice. The docs are the agent's long-term memory. |
 | The editor and the game talk over a TCP socket on `127.0.0.1` with gob, not JSON over a WebSocket. | Both ends are Go, so there is no browser to please. One encoder per connection, and a version check first. |
 | Gob is the default for data. JSON only where nothing else fits. The pixels of pictures are sent as they are. | Owner's choice: JSON wastes space and blurs types (null, missing, numbers). For 33 MB of pixels, gob takes 22 ms and raw bytes 6 ms. |
-| Fields are stored and sent as `api.Value`, a self-describing value of our own. | Components, scripts, scene files and the coming editor share one mechanism, and no JSON is left. |
+| Fields are stored and sent as `api.Value`, a self-describing value of our own. | Components, scripts, scene files and the editor share one mechanism, and no JSON is left. |
 | Scene files are TOML, in a fixed order. | Readable in git, allows comments, keeps ints and floats apart. Comments added by hand are lost when a scene is saved. |
 | Entity IDs are six random characters. | Counting up would clash when two git branches both add an entity. |
 | Rotation is in degrees, clockwise. | Easier to read and write in scene files than radians. |
@@ -64,7 +64,7 @@ Choices made after [the brief](brief.md). Where they differ, this file wins.
 | A scene file that changes on disk is loaded at once, unless there are unsaved edits. | Neither side may lose work without a question. |
 | The scenes of a game are the files next to its start scene. | There is nothing to list or keep up to date by hand. |
 | The game draws the scene for the editor, and sends pictures over the TCP connection. | One renderer, so the editor shows exactly what the game does. It is fast enough up to 4K, so there is no shared memory. |
-| Outlines, and handles later, are drawn by the editor. | They are not part of the game, and the protocol stays small: a picture, what is at a point, and where the selected entity is. |
+| Outlines and handles are drawn by the editor. | They are not part of the game, and the protocol stays small: a picture, what is at a point, and where the selected entity is. |
 | Large pictures are smaller while something moves. | Reading a 4K picture back from the graphics card takes 17 ms, too long for 60 a second. A sharp one follows when the scene is still. |
 | Play opens the game's own window; the editor's panel is for editing. | Owner's choice. Playing gets the real mouse, keyboard and speed, and input need not be passed on. |
 | Animations are functions of the game that the engine calls with a number from 0 to 1. | Owner's idea. One function covers everything that can change, also what the engine has never heard of. |
@@ -105,7 +105,7 @@ Choices made after [the brief](brief.md). Where they differ, this file wins.
 | The tests of a game are in its own folder, with `engine/gametest`. | Each game is its own program, so script names cannot clash, and any game can be tested the way ours are. |
 | An open `Window` takes keys and mouse; moving between buttons is a component of its own, `Menu`. | A game can have its own way through its menus and still keep keys from what is behind them. |
 | The engine has no bar for health or progress. Scripts size a `Panel` instead. | A bar is a few lines in the game, and sizes are useful for more. |
-| Scripts reach every component with `script.Get` and `script.Set`, by its type. They get a copy and set it whole. | A method for each component closed off what nobody had thought of. A whole component can be checked at once. |
+| Scripts reach every component with `script.Get` and `script.Set`, by its type. They get a copy and set it whole. | A method for each component closed off what nobody had thought of. A whole component can be checked at once. `SetText`, `SetDisabled` and `Map` stay beside it: the first two are what games do most, and a map is changed cell by cell. |
 | The buttons of the mouse are keys. | One way to ask what is held and to hear what is pressed. A game can put an action on either. |
 | An entity says which corners it covers, not only its size. | A text can be beside its position, so a size is not enough to place something next to it. |
 | Moving a camera is a package, `packages/camera`; the engine only says what is visible. | Every game wants its own way to follow, and most of it is a line of arithmetic. |
@@ -130,7 +130,7 @@ Choices made after [the brief](brief.md). Where they differ, this file wins.
 | Saved games have a format number of their own. | A change to components must not cost players their records and volumes. |
 | `Play` starts with a whole first frame. Setting `Animation` keeps the frame. | A new animation always looks the same, and a hero can flash without missing a step. |
 | `docs/guide.md` explains the project to outsiders; the other docs are for whoever works on it. | Owner's choice. The two readers need different things, so each has its own text. |
-| A tag on a field asks for a gizmo, and the field keeps its plain type. | Nothing changes for the script, and other engines do the same. A game cannot draw gizmos of its own yet. |
+| A tag on a field asks for a gizmo, and the field keeps its plain type. | Nothing changes for the script, and other engines do the same. What a tag cannot say, a tool of the game draws. |
 | A gizmo is always measured from its own entity. A setting that is around another place goes on an entity there, with what moves as its children. | Owner's idea, after trying tags that count from where an entity started, from its parent or from another field. An entity can also be named, moved and shared. If a child entity ever handles a case badly, the option is called `anchor`, with the words of the `Anchor` component. |
 | All gizmos show at once, without modes for moving, turning and scaling. | In the examples, 5 of 490 entities are turned or scaled, so modes would mostly be in the way. |
 | Values of data have their gizmos in the preview, around its entity. The preview shows a change during a drag, and the game gets it when the drag ends. | The preview is where the entry is edited. One drag is one step to undo. |

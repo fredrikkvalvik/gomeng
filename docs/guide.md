@@ -25,17 +25,82 @@ The editor opens with a small game: an orange square on black. The first start t
 
 Then try changing the code. With the game playing, open `examples/mover/scripts/mover.go`, change `math.Sin(m.state.Angle)` to `math.Sin(m.state.Angle*2)`, and save. The square now flies in a figure eight.
 
-## The ideas
+## The words
 
-**A scene** is everything in one part of a game, such as a level. It is stored in a text file.
+A game is made of these. They mean the same in the editor, in the files and in code.
 
-**An entity** is one thing in a scene: a tower, a card, a button. By itself it has a name and a place: position, rotation and scale.
+| Word | What it is |
+|---|---|
+| **Entity** | One thing in the game: a tower, a button, the camera. By itself it has a name and a place. |
+| **Component** | One ability of an entity. `Sprite` shows an image, and `Text` shows words. [All of them](#the-components) are listed further down. |
+| **Script** | A component that you write, in Go. The engine calls it many times a second, and it decides what its entity does. |
+| **Template** | A saved entity that can be placed many times. It is what something is made of. |
+| **Scene** | A place with entities in it, such as a level or a menu |
+| **Entry** | The facts about one kind of thing: an archer costs 3 and shoots 4 units far |
+| **Table** | A list of entries of one type, such as all towers. It is to entries what a scene is to entities. |
+| **Asset** | A file made elsewhere: an image, a sound, a model |
 
-**Components** give an entity its abilities. `Sprite` shows an image, `Text` shows words, and `Script` runs your code. [All of them](#the-components) are listed further down.
-
-**A script** is a piece of Go code that controls the entity it is on. The engine calls it many times a second, and it decides what happens next.
+*Data* is the word for all tables together.
 
 An entity can have a **parent**. It then moves, turns and scales along with the parent, the way a turret follows its tank.
+
+In the editor, you open a place, which is a scene, a template or a table. You select a thing in it, an entity or an entry, and the **Inspector** on the right shows it. Every entry also has a **workbench**: a window of its own, for working on it at length.
+
+### Making a kind of thing
+
+Say your game has gems, some red and some small. Three pieces make them, and each answers one question:
+
+| Question | Answer |
+|---|---|
+| What is a gem made of? | A template, with a sprite and a script |
+| Which kinds are there? | A table, with an entry for each |
+| Which kind is this one? | A field in the script, called `Kind`, that refers to an entry |
+
+The script has the type of the entries and the field:
+
+```go
+package scripts
+
+import "github.com/fredrikkvalvik/gomeng/engine/script"
+
+func init() {
+	script.RegisterData("gems", func() GemKind { return GemKind{Size: 0.5, Color: script.White()} })
+	script.Register(func() script.Script { return &Gem{} })
+}
+
+// GemKind is what all gems of one kind have in common.
+type GemKind struct {
+	Size  float64
+	Color script.Color
+}
+
+// Gem makes its entity look like its kind.
+type Gem struct{ Kind script.Ref[GemKind] }
+
+func (g *Gem) ScriptName() string { return "Gem" }
+
+func (g *Gem) Start(ctx script.Context) {
+	if kind, ok := g.Kind.Get(); ok {
+		ctx.SetTint(kind.Color)
+		ctx.SetScale(script.Vec2{X: kind.Size, Y: kind.Size})
+	}
+}
+
+func (g *Gem) Update(ctx script.Context, dt float64) {}
+```
+
+To try it in the game from above, save this as `examples/mover/scripts/gem.go`. The next chapters explain each step, so come back later if one is unclear.
+
+1. In the editor, click the arrow above the list. This leads to the project, which has all scenes, templates and tables.
+2. Click **gems** under **Data**, then the plus above the table. In the inspector, set its `Key` to `ruby`, and `G` and `B` of its `Color` to 0.2. Add another one with the key `pearl` and the `Size` 0.3.
+3. Go back to the project. Click the plus above the list, choose **New Template**, and call it `gem`. Click its entity in the list. With **Add component** on the right, give it a **Sprite** with the `Image` `assets/square.png`, and **Script: Gem**. Press Cmd+S.
+4. Go back to the scene `main`. In the panel **Files**, choose **Templates** in the menu, and drag `gem` into the scene, twice.
+5. Select each one, and choose its `Kind` in the inspector.
+6. Click **Play**. Each gem looks like its kind.
+
+To make all rubies larger, change the `Size` of that entry. To add a third kind, add an entry.
+
+In a real game, scripts make most of the things. A script that makes one tells it in a [message](#sending-messages) which kind it is. `examples/defense/scripts/tower.go` does both: its `Start` is for a tower that you put in the scene, and `Become` for one that a card builds.
 
 ## What a game looks like
 
@@ -398,7 +463,7 @@ ctx.Destroy(ctx.ID())
 
 Every entity has an **ID**, a short text that never changes. `Spawn` returns the ID of the copy. The copy can also move along with another entity: `ctx.SpawnUnder` takes the ID of its parent first.
 
-Entities appear and disappear at the end of an update, when all scripts have had their turn.
+A new entity appears once all scripts have updated, and one that is destroyed goes away at the end. [When things happen](#when-things-happen) has the exact order.
 
 ### Finding entities
 
@@ -497,7 +562,27 @@ Scene:  "main",
 Global: "global",
 ```
 
-The global scene of this game has one entity, with the script `Bank`. It listens for `EnemyDied`, adds the reward to the gold, and announces `GoldChanged`. The script that shows the gold listens for that. No other script can change the gold, so if the number is ever wrong, there is only one file to look in.
+The global scene of this game has one entity, with the script `Bank`. It listens for `EnemyDied`, adds the reward to the gold, and announces `GoldChanged`. The script that shows the gold, `Purse`, listens for that. No other script can change the gold, so if the number is ever wrong, there is only one file to look in.
+
+**Asking the global scene.** When a scene begins, `Purse` does not know yet how much gold there is. So it asks, and the answer is the message that it listens for anyway:
+
+```go
+func (p *Purse) Start(ctx script.Context) { ctx.Announce(GoldAsked{}) }
+
+func (p *Purse) Show(ctx script.Context, changed GoldChanged) {
+	ctx.SetText(fmt.Sprintf("Gold: %d", changed.Gold))
+}
+```
+
+`Bank` has a method for the question:
+
+```go
+func (b *Bank) Tell(ctx script.Context, asked GoldAsked) {
+	ctx.Announce(GoldChanged{Gold: b.Gold})
+}
+```
+
+The answer arrives in the same update. If only the one who asks should get it, put its ID into the question, such as `GoldAsked{By: ctx.ID()}`, and answer with `ctx.Send(asked.By, …)`. [What keeps what](#what-keeps-what) has an example.
 
 ### Try it: a boss
 
@@ -3269,6 +3354,123 @@ script.Register(func() script.Script { return &MapView{} })
 
 ## Saving
 
+### What keeps what
+
+There are several places for what a game remembers. They differ in how long they keep it:
+
+| Where | Another scene | A changed script | `SaveGame` | The game is closed |
+|---|---|---|---|---|
+| A field of a script with a capital letter | gone | stays | saved | gone |
+| What `SaveState` of a script returns | gone | stays | saved | gone |
+| Any other field or variable of a script | gone | gone | not saved | gone |
+| The first two, in the **global scene** | stays | stays | saved | gone |
+| `ctx.Store` | stays | stays | not in it | stays |
+| Data | stays | stays | not in it | stays |
+
+"A changed script" is when you save a script while the game runs. Scripts cannot change data: it holds how things are at the start, such as prices.
+
+Which of the first two? A field with a capital letter is for what you want to see or set in the editor. Everything else that a script remembers goes in `SaveState`.
+
+- **A high score** goes in `ctx.Store`, because it outlives every game. See [A record](#a-record).
+- **The gold of the player** belongs to one script in the global scene, if it must last from one scene to the next. If the game has one scene, that can have the script.
+- **How loud the game is** needs nothing: `ctx.SetVolume` keeps it.
+- **A new game** has to start over by itself, because the global scene goes on when the player returns to the menu. Let the menu announce it, such as with `ctx.Announce(RunBegun{})`, and let the script that has the gold set it to what a game begins with. `examples/climb/scripts/run.go` does that.
+- **What you try an entry on in the editor**, such as the enemy next to a tower, is not part of the game. `script.Remember` keeps it for as long as the [workbench](#making-a-workbench) is open.
+
+**The editor writes the same files.** What the game stores and saves when you play it in the editor is there when you start it outside, and the other way round. So a record from testing counts as yours.
+
+### Try it: a chest that stays open
+
+A scene starts from the beginning each time, with all its chests closed. So something in the global scene has to know which ones were opened. The ID of an entity in a scene never changes, so that is what it writes down.
+
+Create `examples/waves/scripts/chest.go`:
+
+```go
+package scripts
+
+import (
+	"slices"
+
+	"github.com/fredrikkvalvik/gomeng/engine/script"
+)
+
+func init() {
+	script.Register(func() script.Script { return &Chest{Gold: 5} })
+	script.Register(func() script.Script { return &Diary{} })
+}
+
+// Happened is announced when something is done for good. FactAsked asks if it was, and
+// Known is the answer if so.
+type (
+	Happened  struct{ Fact string }
+	FactAsked struct{ Fact, By string }
+	Known     struct{ Fact string }
+)
+
+// Diary is in the global scene, and knows everything that has happened.
+type Diary struct{ Facts []string }
+
+func (d *Diary) ScriptName() string { return "Diary" }
+
+func (d *Diary) Handlers() []script.Handler {
+	return []script.Handler{script.On(d.Write), script.On(d.Tell)}
+}
+
+func (d *Diary) Update(ctx script.Context, dt float64) {}
+
+func (d *Diary) Write(ctx script.Context, happened Happened) {
+	d.Facts = append(d.Facts, happened.Fact)
+}
+
+func (d *Diary) Tell(ctx script.Context, asked FactAsked) {
+	if slices.Contains(d.Facts, asked.Fact) {
+		ctx.Send(asked.By, Known{Fact: asked.Fact})
+	}
+}
+
+// Chest gives gold to who clicks it, once.
+type Chest struct {
+	Gold int
+
+	opened bool
+}
+
+func (c *Chest) ScriptName() string { return "Chest" }
+
+func (c *Chest) Handlers() []script.Handler {
+	return []script.Handler{script.On(c.Open), script.On(c.StayOpen)}
+}
+
+func (c *Chest) Start(ctx script.Context) {
+	ctx.Announce(FactAsked{Fact: ctx.ID(), By: ctx.ID()})
+}
+
+func (c *Chest) Update(ctx script.Context, dt float64) {}
+
+func (c *Chest) Open(ctx script.Context, clicked script.Clicked) {
+	if c.opened {
+		return
+	}
+	ctx.Announce(EnemyDied{Reward: c.Gold}) // the bank adds it
+	ctx.Announce(Happened{Fact: ctx.ID()})
+	c.StayOpen(ctx, Known{})
+}
+
+func (c *Chest) StayOpen(ctx script.Context, known Known) {
+	c.opened = true
+	ctx.SetTint(script.Color{R: 0.3, G: 0.3, B: 0.3, A: 1})
+}
+```
+
+1. Open the game with `mise run editor waves`. In the scene `global`, add an entity called `Diary`, with **Script: Diary**. Save.
+2. In the scene `main`, add an entity called `Chest` in a free corner. Give it a **Sprite** with an image, an [**Area**](#reacting-to-the-mouse) and **Script: Chest**. Save.
+3. Click **Play**, and click the chest in the game's window. You have five gold more, and the chest turns dark.
+4. Wait until the wave is over and the game comes back to `main`. The chest is still dark, and gives nothing.
+
+The diary is a field with a capital letter in the global scene, so `SaveGame` has it as well.
+
+### A saved game
+
 `ctx.SaveGame("run")` saves the whole game: every entity, what the scripts remember, and everything they wait for. `ctx.LoadGame("run")` goes on from there, also after the game has been closed. The name is yours, so a game can have several.
 
 ```go
@@ -3277,7 +3479,7 @@ if button, ok := ctx.Child("Continue"); ok {
 }
 ```
 
-- What a script should remember must be in its settings, or in what `SaveState` returns.
+- It has what [the table above](#what-keeps-what) says.
 - Animations that are running jump to their end. `cards` therefore saves a second after the cards have been dealt.
 - `ctx.DeleteGame("run")` removes it.
 
@@ -3300,6 +3502,8 @@ func (m *MainMenu) Refuse(ctx script.Context, lost script.GameNotLoaded) {
 
 `lost.Name` is the name it was saved under. `lost.Newer` is true if a newer version of your game has saved it; see [`Version`](#before-you-export).
 
+### A record
+
 Some things should outlive a single game, such as a record. `Store` keeps one value under a name, and `Recall` reads it:
 
 ```go
@@ -3311,6 +3515,8 @@ if turn > most {
 ```
 
 `Recall` returns `false` and changes nothing if there is no such value.
+
+### Where it is on the computer
 
 All of this needs a place on the player's computer. Give the game a short name that you never change, as `ID` in `main.go`:
 
@@ -3433,13 +3639,15 @@ The engine does the same things in the same order, 60 times a second:
 
 1. **Input.** Clicks and key presses arrive as messages.
 2. **Update.** Every script updates, in the order of the entities in the list. Entities that scripts have made come last.
-3. **Messages** from `Send` and `Announce` arrive. Whatever is sent in answer arrives right after them, until nobody has anything more to say.
-4. **Changes.** New entities appear, those to be destroyed go away, and the scene changes if a script asked for it.
-5. **Drawing.**
+3. **New entities** that scripts have asked for appear, and their scripts run `Start`.
+4. **Messages** from `Send` and `Announce` arrive. Whatever is sent in answer arrives right after them, until nobody has anything more to say. If a message makes a new entity, that appears and starts before the next messages arrive.
+5. **Changes.** Entities to be destroyed go away, and the scene changes if a script asked for it.
+6. **Drawing.**
 
 That has some consequences:
 
 - `Update` can already use what a key press has changed.
+- You can send a message to an entity right after `Spawn`, with the ID that you got. It arrives in the same update, after the `Start` of that entity. So `Start` does not know yet what the message will say.
 - If something moves along with something else, such as a hero on a lift, put the one that leads higher up in the list.
 - The key that closes a window does nothing behind it, even if the player keeps it down. A key that was down since before the window opened, such as the one to walk with, counts again as soon as it closes.
 - The scripts of a new scene run `Start` before the scene is drawn for the first time.
@@ -3671,9 +3879,9 @@ Put quotes around a part that has spaces of its own. For anything longer, write 
 
 **Data**
 
-If the game has [data](#data), its types are listed under the entities. The number next to each says how many entries it has.
+If the game has [data](#data), the project lists its tables under **Data**. The number next to each says how many entries it has.
 
-- Click a type in the project to see its table. The arrow above the table goes back to where you were.
+- Click a table in the project to open it. The arrow above the table goes back to where you were.
 - The inspector on the right has the values of what you clicked last: an entry, or an entity in the scene. You can change them there or in the table.
 - To change a cell, double-click it, or select it with the arrow keys and press Enter. Numbers and text can be typed, a cell with a choice opens a menu, and a cell with yes or no changes to the other.
 - Write a list of words with commas between them. A cell of any other list, or of a group of values, says what is in it, such as "3 levels". Change those in the panel on the right.
@@ -3693,6 +3901,28 @@ If the game has [data](#data), its types are listed under the entities. The numb
 - An entry that something refers to cannot be deleted.
 - Changes count in the running game at once, the next time a script asks for them.
 - If a value in a file does not fit its field, the cell is marked in red. If a file cannot be read at all, its table can only be looked at until the file is repaired.
+
+**Which field can be edited where**
+
+The type of a field decides that. It is the same for all games:
+
+| Type of the field | In the inspector, for a script | In the inspector, for an entry | In a cell of the table |
+|---|---|---|---|
+| Number, text, `bool`, a [choice](#a-choice-between-a-few-words), `script.Ref` | yes | yes | yes |
+| A [file](#show-a-setting-in-the-scene), such as `script.ImageFile` | yes, with a button to choose one | the same | as text |
+| A list of words | yes, with commas | the same | the same |
+| `script.Vec2`, `script.Vec3` | yes | yes | no |
+| Another struct, such as `script.Color` | yes, field by field | the same | no |
+| `script.Sprite`, `script.Curve` | yes, as a picture | the same | no |
+| A list of structs or numbers | yes, as a small table | the same | no |
+| A list of `script.Ref` | the keys, with commas | as a small table, with the fields of the entries | no |
+| [Blocks](#things-that-each-have-their-own-fields) | no, only entries can have them | yes | no |
+| A map, a pointer or a function | no | no: an entry cannot have one | no |
+
+- Only fields that start with a capital letter show up.
+- A struct, a list or a block can have any of these inside, at any depth.
+- A [tool](#making-your-own-tools) can change every field, also one that has no row.
+- What entries look like in the file is shown in [A type and its file](#a-type-and-its-file). You can always change that by hand.
 
 **The log**
 

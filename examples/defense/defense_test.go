@@ -493,6 +493,22 @@ func TestFireball(t *testing.T) {
 	d.fine()
 }
 
+// Someone who makes a scene can put a tower or a trap in it, and say which kind it is.
+func TestIsPlacedByHand(t *testing.T) {
+	d := newDefender(t, "main", 2)
+	for _, c := range []struct {
+		template, kind string
+		frame          int // from data/towers.toml
+	}{{"tower", "frost", 2}, {"trap", "meteor", 9}} {
+		placed := d.Spawn(c.template, center(3, 2))
+		d.SetField(placed, "Kind", c.kind)
+		d.Step()
+		look, _ := script.Get[script.Sprite](placed)
+		assert.Equal(t, c.frame, look.Frame, "a %s looks like its kind", c.kind)
+	}
+	d.fine()
+}
+
 func TestPauseAndSpeed(t *testing.T) {
 	skipIfShort(t)
 	d := newDefender(t, "main", 1)
