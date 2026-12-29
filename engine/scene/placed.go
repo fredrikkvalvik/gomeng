@@ -61,6 +61,25 @@ func (p *Placed) clone() *Placed {
 	return &c
 }
 
+// setOwn adds a field to Own or takes it out. They have an order, so that the same ones are
+// always stored in the same way.
+func (p *Placed) setOwn(of OwnField, own bool) {
+	at, there := slices.BinarySearchFunc(p.Own, of, compareOwn)
+	switch {
+	case own && !there:
+		p.Own = slices.Insert(p.Own, at, of)
+	case !own && there:
+		p.Own = slices.Delete(p.Own, at, at+1)
+	}
+	if len(p.Own) == 0 {
+		p.Own = nil
+	}
+}
+
+func compareOwn(a, b OwnField) int {
+	return cmp.Or(cmp.Compare(a.Component, b.Component), cmp.Compare(a.Field, b.Field))
+}
+
 // isTop says if the entity is the one at the top of a placed template.
 func (e EntityData) isTop() bool { return e.Placed != nil && e.Placed.Top == e.ID }
 
@@ -128,6 +147,7 @@ func (s *Scene) LinkProblems() (problems []string) {
 type filler struct {
 	files fs.FS    // those of the game
 	open  []string // the paths of the files that are being read, each because of the one before
+	loop  *error   // gets the error for templates that hold each other, if it is not nil
 }
 
 // fill replaces every link in a document that was just read by the entities of its
@@ -172,7 +192,11 @@ func (f filler) template(name string) (*Template, []string, error) {
 		for _, open := range append(slices.Clone(f.open[at:]), file) {
 			names = append(names, strings.TrimSuffix(path.Base(open), ".toml"))
 		}
-		return nil, nil, errors.New("the templates hold each other: " + strings.Join(names, ", "))
+		err := errors.New("the templates hold each other: " + strings.Join(names, ", "))
+		if f.loop != nil {
+			*f.loop = err
+		}
+		return nil, nil, err
 	}
 	if f.files == nil {
 		return nil, nil, fmt.Errorf("there is no template %s", name)
@@ -184,6 +208,8 @@ func (f filler) template(name string) (*Template, []string, error) {
 	return t, warnings, err
 }
 
+func partID(top, part string) string { return top + "." + part }
+
 // placed returns the entities of the template as they are with the given ID for the one
 // at the top. The IDs of the others follow from it, so they are always the same.
 func (t *Template) placed(top string) []EntityData {
@@ -192,7 +218,7 @@ func (t *Template) placed(top string) []EntityData {
 		if part == root {
 			return top
 		}
-		return top + "." + part
+		return partID(top, part)
 	}
 	entities := make([]EntityData, len(t.entities))
 	for i, e := range t.entities {
@@ -230,7 +256,7 @@ func (t *Template) fillIn(link EntityData) []EntityData {
 			k.Why = err.Error()
 			top.Placed.Kept = append(top.Placed.Kept, k)
 		} else if e != top || !isPlace(k.Component, k.Field) || k.Script != "" {
-			e.Placed.Own = append(e.Placed.Own, OwnField{component, k.Field})
+			e.Placed.setOwn(OwnField{component, k.Field}, true)
 		}
 	}
 	return entities
@@ -289,9 +315,7 @@ func link(parts []EntityData) (link EntityData) {
 				}
 			}
 		}
-		slices.SortFunc(own, func(a, b OwnField) int {
-			return cmp.Or(cmp.Compare(a.Component, b.Component), cmp.Compare(a.Field, b.Field))
-		})
+		slices.SortFunc(own, compareOwn)
 		for _, o := range own {
 			k := k
 			k.Field = o.Field

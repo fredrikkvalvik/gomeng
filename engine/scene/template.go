@@ -30,7 +30,7 @@ func (f filler) load(path string) (t *Template, warnings []string, err error) {
 	if err != nil {
 		return nil, nil, fmt.Errorf("load scene: %w", err)
 	}
-	s, warnings, err := filler{f.files, append(slices.Clone(f.open), path)}.decode(data)
+	s, warnings, err := filler{f.files, append(slices.Clone(f.open), path), f.loop}.decode(data)
 	if err != nil {
 		return nil, nil, fmt.Errorf("load scene %s: %w", path, err)
 	}
@@ -73,9 +73,15 @@ func (t *Template) Is3D() bool {
 // Copy3D is Copy for a template that is 3D.
 func (t *Template) Copy3D(parent string, place api.Vec3, newID func() string) (entities []EntityData, id string) {
 	entities, id = t.Copy(parent, api.Vec2{}, newID)
-	root := &entities[t.root]
-	root.Components = slices.Clone(root.Components)
-	for i, c := range root.Components {
+	entities[t.root].SetPosition3D(place)
+	return entities, id
+}
+
+// SetPosition3D gives the entity a place in the 3D world, if it is 3D. It leaves the
+// components that it may share with others alone.
+func (e *EntityData) SetPosition3D(place api.Vec3) {
+	e.Components = slices.Clone(e.Components)
+	for i, c := range e.Components {
 		if c.Type != "Transform3D" {
 			continue
 		}
@@ -83,10 +89,8 @@ func (t *Template) Copy3D(parent string, place api.Vec3, newID func() string) (e
 		for _, part := range []float64{place.X, place.Y, place.Z} {
 			at.List = append(at.List, api.Value{Kind: api.KindFloat, Float: part})
 		}
-		fields := slices.DeleteFunc(slices.Clone(c.Fields), func(f api.Field) bool { return f.Name == "Position" })
-		root.Components[i].Fields = append(fields, api.Field{Name: "Position", Value: at})
+		e.Components[i].Fields = setField(c.Fields, "Position", at)
 	}
-	return entities, id
 }
 
 // copyWithIDs returns the entities with new IDs, also where one is the parent
@@ -94,13 +98,24 @@ func (t *Template) Copy3D(parent string, place api.Vec3, newID func() string) (e
 func copyWithIDs(entities []EntityData, newID func() string) []EntityData {
 	ids := map[string]string{} // from the originals to the copies
 	for _, data := range entities {
-		ids[data.ID] = newID()
+		if data.Placed == nil || data.isTop() {
+			ids[data.ID] = newID()
+		}
+	}
+	for _, data := range entities {
+		if data.Placed != nil && !data.isTop() {
+			ids[data.ID] = partID(ids[data.Placed.Top], data.Placed.Part)
+		}
 	}
 	copies := make([]EntityData, len(entities))
 	for i, data := range entities {
 		data.ID = ids[data.ID]
 		if id, ok := ids[data.Parent]; ok {
 			data.Parent = id
+		}
+		if data.Placed != nil {
+			data.Placed = data.Placed.clone()
+			data.Placed.Top = ids[data.Placed.Top]
 		}
 		copies[i] = data
 	}

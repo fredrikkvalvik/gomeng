@@ -43,6 +43,9 @@ type SetField struct {
 	// running game, and that is not part of the edit. Value still has all of them, for
 	// a field that has no value yet.
 	Item int
+	// Follow says that Value comes from the template of an entity that is placed with one,
+	// and that the field follows it from now on. Otherwise the value is the entity's own.
+	Follow bool
 }
 
 // Over returns what the field gets where it now is old.
@@ -61,11 +64,16 @@ func (edit SetField) apply(s *Scene) (undo Edit, err error) {
 	if err != nil {
 		return nil, err
 	}
+	if e.placed != nil && !edit.Follow && edit.Value.Kind == 0 {
+		return nil, fmt.Errorf("entity %s: %s must have a value of its own, or follow its template", e, edit.Field)
+	}
+	own := e.IsOwn(edit.Component, edit.Field)
 	old, err := e.set(edit)
 	if err != nil {
 		return nil, fmt.Errorf("entity %s: %w", e, err)
 	}
-	edit.Value = old
+	e.setOwn(edit.Component, edit.Field, !edit.Follow)
+	edit.Value, edit.Follow = old, !own
 	return edit, nil
 }
 

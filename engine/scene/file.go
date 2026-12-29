@@ -35,7 +35,7 @@ func (s *Scene) Save(path string) error {
 // Decode reads a scene from the contents of a scene file. The templates that are placed in
 // it come from the files of the game, where path is that of the scene.
 func Decode(files fs.FS, path string, data []byte) (s *Scene, warnings []string, err error) {
-	return filler{files, []string{path}}.decode(data)
+	return filler{files: files, open: []string{path}}.decode(data)
 }
 
 func (f filler) decode(data []byte) (s *Scene, warnings []string, err error) {

@@ -9,7 +9,10 @@ import (
 )
 
 // Rename changes the name of an entity.
-type Rename struct{ Entity, Name string }
+type Rename struct {
+	Entity, Name string
+	Follow       bool // the name is that of its template, as in SetField
+}
 
 // AddEntities puts entities in the scene. Scene.NewEntity and Scene.Duplicate
 // make one.
@@ -34,6 +37,8 @@ type MoveEntity struct {
 	Transform *Transform
 	// Transform3D is the same for its component of that type, if it has one.
 	Transform3D *Transform3D
+	// Link is what the entity's Placed becomes, or nil for no change.
+	Link *Placed
 }
 
 // AddComponent gives an entity a component.
@@ -54,8 +59,9 @@ func (r Rename) apply(s *Scene) (undo Edit, err error) {
 	if err != nil {
 		return nil, err
 	}
-	undo = Rename{Entity: r.Entity, Name: e.Name}
+	undo = Rename{Entity: r.Entity, Name: e.Name, Follow: !e.IsOwn(TransformIndex, NameField)}
 	e.Name = r.Name
+	e.setOwn(TransformIndex, NameField, !r.Follow)
 	return undo, nil
 }
 
@@ -89,6 +95,9 @@ func (a AddEntities) apply(s *Scene) (undo Edit, err error) {
 			return nil, err
 		}
 	}
+	if err := checkLinks(entities, added); err != nil {
+		return nil, err
+	}
 	// One of them, not always the first, must be what the others move with, so
 	// that removing it undoes this.
 	for _, e := range added {
@@ -103,6 +112,9 @@ func (a AddEntities) apply(s *Scene) (undo Edit, err error) {
 func (r RemoveEntity) apply(s *Scene) (undo Edit, err error) {
 	e, err := s.find(r.Entity)
 	if err != nil {
+		return nil, err
+	}
+	if err := s.inTemplate(e); err != nil {
 		return nil, err
 	}
 	family, at := s.family(e)
@@ -123,6 +135,9 @@ func (m MoveEntity) apply(s *Scene) (undo Edit, err error) {
 	if err != nil {
 		return nil, err
 	}
+	if err := s.inTemplate(e); err != nil {
+		return nil, err
+	}
 	var parent *Entity
 	if m.Parent != "" {
 		if parent, err = s.find(m.Parent); err != nil {
@@ -134,7 +149,7 @@ func (m MoveEntity) apply(s *Scene) (undo Edit, err error) {
 	if err != nil {
 		return nil, err
 	}
-	before := MoveEntity{Entity: m.Entity, At: at, Transform: new(Transform)}
+	before := MoveEntity{Entity: m.Entity, At: at, Transform: new(Transform), Link: e.placed.clone()}
 	*before.Transform = e.Transform
 	if e.parent != nil {
 		before.Parent = e.parent.id
@@ -149,7 +164,11 @@ func (m MoveEntity) apply(s *Scene) (undo Edit, err error) {
 	if err := e.SetParent(parent); err != nil {
 		return nil, err
 	}
-	if err := s.checkSpaces(e); err != nil {
+	err = s.checkSpaces(e)
+	if err == nil {
+		err = checkLinks(entities, []*Entity{e})
+	}
+	if err != nil {
 		e.parent = old
 		return nil, err
 	}
@@ -169,6 +188,17 @@ func (m MoveEntity) apply(s *Scene) (undo Edit, err error) {
 	case another:
 		*in3D = placed3D(*in3D, world3D, parent)
 	}
+	switch {
+	case m.Link != nil:
+		e.placed = m.Link.clone()
+	case e.placed != nil: // it looks as before, so its size can have become its own
+		if e.Transform.Scale != before.Transform.Scale {
+			e.setOwn(TransformIndex, "Scale", true)
+		}
+		if in3D != nil && in3D.Scale != before.Transform3D.Scale {
+			e.setOwn(slices.IndexFunc(e.Components, func(c *Component) bool { return c.Data == in3D }), "Scale", true)
+		}
+	}
 	s.entities = entities
 	return before, nil
 }
@@ -176,6 +206,9 @@ func (m MoveEntity) apply(s *Scene) (undo Edit, err error) {
 func (a AddComponent) apply(s *Scene) (undo Edit, err error) {
 	e, err := s.find(a.Entity)
 	if err != nil {
+		return nil, err
+	}
+	if err := s.withoutLink(e); err != nil {
 		return nil, err
 	}
 	if a.Index < 0 || a.Index > len(e.Components) {
@@ -194,6 +227,9 @@ func (a AddComponent) apply(s *Scene) (undo Edit, err error) {
 func (r RemoveComponent) apply(s *Scene) (undo Edit, err error) {
 	e, err := s.find(r.Entity)
 	if err != nil {
+		return nil, err
+	}
+	if err := s.withoutLink(e); err != nil {
 		return nil, err
 	}
 	if r.Index < 0 || r.Index >= len(e.Components) {
@@ -227,13 +263,16 @@ func (s *Scene) Duplicate(entity string) (add AddEntities, id string, err error)
 	if err != nil {
 		return add, "", err
 	}
+	if err := s.inTemplate(e); err != nil {
+		return add, "", err
+	}
 	family, at := s.family(e)
 	for i, member := range family {
 		data, err := member.data()
 		if err != nil {
 			return add, "", err
 		}
-		if member == e {
+		if member == e && e.IsOwn(TransformIndex, NameField) { // or else it has the name of its template
 			data.Name += " copy"
 		}
 		add.Entities = append(add.Entities, data)

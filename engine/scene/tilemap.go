@@ -184,6 +184,9 @@ func (s *Scene) tilemap(id string, component int) (*Entity, *Tilemap, error) {
 	if err != nil {
 		return nil, nil, err
 	}
+	if err := s.withoutLink(e); err != nil {
+		return nil, nil, err
+	}
 	if component >= 0 && component < len(e.Components) {
 		if m, ok := e.Components[component].Data.(*Tilemap); ok {
 			return e, m, nil

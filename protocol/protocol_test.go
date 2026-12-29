@@ -78,6 +78,7 @@ func TestEveryMessageArrives(t *testing.T) {
 		Save{},
 		Change{ID: 3, Edit: scene.SetField{Entity: "a", Component: scene.TransformIndex, Field: "Rotation", Value: number}},
 		Change{Edit: scene.Rename{Entity: "a", Name: "b"}},
+		Change{Edit: scene.SetLinks{Links: []scene.Link{{Entity: "a"}, {Entity: "b", Placed: &scene.Placed{Template: "rock", Top: "b", Part: "r", Own: []scene.OwnField{{Component: scene.TransformIndex, Field: "Scale"}}}}}}},
 		Change{Edit: scene.AddEntities{Entities: []scene.EntityData{{ID: "a", Name: "A", Transform: transform}}, At: []int{0}}},
 		Change{Edit: scene.RemoveEntity{Entity: "a"}},
 		Change{Edit: scene.MoveEntity{Entity: "a", Parent: "b", At: []int{0, 2}, Transform: &transform}},

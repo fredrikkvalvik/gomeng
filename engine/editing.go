@@ -106,6 +106,9 @@ func (w *world) adapt(edit scene.Edit) (scene.Edit, bool) {
 		return edit, there(edit.Entity)
 	case scene.RemoveComponent:
 		return edit, there(edit.Entity)
+	case scene.SetLinks:
+		left := slices.DeleteFunc(slices.Clone(edit.Links), func(l scene.Link) bool { return !there(l.Entity) })
+		return scene.SetLinks{Links: left}, len(left) > 0
 	case scene.PaintTiles:
 		return edit, there(edit.Entity)
 	case scene.ResizeTiles:
