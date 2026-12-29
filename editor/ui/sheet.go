@@ -110,7 +110,6 @@ func (s *sheetEditor) element() fluidui.Element {
 	head := fluidui.FlexRow(
 		fluidui.Text("Animations").Weight(600).NoShrink(),
 		gridButtons(animationsID, canAdd, hasOne, s.add, s.duplicate, s.remove, s.move),
-		fluidui.Text("Drag over frames to choose them").Muted().Truncate().Grow(1),
 	).Gap(space).Padding(space, 2*space).Align(fluidui.AlignCenter).NoShrink()
 	animations := fluidui.FlexColumn(line(), head, line()).ID("animations-pane").AccessibleName("Animations").Grow(2).Basis(fluidui.Px(0)).Width(fluidui.Percent(100))
 	animations = s.in(animations, fluidui.Computed(m.sheet, func(open openSheet) session.Table { return open.animations }))
