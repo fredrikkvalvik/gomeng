@@ -55,6 +55,12 @@ func (f *Field) Click() {
 	f.in.Click(f.target)
 }
 
+// DoubleClick opens a cell to type in it, or changes it if it is a switch.
+func (f *Field) DoubleClick() {
+	f.in.e.t.Helper()
+	f.in.DoubleClick(f.target)
+}
+
 // Button clicks a button that belongs to it, by the first part of its name: "Go to" for the
 // button Go to Next of the field Next.
 func (f *Field) Button(name string) {

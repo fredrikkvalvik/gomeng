@@ -252,6 +252,12 @@ func (e *Editor) Focus() string {
 	return ""
 }
 
+// IsTyping says if what has the focus takes text.
+func (e *Editor) IsTyping() bool {
+	_, is := e.focusedField()
+	return is
+}
+
 func (e *Editor) focusedField() (node, bool) {
 	nodes := e.inView()
 	at := slices.IndexFunc(nodes, func(n node) bool { return n.Focused && n.Text != nil && !n.Text.ReadOnly })

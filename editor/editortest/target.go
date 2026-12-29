@@ -141,8 +141,16 @@ func (e *Editor) inView() []node {
 		return !isShown(n)
 	})
 	for i, n := range nodes {
-		if w, ok := e.ui.Lookup(n.WidgetID); ok && n.Modal && n.Description == "" {
-			nodes[i].Description = w.Content // FluidUI shows it, but leaves it out of the tree
+		w, ok := e.ui.Lookup(n.WidgetID)
+		if !ok {
+			continue
+		}
+		// FluidUI shows these, but leaves them out of the tree.
+		if n.Modal && n.Description == "" {
+			nodes[i].Description = w.Content
+		}
+		if at := slices.IndexFunc(w.Options, func(o fluidui.SelectOption) bool { return o.Value == w.Choice }); w.Kind == fluidui.SelectKind && at >= 0 {
+			nodes[i].ValueText = w.Options[at].Label
 		}
 	}
 	return append(nodes, e.contextMenu()...)

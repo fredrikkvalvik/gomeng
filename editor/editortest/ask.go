@@ -67,6 +67,13 @@ func (g *Game) Runs() int {
 	return g.runs
 }
 
+// IsWatched says if the editor shows the scene.
+func (g *Game) IsWatched() (is bool) {
+	g.t.Helper()
+	g.now(func(r *run) { is = r.show.Space.X > 0 })
+	return is
+}
+
 // Look returns the part of the screen that the editor shows.
 func (g *Game) Look() (look scene.Look) {
 	g.t.Helper()

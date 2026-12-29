@@ -77,6 +77,27 @@ range = 0.5
 `,
 }
 
+// deck is yard with cards, which have a field of each kind. The card wall says nothing.
+var deck = yard.With("data/cards.toml", `format = 1
+
+[[entry]]
+key = "shot"
+title = "Shot"
+copies = 2
+reach = 2.5
+rare = true
+does = "shoots"
+next = "wall"
+tags = ["fast", "wood"]
+size = [1.0, 2.0]
+levels = [{ damage = 1 }, { damage = 2 }]
+parts = ["archer", "cannon"]
+effects = [{ kind = "burn" }, { kind = "push", far = 4 }]
+
+[[entry]]
+key = "wall"
+`)
+
 // painted is a scene with only a map of 4 by 3 cells of 32 pixels, from the corner.
 var painted = editortest.Project{
 	"assets/tiles.png": editortest.Image(64, 32),
@@ -157,6 +178,27 @@ type Tower struct {
 	Hit   Effect
 }
 
+// Card is an entry of the table cards.
+type Card struct {
+	Title   string
+	Copies  int
+	Reach   float64
+	Rare    bool
+	Does    Deed
+	Next    script.Ref[Card]
+	Tags    []string
+	Size    script.Vec2
+	Levels  []Level
+	Parts   []script.Ref[Tower]
+	Effects []Effect
+}
+
+type Level struct{ Damage int }
+
+type Deed string
+
+func (Deed) Choices() []string { return []string{"shoots", "blocks"} }
+
 // Effect is a block with two kinds.
 type Effect interface{ Apply() }
 
@@ -170,6 +212,7 @@ func (Push) Apply() {}
 func init() {
 	script.Register(func() script.Script { return &Walker{Speed: 1, Says: "hello", Sight: 60} })
 	script.RegisterData("towers", func() Tower { return Tower{Range: 3} })
+	script.RegisterData("cards", func() Card { return Card{Copies: 1, Reach: 3, Does: "blocks", Size: script.Vec2{X: 1, Y: 1}} })
 	script.RegisterBlock("burn", func() Burn { return Burn{Seconds: 2} })
 	script.RegisterBlock("push", func() Push { return Push{Far: 1} })
 }

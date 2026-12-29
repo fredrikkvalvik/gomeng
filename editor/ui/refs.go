@@ -96,7 +96,7 @@ func (l *refList) element() fluidui.Element {
 	rows := min(max(len(l.table.Get().Entries), 1), mostRows)
 	pane := fluidui.FlexColumn().ID(l.id + "-pane").Height(fluidui.Px(float64(header + rows*rowHeight + around))).
 		Width(fluidui.Percent(100)).NoShrink()
-	return fluidui.FlexColumn(head, line(), l.in(pane, l.table), line()).Width(fluidui.Percent(100)).NoShrink()
+	return fluidui.FlexColumn(head, line(), l.in(pane, l.table), line()).Width(fluidui.Percent(100)).NoShrink().AccessibleName(l.field)
 }
 
 // keys returns the keys that the list has.

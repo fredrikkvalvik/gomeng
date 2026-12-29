@@ -86,7 +86,7 @@ func (e *Editor) part(name string, is func(node) bool) *Scope {
 func isIn(nodes []node, n node, parent fluidui.AccessibilityID) bool {
 	for n.Parent != parent {
 		at := slices.IndexFunc(nodes, func(other node) bool { return other.ID == n.Parent })
-		if at < 0 {
+		if at < 0 || n.Parent == 0 {
 			return false
 		}
 		n = nodes[at]

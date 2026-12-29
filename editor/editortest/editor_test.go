@@ -12,7 +12,8 @@ import (
 
 // pair is a project with two entities of the same name and one of another.
 var pair = Project{
-	"assets/box.png": Image(20, 20),
+	"assets/box.png":   Image(20, 20),
+	"data/sheets.toml": "format = 1\n\n[[entry]]\nkey = \"box\"\nimage = \"assets/box.png\"\n",
 	"scenes/main.toml": `format = 1
 
 [[entity]]
@@ -93,6 +94,16 @@ func TestAWrongTestFails(t *testing.T) {
 		}, `Box > Speed: "Speed": nothing in view has that name`},
 		"an entry that is not there": {func(e *Editor) { e.Table("sheets", func(s *Table) { s.Entry("hero", func(*Entry) {}) }) }, `sheets: there is no entry "hero"`},
 		"a sheet that is not there":  {func(e *Editor) { e.Sheet("hero", func(*Sheet) {}) }, `sheets: there is no entry "hero"`},
+		"a row that is not there":    {func(e *Editor) { e.Sheet("box", func(box *Sheet) { box.Row(1, func(*Row) {}) }) }, "sheet box: there is no row 1: there are 0"},
+		"a column that is not there": {func(e *Editor) { e.Table("sheets", func(s *Table) { s.Column("Speed") }) }, `sheets: there is no column "Speed"`},
+		"a list that is not there": {func(e *Editor) {
+			e.Table("sheets", func(s *Table) {
+				s.Entry("box", func(box *Entry) { box.List("Parts", func(*List) {}) })
+			})
+		}, `0 parts of the window in view are named "Parts"`},
+		"a menu without the item": {func(e *Editor) {
+			e.Table("sheets", func(s *Table) { s.Entry("box", func(box *Entry) { box.Choose("Fly") }) })
+		}, "nothing in the open menu has that name"},
 		"a place in no 3D world":     {func(e *Editor) { e.Click(InWorld(0, 0, 0)) }, "the editor does not show that"},
 		"a 3D place of something 2D": {func(e *Editor) { e.Entity("Box", func(box *Entity) { box.Place3D() }) }, "Box has no place in the 3D world"},
 		"a pinch on a button":        {func(e *Editor) { e.Pinch("Play", 2) }, "nothing there gets larger"},
