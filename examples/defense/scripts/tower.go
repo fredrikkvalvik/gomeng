@@ -52,9 +52,10 @@ func (t *Tower) Shoot(ctx script.Context, aimed Aimed) {
 	if !ok {
 		return
 	}
-	t.state.Wait = towerOf(t.Kind).Pause
+	kind := towerOf(t.Kind)
+	t.state.Wait = kind.Pause
 	ctx.Play("assets/shot.wav")
-	shot := ctx.SpawnUnder(ground.ID(), "shot", ctx.Position())
+	shot := ctx.SpawnUnder(ground.ID(), kind.Projectile, ctx.Position())
 	ctx.Send(shot, Fly{Kind: t.Kind, Enemy: aimed.Enemy})
 }
 

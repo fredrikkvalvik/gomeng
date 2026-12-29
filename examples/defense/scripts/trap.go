@@ -36,6 +36,6 @@ func (t *Trap) Burst(ctx script.Context, aimed Aimed) {
 	t.burst = true
 	kind := towerOf(t.Kind)
 	ctx.Play("assets/boom.wav")
-	ctx.Announce(Blast{At: ctx.Position(), Radius: kind.Splash, Hit: Hit{Damage: kind.Damage, Slow: kind.Slow}})
+	ctx.Announce(Blast{At: ctx.Position(), Radius: kind.Splash, Effect: kind.Effect, Hit: Hit{Damage: kind.Damage, Slow: kind.Slow}})
 	ctx.Destroy(ctx.ID())
 }

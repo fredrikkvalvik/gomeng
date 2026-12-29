@@ -107,7 +107,7 @@ func (h *Horde) Aim(ctx script.Context, asked AimAsked) {
 
 // Burst hurts everybody in an area.
 func (h *Horde) Burst(ctx script.Context, blast Blast) {
-	burst := ctx.SpawnUnder(ctx.ID(), "burst", blast.At)
+	burst := ctx.SpawnUnder(ctx.ID(), blast.Effect, blast.At)
 	ctx.Send(burst, Grow{Radius: blast.Radius, Cold: blast.Hit.Slow > 0})
 	for _, w := range h.state.Walkers {
 		if !w.Gone && near(w.At, blast.At, blast.Radius) {

@@ -38,7 +38,10 @@ func (s *Shot) SetOut(ctx script.Context, fly Fly) {
 
 // fly puts it where it is by now, pointing ahead. The enemy walks, so the end moves too.
 func (s *Shot) fly(ctx script.Context) {
-	flight, part := towerOf(s.state.Kind).Flight, s.state.Flown/s.state.Takes
+	flight, part := towerOf(s.state.Kind).Flight, 1.0
+	if s.state.Takes > 0 {
+		part = s.state.Flown / s.state.Takes
+	}
 	ctx.SetPosition(flight.At(part, s.state.From, s.state.To))
 	ctx.SetRotation(flight.Heading(part, s.state.From, s.state.To).Angle())
 }
@@ -55,7 +58,7 @@ func (s *Shot) Update(ctx script.Context, dt float64) {
 	kind := towerOf(s.state.Kind)
 	hit := Hit{Damage: kind.Damage, Slow: kind.Slow}
 	if kind.Splash > 0 {
-		ctx.Announce(Blast{At: s.state.To, Radius: kind.Splash, Hit: hit})
+		ctx.Announce(Blast{At: s.state.To, Radius: kind.Splash, Effect: kind.Effect, Hit: hit})
 	} else if there {
 		ctx.Send(s.state.Enemy, hit)
 	}

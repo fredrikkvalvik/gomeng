@@ -3,7 +3,9 @@ package scripts
 import "github.com/fredrikkvalvik/gomeng/engine/script"
 
 func init() {
-	script.RegisterData("towers", func() TowerKind { return TowerKind{Does: shoots, Range: 2.5, Pause: 1} })
+	script.RegisterData("towers", func() TowerKind {
+		return TowerKind{Does: shoots, Range: 2.5, Pause: 1, Projectile: "shot", Effect: "burst"}
+	})
 	script.RegisterPreview(func(p script.Preview, tower script.Ref[TowerKind]) {
 		p.Send(p.Spawn("tower", script.Vec2{}), BeTower{Kind: tower})
 		if kind := towerOf(tower); kind.Does == shoots {
@@ -25,12 +27,12 @@ func shootAgain(p script.Preview, tower script.Ref[TowerKind]) {
 		if shot != "" {
 			shot, wait = "", pause
 			if kind := towerOf(tower); kind.Splash > 0 {
-				p.Send(p.Spawn("burst", target), Grow{Radius: kind.Splash, Cold: kind.Slow > 0})
+				p.Send(p.Spawn(kind.Effect, target), Grow{Radius: kind.Splash, Cold: kind.Slow > 0})
 			}
 		}
 		if wait -= dt; wait <= 0 {
 			target = to.Place()
-			shot = p.Spawn("shot", from.Place())
+			shot = p.Spawn(towerOf(tower).Projectile, from.Place())
 			p.Send(shot, Fly{Kind: tower, To: target})
 		}
 	})
@@ -60,6 +62,9 @@ type TowerKind struct {
 	Damage int
 	Splash float64 // units around the hit in which everything is hurt, or 0
 	Slow   float64 // seconds that those who are hit walk at half speed
+
+	Projectile script.TemplateName // what flies, with the script Shot
+	Effect     script.TemplateName // what a splash looks like, with the script Burst
 }
 
 // reach is how far it does something, in units.
