@@ -153,6 +153,8 @@ type Game interface {
 	SetData(tables []api.DataTable) error
 	// EditData makes an edit to the data.
 	EditData(edit data.Edit) error
+	// RunTool lets a tool of the editor act, and says what it looks like then.
+	RunTool(call api.ToolCall) (api.ToolAnswer, error)
 	// ScriptProblem says what is wrong with the scripts now, or nothing.
 	ScriptProblem() string
 	// ScriptNames returns the names of all scripts the game has.

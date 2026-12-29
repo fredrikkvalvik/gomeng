@@ -192,6 +192,9 @@ func (m *Manager) Data() []api.DataTable { return m.data }
 // every game in a process, as in tests, so each game does so when it starts.
 func (m *Manager) LoadData() error { return m.give(m.host) }
 
+// RunTool lets a tool of the editor act, and says what it looks like then.
+func (m *Manager) RunTool(call api.ToolCall) (api.ToolAnswer, error) { return m.host.RunTool(call) }
+
 // Attach creates the named script for the entity behind ctx and sets its
 // fields. The script starts at the next Begin or Update. The other methods know it by
 // the ID this returns.

@@ -257,6 +257,9 @@ func (g *game) SetData(tables []api.DataTable) error { return g.scripts.SetData(
 // EditData makes an edit to the data.
 func (g *game) EditData(edit data.Edit) error { return g.scripts.EditData(edit) }
 
+// RunTool lets a tool of the editor act, and says what it looks like then.
+func (g *game) RunTool(call api.ToolCall) (api.ToolAnswer, error) { return g.scripts.RunTool(call) }
+
 // ScriptProblem says what is wrong with the scripts now, or nothing.
 func (g *game) ScriptProblem() string { return g.scripts.Problem() }
 

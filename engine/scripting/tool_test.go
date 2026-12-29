@@ -1,0 +1,125 @@
+package scripting_test
+
+import (
+	"slices"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/scripting"
+)
+
+// toolOf returns the ID of a tool.
+func toolOf(t *testing.T, all []api.ToolType, name string) string {
+	t.Helper()
+	at := slices.IndexFunc(all, func(o api.ToolType) bool { return o.Name == name })
+	require.GreaterOrEqual(t, at, 0, "there is no tool %s in %v", name, all)
+	return all[at].ID
+}
+
+func chartTool(t *testing.T, h scripting.Host, name string) string {
+	t.Helper()
+	types, err := h.Types()
+	require.NoError(t, err)
+	return toolOf(t, dataType(t, types, "charts").Tools, name)
+}
+
+func TestToolGeneratesAMap(t *testing.T) {
+	h := newHost(t)
+	call := api.ToolCall{Tool: chartTool(t, h, "Generate")}
+	look, err := h.RunTool(call)
+	require.NoError(t, err)
+	assert.Empty(t, look.Changed)
+	assert.Equal(t, []api.ToolControl{
+		{ID: "Seed", Kind: api.ToolField, Label: "Seed", Path: []string{"Seed"}},
+		{ID: "Rough.Low", Kind: api.ToolField, Label: "Low", Path: []string{"Rough", "Low"}},
+		{ID: "Kinds", Kind: api.ToolSlider, Label: "Kinds", Value: valueOf(t, 3.), Low: 1, High: 9},
+		{ID: "From zero", Kind: api.ToolSwitch, Label: "From zero", Value: valueOf(t, true)},
+		{ID: "Order", Kind: api.ToolChoice, Label: "Order", Value: valueOf(t, "rows"), Choices: []string{"rows", "columns"}},
+		{ID: "Generate", Kind: api.ToolButton, Label: "Generate"},
+		{Kind: api.ToolText, Label: "0 rows"},
+	}, look.Controls)
+
+	call.Button = "Generate"
+	done, err := h.RunTool(call)
+	require.NoError(t, err)
+	assert.Equal(t, []api.Field{{Name: "Tiles", Value: valueOf(t, [][]int{{1, 2}, {0, 1}})}}, done.Changed)
+	assert.Equal(t, "2 rows", done.Controls[6].Label, "it does not show what it did")
+
+	call.Fields = []api.Field{{Name: "Seed", Value: valueOf(t, 0)}}
+	call.Kept = []api.Field{{Name: "Kinds", Value: valueOf(t, 9.)}, {Name: "From zero", Value: valueOf(t, false)}, {Name: "Order", Value: valueOf(t, "columns")}}
+	done, err = h.RunTool(call)
+	require.NoError(t, err)
+	assert.Equal(t, []api.Field{{Name: "Tiles", Value: valueOf(t, [][]int{{1, 3}, {2, 4}})}}, done.Changed)
+	assert.Equal(t, valueOf(t, 9.), done.Controls[2].Value)
+}
+
+func TestToolWithGroups(t *testing.T) {
+	type wave struct {
+		Enemy string
+		Count int
+	}
+	h := newHost(t)
+	call := api.ToolCall{
+		Tool:   chartTool(t, h, "Waves"),
+		Fields: []api.Field{{Name: "Waves", Value: valueOf(t, []wave{{"bat", 5}, {"rat", 6}})}},
+		Button: "Wave 1/Remove",
+	}
+	done, err := h.RunTool(call)
+	require.NoError(t, err)
+	assert.Equal(t, []api.Field{{Name: "Waves", Value: valueOf(t, []wave{{"rat", 6}})}}, done.Changed)
+	var ids []string
+	for _, c := range done.Controls {
+		ids = append(ids, c.ID)
+	}
+	assert.Equal(t, []string{"Wave 1", "Wave 1/Waves.0.Count", "Wave 1/Remove", "Add"}, ids)
+	assert.Equal(t, []string{"Waves", "0", "Count"}, done.Controls[1].Path)
+}
+
+func TestToolMakesAnEntry(t *testing.T) {
+	h := newHost(t)
+	require.NoError(t, h.LoadData(nil))
+	done, err := h.RunTool(api.ToolCall{Tool: chartTool(t, h, "Copy"), Fields: []api.Field{{Name: "Seed", Value: valueOf(t, 8)}}, Button: "Copy"})
+	require.NoError(t, err)
+	require.Len(t, done.Data, 1)
+	assert.Equal(t, "charts", done.Data[0].Table)
+	assert.Equal(t, "copy", done.Data[0].Key)
+	assert.Equal(t, api.Field{Name: "Seed", Value: valueOf(t, 8)}, done.Data[0].Fields[0])
+	assert.Empty(t, done.Changed)
+}
+
+func TestToolsOfScriptsAndFields(t *testing.T) {
+	h := newHost(t)
+	types, err := h.Types()
+	require.NoError(t, err)
+	at := slices.IndexFunc(types.Scripts, func(s api.ScriptType) bool { return s.Name == "Digger" })
+	digger := types.Scripts[at]
+	done, err := h.RunTool(api.ToolCall{Tool: toolOf(t, digger.Tools, "Deepen"), Button: "Deeper"})
+	require.NoError(t, err)
+	assert.Contains(t, done.Changed, api.Field{Name: "Depth", Value: valueOf(t, 4)}, "it does not begin with what the script has")
+
+	swap := toolOf(t, digger.Fields[1].Shape.Tools, "Swap")
+	done, err = h.RunTool(api.ToolCall{Tool: swap, Fields: []api.Field{{Name: "Low", Value: valueOf(t, 2.)}}, Button: "Swap"})
+	require.NoError(t, err)
+	assert.Equal(t, []api.Field{{Name: "Low", Value: valueOf(t, 0.)}, {Name: "High", Value: valueOf(t, 2.)}}, done.Changed)
+
+	done, err = h.RunTool(api.ToolCall{Tool: toolOf(t, digger.Tools, "Deepen")})
+	require.NoError(t, err)
+	assert.Empty(t, done.Changed, "it changed something without a click")
+}
+
+func TestToolMistakes(t *testing.T) {
+	h := newHost(t)
+	for name, problem := range map[string]string{
+		"Panics":    "oops",
+		"Twice":     `two controls are named "Seed"`,
+		"Elsewhere": "does not point to a field",
+	} {
+		_, err := h.RunTool(api.ToolCall{Tool: chartTool(t, h, name)})
+		assert.ErrorContains(t, err, problem)
+	}
+	_, err := h.RunTool(api.ToolCall{Tool: "gone"})
+	assert.ErrorContains(t, err, `there is no tool "gone"`)
+}

@@ -1,6 +1,8 @@
 package scripting_test
 
 import (
+	"slices"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -190,18 +192,24 @@ size = [1]
 	}, texts(data.Check(types, all)))
 }
 
+// dataType returns a type of data by its name.
+func dataType(t *testing.T, types api.Types, name string) api.DataType {
+	t.Helper()
+	at := slices.IndexFunc(types.Data, func(d api.DataType) bool { return d.Name == name })
+	require.GreaterOrEqual(t, at, 0, "there is no data %s", name)
+	return types.Data[at]
+}
+
 func TestDataTypes(t *testing.T) {
 	types, err := newHost(t).Types()
 	require.NoError(t, err)
-	require.Len(t, types.Data, 6)
-	assert.Equal(t, api.ActionTable, types.Data[0].Name, "every game has it")
-	assert.Equal(t, "monsters", types.Data[1].Name)
-	assert.Equal(t, api.SheetTable, types.Data[2].Name, "every game has it")
-	assert.Equal(t, "weapons", types.Data[5].Name)
-	assert.Equal(t, api.Field{Name: "Health", Value: valueOf(t, 10)}, types.Data[1].Fresh[1])
+	assert.True(t, slices.IsSortedFunc(types.Data, func(a, b api.DataType) int { return strings.Compare(a.Name, b.Name) }))
+	dataType(t, types, api.ActionTable) // every game has it
+	monsters, sheets := dataType(t, types, "monsters"), dataType(t, types, api.SheetTable)
+	assert.Equal(t, api.Field{Name: "Health", Value: valueOf(t, 10)}, monsters.Fresh[1])
 
 	fields := func(at int) (all []api.FieldShape) { return types.Structs[at].Fields }
-	monster := fields(types.Data[1].Struct)
+	monster := fields(monsters.Struct)
 	var names []string
 	for _, f := range monster {
 		names = append(names, f.Name)
@@ -217,9 +225,9 @@ func TestDataTypes(t *testing.T) {
 	then := fields(drops.Item.Struct)[2].Shape
 	assert.Equal(t, drops.Item.Struct, then.Item.Struct, "it holds itself")
 
-	animations := fields(types.Data[2].Struct)[7]
+	animations := fields(sheets.Struct)[7]
 	assert.Equal(t, "Animations", animations.Name)
-	assert.Equal(t, []string{"crisp", "smooth"}, fields(types.Data[2].Struct)[4].Shape.Choices)
+	assert.Equal(t, []string{"crisp", "smooth"}, fields(sheets.Struct)[4].Shape.Choices)
 	assert.Equal(t, "Directions", fields(animations.Shape.Item.Struct)[5].Name)
 }
 

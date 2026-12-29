@@ -24,6 +24,7 @@ type Host interface {
 	SetField(id int, name string, v api.Value) error
 	Types() (api.Types, error)
 	LoadData(data []api.DataTable) error
+	RunTool(call api.ToolCall) (api.ToolAnswer, error)
 	Save(id int) (api.Snapshot, error)
 	Restore(id int, snap api.Snapshot, ctx api.Context) (warnings []string, err error)
 }

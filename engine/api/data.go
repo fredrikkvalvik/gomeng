@@ -33,6 +33,7 @@ type DataType struct {
 	Fresh  []Field // what an entry has where the file says nothing
 	// Preview says that the game can show an entry by itself.
 	Preview bool
+	Tools   []ToolType
 }
 
 // PreviewScript is the name of the script that shows an entry of data, for the editor.
@@ -52,6 +53,7 @@ type ScriptType struct {
 	Name string
 	// Fields has only those that can be described. A map, for example, cannot.
 	Fields []FieldShape
+	Tools  []ToolType
 }
 
 // StructShape has the fields of a struct type, in the order of the code.
@@ -98,9 +100,10 @@ type Shape struct {
 	Curve    bool   // a KindList that is a Curve
 	// Trajectory is for a KindStruct that is one.
 	Trajectory bool
-	Block      int      // of a KindStruct that is a block: index in Types.Blocks, from 1
-	RefersTo   string   // of a KindString that is a key: the name of the DataTable
-	Choices    []string // of a KindString that can only be one of these
+	Tools      []ToolType // of a KindStruct
+	Block      int        // of a KindStruct that is a block: index in Types.Blocks, from 1
+	RefersTo   string     // of a KindString that is a key: the name of the DataTable
+	Choices    []string   // of a KindString that can only be one of these
 }
 
 // Numbers returns how many numbers a Vec2 or a Vec3 has, and 0 for anything else. Only a

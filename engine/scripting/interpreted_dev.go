@@ -90,6 +90,13 @@ func init() {
 			"BlockKind":     reflect.TypeFor[api.BlockKind](),
 			"Shape":         reflect.TypeFor[api.Shape](),
 
+			"ToolType":        reflect.TypeFor[api.ToolType](),
+			"ToolCall":        reflect.TypeFor[api.ToolCall](),
+			"ToolAnswer":      reflect.TypeFor[api.ToolAnswer](),
+			"ToolEntry":       reflect.TypeFor[api.ToolEntry](),
+			"ToolControl":     reflect.TypeFor[api.ToolControl](),
+			"ToolControlKind": reflect.TypeFor[api.ToolControlKind](),
+
 			"Key":        reflect.TypeFor[api.Key](),
 			"KeyPressed": reflect.TypeFor[api.KeyPressed](),
 			"Action":     reflect.TypeFor[api.Action](),
@@ -199,6 +206,10 @@ func (h *Interpreted) Types() (api.Types, error) {
 }
 
 func (h *Interpreted) LoadData(data []api.DataTable) error { return h.call("LoadData", data) }
+
+func (h *Interpreted) RunTool(call api.ToolCall) (api.ToolAnswer, error) {
+	return call1[api.ToolAnswer](h, "RunTool", call)
+}
 
 func (h *Interpreted) Save(id int) (api.Snapshot, error) {
 	return call1[api.Snapshot](h, "Save", id)

@@ -135,6 +135,7 @@ func (h *Host) Types() (types api.Types, err error) {
 	}
 	sort.Slice(tables, func(i, j int) bool { return tables[i].name < tables[j].name })
 	shapes := value.NewShapes(names)
+	shapes.ToolsOf = toolsOf
 	var all []api.DataType
 	for _, t := range tables {
 		shape, err := shapes.Of(t.typ)
@@ -152,7 +153,7 @@ func (h *Host) Types() (types api.Types, err error) {
 		if err != nil {
 			return types, fmt.Errorf("type of data %s: %w", t.name, err)
 		}
-		all = append(all, api.DataType{Name: t.name, Struct: shape.Struct, Fresh: fresh, Preview: previews[t.typ] != nil})
+		all = append(all, api.DataType{Name: t.name, Struct: shape.Struct, Fresh: fresh, Preview: previews[t.typ] != nil, Tools: shape.Tools})
 	}
 	for typ := range previews {
 		if dataTables[typ] == nil {
@@ -167,7 +168,7 @@ func (h *Host) Types() (types api.Types, err error) {
 	for _, name := range scripts {
 		typ := reflect.TypeOf(registry[name]())
 		if typ.Kind() == reflect.Pointer && typ.Elem().Kind() == reflect.Struct {
-			described = append(described, api.ScriptType{Name: name, Fields: shapes.FieldsOf(typ.Elem())})
+			described = append(described, api.ScriptType{Name: name, Fields: shapes.FieldsOf(typ.Elem()), Tools: toolsOf(typ.Elem())})
 		}
 	}
 	return api.Types{Data: all, Scripts: described, Structs: shapes.Structs, Blocks: shapes.Blocks, Problems: shapes.Problems}, nil

@@ -91,8 +91,7 @@ func TestBlockTypes(t *testing.T) {
 	then := types.Structs[kinds[0].Struct].Fields[1].Shape
 	assert.Equal(t, 1, then.Item.Block, "a block can hold others")
 
-	spell := types.Data[3]
-	require.Equal(t, "spells", spell.Name)
+	spell := dataType(t, types, "spells")
 	require.Len(t, spell.Fresh, 3)
 	assert.Equal(t, "summon", spell.Fresh[2].Value.Fields[0].Value.String)
 

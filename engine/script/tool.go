@@ -1,0 +1,262 @@
+package script
+
+import (
+	"fmt"
+	"reflect"
+	"strconv"
+
+	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/value"
+)
+
+// Tool is what a tool in the editor shows and does. Its methods show a control and return
+// what the user has done with it, so a tool is written from top to bottom like its panel.
+type Tool struct {
+	call   api.ToolCall
+	target reflect.Value // the struct that the tool is for
+	group  string        // what the IDs of controls begin with
+	seen   map[string]bool
+
+	controls []api.ToolControl
+	data     []api.ToolEntry
+}
+
+// toolType is a tool for one type.
+type toolType struct {
+	api.ToolType
+	typ   reflect.Type
+	fresh func() any // returns a pointer
+	run   func(t *Tool, v any)
+}
+
+// tools has those of each type, in the order in which they are registered.
+var tools = map[reflect.Type][]toolType{}
+
+// RegisterTool adds a tool to the editor of a struct type T: a type of data, a script, or
+// the type of a field, which then has it wherever there is such a field. Call it from init.
+// Only the editor calls run: when something is selected, and again after everything that
+// the user does. v is a copy, and the editor stores what run changes in it after a click.
+func RegisterTool[T any](name string, run func(t *Tool, v *T)) {
+	typ := typeOf[T]()
+	if typ.Kind() != reflect.Struct {
+		panic(fmt.Sprintf("script: the tool %s is for %s, which is not a struct", name, typ))
+	}
+	for _, other := range tools[typ] {
+		if other.Name == name {
+			panic(fmt.Sprintf("script: two tools for %s are named %s", typ, name))
+		}
+	}
+	tools[typ] = append(tools[typ], toolType{
+		ToolType: api.ToolType{ID: typ.String() + "/" + name, Name: name},
+		typ:      typ,
+		fresh:    func() any { return new(T) },
+		run:      func(t *Tool, v any) { run(t, v.(*T)) },
+	})
+}
+
+// toolsOf describes the tools of a type.
+func toolsOf(typ reflect.Type) (all []api.ToolType) {
+	for _, t := range tools[typ] {
+		all = append(all, t.ToolType)
+	}
+	return all
+}
+
+func toolWith(id string) (toolType, bool) {
+	for _, all := range tools {
+		for _, t := range all {
+			if t.ID == id {
+				return t, true
+			}
+		}
+	}
+	return toolType{}, false
+}
+
+// start returns a pointer to what a value of the type is where nothing says otherwise.
+func (t toolType) start() (any, error) {
+	for _, create := range registry {
+		if s := create(); reflect.TypeOf(s) == reflect.PointerTo(t.typ) {
+			return s, nil
+		}
+	}
+	v := t.fresh()
+	table, ok := dataTables[t.typ]
+	if !ok {
+		return v, nil
+	}
+	fields, err := table.fresh()
+	if err != nil {
+		return nil, err
+	}
+	return v, value.Fill(v, fields)
+}
+
+// RunTool lets a tool act if the user has clicked a button of it, and says what it looks
+// like then.
+func (h *Host) RunTool(call api.ToolCall) (answer api.ToolAnswer, err error) {
+	defer catch(&err)
+	tool, ok := toolWith(call.Tool)
+	if !ok {
+		return answer, fmt.Errorf("there is no tool %q", call.Tool)
+	}
+	v, err := tool.start()
+	if err != nil {
+		return answer, err
+	}
+	if err := value.Fill(v, call.Fields); err != nil {
+		return answer, err
+	}
+	run := func() *Tool {
+		t := &Tool{call: call, target: reflect.ValueOf(v).Elem(), seen: map[string]bool{}}
+		tool.run(t, v)
+		return t
+	}
+	if call.Button != "" {
+		before, err := value.DataFields(v)
+		if err != nil {
+			return answer, err
+		}
+		acted := run()
+		after, err := value.DataFields(v)
+		if err != nil {
+			return answer, err
+		}
+		var changed []api.Field
+		for i := range after {
+			if !reflect.DeepEqual(before[i], after[i]) {
+				changed = append(changed, after[i])
+			}
+		}
+		answer.Changed, answer.Data = changed, acted.data
+		call.Button = "" // what it looks like can depend on what it did
+	}
+	answer.Controls = run().controls
+	return answer, nil
+}
+
+// add shows a control and returns its ID.
+func (t *Tool) add(name string, c api.ToolControl) string {
+	c.ID = t.group + name
+	if t.seen[c.ID] {
+		panic(fmt.Sprintf("two controls are named %q: put them in groups", c.ID))
+	}
+	t.seen[c.ID] = true
+	t.controls = append(t.controls, c)
+	return c.ID
+}
+
+// kept returns what the user has set a control to, or start.
+func (t *Tool) kept(label string, start api.Value) api.Value {
+	for _, k := range t.call.Kept {
+		if k.Name == t.group+label && k.Value.Kind == start.Kind {
+			return k.Value
+		}
+	}
+	return start
+}
+
+// Field shows the row that the inspector has for a field. field is a pointer to it in the
+// value of the tool, such as &v.Size or &v.Waves[0].Count.
+func (t *Tool) Field(field any) {
+	path, ok := pathTo(t.target, reflect.ValueOf(field))
+	if !ok {
+		panic(fmt.Sprintf("%T does not point to a field of the %s that the tool got", field, t.target.Type()))
+	}
+	name := ""
+	for i, step := range path {
+		if i > 0 {
+			name += "."
+		}
+		name += step
+	}
+	t.add(name, api.ToolControl{Kind: api.ToolField, Label: path[len(path)-1], Path: path})
+}
+
+// pathTo finds the field in a value that a pointer points to.
+func pathTo(in, field reflect.Value) ([]string, bool) {
+	inside := func(step string, v reflect.Value) ([]string, bool) {
+		if v.Addr().Type() == field.Type() && v.Addr().Pointer() == field.Pointer() {
+			return []string{step}, true
+		}
+		rest, ok := pathTo(v, field)
+		return append([]string{step}, rest...), ok
+	}
+	switch in.Kind() {
+	case reflect.Struct:
+		for i := 0; i < in.NumField(); i++ {
+			if f := in.Type().Field(i); f.IsExported() {
+				if path, ok := inside(f.Name, in.Field(i)); ok {
+					return path, true
+				}
+			}
+		}
+	case reflect.Slice:
+		for i := 0; i < in.Len(); i++ {
+			if path, ok := inside(strconv.Itoa(i), in.Index(i)); ok {
+				return path, true
+			}
+		}
+	}
+	return nil, false
+}
+
+// Slider shows a number of the tool itself, from low to high. It is start until the user
+// changes it.
+func (t *Tool) Slider(label string, start, low, high float64) float64 {
+	v := t.kept(label, api.Value{Kind: api.KindFloat, Float: start})
+	t.add(label, api.ToolControl{Kind: api.ToolSlider, Label: label, Value: v, Low: low, High: high})
+	return v.Float
+}
+
+// Switch shows something of the tool itself that is on or off.
+func (t *Tool) Switch(label string, start bool) bool {
+	v := t.kept(label, api.Value{Kind: api.KindBool, Bool: start})
+	t.add(label, api.ToolControl{Kind: api.ToolSwitch, Label: label, Value: v})
+	return v.Bool
+}
+
+// Choice shows a menu and returns what is chosen, which is the first choice at the start.
+func (t *Tool) Choice(label string, choices ...string) string {
+	if len(choices) == 0 {
+		panic(fmt.Sprintf("%q has no choices", label))
+	}
+	v := t.kept(label, api.Value{Kind: api.KindString, String: choices[0]})
+	fits := false
+	for _, c := range choices {
+		fits = fits || c == v.String
+	}
+	if !fits {
+		v.String = choices[0]
+	}
+	t.add(label, api.ToolControl{Kind: api.ToolChoice, Label: label, Value: v, Choices: choices})
+	return v.String
+}
+
+// Button shows a button, and returns true when it was clicked.
+func (t *Tool) Button(label string) bool {
+	return t.add(label, api.ToolControl{Kind: api.ToolButton, Label: label}) == t.call.Button
+}
+
+// Text shows a line of text.
+func (t *Tool) Text(text string) {
+	t.controls = append(t.controls, api.ToolControl{Kind: api.ToolText, Label: text, ID: t.group})
+}
+
+// Group shows controls together below a title, such as those for one item of a list.
+// Controls in different groups can have the same name.
+func (t *Tool) Group(title string, show func()) {
+	before := t.group
+	t.group = t.add(title, api.ToolControl{Kind: api.ToolGroup, Label: title}) + "/"
+	show()
+	t.group = before
+}
+
+// SetData stores an entry of data, which can be a new one. It counts when the tool is done.
+func SetData[T any](t *Tool, key Ref[T], entry T) {
+	fields, err := value.DataFields(&entry)
+	if err != nil {
+		panic(err)
+	}
+	t.data = append(t.data, api.ToolEntry{Table: tableOf[T]().name, DataEntry: api.DataEntry{Key: string(key), Fields: fields}})
+}

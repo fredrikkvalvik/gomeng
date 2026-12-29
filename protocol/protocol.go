@@ -24,7 +24,7 @@ import (
 )
 
 // Version changes whenever the messages do. Both sides must have the same one.
-const Version = 32
+const Version = 33
 
 // AddressEnv is the environment variable that tells a game where its editor
 // listens. A game without it runs on its own.
@@ -145,6 +145,13 @@ type (
 		Hit *Placement // nil if there is nothing
 	}
 
+	// ToolUsed answers UseTool.
+	ToolUsed struct {
+		ID      int
+		Problem string // the mistake in the tool, or nothing
+		Answer  api.ToolAnswer
+	}
+
 	// Measured answers Measure.
 	Measured struct {
 		ID     int
@@ -216,6 +223,13 @@ type (
 		Side int    // how long its sides are, in pixels
 	}
 
+	// UseTool lets a tool of the game act and describe itself. The game changes nothing: the
+	// editor makes what is in the answer into edits.
+	UseTool struct {
+		ID   int
+		Call api.ToolCall
+	}
+
 	// Measure asks how far everything goes that the game shows.
 	Measure struct{ ID int }
 
@@ -271,6 +285,8 @@ func (Picked) message()         {}
 func (Thumbnail) message()      {}
 func (DrawThumbnail) message()  {}
 func (Measured) message()       {}
+func (UseTool) message()        {}
+func (ToolUsed) message()       {}
 func (Saved) message()          {}
 func (Begin) message()          {}
 func (Load) message()           {}
@@ -303,6 +319,8 @@ func init() {
 	gob.RegisterName("gomeng.Thumbnail", Thumbnail{})
 	gob.RegisterName("gomeng.DrawThumbnail", DrawThumbnail{})
 	gob.RegisterName("gomeng.Measured", Measured{})
+	gob.RegisterName("gomeng.UseTool", UseTool{})
+	gob.RegisterName("gomeng.ToolUsed", ToolUsed{})
 	gob.RegisterName("gomeng.Saved", Saved{})
 	gob.RegisterName("gomeng.Begin", Begin{})
 	gob.RegisterName("gomeng.Load", Load{})

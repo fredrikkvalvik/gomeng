@@ -93,6 +93,14 @@ func (g *fakeGame) EditData(edit data.Edit) (err error) {
 	return err
 }
 
+// RunTool answers with the button that was clicked, or a mistake if there was none.
+func (g *fakeGame) RunTool(call api.ToolCall) (api.ToolAnswer, error) {
+	if call.Button == "" {
+		return api.ToolAnswer{}, errors.New("nothing was clicked")
+	}
+	return api.ToolAnswer{Controls: []api.ToolControl{{ID: call.Button}}}, nil
+}
+
 func (g *fakeGame) WindowPosition() image.Point { return image.Pt(3, 4) }
 
 func (g *fakeGame) ScriptFields(*scene.Component) ([]api.Field, error) {
@@ -357,6 +365,15 @@ func TestMeasure(t *testing.T) {
 	require.NoError(t, conn.Send(protocol.Measure{ID: 3}))
 	updateUntil(t, link, func() bool { return len(received) == 1 })
 	assert.Equal(t, protocol.Measured{ID: 3, Extent: game.Extent()}, <-received)
+}
+
+func TestUseTool(t *testing.T) {
+	_, link, conn, received, _ := connect(t)
+	require.NoError(t, conn.Send(protocol.UseTool{ID: 3, Call: api.ToolCall{Button: "Grow"}}))
+	require.NoError(t, conn.Send(protocol.UseTool{ID: 4}))
+	updateUntil(t, link, func() bool { return len(received) == 2 })
+	assert.Equal(t, protocol.ToolUsed{ID: 3, Answer: api.ToolAnswer{Controls: []api.ToolControl{{ID: "Grow"}}}}, <-received)
+	assert.Equal(t, protocol.ToolUsed{ID: 4, Problem: "nothing was clicked"}, <-received)
 }
 
 func TestTheEditorsOwnEye(t *testing.T) {

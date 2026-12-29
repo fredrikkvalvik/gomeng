@@ -21,6 +21,8 @@ type Shapes struct {
 	Blocks  []api.BlockShape
 	// Problems has the tags that have no effect.
 	Problems []string
+	// ToolsOf returns the tools for a struct type. It can be nil.
+	ToolsOf func(reflect.Type) []api.ToolType
 
 	known    map[reflect.Type]int    // index in Structs
 	blocks   map[reflect.Type]int    // what Shape.Block is
@@ -89,14 +91,18 @@ func (s *Shapes) ofString(t reflect.Type) (api.Shape, error) {
 }
 
 func (s *Shapes) ofStruct(t reflect.Type) (api.Shape, error) {
-	isTrajectory := t == reflect.TypeOf(api.Trajectory{})
+	shape := api.Shape{Kind: api.KindStruct, Trajectory: t == reflect.TypeOf(api.Trajectory{})}
+	if s.ToolsOf != nil {
+		shape.Tools = s.ToolsOf(t)
+	}
 	if at, ok := s.known[t]; ok {
-		return api.Shape{Kind: api.KindStruct, Struct: at, Trajectory: isTrajectory}, nil
+		shape.Struct = at
+		return shape, nil
 	}
 	at := len(s.Structs)
 	s.known[t] = at // before its fields, because they can hold it again
 	s.Structs = append(s.Structs, api.StructShape{})
-	shape := api.Shape{Kind: api.KindStruct, Struct: at, Trajectory: isTrajectory}
+	shape.Struct = at
 	var fields []api.FieldShape
 	for i := 0; i < t.NumField(); i++ {
 		f := t.Field(i)
