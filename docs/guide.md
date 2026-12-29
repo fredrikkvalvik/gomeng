@@ -2131,7 +2131,7 @@ The editor shows the frames, so you do not have to count them. Open a game, for 
 - Drag over frames in the image to choose those of the selected animation.
 - To change its name, its rate or anything else, double-click the cell.
 
-A `Sprite` in a scene has menus for its sheet and its animation.
+A `Sprite` in a scene has menus for its sheet and its animation. Above them is **Picture**, which shows what it looks like. Click it to choose from the animations and frames of all sheets. A click on one sets the sheet, the animation and the frame together. If there are many, type a part of a name into the search, such as `hero walk`.
 
 ### Try it: a hero that cheers
 
@@ -2251,6 +2251,21 @@ func (r Rarity) Choices() []string { return []string{"common", "rare"} }
 
 A field of the type `Rarity` can then be one of these. For anything else in a file, you get a warning.
 
+### A picture out of a sheet
+
+A field of the type `script.Sprite` says what something looks like. It has the same fields as the component: a sheet, and a frame or an animation of it. In `examples/defense`, each tower and each card has one:
+
+```go
+type TowerKind struct {
+	Look script.Sprite
+	// …
+}
+```
+
+A script gives it to an entity as it is, with `script.Set(ctx, tower.Look)`.
+
+In a file, write only what differs from a new entry. The towers begin with `script.Sprite{Sheet: "things"}`, so `look = { frame = 6 }` is enough for one. In the editor, the field shows the picture, and a click lets you choose another one from all [sheets](#images-that-move).
+
 ### Things that each have their own fields
 
 Some cards draw cards, others give energy, and some do both. Such effects need different numbers: how many cards, or how much energy. For this, an entry can have a list of **blocks**. A block is a small group of values with a kind, and the kind decides which fields it has:
@@ -2309,15 +2324,15 @@ Now add a tower at the end of the same file:
 ```toml
 [[entry]]
 key = "sniper"
-look = 6
+look = { frame = 6 }
 does = "shoots"
 range = 8
 pause = 3
-shot = 3
+shot = { frame = 3 }
 damage = 25
 ```
 
-`look` and `shot` choose a picture. This tower borrows those of the Ballista.
+`look` and `shot` choose a picture: a frame of a sheet. This tower borrows those of the Ballista.
 
 Then add its card at the end of `examples/defense/data/cards.toml`:
 
@@ -2326,7 +2341,7 @@ Then add its card at the end of `examples/defense/data/cards.toml`:
 key = "sniper"
 name = "Sniper"
 words = "Hits hard from very far away"
-look = 6
+look = { frame = 6 }
 cost = 2
 tower = "sniper"
 copies = 10
@@ -2488,6 +2503,20 @@ The shape is drawn around the origin of the preview. In 3D, it lies on the groun
 - The preview has only the values of the entry itself. For those of an entry that it refers to, click the arrow next to that value.
 - A circle is always round here, also if your game shows it as an oval because of a `Projection`.
 
+### A stage for the real scripts
+
+Some things need more than a target. A tower of `examples/defense` asks the map who is in range, and nobody answers in an empty scene. Its preview therefore has a stage: a template, `range`, with a script of its own that answers in place of the map. The entity is called `Map` too, because that is what a tower looks for. This is the part that lets the tower shoot:
+
+```go
+func (r *FiringRange) Aim(ctx script.Context, asked AimAsked) {
+	if r.enemy != "" && near(r.at, asked.From, asked.Range) {
+		ctx.Send(asked.Who, Aimed{Enemy: r.enemy})
+	}
+}
+```
+
+The tower, the shot and the enemy are the ones of the game, so what you see is what the player gets. The script also hurts the enemy when something bursts next to it, and sends the next one when it is beaten. All of it is in `examples/defense/scripts/range.go`.
+
 ### Try it: how far a fireball reaches
 
 A fireball hurts everything around it. How far is the value **Splash**.
@@ -2533,7 +2562,7 @@ To see and draw it, the entry needs a [preview](#seeing-an-entry-while-you-edit-
 from, to := trajectory.Ends(p, script.Vec2{}, script.Vec2{X: 2})
 ```
 
-In 3D, that is `trajectory.Ends3D`. In the inspector, click **Way** next to the field. The preview then has a line, with a dot at equal times: where they are far apart, it is fast.
+In 3D, that is `trajectory.Ends3D`. If what shoots is always in the middle of the preview, `target := trajectory.Target(p, script.Vec2{X: 2})` makes only the second one. In the inspector, click **Way** next to the field. The preview then has a line, with a dot at equal times: where they are far apart, it is fast.
 
 - Double-click on the line to add a point, and drag a point to move it. The preview shows it while you drag, and Escape cancels.
 - Click a point to select it. Its place is then in the inspector too, with a switch that makes it a **Corner**, as where something bounces. Delete removes it.
@@ -2547,19 +2576,19 @@ In 3D, that is `trajectory.Ends3D`. In the inspector, click **Way** next to the 
 
 The towers in `examples/defense` have a trajectory, `Flight`. The balls of the cannon fly in an arc, and the arrows of the archer straight.
 
-1. Open the game with `mise run editor defense`, click the arrow above the list, then **towers** under **Data**, and click the row of the cannon. It shoots at the handle on the right, again and again. Click the turtle in the preview to see it more slowly.
+1. Open the game with `mise run editor defense`, click the arrow above the list, then **towers** under **Data**, and click the row of the cannon. It shoots at a goblin, and whenever that is beaten, the next one comes. Click the turtle in the preview to see it more slowly.
 2. Click **Way** next to **Flight**, and drag the point at the top of the arc. The next balls take the new way.
 3. Click the row of the archer. Its line is straight. Click **Shape**, and choose **Arc**. The arrow points ahead all the way.
 4. Click the line next to **Pace**, and double-click in the middle of the large picture. Drag the new point down. The dots on the way are now close together at the start, and the arrow gets faster and faster.
 5. Change **Speed** to 4, and the arrow takes almost three times as long.
-6. Drag the handle where it lands. The arc gets larger with the distance.
+6. Drag the handle on the goblin. The arc gets larger with the distance. Outside of the circle, the goblin is too far away, and the archer waits.
 7. Press Cmd+Z until the line is straight again.
 
 ### An entry in a window of its own
 
 A preview above the values is small, and it goes away when you select something else. An entry can have a whole window instead, next to the main window of the editor. To open one, select the entry and click the button with a small window on it, to the right of the name of its table in the inspector.
 
-The new window has a large preview, and the values and tools of the entry beside it. If the table has no preview, there are only the values.
+The new window has a large preview, and the values and tools of the entry beside it. If the table has no preview, there are only the values. A game can also have [a window of its own making](#making-a-workbench) for a type of data. The towers of `examples/defense` do, with their values in several panels around the picture.
 
 - While the window is open, you change the entry there. The main window shows every change at once, but its fields for that entry are locked. The button there brings the window of the entry to the front.
 - The window also gets the entries that only this one refers to, and every other entry that you change in it.
@@ -2707,6 +2736,85 @@ import _ "github.com/fredrikkvalvik/gomeng/examples/ferry/scatter"
 To share a package with others, put it in a Go module of its own, for example on GitHub. They add it with `go get`. The templates and images that it uses have to be in the game, which is why **Scatter** asks for a template and does not bring one.
 
 `packages/trajectory` is made the same way. Its tool is in `tool.go`, and is a good one to read next.
+
+### Making a workbench
+
+A **workbench** is a window that you make for one type of data, with everything in it that one needs to design such an entry. It opens with the button for [a window of its own](#an-entry-in-a-window-of-its-own). In the middle is a **surface**, which shows the entry, and around it are **panels**.
+
+The towers of `examples/defense` have one. Open the game with `mise run editor defense`, click the arrow above the list, then **towers** under **Data**, and click the row of the cannon. Then click the button with the small window in the inspector:
+
+- In the middle, the cannon shoots at an enemy. Drag the enemy, or the circle to change how far the cannon reaches.
+- **Parts**, on the left, has what the cannon is made of. Click a picture to choose another one. Click **Way** to change how the ball flies.
+- **Stats**, on the right, has its numbers, and says how many shots each enemy takes. Choose there which enemy the cannon shoots at.
+
+This is all of the code that describes it, in `examples/defense/scripts/workbench.go`:
+
+```go
+script.RegisterWorkbench("Tower", func(w *script.Workbench[TowerKind]) {
+	w.Surface(firingRange)
+	w.Panel("Parts", towerParts)
+	w.Panel("Stats", towerStats)
+})
+```
+
+- `Surface` gets a function like the one of [`script.RegisterPreview`](#seeing-an-entry-while-you-edit-it). Leave it out, and the window shows the preview of the type.
+- `Panel` gets a function like that of a tool, and can do all that a tool can. All panels get the same value, so a change in one shows in the others at once.
+- `t.Field` with a field that has a tool of its own shows a button for that tool, such as **Way**.
+
+The first panel starts on the left, the second on the right and the third at the bottom. After those come three that every workbench has: **Fields**, with all values of the entry, **Files** and the **Log**. Click the name at the top of a panel to put another one there. The editor remembers where you had them, for all entries of the type.
+
+If a panel stops with an error, it says so, and the other ones go on.
+
+Two more functions are useful in a workbench, and work in any tool:
+
+- `t.Key()` is the key of the entry. With it, a panel can find what refers to the entry, or make it: the button **Make a card** of a new tower does that, with `script.SetData`.
+- `script.Remember(t, "Enemy", start)` keeps something that is not part of the entry, such as what you try it on. It returns a pointer, and `t.Field` shows a row for that. Call it with the same name in another panel, or in the surface with `script.Remember(p, "Enemy", start)`, and that has the same value. It is gone when you close the window.
+
+### Try it: a workbench for the enemies
+
+An enemy should be tough enough for the towers that it meets. This window says how often each tower has to hit it.
+
+1. Open the game with `mise run editor defense`, and leave it open. Create `examples/defense/scripts/enemybench.go`, and save:
+
+```go
+package scripts
+
+import (
+	"fmt"
+
+	"github.com/fredrikkvalvik/gomeng/engine/script"
+)
+
+func init() {
+	script.RegisterWorkbench("Enemy", func(w *script.Workbench[EnemyKind]) {
+		w.Panel("Strength", enemyStrength)
+		w.Panel("Worth", func(t *script.Tool, e *EnemyKind) {
+			t.Field(&e.Price)
+			t.Field(&e.From)
+			t.Field(&e.Hurts)
+		})
+	})
+}
+
+func enemyStrength(t *script.Tool, e *EnemyKind) {
+	t.Field(&e.Health)
+	t.Field(&e.Speed)
+	if t.Button("Tougher") {
+		e.Health += e.Health / 2
+	}
+	tower := script.Remember(t, "Tower", script.Ref[TowerKind]("archer"))
+	t.Field(tower)
+	if damage := towerOf(*tower).Damage; damage > 0 {
+		t.Text(fmt.Sprintf("%d hits", (e.Health+damage-1)/damage))
+	}
+}
+```
+
+2. Click the arrow above the list, then **enemies** under **Data**, and click the row of the ogre. Click the button on the right of the line **enemies** in the inspector. The ogre walks in the middle, because enemies have a preview.
+3. An archer needs 28 hits. Choose **cannon** next to **Tower**, and it is 11.
+4. Click **Tougher**. The ogre has a health of 82 now, and the cannon needs 17 hits. Press Cmd+Z to take that back.
+5. Click **Worth** at the top of the panel on the right, and choose **Files**. Close the window with Cmd+W, and open the one of the wolf. It has the files on the right too.
+6. Change the text `"%d hits"` in the code to `"%d hits to beat it"`, and save. After a moment, the open window has the new text.
 
 ## Saving
 

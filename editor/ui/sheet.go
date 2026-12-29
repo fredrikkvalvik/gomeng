@@ -348,18 +348,9 @@ func (s *sheetEditor) paintPlaying(r *fluidui.Renderer, box fluidui.Rect, sheet 
 	sheet.Animations = []api.Animation{a}
 	sprite := s.playing
 	sprite.Animation = a.Name
-	part, ok := sheet.Shown(&sprite, s.size)
-	if !ok {
-		return
+	if part, ok := sheet.Shown(&sprite, s.size); ok {
+		s.drawPart(r, box, part)
 	}
-	w, h := float64(part.Dx()), float64(part.Dy())
-	scale := scaleFor(w, h, box.W, box.H, r.Scale())
-	frame := fluidui.Rect{X: onPixel(box.X+(box.W-w*scale)/2, r.Scale()), Y: onPixel(box.Y+(box.H-h*scale)/2, r.Scale()), W: w * scale, H: h * scale}
-	all := fluidui.Rect{
-		X: frame.X - float64(part.Min.X)*scale, Y: frame.Y - float64(part.Min.Y)*scale,
-		W: float64(s.size.X) * scale, H: float64(s.size.Y) * scale,
-	}
-	_ = r.DrawBitmapClipped(all, frame, s.bitmap, fluidui.ImageFill, 0) // DrawBitmap has just said if it works
 }
 
 // pointer lets the user drag over the frames of the selected animation. It becomes

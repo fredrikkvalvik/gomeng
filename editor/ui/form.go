@@ -47,7 +47,11 @@ type rowSpec struct {
 
 func (f *form) add(spec rowSpec) {
 	r := row{kind: spec.kind, label: spec.name, options: spec.options, table: spec.table, file: spec.file, owner: spec.owner, inside: spec.inside, template: spec.link.template, low: spec.low, high: spec.high}
-	if f.readOnly && r.kind != curveRow { // which can still be looked at
+	switch {
+	case !f.readOnly || r.kind == curveRow: // which can still be looked at
+	case r.kind == spriteRow:
+		r.readOnly = true
+	default:
 		r.kind, r.options, r.table, r.file, r.owner = readOnlyRow, nil, "", "", session.Place{}
 	}
 	// With the kind in the key, a field that changes type gets a new row.
@@ -104,14 +108,7 @@ func (m *workbench) showEntry(t session.Table) []row {
 		head.to, head.locked = owner, t.Locked[key]
 	}
 	f.header(head)
-	on := toolTarget{at: session.ToolPlace{Place: owner}, place: place, known: t.Fields, fields: t.Entries[at].Fields, fresh: t.Fresh, set: func(field string, v api.Value) error {
-		return m.setEntryField(owner, field, v)
-	}, now: func() []api.Field {
-		if at := entryIndex(m.tableNamed(owner.Table), owner.Key); at >= 0 {
-			return m.tableNamed(owner.Table).Entries[at].Fields
-		}
-		return nil
-	}}
+	on := m.toolsOn(t, at)
 	f.addTools(m.toolsOfData(t.Name), on) // first, as there can be many fields
 	for _, known := range t.Fields {
 		value, start := valueIn(t.Entries[at].Fields, known.Name), valueIn(t.Fresh, known.Name)
@@ -130,12 +127,25 @@ func (m *workbench) showEntry(t session.Table) []row {
 			table: known.Shape.RefersTo, file: known.Shape.File, owner: owner,
 			key: place + "/" + known.Name, name: known.Name, kind: kindOfShape(known.Shape),
 			options: m.optionsFor(known.Shape, value, start),
-			value:   value, start: start, optional: true, gizmo: known.Gizmo != "", limits: limitsOf("", known),
+			value:   filledIn(value, start), start: start, optional: true, gizmo: known.Gizmo != "", limits: limitsOf("", known),
 			change: func(v api.Value) error { return m.setEntryField(owner, known.Name, v) },
 		})
 	}
 	m.showUses(f, place)
 	return f.rows
+}
+
+// toolsOn returns the target for the tools of an entry, by its index in the table.
+func (m *workbench) toolsOn(t session.Table, at int) toolTarget {
+	of := session.Place{Table: t.Name, Key: t.Entries[at].Key}
+	return toolTarget{at: session.ToolPlace{Place: of}, place: placeOfEntry(of), known: t.Fields, fields: t.Entries[at].Fields, fresh: t.Fresh, set: func(field string, v api.Value) error {
+		return m.setEntryField(of, field, v)
+	}, now: func() []api.Field {
+		if at := entryIndex(m.tableNamed(of.Table), of.Key); at >= 0 {
+			return m.tableNamed(of.Table).Entries[at].Fields
+		}
+		return nil
+	}}
 }
 
 // placeOfEntry is what the keys of an entry's rows begin with.

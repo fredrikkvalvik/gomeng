@@ -24,7 +24,7 @@ import (
 )
 
 // Version changes whenever the messages do. Both sides must have the same one.
-const Version = 36
+const Version = 39
 
 // AddressEnv is the environment variable that tells a game where its editor
 // listens. A game without it runs on its own.
@@ -216,11 +216,13 @@ type (
 		// Show is about the small scene. Without a Look in 2D or an Eye in 3D, it is seen
 		// as First.LookAll says.
 		Show
-		Of      Subject
-		Round   int                 // another number starts it over
-		Speed   float64             // of its time; 0 is a pause
-		Handles []api.PreviewHandle // those that the user has dragged
-		Try     data.Edit           // an edit to the data that counts only here, or nil
+		Of         Subject
+		Surface    bool                // it is that of a workbench of the game, if there is one
+		Round      int                 // another number starts it over
+		Speed      float64             // of its time; 0 is a pause
+		Handles    []api.PreviewHandle // those that the user has dragged
+		Remembered []api.Field         // what the editor has for script.Remember
+		Try        data.Edit           // an edit to the data that counts only here, or nil
 	}
 
 	// DrawThumbnail asks for a small picture of a model or a template, as it is in its file.

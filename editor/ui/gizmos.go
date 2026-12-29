@@ -43,6 +43,7 @@ const (
 // gizmo is a value that is shown next to what it belongs to, and can be dragged there.
 type gizmo struct {
 	id     string // different for every gizmo that can be shown at the same time
+	mark   markOf // the handle of a tool that it is for, if it is for one
 	field  string // its name, for the user
 	kind   string
 	value  api.Value

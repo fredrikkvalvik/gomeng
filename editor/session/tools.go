@@ -23,8 +23,8 @@ type ToolPlace struct {
 
 // UseTool lets a tool of the game act on a value, and calls answered later with what the
 // tool looks like, or with a problem. If the user did something, all that the tool has changed
-// is one step for undo. With try, it is not stored: the answer says what it would be. Only the
-// last UseTool of a workbench gets an answer, also when the game ends before.
+// is one step for undo. With try, it is not stored: the answer says what it would be. Every use
+// gets one answer, also when the game ends before.
 func (w *Workbench) UseTool(at ToolPlace, call api.ToolCall, try bool, answered func(answer api.ToolAnswer, problem string)) {
 	s := w.s
 	s.mu.Lock()
@@ -33,7 +33,11 @@ func (w *Workbench) UseTool(at ToolPlace, call api.ToolCall, try bool, answered 
 		return
 	}
 	s.lastTool++
-	w.tool, w.toolUsed = s.lastTool, func(m protocol.ToolUsed) {
+	id := s.lastTool
+	if w.toolUsed == nil {
+		w.toolUsed = map[int]func(protocol.ToolUsed){}
+	}
+	w.toolUsed[id] = func(m protocol.ToolUsed) {
 		if m.Problem == "" {
 			do := w.takeOverTool
 			if try {
@@ -52,16 +56,16 @@ func (w *Workbench) UseTool(at ToolPlace, call api.ToolCall, try bool, answered 
 	if at.Entity != "" && s.scene != nil {
 		call.Children = childrenOf(s.scene.Scene, at.Entity)
 	}
-	s.send(protocol.UseTool{ID: w.tool, Call: call})
+	s.send(protocol.UseTool{ID: id, Call: call})
 }
 
 // giveUpTool answers for a game that is gone. Call it with mu held.
 func (s *Session) giveUpTool() {
 	for _, w := range s.all() {
-		if used := w.toolUsed; used != nil {
-			w.toolUsed = nil
+		for _, used := range w.toolUsed {
 			go used(protocol.ToolUsed{Problem: "The game has stopped."})
 		}
+		w.toolUsed = nil
 	}
 	if touched := s.touched; touched != nil {
 		s.touched = nil
@@ -118,8 +122,9 @@ func (s *Session) answerTool(from *game, m protocol.ToolUsed) {
 	s.mu.Lock()
 	var used func(protocol.ToolUsed)
 	for _, w := range s.all() {
-		if s.game == from && w.tool == m.ID {
-			used, w.toolUsed = w.toolUsed, nil
+		if waits := w.toolUsed[m.ID]; s.game == from && waits != nil {
+			used = waits
+			delete(w.toolUsed, m.ID)
 		}
 	}
 	s.mu.Unlock()

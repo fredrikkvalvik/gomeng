@@ -12,7 +12,7 @@ type Shot struct{ state shotState }
 
 type shotState struct {
 	Kind  script.Ref[TowerKind] // of the tower
-	Enemy string                // an ID, or nothing if it flies to a place
+	Enemy string                // an ID
 	From  script.Vec2
 	To    script.Vec2
 	Takes float64 // seconds from there to there
@@ -25,10 +25,7 @@ func (s *Shot) Handlers() []script.Handler { return []script.Handler{script.On(s
 
 func (s *Shot) SetOut(ctx script.Context, fly Fly) {
 	s.state = shotState{Kind: fly.Kind, Enemy: fly.Enemy, From: ctx.Position(), To: ctx.Position()}
-	if fly.Enemy == "" {
-		s.state.To = fly.To
-	}
-	show(ctx, towerOf(fly.Kind).Shot)
+	script.Set(ctx, towerOf(fly.Kind).Shot)
 	if enemy, ok := ctx.Entity(fly.Enemy); ok {
 		s.state.To = enemy.Position()
 	}

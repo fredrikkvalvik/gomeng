@@ -90,6 +90,12 @@ func newPanels(m *workbench) *panels {
 	return p
 }
 
+// follow shows the layout of some settings, and keeps them up to date.
+func (p *panels) follow(settings session.LayoutSettings) {
+	p.keep, p.reset, p.share = settings.Keep, settings.Reset, settings.Share
+	p.set(settings.Get())
+}
+
 // add is addPanel of the workbench.
 func (p *panels) add(v panelView) {
 	if v.home == "" {

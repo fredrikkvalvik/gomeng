@@ -1,0 +1,107 @@
+package scripts
+
+import (
+	"fmt"
+	"strings"
+
+	"github.com/fredrikkvalvik/gomeng/engine/script"
+)
+
+func init() {
+	script.RegisterWorkbench("Tower", func(w *script.Workbench[TowerKind]) {
+		w.Surface(firingRange)
+		w.Panel("Parts", towerParts)
+		w.Panel("Stats", towerStats)
+	})
+}
+
+// towerParts is a panel with what a tower is made of.
+func towerParts(t *script.Tool, k *TowerKind) {
+	t.Field(&k.Does)
+	t.Field(&k.Look)
+	if k.Does == shoots {
+		t.Field(&k.Shot)
+		t.Field(&k.Projectile)
+		t.Field(&k.Flight)
+	}
+	if k.Does == bursts || k.Does == shoots && k.Splash > 0 {
+		t.Field(&k.Effect)
+	}
+
+	tower := script.Ref[TowerKind](t.Key())
+	for _, key := range script.AllData[CardKind]() {
+		if card := cardOf(key); card.Tower == tower {
+			t.Text("Card: " + card.Name)
+			return
+		}
+	}
+	if t.Button("Make a card") {
+		script.SetData(t, freeCard(t.Key()), CardKind{Name: titled(t.Key()), Look: k.Look, Cost: 1, Tower: tower, Copies: 1})
+	}
+}
+
+// freeCard returns a key like another one that no card has.
+func freeCard(like string) script.Ref[CardKind] {
+	key := script.Ref[CardKind](like)
+	for n := 2; ; n++ {
+		if _, taken := key.Get(); !taken {
+			return key
+		}
+		key = script.Ref[CardKind](fmt.Sprintf("%s-%d", like, n))
+	}
+}
+
+// titled turns a key like fire-ball into a name like Fire ball.
+func titled(key string) string {
+	if key == "" {
+		return ""
+	}
+	return strings.ToUpper(key[:1]) + strings.ReplaceAll(key[1:], "-", " ")
+}
+
+// towerStats is a panel with how strong a tower is, and what that means for the enemies.
+func towerStats(t *script.Tool, k *TowerKind) {
+	if k.Does == blocks {
+		return
+	}
+	t.Field(rehearsed(t))
+	if k.Does == shoots {
+		t.Field(&k.Range)
+		t.Field(&k.Pause)
+	}
+	t.Field(&k.Damage)
+	t.Field(&k.Splash)
+	t.Field(&k.Slow)
+	if k.Damage <= 0 {
+		return
+	}
+	unit := "bursts"
+	if k.Does == shoots {
+		unit = "shots"
+		if k.Pause > 0 {
+			t.Text(fmt.Sprintf("%.1f damage in a second", float64(k.Damage)/k.Pause))
+		}
+	}
+	for _, key := range script.AllData[EnemyKind]() {
+		enemy := enemyOf(key)
+		needed := (enemy.Health + k.Damage - 1) / k.Damage
+		if needed == 1 {
+			t.Text(fmt.Sprintf("%s: 1 %s", enemy.Name, strings.TrimSuffix(unit, "s")))
+		} else {
+			t.Text(fmt.Sprintf("%s: %d %s", enemy.Name, needed, unit))
+		}
+	}
+}
+
+// rehearsed is the enemy that towers are tried on.
+func rehearsed(in script.Remembering) *script.Ref[EnemyKind] {
+	var first script.Ref[EnemyKind]
+	if all := script.AllData[EnemyKind](); len(all) > 0 {
+		first = all[0]
+	}
+	enemy := script.Remember(in, "Enemy", first)
+	if _, ok := enemy.Get(); !ok {
+		*enemy = first
+	}
+	return enemy
+}

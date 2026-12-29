@@ -54,7 +54,7 @@ func (x *Entity) Tool(name string, test func(*Tool)) {
 
 func (e *Editor) tool(name string, test func(*Tool), place func(string, func(*run) (api.Vec3, bool)) Target) {
 	e.t.Helper()
-	in := e.part("Inspector", isPart)
+	in := e.inspector()
 	e.scrollTo(in, name)
 	in.Click(name)
 	// Its controls can have the names of fields that the inspector shows too.

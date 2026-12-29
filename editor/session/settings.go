@@ -62,47 +62,63 @@ const (
 	openSetting     = "open"
 )
 
-// Layout returns the layout for the game. first is what counts for all that nobody has
-// chosen.
-func (s Settings) Layout(first Layout) Layout {
+// LayoutSettings are those for the layout of one kind of window.
+type LayoutSettings struct {
+	s     Settings
+	name  string // of the setting
+	first Layout
+}
+
+// LayoutOf returns the settings for a workbench of the game, by its name, or for the main
+// window without one. first is what counts for all that nobody has chosen.
+func (s Settings) LayoutOf(workbench string, first Layout) LayoutSettings {
+	name := layoutSetting
+	if workbench != "" {
+		name += " of " + workbench
+	}
+	return LayoutSettings{s, name, first}
+}
+
+// Get returns the layout for the game.
+func (l LayoutSettings) Get() Layout {
 	settingsFiles.Lock()
 	defer settingsFiles.Unlock()
-	shared, local := s.read(true), s.read(false)
-	fill(&first, shared[layoutSetting])
-	fill(&first, local[layoutSetting])
+	now := l.shared()
+	fill(&now, l.s.read(false)[l.name])
+	return now
+}
+
+// Keep remembers a layout on this computer: only what differs from that of the project, so
+// that the rest goes on following it.
+func (l LayoutSettings) Keep(now Layout) {
+	settingsFiles.Lock()
+	defer settingsFiles.Unlock()
+	l.s.keep(l.name, differing(asMap(now), asMap(l.shared())))
+}
+
+// Reset forgets the layout of this computer, and returns the one of the project.
+func (l LayoutSettings) Reset() Layout {
+	settingsFiles.Lock()
+	defer settingsFiles.Unlock()
+	l.s.keep(l.name, nil)
+	return l.shared()
+}
+
+// shared returns the layout of the project. Call it with settingsFiles held.
+func (l LayoutSettings) shared() Layout {
+	first := l.first
+	fill(&first, l.s.read(true)[l.name])
 	return first
 }
 
-// KeepLayout remembers a layout on this computer: only what differs from that of the
-// project, so that the rest goes on following it.
-func (s Settings) KeepLayout(now, first Layout) {
+// Share makes a layout that of the project.
+func (l LayoutSettings) Share(now Layout) error {
 	settingsFiles.Lock()
 	defer settingsFiles.Unlock()
-	fill(&first, s.read(true)[layoutSetting])
-	s.keep(layoutSetting, differing(asMap(now), asMap(first)))
-}
-
-// ResetLayout forgets the layout of this computer, and returns the one of the project.
-func (s Settings) ResetLayout(first Layout) Layout {
-	s.KeepLayout(s.projectLayout(first), first)
-	return s.Layout(first)
-}
-
-func (s Settings) projectLayout(first Layout) Layout {
-	settingsFiles.Lock()
-	defer settingsFiles.Unlock()
-	fill(&first, s.read(true)[layoutSetting])
-	return first
-}
-
-// ShareLayout makes a layout that of the project.
-func (s Settings) ShareLayout(now Layout) error {
-	settingsFiles.Lock()
-	defer settingsFiles.Unlock()
-	if err := s.change(true, layoutSetting, asMap(now)); err != nil {
+	if err := l.s.change(true, l.name, asMap(now)); err != nil {
 		return err
 	}
-	return s.change(false, layoutSetting, nil)
+	return l.s.change(false, l.name, nil)
 }
 
 // Snapping returns what the user has chosen for the game.

@@ -120,7 +120,7 @@ func (y *Entry) List(field string, test func(list *List)) {
 	e := y.table.e
 	e.t.Helper()
 	y.Select()
-	e.scrollTo(e.part("Inspector", isPart), field)
+	e.scrollTo(e.inspector(), field)
 	in := e.part(field, isPart)
 	e.enter(field, func() {
 		e.t.Helper()

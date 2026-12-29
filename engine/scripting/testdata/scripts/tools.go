@@ -32,7 +32,23 @@ func (d *Digger) ScriptName() string { return "Digger" }
 
 func (d *Digger) Update(ctx script.Context, dt float64) {}
 
+// poster has fields of types that are not in the scripts.
+type poster struct {
+	Size int
+	Art  script.Sprite
+	At   script.Vec2
+	Fade script.Curve
+}
+
 func init() {
+	script.RegisterData("posters", func() poster { return poster{} })
+	script.RegisterTool("Hang", func(t *script.Tool, p *poster) {
+		t.Field(&p.Art)
+		t.Field(&p.Art.Frame)
+		t.Field(&p.At)
+		t.Field(&p.Fade)
+		t.Field(script.Remember(t, "Spare", script.Vec2{X: 1}))
+	})
 	script.RegisterData("charts", func() chart { return chart{Seed: 4, Size: 2} })
 	script.Register(func() script.Script { return &Digger{Depth: 3} })
 	script.RegisterTool("Generate", generate)
@@ -41,6 +57,20 @@ func init() {
 		if t.Button("Copy") {
 			script.SetData(t, "copy", *c)
 		}
+	})
+	script.RegisterTool("Remembers", func(t *script.Tool, c *chart) {
+		of := script.Remember(t, "Of", script.Ref[chart]("sales"))
+		rough := script.Remember(t, "Rough", limits{Low: 1, High: 2})
+		t.Field(of)
+		t.Field(&rough.High)
+		if t.Button("Higher") {
+			rough.High++
+			*script.Remember(t, "Of", script.Ref[chart]("")) = "copy"
+		}
+	})
+	script.RegisterTool("Confuses", func(t *script.Tool, c *chart) {
+		script.Remember(t, "Of", 1)
+		script.Remember(t, "Of", 1.5)
 	})
 	script.RegisterTool("Panics", func(t *script.Tool, c *chart) { panic("oops") })
 	script.RegisterTool("Waits", func(t *script.Tool, c *chart) { <-make(chan int) })
@@ -55,6 +85,27 @@ func init() {
 		if t.Button("Deeper") {
 			d.Depth++
 		}
+	})
+	script.RegisterWorkbench("Chart", func(w *script.Workbench[chart]) {
+		w.Panel("Size", func(t *script.Tool, c *chart) {
+			t.Field(&c.Size)
+			if t.Button("Double") {
+				c.Size *= 2
+			}
+			if t.Button("Break") {
+				c.Size = 0
+				panic("it broke")
+			}
+		})
+		w.Panel("Broken", func(t *script.Tool, c *chart) {
+			t.Text(t.Key())
+			panic("oops")
+		})
+		w.Panel("Both", func(t *script.Tool, c *chart) {
+			t.Text(fmt.Sprint("Size ", c.Size))
+			t.Button("Double")
+			c.Seed = int(t.Handle("Seed", script.Vec2{X: float64(c.Seed)}).At.X)
+		})
 	})
 	script.RegisterTool("Dig", dig)
 	script.RegisterTool("Swap", func(t *script.Tool, l *limits) {

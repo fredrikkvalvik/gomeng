@@ -100,6 +100,13 @@ func (g *Game) Preview() (show protocol.ShowPreview) {
 	return show
 }
 
+// ToolsUsed counts how often the editor has asked a tool of the game something.
+func (g *Game) ToolsUsed() (used int) {
+	g.t.Helper()
+	g.now(func(r *run) { used = r.toolsUsed })
+	return used
+}
+
 // PreviewsBegun counts how often a preview has begun because the editor asked for that.
 func (g *Game) PreviewsBegun() (begun int) {
 	g.t.Helper()

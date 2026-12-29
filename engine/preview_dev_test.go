@@ -17,6 +17,7 @@ import (
 	"github.com/fredrikkvalvik/gomeng/engine/data"
 	"github.com/fredrikkvalvik/gomeng/engine/editorlink"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
+	"github.com/fredrikkvalvik/gomeng/engine/window"
 )
 
 // viewer is an editor that looks at a preview.
@@ -181,6 +182,149 @@ func TestPreview(t *testing.T) {
 	assert.Same(t, running, p.game)
 }
 
+func TestTheSurfaceOfAWorkbench(t *testing.T) {
+	skipIfShort(t)
+	g, v := previewed(t, "testdata/world")
+	v.ask("ideas", "flat")
+	waitForPreview(t, g)
+	p := g.previews.of(0)
+	entities := func() int { return len(p.game.current.scene.Entities()) }
+	small := entities()
+	next := *v.wants
+	next.Surface = true
+	v.wants = &next
+	g.previews.update(g)
+	assert.Equal(t, 3*(small-1), entities()-1, "it has three enemies, and the preview one")
+
+	running := p.game
+	remember := func(more int64) {
+		next := *v.wants
+		next.Remembered = []api.Field{{Name: "more", Value: api.Value{Kind: api.KindInt, Int: more}}}
+		v.wants = &next
+		g.previews.update(g)
+	}
+	remember(2)
+	assert.Equal(t, 5*(small-1), entities()-1)
+	assert.Same(t, running, p.game, "it goes on with what the editor remembers now")
+	v.wants.Version++
+	g.previews.update(g)
+	assert.NotSame(t, running, p.game)
+	assert.Equal(t, 5*(small-1), entities()-1, "and starts with it")
+	assert.Empty(t, v.problems)
+}
+
+// The preview of a tower has the scripts of the whole game that a tower meets.
+func TestTheFiringRangeOfDefense(t *testing.T) {
+	skipIfShort(t)
+	g, v := previewed(t, "../examples/defense")
+	p := g.previews.of(0)
+	enemies := map[string]bool{}
+	watch := func(seconds float64) (shots, bursts int) {
+		seen := map[string]bool{}
+		for range int(seconds * window.UpdatesPerSecond) {
+			g.previews.update(g)
+			for _, e := range p.game.current.scene.Entities() {
+				switch {
+				case seen[e.ID()]:
+					continue
+				case e.Name == "Shot":
+					shots++
+				case e.Name == "Burst":
+					bursts++
+				case e.Name == "Enemy":
+					enemies[e.ID()] = true
+				}
+				seen[e.ID()] = true
+			}
+		}
+		return shots, bursts
+	}
+
+	v.ask("towers", "cannon")
+	waitForPreview(t, g)
+	shots, bursts := watch(8)
+	assert.InDelta(t, 4, shots, 1, "one in 1.8 seconds")
+	assert.InDelta(t, 4, bursts, 1)
+	assert.Greater(t, len(enemies), 1, "a goblin takes two shots, and then the next one comes")
+	assert.Equal(t, []api.PreviewHandle{{Name: "To", Place: api.Vec3{X: 2.25, Y: 0.25}}}, p.script.Handles, "the tower stays")
+
+	next := *v.wants
+	next.Handles = []api.PreviewHandle{{Name: "To", Place: api.Vec3{X: 5}}}
+	v.wants = &next
+	watch(1)
+	shots, _ = watch(4)
+	assert.Zero(t, shots, "that is too far away")
+	assert.Equal(t, api.Vec2{X: 5}, named(p.game, "Enemy").Transform.Position)
+
+	next.Remembered = []api.Field{{Name: "Enemy", Value: api.Value{Kind: api.KindString, String: "ogre"}}}
+	g.previews.update(g)
+	watch(1)
+	assert.Equal(t, api.SheetRef("ogre"), scene.ComponentsOf[scene.Sprite](named(p.game, "Enemy"))[0].Sheet)
+
+	v.ask("towers", "fireball")
+	g.previews.update(g)
+	running := p.game
+	_, bursts = watch(8)
+	assert.GreaterOrEqual(t, bursts, 2, "there is another trap after a while")
+	assert.NotSame(t, running, p.game)
+
+	v.ask("towers", "wall")
+	watch(1)
+	assert.Nil(t, named(p.game, "Enemy"))
+	assert.Empty(t, v.problems)
+}
+
+func TestTheTowerWorkbenchOfDefense(t *testing.T) {
+	skipIfShort(t)
+	g, _ := previewed(t, "../examples/defense")
+	var bench *api.WorkbenchType
+	for _, table := range g.scripts.Types().Data {
+		if table.Name == "towers" {
+			bench = table.Workbench
+		}
+	}
+	require.NotNil(t, bench)
+	assert.True(t, bench.Surface)
+	assert.Equal(t, []string{"Parts", "Stats"}, bench.Panels)
+
+	text := func(s string) api.Value { return api.Value{Kind: api.KindString, String: s} }
+	whole := func(n int64) api.Value { return api.Value{Kind: api.KindInt, Int: n} }
+	use := func(call api.ToolCall) (labels map[string][]string, answer api.ToolAnswer) {
+		call.Tool = bench.ID
+		answer, err := g.scripts.RunTool(call)
+		require.NoError(t, err)
+		labels = map[string][]string{}
+		for _, c := range answer.Controls {
+			assert.NotEqual(t, api.ToolProblem, c.Kind, c.Label)
+			labels[c.Panel] = append(labels[c.Panel], c.Label)
+		}
+		return labels, answer
+	}
+
+	cannon := []api.Field{{Name: "Damage", Value: whole(5)}, {Name: "Splash", Value: api.Value{Kind: api.KindFloat, Float: 1}}, {Name: "Pause", Value: api.Value{Kind: api.KindFloat, Float: 2}}}
+	labels, _ := use(api.ToolCall{Key: "cannon", Fields: cannon})
+	assert.Equal(t, []string{"Does", "Look", "Shot", "Projectile", "Flight", "Effect", "Card: Cannon"}, labels["Parts"])
+	assert.Equal(t, []string{
+		"Enemy", "Range", "Pause", "Damage", "Splash", "Slow",
+		"2.5 damage in a second", "goblin: 2 shots", "wolf: 2 shots", "ogre: 11 shots", "ogre king: 96 shots",
+	}, labels["Stats"])
+
+	labels, _ = use(api.ToolCall{Key: "wall", Fields: []api.Field{{Name: "Does", Value: text("blocks")}}})
+	assert.Equal(t, map[string][]string{"Parts": {"Does", "Look", "Card: Wall"}}, labels)
+	labels, _ = use(api.ToolCall{Key: "fireball", Fields: []api.Field{{Name: "Does", Value: text("bursts")}, {Name: "Damage", Value: whole(10)}}})
+	assert.Equal(t, []string{"Does", "Look", "Effect", "Card: Fireball"}, labels["Parts"])
+	assert.Equal(t, []string{"Enemy", "Damage", "Splash", "Slow", "goblin: 1 burst", "wolf: 1 burst", "ogre: 6 bursts", "ogre king: 48 bursts"}, labels["Stats"])
+
+	// There is a card with that key already, for something else.
+	_, answer := use(api.ToolCall{Key: "supplies", Act: api.ToolAct{Kind: api.ToolClick, ID: "Parts/Make a card"}})
+	require.Len(t, answer.Data, 1)
+	made := answer.Data[0]
+	assert.Equal(t, "cards", made.Table)
+	assert.Equal(t, "supplies-2", made.Key)
+	assert.Contains(t, made.Fields, api.Field{Name: "Tower", Value: text("supplies")})
+	assert.Contains(t, made.Fields, api.Field{Name: "Name", Value: text("Supplies")})
+}
+
 func TestPreviewsAreApart(t *testing.T) {
 	skipIfShort(t)
 	g, v := previewed(t, "testdata/world")
@@ -295,6 +439,37 @@ func TestAPreviewStartsOver(t *testing.T) {
 	}
 	assert.NotSame(t, running, p.game)
 	require.Empty(t, v.problems)
+}
+
+func TestAPreviewThatTakesTooLong(t *testing.T) {
+	skipIfShort(t)
+	g, v := previewed(t, "testdata/world")
+	set := func(field string, value api.Value) data.Edit {
+		return data.SetField{Table: "ideas", Key: "crate", Field: field, Value: value}
+	}
+	require.NoError(t, g.EditData(set("Stuck", api.Value{Kind: api.KindBool, Bool: true})))
+	v.ask("ideas", "crate")
+	waitForPreview(t, g)
+	require.Len(t, v.problems, 1)
+	assert.Contains(t, v.problems[0], "not done after 2s")
+
+	stopped := time.Now()
+	for far := range 5 {
+		next := *v.wants
+		next.Try = set("Far", api.Value{Kind: api.KindFloat, Float: float64(far)})
+		v.wants = &next
+		g.previews.update(g)
+	}
+	assert.Less(t, time.Since(stopped), previewLimit/2, "a drag does not try again")
+	assert.Len(t, v.problems, 1, "it is told once")
+
+	require.NoError(t, g.EditData(set("Stuck", api.Value{Kind: api.KindBool})))
+	next := *v.wants
+	next.Try, next.Version = nil, next.Version+1
+	v.wants = &next
+	g.previews.update(g)
+	assert.Len(t, v.problems, 1)
+	assert.True(t, g.previews.of(0).framed, "the scripts go on")
 }
 
 // The preview of a tower reads its entry only once.

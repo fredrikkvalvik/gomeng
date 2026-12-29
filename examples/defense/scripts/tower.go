@@ -34,7 +34,7 @@ func (t *Tower) Start(ctx script.Context) {
 
 func (t *Tower) Become(ctx script.Context, be BeTower) {
 	t.Kind = be.Kind
-	show(ctx, towerOf(t.Kind).Look)
+	script.Set(ctx, towerOf(t.Kind).Look)
 }
 
 func (t *Tower) Update(ctx script.Context, dt float64) {

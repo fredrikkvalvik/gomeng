@@ -24,6 +24,10 @@ func Ends3D(p script.Preview, from, to script.Vec3) (a, b script.Handle3D) {
 	return p.Handle3D(start, from), p.Handle3D(end, to)
 }
 
+// Target is Ends for something that is in the middle of the preview and stays there. Only the
+// place it aims at can be dragged.
+func Target(p script.Preview, to script.Vec2) script.Handle { return p.Handle(end, to) }
+
 var readyMade = []struct {
 	name  string
 	shape []Point
@@ -47,9 +51,8 @@ func edit(t *script.Tool, w *Trajectory) {
 			}
 		}
 	}
-	from, some := t.PreviewPlace(start)
-	to, both := t.PreviewPlace(end)
-	if some && both {
+	from, _ := t.PreviewPlace(start) // or the middle, see Target
+	if to, ok := t.PreviewPlace(end); ok {
 		if at := draw(t, w, from, to); at >= 0 {
 			t.Field(&w.Shape[at].Along)
 			t.Field(&w.Shape[at].Arc)

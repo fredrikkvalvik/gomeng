@@ -34,6 +34,8 @@ type DataType struct {
 	// Preview says that the game can show an entry by itself.
 	Preview bool
 	Tools   []ToolType
+	// Workbench is the window that the game has for an entry, or nil.
+	Workbench *WorkbenchType
 }
 
 // PreviewScript is the name of the script that shows an entry of data, for the editor.
@@ -85,6 +87,7 @@ type Shape struct {
 	Item     *Shape     // of every other KindList; see Numbers
 	Struct   int        // of a KindStruct: index in Types.Structs
 	Curve    bool       // a KindList that is a Curve
+	Sprite   bool       // a KindStruct that is a Sprite
 	Tools    []ToolType // of a KindStruct
 	Block    int        // of a KindStruct that is a block: index in Types.Blocks, from 1
 	RefersTo string     // of a KindString that is a key: the name of the DataTable

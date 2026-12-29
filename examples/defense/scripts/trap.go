@@ -22,7 +22,7 @@ func (t *Trap) Handlers() []script.Handler {
 
 func (t *Trap) Become(ctx script.Context, be BeTower) {
 	t.Kind = be.Kind
-	show(ctx, towerOf(t.Kind).Look)
+	script.Set(ctx, towerOf(t.Kind).Look)
 }
 
 func (t *Trap) Update(ctx script.Context, dt float64) {

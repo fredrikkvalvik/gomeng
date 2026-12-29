@@ -3,6 +3,7 @@ package script
 import (
 	"fmt"
 	"reflect"
+	"slices"
 	"strconv"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
@@ -15,7 +16,10 @@ type Tool struct {
 	call   api.ToolCall
 	target reflect.Value // the struct that the tool is for
 	group  string        // what the IDs of controls begin with
+	panel  string        // of a workbench, or empty
+	failed bool          // the panel that the user did something in did not get to its end
 	seen   map[string]bool
+	memory memory
 
 	controls []api.ToolControl
 	data     []api.ToolEntry
@@ -69,6 +73,11 @@ func toolsOf(typ reflect.Type) (all []api.ToolType) {
 }
 
 func toolWith(id string) (toolType, bool) {
+	for _, b := range workbenches {
+		if b.ID == id {
+			return b.toolType, true
+		}
+	}
 	for _, all := range tools {
 		for _, t := range all {
 			if t.ID == id {
@@ -106,24 +115,33 @@ func (h *Host) RunTool(call api.ToolCall) (answer api.ToolAnswer, err error) {
 	if !ok {
 		return answer, fmt.Errorf("there is no tool %q", call.Tool)
 	}
-	v, err := tool.start()
+	v, err := tool.valueOf(call)
 	if err != nil {
 		return answer, err
 	}
-	if err := value.Fill(v, call.Fields); err != nil {
-		return answer, err
-	}
 	run := func() *Tool {
-		t := &Tool{call: call, target: reflect.ValueOf(v).Elem(), seen: map[string]bool{}}
+		t := &Tool{call: call, target: reflect.ValueOf(v).Elem(), seen: map[string]bool{}, memory: memory{kept: call.Remembered}}
 		tool.run(t, v)
 		return t
 	}
+	var failed []api.ToolControl // what is wrong with a panel that did not do what it was asked
 	if call.Act.Kind != 0 {
 		before, err := value.DataFields(v)
 		if err != nil {
 			return answer, err
 		}
 		acted := run()
+		if acted.failed {
+			for _, c := range acted.controls {
+				if c.Kind == api.ToolProblem {
+					failed = append(failed, c)
+				}
+			}
+			acted = &Tool{} // none of it counts
+			if v, err = tool.valueOf(call); err != nil {
+				return answer, err
+			}
+		}
 		after, err := value.DataFields(v)
 		if err != nil {
 			return answer, err
@@ -135,6 +153,10 @@ func (h *Host) RunTool(call api.ToolCall) (answer api.ToolAnswer, err error) {
 			}
 		}
 		answer.Changed, answer.Data = changed, acted.data
+		if answer.Remembered, err = acted.memory.changed(); err != nil {
+			return answer, err
+		}
+		call.Remembered = with(call.Remembered, answer.Remembered)
 		answer.Spawn, answer.Move, answer.Remove = acted.spawn, acted.move, acted.remove
 		if answer.Select = acted.selects; answer.Select != "" {
 			call.Selected = answer.Select
@@ -143,12 +165,31 @@ func (h *Host) RunTool(call api.ToolCall) (answer api.ToolAnswer, err error) {
 	}
 	look := run()
 	answer.Controls, answer.Marks, answer.Brush = look.controls, look.marks, look.brush
+	for _, problem := range failed {
+		same := func(c api.ToolControl) bool { return c.Kind == problem.Kind && c.Panel == problem.Panel }
+		if !slices.ContainsFunc(look.controls, same) { // it can fail again
+			answer.Controls = append(answer.Controls, problem)
+		}
+	}
 	return answer, nil
 }
 
+// valueOf returns a pointer to the value that a tool is used on.
+func (t toolType) valueOf(call api.ToolCall) (any, error) {
+	v, err := t.start()
+	if err != nil {
+		return nil, err
+	}
+	return v, value.Fill(v, call.Fields)
+}
+
+// Key returns the key of the entry of data that the tool is used on. With it, a tool finds what
+// refers to the entry. It is empty for the tool of a script.
+func (t *Tool) Key() string { return t.call.Key }
+
 // add shows a control and returns its ID.
 func (t *Tool) add(name string, c api.ToolControl) string {
-	c.ID = t.idOf(name)
+	c.ID, c.Panel = t.idOf(name), t.panel
 	t.controls = append(t.controls, c)
 	return c.ID
 }
@@ -179,9 +220,12 @@ func (t *Tool) kept(label string, start api.Value) api.Value {
 }
 
 // Field shows the row that the inspector has for a field. field is a pointer to it in the
-// value of the tool, such as &v.Size or &v.Waves[0].Count.
+// value of the tool, such as &v.Size or &v.Waves[0].Count, or what Remember has returned.
 func (t *Tool) Field(field any) {
 	path, ok := pathTo(t.target, reflect.ValueOf(field))
+	if !ok && t.rememberedField(reflect.ValueOf(field)) {
+		return
+	}
 	if !ok {
 		panic(fmt.Sprintf("%T does not point to a field of the %s that the tool got", field, t.target.Type()))
 	}
@@ -198,7 +242,8 @@ func (t *Tool) Field(field any) {
 // pathTo finds the field in a value that a pointer points to.
 func pathTo(in, field reflect.Value) ([]string, bool) {
 	inside := func(step string, v reflect.Value) ([]string, bool) {
-		if v.Addr().Type() == field.Type() && v.Addr().Pointer() == field.Pointer() {
+		// Yaegi has another Pointer for a field with a type of the engine, such as a Sprite.
+		if v.Addr().Interface() == field.Interface() {
 			return []string{step}, true
 		}
 		rest, ok := pathTo(v, field)
@@ -275,7 +320,7 @@ func (t *Tool) Menu(label string, options ...string) (picked string, ok bool) {
 
 // Text shows a line of text.
 func (t *Tool) Text(text string) {
-	t.controls = append(t.controls, api.ToolControl{Kind: api.ToolText, Label: text, ID: t.group})
+	t.controls = append(t.controls, api.ToolControl{Kind: api.ToolText, Label: text, ID: t.group, Panel: t.panel})
 }
 
 // Group shows controls together below a title, such as those for one item of a list.

@@ -105,7 +105,7 @@ func (s *Shapes) ofString(t reflect.Type) (api.Shape, error) {
 }
 
 func (s *Shapes) ofStruct(t reflect.Type) (api.Shape, error) {
-	shape := api.Shape{Kind: api.KindStruct}
+	shape := api.Shape{Kind: api.KindStruct, Sprite: t == reflect.TypeOf(api.Sprite{})}
 	if s.ToolsOf != nil {
 		shape.Tools = s.ToolsOf(t)
 	}

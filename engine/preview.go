@@ -3,11 +3,13 @@ package engine
 import (
 	"bytes"
 	"context"
+	"fmt"
 	"image"
 	"image/color"
 	"log/slog"
 	"reflect"
 	"slices"
+	"time"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/editorlink"
@@ -27,6 +29,8 @@ const (
 	previewRest = 60
 	// moment is as good as no time, in seconds. In none at all, scripts would not update.
 	moment = 1e-9
+	// previewLimit is how long a preview can take for one update. The real game waits for it.
+	previewLimit = 2 * time.Second
 )
 
 // previews has a previewer for each preview that the editor wants. Use it in the loop.
@@ -89,6 +93,7 @@ type previewer struct {
 
 	problem string        // why there is no picture
 	told    bool          // the editor knows the problem
+	stopped bool          // it took too long, so it waits for other data or scripts
 	middle  string        // the ID of the entity that the script of the preview is on
 	script  previewScript // what that says now
 	first   scene.Extent  // everything there was to see at first; it stays until the preview starts over
@@ -137,7 +142,22 @@ func (p *previewer) update(real *game, wanted editorlink.Preview) {
 	}
 	was := p.wanted
 	p.wanted = wanted
-	if copied || p.game == nil || was.Table != wanted.Table || was.Key != wanted.Key || was.Version != wanted.Version {
+	other := copied || p.game == nil || was.Table != wanted.Table || was.Key != wanted.Key || was.Surface != wanted.Surface || was.Version != wanted.Version
+	if other || !p.stopped {
+		p.stopped = !p.scripts.Within(previewLimit, func() { p.goOn(real, was, other) })
+		if p.stopped {
+			p.problem, p.told = fmt.Sprintf("the preview was stopped, because it was not done after %v", previewLimit), false
+		}
+	}
+	if p.problem != "" && !p.told {
+		p.told = real.editor.SendPreview(editorlink.PreviewPicture{ID: p.id, Table: p.wanted.Table, Key: p.wanted.Key, Problem: p.problem})
+	}
+}
+
+// goOn does what the scripts have a part in. other says that the preview is of something
+// else than before.
+func (p *previewer) goOn(real *game, was editorlink.Preview, other bool) {
+	if other {
 		p.start(real)
 	} else if p.changed(real, was) {
 		p.step(real, moment) // also in a pause, the user sees what a drag does
@@ -155,7 +175,8 @@ func (p *previewer) changed(real *game, was editorlink.Preview) bool {
 		p.moved = true
 	}
 	tries := !reflect.DeepEqual(was.Try, p.wanted.Try)
-	if tries && (!p.script.Follows || p.problem != "") {
+	remembers := !reflect.DeepEqual(was.Remembered, p.wanted.Remembered)
+	if (tries || remembers) && (!p.script.Follows || p.problem != "") {
 		first, framed := p.first, p.framed
 		p.start(real)
 		p.first, p.framed = first, framed // or else the view would change during a drag
@@ -166,19 +187,29 @@ func (p *previewer) changed(real *game, was editorlink.Preview) bool {
 			p.problem = err.Error()
 		}
 	}
-	if slices.Equal(was.Handles, p.wanted.Handles) {
-		return tries
+	drags := !slices.Equal(was.Handles, p.wanted.Handles)
+	if drags {
+		p.tell("Moved", p.wanted.Handles)
 	}
-	if e := p.entity(); e != nil {
-		handles, err := value.Of(p.wanted.Handles)
-		if err == nil {
-			err = p.scripts.SetField(p.game.current.scripts[e.Components[0]], "Moved", handles)
-		}
-		if err != nil {
-			p.problem = err.Error()
-		}
+	if remembers {
+		p.tell("Remembered", p.wanted.Remembered)
 	}
-	return true
+	return tries || drags || remembers
+}
+
+// tell sets a field of the script of the preview.
+func (p *previewer) tell(field string, to any) {
+	e := p.entity()
+	if e == nil {
+		return
+	}
+	v, err := value.Of(to)
+	if err == nil {
+		err = p.scripts.SetField(p.game.current.scripts[e.Components[0]], field, v)
+	}
+	if err != nil {
+		p.problem = err.Error()
+	}
 }
 
 // giveData gives the scripts the data of the real game, with what the user tries.
@@ -283,12 +314,17 @@ func (p *previewer) document() (scene.Document, error) {
 	}
 	p.middle = scene.NewID()
 	moved, err := value.Of(p.wanted.Handles)
+	if err != nil {
+		return scene.Document{}, err
+	}
+	remembered, err := value.Of(p.wanted.Remembered)
 	return scene.Document{Format: scene.Format, Entities: []scene.EntityData{{
 		ID: p.middle, Name: "Preview", Transform: scene.NewTransform(),
 		Components: []scene.ComponentData{{Type: "Script", Fields: []api.Field{
 			text("Name", api.PreviewScript),
 			{Name: "Fields", Value: api.Value{Kind: api.KindStruct, Fields: []api.Field{
-				text("Table", p.wanted.Table), text("Key", p.wanted.Key), {Name: "Moved", Value: moved},
+				text("Table", p.wanted.Table), text("Key", p.wanted.Key), {Name: "Moved", Value: moved}, {Name: "Remembered", Value: remembered},
+				{Name: "Surface", Value: api.Value{Kind: api.KindBool, Bool: p.wanted.Surface}},
 			}}},
 		}}},
 	}}}, err
@@ -305,9 +341,6 @@ func (p *previewer) step(real *game, seconds float64) {
 		p.game.step(seconds)
 		p.moved = true
 		p.look(real)
-	}
-	if p.problem != "" && !p.told {
-		p.told = real.editor.SendPreview(editorlink.PreviewPicture{ID: p.id, Table: p.wanted.Table, Key: p.wanted.Key, Problem: p.problem})
 	}
 }
 

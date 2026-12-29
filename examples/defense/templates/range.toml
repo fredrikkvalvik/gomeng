@@ -1,0 +1,10 @@
+format = 1
+
+[[entity]]
+id = "rng4mp"
+name = "Map"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Script"
+name = "FiringRange"

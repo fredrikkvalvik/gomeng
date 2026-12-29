@@ -75,14 +75,16 @@ type workbench struct {
 	preview  fluidui.Ref[session.Place] // the selected entry, if the game can show it by itself, or else what the window is for
 	rows     *fluidui.Property[[]row]
 
-	shownEntry *previewPanel
-	picker     *filePicker
+	shownEntry   *previewPanel
+	picker       *filePicker
+	spritePicker *spritePicker
+	sprites      *spritePictures
 
-	visit  func(at session.Place)                   // goes where something is
-	rename func(table, key, to string) error        // nil if entries keep their key here
-	others func() []row                             // what the inspector shows while no table is open; called with mu held
-	drawn  map[rowKind]func(row) fluidui.Element    // the rows that only this window has
-	try    func(ask toolAsked, changed []api.Field) // shows what a tool would do to something that is no entry
+	visit  func(at session.Place)                                 // goes where something is
+	rename func(table, key, to string) error                      // nil if entries keep their key here
+	others func() []row                                           // what the inspector shows while no table is open; called with mu held
+	drawn  map[rowKind]func(row) fluidui.Element                  // the rows that only this window has
+	try    func(box *toolbox, ask toolAsked, changed []api.Field) // shows what a tool would do to something that is no entry
 
 	mu       sync.Mutex // guards the fields below
 	types    api.Types
@@ -90,8 +92,9 @@ type workbench struct {
 	fields   map[string]*field   // by row key; kept, because old rows may still show
 	refs     map[string]*refList // by row key too
 	found    usesFound
-	tools    toolbox
-	tablesOf *session.Table // the first one of the newest view, to see if there are others
+	tools    toolboxes
+	own      map[string]*fluidui.Property[[]row] // of the panels that the game has for the window, by name
+	tablesOf *session.Table                      // the first one of the newest view, to see if there are others
 }
 
 // surface is the large area in the middle of a workbench.
@@ -125,13 +128,18 @@ func newWorkbench(in *shared, of session.Place) *workbench {
 		folded:  map[string]bool{},
 		fields:  map[string]*field{},
 		refs:    map[string]*refList{},
+		own:     map[string]*fluidui.Property[[]row]{},
 	}
 	m.opened = fluidui.Computed2(m.tables, m.table, tableIn)
 	m.hasTable = fluidui.Computed(m.opened, func(t session.Table) bool { return t.Name != "" })
 	m.hasEntry = fluidui.Computed2(m.opened, m.entry, canEditEntry)
 	m.preview = fluidui.Computed2(fluidui.Computed2(m.opened, m.entry, previewed), m.tables, func(at session.Place, tables []session.Table) session.Place {
-		if at == (session.Place{}) {
-			return previewed(tableIn(tables, of.Table), of.Key)
+		own := tableIn(tables, of.Table)
+		if own.Workbench != nil && own.Workbench.Surface {
+			own.Preview = true
+		}
+		if at == (session.Place{}) || own.Workbench != nil {
+			return previewed(own, of.Key)
 		}
 		return at
 	})
@@ -140,8 +148,9 @@ func newWorkbench(in *shared, of session.Place) *workbench {
 	})
 	m.hasProblem = fluidui.Computed(m.problem, func(p string) bool { return p != "" })
 	m.panels = newPanels(m)
-	m.picker = newFilePicker(m)
-	m.dialogs = append(m.dialogs, m.picker.open)
+	m.picker, m.sprites = newFilePicker(m), &spritePictures{m: m}
+	m.spritePicker = newSpritePicker(m)
+	m.dialogs = append(m.dialogs, m.picker.open, m.spritePicker.open)
 	m.shownEntry = newPreviewPanel(m)
 	m.preview.Watch(func(session.Place) {
 		// The session may be waiting for this, so ask it later.
@@ -186,7 +195,7 @@ func (m *workbench) lookAt(table, key string) {
 func (m *workbench) element(above, below, dialogs []fluidui.Element) fluidui.Element {
 	parts := slices.Concat(above, []fluidui.Element{
 		m.panels.element(m.surface.element()).Grow(1).BindVisible(m.hasProject), problemStrip(m),
-	}, below, []fluidui.Element{m.cover(), filePickerDialog(m)}, dialogs)
+	}, below, []fluidui.Element{m.cover(), filePickerDialog(m), spritePickerDialog(m)}, dialogs)
 	return whenShown(fluidui.FlexColumn(parts...).ID("editor").Fill(), func(ui *fluidui.UI, _ string) {
 		m.ui.Store(ui)
 		ui.OnKey = m.keyPressed(ui)
@@ -207,14 +216,14 @@ func (m *workbench) toggle(label string) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	m.folded[label] = !m.folded[label]
-	m.rows.Set(m.showRows())
+	m.setRows()
 }
 
 // refresh shows what is selected now.
 func (m *workbench) refresh() {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	m.rows.Set(m.showRows())
+	m.setRows()
 }
 
 // showOther is refresh for another entry.
@@ -222,7 +231,14 @@ func (m *workbench) showOther() {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	m.findUses()
+	m.setRows()
+}
+
+// setRows updates the rows of the inspector and of the panels that the game has. Call it with
+// mu held.
+func (m *workbench) setRows() {
 	m.rows.Set(m.showRows())
+	m.showOwnPanels()
 }
 
 // show takes over a new view of the session.
@@ -240,7 +256,7 @@ func (m *workbench) show(v session.View) {
 		m.tablesOf = first
 		m.findUses()
 	}
-	m.rows.Set(m.showRows())
+	m.setRows()
 }
 
 // showRows updates the fields of what is selected, an entry while a table is open, and

@@ -13,6 +13,7 @@ import (
 // it. What happens in it changes nothing in the game.
 type Preview interface {
 	Context
+	Remembering
 
 	// Handle is a place that the user can drag in the preview, to try things out: where a
 	// target is, for example. It begins at start, and the editor remembers it by its name.
@@ -20,8 +21,8 @@ type Preview interface {
 	// Handle3D is a Handle in a 3D scene.
 	Handle3D(name string, start Vec3) Handle3D
 	// Update calls step in every update, with the seconds that have passed. Without it, the
-	// preview starts over whenever the entry changes. With it, step reads the entry again
-	// and shows the change.
+	// preview starts over whenever the entry or something from Remember changes. With it,
+	// step reads those again and shows the change.
 	Update(step func(dt float64))
 	// StartOver begins the preview again, at the end of the update. That happens by itself
 	// when nothing is left to see.
@@ -69,21 +70,29 @@ func RegisterPreview[T any](show func(p Preview, entry Ref[T])) {
 // preview is api.PreviewScript.
 type preview struct {
 	Table, Key string
+	Surface    bool                // that of the workbench, if there is one
 	Moved      []api.PreviewHandle // where the user has dragged handles
+	Remembered []api.Field         // what the editor has for Remember
 
 	// The engine reads these.
 	Handles []api.PreviewHandle
 	Follows bool // it calls step
 	Over    bool // it wants to start over
 
-	step func(dt float64)
+	step   func(dt float64)
+	memory memory
 }
 
 func (p *preview) ScriptName() string { return api.PreviewScript }
 
 func (p *preview) Start(ctx Context) {
+	p.memory.kept = p.Remembered
 	for typ, t := range dataTables {
-		if show := previews[typ]; t.name == p.Table && show != nil {
+		show := previews[typ]
+		if own := workbenches[typ].surface; p.Surface && own != nil {
+			show = own
+		}
+		if t.name == p.Table && show != nil {
 			show(previewContext{ctx, p}, p.Key)
 			return
 		}
@@ -92,6 +101,7 @@ func (p *preview) Start(ctx Context) {
 }
 
 func (p *preview) Update(_ Context, dt float64) {
+	p.memory.update(p.Remembered)
 	if p.step != nil {
 		p.step(dt)
 	}

@@ -25,7 +25,9 @@ type Table struct {
 	ReadOnly string           // why it cannot be edited now, or nothing
 	Problems []data.Problem   // what in it does not fit
 	Preview  bool             // the game can show an entry by itself, see Session.ShowPreview
-	Types    *api.Types       // to look up what is inside a field; nil if the game has no such type
+	// Workbench is the window that the game has for an entry, or nil.
+	Workbench *api.WorkbenchType
+	Types     *api.Types // to look up what is inside a field; nil if the game has no such type
 	// Locked has the entries that belong to another workbench, by their keys, and where that
 	// is. They cannot be edited here.
 	Locked map[string]string
@@ -334,7 +336,7 @@ func (s *Session) checkData() {
 		shown := Table{Name: t.Name, Entries: t.Entries, ReadOnly: s.whyReadOnly(t)}
 		if typ := s.typeOf(t); typ != nil {
 			shown.Fields, shown.Fresh, shown.Types = s.data.types.Structs[typ.Struct].Fields, typ.Fresh, s.data.types
-			shown.Preview = typ.Preview
+			shown.Preview, shown.Workbench = typ.Preview, typ.Workbench
 		} else {
 			shown.Fields = fieldsIn(t.Entries)
 		}

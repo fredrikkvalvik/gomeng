@@ -1,6 +1,10 @@
 package editortest
 
-import "github.com/wailsapp/wails/v3/pkg/fluidui"
+import (
+	"slices"
+
+	"github.com/wailsapp/wails/v3/pkg/fluidui"
+)
 
 // Field is a value that the user can change: a field in the inspector or a cell of a table.
 type Field struct {
@@ -13,9 +17,19 @@ type Field struct {
 // inspectorField finds a field in the inspector, and scrolls to it.
 func (e *Editor) inspectorField(name string, inGame func() any, test func(*Field)) {
 	e.t.Helper()
-	panel := e.part("Inspector", func(n node) bool { return n.Role == fluidui.AccessibilityGroup })
+	panel := e.inspector()
 	e.scrollTo(panel, name)
 	e.enter(name, func() { test(&Field{panel, name, named(name), inGame}) })
+}
+
+// inspector is the panel with the fields of what is selected. A workbench of the game calls
+// it Fields.
+func (e *Editor) inspector() *Scope {
+	name := "Inspector"
+	if slices.ContainsFunc(e.inView(), func(n node) bool { return n.Name == "Fields" && isPart(n) }) {
+		name = "Fields"
+	}
+	return e.part(name, isPart)
 }
 
 // scrollTo turns the wheel in a panel until all of something in it is in view.

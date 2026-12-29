@@ -55,7 +55,7 @@ func newPreviewPanel(m *workbench) *previewPanel {
 		gripped: gripped{pictures: pictures{m: m}, gizmos: p.gizmosNow},
 		here:    p.view, free: p.in3D.Get, click: func(api.Vec2) {},
 	}
-	p.tool, p.surface = p.toolNow, p.surfaceOf
+	p.tools, p.surface = p.toolsNow, p.surfaceOf
 	p.small, p.large = newViewControls(m, previewID, p), newViewControls(m, previewLarge, p)
 	p.controls = p.small
 	return p
@@ -283,7 +283,10 @@ func (p *previewPanel) ask(size fluidui.Rect) {
 	p.begin(size)
 	known := p.taken == p.wanted
 	p.mu.Unlock()
-	show := protocol.ShowPreview{Of: protocol.Subject{Table: at.Table, Key: at.Key}, Round: p.askedFor.Round, Handles: p.handles[at.Table], Try: p.try}
+	show := protocol.ShowPreview{Of: protocol.Subject{Table: at.Table, Key: at.Key}, Surface: p.m.of != session.Place{}, Round: p.askedFor.Round, Handles: p.handles[at.Table], Try: p.try}
+	p.m.mu.Lock()
+	show.Remembered = p.m.tools.remembered[at.Table]
+	p.m.mu.Unlock()
 	show.Show = p.request(size, p.m.density)
 	if here := p.here(); !known && here.look == nil && here.moved == nil {
 		show.Look, show.Eye = nil, nil // the game knows what there is to see at first
@@ -420,7 +423,7 @@ func (p *previewPanel) pointer(event fluidui.SurfacePointer) {
 	at := p.shown.toScreen(event.X, event.Y)
 	if p.painting.stroke != nil || p.held == nil && p.hasBrush() && p.gripAt(in) == nil {
 		p.leave()
-		p.paintTool(event.Phase, at)
+		p.useBrush(event.Phase, at)
 		return
 	}
 	p.leaveTool()

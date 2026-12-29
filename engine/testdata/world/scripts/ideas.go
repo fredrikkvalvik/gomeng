@@ -6,6 +6,11 @@ func init() {
 	script.RegisterData("ideas", func() Idea { return Idea{} })
 	script.RegisterPreview(func(p script.Preview, key script.Ref[Idea]) {
 		idea, _ := key.Get()
+		if idea.Stuck {
+			p.Spawn("enemy", script.Vec2{})
+			p.Update(func(float64) { select {} })
+			return
+		}
 		if !idea.Solid {
 			p.Spawn("enemy", script.Vec2{})
 			return
@@ -28,9 +33,27 @@ func init() {
 	})
 }
 
+func init() {
+	script.RegisterWorkbench("Idea", func(w *script.Workbench[Idea]) {
+		w.Surface(func(p script.Preview, key script.Ref[Idea]) {
+			for i := range 3 {
+				p.Spawn("enemy", script.Vec2{X: 10 * float64(i)})
+			}
+			more := script.Remember(p, "more", 0)
+			made := 0
+			p.Update(func(float64) {
+				for ; made < *more; made++ {
+					p.Spawn("enemy", script.Vec2{})
+				}
+			})
+		})
+	})
+}
+
 // Idea is data with a preview: something in 2D, or a crate in the 3D world.
 type Idea struct {
 	Solid bool
 	Far   float64
 	Lasts float64 // seconds until the preview starts over; 0 for ever
+	Stuck bool    // it waits for something that never comes
 }

@@ -29,10 +29,3 @@ func write(on script.Entity, name, text string) {
 		child.SetText(text)
 	}
 }
-
-// show lets an entity show a frame of its sheet.
-func show(on script.Entity, frame int) {
-	sprite, _ := script.Get[script.Sprite](on)
-	sprite.Frame = frame
-	script.Set(on, sprite)
-}

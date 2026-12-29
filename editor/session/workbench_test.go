@@ -124,7 +124,11 @@ func TestToolsAskWhoOwnsAThing(t *testing.T) {
 	bolt := s.openEntry("weapons", "bolt")
 	click := api.ToolCall{Act: api.ToolAct{Kind: api.ToolClick}}
 	for _, try := range []bool{true, false} {
-		for from, want := range map[*Workbench]string{s.Workbench: "levels bolt-1 belongs to the window of weapons bolt", bolt.Workbench: ""} {
+		for _, from := range []*Workbench{s.Workbench, bolt.Workbench} { // after the second one, there is nothing left to change
+			want := ""
+			if from == s.Workbench {
+				want = "levels bolt-1 belongs to the window of weapons bolt"
+			}
 			problems := make(chan string, 1)
 			from.UseTool(ToolPlace{Place: Place{Table: "weapons", Key: "staff"}}, click, try, func(_ api.ToolAnswer, problem string) { problems <- problem })
 			var asked protocol.UseTool
@@ -134,12 +138,14 @@ func TestToolsAskWhoOwnsAThing(t *testing.T) {
 			entry := func(key string) api.ToolEntry {
 				return api.ToolEntry{Table: "levels", DataEntry: api.DataEntry{Key: key, Fields: []api.Field{{Name: "Damage", Value: whole(8)}}}}
 			}
-			require.NoError(t, p.conn.Send(protocol.ToolUsed{ID: asked.ID, Answer: api.ToolAnswer{Data: []api.ToolEntry{entry("bolt-1"), entry("shared")}}}))
+			require.NoError(t, p.conn.Send(protocol.ToolUsed{ID: asked.ID, Answer: api.ToolAnswer{Data: []api.ToolEntry{entry("bolt-1"), entry("shared"), entry("made")}}}))
 			assert.Equal(t, want, <-problems)
 		}
 	}
-	assert.Equal(t, int64(8), s.damageOf("shared"))
-	assert.Same(t, bolt.Workbench, s.OwnerOf("levels", "shared"))
+	for _, key := range []string{"shared", "made"} {
+		assert.Equal(t, int64(8), s.damageOf(key))
+		assert.Same(t, bolt.Workbench, s.OwnerOf("levels", key))
+	}
 }
 
 // nextOf returns the next message of one kind that a game gets.
@@ -156,16 +162,16 @@ func TestEachWorkbenchGetsItsOwnAnswers(t *testing.T) {
 	bolt := s.openEntry("weapons", "bolt")
 	windows := []*Workbench{s.Workbench, bolt.Workbench}
 
-	answers := make(chan string, 2)
+	answers := make(chan string, 3)
 	var asked []protocol.UseTool
-	for i, w := range windows {
+	for i, w := range append(windows[:2:2], bolt.Workbench) { // two tools can be open in one
 		w.UseTool(ToolPlace{}, api.ToolCall{}, true, func(_ api.ToolAnswer, problem string) { answers <- string(rune('a'+i)) + problem })
 		asked = append(asked, nextOf[protocol.UseTool](p))
 	}
 	for i := len(asked) - 1; i >= 0; i-- {
 		require.NoError(t, p.conn.Send(protocol.ToolUsed{ID: asked[i].ID, Problem: "!"}))
 	}
-	assert.Equal(t, []string{"b!", "a!"}, []string{<-answers, <-answers})
+	assert.Equal(t, []string{"c!", "b!", "a!"}, []string{<-answers, <-answers, <-answers})
 
 	wanted := protocol.ShowPreview{Show: protocol.Show{Space: image.Pt(1, 1)}}
 	for i, w := range windows {

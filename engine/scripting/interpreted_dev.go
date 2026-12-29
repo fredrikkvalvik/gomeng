@@ -96,6 +96,7 @@ func init() {
 			"Shape":         reflect.TypeFor[api.Shape](),
 
 			"ToolType":        reflect.TypeFor[api.ToolType](),
+			"WorkbenchType":   reflect.TypeFor[api.WorkbenchType](),
 			"ToolCall":        reflect.TypeFor[api.ToolCall](),
 			"ToolAnswer":      reflect.TypeFor[api.ToolAnswer](),
 			"ToolEntry":       reflect.TypeFor[api.ToolEntry](),
@@ -139,6 +140,7 @@ const toolLimit = 2 * time.Second
 type Interpreted struct {
 	plugin *vm.Plugin
 	host   *vm.Object
+	limit  context.Context // when what runs now is stopped; nil for never
 }
 
 // Load interprets the scripts package pkg of the Go module in dir. The package
@@ -168,6 +170,16 @@ func Load(dir, pkg string) (*Interpreted, error) {
 		return nil, fmt.Errorf("%s: Host must return one *script.Host", pkg)
 	}
 	return &Interpreted{plugin: p, host: res[0]}, nil
+}
+
+// within is for Manager.Within.
+func (h *Interpreted) within(limit time.Duration, run func()) bool {
+	ctx, cancel := context.WithTimeout(context.Background(), limit)
+	defer cancel()
+	h.limit = ctx
+	defer func() { h.limit = nil }()
+	run()
+	return ctx.Err() == nil
 }
 
 // Notes are remarks from the interpreter about the load.
@@ -242,16 +254,24 @@ func (h *Interpreted) Restore(id int, snap api.Snapshot, ctx api.Context) ([]str
 
 // call calls a method whose only result is an error.
 func (h *Interpreted) call(method string, args ...any) error {
-	res, err := h.host.Call(context.Background(), method, args...)
+	res, err := h.host.Call(h.usual(), method, args...)
 	if err != nil {
 		return err
 	}
 	return asError(res[0])
 }
 
+// usual returns the context of calls without a limit of their own.
+func (h *Interpreted) usual() context.Context {
+	if h.limit != nil {
+		return h.limit
+	}
+	return context.Background()
+}
+
 // call1 calls a method that returns a T, or a T and an error.
 func call1[T any](h *Interpreted, method string, args ...any) (T, error) {
-	return call1In[T](context.Background(), h, method, args...)
+	return call1In[T](h.usual(), h, method, args...)
 }
 
 func call1In[T any](ctx context.Context, h *Interpreted, method string, args ...any) (T, error) {

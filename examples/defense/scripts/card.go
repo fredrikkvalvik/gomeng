@@ -46,7 +46,7 @@ func label(card script.Entity, kind CardKind) {
 	write(card, "Name", kind.Name)
 	write(card, "Cost", strconv.Itoa(kind.Cost))
 	if picture, ok := card.Child("Picture"); ok {
-		show(picture, kind.Look)
+		script.Set(picture, kind.Look)
 	}
 }
 

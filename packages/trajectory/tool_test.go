@@ -44,6 +44,17 @@ func TestDragAPoint(t *testing.T) {
 	assert.Len(t, look.Marks[2].Points, 21)
 }
 
+func TestAWayFromTheMiddle(t *testing.T) {
+	answer, err := script.NewHost().RunTool(api.ToolCall{
+		Tool:    reflect.TypeFor[Trajectory]().PkgPath() + ".Trajectory/Way",
+		Handles: []api.PreviewHandle{{Name: "To", Place: api.Vec3{X: 4}}},
+	})
+	require.NoError(t, err)
+	way := answer.Marks[0].Points
+	assert.Equal(t, api.Vec3{}, way[0])
+	assert.Equal(t, api.Vec3{X: 4}, way[len(way)-1])
+}
+
 func TestAddAndDeletePoints(t *testing.T) {
 	w, look := use(t, Trajectory{}, "", click("Way", api.Vec3{X: 2}))
 	assert.Equal(t, []Point{{Along: 0.75}}, w.Shape)
