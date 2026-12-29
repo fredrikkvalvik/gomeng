@@ -49,6 +49,31 @@ func (e *Editor) Panel(title string, test func(panel *Scope)) {
 	})
 }
 
+// Size returns how large the scope is, in points.
+func (s *Scope) Size() (width, height float64) {
+	s.e.t.Helper()
+	at := s.nodes()[0].VisibleBounds
+	return at.W, at.H
+}
+
+// StretchPanel drags the edge between a panel and the middle, to make it larger by a number of
+// points.
+func (e *Editor) StretchPanel(title string, by float64) {
+	e.t.Helper()
+	e.Panel(title, func(panel *Scope) {
+		e.t.Helper()
+		b := panel.nodes()[0].Bounds
+		edge, to := spot{x: b.X, y: b.Y + b.H/2}, spot{x: b.X - by, y: b.Y + b.H/2} // on the right
+		switch {
+		case b.X == 0:
+			edge.x, to.x = b.W, b.W+by
+		case b.X+b.W < windowWidth: // below
+			edge, to = spot{x: b.X + b.W/2, y: b.Y}, spot{x: b.X + b.W/2, y: b.Y - by}
+		}
+		e.Drag(fixed("the edge of "+title, edge), fixed("another size", to))
+	})
+}
+
 // Dialog is the open dialog, by its title. The test must answer it.
 func (e *Editor) Dialog(title string, test func(dialog *Scope)) {
 	e.t.Helper()

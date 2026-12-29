@@ -101,12 +101,14 @@ func (g *Game) Eye() (eye *scene.Eye) {
 	return eye
 }
 
-// Log makes the game log a line.
-func (g *Game) Log(level slog.Level, text string) {
+// Log makes the game log lines.
+func (g *Game) Log(level slog.Level, lines ...string) {
 	g.t.Helper()
 	g.now(func(r *run) {
-		if err := r.conn.Send(protocol.Log{Time: time.Now(), Level: level, Text: text}); err != nil {
-			g.t.Fatal("log: ", err)
+		for _, text := range lines {
+			if err := r.conn.Send(protocol.Log{Time: time.Now(), Level: level, Text: text}); err != nil {
+				g.t.Fatal("log: ", err)
+			}
 		}
 	})
 	time.Sleep(time.Second) // the editor gathers lines for a moment
@@ -160,6 +162,20 @@ func (g *Game) Rebuild(problem string) {
 	close(g.edited)
 	g.edited = make(chan struct{})
 	g.mu.Unlock()
+	g.settle()
+}
+
+// ChangeTypes changes the types of data and scripts, as other code does.
+func (g *Game) ChangeTypes(change func(types *api.Types)) {
+	g.t.Helper()
+	g.now(func(r *run) {
+		types, err := r.host.Types()
+		if err != nil {
+			g.t.Fatal("types: ", err)
+		}
+		change(&types)
+		g.send(r, []protocol.Message{protocol.Types{Types: types}})
+	})
 	g.settle()
 }
 

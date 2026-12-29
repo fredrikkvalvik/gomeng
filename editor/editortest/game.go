@@ -68,6 +68,9 @@ type run struct {
 	begun    int                // how often an entry was shown
 	playing  bool
 	shown    []string // the fields that a drag has shown other values of
+	others   []beside
+	current  string          // the scene that the game has gone to, if that is not the open one
+	told     protocol.Others // what the editor knows of those
 }
 
 func newGame(t testing.TB, dir string) *Game {
@@ -133,7 +136,7 @@ func (g *Game) play(ctx context.Context, conn *protocol.Conn) error {
 		return err
 	}
 	g.mu.Lock()
-	err = r.load(begin.State)
+	err = r.load(g.dir, begin.State)
 	g.run = r
 	g.runs++
 	g.mu.Unlock()
@@ -238,7 +241,7 @@ func (g *Game) answer(r *run, m protocol.Message) (answers []protocol.Message) {
 		r.playing = m.Playing
 	case protocol.Load:
 		ready := protocol.Ready{}
-		if err := r.load(m.State); err != nil {
+		if err := r.load(g.dir, m.State); err != nil {
 			ready.Problem = err.Error()
 		}
 		answers = append(answers, ready)
@@ -257,7 +260,8 @@ func (g *Game) answer(r *run, m protocol.Message) (answers []protocol.Message) {
 
 // news is what the editor always gets to know: how the selected entity is, and a picture.
 func (g *Game) news(r *run) (answers []protocol.Message) {
-	if e := r.scene.Entity(r.selected); e != nil {
+	answers = r.tellOthers()
+	if e := r.entity(r.selected); e != nil {
 		answers = append(answers, protocol.StateOf(e, r.fields))
 	}
 	if r.show.Space.X > 0 && r.show.Space.Y > 0 {
@@ -266,12 +270,15 @@ func (g *Game) news(r *run) (answers []protocol.Message) {
 	return answers
 }
 
-func (r *run) load(state scene.GameState) error {
+func (r *run) load(dir string, state scene.GameState) error {
 	loaded, _, err := scene.FromDocument(state.Current.Document)
 	if err != nil {
 		return err
 	}
-	r.scene, r.scripts = loaded, map[*scene.Component]int{}
+	r.scene, r.scripts, r.others, r.current = loaded, map[*scene.Component]int{}, nil, ""
+	if _, err := os.Stat(filepath.Join(dir, globalScene)); err == nil && state.Current.File != globalScene {
+		return r.runBeside(dir, globalScene)
+	}
 	return nil
 }
 
@@ -481,7 +488,7 @@ func (g *Game) hit(r *run, at api.Vec2) *protocol.Placement {
 		return g.hitInWorld(r, at)
 	}
 	var top *scene.Entity
-	for _, e := range r.scene.Entities() {
+	for _, e := range r.all() {
 		back, ok := e.World().Inverse()
 		if !ok || e.IsHidden() || e.Space() != nil || top != nil && e.Transform.Layer < top.Transform.Layer {
 			continue
@@ -530,7 +537,7 @@ func (g *Game) picture(r *run) protocol.Picture {
 		world := worldFrom(r.show.Eye.Place())
 		p.Eye, p.World = true, &world
 	}
-	if e := r.scene.Entity(r.selected); e != nil && (!p.Eye || e.Space() != nil) {
+	if e := r.entity(r.selected); e != nil && (!p.Eye || e.Space() != nil) {
 		p.Selected = g.placementOf(r, e)
 	}
 	return p

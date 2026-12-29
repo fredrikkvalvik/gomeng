@@ -340,6 +340,42 @@ size = [2.0, 1.0, 1.0]
 `,
 }
 
+// menus has entities in entities: Start and Stop on Buttons on Menu. Stop can be clicked on at 200,
+// 300. Tower is beside them.
+var menus = editortest.Project{
+	"assets/box.png": editortest.Image(32, 32),
+	"scenes/main.toml": `format = 1
+
+[[entity]]
+id = "menu"
+name = "Menu"
+
+[[entity]]
+id = "buttons"
+name = "Buttons"
+parent = "menu"
+
+[[entity]]
+id = "start"
+name = "Start"
+parent = "buttons"
+
+[[entity]]
+id = "stop"
+name = "Stop"
+parent = "buttons"
+position = [200.0, 300.0]
+
+[[entity.component]]
+type = "Sprite"
+image = "assets/box.png"
+
+[[entity]]
+id = "tower"
+name = "Tower"
+`,
+}
+
 // quarry has a template, rock, that its scene has three of.
 var quarry = editortest.Project{
 	"templates/rock.toml": `format = 1

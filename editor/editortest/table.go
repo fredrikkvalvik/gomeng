@@ -39,6 +39,17 @@ func (t *Table) Entry(key string, test func(entry *Entry)) {
 	t.e.enter(key, func() { test(&Entry{t, key}) })
 }
 
+// Columns returns the titles of the columns in view, from left to right.
+func (t *Table) Columns() (titles []string) {
+	t.e.t.Helper()
+	for _, n := range t.nodes() {
+		if n.Role == fluidui.AccessibilityColumnHeader {
+			titles = append(titles, n.Name)
+		}
+	}
+	return titles
+}
+
 // InGame returns the keys of the entries that the game has, in the order of the file.
 func (t *Table) InGame() (keys []string) {
 	t.e.t.Helper()

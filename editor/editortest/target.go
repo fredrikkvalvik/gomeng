@@ -90,6 +90,14 @@ func Before(target any) Target {
 	}}
 }
 
+// fixed is a place in the window.
+func fixed(text string, at spot) Target {
+	return Target{text: text, find: func(e *Editor, _ []node) (spot, string) {
+		at.at = &node{}
+		return at, ""
+	}}
+}
+
 func targetOf(target any) Target {
 	switch target := target.(type) {
 	case Target:
@@ -166,7 +174,24 @@ func (e *Editor) inView() []node {
 			nodes[i].ValueText = w.Options[at].Label
 		}
 	}
-	return append(nodes, e.contextMenu()...)
+	rows := e.ui.Inspect()
+	return append(append(nodes, e.icons(rows, nodes)...), e.contextMenu(rows)...)
+}
+
+// icons returns the icons that say something when the pointer is on them, by what they say.
+// FluidUI's accessibility tree does not have them.
+func (e *Editor) icons(rows []fluidui.WidgetInfo, nodes []node) (icons []node) {
+	for _, row := range rows {
+		if row.Kind != fluidui.IconKind || row.Hidden || row.Bounds.W == 0 {
+			continue
+		}
+		w, _ := e.ui.Lookup(row.ID)
+		in := slices.IndexFunc(nodes, func(n node) bool { return n.WidgetID == row.Parent })
+		if w != nil && w.Tooltip != "" && in >= 0 {
+			icons = append(icons, node{Role: fluidui.AccessibilityImage, Name: w.Tooltip, Parent: nodes[in].ID, WidgetID: row.ID, Bounds: row.Bounds, VisibleBounds: row.Bounds})
+		}
+	}
+	return icons
 }
 
 // outline is what is in view, for people.

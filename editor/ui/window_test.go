@@ -2,7 +2,6 @@ package ui
 
 import (
 	"image"
-	"strings"
 	"testing"
 	"time"
 
@@ -159,33 +158,9 @@ func view(x float64) session.View {
 
 // The controls for view.
 const (
-	positionX = "a/-1/Position/6/0"
-	groups    = "a/-1/Groups/7/0"
-	speed     = "a/0/Speed/4/0"
-	on        = "a/0/On/2/on"
+	groups = "a/-1/Groups/7/0"
+	on     = "a/0/On/2/on"
 )
-
-func TestLiveValuesDoNotDisturbTyping(t *testing.T) {
-	s := newScreen(t)
-	s.show(view(5))
-	s.typeOver(positionX, "10")
-	s.show(view(6))
-	s.ui.TextInput("0")
-	s.show(view(7))
-	assert.Equal(t, "100", s.widget(positionX).Text)
-
-	moved := view(8)
-	moved.Selected.Transform.Position.Y = 20.98765
-	s.show(moved)
-	s.ui.KeyDown(fluidui.KeyEnter, false)
-	require.Len(t, s.r.edits, 1)
-	assert.Equal(t, []api.Value{float(100), float(20.98765)}, s.r.edits[0].(scene.SetField).Value.List, "Y must be the newest, unrounded")
-
-	require.NoError(t, s.ui.Focus(speed))
-	s.show(view(9))
-	assert.Equal(t, "9", s.widget(positionX).Text, "live again after leaving the field")
-	assert.Len(t, s.r.edits, 1)
-}
 
 func TestTheThemeLoads(t *testing.T) {
 	_, err := loadTheme()
@@ -204,107 +179,4 @@ func TestFormat(t *testing.T) {
 	} {
 		assert.Equal(t, want, format(v))
 	}
-}
-
-func TestEntitiesThatOnlyTheGameHasAreReadOnly(t *testing.T) {
-	s := newScreen(t)
-	v := session.View{Phase: session.Running, SceneFile: "main.toml", Playing: true, Elsewhere: "battle.toml",
-		Entities: []session.Entity{{ID: "a", Name: "Square"}, {ID: "b", Name: "Enemy", Running: true}},
-		Selected: &protocol.EntityState{ID: "b", Transform: scene.NewTransform(), Components: []protocol.ComponentState{
-			{Type: "Script", Script: "Enemy", Fields: []api.Field{{Name: "Health", Value: api.Value{Kind: api.KindInt, Int: 3}}}},
-		}},
-	}
-	s.show(v)
-	assert.Equal(t, "Playing in battle. Stop goes back to main", s.widget("status").Text)
-	assert.False(t, s.m.hasEntity.Get(), "it cannot be deleted or copied")
-	for _, r := range s.m.rows.Get() {
-		assert.Contains(t, []rowKind{headerRow, readOnlyRow}, r.kind, r.label)
-	}
-
-	v.Selected = &protocol.EntityState{ID: "a", Transform: scene.NewTransform()}
-	s.show(v)
-	assert.True(t, s.m.hasEntity.Get())
-	assert.Contains(t, s.m.rows.Get(), row{kind: addRow, label: "Add component", key: "a/add"})
-}
-
-func TestRunningEntitiesAreGrouped(t *testing.T) {
-	s := newScreen(t)
-	made := func(id, name, parent string) session.Entity {
-		return session.Entity{ID: id, Name: name, Parent: parent, Running: true, Scene: "main.toml", Made: true}
-	}
-	entities := []session.Entity{
-		{ID: "a", Name: "Tower"}, {ID: "b", Name: "Bank", Running: true, Scene: "global.toml"},
-		made("c1", "Coin", ""), made("e1", "Enemy", ""), made("h1", "Hat", "e1"), made("c2", "Coin", ""),
-	}
-	var lines []string
-	for _, n := range treeNodes(entities) {
-		lines = append(lines, strings.TrimSpace(n.Parent+" > "+n.Text+" "+n.Detail))
-	}
-	assert.Equal(t, []string{
-		"> Tower", "> global", "scene/global.toml > Bank",
-		"> Made by scripts", "made/ > Coin 2", "made/Coin > Coin", "made/ > Enemy 1", "made/Enemy > Enemy", "e1 > Hat", "made/Coin > Coin",
-	}, lines)
-
-	// Selecting one, for example with a click in the scene, unfolds its group.
-	open := func() []string { return s.m.tree.view.State().Expanded }
-	s.show(session.View{Phase: session.Running, SceneFile: "main.toml", Entities: entities})
-	assert.Empty(t, open(), "everything starts folded")
-	s.m.selected.Set("c2")
-	s.frame()
-	assert.ElementsMatch(t, []string{"made/", "made/Coin"}, open())
-	assert.Equal(t, "c2", s.m.tree.view.State().Selected)
-	s.show(session.View{Phase: session.Running, SceneFile: "main.toml", Entities: append(entities, made("c3", "Coin", ""))})
-	assert.Contains(t, open(), "made/Coin", "it stays that way")
-
-	s.press("fold")
-	assert.Empty(t, open())
-	s.press("fold")
-	assert.ElementsMatch(t, []string{"scene/global.toml", "made/", "made/Coin", "made/Enemy", "e1"}, open())
-}
-
-func TestSearchForAnEntity(t *testing.T) {
-	s := newScreen(t)
-	v := session.View{Phase: session.Running, SceneFile: "main.toml", Entities: []session.Entity{
-		{ID: "a", Name: "Menu"}, {ID: "b", Name: "Buttons", Parent: "a"}, {ID: "c", Name: "Start", Parent: "b"}, {ID: "d", Name: "Stop", Parent: "b"},
-		{ID: "e", Name: "Tower"}, {ID: "f", Name: "Star", Running: true, Made: true},
-	}}
-	s.show(v)
-	search := func(text string) {
-		s.m.search.Set(text)
-		s.frame()
-	}
-	shown := func() (ids []string) {
-		for _, id := range []string{"a", "b", "c", "d", "e", "made/", "made/Star", "f"} {
-			if _, ok := s.m.tree.view.RowBounds(id); ok {
-				ids = append(ids, id)
-			}
-		}
-		return ids
-	}
-	assert.Equal(t, []string{"a", "e", "made/"}, shown())
-	search("sTAr")
-	assert.Equal(t, []string{"a", "b", "c", "made/", "made/Star", "f"}, shown(), "with what they are under")
-	s.show(v)
-	assert.Equal(t, []string{"a", "b", "c", "made/", "made/Star", "f"}, shown(), "it stays that way")
-	search("made")
-	assert.Empty(t, shown(), "a group is not an entity")
-
-	// What is not in the list can be selected in the scene.
-	search("tower")
-	s.m.selected.Set("d")
-	s.frame()
-	assert.Equal(t, []string{"e"}, shown())
-	assert.Equal(t, "d", s.m.selected.Get())
-	assert.Empty(t, s.m.tree.view.State().Selected)
-
-	s.m.findEntity()
-	s.ui.TextInput("stop")
-	s.frame()
-	assert.Equal(t, []string{"a", "b", "d"}, shown())
-	s.ui.KeyDown(fluidui.KeyEscape, false)
-	s.frame()
-	assert.Empty(t, s.m.search.Get())
-	assert.Empty(t, s.widget(searchID).Text)
-	assert.Equal(t, []string{"a", "b", "c", "d", "e", "made/"}, shown(), "it shows what is selected")
-	assert.Equal(t, "d", s.m.tree.view.State().Selected)
 }
