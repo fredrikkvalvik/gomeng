@@ -64,7 +64,8 @@ func (s *Scope) RightClick(target any) {
 // Drag drags one target to another.
 func (s *Scope) Drag(from, to any, held ...string) {
 	s.e.t.Helper()
-	s.Hold(from, func(d *Drag) { d.To(to) }, held...)
+	end := fixed(targetOf(to).text, s.reach(to)) // before the press, which can change what is there
+	s.Hold(from, func(d *Drag) { d.To(end) }, held...)
 }
 
 // Drag is one that is not over.
@@ -104,6 +105,16 @@ func (d *Drag) To(target any) {
 		e.ui.PointerMove(d.x, d.y)
 		e.frame()
 	}
+	e.settle()
+}
+
+// PointAt moves the pointer to a target, with no button held.
+func (s *Scope) PointAt(target any) {
+	e := s.e
+	e.t.Helper()
+	e.step("point at %s", targetOf(target).text)
+	at := s.reach(target)
+	e.ui.PointerMove(at.x, at.y)
 	e.settle()
 }
 
