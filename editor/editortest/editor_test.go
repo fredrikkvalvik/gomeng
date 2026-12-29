@@ -111,10 +111,19 @@ func TestAWrongTestFails(t *testing.T) {
 		"turning a side": {func(e *Editor) {
 			e.Entity("Box", func(box *Entity) { box.Handle("left", func(h *Handle) { h.TurnBy(9, 1) }) })
 		}, "Box > left: it turns nothing"},
-		"a pinch on a button":      {func(e *Editor) { e.Pinch("Play", 2) }, "nothing there gets larger"},
-		"choices of a button":      {func(e *Editor) { e.Choices("Zoom in (pinch, wheel or +)") }, "has no choices"},
-		"holding no key":           {func(e *Editor) { e.Holding("spacebar", func() {}) }, `"spacebar" is not a key`},
-		"an answer to nothing":     {func(e *Editor) { e.Game.AnswerOne() }, "nobody has asked a silent game anything"},
+		"a pinch on a button":       {func(e *Editor) { e.Pinch("Play", 2) }, "nothing there gets larger"},
+		"choices of a button":       {func(e *Editor) { e.Choices("Zoom in (pinch, wheel or +)") }, "has no choices"},
+		"holding no key":            {func(e *Editor) { e.Holding("spacebar", func() {}) }, `"spacebar" is not a key`},
+		"an answer to nothing":      {func(e *Editor) { e.Game.AnswerOne() }, "nobody has asked a silent game anything"},
+		"a scene that is not there": {func(e *Editor) { e.Game.GoTo("nowhere") }, "no such file"},
+		"a component it has not": {func(e *Editor) {
+			e.Entity("Box", func(box *Entity) { box.Component("Camera", func(*Scope) {}) })
+		}, "Camera"},
+		"a menu bar without it":    {func(e *Editor) { e.Command("Fly") }, `the menu bar has no "Fly"`},
+		"a panel to stretch":       {func(e *Editor) { e.StretchPanel("Nowhere", 5) }, `0 parts of the window in view are named "Nowhere"`},
+		"a width of no column":     {func(e *Editor) { e.Table("sheets", func(s *Table) { s.Width("Speed") }) }, "nothing in view has that name"},
+		"pointing at nothing":      {func(e *Editor) { e.PointAt("Nobody") }, `"Nobody": nothing in view has that name`},
+		"a drag to nowhere":        {func(e *Editor) { e.Drag("Box", "Nobody") }, `"Nobody": nothing in view has that name`},
 		"a file that is not there": {func(e *Editor) { e.Read("scenes/none.toml") }, "no such file"},
 	} {
 		t.Run(name, func(t *testing.T) {

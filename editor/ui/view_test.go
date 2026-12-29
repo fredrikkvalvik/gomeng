@@ -12,12 +12,6 @@ import (
 	"github.com/fredrikkvalvik/gomeng/protocol"
 )
 
-func (s *screen) percent() string {
-	s.t.Helper()
-	s.m.panel.changed()
-	return s.m.panel.controls.percent.Get()
-}
-
 // While a picture of a moment before is on screen, it is where things are now.
 func TestAnOldPictureMovesAlong(t *testing.T) {
 	view := flatView{whole: scene.Look{Middle: api.Vec2{X: 200, Y: 100}, Scale: 2}, space: image.Pt(800, 400), density: 2}

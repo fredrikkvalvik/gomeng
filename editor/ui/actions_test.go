@@ -9,18 +9,6 @@ import (
 	"github.com/fredrikkvalvik/gomeng/editor/session"
 )
 
-// newSceneScreen shows view with its square selected.
-func newSceneScreen(t *testing.T) *screen {
-	t.Helper()
-	s := newScreen(t)
-	v := view(5)
-	v.SceneFile, v.Scripts = "main.toml", []string{"Mover"}
-	s.show(v)
-	s.m.selected.Set("a")
-	s.frame()
-	return s
-}
-
 func TestWhereADropLands(t *testing.T) {
 	// a has b and c; d is after it.
 	entities := []session.Entity{{ID: "a"}, {ID: "b", Parent: "a"}, {ID: "c", Parent: "a"}, {ID: "d"}}

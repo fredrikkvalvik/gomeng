@@ -11,7 +11,7 @@ import (
 func (s *Session) Export() (folder string, err error) {
 	s.exports.Add(1)
 	defer s.exports.Done()
-	if _, err := project.Export(s.ctx, s.dir, project.Targets()...); err != nil {
+	if err := s.launcher.Export(s.ctx); err != nil {
 		return "", err
 	}
 	return filepath.Join(s.dir, project.Dir), nil

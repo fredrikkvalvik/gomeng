@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/fredrikkvalvik/gomeng/project"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -51,7 +52,7 @@ func TestNewGamesIn(t *testing.T) {
 	t.Setenv("USERPROFILE", home) // the same on Windows
 	w := NewWorkspace(dir, FromSource, Output{})
 	assert.Equal(t, home, w.NewGamesIn())
-	_, err := w.Create(place, "…")
+	_, err := w.Create(project.New, place, "…")
 	assert.ErrorContains(t, err, "needs a letter")
 	assert.Equal(t, home, w.NewGamesIn(), "nothing went there")
 	w.rememberPlace(place)

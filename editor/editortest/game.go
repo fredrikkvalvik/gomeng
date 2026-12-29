@@ -21,6 +21,7 @@ import (
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 	"github.com/fredrikkvalvik/gomeng/engine/script"
 	"github.com/fredrikkvalvik/gomeng/engine/value"
+	"github.com/fredrikkvalvik/gomeng/project"
 	"github.com/fredrikkvalvik/gomeng/protocol"
 )
 
@@ -41,6 +42,7 @@ type Game struct {
 	t      testing.TB
 	dir    string
 	settle func() // lets the editor take in what has happened
+	runGo  func() error
 
 	mu            sync.Mutex
 	edited        chan struct{} // closed when the code changes
@@ -108,6 +110,22 @@ func (g *Game) Start(ctx context.Context) (<-chan net.Conn, <-chan error, error)
 }
 
 func (g *Game) Clean() {}
+
+// Export makes a release that has only the scene that the game starts with.
+func (g *Game) Export(context.Context) error {
+	if err := g.runGo(); err != nil {
+		return err
+	}
+	content, err := os.ReadFile(filepath.Join(g.dir, startScene))
+	if err != nil {
+		return err
+	}
+	release := filepath.Join(g.dir, project.Dir, startScene)
+	if err := os.MkdirAll(filepath.Dir(release), 0o755); err != nil {
+		return err
+	}
+	return os.WriteFile(release, content, 0o644)
+}
 
 // play does what a game does from its start to its end.
 func (g *Game) play(ctx context.Context, conn *protocol.Conn) error {

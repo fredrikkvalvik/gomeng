@@ -50,35 +50,14 @@ func TestCardsInAFolder(t *testing.T) {
 	}
 }
 
-const towerIcon = "data/towers/wall/Icon/5"
-
-// newFileScreen shows an entry of data with an image.
-func newFileScreen(t *testing.T) *screen {
-	t.Helper()
-	s := newScreen(t)
-	v := towersView()
-	v.Dir, v.Files = t.TempDir(), someFiles
-	v.Tables[1].Fields = append(v.Tables[1].Fields[:len(towerFields):len(towerFields)],
-		api.FieldShape{Name: "Icon", Shape: api.Shape{Kind: api.KindString}, File: api.FileImage})
-	v.Tables[1].Fresh = append(v.Tables[1].Fresh, api.Field{Name: "Icon", Value: text("")})
-	v.Tables[1].Entries[1].Fields = []api.Field{{Name: "Icon", Value: text("assets/rocks/moss.png")}}
-	s.show(v)
-	s.m.openEntry("towers", "wall")
-	s.frame()
-	return s
-}
-
-func TestAMissingFileIsMarked(t *testing.T) {
-	s := newFileScreen(t)
-	assert.False(t, s.shown(towerIcon+"/missing"))
-	s.m.files.Set(someFiles[:2])
-	s.frame()
-	assert.True(t, s.shown(towerIcon+"/missing"))
-	path := filepath.Join(s.m.dir.Get(), "elsewhere.png")
-	require.NoError(t, os.WriteFile(path, nil, 0o644))
-	assert.False(t, s.m.isMissing("elsewhere.png", nil), "a path outside of the folder can be right too")
-	assert.False(t, s.m.isMissing(noChoice, nil))
-	assert.False(t, s.m.isMissing(scene.PixelFont, nil), "the engine has that one")
+func TestWhatIsNotMissing(t *testing.T) {
+	m := newModel()
+	m.dir.Set(t.TempDir())
+	require.NoError(t, os.WriteFile(filepath.Join(m.dir.Get(), "elsewhere.png"), nil, 0o644))
+	assert.False(t, m.isMissing("elsewhere.png", nil), "a path outside of the folder can be right too")
+	assert.False(t, m.isMissing(noChoice, nil))
+	assert.False(t, m.isMissing(scene.PixelFont, nil), "the engine has that one")
+	assert.True(t, m.isMissing("assets/gone.png", nil))
 }
 
 func TestThumbnails(t *testing.T) {

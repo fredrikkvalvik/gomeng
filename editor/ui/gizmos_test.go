@@ -8,45 +8,10 @@ import (
 	"github.com/stretchr/testify/require"
 	"github.com/wailsapp/wails/v3/pkg/fluidui"
 
-	"github.com/fredrikkvalvik/gomeng/editor/session"
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 	"github.com/fredrikkvalvik/gomeng/protocol"
 )
-
-// foe is a view of an entity at 6, 5 in units of 16 pixels, with these components. It
-// covers 32 by 32 pixels around 96, 80 on the game's screen.
-func foe(components ...protocol.ComponentState) (session.View, *protocol.Placement) {
-	transform := scene.NewTransform()
-	transform.Position = api.Vec2{X: 6, Y: 5}
-	field := func(name, gizmo string, vec bool) api.FieldShape {
-		shape := api.Shape{Kind: api.KindFloat}
-		if vec {
-			shape = api.Shape{Kind: api.KindList, Vec2: true}
-		}
-		return api.FieldShape{Name: name, Shape: shape, Gizmo: gizmo}
-	}
-	return session.View{
-		Phase: session.Running, SceneFile: "main.toml",
-		Types: api.Types{Scripts: []api.ScriptType{{Name: "Foe", Fields: []api.FieldShape{
-			field("Sight", api.GizmoRadius, false), field("Reach", api.GizmoBox, true), field("Home", api.GizmoPoint, true), field("Speed", "", false),
-		}}}},
-		Selected: &protocol.EntityState{ID: "a", Transform: transform, Components: components},
-	}, &protocol.Placement{
-		Entity: "a", Transform: transform, Parent: scene.Matrix{A: 16, D: 16}, Look: scene.Matrix{A: 1, D: 1, X: 96, Y: 80},
-		Areas: []scene.Rect{{Min: api.Vec2{X: -16, Y: -16}, Max: api.Vec2{X: 16, Y: 16}}},
-	}
-}
-
-func script(fields ...api.Field) protocol.ComponentState {
-	return protocol.ComponentState{Type: "Script", Script: "Foe", Fields: fields}
-}
-
-func (s *screen) pointer(phase string, at api.Vec2) {
-	s.t.Helper()
-	s.m.panel.pointer(fluidui.SurfacePointer{Phase: phase, X: at.X, Y: at.Y})
-	s.frame()
-}
 
 func TestHoverShowsTheValue(t *testing.T) {
 	sight := gizmo{id: "sight", field: "Sight", kind: api.GizmoRadius, value: valueOf(2.)}
