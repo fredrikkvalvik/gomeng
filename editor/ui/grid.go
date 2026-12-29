@@ -202,6 +202,9 @@ func (g *entryGrid) newGrid(t session.Table) fluidui.Element {
 
 func columnOf(f api.FieldShape) fluidui.DataGridColumn {
 	column := fluidui.DataGridColumn{ID: f.Name, Title: f.Name}
+	if f.Name == valueColumn {
+		column.Title = "Value"
+	}
 	switch kindOfShape(f.Shape) {
 	case boolRow:
 		column.Width = 50
@@ -215,6 +218,20 @@ func columnOf(f api.FieldShape) fluidui.DataGridColumn {
 	const letter, around = 7, 40 // the title has a grip and an arrow next to it
 	column.Width = max(column.Width, float64(len(f.Name)*letter+around))
 	return column
+}
+
+// fitsCell says if all that one does with a value of a shape can be done in a cell. For the
+// path of a file, that lacks the button to choose one, and references are more than words.
+func fitsCell(shape api.Shape) bool {
+	switch kindOfShape(shape) {
+	case stringRow:
+		return shape.File == ""
+	case wordsRow:
+		return shape.Item.RefersTo == ""
+	case intRow, floatRow, boolRow, choiceRow:
+		return true
+	}
+	return false
 }
 
 // makeEditable lets the user edit the cells of a column, if one line is enough for

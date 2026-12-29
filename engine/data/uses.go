@@ -1,8 +1,8 @@
 package data
 
 import (
-	"fmt"
 	"slices"
+	"strconv"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 )
@@ -78,5 +78,8 @@ func walk(types api.Types, path []string, known []api.FieldShape, fields []api.F
 	return fields
 }
 
+// ItemPrefix is what the names of items begin with. Those of fields have no spaces.
+const ItemPrefix = "item "
+
 // itemName is what an item of a list is called in a path.
-func itemName(i int) string { return fmt.Sprintf("item %d", i+1) }
+func itemName(i int) string { return ItemPrefix + strconv.Itoa(i+1) }

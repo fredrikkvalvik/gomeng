@@ -28,14 +28,17 @@ func card(t *testing.T, project editortest.Project, key string, test func(t *tes
 }
 
 func TestTheFormOfAnEntry(t *testing.T) {
-	card(t, deck, "shot", func(t *testing.T, e *editortest.Editor, form *editortest.Scope, _ *editortest.Entry) {
+	card(t, deck, "shot", func(t *testing.T, e *editortest.Editor, form *editortest.Scope, shot *editortest.Entry) {
 		for field, want := range map[string]string{
 			"Key": "shot", "Title": "Shot", "Copies": "2", "Reach": "2.5", "Rare": "on", "Does": "shoots", "Next": "wall",
 			"Tags": "fast, wood", "Size X": "1", "Size Y": "2",
 		} {
 			assert.Equal(t, want, form.Value(field), field)
 		}
-		assert.True(t, form.Sees("2 levels"), "those are for the file")
+		shot.List("Levels", func(levels *editortest.List) {
+			assert.Equal(t, []string{"1", "2"}, levels.Column("Damage"))
+			assert.Equal(t, []string{"", ""}, levels.Column("Wait"))
+		})
 	})
 }
 
@@ -98,8 +101,8 @@ func TestAReferenceInAScript(t *testing.T) {
 
 func TestTheFormOfBlocks(t *testing.T) {
 	project := deck.With("data/cards.toml", strings.Replace(deck["data/cards.toml"], `{ kind = "burn" }`, `{ kind = "burn" }, { kind = "melt", far = 5 }`, 1))
-	card(t, project, "shot", func(t *testing.T, e *editortest.Editor, form *editortest.Scope, _ *editortest.Entry) {
-		assert.Equal(t, "4", form.Value("Far"))
+	card(t, project, "shot", func(t *testing.T, e *editortest.Editor, form *editortest.Scope, shot *editortest.Entry) {
+		shot.Field("Far", func(far *editortest.Field) { assert.Equal(t, "4", far.Value()) })
 		assert.Empty(t, form.Value("Seconds"))
 		assert.Equal(t, "2", form.Hint("Seconds"), "what the kind starts with")
 		assert.True(t, form.Sees("The game has no such kind for this"))

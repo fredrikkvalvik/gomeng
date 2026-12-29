@@ -45,7 +45,7 @@ func (noProject) Save(bool) error                                               
 func (noProject) Revert() error                                                               { return errNoProject }
 func (noProject) EditData(session.Place, ...data.Edit) error                                  { return errNoProject }
 func (noProject) AddEntry(string) (string, error)                                             { return "", errNoProject }
-func (noProject) AddPart(string, string, string) (string, error)                              { return "", errNoProject }
+func (noProject) AddPart(string, string, ...string) (string, error)                           { return "", errNoProject }
 func (noProject) PartsOf(string, string) ([]session.Part, error)                              { return nil, errNoProject }
 func (noProject) DuplicateEntry(string, string, bool) (string, error)                         { return "", errNoProject }
 func (noProject) RenameEntry(string, string, string) error                                    { return errNoProject }

@@ -1,6 +1,8 @@
 package editortest
 
 import (
+	"slices"
+
 	"github.com/wailsapp/wails/v3/pkg/fluidui"
 )
 
@@ -17,7 +19,12 @@ func (e *Editor) inspectorField(name string, inGame func() any, test func(*Field
 	e.t.Helper()
 	panel := e.inspector()
 	e.scrollTo(panel, name)
-	e.enter(name, func() { test(&Field{panel, name, named(name), inGame}) })
+	field := named(name)
+	field.find = func(e *Editor, nodes []node) (spot, string) {
+		// A list next to it can have a column with that name.
+		return named(name).find(e, slices.DeleteFunc(nodes, func(n node) bool { return n.Role == fluidui.AccessibilityColumnHeader }))
+	}
+	e.enter(name, func() { test(&Field{panel, name, field, inGame}) })
 }
 
 // inspector is the panel with the fields of what is selected.

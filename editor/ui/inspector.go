@@ -32,7 +32,7 @@ const (
 	spriteRow  // the picture of a Sprite
 	paletteRow // the tiles of a Tilemap
 	addRow     // the menu for a new component
-	refsRow    // a refList
+	itemsRow   // an itemList
 	useRow     // a place that uses the entry, to go there
 	noteRow    // a text
 	blocksRow  // a field with blocks, and the menu to add one
@@ -59,7 +59,8 @@ type row struct {
 	table    string                 // what a choiceRow refers to, if it does
 	file     string                 // the kind of file that a stringRow has the path of, if it does
 	owner    session.Place          // the entry with that choiceRow, if it is one that can be edited
-	lines    int                    // how many a refsRow has, or blocks that a field has
+	path     string                 // what leads from there to that, as in a blockField
+	lines    int                    // how many an itemsRow has, or blocks that a field has
 	blocks   blockField             // for a blocksRow and a blockRow
 	at       int                    // the place of a blockRow
 	inside   bool                   // it belongs to a block
@@ -270,15 +271,18 @@ func textOf(name string, kind rowKind, v api.Value) string {
 
 // countOf says how many there are of what a list is named after: "3 levels".
 func countOf(list string, count int) string {
-	things := strings.ToLower(list)
 	if count == 1 {
-		if stem, ok := strings.CutSuffix(things, "ies"); ok {
-			things = stem + "y"
-		} else {
-			things = strings.TrimSuffix(things, "s")
-		}
+		list = oneOf(list)
 	}
-	return fmt.Sprintf("%d %s", count, things)
+	return fmt.Sprintf("%d %s", count, strings.ToLower(list))
+}
+
+// oneOf returns what one of the things in a list is called: "Level".
+func oneOf(list string) string {
+	if stem, ok := strings.CutSuffix(list, "ies"); ok {
+		return stem + "y"
+	}
+	return strings.TrimSuffix(list, "s")
 }
 
 // begin is called when the user enters input i.

@@ -2239,6 +2239,41 @@ if potion, ok := monster.Drops.Get(); ok {
 
 A `Ref` is also good for what a script remembers and for messages: it is as small as the key, and `Get` always returns the numbers as they are now.
 
+### What goes inside an entry
+
+An entry can hold structs and lists of them. This is how the weapons of `examples/swarm` have their levels:
+
+```go
+type Weapon struct {
+	Name   string
+	Levels []WeaponLevel
+	// …
+}
+
+type WeaponLevel struct {
+	Words  string
+	Damage float64
+	// …
+}
+```
+
+In the file, each level is in braces:
+
+```toml
+levels = [
+  { damage = 6.0, words = "Flies at the closest enemy" },
+  { damage = 10.0, words = "More damage" },
+]
+```
+
+What a struct in a list does not say is 0, empty or `false`.
+
+There are three ways to put things together:
+
+- **What belongs to one entry goes inside it.** The levels of a bolt are of no use to anything else.
+- **What several entries share is an entry of its own**, and they refer to it with a `script.Ref`. Two monsters can drop the same potion, and a change to it counts for both.
+- **Things of different kinds, each with its own fields, are [blocks](#things-that-each-have-their-own-fields).**
+
 ### A choice between a few words
 
 Give the words a type with a method `Choices`:
@@ -2368,14 +2403,13 @@ Now go back to **towers** and try to delete the sniper. The editor refuses, and 
 
 ### Try it: one more level for a weapon
 
-In `examples/swarm`, a weapon refers to its levels, and each level is an entry of its own.
+In `examples/swarm`, a weapon has a list of levels. Each time the player chooses the weapon, it gets the next one.
 
 1. Open the game with `mise run editor swarm`, click the arrow above the list, and then **weapons** under **Data**.
 2. Click the row of the bolt. The panel on the right shows its six levels as a small table.
-3. Click the plus above that table. The new row, `bolt-7`, is a copy of the last one. The list **levels** on the left now counts 25.
-4. Click the arrow at the end of the same buttons to go to the new level. Change **Words** to `A wall of bolts` and **Count** to `12`, and press Enter after each.
-5. **Used by** says that the weapon `bolt` has it. Click that line to go back to the weapon.
-6. Press Cmd+S.
+3. Click the plus above that table. The new row, 7, is a copy of the last one.
+4. In that row, double-click the cell under **Words**, type `A wall of bolts` and press Enter. In the same way, change **Count** to `12`. Drag the edge of the panel to make it wider if you do not see the cell.
+5. Press Cmd+S.
 
 Play the game, and choose Bolt whenever it is on offer. It can now be chosen once more than before.
 
@@ -3642,16 +3676,17 @@ If the game has [data](#data), its types are listed under the entities. The numb
 - Click a type in the project to see its table. The arrow above the table goes back to where you were.
 - The inspector on the right has the values of what you clicked last: an entry, or an entity in the scene. You can change them there or in the table.
 - To change a cell, double-click it, or select it with the arrow keys and press Enter. Numbers and text can be typed, a cell with a choice opens a menu, and a cell with yes or no changes to the other.
-- Write a list of words with commas between them. A cell of any other list, or of a group of values, says what is in it, such as "3 levels". Change those in the file.
+- Write a list of words with commas between them. A cell of any other list, or of a group of values, says what is in it, such as "3 levels". Change those in the panel on the right.
 - A `script.Vec2` has two numbers. Change them in the panel on the right.
 - A grey value is not in the file: it is what an entry starts with. To take a value out of the file again, empty its field, or click the cross next to a menu or a switch.
 - The buttons above the table add, duplicate and delete an entry, and move it up or down. A right click on a row offers the same, and **Rename**. The order in the table is the order in the file.
 - Click the header of a column to sort by it. That changes only what you see. To move entries, click the header until its arrow is gone.
 - **Used by**, below the values of an entry, lists everything that refers to it in the data, the scenes and the templates. Click a line to go there. Below that are the places in your scripts that have the key as a text.
 - The arrow next to a value that refers to an entry goes to that entry, and the plus makes a new one for it. After following such a link, the arrow above the table takes you back to where you were.
-- A list that refers to entries shows them as a small table in the panel. A change in there counts for the entry itself. **Also used by** says which others have it too. The buttons above it add, repeat, take off and move rows, and the last one goes to the entry. Taking an entry off a list does not delete it.
+- A list shows what is in it as a small table in the panel, with a row for each. The buttons above it add, duplicate, delete and move rows. What does not fit in a cell, such as a picture or another list, is below the table, for the row that you clicked.
+- A list that refers to entries is such a table too, with the fields of the entries. A change in there counts for the entry itself. **Also used by** says which others have it too. Another button above it goes to the entry. Taking an entry off a list does not delete it.
 - A curve shows as a small picture. Click it to [draw it](#drawing-a-change).
-- A list of blocks shows each block with its kind and its fields. **Add** has the kinds that fit. The buttons next to a kind move, duplicate and remove the block. A list or another block inside a block can only be changed in the file.
+- A list of blocks shows each block with its kind and its fields. **Add** has the kinds that fit. The buttons next to a kind move, duplicate and remove the block.
 - Above the values can be a small scene with the entry, if the game [has a preview](#seeing-an-entry-while-you-edit-it) for this type. You can look around in it. If it has [shapes](#see-and-drag-a-value-in-the-preview), you can drag those.
 - When you rename an entry, everything that refers to it follows, after a question. Your Go code does not, so change that yourself. Scenes and templates that refer to it change too, and are saved with everything else.
 - If you duplicate an entry with a list of things that nothing else uses, the editor asks whether to copy those too. If the two share them, a change to one of those things counts for both.

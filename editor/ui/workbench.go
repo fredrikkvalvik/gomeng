@@ -19,7 +19,7 @@ type work interface {
 	ShowPreview(show protocol.ShowPreview)
 	UseTool(at session.ToolPlace, call api.ToolCall, try bool, answered func(answer api.ToolAnswer, problem string))
 	EditData(at session.Place, edits ...data.Edit) error
-	AddPart(table, owner, field string) (key string, err error)
+	AddPart(table, owner string, path ...string) (key string, err error)
 	Undo() (at session.Place, ok bool)
 	Redo() (at session.Place, ok bool)
 	Uses() ([]session.Use, error)
@@ -87,17 +87,18 @@ type workbench struct {
 	spritePicker *spritePicker
 	sprites      *spritePictures
 
-	visit  func(at session.Place)                                 // goes where something is
-	rename func(table, key, to string) error                      // nil if entries keep their key here
-	others func() []row                                           // what the inspector shows while no table is open; called with mu held
-	drawn  map[rowKind]func(row) fluidui.Element                  // the rows that only this window has
-	try    func(box *toolbox, ask toolAsked, changed []api.Field) // shows what a tool would do to something that is no entry
+	visit     func(at session.Place)                                 // goes where something is
+	rename    func(table, key, to string) error                      // nil if entries keep their key here
+	elsewhere func(table, field string) bool                         // the window has an editor of its own for a field of the selected entry; nil if it never has
+	others    func() []row                                           // what the inspector shows while no table is open; called with mu held
+	drawn     map[rowKind]func(row) fluidui.Element                  // the rows that only this window has
+	try       func(box *toolbox, ask toolAsked, changed []api.Field) // shows what a tool would do to something that is no entry
 
 	mu       sync.Mutex // guards the fields below
 	types    api.Types
-	folded   map[string]bool     // by the label of the header, for all there is
-	fields   map[string]*field   // by row key; kept, because old rows may still show
-	refs     map[string]*refList // by row key too
+	folded   map[string]bool      // by the label of the header, for all there is
+	fields   map[string]*field    // by row key; kept, because old rows may still show
+	lists    map[string]*itemList // by row key too
 	found    usesFound
 	tools    toolboxes
 	own      map[string]*fluidui.Property[[]row] // of the panels that the game has for the window, by name, and of its mode without one
@@ -134,7 +135,7 @@ func newWorkbench(in *shared, of session.Place) *workbench {
 		others:  func() []row { return nil },
 		folded:  map[string]bool{},
 		fields:  map[string]*field{},
-		refs:    map[string]*refList{},
+		lists:   map[string]*itemList{},
 		own:     map[string]*fluidui.Property[[]row]{},
 		mode:    fluidui.NewProperty(""),
 	}
@@ -320,7 +321,7 @@ func (m *workbench) typingInCell() bool {
 	}
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	for _, l := range m.refs {
+	for _, l := range m.lists {
 		if l.typing() {
 			return true
 		}

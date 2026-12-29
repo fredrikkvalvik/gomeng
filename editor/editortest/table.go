@@ -115,13 +115,13 @@ func (y *Entry) Field(name string, test func(field *Field)) {
 	y.table.e.inspectorField(name, func() any { return y.value(name) }, test)
 }
 
-// List is a list of references in the inspector, which it selects the entry for.
+// List is a list in the inspector, of structs or of references, which it selects the entry for.
 func (y *Entry) List(field string, test func(list *List)) {
 	e := y.table.e
 	e.t.Helper()
 	y.Select()
 	e.scrollTo(e.inspector(), field)
-	in := e.part(field, isPart)
+	in := e.part(field, func(n node) bool { return isPart(n) && isIn(e.inView(), n, e.inspector().nodes()[0].ID) })
 	e.enter(field, func() {
 		e.t.Helper()
 		in.nodes()

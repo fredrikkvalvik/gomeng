@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"slices"
+	"strings"
 	"sync"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
@@ -313,11 +314,11 @@ func rowElement(m *workbench, r row) fluidui.Element {
 	switch r.kind {
 	case headerRow:
 		return headerElement(m, r)
-	case refsRow:
+	case itemsRow:
 		m.mu.Lock()
-		l := m.refs[r.key]
+		l := m.lists[r.key]
 		m.mu.Unlock()
-		return l.element()
+		return l.element(r)
 	case noteRow:
 		return lineOf(r, fluidui.Text(r.label).Muted().Truncate().Grow(1))
 	case toolRow:
@@ -329,7 +330,11 @@ func rowElement(m *workbench, r row) fluidui.Element {
 	case problemRow:
 		return problemElement(r)
 	case groupRow:
-		return lineOf(r, fluidui.Text(r.label).Weight(600).Truncate().Grow(1))
+		title := []fluidui.Element{fluidui.Text(r.label).Weight(600).Truncate().Grow(1)}
+		if r.template != "" {
+			title = append(title, followButton(r, m.field(r.key)))
+		}
+		return lineOf(r, title...)
 	case blocksRow:
 		return blocksElement(m, r)
 	case blockRow:
@@ -360,7 +365,7 @@ func rowElement(m *workbench, r row) fluidui.Element {
 			parts = append(parts, missingMark(m, r, f))
 		}
 		if r.owner != (session.Place{}) && r.table != "" {
-			parts = append(parts, iconButton(r.key+"/new", "plus", "Make a new one", func() { m.addReferred(r.owner, r.label, r.table) }).
+			parts = append(parts, iconButton(r.key+"/new", "plus", "Make a new one", func() { m.addReferred(r.owner, strings.Split(r.path, "/"), r.table) }).
 				AccessibleName("Make a new "+r.label))
 		}
 		if f.optional {

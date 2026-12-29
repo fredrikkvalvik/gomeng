@@ -221,7 +221,7 @@ func (m *workbench) focusedList() *entryGrid {
 	}
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	for _, l := range m.refs {
+	for _, l := range m.lists {
 		if focused == l.rowsID() {
 			return l.entryGrid
 		}

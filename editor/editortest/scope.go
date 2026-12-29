@@ -41,11 +41,22 @@ func (e *Editor) fail(format string, args ...any) {
 // Panel is a panel by its title: Project, Inspector, Files, Log, or the name of a table.
 func (e *Editor) Panel(title string, test func(panel *Scope)) {
 	e.t.Helper()
-	panel := e.part(title, func(n node) bool { return n.Role == fluidui.AccessibilityGroup })
+	panel := e.part(title, func(n node) bool {
+		// A list can have the name of a panel, but only that has a button with it.
+		return n.Role == fluidui.AccessibilityGroup && (e.hasTitle(n) || !slices.ContainsFunc(e.inView(), func(other node) bool { return other.Name == title && e.hasTitle(other) }))
+	})
 	e.enter(title, func() {
 		e.t.Helper()
 		panel.nodes() // it must be there, also if the test does nothing with it
 		test(panel)
+	})
+}
+
+// hasTitle says if a group is a panel, whose title is a button.
+func (e *Editor) hasTitle(group node) bool {
+	nodes := e.inView()
+	return group.Role == fluidui.AccessibilityGroup && slices.ContainsFunc(nodes, func(n node) bool {
+		return n.Role == fluidui.AccessibilityButton && n.Name == group.Name && isIn(nodes, n, group.ID)
 	})
 }
 

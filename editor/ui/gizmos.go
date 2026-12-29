@@ -186,34 +186,36 @@ func (m *workbench) entryGizmos(t session.Table, key string) (all []gizmo) {
 		return nil
 	}
 	owner := session.Place{Table: t.Name, Key: key}
-	add := func(place string, known api.FieldShape, v, start api.Value, change func(api.Value) error) {
-		g := gizmo{id: place + "/" + known.Name, field: known.Name, kind: known.Gizmo, value: inFloats(orStart(v, start)), unset: v.Kind == 0}
+	of, _ := m.entryTarget(owner)
+	add := func(place string, of target, path ...string) {
+		known, _ := of.all.At(of.types, path...)
+		g := gizmo{id: place + "/" + known.Name, field: known.Name, kind: known.Gizmo, value: inFloats(known.Now()), unset: known.Value.Kind == 0}
 		if g.kind == "" || g.value.Kind == 0 {
 			return
 		}
 		if whyReadOnly(t, key) == "" {
-			g.change = func(v api.Value) { _ = change(v) } // it shows the error
+			g.change = func(v api.Value) { _ = m.changeAt(of, path, func(data.Spot) api.Value { return v }) } // it shows the error
 			g.preview = func(v api.Value) { m.tryOut(func() { g.change(v) }) }
 		}
 		all = append(all, g)
 	}
 	place := placeOfEntry(owner)
 	for _, known := range t.Fields {
-		v, start := valueIn(t.Entries[at].Fields, known.Name), valueIn(t.Fresh, known.Name)
 		shape, ok := blockShape(known.Shape)
 		if !ok {
-			add(place, known, v, start, func(v api.Value) error { return m.setEntryField(owner, known.Name, v) })
+			add(place, of, known.Name)
 			continue
 		}
-		of := blockField{owner: owner, name: known.Name, list: known.Shape.Kind == api.KindList}
-		for i, b := range blocksOf(orStart(v, start)) {
+		in := blockField{owner: owner, path: known.Name, list: known.Shape.Kind == api.KindList}
+		field, _ := of.all.At(of.types, known.Name)
+		for i, b := range blocksOf(field.Now()) {
 			kind, ok := data.BlockKind(*t.Types, shape, b)
 			if !ok {
 				continue
 			}
 			for _, inner := range t.Types.Structs[kind.Struct].Fields {
-				add(placeOfBlock(place+"/"+known.Name, i, b), inner, valueIn(b.Fields, inner.Name), valueIn(kind.Fresh, inner.Name),
-					func(v api.Value) error { return m.setBlockField(of, i, kind.Name, inner.Name, v) })
+				path := slices.Concat([]string{known.Name}, in.step(i))
+				add(placeOfBlock(place+"/"+known.Name, i, b), whileKind(of, path, kind.Name), slices.Concat(path, []string{inner.Name})...)
 			}
 		}
 	}

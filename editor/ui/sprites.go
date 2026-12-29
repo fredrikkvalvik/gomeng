@@ -13,6 +13,7 @@ import (
 
 	"github.com/fredrikkvalvik/gomeng/editor/session"
 	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/data"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 	"github.com/fredrikkvalvik/gomeng/engine/value"
 )
@@ -242,7 +243,7 @@ func (p *spritePicker) choose(s api.Sprite) {
 	f.mu.Unlock()
 	fields := slices.Clone(v.Fields)
 	for _, set := range spriteFields(s) {
-		fields = withField(fields, set.Name, set.Value)
+		fields = data.WithField(fields, set.Name, set.Value)
 	}
 	f.commit(api.Value{Kind: api.KindStruct, Fields: fields})
 }

@@ -88,8 +88,8 @@ func (m *workbench) showOwnPanels() {
 	if t.Workbench == nil || at < 0 || whyReadOnly(t, m.of.Key) != "" {
 		return
 	}
-	on := m.toolsOn(t, at)
-	name := on.name(t.Workbench.ToolType)
+	on, _ := m.entryTarget(m.of)
+	name := on.toolName(t.Workbench.ToolType)
 	box := m.tools.named(name)
 	if box == nil {
 		// Another name comes with new code.
@@ -249,8 +249,12 @@ func (m *workbench) modesElement(surface *viewControls) fluidui.Element {
 func (m *workbench) hasElsewhere(f *field, rows *fluidui.Property[[]row]) bool {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	has := func(in *fluidui.Property[[]row]) bool {
-		return in != rows && slices.ContainsFunc(in.Get(), func(r row) bool { return m.fields[r.key] == f })
+	var has func(in *fluidui.Property[[]row]) bool
+	has = func(in *fluidui.Property[[]row]) bool {
+		return in != rows && slices.ContainsFunc(in.Get(), func(r row) bool {
+			l := m.lists[r.key]
+			return m.fields[r.key] == f || l != nil && has(l.below)
+		})
 	}
 	for _, own := range m.own {
 		if has(own) {

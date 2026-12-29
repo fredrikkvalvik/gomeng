@@ -120,9 +120,8 @@ Choices made after [the brief](brief.md). Where they differ, this file wins.
 | The editor checks edits to data; the game cannot refuse them. | Data can be edited while the game does not run or compile. |
 | An entry that is used cannot be deleted, also not by undo. | Nothing should point at an entry that is gone. |
 | A type of data without a file is an empty table. | A new type can be filled in the editor at once. |
-| Data is connected with references. The editor does not edit data inside data. | Owner's idea. One way to put things together, and anything can be used in more than one place. Files and scripts can still nest, and sheets do. |
 | Renaming an entry changes its uses in data and in all scenes and templates. | They stay open with their edits, so undo can take everything back. |
-| Lists of things with their own numbers, such as effects, become blocks: their kind decides the fields. | Owner's idea. A reference says which thing, not how much. It works like the scripts on an entity, and it is the one kind of data inside data that the editor edits. |
+| Lists of things with their own numbers, such as effects, become blocks: their kind decides the fields. | Owner's idea. A reference says which thing, not how much. It works like the scripts on an entity. |
 | The interface of a field decides which kinds of blocks fit it. | A new kind needs no list to be added to, and its behaviour is a method next to its numbers. |
 | The game draws the preview of an entry, with the scripts and templates that it plays with. | The editor cannot know what a card looks like, and a picture made in another way would soon be wrong. |
 | A preview is a second game inside the running one, with its own copy of the scripts. | In the same scripts, its messages would reach the real game. Another process would take seconds to start. |
@@ -258,4 +257,5 @@ Choices made after [the brief](brief.md). Where they differ, this file wins.
 | Undo in the workbench of an entry never takes back the making of that entry. | One Cmd+Z too many would close the window. The main window can still do it. |
 | What a workbench does from the menu is a command. An action is what a player does. | Owner's choice. Each word means one thing. |
 | A type has one preview: small in the inspector, and large on the surface of its workbench. | Two ways to say what an entry looks like did half of the same job each. |
-| What belongs to one entry goes inside it, and what several share is referred to. This replaces the rule that data has no data inside. | Sheets, blocks, curves and maps all went around that rule. |
+| What belongs to one entry goes inside it, and what several share is referred to. Things of different kinds are blocks. | A level of a weapon means nothing without the weapon. Sheets, curves and maps are made this way too. |
+| The inspector shows every list as one kind of table, and below it what does not fit in a cell, for the selected row. | One thing to learn, for structs and references, in data and in scripts. A game needs no tool to edit what it can describe. |

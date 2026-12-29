@@ -31,7 +31,9 @@ type rowSpec struct {
 	table    string                 // see row
 	file     string                 // see row
 	owner    session.Place          // see row
+	path     string                 // see row
 	inside   bool                   // see row
+	lines    int                    // see row
 	link     fieldLink
 	value    api.Value
 	optional bool // the value can be missing, and then start counts
@@ -46,16 +48,15 @@ type rowSpec struct {
 }
 
 func (f *form) add(spec rowSpec) {
-	r := row{kind: spec.kind, label: spec.name, options: spec.options, table: spec.table, file: spec.file, owner: spec.owner, inside: spec.inside, template: spec.link.template, low: spec.low, high: spec.high}
+	r := row{kind: spec.kind, label: spec.name, options: spec.options, table: spec.table, file: spec.file, owner: spec.owner, path: spec.path, inside: spec.inside, lines: spec.lines, template: spec.link.template, low: spec.low, high: spec.high}
 	switch {
-	case !f.readOnly || r.kind == curveRow: // which can still be looked at
+	case !f.readOnly || r.kind == curveRow || r.kind == itemsRow || r.kind == groupRow: // which can still be looked at
 	case r.kind == spriteRow:
 		r.readOnly = true
 	default:
 		r.kind, r.options, r.table, r.file, r.owner = readOnlyRow, nil, "", "", session.Place{}
 	}
-	// With the kind in the key, a field that changes type gets a new row.
-	r.key = fmt.Sprintf("%s/%d", spec.key, r.kind)
+	r.key = keyOfRow(spec.key, r.kind)
 	behind := f.m.fields[r.key]
 	if behind == nil {
 		behind = newField(f.m, r.key, spec.name, r.kind, spec.optional, spec.change)
@@ -76,6 +77,9 @@ func (f *form) add(spec rowSpec) {
 		f.rows = append(f.rows, r)
 	}
 }
+
+// keyOfRow has the kind in it, so a field that changes type gets a new row.
+func keyOfRow(field string, kind rowKind) string { return fmt.Sprintf("%s/%d", field, kind) }
 
 // header begins a new part, which the user can fold.
 func (f *form) header(r row) {
@@ -108,44 +112,60 @@ func (m *workbench) showEntry(t session.Table) []row {
 		head.to, head.locked = owner, t.Locked[key]
 	}
 	f.header(head)
-	on := m.toolsOn(t, at)
+	on, _ := m.entryTarget(owner)
 	f.addTools(m.toolsOfData(t.Name), on) // first, as there can be many fields
 	for _, known := range t.Fields {
-		value, start := valueIn(t.Entries[at].Fields, known.Name), valueIn(t.Fresh, known.Name)
-		if known.Shape.Item != nil && known.Shape.Item.RefersTo != "" {
-			f.addRefs(place+"/"+known.Name, known, orStart(value, start).List, owner, readOnly)
-			continue
-		}
-		if _, ok := blockShape(known.Shape); ok {
-			f.addBlocks(place, t, known, value, start)
-			continue
-		}
 		if f.addTools(known.Shape.Tools, on.ofField(known.Name)); len(known.Shape.Tools) > 0 && !f.readOnly {
-			continue // they show the value, which has no row that can change it
+			continue // they show the value
 		}
-		f.add(rowSpec{
-			table: known.Shape.RefersTo, file: known.Shape.File, owner: owner,
-			key: place + "/" + known.Name, name: known.Name, kind: kindOfShape(known.Shape),
-			options: m.optionsFor(known.Shape, value, start),
-			value:   filledIn(value, start), start: start, optional: true, gizmo: known.Gizmo != "", limits: limitsOf("", known),
-			change: func(v api.Value) error { return m.setEntryField(owner, known.Name, v) },
-		})
+		if m.elsewhere != nil && m.elsewhere(t.Name, known.Name) {
+			f.add(rowSpec{key: place + "/" + known.Name, name: known.Name, kind: readOnlyRow, value: valueIn(t.Entries[at].Fields, known.Name)})
+			continue
+		}
+		f.addField(on, []string{known.Name}, rowSpec{key: place + "/" + known.Name, owner: owner, optional: true})
 	}
 	m.showUses(f, place)
 	return f.rows
 }
 
-// toolsOn returns the target for the tools of an entry, by its index in the table.
-func (m *workbench) toolsOn(t session.Table, at int) toolTarget {
-	of := session.Place{Table: t.Name, Key: t.Entries[at].Key}
-	return toolTarget{at: session.ToolPlace{Place: of}, place: placeOfEntry(of), known: t.Fields, fields: t.Entries[at].Fields, fresh: t.Fresh, set: func(field string, v api.Value) error {
-		return m.setEntryField(of, field, v)
-	}, now: func() []api.Field {
-		if at := entryIndex(m.tableNamed(of.Table), of.Key); at >= 0 {
-			return m.tableNamed(of.Table).Entries[at].Fields
+// addField adds the rows for what a path leads to, at any depth: one for what fits in a
+// line, a table for a list, and otherwise those of all that is in it. as has what only the
+// caller knows: the key, and how the rows are to look.
+func (f *form) addField(of target, path []string, as rowSpec) {
+	known, ok := of.all.At(of.types, path...)
+	if !ok {
+		return // it is from before the scripts changed
+	}
+	as.name, as.path = known.Name, strings.Join(path, "/")
+	switch _, blocks := blockShape(known.Shape); {
+	case isItems(known.Shape, of.at.Table != ""):
+		f.addItems(of, path, known, as)
+		return
+	case blocks:
+		f.addBlocks(of, path, known, as)
+		return
+	case isGroup(known.Shape):
+		as.kind = groupRow
+		f.add(as)
+		for _, inner := range known.Fields(of.types) {
+			f.addField(of, slices.Concat(path, []string{inner.Name}), rowSpec{key: as.key + "/" + inner.Name, owner: as.owner, inside: true, optional: as.optional})
 		}
-		return nil
-	}}
+		return
+	}
+	as.kind, as.table, as.file, as.gizmo, as.limits = kindOfShape(known.Shape), known.Shape.RefersTo, known.Shape.File, known.Gizmo != "", limitsOf("", known.FieldShape)
+	as.options = f.m.optionsFor(known.Shape, known.Value, known.Start)
+	if as.value = filled(known.Value, known.Start); as.optional {
+		as.value, as.start = filledIn(known.Value, known.Start), known.Start
+	}
+	as.change = func(v api.Value) error {
+		return f.m.changeAt(of, path, func(data.Spot) api.Value { return v })
+	}
+	f.add(as)
+}
+
+// isGroup says if a shape is a struct that is shown field by field.
+func isGroup(shape api.Shape) bool {
+	return shape.Kind == api.KindStruct && shape.Block == 0 && !shape.Sprite
 }
 
 // placeOfEntry is what the keys of an entry's rows begin with.
@@ -153,19 +173,6 @@ func placeOfEntry(at session.Place) string { return "data/" + at.Table + "/" + a
 
 func (m *workbench) setEntryField(at session.Place, field string, v api.Value) error {
 	return m.editData(data.SetField{Table: at.Table, Key: at.Key, Field: field, Value: v})
-}
-
-// addRefs adds a list of references to entries.
-func (f *form) addRefs(key string, known api.FieldShape, items []api.Value, owner session.Place, readOnly string) {
-	l := f.m.refs[key]
-	if l == nil {
-		l = newRefList(f.m, key, owner, known.Name)
-		f.m.refs[key] = l
-	}
-	l.table.Set(refTable(f.m.tableNamed(known.Shape.Item.RefersTo), items, owner, f.m.found.uses, readOnly))
-	if !f.folded {
-		f.rows = append(f.rows, row{kind: refsRow, key: key, label: known.Name, lines: len(items)})
-	}
 }
 
 func entryIndex(t session.Table, key string) int {

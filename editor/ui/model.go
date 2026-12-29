@@ -48,7 +48,7 @@ type controls interface {
 	Export() (folder string, err error)
 	EditData(at session.Place, edits ...data.Edit) error
 	AddEntry(table string) (key string, err error)
-	AddPart(table, owner, field string) (key string, err error)
+	AddPart(table, owner string, path ...string) (key string, err error)
 	PartsOf(table, key string) ([]session.Part, error)
 	DuplicateEntry(table, key string, withParts bool) (copied string, err error)
 	RenameEntry(table, key, to string) error
@@ -165,6 +165,7 @@ func newModel() *model {
 	m.inside.Watch(func(bool) { m.clearSearch() }) // it was about the other list
 	m.sheet = fluidui.Computed2(m.data.opened, m.data.entry, sheetIn)
 	m.sheets = newSheetEditor(m)
+	m.elsewhere = func(table, field string) bool { return table == api.SheetTable && field == "Animations" }
 	m.selected.Watch(func(id string) {
 		m.session().Select(id)
 		if id != "" {
@@ -311,14 +312,7 @@ func (m *model) showEntity() []row {
 		if c.Type == "Sprite" {
 			known = m.spriteShapes(c.Fields)
 		}
-		on := toolTarget{at: session.ToolPlace{Place: session.Place{Entity: state.ID}, Component: i}, in3D: in3D, place: fmt.Sprintf("%s/%d", state.ID, i), known: known, fields: c.Fields, set: func(field string, v api.Value) error {
-			return m.edit(scene.SetField{Entity: state.ID, Component: i, Field: field, Value: v})
-		}, now: func() []api.Field {
-			if m.state == nil || m.state.ID != state.ID || i >= len(m.state.Components) {
-				return nil
-			}
-			return m.state.Components[i].Fields
-		}}
+		on := m.scriptTarget(i, known, in3D)
 		form.addTools(m.toolsOfScript(c.Script), on)
 		if c.Type == "Sprite" {
 			form.add(rowSpec{
@@ -327,9 +321,14 @@ func (m *model) showEntity() []row {
 			})
 		}
 		for _, f := range c.Fields {
+			inner, ok := on.all.At(on.types, f.Name)
+			if ok && c.Script != "" && len(inner.Shape.Tools) == 0 && (isItems(inner.Shape, false) || isGroup(inner.Shape)) {
+				form.addField(on, []string{f.Name}, rowSpec{key: on.place + "/" + f.Name, link: m.linkRow(state, scene.OwnField{Component: i, Field: f.Name})})
+				continue
+			}
 			add(i, known, f.Name, f.Value)
-			if at := slices.IndexFunc(known, func(k api.FieldShape) bool { return k.Name == f.Name }); at >= 0 {
-				form.addTools(known[at].Shape.Tools, on.ofField(f.Name))
+			if ok {
+				form.addTools(inner.Shape.Tools, on.ofField(f.Name))
 			}
 		}
 	}
@@ -337,6 +336,25 @@ func (m *model) showEntity() []row {
 		return form.rows
 	}
 	return append(form.rows, row{kind: addRow, label: "Add component", key: state.ID + "/add"})
+}
+
+// scriptTarget returns the target for a component of the selected entity, whose fields known
+// describes. Call it with mu held.
+func (m *model) scriptTarget(i int, known []api.FieldShape, in3D bool) target {
+	id, c := m.state.ID, m.state.Components[i]
+	return target{
+		at: session.ToolPlace{Place: session.Place{Entity: id}, Component: i}, in3D: in3D, place: fmt.Sprintf("%s/%d", id, i),
+		all: data.SpotOf(known, c.Fields, nil), types: m.types,
+		set: func(field string, v api.Value) error {
+			return m.edit(scene.SetField{Entity: id, Component: i, Field: field, Value: v})
+		},
+		now: func() (target, bool) {
+			if m.state == nil || m.state.ID != id || i >= len(m.state.Components) || m.state.Components[i].Script != c.Script {
+				return target{}, false
+			}
+			return m.scriptTarget(i, m.scriptFields(c.Script), in3D), true
+		},
+	}
 }
 
 // scriptFields describes the fields of a script, if its name is not empty and the
