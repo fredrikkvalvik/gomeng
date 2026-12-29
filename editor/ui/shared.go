@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"path/filepath"
 	"sync"
 	"sync/atomic"
 
@@ -33,11 +34,62 @@ type shared struct {
 	noProject  *fluidui.Property[bool]
 	hasProject fluidui.Ref[bool]
 	recent     *fluidui.Property[[]string] // directories
+
+	// The running game.
+	status   *fluidui.Property[string]
+	trouble  *fluidui.Property[string] // what is wrong with it
+	running  *fluidui.Property[bool]
+	stopped  *fluidui.Property[bool]
+	playing  *fluidui.Property[bool]
+	canPlay  fluidui.Ref[bool]
+	entities *fluidui.Property[[]session.Entity]
+	logged   *fluidui.Property[[]session.LogLine]
+	logTitle fluidui.Ref[string]
+
+	// The files of the project.
+	dir           *fluidui.Property[string] // the whole path
+	projectName   fluidui.Ref[string]
+	project       *fluidui.Property[contents]
+	scenes        *fluidui.Property[[]string]
+	templates     *fluidui.Property[[]string]
+	scripts       *fluidui.Property[[]string]
+	files         *fluidui.Property[[]session.File]
+	hasScene      *fluidui.Property[bool]
+	sceneFile     *fluidui.Property[string]
+	unsaved       *fluidui.Property[bool]     // something is
+	unsavedScenes *fluidui.Property[[]string] // the names of scenes and templates
+
+	thumbnails *thumbnails
+	code       *codeOpener
 }
 
 func newShared() *shared {
-	s := &shared{noProject: fluidui.NewProperty(true), recent: fluidui.NewProperty([]string(nil))}
+	s := &shared{
+		noProject:     fluidui.NewProperty(true),
+		recent:        fluidui.NewProperty([]string(nil)),
+		status:        fluidui.NewProperty(""),
+		trouble:       fluidui.NewProperty(""),
+		running:       fluidui.NewProperty(false),
+		stopped:       fluidui.NewProperty(false),
+		playing:       fluidui.NewProperty(false),
+		entities:      fluidui.NewProperty([]session.Entity(nil)),
+		logged:        fluidui.NewProperty([]session.LogLine(nil)),
+		dir:           fluidui.NewProperty(""),
+		project:       fluidui.NewProperty(contents{}),
+		scenes:        fluidui.NewProperty([]string(nil)),
+		templates:     fluidui.NewProperty([]string(nil)),
+		scripts:       fluidui.NewProperty([]string(nil)),
+		files:         fluidui.NewProperty([]session.File(nil)),
+		hasScene:      fluidui.NewProperty(false),
+		sceneFile:     fluidui.NewProperty(""),
+		unsaved:       fluidui.NewProperty(false),
+		unsavedScenes: fluidui.NewProperty([]string(nil)),
+		code:          newCodeOpener(),
+	}
 	s.hasProject = fluidui.Computed(s.noProject, func(none bool) bool { return !none })
+	s.canPlay = fluidui.Computed(s.playing, func(playing bool) bool { return !playing })
+	s.logTitle = fluidui.Computed(s.logged, logTitle)
+	s.projectName = fluidui.Computed(s.dir, filepath.Base)
 	var none controls = noProject{}
 	s.current.Store(&none)
 	return s
@@ -50,4 +102,48 @@ func (s *shared) session() controls { return *s.current.Load() }
 func (s *shared) connect(c controls) {
 	s.current.Store(&c)
 	s.noProject.Set(false)
+}
+
+// show takes over what a new view of the session says about the project.
+func (s *shared) show(v session.View) {
+	s.status.Set(statusOf(v))
+	s.trouble.Set(v.Problem)
+	s.running.Set(v.Phase == session.Running)
+	s.stopped.Set(v.Phase == session.Stopped)
+	s.playing.Set(v.Playing)
+	s.entities.Set(v.Entities)
+	s.sceneFile.Set(v.SceneFile)
+	s.project.Set(contentsOf(v))
+	s.scenes.Set(v.Scenes)
+	s.templates.Set(v.Templates)
+	s.hasScene.Set(v.SceneFile != "")
+	s.unsaved.Set(v.Unsaved)
+	s.unsavedScenes.Set(v.UnsavedScenes)
+	s.scripts.Set(v.Scripts)
+	s.dir.Set(v.Dir)
+	s.files.Set(v.Files)
+	s.thumbnails.follow(v.Dir, v.Changed, sheetsIn(v.Tables))
+}
+
+func statusOf(v session.View) string {
+	switch {
+	case v.Rebuilding && v.Playing:
+		return "Playing, building the new version…"
+	case v.Rebuilding:
+		return "Paused, building the new version…"
+	case v.Phase == session.Building:
+		return "Building the game…"
+	case v.Phase == session.Starting:
+		return "Starting the game…"
+	case v.Phase == session.Stopped:
+		return "The game has stopped"
+	}
+	status := "Paused"
+	if v.Playing {
+		status = "Playing"
+	}
+	if v.Elsewhere != "" {
+		status += " in " + session.SceneTitle(v.Elsewhere) + ". Stop goes back to " + session.SceneTitle(v.SceneFile)
+	}
+	return status
 }

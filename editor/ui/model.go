@@ -2,7 +2,6 @@ package ui
 
 import (
 	"fmt"
-	"path/filepath"
 	"slices"
 	"strings"
 	"sync"
@@ -69,19 +68,11 @@ type model struct {
 
 	ui atomic.Pointer[fluidui.UI] // nil until the window shows
 
-	status     *fluidui.Property[string]
 	mistake    *fluidui.Property[string] // what is wrong with what the user typed
-	trouble    *fluidui.Property[string] // what is wrong with the game
-	problem    fluidui.Ref[string]       // both of them
+	problem    fluidui.Ref[string]       // that, and the trouble of the game
 	hasProblem fluidui.Ref[bool]
-	running    *fluidui.Property[bool]
-	stopped    *fluidui.Property[bool]
-	playing    *fluidui.Property[bool]
-	canPlay    fluidui.Ref[bool]
-	entities   *fluidui.Property[[]session.Entity]
 	selected   *fluidui.Property[string]
 	rows       *fluidui.Property[[]row]
-	hasScene   *fluidui.Property[bool]
 	has3D      fluidui.Ref[bool]       // something of the scene is in the 3D world
 	ownEye     *fluidui.Property[bool] // the user looks at that with an eye of their own
 	lentFocus  bool                    // the scene has the focus of the list while F is held
@@ -89,10 +80,7 @@ type model struct {
 	brushText  *fluidui.Property[string]
 	hasEntity  *fluidui.Property[bool] // one is selected that can be edited
 	title      *fluidui.Property[string]
-	scripts    *fluidui.Property[[]string]
 	choices    fluidui.Ref[[]fluidui.SelectOption] // of components to add
-	dir        *fluidui.Property[string]           // the whole path of the project
-	files      *fluidui.Property[[]session.File]
 	tables     *fluidui.Property[[]session.Table]
 	// What the user has clicked last, which is what the inspector shows: an entry of a
 	// table, or something in the scene. Then table is empty.
@@ -107,10 +95,6 @@ type model struct {
 	hasEntry      fluidui.Ref[bool] // one is selected that can be edited
 	sheet         fluidui.Ref[openSheet]
 	preview       fluidui.Ref[session.Place] // the selected entry, if the game can show it by itself
-
-	unsaved *fluidui.Property[bool] // something is
-	// unsavedScenes are the names of scenes and templates.
-	unsavedScenes *fluidui.Property[[]string]
 
 	// The dialogs that are open.
 	leaving  *fluidui.Property[bool] // about unsaved edits; next has what comes after
@@ -128,23 +112,13 @@ type model struct {
 	browser   *fileBrowser
 	finder    *finder
 	snapping  *snapping
-	code      *codeOpener
 	clicks    clicks
 
-	thumbnails *thumbnails
+	outside *fluidui.Property[bool]   // the user has left the inside of the scene
+	inside  fluidui.Ref[bool]         // the project view shows that
+	search  *fluidui.Property[string] // what the names in the entity list must have
 
-	project     *fluidui.Property[contents]
-	projectName fluidui.Ref[string]
-	outside     *fluidui.Property[bool] // the user has left the inside of the scene
-	inside      fluidui.Ref[bool]       // the project view shows that
-	sceneFile   *fluidui.Property[string]
-	search      *fluidui.Property[string] // what the names in the entity list must have
-	scenes      *fluidui.Property[[]string]
-	templates   *fluidui.Property[[]string]
-
-	logged       *fluidui.Property[[]session.LogLine]
 	shownLog     fluidui.Ref[[]session.LogLine]
-	logTitle     fluidui.Ref[string]
 	onlyProblems *fluidui.Property[bool]
 
 	panel      *scenePanel
@@ -185,50 +159,33 @@ type model struct {
 
 func newModel() *model {
 	m := &model{
-		shared:        newShared(),
-		density:       1,
-		status:        fluidui.NewProperty(""),
-		mistake:       fluidui.NewProperty(""),
-		trouble:       fluidui.NewProperty(""),
-		running:       fluidui.NewProperty(false),
-		stopped:       fluidui.NewProperty(false),
-		playing:       fluidui.NewProperty(false),
-		entities:      fluidui.NewProperty([]session.Entity(nil)),
-		selected:      fluidui.NewProperty(""),
-		rows:          fluidui.NewProperty([]row(nil)),
-		hasScene:      fluidui.NewProperty(false),
-		hasEntity:     fluidui.NewProperty(false),
-		brushText:     fluidui.NewProperty(""),
-		unsaved:       fluidui.NewProperty(false),
-		unsavedScenes: fluidui.NewProperty([]string(nil)),
-		title:         fluidui.NewProperty("Gomeng"),
-		scripts:       fluidui.NewProperty([]string(nil)),
-		dir:           fluidui.NewProperty(""),
-		files:         fluidui.NewProperty([]session.File(nil)),
-		tables:        fluidui.NewProperty([]session.Table(nil)),
-		table:         fluidui.NewProperty(""),
-		entry:         fluidui.NewProperty(""),
-		middle:        fluidui.NewProperty(""),
-		leaving:       fluidui.NewProperty(false),
-		conflict:      fluidui.NewProperty(false),
-		renaming:      fluidui.NewProperty(false),
-		copying:       fluidui.NewProperty(false),
-		clearing:      fluidui.NewProperty(false),
-		question:      fluidui.NewProperty(""),
-		exporting:     newExporting(),
-		creating:      newNewProject(),
-		project:       fluidui.NewProperty(contents{}),
-		outside:       fluidui.NewProperty(false),
-		sceneFile:     fluidui.NewProperty(""),
-		search:        fluidui.NewProperty(""),
-		scenes:        fluidui.NewProperty([]string(nil)),
-		templates:     fluidui.NewProperty([]string(nil)),
-		ownEye:        fluidui.NewProperty(true),
-		logged:        fluidui.NewProperty([]session.LogLine(nil)),
-		onlyProblems:  fluidui.NewProperty(false),
-		folded:        map[string]bool{},
-		fields:        map[string]*field{},
-		refs:          map[string]*refList{},
+		shared:       newShared(),
+		density:      1,
+		mistake:      fluidui.NewProperty(""),
+		selected:     fluidui.NewProperty(""),
+		rows:         fluidui.NewProperty([]row(nil)),
+		hasEntity:    fluidui.NewProperty(false),
+		brushText:    fluidui.NewProperty(""),
+		title:        fluidui.NewProperty("Gomeng"),
+		tables:       fluidui.NewProperty([]session.Table(nil)),
+		table:        fluidui.NewProperty(""),
+		entry:        fluidui.NewProperty(""),
+		middle:       fluidui.NewProperty(""),
+		leaving:      fluidui.NewProperty(false),
+		conflict:     fluidui.NewProperty(false),
+		renaming:     fluidui.NewProperty(false),
+		copying:      fluidui.NewProperty(false),
+		clearing:     fluidui.NewProperty(false),
+		question:     fluidui.NewProperty(""),
+		exporting:    newExporting(),
+		creating:     newNewProject(),
+		outside:      fluidui.NewProperty(false),
+		search:       fluidui.NewProperty(""),
+		ownEye:       fluidui.NewProperty(true),
+		onlyProblems: fluidui.NewProperty(false),
+		folded:       map[string]bool{},
+		fields:       map[string]*field{},
+		refs:         map[string]*refList{},
 	}
 	m.thumbnails = newThumbnails(func() {
 		if ui := m.ui.Load(); ui != nil {
@@ -236,7 +193,6 @@ func newModel() *model {
 		}
 	}, func(file string) { m.session().DrawThumbnail(file, thumbnailSide) })
 	m.snapping = newSnapping()
-	m.code = newCodeOpener()
 	m.picker = newFilePicker(m)
 	m.browser = newFileBrowser(m, "files", m.openCard)
 	m.finder = newFinder(m)
@@ -251,7 +207,6 @@ func newModel() *model {
 	m.sceneInMiddle = fluidui.Computed(m.data.opened, func(t session.Table) bool { return t.Name == "" })
 	m.inside = fluidui.Computed2(fluidui.Computed2(m.sceneInMiddle, m.outside, func(scene, outside bool) bool { return scene && !outside }), m.hasScene, func(in, open bool) bool { return in && open })
 	m.inside.Watch(func(bool) { m.clearSearch() }) // it was about the other list
-	m.projectName = fluidui.Computed(m.dir, filepath.Base)
 	m.opened = fluidui.Computed2(m.tables, m.table, tableIn)
 	m.hasTable = fluidui.Computed(m.opened, func(t session.Table) bool { return t.Name != "" })
 	m.hasEntry = fluidui.Computed2(m.opened, m.entry, canEditEntry)
@@ -269,7 +224,6 @@ func newModel() *model {
 		return strings.TrimSpace(mistake + "\n" + trouble)
 	})
 	m.hasProblem = fluidui.Computed(m.problem, func(p string) bool { return p != "" })
-	m.canPlay = fluidui.Computed(m.playing, func(playing bool) bool { return !playing })
 	m.selected.Watch(func(id string) {
 		m.session().Select(id)
 		if id != "" {
@@ -282,7 +236,6 @@ func newModel() *model {
 	both := func(a, b bool) bool { return a && b }
 	m.ownView3D = fluidui.Computed2(fluidui.Computed2(m.has3D, m.ownEye, both), m.playing, func(own, playing bool) bool { return own && !playing })
 	m.shownLog = fluidui.Computed2(m.logged, m.onlyProblems, filterLog)
-	m.logTitle = fluidui.Computed(m.logged, logTitle)
 	m.choices = fluidui.Computed(m.scripts, componentChoices)
 	return m
 }
@@ -336,25 +289,9 @@ func (m *model) leaveField() {
 
 // show takes over a new view of the session.
 func (m *model) show(v session.View) {
-	m.status.Set(statusOf(v))
-	m.trouble.Set(v.Problem)
-	m.running.Set(v.Phase == session.Running)
-	m.stopped.Set(v.Phase == session.Stopped)
-	m.playing.Set(v.Playing)
-	m.entities.Set(v.Entities)
-	m.sceneFile.Set(v.SceneFile)
-	m.project.Set(contentsOf(v))
-	m.scenes.Set(v.Scenes)
-	m.templates.Set(v.Templates)
-	m.hasScene.Set(v.SceneFile != "")
-	m.unsaved.Set(v.Unsaved)
-	m.unsavedScenes.Set(v.UnsavedScenes)
+	m.shared.show(v)
 	m.title.Set(titleOf(v))
-	m.scripts.Set(v.Scripts)
-	m.dir.Set(v.Dir)
-	m.files.Set(v.Files)
 	m.tables.Set(v.Tables)
-	m.thumbnails.follow(v.Dir, v.Changed, sheetsIn(v.Tables))
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	m.state, m.name, m.readOnly, m.link, m.types = v.Selected, "", false, v.Link, v.Types
@@ -384,29 +321,6 @@ func titleOf(v session.View) string {
 		return session.SceneTitle(v.SceneFile) + " (unsaved) – " + title
 	}
 	return session.SceneTitle(v.SceneFile) + " – " + title
-}
-
-func statusOf(v session.View) string {
-	switch {
-	case v.Rebuilding && v.Playing:
-		return "Playing, building the new version…"
-	case v.Rebuilding:
-		return "Paused, building the new version…"
-	case v.Phase == session.Building:
-		return "Building the game…"
-	case v.Phase == session.Starting:
-		return "Starting the game…"
-	case v.Phase == session.Stopped:
-		return "The game has stopped"
-	}
-	status := "Paused"
-	if v.Playing {
-		status = "Playing"
-	}
-	if v.Elsewhere != "" {
-		status += " in " + session.SceneTitle(v.Elsewhere) + ". Stop goes back to " + session.SceneTitle(v.SceneFile)
-	}
-	return status
 }
 
 // showRows updates the fields of what is selected, an entry while a table is open
