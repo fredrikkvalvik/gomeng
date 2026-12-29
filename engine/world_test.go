@@ -347,3 +347,15 @@ func TestTemplateHasOneRoot(t *testing.T) {
 	_, _, err = scene.LoadTemplate(anywhere{}, path)
 	assert.ErrorContains(t, err, "no entities")
 }
+
+func TestEntitiesMadeTogetherHaveTheirOwnIDs(t *testing.T) {
+	g := newSmall(t, "")
+	seen := map[string]bool{}
+	for range 200_000 { // so many that about 20 would be the same by chance
+		id := g.newID()
+		require.False(t, seen[id], "two entities get the ID %s", id)
+		seen[id] = true
+	}
+	g.spawnWished()
+	assert.Empty(t, g.promised, "nothing waits any more")
+}

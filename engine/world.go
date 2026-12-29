@@ -449,12 +449,16 @@ func (g *game) template(name string) (*scene.Template, error) {
 	return t, nil
 }
 
-// newID returns one that nothing has yet.
+// newID returns one that nothing has yet, and nothing that waits to be made.
 func (g *game) newID() string {
 	id := scene.NewID()
-	for g.Entity(id) != nil {
+	for g.promised[id] || g.Entity(id) != nil {
 		id = scene.NewID()
 	}
+	if g.promised == nil {
+		g.promised = map[string]bool{}
+	}
+	g.promised[id] = true
 	return id
 }
 
@@ -473,6 +477,9 @@ func (g *game) spawnWished() bool {
 		if err := g.add(w, n.entities); err != nil {
 			g.logger().Error("entity not made", "error", err)
 		}
+	}
+	if len(g.wishes.spawn) == 0 {
+		clear(g.promised) // they are in a scene now, or will never be
 	}
 	return len(wished) > 0
 }
