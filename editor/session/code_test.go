@@ -72,7 +72,7 @@ func TestOpenCode(t *testing.T) {
 	}
 	dir := t.TempDir()
 	require.NoError(t, os.WriteFile(filepath.Join(dir, "a.go"), []byte("package a\n"), 0o644))
-	s := &Session{dir: dir}
+	s := &Session{dir: dir, log: NewLog(func([]LogLine) {})}
 	require.NoError(t, s.OpenCode(`sh -c 'echo "$0" > opened' {file}:{line}`, CodeLine{"a.go", 3}))
 	opened, err := os.ReadFile(filepath.Join(dir, "opened"))
 	require.NoError(t, err, "it runs in the folder of the game")
@@ -80,6 +80,12 @@ func TestOpenCode(t *testing.T) {
 
 	err = s.OpenCode(`sh -c 'echo no such window >&2; exit 3'`, CodeLine{"a.go", 3})
 	assert.ErrorContains(t, err, "no such window")
+	var logged []string
+	for _, line := range s.log.lines {
+		logged = append(logged, line.Text)
+	}
+	assert.Contains(t, logged[0], "Opening code with: sh -c ")
+	assert.Contains(t, logged[len(logged)-1], "no such window")
 	assert.Error(t, s.OpenCode("no-such-editor", CodeLine{"a.go", 3}))
 	assert.Error(t, s.OpenCode("sh", CodeLine{"gone.go", 3}))
 }

@@ -9,6 +9,7 @@ import (
 	"go/token"
 	"io"
 	"io/fs"
+	"log/slog"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -126,8 +127,14 @@ func (s *Session) walkCode(do func(path string, code []byte) error) error {
 const failsWithin = 10 * time.Second
 
 // OpenCode opens a line of code with a command of the user, see codeCommand. It returns when
-// that has ended, which for some editors is when the user closes them.
-func (s *Session) OpenCode(command string, at CodeLine) error {
+// that has ended, which for some editors is when the user closes them. The log says what it
+// starts, because an editor can open where the user does not see it.
+func (s *Session) OpenCode(command string, at CodeLine) (err error) {
+	defer func() {
+		if err != nil {
+			s.log.add(LogLine{Time: time.Now(), Level: slog.LevelError, Text: err.Error()})
+		}
+	}()
 	if !filepath.IsAbs(at.File) {
 		at.File = filepath.Join(s.dir, at.File)
 	}
@@ -145,6 +152,7 @@ func (s *Session) OpenCode(command string, at CodeLine) error {
 	}
 	defer os.Remove(said.Name())
 	defer said.Close()
+	s.log.add(LogLine{Time: time.Now(), Level: slog.LevelInfo, Text: "Opening code with: " + strings.Join(words, " ")})
 	cmd := exec.Command(words[0], words[1:]...)
 	cmd.Dir, cmd.Stdout, cmd.Stderr = s.dir, said, said
 	began := time.Now()

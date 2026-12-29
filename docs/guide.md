@@ -2561,7 +2561,7 @@ For VS Code, that is `code -g {file}:{line}`. An editor that runs in a terminal 
 rex run -c {project} -- hx {file}:{line}
 ```
 
-Put quotes around a part that has spaces of its own. For anything longer, write a small script and use that as the command. **Try It** opens a script with what you have typed, and shows what is wrong if that fails.
+Put quotes around a part that has spaces of its own. For anything longer, write a small script and use that as the command. **Try It** opens a script with what you have typed, and shows what is wrong if that fails. The log has each command that was started. If one is there and you see no editor, look for it in another window or session of your terminal.
 
 **Playing**
 
