@@ -210,7 +210,7 @@ func blocksElement(m *model, r row) fluidui.Element {
 func blockElement(m *model, r row) fluidui.Element {
 	parts := []fluidui.Element{fluidui.Text(r.label).Weight(600).Truncate().Grow(1)}
 	button := func(id, icon, name string, enabled bool, do func()) {
-		b := iconButton(r.key+"/"+id, icon, name, do)
+		b := iconButton(r.key+"/"+id, icon, name, do).AccessibleName(name + " " + r.label)
 		b.Widget.Disabled = !enabled
 		parts = append(parts, b)
 	}

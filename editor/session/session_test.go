@@ -23,10 +23,11 @@ import (
 type fakeGame struct {
 	builds chan error    // the results of builds; more of them succeed
 	edited chan struct{} // the code changes
-	play   func(ctx context.Context, address string) error
+	deaf   bool          // it never connects
+	play   func(ctx context.Context, conn net.Conn) error
 }
 
-func (g fakeGame) build(context.Context) (func(context.Context) bool, error) {
+func (g fakeGame) Build(context.Context) (func(context.Context) bool, error) {
 	changed := func(ctx context.Context) bool {
 		select {
 		case <-g.edited:
@@ -43,13 +44,23 @@ func (g fakeGame) build(context.Context) (func(context.Context) bool, error) {
 	}
 }
 
-func (g fakeGame) start(ctx context.Context, address string) (<-chan error, error) {
+func (g fakeGame) Start(ctx context.Context) (<-chan net.Conn, <-chan error, error) {
+	address, connected, err := listen(ctx)
+	if err != nil {
+		return nil, nil, err
+	}
+	var conn net.Conn
+	if !g.deaf {
+		if conn, err = net.Dial("tcp", address); err != nil {
+			return nil, nil, err
+		}
+	}
 	exited := make(chan error, 1)
-	go func() { exited <- g.play(ctx, address) }()
-	return exited, nil
+	go func() { exited <- g.play(ctx, conn) }()
+	return connected, exited, nil
 }
 
-func (g fakeGame) clean() {}
+func (g fakeGame) Clean() {}
 
 // viewer keeps the newest view of a session.
 type viewer struct {
@@ -166,11 +177,7 @@ func newStudio(t *testing.T) *studio {
 	require.NoError(t, loaded.Save(path))
 
 	s := &studio{t: t, viewer: &viewer{}, id: square.ID(), path: path, players: make(chan *player, 1), refuse: make(chan string, 1)}
-	s.launcher = fakeGame{builds: make(chan error, 1), edited: make(chan struct{}), play: func(ctx context.Context, address string) error {
-		tcp, err := net.Dial("tcp", address)
-		if err != nil {
-			return err
-		}
+	s.launcher = fakeGame{builds: make(chan error, 1), edited: make(chan struct{}), play: func(ctx context.Context, tcp net.Conn) error {
 		defer tcp.Close()
 		p := &player{conn: protocol.NewConn(tcp), received: make(chan protocol.Message, 100), quit: make(chan error, 1)}
 		if err := errors.Join(p.conn.Send(protocol.Hello{Version: protocol.Version}), p.conn.Send(protocol.Scenes{Start: "main.toml"})); err != nil {
@@ -213,7 +220,7 @@ func newStudio(t *testing.T) *studio {
 			return ctx.Err()
 		}
 	}}
-	s.Session = start(s.launcher, dir, s.output())
+	s.Session = Start(s.launcher, dir, s.output())
 	t.Cleanup(s.Close)
 	return s
 }
@@ -423,12 +430,8 @@ func TestScriptProblems(t *testing.T) {
 }
 
 func TestFirstGameFails(t *testing.T) {
-	hello := func(version int) func(context.Context, string) error {
-		return func(ctx context.Context, address string) error {
-			tcp, err := net.Dial("tcp", address)
-			if err != nil {
-				return err
-			}
+	hello := func(version int) func(context.Context, net.Conn) error {
+		return func(ctx context.Context, tcp net.Conn) error {
 			defer tcp.Close()
 			if err := protocol.NewConn(tcp).Send(protocol.Hello{Version: version}); err != nil {
 				return err
@@ -446,11 +449,11 @@ func TestFirstGameFails(t *testing.T) {
 		"mover.go:3":         {builds: failed},
 		"build both":         {play: hello(protocol.Version + 1)},
 		"exit status 2":      {play: hello(protocol.Version)},
-		"without connecting": {play: func(context.Context, string) error { return nil }},
-		"exit status 1":      {play: func(context.Context, string) error { return errors.New("exit status 1") }},
+		"without connecting": {deaf: true, play: func(context.Context, net.Conn) error { return nil }},
+		"exit status 1":      {deaf: true, play: func(context.Context, net.Conn) error { return errors.New("exit status 1") }},
 	} {
 		v := &viewer{}
-		session := start(launcher, t.TempDir(), v.output())
+		session := Start(launcher, t.TempDir(), v.output())
 		assert.Contains(t, v.waitFor(t, problem, inPhase(Stopped)).Problem, problem)
 		assert.Error(t, session.Edit(scene.SetField{}), "there is no scene yet")
 		session.Close()
@@ -460,7 +463,7 @@ func TestFirstGameFails(t *testing.T) {
 func TestCloseStopsAGameThatNeverConnects(t *testing.T) {
 	v := &viewer{}
 	started := make(chan struct{})
-	session := start(fakeGame{play: func(ctx context.Context, _ string) error {
+	session := Start(fakeGame{deaf: true, play: func(ctx context.Context, _ net.Conn) error {
 		close(started)
 		<-ctx.Done()
 		return ctx.Err()

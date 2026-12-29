@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"net"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -16,17 +17,26 @@ import (
 	"github.com/fredrikkvalvik/gomeng/protocol"
 )
 
-// launcher builds and starts a game. Tests have one without a process.
-type launcher interface {
-	// build compiles the code as it is now. Even if it fails, changed waits
+// Launcher builds and starts a game. Tests have one without a process.
+type Launcher interface {
+	// Build compiles the code as it is now. Even if it fails, changed waits
 	// until the code differs from what this build began with. It returns false
 	// if its context ends first.
-	build(ctx context.Context) (changed func(context.Context) bool, err error)
-	// start runs the last build that worked until it ends or ctx is done, and
-	// tells it where the editor listens. The channel gives the result once.
-	start(ctx context.Context, address string) (<-chan error, error)
-	// clean removes what build made.
-	clean()
+	Build(ctx context.Context) (changed func(context.Context) bool, err error)
+	// Start runs the last build that worked until it ends or ctx is done. The game
+	// connects at most once, and gives its result once when it ends.
+	Start(ctx context.Context) (connected <-chan net.Conn, exited <-chan error, err error)
+	// Clean removes what Build made.
+	Clean()
+}
+
+// FromSource returns what builds the game in a directory with the Go tools, or says why it is
+// not a game.
+func FromSource(dir string, log *Log) (Launcher, error) {
+	if err := checkGame(dir); err != nil {
+		return nil, err
+	}
+	return &sourceDir{dir: dir, log: log}, nil
 }
 
 // sourceDir is a game's source directory.
@@ -39,7 +49,7 @@ type sourceDir struct {
 	code   []string // the directories with compiled code
 }
 
-func (p *sourceDir) build(ctx context.Context) (changed func(context.Context) bool, err error) {
+func (p *sourceDir) Build(ctx context.Context) (changed func(context.Context) bool, err error) {
 	changed = p.watch(ctx).Wait
 	if p.output == "" {
 		output, err := os.MkdirTemp("", "gomeng-editor-")
@@ -61,7 +71,7 @@ func (p *sourceDir) build(ctx context.Context) (changed func(context.Context) bo
 		return changed, fmt.Errorf("the game does not build: %w", err)
 	}
 	if p.binary != "" {
-		os.Remove(p.binary) // a running one keeps working; if not, clean gets it
+		os.Remove(p.binary) // a running one keeps working; if not, Clean gets it
 	}
 	p.binary = binary
 	return changed, nil
@@ -93,14 +103,35 @@ func (p *sourceDir) watch(ctx context.Context) *filewatch.Watcher {
 	return filewatch.New(".go", p.code...)
 }
 
-func (p *sourceDir) start(ctx context.Context, address string) (<-chan error, error) {
+// listen waits for a game to connect, until ctx is done.
+func listen(ctx context.Context) (address string, connected <-chan net.Conn, err error) {
+	listener, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		return "", nil, fmt.Errorf("listen for the game: %w", err)
+	}
+	context.AfterFunc(ctx, func() { listener.Close() })
+	accepted := make(chan net.Conn, 1)
+	go func() {
+		defer listener.Close() // one game, one connection
+		if conn, err := listener.Accept(); err == nil {
+			accepted <- conn
+		}
+	}()
+	return listener.Addr().String(), accepted, nil
+}
+
+func (p *sourceDir) Start(ctx context.Context) (<-chan net.Conn, <-chan error, error) {
+	address, connected, err := listen(ctx)
+	if err != nil {
+		return nil, nil, err
+	}
 	cmd := exec.CommandContext(ctx, p.binary)
 	cmd.Dir = p.dir
 	cmd.Env = append(os.Environ(), protocol.AddressEnv+"="+address)
 	printed, complained := p.log.output(slog.LevelInfo, os.Stdout), p.log.output(slog.LevelWarn, os.Stderr)
 	cmd.Stdout, cmd.Stderr = printed, complained
 	if err := cmd.Start(); err != nil {
-		return nil, fmt.Errorf("start the game: %w", err)
+		return nil, nil, fmt.Errorf("start the game: %w", err)
 	}
 	exited := make(chan error, 1)
 	go func() {
@@ -109,10 +140,10 @@ func (p *sourceDir) start(ctx context.Context, address string) (<-chan error, er
 		complained.flush()
 		exited <- err
 	}()
-	return exited, nil
+	return connected, exited, nil
 }
 
-func (p *sourceDir) clean() {
+func (p *sourceDir) Clean() {
 	if p.output != "" {
 		os.RemoveAll(p.output)
 	}

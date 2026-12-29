@@ -69,7 +69,7 @@ func TestARealGameWithData(t *testing.T) {
 	dir, edit := copyExample(t, "defense")
 	edit("data/cards.toml", "tower = \"archer\"", "tower = ")
 	v := &viewer{}
-	session := Start(dir, v.output())
+	session := v.open(t, dir)
 	defer session.Close()
 	wait := func(what string, done func(View) bool) {
 		t.Helper()

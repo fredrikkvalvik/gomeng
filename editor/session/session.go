@@ -87,7 +87,7 @@ type Session struct {
 	names         Names
 	nameFile      nameFile
 	kept          string // the scene that the settings have, for followFiles only
-	launcher      launcher
+	launcher      Launcher
 	dir           string // the game's
 	log           *Log
 	ctx           context.Context // ends when the session is closed
@@ -153,11 +153,7 @@ type Output struct {
 }
 
 // Start builds and launches the game in dir.
-func Start(dir string, out Output) *Session {
-	return start(&sourceDir{dir: dir, log: out.Log}, dir, out)
-}
-
-func start(from launcher, dir string, out Output) *Session {
+func Start(from Launcher, dir string, out Output) *Session {
 	ctx, cancel := context.WithCancel(context.Background())
 	s := &Session{
 		settings: SettingsOf(dir),
@@ -166,7 +162,7 @@ func start(from launcher, dir string, out Output) *Session {
 	}
 	go func() {
 		defer close(s.done)
-		defer from.clean()
+		defer from.Clean()
 		var following sync.WaitGroup
 		defer following.Wait()
 		s.followData() // before a game needs it
@@ -332,7 +328,7 @@ func (s *Session) renew(ctx context.Context, current *game, watch func(changed f
 			s.phase = Building
 		}
 	})
-	changed, err := s.launcher.build(ctx)
+	changed, err := s.launcher.Build(ctx)
 	go watch(changed)
 	if err != nil {
 		return nil, err

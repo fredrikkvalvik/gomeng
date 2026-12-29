@@ -261,7 +261,7 @@ func (p *panels) fill(ui *fluidui.UI, shown map[string]string, wanted [3]string)
 			v = p.views.Get()[at]
 		}
 		shown[panel] = wanted[i]
-		if err := ui.AddChildTree(panel, p.view(ui, panel, v).ID(part(panel))); err != nil {
+		if err := ui.AddChildTree(panel, p.view(ui, panel, v).ID(part(panel)).AccessibleName(v.title)); err != nil {
 			return err
 		}
 	}

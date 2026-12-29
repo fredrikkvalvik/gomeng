@@ -26,10 +26,15 @@ const (
 	enginePath = "github.com/fredrikkvalvik/gomeng/engine"
 )
 
+// Games returns what builds and starts the game in a directory, or says why it is not a game.
+// It is FromSource, except in tests.
+type Games func(dir string, log *Log) (Launcher, error)
+
 // Workspace has the project that is open, and remembers the ones before.
 type Workspace struct {
 	recentFile string // has the recent directories
 	placeFile  string // has the directory that the last new game went in
+	games      Games
 	out        Output
 
 	settings sync.Mutex // held while using codeFile
@@ -43,9 +48,9 @@ type Workspace struct {
 
 // NewWorkspace returns a workspace without an open project. It stores
 // what it remembers in dir. Every session it opens uses out.
-func NewWorkspace(dir string, out Output) *Workspace {
+func NewWorkspace(dir string, games Games, out Output) *Workspace {
 	recent := filepath.Join(dir, "recent")
-	return &Workspace{recentFile: recent, placeFile: filepath.Join(dir, "new-games"), codeFile: filepath.Join(dir, "code-command"), out: out, recent: readAs[[]string](recent)}
+	return &Workspace{recentFile: recent, placeFile: filepath.Join(dir, "new-games"), codeFile: filepath.Join(dir, "code-command"), games: games, out: out, recent: readAs[[]string](recent)}
 }
 
 // NewGamesIn returns the directory that the last new game went in, or that of the user.
@@ -86,7 +91,8 @@ func (w *Workspace) Open(dir string) (*Session, error) {
 	if err != nil {
 		return nil, fmt.Errorf("open project: %w", err)
 	}
-	if err := checkGame(dir); err != nil {
+	game, err := w.games(dir, w.out.Log)
+	if err != nil {
 		return nil, err
 	}
 	w.mu.Lock()
@@ -105,7 +111,7 @@ func (w *Workspace) Open(dir string) (*Session, error) {
 			w.out.Pictured(p)
 		}
 	}
-	w.session = Start(dir, out)
+	w.session = Start(game, dir, out)
 	w.remember(dir)
 	return w.session, nil
 }

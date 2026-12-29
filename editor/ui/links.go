@@ -41,6 +41,7 @@ func (m *model) linkRow(state *protocol.EntityState, of scene.OwnField) fieldLin
 // followButton marks a field that has a value of its own, and gives that up.
 func followButton(r row, f *field) fluidui.Element {
 	return iconButton(r.key+"/follow", "undo-2", "Set here. Click to follow the template "+r.template+" again", func() { f.follow() }).
+		AccessibleName("Follow the template for " + r.label).
 		BindVisible(f.own).WithTabStop(func() bool { return false })
 }
 

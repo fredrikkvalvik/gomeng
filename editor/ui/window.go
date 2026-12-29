@@ -21,6 +21,49 @@ import (
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 )
 
+// Outside is what the window uses of the computer it is on.
+type Outside struct {
+	Memory     string // the directory with what the editor remembers
+	Games      session.Games
+	Quit       func()
+	PickFolder func() (string, error)  // for a project to open; empty if the user has cancelled
+	PickPlace  func() (string, error)  // the same for where a new game goes
+	ShowFolder func(dir string) error  // outside the editor
+	PlaySound  func(file string) error // or stop it, if it plays
+}
+
+// Window is what is in the editor's window. Run puts it in a real one.
+type Window struct {
+	m        *model
+	projects *session.Workspace
+}
+
+// NewWindow returns a window without an open project.
+func NewWindow(out Outside) *Window {
+	m := newModel()
+	log := session.NewLog(m.showLog)
+	projects := session.NewWorkspace(out.Memory, out.Games, session.Output{Log: log, Changed: m.show, Pictured: m.pictured, EntryPictured: m.shownEntry.takeEntry})
+	m.quit, m.pickFolder, m.pickPlace, m.showFolder, m.playSound = out.Quit, out.PickFolder, out.PickPlace, out.ShowFolder, out.PlaySound
+	m.emptyLog = log.Clear
+	m.dir.Watch(m.loadSettings)
+	m.code.command, m.code.keep = projects.CodeCommand, projects.KeepCodeCommand
+	m.recentProjects = projects.Recent
+	m.newGamesIn = projects.NewGamesIn
+	m.makeGame = projects.Create
+	m.open = func(dir string) (controls, error) { return projects.Open(dir) }
+	m.recent.Set(projects.Recent())
+	return &Window{m: m, projects: projects}
+}
+
+// Open opens the game in dir. The window shows what is wrong if it cannot.
+func (w *Window) Open(dir string) { w.m.switchTo(dir) }
+
+// Close ends the game of the open project.
+func (w *Window) Close() { w.projects.Close() }
+
+// Content makes everything in the window.
+func (w *Window) Content() fluidui.Element { return content(w.m) }
+
 // Run opens the editor on the game in dir. If that is empty, it is the last one
 // that was open. On macOS it does not return.
 func Run(dir string) error {
@@ -32,40 +75,39 @@ func Run(dir string) error {
 	if err != nil {
 		return fmt.Errorf("find where to remember projects: %w", err)
 	}
-	m := newModel()
-	log := session.NewLog(m.showLog)
-	projects := session.NewWorkspace(filepath.Join(config, "gomeng"), session.Output{Log: log, Changed: m.show, Pictured: m.pictured, EntryPictured: m.shownEntry.takeEntry})
-	m.emptyLog = log.Clear
-	m.dir.Watch(m.loadSettings)
-	m.code.command, m.code.keep = projects.CodeCommand, projects.KeepCodeCommand
-	var sounds player.Player
-	m.playSound = sounds.Play
-	m.recentProjects = projects.Recent
-	m.newGamesIn = projects.NewGamesIn
-	m.makeGame = projects.Create
-	m.open = func(dir string) (controls, error) { return projects.Open(dir) }
-	m.recent.Set(projects.Recent())
-	if last := projects.Recent(); dir == "" && len(last) > 0 {
+	var (
+		app    *application.App
+		sounds player.Player
+	)
+	ask := func(title string, places bool) (string, error) {
+		return app.Dialog.OpenFile().SetTitle(title).CanChooseDirectories(true).CanCreateDirectories(places).CanChooseFiles(false).PromptForSingleSelection()
+	}
+	w := NewWindow(Outside{
+		Memory: filepath.Join(config, "gomeng"), Games: session.FromSource,
+		Quit:       func() { app.Quit() },
+		PickFolder: func() (string, error) { return ask("Open Project", false) },
+		PickPlace:  func() (string, error) { return ask("Where to Put the Game", true) },
+		ShowFolder: func(dir string) error { return app.Env.OpenFileManager(dir, false) },
+		PlaySound:  sounds.Play,
+	})
+	m := w.m
+	if last := m.recent.Get(); dir == "" && len(last) > 0 {
 		dir = last[0]
 	}
 	if dir != "" {
-		m.switchTo(dir)
+		w.Open(dir)
 	}
-	app := application.New(application.Options{
+	app = application.New(application.Options{
 		Name:       "Gomeng",
 		Mac:        application.MacOptions{ApplicationShouldTerminateAfterLastWindowClosed: true},
 		ShouldQuit: m.mayLeave,
-		OnShutdown: projects.Close,
+		OnShutdown: w.Close,
 	})
-	m.quit = app.Quit
-	m.pickFolder = app.Dialog.OpenFile().SetTitle("Open Project").CanChooseDirectories(true).CanChooseFiles(false).PromptForSingleSelection
-	m.pickPlace = app.Dialog.OpenFile().SetTitle("Where to Put the Game").CanChooseDirectories(true).CanCreateDirectories(true).CanChooseFiles(false).PromptForSingleSelection
-	m.showFolder = func(dir string) error { return app.Env.OpenFileManager(dir, false) }
 	app.Menu.Set(menuBar(m))
 	m.recent.Watch(func([]string) { app.Menu.Set(menuBar(m)) })
 	win := app.Window.NewFluidUIWindow(application.FluidUIWindowOptions{
 		Title: m.title.Get(), Width: 1180, Height: 720, MinWidth: 560, MinHeight: 320,
-		Content: window.Content(func() fluidui.Element { return content(m) }, window.Theme(theme)),
+		Content: window.Content(w.Content, window.Theme(theme)),
 	})
 	win.RegisterHook(events.Common.WindowClosing, func(event *application.WindowEvent) {
 		if !m.mayLeave() {
@@ -227,19 +269,21 @@ func rowElement(m *model, r row) fluidui.Element {
 	parts := []fluidui.Element{label}
 	switch r.kind {
 	case boolRow:
-		parts = append(parts, faded(fluidui.Switch().ID(r.key+"/on").BindChecked(f.on).OnChange(f.commitBool), f.missing))
+		parts = append(parts, faded(fluidui.Switch().ID(r.key+"/on").AccessibleName(r.label).BindChecked(f.on).OnChange(f.commitBool), f.missing))
 		if f.optional {
 			parts = append(parts, fluidui.FlexRow().Grow(1), clearButton(r, f))
 		}
 	case choiceRow:
-		menu := fluidui.NewNativeSelect(fluidui.NativeSelectProps{Options: r.options, OnChange: f.commitChoice}).ID(r.key + "/choice")
+		menu := fluidui.NewNativeSelect(fluidui.NativeSelectProps{Options: r.options, OnChange: f.commitChoice}).ID(r.key + "/choice").AccessibleName(r.label)
 		parts = append(parts, faded(menu.BindValue(f.chosen).Height(fluidui.Px(rowHeight)).Grow(1).Basis(fluidui.Px(0)), f.missing))
 		if r.table != "" {
 			parts = append(parts, iconButton(r.key+"/go", "arrow-right", "Go to it", func() { m.follow(session.Place{Table: r.table, Key: f.chosen.Get()}) }).
+				AccessibleName("Go to "+r.label).
 				BindEnabled(fluidui.Computed(f.chosen, func(choice string) bool { return choice != noChoice })))
 		}
 		if r.owner != (session.Place{}) && r.table != "" {
-			parts = append(parts, iconButton(r.key+"/new", "plus", "Make a new one", func() { m.addReferred(r.owner, r.label, r.table) }))
+			parts = append(parts, iconButton(r.key+"/new", "plus", "Make a new one", func() { m.addReferred(r.owner, r.label, r.table) }).
+				AccessibleName("Make a new "+r.label))
 		}
 		if f.optional {
 			parts = append(parts, clearButton(r, f))
@@ -247,10 +291,9 @@ func rowElement(m *model, r row) fluidui.Element {
 	case readOnlyRow:
 		parts = append(parts, faded(fluidui.Text("").ID(r.key+"/value").BindText(f.inputs[0].text).Truncate().Grow(1), f.missing))
 	case vectorRow, vector3Row:
-		names := []string{"X", "Y", "Z"}
 		tones := []fluidui.Tone{fluidui.ToneDestructive, fluidui.ToneSuccess, fluidui.ToneInfo}
 		for i := range r.kind.numbers() {
-			parts = append(parts, fluidui.Text(names[i]).Tone(tones[i]).NoShrink(), textField(m, r, f, i))
+			parts = append(parts, fluidui.Text(axes[i]).Tone(tones[i]).NoShrink(), textField(m, r, f, i))
 		}
 	default:
 		parts = append(parts, textField(m, r, f, 0))
@@ -270,7 +313,7 @@ func fileControls(m *model, r row, f *field) []fluidui.Element {
 	return []fluidui.Element{
 		fluidui.NewIcon(lucide.TriangleAlert, fluidui.IconOptions{}).ID(r.key+"/missing").Size(14, 14).Tone(fluidui.ToneDestructive).
 			WithTooltip("There is no such file").BindVisible(missing),
-		iconButton(r.key+"/file", "folder-open", "Choose a file", func() { m.picker.ask(f, r.file) }),
+		iconButton(r.key+"/file", "folder-open", "Choose a file", func() { m.picker.ask(f, r.file) }).AccessibleName("Choose a file for " + r.label),
 	}
 }
 
@@ -342,11 +385,17 @@ func headerElement(m *model, r row) fluidui.Element {
 
 func inputID(r row, i int) string { return fmt.Sprintf("%s/%d", r.key, i) }
 
+// axes are the names of the numbers in a vector.
+var axes = []string{"X", "Y", "Z"}
+
 // textField edits input i of a field. An edit counts when the user presses
 // Enter or leaves the field; model.keyPressed handles the other keys.
 func textField(m *model, r row, f *field, i int) fluidui.Element {
-	in := f.inputs[i]
-	element := fluidui.Input().ID(inputID(r, i)).BindValue(in.text).Grow(1).Basis(fluidui.Px(0))
+	in, name := f.inputs[i], r.label
+	if r.kind.numbers() > 0 {
+		name += " " + axes[i]
+	}
+	element := fluidui.Input().ID(inputID(r, i)).AccessibleName(name).BindValue(in.text).Grow(1).Basis(fluidui.Px(0))
 	if r.kind.numbers() > 0 {
 		element = element.Padding(0, space/2).MinWidth(fluidui.Px(leastNumber))
 	}

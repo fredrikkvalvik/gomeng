@@ -92,8 +92,8 @@ func TestOpenCode(t *testing.T) {
 
 func TestCodeCommandIsKept(t *testing.T) {
 	dir := filepath.Join(t.TempDir(), "gomeng")
-	w := NewWorkspace(dir, Output{})
+	w := NewWorkspace(dir, FromSource, Output{})
 	assert.Empty(t, w.CodeCommand())
 	require.NoError(t, w.KeepCodeCommand("ed {file}"))
-	assert.Equal(t, "ed {file}", NewWorkspace(dir, Output{}).CodeCommand())
+	assert.Equal(t, "ed {file}", NewWorkspace(dir, FromSource, Output{}).CodeCommand())
 }

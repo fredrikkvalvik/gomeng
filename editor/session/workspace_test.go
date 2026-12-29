@@ -19,7 +19,7 @@ func TestCheckGame(t *testing.T) {
 
 func TestABadFolderChangesNothing(t *testing.T) {
 	dir := filepath.Join(t.TempDir(), "gomeng")
-	w := NewWorkspace(dir, Output{Log: NewLog(func([]LogLine) {}), Changed: func(View) { assert.Fail(t, "nothing is open") }})
+	w := NewWorkspace(dir, FromSource, Output{Log: NewLog(func([]LogLine) {}), Changed: func(View) { assert.Fail(t, "nothing is open") }})
 	_, err := w.Open(t.TempDir())
 	assert.Error(t, err)
 	assert.Empty(t, w.Recent())
@@ -30,32 +30,32 @@ func TestABadFolderChangesNothing(t *testing.T) {
 func TestRecentProjects(t *testing.T) {
 	dir := filepath.Join(t.TempDir(), "gomeng")
 	file := filepath.Join(dir, "recent")
-	w := NewWorkspace(dir, Output{})
+	w := NewWorkspace(dir, FromSource, Output{})
 	for _, dir := range []string{"a", "b", "a", "c"} {
 		w.remember(dir)
 	}
 	assert.Equal(t, []string{"c", "a", "b"}, w.Recent())
-	assert.Equal(t, []string{"c", "a", "b"}, NewWorkspace(dir, Output{}).Recent())
+	assert.Equal(t, []string{"c", "a", "b"}, NewWorkspace(dir, FromSource, Output{}).Recent())
 	for i := range recentLimit {
 		w.remember(string(rune('k' + i)))
 	}
 	assert.Len(t, w.Recent(), recentLimit)
 
 	require.NoError(t, os.WriteFile(file, []byte("broken"), 0o644))
-	assert.Empty(t, NewWorkspace(dir, Output{}).Recent())
+	assert.Empty(t, NewWorkspace(dir, FromSource, Output{}).Recent())
 }
 
 func TestNewGamesIn(t *testing.T) {
 	home, place, dir := t.TempDir(), t.TempDir(), t.TempDir()
 	t.Setenv("HOME", home)
 	t.Setenv("USERPROFILE", home) // the same on Windows
-	w := NewWorkspace(dir, Output{})
+	w := NewWorkspace(dir, FromSource, Output{})
 	assert.Equal(t, home, w.NewGamesIn())
 	_, err := w.Create(place, "…")
 	assert.ErrorContains(t, err, "needs a letter")
 	assert.Equal(t, home, w.NewGamesIn(), "nothing went there")
 	w.rememberPlace(place)
-	assert.Equal(t, place, NewWorkspace(dir, Output{}).NewGamesIn())
+	assert.Equal(t, place, NewWorkspace(dir, FromSource, Output{}).NewGamesIn())
 	w.rememberPlace(filepath.Join(place, "gone"))
 	assert.Equal(t, home, w.NewGamesIn())
 }

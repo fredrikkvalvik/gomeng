@@ -29,14 +29,9 @@ type game struct {
 }
 
 // launch starts the last build and returns when the game waits for Begin.
-func launch(ctx context.Context, from launcher, log *Log) (*game, error) {
-	listener, err := net.Listen("tcp", "127.0.0.1:0")
-	if err != nil {
-		return nil, fmt.Errorf("listen for the game: %w", err)
-	}
-	defer listener.Close() // one game, one connection
+func launch(ctx context.Context, from Launcher, log *Log) (*game, error) {
 	ctx, stop := context.WithCancel(ctx)
-	exited, err := from.start(ctx, listener.Addr().String())
+	connected, exited, err := from.Start(ctx)
 	if err != nil {
 		stop()
 		return nil, err
@@ -46,10 +41,9 @@ func launch(ctx context.Context, from launcher, log *Log) (*game, error) {
 		if err := <-exited; err != nil && ctx.Err() == nil {
 			g.err = fmt.Errorf("the game crashed (%w); the log has the details", err)
 		}
-		listener.Close() // stops waiting for a game that never connects
 		close(g.ended)
 	}()
-	if err := g.greet(ctx, listener.(*net.TCPListener)); err != nil {
+	if err := g.greet(ctx, connected); err != nil {
 		stop()
 		<-g.ended
 		if g.err != nil {
@@ -60,18 +54,15 @@ func launch(ctx context.Context, from launcher, log *Log) (*game, error) {
 	return g, nil
 }
 
-func (g *game) greet(ctx context.Context, listener *net.TCPListener) error {
-	var accepted net.Conn
-	err := listener.SetDeadline(time.Now().Add(connectTime))
-	if err == nil {
-		accepted, err = listener.Accept()
-	}
-	if errors.Is(err, net.ErrClosed) {
+func (g *game) greet(ctx context.Context, connected <-chan net.Conn) error {
+	select {
+	case conn := <-connected:
+		g.conn = protocol.NewConn(conn)
+	case <-g.ended:
 		return errors.New("the game ended without connecting to the editor")
-	} else if err != nil {
-		return fmt.Errorf("wait for the game to connect: %w", err)
+	case <-time.After(connectTime):
+		return fmt.Errorf("the game has not connected to the editor in %v", connectTime)
 	}
-	g.conn = protocol.NewConn(accepted)
 	context.AfterFunc(ctx, func() { g.conn.Close() })
 	if err := g.conn.ReceiveHello(); err != nil {
 		return err

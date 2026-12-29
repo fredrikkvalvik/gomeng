@@ -47,6 +47,15 @@ func copyExample(t *testing.T, name string) (dir string, edit func(file, old, ne
 	return dir, edit
 }
 
+// open starts a real game.
+func (v *viewer) open(t *testing.T, dir string) *Session {
+	t.Helper()
+	out := v.output()
+	game, err := FromSource(dir, out.Log)
+	require.NoError(t, err)
+	return Start(game, dir, out)
+}
+
 // This builds a real game and changes its code while it plays.
 func TestTheRealGame(t *testing.T) {
 	if testing.Short() {
@@ -55,7 +64,7 @@ func TestTheRealGame(t *testing.T) {
 	t.Setenv(protocol.WindowlessEnv, "1")
 	dir, edit := copyExample(t, "mover")
 	v := &viewer{}
-	session := Start(dir, v.output())
+	session := v.open(t, dir)
 	defer session.Close()
 	wait := func(what string, done func(View) bool) View {
 		t.Helper()
@@ -170,7 +179,7 @@ func TestARealBoss(t *testing.T) {
 	t.Setenv(protocol.WindowlessEnv, "1")
 	dir, _ := copyExample(t, "waves")
 	v := &viewer{}
-	session := Start(dir, v.output())
+	session := v.open(t, dir)
 	defer session.Close()
 	wait := func(what string, done func(View) bool) View {
 		t.Helper()
