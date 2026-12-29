@@ -154,6 +154,7 @@ What the code said about it, at plan 019. Plan 021 has built the files and moved
 - Ideas: search and filters in the list of entities, and a way to tell entities with the same name apart; a project panel with folders for scenes, templates, data and images; "go to anything"; a shorter inspector.
 - Today: the list can fold, and groups what scripts have made. There is no search anywhere. Scenes and templates are in one menu, and images are typed as paths.
 - Panels that can be resized, hidden and shown.
+- The owner's ideas (2026-12-29), not decided: scenes in a hierarchy, such as encounters below the overworld, at least in the editor; scenes, templates and data that are easy to tell apart; clearer ways to make a scene or a template; data as a main part of the editor; a left sidebar with tabs, or scenes that one enters to see their entities. Research and mocks come before the plan. It must feel like a tool for people who build things.
 - What the owner finds janky: the panels are hard-coded, it is hard to find the way around, big lists cannot be searched, and a scene is called by its file, such as `main.toml`, and not by a name. So it is about layout and navigation. Some of it may be limits of FluidUI, which we do not change. Those that we know are below.
 
 ## Milestones
