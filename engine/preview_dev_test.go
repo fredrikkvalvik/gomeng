@@ -297,6 +297,37 @@ func TestAPreviewStartsOver(t *testing.T) {
 	require.Empty(t, v.problems)
 }
 
+func TestAPreviewThatTakesTooLong(t *testing.T) {
+	skipIfShort(t)
+	g, v := previewed(t, "testdata/world")
+	set := func(field string, value api.Value) data.Edit {
+		return data.SetField{Table: "ideas", Key: "crate", Field: field, Value: value}
+	}
+	require.NoError(t, g.EditData(set("Stuck", api.Value{Kind: api.KindBool, Bool: true})))
+	v.ask("ideas", "crate")
+	waitForPreview(t, g)
+	require.Len(t, v.problems, 1)
+	assert.Contains(t, v.problems[0], "not done after 2s")
+
+	stopped := time.Now()
+	for far := range 5 {
+		next := *v.wants
+		next.Try = set("Far", api.Value{Kind: api.KindFloat, Float: float64(far)})
+		v.wants = &next
+		g.previews.update(g)
+	}
+	assert.Less(t, time.Since(stopped), previewLimit/2, "a drag does not try again")
+	assert.Len(t, v.problems, 1, "it is told once")
+
+	require.NoError(t, g.EditData(set("Stuck", api.Value{Kind: api.KindBool})))
+	next := *v.wants
+	next.Try, next.Version = nil, next.Version+1
+	v.wants = &next
+	g.previews.update(g)
+	assert.Len(t, v.problems, 1)
+	assert.True(t, g.previews.of(0).framed, "the scripts go on")
+}
+
 // The preview of a tower reads its entry only once.
 func TestTryInAPreviewWithoutUpdate(t *testing.T) {
 	skipIfShort(t)

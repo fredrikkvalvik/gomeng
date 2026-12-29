@@ -3,11 +3,13 @@ package engine
 import (
 	"bytes"
 	"context"
+	"fmt"
 	"image"
 	"image/color"
 	"log/slog"
 	"reflect"
 	"slices"
+	"time"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/editorlink"
@@ -27,6 +29,8 @@ const (
 	previewRest = 60
 	// moment is as good as no time, in seconds. In none at all, scripts would not update.
 	moment = 1e-9
+	// previewLimit is how long a preview can take for one update. The real game waits for it.
+	previewLimit = 2 * time.Second
 )
 
 // previews has a previewer for each preview that the editor wants. Use it in the loop.
@@ -89,6 +93,7 @@ type previewer struct {
 
 	problem string        // why there is no picture
 	told    bool          // the editor knows the problem
+	stopped bool          // it took too long, so it waits for other data or scripts
 	middle  string        // the ID of the entity that the script of the preview is on
 	script  previewScript // what that says now
 	first   scene.Extent  // everything there was to see at first; it stays until the preview starts over
@@ -137,7 +142,22 @@ func (p *previewer) update(real *game, wanted editorlink.Preview) {
 	}
 	was := p.wanted
 	p.wanted = wanted
-	if copied || p.game == nil || was.Table != wanted.Table || was.Key != wanted.Key || was.Version != wanted.Version {
+	other := copied || p.game == nil || was.Table != wanted.Table || was.Key != wanted.Key || was.Version != wanted.Version
+	if other || !p.stopped {
+		p.stopped = !p.scripts.Within(previewLimit, func() { p.goOn(real, was, other) })
+		if p.stopped {
+			p.problem, p.told = fmt.Sprintf("the preview was stopped, because it was not done after %v", previewLimit), false
+		}
+	}
+	if p.problem != "" && !p.told {
+		p.told = real.editor.SendPreview(editorlink.PreviewPicture{ID: p.id, Table: p.wanted.Table, Key: p.wanted.Key, Problem: p.problem})
+	}
+}
+
+// goOn does what the scripts have a part in. other says that the preview is of something
+// else than before.
+func (p *previewer) goOn(real *game, was editorlink.Preview, other bool) {
+	if other {
 		p.start(real)
 	} else if p.changed(real, was) {
 		p.step(real, moment) // also in a pause, the user sees what a drag does
@@ -305,9 +325,6 @@ func (p *previewer) step(real *game, seconds float64) {
 		p.game.step(seconds)
 		p.moved = true
 		p.look(real)
-	}
-	if p.problem != "" && !p.told {
-		p.told = real.editor.SendPreview(editorlink.PreviewPicture{ID: p.id, Table: p.wanted.Table, Key: p.wanted.Key, Problem: p.problem})
 	}
 }
 

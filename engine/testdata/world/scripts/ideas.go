@@ -6,6 +6,11 @@ func init() {
 	script.RegisterData("ideas", func() Idea { return Idea{} })
 	script.RegisterPreview(func(p script.Preview, key script.Ref[Idea]) {
 		idea, _ := key.Get()
+		if idea.Stuck {
+			p.Spawn("enemy", script.Vec2{})
+			p.Update(func(float64) { select {} })
+			return
+		}
 		if !idea.Solid {
 			p.Spawn("enemy", script.Vec2{})
 			return
@@ -33,4 +38,5 @@ type Idea struct {
 	Solid bool
 	Far   float64
 	Lasts float64 // seconds until the preview starts over; 0 for ever
+	Stuck bool    // it waits for something that never comes
 }

@@ -9,6 +9,7 @@ import (
 	"log/slog"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/data"
@@ -52,6 +53,19 @@ func (m *Manager) Copy(log *slog.Logger) (*Manager, error) {
 	}
 	c.use(host)
 	return c, nil
+}
+
+// Within runs a function that uses the Manager. If that takes longer than limit, the scripts
+// are stopped in the middle of what they do, and it returns false. Compiled scripts cannot be
+// stopped.
+func (m *Manager) Within(limit time.Duration, run func()) (inTime bool) {
+	if host, ok := m.host.(interface {
+		within(time.Duration, func()) bool
+	}); ok {
+		return host.within(limit, run)
+	}
+	run()
+	return true
 }
 
 // Close ends the scripts that are in use.

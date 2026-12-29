@@ -146,6 +146,7 @@ Tables of things such as cards, whose types are in the scripts and whose entries
 - `PreviewPicture.First` is how far everything went at first, and `Now` how far it goes, both as a `scene.Extent`. `Extent.LookAll` makes the first view of it, in the game and in the editor. After that, the editor says with `Look` and `Eye` what it wants, as for the scene. `picture.take` draws both.
 - `ShowPreview` always has all that the editor wants: the entry, the view, the speed, the handles and `Try`, an edit that is shown but not made. Another `Round` starts over. A script with `Update` sees a try in its next update; without one, the preview starts over but keeps its first view.
 - In a pause, a drag still counts: `previewer` then steps by `moment`, because scripts are not updated with no time at all.
+- The real game waits while a preview updates, so `Manager.Within` stops its scripts after `previewLimit`. All calls in one update share that time. The preview then stands still until other data is stored or the scripts change; a try in a drag does not start it again.
 - `game.daylight` gives a preview in 3D a sun, if it has no `Light`.
 - `Preview.Version` goes up when the editor changes data or asks for another round, and the previewer starts over.
 
