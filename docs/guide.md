@@ -2944,7 +2944,7 @@ If a script crashes, only that script stops. Fix it and save, and it starts work
 | Projects you have opened, and the command that opens code | `~/Library/Application Support/gomeng` | `~/.config/gomeng` | `%AppData%\gomeng` |
 | The game that the editor has built to run it | `~/Library/Caches/gomeng` | `~/.cache/gomeng` | `%LocalAppData%\gomeng` |
 
-You can delete the second one whenever the editor is closed. How the editor looks for one game is in the folder `.gomeng` of that game, exported games are in its folder `build`, and [saved games](#saving) have a folder for each game.
+You can delete the second one whenever the editor is closed. **Clear Build Cache…** in the settings of the editor (**File**, **Settings…**) empties it too. It says first how much space that frees, and leaves the games of editors that are open. How the editor looks for one game is in the folder `.gomeng` of that game, exported games are in its folder `build`, and [saved games](#saving) have a folder for each game.
 
 Go keeps compiled code in a cache of its own, which all Go projects share. It can grow to many gigabytes. `go env GOCACHE` says where it is, and `go clean -cache` empties it. The next build then takes longer.
 

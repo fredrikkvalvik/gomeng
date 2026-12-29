@@ -66,6 +66,7 @@ type Outside struct {
 	Shown   []string // folders that the editor has opened in the file manager
 	Played  []string // sounds
 	Quit    bool     // the editor has closed
+	Cache   string   // the directory with builds of games
 	GoFails string   // why Go can make no game and no releases, or nothing
 }
 
@@ -76,14 +77,14 @@ func Run(t *testing.T, project Project, test func(t *testing.T, e *Editor)) {
 	t.Helper()
 	t.Parallel()
 	// Outside the bubble, because removing it takes real time.
-	dir, memory := filepath.Join(t.TempDir(), "game"), t.TempDir()
+	dir, memory, cache := filepath.Join(t.TempDir(), "game"), t.TempDir(), t.TempDir()
 	project.writeTo(t, dir)
 	synctest.Test(t, func(t *testing.T) {
 		e := &Editor{t: t, Dir: dir, ui: fluidui.NewUI(), Game: newGame(t, dir)}
 		e.Scope = &Scope{e: e, inside: func() ([]node, string) { return e.inView(), "" }}
-		e.Game.settle, e.Game.runGo = e.settle, e.runGo
+		e.Game.settle, e.Game.runGo, e.Outside.Cache = e.settle, e.runGo, cache
 		window := ui.NewWindow(ui.Outside{
-			Memory: memory,
+			Memory: memory, Cache: session.Cache(e.Outside.Cache),
 			Games: func(dir string, _ *session.Log) (session.Launcher, error) {
 				if _, err := os.Stat(filepath.Join(dir, "scenes")); err != nil {
 					return nil, fmt.Errorf("%s is not a game", dir)

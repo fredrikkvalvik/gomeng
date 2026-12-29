@@ -1,6 +1,8 @@
 package ui
 
 import (
+	"fmt"
+
 	"github.com/wailsapp/wails/v3/pkg/fluidui"
 
 	"github.com/fredrikkvalvik/gomeng/editor/session"
@@ -105,6 +107,24 @@ func (m *model) saveSettings() {
 	}
 }
 
+// askToClearCache says how much that frees.
+func (m *model) askToClearCache() {
+	size, err := m.cache.Size()
+	if m.report(err); err != nil {
+		return
+	}
+	m.question.Set("This removes " + megabytes(size) + " of games that the editor has built. Those of an open editor stay.")
+	m.ask(m.clearing, m.clearCache)
+}
+
+func (m *model) clearCache() {
+	freed, err := m.cache.Clear()
+	m.report(err)
+	m.note("Cleared " + megabytes(freed) + " from the build cache")
+}
+
+func megabytes(bytes int64) string { return fmt.Sprintf("%.1f MB", float64(bytes)/1e6) }
+
 // clickHeader folds what is below a header. A double click on the header of a script opens
 // that, and leaves it folded or not as it was.
 func (m *model) clickHeader(r row) {
@@ -122,6 +142,7 @@ func settingsDialog(m *model) fluidui.Element {
 		fluidui.Text("Open scripts with this command").Weight(600),
 		fluidui.Input().ID(id+"-command").AccessibleName("Command that opens scripts").Placeholder("code -g {file}:{line}").BindValue(c.text).Fluid(),
 		fluidui.Text("{file}, {line}, {project} and {name}, the name of the game's folder, are filled in. An editor for the terminal needs the command that starts a terminal with it.").Muted(),
+		fluidui.Button("Clear Build Cache…").ID(id+"-clear").Variant(fluidui.Outline).OnClick(m.askToClearCache).CloseTarget(id),
 		fluidui.Text("").ID(id+"-problem").BindText(c.problem).Tone(fluidui.ToneDestructive),
 		fluidui.FlexRow(
 			fluidui.Button("Try It").ID(id+"-try").Variant(fluidui.Outline).OnClick(m.tryEditor),

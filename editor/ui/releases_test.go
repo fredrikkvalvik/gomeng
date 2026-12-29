@@ -1,17 +1,21 @@
 package ui_test
 
 import (
+	"fmt"
+	"math"
+	"os"
 	"path/filepath"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/fredrikkvalvik/gomeng/editor/editortest"
 	"github.com/fredrikkvalvik/gomeng/project"
 )
 
-// These tests are about new games and releases. What Go does for them is tested in the package
-// project.
+// These tests are about new games, releases and the builds of games. What Go does for them is
+// tested in the package project.
 
 func TestExport(t *testing.T) {
 	editortest.Run(t, yard, func(t *testing.T, e *editortest.Editor) {
@@ -66,5 +70,35 @@ func TestNewProject(t *testing.T) {
 		assert.False(t, e.Sees("no internet"))
 		assert.Equal(t, filepath.Join(place, "my-game"), e.Dir)
 		assert.True(t, e.Game.IsWatched())
+	})
+}
+
+func TestClearTheBuildCache(t *testing.T) {
+	editortest.Run(t, yard, func(t *testing.T, e *editortest.Editor) {
+		put := func(build string, size int) string {
+			path := filepath.Join(e.Outside.Cache, "builds", build, "game-1")
+			require.NoError(t, os.MkdirAll(filepath.Dir(path), 0o755))
+			require.NoError(t, os.WriteFile(path, make([]byte, size), 0o644))
+			return path
+		}
+		const nobody = math.MaxInt32 // too large for a process
+		left, mine := put(fmt.Sprintf("%d-1", nobody), 2_400_000), put(fmt.Sprintf("%d-1", os.Getpid()), 5)
+		clear := func(answer string) {
+			t.Helper()
+			e.Command("Settings…")
+			e.Dialog("Settings", func(settings *editortest.Scope) { settings.Click("Clear Build Cache…") })
+			e.Dialog("Clear the build cache?", func(question *editortest.Scope) {
+				assert.True(t, question.Sees("2.4 MB"))
+				question.Click(answer)
+			})
+		}
+		clear("Cancel")
+		assert.FileExists(t, left)
+		clear("Clear")
+		assert.NoFileExists(t, left)
+		assert.FileExists(t, mine, "this editor still runs")
+		assert.True(t, e.Game.IsWatched())
+		e.Click("Log")
+		e.Panel("Log", func(log *editortest.Scope) { assert.True(t, log.Sees("Cleared 2.4 MB from the build cache")) })
 	})
 }
