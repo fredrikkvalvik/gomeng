@@ -108,12 +108,13 @@ func (w *entryWorkbench) register(m *model) {
 	w.addActions(viewMenu, viewActions(w.workbench)...)
 	// These are for the entries of a list of references that has the focus.
 	w.addActions(entryMenu,
-		action{id: "add", label: "Add", key: fluidui.KeyN, do: nothing},
-		action{id: "duplicate", label: "Duplicate", key: fluidui.KeyD, do: nothing},
-		action{id: "delete", label: "Delete", do: nothing},
-		action{id: "move-up", label: "Move Up", do: nothing},
-		action{id: "move-down", label: "Move Down", do: nothing},
+		action{id: "add", label: "Add", key: fluidui.KeyN, lists: true},
+		action{id: "duplicate", label: "Duplicate", key: fluidui.KeyD, lists: true},
+		action{id: "delete", label: "Delete", lists: true},
+		action{id: "move-up", label: "Move Up", lists: true},
+		action{id: "move-down", label: "Move Down", lists: true},
 	)
+	w.followActions()
 	w.visit = func(at session.Place) {
 		if at.Table != "" && m.session().OwnerOf(at.Table, at.Key) == w.owner {
 			w.look(at)
@@ -135,6 +136,9 @@ func (w *entryWorkbench) look(at session.Place) {
 // show takes over a new view of the session.
 func (w *entryWorkbench) show(v session.View) {
 	w.workbench.show(v)
+	if w.followActions() {
+		w.showMenu()
+	}
 	if at := (session.Place{Table: w.table.Get(), Key: w.entry.Get()}); at.Table != "" {
 		w.look(at)
 	}

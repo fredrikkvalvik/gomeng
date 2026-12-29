@@ -7,12 +7,30 @@ type ToolType struct {
 }
 
 // WorkbenchType is a window that a game has for the entries of a type of data, see
-// script.RegisterWorkbench. All its panels are one tool.
+// script.RegisterWorkbench. All its modes and panels are one tool.
 type WorkbenchType struct {
 	ToolType
-	Panels []string
+	Modes   []string // what the pointer can be for on the surface; one is in use
+	Panels  []string
+	Actions []ActionType
 	// Surface says that it has a preview of its own.
 	Surface bool
+}
+
+// DeleteAction is the name of the action that the key Delete runs.
+const DeleteAction = "Delete"
+
+// ActionType is something that the user can do in a workbench from the menu bar.
+type ActionType struct {
+	Name     string
+	Shortcut Shortcut
+}
+
+// Shortcut is what the user presses for an action, together with the main key of the system for
+// shortcuts: Command on macOS, and Ctrl on Linux and Windows.
+type Shortcut struct {
+	Key   string // a letter from A to Z or a digit, as it is on the keyboard; empty for no shortcut
+	Shift bool
 }
 
 // ToolCall asks a tool what it looks like, or lets it act first.
@@ -24,8 +42,9 @@ type ToolCall struct {
 	// Remembered is what the editor has for script.Remember, by name.
 	Remembered []Field
 	Act        ToolAct // what the user has done with it, if anything
+	Mode       string  // the one of a workbench that is in use; another name means the first
 
-	Selected string          // the ID of the mark that was used last, or empty
+	Selected []string        // the names of the handles and spots that are, also of some that are gone
 	In3D     bool            // the places below are in 3D
 	Handles  []PreviewHandle // those of the preview that it works in
 	Children []ToolChild     // what is right under the entity that it works on
@@ -34,9 +53,14 @@ type ToolCall struct {
 // ToolAct is something that the user does with a tool.
 type ToolAct struct {
 	Kind ToolActKind
-	ID   string // of the control or the mark
-	// Places is where a mark was dragged to, where a line was clicked, or the way of a brush.
+	ID   string // of the control or the mark, or the name of the action; empty for a stroke, and when all that is selected goes
+	// Places is where a mark was dragged to, where a line was clicked, or the way of a stroke.
 	Places []Vec3
+	By     Vec3 // how far a handle was dragged. All that are selected move with it.
+	// Of a stroke: the names of what is under its start and its end, or empty, and if it goes
+	// on. While it does, the answer is only shown.
+	From, To string
+	GoesOn   bool
 }
 
 // ToolActKind says what a ToolAct is.
@@ -46,8 +70,9 @@ type ToolActKind int
 const (
 	ToolClick  ToolActKind = iota + 1 // on a button, or twice on a line
 	ToolDrag                          // of a handle
-	ToolDelete                        // of a handle
-	ToolStroke                        // with the brush
+	ToolDelete                        // of the selected handles
+	ToolStroke                        // a drag that is not on a handle
+	ToolAction                        // of a workbench
 )
 
 // ToolChild is an entity under the one that a tool works on.
@@ -67,14 +92,18 @@ type ToolAnswer struct {
 	Spawn  []ToolChild // with a Template and a Place; they get their IDs later
 	Move   []ToolChild // with an ID and a Place
 	Remove []string    // IDs
-	Select string      // the ID of the mark that is selected now, or empty for the one before
 	Marks  []ToolMark
-	Brush  float64 // how large it is, or 0 if there is none
+	// Selected is what is selected now, if the tool Selects something else than before.
+	Selected []string
+	Selects  bool
+	Stroke   bool    // it uses what the pointer draws
+	Brush    float64 // how large a circle to show around the pointer for that, or 0
 }
 
 // ToolMark is something that a tool shows in the scene or the preview.
 type ToolMark struct {
-	ID     string // for a handle and a line that can be clicked
+	ID     string // for a handle, a spot and a line that can be clicked
+	Name   string // of a handle and a spot: the same without the mode or the panel that it is in
 	Kind   ToolMarkKind
 	Label  string
 	Points []Vec3 // one for a handle: its place, or its X and Y on the Plane
@@ -90,6 +119,7 @@ const (
 	ToolHandle ToolMarkKind = iota + 1
 	ToolLine
 	ToolDots
+	ToolSpot // something that a stroke can begin or end at
 )
 
 // Plane is a flat surface with its own coordinates. In 2D, everything has a Z of 0.
@@ -100,6 +130,18 @@ type Plane struct {
 
 // At returns the place that is x steps along X and y steps along Y.
 func (p Plane) At(x, y float64) Vec3 { return p.Middle.Add(p.X.Mul(x)).Add(p.Y.Mul(y)) }
+
+// Steps returns how many steps along X and Y come closest to a way, or false if X and Y are on
+// one line.
+func (p Plane) Steps(way Vec3) (x, y float64, ok bool) {
+	xx, xy, yy := p.X.Dot(p.X), p.X.Dot(p.Y), p.Y.Dot(p.Y)
+	size := xx*yy - xy*xy
+	if !(size > 1e-9*xx*yy) {
+		return 0, 0, false
+	}
+	alongX, alongY := way.Dot(p.X), way.Dot(p.Y)
+	return (alongX*yy - alongY*xy) / size, (alongY*xx - alongX*xy) / size, true
+}
 
 // ToolEntry is an entry of data that a tool has made or changed.
 type ToolEntry struct {
@@ -112,7 +154,9 @@ type ToolControl struct {
 	ID    string // different for every control of a tool, with those of its groups and a slash before it
 	Kind  ToolControlKind
 	Label string
-	Panel string // the one of a workbench that it is in; its ID begins with that and a slash
+	// Panel is the one of a workbench that it is in; its ID begins with that and a slash. That of
+	// a mode is empty.
+	Panel string
 	// Path leads to the field of a ToolField: the names of fields and the indexes in lists.
 	Path []string
 	// Remembered is a name in ToolCall.Remembered if the ToolField is in that and not in the

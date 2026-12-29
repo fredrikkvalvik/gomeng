@@ -151,14 +151,14 @@ func digging(t *testing.T, act api.ToolAct) (scripting.Host, api.ToolCall) {
 
 func TestToolShowsMarks(t *testing.T) {
 	h, call := digging(t, api.ToolAct{})
-	call.Selected = "Point 1"
+	call.Selected = []string{"Point 1"}
 	look, err := h.RunTool(call)
 	require.NoError(t, err)
 	plane := &api.Plane{X: api.Vec3{X: 10}, Y: api.Vec3{Y: -1}}
 	way := []api.Vec3{{X: 1}, {X: 2, Y: 3}}
 	assert.Equal(t, []api.ToolMark{
-		{ID: "Point 0", Kind: api.ToolHandle, Label: "Point 0", Points: way[:1], Plane: plane, Square: true},
-		{ID: "Point 1", Kind: api.ToolHandle, Label: "Point 1", Points: way[1:], Plane: plane},
+		{ID: "Point 0", Name: "Point 0", Kind: api.ToolHandle, Label: "Point 0", Points: way[:1], Plane: plane, Square: true},
+		{ID: "Point 1", Name: "Point 1", Kind: api.ToolHandle, Label: "Point 1", Points: way[1:], Plane: plane},
 		{ID: "Way", Kind: api.ToolLine, Label: "Way", Points: way},
 		{Kind: api.ToolDots, Points: way},
 	}, look.Marks)
@@ -172,20 +172,22 @@ func TestToolActsOnMarks(t *testing.T) {
 	for name, test := range map[string]struct {
 		act  api.ToolAct
 		way  []api.Vec2
-		says string // the ID of what is selected then
+		says []string // the names of what is selected then
 	}{
-		"drag":   {api.ToolAct{Kind: api.ToolDrag, ID: "Point 1", Places: place}, []api.Vec2{{X: 1}, {X: 5, Y: 6}}, ""},
-		"delete": {api.ToolAct{Kind: api.ToolDelete, ID: "Point 0"}, []api.Vec2{{X: 2, Y: 3}}, ""},
-		"add":    {api.ToolAct{Kind: api.ToolClick, ID: "Way", Places: place}, []api.Vec2{{X: 1}, {X: 2, Y: 3}, {X: 5, Y: 6}}, "Point 2"},
+		"drag":   {api.ToolAct{Kind: api.ToolDrag, ID: "Point 1", Places: place}, []api.Vec2{{X: 1}, {X: 5, Y: 6}}, nil},
+		"delete": {api.ToolAct{Kind: api.ToolDelete}, []api.Vec2{{X: 2, Y: 3}}, nil},
+		"add":    {api.ToolAct{Kind: api.ToolClick, ID: "Way", Places: place}, []api.Vec2{{X: 1}, {X: 2, Y: 3}, {X: 5, Y: 6}}, []string{"Point 2"}},
 	} {
 		t.Run(name, func(t *testing.T) {
 			h, call := digging(t, test.act)
+			call.Selected = []string{"Point 0"}
 			done, err := h.RunTool(call)
 			require.NoError(t, err)
 			assert.Equal(t, []api.Field{{Name: "Way", Value: valueOf(t, test.way)}}, done.Changed)
-			assert.Equal(t, test.says, done.Select)
+			assert.Equal(t, test.says, done.Selected)
+			assert.Equal(t, test.says != nil, done.Selects)
 			assert.Len(t, done.Marks, len(test.way)+2, "it shows what it did")
-			if test.says != "" {
+			if test.says != nil {
 				assert.Equal(t, "selected 2", done.Controls[0].Label)
 			}
 		})
@@ -193,10 +195,10 @@ func TestToolActsOnMarks(t *testing.T) {
 }
 
 func TestToolChangesWhatIsUnderIt(t *testing.T) {
-	h, call := digging(t, api.ToolAct{Kind: api.ToolStroke, Places: []api.Vec3{{X: 1}, {X: 2}}})
+	h, call := digging(t, api.ToolAct{Kind: api.ToolStroke, Places: []api.Vec3{{X: 1}, {X: 2}, {X: 3}}})
 	done, err := h.RunTool(call)
 	require.NoError(t, err)
-	assert.Equal(t, []api.ToolChild{{Template: "hole", Place: api.Vec3{X: 1}}, {Template: "hole", Place: api.Vec3{X: 2}}}, done.Spawn)
+	assert.Equal(t, []api.ToolChild{{Template: "hole", Place: api.Vec3{X: 1}}, {Template: "hole", Place: api.Vec3{X: 3}}}, done.Spawn, "they are half a brush apart")
 	assert.Empty(t, done.Changed)
 
 	call.Act = api.ToolAct{Kind: api.ToolClick, ID: "Tidy"}

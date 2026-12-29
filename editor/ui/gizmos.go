@@ -93,8 +93,9 @@ type gripDrag struct {
 	at       *protocol.Placement // from when it began, so that what it changes cannot move it
 	from     api.Vec2            // on the game's screen
 	now      api.Value
-	moved    bool // it is a drag, not a click
-	followed bool // the entity moves by itself, so its newest place counts
+	moved    bool   // it is a drag, not a click
+	followed bool   // the entity moves by itself, so its newest place counts
+	click    func() // what else a click on it does, or nil
 }
 
 // gizmos returns what can be changed in the scene. While the game plays, that is only the fields of

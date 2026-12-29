@@ -175,19 +175,41 @@ func partsInData(edit data.Edit) []Part {
 		return []Part{{edit.Table, edit.Key}}
 	case data.Rename:
 		return []Part{{edit.Table, edit.Key}, {edit.Table, edit.To}}
+	case data.Together:
+		var all []Part
+		for _, one := range edit.Edits {
+			all = append(all, partsInData(one)...)
+		}
+		return all
 	}
 	return nil
 }
 
 // last returns the place of the step that a workbench takes next from a list: the last one
-// that is about something it owns. It returns -1 if there is none. Call it with mu held.
-func (w *Workbench) last(steps []*step) int {
+// that is about something it owns. It returns -1 if there is none, or if that would take away
+// the entry that the window is for, such as undoing the step that made it: only the main one
+// does that, after the window is closed. Call it with mu held.
+func (w *Workbench) last(steps []*step, undoing bool) int {
 	for i, st := range slices.Backward(steps) {
-		if w.isAbout(st) {
-			return i
+		if !w.isAbout(st) {
+			continue
 		}
+		if !w.isMain() && slices.ContainsFunc(st.edits(undoing), w.removes) {
+			return -1
+		}
+		return i
 	}
 	return -1
+}
+
+// removes says if an edit takes away the entry that the workbench is for.
+func (w *Workbench) removes(e documentEdit) bool {
+	made, ok := e.(tableEdit)
+	if !ok {
+		return false
+	}
+	edit, ok := made.edit.(data.Remove)
+	return ok && w.of == Part{edit.Table, edit.Key}
 }
 
 func (w *Workbench) isAbout(st *step) bool {
@@ -259,7 +281,7 @@ func (s *Session) showTables() {
 // complete adds to what all workbenches show what is its own. Call it with mu held.
 func (w *Workbench) complete(shared View) View {
 	shared.Tables = w.tables
-	shared.CanUndo, shared.CanRedo = w.last(w.s.past) >= 0, w.last(w.s.future) >= 0
+	shared.CanUndo, shared.CanRedo = w.last(w.s.past, true) >= 0, w.last(w.s.future, false) >= 0
 	shared.Problem = w.s.problem(w)
 	return shared
 }

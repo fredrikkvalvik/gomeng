@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"sync"
 
@@ -25,6 +26,7 @@ import (
 
 // Outside is what the window uses of the computer it is on.
 type Outside struct {
+	System     string // the name that Go has for it, such as darwin
 	Memory     string // the directory with what the editor remembers
 	Cache      session.Cache
 	Games      session.Games
@@ -64,6 +66,7 @@ type Window struct {
 // NewWindow returns a window without an open project.
 func NewWindow(out Outside) *Window {
 	m := newModel()
+	m.system = out.System
 	log := session.NewLog(m.showLog)
 	projects := session.NewWorkspace(out.Memory, out.Games, session.Output{Log: log, Changed: m.show, Pictured: m.pictured, PreviewPictured: m.shownEntry.takePreview, ThumbnailDrawn: m.thumbnails.take})
 	m.quit, m.pickFolder, m.pickPlace, m.showFolder, m.playSound, m.openWindow = out.Quit, out.PickFolder, out.PickPlace, out.ShowFolder, out.PlaySound, out.OpenWindow
@@ -106,13 +109,11 @@ func (w *Window) inFront() *workbench {
 // false if there is no such item.
 func (w *Window) Command(label string) bool {
 	m := w.inFront()
-	for _, a := range m.allActions() {
-		if a.label == label {
-			m.fromMenuBar(a)
-			return true
-		}
+	a, ok := m.findAction(func(a action) bool { return a.label == label })
+	if ok {
+		m.fromMenuBar(a)
 	}
-	return false
+	return ok
 }
 
 // MayClose says if the editor can close now. If so, the other windows close. If not, it asks the
@@ -164,6 +165,7 @@ func Run(dir string) error {
 		return app.Dialog.OpenFile().SetTitle(title).CanChooseDirectories(true).CanCreateDirectories(places).CanChooseFiles(false).PromptForSingleSelection()
 	}
 	w = NewWindow(Outside{
+		System: runtime.GOOS,
 		Memory: filepath.Join(config, "gomeng"), Cache: cache, Games: session.FromSource, NewGame: project.New,
 		Quit:       func() { app.Quit() },
 		PickFolder: func() (string, error) { return ask("Open Project", false) },
@@ -197,8 +199,21 @@ func Run(dir string) error {
 		ShouldQuit: w.MayClose,
 		OnShutdown: w.Close,
 	})
-	m.showMenu = func() { app.Menu.Set(menuBar(w.inFront(), m)) }
-	m.showMenu()
+	app.Menu.Set(menuBar(w.inFront(), m))
+	// One at a time, and once more after the last change, or an older menu could be put in place
+	// after a newer one. Nobody waits, because this waits for the main thread.
+	menus := make(chan struct{}, 1)
+	go func() {
+		for range menus {
+			app.Menu.Set(menuBar(w.inFront(), m))
+		}
+	}()
+	m.showMenu = func() {
+		select {
+		case menus <- struct{}{}:
+		default:
+		}
+	}
 	m.recent.Watch(func([]string) { m.showMenu() })
 	w.Show()
 	return app.Run()
@@ -261,8 +276,12 @@ func inspector(m *workbench) fluidui.Element { return rowsArea(m, inspectorID, m
 
 // rowsArea shows some rows, as the inspector does.
 func rowsArea(m *workbench, id string, rows *fluidui.Property[[]row]) fluidui.Element {
+	return withRows(m, fluidui.ScrollArea().ID(id).Grow(1).Width(fluidui.Percent(100)), id, rows)
+}
+
+// withRows puts rows in an element with an ID.
+func withRows(m *workbench, area fluidui.Element, id string, rows *fluidui.Property[[]row]) fluidui.Element {
 	rowsID := id + "/rows"
-	area := fluidui.ScrollArea().ID(id).Grow(1).Width(fluidui.Percent(100))
 	return bind(area, rows, fluidui.Target[[]row]{
 		Name: "rows", OneWay: true,
 		Apply: func(ui *fluidui.UI, area *fluidui.Widget, now []row) error {
@@ -595,7 +614,7 @@ func (m *workbench) inView(do func(*viewControls)) func() {
 func (m *workbench) viewAt(ui *fluidui.UI) *viewControls {
 	at := ui.Focused()
 	for _, v := range []*viewControls{m.surface.view(), m.shownEntry.controls} {
-		if v != nil && (at == v.id || ui.Hovered() == v.id && (at == "" || at == m.surface.list)) {
+		if v != nil && (at == v.id || v.isUnder(ui) && (at == "" || at == m.surface.list)) {
 			return v
 		}
 	}

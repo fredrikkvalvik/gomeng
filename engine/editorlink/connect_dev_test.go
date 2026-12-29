@@ -386,7 +386,7 @@ func TestSeveralPreviews(t *testing.T) {
 	require.NoError(t, conn.Send(protocol.ChangeData{}))
 	updateUntil(t, link, func() bool {
 		all := link.WantsPreviews()
-		return all[0].Version == 1 && all[1].Version == 1
+		return all[0].Data == 1 && all[1].Data == 1
 	})
 
 	show(0, "", 0)

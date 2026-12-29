@@ -70,11 +70,34 @@ type Move struct {
 // Rename gives an entry another key. It does not change what refers to it.
 type Rename struct{ Table, Key, To string }
 
+// Together makes several edits to one table, or none if one of them cannot be made.
+type Together struct{ Edits []Edit }
+
 func (edit SetField) table() string { return edit.Table }
 func (edit Add) table() string      { return edit.Table }
 func (edit Remove) table() string   { return edit.Table }
 func (edit Move) table() string     { return edit.Table }
 func (edit Rename) table() string   { return edit.Table }
+
+func (edit Together) table() string {
+	if len(edit.Edits) == 0 {
+		return ""
+	}
+	return edit.Edits[0].table()
+}
+
+func (edit Together) apply(t *api.DataTable) (undo Edit, err error) {
+	back := make([]Edit, len(edit.Edits))
+	for i, one := range edit.Edits {
+		if one.table() != t.Name {
+			return nil, fmt.Errorf("an edit to %s cannot be made together with these", one.table())
+		}
+		if back[len(back)-1-i], err = one.apply(t); err != nil {
+			return nil, err
+		}
+	}
+	return Together{back}, nil
+}
 
 func (edit SetField) apply(t *api.DataTable) (undo Edit, err error) {
 	place, err := find(t, edit.Key)

@@ -1,6 +1,6 @@
 # Plan 052: Workbenches, part 3: working on the surface, with a small map editor
 
-**Status:** signed off by the owner, and then corrected after a review. It is built after plan 051.
+**Status:** signed off by the owner, and then corrected after a review. It is built after plan 051, and waits for the owner's review.
 
 **Goal:** a workbench of a game can have modes, actions, a selection and free drawing on its surface. A small, hand-made world map shows all of it. The map is an example to copy and a test of the API, not the base of a real game.
 
@@ -60,3 +60,43 @@
 1. Start with an empty map. Add three places, connect them, select two with a box, move them, duplicate them, and undo each step on its own.
 2. Change the code of a mode while the window is open, and see the selection stay.
 3. Do all of it once with a plain mouse.
+
+## Outcome
+
+Built as planned, in six steps, with these differences:
+
+- **New besides the plan:** `t.Spot`, a place where a stroke can begin or end but that cannot be dragged. Without it, a mode for connecting would need handles, and a drag on those moves them. `data.Together` makes several edits one try, for a drag of several places. The protocol is version 40.
+- `Spawn` after `Show`, or the other way around, is refused at any time, not only in the function of the preview.
+- `Brush` now also begins only after the click distance, like every stroke.
+- The shortcuts that the editor keeps are the same on all systems. While the user drags something, actions wait: they do nothing.
+- In a narrow window the modes come below the buttons of the preview. At first they covered them.
+- The places of a stroke are rounded to less than a point, as for a handle. At first files had numbers such as 214.54775458570526.
+- Some changes were made with short scripts, not with the edit tool.
+
+**Faults from before, now fixed:**
+
+- Sometimes a new window had the menu bar of the main one. Two goroutines set it, and the older could come last. No test can show it; four openings in real windows had the right one.
+- One Cmd+Z too many in the window of a new entry took back the making of the entry, and the window closed. That is the likely reason why the window of a new tower closed in the trial of plan 051, though nobody can prove it now. Undo stops there now, with a test. This changes a point in the Outcome of plan 050.
+
+**Clicks into number fields,** left over from plan 051: the fault was in the trial, not in the editor. FluidUI asks in every frame where the real mouse is, and that was somewhere else than the clicks that the program sent. With the pointer reported at the click, the cursor goes into the field, typing works, and so does dragging the number.
+
+**Measured** in real windows in a dev build on an M1 Max: the time from a movement of the pointer until the editor gets the new picture, for 60 movements, and the pictures in a second of steady dragging.
+
+| Places | Middle | 90% | Pictures per second |
+|---|---|---|---|
+| 4 | 33 ms | 36 ms | 57 |
+| 100 | 66 ms | 82 to 90 ms | 10 to 12 |
+
+With 100 places all selected, it was 68 ms. The two measurements of the review, 26 and 47 ms, were done in another way.
+
+**Tried in real windows** on macOS, with events that a program sent to the windows. That is not a hand on a mouse:
+
+- Point 1 of "How you verify": all of it, on an empty map. Each step was undone on its own, and redone from the menu bar.
+- Point 2: the selection stayed when a mode got another name and the code of an action changed.
+- Shift+click, the key Delete with one place and with two, a double click on a path, the hand button, and Duplicate right after typing a name.
+- The guide's chapter in a new game that was made from the same files as **New Project…**, with the engine of this branch. The last step, which adds an entity with a script in the main window and plays, was done in the scene file and checked by a test, not in the window.
+- The cannon of `defense` in its workbench: it opened with its panels, and it shot at the goblin.
+
+**Only tests cover** the shortcuts for Linux and Windows, `Show3D`, `Stroke3D`, `Spot3D`, an endless loop in the function of a surface, a shortcut that the editor needs itself, and mistakes such as the same ID twice.
+
+**Not tried:** point 3, a plain mouse in the hand; a pen or a real trackpad; Linux and Windows; and a workbench in 3D or in a package in a real window. Cmd+Shift+Z did not arrive when a program sent it.

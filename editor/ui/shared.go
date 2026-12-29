@@ -13,6 +13,7 @@ import (
 // shared is what there is one of, however many windows the editor has: the open project, and
 // what the editor needs from the rest of the program.
 type shared struct {
+	system  string                   // see Outside
 	current atomic.Pointer[controls] // see session
 
 	open           func(dir string) (controls, error)

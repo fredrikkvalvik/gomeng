@@ -24,7 +24,7 @@ import (
 )
 
 // Version changes whenever the messages do. Both sides must have the same one.
-const Version = 39
+const Version = 40
 
 // AddressEnv is the environment variable that tells a game where its editor
 // listens. A game without it runs on its own.
@@ -222,6 +222,7 @@ type (
 		Speed      float64             // of its time; 0 is a pause
 		Handles    []api.PreviewHandle // those that the user has dragged
 		Remembered []api.Field         // what the editor has for script.Remember
+		Selected   []string            // the names of the handles and spots of the entry's tools that are
 		Try        data.Edit           // an edit to the data that counts only here, or nil
 	}
 
@@ -373,6 +374,7 @@ func init() {
 	gob.RegisterName("gomeng.data.Add", data.Add{})
 	gob.RegisterName("gomeng.data.Remove", data.Remove{})
 	gob.RegisterName("gomeng.data.Move", data.Move{})
+	gob.RegisterName("gomeng.data.Together", data.Together{})
 	gob.RegisterName("gomeng.data.Rename", data.Rename{})
 }
 

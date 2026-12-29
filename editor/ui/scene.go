@@ -118,12 +118,11 @@ func (p *scenePanel) element() fluidui.Element {
 	picture := fluidui.NewEmbeddedSurface(fluidui.EmbeddedSurfaceProps{
 		Update:  p.changed,
 		Paint:   p.paint,
-		Pointer: p.pointer,
 		Key:     p.key,
 		Text:    p.controls.text,
 		Removed: p.close,
 	}).ID(sceneID).AccessibleName("Scene")
-	column := p.controls.around(picture, p.m.ownView3D, p.m.running)
+	column := p.controls.around(picture, p.pointer, p.m.ownView3D, p.m.running)
 	p.takeDrops(column.Widget)
 	return column
 }
@@ -325,7 +324,7 @@ func (s placedPicture) toScreen(x, y float64) api.Vec2 {
 }
 
 // pointer handles the mouse. Its coordinates are relative to the panel.
-func (p *scenePanel) pointer(event fluidui.SurfacePointer) {
+func (p *scenePanel) pointer(event fluidui.SurfacePointer, shift bool) {
 	if p.controls.drag(event) {
 		return
 	}
@@ -343,15 +342,21 @@ func (p *scenePanel) pointer(event fluidui.SurfacePointer) {
 		p.dropStroke()
 		return
 	}
+	if event.Phase == "down" {
+		p.drawing.adds = shift
+	}
 	at := p.shown.toScreen(event.X, event.Y)
 	if b, tiles := p.m.brushed(); b != nil {
 		p.paintWith(b, tiles, event.Phase, at)
 		return
 	}
 	in := api.Vec2{X: event.X, Y: event.Y}
-	if p.painting.stroke != nil || p.held == nil && p.hasBrush() && p.gripAt(in) == nil {
+	if p.drawing.stroke != nil || p.held == nil && p.draws() && p.gripAt(in) == nil {
 		p.leave()
-		p.useBrush(event.Phase, at)
+		if event.Phase == "down" && p.m.clicks.isDouble(sceneID) && p.pressLine(in, true) {
+			return
+		}
+		p.draw(event.Phase, in, at)
 		return
 	}
 	p.leaveTool()
@@ -502,11 +507,7 @@ func (p *scenePanel) key(key fluidui.Key, modifiers fluidui.Modifiers) bool {
 		}
 		b, _ := p.m.brushed()
 		p.m.takeBrush(nil)
-		if b == nil && p.hasBrush() {
-			p.m.openTool("")
-			return true
-		}
-		return b != nil
+		return b != nil || p.closeDrawing()
 	}
 	if p.controls.key(key, modifiers) || p.nudge3D(key, modifiers) {
 		return true

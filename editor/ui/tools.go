@@ -60,9 +60,10 @@ func (b *toolbox) sharedAs(at session.ToolPlace) string {
 
 // toolbox is one open tool.
 type toolbox struct {
-	name     string // see toolTarget.name
-	stays    bool   // it is that of the window's own panels, see showOwnPanels
-	selected string // the ID of the mark that was used last
+	name     string   // see toolTarget.name
+	stays    bool     // it is that of the window's own panels, see showOwnPanels
+	mode     string   // the one in use, if the window has some
+	selected []string // the names of handles and spots, see api.ToolCall
 
 	asked   toolAsked
 	of      toolAsked // what the look is the answer to
@@ -149,9 +150,9 @@ func (f *form) addTools(tools []api.ToolType, of toolTarget) {
 // if the look of the box is for something else. Call it with mu held.
 func (m *workbench) askTool(box *toolbox, tool string, of toolTarget) bool {
 	if box.held == nil && box.asked.at != of.at {
-		box.selected = "" // another value has other marks
+		box.selected = nil // another value has other marks
 	}
-	call := api.ToolCall{Tool: tool, Key: of.at.Key, Fields: of.fields, Kept: m.tools.kept[box.name], Remembered: m.tools.remembered[box.sharedAs(of.at)], Selected: box.selected}
+	call := api.ToolCall{Tool: tool, Key: of.at.Key, Fields: of.fields, Kept: m.tools.kept[box.name], Remembered: m.tools.remembered[box.sharedAs(of.at)], Selected: box.selected, Mode: box.mode}
 	if of.at.Table != "" {
 		call.Handles, call.In3D = m.tools.handles, m.tools.preview3D
 	} else {
@@ -161,12 +162,7 @@ func (m *workbench) askTool(box *toolbox, tool string, of toolTarget) bool {
 		call.Fields = of.value(of.at.Field).Fields
 	}
 	ask := toolAsked{at: of.at, call: call, data: m.tablesOf, entities: len(m.entities.Get())}
-	switch types := m.types; { // the game sends all of them again when its code has changed
-	case len(types.Data) > 0:
-		ask.types = &types.Data[0]
-	case len(types.Scripts) > 0:
-		ask.types = &types.Scripts[0]
-	}
+	ask.types = typesID(m.types)
 	if box.held == nil && !ask.is(box.asked) {
 		box.asked = ask
 		box.add(toolUse{})
@@ -256,6 +252,17 @@ func (f *form) addToolField(place string, box *toolbox, c api.ToolControl, of to
 	})
 }
 
+// typesID tells types apart. The game sends all of them again when its code has changed.
+func typesID(types api.Types) any {
+	switch {
+	case len(types.Data) > 0:
+		return &types.Data[0]
+	case len(types.Scripts) > 0:
+		return &types.Scripts[0]
+	}
+	return nil
+}
+
 func (a toolAsked) is(b toolAsked) bool {
 	return a.at == b.at && a.types == b.types && a.data == b.data && a.entities == b.entities && reflect.DeepEqual(a.call, b.call)
 }
@@ -295,8 +302,8 @@ func (m *workbench) nextTool(box *toolbox) {
 		}
 		box.of, box.problem = ask, problem
 		m.tools.looks++
-		if answer.Select != "" {
-			box.selected = answer.Select
+		if answer.Selects && !use.try {
+			box.selected = answer.Selected
 		}
 		m.mu.Unlock()
 		if use.act.Kind != 0 {
@@ -358,7 +365,7 @@ func (m *workbench) tryFields(box *toolbox, ask toolAsked, changed []api.Field) 
 	}
 	m.shownEntry.try, m.shownEntry.stale = nil, true
 	m.tryOut(func() {
-		for _, f := range changed { // the preview can show one of them
+		for _, f := range changed {
 			_ = m.setEntryField(ask.at.Place, f.Name, f.Value)
 		}
 	})

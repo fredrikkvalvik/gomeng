@@ -25,6 +25,7 @@ import (
 	"math"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"sync"
 	"testing"
@@ -53,6 +54,7 @@ type Editor struct {
 	Dir     string // of the project
 
 	t      testing.TB
+	system string
 	editor *ui.Window
 	at     *window     // where the test is
 	ui     *fluidui.UI // of that window
@@ -81,16 +83,23 @@ type Outside struct {
 // side by side, so call it once in each.
 func Run(t *testing.T, project Project, test func(t *testing.T, e *Editor)) {
 	t.Helper()
+	RunOn(t, runtime.GOOS, project, test)
+}
+
+// RunOn is Run with the keys of another system, by the name that Go has for that.
+func RunOn(t *testing.T, system string, project Project, test func(t *testing.T, e *Editor)) {
+	t.Helper()
 	t.Parallel()
 	// Outside the bubble, because removing it takes real time.
 	dir, memory, cache := filepath.Join(t.TempDir(), "game"), t.TempDir(), t.TempDir()
 	project.writeTo(t, dir)
 	synctest.Test(t, func(t *testing.T) {
-		e := &Editor{t: t}
+		e := &Editor{t: t, system: system}
 		e.Scope = &Scope{e: e, inside: func() ([]node, string) { return e.inView(), "" }}
 		e.Outside.Cache = cache
 		e.setProject(dir)
 		e.editor = ui.NewWindow(ui.Outside{
+			System: system,
 			Memory: memory, Cache: session.Cache(e.Outside.Cache),
 			Games: func(dir string, _ *session.Log) (session.Launcher, error) {
 				if _, err := os.Stat(filepath.Join(dir, "scenes")); err != nil {

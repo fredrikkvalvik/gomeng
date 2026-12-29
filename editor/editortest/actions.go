@@ -2,7 +2,6 @@ package editortest
 
 import (
 	"fmt"
-	"runtime"
 	"slices"
 	"strings"
 	"time"
@@ -238,7 +237,7 @@ func (e *Editor) modifiers(held []string) (m fluidui.Modifiers) {
 		case "ctrl":
 			m.Control = true
 		case "cmd":
-			m.Meta, m.Control = runtime.GOOS == "darwin", runtime.GOOS != "darwin"
+			m.Meta, m.Control = e.system == "darwin", e.system != "darwin"
 		default:
 			e.fail("%q is not a key that can be held", key)
 		}

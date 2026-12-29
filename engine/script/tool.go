@@ -16,19 +16,23 @@ type Tool struct {
 	call   api.ToolCall
 	target reflect.Value // the struct that the tool is for
 	group  string        // what the IDs of controls begin with
+	part   string        // the beginning of that which is the mode or the panel
 	panel  string        // of a workbench, or empty
-	failed bool          // the panel that the user did something in did not get to its end
+	heard  bool          // the part of a workbench that runs now was told what the user did
+	failed bool          // that part did not get to its end
 	seen   map[string]bool
 	memory memory
 
 	controls []api.ToolControl
 	data     []api.ToolEntry
 	marks    []api.ToolMark
+	stroke   bool
 	brush    float64
 
 	spawn, move []api.ToolChild
 	remove      []string
-	selects     string
+	selected    []string
+	selects     bool // the tool has chosen that
 }
 
 // toolType is a tool for one type.
@@ -120,11 +124,12 @@ func (h *Host) RunTool(call api.ToolCall) (answer api.ToolAnswer, err error) {
 		return answer, err
 	}
 	run := func() *Tool {
-		t := &Tool{call: call, target: reflect.ValueOf(v).Elem(), seen: map[string]bool{}, memory: memory{kept: call.Remembered}}
+		t := &Tool{call: call, selected: call.Selected, target: reflect.ValueOf(v).Elem(), seen: map[string]bool{}, memory: memory{kept: call.Remembered}}
 		tool.run(t, v)
 		return t
 	}
 	var failed []api.ToolControl // what is wrong with a panel that did not do what it was asked
+	var during []api.ToolMark    // what it shows only while the user draws
 	if call.Act.Kind != 0 {
 		before, err := value.DataFields(v)
 		if err != nil {
@@ -158,13 +163,20 @@ func (h *Host) RunTool(call api.ToolCall) (answer api.ToolAnswer, err error) {
 		}
 		call.Remembered = with(call.Remembered, answer.Remembered)
 		answer.Spawn, answer.Move, answer.Remove = acted.spawn, acted.move, acted.remove
-		if answer.Select = acted.selects; answer.Select != "" {
-			call.Selected = answer.Select
+		if acted.selects {
+			answer.Selected, answer.Selects = acted.selected, true
+			call.Selected = acted.selected
+		}
+		if call.Act.GoesOn {
+			during = acted.marks
 		}
 		call.Act = api.ToolAct{} // what it looks like can depend on what it did
 	}
 	look := run()
-	answer.Controls, answer.Marks, answer.Brush = look.controls, look.marks, look.brush
+	answer.Controls, answer.Marks, answer.Stroke, answer.Brush = look.controls, look.marks, look.stroke, look.brush
+	if during != nil {
+		answer.Marks = during // such as a line to where the pointer is
+	}
 	for _, problem := range failed {
 		same := func(c api.ToolControl) bool { return c.Kind == problem.Kind && c.Panel == problem.Panel }
 		if !slices.ContainsFunc(look.controls, same) { // it can fail again
@@ -206,7 +218,9 @@ func (t *Tool) idOf(name string) string {
 
 // did returns the places of an act, if that is what the user has done now.
 func (t *Tool) did(kind api.ToolActKind, id string) ([]Vec3, bool) {
-	return t.call.Act.Places, t.call.Act.Kind == kind && t.call.Act.ID == id
+	is := t.call.Act.Kind == kind && t.call.Act.ID == id
+	t.heard = t.heard || is
+	return t.call.Act.Places, is
 }
 
 // kept returns what the user has set a control to, or start.

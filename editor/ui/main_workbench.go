@@ -163,7 +163,7 @@ func (m *model) keyInScene(ui *fluidui.UI, key fluidui.Key, modifiers fluidui.Mo
 		return true
 	case fluidui.KeyBackspace, fluidui.KeyDelete:
 		if at == treeID || at == sceneID {
-			if at != sceneID || !m.panel.deleteMark() {
+			if at != sceneID || !m.panel.deleteMarks() {
 				m.remove()
 			}
 			return true

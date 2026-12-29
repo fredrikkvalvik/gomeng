@@ -378,6 +378,24 @@ func TestAWorkbenchClosesWhenItsEntryIsGone(t *testing.T) {
 	assert.Empty(t, wand.gone)
 }
 
+// Otherwise one Cmd+Z too many would close the window.
+func TestUndoInAWorkbenchKeepsItsEntry(t *testing.T) {
+	s, _ := withWeapons(t)
+	key, err := s.DuplicateEntry("weapons", "bolt", false)
+	require.NoError(t, err)
+	copied := s.openEntry("weapons", key)
+	require.NoError(t, copied.EditData(Place{}, levelsAre(key)))
+	copied.Undo()
+	assert.False(t, copied.viewer.view().CanUndo)
+	copied.Undo()
+	assert.Contains(t, s.keys("weapons"), key)
+	assert.Empty(t, copied.gone)
+
+	copied.Close()
+	s.Undo()
+	assert.NotContains(t, s.keys("weapons"), key)
+}
+
 func TestAWorkbenchOutlivesTheGame(t *testing.T) {
 	s, p := withWeapons(t)
 	bolt := s.openEntry("weapons", "bolt")

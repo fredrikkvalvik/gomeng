@@ -41,7 +41,11 @@ type workbench struct {
 	surface surface
 	panels  *panels
 	menus   []menu
-	dialogs []fluidui.Ref[bool] // which of them are open
+	// gameActions are those of the game's own workbench, and refused is what the log says about
+	// their shortcuts. mu guards both.
+	gameActions []action
+	refused     []string
+	dialogs     []fluidui.Ref[bool] // which of them are open
 	// What a window can have more of, or nil.
 	keyDown func(ui *fluidui.UI, key fluidui.Key, modifiers fluidui.Modifiers) bool // true if the key was for it
 	keyUp   func(ui *fluidui.UI, key fluidui.Key)
@@ -75,7 +79,10 @@ type workbench struct {
 	preview  fluidui.Ref[session.Place] // the selected entry, if the game can show it by itself, or else what the window is for
 	rows     *fluidui.Property[[]row]
 
+	mode *fluidui.Property[string] // that the user has chosen, see modeOf
+
 	shownEntry   *previewPanel
+	surfaces     []*gripped // all that can have marks of tools
 	picker       *filePicker
 	spritePicker *spritePicker
 	sprites      *spritePictures
@@ -93,7 +100,7 @@ type workbench struct {
 	refs     map[string]*refList // by row key too
 	found    usesFound
 	tools    toolboxes
-	own      map[string]*fluidui.Property[[]row] // of the panels that the game has for the window, by name
+	own      map[string]*fluidui.Property[[]row] // of the panels that the game has for the window, by name, and of its mode without one
 	tablesOf *session.Table                      // the first one of the newest view, to see if there are others
 }
 
@@ -129,6 +136,7 @@ func newWorkbench(in *shared, of session.Place) *workbench {
 		fields:  map[string]*field{},
 		refs:    map[string]*refList{},
 		own:     map[string]*fluidui.Property[[]row]{},
+		mode:    fluidui.NewProperty(""),
 	}
 	m.opened = fluidui.Computed2(m.tables, m.table, tableIn)
 	m.hasTable = fluidui.Computed(m.opened, func(t session.Table) bool { return t.Name != "" })
@@ -152,6 +160,7 @@ func newWorkbench(in *shared, of session.Place) *workbench {
 	m.spritePicker = newSpritePicker(m)
 	m.dialogs = append(m.dialogs, m.picker.open, m.spritePicker.open)
 	m.shownEntry = newPreviewPanel(m)
+	m.surfaces = append(m.surfaces, &m.shownEntry.gripped)
 	m.preview.Watch(func(session.Place) {
 		// The session may be waiting for this, so ask it later.
 		if ui := m.ui.Load(); ui != nil {
@@ -160,6 +169,7 @@ func newWorkbench(in *shared, of session.Place) *workbench {
 	})
 	m.table.Watch(func(string) { m.showOther() })
 	m.entry.Watch(func(string) { m.showOther() })
+	m.mode.Watch(func(string) { m.refresh() })
 	return m
 }
 
@@ -247,6 +257,9 @@ func (m *workbench) show(v session.View) {
 	m.tables.Set(v.Tables)
 	m.mu.Lock()
 	defer m.mu.Unlock()
+	if ui := m.ui.Load(); ui != nil && typesID(m.types) != typesID(v.Types) {
+		ui.Post(func() { m.dropGestures() }) // the new code knows nothing of them
+	}
 	m.types = v.Types
 	var first *session.Table
 	if len(v.Tables) > 0 {

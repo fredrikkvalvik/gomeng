@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"image"
 	"math"
-	"runtime"
 
 	"github.com/wailsapp/wails/v3/pkg/fluidui"
 	"github.com/wailsapp/wails/v3/pkg/fluidui/flow"
@@ -13,8 +12,16 @@ import (
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 )
 
-// commandName is how the key for shortcuts is written.
-var commandName = map[bool]string{true: "⌘", false: "Ctrl+"}[runtime.GOOS == "darwin"]
+// macOS is what Go calls it. It has another key for shortcuts than all other systems.
+const macOS = "darwin"
+
+// commandName is how that key is written.
+func (s *shared) commandName() string {
+	if s.system == macOS {
+		return "⌘"
+	}
+	return "Ctrl+"
+}
 
 const (
 	// zoomStep is how much of what is seen goes away with a key or a button.
@@ -44,34 +51,90 @@ type viewControls struct {
 	of       viewed
 	gestures *fluidui.PanZoom
 	surface  *fluidui.Widget
+	glass    *fluidui.Widget           // lies over that, see glass
 	percent  *fluidui.Property[string] // how large things are; empty where that means nothing
 	held     bool                      // Space is
+	hand     *fluidui.Property[bool]   // the same for as long as the user wants, with a button
 	dragged  *api.Vec2                 // where the pointer is while it drags the view, or nil
 }
 
 func newViewControls(m *workbench, id string, of viewed) *viewControls {
-	return &viewControls{m: m, id: id, of: of, percent: fluidui.NewProperty("")}
+	return &viewControls{m: m, id: id, of: of, percent: fluidui.NewProperty(""), hand: fluidui.NewProperty(false)}
 }
 
-// around puts the controls on a surface. in3D says if it shows a 3D world, and shown if
-// there is anything to look at.
-func (v *viewControls) around(surface fluidui.Element, in3D, shown fluidui.Ref[bool]) fluidui.Element {
+// around puts the controls on a surface. pointer gets what the pointer does on it and if Shift was
+// down at a press, or is nil if the surface sees to that itself. in3D says if it shows a 3D world,
+// and shown if there is anything to look at.
+func (v *viewControls) around(surface fluidui.Element, pointer func(event fluidui.SurfacePointer, shift bool), in3D, shown fluidui.Ref[bool]) fluidui.Element {
 	v.surface = surface.Widget
 	all, edge, free := fluidui.Px(0), fluidui.Px(space), fluidui.Length{}
 	flat := fluidui.Computed(in3D, func(in3D bool) bool { return !in3D })
+	hand := func(id string, variant fluidui.Variant, when bool) fluidui.Element {
+		return iconButton(v.id+id, "hand", "Drag to move the view (or hold Space)", func() { v.hand.Set(!when); v.showHand() }).
+			Variant(variant).BindVisible(fluidui.Computed(v.hand, func(on bool) bool { return on == when }))
+	}
 	buttons := v.onPicture(v.id+"/view",
+		hand("/hand", fluidui.Ghost, false), hand("/hand/on", fluidui.Secondary, true),
 		iconButton(v.id+"/out", "minus", "Zoom out (pinch, wheel or −)", func() { v.step(1 - zoomStep) }),
 		fluidui.Button("").ID(v.id+"/percent").BindText(v.percent).Variant(fluidui.Ghost).Size(64, rowHeight).
-			AccessibleName("Fit in the window").WithTooltip("Fit in the window ("+commandName+"0)").OnClick(v.back).BindVisible(flat),
-		iconButton(v.id+"/home", "house", "Go back to the start ("+commandName+"0)", v.back).BindVisible(in3D),
+			AccessibleName("Fit in the window").WithTooltip("Fit in the window ("+v.m.commandName()+"0)").OnClick(v.back).BindVisible(flat),
+		iconButton(v.id+"/home", "house", "Go back to the start ("+v.m.commandName()+"0)", v.back).BindVisible(in3D),
 		iconButton(v.id+"/in", "plus", "Zoom in (pinch, wheel or +)", func() { v.step(1 / (1 - zoomStep)) }),
 		iconButton(v.id+"/all", "maximize", "Show everything (Shift+F). F shows what is selected", v.of.showAll),
 	).Align(fluidui.AlignCenter).Absolute(free, edge, edge, free).BindVisible(shown)
-	return fluidui.FlexColumn(
-		v.newGestures(),
-		surface.Absolute(all, all, all, all),
-		buttons,
-	).Grow(1).Width(fluidui.Percent(100))
+	parts := []fluidui.Element{v.newGestures(), surface.Absolute(all, all, all, all)}
+	if pointer != nil {
+		over := fluidui.NewCustomElement(&glass{of: v, pointer: pointer}, fluidui.CustomElementOptions{}).ID(v.glassID())
+		v.glass = over.Widget
+		parts = append(parts, over.Absolute(all, all, all, all))
+	}
+	return fluidui.FlexColumn(append(parts, buttons)...).Grow(1).Width(fluidui.Percent(100))
+}
+
+func (v *viewControls) glassID() string { return v.id + "/glass" }
+
+// isUnder says if the pointer is over the surface.
+func (v *viewControls) isUnder(ui *fluidui.UI) bool {
+	at := ui.Hovered()
+	return at == v.id || at == v.glassID()
+}
+
+// glass gets what the pointer does on a surface, because FluidUI does not tell the surface which
+// keys are down then. Nobody sees it, and the keys are still for the surface.
+type glass struct {
+	of      *viewControls
+	pointer func(event fluidui.SurfacePointer, shift bool)
+	down    bool
+}
+
+func (g *glass) Measure(fluidui.ElementConstraints) fluidui.ElementSize {
+	return fluidui.ElementSize{}
+}
+func (g *glass) Layout(fluidui.ElementSize)                          {}
+func (g *glass) Paint(*fluidui.Renderer, fluidui.CustomPaintContext) {}
+
+func (g *glass) HandleEvent(_ fluidui.CustomElementContext, event fluidui.CustomElementEvent) bool {
+	at := fluidui.SurfacePointer{X: event.Pointer.X, Y: event.Pointer.Y}
+	switch {
+	case event.Kind == fluidui.CustomPointerLeave:
+		at.Phase = "leave"
+	case event.Kind != fluidui.CustomPointer:
+		return false
+	case event.Pointer.Phase == fluidui.PointerPress:
+		at.Phase, g.down = "down", true
+		if ui := g.of.m.ui.Load(); ui != nil {
+			ui.RestoreFocus(g.of.id)
+		}
+	case event.Pointer.Phase == fluidui.PointerMove:
+		at.Phase = "move"
+	case event.Pointer.Phase == fluidui.PointerRelease:
+		at.Phase, g.down = "up", false
+	case event.Pointer.Phase == fluidui.PointerCancel:
+		at.Phase, g.down = "cancel", false
+	}
+	at.Down = g.down
+	g.pointer(at, event.Modifiers.Shift)
+	return true
 }
 
 // onPicture is a row that can be read on top of any picture.
@@ -94,8 +157,9 @@ func (v *viewControls) move(by api.Vec2) {
 	v.of.repaint()
 }
 
-// newGestures returns what the gestures go to: two fingers on a touchpad move, and a pinch,
-// a wheel, or two fingers with Command or Control zoom. It lies behind the picture, because only a PanZoom is told about a pinch.
+// newGestures returns what the gestures go to: a pinch or a wheel zooms. Two fingers on a
+// touchpad move on a Mac, and zoom with Command; elsewhere they are a wheel. It lies behind the
+// picture, because only a PanZoom is told about a pinch.
 func (v *viewControls) newGestures() fluidui.Element {
 	still := flow.Viewport{Zoom: 1}
 	return fluidui.NewPanZoom(fluidui.PanZoomOptions{
@@ -116,9 +180,19 @@ func (v *viewControls) newGestures() fluidui.Element {
 
 // hold says if Space is held, so that a drag moves the view whatever is under it.
 func (v *viewControls) hold(on bool) {
-	v.held, v.surface.CursorOverride = on, nil
-	if grab := fluidui.CursorGrab; on {
-		v.surface.CursorOverride = &grab
+	v.held = on
+	v.showHand()
+}
+
+// showHand lets the pointer say if a drag moves the view.
+func (v *viewControls) showHand() {
+	var cursor *fluidui.Cursor
+	if grab := fluidui.CursorGrab; v.held || v.hand.Get() {
+		cursor = &grab
+	}
+	v.surface.CursorOverride = cursor
+	if v.glass != nil {
+		v.glass.CursorOverride = cursor
 	}
 }
 
@@ -130,7 +204,7 @@ func (v *viewControls) take(at api.Vec2) { v.dragged = &at }
 func (v *viewControls) drag(event fluidui.SurfacePointer) bool {
 	at := api.Vec2{X: event.X, Y: event.Y}
 	switch {
-	case event.Phase == "down" && v.held:
+	case event.Phase == "down" && (v.held || v.hand.Get()):
 		v.dragged = &at
 	case v.dragged == nil:
 		return false

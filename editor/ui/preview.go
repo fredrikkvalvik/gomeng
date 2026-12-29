@@ -100,9 +100,9 @@ func (p *previewPanel) above(fields fluidui.Element) fluidui.Element {
 // element is the surface with its buttons. Both elements can be there, but only one is seen.
 func (p *previewPanel) element(v *viewControls) fluidui.Element {
 	surface := fluidui.NewEmbeddedSurface(fluidui.EmbeddedSurfaceProps{
-		Update:  func() bool { return p.isIn(v) && p.changed(v) },
-		Paint:   func(r *fluidui.Renderer, bounds fluidui.Rect) { p.controls = v; p.paint(r, bounds) },
-		Pointer: p.pointer, Key: p.key, Text: v.text, Removed: p.close,
+		Update: func() bool { return p.isIn(v) && p.changed(v) },
+		Paint:  func(r *fluidui.Renderer, bounds fluidui.Rect) { p.controls = v; p.paint(r, bounds) },
+		Key:    p.key, Text: v.text, Removed: p.close,
 	}).ID(v.id).AccessibleName("Preview picture")
 	some := fluidui.Computed(p.m.preview, func(at session.Place) bool { return at != session.Place{} })
 	edge, free := fluidui.Px(space), fluidui.Length{}
@@ -116,8 +116,16 @@ func (p *previewPanel) element(v *viewControls) fluidui.Element {
 		pressed("/slower", "turtle", "Slower", p.slow, false, fluidui.Ghost),
 		pressed("/faster", "turtle", "As fast as in the game", p.slow, true, fluidui.Secondary),
 		iconButton(v.id+"/again", "rotate-ccw", "Start over", p.restart),
-	).Align(fluidui.AlignCenter).Absolute(edge, free, free, edge).BindVisible(some)
-	return fluidui.FlexColumn(v.around(surface, p.in3D, some), buttons).Grow(1).Width(fluidui.Percent(100))
+	).Align(fluidui.AlignCenter).BindVisible(some)
+	above := []fluidui.Element{buttons}
+	if p.inMiddle {
+		above = append(above, p.m.modesElement(v))
+	}
+	return fluidui.FlexColumn(
+		v.around(surface, p.pointer, p.in3D, some),
+		// In a narrow window, the modes come below the buttons.
+		fluidui.FlexRow(above...).Wrap().Gap(space).Align(fluidui.AlignStart).Justify(fluidui.SpaceBetween).Absolute(edge, edge, free, edge),
+	).Grow(1).Width(fluidui.Percent(100))
 }
 
 // isIn says if the preview is seen in the surface with these controls.
@@ -285,7 +293,7 @@ func (p *previewPanel) ask(size fluidui.Rect) {
 	p.mu.Unlock()
 	show := protocol.ShowPreview{Of: protocol.Subject{Table: at.Table, Key: at.Key}, Surface: p.m.of != session.Place{}, Round: p.askedFor.Round, Handles: p.handles[at.Table], Try: p.try}
 	p.m.mu.Lock()
-	show.Remembered = p.m.tools.remembered[at.Table]
+	show.Remembered, show.Selected = p.m.tools.remembered[at.Table], p.m.tools.selectedIn(at)
 	p.m.mu.Unlock()
 	show.Show = p.request(size, p.m.density)
 	if here := p.here(); !known && here.look == nil && here.moved == nil {
@@ -373,6 +381,7 @@ func (p *previewPanel) paint(r *fluidui.Renderer, bounds fluidui.Rect) {
 	r.Clip(bounds, 0, func() {
 		p.paintMarks(r, bounds)
 		p.paintGrips(r, bounds)
+		p.paintBox(r, bounds)
 	})
 }
 
@@ -399,7 +408,7 @@ func (p *previewPanel) write(r *fluidui.Renderer, bounds fluidui.Rect, text stri
 }
 
 // pointer drags the grips, and looks around with a drag anywhere else.
-func (p *previewPanel) pointer(event fluidui.SurfacePointer) {
+func (p *previewPanel) pointer(event fluidui.SurfacePointer, shift bool) {
 	in := api.Vec2{X: event.X, Y: event.Y}
 	switch {
 	case p.controls.drag(event):
@@ -420,10 +429,16 @@ func (p *previewPanel) pointer(event fluidui.SurfacePointer) {
 	if old && p.held == nil {
 		return // it is a picture of what was here before
 	}
+	if event.Phase == "down" {
+		p.drawing.adds = shift
+	}
 	at := p.shown.toScreen(event.X, event.Y)
-	if p.painting.stroke != nil || p.held == nil && p.hasBrush() && p.gripAt(in) == nil {
+	if p.drawing.stroke != nil || p.held == nil && p.draws() && p.gripAt(in) == nil {
 		p.leave()
-		p.useBrush(event.Phase, at)
+		if event.Phase == "down" && p.m.clicks.isDouble(previewID) && p.pressLine(in, true) {
+			return
+		}
+		p.draw(event.Phase, in, at)
 		return
 	}
 	p.leaveTool()
@@ -431,9 +446,10 @@ func (p *previewPanel) pointer(event fluidui.SurfacePointer) {
 		if p.m.clicks.isDouble(previewID) && p.gripAt(in) == nil && p.pressLine(in, true) {
 			return
 		}
-		defer p.chooseMark()
 	}
 	switch {
+	case p.drawing.box != nil:
+		p.selectWith(event.Phase, in)
 	case p.held != nil:
 		p.pull(in, at)
 		if event.Phase == "up" {
@@ -448,8 +464,14 @@ func (p *previewPanel) pointer(event fluidui.SurfacePointer) {
 		}
 	case p.in3D.Get():
 		p.lookWith(event.Phase, in, at)
+		if event.Phase == "down" {
+			p.chooseMark()
+		}
+	case event.Phase == "down" && !p.grab(in, at) && p.boxes():
+		p.selectWith(event.Phase, in)
 	case event.Phase == "down":
-		if !p.grab(in, at) {
+		p.chooseMark()
+		if p.held == nil {
 			p.controls.take(in)
 		}
 	default:
@@ -457,26 +479,26 @@ func (p *previewPanel) pointer(event fluidui.SurfacePointer) {
 	}
 }
 
+// boxes says if a drag on an empty place draws a box to select with: in 2D, where the pointer is
+// for the modes of a workbench. Then something else moves the view.
+func (p *previewPanel) boxes() bool {
+	own := p.m.tableNamed(p.m.of.Table).Workbench
+	return p.inMiddle && !p.in3D.Get() && own != nil && len(own.Modes) > 0
+}
+
 // cancel puts back what is being dragged. It returns false if nothing is.
 func (p *previewPanel) cancel() bool {
 	p.turning = nil
-	was := p.dropStroke() || p.putBack()
+	was := p.dropStroke() || p.dropBox() || p.putBack()
 	p.try = nil
 	return was
 }
 
 func (p *previewPanel) key(key fluidui.Key, modifiers fluidui.Modifiers) bool {
 	if key == fluidui.KeyEscape {
-		if p.cancel() {
-			return true
-		}
-		if !p.hasBrush() {
-			return false
-		}
-		p.m.openTool("")
-		return true
+		return p.cancel() || p.closeDrawing()
 	}
-	if (key == fluidui.KeyBackspace || key == fluidui.KeyDelete) && p.held == nil && p.deleteMark() {
+	if (key == fluidui.KeyBackspace || key == fluidui.KeyDelete) && p.deleteMarks() {
 		return true
 	}
 	return p.controls.key(key, modifiers) || p.eyeNow() != nil && p.keyForEye(key, modifiers)
@@ -493,9 +515,26 @@ func (p *previewPanel) showSelected() { p.showAll() }
 // tryOut shows in the preview, or in the scene, what a change would do. It counts only until
 // the drag that it is for ends: then make the change, and call endTry.
 func (m *workbench) tryOut(change func()) {
-	m.trying = true
+	p := m.shownEntry
+	was := p.try
+	m.trying, p.try = true, nil
 	change()
-	m.trying = false
+	if m.trying = false; p.try == nil {
+		p.try = was
+	}
+}
+
+// tryToo shows an edit beside the others of the same change.
+func (p *previewPanel) tryToo(edit data.Edit) {
+	switch others := p.try.(type) {
+	case nil:
+		p.try = edit
+	case data.Together:
+		p.try = data.Together{Edits: append(slices.Clone(others.Edits), edit)}
+	default:
+		p.try = data.Together{Edits: []data.Edit{others, edit}}
+	}
+	p.stale = true
 }
 
 func (m *workbench) endTry() { m.shownEntry.try, m.shownEntry.stale = nil, true }

@@ -326,7 +326,7 @@ func (w *Workbench) Redo() (at Place, ok bool) {
 // with mu held.
 func (w *Workbench) travel(from, to *[]*step, undoing bool) (at Place, ok bool) {
 	s := w.s
-	last := w.last(*from)
+	last := w.last(*from, undoing)
 	if last < 0 {
 		return at, false
 	}
