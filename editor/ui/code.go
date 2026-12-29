@@ -107,8 +107,10 @@ func (m *model) saveSettings() {
 	}
 }
 
-// askToClearCache says how much that frees.
+// askToClearCache says how much that frees. The question closes the settings, so what was
+// typed there is saved first.
 func (m *model) askToClearCache() {
+	m.report(m.code.keep(m.code.text.Get()))
 	size, err := m.cache.Size()
 	if m.report(err); err != nil {
 		return

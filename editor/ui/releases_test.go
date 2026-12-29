@@ -86,10 +86,18 @@ func TestClearTheBuildCache(t *testing.T) {
 		clear := func(answer string) {
 			t.Helper()
 			e.Command("Settings…")
-			e.Dialog("Settings", func(settings *editortest.Scope) { settings.Click("Clear Build Cache…") })
+			e.Dialog("Settings", func(settings *editortest.Scope) {
+				settings.Fill("Command that opens scripts", "ed {file}")
+				settings.Click("Clear Build Cache…")
+			})
 			e.Dialog("Clear the build cache?", func(question *editortest.Scope) {
 				assert.True(t, question.Sees("2.4 MB"))
 				question.Click(answer)
+			})
+			e.Command("Settings…")
+			e.Dialog("Settings", func(settings *editortest.Scope) {
+				assert.Equal(t, "ed {file}", settings.Value("Command that opens scripts"), "it is not lost")
+				settings.Click("Cancel")
 			})
 		}
 		clear("Cancel")

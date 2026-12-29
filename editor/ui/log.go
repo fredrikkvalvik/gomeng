@@ -50,8 +50,6 @@ func logTitle(lines []session.LogLine) string {
 	}
 }
 
-func (m *model) toggleProblems() { m.onlyProblems.Set(!m.onlyProblems.Get()) }
-
 func (m *model) clearLog() { m.emptyLog() }
 
 func logControls(m *model) []fluidui.Element {
