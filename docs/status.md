@@ -44,7 +44,7 @@
 
 After the port, on 29 December 2026, four agents clicked through everything: data, 2D scenes, 3D with new projects, and the games. What they found is fixed, or below under "Known problems and limits".
 
-**From the owner's first try of 3D in the editor** (2026-12-29): looking around and selecting work. Placing things does not: a rock in `ferry` can only be moved by typing coordinates, and choosing a model means knowing its path. Both are the core of plan 038, which is written and waits for sign-off. Templates placed in a scene should stay linked to the template, which gets a plan of its own, 039; it is being researched. Panels that can be resized and hidden are wanted too, and can wait for the overhaul of the editor's UI.
+**From the owner's first try of 3D in the editor** (2026-12-29): looking around and selecting work. Placing things does not: a rock in `ferry` can only be moved by typing coordinates, and choosing a model means knowing its path. Both are the core of [plan 038](plans/038-choosing-files-and-placing-things.md), which is being built. Templates placed in a scene should stay linked to the template, which gets a plan of its own, 039; it is being researched. Panels that can be resized and hidden are wanted too, and can wait for the overhaul of the editor's UI.
 
 **Next:** the owner asked for better camera controls in the editor. A plan for that, 037, is written and waits for sign-off. Plans 038 and 039 above go before it. After it come, in plans still to be written, previews of 3D and lamps, and shaders and effects of a game's own. After milestone 8, the owner starts a game of their own, which decides the order of the rest. Editing data inside data is not planned; see the decisions.
 
