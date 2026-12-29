@@ -88,6 +88,25 @@ Steps 1–3 are done. Each old test was removed only when a new one covers all o
 | TestDeleteKeyRemovesOnlyFromTheTree | TestBackspaceDeletesOnlyInTheList |
 | TestClosingWithUnsavedEdits | TestCloseWithUnsavedEdits |
 | TestSavingOverAChangedFileAsks | TestSaveOverAFileThatChanged, TestLoadAFileThatChanged |
+| TestShowsTheSelectedEntity | TestShowTheSelectedEntity |
+| TestPlayButton | TestPlayAndPause, TestStopAndRun |
+| TestStopAndRunButtons | TestStopAndRun |
+| TestProblemsGoAwayWhenSolved | TestProblemsGoAwayWhenSolved |
+| TestAnEditCountsOnEnterOrWhenLeavingTheField | TestAnEditCountsWhenLeavingTheField, TestChangeAField |
+| TestGroups | TestTypeGroups |
+| TestAfterEnterTheFieldShowsWhatTheGameSays | TestAnEditThatTheGameRefuses |
+| TestTabSelectsTheNextField | TestTabGoesToTheNextField |
+| TestArrowKeysChangeNumbers | TestArrowKeysChangeNumbers |
+| TestFolding | TestFoldAComponent |
+| TestVisitingAFieldChangesNothing | TestVisitingAFieldChangesNothing |
+| TestFindShortcut | TestSearchInTheList |
+| TestUndoWhileTypingIsForTheText | TestUndoWhileTypingIsForTheText |
+| TestRename | TestTypeAName |
+| TestComponents | TestAddAndRemoveComponents |
+| TestClosingCountsWhatIsBeingTyped | TestCloseWhileTyping |
+| TestKeepingEditsInAConflictGoesOn | TestCloseOverAFileThatChanged, TestSaveOverAFileThatChanged |
+| TestTypingAPlaceIn3D | TestComponentsThatNeedAPlaceIn3D |
+| TestComponentsThatNeedAPlaceIn3D | TestComponentsThatNeedAPlaceIn3D |
 
 - New without an old one: a whole drag as one edit, a gizmo, painting a map, moving in the list, following a reference, a failed build, a refused edit, and a view in another panel.
 - They found a mistake at once: after a search, a new entity showed the whole list again, but the text stayed in the search field. The old test only looked at the value behind the field.

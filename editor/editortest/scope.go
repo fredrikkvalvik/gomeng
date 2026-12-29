@@ -120,6 +120,9 @@ func (s *Scope) find(target any) spot {
 // reach returns where a target is that the user is about to use, or ends the test.
 func (s *Scope) reach(target any) spot {
 	s.e.t.Helper()
+	if name, ok := target.(string); ok {
+		s.e.scrollMenuTo(name)
+	}
 	at := s.find(target)
 	if at.at.Disabled {
 		s.e.fail("%s: it is disabled", targetOf(target).text)

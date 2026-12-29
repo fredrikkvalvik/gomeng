@@ -292,6 +292,12 @@ func (s *Scope) Value(target any) string {
 	return textOf(*at)
 }
 
+// IsDisabled says if the user cannot use a control now.
+func (s *Scope) IsDisabled(target any) bool {
+	s.e.t.Helper()
+	return s.find(target).at.Disabled
+}
+
 // Sees says if a target is in view. Unlike an action, it also takes a part of a text, so that
 // a test need not repeat a whole message.
 func (s *Scope) Sees(target any) bool {

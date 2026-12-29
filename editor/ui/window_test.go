@@ -266,106 +266,6 @@ const (
 	on        = "a/0/On/2/on"
 )
 
-func TestShowsTheSelectedEntity(t *testing.T) {
-	s := newScreen(t)
-	s.show(view(5))
-	assert.Equal(t, "5", s.widget(positionX).Text)
-	assert.Equal(t, "10.123", s.widget(positionY).Text)
-	assert.Equal(t, "2", s.widget(speed).Text)
-	assert.False(t, s.widget(on).Checked)
-	s.show(view(6))
-	assert.Equal(t, "6", s.widget(positionX).Text)
-
-	s.m.selected.Set("b")
-	assert.Equal(t, "b", s.r.selected)
-}
-
-func TestPlayButton(t *testing.T) {
-	s := newScreen(t)
-	s.press("play")
-	assert.False(t, s.r.playing, "there is no game to play yet")
-	s.show(view(5))
-	s.press("play")
-	assert.True(t, s.r.playing)
-	playing := view(5)
-	playing.Playing = true
-	s.show(playing)
-	s.press("play")
-	assert.True(t, s.r.playing, "the button is hidden")
-	s.press("pause")
-	assert.False(t, s.r.playing)
-}
-
-func TestStopAndRunButtons(t *testing.T) {
-	s := newScreen(t)
-	s.show(view(5))
-	s.press("run")
-	s.press("stop")
-	assert.Equal(t, 0, s.r.runs, "it runs already")
-	assert.Equal(t, 1, s.r.stop)
-
-	stopped := view(5)
-	stopped.Phase = session.Stopped
-	s.show(stopped)
-	s.press("stop")
-	s.press("run")
-	assert.Equal(t, 1, s.r.runs)
-	assert.Equal(t, 1, s.r.stop)
-}
-
-func TestProblemsGoAwayWhenSolved(t *testing.T) {
-	s := newScreen(t)
-	broken := view(5)
-	broken.Problem = "mover.go:3: syntax error"
-	s.show(broken)
-	s.typeOver(speed, "fast")
-	s.ui.KeyDown(fluidui.KeyEnter, false)
-	assert.Contains(t, s.m.problem.Get(), "Speed must be a number")
-	assert.Contains(t, s.m.problem.Get(), broken.Problem)
-	s.show(view(5))
-	assert.NotContains(t, s.m.problem.Get(), broken.Problem)
-	s.typeOver(speed, "3")
-	s.ui.KeyDown(fluidui.KeyEnter, false)
-	assert.Empty(t, s.m.problem.Get())
-}
-
-func TestAnEditCountsOnEnterOrWhenLeavingTheField(t *testing.T) {
-	speedEdit := func(f float64) scene.Edit {
-		return scene.SetField{Entity: "a", Component: 0, Field: "Speed", Value: float(f)}
-	}
-	s := newScreen(t)
-	s.show(view(5))
-	s.typeOver(speed, "3.5")
-	assert.Empty(t, s.r.edits, "half a number must not reach the game")
-	s.ui.KeyDown(fluidui.KeyEnter, false)
-	assert.Equal(t, []scene.Edit{speedEdit(3.5)}, s.r.edits)
-
-	s.typeOver(speed, "4")
-	require.NoError(t, s.ui.Focus(positionX))
-	assert.Equal(t, []scene.Edit{speedEdit(3.5), speedEdit(4)}, s.r.edits)
-
-	s.press(on)
-	assert.Equal(t, scene.SetField{Entity: "a", Component: 0, Field: "On", Value: api.Value{Kind: api.KindBool, Bool: true}}, s.r.edits[2])
-}
-
-func TestGroups(t *testing.T) {
-	s := newScreen(t)
-	s.show(view(5))
-	assert.Empty(t, s.widget(groups).Text)
-	s.typeOver(groups, "enemy, flying,")
-	s.ui.KeyDown(fluidui.KeyEnter, false)
-	word := func(s string) api.Value { return api.Value{Kind: api.KindString, String: s} }
-	assert.Equal(t, []scene.Edit{scene.SetField{
-		Entity: "a", Component: scene.TransformIndex, Field: "Groups",
-		Value: api.Value{Kind: api.KindList, List: []api.Value{word("enemy"), word("flying")}},
-	}}, s.r.edits)
-	grouped := view(5)
-	grouped.Selected.Transform.Groups = []string{"enemy", "flying"}
-	s.show(grouped)
-	require.NoError(t, s.ui.Focus(positionX))
-	assert.Equal(t, "enemy, flying", s.widget(groups).Text)
-}
-
 func TestLiveValuesDoNotDisturbTyping(t *testing.T) {
 	s := newScreen(t)
 	s.show(view(5))
@@ -388,75 +288,9 @@ func TestLiveValuesDoNotDisturbTyping(t *testing.T) {
 	assert.Len(t, s.r.edits, 1)
 }
 
-func TestAfterEnterTheFieldShowsWhatTheGameSays(t *testing.T) {
-	s := newScreen(t)
-	s.show(view(5))
-	s.typeOver(speed, "3")
-	s.ui.KeyDown(fluidui.KeyEnter, false)
-	require.Len(t, s.r.edits, 1)
-	s.show(view(5)) // the game refused it
-	assert.Equal(t, "2", s.widget(speed).Text)
-}
-
-func TestTabSelectsTheNextField(t *testing.T) {
-	s := newScreen(t)
-	s.show(view(5))
-	s.typeOver(positionX, "7")
-	for _, next := range []string{positionY, rotation, scaleX, scaleY, layer, hidden, tint, groups, speed} {
-		s.ui.KeyDown(fluidui.KeyTab, false)
-		s.frame()
-		assert.Equal(t, next, s.ui.Focused())
-		if next != hidden { // it has no text
-			assert.Equal(t, s.widget(next).Text, s.ui.SelectedText(next))
-		}
-	}
-	require.Len(t, s.r.edits, 1, "leaving the first field makes the edit count")
-	s.ui.KeyDown(fluidui.KeyTab, true)
-	assert.Equal(t, groups, s.ui.Focused())
-}
-
-func TestArrowKeysChangeNumbers(t *testing.T) {
-	s := newScreen(t)
-	s.show(view(5))
-	require.NoError(t, s.ui.Focus(speed))
-	press := func(key fluidui.Key, shift bool, want float64) {
-		t.Helper()
-		s.ui.KeyDown(key, shift)
-		s.frame()
-		assert.Equal(t, float(want), s.r.edits[len(s.r.edits)-1].(scene.SetField).Value)
-		assert.Equal(t, format(float(want)), s.widget(speed).Text)
-	}
-	press(fluidui.KeyUp, false, 3)
-	press(fluidui.KeyUp, true, 13)
-	press(fluidui.KeyDown, false, 12)
-	assert.Len(t, s.r.edits, 3)
-}
-
-func TestFolding(t *testing.T) {
-	s := newScreen(t)
-	s.show(view(5))
-	s.press("a/0")
-	_, shown := s.ui.Lookup(speed)
-	assert.False(t, shown)
-	s.widget(positionX)
-	s.show(view(6))
-	_, shown = s.ui.Lookup(speed)
-	assert.False(t, shown, "new values must not unfold it")
-	s.press("a/0")
-	assert.Equal(t, "2", s.widget(speed).Text)
-}
-
 func TestTheThemeLoads(t *testing.T) {
 	_, err := loadTheme()
 	assert.NoError(t, err)
-}
-
-func TestVisitingAFieldChangesNothing(t *testing.T) {
-	s := newScreen(t)
-	s.show(view(5))
-	require.NoError(t, s.ui.Focus(positionY)) // shows a rounded number
-	require.NoError(t, s.ui.Focus(speed))
-	assert.Empty(t, s.r.edits)
 }
 
 func TestFormat(t *testing.T) {
@@ -574,13 +408,6 @@ func TestSearchForAnEntity(t *testing.T) {
 	assert.Empty(t, s.widget(searchID).Text)
 	assert.Equal(t, []string{"a", "b", "c", "d", "e", "made/"}, shown(), "it shows what is selected")
 	assert.Equal(t, "d", s.m.tree.view.State().Selected)
-}
-
-func TestFindShortcut(t *testing.T) {
-	s := newScreen(t)
-	s.show(view(5))
-	s.m.findEntity()
-	assert.Equal(t, searchID, s.ui.Focused())
 }
 
 func (r *recorder) PutUnder(template bool, name, under string) error {

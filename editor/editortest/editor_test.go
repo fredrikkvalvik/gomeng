@@ -96,6 +96,7 @@ func TestAWrongTestFails(t *testing.T) {
 		"a place in no 3D world":     {func(e *Editor) { e.Click(InWorld(0, 0, 0)) }, "the editor does not show that"},
 		"a 3D place of something 2D": {func(e *Editor) { e.Entity("Box", func(box *Entity) { box.Place3D() }) }, "Box has no place in the 3D world"},
 		"a pinch on a button":        {func(e *Editor) { e.Pinch("Play", 2) }, "nothing there gets larger"},
+		"choices of a button":        {func(e *Editor) { e.Choices("Zoom in (pinch, wheel or +)") }, "has no choices"},
 		"holding no key":             {func(e *Editor) { e.Holding("spacebar", func() {}) }, `"spacebar" is not a key`},
 		"a file that is not there":   {func(e *Editor) { e.Read("scenes/none.toml") }, "no such file"},
 	} {

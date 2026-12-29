@@ -156,32 +156,6 @@ func TestClickIn3DSelects(t *testing.T) {
 	assert.Empty(t, s.r.edits)
 }
 
-func TestTypingAPlaceIn3D(t *testing.T) {
-	s, _ := newWorld(t)
-	var field string
-	for _, r := range s.m.rows.Get() {
-		if r.kind == vector3Row {
-			field = r.key
-		}
-	}
-	require.NotEmpty(t, field)
-	s.typeOver(field+"/2", "-3")
-	s.ui.KeyDown(fluidui.KeyEnter, false)
-	s.frame()
-	require.Len(t, s.r.edits, 1)
-	assert.Equal(t, scene.SetField{Entity: "a", Component: 0, Field: "Position", Value: list(float(7), float(1), float(-3)), Item: 3}, s.r.edits[0])
-}
-
-func TestComponentsThatNeedAPlaceIn3D(t *testing.T) {
-	s := newSceneScreen(t)
-	s.m.addComponent("Shape")
-	require.Len(t, s.r.edits, 2)
-	assert.Equal(t, "Transform3D", s.r.edits[0].(scene.AddComponent).Component.Type)
-	assert.Equal(t, s.r.edits[0].(scene.AddComponent).Index+1, s.r.edits[1].(scene.AddComponent).Index)
-	s.m.addComponent("Sprite")
-	assert.Len(t, s.r.edits, 3)
-}
-
 func TestPaintingAMapIn3D(t *testing.T) {
 	// From above, one pixel of the map is two of the screen, 10 to the right.
 	at := &protocol.Placement{Grid: scene.Matrix{A: 1, D: 1}, Outline: &scene.Outline{Plane: scene.Projective{{2, 0, 10}, {0, 2, 0}, {0, 0, 1}}}}

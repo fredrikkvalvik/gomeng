@@ -138,7 +138,7 @@ func middleOf(n node) (spot, string) {
 // inView returns everything that the user can see.
 func (e *Editor) inView() []node {
 	nodes := slices.DeleteFunc(e.ui.AccessibilityTree(), func(n node) bool {
-		return n.Offscreen || n.VisibleBounds.W <= 0 || n.VisibleBounds.H <= 0
+		return !isShown(n)
 	})
 	for i, n := range nodes {
 		if w, ok := e.ui.Lookup(n.WidgetID); ok && n.Modal && n.Description == "" {

@@ -1,6 +1,11 @@
 package editortest
 
-import "github.com/wailsapp/wails/v3/pkg/fluidui"
+import (
+	"slices"
+	"time"
+
+	"github.com/wailsapp/wails/v3/pkg/fluidui"
+)
 
 // contextMenu returns the items of the menu that a right click has opened, which FluidUI's
 // accessibility tree does not have.
@@ -17,4 +22,52 @@ func (e *Editor) contextMenu() (items []node) {
 		}
 	}
 	return items
+}
+
+// scrollMenuTo turns the wheel in the open menu, if there is one, until an item is in view.
+func (e *Editor) scrollMenuTo(name string) {
+	e.t.Helper()
+	at := func(items []node) int { return slices.IndexFunc(items, func(n node) bool { return n.Name == name }) }
+	for all := e.menuItems(); at(all) >= 0 && !isShown(all[at(all)]); all = e.menuItems() {
+		over := slices.IndexFunc(all, isShown)
+		if over < 0 {
+			return
+		}
+		seen, _ := middleOf(all[over])
+		before, to := all[over].Bounds.Y, all[at(all)].Bounds.Y
+		e.ui.PointerMove(seen.x, seen.y)
+		e.ui.Wheel(seen.x, seen.y, 0, to-before)
+		e.settle()
+		if now := e.menuItems(); over < len(now) && now[over].Bounds.Y == before {
+			return // it does not scroll, so the item cannot be reached
+		}
+	}
+}
+
+// menuItems returns all items of an open list of choices, also those that it has to scroll to.
+func (e *Editor) menuItems() []node {
+	return slices.DeleteFunc(e.ui.AccessibilityTree(), func(n node) bool { return !isMenuItem(n) })
+}
+
+func isShown(n node) bool {
+	return !n.Offscreen && n.VisibleBounds.W > 0 && n.VisibleBounds.H > 0
+}
+
+// Choices opens a list of choices, and returns the names of them all.
+func (s *Scope) Choices(target any) (names []string) {
+	e := s.e
+	e.t.Helper()
+	e.step("look at the choices of %s", targetOf(target).text)
+	e.press(s.reach(target), nil)
+	time.Sleep(clickTime)
+	e.settle()
+	for _, n := range e.menuItems() {
+		names = append(names, n.Name)
+	}
+	if len(names) == 0 {
+		e.fail("%s has no choices", targetOf(target).text)
+	}
+	e.key("escape")
+	e.settle()
+	return names
 }

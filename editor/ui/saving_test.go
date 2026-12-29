@@ -41,6 +41,43 @@ func TestSaveOverAFileThatChanged(t *testing.T) {
 			question.Click("Keep my edits")
 		})
 		assert.Contains(t, e.Read("scenes/main.toml"), "Speed = 3.0")
+		assert.False(t, e.Outside.Quit)
+	})
+}
+
+func TestCloseOverAFileThatChanged(t *testing.T) {
+	editortest.Run(t, yard, func(t *testing.T, e *editortest.Editor) {
+		e.Entity("Square", func(square *editortest.Entity) {
+			square.Field("Speed", func(speed *editortest.Field) { speed.Fill("3") })
+		})
+		e.Write("scenes/main.toml", yard["scenes/boss.toml"])
+		e.Close()
+		e.Dialog("Save your edits?", func(question *editortest.Scope) { question.Click("Save") })
+		assert.False(t, e.Outside.Quit)
+		e.Dialog("Files have changed on disk", func(question *editortest.Scope) { question.Click("Keep my edits") })
+		assert.True(t, e.Outside.Quit, "it goes on with what the user wanted")
+	})
+}
+
+func TestCloseWhileTyping(t *testing.T) {
+	editortest.Run(t, yard, func(t *testing.T, e *editortest.Editor) {
+		e.Entity("Square", func(square *editortest.Entity) {
+			square.Field("Speed", func(speed *editortest.Field) {
+				speed.Click()
+				e.Type("x")
+				e.Close()
+				assert.False(t, e.Outside.Quit)
+				assert.True(t, e.Sees("Speed must be a number"))
+
+				speed.Click()
+				e.Press("cmd+a")
+				e.Type("3.5")
+				e.Close()
+				assert.Equal(t, 3.5, speed.InGame())
+				e.Dialog("Save your edits?", func(question *editortest.Scope) { question.Click("Don't save") })
+				assert.True(t, e.Outside.Quit)
+			})
+		})
 	})
 }
 
