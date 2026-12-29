@@ -42,7 +42,7 @@ func TestToolGeneratesAMap(t *testing.T) {
 		{Kind: api.ToolText, Label: "0 rows"},
 	}, look.Controls)
 
-	call.Button = "Generate"
+	call.Act = api.ToolAct{Kind: api.ToolClick, ID: "Generate"}
 	done, err := h.RunTool(call)
 	require.NoError(t, err)
 	assert.Equal(t, []api.Field{{Name: "Tiles", Value: valueOf(t, [][]int{{1, 2}, {0, 1}})}}, done.Changed)
@@ -65,7 +65,7 @@ func TestToolWithGroups(t *testing.T) {
 	call := api.ToolCall{
 		Tool:   chartTool(t, h, "Waves"),
 		Fields: []api.Field{{Name: "Waves", Value: valueOf(t, []wave{{"bat", 5}, {"rat", 6}})}},
-		Button: "Wave 1/Remove",
+		Act:    api.ToolAct{Kind: api.ToolClick, ID: "Wave 1/Remove"},
 	}
 	done, err := h.RunTool(call)
 	require.NoError(t, err)
@@ -81,7 +81,7 @@ func TestToolWithGroups(t *testing.T) {
 func TestToolMakesAnEntry(t *testing.T) {
 	h := newHost(t)
 	require.NoError(t, h.LoadData(nil))
-	done, err := h.RunTool(api.ToolCall{Tool: chartTool(t, h, "Copy"), Fields: []api.Field{{Name: "Seed", Value: valueOf(t, 8)}}, Button: "Copy"})
+	done, err := h.RunTool(api.ToolCall{Tool: chartTool(t, h, "Copy"), Fields: []api.Field{{Name: "Seed", Value: valueOf(t, 8)}}, Act: api.ToolAct{Kind: api.ToolClick, ID: "Copy"}})
 	require.NoError(t, err)
 	require.Len(t, done.Data, 1)
 	assert.Equal(t, "charts", done.Data[0].Table)
@@ -96,12 +96,12 @@ func TestToolsOfScriptsAndFields(t *testing.T) {
 	require.NoError(t, err)
 	at := slices.IndexFunc(types.Scripts, func(s api.ScriptType) bool { return s.Name == "Digger" })
 	digger := types.Scripts[at]
-	done, err := h.RunTool(api.ToolCall{Tool: toolOf(t, digger.Tools, "Deepen"), Button: "Deeper"})
+	done, err := h.RunTool(api.ToolCall{Tool: toolOf(t, digger.Tools, "Deepen"), Act: api.ToolAct{Kind: api.ToolClick, ID: "Deeper"}})
 	require.NoError(t, err)
 	assert.Contains(t, done.Changed, api.Field{Name: "Depth", Value: valueOf(t, 4)}, "it does not begin with what the script has")
 
 	swap := toolOf(t, digger.Fields[1].Shape.Tools, "Swap")
-	done, err = h.RunTool(api.ToolCall{Tool: swap, Fields: []api.Field{{Name: "Low", Value: valueOf(t, 2.)}}, Button: "Swap"})
+	done, err = h.RunTool(api.ToolCall{Tool: swap, Fields: []api.Field{{Name: "Low", Value: valueOf(t, 2.)}}, Act: api.ToolAct{Kind: api.ToolClick, ID: "Swap"}})
 	require.NoError(t, err)
 	assert.Equal(t, []api.Field{{Name: "Low", Value: valueOf(t, 0.)}, {Name: "High", Value: valueOf(t, 2.)}}, done.Changed)
 
@@ -122,4 +122,73 @@ func TestToolMistakes(t *testing.T) {
 	}
 	_, err := h.RunTool(api.ToolCall{Tool: "gone"})
 	assert.ErrorContains(t, err, `there is no tool "gone"`)
+}
+
+// digging returns the tool that works in the scene, with a way of two points.
+func digging(t *testing.T, act api.ToolAct) (scripting.Host, api.ToolCall) {
+	t.Helper()
+	h := newHost(t)
+	types, err := h.Types()
+	require.NoError(t, err)
+	at := slices.IndexFunc(types.Scripts, func(s api.ScriptType) bool { return s.Name == "Digger" })
+	way := []api.Field{{Name: "Way", Value: valueOf(t, []api.Vec2{{X: 1}, {X: 2, Y: 3}})}}
+	return h, api.ToolCall{Tool: toolOf(t, types.Scripts[at].Tools, "Dig"), Fields: way, Act: act}
+}
+
+func TestToolShowsMarks(t *testing.T) {
+	h, call := digging(t, api.ToolAct{})
+	call.Selected = "Point 1"
+	look, err := h.RunTool(call)
+	require.NoError(t, err)
+	plane := &api.Plane{X: api.Vec3{X: 10}, Y: api.Vec3{Y: -1}}
+	way := []api.Vec3{{X: 1}, {X: 2, Y: 3}}
+	assert.Equal(t, []api.ToolMark{
+		{ID: "Point 0", Kind: api.ToolHandle, Label: "Point 0", Points: way[:1], Plane: plane, Square: true},
+		{ID: "Point 1", Kind: api.ToolHandle, Label: "Point 1", Points: way[1:], Plane: plane},
+		{ID: "Way", Kind: api.ToolLine, Label: "Way", Points: way},
+		{Kind: api.ToolDots, Points: way},
+	}, look.Marks)
+	assert.Equal(t, 3.0, look.Brush)
+	assert.Equal(t, "selected 1", look.Controls[0].Label)
+	assert.Empty(t, look.Changed)
+}
+
+func TestToolActsOnMarks(t *testing.T) {
+	place := []api.Vec3{{X: 5, Y: 6}}
+	for name, test := range map[string]struct {
+		act  api.ToolAct
+		way  []api.Vec2
+		says string // the ID of what is selected then
+	}{
+		"drag":   {api.ToolAct{Kind: api.ToolDrag, ID: "Point 1", Places: place}, []api.Vec2{{X: 1}, {X: 5, Y: 6}}, ""},
+		"delete": {api.ToolAct{Kind: api.ToolDelete, ID: "Point 0"}, []api.Vec2{{X: 2, Y: 3}}, ""},
+		"add":    {api.ToolAct{Kind: api.ToolClick, ID: "Way", Places: place}, []api.Vec2{{X: 1}, {X: 2, Y: 3}, {X: 5, Y: 6}}, "Point 2"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			h, call := digging(t, test.act)
+			done, err := h.RunTool(call)
+			require.NoError(t, err)
+			assert.Equal(t, []api.Field{{Name: "Way", Value: valueOf(t, test.way)}}, done.Changed)
+			assert.Equal(t, test.says, done.Select)
+			assert.Len(t, done.Marks, len(test.way)+2, "it shows what it did")
+			if test.says != "" {
+				assert.Equal(t, "selected 2", done.Controls[0].Label)
+			}
+		})
+	}
+}
+
+func TestToolChangesWhatIsUnderIt(t *testing.T) {
+	h, call := digging(t, api.ToolAct{Kind: api.ToolStroke, Places: []api.Vec3{{X: 1}, {X: 2}}})
+	done, err := h.RunTool(call)
+	require.NoError(t, err)
+	assert.Equal(t, []api.ToolChild{{Template: "hole", Place: api.Vec3{X: 1}}, {Template: "hole", Place: api.Vec3{X: 2}}}, done.Spawn)
+	assert.Empty(t, done.Changed)
+
+	call.Act = api.ToolAct{Kind: api.ToolClick, ID: "Tidy"}
+	call.Children = []api.ToolChild{{ID: "a"}, {ID: "b"}}
+	done, err = h.RunTool(call)
+	require.NoError(t, err)
+	assert.Equal(t, []api.ToolChild{{ID: "a", Place: api.Vec3{X: 1}}}, done.Move)
+	assert.Equal(t, []string{"b"}, done.Remove)
 }

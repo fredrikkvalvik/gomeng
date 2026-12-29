@@ -1,0 +1,144 @@
+package script
+
+import "github.com/fredrikkvalvik/gomeng/engine/api"
+
+// Plane is a flat surface with its own coordinates, for Tool.HandleOn.
+type Plane = api.Plane
+
+// ToolChild is an entity under the one that a tool works on.
+type ToolChild = api.ToolChild
+
+// Grip is a handle of a tool, and what the user has done with it.
+type Grip struct {
+	At       Vec2 // where it is now
+	Moved    bool // the user drags it, so store At
+	Selected bool // it was the last one that the user pressed
+	Deleted  bool // the user wants it gone
+}
+
+// Grip3D is a Grip in the 3D world.
+type Grip3D struct {
+	At                       Vec3
+	Moved, Selected, Deleted bool
+}
+
+// The places of a tool are relative to the entity of the script that it is for. A tool for
+// data has them in the preview, relative to its middle.
+
+// In3D says if the tool works in the 3D world. Then use the methods that end in 3D.
+func (t *Tool) In3D() bool { return t.call.In3D }
+
+// Handle shows a place that the user can drag.
+func (t *Tool) Handle(name string, at Vec2) Grip {
+	return flatGrip(t.handle(name, api.ToolMark{Points: []Vec3{{X: at.X, Y: at.Y}}, Plane: &Plane{X: Vec3{X: 1}, Y: Vec3{Y: 1}}}))
+}
+
+// Handle3D shows a place in the 3D world that the user can drag.
+func (t *Tool) Handle3D(name string, at Vec3) Grip3D {
+	return t.handle(name, api.ToolMark{Points: []Vec3{at}})
+}
+
+// HandleOn shows a place that the user can drag on a plane. at and the At of the Grip count
+// in the steps of the plane, which works in 2D and in 3D. A square handle looks different
+// from the others, such as for a corner.
+func (t *Tool) HandleOn(name string, on Plane, at Vec2, square bool) Grip {
+	return flatGrip(t.handle(name, api.ToolMark{Points: []Vec3{{X: at.X, Y: at.Y}}, Plane: &on, Square: square}))
+}
+
+func (t *Tool) handle(name string, m api.ToolMark) Grip3D {
+	m.ID, m.Kind, m.Label = t.idOf(name), api.ToolHandle, name
+	g := Grip3D{At: m.Points[0], Selected: t.call.Selected == m.ID}
+	if to, ok := t.did(api.ToolDrag, m.ID); ok && len(to) == 1 {
+		g.At, g.Moved = to[0], true
+	}
+	_, g.Deleted = t.did(api.ToolDelete, m.ID)
+	t.marks = append(t.marks, m)
+	return g
+}
+
+func flatGrip(g Grip3D) Grip {
+	return Grip{At: Vec2{X: g.At.X, Y: g.At.Y}, Moved: g.Moved, Selected: g.Selected, Deleted: g.Deleted}
+}
+
+// Select makes a handle of the same group the selected one, such as one that is new.
+func (t *Tool) Select(handle string) { t.selects = t.group + handle }
+
+// Line draws a line through places. When the user clicks twice on it, Line returns where.
+func (t *Tool) Line(name string, through []Vec2) (at Vec2, clicked bool) {
+	at3D, clicked := t.Line3D(name, lifted(through))
+	return Vec2{X: at3D.X, Y: at3D.Y}, clicked
+}
+
+// Line3D is Line in the 3D world.
+func (t *Tool) Line3D(name string, through []Vec3) (at Vec3, clicked bool) {
+	id := t.idOf(name)
+	t.marks = append(t.marks, api.ToolMark{ID: id, Kind: api.ToolLine, Label: name, Points: through})
+	if places, ok := t.did(api.ToolClick, id); ok && len(places) == 1 {
+		return places[0], true
+	}
+	return Vec3{}, false
+}
+
+// Dots draws a small dot at each place.
+func (t *Tool) Dots(at []Vec2) { t.Dots3D(lifted(at)) }
+
+// Dots3D is Dots in the 3D world.
+func (t *Tool) Dots3D(at []Vec3) {
+	t.marks = append(t.marks, api.ToolMark{Kind: api.ToolDots, Points: at})
+}
+
+func lifted(flat []Vec2) []Vec3 {
+	all := make([]Vec3, len(flat))
+	for i, at := range flat {
+		all[i] = Vec3{X: at.X, Y: at.Y}
+	}
+	return all
+}
+
+// Brush lets the user paint, with a circle around the pointer that is size wide. When a
+// stroke is done, it returns the places that it went through, half a circle apart.
+func (t *Tool) Brush(size float64) (stroke []Vec2, painted bool) {
+	places, painted := t.Brush3D(size)
+	for _, at := range places {
+		stroke = append(stroke, Vec2{X: at.X, Y: at.Y})
+	}
+	return stroke, painted
+}
+
+// Brush3D is Brush in the 3D world, where it paints on what is under the pointer.
+func (t *Tool) Brush3D(size float64) (stroke []Vec3, painted bool) {
+	t.brush = size
+	if places, ok := t.did(api.ToolStroke, ""); ok {
+		return places, true
+	}
+	return nil, false
+}
+
+// PreviewPlace returns where a handle of the preview is, by its name.
+func (t *Tool) PreviewPlace(handle string) (at Vec3, ok bool) {
+	for _, h := range t.call.Handles {
+		if h.Name == handle {
+			return h.Place, true
+		}
+	}
+	return Vec3{}, false
+}
+
+// Children returns the entities right under the one that the tool is for.
+func (t *Tool) Children() []ToolChild { return t.call.Children }
+
+// Spawn places a template under the entity of the tool, as if the user did.
+func (t *Tool) Spawn(template TemplateName, at Vec2) { t.Spawn3D(template, Vec3{X: at.X, Y: at.Y}) }
+
+// Spawn3D is Spawn for a template that is 3D.
+func (t *Tool) Spawn3D(template TemplateName, at Vec3) {
+	t.spawn = append(t.spawn, ToolChild{Template: string(template), Place: at})
+}
+
+// Move gives one of the Children another place. Its Z counts only in the 3D world.
+func (t *Tool) Move(child string, to Vec3) {
+	t.move = append(t.move, ToolChild{ID: child, Place: to})
+}
+
+// Remove takes one of the Children away, with all that is under it.
+func (t *Tool) Remove(child string) { t.remove = append(t.remove, child) }

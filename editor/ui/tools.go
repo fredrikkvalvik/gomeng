@@ -183,7 +183,7 @@ func (m *model) clickTool(button string) {
 	m.mu.Lock()
 	ask := m.tools.asked
 	m.mu.Unlock()
-	ask.call.Button = button
+	ask.call.Act = api.ToolAct{Kind: api.ToolClick, ID: button}
 	m.useTool(ask)
 }
 

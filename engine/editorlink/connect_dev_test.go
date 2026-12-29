@@ -95,10 +95,10 @@ func (g *fakeGame) EditData(edit data.Edit) (err error) {
 
 // RunTool answers with the button that was clicked, or a mistake if there was none.
 func (g *fakeGame) RunTool(call api.ToolCall) (api.ToolAnswer, error) {
-	if call.Button == "" {
+	if call.Act.ID == "" {
 		return api.ToolAnswer{}, errors.New("nothing was clicked")
 	}
-	return api.ToolAnswer{Controls: []api.ToolControl{{ID: call.Button}}}, nil
+	return api.ToolAnswer{Controls: []api.ToolControl{{ID: call.Act.ID}}}, nil
 }
 
 func (g *fakeGame) WindowPosition() image.Point { return image.Pt(3, 4) }
@@ -369,7 +369,7 @@ func TestMeasure(t *testing.T) {
 
 func TestUseTool(t *testing.T) {
 	_, link, conn, received, _ := connect(t)
-	require.NoError(t, conn.Send(protocol.UseTool{ID: 3, Call: api.ToolCall{Button: "Grow"}}))
+	require.NoError(t, conn.Send(protocol.UseTool{ID: 3, Call: api.ToolCall{Act: api.ToolAct{Kind: api.ToolClick, ID: "Grow"}}}))
 	require.NoError(t, conn.Send(protocol.UseTool{ID: 4}))
 	updateUntil(t, link, func() bool { return len(received) == 2 })
 	assert.Equal(t, protocol.ToolUsed{ID: 3, Answer: api.ToolAnswer{Controls: []api.ToolControl{{ID: "Grow"}}}}, <-received)

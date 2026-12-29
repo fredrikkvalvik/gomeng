@@ -25,6 +25,7 @@ type wave struct {
 type Digger struct {
 	Depth int
 	Reach limits
+	Way   []script.Vec2
 }
 
 func (d *Digger) ScriptName() string { return "Digger" }
@@ -50,11 +51,54 @@ func init() {
 			d.Depth++
 		}
 	})
+	script.RegisterTool("Dig", dig)
 	script.RegisterTool("Swap", func(t *script.Tool, l *limits) {
 		if t.Button("Swap") {
 			l.Low, l.High = l.High, l.Low
 		}
 	})
+}
+
+// dig is a tool that works in the scene.
+func dig(t *script.Tool, d *Digger) {
+	to, gone := script.Plane{X: script.Vec3{X: 10}, Y: script.Vec3{Y: -1}}, -1
+	var way []script.Vec2
+	for i, at := range d.Way {
+		grip := t.HandleOn(fmt.Sprint("Point ", i), to, at, i == 0)
+		if grip.Moved {
+			at = grip.At
+		}
+		if grip.Deleted {
+			gone = i
+		}
+		if grip.Selected {
+			t.Text(fmt.Sprint("selected ", i))
+		}
+		way = append(way, at)
+	}
+	d.Way = way
+	if gone >= 0 {
+		d.Way = append(way[:gone], way[gone+1:]...)
+	}
+	if at, ok := t.Line("Way", d.Way); ok {
+		t.Select(fmt.Sprint("Point ", len(d.Way)))
+		d.Way = append(d.Way, at)
+	}
+	t.Dots(d.Way)
+	if stroke, ok := t.Brush(t.Slider("Size", 3, 1, 20)); ok {
+		for _, at := range stroke {
+			t.Spawn("hole", at)
+		}
+	}
+	if t.Button("Tidy") {
+		for i, c := range t.Children() {
+			if i == 0 {
+				t.Move(c.ID, script.Vec3{X: 1})
+			} else {
+				t.Remove(c.ID)
+			}
+		}
+	}
 }
 
 func generate(t *script.Tool, c *chart) {

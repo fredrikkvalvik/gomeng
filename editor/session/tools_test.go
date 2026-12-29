@@ -43,7 +43,7 @@ func TestAToolChangesDataInOneStep(t *testing.T) {
 	before := entries()
 
 	at := ToolPlace{Place: Place{Table: "towers", Key: "archer"}}
-	call := api.ToolCall{Tool: "Tower/Copy", Button: "Copy"}
+	call := api.ToolCall{Tool: "Tower/Copy", Act: api.ToolAct{Kind: api.ToolClick, ID: "Copy"}}
 	made := api.ToolEntry{Table: "towers", DataEntry: api.DataEntry{Key: "twin", Fields: []api.Field{{Name: "Damage", Value: whole(7)}, {Name: "Range", Value: whole(3)}}}}
 	problem := answerTool(t, s, p, at, call, api.ToolAnswer{Changed: []api.Field{{Name: "Damage", Value: whole(5)}}, Data: []api.ToolEntry{made}})
 	require.Empty(t, problem)
@@ -66,7 +66,7 @@ func TestAToolChangesDataInOneStep(t *testing.T) {
 func TestAToolChangesAFieldOfAScript(t *testing.T) {
 	s, p := running(t)
 	at := ToolPlace{Place: Place{Entity: s.id}, Component: 0, Field: "Reach"}
-	call := api.ToolCall{Fields: []api.Field{{Name: "Low", Value: whole(1)}, {Name: "High", Value: whole(4)}}, Button: "Raise"}
+	call := api.ToolCall{Fields: []api.Field{{Name: "Low", Value: whole(1)}, {Name: "High", Value: whole(4)}}, Act: api.ToolAct{Kind: api.ToolClick, ID: "Raise"}}
 	require.Empty(t, answerTool(t, s, p, at, call, api.ToolAnswer{Changed: []api.Field{{Name: "High", Value: whole(9)}}}))
 	change, ok := (<-p.received).(protocol.Change)
 	require.True(t, ok)

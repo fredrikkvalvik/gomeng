@@ -11,7 +11,38 @@ type ToolCall struct {
 	Tool   string  // an ID
 	Fields []Field // of the value that it is for; a missing one is what it starts with
 	Kept   []Field // what the user has set its own controls to, by their ID
-	Button string  // the ID of the button that was clicked, or empty
+	Act    ToolAct // what the user has done with it, if anything
+
+	Selected string          // the ID of the mark that was used last, or empty
+	In3D     bool            // the places below are in 3D
+	Handles  []PreviewHandle // those of the preview that it works in
+	Children []ToolChild     // what is right under the entity that it works on
+}
+
+// ToolAct is something that the user does with a tool.
+type ToolAct struct {
+	Kind ToolActKind
+	ID   string // of the control or the mark
+	// Places is where a mark was dragged to, where a line was clicked, or the way of a brush.
+	Places []Vec3
+}
+
+// ToolActKind says what a ToolAct is.
+type ToolActKind int
+
+// The kinds of acts.
+const (
+	ToolClick  ToolActKind = iota + 1 // on a button, or twice on a line
+	ToolDrag                          // of a handle
+	ToolDelete                        // of a handle
+	ToolStroke                        // with the brush
+)
+
+// ToolChild is an entity under the one that a tool works on.
+type ToolChild struct {
+	ID, Name string
+	Template string // empty if it was not placed with one
+	Place    Vec3   // relative to that entity; without a Z in 2D
 }
 
 // ToolAnswer is what a tool has done, and what it looks like after that.
@@ -19,7 +50,43 @@ type ToolAnswer struct {
 	Changed  []Field // of the value, only those that are different
 	Data     []ToolEntry
 	Controls []ToolControl
+
+	Spawn  []ToolChild // with a Template and a Place; they get their IDs later
+	Move   []ToolChild // with an ID and a Place
+	Remove []string    // IDs
+	Select string      // the ID of the mark that is selected now, or empty for the one before
+	Marks  []ToolMark
+	Brush  float64 // how large it is, or 0 if there is none
 }
+
+// ToolMark is something that a tool shows in the scene or the preview.
+type ToolMark struct {
+	ID     string // for a handle and a line that can be clicked
+	Kind   ToolMarkKind
+	Label  string
+	Points []Vec3 // one for a handle: its place, or its X and Y on the Plane
+	Plane  *Plane // what a handle moves on, or nil if it can go anywhere
+	Square bool   // how a handle looks
+}
+
+// ToolMarkKind says what a ToolMark is.
+type ToolMarkKind int
+
+// The kinds of marks.
+const (
+	ToolHandle ToolMarkKind = iota + 1
+	ToolLine
+	ToolDots
+)
+
+// Plane is a flat surface with its own coordinates. In 2D, everything has a Z of 0.
+type Plane struct {
+	Middle Vec3 // where X and Y are 0
+	X, Y   Vec3 // where a step of 1 goes, from the Middle
+}
+
+// At returns the place that is x steps along X and y steps along Y.
+func (p Plane) At(x, y float64) Vec3 { return p.Middle.Add(p.X.Mul(x)).Add(p.Y.Mul(y)) }
 
 // ToolEntry is an entry of data that a tool has made or changed.
 type ToolEntry struct {

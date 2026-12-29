@@ -102,6 +102,12 @@ func init() {
 			"ToolEntry":       reflect.TypeFor[api.ToolEntry](),
 			"ToolControl":     reflect.TypeFor[api.ToolControl](),
 			"ToolControlKind": reflect.TypeFor[api.ToolControlKind](),
+			"ToolAct":         reflect.TypeFor[api.ToolAct](),
+			"ToolActKind":     reflect.TypeFor[api.ToolActKind](),
+			"ToolChild":       reflect.TypeFor[api.ToolChild](),
+			"ToolMark":        reflect.TypeFor[api.ToolMark](),
+			"ToolMarkKind":    reflect.TypeFor[api.ToolMarkKind](),
+			"Plane":           reflect.TypeFor[api.Plane](),
 
 			"Key":        reflect.TypeFor[api.Key](),
 			"KeyPressed": reflect.TypeFor[api.KeyPressed](),

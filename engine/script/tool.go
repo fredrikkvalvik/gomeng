@@ -19,6 +19,12 @@ type Tool struct {
 
 	controls []api.ToolControl
 	data     []api.ToolEntry
+	marks    []api.ToolMark
+	brush    float64
+
+	spawn, move []api.ToolChild
+	remove      []string
+	selects     string
 }
 
 // toolType is a tool for one type.
@@ -92,7 +98,7 @@ func (t toolType) start() (any, error) {
 	return v, value.Fill(v, fields)
 }
 
-// RunTool lets a tool act if the user has clicked a button of it, and says what it looks
+// RunTool lets a tool act if the user has done something with it, and says what it looks
 // like then.
 func (h *Host) RunTool(call api.ToolCall) (answer api.ToolAnswer, err error) {
 	defer catch(&err)
@@ -112,7 +118,7 @@ func (h *Host) RunTool(call api.ToolCall) (answer api.ToolAnswer, err error) {
 		tool.run(t, v)
 		return t
 	}
-	if call.Button != "" {
+	if call.Act.Kind != 0 {
 		before, err := value.DataFields(v)
 		if err != nil {
 			return answer, err
@@ -129,21 +135,37 @@ func (h *Host) RunTool(call api.ToolCall) (answer api.ToolAnswer, err error) {
 			}
 		}
 		answer.Changed, answer.Data = changed, acted.data
-		call.Button = "" // what it looks like can depend on what it did
+		answer.Spawn, answer.Move, answer.Remove = acted.spawn, acted.move, acted.remove
+		if answer.Select = acted.selects; answer.Select != "" {
+			call.Selected = answer.Select
+		}
+		call.Act = api.ToolAct{} // what it looks like can depend on what it did
 	}
-	answer.Controls = run().controls
+	look := run()
+	answer.Controls, answer.Marks, answer.Brush = look.controls, look.marks, look.brush
 	return answer, nil
 }
 
 // add shows a control and returns its ID.
 func (t *Tool) add(name string, c api.ToolControl) string {
-	c.ID = t.group + name
-	if t.seen[c.ID] {
-		panic(fmt.Sprintf("two controls are named %q: put them in groups", c.ID))
-	}
-	t.seen[c.ID] = true
+	c.ID = t.idOf(name)
 	t.controls = append(t.controls, c)
 	return c.ID
+}
+
+// idOf returns the ID of a control or a mark with a name.
+func (t *Tool) idOf(name string) string {
+	id := t.group + name
+	if t.seen[id] {
+		panic(fmt.Sprintf("two controls are named %q: put them in groups", id))
+	}
+	t.seen[id] = true
+	return id
+}
+
+// did returns the places of an act, if that is what the user has done now.
+func (t *Tool) did(kind api.ToolActKind, id string) ([]Vec3, bool) {
+	return t.call.Act.Places, t.call.Act.Kind == kind && t.call.Act.ID == id
 }
 
 // kept returns what the user has set a control to, or start.
@@ -235,7 +257,8 @@ func (t *Tool) Choice(label string, choices ...string) string {
 
 // Button shows a button, and returns true when it was clicked.
 func (t *Tool) Button(label string) bool {
-	return t.add(label, api.ToolControl{Kind: api.ToolButton, Label: label}) == t.call.Button
+	_, clicked := t.did(api.ToolClick, t.add(label, api.ToolControl{Kind: api.ToolButton, Label: label}))
+	return clicked
 }
 
 // Text shows a line of text.
