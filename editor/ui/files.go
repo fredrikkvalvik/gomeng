@@ -332,23 +332,18 @@ func kindChoices() (options []fluidui.SelectOption) {
 	return options
 }
 
-// filesHeight leaves most of the window to the scene.
-const filesHeight = 200
-
-// filesPanel has everything that can be used in a scene, to drag it there.
-func filesPanel(m *model) fluidui.Element {
+func filesControls(m *model) []fluidui.Element {
 	b := m.browser
-	return fluidui.FlexColumn(
-		line(),
-		fluidui.FlexColumn(b.element(
-			fluidui.NewNativeSelect(fluidui.NativeSelectProps{Options: kindChoices(), OnChange: b.kind.Set}).ID("files-kind").AccessibleName("Kind of file").
-				BindValue(b.kind).Height(fluidui.Px(rowHeight)).Width(fluidui.Px(130)),
-			iconButton("files-close", "x", "Close the files", m.toggleFiles),
-		).Grow(1)).Padding(space, space, 0, 2*space).Grow(1).Width(fluidui.Percent(100)),
-	).ID("files-panel").Height(fluidui.Px(filesHeight)).Width(fluidui.Percent(100)).NoShrink().BindVisible(m.filesOpen)
+	return []fluidui.Element{
+		fluidui.NewNativeSelect(fluidui.NativeSelectProps{Options: kindChoices(), OnChange: b.kind.Set}).ID("files-kind").AccessibleName("Kind of file").
+			BindValue(b.kind).Height(fluidui.Px(rowHeight)).Width(fluidui.Px(130)),
+	}
 }
 
-func (m *model) toggleFiles() { m.filesOpen.Set(!m.filesOpen.Get()) }
+// filesPane has everything that can be used in a scene, to drag it there.
+func filesPane(m *model) fluidui.Element {
+	return fluidui.FlexColumn(m.browser.element().Grow(1)).Padding(space, space, 0, 2*space)
+}
 
 // openCard does what a click on a card of the panel means: it shows more of it, if there is
 // a place for that.

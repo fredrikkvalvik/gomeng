@@ -21,7 +21,7 @@ func TestLogPanel(t *testing.T) {
 	s.frame()
 	assert.Equal(t, "Log: 1 error", s.widget("log-button").Text)
 	s.press("log-button")
-	assert.True(t, s.m.logOpen.Get())
+	assert.True(t, s.m.panels.shows(logView))
 	assert.Equal(t, lines, s.m.shownLog.Get())
 	s.press("log-problems")
 	assert.Equal(t, lines[1:], s.m.shownLog.Get())
@@ -31,13 +31,13 @@ func TestLogPanel(t *testing.T) {
 	s.press("log-clear")
 	assert.True(t, cleared)
 	assert.Equal(t, "Log", s.widget("log-button").Text)
-	s.press("log-close")
-	assert.False(t, s.m.logOpen.Get())
+	s.press("log-button")
+	assert.False(t, s.m.panels.shows(logView))
 }
 
 func TestLogFollowsTheEnd(t *testing.T) {
 	s := newSceneScreen(t)
-	s.m.logOpen.Set(true)
+	s.m.panels.reveal(logView)
 	var lines []session.LogLine
 	add := func() {
 		for range 50 {

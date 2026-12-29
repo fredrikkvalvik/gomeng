@@ -78,6 +78,8 @@ type Entity struct {
 // Session edits one game. It runs it, and replaces the running game when its
 // code changes. The methods can be used from any goroutine.
 type Session struct {
+	settings      Settings
+	kept          string // the scene that the settings have, for followFiles only
 	launcher      launcher
 	dir           string // the game's
 	log           *Log
@@ -150,6 +152,7 @@ func Start(dir string, out Output) *Session {
 func start(from launcher, dir string, out Output) *Session {
 	ctx, cancel := context.WithCancel(context.Background())
 	s := &Session{
+		settings: SettingsOf(dir),
 		launcher: from, dir: dir, log: out.Log, ctx: ctx, cancel: cancel, changed: out.Changed, pictured: out.Pictured, entryPictured: out.EntryPictured,
 		done: make(chan struct{}), runAgain: make(chan struct{}, 1),
 	}
@@ -420,13 +423,19 @@ func (s *Session) pathOf(path string) string {
 
 // openIfNew opens the scene a game starts with. It returns nil if the session
 // should stay with its own: when that is the same one, or another that the user
-// has opened.
+// has opened. At first, it is the one that was open the last time.
 func (s *Session) openIfNew(path string) (*sceneDocument, error) {
 	path = s.pathOf(path)
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.scene != nil && (s.scene.path == path || s.scene.path != s.starts) {
 		return nil, nil
+	}
+	if last := s.settings.lastScene(); s.scene == nil && last != "" {
+		s.starts = path // the others are next to it
+		if doc, err := s.opened(s.fileOf(last)); err == nil {
+			return doc, nil
+		}
 	}
 	return s.opened(path)
 }

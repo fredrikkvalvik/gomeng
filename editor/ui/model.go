@@ -103,14 +103,19 @@ type model struct {
 	dir        *fluidui.Property[string]           // the whole path of the project
 	files      *fluidui.Property[[]session.File]
 	tables     *fluidui.Property[[]session.Table]
-	table      *fluidui.Property[string]  // the name of the one that is open; empty while the scene shows
-	entry      *fluidui.Property[string]  // the key of the selected one in it
-	opened     fluidui.Ref[session.Table] // the open table, without a name if there is none
-	hasTable   fluidui.Ref[bool]
-	noTable    fluidui.Ref[bool]
-	hasEntry   fluidui.Ref[bool] // one is selected that can be edited
-	sheet      fluidui.Ref[openSheet]
-	preview    fluidui.Ref[session.Place] // the selected entry, if the game can show it by itself
+	// What the user has clicked last, which is what the inspector shows: an entry of a
+	// table, or something in the scene. Then table is empty.
+	table    *fluidui.Property[string]
+	entry    *fluidui.Property[string]  // a key
+	opened   fluidui.Ref[session.Table] // that table, without a name if there is none
+	hasTable fluidui.Ref[bool]
+	// The table that is in the middle in place of the scene, or nothing.
+	middle        *fluidui.Property[string]
+	tableInMiddle fluidui.Ref[bool]
+	sceneInMiddle fluidui.Ref[bool]
+	hasEntry      fluidui.Ref[bool] // one is selected that can be edited
+	sheet         fluidui.Ref[openSheet]
+	preview       fluidui.Ref[session.Place] // the selected entry, if the game can show it by itself
 
 	unsaved *fluidui.Property[bool] // something is
 	// unsavedScenes are the names of scenes and templates.
@@ -154,14 +159,13 @@ type model struct {
 	logged       *fluidui.Property[[]session.LogLine]
 	shownLog     fluidui.Ref[[]session.LogLine]
 	logTitle     fluidui.Ref[string]
-	logOpen      *fluidui.Property[bool]
-	filesOpen    *fluidui.Property[bool]
 	onlyProblems *fluidui.Property[bool]
 
 	panel      *scenePanel
 	shownEntry *previewPanel
 	tree       *entityTree
-	data       *dataTable
+	data       *dataTable // the one in the middle
+	panels     *panels
 	sheets     *sheetEditor
 
 	// The text field with the focus, for the UI thread only.
@@ -210,6 +214,7 @@ func newModel() *model {
 		tables:        fluidui.NewProperty([]session.Table(nil)),
 		table:         fluidui.NewProperty(""),
 		entry:         fluidui.NewProperty(""),
+		middle:        fluidui.NewProperty(""),
 		leaving:       fluidui.NewProperty(false),
 		conflict:      fluidui.NewProperty(false),
 		naming:        fluidui.NewProperty(false),
@@ -231,8 +236,6 @@ func newModel() *model {
 		sceneName:     fluidui.NewProperty(""),
 		nameProblem:   fluidui.NewProperty(""),
 		logged:        fluidui.NewProperty([]session.LogLine(nil)),
-		logOpen:       fluidui.NewProperty(false),
-		filesOpen:     fluidui.NewProperty(true),
 		onlyProblems:  fluidui.NewProperty(false),
 		folded:        map[string]bool{},
 		fields:        map[string]*field{},
@@ -250,14 +253,14 @@ func newModel() *model {
 	m.browser.drags = true
 	m.panel = newScenePanel(m)
 	m.tree = &entityTree{model: m, unfolded: map[string]bool{}}
-	m.data = newDataTable(m)
+	m.data = newDataTable(m, gridID, m.middle)
+	m.panels = newPanels(m)
+	m.tableInMiddle = fluidui.Computed(m.data.opened, func(t session.Table) bool { return t.Name != "" })
+	m.sceneInMiddle = fluidui.Computed(m.data.opened, func(t session.Table) bool { return t.Name == "" })
 	m.opened = fluidui.Computed2(m.tables, m.table, tableIn)
 	m.hasTable = fluidui.Computed(m.opened, func(t session.Table) bool { return t.Name != "" })
-	m.noTable = fluidui.Computed(m.opened, func(t session.Table) bool { return t.Name == "" })
-	m.hasEntry = fluidui.Computed2(m.opened, m.entry, func(t session.Table, key string) bool {
-		return t.ReadOnly == "" && entryIndex(t, key) >= 0
-	})
-	m.sheet = fluidui.Computed2(m.opened, m.entry, sheetIn)
+	m.hasEntry = fluidui.Computed2(m.opened, m.entry, canEditEntry)
+	m.sheet = fluidui.Computed2(m.data.opened, m.data.entry, sheetIn)
 	m.sheets = newSheetEditor(m)
 	m.preview = fluidui.Computed2(m.opened, m.entry, previewed)
 	m.shownEntry = newPreviewPanel(m)
@@ -281,7 +284,7 @@ func newModel() *model {
 		}
 	})
 	m.table.Watch(func(string) { m.showOther() })
-	m.entry.Watch(func(string) { m.showOther() })
+	m.entry.Watch(func(string) { m.followEntry(); m.showOther() })
 	m.hasProject = fluidui.Computed(m.noProject, func(none bool) bool { return !none })
 	m.sceneChoices = fluidui.Computed2(fluidui.Computed2(m.scenes, m.templates, sceneChoices), m.unsavedScenes, markUnsaved)
 	m.has3D = fluidui.Computed(m.entities, in3D)

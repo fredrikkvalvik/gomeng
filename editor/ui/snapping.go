@@ -26,8 +26,7 @@ type snapping struct {
 	step, step3D *snapStep
 	unit         *fluidui.Property[float64] // of the game, in pixels; what is fixed counts in those
 	chosen       bool                       // the step in 2D is what the user wants
-	keep         func(dir string, s session.Snapping)
-	dir          string     // of the game that it is for
+	keep         func(session.Snapping)
 	mu           sync.Mutex // held while using chosen
 }
 
@@ -39,7 +38,7 @@ type snapStep struct {
 
 func newSnapping() *snapping {
 	step := func() *snapStep { return &snapStep{size: fluidui.NewProperty(1.), text: fluidui.NewProperty("1")} }
-	return &snapping{on: fluidui.NewProperty(false), step: step(), step3D: step(), unit: fluidui.NewProperty(1.), chosen: true, keep: func(string, session.Snapping) {}}
+	return &snapping{on: fluidui.NewProperty(false), step: step(), step3D: step(), unit: fluidui.NewProperty(1.), chosen: true, keep: func(session.Snapping) {}}
 }
 
 func (s *snapStep) set(size float64) {
@@ -57,8 +56,7 @@ func (s *snapStep) typed() {
 }
 
 // load takes over what the user has chosen for a game before.
-func (s *snapping) load(dir string, chosen session.Snapping) {
-	s.dir = dir
+func (s *snapping) load(chosen session.Snapping) {
 	s.on.Set(chosen.On)
 	s.step.set(cmp.Or(chosen.Step, firstStep))
 	s.step3D.set(cmp.Or(chosen.Step3D, firstStep3D))
@@ -83,7 +81,7 @@ func (s *snapping) measure(unit float64) {
 }
 
 func (s *snapping) save() {
-	s.keep(s.dir, session.Snapping{On: s.on.Get(), Step: s.step.size.Get(), Step3D: s.step3D.size.Get()})
+	s.keep(session.Snapping{On: s.on.Get(), Step: s.step.size.Get(), Step3D: s.step3D.size.Get()})
 }
 
 // in returns the step that counts, or 0 if nothing snaps.

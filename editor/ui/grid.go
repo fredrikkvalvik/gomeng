@@ -30,6 +30,7 @@ type entryGrid struct {
 	// These make an edit, or show why that is not possible.
 	change func(key, field string, v api.Value) error
 	rename func(key, to string) error // nil if the keys are not the user's
+	choose func(key string)           // what a click on an entry does; nil to only select it
 
 	menu func() []fluidui.SelectOption // for a right click
 	act  func(choice string)
@@ -88,6 +89,14 @@ func (g *entryGrid) fill() {
 	g.grid.Select("") // the grid crashes if the selected row was the last and is gone
 	g.grid.SetRows(g.rows())
 	g.selectEntry()
+}
+
+// pick is for when the user selects an entry.
+func (g *entryGrid) pick(key string) {
+	g.entry.Set(key)
+	if g.choose != nil {
+		g.choose(key)
+	}
 }
 
 func (g *entryGrid) selectEntry() {
@@ -156,7 +165,7 @@ func (g *entryGrid) newGrid(t session.Table) fluidui.Element {
 	grid := fluidui.NewDataGrid(fluidui.DataGridOptions{
 		Columns: g.columns, ColumnLayout: layout,
 		RowHeight: rowHeight, FixedRowHeight: true, PageSize: math.MaxInt32, Empty: "There are no entries yet",
-		OnSelect:        g.entry.Set,
+		OnSelect:        g.pick,
 		OnCellCommit:    g.commit,
 		OnColumnsChange: g.keepOrder,
 	}).ID(g.id).Into(&g.grid).Grow(1).WithBeforeLayout(func(ui *fluidui.UI, _ *fluidui.Widget) {
@@ -167,7 +176,7 @@ func (g *entryGrid) newGrid(t session.Table) fluidui.Element {
 	menu := fluidui.NewContextMenu(fluidui.ContextMenuProps{OnAction: g.act}, grid).ID(g.id + "-menu").Grow(1)
 	menu.Widget.OptionsAt = func(x, y float64) []fluidui.SelectOption {
 		if key := g.entryAt(g.m.ui.Load(), x, y); key != "" {
-			g.entry.Set(key)
+			g.pick(key)
 			g.selectEntry()
 		}
 		return g.menu()

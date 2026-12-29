@@ -23,8 +23,7 @@ func newPreviewStage(t *testing.T, entry string) *screen {
 	t.Helper()
 	s := newScreen(t)
 	s.show(rangedView())
-	s.m.table.Set("towers")
-	s.m.entry.Set(entry)
+	s.m.openEntry("towers", entry)
 	s.frame()
 	s.takePreview(entry)
 	return s

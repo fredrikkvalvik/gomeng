@@ -133,10 +133,10 @@ func TestTheFilesPanel(t *testing.T) {
 	s.frame()
 	s.press("files/assets/sounds/click.wav/play")
 	assert.Equal(t, []string{"assets/sounds/click.wav"}, played)
-	s.press("files-close")
-	assert.False(t, s.m.filesOpen.Get())
-	s.press("files-button")
-	assert.True(t, s.m.filesOpen.Get())
+	s.press("bottom/hide")
+	assert.False(t, s.m.panels.shows(filesView))
+	s.press("toggle-bottom")
+	assert.True(t, s.m.panels.shows(filesView))
 }
 
 func names(cards []fileCard) (all []string) {

@@ -2505,15 +2505,31 @@ Shortcuts are written for a Mac. On other systems, use Ctrl where it says Cmd.
 - Hidden entities are dimmed.
 - So are entities that are not in the scene you are editing. They are grouped by the scene they belong to, or under **Made by scripts**. You can look at their values, but not change them.
 
+**Panels**
+
+What is open is in the middle. Around it are three panels: left, right and below.
+
+- The menu in the corner of a panel chooses what it shows: **Project**, **Inspector**, **Files**, **Log**, or one of your tables of data. With `towers` below the scene, for example, you see both at once. If another panel shows that already, the two swap.
+- Drag the edge of a panel to resize it. The cross hides it, and so do the three buttons in the lower right corner of the window, Cmd+1, Cmd+2 and Cmd+3. The same buttons bring it back.
+- **View > Reset the Panels** goes back to how they were at first.
+
+The editor remembers this for each game, in the folder `.gomeng` of the game:
+
+| File | Has | In git |
+|---|---|---|
+| `editor.toml` | What everyone who works on the game gets | Yes |
+| `editor.local.toml` | What is only yours: your panels, the steps of **Snap**, and which scene was open | No |
+
+Where both say something, the local file counts. **View > Use These Panels for the Project** writes yours to `editor.toml`.
+
 **Files**
 
-The panel below the scene has what is in the `assets` folder of the game. A file that you put there shows up by itself.
+**Files** has what is in the `assets` folder of the game. A file that you put there shows up by itself.
 
 - Type in **Search** to find a file in any folder, or choose a kind in the menu next to it. The menu also has the game's [sheets](#images-that-move) and [templates](#making-and-removing-entities).
 - Drag an image, a sheet or a model into the scene. That makes an entity that shows it, where you let go. A model needs a scene [in 3D](#3d), and lands on the ground.
 - Drag a template to [place it](#placing-a-template-many-times), or double-click it to place it in the middle of the view. One with a `Transform3D` needs a 3D scene too.
 - Click the triangle on a sound to hear it, and again to stop it. Clicking a sheet opens it.
-- The cross closes the panel. **Files**, in the lower right corner of the window, opens and closes it too.
 
 **The scene**
 
@@ -2635,7 +2651,7 @@ Put quotes around a part that has spaces of its own. For anything longer, write 
 If the game has [data](#data), its types are listed under the entities. The number next to each says how many entries it has.
 
 - Click a type to see its table. The arrow above the table goes back to the scene, and so does a click on an entity.
-- The panel on the right has the values of the selected entry. You can change them there or in the table.
+- The inspector on the right has the values of what you clicked last: an entry, or an entity in the scene. You can change them there or in the table.
 - To change a cell, double-click it, or select it with the arrow keys and press Enter. Numbers and text can be typed, a cell with a choice opens a menu, and a cell with yes or no changes to the other.
 - Write a list of words with commas between them. A cell of any other list, or of a group of values, says what is in it, such as "3 levels". Change those in the file.
 - A `script.Vec2` has two numbers. Change them in the panel on the right.
@@ -2655,7 +2671,7 @@ If the game has [data](#data), its types are listed under the entities. The numb
 
 **The log**
 
-- Click **Log** in the bottom right corner to see what the game reports: messages, warnings and errors. The button counts the errors.
+- Click **Log** in the lower right corner of the window to see what the game reports: messages, warnings and errors. The button counts the errors.
 - To write a message of your own, call `ctx.Log("hello")` in a script. The line shows which script it is from, and a click on it selects the entity.
 - What the game prints, for example with `fmt.Println`, shows up too.
 - If the game crashes, Go's report of what happened is here.
@@ -2672,6 +2688,7 @@ If the game has [data](#data), its types are listed under the entities. The numb
 | Shift+Cmd+N | Adds a child to the selected entity |
 | Cmd+D | Duplicates the selected entity or entry |
 | Cmd+F | Goes to the search field above the list of entities |
+| Cmd+1, Cmd+2, Cmd+3 | Hides or shows the left, bottom and right panel |
 | F | Shows what is selected, when you last clicked in the list or the scene |
 | Shift+F | Shows everything, when you last clicked in the scene |
 | Cmd+0 | Shows the whole screen of the game again |

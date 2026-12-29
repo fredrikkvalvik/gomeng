@@ -36,8 +36,7 @@ func Run(dir string) error {
 	log := session.NewLog(m.showLog)
 	projects := session.NewWorkspace(filepath.Join(config, "gomeng"), session.Output{Log: log, Changed: m.show, Pictured: m.pictured, EntryPictured: m.shownEntry.takeEntry})
 	m.emptyLog = log.Clear
-	m.snapping.keep = projects.KeepSnapping
-	m.dir.Watch(func(dir string) { m.snapping.load(dir, projects.Snapping(dir)) })
+	m.dir.Watch(m.loadSettings)
 	m.code.command, m.code.keep = projects.CodeCommand, projects.KeepCodeCommand
 	var sounds player.Player
 	m.playSound = sounds.Play
@@ -81,19 +80,13 @@ func Run(dir string) error {
 }
 
 func content(m *model) fluidui.Element {
-	panes := fluidui.NewResizable(fluidui.ResizableProps{Options: fluidui.ResizableOptions{
-		Panels: map[string]fluidui.ResizablePanelOptions{"entities": {Size: 17, MinSize: 10, MaxSize: 40}, "details": {Size: 31, MinSize: 15, MaxSize: 50}},
-	}},
-		entityPane(m),
-		fluidui.FlexColumn(
-			fluidui.FlexColumn(m.panel.element()).Grow(1).Width(fluidui.Percent(100)).BindVisible(m.noTable),
-			m.data.element(),
-			m.sheets.element(),
-			filesPanel(m),
-		).ID("scene-pane"),
-		fluidui.FlexColumn(m.shownEntry.element(), inspector(m)).ID("details"),
-	).ID("panes").Grow(1).BindVisible(m.hasProject)
-	parts := []fluidui.Element{toolbar(m), line(), startPage(m), panes, problemStrip(m), logPanel(m), line(), statusBar(m)}
+	middle := fluidui.FlexColumn(
+		fluidui.FlexColumn(m.panel.element()).Grow(1).Width(fluidui.Percent(100)).BindVisible(m.sceneInMiddle),
+		tableInMiddle(m),
+		m.sheets.element(),
+	)
+	panes := m.panels.element(middle).Grow(1).BindVisible(m.hasProject)
+	parts := []fluidui.Element{toolbar(m), line(), startPage(m), panes, problemStrip(m), line(), statusBar(m)}
 	all := fluidui.FlexColumn(append(parts, dialogs(m)...)...).ID("editor").Fill()
 	return whenShown(all, func(ui *fluidui.UI, _ string) {
 		m.ui.Store(ui)
@@ -113,6 +106,17 @@ func content(m *model) fluidui.Element {
 	})
 }
 
+// loadSettings takes over those of the game in a directory.
+func (m *model) loadSettings(dir string) {
+	settings := session.SettingsOf(dir)
+	m.snapping.keep = settings.KeepSnapping
+	m.snapping.load(settings.Snapping())
+	m.panels.keep = func(l session.Layout) { settings.KeepLayout(l, firstLayout) }
+	m.panels.reset = func() session.Layout { return settings.ResetLayout(firstLayout) }
+	m.panels.share = settings.ShareLayout
+	m.panels.set(settings.Layout(firstLayout))
+}
+
 func toolbar(m *model) fluidui.Element {
 	return fluidui.FlexRow(append([]fluidui.Element{
 		iconButton("play", "play", "Play", m.play).BindVisible(m.canPlay).BindEnabled(m.running),
@@ -130,8 +134,8 @@ func iconButton(id, icon, name string, onClick func()) fluidui.Element {
 func statusBar(m *model) fluidui.Element {
 	return fluidui.FlexRow(
 		fluidui.Text("").ID("status").BindText(m.status).Muted().FontSize(11).Grow(1),
-		fluidui.Button("Files").ID("files-button").Variant(fluidui.Ghost).Height(fluidui.Px(rowHeight)).OnClick(m.toggleFiles).BindVisible(m.hasProject),
-		fluidui.Button("").ID("log-button").BindText(m.logTitle).Variant(fluidui.Ghost).Height(fluidui.Px(rowHeight)).OnClick(m.toggleLog),
+		fluidui.Button("").ID("log-button").BindText(m.logTitle).Variant(fluidui.Ghost).Height(fluidui.Px(rowHeight)).OnClick(func() { m.panels.toggleView(logView) }).BindVisible(m.hasProject),
+		panelButtons(m),
 	).Padding(0, space, 0, 2*space).Align(fluidui.AlignCenter).NoShrink()
 }
 
@@ -379,7 +383,7 @@ func selectAll(ui *fluidui.UI, id string) {
 // openView returns the view that is on screen, or nil while another table is.
 func (m *model) openView() *viewControls {
 	switch {
-	case m.noTable.Get():
+	case m.sceneInMiddle.Get():
 		return m.panel.controls
 	case m.sheet.Get().key != "":
 		return m.sheets.controls
@@ -434,7 +438,8 @@ func (m *model) keyPressed(ui *fluidui.UI) func(fluidui.Key, fluidui.Modifiers) 
 			case treeID, sceneID:
 				m.remove()
 				return true
-			case m.data.rowsID():
+			}
+			if g := m.grid(); g != nil && ui.Focused() == g.rowsID() {
 				m.removeEntry()
 				return true
 			}

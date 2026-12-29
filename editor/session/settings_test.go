@@ -1,0 +1,64 @@
+package session
+
+import (
+	"os"
+	"path/filepath"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+var firstLayout = Layout{Left: Panel{View: "project", Size: 17}, Right: Panel{View: "inspector", Size: 30}, Bottom: Panel{View: "files", Size: 30}}
+
+func settingsFile(t *testing.T, dir, name string) string {
+	t.Helper()
+	data, err := os.ReadFile(filepath.Join(dir, ".gomeng", name))
+	require.NoError(t, err)
+	return string(data)
+}
+
+func TestTheLocalFileCountsMore(t *testing.T) {
+	dir := t.TempDir()
+	s := SettingsOf(dir)
+	assert.Equal(t, firstLayout, s.Layout(firstLayout))
+	assert.NoDirExists(t, filepath.Join(dir, ".gomeng"), "looking makes nothing")
+
+	shared := firstLayout
+	shared.Left.Size, shared.Bottom.View = 20, "data/towers"
+	require.NoError(t, s.ShareLayout(shared))
+	mine := shared
+	mine.Bottom.Hidden = true
+	s.KeepLayout(mine, firstLayout)
+	assert.Equal(t, "[panels]\n[panels.bottom]\nhidden = true\n", settingsFile(t, dir, "editor.local.toml"), "only what is not as in the project")
+	assert.Equal(t, "*.local.toml\n", settingsFile(t, dir, ".gitignore"))
+	assert.Equal(t, mine, s.Layout(firstLayout))
+
+	// What the project changes later counts, where this computer has nothing else.
+	require.NoError(t, os.WriteFile(filepath.Join(dir, ".gomeng", "editor.toml"), []byte("[panels.left]\nsize = 25\n[panels.bottom]\nhidden = false\n"), 0o644))
+	now := s.Layout(firstLayout)
+	assert.Equal(t, 25., now.Left.Size)
+	assert.True(t, now.Bottom.Hidden)
+
+	now = s.ResetLayout(firstLayout)
+	assert.Equal(t, 25., now.Left.Size)
+	assert.False(t, now.Bottom.Hidden)
+	assert.NotContains(t, settingsFile(t, dir, "editor.local.toml"), "panels")
+}
+
+func TestSettingsKeepWhatTheyDoNotKnow(t *testing.T) {
+	dir := t.TempDir()
+	s := SettingsOf(dir)
+	s.KeepSnapping(Snapping{On: true, Step: 8})
+	path := filepath.Join(dir, ".gomeng", "editor.local.toml")
+	require.NoError(t, os.WriteFile(path, []byte("later = [1, 2]\n"+settingsFile(t, dir, "editor.local.toml")), 0o644))
+	s.keepScene("boss.toml")
+	assert.Contains(t, settingsFile(t, dir, "editor.local.toml"), "later = [1, 2]")
+	assert.Equal(t, Snapping{On: true, Step: 8}, s.Snapping())
+	assert.Equal(t, "boss.toml", s.lastScene())
+
+	require.NoError(t, os.WriteFile(path, []byte("open = "), 0o644))
+	s.keepScene("other.toml")
+	assert.Equal(t, "open = ", settingsFile(t, dir, "editor.local.toml"), "a file with a mistake is not replaced")
+	assert.Empty(t, s.lastScene())
+}

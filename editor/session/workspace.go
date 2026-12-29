@@ -32,9 +32,8 @@ type Workspace struct {
 	placeFile  string // has the directory that the last new game went in
 	out        Output
 
-	settings     sync.Mutex // held while using the files below
-	snappingFile string     // has a Snapping for each directory
-	codeFile     string     // has the command that opens code
+	settings sync.Mutex // held while using codeFile
+	codeFile string     // has the command that opens code
 
 	mu      sync.Mutex // held while opening and closing
 	session *Session   // nil if no project is open
@@ -46,7 +45,7 @@ type Workspace struct {
 // what it remembers in dir. Every session it opens uses out.
 func NewWorkspace(dir string, out Output) *Workspace {
 	recent := filepath.Join(dir, "recent")
-	return &Workspace{recentFile: recent, placeFile: filepath.Join(dir, "new-games"), snappingFile: filepath.Join(dir, "snapping"), codeFile: filepath.Join(dir, "code-command"), out: out, recent: readAs[[]string](recent)}
+	return &Workspace{recentFile: recent, placeFile: filepath.Join(dir, "new-games"), codeFile: filepath.Join(dir, "code-command"), out: out, recent: readAs[[]string](recent)}
 }
 
 // NewGamesIn returns the directory that the last new game went in, or that of the user.

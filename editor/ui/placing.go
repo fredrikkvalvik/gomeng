@@ -26,7 +26,7 @@ const farthestDrop = 10
 // takeDrops lets cards of a browser be dropped on the scene.
 func (p *scenePanel) takeDrops(scene *fluidui.Widget) {
 	scene.DropTypes = []string{cardDrag}
-	scene.CanDrop = func(fluidui.DragEvent) bool { return p.m.running.Get() && p.m.noTable.Get() && p.shown.scale > 0 }
+	scene.CanDrop = func(fluidui.DragEvent) bool { return p.m.running.Get() && p.m.sceneInMiddle.Get() && p.shown.scale > 0 }
 	scene.OnEvent = func(event fluidui.Event) {
 		drag, _ := event.Value.(fluidui.DragEvent)
 		card, ok := drag.Data.(fileCard)

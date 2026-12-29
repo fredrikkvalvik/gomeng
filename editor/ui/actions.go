@@ -48,7 +48,7 @@ var (
 		{id: "show-all", label: "Show Everything (Shift+F)", do: inView(func(v *viewControls) { v.of.showAll() })},
 		{id: "center", label: "Fit in the Window", key: "0", do: inView((*viewControls).back)},
 	}
-	// These are for entries while a table is open, except Add Child and Make
+	// These are for entries after a click in a table, except Add Child and Make
 	// Template.
 	entityActions = []action{
 		{id: "add", label: "Add", key: fluidui.KeyN, do: inTableOrScene((*model).addEntry, (*model).addEntity)},
@@ -118,7 +118,10 @@ func menuBar(m *model) *application.Menu {
 	for _, role := range []application.Role{application.Cut, application.Copy, application.Paste, application.SelectAll} {
 		edit.AddRole(role)
 	}
-	add(menu.AddSubmenu("View"), viewActions)
+	view := menu.AddSubmenu("View")
+	add(view, viewActions)
+	view.AddSeparator()
+	add(view, panelActions)
 	add(menu.AddSubmenu("Entity"), entityActions)
 	add(menu.AddSubmenu("Data"), entryActions)
 	menu.AddRole(application.WindowMenu)
@@ -146,7 +149,7 @@ func (m *model) perform(a action) {
 	a.do(m)
 }
 
-// focusedList returns the grid with the focus if it is not the one of the open table:
+// focusedList returns the grid with the focus if it is not one of a whole table:
 // the animations of a sheet, or a list of references.
 func (m *model) focusedList() *entryGrid {
 	focused := m.ui.Load().Focused()
@@ -172,7 +175,7 @@ func (m *model) shortcutPressed(key fluidui.Key, modifiers fluidui.Modifiers) bo
 	if m.passKeys || !command || other || modifiers.Alt {
 		return false
 	}
-	for _, actions := range [][]action{fileActions, editActions, viewActions, entityActions} {
+	for _, actions := range [][]action{fileActions, editActions, viewActions, panelActions, entityActions} {
 		for _, a := range actions {
 			if a.key == key && a.shift == modifiers.Shift {
 				m.perform(a)
@@ -218,26 +221,41 @@ func (m *model) act(id string) {
 	}
 }
 
-// openTable shows a table where the scene is. What was wrong in another one is
-// forgotten.
+// openTable shows a table in the panel that has it, or else where the scene is. What was
+// wrong in another one is forgotten.
 func (m *model) openTable(name string) {
+	key := m.entry.Get()
+	if d := m.panels.tables[name]; d != nil {
+		key = d.entry.Get()
+	}
+	m.openEntry(name, key)
+}
+
+// openEntry is openTable for one of its entries, or the first if that is not there.
+func (m *model) openEntry(name, key string) {
 	if m.table.Get() != name {
 		m.report(nil)
 	}
 	t := m.tableNamed(name)
-	if entryIndex(t, m.entry.Get()) < 0 && len(t.Entries) > 0 {
-		m.entry.Set(t.Entries[0].Key)
+	if entryIndex(t, key) < 0 && len(t.Entries) > 0 {
+		key = t.Entries[0].Key
 	}
-	m.table.Set(name)
-	m.panel.rest()
+	if view := tableViews + name; m.panels.whereIs(view) != "" {
+		m.panels.reveal(view)
+	} else {
+		m.middle.Set(name)
+		m.panel.rest()
+	}
+	m.lookAt(name, key)
 }
 
 // closeTable shows the scene again, without what was wrong in the table.
 func (m *model) closeTable() {
-	if m.table.Get() != "" {
+	if m.table.Get() != "" || m.middle.Get() != "" {
 		m.report(nil)
 		m.visited = nil
 		m.table.Set("")
+		m.middle.Set("")
 	}
 }
 
@@ -259,8 +277,7 @@ func (m *model) goTo(at session.Place) {
 		}
 		return
 	}
-	m.entry.Set(at.Key)
-	m.openTable(at.Table)
+	m.openEntry(at.Table, at.Key)
 }
 
 // travel goes back or forward in the text field with the focus, if the user has
@@ -318,6 +335,11 @@ func (m *model) move(entity, parent, before string) {
 func (m *model) typingInCell() bool {
 	if m.data.typing() || m.sheets.typing() {
 		return true
+	}
+	for _, d := range m.panels.tables {
+		if d.typing() {
+			return true
+		}
 	}
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -384,7 +406,7 @@ func (m *model) moveEntry(by int) {
 	if !m.hasEntry.Get() {
 		return
 	}
-	if !m.data.mayMove() {
+	if g := m.grid(); g != nil && !g.mayMove() {
 		return
 	}
 	t, key := m.opened.Get(), m.entry.Get()
@@ -395,8 +417,8 @@ func (m *model) moveEntry(by int) {
 
 // renameSelected lets the user type another key for the selected entry.
 func (m *model) renameSelected() {
-	if m.hasEntry.Get() && m.data.grid != nil {
-		m.report(m.data.grid.EditCell(m.entry.Get(), keyColumn))
+	if g := m.grid(); m.hasEntry.Get() && g != nil && g.grid != nil {
+		m.report(g.grid.EditCell(m.entry.Get(), keyColumn))
 	}
 }
 

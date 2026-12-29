@@ -64,8 +64,7 @@ func newFileScreen(t *testing.T) *screen {
 	v.Tables[1].Fresh = append(v.Tables[1].Fresh, api.Field{Name: "Icon", Value: text("")})
 	v.Tables[1].Entries[1].Fields = []api.Field{{Name: "Icon", Value: text("assets/rocks/moss.png")}}
 	s.show(v)
-	s.m.table.Set("towers")
-	s.m.entry.Set("wall")
+	s.m.openEntry("towers", "wall")
 	s.frame()
 	return s
 }

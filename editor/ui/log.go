@@ -10,10 +10,7 @@ import (
 	"github.com/fredrikkvalvik/gomeng/editor/session"
 )
 
-const (
-	logID     = "log"
-	logHeight = 170
-)
+const logID = "log-lines"
 
 // showLog takes over the lines of the log.
 func (m *model) showLog(lines []session.LogLine) { m.logged.Set(lines) }
@@ -53,13 +50,19 @@ func logTitle(lines []session.LogLine) string {
 	}
 }
 
-func (m *model) toggleLog() { m.logOpen.Set(!m.logOpen.Get()) }
-
 func (m *model) toggleProblems() { m.onlyProblems.Set(!m.onlyProblems.Get()) }
 
 func (m *model) clearLog() { m.emptyLog() }
 
-func logPanel(m *model) fluidui.Element {
+func logControls(m *model) []fluidui.Element {
+	return []fluidui.Element{
+		fluidui.Text("Only problems").Muted().Truncate(),
+		fluidui.Switch().ID("log-problems").AccessibleName("Only problems").BindChecked(m.onlyProblems),
+		iconButton("log-clear", "trash", "Clear the log", m.clearLog),
+	}
+}
+
+func logList(m *model) fluidui.Element {
 	// The list shows its own copy, so that followEnd can look where it is
 	// scrolled to before new lines come in.
 	rows := fluidui.NewProperty([]session.LogLine(nil))
@@ -72,17 +75,7 @@ func logPanel(m *model) fluidui.Element {
 			m.openNamed(line.Text)
 			return nil
 		}).ID(logID).Grow(1)
-	return fluidui.FlexColumn(
-		line(),
-		fluidui.FlexRow(
-			fluidui.Text("Log").Weight(600).Grow(1),
-			fluidui.Text("Only problems").Muted(),
-			fluidui.Switch().ID("log-problems").AccessibleName("Only problems").BindChecked(m.onlyProblems),
-			iconButton("log-clear", "trash", "Clear the log", m.clearLog),
-			iconButton("log-close", "x", "Close the log", m.toggleLog),
-		).Gap(space).Padding(0, space, 0, 2*space).Align(fluidui.AlignCenter).NoShrink(),
-		followEnd(list, m.shownLog, rows),
-	).ID("log-panel").Height(fluidui.Px(logHeight)).NoShrink().BindVisible(m.logOpen)
+	return followEnd(list, m.shownLog, rows)
 }
 
 // followEnd gives a list the lines, in rows. If it shows the end, it keeps

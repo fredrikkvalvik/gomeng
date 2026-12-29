@@ -32,7 +32,7 @@ func entityPane(m *model) fluidui.Element {
 		line(),
 		tree(m),
 		tableList(m),
-	).ID("entities")
+	)
 }
 
 // searchField has what the names in the list must contain. Escape empties it.
@@ -57,10 +57,22 @@ func searchField(m *model) fluidui.Element {
 	).Gap(space).Padding(0, space, space, space).Align(fluidui.AlignCenter).NoShrink()
 }
 
-// findEntity puts the cursor in the search field.
+// findEntity puts the cursor in the search field, and shows that if it is hidden.
 func (m *model) findEntity() {
-	if ui := m.ui.Load(); ui != nil && ui.Focus(searchID) == nil { // it fails while no project is open
-		selectAll(ui, searchID)
+	ui := m.ui.Load()
+	if ui == nil {
+		return
+	}
+	find := func() error {
+		err := ui.Focus(searchID)
+		if err == nil {
+			selectAll(ui, searchID)
+		}
+		return err
+	}
+	if find() != nil {
+		m.panels.reveal(projectView)
+		ui.Post(func() { _ = find() }) // it fails while no project is open
 	}
 }
 

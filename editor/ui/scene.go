@@ -86,7 +86,7 @@ func (p *scenePanel) changed() bool {
 }
 
 func (p *scenePanel) paint(r *fluidui.Renderer, bounds fluidui.Rect) {
-	if p.m.hasTable.Get() {
+	if p.m.tableInMiddle.Get() {
 		return // it is about to be hidden
 	}
 	p.ask(bounds, r.Scale())
@@ -347,6 +347,7 @@ func (p *scenePanel) begin(at api.Vec2) {
 				return
 			}
 			p.m.selected.Set(hit.Entity)
+			p.m.closeTable() // also if it was selected already
 			press.take(hit)
 			p.drag()
 			p.finish()

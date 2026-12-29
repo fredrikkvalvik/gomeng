@@ -61,8 +61,7 @@ func newTableScreen(t *testing.T, table, entry string) *screen {
 	t.Helper()
 	s := newScreen(t)
 	s.show(towersView())
-	s.m.table.Set(table)
-	s.m.entry.Set(entry)
+	s.m.openEntry(table, entry)
 	s.frame()
 	return s
 }
@@ -85,7 +84,7 @@ func TestFormShowsAnEntry(t *testing.T) {
 	assert.Equal(t, "fast, wood", s.widget("data/towers/archer/Tags/7/0").Text)
 	assert.Equal(t, "2 levels", s.widget("data/towers/archer/Levels/1/value").Text)
 
-	s.m.table.Set("")
+	s.m.closeTable()
 	s.frame()
 	assert.Equal(t, "5", s.widget(positionX).Text, "the entity is back")
 }
@@ -198,8 +197,7 @@ func TestAListWithoutAType(t *testing.T) {
 	v.Tables[0] = session.Table{Name: "cards", ReadOnly: "the game has not run", Fields: []api.FieldShape{unknown},
 		Entries: []api.DataEntry{{Key: "shot", Fields: []api.Field{{Name: "Size", Value: list(number(1), number(2))}}}}}
 	s.show(v)
-	s.m.table.Set("cards")
-	s.m.entry.Set("shot")
+	s.m.openEntry("cards", "shot")
 	s.frame()
 	assert.Equal(t, "[1, 2]", s.widget("data/cards/shot/Size/1/value").Text)
 }

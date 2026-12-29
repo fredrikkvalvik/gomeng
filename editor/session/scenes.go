@@ -165,6 +165,20 @@ func (s *Session) filesIn(dir string, before []string) (names []string) {
 	return names
 }
 
+// keepOpen remembers which scene is shown, for the next time.
+func (s *Session) keepOpen() {
+	s.mu.Lock()
+	name := ""
+	if s.scene != nil {
+		name = s.nameOf(s.scene.path)
+	}
+	s.mu.Unlock()
+	if name != "" && name != s.kept {
+		s.kept = name
+		s.settings.keepScene(name)
+	}
+}
+
 // followScenes updates the lists when files come and go.
 func (s *Session) followScenes() {
 	s.mu.Lock()

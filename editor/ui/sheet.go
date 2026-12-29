@@ -97,7 +97,7 @@ func newSheetEditor(m *model) *sheetEditor {
 	s.menu, s.act = s.animationMenu, s.do
 	s.views, s.controls = map[string]*flatView{}, newViewControls(m, sheetID, s)
 	m.dir.Watch(func(string) { s.views = map[string]*flatView{} })
-	m.entry.Watch(func(string) { s.entry.Set(placeKey(0)) })
+	m.data.entry.Watch(func(string) { s.entry.Set(placeKey(0)) })
 	return s
 }
 
@@ -128,7 +128,7 @@ func (s *sheetEditor) element() fluidui.Element {
 	looks := s.controls.around(picture, fluidui.NewProperty(false), fluidui.Computed(m.sheet, func(open openSheet) bool { return open.sheet.Image != "" })).
 		Grow(3).Basis(fluidui.Px(0))
 	return fluidui.FlexColumn(animations, line(), looks).ID("sheet-pane").Grow(3).Basis(fluidui.Px(0)).Width(fluidui.Percent(100)).
-		BindVisible(fluidui.Computed(m.opened, func(t session.Table) bool { return t.Name == api.SheetTable }))
+		BindVisible(fluidui.Computed(m.data.opened, func(t session.Table) bool { return t.Name == api.SheetTable }))
 }
 
 // here returns the view of the open sheet.
@@ -402,7 +402,7 @@ func whole(name string, n int) api.Field {
 
 // edit replaces the list of animations of the selected sheet. It gets a copy.
 func (s *sheetEditor) edit(change func([]api.Value) []api.Value) error {
-	t, key := s.m.opened.Get(), s.m.entry.Get()
+	t, key := s.m.data.opened.Get(), s.m.data.entry.Get()
 	at := entryIndex(t, key)
 	if at < 0 {
 		return nil

@@ -173,6 +173,7 @@ func (s *Session) followFiles(ctx context.Context) {
 			s.followScenes()
 			s.followData()
 			s.followAssets(files)
+			s.keepOpen()
 		}
 	}
 }
