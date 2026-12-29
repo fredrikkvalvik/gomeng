@@ -83,21 +83,21 @@ type Entity struct {
 // Session edits one game. It runs it, and replaces the running game when its
 // code changes. The methods can be used from any goroutine.
 type Session struct {
-	settings      Settings
-	names         Names
-	nameFile      nameFile
-	kept          string // the scene that the settings have, for followFiles only
-	launcher      Launcher
-	dir           string // the game's
-	log           *Log
-	ctx           context.Context // ends when the session is closed
-	cancel        context.CancelFunc
-	exports       sync.WaitGroup // those that go on
-	done          chan struct{}
-	runAgain      chan struct{}
-	changed       func(View)
-	pictured      func(protocol.Picture)
-	entryPictured func(protocol.EntryPicture)
+	settings        Settings
+	names           Names
+	nameFile        nameFile
+	kept            string // the scene that the settings have, for followFiles only
+	launcher        Launcher
+	dir             string // the game's
+	log             *Log
+	ctx             context.Context // ends when the session is closed
+	cancel          context.CancelFunc
+	exports         sync.WaitGroup // those that go on
+	done            chan struct{}
+	runAgain        chan struct{}
+	changed         func(View)
+	pictured        func(protocol.Picture)
+	previewPictured func(protocol.PreviewPicture)
 
 	notifying sync.Mutex // held while calling changed, so views arrive in order
 
@@ -126,8 +126,8 @@ type Session struct {
 	scripts     []string // their names
 	changes     []change // sent to game, or for the one that takes over
 	lastID      int
-	show        protocol.Show      // the pictures that the window wants
-	showEntry   protocol.ShowEntry // the same for an entry of data
+	show        protocol.Show        // the pictures that the window wants
+	preview     protocol.ShowPreview // the same for a preview
 	lastPick    int
 	picked      func(*protocol.Placement) // waits for the answer to it
 	lastMeasure int
@@ -146,10 +146,10 @@ type problems struct {
 // Output is where a session shows what happens. The functions are called one at
 // a time, and must not call the session.
 type Output struct {
-	Log           *Log // gets what the game logs
-	Changed       func(View)
-	Pictured      func(protocol.Picture)      // gets the pictures that ShowPictures asks for
-	EntryPictured func(protocol.EntryPicture) // the same for ShowEntry
+	Log             *Log // gets what the game logs
+	Changed         func(View)
+	Pictured        func(protocol.Picture)        // gets the pictures that ShowPictures asks for
+	PreviewPictured func(protocol.PreviewPicture) // the same for ShowPreview
 }
 
 // Start builds and launches the game in dir.
@@ -157,7 +157,7 @@ func Start(from Launcher, dir string, out Output) *Session {
 	ctx, cancel := context.WithCancel(context.Background())
 	s := &Session{
 		settings: SettingsOf(dir),
-		launcher: from, dir: dir, log: out.Log, ctx: ctx, cancel: cancel, changed: out.Changed, pictured: out.Pictured, entryPictured: out.EntryPictured,
+		launcher: from, dir: dir, log: out.Log, ctx: ctx, cancel: cancel, changed: out.Changed, pictured: out.Pictured, previewPictured: out.PreviewPictured,
 		done: make(chan struct{}), runAgain: make(chan struct{}, 1),
 	}
 	go func() {
@@ -394,8 +394,8 @@ func (s *Session) takeOver(next, current *game) error {
 		if s.show.Space != (image.Point{}) {
 			s.send(s.show)
 		}
-		if s.showEntry.Space != (image.Point{}) {
-			s.send(s.showEntry)
+		if s.preview.Space != (image.Point{}) {
+			s.send(s.preview)
 		}
 		switch {
 		case opened != nil:
@@ -508,8 +508,8 @@ func (s *Session) handle(from *game, m protocol.Message) {
 	case protocol.Picture:
 		s.showPicture(from, m)
 		return
-	case protocol.EntryPicture:
-		s.showEntryPicture(from, m)
+	case protocol.PreviewPicture:
+		s.showPreviewPicture(from, m)
 		return
 	case protocol.Picked:
 		s.answerPick(from, m)

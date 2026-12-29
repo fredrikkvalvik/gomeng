@@ -92,7 +92,7 @@ func (g grip) dial(at *protocol.Placement, shown placedPicture) dial {
 // paintDial shows the zones of a dial, and where it stops in the one that the pointer is in.
 // from is where the user began to drag, on the game's screen.
 func (p *gripped) paintDial(r *fluidui.Renderer, panel fluidui.Rect, g *grip, from api.Vec2) {
-	d := g.dial(p.newest.Selected, p.shown)
+	d := g.dial(p.placeOf(g.gizmo), p.shown)
 	at := func(degrees, away float64) ([2]float64, bool) {
 		on, ok := d.on(degrees, away)
 		return [2]float64{panel.X + on.X, panel.Y + on.Y}, ok

@@ -26,19 +26,8 @@ func (w *editedGame) sendPicture() {
 	if !ok {
 		return
 	}
-	screen := w.screen()
-	look := scene.WholeScreen(screen, wanted.Size, w.config.WholeSteps)
-	if wanted.Look != nil {
-		look = *wanted.Look
-	}
-	corner, l := look.Corner(wanted.Size), w.lensOf(wanted.Eye)
-	w.views.forget()
 	w.picture.black = true
-	w.picture.draw(w.game, wanted.Size, corner, look.Scale, l)
-	w.editor.SendPicture(editorlink.Picture{
-		Size: wanted.Size, Screen: screen, Corner: corner, Scale: look.Scale, Whole: w.config.WholeSteps,
-		Scene: l.camera, World: w.worldTo(l), Unit: l.unit, Read: w.picture.target.Read,
-	})
+	w.editor.SendPicture(w.picture.take(w.game, wanted))
 }
 
 // picture is what a part of a game's screen looks like, for the editor.
@@ -46,6 +35,22 @@ type picture struct {
 	black  bool // behind everything; or else it is transparent
 	target *graphics.Target
 	canvas *graphics.Target // the part in the game's own pixels, for a SmallScreen
+}
+
+// take draws the picture that the editor wants of a game.
+func (p *picture) take(g *game, wanted editorlink.Wanted) editorlink.Picture {
+	screen := g.screen()
+	look := scene.WholeScreen(screen, wanted.Size, g.config.WholeSteps)
+	if wanted.Look != nil {
+		look = *wanted.Look
+	}
+	corner, l := look.Corner(wanted.Size), g.lensOf(wanted.Eye)
+	g.views.forget()
+	p.draw(g, wanted.Size, corner, look.Scale, l)
+	return editorlink.Picture{
+		Size: wanted.Size, Screen: screen, Corner: corner, Scale: look.Scale, Whole: g.config.WholeSteps,
+		Scene: l.camera, World: g.worldTo(l), Unit: l.unit, Read: p.target.Read,
+	}
 }
 
 // draw draws a picture of a size. corner is the place on the game's screen in its corner,

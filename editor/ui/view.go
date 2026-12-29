@@ -122,6 +122,9 @@ func (v *viewControls) hold(on bool) {
 	}
 }
 
+// take lets the pointer drag the view from a place, until the button is up.
+func (v *viewControls) take(at api.Vec2) { v.dragged = &at }
+
 // drag moves the view if the pointer does that now. It returns false if the event is for
 // the surface.
 func (v *viewControls) drag(event fluidui.SurfacePointer) bool {
@@ -169,7 +172,8 @@ func (v *viewControls) key(key fluidui.Key, modifiers fluidui.Modifiers) bool {
 // flatView is the part of something flat that a surface shows: of the game's screen, or of
 // an image.
 type flatView struct {
-	look    *scene.Look // nil for the whole
+	look    *scene.Look // nil until the user looks somewhere
+	first   *scene.Look // what it shows until then, or nil for the whole
 	whole   scene.Look  // shows all of it, as large as fits
 	space   image.Point // of the surface, in pixels of the display
 	density float64     // how many of those there are for each point
@@ -178,6 +182,9 @@ type flatView struct {
 func (f *flatView) now() scene.Look {
 	if f.look != nil {
 		return *f.look
+	}
+	if f.first != nil {
+		return *f.first
 	}
 	return f.whole
 }

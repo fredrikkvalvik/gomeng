@@ -295,6 +295,7 @@ func (c *curveEditor) pull(x, y float64) {
 		p.At = min(p.At, d.curve[i+1].At)
 	}
 	d.curve[i].At, d.curve[i].Value = p.At, p.Value
+	c.m.tryOut(func() { _ = c.change(slices.Clone(d.curve)) })
 }
 
 // letGo makes one edit of a drag.
@@ -304,12 +305,17 @@ func (c *curveEditor) letGo() {
 	if d.moved {
 		c.set(d.curve)
 	}
+	c.m.endTry()
 }
 
 func (c *curveEditor) putBack() bool {
-	had := c.drag != nil
+	d := c.drag
 	c.drag, c.stale = nil, true
-	return had
+	if d != nil && d.moved {
+		c.m.tryOut(func() { _ = c.change(c.curve.Get()) })
+	}
+	c.m.endTry()
+	return d != nil
 }
 
 func (c *curveEditor) set(curve api.Curve) {

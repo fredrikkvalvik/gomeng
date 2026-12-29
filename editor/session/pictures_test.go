@@ -31,16 +31,17 @@ func TestPicturesArriveFromEveryGame(t *testing.T) {
 	shows(p, 2)
 }
 
-func TestEntriesAreShownByEveryGame(t *testing.T) {
+func TestPreviewsAreShownByEveryGame(t *testing.T) {
 	s, p := running(t)
-	show := protocol.ShowEntry{Table: "towers", Key: "archer", Space: image.Pt(3, 4), Around: scene.Rect{Max: api.Vec2{X: 1}}}
-	s.ShowEntry(Place{Table: "towers", Key: "archer"}, show.Space, show.Around)
+	archer := protocol.Subject{Table: "towers", Key: "archer"}
+	show := protocol.ShowPreview{Show: protocol.Show{Space: image.Pt(3, 4)}, Of: archer, Round: 2, Speed: 1}
+	s.ShowPreview(show)
 	assert.Equal(t, show, <-p.received)
 	shows := func(p *player, pixel byte) {
 		t.Helper()
-		require.NoError(t, p.conn.Send(protocol.EntryPicture{Table: "towers", Key: "archer", Picture: protocol.Picture{Size: image.Pt(1, 1), Pixels: []byte{pixel, 0, 0, 0}}}))
+		require.NoError(t, p.conn.Send(protocol.PreviewPicture{Of: archer, Picture: protocol.Picture{Size: image.Pt(1, 1), Pixels: []byte{pixel, 0, 0, 0}}}))
 		require.Eventually(t, func() bool {
-			pixels := s.entryPicture().Picture.Pixels
+			pixels := s.previewPicture().Picture.Pixels
 			return pixels != nil && pixels[0] == pixel
 		}, 5*time.Second, time.Millisecond)
 	}
@@ -50,8 +51,8 @@ func TestEntriesAreShownByEveryGame(t *testing.T) {
 	p = s.next("", false)
 	assert.Equal(t, show, <-p.received, "the new game does not know yet what is selected")
 	shows(p, 2)
-	require.NoError(t, p.conn.Send(protocol.EntryPicture{Table: "towers", Key: "archer", Problem: "no sheet"}))
-	require.Eventually(t, func() bool { return s.entryPicture().Problem == "no sheet" }, 5*time.Second, time.Millisecond)
+	require.NoError(t, p.conn.Send(protocol.PreviewPicture{Of: archer, Problem: "no sheet"}))
+	require.Eventually(t, func() bool { return s.previewPicture().Problem == "no sheet" }, 5*time.Second, time.Millisecond)
 }
 
 func TestPick(t *testing.T) {

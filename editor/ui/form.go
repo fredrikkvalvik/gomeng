@@ -217,6 +217,10 @@ func (m *model) editData(edit data.Edit) error { return m.editDataAt(session.Pla
 // editDataAt is editData for an edit that the user makes somewhere else than where it
 // counts. Undo goes there.
 func (m *model) editDataAt(at session.Place, edit data.Edit) error {
+	if m.trying {
+		m.shownEntry.try, m.shownEntry.stale = edit, true
+		return nil
+	}
 	err := m.session().EditData(at, edit)
 	m.report(err)
 	return err

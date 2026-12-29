@@ -66,8 +66,9 @@ type run struct {
 	scripts  map[*scene.Component]int // the IDs in host
 	selected string
 	show     protocol.Show
-	entry    protocol.ShowEntry // empty if the editor shows none
-	begun    int                // how often an entry was shown
+	preview  protocol.ShowPreview // empty if the editor shows none
+	begun    int                  // how often the preview has begun
+	handles  []api.PreviewHandle  // in every preview
 	playing  bool
 	shown    []string // the fields that a drag has shown other values of
 	others   []beside
@@ -209,8 +210,8 @@ func describe(m protocol.Message) string {
 	switch m := m.(type) {
 	case protocol.Picture:
 		return fmt.Sprintf("Picture of %v", m.Size)
-	case protocol.EntryPicture:
-		return fmt.Sprintf("EntryPicture of %s %s %s", m.Table, m.Key, m.Problem)
+	case protocol.PreviewPicture:
+		return fmt.Sprintf("PreviewPicture of %s %s %s", m.Of.Table, m.Of.Key, m.Problem)
 	case protocol.Change:
 		return fmt.Sprintf("Change %T%+v", m.Edit, m.Edit)
 	case protocol.ChangeData:
@@ -243,14 +244,16 @@ func (g *Game) answer(r *run, m protocol.Message) (answers []protocol.Message) {
 		r.data = edited
 	case protocol.Show:
 		r.show = m
-	case protocol.ShowEntry:
+	case protocol.ShowPreview:
 		if m.Space.X <= 0 || m.Space.Y <= 0 {
-			r.entry = protocol.ShowEntry{}
+			r.preview = protocol.ShowPreview{}
 			return nil
 		}
-		r.entry = m
-		r.begun++
-		return []protocol.Message{r.entryPicture(m)}
+		if m.Of != r.preview.Of || m.Round != r.preview.Round {
+			r.begun++
+		}
+		r.preview = m
+		return []protocol.Message{r.previewPicture()}
 	case protocol.Pick:
 		return []protocol.Message{protocol.Picked{ID: m.ID, Hit: g.hit(r, m.At)}}
 	case protocol.Measure:

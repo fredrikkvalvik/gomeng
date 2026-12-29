@@ -110,6 +110,11 @@ func (b Box) With(o Box) Box {
 	}
 }
 
+// Overlaps says if two boxes have a place in common.
+func (b Box) Overlaps(o Box) bool {
+	return b.Min.X <= o.Max.X && o.Min.X <= b.Max.X && b.Min.Y <= o.Max.Y && o.Min.Y <= b.Max.Y && b.Min.Z <= o.Max.Z && o.Min.Z <= b.Max.Z
+}
+
 // Corners returns the eight corners. Those whose numbers differ by one bit are next to
 // each other.
 func (b Box) Corners() (corners [8]api.Vec3) {

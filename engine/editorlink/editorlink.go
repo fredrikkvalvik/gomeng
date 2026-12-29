@@ -36,12 +36,11 @@ type Link interface {
 	WantsPicture() (Wanted, bool)
 	// SendPicture sends one. Call it only if WantsPicture says so.
 	SendPicture(p Picture)
-	// WantsEntry returns the entry of data that the editor wants to see by itself, or
-	// nil.
-	WantsEntry() *Entry
-	// SendEntry sends what an entry looks like, or why it cannot be seen. It returns
+	// WantsPreview returns what the editor wants to see by itself, or nil.
+	WantsPreview() *Preview
+	// SendPreview sends what a preview looks like, or why it cannot be seen. It returns
 	// false if the editor has not taken the last ones yet.
-	SendEntry(p EntryPicture) bool
+	SendPreview(p PreviewPicture) bool
 	// Windowless says whether to run without a window, as tests do.
 	Windowless() bool
 }
@@ -66,20 +65,24 @@ type Picture struct {
 	Read   func(pixels []byte) // gets the pixels, as RGBA
 }
 
-// Entry is an entry of data to show by itself.
-type Entry struct {
+// Preview is an entry of data to show by itself. See protocol.ShowPreview.
+type Preview struct {
 	Table, Key string
-	Space      image.Point // in pixels, that the picture should just fit in
-	Around     scene.Rect  // has to be in the picture as well; see protocol.ShowEntry
-	Version    int         // another one whenever it must start over
+	Wanted
+	Speed   float64
+	Handles []api.PreviewHandle
+	Try     data.Edit
+	Version int // another one whenever it must start over
 }
 
-// EntryPicture is what an Entry looks like.
-type EntryPicture struct {
-	Entry   Entry
-	Problem string // why there is no Picture, if there is none
-	Picture Picture
-	Entity  *scene.Entity // that the script of the preview is on, or nil if it is gone
+// PreviewPicture is what a Preview looks like. See protocol.PreviewPicture.
+type PreviewPicture struct {
+	Table, Key string
+	Problem    string // why there is no Picture, if there is none
+	Picture    Picture
+	First, Now scene.Extent
+	Handles    []api.PreviewHandle
+	Entity     *scene.Entity // in the middle, or nil if it is gone or if that is in 3D
 	// View and Look are those of Entity; see Game.
 	View, Look scene.Matrix
 }
@@ -167,8 +170,8 @@ func (noEditor) WantsPicture() (Wanted, bool) { return Wanted{}, false }
 
 func (noEditor) SendPicture(Picture) {}
 
-func (noEditor) WantsEntry() *Entry { return nil }
+func (noEditor) WantsPreview() *Preview { return nil }
 
-func (noEditor) SendEntry(EntryPicture) bool { return true }
+func (noEditor) SendPreview(PreviewPicture) bool { return true }
 
 func (noEditor) Windowless() bool { return false }

@@ -24,7 +24,7 @@ type Table struct {
 	Fresh    []api.Field      // what an entry has where the file says nothing
 	ReadOnly string           // why it cannot be edited now, or nothing
 	Problems []data.Problem   // what in it does not fit
-	Preview  bool             // the game can show an entry by itself, see Session.ShowEntry
+	Preview  bool             // the game can show an entry by itself, see Session.ShowPreview
 	Types    *api.Types       // to look up what is inside a field; nil if the game has no such type
 }
 

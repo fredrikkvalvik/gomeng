@@ -6,7 +6,7 @@ import (
 	"image"
 	"image/color"
 	"log/slog"
-	"math"
+	"reflect"
 	"slices"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
@@ -14,51 +14,52 @@ import (
 	"github.com/fredrikkvalvik/gomeng/engine/graphics"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 	"github.com/fredrikkvalvik/gomeng/engine/scripting"
+	"github.com/fredrikkvalvik/gomeng/engine/value"
 	"github.com/fredrikkvalvik/gomeng/engine/window"
 )
 
 const (
-	// previewMargin is how many pixels are around what a preview shows.
-	previewMargin = 2
 	// previewShare is the part of the screen's height that a preview shows at least, so
 	// that small things look smaller than large ones.
 	previewShare = 1. / 6
 	// previewRest is how many updates a preview goes on when there is nothing left to
 	// see, before it starts over.
 	previewRest = 60
-	// previewMost is how many times as wide and high as the screen a preview can be. It
-	// keeps a mistake in the data from asking for a huge picture.
-	previewMost = 4
-	// previewRim is the part of the picture's width and height that is left free on each
-	// side of what the editor wants to see.
-	previewRim = 1. / 16
+	// moment is as good as no time, in seconds. In none at all, scripts would not update.
+	moment = 1e-9
 )
 
 // previewer shows an entry of data by itself, for the editor. It runs a second, small
 // game with its own copy of the scripts, so nothing that happens there gets to the real
-// game. It does nothing while the editor asks for no entry. Use it in the loop.
+// game. It does nothing while the editor asks for no preview. Use it in the loop.
 type previewer struct {
 	scripts *scripting.Manager
-	types   *api.Types       // those of the real game when it was time to copy the scripts
-	copying chan copyResult  // nil unless scripts are being copied
-	log     *problemLog      // of scripts and game
-	game    *game            // nil until there is something to show
-	entry   editorlink.Entry // what it shows
+	types   *api.Types         // those of the real game when it was time to copy the scripts
+	copying chan copyResult    // nil unless scripts are being copied
+	log     *problemLog        // of scripts and game
+	game    *game              // nil until there is something to show
+	wanted  editorlink.Preview // what it shows
 
-	problem string     // why there is no picture
-	told    bool       // the editor knows the problem
-	middle  string     // the ID of the entity that the script of the preview is on
-	near    scene.Rect // the part of the screen that has everything to see; it stays until the preview starts over
-	framed  bool       // there is such a part
-	part    scene.Rect // what the picture shows: near, and what the editor wants to see
-	empty   int        // for how many updates there was nothing to see
-	moved   bool       // it may look different from the last picture
+	problem string        // why there is no picture
+	told    bool          // the editor knows the problem
+	middle  string        // the ID of the entity that the script of the preview is on
+	script  previewScript // what that says now
+	first   scene.Extent  // everything there was to see at first; it stays until the preview starts over
+	now     scene.Extent  // the same now
+	framed  bool          // first is known
+	empty   int           // for how many updates there was nothing to see
+	moved   bool          // it may look different from the last picture
 
 	picture picture
-	pixels  []byte      // of the picture
-	sent    []byte      // the pixels of the last picture; empty if the editor has none of this entry
-	sentFor image.Point // the size of that picture
-	sentAt  [3]any      // where it showed things
+	pixels  []byte                    // of the picture
+	sent    []byte                    // the pixels of the last picture; empty if the editor has none of this one
+	sentFor editorlink.PreviewPicture // the rest of it
+}
+
+// previewScript is what the engine reads from the fields of api.PreviewScript.
+type previewScript struct {
+	Handles       []api.PreviewHandle
+	Follows, Over bool
 }
 
 type copyResult struct {
@@ -69,27 +70,68 @@ type copyResult struct {
 
 // update lets the preview go on by one update, if the editor wants one.
 func (p *previewer) update(real *game) {
-	entry := real.editor.WantsEntry()
-	if entry == nil {
-		p.entry = editorlink.Entry{} // the next one starts from its beginning
+	wanted := real.editor.WantsPreview()
+	if wanted == nil {
+		p.wanted = editorlink.Preview{} // the next one starts from its beginning
 		return
 	}
 	copied := p.copyScripts(real)
 	if p.scripts == nil {
 		return
 	}
-	if same := *entry; !copied && p.game != nil {
-		if same.Space, same.Around = p.entry.Space, p.entry.Around; same == p.entry {
-			if p.entry = *entry; p.framed {
-				p.frame()
-			}
-			p.step(real)
-			return
+	was := p.wanted
+	p.wanted = *wanted
+	if copied || p.game == nil || was.Table != wanted.Table || was.Key != wanted.Key || was.Version != wanted.Version {
+		p.start(real)
+	} else if p.changed(real, was) {
+		p.step(real, moment) // also in a pause, the user sees what a drag does
+		return
+	}
+	if p.wanted.Speed > 0 || !p.framed {
+		p.step(real, p.wanted.Speed/window.UpdatesPerSecond)
+	}
+}
+
+// changed takes over what the user does while the preview goes on. It returns true if the
+// scripts have to see it.
+func (p *previewer) changed(real *game, was editorlink.Preview) bool {
+	if !reflect.DeepEqual(was.Wanted, p.wanted.Wanted) {
+		p.moved = true
+	}
+	tries := !reflect.DeepEqual(was.Try, p.wanted.Try)
+	if tries && (!p.script.Follows || p.problem != "") {
+		first, framed := p.first, p.framed
+		p.start(real)
+		p.first, p.framed = first, framed // or else the view would change during a drag
+		return true
+	}
+	if tries {
+		if err := p.giveData(real); err != nil {
+			p.problem = err.Error()
 		}
 	}
-	p.entry = *entry
-	p.start(real)
-	p.step(real)
+	if slices.Equal(was.Handles, p.wanted.Handles) {
+		return tries
+	}
+	if e := p.entity(); e != nil {
+		handles, err := value.Of(p.wanted.Handles)
+		if err == nil {
+			err = p.scripts.SetField(p.game.current.scripts[e.Components[0]], "Moved", handles)
+		}
+		if err != nil {
+			p.problem = err.Error()
+		}
+	}
+	return true
+}
+
+// giveData gives the scripts the data of the real game, with what the user tries.
+func (p *previewer) giveData(real *game) error {
+	err := p.scripts.SetData(real.scripts.Data())
+	if err == nil && p.wanted.Try != nil {
+		err = p.scripts.EditData(p.wanted.Try)
+	}
+	return err
 }
 
 // copyScripts gets a new copy whenever the real game has new scripts. It returns true
@@ -132,20 +174,24 @@ func (p *previewer) copyScripts(real *game) bool {
 func (p *previewer) start(real *game) {
 	old := p.game
 	g := newGameWith(real.config, p.scripts, noSaves())
-	g.editor, g.log, g.alone = editorlink.None, slog.New(p.log), true
+	g.editor, g.log, g.alone, g.daylight = editorlink.None, slog.New(p.log), true, true
 	if old != nil {
 		old.end(old.global)
 		old.end(old.current)
-		g.images, g.files, g.fonts, g.plain = old.images, old.files, old.fonts, old.plain
+		g.images, g.models, g.files, g.fonts, g.plain = old.images, old.models, old.files, old.fonts, old.plain
 	}
 	p.game, p.log.first = g, ""
-	p.problem, p.told, p.framed, p.empty, p.sent = "", false, false, 0, p.sent[:0]
-	err := p.scripts.SetData(real.scripts.Data())
+	p.problem, p.told, p.framed, p.empty, p.script, p.sent = "", false, false, 0, previewScript{}, p.sent[:0]
+	err := p.giveData(real)
 	if err == nil {
 		g.global, err = g.newWorld(scene.State{Document: lookOf(real.global)})
 	}
+	var doc scene.Document
 	if err == nil {
-		g.current, err = g.newWorld(scene.State{Document: p.document()})
+		doc, err = p.document()
+	}
+	if err == nil {
+		g.current, err = g.newWorld(scene.State{Document: doc})
 	}
 	if err != nil {
 		p.problem = err.Error()
@@ -175,31 +221,37 @@ func lookOf(w *world) scene.Document {
 }
 
 // document returns the scene that shows the entry.
-func (p *previewer) document() scene.Document {
+func (p *previewer) document() (scene.Document, error) {
 	text := func(name, s string) api.Field {
 		return api.Field{Name: name, Value: api.Value{Kind: api.KindString, String: s}}
 	}
 	p.middle = scene.NewID()
+	moved, err := value.Of(p.wanted.Handles)
 	return scene.Document{Format: scene.Format, Entities: []scene.EntityData{{
 		ID: p.middle, Name: "Preview", Transform: scene.NewTransform(),
 		Components: []scene.ComponentData{{Type: "Script", Fields: []api.Field{
 			text("Name", api.PreviewScript),
-			{Name: "Fields", Value: api.Value{Kind: api.KindStruct, Fields: []api.Field{text("Table", p.entry.Table), text("Key", p.entry.Key)}}},
+			{Name: "Fields", Value: api.Value{Kind: api.KindStruct, Fields: []api.Field{
+				text("Table", p.wanted.Table), text("Key", p.wanted.Key), {Name: "Moved", Value: moved},
+			}}},
 		}}},
-	}}}
+	}}}, err
 }
 
-// step lets one update pass. A preview with a problem stands still.
-func (p *previewer) step(real *game) {
+// step lets some seconds pass. A preview with a problem stands still.
+func (p *previewer) step(real *game, seconds float64) {
+	if !p.framed {
+		seconds = 1 / window.UpdatesPerSecond // also in a pause, there has to be something to see
+	}
 	if p.problem == "" {
 		p.game.reloadImages()
 		p.game.begin()
-		p.game.step(1 / window.UpdatesPerSecond)
+		p.game.step(seconds)
 		p.moved = true
 		p.look(real)
 	}
 	if p.problem != "" && !p.told {
-		p.told = real.editor.SendEntry(editorlink.EntryPicture{Entry: p.entry, Problem: p.problem})
+		p.told = real.editor.SendPreview(editorlink.PreviewPicture{Table: p.wanted.Table, Key: p.wanted.Key, Problem: p.problem})
 	}
 }
 
@@ -208,24 +260,78 @@ func (p *previewer) look(real *game) {
 	if p.problem = p.game.ScriptProblem(); p.problem == "" {
 		p.problem = p.log.first
 	}
+	if p.problem == "" {
+		p.read()
+	}
 	if p.problem != "" {
 		return
 	}
-	seen := p.game.visible()
-	left := slices.ContainsFunc(seen, func(area scene.Rect) bool { return !p.framed || overlap(area, p.near) })
-	switch {
-	case left && !p.framed:
-		p.near, p.framed = p.game.around(union(seen)), true
-		p.frame()
-	case left:
+	flat, solid := p.game.visible(), p.game.solid()
+	left := slices.ContainsFunc(flat, func(area scene.Rect) bool { return !p.framed || overlap(area, p.first.Screen) }) ||
+		slices.ContainsFunc(solid, func(box scene.Box) bool { return !p.framed || p.first.World == nil || box.Overlaps(*p.first.World) })
+	if left {
 		p.empty = 0
-	case p.empty < previewRest:
+		if p.now = p.extent(flat, solid); !p.framed {
+			p.first, p.framed = p.now, true
+		}
+	} else if p.empty < previewRest {
 		p.empty++
-	case p.framed:
+	}
+	switch {
+	case p.script.Over || p.empty == previewRest && p.framed:
 		p.start(real)
-	default:
+	case p.empty == previewRest:
 		p.problem = "There is nothing to see."
 	}
+}
+
+// read finds out what the script of the preview says.
+func (p *previewer) read() {
+	e := p.entity()
+	if e == nil {
+		return
+	}
+	fields, err := p.game.ScriptFields(e.Components[0])
+	if err == nil {
+		p.script = previewScript{}
+		err = value.Into(api.Value{Kind: api.KindStruct, Fields: slices.DeleteFunc(fields, func(f api.Field) bool {
+			return f.Name != "Handles" && f.Name != "Follows" && f.Name != "Over"
+		})}, &p.script)
+	}
+	if err != nil {
+		p.problem = err.Error()
+		return
+	}
+	for i, h := range p.script.Handles {
+		for _, moved := range p.wanted.Handles {
+			if moved.Name == h.Name {
+				p.script.Handles[i].Place = moved.Place
+			}
+		}
+	}
+}
+
+// extent returns how far what there is to see goes, with the handles. It has a World if
+// anything is in 3D.
+func (p *previewer) extent(flat []scene.Rect, solid []scene.Box) (all scene.Extent) {
+	view := p.game.lens().camera
+	for _, h := range p.script.Handles {
+		if at := view.Apply(api.Vec2{X: h.Place.X, Y: h.Place.Y}); h.Is3D {
+			solid = append(solid, scene.Box{Min: h.Place, Max: h.Place})
+		} else {
+			flat = append(flat, scene.Rect{Min: at, Max: at})
+		}
+	}
+	if len(flat) > 0 {
+		all.Screen = p.game.atLeast(union(flat))
+	}
+	for _, box := range solid {
+		if all.World != nil {
+			box = box.With(*all.World)
+		}
+		all.World = &box
+	}
+	return all
 }
 
 // entity returns the one that the script of the preview is on, or nil if it is gone.
@@ -234,28 +340,6 @@ func (p *previewer) entity() *scene.Entity {
 		return nil
 	}
 	return p.game.current.scene.Entity(p.middle)
-}
-
-// frame decides what the picture shows. There must be a near part.
-func (p *previewer) frame() {
-	p.part, p.moved = p.near, true
-	e, around := p.entity(), p.entry.Around
-	if e == nil || around.Min == around.Max {
-		return
-	}
-	at := e.Transform.Position
-	around.Min, around.Max = api.Vec2{X: at.X + around.Min.X, Y: at.Y + around.Min.Y}, api.Vec2{X: at.X + around.Max.X, Y: at.Y + around.Max.Y}
-	view := p.game.View(e)
-	all := union([]scene.Rect{p.near, view.Around(around)})
-	middle := view.Apply(at)
-	// The side that is too far away is cut off, and the entity stays in the picture.
-	cut := func(from, to, at float64, screen int) (float64, float64) {
-		rim, most := previewRim*(to-from), previewMost*float64(screen)
-		from, to = max(from-rim, at-most/2), min(to+rim, at+most/2)
-		return math.Floor(from), math.Ceil(to)
-	}
-	p.part.Min.X, p.part.Max.X = cut(all.Min.X, all.Max.X, middle.X, p.game.config.Width)
-	p.part.Min.Y, p.part.Max.Y = cut(all.Min.Y, all.Max.Y, middle.Y, p.game.config.Height)
 }
 
 // visible returns the area on the game's screen of everything there is to see, in pixels.
@@ -282,6 +366,17 @@ func (g *game) visible() (all []scene.Rect) {
 func (g *game) Extent() scene.Extent {
 	screen := scene.Rect{Max: api.Vec2{X: float64(g.config.Width), Y: float64(g.config.Height)}}
 	extent := scene.Extent{Screen: union(append(g.visible(), screen))}
+	for _, box := range g.solid() {
+		if extent.World != nil {
+			box = extent.World.With(box)
+		}
+		extent.World = &box
+	}
+	return extent
+}
+
+// solid returns the box around each thing there is to see in the 3D world.
+func (g *game) solid() (all []scene.Box) {
 	// What always faces the camera is as large from everywhere.
 	s, _ := g.sightOf(g.lensOf(&scene.Eye{Distance: 1}))
 	for _, e := range g.entities() {
@@ -289,16 +384,14 @@ func (g *game) Extent() scene.Extent {
 			continue
 		}
 		for _, shape := range g.shapesIn3D(e, s) {
+			box := scene.Box{Min: shape[0], Max: shape[0]}
 			for _, at := range shape {
-				box := scene.Box{Min: at, Max: at}
-				if extent.World != nil {
-					box = extent.World.With(box)
-				}
-				extent.World = &box
+				box = box.With(scene.Box{Min: at, Max: at})
 			}
+			all = append(all, box)
 		}
 	}
-	return extent
+	return all
 }
 
 // union returns the smallest area that has all others in it. There must be one.
@@ -315,48 +408,60 @@ func overlap(a, b scene.Rect) bool {
 	return a.Min.X < b.Max.X && b.Min.X < a.Max.X && a.Min.Y < b.Max.Y && b.Min.Y < a.Max.Y
 }
 
-// around returns the part of the screen that a preview of something shows, in whole
-// pixels. It is no larger than the screen.
-func (g *game) around(seen scene.Rect) scene.Rect {
+// atLeast returns an area that is large enough for a preview to look at, with another in
+// its middle.
+func (g *game) atLeast(seen scene.Rect) scene.Rect {
 	least := previewShare * float64(g.config.Height)
-	grow := func(from, to, most float64) (float64, float64) {
-		length := min(max(to-from+2*previewMargin, least), most)
-		start := math.Floor((from + to - length) / 2)
-		return start, start + math.Ceil(length)
+	grow := func(from, to *float64) {
+		if more := (least - (*to - *from)) / 2; more > 0 {
+			*from, *to = *from-more, *to+more
+		}
 	}
-	var part scene.Rect
-	part.Min.X, part.Max.X = grow(seen.Min.X, seen.Max.X, float64(g.config.Width))
-	part.Min.Y, part.Max.Y = grow(seen.Min.Y, seen.Max.Y, float64(g.config.Height))
-	return part
+	grow(&seen.Min.X, &seen.Max.X)
+	grow(&seen.Min.Y, &seen.Max.Y)
+	return seen
+}
+
+// view returns the picture that the editor wants. Until the user looks somewhere else, it
+// shows what there was to see at first.
+func (p *previewer) view(real *game) editorlink.Wanted {
+	wanted := p.wanted.Wanted
+	look, eye := p.first.LookAll(p.game.screen(), wanted.Size, real.config.WholeSteps)
+	if wanted.Look == nil || (wanted.Eye == nil) != (eye == nil) { // or it is about what was here before
+		wanted.Look, wanted.Eye = &look, eye
+	}
+	return wanted
 }
 
 // draw sends a picture if the preview looks different from the last one. Call it where
 // the game is drawn.
 func (p *previewer) draw(real *game) {
-	space := p.entry.Space
-	if !p.moved || !p.framed || p.problem != "" || space.X <= 0 || space.Y <= 0 {
+	if !p.moved || !p.framed || p.problem != "" || p.wanted.Size == (image.Point{}) {
 		return
 	}
-	part := image.Pt(int(p.part.Max.X-p.part.Min.X), int(p.part.Max.Y-p.part.Min.Y))
-	size := fit(part, space, real.config.WholeSteps)
-	scale := float64(size.X) / float64(part.X)
-	p.picture.draw(p.game, size, p.part.Min, scale, p.game.lens())
+	message := editorlink.PreviewPicture{
+		Table: p.wanted.Table, Key: p.wanted.Key, First: p.first, Now: p.now, Handles: p.script.Handles,
+		Picture: p.picture.take(p.game, p.view(real)),
+	}
+	size := message.Picture.Size
 	if n := 4 * size.X * size.Y; len(p.pixels) != n {
 		p.pixels = make([]byte, n)
 	}
-	p.picture.target.Read(p.pixels)
-	message := editorlink.EntryPicture{Entry: p.entry, Entity: p.entity()}
-	if message.Entity != nil {
-		message.View, message.Look = p.game.View(message.Entity), p.game.Look(message.Entity)
+	message.Picture.Read(p.pixels)
+	message.Picture.Read = nil
+	if e := p.entity(); e != nil && p.first.World == nil {
+		message.View, message.Look, message.Entity = p.game.View(e), p.game.Look(e), e
 	}
-	at := [3]any{p.part.Min, message.View, message.Look}
-	if size == p.sentFor && at == p.sentAt && bytes.Equal(p.pixels, p.sent) {
+	if bytes.Equal(p.pixels, p.sent) && reflect.DeepEqual(message, p.sentFor) {
 		p.moved = false
 		return
 	}
-	message.Picture = editorlink.Picture{Size: size, Screen: part, Corner: p.part.Min, Scale: scale, Whole: real.config.WholeSteps, Read: func(pixels []byte) { copy(pixels, p.pixels) }}
-	if real.editor.SendEntry(message) {
-		p.sent, p.sentFor, p.sentAt, p.moved = append(p.sent[:0], p.pixels...), size, at, false
+	p.sentFor = message
+	message.Picture.Read = func(pixels []byte) { copy(pixels, p.pixels) }
+	if real.editor.SendPreview(message) {
+		p.sent, p.moved = append(p.sent[:0], p.pixels...), false
+	} else {
+		p.sent = p.sent[:0]
 	}
 }
 

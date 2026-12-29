@@ -6,9 +6,9 @@ func init() {
 	script.RegisterData("enemies", func() EnemyKind {
 		return EnemyKind{Health: 10, Speed: 1, Radius: 0.375, Weight: 1}
 	})
-	script.RegisterPreview(func(ctx script.Context, enemy script.Ref[EnemyKind]) {
+	script.RegisterPreview(func(p script.Preview, enemy script.Ref[EnemyKind]) {
 		kind, _ := enemy.Get()
-		ctx.Spawn(kind.Template, script.Vec2{})
+		p.Spawn(kind.Template, script.Vec2{})
 	})
 }
 

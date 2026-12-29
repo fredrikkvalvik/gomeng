@@ -1,14 +1,16 @@
 package ui_test
 
 import (
+	"math"
 	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/fredrikkvalvik/gomeng/editor/editortest"
 	"github.com/fredrikkvalvik/gomeng/engine/api"
-	"github.com/fredrikkvalvik/gomeng/engine/scene"
+	"github.com/fredrikkvalvik/gomeng/engine/data"
 )
 
 // These tests are about the preview of an entry.
@@ -29,13 +31,13 @@ func TestThePreviewFollowsTheSelection(t *testing.T) {
 	editortest.Run(t, deck, func(t *testing.T, e *editortest.Editor) {
 		e.Table("towers", func(towers *editortest.Table) {
 			assert.Equal(t, "towers archer", e.Game.Previews())
-			assert.True(t, e.Sees("Preview"))
+			assert.True(t, e.Sees("Preview picture"))
 			towers.Entry("wall", func(wall *editortest.Entry) { wall.Select() })
 			assert.Equal(t, "towers wall", e.Game.Previews())
 		})
 		e.Table("cards", func(*editortest.Table) {
 			assert.Empty(t, e.Game.Previews(), "cards have no preview")
-			assert.False(t, e.Sees("Preview"))
+			assert.False(t, e.Sees("Preview picture"))
 		})
 		e.Table("towers", func(*editortest.Table) { assert.Equal(t, "towers wall", e.Game.Previews()) })
 		e.Click("Back")
@@ -82,68 +84,147 @@ func TestDragAPreviewThatChanges(t *testing.T) {
 	})
 }
 
-func TestClickStartsAPreviewOver(t *testing.T) {
+func TestStartAPreviewOver(t *testing.T) {
 	inPreview(t, yard, "archer", func(t *testing.T, e *editortest.Editor, reach *editortest.Field) {
-		for _, right := range []float64{0, 2.5} {
-			before := e.Game.PreviewsBegun()
-			e.Click(editortest.InPreview(right, 0))
-			assert.Equal(t, before+1, e.Game.PreviewsBegun(), right)
-		}
+		before := e.Game.PreviewsBegun()
+		e.Click("Start over")
+		assert.Equal(t, before+1, e.Game.PreviewsBegun())
+		e.Click(editortest.InPreview(2.5, 0))
+		assert.Equal(t, before+1, e.Game.PreviewsBegun())
 		assert.Equal(t, 2.5, reach.InGame())
 	})
 }
 
-// square2 is what goes this far to all sides.
-func square2(reach float64) scene.Rect {
-	return scene.Rect{Min: api.Vec2{X: -reach, Y: -reach}, Max: api.Vec2{X: reach, Y: reach}}
+// sees says if the preview shows a place, without a margin.
+func sees(e *editortest.Editor, x, y float64) bool {
+	show := e.Game.Preview()
+	const unit = 16
+	return math.Abs(x*unit-show.Look.Middle.X)*show.Look.Scale < float64(show.Space.X)/2 && math.Abs(y*unit-show.Look.Middle.Y)*show.Look.Scale < float64(show.Space.Y)/2
 }
 
-func TestHowMuchThePreviewShows(t *testing.T) {
-	inPreview(t, yard, "archer", func(t *testing.T, e *editortest.Editor, reach *editortest.Field) {
-		around := e.Game.PreviewAround
-		assert.Zero(t, around(), "only the thing")
-		e.Click("Show all gizmos")
-		assert.Equal(t, square2(2.5), around())
-		e.Click("Show all gizmos")
-		assert.Zero(t, around())
-		e.Click("Show all gizmos")
-		e.Click("Search the list")
-		assert.Zero(t, around(), "the pointer has left")
-
-		e.Click("Show all gizmos")
-		e.Hold(editortest.InPreview(2.5, 0), func(drag *editortest.Drag) {
-			drag.To("Search the list")
-			assert.Equal(t, square2(2.5), around(), "it stays the same during a drag")
-		})
-		e.Click("Search the list")
-		assert.Zero(t, around(), "the drag ended outside, so the preview does not hear that the pointer leaves")
-		e.Press("cmd+z")
-
-		// The user goes from the field to the preview, which takes the focus.
+func TestThePreviewShowsAGizmoWhoseFieldTheUserIsIn(t *testing.T) {
+	inPreview(t, yard.With("data/towers.toml", strings.Replace(yard["data/towers.toml"], "2.5", "20.0", 1)), "archer", func(t *testing.T, e *editortest.Editor, reach *editortest.Field) {
+		assert.False(t, sees(e, 0, 20), "at first there is only the thing")
 		reach.Click()
-		assert.Equal(t, square2(2.5), around())
-		e.Click(editortest.InPreview(0, 0))
-		assert.False(t, e.IsTyping())
-		assert.Equal(t, square2(2.5), around())
+		assert.True(t, sees(e, 0, 20))
 		e.Click("Search the list")
-		assert.Zero(t, around())
+		assert.True(t, sees(e, 0, 20), "nothing jumps when the field loses the focus")
+		e.Table("towers", func(towers *editortest.Table) {
+			towers.Entry("wall", func(wall *editortest.Entry) { wall.Select() })
+			towers.Entry("archer", func(archer *editortest.Entry) { archer.Select() })
+		})
+		assert.False(t, sees(e, 0, 20))
+		e.Click("Preview picture")
+		e.Press("shift+f")
+		assert.True(t, sees(e, 0, 20))
 	})
 }
 
 func TestStartingValuesDoNotWidenThePreview(t *testing.T) {
-	towers := strings.Replace(yard["data/towers.toml"], "cost = 120", `cost = 120
-traps = [{ kind = "wave", wide = 1.0 }]`, 1)
-	inPreview(t, yard.With("data/towers.toml", towers), "cannon", func(t *testing.T, e *editortest.Editor, reach *editortest.Field) {
-		e.Click("Show all gizmos")
-		assert.Equal(t, square2(1), e.Game.PreviewAround())
-		reach.Click()
-		assert.Equal(t, square2(3), e.Game.PreviewAround())
+	inPreview(t, yard, "cannon", func(t *testing.T, e *editortest.Editor, reach *editortest.Field) {
+		first := *e.Game.Preview().Look
+		e.Click("Preview picture")
+		e.Press("shift+f")
+		assert.Equal(t, first, *e.Game.Preview().Look, "its range is not set")
+	})
+}
+
+func TestLookAroundInAPreview(t *testing.T) {
+	inPreview(t, yard, "archer", func(t *testing.T, e *editortest.Editor, reach *editortest.Field) {
+		first := *e.Game.Preview().Look
+		e.Drag(editortest.InPreview(0, 0), editortest.InPreview(1, 0))
+		moved := *e.Game.Preview().Look
+		assert.InDelta(t, first.Middle.X-16, moved.Middle.X, 0.5)
+		e.Click("Zoom in (pinch, wheel or +)")
+		assert.Greater(t, e.Game.Preview().Look.Scale, first.Scale)
+		zoomed := *e.Game.Preview().Look
 		e.Table("towers", func(towers *editortest.Table) {
-			towers.Entry("archer", func(archer *editortest.Entry) { archer.Select() })
-			assert.True(t, e.Sees("Show all gizmos"))
-			e.Write("data/towers.toml", "format = 1\n\n[[entry]]\nkey = \"archer\"\n")
-			assert.False(t, e.Sees("Show all gizmos"), "nothing is set")
+			towers.Entry("wall", func(wall *editortest.Entry) { wall.Select() })
 		})
+		assert.Equal(t, zoomed, *e.Game.Preview().Look, "it stays for the next one")
+		e.Click("Fit in the window")
+		assert.Equal(t, first, *e.Game.Preview().Look)
+	})
+}
+
+func TestTheTimeOfAPreview(t *testing.T) {
+	inPreview(t, yard, "archer", func(t *testing.T, e *editortest.Editor, _ *editortest.Field) {
+		assert.Equal(t, 1.0, e.Game.Preview().Speed)
+		e.Click("Slower")
+		assert.Equal(t, 0.2, e.Game.Preview().Speed)
+		e.Click("Pause the preview")
+		assert.Zero(t, e.Game.Preview().Speed)
+		e.Click("Play the preview")
+		e.Click("As fast as in the game")
+		assert.Equal(t, 1.0, e.Game.Preview().Speed)
+	})
+}
+
+func TestADragShowsInThePreviewAtOnce(t *testing.T) {
+	inPreview(t, yard, "archer", func(t *testing.T, e *editortest.Editor, reach *editortest.Field) {
+		begun := e.Game.PreviewsBegun()
+		e.Hold(editortest.InPreview(2.5, 0), func(drag *editortest.Drag) {
+			drag.To(editortest.InPreview(3.5, 0))
+			tried, ok := e.Game.Preview().Try.(data.SetField)
+			require.True(t, ok)
+			assert.Equal(t, "Range", tried.Field)
+			assert.Equal(t, 3.5, tried.Value.Float)
+			e.Press("escape")
+			assert.Nil(t, e.Game.Preview().Try)
+		})
+		assert.Equal(t, 2.5, reach.InGame())
+		e.Drag(editortest.InPreview(2.5, 0), editortest.InPreview(3.5, 0))
+		assert.Nil(t, e.Game.Preview().Try)
+		assert.Equal(t, 3.5, reach.InGame())
+		assert.Equal(t, begun, e.Game.PreviewsBegun(), "the game itself starts it over after an edit")
+	})
+}
+
+func TestDragAHandle(t *testing.T) {
+	inPreview(t, yard, "wall", func(t *testing.T, e *editortest.Editor, _ *editortest.Field) {
+		e.Game.HasInPreviews(api.PreviewHandle{Name: "Target", Place: api.Vec3{X: 4}})
+		e.Drag(editortest.InPreview(4, 0), editortest.InPreview(2, 1))
+		assert.Equal(t, []api.PreviewHandle{{Name: "Target", Place: api.Vec3{X: 2, Y: 1}}}, e.Game.Preview().Handles)
+		e.Hold(editortest.InPreview(2, 1), func(drag *editortest.Drag) {
+			drag.To(editortest.InPreview(3, 3))
+			e.Press("escape")
+		})
+		assert.Equal(t, api.Vec3{X: 2, Y: 1}, e.Game.Preview().Handles[0].Place)
+		e.Table("towers", func(towers *editortest.Table) {
+			towers.Entry("cannon", func(cannon *editortest.Entry) { cannon.Select() })
+		})
+		assert.Equal(t, api.Vec3{X: 2, Y: 1}, e.Game.Preview().Handles[0].Place, "it is there for the next one too")
+		assert.False(t, e.Sees("Unsaved"), "it changes nothing in the game")
+	})
+}
+
+func TestAPreviewIn3D(t *testing.T) {
+	inPreview(t, yard, "archer", func(t *testing.T, e *editortest.Editor, reach *editortest.Field) {
+		e.Game.HasInPreviews(api.PreviewHandle{Name: "Target", Place: api.Vec3{Z: 4}, Is3D: true})
+		e.Drag(editortest.InPreviewWorld(0, 0, 4), editortest.InPreviewWorld(2, 0, 3))
+		at := e.Game.Preview().Handles[0].Place
+		assert.InDelta(t, 2, at.X, 0.05)
+		assert.InDelta(t, 3, at.Z, 0.05)
+
+		e.Drag(editortest.InPreviewWorld(2.5, 0, 0), editortest.InPreviewWorld(3.5, 0, 0))
+		assert.InDelta(t, 3.5, reach.InGame(), 0.05, "a radius lies on the ground")
+
+		before := *e.Game.Preview().Eye
+		e.Drag(editortest.InPreviewWorld(0, 4, 0), editortest.InPreviewWorld(2, 4, 0))
+		assert.NotEqual(t, before.Turn, e.Game.Preview().Eye.Turn)
+		e.Press("cmd+0")
+		assert.Equal(t, before, *e.Game.Preview().Eye)
+	})
+}
+
+func TestThePreviewInAPanelOfItsOwn(t *testing.T) {
+	inPreview(t, yard, "archer", func(t *testing.T, e *editortest.Editor, reach *editortest.Field) {
+		small := e.Game.Preview().Space
+		e.Panel("Files", func(files *editortest.Scope) { files.Click("Files") })
+		e.Click("Preview")
+		assert.Greater(t, e.Game.Preview().Space.X, small.X)
+		e.Drag(editortest.InPreview(2.5, 0), editortest.InPreview(3.5, 0))
+		assert.Equal(t, 3.5, reach.InGame())
 	})
 }
 
@@ -151,8 +232,6 @@ func TestAPreviewOfWhatCannotBeRead(t *testing.T) {
 	inPreview(t, yard, "archer", func(t *testing.T, e *editortest.Editor, reach *editortest.Field) {
 		e.Write("data/towers.toml", "cost = ")
 		assert.True(t, e.Sees("Read-only: "))
-		e.Click("Show all gizmos")
-		assert.Equal(t, square2(2.5), e.Game.PreviewAround(), "its gizmos show")
 		e.Drag(editortest.InPreview(2.5, 0), editortest.InPreview(3.5, 0))
 		assert.Equal(t, 2.5, reach.InGame())
 	})

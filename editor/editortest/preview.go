@@ -4,54 +4,135 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 	"github.com/fredrikkvalvik/gomeng/protocol"
 )
 
-// previewUnit is how many pixels a unit has in a preview.
-const previewUnit = 16
+// This file is the preview of an entry. It has nothing in it but the entity in its middle,
+// which covers a few units, and the handles that a test puts there.
 
-// InPreview is a place in the preview of an entry, in units from its middle.
+const (
+	// previewUnit is how many pixels a unit has in a preview.
+	previewUnit = 16
+	// previewReach is how far from the middle there is something to see at first, in units.
+	previewReach = 4.5
+)
+
+// InPreview is a place in a 2D preview, in units from its middle.
 func InPreview(x, y float64) Target {
-	preview := named("Preview")
-	return Target{text: fmt.Sprintf("%v, %v in the preview", x, y), find: func(e *Editor, nodes []node) (spot, string) {
+	return inPreview(fmt.Sprintf("%v, %v in the preview", x, y), func(*run) (api.Vec2, bool) {
+		return api.Vec2{X: x * previewUnit, Y: y * previewUnit}, true
+	})
+}
+
+// InPreviewWorld is a place in a 3D preview, in metres.
+func InPreviewWorld(x, y, z float64) Target {
+	return inPreview(fmt.Sprintf("%v, %v, %v in the world of the preview", x, y, z), func(r *run) (api.Vec2, bool) {
+		if r.preview.Eye == nil {
+			return api.Vec2{}, false
+		}
+		return worldFrom(r.preview.Eye.Place()).See(api.Vec3{X: x, Y: y, Z: z})
+	})
+}
+
+// inPreview is a place on the game's screen, as the preview shows it now.
+func inPreview(text string, where func(*run) (api.Vec2, bool)) Target {
+	preview := named("Preview picture")
+	return Target{text: text, find: func(e *Editor, nodes []node) (spot, string) {
 		found, problem := preview.find(e, nodes)
 		if problem != "" {
 			return spot{}, problem
 		}
 		b := found.at.VisibleBounds
-		return Point("Preview", b.W/2+x*previewUnit, b.H/2+y*previewUnit).find(e, nodes)
+		var on api.Vec2
+		seen := false
+		e.Game.now(func(r *run) {
+			var at api.Vec2
+			show := r.preview.Show
+			if at, seen = where(r); !seen {
+				return
+			}
+			if show.Look == nil {
+				look, _ := r.previewPicture().First.LookAll(screenSize, show.Space, false)
+				show.Look = &look
+			}
+			in := func(at, middle float64, side int, long float64) float64 {
+				return ((at-middle)*show.Look.Scale + float64(side)/2) * long / float64(side)
+			}
+			on = api.Vec2{X: in(at.X, show.Look.Middle.X, show.Space.X, b.W), Y: in(at.Y, show.Look.Middle.Y, show.Space.Y, b.H)}
+		})
+		if !seen {
+			return spot{}, fmt.Sprintf("the preview does not show that, from %+v", e.Game.Preview().Eye)
+		}
+		return Point("Preview picture", on.X, on.Y).find(e, nodes)
 	}}
 }
 
 // Previews returns the table and key of the entry that the editor shows by itself, such as
 // "towers archer", or nothing.
-func (g *Game) Previews() (entry string) {
+func (g *Game) Previews() string {
 	g.t.Helper()
-	g.now(func(r *run) { entry = strings.TrimSpace(r.entry.Table + " " + r.entry.Key) })
-	return entry
+	of := g.Preview().Of
+	return strings.TrimSpace(of.Table + " " + of.Key)
 }
 
-// PreviewsBegun counts how often the editor has asked for a preview, which begins it again.
+// Preview returns what the editor has asked for last. It is empty if it shows no preview.
+func (g *Game) Preview() (show protocol.ShowPreview) {
+	g.t.Helper()
+	g.now(func(r *run) { show = r.preview })
+	return show
+}
+
+// PreviewsBegun counts how often a preview has begun because the editor asked for that.
 func (g *Game) PreviewsBegun() (begun int) {
 	g.t.Helper()
 	g.now(func(r *run) { begun = r.begun })
 	return begun
 }
 
-// PreviewAround returns what the editor wants to see around the entry in the preview, in units
-// from its middle. It is empty if that is only the entry.
-func (g *Game) PreviewAround() (around scene.Rect) {
+// HasInPreviews puts handles in all previews from now on. If one is in 3D, the previews are.
+func (g *Game) HasInPreviews(handles ...api.PreviewHandle) {
 	g.t.Helper()
-	g.now(func(r *run) { around = r.entry.Around })
-	return around
+	g.now(func(r *run) {
+		r.handles = handles
+		if r.preview.Space.X > 0 {
+			g.send(r, []protocol.Message{r.previewPicture()})
+		}
+	})
+	g.settle()
 }
 
-// entryPicture shows an entry of data in the middle.
-func (r *run) entryPicture(m protocol.ShowEntry) protocol.EntryPicture {
-	parent := scene.Matrix{A: previewUnit, D: previewUnit, X: float64(m.Space.X) / 2, Y: float64(m.Space.Y) / 2}
-	return protocol.EntryPicture{Table: m.Table, Key: m.Key, Picture: protocol.Picture{
-		Size: m.Space, Screen: m.Space, Scale: 1, Pixels: make([]byte, 4*m.Space.X*m.Space.Y),
-		Selected: &protocol.Placement{Entity: "preview", Transform: scene.NewTransform(), Look: scene.Matrix{A: 1, D: 1, X: parent.X, Y: parent.Y}, Parent: parent},
-	}}
+// previewPicture shows what the editor asks for.
+func (r *run) previewPicture() protocol.PreviewPicture {
+	m := r.preview
+	far := previewReach * previewUnit
+	p := protocol.PreviewPicture{Of: m.Of, First: scene.Extent{Screen: scene.Rect{Min: api.Vec2{X: -far, Y: -far}, Max: api.Vec2{X: far, Y: far}}}}
+	for _, h := range r.handles {
+		for _, moved := range m.Handles {
+			if moved.Name == h.Name {
+				h = moved
+			}
+		}
+		if h.Is3D {
+			p.First = scene.Extent{World: &scene.Box{Min: api.Vec3{X: -previewReach, Z: -previewReach}, Max: api.Vec3{X: previewReach, Y: 2, Z: previewReach}}}
+		}
+		p.Handles = append(p.Handles, h)
+	}
+	p.Now = p.First
+	first, eye := p.First.LookAll(screenSize, m.Space, false)
+	if m.Look == nil {
+		m.Look, m.Eye = &first, eye
+	}
+	p.Picture = protocol.Picture{
+		Size: m.Space, Screen: screenSize, Corner: m.Look.Corner(m.Space), Scale: m.Look.Scale, Pixels: make([]byte, 4*m.Space.X*m.Space.Y),
+	}
+	if m.Eye != nil {
+		world := worldFrom(m.Eye.Place())
+		p.Picture.Eye, p.Picture.World = true, &world
+		return p
+	}
+	unit := scene.Matrix{A: previewUnit, D: previewUnit}
+	p.Picture.Selected = &protocol.Placement{Entity: "preview", Transform: scene.NewTransform(), Look: scene.Matrix{A: 1, D: 1}, Parent: unit}
+	return p
 }

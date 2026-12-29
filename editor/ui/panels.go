@@ -24,6 +24,7 @@ const (
 	projectView   = "project"
 	inspectorView = "inspector"
 	filesView     = "files"
+	previewView   = "preview"
 	logView       = "log"
 	tableViews    = "data/"
 )
@@ -76,8 +77,9 @@ func viewsFor(m *model, tables []session.Table) []panelView {
 	views := []panelView{
 		{name: projectView, title: "Project", home: leftPanel, content: func(*fluidui.UI) fluidui.Element { return projectPane(m) }},
 		{name: inspectorView, title: "Inspector", home: rightPanel, content: func(*fluidui.UI) fluidui.Element {
-			return fluidui.FlexColumn(m.shownEntry.element(), inspector(m))
+			return fluidui.FlexColumn(m.shownEntry.aboveFields(), inspector(m))
 		}},
+		{name: previewView, title: "Preview", home: bottomPanel, content: func(*fluidui.UI) fluidui.Element { return m.shownEntry.element(m.shownEntry.large) }},
 		{name: filesView, title: "Files", home: bottomPanel, controls: func() []fluidui.Element { return filesControls(m) }, content: func(*fluidui.UI) fluidui.Element { return filesPane(m) }},
 		{name: logView, title: "Log", home: bottomPanel, controls: func() []fluidui.Element { return logControls(m) }, content: func(*fluidui.UI) fluidui.Element { return logList(m) }},
 	}

@@ -45,8 +45,12 @@ type gizmo struct {
 	field string // its name, for the user
 	kind  string
 	value api.Value
-	unset bool    // the value is what the field starts with
-	step  float64 // where a place stops; 0 for wherever the pointer is
+	unset bool                // the value is what the field starts with
+	step  float64             // where a place stops; 0 for wherever the pointer is
+	at    *protocol.Placement // what it is relative to, or nil for what is selected
+	// echoes says that the value itself changes while the user drags, because the game
+	// answers preview with it.
+	echoes bool
 	// preview shows another value while the user drags, or is nil if only the end counts.
 	preview func(api.Value)
 	// change gives it another value, as one step for undo. It is nil if it cannot change.
@@ -102,7 +106,7 @@ func (m *model) gizmos(at *protocol.Placement) (all []gizmo) {
 			return scene.SetField{Entity: entity, Component: component, Field: field, Value: v}
 		}
 		return gizmo{
-			id: fmt.Sprintf("%s/%d/%s", entity, component, field), field: field, kind: kind, value: inFloats(v),
+			id: fmt.Sprintf("%s/%d/%s", entity, component, field), field: field, kind: kind, value: inFloats(v), echoes: true,
 			preview: func(v api.Value) { m.session().Preview(edit(v)) },
 			change:  func(v api.Value) { _ = m.edit(edit(v)) }, // edit shows the error
 		}
@@ -182,6 +186,7 @@ func (m *model) entryGizmos(t session.Table, key string) (all []gizmo) {
 		}
 		if t.ReadOnly == "" {
 			g.change = func(v api.Value) { _ = change(v) } // it shows the error
+			g.preview = func(v api.Value) { m.tryOut(func() { g.change(v) }) }
 		}
 		all = append(all, g)
 	}

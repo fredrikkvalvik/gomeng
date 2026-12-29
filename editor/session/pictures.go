@@ -1,8 +1,6 @@
 package session
 
 import (
-	"image"
-
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 	"github.com/fredrikkvalvik/gomeng/protocol"
@@ -17,15 +15,13 @@ func (s *Session) ShowPictures(show protocol.Show) {
 	s.send(s.show)
 }
 
-// ShowEntry asks for pictures of an entry of data by itself that just fit in a space,
-// in pixels. They come whenever it looks different, until the space is empty. Asking
-// again for the same starts it over. What is around the entry is in them too; see
-// protocol.ShowEntry.
-func (s *Session) ShowEntry(at Place, space image.Point, around scene.Rect) {
+// ShowPreview asks for pictures of something by itself. They come whenever it looks
+// different, until their space is empty. See protocol.ShowPreview for what they can be.
+func (s *Session) ShowPreview(show protocol.ShowPreview) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	s.showEntry = protocol.ShowEntry{Table: at.Table, Key: at.Key, Space: space, Around: around}
-	s.send(s.showEntry)
+	s.preview = show
+	s.send(s.preview)
 }
 
 // Pick finds the topmost entity at a point on the game's screen. It
@@ -57,11 +53,11 @@ func (s *Session) showPicture(from *game, p protocol.Picture) {
 	}
 }
 
-func (s *Session) showEntryPicture(from *game, p protocol.EntryPicture) {
+func (s *Session) showPreviewPicture(from *game, p protocol.PreviewPicture) {
 	s.mu.Lock() // see showPicture
 	defer s.mu.Unlock()
 	if s.game == from {
-		s.entryPictured(p)
+		s.previewPictured(p)
 	}
 }
 

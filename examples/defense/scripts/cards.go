@@ -4,8 +4,8 @@ import "github.com/fredrikkvalvik/gomeng/engine/script"
 
 func init() {
 	script.RegisterData("cards", func() CardKind { return CardKind{Cost: 1} })
-	script.RegisterPreview(func(ctx script.Context, card script.Ref[CardKind]) {
-		ctx.Send(ctx.Spawn("card", script.Vec2{}), Dealt{Kind: card})
+	script.RegisterPreview(func(p script.Preview, card script.Ref[CardKind]) {
+		p.Send(p.Spawn("card", script.Vec2{}), Dealt{Kind: card})
 	})
 }
 

@@ -25,7 +25,7 @@ func pictureIn(m Message) (Picture, bool) {
 	switch m := m.(type) {
 	case Picture:
 		return m, true
-	case EntryPicture:
+	case PreviewPicture:
 		return m.Picture, m.Problem == ""
 	}
 	return Picture{}, false
@@ -33,9 +33,9 @@ func pictureIn(m Message) (Picture, bool) {
 
 // withPicture returns the message with another picture in it.
 func withPicture(m Message, picture Picture) Message {
-	if entry, ok := m.(EntryPicture); ok {
-		entry.Picture = picture
-		return entry
+	if preview, ok := m.(PreviewPicture); ok {
+		preview.Picture = picture
+		return preview
 	}
 	return picture
 }

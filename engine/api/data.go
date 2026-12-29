@@ -36,9 +36,16 @@ type DataType struct {
 }
 
 // PreviewScript is the name of the script that shows an entry of data, for the editor.
-// It is in every game, but not among the names of its scripts. Its fields are Table and
-// Key.
+// It is in every game, but not among the names of its scripts. Its fields are those of
+// preview in engine/script.
 const PreviewScript = "(preview)"
+
+// PreviewHandle is a place in a preview that the user can drag.
+type PreviewHandle struct {
+	Name  string
+	Place Vec3 // without a Z in 2D
+	Is3D  bool
+}
 
 // ScriptType is what the fields of a script can hold.
 type ScriptType struct {

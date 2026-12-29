@@ -71,7 +71,9 @@ func TestDragTheEdgesOfPanels(t *testing.T) {
 }
 
 func TestDragAnEdgeOverThePreview(t *testing.T) {
-	inPreview(t, yard, "archer", func(t *testing.T, e *editortest.Editor, _ *editortest.Field) { dragInspector(t, e, "Preview", 0) })
+	inPreview(t, yard, "archer", func(t *testing.T, e *editortest.Editor, _ *editortest.Field) {
+		dragInspector(t, e, "Preview picture", 0)
+	})
 }
 
 func TestDragAnEdgeOverACurve(t *testing.T) {

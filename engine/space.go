@@ -212,6 +212,8 @@ func (g *game) surround(w *space.World) {
 		if light.Shadows {
 			w.Sun.Reach = light.Reach
 		}
+	} else if g.daylight {
+		w.Sun = space.Sun{Way: api.Vec3{X: -0.4, Y: -1, Z: -0.6}.Unit(), Light: brightness("#ffffff", 1), Reach: 30}
 	}
 }
 

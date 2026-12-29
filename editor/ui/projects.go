@@ -2,7 +2,6 @@ package ui
 
 import (
 	"errors"
-	"image"
 	"path/filepath"
 
 	"github.com/wailsapp/wails/v3/pkg/fluidui"
@@ -24,7 +23,7 @@ func (noProject) Stop()                                               {}
 func (noProject) Select(string)                                       {}
 func (noProject) SetPlaying(bool)                                     {}
 func (noProject) ShowPictures(protocol.Show)                          {}
-func (noProject) ShowEntry(session.Place, image.Point, scene.Rect)    {}
+func (noProject) ShowPreview(protocol.ShowPreview)                    {}
 func (noProject) Preview(scene.Edit)                                  {}
 func (noProject) Follow(string, int, string) error                    { return errNoProject }
 func (noProject) FollowAll(string) error                              { return errNoProject }

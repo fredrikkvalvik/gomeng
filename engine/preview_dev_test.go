@@ -6,6 +6,7 @@ import (
 	"image"
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 	"time"
 
@@ -18,22 +19,22 @@ import (
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 )
 
-// viewer is an editor that looks at an entry.
+// viewer is an editor that looks at a preview.
 type viewer struct {
 	editorlink.Link
-	entry    *editorlink.Entry
+	wants    *editorlink.Preview
 	problems []string
 }
 
-func (v *viewer) WantsEntry() *editorlink.Entry { return v.entry }
+func (v *viewer) WantsPreview() *editorlink.Preview { return v.wants }
 
-func (v *viewer) SendEntry(p editorlink.EntryPicture) bool {
+func (v *viewer) SendPreview(p editorlink.PreviewPicture) bool {
 	v.problems = append(v.problems, p.Problem)
 	return true
 }
 
 func (v *viewer) ask(table, key string) {
-	v.entry = &editorlink.Entry{Table: table, Key: key, Space: image.Pt(200, 200)}
+	v.wants = &editorlink.Preview{Table: table, Key: key, Speed: 1, Wanted: editorlink.Wanted{Size: image.Pt(200, 200)}}
 	v.problems = nil
 }
 
@@ -147,12 +148,12 @@ func TestPreview(t *testing.T) {
 	}
 	assert.NotSame(t, running, p.game, "nothing was left in the picture")
 	require.NoError(t, g.EditData(data.SetField{Table: "enemies", Key: "ogre", Field: "Sheet", Value: api.Value{Kind: api.KindString, String: "wolf"}}))
-	v.entry.Version++
+	v.wants.Version++
 	p.update(g)
 	assert.Equal(t, api.SheetRef("wolf"), sheet())
 
 	require.NoError(t, g.EditData(data.SetField{Table: "enemies", Key: "ogre", Field: "Sheet", Value: api.Value{Kind: api.KindString, String: "none"}}))
-	v.entry.Version++
+	v.wants.Version++
 	p.update(g)
 	p.update(g)
 	require.Len(t, v.problems, 1, "it is told once")
@@ -162,45 +163,116 @@ func TestPreview(t *testing.T) {
 	v.ask("enemies", "wolf")
 	p.update(g)
 	assert.Empty(t, v.problems, "another entry is not affected")
-	v.entry = nil
+	v.wants = nil
 	running = p.game
 	p.update(g)
 	assert.Same(t, running, p.game)
 }
 
-func TestPartOfAPreview(t *testing.T) {
+func TestWhatAPreviewShowsAtLeast(t *testing.T) {
 	g := &game{config: Config{Width: 320, Height: 180}}
 	area := func(x, y, width, height float64) scene.Rect {
 		return scene.Rect{Min: api.Vec2{X: x, Y: y}, Max: api.Vec2{X: x + width, Y: y + height}}
 	}
-	assert.Equal(t, area(-22, -22, 44, 44), g.around(area(-20, -20, 40, 40)))
-	assert.Equal(t, area(-15, -15, 30, 30), g.around(area(-4, -4, 8, 8)), "small things stay small")
-	assert.Equal(t, area(-160, -15, 320, 30), g.around(area(-500, -1, 1000, 2)), "it is no larger than the screen")
+	assert.Equal(t, area(-20, -20, 40, 40), g.atLeast(area(-20, -20, 40, 40)))
+	assert.Equal(t, area(-15, -15, 30, 30), g.atLeast(area(-4, -4, 8, 8)), "small things stay small")
+	assert.Equal(t, area(-500, -15, 1000, 30), g.atLeast(area(-500, -1, 1000, 2)))
 }
 
-func TestPreviewShowsMoreAround(t *testing.T) {
+// far returns how far the crate in the preview of an idea is along X and Z.
+func far(t *testing.T, g *game) (x, z float64) {
+	t.Helper()
+	crate := named(g.previewer.game, "Crate")
+	require.NotNil(t, crate)
+	at := crate.World3D().Origin()
+	return at.X, at.Z
+}
+
+func TestPreviewIn3D(t *testing.T) {
 	skipIfShort(t)
-	g, v := previewed(t, "../examples/defense")
+	g, v := previewed(t, "testdata/world")
 	p := &g.previewer
-	v.ask("towers", "archer")
+	v.ask("ideas", "crate")
 	waitForPreview(t, g)
-	p.update(g)
-	running, near := p.game, p.part
-	reach := func(units float64) {
-		at := api.Vec2{X: units, Y: units}
-		v.entry.Around = scene.Rect{Min: api.Vec2{X: -at.X, Y: -at.Y}, Max: at}
+	require.Empty(t, v.problems)
+	require.True(t, p.framed)
+	require.NotNil(t, p.first.World)
+	assert.GreaterOrEqual(t, p.first.World.Max.X, 6., "the handle can be seen as well")
+	assert.Equal(t, []api.PreviewHandle{{Name: "Target", Place: api.Vec3{X: 6}, Is3D: true}}, p.script.Handles)
+	assert.NotZero(t, p.game.world3D(p.game.cameraFor(p.view(g).Eye), nil, 100).Sun.Light, "there is light")
+
+	eye := &scene.Eye{Distance: 3}
+	change := func(how func(*editorlink.Preview)) {
+		next := *v.wants // it is another one for every message
+		how(&next)
+		v.wants = &next
 		p.update(g)
 	}
-	reach(2.5) // 40 pixels
-	middle := p.game.View(p.entity()).Apply(p.entity().Transform.Position)
-	assert.Less(t, p.part.Min.X, middle.X-40)
-	assert.Greater(t, p.part.Max.Y, middle.Y+40)
-	assert.Less(t, p.part.Max.X-p.part.Min.X, 100., "but not much more")
-	reach(1000)
-	assert.LessOrEqual(t, p.part.Max.X-p.part.Min.X, 4*320.+1)
-	assert.LessOrEqual(t, p.part.Max.Y-p.part.Min.Y, 4*180.+1)
-	assert.Less(t, p.part.Min.X, middle.X)
-	reach(0)
-	assert.Equal(t, near, p.part)
-	assert.Same(t, running, p.game, "it did not start over")
+	change(func(w *editorlink.Preview) { w.Look, w.Eye = &scene.Look{Scale: 1}, eye })
+	assert.Equal(t, eye, p.view(g).Eye, "the user has looked around")
+
+	running, first := p.game, p.first
+	change(func(w *editorlink.Preview) {
+		w.Speed = 0
+		w.Handles = []api.PreviewHandle{{Name: "Target", Place: api.Vec3{X: 2}, Is3D: true}}
+	})
+	x, z := far(t, g)
+	assert.Equal(t, [2]float64{1, 2}, [2]float64{x, z}, "a handle counts in a pause")
+	try := func(far float64) data.Edit {
+		return data.SetField{Table: "ideas", Key: "crate", Field: "Far", Value: api.Value{Kind: api.KindFloat, Float: far}}
+	}
+	change(func(w *editorlink.Preview) { w.Try = try(3) })
+	x, _ = far(t, g)
+	assert.Equal(t, 3., x)
+	change(func(w *editorlink.Preview) { w.Try = nil })
+	x, _ = far(t, g)
+	assert.Equal(t, 1., x, "it is taken back")
+	assert.Same(t, running, p.game, "nothing of that starts it over")
+
+	require.NoError(t, g.EditData(try(4)))
+	change(func(w *editorlink.Preview) { w.Version++ })
+	assert.NotSame(t, running, p.game)
+	x, z = far(t, g)
+	assert.Equal(t, [2]float64{4, 2}, [2]float64{x, z}, "the handle stays")
+	assert.NotEqual(t, first, p.first)
+	require.Empty(t, v.problems)
+}
+
+func TestAPreviewStartsOver(t *testing.T) {
+	skipIfShort(t)
+	g, v := previewed(t, "testdata/world")
+	p := &g.previewer
+	v.ask("ideas", "blink")
+	waitForPreview(t, g)
+	running := p.game
+	for range 25 {
+		p.update(g)
+	}
+	assert.Same(t, running, p.game)
+	for range 10 {
+		p.update(g)
+	}
+	assert.NotSame(t, running, p.game)
+	require.Empty(t, v.problems)
+}
+
+// The preview of a tower reads its entry only once.
+func TestTryInAPreviewWithoutUpdate(t *testing.T) {
+	skipIfShort(t)
+	g, v := previewed(t, "../examples/swarm")
+	p := &g.previewer
+	v.ask("enemies", string(g.scripts.Data()[indexOf(g, "enemies")].Entries[0].Key))
+	waitForPreview(t, g)
+	running, first := p.game, p.first
+	next := *v.wants
+	next.Try = data.SetField{Table: "enemies", Key: next.Key, Field: "Template", Value: api.Value{Kind: api.KindString, String: g.scripts.Data()[indexOf(g, "enemies")].Entries[1].Fields[0].Value.String}}
+	v.wants = &next
+	p.update(g)
+	assert.NotSame(t, running, p.game)
+	assert.Equal(t, first, p.first, "the view stays")
+	assert.Empty(t, v.problems)
+}
+
+func indexOf(g *game, table string) int {
+	return slices.IndexFunc(g.scripts.Data(), func(t api.DataTable) bool { return t.Name == table })
 }

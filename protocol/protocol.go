@@ -24,7 +24,7 @@ import (
 )
 
 // Version changes whenever the messages do. Both sides must have the same one.
-const Version = 28
+const Version = 29
 
 // AddressEnv is the environment variable that tells a game where its editor
 // listens. A game without it runs on its own.
@@ -107,7 +107,7 @@ type (
 		Eye    bool        // it is the 3D world, seen from the Eye of Show
 		// Scene turns places in the scene into places on the game's screen, for what is not
 		// fixed. World does so for the 3D world, and is nil if that does not fill the screen.
-		// See Matrix3D.See. An EntryPicture has neither.
+		// See Matrix3D.See.
 		Scene scene.Matrix
 		World *scene.Matrix3D
 		Unit  float64 // of the places in the scene, in the game's own pixels
@@ -116,14 +116,17 @@ type (
 		Pixels   []byte     // RGBA, row by row
 	}
 
-	// EntryPicture is what an entry of data looks like by itself, or why it cannot be
-	// shown. It answers ShowEntry, and comes again whenever that has changed.
-	EntryPicture struct {
-		Table, Key string
-		Problem    string // why there is no Picture, or nothing
-		// Picture shows a part of the screen: Screen is its size.
-		// Selected is the entity that the script of the preview is on.
+	// PreviewPicture is what something looks like by itself, in a small scene of its own, or
+	// why it cannot be shown. It answers ShowPreview, and comes again whenever that has
+	// changed.
+	PreviewPicture struct {
+		Of      Subject
+		Problem string // why there is no Picture, or nothing
+		// Picture is of the small scene. Selected is the entity in its middle, or nil in 3D.
 		Picture Picture
+		First   scene.Extent // what there was to see when it began; in 3D it has a World
+		Now     scene.Extent // the same now
+		Handles []api.PreviewHandle
 	}
 
 	// Picked answers Pick.
@@ -183,14 +186,17 @@ type (
 		Eye   *scene.Eye
 	}
 
-	// ShowEntry asks for EntryPictures of an entry of data that just fit in a space, in
-	// pixels. An empty one stops them. Asking again for the same one starts it over.
-	ShowEntry struct {
-		Table, Key string
-		Space      image.Point
-		// Around has to be in the picture as well. It is relative to the entity of the
-		// preview, counted like positions. Without a size, it changes nothing.
-		Around scene.Rect
+	// ShowPreview asks for PreviewPictures of something by itself. An empty Space stops
+	// them. Every message has all that the editor wants, not only what is new.
+	ShowPreview struct {
+		// Show is about the small scene. Without a Look in 2D or an Eye in 3D, it is seen
+		// as First.LookAll says.
+		Show
+		Of      Subject
+		Round   int                 // another number starts it over
+		Speed   float64             // of its time; 0 is a pause
+		Handles []api.PreviewHandle // those that the user has dragged
+		Try     data.Edit           // an edit to the data that counts only here, or nil
 	}
 
 	// Measure asks how far everything goes that the game shows.
@@ -212,6 +218,9 @@ type (
 	Play struct{ Playing bool }
 )
 
+// Subject is what a preview shows: an entry of data.
+type Subject struct{ Table, Key string }
+
 // EntityName is one entity in Others.
 type EntityName struct {
 	ID, Name string
@@ -228,33 +237,33 @@ type ComponentState struct {
 	Fields []api.Field // for a Script component, the fields of the script itself
 }
 
-func (Hello) message()        {}
-func (Scenes) message()       {}
-func (Ready) message()        {}
-func (EntityState) message()  {}
-func (Refused) message()      {}
-func (Scripts) message()      {}
-func (Types) message()        {}
-func (Others) message()       {}
-func (Log) message()          {}
-func (Paused) message()       {}
-func (Picture) message()      {}
-func (EntryPicture) message() {}
-func (ShowEntry) message()    {}
-func (Picked) message()       {}
-func (Measured) message()     {}
-func (Saved) message()        {}
-func (Begin) message()        {}
-func (Load) message()         {}
-func (LoadData) message()     {}
-func (ChangeData) message()   {}
-func (Save) message()         {}
-func (Select) message()       {}
-func (Show) message()         {}
-func (Pick) message()         {}
-func (Measure) message()      {}
-func (Change) message()       {}
-func (Play) message()         {}
+func (Hello) message()          {}
+func (Scenes) message()         {}
+func (Ready) message()          {}
+func (EntityState) message()    {}
+func (Refused) message()        {}
+func (Scripts) message()        {}
+func (Types) message()          {}
+func (Others) message()         {}
+func (Log) message()            {}
+func (Paused) message()         {}
+func (Picture) message()        {}
+func (PreviewPicture) message() {}
+func (ShowPreview) message()    {}
+func (Picked) message()         {}
+func (Measured) message()       {}
+func (Saved) message()          {}
+func (Begin) message()          {}
+func (Load) message()           {}
+func (LoadData) message()       {}
+func (ChangeData) message()     {}
+func (Save) message()           {}
+func (Select) message()         {}
+func (Show) message()           {}
+func (Pick) message()           {}
+func (Measure) message()        {}
+func (Change) message()         {}
+func (Play) message()           {}
 
 func init() {
 	// Fixed names, so that Hello can be read even if the packages move.
@@ -269,8 +278,8 @@ func init() {
 	gob.RegisterName("gomeng.Log", Log{})
 	gob.RegisterName("gomeng.Paused", Paused{})
 	gob.RegisterName("gomeng.Picture", Picture{})
-	gob.RegisterName("gomeng.EntryPicture", EntryPicture{})
-	gob.RegisterName("gomeng.ShowEntry", ShowEntry{})
+	gob.RegisterName("gomeng.PreviewPicture", PreviewPicture{})
+	gob.RegisterName("gomeng.ShowPreview", ShowPreview{})
 	gob.RegisterName("gomeng.Picked", Picked{})
 	gob.RegisterName("gomeng.Measured", Measured{})
 	gob.RegisterName("gomeng.Saved", Saved{})

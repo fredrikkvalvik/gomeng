@@ -44,7 +44,7 @@ type Window struct {
 func NewWindow(out Outside) *Window {
 	m := newModel()
 	log := session.NewLog(m.showLog)
-	projects := session.NewWorkspace(out.Memory, out.Games, session.Output{Log: log, Changed: m.show, Pictured: m.pictured, EntryPictured: m.shownEntry.takeEntry})
+	projects := session.NewWorkspace(out.Memory, out.Games, session.Output{Log: log, Changed: m.show, Pictured: m.pictured, PreviewPictured: m.shownEntry.takePreview})
 	m.quit, m.pickFolder, m.pickPlace, m.showFolder, m.playSound = out.Quit, out.PickFolder, out.PickPlace, out.ShowFolder, out.PlaySound
 	m.emptyLog = log.Clear
 	m.dir.Watch(m.loadSettings)
@@ -473,9 +473,13 @@ func selectAll(ui *fluidui.UI, id string) {
 	}
 }
 
-// openView returns the view that is on screen, or nil while another table is.
+// openView returns the preview if the user is in it, and else the view in the middle. It is
+// nil while another table is there.
 func (m *model) openView() *viewControls {
+	ui, preview := m.ui.Load(), m.shownEntry.controls
 	switch {
+	case ui != nil && ui.Focused() == preview.id:
+		return preview
 	case m.sceneInMiddle.Get():
 		return m.panel.controls
 	case m.sheet.Get().key != "":
@@ -497,7 +501,7 @@ func inView(do func(*viewControls)) func(*model) {
 // viewAt returns the view that Space is for: the one that has the focus, or the one under
 // the pointer while the focus is in the list of entities. It can be nil.
 func (m *model) viewAt(ui *fluidui.UI) *viewControls {
-	for _, v := range []*viewControls{m.panel.controls, m.sheets.controls} {
+	for _, v := range []*viewControls{m.panel.controls, m.sheets.controls, m.shownEntry.controls} {
 		if at := ui.Focused(); at == v.id || ui.Hovered() == v.id && (at == "" || at == treeID) {
 			return v
 		}

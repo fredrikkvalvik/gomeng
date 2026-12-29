@@ -2,7 +2,6 @@ package ui
 
 import (
 	"fmt"
-	"image"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -25,7 +24,7 @@ type controls interface {
 	Select(id string)
 	SetPlaying(playing bool)
 	ShowPictures(show protocol.Show)
-	ShowEntry(at session.Place, space image.Point, around scene.Rect)
+	ShowPreview(show protocol.ShowPreview)
 	Pick(at api.Vec2, picked func(*protocol.Placement))
 	Measure(measured func(scene.Extent))
 	Preview(edit scene.Edit)
@@ -175,6 +174,7 @@ type model struct {
 	activeInput int
 	inField     atomic.Bool // active is set; for other threads
 	tabbed      bool        // the last key was Tab
+	trying      bool        // edits are only shown; see tryOut
 	density     float64     // how many pixels of the display there are for each point, for the UI thread only
 	passKeys    bool        // shortcuts are for the text field now
 
@@ -272,7 +272,7 @@ func newModel() *model {
 	m.preview.Watch(func(session.Place) {
 		// The session may be waiting for this, so ask it later.
 		if ui := m.ui.Load(); ui != nil {
-			ui.Post(m.shownEntry.follow)
+			ui.Post(m.shownEntry.rest)
 		}
 	})
 	m.problem = fluidui.Computed2(m.mistake, m.trouble, func(mistake, trouble string) string {
@@ -555,6 +555,10 @@ func (m *model) removeComponent(header row) {
 
 // edit makes an edit, or says why it could not be made.
 func (m *model) edit(edit scene.Edit) error {
+	if m.trying {
+		m.session().Preview(edit)
+		return nil
+	}
 	err := m.session().Edit(edit)
 	m.report(err)
 	return err

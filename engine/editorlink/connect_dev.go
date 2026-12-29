@@ -65,24 +65,35 @@ type editor struct {
 	stale    bool             // the last picture may not be right any more
 	coarse   bool             // the last picture was smaller than the space
 	pictured time.Time        // when the last picture was sent
-	entry    *Entry           // to show by itself, or nil
+	preview  *Preview         // to show by itself, or nil
+	round    int              // the last one of ShowPreview
 	pictures chan pictured
-	buffers  chan []byte // for their pixels, when not in use
+	// The buffers for the pixels of both, when not in use. Each has its own, so that one
+	// cannot keep the other from being seen.
+	buffers, previewBuffers buffers
+}
+
+type buffers chan []byte
+
+func newBuffers() buffers {
+	b := make(buffers, pictureBuffers)
+	for range pictureBuffers {
+		b <- nil
+	}
+	return b
 }
 
 // pictured is a message with a picture, and the buffer that has its pixels.
 type pictured struct {
 	message protocol.Message
 	pixels  []byte
+	from    buffers
 }
 
 func newEditor(conn *protocol.Conn, game Game) (*editor, error) {
 	e := &editor{
 		game: game, received: make(chan protocol.Message, 64), outgoing: make(chan protocol.Message, 64),
-		pictures: make(chan pictured, pictureBuffers), buffers: make(chan []byte, pictureBuffers),
-	}
-	for range pictureBuffers {
-		e.buffers <- nil
+		pictures: make(chan pictured, 2*pictureBuffers), buffers: newBuffers(), previewBuffers: newBuffers(),
 	}
 	if err := e.begin(conn); err != nil {
 		return nil, err
@@ -135,7 +146,7 @@ func (e *editor) send(conn *protocol.Conn) {
 			err = conn.Send(m)
 		case p := <-e.pictures:
 			err = conn.Send(p.message)
-			e.buffers <- p.pixels
+			p.from <- p.pixels
 		}
 		if err != nil {
 			conn.Close() // receive notices that the connection is lost
@@ -227,20 +238,20 @@ func (e *editor) handle(m protocol.Message) error {
 			return e.queue(protocol.Refused{ID: m.ID, Reason: err.Error()})
 		}
 	case protocol.LoadData:
-		e.restartEntry()
+		e.restartPreview()
 		if err := e.game.SetData(m.Tables); err != nil {
 			slog.Error("data from the editor not used", "error", err)
 		}
 	case protocol.ChangeData:
-		e.restartEntry()
+		e.restartPreview()
 		if err := e.game.EditData(m.Edit); err != nil {
 			// The editor has made the same edit already, so this is a mistake in one of them.
 			slog.Error("edit to data not made", "error", err)
 		}
 	case protocol.Show:
 		e.show = m
-	case protocol.ShowEntry:
-		e.showEntry(m)
+	case protocol.ShowPreview:
+		e.showPreview(m)
 	case protocol.Pick:
 		picked := protocol.Picked{ID: m.ID}
 		if hit := e.game.At(m.At, e.show.Eye); hit != nil {
@@ -271,17 +282,21 @@ func (e *editor) WantsPicture() (Wanted, bool) {
 	if e.show.Space.X <= 0 || e.show.Space.Y <= 0 || len(e.buffers) == 0 {
 		return Wanted{}, false
 	}
-	wanted := Wanted{Size: e.show.Space, Look: e.show.Look, Eye: e.show.Eye}
 	if e.still() {
-		return wanted, e.stale || e.coarse
+		return wantedOf(e.show, e.show.Space), e.stale || e.coarse
 	}
-	wanted.Size = smaller(e.show.Space)
-	if wanted.Look != nil && wanted.Size != e.show.Space {
+	return wantedOf(e.show, smaller(e.show.Space)), e.stale
+}
+
+// wantedOf returns the picture of a size that shows what the editor wants to see.
+func wantedOf(show protocol.Show, size image.Point) Wanted {
+	wanted := Wanted{Size: size, Look: show.Look, Eye: show.Eye}
+	if wanted.Look != nil && size != show.Space {
 		look := *wanted.Look // of the same part
-		look.Scale *= float64(wanted.Size.X) / float64(e.show.Space.X)
+		look.Scale *= float64(size.X) / float64(show.Space.X)
 		wanted.Look = &look
 	}
-	return wanted, e.stale
+	return wanted
 }
 
 // placementOf says where an entity is in the pictures.
@@ -304,22 +319,28 @@ func smaller(space image.Point) image.Point {
 }
 
 func (e *editor) SendPicture(p Picture) {
-	message := protocol.Picture{Size: p.Size, Screen: p.Screen, Corner: p.Corner, Scale: p.Scale, Whole: p.Whole, Eye: e.show.Eye != nil, Scene: p.Scene, World: p.World, Unit: p.Unit}
+	message := pictureOf(p)
+	message.Eye = e.show.Eye != nil
 	if selected := e.game.Entity(e.selected); selected != nil {
 		message.Selected = e.placementOf(selected)
 		if message.Eye && message.Selected.Outline == nil {
 			message.Selected = nil // it is on the game's screen, which is not in the picture
 		}
 	}
-	message.Pixels = e.read(p)
-	e.pictures <- pictured{message, message.Pixels} // there is room for as many as there are buffers
+	message.Pixels = e.buffers.read(p)
+	e.pictures <- pictured{message, message.Pixels, e.buffers} // there is room for as many as there are buffers
 	e.coarse = !e.still() && smaller(e.show.Space) != e.show.Space
 	e.stale, e.pictured = false, time.Now()
 }
 
+// pictureOf returns the message for a picture, still without its pixels.
+func pictureOf(p Picture) protocol.Picture {
+	return protocol.Picture{Size: p.Size, Screen: p.Screen, Corner: p.Corner, Scale: p.Scale, Whole: p.Whole, Scene: p.Scene, World: p.World, Unit: p.Unit}
+}
+
 // read puts the pixels of a picture in the next free buffer.
-func (e *editor) read(p Picture) []byte {
-	pixels, n := <-e.buffers, 4*p.Size.X*p.Size.Y
+func (b buffers) read(p Picture) []byte {
+	pixels, n := <-b, 4*p.Size.X*p.Size.Y
 	if cap(pixels) < n {
 		pixels = make([]byte, n)
 	}
@@ -327,43 +348,47 @@ func (e *editor) read(p Picture) []byte {
 	return pixels[:n]
 }
 
-func (e *editor) showEntry(m protocol.ShowEntry) {
+func (e *editor) showPreview(m protocol.ShowPreview) {
 	if m.Space.X <= 0 || m.Space.Y <= 0 {
-		e.entry = nil
+		e.preview = nil
 		return
 	}
 	version := 0
-	if e.entry != nil {
-		version = e.entry.Version
-		if e.entry.Space == m.Space && e.entry.Around == m.Around || e.entry.Table != m.Table || e.entry.Key != m.Key {
-			version++ // or else it is only the view that is different
+	if e.preview != nil {
+		version = e.preview.Version
+		if m.Round != e.round {
+			version++
 		}
 	}
-	e.entry = &Entry{Table: m.Table, Key: m.Key, Space: m.Space, Around: m.Around, Version: version}
+	e.round = m.Round
+	// It hardly ever stands still, so it never gets the larger pictures that the scene does.
+	e.preview = &Preview{Table: m.Of.Table, Key: m.Of.Key, Wanted: wantedOf(m.Show, smaller(m.Space)), Speed: m.Speed, Handles: m.Handles, Try: m.Try, Version: version}
 }
 
-// restartEntry lets the entry start over because of new data.
-func (e *editor) restartEntry() {
-	if e.entry != nil {
-		e.entry.Version++
+// restartPreview lets the preview start over because of new data.
+func (e *editor) restartPreview() {
+	if e.preview != nil {
+		e.preview.Version++
 	}
 }
 
-func (e *editor) WantsEntry() *Entry { return e.entry }
+func (e *editor) WantsPreview() *Preview { return e.preview }
 
-func (e *editor) SendEntry(p EntryPicture) bool {
-	m := protocol.EntryPicture{Table: p.Entry.Table, Key: p.Entry.Key, Problem: p.Problem}
+func (e *editor) SendPreview(p PreviewPicture) bool {
+	m := protocol.PreviewPicture{Of: protocol.Subject{Table: p.Table, Key: p.Key}, Problem: p.Problem, First: p.First, Now: p.Now, Handles: p.Handles}
 	if p.Problem != "" {
 		return e.queue(m) == nil // Update finds out that the editor is gone
 	}
-	if len(e.buffers) == 0 {
+	if len(e.previewBuffers) == 0 {
 		return false
 	}
-	m.Picture = protocol.Picture{Size: p.Picture.Size, Screen: p.Picture.Screen, Corner: p.Picture.Corner, Scale: p.Picture.Scale, Whole: p.Picture.Whole, Pixels: e.read(p.Picture)}
+	m.Picture = pictureOf(p.Picture)
+	m.Picture.Eye = p.First.World != nil
 	if p.Entity != nil {
 		m.Picture.Selected = protocol.PlacementOf(p.Entity, p.View, p.Look, nil)
 	}
-	e.pictures <- pictured{m, m.Picture.Pixels}
+	m.Picture.Pixels = e.previewBuffers.read(p.Picture)
+	e.pictures <- pictured{m, m.Picture.Pixels, e.previewBuffers}
 	return true
 }
 

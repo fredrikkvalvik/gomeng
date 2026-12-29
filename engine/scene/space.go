@@ -48,6 +48,17 @@ func (e Eye) Place() Matrix3D {
 	return MoveTo(e.Middle).Mul(Turn(api.Vec3{X: -e.Tilt, Y: e.Turn})).Mul(MoveTo(api.Vec3{Z: e.Distance}))
 }
 
+// Farthest is how far from its middle an Eye can be, in metres.
+const Farthest = 1000
+
+// Seeing returns the eye with everything in a box in view, from the same side.
+func (e Eye) Seeing(b Box) Eye {
+	const away, closest = 2.8, 2 // just more than what shows all of a ball
+	e.Middle = b.Min.Add(b.Max).Mul(0.5)
+	e.Distance = min(max(away*b.Max.Sub(b.Min).Length()/2, closest), Farthest)
+	return e
+}
+
 // Outline is where the editor shows that something in the 3D world is selected.
 type Outline struct {
 	Lines  [][]api.Vec2 // around what it shows, on the game's screen

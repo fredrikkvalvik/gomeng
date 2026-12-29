@@ -66,15 +66,15 @@ func (g fakeGame) Clean() {}
 
 // viewer keeps the newest view of a session.
 type viewer struct {
-	mu    sync.Mutex
-	last  View
-	lines []LogLine
-	photo protocol.Picture
-	entry protocol.EntryPicture
+	mu      sync.Mutex
+	last    View
+	lines   []LogLine
+	photo   protocol.Picture
+	preview protocol.PreviewPicture
 }
 
 func (v *viewer) output() Output {
-	return Output{Log: NewLog(v.showLog), Changed: v.show, Pictured: v.showPicture, EntryPictured: v.showEntry}
+	return Output{Log: NewLog(v.showLog), Changed: v.show, Pictured: v.showPicture, PreviewPictured: v.showPreview}
 }
 
 func (v *viewer) showPicture(p protocol.Picture) {
@@ -83,16 +83,16 @@ func (v *viewer) showPicture(p protocol.Picture) {
 	v.photo = p
 }
 
-func (v *viewer) showEntry(p protocol.EntryPicture) {
+func (v *viewer) showPreview(p protocol.PreviewPicture) {
 	v.mu.Lock()
 	defer v.mu.Unlock()
-	v.entry = p
+	v.preview = p
 }
 
-func (v *viewer) entryPicture() protocol.EntryPicture {
+func (v *viewer) previewPicture() protocol.PreviewPicture {
 	v.mu.Lock()
 	defer v.mu.Unlock()
-	return v.entry
+	return v.preview
 }
 
 func (v *viewer) picture() protocol.Picture {

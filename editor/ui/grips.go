@@ -35,9 +35,19 @@ func (p *gripped) selectedGrips() (all []grip) {
 		if p.held != nil && p.held.id == g.id {
 			g.value = p.held.now
 		}
-		all = append(all, g.grips(p.newest.Selected, p.shown)...)
+		if at := p.placeOf(g); at != nil {
+			all = append(all, g.grips(at, p.shown)...)
+		}
 	}
 	return all
+}
+
+// placeOf returns what a gizmo is relative to, or nil if nothing is. Call it with mu held.
+func (p *gripped) placeOf(g gizmo) *protocol.Placement {
+	if g.at != nil {
+		return g.at
+	}
+	return p.newest.Selected
 }
 
 // gripAt returns the closest grip to a place in the surface, if one is close enough.
@@ -75,7 +85,7 @@ func (p *gripped) grab(in, at api.Vec2) bool {
 	}
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	p.held = &gripDrag{grip: *found, at: p.newest.Selected, from: at, now: found.value, followed: p.m.playing.Get()}
+	p.held = &gripDrag{grip: *found, at: p.placeOf(found.gizmo), from: at, now: found.value, followed: p.m.playing.Get()}
 	return true
 }
 
@@ -114,10 +124,10 @@ func (p *gripped) pull(in, at api.Vec2) {
 }
 
 // outdated says if the value has changed in another way since the drag began. One that
-// previews changes all the time, so there it is always false.
+// echoes changes all the time, so there it is always false.
 func (p *gripped) outdated() bool {
 	d := p.held
-	if d.preview != nil {
+	if d.echoes {
 		return false
 	}
 	p.mu.Lock()
@@ -200,7 +210,7 @@ func (p *gripped) paintGrips(r *fluidui.Renderer, panel fluidui.Rect) {
 			size, radius = size+0.5, size+0.5
 		}
 		if g.kind == api.GizmoPoint {
-			x, y := p.shown.fromScreen(p.newest.Selected.Beside(api.Vec2{}))
+			x, y := p.shown.fromScreen(p.placeOf(g.gizmo).Beside(api.Vec2{}))
 			for _, part := range within(panel, [][2]float64{at(api.Vec2{X: x, Y: y}), on}) {
 				r.StrokeDashed(part, 1, ink, []float64{3, 3}, 0)
 			}

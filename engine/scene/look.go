@@ -25,6 +25,22 @@ func LookAt(area Rect, size image.Point) Look {
 	}
 }
 
+// LookAll returns how a preview looks at what it began with: at the 3D world if there is
+// something in it, and else at the area of the game's screen. The sizes are those of the
+// screen and of the picture. If whole is set, nothing 2D is enlarged by less than a whole
+// number.
+func (e Extent) LookAll(screen, size image.Point, whole bool) (Look, *Eye) {
+	if e.World != nil {
+		eye := Eye{Turn: 30, Tilt: 25}.Seeing(*e.World)
+		return WholeScreen(screen, size, whole), &eye
+	}
+	look := LookAt(e.Screen, size)
+	if whole && look.Scale > 1 {
+		look.Scale = math.Floor(look.Scale)
+	}
+	return look, nil
+}
+
 // Extent is how far a scene goes, without what is hidden.
 type Extent struct {
 	Screen Rect // the game's screen, with everything that is 2D

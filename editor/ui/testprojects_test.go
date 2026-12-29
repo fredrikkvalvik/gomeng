@@ -535,7 +535,7 @@ func init() {
 	script.Register(func() script.Script { return &Guard{} })
 	script.RegisterData("towers", func() Tower { return Tower{Range: 3} })
 	script.RegisterData("cards", func() Card { return Card{Copies: 1, Reach: 3, Does: "blocks", Size: script.Vec2{X: 1, Y: 1}} })
-	script.RegisterPreview(func(script.Context, script.Ref[Tower]) {}) // the fake game shows nothing in it
+	script.RegisterPreview(func(script.Preview, script.Ref[Tower]) {}) // the fake game shows nothing in it
 	script.RegisterBlock("burn", func() Burn { return Burn{Seconds: 2} })
 	script.RegisterBlock("wave", func() Wave { return Wave{Wide: 1} })
 	script.RegisterBlock("push", func() Push { return Push{Far: 1} })

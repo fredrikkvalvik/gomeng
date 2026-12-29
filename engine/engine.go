@@ -124,6 +124,7 @@ type game struct {
 	warned    map[string]bool            // see warnOnce
 	log       *slog.Logger               // nil for the usual one
 	alone     bool                       // it cannot go to other scenes or to saved games
+	daylight  bool                       // the 3D world has a light if nothing in it is one
 	previewer previewer                  // for the editor
 	canvas    *graphics.Target           // the SmallScreen before it is enlarged; nil until it is drawn
 }
