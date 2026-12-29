@@ -158,13 +158,14 @@ position = [300.0, 100.0]
 `,
 }
 
-// Walker is a script with a field of each simple kind, and a gizmo.
+// Walker is a script with a field of each simple kind, a gizmo and a reference.
 type Walker struct {
-	Speed float64
-	Steps int
-	Loud  bool
-	Says  string
-	Sight float64 `gizmo:"radius"`
+	Speed  float64
+	Steps  int
+	Loud   bool
+	Says   string
+	Sight  float64 `gizmo:"radius"`
+	Builds script.Ref[Tower]
 }
 
 func (w *Walker) ScriptName() string             { return "Walker" }
@@ -204,7 +205,10 @@ type Effect interface{ Apply() }
 
 type Burn struct{ Seconds float64 }
 
-type Push struct{ Far int }
+type Push struct {
+	Far  int
+	Into script.Ref[Tower]
+}
 
 func (Burn) Apply() {}
 func (Push) Apply() {}

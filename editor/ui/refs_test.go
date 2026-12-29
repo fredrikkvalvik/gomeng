@@ -5,8 +5,6 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
-	"github.com/wailsapp/wails/v3/pkg/fluidui"
 
 	"github.com/fredrikkvalvik/gomeng/editor/session"
 	"github.com/fredrikkvalvik/gomeng/engine/api"
@@ -62,128 +60,6 @@ func levelsAre(keys ...string) data.Edit {
 }
 
 func (s *screen) levels() *refList { return s.m.refs[boltLevels] }
-
-func TestAListOfReferencesShowsWhatItRefersTo(t *testing.T) {
-	s := newWeaponScreen(t)
-	rows := s.levels().grid.Visible()
-	require.Len(t, rows, 2)
-	assert.Equal(t, []string{"1", "one", "", "3"}, rows[0].Cells)
-	assert.Equal(t, []string{"2", "two", "weapons wand", ""}, rows[1].Cells)
-
-	require.NoError(t, s.levels().grid.EditCell("1", "Damage"))
-	s.frame()
-	assert.True(t, s.m.typingInCell())
-	s.typeOver(boltLevels+"::cell-editor", "7")
-	s.ui.KeyDown(fluidui.KeyEnter, false)
-	s.frame()
-	assert.Equal(t, []data.Edit{data.SetField{Table: "levels", Key: "one", Field: "Damage", Value: number(7)}}, s.r.data)
-	assert.Equal(t, bolt, s.r.editedAt, "undo goes to where the user was")
-	assert.Error(t, s.levels().grid.EditCell("2", sharedColumn))
-}
-
-func TestChangingAListOfReferences(t *testing.T) {
-	s := newWeaponScreen(t)
-	focus := func() { require.NoError(t, s.ui.Focus(s.levels().rowsID())) }
-	s.levels().entry.Set("2")
-	s.frame()
-	s.press(boltLevels + "-up")
-	s.press(boltLevels + "-add")
-	s.levels().entry.Set("1")
-	s.frame()
-	focus()
-	s.ui.KeyDown(fluidui.KeyDelete, false)
-	focus()
-	s.shortcut(fluidui.KeyD, false)
-	require.NoError(t, s.levels().set("2", refersColumn, text("one")))
-	assert.Equal(t, []data.Edit{levelsAre("two", "one"), levelsAre("two"), levelsAre("one", "one", "two"), levelsAre("one", "one")}, s.r.data)
-	assert.Equal(t, []string{"add part weapons bolt Levels"}, s.r.calls, "the weapon itself is not duplicated")
-}
-
-// Undo can take away the last row while it is selected.
-func TestTheLastRowOfAListGoes(t *testing.T) {
-	s := newWeaponScreen(t)
-	s.show(weaponView(text("one"), text("two"), text("one")))
-	s.levels().entry.Set("3")
-	s.frame()
-	s.show(weaponView(text("one"), text("two")))
-	assert.Len(t, s.levels().grid.Visible(), 2)
-	assert.Empty(t, s.levels().grid.Selected())
-}
-
-// The session shows the new entry before it answers.
-func TestSelectsWhatWasAddedToAList(t *testing.T) {
-	s := newWeaponScreen(t)
-	s.r.onPart = func() { s.m.show(weaponView(text("one"), text("two"), text("one"))) }
-	s.press(boltLevels + "-add")
-	s.frame()
-	require.Len(t, s.levels().grid.Visible(), 3)
-	assert.Equal(t, "3", s.levels().grid.Selected())
-}
-
-func TestFollowingReferences(t *testing.T) {
-	s := newWeaponScreen(t)
-	at := func() session.Place { return session.Place{Table: s.m.table.Get(), Key: s.m.entry.Get()} }
-	s.press("data/weapons/bolt/Best/8/go")
-	assert.Equal(t, session.Place{Table: "levels", Key: "two"}, at())
-	s.press("data/levels/two/used/1")
-	assert.Equal(t, session.Place{Table: "weapons", Key: "wand"}, at())
-	s.press("back")
-	assert.Equal(t, session.Place{Table: "levels", Key: "two"}, at())
-	s.press("back")
-	assert.Equal(t, bolt, at())
-
-	s.press("data/weapons/bolt/used/0")
-	assert.Equal(t, "", s.m.table.Get(), "that one is in the scene")
-	assert.Equal(t, "a", s.r.selected)
-
-	s.m.visit(session.Place{Table: "weapons"})
-	s.frame()
-	s.press("back")
-	assert.Equal(t, "", s.m.table.Get())
-}
-
-func TestGoingToAnotherScene(t *testing.T) {
-	s := newWeaponScreen(t)
-	s.m.follow(session.Place{Scene: "menu.toml", Entity: "b"})
-	assert.Equal(t, []string{"open menu.toml"}, s.r.calls)
-	assert.Equal(t, "b", s.r.selected)
-}
-
-func TestMakingAReferredEntry(t *testing.T) {
-	s := newWeaponScreen(t)
-	s.press("data/weapons/bolt/Best/8/new")
-	assert.Equal(t, []string{"add part weapons bolt Best"}, s.r.calls)
-}
-
-func TestRenamingToATakenKeyDoesNotAsk(t *testing.T) {
-	s := newWeaponScreen(t)
-	s.m.showOther()
-	require.NoError(t, s.m.renameEntry("weapons", "bolt", "wand"))
-	assert.Equal(t, []string{"rename weapons bolt wand"}, s.r.calls, "the session refuses it")
-	assert.Empty(t, s.m.question.Get())
-}
-
-func TestDuplicatingAsksAboutParts(t *testing.T) {
-	for answer, call := range map[string]string{
-		"copying-share":  "duplicate in weapons bolt false",
-		"copying-go":     "duplicate in weapons bolt true",
-		"copying-cancel": "",
-	} {
-		s := newWeaponScreen(t)
-		s.r.parts = []session.Part{{Table: "levels", Key: "one"}}
-		s.m.duplicateEntry()
-		s.frame()
-		assert.Contains(t, s.m.question.Get(), "levels one")
-		assert.Empty(t, s.r.calls)
-		s.press(answer)
-		if call == "" {
-			assert.Empty(t, s.r.calls)
-		} else {
-			assert.Equal(t, []string{call}, s.r.calls)
-		}
-		assert.False(t, s.m.asking())
-	}
-}
 
 func TestEnumerate(t *testing.T) {
 	assert.Equal(t, "a", enumerate([]string{"a"}))

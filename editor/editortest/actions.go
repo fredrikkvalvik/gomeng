@@ -298,6 +298,12 @@ func (s *Scope) Value(target any) string {
 	return textOf(*at)
 }
 
+// Hint returns the faint text in an empty field.
+func (s *Scope) Hint(target any) string {
+	s.e.t.Helper()
+	return s.find(target).at.Placeholder
+}
+
 // IsDisabled says if the user cannot use a control now.
 func (s *Scope) IsDisabled(target any) bool {
 	s.e.t.Helper()

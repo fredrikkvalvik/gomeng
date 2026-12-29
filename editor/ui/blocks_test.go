@@ -3,10 +3,6 @@ package ui
 import (
 	"testing"
 
-	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
-	"github.com/wailsapp/wails/v3/pkg/fluidui"
-
 	"github.com/fredrikkvalvik/gomeng/editor/session"
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/data"
@@ -64,64 +60,4 @@ func newBlockScreen(t *testing.T, last api.Value, blocks ...api.Value) *screen {
 
 func effectsAre(blocks ...api.Value) data.Edit {
 	return data.SetField{Table: "cards", Key: "feast", Field: "Effects", Value: list(blocks...)}
-}
-
-func TestFormShowsBlocks(t *testing.T) {
-	s := newBlockScreen(t, blockWith("draw"), blockWith("draw", count(2)), blockWith("melt", count(5)), blockWith("summon", api.Field{Name: "Monster", Value: text("bat")}))
-	var kinds []rowKind
-	for _, r := range s.m.rows.Get() {
-		kinds = append(kinds, r.kind)
-	}
-	assert.Equal(t, []rowKind{stringRow, headerRow,
-		blocksRow, blockRow, intRow, readOnlyRow, blockRow, noteRow, blockRow, choiceRow,
-		blocksRow, blockRow, intRow, readOnlyRow,
-		intRow, headerRow, noteRow}, kinds)
-	assert.Equal(t, "2", s.widget(effects+"/0/draw/Count/3/0").Text)
-	assert.Equal(t, "0 again", s.widget(effects+"/0/draw/Again/1/value").Text)
-	assert.Equal(t, "bat", s.widget(effects+"/2/summon/Monster/8/choice").Choice)
-	assert.Equal(t, "1", s.widget("data/cards/feast/Last/0/draw/Count/3/0").Placeholder, "what the kind starts with")
-	assert.Equal(t, []string{"feast", "draw, melt, summon", "draw", ""}, s.cells(0))
-	assert.Equal(t, []string{"wall", "", "", ""}, s.cells(1))
-
-	s.press(effects + "/2/summon/Monster/8/go")
-	assert.Equal(t, "bat", s.m.entry.Get())
-}
-
-func TestFormChangesBlocks(t *testing.T) {
-	draw, melt, summon := blockWith("draw", count(2)), blockWith("melt", count(5)), blockWith("summon")
-	s := newBlockScreen(t, api.Value{}, draw, melt, summon)
-	assert.True(t, s.widget(effects+"/0/draw/block/up").Disabled)
-	assert.True(t, s.widget(effects+"/2/summon/block/down").Disabled)
-	s.press(effects + "/0/draw/block/down")
-	s.press(effects + "/2/summon/block/up")
-	s.press(effects + "/0/draw/block/duplicate")
-	s.press(effects + "/1/melt/block/remove")
-	s.typeOver(effects+"/0/draw/Count/3/0", "4")
-	s.ui.KeyDown(fluidui.KeyEnter, false)
-	s.typeOver(effects+"/0/draw/Count/3/0", "")
-	s.ui.KeyDown(fluidui.KeyBackspace, false)
-	s.ui.KeyDown(fluidui.KeyEnter, false)
-	s.m.field(effects + "/2/summon/Monster/8").commitChoice("ogre")
-	s.m.addBlock(blockField{owner: session.Place{Table: "cards", Key: "feast"}, name: "Effects", list: true}, "draw")
-	assert.Equal(t, []data.Edit{
-		effectsAre(melt, draw, summon),
-		effectsAre(draw, summon, melt),
-		effectsAre(draw, draw, melt, summon),
-		effectsAre(draw, summon),
-		effectsAre(blockWith("draw", count(4)), melt, summon),
-		effectsAre(blockWith("draw"), melt, summon),
-		effectsAre(draw, melt, blockWith("summon", api.Field{Name: "Monster", Value: text("ogre")})),
-		effectsAre(draw, melt, summon, blockWith("draw")),
-	}, s.r.data)
-}
-
-// A field keeps its row while the blocks around it change, so what it does must fit the
-// blocks as they are then.
-func TestBlocksChangeWhileTheFormIsOpen(t *testing.T) {
-	s := newBlockScreen(t, api.Value{}, blockWith("draw", count(1)), blockWith("draw", count(2)))
-	s.show(blockView(api.Value{}, blockWith("draw", count(2)), blockWith("draw", count(7)), blockWith("summon")))
-	assert.Equal(t, "7", s.widget(effects+"/1/draw/Count/3/0").Text)
-	s.typeOver(effects+"/1/draw/Count/3/0", "8")
-	s.ui.KeyDown(fluidui.KeyEnter, false)
-	require.Equal(t, []data.Edit{effectsAre(blockWith("draw", count(2)), blockWith("draw", count(8)), blockWith("summon"))}, s.r.data)
 }
