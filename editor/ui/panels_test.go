@@ -34,13 +34,3 @@ func TestPanelsHideAndKeepTheirSize(t *testing.T) {
 	assert.Equal(t, 22., kept.Left.Size)
 	assert.Equal(t, 31., kept.Right.Size)
 }
-
-func TestATableThatIsGone(t *testing.T) {
-	s := newScreen(t)
-	s.show(view(5))
-	s.m.panels.choose(rightPanel, tableViews+"towers")
-	s.frame()
-	assert.True(t, s.shown(rightPanel))
-	s.show(towersView())
-	assert.NotNil(t, s.m.panels.tables["towers"], "it is there as soon as the game has it")
-}

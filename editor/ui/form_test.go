@@ -7,7 +7,6 @@ import (
 
 	"github.com/fredrikkvalvik/gomeng/editor/session"
 	"github.com/fredrikkvalvik/gomeng/engine/api"
-	"github.com/fredrikkvalvik/gomeng/engine/data"
 )
 
 func text(s string) api.Value       { return api.Value{Kind: api.KindString, String: s} }
@@ -54,30 +53,6 @@ func towersView() session.View {
 	return v
 }
 
-// newTableScreen shows towersView with an entry of a table selected.
-func newTableScreen(t *testing.T, table, entry string) *screen {
-	t.Helper()
-	s := newScreen(t)
-	s.show(towersView())
-	s.m.openEntry(table, entry)
-	s.frame()
-	return s
-}
-
-func setTower(entry, field string, v api.Value) data.Edit {
-	return data.SetField{Table: "towers", Key: entry, Field: field, Value: v}
-}
-
-func TestATableThatCannotBeEdited(t *testing.T) {
-	s := newTableScreen(t, "cards", "shot")
-	for _, r := range s.m.rows.Get() {
-		assert.Contains(t, []rowKind{headerRow, readOnlyRow, noteRow}, r.kind, r.label)
-	}
-	title := s.widget("data/cards/shot/Title/1/value")
-	assert.Equal(t, "Card", title.Text)
-	assert.NotNil(t, title.Opacity)
-}
-
 func TestWordsWithACommaAreNotTornApart(t *testing.T) {
 	_, err := changed("Lines", wordsRow, list(text("Yes, please"), text("No")), "Yes, please, No, Maybe")
 	assert.ErrorContains(t, err, "Lines has a text with a comma")
@@ -91,17 +66,4 @@ func TestCountOf(t *testing.T) {
 	assert.Equal(t, "1 level", countOf("Levels", 1))
 	assert.Equal(t, "1 enemy", countOf("Enemies", 1))
 	assert.Equal(t, "0 levels", textOf("Levels", readOnlyRow, api.Value{Kind: api.KindList}))
-}
-
-// Without a game, nobody knows what is in a list.
-func TestAListWithoutAType(t *testing.T) {
-	s := newScreen(t)
-	v := towersView()
-	unknown := api.FieldShape{Name: "Size", Shape: api.Shape{Kind: api.KindList, Item: &api.Shape{}}}
-	v.Tables[0] = session.Table{Name: "cards", ReadOnly: "the game has not run", Fields: []api.FieldShape{unknown},
-		Entries: []api.DataEntry{{Key: "shot", Fields: []api.Field{{Name: "Size", Value: list(number(1), number(2))}}}}}
-	s.show(v)
-	s.m.openEntry("cards", "shot")
-	s.frame()
-	assert.Equal(t, "[1, 2]", s.widget("data/cards/shot/Size/1/value").Text)
 }

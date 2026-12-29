@@ -209,6 +209,14 @@ All steps are done. Each old test was removed only when new ones cover what it c
 | TestEntitiesThatOnlyTheGameHasAreReadOnly | TestEntitiesThatOnlyTheGameHasAreReadOnly |
 | TestRunningEntitiesAreGrouped | TestRunningEntitiesAreGrouped |
 | TestSearchForAnEntity | TestSearchForAnEntity |
+| TestLookingAtASheet | TestLookingAtASheet |
+| TestTheMenusOfATable | TestTheMenusOfATable |
+| TestColumnsKeepTheirOrder | TestColumnsKeepTheirOrder |
+| TestAnotherTypeMakesAnotherGrid | TestAnotherTypeMakesAnotherGrid |
+| TestAGridCanBeReadBeforeItsFirstLayout | TestAGridCanBeReadBeforeItsFirstLayout |
+| TestATableThatCannotBeEdited | TestATableThatCannotBeEdited |
+| TestAListWithoutAType | TestAListWithoutAType |
+| TestATableThatIsGone | TestATableThatIsGone |
 
 - New without an old one: a whole drag as one edit, a gizmo, painting a map, moving in the list, following a reference, a failed build, a refused edit, and a view in another panel.
 - They found a mistake at once: after a search, a new entity showed the whole list again, but the text stayed in the search field. The old test only looked at the value behind the field.

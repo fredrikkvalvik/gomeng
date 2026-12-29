@@ -50,6 +50,12 @@ func (t *Table) Columns() (titles []string) {
 	return titles
 }
 
+// Width returns how wide a column is, in points.
+func (t *Table) Width(column string) float64 {
+	t.e.t.Helper()
+	return t.find(column).at.Bounds.W
+}
+
 // InGame returns the keys of the entries that the game has, in the order of the file.
 func (t *Table) InGame() (keys []string) {
 	t.e.t.Helper()
