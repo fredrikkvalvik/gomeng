@@ -40,8 +40,12 @@ func FileNames(fields []api.Field) []api.Field {
 }
 
 // rows is valueText for a whole field: a list of lists or of structs, like the
-// rows of a map, gets a line for each.
+// rows of a map or the points of a curve, gets a line for each. So does one that is
+// directly in a struct, such as the fields of a script.
 func rows(v api.Value) string {
+	if v.Kind == api.KindStruct {
+		return structText(v.Fields, rows)
+	}
 	if v.Kind != api.KindList || len(v.List) == 0 || v.List[0].Kind != api.KindList && v.List[0].Kind != api.KindStruct {
 		return valueText(v)
 	}
@@ -70,14 +74,14 @@ func valueText(v api.Value) string {
 		}
 		return "[" + strings.Join(items, ", ") + "]"
 	case api.KindStruct:
-		return structText(v.Fields)
+		return structText(v.Fields, valueText)
 	}
 	panic(fmt.Sprintf("toml: value of unknown kind %d", v.Kind))
 }
 
 // structText writes fields sorted by name, because reading TOML loses their
-// order. The kind of a block comes first.
-func structText(fields []api.Field) string {
+// order. The kind of a block comes first. text writes the values.
+func structText(fields []api.Field, text func(api.Value) string) string {
 	fields = slices.SortedFunc(slices.Values(fields), func(a, b api.Field) int {
 		if kind := LowerFirst(api.BlockKindField); a.Name != b.Name && (a.Name == kind || b.Name == kind) {
 			if a.Name == kind {
@@ -90,7 +94,7 @@ func structText(fields []api.Field) string {
 	var items []string
 	for _, f := range fields {
 		if f.Value.Kind != 0 {
-			items = append(items, keyText(f.Name)+" = "+valueText(f.Value))
+			items = append(items, keyText(f.Name)+" = "+text(f.Value))
 		}
 	}
 	if len(items) == 0 {

@@ -44,14 +44,14 @@ type rowSpec struct {
 
 func (f *form) add(spec rowSpec) {
 	r := row{kind: spec.kind, label: spec.name, options: spec.options, table: spec.table, file: spec.file, owner: spec.owner, inside: spec.inside, template: spec.link.template}
-	if f.readOnly {
+	if f.readOnly && r.kind != curveRow { // which can still be looked at
 		r.kind, r.options, r.table, r.file, r.owner = readOnlyRow, nil, "", "", session.Place{}
 	}
 	// With the kind in the key, a field that changes type gets a new row.
 	r.key = fmt.Sprintf("%s/%d", spec.key, r.kind)
 	behind := f.m.fields[r.key]
 	if behind == nil {
-		behind = newField(f.m, spec.name, r.kind, spec.optional, spec.change)
+		behind = newField(f.m, r.key, spec.name, r.kind, spec.optional, spec.change)
 		f.m.fields[r.key] = behind
 	}
 	behind.gizmo = "" // new scripts can change it
@@ -62,6 +62,9 @@ func (f *form) add(spec rowSpec) {
 	behind.follow = spec.link.follow
 	behind.own.Set(spec.link.own)
 	behind.show(spec.value, spec.start)
+	if behind.curve != nil {
+		behind.curve.readOnly, r.open = f.readOnly, behind.curve.open
+	}
 	if !f.folded {
 		f.rows = append(f.rows, r)
 	}

@@ -2,6 +2,7 @@ package ui
 
 import (
 	"path/filepath"
+	"strings"
 	"time"
 
 	"github.com/wailsapp/wails/v3/pkg/fluidui"
@@ -79,6 +80,15 @@ func templateElement(m *model, r row) fluidui.Element {
 
 // templateFile returns the name of a template's file, as the session has it.
 func templateFile(name string) string { return filepath.Join(scene.TemplateDir, name+".toml") }
+
+// templateName is the reverse of templateFile.
+func templateName(file string) string {
+	inside, err := filepath.Rel(scene.TemplateDir, file)
+	if err != nil {
+		inside = file
+	}
+	return strings.TrimSuffix(filepath.ToSlash(inside), ".toml")
+}
 
 // clickTemplate places a template in the middle of the view if it is clicked twice.
 func (m *model) clickTemplate(file session.File) {

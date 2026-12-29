@@ -93,6 +93,7 @@ size = [1.0, 2.0]
 levels = [{ damage = 1 }, { damage = 2 }]
 parts = ["archer", "cannon"]
 effects = [{ kind = "burn" }, { kind = "push", far = 4 }]
+grow = [{ at = 0, value = 1 }, { at = 0.5, value = 3 }, { at = 1, value = -1 }]
 
 [[entry]]
 key = "wall"
@@ -215,6 +216,7 @@ type Walker struct {
 	Says   string
 	Sight  float64 `gizmo:"radius"`
 	Builds script.Ref[Tower]
+	Fade   script.Curve
 }
 
 func (w *Walker) ScriptName() string             { return "Walker" }
@@ -241,6 +243,8 @@ type Card struct {
 	Levels  []Level
 	Parts   []script.Ref[Tower]
 	Effects []Effect
+	Grow    script.Curve
+	Flies   string `file:"template"`
 }
 
 type Level struct{ Damage int }
@@ -263,7 +267,9 @@ func (Burn) Apply() {}
 func (Push) Apply() {}
 
 func init() {
-	script.Register(func() script.Script { return &Walker{Speed: 1, Says: "hello", Sight: 60} })
+	script.Register(func() script.Script {
+		return &Walker{Speed: 1, Says: "hello", Sight: 60, Fade: script.Curve{{Value: 1}, {At: 1}}}
+	})
 	script.RegisterData("towers", func() Tower { return Tower{Range: 3} })
 	script.RegisterData("cards", func() Card { return Card{Copies: 1, Reach: 3, Does: "blocks", Size: script.Vec2{X: 1, Y: 1}} })
 	script.RegisterPreview(func(script.Context, script.Ref[Tower]) {}) // the fake game shows nothing in it
