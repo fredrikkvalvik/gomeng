@@ -57,3 +57,27 @@
 - 037: camera controls.
 - Placing on surfaces, dropping to the floor, locking, thumbnails of models.
 - Not planned yet: several selected things, tilting with handles, renaming files in the editor.
+
+## Outcome
+
+Built on 2026-12-29 in five commits. It waits for the owner's review. `mise run check:full` passes.
+
+**Decided while building:**
+
+- Turning stops at 90 degrees up to 0.35 of the radius, at 15 up to 0.8, at 5 up to 1.2, and further out at whole degrees or less. In 2D, the radius is the distance of the round handle, but at least 60 points.
+- The step in 2D counts in units of the game, and starts as one unit, or 16 pixels without a unit. What is fixed to the screen moves by the same length. In 3D it starts as half a metre. Snapping is off at first.
+- Only places snap. Sizes, scales and the settings of scripts do not.
+- With snapping on, an arrow key goes to the next step, and with Shift ten steps further.
+- An image that is dropped in 3D has its middle at height 0, so its lower half is below the ground, as in other engines. The green arrow lifts it.
+- Table cells keep typed paths. The form beside the table has the button for files.
+- Clicking a handle selects what is below it, as in 2D.
+
+**Tried in the real editor**, driven by a program in a copy of the project:
+
+- `ferry`: a rock dropped, moved with the middle handle, the red arrow and the keys, turned in two zones, one undo, and Escape during a drag. An image dropped in 3D. The handles of a sign.
+- `quest`: a bell dropped with snapping.
+- `looks`, the slanted scene: a button dropped, dragged and moved with the keys, with and without snapping.
+
+**Measured:** looking at all of 500 images of 844 by 1024 pixels in the browser takes the editor from 222 to 435 MB.
+
+**Only in unit tests:** stretching in 3D, dragging the handles of flat things, and what is refused when dropped. **Not tested:** how sounds are heard, a real trackpad, and a person doing any of it.
