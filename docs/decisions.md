@@ -216,7 +216,7 @@ Choices made after [the brief](brief.md). Where they differ, this file wins.
 | `Animate` ends with what its curve gives for 1, not with 1. | A drawn curve can end anywhere, such as at 0 for something that fades. |
 | A trajectory only says where something is between two places. Following, missing and hitting are code. | Games differ in those, and the end can be another place in every update. |
 | The pace of a trajectory is how far along it is, not how fast. | It always arrives, whatever one draws. |
-| A trajectory is drawn between two handles of the preview, which `Between` names. | The game decides what is there, and the editor needs no scene of its own. |
+| A trajectory is drawn between two handles of the preview, which `trajectory.Ends` makes. | The game decides what is there, and the editor needs no scene of its own. |
 | The game draws the thumbnails of models and templates, always from the same side. | They look as they do in the game, and nobody has to choose an angle. |
 | A thumbnail shows a template as it is saved, without its scripts. | It is quick, and nothing in it can happen. |
 | Thumbnails are not kept on disk. | A whole project takes a fraction of a second. |
@@ -229,3 +229,9 @@ Choices made after [the brief](brief.md). Where they differ, this file wins.
 | A 0 is dragged as if it were as large as the largest number in its vector, or what the field starts with. If all are 0, it goes by 0.1. | A 0 does not say how large it is meant to be. |
 | Small whole numbers take 10 points for each step. | At one for each point, a 3 would be a 30 at once. |
 | The limits of the numbers in components are in `engine/scene`. | The editor stops a drag there, and cannot ask the game in time. |
+| Editors of a game's own are tools: functions that the scripts register for a type. The editor has no other way to be extended. | Owner's idea. Whoever imports a Go package has its tools, and nothing has to be installed. |
+| A tool returns what it changes, and the editor stores that. It never changes a file or the game itself. | Undo, saving and showing a drag then work for every tool, without a line of code in it. |
+| A tool can be for the type of a field. | A package can bring a type together with its editor. |
+| Trajectories are a package and not a part of the engine. | Owner's choice. Only some games need them, and it shows that a tool of a package can be as good as one that is built in. |
+| What is as it starts is left out of a struct in a data file. | A tool changes one part of a value, and the file should not list all others. |
+| A tool that waits is stopped after two seconds. | The game goes on, so nothing has to be started again. |

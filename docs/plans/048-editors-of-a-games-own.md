@@ -65,3 +65,28 @@ script.RegisterTool("Plant", func(t *script.Tool, f *Forest) {
 4. Search the engine and the editor for "trajectory", and find nothing. The one in `defense` works as before.
 
 **Changed by the owner after sign-off:** the trajectory editor of plan 046 was built into the engine. It is a tool for some games and belongs in a package. Making it one is also the test of this plan: if it cannot be as good there, the tools are not good enough.
+
+## Outcome
+
+Built as planned. `git grep -i trajector` finds nothing in `engine`, `editor` and `protocol`.
+
+**Added to the plan,** because the trajectories needed it and other tools will: `Menu`, which does something once, where a `Choice` remembers; handles on a plane, in 2D and 3D, that can be selected and deleted; a double click on a line; and `data.Short`, so that a tool does not write what a value starts with.
+
+**Different from the plan:**
+
+- One that waits forever is stopped after two seconds, and the game goes on. So nothing has to be restarted.
+- When two packages have a script or data of the same name, the message has both. For two tools with the same name for one type, it names the type and its package, but not the package of the second tool: the engine cannot find that out in a release.
+- While the game plays, the handles and the brush are hidden.
+- Handles of the entity itself make room for a brush.
+
+**The trajectory editor as a package** looks and works like before, with these differences:
+
+- It opens with the button **Way**, where it used to be always there. It stays open when another entry is selected.
+- Its icons are buttons with words, and the selected point also shows its place as numbers.
+- After choosing a ready-made shape, a point can stay selected.
+- The ends of the pace can be moved away from 0 and 1. The tool then says so, and the shot jumps there. A tool cannot limit what the field for a curve takes.
+- The calculation is interpreted in a dev build now. It was rewritten for that: at first, 300 shots took 123 ms, and now 10.5 ms.
+
+**Measured** on an M1 Max: one place on a bent way takes 0.4 µs compiled. For 300 shots that read their entry and ask for place and direction, an update takes 17.6 ms in a dev build. 300 straight ones ask for their place in 1.9 ms.
+
+**Tried in the real editor:** the cannon of `defense`, with a dragged point, a ready-made shape and undo; a tool for towers, whose code was changed while it was open; and the brush of one package in `ferry`, in 3D, and in `climb`, in 2D. The last one showed that the brush and the lines were far too small in 2D games with units, which is repaired. **By tests only:** adding a point with a double click, deleting one, handles in 3D previews, a package from another Go module, and tools that fail, loop or wait. **Not tried:** a trajectory in a 3D game.

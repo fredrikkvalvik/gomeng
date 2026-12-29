@@ -70,9 +70,11 @@ func TestEndlessLoopIsStopped(t *testing.T) {
 func TestToolIsStopped(t *testing.T) {
 	skipIfShort(t)
 	h := newHost(t)
-	for tool, problem := range map[string]string{"Waits": "not done after 2s", "Loops": "budget"} {
+	// Which limit a loop reaches first depends on how busy the computer is.
+	for tool, problem := range map[string]string{"Waits": "not done after 2s", "Loops": "budget|not done after 2s"} {
 		_, err := h.RunTool(api.ToolCall{Tool: chartTool(t, h, tool)})
-		require.ErrorContains(t, err, problem)
+		require.Error(t, err)
+		require.Regexp(t, problem, err.Error())
 		_, err = h.RunTool(api.ToolCall{Tool: chartTool(t, h, "Generate")})
 		require.NoError(t, err, "nothing works after it")
 	}

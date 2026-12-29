@@ -56,9 +56,11 @@ The owner has tried [plan 038](plans/038-choosing-files-and-placing-things.md) a
 
 [Plan 044](plans/044-curves.md) adds curves that are drawn in the inspector, and a picker for templates. It is built and waits for the owner's review. It is the first of three plans that lead to the owner's tool for projectiles.
 
-[Plan 045](plans/045-previews-are-small-scenes.md) makes a preview a small scene, in which one looks around as in any other, in 2D and 3D. It is built and waits for the owner's review. [Plan 046](plans/046-trajectories.md) adds trajectories, which are drawn in the preview. The owner has tried it and likes it. It becomes a package with plan 048.
+[Plan 045](plans/045-previews-are-small-scenes.md) makes a preview a small scene, in which one looks around as in any other, in 2D and 3D. It is built and waits for the owner's review. [Plan 046](plans/046-trajectories.md) adds trajectories, which are drawn in the preview. The owner has tried it and likes it. Since plan 048 it is a package.
 
 [Plan 047](plans/047-thumbnails.md) gives models and templates small pictures wherever one chooses them. It is built and waits for the owner's review.
+
+[Plan 048](plans/048-editors-of-a-games-own.md) lets a game, or a package that it imports, add tools to the editor: panels, handles, lines and brushes. The trajectories are the first package with one. It is built and waits for the owner's review.
 
 [Plan 049](plans/049-files-have-types.md) gives files types, such as `script.SoundFile`, in place of tags. It is built and waits for the owner's review.
 
@@ -86,6 +88,13 @@ Milestone 6, genre features, had five parts with a plan each:
 - There is no 3D physics. `ferry` calculates with circles on the ground.
 - A `View3D` in the world of another `View3D` stays empty.
 - The 3D world takes light and shadow for each pixel, which has only been measured on an M1 Max.
+
+**Known limits of tools** (plan 048):
+
+- 300 shots in the air that each read their trajectory take 17.6 ms in a dev build, which is a whole update. In a release it is well under 1 ms.
+- A tool cannot limit what the editor's own field for a curve takes. So the one for trajectories says when a pace does not end with 1, and cannot prevent it.
+- What a tool moves below its entity during the drag of a handle shows only when the handle is let go.
+- A package cannot bring its own images and templates.
 
 **Wanted later in the scene panel:** an axis widget to look from the side or above, and views in 3D without perspective. For gizmos: paths and directions, once a game has such a field, and gizmos that a game draws itself. For tile maps: filling an area, and borders that choose their tiles.
 

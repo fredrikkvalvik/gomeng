@@ -2505,7 +2505,18 @@ A fireball hurts everything around it. How far is the value **Splash**.
 
 ### Draw how something flies
 
-A **trajectory** says how something gets from one place to another: an arrow, a cannon ball, a coin that goes to the counter. It has a shape, which you draw in the preview, a speed, and a pace, which says when it is fast. A field for one has the type `script.Trajectory`. It fits any two places, so a script asks it where to be:
+A **trajectory** says how something gets from one place to another: an arrow, a cannon ball, a coin that goes to the counter. It has a shape, which you draw in the preview, a speed, and a pace, which says when it is fast. It comes from the package `trajectory`, in `packages/trajectory`, which scripts import like any other. This is the field of the towers in `examples/defense`:
+
+```go
+import "github.com/fredrikkvalvik/gomeng/packages/trajectory"
+
+type TowerKind struct {
+	Flight trajectory.Trajectory
+	// …
+}
+```
+
+It fits any two places, so a script asks it where to be:
 
 ```go
 takes := kind.Flight.Time(from, to) // in seconds
@@ -2516,34 +2527,164 @@ ctx.SetRotation(kind.Flight.Heading(part, from, to).Angle())
 
 `Heading` is the direction in which it goes at that moment. `Time` divides the straight distance by the speed, so a high arc takes as long as a straight way. Without a speed it is 0, and the thing is there at once. You can also decide yourself how long it takes, such as half a second for every coin, and leave the speed empty. `to` can be another place each time, so a shot can follow an enemy that walks: ask for the time once, when it sets out. In 3D, use `Time3D`, `At3D` and `Heading3D`. An empty trajectory goes straight.
 
-To see and draw it, the entry needs a [preview](#seeing-an-entry-while-you-edit-it) with two handles. `Between` tells the editor that the trajectories of the entry go from the one to the other:
+To see and draw it, the entry needs a [preview](#seeing-an-entry-while-you-edit-it) with two places to go between. `trajectory.Ends` puts two handles there:
 
 ```go
-from, to := p.Handle("From", script.Vec2{}), p.Handle("Target", script.Vec2{X: 2})
-p.Between(from, to)
+from, to := trajectory.Ends(p, script.Vec2{}, script.Vec2{X: 2})
 ```
 
-In 3D, that is `p.Between3D`. The preview then has a line, with a dot at equal times: where they are far apart, it is fast.
+In 3D, that is `trajectory.Ends3D`. In the inspector, click **Way** next to the field. The preview then has a line, with a dot at equal times: where they are far apart, it is fast.
 
 - Double-click on the line to add a point, and drag a point to move it. The preview shows it while you drag, and Escape cancels.
-- Click a point to select it. Delete removes it, and the buttons next to the name of the field, in the inspector, do the same or make it a corner, as where something bounces.
-- The first of these buttons has ready-made shapes.
+- Click a point to select it. Its place is then in the inspector too, with a switch that makes it a **Corner**, as where something bounces. Delete removes it.
+- **Shape** has ready-made shapes.
 - **Sideways** is for a game that is seen from above: the arc turns with the direction. Without it, an arc always goes up.
 - **Fixed** makes an arc as high for a short way as for a long one. Its points then count in units, and otherwise in parts of the distance.
 - **Speed** is in units per second, for a script that uses `Time`.
-- **Pace** is a [curve](#drawing-a-change). It says how far along the way it is, and always begins with 0 and ends with 1. Steep is fast.
+- **Pace** is a [curve](#drawing-a-change). It says how far along the way it is, and has to begin with 0 and end with 1. Steep is fast.
 
 ### Try it: an arrow in an arc
 
 The towers in `examples/defense` have a trajectory, `Flight`. The balls of the cannon fly in an arc, and the arrows of the archer straight.
 
 1. Open the game with `mise run editor defense`, click the arrow above the list, then **towers** under **Data**, and click the row of the cannon. It shoots at the handle on the right, again and again. Click the turtle in the preview to see it more slowly.
-2. Drag the point at the top of the arc. The next balls take the new way.
-3. Click the row of the archer. Its line is straight. In the inspector, click the first button next to **Flight**, and choose **Arc**. The arrow points ahead all the way.
+2. Click **Way** next to **Flight**, and drag the point at the top of the arc. The next balls take the new way.
+3. Click the row of the archer. Its line is straight. Click **Shape**, and choose **Arc**. The arrow points ahead all the way.
 4. Click the line next to **Pace**, and double-click in the middle of the large picture. Drag the new point down. The dots on the way are now close together at the start, and the arrow gets faster and faster.
 5. Change **Speed** to 4, and the arrow takes almost three times as long.
 6. Drag the handle where it lands. The arc gets larger with the distance.
 7. Press Cmd+Z until the line is straight again.
+
+## Making your own tools
+
+The editor has fields for numbers and names, but your game may need more: a brush that plants trees, a button that makes a harder level out of an easy one, or lines that you drag. You can add such a **tool** to the editor yourself. It is a function in your scripts. You see it in the inspector as a button with its name, and a click on that opens it.
+
+`script.RegisterTool` connects a function to a type. The editor shows the tool wherever that type is:
+
+- **a script:** with the component of an entity that has the script,
+- **a type of data:** with each entry of its table,
+- **the type of a field:** next to each field of that type. That is how **Way** comes to every trajectory.
+
+### Try it: how strong is a tower
+
+A tower with a long pause needs more damage. This tool says how much damage a tower does in a second.
+
+1. Open the game with `mise run editor defense`, click the arrow above the list, then **towers** under **Data**, and click the row of the cannon.
+2. Leave the editor open. In `examples/defense/scripts/towers.go`, add `"fmt"` to the imports, and this at the start of `init`:
+
+   ```go
+   script.RegisterTool("Balance", func(t *script.Tool, k *TowerKind) {
+   	by := t.Slider("By", 1, 1, 10)
+   	if t.Button("Stronger") {
+   		k.Damage += int(by)
+   	}
+   	if k.Pause > 0 {
+   		t.Text(fmt.Sprintf("%.1f damage in a second", float64(k.Damage)/k.Pause))
+   	}
+   })
+   ```
+
+3. Save. After a moment there is a button **Balance** in the inspector. Click it, and it says 2.8 damage in a second.
+4. Click **Stronger**. The value **Damage** goes up, and so does the text. Cmd+Z takes it back.
+5. Change the name of the button in the code, and save. The tool in the editor changes too.
+
+### What a tool can show
+
+The function runs whenever the tool has to be shown, and once for everything that you do with it. It gets a copy of the value. Change that, and the editor stores what is different, as one step that Cmd+Z takes back. So a tool keeps nothing in variables of its own: a slider remembers its number itself.
+
+| In the inspector | What it does |
+|---|---|
+| `t.Field(&k.Damage)` | Shows the usual row for a field, also for one deep inside, such as `&k.Levels[0].Count` |
+| `t.Slider("By", 1, 0, 10)` | A number from 0 to 10, which begins at 1 |
+| `t.Switch("Mirror", false)` | On or off |
+| `t.Choice("Kind", "oak", "pine")` | A menu that remembers what is chosen |
+| `t.Menu("Shape", "Arc", "Straight")` | A menu that does something once |
+| `t.Button("Stronger")` | Is true when it was clicked |
+| `t.Text("…")` | A line of text |
+| `t.Group("Wave 1", func() { … })` | A title with controls below it. Two groups can have controls with the same name. |
+
+`script.SetData(t, "hard", level)` stores a whole entry of data, which can be a new one.
+
+A tool can also show things in the scene, for a script, or in the [preview](#seeing-an-entry-while-you-edit-it), for data. Places count from the entity, or from the middle of the preview.
+
+| In the scene or preview | What it does |
+|---|---|
+| `t.Handle("End", at)` | A place to drag. It returns where that is now, and if it is selected or was deleted. |
+| `t.HandleOn("Top", plane, at, false)` | The same on a tilted or stretched plane, such as the wall of a house |
+| `t.Line("Way", places)` | A line. It returns where it was double-clicked. |
+| `t.Dots(places)` | Small dots |
+| `t.Brush(2)` | A brush that is 2 units wide. It returns the places of a stroke when that is done. |
+| `t.Spawn("tree", at)` | Adds a template below the entity |
+| `t.Children()`, `t.Move`, `t.Remove` | What is below the entity, and changing that |
+| `t.PreviewPlace("Target")` | Where a handle of the preview is |
+
+`t.In3D()` says if the entity or the preview is in 3D. There, use `Handle3D`, `Line3D`, `Dots3D`, `Brush3D` and `Spawn3D`. `Brush3D` paints on what is under the pointer, such as a hill.
+
+If a tool stops with an error, the panel shows it. One that never ends is stopped, and your game goes on. While the game plays, what a tool shows in the scene is hidden.
+
+### Try it: a brush in a package
+
+A tool that is useful for more than one game goes into a package of its own. Whoever imports that has the tool. Here you make a brush, and use it in two games.
+
+1. Create `examples/ferry/scatter/scatter.go`:
+
+```go
+// Package scatter has a brush that places copies of a template.
+package scatter
+
+import "github.com/fredrikkvalvik/gomeng/engine/script"
+
+func init() {
+	script.Register(func() script.Script { return &Scatter{Wide: 2} })
+	script.RegisterTool("Paint", paint)
+}
+
+// Scatter is for an entity that has what is painted below it.
+type Scatter struct {
+	Template script.TemplateName
+	Wide     float64 // how wide the brush is, in units
+}
+
+func (s *Scatter) ScriptName() string { return "Scatter" }
+
+func (s *Scatter) Update(ctx script.Context, dt float64) {}
+
+func paint(t *script.Tool, s *Scatter) {
+	if t.In3D() {
+		if stroke, ok := t.Brush3D(s.Wide); ok {
+			for _, at := range stroke {
+				t.Spawn3D(s.Template, at)
+			}
+		}
+	} else if stroke, ok := t.Brush(s.Wide); ok {
+		for _, at := range stroke {
+			t.Spawn(s.Template, at)
+		}
+	}
+	if t.Button("Remove all") {
+		for _, child := range t.Children() {
+			t.Remove(child.ID)
+		}
+	}
+}
+```
+
+2. A game has the tool as soon as its scripts import the package. Create `examples/ferry/scripts/tools.go`:
+
+```go
+package scripts
+
+import _ "github.com/fredrikkvalvik/gomeng/examples/ferry/scatter"
+```
+
+3. Open the game with `mise run editor ferry`, and go to the scene `day`. Add an entity with a `Transform3D` and the **Script: Scatter**. Set its **Template** to `rock` and **Wide** to 4.
+4. Click **Paint**, and draw a line over the water. A dot shows where each rock will be. They appear when you let go.
+5. Press Cmd+Z, and the whole stroke is gone. Escape cancels one that you have not finished, and pressed again it puts the brush away.
+6. Now create the same file `tools.go` in `examples/climb/scripts`, and open that game with `mise run editor climb`. In the scene `level1`, add an entity with the **Script: Scatter**, the **Template** `coin` and **Wide** 1. Paint a row of coins into the sky.
+
+To share a package with others, put it in a Go module of its own, for example on GitHub. They add it with `go get`. The templates and images that it uses have to be in the game, which is why **Scatter** asks for a template and does not bring one.
+
+`packages/trajectory` is made the same way. Its tool is in `tool.go`, and is a good one to read next.
 
 ## Saving
 
@@ -3100,7 +3241,7 @@ What you see in the editor is a picture of the running game. The game draws the 
 | `engine/script` | What you import to write a script |
 | `engine/scripting` | Loads, runs and reloads scripts |
 | `engine/gametest` | Plays a game from a test |
-| `packages` | Go packages that scripts can use, such as `collision` |
+| `packages` | Go packages that scripts can use, such as `collision` and `trajectory` |
 | `protocol` | The messages between editor and game |
 | `editor` | The editor |
 | `examples` | Games to try and learn from |

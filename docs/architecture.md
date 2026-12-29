@@ -33,6 +33,7 @@ How the code works now. The reasons are in [decisions.md](decisions.md).
 | `packages/camera` | Where a camera goes: following, staying in an area, whole pixels | `engine/script` |
 | `packages/collision` | What touches what, who is near, and moving with walls | `engine/script` |
 | `packages/random` | Random numbers from a seed, which can be saved | nothing |
+| `packages/trajectory` | How something gets from one place to another, and the tool to draw that | `engine/script` |
 | `project` | Makes the folder of a new game, checks a game, and makes releases of it | `api`, `data`, `scene`, `filekind`, `modelfile` |
 | `cmd/gomeng` | The same from the command line | `project` |
 | `editor/session` | The editor without its window: runs the game, holds the scene and the data | `api`, `value`, `data`, `scene`, `filewatch`, `protocol`, `project` |
@@ -121,7 +122,7 @@ Tables of things such as cards, whose types are in the scripts and whose entries
 
 - **Types.** `script.RegisterData` keeps them in `engine/script/data.go`. `Host.Types` describes them as an `api.Types`, which is plain data, so that the editor can make forms without knowing the Go types. The fields of scripts are in it too, but only those that can be described. Structs are a flat list, and a shape refers to one by its index, because a type can hold itself. `value.Shapes` makes the description. It finds a `Ref` by its method `RefersTo`, and a choice by `Choices`. What cannot be described cannot be registered, and the game says so when it starts.
 - **Curves** are `api.Curve`, a list of points. `At` and `Clone` are compiled, also in a dev build, and `value.Separate` uses `Clone`, because copying a list by reflection in interpreted code takes ten times as long. `engine/toml` writes each point on a line of its own, also inside the `fields` of a script.
-- **Trajectories** are `api.Trajectory`: points between a start and an end, and a `Curve` for the pace. `follow` does all of the calculation, in 3D also for 2D. It measures the way in 16 steps for each piece, so that a shot is as fast between two points that are close as between others. The whole takes half a microsecond and allocates nothing. The editor uses the same methods to draw it.
+- **Short files.** `data.Short` leaves out of a struct what it starts with, before the editor stores it, so that a tool that changes one field does not write them all. Blocks are written whole, because each kind can start with something else.
 - **Blocks** are structs behind an interface: `script.RegisterBlock` names them, and `value/block.go` keeps them. As plain data, a block is a struct with its name in the field `Kind`. `api.Types.Blocks` has, for each interface that a type uses, the kinds that implement it. Only data can have them, so `value.DataFields` reads them and `value.Fields` does not. An unknown kind is left out of a list, and `data.Check` reports it.
 - **Entries.** `data.Load` reads the files as `api.DataTable`s, with everything in them and in the order of the file. `data.Encode` writes the same bytes for the same data.
 - **What does not fit** stays in the table. `value.Fill` leaves it out of the Go value, at any depth, and `data.Check` finds it for the warnings. These two must agree on what fits, also on how large a number can be, which is why a `Shape` has `Bits` and `Unsigned`. Fields of scripts still use `value.Into`, which refuses the whole field.
@@ -151,6 +152,17 @@ Tables of things such as cards, whose types are in the scripts and whose entries
 Data is not part of a `GameState`: a saved game has only the keys.
 
 `sheets` is a type of data that `engine/script` registers itself, so every game has it and none can use the name for something else.
+
+### Tools of a game
+
+A **tool** is a function in the scripts that the editor shows as a panel, and as handles, lines or a brush in the scene or in a preview. `script.RegisterTool` keeps them by the type that they are for: a script, a type of data, or the type of a field. `api.DataType`, `api.ScriptType` and `api.Shape` list the tools of theirs.
+
+- A tool is called anew each time, and keeps nothing. `api.ToolCall` has all it needs: the fields of the value, what its controls are set to, the selected handle, the entities below its own, the handles of the preview, and what the user did. `Host.RunTool` calls it once to act, compares the value with what it was, and calls it once more to see what it looks like then. Both are in the `api.ToolAnswer`.
+- `protocol.UseTool` asks the game, which only calculates. The session makes one step of the answer in `takeOverTool`, with edits like any others, so undo takes back all of it. During a drag it is only tried: the answer is shown in the running game or the preview, and not stored.
+- An edit to several things in a scene is a `scene.Together`: if one part is refused, none is made.
+- While the user paints, `Touch` asks the game what is under the pointer, and `Touched` has the places, in the space of the entity.
+- A tool that fails shows its error in the panel. The interpreter stops an endless loop after its usual limit, and one that waits after `toolLimit`.
+- Nothing in the engine or the editor knows any tool. `packages/trajectory` is made with what every game can use.
 
 ### Thumbnails
 
@@ -454,7 +466,8 @@ Once scripts have changed the running scene, it no longer has the same entities 
 10. `Pick` asks what is at a point on the game's screen, and `Picked` answers with a `Placement`: where the entity is on that screen, where its parent is, and what it covers. That is all the editor needs to drag it.
 11. `ShowPreview` asks for pictures of an entry of data by itself, and `PreviewPicture` has one, or says why there is none. See [Previews](#previews).
 12. `DrawThumbnail` asks for a small picture of a model or a template, and `Thumbnail` has it. See [Thumbnails](#thumbnails).
-13. When the connection is lost, the game quits.
+13. `UseTool` lets a tool of the game act, and `ToolUsed` has its answer. `Touch` and `Touched` are about places under the pointer. See [Tools of a game](#tools-of-a-game).
+14. When the connection is lost, the game quits.
 
 `editedGame` in `window.go` runs a game that has an editor. Its window shows only while it plays, and closing it pauses the game and sends `Paused`. The window takes the focus when it shows, except in a game that replaced one that was playing: the user has just saved a file in another program. That one floats for a moment to get in front.
 
@@ -511,7 +524,7 @@ With `GOMENG_WINDOWLESS` set, a game with an editor runs its loop without a wind
 - `pictures` in `pictures.go` shows the newest picture in a surface with a `fluidui.VideoPresenter`, which reuses one texture. FluidUI keeps every `Bitmap` in memory, so those would fill it. `looking` is made of it.
 - `looking` in `look.go` is what `scenePanel` and `previewPanel` have in common: a `sceneView`, with the look in 2D and the eye in 3D, the grips on top, and the keys and drags that change the view.
 - `previewPanel` in `preview.go` shows the entry that `model.preview` names, above the inspector, or in the view `preview` if a panel has that. It keeps a view for each table. `begin` works out the first view, also from the gizmo whose field has the focus. `model.tryOut` makes any edit a try: with it, gizmos and the curve editor show a change during a drag.
-- `trajectories.go` has the editor for a trajectory. `form.addTrajectory` makes its rows, and `previewPanel.ways` has where the shapes are now: between the two handles that `Between` in the script named, which come with every picture. `shownWay.plane` is a `Placement` in which a place counts like a point of the shape, so that the points are gizmos like any other, also in 3D. During a drag, `ways` takes the value from the edit that is tried out.
+- `tools.go` has the panel of the open tool, see [Tools of a game](#tools-of-a-game). A `toolbox` keeps what is asked and what came back. `nextTool` sends one thing at a time, and drops tries that are overtaken by newer ones. `toolmarks.go` draws the lines, dots and brush, and makes a gizmo of each handle.
 - `scenePanel` in `scene.go` draws the selection on top, and turns the mouse and arrow keys into `Preview` and `Edit`.
 - `code.go` opens scripts in the user's own code editor, and has the settings dialog with the command for that. `session.Session.ScriptCode` finds the type of a script in the code, `session.CodeIn` a line that an error names, and `OpenCode` starts the command.
 - `snapping.go` has the steps where places stop. `snapping.of` returns the one for an entity, in what its position counts in: the game sends its unit with every picture. `session.Settings` keeps the steps for each game.
