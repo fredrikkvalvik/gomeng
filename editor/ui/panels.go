@@ -202,6 +202,10 @@ func (p *panels) element(middle fluidui.Element) fluidui.Element {
 		Options:  fluidui.ResizableOptions{Panels: map[string]fluidui.ResizablePanelOptions{leftPanel: side, centreID: {MinSize: 20}, rightPanel: side}},
 		OnCommit: p.resized,
 	}, p.panel(leftPanel), centre, p.panel(rightPanel)).ID(panesID)
+	all.Widget.OnStep = func(ui *fluidui.UI, _ *fluidui.Widget) bool {
+		letEdgesPass(ui)
+		return false
+	}
 	shown := map[string]string{} // what each panel has now
 	all = bind(all, fluidui.Computed2(p.layout, p.views, inPanels), fluidui.Target[[3]string]{
 		Name: "views", OneWay: true,
@@ -214,6 +218,23 @@ func (p *panels) element(middle fluidui.Element) fluidui.Element {
 			return nil
 		},
 	})
+}
+
+// letEdgesPass makes the panels ignore the pointer while it drags an edge between them.
+// Otherwise a surface below the pointer, such as the scene, takes the drag and its release.
+func letEdgesPass(ui *fluidui.UI) {
+	for _, name := range append([]string{middleID}, panelNames...) {
+		if w, ok := ui.Lookup(name); ok {
+			w.Inert = dragsEdge(ui)
+		}
+	}
+}
+
+// dragsEdge reports whether the pointer drags an edge between panels. FluidUI does not tell,
+// but a press gives the edge the focus, and the pointer stays over it until the release.
+func dragsEdge(ui *fluidui.UI) bool {
+	edge := ui.Focused()
+	return edge == ui.Hovered() && (strings.HasPrefix(edge, panesID+"::handle:") || strings.HasPrefix(edge, centreID+"::handle:"))
 }
 
 func (p *panels) panel(name string) fluidui.Element {
@@ -318,6 +339,10 @@ func (p *panels) resize(ui *fluidui.UI) {
 
 // resized takes over what the user has dragged.
 func (p *panels) resized(sizes []fluidui.ResizablePanelSize) {
+	if ui := p.m.ui.Load(); dragsEdge(ui) {
+		ui.Blur() // the drag is over
+		letEdgesPass(ui)
+	}
 	p.change(func(l *session.Layout) {
 		for _, s := range sizes {
 			if slices.Contains(panelNames, s.ID) {
