@@ -342,6 +342,8 @@ func rowElement(m *workbench, r row) fluidui.Element {
 		if f.optional {
 			parts = append(parts, clearButton(r, f))
 		}
+	case spriteRow:
+		return spriteElement(m, r, f)
 	case curveRow:
 		return curveElement(r, f)
 	case toolTextRow:

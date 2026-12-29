@@ -47,7 +47,11 @@ type rowSpec struct {
 
 func (f *form) add(spec rowSpec) {
 	r := row{kind: spec.kind, label: spec.name, options: spec.options, table: spec.table, file: spec.file, owner: spec.owner, inside: spec.inside, template: spec.link.template, low: spec.low, high: spec.high}
-	if f.readOnly && r.kind != curveRow { // which can still be looked at
+	switch {
+	case !f.readOnly || r.kind == curveRow: // which can still be looked at
+	case r.kind == spriteRow:
+		r.readOnly = true
+	default:
 		r.kind, r.options, r.table, r.file, r.owner = readOnlyRow, nil, "", "", session.Place{}
 	}
 	// With the kind in the key, a field that changes type gets a new row.
@@ -130,7 +134,7 @@ func (m *workbench) showEntry(t session.Table) []row {
 			table: known.Shape.RefersTo, file: known.Shape.File, owner: owner,
 			key: place + "/" + known.Name, name: known.Name, kind: kindOfShape(known.Shape),
 			options: m.optionsFor(known.Shape, value, start),
-			value:   value, start: start, optional: true, gizmo: known.Gizmo != "", limits: limitsOf("", known),
+			value:   filledIn(value, start), start: start, optional: true, gizmo: known.Gizmo != "", limits: limitsOf("", known),
 			change: func(v api.Value) error { return m.setEntryField(owner, known.Name, v) },
 		})
 	}

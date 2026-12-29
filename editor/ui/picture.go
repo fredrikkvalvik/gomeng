@@ -129,6 +129,20 @@ func (s *sheetPicture) draw(r *fluidui.Renderer, at fluidui.Rect) bool {
 	return true
 }
 
+// drawPart draws a part of it, such as a frame, in the middle of a box and as large as fits.
+func (s *sheetPicture) drawPart(r *fluidui.Renderer, box fluidui.Rect, part image.Rectangle) {
+	w, h := float64(part.Dx()), float64(part.Dy())
+	scale := scaleFor(w, h, box.W, box.H, r.Scale())
+	frame := fluidui.Rect{X: onPixel(box.X+(box.W-w*scale)/2, r.Scale()), Y: onPixel(box.Y+(box.H-h*scale)/2, r.Scale()), W: w * scale, H: h * scale}
+	all := fluidui.Rect{
+		X: frame.X - float64(part.Min.X)*scale, Y: frame.Y - float64(part.Min.Y)*scale,
+		W: float64(s.size.X) * scale, H: float64(s.size.Y) * scale,
+	}
+	if r.DrawBitmapClipped(all, frame, s.bitmap, fluidui.ImageFill, 0) != nil {
+		s.bitmap = nil // so that it is loaded again
+	}
+}
+
 // drawIn draws what is seen of it on a surface, with hard edges at every scale. at is where
 // all of it would be.
 func (s *sheetPicture) drawIn(r *fluidui.Renderer, surface, at fluidui.Rect) (drawn bool) {

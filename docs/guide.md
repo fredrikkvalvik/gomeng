@@ -2131,7 +2131,7 @@ The editor shows the frames, so you do not have to count them. Open a game, for 
 - Drag over frames in the image to choose those of the selected animation.
 - To change its name, its rate or anything else, double-click the cell.
 
-A `Sprite` in a scene has menus for its sheet and its animation.
+A `Sprite` in a scene has menus for its sheet and its animation. Above them is **Picture**, which shows what it looks like. Click it to choose from the animations and frames of all sheets. A click on one sets the sheet, the animation and the frame together. If there are many, type a part of a name into the search, such as `hero walk`.
 
 ### Try it: a hero that cheers
 
@@ -2251,6 +2251,21 @@ func (r Rarity) Choices() []string { return []string{"common", "rare"} }
 
 A field of the type `Rarity` can then be one of these. For anything else in a file, you get a warning.
 
+### A picture out of a sheet
+
+A field of the type `script.Sprite` says what something looks like. It has the same fields as the component: a sheet, and a frame or an animation of it. In `examples/defense`, each tower and each card has one:
+
+```go
+type TowerKind struct {
+	Look script.Sprite
+	// …
+}
+```
+
+A script gives it to an entity as it is, with `script.Set(ctx, tower.Look)`.
+
+In a file, write only what differs from a new entry. The towers begin with `script.Sprite{Sheet: "things"}`, so `look = { frame = 6 }` is enough for one. In the editor, the field shows the picture, and a click lets you choose another one from all [sheets](#images-that-move).
+
 ### Things that each have their own fields
 
 Some cards draw cards, others give energy, and some do both. Such effects need different numbers: how many cards, or how much energy. For this, an entry can have a list of **blocks**. A block is a small group of values with a kind, and the kind decides which fields it has:
@@ -2309,15 +2324,15 @@ Now add a tower at the end of the same file:
 ```toml
 [[entry]]
 key = "sniper"
-look = 6
+look = { frame = 6 }
 does = "shoots"
 range = 8
 pause = 3
-shot = 3
+shot = { frame = 3 }
 damage = 25
 ```
 
-`look` and `shot` choose a picture. This tower borrows those of the Ballista.
+`look` and `shot` choose a picture: a frame of a sheet. This tower borrows those of the Ballista.
 
 Then add its card at the end of `examples/defense/data/cards.toml`:
 
@@ -2326,7 +2341,7 @@ Then add its card at the end of `examples/defense/data/cards.toml`:
 key = "sniper"
 name = "Sniper"
 words = "Hits hard from very far away"
-look = 6
+look = { frame = 6 }
 cost = 2
 tower = "sniper"
 copies = 10

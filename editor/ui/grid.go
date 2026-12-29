@@ -112,6 +112,7 @@ func (g *entryGrid) rows() []fluidui.DataGridRow {
 		cells, sorted := []string{e.Key}, []string{e.Key}
 		for _, f := range g.shown.Fields {
 			value, start := valueIn(e.Fields, f.Name), valueIn(g.shown.Fresh, f.Name)
+			value = filledIn(value, start)
 			cells = append(cells, cellText(f, value))
 			sorted = append(sorted, cellText(f, orStart(value, start)))
 		}

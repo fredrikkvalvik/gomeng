@@ -28,7 +28,7 @@ func (s *Shot) SetOut(ctx script.Context, fly Fly) {
 	if fly.Enemy == "" {
 		s.state.To = fly.To
 	}
-	show(ctx, towerOf(fly.Kind).Shot)
+	script.Set(ctx, towerOf(fly.Kind).Shot)
 	if enemy, ok := ctx.Entity(fly.Enemy); ok {
 		s.state.To = enemy.Position()
 	}

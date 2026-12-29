@@ -3,7 +3,7 @@ package scripts
 import "github.com/fredrikkvalvik/gomeng/engine/script"
 
 func init() {
-	script.RegisterData("cards", func() CardKind { return CardKind{Cost: 1} })
+	script.RegisterData("cards", func() CardKind { return CardKind{Look: script.Sprite{Sheet: "things"}, Cost: 1} })
 	script.RegisterPreview(func(p script.Preview, card script.Ref[CardKind]) {
 		p.Send(p.Spawn("card", script.Vec2{}), Dealt{Kind: card})
 	})
@@ -14,8 +14,8 @@ func init() {
 type CardKind struct {
 	Name  string
 	Words string // what it does, for the player
-	Look  int    // the frame in the sheet things
-	Cost  int    // energy
+	Look  script.Sprite
+	Cost  int // energy
 
 	Tower   script.Ref[TowerKind] // what it becomes on the map; without one, it can be dropped anywhere
 	Effects []CardEffect          // what else it does, one after the other

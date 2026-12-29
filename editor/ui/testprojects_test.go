@@ -219,6 +219,18 @@ animation = "walk"
 `,
 }
 
+// flagged is animated with flags, which show a picture out of a sheet. The one of foe says
+// nothing, and a new one is frame 2 of hero.
+var flagged = animated.With("data/flags.toml", `format = 1
+
+[[entry]]
+key = "hero"
+art = { frame = 5 }
+
+[[entry]]
+key = "foe"
+`)
+
 // guarded has a Guard at 96, 80, for whom a unit is 16 pixels. He looks as large as 32 of them,
 // and his home is 5 units above. Banner is a panel of 32 by 32 pixels at 300, 200.
 var guarded = guardWith("Home", "[0.0, -5.0]")
@@ -596,6 +608,9 @@ type Card struct {
 
 type Level struct{ Damage, Wait int }
 
+// Flag is an entry of the table flags.
+type Flag struct{ Art script.Sprite }
+
 // Shot is an entry of the table shots.
 type Shot struct{ Path Path }
 
@@ -647,6 +662,8 @@ func init() {
 	script.RegisterData("towers", func() Tower { return Tower{Range: 3} })
 	script.RegisterData("cards", func() Card { return Card{Copies: 1, Reach: 3, Does: "blocks", Size: script.Vec2{X: 1, Y: 1}} })
 	script.RegisterData("shots", func() Shot { return Shot{} })
+	script.RegisterData("flags", func() Flag { return Flag{Art: script.Sprite{Sheet: "hero", Frame: 2}} })
+	script.RegisterTool("Paint", func(t *script.Tool, f *Flag) { t.Field(&f.Art) })
 	script.RegisterPreview(func(script.Preview, script.Ref[Shot]) {})
 	script.RegisterPreview(func(script.Preview, script.Ref[Tower]) {}) // the fake game shows nothing in it
 	script.RegisterBlock("burn", func() Burn { return Burn{Seconds: 2} })

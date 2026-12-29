@@ -31,7 +31,7 @@ func (m *Marker) Show(ctx script.Context, marked Marked) {
 		ctx.SetTint(red)
 	}
 	if picture, ok := ctx.Child("Picture"); ok {
-		show(picture, kind.Look)
+		script.Set(picture, kind.Look)
 	}
 	if circle, ok := ctx.Child("Range"); ok {
 		reach := kind.reach()

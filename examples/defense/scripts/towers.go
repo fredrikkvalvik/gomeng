@@ -7,7 +7,10 @@ import (
 
 func init() {
 	script.RegisterData("towers", func() TowerKind {
-		return TowerKind{Does: shoots, Range: 2.5, Pause: 1, Projectile: "shot", Effect: "burst"}
+		return TowerKind{
+			Look: script.Sprite{Sheet: "things"}, Does: shoots, Range: 2.5, Pause: 1,
+			Shot: script.Sprite{Sheet: "shots"}, Projectile: "shot", Effect: "burst",
+		}
 	})
 	script.RegisterPreview(func(p script.Preview, tower script.Ref[TowerKind]) {
 		p.Send(p.Spawn("tower", script.Vec2{}), BeTower{Kind: tower})
@@ -54,12 +57,12 @@ func (d deed) Choices() []string { return []string{string(shoots), string(blocks
 // TowerKind is everything there is to know about what a card can put on the map.
 // They are in data/towers.toml.
 type TowerKind struct {
-	Look int // the frame in the sheet things
+	Look script.Sprite
 	Does deed
 
 	Range  float64               `gizmo:"radius"` // how far it shoots, in units
 	Pause  float64               // seconds between two shots
-	Shot   int                   // the frame in the sheet shots
+	Shot   script.Sprite         // what the projectile looks like
 	Flight trajectory.Trajectory // how it flies; its tool in the editor is in packages/trajectory
 	Damage int
 	Splash float64 // units around the hit in which everything is hurt, or 0

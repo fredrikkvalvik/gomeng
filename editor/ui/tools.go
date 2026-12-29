@@ -82,6 +82,14 @@ func filled(v, start api.Value) api.Value {
 	return v
 }
 
+// filledIn is filled for a value that stays missing if it is.
+func filledIn(v, start api.Value) api.Value {
+	if v.Kind == 0 {
+		return v
+	}
+	return filled(v, start)
+}
+
 // addTools adds a row for each tool of a value, and the controls of the open one below it.
 func (f *form) addTools(tools []api.ToolType, of toolTarget) {
 	if f.folded || f.readOnly {

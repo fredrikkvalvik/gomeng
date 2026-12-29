@@ -85,6 +85,7 @@ type Shape struct {
 	Item     *Shape     // of every other KindList; see Numbers
 	Struct   int        // of a KindStruct: index in Types.Structs
 	Curve    bool       // a KindList that is a Curve
+	Sprite   bool       // a KindStruct that is a Sprite
 	Tools    []ToolType // of a KindStruct
 	Block    int        // of a KindStruct that is a block: index in Types.Blocks, from 1
 	RefersTo string     // of a KindString that is a key: the name of the DataTable

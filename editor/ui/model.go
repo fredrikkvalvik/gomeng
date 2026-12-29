@@ -319,6 +319,12 @@ func (m *model) showEntity() []row {
 			return m.state.Components[i].Fields
 		}}
 		form.addTools(m.toolsOfScript(c.Script), on)
+		if c.Type == "Sprite" {
+			form.add(rowSpec{
+				key: fmt.Sprintf("%s/%d/picture", state.ID, i), name: "Picture", kind: spriteRow, value: api.Value{Kind: api.KindStruct, Fields: c.Fields},
+				change: func(v api.Value) error { return m.edit(spriteEdits(state.ID, i, c.Fields, v.Fields)) },
+			})
+		}
 		for _, f := range c.Fields {
 			add(i, known, f.Name, f.Value)
 			if at := slices.IndexFunc(known, func(k api.FieldShape) bool { return k.Name == f.Name }); at >= 0 {

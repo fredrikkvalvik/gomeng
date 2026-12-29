@@ -75,8 +75,10 @@ type workbench struct {
 	preview  fluidui.Ref[session.Place] // the selected entry, if the game can show it by itself, or else what the window is for
 	rows     *fluidui.Property[[]row]
 
-	shownEntry *previewPanel
-	picker     *filePicker
+	shownEntry   *previewPanel
+	picker       *filePicker
+	spritePicker *spritePicker
+	sprites      *spritePictures
 
 	visit  func(at session.Place)                   // goes where something is
 	rename func(table, key, to string) error        // nil if entries keep their key here
@@ -140,8 +142,9 @@ func newWorkbench(in *shared, of session.Place) *workbench {
 	})
 	m.hasProblem = fluidui.Computed(m.problem, func(p string) bool { return p != "" })
 	m.panels = newPanels(m)
-	m.picker = newFilePicker(m)
-	m.dialogs = append(m.dialogs, m.picker.open)
+	m.picker, m.sprites = newFilePicker(m), &spritePictures{m: m}
+	m.spritePicker = newSpritePicker(m)
+	m.dialogs = append(m.dialogs, m.picker.open, m.spritePicker.open)
 	m.shownEntry = newPreviewPanel(m)
 	m.preview.Watch(func(session.Place) {
 		// The session may be waiting for this, so ask it later.
@@ -186,7 +189,7 @@ func (m *workbench) lookAt(table, key string) {
 func (m *workbench) element(above, below, dialogs []fluidui.Element) fluidui.Element {
 	parts := slices.Concat(above, []fluidui.Element{
 		m.panels.element(m.surface.element()).Grow(1).BindVisible(m.hasProject), problemStrip(m),
-	}, below, []fluidui.Element{m.cover(), filePickerDialog(m)}, dialogs)
+	}, below, []fluidui.Element{m.cover(), filePickerDialog(m), spritePickerDialog(m)}, dialogs)
 	return whenShown(fluidui.FlexColumn(parts...).ID("editor").Fill(), func(ui *fluidui.UI, _ string) {
 		m.ui.Store(ui)
 		ui.OnKey = m.keyPressed(ui)

@@ -29,6 +29,7 @@ const (
 	vectorRow
 	wordsRow   // a list of words, written with commas
 	choiceRow  // a text from a menu
+	spriteRow  // the picture of a Sprite
 	paletteRow // the tiles of a Tilemap
 	addRow     // the menu for a new component
 	refsRow    // a refList
@@ -73,7 +74,7 @@ type row struct {
 
 	// For a header, and the last two for a palette.
 	folded    bool   // the rows below it are left out
-	readOnly  bool   // the component cannot be removed
+	readOnly  bool   // the component cannot be removed; for a spriteRow, the picture cannot be changed
 	script    string // the name of the script that the header is for, if it is for one
 	entity    string
 	component int // its index, or scene.TransformIndex
@@ -117,6 +118,10 @@ func kindOfShape(shape api.Shape) rowKind {
 		}
 		if shape.Item.Kind == api.KindString {
 			return wordsRow
+		}
+	case api.KindStruct:
+		if shape.Sprite {
+			return spriteRow
 		}
 	}
 	return readOnlyRow
@@ -224,7 +229,7 @@ func (f *field) show(v, start api.Value, limits scene.Limits) {
 	}
 	for i, in := range f.inputs {
 		in.hint.Set(f.textIn(f.start, i))
-		if f.kind == readOnlyRow {
+		if f.kind == readOnlyRow || f.kind == spriteRow {
 			in.text.Set(f.textIn(f.current(), i)) // it has no place for a hint
 		} else if !in.editing {
 			in.text.Set(f.textIn(f.value, i))
@@ -250,6 +255,8 @@ func (f *field) textIn(v api.Value, i int) string {
 // that text.
 func textOf(name string, kind rowKind, v api.Value) string {
 	switch {
+	case kind == spriteRow:
+		return nameOfSprite(spriteOf(v))
 	case kind == curveRow && v.Kind == api.KindList:
 		return countOf("Points", len(v.List))
 	case kind == wordsRow:
