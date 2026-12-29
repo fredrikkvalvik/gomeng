@@ -54,6 +54,8 @@ The owner has tried [plan 038](plans/038-choosing-files-and-placing-things.md) a
 
 [Plan 043](plans/043-actions.md) lets scripts ask for actions such as "jump", with the keys for them in a table. It waits for the owner's review too.
 
+[Plan 044](plans/044-curves.md) adds curves that are drawn in the inspector, and a picker for templates. It is built and waits for the owner's review. After it come [plan 045](plans/045-previews-are-small-scenes.md) and [plan 046](plans/046-trajectories.md), which lead to the owner's tool for projectiles.
+
 Milestone 6, genre features, had five parts with a plan each:
 
 1. Scripts control the scene: create and remove entities, talk to each other, switch scenes. Done, see [plan 010](plans/010-scripts-control-the-scene.md).

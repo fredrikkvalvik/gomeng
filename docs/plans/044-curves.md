@@ -33,3 +33,15 @@ Handles for the slope of a point, curves of colors, and a timeline.
 
 1. Run `mise run editor swarm`, open the curve of the numbers, drag it, and see it in the game while it runs.
 2. Choose another template for an enemy with the picker.
+
+## Outcome
+
+Built. It waits for the owner's review. It is as planned, with these details:
+
+- In the file, a curve is just the list of its points: `size = [{ at = 0.0, value = 1.0 }, …]`, a line for each.
+- Reading an entry with a curve takes 3.7 µs in a dev build, where one with only a `Vec2` takes 0.6. Before, a list like that took over 40. In a game for players it is 0.14 µs. `At` takes 1.3 µs in a dev build and 0.01 µs otherwise.
+- Two points at the same time make a jump.
+- A script can use `curve.At(t)` for several curves in one animation, which `swarm` does for the size and the fading. There, the animation itself is `Linear`, so that `t == 1` still says when it is over.
+- Dragging rounds the time to a hundredth, and the value to about a hundredth of what the picture shows. Near its sides, the time becomes exactly 0 or 1.
+- A ready-made shape goes from the first value of the curve to its last. There is one more of them, "There and back".
+- `crowd` and `waves` have the picker for templates as well.

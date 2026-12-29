@@ -210,3 +210,6 @@ Choices made after [the brief](brief.md). Where they differ, this file wins.
 | A press is one message with all that it means, not a message for each action. | Escape is both "pause" and "back". With two messages it would open a menu and close it at once. |
 | In a `Menu`, the arrows, Enter and Tab always work. | No choice of keys can lock a player out. |
 | A click on a `Button` is no action, but one on an `Area` is. | Pressing "Pause" must not shoot. An `Area` can cover a whole map that the player shoots at. |
+| A curve goes smoothly through its points and never past them. A point has no handles for its slope. | A size that dips below 0 between two points is a surprise. More points give the same control. |
+| `Animate` ends with what its curve gives for 1, not with 1. | A drawn curve can end anywhere, such as at 0 for something that fades. |
+| A field with the name of a template has the tag `file:"template"`, and holds the name, not the path. | It is what `ctx.Spawn` takes. |

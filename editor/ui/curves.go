@@ -11,14 +11,14 @@ import (
 )
 
 const (
-	curveHeight  = 170 // of the large picture
-	curveMargin  = 16  // between that and the points
-	curveSmall   = 3   // the same for the small one
-	curvePoint   = 4   // half the size of a point
-	curveReach   = 10  // how far from a point a click still means it
-	curveEnds    = 0.02
-	leastPoints  = 1
-	curveDetails = 100 // steps in the line
+	curveHeight = 170 // of the large picture
+	curveMargin = 16  // between that and the points
+	curveSmall  = 3   // the same for the small one
+	curvePoint  = 4   // half the size of a point
+	curveReach  = 10  // how far from a point a click still means it
+	curveEnds   = 0.02
+	leastPoints = 1
+	curveStep   = 4 // how far apart the places are that the line goes through
 )
 
 // curveEditor shows a curve, and lets the user change it. It does not know what the curve
@@ -115,18 +115,29 @@ func rounded(v, step float64) float64 {
 
 // line returns the places that the curve goes through.
 func (v curveView) line(curve api.Curve) (line [][2]float64) {
-	times := make([]float64, 0, curveDetails+1+2*len(curve))
-	for i := range curveDetails + 1 {
-		times = append(times, float64(i)/curveDetails)
+	steps := int(v.bounds.W/curveStep) + 1
+	var times []float64
+	for i := range steps + 1 {
+		times = append(times, float64(i)/float64(steps))
 	}
 	for _, p := range curve {
 		times = append(times, p.At, math.Nextafter(p.At, 0)) // where it can jump
 	}
 	slices.Sort(times)
 	for _, t := range times {
-		line = append(line, v.place(t, curve.At(t)))
+		at := v.place(t, curve.At(t))
+		if last := len(line) - 1; last > 0 && isStraight(line[last-1], line[last], at) {
+			line = line[:last] // many short parts would show where they meet
+		}
+		line = append(line, at)
 	}
 	return line
+}
+
+// isStraight says if a line over b goes from a to c without a bend that one can see.
+func isStraight(a, b, c [2]float64) bool {
+	const seen = 0.01
+	return math.Abs((b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0])) < seen
 }
 
 // row is the small picture, which opens and closes the large one below it.
@@ -171,7 +182,7 @@ func (c *curveEditor) element() fluidui.Element {
 			shapes,
 			fluidui.FlexRow().Grow(1),
 			iconButton(c.id+"/corner", "spline", "Smooth or corner", c.switchCorner).AccessibleName("Smooth or corner in "+c.name).BindEnabled(hasOne),
-			iconButton(c.id+"/delete", "trash-2", "Delete the point", c.deletePoint).AccessibleName("Delete the point of "+c.name).BindEnabled(mayGo),
+			iconButton(c.id+"/delete", "trash", "Delete the point", c.deletePoint).AccessibleName("Delete the point of "+c.name).BindEnabled(mayGo),
 		).Gap(space).Align(fluidui.AlignCenter).Height(fluidui.Px(rowHeight)).NoShrink())
 	}
 	return fluidui.FlexColumn(parts...).Gap(space).Padding(space, 2*space).Width(fluidui.Percent(100)).NoShrink()
@@ -181,28 +192,31 @@ func (c *curveEditor) paint(r *fluidui.Renderer, bounds fluidui.Rect) {
 	curve := c.now()
 	c.stale, c.size = false, fluidui.Rect{W: bounds.W, H: bounds.H}
 	c.view = viewOfCurve(curve, c.size, curveMargin)
+	if c.drag != nil { // it gets larger to keep the point in sight, but never smaller
+		c.view.low, c.view.high = min(c.view.low, c.drag.view.low), max(c.view.high, c.drag.view.high)
+	}
 	r.Fill(bounds, 4, r.Theme.Muted)
 	view := c.view
 	view.bounds.X, view.bounds.Y = view.bounds.X+bounds.X, view.bounds.Y+bounds.Y
-	level := func(value float64) {
+	level := func(value, side float64) {
 		left, right := view.place(0, value), view.place(1, value)
 		r.Stroke([][2]float64{left, right}, 1, r.Theme.Border)
-		r.Text(fluidui.Rect{X: left[0], Y: left[1] - curveMargin + 2, W: view.bounds.W, H: curveMargin - 4}, formatFloat(value), 10, 400, r.Theme.MutedForeground, false)
+		r.Text(fluidui.Rect{X: left[0], Y: left[1] + side*curveMargin/2 - curveMargin/2 + 2, W: view.bounds.W, H: curveMargin - 4}, formatFloat(value), 10, 400, r.Theme.MutedForeground, false)
 	}
-	level(view.high)
-	level(view.low)
+	level(view.high, -1)
+	level(view.low, 1)
 	if view.low < 0 && view.high > 0 {
-		level(0)
+		level(0, -1)
 	}
 	r.Stroke(view.line(curve), 2, r.Theme.Chart[1])
 	for i, p := range curve {
-		at, size, round := view.place(p.At, p.Value), float64(curvePoint), float64(curvePoint)
-		if p.Corner {
-			round = 0
-		}
-		ink := r.Theme.Background
+		at, size, ink := view.place(p.At, p.Value), float64(curvePoint), r.Theme.Background
 		if i == c.at.Get() {
 			ink, size = r.Theme.Chart[1], size+1
+		}
+		round := size
+		if p.Corner {
+			round = 0
 		}
 		box := fluidui.Rect{X: at[0] - size, Y: at[1] - size, W: 2 * size, H: 2 * size}
 		r.Fill(box, round, ink)

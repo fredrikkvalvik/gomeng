@@ -163,7 +163,7 @@ Reach float64 `gizmo:"radius"`
 | `gizmo:"box"` | a `script.Vec2` | A rectangle that reaches this far to each side. Drag a side or a corner. |
 | `gizmo:"point"` | a `script.Vec2` | A place next to the entity, counted from the entity. Drag the dot. |
 
-A `string` that holds a file can have the tag `file:"image"`, or `model`, `sound` or `font`. Next to it, the editor then has a button that shows those files of the game to choose from, with a search. New files in `assets/` show up there by themselves. If the file is not there, the field has a red mark.
+A `string` that holds a file can have the tag `file:"image"`, or `model`, `sound` or `font`. With `file:"template"` it holds the name of a template, as `ctx.Spawn` takes it. Next to it, the editor then has a button that shows what the game has of them to choose from, with a search. New files in `assets/` show up there by themselves. If the file is not there, the field has a red mark.
 
 Only settings can have a tag, so the name of the field must start with a capital letter. If a tag is misspelled, or does not fit its field, the log says so. The values of data can have gizmos as well, see [See and drag a value in the preview](#see-and-drag-a-value-in-the-preview).
 
@@ -1220,9 +1220,9 @@ ctx.Animate("glide", seconds, script.EaseOut, func(ctx script.Context, t float64
 })
 ```
 
-- **`t`** says how far the animation is. It goes from 0 to 1, and the last call always gets exactly 1.
+- **`t`** says how far the animation is. It goes from 0 to 1, and with the curves below the last call always gets exactly 1.
 - **`from.Mix(to, t)`** returns the position that is a part `t` of the way. Colours have a `Mix` too, and for numbers there is `script.Mix(from, to, t)`.
-- **`EaseOut`** is a curve: it makes the card slow down before it arrives. The others are `Linear`, `EaseIn`, `EaseInOut` and `Overshoot`. A curve is a function from a number to a number, so you can write your own.
+- **`EaseOut`** is a curve: it makes the card slow down before it arrives. The others are `Linear`, `EaseIn`, `EaseInOut` and `Overshoot`. A curve is a function from a number to a number, so you can write your own, or [draw one](#drawing-a-change).
 - **`"glide"`** is the name of the animation. Starting another one with the same name on the same script stops the first, so a card that is on its way up can turn around at any moment. `ctx.StopAnimation("glide")` stops it where it is.
 
 The function can change anything a script can change, and several things at once.
@@ -1289,6 +1289,72 @@ func (p *Pulse) Grow(ctx script.Context, due Beat) {
 3. Press **Play**. While it beats, change `script.EaseOut` to `script.Overshoot` and save.
 
 When you save a script, animations that are running jump to their end, while everything that waits goes on waiting. That is why the next beat comes from `After`.
+
+### Drawing a change
+
+A `script.Curve` is a setting that you draw in the editor. It says what a value is at each moment, from the time 0, when something begins, to the time 1, when it is over. `curve.At(t)` returns the value at a time. In `swarm`, the number that shows how much a hit has hurt has two:
+
+```go
+type Number struct {
+	Seconds float64
+	Rise    float64      // units
+	Size    script.Curve // how large it is meanwhile; 1 is normal
+	Fade    script.Curve // how much of it there is to see, from 0 to 1
+}
+```
+
+Its animation asks both for their value on every update. Here `show` sets the scale and the tint:
+
+```go
+ctx.Animate("rise", n.Seconds, script.Linear, func(ctx script.Context, t float64) {
+	ctx.SetPosition(from.Mix(to, script.EaseOut(t)))
+	show(ctx, n.Size.At(t), n.Fade.At(t))
+	if t == 1 {
+		ctx.Destroy(ctx.ID())
+	}
+})
+```
+
+- **In the inspector,** a curve is a small picture. Click it to open it large. Drag its points, double-click to add one, and press Backspace to delete the selected one.
+- **The line is smooth,** and stays between the two points that it goes between. To make a point a sharp corner, select it and click the button with the line below the picture. Two points at the same time make the value jump.
+- **Values can be anything,** also below 0 or above 1. The picture always fits all points.
+- **The button with the shapes** has curves to begin with, such as `EaseOut`. They go from the first value of your curve to its last.
+- **A curve without points** goes straight from 0 to 1. To start with something else, list the points in the function that makes the script, in the order of their time: `script.Curve{{At: 0, Value: 1}, {At: 1, Value: 0}}`.
+
+`Animate` takes a curve too, as `n.Size.At`. Its function then gets the values of the curve, and ends with the last one.
+
+Data can have curves as well, see [Data](#data).
+
+### Try it: draw a heartbeat
+
+A real heart beats twice, and then rests. This goes on from the tower above.
+
+1. In `pulse.go`, replace the field `Size` by a curve:
+
+```go
+	Size    script.Curve // how large it is during a beat; 1 is normal
+```
+
+2. Give it two beats to start with:
+
+```go
+	script.Register(func() script.Script {
+		return &Pulse{Seconds: 1, Size: script.Curve{
+			{At: 0, Value: 1}, {At: 0.1, Value: 1.3}, {At: 0.2, Value: 1},
+			{At: 0.3, Value: 1.2}, {At: 0.5, Value: 1},
+		}}
+	})
+```
+
+3. In `Grow`, use it for the animation. Its values are the sizes, so the line with `script.Mix` goes:
+
+```go
+	ctx.Animate("pulse", p.Seconds, p.Size.At, func(ctx script.Context, size float64) {
+		ctx.SetScale(script.Vec2{X: size, Y: size})
+	})
+```
+
+4. Save. In the editor, select **Tower** and click the picture next to **Size**. Press **Play**, and drag the points while it beats.
 
 ## Sound
 
@@ -2816,6 +2882,7 @@ If the game has [data](#data), its types are listed under the entities. The numb
 - **Used by**, below the values of an entry, lists everything that refers to it in the data, the scenes and the templates. Click a line to go there. Below that are the places in your scripts that have the key as a text.
 - The arrow next to a value that refers to an entry goes to that entry, and the plus makes a new one for it. After following such a link, the arrow above the table takes you back to where you were.
 - A list that refers to entries shows them as a small table in the panel. A change in there counts for the entry itself. **Also used by** says which others have it too. The buttons above it add, repeat, take off and move rows, and the last one goes to the entry. Taking an entry off a list does not delete it.
+- A curve shows as a small picture. Click it to [draw it](#drawing-a-change).
 - A list of blocks shows each block with its kind and its fields. **Add** has the kinds that fit. The buttons next to a kind move, duplicate and remove the block. A list or another block inside a block can only be changed in the file.
 - Above the values can be a picture of the entry, if the game [has a preview](#seeing-an-entry-while-you-edit-it) for this type. Click it to start it over. If it has [shapes](#see-and-drag-a-value-in-the-preview), you can drag those.
 - When you rename an entry, everything that refers to it follows, after a question. Your Go code does not, so change that yourself. Scenes and templates that refer to it change too, and are saved with everything else.
