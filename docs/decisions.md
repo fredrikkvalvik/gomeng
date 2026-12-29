@@ -240,3 +240,5 @@ Choices made after [the brief](brief.md). Where they differ, this file wins.
 | Every thing has one workbench that owns it, and only that one changes it. | Owner's idea. Two windows can then not change the same thing. |
 | There is one list of steps, and a workbench undoes the newest one about what it owns. | Separate lists, or one step for all that was done in a workbench, could leave an undo that never works. |
 | How the protocol may change between versions is not settled yet. | Owner's choice. The editor and the game are built from the same version for now. |
+| A shortcut of a game names one key, and always goes with the main key of the system: Command on a Mac, Ctrl elsewhere. | Owner's wish. Nothing that a game or a package describes is for one system only. |
+| A tool is told what the user does, such as select, drag or draw, and not with which button or key. | It then works with any pointer, and other ways of input can come later. |
