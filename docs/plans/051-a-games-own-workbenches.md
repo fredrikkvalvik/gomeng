@@ -70,3 +70,38 @@ Steps 4 and 5 are the largest.
 3. Add a tower to the table, open it, design all of it in the workbench, make its card, and play it.
 4. Move the panels, close the window, open it again: they are where they were.
 5. Change the text of a panel in the code while it is open.
+
+## Outcome
+
+Built. The owner has not reviewed it yet.
+
+**What differs from the plan**
+
+- The picker shows the frames and animations of sheets, not images that have no sheet. It shows at most 400 at once, and has a search.
+- A window can have the panels of its workbench and one tool that the user opened, such as **Way**. Opening another one closes that.
+- The panels of a game have no name for the side they start on. In the main window some still do.
+- `t.Field` shows a field of a struct that is remembered, but not the whole struct. A value that is remembered belongs to the window, and is gone when it closes.
+- A tool is now asked again whenever any data changes. Before, a panel still offered **Make a card** after the card was made. That showed only in a real window.
+- `trajectory.Target` is new: a handle for the target of something that stays in the middle.
+- The panel says **Card: Cannon** when a tower has a card. A new card costs 1 and has one copy, so it is in the deck of the next run.
+- A new tower starts with the sheets `things` and `shots`, and its shots with the speed 11.25. With the speed 0 that they had, one never saw them.
+- In interpreted scripts, `reflect` gives another address for a field whose type is compiled into the engine. `t.Field(&k.Look)` failed because of that, and now compares differently.
+- Some changes to tests and to `remember.go` were made with scripts, not with the edit tool.
+
+**Measured:** a changed text in a panel was on the screen one second after saving the file. The memory and the time that a preview takes were not measured again. The firing range has more entities than the preview had.
+
+**Tried in real windows,** on a copy of `defense` on macOS, with clicks, drags and keys sent to the windows by a program:
+
+- Point 1: other art, another shot and another way for the cannon, which then shot that way.
+- Point 2: with the ogre as the enemy, dragging the damage from 5 to 8 changed 11 shots to 7.
+- Point 3: a new tower was added, opened, designed, given a card and saved. It was then played by a test in that copy, not in a window: the card was in the hand, and the tower beat a goblin.
+- Point 4: a wider panel, and another view in a panel, were there again after closing, also for another tower and after starting the editor again.
+- Point 5: with the text of a panel.
+- Undo of **Make a card**, which takes the card away in one step.
+- The steps of the guide for a workbench for enemies.
+
+**Tried by a program only:** a run of `defense` that was saved before this plan goes on, in both modes.
+
+**Only tests cover** a mistake in a panel or a surface, and a preview that takes too long.
+
+**Not tried:** other systems than macOS, two windows with the same workbench at once, a workbench in 3D or in a package, and working by hand for a longer time. Clicks that the program sent did not put the cursor into a field for a number, in this window or in those of plan 050, so numbers were only dragged. Once, the window of a new tower closed during the trial, and the reason was not found. The same clicks worked the next time.

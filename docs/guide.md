@@ -2588,7 +2588,7 @@ The towers in `examples/defense` have a trajectory, `Flight`. The balls of the c
 
 A preview above the values is small, and it goes away when you select something else. An entry can have a whole window instead, next to the main window of the editor. To open one, select the entry and click the button with a small window on it, to the right of the name of its table in the inspector.
 
-The new window has a large preview, and the values and tools of the entry beside it. If the table has no preview, there are only the values.
+The new window has a large preview, and the values and tools of the entry beside it. If the table has no preview, there are only the values. A game can also have [a window of its own making](#making-a-workbench) for a type of data. The towers of `examples/defense` do, with their values in several panels around the picture.
 
 - While the window is open, you change the entry there. The main window shows every change at once, but its fields for that entry are locked. The button there brings the window of the entry to the front.
 - The window also gets the entries that only this one refers to, and every other entry that you change in it.
@@ -2736,6 +2736,85 @@ import _ "github.com/fredrikkvalvik/gomeng/examples/ferry/scatter"
 To share a package with others, put it in a Go module of its own, for example on GitHub. They add it with `go get`. The templates and images that it uses have to be in the game, which is why **Scatter** asks for a template and does not bring one.
 
 `packages/trajectory` is made the same way. Its tool is in `tool.go`, and is a good one to read next.
+
+### Making a workbench
+
+A **workbench** is a window that you make for one type of data, with everything in it that one needs to design such an entry. It opens with the button for [a window of its own](#an-entry-in-a-window-of-its-own). In the middle is a **surface**, which shows the entry, and around it are **panels**.
+
+The towers of `examples/defense` have one. Open the game with `mise run editor defense`, click the arrow above the list, then **towers** under **Data**, and click the row of the cannon. Then click the button with the small window in the inspector:
+
+- In the middle, the cannon shoots at an enemy. Drag the enemy, or the circle to change how far the cannon reaches.
+- **Parts**, on the left, has what the cannon is made of. Click a picture to choose another one. Click **Way** to change how the ball flies.
+- **Stats**, on the right, has its numbers, and says how many shots each enemy takes. Choose there which enemy the cannon shoots at.
+
+This is all of the code that describes it, in `examples/defense/scripts/workbench.go`:
+
+```go
+script.RegisterWorkbench("Tower", func(w *script.Workbench[TowerKind]) {
+	w.Surface(firingRange)
+	w.Panel("Parts", towerParts)
+	w.Panel("Stats", towerStats)
+})
+```
+
+- `Surface` gets a function like the one of [`script.RegisterPreview`](#seeing-an-entry-while-you-edit-it). Leave it out, and the window shows the preview of the type.
+- `Panel` gets a function like that of a tool, and can do all that a tool can. All panels get the same value, so a change in one shows in the others at once.
+- `t.Field` with a field that has a tool of its own shows a button for that tool, such as **Way**.
+
+The first panel starts on the left, the second on the right and the third at the bottom. After those come three that every workbench has: **Fields**, with all values of the entry, **Files** and the **Log**. Click the name at the top of a panel to put another one there. The editor remembers where you had them, for all entries of the type.
+
+If a panel stops with an error, it says so, and the other ones go on.
+
+Two more functions are useful in a workbench, and work in any tool:
+
+- `t.Key()` is the key of the entry. With it, a panel can find what refers to the entry, or make it: the button **Make a card** of a new tower does that, with `script.SetData`.
+- `script.Remember(t, "Enemy", start)` keeps something that is not part of the entry, such as what you try it on. It returns a pointer, and `t.Field` shows a row for that. Call it with the same name in another panel, or in the surface with `script.Remember(p, "Enemy", start)`, and that has the same value. It is gone when you close the window.
+
+### Try it: a workbench for the enemies
+
+An enemy should be tough enough for the towers that it meets. This window says how often each tower has to hit it.
+
+1. Open the game with `mise run editor defense`, and leave it open. Create `examples/defense/scripts/enemybench.go`, and save:
+
+```go
+package scripts
+
+import (
+	"fmt"
+
+	"github.com/fredrikkvalvik/gomeng/engine/script"
+)
+
+func init() {
+	script.RegisterWorkbench("Enemy", func(w *script.Workbench[EnemyKind]) {
+		w.Panel("Strength", enemyStrength)
+		w.Panel("Worth", func(t *script.Tool, e *EnemyKind) {
+			t.Field(&e.Price)
+			t.Field(&e.From)
+			t.Field(&e.Hurts)
+		})
+	})
+}
+
+func enemyStrength(t *script.Tool, e *EnemyKind) {
+	t.Field(&e.Health)
+	t.Field(&e.Speed)
+	if t.Button("Tougher") {
+		e.Health += e.Health / 2
+	}
+	tower := script.Remember(t, "Tower", script.Ref[TowerKind]("archer"))
+	t.Field(tower)
+	if damage := towerOf(*tower).Damage; damage > 0 {
+		t.Text(fmt.Sprintf("%d hits", (e.Health+damage-1)/damage))
+	}
+}
+```
+
+2. Click the arrow above the list, then **enemies** under **Data**, and click the row of the ogre. Click the button on the right of the line **enemies** in the inspector. The ogre walks in the middle, because enemies have a preview.
+3. An archer needs 28 hits. Choose **cannon** next to **Tower**, and it is 11.
+4. Click **Tougher**. The ogre has a health of 82 now, and the cannon needs 17 hits. Press Cmd+Z to take that back.
+5. Click **Worth** at the top of the panel on the right, and choose **Files**. Close the window with Cmd+W, and open the one of the wolf. It has the files on the right too.
+6. Change the text `"%d hits"` in the code to `"%d hits to beat it"`, and save. After a moment, the open window has the new text.
 
 ## Saving
 

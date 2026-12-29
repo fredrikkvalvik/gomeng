@@ -216,7 +216,7 @@ Choices made after [the brief](brief.md). Where they differ, this file wins.
 | `Animate` ends with what its curve gives for 1, not with 1. | A drawn curve can end anywhere, such as at 0 for something that fades. |
 | A trajectory only says where something is between two places. Following, missing and hitting are code. | Games differ in those, and the end can be another place in every update. |
 | The pace of a trajectory is how far along it is, not how fast. | It always arrives, whatever one draws. |
-| A trajectory is drawn between two handles of the preview, which `trajectory.Ends` makes. | The game decides what is there, and the editor needs no scene of its own. |
+| A trajectory is drawn between two handles of the preview, which `trajectory.Ends` makes, or from the middle to the one of `trajectory.Target`. | The game decides what is there, and the editor needs no scene of its own. |
 | The game draws the thumbnails of models and templates, always from the same side. | They look as they do in the game, and nobody has to choose an angle. |
 | A thumbnail shows a template as it is saved, without its scripts. | It is quick, and nothing in it can happen. |
 | Thumbnails are not kept on disk. | A whole project takes a fraction of a second. |
@@ -240,3 +240,11 @@ Choices made after [the brief](brief.md). Where they differ, this file wins.
 | Every thing has one workbench that owns it, and only that one changes it. | Owner's idea. Two windows can then not change the same thing. |
 | There is one list of steps, and a workbench undoes the newest one about what it owns. | Separate lists, or one step for all that was done in a workbench, could leave an undo that never works. |
 | How the protocol may change between versions is not settled yet. | Owner's choice. The editor and the game are built from the same version for now. |
+| A game makes a workbench out of a preview and tools. | There is nothing new to learn, and what works in the inspector works there. |
+| All panels of a workbench are run by one call. | They always agree, and two of them cannot store changes that contradict each other. |
+| Every workbench also has the panels Fields, Files and Log, after those of the game. | A game need not show every field, and a mistake in its panels never keeps one from the values. |
+| The place of the panels is kept by the name of the workbench, not for each entry. | One arranges a window for a kind of work. |
+| What `script.Remember` keeps is held by the editor for each window. It is not in the data or in undo, and is gone with the window. | It is what one tries an entry on, and no part of the game. It has to survive new code. |
+| The scripts of a preview have two seconds for one update. After that they are not run again before something is stored or the code changes. | The game goes on, like after a tool that waits. Trying again for each step of a drag would stop it for two seconds each time. |
+| A picture that data can choose is a `script.Sprite`, and its picker shows the frames and animations of sheets. | A number such as `look = 1` says nothing to who reads or changes it. |
+| The preview of a tower in `defense` is its real scripts, with a template that answers in place of the map. | What one designs is then what the player gets, and no second version of the rules can differ. |
