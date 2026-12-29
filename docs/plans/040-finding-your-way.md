@@ -66,3 +66,5 @@ Built on 2026-12-29, one commit for each step. Each step was tried in the real e
 - Going to a file searches for it in the Files panel, where it could otherwise be far down.
 - Searching 20 000 names takes 7 ms.
 - Two tests of the examples read every TOML file of a game, and failed on the editor's own settings as soon as somebody had opened an example. They skip those now.
+
+**Review** on 2026-12-29: the owner finds it far better than before.
