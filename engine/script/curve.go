@@ -3,7 +3,15 @@ package script
 import "github.com/fredrikkvalvik/gomeng/engine/api"
 
 // A curve says how far an animation is, from 0 to 1, when a part of its time has
-// passed, also from 0 to 1. Animate takes any function that does this.
+// passed, also from 0 to 1. Animate takes any function that does this, such as the At of a
+// Curve.
+
+// Curve is how a value changes over time, drawn in the editor. An empty one goes
+// straight from 0 to 1.
+type Curve = api.Curve
+
+// CurvePoint is a place that a Curve goes through.
+type CurvePoint = api.CurvePoint
 
 // Linear goes at the same speed all the way.
 func Linear(t float64) float64 { return t }

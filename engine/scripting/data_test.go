@@ -77,6 +77,46 @@ damage = 5
 	assert.Contains(t, reads(t, h, "nobody")[1], "false {Title: Health:0")
 }
 
+func TestCurves(t *testing.T) {
+	h := newHost(t)
+	all := tables(t, "", `
+[[entry]]
+key = "club"
+swing = [
+  { at = 0, value = 0 },
+  { at = 0.5, value = 3 },
+  { at = 1, value = -1, corner = true },
+]
+`)
+	require.NoError(t, h.LoadData(all))
+	e := &entity{}
+	require.NoError(t, h.Create(1, "Swinger", e))
+	require.NoError(t, h.SetField(1, "Weapon", valueOf(t, "club")))
+	require.NoError(t, h.Update(1, 0))
+	require.NoError(t, h.Settle(1))
+	assert.Equal(t, []string{"3 3 [{0 0 false} {0.5 3 false} {1 -1 true}]", "0", "step 0", "step -1"}, e.logs)
+
+	fields, err := h.Fields(1)
+	require.NoError(t, err)
+	own := api.Curve{{Value: 2}, {At: 1, Value: 4, Corner: true}}
+	assert.Equal(t, api.Field{Name: "Own", Value: valueOf(t, own)}, fields[0])
+	changed := api.Curve{{Value: 6}}
+	require.NoError(t, h.SetField(1, "Own", valueOf(t, changed)))
+	fields, err = h.Fields(1)
+	require.NoError(t, err)
+	assert.Equal(t, valueOf(t, changed), fields[0].Value)
+
+	types, err := h.Types()
+	require.NoError(t, err)
+	assert.Empty(t, data.Check(types, all))
+	again, err := data.Decode(data.Encode(all[1].Entries))
+	require.NoError(t, err)
+	assert.Equal(t, all[1].Entries, again)
+	assert.Contains(t, string(data.Encode(all[1].Entries)), "\n  { at = 1, corner = true, value = -1 },\n")
+	wrong := tables(t, "", "[[entry]]\nkey = \"club\"\nswing = [{ at = 1 }, { at = 0 }]")
+	assert.Equal(t, []string{"weapons club, Swing: the times of its points must go up from 0 to 1"}, texts(data.Check(types, wrong)))
+}
+
 // What does not fit is left out, and everything around it counts.
 func TestDataThatDoesNotFit(t *testing.T) {
 	h := newHost(t)

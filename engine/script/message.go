@@ -38,9 +38,10 @@ type Context interface {
 	// After. What is in the one given does not matter: ctx.Cancel(Ding{}).
 	Cancel(message any)
 	// Animate calls step on every update until some seconds have passed. t goes
-	// from 0 to 1 the way the curve says, and is exactly 1 in the last call. An
-	// animation with the same name on the same script is stopped first. When
-	// scripts reload, step gets its last call at once.
+	// from 0 to 1 the way the curve says. In the last call it is what the curve gives
+	// for 1, which is exactly 1 for Linear, EaseOut and the like. An animation with
+	// the same name on the same script is stopped first. When scripts reload, step
+	// gets its last call at once.
 	Animate(name string, seconds float64, curve func(t float64) float64, step func(ctx Context, t float64))
 	// StopAnimation stops an animation where it is.
 	StopAnimation(name string)

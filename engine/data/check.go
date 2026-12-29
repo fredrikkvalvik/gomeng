@@ -96,6 +96,9 @@ func (c *checker) value(path []string, shape api.Shape, v api.Value) {
 		for i, item := range v.List {
 			c.value(append(slices.Clone(path), itemName(i)), *shape.Item, item)
 		}
+		if shape.Curve {
+			c.curve(path, v)
+		}
 	case shape.Block > 0:
 		kind, ok := BlockKind(c.types, shape, v)
 		if !ok {
@@ -114,6 +117,16 @@ func (c *checker) value(path []string, shape api.Shape, v api.Value) {
 			return
 		}
 		c.fail(path, "it must be one of %s, not %q", strings.Join(shape.Choices, ", "), v.String)
+	}
+}
+
+func (c *checker) curve(path []string, v api.Value) {
+	var curve api.Curve
+	if value.Into(v, &curve) != nil {
+		return // the points themselves have a problem
+	}
+	if problem := curve.Problem(); problem != "" {
+		c.fail(path, "%s", problem)
 	}
 }
 

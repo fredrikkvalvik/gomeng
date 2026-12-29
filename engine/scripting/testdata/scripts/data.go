@@ -32,7 +32,10 @@ type drop struct {
 	Then   []drop // a type can hold itself
 }
 
-type weapon struct{ Damage int }
+type weapon struct {
+	Damage int
+	Swing  script.Curve
+}
 
 // tagged asks for gizmos and files, right and wrong ones.
 type tagged struct {
@@ -44,6 +47,7 @@ type tagged struct {
 		Deep float64 `gizmo:"radius"`
 	}
 	Picture  string              `file:"image"`
+	Shot     string              `file:"template"`
 	NoFile   string              `file:"picture"`
 	NoText   int                 `file:"model"`
 	NoChoice script.Ref[monster] `file:"font"`
@@ -66,7 +70,25 @@ func init() {
 	script.RegisterData("weapons", func() weapon { return weapon{Damage: 1} })
 	script.Register(func() script.Script { return &Reader{} })
 	script.Register(func() script.Script { return &Tagged{} })
+	script.Register(func() script.Script { return &Swinger{Own: script.Curve{{Value: 2}, {At: 1, Value: 4, Corner: true}}} })
 	script.RegisterData("tagged", func() tagged { return tagged{Range: 2} })
+}
+
+// Swinger logs two curves, and what one of them does to an animation.
+type Swinger struct {
+	Own    script.Curve
+	Weapon script.Ref[weapon]
+}
+
+func (s *Swinger) ScriptName() string { return "Swinger" }
+
+func (s *Swinger) Update(ctx script.Context, dt float64) {
+	w, _ := s.Weapon.Get()
+	ctx.Log(fmt.Sprint(s.Own.At(0.5), " ", w.Swing.At(0.5), " ", w.Swing))
+	w.Swing[0].Value = 99
+	again, _ := s.Weapon.Get()
+	ctx.Log(fmt.Sprint(again.Swing[0].Value))
+	ctx.Animate("swing", 1, again.Swing.At, func(ctx script.Context, t float64) { ctx.Log(fmt.Sprint("step ", t)) })
 }
 
 // Reader logs what it finds in the data.
