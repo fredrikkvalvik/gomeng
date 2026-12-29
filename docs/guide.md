@@ -2503,6 +2503,20 @@ The shape is drawn around the origin of the preview. In 3D, it lies on the groun
 - The preview has only the values of the entry itself. For those of an entry that it refers to, click the arrow next to that value.
 - A circle is always round here, also if your game shows it as an oval because of a `Projection`.
 
+### A stage for the real scripts
+
+Some things need more than a target. A tower of `examples/defense` asks the map who is in range, and nobody answers in an empty scene. Its preview therefore has a stage: a template, `range`, with a script of its own that answers in place of the map. The entity is called `Map` too, because that is what a tower looks for. This is the part that lets the tower shoot:
+
+```go
+func (r *FiringRange) Aim(ctx script.Context, asked AimAsked) {
+	if r.enemy != "" && near(r.at, asked.From, asked.Range) {
+		ctx.Send(asked.Who, Aimed{Enemy: r.enemy})
+	}
+}
+```
+
+The tower, the shot and the enemy are the ones of the game, so what you see is what the player gets. The script also hurts the enemy when something bursts next to it, and sends the next one when it is beaten. All of it is in `examples/defense/scripts/range.go`.
+
 ### Try it: how far a fireball reaches
 
 A fireball hurts everything around it. How far is the value **Splash**.
@@ -2548,7 +2562,7 @@ To see and draw it, the entry needs a [preview](#seeing-an-entry-while-you-edit-
 from, to := trajectory.Ends(p, script.Vec2{}, script.Vec2{X: 2})
 ```
 
-In 3D, that is `trajectory.Ends3D`. In the inspector, click **Way** next to the field. The preview then has a line, with a dot at equal times: where they are far apart, it is fast.
+In 3D, that is `trajectory.Ends3D`. If what shoots is always in the middle of the preview, `target := trajectory.Target(p, script.Vec2{X: 2})` makes only the second one. In the inspector, click **Way** next to the field. The preview then has a line, with a dot at equal times: where they are far apart, it is fast.
 
 - Double-click on the line to add a point, and drag a point to move it. The preview shows it while you drag, and Escape cancels.
 - Click a point to select it. Its place is then in the inspector too, with a switch that makes it a **Corner**, as where something bounces. Delete removes it.
@@ -2562,12 +2576,12 @@ In 3D, that is `trajectory.Ends3D`. In the inspector, click **Way** next to the 
 
 The towers in `examples/defense` have a trajectory, `Flight`. The balls of the cannon fly in an arc, and the arrows of the archer straight.
 
-1. Open the game with `mise run editor defense`, click the arrow above the list, then **towers** under **Data**, and click the row of the cannon. It shoots at the handle on the right, again and again. Click the turtle in the preview to see it more slowly.
+1. Open the game with `mise run editor defense`, click the arrow above the list, then **towers** under **Data**, and click the row of the cannon. It shoots at a goblin, and whenever that is beaten, the next one comes. Click the turtle in the preview to see it more slowly.
 2. Click **Way** next to **Flight**, and drag the point at the top of the arc. The next balls take the new way.
 3. Click the row of the archer. Its line is straight. Click **Shape**, and choose **Arc**. The arrow points ahead all the way.
 4. Click the line next to **Pace**, and double-click in the middle of the large picture. Drag the new point down. The dots on the way are now close together at the start, and the arrow gets faster and faster.
 5. Change **Speed** to 4, and the arrow takes almost three times as long.
-6. Drag the handle where it lands. The arc gets larger with the distance.
+6. Drag the handle on the goblin. The arc gets larger with the distance. Outside of the circle, the goblin is too far away, and the archer waits.
 7. Press Cmd+Z until the line is straight again.
 
 ### An entry in a window of its own

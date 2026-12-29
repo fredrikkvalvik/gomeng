@@ -17,6 +17,7 @@ import (
 	"github.com/fredrikkvalvik/gomeng/engine/data"
 	"github.com/fredrikkvalvik/gomeng/engine/editorlink"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
+	"github.com/fredrikkvalvik/gomeng/engine/window"
 )
 
 // viewer is an editor that looks at a preview.
@@ -179,6 +180,62 @@ func TestPreview(t *testing.T) {
 	running = p.game
 	g.previews.update(g)
 	assert.Same(t, running, p.game)
+}
+
+// The preview of a tower has the scripts of the whole game that a tower meets.
+func TestTheFiringRangeOfDefense(t *testing.T) {
+	skipIfShort(t)
+	g, v := previewed(t, "../examples/defense")
+	p := g.previews.of(0)
+	enemies := map[string]bool{}
+	watch := func(seconds float64) (shots, bursts int) {
+		seen := map[string]bool{}
+		for range int(seconds * window.UpdatesPerSecond) {
+			g.previews.update(g)
+			for _, e := range p.game.current.scene.Entities() {
+				switch {
+				case seen[e.ID()]:
+					continue
+				case e.Name == "Shot":
+					shots++
+				case e.Name == "Burst":
+					bursts++
+				case e.Name == "Enemy":
+					enemies[e.ID()] = true
+				}
+				seen[e.ID()] = true
+			}
+		}
+		return shots, bursts
+	}
+
+	v.ask("towers", "cannon")
+	waitForPreview(t, g)
+	shots, bursts := watch(8)
+	assert.InDelta(t, 4, shots, 1, "one in 1.8 seconds")
+	assert.InDelta(t, 4, bursts, 1)
+	assert.Greater(t, len(enemies), 1, "a goblin takes two shots, and then the next one comes")
+	assert.Equal(t, []api.PreviewHandle{{Name: "To", Place: api.Vec3{X: 2.25, Y: 0.25}}}, p.script.Handles, "the tower stays")
+
+	next := *v.wants
+	next.Handles = []api.PreviewHandle{{Name: "To", Place: api.Vec3{X: 5}}}
+	v.wants = &next
+	watch(1)
+	shots, _ = watch(4)
+	assert.Zero(t, shots, "that is too far away")
+	assert.Equal(t, api.Vec2{X: 5}, named(p.game, "Enemy").Transform.Position)
+
+	v.ask("towers", "fireball")
+	g.previews.update(g)
+	running := p.game
+	_, bursts = watch(8)
+	assert.GreaterOrEqual(t, bursts, 2, "there is another trap after a while")
+	assert.NotSame(t, running, p.game)
+
+	v.ask("towers", "wall")
+	watch(1)
+	assert.Nil(t, named(p.game, "Enemy"))
+	assert.Empty(t, v.problems)
 }
 
 func TestPreviewsAreApart(t *testing.T) {

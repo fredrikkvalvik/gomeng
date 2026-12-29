@@ -160,8 +160,7 @@ type Aimed struct{ Enemy string } // an ID
 // Fly tells a new shot where it goes.
 type Fly struct {
 	Kind  script.Ref[TowerKind] // of the tower that shoots
-	Enemy string                // an ID, or nothing to fly to To
-	To    script.Vec2
+	Enemy string                // an ID
 }
 
 // Hit hurts the enemy it is sent to.
@@ -182,6 +181,13 @@ type Blast struct {
 type Grow struct {
 	Radius float64
 	Cold   bool
+}
+
+// Rehearsal tells the firing range who comes.
+type Rehearsal struct {
+	Enemy script.Ref[EnemyKind]
+	At    script.Vec2
+	Walks bool // to the middle, where the trap is
 }
 
 // The rest are for a script itself, when something it waits for is due.
