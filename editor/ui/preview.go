@@ -135,14 +135,19 @@ func (p *previewPanel) gizmosNow(at *protocol.Placement) (all []gizmo) {
 	if at == nil {
 		return nil // the entity in the middle is gone
 	}
-	for _, g := range p.m.entryGizmos(p.m.opened.Get(), p.wanted.Key) {
+	table := p.m.opened.Get()
+	if p.m.dragged != nil { // a gizmo that is held shows by itself where it goes
+		table = p.tried(table)
+	}
+	for _, g := range p.m.entryGizmos(table, p.wanted.Key) {
 		g.at = at
 		all = append(all, g)
 	}
 	all = append(all, p.wayGizmos()...)
-	table := p.wanted.Table
 	for _, h := range p.about.Handles {
-		move := func(place api.Vec3) { p.moveHandle(table, api.PreviewHandle{Name: h.Name, Place: place, Is3D: h.Is3D}) }
+		move := func(place api.Vec3) {
+			p.moveHandle(p.wanted.Table, api.PreviewHandle{Name: h.Name, Place: place, Is3D: h.Is3D})
+		}
 		g := gizmo{id: "handle/" + h.Name, field: h.Name, echoes: true}
 		if h.Is3D && p.newest.World != nil {
 			world := *p.newest.World
@@ -160,6 +165,17 @@ func (p *previewPanel) gizmosNow(at *protocol.Placement) (all []gizmo) {
 		all = append(all, g)
 	}
 	return all
+}
+
+// tried returns a table with the change in it that is only shown.
+func (p *previewPanel) tried(t session.Table) session.Table {
+	if p.try == nil {
+		return t
+	}
+	if edited, _, err := data.Apply([]api.DataTable{{Name: t.Name, Entries: t.Entries}}, p.try); err == nil && len(edited) == 1 {
+		t.Entries = edited[0].Entries
+	}
+	return t
 }
 
 func (p *previewPanel) moveHandle(table string, h api.PreviewHandle) {
