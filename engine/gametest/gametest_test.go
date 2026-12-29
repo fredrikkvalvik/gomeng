@@ -13,7 +13,7 @@ import (
 
 func TestMain(m *testing.M) { gametest.Main(m) }
 
-var config = engine.Config{Width: 200, Height: 100, Scripts: scripts.Host(), Scene: "scenes/main.toml", Global: "scenes/global.toml"}
+var config = engine.Config{Width: 200, Height: 100, Scripts: scripts.Host(), Scene: "main", Global: "global"}
 
 func TestGame(t *testing.T) {
 	t.Chdir("../testdata/world")

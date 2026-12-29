@@ -31,7 +31,7 @@ func (g *Goblin) Update(ctx script.Context, dt float64) {
 	at := ctx.Position()
 	ahead := tiles.CellAt(at.Add(script.Vec2{X: g.Side * 0.375}))
 	below := script.Cell{X: ahead.X, Y: ahead.Y + 1}
-	if isWall(tiles, ahead) || tiles.In(ahead, spikes) || !isWall(tiles, below) && !tiles.In(below, ledge) {
+	if isWall(tiles, ahead) || tiles.InGroup(ahead, spikes) || !isWall(tiles, below) && !tiles.InGroup(below, ledge) {
 		g.Side = -g.Side
 	}
 	face(ctx, g.Side)

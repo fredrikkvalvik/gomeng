@@ -6,10 +6,10 @@ import (
 	"github.com/fredrikkvalvik/gomeng/engine/script"
 )
 
-// Board is data whose workbench shows it with Show.
+// Board is data whose preview is made with Show.
 type Board struct {
 	Tiles []BoardTile
-	Wrong string // what the surface does wrong
+	Wrong string // what the preview does wrong
 }
 
 // BoardTile is one thing on a Board.
@@ -23,7 +23,7 @@ type BoardTile struct {
 
 func init() {
 	script.RegisterData("boards", func() Board { return Board{} })
-	show := func(p script.Preview, key script.Ref[Board]) {
+	script.RegisterPreview(func(p script.Preview, key script.Ref[Board]) {
 		board, _ := key.Get()
 		for _, tile := range board.Tiles {
 			if tile.Crate {
@@ -49,9 +49,7 @@ func init() {
 				p.Show("late", "tile", script.Vec2{}, nil)
 			}
 		})
-	}
-	script.RegisterPreview(show)
-	script.RegisterWorkbench("Board", func(w *script.Workbench[Board]) { w.Surface(show) })
+	})
 }
 
 // Written is a message to a Tile.

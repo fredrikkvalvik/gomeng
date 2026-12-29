@@ -13,9 +13,9 @@ type Map interface {
 	// outside of the map.
 	Tile(at Cell) int
 	SetTile(at Cell, tile int)
-	// In says if the tile in a cell belongs to a group of the map's sheet. An empty
+	// InGroup says if the tile in a cell belongs to a group of the map's sheet. An empty
 	// cell is in none.
-	In(at Cell, group string) bool
+	InGroup(at Cell, group string) bool
 
 	// CellAt returns the cell at a position. It can be outside of the map.
 	CellAt(p Vec2) Cell

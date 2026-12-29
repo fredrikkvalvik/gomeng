@@ -24,7 +24,7 @@ type entryGrid struct {
 	m     *workbench
 	id    string                    // of the DataGrid
 	entry *fluidui.Property[string] // the key of the selected one
-	whole bool                      // it shows a whole table, so the actions in the menu bar are for its entries
+	whole bool                      // it shows a whole table, so the commands in the menu bar are for its entries
 
 	keyTitle string
 	keyWidth float64

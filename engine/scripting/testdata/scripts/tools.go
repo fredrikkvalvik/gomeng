@@ -55,7 +55,7 @@ func init() {
 	script.RegisterTool("Waves", editWaves)
 	script.RegisterTool("Copy", func(t *script.Tool, c *chart) {
 		if t.Button("Copy") {
-			script.SetData(t, "copy", *c)
+			t.SetData("copy", *c)
 		}
 	})
 	script.RegisterTool("Remembers", func(t *script.Tool, c *chart) {

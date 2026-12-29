@@ -27,8 +27,8 @@ type work interface {
 }
 
 // workbench is a window of the editor, for working on one thing: a surface in the middle,
-// panels around it, and actions in the menu bar. What it is for registers those with
-// setSurface, addPanel and addActions, so nothing in here knows what that is. The rest is what
+// panels around it, and commands in the menu bar. What it is for registers those with
+// setSurface, addPanel and addCommands, so nothing in here knows what that is. The rest is what
 // every window has: an inspector, a preview, tools, and the text field that the user is in.
 type workbench struct {
 	*shared
@@ -41,11 +41,11 @@ type workbench struct {
 	surface surface
 	panels  *panels
 	menus   []menu
-	// gameActions are those of the game's own workbench, and refused is what the log says about
+	// gameCommands are those of the game's own workbench, and refused is what the log says about
 	// their shortcuts. mu guards both.
-	gameActions []action
-	refused     []string
-	dialogs     []fluidui.Ref[bool] // which of them are open
+	gameCommands []command
+	refused      []string
+	dialogs      []fluidui.Ref[bool] // which of them are open
 	// What a window can have more of, or nil.
 	keyDown func(ui *fluidui.UI, key fluidui.Key, modifiers fluidui.Modifiers) bool // true if the key was for it
 	keyUp   func(ui *fluidui.UI, key fluidui.Key)
@@ -111,10 +111,10 @@ type surface struct {
 	list    string               // the ID of a list that belongs to it: with the focus there, Space is for what is below the pointer
 }
 
-// menu has actions of a workbench, under a name that the menu bar knows.
+// menu has commands of a workbench, under a name that the menu bar knows.
 type menu struct {
-	name    string
-	actions []action
+	name     string
+	commands []command
 }
 
 // newWorkbench returns a workbench for an entry, or the main one.
@@ -143,9 +143,6 @@ func newWorkbench(in *shared, of session.Place) *workbench {
 	m.hasEntry = fluidui.Computed2(m.opened, m.entry, canEditEntry)
 	m.preview = fluidui.Computed2(fluidui.Computed2(m.opened, m.entry, previewed), m.tables, func(at session.Place, tables []session.Table) session.Place {
 		own := tableIn(tables, of.Table)
-		if own.Workbench != nil && own.Workbench.Surface {
-			own.Preview = true
-		}
 		if at == (session.Place{}) || own.Workbench != nil {
 			return previewed(own, of.Key)
 		}
@@ -181,13 +178,13 @@ func (m *workbench) setSurface(s surface) { m.surface = s }
 // another waits in the menu.
 func (m *workbench) addPanel(v panelView) { m.panels.add(v) }
 
-// addActions puts actions in a menu of the menu bar. Their shortcuts work while this window
+// addCommands puts commands in a menu of the menu bar. Their shortcuts work while this window
 // has the focus.
-func (m *workbench) addActions(name string, actions ...action) {
-	m.menus = append(m.menus, menu{name: name, actions: actions})
+func (m *workbench) addCommands(name string, commands ...command) {
+	m.menus = append(m.menus, menu{name: name, commands: commands})
 }
 
-// session is where the window's actions go.
+// session is where the window sends what the user does.
 func (m *workbench) session() work {
 	if on := m.on.Load(); on != nil {
 		return *on

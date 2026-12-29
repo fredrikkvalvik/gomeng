@@ -69,7 +69,7 @@ type row struct {
 	control  string                 // the ID of the last two
 	low      float64                // for a sliderRow
 	high     float64
-	to       session.Place // where a useRow leads, or the entry of a header that can have a window of its own
+	to       session.Place // where a useRow leads, or the entry of a header that can open its workbench
 	locked   string        // the window that the entry of a header is open in, if that is another one
 	template string        // the one that the field can follow, or that a templateRow is about
 

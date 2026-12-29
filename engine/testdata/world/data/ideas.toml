@@ -9,3 +9,10 @@ far = 1.0
 key = "blink"
 solid = true
 lasts = 0.5
+
+[[entry]]
+key = "herd"
+herd = true
+
+[[entry]]
+key = "flat"

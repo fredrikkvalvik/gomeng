@@ -15,10 +15,11 @@ type canvas struct {
 
 func init() {
 	script.RegisterData("canvases", func() canvas { return canvas{Size: 1} })
+	script.RegisterPreview(func(script.Preview, script.Ref[canvas]) {})
 	script.RegisterWorkbench("Canvas", func(w *script.Workbench[canvas]) {
 		w.Mode("Move", moveSpots)
 		w.Mode("Draw", drawSpots)
-		w.Action("Double", script.Shortcut{Key: "d", Shift: true}, func(t *script.Tool, c *canvas) {
+		w.Command("Double", script.Shortcut{Key: "d", Shift: true}, func(t *script.Tool, c *canvas) {
 			if len(c.Spots) == 0 {
 				panic("nothing to double")
 			}

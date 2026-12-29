@@ -8,8 +8,8 @@ import (
 	"github.com/fredrikkvalvik/gomeng/editor/session"
 )
 
-// This file makes the workbench of an entry of data, in a window of its own. The surface is
-// the preview of the entry, and a panel has its fields and tools.
+// This file makes the workbench of an entry of data, which is a window. The surface is the
+// preview of the entry, and a panel has its fields and tools.
 
 // entryWorkbench is one of the windows besides the main one.
 type entryWorkbench struct {
@@ -19,7 +19,7 @@ type entryWorkbench struct {
 	closed bool // the mu of the main one guards it
 }
 
-// entryWork is what the window of an entry does to a session.
+// entryWork is what the workbench of an entry does to a session.
 type entryWork struct {
 	*session.Workbench
 	project controls
@@ -31,9 +31,8 @@ func (w entryWork) UsesInCode(key string) ([]session.CodeLine, error) {
 	return w.project.UsesInCode(key)
 }
 
-// openAlone opens an entry in a window of its own. If it is in one already, that comes to the
-// front.
-func (m *model) openAlone(at session.Place) {
+// openWorkbench opens the workbench of an entry. If it is open already, it comes to the front.
+func (m *model) openWorkbench(at session.Place) {
 	if owner := m.session().OwnerOf(at.Table, at.Key); owner != nil {
 		for _, w := range m.windows() {
 			if w.owner == owner {
@@ -78,11 +77,10 @@ func (m *model) openAlone(at session.Place) {
 
 // register is that of the main workbench, for an entry.
 func (w *entryWorkbench) register(m *model) {
-	fields := func() fluidui.Element { return inspector(w.workbench) }
 	own, hasPreview := w.tableNamed(w.of.Table).Workbench, w.preview.Get() != session.Place{}
-	if !hasPreview && own == nil {
+	if !hasPreview {
 		w.setSurface(surface{element: func() fluidui.Element {
-			return fluidui.FlexColumn(fields()).AccessibleName("Inspector")
+			return fluidui.FlexColumn(inspector(w.workbench)).AccessibleName("Inspector")
 		}, view: func() *viewControls { return nil }})
 	} else {
 		p := w.shownEntry
@@ -93,28 +91,28 @@ func (w *entryWorkbench) register(m *model) {
 	case own != nil:
 		w.registerOwn(m, own.Name)
 	case hasPreview:
-		w.addPanel(panelView{name: inspectorView, title: "Inspector", home: rightPanel, content: func(*fluidui.UI) fluidui.Element { return fields() }})
+		w.addPanel(w.inspectorPanel())
 		w.panels.reveal(inspectorView)
 		w.panels.first = w.panels.layout.Get()
 	}
 	if own != nil || hasPreview {
-		w.addActions(panelMenu, panelActions(w.workbench)...)
+		w.addCommands(panelMenu, panelCommands(w.workbench)...)
 	}
-	w.addActions(fileMenu,
-		action{id: "save", label: "Save", key: fluidui.KeyS, do: func() { m.save() }},
-		action{id: "close", label: "Close Window", key: "w", do: func() { w.leave(m) }},
+	w.addCommands(fileMenu,
+		command{id: "save", label: "Save", key: fluidui.KeyS, do: func() { m.save() }},
+		command{id: "close", label: "Close Window", key: "w", do: func() { w.leave(m) }},
 	)
-	w.addActions(editMenu, editActions(w.workbench)...)
-	w.addActions(viewMenu, viewActions(w.workbench)...)
+	w.addCommands(editMenu, editCommands(w.workbench)...)
+	w.addCommands(viewMenu, viewCommands(w.workbench)...)
 	// These are for the entries of a list of references that has the focus.
-	w.addActions(entryMenu,
-		action{id: "add", label: "Add", key: fluidui.KeyN, lists: true},
-		action{id: "duplicate", label: "Duplicate", key: fluidui.KeyD, lists: true},
-		action{id: "delete", label: "Delete", lists: true},
-		action{id: "move-up", label: "Move Up", lists: true},
-		action{id: "move-down", label: "Move Down", lists: true},
+	w.addCommands(entryMenu,
+		command{id: "add", label: "Add", key: fluidui.KeyN, lists: true},
+		command{id: "duplicate", label: "Duplicate", key: fluidui.KeyD, lists: true},
+		command{id: "delete", label: "Delete", lists: true},
+		command{id: "move-up", label: "Move Up", lists: true},
+		command{id: "move-down", label: "Move Down", lists: true},
 	)
-	w.followActions()
+	w.followCommands()
 	w.visit = func(at session.Place) {
 		if at.Table != "" && m.session().OwnerOf(at.Table, at.Key) == w.owner {
 			w.look(at)
@@ -123,6 +121,10 @@ func (w *entryWorkbench) register(m *model) {
 		m.toFront()
 		m.ui.Load().Post(func() { m.visit(at) })
 	}
+}
+
+func (w *entryWorkbench) inspectorPanel() panelView {
+	return panelView{name: inspectorView, title: "Inspector", home: rightPanel, content: func(*fluidui.UI) fluidui.Element { return inspector(w.workbench) }}
 }
 
 // look shows an entry in the inspector, or the one of the window if that is gone.
@@ -136,7 +138,7 @@ func (w *entryWorkbench) look(at session.Place) {
 // show takes over a new view of the session.
 func (w *entryWorkbench) show(v session.View) {
 	w.workbench.show(v)
-	if w.followActions() {
+	if w.followCommands() {
 		w.showMenu()
 	}
 	if at := (session.Place{Table: w.table.Get(), Key: w.entry.Get()}); at.Table != "" {

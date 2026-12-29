@@ -69,7 +69,7 @@ func logList(m *model) fluidui.Element {
 		OnRow(func(line session.LogLine) error {
 			if line.Entity != "" {
 				m.selected.Set(line.Entity)
-				m.toFront() // the log can be in the window of an entry
+				m.toFront() // the log can be in the workbench of an entry
 			}
 			m.openNamed(line.Text)
 			return nil

@@ -15,8 +15,8 @@ var config = engine.Config{
 	Height:  480,
 	Filter:  engine.Smooth, // its images have soft edges
 	Scripts: scripts.Host(),
-	Scene:   "scenes/main.toml",
-	Global:  "scenes/global.toml",
+	Scene:   "main",
+	Global:  "global",
 }
 
 func main() {

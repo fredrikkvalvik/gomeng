@@ -243,7 +243,7 @@ func (p *gripped) deleteMarks() (some bool) {
 		return false
 	}
 	own := p.m.ofGame()
-	if at := slices.IndexFunc(own, func(a action) bool { return a.label == api.DeleteAction }); at >= 0 {
+	if at := slices.IndexFunc(own, func(c command) bool { return c.label == api.DeleteCommand }); at >= 0 {
 		own[at].do()
 		return true
 	}

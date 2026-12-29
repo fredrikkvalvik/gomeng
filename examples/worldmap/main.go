@@ -1,5 +1,5 @@
 // Worldmap shows a map of places and the paths between them, and has an editor for such maps: a
-// workbench with modes, actions and a selection. The guide builds it step by step.
+// workbench with modes, commands and a selection. The guide builds it step by step.
 package main
 
 import (
@@ -15,7 +15,7 @@ var config = engine.Config{
 	Width:   640,
 	Height:  360,
 	Scripts: scripts.Host(),
-	Scene:   "scenes/main.toml",
+	Scene:   "main",
 }
 
 func main() {

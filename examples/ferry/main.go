@@ -18,8 +18,8 @@ var config = engine.Config{
 	SmallScreen: true, // 3D gets pixels as large as those of the images
 	UnitPixels:  16,   // of an image are one metre
 	Scripts:     scripts.Host(),
-	Scene:       "scenes/menu.toml",
-	Global:      "scenes/global.toml",
+	Scene:       "menu",
+	Global:      "global",
 }
 
 func main() {

@@ -10,23 +10,21 @@ type ToolType struct {
 // script.RegisterWorkbench. All its modes and panels are one tool.
 type WorkbenchType struct {
 	ToolType
-	Modes   []string // what the pointer can be for on the surface; one is in use
-	Panels  []string
-	Actions []ActionType
-	// Surface says that it has a preview of its own.
-	Surface bool
+	Modes    []string // what the pointer can be for on the surface; one is in use
+	Panels   []string
+	Commands []CommandType
 }
 
-// DeleteAction is the name of the action that the key Delete runs.
-const DeleteAction = "Delete"
+// DeleteCommand is the name of the command that the key Delete runs.
+const DeleteCommand = "Delete"
 
-// ActionType is something that the user can do in a workbench from the menu bar.
-type ActionType struct {
+// CommandType is something that the user can do in a workbench from the menu bar.
+type CommandType struct {
 	Name     string
 	Shortcut Shortcut
 }
 
-// Shortcut is what the user presses for an action, together with the main key of the system for
+// Shortcut is what the user presses for a command, together with the main key of the system for
 // shortcuts: Command on macOS, and Ctrl on Linux and Windows.
 type Shortcut struct {
 	Key   string // a letter from A to Z or a digit, as it is on the keyboard; empty for no shortcut
@@ -53,7 +51,7 @@ type ToolCall struct {
 // ToolAct is something that the user does with a tool.
 type ToolAct struct {
 	Kind ToolActKind
-	ID   string // of the control or the mark, or the name of the action; empty for a stroke, and when all that is selected goes
+	ID   string // of the control or the mark, or the name of the command; empty for a stroke, and when all that is selected goes
 	// Places is where a mark was dragged to, where a line was clicked, or the way of a stroke.
 	Places []Vec3
 	By     Vec3 // how far a handle was dragged. All that are selected move with it.
@@ -68,11 +66,11 @@ type ToolActKind int
 
 // The kinds of acts.
 const (
-	ToolClick  ToolActKind = iota + 1 // on a button, or twice on a line
-	ToolDrag                          // of a handle
-	ToolDelete                        // of the selected handles
-	ToolStroke                        // a drag that is not on a handle
-	ToolAction                        // of a workbench
+	ToolClick   ToolActKind = iota + 1 // on a button, or twice on a line
+	ToolDrag                           // of a handle
+	ToolDelete                         // of the selected handles
+	ToolStroke                         // a drag that is not on a handle
+	ToolCommand                        // of a workbench
 )
 
 // ToolChild is an entity under the one that a tool works on.

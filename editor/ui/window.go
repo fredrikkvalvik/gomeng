@@ -109,9 +109,9 @@ func (w *Window) inFront() *workbench {
 // false if there is no such item.
 func (w *Window) Command(label string) bool {
 	m := w.inFront()
-	a, ok := m.findAction(func(a action) bool { return a.label == label })
+	c, ok := m.findCommand(func(c command) bool { return c.label == label })
 	if ok {
-		m.fromMenuBar(a)
+		m.fromMenuBar(c)
 	}
 	return ok
 }
@@ -520,11 +520,11 @@ func componentHeader(m *model, r row) fluidui.Element {
 			WithTabStop(func() bool { return false }))
 	}
 	if r.to != (session.Place{}) {
-		name, look := "Open in a window of its own", fluidui.Ghost
+		name, look := "Open its workbench", fluidui.Ghost
 		if r.locked != "" {
 			name, look = "Go to "+r.locked, fluidui.Secondary
 		}
-		more = append(more, iconButton(r.key+"/window", "app-window", name, func() { m.openAlone(r.to) }).Variant(look).
+		more = append(more, iconButton(r.key+"/window", "app-window", name, func() { m.openWorkbench(r.to) }).Variant(look).
 			WithTabStop(func() bool { return false }))
 	}
 	if r.component != scene.TransformIndex && !r.readOnly { // every entity has a transform
@@ -599,7 +599,7 @@ func (m *workbench) openView() *viewControls {
 	return m.surface.view()
 }
 
-// inView makes an action for the view that is on screen.
+// inView makes a command for the view that is on screen.
 func (m *workbench) inView(do func(*viewControls)) func() {
 	return func() {
 		if v := m.openView(); v != nil {

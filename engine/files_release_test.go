@@ -31,7 +31,7 @@ func TestPackedGame(t *testing.T) {
 	t.Cleanup(func() { Pack(nil) })
 	Pack(files)
 	t.Chdir(t.TempDir())
-	g, err := newGame(Config{Width: 200, Height: 100, Scripts: scripts.Host(), Scene: "scenes/main.toml", Global: "scenes/global.toml"})
+	g, err := newGame(Config{Width: 200, Height: 100, Scripts: scripts.Host(), Scene: "main", Global: "global"})
 	require.NoError(t, err)
 	require.NoError(t, g.open())
 	id, err := g.spawn("", "enemy", g.current.scene.Entities()[0].Transform.Position)

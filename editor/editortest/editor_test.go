@@ -122,7 +122,7 @@ func TestAWrongTestFails(t *testing.T) {
 		"a window that is not there": {func(e *Editor) { e.Window("Nowhere", func() {}) }, `0 windows begin with "Nowhere"`},
 		"a key for another window": {func(e *Editor) {
 			e.Table("sheets", func(sheets *Table) { sheets.Click(cell("box", "Key")) })
-			e.Click("Open in a window of its own")
+			e.Click("Open its workbench")
 			e.Press("cmd+z")
 		}, `the window "sheets box`},
 		"a menu bar without it":    {func(e *Editor) { e.Command("Fly") }, `the menu bar has no "Fly"`},

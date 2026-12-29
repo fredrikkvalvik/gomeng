@@ -181,7 +181,7 @@ func newModel() *model {
 	return m
 }
 
-// session is where the actions of the main window go: also those that only it has.
+// session is where the main window sends what the user does, also what only it can do.
 func (m *model) session() controls { return m.shared.session() }
 
 func (m *model) run() { m.session().Run() }

@@ -22,5 +22,5 @@ func walls(tiles script.Map) collision.Walls {
 // isWall says if a cell is solid, or beside the map.
 func isWall(tiles script.Map, at script.Cell) bool {
 	columns, _ := tiles.Size()
-	return at.X < 0 || at.X >= columns || tiles.In(at, solid)
+	return at.X < 0 || at.X >= columns || tiles.InGroup(at, solid)
 }

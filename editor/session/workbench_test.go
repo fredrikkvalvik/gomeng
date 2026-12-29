@@ -56,7 +56,7 @@ func TestOnlyTheOwnerChangesAThing(t *testing.T) {
 	assert.Same(t, bolt.Workbench, s.OwnerOf("levels", "bolt-1"))
 	assert.Same(t, s.Workbench, s.OwnerOf("levels", "shared"))
 
-	assert.Equal(t, map[string]string{"bolt": "the window of weapons bolt"}, s.table("weapons").Locked)
+	assert.Equal(t, map[string]string{"bolt": "the workbench of weapons bolt"}, s.table("weapons").Locked)
 	for _, table := range bolt.viewer.view().Tables {
 		assert.Empty(t, table.Locked)
 	}
@@ -67,9 +67,9 @@ func TestOnlyTheOwnerChangesAThing(t *testing.T) {
 	} {
 		assert.Error(t, s.EditData(Place{}, edit), name)
 	}
-	assert.EqualError(t, s.EditData(Place{}, damage("bolt-1", 7)), "levels bolt-1 belongs to the window of weapons bolt")
-	assert.EqualError(t, s.RenameEntry("weapons", "bolt", "bow"), "weapons bolt is open in a window of its own")
-	assert.EqualError(t, s.RenameEntry("levels", "bolt-1", "first"), "weapons bolt is open in a window of its own", "that has its key")
+	assert.EqualError(t, s.EditData(Place{}, damage("bolt-1", 7)), "levels bolt-1 belongs to the workbench of weapons bolt")
+	assert.EqualError(t, s.RenameEntry("weapons", "bolt", "bow"), "weapons bolt is open in its workbench")
+	assert.EqualError(t, s.RenameEntry("levels", "bolt-1", "first"), "weapons bolt is open in its workbench", "that has its key")
 	_, err := s.AddPart("weapons", "bolt", "Levels")
 	assert.Error(t, err)
 	_, err = s.OpenEntry("weapons", "bolt", Output{})
@@ -97,7 +97,7 @@ func TestAWorkbenchTakesWhatIsFree(t *testing.T) {
 	assert.Contains(t, s.table("levels").Locked, "shared")
 
 	// All of a step is refused if a part of it is not free.
-	assert.EqualError(t, wand.EditData(Place{}, damage("wand-1", 5), damage("shared", 6)), "levels shared belongs to the window of weapons bolt")
+	assert.EqualError(t, wand.EditData(Place{}, damage("wand-1", 5), damage("shared", 6)), "levels shared belongs to the workbench of weapons bolt")
 	assert.Zero(t, s.damageOf("wand-1"))
 
 	key, err := wand.AddPart("weapons", "wand", "Levels")
@@ -127,7 +127,7 @@ func TestToolsAskWhoOwnsAThing(t *testing.T) {
 		for _, from := range []*Workbench{s.Workbench, bolt.Workbench} { // after the second one, there is nothing left to change
 			want := ""
 			if from == s.Workbench {
-				want = "levels bolt-1 belongs to the window of weapons bolt"
+				want = "levels bolt-1 belongs to the workbench of weapons bolt"
 			}
 			problems := make(chan string, 1)
 			from.UseTool(ToolPlace{Place: Place{Table: "weapons", Key: "staff"}}, click, try, func(_ api.ToolAnswer, problem string) { problems <- problem })
@@ -271,7 +271,7 @@ func TestAStepOfTwoOwnersWaits(t *testing.T) {
 
 	_, ok := s.Undo()
 	assert.False(t, ok)
-	assert.Contains(t, s.viewer.view().Problem, "levels bolt-1 belongs to the window of weapons bolt")
+	assert.Contains(t, s.viewer.view().Problem, "levels bolt-1 belongs to the workbench of weapons bolt")
 	_, ok = bolt.Undo()
 	assert.False(t, ok)
 	assert.Contains(t, bolt.viewer.view().Problem, "levels shared belongs to the main window")
@@ -345,7 +345,7 @@ func TestUndoAcrossWorkbenchesKeepsReferences(t *testing.T) {
 	bolt.Undo()
 	assert.NotContains(t, s.keys("levels"), part)
 	s.Undo()
-	assert.Contains(t, s.viewer.view().Problem, "weapons staff, Levels, item 2 needs levels "+part+", which is gone and belongs to the window of weapons bolt")
+	assert.Contains(t, s.viewer.view().Problem, "weapons staff, Levels, item 2 needs levels "+part+", which is gone and belongs to the workbench of weapons bolt")
 	assert.Equal(t, []string{"shared"}, s.levelsOf("staff"))
 
 	bolt.Redo()

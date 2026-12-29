@@ -1,8 +1,6 @@
 package editortest
 
 import (
-	"slices"
-
 	"github.com/wailsapp/wails/v3/pkg/fluidui"
 )
 
@@ -22,15 +20,8 @@ func (e *Editor) inspectorField(name string, inGame func() any, test func(*Field
 	e.enter(name, func() { test(&Field{panel, name, named(name), inGame}) })
 }
 
-// inspector is the panel with the fields of what is selected. A workbench of the game calls
-// it Fields.
-func (e *Editor) inspector() *Scope {
-	name := "Inspector"
-	if slices.ContainsFunc(e.inView(), func(n node) bool { return n.Name == "Fields" && isPart(n) }) {
-		name = "Fields"
-	}
-	return e.part(name, isPart)
-}
+// inspector is the panel with the fields of what is selected.
+func (e *Editor) inspector() *Scope { return e.part("Inspector", isPart) }
 
 // scrollTo turns the wheel in a panel until all of something in it is in view.
 func (e *Editor) scrollTo(panel *Scope, name string) {

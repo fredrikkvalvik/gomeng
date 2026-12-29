@@ -13,7 +13,7 @@ import (
 	"github.com/fredrikkvalvik/gomeng/protocol"
 )
 
-// noProject takes the actions while no project is open.
+// noProject takes what the user does while no project is open.
 type noProject struct{}
 
 var errNoProject = errors.New("open a project first")

@@ -11,6 +11,10 @@ func init() {
 			p.Update(func(float64) { select {} })
 			return
 		}
+		if idea.Herd {
+			herd(p)
+			return
+		}
 		if !idea.Solid {
 			p.Spawn("enemy", script.Vec2{})
 			return
@@ -33,20 +37,17 @@ func init() {
 	})
 }
 
-func init() {
-	script.RegisterWorkbench("Idea", func(w *script.Workbench[Idea]) {
-		w.Surface(func(p script.Preview, key script.Ref[Idea]) {
-			for i := range 3 {
-				p.Spawn("enemy", script.Vec2{X: 10 * float64(i)})
-			}
-			more := script.Remember(p, "more", 0)
-			made := 0
-			p.Update(func(float64) {
-				for ; made < *more; made++ {
-					p.Spawn("enemy", script.Vec2{})
-				}
-			})
-		})
+// herd is a preview with three enemies, and as many more as the editor remembers.
+func herd(p script.Preview) {
+	for i := range 3 {
+		p.Spawn("enemy", script.Vec2{X: 10 * float64(i)})
+	}
+	more := script.Remember(p, "more", 0)
+	made := 0
+	p.Update(func(float64) {
+		for ; made < *more; made++ {
+			p.Spawn("enemy", script.Vec2{})
+		}
 	})
 }
 
@@ -55,5 +56,6 @@ type Idea struct {
 	Solid bool
 	Far   float64
 	Lasts float64 // seconds until the preview starts over; 0 for ever
+	Herd  bool    // it is several enemies
 	Stuck bool    // it waits for something that never comes
 }

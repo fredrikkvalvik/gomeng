@@ -10,7 +10,7 @@ import (
 )
 
 // This file makes the main workbench: the one for the scene. It registers what it has with the
-// same building blocks as any other window: a surface, panels and actions.
+// same building blocks as any other window: a surface, panels and commands.
 
 func (m *model) register() {
 	m.setSurface(surface{element: m.middleElement, view: m.middleView, list: treeID})
@@ -29,36 +29,36 @@ func (m *model) register() {
 	}))
 	m.panels.changed, m.panels.choosing = m.leaveTable, m.takeFromMiddle
 
-	m.addActions(fileMenu,
-		action{id: "new-project", label: "New Project…", do: m.askForProject},
-		action{id: "open", label: "Open Project…", key: fluidui.KeyO, do: m.pickProject},
-		action{id: "new-scene", label: "New Scene", do: func() { m.list.begin(making{kind: newScene}) }},
-		action{id: "new-template", label: "New Template", do: func() { m.list.begin(making{kind: newTemplate}) }},
-		action{id: "save", label: "Save", key: fluidui.KeyS, do: func() { m.save() }},
-		action{id: "export", label: "Export…", do: m.export},
-		action{id: "settings", label: "Settings…", key: ",", do: m.showSettings},
+	m.addCommands(fileMenu,
+		command{id: "new-project", label: "New Project…", do: m.askForProject},
+		command{id: "open", label: "Open Project…", key: fluidui.KeyO, do: m.pickProject},
+		command{id: "new-scene", label: "New Scene", do: func() { m.list.begin(making{kind: newScene}) }},
+		command{id: "new-template", label: "New Template", do: func() { m.list.begin(making{kind: newTemplate}) }},
+		command{id: "save", label: "Save", key: fluidui.KeyS, do: func() { m.save() }},
+		command{id: "export", label: "Export…", do: m.export},
+		command{id: "settings", label: "Settings…", key: ",", do: m.showSettings},
 	)
-	m.addActions(editMenu, editActions(m.workbench)...)
-	m.addActions(viewMenu, slices.Concat([]action{
+	m.addCommands(editMenu, editCommands(m.workbench)...)
+	m.addCommands(viewMenu, slices.Concat([]command{
 		{id: "back", label: "Back", key: fluidui.KeyLeft, alt: true, do: m.goBack},
 		{id: "forward", label: "Forward", key: fluidui.KeyRight, alt: true, do: m.goForward},
 		{id: "go-to", label: "Go to Anything…", key: "p", do: m.finder.start},
 		{id: "find", label: "Search the List", key: "f", do: m.findEntity},
-	}, viewActions(m.workbench))...)
-	m.addActions(panelMenu, append(panelActions(m.workbench),
-		action{id: "share-panels", label: "Use These Panels for the Project", do: func() { m.report(m.panels.share(m.panels.layout.Get())) }})...)
+	}, viewCommands(m.workbench))...)
+	m.addCommands(panelMenu, append(panelCommands(m.workbench),
+		command{id: "share-panels", label: "Use These Panels for the Project", do: func() { m.report(m.panels.share(m.panels.layout.Get())) }})...)
 	// These are for entries after a click in a table, except Add Child and Make Template.
-	m.addActions(entityMenu,
-		action{id: "add", label: "Add", key: fluidui.KeyN, do: m.inTableOrScene(m.addEntry, m.addEntity)},
-		action{id: "add-child", label: "Add Child", key: fluidui.KeyN, shift: true, do: m.inTableOrScene(nothing, m.addChild)},
-		action{id: "duplicate", label: "Duplicate", key: fluidui.KeyD, do: m.inTableOrScene(m.duplicateEntry, m.duplicate)},
-		action{id: "delete", label: "Delete", do: m.inTableOrScene(m.removeEntry, m.remove)},
-		action{id: "make-template", label: "Make Template", do: m.inTableOrScene(nothing, m.makeTemplate)},
+	m.addCommands(entityMenu,
+		command{id: "add", label: "Add", key: fluidui.KeyN, do: m.inTableOrScene(m.addEntry, m.addEntity)},
+		command{id: "add-child", label: "Add Child", key: fluidui.KeyN, shift: true, do: m.inTableOrScene(nothing, m.addChild)},
+		command{id: "duplicate", label: "Duplicate", key: fluidui.KeyD, do: m.inTableOrScene(m.duplicateEntry, m.duplicate)},
+		command{id: "delete", label: "Delete", do: m.inTableOrScene(m.removeEntry, m.remove)},
+		command{id: "make-template", label: "Make Template", do: m.inTableOrScene(nothing, m.makeTemplate)},
 	)
-	m.addActions(entryMenu,
-		action{id: "rename", label: "Rename", do: m.renameSelected},
-		action{id: "move-up", label: "Move Up", do: func() { m.moveEntry(-1) }},
-		action{id: "move-down", label: "Move Down", do: func() { m.moveEntry(1) }},
+	m.addCommands(entryMenu,
+		command{id: "rename", label: "Rename", do: m.renameSelected},
+		command{id: "move-up", label: "Move Up", do: func() { m.moveEntry(-1) }},
+		command{id: "move-down", label: "Move Down", do: func() { m.moveEntry(1) }},
 	)
 
 	m.dialogs = append(m.dialogs, m.leaving, m.conflict, m.renaming, m.copying, m.clearing, m.exporting.open, m.creating.open, m.code.open, m.finder.open)

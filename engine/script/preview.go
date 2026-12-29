@@ -22,7 +22,8 @@ type Preview interface {
 	// position if that is another one than last time, and always the message, which can be
 	// nil. What is not shown again is removed, and what is gone by itself comes back.
 	//
-	// Use it for everything in a preview: Spawn makes a new copy each time.
+	// Use it for everything in a preview. Spawn, for what goes on by itself, makes a new copy
+	// each time the preview starts over.
 	Show(id string, template TemplateName, position Vec2, message any)
 	// Show3D is Show for a template that has a Transform3D.
 	Show3D(id string, template TemplateName, place Vec3, message any)
@@ -72,9 +73,10 @@ func (h Handle3D) Place() Vec3 { return h.of.placeOf(h.name, h.start) }
 var previews = map[reflect.Type]func(p Preview, key string){}
 
 // RegisterPreview lets the editor show the entries of a type of data. Call it from init,
-// at most once per type. show makes what there is to see, usually with p.Spawn and the
-// message that the game sends too. Only the editor calls show, for the selected entry and
-// again whenever the preview starts over, or with p.Show whenever something changes.
+// at most once per type. show says what there is to see, usually with p.Show and the message
+// that the game sends too. Only the editor calls show: for the selected entry, and again
+// whenever something changes. The preview is small above the values in the inspector, and
+// large on the surface of the entry's workbench.
 func RegisterPreview[T any](show func(p Preview, entry Ref[T])) {
 	typ := typeOf[T]()
 	if _, taken := previews[typ]; taken {
@@ -86,7 +88,6 @@ func RegisterPreview[T any](show func(p Preview, entry Ref[T])) {
 // preview is api.PreviewScript.
 type preview struct {
 	Table, Key string
-	Surface    bool                // that of the workbench, if there is one
 	Moved      []api.PreviewHandle // where the user has dragged handles
 	Remembered []api.Field         // what the editor has for Remember
 	Selection  []string            // what is selected in the editor
@@ -123,9 +124,6 @@ func (p *preview) Start(ctx Context) {
 	p.memory.kept = p.Remembered
 	for typ, t := range dataTables {
 		show := previews[typ]
-		if own := workbenches[typ].surface; p.Surface && own != nil {
-			show = own
-		}
 		if t.name == p.Table && show != nil {
 			p.show, p.shown = show, map[string]*shownThing{}
 			p.showAll(ctx)

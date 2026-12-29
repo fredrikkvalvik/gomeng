@@ -63,6 +63,7 @@ func Run(ctx context) {
 	ctx.Play("assets/part" + "1.png")
 	ctx.Play("notes/readme.toml")
 	_ = "a text that ends with .png"
+	_ = engine.Config{Scene: "main", Global: "lost"}
 }
 `,
 		"scripts/scripts_test.go": "package scripts\n\nvar _ = \"assets/only-in-a-test.png\"\n",
@@ -136,6 +137,7 @@ template = "nobody"
 		"scripts/scripts.go:12: templates/ghost.toml is not there",
 		"scripts/scripts.go:13: assets/tune.ogg is not there",
 		"scripts/scripts.go:14: assets/Hero.PNG is called assets/hero.png: capital letters count",
+		"scripts/scripts.go:18: scenes/lost.toml is not there",
 		"scripts/scripts.go:16: notes/readme.toml is not in a release, which only has the folders assets, data, scenes, templates",
 	}, got)
 

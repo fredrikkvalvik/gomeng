@@ -16,8 +16,8 @@ import (
 	"github.com/fredrikkvalvik/gomeng/protocol"
 )
 
-// action is something the user can do from a menu or with a shortcut.
-type action struct {
+// command is something the user can do from a menu or with a shortcut.
+type command struct {
 	id, label string
 	// key works together with Cmd, or Ctrl on other systems.
 	key   fluidui.Key
@@ -29,11 +29,11 @@ type action struct {
 	lists bool
 }
 
-func (a action) sameKeys(b action) bool {
-	return a.key != "" && a.key == b.key && a.shift == b.shift && a.alt == b.alt
+func (c command) sameKeys(other command) bool {
+	return c.key != "" && c.key == other.key && c.shift == other.shift && c.alt == other.alt
 }
 
-// The menus that a workbench can have actions in. Those for entities are in the tree's menu
+// The menus that a workbench can have commands in. Those for entities are in the tree's menu
 // too, and those for entries in the table's. The panels are at the end of the menu View.
 const (
 	fileMenu   = "File"
@@ -44,17 +44,17 @@ const (
 	entryMenu  = "Data"
 )
 
-// editActions are the same for every workbench. What they take back is not.
-func editActions(m *workbench) []action {
-	return []action{
+// editCommands are the same for every workbench. What they take back is not.
+func editCommands(m *workbench) []command {
+	return []command{
 		{id: "undo", label: "Undo", key: fluidui.KeyZ, do: func() { m.travel(fluidui.EditUndo, m.session().Undo) }},
 		{id: "redo", label: "Redo", key: fluidui.KeyZ, shift: true, do: func() { m.travel(fluidui.EditRedo, m.session().Redo) }},
 	}
 }
 
-// viewActions are for the view that the user looks at: that of the surface, or the preview.
-func viewActions(m *workbench) []action {
-	return []action{
+// viewCommands are for the view that the user looks at: that of the surface, or the preview.
+func viewCommands(m *workbench) []command {
+	return []command{
 		{id: "show-selection", label: "Show the Selection (F)", do: m.inView(func(v *viewControls) { v.of.showSelected() })},
 		{id: "show-all", label: "Show Everything (Shift+F)", do: m.inView(func(v *viewControls) { v.of.showAll() })},
 		{id: "center", label: "Fit in the Window", key: "0", do: m.inView((*viewControls).back)},
@@ -63,7 +63,7 @@ func viewActions(m *workbench) []action {
 
 func nothing() {}
 
-// inTableOrScene makes one action of two.
+// inTableOrScene makes one command of two.
 func (m *model) inTableOrScene(inTable, inScene func()) func() {
 	return func() {
 		if m.hasTable.Get() {
@@ -74,59 +74,59 @@ func (m *model) inTableOrScene(inTable, inScene func()) func() {
 	}
 }
 
-// actionsIn returns the actions that a workbench has in a menu.
-func (m *workbench) actionsIn(name string) (actions []action) {
+// commandsIn returns the commands that a workbench has in a menu.
+func (m *workbench) commandsIn(name string) (commands []command) {
 	for _, of := range m.menus {
 		if of.name == name {
-			actions = append(actions, of.actions...)
+			commands = append(commands, of.commands...)
 		}
 	}
-	return actions
+	return commands
 }
 
-// allActions returns those of all menus, with those of the game at the end.
-func (m *workbench) allActions() []action { return append(m.editorActions(), m.ofGame()...) }
+// allCommands returns those of all menus, with those of the game at the end.
+func (m *workbench) allCommands() []command { return append(m.editorCommands(), m.ofGame()...) }
 
-// findAction returns the first action that is meant. One that is only for lists comes after all
+// findCommand returns the first command that is meant. One that is only for lists comes after all
 // others, because perform finds it if such a list has the focus.
-func (m *workbench) findAction(meant func(action) bool) (action, bool) {
-	all := m.allActions()
-	at := slices.IndexFunc(all, func(a action) bool { return !a.lists && meant(a) })
+func (m *workbench) findCommand(meant func(command) bool) (command, bool) {
+	all := m.allCommands()
+	at := slices.IndexFunc(all, func(c command) bool { return !c.lists && meant(c) })
 	if at < 0 {
 		at = slices.IndexFunc(all, meant)
 	}
 	if at < 0 {
-		return action{}, false
+		return command{}, false
 	}
 	return all[at], true
 }
 
-func (m *workbench) editorActions() (actions []action) {
+func (m *workbench) editorCommands() (commands []command) {
 	for _, of := range m.menus {
-		actions = append(actions, of.actions...)
+		commands = append(commands, of.commands...)
 	}
-	return actions
+	return commands
 }
 
-// ofGame returns the actions of the game's own workbench.
-func (m *workbench) ofGame() []action {
+// ofGame returns the commands of the game's own workbench.
+func (m *workbench) ofGame() []command {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	return m.gameActions
+	return m.gameCommands
 }
 
-func (a action) shortcut() string {
-	if a.key == "" {
+func (c command) shortcut() string {
+	if c.key == "" {
 		return ""
 	}
 	keys := "CmdOrCtrl+"
-	if a.shift {
+	if c.shift {
 		keys += "Shift+"
 	}
-	if a.alt {
+	if c.alt {
 		keys += "OptionOrAlt+"
 	}
-	return keys + string(a.key)
+	return keys + string(c.key)
 }
 
 // menuBar is the application's menu while a window has the focus. On macOS it gets shortcuts
@@ -138,18 +138,18 @@ func menuBar(m *workbench, main *model) *application.Menu {
 		menu.AddRole(application.AppMenu)
 	}
 	own := m.ofGame()
-	add := func(menu *application.Menu, actions []action) {
-		for _, a := range actions {
-			item := menu.Add(a.label).OnClick(func(*application.Context) { m.fromMenuBar(a) })
+	add := func(menu *application.Menu, commands []command) {
+		for _, c := range commands {
+			item := menu.Add(c.label).OnClick(func(*application.Context) { m.fromMenuBar(c) })
 			// The system would choose between two with the same keys. perform does it for lists.
-			taken := a.lists && slices.ContainsFunc(own, a.sameKeys)
-			if a.shortcut() != "" && !taken {
-				item.SetAccelerator(a.shortcut())
+			taken := c.lists && slices.ContainsFunc(own, c.sameKeys)
+			if c.shortcut() != "" && !taken {
+				item.SetAccelerator(c.shortcut())
 			}
 		}
 	}
 	file := menu.AddSubmenu("File")
-	add(file, m.actionsIn(fileMenu))
+	add(file, m.commandsIn(fileMenu))
 	if m == main.workbench {
 		recent := file.AddSubmenu("Open Recent")
 		for _, dir := range m.recent.Get() {
@@ -161,18 +161,18 @@ func menuBar(m *workbench, main *model) *application.Menu {
 		}
 	}
 	edit := menu.AddSubmenu("Edit")
-	add(edit, m.actionsIn(editMenu))
+	add(edit, m.commandsIn(editMenu))
 	edit.AddSeparator()
 	for _, role := range []application.Role{application.Cut, application.Copy, application.Paste, application.SelectAll} {
 		edit.AddRole(role)
 	}
 	view := menu.AddSubmenu("View")
-	add(view, m.actionsIn(viewMenu))
+	add(view, m.commandsIn(viewMenu))
 	view.AddSeparator()
-	add(view, m.actionsIn(panelMenu))
+	add(view, m.commandsIn(panelMenu))
 	for _, name := range []string{entityMenu, entryMenu} {
-		if actions := m.actionsIn(name); len(actions) > 0 {
-			add(menu.AddSubmenu(name), actions)
+		if commands := m.commandsIn(name); len(commands) > 0 {
+			add(menu.AddSubmenu(name), commands)
 		}
 	}
 	if len(own) > 0 {
@@ -182,31 +182,31 @@ func menuBar(m *workbench, main *model) *application.Menu {
 	return menu
 }
 
-// fromMenuBar does an action on the UI thread, which the menu bar is not on.
-func (m *workbench) fromMenuBar(a action) {
+// fromMenuBar does a command on the UI thread, which the menu bar is not on.
+func (m *workbench) fromMenuBar(c command) {
 	if ui := m.ui.Load(); ui != nil {
 		ui.Post(func() {
 			if !m.asking() {
-				m.perform(a)
+				m.perform(c)
 			}
 		})
 	}
 }
 
-// perform does an action. What is for entries is for those of the list that has the
+// perform does a command. What is for entries is for those of the list that has the
 // focus, if one has. Such a list also gets the keys that the game has for something else.
-func (m *workbench) perform(a action) {
-	if all := m.editorActions(); m.focusedList() != nil {
-		if i := slices.IndexFunc(all, func(b action) bool { return b.lists && b.sameKeys(a) }); i >= 0 {
-			a = all[i]
+func (m *workbench) perform(c command) {
+	if all := m.editorCommands(); m.focusedList() != nil {
+		if i := slices.IndexFunc(all, func(other command) bool { return other.lists && other.sameKeys(c) }); i >= 0 {
+			c = all[i]
 		}
 	}
-	if g := m.focusedList(); g != nil && slices.Contains([]string{"add", "duplicate", "delete", "move-up", "move-down"}, a.id) {
-		g.act(a.id)
+	if g := m.focusedList(); g != nil && slices.Contains([]string{"add", "duplicate", "delete", "move-up", "move-down"}, c.id) {
+		g.act(c.id)
 		return
 	}
-	if a.do != nil { // or it is only for lists
-		a.do()
+	if c.do != nil { // or it is only for lists
+		c.do()
 	}
 }
 
@@ -229,28 +229,28 @@ func (m *workbench) focusedList() *entryGrid {
 	return nil
 }
 
-// shortcutPressed does the action that belongs to a key, if there is one.
+// shortcutPressed does the command that belongs to a key, if there is one.
 func (m *workbench) shortcutPressed(key fluidui.Key, modifiers fluidui.Modifiers) bool {
-	command, other := modifiers.Control, modifiers.Meta
+	main, other := modifiers.Control, modifiers.Meta
 	if m.system == macOS {
-		command, other = other, command
+		main, other = other, main
 	}
-	if m.passKeys || !command || other {
+	if m.passKeys || !main || other {
 		return false
 	}
-	a, ok := m.findAction(action{key: key, shift: modifiers.Shift, alt: modifiers.Alt}.sameKeys)
+	c, ok := m.findCommand(command{key: key, shift: modifiers.Shift, alt: modifiers.Alt}.sameKeys)
 	if ok {
-		m.perform(a)
+		m.perform(c)
 	}
 	return ok
 }
 
-// menuOptions is the menu of the tree. On an entity it has all its actions.
+// menuOptions is the menu of the tree. On an entity it has all its commands.
 func (m *model) menuOptions(onEntity bool) []fluidui.SelectOption {
 	var options []fluidui.SelectOption
-	for _, a := range m.actionsIn(entityMenu) {
-		disabled := !m.hasScene.Get() || !onEntity && a.id != "add"
-		options = append(options, fluidui.SelectOption{Value: a.id, Label: a.label, Disabled: disabled})
+	for _, c := range m.commandsIn(entityMenu) {
+		disabled := !m.hasScene.Get() || !onEntity && c.id != "add"
+		options = append(options, fluidui.SelectOption{Value: c.id, Label: c.label, Disabled: disabled})
 	}
 	return options
 }
@@ -258,24 +258,24 @@ func (m *model) menuOptions(onEntity bool) []fluidui.SelectOption {
 // entryOptions is the menu of the open table.
 func (m *model) entryOptions() []fluidui.SelectOption {
 	var options []fluidui.SelectOption
-	for _, a := range slices.Concat(m.actionsIn(entityMenu), m.actionsIn(entryMenu)) {
-		if a.id == "add-child" || a.id == "make-template" {
+	for _, c := range slices.Concat(m.commandsIn(entityMenu), m.commandsIn(entryMenu)) {
+		if c.id == "add-child" || c.id == "make-template" {
 			continue // not for entries
 		}
 		disabled := !m.hasEntry.Get()
-		if a.id == "add" {
+		if c.id == "add" {
 			disabled = m.opened.Get().ReadOnly != ""
 		}
-		options = append(options, fluidui.SelectOption{Value: a.id, Label: a.label, Disabled: disabled})
+		options = append(options, fluidui.SelectOption{Value: c.id, Label: c.label, Disabled: disabled})
 	}
 	return options
 }
 
 // act does what was picked in the menu of the tree or of the table.
 func (m *model) act(id string) {
-	for _, a := range slices.Concat(m.actionsIn(viewMenu), m.actionsIn(entityMenu), m.actionsIn(entryMenu)) {
-		if a.id == id {
-			a.do()
+	for _, c := range slices.Concat(m.commandsIn(viewMenu), m.commandsIn(entityMenu), m.commandsIn(entryMenu)) {
+		if c.id == id {
+			c.do()
 		}
 	}
 }

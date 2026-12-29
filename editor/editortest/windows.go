@@ -144,8 +144,8 @@ func (e *Editor) Window(title string, test func()) {
 	e.enter("the window "+title, test)
 }
 
-// EntryWindow is Window for an entry that has one of its own.
-func (e *Editor) EntryWindow(table, key string, test func(entry *Entry)) {
+// Workbench is Window for that of an entry.
+func (e *Editor) Workbench(table, key string, test func(entry *Entry)) {
 	e.t.Helper()
 	e.Window(table+" "+key+" ", func() { test(&Entry{table: &Table{e.Scope, table}, key: key, alone: true}) })
 }

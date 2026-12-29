@@ -83,7 +83,7 @@ func around(tiles script.Map, at script.Vec2) script.Vec2 {
 	for y := middle.Y - 1; y <= middle.Y+1; y++ {
 		for x := middle.X - 1; x <= middle.X+1; x++ {
 			cell := script.Cell{X: x, Y: y}
-			if !tiles.In(cell, "solid") {
+			if !tiles.InGroup(cell, "solid") {
 				continue
 			}
 			// The closest point of the tile, a little rounder than it is.

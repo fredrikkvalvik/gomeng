@@ -10,10 +10,12 @@ import (
 	"io/fs"
 	"log/slog"
 	"path"
+	"strings"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/draw"
 	"github.com/fredrikkvalvik/gomeng/engine/editorlink"
+	"github.com/fredrikkvalvik/gomeng/engine/filekind"
 	"github.com/fredrikkvalvik/gomeng/engine/graphics"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 	"github.com/fredrikkvalvik/gomeng/engine/script"
@@ -46,8 +48,10 @@ type Config struct {
 	// black around it.
 	WholeSteps bool
 	Scripts    *script.Host // from the game's scripts package
-	Scene      string       // path of the scene file to start with
-	Global     string       // path of a scene that stays when others come and go, if the game has one
+	// Scene is the scene to start with, by its name: "menu" is scenes/menu.toml.
+	Scene api.SceneName
+	// Global is a scene that stays when others come and go, if the game has one.
+	Global api.SceneName
 }
 
 // Filter is how an image is drawn larger than it is.
@@ -131,11 +135,25 @@ type game struct {
 	canvas    *graphics.Target           // the SmallScreen before it is enlarged; nil until it is drawn
 }
 
+// checkScenes says what to write if a scene is named by its path.
+func (cfg Config) checkScenes() error {
+	for _, scene := range []api.SceneName{cfg.Scene, cfg.Global} {
+		name := strings.TrimSuffix(strings.TrimPrefix(path.Clean(string(scene)), "scenes/"), ".toml")
+		if scene != "" && name != string(scene) {
+			return fmt.Errorf("engine.Config has the path of a scene, %q: write its name, %q", scene, name)
+		}
+	}
+	return nil
+}
+
 // newGame returns a game without anything in it yet: call open, or let an editor
 // load it.
 func newGame(cfg Config) (*game, error) {
 	if cfg.UnitPixels < 0 {
 		return nil, fmt.Errorf("UnitPixels cannot be negative, but is %v", cfg.UnitPixels)
+	}
+	if err := cfg.checkScenes(); err != nil {
+		return nil, err
 	}
 	scripts, err := scripting.NewManager(".", gameFiles(), cfg.Scripts)
 	if err != nil {
@@ -170,19 +188,17 @@ func (g *game) open() (err error) {
 	if err := g.scripts.FollowData(); err != nil {
 		return err
 	}
-	if g.current, err = g.openWorld(g.config.Scene); err != nil {
+	if g.current, err = g.openWorld(scenePath(g.config.Scene)); err != nil {
 		return err
 	}
 	if g.config.Global != "" {
-		g.global, err = g.openWorld(g.config.Global)
+		g.global, err = g.openWorld(scenePath(g.config.Global))
 	}
 	return err
 }
 
-// pathOf returns the file of a scene, by its name.
-func (g *game) pathOf(name string) string {
-	return path.Join(path.Dir(g.config.Scene), name+".toml")
-}
+// scenePath returns the file of a scene, by its name.
+func scenePath(name api.SceneName) string { return filekind.Path(api.FileScene, string(name)) }
 
 func templatePath(name string) string { return path.Join(scene.TemplateDir, name+".toml") }
 

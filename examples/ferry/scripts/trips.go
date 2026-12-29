@@ -11,12 +11,30 @@ func init() {
 	script.RegisterData("trips", func() Trip { return Trip{} })
 	script.RegisterPreview(func(p script.Preview, key script.Ref[Isle]) {
 		isle, _ := key.Get()
-		if e, ok := p.Entity(p.Spawn3D("isle", script.Vec3{})); ok {
-			model, _ := script.Get[script.Model](e)
-			model.File, model.Animation = isle.Model, isle.Animation
-			script.Set(e, model)
-		}
+		p.Show3D("isle", "isle", script.Vec3{}, BeIsle{Model: isle.Model, Animation: isle.Animation})
 	})
+	script.Register(func() script.Script { return &IsleView{} })
+}
+
+// BeIsle tells an entity what the isle that it stands for looks like.
+type BeIsle struct {
+	Model     script.ModelFile
+	Animation string
+}
+
+// IsleView is on the template isle, which is for the preview.
+type IsleView struct{}
+
+func (v *IsleView) ScriptName() string { return "IsleView" }
+
+func (v *IsleView) Handlers() []script.Handler { return []script.Handler{script.On(v.be)} }
+
+func (v *IsleView) Update(ctx script.Context, dt float64) {}
+
+func (v *IsleView) be(ctx script.Context, m BeIsle) {
+	model, _ := script.Get[script.Model](ctx)
+	model.File, model.Animation = m.Model, m.Animation
+	script.Set(ctx, model)
 }
 
 // Isle is a place where the boat can stop. The entity with the same name as the entry has

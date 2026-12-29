@@ -49,7 +49,7 @@ func (w *Walker) ScriptName() string { return "Walker" }
 
 func (w *Walker) Update(ctx script.Context, dt float64) {
 	w.steps++
-	boot, _ := script.Data[Shoe]("boot")
+	boot, _ := script.Ref[Shoe]("boot").Get()
 	ctx.SetPosition(script.Vec2{X: float64(w.steps), Y: steps.Height + boot.Sole})
 }
 

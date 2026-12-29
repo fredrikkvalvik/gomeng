@@ -14,7 +14,7 @@ var config = engine.Config{
 	Width:   640,
 	Height:  480,
 	Scripts: scripts.Host(),
-	Scene:   "scenes/main.toml",
+	Scene:   "main",
 }
 
 func main() {

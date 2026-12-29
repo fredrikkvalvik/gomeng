@@ -463,8 +463,8 @@ func TestWalls(t *testing.T) {
 				q.holds(keys...)
 				at := q.hero().Position()
 				cell := q.tiles().CellAt(script.Vec2{X: at.X, Y: at.Y + 0.25})
-				require.False(t, q.tiles().In(cell, "wall") || q.tiles().In(cell, "water"), "%v from %v leads into %v", keys, start, cell)
-				require.False(t, q.rules().Maps[0].In(cell, "wall"), "%v from %v leads into the tree in %v", keys, start, cell)
+				require.False(t, q.tiles().InGroup(cell, "wall") || q.tiles().InGroup(cell, "water"), "%v from %v leads into %v", keys, start, cell)
+				require.False(t, q.rules().Maps[0].InGroup(cell, "wall"), "%v from %v leads into the tree in %v", keys, start, cell)
 				for _, blocked := range q.rules().Blocked {
 					other := q.tiles().Center(blocked)
 					apart := max(math.Abs(other.X-at.X), math.Abs(other.Y-at.Y))

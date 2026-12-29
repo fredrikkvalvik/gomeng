@@ -688,13 +688,16 @@ func init() {
 	script.RegisterData("shots", func() Shot { return Shot{} })
 	script.RegisterData("flags", func() Flag { return Flag{Art: script.Sprite{Sheet: "hero", Frame: 2}} })
 	script.RegisterTool("Paint", func(t *script.Tool, f *Flag) { t.Field(&f.Art) })
+	script.RegisterWorkbench("Flag", func(w *script.Workbench[Flag]) { // without a preview
+		w.Panel("Cloth", func(t *script.Tool, f *Flag) { t.Text(fmt.Sprint("Frame ", f.Art.Frame)) })
+	})
 	script.RegisterData("gates", func() Gate { return Gate{Wide: 2, High: 3, Swing: Swing{Far: 1}} })
 	script.RegisterTool("Open", func(t *script.Tool, s *Swing) {
 		s.Far = t.Handle("Edge", script.Vec2{X: s.Far}).At.X
 		t.Text(fmt.Sprintf("Before %d carts", script.Remember(t, "Traffic", traffic{Carts: 1}).Carts))
 	})
+	script.RegisterPreview(func(script.Preview, script.Ref[Gate]) {})
 	script.RegisterWorkbench("Gate", func(w *script.Workbench[Gate]) {
-		w.Surface(func(script.Preview, script.Ref[Gate]) {})
 		w.Panel("Shape", shapeOfGate)
 		w.Panel("Sums", sumsOfGate)
 	})

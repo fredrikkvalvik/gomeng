@@ -16,7 +16,7 @@ import (
 
 // mover is the mover example, which takes half a second to load in dev builds.
 var mover = sync.OnceValues(func() (*game, error) {
-	return newGame(Config{Scripts: scripts.Host(), Scene: "scenes/main.toml"})
+	return newGame(Config{Scripts: scripts.Host(), Scene: "main"})
 })
 
 // newMover returns the mover example with a fresh scene, without a window.
