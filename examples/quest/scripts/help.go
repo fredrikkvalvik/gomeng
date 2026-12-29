@@ -23,7 +23,7 @@ func (h *Help) Open(ctx script.Context, asked HelpAsked) { open(ctx) }
 func (h *Help) Press(ctx script.Context, pressed script.Pressed) { shut(ctx) }
 
 func (h *Help) Type(ctx script.Context, pressed script.KeyPressed) {
-	if goesBack(ctx, pressed.Key) {
+	if goesBack(ctx, pressed) {
 		shut(ctx)
 	}
 }

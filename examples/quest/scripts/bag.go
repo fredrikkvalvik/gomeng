@@ -68,7 +68,7 @@ func (b *Bag) describe(ctx script.Context) {
 }
 
 func (b *Bag) Type(ctx script.Context, pressed script.KeyPressed) {
-	if goesBack(ctx, pressed.Key) {
+	if goesBack(ctx, pressed) {
 		shut(ctx)
 	}
 }

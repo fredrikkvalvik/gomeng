@@ -51,7 +51,7 @@ func TestExamplesHaveWhatTheyShow(t *testing.T) {
 		tables, err := data.Load(os.DirFS("."))
 		require.NoError(t, err)
 		g := &game{source: os.DirFS("."), images: images{}, models: models{}}
-		g.useSheets(tables)
+		g.useData(tables)
 		files, err := filepath.Glob("*/*.toml")
 		require.NoError(t, err)
 		for _, path := range files {

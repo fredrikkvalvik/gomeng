@@ -136,7 +136,7 @@ func (f *Fight) Press(ctx script.Context, pressed script.Pressed) {
 }
 
 func (f *Fight) Type(ctx script.Context, pressed script.KeyPressed) {
-	if goesBack(ctx, pressed.Key) && (f.state.Part == skilling || f.state.Part == throwing) {
+	if goesBack(ctx, pressed) && (f.state.Part == skilling || f.state.Part == throwing) {
 		f.choose(ctx, "What will you do?")
 	}
 }

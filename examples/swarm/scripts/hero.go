@@ -38,7 +38,7 @@ func (h *Hero) Update(ctx script.Context, dt float64) {
 	if h.state.Dead {
 		return
 	}
-	way := h.way(ctx)
+	way := ctx.Direction("left", "right", "up", "down")
 	if body, ok := ctx.Child("Body"); ok {
 		h.show(body, way != script.Vec2{}, dt)
 	}
@@ -52,24 +52,6 @@ func (h *Hero) Update(ctx script.Context, dt float64) {
 		}
 	}
 	ctx.SetPosition(at)
-}
-
-// way returns where the keys point, with a length of 1, or 0 if nowhere.
-func (h *Hero) way(ctx script.Context) script.Vec2 {
-	var way script.Vec2
-	if ctx.KeyHeld(script.KeyLeft) || ctx.KeyHeld("A") {
-		way.X--
-	}
-	if ctx.KeyHeld(script.KeyRight) || ctx.KeyHeld("D") {
-		way.X++
-	}
-	if ctx.KeyHeld(script.KeyUp) || ctx.KeyHeld("W") {
-		way.Y--
-	}
-	if ctx.KeyHeld(script.KeyDown) || ctx.KeyHeld("S") {
-		way.Y++
-	}
-	return way.Unit()
 }
 
 // show lets the body walk or stand, and flash and blink after a hit.

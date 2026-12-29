@@ -63,7 +63,7 @@ func (c *Choice) Press(ctx script.Context, pressed script.Pressed) {
 // Type lets the player pause here too. While the window is hidden, PauseMenu gets
 // the key itself.
 func (c *Choice) Type(ctx script.Context, pressed script.KeyPressed) {
-	if pressed.Key == script.KeyEscape && !ctx.Hidden() {
+	if !ctx.Hidden() && pressed.Is("pause") {
 		ctx.Announce(PauseAsked{})
 	}
 }

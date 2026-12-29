@@ -39,29 +39,11 @@ func (h *Hero) Start(ctx script.Context) { look(ctx) }
 
 func (h *Hero) Update(ctx script.Context, dt float64) {
 	solid := solidThings(ctx)
-	way := wanted(ctx)
+	way := ctx.Direction("left", "right", "up", "down")
 	h.walk(ctx, solid, way.Mul(h.Speed*dt))
 	h.animate(ctx, way)
 	h.lookAhead(ctx, solid)
 	look(ctx)
-}
-
-// wanted returns which way the player wants to go. It is as fast at a slant.
-func wanted(ctx script.Context) script.Vec2 {
-	var way script.Vec2
-	if ctx.KeyHeld(script.KeyLeft) || ctx.KeyHeld("A") {
-		way.X--
-	}
-	if ctx.KeyHeld(script.KeyRight) || ctx.KeyHeld("D") {
-		way.X++
-	}
-	if ctx.KeyHeld(script.KeyUp) || ctx.KeyHeld("W") {
-		way.Y--
-	}
-	if ctx.KeyHeld(script.KeyDown) || ctx.KeyHeld("S") {
-		way.Y++
-	}
-	return way.Unit()
 }
 
 // walk moves the hero, who slides along what is in the way.

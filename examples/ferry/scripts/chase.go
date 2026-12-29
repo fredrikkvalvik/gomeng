@@ -49,10 +49,10 @@ func (c *Chase) Handlers() []script.Handler {
 }
 
 func (c *Chase) Type(ctx script.Context, pressed script.KeyPressed) {
-	switch pressed.Key {
-	case "Q":
+	switch {
+	case pressed.Is("turn-left"):
 		c.state.Want -= 45
-	case "E":
+	case pressed.Is("turn-right"):
 		c.state.Want += 45
 	}
 }

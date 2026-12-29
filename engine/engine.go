@@ -100,6 +100,7 @@ type game struct {
 	views     views
 	files     changes
 	sheets    sheets
+	actions   *api.Actions
 	fonts     fonts
 	templates map[string]*scene.Template // by name, each loaded once
 	editor    editorlink.Link
@@ -150,7 +151,8 @@ func newGameWith(cfg Config, scripts *scripting.Manager, saves *saves) *game {
 	g := &game{config: cfg, source: source, saves: saves, scripts: scripts, images: images{}, models: models{}, poses: map[*scene.Component]posed{}, files: newChanges(), fonts: newFonts(source, cfg.SmallScreen), warned: map[string]bool{}, plain: plainFrames{}, sounds: newSounds(source), speed: 1, focus: newFocus(), templates: map[string]*scene.Template{}}
 	volume := saves.loadVolume()
 	g.sounds.setVolume(volume.Sounds, volume.Music)
-	scripts.WatchData(g.useSheets)
+	g.useActions(nil)
+	scripts.WatchData(g.useData)
 	return g
 }
 

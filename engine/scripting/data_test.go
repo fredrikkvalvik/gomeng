@@ -112,14 +112,15 @@ size = [1]
 func TestDataTypes(t *testing.T) {
 	types, err := newHost(t).Types()
 	require.NoError(t, err)
-	require.Len(t, types.Data, 5)
-	assert.Equal(t, "monsters", types.Data[0].Name)
-	assert.Equal(t, api.SheetTable, types.Data[1].Name, "every game has it")
-	assert.Equal(t, "weapons", types.Data[4].Name)
-	assert.Equal(t, api.Field{Name: "Health", Value: valueOf(t, 10)}, types.Data[0].Fresh[1])
+	require.Len(t, types.Data, 6)
+	assert.Equal(t, api.ActionTable, types.Data[0].Name, "every game has it")
+	assert.Equal(t, "monsters", types.Data[1].Name)
+	assert.Equal(t, api.SheetTable, types.Data[2].Name, "every game has it")
+	assert.Equal(t, "weapons", types.Data[5].Name)
+	assert.Equal(t, api.Field{Name: "Health", Value: valueOf(t, 10)}, types.Data[1].Fresh[1])
 
 	fields := func(at int) (all []api.FieldShape) { return types.Structs[at].Fields }
-	monster := fields(types.Data[0].Struct)
+	monster := fields(types.Data[1].Struct)
 	var names []string
 	for _, f := range monster {
 		names = append(names, f.Name)
@@ -135,9 +136,9 @@ func TestDataTypes(t *testing.T) {
 	then := fields(drops.Item.Struct)[2].Shape
 	assert.Equal(t, drops.Item.Struct, then.Item.Struct, "it holds itself")
 
-	animations := fields(types.Data[1].Struct)[7]
+	animations := fields(types.Data[2].Struct)[7]
 	assert.Equal(t, "Animations", animations.Name)
-	assert.Equal(t, []string{"crisp", "smooth"}, fields(types.Data[1].Struct)[4].Shape.Choices)
+	assert.Equal(t, []string{"crisp", "smooth"}, fields(types.Data[2].Struct)[4].Shape.Choices)
 	assert.Equal(t, "Directions", fields(animations.Shape.Item.Struct)[5].Name)
 }
 

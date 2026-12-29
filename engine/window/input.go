@@ -50,9 +50,6 @@ var buttons = map[rl.MouseButton]api.Key{
 	rl.MouseLeftButton: "MouseLeft", rl.MouseRightButton: "MouseRight", rl.MouseMiddleButton: "MouseMiddle",
 }
 
-// names are all names of keys.
-var names = map[api.Key]bool{}
-
 func init() {
 	for i := range int32(26) {
 		keys[rl.KeyA+i] = api.Key(rune('A' + i))
@@ -61,19 +58,7 @@ func init() {
 		digit := api.Key(rune('0' + i))
 		keys[rl.KeyZero+i], keys[rl.KeyKp0+i] = "Digit"+digit, "Numpad"+digit
 	}
-	for _, name := range keys {
-		names[name] = true
-	}
-	for _, name := range either {
-		names[name] = true
-	}
-	for _, name := range buttons {
-		names[name] = true
-	}
 }
-
-// IsKey says if there is a key with that name.
-func IsKey(name api.Key) bool { return names[name] }
 
 // poll reads what the user has done since the last time.
 func poll() {

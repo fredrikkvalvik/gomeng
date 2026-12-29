@@ -26,7 +26,7 @@ const (
 func (h *Hero) ScriptName() string { return "LooksHero" }
 
 func (h *Hero) Update(ctx script.Context, dt float64) {
-	way := h.way(ctx)
+	way := ctx.Direction("left", "right", "up", "down")
 	h.animate(ctx, way)
 	ground, ok := tiles(ctx, "Map")
 	if !ok || way == (script.Vec2{}) {
@@ -45,23 +45,6 @@ func (h *Hero) Update(ctx script.Context, dt float64) {
 		walls.Maps = append(walls.Maps, trees)
 	}
 	ctx.SetPosition(collision.Move(walls, feet, ctx.Position(), way.Unit().Mul(h.Speed*dt)).Position)
-}
-
-// way returns where the user wants to go on the screen.
-func (h *Hero) way(ctx script.Context) (way script.Vec2) {
-	if ctx.KeyHeld(script.KeyLeft) || ctx.KeyHeld("A") {
-		way.X--
-	}
-	if ctx.KeyHeld(script.KeyRight) || ctx.KeyHeld("D") {
-		way.X++
-	}
-	if ctx.KeyHeld(script.KeyUp) || ctx.KeyHeld("W") {
-		way.Y--
-	}
-	if ctx.KeyHeld(script.KeyDown) || ctx.KeyHeld("S") {
-		way.Y++
-	}
-	return way
 }
 
 // onGrid turns a direction on the screen into the one that takes the script's entity

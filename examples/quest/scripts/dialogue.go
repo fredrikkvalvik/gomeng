@@ -48,7 +48,7 @@ func (d *Dialogue) Say(ctx script.Context, asked SayAsked) {
 // Type also goes on with the key that starts a talk. A question needs an answer,
 // so nothing closes the window.
 func (d *Dialogue) Type(ctx script.Context, pressed script.KeyPressed) {
-	if pressed.Key == "E" && !ctx.Hidden() && !d.asks() {
+	if pressed.Is("act") && !ctx.Hidden() && !d.asks() {
 		d.goOn(ctx)
 	}
 }

@@ -19,6 +19,8 @@ type typing struct {
 func (g *game) typed(now typing) {
 	g.keys = now.held
 	maps.DeleteFunc(g.focus.taken, func(key api.Key, _ string) bool { return !now.held[key] })
+	maps.DeleteFunc(g.focus.clicked, func(key api.Key, _ bool) bool { return !now.held[key] })
+	button := g.isOnButton()
 	window := g.focus.window // also for what is pressed after the key that closes it
 	for _, key := range now.pressed {
 		if window != "" {
@@ -27,12 +29,23 @@ func (g *game) typed(now typing) {
 		if g.steer(key, now.held["Shift"]) {
 			continue
 		}
-		g.tellIn(window, api.KeyPressed{Key: key})
+		if button && key.IsMouse() {
+			g.focus.clicked[key] = true
+			g.tellIn(window, api.KeyPressed{Key: key})
+			continue
+		}
+		g.tellIn(window, g.actions.Press(key))
 	}
 	if now.scrolled != (api.Vec2{}) {
 		g.tellIn(window, api.Scrolled{Move: now.scrolled})
 	}
 	g.tellSelected()
+}
+
+// isOnButton says if the pointer is on a Button.
+func (g *game) isOnButton() bool {
+	e := g.Entity(g.pointer.over)
+	return e != nil && scene.Has[scene.Button](e)
 }
 
 // tellIn sends a message to all scripts that handle it, or only to those in a

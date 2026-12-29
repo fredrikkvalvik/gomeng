@@ -5,6 +5,7 @@ import (
 	"maps"
 	"math"
 	"slices"
+	"strings"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
@@ -18,10 +19,11 @@ type focus struct {
 	selected map[string]string  // the button in each Menu that is shown
 	told     string             // the button that the last Selected was about
 	taken    map[api.Key]string // held keys that went down while a window was open, and which one
+	clicked  map[api.Key]bool   // held buttons of the mouse that went down on a Button
 }
 
 func newFocus() focus {
-	return focus{selected: map[string]string{}, taken: map[api.Key]string{}}
+	return focus{selected: map[string]string{}, taken: map[api.Key]string{}, clicked: map[api.Key]bool{}}
 }
 
 // refocus finds the topmost Window and Menu again. Call it when things may have
@@ -161,37 +163,46 @@ func (g *game) tellAbove(e *scene.Entity, message any) bool {
 	return false
 }
 
-// directions are the ways in which the keys move the selection.
-var directions = map[api.Key]api.Vec2{
-	"ArrowLeft": {X: -1}, "ArrowRight": {X: 1}, "ArrowUp": {Y: -1}, "ArrowDown": {Y: 1},
+// moves are the ways to move the selection: with an arrow, or with the keys of an action.
+var moves = []struct {
+	arrow  api.Key
+	action string
+	way    api.Vec2
+}{
+	{"ArrowLeft", api.ActionLeft, api.Vec2{X: -1}},
+	{"ArrowRight", api.ActionRight, api.Vec2{X: 1}},
+	{"ArrowUp", api.ActionUp, api.Vec2{Y: -1}},
+	{"ArrowDown", api.ActionDown, api.Vec2{Y: 1}},
 }
 
-// wasd are the keys that a Menu with Letters has too.
-var wasd = map[api.Key]api.Key{"A": "ArrowLeft", "D": "ArrowRight", "W": "ArrowUp", "S": "ArrowDown"}
-
-// steer lets a key do its work in the Menu. It says if it had any.
+// steer lets a key do its work in the Menu. It says if it had any. The arrows, Enter and
+// Tab always work, so that no choice of keys for the actions locks the user out. The mouse
+// has a way of its own to press buttons.
 func (g *game) steer(key api.Key, shift bool) bool {
 	button := g.Entity(g.selected())
-	if button == nil {
+	if button == nil || key.IsMouse() {
 		return false
 	}
 	menu := g.focus.menu
-	if arrow, ok := wasd[key]; ok && scene.ComponentsOf[scene.Menu](g.Entity(menu))[0].Letters {
-		key = arrow
+	fixed := key == "Enter" || key == "Tab"
+	for _, m := range moves {
+		if key == m.arrow || !fixed && !isArrow(key) && g.actions.Has(m.action, key) {
+			g.focus.selected[menu] = g.beside(menu, button, m.way)
+			return true
+		}
 	}
-	direction, isArrow := directions[key]
 	switch {
-	case key == "Enter" || key == "Space":
-		g.press(button)
 	case key == "Tab":
 		g.focus.selected[menu] = g.inTurn(menu, button, shift)
-	case isArrow:
-		g.focus.selected[menu] = g.beside(menu, button, direction)
+	case key == "Enter" || g.actions.Has(api.ActionConfirm, key):
+		g.press(button)
 	default:
 		return false
 	}
 	return true
 }
+
+func isArrow(key api.Key) bool { return strings.HasPrefix(string(key), "Arrow") }
 
 // inTurn returns the button after another in the order of the scene, or the one
 // before it.

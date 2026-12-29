@@ -10,7 +10,6 @@ import (
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
-	"github.com/fredrikkvalvik/gomeng/engine/window"
 )
 
 // scriptEntity is an entity as scripts see it.
@@ -261,7 +260,7 @@ func (c scriptContext) Group(group string) []api.Entity {
 }
 
 func (c scriptContext) KeyHeld(key api.Key) bool {
-	if !window.IsKey(key) {
+	if !key.IsKey() {
 		c.game.warnOnce(fmt.Sprintf("there is no key %q", key), c.entity)
 	}
 	return c.game.holds(key, c.entity)

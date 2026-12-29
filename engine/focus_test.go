@@ -81,14 +81,13 @@ func TestMenuInAColumn(t *testing.T) {
 		want string
 	}{
 		{"ArrowDown", "m2"}, {"ArrowDown", "m3"}, {"ArrowDown", "m1"}, {"ArrowUp", "m3"},
-		{"ArrowLeft", "m3"}, {"ArrowRight", "m3"}, {"Tab", "m1"}, {"Tab", "m2"}, {"S", "m2"},
+		{"ArrowLeft", "m3"}, {"ArrowRight", "m3"}, {"Tab", "m1"}, {"Tab", "m2"}, {"Q", "m2"},
 	} {
 		p.types(step.key)
 		assert.Equal(t, step.want, p.g.selected(), step.key)
 	}
 	p.g.typed(typing{pressed: []api.Key{"Tab"}, held: map[api.Key]bool{"Shift": true}})
 	assert.Equal(t, "m1", p.g.selected(), "back")
-	scene.ComponentsOf[scene.Menu](p.g.Entity("m"))[0].Letters = true
 	p.types("S")
 	assert.Equal(t, "m2", p.g.selected())
 	p.types("Enter")

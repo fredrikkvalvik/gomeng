@@ -108,6 +108,11 @@ func (c *checker) value(path []string, shape api.Shape, v api.Value) {
 	case shape.RefersTo != "" && v.String != "" && !c.has(shape.RefersTo, v.String):
 		c.fail(path, "there is no %q in %s", v.String, shape.RefersTo)
 	case len(shape.Choices) > 0 && v.String != "" && !slices.Contains(shape.Choices, v.String):
+		const many = 20 // are too long for a message
+		if len(shape.Choices) > many {
+			c.fail(path, "%q is none of the choices, such as %s", v.String, strings.Join(shape.Choices[:3], ", "))
+			return
+		}
 		c.fail(path, "it must be one of %s, not %q", strings.Join(shape.Choices, ", "), v.String)
 	}
 }

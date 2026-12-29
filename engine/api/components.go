@@ -83,11 +83,10 @@ type Button struct {
 type Window struct{}
 
 // Menu lets the user move between the buttons on and below the entity with the
-// arrow keys and Tab, and press them with Enter or Space. If several are shown,
-// the keys work in the topmost, and only in the open Window if there is one.
-type Menu struct {
-	Letters bool // W, A, S and D move too
-}
+// arrow keys and Tab, and press them with Enter. The keys of the actions left, right, up,
+// down and confirm do the same. If several are shown, the keys work in the topmost, and
+// only in the open Window if there is one.
+type Menu struct{}
 
 // Theme says how what is on and below the entity looks, where that does not say
 // so itself. One in the global scene counts for the whole game. What a Theme

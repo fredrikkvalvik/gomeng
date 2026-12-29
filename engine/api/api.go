@@ -101,6 +101,15 @@ type Context interface {
 	// that was pressed in a Window counts for the others only when it is pressed
 	// again.
 	KeyHeld(key Key) bool
+	// Held says if the user holds a key of an action, such as "jump". The game lists its
+	// actions in data/actions.toml. As for keys, an open Window matters, and a click on a
+	// Button is no action.
+	Held(action string) bool
+	// Axis turns two actions into a number: -1 for the first, 1 for the second, and 0 for
+	// neither or both.
+	Axis(less, more string) float64
+	// Direction turns four actions into a direction, which is never longer than 1.
+	Direction(left, right, up, down string) Vec2
 	// Pointer says where the mouse is.
 	Pointer() Pointer
 	// At returns everything that can be seen or touched at a position, the topmost

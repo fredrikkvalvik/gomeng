@@ -6,7 +6,8 @@ func init() {
 	script.Register(func() script.Script { return &Player{Speed: 200} })
 }
 
-// Player moves its entity with the arrow keys.
+// Player moves its entity to where the player of the game wants. The keys for that are in
+// data/actions.toml.
 type Player struct {
 	Speed float64 // units per second
 }
@@ -14,18 +15,6 @@ type Player struct {
 func (p *Player) ScriptName() string { return "Player" }
 
 func (p *Player) Update(ctx script.Context, dt float64) {
-	at := ctx.Position()
-	if ctx.KeyHeld(script.KeyLeft) {
-		at.X -= p.Speed * dt
-	}
-	if ctx.KeyHeld(script.KeyRight) {
-		at.X += p.Speed * dt
-	}
-	if ctx.KeyHeld(script.KeyUp) {
-		at.Y -= p.Speed * dt
-	}
-	if ctx.KeyHeld(script.KeyDown) {
-		at.Y += p.Speed * dt
-	}
-	ctx.SetPosition(at)
+	way := ctx.Direction("left", "right", "up", "down")
+	ctx.SetPosition(ctx.Position().Add(way.Mul(p.Speed * dt)))
 }

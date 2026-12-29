@@ -87,6 +87,7 @@ func init() {
 
 			"Key":        reflect.TypeFor[api.Key](),
 			"KeyPressed": reflect.TypeFor[api.KeyPressed](),
+			"Action":     reflect.TypeFor[api.Action](),
 
 			"Pointer":        reflect.TypeFor[api.Pointer](),
 			"Scrolled":       reflect.TypeFor[api.Scrolled](),

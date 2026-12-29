@@ -23,7 +23,7 @@ func (p *PauseMenu) Open(ctx script.Context, asked PauseAsked) {
 }
 
 func (p *PauseMenu) Type(ctx script.Context, pressed script.KeyPressed) {
-	if goesBack(ctx, pressed.Key) {
+	if goesBack(ctx, pressed) {
 		shut(ctx)
 	}
 }

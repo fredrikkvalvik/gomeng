@@ -85,16 +85,7 @@ func (b *Boat) Update(ctx script.Context, dt float64) {
 
 // steer returns what the player wants: how much ahead, and how much to the left.
 func steer(ctx script.Context, at script.Vec2, heading float64) (ahead, side float64) {
-	held := func(keys ...script.Key) float64 {
-		for _, key := range keys {
-			if ctx.KeyHeld(key) {
-				return 1
-			}
-		}
-		return 0
-	}
-	ahead = held(script.KeyUp, "W") - held(script.KeyDown, "S")
-	side = held(script.KeyLeft, "A") - held(script.KeyRight, "D")
+	ahead, side = ctx.Axis("down", "up"), ctx.Axis("right", "left")
 	pointer := ctx.Pointer()
 	if ahead != 0 || side != 0 || !pointer.Inside || !ctx.KeyHeld(script.MouseLeft) {
 		return ahead, side

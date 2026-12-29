@@ -355,7 +355,6 @@ type = "Window"
 
 [[entity.component]]
 type = "Menu"
-letters = false
 
 [[entity.component]]
 type = "Script"
@@ -582,7 +581,6 @@ type = "Window"
 
 [[entity.component]]
 type = "Menu"
-letters = false
 
 [[entity.component]]
 type = "Script"

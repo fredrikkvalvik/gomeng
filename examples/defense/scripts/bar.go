@@ -44,10 +44,10 @@ func (b *Bar) Press(ctx script.Context, pressed script.Pressed) {
 }
 
 func (b *Bar) Type(ctx script.Context, pressed script.KeyPressed) {
-	switch pressed.Key {
-	case script.KeySpace:
+	switch {
+	case pressed.Is("wave"):
 		ctx.Announce(WaveAsked{})
-	case "F":
+	case pressed.Is("speed"):
 		b.changeSpeed(ctx)
 	}
 }
