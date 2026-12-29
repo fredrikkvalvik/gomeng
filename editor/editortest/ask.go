@@ -108,6 +108,7 @@ func (g *Game) Log(level slog.Level, text string) {
 			g.t.Fatal("log: ", err)
 		}
 	})
+	time.Sleep(time.Second) // the editor gathers lines for a moment
 	g.settle()
 }
 

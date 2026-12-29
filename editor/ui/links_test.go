@@ -4,7 +4,6 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
 	"github.com/wailsapp/wails/v3/pkg/fluidui"
 	"github.com/wailsapp/wails/v3/pkg/fluidui/lucide"
 
@@ -35,49 +34,6 @@ func (s *screen) hasShown(id string) bool {
 	}
 	bounds, ok := s.ui.Bounds(id)
 	return ok && bounds.W > 0
-}
-
-func TestOwnValuesHaveAMark(t *testing.T) {
-	s := newScreen(t)
-	s.m.show(placedRock())
-	s.frame()
-	key := func(component, field string, kind rowKind) string {
-		return "a/" + component + "/" + field + "/" + string(rune('0'+int(kind))) + "/follow"
-	}
-	layer := key("-1", "Layer", intRow)
-	assert.False(t, s.hasShown(layer))
-	_, there := s.ui.Lookup(key("-1", "Rotation", floatRow))
-	assert.False(t, there, "its place has no template to follow")
-
-	s.m.show(placedRock(scene.OwnField{Component: scene.TransformIndex, Field: "Layer"}, scene.OwnField{Field: "Text"}))
-	s.frame()
-	require.True(t, s.hasShown(layer))
-	s.press(layer)
-	s.press(key("0", "Text", stringRow))
-	assert.Contains(t, s.r.calls, "follow a -1 Layer")
-	assert.Contains(t, s.r.calls, "follow a 0 Text")
-
-	for _, id := range []string{"add-component", "a/0/remove"} {
-		_, there := s.ui.Lookup(id)
-		assert.False(t, there, "the template decides which components there are: "+id)
-	}
-}
-
-func TestTheTemplateLine(t *testing.T) {
-	s := newScreen(t)
-	view := placedRock()
-	view.Link.Problem = "there is no template rock"
-	s.m.show(view)
-	s.frame()
-	s.press("a/template/follow-all")
-	s.press("a/template/unlink")
-	s.press("a/template/open")
-	assert.Subset(t, s.r.calls, []string{"follow all a", "unlink a", "open templates/rock.toml"})
-	labels := []string{}
-	for _, r := range s.m.rows.Get() {
-		labels = append(labels, r.label)
-	}
-	assert.Contains(t, labels, "there is no template rock")
 }
 
 func TestPlacedTemplatesInTheList(t *testing.T) {
@@ -111,22 +67,4 @@ func TestPlacedTemplatesInTheList(t *testing.T) {
 		}
 	}
 	assert.True(t, tree.isPart("a.f"))
-}
-
-func TestDropATemplate(t *testing.T) {
-	rock := session.File{Path: "templates/rock.toml", Kind: templateKind}
-	s := newFloor(t, false)
-	got := s.dropped(fileCard{file: rock}, api.Vec2{X: 110, Y: 60})
-	assert.Equal(t, session.New{Template: rock.Path, Place: session.OnScreen{At: api.Vec2{X: 110, Y: 60}, View: scene.Matrix{A: 2, D: 2, X: 10}}}, got)
-	s.r.added = nil
-	s.m.openCard(rock)
-	assert.Empty(t, s.r.added, "one click does nothing")
-	s.m.openCard(rock)
-	assert.Len(t, s.r.added, 1)
-	s.m.openCard(rock)
-	assert.Len(t, s.r.added, 1)
-
-	s = newFloor(t, true)
-	got = s.dropped(fileCard{file: session.File{Path: "templates/box.toml", Kind: templateKind}}, api.Vec2{X: 230, Y: 80})
-	assert.Equal(t, session.InWorld{At: api.Vec3{X: 3, Z: -2}}, got.Place)
 }

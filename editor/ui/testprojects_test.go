@@ -161,6 +161,20 @@ animation = "walk"
 `,
 }
 
+// valley is a scene in the 3D world, with a ball at 2, 0, 1.
+var valley = editortest.Project{
+	"scenes/main.toml": `format = 1
+
+[[entity]]
+id = "ball"
+name = "Ball"
+
+[[entity.component]]
+type = "Transform3D"
+position = [2.0, 0.0, 1.0]
+`,
+}
+
 // quarry has a template, rock, that its scene has three of.
 var quarry = editortest.Project{
 	"templates/rock.toml": `format = 1

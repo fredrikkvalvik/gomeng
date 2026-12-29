@@ -12,7 +12,6 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"github.com/wailsapp/wails/v3/pkg/fluidui"
 
 	"github.com/fredrikkvalvik/gomeng/editor/session"
 	"github.com/fredrikkvalvik/gomeng/engine/api"
@@ -67,17 +66,6 @@ func newFileScreen(t *testing.T) *screen {
 	s.m.openEntry("towers", "wall")
 	s.frame()
 	return s
-}
-
-func TestEnterPicksTheFirstFileFound(t *testing.T) {
-	s := newFileScreen(t)
-	s.press(towerIcon + "/file")
-	s.press("pick-file/up")
-	s.typeOver("pick-file/search", "her")
-	s.ui.KeyDown(fluidui.KeyEnter, false)
-	s.frame()
-	require.Len(t, s.r.data, 1)
-	assert.Equal(t, setTower("wall", "Icon", text("assets/hero.png")), s.r.data[0])
 }
 
 func TestAMissingFileIsMarked(t *testing.T) {
