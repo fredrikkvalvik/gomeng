@@ -84,9 +84,27 @@ func sizeOf(tiles *scene.Tilemap) api.Value {
 	return size
 }
 
-func resize(entity string, component int) func(api.Value) scene.Edit {
+// resize makes the edit for another size of a map.
+func (m *model) resize(entity string, component int) func(api.Value) scene.Edit {
 	return func(v api.Value) scene.Edit {
 		whole := func(i int) int { return int(math.Round(v.List[i].Float)) }
+		if m.trying {
+			// The game loses the tiles outside a smaller map, so each try starts from all of them.
+			d := m.dragged
+			if d.tiles == nil {
+				m.mu.Lock()
+				d.tiles = tilemapOf(m.state.Components[component])
+				m.mu.Unlock()
+			}
+			rows := make([][]int, whole(1))
+			for y := range rows {
+				rows[y] = make([]int, whole(0))
+				for x := range rows[y] {
+					rows[y][x] = d.tiles.Tile(api.Cell{X: x, Y: y})
+				}
+			}
+			return scene.SetField{Entity: entity, Component: component, Field: "Rows", Value: valueOf(rows)}
+		}
 		return scene.ResizeTiles{Entity: entity, Component: component, Columns: whole(0), Rows: whole(1)}
 	}
 }

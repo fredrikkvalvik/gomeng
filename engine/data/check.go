@@ -101,7 +101,7 @@ func (c *checker) value(path []string, shape api.Shape, v api.Value) {
 	case !fits:
 		c.fail(path, "it must be %s, not %s", nameOf(shape.Kind), nameOf(v.Kind))
 	case shape.Kind == api.KindInt:
-		if least, most := limits(shape); v.Int < least || v.Int > most {
+		if least, most := WholeLimits(shape); v.Int < least || v.Int > most {
 			c.fail(path, "it must be from %d to %d", least, most)
 		}
 	case shape.Kind == api.KindFloat:
@@ -161,9 +161,9 @@ func (c *checker) trajectory(path []string, v api.Value) {
 	}
 }
 
-// limits returns the least and the most that a KindInt can be. The most of an unsigned
+// WholeLimits returns the least and the most that a KindInt can be. The most of an unsigned
 // one of 64 bits is what a Value can hold.
-func limits(shape api.Shape) (least, most int64) {
+func WholeLimits(shape api.Shape) (least, most int64) {
 	bits := cmp.Or(shape.Bits, 64)
 	if !shape.Unsigned {
 		return math.MinInt64 >> (64 - bits), math.MaxInt64 >> (64 - bits)

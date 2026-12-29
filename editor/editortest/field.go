@@ -55,6 +55,30 @@ func (f *Field) Click() {
 	f.in.Click(f.target)
 }
 
+// Hold presses on it, and keeps the button down for as long as the test runs.
+func (f *Field) Hold(test func(*Drag)) {
+	f.in.e.t.Helper()
+	f.in.Hold(f.target, test)
+}
+
+// DragBy drags it sideways, by points on the screen. The first 3 only make it a drag.
+func (f *Field) DragBy(right float64) {
+	f.in.e.t.Helper()
+	f.in.Drag(f.target, f.By(right))
+}
+
+// By is where the pointer is after moving sideways from its middle.
+func (f *Field) By(right float64) Target {
+	at := Beside(f.target, right, 0)
+	return Target{text: at.text, find: func(e *Editor, _ []node) (spot, string) {
+		nodes, away := f.in.inside()
+		if away != "" {
+			return spot{}, away
+		}
+		return at.find(e, nodes)
+	}}
+}
+
 // DoubleClick opens a cell to type in it, or changes it if it is a switch.
 func (f *Field) DoubleClick() {
 	f.in.e.t.Helper()

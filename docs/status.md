@@ -187,6 +187,7 @@ What the code said about it, at plan 019. Plan 021 has built the files and moved
 - Scripts cannot read typed text, only keys.
 - An `Area` is a rectangle. `touched` in `visual.go` is the place for other shapes.
 - Something that moves away from under the pointer when it is pointed at comes back at once, again and again. In `cards`, a card rises only until its lower edge is at the edge of the screen.
+- Numbers in the cells of a table cannot be dragged, only those in the inspector. Near 0 a drag is slow, because its speed goes by the size of the number when it begins.
 - A color is typed as text, and so are the alignment, the direction of a `Stack` and the side of an `Anchor`. The inspector has no picker for them. A wrong word is refused, with the ones that are allowed.
 - A camera's rotation does not count.
 - The editor's scene does not know what the layout does. An entity that is moved out of a `Stack` in the list goes to its stored position, which may be somewhere else.

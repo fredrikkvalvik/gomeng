@@ -36,6 +36,7 @@ type rowSpec struct {
 	value    api.Value
 	optional bool // the value can be missing, and then start counts
 	start    api.Value
+	limits   scene.Limits
 	gizmo    bool                  // it has one in the preview, with the key as its ID
 	change   func(api.Value) error // see field
 	// changeItem is the same for one number of a vector, from 1, or nil.
@@ -61,7 +62,7 @@ func (f *form) add(spec rowSpec) {
 	behind.changeItem = spec.changeItem
 	behind.follow = spec.link.follow
 	behind.own.Set(spec.link.own)
-	behind.show(spec.value, spec.start)
+	behind.show(spec.value, spec.start, spec.limits)
 	if behind.curve != nil {
 		behind.curve.readOnly, r.open = f.readOnly, behind.curve.open
 	}
@@ -110,7 +111,7 @@ func (m *model) showEntry(t session.Table) []row {
 			table: known.Shape.RefersTo, file: known.Shape.File, owner: owner,
 			key: place + "/" + known.Name, name: known.Name, kind: kindOfShape(known.Shape),
 			options: m.optionsFor(known.Shape, value, start),
-			value:   value, start: start, optional: true, gizmo: known.Gizmo != "",
+			value:   value, start: start, optional: true, gizmo: known.Gizmo != "", limits: limitsOf("", known),
 			change: func(v api.Value) error { return m.setEntryField(owner, known.Name, v) },
 		})
 	}

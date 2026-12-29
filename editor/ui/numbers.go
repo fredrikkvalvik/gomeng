@@ -1,0 +1,251 @@
+package ui
+
+import (
+	"math"
+
+	"github.com/wailsapp/wails/v3/pkg/fluidui"
+
+	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/data"
+	"github.com/fredrikkvalvik/gomeng/engine/scene"
+)
+
+// numberDrag is a press on a number in the inspector. It is a click until the pointer has
+// moved sideways.
+type numberDrag struct {
+	f         *field
+	i         int // the input
+	x, y      float64
+	modifiers fluidui.Modifiers
+	moved     bool
+	limits    scene.Limits
+	whole     bool
+	speed     float64   // how much a point on the screen is
+	was       api.Value // the field's own value when it began, without a kind if it had none
+	from, now float64
+	tiles     *scene.Tilemap // what resize began with, if it is the size of a map
+}
+
+const (
+	// speedOfZero is the speed for a number that is 0 and says nothing about its size.
+	speedOfZero = 0.1
+	// slowestWhole keeps small whole numbers from running away: 10 points for each.
+	slowestWhole = 0.1
+	// mostWhole is the largest whole number that a float64 holds exactly.
+	mostWhole = 1 << 53
+)
+
+var sideways = fluidui.CursorEWResize
+
+// speedFor returns how much a number changes for each point that the pointer moves: about a
+// hundredth of it, as 1, 2 or 5 with zeros.
+func speedFor(size float64) float64 {
+	if size == 0 {
+		return speedOfZero
+	}
+	step := stepFor(size / 100)
+	for _, times := range []float64{5, 2} {
+		if step*times <= size/100*(1+1e-9) {
+			return step * times
+		}
+	}
+	return step
+}
+
+// limitsOf returns the limits of a field. The type is that of its component, or empty.
+func limitsOf(component string, known api.FieldShape) scene.Limits {
+	limits := scene.LimitsOf(component, known.Name)
+	if known.Shape.Kind == api.KindInt {
+		least, most := data.WholeLimits(known.Shape)
+		limits.Least, limits.Most = max(limits.Least, float64(least)), min(limits.Most, float64(most))
+	}
+	return limits
+}
+
+// letDrag lets the user drag input i, which w shows. While it has the focus, the mouse is for
+// its text.
+func (f *field) letDrag(w *fluidui.Widget, i int) {
+	w.CursorOverride = &sideways
+	w.OnPointer = func(event fluidui.PointerEvent) bool {
+		m, in := f.model, f.inputs[i]
+		x, y := m.ui.Load().PointerPosition()
+		switch event.Phase {
+		case fluidui.PointerPress:
+			if !in.entered {
+				return false
+			}
+			in.entered = false
+			m.holdNumber(&numberDrag{f: f, i: i, x: x, y: y, modifiers: event.Modifiers})
+		case fluidui.PointerMove:
+			m.dragNumber(x)
+		case fluidui.PointerRelease:
+			m.dragNumber(x)
+			m.letGoOfNumber()
+		case fluidui.PointerCancel:
+			m.putBackNumber()
+		}
+		return true
+	}
+}
+
+// cover lies over everything while a number is held. Otherwise a surface below the pointer, such
+// as the scene, would take the drag and its release, and the cursor would change on the way.
+func (m *model) cover() fluidui.Element {
+	edge := fluidui.Px(0)
+	all := fluidui.FlexRow().ID("cover").Absolute(edge, edge, edge, edge)
+	m.covering = all.Widget
+	return all
+}
+
+// holdNumber begins a drag, or ends it with nil.
+func (m *model) holdNumber(d *numberDrag) {
+	m.dragged = d
+	m.covering.OnPointer, m.covering.CursorOverride = nil, nil // then it is not there for the mouse
+	if d != nil {
+		m.covering.OnPointer = func(fluidui.PointerEvent) bool { return true }
+		m.covering.CursorOverride = &sideways
+	}
+}
+
+// pointed notes that input i got the focus. FluidUI gives it that right before the press.
+func (f *field) pointed(ui *fluidui.UI, w *fluidui.Widget, i int) {
+	w.CursorOverride = nil
+	f.inputs[i].entered = true
+	ui.Post(func() { f.inputs[i].entered = false })
+}
+
+// dragNumber shows the number for where the pointer is now.
+func (m *model) dragNumber(x float64) {
+	d := m.dragged
+	if d == nil {
+		return
+	}
+	if !d.moved {
+		if math.Abs(x-d.x) < clickSlack {
+			return
+		}
+		d.x += math.Copysign(clickSlack, x-d.x) // so that it does not begin with a jump
+		m.ui.Load().Blur()
+		d.f.beginDrag(d)
+	}
+	if d.f.outdated(d) {
+		m.putBackNumber()
+		return
+	}
+	if to := d.stop(d.from + (x-d.x)*d.speed); to != d.now {
+		d.now = to
+		v := d.f.dragTo(d)
+		m.tryOut(func() { _ = d.f.put(v, d.i) })
+	}
+}
+
+// letGoOfNumber makes one edit of a drag. A press without one is a click in the text.
+func (m *model) letGoOfNumber() {
+	d := m.dragged
+	if d == nil {
+		return
+	}
+	if !d.moved {
+		m.holdNumber(nil)
+		ui := m.ui.Load()
+		ui.PointerDownWithModifiers(d.x, d.y, d.modifiers)
+		ui.PointerUp(d.x, d.y)
+		return
+	}
+	if d.now == d.from || d.f.outdated(d) || d.f.put(d.f.dragTo(d), d.i) != nil { // it shows the error
+		m.putBackNumber()
+		return
+	}
+	m.holdNumber(nil)
+	m.endTry()
+	d.f.end(d.i)
+}
+
+// putBackNumber ends a drag without an edit. It returns false if there is none.
+func (m *model) putBackNumber() bool {
+	d := m.dragged
+	if d == nil {
+		return false
+	}
+	if d.moved {
+		if d.now != d.from {
+			m.tryOut(func() { _ = d.f.put(d.was, d.i) })
+		}
+		m.endTry()
+		d.f.end(d.i)
+	}
+	m.holdNumber(nil)
+	return d.moved
+}
+
+// beginDrag works out from what and how fast the number goes.
+func (f *field) beginDrag(d *numberDrag) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.inputs[d.i].editing = true
+	d.moved, d.was, d.limits = true, f.value, f.limits
+	d.whole = f.kind == intRow || f.limits.Whole
+	now, start := f.numbersIn(f.current()), f.numbersIn(f.start)
+	d.from = now[d.i]
+	d.now = d.from
+	size := math.Abs(d.from)
+	for _, other := range append(now, start...) { // a 0 is probably about as large as what is next to it
+		if d.from == 0 {
+			size = max(size, math.Abs(other))
+		}
+	}
+	d.speed = speedFor(size)
+	if d.whole {
+		d.speed = max(d.speed, slowestWhole)
+	}
+}
+
+// numbersIn returns the number for each input. What a value does not have is 0.
+func (f *field) numbersIn(v api.Value) []float64 {
+	numbers := make([]float64, len(f.inputs))
+	v = inFloats(v)
+	if f.kind.numbers() == 0 {
+		numbers[0] = v.Float
+		return numbers
+	}
+	for i := range min(len(numbers), len(v.List)) {
+		numbers[i] = v.List[i].Float
+	}
+	return numbers
+}
+
+// stop returns the closest number that the field can have and that is short to read.
+func (d *numberDrag) stop(to float64) float64 {
+	step, least, most := d.speed, d.limits.Least, d.limits.Most
+	if d.whole {
+		step, least, most = max(step, 1), max(least, -mostWhole), min(most, mostWhole)
+	}
+	if math.Abs(to-d.from) < step/2 {
+		return d.from // which can lie between two steps
+	}
+	if d.limits.Above {
+		least += step
+	}
+	// A number that is outside already can stay there.
+	return min(max(rounded(to, step), min(least, d.from)), max(most, d.from))
+}
+
+// outdated says if the value has changed in another way since the drag began. That of an
+// entity changes with the drag, so there it is always false.
+func (f *field) outdated(d *numberDrag) bool {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.optional && format(f.value) != format(d.was)
+}
+
+// dragTo shows the number as text, and returns the field's value with it.
+func (f *field) dragTo(d *numberDrag) api.Value {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	number := valueOf(d.now)
+	if f.kind == intRow {
+		number = valueOf(int(d.now))
+	}
+	f.inputs[d.i].text.Set(format(number))
+	return f.withNumber(d.i, number)
+}
