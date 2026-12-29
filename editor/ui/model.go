@@ -65,25 +65,9 @@ type controls interface {
 // model is what the window shows. The session updates it through show, and the
 // widgets follow its properties.
 type model struct {
-	current atomic.Pointer[controls] // see session
+	*shared
 
-	// What the window needs from the rest of the program.
-	open           func(dir string) (controls, error)
-	recentProjects func() []string
-	pickFolder     func() (string, error) // empty if the user has cancelled
-	pickPlace      func() (string, error) // the same for where a new game goes
-	newGamesIn     func() string          // where the last one went
-	makeGame       func(parent, name string) (dir string, err error)
-	showFolder     func(dir string) error // outside the editor
-	emptyLog       func()
-	note           func(text string) // puts a line in the log
-	cache          session.Cache
-	playSound      func(file string) error // or stop it, if it plays
-
-	switching sync.Mutex                 // held while a project is opened
-	ui        atomic.Pointer[fluidui.UI] // nil until the window shows
-	quit      func()
-	left      atomic.Bool // the user has decided to close the editor
+	ui atomic.Pointer[fluidui.UI] // nil until the window shows
 
 	status     *fluidui.Property[string]
 	mistake    *fluidui.Property[string] // what is wrong with what the user typed
@@ -149,9 +133,6 @@ type model struct {
 
 	thumbnails *thumbnails
 
-	noProject   *fluidui.Property[bool]
-	hasProject  fluidui.Ref[bool]
-	recent      *fluidui.Property[[]string] // directories
 	project     *fluidui.Property[contents]
 	projectName fluidui.Ref[string]
 	outside     *fluidui.Property[bool] // the user has left the inside of the scene
@@ -204,6 +185,7 @@ type model struct {
 
 func newModel() *model {
 	m := &model{
+		shared:        newShared(),
 		density:       1,
 		status:        fluidui.NewProperty(""),
 		mistake:       fluidui.NewProperty(""),
@@ -235,8 +217,6 @@ func newModel() *model {
 		question:      fluidui.NewProperty(""),
 		exporting:     newExporting(),
 		creating:      newNewProject(),
-		noProject:     fluidui.NewProperty(true),
-		recent:        fluidui.NewProperty([]string(nil)),
 		project:       fluidui.NewProperty(contents{}),
 		outside:       fluidui.NewProperty(false),
 		sceneFile:     fluidui.NewProperty(""),
@@ -290,8 +270,6 @@ func newModel() *model {
 	})
 	m.hasProblem = fluidui.Computed(m.problem, func(p string) bool { return p != "" })
 	m.canPlay = fluidui.Computed(m.playing, func(playing bool) bool { return !playing })
-	var none controls = noProject{}
-	m.current.Store(&none)
 	m.selected.Watch(func(id string) {
 		m.session().Select(id)
 		if id != "" {
@@ -300,7 +278,6 @@ func newModel() *model {
 	})
 	m.table.Watch(func(string) { m.showOther() })
 	m.entry.Watch(func(string) { m.followEntry(); m.showOther() })
-	m.hasProject = fluidui.Computed(m.noProject, func(none bool) bool { return !none })
 	m.has3D = fluidui.Computed(m.entities, in3D)
 	both := func(a, b bool) bool { return a && b }
 	m.ownView3D = fluidui.Computed2(fluidui.Computed2(m.has3D, m.ownEye, both), m.playing, func(own, playing bool) bool { return own && !playing })
@@ -308,15 +285,6 @@ func newModel() *model {
 	m.logTitle = fluidui.Computed(m.logged, logTitle)
 	m.choices = fluidui.Computed(m.scripts, componentChoices)
 	return m
-}
-
-// session is where the window's actions go.
-func (m *model) session() controls { return *m.current.Load() }
-
-// connect makes a project the one that the window works on.
-func (m *model) connect(c controls) {
-	m.current.Store(&c)
-	m.noProject.Set(false)
 }
 
 func (m *model) run() { m.session().Run() }
