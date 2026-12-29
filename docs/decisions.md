@@ -19,6 +19,7 @@ Choices made after [the brief](brief.md). Where they differ, this file wins.
 | Entities come and go, and scenes switch, at the end of an update. | A script never sees the scene change halfway through, and what is being removed can still be used by everyone. |
 | `Spawn` and `Destroy` are only the basics: a game decides when to remove something. There is no pooling. | Making a script takes microseconds. If it ever matters, reuse can go behind `Spawn`. |
 | Templates are scene files of their own, with one entity at the top. | They can be used in every scene, and edited like one. |
+| A template placed in a scene will stay linked to it: a change to the template changes every placed one. Not built yet. | The owner's choice. Sizes, models and scripts are then changed in one place. |
 | State that outlives a scene lives in scripts of a global scene, which change it when they hear a message. | Owner's idea: the state changes in one place, and other scripts cannot write to it. |
 | Entities that only the running game has cannot be edited. | They are in no file, so an edit would be lost. |
 | One walk from the topmost entity down decides who gets what the mouse does, in the order things are drawn. An `Area` takes it, and hides it from what is behind. | Owner's idea: a click in a window must never reach something hidden behind it. Scripts cannot get this wrong, because they only hear about it. |
