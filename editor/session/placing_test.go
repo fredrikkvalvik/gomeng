@@ -138,8 +138,10 @@ func TestMakeATemplate(t *testing.T) {
 	assert.NoFileExists(t, filepath.Join(s.dir, "templates", "more.toml"))
 
 	require.NoError(t, s.MakeTemplate(id, "tower"))
-	assert.Equal(t, scene.RemoveEntity{Entity: id}, (<-p.received).(protocol.Change).Edit)
-	assert.IsType(t, scene.AddEntities{}, (<-p.received).(protocol.Change).Edit)
+	together := s.change(p).Edit.(scene.Together).Edits
+	require.Len(t, together, 2)
+	assert.Equal(t, scene.RemoveEntity{Entity: id}, together[0])
+	assert.IsType(t, scene.AddEntities{}, together[1])
 	assert.Equal(t, Entity{ID: id, Name: "Tower", Parent: parent, Template: "tower"}, s.entity(id))
 	assert.True(t, s.entity(id+"."+flag).Part)
 	assert.True(t, s.entity(id+"."+inside+".f").Part)

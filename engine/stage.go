@@ -247,7 +247,8 @@ func (s *Stage) SetField(id, field string, to any) error {
 		}
 		for _, f := range fields {
 			if f.Name == field {
-				return s.g.setScriptField(s.g.worldOf(id), scene.SetField{Entity: id, Component: i, Field: field, Value: v})
+				_, err := s.g.setScriptField(s.g.worldOf(id), scene.SetField{Entity: id, Component: i, Field: field, Value: v})
+				return err
 			}
 		}
 	}

@@ -52,7 +52,8 @@ func (h *hand) heard(id string) (lines []string) {
 	for _, v := range field(h.t, h.g, h.g.Entity(id), "Heard").List {
 		lines = append(lines, v.String)
 	}
-	require.NoError(h.t, h.g.setScriptField(h.g.worldOf(id), scene.SetField{Entity: id, Field: "Heard", Value: api.Value{Kind: api.KindList}}))
+	_, err := h.g.setScriptField(h.g.worldOf(id), scene.SetField{Entity: id, Field: "Heard", Value: api.Value{Kind: api.KindList}})
+	require.NoError(h.t, err)
 	return lines
 }
 

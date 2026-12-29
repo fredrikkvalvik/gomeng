@@ -59,37 +59,60 @@ func (g *game) Apply(edit scene.Edit) error {
 	if w == nil {
 		return nil // it counts when the game comes back to that scene
 	}
+	lacked := g.lacking(w)
+	back, err := g.change(w, edit)
+	if err == nil {
+		err = g.newLack(w, lacked)
+	}
+	if err == nil {
+		err = g.follow(w)
+	}
+	if err == nil {
+		return nil
+	}
+	errs := []error{err}
+	for _, undo := range slices.Backward(back) {
+		errs = append(errs, undo())
+	}
+	return errors.Join(append(errs, g.follow(w))...)
+}
+
+// change makes an edit in the scene and in running scripts. It returns what undoes that, last
+// one first, also if it fails halfway.
+func (g *game) change(w *world, edit scene.Edit) (back []func() error, err error) {
+	if all, ok := edit.(scene.Together); ok {
+		for _, e := range all.Edits {
+			more, err := g.change(w, e)
+			back = append(back, more...)
+			if err != nil {
+				return back, err
+			}
+		}
+		return back, nil
+	}
 	if w.strayed {
 		var ok bool
 		if edit, ok = w.adapt(edit); !ok {
-			return nil
+			return nil, nil
 		}
 	}
-	var sets []scene.SetField
-	switch edit := edit.(type) {
-	case scene.SetField:
-		sets = []scene.SetField{edit}
-	case scene.SetFields:
-		sets = edit.Fields
-	}
-	for _, set := range sets {
-		if err := g.setScriptField(w, set); err != nil {
-			return err
+	if set, ok := edit.(scene.SetField); ok {
+		undo, err := g.setScriptField(w, set)
+		if err != nil {
+			return nil, err
+		}
+		if undo != nil {
+			back = append(back, undo)
 		}
 	}
-	lacked := g.lacking(w)
 	undo, err := w.scene.Apply(edit)
 	if err != nil {
+		return back, err
+	}
+	return append(back, func() error {
+		_, err := w.scene.Apply(undo)
 		return err
-	}
-	if err = g.newLack(w, lacked); err == nil {
-		err = g.follow(w)
-	}
-	if err != nil {
-		_, undoErr := w.scene.Apply(undo)
-		return errors.Join(err, undoErr, g.follow(w))
-	}
-	return nil
+	}), nil
 }
 
 // adapt turns an edit to the editor's scene into one to the running scene, where
@@ -100,9 +123,6 @@ func (w *world) adapt(edit scene.Edit) (scene.Edit, bool) {
 	switch edit := edit.(type) {
 	case scene.SetField:
 		return edit, there(edit.Entity)
-	case scene.SetFields:
-		left := slices.DeleteFunc(slices.Clone(edit.Fields), func(set scene.SetField) bool { return !there(set.Entity) })
-		return scene.SetFields{Fields: left}, len(left) > 0
 	case scene.Rename:
 		return edit, there(edit.Entity)
 	case scene.AddComponent:
@@ -140,29 +160,30 @@ func (w *world) adapt(edit scene.Edit) (scene.Edit, bool) {
 	return edit, true
 }
 
-// setScriptField passes an edit on if it is about a running script.
-func (g *game) setScriptField(w *world, edit scene.SetField) error {
+// setScriptField passes an edit on if it is about a running script. Then it returns what
+// undoes that.
+func (g *game) setScriptField(w *world, edit scene.SetField) (undo func() error, err error) {
 	e := w.scene.Entity(edit.Entity)
 	if e == nil || edit.Component < 0 || edit.Component >= len(e.Components) {
-		return nil // it is not, or the scene says what is wrong
+		return nil, nil // it is not, or the scene says what is wrong
 	}
 	id, ok := w.scripts[e.Components[edit.Component]]
 	if !ok {
-		return nil
+		return nil, nil
 	}
-	if edit.Item > 0 {
-		fields, err := g.scripts.Fields(id)
-		if err != nil {
-			return fmt.Errorf("entity %s: %w", e, err)
-		}
-		if at := slices.IndexFunc(fields, func(f api.Field) bool { return f.Name == edit.Field }); at >= 0 {
-			edit.Value = edit.Over(fields[at].Value)
-		}
+	fields, err := g.scripts.Fields(id)
+	if err != nil {
+		return nil, fmt.Errorf("entity %s: %w", e, err)
+	}
+	var old api.Value
+	if at := slices.IndexFunc(fields, func(f api.Field) bool { return f.Name == edit.Field }); at >= 0 {
+		old = fields[at].Value
+		edit.Value = edit.Over(old)
 	}
 	if err := g.scripts.SetField(id, edit.Field, edit.Value); err != nil {
-		return fmt.Errorf("entity %s: %w", e, err)
+		return nil, fmt.Errorf("entity %s: %w", e, err)
 	}
-	return nil
+	return func() error { return g.scripts.SetField(id, edit.Field, old) }, nil
 }
 
 // Load replaces everything that runs. If it fails, all of it stays.

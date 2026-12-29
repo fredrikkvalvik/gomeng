@@ -234,7 +234,6 @@ What the code said about it, at plan 019. Plan 021 has built the files and moved
 - What the game writes to its error output counts as a warning in the log. That includes the built-in `println` and remarks by macOS.
 - With unsaved edits, ending the editor with a signal (`kill`) also asks first, so it does not stop until someone answers.
 - Undoing an edit to a table that cannot be read is refused, and so are all older steps until the file is repaired.
-- If a step had several edits to the scene and the game refused one, the editor would not take it back correctly. `scene.SetFields` is one edit for several fields, so no step needs that.
 - A key that code puts together from parts is not found when the editor looks for uses. Saved games keep the old key after a rename.
 - In a list of references, undo leaves nothing selected if it takes the selected row away.
 - After a change to a sheet's animations, sprites that name one that is gone show nothing, with a warning in the log.

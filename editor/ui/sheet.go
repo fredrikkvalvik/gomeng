@@ -549,5 +549,5 @@ func (m *model) spriteEdit(fields []api.Field, set scene.SetField) scene.Edit {
 	}
 	none := set
 	none.Field, none.Value = "Animation", api.Value{Kind: api.KindString}
-	return scene.SetFields{Fields: []scene.SetField{set, none}}
+	return scene.Together{Edits: []scene.Edit{set, none}}
 }

@@ -218,7 +218,7 @@ func TestAnotherSheetWithoutTheAnimation(t *testing.T) {
 		return scene.SetField{Entity: "hero", Field: field, Value: textValue(to)}
 	}
 	require.Error(t, h.g.Apply(set("Sheet", "large")))
-	require.NoError(t, h.g.Apply(scene.SetFields{Fields: []scene.SetField{set("Sheet", "large"), set("Animation", "")}}))
+	require.NoError(t, h.g.Apply(scene.Together{Edits: []scene.Edit{set("Sheet", "large"), set("Animation", "")}}))
 	assert.Equal(t, scene.Sprite{Sheet: "large"}, *h.sprite("hero"))
 }
 

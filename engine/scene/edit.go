@@ -9,7 +9,7 @@ import (
 	"github.com/fredrikkvalvik/gomeng/engine/value"
 )
 
-// Edit is one change to a scene, as plain data: SetField, SetFields or one of the
+// Edit is one change to a scene, as plain data: SetField, Together or one of the
 // types in edit_structure.go. The editor makes the same edit to its own scene and to the
 // running game's.
 type Edit interface {
@@ -77,21 +77,19 @@ func (edit SetField) apply(s *Scene) (undo Edit, err error) {
 	return edit, nil
 }
 
-// SetFields changes several fields at once, or none if one of them fails. It is for
-// values that only fit together.
-type SetFields struct{ Fields []SetField }
+// Together makes several edits in order, or none if one of them fails. It is also for values
+// that only fit together: the running game checks what they are in the end.
+type Together struct{ Edits []Edit }
 
-func (edit SetFields) apply(s *Scene) (undo Edit, err error) {
-	var back SetFields // in the order to make them
-	for _, set := range edit.Fields {
-		undo, err := set.apply(s)
+func (edit Together) apply(s *Scene) (undo Edit, err error) {
+	var back Together // in the order to make them
+	for _, e := range edit.Edits {
+		undo, err := s.Apply(e)
 		if err != nil {
-			for _, made := range back.Fields {
-				_, _ = made.apply(s) // it cannot fail right after what it undoes
-			}
+			_, _ = back.apply(s) // it cannot fail right after what it undoes
 			return nil, err
 		}
-		back.Fields = slices.Insert(back.Fields, 0, undo.(SetField))
+		back.Edits = slices.Insert(back.Edits, 0, undo)
 	}
 	return back, nil
 }

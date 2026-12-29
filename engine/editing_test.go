@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"fmt"
 	"os"
 	"sync"
 	"testing"
@@ -207,4 +208,29 @@ func TestLoadThatFailsKeepsTheOldScene(t *testing.T) {
 	before := e.Transform.Position
 	g.step(0.1)
 	assert.NotEqual(t, before, e.Transform.Position, "the old scripts must still run")
+}
+
+func TestAStepIsMadeWholeOrNotAtAll(t *testing.T) {
+	for _, strayed := range []bool{false, true} {
+		t.Run(fmt.Sprintf("strayed %t", strayed), func(t *testing.T) {
+			g := newSmall(t, "old")
+			w := g.current
+			w.strayed = strayed
+			before := len(w.scene.Entities())
+			tree, id := w.scene.NewEntity("Tree", "")
+			first := w.scene.Entity("first1")
+			do := func(field string) scene.Edit {
+				return scene.SetField{Entity: "first1", Component: 0, Field: field, Value: textValue("new")}
+			}
+			layer := scene.SetField{Entity: id, Component: scene.TransformIndex, Field: "Layer", Value: api.Value{Kind: api.KindInt, Int: 7}}
+
+			require.Error(t, g.Apply(scene.Together{Edits: []scene.Edit{tree, layer, do("Do"), do("Missing")}}))
+			assert.Len(t, w.scene.Entities(), before)
+			assert.Equal(t, "old", field(t, g, first, "Do").String, "the script has its old value again")
+
+			require.NoError(t, g.Apply(scene.Together{Edits: []scene.Edit{tree, layer, do("Do")}}))
+			assert.Equal(t, 7, w.scene.Entity(id).Transform.Layer)
+			assert.Equal(t, "new", field(t, g, first, "Do").String)
+		})
+	}
 }

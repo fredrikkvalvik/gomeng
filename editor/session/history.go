@@ -397,6 +397,7 @@ func (s *Session) take(st *step, undoing bool) error {
 			s.startOver()
 		}
 	}()
+	var together []scene.Edit // the game does all of a step or nothing
 	for _, e := range st.edits(undoing) {
 		compareWithFile(e.document())
 		switch e := e.(type) {
@@ -404,10 +405,17 @@ func (s *Session) take(st *step, undoing bool) error {
 			if restarts || e.doc != s.scene {
 				continue // the game gets the whole scene, now or when the user goes there
 			}
-			s.changeScene(change{step: st, undoing: undoing, edit: e.edit})
+			together = append(together, e.edit)
 		case tableEdit:
 			s.changeData(e.edit)
 		}
+	}
+	switch len(together) {
+	case 0:
+	case 1:
+		s.changeScene(change{step: st, undoing: undoing, edit: together[0]})
+	default:
+		s.changeScene(change{step: st, undoing: undoing, edit: scene.Together{Edits: together}})
 	}
 	return nil
 }
@@ -480,8 +488,13 @@ func (s *Session) takeBack(refused protocol.Refused) {
 		s.changes = append(s.changes, c)
 	}
 	s.forget(bad)
+	if slices.ContainsFunc(bad.do, func(e documentEdit) bool { _, ok := e.(tableEdit); return ok }) {
+		s.data.late = true
+		s.send(protocol.LoadData{Tables: s.allData()}) // it made the part that is about data
+		s.checkData()
+	}
 	s.live = nil
-	for _, doc := range s.open {
+	for _, doc := range s.documents() {
 		compareWithFile(doc)
 	}
 }
@@ -524,9 +537,9 @@ func withEdit(state *protocol.EntityState, edit scene.Edit) *protocol.EntityStat
 	switch edit := edit.(type) {
 	case scene.SetField:
 		return withField(state, edit)
-	case scene.SetFields:
-		for _, set := range edit.Fields {
-			state = withField(state, set)
+	case scene.Together:
+		for _, e := range edit.Edits {
+			state = withEdit(state, e)
 		}
 		return state
 	case scene.Rename:

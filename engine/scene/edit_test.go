@@ -78,7 +78,7 @@ func TestApplyReturnsTheUndo(t *testing.T) {
 	assert.Equal(t, "a.png", e.Components[1].Data.(*Sprite).Image)
 }
 
-func TestSetFieldsChangesAllOrNothing(t *testing.T) {
+func TestTogetherChangesAllOrNothing(t *testing.T) {
 	s := New()
 	e := s.Add("a")
 	sprite := &Sprite{Sheet: "hero", Animation: "walk"}
@@ -87,14 +87,14 @@ func TestSetFieldsChangesAllOrNothing(t *testing.T) {
 		return SetField{Entity: e.ID(), Field: field, Value: valueOf(t, v)}
 	}
 
-	undo, err := s.Apply(SetFields{[]SetField{set("Sheet", "foe"), set("Animation", ""), set("Sheet", "boss")}})
+	undo, err := s.Apply(Together{[]Edit{set("Sheet", "foe"), set("Animation", ""), set("Sheet", "boss")}})
 	require.NoError(t, err)
 	assert.Equal(t, Sprite{Sheet: "boss"}, *sprite)
 	_, err = s.Apply(undo)
 	require.NoError(t, err)
 	assert.Equal(t, Sprite{Sheet: "hero", Animation: "walk"}, *sprite)
 
-	_, err = s.Apply(SetFields{[]SetField{set("Sheet", "foe"), set("Animation", 7)}})
+	_, err = s.Apply(Together{[]Edit{set("Sheet", "foe"), set("Animation", 7)}})
 	require.Error(t, err)
 	assert.Equal(t, Sprite{Sheet: "hero", Animation: "walk"}, *sprite)
 }

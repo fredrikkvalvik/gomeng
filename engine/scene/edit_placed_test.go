@@ -37,7 +37,7 @@ func TestEditsOfPlacedTemplatesAndTheirUndo(t *testing.T) {
 		"name":            {func(*Scene) (Edit, error) { return Rename{Entity: "a", Name: "Mine"}, nil }, "name = \"Mine\"\n"},
 		"script":          {func(*Scene) (Edit, error) { return speed, nil }, "\n[[entity.own]]\npart = \"f\"\nscript = \"Wave\"\nfield = \"Speed\"\nvalue = 4.0\n"},
 		"new in a script": {func(*Scene) (Edit, error) { return fresh, nil }, "\n[[entity.own]]\npart = \"f\"\nscript = \"Wave\"\nfield = \"New\"\nvalue = 1.0\n"},
-		"several":         {func(*Scene) (Edit, error) { return SetFields{[]SetField{scale, layer}}, nil }, "layer = 0\nscale = [2.0, 2.0]\n"},
+		"several":         {func(*Scene) (Edit, error) { return Together{[]Edit{scale, layer}}, nil }, "layer = 0\nscale = [2.0, 2.0]\n"},
 		"unlink":          {func(s *Scene) (Edit, error) { return s.Unlink("a.f") }, ""},
 		"remove":          {func(*Scene) (Edit, error) { return RemoveEntity{"a"}, nil }, ""},
 	} {

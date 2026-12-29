@@ -342,17 +342,8 @@ func (g *Game) apply(r *run, edit scene.Edit) error {
 		defer func() { g.refusal = "" }()
 		return errors.New(g.refusal)
 	}
-	var sets []scene.SetField
-	switch edit := edit.(type) {
-	case scene.SetField:
-		sets = []scene.SetField{edit}
-	case scene.SetFields:
-		sets = edit.Fields
-	}
-	for _, set := range sets {
-		if err := r.setInScript(set); err != nil {
-			return err
-		}
+	if err := r.setInScripts(edit); err != nil {
+		return err
 	}
 	lacked := g.lacking(r)
 	undo, err := r.scene.Apply(edit)
@@ -363,6 +354,20 @@ func (g *Game) apply(r *run, edit scene.Edit) error {
 		if lacked[c] != now {
 			_, err := r.scene.Apply(undo)
 			return errors.Join(errors.New(now), err)
+		}
+	}
+	return nil
+}
+
+func (r *run) setInScripts(edit scene.Edit) error {
+	switch edit := edit.(type) {
+	case scene.SetField:
+		return r.setInScript(edit)
+	case scene.Together:
+		for _, e := range edit.Edits {
+			if err := r.setInScripts(e); err != nil {
+				return err
+			}
 		}
 	}
 	return nil

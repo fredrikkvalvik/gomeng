@@ -1,12 +1,14 @@
 package session
 
 import (
+	"slices"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/data"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 	"github.com/fredrikkvalvik/gomeng/protocol"
 )
@@ -172,4 +174,28 @@ func TestAddAtAPlace(t *testing.T) {
 	s.Undo()
 	s.Undo()
 	assert.Nil(t, s.Session.scene.Entity(first), "a place and what it shows are one step")
+}
+
+func TestARefusedStepLeavesNothing(t *testing.T) {
+	s, p := withWeapons(t)
+	add := data.Add{Table: "weapons", Entry: api.DataEntry{Key: "axe"}}
+	s.update(func() {
+		weapons := s.data.tables[slices.IndexFunc(s.data.tables, func(t *table) bool { return t.Name == "weapons" })]
+		require.NoError(t, s.do(&step{do: []documentEdit{
+			sceneEdit{s.scene, s.speed(3)}, tableEdit{weapons, add}, sceneEdit{s.scene, scene.Rename{Entity: s.id, Name: "Hero"}},
+		}}))
+	})
+	assert.Equal(t, protocol.ChangeData{Edit: add}, <-p.received)
+	told := s.change(p)
+	assert.Equal(t, scene.Together{Edits: []scene.Edit{s.speed(3), scene.Rename{Entity: s.id, Name: "Hero"}}}, told.Edit, "all that the game can refuse is one edit")
+	assert.Contains(t, s.keys("weapons"), "axe")
+
+	require.NoError(t, p.conn.Send(protocol.Refused{ID: told.ID, Reason: "no"}))
+	view := s.waitFor(t, "refused", func(v View) bool { return v.Problem == "no" })
+	assert.False(t, view.Unsaved || view.CanUndo)
+	assert.NotContains(t, s.keys("weapons"), "axe")
+	loaded := (<-p.received).(protocol.LoadData)
+	for _, table := range loaded.Tables {
+		assert.False(t, slices.ContainsFunc(table.Entries, func(e api.DataEntry) bool { return e.Key == "axe" }))
+	}
 }
