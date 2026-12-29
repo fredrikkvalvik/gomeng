@@ -72,7 +72,7 @@ func (c *Chase) Update(ctx script.Context, dt float64) {
 	at := flat(placeOf(ctx, target))
 	to := script.Vec2{X: at.X + (at.X-c.state.Last.X)/dt*c.Ahead, Y: at.Y + (at.Y-c.state.Last.Y)/dt*c.Ahead}
 	c.state.Last = at
-	c.state.At = script.MixVec2(c.state.At, to, 1-math.Exp(-c.Haste*dt))
+	c.state.At = c.state.At.Mix(to, 1-math.Exp(-c.Haste*dt))
 	c.state.Turn = script.Mix(c.state.Turn, c.state.Want, 1-math.Exp(-9*dt))
 	if math.Abs(c.state.Turn-c.state.Want) < 0.05 {
 		c.state.Turn = c.state.Want

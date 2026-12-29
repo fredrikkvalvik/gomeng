@@ -20,7 +20,7 @@ func (n *Number) Start(ctx script.Context) {
 	from := ctx.Position()
 	to := script.Vec2{X: from.X, Y: from.Y - n.Rise}
 	ctx.Animate("rise", n.Seconds, script.EaseOut, func(ctx script.Context, t float64) {
-		ctx.SetPosition(script.MixVec2(from, to, t))
+		ctx.SetPosition(from.Mix(to, t))
 		if t == 1 {
 			ctx.Destroy(ctx.ID())
 		}

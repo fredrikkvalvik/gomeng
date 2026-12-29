@@ -57,7 +57,7 @@ func closest(from, to, at script.Vec2) script.Vec2 {
 		return from
 	}
 	part := ((at.X-from.X)*way.X + (at.Y-from.Y)*way.Y) / square
-	return script.MixVec2(from, to, min(max(part, 0), 1))
+	return from.Mix(to, min(max(part, 0), 1))
 }
 
 // limit keeps a number between two others.

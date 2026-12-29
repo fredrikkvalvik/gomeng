@@ -5,6 +5,7 @@ import (
 	"math"
 
 	"github.com/fredrikkvalvik/gomeng/engine/script"
+	"github.com/fredrikkvalvik/gomeng/packages/random"
 )
 
 func init() {
@@ -21,7 +22,7 @@ type Horde struct {
 }
 
 type hordeState struct {
-	Dice    dice
+	Dice    random.Source
 	Way     []script.Vec2
 	Walkers []walker // everybody who has come in this wave
 	Gone    int      // how many of them are not there any more
@@ -47,7 +48,7 @@ func (h *Horde) Handlers() []script.Handler {
 func (h *Horde) Update(ctx script.Context, dt float64) {}
 
 func (h *Horde) Begin(ctx script.Context, started RunStarted) {
-	h.state = hordeState{Dice: newDice(started.Seed, "horde")}
+	h.state = hordeState{Dice: random.New(started.Seed, "horde")}
 }
 
 // Plan decides who comes, so that the player can prepare for it.
@@ -70,7 +71,7 @@ func (h *Horde) SetOut(ctx script.Context, found WayFound) {
 // they do not hide each other.
 func (h *Horde) Send(ctx script.Context, due EnemyDue) {
 	number := len(h.state.Walkers)
-	beside := script.Vec2{X: float64(h.state.Dice.roll(7)-3) / unitPixels, Y: float64(h.state.Dice.roll(7)-3) / unitPixels}
+	beside := script.Vec2{X: float64(h.state.Dice.Int(7)-3) / unitPixels, Y: float64(h.state.Dice.Int(7)-3) / unitPixels}
 	var way []script.Vec2
 	for _, at := range h.state.Way {
 		way = append(way, script.Vec2{X: at.X + beside.X, Y: at.Y + beside.Y})

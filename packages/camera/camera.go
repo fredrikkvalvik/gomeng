@@ -39,7 +39,7 @@ func AreaOf(tiles script.Map) Area {
 // changed. Steps of less than half a pixel would get lost, and the camera would
 // stop too early.
 func Follow(from, to script.Vec2, haste, dt float64) script.Vec2 {
-	return script.MixVec2(from, to, 1-math.Exp(-haste*dt))
+	return from.Mix(to, script.Closer(haste, dt))
 }
 
 // Keep returns the closest place where the camera shows nothing outside of the

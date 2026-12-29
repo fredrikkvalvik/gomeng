@@ -4,6 +4,7 @@ import (
 	"math"
 
 	"github.com/fredrikkvalvik/gomeng/engine/script"
+	"github.com/fredrikkvalvik/gomeng/packages/random"
 )
 
 func init() {
@@ -22,7 +23,7 @@ type Gems struct {
 type gemsState struct {
 	Drops []drop
 	Reach float64
-	Dice  dice
+	Dice  random.Source
 }
 
 // drop is a gem or a heart.
@@ -43,7 +44,7 @@ func (g *Gems) Handlers() []script.Handler {
 	return []script.Handler{script.On(g.Fall), script.On(g.Improve)}
 }
 
-func (g *Gems) Start(ctx script.Context) { g.state.Dice = newDice(g.Seed) }
+func (g *Gems) Start(ctx script.Context) { g.state.Dice = diceOf(g.Seed, "gems") }
 
 func (g *Gems) Improve(ctx script.Context, changed StatsChanged) { g.state.Reach = changed.Stats.Reach }
 
@@ -55,7 +56,7 @@ func (g *Gems) Fall(ctx script.Context, beaten Beaten) {
 	if !g.reuse(ctx, beaten) {
 		g.add(ctx, templateFor(beaten.Worth), drop{At: beaten.At, Worth: beaten.Worth})
 	}
-	if g.state.Dice.roll() < g.Heart || beaten.Heart > 0 && g.state.Dice.roll() < beaten.Heart {
+	if g.state.Dice.Chance(g.Heart) || beaten.Heart > 0 && g.state.Dice.Chance(beaten.Heart) {
 		g.add(ctx, "heart", drop{At: script.Vec2{X: beaten.At.X + 0.5, Y: beaten.At.Y}, Heals: heartHealth})
 	}
 }

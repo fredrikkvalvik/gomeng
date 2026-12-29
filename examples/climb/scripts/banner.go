@@ -25,7 +25,7 @@ func (b *Banner) Say(ctx script.Context, said Said) {
 func (b *Banner) Fade(ctx script.Context, due FadeDue) {
 	clear := script.Color{R: 1, G: 1, B: 1, A: 0}
 	ctx.Animate("fade", 0.5, script.Linear, func(ctx script.Context, t float64) {
-		ctx.SetTint(script.MixColor(script.White(), clear, t))
+		ctx.SetTint(script.White().Mix(clear, t))
 		if t == 1 {
 			ctx.Destroy(ctx.ID())
 		}

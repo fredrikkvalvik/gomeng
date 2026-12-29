@@ -169,7 +169,7 @@ func (s *skipper) around(to script.Vec2) script.Vec2 {
 	straight := func(from, to script.Vec2) bool {
 		steps := distance(from, to) * 2
 		for i := 1.; i < steps; i++ {
-			if !free(circles, script.MixVec2(from, to, i/steps)) {
+			if !free(circles, from.Mix(to, i/steps)) {
 				return false
 			}
 		}

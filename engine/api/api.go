@@ -4,12 +4,13 @@
 // new exported name there.
 package api
 
-// Vec2 is a 2D point or direction. Positions are in units of the world, or in
-// pixels of the game's screen on what is Fixed.
-type Vec2 struct{ X, Y float64 }
-
 // Color is a color with how much of it there is to see, each from 0 to 1.
 type Color struct{ R, G, B, A float64 }
+
+// Mix returns the color that is a part t of the way to another.
+func (c Color) Mix(to Color, t float64) Color {
+	return Color{c.R + (to.R-c.R)*t, c.G + (to.G-c.G)*t, c.B + (to.B-c.B)*t, c.A + (to.A-c.A)*t}
+}
 
 // Entity is an entity in the running game. Keep its ID, not the Entity itself,
 // from one update to the next: it may be gone by then.

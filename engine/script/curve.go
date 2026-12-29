@@ -34,19 +34,3 @@ type Color = api.Color
 
 // White changes nothing as a Tint.
 func White() Color { return Color{R: 1, G: 1, B: 1, A: 1} }
-
-// Mix returns the number that is a part t of the way.
-func Mix(from, to, t float64) float64 { return from + (to-from)*t }
-
-// MixVec2 returns the point that is a part t of the way.
-func MixVec2(from, to Vec2, t float64) Vec2 {
-	return Vec2{X: Mix(from.X, to.X, t), Y: Mix(from.Y, to.Y, t)}
-}
-
-// MixVec3 returns the place that is a part t of the way from one to another in 3D.
-func MixVec3(from, to Vec3, t float64) Vec3 { return from.Add(to.Sub(from).Mul(t)) }
-
-// MixColor returns the color that is a part t of the way.
-func MixColor(from, to Color, t float64) Color {
-	return Color{R: Mix(from.R, to.R, t), G: Mix(from.G, to.G, t), B: Mix(from.B, to.B, t), A: Mix(from.A, to.A, t)}
-}

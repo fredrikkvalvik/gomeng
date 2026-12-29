@@ -1056,12 +1056,12 @@ ctx.After(h.Seconds, HintOver{})
 ```go
 from := ctx.Position()
 ctx.Animate("glide", seconds, script.EaseOut, func(ctx script.Context, t float64) {
-	ctx.SetPosition(script.MixVec2(from, to, t))
+	ctx.SetPosition(from.Mix(to, t))
 })
 ```
 
 - **`t`** says how far the animation is. It goes from 0 to 1, and the last call always gets exactly 1.
-- **`MixVec2`** returns the position that is a part `t` of the way. `Mix` does the same for numbers, and `MixColor` for colours.
+- **`from.Mix(to, t)`** returns the position that is a part `t` of the way. Colours have a `Mix` too, and for numbers there is `script.Mix(from, to, t)`.
 - **`EaseOut`** is a curve: it makes the card slow down before it arrives. The others are `Linear`, `EaseIn`, `EaseInOut` and `Overshoot`. A curve is a function from a number to a number, so you can write your own.
 - **`"glide"`** is the name of the animation. Starting another one with the same name on the same script stops the first, so a card that is on its way up can turn around at any moment. `ctx.StopAnimation("glide")` stops it where it is.
 
@@ -1074,7 +1074,7 @@ Every entity has a `Tint`, a colour that everything it shows is multiplied with,
 ```go
 clear := script.Color{R: 1, G: 1, B: 1, A: 0}
 ctx.Animate("fade", 0.2, script.Linear, func(ctx script.Context, t float64) {
-	ctx.SetTint(script.MixColor(clear, script.White(), t))
+	ctx.SetTint(clear.Mix(script.White(), t))
 })
 ```
 
@@ -1562,7 +1562,7 @@ func (s *Stroll) Walk(ctx script.Context, clicked script.Clicked) {
 	from, to := place.Position, clicked.Place
 	seconds := to.Sub(from).Length() / s.Pace
 	ctx.Animate("walk", seconds, script.Linear, func(ctx script.Context, t float64) {
-		place.Position = script.MixVec3(from, to, t)
+		place.Position = from.Mix(to, t)
 		script.Set(walker, place)
 	})
 }
@@ -1627,7 +1627,7 @@ script.Set(ctx, place)
 
 `place.TurnTo(there)` turns the front of a model to a place, and `place.LookAt(there)` turns a camera.
 
-A place is a `script.Vec3`, with `X`, `Y` and `Z`. `Add`, `Sub`, `Mul` and `Length` calculate with them, and `script.MixVec3` finds one between two others.
+A place is a `script.Vec3`, with `X`, `Y` and `Z`. `Add`, `Sub`, `Mul` and `Length` calculate with them, and `Mix` finds one between two others.
 
 | Function | What it does |
 |---|---|

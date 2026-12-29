@@ -24,7 +24,7 @@ func (c *Clock) Update(ctx script.Context, dt float64) {
 	if c.Fade {
 		c.Fade = false
 		ctx.Animate("fade", 1, script.Linear, func(ctx script.Context, t float64) {
-			ctx.SetTint(script.MixColor(script.White(), script.Color{R: 1, G: 1, B: 1}, t))
+			ctx.SetTint(script.White().Mix(script.Color{R: 1, G: 1, B: 1}, t))
 		})
 	}
 }

@@ -24,7 +24,7 @@ func open(ctx script.Context) {
 	ctx.SetHidden(false)
 	ctx.SetTint(clear)
 	ctx.Animate("fade", 0.12, script.Linear, func(ctx script.Context, t float64) {
-		ctx.SetTint(script.MixColor(clear, script.White(), t))
+		ctx.SetTint(clear.Mix(script.White(), t))
 	})
 	ctx.Announce(Opened{Window: ctx.ID()})
 }

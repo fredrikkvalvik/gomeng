@@ -1,6 +1,9 @@
 package scripts
 
-import "github.com/fredrikkvalvik/gomeng/engine/script"
+import (
+	"github.com/fredrikkvalvik/gomeng/engine/script"
+	"github.com/fredrikkvalvik/gomeng/packages/random"
+)
 
 func init() {
 	script.Register(func() script.Script { return &Deck{Cards: 5, Gap: 50, Width: 200} })
@@ -17,7 +20,7 @@ type Deck struct {
 }
 
 type deckState struct {
-	Dice    dice
+	Dice    random.Source
 	Draw    []script.Ref[CardKind] // the last is on top
 	Hand    []held
 	Discard []script.Ref[CardKind]
@@ -41,14 +44,14 @@ func (d *Deck) Handlers() []script.Handler {
 func (d *Deck) Update(ctx script.Context, dt float64) {}
 
 func (d *Deck) Begin(ctx script.Context, started RunStarted) {
-	d.state = deckState{Dice: newDice(started.Seed, "deck")}
+	d.state = deckState{Dice: random.New(started.Seed, "deck")}
 	var cards []script.Ref[CardKind]
 	for _, kind := range script.AllData[CardKind]() {
 		for range cardOf(kind).Copies {
 			cards = append(cards, kind)
 		}
 	}
-	d.state.Draw = d.state.Dice.shuffle(cards)
+	d.state.Draw = d.state.Dice.Shuffle(cards)
 }
 
 func (d *Deck) Deal(ctx script.Context, started RoundStarted) { d.draw(ctx, d.Cards) }
@@ -90,7 +93,7 @@ func (d *Deck) Add(ctx script.Context, chosen CardChosen) {
 func (d *Deck) draw(ctx script.Context, count int) {
 	for range count {
 		if len(d.state.Draw) == 0 {
-			d.state.Draw = d.state.Dice.shuffle(d.state.Discard)
+			d.state.Draw = d.state.Dice.Shuffle(d.state.Discard)
 			d.state.Discard = nil
 		}
 		last := len(d.state.Draw) - 1

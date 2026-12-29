@@ -67,7 +67,7 @@ func skyAt(part float64) sky {
 			continue
 		}
 		t := (part - a.part) / (b.part - a.part)
-		return sky{part, script.MixColor(a.sun, b.sun, t), script.MixColor(a.around, b.around, t), script.Mix(a.strength, b.strength, t)}
+		return sky{part, a.sun.Mix(b.sun, t), a.around.Mix(b.around, t), script.Mix(a.strength, b.strength, t)}
 	}
 	return all[len(all)-1]
 }

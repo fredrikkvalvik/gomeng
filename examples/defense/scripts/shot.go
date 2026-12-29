@@ -46,7 +46,7 @@ func (s *Shot) Update(ctx script.Context, dt float64) {
 	at, to := ctx.Position(), s.state.To
 	left, step := math.Hypot(to.X-at.X, to.Y-at.Y), s.Speed*dt
 	if left > step {
-		ctx.SetPosition(script.MixVec2(at, to, step/left))
+		ctx.SetPosition(at.Mix(to, step/left))
 		return
 	}
 	kind := towerOf(s.state.Kind)

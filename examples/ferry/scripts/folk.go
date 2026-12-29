@@ -61,7 +61,7 @@ func spot(ctx script.Context, key string, back float64) script.Vec3 {
 	for _, e := range ctx.Group("isle") {
 		if keyOf(e) == key {
 			from, to := jetty(ctx, e)
-			return up(script.MixVec2(to, from, back/long), 0.45)
+			return up(to.Mix(from, back/long), 0.45)
 		}
 	}
 	return script.Vec3{}
@@ -114,7 +114,7 @@ func (f *Folk) Land(ctx script.Context, asked GoAshore) {
 		ctx.Play("assets/arrive.wav")
 		f.show(ctx, "wave")
 		ctx.Animate("home", 2.2, script.EaseIn, func(ctx script.Context, t float64) {
-			put(ctx, script.MixVec3(to, home, t))
+			put(ctx, to.Mix(home, t))
 			ctx.SetTint(script.Color{R: 1, G: 1, B: 1, A: limit(4*(1-t), 0, 1)})
 			if t == 1 {
 				ctx.Destroy(ctx.ID())
@@ -128,7 +128,7 @@ func (f *Folk) hop(ctx script.Context, to func(ctx script.Context) script.Vec3, 
 	from := placeOf(ctx, ctx)
 	ctx.Play("assets/hop.wav")
 	ctx.Animate("hop", 0.45, script.Linear, func(ctx script.Context, t float64) {
-		at := script.MixVec3(from, to(ctx), t)
+		at := from.Mix(to(ctx), t)
 		at.Y += 1.2 * math.Sin(math.Pi*t)
 		put(ctx, at)
 		if t == 1 {

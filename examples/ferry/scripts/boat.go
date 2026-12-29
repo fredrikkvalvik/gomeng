@@ -147,7 +147,7 @@ func (b *Boat) bump(ctx script.Context, at script.Vec2) script.Vec2 {
 		at = b.keepOut(ctx, at, flat(place.Position), 1.1*place.Scale.X, true)
 	}
 	if away := distance(at, script.Vec2{}); away > b.Edge {
-		at = script.MixVec2(script.Vec2{}, at, b.Edge/away)
+		at = script.Vec2{}.Mix(at, b.Edge/away)
 	}
 	return at
 }
@@ -217,7 +217,7 @@ func (b *Boat) sway(ctx script.Context, speed, turn, dt float64) {
 		X: 1.5*math.Sin(b.state.Time*1.7) + 0.8*speed,
 		Z: 2*math.Sin(b.state.Time*1.3) - turn*speed*0.012,
 	}
-	place.Rotation = script.MixVec3(place.Rotation, lean, 1-math.Exp(-6*dt))
+	place.Rotation = place.Rotation.Mix(lean, 1-math.Exp(-6*dt))
 	script.Set(hull, place)
 }
 
