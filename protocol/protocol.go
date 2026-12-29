@@ -24,7 +24,7 @@ import (
 )
 
 // Version changes whenever the messages do. Both sides must have the same one.
-const Version = 30
+const Version = 31
 
 // AddressEnv is the environment variable that tells a game where its editor
 // listens. A game without it runs on its own.
@@ -132,6 +132,13 @@ type (
 		Between []string
 	}
 
+	// Thumbnail answers DrawThumbnail.
+	Thumbnail struct {
+		File   string
+		Uses   []string // the files that it depends on, in the game's directory
+		Pixels []byte   // RGBA, row by row; none if there is nothing to see
+	}
+
 	// Picked answers Pick.
 	Picked struct {
 		ID  int
@@ -202,6 +209,13 @@ type (
 		Try     data.Edit           // an edit to the data that counts only here, or nil
 	}
 
+	// DrawThumbnail asks for a small picture of a model or a template, as it is in its file.
+	// The answer comes when the game does not play. Only the last one gets an answer.
+	DrawThumbnail struct {
+		File string // in the game's directory, with slashes
+		Side int    // how long its sides are, in pixels
+	}
+
 	// Measure asks how far everything goes that the game shows.
 	Measure struct{ ID int }
 
@@ -254,6 +268,8 @@ func (Picture) message()        {}
 func (PreviewPicture) message() {}
 func (ShowPreview) message()    {}
 func (Picked) message()         {}
+func (Thumbnail) message()      {}
+func (DrawThumbnail) message()  {}
 func (Measured) message()       {}
 func (Saved) message()          {}
 func (Begin) message()          {}
@@ -284,6 +300,8 @@ func init() {
 	gob.RegisterName("gomeng.PreviewPicture", PreviewPicture{})
 	gob.RegisterName("gomeng.ShowPreview", ShowPreview{})
 	gob.RegisterName("gomeng.Picked", Picked{})
+	gob.RegisterName("gomeng.Thumbnail", Thumbnail{})
+	gob.RegisterName("gomeng.DrawThumbnail", DrawThumbnail{})
 	gob.RegisterName("gomeng.Measured", Measured{})
 	gob.RegisterName("gomeng.Saved", Saved{})
 	gob.RegisterName("gomeng.Begin", Begin{})

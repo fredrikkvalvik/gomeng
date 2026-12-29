@@ -41,6 +41,11 @@ type Link interface {
 	// SendPreview sends what a preview looks like, or why it cannot be seen. It returns
 	// false if the editor has not taken the last ones yet.
 	SendPreview(p PreviewPicture) bool
+	// WantsThumbnail returns the file of a model or a template that the editor wants a small
+	// picture of, or nothing, and how long its sides are in pixels.
+	WantsThumbnail() (file string, side int)
+	// SendThumbnail answers that.
+	SendThumbnail(t Thumbnail)
 	// Windowless says whether to run without a window, as tests do.
 	Windowless() bool
 }
@@ -86,6 +91,13 @@ type PreviewPicture struct {
 	Entity     *scene.Entity // in the middle, or nil if it is gone or if that is in 3D
 	// View and Look are those of Entity; see Game.
 	View, Look scene.Matrix
+}
+
+// Thumbnail is a small picture of a file. See protocol.Thumbnail.
+type Thumbnail struct {
+	File   string
+	Uses   []string
+	Pixels []byte
 }
 
 // Other is a running entity that the editor does not know.
@@ -174,5 +186,9 @@ func (noEditor) SendPicture(Picture) {}
 func (noEditor) WantsPreview() *Preview { return nil }
 
 func (noEditor) SendPreview(PreviewPicture) bool { return true }
+
+func (noEditor) WantsThumbnail() (string, int) { return "", 0 }
+
+func (noEditor) SendThumbnail(Thumbnail) {}
 
 func (noEditor) Windowless() bool { return false }

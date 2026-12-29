@@ -33,7 +33,11 @@ func (g *game) drawFor(target *graphics.Target, view scene.Matrix, eye *scene.Ey
 	if w.Sun.Reach > 0 {
 		w.Sun.Reach += eye.Distance
 	}
-	w.Things = append(w.Things, gridFor(eye)...)
+	if g.cutout {
+		w.Sky = graphics.Tint{}
+	} else {
+		w.Things = append(w.Things, gridFor(eye)...)
+	}
 	g.show3D(target, w, false)
 }
 

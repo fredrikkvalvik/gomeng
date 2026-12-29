@@ -125,6 +125,7 @@ type game struct {
 	log       *slog.Logger               // nil for the usual one
 	alone     bool                       // it cannot go to other scenes or to saved games
 	daylight  bool                       // the 3D world has a light if nothing in it is one
+	cutout    bool                       // the eye of the editor sees neither the sky nor a grid
 	previewer previewer                  // for the editor
 	canvas    *graphics.Target           // the SmallScreen before it is enlarged; nil until it is drawn
 }
@@ -148,12 +149,18 @@ func newGame(cfg Config) (*game, error) {
 
 // newGameWith is newGame with scripts that are loaded already.
 func newGameWith(cfg Config, scripts *scripting.Manager, saves *saves) *game {
-	source := gameFiles()
-	g := &game{config: cfg, source: source, saves: saves, scripts: scripts, images: images{}, models: models{}, poses: map[*scene.Component]posed{}, files: newChanges(), fonts: newFonts(source, cfg.SmallScreen), warned: map[string]bool{}, plain: plainFrames{}, sounds: newSounds(source), speed: 1, focus: newFocus(), templates: map[string]*scene.Template{}}
+	g := bareGame(cfg, gameFiles(), saves)
+	g.scripts = scripts
+	scripts.WatchData(g.useData)
+	return g
+}
+
+// bareGame returns a game that has no scripts yet.
+func bareGame(cfg Config, source fs.FS, saves *saves) *game {
+	g := &game{config: cfg, source: source, saves: saves, editor: editorlink.None, images: images{}, models: models{}, poses: map[*scene.Component]posed{}, files: newChanges(), fonts: newFonts(source, cfg.SmallScreen), warned: map[string]bool{}, plain: plainFrames{}, sounds: newSounds(source), speed: 1, focus: newFocus(), templates: map[string]*scene.Template{}}
 	volume := saves.loadVolume()
 	g.sounds.setVolume(volume.Sounds, volume.Music)
 	g.useActions(nil)
-	scripts.WatchData(g.useData)
 	return g
 }
 

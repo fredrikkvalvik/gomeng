@@ -50,24 +50,25 @@ func Connect(game Game) (Link, error) {
 
 // editor is the link to a running editor.
 type editor struct {
-	game     Game
-	window   *image.Point
-	received chan protocol.Message // closed when the connection is lost
-	outgoing chan protocol.Message
-	selected string
-	playing  bool
-	lastSent time.Time        // when the last EntityState was
-	compared time.Time        // when others was last compared
-	scripts  protocol.Scripts // the last one sent
-	others   protocol.Others  // the last one sent
-	types    *api.Types       // the last one sent
-	show     protocol.Show    // the pictures that the editor wants
-	stale    bool             // the last picture may not be right any more
-	coarse   bool             // the last picture was smaller than the space
-	pictured time.Time        // when the last picture was sent
-	preview  *Preview         // to show by itself, or nil
-	round    int              // the last one of ShowPreview
-	pictures chan pictured
+	game      Game
+	window    *image.Point
+	received  chan protocol.Message // closed when the connection is lost
+	outgoing  chan protocol.Message
+	selected  string
+	playing   bool
+	lastSent  time.Time              // when the last EntityState was
+	compared  time.Time              // when others was last compared
+	scripts   protocol.Scripts       // the last one sent
+	others    protocol.Others        // the last one sent
+	types     *api.Types             // the last one sent
+	show      protocol.Show          // the pictures that the editor wants
+	stale     bool                   // the last picture may not be right any more
+	coarse    bool                   // the last picture was smaller than the space
+	pictured  time.Time              // when the last picture was sent
+	preview   *Preview               // to show by itself, or nil
+	round     int                    // the last one of ShowPreview
+	thumbnail protocol.DrawThumbnail // the one that the editor waits for, if it has a File
+	pictures  chan pictured
 	// The buffers for the pixels of both, when not in use. Each has its own, so that one
 	// cannot keep the other from being seen.
 	buffers, previewBuffers buffers
@@ -252,6 +253,8 @@ func (e *editor) handle(m protocol.Message) error {
 		e.show = m
 	case protocol.ShowPreview:
 		e.showPreview(m)
+	case protocol.DrawThumbnail:
+		e.thumbnail = m
 	case protocol.Pick:
 		picked := protocol.Picked{ID: m.ID}
 		if hit := e.game.At(m.At, e.show.Eye); hit != nil {
@@ -390,6 +393,18 @@ func (e *editor) SendPreview(p PreviewPicture) bool {
 	m.Picture.Pixels = e.previewBuffers.read(p.Picture)
 	e.pictures <- pictured{m, m.Picture.Pixels, e.previewBuffers}
 	return true
+}
+
+func (e *editor) WantsThumbnail() (string, int) {
+	if e.playing {
+		return "", 0 // it would take time from the game
+	}
+	return e.thumbnail.File, e.thumbnail.Side
+}
+
+func (e *editor) SendThumbnail(t Thumbnail) {
+	_ = e.queue(protocol.Thumbnail{File: t.File, Uses: t.Uses, Pixels: t.Pixels}) // Update finds out that the editor is gone
+	e.thumbnail = protocol.DrawThumbnail{}
 }
 
 // queue sends a message that must arrive. An editor that has let this many

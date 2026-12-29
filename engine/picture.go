@@ -18,6 +18,7 @@ func (w *editedGame) Draw(screen *graphics.Target) {
 	}
 	w.sendPicture()
 	w.previewer.draw(w.game)
+	w.drawThumbnail()
 }
 
 // sendPicture gives the editor a picture of the scene, if it wants one now.
