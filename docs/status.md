@@ -272,6 +272,7 @@ What the code said about it, at plan 019. Plan 021 has built the files and moved
 - `t.Field` cannot show a whole struct that is remembered, only its fields.
 - Each window with a preview takes about 90 MB of memory in the game.
 - Several windows are tried on macOS only.
+- Once, a place on the map of `worldmap` ended far away after a drag. The window had probably got another size meanwhile. It did not happen again, and the reason was not found.
 - With 100 entities with a script on a surface, a drag shows about 10 pictures a second in a dev build.
 - A new panel in the code of a workbench that is open does not show by itself: choose it from the name of another panel, or open the window again.
 - Until the user moves the view of a surface, new code fits the view to what is there. With one small thing on it, that is very close.
