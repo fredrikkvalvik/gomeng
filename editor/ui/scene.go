@@ -76,6 +76,9 @@ func (p *scenePanel) element() fluidui.Element {
 }
 
 func (p *scenePanel) changed() bool {
+	if size, ok := p.m.sizeOnScreen(sceneID); ok && !p.m.tableInMiddle.Get() {
+		p.arrange(size)
+	}
 	p.m.mu.Lock()
 	state := p.m.state
 	p.m.mu.Unlock()
@@ -85,11 +88,27 @@ func (p *scenePanel) changed() bool {
 	return p.pictures.changed() || p.stale || p.drawn != state
 }
 
+// arrange asks for the pictures that the panel needs, and works out where the newest is.
+func (p *scenePanel) arrange(size fluidui.Rect) {
+	p.ask(size, p.m.density)
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	var shown placedPicture
+	if here := p.here(); p.newest != nil && p.eyeNow() != nil {
+		shown = here.placed(here.whole)
+	} else if p.newest != nil {
+		shown = here.placed(here.now())
+	}
+	p.stale = p.stale || shown != p.shown
+	p.shown = shown
+}
+
 func (p *scenePanel) paint(r *fluidui.Renderer, bounds fluidui.Rect) {
 	if p.m.tableInMiddle.Get() {
 		return // it is about to be hidden
 	}
-	p.ask(bounds, r.Scale())
+	p.m.density = r.Scale()
+	p.arrange(bounds)
 	r.Fill(bounds, 0, r.Theme.Muted)
 	if isTemplateFile(p.m.sceneFile.Get()) {
 		tint := templateInk
@@ -103,22 +122,15 @@ func (p *scenePanel) paint(r *fluidui.Renderer, bounds fluidui.Rect) {
 	p.m.mu.Lock()
 	p.drawn = p.m.state
 	p.m.mu.Unlock()
-	here, eye := p.here(), p.eyeNow()
-	p.shown = placedPicture{}
 	if p.newest == nil {
 		return
 	}
-	look := here.now()
-	if eye != nil {
-		look = here.whole
-	}
-	p.shown = here.placed(look)
 	opacity := 1.0
 	if !p.m.running.Get() {
 		opacity = 0.35
 	}
 	r.WithOpacity(opacity, func() { r.Clip(bounds, 0, func() { p.paintNewest(r, bounds, p.shown.areaOf(p.newest, r.Scale())) }) })
-	if eye == nil {
+	if p.eyeNow() == nil {
 		p.paintOutside(r, bounds)
 	}
 	if opacity == 1 {

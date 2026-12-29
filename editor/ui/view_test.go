@@ -18,9 +18,8 @@ import (
 // for each point.
 func (s *screen) lookAsked() scene.Look {
 	s.t.Helper()
-	bounds := s.widget(sceneID).Bounds
-	s.m.panel.ask(fluidui.Rect{W: bounds.W, H: bounds.H}, 2)
-	s.m.panel.shown = s.m.panel.here().placed(s.m.panel.here().now())
+	s.m.density = 2
+	s.frame()
 	require.NotNil(s.t, s.r.look)
 	return *s.r.look
 }

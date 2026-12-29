@@ -25,6 +25,7 @@ type pictureFile struct {
 	size    image.Point // in the pixels of the file
 	path    string
 	changed time.Time // of the file
+	problem error     // why there is no bitmap, or nil
 }
 
 // nearPart is what is seen of a picture that is drawn so large that all of it would be too
@@ -41,10 +42,16 @@ func (p *pictureFile) load(path string) error {
 	if err != nil {
 		return err
 	}
-	if p.bitmap != nil && path == p.path && info.ModTime().Equal(p.changed) {
-		return nil
+	if (p.bitmap != nil || p.problem != nil) && path == p.path && info.ModTime().Equal(p.changed) {
+		return p.problem
 	}
-	file, err := os.Open(path)
+	*p = pictureFile{path: path, changed: info.ModTime()}
+	p.problem = p.read()
+	return p.problem
+}
+
+func (p *pictureFile) read() error {
+	file, err := os.Open(p.path)
 	if err != nil {
 		return err
 	}
@@ -57,7 +64,7 @@ func (p *pictureFile) load(path string) error {
 	if err != nil {
 		return err
 	}
-	*p = pictureFile{picture: picture, bitmap: bitmap, size: picture.Bounds().Size(), path: path, changed: info.ModTime()}
+	p.picture, p.bitmap, p.size = picture, bitmap, picture.Bounds().Size()
 	return nil
 }
 

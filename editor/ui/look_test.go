@@ -37,7 +37,7 @@ func newWorld(t *testing.T) (*screen, session.View) {
 // eyeAsked returns the eye that the panel asks pictures from.
 func (s *screen) eyeAsked() *scene.Eye {
 	s.t.Helper()
-	s.m.panel.ask(fluidui.Rect{W: 200, H: 100}, 1)
+	s.frame()
 	return s.r.eye
 }
 

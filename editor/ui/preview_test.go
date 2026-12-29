@@ -20,7 +20,6 @@ func TestPreviewFollowsTheSelection(t *testing.T) {
 	v.Tables[1].Preview = true
 	s.show(v)
 	p := s.m.shownEntry
-	p.space = image.Pt(300, 200) // as if it had been painted
 	asked := func() shownEntry {
 		t.Helper()
 		s.frame()
@@ -38,7 +37,9 @@ func TestPreviewFollowsTheSelection(t *testing.T) {
 	assert.False(t, s.shown(previewPaneID))
 
 	s.m.openTable("towers")
-	assert.Equal(t, shownEntry{session.Place{Table: "towers", Key: "archer"}, p.space, scene.Rect{}}, asked())
+	first := asked()
+	require.NotZero(t, p.space)
+	assert.Equal(t, shownEntry{session.Place{Table: "towers", Key: "archer"}, p.space, scene.Rect{}}, first)
 	assert.True(t, s.shown(previewPaneID))
 	assert.Equal(t, "Loading the preview…", message())
 	p.takeEntry(picture("wall", ""))

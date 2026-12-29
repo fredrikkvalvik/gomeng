@@ -35,8 +35,7 @@ func newStage(t *testing.T, selected *protocol.Placement) *screen {
 	s := newScreen(t)
 	s.show(session.View{Phase: session.Running, SceneFile: "main.toml", Selected: &protocol.EntityState{ID: "a", Transform: scene.Transform{Position: api.Vec2{X: 50, Y: -100}}}})
 	s.m.panel.take(protocol.Picture{Size: image.Pt(200, 100), Screen: image.Pt(400, 200), Scale: 0.5, Selected: selected})
-	require.Positive(t, s.widget(sceneID).Bounds.W)
-	s.m.panel.shown = placedPicture{bounds: fluidui.Rect{W: 200, H: 100}, scale: 0.5}
+	s.resize(sceneID, 200, 100)
 	return s
 }
 

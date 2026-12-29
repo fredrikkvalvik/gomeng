@@ -46,9 +46,7 @@ func (s *screen) takePreview(entry string) {
 		Size: image.Pt(400, 200), Screen: image.Pt(200, 100), Corner: api.Vec2{X: 20, Y: 30}, Scale: 2, Pixels: make([]byte, 4*400*200),
 		Selected: &protocol.Placement{Entity: "x", Transform: scene.NewTransform(), Parent: scene.Matrix{A: 16, D: 16, X: 120, Y: 80}, Look: scene.Matrix{A: 1, D: 1, X: 120, Y: 80}},
 	}})
-	p.size = fluidui.Rect{W: 400, H: 200}
-	p.space = image.Pt(400, 200)
-	p.shown = placedPicture{bounds: p.size, scale: 2, pan: api.Vec2{X: 20, Y: 30}}
+	s.resize(previewPaneID, 400, 201) // with the line below it
 }
 
 func (s *screen) inPreview(phase string, x, y float64) {
@@ -146,6 +144,7 @@ func TestHowMuchThePreviewShows(t *testing.T) {
 	assert.Zero(t, p.around(), "the drag ended outside")
 
 	// The button is in the preview, so on the way to it the pointer leaves.
+	s.resize(previewPaneID, 200, 170) // or else it is wider than the inspector
 	at, ok := s.ui.Bounds(wideID)
 	require.True(t, ok)
 	s.ui.PointerMove(at.X+at.W/2, at.Y+at.H/2)

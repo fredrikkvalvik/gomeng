@@ -28,7 +28,7 @@ type previewPanel struct {
 	taken   session.Place // guarded: the entry in the newest picture
 	problem string        // guarded: why there is no picture
 
-	space       image.Point // of the surface when it was last painted
+	space       image.Point // of the surface
 	askedFor    image.Point // the space that the session was asked to fill
 	askedAround scene.Rect  // what it was asked to show around the entry
 	asked       *controls   // who was asked
@@ -82,12 +82,14 @@ func (p *previewPanel) toggle() {
 	p.outside = ui != nil && ui.Hovered() == wideID // or else a key pressed it, and nothing leaves
 }
 
-// changed also notices that the view must change, which paint does.
 func (p *previewPanel) changed() bool {
 	if ui := p.m.ui.Load(); p.wide && p.outside && ui != nil && ui.Hovered() != wideID {
 		p.wide = false
 	}
-	return p.pictures.changed() || p.stale || p.around() != p.askedAround
+	if size, ok := p.m.sizeOnScreen(previewID); ok {
+		p.arrange(size)
+	}
+	return p.pictures.changed() || p.stale
 }
 
 // focused returns the ID of the gizmo whose field the user is in, or nothing.
@@ -165,14 +167,24 @@ func (p *previewPanel) takeEntry(picture protocol.EntryPicture) {
 	p.replace(&picture.Picture)
 }
 
-func (p *previewPanel) paint(r *fluidui.Renderer, bounds fluidui.Rect) {
-	p.space, p.size = spaceFor(bounds, r.Scale()), bounds
+// arrange asks for the picture that the preview needs, and works out where the newest is.
+func (p *previewPanel) arrange(size fluidui.Rect) {
+	p.space, p.size = spaceFor(size, p.m.density), size
 	p.follow()
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	shown := place(p.newest, size.W, size.H, p.m.density)
+	p.stale = p.stale || shown != p.shown
+	p.shown = shown
+}
+
+func (p *previewPanel) paint(r *fluidui.Renderer, bounds fluidui.Rect) {
+	p.m.density = r.Scale()
+	p.arrange(bounds)
 	r.Fill(bounds, 0, r.Theme.Muted)
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	p.painted, p.stale = p.count, false
-	p.shown = place(p.newest, bounds.W, bounds.H, r.Scale())
 	if p.newest == nil {
 		p.write(r, bounds, p.message())
 		return

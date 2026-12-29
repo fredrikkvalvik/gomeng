@@ -175,6 +175,7 @@ type model struct {
 	activeInput int
 	inField     atomic.Bool // active is set; for other threads
 	tabbed      bool        // the last key was Tab
+	density     float64     // how many pixels of the display there are for each point, for the UI thread only
 	passKeys    bool        // shortcuts are for the text field now
 
 	mu       sync.Mutex            // guards the fields below
@@ -194,6 +195,7 @@ type model struct {
 
 func newModel() *model {
 	m := &model{
+		density:       1,
 		status:        fluidui.NewProperty(""),
 		mistake:       fluidui.NewProperty(""),
 		trouble:       fluidui.NewProperty(""),

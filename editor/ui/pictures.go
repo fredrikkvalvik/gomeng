@@ -89,6 +89,21 @@ func (p *pictures) paintNewest(r *fluidui.Renderer, surface, at fluidui.Rect) {
 	}
 }
 
+// sizeOnScreen returns how large a surface is, without its place, or nothing if it has no
+// size yet. Surfaces work out where things are in Update as well as in Paint: the pointer can
+// come first.
+func (m *model) sizeOnScreen(id string) (fluidui.Rect, bool) {
+	ui := m.ui.Load()
+	if ui == nil {
+		return fluidui.Rect{}, false
+	}
+	w, ok := ui.Lookup(id)
+	if !ok {
+		return fluidui.Rect{}, false
+	}
+	return fluidui.Rect{W: w.Bounds.W, H: w.Bounds.H}, w.Bounds.W > 0 && w.Bounds.H > 0
+}
+
 // spaceFor returns how large a picture for a surface can be, in pixels.
 func spaceFor(bounds fluidui.Rect, scale float64) image.Point {
 	side := func(length float64) int { return min(int(length*scale), protocol.MaxPictureSide) }

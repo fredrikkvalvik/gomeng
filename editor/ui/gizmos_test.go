@@ -49,8 +49,7 @@ func showGrips(t *testing.T, v session.View, at *protocol.Placement) *screen {
 	s := newStage(t, nil)
 	s.show(v)
 	s.m.panel.take(protocol.Picture{Size: image.Pt(400, 200), Screen: image.Pt(200, 100), Scale: 2, Selected: at})
-	s.frame()
-	s.m.panel.shown = placedPicture{bounds: fluidui.Rect{W: 400, H: 200}, scale: 2}
+	s.resize(sceneID, 400, 200)
 	return s
 }
 
@@ -66,7 +65,6 @@ func (s *screen) pointer(phase string, at api.Vec2) {
 	s.t.Helper()
 	s.m.panel.pointer(fluidui.SurfacePointer{Phase: phase, X: at.X, Y: at.Y})
 	s.frame()
-	s.m.panel.shown = placedPicture{bounds: fluidui.Rect{W: 400, H: 200}, scale: 2} // the frame has placed it again
 }
 
 func fieldEdit(component int, field string, v any) scene.Edit {

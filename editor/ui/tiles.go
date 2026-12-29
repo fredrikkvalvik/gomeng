@@ -172,7 +172,12 @@ type paintedPalette struct {
 func paletteElement(m *model, r row) fluidui.Element {
 	p := &palette{m: m}
 	surface := fluidui.NewEmbeddedSurface(fluidui.EmbeddedSurfaceProps{
-		Update:  func() bool { return p.now(r) != p.shown },
+		Update: func() bool {
+			if size, ok := m.sizeOnScreen(r.key); ok {
+				p.arrange(size, r)
+			}
+			return p.now(r) != p.shown
+		},
 		Paint:   func(renderer *fluidui.Renderer, bounds fluidui.Rect) { p.paint(renderer, bounds, r) },
 		Pointer: func(event fluidui.SurfacePointer) { p.pointer(event, r) },
 	}).ID(r.key).AccessibleName("Tiles").Height(fluidui.Px(paletteHeight)).Width(fluidui.Percent(100))
@@ -198,24 +203,31 @@ func (p *palette) now(r row) paintedPalette {
 	return now
 }
 
-// sheet returns the sheet on screen.
-func (p *palette) sheet() api.Sheet {
-	return sheetIn(p.m.tableNamed(api.SheetTable), string(p.shown.sheet)).sheet
+// sheet returns the sheet of the map.
+func (p *palette) sheet(r row) api.Sheet {
+	return sheetIn(p.m.tableNamed(api.SheetTable), string(p.now(r).sheet)).sheet
+}
+
+// arrange works out where the picture is on the surface, if there is one.
+func (p *palette) arrange(size fluidui.Rect, r row) {
+	p.scale = 0
+	sheet := p.sheet(r)
+	if sheet.Image == "" || p.loadImage(p.m, sheet.Image) != nil {
+		return // the game says what is wrong too, with more words
+	}
+	p.scale = scaleFor(float64(p.size.X), float64(p.size.Y), size.W, size.H, p.m.density)
+	p.where = fluidui.Rect{W: float64(p.size.X) * p.scale, H: float64(p.size.Y) * p.scale}
 }
 
 func (p *palette) paint(r *fluidui.Renderer, bounds fluidui.Rect, row row) {
 	const mark = 5.0 // the size of the dot on animated tiles
 	r.Fill(bounds, 0, r.Theme.Muted)
-	p.shown, p.scale = p.now(row), 0
-	sheet := p.sheet()
-	if sheet.Image == "" {
+	p.shown, p.m.density = p.now(row), r.Scale()
+	p.arrange(bounds, row)
+	if p.scale == 0 {
 		return
 	}
-	if err := p.loadImage(p.m, sheet.Image); err != nil {
-		return // the game says so too, with more words
-	}
-	p.scale = scaleFor(float64(p.size.X), float64(p.size.Y), bounds.W, bounds.H, r.Scale())
-	p.where = fluidui.Rect{W: float64(p.size.X) * p.scale, H: float64(p.size.Y) * p.scale}
+	sheet := p.sheet(row)
 	at := p.where
 	at.X, at.Y = onPixel(bounds.X, r.Scale()), onPixel(bounds.Y, r.Scale())
 	if !p.draw(r, at) {
@@ -240,7 +252,7 @@ func (p *palette) pointer(event fluidui.SurfacePointer, r row) {
 	if event.Phase != "down" {
 		return
 	}
-	sheet := p.sheet()
+	sheet := p.sheet(r)
 	if frame, ok := p.frameAt(&sheet, event.X, event.Y); ok {
 		p.m.takeBrush(&brush{r.entity, r.component, frame + 1})
 	}

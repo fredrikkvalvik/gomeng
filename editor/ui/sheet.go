@@ -200,6 +200,9 @@ func (s *sheetEditor) restart() { s.playing, s.rested, s.stale = api.Sprite{}, 0
 // update plays the animation, and says if there is something new to paint.
 func (s *sheetEditor) update(seconds float64) bool {
 	const longest, look = 0.5, 0.5
+	if size, ok := s.m.sizeOnScreen(sheetID); ok {
+		_ = s.arrange(size) // paint shows the error
+	}
 	if here := s.here(); here.whole.Scale > 0 {
 		s.controls.percent.Set(here.percent())
 	}
@@ -232,23 +235,37 @@ func (s *sheetEditor) play(a api.Animation, passed float64) {
 	}
 }
 
+// arrange works out where the picture is on the surface, if there is one.
+func (s *sheetEditor) arrange(size fluidui.Rect) error {
+	s.scale = 0
+	open := s.m.sheet.Get()
+	if open.key == "" {
+		return nil
+	}
+	if err := s.loadImage(s.m, open.sheet.Image); err != nil {
+		return err
+	}
+	here := s.here()
+	here.fit(s.size, size, s.m.density, sheetMargin, playingSide)
+	shown := here.placed(here.now())
+	s.scale = shown.scale
+	x, y := shown.fromScreen(api.Vec2{})
+	s.where = fluidui.Rect{X: x, Y: y, W: float64(s.size.X) * s.scale, H: float64(s.size.Y) * s.scale}
+	return nil
+}
+
 func (s *sheetEditor) paint(r *fluidui.Renderer, bounds fluidui.Rect) {
-	s.stale, s.scale = false, 0
+	s.stale, s.m.density = false, r.Scale()
+	err := s.arrange(bounds)
 	r.Fill(bounds, 0, r.Theme.Muted)
 	open := s.m.sheet.Get()
 	if open.key == "" {
 		return
 	}
-	if err := s.loadImage(s.m, open.sheet.Image); err != nil {
+	if err != nil {
 		r.Text(fluidui.Rect{X: bounds.X + sheetMargin, Y: bounds.Y, W: bounds.W - 2*sheetMargin, H: 2 * rowHeight}, err.Error(), 12, 400, r.Theme.MutedForeground, false)
 		return
 	}
-	here := s.here()
-	here.fit(s.size, bounds, r.Scale(), sheetMargin, playingSide)
-	shown := here.placed(here.now())
-	s.scale = shown.scale
-	x, y := shown.fromScreen(api.Vec2{})
-	s.where = fluidui.Rect{X: x, Y: y, W: float64(s.size.X) * s.scale, H: float64(s.size.Y) * s.scale}
 	at := s.where
 	at.X, at.Y = bounds.X+at.X, bounds.Y+at.Y
 	r.Clip(bounds, 0, func() { r.Fill(at, 0, r.Theme.Background) })

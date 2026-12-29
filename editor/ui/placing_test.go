@@ -6,7 +6,6 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"github.com/wailsapp/wails/v3/pkg/fluidui"
 
 	"github.com/fredrikkvalvik/gomeng/editor/session"
 	"github.com/fredrikkvalvik/gomeng/engine/api"
@@ -32,7 +31,7 @@ func newFloor(t *testing.T, in3D bool) *screen {
 		picture.Eye, picture.World = true, &fromAbove
 	}
 	s.m.panel.take(picture)
-	s.m.panel.shown = placedPicture{bounds: fluidui.Rect{W: 200, H: 100}, scale: 0.5}
+	s.frame()
 	return s
 }
 
@@ -92,7 +91,8 @@ func TestAddInTheMiddleOfTheView(t *testing.T) {
 	s.m.addEntity()
 	assert.Equal(t, session.New{Place: session.InWorld{}}, s.r.added[0])
 	s = newFloor(t, false)
-	s.m.panel.shown.pan = api.Vec2{X: 1000}
+	s.m.panel.here().look = &scene.Look{Middle: api.Vec2{X: 1200, Y: 100}, Scale: 0.5}
+	s.frame()
 	s.m.addEntity()
 	assert.Equal(t, session.New{Place: session.OnScreen{At: api.Vec2{X: 1200, Y: 100}, View: scene.Matrix{A: 2, D: 2, X: 10}}}, s.r.added[0])
 	s = newStage(t, nil)

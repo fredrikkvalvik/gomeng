@@ -204,6 +204,17 @@ func (s *screen) widget(id string) *fluidui.Widget {
 	return w
 }
 
+// resize gives a surface a size of its own.
+func (s *screen) resize(id string, width, height float64) {
+	s.t.Helper()
+	place := s.widget(id).Flex
+	place.Right, place.Bottom, place.Grow = fluidui.Length{}, fluidui.Length{}, 0
+	place.Width, place.Height = fluidui.Px(width), fluidui.Px(height)
+	s.frame()
+	bounds := s.widget(id).Bounds
+	require.Equal(s.t, [2]float64{width, height}, [2]float64{bounds.W, bounds.H})
+}
+
 // press uses a control from the keyboard. Without a window there is no font to
 // measure, so buttons have no size to click on.
 func (s *screen) press(id string) {
