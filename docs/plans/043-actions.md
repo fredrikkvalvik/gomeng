@@ -57,3 +57,14 @@ Controllers, changing keys while playing, prompts, combinations of keys, holding
 1. Play `climb`, `quest`, `swarm` and `cards`: the keys work as before, in windows and menus too.
 2. In `climb`, add `J` to `jump` in the table while the game runs, and jump with it.
 3. In `defense`, use the menus with the arrows, and click buttons with the mouse.
+
+## Outcome
+
+Built. It waits for the owner's review. It is as planned, with these details:
+
+- The tests of the examples press the same keys as before, and pass without a change in both modes.
+- In the editor, the keys of an action are typed with commas between them, like every list of words. A name that is not a key is refused. A menu with all names could come with the overhaul of the inspector.
+- "The arrows, Enter and Tab always work" goes before "moving wins": Enter presses a button even if a game gives it to `up`.
+- In the pause menus, both `pause` and `back` close the menu, so that the key that opens it closes it too when they differ.
+- The example `waves` has no table, as nothing in it uses keys. The exercise with the gunner asks for the mouse button itself, because it aims with the mouse.
+- `Menu` has no settings any more. An older scene with `letters` still opens, with a warning in the log, and loses the line when it is saved.

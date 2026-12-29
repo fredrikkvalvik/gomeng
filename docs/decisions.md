@@ -205,3 +205,8 @@ Choices made after [the brief](brief.md). Where they differ, this file wins.
 | Tests go into things with functions, such as `Entity(name, func)`. | Owner's idea. What a test asks for must be there, and it can be used by itself without repeating its name. |
 | A kind of thing in tests is a struct with a `Scope` in it. There are no interfaces. | Owner's choice. They share what works anywhere, and a new kind, such as graphs, adds what only it has. |
 | Tests of the editor's geometry and of the order of messages do not go through the window. | They are about exact numbers and moments, which a user cannot aim at. |
+| An action is a name with a list of keys, in data. There are no kinds of actions; `Direction` and `Axis` combine them. | One simple thing to list, show and change. It works for buttons of controllers too. |
+| Every game has the actions `left`, `right`, `up`, `down`, `confirm` and `back`. | A `Menu` works without any set-up, and games and guide use the same names. |
+| A press is one message with all that it means, not a message for each action. | Escape is both "pause" and "back". With two messages it would open a menu and close it at once. |
+| In a `Menu`, the arrows, Enter and Tab always work. | No choice of keys can lock a player out. |
+| A click on a `Button` is no action, but one on an `Area` is. | Pressing "Pause" must not shoot. An `Area` can cover a whole map that the player shoots at. |

@@ -396,14 +396,16 @@ The editor's scene panel uses `At` instead: what can be seen comes first there, 
 
 ## The keyboard
 
-`window.Now` has the keys, and the buttons and wheel of the mouse, and `game.typed` tells the scripts, so tests can type too. A press is a `KeyPressed` message to every script that handles it, posted without an entity; while a `Window` is open, it is posted to each entity in the window instead. It is a message because those arrive once at any speed, and in a pause. `Scrolled` takes the same way, `game.tellIn`. The names of the keys are in `input.go` of `window`; `engine/script` has constants for the common ones.
+`window.Now` has the keys, and the buttons and wheel of the mouse, and `game.typed` tells the scripts, so tests can type too. A press is a `KeyPressed` message to every script that handles it, posted without an entity; while a `Window` is open, it is posted to each entity in the window instead. It is a message because those arrive once at any speed, and in a pause. `Scrolled` takes the same way, `game.tellIn`. The names of all keys are in `keyboard.go` of `api`, so that the data can be checked against them. `input.go` of `window` has raylib's number for each, and `engine/script` constants for the common ones.
+
+`actions.go` has what the user does by its meaning. The table `actions` belongs to the engine, like `sheets`: `game.useData` gets the data whenever it changes, and makes an `api.Actions` of it, which begins with the six actions that every game has. `ctx.Held`, `Axis` and `Direction` ask `game.holds` for each key of an action, so windows count for them too. A `KeyPressed` has an unexported pointer to the actions, which `Is` asks. One without it is no action: a script has made it, it was saved, or it was a click on a `Button`. `focus.clicked` remembers those clicks for `ctx.Held`. An `Area` does not stop an action, because it can be as large as the map.
 
 ## Windows and menus
 
 `focus.go` decides who gets the input. `game.focus` has the open `Window`, the `Menu` in use and the button selected in each menu that is shown.
 
 - `refocus` finds the topmost `Window` and `Menu` again. It runs before the input and at the end of a step, because scripts may have shown, hidden or removed something.
-- `typed` first gives a key to `steer`, which moves between the buttons or presses one. What it does not use goes to the scripts. All keys of one update go to the window that was open when it began, so a key pressed with the one that closes a window cannot reach what is behind.
+- `typed` first gives a key to `steer`, which moves between the buttons or presses one. The arrows, Enter and Tab always do that, and the keys of the actions do too. If a key moves and confirms, it moves. What it does not use goes to the scripts. All keys of one update go to the window that was open when it began, so a key pressed with the one that closes a window cannot reach what is behind.
 - `focus.taken` remembers the keys that went down while a window was open. `game.holds`, behind `ctx.KeyHeld`, says they are not held for anybody outside of that window until they are pressed again.
 - `beside` finds the next button by the areas on the screen: the closest in that direction, with what is off to the side counting double. If there is none, it goes on at the other end.
 - The pointer selects a button only when it moves or presses, so a mouse that lies still does not work against the keys.

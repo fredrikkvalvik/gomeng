@@ -294,6 +294,7 @@ The folder has the parts from [What a game looks like](#what-a-game-looks-like),
 | File | What is in it |
 |---|---|
 | `main_test.go` | A [test](#testing-a-game) that plays the game |
+| `data/actions.toml` | Which [keys](#reacting-to-the-keyboard) do what |
 | `go.mod`, `go.sum` | Which version of the engine the game uses |
 | `mise.toml` | The version of Go, and commands: `mise run dev`, `mise run test` and `mise run export` |
 
@@ -631,27 +632,74 @@ func (c *Card) Follow(ctx script.Context, dragged script.Dragged) {
 
 ### Reacting to the keyboard
 
-`ctx.KeyHeld` says if a key is down right now, which is what you need to walk around. Ask in `Update`:
+An **action** is something that the player can do, such as `jump`. It has a name and a list of keys. Scripts ask for the action, so you can change the keys without touching the code.
 
-```go
-if ctx.KeyHeld(script.KeyRight) {
-	at.X += p.Speed * dt
-}
+A game lists its actions in `data/actions.toml`:
+
+```toml
+format = 1
+
+[[entry]]
+key = "jump"
+inputs = ["Space", "W"]
 ```
 
-For something that happens once per press, such as a jump or opening a menu, handle the message `KeyPressed`. It also arrives while the game is paused:
+The editor shows this table under **Data**. There you type the keys of an action with commas between them: `Space, W`. A change counts at once, also while the game plays.
+
+Six actions are in every game, even if the file does not have them:
+
+| Action | Keys |
+|---|---|
+| `left`, `right`, `up`, `down` | The arrow keys, and A, D, W and S |
+| `confirm` | Enter and Space |
+| `back` | Escape |
+
+An entry with `inputs` gives one of them other keys. `inputs = []` takes all of its keys away.
+
+To walk around, ask in `Update` for a direction:
+
+```go
+way := ctx.Direction("left", "right", "up", "down")
+ctx.SetPosition(ctx.Position().Add(way.Mul(p.Speed * dt)))
+```
+
+Its length is 1, or 0 if the player holds nothing, so walking at a slant is as fast as walking straight. Left and right together cancel out. For one line only, `ctx.Axis("left", "right")` returns -1, 0 or 1. `ctx.Held("jump")` says if the player holds a key of an action right now.
+
+For something that happens once per press, such as a jump or opening a menu, handle the message `KeyPressed`, and ask it with `Is`. It also arrives while the game is paused:
 
 ```go
 func (p *Player) Press(ctx script.Context, pressed script.KeyPressed) {
-	if pressed.Key == script.KeySpace {
+	if pressed.Is("jump") {
 		p.jump(ctx)
 	}
 }
 ```
 
-While a [window](#panels-and-windows) is open, only its own scripts hear about keys. In a [menu](#using-a-menu-with-the-keyboard), the arrow keys, Tab, Enter and Space belong to the buttons.
+One key can belong to several actions, such as Escape to `pause` and `back`. It is still one message, so look at everything that a press can mean in the same place:
 
-Letters are `"A"` to `"Z"`, digits `"Digit0"` to `"Digit9"`, and the others have names like `script.KeyEnter`. A key is named by its place on an American keyboard, so W, A, S and D are next to each other for everyone.
+```go
+switch {
+case ctx.Hidden() && pressed.Is("pause"):
+	p.open(ctx)
+case !ctx.Hidden() && pressed.Is("back"):
+	p.close(ctx)
+}
+```
+
+If a script asks for an action that does not exist, the log says so once.
+
+While a [window](#panels-and-windows) is open, only its own scripts hear about keys. In a [menu](#using-a-menu-with-the-keyboard), the keys that move between the buttons and press them belong to the menu.
+
+**The names of keys.** Letters are `A` to `Z`, digits `Digit0` to `Digit9`, and others are `Space`, `Enter`, `Escape`, `Tab`, `Shift`, `ArrowLeft` and so on. Capital letters matter. A key is named by its place on an American keyboard, so W, A, S and D are next to each other for everyone. The buttons of the mouse are keys too: `MouseLeft`, `MouseRight` and `MouseMiddle`.
+
+A script can also ask for a certain key: `ctx.KeyHeld(script.KeyShift)`, and `pressed.Key` in the message.
+
+### Try it: another key for a jump
+
+1. Run `mise run editor climb`, click **Play**, and start a new game. Space, the up arrow and W make the hero jump.
+2. In the editor, click the arrow above the list of entities, and then **actions** under **Data**.
+3. Click the row **jump**. In the panel on the right, change **Inputs** to `Space, ArrowUp, W, J`, and press Enter.
+4. Go back to the game, and press J.
 
 ### Asking where the mouse is
 
@@ -661,9 +709,9 @@ Letters are `"A"` to `"Z"`, digits `"Digit0"` to `"Digit9"`, and the others have
 - **`Inside`** says if the mouse is on the game's screen.
 - **`Over`** is the ID of the entity whose `Area` or `Button` the mouse is on, or empty.
 
-The buttons of the mouse are keys: `script.MouseLeft`, `script.MouseRight` and `script.MouseMiddle` work with `KeyHeld` and `KeyPressed`. When the player turns the wheel, scripts get the message `Scrolled`; its `Move.Y` is above 0 for down.
+The buttons of the mouse are keys, so an [action](#reacting-to-the-keyboard) can have them, and `script.MouseLeft`, `script.MouseRight` and `script.MouseMiddle` work with `KeyHeld` and `pressed.Key`. When the player turns the wheel, scripts get the message `Scrolled`; its `Move.Y` is above 0 for down.
 
-A button of the mouse, like any key, reaches all scripts. Look at `Over` first, or the player also shoots when they click a button on the screen.
+A click on a `Button` is no action: with `MouseLeft` for `shoot`, clicking **Pause** does not shoot. `KeyHeld` and `pressed.Key` tell you about every click, so look at `Over` first if you use those.
 
 `ctx.At` returns everything that can be seen or touched at a position, the topmost first.
 
@@ -1031,24 +1079,24 @@ A script changes a panel like [any other component](#reading-and-changing-compon
 Add a `Menu` component to an entity, and the player can use all buttons below it with the keyboard, without any code:
 
 - The first button is selected when the menu is shown. It looks as if the pointer were on it.
-- The arrow keys select the next button in that direction, by where it is on the screen. Tab goes through all of them in turn, and Shift+Tab backwards. If you switch on `Letters`, W, A, S and D work like the arrow keys.
-- Enter or Space presses the selected button. Your script gets the same `Pressed` message as after a click.
+- The arrow keys select the next button in that direction, by where it is on the screen. Tab goes through all of them in turn, and Shift+Tab backwards. The keys of the actions `left`, `right`, `up` and `down` do the same as the arrow keys.
+- Enter presses the selected button, and so do the keys of the action `confirm`. Your script gets the same `Pressed` message as after a click.
 - Buttons that are hidden or disabled are left out.
 - Moving the mouse onto a button selects it too, so there is never more than one that stands out.
 
 A window that opens over the game usually has both a `Window` and a `Menu`. A main menu, with nothing behind it, needs only the `Menu`.
 
-Closing a window with Escape is up to its script, because only your game knows what that means:
+Closing a window is up to its script, because only your game knows what that means:
 
 ```go
 func (h *Help) Type(ctx script.Context, pressed script.KeyPressed) {
-	if pressed.Key == script.KeyEscape {
+	if pressed.Is("back") {
 		ctx.SetHidden(true)
 	}
 }
 ```
 
-While no window is open, a key press goes to all scripts, and to those of hidden windows too. That lets the pause menu open itself with Escape. If a key should only do something while the window is open, look at `ctx.Hidden()` first.
+While no window is open, a key press goes to all scripts, and to those of hidden windows too. That lets the pause menu open itself. If a key should only do something while the window is open, look at `ctx.Hidden()` first.
 
 When another button is selected, the menu's script gets the message `Selected`, with the button's name. A bag can use that to describe the item. `ctx.Select` selects the button with an ID, for example the one the player used last.
 
@@ -1856,7 +1904,7 @@ func init() {
 // body is how much room the walker and the goblins take up.
 var body = collision.Size(0.6, 0.6)
 
-// Walker walks on the map with the arrow keys, and catches goblins.
+// Walker walks on the map, and catches goblins.
 type Walker struct {
 	Speed float64 // units per second
 }
@@ -1874,30 +1922,14 @@ func (w *Walker) Update(ctx script.Context, dt float64) {
 		Solid: []string{"wall", "water"},
 		Edges: collision.AllEdges,
 	}
-	at := collision.Move(walls, body, ctx.Position(), w.wish(ctx, dt)).Position
+	way := ctx.Direction("left", "right", "up", "down")
+	at := collision.Move(walls, body, ctx.Position(), way.Mul(w.Speed*dt)).Position
 	ctx.SetPosition(at)
 	for _, goblin := range ctx.Group("goblin") {
 		if collision.Overlap(body, at, body, goblin.Position()) {
 			ctx.Destroy(goblin.ID())
 		}
 	}
-}
-
-// wish is how far the player wants to go.
-func (w *Walker) wish(ctx script.Context, dt float64) (by script.Vec2) {
-	if ctx.KeyHeld(script.KeyLeft) {
-		by.X -= w.Speed * dt
-	}
-	if ctx.KeyHeld(script.KeyRight) {
-		by.X += w.Speed * dt
-	}
-	if ctx.KeyHeld(script.KeyUp) {
-		by.Y -= w.Speed * dt
-	}
-	if ctx.KeyHeld(script.KeyDown) {
-		by.Y += w.Speed * dt
-	}
-	return by
 }
 ```
 
@@ -2077,7 +2109,7 @@ type Potion struct {
 }
 ```
 
-`"potions"` is the name of the file, `data/potions.toml`. You can choose any name but `sheets`, which is for [images that move](#images-that-move). The function returns what an entry has where the file says nothing, so here a potion costs 5. The struct cannot have a field called `Key`, because every entry in the file has a `key` already.
+`"potions"` is the name of the file, `data/potions.toml`. You can choose any name but `sheets`, which is for [images that move](#images-that-move), and `actions`, which is for [keys](#reacting-to-the-keyboard). The function returns what an entry has where the file says nothing, so here a potion costs 5. The struct cannot have a field called `Key`, because every entry in the file has a `key` already.
 
 ```toml
 format = 1
@@ -2439,12 +2471,11 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/fredrikkvalvik/gomeng/engine/gametest"
-	"github.com/fredrikkvalvik/gomeng/engine/script"
 )
 
 func TestRocksStopTheWalker(t *testing.T) {
 	g := gametest.StartAt(t, config, "main")
-	g.Hold(script.KeyRight)
+	g.Hold("right")
 	g.Wait(3)
 	assert.InDelta(t, 22.7, g.Find("Walker").Position().X, 0.01)
 	assert.Empty(t, g.Problem())
@@ -2460,7 +2491,7 @@ go test -tags dev ./examples/cards
 
 - **`config`** is the variable in `main.go` that also starts the game.
 - **`Start`** begins where a player does, and **`StartAt`** in the scene you name.
-- **`Hold`** keeps keys down until you say otherwise, and **`Press`** presses one briefly.
+- **`Hold`** keeps [actions](#reacting-to-the-keyboard) or keys down until you say otherwise, and **`Press`** presses one briefly.
 - **`MoveTo`** moves the mouse, and **`Scroll`** turns its wheel. Its buttons work with `Hold`, such as `g.Hold(script.MouseRight)`.
 - **`Sounds()`** returns what can be heard now, with the volume that it has after all fades and settings. Tests themselves are silent.
 - **`Click("Play")`** clicks the entity with that name, and **`Drag`** drags from one place on the screen to another.

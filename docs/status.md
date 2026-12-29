@@ -52,6 +52,8 @@ The owner has tried [plan 038](plans/038-choosing-files-and-placing-things.md) a
 
 [Plan 042](plans/042-maths-for-scripts.md) gives scripts vectors, angles and random numbers that can be saved. It is built and waits for the owner's review.
 
+[Plan 043](plans/043-actions.md) lets scripts ask for actions such as "jump", with the keys for them in a table. It waits for the owner's review too.
+
 Milestone 6, genre features, had five parts with a plan each:
 
 1. Scripts control the scene: create and remove entities, talk to each other, switch scenes. Done, see [plan 010](plans/010-scripts-control-the-scene.md).
@@ -133,7 +135,7 @@ What the code said about it, at plan 019. Plan 021 has built the files and moved
 
 *Worth adding early,* because it is harder later or saves time every day:
 
-- **Controllers and keys that players can change.** Scripts ask for an action, such as "confirm", and not for a key. Today: scripts and the component `Menu` name keys, the buttons of the mouse are keys too, and there are no controllers.
+- **Controllers and keys that players can change.** Today: scripts and the component `Menu` ask for actions, and a table has the keys for each, see [plan 043](plans/043-actions.md). It also says how the rest fits in. There are no controllers, and only the table can change keys.
 - **Saved games that survive updates.** A way to convert old saves. Today: they have a format number of the engine's, and one with another number is refused with a message. Nothing converts them, and a game has no number of its own for its scripts' state.
 - **A debug view in the running game:** the time of a frame, the number of entities, and the shapes of collisions. The owner would rather have this, as UI of the engine inside the game, than a dev mode that game builds have by default. Today: nothing. Collisions are in the package `collision`, so the engine does not know their shapes.
 
