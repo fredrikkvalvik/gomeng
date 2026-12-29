@@ -3,9 +3,7 @@ package ui
 import (
 	"fmt"
 	"slices"
-	"strings"
 	"sync"
-	"sync/atomic"
 
 	"github.com/wailsapp/wails/v3/pkg/fluidui"
 
@@ -64,24 +62,18 @@ type controls interface {
 // model is what the window shows. The session updates it through show, and the
 // widgets follow its properties.
 type model struct {
-	*shared
+	*workbench
 
-	ui atomic.Pointer[fluidui.UI] // nil until the window shows
-
-	mistake    *fluidui.Property[string] // what is wrong with what the user typed
-	problem    fluidui.Ref[string]       // that, and the trouble of the game
-	hasProblem fluidui.Ref[bool]
-	selected   *fluidui.Property[string]
-	rows       *fluidui.Property[[]row]
-	has3D      fluidui.Ref[bool]       // something of the scene is in the 3D world
-	ownEye     *fluidui.Property[bool] // the user looks at that with an eye of their own
-	lentFocus  bool                    // the scene has the focus of the list while F is held
-	ownView3D  fluidui.Ref[bool]       // that is so now: never while the game plays
-	brushText  *fluidui.Property[string]
-	hasEntity  *fluidui.Property[bool] // one is selected that can be edited
-	title      *fluidui.Property[string]
-	choices    fluidui.Ref[[]fluidui.SelectOption] // of components to add
-	tables     *fluidui.Property[[]session.Table]
+	selected  *fluidui.Property[string]
+	rows      *fluidui.Property[[]row]
+	has3D     fluidui.Ref[bool]       // something of the scene is in the 3D world
+	ownEye    *fluidui.Property[bool] // the user looks at that with an eye of their own
+	lentFocus bool                    // the scene has the focus of the list while F is held
+	ownView3D fluidui.Ref[bool]       // that is so now: never while the game plays
+	brushText *fluidui.Property[string]
+	hasEntity *fluidui.Property[bool]             // one is selected that can be edited
+	choices   fluidui.Ref[[]fluidui.SelectOption] // of components to add
+	tables    *fluidui.Property[[]session.Table]
 	// What the user has clicked last, which is what the inspector shows: an entry of a
 	// table, or something in the scene. Then table is empty.
 	table    *fluidui.Property[string]
@@ -112,7 +104,6 @@ type model struct {
 	browser   *fileBrowser
 	finder    *finder
 	snapping  *snapping
-	clicks    clicks
 
 	outside *fluidui.Property[bool]   // the user has left the inside of the scene
 	inside  fluidui.Ref[bool]         // the project view shows that
@@ -129,17 +120,6 @@ type model struct {
 	data       *dataTable // the one in the middle
 	panels     *panels
 	sheets     *sheetEditor
-
-	// The text field with the focus, for the UI thread only.
-	active      *field
-	activeInput int
-	inField     atomic.Bool     // active is set; for other threads
-	tabbed      bool            // the last key was Tab
-	trying      bool            // edits are only shown; see tryOut
-	dragged     *numberDrag     // the number that the user drags, or nil; see holdNumber
-	covering    *fluidui.Widget // lies over the whole window
-	density     float64         // how many pixels of the display there are for each point, for the UI thread only
-	passKeys    bool            // shortcuts are for the text field now
 
 	mu       sync.Mutex            // guards the fields below
 	next     func()                // what to do when unsaved edits are saved or given up
@@ -159,14 +139,11 @@ type model struct {
 
 func newModel() *model {
 	m := &model{
-		shared:       newShared(),
-		density:      1,
-		mistake:      fluidui.NewProperty(""),
+		workbench:    newWorkbench(newShared()),
 		selected:     fluidui.NewProperty(""),
 		rows:         fluidui.NewProperty([]row(nil)),
 		hasEntity:    fluidui.NewProperty(false),
 		brushText:    fluidui.NewProperty(""),
-		title:        fluidui.NewProperty("Gomeng"),
 		tables:       fluidui.NewProperty([]session.Table(nil)),
 		table:        fluidui.NewProperty(""),
 		entry:        fluidui.NewProperty(""),
@@ -220,10 +197,6 @@ func newModel() *model {
 			ui.Post(m.shownEntry.rest)
 		}
 	})
-	m.problem = fluidui.Computed2(m.mistake, m.trouble, func(mistake, trouble string) string {
-		return strings.TrimSpace(mistake + "\n" + trouble)
-	})
-	m.hasProblem = fluidui.Computed(m.problem, func(p string) bool { return p != "" })
 	m.selected.Watch(func(id string) {
 		m.session().Select(id)
 		if id != "" {
@@ -269,22 +242,6 @@ func (m *model) showOther() {
 	defer m.mu.Unlock()
 	m.findUses()
 	m.rows.Set(m.showRows())
-}
-
-// enterField notes that input i of a field got the focus.
-func (m *model) enterField(f *field, i int) {
-	m.active, m.activeInput = f, i
-	m.inField.Store(true)
-	f.begin(i)
-}
-
-// leaveField is called when the active text field lost the focus.
-func (m *model) leaveField() {
-	if m.active != nil {
-		m.active.end(m.activeInput)
-		m.active = nil
-		m.inField.Store(false)
-	}
 }
 
 // show takes over a new view of the session.
@@ -470,13 +427,4 @@ func (m *model) edit(edit scene.Edit) error {
 	err := m.session().Edit(edit)
 	m.report(err)
 	return err
-}
-
-// report shows an error, or clears the last one.
-func (m *model) report(err error) {
-	if err != nil {
-		m.mistake.Set(err.Error())
-		return
-	}
-	m.mistake.Set("")
 }
