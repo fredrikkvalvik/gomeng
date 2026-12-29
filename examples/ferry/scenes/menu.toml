@@ -733,3 +733,22 @@ color = ""
 align = "center"
 font = ""
 width = 0.0
+
+[[entity]]
+id = "tzxf2u"
+name = "rock"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Transform3D"
+position = [4.1, 0.0, -50.0]
+rotation = [0.0, 0.0, 0.0]
+scale = [5.49, 5.49, 5.49]
+
+[[entity.component]]
+type = "Model"
+file = "assets/rock.glb"
+animation = ""
+time = 0.0
+rate = 1.0
+once = false
