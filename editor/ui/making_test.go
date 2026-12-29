@@ -1,7 +1,6 @@
 package ui
 
 import (
-	"errors"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -19,27 +18,6 @@ func (s *screen) typeName(name string) {
 	s.typeOver(nameFieldID, name)
 	s.ui.KeyDown(fluidui.KeyEnter, false)
 	s.frame()
-}
-
-func TestMakingAScene(t *testing.T) {
-	s := projectScreen(t)
-	s.r.sceneError = errors.New("there is one already")
-	s.m.list.act(choiceScene)
-	assert.False(t, s.m.inside.Get(), "the row is in the project")
-	s.typeName("boss")
-	assert.Contains(t, s.m.problem.Get(), "there is one already")
-	assert.True(t, s.shown(nameFieldID), "it stays, to try another name")
-	s.r.sceneError = nil
-	s.typeOver(nameFieldID, "castle")
-	s.ui.KeyDown(fluidui.KeyEnter, false)
-	s.frame()
-	assert.Equal(t, []string{"new boss", "new castle"}, s.r.calls)
-	assert.Empty(t, s.m.problem.Get())
-	assert.False(t, s.shown(nameFieldID))
-	assert.False(t, s.r.in3D)
-	s.m.list.act(choiceScene3D)
-	s.typeName("island")
-	assert.True(t, s.r.in3D)
 }
 
 func TestMakingUnderANode(t *testing.T) {

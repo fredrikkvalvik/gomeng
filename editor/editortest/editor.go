@@ -44,10 +44,11 @@ type Editor struct {
 	Outside Outside
 	Dir     string // of the project
 
-	t     testing.TB
-	ui    *fluidui.UI
-	menu  string   // the ID of the context menu that a right click opened last
-	steps []string // what the test has done
+	t      testing.TB
+	window *ui.Window
+	ui     *fluidui.UI
+	menu   string   // the ID of the context menu that a right click opened last
+	steps  []string // what the test has done
 }
 
 // Outside is what the editor has asked of the computer, and what that answers.
@@ -77,6 +78,7 @@ func Run(t *testing.T, project Project, test func(t *testing.T, e *Editor)) {
 			ShowFolder: func(dir string) error { e.Outside.Shown = append(e.Outside.Shown, dir); return nil },
 			PlaySound:  func(file string) error { e.Outside.Played = append(e.Outside.Played, file); return nil },
 		})
+		e.window = window
 		t.Cleanup(window.Close)
 		t.Cleanup(e.explain) // before the window closes
 		e.ui.MeasureWidget = measure
@@ -126,6 +128,16 @@ func (e *Editor) frame() bool {
 	time.Sleep(frameTime)
 	synctest.Wait()
 	return busy || e.Game.heard() != before
+}
+
+// Close closes the window, as far as the editor lets it.
+func (e *Editor) Close() {
+	e.t.Helper()
+	e.step("close the window")
+	if e.window.MayClose() {
+		e.Outside.Quit = true
+	}
+	e.settle()
 }
 
 // Wait lets time pass. Little needs it, such as a file that changes on disk, which takes the

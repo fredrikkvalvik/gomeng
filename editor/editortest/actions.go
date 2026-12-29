@@ -71,10 +71,9 @@ func (e *Editor) Drag(from, to any, held ...string) {
 
 // Drag is one that is not over.
 type Drag struct {
-	e        *Editor
-	x, y     float64
-	from     string
-	released bool
+	e    *Editor
+	x, y float64
+	from string
 }
 
 // Hold presses on a target and keeps the button down.
@@ -247,6 +246,22 @@ func (e *Editor) Value(target any) string {
 	return textOf(*at)
 }
 
+// Column returns what is in a column of the table in view, from top to bottom.
+func (e *Editor) Column(title string) (cells []string) {
+	e.t.Helper()
+	nodes := e.inView()
+	header := slices.IndexFunc(nodes, func(n node) bool { return n.Role == fluidui.AccessibilityColumnHeader && n.Name == title })
+	if header < 0 {
+		e.t.Fatalf("no table in view has a column %q", title)
+	}
+	for _, n := range nodes {
+		if n.Role == fluidui.AccessibilityCell && n.ColumnIndex == nodes[header].ColumnIndex {
+			cells = append(cells, n.Name)
+		}
+	}
+	return cells
+}
+
 // Sees says if a target is in view. Unlike an action, it also takes a part of a text, so that
 // a test need not repeat a whole message.
 func (e *Editor) Sees(target any) bool {
@@ -254,7 +269,7 @@ func (e *Editor) Sees(target any) bool {
 	nodes := e.inView()
 	if text, ok := target.(string); ok {
 		return slices.ContainsFunc(nodes, func(n node) bool {
-			return !isPart(n) && (strings.Contains(n.Name, text) || strings.Contains(textOf(n), text)) || isPart(n) && n.Name == text
+			return n.Modal && strings.Contains(n.Description, text) || !isPart(n) && (strings.Contains(n.Name, text) || strings.Contains(textOf(n), text)) || isPart(n) && n.Name == text
 		})
 	}
 	_, problem := targetOf(target).find(e, nodes)

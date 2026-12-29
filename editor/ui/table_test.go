@@ -113,34 +113,6 @@ func TestACellThatNobodyChanged(t *testing.T) {
 	assert.Empty(t, s.r.calls)
 }
 
-func TestARefusedEditLeavesTheCell(t *testing.T) {
-	s := newTableScreen(t, "towers", "archer")
-	s.typeInCell("archer", "Range", "far")
-	assert.Contains(t, s.m.problem.Get(), "Range must be a number")
-	assert.True(t, s.m.data.typing(), "the text stays, to repair it")
-	s.shortcut(fluidui.KeyS, false)
-	assert.Empty(t, s.r.calls, "nothing is saved while a text does not fit")
-	require.NoError(t, s.ui.Focus(cellEditor))
-	s.ui.KeyDown(fluidui.KeyEscape, false)
-	s.frame()
-
-	s.r.dataError = errors.New("the game says no")
-	s.typeInCell("archer", "Range", "4")
-	assert.Contains(t, s.m.problem.Get(), "the game says no")
-	assert.Equal(t, "2.5", s.cells(0)[3])
-}
-
-func TestChoosingInACell(t *testing.T) {
-	s := newTableScreen(t, "towers", "archer")
-	s.editCell("archer", "Next")
-	assert.True(t, s.ui.SelectOpen(cellEditor), "one double click is enough")
-	s.ui.KeyDown(fluidui.KeyUp, false)
-	s.ui.KeyDown(fluidui.KeyEnter, false)
-	s.frame()
-	assert.Equal(t, []data.Edit{setTower("archer", "Next", text("archer"))}, s.r.data)
-	assert.False(t, s.m.data.typing())
-}
-
 func TestSavingCountsTheCellBeingEdited(t *testing.T) {
 	s := newTableScreen(t, "towers", "archer")
 	s.editCell("archer", "Range")
@@ -185,12 +157,6 @@ func TestActionsAreForEntriesWhileATableIsOpen(t *testing.T) {
 	s.frame()
 	_, column, _ := s.m.data.grid.Editing()
 	assert.Equal(t, keyColumn, column)
-}
-
-func TestSortingCountsStartingValues(t *testing.T) {
-	s := newTableScreen(t, "towers", "archer")
-	s.m.data.grid.SetSort("Range", true)
-	assert.Equal(t, "wall", s.cells(0)[0], "3 is what it starts with")
 }
 
 func TestUndoShowsWhatItChanged(t *testing.T) {

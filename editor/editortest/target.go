@@ -108,6 +108,24 @@ func At(x, y float64) Target {
 	}}
 }
 
+// Point is a place on a target, from its top left corner. It is for pictures, such as a sheet of
+// tiles, where nothing else has a name.
+func Point(target any, x, y float64) Target {
+	of := targetOf(target)
+	return Target{text: fmt.Sprintf("%v, %v on %s", x, y, of.text), find: func(e *Editor, nodes []node) (spot, string) {
+		found, problem := of.find(e, nodes)
+		if problem != "" {
+			return spot{}, problem
+		}
+		b := found.at.VisibleBounds
+		if x < 0 || y < 0 || x >= b.W || y >= b.H {
+			return spot{}, fmt.Sprintf("it is only %.0f by %.0f", b.W, b.H)
+		}
+		found.x, found.y = b.X+x, b.Y+y
+		return found, ""
+	}}
+}
+
 // Before is where to drop something so that it comes before a target in a list.
 func Before(target any) Target {
 	of := targetOf(target)
@@ -180,6 +198,11 @@ func (e *Editor) inView() []node {
 	nodes := slices.DeleteFunc(e.ui.AccessibilityTree(), func(n node) bool {
 		return n.Offscreen || n.VisibleBounds.W <= 0 || n.VisibleBounds.H <= 0
 	})
+	for i, n := range nodes {
+		if w, ok := e.ui.Lookup(n.WidgetID); ok && n.Modal && n.Description == "" {
+			nodes[i].Description = w.Content // FluidUI shows it, but leaves it out of the tree
+		}
+	}
 	if menu := e.openMenu(); menu != nil {
 		nodes = append(nodes, menuItems(menu)...)
 	}
@@ -228,6 +251,12 @@ func (e *Editor) outline() string {
 		fmt.Fprintf(&out, "  %s%s %q", strings.Repeat("  ", depth[n.ID]-1+max(0, n.Level-1)), n.Role, n.Name)
 		if value != "" {
 			fmt.Fprintf(&out, " = %q", value)
+		}
+		if value == "" && n.Placeholder != "" && n.Placeholder != n.Name {
+			fmt.Fprintf(&out, " (%s)", n.Placeholder)
+		}
+		if n.Modal && n.Description != "" {
+			fmt.Fprintf(&out, ": %s", n.Description)
 		}
 		for _, is := range []struct {
 			on   bool

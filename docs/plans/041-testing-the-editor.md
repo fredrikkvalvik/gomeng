@@ -55,3 +55,32 @@ func TestSpeedReachesTheGame(t *testing.T) {
 - Text sizes are estimates without a window, so tests cannot check layout to the pixel.
 
 **Later:** test projects for 3D and large games, a test that every control has a name, and a few checks in the real window.
+
+## Moved so far
+
+Steps 1–3 are done. Each old test was removed only when a new one covers all of it.
+
+| Old test | New test |
+|---|---|
+| TestBadTextIsReportedAndReverted | TestTextThatIsNotANumber |
+| TestEscapeCancelsTheEdit | TestEscapeWhileTyping |
+| TestPickAFile | TestPickAnImage |
+| TestEscapeCancelsADrag | TestEscapeWhileDragging |
+| TestWhilePlayingOnlySelectingWorks | TestWhilePlayingOnlySelecting |
+| TestDragACardIntoTheScene | TestDropAnImageInTheScene |
+| TestARefusedEditLeavesTheCell | TestACellThatDoesNotFit |
+| TestChoosingInACell | TestChooseInACell |
+| TestSortingCountsStartingValues | TestSortATable |
+| TestRenamingShowsTheUsesFirst | TestRenameAnEntryThatIsUsed |
+| TestFormChangesASingleBlock | TestChangeABlock |
+| TestMakingAScene | TestMakeAScene |
+| TestGoToAnything | TestGoToASceneByTyping, TestMakeNoSceneAfterAll |
+| TestANewEntityEndsTheSearch | TestANewEntityEndsTheSearch |
+| TestEntityShortcuts | TestShortcutsForEntities |
+| TestDeleteKeyRemovesOnlyFromTheTree | TestBackspaceDeletesOnlyInTheList |
+| TestClosingWithUnsavedEdits | TestCloseWithUnsavedEdits |
+| TestSavingOverAChangedFileAsks | TestSaveOverAFileThatChanged, TestLoadAFileThatChanged |
+
+- New without an old one: a whole drag as one edit, a gizmo, painting a map, moving in the list, following a reference, a failed build, a refused edit, and a view in another panel.
+- They found a mistake at once: after a search, a new entity showed the whole list again, but the text stayed in the search field. The old test only looked at the value behind the field.
+- FluidUI leaves two things out of its accessibility tree: the menu of a right click, and the explanation in a dialog. The library adds them.

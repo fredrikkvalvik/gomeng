@@ -155,23 +155,6 @@ func TestMakingAReferredEntry(t *testing.T) {
 	assert.Equal(t, []string{"add part weapons bolt Best"}, s.r.calls)
 }
 
-func TestRenamingShowsTheUsesFirst(t *testing.T) {
-	s := newWeaponScreen(t)
-	s.r.inCode = []session.CodeLine{{File: "scripts/hero.go", Line: 3}}
-	s.m.showOther()
-	require.NoError(t, s.m.renameEntry("weapons", "bolt", "arrow"))
-	s.frame()
-	assert.Empty(t, s.r.calls)
-	assert.Contains(t, s.m.question.Get(), "main, Hero, Arms, Holds")
-	assert.Contains(t, s.m.question.Get(), "scripts/hero.go:3")
-	s.press("renaming-go")
-	assert.Equal(t, []string{"rename weapons bolt arrow"}, s.r.calls)
-	assert.Equal(t, "arrow", s.m.entry.Get())
-
-	require.NoError(t, s.m.renameEntry("weapons", "wand", "rod"))
-	assert.Len(t, s.r.calls, 2, "nothing uses that one, so there is nothing to ask")
-}
-
 func TestRenamingToATakenKeyDoesNotAsk(t *testing.T) {
 	s := newWeaponScreen(t)
 	s.m.showOther()

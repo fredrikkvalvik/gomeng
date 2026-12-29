@@ -5,7 +5,6 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
 	"github.com/wailsapp/wails/v3/pkg/fluidui"
 
 	"github.com/fredrikkvalvik/gomeng/editor/session"
@@ -39,29 +38,6 @@ func (s *screen) shortcutWith(key fluidui.Key, modifiers fluidui.Modifiers) {
 	modifiers.Meta, modifiers.Control = mac, !mac
 	s.ui.KeyDownWithModifiers(key, modifiers)
 	s.frame()
-}
-
-func TestEntityShortcuts(t *testing.T) {
-	s := newSceneScreen(t)
-	s.shortcut(fluidui.KeyD, false)
-	assert.Equal(t, "b", s.r.selected, "the copy is selected")
-	s.m.selected.Set("a")
-	s.shortcut(fluidui.KeyN, true)
-	s.shortcut(fluidui.KeyN, false)
-	s.shortcut(fluidui.KeyZ, false)
-	s.shortcut(fluidui.KeyZ, true)
-	s.shortcut(fluidui.KeyS, false)
-	assert.Equal(t, []string{"duplicate a", "add a", "add ", "undo", "redo", "save false"}, s.r.calls)
-}
-
-func TestDeleteKeyRemovesOnlyFromTheTree(t *testing.T) {
-	s := newSceneScreen(t)
-	require.NoError(t, s.ui.Focus(speed))
-	s.ui.KeyDown(fluidui.KeyBackspace, false)
-	assert.Empty(t, s.r.edits)
-	require.NoError(t, s.ui.Focus(treeID))
-	s.ui.KeyDown(fluidui.KeyBackspace, false)
-	assert.Equal(t, []scene.Edit{scene.RemoveEntity{Entity: "a"}}, s.r.edits)
 }
 
 func TestUndoWhileTypingIsForTheText(t *testing.T) {
@@ -98,44 +74,6 @@ func TestComponents(t *testing.T) {
 	}, s.r.edits)
 	_, exists := s.ui.Lookup("a/-1/remove")
 	assert.False(t, exists, "a transform must stay")
-}
-
-func TestClosingWithUnsavedEdits(t *testing.T) {
-	s := newSceneScreen(t)
-	quits := 0
-	s.m.quit = func() { quits++ }
-	assert.True(t, s.m.mayLeave())
-
-	v := view(5)
-	v.SceneFile, v.Unsaved = "main.toml", true
-	s.show(v)
-	assert.Contains(t, s.m.title.Get(), "unsaved")
-	assert.False(t, s.m.mayLeave())
-	s.frame()
-	s.shortcut(fluidui.KeyD, false)
-	assert.Empty(t, s.r.calls, "a question is open")
-	s.press("leaving-cancel")
-	assert.False(t, s.m.leaving.Get())
-	assert.Zero(t, quits)
-
-	assert.False(t, s.m.mayLeave())
-	s.frame()
-	s.press("leaving-save")
-	assert.Equal(t, []string{"save false"}, s.r.calls)
-	assert.Equal(t, 1, quits)
-	assert.True(t, s.m.mayLeave(), "the user has answered")
-}
-
-func TestSavingOverAChangedFileAsks(t *testing.T) {
-	s := newSceneScreen(t)
-	s.r.saveError = session.ErrChangedOnDisk
-	s.shortcut(fluidui.KeyS, false)
-	assert.True(t, s.m.conflict.Get())
-	s.press("conflict-replace")
-	s.shortcut(fluidui.KeyS, false)
-	s.press("conflict-load")
-	assert.Equal(t, []string{"save false", "save true", "save false", "revert"}, s.r.calls)
-	assert.False(t, s.m.conflict.Get())
 }
 
 func TestWhereADropLands(t *testing.T) {
@@ -207,13 +145,4 @@ func TestKeepingEditsInAConflictGoesOn(t *testing.T) {
 	s.r.saveError = nil
 	s.press("conflict-replace")
 	assert.Equal(t, 1, went)
-}
-
-func TestANewEntityEndsTheSearch(t *testing.T) {
-	s := newSceneScreen(t)
-	s.m.search.Set("nothing")
-	s.m.selectNew("a", nil)
-	s.frame()
-	assert.Empty(t, s.m.search.Get())
-	assert.Equal(t, "a", s.m.tree.view.State().Selected)
 }

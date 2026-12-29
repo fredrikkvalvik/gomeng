@@ -2,6 +2,7 @@ package editortest
 
 import (
 	"errors"
+	"reflect"
 	"slices"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
@@ -80,7 +81,7 @@ func (g *Game) Components(entity string) (types []string) {
 }
 
 // Field returns a field of an entity's components, by the name in the code. Only one of them
-// can have it.
+// can have it. A list in a script is an api.Value.
 func (g *Game) Field(entity, field string) (v any) {
 	g.t.Helper()
 	g.now(func(r *run) {
@@ -98,6 +99,9 @@ func (g *Game) Field(entity, field string) (v any) {
 			}
 			if slices.ContainsFunc(fields, func(f api.Field) bool { return f.Name == field }) {
 				v = plain(valueIn(fields, field))
+				if of := reflect.ValueOf(c.Data).Elem(); c.Type != "Script" && of.FieldByName(field).Kind() == reflect.Slice {
+					v = of.FieldByName(field).Interface()
+				}
 				found++
 			}
 		}

@@ -69,25 +69,6 @@ func newFileScreen(t *testing.T) *screen {
 	return s
 }
 
-func TestPickAFile(t *testing.T) {
-	s := newFileScreen(t)
-	s.press(towerIcon + "/file")
-	assert.True(t, s.m.asking())
-	b := s.m.picker.browser
-	assert.Equal(t, "assets/rocks", b.folder.Get(), "it begins where the file is")
-	assert.Equal(t, []fileCard{{file: someFiles[2]}}, b.shown.Get(), "only images")
-	s.press("pick-file/up")
-	assert.Equal(t, "assets", b.folder.Get())
-	s.press("pick-file/assets/rocks")
-	assert.Equal(t, "assets/rocks", b.folder.Get())
-	s.press("pick-file/up")
-	s.press("pick-file/assets/hero.png")
-	assert.False(t, s.m.asking())
-	s.press(towerIcon + "/file")
-	s.press("file-picker-none")
-	assert.Equal(t, []any{setTower("wall", "Icon", text("assets/hero.png")), setTower("wall", "Icon", api.Value{})}, []any{s.r.data[0], s.r.data[1]})
-}
-
 func TestEnterPicksTheFirstFileFound(t *testing.T) {
 	s := newFileScreen(t)
 	s.press(towerIcon + "/file")

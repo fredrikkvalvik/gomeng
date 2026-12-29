@@ -58,6 +58,10 @@ func NewWindow(out Outside) *Window {
 // Open opens the game in dir. The window shows what is wrong if it cannot.
 func (w *Window) Open(dir string) { w.m.switchTo(dir) }
 
+// MayClose says if the window can close now. If not, it asks the user, and the answer closes
+// it with Quit.
+func (w *Window) MayClose() bool { return w.m.mayLeave() }
+
 // Close ends the game of the open project.
 func (w *Window) Close() { w.projects.Close() }
 
@@ -100,7 +104,7 @@ func Run(dir string) error {
 	app = application.New(application.Options{
 		Name:       "Gomeng",
 		Mac:        application.MacOptions{ApplicationShouldTerminateAfterLastWindowClosed: true},
-		ShouldQuit: m.mayLeave,
+		ShouldQuit: w.MayClose,
 		OnShutdown: w.Close,
 	})
 	app.Menu.Set(menuBar(m))
@@ -110,7 +114,7 @@ func Run(dir string) error {
 		Content: window.Content(w.Content, window.Theme(theme)),
 	})
 	win.RegisterHook(events.Common.WindowClosing, func(event *application.WindowEvent) {
-		if !m.mayLeave() {
+		if !w.MayClose() {
 			event.Cancel()
 		}
 	})

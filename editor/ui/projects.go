@@ -92,7 +92,7 @@ func (m *model) switchTo(dir string) {
 	m.shownEntry.clear()
 	m.emptyLog()
 	m.selected.Set("")
-	m.search.Set("")
+	m.clearSearch()
 	m.closeTable()
 	m.trail.clear()
 	m.outside.Set(false)

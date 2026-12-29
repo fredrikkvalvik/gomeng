@@ -108,34 +108,6 @@ func TestDraggingWhatSomethingElsePlaces(t *testing.T) {
 	assert.Len(t, s.r.edits, 1, "the session refuses it and says why")
 }
 
-func TestEscapeCancelsADrag(t *testing.T) {
-	s := newStage(t, nil)
-	s.mouse("down", 100, 50)
-	s.answer(square())
-	s.mouse("move", 130, 50)
-	require.NoError(t, s.ui.Focus(sceneID))
-	require.NoError(t, s.ui.KeyDownWithModifiers(fluidui.KeyEscape, fluidui.Modifiers{}))
-	s.frame()
-	assert.Equal(t, moveTo("a", api.Vec2{X: 50, Y: -100}), s.r.previews[len(s.r.previews)-1])
-	s.mouse("move", 150, 50)
-	s.mouse("up", 150, 50)
-	assert.Len(t, s.r.previews, 2)
-	assert.Empty(t, s.r.edits)
-}
-
-func TestWhilePlayingOnlySelectingWorks(t *testing.T) {
-	s := newStage(t, square())
-	s.m.playing.Set(true)
-	s.mouse("down", 100, 50)
-	s.answer(square())
-	s.mouse("move", 130, 50)
-	s.mouse("up", 130, 50)
-	assert.Equal(t, "a", s.r.selected)
-	s.arrow(fluidui.KeyRight, false)
-	assert.Empty(t, s.r.previews)
-	assert.Empty(t, s.r.edits)
-}
-
 func (s *screen) arrow(key fluidui.Key, shift bool) {
 	s.t.Helper()
 	require.NoError(s.t, s.ui.Focus(sceneID))

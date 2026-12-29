@@ -95,6 +95,13 @@ func (m *model) followEntry() {
 
 // tableInMiddle shows the open table in place of the scene.
 func tableInMiddle(m *model) fluidui.Element {
-	return fluidui.FlexColumn(m.data.element().Grow(1).Basis(fluidui.Px(0)).Width(fluidui.Percent(100))).
+	pane := fluidui.FlexColumn(m.data.element().Grow(1).Basis(fluidui.Px(0)).Width(fluidui.Percent(100))).
 		ID("table-pane").Grow(1).Basis(fluidui.Px(0)).Width(fluidui.Percent(100)).BindVisible(m.tableInMiddle)
+	return bind(pane, m.middle, fluidui.Target[string]{
+		Name: "name", OneWay: true,
+		Apply: func(_ *fluidui.UI, w *fluidui.Widget, table string) error {
+			w.Accessibility = &fluidui.AccessibilityOptions{Label: &table}
+			return nil
+		},
+	})
 }

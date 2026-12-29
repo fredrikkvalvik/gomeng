@@ -398,28 +398,6 @@ func TestAfterEnterTheFieldShowsWhatTheGameSays(t *testing.T) {
 	assert.Equal(t, "2", s.widget(speed).Text)
 }
 
-func TestBadTextIsReportedAndReverted(t *testing.T) {
-	s := newScreen(t)
-	s.show(view(5))
-	s.typeOver(speed, "fast")
-	require.NoError(t, s.ui.Focus(positionX))
-	s.frame()
-	assert.Empty(t, s.r.edits)
-	assert.Contains(t, s.m.problem.Get(), "Speed must be a number")
-	assert.Equal(t, "2", s.widget(speed).Text)
-}
-
-func TestEscapeCancelsTheEdit(t *testing.T) {
-	s := newScreen(t)
-	s.show(view(5))
-	s.typeOver(speed, "3")
-	s.ui.KeyDown(fluidui.KeyEscape, false)
-	s.frame()
-	assert.Empty(t, s.r.edits)
-	assert.Equal(t, "2", s.widget(speed).Text)
-	assert.Empty(t, s.ui.Focused())
-}
-
 func TestTabSelectsTheNextField(t *testing.T) {
 	s := newScreen(t)
 	s.show(view(5))

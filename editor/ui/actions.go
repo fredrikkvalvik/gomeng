@@ -302,7 +302,7 @@ func (m *model) duplicate() {
 func (m *model) selectNew(id string, err error) {
 	m.report(err)
 	if err == nil {
-		m.search.Set("") // it could leave the new entity out
+		m.clearSearch() // it could leave the new entity out
 		m.selected.Set(id)
 	}
 }

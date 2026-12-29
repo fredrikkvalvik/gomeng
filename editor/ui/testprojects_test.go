@@ -8,9 +8,15 @@ import (
 // The projects that tests open, and the scripts and data of all of them. A test that needs
 // something more adds a file with With.
 
-// yard has two sprites that do not touch, 32 pixels wide, and a table of towers.
+// yard has things to move in its scene, which are 32 pixels wide and do not touch:
+//
+//   - Square, at 100, 100, with a Walker that sees 60 far
+//   - Other, at 300, 200, and Child on it, 100 to the right
+//
+// Its other scene is boss, and its data are towers that refer to each other.
 var yard = editortest.Project{
-	"assets/box.png": editortest.Image(32, 32),
+	"assets/box.png":        editortest.Image(32, 32),
+	"assets/rocks/grey.png": editortest.Image(16, 16),
 	"scenes/main.toml": `format = 1
 
 [[entity]]
@@ -35,6 +41,22 @@ position = [300.0, 200.0]
 [[entity.component]]
 type = "Sprite"
 image = "assets/box.png"
+
+[[entity]]
+id = "child"
+name = "Child"
+parent = "other"
+position = [100.0, 0.0]
+
+[[entity.component]]
+type = "Sprite"
+image = "assets/box.png"
+`,
+	"scenes/boss.toml": `format = 1
+
+[[entity]]
+id = "boss"
+name = "Boss"
 `,
 	"data/towers.toml": `format = 1
 
@@ -42,20 +64,54 @@ image = "assets/box.png"
 key = "archer"
 cost = 50
 range = 2.5
+next = "cannon"
 
 [[entry]]
 key = "cannon"
 cost = 120
-range = 1.5
+
+[[entry]]
+key = "wall"
+cost = 10
+range = 0.5
 `,
 }
 
-// Walker is a script with a field of each simple kind.
+// painted is a scene with only a map of 4 by 3 cells of 32 pixels, from the corner.
+var painted = editortest.Project{
+	"assets/tiles.png": editortest.Image(64, 32),
+	"data/sheets.toml": `format = 1
+
+[[entry]]
+key = "ground"
+image = "assets/tiles.png"
+frameSize = [32.0, 32.0]
+`,
+	"scenes/main.toml": `format = 1
+
+[[entity]]
+id = "map"
+name = "Map"
+
+[[entity.component]]
+type = "Tilemap"
+sheet = "ground"
+cellSize = [32.0, 32.0]
+rows = [
+  [1, 1, 1, 1],
+  [1, 1, 1, 1],
+  [1, 1, 1, 1],
+]
+`,
+}
+
+// Walker is a script with a field of each simple kind, and a gizmo.
 type Walker struct {
 	Speed float64
 	Steps int
 	Loud  bool
 	Says  string
+	Sight float64 `gizmo:"radius"`
 }
 
 func (w *Walker) ScriptName() string             { return "Walker" }
@@ -65,9 +121,23 @@ func (w *Walker) Update(script.Context, float64) {}
 type Tower struct {
 	Cost  int
 	Range float64
+	Next  script.Ref[Tower]
+	Hit   Effect
 }
 
+// Effect is a block with two kinds.
+type Effect interface{ Apply() }
+
+type Burn struct{ Seconds float64 }
+
+type Push struct{ Far int }
+
+func (Burn) Apply() {}
+func (Push) Apply() {}
+
 func init() {
-	script.Register(func() script.Script { return &Walker{Speed: 1, Says: "hello"} })
-	script.RegisterData("towers", func() Tower { return Tower{} })
+	script.Register(func() script.Script { return &Walker{Speed: 1, Says: "hello", Sight: 60} })
+	script.RegisterData("towers", func() Tower { return Tower{Range: 3} })
+	script.RegisterBlock("burn", func() Burn { return Burn{Seconds: 2} })
+	script.RegisterBlock("push", func() Push { return Push{Far: 1} })
 }

@@ -47,17 +47,6 @@ func (s *screen) find(search string) {
 	assert.False(s.t, s.m.finder.open.Get())
 }
 
-func TestGoToAnything(t *testing.T) {
-	s := projectScreen(t)
-	s.find("boss")
-	assert.Equal(t, []string{"open boss.toml"}, s.r.calls)
-	s.find("")
-	assert.Equal(t, "main.toml", s.m.sceneFile.Get(), "nothing typed goes to where the user was last")
-	s.find("new scene")
-	s.frame()
-	assert.Equal(t, nameFieldID, s.ui.Focused(), "commands are there too")
-}
-
 func TestGoToAFile(t *testing.T) {
 	s := projectScreen(t)
 	s.m.files.Set([]session.File{{Path: "assets/rocks/grey.png", Kind: api.FileImage}})

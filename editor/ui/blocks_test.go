@@ -125,18 +125,3 @@ func TestBlocksChangeWhileTheFormIsOpen(t *testing.T) {
 	s.ui.KeyDown(fluidui.KeyEnter, false)
 	require.Equal(t, []data.Edit{effectsAre(blockWith("draw", count(2)), blockWith("draw", count(8)), blockWith("summon"))}, s.r.data)
 }
-
-func TestFormChangesASingleBlock(t *testing.T) {
-	last := func(v api.Value) data.Edit {
-		return data.SetField{Table: "cards", Key: "feast", Field: "Last", Value: v}
-	}
-	of := blockField{owner: session.Place{Table: "cards", Key: "feast"}, name: "Last"}
-	s := newBlockScreen(t, api.Value{})
-	assert.Equal(t, "Add", s.widget("data/cards/feast/Last/blocks/add").Text)
-	s.m.addBlock(of, "summon")
-	s.show(blockView(blockWith("summon")))
-	assert.Equal(t, "Change", s.widget("data/cards/feast/Last/blocks/add").Text)
-	s.m.addBlock(of, "draw")
-	s.press("data/cards/feast/Last/0/summon/block/remove")
-	assert.Equal(t, []data.Edit{last(blockWith("summon")), last(blockWith("draw")), last(api.Value{})}, s.r.data)
-}

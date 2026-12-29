@@ -101,23 +101,6 @@ func TestAddInTheMiddleOfTheView(t *testing.T) {
 	assert.Equal(t, session.New{}, s.r.added[0], "without a picture there is no middle")
 }
 
-// The mouse drags a card, while the game keeps sending what is new.
-func TestDragACardIntoTheScene(t *testing.T) {
-	s := newFloor(t, false)
-	card, target := "files/assets/hero.png", s.widget(sceneID)
-	from, _ := s.ui.Bounds(card)
-	to, _ := s.ui.Bounds(target.ID)
-	s.ui.PointerDown(from.X+from.W/2, from.Y+from.H/2)
-	s.ui.PointerMove(from.X+from.W/2+10, from.Y+from.H/2)
-	s.m.tables.Set([]session.Table{{Name: api.SheetTable, Entries: []api.DataEntry{{Key: "walker"}}}})
-	s.frame()
-	s.ui.PointerMove(to.X+20, to.Y+30)
-	s.ui.PointerUp(to.X+20, to.Y+30)
-	s.frame()
-	require.Len(t, s.r.added, 1)
-	assert.Equal(t, api.Vec2{X: 40, Y: 60}, s.r.added[0].Place.(session.OnScreen).At)
-}
-
 func TestTheFilesPanel(t *testing.T) {
 	s := newFloor(t, false)
 	var played []string
