@@ -274,12 +274,12 @@ func TestPictures(t *testing.T) {
 	taken := byte(0)
 	send := func() bool {
 		require.NoError(t, link.Update())
-		space, _, _, wanted := link.WantsPicture()
-		if wanted {
+		wanted, ok := link.WantsPicture()
+		if ok {
 			taken++
-			link.SendPicture(Picture{Size: space, Screen: image.Pt(8, 6), Read: func(pixels []byte) { pixels[0] = taken }})
+			link.SendPicture(Picture{Size: wanted.Size, Screen: image.Pt(8, 6), Read: func(pixels []byte) { pixels[0] = taken }})
 		}
-		return wanted
+		return ok
 	}
 	next := func() protocol.Picture {
 		t.Helper()
@@ -319,11 +319,11 @@ func TestASlowEditorMissesPictures(t *testing.T) {
 	require.NoError(t, err)
 	space := image.Pt(4000, 2000) // more than the network holds
 	require.NoError(t, conn.Send(protocol.Show{Space: space}))
-	updateUntil(t, link, func() bool { _, _, _, wanted := link.WantsPicture(); return wanted })
+	updateUntil(t, link, func() bool { _, wanted := link.WantsPicture(); return wanted })
 	for range pictureBuffers {
 		link.SendPicture(Picture{Size: space, Read: func([]byte) {}})
 	}
-	_, _, _, wanted := link.WantsPicture()
+	_, wanted := link.WantsPicture()
 	assert.False(t, wanted, "the game would wait for the editor")
 	go func() {
 		for {
@@ -332,7 +332,7 @@ func TestASlowEditorMissesPictures(t *testing.T) {
 			}
 		}
 	}()
-	updateUntil(t, link, func() bool { _, _, _, wanted := link.WantsPicture(); return wanted })
+	updateUntil(t, link, func() bool { _, wanted := link.WantsPicture(); return wanted })
 }
 
 func TestPick(t *testing.T) {
@@ -353,9 +353,9 @@ func TestTheEditorsOwnEye(t *testing.T) {
 	eye := &scene.Eye{Turn: 30, Distance: 5}
 	require.NoError(t, conn.Send(protocol.Select{Entity: entity.ID()}))
 	require.NoError(t, conn.Send(protocol.Show{Space: image.Pt(4, 4), Eye: eye}))
-	updateUntil(t, link, func() bool { _, _, seen, wanted := link.WantsPicture(); return wanted && seen != nil })
-	_, _, seen, _ := link.WantsPicture()
-	assert.Equal(t, eye, seen)
+	updateUntil(t, link, func() bool { wanted, ok := link.WantsPicture(); return ok && wanted.Eye != nil })
+	wanted, _ := link.WantsPicture()
+	assert.Equal(t, eye, wanted.Eye)
 	link.SendPicture(Picture{Size: image.Pt(1, 1), Screen: image.Pt(1, 1), Read: func([]byte) {}})
 	for m := range received {
 		if p, ok := m.(protocol.Picture); ok {
@@ -375,13 +375,14 @@ func TestLargePicturesAreSmallerWhileTheSceneMoves(t *testing.T) {
 	}()
 	next := func() image.Point {
 		t.Helper()
-		var space image.Point
-		updateUntil(t, link, func() (wanted bool) { space, _, _, wanted = link.WantsPicture(); return wanted })
-		link.SendPicture(Picture{Size: space, Read: func([]byte) {}})
-		return space
+		var wanted Wanted
+		updateUntil(t, link, func() (ok bool) { wanted, ok = link.WantsPicture(); return ok })
+		link.SendPicture(Picture{Size: wanted.Size, Read: func([]byte) {}})
+		assert.InDelta(t, float64(wanted.Size.X)/960, wanted.Look.Scale, 0.01, "it shows the same part")
+		return wanted.Size
 	}
 	full := image.Pt(3840, 2160)
-	require.NoError(t, conn.Send(protocol.Show{Space: full}))
+	require.NoError(t, conn.Send(protocol.Show{Space: full, Look: &scene.Look{Scale: 4}}))
 	assert.Equal(t, full, next(), "a single change")
 	require.NoError(t, conn.Send(protocol.Play{Playing: true}))
 	updateUntil(t, link, link.Playing)
@@ -393,7 +394,7 @@ func TestLargePicturesAreSmallerWhileTheSceneMoves(t *testing.T) {
 	assert.Equal(t, image.Pt(2560, 1440), next())
 	assert.Equal(t, full, next(), "sharp again when nothing moves")
 	require.NoError(t, link.Update())
-	_, _, _, wanted := link.WantsPicture()
+	_, wanted := link.WantsPicture()
 	assert.False(t, wanted)
 }
 

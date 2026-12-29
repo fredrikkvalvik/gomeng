@@ -55,7 +55,7 @@ func (h *hand) pixels() func(x, y float64) color.RGBA {
 	require.True(h.t, window.Do(func() {
 		target := graphics.NewTarget(picture.Rect.Size())
 		defer target.Free()
-		h.g.render(target, picture.Rect, api.Vec2{}, h.g.lens())
+		h.g.render(target, picture.Rect)
 		target.Read(picture.Pix)
 	}))
 	return func(x, y float64) color.RGBA { return picture.RGBAAt(int(100+10*x), int(50-10*y)) }

@@ -1,0 +1,33 @@
+package scene
+
+import (
+	"image"
+	"math"
+
+	"github.com/fredrikkvalvik/gomeng/engine/api"
+)
+
+// Look is the part of the game's screen that a picture for the editor shows. It can go
+// beyond the screen, and the 3D world goes on there too.
+type Look struct {
+	Middle api.Vec2 // the place on the game's screen in the middle of the picture
+	Scale  float64  // how many pixels of the picture there are for each of the game's screen
+}
+
+// WholeScreen returns the look that shows all of a screen as large as fits in a space, in
+// pixels. If whole is set, it is enlarged by a whole number.
+func WholeScreen(screen, space image.Point, whole bool) Look {
+	scale := min(float64(space.X)/float64(screen.X), float64(space.Y)/float64(screen.Y))
+	if whole && scale > 1 {
+		scale = math.Floor(scale)
+	}
+	return Look{Middle: api.Vec2{X: float64(screen.X) / 2, Y: float64(screen.Y) / 2}, Scale: scale}
+}
+
+// Corner returns the place on the game's screen in the corner of a picture of a size. It
+// is a whole number of the picture's pixels from the corner of the screen, so that pixel
+// art stays sharp.
+func (l Look) Corner(size image.Point) api.Vec2 {
+	corner := func(middle float64, side int) float64 { return math.Round(middle*l.Scale-float64(side)/2) / l.Scale }
+	return api.Vec2{X: corner(l.Middle.X, size.X), Y: corner(l.Middle.Y, size.Y)}
+}

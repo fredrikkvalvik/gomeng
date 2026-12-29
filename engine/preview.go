@@ -10,7 +10,6 @@ import (
 	"slices"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
-	"github.com/fredrikkvalvik/gomeng/engine/draw"
 	"github.com/fredrikkvalvik/gomeng/engine/editorlink"
 	"github.com/fredrikkvalvik/gomeng/engine/graphics"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
@@ -55,12 +54,11 @@ type previewer struct {
 	empty   int        // for how many updates there was nothing to see
 	moved   bool       // it may look different from the last picture
 
-	canvas  *graphics.Target // the part, for a SmallScreen
-	target  *graphics.Target // the picture
-	pixels  []byte           // of the target
-	sent    []byte           // the pixels of the last picture; empty if the editor has none of this entry
-	sentFor image.Point      // the size of that picture
-	sentAt  [3]any           // where it showed things
+	picture picture
+	pixels  []byte      // of the picture
+	sent    []byte      // the pixels of the last picture; empty if the editor has none of this entry
+	sentFor image.Point // the size of that picture
+	sentAt  [3]any      // where it showed things
 }
 
 type copyResult struct {
@@ -318,22 +316,12 @@ func (p *previewer) draw(real *game) {
 	}
 	part := image.Pt(int(p.part.Max.X-p.part.Min.X), int(p.part.Max.Y-p.part.Min.Y))
 	size := fit(part, space, real.config.WholeSteps)
-	p.target = sized(p.target, size)
 	scale := float64(size.X) / float64(part.X)
-	corner := scene.Matrix{A: 1, D: 1, X: -p.part.Min.X, Y: -p.part.Min.Y}
-	enlarge := scene.Matrix{A: scale, D: scale}
-	if real.config.SmallScreen {
-		p.canvas = sized(p.canvas, part)
-		p.game.drawScene(p.canvas, corner, p.game.lens())
-		shown := p.canvas.Image()
-		draw.Image(p.target, shown, enlarge, graphics.White, draw.Crisp, draw.Whole(shown)...)
-	} else {
-		p.game.drawScene(p.target, enlarge.Mul(corner), p.game.lens())
-	}
+	p.picture.draw(p.game, size, p.part.Min, scale, p.game.lens())
 	if n := 4 * size.X * size.Y; len(p.pixels) != n {
 		p.pixels = make([]byte, n)
 	}
-	p.target.Read(p.pixels)
+	p.picture.target.Read(p.pixels)
 	message := editorlink.EntryPicture{Entry: p.entry, Entity: p.entity()}
 	if message.Entity != nil {
 		message.View, message.Look = p.game.View(message.Entity), p.game.Look(message.Entity)
@@ -343,7 +331,7 @@ func (p *previewer) draw(real *game) {
 		p.moved = false
 		return
 	}
-	message.Picture = editorlink.Picture{Size: size, Screen: part, Pan: p.part.Min, Whole: real.config.WholeSteps, Read: func(pixels []byte) { copy(pixels, p.pixels) }}
+	message.Picture = editorlink.Picture{Size: size, Screen: part, Corner: p.part.Min, Scale: scale, Whole: real.config.WholeSteps, Read: func(pixels []byte) { copy(pixels, p.pixels) }}
 	if real.editor.SendEntry(message) {
 		p.sent, p.sentFor, p.sentAt, p.moved = append(p.sent[:0], p.pixels...), size, at, false
 	}

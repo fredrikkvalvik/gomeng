@@ -5,8 +5,11 @@ import (
 	"image/color"
 	"math"
 
+	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/draw"
 	"github.com/fredrikkvalvik/gomeng/engine/editorlink"
 	"github.com/fredrikkvalvik/gomeng/engine/graphics"
+	"github.com/fredrikkvalvik/gomeng/engine/scene"
 )
 
 func (w *editedGame) Draw(screen *graphics.Target) {
@@ -19,29 +22,65 @@ func (w *editedGame) Draw(screen *graphics.Target) {
 
 // sendPicture gives the editor a picture of the scene, if it wants one now.
 func (w *editedGame) sendPicture() {
-	space, pan, eye, wanted := w.editor.WantsPicture()
-	if !wanted {
+	wanted, ok := w.editor.WantsPicture()
+	if !ok {
 		return
 	}
 	screen := w.screen()
-	size := fit(screen, space, w.config.WholeSteps)
-	w.picture = sized(w.picture, size)
-	w.picture.Fill(color.Black)
-	w.render(w.picture, image.Rectangle{Max: size}, pan, w.lensOf(eye))
-	l := w.lensOf(eye)
+	look := scene.WholeScreen(screen, wanted.Size, w.config.WholeSteps)
+	if wanted.Look != nil {
+		look = *wanted.Look
+	}
+	corner, l := look.Corner(wanted.Size), w.lensOf(wanted.Eye)
+	w.views.forget()
+	w.picture.black = true
+	w.picture.draw(w.game, wanted.Size, corner, look.Scale, l)
 	w.editor.SendPicture(editorlink.Picture{
-		Size: size, Screen: screen, Pan: pan, Whole: w.config.WholeSteps, Scene: l.camera, World: w.worldTo(l), Unit: l.unit, Read: w.picture.Read,
+		Size: wanted.Size, Screen: screen, Corner: corner, Scale: look.Scale, Whole: w.config.WholeSteps,
+		Scene: l.camera, World: w.worldTo(l), Unit: l.unit, Read: w.picture.target.Read,
 	})
+}
+
+// picture is what a part of a game's screen looks like, for the editor.
+type picture struct {
+	black  bool // behind everything; or else it is transparent
+	target *graphics.Target
+	canvas *graphics.Target // the part in the game's own pixels, for a SmallScreen
+}
+
+// draw draws a picture of a size. corner is the place on the game's screen in its corner,
+// and scale says how many pixels it has for each of the screen's.
+func (p *picture) draw(g *game, size image.Point, corner api.Vec2, scale float64, lens lens) {
+	p.target = p.empty(p.target, size)
+	if !g.config.SmallScreen || lens.eye != nil || scale < 1 { // or else the canvas would be larger than the picture
+		g.drawScene(p.target, scene.Matrix{A: scale, D: scale, X: -corner.X * scale, Y: -corner.Y * scale}, lens)
+		return
+	}
+	first := api.Vec2{X: math.Floor(corner.X), Y: math.Floor(corner.Y)}
+	side := func(first, corner float64, side int) int {
+		return int(math.Ceil(corner+float64(side)/scale-1e-6) - first)
+	}
+	p.canvas = p.empty(p.canvas, image.Pt(side(first.X, corner.X, size.X), side(first.Y, corner.Y, size.Y)))
+	g.drawScene(p.canvas, scene.Matrix{A: 1, D: 1, X: -first.X, Y: -first.Y}, lens)
+	shown := p.canvas.Image()
+	enlarge := scene.Matrix{A: scale, D: scale, X: (first.X - corner.X) * scale, Y: (first.Y - corner.Y) * scale}
+	draw.Image(p.target, shown, enlarge, graphics.White, draw.Crisp, draw.Whole(shown)...)
+}
+
+// empty returns a target of a size with nothing on it, the old one if that fits.
+func (p *picture) empty(old *graphics.Target, size image.Point) *graphics.Target {
+	target := sized(old, size)
+	if p.black {
+		target.Fill(color.Black)
+	}
+	return target
 }
 
 // fit returns the largest size with the shape of screen that fits in space. If
 // whole is set, that is a whole number of times the screen, unless not even one
 // fits.
 func fit(screen, space image.Point, whole bool) image.Point {
-	scale := min(float64(space.X)/float64(screen.X), float64(space.Y)/float64(screen.Y))
-	if whole && scale > 1 {
-		scale = math.Floor(scale)
-	}
+	scale := scene.WholeScreen(screen, space, whole).Scale
 	side := func(length int) int { return max(1, int(math.Round(float64(length)*scale))) }
 	return image.Pt(side(screen.X), side(screen.Y))
 }

@@ -9,23 +9,23 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
-	"github.com/fredrikkvalvik/gomeng/engine/graphics"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 	"github.com/fredrikkvalvik/gomeng/engine/window"
 )
 
-// from returns the picture that the editor gets, in the size of the game's screen.
-func (h *hand) from(eye *scene.Eye, pan api.Vec2) *image.RGBA {
+// from returns the picture that the editor gets, in the size of the game's screen, with a
+// place on that in its corner.
+func (h *hand) from(eye *scene.Eye, corner api.Vec2) *image.RGBA {
 	h.t.Helper()
 	skipIfShort(h.t)
-	picture := image.NewRGBA(image.Rectangle{Max: h.g.screen()})
+	img := image.NewRGBA(image.Rectangle{Max: h.g.screen()})
 	require.True(h.t, window.Do(func() {
-		target := graphics.NewTarget(picture.Rect.Size())
-		defer target.Free()
-		h.g.render(target, picture.Rect, pan, h.g.lensOf(eye))
-		target.Read(picture.Pix)
+		var p picture
+		p.draw(h.g, img.Rect.Size(), corner, 1, h.g.lensOf(eye))
+		defer p.target.Free()
+		p.target.Read(img.Pix)
 	}))
-	return picture
+	return img
 }
 
 func TestTheEditorsEye(t *testing.T) {

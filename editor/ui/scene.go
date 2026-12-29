@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"image"
 	"image/color"
 	"math"
 
@@ -31,7 +32,7 @@ type scenePanel struct {
 	asked    *controls // who was asked for pictures of that size
 	press    *press    // nil unless a button is down on the panel
 	stroke   *stroke   // the same while painting
-	pan      api.Vec2  // the place on the game's screen in the corner of the picture
+	pan      api.Vec2  // how far the picture is from the middle of the game's screen
 	pointed  api.Cell  // the cell under the pointer while painting
 	pointing bool      // there is one
 
@@ -114,21 +115,32 @@ func (p *scenePanel) ask(bounds fluidui.Rect, scale float64) {
 	if session != p.asked {
 		p.pan, p.look = api.Vec2{}, looking{} // it is another project
 	}
-	// Whole pixels, so that pixel art stays sharp.
-	show := protocol.Show{Space: space, Pan: api.Vec2{X: math.Round(p.pan.X), Y: math.Round(p.pan.Y)}, Eye: p.eyeNow()}
+	show := protocol.Show{Space: space, Look: p.lookNow(space), Eye: p.eyeNow()}
 	p.gestures.SetGestures(show.Eye != nil)
 	if show.Eye != nil {
-		show.Pan = api.Vec2{}
+		show.Look = nil
 	}
-	same := show.Space == p.askedFor.Space && show.Pan == p.askedFor.Pan && equal(show.Eye, p.askedFor.Eye)
+	same := show.Space == p.askedFor.Space && equal(show.Look, p.askedFor.Look) && equal(show.Eye, p.askedFor.Eye)
 	if !same || session != p.asked {
 		p.askedFor, p.asked = show, session
 		(*session).ShowPictures(show)
 	}
 }
 
-// equal says if two eyes, which can be nil, are the same.
-func equal(a, b *scene.Eye) bool { return a == b || a != nil && b != nil && *a == *b }
+// lookNow returns the part of the scene that the user has moved the picture to.
+func (p *scenePanel) lookNow(space image.Point) *scene.Look {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.pan == (api.Vec2{}) || p.newest == nil {
+		return nil
+	}
+	look := scene.WholeScreen(p.newest.Screen, space, p.newest.Whole)
+	look.Middle = api.Vec2{X: look.Middle.X + p.pan.X, Y: look.Middle.Y + p.pan.Y}
+	return &look
+}
+
+// equal says if two things, which can be nil, are the same.
+func equal[T comparable](a, b *T) bool { return a == b || a != nil && b != nil && *a == *b }
 
 // rest asks for no more pictures, until the panel is painted again.
 func (p *scenePanel) rest() { p.ask(fluidui.Rect{}, 1) }
@@ -140,16 +152,14 @@ func place(picture *protocol.Picture, width, height, density float64) placedPict
 	}
 	w, h := float64(picture.Size.X), float64(picture.Size.Y)
 	fit := min(width/w, height/h)
-	if times := math.Floor(fit * w * density / float64(picture.Screen.X)); picture.Whole && times >= 1 {
-		fit = times * float64(picture.Screen.X) / w / density
-	} else if math.Abs(fit*density-1) < 0.02 {
+	if math.Abs(fit*density-1) < 0.02 {
 		fit = 1 / density // made for this size, so every pixel stays sharp
 	}
 	whole := func(at float64) float64 { return math.Round(at*density) / density }
 	return placedPicture{
 		bounds: fluidui.Rect{X: whole((width - w*fit) / 2), Y: whole((height - h*fit) / 2), W: w * fit, H: h * fit},
-		scale:  w * fit / float64(picture.Screen.X),
-		pan:    picture.Pan,
+		scale:  fit * picture.Scale,
+		pan:    picture.Corner,
 	}
 }
 
@@ -166,7 +176,7 @@ func (p *scenePanel) paintSelection(r *fluidui.Renderer, panel fluidui.Rect) {
 		}
 	}
 	line := drawIn(r.Theme.Ring)
-	if p.shown.pan != (api.Vec2{}) { // or else the picture ends where the screen does
+	if p.eyeNow() == nil { // the eye sees no screen
 		left, top := p.shown.fromScreen(api.Vec2{})
 		right, bottom := p.shown.fromScreen(api.Vec2{X: float64(p.newest.Screen.X), Y: float64(p.newest.Screen.Y)})
 		drawIn(r.Theme.MutedForeground)([2]float64{left, top}, [2]float64{right, top}, [2]float64{right, bottom}, [2]float64{left, bottom}, [2]float64{left, top})

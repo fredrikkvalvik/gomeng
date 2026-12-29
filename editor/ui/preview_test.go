@@ -28,7 +28,7 @@ func TestPreviewFollowsTheSelection(t *testing.T) {
 		return s.r.entries[len(s.r.entries)-1]
 	}
 	picture := func(key, problem string) protocol.EntryPicture {
-		return protocol.EntryPicture{Table: "towers", Key: key, Problem: problem, Picture: protocol.Picture{Size: image.Pt(1, 1), Screen: image.Pt(1, 1), Pixels: make([]byte, 4)}}
+		return protocol.EntryPicture{Table: "towers", Key: key, Problem: problem, Picture: protocol.Picture{Size: image.Pt(1, 1), Screen: image.Pt(1, 1), Scale: 1, Pixels: make([]byte, 4)}}
 	}
 	message := func() string {
 		p.mu.Lock()

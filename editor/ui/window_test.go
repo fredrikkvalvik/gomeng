@@ -41,7 +41,7 @@ type recorder struct {
 	openFails   error
 	travelled   session.Place // what the next Undo or Redo is about
 	space       image.Point
-	pan         api.Vec2
+	look        *scene.Look
 	eye         *scene.Eye
 	previews    []scene.Edit
 	entries     []shownEntry              // what ShowEntry was called with
@@ -138,7 +138,7 @@ func (r *recorder) Save(replace bool) error {
 }
 
 func (r *recorder) ShowPictures(show protocol.Show) {
-	r.space, r.pan, r.eye = show.Space, show.Pan, show.Eye
+	r.space, r.look, r.eye = show.Space, show.Look, show.Eye
 }
 func (r *recorder) ShowEntry(at session.Place, space image.Point, around scene.Rect) {
 	r.entries = append(r.entries, shownEntry{at, space, around})

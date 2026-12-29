@@ -95,7 +95,7 @@ func (g *game) drawScene(target *graphics.Target, view scene.Matrix, lens lens) 
 	g.arrange()
 	parts := g.order(lens)
 	if lens.eye != nil {
-		g.drawFor(target, lens.eye, parts)
+		g.drawFor(target, view, lens.eye, parts)
 		return
 	}
 	if g.in3D {

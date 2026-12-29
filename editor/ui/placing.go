@@ -94,7 +94,7 @@ func (p *scenePanel) view() (seen protocol.Picture, ok bool) {
 		return seen, false
 	}
 	n := p.newest
-	return protocol.Picture{Size: n.Size, Screen: n.Screen, Pan: n.Pan, Whole: n.Whole, Eye: n.Eye, Scene: n.Scene, World: n.World, Unit: n.Unit}, true
+	return protocol.Picture{Size: n.Size, Screen: n.Screen, Corner: n.Corner, Scale: n.Scale, Whole: n.Whole, Eye: n.Eye, Scene: n.Scene, World: n.World, Unit: n.Unit}, true
 }
 
 // spotAt returns the place in the scene that is seen at a point on the game's screen. In

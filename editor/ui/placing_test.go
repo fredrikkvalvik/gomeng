@@ -27,7 +27,7 @@ func newFloor(t *testing.T, in3D bool) *screen {
 		Entities: []session.Entity{{ID: "a", Is3D: in3D}},
 		Tables:   []session.Table{{Name: api.SheetTable, Entries: []api.DataEntry{{Key: "walker"}}}},
 	})
-	picture := protocol.Picture{Size: image.Pt(200, 100), Screen: image.Pt(400, 200), Scene: scene.Matrix{A: 2, D: 2, X: 10}}
+	picture := protocol.Picture{Size: image.Pt(200, 100), Screen: image.Pt(400, 200), Scale: 0.5, Scene: scene.Matrix{A: 2, D: 2, X: 10}}
 	if in3D {
 		picture.Eye, picture.World = true, &fromAbove
 		s.m.panel.look = looking{eye: home, scene: "main.toml"}

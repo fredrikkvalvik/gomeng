@@ -24,7 +24,7 @@ import (
 )
 
 // Version changes whenever the messages do. Both sides must have the same one.
-const Version = 25
+const Version = 26
 
 // AddressEnv is the environment variable that tells a game where its editor
 // listens. A game without it runs on its own.
@@ -100,8 +100,9 @@ type (
 	Picture struct {
 		Size   image.Point // in pixels
 		Screen image.Point // the size of the game's screen, in the game's own pixels
-		Pan    api.Vec2    // as in Show
-		Whole  bool        // the screen is enlarged by whole numbers only, so show it like that
+		Corner api.Vec2    // the place on the screen that is in its corner
+		Scale  float64     // how many pixels it has for each of the screen's
+		Whole  bool        // the game enlarges its screen by whole numbers only, so show it like that
 		Eye    bool        // it is the 3D world, seen from the Eye of Show
 		// Scene turns places in the scene into places on the game's screen, for what is not
 		// fixed. World does so for the 3D world, and is nil if that does not fill the screen.
@@ -119,7 +120,7 @@ type (
 	EntryPicture struct {
 		Table, Key string
 		Problem    string // why there is no Picture, or nothing
-		// Picture shows a part of the screen: Screen is its size and Pan its corner.
+		// Picture shows a part of the screen: Screen is its size.
 		// Selected is the entity that the script of the preview is on.
 		Picture Picture
 	}
@@ -165,13 +166,13 @@ type (
 	// them.
 	Select struct{ Entity string }
 
-	// Show asks for Pictures that just fit in a space, in pixels. An empty one
-	// stops them. Pan is the place on the game's screen that is in the corner of the
-	// picture, so that the user can look beyond the screen. With an Eye, the pictures show
-	// the 3D world from there instead of the game's screen, and Pick goes by that too.
+	// Show asks for Pictures that fill a space, in pixels. An empty one stops them. Look
+	// says which part of the game's screen they show, and can go beyond it. Without one,
+	// that is all of the screen, as large as fits. With an Eye, the pictures show the 3D
+	// world from there instead of what the game's cameras see, and Pick goes by that too.
 	Show struct {
 		Space image.Point
-		Pan   api.Vec2
+		Look  *scene.Look
 		Eye   *scene.Eye
 	}
 

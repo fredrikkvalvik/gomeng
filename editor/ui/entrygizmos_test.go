@@ -44,7 +44,7 @@ func (s *screen) takePreview(entry string) {
 	s.t.Helper()
 	p := s.m.shownEntry
 	p.takeEntry(protocol.EntryPicture{Table: "towers", Key: entry, Picture: protocol.Picture{
-		Size: image.Pt(400, 200), Screen: image.Pt(200, 100), Pan: api.Vec2{X: 20, Y: 30}, Pixels: make([]byte, 4*400*200),
+		Size: image.Pt(400, 200), Screen: image.Pt(200, 100), Corner: api.Vec2{X: 20, Y: 30}, Scale: 2, Pixels: make([]byte, 4*400*200),
 		Selected: &protocol.Placement{Entity: "x", Transform: scene.NewTransform(), Parent: scene.Matrix{A: 16, D: 16, X: 120, Y: 80}, Look: scene.Matrix{A: 1, D: 1, X: 120, Y: 80}},
 	}})
 	p.size = fluidui.Rect{W: 400, H: 200}

@@ -32,9 +32,8 @@ type Link interface {
 	Window() *image.Point
 	// Redraw lets the next picture be sent, also if nothing else changes the scene.
 	Redraw()
-	// WantsPicture says whether to send a picture of the scene now, and the space
-	// in pixels it should just fit in. With an eye, it shows the 3D world from there.
-	WantsPicture() (space image.Point, pan api.Vec2, eye *scene.Eye, wanted bool)
+	// WantsPicture says whether to send a picture of the scene now, and which one.
+	WantsPicture() (Wanted, bool)
 	// SendPicture sends one. Call it only if WantsPicture says so.
 	SendPicture(p Picture)
 	// WantsEntry returns the entry of data that the editor wants to see by itself, or
@@ -47,11 +46,19 @@ type Link interface {
 	Windowless() bool
 }
 
+// Wanted is a picture that the editor wants. See protocol.Show.
+type Wanted struct {
+	Size image.Point // in pixels
+	Look *scene.Look // nil for the whole screen
+	Eye  *scene.Eye  // nil for the game's own cameras
+}
+
 // Picture is what the scene looks like.
 type Picture struct {
 	Size   image.Point         // in pixels
 	Screen image.Point         // the size of the game's screen, in the game's own pixels
-	Pan    api.Vec2            // the place on the screen that is in its corner
+	Corner api.Vec2            // the place on the screen that is in its corner
+	Scale  float64             // how many pixels it has for each of the screen's
 	Whole  bool                // it is enlarged by whole numbers only
 	Scene  scene.Matrix        // from places in the scene to the screen, for what is not fixed
 	World  *scene.Matrix3D     // the same from the 3D world, or nil if that does not fill the screen
@@ -152,9 +159,7 @@ func (noEditor) Window() *image.Point { return nil }
 
 func (noEditor) Redraw() {}
 
-func (noEditor) WantsPicture() (space image.Point, pan api.Vec2, eye *scene.Eye, wanted bool) {
-	return space, pan, nil, false
-}
+func (noEditor) WantsPicture() (Wanted, bool) { return Wanted{}, false }
 
 func (noEditor) SendPicture(Picture) {}
 

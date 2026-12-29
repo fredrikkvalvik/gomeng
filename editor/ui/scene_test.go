@@ -34,7 +34,7 @@ func newStage(t *testing.T, selected *protocol.Placement) *screen {
 	t.Helper()
 	s := newScreen(t)
 	s.show(session.View{Phase: session.Running, SceneFile: "main.toml", Selected: &protocol.EntityState{ID: "a", Transform: scene.Transform{Position: api.Vec2{X: 50, Y: -100}}}})
-	s.m.panel.take(protocol.Picture{Size: image.Pt(200, 100), Screen: image.Pt(400, 200), Selected: selected})
+	s.m.panel.take(protocol.Picture{Size: image.Pt(200, 100), Screen: image.Pt(400, 200), Scale: 0.5, Selected: selected})
 	require.Positive(t, s.widget(sceneID).Bounds.W)
 	s.m.panel.shown = placedPicture{bounds: fluidui.Rect{W: 200, H: 100}, scale: 0.5}
 	return s
@@ -168,16 +168,16 @@ func TestAMarkerCanBeDragged(t *testing.T) {
 }
 
 func TestPlace(t *testing.T) {
-	picture := &protocol.Picture{Size: image.Pt(800, 400), Screen: image.Pt(400, 200)}
+	picture := &protocol.Picture{Size: image.Pt(800, 400), Screen: image.Pt(400, 200), Scale: 2}
 	shown := place(picture, 401, 300, 2)
 	assert.Equal(t, fluidui.Rect{X: 0.5, Y: 50, W: 400, H: 200}, shown.bounds, "one pixel of the picture is one on the screen")
 	x, y := shown.fromScreen(api.Vec2{X: 100, Y: 20})
 	assert.Equal(t, api.Vec2{X: 100, Y: 20}, shown.toScreen(x, y))
 
-	// Pixel art leaves space around it, also while pictures are smaller than the
-	// panel because things move.
-	small := &protocol.Picture{Size: image.Pt(640, 360), Screen: image.Pt(320, 180), Whole: true}
-	assert.Equal(t, fluidui.Rect{X: 20, Y: 10, W: 480, H: 270}, place(small, 520, 290, 2).bounds, "3 times on 2 pixels a point")
+	// Pictures are smaller than the panel while things move.
+	small := &protocol.Picture{Size: image.Pt(640, 360), Screen: image.Pt(320, 180), Scale: 2, Corner: api.Vec2{X: 7}}
+	shown = place(small, 640, 360, 2)
+	assert.Equal(t, placedPicture{bounds: fluidui.Rect{W: 640, H: 360}, scale: 2, pan: api.Vec2{X: 7}}, shown)
 
 	// A picture from before the panel became smaller is made to fit.
 	assert.Equal(t, 200.0, place(picture, 200, 300, 2).bounds.W)

@@ -4,7 +4,6 @@ import (
 	"errors"
 	"time"
 
-	"github.com/fredrikkvalvik/gomeng/engine/graphics"
 	"github.com/fredrikkvalvik/gomeng/engine/window"
 )
 
@@ -43,8 +42,8 @@ type editedGame struct {
 	*game
 	unfocused bool // the window never takes the focus by itself
 	shown     bool
-	raised    int              // ticks until the window stops floating
-	picture   *graphics.Target // what the editor sees; nil until it wants to
+	raised    int     // ticks until the window stops floating
+	picture   picture // what the editor sees
 }
 
 func (w *editedGame) Update() error {

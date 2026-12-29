@@ -48,7 +48,7 @@ func showGrips(t *testing.T, v session.View, at *protocol.Placement) *screen {
 	t.Helper()
 	s := newStage(t, nil)
 	s.show(v)
-	s.m.panel.take(protocol.Picture{Size: image.Pt(400, 200), Screen: image.Pt(200, 100), Selected: at})
+	s.m.panel.take(protocol.Picture{Size: image.Pt(400, 200), Screen: image.Pt(200, 100), Scale: 2, Selected: at})
 	s.frame()
 	s.m.panel.shown = placedPicture{bounds: fluidui.Rect{W: 400, H: 200}, scale: 2}
 	return s
@@ -219,7 +219,7 @@ func TestDragAGizmoOfWhatMoves(t *testing.T) {
 	s.pointer("down", api.Vec2{X: 256, Y: 160})
 	moved := *at
 	moved.Transform.Position.X++
-	s.m.panel.take(protocol.Picture{Size: image.Pt(400, 200), Screen: image.Pt(200, 100), Selected: &moved})
+	s.m.panel.take(protocol.Picture{Size: image.Pt(400, 200), Screen: image.Pt(200, 100), Scale: 2, Selected: &moved})
 	s.pointer("move", api.Vec2{X: 256 + 32 + 32, Y: 160})
 	assert.Equal(t, []scene.Edit{fieldEdit(0, "Sight", 3.)}, s.r.previews)
 }
