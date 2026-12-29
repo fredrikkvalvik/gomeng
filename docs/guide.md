@@ -1274,7 +1274,7 @@ The number of a tile is that of its frame plus 1, because 0 is an empty cell. So
 1. Run `mise run editor cards`, choose `main` with the button above the list, and select **Map**.
 2. The tiles are on the right, below the map's values. Click the grey rock.
 3. Paint in the scene: hold the mouse button and move. Everything until you let go is one step for undo.
-4. To see the rest of the map, scroll with two fingers or the mouse wheel. A grey frame then shows where the edge of the game's screen is. Cmd+0 goes back to it.
+4. To see the rest of the map, move the picture with two fingers, or hold Space and drag. Pinch, or turn the mouse wheel, to zoom. Cmd+0 goes back to the game's screen.
 
 The eraser empties cells, and you can see through those. The arrow next to it, or Escape, puts the brush away, so that a click selects again.
 
@@ -2522,7 +2522,6 @@ The middle of the editor shows the running game. You can work in it while the ga
 - Click an image to select its entity. If several are on top of each other, you get the one in front. Click an empty place to select nothing.
 - Drag it to move it. The whole drag is one step for undo, and Escape takes you back to before it.
 - The arrow keys move the selected entity by 1 pixel on the screen, or by 10 if you hold Shift.
-- You see what the camera sees. Scroll to look beyond that, and press Cmd+0 to go back. Your camera stays where it is.
 - For a map, see [Painting](#painting).
 - The small handles around the selected entity change its size. A corner keeps the proportions, and a handle in the middle of a side changes one direction.
 - Drag the round handle above the entity to turn it around its position. How far away the pointer is decides where it stops, see "Stopping at steps" below.
@@ -2533,14 +2532,31 @@ The middle of the editor shows the running game. You can work in it while the ga
 
 Moving an entity moves its children too.
 
+**Looking around**
+
+This works in the scene and in the picture of a sheet. It never changes the scene, and the camera of your game stays where it is.
+
+| To | Do this |
+|---|---|
+| zoom | pinch on a touchpad, turn the wheel of a mouse, move two fingers with Command held, or press `+` or `-` |
+| move the picture | move two fingers on a touchpad, or hold Space and drag |
+| see what is selected | press F, also in the list of entities |
+| see everything | press Shift+F |
+| go back to the start | press Cmd+0 |
+
+- The keys work after a click on the picture. The buttons in its lower right corner do the same with the mouse. The number between them is the zoom: at 200%, a pixel of the game is two pixels wide on your display. Click it to go back to the start.
+- The start shows the game's screen as large as it fits. A line shows where that screen ends, and what is outside is darker.
+- "Everything" leaves out what is hidden.
+- The editor remembers the view of each scene until you close it.
+
 **The scene in 3D**
 
-If something in the scene is [in 3D](#3d), you look at it with a camera of your own while the game is paused. It never changes the scene, and what is 2D on the screen is left out.
+If something in the scene is [in 3D](#3d), you look at it with a camera of your own while the game is paused. What is 2D on the screen is left out.
 
+- Click **2D** at the top to see the scene as the player does, with everything 2D. You can zoom in there to work on a menu. **3D** goes back.
 - Drag to turn around the middle of the picture.
-- To go closer or further away, pinch on a touchpad, turn the wheel of a mouse, or click the picture and press `+` or `-`. Moving two fingers with Command or Control held does the same.
-- To move over the ground, move two fingers on a touchpad, or use the arrow keys while nothing is selected. Q and E go down and up. Hold Shift to go faster.
-- Press F to look at what is selected.
+- To zoom and move, see "Looking around" above. Zooming goes towards the middle, and moving two fingers moves over the ground. The house in the corner goes back to the start.
+- With nothing selected, the arrow keys move over the ground too. Q and E go down and up. Hold Shift to go faster.
 - Click something to select it. Lines show how large it is, and these handles change it:
   - The square in the middle moves it over the ground.
   - An arrow moves it along one axis: red is X, green is Y, which goes up, and blue is Z.
@@ -2551,7 +2567,6 @@ If something in the scene is [in 3D](#3d), you look at it with a camera of your 
 - What is [flat](#flat-things-in-the-3d-world) on a 3D entity has the same handles as in 2D, and a square in its middle to move it.
 - From the side you cannot see how far away something is, so the square and the ring are gone. Look at it from higher up to get them back.
 - The grid on the ground has squares of one metre. The red line is X and the blue one Z.
-- The button with the photo camera, next to **Stop**, shows what the player sees, with everything 2D. Click it again to look around.
 
 **Stopping at steps**
 
@@ -2657,7 +2672,9 @@ If the game has [data](#data), its types are listed under the entities. The numb
 | Shift+Cmd+N | Adds a child to the selected entity |
 | Cmd+D | Duplicates the selected entity or entry |
 | Cmd+F | Goes to the search field above the list of entities |
-| Cmd+0 | Goes back to what the camera sees |
+| F | Shows what is selected, when you last clicked in the list or the scene |
+| Shift+F | Shows everything, when you last clicked in the scene |
+| Cmd+0 | Shows the whole screen of the game again |
 | Backspace | Deletes the selected entity or entry, when you last clicked in the list, the scene or the table |
 
 Edits to the scene and to data are undone in the order you made them. The editor goes to what it changes, so you always see it.

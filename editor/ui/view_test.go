@@ -125,6 +125,9 @@ func TestKeysAndButtonsOfTheView(t *testing.T) {
 	// The square is 20 by 20 at 100, 50.
 	require.NoError(t, s.ui.Focus(treeID))
 	s.ui.KeyDown(fluidui.KeyF, false)
+	assert.NotEqual(t, treeID, s.ui.Focused(), "the list would take the letter for a name")
+	s.ui.KeyUp(fluidui.KeyF, false)
+	assert.Equal(t, treeID, s.ui.Focused())
 	at := s.lookAsked()
 	assert.InDelta(t, 100, at.Middle.X, 1e-9)
 	assert.InDelta(t, 50, at.Middle.Y, 1e-9)

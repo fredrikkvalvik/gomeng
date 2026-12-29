@@ -48,7 +48,7 @@ After the port, on 29 December 2026, four agents clicked through everything: dat
 
 The owner has tried [plan 038](plans/038-choosing-files-and-placing-things.md) and likes it. After it, they asked for a button that opens scripts in their own code editor. It is built, and waits for their review.
 
-**Next:** the owner asked for better camera controls in the editor. [Plan 037](plans/037-looking-around.md) is signed off and being built. [Plan 039](plans/039-linked-templates.md), linked templates, is built, and the owner likes it. After 037 come, in plans still to be written, previews of 3D and lamps, and shaders and effects of a game's own. After milestone 8, the owner starts a game of their own, which decides the order of the rest. Editing data inside data is not planned; see the decisions.
+**Next:** the owner asked for better camera controls in the editor. [Plan 037](plans/037-looking-around.md) adds zooming and moving, the same way in 2D, in 3D and in the sheet editor. It is built and waits for the owner's review. [Plan 039](plans/039-linked-templates.md), linked templates, is built, and the owner likes it. After 037 come, in plans still to be written, previews of 3D and lamps, and shaders and effects of a game's own. After milestone 8, the owner starts a game of their own, which decides the order of the rest. Editing data inside data is not planned; see the decisions.
 
 Milestone 6, genre features, had five parts with a plan each:
 
@@ -76,7 +76,7 @@ Milestone 6, genre features, had five parts with a plan each:
 - A `View3D` in the world of another `View3D` stays empty.
 - The 3D world takes light and shadow for each pixel, which has only been measured on an M1 Max.
 
-**Wanted later in the scene panel:** zooming, snapping to a grid, and an image picker. For gizmos: paths and directions, once a game has such a field, and gizmos that a game draws itself. For tile maps: filling an area, and borders that choose their tiles.
+**Wanted later in the scene panel:** an axis widget to look from the side or above, and views in 3D without perspective. For gizmos: paths and directions, once a game has such a field, and gizmos that a game draws itself. For tile maps: filling an area, and borders that choose their tiles.
 
 **Wanted later: data types and custom tools in the editor.** The owner's idea. Plans 021 to 026 build levels 1 and 2. Level 3 is not signed off. Most games have sets of things to design, such as cards, enemies, weapons and items. The owner wants to edit them in the editor, structured in one way, without building a tool for each game. A game goes only as far as it needs:
 
@@ -133,7 +133,6 @@ What the code said about it, at plan 019. Plan 021 has built the files and moved
 
 - **Controllers and keys that players can change.** Scripts ask for an action, such as "confirm", and not for a key. Today: scripts and the component `Menu` name keys, the buttons of the mouse are keys too, and there are no controllers.
 - **Saved games that survive updates.** A way to convert old saves. Today: they have a format number of the engine's, and one with another number is refused with a message. Nothing converts them, and a game has no number of its own for its scripts' state.
-- **Zoom and snapping in the scene panel.** Today: it can only pan. A rotation stops at every 15 degrees.
 - **A debug view in the running game:** the time of a frame, the number of entities, and the shapes of collisions. The owner would rather have this, as UI of the engine inside the game, than a dev mode that game builds have by default. Today: nothing. Collisions are in the package `collision`, so the engine does not know their shapes.
 
 *Working with AI tools,* in or right after milestone 8:
@@ -228,7 +227,6 @@ What the code said about it, at plan 019. Plan 021 has built the files and moved
 - An entry cannot be renamed while a template or a scene that is not open uses it.
 - A key that code puts together from parts is not found when the editor looks for uses. Saved games keep the old key after a rename.
 - In a list of references, undo leaves nothing selected if it takes the selected row away.
-- The sheet editor cannot zoom. A wide sheet is small in a narrow window.
 - After a change to a sheet's animations, sprites that name one that is gone show nothing, with a warning in the log.
 - Undoing the removal of an entity is refused if it lacked an image or a sheet.
 - `HasGame` is true for saved games of an older format. Loading one fails with a message in the log.
@@ -239,7 +237,6 @@ What the code said about it, at plan 019. Plan 021 has built the files and moved
 - Undoing the removal of an entity or script starts its script over, because its state is gone.
 - Held keys repeat after 400 ms and then 30 times a second, whatever the OS is set to. That is fixed in FluidUI (`internal/fluidui/stage/timing.go`, also in the 3.3.0 nightly of 2026-12-26). The owner does not want to patch the library; look again when Wails is updated.
 - A double click in a text field selects all of it; in a native field it selects a word. That is FluidUI too. The keyboard shortcuts for moving, selecting, deleting and undoing work like native ones.
-- The scene panel shows as much as fits on the game's screen, also when it is panned. It cannot zoom out.
 - Each press of an arrow key in the scene panel is an undo step of its own.
 - Showing and hiding the game's window, and the scene panel, are tried on macOS only.
 - While the list of entities has the focus, F and the arrow keys are for the list, not for the picture.

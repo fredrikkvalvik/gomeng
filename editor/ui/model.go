@@ -93,6 +93,7 @@ type model struct {
 	hasScene   *fluidui.Property[bool]
 	has3D      fluidui.Ref[bool]       // something of the scene is in the 3D world
 	ownEye     *fluidui.Property[bool] // the user looks at that with an eye of their own
+	lentFocus  bool                    // the scene has the focus of the list while F is held
 	ownView3D  fluidui.Ref[bool]       // that is so now: never while the game plays
 	zoomed     *fluidui.Property[bool] // the user has found out how
 	keepZoomed func()                  // remembers it

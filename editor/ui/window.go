@@ -101,9 +101,15 @@ func content(m *model) fluidui.Element {
 		m.ui.Store(ui)
 		ui.OnKey = m.keyPressed(ui)
 		ui.OnKeyUp = func(key fluidui.Key, _ fluidui.Modifiers) {
-			if key == fluidui.KeySpace {
+			switch {
+			case key == fluidui.KeySpace:
 				m.panel.controls.hold(false)
 				m.sheets.controls.hold(false)
+			case key == fluidui.KeyF && m.lentFocus:
+				m.lentFocus = false
+				if ui.Focused() == sceneID {
+					_ = ui.Focus(treeID)
+				}
 			}
 		}
 	})
@@ -416,6 +422,9 @@ func (m *model) keyPressed(ui *fluidui.UI) func(fluidui.Key, fluidui.Modifiers) 
 			return true
 		}
 		if key == fluidui.KeyF && ui.Focused() == treeID && m.panel.controls.key(key, modifiers) {
+			// The letter comes as text too, and the list would go to a name with it. So
+			// the scene has the focus until the key is up.
+			m.lentFocus = ui.Focus(sceneID) == nil
 			return true
 		}
 		if v := m.viewAt(ui); key == fluidui.KeySpace && v != nil {

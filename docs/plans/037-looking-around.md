@@ -41,3 +41,14 @@ What it means:
 **Later:** an axis widget to look from the front, the side and above, views without perspective, and placing the game's camera where the editor looks.
 
 **Not possible without changing the UI library:** dragging with the middle or right mouse button. FluidUI tells a surface about the left button only: a right press goes to menus, a right drag to panels of its own, and the middle button to nothing. Right clicks work.
+
+## Outcome
+
+Built on 2026-12-29. Steps 2 to 4 became one commit, because all views share the code.
+
+Tried in the real editor with `quest` and `ferry`, in a narrow and a wider window: the buttons, the hint, wheel, Command with two fingers, Space with a drag, F, moving a thing while zoomed in, the switch, a view for each scene, and a sheet at 2656%. Pinching can only be tried by hand.
+
+- F in the list of entities also went to the first name with an F, because the letter comes as text too. The scene now has the focus until the key is up.
+- FluidUI blurs images that it enlarges. So the sheet editor enlarges the part that is seen itself.
+- A map of 300 by 300 tiles, all of it in the picture at 5%, takes 34 ms to draw, and one of 600 by 600 takes 135 ms. At 100% both take 6 ms.
+- "Everything" in `ferry` includes its sea, so the islands are small there.
