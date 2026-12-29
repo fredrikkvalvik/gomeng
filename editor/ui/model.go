@@ -177,11 +177,13 @@ type model struct {
 	// The text field with the focus, for the UI thread only.
 	active      *field
 	activeInput int
-	inField     atomic.Bool // active is set; for other threads
-	tabbed      bool        // the last key was Tab
-	trying      bool        // edits are only shown; see tryOut
-	density     float64     // how many pixels of the display there are for each point, for the UI thread only
-	passKeys    bool        // shortcuts are for the text field now
+	inField     atomic.Bool     // active is set; for other threads
+	tabbed      bool            // the last key was Tab
+	trying      bool            // edits are only shown; see tryOut
+	dragged     *numberDrag     // the number that the user drags, or nil; see holdNumber
+	covering    *fluidui.Widget // lies over the whole window
+	density     float64         // how many pixels of the display there are for each point, for the UI thread only
+	passKeys    bool            // shortcuts are for the text field now
 
 	mu       sync.Mutex            // guards the fields below
 	next     func()                // what to do when unsaved edits are saved or given up
@@ -457,12 +459,15 @@ func (m *model) showEntity() []row {
 	}
 	form := &form{m: m, readOnly: m.readOnly, linked: m.link != nil}
 	show := func(key string, of scene.OwnField, kind rowKind, v api.Value, known api.FieldShape, edit func(api.Value) scene.Edit) {
-		name := of.Field
-		form.add(rowSpec{link: m.linkRow(state, of), key: key, name: name, kind: kind, options: m.optionsFor(known.Shape, v), table: known.Shape.RefersTo, file: known.Shape.File, value: v, change: func(v api.Value) error {
+		name, typ := of.Field, ""
+		if of.Component != scene.TransformIndex {
+			typ = state.Components[of.Component].Type
+		}
+		form.add(rowSpec{limits: limitsOf(typ, api.FieldShape{Name: name, Shape: known.Shape}), link: m.linkRow(state, of), key: key, name: name, kind: kind, options: m.optionsFor(known.Shape, v), table: known.Shape.RefersTo, file: known.Shape.File, value: v, change: func(v api.Value) error {
 			return m.edit(edit(v))
 		}, changeItem: func(v api.Value, item int) error {
 			made := edit(v)
-			if set, ok := made.(scene.SetField); ok {
+			if set, ok := made.(scene.SetField); ok && set.Field == name { // or else it is not that vector
 				set.Item = item
 				made = set
 			}
@@ -511,7 +516,7 @@ func (m *model) showEntity() []row {
 			for _, f := range c.Fields {
 				switch {
 				case f.Name == "Rows":
-					show(key+"/Rows", scene.OwnField{Component: i, Field: "Size"}, vectorRow, sizeOf(tiles), api.FieldShape{}, resize(state.ID, i))
+					show(key+"/Rows", scene.OwnField{Component: i, Field: "Size"}, vectorRow, sizeOf(tiles), api.FieldShape{}, m.resize(state.ID, i))
 				default:
 					add(i, scene.ComponentShapes(c.Type), f.Name, f.Value)
 				}

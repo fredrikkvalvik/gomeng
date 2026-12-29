@@ -152,7 +152,7 @@ func content(m *model) fluidui.Element {
 		m.sheets.element(),
 	)
 	panes := m.panels.element(middle).Grow(1).BindVisible(m.hasProject)
-	parts := []fluidui.Element{toolbar(m), line(), startPage(m), panes, problemStrip(m), line(), statusBar(m)}
+	parts := []fluidui.Element{toolbar(m), line(), startPage(m), panes, problemStrip(m), line(), statusBar(m), m.cover()}
 	all := fluidui.FlexColumn(append(parts, dialogs(m)...)...).ID("editor").Fill()
 	return whenShown(all, func(ui *fluidui.UI, _ string) {
 		m.ui.Store(ui)
@@ -234,7 +234,8 @@ func inspector(m *model) fluidui.Element {
 	return bind(area, m.rows, fluidui.Target[[]row]{
 		Name: "rows", OneWay: true,
 		Apply: func(ui *fluidui.UI, area *fluidui.Widget, rows []row) error {
-			m.leaveField() // its control is about to go
+			m.putBackNumber() // its control is about to go
+			m.leaveField()
 			if _, exists := ui.Lookup(rowsID); exists {
 				if err := ui.Remove(rowsID); err != nil {
 					return err
@@ -475,6 +476,9 @@ func textField(m *model, r row, f *field, i int) fluidui.Element {
 	if r.kind.numbers() > 0 {
 		element = element.Padding(0, space/2).MinWidth(fluidui.Px(leastNumber))
 	}
+	if f.isNumber() {
+		f.letDrag(element.Widget, i)
+	}
 	element = bind(element, in.hint, fluidui.Target[string]{
 		Name: "hint", OneWay: true,
 		Apply: func(_ *fluidui.UI, w *fluidui.Widget, hint string) error { w.Placeholder = hint; return nil },
@@ -482,10 +486,13 @@ func textField(m *model, r row, f *field, i int) fluidui.Element {
 	return bind(element, in.text, fluidui.Target[string]{
 		Name:  "commit",
 		Apply: func(*fluidui.UI, *fluidui.Widget, string) error { return nil }, // BindValue shows it
-		Read: func(ui *fluidui.UI, _ *fluidui.Widget, event fluidui.Event) (string, bool) {
+		Read: func(ui *fluidui.UI, w *fluidui.Widget, event fluidui.Event) (string, bool) {
 			switch event.Type {
 			case fluidui.Focus:
 				m.enterField(f, i)
+				if f.isNumber() {
+					f.pointed(ui, w, i)
+				}
 				if m.tabbed {
 					selectAll(ui, event.ID)
 				}
@@ -494,6 +501,9 @@ func textField(m *model, r row, f *field, i int) fluidui.Element {
 			case fluidui.Blur:
 				f.commitText(i)
 				m.leaveField()
+				if f.isNumber() {
+					w.CursorOverride = &sideways
+				}
 			}
 			return "", false
 		},
@@ -549,6 +559,9 @@ func (m *model) keyPressed(ui *fluidui.UI) func(fluidui.Key, fluidui.Modifiers) 
 		m.tabbed = key == fluidui.KeyTab
 		if m.asking() {
 			return false
+		}
+		if key == fluidui.KeyEscape && m.putBackNumber() {
+			return true
 		}
 		if m.shortcutPressed(key, modifiers) {
 			return true

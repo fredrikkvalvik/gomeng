@@ -85,7 +85,7 @@ func (f *form) addTrajectory(place string, t session.Table, known api.FieldShape
 		}
 		f.add(rowSpec{
 			key: place + "/" + part.Name, name: part.Name, kind: kindOfShape(part.Shape), inside: true, optional: true,
-			value: valueIn(now.Fields, part.Name), start: api.Value{Kind: part.Shape.Kind},
+			value: valueIn(now.Fields, part.Name), start: api.Value{Kind: part.Shape.Kind}, limits: limitsOf("", part),
 			change: func(v api.Value) error { return f.m.setTrajectoryField(owner, known.Name, part.Name, v) },
 		})
 	}

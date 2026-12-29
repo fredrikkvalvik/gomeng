@@ -171,16 +171,18 @@ type field struct {
 	follow     func()                  // makes it do that
 	curve      *curveEditor            // for a curveRow
 
-	mu    sync.Mutex
-	value api.Value // the newest from the session; without a kind if there is none
-	start api.Value // what counts then
+	mu     sync.Mutex
+	value  api.Value    // the newest from the session; without a kind if there is none
+	start  api.Value    // what counts then
+	limits scene.Limits // where a drag stops
 }
 
 // input is one text on screen. The mutex of its field guards it.
 type input struct {
 	text    *fluidui.Property[string]
 	hint    *fluidui.Property[string] // shows where text is empty
-	editing bool                      // the user is in it, so new values wait
+	editing bool                      // the user is in it or drags it, so new values wait
+	entered bool                      // the press that comes now gave it the focus; for the UI thread only
 	before  string                    // the text as of the last commit
 }
 
@@ -204,12 +206,12 @@ func newField(m *model, id, name string, kind rowKind, optional bool, change fun
 	return f
 }
 
-// show takes over a new value, and what counts if there is none. A text the user is
+// show takes over a new value, what counts if there is none, and which numbers fit. A text the user is
 // editing stays as it is.
-func (f *field) show(v, start api.Value) {
+func (f *field) show(v, start api.Value, limits scene.Limits) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	f.value, f.start = v, start
+	f.value, f.start, f.limits = v, start, limits
 	f.missing.Set(v.Kind == 0)
 	f.on.Set(f.current().Bool)
 	f.chosen.Set(choiceOf(f.current().String))
@@ -333,10 +335,15 @@ func (f *field) commitText(i int) bool {
 		f.model.report(err)
 		return false
 	}
+	return f.put(v, i) == nil // it shows the error
+}
+
+// put gives the field a value in which input i is new.
+func (f *field) put(v api.Value, i int) error {
 	if f.kind.numbers() > 0 && f.changeItem != nil {
-		return f.changeItem(v, i+1) == nil
+		return f.changeItem(v, i+1)
 	}
-	return f.change(v) == nil // it shows the error
+	return f.change(v)
 }
 
 func (f *field) commitBool(on bool) { f.commit(api.Value{Kind: api.KindBool, Bool: on}) }
@@ -367,13 +374,21 @@ func (f *field) withText(i int, text string) (api.Value, error) {
 	if err != nil {
 		return api.Value{}, err
 	}
+	return f.withNumber(i, number), nil
+}
+
+// withNumber returns the field's value with another number in input i.
+func (f *field) withNumber(i int, number api.Value) api.Value {
+	if f.kind.numbers() == 0 {
+		return number
+	}
 	list := make([]api.Value, f.kind.numbers())
 	for n := range list {
 		list[n].Kind = api.KindFloat
 	}
 	copy(list, f.current().List)
 	list[i] = number
-	return api.Value{Kind: api.KindList, List: list}, nil
+	return api.Value{Kind: api.KindList, List: list}
 }
 
 // changed returns the value that a text stands for, in place of an old one.

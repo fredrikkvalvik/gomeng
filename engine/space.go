@@ -26,7 +26,7 @@ func (g *game) eye() (space.Camera, bool) {
 }
 
 // widest is the largest angle that a camera can see. At 180 degrees there is no picture.
-const widest = 170
+const widest = scene.WidestAngle
 
 // cameraOf returns the camera of an entity with a Camera3D, for a picture that is this
 // much wider than high.

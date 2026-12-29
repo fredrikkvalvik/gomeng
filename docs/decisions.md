@@ -224,3 +224,8 @@ Choices made after [the brief](brief.md). Where they differ, this file wins.
 | A field or a function that takes a file has a type for its kind, such as `script.SoundFile`. This replaces tags on strings. | Owner's idea. The game and the editor read the same type, and the compiler finds a sound where a template belongs. |
 | `TemplateName` and `SceneName` hold a name, and the others a path. | It is what `ctx.Spawn` and `ctx.SwitchScene` take, and what files had before. |
 | A file that data names and that is not there is a warning, not a mistake in the data. | One can type the name of a template before making it. |
+| One drags the number itself, not its name. While one types in it, a drag selects text. | Blender and Godot do so too. The names of X and Y are too small to grab. |
+| Each point of a drag changes a number by about a hundredth of what it was when the drag began: the largest of 1, 2 and 5 with zeros that is not more. So 0.05 goes by 0.0005, 2 by 0.02 and 500 by 5. | One rule fits all sizes, and the results are short. The speed stays the same during a drag, so going back brings the old number back. |
+| A 0 is dragged as if it were as large as the largest number in its vector, or what the field starts with. If all are 0, it goes by 0.1. | A 0 does not say how large it is meant to be. |
+| Small whole numbers take 10 points for each step. | At one for each point, a 3 would be a 30 at once. |
+| The limits of the numbers in components are in `engine/scene`. | The editor stops a drag there, and cannot ask the game in time. |
