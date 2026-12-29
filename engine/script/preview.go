@@ -15,6 +15,17 @@ type Preview interface {
 	Context
 	Remembering
 
+	// Show says that there is a copy of a template at a position. A preview made with Show is
+	// never out of date: its function is called again whenever something changes, and says what
+	// there is then. What has the same id as before stays the same entity. It gets the
+	// position if that is another one than last time, and always the message, which can be
+	// nil. What is not shown again is removed, and what is gone by itself comes back.
+	//
+	// Use it for everything in a preview: Spawn makes a new copy each time.
+	Show(id string, template TemplateName, position Vec2, message any)
+	// Show3D is Show for a template that has a Transform3D.
+	Show3D(id string, template TemplateName, place Vec3, message any)
+
 	// Handle is a place that the user can drag in the preview, to try things out: where a
 	// target is, for example. It begins at start, and the editor remembers it by its name.
 	Handle(name string, start Vec2) Handle
@@ -22,7 +33,7 @@ type Preview interface {
 	Handle3D(name string, start Vec3) Handle3D
 	// Update calls step in every update, with the seconds that have passed. Without it, the
 	// preview starts over whenever the entry or something from Remember changes. With it,
-	// step reads those again and shows the change.
+	// step reads those again and shows the change. With Show, it is for what moves.
 	Update(step func(dt float64))
 	// StartOver begins the preview again, at the end of the update. That happens by itself
 	// when nothing is left to see.
@@ -58,7 +69,7 @@ var previews = map[reflect.Type]func(p Preview, key string){}
 // RegisterPreview lets the editor show the entries of a type of data. Call it from init,
 // at most once per type. show makes what there is to see, usually with p.Spawn and the
 // message that the game sends too. Only the editor calls show, for the selected entry and
-// again whenever the preview starts over.
+// again whenever the preview starts over, or with p.Show whenever something changes.
 func RegisterPreview[T any](show func(p Preview, entry Ref[T])) {
 	typ := typeOf[T]()
 	if _, taken := previews[typ]; taken {
@@ -73,14 +84,30 @@ type preview struct {
 	Surface    bool                // that of the workbench, if there is one
 	Moved      []api.PreviewHandle // where the user has dragged handles
 	Remembered []api.Field         // what the editor has for Remember
+	Changed    bool                // the engine sets it to have show called again
 
 	// The engine reads these.
 	Handles []api.PreviewHandle
 	Follows bool // it calls step
+	Repeats bool // show can be called again without starting over: nothing is from Spawn
+	Spawned bool // something is from Spawn
 	Over    bool // it wants to start over
 
-	step   func(dt float64)
-	memory memory
+	show    func(p Preview, key string)
+	showing bool // show is being called
+	calls   int  // of show
+	shown   map[string]*shownThing
+	step    func(dt float64)
+	memory  memory
+}
+
+// shownThing is an entity from Show.
+type shownThing struct {
+	entity   string
+	template TemplateName
+	place    Vec3
+	call     int  // the last call of show that has shown it
+	coming   bool // it is new, so it may not be there in the next update
 }
 
 func (p *preview) ScriptName() string { return api.PreviewScript }
@@ -93,18 +120,47 @@ func (p *preview) Start(ctx Context) {
 			show = own
 		}
 		if t.name == p.Table && show != nil {
-			show(previewContext{ctx, p}, p.Key)
+			p.show, p.shown = show, map[string]*shownThing{}
+			p.showAll(ctx)
 			return
 		}
 	}
 	panic("there is no preview for " + p.Table)
 }
 
-func (p *preview) Update(_ Context, dt float64) {
+func (p *preview) Update(ctx Context, dt float64) {
 	p.memory.update(p.Remembered)
+	again := p.Changed
+	for _, s := range p.shown {
+		if _, there := ctx.Entity(s.entity); !there && !s.coming {
+			again = true
+		}
+		s.coming = false
+	}
+	if again {
+		p.Changed = false
+		p.showAll(ctx)
+	}
 	if p.step != nil {
 		p.step(dt)
 	}
+}
+
+// showAll calls show, and removes what it does not show any more.
+func (p *preview) showAll(ctx Context) {
+	p.Handles, p.step, p.Follows = nil, nil, false
+	p.calls++
+	p.showing = true
+	p.show(previewContext{ctx, p}, p.Key)
+	p.showing = false
+	for id, s := range p.shown {
+		if s.call == p.calls {
+			continue
+		}
+		ctx.Destroy(s.entity)
+		delete(p.shown, id)
+	}
+	p.Repeats = !p.Spawned
 }
 
 func (p *preview) placeOf(name string, start Vec3) Vec3 {
@@ -130,6 +186,88 @@ type previewContext struct {
 	Context
 	of *preview
 }
+
+func (c previewContext) Show(id string, template TemplateName, position Vec2, message any) {
+	c.put(id, template, Vec3{X: position.X, Y: position.Y}, message,
+		func() string { return c.Context.Spawn(template, position) },
+		func(e Entity) { e.SetPosition(position) })
+}
+
+func (c previewContext) Show3D(id string, template TemplateName, place Vec3, message any) {
+	c.put(id, template, place, message,
+		func() string { return c.Context.Spawn3D(template, place) },
+		func(e Entity) {
+			at, _ := Get[Transform3D](e)
+			at.Position = place
+			Set(e, at)
+		})
+}
+
+// put is Show for both kinds of places.
+func (c previewContext) put(id string, template TemplateName, place Vec3, message any, spawn func() string, move func(Entity)) {
+	p := c.of
+	if !p.showing {
+		panic("Show is for the function of the preview, and not for later")
+	}
+	if p.Spawned {
+		panic(noSpawn)
+	}
+	s := p.shown[id]
+	if s != nil && s.call == p.calls {
+		panic(fmt.Sprintf("two things are shown as %q", id))
+	}
+	if s != nil {
+		e, there := c.Entity(s.entity)
+		switch {
+		case there && s.template != template:
+			c.Destroy(s.entity)
+			s = nil
+		case !there:
+			s = nil
+		case s.place != place:
+			move(e)
+		}
+	}
+	if s == nil {
+		s = &shownThing{entity: spawn(), template: template, coming: true}
+		p.shown[id] = s
+	}
+	s.place, s.call = place, p.calls
+	if message != nil {
+		c.Send(s.entity, message)
+	}
+}
+
+// What a preview makes with these is there only once.
+
+func (c previewContext) Spawn(template TemplateName, position Vec2) string {
+	c.of.spawns()
+	return c.Context.Spawn(template, position)
+}
+
+func (c previewContext) SpawnUnder(parent string, template TemplateName, position Vec2) string {
+	c.of.spawns()
+	return c.Context.SpawnUnder(parent, template, position)
+}
+
+func (c previewContext) Spawn3D(template TemplateName, place Vec3) string {
+	c.of.spawns()
+	return c.Context.Spawn3D(template, place)
+}
+
+func (c previewContext) SpawnUnder3D(parent string, template TemplateName, place Vec3) string {
+	c.of.spawns()
+	return c.Context.SpawnUnder3D(parent, template, place)
+}
+
+func (p *preview) spawns() {
+	if len(p.shown) > 0 {
+		panic(noSpawn)
+	}
+	p.Spawned, p.Repeats = true, false
+}
+
+const noSpawn = "a preview with Show cannot use Spawn as well: show everything"
 
 func (c previewContext) Handle(name string, start Vec2) Handle {
 	at := Vec3{X: start.X, Y: start.Y}

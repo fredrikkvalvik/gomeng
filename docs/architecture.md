@@ -148,7 +148,9 @@ Tables of things such as cards, whose types are in the scripts and whose entries
 - In a pause, a drag still counts: `previewer` then steps by `moment`, because scripts are not updated with no time at all.
 - The real game waits while a preview updates, so `Manager.Within` stops its scripts after `previewLimit`. All calls in one update share that time. The preview then stands still until other data is stored or the scripts change; a try in a drag does not start it again.
 - `game.daylight` gives a preview in 3D a sun, if it has no `Light`.
-- `Preview.Version` goes up when the editor changes data or asks for another round, and the previewer starts over.
+- `Preview.Version` goes up when the editor asks for another round, and `Preview.Data` when it changes data. The previewer starts over then.
+- A preview made with `Show` does not start over for data, a try, a dragged handle or something remembered: the script gets `Changed`, and calls the function again. Its handles and its `step` are collected anew each time. `Repeats` says that this is possible, because nothing came from `Spawn`.
+- The surface of a workbench may be empty, as long as nothing came from `Spawn`. It then shows the game's screen, so the user can put the first thing there.
 
 Data is not part of a `GameState`: a saved game has only the keys.
 

@@ -99,6 +99,7 @@ type previewer struct {
 	first   scene.Extent  // everything there was to see at first; it stays until the preview starts over
 	now     scene.Extent  // the same now
 	framed  bool          // first is known
+	bare    bool          // first is the game's screen, because there was nothing to see
 	empty   int           // for how many updates there was nothing to see
 	moved   bool          // it may look different from the last picture
 
@@ -110,8 +111,8 @@ type previewer struct {
 
 // previewScript is what the engine reads from the fields of api.PreviewScript.
 type previewScript struct {
-	Handles       []api.PreviewHandle
-	Follows, Over bool
+	Handles                         []api.PreviewHandle
+	Follows, Repeats, Spawned, Over bool
 }
 
 type copyResult struct {
@@ -143,8 +144,9 @@ func (p *previewer) update(real *game, wanted editorlink.Preview) {
 	was := p.wanted
 	p.wanted = wanted
 	other := copied || p.game == nil || was.Table != wanted.Table || was.Key != wanted.Key || was.Surface != wanted.Surface || was.Version != wanted.Version
-	if other || !p.stopped {
-		p.stopped = !p.scripts.Within(previewLimit, func() { p.goOn(real, was, other) })
+	stored := was.Data != wanted.Data
+	if other || stored || !p.stopped {
+		p.stopped = !p.scripts.Within(previewLimit, func() { p.goOn(real, was, other, stored) })
 		if p.stopped {
 			p.problem, p.told = fmt.Sprintf("the preview was stopped, because it was not done after %v", previewLimit), false
 		}
@@ -155,11 +157,14 @@ func (p *previewer) update(real *game, wanted editorlink.Preview) {
 }
 
 // goOn does what the scripts have a part in. other says that the preview is of something
-// else than before.
-func (p *previewer) goOn(real *game, was editorlink.Preview, other bool) {
-	if other {
+// else than before, and stored that the data is not the same.
+func (p *previewer) goOn(real *game, was editorlink.Preview, other, stored bool) {
+	switch repeats := p.script.Repeats; {
+	case other || stored && !repeats:
 		p.start(real)
-	} else if p.changed(real, was) {
+	case stored && (p.stopped || p.problem != ""):
+		p.startAgain(real)
+	case p.changed(real, was, stored):
 		p.step(real, moment) // also in a pause, the user sees what a drag does
 		return
 	}
@@ -168,21 +173,26 @@ func (p *previewer) goOn(real *game, was editorlink.Preview, other bool) {
 	}
 }
 
+// startAgain is start for the same thing, so the view stays, also during a drag.
+func (p *previewer) startAgain(real *game) {
+	first, framed := p.first, p.framed
+	p.start(real)
+	p.first, p.framed = first, framed
+}
+
 // changed takes over what the user does while the preview goes on. It returns true if the
 // scripts have to see it.
-func (p *previewer) changed(real *game, was editorlink.Preview) bool {
+func (p *previewer) changed(real *game, was editorlink.Preview, stored bool) bool {
 	if !reflect.DeepEqual(was.Wanted, p.wanted.Wanted) {
 		p.moved = true
 	}
 	tries := !reflect.DeepEqual(was.Try, p.wanted.Try)
 	remembers := !reflect.DeepEqual(was.Remembered, p.wanted.Remembered)
-	if (tries || remembers) && (!p.script.Follows || p.problem != "") {
-		first, framed := p.first, p.framed
-		p.start(real)
-		p.first, p.framed = first, framed // or else the view would change during a drag
+	if (tries || remembers) && (!p.script.Follows && !p.script.Repeats || p.problem != "") {
+		p.startAgain(real)
 		return true
 	}
-	if tries {
+	if tries || stored {
 		if err := p.giveData(real); err != nil {
 			p.problem = err.Error()
 		}
@@ -194,7 +204,11 @@ func (p *previewer) changed(real *game, was editorlink.Preview) bool {
 	if remembers {
 		p.tell("Remembered", p.wanted.Remembered)
 	}
-	return tries || drags || remembers
+	some := tries || stored || drags || remembers
+	if some && p.script.Repeats {
+		p.tell("Changed", true)
+	}
+	return some
 }
 
 // tell sets a field of the script of the preview.
@@ -268,7 +282,7 @@ func (p *previewer) start(real *game) {
 		g.images, g.models, g.files, g.fonts, g.plain = old.images, old.models, old.files, old.fonts, old.plain
 	}
 	p.game, p.log.first = g, ""
-	p.problem, p.told, p.framed, p.empty, p.script, p.sent = "", false, false, 0, previewScript{}, p.sent[:0]
+	p.problem, p.told, p.framed, p.bare, p.empty, p.script, p.sent = "", false, false, false, 0, previewScript{}, p.sent[:0]
 	err := p.giveData(real)
 	if err == nil {
 		g.global, err = g.newWorld(scene.State{Document: lookOf(real.global)})
@@ -358,12 +372,19 @@ func (p *previewer) look(real *game) {
 	flat, solid := p.game.visible(), p.game.solid()
 	left := slices.ContainsFunc(flat, func(area scene.Rect) bool { return !p.framed || overlap(area, p.first.Screen) }) ||
 		slices.ContainsFunc(solid, func(box scene.Box) bool { return !p.framed || p.first.World == nil || box.Overlaps(*p.first.World) })
-	if left {
+	switch {
+	case left:
 		p.empty = 0
-		if p.now = p.extent(flat, solid); !p.framed {
-			p.first, p.framed = p.now, true
+		if p.now = p.extent(flat, solid); !p.framed || p.bare && (p.now.World != nil || p.script.Spawned) {
+			p.first, p.framed, p.bare = p.now, true, false
 		}
-	} else if p.empty < previewRest {
+	case p.wanted.Surface && !p.script.Spawned:
+		p.empty = 0 // it may be empty, so that the user can put the first thing there
+		if !p.framed {
+			p.first, p.framed, p.bare = p.game.Extent(), true, true
+			p.now = p.first
+		}
+	case p.empty < previewRest:
 		p.empty++
 	}
 	switch {
@@ -384,7 +405,7 @@ func (p *previewer) read() {
 	if err == nil {
 		p.script = previewScript{}
 		err = value.Into(api.Value{Kind: api.KindStruct, Fields: slices.DeleteFunc(fields, func(f api.Field) bool {
-			return f.Name != "Handles" && f.Name != "Follows" && f.Name != "Over"
+			return !slices.Contains([]string{"Handles", "Follows", "Repeats", "Spawned", "Over"}, f.Name)
 		})}, &p.script)
 	}
 	if err != nil {

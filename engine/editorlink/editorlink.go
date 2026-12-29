@@ -81,6 +81,7 @@ type Preview struct {
 	Remembered []api.Field
 	Try        data.Edit
 	Version    int // another one whenever it must start over
+	Data       int // another one whenever the data is, which can be all that a preview needs to go on
 }
 
 // PreviewPicture is what a Preview looks like. See protocol.PreviewPicture.
