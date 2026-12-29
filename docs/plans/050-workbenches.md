@@ -74,3 +74,55 @@ After steps 3 and 4 all tests pass unchanged, apart from names that moved.
 3. Change something in the scene, then something in that window. Cmd+Z in each takes back its own.
 4. Try to change the cannon in the main window. It is locked, and the button brings its window to the front.
 5. Close the window, and press Cmd+Z in the main one. It takes back the last thing you did there.
+
+## Outcome
+
+Built. The owner has not reviewed it yet.
+
+**What differs from the plan**
+
+- Steps 6 and 7 are one commit: a test cannot use several windows before the editor has them.
+- `data.Move` past the end also goes to the end, like putting something back.
+- Undo is also refused if it would bring back a reference to an entry that another workbench has since deleted. A step about things of two workbenches holds back the older ones until the other window is closed.
+- Undo in a window can take back the step that made its entry. The window then closes.
+- Following a reference in the window of an entry shows it there if the window owns it. Otherwise the main window comes to the front with it.
+- Problems show only in the window where they came up. A question, such as saving over a changed file, always comes in the main window.
+- Whether a window has a large preview is decided when it opens. Its panels are not remembered. New, opening another project, settings and exporting are only in the menu bar of the main window.
+- Pick, Measure and Touch belong to the scene, which only the main window has, so they have no name in the protocol.
+- The game keeps one spare preview ready, so that a window opens faster.
+- Two tests of step 1, in `edit_structure_test.go` and `engine/data/edit_test.go`, expected an error for a place past the end. Rule 11 changes that, so they changed too.
+- A small fault is gone: Space let go over the preview was not noticed.
+
+**Measured** in step 2, in a dev build of `defense` with the scene at 1600 by 900 and a preview of 900 by 340. One update has 16.7 ms.
+
+| Second preview | Median | 95% |
+|---|---|---|
+| None | 3.4 ms | |
+| 900 by 340 | 4.5 ms | |
+| 1600 by 900 | 5.9 ms | 9.1 ms |
+| 2560 by 1440 | 8.8 ms | 12.5 ms |
+
+The scripts went from 0.24 to 0.42 ms. A preview takes about 90 MB of memory. Both were ready after 1.2 s, and the longest update meanwhile took 14.3 ms.
+
+**Tried in real windows,** on a copy of `defense` on macOS, with clicks, drags and keys sent to the windows by a program: points 2 to 5 above; saving from the window; undo and redo from the menu bar; an entry without a preview; an entry that is deleted from its file; a game that is killed and run again; closing with Cmd+W and with the red button; and closing the main window and quitting with unsaved edits. That showed a fault that no test could: a new window had the menu bar of the main one. It is fixed.
+
+**Only tests cover** opening another project with a window open, a file that changed on disk when saving from the window, following references, refused steps, and lists with a locked row.
+
+**Not tried:** other systems than macOS, more than three windows, two displays, full screen, and working by hand for a longer time. Point 1 has only been checked by the tests that were there before, which did not change in steps 3 and 4, and by looking at the main window. Shift+Cmd+Z did not work with the keys that the program sent, in either window, and neither window was tried with a real keyboard; **Redo** in the menu bar did work.
+
+**What of the main window does not fit the type.** It is made with `setSurface`, `addPanel` and `addActions`, like the window of an entry. These parts are not, and are input for plan 051. Line numbers are those of this plan's last commit.
+
+- `editor/ui/main_workbench.go:24`, `panels.also`: there is a panel for each table of the game, and they come and go while it runs. `addPanel` is called once.
+- `main_workbench.go:93` and `:103`, `middleElement` and `middleView`: the middle is a scene, a table or a sheet, depending on what is open. A surface is one thing.
+- `main_workbench.go:114`, `:130` and `:137`, `tableView`, `leaveTable` and `takeFromMiddle`: a table can move between the middle and a panel, so the surface and the panels have to know of each other.
+- `main_workbench.go:144` and `:180`, `keyInScene` and `takeBackFocus`: keys that depend on what has the focus and on being held down. An action has one shortcut and no "let go".
+- `main_workbench.go:64`, `dialogs`, and `actions.go:541`: dialogs are laid over the whole window, and belong to no panel.
+- `main_workbench.go:73`, `others`, and `:74`, `drawn`: rows in the inspector that only the scene needs, such as those for an entity.
+- `window.go:218`, `toolbar`: buttons that show a state, such as playing or snapping, and hide when they do not apply. An action has a name and a function.
+- `window.go:232`, `statusBar`: it shows the state of the game, not of the workbench.
+- `places.go:129`, `pathBar`: it goes to other scenes and back, and a window for one thing goes nowhere.
+- `projects.go:110`, `startPage`: it is there when no project is open, so before there can be a workbench.
+- `actions.go:61`, `inTableOrScene`: the same action means something else in a table and in the scene.
+- `actions.go:209` and `:219`, `menuOptions` and `entryOptions`: some actions are also in the menu of a row, and an action cannot say where else it belongs.
+- `actions.go:109`, `:122`, `:135` and `:146`: the items of the system and **Open Recent** are no actions, because the system fills in the first, and the second changes.
+- `main_workbench.go:21` and `:23`, `home`: the order of the panels gives left, right and bottom. The preview and the log both begin at the bottom, so they say so themselves. The window of an entry does too, at `entry_workbench.go:87`, because its only panel is on the right.

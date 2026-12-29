@@ -64,6 +64,8 @@ The owner has tried [plan 038](plans/038-choosing-files-and-placing-things.md) a
 
 [Plan 049](plans/049-files-have-types.md) gives files types, such as `script.SoundFile`, in place of tags. It is built and waits for the owner's review.
 
+[Plan 050](plans/050-workbenches.md) opens an entry of data in a window of its own, and makes the main window from the same type. It is built and waits for the owner's review. Its Outcome lists what of the main window does not fit that type, for plan 051, in which games register workbenches.
+
 Milestone 6, genre features, had five parts with a plan each:
 
 1. Scripts control the scene: create and remove entities, talk to each other, switch scenes. Done, see [plan 010](plans/010-scripts-control-the-scene.md).
@@ -260,6 +262,10 @@ What the code said about it, at plan 019. Plan 021 has built the files and moved
 - A double click in a text field selects all of it; in a native field it selects a word. That is FluidUI too. The keyboard shortcuts for moving, selecting, deleting and undoing work like native ones.
 - Each press of an arrow key in the scene panel is an undo step of its own.
 - Showing and hiding the game's window, and the scene panel, are tried on macOS only.
+- Undo in one window waits when its newest step also changed something that another window has. Close that window first.
+- The panels in the window of an entry, and which windows were open, are not remembered.
+- Each window with a preview takes about 90 MB of memory in the game.
+- Several windows are tried on macOS only.
 - While the list of entities has the focus, F and the arrow keys are for the list, not for the picture.
 - Adding a component that needs a place in 3D to something 2D takes two undos.
 - When another program deletes the file of the open scene, the editor does not say so, and saves it again only after an edit.

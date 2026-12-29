@@ -2555,6 +2555,28 @@ The towers in `examples/defense` have a trajectory, `Flight`. The balls of the c
 6. Drag the handle where it lands. The arc gets larger with the distance.
 7. Press Cmd+Z until the line is straight again.
 
+### An entry in a window of its own
+
+A preview above the values is small, and it goes away when you select something else. An entry can have a whole window instead, next to the main window of the editor. To open one, select the entry and click the button with a small window on it, to the right of the name of its table in the inspector.
+
+The new window has a large preview, and the values and tools of the entry beside it. If the table has no preview, there are only the values.
+
+- While the window is open, you change the entry there. The main window shows every change at once, but its fields for that entry are locked. The button there brings the window of the entry to the front.
+- The window also gets the entries that only this one refers to, and every other entry that you change in it.
+- Cmd+Z takes back what you did in the window that you are in. After you close a window, the main one can take back what was done there.
+- Cmd+S saves the whole project, from any window.
+- Cmd+W closes the window of an entry. Closing the main window, or opening another project, closes them all.
+- A new key for the entry can only be typed in the main window, while the entry is not open elsewhere.
+
+### Try it: aim the cannon in a large picture
+
+1. Open the game with `mise run editor defense`, click the arrow above the list, then **towers** under **Data**, and click the row of the cannon.
+2. Click the button on the right of the line **towers** in the inspector. A window opens, with the cannon in it.
+3. Click **Way** next to **Flight** in the new window, and drag the point at the top of the arc.
+4. Click the main window. The row of the cannon is faded and its values cannot be changed. Select the archer, and drag the number next to **Range**.
+5. Go back to the window of the cannon and press Cmd+Z. The arc is as it was, and the archer keeps its new range. Press Cmd+Z in the main window, and that is as before too.
+6. Close the window of the cannon with Cmd+W. Its values can be changed in the main window again.
+
 ## Making your own tools
 
 The editor has fields for numbers and names, but your game may need more: a brush that plants trees, a button that makes a harder level out of an easy one, or lines that you drag. You can add such a **tool** to the editor yourself. It is a function in your scripts. You see it in the inspector as a button with its name, and a click on that opens it.
@@ -3138,7 +3160,7 @@ If the game has [data](#data), its types are listed under the entities. The numb
 | Cmd+0 | Shows the whole screen of the game again |
 | Backspace | Deletes the selected entity or entry, when you last clicked in the list, the scene or the table |
 
-Edits to scenes, templates and data are undone in the order you made them. The editor goes to what it changes, so you always see it.
+Edits to scenes, templates and data are undone in the order you made them. The editor goes to what it changes, so you always see it. An entry in [a window of its own](#an-entry-in-a-window-of-its-own) has its edits undone there.
 
 You can go to another scene without saving. The project has a dot after each one with unsaved edits. When you edit a template, the scenes that have it show that at once in the editor. The game makes new ones as they were last saved.
 
