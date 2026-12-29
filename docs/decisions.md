@@ -256,3 +256,6 @@ Choices made after [the brief](brief.md). Where they differ, this file wins.
 | Only a workbench with modes in 2D has a box to select with. | Everywhere else, a drag on an empty place already moves or turns the view. |
 | A shortcut that the editor needs is not given to a game's action, and it is the same list on all systems. | An older game keeps working with a newer editor, and acts the same everywhere. |
 | Undo in the window of an entry never takes back the making of that entry. | One Cmd+Z too many would close the window. The main window can still do it. |
+| What a workbench does from the menu is a command. An action is what a player does. | Owner's choice. Each word means one thing. |
+| A type has one preview: small in the inspector, and large on the surface of its workbench. | Two ways to say what an entry looks like did half of the same job each. |
+| What belongs to one entry goes inside it, and what several share is referred to. This replaces the rule that data has no data inside. | Sheets, blocks, curves and maps all went around that rule. |
