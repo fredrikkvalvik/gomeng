@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"slices"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -132,4 +133,86 @@ func TestBackAndForward(t *testing.T) {
 	s.show(v)
 	s.press("back")
 	assert.Equal(t, session.Place{Scene: "main.toml", Entity: "a"}, s.m.here(), "boss is gone, and this is where it began")
+}
+
+func TestCompareNames(t *testing.T) {
+	names := []string{"level 10", "Boss", "level 2", "level 1b", "cave", "level 01", "level"}
+	slices.SortFunc(names, compareNames)
+	assert.Equal(t, []string{"Boss", "cave", "level", "level 01", "level 1b", "level 2", "level 10"}, names)
+}
+
+func TestScenesUnderNames(t *testing.T) {
+	s := projectScreen(t)
+	v := largerView("main.toml")
+	v.Scenes = []string{"boss 10.toml", "boss 2.toml", "global.toml", "main.toml", "one.toml", "two.toml"}
+	v.Templates = []string{"templates/goblin.toml", "templates/ogre.toml"}
+	v.Names = session.Names{
+		Scenes:    map[string]string{"boss 10": "main", "boss 2": "main", "one": "two", "two": "one", "gone": "main"},
+		Templates: map[string]string{"goblin": "Small", "Small": "Enemies", "ogre": "Enemies"},
+	}
+	s.show(v)
+	s.press("outside")
+	parents := map[string]string{}
+	for _, n := range s.m.list.nodes {
+		parents[n.ID] = n.Parent
+	}
+	assert.Equal(t, "scene:main.toml", parents["scene:boss 2.toml"])
+	assert.Equal(t, "scene:", parents["scene:one.toml"], "two that are under each other are under nothing")
+	assert.Equal(t, "group:template:Small", parents["template:templates/goblin.toml"])
+	assert.Equal(t, "group:template:Enemies", parents["group:template:Small"])
+	assert.Equal(t, []string{"Enemies", "Small"}, s.m.project.Get().above("templates/goblin.toml"))
+	assert.Empty(t, s.m.project.Get().above("one.toml"))
+
+	s.m.search.Set("gob")
+	s.frame()
+	assert.Equal(t, []string{"Templates", "  Enemies", "  goblin", "  Small"}, s.listed())
+}
+
+func TestDraggingInTheProject(t *testing.T) {
+	s := projectScreen(t)
+	s.press("outside")
+	s.frame() // it gets the pointer once it has been shown
+	s.dragRow("scene:boss.toml", "scene:main.toml")
+	assert.Equal(t, []string{"put false boss under main"}, s.r.calls, "and nothing is opened")
+	s.dragRow("scene:boss.toml", "scene:")
+	assert.Equal(t, "put false boss under ", s.r.calls[1])
+	s.dragRow("scene:boss.toml", "template:templates/goblin.toml")
+	s.dragRow("scene:boss.toml", "scene:global.toml")
+	s.dragRow("scene:global.toml", "scene:main.toml")
+	assert.Len(t, s.r.calls, 2)
+
+	from := s.row("scene:boss.toml")
+	s.ui.PointerDown(from[0], from[1])
+	s.ui.PointerUp(from[0], from[1])
+	s.frame()
+	assert.Equal(t, "open boss.toml", s.r.calls[2])
+}
+
+func (s *screen) row(id string) [2]float64 {
+	s.t.Helper()
+	b, ok := s.m.list.view.RowBounds(id)
+	require.True(s.t, ok, id)
+	return [2]float64{b.X + 70, b.Y + b.H/2}
+}
+
+func (s *screen) dragRow(id, to string) {
+	s.t.Helper()
+	from, at := s.row(id), s.row(to)
+	s.ui.PointerDown(from[0], from[1])
+	s.ui.PointerMove(from[0]+8, from[1])
+	s.ui.PointerMove(at[0], at[1])
+	s.ui.PointerUp(at[0], at[1])
+	s.frame()
+}
+
+func TestSiblingsWithTheSameName(t *testing.T) {
+	var lines []string
+	for _, n := range treeNodes([]session.Entity{
+		{ID: "a", Name: "Wall", Main: "Sprite"}, {ID: "b", Name: "Wall", Main: "Door"},
+		{ID: "c", Name: "Rock", Main: "Model"}, {ID: "d", Name: "Rock", Main: "Model"},
+		{ID: "e", Parent: "a", Name: "Wall", Main: "Text"},
+	}) {
+		lines = append(lines, n.Text+" "+n.Detail)
+	}
+	assert.Equal(t, []string{"Wall Sprite", "Wall Door", "Rock ", "Rock ", "Wall "}, lines, "only if it helps")
 }

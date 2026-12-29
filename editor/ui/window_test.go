@@ -593,3 +593,8 @@ func TestFindShortcut(t *testing.T) {
 	s.m.findEntity()
 	assert.Equal(t, searchID, s.ui.Focused())
 }
+
+func (r *recorder) PutUnder(template bool, name, under string) error {
+	r.call("put", strconv.FormatBool(template), name, "under", under)
+	return nil
+}

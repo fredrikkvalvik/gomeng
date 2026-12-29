@@ -138,7 +138,7 @@ type entityTree struct {
 func (t *entityTree) show(entities []session.Entity) error {
 	t.entities = entities
 	search := t.model.search.Get()
-	nodes := matching(treeNodes(entities), search)
+	nodes := matching(treeNodes(entities), search, isEntityGroup)
 	var open []string
 	t.listed = map[string]bool{}
 	for _, n := range nodes {
@@ -162,9 +162,9 @@ func (t *entityTree) show(entities []session.Entity) error {
 	return nil
 }
 
-// matching returns the entities whose name contains a search, and what they are under.
-// Capitals do not matter.
-func matching(nodes []fluidui.TreeNode, search string) []fluidui.TreeNode {
+// matching returns the nodes whose name contains a search, and what they are under.
+// Capitals do not matter, and groups are not searched.
+func matching(nodes []fluidui.TreeNode, search string, isGroup func(id string) bool) []fluidui.TreeNode {
 	if search == "" {
 		return nodes
 	}
@@ -174,8 +174,7 @@ func matching(nodes []fluidui.TreeNode, search string) []fluidui.TreeNode {
 	}
 	search = strings.ToLower(search)
 	for _, n := range nodes {
-		group := strings.HasPrefix(n.ID, sceneGroup) || strings.HasPrefix(n.ID, madeGroup)
-		if group || !strings.Contains(strings.ToLower(n.Text), search) {
+		if isGroup(n.ID) || !strings.Contains(strings.ToLower(n.Text), search) {
 			continue
 		}
 		for id := n.ID; id != "" && !found[id]; id = parents[id] {
@@ -191,6 +190,33 @@ const (
 	sceneGroup = "scene/" // and the name of the scene
 	madeGroup  = "made/"  // and the name of the entities, or nothing for all of them
 )
+
+// tellApart shows the script or main component of siblings that have the same name, if
+// that is not the same too.
+func tellApart(nodes []fluidui.TreeNode, entities []session.Entity) {
+	type name struct{ parent, text string }
+	mains := map[string]string{}
+	for _, e := range entities {
+		mains[e.ID] = e.Main
+	}
+	seen, differ := map[name]string{}, map[name]bool{}
+	for _, n := range nodes {
+		at := name{n.Parent, n.Text}
+		if other, ok := seen[at]; ok && other != mains[n.ID] {
+			differ[at] = true
+		}
+		seen[at] = mains[n.ID]
+	}
+	for i, n := range nodes {
+		if differ[name{n.Parent, n.Text}] {
+			nodes[i].Detail = mains[n.ID]
+		}
+	}
+}
+
+func isEntityGroup(id string) bool {
+	return strings.HasPrefix(id, sceneGroup) || strings.HasPrefix(id, madeGroup)
+}
 
 // treeNodes returns the edited scene, then the other scenes that run, and then
 // what scripts have made, by name.
@@ -235,6 +261,7 @@ func treeNodes(entities []session.Entity) []fluidui.TreeNode {
 			others = append(others, node)
 		}
 	}
+	tellApart(edited, entities)
 	return slices.Concat(edited, others, made)
 }
 

@@ -56,6 +56,7 @@ func (noProject) ScriptCode(string) (session.CodeLine, error) {
 }
 func (noProject) OpenCode(string, session.CodeLine) error { return errNoProject }
 func (noProject) OpenScene(string) error                  { return errNoProject }
+func (noProject) PutUnder(bool, string, string) error     { return errNoProject }
 func (noProject) NewScene(string, bool) error             { return errNoProject }
 func (noProject) NewTemplate(string) error                { return errNoProject }
 func (noProject) Export() (string, error)                 { return "", errNoProject }

@@ -46,6 +46,7 @@ type View struct {
 	Dir        string                // the directory itself
 	Scenes     []string              // the names of the scene files there are
 	Templates  []string              // and of the templates
+	Names      Names                 // what those are listed under
 	// StartScene is the name of the scene that the game starts with, and GlobalScene of
 	// the one that is always there, if there is one.
 	StartScene, GlobalScene string
@@ -71,6 +72,7 @@ type Entity struct {
 	Made    bool   // a script has made it
 	Hidden  bool   // it, or one it moves with
 	Is3D    bool   // it has a place in the 3D world; not known of a running one
+	Main    string // its first script, or else its first component; not known of a running one
 	// Template is the name of the template that is placed here. Part means that it comes
 	// with one, and is not at its top.
 	Template string
@@ -82,6 +84,8 @@ type Entity struct {
 // code changes. The methods can be used from any goroutine.
 type Session struct {
 	settings      Settings
+	names         Names
+	nameFile      nameFile
 	kept          string // the scene that the settings have, for followFiles only
 	launcher      launcher
 	dir           string // the game's
@@ -591,11 +595,25 @@ func (s *Session) update(change func()) {
 	s.changed(view)
 }
 
+// mainOf returns the name of the first script of an entity, or else the type of its first
+// component.
+func mainOf(e *scene.Entity) string {
+	for _, c := range e.Components {
+		if script, ok := c.Data.(*scene.Script); ok {
+			return script.Name
+		}
+	}
+	if len(e.Components) == 0 {
+		return ""
+	}
+	return e.Components[0].Type
+}
+
 func (s *Session) view() View {
 	v := View{
 		Phase: s.phase, Rebuilding: s.building && s.phase == Running,
 		Problem: s.problem(), Playing: s.playing,
-		Project: filepath.Base(s.dir), Dir: s.dir, Scenes: s.scenes, Templates: s.templates,
+		Project: filepath.Base(s.dir), Dir: s.dir, Scenes: s.scenes, Templates: s.templates, Names: s.names,
 		Scripts: s.scripts, CanUndo: len(s.past) > 0, CanRedo: len(s.future) > 0,
 		Files: s.files, Tables: s.data.shown, Unsaved: slices.ContainsFunc(s.documents(), isUnsaved),
 	}
@@ -610,7 +628,7 @@ func (s *Session) view() View {
 		v.GlobalScene = s.nameOf(s.global)
 	}
 	for _, e := range s.scene.Entities() {
-		line := Entity{ID: e.ID(), Name: e.Name, Hidden: e.IsHidden(), Is3D: e.Is3D()}
+		line := Entity{ID: e.ID(), Name: e.Name, Hidden: e.IsHidden(), Is3D: e.Is3D(), Main: mainOf(e)}
 		if placed := e.Placed(); placed != nil {
 			line.Template, line.Part, line.Broken = placed.Template, placed.Top != e.ID(), placed.Problem != ""
 		}

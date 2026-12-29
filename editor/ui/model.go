@@ -43,6 +43,7 @@ type controls interface {
 	Save(replace bool) error
 	Revert() error
 	OpenScene(name string) error
+	PutUnder(template bool, name, under string) error
 	NewScene(name string, in3D bool) error
 	NewTemplate(name string) error
 	Export() (folder string, err error)
@@ -260,7 +261,7 @@ func newModel() *model {
 	m.browser.drags = true
 	m.panel = newScenePanel(m)
 	m.tree = &entityTree{model: m, unfolded: map[string]bool{}}
-	m.list = &projectList{m: m, folded: map[string]bool{}}
+	m.list = &projectList{m: m, folded: map[string]bool{}, dropped: fluidui.NewProperty(false)}
 	m.trail = newTrail()
 	m.data = newDataTable(m, gridID, m.middle)
 	m.panels = newPanels(m)

@@ -2,6 +2,7 @@ package ui
 
 import (
 	"slices"
+	"strings"
 
 	"github.com/wailsapp/wails/v3/pkg/fluidui"
 
@@ -135,6 +136,13 @@ func pathBar(m *model) fluidui.Element {
 	unsaved := fluidui.Computed2(fluidui.Computed2(m.middle, m.sceneFile, inMiddle), m.unsavedScenes, func(at session.Place, unsaved []string) bool {
 		return at.Table == "" && slices.Contains(unsaved, at.Scene)
 	})
+	above := fluidui.Computed2(fluidui.Computed2(m.middle, m.sceneFile, inMiddle), m.project, func(at session.Place, p contents) string {
+		names := ""
+		for _, name := range p.above(at.Scene) {
+			names += name + " / "
+		}
+		return strings.TrimSpace(names)
+	})
 	icon := fluidui.NewCustom(func(r *fluidui.Renderer, bounds fluidui.Rect) {
 		m.markOf(inMiddle(m.middle.Get(), m.sceneFile.Get())).paint(r, bounds)
 	}).Size(markSize, markSize).NoShrink()
@@ -143,6 +151,7 @@ func pathBar(m *model) fluidui.Element {
 		iconButton("forward", "arrow-right", "Forward", m.goForward).BindEnabled(m.trail.canGoForward),
 		fluidui.Button("").ID("path/project").BindText(m.projectName).Variant(fluidui.Ghost).Height(fluidui.Px(rowHeight)).OnClick(m.showProject),
 		fluidui.Text("/").Muted(),
+		fluidui.Text("").ID("path/above").BindText(above).Muted().Truncate().BindVisible(fluidui.Computed(above, func(names string) bool { return names != "" })),
 		icon,
 		fluidui.Text("").ID("path/name").BindText(name).Weight(600).NoShrink(),
 		fluidui.Text("•").ID("path/unsaved").BindVisible(unsaved),

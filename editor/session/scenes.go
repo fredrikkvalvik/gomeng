@@ -139,13 +139,13 @@ func (s *Session) isTemplate(path string) bool {
 	return filepath.Dir(path) == filepath.Join(s.dir, scene.TemplateDir)
 }
 
-// listScenes finds out which scenes and templates there are. It reports if that
+// listScenes finds out which scenes and templates there are, and what they are under. It reports if that
 // has changed. Call it with mu held.
 func (s *Session) listScenes() (changed bool) {
 	scenes, templates := s.filesIn(s.scenesDir(), s.scenes), s.filesIn(filepath.Join(s.dir, scene.TemplateDir), s.templates)
 	changed = !slices.Equal(scenes, s.scenes) || !slices.Equal(templates, s.templates)
 	s.scenes, s.templates = scenes, templates
-	return changed
+	return s.readNames() || changed
 }
 
 // filesIn returns the names of the scene files in a directory. before is what

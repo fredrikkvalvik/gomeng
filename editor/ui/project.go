@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"cmp"
 	"reflect"
 	"slices"
 	"strconv"
@@ -14,6 +15,7 @@ import (
 
 const (
 	projectListID = "project-list"
+	projectDrag   = "project" // what is dragged, for FluidUI
 	listIndent    = 14
 )
 
@@ -22,6 +24,7 @@ type contents struct {
 	scenes, templates, unsaved []string
 	start, global              string // names of scenes
 	tables                     []tableLine
+	names                      session.Names
 }
 
 type tableLine struct {
@@ -31,7 +34,7 @@ type tableLine struct {
 }
 
 func contentsOf(v session.View) contents {
-	p := contents{scenes: v.Scenes, templates: v.Templates, unsaved: v.UnsavedScenes, start: v.StartScene, global: v.GlobalScene}
+	p := contents{scenes: v.Scenes, templates: v.Templates, unsaved: v.UnsavedScenes, start: v.StartScene, global: v.GlobalScene, names: v.Names}
 	for _, t := range v.Tables {
 		p.tables = append(p.tables, tableLine{t.Name, len(t.Entries), t.ReadOnly != ""})
 	}
@@ -59,6 +62,20 @@ func (m *model) markOf(at session.Place) mark {
 		return startMark
 	}
 	return sceneMark
+}
+
+// above returns the names that a scene or template is listed under, the closest one last.
+func (p contents) above(name string) (names []string) {
+	under := p.names.Scenes
+	if isTemplateFile(name) {
+		under = p.names.Templates
+	}
+	for title := plainTitle(name); under[title] != "" && !goesInCircles(title, under); {
+		title = under[title]
+		names = append(names, title)
+	}
+	slices.Reverse(names)
+	return names
 }
 
 // projectPane is the project, or what is inside the open scene or template.
@@ -115,6 +132,9 @@ type projectList struct {
 	nodes  []fluidui.TreeNode
 	marks  map[string]treeMark
 	folded map[string]bool // by the ID of the node
+
+	pressed string                  // the node under the pointer, while that can be a click or a drag
+	dropped *fluidui.Property[bool] // never set: a binding is the way to hear of drags
 }
 
 // The IDs of nodes begin with one of these, and the name of the file or table follows.
@@ -123,6 +143,7 @@ const (
 	sceneNodes    = "scene:"
 	templateNodes = "template:"
 	dataNodes     = "data:"
+	groupNodes    = "group:" // followed by one of the others
 )
 
 func nodeOf(at session.Place) string {
@@ -137,10 +158,10 @@ func nodeOf(at session.Place) string {
 	return sceneNodes + at.Scene
 }
 
-// placeOf is the reverse of nodeOf. It is false for a heading.
+// placeOf is the reverse of nodeOf. It is false for a heading or group.
 func placeOf(node string) (at session.Place, ok bool) {
 	kind, name, _ := strings.Cut(node, ":")
-	if name == "" {
+	if name == "" || kind+":" == groupNodes {
 		return at, false
 	}
 	if kind+":" == dataNodes {
@@ -169,18 +190,16 @@ func (l *projectList) element() fluidui.Element {
 		Name: "open", OneWay: true,
 		Apply: func(_ *fluidui.UI, _ *fluidui.Widget, _ session.Place) error { return l.selectOpen() },
 	})
+	element = bind(element, l.dropped, fluidui.Target[bool]{
+		Name: "drag", Apply: func(*fluidui.UI, *fluidui.Widget, bool) error { return nil },
+		Read: func(_ *fluidui.UI, _ *fluidui.Widget, event fluidui.Event) (bool, bool) {
+			l.handleDrag(event)
+			return false, false
+		},
+	})
 	return whenShown(element, func(ui *fluidui.UI, _ string) {
 		inkIcons(ui, l.view, listIndent, func() map[string]treeMark { return l.marks })
-		root := l.view.Root()
-		root.OnPointer = func(event fluidui.PointerEvent) bool {
-			if event.Phase == fluidui.PointerPress {
-				bounds, _ := ui.Bounds(root.ID)
-				if id, ok := l.view.RowAt(bounds.X+event.X, bounds.Y+event.Y); ok {
-					l.open(id)
-				}
-			}
-			return false
-		}
+		l.handlePointer(ui)
 	})
 }
 
@@ -214,6 +233,112 @@ func (l *projectList) selectOpen() error {
 	return l.view.Select(id)
 }
 
+func (l *projectList) handlePointer(ui *fluidui.UI) {
+	root := l.view.Root()
+	at := func(event fluidui.PointerEvent) string {
+		bounds, _ := ui.Bounds(root.ID)
+		id, ok := l.view.RowAt(bounds.X+event.X, bounds.Y+event.Y)
+		if !ok {
+			return ""
+		}
+		if n := l.node(id); n.Branch {
+			depth := 0
+			for parent := n.Parent; parent != ""; parent = l.node(parent).Parent {
+				depth++
+			}
+			if event.X < float64(depth)*listIndent+28 {
+				return "" // the arrow, which the tree handles
+			}
+		}
+		return id
+	}
+	root.OnPointer = func(event fluidui.PointerEvent) bool {
+		switch event.Phase {
+		case fluidui.PointerPress:
+			l.pressed = at(event)
+			root.Draggable = l.canMove(l.pressed)
+		case fluidui.PointerRelease:
+			if id := l.pressed; id != "" && id == at(event) {
+				l.pressed = ""
+				l.open(id)
+			}
+		}
+		return false // it may be the start of a drag
+	}
+	root.DragType, root.DropTypes, root.DropOnSelf = projectDrag, []string{projectDrag}, true
+	root.CanDrop = func(event fluidui.DragEvent) bool { _, ok := l.dropAt(event); return ok }
+	root.DragPaint = func(r *fluidui.Renderer, bounds fluidui.Rect) {
+		r.Button(bounds, l.node(l.pressed).Text, fluidui.Outline, fluidui.State{})
+	}
+}
+
+// node returns the one with an ID, or an empty one.
+func (l *projectList) node(id string) fluidui.TreeNode {
+	if i := slices.IndexFunc(l.nodes, func(n fluidui.TreeNode) bool { return n.ID == id }); i >= 0 {
+		return l.nodes[i]
+	}
+	return fluidui.TreeNode{}
+}
+
+// canMove says if a node can go under another name: a scene, a template, or a group of
+// those. The global scene stays on top. With a search, it is not clear where things are.
+func (l *projectList) canMove(id string) bool {
+	kind := headingOf(id)
+	return id != kind && (kind == sceneNodes || kind == templateNodes) && id != sceneNodes+l.m.project.Get().global && l.m.search.Get() == ""
+}
+
+// headingOf returns the ID of the heading that a node belongs to.
+func headingOf(id string) string {
+	kind, _, _ := strings.Cut(strings.TrimPrefix(id, groupNodes), ":")
+	return kind + ":"
+}
+
+// dropAt returns the node that what is dragged would be listed under. Below all rows, that
+// is the heading.
+func (l *projectList) dropAt(drag fluidui.DragEvent) (under string, ok bool) {
+	under, ok = l.view.RowAt(drag.X, drag.Y)
+	if !ok {
+		under = headingOf(l.pressed)
+	}
+	if headingOf(under) != headingOf(l.pressed) || under == sceneNodes+l.m.project.Get().global {
+		return "", false
+	}
+	for id := under; id != ""; id = l.node(id).Parent {
+		if id == l.pressed {
+			return "", false // into itself
+		}
+	}
+	return under, true
+}
+
+func (l *projectList) handleDrag(event fluidui.Event) {
+	drag, _ := event.Value.(fluidui.DragEvent)
+	switch event.Type {
+	case fluidui.DragEnter, fluidui.DragOver:
+		if under, ok := l.dropAt(drag); ok {
+			l.view.SetDrop(fluidui.TreeDrop{ID: under, Position: fluidui.TreeDropInside})
+		} else {
+			l.view.SetDrop(fluidui.TreeDrop{})
+		}
+	case fluidui.Drop:
+		if under, ok := l.dropAt(drag); ok {
+			l.putUnder(l.pressed, under)
+		}
+	case fluidui.DragLeave, fluidui.DragEnd:
+		l.view.SetDrop(fluidui.TreeDrop{})
+	}
+}
+
+// putUnder lists a node under another, or on top if that is the heading.
+func (l *projectList) putUnder(id, under string) {
+	name := ""
+	if under != headingOf(under) {
+		name = l.node(under).Text
+	}
+	delete(l.folded, under) // or it would be out of sight
+	l.m.report(l.m.session().PutUnder(headingOf(id) == templateNodes, l.node(id).Text, name))
+}
+
 // open goes to what a node is, or folds a heading.
 func (l *projectList) open(id string) {
 	at, ok := placeOf(id)
@@ -228,48 +353,114 @@ func (l *projectList) open(id string) {
 	}
 }
 
-// projectNodes returns the list. With a search, it has only the names that contain that.
+// projectNodes returns the list. With a search, it has only the names that contain that,
+// and what those are under.
 func projectNodes(p contents, search string) []fluidui.TreeNode {
-	var nodes []fluidui.TreeNode
-	section := func(id, title string, inside []fluidui.TreeNode) {
-		inside = slices.DeleteFunc(inside, func(n fluidui.TreeNode) bool {
-			return !strings.Contains(strings.ToLower(n.Text), strings.ToLower(search))
-		})
-		if len(inside) == 0 {
-			return
-		}
-		nodes = append(nodes, fluidui.TreeNode{ID: id, Text: title, Branch: true, Muted: true})
-		for _, n := range inside {
-			n.Parent = id
-			nodes = append(nodes, n)
-		}
-	}
-	file := func(kind, name, text string, m mark) fluidui.TreeNode {
-		n := fluidui.TreeNode{ID: kind + name, Text: text, Icon: m.icon}
+	unsaved := func(name string) string {
 		if slices.Contains(p.unsaved, name) {
-			n.Detail = "•"
+			return "•"
 		}
-		return n
+		return ""
 	}
 	var scenes, templates, tables []fluidui.TreeNode
 	for _, name := range p.scenes {
-		switch title := session.SceneTitle(name); name {
+		m := sceneMark
+		switch name {
 		case p.global:
-			scenes = slices.Insert(scenes, 0, file(sceneNodes, name, title, globalMark))
+			m = globalMark
 		case p.start:
-			scenes = append(scenes, file(sceneNodes, name, title, startMark))
-		default:
-			scenes = append(scenes, file(sceneNodes, name, title, sceneMark))
+			m = startMark
 		}
+		scenes = append(scenes, fluidui.TreeNode{ID: sceneNodes + name, Text: plainTitle(name), Icon: m.icon, Detail: unsaved(name)})
 	}
 	for _, name := range p.templates {
-		templates = append(templates, file(templateNodes, name, plainTitle(name), templateMark))
+		templates = append(templates, fluidui.TreeNode{ID: templateNodes + name, Text: plainTitle(name), Icon: templateMark.icon, Detail: unsaved(name)})
 	}
 	for _, t := range p.tables {
 		tables = append(tables, fluidui.TreeNode{ID: dataNodes + t.name, Text: t.name, Icon: dataMark.icon, Detail: strconv.Itoa(t.entries), Muted: t.readOnly})
 	}
-	section(sceneNodes, "Scenes", scenes)
-	section(templateNodes, "Templates", templates)
-	section(dataNodes, "Data", tables)
-	return nodes
+	first := sceneNodes + p.global
+	nodes := slices.Concat(
+		section(sceneNodes, "Scenes", first, scenes, p.names.Scenes),
+		section(templateNodes, "Templates", "", templates, p.names.Templates),
+		section(dataNodes, "Data", "", tables, nil))
+	return matching(nodes, search, func(id string) bool { _, ok := placeOf(id); return !ok })
 }
+
+// section returns a heading and what is under it, in order. under says by its name what a
+// node is listed under. first is the node on top.
+func section(heading, title, first string, nodes []fluidui.TreeNode, under map[string]string) []fluidui.TreeNode {
+	if len(nodes) == 0 {
+		return nil
+	}
+	ids := map[string]string{} // by name
+	for _, n := range nodes {
+		ids[n.Text] = n.ID
+	}
+	// More names can turn up on the way: those that only group others.
+	for i := 0; i < len(nodes); i++ {
+		name := under[nodes[i].Text]
+		if name == "" || goesInCircles(nodes[i].Text, under) {
+			nodes[i].Parent = heading
+			continue
+		}
+		if ids[name] == "" {
+			ids[name] = groupNodes + heading + name
+			nodes = append(nodes, fluidui.TreeNode{ID: ids[name], Text: name, Muted: true})
+		}
+		nodes[i].Parent = ids[name]
+	}
+	slices.SortStableFunc(nodes, func(a, b fluidui.TreeNode) int {
+		if (a.ID == first) != (b.ID == first) {
+			if a.ID == first {
+				return -1
+			}
+			return 1
+		}
+		return compareNames(a.Text, b.Text)
+	})
+	parents := map[string]bool{}
+	for _, n := range nodes {
+		parents[n.Parent] = true
+	}
+	for i := range nodes {
+		nodes[i].Branch = parents[nodes[i].ID]
+	}
+	return append([]fluidui.TreeNode{{ID: heading, Text: title, Branch: true, Muted: true}}, nodes...)
+}
+
+// goesInCircles says if a name is in the end under itself. Two people can cause that, each
+// with one change.
+func goesInCircles(name string, under map[string]string) bool {
+	at := name
+	for range len(under) {
+		if at = under[at]; at == name {
+			return true
+		}
+	}
+	return false
+}
+
+// compareNames sorts names as people do: capitals do not matter, and 2 comes before 10.
+func compareNames(a, b string) int {
+	x, y := strings.ToLower(a), strings.ToLower(b)
+	for x != "" && y != "" {
+		n, m := digits(x), digits(y)
+		if n == 0 || m == 0 {
+			if x[0] != y[0] {
+				return cmp.Compare(x[0], y[0])
+			}
+			x, y = x[1:], y[1:]
+			continue
+		}
+		number, other := strings.TrimLeft(x[:n], "0"), strings.TrimLeft(y[:m], "0")
+		if by := cmp.Or(cmp.Compare(len(number), len(other)), cmp.Compare(number, other)); by != 0 {
+			return by
+		}
+		x, y = x[n:], y[m:]
+	}
+	return cmp.Or(cmp.Compare(len(x), len(y)), cmp.Compare(a, b))
+}
+
+// digits returns how many a text begins with.
+func digits(text string) int { return len(text) - len(strings.TrimLeft(text, "0123456789")) }

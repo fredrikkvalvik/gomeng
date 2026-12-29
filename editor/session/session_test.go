@@ -246,7 +246,7 @@ func TestShowsTheScene(t *testing.T) {
 	assert.Nil(t, p.begin.Window)
 	view := s.viewer.view()
 	require.Len(t, view.Entities, 2)
-	assert.Equal(t, Entity{ID: s.id, Name: "Square"}, view.Entities[0])
+	assert.Equal(t, Entity{ID: s.id, Name: "Square", Main: "Mover"}, view.Entities[0])
 	assert.Equal(t, s.id, view.Entities[1].Parent)
 	assert.False(t, view.Playing, "games start paused")
 	assert.Nil(t, view.Selected)

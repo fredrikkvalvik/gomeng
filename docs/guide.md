@@ -2498,6 +2498,7 @@ Shortcuts are written for a Mac. On other systems, use Ctrl where it says Cmd.
 The view on the left has two levels: the project, and what is inside the open scene or template.
 
 - The project lists every scene, template and table of data. Click one to open it. A scene or template then shows its entities.
+- To keep many scenes in order, drag one onto another. It is then listed under that one, such as the encounters of a map under the map. Drag it onto the heading **Scenes** to take it out again. The same works for templates. This changes only the list: the game does not know it, and the files stay where they are.
 - The arrow above the entities leads out to the project again, and so does Escape. The scene stays open in the middle.
 - Scenes are blue, templates purple and data yellow. The house is the scene that the game starts with, and the globe is [the global scene](#going-to-another-scene), which is always there. A template also has a purple frame in the middle, so you see that you are changing all its copies.
 - The path above the middle says what is open. Its arrows go back to where you were before, and forward again, with what you had selected there.
@@ -2511,6 +2512,7 @@ The view on the left has two levels: the project, and what is inside the open sc
 - Entities further down the list are drawn on top of those above, unless their `Layer` is lower or [a `DepthSort`](#further-down-is-in-front) decides.
 - Deleting, duplicating and moving an entity include its children.
 - **Make Template…**, in the menu that a right click on an entity opens, [makes a template of it](#placing-a-template-many-times). Placed templates have an icon in front of their name, or a warning sign if the template is missing or broken.
+- If two entities next to each other have the same name, the list also shows what tells them apart: their script, or their first component.
 - Hidden entities are dimmed.
 - So are entities that are not in the scene you are editing. They are grouped by the scene they belong to, or under **Made by scripts**. You can look at their values, but not change them.
 
@@ -2526,7 +2528,7 @@ The editor remembers this for each game, in the folder `.gomeng` of the game:
 
 | File | Has | In git |
 |---|---|---|
-| `editor.toml` | What everyone who works on the game gets | Yes |
+| `editor.toml` | What everyone who works on the game gets: what scenes and templates are listed under, and the panels of the project | Yes |
 | `editor.local.toml` | What is only yours: your panels, the steps of **Snap**, and which scene was open | No |
 
 Where both say something, the local file counts. **View > Use These Panels for the Project** writes yours to `editor.toml`.
