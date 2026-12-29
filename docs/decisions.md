@@ -235,3 +235,8 @@ Choices made after [the brief](brief.md). Where they differ, this file wins.
 | Trajectories are a package and not a part of the engine. | Owner's choice. Only some games need them, and it shows that a tool of a package can be as good as one that is built in. |
 | What is as it starts is left out of a struct in a data file. | A tool changes one part of a value, and the file should not list all others. |
 | A tool that waits is stopped after two seconds. | The game goes on, so nothing has to be started again. |
+| "Editor" is Gomeng's app, a "tool" a small helper in the inspector, and a "workbench" a window for working on one thing. | Owner's choice. Each word means one thing. |
+| Today's editor is the first workbench, and made of the same type as all others. | Owner's idea. What it has, the others get too. |
+| Every thing has one workbench that owns it, and only that one changes it. | Owner's idea. Two windows can then not change the same thing. |
+| There is one list of steps, and a workbench undoes the newest one about what it owns. | Separate lists, or one step for all that was done in a workbench, could leave an undo that never works. |
+| How the protocol may change between versions is not settled yet. | Owner's choice. The editor and the game are built from the same version for now. |
