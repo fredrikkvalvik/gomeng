@@ -69,6 +69,7 @@ type run struct {
 	preview  protocol.ShowPreview // empty if the editor shows none
 	begun    int                  // how often the preview has begun
 	handles  []api.PreviewHandle  // in every preview
+	between  []string             // the names of two of them, if something flies there
 	playing  bool
 	shown    []string // the fields that a drag has shown other values of
 	others   []beside

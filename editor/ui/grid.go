@@ -126,6 +126,8 @@ func cellText(f api.FieldShape, v api.Value) string {
 	switch {
 	case v.Kind == 0:
 		return ""
+	case f.Shape.Trajectory:
+		return countOf("Points", len(valueIn(v.Fields, "Shape").List))
 	case hasBlocks:
 		return blockNames(v)
 	case kind == boolRow && v.Bool:

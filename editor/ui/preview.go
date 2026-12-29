@@ -34,6 +34,7 @@ type previewPanel struct {
 
 	in3D          *fluidui.Property[bool]
 	playing, slow *fluidui.Property[bool]
+	point         *fluidui.Property[wayPoint] // the selected point of a trajectory
 	small, large  *viewControls
 
 	views   map[string]*sceneView          // what the user looks at, by the table
@@ -48,7 +49,7 @@ type previewPanel struct {
 
 func newPreviewPanel(m *model) *previewPanel {
 	p := &previewPanel{
-		in3D: fluidui.NewProperty(false), playing: fluidui.NewProperty(true), slow: fluidui.NewProperty(false),
+		in3D: fluidui.NewProperty(false), playing: fluidui.NewProperty(true), slow: fluidui.NewProperty(false), point: fluidui.NewProperty(noWayPoint),
 		views: map[string]*sceneView{}, reached: map[string]scene.Rect{}, handles: map[string][]api.PreviewHandle{},
 	}
 	p.looking = looking{
@@ -129,6 +130,7 @@ func (p *previewPanel) gizmosNow(at *protocol.Placement) (all []gizmo) {
 		g.at = at
 		all = append(all, g)
 	}
+	all = append(all, p.wayGizmos()...)
 	table := p.wanted.Table
 	for _, h := range p.about.Handles {
 		move := func(place api.Vec3) { p.moveHandle(table, api.PreviewHandle{Name: h.Name, Place: place, Is3D: h.Is3D}) }
@@ -140,7 +142,7 @@ func (p *previewPanel) gizmosNow(at *protocol.Placement) (all []gizmo) {
 			g.preview = func(v api.Value) { move(vector3Of(v)) }
 			g.at = &protocol.Placement{Outline: &scene.Outline{Seen: true, Beside: at.Outline.Beside, Frame: &scene.Frame{Transform: place, Parent: world, Own: world.Mul(scene.MoveTo(h.Place))}}}
 		} else if !h.Is3D && at.Outline == nil {
-			g.kind, g.value, g.at = api.GizmoPoint, valueOf(api.Vec2{X: h.Place.X, Y: h.Place.Y}), at
+			g.kind, g.value, g.at = gizmoPlace, valueOf(api.Vec2{X: h.Place.X, Y: h.Place.Y}), at
 			g.preview = func(v api.Value) { to := vectorOf(v); move(api.Vec3{X: to.X, Y: to.Y}) }
 		} else {
 			continue // a 2D handle in a 3D scene is nowhere
@@ -241,6 +243,7 @@ func (p *previewPanel) ask(size fluidui.Rect) {
 	p.mu.Unlock()
 	if another {
 		p.held, p.hovered, p.turning, p.try = nil, nil, nil, nil
+		p.point.Set(noWayPoint)
 	}
 	if current != p.asked {
 		clear(p.views)
@@ -326,7 +329,10 @@ func (p *previewPanel) paint(r *fluidui.Renderer, bounds fluidui.Rect) {
 	r.WithOpacity(opacity, func() {
 		r.Clip(bounds, 0, func() { p.paintNewest(r, bounds, p.shown.areaOf(p.newest, r.Scale())) })
 	})
-	r.Clip(bounds, 0, func() { p.paintGrips(r, bounds) })
+	r.Clip(bounds, 0, func() {
+		p.paintWays(r, bounds)
+		p.paintGrips(r, bounds)
+	})
 }
 
 // message says why there is no picture. It needs mu.
@@ -373,6 +379,12 @@ func (p *previewPanel) pointer(event fluidui.SurfacePointer) {
 		return // it is a picture of what was here before
 	}
 	at := p.shown.toScreen(event.X, event.Y)
+	if event.Phase == "down" {
+		if p.m.clicks.isDouble(previewID) && p.gripAt(in) == nil && p.addPoint(in) {
+			return
+		}
+		defer p.choosePoint()
+	}
 	switch {
 	case p.held != nil:
 		p.pull(in, at)
@@ -405,6 +417,9 @@ func (p *previewPanel) cancel() bool {
 func (p *previewPanel) key(key fluidui.Key, modifiers fluidui.Modifiers) bool {
 	if key == fluidui.KeyEscape {
 		return p.cancel()
+	}
+	if (key == fluidui.KeyBackspace || key == fluidui.KeyDelete) && p.held == nil && p.deletePoint() {
+		return true
 	}
 	return p.controls.key(key, modifiers) || p.eyeNow() != nil && p.keyForEye(key, modifiers)
 }

@@ -375,7 +375,7 @@ func (e *editor) restartPreview() {
 func (e *editor) WantsPreview() *Preview { return e.preview }
 
 func (e *editor) SendPreview(p PreviewPicture) bool {
-	m := protocol.PreviewPicture{Of: protocol.Subject{Table: p.Table, Key: p.Key}, Problem: p.Problem, First: p.First, Now: p.Now, Handles: p.Handles}
+	m := protocol.PreviewPicture{Of: protocol.Subject{Table: p.Table, Key: p.Key}, Problem: p.Problem, First: p.First, Now: p.Now, Handles: p.Handles, Between: p.Between}
 	if p.Problem != "" {
 		return e.queue(m) == nil // Update finds out that the editor is gone
 	}

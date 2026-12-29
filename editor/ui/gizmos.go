@@ -18,7 +18,8 @@ import (
 const (
 	gizmoScale  = "scale"
 	gizmoRotate = "rotate"
-	gizmoMove   = "move" // only for what is flat in the 3D world: elsewhere one drags the entity
+	gizmoPlace  = "place" // like api.GizmoPoint, but not measured from an entity
+	gizmoMove   = "move"  // only for what is flat in the 3D world: elsewhere one drags the entity
 	// Those of a Transform3D.
 	gizmoMove3D    = "move 3D"
 	gizmoTurn3D    = "turn 3D"
@@ -41,13 +42,15 @@ const (
 
 // gizmo is a value that is shown next to what it belongs to, and can be dragged there.
 type gizmo struct {
-	id    string // different for every gizmo that can be shown at the same time
-	field string // its name, for the user
-	kind  string
-	value api.Value
-	unset bool                // the value is what the field starts with
-	step  float64             // where a place stops; 0 for wherever the pointer is
-	at    *protocol.Placement // what it is relative to, or nil for what is selected
+	id     string // different for every gizmo that can be shown at the same time
+	field  string // its name, for the user
+	kind   string
+	value  api.Value
+	unset  bool                // the value is what the field starts with
+	step   float64             // where a place stops; 0 for wherever the pointer is
+	at     *protocol.Placement // what it is relative to, or nil for what is selected
+	chosen bool                // it is selected, for keys and buttons
+	corner bool                // it is drawn as a square, for a corner
 	// echoes says that the value itself changes while the user drags, because the game
 	// answers preview with it.
 	echoes bool
@@ -283,7 +286,7 @@ func (g gizmo) grips(at *protocol.Placement, shown placedPicture) []grip {
 			return nil // it would be in the way of dragging the entity
 		}
 		return []grip{{gizmo: g, line: ring}}
-	case api.GizmoPoint:
+	case api.GizmoPoint, gizmoPlace:
 		to := vectorOf(g.value)
 		return []grip{{gizmo: g, line: []api.Vec2{beside(to.X, to.Y)}}}
 	case api.GizmoBox:
@@ -397,7 +400,7 @@ func (g grip) dragged(at *protocol.Placement, from, to api.Vec2, scale float64) 
 	switch g.kind {
 	case gizmoMove3D, gizmoTurn3D, gizmoStretch3D:
 		return g.dragged3D(at.Outline.Frame, from, to, scale)
-	case api.GizmoRadius, api.GizmoBox, api.GizmoPoint, gizmoMove:
+	case api.GizmoRadius, api.GizmoBox, api.GizmoPoint, gizmoPlace, gizmoMove:
 		was, _ := at.Offset(from)
 		is, ok := at.Offset(to)
 		if !ok {
@@ -411,7 +414,7 @@ func (g grip) dragged(at *protocol.Placement, from, to api.Vec2, scale float64) 
 		if g.kind == gizmoMove && g.step > 0 {
 			return valueOf(api.Vec2{X: onStep(now.X+moved.X, now.X, g.step), Y: onStep(now.Y+moved.Y, now.Y, g.step)}), true
 		}
-		if g.kind == api.GizmoPoint || g.kind == gizmoMove {
+		if g.kind == api.GizmoPoint || g.kind == gizmoPlace || g.kind == gizmoMove {
 			return valueOf(api.Vec2{X: roundTo(now.X+moved.X, step), Y: roundTo(now.Y+moved.Y, step)}), true
 		}
 		if g.side.X != 0 {

@@ -59,6 +59,7 @@ type previewer struct {
 // previewScript is what the engine reads from the fields of api.PreviewScript.
 type previewScript struct {
 	Handles       []api.PreviewHandle
+	Between       []string
 	Follows, Over bool
 }
 
@@ -295,7 +296,7 @@ func (p *previewer) read() {
 	if err == nil {
 		p.script = previewScript{}
 		err = value.Into(api.Value{Kind: api.KindStruct, Fields: slices.DeleteFunc(fields, func(f api.Field) bool {
-			return f.Name != "Handles" && f.Name != "Follows" && f.Name != "Over"
+			return f.Name != "Handles" && f.Name != "Between" && f.Name != "Follows" && f.Name != "Over"
 		})}, &p.script)
 	}
 	if err != nil {
@@ -440,7 +441,7 @@ func (p *previewer) draw(real *game) {
 		return
 	}
 	message := editorlink.PreviewPicture{
-		Table: p.wanted.Table, Key: p.wanted.Key, First: p.first, Now: p.now, Handles: p.script.Handles,
+		Table: p.wanted.Table, Key: p.wanted.Key, First: p.first, Now: p.now, Handles: p.script.Handles, Between: p.script.Between,
 		Picture: p.picture.take(p.game, p.view(real)),
 	}
 	size := message.Picture.Size

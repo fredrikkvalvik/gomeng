@@ -263,6 +263,8 @@ func rowElement(m *model, r row) fluidui.Element {
 		return lineOf(r, fluidui.Text(r.label).Muted().Truncate().Grow(1))
 	case templateRow:
 		return templateElement(m, r)
+	case trajectoryRow:
+		return trajectoryElement(m, r)
 	case blocksRow:
 		return blocksElement(m, r)
 	case blockRow:

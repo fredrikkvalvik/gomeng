@@ -206,8 +206,11 @@ func (p *gripped) paintGrips(r *fluidui.Renderer, panel fluidui.Rect) {
 		if g.kind == gizmoMove3D || g.kind == gizmoMove {
 			size += 1.5 // it is the one to use most
 		}
-		if g.kind == gizmoRotate || g.kind == api.GizmoPoint {
+		if g.kind == gizmoRotate || g.kind == api.GizmoPoint || g.kind == gizmoPlace {
 			size, radius = size+0.5, size+0.5
+		}
+		if g.corner {
+			radius = 1
 		}
 		if g.kind == api.GizmoPoint {
 			x, y := p.shown.fromScreen(p.placeOf(g.gizmo).Beside(api.Vec2{}))
@@ -216,7 +219,11 @@ func (p *gripped) paintGrips(r *fluidui.Renderer, panel fluidui.Rect) {
 			}
 		}
 		box := fluidui.Rect{X: on[0] - size, Y: on[1] - size, W: 2 * size, H: 2 * size}
-		r.Fill(box, radius, r.Theme.Background)
+		inside := r.Theme.Background
+		if g.chosen {
+			inside = r.Theme.Chart[1]
+		}
+		r.Fill(box, radius, inside)
 		r.Border(box, radius, 1.5, ink)
 	}
 	if active != nil && (active.kind == gizmoRotate || active.kind == gizmoTurn3D) {

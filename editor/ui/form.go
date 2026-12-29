@@ -102,6 +102,10 @@ func (m *model) showEntry(t session.Table) []row {
 			f.addBlocks(place, t, known, value, start)
 			continue
 		}
+		if known.Shape.Trajectory {
+			f.addTrajectory(place, t, known, owner, value, start)
+			continue
+		}
 		f.add(rowSpec{
 			table: known.Shape.RefersTo, file: known.File, owner: owner,
 			key: place + "/" + known.Name, name: known.Name, kind: kindOfShape(known.Shape),

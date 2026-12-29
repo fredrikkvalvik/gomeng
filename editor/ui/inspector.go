@@ -37,8 +37,9 @@ const (
 	blocksRow  // a field with blocks, and the menu to add one
 	blockRow   // the kind of a block; its fields follow
 	vector3Row
-	templateRow // the template that an entity comes from
-	curveRow    // a curve, which opens in place
+	templateRow   // the template that an entity comes from
+	curveRow      // a curve, which opens in place
+	trajectoryRow // the shape of a trajectory; its other parts follow
 )
 
 // row is a line in the inspector. It holds no values: those are in the field

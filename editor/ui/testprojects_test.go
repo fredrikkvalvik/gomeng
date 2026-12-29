@@ -102,6 +102,17 @@ grow = [{ at = 0, value = 1 }, { at = 0.5, value = 3 }, { at = 1, value = -1 }]
 key = "wall"
 `)
 
+// armed is yard with shots, which fly. The arrow says nothing.
+var armed = yard.With("data/shots.toml", `format = 1
+
+[[entry]]
+key = "stone"
+flight = { shape = [{ along = 0.5, arc = 0.25 }] }
+
+[[entry]]
+key = "arrow"
+`)
+
 // painted is a scene with only a map of 4 by 3 cells of 32 pixels, from the corner.
 var painted = editortest.Project{
 	"assets/tiles.png": editortest.Image(64, 32),
@@ -506,6 +517,9 @@ type Card struct {
 
 type Level struct{ Damage int }
 
+// Shot is an entry of the table shots.
+type Shot struct{ Flight script.Trajectory }
+
 type Deed string
 
 func (Deed) Choices() []string { return []string{"shoots", "blocks"} }
@@ -535,6 +549,8 @@ func init() {
 	script.Register(func() script.Script { return &Guard{} })
 	script.RegisterData("towers", func() Tower { return Tower{Range: 3} })
 	script.RegisterData("cards", func() Card { return Card{Copies: 1, Reach: 3, Does: "blocks", Size: script.Vec2{X: 1, Y: 1}} })
+	script.RegisterData("shots", func() Shot { return Shot{} })
+	script.RegisterPreview(func(script.Preview, script.Ref[Shot]) {})
 	script.RegisterPreview(func(script.Preview, script.Ref[Tower]) {}) // the fake game shows nothing in it
 	script.RegisterBlock("burn", func() Burn { return Burn{Seconds: 2} })
 	script.RegisterBlock("wave", func() Wave { return Wave{Wide: 1} })
