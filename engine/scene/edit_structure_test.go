@@ -97,14 +97,14 @@ func TestStructureEditsThatFailChangeNothing(t *testing.T) {
 		"add without ID":   AddEntities{Entities: []EntityData{{}}, At: []int{0}},
 		"taken ID":         AddEntities{Entities: []EntityData{data(other.ID(), "")}, At: []int{0}},
 		"no parent":        AddEntities{Entities: []EntityData{data("x", "missing")}, At: []int{0}},
-		"no place":         AddEntities{Entities: []EntityData{data("x", "")}, At: []int{5}},
+		"no place":         AddEntities{Entities: []EntityData{data("x", "")}, At: []int{-1}},
 		"places missing":   AddEntities{Entities: []EntityData{data("x", "")}},
 		"two families":     AddEntities{Entities: []EntityData{data("x", ""), data("y", "")}, At: []int{0, 1}},
 		"remove":           RemoveEntity{Entity: "missing"},
 		"move":             MoveEntity{Entity: "missing"},
 		"move to missing":  MoveEntity{Entity: other.ID(), Parent: "missing", At: []int{0}},
 		"move into child":  MoveEntity{Entity: tower.ID(), Parent: child.ID(), At: []int{0, 1, 2}},
-		"move to no place": MoveEntity{Entity: tower.ID(), At: []int{0, 1, 4}},
+		"move to no place": MoveEntity{Entity: tower.ID(), At: []int{0, 1, 1}},
 		"component":        AddComponent{Entity: child.ID(), Index: 3},
 		"no component":     RemoveComponent{Entity: child.ID(), Index: 2},
 	} {
@@ -112,6 +112,22 @@ func TestStructureEditsThatFailChangeNothing(t *testing.T) {
 		assert.Error(t, err, name)
 		assert.Equal(t, before, document(t, s), name)
 	}
+}
+
+func TestAPlaceBeyondTheEndIsTheEnd(t *testing.T) {
+	s, _, tower, other, _ := family(t)
+	back, err := s.Apply(RemoveEntity{Entity: tower.ID()})
+	require.NoError(t, err)
+	add := back.(AddEntities)
+	for i := range add.At {
+		add.At[i] += 7
+	}
+	_, err = s.Apply(add)
+	require.NoError(t, err)
+	assert.Equal(t, []string{"other", "child", "tower", "grandchild"}, names(s))
+	_, err = s.Apply(MoveEntity{Entity: other.ID(), At: []int{9}})
+	require.NoError(t, err)
+	assert.Equal(t, []string{"child", "tower", "grandchild", "other"}, names(s))
 }
 
 func TestMoveKeepsThePlaceOnScreen(t *testing.T) {

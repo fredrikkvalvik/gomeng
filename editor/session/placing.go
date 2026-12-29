@@ -106,7 +106,7 @@ func (s *Session) refresh(doc *sceneDocument) (kept bool) {
 	}
 	if err != nil {
 		doc.templates = before
-		s.problems.edit = err.Error()
+		s.refused = err.Error()
 		return true
 	}
 	if kept = sameComponents(doc.Scene, loaded); kept {

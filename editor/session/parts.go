@@ -67,8 +67,9 @@ func fieldOf(e api.DataEntry, name string) api.Value {
 
 // DuplicateEntry copies an entry and puts the copy right after it. The copy gets
 // copies of the parts too, or it shares them. It returns its key.
-func (s *Session) DuplicateEntry(table, original string, withParts bool) (key string, err error) {
-	err = s.editData(Place{Table: table, Key: original}, func() ([]data.Edit, error) {
+func (w *Workbench) DuplicateEntry(table, original string, withParts bool) (key string, err error) {
+	s := w.s
+	err = w.editData(Place{Table: table, Key: original}, func() ([]data.Edit, error) {
 		t, err := s.editable(table)
 		if err != nil {
 			return nil, err
@@ -127,9 +128,9 @@ func partKey(entries []api.DataEntry, owner string, n int) string {
 
 // AddPart makes an entry and lets a field of another one refer to it. In a list, it
 // is a copy of the last one there. It returns the key.
-func (s *Session) AddPart(table, owner, field string) (key string, err error) {
-	at := Place{Table: table, Key: owner}
-	err = s.editData(at, func() ([]data.Edit, error) {
+func (w *Workbench) AddPart(table, owner, field string) (key string, err error) {
+	s, at := w.s, Place{Table: table, Key: owner}
+	err = w.editData(at, func() ([]data.Edit, error) {
 		t, err := s.editable(table)
 		if err != nil {
 			return nil, err

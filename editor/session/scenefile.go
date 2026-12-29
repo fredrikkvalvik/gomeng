@@ -76,7 +76,7 @@ func (s *Session) opened(path string) (*sceneDocument, error) {
 // with mu held.
 func (s *Session) use(doc *sceneDocument) {
 	s.scene, s.live = doc, nil
-	s.problems.edit = ""
+	s.refused = ""
 	s.closeUnused()
 }
 

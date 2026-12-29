@@ -153,12 +153,12 @@ func (s *Session) unused(gone []Place) error {
 
 // RenameEntry gives an entry another key, and changes what refers to it in the data and in
 // all scenes and templates. Those stay open, unsaved. A game that has seen the old key
-// starts over.
-func (s *Session) RenameEntry(table, key, to string) (err error) {
-	s.update(func() {
+// starts over. Only the main workbench can do that.
+func (w *Workbench) RenameEntry(table, key, to string) (err error) {
+	w.s.update(func() {
 		var edits []documentEdit
-		if edits, err = s.renaming(table, key, to); err == nil {
-			err = s.do(&step{do: edits, restarts: len(edits) > 1})
+		if edits, err = w.s.renaming(table, key, to); err == nil {
+			err = w.do(&step{do: edits, restarts: len(edits) > 1})
 		}
 	})
 	return err

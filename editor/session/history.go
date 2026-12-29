@@ -29,7 +29,9 @@ type documentEdit interface {
 // about several documents.
 type step struct {
 	do, undo []documentEdit
-	at       Place // where the user did it, if that is not what the edits are about
+	about    []Part // see partsIn
+	made     int    // goes up with every step; 0 for one that is only just being made
+	at       Place  // where the user did it, if that is not what the edits are about
 	// restarts means that the running scripts can still have what is gone now, so the
 	// game starts over with the scene.
 	restarts bool
@@ -268,12 +270,35 @@ func (s *Session) editAll(plan func(*scene.Scene) ([]scene.Edit, error)) (err er
 	return err
 }
 
-// do makes the edits of a new step. Call it with mu held.
-func (s *Session) do(st *step) error {
-	if err := s.take(st, false); err != nil {
+// do makes the edits of a new step. What they are about belongs to the workbench from then
+// on. Call it with mu held.
+func (w *Workbench) do(st *step) error {
+	s := w.s
+	st.about = partsIn(st.do)
+	if err := w.mayChange(st.about, !w.isMain()); err != nil {
 		return err
 	}
-	s.past, s.future = append(s.past, st), nil
+	isRename := func(e documentEdit) bool {
+		made, ok := e.(tableEdit)
+		if ok {
+			_, ok = made.edit.(data.Rename)
+		}
+		return ok
+	}
+	if !w.isMain() && slices.ContainsFunc(st.do, isRename) {
+		return errKept
+	}
+	if err := w.take(st, false); err != nil {
+		return err
+	}
+	if had := len(w.owns); !w.isMain() {
+		if w.own(st.about); len(w.owns) > had {
+			s.showTables()
+		}
+	}
+	s.lastStep++
+	st.made = s.lastStep
+	s.past, s.future = append(s.past, st), w.withoutRedo(s.future)
 	return nil
 }
 
@@ -284,49 +309,67 @@ type Place struct {
 	Scene, Entity string // the name of the scene, and an ID
 }
 
-// Undo takes back the last edit, if there is one, and returns where that is. If it
-// cannot be taken back now, the view says why.
-func (s *Session) Undo() (at Place, ok bool) {
-	s.update(func() { at, ok = s.travel(&s.past, &s.future, true) })
+// Undo takes back the last edit about something that the workbench owns, if there is one,
+// and returns where that is. If it cannot be taken back now, the view says why.
+func (w *Workbench) Undo() (at Place, ok bool) {
+	w.s.update(func() { at, ok = w.travel(&w.s.past, &w.s.future, true) })
 	return at, ok
 }
 
 // Redo makes the last undone edit again, as Undo takes it back.
-func (s *Session) Redo() (at Place, ok bool) {
-	s.update(func() { at, ok = s.travel(&s.future, &s.past, false) })
+func (w *Workbench) Redo() (at Place, ok bool) {
+	w.s.update(func() { at, ok = w.travel(&w.s.future, &w.s.past, false) })
 	return at, ok
 }
 
-// travel takes the last step of from, and moves it to to. Call it with mu held.
-func (s *Session) travel(from, to *[]*step, undoing bool) (at Place, ok bool) {
-	last := len(*from) - 1
+// travel takes the last step of from that the workbench can take, and moves it to to. Call it
+// with mu held.
+func (w *Workbench) travel(from, to *[]*step, undoing bool) (at Place, ok bool) {
+	s := w.s
+	last := w.last(*from)
 	if last < 0 {
 		return at, false
 	}
 	st := (*from)[last]
+	if err := w.mayChange(st.about, false); err != nil { // before anything else happens
+		w.refused = err.Error()
+		return at, false
+	}
 	if doc := st.scene(undoing, s.scene); doc != nil {
 		if _, err := s.opened(doc.path); err != nil {
-			s.problems.edit = err.Error()
+			w.refused = err.Error()
 			return at, false
 		}
 		s.enter(doc)
-		if last = slices.Index(*from, st); last < 0 {
+		if !slices.Contains(*from, st) {
 			return at, true // its template has changed too much
 		}
 	}
-	err := s.take(st, undoing)
+	err := w.take(st, undoing)
 	switch {
 	case err != nil:
-		s.problems.edit = err.Error() // the step stays, for when it is possible
-		if st.outdated {              // which it never is again
+		w.refused = err.Error() // the step stays, for when it is possible
+		// An outdated one never is again, unless it waits for another workbench.
+		if st.outdated && len(s.workbenches) == 0 {
 			for _, e := range st.edits(undoing) {
 				s.forgetEdits(e.document())
 			}
 		}
 	case slices.Contains(*from, st): // or else its template has changed too much to go back again
-		*from, *to = (*from)[:last], append(*to, st)
+		isIt := func(other *step) bool { return other == st }
+		*from, *to = slices.DeleteFunc(*from, isIt), inOrder(*to, st, undoing)
 	}
 	return st.place(undoing), true
+}
+
+// inOrder puts a step in the list of those that are done, or undone. They stay in the order
+// in which they were made, with the next one last.
+func inOrder(steps []*step, st *step, undone bool) []*step {
+	at := slices.IndexFunc(steps, func(other *step) bool { return (other.made > st.made) != undone })
+	if at < 0 {
+		at = len(steps)
+	}
+	return slices.Insert(steps, at, st)
 }
 
 // place returns where to look for what a step has done, or its undoing.
@@ -372,7 +415,8 @@ func placeOf(e documentEdit) Place {
 }
 
 // take does or undoes a step and tells the game. Call it with mu held.
-func (s *Session) take(st *step, undoing bool) error {
+func (w *Workbench) take(st *step, undoing bool) error {
+	s := w.s
 	for _, e := range st.edits(undoing) {
 		if e, ok := e.(tableEdit); ok {
 			if reason := s.whyReadOnly(e.doc); reason != "" {
@@ -380,15 +424,23 @@ func (s *Session) take(st *step, undoing bool) error {
 			}
 		}
 	}
+	var missing []string
+	if st.made > 0 {
+		missing = w.missing()
+	}
 	if err := st.apply(undoing); err != nil {
 		return err
 	}
 	// Only now, because one edit can take away what another one still needed.
-	if err := s.unused(goneBy(st.edits(undoing))); err != nil {
+	err := s.unused(goneBy(st.edits(undoing)))
+	if err == nil && st.made > 0 { // a new one has been checked already
+		err = newIn(w.missing(), missing)
+	}
+	if err != nil {
 		_ = st.apply(!undoing) // it cannot fail right after what it undoes
 		return err
 	}
-	s.problems.edit = ""
+	w.refused = ""
 	restarts := st.restarts
 	if st.outdated {
 		for _, e := range st.edits(undoing) {
@@ -471,7 +523,7 @@ func (s *Session) takeBack(refused protocol.Refused) {
 	if at < 0 {
 		return // it depended on one that was refused before, so it is gone already
 	}
-	s.problems.edit = refused.Reason
+	s.refused = refused.Reason
 	bad := s.changes[at].step
 	// Later changes may build on this one, so they are taken back first and
 	// then made again where that is possible.

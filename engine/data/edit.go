@@ -55,7 +55,7 @@ type SetField struct {
 type Add struct {
 	Table string
 	Entry api.DataEntry
-	At    int // its place in the table
+	At    int // its place in the table; one beyond the end is the end
 }
 
 // Remove removes an entry.
@@ -64,7 +64,7 @@ type Remove struct{ Table, Key string }
 // Move gives an entry another place.
 type Move struct {
 	Table, Key string
-	To         int // its place when it has moved
+	To         int // its place when it has moved; one beyond the end is the end
 }
 
 // Rename gives an entry another key. It does not change what refers to it.
@@ -107,10 +107,10 @@ func (edit Add) apply(t *api.DataTable) (undo Edit, err error) {
 	if err := free(t, edit.Entry.Key); err != nil {
 		return nil, err
 	}
-	if edit.At < 0 || edit.At > len(t.Entries) {
+	if edit.At < 0 {
 		return nil, fmt.Errorf("there is no place %d", edit.At)
 	}
-	t.Entries = slices.Insert(t.Entries, edit.At, edit.Entry)
+	t.Entries = slices.Insert(t.Entries, min(edit.At, len(t.Entries)), edit.Entry)
 	return Remove{Table: edit.Table, Key: edit.Entry.Key}, nil
 }
 
@@ -129,11 +129,11 @@ func (edit Move) apply(t *api.DataTable) (undo Edit, err error) {
 	if err != nil {
 		return nil, err
 	}
-	if edit.To < 0 || edit.To >= len(t.Entries) {
+	if edit.To < 0 {
 		return nil, fmt.Errorf("there is no place %d", edit.To)
 	}
-	e := t.Entries[at]
-	t.Entries = slices.Insert(slices.Delete(t.Entries, at, at+1), edit.To, e)
+	e, to := t.Entries[at], min(edit.To, len(t.Entries)-1)
+	t.Entries = slices.Insert(slices.Delete(t.Entries, at, at+1), to, e)
 	return Move{Table: edit.Table, Key: edit.Key, To: at}, nil
 }
 

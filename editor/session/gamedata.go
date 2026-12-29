@@ -26,6 +26,9 @@ type Table struct {
 	Problems []data.Problem   // what in it does not fit
 	Preview  bool             // the game can show an entry by itself, see Session.ShowPreview
 	Types    *api.Types       // to look up what is inside a field; nil if the game has no such type
+	// Locked has the entries that belong to another workbench, by their keys, and where that
+	// is. They cannot be edited here.
+	Locked map[string]string
 }
 
 // gameData is the data of the game. The game has it from here, and does not read
@@ -72,14 +75,14 @@ func (e tableEdit) apply() (undo documentEdit, err error) {
 // EditData changes the data, in the editor and in the running game, as one step. It
 // refuses values that do not fit when all edits are made. The places of new fields are
 // worked out here. at is where the user does it, and undo goes there.
-func (s *Session) EditData(at Place, edits ...data.Edit) error {
-	return s.editData(at, func() ([]data.Edit, error) { return edits, nil })
+func (w *Workbench) EditData(at Place, edits ...data.Edit) error {
+	return w.editData(at, func() ([]data.Edit, error) { return edits, nil })
 }
 
 // AddEntry makes an empty entry at the end of a table. It returns the key.
-func (s *Session) AddEntry(table string) (key string, err error) {
-	err = s.editData(Place{}, func() ([]data.Edit, error) {
-		t, err := s.editable(table)
+func (w *Workbench) AddEntry(table string) (key string, err error) {
+	err = w.editData(Place{}, func() ([]data.Edit, error) {
+		t, err := w.s.editable(table)
 		if err != nil {
 			return nil, err
 		}
@@ -113,15 +116,15 @@ func indexOf(entries []api.DataEntry, key string) int {
 func hasEntry(entries []api.DataEntry, key string) bool { return indexOf(entries, key) >= 0 }
 
 // editData makes a new step of what plan returns.
-func (s *Session) editData(at Place, plan func() ([]data.Edit, error)) (err error) {
-	s.update(func() {
+func (w *Workbench) editData(at Place, plan func() ([]data.Edit, error)) (err error) {
+	w.s.update(func() {
 		var edits []data.Edit
 		if edits, err = plan(); err != nil {
 			return
 		}
 		var ready []documentEdit
-		if ready, err = s.prepared(edits); err == nil {
-			err = s.do(&step{do: ready, at: at})
+		if ready, err = w.s.prepared(edits); err == nil {
+			err = w.do(&step{do: ready, at: at})
 		}
 	})
 	return err
@@ -342,6 +345,7 @@ func (s *Session) checkData() {
 		}
 		s.data.shown = append(s.data.shown, shown)
 	}
+	s.showTables()
 }
 
 // fieldsIn describes the fields that entries have, as far as that can be told

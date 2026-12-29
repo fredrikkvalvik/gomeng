@@ -332,17 +332,18 @@ func without(entities, remove []*Entity) []*Entity {
 	return slices.DeleteFunc(slices.Clone(entities), func(e *Entity) bool { return slices.Contains(remove, e) })
 }
 
-// insert returns entities with more of them added, each at its own index.
+// insert returns entities with more of them added, each at its own index, or at the end if
+// that is beyond it: others can have gone since the index was right.
 func insert(entities, add []*Entity, at []int) ([]*Entity, error) {
 	if len(at) != len(add) {
 		return nil, fmt.Errorf("there are %d places for %d entities", len(at), len(add))
 	}
 	entities = slices.Clone(entities)
 	for i, e := range add {
-		if at[i] < 0 || at[i] > len(entities) || i > 0 && at[i] <= at[i-1] {
+		if at[i] < 0 || i > 0 && at[i] <= at[i-1] {
 			return nil, fmt.Errorf("there is no place %d for entity %s", at[i], e)
 		}
-		entities = slices.Insert(entities, at[i], e)
+		entities = slices.Insert(entities, min(at[i], len(entities)), e)
 	}
 	return entities, nil
 }

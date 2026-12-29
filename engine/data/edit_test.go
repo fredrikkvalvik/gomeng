@@ -71,12 +71,22 @@ func TestEditsThatCannotBeMade(t *testing.T) {
 		`already is an entry "ogre"`:  Add{Table: "monsters", Entry: api.DataEntry{Key: "ogre"}},
 		`already is an entry "bat-2"`: Rename{Table: "monsters", Key: "ogre", To: "bat-2"},
 		"can only have":               Rename{Table: "monsters", Key: "ogre", To: "Ogre"},
-		"no place 2":                  Move{Table: "monsters", Key: "ogre", To: 2},
+		"no place -1":                 Move{Table: "monsters", Key: "ogre", To: -1},
+		"no place -2":                 Add{Table: "monsters", Entry: api.DataEntry{Key: "elf"}, At: -2},
 		"no place 9":                  SetField{Table: "monsters", Key: "ogre", Field: "New", Value: number(1), At: 9},
 	} {
 		_, _, err := Apply(table(t), edit)
 		assert.ErrorContains(t, err, problem)
 	}
+}
+
+func TestAPlaceBeyondTheEndIsTheEnd(t *testing.T) {
+	after, _, err := Apply(table(t), Add{Table: "monsters", Entry: api.DataEntry{Key: "elf"}, At: 9})
+	require.NoError(t, err)
+	assert.Equal(t, "elf", after[1].Entries[2].Key)
+	after, _, err = Apply(after, Move{Table: "monsters", Key: "ogre", To: 9})
+	require.NoError(t, err)
+	assert.Equal(t, "ogre", after[1].Entries[2].Key)
 }
 
 func TestPlaceOf(t *testing.T) {

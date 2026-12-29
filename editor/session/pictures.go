@@ -17,9 +17,14 @@ func (s *Session) ShowPictures(show protocol.Show) {
 
 // ShowPreview asks for pictures of something by itself. They come whenever it looks
 // different, until their space is empty. See protocol.ShowPreview for what they can be.
-func (s *Session) ShowPreview(show protocol.ShowPreview) {
+// It leaves out a Try that the workbench may not make.
+func (w *Workbench) ShowPreview(show protocol.ShowPreview) {
+	s := w.s
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if show.Try != nil && w.mayChange(partsInData(show.Try), !w.isMain()) != nil {
+		show.Try = nil
+	}
 	s.preview = show
 	s.send(s.preview)
 }
@@ -58,7 +63,7 @@ func (s *Session) showPicture(from *game, p protocol.Picture) {
 	s.mu.Lock() // held during the call, so that no picture of an old game comes late
 	defer s.mu.Unlock()
 	if s.game == from {
-		s.pictured(p)
+		s.out.Pictured(p)
 	}
 }
 
@@ -66,7 +71,7 @@ func (s *Session) showPreviewPicture(from *game, p protocol.PreviewPicture) {
 	s.mu.Lock() // see showPicture
 	defer s.mu.Unlock()
 	if s.game == from {
-		s.previewPictured(p)
+		s.out.PreviewPictured(p)
 	}
 }
 
@@ -79,7 +84,7 @@ func (s *Session) showThumbnail(from *game, t protocol.Thumbnail) {
 	if t.File == s.thumbnail.File {
 		s.thumbnail = protocol.DrawThumbnail{}
 	}
-	s.thumbnailDrawn(t)
+	s.out.ThumbnailDrawn(t)
 }
 
 func (s *Session) answerPick(from *game, m protocol.Picked) {

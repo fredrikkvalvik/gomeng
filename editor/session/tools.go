@@ -25,13 +25,18 @@ type ToolPlace struct {
 // tool looks like, or with a problem. If the user did something, all that the tool has changed
 // is one step for undo. With try, it is not stored: the answer says what it would be. Only the
 // last UseTool gets an answer, also when the game ends before.
-func (s *Session) UseTool(at ToolPlace, call api.ToolCall, try bool, answered func(answer api.ToolAnswer, problem string)) {
+func (w *Workbench) UseTool(at ToolPlace, call api.ToolCall, try bool, answered func(answer api.ToolAnswer, problem string)) {
+	s := w.s
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.lastTool++
 	s.toolUsed = func(m protocol.ToolUsed) {
-		if m.Problem == "" && !try {
-			if err := s.takeOverTool(at, call.Fields, m.Answer); err != nil {
+		if m.Problem == "" {
+			do := w.takeOverTool
+			if try {
+				do = w.mayTryTool
+			}
+			if err := do(at, call.Fields, m.Answer); err != nil {
 				m.Problem = err.Error()
 			}
 		}
@@ -117,8 +122,24 @@ func (s *Session) answerTool(from *game, m protocol.ToolUsed) {
 	}
 }
 
+// mayTryTool says why a workbench cannot change what a tool wants to change, if it cannot.
+func (w *Workbench) mayTryTool(at ToolPlace, _ []api.Field, answer api.ToolAnswer) error {
+	w.s.mu.Lock()
+	defer w.s.mu.Unlock()
+	var parts []Part
+	if len(answer.Changed) > 0 {
+		parts = append(parts, Part{at.Table, at.Key}) // the empty one for a scene
+	}
+	for _, e := range answer.Data {
+		if edits, _ := w.s.storing(e); len(edits) > 0 { // takeOverTool says what is wrong with it
+			parts = append(parts, Part{e.Table, e.Key})
+		}
+	}
+	return w.mayChange(parts, !w.isMain())
+}
+
 // takeOverTool makes a step of what a tool has done. fields is what the value had before.
-func (s *Session) takeOverTool(at ToolPlace, fields []api.Field, answer api.ToolAnswer) (err error) {
+func (w *Workbench) takeOverTool(at ToolPlace, fields []api.Field, answer api.ToolAnswer) (err error) {
 	changed := answer.Changed
 	if at.Field != "" && len(changed) > 0 {
 		for _, f := range changed {
@@ -129,10 +150,10 @@ func (s *Session) takeOverTool(at ToolPlace, fields []api.Field, answer api.Tool
 	if len(changed)+len(answer.Data)+len(answer.Spawn)+len(answer.Move)+len(answer.Remove) == 0 {
 		return nil
 	}
-	s.update(func() {
+	w.s.update(func() {
 		var st step
-		if st, err = s.stepOfTool(at, changed, answer); err == nil && len(st.do) > 0 {
-			err = s.do(&st)
+		if st, err = w.s.stepOfTool(at, changed, answer); err == nil && len(st.do) > 0 {
+			err = w.do(&st)
 		}
 	})
 	return err

@@ -86,24 +86,22 @@ type Entity struct {
 // Session edits one game. It runs it, and replaces the running game when its
 // code changes. The methods can be used from any goroutine.
 type Session struct {
-	settings        Settings
-	names           Names
-	nameFile        nameFile
-	kept            string // the scene that the settings have, for followFiles only
-	launcher        Launcher
-	dir             string // the game's
-	log             *Log
-	ctx             context.Context // ends when the session is closed
-	cancel          context.CancelFunc
-	exports         sync.WaitGroup // those that go on
-	done            chan struct{}
-	runAgain        chan struct{}
-	changed         func(View)
-	pictured        func(protocol.Picture)
-	previewPictured func(protocol.PreviewPicture)
-	thumbnailDrawn  func(protocol.Thumbnail)
+	*Workbench // the main one, whose Output everything goes to that is not about another
 
-	notifying sync.Mutex // held while calling changed, so views arrive in order
+	settings Settings
+	names    Names
+	nameFile nameFile
+	kept     string // the scene that the settings have, for followFiles only
+	launcher Launcher
+	dir      string // the game's
+	log      *Log
+	ctx      context.Context // ends when the session is closed
+	cancel   context.CancelFunc
+	exports  sync.WaitGroup // those that go on
+	done     chan struct{}
+	runAgain chan struct{}
+
+	notifying sync.Mutex // held while calling Output.Changed, so views arrive in order
 
 	mu          sync.Mutex // guards the fields below
 	phase       Phase
@@ -120,8 +118,10 @@ type Session struct {
 	templates   []string             // the names of their files
 	files       []File               // see assets
 	times       map[string]time.Time // see View.Changed
+	workbenches []*Workbench         // those that are open beside the main one
 	past        []*step              // what Undo takes back, the last one first
 	future      []*step              // what Redo makes again, the last one first
+	lastStep    int                  // see step.made
 	game        *game                // nil unless a game is running
 	moving      bool                 // a new game is taking over from game
 	selected    string               // an entity ID
@@ -146,17 +146,17 @@ type Session struct {
 }
 
 // problems are kept apart, because each is solved in its own way. Those of files
-// are with the documents, and those of data in gameData.
+// are with the documents, those of data in gameData, and refused edits in the Workbench.
 type problems struct {
 	game    string // it does not build or has crashed
 	scripts string // the game says when this changes
-	edit    string // the last edit was refused
 }
 
-// Output is where a session shows what happens. The functions are called one at
-// a time, and must not call the session.
+// Output is where a session shows what happens in a workbench. The functions are called one
+// at a time, and must not call the session.
 type Output struct {
-	Log             *Log // gets what the game logs
+	Gone            func() // the entry of the workbench is not there any more, so it is closed; never for the main one
+	Log             *Log   // gets what the game logs
 	Changed         func(View)
 	Pictured        func(protocol.Picture)        // gets the pictures that ShowPictures asks for
 	PreviewPictured func(protocol.PreviewPicture) // the same for ShowPreview
@@ -168,9 +168,10 @@ func Start(from Launcher, dir string, out Output) *Session {
 	ctx, cancel := context.WithCancel(context.Background())
 	s := &Session{
 		settings: SettingsOf(dir),
-		launcher: from, dir: dir, log: out.Log, ctx: ctx, cancel: cancel, changed: out.Changed, pictured: out.Pictured, previewPictured: out.PreviewPictured, thumbnailDrawn: out.ThumbnailDrawn,
+		launcher: from, dir: dir, log: out.Log, ctx: ctx, cancel: cancel,
 		done: make(chan struct{}), runAgain: make(chan struct{}, 1),
 	}
+	s.Workbench = &Workbench{s: s, out: out}
 	go func() {
 		defer close(s.done)
 		defer from.Clean()
@@ -219,7 +220,7 @@ func (s *Session) startOver() {
 func (s *Session) loadScene() {
 	state, err := s.startOf(s.scene)
 	if err != nil {
-		s.problems.edit = err.Error()
+		s.refused = err.Error()
 		return
 	}
 	s.live = nil
@@ -317,7 +318,7 @@ func (s *Session) cycle(ctx context.Context, current *game) *game {
 				s.giveUpTool()
 				s.others = protocol.Others{}
 				s.changes = nil
-				s.problems = problems{game: textOf(current.err)}
+				s.problems, s.refused = problems{game: textOf(current.err)}, ""
 			})
 			current = nil
 		case <-codeChanged:
@@ -571,7 +572,7 @@ func (s *Session) handle(from *game, m protocol.Message) {
 		case protocol.Paused:
 			s.playing = false
 		case protocol.Ready:
-			s.problems.edit = m.Problem // the answer to Load
+			s.refused = m.Problem // the answer to Load
 			s.behind = m.Problem != ""
 		default:
 			slog.Warn("message from the game not understood", "type", fmt.Sprintf("%T", m))
@@ -614,9 +615,19 @@ func (s *Session) update(change func()) {
 	defer s.notifying.Unlock()
 	s.mu.Lock()
 	change()
-	view := s.view()
+	gone := s.closeGone()
+	shared, all := s.view(), append([]*Workbench{s.Workbench}, s.workbenches...)
+	views := make([]View, len(all))
+	for i, w := range all {
+		views[i] = w.complete(shared)
+	}
 	s.mu.Unlock()
-	s.changed(view)
+	for i, w := range all {
+		w.out.Changed(views[i])
+	}
+	for _, w := range gone {
+		w.out.Gone()
+	}
 }
 
 // mainOf returns the name of the first script of an entity, or else the type of its first
@@ -633,13 +644,12 @@ func mainOf(e *scene.Entity) string {
 	return e.Components[0].Type
 }
 
+// view returns what all workbenches show; each completes it. Call it with mu held.
 func (s *Session) view() View {
 	v := View{
-		Phase: s.phase, Rebuilding: s.building && s.phase == Running,
-		Problem: s.problem(), Playing: s.playing,
+		Phase: s.phase, Rebuilding: s.building && s.phase == Running, Playing: s.playing,
 		Project: filepath.Base(s.dir), Dir: s.dir, Scenes: s.scenes, Templates: s.templates, Names: s.names,
-		Scripts: s.scripts, CanUndo: len(s.past) > 0, CanRedo: len(s.future) > 0,
-		Files: s.files, Changed: s.times, Tables: s.data.shown, Unsaved: slices.ContainsFunc(s.documents(), isUnsaved),
+		Scripts: s.scripts, Files: s.files, Changed: s.times, Unsaved: slices.ContainsFunc(s.documents(), isUnsaved),
 	}
 	if s.data.types != nil {
 		v.Types = *s.data.types
@@ -688,9 +698,9 @@ func (s *Session) view() View {
 	return v
 }
 
-// problem returns everything that is wrong now. Call it with mu held.
-func (s *Session) problem() string {
-	all := []string{s.problems.game, s.problems.scripts, s.problems.edit}
+// problem returns everything that is wrong now, as a workbench shows it. Call it with mu held.
+func (s *Session) problem(in *Workbench) string {
+	all := []string{s.problems.game, s.problems.scripts, in.refused}
 	for _, doc := range s.open {
 		all = append(all, doc.problem)
 	}

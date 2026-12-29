@@ -1,0 +1,245 @@
+package session
+
+import (
+	"errors"
+	"fmt"
+	"slices"
+	"strings"
+
+	"github.com/fredrikkvalvik/gomeng/engine/data"
+)
+
+// Workbench is a window's side of a session: what it owns, and undo for that. Only the owner
+// of a thing changes it. The main one owns all that no other does, and always the scenes. A
+// Session has the methods of its main one.
+type Workbench struct {
+	s       *Session
+	of      Part   // the entry that it is for; empty for the main one
+	owns    []Part // one without a Key is a whole table; the main one has none
+	out     Output
+	tables  []Table // the data as its view has it
+	refused string  // why its last edit was not made
+}
+
+// errKept is what every other workbench than the main one says about new keys.
+var errKept = errors.New("an entry can only be renamed in the main window")
+
+// OpenEntry makes a workbench for an entry. It owns that and the parts of it, apart from
+// those that another one has. out gets what there is to show, but no log and no thumbnails.
+func (s *Session) OpenEntry(name, key string, out Output) (w *Workbench, err error) {
+	s.update(func() {
+		of := Part{name, key}
+		if err = s.Workbench.mayChange([]Part{of}, false); err != nil {
+			return
+		}
+		var t *table
+		if t, err = s.editable(name); err != nil {
+			return
+		}
+		var parts []Part
+		if parts, err = s.partsOf(t, key); err != nil {
+			return
+		}
+		w = &Workbench{s: s, of: of, out: out}
+		w.own([]Part{of})
+		w.own(slices.DeleteFunc(parts, func(p Part) bool { return s.ownerOf(p) != s.Workbench }))
+		s.workbenches = append(s.workbenches, w)
+		s.showTables()
+	})
+	return w, err
+}
+
+// Close gives everything that a workbench owns back to the main one, with the steps about it.
+func (w *Workbench) Close() {
+	w.s.update(func() { w.s.closeWorkbench(w) })
+}
+
+func (s *Session) closeWorkbench(w *Workbench) {
+	s.workbenches = slices.DeleteFunc(s.workbenches, func(other *Workbench) bool { return other == w })
+	s.showTables()
+}
+
+// closeGone closes the workbenches whose entry is not there any more, and returns them. Call
+// it with mu held.
+func (s *Session) closeGone() (gone []*Workbench) {
+	for _, w := range slices.Clone(s.workbenches) {
+		if !s.has(w.of) {
+			s.closeWorkbench(w)
+			gone = append(gone, w)
+		}
+	}
+	return gone
+}
+
+// OwnerOf returns the workbench that owns an entry.
+func (s *Session) OwnerOf(table, key string) *Workbench {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.ownerOf(Part{table, key})
+}
+
+// ownerOf returns the workbench that owns something. The empty Part stands for the scenes.
+// Call it with mu held.
+func (s *Session) ownerOf(p Part) *Workbench {
+	for _, w := range s.workbenches {
+		if slices.Contains(w.owns, p) || slices.Contains(w.owns, Part{Table: p.Table}) {
+			return w
+		}
+	}
+	return s.Workbench
+}
+
+func (w *Workbench) isMain() bool { return w == w.s.Workbench }
+
+// own takes what is not owned already. Call it with mu held.
+func (w *Workbench) own(parts []Part) {
+	for _, p := range parts {
+		if w.s.ownerOf(p) != w {
+			w.owns = append(w.owns, p)
+		}
+	}
+}
+
+// String says where something is that this one owns.
+func (w *Workbench) String() string {
+	if w.isMain() {
+		return "the main window"
+	}
+	return "the window of " + entryIn(w.of.Table, w.of.Key)
+}
+
+// mayChange says why a workbench cannot change all of some things, if it cannot. With taking,
+// what only the main one owns will be its own. Call it with mu held.
+func (w *Workbench) mayChange(parts []Part, taking bool) error {
+	for _, p := range parts {
+		owner := w.s.ownerOf(p)
+		switch {
+		case owner == w || taking && owner.isMain() && p != (Part{}):
+		case p == (Part{}):
+			return errors.New("a scene can only be changed in the main window")
+		case p == owner.of:
+			return fmt.Errorf("%s is open in a window of its own", entryIn(p.Table, p.Key))
+		default:
+			return fmt.Errorf("%s belongs to %s", entryIn(p.Table, p.Key), owner)
+		}
+	}
+	return nil
+}
+
+// partsIn returns what edits are about: entries, and the empty Part for a scene.
+func partsIn(edits []documentEdit) (parts []Part) {
+	for _, e := range edits {
+		about := []Part{{}}
+		if made, ok := e.(tableEdit); ok {
+			about = partsInData(made.edit)
+		}
+		for _, p := range about {
+			if !slices.Contains(parts, p) {
+				parts = append(parts, p)
+			}
+		}
+	}
+	return parts
+}
+
+// partsInData returns the entries that an edit is about.
+func partsInData(edit data.Edit) []Part {
+	switch edit := edit.(type) {
+	case data.SetField:
+		return []Part{{edit.Table, edit.Key}}
+	case data.Add:
+		return []Part{{edit.Table, edit.Entry.Key}}
+	case data.Remove:
+		return []Part{{edit.Table, edit.Key}}
+	case data.Move:
+		return []Part{{edit.Table, edit.Key}}
+	case data.Rename:
+		return []Part{{edit.Table, edit.Key}, {edit.Table, edit.To}}
+	}
+	return nil
+}
+
+// last returns the place of the step that a workbench takes next from a list: the last one
+// that is about something it owns. It returns -1 if there is none. Call it with mu held.
+func (w *Workbench) last(steps []*step) int {
+	for i, st := range slices.Backward(steps) {
+		if w.isAbout(st) {
+			return i
+		}
+	}
+	return -1
+}
+
+func (w *Workbench) isAbout(st *step) bool {
+	return slices.ContainsFunc(st.about, func(p Part) bool { return w.s.ownerOf(p) == w })
+}
+
+// withoutRedo returns the undone steps that stay after a new edit: those that the workbench
+// could not redo, and that need none of the ones it could. Call it with mu held.
+func (w *Workbench) withoutRedo(future []*step) (left []*step) {
+	var lost []Part
+	for _, st := range slices.Backward(future) {
+		if w.isAbout(st) || slices.ContainsFunc(st.about, func(p Part) bool { return slices.Contains(lost, p) }) {
+			lost = append(lost, st.about...)
+			continue
+		}
+		left = append(left, st)
+	}
+	slices.Reverse(left)
+	return left
+}
+
+// missing returns what refers to an entry that is gone and belongs to another workbench. A
+// step cannot bring back such a thing, because only that one can bring back the entry. Call
+// it with mu held.
+func (w *Workbench) missing() (all []string) {
+	if len(w.s.workbenches) == 0 || w.s.data.types == nil {
+		return nil
+	}
+	uses, _ := w.s.uses() // a scene that cannot be read is reported elsewhere
+	for _, u := range uses {
+		p := Part{u.Table, u.Key}
+		if owner := w.s.ownerOf(p); owner != w && !w.s.has(p) {
+			all = append(all, fmt.Sprintf("%s needs %s, which is gone and belongs to %s", u, entryIn(p.Table, p.Key), owner))
+		}
+	}
+	return all
+}
+
+// newIn returns the lines that are not in others.
+func newIn(lines, others []string) error {
+	lines = slices.DeleteFunc(lines, func(line string) bool { return slices.Contains(others, line) })
+	if len(lines) == 0 {
+		return nil
+	}
+	return errors.New(strings.Join(lines, "\n"))
+}
+
+// showTables works out the data that each workbench shows. Call it with mu held when the data
+// has changed, or who owns it.
+func (s *Session) showTables() {
+	for _, w := range append([]*Workbench{s.Workbench}, s.workbenches...) {
+		w.tables = s.data.shown
+		if len(s.workbenches) == 0 {
+			continue
+		}
+		w.tables = slices.Clone(w.tables)
+		for i, t := range w.tables {
+			locked := map[string]string{}
+			for _, e := range t.Entries {
+				if owner := s.ownerOf(Part{t.Name, e.Key}); owner != w && !owner.isMain() {
+					locked[e.Key] = owner.String()
+				}
+			}
+			w.tables[i].Locked = locked
+		}
+	}
+}
+
+// complete adds to what all workbenches show what is its own. Call it with mu held.
+func (w *Workbench) complete(shared View) View {
+	shared.Tables = w.tables
+	shared.CanUndo, shared.CanRedo = w.last(w.s.past) >= 0, w.last(w.s.future) >= 0
+	shared.Problem = w.s.problem(w)
+	return shared
+}
