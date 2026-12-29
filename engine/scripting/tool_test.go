@@ -56,6 +56,20 @@ func TestToolGeneratesAMap(t *testing.T) {
 	assert.Equal(t, valueOf(t, 9.), done.Controls[2].Value)
 }
 
+func TestToolShowsFieldsOfTypesOfTheEngine(t *testing.T) {
+	h := newHost(t)
+	types, err := h.Types()
+	require.NoError(t, err)
+	look, err := h.RunTool(api.ToolCall{Tool: toolOf(t, dataType(t, types, "posters").Tools, "Hang")})
+	require.NoError(t, err)
+	var paths [][]string
+	for _, c := range look.Controls {
+		paths = append(paths, c.Path)
+	}
+	assert.Equal(t, [][]string{{"Art"}, {"Art", "Frame"}, {"At"}, {"Fade"}, nil}, paths)
+	assert.Equal(t, "Spare", look.Controls[4].Remembered)
+}
+
 func TestToolWithGroups(t *testing.T) {
 	type wave struct {
 		Enemy string

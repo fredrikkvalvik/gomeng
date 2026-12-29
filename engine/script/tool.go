@@ -242,7 +242,8 @@ func (t *Tool) Field(field any) {
 // pathTo finds the field in a value that a pointer points to.
 func pathTo(in, field reflect.Value) ([]string, bool) {
 	inside := func(step string, v reflect.Value) ([]string, bool) {
-		if v.Addr().Type() == field.Type() && v.Addr().Pointer() == field.Pointer() {
+		// Yaegi has another Pointer for a field with a type of the engine, such as a Sprite.
+		if v.Addr().Interface() == field.Interface() {
 			return []string{step}, true
 		}
 		rest, ok := pathTo(v, field)

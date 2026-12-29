@@ -27,7 +27,7 @@ func firingRange(p script.Preview, tower script.Ref[TowerKind]) {
 	target := trajectory.Target(p, script.Vec2{X: 2.25, Y: 0.25})
 	ground := p.Spawn("range", script.Vec2{})
 	now := func() Rehearsal {
-		return Rehearsal{Enemy: script.AllData[EnemyKind]()[0], At: target.Place(), Walks: kind.Does == bursts}
+		return Rehearsal{Enemy: *rehearsed(p), At: target.Place(), Walks: kind.Does == bursts}
 	}
 	told := now()
 	p.Send(ground, told)

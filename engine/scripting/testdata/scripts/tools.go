@@ -32,7 +32,23 @@ func (d *Digger) ScriptName() string { return "Digger" }
 
 func (d *Digger) Update(ctx script.Context, dt float64) {}
 
+// poster has fields of types that are not in the scripts.
+type poster struct {
+	Size int
+	Art  script.Sprite
+	At   script.Vec2
+	Fade script.Curve
+}
+
 func init() {
+	script.RegisterData("posters", func() poster { return poster{} })
+	script.RegisterTool("Hang", func(t *script.Tool, p *poster) {
+		t.Field(&p.Art)
+		t.Field(&p.Art.Frame)
+		t.Field(&p.At)
+		t.Field(&p.Fade)
+		t.Field(script.Remember(t, "Spare", script.Vec2{X: 1}))
+	})
 	script.RegisterData("charts", func() chart { return chart{Seed: 4, Size: 2} })
 	script.Register(func() script.Script { return &Digger{Depth: 3} })
 	script.RegisterTool("Generate", generate)

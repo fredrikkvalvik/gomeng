@@ -118,13 +118,12 @@ func (c previewContext) memoryOf() *memory { return &c.of.memory }
 // pointer is not one into that.
 func (t *Tool) rememberedField(field reflect.Value) bool {
 	for _, r := range t.memory.all {
-		whole := reflect.ValueOf(r.v)
-		var path []string
-		if whole.Type() != field.Type() || whole.Pointer() != field.Pointer() {
-			var ok bool
-			if path, ok = pathTo(whole.Elem(), field); !ok {
-				continue
-			}
+		path, ok := []string(nil), r.v == field.Interface()
+		if !ok {
+			path, ok = pathTo(reflect.ValueOf(r.v).Elem(), field)
+		}
+		if !ok {
+			continue
 		}
 		shapes := value.NewShapes(tableNames())
 		shape, err := shapes.Of(field.Type().Elem())

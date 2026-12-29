@@ -256,6 +256,11 @@ func TestTheFiringRangeOfDefense(t *testing.T) {
 	assert.Zero(t, shots, "that is too far away")
 	assert.Equal(t, api.Vec2{X: 5}, named(p.game, "Enemy").Transform.Position)
 
+	next.Remembered = []api.Field{{Name: "Enemy", Value: api.Value{Kind: api.KindString, String: "ogre"}}}
+	g.previews.update(g)
+	watch(1)
+	assert.Equal(t, api.SheetRef("ogre"), scene.ComponentsOf[scene.Sprite](named(p.game, "Enemy"))[0].Sheet)
+
 	v.ask("towers", "fireball")
 	g.previews.update(g)
 	running := p.game
@@ -267,6 +272,57 @@ func TestTheFiringRangeOfDefense(t *testing.T) {
 	watch(1)
 	assert.Nil(t, named(p.game, "Enemy"))
 	assert.Empty(t, v.problems)
+}
+
+func TestTheTowerWorkbenchOfDefense(t *testing.T) {
+	skipIfShort(t)
+	g, _ := previewed(t, "../examples/defense")
+	var bench *api.WorkbenchType
+	for _, table := range g.scripts.Types().Data {
+		if table.Name == "towers" {
+			bench = table.Workbench
+		}
+	}
+	require.NotNil(t, bench)
+	assert.True(t, bench.Surface)
+	assert.Equal(t, []string{"Parts", "Stats"}, bench.Panels)
+
+	text := func(s string) api.Value { return api.Value{Kind: api.KindString, String: s} }
+	whole := func(n int64) api.Value { return api.Value{Kind: api.KindInt, Int: n} }
+	use := func(call api.ToolCall) (labels map[string][]string, answer api.ToolAnswer) {
+		call.Tool = bench.ID
+		answer, err := g.scripts.RunTool(call)
+		require.NoError(t, err)
+		labels = map[string][]string{}
+		for _, c := range answer.Controls {
+			assert.NotEqual(t, api.ToolProblem, c.Kind, c.Label)
+			labels[c.Panel] = append(labels[c.Panel], c.Label)
+		}
+		return labels, answer
+	}
+
+	cannon := []api.Field{{Name: "Damage", Value: whole(5)}, {Name: "Splash", Value: api.Value{Kind: api.KindFloat, Float: 1}}, {Name: "Pause", Value: api.Value{Kind: api.KindFloat, Float: 2}}}
+	labels, _ := use(api.ToolCall{Key: "cannon", Fields: cannon})
+	assert.Equal(t, []string{"Does", "Look", "Shot", "Projectile", "Flight", "Effect", "Card: Cannon"}, labels["Parts"])
+	assert.Equal(t, []string{
+		"Enemy", "Range", "Pause", "Damage", "Splash", "Slow",
+		"2.5 damage in a second", "goblin: 2 shots", "wolf: 2 shots", "ogre: 11 shots", "ogre king: 96 shots",
+	}, labels["Stats"])
+
+	labels, _ = use(api.ToolCall{Key: "wall", Fields: []api.Field{{Name: "Does", Value: text("blocks")}}})
+	assert.Equal(t, map[string][]string{"Parts": {"Does", "Look", "Card: Wall"}}, labels)
+	labels, _ = use(api.ToolCall{Key: "fireball", Fields: []api.Field{{Name: "Does", Value: text("bursts")}, {Name: "Damage", Value: whole(10)}}})
+	assert.Equal(t, []string{"Does", "Look", "Effect", "Card: Fireball"}, labels["Parts"])
+	assert.Equal(t, []string{"Enemy", "Damage", "Splash", "Slow", "goblin: 1 burst", "wolf: 1 burst", "ogre: 6 bursts", "ogre king: 48 bursts"}, labels["Stats"])
+
+	// There is a card with that key already, for something else.
+	_, answer := use(api.ToolCall{Key: "supplies", Act: api.ToolAct{Kind: api.ToolClick, ID: "Parts/Make a card"}})
+	require.Len(t, answer.Data, 1)
+	made := answer.Data[0]
+	assert.Equal(t, "cards", made.Table)
+	assert.Equal(t, "supplies-2", made.Key)
+	assert.Contains(t, made.Fields, api.Field{Name: "Tower", Value: text("supplies")})
+	assert.Contains(t, made.Fields, api.Field{Name: "Name", Value: text("Supplies")})
 }
 
 func TestPreviewsAreApart(t *testing.T) {
