@@ -179,6 +179,16 @@ func (e *Editor) Press(keys string) {
 	e.settle()
 }
 
+// Command chooses an item of the menu bar, which is outside the window.
+func (e *Editor) Command(label string) {
+	e.t.Helper()
+	e.step("choose %q in the menu bar", label)
+	if !e.window.Command(label) {
+		e.fail("the menu bar has no %q", label)
+	}
+	e.settle()
+}
+
 // Holding keeps a key down for as long as the test runs.
 func (e *Editor) Holding(key string, test func()) {
 	e.t.Helper()

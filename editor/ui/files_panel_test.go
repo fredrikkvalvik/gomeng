@@ -181,3 +181,42 @@ func TestAnInstanceOfNothing(t *testing.T) {
 		assert.True(t, e.Sees("there is no template rock"))
 	})
 }
+
+func TestDropCloseToTheHorizon(t *testing.T) {
+	editortest.Run(t, valley.With("assets/box.png", editortest.Image(8, 8)), func(t *testing.T, e *editortest.Editor) {
+		from := editortest.Point("Scene", 300, 100)
+		e.Drag(from, editortest.Beside(from, 0, -20), "alt")
+		for _, y := range []float64{2, 70, 120} { // in the sky, hundreds of metres away, and near
+			e.Drag("box.png", editortest.Point("Scene", 300, y))
+			e.Entity("box", func(box *editortest.Entity) {
+				middle := e.Game.Eye().Middle
+				away := box.Place3D().Sub(api.Vec3{X: middle.X, Z: middle.Z}).Length()
+				if y < 100 {
+					assert.InDelta(t, 0, away, 0.01, "in the middle, and not out of sight: %v", y)
+				} else {
+					assert.Greater(t, away, 20.)
+				}
+			})
+			e.Press("cmd+z")
+		}
+	})
+}
+
+func TestAMissingFileIsMarked(t *testing.T) {
+	project := modelled.With("assets/rock.glb", "glTF")
+	editortest.Run(t, project, func(t *testing.T, e *editortest.Editor) {
+		e.Entity("Statue", func(statue *editortest.Entity) {
+			statue.Select()
+			const missing = "There is no such file"
+			assert.False(t, e.Sees(missing), "none is chosen")
+			statue.Field("File", func(file *editortest.Field) {
+				file.Fill("assets/rock.glb")
+				assert.False(t, e.Sees(missing))
+				e.Remove("assets/rock.glb")
+				assert.True(t, e.Sees(missing))
+				e.Write("assets/rock.glb", "glTF")
+				assert.False(t, e.Sees(missing))
+			})
+		})
+	})
+}

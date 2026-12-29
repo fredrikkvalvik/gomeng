@@ -19,6 +19,8 @@
 package editortest
 
 import (
+	"context"
+	"errors"
 	"fmt"
 	"math"
 	"os"
@@ -60,10 +62,11 @@ type Editor struct {
 
 // Outside is what the editor has asked of the computer, and what that answers.
 type Outside struct {
-	Folder string   // what the user chooses in a dialog for a folder, see OtherProject; empty to cancel
-	Shown  []string // folders that the editor has opened in the file manager
-	Played []string // sounds
-	Quit   bool     // the editor has closed
+	Folder  string   // what the user chooses in a dialog for a folder, see OtherProject; empty to cancel
+	Shown   []string // folders that the editor has opened in the file manager
+	Played  []string // sounds
+	Quit    bool     // the editor has closed
+	GoFails string   // why Go can make no game and no releases, or nothing
 }
 
 // Run opens a copy of a project in an editor and runs a test in it. The test gets a t of its
@@ -78,7 +81,7 @@ func Run(t *testing.T, project Project, test func(t *testing.T, e *Editor)) {
 	synctest.Test(t, func(t *testing.T) {
 		e := &Editor{t: t, Dir: dir, ui: fluidui.NewUI(), Game: newGame(t, dir)}
 		e.Scope = &Scope{e: e, inside: func() ([]node, string) { return e.inView(), "" }}
-		e.Game.settle = e.settle
+		e.Game.settle, e.Game.runGo = e.settle, e.runGo
 		window := ui.NewWindow(ui.Outside{
 			Memory: memory,
 			Games: func(dir string, _ *session.Log) (session.Launcher, error) {
@@ -86,11 +89,19 @@ func Run(t *testing.T, project Project, test func(t *testing.T, e *Editor)) {
 					return nil, fmt.Errorf("%s is not a game", dir)
 				}
 				if dir != e.Dir {
-					settle := e.Game.settle
 					e.Dir, e.Game = dir, newGame(e.t, dir)
-					e.Game.settle = settle
+					e.Game.settle, e.Game.runGo = e.settle, e.runGo
 				}
 				return e.Game, nil
+			},
+			NewGame: func(_ context.Context, dir, _ string) error {
+				if err := e.runGo(); err != nil {
+					return err
+				}
+				if err := os.MkdirAll(filepath.Join(dir, "scenes"), 0o755); err != nil {
+					return err
+				}
+				return os.WriteFile(filepath.Join(dir, startScene), []byte("format = 1\n"), 0o644)
 			},
 			Quit:       func() { e.Outside.Quit = true },
 			PickFolder: func() (string, error) { return e.Outside.Folder, nil },
@@ -109,6 +120,14 @@ func Run(t *testing.T, project Project, test func(t *testing.T, e *Editor)) {
 		e.settle()
 		test(t, e)
 	})
+}
+
+// runGo stands in for the Go tools.
+func (e *Editor) runGo() error {
+	if e.Outside.GoFails != "" {
+		return errors.New(e.Outside.GoFails)
+	}
+	return nil
 }
 
 // OtherProject puts another project next to the open one, and returns its folder. Dir and Game

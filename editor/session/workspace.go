@@ -46,6 +46,9 @@ type Workspace struct {
 	recent  []string   // directories, the last one first
 }
 
+// NewGame makes a new game in a directory. It is project.New, except in tests.
+type NewGame func(ctx context.Context, dir, title string) error
+
 // NewWorkspace returns a workspace without an open project. It stores
 // what it remembers in dir. Every session it opens uses out.
 func NewWorkspace(dir string, games Games, out Output) *Workspace {
@@ -64,10 +67,10 @@ func (w *Workspace) NewGamesIn() string {
 	return home
 }
 
-// Create makes a new game in a directory of its own in parent. It does not open it.
-func (w *Workspace) Create(parent, title string) (dir string, err error) {
+// Create makes a new game in a directory of its own in parent, with newGame. It does not open it.
+func (w *Workspace) Create(newGame NewGame, parent, title string) (dir string, err error) {
 	dir = filepath.Join(parent, project.FolderName(title))
-	if err := project.New(context.Background(), dir, title); err != nil {
+	if err := newGame(context.Background(), dir, title); err != nil {
 		return "", err
 	}
 	w.rememberPlace(parent)

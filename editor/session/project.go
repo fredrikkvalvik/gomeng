@@ -14,6 +14,7 @@ import (
 	"strings"
 
 	"github.com/fredrikkvalvik/gomeng/engine/filewatch"
+	"github.com/fredrikkvalvik/gomeng/project"
 	"github.com/fredrikkvalvik/gomeng/protocol"
 )
 
@@ -26,6 +27,8 @@ type Launcher interface {
 	// Start runs the last build that worked until it ends or ctx is done. The game
 	// connects at most once, and gives its result once when it ends.
 	Start(ctx context.Context) (connected <-chan net.Conn, exited <-chan error, err error)
+	// Export makes releases of the game from the files on disk, in the folder project.Dir.
+	Export(ctx context.Context) error
 	// Clean removes what Build made.
 	Clean()
 }
@@ -47,6 +50,11 @@ type sourceDir struct {
 	builds int
 	binary string   // the last build that worked
 	code   []string // the directories with compiled code
+}
+
+func (p *sourceDir) Export(ctx context.Context) error {
+	_, err := project.Export(ctx, p.dir, project.Targets()...)
+	return err
 }
 
 func (p *sourceDir) Build(ctx context.Context) (changed func(context.Context) bool, err error) {

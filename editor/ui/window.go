@@ -19,12 +19,14 @@ import (
 	"github.com/fredrikkvalvik/gomeng/editor/player"
 	"github.com/fredrikkvalvik/gomeng/editor/session"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
+	"github.com/fredrikkvalvik/gomeng/project"
 )
 
 // Outside is what the window uses of the computer it is on.
 type Outside struct {
 	Memory     string // the directory with what the editor remembers
 	Games      session.Games
+	NewGame    session.NewGame
 	Quit       func()
 	PickFolder func() (string, error)  // for a project to open; empty if the user has cancelled
 	PickPlace  func() (string, error)  // the same for where a new game goes
@@ -49,7 +51,7 @@ func NewWindow(out Outside) *Window {
 	m.code.command, m.code.keep = projects.CodeCommand, projects.KeepCodeCommand
 	m.recentProjects = projects.Recent
 	m.newGamesIn = projects.NewGamesIn
-	m.makeGame = projects.Create
+	m.makeGame = func(parent, name string) (string, error) { return projects.Create(out.NewGame, parent, name) }
 	m.open = func(dir string) (controls, error) { return projects.Open(dir) }
 	m.recent.Set(projects.Recent())
 	return &Window{m: m, projects: projects}
@@ -57,6 +59,17 @@ func NewWindow(out Outside) *Window {
 
 // Open opens the game in dir. The window shows what is wrong if it cannot.
 func (w *Window) Open(dir string) { w.m.switchTo(dir) }
+
+// Command does what an item of the menu bar does. It returns false if there is no such item.
+func (w *Window) Command(label string) bool {
+	for _, a := range slices.Concat(fileActions, editActions, viewActions, panelActions, entityActions, entryActions) {
+		if a.label == label {
+			w.m.fromMenuBar(a)
+			return true
+		}
+	}
+	return false
+}
 
 // MayClose says if the window can close now. If not, it asks the user, and the answer closes
 // it with Quit.
@@ -87,7 +100,7 @@ func Run(dir string) error {
 		return app.Dialog.OpenFile().SetTitle(title).CanChooseDirectories(true).CanCreateDirectories(places).CanChooseFiles(false).PromptForSingleSelection()
 	}
 	w := NewWindow(Outside{
-		Memory: filepath.Join(config, "gomeng"), Games: session.FromSource,
+		Memory: filepath.Join(config, "gomeng"), Games: session.FromSource, NewGame: project.New,
 		Quit:       func() { app.Quit() },
 		PickFolder: func() (string, error) { return ask("Open Project", false) },
 		PickPlace:  func() (string, error) { return ask("Where to Put the Game", true) },
