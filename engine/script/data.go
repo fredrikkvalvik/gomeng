@@ -52,6 +52,9 @@ func RegisterData[T any](name string, fresh func() T) {
 	if typ.Kind() != reflect.Struct {
 		panic("script: the type of data " + name + " is not a struct")
 	}
+	if _, taken := typ.FieldByName("Key"); taken {
+		panic("script: the type of data " + name + " cannot have a field Key, because files have the key of an entry there")
+	}
 	dataTables[typ] = &dataTable{
 		name:   name,
 		typ:    typ,

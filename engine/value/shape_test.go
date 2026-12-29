@@ -5,6 +5,9 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/fredrikkvalvik/gomeng/engine/api"
 )
 
 func TestShapesRefuse(t *testing.T) {
@@ -35,4 +38,28 @@ func TestSeparate(t *testing.T) {
 	assert.Equal(t, outer{"a", []inner{{[]int{2}}}, nil}, b)
 	assert.True(t, HoldsLists(reflect.TypeOf(a)))
 	assert.False(t, HoldsLists(reflect.TypeOf(struct{ A int }{})))
+}
+
+// Package data checks these limits, so Of and Fill must have the same.
+func TestSizesOfNumbers(t *testing.T) {
+	var all struct {
+		Small int8
+		Byte  uint8
+		Short float32
+		Usual int
+	}
+	assert.Equal(t, []api.FieldShape{
+		{Name: "Small", Shape: api.Shape{Kind: api.KindInt, Bits: 8}},
+		{Name: "Byte", Shape: api.Shape{Kind: api.KindInt, Bits: 8, Unsigned: true}},
+		{Name: "Short", Shape: api.Shape{Kind: api.KindFloat, Bits: 32}},
+		{Name: "Usual", Shape: api.Shape{Kind: api.KindInt}},
+	}, NewShapes(nil).FieldsOf(reflect.TypeOf(all)))
+	require.NoError(t, Fill(&all, []api.Field{
+		{Name: "Small", Value: api.Value{Kind: api.KindInt, Int: 128}},
+		{Name: "Byte", Value: api.Value{Kind: api.KindInt, Int: 255}},
+		{Name: "Short", Value: api.Value{Kind: api.KindFloat, Float: 1e300}},
+	}))
+	assert.Zero(t, all.Small)
+	assert.Zero(t, all.Short)
+	assert.EqualValues(t, 255, all.Byte)
 }

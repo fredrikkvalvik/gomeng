@@ -164,3 +164,20 @@ func TestWhereADropLands(t *testing.T) {
 		})
 	}
 }
+
+func TestClosingCountsWhatIsBeingTyped(t *testing.T) {
+	s := newScreen(t)
+	s.show(view(5))
+	quits := 0
+	s.m.quit = func() { quits++ }
+	s.typeOver(speed, "x")
+	assert.False(t, s.m.mayLeave())
+	s.frame()
+	assert.Zero(t, quits, "the text does not fit")
+
+	s.typeOver(speed, "3.5")
+	assert.False(t, s.m.mayLeave())
+	s.frame()
+	assert.Len(t, s.r.edits, 1)
+	assert.Equal(t, 1, quits, "nothing says that the edit is unsaved here")
+}

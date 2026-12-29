@@ -205,3 +205,17 @@ func TestDragAValueInABlock(t *testing.T) {
 	all[1].change(float(3))
 	assert.Equal(t, []data.Edit{effectsAre(blockWith("draw", reach(1)), blockWith("draw", reach(3)))}, s.r.data)
 }
+
+// A file can have 2 where a field has decimals.
+func TestDragAWholeNumber(t *testing.T) {
+	s := newPreviewStage(t, "archer")
+	v := rangedView()
+	v.Tables[1].Entries[0].Fields[2].Value = number(2)
+	s.show(v)
+	s.takePreview("archer")
+	s.inPreview("down", 264, 100)
+	s.inPreview("move", 296, 100)
+	s.inPreview("up", 296, 100)
+	assert.Equal(t, []data.Edit{setTower("archer", "Range", float(3))}, s.r.data)
+	assert.Equal(t, api.Vec2{X: 2, Y: 1}, vectorOf(inFloats(list(number(2), number(1)))))
+}

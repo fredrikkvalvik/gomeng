@@ -276,8 +276,9 @@ func (f *field) stepped(i int, step float64) (text string, ok bool) {
 	return format(v), true
 }
 
-// commitText makes the edit the user typed in input i, if there is one.
-func (f *field) commitText(i int) {
+// commitText makes the edit the user typed in input i, if there is one. It returns false if
+// the text does not fit.
+func (f *field) commitText(i int) bool {
 	in := f.inputs[i]
 	text := in.text.Get()
 	f.mu.Lock()
@@ -286,13 +287,13 @@ func (f *field) commitText(i int) {
 	v, err := f.withText(i, text)
 	f.mu.Unlock()
 	if unchanged {
-		return // the text may be rounded, so it must not replace the value
+		return true // the text may be rounded, so it must not replace the value
 	}
 	if err != nil {
 		f.model.report(err)
-		return
+		return false
 	}
-	f.commit(v)
+	return f.change(v) == nil // it shows the error
 }
 
 func (f *field) commitBool(on bool) { f.commit(api.Value{Kind: api.KindBool, Bool: on}) }
@@ -400,6 +401,9 @@ func format(v api.Value) string {
 // formatFloat rounds to three decimals, or to four digits for small numbers,
 // so that moving values can be read.
 func formatFloat(f float64) string {
+	if math.Abs(f) >= 1e12 {
+		return strconv.FormatFloat(f, 'g', -1, 64) // it has no decimals that matter
+	}
 	if math.Abs(f) >= 1 {
 		f = math.Round(f*1000) / 1000
 	} else if rounded, err := strconv.ParseFloat(strconv.FormatFloat(f, 'g', 4, 64), 64); err == nil {

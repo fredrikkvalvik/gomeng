@@ -32,6 +32,14 @@ func NewShapes(names map[reflect.Type]string) *Shapes {
 	return &Shapes{known: map[reflect.Type]int{}, blocks: map[reflect.Type]int{}, names: names}
 }
 
+// bitsOf returns the size of a type of numbers, or 0 for the usual one.
+func bitsOf(t reflect.Type) int {
+	if bits := t.Bits(); bits < 64 {
+		return bits
+	}
+	return 0
+}
+
 // Of describes a type, and adds the structs in it to Structs.
 func (s *Shapes) Of(t reflect.Type) (api.Shape, error) {
 	if t == reflect.TypeOf(api.Vec2{}) {
@@ -43,11 +51,12 @@ func (s *Shapes) Of(t reflect.Type) (api.Shape, error) {
 	switch t.Kind() {
 	case reflect.Bool:
 		return api.Shape{Kind: api.KindBool}, nil
-	case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64,
-		reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64:
-		return api.Shape{Kind: api.KindInt}, nil
+	case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64:
+		return api.Shape{Kind: api.KindInt, Bits: bitsOf(t)}, nil
+	case reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64:
+		return api.Shape{Kind: api.KindInt, Bits: bitsOf(t), Unsigned: true}, nil
 	case reflect.Float32, reflect.Float64:
-		return api.Shape{Kind: api.KindFloat}, nil
+		return api.Shape{Kind: api.KindFloat, Bits: bitsOf(t)}, nil
 	case reflect.String:
 		return s.ofString(t)
 	case reflect.Slice:

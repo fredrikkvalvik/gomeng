@@ -204,7 +204,7 @@ func into(v api.Value, target reflect.Value) error {
 			return nil
 		}
 	case reflect.Float32, reflect.Float64:
-		if v.Kind == api.KindFloat {
+		if v.Kind == api.KindFloat && !target.OverflowFloat(v.Float) {
 			target.SetFloat(v.Float)
 			return nil
 		}

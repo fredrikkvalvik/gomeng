@@ -367,11 +367,14 @@ func TestDataWithoutAGame(t *testing.T) {
 
 func TestDataIsReadOnlyUntilAGameHasRun(t *testing.T) {
 	s, _ := running(t)
-	s.writeData("towers.toml", towers)
+	s.writeData("towers.toml", towers+"size = [2, 1]\n")
 	s.waitFor(t, "the towers", func(v View) bool { return len(v.Tables) == 1 })
 	table := s.table("towers")
 	assert.NotEmpty(t, table.ReadOnly)
-	assert.Equal(t, []api.FieldShape{{Name: "Damage", Shape: api.Shape{Kind: api.KindInt}}}, table.Fields)
+	assert.Equal(t, []api.FieldShape{
+		{Name: "Damage", Shape: api.Shape{Kind: api.KindInt}},
+		{Name: "Size", Shape: api.Shape{Kind: api.KindList, Item: &api.Shape{}}},
+	}, table.Fields)
 	_, err := s.AddEntry("towers")
 	assert.EqualError(t, err, table.ReadOnly)
 }

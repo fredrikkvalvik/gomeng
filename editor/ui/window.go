@@ -186,7 +186,13 @@ func rowElement(m *model, r row) fluidui.Element {
 	if r.inside {
 		width -= insideBlock // so that all controls begin at the same place
 	}
-	parts := []fluidui.Element{fluidui.Text(r.label).Muted().Width(fluidui.Px(width)).NoShrink()}
+	label := fluidui.Text(r.label).Muted().Width(fluidui.Px(width))
+	if r.kind.numbers() > 0 {
+		label = label.MinWidth(fluidui.Px(leastLabel)).Truncate() // the numbers matter more
+	} else {
+		label = label.NoShrink()
+	}
+	parts := []fluidui.Element{label}
 	switch r.kind {
 	case boolRow:
 		parts = append(parts, faded(fluidui.Switch().ID(r.key+"/on").BindChecked(f.on).OnChange(f.commitBool), f.missing))
@@ -289,8 +295,8 @@ func inputID(r row, i int) string { return fmt.Sprintf("%s/%d", r.key, i) }
 func textField(m *model, r row, f *field, i int) fluidui.Element {
 	in := f.inputs[i]
 	element := fluidui.Input().ID(inputID(r, i)).BindValue(in.text).Grow(1).Basis(fluidui.Px(0))
-	if r.kind == vector3Row {
-		element = element.Padding(0, space/2) // three of them are narrow
+	if r.kind.numbers() > 0 {
+		element = element.Padding(0, space/2).MinWidth(fluidui.Px(leastNumber))
 	}
 	element = bind(element, in.hint, fluidui.Target[string]{
 		Name: "hint", OneWay: true,

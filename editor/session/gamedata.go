@@ -339,7 +339,11 @@ func fieldsIn(entries []api.DataEntry) (fields []api.FieldShape) {
 	for _, e := range entries {
 		for _, f := range e.Fields {
 			if !slices.ContainsFunc(fields, func(known api.FieldShape) bool { return known.Name == f.Name }) {
-				fields = append(fields, api.FieldShape{Name: f.Name, Shape: api.Shape{Kind: f.Value.Kind}})
+				shape := api.Shape{Kind: f.Value.Kind}
+				if shape.Kind == api.KindList {
+					shape.Item = &api.Shape{} // nothing is known about it
+				}
+				fields = append(fields, api.FieldShape{Name: f.Name, Shape: shape})
 			}
 		}
 	}

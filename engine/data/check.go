@@ -1,7 +1,9 @@
 package data
 
 import (
+	"cmp"
 	"fmt"
+	"math"
 	"slices"
 	"strings"
 
@@ -82,6 +84,14 @@ func (c *checker) value(path []string, shape api.Shape, v api.Value) {
 	switch {
 	case !fits:
 		c.fail(path, "it must be %s, not %s", nameOf(shape.Kind), nameOf(v.Kind))
+	case shape.Kind == api.KindInt:
+		if least, most := limits(shape); v.Int < least || v.Int > most {
+			c.fail(path, "it must be from %d to %d", least, most)
+		}
+	case shape.Kind == api.KindFloat:
+		if shape.Bits == 32 && math.Abs(v.Float) > math.MaxFloat32 && !math.IsInf(v.Float, 0) {
+			c.fail(path, "it is too large")
+		}
 	case shape.Kind == api.KindList:
 		for i, item := range v.List {
 			c.value(append(slices.Clone(path), itemName(i)), *shape.Item, item)
@@ -100,6 +110,16 @@ func (c *checker) value(path []string, shape api.Shape, v api.Value) {
 	case len(shape.Choices) > 0 && v.String != "" && !slices.Contains(shape.Choices, v.String):
 		c.fail(path, "it must be one of %s, not %q", strings.Join(shape.Choices, ", "), v.String)
 	}
+}
+
+// limits returns the least and the most that a KindInt can be. The most of an unsigned
+// one of 64 bits is what a Value can hold.
+func limits(shape api.Shape) (least, most int64) {
+	bits := cmp.Or(shape.Bits, 64)
+	if !shape.Unsigned {
+		return math.MinInt64 >> (64 - bits), math.MaxInt64 >> (64 - bits)
+	}
+	return 0, math.MaxInt64 >> max(0, 63-bits)
 }
 
 func (c *checker) noKind(shape api.Shape, name string) string {

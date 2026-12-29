@@ -95,7 +95,7 @@ func (m *model) gizmos(at *protocol.Placement) (all []gizmo) {
 			return scene.SetField{Entity: entity, Component: component, Field: field, Value: v}
 		}
 		return gizmo{
-			id: fmt.Sprintf("%s/%d/%s", entity, component, field), field: field, kind: kind, value: v,
+			id: fmt.Sprintf("%s/%d/%s", entity, component, field), field: field, kind: kind, value: inFloats(v),
 			preview: func(v api.Value) { m.session().Preview(edit(v)) },
 			change:  func(v api.Value) { _ = m.edit(edit(v)) }, // edit shows the error
 		}
@@ -144,7 +144,7 @@ func (m *model) entryGizmos(t session.Table, key string) (all []gizmo) {
 	}
 	owner := session.Place{Table: t.Name, Key: key}
 	add := func(place string, known api.FieldShape, v, start api.Value, change func(api.Value) error) {
-		g := gizmo{id: place + "/" + known.Name, field: known.Name, kind: known.Gizmo, value: orStart(v, start), unset: v.Kind == 0}
+		g := gizmo{id: place + "/" + known.Name, field: known.Name, kind: known.Gizmo, value: inFloats(orStart(v, start)), unset: v.Kind == 0}
 		if g.kind == "" || g.value.Kind == 0 {
 			return
 		}
@@ -187,6 +187,21 @@ func (g gizmo) reach() scene.Rect {
 	}
 	far = api.Vec2{X: math.Abs(far.X), Y: math.Abs(far.Y)}
 	return scene.Rect{Min: api.Vec2{X: -far.X, Y: -far.Y}, Max: far}
+}
+
+// inFloats returns a value with its whole numbers as a KindFloat. In a file, 2 can stand
+// for 2.0, and every gizmo is about such numbers.
+func inFloats(v api.Value) api.Value {
+	switch v.Kind {
+	case api.KindInt:
+		return valueOf(float64(v.Int))
+	case api.KindList:
+		v.List = slices.Clone(v.List)
+		for i, item := range v.List {
+			v.List[i] = inFloats(item)
+		}
+	}
+	return v
 }
 
 // vectorOf reads a value that is a Vec2.

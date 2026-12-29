@@ -143,6 +143,7 @@ type model struct {
 	// The text field with the focus, for the UI thread only.
 	active      *field
 	activeInput int
+	inField     atomic.Bool     // active is set; for other threads
 	tabbed      bool            // the last key was Tab
 	passKeys    bool            // shortcuts are for the text field now
 	visited     []session.Place // where the user came from, the last one last
@@ -301,6 +302,7 @@ func (m *model) showOther() {
 // enterField notes that input i of a field got the focus.
 func (m *model) enterField(f *field, i int) {
 	m.active, m.activeInput = f, i
+	m.inField.Store(true)
 	f.begin(i)
 }
 
@@ -309,6 +311,7 @@ func (m *model) leaveField() {
 	if m.active != nil {
 		m.active.end(m.activeInput)
 		m.active = nil
+		m.inField.Store(false)
 	}
 }
 

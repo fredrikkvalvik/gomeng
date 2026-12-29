@@ -441,13 +441,8 @@ func (m *model) addComponent(choice string) {
 // save writes everything that has changed, and first counts what the user is
 // typing. It reports false if that failed or needs a decision.
 func (m *model) save() bool {
-	if m.active != nil {
-		m.active.commitText(m.activeInput)
-	}
-	if m.typingInCell() {
-		if m.ui.Load().Blur(); m.typingInCell() {
-			return false // the text does not fit, and the window says why
-		}
+	if !m.finishTyping() {
+		return false
 	}
 	err := m.session().Save(false)
 	if errors.Is(err, session.ErrChangedOnDisk) {
@@ -480,16 +475,32 @@ func (m *model) asking() bool {
 // mayLeave says if the editor can close now. If not, it asks the user, and the
 // answer closes it.
 func (m *model) mayLeave() bool {
-	if m.left.Load() || !m.unsaved.Get() {
+	if m.left.Load() || !m.unsaved.Get() && !m.inField.Load() && !m.typingInCell() {
 		return true
 	}
-	m.askToSave(m.leave)
+	// What is being typed only counts on the UI thread, and may be the only edit.
+	m.ui.Load().Post(func() { m.afterSaving(m.unsaved, m.leave) })
 	return false
+}
+
+// finishTyping makes the edit that the user is typing. It returns false if the text does
+// not fit, and the window says why.
+func (m *model) finishTyping() bool {
+	if m.active != nil && !m.active.commitText(m.activeInput) {
+		return false
+	}
+	if m.typingInCell() {
+		m.ui.Load().Blur()
+	}
+	return !m.typingInCell()
 }
 
 // afterSaving does something that would lose edits. If they are unsaved, the user
 // decides about them first.
 func (m *model) afterSaving(unsaved *fluidui.Property[bool], next func()) {
+	if !m.finishTyping() {
+		return
+	}
 	if unsaved.Get() {
 		m.askToSave(next)
 		return

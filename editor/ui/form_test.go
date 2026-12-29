@@ -189,3 +189,17 @@ func TestCountOf(t *testing.T) {
 	assert.Equal(t, "1 enemy", countOf("Enemies", 1))
 	assert.Equal(t, "0 levels", textOf("Levels", readOnlyRow, api.Value{Kind: api.KindList}))
 }
+
+// Without a game, nobody knows what is in a list.
+func TestAListWithoutAType(t *testing.T) {
+	s := newScreen(t)
+	v := towersView()
+	unknown := api.FieldShape{Name: "Size", Shape: api.Shape{Kind: api.KindList, Item: &api.Shape{}}}
+	v.Tables[0] = session.Table{Name: "cards", ReadOnly: "the game has not run", Fields: []api.FieldShape{unknown},
+		Entries: []api.DataEntry{{Key: "shot", Fields: []api.Field{{Name: "Size", Value: list(number(1), number(2))}}}}}
+	s.show(v)
+	s.m.table.Set("cards")
+	s.m.entry.Set("shot")
+	s.frame()
+	assert.Equal(t, "[1, 2]", s.widget("data/cards/shot/Size/1/value").Text)
+}
