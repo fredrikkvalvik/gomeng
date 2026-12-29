@@ -1,0 +1,170 @@
+//go:build dev
+
+package scripting_test
+
+import (
+	"fmt"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/scripting"
+)
+
+// forest is a package that somebody shares: a brush that plants trees, in 2D and in 3D. The
+// template is one of the game.
+const forest = `package forest
+
+import "github.com/fredrikkvalvik/gomeng/engine/script"
+
+type Forest struct{ Tree script.TemplateName }
+
+func (f *Forest) ScriptName() string             { return "Forest" }
+func (f *Forest) Update(script.Context, float64) {}
+
+func init() {
+	script.Register(func() script.Script { return &Forest{Tree: "pine"} })
+	script.RegisterTool("Plant", plant)
+}
+
+func plant(t *script.Tool, f *Forest) {
+	size := t.Slider("Size", 3, 1, 20)
+	if t.In3D() {
+		stroke, _ := t.Brush3D(size)
+		for _, at := range stroke {
+			t.Spawn3D(f.Tree, at)
+		}
+		return
+	}
+	stroke, _ := t.Brush(size)
+	for _, at := range stroke {
+		t.Spawn(f.Tree, at)
+	}
+}
+`
+
+const forestGame = `package scripts
+
+import (
+	_ "example.com/forest"
+
+	"github.com/fredrikkvalvik/gomeng/engine/script"
+)
+
+func Host() *script.Host { return script.NewHost() }
+`
+
+// plantOnce is a program that uses the tool in a build without the interpreter.
+const plantOnce = `package main
+
+import (
+	"fmt"
+
+	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"mygame/scripts"
+)
+
+func main() {
+	call := api.ToolCall{Tool: "example.com/forest.Forest/Plant", In3D: IN3D, Act: api.ToolAct{Kind: api.ToolStroke, Places: []api.Vec3{{X: 1, Y: 2, Z: 3}}}}
+	answer, err := scripts.Host().RunTool(call)
+	fmt.Print(answer.Spawn, answer.Brush, err)
+}
+`
+
+// modules writes Go modules into a new folder, which can import each other.
+func modules(t *testing.T, all map[string]map[string]string) (dir string) {
+	t.Helper()
+	dir = t.TempDir()
+	engine, err := filepath.Abs("../..")
+	require.NoError(t, err)
+	sums, err := os.ReadFile(filepath.Join(engine, "go.sum"))
+	require.NoError(t, err)
+	for module, files := range all {
+		files["go.sum"] = string(sums)
+		name := "mygame"
+		if strings.HasPrefix(files["go.mod"], "module") {
+			name = strings.Fields(files["go.mod"])[1]
+		}
+		files["go.mod"] = "module " + name + "\n\ngo 1.27\n\nreplace github.com/fredrikkvalvik/gomeng => " + engine + "\n"
+		for other, of := range all {
+			if strings.HasPrefix(of["go.mod"], "module") && other != module {
+				files["go.mod"] += "replace " + strings.Fields(of["go.mod"])[1] + " => ../" + other + "\n"
+			}
+		}
+		for file, text := range files {
+			path := filepath.Join(dir, module, file)
+			require.NoError(t, os.MkdirAll(filepath.Dir(path), 0o755))
+			require.NoError(t, os.WriteFile(path, []byte(text), 0o644))
+		}
+	}
+	for module := range all {
+		runGo(t, filepath.Join(dir, module), "mod", "tidy")
+	}
+	return dir
+}
+
+func runGo(t *testing.T, dir string, args ...string) string {
+	t.Helper()
+	cmd := exec.Command("go", args...)
+	cmd.Dir = dir
+	out, err := cmd.CombinedOutput()
+	require.NoError(t, err, "go %s: %s", strings.Join(args, " "), out)
+	return string(out)
+}
+
+func TestAToolFromAnotherModule(t *testing.T) {
+	skipIfShort(t)
+	game := func(in3D string) map[string]string {
+		return map[string]string{"scripts/scripts.go": forestGame, "main.go": strings.Replace(plantOnce, "IN3D", in3D, 1)}
+	}
+	dir := modules(t, map[string]map[string]string{
+		"forest": {"go.mod": "module example.com/forest", "forest.go": forest},
+		"flat":   game("false"),
+		"deep":   game("true"),
+	})
+	for name, want := range map[string]api.Vec3{"flat": {X: 1, Y: 2}, "deep": {X: 1, Y: 2, Z: 3}} {
+		t.Run(name, func(t *testing.T) {
+			host, err := scripting.Load(filepath.Join(dir, name), "mygame/scripts")
+			require.NoError(t, err)
+			types, err := host.Types()
+			require.NoError(t, err)
+			require.Len(t, types.Scripts, 1)
+			require.Len(t, types.Scripts[0].Tools, 1)
+			tool := types.Scripts[0].Tools[0]
+			assert.Equal(t, "Plant", tool.Name)
+			assert.Equal(t, "example.com/forest.Forest/Plant", tool.ID, "or the program below has another one")
+			answer, err := host.RunTool(api.ToolCall{Tool: tool.ID, In3D: name == "deep", Act: api.ToolAct{Kind: api.ToolStroke, Places: []api.Vec3{{X: 1, Y: 2, Z: 3}}}})
+			require.NoError(t, err)
+			assert.Equal(t, 3.0, answer.Brush)
+			require.Len(t, answer.Spawn, 1)
+			assert.Equal(t, api.ToolChild{Template: "pine", Place: want}, answer.Spawn[0])
+			assert.Equal(t, fmt.Sprint(answer.Spawn, answer.Brush, nil), runGo(t, filepath.Join(dir, name), "run", "."), "a release answers the same")
+		})
+	}
+}
+
+func TestTwoPackagesWithTheSameName(t *testing.T) {
+	skipIfShort(t)
+	dir := modules(t, map[string]map[string]string{
+		"forest": {"go.mod": "module example.com/forest", "forest.go": forest},
+		"game": {
+			"scripts/scripts.go": strings.Replace(forestGame, `_ "example.com/forest"`, "_ \"example.com/forest\"\n\t_ \"mygame/wood\"", 1),
+			"wood/wood.go":       strings.Replace(forest, "package forest", "package wood", 1),
+			"main.go":            strings.Replace(plantOnce, "IN3D", "false", 1),
+		},
+	})
+	const problem = "two scripts are named Forest: example.com/forest.Forest and mygame/wood.Forest"
+	_, err := scripting.Load(filepath.Join(dir, "game"), "mygame/scripts")
+	require.ErrorContains(t, err, problem)
+	release := exec.Command("go", "run", ".")
+	release.Dir = filepath.Join(dir, "game")
+	out, err := release.CombinedOutput()
+	require.Error(t, err)
+	assert.Contains(t, string(out), problem)
+}

@@ -7,6 +7,8 @@ package script
 import (
 	"bytes"
 	"encoding/gob"
+	"fmt"
+	"reflect"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 )
@@ -62,12 +64,21 @@ var registry = map[string]func() Script{}
 
 // Register makes a script type available. Call it from init, once per script.
 func Register(create func() Script) {
-	name := create().ScriptName()
+	made := create()
+	name := made.ScriptName()
 	if name == "" {
 		panic("script: ScriptName is empty")
 	}
-	if _, taken := registry[name]; taken {
-		panic("script: two scripts are named " + name)
+	if other, taken := registry[name]; taken {
+		panic(fmt.Sprintf("script: two scripts are named %s: %s and %s", name, fullName(reflect.TypeOf(other()).Elem()), fullName(reflect.TypeOf(made).Elem())))
 	}
 	registry[name] = create
+}
+
+// fullName returns the name of a type with the path of its package, to find it by.
+func fullName(typ reflect.Type) string {
+	if typ.PkgPath() == "" {
+		return typ.String()
+	}
+	return typ.PkgPath() + "." + typ.Name()
 }

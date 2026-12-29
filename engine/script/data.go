@@ -43,7 +43,7 @@ func RegisterData[T any](name string, fresh func() T) {
 	typ := typeOf[T]()
 	for _, t := range dataTables {
 		if t.name == name {
-			panic("script: two types of data are named " + name)
+			panic(fmt.Sprintf("script: two types of data are named %s: %s and %s", name, fullName(t.typ), fullName(typ)))
 		}
 	}
 	if t, taken := dataTables[typ]; taken {

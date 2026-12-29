@@ -49,11 +49,11 @@ func RegisterTool[T any](name string, run func(t *Tool, v *T)) {
 	}
 	for _, other := range tools[typ] {
 		if other.Name == name {
-			panic(fmt.Sprintf("script: two tools for %s are named %s", typ, name))
+			panic(fmt.Sprintf("script: two tools for %s are named %s", fullName(typ), name))
 		}
 	}
 	tools[typ] = append(tools[typ], toolType{
-		ToolType: api.ToolType{ID: typ.String() + "/" + name, Name: name},
+		ToolType: api.ToolType{ID: fullName(typ) + "/" + name, Name: name},
 		typ:      typ,
 		fresh:    func() any { return new(T) },
 		run:      func(t *Tool, v any) { run(t, v.(*T)) },
