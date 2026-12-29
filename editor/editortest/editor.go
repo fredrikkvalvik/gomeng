@@ -1,0 +1,167 @@
+// Package editortest runs the whole editor in a test: the real window, the real session and
+// the real protocol. Only what is outside is replaced: the system's window and dialogs, and
+// the game, which is a Game.
+//
+// A test says what the user does and sees:
+//
+//	editortest.Run(t, square, func(t *testing.T, e *editortest.Editor) {
+//		e.Click("Square")
+//		e.Fill("Speed", "3")
+//		assert.Equal(t, 3.0, e.Game.Field("Square", "Speed"))
+//	})
+//
+// Everything is found by the name that the user sees or a screen reader says. Each step waits
+// until the editor and the game have nothing left to do, on a clock that takes no real time.
+package editortest
+
+import (
+	"math"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"testing/synctest"
+	"time"
+
+	"github.com/stretchr/testify/require"
+	"github.com/wailsapp/wails/v3/pkg/fluidui"
+
+	"github.com/fredrikkvalvik/gomeng/editor/session"
+	"github.com/fredrikkvalvik/gomeng/editor/ui"
+)
+
+const (
+	windowWidth, windowHeight = 1180, 720
+
+	frameTime = 16 * time.Millisecond
+	// clickTime is how long after a click another one is not a double click.
+	clickTime = 600 * time.Millisecond
+)
+
+// Editor is an editor with a project open.
+type Editor struct {
+	Game    *Game
+	Outside Outside
+	Dir     string // of the project
+
+	t     testing.TB
+	ui    *fluidui.UI
+	menu  string   // the ID of the context menu that a right click opened last
+	steps []string // what the test has done
+}
+
+// Outside is what the editor has asked of the computer, and what that answers.
+type Outside struct {
+	Folder string   // what the user chooses in a dialog for a folder; empty to cancel
+	Shown  []string // folders that the editor has opened in the file manager
+	Played []string // sounds
+	Quit   bool     // the editor has closed
+}
+
+// Run opens a copy of a project in an editor and runs a test in it. The test gets a t of its
+// own, which it must use.
+func Run(t *testing.T, project Project, test func(t *testing.T, e *Editor)) {
+	t.Helper()
+	// Outside the bubble, because removing it takes real time.
+	dir, memory := filepath.Join(t.TempDir(), "game"), t.TempDir()
+	project.writeTo(t, dir)
+	synctest.Test(t, func(t *testing.T) {
+		e := &Editor{t: t, Dir: dir, ui: fluidui.NewUI(), Game: newGame(t, dir)}
+		e.Game.settle = e.settle
+		window := ui.NewWindow(ui.Outside{
+			Memory:     memory,
+			Games:      func(string, *session.Log) (session.Launcher, error) { return e.Game, nil },
+			Quit:       func() { e.Outside.Quit = true },
+			PickFolder: func() (string, error) { return e.Outside.Folder, nil },
+			PickPlace:  func() (string, error) { return e.Outside.Folder, nil },
+			ShowFolder: func(dir string) error { e.Outside.Shown = append(e.Outside.Shown, dir); return nil },
+			PlaySound:  func(file string) error { e.Outside.Played = append(e.Outside.Played, file); return nil },
+		})
+		t.Cleanup(window.Close)
+		t.Cleanup(e.explain) // before the window closes
+		e.ui.MeasureWidget = measure
+		require.NoError(t, e.ui.AddTree(window.Content()))
+		window.Open(dir)
+		e.settle()
+		test(t, e)
+	})
+}
+
+// measure guesses how large a text is, because only a real window has fonts.
+func measure(w *fluidui.Widget) (width, height float64) {
+	const usual, letter, line, around = 13, 0.55, 1.4, 16
+	size := w.Size
+	if size == 0 {
+		size = usual
+	}
+	width = float64(len([]rune(w.Text))) * size * letter
+	if w.Kind != fluidui.TextKind {
+		width += around
+	}
+	return math.Ceil(width), math.Ceil(size * line)
+}
+
+// settle goes on until neither the editor nor the game does anything.
+func (e *Editor) settle() {
+	e.t.Helper()
+	const quietFrames, most = 3, 500
+	for quiet, frames := 0, 0; quiet < quietFrames; frames++ {
+		require.Less(e.t, frames, most, "the editor never comes to rest")
+		if e.frame() {
+			quiet = 0
+		} else {
+			quiet++
+		}
+	}
+}
+
+// frame does what a window does all the time. It returns true if something happened.
+func (e *Editor) frame() bool {
+	e.t.Helper()
+	synctest.Wait()
+	before := e.Game.heard()
+	busy := e.ui.Flush()
+	e.ui.Update(frameTime)
+	require.NoError(e.t, e.ui.Layout(fluidui.Rect{W: windowWidth, H: windowHeight}))
+	time.Sleep(frameTime)
+	synctest.Wait()
+	return busy || e.Game.heard() != before
+}
+
+// Wait lets time pass. Little needs it, such as a file that changes on disk, which takes the
+// editor up to a second to notice.
+func (e *Editor) Wait(d time.Duration) {
+	e.t.Helper()
+	e.step("wait %v", d)
+	for end := time.Now().Add(d); time.Now().Before(end); {
+		time.Sleep(5 * frameTime)
+		e.frame()
+	}
+	e.settle()
+}
+
+// Write changes a file of the project, as another program would, and gives the editor the time
+// to notice.
+func (e *Editor) Write(path, content string) {
+	e.t.Helper()
+	e.step("write %s", path)
+	write(e.t, e.Dir, path, content)
+	e.Wait(1500 * time.Millisecond)
+}
+
+// Read returns the contents of a file of the project.
+func (e *Editor) Read(path string) string {
+	e.t.Helper()
+	content, err := os.ReadFile(filepath.Join(e.Dir, path))
+	require.NoError(e.t, err)
+	return string(content)
+}
+
+// explain says what the test did and what was on the screen, if it has failed.
+func (e *Editor) explain() {
+	if !e.t.Failed() {
+		return
+	}
+	e.t.Logf("What the test did:\n  %s\n\nWhat was on the screen:\n%s\nThe last messages:\n  %s",
+		strings.Join(e.steps, "\n  "), e.outline(), strings.Join(e.Game.messages(), "\n  "))
+}

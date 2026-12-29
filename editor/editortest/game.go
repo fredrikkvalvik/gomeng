@@ -41,13 +41,14 @@ type Game struct {
 	dir    string
 	settle func() // lets the editor take in what has happened
 
-	mu      sync.Mutex
-	edited  chan struct{} // closed when the code changes
-	problem string        // why the code does not build, or nothing
-	refusal string        // why the next edit is refused, or nothing
-	run     *run          // what runs now, or ran last
-	runs    int
-	last    []string // the newest messages, for when a test fails
+	mu            sync.Mutex
+	edited        chan struct{} // closed when the code changes
+	problem       string        // why the code does not build, or nothing
+	refusal       string        // why the next edit is refused, or nothing
+	run           *run          // what runs now, or ran last
+	runs          int
+	messagesHeard int
+	last          []string // the newest messages, for when a test fails
 }
 
 // run is one process of a game.
@@ -152,6 +153,7 @@ func (g *Game) listen(r *run) {
 			return
 		}
 		g.mu.Lock()
+		g.messagesHeard++
 		g.last = append(g.last, "to the game:   "+describe(m))
 		for _, answer := range g.answer(r, m) {
 			if _, ok := answer.(protocol.EntityState); !ok {

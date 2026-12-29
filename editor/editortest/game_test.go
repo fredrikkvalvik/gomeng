@@ -131,8 +131,8 @@ func talkTo(t *testing.T, from session.Launcher, dir string) (all []answer) {
 	change("a position", set(scene.TransformIndex, "Position", api.Vec2{X: 100, Y: 50}))
 	change("an image that is not there", set(sprite, "Image", "assets/none.png"))
 	change("a component that is not there", set(9, "Speed", 5.0))
-	change("one more script", protocol.Change{ID: 8, Edit: scene.AddComponent{Entity: square.ID(), Index: 2, Component: scene.ComponentData{Type: "Script", Fields: []api.Field{{Name: "Name", Value: textOf("Mover")}}}}})
-	change("a script that is not there", protocol.Change{ID: 9, Edit: scene.AddComponent{Entity: square.ID(), Index: 2, Component: scene.ComponentData{Type: "Script", Fields: []api.Field{{Name: "Name", Value: textOf("Nobody")}}}}})
+	change("one more script", protocol.Change{ID: 8, Edit: scene.AddComponent{Entity: square.ID(), Index: 2, Component: scene.ComponentData{Type: "Script", Fields: []api.Field{{Name: "Name", Value: shortText("Mover")}}}}})
+	change("a script that is not there", protocol.Change{ID: 9, Edit: scene.AddComponent{Entity: square.ID(), Index: 2, Component: scene.ComponentData{Type: "Script", Fields: []api.Field{{Name: "Name", Value: shortText("Nobody")}}}}})
 	const child = "child1" // the same for both games
 	add, _ := loaded.NewEntity("Child", square.ID())
 	add.Entities[0].ID = child
@@ -158,4 +158,4 @@ func isMeasured(m protocol.Message, id int) bool {
 	return ok && measured.ID == id
 }
 
-func textOf(s string) api.Value { return api.Value{Kind: api.KindString, String: s} }
+func shortText(s string) api.Value { return api.Value{Kind: api.KindString, String: s} }
