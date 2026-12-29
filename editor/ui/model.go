@@ -3,7 +3,6 @@ package ui
 import (
 	"fmt"
 	"slices"
-	"sync"
 
 	"github.com/wailsapp/wails/v3/pkg/fluidui"
 
@@ -65,7 +64,6 @@ type model struct {
 	*workbench
 
 	selected  *fluidui.Property[string]
-	rows      *fluidui.Property[[]row]
 	has3D     fluidui.Ref[bool]       // something of the scene is in the 3D world
 	ownEye    *fluidui.Property[bool] // the user looks at that with an eye of their own
 	lentFocus bool                    // the scene has the focus of the list while F is held
@@ -73,20 +71,11 @@ type model struct {
 	brushText *fluidui.Property[string]
 	hasEntity *fluidui.Property[bool]             // one is selected that can be edited
 	choices   fluidui.Ref[[]fluidui.SelectOption] // of components to add
-	tables    *fluidui.Property[[]session.Table]
-	// What the user has clicked last, which is what the inspector shows: an entry of a
-	// table, or something in the scene. Then table is empty.
-	table    *fluidui.Property[string]
-	entry    *fluidui.Property[string]  // a key
-	opened   fluidui.Ref[session.Table] // that table, without a name if there is none
-	hasTable fluidui.Ref[bool]
 	// The table that is in the middle in place of the scene, or nothing.
 	middle        *fluidui.Property[string]
 	tableInMiddle fluidui.Ref[bool]
 	sceneInMiddle fluidui.Ref[bool]
-	hasEntry      fluidui.Ref[bool] // one is selected that can be edited
 	sheet         fluidui.Ref[openSheet]
-	preview       fluidui.Ref[session.Place] // the selected entry, if the game can show it by itself
 
 	// The dialogs that are open.
 	leaving  *fluidui.Property[bool] // about unsaved edits; next has what comes after
@@ -100,7 +89,6 @@ type model struct {
 
 	exporting exporting
 	creating  newProject
-	picker    *filePicker
 	browser   *fileBrowser
 	finder    *finder
 	snapping  *snapping
@@ -112,41 +100,28 @@ type model struct {
 	shownLog     fluidui.Ref[[]session.LogLine]
 	onlyProblems *fluidui.Property[bool]
 
-	panel      *scenePanel
-	shownEntry *previewPanel
-	tree       *entityTree
-	list       *projectList
-	trail      *trail
-	data       *dataTable // the one in the middle
-	panels     *panels
-	sheets     *sheetEditor
+	panel  *scenePanel
+	tree   *entityTree
+	list   *projectList
+	trail  *trail
+	data   *dataTable // the one in the middle
+	sheets *sheetEditor
 
-	mu       sync.Mutex            // guards the fields below
+	// The mu of the workbench guards these.
 	next     func()                // what to do when unsaved edits are saved or given up
-	state    *protocol.EntityState // what the rows show
+	state    *protocol.EntityState // what the rows show while no table is open
 	name     string                // of that entity
 	readOnly bool                  // it is not in the scene being edited
 	link     *session.Link         // nil if it does not come from a placed template
 	brush    *brush                // nil if the user does not paint
-	types    api.Types
-	folded   map[string]bool     // by the label of the header, for all entities
-	fields   map[string]*field   // by row key; kept, because old rows may still show
-	refs     map[string]*refList // by row key too
-	found    usesFound
-	tools    toolbox
-	tablesOf *session.Table // the first one of the newest view, to see if there are others
 }
 
 func newModel() *model {
 	m := &model{
 		workbench:    newWorkbench(newShared()),
 		selected:     fluidui.NewProperty(""),
-		rows:         fluidui.NewProperty([]row(nil)),
 		hasEntity:    fluidui.NewProperty(false),
 		brushText:    fluidui.NewProperty(""),
-		tables:       fluidui.NewProperty([]session.Table(nil)),
-		table:        fluidui.NewProperty(""),
-		entry:        fluidui.NewProperty(""),
 		middle:       fluidui.NewProperty(""),
 		leaving:      fluidui.NewProperty(false),
 		conflict:     fluidui.NewProperty(false),
@@ -160,9 +135,6 @@ func newModel() *model {
 		search:       fluidui.NewProperty(""),
 		ownEye:       fluidui.NewProperty(true),
 		onlyProblems: fluidui.NewProperty(false),
-		folded:       map[string]bool{},
-		fields:       map[string]*field{},
-		refs:         map[string]*refList{},
 	}
 	m.thumbnails = newThumbnails(func() {
 		if ui := m.ui.Load(); ui != nil {
@@ -184,12 +156,8 @@ func newModel() *model {
 	m.sceneInMiddle = fluidui.Computed(m.data.opened, func(t session.Table) bool { return t.Name == "" })
 	m.inside = fluidui.Computed2(fluidui.Computed2(m.sceneInMiddle, m.outside, func(scene, outside bool) bool { return scene && !outside }), m.hasScene, func(in, open bool) bool { return in && open })
 	m.inside.Watch(func(bool) { m.clearSearch() }) // it was about the other list
-	m.opened = fluidui.Computed2(m.tables, m.table, tableIn)
-	m.hasTable = fluidui.Computed(m.opened, func(t session.Table) bool { return t.Name != "" })
-	m.hasEntry = fluidui.Computed2(m.opened, m.entry, canEditEntry)
 	m.sheet = fluidui.Computed2(m.data.opened, m.data.entry, sheetIn)
 	m.sheets = newSheetEditor(m)
-	m.preview = fluidui.Computed2(m.opened, m.entry, previewed)
 	m.shownEntry = newPreviewPanel(m)
 	m.preview.Watch(func(session.Place) {
 		// The session may be waiting for this, so ask it later.
