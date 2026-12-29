@@ -128,3 +128,83 @@ func TestArrowKeysIn3D(t *testing.T) {
 	assert.Len(t, s.r.edits, 5)
 	assert.NotEqual(t, eye, s.eyeAsked(), "with nothing selected, they move the view")
 }
+
+// A model of 4 by 2 by 2 metres that stands on the ground.
+func newModelBox(t *testing.T, components ...protocol.ComponentState) *screen {
+	t.Helper()
+	s := newHandles(t)
+	f := s.m.panel.newest.Selected.Outline.Frame
+	f.Own = f.Parent.Mul(scene.MoveTo(f.Transform.Position))
+	f.Covers = &scene.Box{Min: api.Vec3{X: -4, Z: -4}, Max: api.Vec3{X: 4, Y: 5, Z: 4}}
+	s.m.state.Components[0].Fields = append(s.m.state.Components[0].Fields, api.Field{Name: "Scale", Value: place3D(1, 1, 1)})
+	s.m.state.Components = append(s.m.state.Components, components...)
+	return s
+}
+
+// gripOn returns where the grip is on the screen that stretches from a place on the box.
+func (s *screen) gripOn(part api.Vec3) (x, y float64) {
+	s.t.Helper()
+	p := s.m.panel
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	for _, g := range p.selectedGrips() {
+		if g.kind == gizmoStretch3D && g.part == part {
+			return 2 * g.line[0].X, 2 * g.line[0].Y
+		}
+	}
+	require.Fail(s.t, "no such grip", part)
+	return 0, 0
+}
+
+func TestStretchIn3D(t *testing.T) {
+	s := newModelBox(t)
+	x, y := s.gripOn(api.Vec3{X: 4})
+	s.dragTo(x, y, x+20, y+7)
+	assert.Equal(t, set3D("Scale", place3D(1.5, 1, 1)), s.r.edits[0], "a side goes one way")
+
+	s = newModelBox(t)
+	corner := api.Vec3{X: 4, Y: 5, Z: 4}
+	x, y = s.gripOn(corner)
+	s.dragTo(x, y, x+40, y-16) // where the corner of a box twice as large is
+	assert.Equal(t, set3D("Scale", place3D(2, 2, 2)), s.r.edits[0], "a corner keeps the proportions")
+
+	s = newModelBox(t)
+	x, y = s.gripOn(corner)
+	s.dragTo(x, y, x-400, y)
+	for _, v := range s.r.edits[0].(scene.SetField).Value.List {
+		assert.Positive(t, v.Float, "it cannot be mirrored or vanish")
+	}
+	p := s.m.panel
+	for _, g := range p.selectedGrips() {
+		assert.False(t, g.kind == gizmoStretch3D && g.part == api.Vec3{}, "the lower side is where the entity is")
+	}
+}
+
+func TestAShapeChangesItsSize(t *testing.T) {
+	s := newModelBox(t, protocol.ComponentState{Type: "Shape", Fields: []api.Field{{Name: "Size", Value: place3D(8, 5, 8)}}})
+	x, y := s.gripOn(api.Vec3{X: 4})
+	s.dragTo(x, y, x+20, y)
+	assert.Equal(t, scene.SetField{Entity: "a", Component: 1, Field: "Size", Value: place3D(12, 5, 8)}, s.r.edits[0])
+}
+
+// Something 2D that moves with a 3D entity has the grips of 2D, on its plane.
+func TestFlatThingsIn3D(t *testing.T) {
+	s, v := newWorld(t)
+	at := box()
+	at.Areas = []scene.Rect{{Min: api.Vec2{X: -20, Y: -20}, Max: api.Vec2{X: 20, Y: 20}}}
+	at.Outline.Beside = scene.Projective{{20, 0, 200}, {0, 10, 100}, {0, 0, 1}}
+	at.Outline.Plane = scene.Projective{{4, 0, 200}, {0, 2, 100}, {0, 0, 1}}
+	at.Transform = scene.NewTransform()
+	v.Selected = &protocol.EntityState{ID: "a", Transform: scene.NewTransform()}
+	s.m.panel.newest.Selected = at
+	s.show(v)
+	s.dragTo(200, 100, 240, 110)
+	require.Len(t, s.r.edits, 1)
+	assert.Equal(t, moveTo("a", api.Vec2{X: 2, Y: 1}), s.r.edits[0])
+	s.dragTo(200, 100-40-2*turnGap, 200+80+2*turnGap, 100)
+	require.Len(t, s.r.edits, 2)
+	assert.Equal(t, "Rotation", s.r.edits[1].(scene.SetField).Field)
+	s.m.panel.key(fluidui.KeyRight, fluidui.Modifiers{})
+	require.Len(t, s.r.edits, 3)
+	assert.Equal(t, moveTo("a", api.Vec2{X: 0.01}), s.r.edits[2])
+}

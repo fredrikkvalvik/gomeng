@@ -70,6 +70,39 @@ func TestTheEditorsEye(t *testing.T) {
 	assert.Greater(t, len(seen), 2, "there is a grid on the ground")
 }
 
+// What can be dragged in the editor goes by these.
+func TestWhatAnEntityIn3DCovers(t *testing.T) {
+	picture := func(turn api.Turn) scene.EntityData {
+		return part(t, string(turn), "", in3D(0, 0, 0), &scene.Facing{Turn: turn}, &scene.Panel{Size: api.Vec2{X: 4, Y: 2}, Color: "#ff0000"})
+	}
+	child := placed(part(t, "child", "entity", &scene.Panel{Size: api.Vec2{X: 2, Y: 2}, Color: "#ff0000"}), 3, 1)
+	h := newRoom(t, part(t, "box", "", in3D(20, 1, 0), boxOfSize(2, "#ff0000")), picture(api.TurnEntity), picture(api.TurnGround), picture(api.TurnUpright), child)
+	eye := &scene.Eye{Turn: 90, Tilt: 30, Distance: 10}
+	outline := func(id string) *scene.Outline {
+		o := h.g.Outline(h.g.Entity(id), eye)
+		require.NotNil(t, o)
+		return o
+	}
+	assert.Equal(t, &scene.Box{Min: api.Vec3{X: -1, Y: -1, Z: -1}, Max: api.Vec3{X: 1, Y: 1, Z: 1}}, outline("box").Frame.Covers)
+	unit := h.g.unit(h.g.Entity("entity"))
+	x, y := 2/unit, 1/unit
+	assert.Equal(t, &scene.Box{Min: api.Vec3{X: -x, Y: -y}, Max: api.Vec3{X: x, Y: y}}, outline("entity").Frame.Covers)
+	assert.Equal(t, &scene.Box{Min: api.Vec3{X: -x, Z: -y}, Max: api.Vec3{X: x, Z: y}}, outline("ground").Frame.Covers)
+	upright := outline("upright")
+	corner, ok := upright.Frame.Own.See(api.Vec3{X: x, Y: y})
+	require.True(t, ok)
+	want, _ := upright.Plane.Apply(api.Vec2{X: 2, Y: -1})
+	assert.InDelta(t, want.X, corner.X, 1e-6, "turned to the camera, as it is drawn")
+	assert.InDelta(t, want.Y, corner.Y, 1e-6)
+
+	flat := outline("child")
+	assert.Nil(t, flat.Frame)
+	at, ok := flat.Beside.Apply(api.Vec2{X: 3, Y: 1})
+	require.True(t, ok)
+	assert.InDelta(t, flat.At.X, at.X, 1e-6, "its position is where it is seen")
+	assert.InDelta(t, flat.At.Y, at.Y, 1e-6)
+}
+
 // The editor finds the place in the world under the pointer with this.
 func TestFromTheWorldToTheScreen(t *testing.T) {
 	h := newRoom(t, part(t, "box", "", in3D(20, 1, 0), boxOfSize(2, "#ff0000")))

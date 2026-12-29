@@ -12,6 +12,10 @@ import (
 type Frame struct {
 	Transform Transform3D
 	Parent    Matrix3D // from the positions of the parent's children to the screen
+	// Own goes from the entity's own space, before its scale and rotation, to the screen, and
+	// Covers is what it shows there. That is nil if it shows nothing.
+	Own    Matrix3D
+	Covers *Box
 }
 
 // Axes returns X, Y and Z, each with a length of 1.
@@ -20,18 +24,7 @@ func Axes() [3]api.Vec3 { return [3]api.Vec3{{X: 1}, {Y: 1}, {Z: 1}} }
 // Speed says how far on the screen the entity moves for each step in a direction, as it
 // begins. It is false if the entity is behind the camera.
 func (f *Frame) Speed(way api.Vec3) (api.Vec2, bool) {
-	// A place t steps away is seen at (x+t*dx)/(w+t*dw), and this is how fast that changes.
-	x, y, w := f.seen(f.Transform.Position, 1)
-	dx, dy, dw := f.seen(way, 0)
-	return api.Vec2{X: (dx*w - x*dw) / (w * w), Y: (dy*w - y*dw) / (w * w)}, w > 0
-}
-
-// seen returns what the matrix makes of a place, or of a direction if one is 0.
-func (f *Frame) seen(p api.Vec3, one float64) (x, y, w float64) {
-	row := func(r int) float64 {
-		return f.Parent[r][0]*p.X + f.Parent[r][1]*p.Y + f.Parent[r][2]*p.Z + f.Parent[r][3]*one
-	}
-	return row(0), row(1), row(3)
+	return f.Parent.Speed(f.Transform.Position, way)
 }
 
 // Pixels is how long a step looks where the entity is, seen from the side. It is 0 if the
@@ -68,20 +61,7 @@ func (f *Frame) OnLevel(at api.Vec2) (api.Vec3, bool) {
 // Along returns how many steps in a direction, from the entity, lead closest to a point.
 // It is false if there is no such place in front of the camera.
 func (f *Frame) Along(way api.Vec3, at api.Vec2) (steps float64, ok bool) {
-	x, y, w := f.seen(f.Transform.Position, 1)
-	dx, dy, dw := f.seen(way, 0)
-	from := api.Vec2{X: x / w, Y: y / w}
-	line, ok := f.Speed(way)
-	length := math.Hypot(line.X, line.Y)
-	if !ok || length == 0 {
-		return 0, false
-	}
-	line = api.Vec2{X: line.X / length, Y: line.Y / length}
-	far := (at.X-from.X)*line.X + (at.Y-from.Y)*line.Y // along the line on the screen
-	// Solves far = t*side/(w+t*dw) for t.
-	side := (dx-from.X*dw)*line.X + (dy-from.Y*dw)*line.Y
-	steps = far * w / (side - far*dw)
-	return steps, w+steps*dw > 0
+	return f.Parent.Along(f.Transform.Position, way, at)
 }
 
 // Heading returns the direction of a point from the entity on the level, in degrees like

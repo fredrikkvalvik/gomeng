@@ -107,7 +107,10 @@ func (g *game) Outline(e *scene.Entity, eye *scene.Eye) *scene.Outline {
 	o.At, o.Seen = s.onScreen(middle)
 	back, _ := s.picture.Inverse()
 	unit := g.unit(e)
-	o.Plane = s.camera.Sees().Mul(s.plane(at)).Flat().Before(back).After(e.World().Mul(scene.Matrix{A: 1 / unit, D: 1 / unit}))
+	sees := s.camera.Sees().Before(back)
+	plane := sees.Mul(s.plane(at)).Flat()
+	o.Plane = plane.After(e.World().Mul(scene.Matrix{A: 1 / unit, D: 1 / unit}))
+	o.Beside = plane.After(beside(e))
 	line := func(places ...api.Vec3) {
 		for i := 1; i < len(places); i++ {
 			if from, to, ok := s.camera.Line(places[i-1], places[i]); ok {
@@ -132,10 +135,7 @@ func (g *game) Outline(e *scene.Entity, eye *scene.Eye) *scene.Outline {
 		}
 	}
 	if e == at {
-		o.Frame = &scene.Frame{Transform: *scene.ComponentsOf[scene.Transform3D](e)[0], Parent: s.camera.Sees().Before(back)}
-		if e.Parent() != nil {
-			o.Frame.Parent = o.Frame.Parent.Mul(e.Parent().World3D())
-		}
+		o.Frame = g.frameOf(e, s, sees)
 		for _, c := range e.Components {
 			for _, shape := range hint(c) {
 				for i := range shape {
@@ -154,6 +154,42 @@ func (g *game) Outline(e *scene.Entity, eye *scene.Eye) *scene.Outline {
 	}
 	o.Middle = middle
 	return o
+}
+
+// frameOf returns how to move and stretch an entity with a Transform3D. sees goes from the
+// world to the game's screen, for s.
+func (g *game) frameOf(e *scene.Entity, s sight, sees scene.Matrix3D) *scene.Frame {
+	f := &scene.Frame{Transform: *scene.ComponentsOf[scene.Transform3D](e)[0], Parent: sees, Own: sees.Mul(e.World3D())}
+	if e.Parent() != nil {
+		f.Parent = sees.Mul(e.Parent().World3D())
+	}
+	cover := func(b scene.Box) {
+		if f.Covers != nil {
+			b = b.With(*f.Covers)
+		}
+		f.Covers = &b
+	}
+	if b, ok := g.bodyOf(e); ok {
+		for _, t := range b.things {
+			cover(t.Solid.Place.Around(t.Around))
+		}
+		return f
+	}
+	// What is flat covers a part of the plane that its Facing gives it.
+	turn, unit := turnOf(e), g.unit(e)
+	if turn == api.TurnUpright || turn == api.TurnCamera {
+		f.Own = sees.Mul(s.plane(e)).Mul(scene.Stretch(api.Vec3{X: 1, Y: -1, Z: 1}))
+	}
+	for _, area := range g.Areas(e) {
+		for _, at := range cornersOf(area) {
+			place := api.Vec3{X: at.X / unit, Y: -at.Y / unit}
+			if turn == api.TurnGround {
+				place = api.Vec3{X: at.X / unit, Z: at.Y / unit}
+			}
+			cover(scene.Box{Min: place, Max: place})
+		}
+	}
+	return f
 }
 
 // hint returns lines for a component that cannot be seen itself but has a direction,

@@ -361,7 +361,7 @@ func TestTheEditorsOwnEye(t *testing.T) {
 		if p, ok := m.(protocol.Picture); ok {
 			assert.True(t, p.Eye)
 			assert.Equal(t, game.outline, p.Selected.Outline)
-			assert.Empty(t, p.Selected.Areas, "those are not on the screen")
+			assert.Len(t, p.Selected.Areas, 1, "the handles on its plane go by them")
 			return
 		}
 	}

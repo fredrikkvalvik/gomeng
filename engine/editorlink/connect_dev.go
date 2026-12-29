@@ -280,9 +280,7 @@ func (e *editor) WantsPicture() (space image.Point, pan api.Vec2, eye *scene.Eye
 // placementOf says where an entity is in the pictures.
 func (e *editor) placementOf(entity *scene.Entity) *protocol.Placement {
 	at := protocol.PlacementOf(entity, e.game.View(entity), e.game.Look(entity), e.game.Areas(entity))
-	if at.Outline = e.game.Outline(entity, e.eye); at.Outline != nil {
-		at.Areas = nil // those are on its plane, not on the screen
-	}
+	at.Outline = e.game.Outline(entity, e.eye)
 	return at
 }
 

@@ -14,22 +14,59 @@ import (
 // counted like the positions of its siblings.
 func (p *Placement) Beside(offset api.Vec2) api.Vec2 {
 	at := p.Transform.Position
-	return p.Parent.Apply(api.Vec2{X: at.X + offset.X, Y: at.Y + offset.Y})
+	at = api.Vec2{X: at.X + offset.X, Y: at.Y + offset.Y}
+	if p.Outline != nil {
+		at, _ = p.Outline.Beside.Apply(at)
+		return at
+	}
+	return p.Parent.Apply(at)
 }
 
 // Offset is the way back from Beside. It is false if the parent is flat.
 func (p *Placement) Offset(at api.Vec2) (api.Vec2, bool) {
-	inverse, ok := p.Parent.Inverse()
-	if !ok {
-		return api.Vec2{}, false
+	var on api.Vec2
+	if p.Outline != nil {
+		var ok bool
+		if on, ok = p.Outline.Beside.Undo(at); !ok {
+			return api.Vec2{}, false
+		}
+	} else {
+		inverse, ok := p.Parent.Inverse()
+		if !ok {
+			return api.Vec2{}, false
+		}
+		on = inverse.Apply(at)
 	}
-	on := inverse.Apply(at)
 	return api.Vec2{X: on.X - p.Transform.Position.X, Y: on.Y - p.Transform.Position.Y}, true
+}
+
+// Pixels is how long a step of the position looks on the game's screen, in the direction
+// where it is longest.
+func (p *Placement) Pixels() float64 {
+	if p.Outline == nil {
+		return max(math.Hypot(p.Parent.A, p.Parent.B), math.Hypot(p.Parent.C, p.Parent.D))
+	}
+	const step = 1e-4 // with perspective, a long one would look different from here to there
+	from, right, down := p.Beside(api.Vec2{}), p.Beside(api.Vec2{X: step}), p.Beside(api.Vec2{Y: step})
+	return max(math.Hypot(right.X-from.X, right.Y-from.Y), math.Hypot(down.X-from.X, down.Y-from.Y)) / step
+}
+
+// Seen returns where something is on the game's screen, from pixels relative to the entity,
+// before its own scale and rotation. It is the way back from Within.
+func (p *Placement) Seen(at api.Vec2) api.Vec2 {
+	if p.Outline != nil {
+		at, _ = p.Outline.Plane.Apply(at)
+		return at
+	}
+	return p.Look.Apply(at)
 }
 
 // Within returns a place on the game's screen in pixels relative to the entity, before
 // its own scale and rotation. It is false if the entity is flat.
 func (p *Placement) Within(at api.Vec2) (api.Vec2, bool) {
+	if p.Outline != nil {
+		return p.Outline.Plane.Undo(at)
+	}
 	inverse, ok := p.Look.Inverse()
 	return inverse.Apply(at), ok
 }

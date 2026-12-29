@@ -169,8 +169,8 @@ func (p *gripped) paintGrips(r *fluidui.Renderer, panel fluidui.Rect) {
 		if g.ofEntity() {
 			ink = r.Theme.Ring
 		}
-		if g.axis != (api.Vec3{}) {
-			ink, width = inkOf(g.axis), width+1
+		if g.kind == gizmoMove3D && g.part != (api.Vec3{}) {
+			ink, width = inkOf(g.part), width+1
 		}
 		if g.is(active) {
 			width = 3
@@ -193,7 +193,7 @@ func (p *gripped) paintGrips(r *fluidui.Renderer, panel fluidui.Rect) {
 			continue // the corner of two lines is enough
 		}
 		on, size, radius := at(g.line[0]), gripSize+(width-1.5)/2, 1.0
-		if g.kind == gizmoMove3D {
+		if g.kind == gizmoMove3D || g.kind == gizmoMove {
 			size += 1.5 // it is the one to use most
 		}
 		if g.kind == gizmoRotate || g.kind == api.GizmoPoint {

@@ -2513,8 +2513,10 @@ If something in the scene is [in 3D](#3d), you look at it with a camera of your 
   - The square in the middle moves it over the ground.
   - An arrow moves it along one axis: red is X, green is Y, which goes up, and blue is Z.
   - The ring turns it around.
+  - The squares on the box around it stretch it. A corner keeps the proportions, and one on a side changes one direction. A `Shape` gets another `Size`, anything else another `Scale`.
 - The axes are those of its parent, so an arrow changes one number on the right.
 - The arrow keys move what is selected over the ground by 0.1 metres, or by 1 if you hold Shift. With nothing selected, they move the view.
+- What is [flat](#flat-things-in-the-3d-world) on a 3D entity has the same handles as in 2D, and a square in its middle to move it.
 - From the side you cannot see how far away something is, so the square and the ring are gone. Look at it from higher up to get them back.
 - The grid on the ground has squares of one metre. The red line is X and the blue one Z.
 - The button with the photo camera, next to **Stop**, shows what the player sees, with everything 2D. Click it again to look around.

@@ -43,5 +43,5 @@ func TestSizesHaveAGizmo(t *testing.T) {
 			}
 		}
 	}
-	assert.Equal(t, map[string]string{"Panel.Size": "size", "Button.Size": "size", "Area.Size": "size", "View3D.Size": "size"}, gizmos)
+	assert.Equal(t, map[string]string{"Panel.Size": "size", "Shape.Size": "size", "Button.Size": "size", "Area.Size": "size", "View3D.Size": "size"}, gizmos)
 }

@@ -19,7 +19,7 @@ func ComponentShapes(name string) []api.FieldShape {
 	}
 	fields := value.NewShapes(engineData).FieldsOf(start.Type())
 	for i, f := range fields {
-		if f.Name == "Size" && f.Shape.Vec2 && f.Gizmo == "" {
+		if f.Name == "Size" && (f.Shape.Vec2 || f.Shape.Vec3) && f.Gizmo == "" {
 			fields[i].Gizmo = api.GizmoSize
 		}
 	}

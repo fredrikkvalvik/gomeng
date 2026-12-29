@@ -18,9 +18,11 @@ import (
 const (
 	gizmoScale  = "scale"
 	gizmoRotate = "rotate"
+	gizmoMove   = "move" // only for what is flat in the 3D world: elsewhere one drags the entity
 	// Those of a Transform3D.
-	gizmoMove3D = "move 3D"
-	gizmoTurn3D = "turn 3D"
+	gizmoMove3D    = "move 3D"
+	gizmoTurn3D    = "turn 3D"
+	gizmoStretch3D = "stretch 3D" // a Scale, or the Size of a Shape
 )
 
 const (
@@ -55,7 +57,7 @@ type gizmo struct {
 
 // ofEntity says if the gizmo is about the entity itself, not about a setting.
 func (g gizmo) ofEntity() bool {
-	return slices.Contains([]string{gizmoScale, gizmoRotate, api.GizmoSize, gizmoMove3D, gizmoTurn3D}, g.kind)
+	return slices.Contains([]string{gizmoScale, gizmoRotate, api.GizmoSize, gizmoMove, gizmoMove3D, gizmoTurn3D, gizmoStretch3D}, g.kind)
 }
 
 // grip is a part of a gizmo to drag.
@@ -66,12 +68,14 @@ type grip struct {
 	// a size or a scale, it is the place of the grip, in pixels relative to the entity,
 	// with a zero for a direction that stays.
 	side api.Vec2
-	axis api.Vec3 // the one that an arrow in 3D moves along
+	// part is the same for grips in 3D. An arrow has a 1 for its axis. On the box that
+	// stretches an entity, it is the place of the grip in the own space of that, with zeros.
+	part api.Vec3
 }
 
 // is says if two grips are the same part, maybe with another value.
 func (g grip) is(other *grip) bool {
-	return other != nil && g.id == other.id && g.side == other.side && g.axis == other.axis
+	return other != nil && g.id == other.id && g.side == other.side && g.part == other.part
 }
 
 // gripDrag is what the user does with a grip.
@@ -104,13 +108,10 @@ func (m *model) gizmos(at *protocol.Placement) (all []gizmo) {
 			change:  func(v api.Value) { _ = m.edit(edit(v)) }, // edit shows the error
 		}
 	}
-	if at.Outline != nil {
-		if i := transform3DOf(m.state); i >= 0 && !playing && at.Outline.Frame != nil {
-			for _, kind := range [][2]string{{gizmoMove3D, "Position"}, {gizmoTurn3D, "Rotation"}} {
-				all = append(all, gizmoOf(i, kind[1], kind[0], orStart(valueIn(m.state.Components[i].Fields, kind[1]), valueOf(api.Vec3{}))))
-			}
-		}
-		return all
+	transform3D := transform3DOf(m.state)
+	in3D := transform3D >= 0
+	if at.Outline != nil && (!at.Outline.Seen || in3D && (playing || at.Outline.Frame == nil)) {
+		return nil
 	}
 	var sizes []gizmo
 	fixed := at.Placed || len(at.Areas) == 0
@@ -124,8 +125,11 @@ func (m *model) gizmos(at *protocol.Placement) (all []gizmo) {
 			switch {
 			case g.kind == "" || g.value.Kind == 0:
 			case g.kind == api.GizmoSize:
+				if len(g.value.List) == 3 {
+					g.kind = gizmoStretch3D
+				}
 				sizes = append(sizes, g)
-			default:
+			case !in3D: // or it would be on the picture of the entity, not in the world
 				all = append(all, g)
 			}
 		}
@@ -133,12 +137,25 @@ func (m *model) gizmos(at *protocol.Placement) (all []gizmo) {
 	}
 	switch {
 	case playing:
+		return all
+	case in3D:
+		for _, kind := range [][2]string{{gizmoMove3D, "Position"}, {gizmoTurn3D, "Rotation"}, {gizmoStretch3D, "Scale"}} {
+			if kind[0] != gizmoStretch3D || len(sizes) == 0 {
+				all = append(all, gizmoOf(transform3D, kind[1], kind[0], valueIn(m.state.Components[transform3D].Fields, kind[1])))
+			}
+		}
+	case at.Outline != nil && !at.Placed:
+		all = append(all, gizmoOf(scene.TransformIndex, "Position", gizmoMove, valueOf(m.state.Transform.Position)))
+	}
+	switch {
 	case len(sizes) > 0:
 		// Only one, because they would be in the same place. A size of zero follows
 		// something else, so another one is better.
-		isSet := func(g gizmo) bool { return vectorOf(g.value) != api.Vec2{} }
+		isSet := func(g gizmo) bool {
+			return slices.ContainsFunc(g.value.List, func(v api.Value) bool { return v.Float != 0 })
+		}
 		all = append(all, sizes[max(0, slices.IndexFunc(sizes, isSet))])
-	case !fixed:
+	case !fixed && !in3D:
 		for _, kind := range [][2]string{{gizmoScale, "Scale"}, {gizmoRotate, "Rotation"}} {
 			v := valueIn(transformFields(m.state.Transform), kind[1])
 			all = append(all, gizmoOf(scene.TransformIndex, kind[1], kind[0], v))
@@ -241,7 +258,9 @@ func (g gizmo) grips(at *protocol.Placement, shown placedPicture) []grip {
 	beside := func(x, y float64) api.Vec2 { return in(at.Beside(api.Vec2{X: x, Y: y})) }
 	middle := beside(0, 0)
 	switch g.kind {
-	case gizmoMove3D, gizmoTurn3D:
+	case gizmoMove:
+		return []grip{{gizmo: g, line: []api.Vec2{middle}}}
+	case gizmoMove3D, gizmoTurn3D, gizmoStretch3D:
 		return g.grips3D(at.Outline.Frame, shown)
 	case api.GizmoRadius:
 		const points = 64
@@ -274,7 +293,7 @@ func (g gizmo) grips(at *protocol.Placement, shown placedPicture) []grip {
 		}
 		return all
 	}
-	return g.around(g.covers(at), func(p api.Vec2) api.Vec2 { return in(at.Look.Apply(p)) })
+	return g.around(g.covers(at), func(p api.Vec2) api.Vec2 { return in(at.Seen(p)) })
 }
 
 // covers returns what a size or the transform changes, in pixels relative to the entity.
@@ -362,20 +381,20 @@ func toLine(at, a, b api.Vec2) float64 {
 // to another. scale is that of the picture. It is false if there is no such value.
 func (g grip) dragged(at *protocol.Placement, from, to api.Vec2, scale float64) (api.Value, bool) {
 	switch g.kind {
-	case gizmoMove3D, gizmoTurn3D:
+	case gizmoMove3D, gizmoTurn3D, gizmoStretch3D:
 		return g.dragged3D(at.Outline.Frame, from, to, scale)
-	case api.GizmoRadius, api.GizmoBox, api.GizmoPoint:
+	case api.GizmoRadius, api.GizmoBox, api.GizmoPoint, gizmoMove:
 		was, _ := at.Offset(from)
 		is, ok := at.Offset(to)
 		if !ok {
 			return api.Value{}, false
 		}
-		step := stepFor(1 / (scale * max(math.Hypot(at.Parent.A, at.Parent.B), math.Hypot(at.Parent.C, at.Parent.D))))
+		step := stepFor(1 / (scale * at.Pixels()))
 		if g.kind == api.GizmoRadius {
 			return valueOf(max(0, roundTo(g.value.Float+math.Hypot(is.X, is.Y)-math.Hypot(was.X, was.Y), step))), true
 		}
 		moved, now := api.Vec2{X: is.X - was.X, Y: is.Y - was.Y}, vectorOf(g.value)
-		if g.kind == api.GizmoPoint {
+		if g.kind == api.GizmoPoint || g.kind == gizmoMove {
 			return valueOf(api.Vec2{X: roundTo(now.X+moved.X, step), Y: roundTo(now.Y+moved.Y, step)}), true
 		}
 		if g.side.X != 0 {
@@ -420,7 +439,7 @@ func (g grip) scaled(at *protocol.Placement, moved api.Vec2, scale float64) api.
 	times := max(0, 1+(moved.X*side.X+moved.Y*side.Y)/square)
 	to := at.Scaled(side, api.Vec2{X: side.X * times, Y: side.Y * times})
 	// Both directions use the step that fits the larger one.
-	a, b := at.Look.Apply(api.Vec2{}), at.Look.Apply(side)
+	a, b := at.Seen(api.Vec2{}), at.Seen(side)
 	step := stepFor(max(math.Abs(now.X), math.Abs(now.Y)) / (scale * distance(a, b)))
 	keep := func(to, now float64) float64 {
 		return math.Copysign(max(step, roundTo(math.Abs(to), step)), now)

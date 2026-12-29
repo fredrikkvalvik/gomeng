@@ -54,6 +54,12 @@ func (g gizmo) grips3D(f *scene.Frame, shown placedPicture) (all []grip) {
 	}
 	on, _ := f.Parent.See(f.Transform.Position)
 	middle := in(on)
+	if g.kind == gizmoStretch3D {
+		return g.box3D(f, middle, func(place api.Vec3) (api.Vec2, bool) {
+			p, ok := f.Own.See(place)
+			return in(p), ok
+		})
+	}
 	if g.kind == gizmoTurn3D {
 		if f.Level() < flattest {
 			return nil
@@ -83,7 +89,7 @@ func (g gizmo) grips3D(f *scene.Frame, shown placedPicture) (all []grip) {
 		}
 		to := max(arrowTo*long/pixels, arrowFrom+arrowHead)
 		tip := along(to, 0)
-		all = append(all, grip{gizmo: g, axis: axis, line: []api.Vec2{
+		all = append(all, grip{gizmo: g, part: axis, line: []api.Vec2{
 			along(arrowFrom, 0), tip, along(to-arrowHead, arrowHead/2), tip, along(to-arrowHead, -arrowHead/2),
 		}})
 	}
@@ -98,6 +104,8 @@ func (g grip) dragged3D(f *scene.Frame, from, to api.Vec2, scale float64) (api.V
 	now, pixels := vector3Of(g.value), f.Pixels()
 	step := stepFor(1 / (pixels * scale))
 	switch {
+	case g.kind == gizmoStretch3D:
+		return g.stretched(f, from, to, scale)
 	case g.kind == gizmoTurn3D:
 		was, _, _ := f.Heading(from)
 		is, _, ok := f.Heading(to)
@@ -107,13 +115,13 @@ func (g grip) dragged3D(f *scene.Frame, from, to api.Vec2, scale float64) (api.V
 		}
 		now.Y = roundTo(turned, 1)
 		return valueOf(now), ok
-	case g.axis != (api.Vec3{}):
-		was, _ := f.Along(g.axis, from)
-		is, ok := f.Along(g.axis, to)
+	case g.part != (api.Vec3{}):
+		was, _ := f.Along(g.part, from)
+		is, ok := f.Along(g.part, to)
 		if !ok || math.Abs(is-was)*pixels*scale > farthestPull {
 			return api.Value{}, false
 		}
-		now = now.Add(g.axis.Mul(is - was))
+		now = now.Add(g.part.Mul(is - was))
 	default:
 		was, _ := f.OnLevel(from)
 		is, ok := f.OnLevel(to)
@@ -125,6 +133,125 @@ func (g grip) dragged3D(f *scene.Frame, from, to api.Vec2, scale float64) (api.V
 		now = now.Add(by)
 	}
 	return valueOf(onSteps(now, vector3Of(g.value), step)), true
+}
+
+// box3D returns the grips at the corners and the sides of the box around an entity. see
+// goes from its own space to the panel, and middle is where the entity is there.
+func (g gizmo) box3D(f *scene.Frame, middle api.Vec2, see func(api.Vec3) (api.Vec2, bool)) (all []grip) {
+	if f.Covers == nil {
+		return nil
+	}
+	b := *f.Covers
+	center, ok := see(b.Min.Add(b.Max).Mul(0.5))
+	if !ok {
+		return nil
+	}
+	for _, x := range []float64{-1, 0, 1} {
+		for _, y := range []float64{-1, 0, 1} {
+			for _, z := range []float64{-1, 0, 1} {
+				sides := math.Abs(x) + math.Abs(y) + math.Abs(z)
+				flat := b.Min.X == b.Max.X && x != 0 || b.Min.Y == b.Max.Y && y != 0 || b.Min.Z == b.Max.Z && z != 0
+				if flat || sides != 1 && sides != sidesOf(b) {
+					continue
+				}
+				on := placeIn(b, api.Vec3{X: x, Y: y, Z: z})
+				part := grip{gizmo: g, part: api.Vec3{X: on.X * math.Abs(x), Y: on.Y * math.Abs(y), Z: on.Z * math.Abs(z)}}
+				from, way := part.line3D(b)
+				size := b.Max.Sub(b.Min).Length()
+				speed, _ := f.Own.Speed(from, way)
+				if part.part.Length() < 0.01*size || math.Hypot(speed.X, speed.Y) < shortest*sideOn(f, way) {
+					continue // it is where the entity is, which no scale can move, or it leads to the user
+				}
+				at, ok := see(on)
+				long := distance(center, at)
+				if !ok || sides == 1 && long < roomy/2 || long < smallest/2 {
+					continue
+				}
+				at = api.Vec2{X: at.X + gripGap*(at.X-center.X)/long, Y: at.Y + gripGap*(at.Y-center.Y)/long}
+				if distance(at, middle) > 4*gripSize { // or it would be on the grip that moves the entity
+					part.line = []api.Vec2{at}
+					all = append(all, part)
+				}
+			}
+		}
+	}
+	return all
+}
+
+// sideOn is how long a way in the own space of an entity would look from the side.
+func sideOn(f *scene.Frame, way api.Vec3) float64 {
+	t := f.Transform
+	in := api.Vec3{X: way.X * t.Scale.X, Y: way.Y * t.Scale.Y, Z: way.Z * t.Scale.Z} // turning keeps a length
+	return f.Pixels() * in.Length()
+}
+
+// sidesOf returns in how many directions a box has a size.
+func sidesOf(b scene.Box) (sides float64) {
+	size := b.Max.Sub(b.Min)
+	for _, s := range []float64{size.X, size.Y, size.Z} {
+		if s != 0 {
+			sides++
+		}
+	}
+	return sides
+}
+
+// placeIn returns the place in a box that is at its least with -1, in the middle with 0 and
+// at its most with 1, for each direction.
+func placeIn(b scene.Box, at api.Vec3) api.Vec3 {
+	middle, half := b.Min.Add(b.Max).Mul(0.5), b.Max.Sub(b.Min).Mul(0.5)
+	return api.Vec3{X: middle.X + at.X*half.X, Y: middle.Y + at.Y*half.Y, Z: middle.Z + at.Z*half.Z}
+}
+
+// line3D returns the line that a grip of a box is dragged along, in the own space of the
+// entity: along one axis, or away from the entity for a corner. One step leads from no size
+// at all to the grip.
+func (g grip) line3D(b scene.Box) (from, way api.Vec3) {
+	way = g.part
+	middle := placeIn(b, api.Vec3{})
+	switch {
+	case way.Y == 0 && way.Z == 0:
+		from = api.Vec3{Y: middle.Y, Z: middle.Z}
+	case way.X == 0 && way.Z == 0:
+		from = api.Vec3{X: middle.X, Z: middle.Z}
+	case way.X == 0 && way.Y == 0:
+		from = api.Vec3{X: middle.X, Y: middle.Y}
+	}
+	return from, way
+}
+
+// stretched returns the scale or the size after a grip of the box has moved. A corner keeps
+// the proportions, and no grip can mirror the entity.
+func (g grip) stretched(f *scene.Frame, from, to api.Vec2, scale float64) (api.Value, bool) {
+	if f.Covers == nil {
+		return api.Value{}, false
+	}
+	place, way := g.line3D(*f.Covers)
+	was, _ := f.Own.Along(place, way, from)
+	is, ok := f.Own.Along(place, way, to)
+	times := max(0, 1+is-was)
+	now := vector3Of(g.value)
+	largest := 0.
+	for _, one := range []struct{ part, now float64 }{{way.X, now.X}, {way.Y, now.Y}, {way.Z, now.Z}} {
+		if one.part != 0 {
+			largest = max(largest, math.Abs(one.now))
+		}
+	}
+	speed, _ := f.Own.Speed(place.Add(way), way)
+	long := math.Hypot(speed.X, speed.Y) * scale
+	if !ok || largest == 0 || long == 0 || times*long > farthestPull {
+		return api.Value{}, false
+	}
+	step := stepFor(largest / long)
+	// Rounding each by itself would change the proportions a little every time.
+	rounded := max(step, roundTo(largest*times, step))
+	keep := func(part, now float64) float64 {
+		if part == 0 {
+			return now
+		}
+		return roundTo(now*rounded/largest, step/100)
+	}
+	return valueOf(api.Vec3{X: keep(way.X, now.X), Y: keep(way.Y, now.Y), Z: keep(way.Z, now.Z)}), true
 }
 
 // onSteps rounds the numbers of a place that have changed.
@@ -164,11 +291,15 @@ func (p *scenePanel) nudge3D(key fluidui.Key, modifiers fluidui.Modifiers) bool 
 	p.m.mu.Lock()
 	state := p.m.state // newer than the last picture
 	p.m.mu.Unlock()
-	if state == nil || at == nil || at.Entity != state.ID || at.Outline == nil || at.Outline.Frame == nil {
+	if state == nil || at == nil || at.Entity != state.ID || at.Outline == nil {
 		return false
 	}
 	i := transform3DOf(state)
 	if i < 0 {
+		p.nudge(keyStep(to, modifiers)) // it is flat, and stays on its plane
+		return true
+	}
+	if at.Outline.Frame == nil {
 		return false
 	}
 	f := at.Outline.Frame

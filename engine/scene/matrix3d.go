@@ -157,6 +157,40 @@ func (m Matrix3D) On(plane Matrix3D, at api.Vec2) (on api.Vec2, place api.Vec3, 
 	return on, plane.Apply(api.Vec3{X: on.X, Y: on.Y}), ok
 }
 
+// Speed says how far a matrix from the world to a picture moves what it shows of a place,
+// for each step in a direction, as it begins. It is false if the place is behind the camera.
+func (m Matrix3D) Speed(place, way api.Vec3) (api.Vec2, bool) {
+	// A place t steps away is seen at (x+t*dx)/(w+t*dw), and this is how fast that changes.
+	x, y, w := m.seen(place, 1)
+	dx, dy, dw := m.seen(way, 0)
+	return api.Vec2{X: (dx*w - x*dw) / (w * w), Y: (dy*w - y*dw) / (w * w)}, w > 0
+}
+
+// seen returns what the matrix makes of a place, or of a direction if one is 0.
+func (m Matrix3D) seen(p api.Vec3, one float64) (x, y, w float64) {
+	row := func(r int) float64 { return m[r][0]*p.X + m[r][1]*p.Y + m[r][2]*p.Z + m[r][3]*one }
+	return row(0), row(1), row(3)
+}
+
+// Along returns how many steps in a direction, from a place, lead closest to a point in the
+// picture. It is false if there is no such place in front of the camera.
+func (m Matrix3D) Along(place, way api.Vec3, at api.Vec2) (steps float64, ok bool) {
+	x, y, w := m.seen(place, 1)
+	dx, dy, dw := m.seen(way, 0)
+	from := api.Vec2{X: x / w, Y: y / w}
+	line, ok := m.Speed(place, way)
+	length := math.Hypot(line.X, line.Y)
+	if !ok || length == 0 {
+		return 0, false
+	}
+	line = api.Vec2{X: line.X / length, Y: line.Y / length}
+	far := (at.X-from.X)*line.X + (at.Y-from.Y)*line.Y // along the line in the picture
+	// Solves far = t*side/(w+t*dw) for t.
+	side := (dx-from.X*dw)*line.X + (dy-from.Y*dw)*line.Y
+	steps = far * w / (side - far*dw)
+	return steps, w+steps*dw > 0
+}
+
 // Before returns the matrix that does m first, and then moves what is in the picture.
 func (m Matrix3D) Before(after Matrix) Matrix3D {
 	return Matrix3D{{after.A, after.C, 0, after.X}, {after.B, after.D, 0, after.Y}, {0, 0, 1, 0}, {0, 0, 0, 1}}.Mul(m)

@@ -194,13 +194,13 @@ func (p *scenePanel) paintAreas(selected *protocol.Placement, line func(points .
 	for _, area := range selected.Areas {
 		var outline [][2]float64
 		for _, corner := range []api.Vec2{area.Min, {X: area.Max.X, Y: area.Min.Y}, area.Max, {X: area.Min.X, Y: area.Max.Y}, area.Min} {
-			x, y := p.shown.fromScreen(selected.Look.Apply(corner))
+			x, y := p.shown.fromScreen(selected.Seen(corner))
 			outline = append(outline, [2]float64{x, y})
 		}
 		line(outline...)
 	}
 	if len(selected.Areas) == 0 {
-		p.paintMarker(selected.Look.Apply(api.Vec2{}), line)
+		p.paintMarker(selected.Seen(api.Vec2{}), line)
 	}
 }
 
@@ -332,7 +332,7 @@ func (p *scenePanel) markerAt(at api.Vec2) *protocol.Placement {
 	if p.newest == nil || p.newest.Selected == nil || len(p.newest.Selected.Areas) > 0 || p.newest.Selected.Outline != nil {
 		return nil
 	}
-	marked := p.newest.Selected.Look.Apply(api.Vec2{})
+	marked := p.newest.Selected.Seen(api.Vec2{})
 	if math.Hypot(at.X-marked.X, at.Y-marked.Y)*p.shown.scale > markerSize+clickSlack {
 		return nil
 	}
@@ -413,11 +413,16 @@ func (p *scenePanel) key(key fluidui.Key, modifiers fluidui.Modifiers) bool {
 	if !ok || modifiers.Meta || modifiers.Control || modifiers.Alt {
 		return false
 	}
-	if modifiers.Shift {
-		delta = api.Vec2{X: 10 * delta.X, Y: 10 * delta.Y}
-	}
-	p.nudge(delta)
+	p.nudge(keyStep(delta, modifiers))
 	return true
+}
+
+// keyStep makes the step of an arrow key longer with Shift.
+func keyStep(delta api.Vec2, modifiers fluidui.Modifiers) api.Vec2 {
+	if modifiers.Shift {
+		return api.Vec2{X: 10 * delta.X, Y: 10 * delta.Y}
+	}
+	return delta
 }
 
 // nudge moves the selected entity.
@@ -431,10 +436,17 @@ func (p *scenePanel) nudge(delta api.Vec2) {
 		selected = p.newest.Selected
 	}
 	p.mu.Unlock()
-	if state == nil || selected == nil || selected.Outline != nil || selected.Entity != state.ID || p.press != nil || p.held != nil || !p.canMove() {
+	if state == nil || selected == nil || selected.Entity != state.ID || p.press != nil || p.held != nil || !p.canMove() {
 		return
 	}
-	if position, ok := scene.Moved(state.Transform.Position, delta, selected.Parent); ok {
+	position, ok := scene.Moved(state.Transform.Position, delta, selected.Parent)
+	if selected.Outline != nil {
+		// On its plane, where a pixel of the screen is no whole number of anything.
+		step := stepFor(1 / selected.Pixels())
+		position, ok = state.Transform.Position, transform3DOf(state) < 0 && selected.Outline.Seen
+		position = api.Vec2{X: roundTo(position.X+step*delta.X, step), Y: roundTo(position.Y+step*delta.Y, step)}
+	}
+	if ok {
 		_ = p.m.edit(moveTo(state.ID, position)) // edit shows the error
 	}
 }
