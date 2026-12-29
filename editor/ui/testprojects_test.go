@@ -126,6 +126,41 @@ rows = [
 `,
 }
 
+// animated has a sheet, hero, with 4 by 2 frames of 40 pixels and two animations. foe can walk
+// too, and box has no animations. Its scene has a hero that walks.
+var animated = editortest.Project{
+	"assets/hero.png": editortest.Image(160, 80),
+	"data/sheets.toml": `format = 1
+
+[[entry]]
+key = "hero"
+image = "assets/hero.png"
+frameSize = [40.0, 40.0]
+animations = [{ name = "stand", frames = 1 }, { name = "walk", first = 4, frames = 4, rate = 8.0 }]
+
+[[entry]]
+key = "foe"
+image = "assets/hero.png"
+animations = [{ name = "walk", frames = 1 }]
+
+[[entry]]
+key = "box"
+image = "assets/hero.png"
+`,
+	"scenes/main.toml": `format = 1
+
+[[entity]]
+id = "hero"
+name = "Hero"
+position = [100.0, 100.0]
+
+[[entity.component]]
+type = "Sprite"
+sheet = "hero"
+animation = "walk"
+`,
+}
+
 // quarry has a template, rock, that its scene has three of.
 var quarry = editortest.Project{
 	"templates/rock.toml": `format = 1

@@ -131,6 +131,25 @@ Steps 1–3 are done. Each old test was removed only when a new one covers all o
 | TestMakingAReferredEntry | TestMakeAReferredEntry |
 | TestRenamingToATakenKeyDoesNotAsk | TestRenameToATakenKey |
 | TestDuplicatingAsksAboutParts | TestDuplicateWhatHasParts |
+| TestTheSheetEditorIsForSheets | TestTheAnimationsOfASheet |
+| TestDraggingOverFrames | TestDragOverFrames |
+| TestEscapeEndsADragOverFrames | TestDragOverFrames |
+| TestEditingAnimations | TestChangeAnimations |
+| TestDeletingTheLastAnimation | TestDeleteTheLastAnimation |
+| TestTheMenusOfASprite | TestTheSheetOfASprite |
+| TestEscapeLeadsOut | TestEscapeLeadsOut |
+| TestATableLeavesTheProjectInView | TestATableLeavesTheProjectInView |
+| TestBackAndForward | TestBackOverScenesAndTables, TestBackToASceneThatIsGone |
+| TestDraggingInTheProject | TestDragInTheProject |
+| TestMakingUnderANode | TestMakeUnderAnother |
+| TestLeavingTheNewRow | TestMakeNoTemplateAfterAll |
+| TestMakingATemplateOfAnEntity | TestMakeATemplateOfAnEntity |
+| TestGoToAFile | TestGoToAFile |
+| TestViewsSwapPanels | TestViewsSwapPanels |
+| TestFindShowsTheList | TestFindShowsTheList |
+| TestATableInAPanel | TestATableInAPanel |
+| TestOpenProjectFromTheStartPage | TestStartPage |
+| TestOpeningAsksAboutUnsavedEdits | TestOpenAnotherProject |
 
 - New without an old one: a whole drag as one edit, a gizmo, painting a map, moving in the list, following a reference, a failed build, a refused edit, and a view in another panel.
 - They found a mistake at once: after a search, a new entity showed the whole list again, but the text stayed in the search field. The old test only looked at the value behind the field.

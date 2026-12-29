@@ -3,6 +3,7 @@ package editortest
 import (
 	"slices"
 	"strconv"
+	"strings"
 
 	"github.com/wailsapp/wails/v3/pkg/fluidui"
 )
@@ -62,4 +63,16 @@ func (s *Scope) Column(title string) (cells []string) {
 		}
 	}
 	return cells
+}
+
+// Tree returns the items of the list in a scope that are in view, from top to bottom. What is
+// under another begins with two spaces for each level.
+func (s *Scope) Tree() (items []string) {
+	s.e.t.Helper()
+	for _, n := range s.nodes() {
+		if n.Role == fluidui.AccessibilityTreeItem {
+			items = append(items, strings.Repeat("  ", max(n.Level-1, 0))+n.Name)
+		}
+	}
+	return items
 }

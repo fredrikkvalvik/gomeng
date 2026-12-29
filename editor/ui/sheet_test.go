@@ -81,82 +81,6 @@ func (s *screen) dragFrames(points ...[2]float64) {
 	s.m.sheets.pointer(fluidui.SurfacePointer{Phase: "up", X: end[0], Y: end[1]})
 }
 
-func TestTheSheetEditorIsForSheets(t *testing.T) {
-	s := newTableScreen(t, "towers", "archer")
-	assert.False(t, s.shown("sheet-pane"))
-	s = newSheetScreen(t)
-	assert.True(t, s.shown("sheet-pane"))
-	rows := s.m.sheets.grid.Visible()
-	require.Len(t, rows, 2)
-	assert.Equal(t, []string{"2", "walk", "4", "4", "8", "", ""}, rows[1].Cells)
-	s.m.closeTable()
-	s.frame()
-	assert.False(t, s.shown("sheet-pane"))
-}
-
-func TestDraggingOverFrames(t *testing.T) {
-	s := newSheetScreen(t)
-	stand := animation(called("stand"), whole("Frames", 1))
-	rate := api.Field{Name: "Rate", Value: float(8)}
-	s.m.sheets.entry.Set("2")
-	s.dragFrames([2]float64{75, 40}, [2]float64{200, 40}, [2]float64{35, 40}) // backwards, and over the edge
-	s.dragFrames([2]float64{15, 15})
-	assert.Equal(t, []data.Edit{
-		setAnimations(stand, animation(called("walk"), rate, whole("First", 5), whole("Frames", 3))),
-		setAnimations(stand, animation(called("walk"), rate, whole("First", 0), whole("Frames", 1))),
-	}, s.r.data, "one edit for each drag")
-
-	s.dragFrames([2]float64{300, 15})
-	s.m.entry.Set("box")
-	s.dragFrames([2]float64{15, 15})
-	assert.Len(t, s.r.data, 2)
-
-	s.m.entry.Set("hero")
-	s.m.sheets.pointer(fluidui.SurfacePointer{Phase: "down", X: 15, Y: 15})
-	s.m.sheets.pointer(fluidui.SurfacePointer{Phase: "cancel"})
-	s.m.sheets.pointer(fluidui.SurfacePointer{Phase: "up", X: 15, Y: 15})
-	assert.Len(t, s.r.data, 2)
-}
-
-func TestEditingAnimations(t *testing.T) {
-	s := newSheetScreen(t)
-	stand := animation(called("stand"), whole("Frames", 1))
-	walk := animation(called("walk"), whole("First", 4), whole("Frames", 4), api.Field{Name: "Rate", Value: float(8)})
-	require.NoError(t, s.m.sheets.grid.EditCell("1", "Name"))
-	s.frame()
-	assert.True(t, s.m.typingInCell())
-	s.typeOver(animationsID+"::cell-editor", "idle")
-	s.ui.KeyDown(fluidui.KeyEnter, false)
-	s.frame()
-	assert.Error(t, s.m.sheets.grid.EditCell("1", keyColumn), "that is only its place")
-
-	s.press("animations-add")
-	s.m.sheets.entry.Set("1")
-	s.frame()
-	s.press("animations-duplicate")
-	s.m.sheets.entry.Set("1")
-	s.frame()
-	s.press("animations-down")
-	assert.Equal(t, "2", s.m.sheets.entry.Get())
-	require.NoError(t, s.ui.Focus(s.m.sheets.rowsID()))
-	s.ui.KeyDown(fluidui.KeyBackspace, false)
-	assert.Equal(t, []data.Edit{
-		setAnimations(animation(whole("Frames", 1), called("idle")), walk),
-		setAnimations(stand, walk, animation(called("new"), whole("Frames", 1))),
-		setAnimations(stand, stand, walk),
-		setAnimations(walk, stand),
-		setAnimations(stand),
-	}, s.r.data)
-}
-
-func TestDeletingTheLastAnimation(t *testing.T) {
-	s := newSheetScreen(t)
-	s.m.entry.Set("foe")
-	s.frame()
-	s.press("animations-delete")
-	assert.Equal(t, []data.Edit{data.SetField{Table: api.SheetTable, Key: "foe", Field: "Animations"}}, s.r.data)
-}
-
 func TestAnAnimationPlaysInTheEditor(t *testing.T) {
 	s := newSheetScreen(t).m.sheets
 	a := api.Animation{Frames: 3, Rate: 10, Once: true}
@@ -182,52 +106,6 @@ func TestProblemsOfAnimations(t *testing.T) {
 	s.frame()
 	assert.True(t, s.m.sheets.hasProblem("2", "Rate"))
 	assert.False(t, s.m.sheets.hasProblem("1", "First"))
-}
-
-func TestTheMenusOfASprite(t *testing.T) {
-	s := newScreen(t)
-	s.show(sheetsView(t))
-	optionsOf := func(label string) (values []string) {
-		for _, r := range s.m.rows.Get() {
-			if r.label == label {
-				for _, o := range r.options {
-					values = append(values, o.Value)
-				}
-			}
-		}
-		return values
-	}
-	assert.Equal(t, []string{noChoice, "hero", "foe", "box"}, optionsOf("Sheet"))
-	assert.Equal(t, []string{noChoice, "stand", "walk"}, optionsOf("Animation"))
-
-	choose := func(label, choice string) {
-		for _, r := range s.m.rows.Get() {
-			if r.label == label {
-				s.m.field(r.key).commitChoice(choice)
-			}
-		}
-	}
-	set := func(field, to string) scene.SetField {
-		return scene.SetField{Entity: "a", Field: field, Value: text(to)}
-	}
-	choose("Sheet", "foe")
-	choose("Sheet", "box")
-	choose("Animation", "stand")
-	assert.Equal(t, []scene.Edit{
-		set("Sheet", "foe"), // it has a walk too
-		scene.SetFields{Fields: []scene.SetField{set("Sheet", "box"), set("Animation", "")}},
-		set("Animation", "stand"),
-	}, s.r.edits)
-}
-
-func TestEscapeEndsADragOverFrames(t *testing.T) {
-	s := newSheetScreen(t)
-	s.m.sheets.pointer(fluidui.SurfacePointer{Phase: "down", X: 15, Y: 15})
-	s.m.sheets.pointer(fluidui.SurfacePointer{Phase: "move", X: 35, Y: 40})
-	assert.True(t, s.m.sheets.key(fluidui.KeyEscape, fluidui.Modifiers{}))
-	s.m.sheets.pointer(fluidui.SurfacePointer{Phase: "up", X: 35, Y: 40})
-	assert.Empty(t, s.r.data)
-	assert.False(t, s.m.sheets.key(fluidui.KeyEscape, fluidui.Modifiers{}), "there is nothing to end")
 }
 
 func TestLookingAtASheet(t *testing.T) {

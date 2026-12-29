@@ -252,6 +252,12 @@ func (e *Editor) Focus() string {
 	return ""
 }
 
+// IsSelected says if a row of a list or tree is the selected one.
+func (s *Scope) IsSelected(target any) bool {
+	s.e.t.Helper()
+	return s.find(target).at.Selected == fluidui.AccessibilityTrue
+}
+
 // IsTyping says if what has the focus takes text.
 func (e *Editor) IsTyping() bool {
 	_, is := e.focusedField()

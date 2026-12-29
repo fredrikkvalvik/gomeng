@@ -19,6 +19,7 @@
 package editortest
 
 import (
+	"fmt"
 	"math"
 	"os"
 	"path/filepath"
@@ -78,6 +79,9 @@ func Run(t *testing.T, project Project, test func(t *testing.T, e *Editor)) {
 		window := ui.NewWindow(ui.Outside{
 			Memory: memory,
 			Games: func(dir string, _ *session.Log) (session.Launcher, error) {
+				if _, err := os.Stat(filepath.Join(dir, "scenes")); err != nil {
+					return nil, fmt.Errorf("%s is not a game", dir)
+				}
 				if dir != e.Dir {
 					settle := e.Game.settle
 					e.Dir, e.Game = dir, newGame(e.t, dir)
@@ -185,6 +189,15 @@ func (e *Editor) Write(path, content string) {
 	e.t.Helper()
 	e.step("write %s", path)
 	write(e.t, e.Dir, path, content)
+	e.Wait(1500 * time.Millisecond)
+}
+
+// Remove deletes a file of the project, as another program would, and gives the editor the time
+// to notice.
+func (e *Editor) Remove(path string) {
+	e.t.Helper()
+	e.step("remove %s", path)
+	require.NoError(e.t, os.Remove(filepath.Join(e.Dir, path)))
 	e.Wait(1500 * time.Millisecond)
 }
 

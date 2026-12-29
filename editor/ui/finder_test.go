@@ -8,7 +8,6 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/fluidui"
 
 	"github.com/fredrikkvalvik/gomeng/editor/session"
-	"github.com/fredrikkvalvik/gomeng/engine/api"
 )
 
 func TestBestMatches(t *testing.T) {
@@ -45,15 +44,4 @@ func (s *screen) find(search string) {
 	s.frame()
 	s.frame()
 	assert.False(s.t, s.m.finder.open.Get())
-}
-
-func TestGoToAFile(t *testing.T) {
-	s := projectScreen(t)
-	s.m.files.Set([]session.File{{Path: "assets/rocks/grey.png", Kind: api.FileImage}})
-	s.m.panels.toggle(bottomPanel)
-	s.find("grey")
-	assert.False(t, s.m.panels.layout.Get().Bottom.Hidden)
-	assert.Equal(t, "assets/rocks", s.m.browser.folder.Get())
-	require.Len(t, s.m.browser.shown.Get(), 1)
-	assert.Equal(t, "assets/rocks/grey.png", s.m.browser.shown.Get()[0].path())
 }
