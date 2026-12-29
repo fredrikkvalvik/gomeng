@@ -1,10 +1,6 @@
 package scripts
 
-import (
-	"math"
-
-	"github.com/fredrikkvalvik/gomeng/engine/script"
-)
+import "github.com/fredrikkvalvik/gomeng/engine/script"
 
 func init() {
 	script.Register(func() script.Script { return &Engine{File: "assets/engine.wav", Pace: 6.5} })
@@ -33,8 +29,8 @@ func (e *Engine) Update(ctx script.Context, dt float64) {
 		return
 	}
 	at := flat(placeOf(ctx, ctx))
-	now := distance(at, e.state.Last) / dt / e.Pace
-	e.state = engineState{Last: at, Pace: script.Mix(e.state.Pace, now, 1-math.Exp(-4*dt))}
+	now := at.Distance(e.state.Last) / dt / e.Pace
+	e.state = engineState{Last: at, Pace: script.Mix(e.state.Pace, now, script.Closer(4, dt))}
 	volume, pitch := 0.12+0.3*min(e.state.Pace, 1), 0.8+0.7*min(e.state.Pace, 1)
 	sound, ok := ctx.Sound(e.Playing)
 	if !ok {

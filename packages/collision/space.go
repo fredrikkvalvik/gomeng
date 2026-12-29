@@ -57,7 +57,7 @@ func (s *Space[K]) Within(at script.Vec2, radius float64) []K {
 	var found []int
 	var far []float64
 	s.visit(at, Circle{Radius: radius}.Bounds(), func(i int) {
-		if d := Distance(at, s.things[i].at); d <= radius {
+		if d := distance(at, s.things[i].at); d <= radius {
 			found, far = append(found, i), append(far, d)
 		}
 	})
@@ -74,7 +74,7 @@ func (s *Space[K]) Within(at script.Vec2, radius float64) []K {
 func (s *Space[K]) Nearest(at script.Vec2, radius float64) (key K, ok bool) {
 	closest := radius
 	s.visit(at, Circle{Radius: radius}.Bounds(), func(i int) {
-		if d := Distance(at, s.things[i].at); d < closest || !ok && d <= closest {
+		if d := distance(at, s.things[i].at); d < closest || !ok && d <= closest {
 			key, closest, ok = s.things[i].key, d, true
 		}
 	})

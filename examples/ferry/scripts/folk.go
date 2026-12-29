@@ -34,7 +34,7 @@ func (f *Folk) Update(ctx script.Context, dt float64) {
 		return
 	}
 	boat, ok := ctx.Find("Boat")
-	if ok && distance(flat(placeOf(ctx, boat)), flat(placeOf(ctx, ctx))) < f.Notice {
+	if ok && flat(placeOf(ctx, boat)).Distance(flat(placeOf(ctx, ctx))) < f.Notice {
 		f.show(ctx, "wave")
 	} else {
 		f.show(ctx, "stand")
@@ -115,7 +115,7 @@ func (f *Folk) Land(ctx script.Context, asked GoAshore) {
 		f.show(ctx, "wave")
 		ctx.Animate("home", 2.2, script.EaseIn, func(ctx script.Context, t float64) {
 			put(ctx, to.Mix(home, t))
-			ctx.SetTint(script.Color{R: 1, G: 1, B: 1, A: limit(4*(1-t), 0, 1)})
+			ctx.SetTint(script.Color{R: 1, G: 1, B: 1, A: script.Clamp(4*(1-t), 0, 1)})
 			if t == 1 {
 				ctx.Destroy(ctx.ID())
 			}

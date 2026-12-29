@@ -59,34 +59,28 @@ func (b *Boat) Update(ctx script.Context, dt float64) {
 		ahead, side = steer(ctx, at, heading)
 	}
 
-	front := direction(heading)
-	speed := b.state.Speed.X*front.X + b.state.Speed.Y*front.Y
-	turn := side * b.Turn * limit(math.Abs(speed)/3, 0.3, 1)
+	front := flat(place.Front())
+	speed := b.state.Speed.Dot(front)
+	turn := side * b.Turn * script.Clamp(math.Abs(speed)/3, 0.3, 1)
 	if speed < -0.2 {
 		turn = -turn
 	}
-	heading += turn * dt
-	front = direction(heading)
+	place.Rotation.Y = script.Wrap(heading+turn*dt, -180, 180)
+	front = flat(place.Front())
 	speed = b.pace(speed, ahead, dt)
 	// The water lets the boat slide to its side for a moment, when it has turned.
-	slide := (b.state.Speed.X*front.Y - b.state.Speed.Y*front.X) * math.Exp(-3*dt)
-	b.state.Speed = script.Vec2{X: front.X*speed + front.Y*slide, Y: front.Y*speed - front.X*slide}
-	at.X += b.state.Speed.X * dt
-	at.Y += b.state.Speed.Y * dt
+	beside := front.Rotated(90)
+	slide := b.state.Speed.Dot(beside) * math.Exp(-3*dt)
+	b.state.Speed = front.Mul(speed).Add(beside.Mul(slide))
+	at = at.Add(b.state.Speed.Mul(dt))
 	b.state.Safe = max(b.state.Safe-dt, 0)
 	at = b.bump(ctx, at)
 
-	place.Position, place.Rotation.Y = up(at, 0), math.Remainder(heading, 360)
+	place.Position = up(at, 0)
 	script.Set(ctx, place)
 	b.sway(ctx, speed, turn, dt)
 	b.foam(ctx, at, front, speed, dt)
 	b.moor(ctx, at)
-}
-
-// direction returns the way that something looks which is turned so far.
-func direction(heading float64) script.Vec2 {
-	sin, cos := math.Sincos(heading * math.Pi / 180)
-	return script.Vec2{X: sin, Y: cos}
 }
 
 // steer returns what the player wants: how much ahead, and how much to the left.
@@ -110,13 +104,14 @@ func steer(ctx script.Context, at script.Vec2, heading float64) (ahead, side flo
 	if !ok {
 		return 0, 0
 	}
-	to := flat(there)
-	off := math.Remainder(math.Atan2(to.X-at.X, to.Y-at.Y)*180/math.Pi-heading, 360)
-	ahead = limit((distance(at, to)-1)/4, 0, 1)
+	want := script.Transform3D{Position: up(at, 0)}
+	want.TurnTo(there)
+	off := script.ShortestTurn(heading, want.Rotation.Y)
+	ahead = script.Clamp((at.Distance(flat(there))-1)/4, 0, 1)
 	if math.Abs(off) > 60 {
 		ahead = min(ahead, 0.35)
 	}
-	return ahead, limit(off/20, -1, 1)
+	return ahead, script.Clamp(off/20, -1, 1)
 }
 
 // pace returns the next speed for how much ahead the player wants.
@@ -131,7 +126,7 @@ func (b *Boat) pace(speed, ahead, dt float64) float64 {
 	case speed > want:
 		change = 1.6 // the water stops it slowly
 	}
-	return speed + limit(want-speed, -change*dt, change*dt)
+	return script.Toward(speed, want, change*dt)
 }
 
 // bump keeps the boat out of everything that is in the way, and returns where it is then.
@@ -146,23 +141,19 @@ func (b *Boat) bump(ctx script.Context, at script.Vec2) script.Vec2 {
 		place, _ := script.Get[script.Transform3D](e)
 		at = b.keepOut(ctx, at, flat(place.Position), 1.1*place.Scale.X, true)
 	}
-	if away := distance(at, script.Vec2{}); away > b.Edge {
-		at = script.Vec2{}.Mix(at, b.Edge/away)
-	}
-	return at
+	return at.Limit(b.Edge)
 }
 
 // keepOut moves the boat out of a circle, and takes away the speed that led into it.
 func (b *Boat) keepOut(ctx script.Context, at, middle script.Vec2, radius float64, hard bool) script.Vec2 {
-	away := distance(at, middle)
+	away := at.Distance(middle)
 	if away >= radius+size || away == 0 {
 		return at
 	}
-	out := script.Vec2{X: (at.X - middle.X) / away, Y: (at.Y - middle.Y) / away}
-	into := -(b.state.Speed.X*out.X + b.state.Speed.Y*out.Y)
+	out := at.Sub(middle).Unit()
+	into := -b.state.Speed.Dot(out)
 	if into > 0 {
-		b.state.Speed.X += out.X * into * 1.5
-		b.state.Speed.Y += out.Y * into * 1.5
+		b.state.Speed = b.state.Speed.Add(out.Mul(into * 1.5))
 		switch {
 		case hard && into > 1 && b.state.Safe == 0 && !b.state.Over:
 			b.breaks(ctx)
@@ -170,7 +161,7 @@ func (b *Boat) keepOut(ctx script.Context, at, middle script.Vec2, radius float6
 			ctx.PlaySound(script.Sound{File: "assets/thud.wav", Volume: min(into/b.Pace, 1), Pitch: 1})
 		}
 	}
-	return script.Vec2{X: middle.X + out.X*(radius+size), Y: middle.Y + out.Y*(radius+size)}
+	return middle.Add(out.Mul(radius + size))
 }
 
 // breaks takes a heart.
@@ -217,7 +208,7 @@ func (b *Boat) sway(ctx script.Context, speed, turn, dt float64) {
 		X: 1.5*math.Sin(b.state.Time*1.7) + 0.8*speed,
 		Z: 2*math.Sin(b.state.Time*1.3) - turn*speed*0.012,
 	}
-	place.Rotation = place.Rotation.Mix(lean, 1-math.Exp(-6*dt))
+	place.Rotation = place.Rotation.Mix(lean, script.Closer(6, dt))
 	script.Set(hull, place)
 }
 
@@ -228,16 +219,16 @@ func (b *Boat) foam(ctx script.Context, at, front script.Vec2, speed, dt float64
 		return
 	}
 	b.state.Foam = 0.9 / speed
-	ctx.Spawn3D("foam", up(script.Vec2{X: at.X - 1.5*front.X, Y: at.Y - 1.5*front.Y}, 0.08))
+	ctx.Spawn3D("foam", up(at.Sub(front.Mul(1.5)), 0.08))
 }
 
 func (b *Boat) moor(ctx script.Context, at script.Vec2) {
-	if b.state.Over || math.Hypot(b.state.Speed.X, b.state.Speed.Y) > slow {
+	if b.state.Over || b.state.Speed.Length() > slow {
 		return
 	}
 	for _, e := range ctx.Group("isle") {
 		from, to := jetty(ctx, e)
-		if distance(at, closest(from, to, at)) < reach {
+		if at.Distance(closest(from, to, at)) < reach {
 			ctx.Send(ctx.ID(), Moored{Isle: keyOf(e)})
 			return
 		}

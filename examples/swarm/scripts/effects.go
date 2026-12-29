@@ -39,7 +39,7 @@ func whiten(e script.Entity, white bool) {
 func fill(bar script.Entity, part, width float64) {
 	if inside, ok := bar.Child("Fill"); ok {
 		panel, _ := script.Get[script.Panel](inside)
-		panel.Size.X = math.Round(width * min(max(part, 0), 1))
+		panel.Size.X = math.Round(width * script.Clamp(part, 0, 1))
 		script.Set(inside, panel)
 	}
 }

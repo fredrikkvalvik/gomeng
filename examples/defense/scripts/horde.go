@@ -74,9 +74,9 @@ func (h *Horde) Send(ctx script.Context, due EnemyDue) {
 	beside := script.Vec2{X: float64(h.state.Dice.Int(7)-3) / unitPixels, Y: float64(h.state.Dice.Int(7)-3) / unitPixels}
 	var way []script.Vec2
 	for _, at := range h.state.Way {
-		way = append(way, script.Vec2{X: at.X + beside.X, Y: at.Y + beside.Y})
+		way = append(way, at.Add(beside))
 	}
-	start := script.Vec2{X: way[0].X - 1, Y: way[0].Y}
+	start := way[0].Sub(script.Vec2{X: 1})
 	enemy := ctx.SpawnUnder(ctx.ID(), "enemy", start)
 	ctx.Send(enemy, BeEnemy{Kind: h.Coming[number], Number: number, Way: way})
 	h.state.Walkers = append(h.state.Walkers, walker{Enemy: enemy, At: start, Left: math.MaxFloat64})

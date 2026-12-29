@@ -24,7 +24,7 @@ func (b *Bob) Update(ctx script.Context, dt float64) {
 	place.Position.Y = 0.05 * math.Sin(2.1*b.Time)
 	place.Rotation = script.Vec3{
 		X: 1.5 * math.Sin(1.7*b.Time),
-		Y: math.Remainder(place.Rotation.Y+b.Turn*dt, 360),
+		Y: script.Wrap(place.Rotation.Y+b.Turn*dt, -180, 180),
 		Z: 2.5 * math.Sin(1.3*b.Time),
 	}
 	script.Set(ctx, place)

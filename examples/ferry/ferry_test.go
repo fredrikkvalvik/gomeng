@@ -47,8 +47,6 @@ func place(e script.Entity) script.Vec2 {
 	return script.Vec2{X: at.Position.X, Y: at.Position.Z}
 }
 
-func distance(a, b script.Vec2) float64 { return math.Hypot(a.X-b.X, a.Y-b.Y) }
-
 func (s *skipper) boat() script.Vec2 { return place(s.Find("Boat")) }
 
 func (s *skipper) heading() float64 {
@@ -131,11 +129,11 @@ func breadth(e script.Entity) float64 {
 // free says if the boat can be at a place, or would be there without what it is at now.
 func free(circles []circle, at script.Vec2) bool {
 	for _, c := range circles {
-		if distance(c.at, at) < c.radius {
+		if c.at.Distance(at) < c.radius {
 			return false
 		}
 	}
-	return distance(at, script.Vec2{}) < 39
+	return at.Length() < 39
 }
 
 // around returns where to go first on the way to a place: the farthest that it can go to
@@ -143,7 +141,7 @@ func free(circles []circle, at script.Vec2) bool {
 func (s *skipper) around(to script.Vec2) script.Vec2 {
 	var circles []circle
 	for _, c := range s.circles() {
-		if distance(c.at, to) > c.radius {
+		if c.at.Distance(to) > c.radius {
 			circles = append(circles, c) // the last bit goes close to a jetty
 		}
 	}
@@ -159,7 +157,7 @@ func (s *skipper) around(to script.Vec2) script.Vec2 {
 		}
 		for _, by := range []cell{{1, 0}, {-1, 0}, {0, 1}, {0, -1}, {1, 1}, {1, -1}, {-1, 1}, {-1, -1}} {
 			n := cell{c.x + by.x, c.y + by.y}
-			if _, known := next[n]; known || n != start && distance(middle(n), s.boat()) > 2 && !free(circles, middle(n)) {
+			if _, known := next[n]; known || n != start && middle(n).Distance(s.boat()) > 2 && !free(circles, middle(n)) {
 				continue
 			}
 			next[n] = c
@@ -167,7 +165,7 @@ func (s *skipper) around(to script.Vec2) script.Vec2 {
 		}
 	}
 	straight := func(from, to script.Vec2) bool {
-		steps := distance(from, to) * 2
+		steps := from.Distance(to) * 2
 		for i := 1.; i < steps; i++ {
 			if !free(circles, from.Mix(to, i/steps)) {
 				return false
@@ -200,7 +198,7 @@ func (s *skipper) tick(to script.Vec2) {
 		keys = append(keys, script.KeyRight)
 	}
 	speed := s.speed()
-	left := distance(at, to)
+	left := at.Distance(to)
 	switch most := math.Sqrt(2 * 3 * max(left-0.6, 0)); {
 	case speed > 1 && s.danger(speed) || speed > most+0.3 || math.Abs(off) > 70 && speed > 2:
 		keys = append(keys, script.KeyDown)
@@ -217,14 +215,14 @@ func (s *skipper) danger(speed float64) bool {
 	at := s.boat()
 	ahead := script.Vec2{X: at.X + sin*0.6*speed, Y: at.Y + cos*0.6*speed}
 	return slices.ContainsFunc(s.Group("hard"), func(e script.Entity) bool {
-		return distance(place(e), ahead) < breadth(e)+1.3
+		return place(e).Distance(ahead) < breadth(e)+1.3
 	})
 }
 
 // speed returns how fast the boat went since it was asked before, in the last update.
 func (s *skipper) speed() float64 {
 	at := s.boat()
-	pace := distance(at, s.last) * 60
+	pace := at.Distance(s.last) * 60
 	s.last = at
 	return pace
 }
@@ -238,7 +236,7 @@ func (s *skipper) berth(isle script.Entity) script.Vec2 {
 	from, best := place(jetty), script.Vec2{X: math.Inf(1)}
 	for _, side := range []float64{-2, 2} {
 		beside := script.Vec2{X: from.X + 3.6*sin + side*cos, Y: from.Y + 3.6*cos - side*sin}
-		if distance(beside, s.boat()) < distance(best, s.boat()) {
+		if beside.Distance(s.boat()) < best.Distance(s.boat()) {
 			best = beside
 		}
 	}
@@ -251,7 +249,7 @@ func (s *skipper) next() (isle script.Entity, ok bool) {
 	best := math.Inf(1)
 	for _, e := range s.Group("isle") {
 		useful := slices.Contains(riders, e.Name()) || len(riders) < 3 && len(s.Group("waiting-"+strings.ToLower(e.Name()))) > 0
-		if away := distance(s.boat(), s.berth(e)); useful && away < best {
+		if away := s.boat().Distance(s.berth(e)); useful && away < best {
 			isle, best, ok = e, away, true
 		}
 	}
@@ -264,12 +262,12 @@ func (s *skipper) sails(isle script.Entity) {
 	s.plan = 0
 	to := s.berth(isle)
 	for range 40 * 60 {
-		if distance(s.boat(), to) < 1 || s.over() {
+		if s.boat().Distance(to) < 1 || s.over() {
 			break
 		}
 		s.tick(to)
 	}
-	require.True(s.t, s.over() || distance(s.boat(), to) < 1, "the boat did not get to %s: it is at %v", isle.Name(), s.boat())
+	require.True(s.t, s.over() || s.boat().Distance(to) < 1, "the boat did not get to %s: it is at %v", isle.Name(), s.boat())
 	s.Hold()
 	for quiet := 0; quiet < 50 && !s.over(); quiet++ {
 		before := len(s.riders())
@@ -351,7 +349,7 @@ func TestTheSunSets(t *testing.T) {
 	at := s.boat()
 	s.Hold(script.KeyUp)
 	s.Wait(1)
-	assert.InDelta(t, 0, distance(at, s.boat()), 1e-9, "the day is over")
+	assert.InDelta(t, 0, at.Distance(s.boat()), 1e-9, "the day is over")
 	s.Hold()
 	s.Click("Sail again")
 	s.WaitUntil("another day", 3, func() bool { return !s.Shown("Results") && !s.Shown("Curtain") })
@@ -367,7 +365,7 @@ func TestRocksBreakTheBoat(t *testing.T) {
 		s.put(rock.X, rock.Y+6, 180)
 		s.Hold(script.KeyUp)
 		s.WaitUntil("a crash", 3, func() bool { return s.hearts() < hearts })
-		assert.Greater(t, distance(rock, s.boat()), 2.)
+		assert.Greater(t, rock.Distance(s.boat()), 2.)
 		s.Hold()
 		s.Wait(2.5)
 		assert.Equal(t, script.White(), s.Find("Hull").Tint(), "it blinks only while it is safe")
@@ -389,14 +387,14 @@ func TestShoresStopTheBoat(t *testing.T) {
 			s.Hold(script.KeyUp)
 			for range 90 {
 				s.Step()
-				require.Greater(t, distance(middle, s.boat()), reaches[isle.Name()], "the boat is on land at %s", isle.Name())
+				require.Greater(t, middle.Distance(s.boat()), reaches[isle.Name()], "the boat is on land at %s", isle.Name())
 			}
 		}
 	}
 	assert.Equal(t, 3, s.hearts())
 	s.put(39, -30, 90)
 	s.Wait(3)
-	assert.LessOrEqual(t, distance(s.boat(), script.Vec2{}), 40.001, "that is the edge of the sea")
+	assert.LessOrEqual(t, s.boat().Distance(script.Vec2{}), 40.001, "that is the edge of the sea")
 }
 
 func TestOnlyASlowBoatTakesPeople(t *testing.T) {

@@ -1,8 +1,6 @@
 package scripts
 
 import (
-	"math"
-
 	"github.com/fredrikkvalvik/gomeng/engine/script"
 	"github.com/fredrikkvalvik/gomeng/packages/collision"
 )
@@ -38,16 +36,15 @@ func (h *Hero) Update(ctx script.Context, dt float64) {
 	if !ok {
 		return
 	}
-	step := h.Speed * dt / math.Hypot(way.X, way.Y)
 	feet := collision.Box{
-		Min: script.Vec2{X: h.Feet.X - 0.25, Y: h.Feet.Y - 0.175},
-		Max: script.Vec2{X: h.Feet.X + 0.25, Y: h.Feet.Y + 0.175},
+		Min: h.Feet.Sub(script.Vec2{X: 0.25, Y: 0.175}),
+		Max: h.Feet.Add(script.Vec2{X: 0.25, Y: 0.175}),
 	}
 	walls := collision.Walls{Maps: []script.Map{ground}, Solid: []string{"solid"}, Edges: collision.AllEdges}
 	if trees, ok := tiles(ctx, "Trees"); ok {
 		walls.Maps = append(walls.Maps, trees)
 	}
-	ctx.SetPosition(collision.Move(walls, feet, ctx.Position(), script.Vec2{X: way.X * step, Y: way.Y * step}).Position)
+	ctx.SetPosition(collision.Move(walls, feet, ctx.Position(), way.Unit().Mul(h.Speed*dt)).Position)
 }
 
 // way returns where the user wants to go on the screen.
@@ -80,8 +77,8 @@ func onGrid(ctx script.Context, way script.Vec2) (script.Vec2, bool) {
 	if !ok {
 		return script.Vec2{}, false
 	}
-	there, ok := ctx.Convert(script.Vec2{X: seen.X + way.X, Y: seen.Y + way.Y}, eye.ID(), ctx.ID())
-	return script.Vec2{X: there.X - here.X, Y: there.Y - here.Y}, ok
+	there, ok := ctx.Convert(seen.Add(way), eye.ID(), ctx.ID())
+	return there.Sub(here), ok
 }
 
 func (h *Hero) animate(ctx script.Context, way script.Vec2) {

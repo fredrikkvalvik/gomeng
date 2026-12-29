@@ -1,10 +1,6 @@
 package scripts
 
-import (
-	"math"
-
-	"github.com/fredrikkvalvik/gomeng/engine/script"
-)
+import "github.com/fredrikkvalvik/gomeng/engine/script"
 
 func init() {
 	script.Register(func() script.Script { return &Blades{Radius: 0.375, Rest: 0.45} })
@@ -42,17 +38,16 @@ func (b *Blades) Update(ctx script.Context, dt float64) {
 		return
 	}
 	now := b.state.Now
-	b.state.Angle = math.Mod(b.state.Angle+now.Speed*dt, 360)
+	b.state.Angle = script.Wrap(b.state.Angle+now.Speed*dt, 0, 360)
 	for i, id := range b.state.Blades {
 		blade, ok := ctx.Entity(id)
 		if !ok {
 			continue
 		}
-		degrees := b.state.Angle + 360*float64(i)/float64(len(b.state.Blades))
-		angle := degrees * math.Pi / 180
-		off := script.Vec2{X: math.Cos(angle) * now.Radius, Y: math.Sin(angle) * now.Radius}
+		angle := b.state.Angle + 360*float64(i)/float64(len(b.state.Blades))
+		off := script.FromAngle(angle).Mul(now.Radius)
 		blade.SetPosition(off)
-		blade.SetRotation(degrees + 90) // it points away from the hero
+		blade.SetRotation(angle + 90) // it points away from the hero
 		at, ok := ctx.Convert(off, id, hero.ID())
 		if !ok {
 			continue

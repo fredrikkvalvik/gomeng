@@ -60,5 +60,6 @@ func (c *Chart) mark(ctx script.Context, name string, at script.Vec2) {
 	camera, _ := script.Get[script.Camera3D](e)
 	middle := flat(placeOf(ctx, e))
 	scale := view.Size.Y / camera.Height
-	sign.SetPosition(script.Vec2{X: math.Round((at.X - middle.X) * scale), Y: math.Round((at.Y - middle.Y) * scale)})
+	place := at.Sub(middle).Mul(scale)
+	sign.SetPosition(script.Vec2{X: math.Round(place.X), Y: math.Round(place.Y)})
 }

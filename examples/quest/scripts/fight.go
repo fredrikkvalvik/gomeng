@@ -380,7 +380,7 @@ func (f *Fight) pop(ctx script.Context, text string, from script.Vec2) {
 		if number, ok := ctx.Child("Number"); ok {
 			number.SetText(text)
 			number.SetHidden(t == 1)
-			number.SetPosition(script.Vec2{X: from.X, Y: from.Y - 20 - 12*t})
+			number.SetPosition(from.Sub(script.Vec2{Y: 20 + 12*t}))
 		}
 	})
 }
@@ -389,7 +389,7 @@ func (f *Fight) pop(ctx script.Context, text string, from script.Vec2) {
 func lunge(ctx script.Context, name string, from script.Vec2, far float64) {
 	ctx.Animate("lunge "+name, 0.3, script.EaseOut, func(ctx script.Context, t float64) {
 		if fighter, ok := ctx.Child(name); ok {
-			fighter.SetPosition(script.Vec2{X: from.X + far*4*t*(1-t), Y: from.Y})
+			fighter.SetPosition(from.Add(script.Vec2{X: far * 4 * t * (1 - t)}))
 		}
 	})
 }

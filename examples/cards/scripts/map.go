@@ -25,7 +25,6 @@ func (m *Map) Pan(ctx script.Context, dragged script.Dragged) {
 	if !ok || !there {
 		return
 	}
-	at := eye.Position()
-	at = script.Vec2{X: at.X - dragged.Move.X, Y: at.Y - dragged.Move.Y}
+	at := eye.Position().Sub(dragged.Move)
 	eye.SetPosition(camera.Keep(at, ctx.View(), camera.AreaOf(tiles)))
 }

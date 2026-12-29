@@ -1,8 +1,6 @@
 package scripts
 
 import (
-	"math"
-
 	"github.com/fredrikkvalvik/gomeng/engine/script"
 	"github.com/fredrikkvalvik/gomeng/packages/collision"
 )
@@ -42,7 +40,7 @@ func (h *Hero) Start(ctx script.Context) { look(ctx) }
 func (h *Hero) Update(ctx script.Context, dt float64) {
 	solid := solidThings(ctx)
 	way := wanted(ctx)
-	h.walk(ctx, solid, script.Vec2{X: way.X * h.Speed * dt, Y: way.Y * h.Speed * dt})
+	h.walk(ctx, solid, way.Mul(h.Speed*dt))
 	h.animate(ctx, way)
 	h.lookAhead(ctx, solid)
 	look(ctx)
@@ -63,10 +61,7 @@ func wanted(ctx script.Context) script.Vec2 {
 	if ctx.KeyHeld(script.KeyDown) || ctx.KeyHeld("S") {
 		way.Y++
 	}
-	if way.X != 0 && way.Y != 0 {
-		way.X, way.Y = way.X*math.Sqrt2/2, way.Y*math.Sqrt2/2
-	}
-	return way
+	return way.Unit()
 }
 
 // walk moves the hero, who slides along what is in the way.
@@ -120,9 +115,9 @@ func (h *Hero) lookAhead(ctx script.Context, solid []script.Entity) {
 	nearest, above := h.Reach, script.Vec2{}
 	for _, other := range solid {
 		p := other.Position()
-		if away := math.Hypot(p.X-ahead.X, p.Y-ahead.Y); away < nearest {
+		if away := p.Distance(ahead); away < nearest {
 			nearest, h.state.InReach = away, other.ID()
-			above = script.Vec2{X: p.X - at.X, Y: p.Y - at.Y - 0.9375}
+			above = p.Sub(at).Sub(script.Vec2{Y: 0.9375})
 		}
 	}
 	sign, ok := ctx.Child("Hint")

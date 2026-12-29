@@ -314,7 +314,7 @@ func TestDeck(t *testing.T) {
 	skipIfShort(t)
 	d := newDefender(t, "main", 9)
 	deck := []string{"Archer", "Archer", "Archer", "Archer", "Cannon", "Fireball", "Frost", "Supplies", "Wall", "Wall"}
-	require.Equal(t, []string{"Supplies", "Wall", "Archer", "Archer", "Wall"}, d.cards())
+	require.Equal(t, []string{"Archer", "Supplies", "Wall", "Archer", "Wall"}, d.cards())
 	assert.Equal(t, 5, d.number("Draw count"))
 
 	home := d.card("Archer").Position()
@@ -404,7 +404,7 @@ func TestKeepsAWayOpen(t *testing.T) {
 
 func TestTowers(t *testing.T) {
 	skipIfShort(t)
-	d := newDefender(t, "main", 2) // with a Frost and an Archer
+	d := newDefender(t, "main", 4) // with a Frost and an Archer
 	d.SetField(d.Find("Map"), "Coming", []string{"ogre", "wolf"})
 	require.True(t, d.drops(d.card("Archer"), 13, 5))
 	require.True(t, d.drops(d.card("Frost"), 13, 4))

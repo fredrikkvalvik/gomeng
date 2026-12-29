@@ -1,10 +1,6 @@
 package scripts
 
-import (
-	"math"
-
-	"github.com/fredrikkvalvik/gomeng/engine/script"
-)
+import "github.com/fredrikkvalvik/gomeng/engine/script"
 
 func init() {
 	script.Register(func() script.Script { return &Shot{Speed: 400, Damage: 1} })
@@ -31,13 +27,11 @@ func (s *Shot) Update(ctx script.Context, dt float64) {
 		ctx.Destroy(ctx.ID()) // another shot was faster
 		return
 	}
-	at, to := ctx.Position(), target.Position()
-	x, y := to.X-at.X, to.Y-at.Y
-	distance, step := math.Hypot(x, y), s.Speed*dt
-	if distance <= step {
+	at := ctx.Position().Toward(target.Position(), s.Speed*dt)
+	if at == target.Position() {
 		ctx.Send(s.Target, Damage{Amount: s.Damage})
 		ctx.Destroy(ctx.ID())
 		return
 	}
-	ctx.SetPosition(script.Vec2{X: at.X + x/distance*step, Y: at.Y + y/distance*step})
+	ctx.SetPosition(at)
 }

@@ -57,7 +57,7 @@ func (g *Gems) Fall(ctx script.Context, beaten Beaten) {
 		g.add(ctx, templateFor(beaten.Worth), drop{At: beaten.At, Worth: beaten.Worth})
 	}
 	if g.state.Dice.Chance(g.Heart) || beaten.Heart > 0 && g.state.Dice.Chance(beaten.Heart) {
-		g.add(ctx, "heart", drop{At: script.Vec2{X: beaten.At.X + 0.5, Y: beaten.At.Y}, Heals: heartHealth})
+		g.add(ctx, "heart", drop{At: beaten.At.Add(script.Vec2{X: 0.5}), Heals: heartHealth})
 	}
 }
 

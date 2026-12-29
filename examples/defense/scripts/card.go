@@ -71,7 +71,7 @@ func (c *Card) CountEnergy(ctx script.Context, changed StatusChanged) {
 }
 
 func (c *Card) Lift(ctx script.Context, entered script.PointerEntered) {
-	glide(ctx, script.Vec2{X: c.state.Home.X, Y: c.state.Home.Y - rise}, 0.1)
+	glide(ctx, c.state.Home.Sub(script.Vec2{Y: rise}), 0.1)
 	ctx.SetLayer(1)
 	card := cardOf(c.state.Kind)
 	ctx.Announce(Hinted{Words: card.Name + ": " + card.Words})
@@ -90,8 +90,7 @@ func (c *Card) Follow(ctx script.Context, dragged script.Dragged) {
 		ctx.Announce(CardHeld{Held: true})
 	}
 	ctx.StopAnimation("glide")
-	at := ctx.Position()
-	ctx.SetPosition(script.Vec2{X: at.X + dragged.Move.X, Y: at.Y + dragged.Move.Y})
+	ctx.SetPosition(ctx.Position().Add(dragged.Move))
 	place, over := onMap(ctx, dragged.Position)
 	if over && cardOf(c.state.Kind).Tower != "" {
 		ctx.SetTint(script.Color{R: 1, G: 1, B: 1})

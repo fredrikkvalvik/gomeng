@@ -1,5 +1,7 @@
 package scripts
 
+import "github.com/fredrikkvalvik/gomeng/engine/script"
+
 // Tale is everything the game remembers about the hero and what has happened.
 // Story owns it. Others get a copy, and must not change its lists.
 type Tale struct {
@@ -108,8 +110,8 @@ func (t Tale) after(h Happened) Tale {
 		t.Level++
 		h.Rest = true // a new level is as good as a night's sleep
 	}
-	t.Health = min(max(t.Health+h.Health, 0), t.MostHealth())
-	t.Spirit = min(max(t.Spirit+h.Spirit, 0), t.MostSpirit())
+	t.Health = script.Clamp(t.Health+h.Health, 0, t.MostHealth())
+	t.Spirit = script.Clamp(t.Spirit+h.Spirit, 0, t.MostSpirit())
 	if h.Rest {
 		t.Health, t.Spirit = t.MostHealth(), t.MostSpirit()
 	}

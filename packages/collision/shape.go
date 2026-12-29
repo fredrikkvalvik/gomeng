@@ -40,8 +40,9 @@ type Circle struct{ Radius float64 }
 
 func (c Circle) Bounds() Box { return Size(2*c.Radius, 2*c.Radius) }
 
-// Distance is how far two places are from each other.
-func Distance(a, b script.Vec2) float64 { return math.Hypot(a.X-b.X, a.Y-b.Y) }
+// distance is Vec2.Distance. Called for hundreds of things, it takes a third of the time in
+// a dev build.
+func distance(a, b script.Vec2) float64 { return math.Hypot(a.X-b.X, a.Y-b.Y) }
 
 // Overlap says if a shape at one place and a shape at another cover some of the
 // same ground. If they only touch at an edge, they do not.
@@ -50,7 +51,7 @@ func Overlap(a Shape, at script.Vec2, b Shape, there script.Vec2) bool {
 	other, isOther := b.(Circle)
 	switch {
 	case isRound && isOther:
-		return Distance(at, there) < round.Radius+other.Radius
+		return distance(at, there) < round.Radius+other.Radius
 	case isRound:
 		return round.reaches(at, b.Bounds().At(there))
 	case isOther:
@@ -64,5 +65,5 @@ func Overlap(a Shape, at script.Vec2, b Shape, there script.Vec2) bool {
 // is then in it.
 func (c Circle) reaches(at script.Vec2, b Box) bool {
 	closest := script.Vec2{X: min(max(at.X, b.Min.X), b.Max.X), Y: min(max(at.Y, b.Min.Y), b.Max.Y)}
-	return Distance(at, closest) < c.Radius
+	return distance(at, closest) < c.Radius
 }

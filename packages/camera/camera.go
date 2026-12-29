@@ -23,12 +23,8 @@ func AreaOf(tiles script.Map) Area {
 	columns, rows := tiles.Size()
 	first, last := tiles.Center(script.Cell{}), tiles.Center(script.Cell{X: columns - 1, Y: rows - 1})
 	// From the middle of a cell to its corner is half of the way to the next middle.
-	next := tiles.Center(script.Cell{X: 1, Y: 1})
-	half := script.Vec2{X: (next.X - first.X) / 2, Y: (next.Y - first.Y) / 2}
-	return Area{
-		Min: script.Vec2{X: first.X - half.X, Y: first.Y - half.Y},
-		Max: script.Vec2{X: last.X + half.X, Y: last.Y + half.Y},
-	}
+	half := tiles.Center(script.Cell{X: 1, Y: 1}).Sub(first).Mul(0.5)
+	return Area{Min: first.Sub(half), Max: last.Add(half)}
 }
 
 // Follow moves from one place towards another: fast when it is far away, and
@@ -45,17 +41,9 @@ func Follow(from, to script.Vec2, haste, dt float64) script.Vec2 {
 // Keep returns the closest place where the camera shows nothing outside of the
 // area. If the area is smaller than the view, it is in the middle.
 func Keep(at script.Vec2, view script.View, area Area) script.Vec2 {
-	return script.Vec2{
-		X: keep(at.X, view.Size.X/2, area.Min.X, area.Max.X),
-		Y: keep(at.Y, view.Size.Y/2, area.Min.Y, area.Max.Y),
-	}
-}
-
-func keep(at, half, least, most float64) float64 {
-	if most-least < 2*half {
-		return (least + most) / 2
-	}
-	return min(max(at, least+half), most-half)
+	half := view.Size.Mul(0.5)
+	low, high := area.Min.Add(half), area.Max.Sub(half)
+	return script.Vec2{X: script.Clamp(at.X, low.X, high.X), Y: script.Clamp(at.Y, low.Y, high.Y)}
 }
 
 // Snap returns the closest place where things that stand still are on whole pixels

@@ -15,7 +15,7 @@ func open(ctx script.Context) {
 // vanish fades an entity out while it moves a little, and removes it.
 func vanish(ctx script.Context, move script.Vec2, seconds float64) {
 	from, clear := ctx.Position(), script.Color{R: 1, G: 1, B: 1, A: 0}
-	to := script.Vec2{X: from.X + move.X, Y: from.Y + move.Y}
+	to := from.Add(move)
 	ctx.Animate("vanish", seconds, script.EaseOut, func(ctx script.Context, t float64) {
 		ctx.SetPosition(from.Mix(to, t))
 		ctx.SetTint(script.White().Mix(clear, t))

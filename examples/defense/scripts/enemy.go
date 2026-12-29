@@ -1,10 +1,6 @@
 package scripts
 
-import (
-	"math"
-
-	"github.com/fredrikkvalvik/gomeng/engine/script"
-)
+import "github.com/fredrikkvalvik/gomeng/engine/script"
 
 func init() {
 	script.Register(func() script.Script { return &Enemy{} })
@@ -62,13 +58,10 @@ func (e *Enemy) Update(ctx script.Context, dt float64) {
 			ctx.SetTint(script.White())
 		}
 	}
-	at, to := ctx.Position(), e.state.Way[0]
-	left, step := math.Hypot(to.X-at.X, to.Y-at.Y), speed*dt
-	if left > step {
-		at = at.Mix(to, step/left)
-		left -= step
-	} else {
-		at, left = to, 0
+	to := e.state.Way[0]
+	at := ctx.Position().Toward(to, speed*dt)
+	left := at.Distance(to)
+	if left == 0 {
 		e.state.Way = e.state.Way[1:]
 	}
 	ctx.SetPosition(at)

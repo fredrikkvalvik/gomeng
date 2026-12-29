@@ -128,7 +128,7 @@ func (h *Hero) ride(ctx script.Context, tiles script.Map) script.Vec2 {
 		return at
 	}
 	now := lift.Position()
-	by := script.Vec2{X: now.X - h.state.LiftAt.X, Y: now.Y - h.state.LiftAt.Y}
+	by := now.Sub(h.state.LiftAt)
 	h.state.LiftAt = now
 	return collision.Move(walls(tiles), body, at, by).Position
 }
@@ -151,8 +151,7 @@ func (h *Hero) run(ctx script.Context, dt float64) {
 	if want*h.state.Speed.X <= 0 {
 		push *= 1.5 // stopping and turning are quicker than getting going
 	}
-	change := want - h.state.Speed.X
-	h.state.Speed.X += min(max(change, -push*dt), push*dt)
+	h.state.Speed.X = script.Toward(h.state.Speed.X, want, push*dt)
 }
 
 // Press remembers for a moment that the player wants to jump.
