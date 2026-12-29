@@ -176,7 +176,8 @@ Choices made after [the brief](brief.md). Where they differ, this file wins.
 | The mouse in 3D gets the entities with an `Area` only; other things do not block it. | It works the same way in 2D. |
 | A `View3D` passes the mouse on to what it shows. | A model in a menu can be clicked like one in the world. |
 | The editor has a camera of its own in 3D, but only while the game is paused. | One wants to look at the scene from all sides. While playing, what the player sees is what counts. |
-| In the editor, 3D things are moved by typing numbers for now. | Dragging in 3D needs arrows and snapping, which are plan 037. |
+| In the editor, a click selects a 3D thing, and only its handles move it. Dragging elsewhere turns the view. | A drag on the thing itself would have to guess the direction, and large things leave no room to turn the view. |
+| The handles go by the axes of the parent. | An arrow then changes one number, and the ground is level in nearly all scenes. |
 | The art and sounds of `ferry` were made by scripts, which are not kept. | It is like that for the other examples. |
 | In `ferry`, one pixel of the art is one pixel of the screen, and the camera moves by whole ones. | It makes models and sprites look alike, and nothing trembles. |
 | A field that holds a file has a tag with the kind, such as `file:"model"`, and stays a string. | A tag is for how the editor shows a field, as with gizmos. Scene files and scripts do not change. |

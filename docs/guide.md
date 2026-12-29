@@ -2507,9 +2507,15 @@ If something in the scene is [in 3D](#3d), you look at it with a camera of your 
 
 - Drag to turn around the middle of the picture.
 - To go closer or further away, pinch on a touchpad, turn the wheel of a mouse, or click the picture and press `+` or `-`. Moving two fingers with Command or Control held does the same.
-- To move over the ground, move two fingers on a touchpad, or use the arrow keys. Q and E go down and up. Hold Shift to go faster.
+- To move over the ground, move two fingers on a touchpad, or use the arrow keys while nothing is selected. Q and E go down and up. Hold Shift to go faster.
 - Press F to look at what is selected.
-- Click something to select it. Lines show how large it is. To move it, change its numbers on the right.
+- Click something to select it. Lines show how large it is, and these handles change it:
+  - The square in the middle moves it over the ground.
+  - An arrow moves it along one axis: red is X, green is Y, which goes up, and blue is Z.
+  - The ring turns it around.
+- The axes are those of its parent, so an arrow changes one number on the right.
+- The arrow keys move what is selected over the ground by 0.1 metres, or by 1 if you hold Shift. With nothing selected, they move the view.
+- From the side you cannot see how far away something is, so the square and the ring are gone. Look at it from higher up to get them back.
 - The grid on the ground has squares of one metre. The red line is X and the blue one Z.
 - The button with the photo camera, next to **Stop**, shows what the player sees, with everything 2D. Click it again to look around.
 

@@ -181,8 +181,16 @@ func (p *scenePanel) paintSelection(r *fluidui.Renderer, panel fluidui.Rect) {
 	}
 	if selected.Outline != nil {
 		p.paintOutline(selected.Outline, line)
-		return
+	} else {
+		p.paintAreas(selected, line)
 	}
+	if b == nil {
+		p.paintGrips(r, panel)
+	}
+}
+
+// paintAreas is paintSelection for something on the game's screen.
+func (p *scenePanel) paintAreas(selected *protocol.Placement, line func(points ...[2]float64)) {
 	for _, area := range selected.Areas {
 		var outline [][2]float64
 		for _, corner := range []api.Vec2{area.Min, {X: area.Max.X, Y: area.Min.Y}, area.Max, {X: area.Min.X, Y: area.Max.Y}, area.Min} {
@@ -193,9 +201,6 @@ func (p *scenePanel) paintSelection(r *fluidui.Renderer, panel fluidui.Rect) {
 	}
 	if len(selected.Areas) == 0 {
 		p.paintMarker(selected.Look.Apply(api.Vec2{}), line)
-	}
-	if b == nil {
-		p.paintGrips(r, panel)
 	}
 }
 
@@ -395,6 +400,9 @@ func (p *scenePanel) key(key fluidui.Key, modifiers fluidui.Modifiers) bool {
 		b, _ := p.m.brushed()
 		p.m.takeBrush(nil)
 		return b != nil
+	}
+	if p.nudge3D(key, modifiers) {
+		return true
 	}
 	if p.eyeNow() != nil {
 		return p.keyForEye(key, modifiers)

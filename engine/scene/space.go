@@ -56,6 +56,7 @@ type Outline struct {
 	Middle api.Vec3     // of what it shows, in the world
 	Size   float64      // from the middle to the farthest of that
 	Plane  Projective   // from pixels relative to the entity to the game's screen, for what is flat
+	Frame  *Frame       // to move it with; nil if it has no Transform3D of its own or cannot be seen
 }
 
 // NeedsSpace says if a component is only for entities with a Transform3D.

@@ -69,10 +69,14 @@ func (p *scenePanel) eyeNow() *scene.Eye {
 	return &eye
 }
 
-// lookWith handles the mouse for the eye: a drag turns it, and a click selects.
+// lookWith handles the mouse for the eye: a drag turns it, and a click selects. On a grip,
+// a drag is for that.
 func (p *scenePanel) lookWith(phase string, in, at api.Vec2) {
 	l := &p.look
 	switch {
+	case phase == "down" && p.grab(in, at):
+	case phase == "move" && !l.down:
+		p.hover(in)
 	case phase == "down":
 		l.from, l.moved, l.down = in, false, true
 	case !l.down:
@@ -101,6 +105,9 @@ func (p *scenePanel) turnEye(turn, tilt float64) {
 }
 
 func (p *scenePanel) zoomEye(times float64) {
+	if p.held != nil {
+		return // or what the user drags would jump
+	}
 	eye := &p.look.eye
 	eye.Distance = min(max(eye.Distance*times, closest), farthest)
 	p.stale = true
@@ -109,6 +116,9 @@ func (p *scenePanel) zoomEye(times float64) {
 // moveEye moves the eye and what it looks at, by parts of the distance: to the right as the
 // user sees it, up, and ahead on the ground.
 func (p *scenePanel) moveEye(right, up, ahead float64) {
+	if p.held != nil {
+		return
+	}
 	eye := &p.look.eye
 	sin, cos := math.Sincos(eye.Turn * math.Pi / 180)
 	right, up, ahead = right*eye.Distance, up*eye.Distance, ahead*eye.Distance

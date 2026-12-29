@@ -18,6 +18,9 @@ import (
 const (
 	gizmoScale  = "scale"
 	gizmoRotate = "rotate"
+	// Those of a Transform3D.
+	gizmoMove3D = "move 3D"
+	gizmoTurn3D = "turn 3D"
 )
 
 const (
@@ -52,7 +55,7 @@ type gizmo struct {
 
 // ofEntity says if the gizmo is about the entity itself, not about a setting.
 func (g gizmo) ofEntity() bool {
-	return g.kind == gizmoScale || g.kind == gizmoRotate || g.kind == api.GizmoSize
+	return slices.Contains([]string{gizmoScale, gizmoRotate, api.GizmoSize, gizmoMove3D, gizmoTurn3D}, g.kind)
 }
 
 // grip is a part of a gizmo to drag.
@@ -63,11 +66,12 @@ type grip struct {
 	// a size or a scale, it is the place of the grip, in pixels relative to the entity,
 	// with a zero for a direction that stays.
 	side api.Vec2
+	axis api.Vec3 // the one that an arrow in 3D moves along
 }
 
 // is says if two grips are the same part, maybe with another value.
 func (g grip) is(other *grip) bool {
-	return other != nil && g.id == other.id && g.side == other.side
+	return other != nil && g.id == other.id && g.side == other.side && g.axis == other.axis
 }
 
 // gripDrag is what the user does with a grip.
@@ -81,11 +85,11 @@ type gripDrag struct {
 }
 
 // gizmos returns what can be changed in the scene. While the game plays, that is only the fields of
-// scripts, because scripts decide the rest. In the 3D world there are none.
+// scripts, because scripts decide the rest. In the 3D world, only the place there has some.
 func (m *model) gizmos(at *protocol.Placement) (all []gizmo) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	if m.state == nil || m.readOnly || at == nil || at.Outline != nil || at.Entity != m.state.ID || !m.running.Get() {
+	if m.state == nil || m.readOnly || at == nil || at.Entity != m.state.ID || !m.running.Get() {
 		return nil
 	}
 	playing := m.playing.Get()
@@ -99,6 +103,14 @@ func (m *model) gizmos(at *protocol.Placement) (all []gizmo) {
 			preview: func(v api.Value) { m.session().Preview(edit(v)) },
 			change:  func(v api.Value) { _ = m.edit(edit(v)) }, // edit shows the error
 		}
+	}
+	if at.Outline != nil {
+		if i := transform3DOf(m.state); i >= 0 && !playing && at.Outline.Frame != nil {
+			for _, kind := range [][2]string{{gizmoMove3D, "Position"}, {gizmoTurn3D, "Rotation"}} {
+				all = append(all, gizmoOf(i, kind[1], kind[0], orStart(valueIn(m.state.Components[i].Fields, kind[1]), valueOf(api.Vec3{}))))
+			}
+		}
+		return all
 	}
 	var sizes []gizmo
 	fixed := at.Placed || len(at.Areas) == 0
@@ -229,6 +241,8 @@ func (g gizmo) grips(at *protocol.Placement, shown placedPicture) []grip {
 	beside := func(x, y float64) api.Vec2 { return in(at.Beside(api.Vec2{X: x, Y: y})) }
 	middle := beside(0, 0)
 	switch g.kind {
+	case gizmoMove3D, gizmoTurn3D:
+		return g.grips3D(at.Outline.Frame, shown)
 	case api.GizmoRadius:
 		const points = 64
 		var ring []api.Vec2
@@ -348,6 +362,8 @@ func toLine(at, a, b api.Vec2) float64 {
 // to another. scale is that of the picture. It is false if there is no such value.
 func (g grip) dragged(at *protocol.Placement, from, to api.Vec2, scale float64) (api.Value, bool) {
 	switch g.kind {
+	case gizmoMove3D, gizmoTurn3D:
+		return g.dragged3D(at.Outline.Frame, from, to, scale)
 	case api.GizmoRadius, api.GizmoBox, api.GizmoPoint:
 		was, _ := at.Offset(from)
 		is, ok := at.Offset(to)

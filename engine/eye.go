@@ -132,6 +132,10 @@ func (g *game) Outline(e *scene.Entity, eye *scene.Eye) *scene.Outline {
 		}
 	}
 	if e == at {
+		o.Frame = &scene.Frame{Transform: *scene.ComponentsOf[scene.Transform3D](e)[0], Parent: s.camera.Sees().Before(back)}
+		if e.Parent() != nil {
+			o.Frame.Parent = o.Frame.Parent.Mul(e.Parent().World3D())
+		}
 		for _, c := range e.Components {
 			for _, shape := range hint(c) {
 				for i := range shape {
