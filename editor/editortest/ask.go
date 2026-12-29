@@ -2,6 +2,7 @@ package editortest
 
 import (
 	"errors"
+	"image"
 	"log/slog"
 	"reflect"
 	"slices"
@@ -74,6 +75,14 @@ func (g *Game) IsWatched() (is bool) {
 	return is
 }
 
+// PictureSize returns how large the picture is that the editor shows. In a test, a pixel of it
+// is a point on the screen.
+func (g *Game) PictureSize() (size image.Point) {
+	g.t.Helper()
+	g.now(func(r *run) { size = r.show.Space })
+	return size
+}
+
 // Look returns the part of the screen that the editor shows.
 func (g *Game) Look() (look scene.Look) {
 	g.t.Helper()
@@ -101,6 +110,24 @@ func (g *Game) Log(level slog.Level, text string) {
 		}
 	})
 	time.Sleep(time.Second) // the editor gathers lines for a moment
+	g.settle()
+}
+
+// Silent keeps the game from hearing the editor for as long as the test runs, as if it had
+// something else to do. Then it answers everything, in order.
+func (g *Game) Silent(test func()) {
+	g.t.Helper()
+	g.mu.Lock()
+	g.silent = true
+	g.mu.Unlock()
+	test()
+	g.now(func(r *run) {
+		waiting := g.waiting
+		g.silent, g.waiting = false, nil
+		for _, m := range waiting {
+			g.send(r, g.answer(r, m))
+		}
+	})
 	g.settle()
 }
 

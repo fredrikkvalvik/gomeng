@@ -160,7 +160,6 @@ func view(x float64) session.View {
 // The controls for view.
 const (
 	positionX = "a/-1/Position/6/0"
-	rotation  = "a/-1/Rotation/4/0"
 	groups    = "a/-1/Groups/7/0"
 	speed     = "a/0/Speed/4/0"
 	on        = "a/0/On/2/on"

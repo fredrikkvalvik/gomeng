@@ -96,3 +96,66 @@ func TestDropAnImageInTheScene(t *testing.T) {
 		})
 	})
 }
+
+// The user can be faster than the game answers what is under the pointer.
+func TestDragBeforeTheGameAnswers(t *testing.T) {
+	editortest.Run(t, turned, func(t *testing.T, e *editortest.Editor) {
+		e.Entity("Square", func(square *editortest.Entity) {
+			is := func(x, y float64) {
+				t.Helper()
+				assert.Equal(t, api.Vec2{X: x, Y: y}, square.Transform().Position)
+			}
+			e.Hold(editortest.At(100, 50), func(drag *editortest.Drag) {
+				drag.To(editortest.At(130, 70))
+				is(70, -130)
+				drag.To(editortest.At(110, 50))
+				is(50, -110)
+			})
+			is(50, -110)
+			e.Press("cmd+z")
+			is(50, -100)
+
+			e.Game.Silent(func() { e.Drag(editortest.At(100, 50), editortest.At(120, 50)) })
+			is(50, -120)
+			e.Press("cmd+z")
+			is(50, -100)
+
+			e.Hold(editortest.At(100, 50), func(drag *editortest.Drag) {
+				drag.To(editortest.At(130, 50))
+				drag.To(editortest.At(100, 50))
+			})
+			is(50, -100)
+			e.Close()
+			assert.True(t, e.Outside.Quit, "back where it was is no edit")
+		})
+	})
+}
+
+func TestDragWhatSomethingElsePlaces(t *testing.T) {
+	editortest.Run(t, stacked, func(t *testing.T, e *editortest.Editor) {
+		e.Entity("Square", func(square *editortest.Entity) {
+			before := square.Place()
+			square.Hold(func(drag *editortest.Drag) {
+				drag.To(editortest.At(250, 200))
+				assert.Equal(t, before, square.Place(), "it stays")
+				assert.False(t, e.Sees("the Stack of"))
+			})
+			assert.Equal(t, before, square.Place())
+			assert.True(t, e.Sees("the Stack of"), "it says why")
+		})
+	})
+}
+
+func TestThe3DWorldOnTheGamesScreen(t *testing.T) {
+	editortest.Run(t, filmed, func(t *testing.T, e *editortest.Editor) {
+		e.Click("The game's screen, as the player sees it")
+		e.Entity("Ball", func(ball *editortest.Entity) {
+			on := editortest.InWorld(1.5, 0.5, 1)
+			e.Drag(on, editortest.Beside(on, 60, 0))
+			assert.True(t, ball.IsSelected())
+			assert.Equal(t, api.Vec3{X: 2, Z: 1}, ball.Place3D(), "only its handles move it")
+			ball.Handle("along X", by(1, 0))
+			assert.Equal(t, api.Vec3{X: 3, Z: 1}, ball.Place3D())
+		})
+	})
+}

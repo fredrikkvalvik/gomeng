@@ -68,6 +68,16 @@ func Point(target any, x, y float64) Target {
 	}}
 }
 
+// Beside is a place at a distance from the middle of a target, in points.
+func Beside(target any, right, down float64) Target {
+	of := targetOf(target)
+	return Target{text: fmt.Sprintf("%v, %v from %s", right, down, of.text), find: func(e *Editor, nodes []node) (spot, string) {
+		found, problem := of.find(e, nodes)
+		found.x, found.y = found.x+right, found.y+down
+		return found, problem
+	}}
+}
+
 // Before is where to drop something so that it comes before a target in a list.
 func Before(target any) Target {
 	of := targetOf(target)
@@ -148,6 +158,9 @@ func (e *Editor) inView() []node {
 		// FluidUI shows these, but leaves them out of the tree.
 		if n.Modal && n.Description == "" {
 			nodes[i].Description = w.Content
+		}
+		if w.Kind == fluidui.ButtonKind && w.Text != n.Name {
+			nodes[i].ValueText = w.Text
 		}
 		if at := slices.IndexFunc(w.Options, func(o fluidui.SelectOption) bool { return o.Value == w.Choice }); w.Kind == fluidui.SelectKind && at >= 0 {
 			nodes[i].ValueText = w.Options[at].Label

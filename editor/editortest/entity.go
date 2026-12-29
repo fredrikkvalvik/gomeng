@@ -75,6 +75,16 @@ func (e *Editor) entities(where Where) (found []*Entity) {
 	return found
 }
 
+// GoTo moves it as a script does while the game plays, which is no edit.
+func (x *Entity) GoTo(to api.Vec2) {
+	x.e.t.Helper()
+	x.ask(func(r *run, in *scene.Entity) {
+		in.Transform.Position = to
+		x.e.Game.send(r, x.e.Game.news(r))
+	})
+	x.e.settle()
+}
+
 // ask runs f on the entity in the game, or ends the test if it is gone.
 func (x *Entity) ask(f func(*run, *scene.Entity)) {
 	x.e.t.Helper()
