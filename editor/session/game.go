@@ -61,10 +61,11 @@ func launch(ctx context.Context, from launcher, log *Log) (*game, error) {
 }
 
 func (g *game) greet(ctx context.Context, listener *net.TCPListener) error {
-	if err := listener.SetDeadline(time.Now().Add(connectTime)); err != nil {
-		return fmt.Errorf("wait for the game to connect: %w", err)
+	var accepted net.Conn
+	err := listener.SetDeadline(time.Now().Add(connectTime))
+	if err == nil {
+		accepted, err = listener.Accept()
 	}
-	accepted, err := listener.Accept()
 	if errors.Is(err, net.ErrClosed) {
 		return errors.New("the game ended without connecting to the editor")
 	} else if err != nil {
