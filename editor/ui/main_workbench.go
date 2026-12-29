@@ -19,7 +19,7 @@ func (m *model) register() {
 	m.addPanel(panelView{name: projectView, title: "Project", content: func(*fluidui.UI) fluidui.Element { return projectPane(m) }})
 	m.addPanel(panelView{name: inspectorView, title: "Inspector", content: func(*fluidui.UI) fluidui.Element { return m.shownEntry.above(inspector(m.workbench)) }})
 	m.addPanel(panelView{name: previewView, title: "Preview", home: bottomPanel, content: func(*fluidui.UI) fluidui.Element { return m.shownEntry.element(m.shownEntry.large) }})
-	m.addPanel(panelView{name: filesView, title: "Files", controls: func() []fluidui.Element { return filesControls(m) }, content: func(*fluidui.UI) fluidui.Element { return filesPane(m) }})
+	m.addPanel(panelView{name: filesView, title: "Files", controls: func() []fluidui.Element { return filesControls(m.browser) }, content: func(*fluidui.UI) fluidui.Element { return filesPane(m.browser) }})
 	m.addPanel(panelView{name: logView, title: "Log", home: bottomPanel, controls: func() []fluidui.Element { return logControls(m) }, content: func(*fluidui.UI) fluidui.Element { return logList(m) }})
 	m.panels.also(fluidui.Computed(m.tables, func(tables []session.Table) (views []panelView) {
 		for _, t := range tables {

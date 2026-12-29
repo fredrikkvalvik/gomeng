@@ -20,27 +20,35 @@ func settingsFile(t *testing.T, dir, name string) string {
 
 func TestTheLocalFileCountsMore(t *testing.T) {
 	dir := t.TempDir()
-	s := SettingsOf(dir)
-	assert.Equal(t, firstLayout, s.Layout(firstLayout))
+	s := SettingsOf(dir).LayoutOf("", firstLayout)
+	assert.Equal(t, firstLayout, s.Get())
 	assert.NoDirExists(t, filepath.Join(dir, ".gomeng"), "looking makes nothing")
 
 	shared := firstLayout
 	shared.Left.Size, shared.Bottom.View = 20, "data/towers"
-	require.NoError(t, s.ShareLayout(shared))
+	require.NoError(t, s.Share(shared))
 	mine := shared
 	mine.Bottom.Hidden = true
-	s.KeepLayout(mine, firstLayout)
+	s.Keep(mine)
 	assert.Equal(t, "[panels]\n[panels.bottom]\nhidden = true\n", settingsFile(t, dir, "editor.local.toml"), "only what is not as in the project")
 	assert.Equal(t, "*.local.toml\n", settingsFile(t, dir, ".gitignore"))
-	assert.Equal(t, mine, s.Layout(firstLayout))
+	assert.Equal(t, mine, s.Get())
+
+	tower := SettingsOf(dir).LayoutOf("Tower \"1\"", firstLayout)
+	assert.Equal(t, firstLayout, tower.Get(), "every workbench has its own")
+	wide := firstLayout
+	wide.Left.Size = 40
+	tower.Keep(wide)
+	assert.Equal(t, wide, tower.Get())
+	assert.Equal(t, firstLayout, tower.Reset())
 
 	// What the project changes later counts, where this computer has nothing else.
 	require.NoError(t, os.WriteFile(filepath.Join(dir, ".gomeng", "editor.toml"), []byte("[panels.left]\nsize = 25\n[panels.bottom]\nhidden = false\n"), 0o644))
-	now := s.Layout(firstLayout)
+	now := s.Get()
 	assert.Equal(t, 25., now.Left.Size)
 	assert.True(t, now.Bottom.Hidden)
 
-	now = s.ResetLayout(firstLayout)
+	now = s.Reset()
 	assert.Equal(t, 25., now.Left.Size)
 	assert.False(t, now.Bottom.Hidden)
 	assert.NotContains(t, settingsFile(t, dir, "editor.local.toml"), "panels")

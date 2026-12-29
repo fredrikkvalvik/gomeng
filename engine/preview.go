@@ -142,7 +142,7 @@ func (p *previewer) update(real *game, wanted editorlink.Preview) {
 	}
 	was := p.wanted
 	p.wanted = wanted
-	other := copied || p.game == nil || was.Table != wanted.Table || was.Key != wanted.Key || was.Version != wanted.Version
+	other := copied || p.game == nil || was.Table != wanted.Table || was.Key != wanted.Key || was.Surface != wanted.Surface || was.Version != wanted.Version
 	if other || !p.stopped {
 		p.stopped = !p.scripts.Within(previewLimit, func() { p.goOn(real, was, other) })
 		if p.stopped {
@@ -309,6 +309,7 @@ func (p *previewer) document() (scene.Document, error) {
 			text("Name", api.PreviewScript),
 			{Name: "Fields", Value: api.Value{Kind: api.KindStruct, Fields: []api.Field{
 				text("Table", p.wanted.Table), text("Key", p.wanted.Key), {Name: "Moved", Value: moved},
+				{Name: "Surface", Value: api.Value{Kind: api.KindBool, Bool: p.wanted.Surface}},
 			}}},
 		}}},
 	}}}, err

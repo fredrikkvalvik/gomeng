@@ -56,6 +56,27 @@ func init() {
 			d.Depth++
 		}
 	})
+	script.RegisterWorkbench("Chart", func(w *script.Workbench[chart]) {
+		w.Panel("Size", func(t *script.Tool, c *chart) {
+			t.Field(&c.Size)
+			if t.Button("Double") {
+				c.Size *= 2
+			}
+			if t.Button("Break") {
+				c.Size = 0
+				panic("it broke")
+			}
+		})
+		w.Panel("Broken", func(t *script.Tool, c *chart) {
+			t.Text(t.Key())
+			panic("oops")
+		})
+		w.Panel("Both", func(t *script.Tool, c *chart) {
+			t.Text(fmt.Sprint("Size ", c.Size))
+			t.Button("Double")
+			c.Seed = int(t.Handle("Seed", script.Vec2{X: float64(c.Seed)}).At.X)
+		})
+	})
 	script.RegisterTool("Dig", dig)
 	script.RegisterTool("Swap", func(t *script.Tool, l *limits) {
 		if t.Button("Swap") {

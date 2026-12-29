@@ -34,6 +34,8 @@ type DataType struct {
 	// Preview says that the game can show an entry by itself.
 	Preview bool
 	Tools   []ToolType
+	// Workbench is the window that the game has for an entry, or nil.
+	Workbench *WorkbenchType
 }
 
 // PreviewScript is the name of the script that shows an entry of data, for the editor.

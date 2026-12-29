@@ -24,7 +24,7 @@ import (
 )
 
 // Version changes whenever the messages do. Both sides must have the same one.
-const Version = 37
+const Version = 38
 
 // AddressEnv is the environment variable that tells a game where its editor
 // listens. A game without it runs on its own.
@@ -217,6 +217,7 @@ type (
 		// as First.LookAll says.
 		Show
 		Of      Subject
+		Surface bool                // it is that of a workbench of the game, if there is one
 		Round   int                 // another number starts it over
 		Speed   float64             // of its time; 0 is a pause
 		Handles []api.PreviewHandle // those that the user has dragged

@@ -182,6 +182,22 @@ func TestPreview(t *testing.T) {
 	assert.Same(t, running, p.game)
 }
 
+func TestTheSurfaceOfAWorkbench(t *testing.T) {
+	skipIfShort(t)
+	g, v := previewed(t, "testdata/world")
+	v.ask("ideas", "flat")
+	waitForPreview(t, g)
+	p := g.previews.of(0)
+	entities := func() int { return len(p.game.current.scene.Entities()) }
+	small := entities()
+	next := *v.wants
+	next.Surface = true
+	v.wants = &next
+	g.previews.update(g)
+	assert.Equal(t, 3*(small-1), entities()-1, "it has three enemies, and the preview one")
+	assert.Empty(t, v.problems)
+}
+
 // The preview of a tower has the scripts of the whole game that a tower meets.
 func TestTheFiringRangeOfDefense(t *testing.T) {
 	skipIfShort(t)

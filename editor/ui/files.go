@@ -350,17 +350,16 @@ func kindChoices() (options []fluidui.SelectOption) {
 	return options
 }
 
-func filesControls(m *model) []fluidui.Element {
-	b := m.browser
+func filesControls(b *fileBrowser) []fluidui.Element {
 	return []fluidui.Element{
 		fluidui.NewNativeSelect(fluidui.NativeSelectProps{Options: kindChoices(), OnChange: b.kind.Set}).ID("files-kind").AccessibleName("Kind of file").
 			BindValue(b.kind).Height(fluidui.Px(rowHeight)).Width(fluidui.Px(130)),
 	}
 }
 
-// filesPane has everything that can be used in a scene, to drag it there.
-func filesPane(m *model) fluidui.Element {
-	return fluidui.FlexColumn(m.browser.element().Grow(1)).Padding(space, space, 0, 2*space)
+// filesPane has everything that can be used in a scene or a field, to drag it there.
+func filesPane(b *fileBrowser) fluidui.Element {
+	return fluidui.FlexColumn(b.element().Grow(1)).Padding(space, space, 0, 2*space)
 }
 
 // openCard does what a click on a card of the panel means: it shows more of it, if there is

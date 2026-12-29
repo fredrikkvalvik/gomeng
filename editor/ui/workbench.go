@@ -93,7 +93,8 @@ type workbench struct {
 	refs     map[string]*refList // by row key too
 	found    usesFound
 	tools    toolboxes
-	tablesOf *session.Table // the first one of the newest view, to see if there are others
+	own      map[string]*fluidui.Property[[]row] // of the panels that the game has for the window, by name
+	tablesOf *session.Table                      // the first one of the newest view, to see if there are others
 }
 
 // surface is the large area in the middle of a workbench.
@@ -127,13 +128,18 @@ func newWorkbench(in *shared, of session.Place) *workbench {
 		folded:  map[string]bool{},
 		fields:  map[string]*field{},
 		refs:    map[string]*refList{},
+		own:     map[string]*fluidui.Property[[]row]{},
 	}
 	m.opened = fluidui.Computed2(m.tables, m.table, tableIn)
 	m.hasTable = fluidui.Computed(m.opened, func(t session.Table) bool { return t.Name != "" })
 	m.hasEntry = fluidui.Computed2(m.opened, m.entry, canEditEntry)
 	m.preview = fluidui.Computed2(fluidui.Computed2(m.opened, m.entry, previewed), m.tables, func(at session.Place, tables []session.Table) session.Place {
-		if at == (session.Place{}) {
-			return previewed(tableIn(tables, of.Table), of.Key)
+		own := tableIn(tables, of.Table)
+		if own.Workbench != nil && own.Workbench.Surface {
+			own.Preview = true
+		}
+		if at == (session.Place{}) || own.Workbench != nil {
+			return previewed(own, of.Key)
 		}
 		return at
 	})
@@ -210,14 +216,14 @@ func (m *workbench) toggle(label string) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	m.folded[label] = !m.folded[label]
-	m.rows.Set(m.showRows())
+	m.setRows()
 }
 
 // refresh shows what is selected now.
 func (m *workbench) refresh() {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	m.rows.Set(m.showRows())
+	m.setRows()
 }
 
 // showOther is refresh for another entry.
@@ -225,7 +231,14 @@ func (m *workbench) showOther() {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	m.findUses()
+	m.setRows()
+}
+
+// setRows updates the rows of the inspector and of the panels that the game has. Call it with
+// mu held.
+func (m *workbench) setRows() {
 	m.rows.Set(m.showRows())
+	m.showOwnPanels()
 }
 
 // show takes over a new view of the session.
@@ -243,7 +256,7 @@ func (m *workbench) show(v session.View) {
 		m.tablesOf = first
 		m.findUses()
 	}
-	m.rows.Set(m.showRows())
+	m.setRows()
 }
 
 // showRows updates the fields of what is selected, an entry while a table is open, and

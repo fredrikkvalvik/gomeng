@@ -6,9 +6,19 @@ type ToolType struct {
 	Name string // for the user
 }
 
+// WorkbenchType is a window that a game has for the entries of a type of data, see
+// script.RegisterWorkbench. All its panels are one tool.
+type WorkbenchType struct {
+	ToolType
+	Panels []string
+	// Surface says that it has a preview of its own.
+	Surface bool
+}
+
 // ToolCall asks a tool what it looks like, or lets it act first.
 type ToolCall struct {
 	Tool   string  // an ID
+	Key    string  // of the entry that it is used on, or empty
 	Fields []Field // of the value that it is for; a missing one is what it starts with
 	Kept   []Field // what the user has set its own controls to, by their ID
 	Act    ToolAct // what the user has done with it, if anything
@@ -99,6 +109,7 @@ type ToolControl struct {
 	ID    string // different for every control of a tool, with those of its groups and a slash before it
 	Kind  ToolControlKind
 	Label string
+	Panel string // the one of a workbench that it is in; its ID begins with that and a slash
 	// Path leads to the field of a ToolField: the names of fields and the indexes in lists.
 	Path      []string
 	Value     Value    // of a slider, a switch or a choice
@@ -117,6 +128,7 @@ const (
 	ToolChoice
 	ToolButton
 	ToolText
-	ToolMenu  // does something when one of its Choices is picked: a ToolClick on its ID, a slash and that
-	ToolGroup // the controls after it are in it if their ID begins with its own and a slash
+	ToolMenu    // does something when one of its Choices is picked: a ToolClick on its ID, a slash and that
+	ToolGroup   // the controls after it are in it if their ID begins with its own and a slash
+	ToolProblem // what is wrong with a panel, which may have some of its controls before that
 )

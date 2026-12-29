@@ -206,13 +206,10 @@ func Run(dir string) error {
 
 // loadSettings takes over those of the game in a directory.
 func (m *model) loadSettings(dir string) {
-	settings, first := session.SettingsOf(dir), m.panels.first
+	settings := session.SettingsOf(dir)
 	m.snapping.keep = settings.KeepSnapping
 	m.snapping.load(settings.Snapping())
-	m.panels.keep = func(l session.Layout) { settings.KeepLayout(l, first) }
-	m.panels.reset = func() session.Layout { return settings.ResetLayout(first) }
-	m.panels.share = settings.ShareLayout
-	m.panels.set(settings.Layout(first))
+	m.panels.follow(settings.LayoutOf("", m.panels.first))
 }
 
 func toolbar(m *model) fluidui.Element {
@@ -260,21 +257,29 @@ func line() fluidui.Element {
 
 // inspector is a column that is made again when the rows change. A
 // fluidui.List would do that by itself, but there Tab cannot leave a row.
-func inspector(m *workbench) fluidui.Element {
-	const rowsID = "rows"
-	area := fluidui.ScrollArea().ID(inspectorID).Grow(1).Width(fluidui.Percent(100))
-	return bind(area, m.rows, fluidui.Target[[]row]{
+func inspector(m *workbench) fluidui.Element { return rowsArea(m, inspectorID, m.rows) }
+
+// rowsArea shows some rows, as the inspector does.
+func rowsArea(m *workbench, id string, rows *fluidui.Property[[]row]) fluidui.Element {
+	rowsID := id + "/rows"
+	area := fluidui.ScrollArea().ID(id).Grow(1).Width(fluidui.Percent(100))
+	return bind(area, rows, fluidui.Target[[]row]{
 		Name: "rows", OneWay: true,
-		Apply: func(ui *fluidui.UI, area *fluidui.Widget, rows []row) error {
-			m.putBackNumber() // its control is about to go
-			m.leaveField()
+		Apply: func(ui *fluidui.UI, area *fluidui.Widget, now []row) error {
+			// The controls here are about to go.
+			if m.dragged != nil && !m.hasElsewhere(m.dragged.f, rows) {
+				m.putBackNumber()
+			}
+			if m.active != nil && !m.hasElsewhere(m.active, rows) {
+				m.leaveField()
+			}
 			if _, exists := ui.Lookup(rowsID); exists {
 				if err := ui.Remove(rowsID); err != nil {
 					return err
 				}
 			}
-			elements := make([]fluidui.Element, len(rows))
-			for i, r := range rows {
+			elements := make([]fluidui.Element, len(now))
+			for i, r := range now {
 				elements[i] = rowElement(m, r)
 			}
 			return ui.AddChildTree(area.ID, fluidui.FlexColumn(elements...).ID(rowsID).Gap(2).Width(fluidui.Percent(100)))

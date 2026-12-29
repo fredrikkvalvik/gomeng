@@ -219,6 +219,9 @@ animation = "walk"
 `,
 }
 
+// fenced is yard with a gate, for the workbench of those.
+var fenced = yard.With("data/gates.toml", "format = 1\n\n[[entry]]\nkey = \"north\"\nwide = 4\n")
+
 // flagged is animated with flags, which show a picture out of a sheet. The one of foe says
 // nothing, and a new one is frame 2 of hero.
 var flagged = animated.With("data/flags.toml", `format = 1
@@ -611,6 +614,15 @@ type Level struct{ Damage, Wait int }
 // Flag is an entry of the table flags.
 type Flag struct{ Art script.Sprite }
 
+// Gate is an entry of the table gates, which has a workbench of its own.
+type Gate struct {
+	Wide, High int
+	Swing      Swing
+}
+
+// Swing is the type of a field with a tool.
+type Swing struct{ Far float64 }
+
 // Shot is an entry of the table shots.
 type Shot struct{ Path Path }
 
@@ -664,6 +676,13 @@ func init() {
 	script.RegisterData("shots", func() Shot { return Shot{} })
 	script.RegisterData("flags", func() Flag { return Flag{Art: script.Sprite{Sheet: "hero", Frame: 2}} })
 	script.RegisterTool("Paint", func(t *script.Tool, f *Flag) { t.Field(&f.Art) })
+	script.RegisterData("gates", func() Gate { return Gate{Wide: 2, High: 3, Swing: Swing{Far: 1}} })
+	script.RegisterTool("Open", func(t *script.Tool, s *Swing) { s.Far = t.Handle("Edge", script.Vec2{X: s.Far}).At.X })
+	script.RegisterWorkbench("Gate", func(w *script.Workbench[Gate]) {
+		w.Surface(func(script.Preview, script.Ref[Gate]) {})
+		w.Panel("Shape", shapeOfGate)
+		w.Panel("Sums", sumsOfGate)
+	})
 	script.RegisterPreview(func(script.Preview, script.Ref[Shot]) {})
 	script.RegisterPreview(func(script.Preview, script.Ref[Tower]) {}) // the fake game shows nothing in it
 	script.RegisterBlock("burn", func() Burn { return Burn{Seconds: 2} })
@@ -683,6 +702,25 @@ func init() {
 	})
 	script.RegisterBlock("wave", func() Wave { return Wave{Wide: 1} })
 	script.RegisterBlock("push", func() Push { return Push{Far: 1} })
+}
+
+func shapeOfGate(t *script.Tool, g *Gate) {
+	t.Field(&g.Wide)
+	if g.Wide > 9 {
+		panic("no hinge can hold that")
+	}
+	t.Field(&g.Swing)
+	if t.Button("Double") {
+		g.Wide, g.High = 2*g.Wide, 2*g.High
+	}
+}
+
+func sumsOfGate(t *script.Tool, g *Gate) {
+	t.Text(fmt.Sprintf("%s covers %d", t.Key(), g.Wide*g.High))
+	t.Handle("Hinge", script.Vec2{X: -1})
+	if t.Button("Make it square") {
+		g.High = g.Wide
+	}
 }
 
 // upgrade is a tool with every kind of control.

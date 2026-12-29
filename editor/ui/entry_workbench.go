@@ -59,12 +59,15 @@ func (m *model) openAlone(at session.Place) {
 	w.on.Store(&on)
 	w.register(m)
 	w.look(at)
-	width := 1040
-	if w.preview.Get() == (session.Place{}) {
+	width, height := 1040, 640
+	switch {
+	case w.tableNamed(at.Table).Workbench != nil:
+		width, height = 1180, 760
+	case w.preview.Get() == (session.Place{}):
 		width = 420
 	}
 	w.window = m.openWindow(Content{
-		Title: at.Table + " " + at.Key + " – " + m.projectName.Get() + " – Gomeng", Width: width, Height: 640,
+		Title: at.Table + " " + at.Key + " – " + m.projectName.Get() + " – Gomeng", Width: width, Height: height,
 		Element: func() fluidui.Element { return w.element(nil, nil, nil) }, MayClose: func() bool { return w.mayClose(m) },
 	})
 	m.mu.Lock()
@@ -76,7 +79,8 @@ func (m *model) openAlone(at session.Place) {
 // register is that of the main workbench, for an entry.
 func (w *entryWorkbench) register(m *model) {
 	fields := func() fluidui.Element { return inspector(w.workbench) }
-	if w.preview.Get() == (session.Place{}) {
+	own, hasPreview := w.tableNamed(w.of.Table).Workbench, w.preview.Get() != session.Place{}
+	if !hasPreview && own == nil {
 		w.setSurface(surface{element: func() fluidui.Element {
 			return fluidui.FlexColumn(fields()).AccessibleName("Inspector")
 		}, view: func() *viewControls { return nil }})
@@ -84,9 +88,16 @@ func (w *entryWorkbench) register(m *model) {
 		p := w.shownEntry
 		p.inMiddle, p.controls = true, p.large
 		w.setSurface(surface{element: func() fluidui.Element { return p.element(p.large) }, view: func() *viewControls { return p.large }})
+	}
+	switch {
+	case own != nil:
+		w.registerOwn(m, own.Name)
+	case hasPreview:
 		w.addPanel(panelView{name: inspectorView, title: "Inspector", home: rightPanel, content: func(*fluidui.UI) fluidui.Element { return fields() }})
 		w.panels.reveal(inspectorView)
 		w.panels.first = w.panels.layout.Get()
+	}
+	if own != nil || hasPreview {
 		w.addActions(panelMenu, panelActions(w.workbench)...)
 	}
 	w.addActions(fileMenu,

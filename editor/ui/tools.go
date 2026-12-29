@@ -16,7 +16,7 @@ import (
 // toolboxes are the tools of the game that are open in a window. The mu of the workbench
 // guards all of it.
 type toolboxes struct {
-	open []*toolbox             // the user opens one at a time
+	open []*toolbox             // the user opens one at a time, beside the one that stays
 	kept map[string][]api.Field // what the user has set the controls of each to, by the name of its box
 
 	handles   []api.PreviewHandle // those of the preview
@@ -36,6 +36,7 @@ func (b *toolboxes) named(name string) *toolbox {
 // toolbox is one open tool.
 type toolbox struct {
 	name     string // see toolTarget.name
+	stays    bool   // it is that of the window's own panels, see showOwnPanels
 	selected string // the ID of the mark that was used last
 
 	asked   toolAsked
@@ -124,7 +125,7 @@ func (m *workbench) askTool(box *toolbox, tool string, of toolTarget) bool {
 	if box.held == nil && box.asked.at != of.at {
 		box.selected = "" // another value has other marks
 	}
-	call := api.ToolCall{Tool: tool, Fields: of.fields, Kept: m.tools.kept[box.name], Selected: box.selected}
+	call := api.ToolCall{Tool: tool, Key: of.at.Key, Fields: of.fields, Kept: m.tools.kept[box.name], Selected: box.selected}
 	if of.at.Table != "" {
 		call.Handles, call.In3D = m.tools.handles, m.tools.preview3D
 	} else {
@@ -157,37 +158,39 @@ func (f *form) addControls(place string, box *toolbox, controls []api.ToolContro
 		keep := func(v api.Value) error { f.m.keepControl(box.name, c.ID, v); return nil }
 		switch c.Kind {
 		case api.ToolField:
-			f.addToolField(place, c, of)
+			f.addToolField(place, box, c, of)
 		case api.ToolSlider:
 			f.add(rowSpec{
-				key: place + c.ID, name: c.Label, kind: sliderRow, inside: true, value: c.Value,
+				key: place + c.ID, name: c.Label, kind: sliderRow, inside: !box.stays, value: c.Value,
 				low: c.Low, high: c.High, limits: scene.Limits{Least: c.Low, Most: c.High},
 				change: func(v api.Value) error { return keep(valueOf(min(max(v.Float, c.Low), c.High))) },
 			})
 		case api.ToolSwitch:
-			f.add(rowSpec{key: place + c.ID, name: c.Label, kind: boolRow, inside: true, value: c.Value, change: keep})
+			f.add(rowSpec{key: place + c.ID, name: c.Label, kind: boolRow, inside: !box.stays, value: c.Value, change: keep})
 		case api.ToolChoice:
 			shape := api.Shape{Kind: api.KindString, Choices: c.Choices}
-			f.add(rowSpec{key: place + c.ID, name: c.Label, kind: choiceRow, inside: true, value: c.Value, options: f.m.optionsFor(shape, c.Value), change: keep})
+			f.add(rowSpec{key: place + c.ID, name: c.Label, kind: choiceRow, inside: !box.stays, value: c.Value, options: f.m.optionsFor(shape, c.Value), change: keep})
 		case api.ToolButton:
-			f.rows = append(f.rows, row{kind: toolButtonRow, key: place + c.ID, label: c.Label, tool: box.name, control: c.ID, inside: true})
+			f.rows = append(f.rows, row{kind: toolButtonRow, key: place + c.ID, label: c.Label, tool: box.name, control: c.ID, inside: !box.stays})
 		case api.ToolMenu:
 			var options []fluidui.SelectOption
 			for _, o := range c.Choices {
 				options = append(options, fluidui.SelectOption{Value: o, Label: o})
 			}
-			f.rows = append(f.rows, row{kind: toolMenuRow, key: place + c.ID, label: c.Label, tool: box.name, control: c.ID, options: options, inside: true})
+			f.rows = append(f.rows, row{kind: toolMenuRow, key: place + c.ID, label: c.Label, tool: box.name, control: c.ID, options: options, inside: !box.stays})
 		case api.ToolText:
 			// It is a value, so that the rows stay as they are when it changes.
-			f.add(rowSpec{key: place + "text" + strconv.Itoa(i), kind: toolTextRow, inside: true, value: valueOf(c.Label)})
+			f.add(rowSpec{key: place + "text" + strconv.Itoa(i), kind: toolTextRow, inside: !box.stays, value: valueOf(c.Label)})
 		case api.ToolGroup:
-			f.rows = append(f.rows, row{kind: groupRow, key: place + c.ID, label: c.Label, inside: true})
+			f.rows = append(f.rows, row{kind: groupRow, key: place + c.ID, label: c.Label, inside: !box.stays})
+		case api.ToolProblem:
+			f.rows = append(f.rows, row{kind: problemRow, key: place + "problem" + strconv.Itoa(i), label: c.Label})
 		}
 	}
 }
 
 // addToolField adds the row of a field that a tool shows, which can be inside another one.
-func (f *form) addToolField(place string, c api.ToolControl, of toolTarget) {
+func (f *form) addToolField(place string, box *toolbox, c api.ToolControl, of toolTarget) {
 	path := c.Path
 	if of.at.Field != "" {
 		path = slices.Concat([]string{of.at.Field}, path)
@@ -196,9 +199,15 @@ func (f *form) addToolField(place string, c api.ToolControl, of toolTarget) {
 	if !ok {
 		return // the answer is from before the scripts changed
 	}
+	if box.stays && len(path) == 1 && len(known.Shape.Tools) > 0 {
+		on := of.ofField(path[0])
+		on.place = place // the inspector has them too
+		f.addTools(known.Shape.Tools, on)
+		return
+	}
 	now := orStart(valueAt(of.value(path[0]), path[1:]), emptyOf(known.Shape))
 	f.add(rowSpec{
-		key: place + c.ID, name: known.Name, kind: kindOfShape(known.Shape), inside: true, table: known.Shape.RefersTo, file: known.Shape.File, limits: limitsOf("", known),
+		key: place + c.ID, name: known.Name, kind: kindOfShape(known.Shape), inside: !box.stays, table: known.Shape.RefersTo, file: known.Shape.File, limits: limitsOf("", known),
 		options: f.m.optionsFor(known.Shape, now), value: now,
 		change: func(v api.Value) error {
 			f.m.mu.Lock()
@@ -360,9 +369,9 @@ func (m *workbench) putBackTool(box *toolbox) {
 func (m *workbench) openTool(name string) {
 	m.mu.Lock()
 	was := m.tools.named(name)
-	m.tools.open = nil
+	m.tools.open = slices.DeleteFunc(m.tools.open, func(o *toolbox) bool { return !o.stays })
 	if was == nil && name != "" {
-		m.tools.open = []*toolbox{{name: name}}
+		m.tools.open = append(m.tools.open, &toolbox{name: name})
 	}
 	m.tools.looks++
 	m.mu.Unlock()

@@ -142,7 +142,7 @@ func (h *Host) Types() (types api.Types, err error) {
 		if err != nil {
 			return types, fmt.Errorf("type of data %s: %w", t.name, err)
 		}
-		if previews[t.typ] == nil {
+		if previews[t.typ] == nil && workbenches[t.typ].surface == nil {
 			for _, f := range shapes.Structs[shape.Struct].Fields {
 				if f.Gizmo != "" {
 					shapes.Problems = append(shapes.Problems, fmt.Sprintf("%s.%s: the gizmo %s of data is only seen in a preview, see RegisterPreview", t.typ.Name(), f.Name, f.Gizmo))
@@ -153,11 +153,16 @@ func (h *Host) Types() (types api.Types, err error) {
 		if err != nil {
 			return types, fmt.Errorf("type of data %s: %w", t.name, err)
 		}
-		all = append(all, api.DataType{Name: t.name, Struct: shape.Struct, Fresh: fresh, Preview: previews[t.typ] != nil, Tools: shape.Tools})
+		all = append(all, api.DataType{Name: t.name, Struct: shape.Struct, Fresh: fresh, Preview: previews[t.typ] != nil, Tools: shape.Tools, Workbench: workbenchOf(t.typ)})
 	}
 	for typ := range previews {
 		if dataTables[typ] == nil {
 			return types, fmt.Errorf("there is a preview for %s, but it is not registered with RegisterData", typ)
+		}
+	}
+	for typ := range workbenches {
+		if dataTables[typ] == nil {
+			return types, fmt.Errorf("there is a workbench for %s, but it is not registered with RegisterData", typ)
 		}
 	}
 	scripts, err := h.Names()

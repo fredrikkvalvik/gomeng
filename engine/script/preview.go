@@ -69,6 +69,7 @@ func RegisterPreview[T any](show func(p Preview, entry Ref[T])) {
 // preview is api.PreviewScript.
 type preview struct {
 	Table, Key string
+	Surface    bool                // that of the workbench, if there is one
 	Moved      []api.PreviewHandle // where the user has dragged handles
 
 	// The engine reads these.
@@ -83,7 +84,11 @@ func (p *preview) ScriptName() string { return api.PreviewScript }
 
 func (p *preview) Start(ctx Context) {
 	for typ, t := range dataTables {
-		if show := previews[typ]; t.name == p.Table && show != nil {
+		show := previews[typ]
+		if own := workbenches[typ].surface; p.Surface && own != nil {
+			show = own
+		}
+		if t.name == p.Table && show != nil {
 			show(previewContext{ctx, p}, p.Key)
 			return
 		}

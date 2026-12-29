@@ -96,6 +96,7 @@ func init() {
 			"Shape":         reflect.TypeFor[api.Shape](),
 
 			"ToolType":        reflect.TypeFor[api.ToolType](),
+			"WorkbenchType":   reflect.TypeFor[api.WorkbenchType](),
 			"ToolCall":        reflect.TypeFor[api.ToolCall](),
 			"ToolAnswer":      reflect.TypeFor[api.ToolAnswer](),
 			"ToolEntry":       reflect.TypeFor[api.ToolEntry](),

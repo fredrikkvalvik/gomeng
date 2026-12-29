@@ -33,6 +33,16 @@ func init() {
 	})
 }
 
+func init() {
+	script.RegisterWorkbench("Idea", func(w *script.Workbench[Idea]) {
+		w.Surface(func(p script.Preview, key script.Ref[Idea]) {
+			for i := range 3 {
+				p.Spawn("enemy", script.Vec2{X: 10 * float64(i)})
+			}
+		})
+	})
+}
+
 // Idea is data with a preview: something in 2D, or a crate in the 3D world.
 type Idea struct {
 	Solid bool

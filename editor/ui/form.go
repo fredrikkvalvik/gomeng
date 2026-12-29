@@ -108,14 +108,7 @@ func (m *workbench) showEntry(t session.Table) []row {
 		head.to, head.locked = owner, t.Locked[key]
 	}
 	f.header(head)
-	on := toolTarget{at: session.ToolPlace{Place: owner}, place: place, known: t.Fields, fields: t.Entries[at].Fields, fresh: t.Fresh, set: func(field string, v api.Value) error {
-		return m.setEntryField(owner, field, v)
-	}, now: func() []api.Field {
-		if at := entryIndex(m.tableNamed(owner.Table), owner.Key); at >= 0 {
-			return m.tableNamed(owner.Table).Entries[at].Fields
-		}
-		return nil
-	}}
+	on := m.toolsOn(t, at)
 	f.addTools(m.toolsOfData(t.Name), on) // first, as there can be many fields
 	for _, known := range t.Fields {
 		value, start := valueIn(t.Entries[at].Fields, known.Name), valueIn(t.Fresh, known.Name)
@@ -140,6 +133,19 @@ func (m *workbench) showEntry(t session.Table) []row {
 	}
 	m.showUses(f, place)
 	return f.rows
+}
+
+// toolsOn returns the target for the tools of an entry, by its index in the table.
+func (m *workbench) toolsOn(t session.Table, at int) toolTarget {
+	of := session.Place{Table: t.Name, Key: t.Entries[at].Key}
+	return toolTarget{at: session.ToolPlace{Place: of}, place: placeOfEntry(of), known: t.Fields, fields: t.Entries[at].Fields, fresh: t.Fresh, set: func(field string, v api.Value) error {
+		return m.setEntryField(of, field, v)
+	}, now: func() []api.Field {
+		if at := entryIndex(m.tableNamed(of.Table), of.Key); at >= 0 {
+			return m.tableNamed(of.Table).Entries[at].Fields
+		}
+		return nil
+	}}
 }
 
 // placeOfEntry is what the keys of an entry's rows begin with.

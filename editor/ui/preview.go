@@ -283,7 +283,7 @@ func (p *previewPanel) ask(size fluidui.Rect) {
 	p.begin(size)
 	known := p.taken == p.wanted
 	p.mu.Unlock()
-	show := protocol.ShowPreview{Of: protocol.Subject{Table: at.Table, Key: at.Key}, Round: p.askedFor.Round, Handles: p.handles[at.Table], Try: p.try}
+	show := protocol.ShowPreview{Of: protocol.Subject{Table: at.Table, Key: at.Key}, Surface: p.m.of != session.Place{}, Round: p.askedFor.Round, Handles: p.handles[at.Table], Try: p.try}
 	show.Show = p.request(size, p.m.density)
 	if here := p.here(); !known && here.look == nil && here.moved == nil {
 		show.Look, show.Eye = nil, nil // the game knows what there is to see at first
