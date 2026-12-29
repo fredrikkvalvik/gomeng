@@ -36,7 +36,7 @@ func (t *Table) Entry(key string, test func(entry *Entry)) {
 	if keys := t.InGame(); !slices.Contains(keys, key) {
 		t.e.fail("there is no entry %q: the game has %q", key, keys)
 	}
-	t.e.enter(key, func() { test(&Entry{t, key}) })
+	t.e.enter(key, func() { test(&Entry{table: t, key: key}) })
 }
 
 // Columns returns the titles of the columns in view, from left to right.
@@ -75,11 +75,15 @@ func (t *Table) InGame() (keys []string) {
 type Entry struct {
 	table *Table
 	key   string
+	alone bool // it has the window that the test is in, which has no table
 }
 
 // Select clicks on it in the table.
 func (y *Entry) Select() {
 	y.table.e.t.Helper()
+	if y.alone {
+		return
+	}
 	y.table.Click(cell(y.key, "Key"))
 }
 

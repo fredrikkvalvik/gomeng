@@ -61,6 +61,10 @@ func (noProject) NewScene(string, bool) error             { return errNoProject 
 func (noProject) CopyScene(string, string) error          { return errNoProject }
 func (noProject) NewTemplate(string) error                { return errNoProject }
 func (noProject) Export() (string, error)                 { return "", errNoProject }
+func (noProject) OpenEntry(string, string, session.Output) (*session.Workbench, error) {
+	return nil, errNoProject
+}
+func (noProject) OwnerOf(string, string) *session.Workbench { return nil }
 
 // pickProject lets the user choose a folder to open.
 func (m *model) pickProject() {
@@ -89,6 +93,7 @@ func (m *model) switchTo(dir string) {
 	if err != nil {
 		return
 	}
+	m.closeWindows() // they are about the old one
 	m.connect(opened)
 	m.panel.clear()
 	m.shownEntry.clear()

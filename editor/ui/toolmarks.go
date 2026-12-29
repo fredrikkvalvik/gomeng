@@ -71,7 +71,7 @@ func (m *workbench) toolOf(at session.Place) (v toolView, ok bool) {
 	defer m.mu.Unlock()
 	box := &m.tools
 	of := box.of.at
-	if box.open == "" || of.Table != at.Table || of.Key != at.Key || of.Entity != at.Entity || box.of.call.Tool != box.asked.call.Tool {
+	if box.open == "" || whyReadOnly(m.tableNamed(at.Table), at.Key) != "" || of.Table != at.Table || of.Key != at.Key || of.Entity != at.Entity || box.of.call.Tool != box.asked.call.Tool {
 		return v, false
 	}
 	return toolView{marks: box.look.Marks, brush: box.look.Brush, selected: box.selected}, true

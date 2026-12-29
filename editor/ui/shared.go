@@ -27,6 +27,9 @@ type shared struct {
 	cache          session.Cache
 	playSound      func(file string) error // or stop it, if it plays
 
+	openWindow func(Content) SystemWindow
+	toFront    func() // the main window
+
 	switching sync.Mutex // held while a project is opened
 	quit      func()
 	left      atomic.Bool // the user has decided to close the editor
@@ -37,7 +40,6 @@ type shared struct {
 
 	// The running game.
 	status   *fluidui.Property[string]
-	trouble  *fluidui.Property[string] // what is wrong with it
 	running  *fluidui.Property[bool]
 	stopped  *fluidui.Property[bool]
 	playing  *fluidui.Property[bool]
@@ -68,7 +70,6 @@ func newShared() *shared {
 		noProject:     fluidui.NewProperty(true),
 		recent:        fluidui.NewProperty([]string(nil)),
 		status:        fluidui.NewProperty(""),
-		trouble:       fluidui.NewProperty(""),
 		running:       fluidui.NewProperty(false),
 		stopped:       fluidui.NewProperty(false),
 		playing:       fluidui.NewProperty(false),
@@ -85,6 +86,7 @@ func newShared() *shared {
 		unsaved:       fluidui.NewProperty(false),
 		unsavedScenes: fluidui.NewProperty([]string(nil)),
 		code:          newCodeOpener(),
+		toFront:       func() {},
 	}
 	s.hasProject = fluidui.Computed(s.noProject, func(none bool) bool { return !none })
 	s.canPlay = fluidui.Computed(s.playing, func(playing bool) bool { return !playing })
@@ -107,7 +109,6 @@ func (s *shared) connect(c controls) {
 // show takes over what a new view of the session says about the project.
 func (s *shared) show(v session.View) {
 	s.status.Set(statusOf(v))
-	s.trouble.Set(v.Problem)
 	s.running.Set(v.Phase == session.Running)
 	s.stopped.Set(v.Phase == session.Stopped)
 	s.playing.Set(v.Playing)

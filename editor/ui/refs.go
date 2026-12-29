@@ -43,7 +43,7 @@ func newRefList(m *workbench, id string, owner session.Place, field string) *ref
 // refTable makes the table for a list of references to entries of another one. uses
 // are all there are, to say which entries something else has too.
 func refTable(to session.Table, items []api.Value, owner session.Place, uses []session.Use, readOnly string) session.Table {
-	t := session.Table{Name: to.Name, ReadOnly: to.ReadOnly}
+	t := session.Table{Name: to.Name, ReadOnly: to.ReadOnly, Locked: map[string]string{}}
 	if readOnly != "" {
 		t.ReadOnly = readOnly
 	}
@@ -59,6 +59,9 @@ func refTable(to session.Table, items []api.Value, owner session.Place, uses []s
 		if len(others) > 0 {
 			shared = true
 			e.Fields = append(e.Fields, api.Field{Name: sharedColumn, Value: api.Value{Kind: api.KindString, String: strings.Join(others, ", ")}})
+		}
+		if by := to.Locked[item.String]; by != "" {
+			t.Locked[e.Key] = by
 		}
 		if at := entryIndex(to, item.String); at >= 0 {
 			e.Fields = append(e.Fields, to.Entries[at].Fields...)

@@ -34,9 +34,28 @@ type Outside struct {
 	PickPlace  func() (string, error)  // the same for where a new game goes
 	ShowFolder func(dir string) error  // outside the editor
 	PlaySound  func(file string) error // or stop it, if it plays
+	OpenWindow func(Content) SystemWindow
 }
 
-// Window is what is in the editor's window. Run puts it in a real one.
+// Content is what the editor puts in a window of the system.
+type Content struct {
+	Title         string
+	Width, Height int
+	Element       func() fluidui.Element
+	// MayClose is asked before the window closes. If the answer is false, the editor closes it
+	// later, or not at all.
+	MayClose func() bool
+}
+
+// SystemWindow is a window of the system.
+type SystemWindow interface {
+	Focus() // brings it to the front
+	HasFocus() bool
+	SetTitle(title string)
+	Close()
+}
+
+// Window is what is in the editor's main window, which opens the others.
 type Window struct {
 	m        *model
 	projects *session.Workspace
@@ -47,7 +66,7 @@ func NewWindow(out Outside) *Window {
 	m := newModel()
 	log := session.NewLog(m.showLog)
 	projects := session.NewWorkspace(out.Memory, out.Games, session.Output{Log: log, Changed: m.show, Pictured: m.pictured, PreviewPictured: m.shownEntry.takePreview, ThumbnailDrawn: m.thumbnails.take})
-	m.quit, m.pickFolder, m.pickPlace, m.showFolder, m.playSound = out.Quit, out.PickFolder, out.PickPlace, out.ShowFolder, out.PlaySound
+	m.quit, m.pickFolder, m.pickPlace, m.showFolder, m.playSound, m.openWindow = out.Quit, out.PickFolder, out.PickPlace, out.ShowFolder, out.PlaySound, out.OpenWindow
 	m.emptyLog, m.note, m.cache = log.Clear, log.Note, out.Cache
 	m.dir.Watch(m.loadSettings)
 	m.code.command, m.code.keep = projects.CodeCommand, projects.KeepCodeCommand
@@ -62,26 +81,64 @@ func NewWindow(out Outside) *Window {
 // Open opens the game in dir. The window shows what is wrong if it cannot.
 func (w *Window) Open(dir string) { w.m.switchTo(dir) }
 
-// Command does what an item of the menu bar does. It returns false if there is no such item.
+// Show opens the main window.
+func (w *Window) Show() {
+	m := w.m
+	window := m.openWindow(Content{Title: m.title.Get(), Width: 1180, Height: 720, Element: m.element, MayClose: w.MayClose})
+	m.toFront = window.Focus
+	m.title.Watch(func(string) {
+		// This waits for the main thread, which may be waiting for the session.
+		go func() { window.SetTitle(m.title.Get()) }()
+	})
+}
+
+// inFront returns the workbench whose window has the focus, or the main one if none has.
+func (w *Window) inFront() *workbench {
+	for _, other := range w.m.windows() {
+		if other.window.HasFocus() {
+			return other.workbench
+		}
+	}
+	return w.m.workbench
+}
+
+// Command does what an item of the menu bar does, in the window with the focus. It returns
+// false if there is no such item.
 func (w *Window) Command(label string) bool {
-	for _, a := range w.m.allActions() {
+	m := w.inFront()
+	for _, a := range m.allActions() {
 		if a.label == label {
-			w.m.fromMenuBar(a)
+			m.fromMenuBar(a)
 			return true
 		}
 	}
 	return false
 }
 
-// MayClose says if the window can close now. If not, it asks the user, and the answer closes
-// it with Quit.
+// MayClose says if the editor can close now. If so, the other windows close. If not, it asks the
+// user, and the answer closes it with Quit.
 func (w *Window) MayClose() bool { return w.m.mayLeave() }
 
 // Close ends the game of the open project.
 func (w *Window) Close() { w.projects.Close() }
 
-// Content makes everything in the window.
-func (w *Window) Content() fluidui.Element { return w.m.element() }
+// realWindow is a SystemWindow.
+type realWindow struct {
+	*application.WebviewWindow
+	app *application.App
+}
+
+func (w realWindow) Focus() { w.WebviewWindow.Focus() }
+
+func (w realWindow) HasFocus() bool {
+	now := w.app.Window.Current()
+	return now != nil && now.ID() == w.ID()
+}
+
+func (w realWindow) SetTitle(title string) { w.WebviewWindow.SetTitle(title) }
+
+// Close does not wait, because it may be called on the thread that has to do it.
+func (w realWindow) Close() { go w.WebviewWindow.Close() }
 
 // Run opens the editor on the game in dir. If that is empty, it is the last one
 // that was open. On macOS it does not return.
@@ -99,8 +156,9 @@ func Run(dir string) error {
 		return fmt.Errorf("find where to build games: %w", err)
 	}
 	var (
-		app    *application.App
-		sounds player.Player
+		app      *application.App
+		sounds   player.Player
+		showMenu func() // that of the window with the focus
 	)
 	ask := func(title string, places bool) (string, error) {
 		return app.Dialog.OpenFile().SetTitle(title).CanChooseDirectories(true).CanCreateDirectories(places).CanChooseFiles(false).PromptForSingleSelection()
@@ -112,6 +170,19 @@ func Run(dir string) error {
 		PickPlace:  func() (string, error) { return ask("Where to Put the Game", true) },
 		ShowFolder: func(dir string) error { return app.Env.OpenFileManager(dir, false) },
 		PlaySound:  sounds.Play,
+		OpenWindow: func(c Content) SystemWindow {
+			win := app.Window.NewFluidUIWindow(application.FluidUIWindowOptions{
+				Title: c.Title, Width: c.Width, Height: c.Height, MinWidth: min(c.Width, 560), MinHeight: 320,
+				Content: window.Content(c.Element, window.Theme(theme)),
+			})
+			win.RegisterHook(events.Common.WindowClosing, func(event *application.WindowEvent) {
+				if !c.MayClose() {
+					event.Cancel()
+				}
+			})
+			win.OnWindowEvent(events.Common.WindowFocus, func(*application.WindowEvent) { showMenu() })
+			return realWindow{win, app}
+		},
 	})
 	m := w.m
 	if last := m.recent.Get(); dir == "" && len(last) > 0 {
@@ -126,21 +197,10 @@ func Run(dir string) error {
 		ShouldQuit: w.MayClose,
 		OnShutdown: w.Close,
 	})
-	app.Menu.Set(menuBar(m))
-	m.recent.Watch(func([]string) { app.Menu.Set(menuBar(m)) })
-	win := app.Window.NewFluidUIWindow(application.FluidUIWindowOptions{
-		Title: m.title.Get(), Width: 1180, Height: 720, MinWidth: 560, MinHeight: 320,
-		Content: window.Content(w.Content, window.Theme(theme)),
-	})
-	win.RegisterHook(events.Common.WindowClosing, func(event *application.WindowEvent) {
-		if !w.MayClose() {
-			event.Cancel()
-		}
-	})
-	m.title.Watch(func(string) {
-		// This waits for the main thread, which may be waiting for the session.
-		go func() { win.SetTitle(m.title.Get()) }()
-	})
+	showMenu = func() { app.Menu.Set(menuBar(w.inFront(), m)) }
+	showMenu()
+	m.recent.Watch(func([]string) { showMenu() })
+	w.Show()
 	return app.Run()
 }
 
@@ -431,6 +491,14 @@ func componentHeader(m *model, r row) fluidui.Element {
 	var more []fluidui.Element
 	if r.script != "" {
 		more = append(more, iconButton(r.key+"/code", "square-pen", "Open the code of "+r.script, func() { m.openScript(r.script) }).
+			WithTabStop(func() bool { return false }))
+	}
+	if r.to != (session.Place{}) {
+		name, look := "Open in a window of its own", fluidui.Ghost
+		if r.locked != "" {
+			name, look = "Go to "+r.locked, fluidui.Secondary
+		}
+		more = append(more, iconButton(r.key+"/window", "app-window", name, func() { m.openAlone(r.to) }).Variant(look).
 			WithTabStop(func() bool { return false }))
 	}
 	if r.component != scene.TransformIndex && !r.readOnly { // every entity has a transform

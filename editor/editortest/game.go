@@ -39,10 +39,11 @@ var screenSize = image.Pt(640, 480)
 //
 // Places in its scenes are pixels on its screen.
 type Game struct {
-	t      testing.TB
-	dir    string
-	settle func() // lets the editor take in what has happened
-	runGo  func() error
+	t       testing.TB
+	dir     string
+	settle  func() // lets the editor take in what has happened
+	runGo   func() error
+	preview func() int // the ID of the one in the window that the test is in
 
 	mu            sync.Mutex
 	edited        chan struct{} // closed when the code changes
@@ -78,7 +79,7 @@ type run struct {
 }
 
 func newGame(t testing.TB, dir string) *Game {
-	return &Game{t: t, dir: dir, edited: make(chan struct{}), settle: func() {}}
+	return &Game{t: t, dir: dir, edited: make(chan struct{}), settle: func() {}, preview: func() int { return 0 }}
 }
 
 // Build is for the session, like Start and Clean.

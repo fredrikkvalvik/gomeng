@@ -56,6 +56,8 @@ type controls interface {
 	UsesInCode(key string) ([]session.CodeLine, error)
 	ScriptCode(name string) (session.CodeLine, error)
 	OpenCode(command string, at session.CodeLine) error
+	OpenEntry(table, key string, out session.Output) (*session.Workbench, error)
+	OwnerOf(table, key string) *session.Workbench
 }
 
 // model is what the window shows. The session updates it through show, and the
@@ -116,11 +118,12 @@ type model struct {
 	readOnly bool                  // it is not in the scene being edited
 	link     *session.Link         // nil if it does not come from a placed template
 	brush    *brush                // nil if the user does not paint
+	beside   []*entryWorkbench     // the other windows
 }
 
 func newModel() *model {
 	m := &model{
-		workbench:    newWorkbench(newShared()),
+		workbench:    newWorkbench(newShared(), session.Place{}),
 		selected:     fluidui.NewProperty(""),
 		hasEntity:    fluidui.NewProperty(false),
 		brushText:    fluidui.NewProperty(""),
@@ -140,8 +143,10 @@ func newModel() *model {
 		panelTables:  map[string]*dataTable{},
 	}
 	m.thumbnails = newThumbnails(func() {
-		if ui := m.ui.Load(); ui != nil {
-			ui.Post(func() {})
+		for _, w := range m.workbenches() {
+			if ui := w.ui.Load(); ui != nil {
+				ui.Post(func() {})
+			}
 		}
 	}, func(file string) { m.session().DrawThumbnail(file, thumbnailSide) })
 	m.snapping = newSnapping()

@@ -32,6 +32,8 @@ type work interface {
 // every window has: an inspector, a preview, tools, and the text field that the user is in.
 type workbench struct {
 	*shared
+	on atomic.Pointer[work] // see session
+	of session.Place        // the entry that the window is for; empty for the main one
 
 	ui    atomic.Pointer[fluidui.UI] // nil until the window shows
 	title *fluidui.Property[string]
@@ -46,7 +48,8 @@ type workbench struct {
 	grids   func() []*entryGrid // besides those in the inspector
 
 	mistake    *fluidui.Property[string] // what is wrong with what the user typed
-	problem    fluidui.Ref[string]       // that, and the trouble of the game
+	trouble    *fluidui.Property[string] // what is wrong with the game, or with an edit
+	problem    fluidui.Ref[string]       // both
 	hasProblem fluidui.Ref[bool]
 
 	// The text field with the focus, for the UI thread only.
@@ -69,7 +72,7 @@ type workbench struct {
 	opened   fluidui.Ref[session.Table] // that table, without a name if there is none
 	hasTable fluidui.Ref[bool]
 	hasEntry fluidui.Ref[bool]          // one is selected that can be edited
-	preview  fluidui.Ref[session.Place] // the selected entry, if the game can show it by itself
+	preview  fluidui.Ref[session.Place] // the selected entry, if the game can show it by itself, or else what the window is for
 	rows     *fluidui.Property[[]row]
 
 	shownEntry *previewPanel
@@ -104,12 +107,15 @@ type menu struct {
 	actions []action
 }
 
-func newWorkbench(of *shared) *workbench {
+// newWorkbench returns a workbench for an entry, or the main one.
+func newWorkbench(in *shared, of session.Place) *workbench {
 	m := &workbench{
-		shared:  of,
+		shared:  in,
+		of:      of,
 		density: 1,
 		title:   fluidui.NewProperty("Gomeng"),
 		mistake: fluidui.NewProperty(""),
+		trouble: fluidui.NewProperty(""),
 		tables:  fluidui.NewProperty([]session.Table(nil)),
 		table:   fluidui.NewProperty(""),
 		entry:   fluidui.NewProperty(""),
@@ -123,7 +129,12 @@ func newWorkbench(of *shared) *workbench {
 	m.opened = fluidui.Computed2(m.tables, m.table, tableIn)
 	m.hasTable = fluidui.Computed(m.opened, func(t session.Table) bool { return t.Name != "" })
 	m.hasEntry = fluidui.Computed2(m.opened, m.entry, canEditEntry)
-	m.preview = fluidui.Computed2(m.opened, m.entry, previewed)
+	m.preview = fluidui.Computed2(fluidui.Computed2(m.opened, m.entry, previewed), m.tables, func(at session.Place, tables []session.Table) session.Place {
+		if at == (session.Place{}) {
+			return previewed(tableIn(tables, of.Table), of.Key)
+		}
+		return at
+	})
 	m.problem = fluidui.Computed2(m.mistake, m.trouble, func(mistake, trouble string) string {
 		return strings.TrimSpace(mistake + "\n" + trouble)
 	})
@@ -158,7 +169,18 @@ func (m *workbench) addActions(name string, actions ...action) {
 }
 
 // session is where the window's actions go.
-func (m *workbench) session() work { return m.shared.session() }
+func (m *workbench) session() work {
+	if on := m.on.Load(); on != nil {
+		return *on
+	}
+	return m.shared.session()
+}
+
+// lookAt makes an entry what the inspector shows, or the scene if there is no table.
+func (m *workbench) lookAt(table, key string) {
+	m.table.Set(table)
+	m.entry.Set(key)
+}
 
 // element is the whole window. Things go above and below the panes, and dialogs on top.
 func (m *workbench) element(above, below, dialogs []fluidui.Element) fluidui.Element {
@@ -205,6 +227,7 @@ func (m *workbench) showOther() {
 
 // show takes over a new view of the session.
 func (m *workbench) show(v session.View) {
+	m.trouble.Set(v.Problem)
 	m.tables.Set(v.Tables)
 	m.mu.Lock()
 	defer m.mu.Unlock()

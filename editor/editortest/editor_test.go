@@ -119,6 +119,12 @@ func TestAWrongTestFails(t *testing.T) {
 		"a component it has not": {func(e *Editor) {
 			e.Entity("Box", func(box *Entity) { box.Component("Camera", func(*Scope) {}) })
 		}, "Camera"},
+		"a window that is not there": {func(e *Editor) { e.Window("Nowhere", func() {}) }, `0 windows begin with "Nowhere"`},
+		"a key for another window": {func(e *Editor) {
+			e.Table("sheets", func(sheets *Table) { sheets.Click(cell("box", "Key")) })
+			e.Click("Open in a window of its own")
+			e.Press("cmd+z")
+		}, `the window "sheets box`},
 		"a menu bar without it":    {func(e *Editor) { e.Command("Fly") }, `the menu bar has no "Fly"`},
 		"a panel to stretch":       {func(e *Editor) { e.StretchPanel("Nowhere", 5) }, `0 parts of the window in view are named "Nowhere"`},
 		"a width of no column":     {func(e *Editor) { e.Table("sheets", func(s *Table) { s.Width("Speed") }) }, "nothing in view has that name"},

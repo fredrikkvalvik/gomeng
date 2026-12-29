@@ -156,6 +156,7 @@ func (s *Scope) Pinch(target any, factor float64) {
 func (e *Editor) Type(text string) {
 	e.t.Helper()
 	e.step("type %q", text)
+	e.needFront()
 	if _, ok := e.focusedField(); !ok {
 		e.fail("type %q: nothing that has the focus takes text", text)
 	}
@@ -175,6 +176,7 @@ var longKeys = []fluidui.Key{
 func (e *Editor) Press(keys string) {
 	e.t.Helper()
 	e.step("press %s", keys)
+	e.needFront()
 	e.key(keys)
 	e.settle()
 }
@@ -183,7 +185,8 @@ func (e *Editor) Press(keys string) {
 func (e *Editor) Command(label string) {
 	e.t.Helper()
 	e.step("choose %q in the menu bar", label)
-	if !e.window.Command(label) {
+	e.needFront()
+	if !e.editor.Command(label) {
 		e.fail("the menu bar has no %q", label)
 	}
 	e.settle()
@@ -193,6 +196,7 @@ func (e *Editor) Command(label string) {
 func (e *Editor) Holding(key string, test func()) {
 	e.t.Helper()
 	e.step("hold the key %s", key)
+	e.needFront()
 	of := e.keyOf(key)
 	e.ui.KeyDown(of, false)
 	e.settle()

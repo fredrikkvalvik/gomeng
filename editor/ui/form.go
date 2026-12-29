@@ -88,13 +88,22 @@ func (m *workbench) showEntry(t session.Table) []row {
 	if at < 0 {
 		return nil
 	}
-	f := &form{m: m, readOnly: t.ReadOnly != ""}
+	readOnly := whyReadOnly(t, key)
+	f := &form{m: m, readOnly: readOnly != ""}
 	owner := session.Place{Table: t.Name, Key: key}
 	place := placeOfEntry(owner)
-	f.add(rowSpec{key: place, name: "Key", kind: stringRow, value: api.Value{Kind: api.KindString, String: key}, change: func(v api.Value) error {
+	kindOfKey := stringRow
+	if m.rename == nil {
+		kindOfKey = readOnlyRow
+	}
+	f.add(rowSpec{key: place, name: "Key", kind: kindOfKey, value: api.Value{Kind: api.KindString, String: key}, change: func(v api.Value) error {
 		return m.rename(t.Name, key, v.String)
 	}})
-	f.header(row{label: t.Name, key: place + "/header", component: scene.TransformIndex})
+	head := row{label: t.Name, key: place + "/header", component: scene.TransformIndex}
+	if t.ReadOnly == "" {
+		head.to, head.locked = owner, t.Locked[key]
+	}
+	f.header(head)
 	on := toolTarget{at: session.ToolPlace{Place: owner}, place: place, known: t.Fields, fields: t.Entries[at].Fields, fresh: t.Fresh, set: func(field string, v api.Value) error {
 		return m.setEntryField(owner, field, v)
 	}, now: func() []api.Field {
@@ -107,7 +116,7 @@ func (m *workbench) showEntry(t session.Table) []row {
 	for _, known := range t.Fields {
 		value, start := valueIn(t.Entries[at].Fields, known.Name), valueIn(t.Fresh, known.Name)
 		if known.Shape.Item != nil && known.Shape.Item.RefersTo != "" {
-			f.addRefs(place+"/"+known.Name, known, orStart(value, start).List, owner, t.ReadOnly)
+			f.addRefs(place+"/"+known.Name, known, orStart(value, start).List, owner, readOnly)
 			continue
 		}
 		if _, ok := blockShape(known.Shape); ok {

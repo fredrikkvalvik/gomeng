@@ -189,7 +189,7 @@ func (m *workbench) entryGizmos(t session.Table, key string) (all []gizmo) {
 		if g.kind == "" || g.value.Kind == 0 {
 			return
 		}
-		if t.ReadOnly == "" {
+		if whyReadOnly(t, key) == "" {
 			g.change = func(v api.Value) { _ = change(v) } // it shows the error
 			g.preview = func(v api.Value) { m.tryOut(func() { g.change(v) }) }
 		}

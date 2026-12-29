@@ -68,7 +68,7 @@ func (e *Editor) StretchPanel(title string, by float64) {
 		switch {
 		case b.X == 0:
 			edge.x, to.x = b.W+0.5, b.W+0.5+by
-		case b.X+b.W < windowWidth: // below
+		case b.X+b.W < e.at.width(): // below
 			edge, to = spot{x: b.X + b.W/2, y: b.Y - 0.5}, spot{x: b.X + b.W/2, y: b.Y - 0.5 - by}
 		}
 		e.Drag(fixed("the edge of "+title, edge), fixed("another size", to))
@@ -143,9 +143,11 @@ func (s *Scope) find(target any) spot {
 	return found
 }
 
-// reach returns where a target is that the user is about to use, or ends the test.
+// reach returns where a target is that the user is about to use, or ends the test. That gives
+// its window the focus.
 func (s *Scope) reach(target any) spot {
 	s.e.t.Helper()
+	s.e.at.Focus()
 	if name, ok := target.(string); ok {
 		s.e.scrollMenuTo(name)
 	}

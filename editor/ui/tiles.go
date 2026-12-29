@@ -156,7 +156,7 @@ func (m *model) groupsRow(key string, sheet api.SheetRef, tile int) rowSpec {
 		key: fmt.Sprintf("%s/Groups/%d", key, tile), name: "Groups", kind: stringRow,
 		value: api.Value{Kind: api.KindString, String: groupsOf(&open.sheet, tile-1)},
 	}
-	if table.ReadOnly != "" {
+	if whyReadOnly(table, string(sheet)) != "" {
 		spec.kind = readOnlyRow
 	}
 	from := session.Place{Scene: m.sceneFile.Get(), Entity: m.state.ID}

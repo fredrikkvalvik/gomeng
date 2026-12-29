@@ -21,15 +21,14 @@ const (
 
 // InPreview is a place in a 2D preview, in units from its middle.
 func InPreview(x, y float64) Target {
-	return inPreview(fmt.Sprintf("%v, %v in the preview", x, y), func(*run) (api.Vec2, bool) {
+	return inPreview(fmt.Sprintf("%v, %v in the preview", x, y), func(*run, *scene.Eye) (api.Vec2, bool) {
 		return api.Vec2{X: x * previewUnit, Y: y * previewUnit}, true
 	})
 }
 
 // InPreviewWorld is a place in a 3D preview, in metres.
 func InPreviewWorld(x, y, z float64) Target {
-	return inPreview(fmt.Sprintf("%v, %v, %v in the world of the preview", x, y, z), func(r *run) (api.Vec2, bool) {
-		eye := r.previews[0].Eye
+	return inPreview(fmt.Sprintf("%v, %v, %v in the world of the preview", x, y, z), func(_ *run, eye *scene.Eye) (api.Vec2, bool) {
 		if eye == nil {
 			return api.Vec2{}, false
 		}
@@ -37,8 +36,9 @@ func InPreviewWorld(x, y, z float64) Target {
 	})
 }
 
-// inPreview is a place on the game's screen, as the preview shows it now.
-func inPreview(text string, where func(*run) (api.Vec2, bool)) Target {
+// inPreview is a place on the game's screen, as the preview of the window shows it now, with
+// its eye if it is in 3D.
+func inPreview(text string, where func(*run, *scene.Eye) (api.Vec2, bool)) Target {
 	preview := named("Preview picture")
 	return Target{text: text, find: func(e *Editor, _ []node) (spot, string) {
 		nodes := e.inView() // the preview is not in the scope of what is beside it
@@ -51,8 +51,8 @@ func inPreview(text string, where func(*run) (api.Vec2, bool)) Target {
 		seen := false
 		e.Game.now(func(r *run) {
 			var at api.Vec2
-			show := r.previews[0]
-			if at, seen = where(r); !seen {
+			show := r.previews[e.at.preview]
+			if at, seen = where(r, show.Eye); !seen {
 				return
 			}
 			if show.Look == nil {
@@ -92,10 +92,11 @@ func (g *Game) Previews() string {
 	return strings.TrimSpace(of.Table + " " + of.Key)
 }
 
-// Preview returns what the editor has asked for last. It is empty if it shows no preview.
+// Preview returns what the window that the test is in has asked for last. It is empty if that
+// shows no preview.
 func (g *Game) Preview() (show protocol.ShowPreview) {
 	g.t.Helper()
-	g.now(func(r *run) { show = r.previews[0] })
+	g.now(func(r *run) { show = r.previews[g.preview()] })
 	return show
 }
 

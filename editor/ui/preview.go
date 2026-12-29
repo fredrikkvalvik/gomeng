@@ -34,6 +34,7 @@ type previewPanel struct {
 	in3D          *fluidui.Property[bool]
 	playing, slow *fluidui.Property[bool]
 	small, large  *viewControls
+	inMiddle      bool // the large one is the surface of the window
 
 	views   map[string]*sceneView          // what the user looks at, by the table
 	reached map[string]scene.Rect          // by the gizmo: what has to be in the first view as well
@@ -121,7 +122,7 @@ func (p *previewPanel) element(v *viewControls) fluidui.Element {
 
 // isIn says if the preview is seen in the surface with these controls.
 func (p *previewPanel) isIn(v *viewControls) bool {
-	return (v == p.large) == p.m.panels.shows(previewView)
+	return (v == p.large) == (p.inMiddle || p.m.panels.shows(previewView))
 }
 
 // gizmosNow returns those of the entry, and the handles of the preview. Call it with mu held.
@@ -135,7 +136,7 @@ func (p *previewPanel) gizmosNow(at *protocol.Placement) (all []gizmo) {
 	if at == nil {
 		return nil // the entity in the middle is gone
 	}
-	table := p.m.opened.Get()
+	table := p.m.tableNamed(p.wanted.Table)
 	if p.m.dragged != nil { // a gizmo that is held shows by itself where it goes
 		table = p.tried(table)
 	}
@@ -216,7 +217,8 @@ func (p *previewPanel) widen() {
 	if p.held != nil || !p.all && focused == "" {
 		return
 	}
-	for _, g := range p.m.entryGizmos(p.m.opened.Get(), p.m.preview.Get().Key) {
+	at := p.m.preview.Get()
+	for _, g := range p.m.entryGizmos(p.m.tableNamed(at.Table), at.Key) {
 		if g.id == focused || p.all && !g.unset {
 			p.reached[g.id] = g.reach()
 		}

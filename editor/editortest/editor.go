@@ -26,6 +26,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 	"testing/synctest"
 	"time"
@@ -38,14 +39,13 @@ import (
 )
 
 const (
-	windowWidth, windowHeight = 1180, 720
-
 	frameTime = 16 * time.Millisecond
 	// clickTime is how long after a click another one is not a double click.
 	clickTime = 600 * time.Millisecond
 )
 
-// Editor is an editor with a project open. Its scope is the whole window.
+// Editor is an editor with a project open. Its scope is the whole window that the test is in,
+// which is the main one unless Window goes to another.
 type Editor struct {
 	*Scope
 	Game    *Game
@@ -53,11 +53,17 @@ type Editor struct {
 	Dir     string // of the project
 
 	t      testing.TB
-	window *ui.Window
-	ui     *fluidui.UI
-	steps  []string // what the test has done
-	path   []string // the scopes that the test is in
-	read   bool     // a screen reader is on
+	editor *ui.Window
+	at     *window     // where the test is
+	ui     *fluidui.UI // of that window
+	steps  []string    // what the test has done
+	path   []string    // the scopes that the test is in
+	read   bool        // a screen reader is on
+
+	mu      sync.Mutex
+	windows []*window // the main one first
+	front   *window   // the one with the focus
+	opened  int       // how many have opened besides the main one, for this project
 }
 
 // Outside is what the editor has asked of the computer, and what that answers.
@@ -80,19 +86,22 @@ func Run(t *testing.T, project Project, test func(t *testing.T, e *Editor)) {
 	dir, memory, cache := filepath.Join(t.TempDir(), "game"), t.TempDir(), t.TempDir()
 	project.writeTo(t, dir)
 	synctest.Test(t, func(t *testing.T) {
-		e := &Editor{t: t, Dir: dir, ui: fluidui.NewUI(), Game: newGame(t, dir)}
+		e := &Editor{t: t}
 		e.Scope = &Scope{e: e, inside: func() ([]node, string) { return e.inView(), "" }}
-		e.Game.settle, e.Game.runGo, e.Outside.Cache = e.settle, e.runGo, cache
-		window := ui.NewWindow(ui.Outside{
+		e.Outside.Cache = cache
+		e.setProject(dir)
+		e.editor = ui.NewWindow(ui.Outside{
 			Memory: memory, Cache: session.Cache(e.Outside.Cache),
 			Games: func(dir string, _ *session.Log) (session.Launcher, error) {
 				if _, err := os.Stat(filepath.Join(dir, "scenes")); err != nil {
 					return nil, fmt.Errorf("%s is not a game", dir)
 				}
 				if dir != e.Dir {
-					e.Dir, e.Game = dir, newGame(e.t, dir)
-					e.Game.settle, e.Game.runGo = e.settle, e.runGo
+					e.setProject(dir)
 				}
+				e.mu.Lock()
+				e.opened = 0
+				e.mu.Unlock()
 				return e.Game, nil
 			},
 			NewGame: func(_ context.Context, dir, _ string) error {
@@ -109,18 +118,23 @@ func Run(t *testing.T, project Project, test func(t *testing.T, e *Editor)) {
 			PickPlace:  func() (string, error) { return e.Outside.Folder, nil },
 			ShowFolder: func(dir string) error { e.Outside.Shown = append(e.Outside.Shown, dir); return nil },
 			PlaySound:  func(file string) error { e.Outside.Played = append(e.Outside.Played, file); return nil },
+			OpenWindow: e.openWindow,
 		})
-		e.window = window
-		t.Cleanup(window.Close)
+		t.Cleanup(e.editor.Close)
 		t.Cleanup(e.explain) // before the window closes
-		e.ui.MeasureWidget = measure
-		require.NoError(t, e.ui.AddTree(window.Content()))
+		e.editor.Show()
 		if project != nil {
-			window.Open(dir)
+			e.editor.Open(dir)
 		}
 		e.settle()
 		test(t, e)
 	})
+}
+
+// setProject is for when another project is about to open.
+func (e *Editor) setProject(dir string) {
+	e.Dir, e.Game = dir, newGame(e.t, dir)
+	e.Game.settle, e.Game.runGo, e.Game.preview = e.settle, e.runGo, func() int { return e.at.preview }
 }
 
 // runGo stands in for the Go tools.
@@ -168,23 +182,17 @@ func (e *Editor) settle() {
 	}
 }
 
-// frame does what a window does all the time. It returns true if something happened.
+// frame does what all windows do all the time. It returns true if something happened.
 func (e *Editor) frame() bool {
 	e.t.Helper()
 	synctest.Wait()
-	before := e.Game.heard()
-	busy := e.ui.Flush()
-	e.ui.Update(frameTime)
-	e.ui.AnimationTime += frameTime.Seconds()
-	e.ui.StepScroll(frameTime.Seconds())
-	e.ui.StepMenus()
-	if e.read {
-		e.ui.AccessibilityTree()
+	before, busy := e.Game.heard(), false
+	for _, w := range e.open() {
+		busy = w.frame() || busy
 	}
-	require.NoError(e.t, e.ui.Layout(fluidui.Rect{W: windowWidth, H: windowHeight}))
 	time.Sleep(frameTime)
 	synctest.Wait()
-	return busy || e.ui.Scrolling() || e.Game.heard() != before
+	return busy || e.Game.heard() != before
 }
 
 // Aloud runs a test while a screen reader is on, which asks what is in the window at any time.
@@ -192,16 +200,6 @@ func (e *Editor) Aloud(test func()) {
 	e.read = true
 	defer func() { e.read = false }()
 	test()
-}
-
-// Close closes the window, as far as the editor lets it.
-func (e *Editor) Close() {
-	e.t.Helper()
-	e.step("close the window")
-	if e.window.MayClose() {
-		e.Outside.Quit = true
-	}
-	e.settle()
 }
 
 // Wait lets time pass. Little needs it, such as a file that changes on disk, which takes the
@@ -247,6 +245,11 @@ func (e *Editor) explain() {
 	if !e.t.Failed() {
 		return
 	}
+	var screen strings.Builder
+	for _, w := range e.open() {
+		e.at, e.ui = w, w.ui
+		fmt.Fprintf(&screen, "%s\n%s\n", w.title, e.outline())
+	}
 	e.t.Logf("What the test did:\n  %s\n\nWhat was on the screen:\n%s\nThe last messages:\n  %s",
-		strings.Join(e.steps, "\n  "), e.outline(), strings.Join(e.Game.messages(), "\n  "))
+		strings.Join(e.steps, "\n  "), screen.String(), strings.Join(e.Game.messages(), "\n  "))
 }

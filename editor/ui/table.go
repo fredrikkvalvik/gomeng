@@ -1,6 +1,8 @@
 package ui
 
 import (
+	"cmp"
+
 	"github.com/wailsapp/wails/v3/pkg/fluidui"
 
 	"github.com/fredrikkvalvik/gomeng/editor/session"
@@ -66,14 +68,12 @@ func (d *dataTable) controls(id string) []fluidui.Element {
 func (d *dataTable) element() fluidui.Element { return d.in(fluidui.FlexColumn(), d.opened) }
 
 func canEditEntry(t session.Table, key string) bool {
-	return t.ReadOnly == "" && entryIndex(t, key) >= 0
+	return whyReadOnly(t, key) == "" && entryIndex(t, key) >= 0
 }
 
-// lookAt makes an entry what the inspector shows, or the scene if there is no table.
-func (m *model) lookAt(table, key string) {
-	m.table.Set(table)
-	m.entry.Set(key)
-}
+// whyReadOnly says why an entry cannot be changed here, or nothing if it can: its table is
+// read-only, or it is open in another window.
+func whyReadOnly(t session.Table, key string) string { return cmp.Or(t.ReadOnly, t.Locked[key]) }
 
 // grid returns the one that shows the table that the inspector is about, or nil.
 func (m *model) grid() *dataTable {

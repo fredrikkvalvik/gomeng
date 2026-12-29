@@ -44,7 +44,7 @@ func sheetIn(t session.Table, key string) openSheet {
 	if t.Name != api.SheetTable || at < 0 {
 		return openSheet{}
 	}
-	open := openSheet{key: key, animations: session.Table{Name: animationsID, Fields: animationShapes, Fresh: freshAnimation, ReadOnly: t.ReadOnly}}
+	open := openSheet{key: key, animations: session.Table{Name: animationsID, Fields: animationShapes, Fresh: freshAnimation, ReadOnly: whyReadOnly(t, key)}}
 	fields := t.Entries[at].Fields
 	_ = value.Fill(&open.sheet, fields) // what does not fit is marked in the table
 	open.sheet.Animations = nil

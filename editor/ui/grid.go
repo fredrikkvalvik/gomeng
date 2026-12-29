@@ -152,6 +152,16 @@ func (g *entryGrid) newGrid(t session.Table) fluidui.Element {
 		}
 		g.columns = append(g.columns, column)
 	}
+	for i, column := range g.columns {
+		if column.Editor != nil {
+			g.columns[i].Editor = func(id, text string) fluidui.Element {
+				if g.isLocked(g.grid.Selected(), column.ID) {
+					return fluidui.Element{} // so no editor opens
+				}
+				return column.Editor(id, text)
+			}
+		}
+	}
 	const scrollbar = 10
 	width := float64(scrollbar)
 	for _, c := range g.columns {
@@ -346,6 +356,12 @@ func (g *entryGrid) mayMove() bool {
 	return false
 }
 
+// isLocked says if a cell belongs to an entry that is open in another window. What a list
+// refers to is not in that entry.
+func (g *entryGrid) isLocked(key, column string) bool {
+	return column != refersColumn && g.shown.Locked[key] != ""
+}
+
 // typing says if a cell is being edited.
 func (g *entryGrid) typing() bool {
 	if g.grid == nil {
@@ -389,6 +405,9 @@ func (g *entryGrid) paintOver(ui *fluidui.UI) {
 func (g *entryGrid) paintCell(r *fluidui.Renderer, cell fluidui.Rect, key string, column fluidui.DataGridColumn) {
 	if g.hasProblem(key, column.ID) {
 		r.WithOpacity(0.3, func() { r.Fill(cell, 0, r.Theme.Destructive) })
+	}
+	if g.isLocked(key, column.ID) {
+		defer r.WithOpacity(0.5, func() { r.Fill(cell, 0, r.Theme.Background) }) // which fades what is in it
 	}
 	if column.ID == keyColumn {
 		return

@@ -100,9 +100,10 @@ func (a action) shortcut() string {
 	return keys + string(a.key)
 }
 
-// menuBar is the application's menu. On macOS it gets shortcuts before the
-// window does; elsewhere, and in tests, shortcutPressed handles them.
-func menuBar(m *model) *application.Menu {
+// menuBar is the application's menu while a window has the focus. On macOS it gets shortcuts
+// before the window does; elsewhere, and in tests, shortcutPressed handles them. Only the main
+// window opens recent projects.
+func menuBar(m *workbench, main *model) *application.Menu {
 	menu := application.NewMenu()
 	if runtime.GOOS == "darwin" {
 		menu.AddRole(application.AppMenu)
@@ -117,13 +118,15 @@ func menuBar(m *model) *application.Menu {
 	}
 	file := menu.AddSubmenu("File")
 	add(file, m.actionsIn(fileMenu))
-	recent := file.AddSubmenu("Open Recent")
-	for _, dir := range m.recent.Get() {
-		recent.Add(projectName(dir)).OnClick(func(*application.Context) {
-			if !m.asking() {
-				m.openProject(dir)
-			}
-		})
+	if m == main.workbench {
+		recent := file.AddSubmenu("Open Recent")
+		for _, dir := range m.recent.Get() {
+			recent.Add(projectName(dir)).OnClick(func(*application.Context) {
+				if !m.asking() {
+					main.openProject(dir)
+				}
+			})
+		}
 	}
 	edit := menu.AddSubmenu("Edit")
 	add(edit, m.actionsIn(editMenu))
@@ -135,8 +138,11 @@ func menuBar(m *model) *application.Menu {
 	add(view, m.actionsIn(viewMenu))
 	view.AddSeparator()
 	add(view, m.actionsIn(panelMenu))
-	add(menu.AddSubmenu(entityMenu), m.actionsIn(entityMenu))
-	add(menu.AddSubmenu(entryMenu), m.actionsIn(entryMenu))
+	for _, name := range []string{entityMenu, entryMenu} {
+		if actions := m.actionsIn(name); len(actions) > 0 {
+			add(menu.AddSubmenu(name), actions)
+		}
+	}
 	menu.AddRole(application.WindowMenu)
 	return menu
 }
@@ -435,11 +441,14 @@ func (m *model) addComponent(choice string) {
 // save writes everything that has changed, and first counts what the user is
 // typing. It reports false if that failed or needs a decision.
 func (m *model) save() bool {
-	if !m.finishTyping() {
+	if !m.finishAllTyping() {
 		return false
 	}
 	m.goesOn = false
 	err := m.session().Save(false)
+	if err != nil {
+		m.toFront() // which asks or says what is wrong
+	}
 	if errors.Is(err, session.ErrChangedOnDisk) {
 		m.conflict.Set(true)
 		return false
@@ -462,18 +471,23 @@ func enumerate(names []string) string {
 	return strings.Join(names[:last], "; ") + " and " + names[last]
 }
 
-// mayLeave says if the editor can close now. If not, it asks the user, and the
-// answer closes it.
+// mayLeave says if the editor can close now, and closes the other windows. If not, it asks the
+// user, and the answer closes it.
 func (m *model) mayLeave() bool {
-	if m.left.Load() || !m.unsaved.Get() && !m.inField.Load() && !m.typingInCell() {
+	typing := slices.ContainsFunc(m.workbenches(), func(w *workbench) bool { return w.inField.Load() || w.typingInCell() })
+	if m.left.Load() || !m.unsaved.Get() && !typing {
+		m.closeWindows()
 		return true
 	}
 	// What is being typed only counts on the UI thread, and may be the only edit.
-	m.ui.Load().Post(func() { m.afterSaving(m.leave) })
+	m.ui.Load().Post(func() {
+		m.toFront()
+		m.afterSaving(m.leave)
+	})
 	return false
 }
 
-// finishTyping is that of every window, and also for the name of something new in the list.
+// finishTyping is that of every workbench, and also for the name of something new in the list.
 func (m *model) finishTyping() bool { return m.workbench.finishTyping() && m.list.finish() }
 
 // openScene opens a scene or template, by the name of its file. It returns false if that
@@ -490,7 +504,7 @@ func (m *model) openScene(name string) bool {
 // afterSaving does something that would lose unsaved edits. If there are any, the user
 // decides about them first.
 func (m *model) afterSaving(next func()) {
-	if !m.finishTyping() {
+	if !m.finishAllTyping() {
 		return
 	}
 	if m.unsaved.Get() {

@@ -74,6 +74,7 @@ func (m *shared) askForEditor(find func() (session.CodeLine, error)) {
 	c.problem.Set("")
 	c.waiting = find
 	c.open.Set(true)
+	m.toFront() // which has the dialog
 }
 
 // tryEditor opens a script with the command in the dialog.
