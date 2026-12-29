@@ -35,6 +35,8 @@ type rowSpec struct {
 	link     fieldLink
 	value    api.Value
 	optional bool // the value can be missing, and then start counts
+	low      float64
+	high     float64 // for a sliderRow
 	start    api.Value
 	gizmo    bool                  // it has one in the preview, with the key as its ID
 	change   func(api.Value) error // see field
@@ -43,7 +45,7 @@ type rowSpec struct {
 }
 
 func (f *form) add(spec rowSpec) {
-	r := row{kind: spec.kind, label: spec.name, options: spec.options, table: spec.table, file: spec.file, owner: spec.owner, inside: spec.inside, template: spec.link.template}
+	r := row{kind: spec.kind, label: spec.name, options: spec.options, table: spec.table, file: spec.file, owner: spec.owner, inside: spec.inside, template: spec.link.template, low: spec.low, high: spec.high}
 	if f.readOnly && r.kind != curveRow { // which can still be looked at
 		r.kind, r.options, r.table, r.file, r.owner = readOnlyRow, nil, "", "", session.Place{}
 	}
@@ -92,6 +94,15 @@ func (m *model) showEntry(t session.Table) []row {
 		return m.renameEntry(t.Name, key, v.String)
 	}})
 	f.header(row{label: t.Name, key: place + "/header", component: scene.TransformIndex})
+	on := toolTarget{at: session.ToolPlace{Place: owner}, place: place, known: t.Fields, fields: t.Entries[at].Fields, fresh: t.Fresh, set: func(field string, v api.Value) error {
+		return m.setEntryField(owner, field, v)
+	}, now: func() []api.Field {
+		if at := entryIndex(m.tableNamed(owner.Table), owner.Key); at >= 0 {
+			return m.tableNamed(owner.Table).Entries[at].Fields
+		}
+		return nil
+	}}
+	f.addTools(m.toolsOfData(t.Name), on) // first, as there can be many fields
 	for _, known := range t.Fields {
 		value, start := valueIn(t.Entries[at].Fields, known.Name), valueIn(t.Fresh, known.Name)
 		if known.Shape.Item != nil && known.Shape.Item.RefersTo != "" {
@@ -113,6 +124,7 @@ func (m *model) showEntry(t session.Table) []row {
 			value:   value, start: start, optional: true, gizmo: known.Gizmo != "",
 			change: func(v api.Value) error { return m.setEntryField(owner, known.Name, v) },
 		})
+		f.addTools(known.Shape.Tools, on.ofField(known.Name))
 	}
 	m.showUses(f, place)
 	return f.rows

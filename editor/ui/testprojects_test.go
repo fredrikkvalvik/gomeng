@@ -516,7 +516,7 @@ type Card struct {
 	Leads   script.SceneName
 }
 
-type Level struct{ Damage int }
+type Level struct{ Damage, Wait int }
 
 // Shot is an entry of the table shots.
 type Shot struct{ Flight script.Trajectory }
@@ -554,6 +554,41 @@ func init() {
 	script.RegisterPreview(func(script.Preview, script.Ref[Shot]) {})
 	script.RegisterPreview(func(script.Preview, script.Ref[Tower]) {}) // the fake game shows nothing in it
 	script.RegisterBlock("burn", func() Burn { return Burn{Seconds: 2} })
+	script.RegisterTool("Upgrade", upgrade)
+	script.RegisterTool("First level", func(t *script.Tool, c *Card) {
+		if len(c.Levels) > 0 {
+			t.Field(&c.Levels[0].Wait)
+			t.Field(&c.Levels[0].Damage)
+		}
+	})
+	script.RegisterTool("Break", func(*script.Tool, *Tower) { panic("it fell over") })
+	script.RegisterTool("Post", func(t *script.Tool, g *Guard) {
+		t.Field(&g.Speed)
+		if t.Button("Send home") {
+			g.Home = script.Vec2{}
+		}
+	})
 	script.RegisterBlock("wave", func() Wave { return Wave{Wide: 1} })
 	script.RegisterBlock("push", func() Push { return Push{Far: 1} })
+}
+
+// upgrade is a tool with every kind of control.
+func upgrade(t *script.Tool, w *Tower) {
+	t.Field(&w.Cost)
+	by := t.Slider("By", 1, 0, 10)
+	what := t.Choice("What", "cost", "range")
+	twice := t.Switch("Twice", false)
+	t.Group("Now", func() {
+		if t.Button("Raise") {
+			if twice {
+				by *= 2
+			}
+			if what == "cost" {
+				w.Cost += int(by)
+			} else {
+				w.Range += by
+			}
+		}
+	})
+	t.Text(fmt.Sprint("It costs ", w.Cost))
 }

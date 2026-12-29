@@ -266,6 +266,14 @@ func rowElement(m *model, r row) fluidui.Element {
 		return templateElement(m, r)
 	case trajectoryRow:
 		return trajectoryElement(m, r)
+	case toolRow:
+		return toolElement(m, r)
+	case toolButtonRow:
+		return toolButton(m, r)
+	case problemRow:
+		return problemElement(r)
+	case groupRow:
+		return lineOf(r, fluidui.Text(r.label).Weight(600).Truncate().Grow(1))
 	case blocksRow:
 		return blocksElement(m, r)
 	case blockRow:
@@ -308,6 +316,10 @@ func rowElement(m *model, r row) fluidui.Element {
 		}
 	case curveRow:
 		return curveElement(r, f)
+	case toolTextRow:
+		return toolText(r, f)
+	case sliderRow:
+		return sliderElement(r, f)
 	case readOnlyRow:
 		parts = append(parts, faded(fluidui.Text("").ID(r.key+"/value").BindText(f.inputs[0].text).Truncate().Grow(1), f.missing))
 	case vectorRow, vector3Row:

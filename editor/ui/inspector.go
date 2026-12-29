@@ -40,6 +40,12 @@ const (
 	templateRow   // the template that an entity comes from
 	curveRow      // a curve, which opens in place
 	trajectoryRow // the shape of a trajectory; its other parts follow
+	toolRow       // a tool of the game; if it is open, its controls follow
+	sliderRow
+	toolButtonRow
+	toolTextRow
+	groupRow   // the title of some controls
+	problemRow // what is wrong with the open tool
 )
 
 // row is a line in the inspector. It holds no values: those are in the field
@@ -56,9 +62,12 @@ type row struct {
 	blocks   blockField             // for a blocksRow and a blockRow
 	at       int                    // the place of a blockRow
 	inside   bool                   // it belongs to a block
-	open     bool                   // for a curveRow: the large picture is there
-	to       session.Place          // where a useRow leads
-	template string                 // the one that the field can follow, or that a templateRow is about
+	open     bool                   // for a curveRow: the large picture is there; for a toolRow: its controls are
+	tool     string                 // which one a toolRow is, or the ID of a toolButtonRow
+	low      float64                // for a sliderRow
+	high     float64
+	to       session.Place // where a useRow leads
+	template string        // the one that the field can follow, or that a templateRow is about
 
 	// For a header, and the last two for a palette.
 	folded    bool   // the rows below it are left out

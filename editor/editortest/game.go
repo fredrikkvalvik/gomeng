@@ -259,6 +259,14 @@ func (g *Game) answer(r *run, m protocol.Message) (answers []protocol.Message) {
 		return []protocol.Message{protocol.Picked{ID: m.ID, Hit: g.hit(r, m.At)}}
 	case protocol.Measure:
 		return []protocol.Message{protocol.Measured{ID: m.ID, Extent: scene.Extent{Screen: g.extent(r), World: r.extent3D()}}}
+	case protocol.UseTool:
+		used := protocol.ToolUsed{ID: m.ID}
+		answer, err := r.host.RunTool(m.Call)
+		if err != nil {
+			used.Problem = err.Error()
+		}
+		used.Answer = answer
+		return []protocol.Message{used}
 	case protocol.Play:
 		r.playing = m.Playing
 	case protocol.Load:

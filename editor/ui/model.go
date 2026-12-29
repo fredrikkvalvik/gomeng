@@ -28,6 +28,7 @@ type controls interface {
 	DrawThumbnail(file string, side int)
 	Pick(at api.Vec2, picked func(*protocol.Placement))
 	Measure(measured func(scene.Extent))
+	UseTool(at session.ToolPlace, call api.ToolCall, answered func(controls []api.ToolControl, problem string))
 	Preview(edit scene.Edit)
 	Edit(edit scene.Edit) error
 	Follow(entity string, component int, field string) error
@@ -194,6 +195,7 @@ type model struct {
 	fields   map[string]*field   // by row key; kept, because old rows may still show
 	refs     map[string]*refList // by row key too
 	found    usesFound
+	tools    toolbox
 	tablesOf *session.Table // the first one of the newest view, to see if there are others
 }
 
@@ -529,8 +531,20 @@ func (m *model) showEntity() []row {
 		if c.Type == "Sprite" {
 			known = m.spriteShapes(c.Fields)
 		}
+		on := toolTarget{at: session.ToolPlace{Place: session.Place{Entity: state.ID}, Component: i}, place: fmt.Sprintf("%s/%d", state.ID, i), known: known, fields: c.Fields, set: func(field string, v api.Value) error {
+			return m.edit(scene.SetField{Entity: state.ID, Component: i, Field: field, Value: v})
+		}, now: func() []api.Field {
+			if m.state == nil || m.state.ID != state.ID || i >= len(m.state.Components) {
+				return nil
+			}
+			return m.state.Components[i].Fields
+		}}
+		form.addTools(m.toolsOfScript(c.Script), on)
 		for _, f := range c.Fields {
 			add(i, known, f.Name, f.Value)
+			if at := slices.IndexFunc(known, func(k api.FieldShape) bool { return k.Name == f.Name }); at >= 0 {
+				form.addTools(known[at].Shape.Tools, on.ofField(f.Name))
+			}
 		}
 	}
 	if m.readOnly || m.link != nil {
