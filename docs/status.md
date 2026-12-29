@@ -70,6 +70,8 @@ The owner has tried [plan 038](plans/038-choosing-files-and-placing-things.md) a
 
 [Plan 052](plans/052-working-on-the-surface.md) adds modes, actions, a selection and free drawing to workbenches, and a surface that follows its value. The example `worldmap` has all of them. It is built and waits for the owner's review. Trying it by hand on Linux and Windows is still to do.
 
+[Plan 053](plans/053-one-language.md) gives every word one meaning, lets the inspector change lists of structs in data and scripts, and starts the guide with the words. It came from two reviews of the whole project. It is built and waits for the owner's review.
+
 Milestone 6, genre features, had five parts with a plan each:
 
 1. Scripts control the scene: create and remove entities, talk to each other, switch scenes. Done, see [plan 010](plans/010-scripts-control-the-scene.md).
@@ -101,6 +103,9 @@ Milestone 6, genre features, had five parts with a plan each:
 - A tool cannot limit what the editor's own field for a curve takes. So the one for trajectories says when a pace does not end with 1, and cannot prevent it.
 - What a tool moves below its entity during the drag of a handle shows only when the handle is let go.
 - A package cannot bring its own images and templates.
+- In a panel as narrow as those of a workbench in a small window, the buttons above a list cover its name, and the last one is cut off.
+- The plain workbench of an entry, and the middle of one without a preview, show the inspector without its title.
+- In a script, a list of references is a line of keys with commas, not a table.
 
 **Wanted later in the scene panel:** an axis widget to look from the side or above, and views in 3D without perspective. For gizmos: paths and directions, once a game has such a field, and gizmos that a game draws itself. For tile maps: filling an area, and borders that choose their tiles.
 
@@ -118,7 +123,7 @@ Levels 1 and 2 are planned together. Level 3 waits until a game needs it, but th
 
 What the code said about it, at plan 019. Plan 021 has built the files and moved the tables of `defense`, and plan 022 has built the tables, the form and undo:
 
-- *The form.* The fields of the inspector (`editor/ui/inspector.go`) can be reused for numbers, text, switches, vectors and lists of words. Structs inside structs and lists of structs are read-only there. `swarm` does without them, as its weapons refer to their levels.
+- *The form.* The fields of the inspector (`editor/ui/inspector.go`) can be reused for numbers, text, switches, vectors and lists of words. Since plan 053 that includes structs inside structs and lists of structs, at any depth.
 - *The preview.* Plan 026 runs a second game inside the running one.
 - *Without a game,* the editor does not know the struct. It has only what is in the files.
 - *The need is real.* `defense`, `quest` and `swarm` kept about ten such tables in Go. Those of `quest` still are.

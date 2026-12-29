@@ -82,12 +82,12 @@ func (g *Ground) refusal(ctx script.Context, tiles script.Map, card CardKind, ce
 		}
 	}
 	if towerOf(card.Tower).Does == bursts {
-		if !tiles.In(cell, "grass") && !tiles.In(cell, "road") {
+		if !tiles.InGroup(cell, "grass") && !tiles.InGroup(cell, "road") {
 			return "No enemy can step there"
 		}
 		return ""
 	}
-	if !tiles.In(cell, "grass") {
+	if !tiles.InGroup(cell, "grass") {
 		return "Build on free grass"
 	}
 	if _, open := way(tiles, append(append([]script.Cell{}, g.state.Built...), cell)); !open {
@@ -128,11 +128,11 @@ func way(tiles script.Map, built []script.Cell) (cells []script.Cell, open bool)
 func ends(tiles script.Map) (start, end script.Cell) {
 	columns, rows := tiles.Size()
 	for y := range rows {
-		if tiles.In(script.Cell{Y: y}, "road") {
+		if tiles.InGroup(script.Cell{Y: y}, "road") {
 			start.Y = y
 		}
 		for x := range columns {
-			if at := (script.Cell{X: x, Y: y}); tiles.In(at, "gate") {
+			if at := (script.Cell{X: x, Y: y}); tiles.InGroup(at, "gate") {
 				end = at
 			}
 		}

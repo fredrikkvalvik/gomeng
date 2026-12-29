@@ -21,7 +21,7 @@ type tiles struct {
 
 func (m tiles) Size() (columns, rows int) { return len(m.rows[0]), len(m.rows) }
 
-func (m tiles) In(at script.Cell, group string) bool {
+func (m tiles) InGroup(at script.Cell, group string) bool {
 	columns, rows := m.Size()
 	if at.X < 0 || at.Y < 0 || at.X >= columns || at.Y >= rows {
 		return false

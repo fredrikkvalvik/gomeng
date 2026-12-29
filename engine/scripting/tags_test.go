@@ -44,6 +44,7 @@ func TestGizmoTags(t *testing.T) {
 		`tagged.Typo: there is no gizmo "radios"`,
 		"Tagged.Wrong: the gizmo radius is for a float64",
 		`movie: there is no kind of file "movie"`,
+		"the workbench Sketch: its modes are only seen on a preview, see RegisterPreview",
 	}, types.Problems)
 }
 

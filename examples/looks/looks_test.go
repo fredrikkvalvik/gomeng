@@ -69,7 +69,7 @@ func TestTreesAreInTheWay(t *testing.T) {
 	g := gametest.Start(t, config)
 	trees, ok := g.Find("Trees").Map()
 	require.True(t, ok)
-	require.True(t, trees.In(script.Cell{X: 13, Y: 7}, "solid"))
+	require.True(t, trees.InGroup(script.Cell{X: 13, Y: 7}, "solid"))
 	g.Find("Hero").SetPosition(script.Vec2{X: 13.5, Y: 5.5})
 	g.Hold(script.KeyDown)
 	g.Wait(1)

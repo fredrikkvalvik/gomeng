@@ -49,7 +49,7 @@ Choices made after [the brief](brief.md). Where they differ, this file wins.
 | Work goes plan, sign-off, build, review, and `docs/` is updated at each step. | Owner's choice. The docs are the agent's long-term memory. |
 | The editor and the game talk over a TCP socket on `127.0.0.1` with gob, not JSON over a WebSocket. | Both ends are Go, so there is no browser to please. One encoder per connection, and a version check first. |
 | Gob is the default for data. JSON only where nothing else fits. The pixels of pictures are sent as they are. | Owner's choice: JSON wastes space and blurs types (null, missing, numbers). For 33 MB of pixels, gob takes 22 ms and raw bytes 6 ms. |
-| Fields are stored and sent as `api.Value`, a self-describing value of our own. | Components, scripts, scene files and the coming editor share one mechanism, and no JSON is left. |
+| Fields are stored and sent as `api.Value`, a self-describing value of our own. | Components, scripts, scene files and the editor share one mechanism, and no JSON is left. |
 | Scene files are TOML, in a fixed order. | Readable in git, allows comments, keeps ints and floats apart. Comments added by hand are lost when a scene is saved. |
 | Entity IDs are six random characters. | Counting up would clash when two git branches both add an entity. |
 | Rotation is in degrees, clockwise. | Easier to read and write in scene files than radians. |
@@ -64,7 +64,7 @@ Choices made after [the brief](brief.md). Where they differ, this file wins.
 | A scene file that changes on disk is loaded at once, unless there are unsaved edits. | Neither side may lose work without a question. |
 | The scenes of a game are the files next to its start scene. | There is nothing to list or keep up to date by hand. |
 | The game draws the scene for the editor, and sends pictures over the TCP connection. | One renderer, so the editor shows exactly what the game does. It is fast enough up to 4K, so there is no shared memory. |
-| Outlines, and handles later, are drawn by the editor. | They are not part of the game, and the protocol stays small: a picture, what is at a point, and where the selected entity is. |
+| Outlines and handles are drawn by the editor. | They are not part of the game, and the protocol stays small: a picture, what is at a point, and where the selected entity is. |
 | Large pictures are smaller while something moves. | Reading a 4K picture back from the graphics card takes 17 ms, too long for 60 a second. A sharp one follows when the scene is still. |
 | Play opens the game's own window; the editor's panel is for editing. | Owner's choice. Playing gets the real mouse, keyboard and speed, and input need not be passed on. |
 | Animations are functions of the game that the engine calls with a number from 0 to 1. | Owner's idea. One function covers everything that can change, also what the engine has never heard of. |
@@ -105,7 +105,7 @@ Choices made after [the brief](brief.md). Where they differ, this file wins.
 | The tests of a game are in its own folder, with `engine/gametest`. | Each game is its own program, so script names cannot clash, and any game can be tested the way ours are. |
 | An open `Window` takes keys and mouse; moving between buttons is a component of its own, `Menu`. | A game can have its own way through its menus and still keep keys from what is behind them. |
 | The engine has no bar for health or progress. Scripts size a `Panel` instead. | A bar is a few lines in the game, and sizes are useful for more. |
-| Scripts reach every component with `script.Get` and `script.Set`, by its type. They get a copy and set it whole. | A method for each component closed off what nobody had thought of. A whole component can be checked at once. |
+| Scripts reach every component with `script.Get` and `script.Set`, by its type. They get a copy and set it whole. | A method for each component closed off what nobody had thought of. A whole component can be checked at once. `SetText`, `SetDisabled` and `Map` stay beside it: the first two are what games do most, and a map is changed cell by cell. |
 | The buttons of the mouse are keys. | One way to ask what is held and to hear what is pressed. A game can put an action on either. |
 | An entity says which corners it covers, not only its size. | A text can be beside its position, so a size is not enough to place something next to it. |
 | Moving a camera is a package, `packages/camera`; the engine only says what is visible. | Every game wants its own way to follow, and most of it is a line of arithmetic. |
@@ -120,9 +120,8 @@ Choices made after [the brief](brief.md). Where they differ, this file wins.
 | The editor checks edits to data; the game cannot refuse them. | Data can be edited while the game does not run or compile. |
 | An entry that is used cannot be deleted, also not by undo. | Nothing should point at an entry that is gone. |
 | A type of data without a file is an empty table. | A new type can be filled in the editor at once. |
-| Data is connected with references. The editor does not edit data inside data. | Owner's idea. One way to put things together, and anything can be used in more than one place. Files and scripts can still nest, and sheets do. |
 | Renaming an entry changes its uses in data and in all scenes and templates. | They stay open with their edits, so undo can take everything back. |
-| Lists of things with their own numbers, such as effects, become blocks: their kind decides the fields. | Owner's idea. A reference says which thing, not how much. It works like the scripts on an entity, and it is the one kind of data inside data that the editor edits. |
+| Lists of things with their own numbers, such as effects, become blocks: their kind decides the fields. | Owner's idea. A reference says which thing, not how much. It works like the scripts on an entity. |
 | The interface of a field decides which kinds of blocks fit it. | A new kind needs no list to be added to, and its behaviour is a method next to its numbers. |
 | The game draws the preview of an entry, with the scripts and templates that it plays with. | The editor cannot know what a card looks like, and a picture made in another way would soon be wrong. |
 | A preview is a second game inside the running one, with its own copy of the scripts. | In the same scripts, its messages would reach the real game. Another process would take seconds to start. |
@@ -131,7 +130,7 @@ Choices made after [the brief](brief.md). Where they differ, this file wins.
 | Saved games have a format number of their own. | A change to components must not cost players their records and volumes. |
 | `Play` starts with a whole first frame. Setting `Animation` keeps the frame. | A new animation always looks the same, and a hero can flash without missing a step. |
 | `docs/guide.md` explains the project to outsiders; the other docs are for whoever works on it. | Owner's choice. The two readers need different things, so each has its own text. |
-| A tag on a field asks for a gizmo, and the field keeps its plain type. | Nothing changes for the script, and other engines do the same. A game cannot draw gizmos of its own yet. |
+| A tag on a field asks for a gizmo, and the field keeps its plain type. | Nothing changes for the script, and other engines do the same. What a tag cannot say, a tool of the game draws. |
 | A gizmo is always measured from its own entity. A setting that is around another place goes on an entity there, with what moves as its children. | Owner's idea, after trying tags that count from where an entity started, from its parent or from another field. An entity can also be named, moved and shared. If a child entity ever handles a case badly, the option is called `anchor`, with the words of the `Anchor` component. |
 | All gizmos show at once, without modes for moving, turning and scaling. | In the examples, 5 of 490 entities are turned or scaled, so modes would mostly be in the way. |
 | Values of data have their gizmos in the preview, around its entity. The preview shows a change during a drag, and the game gets it when the drag ends. | The preview is where the entry is edited. One drag is one step to undo. |
@@ -244,18 +243,19 @@ Choices made after [the brief](brief.md). Where they differ, this file wins.
 | A tool is told what the user does, such as select, drag or draw, and not with which button or key. | It then works with any pointer, and other ways of input can come later. |
 | A game makes a workbench out of a preview and tools. | There is nothing new to learn, and what works in the inspector works there. |
 | All panels of a workbench are run by one call. | They always agree, and two of them cannot store changes that contradict each other. |
-| Every workbench also has the panels Fields, Files and Log, after those of the game. | A game need not show every field, and a mistake in its panels never keeps one from the values. |
+| Every workbench also has the panels Inspector, Files and Log, after those of the game. | A game need not show every field, and a mistake in its panels never keeps one from the values. |
 | The place of the panels is kept by the name of the workbench, not for each entry. | One arranges a window for a kind of work. |
 | What `script.Remember` keeps is held by the editor for each window. It is not in the data or in undo, and is gone with the window. | It is what one tries an entry on, and no part of the game. It has to survive new code. |
 | The scripts of a preview have two seconds for one update. After that they are not run again before something is stored or the code changes. | The game goes on, like after a tool that waits. Trying again for each step of a drag would stop it for two seconds each time. |
 | A picture that data can choose is a `script.Sprite`, and its picker shows the frames and animations of sheets. | A number such as `look = 1` says nothing to who reads or changes it. |
 | The preview of a tower in `defense` is its real scripts, with a template that answers in place of the map. | What one designs is then what the player gets, and no second version of the rules can differ. |
 | `Show` says what a preview has now, and `Spawn` makes something once. A preview uses one of them. | A map that is drawn has to follow every change without starting over. Mixed, nobody could say what goes away. |
-| Everything in a workbench shares one selection, by the names of handles. It is not in the data or in undo. | Modes, panels and actions work on the same things. What undo brings back is selected again. |
+| Everything in a workbench shares one selection, by the names of handles. It is not in the data or in undo. | Modes, panels and commands work on the same things. What undo brings back is selected again. |
 | For each step of a stroke, the tool gets the value from before the press. | A tool writes only what the finished stroke does, and the picture shows that all the time. |
 | Only a workbench with modes in 2D has a box to select with. | Everywhere else, a drag on an empty place already moves or turns the view. |
-| A shortcut that the editor needs is not given to a game's action, and it is the same list on all systems. | An older game keeps working with a newer editor, and acts the same everywhere. |
-| Undo in the window of an entry never takes back the making of that entry. | One Cmd+Z too many would close the window. The main window can still do it. |
+| A shortcut that the editor needs is not given to a command of a game, and it is the same list on all systems. | An older game keeps working with a newer editor, and acts the same everywhere. |
+| Undo in the workbench of an entry never takes back the making of that entry. | One Cmd+Z too many would close the window. The main window can still do it. |
 | What a workbench does from the menu is a command. An action is what a player does. | Owner's choice. Each word means one thing. |
 | A type has one preview: small in the inspector, and large on the surface of its workbench. | Two ways to say what an entry looks like did half of the same job each. |
-| What belongs to one entry goes inside it, and what several share is referred to. This replaces the rule that data has no data inside. | Sheets, blocks, curves and maps all went around that rule. |
+| What belongs to one entry goes inside it, and what several share is referred to. Things of different kinds are blocks. | A level of a weapon means nothing without the weapon. Sheets, curves and maps are made this way too. |
+| The inspector shows every list as one kind of table, and below it what does not fit in a cell, for the selected row. | One thing to learn, for structs and references, in data and in scripts. A game needs no tool to edit what it can describe. |

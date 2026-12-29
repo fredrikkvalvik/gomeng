@@ -519,7 +519,7 @@ func TestStaysInPlace(t *testing.T) {
 			at := e.Position()
 			require.True(t, at.X >= 1.5 && at.Y >= 1.5 && at.X <= 60-1.5 && at.Y <= 45-1.5, "%v", at)
 			cell := tiles.CellAt(at)
-			if sprite, _ := script.Get[script.Sprite](e); sprite.Sheet != "bat" && tiles.In(cell, "solid") {
+			if sprite, _ := script.Get[script.Sprite](e); sprite.Sheet != "bat" && tiles.InGroup(cell, "solid") {
 				middle := tiles.Center(cell)
 				require.Greater(t, math.Hypot(at.X-middle.X, at.Y-middle.Y), 0.56)
 			}

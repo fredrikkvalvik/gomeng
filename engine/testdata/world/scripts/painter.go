@@ -28,12 +28,12 @@ func (p *Painter) Update(ctx script.Context, dt float64) {
 	for _, ref := range script.AllData[script.Sheet]() {
 		p.All = append(p.All, string(ref))
 	}
-	sheet, ok := script.Data[script.Sheet](string(sprite.Sheet))
+	sheet, ok := script.Ref[script.Sheet](sprite.Sheet).Get()
 	if !ok || len(sheet.Animations) == 0 {
 		return
 	}
 	p.Rate = sheet.Animations[0].Rate
 	sheet.Animations[0].Rate = 99
-	again, _ := script.Data[script.Sheet](string(sprite.Sheet))
+	again, _ := script.Ref[script.Sheet](sprite.Sheet).Get()
 	p.Copied = again.Animations[0].Rate == p.Rate
 }

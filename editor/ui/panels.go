@@ -391,9 +391,9 @@ func panelButtons(m *workbench) fluidui.Element {
 		Gap(space).NoShrink().BindVisible(m.hasProject)
 }
 
-// panelActions are the same for every workbench.
-func panelActions(m *workbench) []action {
-	return []action{
+// panelCommands are the same for every workbench.
+func panelCommands(m *workbench) []command {
+	return []command{
 		{id: "left-panel", label: "Left Panel", key: "1", do: func() { m.panels.toggle(leftPanel) }},
 		{id: "bottom-panel", label: "Bottom Panel", key: "2", do: func() { m.panels.toggle(bottomPanel) }},
 		{id: "right-panel", label: "Right Panel", key: "3", do: func() { m.panels.toggle(rightPanel) }},

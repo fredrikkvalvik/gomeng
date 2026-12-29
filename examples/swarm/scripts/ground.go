@@ -32,7 +32,7 @@ func (g *ground) look(ctx script.Context) bool {
 	g.width, g.height = float64(columns), float64(rows) // a tile is one unit
 	for y := range rows {
 		for x := range columns {
-			g.solid = append(g.solid, tiles.In(script.Cell{X: x, Y: y}, "solid"))
+			g.solid = append(g.solid, tiles.InGroup(script.Cell{X: x, Y: y}, "solid"))
 		}
 	}
 	return true

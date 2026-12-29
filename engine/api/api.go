@@ -145,8 +145,8 @@ type Context interface {
 	// children have it, and its Map. So it says which cell was clicked. It returns
 	// false if the entity is flat.
 	Inside(position Vec2) (Vec2, bool)
-	// Select moves to a button in a Menu, by the ID of its entity.
-	Select(button string)
+	// SelectButton moves to a button in a Menu, by the ID of its entity.
+	SelectButton(button string)
 
 	// Spawn makes a copy of a template, the file templates/<template>.toml, at a
 	// position in the scene. It returns the ID the copy will have, which can be

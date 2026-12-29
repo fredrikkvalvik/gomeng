@@ -19,6 +19,7 @@ import (
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/data"
+	"github.com/fredrikkvalvik/gomeng/engine/filekind"
 	"github.com/fredrikkvalvik/gomeng/engine/modelfile"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 )
@@ -245,6 +246,8 @@ func (c *checker) checkGo(name string) error {
 					c.need(at(n), what.folder+"/"+name+".toml")
 				}
 			}
+		case *ast.CompositeLit:
+			c.checkConfig(at, n)
 		case *ast.BasicLit:
 			if text, ok := textOf(n); ok && strings.Contains(text, "/") && isFile(text) {
 				c.need(at(n), text)
@@ -253,6 +256,25 @@ func (c *checker) checkGo(name string) error {
 		return true
 	})
 	return nil
+}
+
+// checkConfig looks for the scenes that an engine.Config names.
+func (c *checker) checkConfig(at func(ast.Node) Problem, config *ast.CompositeLit) {
+	if typ, ok := config.Type.(*ast.SelectorExpr); !ok || typ.Sel.Name != "Config" {
+		return
+	}
+	for _, e := range config.Elts {
+		field, ok := e.(*ast.KeyValueExpr)
+		if !ok {
+			continue
+		}
+		if key, ok := field.Key.(*ast.Ident); !ok || key.Name != "Scene" && key.Name != "Global" {
+			continue
+		}
+		if name, ok := textOf(field.Value); ok && name != "" {
+			c.need(at(field), filekind.Path(api.FileScene, name))
+		}
+	}
 }
 
 // textOf returns the text of an expression, if it is a plain one.

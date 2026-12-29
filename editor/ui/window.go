@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"slices"
+	"strings"
 	"sync"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
@@ -109,9 +110,9 @@ func (w *Window) inFront() *workbench {
 // false if there is no such item.
 func (w *Window) Command(label string) bool {
 	m := w.inFront()
-	a, ok := m.findAction(func(a action) bool { return a.label == label })
+	c, ok := m.findCommand(func(c command) bool { return c.label == label })
 	if ok {
-		m.fromMenuBar(a)
+		m.fromMenuBar(c)
 	}
 	return ok
 }
@@ -313,11 +314,11 @@ func rowElement(m *workbench, r row) fluidui.Element {
 	switch r.kind {
 	case headerRow:
 		return headerElement(m, r)
-	case refsRow:
+	case itemsRow:
 		m.mu.Lock()
-		l := m.refs[r.key]
+		l := m.lists[r.key]
 		m.mu.Unlock()
-		return l.element()
+		return l.element(r)
 	case noteRow:
 		return lineOf(r, fluidui.Text(r.label).Muted().Truncate().Grow(1))
 	case toolRow:
@@ -329,7 +330,11 @@ func rowElement(m *workbench, r row) fluidui.Element {
 	case problemRow:
 		return problemElement(r)
 	case groupRow:
-		return lineOf(r, fluidui.Text(r.label).Weight(600).Truncate().Grow(1))
+		title := []fluidui.Element{fluidui.Text(r.label).Weight(600).Truncate().Grow(1)}
+		if r.template != "" {
+			title = append(title, followButton(r, m.field(r.key)))
+		}
+		return lineOf(r, title...)
 	case blocksRow:
 		return blocksElement(m, r)
 	case blockRow:
@@ -360,7 +365,7 @@ func rowElement(m *workbench, r row) fluidui.Element {
 			parts = append(parts, missingMark(m, r, f))
 		}
 		if r.owner != (session.Place{}) && r.table != "" {
-			parts = append(parts, iconButton(r.key+"/new", "plus", "Make a new one", func() { m.addReferred(r.owner, r.label, r.table) }).
+			parts = append(parts, iconButton(r.key+"/new", "plus", "Make a new one", func() { m.addReferred(r.owner, strings.Split(r.path, "/"), r.table) }).
 				AccessibleName("Make a new "+r.label))
 		}
 		if f.optional {
@@ -520,11 +525,11 @@ func componentHeader(m *model, r row) fluidui.Element {
 			WithTabStop(func() bool { return false }))
 	}
 	if r.to != (session.Place{}) {
-		name, look := "Open in a window of its own", fluidui.Ghost
+		name, look := "Open its workbench", fluidui.Ghost
 		if r.locked != "" {
 			name, look = "Go to "+r.locked, fluidui.Secondary
 		}
-		more = append(more, iconButton(r.key+"/window", "app-window", name, func() { m.openAlone(r.to) }).Variant(look).
+		more = append(more, iconButton(r.key+"/window", "app-window", name, func() { m.openWorkbench(r.to) }).Variant(look).
 			WithTabStop(func() bool { return false }))
 	}
 	if r.component != scene.TransformIndex && !r.readOnly { // every entity has a transform
@@ -599,7 +604,7 @@ func (m *workbench) openView() *viewControls {
 	return m.surface.view()
 }
 
-// inView makes an action for the view that is on screen.
+// inView makes a command for the view that is on screen.
 func (m *workbench) inView(do func(*viewControls)) func() {
 	return func() {
 		if v := m.openView(); v != nil {

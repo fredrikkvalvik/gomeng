@@ -224,7 +224,7 @@ func (m scriptMap) SetTile(at api.Cell, tile int) {
 	*m.Tilemap = changed
 }
 
-func (m scriptMap) In(at api.Cell, group string) bool {
+func (m scriptMap) InGroup(at api.Cell, group string) bool {
 	sheet, tile := m.sheet(), m.Tile(at)
 	return sheet != nil && tile != 0 && sheet.InGroup(tile-1, group)
 }
@@ -293,12 +293,12 @@ func costsOf(m api.Map, rules api.PathRules) func(api.Cell) (float64, bool) {
 		a, ok := answers[tile]
 		if !ok {
 			for group, cost := range rules.Costs {
-				if m.In(at, group) && (!a.known || cost > a.cost) {
+				if m.InGroup(at, group) && (!a.known || cost > a.cost) {
 					a = answer{math.Max(cost, 0), true} // no way gets cheaper by being longer
 				}
 			}
 			for _, group := range rules.Walls {
-				if m.In(at, group) {
+				if m.InGroup(at, group) {
 					a = answer{pathfind.Wall, true}
 				}
 			}

@@ -122,7 +122,7 @@ func (w *Workbench) String() string {
 	if w.isMain() {
 		return "the main window"
 	}
-	return "the window of " + entryIn(w.of.Table, w.of.Key)
+	return "the workbench of " + entryIn(w.of.Table, w.of.Key)
 }
 
 // mayChange says why a workbench cannot change all of some things, if it cannot. With taking,
@@ -138,7 +138,7 @@ func (w *Workbench) mayChange(parts []Part, taking bool) error {
 		case p == (Part{}):
 			return errors.New("a scene can only be changed in the main window")
 		case p == owner.of:
-			return fmt.Errorf("%s is open in a window of its own", entryIn(p.Table, p.Key))
+			return fmt.Errorf("%s is open in its workbench", entryIn(p.Table, p.Key))
 		default:
 			return fmt.Errorf("%s belongs to %s", entryIn(p.Table, p.Key), owner)
 		}

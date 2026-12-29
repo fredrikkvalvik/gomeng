@@ -17,10 +17,15 @@ import (
 // These methods make game an editorlink.Game.
 
 // ScenePath is where the scene file is that the game starts with.
-func (g *game) ScenePath() string { return g.config.Scene }
+func (g *game) ScenePath() string { return scenePath(g.config.Scene) }
 
 // GlobalPath is where the global scene is, or empty if the game has none.
-func (g *game) GlobalPath() string { return g.config.Global }
+func (g *game) GlobalPath() string {
+	if g.config.Global == "" {
+		return ""
+	}
+	return scenePath(g.config.Global)
+}
 
 // edited returns the running scene that is open in the editor, or nil if the
 // game has gone to another one.
@@ -198,14 +203,14 @@ func (g *game) Load(state scene.GameState) error {
 		if global, err = g.newWorld(*state.Global); err != nil {
 			return err
 		}
-	case hasGlobal && sameFile(state.Current.File, g.config.Global):
+	case hasGlobal && sameFile(state.Current.File, g.GlobalPath()):
 		// The global scene is being edited, so it runs alone.
 		if global, err = g.newWorld(state.Current); err != nil {
 			return err
 		}
 		state.Current = scene.State{Document: scene.Document{Format: scene.Format}}
 	case hasGlobal:
-		if global, err = g.openWorld(g.config.Global); err != nil {
+		if global, err = g.openWorld(g.GlobalPath()); err != nil {
 			return err
 		}
 	}

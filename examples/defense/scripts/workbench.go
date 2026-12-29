@@ -9,7 +9,6 @@ import (
 
 func init() {
 	script.RegisterWorkbench("Tower", func(w *script.Workbench[TowerKind]) {
-		w.Surface(firingRange)
 		w.Panel("Parts", towerParts)
 		w.Panel("Stats", towerStats)
 	})
@@ -36,7 +35,7 @@ func towerParts(t *script.Tool, k *TowerKind) {
 		}
 	}
 	if t.Button("Make a card") {
-		script.SetData(t, freeCard(t.Key()), CardKind{Name: titled(t.Key()), Look: k.Look, Cost: 1, Tower: tower, Copies: 1})
+		t.SetData(freeCard(t.Key()), CardKind{Name: titled(t.Key()), Look: k.Look, Cost: 1, Tower: tower, Copies: 1})
 	}
 }
 

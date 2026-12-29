@@ -19,18 +19,16 @@ func (e *Editor) inspectorField(name string, inGame func() any, test func(*Field
 	e.t.Helper()
 	panel := e.inspector()
 	e.scrollTo(panel, name)
-	e.enter(name, func() { test(&Field{panel, name, named(name), inGame}) })
+	field := named(name)
+	field.find = func(e *Editor, nodes []node) (spot, string) {
+		// A list next to it can have a column with that name.
+		return named(name).find(e, slices.DeleteFunc(nodes, func(n node) bool { return n.Role == fluidui.AccessibilityColumnHeader }))
+	}
+	e.enter(name, func() { test(&Field{panel, name, field, inGame}) })
 }
 
-// inspector is the panel with the fields of what is selected. A workbench of the game calls
-// it Fields.
-func (e *Editor) inspector() *Scope {
-	name := "Inspector"
-	if slices.ContainsFunc(e.inView(), func(n node) bool { return n.Name == "Fields" && isPart(n) }) {
-		name = "Fields"
-	}
-	return e.part(name, isPart)
-}
+// inspector is the panel with the fields of what is selected.
+func (e *Editor) inspector() *Scope { return e.part("Inspector", isPart) }
 
 // scrollTo turns the wheel in a panel until all of something in it is in view.
 func (e *Editor) scrollTo(panel *Scope, name string) {

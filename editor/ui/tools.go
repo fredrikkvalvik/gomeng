@@ -10,6 +10,7 @@ import (
 
 	"github.com/fredrikkvalvik/gomeng/editor/session"
 	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/data"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 )
 
@@ -44,7 +45,7 @@ func (b *toolboxes) remember(of string, values ...api.Field) {
 	}
 	all := slices.Clone(b.remembered[of]) // the game may still be told about the others
 	for _, v := range values {
-		all = withField(all, v.Name, v.Value)
+		all = data.WithField(all, v.Name, v.Value)
 	}
 	b.remembered[of] = all
 	b.looks++
@@ -60,7 +61,7 @@ func (b *toolbox) sharedAs(at session.ToolPlace) string {
 
 // toolbox is one open tool.
 type toolbox struct {
-	name     string   // see toolTarget.name
+	name     string   // see target.toolName
 	stays    bool     // it is that of the window's own panels, see showOwnPanels
 	mode     string   // the one in use, if the window has some
 	selected []string // the names of handles and spots, see api.ToolCall
@@ -92,54 +93,14 @@ type toolAsked struct {
 	entities int            // how many there are, as a tool can say something about them
 }
 
-// toolTarget is a value that tools can be used on.
-type toolTarget struct {
-	at     session.ToolPlace
-	in3D   bool             // it is in the 3D world; for an entry, its preview says so
-	place  string           // what the keys of its rows begin with
-	known  []api.FieldShape // of the entry or the script
-	fields []api.Field      // the same; what is missing starts with fresh
-	fresh  []api.Field
-	set    func(field string, v api.Value) error
-	now    func() []api.Field // the newest fields, for when the user changes something later
-}
-
-// name tells apart what can be open. It is the same for all entries of a table.
-func (o toolTarget) name(tool api.ToolType) string { return tool.ID + "/" + o.at.Field }
-
-func (o toolTarget) value(field string) api.Value {
-	return filled(valueIn(o.fields, field), valueIn(o.fresh, field))
-}
-
-// filled is orStart for the fields of a struct too, which can be missing one by one.
-func filled(v, start api.Value) api.Value {
-	if v.Kind != api.KindStruct || start.Kind != api.KindStruct {
-		return orStart(v, start)
-	}
-	fields := slices.Clone(start.Fields)
-	for _, f := range v.Fields {
-		fields = withField(fields, f.Name, filled(f.Value, valueIn(start.Fields, f.Name)))
-	}
-	v.Fields = fields
-	return v
-}
-
-// filledIn is filled for a value that stays missing if it is.
-func filledIn(v, start api.Value) api.Value {
-	if v.Kind == 0 {
-		return v
-	}
-	return filled(v, start)
-}
-
 // addTools adds a row for each tool of a value, and the controls of the open one below it.
-func (f *form) addTools(tools []api.ToolType, of toolTarget) {
+func (f *form) addTools(tools []api.ToolType, of target) {
 	if f.folded || f.readOnly {
 		return
 	}
 	for _, tool := range tools {
-		box := f.m.tools.named(of.name(tool))
-		f.rows = append(f.rows, row{kind: toolRow, key: of.place + "/tool/" + of.name(tool), label: tool.Name, of: of.at.Field, tool: of.name(tool), open: box != nil})
+		box := f.m.tools.named(of.toolName(tool))
+		f.rows = append(f.rows, row{kind: toolRow, key: of.place + "/tool/" + of.toolName(tool), label: tool.Name, of: of.at.Field, tool: of.toolName(tool), open: box != nil})
 		if box != nil && f.m.askTool(box, tool.ID, of) {
 			f.addControls(of.place+"/tool/"+box.name+"/", box, box.look.Controls, of)
 		}
@@ -148,11 +109,11 @@ func (f *form) addTools(tools []api.ToolType, of toolTarget) {
 
 // askTool asks the game what a tool looks like, if that can have changed. It returns false
 // if the look of the box is for something else. Call it with mu held.
-func (m *workbench) askTool(box *toolbox, tool string, of toolTarget) bool {
+func (m *workbench) askTool(box *toolbox, tool string, of target) bool {
 	if box.held == nil && box.asked.at != of.at {
 		box.selected = nil // another value has other marks
 	}
-	call := api.ToolCall{Tool: tool, Key: of.at.Key, Fields: of.fields, Kept: m.tools.kept[box.name], Remembered: m.tools.remembered[box.sharedAs(of.at)], Selected: box.selected, Mode: box.mode}
+	call := api.ToolCall{Tool: tool, Key: of.at.Key, Fields: of.all.Value.Fields, Kept: m.tools.kept[box.name], Remembered: m.tools.remembered[box.sharedAs(of.at)], Selected: box.selected, Mode: box.mode}
 	if of.at.Table != "" {
 		call.Handles, call.In3D = m.tools.handles, m.tools.preview3D
 	} else {
@@ -172,7 +133,7 @@ func (m *workbench) askTool(box *toolbox, tool string, of toolTarget) bool {
 }
 
 // addControls adds the rows of a tool. place is what their keys begin with.
-func (f *form) addControls(place string, box *toolbox, controls []api.ToolControl, of toolTarget) {
+func (f *form) addControls(place string, box *toolbox, controls []api.ToolControl, of target) {
 	if box.problem != "" {
 		f.rows = append(f.rows, row{kind: problemRow, key: place + "problem", label: box.problem})
 	}
@@ -212,9 +173,10 @@ func (f *form) addControls(place string, box *toolbox, controls []api.ToolContro
 }
 
 // addToolField adds the row of a field that a tool shows, which can be inside another one.
-func (f *form) addToolField(place string, box *toolbox, c api.ToolControl, of toolTarget) {
+func (f *form) addToolField(place string, box *toolbox, c api.ToolControl, of target) {
 	if c.Remembered != "" {
-		now := orStart(valueAt(c.Value, c.Path), emptyOf(c.Shape))
+		inner, _ := data.Spot{Value: c.Value}.At(api.Types{}, c.Path...)
+		now := orStart(inner.Value, data.EmptyOf(c.Shape))
 		f.add(rowSpec{
 			key: place + c.ID, name: c.Label, kind: kindOfShape(c.Shape), inside: !box.stays, table: c.Shape.RefersTo, file: c.Shape.File,
 			options: f.m.optionsFor(c.Shape, now), value: now,
@@ -229,7 +191,7 @@ func (f *form) addToolField(place string, box *toolbox, c api.ToolControl, of to
 	if of.at.Field != "" {
 		path = slices.Concat([]string{of.at.Field}, path)
 	}
-	known, ok := shapeAt(f.m.types, of.known, path)
+	known, ok := of.all.At(of.types, path...)
 	if !ok {
 		return // the answer is from before the scripts changed
 	}
@@ -239,17 +201,7 @@ func (f *form) addToolField(place string, box *toolbox, c api.ToolControl, of to
 		f.addTools(known.Shape.Tools, on)
 		return
 	}
-	now := orStart(valueAt(of.value(path[0]), path[1:]), emptyOf(known.Shape))
-	f.add(rowSpec{
-		key: place + c.ID, name: known.Name, kind: kindOfShape(known.Shape), inside: !box.stays, table: known.Shape.RefersTo, file: known.Shape.File, limits: limitsOf("", known),
-		options: f.m.optionsFor(known.Shape, now), value: now,
-		change: func(v api.Value) error {
-			f.m.mu.Lock()
-			whole := orStart(valueIn(of.now(), path[0]), valueIn(of.fresh, path[0]))
-			f.m.mu.Unlock()
-			return of.set(path[0], changedAt(whole, path[1:], v))
-		},
-	})
+	f.addField(of, path, rowSpec{key: place + c.ID, inside: !box.stays})
 }
 
 // typesID tells types apart. The game sends all of them again when its code has changed.
@@ -355,7 +307,7 @@ func (m *workbench) tryFields(box *toolbox, ask toolAsked, changed []api.Field) 
 	if field := ask.at.Field; field != "" {
 		now := ask.call.Fields
 		for _, f := range changed {
-			now = withField(slices.Clone(now), f.Name, f.Value)
+			now = data.WithField(slices.Clone(now), f.Name, f.Value)
 		}
 		changed = []api.Field{{Name: field, Value: api.Value{Kind: api.KindStruct, Fields: now}}}
 	}
@@ -432,7 +384,7 @@ func (m *workbench) keepControl(name, id string, v api.Value) {
 	if m.tools.kept == nil {
 		m.tools.kept = map[string][]api.Field{}
 	}
-	m.tools.kept[name] = withField(slices.Clone(m.tools.kept[name]), id, v)
+	m.tools.kept[name] = data.WithField(slices.Clone(m.tools.kept[name]), id, v)
 	m.mu.Unlock()
 	m.refresh()
 }
@@ -444,7 +396,7 @@ func (m *workbench) changeRemembered(name, id string, v api.Value) {
 	if box := m.tools.named(name); box != nil {
 		if at := slices.IndexFunc(box.look.Controls, func(c api.ToolControl) bool { return c.ID == id }); at >= 0 {
 			c := box.look.Controls[at]
-			m.tools.remember(box.sharedAs(box.of.at), api.Field{Name: c.Remembered, Value: changedAt(c.Value, c.Path, v)})
+			m.tools.remember(box.sharedAs(box.of.at), api.Field{Name: c.Remembered, Value: data.Spot{Value: c.Value}.With(api.Types{}, c.Path, v)})
 		}
 	}
 	m.mu.Unlock()
@@ -459,69 +411,6 @@ func (m *workbench) clickTool(name, button string) {
 	if box != nil {
 		m.actTool(box, api.ToolAct{Kind: api.ToolClick, ID: button}, false)
 	}
-}
-
-// shapeAt describes the field that a path leads to.
-func shapeAt(types api.Types, fields []api.FieldShape, path []string) (known api.FieldShape, ok bool) {
-	for i, step := range path {
-		if i > 0 && known.Shape.Kind == api.KindList && known.Shape.Item != nil {
-			known = api.FieldShape{Name: known.Name, Shape: *known.Shape.Item}
-			continue
-		}
-		if i > 0 {
-			if known.Shape.Kind != api.KindStruct || known.Shape.Block > 0 {
-				return known, false
-			}
-			fields = types.Structs[known.Shape.Struct].Fields
-		}
-		at := slices.IndexFunc(fields, func(f api.FieldShape) bool { return f.Name == step })
-		if at < 0 {
-			return known, false
-		}
-		known = fields[at]
-	}
-	return known, len(path) > 0
-}
-
-// emptyOf returns what a value of a shape is where a list or a struct says nothing about it.
-func emptyOf(shape api.Shape) api.Value {
-	v := api.Value{Kind: shape.Kind}
-	for range shape.Numbers() {
-		v.List = append(v.List, api.Value{Kind: api.KindFloat})
-	}
-	return v
-}
-
-// valueAt returns what a path leads to inside a value, without a kind if it is not there.
-func valueAt(v api.Value, path []string) api.Value {
-	for _, step := range path {
-		if v.Kind != api.KindList {
-			v = valueIn(v.Fields, step)
-			continue
-		}
-		at, err := strconv.Atoi(step)
-		if err != nil || at >= len(v.List) {
-			return api.Value{}
-		}
-		v = v.List[at]
-	}
-	return v
-}
-
-// changedAt returns a value with another one where a path leads to.
-func changedAt(v api.Value, path []string, to api.Value) api.Value {
-	if len(path) == 0 {
-		return to
-	}
-	if v.Kind != api.KindList {
-		v.Fields = withField(slices.Clone(v.Fields), path[0], changedAt(valueIn(v.Fields, path[0]), path[1:], to))
-		return v
-	}
-	if at, err := strconv.Atoi(path[0]); err == nil && at < len(v.List) {
-		v.List = slices.Clone(v.List)
-		v.List[at] = changedAt(v.List[at], path[1:], to)
-	}
-	return v
 }
 
 func toolElement(m *workbench, r row) fluidui.Element {
@@ -575,12 +464,6 @@ func sliderElement(m *workbench, r row, f *field) fluidui.Element {
 		},
 	})
 	return lineOf(r, rowLabel(r), slider, fluidui.FlexRow(textField(m, r, f, 0)).Width(fluidui.Px(sliderNumber)).NoShrink())
-}
-
-// ofField returns the target for the tools of a field.
-func (o toolTarget) ofField(name string) toolTarget {
-	o.at.Field = name
-	return o
 }
 
 // toolsOfData returns the tools for the entries of a table. Call it with mu held.

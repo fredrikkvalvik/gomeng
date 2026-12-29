@@ -37,7 +37,7 @@ func (l *Level) Start(ctx script.Context) {
 				continue
 			}
 			for _, name := range planted {
-				if !tiles.In(cell, name) {
+				if !tiles.InGroup(cell, name) {
 					continue
 				}
 				tiles.SetTile(cell, 0)

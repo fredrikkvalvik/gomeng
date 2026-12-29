@@ -100,7 +100,7 @@ func (f *finder) everything() []found {
 			m.panels.reveal(filesView)
 		}})
 	}
-	for _, a := range m.allActions() {
+	for _, a := range m.allCommands() {
 		if a.id != "go-to" {
 			all = append(all, found{id: "command:" + a.id, name: strings.TrimSuffix(a.label, "…"), detail: "command", do: func() { m.perform(a) }})
 		}

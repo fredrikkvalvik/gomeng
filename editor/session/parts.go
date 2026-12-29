@@ -3,6 +3,7 @@ package session
 import (
 	"fmt"
 	"slices"
+	"strings"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/data"
@@ -30,15 +31,11 @@ func (s *Session) partsOf(t *table, key string) (parts []Part, err error) {
 	if at < 0 {
 		return nil, fmt.Errorf("there is no entry %q", key)
 	}
-	for _, f := range s.data.types.Structs[s.typeOf(t).Struct].Fields {
-		if f.Shape.Item == nil || f.Shape.Item.RefersTo == "" || f.Shape.Item.RefersTo == api.SheetTable {
-			continue
-		}
-		for _, v := range fieldOf(t.Entries[at], f.Name).List {
-			part := Part{f.Shape.Item.RefersTo, v.String}
-			if v.String != "" && part != (Part{t.Name, key}) && !slices.Contains(parts, part) {
-				parts = append(parts, part)
-			}
+	types := *s.data.types
+	for _, r := range data.References(types, types.Structs[s.typeOf(t).Struct].Fields, t.Entries[at].Fields) {
+		part := Part{r.Table, r.Key}
+		if data.IsItem(r.Path) && r.Table != api.SheetTable && part != (Part{t.Name, key}) && !slices.Contains(parts, part) {
+			parts = append(parts, part)
 		}
 	}
 	if len(parts) == 0 {
@@ -126,9 +123,9 @@ func partKey(entries []api.DataEntry, owner string, n int) string {
 	}
 }
 
-// AddPart makes an entry and lets a field of another one refer to it. In a list, it
-// is a copy of the last one there. It returns the key.
-func (w *Workbench) AddPart(table, owner, field string) (key string, err error) {
+// AddPart makes an entry and lets a field of another one refer to it. path leads to that, see
+// data.Spot. In a list, the entry is a copy of the last one there. It returns the key.
+func (w *Workbench) AddPart(table, owner string, path ...string) (key string, err error) {
 	s, at := w.s, Place{Table: table, Key: owner}
 	err = w.editData(at, func() ([]data.Edit, error) {
 		t, err := s.editable(table)
@@ -136,14 +133,25 @@ func (w *Workbench) AddPart(table, owner, field string) (key string, err error) 
 			return nil, err
 		}
 		entry := indexOf(t.Entries, owner)
-		known := s.data.types.Structs[s.typeOf(t).Struct].Fields
-		in := slices.IndexFunc(known, func(f api.FieldShape) bool { return f.Name == field })
-		if entry < 0 || in < 0 {
-			return nil, fmt.Errorf("there is no %s in %s", field, entryIn(table, owner))
+		if entry < 0 {
+			return nil, fmt.Errorf("there is no entry %q", owner)
 		}
-		shape := known[in].Shape
-		list := shape.Item != nil
-		if list {
+		types := *s.data.types
+		all := data.SpotOf(types.Structs[s.typeOf(t).Struct].Fields, t.Entries[entry].Fields, s.typeOf(t).Fresh)
+		known, ok := all.At(types, path...)
+		if !ok {
+			return nil, fmt.Errorf("there is no %s in %s", strings.Join(path, ", "), entryIn(table, owner))
+		}
+		// refer makes the edits for a new entry and for what refers to it now.
+		refer := func(to string, made api.DataEntry, place int, v api.Value) []data.Edit {
+			whole := all.With(types, path, v)
+			return []data.Edit{
+				data.Add{Table: to, Entry: made, At: place},
+				data.SetField{Table: table, Key: owner, Field: path[0], Value: fieldOf(api.DataEntry{Fields: whole.Fields}, path[0])},
+			}
+		}
+		shape := known.Shape
+		if shape.Item != nil {
 			shape = *shape.Item
 		}
 		to, err := s.editable(shape.RefersTo)
@@ -151,21 +159,14 @@ func (w *Workbench) AddPart(table, owner, field string) (key string, err error) 
 			return nil, err
 		}
 		made, place := api.DataEntry{}, len(to.Entries)
-		if !list {
+		if known.Shape.Item == nil {
 			if key = owner; hasEntry(to.Entries, key) {
 				key = numberedKey(to.Entries, owner)
 			}
 			made.Key = key
-			return []data.Edit{
-				data.Add{Table: to.Name, Entry: made, At: place},
-				data.SetField{Table: table, Key: owner, Field: field, Value: api.Value{Kind: api.KindString, String: key}},
-			}, nil
+			return refer(to.Name, made, place, api.Value{Kind: api.KindString, String: key}), nil
 		}
-		value := fieldOf(t.Entries[entry], field)
-		if value.Kind == 0 {
-			value = fieldOf(api.DataEntry{Fields: s.typeOf(t).Fresh}, field)
-		}
-		items := slices.Clone(value.List)
+		items := slices.Clone(known.Now().List)
 		if len(items) > 0 {
 			if last := indexOf(to.Entries, items[len(items)-1].String); last >= 0 {
 				made, place = to.Entries[last], last+1
@@ -174,10 +175,7 @@ func (w *Workbench) AddPart(table, owner, field string) (key string, err error) 
 		key = partKey(to.Entries, owner, len(items)+1)
 		made.Key = key
 		items = append(items, api.Value{Kind: api.KindString, String: key})
-		return []data.Edit{
-			data.Add{Table: to.Name, Entry: made, At: place},
-			data.SetField{Table: table, Key: owner, Field: field, Value: api.Value{Kind: api.KindList, List: items}},
-		}, nil
+		return refer(to.Name, made, place, api.Value{Kind: api.KindList, List: items}), nil
 	})
 	return key, err
 }

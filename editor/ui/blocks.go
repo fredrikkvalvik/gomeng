@@ -13,13 +13,21 @@ import (
 	"github.com/fredrikkvalvik/gomeng/engine/value"
 )
 
-// blockField is a field of an entry that holds blocks: a list of them, or one or none.
-// It has no values, because rows outlive those: an edit starts from what is there when
-// the user makes it.
+// blockField is a field that holds blocks: a list of them, or one or none. It has no
+// values, because rows outlive those: an edit starts from what is there when the user
+// makes it.
 type blockField struct {
 	owner session.Place
-	name  string
+	path  string // to the field, with a slash between its steps
 	list  bool
+}
+
+// step returns what leads to a block from the field that it is in.
+func (b blockField) step(at int) []string {
+	if !b.list {
+		return nil
+	}
+	return []string{strconv.Itoa(at)}
 }
 
 // blockShape returns the shape of the blocks in a field, or false if it has none.
@@ -59,45 +67,48 @@ func blockName(block api.Value) string {
 
 // addBlocks adds a field with blocks: a row to add one, and then for each block a row
 // with its kind, and its fields.
-func (f *form) addBlocks(place string, t session.Table, known api.FieldShape, v, start api.Value) {
+func (f *form) addBlocks(of target, path []string, known data.Spot, as rowSpec) {
 	if f.folded {
 		return
 	}
 	shape, _ := blockShape(known.Shape)
-	of := blockField{owner: session.Place{Table: t.Name, Key: f.m.entry.Get()}, name: known.Name, list: known.Shape.Kind == api.KindList}
-	place += "/" + known.Name
-	blocks := blocksOf(orStart(v, start))
-	top := row{kind: blocksRow, key: place + "/blocks", label: known.Name, blocks: of, lines: len(blocks), readOnly: f.readOnly}
-	for _, k := range t.Types.Blocks[shape.Block-1].Kinds {
+	in := blockField{owner: of.at.Place, path: strings.Join(path, "/"), list: known.Shape.Kind == api.KindList}
+	blocks := blocksOf(known.Now())
+	top := row{kind: blocksRow, key: as.key + "/blocks", label: known.Name, blocks: in, lines: len(blocks), inside: as.inside, readOnly: f.readOnly}
+	for _, k := range of.types.Blocks[shape.Block-1].Kinds {
 		top.options = append(top.options, fluidui.SelectOption{Value: k.Name, Label: k.Name})
 	}
 	f.rows = append(f.rows, top)
 	for i, b := range blocks {
-		key := placeOfBlock(place, i, b)
+		key := placeOfBlock(as.key, i, b)
 		f.rows = append(f.rows, row{
-			kind: blockRow, key: key + "/block", label: blockName(b), blocks: of, at: i, lines: len(blocks), inside: true,
-			readOnly: f.readOnly || v.Kind == 0 && !of.list, // that one is not in the file
+			kind: blockRow, key: key + "/block", label: blockName(b), blocks: in, at: i, lines: len(blocks), inside: true,
+			readOnly: f.readOnly || known.Value.Kind == 0 && !in.list, // that one is not in the file
 		})
-		f.addBlock(key, t, of, i, shape, b)
+		place := slices.Concat(path, in.step(i))
+		kind, ok := data.BlockKind(of.types, shape, b)
+		if !ok {
+			f.rows = append(f.rows, row{kind: noteRow, key: key + "/unknown", label: "The game has no such kind for this", inside: true})
+			continue
+		}
+		for _, field := range of.types.Structs[kind.Struct].Fields {
+			f.addField(whileKind(of, place, kind.Name), slices.Concat(place, []string{field.Name}), rowSpec{key: key + "/" + field.Name, owner: as.owner, inside: true, optional: true})
+		}
 	}
 }
 
-// addBlock adds the fields of a block.
-func (f *form) addBlock(place string, t session.Table, of blockField, at int, shape api.Shape, block api.Value) {
-	kind, ok := data.BlockKind(*t.Types, shape, block)
-	if !ok {
-		f.rows = append(f.rows, row{kind: noteRow, key: place + "/unknown", label: "The game has no such kind for this", inside: true})
-		return
+// whileKind returns a target that is gone when a path no longer leads to a block of a kind.
+func whileKind(of target, path []string, kind string) target {
+	now := of.now
+	of.now = func() (target, bool) {
+		of, ok := now()
+		if !ok {
+			return target{}, false
+		}
+		block, ok := of.all.At(of.types, path...)
+		return of, ok && value.KindOf(block.Now()) == kind
 	}
-	for _, known := range t.Types.Structs[kind.Struct].Fields {
-		v, start := valueIn(block.Fields, known.Name), valueIn(kind.Fresh, known.Name)
-		f.add(rowSpec{
-			key: place + "/" + known.Name, name: known.Name, kind: kindOfShape(known.Shape), inside: true,
-			table: known.Shape.RefersTo, file: known.Shape.File, options: f.m.optionsFor(known.Shape, v, start),
-			value: filledIn(v, start), start: start, optional: true, gizmo: known.Gizmo != "", limits: limitsOf("", known),
-			change: func(v api.Value) error { return f.m.setBlockField(of, at, kind.Name, known.Name, v) },
-		})
-	}
+	return of
 }
 
 // placeOfBlock is what the keys of a block's rows begin with. field is that of the
@@ -106,51 +117,25 @@ func placeOfBlock(field string, at int, block api.Value) string {
 	return field + "/" + strconv.Itoa(at) + "/" + value.KindOf(block)
 }
 
-// setBlockField changes a field of a block, if that is still of the same kind.
-func (m *workbench) setBlockField(of blockField, at int, kind, field string, v api.Value) error {
-	return m.editBlocks(of, func(blocks []api.Value) []api.Value {
-		if at < len(blocks) && value.KindOf(blocks[at]) == kind {
-			blocks[at].Fields = withField(blocks[at].Fields, field, v)
-		}
-		return blocks
-	})
-}
-
-// withField returns fields with another value for one of them, or without it if the
-// value has no kind.
-func withField(fields []api.Field, name string, v api.Value) []api.Field {
-	at := slices.IndexFunc(fields, func(f api.Field) bool { return f.Name == name })
-	fields = slices.Clone(fields)
-	switch {
-	case at < 0 && v.Kind == 0:
-	case at < 0:
-		fields = append(fields, api.Field{Name: name, Value: v})
-	case v.Kind == 0:
-		fields = slices.Delete(fields, at, at+1)
-	default:
-		fields[at].Value = v
-	}
-	return fields
-}
-
 // editBlocks changes the blocks in a field, in one step. change gets a copy of the list
 // as it is now, and can change it in place.
 func (m *workbench) editBlocks(of blockField, change func([]api.Value) []api.Value) error {
-	t := m.tableNamed(of.owner.Table)
-	at := entryIndex(t, of.owner.Key)
-	if at < 0 {
+	m.mu.Lock()
+	owner, ok := m.entryTarget(of.owner)
+	m.mu.Unlock()
+	if !ok {
 		return nil
 	}
-	now := orStart(valueIn(t.Entries[at].Fields, of.name), valueIn(t.Fresh, of.name))
-	blocks := change(slices.Clone(blocksOf(now)))
-	v := api.Value{Kind: api.KindList, List: blocks}
-	if !of.list {
-		v = api.Value{} // it goes back to what it starts with
-		if len(blocks) > 0 {
-			v = blocks[0]
+	return m.changeAt(owner, strings.Split(of.path, "/"), func(now data.Spot) api.Value {
+		blocks := change(slices.Clone(blocksOf(now.Now())))
+		switch {
+		case of.list:
+			return api.Value{Kind: api.KindList, List: blocks}
+		case len(blocks) > 0:
+			return blocks[0]
 		}
-	}
-	return m.editData(data.SetField{Table: of.owner.Table, Key: of.owner.Key, Field: of.name, Value: v})
+		return api.Value{} // it goes back to what it starts with
+	})
 }
 
 // addBlock puts a new block after the others, or in the place of the only one.

@@ -100,7 +100,7 @@ func newShared() *shared {
 	return s
 }
 
-// session is where the window's actions go.
+// session is where the window sends what the user does.
 func (s *shared) session() controls { return *s.current.Load() }
 
 // connect makes a project the one that the editor works on.

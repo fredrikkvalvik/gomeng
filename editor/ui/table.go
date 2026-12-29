@@ -15,7 +15,7 @@ const (
 )
 
 // dataTable shows a table of data, in the middle or in a panel. It has a selected entry of
-// its own. What the user clicks is what the inspector shows and actions are about: see
+// its own. What the user clicks is what the inspector shows and commands are about: see
 // model.lookAt.
 type dataTable struct {
 	*entryGrid

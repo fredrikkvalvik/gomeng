@@ -14,7 +14,7 @@ import (
 // atGate opens the workbench of the gate north.
 func atGate(t *testing.T, test func(t *testing.T, e *editortest.Editor, north *editortest.Entry)) {
 	t.Helper()
-	inWindow(t, fenced, "gates", "north", test)
+	inWorkbench(t, fenced, "gates", "north", test)
 }
 
 func panelSees(e *editortest.Editor, panel, text string) (sees bool) {
@@ -24,7 +24,7 @@ func panelSees(e *editortest.Editor, panel, text string) (sees bool) {
 
 func TestAWorkbenchOfTheGame(t *testing.T) {
 	atGate(t, func(t *testing.T, e *editortest.Editor, north *editortest.Entry) {
-		assert.True(t, e.Game.Preview().Surface)
+		assert.True(t, e.Game.Preview().Surface, "it may be empty")
 		assert.True(t, panelSees(e, "Sums", "north covers 12"))
 		e.Panel("Shape", func(shape *editortest.Scope) { shape.Fill("Wide", "5") })
 		assert.Equal(t, 5, north.InGame("Wide"))
@@ -130,13 +130,13 @@ func TestTypingInOnePanelWhileAnotherChanges(t *testing.T) {
 func TestAWorkbenchKeepsItsPanels(t *testing.T) {
 	editortest.Run(t, fenced, func(t *testing.T, e *editortest.Editor) {
 		openEntry(e, "gates", "north")
-		e.EntryWindow("gates", "north", func(*editortest.Entry) {
+		e.Workbench("gates", "north", func(*editortest.Entry) {
 			e.Panel("Sums", func(sums *editortest.Scope) { sums.Choose("Sums", "Files") })
 			e.StretchPanel("Shape", 100)
 			e.Close()
 		})
 		openEntry(e, "gates", "north")
-		e.EntryWindow("gates", "north", func(*editortest.Entry) {
+		e.Workbench("gates", "north", func(*editortest.Entry) {
 			assert.True(t, panelSees(e, "Files", "Search for a file"))
 			assert.False(t, e.Sees("Make it square"))
 			e.Panel("Shape", func(shape *editortest.Scope) {
@@ -145,9 +145,17 @@ func TestAWorkbenchKeepsItsPanels(t *testing.T) {
 			})
 			e.Command("Reset the Panels")
 			assert.True(t, e.Sees("Make it square"))
-			e.Panel("Fields", func(fields *editortest.Scope) { fields.Choose("Fields", "Log") })
+			e.Panel("Inspector", func(inspector *editortest.Scope) { inspector.Choose("Inspector", "Log") })
 			assert.True(t, e.Sees("Clear the log"))
 		})
 		e.Panel("Inspector", func(*editortest.Scope) {}) // the main window has its own
+	})
+}
+
+func TestAWorkbenchWithoutAPreview(t *testing.T) {
+	inWorkbench(t, flagged, "flags", "hero", func(t *testing.T, e *editortest.Editor, hero *editortest.Entry) {
+		assert.False(t, e.Sees("Preview picture"))
+		assert.True(t, panelSees(e, "Cloth", "Frame 5"))
+		assert.True(t, panelSees(e, "Inspector", "hero 5"))
 	})
 }

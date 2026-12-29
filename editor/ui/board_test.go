@@ -35,12 +35,12 @@ type Rope struct{ From, To string }
 
 func init() {
 	script.RegisterData("boards", func() Board { return Board{} })
+	script.RegisterPreview(func(script.Preview, script.Ref[Board]) {})
 	script.RegisterWorkbench("Board", func(w *script.Workbench[Board]) {
-		w.Surface(func(script.Preview, script.Ref[Board]) {})
 		w.Mode("Pick", pickPins)
 		w.Mode("Tidy", tidyPins)
 		w.Mode("Draw", drawRopes)
-		w.Action("Duplicate", script.Shortcut{Key: "D"}, func(t *script.Tool, b *Board) {
+		w.Command("Duplicate", script.Shortcut{Key: "D"}, func(t *script.Tool, b *Board) {
 			var names []string
 			for _, p := range b.Pins {
 				if slices.Contains(t.Selected(), p.Name) {
@@ -50,10 +50,10 @@ func init() {
 			}
 			t.Select(names...)
 		})
-		w.Action("Delete", script.Shortcut{}, func(t *script.Tool, b *Board) {
+		w.Command("Delete", script.Shortcut{}, func(t *script.Tool, b *Board) {
 			b.Pins = slices.DeleteFunc(slices.Clone(b.Pins), func(p Pin) bool { return slices.Contains(t.Selected(), p.Name) })
 		})
-		w.Action("Straighten", script.Shortcut{Key: "S"}, func(_ *script.Tool, b *Board) {
+		w.Command("Straighten", script.Shortcut{Key: "S"}, func(_ *script.Tool, b *Board) {
 			for i := range b.Pins {
 				b.Pins[i].At.Y = 0
 			}
@@ -117,7 +117,7 @@ func drawRopes(t *script.Tool, b *Board) {
 // atBoard opens the workbench of the board wall.
 func atBoard(t *testing.T, test func(t *testing.T, e *editortest.Editor, wall *editortest.Entry)) {
 	t.Helper()
-	inWindow(t, pinned, "boards", "wall", test)
+	inWorkbench(t, pinned, "boards", "wall", test)
 }
 
 // pinsOf returns the pins that the game has.
@@ -303,7 +303,7 @@ func TestADragWithoutModesMovesTheView(t *testing.T) {
 	})
 }
 
-func TestActionsOfAWorkbench(t *testing.T) {
+func TestCommandsOfAWorkbench(t *testing.T) {
 	names := func(t *testing.T, wall *editortest.Entry) (all []string) {
 		t.Helper()
 		for _, p := range pinsOf(t, wall) {
@@ -317,7 +317,7 @@ func TestActionsOfAWorkbench(t *testing.T) {
 		t.Run(system, func(t *testing.T) {
 			editortest.RunOn(t, system, pinned, func(t *testing.T, e *editortest.Editor) {
 				openEntry(e, "boards", "wall")
-				e.EntryWindow("boards", "wall", func(wall *editortest.Entry) {
+				e.Workbench("boards", "wall", func(wall *editortest.Entry) {
 					e.Click(editortest.InPreview(0, 0))
 					if keys.other != "" {
 						e.Press(keys.other)
@@ -342,14 +342,14 @@ func TestActionsOfAWorkbench(t *testing.T) {
 				e.Click("Log")
 				key := map[bool]string{true: "⌘S", false: "Ctrl+S"}[system == "darwin"]
 				e.Panel("Log", func(log *editortest.Scope) {
-					assert.True(t, log.Sees("The action Straighten has no shortcut, because the editor needs "+key))
+					assert.True(t, log.Sees("The command Straighten has no shortcut, because the editor needs "+key))
 				})
 			})
 		})
 	}
 }
 
-func TestDeleteOnASurfaceIsAnAction(t *testing.T) {
+func TestDeleteOnASurfaceIsACommand(t *testing.T) {
 	atBoard(t, func(t *testing.T, e *editortest.Editor, wall *editortest.Entry) {
 		e.Click(editortest.InPreview(0, 0))
 		e.Click("Tidy")
@@ -358,7 +358,7 @@ func TestDeleteOnASurfaceIsAnAction(t *testing.T) {
 	})
 }
 
-func TestAnActionAfterTyping(t *testing.T) {
+func TestACommandAfterTyping(t *testing.T) {
 	atBoard(t, func(t *testing.T, e *editortest.Editor, wall *editortest.Entry) {
 		e.Click(editortest.InPreview(-2, 0))
 		e.Panel("Pins", func(pins *editortest.Scope) {
@@ -378,7 +378,7 @@ func TestAnActionAfterTyping(t *testing.T) {
 	})
 }
 
-func TestAListComesBeforeAnAction(t *testing.T) {
+func TestAListComesBeforeACommand(t *testing.T) {
 	atBoard(t, func(t *testing.T, e *editortest.Editor, wall *editortest.Entry) {
 		e.Click(editortest.InPreview(0, 0))
 		wall.List("Posts", func(posts *editortest.List) {
@@ -395,14 +395,14 @@ func TestAListComesBeforeAnAction(t *testing.T) {
 	})
 }
 
-func TestActionsFollowTheCode(t *testing.T) {
+func TestCommandsFollowTheCode(t *testing.T) {
 	atBoard(t, func(t *testing.T, e *editortest.Editor, wall *editortest.Entry) {
 		e.Click(editortest.InPreview(0, 0))
 		e.Game.ChangeTypes(func(types *api.Types) {
 			for i := range types.Data {
 				if own := types.Data[i].Workbench; types.Data[i].Name == "boards" {
 					changed := *own
-					changed.Actions = []api.ActionType{{Name: "Duplicate", Shortcut: api.Shortcut{Key: "E", Shift: true}}}
+					changed.Commands = []api.CommandType{{Name: "Duplicate", Shortcut: api.Shortcut{Key: "E", Shift: true}}}
 					types.Data[i].Workbench = &changed
 				}
 			}

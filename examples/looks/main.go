@@ -17,7 +17,7 @@ var config = engine.Config{
 	SmallScreen: false,
 	WholeSteps:  false,
 	Scripts:     scripts.Host(),
-	Scene:       "scenes/main.toml",
+	Scene:       "main",
 }
 
 func main() {

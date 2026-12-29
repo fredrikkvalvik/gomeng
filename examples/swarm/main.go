@@ -17,8 +17,8 @@ var config = engine.Config{
 	Height:     180,
 	UnitPixels: 16, // a tile is one unit
 	Scripts:    scripts.Host(),
-	Scene:      "scenes/menu.toml",
-	Global:     "scenes/global.toml", // the Theme and the Music for all scenes
+	Scene:      "menu",
+	Global:     "global", // the Theme and the Music for all scenes
 }
 
 func main() {

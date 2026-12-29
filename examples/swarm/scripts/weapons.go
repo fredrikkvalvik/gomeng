@@ -4,7 +4,6 @@ import "github.com/fredrikkvalvik/gomeng/engine/script"
 
 func init() {
 	script.RegisterData("weapons", func() Weapon { return Weapon{Does: shoots} })
-	script.RegisterData("levels", func() WeaponLevel { return WeaponLevel{Pause: 1, Count: 1} })
 }
 
 // What a weapon does.
@@ -28,11 +27,10 @@ type Weapon struct {
 	Icon   int // a frame of icons.png
 	Does   deed
 	Sound  script.SoundFile
-	Levels []script.Ref[WeaponLevel]
+	Levels []WeaponLevel
 }
 
-// WeaponLevel is what a weapon is like once it has been chosen so many times. They are
-// in data/levels.toml.
+// WeaponLevel is what a weapon is like once it has been chosen so many times.
 type WeaponLevel struct {
 	Words  string // what is new, for the player
 	Damage float64
@@ -49,5 +47,5 @@ func (w Weapon) at(level int) (WeaponLevel, bool) {
 	if level = min(level, len(w.Levels)); level < 1 {
 		return WeaponLevel{}, false
 	}
-	return w.Levels[level-1].Get()
+	return w.Levels[level-1], true
 }

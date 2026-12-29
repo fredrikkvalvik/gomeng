@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"image"
 	"math"
-	"path"
 	"slices"
 	"strings"
 
@@ -37,6 +36,9 @@ type Input struct {
 // NewStage loads the scripts of the game in the working directory. Call Restart
 // before anything else.
 func NewStage(cfg Config) (*Stage, error) {
+	if err := cfg.checkScenes(); err != nil {
+		return nil, err
+	}
 	scripts, err := scripting.NewManager(".", gameFiles(), cfg.Scripts)
 	return &Stage{config: cfg, scripts: scripts}, err
 }
@@ -51,7 +53,7 @@ func (s *Stage) Restart(start, savesIn string) error {
 	}
 	cfg := s.config
 	if start != "" {
-		cfg.Scene = path.Join(path.Dir(cfg.Scene), start+".toml")
+		cfg.Scene = api.SceneName(start)
 	}
 	g := newGameWith(cfg, s.scripts, &saves{dir: savesIn, values: map[string]api.Value{}})
 	if err := g.open(); err != nil {
@@ -157,7 +159,7 @@ func (s *Stage) spawned(template, id string, err error) (api.Entity, error) {
 
 // Scene returns the name of the current scene.
 func (s *Stage) Scene() string {
-	return strings.TrimSuffix(path.Base(s.g.current.file), ".toml")
+	return strings.TrimSuffix(strings.TrimPrefix(s.g.current.file, "scenes/"), ".toml")
 }
 
 // Entities returns everything that is there, also what is hidden: first that of
@@ -276,6 +278,9 @@ func (s *Stage) Picture() (*image.RGBA, error) {
 	s.g.render(target, image.Rectangle{Max: size})
 	picture := image.NewRGBA(image.Rectangle{Max: size})
 	target.Read(picture.Pix)
+	for i := 3; i < len(picture.Pix); i += 4 {
+		picture.Pix[i] = 255 // a window has nothing behind it either
+	}
 	return picture, nil
 }
 

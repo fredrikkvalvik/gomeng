@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"sync"
 	"testing"
+	"testing/fstest"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -20,7 +21,7 @@ import (
 
 // small is a game with templates and a global scene.
 var small = sync.OnceValues(func() (*game, error) {
-	return newGame(Config{Width: 200, Height: 100, Scripts: scripts.Host(), Scene: "scenes/main.toml", Global: "scenes/global.toml"})
+	return newGame(Config{Width: 200, Height: 100, Scripts: scripts.Host(), Scene: "main", Global: "global"})
 })
 
 // newSmall returns the game at its start, as if the editor had opened its
@@ -249,6 +250,34 @@ func TestBeginLeavesTheNextSceneForLater(t *testing.T) {
 	assert.Nil(t, named(g, "Other"))
 	g.step(1)
 	assert.NotNil(t, named(g, "Other"))
+}
+
+func TestScenesInFolders(t *testing.T) {
+	t.Chdir("testdata/world")
+	files := fstest.MapFS{}
+	for _, name := range []string{"scenes/west/start.toml", "scenes/west/end.toml", "scenes/all/global.toml"} {
+		files[name] = &fstest.MapFile{Data: []byte("format = 1\n")}
+	}
+	g, err := newGame(Config{Width: 200, Height: 100, Scripts: scripts.Host(), Scene: "west/start", Global: "all/global"})
+	require.NoError(t, err)
+	t.Cleanup(g.scripts.Close)
+	g.source = files
+	require.NoError(t, g.open())
+	assert.Equal(t, "scenes/west/start.toml", g.current.file)
+	assert.Equal(t, []string{"scenes/west/start.toml", "scenes/all/global.toml"}, []string{g.ScenePath(), g.GlobalPath()})
+	require.NoError(t, g.switchScene("west/end"))
+	assert.Equal(t, "west/end", (&Stage{g: g}).Scene())
+
+	require.NoError(t, g.Load(scene.GameState{Current: scene.State{File: "scenes/all/global.toml", Document: scene.Document{Format: scene.Format}}}))
+	assert.Equal(t, "scenes/all/global.toml", g.global.file, "it is edited, so it runs alone")
+	assert.Empty(t, g.current.file)
+}
+
+func TestAPathIsNoSceneName(t *testing.T) {
+	_, err := newGame(Config{Scene: "scenes/west/start.toml"})
+	assert.EqualError(t, err, `engine.Config has the path of a scene, "scenes/west/start.toml": write its name, "west/start"`)
+	_, err = NewStage(Config{Scene: "start", Global: "global.toml"})
+	assert.ErrorContains(t, err, `write its name, "global"`)
 }
 
 func TestSwitchToAMissingScene(t *testing.T) {

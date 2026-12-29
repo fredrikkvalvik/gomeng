@@ -74,7 +74,7 @@ type Picture struct {
 type Preview struct {
 	ID         int
 	Table, Key string
-	Surface    bool
+	Surface    bool // it may be empty
 	Wanted
 	Speed      float64
 	Handles    []api.PreviewHandle

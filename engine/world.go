@@ -324,10 +324,10 @@ func oneOf(what, value string, choices ...string) error {
 // the update, so that no script sees the scene change halfway through.
 type wishes struct {
 	spawn   []newborn
-	destroy []string // IDs
-	scene   string   // the name of the one to switch to, if any
-	save    string   // the name for a save, if any
-	load    string   // the name of a save to go on with, if any
+	destroy []string      // IDs
+	scene   api.SceneName // the name of the one to switch to, if any
+	save    string        // the name for a save, if any
+	load    string        // the name of a save to go on with, if any
 }
 
 // newborn is a copy of a template that is not in a scene yet.
@@ -544,8 +544,8 @@ func (g *game) destroy(ids ...string) {
 
 // switchScene goes to another scene, from its beginning. If it fails, the
 // current one stays.
-func (g *game) switchScene(name string) error {
-	next, err := g.openWorld(g.pathOf(name))
+func (g *game) switchScene(name api.SceneName) error {
+	next, err := g.openWorld(scenePath(name))
 	if err != nil {
 		return err
 	}

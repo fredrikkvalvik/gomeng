@@ -8,7 +8,7 @@ func init() {
 	})
 	script.RegisterPreview(func(p script.Preview, enemy script.Ref[EnemyKind]) {
 		kind, _ := enemy.Get()
-		p.Spawn(kind.Template, script.Vec2{})
+		p.Show("enemy", kind.Template, script.Vec2{}, nil)
 	})
 }
 

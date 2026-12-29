@@ -9,18 +9,18 @@ import (
 )
 
 func init() {
+	script.RegisterPreview(showMap)
 	script.RegisterWorkbench("Map", func(w *script.Workbench[WorldMap]) {
-		w.Surface(showMap)
 		w.Mode("Select", selectPlaces)
 		w.Mode("Add", addPlaces)
 		w.Mode("Connect", connectPlaces)
 		w.Panel("Place", placePanel)
-		w.Action("Duplicate", script.Shortcut{Key: "D"}, duplicatePlaces)
-		w.Action("Delete", script.Shortcut{}, deletePlaces)
+		w.Command("Duplicate", script.Shortcut{Key: "D"}, duplicatePlaces)
+		w.Command("Delete", script.Shortcut{}, deletePlaces)
 	})
 }
 
-// showMap is the surface.
+// showMap is the preview, which the workbench has on its surface.
 func showMap(p script.Preview, of script.Ref[WorldMap]) {
 	m, _ := of.Get()
 	for _, path := range m.Paths {

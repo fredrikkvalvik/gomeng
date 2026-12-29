@@ -88,10 +88,10 @@ func ends(tiles script.Map) (start, end script.Cell) {
 	columns, rows := tiles.Size()
 	end.X = columns - 1
 	for y := range rows {
-		if tiles.In(script.Cell{X: start.X, Y: y}, "road") {
+		if tiles.InGroup(script.Cell{X: start.X, Y: y}, "road") {
 			start.Y = y
 		}
-		if tiles.In(script.Cell{X: end.X, Y: y}, "road") {
+		if tiles.InGroup(script.Cell{X: end.X, Y: y}, "road") {
 			end.Y = y
 		}
 	}

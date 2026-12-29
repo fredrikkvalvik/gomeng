@@ -13,7 +13,7 @@ import (
 
 func TestMain(m *testing.M) { gametest.Main(m) }
 
-var config = engine.Config{Width: 200, Height: 100, Scripts: scripts.Host(), Scene: "scenes/main.toml", Global: "scenes/global.toml"}
+var config = engine.Config{Width: 200, Height: 100, Scripts: scripts.Host(), Scene: "main", Global: "global"}
 
 func TestGame(t *testing.T) {
 	t.Chdir("../testdata/world")
@@ -54,4 +54,5 @@ func TestPicture(t *testing.T) {
 	t.Chdir("../testdata/world")
 	picture := gametest.Start(t, config).Picture()
 	assert.Equal(t, image.Rect(0, 0, 1800, 900), picture.Bounds(), "the screen of 200 by 100, enlarged")
+	assert.True(t, picture.(*image.RGBA).Opaque(), "where the game shows nothing, it is black")
 }

@@ -50,13 +50,13 @@ func (v *viewer) ask(table, key string) {
 func previewed(t *testing.T, dir string) (*game, *viewer) {
 	t.Helper()
 	t.Chdir(dir)
-	start := "scenes/menu.toml"
-	if _, err := os.Stat(start); err != nil {
-		start = "scenes/main.toml"
+	start := api.SceneName("menu")
+	if _, err := os.Stat("scenes/menu.toml"); err != nil {
+		start = "main"
 	}
 	cfg := Config{Width: 320, Height: 180, UnitPixels: 16, SmallScreen: true, WholeSteps: true, Scene: start}
 	if _, err := os.Stat("scenes/global.toml"); err == nil {
-		cfg.Global = "scenes/global.toml"
+		cfg.Global = "global"
 	}
 	g, err := newGame(cfg)
 	require.NoError(t, err)
@@ -103,6 +103,7 @@ func TestPreviewsOfTheExamples(t *testing.T) {
 				}
 				for _, e := range table.Entries {
 					v.ask(table.Name, e.Key)
+					v.wants.Surface = typ.Workbench != nil // a map with nothing on it yet is fine there
 					waitForPreview(t, g)
 					for range 30 {
 						g.previews.update(g)
@@ -182,7 +183,7 @@ func TestPreview(t *testing.T) {
 	assert.Same(t, running, p.game)
 }
 
-func TestTheSurfaceOfAWorkbench(t *testing.T) {
+func TestAPreviewThatRemembers(t *testing.T) {
 	skipIfShort(t)
 	g, v := previewed(t, "testdata/world")
 	v.ask("ideas", "flat")
@@ -191,10 +192,10 @@ func TestTheSurfaceOfAWorkbench(t *testing.T) {
 	entities := func() int { return len(p.game.current.scene.Entities()) }
 	small := entities()
 	next := *v.wants
-	next.Surface = true
+	next.Key = "herd"
 	v.wants = &next
 	g.previews.update(g)
-	assert.Equal(t, 3*(small-1), entities()-1, "it has three enemies, and the preview one")
+	assert.Equal(t, 3*(small-1), entities()-1, "it has three enemies, and the other one")
 
 	running := p.game
 	remember := func(more int64) {
@@ -284,7 +285,6 @@ func TestTheTowerWorkbenchOfDefense(t *testing.T) {
 		}
 	}
 	require.NotNil(t, bench)
-	assert.True(t, bench.Surface)
 	assert.Equal(t, []string{"Parts", "Stats"}, bench.Panels)
 
 	text := func(s string) api.Value { return api.Value{Kind: api.KindString, String: s} }
@@ -472,16 +472,16 @@ func TestAPreviewThatTakesTooLong(t *testing.T) {
 	assert.True(t, g.previews.of(0).framed, "the scripts go on")
 }
 
-// The preview of a tower reads its entry only once.
+// A preview that uses Spawn starts over.
 func TestTryInAPreviewWithoutUpdate(t *testing.T) {
 	skipIfShort(t)
-	g, v := previewed(t, "../examples/swarm")
+	g, v := previewed(t, "testdata/world")
 	p := g.previews.of(0)
-	v.ask("enemies", string(g.scripts.Data()[indexOf(g, "enemies")].Entries[0].Key))
+	v.ask("ideas", "flat")
 	waitForPreview(t, g)
 	running, first := p.game, p.first
 	next := *v.wants
-	next.Try = data.SetField{Table: "enemies", Key: next.Key, Field: "Template", Value: api.Value{Kind: api.KindString, String: g.scripts.Data()[indexOf(g, "enemies")].Entries[1].Fields[0].Value.String}}
+	next.Try = data.SetField{Table: "ideas", Key: "flat", Field: "Lasts", Value: api.Value{Kind: api.KindFloat, Float: 1}}
 	v.wants = &next
 	g.previews.update(g)
 	assert.NotSame(t, running, p.game)

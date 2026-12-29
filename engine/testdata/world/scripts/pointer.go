@@ -69,7 +69,7 @@ func (m *Menu) ScriptName() string { return "Menu" }
 
 func (m *Menu) Update(ctx script.Context, dt float64) {
 	if m.Choose != "" {
-		ctx.Select(m.Choose)
+		ctx.SelectButton(m.Choose)
 		m.Choose = ""
 	}
 }

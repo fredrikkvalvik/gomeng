@@ -6,10 +6,10 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-func TestShortcutsOfActions(t *testing.T) {
+func TestShortcutsOfCommands(t *testing.T) {
 	w := &Workbench[struct{}]{}
 	add := func(name, key string, shift bool) func() {
-		return func() { w.Action(name, Shortcut{Key: key, Shift: shift}, nil) }
+		return func() { w.Command(name, Shortcut{Key: key, Shift: shift}, nil) }
 	}
 	for _, key := range []string{"", "d", "7"} {
 		assert.NotPanics(t, add("With "+key, key, false))

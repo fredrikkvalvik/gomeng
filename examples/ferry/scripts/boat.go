@@ -123,7 +123,7 @@ func (b *Boat) pace(speed, ahead, dt float64) float64 {
 // bump keeps the boat out of everything that is in the way, and returns where it is then.
 func (b *Boat) bump(ctx script.Context, at script.Vec2) script.Vec2 {
 	for _, e := range ctx.Group("isle") {
-		isle, _ := script.Data[Isle](keyOf(e))
+		isle, _ := script.Ref[Isle](keyOf(e)).Get()
 		at = b.keepOut(ctx, at, flat(placeOf(ctx, e)), isle.Radius, false)
 		from, to := jetty(ctx, e)
 		at = b.keepOut(ctx, at, closest(from, to, at), 0.7, false)

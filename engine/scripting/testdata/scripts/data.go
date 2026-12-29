@@ -95,6 +95,7 @@ func init() {
 	script.Register(func() script.Script { return &Ringer{} })
 	script.Register(func() script.Script { return &Swinger{Own: script.Curve{{Value: 2}, {At: 1, Value: 4, Corner: true}}} })
 	script.RegisterData("tagged", func() tagged { return tagged{Range: 2} })
+	script.RegisterWorkbench("Sketch", func(w *script.Workbench[tagged]) { w.Mode("Draw", func(*script.Tool, *tagged) {}) })
 }
 
 // Ringer logs the rings of a weapon, and changes its copy of them.
@@ -148,6 +149,6 @@ func (r *Reader) Update(ctx script.Context, dt float64) {
 	if len(m.Drops[0].Then) > 0 {
 		m.Drops[0].Then[0].Chance = 99
 	}
-	again, _ := script.Data[monster](string(r.Enemy))
+	again, _ := r.Enemy.Get()
 	ctx.Log(fmt.Sprint("again ", again.Health, " ", again.Drops))
 }

@@ -13,8 +13,21 @@ import (
 // data, it is a choice between the entries.
 type Ref[T any] string
 
-// Get returns the entry, or false if there is none with that key.
-func (r Ref[T]) Get() (T, bool) { return Data[T](string(r)) }
+// Get returns the entry, or false if there is none with that key. It is a copy, so changing it
+// changes nothing else.
+func (r Ref[T]) Get() (T, bool) {
+	t := tableOf[T]()
+	found, ok := t.entries[string(r)]
+	if !ok {
+		var none T
+		return none, false
+	}
+	entry := found.(T)
+	if t.shared {
+		value.Separate(&entry)
+	}
+	return entry, true
+}
 
 // RefersTo lets the engine know the type of data.
 func (r Ref[T]) RefersTo() reflect.Type { return typeOf[T]() }
@@ -99,22 +112,6 @@ func tableOf[T any]() *dataTable {
 	return t
 }
 
-// Data returns the entry with a key, or false if there is none. It is a copy, so
-// changing it changes nothing else.
-func Data[T any](key string) (T, bool) {
-	t := tableOf[T]()
-	found, ok := t.entries[key]
-	if !ok {
-		var none T
-		return none, false
-	}
-	entry := found.(T)
-	if t.shared {
-		value.Separate(&entry)
-	}
-	return entry, true
-}
-
 // AllData returns the keys of all entries, in the order of the file.
 func AllData[T any]() []Ref[T] {
 	var all []Ref[T]
@@ -149,12 +146,15 @@ func (h *Host) Types() (types api.Types, err error) {
 		if err != nil {
 			return types, fmt.Errorf("type of data %s: %w", t.name, err)
 		}
-		if previews[t.typ] == nil && workbenches[t.typ].surface == nil {
+		if previews[t.typ] == nil {
 			for _, f := range shapes.Structs[shape.Struct].Fields {
 				if f.Gizmo != "" {
 					shapes.Problems = append(shapes.Problems, fmt.Sprintf("%s.%s: the gizmo %s of data is only seen in a preview, see RegisterPreview", t.typ.Name(), f.Name, f.Gizmo))
 				}
 			}
+		}
+		if bench := workbenches[t.typ]; previews[t.typ] == nil && len(bench.modes) > 0 {
+			shapes.Problems = append(shapes.Problems, fmt.Sprintf("the workbench %s: its modes are only seen on a preview, see RegisterPreview", bench.Name))
 		}
 		fresh, err := t.fresh()
 		if err != nil {

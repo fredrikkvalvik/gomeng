@@ -29,7 +29,7 @@ func (w *Walker) Start(ctx script.Context) {
 	blocked.Blocked = []script.Cell{{X: 1, Y: 1}}
 	_, ok = tiles.Path(from, to, blocked)
 	w.hear(ok)
-	w.hear(tiles.Reach(from, 1, wet), tiles.In(script.Cell{X: 1}, "wall"))
+	w.hear(tiles.Reach(from, 1, wet), tiles.InGroup(script.Cell{X: 1}, "wall"))
 	tiles.SetTile(script.Cell{X: 1}, 0)
 	path, _ = tiles.Path(from, to, wet)
 	w.hear(path)
@@ -40,7 +40,7 @@ func (w *Walker) Start(ctx script.Context) {
 		wet.Maps = []script.Map{more}
 		path, ok = tiles.Path(from, to, wet)
 		w.hear(path, ok)
-		w.hear(more.In(script.Cell{X: 1}, "wall"), more.In(script.Cell{}, "wall"))
+		w.hear(more.InGroup(script.Cell{X: 1}, "wall"), more.InGroup(script.Cell{}, "wall"))
 	}
 }
 

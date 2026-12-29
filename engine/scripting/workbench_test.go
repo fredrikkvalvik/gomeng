@@ -19,7 +19,6 @@ func TestWorkbenchRunsAllItsPanels(t *testing.T) {
 	require.NotNil(t, bench)
 	assert.Equal(t, "Chart", bench.Name)
 	assert.Equal(t, []string{"Size", "Broken", "Both"}, bench.Panels)
-	assert.False(t, bench.Surface)
 
 	broken := api.ToolControl{Kind: api.ToolProblem, Label: "oops", Panel: "Broken"}
 	shown := func(size string) []api.ToolControl {
@@ -156,12 +155,12 @@ func TestAllThatIsSelectedMoves(t *testing.T) {
 	assert.True(t, done.Selects)
 }
 
-func TestAnAction(t *testing.T) {
+func TestACommand(t *testing.T) {
 	h := newHost(t)
 	bench, call := canvasOf(t, h)
-	assert.Equal(t, []api.ActionType{{Name: "Double", Shortcut: api.Shortcut{Key: "D", Shift: true}}}, bench.Actions)
+	assert.Equal(t, []api.CommandType{{Name: "Double", Shortcut: api.Shortcut{Key: "D", Shift: true}}}, bench.Commands)
 	spots := func(at ...api.Vec2) []api.Field { return []api.Field{{Name: "Spots", Value: valueOf(t, at)}} }
-	call.Act = api.ToolAct{Kind: api.ToolAction, ID: "Double"}
+	call.Act = api.ToolAct{Kind: api.ToolCommand, ID: "Double"}
 	call.Fields = spots(api.Vec2{X: 1}, api.Vec2{X: 2})
 	done, err := h.RunTool(call)
 	require.NoError(t, err)

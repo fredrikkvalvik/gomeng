@@ -184,7 +184,7 @@ func (w Walls) stops(tiles script.Map, at script.Cell, falling bool) bool {
 
 func inGroups(tiles script.Map, at script.Cell, groups []string) bool {
 	for _, group := range groups {
-		if tiles.In(at, group) {
+		if tiles.InGroup(at, group) {
 			return true
 		}
 	}

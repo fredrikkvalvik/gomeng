@@ -18,3 +18,7 @@ animation = ""
 time = 0.0
 rate = 1.0
 once = false
+
+[[entity.component]]
+type = "Script"
+name = "IsleView"

@@ -324,7 +324,7 @@ func (c scriptContext) Inside(position api.Vec2) (api.Vec2, bool) {
 	return c.game.inside(position, c.entity)
 }
 
-func (c scriptContext) Select(button string) {
+func (c scriptContext) SelectButton(button string) {
 	if err := c.game.selectButton(button); err != nil {
 		c.game.warnOnce("nothing selected: "+err.Error(), c.entity)
 	}
@@ -355,7 +355,7 @@ func (c scriptContext) spawned(id string, err error) string {
 
 func (c scriptContext) Destroy(id string) { c.game.wishes.destroy = append(c.game.wishes.destroy, id) }
 
-func (c scriptContext) SwitchScene(name api.SceneName) { c.game.wishes.scene = string(name) }
+func (c scriptContext) SwitchScene(name api.SceneName) { c.game.wishes.scene = name }
 
 func (c scriptContext) SaveGame(name string) { c.game.wishes.save = name }
 

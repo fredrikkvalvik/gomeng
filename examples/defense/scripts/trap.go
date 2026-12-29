@@ -20,6 +20,13 @@ func (t *Trap) Handlers() []script.Handler {
 	return []script.Handler{script.On(t.Become), script.On(t.Burst)}
 }
 
+// Start is for a trap that a scene begins with.
+func (t *Trap) Start(ctx script.Context) {
+	if t.Kind != "" {
+		t.Become(ctx, BeTower{Kind: t.Kind})
+	}
+}
+
 func (t *Trap) Become(ctx script.Context, be BeTower) {
 	t.Kind = be.Kind
 	script.Set(ctx, towerOf(t.Kind).Look)

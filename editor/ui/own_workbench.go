@@ -10,8 +10,7 @@ import (
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 )
 
-// This file has what the window of an entry shows if the game has a workbench of its own for
-// that, see script.RegisterWorkbench. Its panels and modes are one tool, which stays open.
+// This file has what the workbench of an entry shows if the game has one of its own for that, see script.RegisterWorkbench. Its panels and modes are one tool, which stays open.
 
 const (
 	modesID     = "modes"
@@ -23,7 +22,7 @@ const (
 )
 
 // registerOwn gives the window the panels of a workbench of the game, and then those that
-// every one has.
+// every one has. Without a preview, the Inspector is in the middle.
 func (w *entryWorkbench) registerOwn(m *model, name string) {
 	files := newFileBrowser(w.workbench, "files", func(file session.File) {
 		if file.Kind == api.FileSound {
@@ -35,9 +34,11 @@ func (w *entryWorkbench) registerOwn(m *model, name string) {
 	})
 	files.drags = true
 	always := []panelView{
-		{name: inspectorView, title: "Fields", content: func(*fluidui.UI) fluidui.Element { return inspector(w.workbench) }},
 		{name: filesView, title: "Files", controls: func() []fluidui.Element { return filesControls(files) }, content: func(*fluidui.UI) fluidui.Element { return filesPane(files) }},
 		{name: logView, title: "Log", controls: func() []fluidui.Element { return logControls(m) }, content: func(*fluidui.UI) fluidui.Element { return logList(m) }},
+	}
+	if w.shownEntry.inMiddle {
+		always = append([]panelView{w.inspectorPanel()}, always...)
 	}
 	// The game can get other panels while the window is open.
 	w.panels.also(fluidui.Computed(w.tables, func(tables []session.Table) (views []panelView) {
@@ -54,7 +55,8 @@ func (w *entryWorkbench) registerOwn(m *model, name string) {
 	}))
 	first := &w.panels.first
 	first.Left.Size, first.Right.Size = ownWidth, ownWidth
-	for _, v := range w.panels.views.Get()[:len(panelNames)] {
+	views := w.panels.views.Get()
+	for _, v := range views[:min(len(views), len(panelNames))] {
 		at := panelIn(first, v.home)
 		at.View, at.Hidden = v.name, false
 	}
@@ -86,8 +88,8 @@ func (m *workbench) showOwnPanels() {
 	if t.Workbench == nil || at < 0 || whyReadOnly(t, m.of.Key) != "" {
 		return
 	}
-	on := m.toolsOn(t, at)
-	name := on.name(t.Workbench.ToolType)
+	on, _ := m.entryTarget(m.of)
+	name := on.toolName(t.Workbench.ToolType)
 	box := m.tools.named(name)
 	if box == nil {
 		// Another name comes with new code.
@@ -114,41 +116,41 @@ func (m *workbench) showOwnPanels() {
 
 // taken are the keys that systems and text fields use together with the one for shortcuts. They
 // are the same for all systems, so that a game has the same shortcuts on each.
-var taken = []action{
+var taken = []command{
 	{key: "x"}, {key: "c"}, {key: "v"}, {key: "a"}, {key: "y"}, // for texts
 	{key: "h"}, {key: "m"}, {key: "q"}, {key: "w"}, // for windows
 	{key: "q", shift: true}, {key: "3", shift: true}, {key: "4", shift: true}, {key: "5", shift: true}, // of macOS
 }
 
-// followActions takes over the actions of the game's workbench. It returns true if they are
+// followCommands takes over the commands of the game's workbench. It returns true if they are
 // others than before. One whose shortcut is taken goes without, and the log says so once.
-func (w *entryWorkbench) followActions() bool {
-	var types []api.ActionType
+func (w *entryWorkbench) followCommands() bool {
+	var types []api.CommandType
 	if own := w.tableNamed(w.of.Table).Workbench; own != nil {
-		types = own.Actions
+		types = own.Commands
 	}
-	var actions []action
+	var commands []command
 	var refused []string
-	others := append(w.editorActions(), taken...)
+	others := append(w.editorCommands(), taken...)
 	for _, t := range types {
-		a := action{id: "own/" + t.Name, label: t.Name, key: fluidui.Key(strings.ToLower(t.Shortcut.Key)), shift: t.Shortcut.Shift}
-		a.do = func() { w.useAction(t.Name) }
-		if slices.ContainsFunc(others, func(other action) bool { return !other.lists && other.sameKeys(a) }) {
-			keys := w.commandName() + t.Shortcut.Key
-			if a.shift {
+		c := command{id: "own/" + t.Name, label: t.Name, key: fluidui.Key(strings.ToLower(t.Shortcut.Key)), shift: t.Shortcut.Shift}
+		c.do = func() { w.useCommand(t.Name) }
+		if slices.ContainsFunc(others, func(other command) bool { return !other.lists && other.sameKeys(c) }) {
+			keys := w.mainKeyName() + t.Shortcut.Key
+			if c.shift {
 				keys = "Shift+" + keys
 			}
-			refused = append(refused, "The action "+t.Name+" has no shortcut, because the editor needs "+keys)
-			a.key = ""
+			refused = append(refused, "The command "+t.Name+" has no shortcut, because the editor needs "+keys)
+			c.key = ""
 		}
-		actions = append(actions, a)
+		commands = append(commands, c)
 	}
 	w.mu.Lock()
-	same := slices.EqualFunc(w.gameActions, actions, func(a, b action) bool {
-		return a.label == b.label && (a.key == "" && b.key == "" || a.sameKeys(b))
+	same := slices.EqualFunc(w.gameCommands, commands, func(c, d command) bool {
+		return c.label == d.label && (c.key == "" && d.key == "" || c.sameKeys(d))
 	})
 	news := slices.DeleteFunc(refused, func(s string) bool { return slices.Contains(w.refused, s) })
-	w.gameActions, w.refused = actions, append(w.refused, news...)
+	w.gameCommands, w.refused = commands, append(w.refused, news...)
 	w.mu.Unlock()
 	for _, text := range news {
 		w.note(text)
@@ -156,9 +158,9 @@ func (w *entryWorkbench) followActions() bool {
 	return !same
 }
 
-// useAction lets the game do one of its actions. What the user types is finished first, and the
+// useCommand lets the game do one of its commands. What the user types is finished first, and the
 // field loses the focus, because it can be about something else after that.
-func (m *workbench) useAction(name string) {
+func (m *workbench) useCommand(name string) {
 	if !m.finishTyping() || m.dragging() {
 		return
 	}
@@ -173,7 +175,7 @@ func (m *workbench) useAction(name string) {
 	}
 	m.mu.Unlock()
 	if box != nil { // or else the entry cannot be changed
-		m.actTool(box, api.ToolAct{Kind: api.ToolAction, ID: name}, false)
+		m.actTool(box, api.ToolAct{Kind: api.ToolCommand, ID: name}, false)
 	}
 }
 
@@ -247,8 +249,12 @@ func (m *workbench) modesElement(surface *viewControls) fluidui.Element {
 func (m *workbench) hasElsewhere(f *field, rows *fluidui.Property[[]row]) bool {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	has := func(in *fluidui.Property[[]row]) bool {
-		return in != rows && slices.ContainsFunc(in.Get(), func(r row) bool { return m.fields[r.key] == f })
+	var has func(in *fluidui.Property[[]row]) bool
+	has = func(in *fluidui.Property[[]row]) bool {
+		return in != rows && slices.ContainsFunc(in.Get(), func(r row) bool {
+			l := m.lists[r.key]
+			return m.fields[r.key] == f || l != nil && has(l.below)
+		})
 	}
 	for _, own := range m.own {
 		if has(own) {

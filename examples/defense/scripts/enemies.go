@@ -5,7 +5,7 @@ import "github.com/fredrikkvalvik/gomeng/engine/script"
 func init() {
 	script.RegisterData("enemies", func() EnemyKind { return EnemyKind{Health: 10, Speed: 1, Hurts: 1} })
 	script.RegisterPreview(func(p script.Preview, enemy script.Ref[EnemyKind]) {
-		p.Send(p.Spawn("enemy", script.Vec2{}), BeEnemy{Kind: enemy})
+		p.Show("enemy", "enemy", script.Vec2{}, BeEnemy{Kind: enemy})
 	})
 }
 

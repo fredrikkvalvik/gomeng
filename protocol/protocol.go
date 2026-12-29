@@ -24,7 +24,7 @@ import (
 )
 
 // Version changes whenever the messages do. Both sides must have the same one.
-const Version = 40
+const Version = 41
 
 // AddressEnv is the environment variable that tells a game where its editor
 // listens. A game without it runs on its own.
@@ -217,7 +217,7 @@ type (
 		// as First.LookAll says.
 		Show
 		Of         Subject
-		Surface    bool                // it is that of a workbench of the game, if there is one
+		Surface    bool                // it is on the surface of a workbench, where it may be empty
 		Round      int                 // another number starts it over
 		Speed      float64             // of its time; 0 is a pause
 		Handles    []api.PreviewHandle // those that the user has dragged
@@ -446,10 +446,14 @@ func (c *Conn) ReceiveHello() error {
 	if !ok {
 		return fmt.Errorf("the first message is %T, not Hello", m)
 	}
-	if hello.Version != Version {
-		return fmt.Errorf("the game speaks version %d of the editor protocol, and this editor version %d: build both from the same Gomeng version", hello.Version, Version)
+	if hello.Version == Version {
+		return nil
 	}
-	return nil
+	todo := "run this in the folder of the game: go get github.com/fredrikkvalvik/gomeng@main"
+	if hello.Version > Version {
+		todo = "get a newer editor"
+	}
+	return fmt.Errorf("the game and this editor are from different versions of Gomeng: %s (protocol %d and %d)", todo, hello.Version, Version)
 }
 
 // Close ends the connection. A Receive that is waiting returns an error.

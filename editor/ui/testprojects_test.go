@@ -102,6 +102,17 @@ grow = [{ at = 0, value = 1 }, { at = 0.5, value = 3 }, { at = 1, value = -1 }]
 key = "wall"
 `)
 
+// raided is yard with raids. The dawn has two groups, and the first of them two ranks.
+var raided = yard.With("data/raids.toml", `format = 1
+
+[[entry]]
+key = "dawn"
+groups = [
+  { count = 2, of = "archer", ranks = [{ damage = 1 }, { damage = 2, wait = 5 }] },
+  { count = 3, of = "wall" },
+]
+`)
+
 // armed is yard with shots, which go along a path. The arrow says nothing.
 var armed = yard.With("data/shots.toml", `format = 1
 
@@ -623,6 +634,34 @@ type Card struct {
 
 type Level struct{ Damage, Wait int }
 
+// Raid is an entry of the table raids, with a list of structs that have a field of each kind.
+type Raid struct {
+	Groups []Group
+	Pauses []float64
+	Boss   Chief
+}
+
+type Chief struct{ Strength, Rank int }
+
+type Group struct {
+	Of     script.Ref[Tower]
+	Count  int
+	Does   Deed
+	From   script.TemplateName
+	At     script.Vec2
+	Look   script.Sprite
+	Grow   script.Curve
+	Helped []script.Ref[Tower]
+	Ranks  []Level
+	Carry  []Effect
+}
+
+// Herald is a script with a list of structs.
+type Herald struct{ Calls []Level }
+
+func (h *Herald) ScriptName() string             { return "Herald" }
+func (h *Herald) Update(script.Context, float64) {}
+
 // Flag is an entry of the table flags.
 type Flag struct{ Art script.Sprite }
 
@@ -678,6 +717,8 @@ func init() {
 		return &Walker{Speed: 1, Says: "hello", Sight: 60, Fade: script.Curve{{Value: 1}, {At: 1}}}
 	})
 	script.Register(func() script.Script { return &Guard{} })
+	script.Register(func() script.Script { return &Herald{} })
+	script.RegisterData("raids", func() Raid { return Raid{Pauses: []float64{1}} })
 	script.Register(func() script.Script { return &Trail{} })
 	script.RegisterTool("Walk", walkTrail)
 	script.RegisterTool("Draw", drawPath)
@@ -688,13 +729,16 @@ func init() {
 	script.RegisterData("shots", func() Shot { return Shot{} })
 	script.RegisterData("flags", func() Flag { return Flag{Art: script.Sprite{Sheet: "hero", Frame: 2}} })
 	script.RegisterTool("Paint", func(t *script.Tool, f *Flag) { t.Field(&f.Art) })
+	script.RegisterWorkbench("Flag", func(w *script.Workbench[Flag]) { // without a preview
+		w.Panel("Cloth", func(t *script.Tool, f *Flag) { t.Text(fmt.Sprint("Frame ", f.Art.Frame)) })
+	})
 	script.RegisterData("gates", func() Gate { return Gate{Wide: 2, High: 3, Swing: Swing{Far: 1}} })
 	script.RegisterTool("Open", func(t *script.Tool, s *Swing) {
 		s.Far = t.Handle("Edge", script.Vec2{X: s.Far}).At.X
 		t.Text(fmt.Sprintf("Before %d carts", script.Remember(t, "Traffic", traffic{Carts: 1}).Carts))
 	})
+	script.RegisterPreview(func(script.Preview, script.Ref[Gate]) {})
 	script.RegisterWorkbench("Gate", func(w *script.Workbench[Gate]) {
-		w.Surface(func(script.Preview, script.Ref[Gate]) {})
 		w.Panel("Shape", shapeOfGate)
 		w.Panel("Sums", sumsOfGate)
 	})

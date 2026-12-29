@@ -9,16 +9,16 @@ import (
 	"github.com/fredrikkvalvik/gomeng/editor/editortest"
 )
 
-// These tests are about entries that are open in a window of their own.
+// These tests are about the workbenches of entries.
 
-const openAlone = "Open in a window of its own"
+const openIt = "Open its workbench"
 
-// inWindow opens an entry in a window of its own, and runs a test in that.
-func inWindow(t *testing.T, project editortest.Project, table, key string, test func(t *testing.T, e *editortest.Editor, entry *editortest.Entry)) {
+// inWorkbench opens the workbench of an entry, and runs a test in that.
+func inWorkbench(t *testing.T, project editortest.Project, table, key string, test func(t *testing.T, e *editortest.Editor, entry *editortest.Entry)) {
 	t.Helper()
 	editortest.Run(t, project, func(t *testing.T, e *editortest.Editor) {
 		openEntry(e, table, key)
-		e.EntryWindow(table, key, func(entry *editortest.Entry) { test(t, e, entry) })
+		e.Workbench(table, key, func(entry *editortest.Entry) { test(t, e, entry) })
 	})
 }
 
@@ -26,7 +26,7 @@ func openEntry(e *editortest.Editor, table, key string) {
 	e.Table(table, func(in *editortest.Table) {
 		in.Entry(key, func(entry *editortest.Entry) {
 			entry.Select()
-			e.Click(openAlone)
+			e.Click(openIt)
 		})
 	})
 }
@@ -40,7 +40,7 @@ func TestAnEntryInAWindow(t *testing.T) {
 		openEntry(e, "towers", "archer")
 		assert.Equal(t, []string{"main – game – Gomeng", "towers archer – game – Gomeng"}, e.Windows())
 		assert.Equal(t, "towers archer – game – Gomeng", e.Front())
-		e.EntryWindow("towers", "archer", func(archer *editortest.Entry) {
+		e.Workbench("towers", "archer", func(archer *editortest.Entry) {
 			assert.Equal(t, "towers archer", e.Game.Previews())
 			archer.Field("Range", func(reach *editortest.Field) {
 				e.Drag(editortest.InPreview(2.5, 0), editortest.InPreview(3.5, 0))
@@ -53,7 +53,7 @@ func TestAnEntryInAWindow(t *testing.T) {
 				upgrade.Click("Raise")
 				assert.Equal(t, 51, archer.InGame("Cost"))
 			})
-			assert.False(t, e.Sees(openAlone))
+			assert.False(t, e.Sees(openIt))
 		})
 		e.Table("towers", func(towers *editortest.Table) {
 			assert.Contains(t, towers.Column("Range"), "1.5", "the main window sees it")
@@ -62,7 +62,7 @@ func TestAnEntryInAWindow(t *testing.T) {
 }
 
 func TestAnEntryWithoutAPreviewInAWindow(t *testing.T) {
-	inWindow(t, deck, "cards", "shot", func(t *testing.T, e *editortest.Editor, shot *editortest.Entry) {
+	inWorkbench(t, deck, "cards", "shot", func(t *testing.T, e *editortest.Editor, shot *editortest.Entry) {
 		assert.False(t, e.Sees("Preview picture"))
 		fill(shot, "Copies", "5")
 		assert.Equal(t, 5, shot.InGame("Copies"))
@@ -87,7 +87,7 @@ func TestOnlyItsWindowChangesAnEntry(t *testing.T) {
 				e.Drag(editortest.InPreview(2.5, 0), editortest.InPreview(3.5, 0))
 				assert.Equal(t, 2.5, archer.InGame("Range"))
 
-				e.Click("Go to the window of towers archer")
+				e.Click("Go to the workbench of towers archer")
 				assert.True(t, strings.HasPrefix(e.Front(), "towers archer"))
 				assert.Len(t, e.Windows(), 2)
 			})
@@ -96,7 +96,7 @@ func TestOnlyItsWindowChangesAnEntry(t *testing.T) {
 				assert.Equal(t, 7, cannon.InGame("Cost"), "others are not locked")
 			})
 		})
-		e.EntryWindow("towers", "archer", func(*editortest.Entry) { e.Close() })
+		e.Workbench("towers", "archer", func(*editortest.Entry) { e.Close() })
 		assert.Len(t, e.Windows(), 1)
 		e.Table("towers", func(towers *editortest.Table) {
 			towers.Entry("archer", func(archer *editortest.Entry) {
@@ -117,11 +117,11 @@ func TestUndoIsForTheWindowWithTheFocus(t *testing.T) {
 			})
 			return now
 		}
-		e.EntryWindow("towers", "archer", func(archer *editortest.Entry) { fill(archer, "Range", "4") })
+		e.Workbench("towers", "archer", func(archer *editortest.Entry) { fill(archer, "Range", "4") })
 		e.Entity("Square", func(square *editortest.Entity) {
 			square.Field("Speed", func(speed *editortest.Field) { speed.Fill("3") })
 		})
-		e.EntryWindow("towers", "archer", func(archer *editortest.Entry) {
+		e.Workbench("towers", "archer", func(archer *editortest.Entry) {
 			e.Press("cmd+z")
 			assert.Equal(t, 2.5, archer.InGame("Range"))
 			e.Press("cmd+z")
@@ -131,7 +131,7 @@ func TestUndoIsForTheWindowWithTheFocus(t *testing.T) {
 		assert.Equal(t, 3., speed(), "that is not about the archer")
 		e.Command("Undo")
 		assert.Equal(t, 2., speed())
-		e.EntryWindow("towers", "archer", func(archer *editortest.Entry) {
+		e.Workbench("towers", "archer", func(archer *editortest.Entry) {
 			fill(archer, "Cost", "7")
 			e.Press("cmd+w")
 		})
@@ -148,7 +148,7 @@ func TestSaveFromAWindow(t *testing.T) {
 		e.Entity("Square", func(square *editortest.Entity) {
 			square.Field("Speed", func(speed *editortest.Field) { speed.Fill("3") })
 		})
-		e.EntryWindow("towers", "archer", func(archer *editortest.Entry) {
+		e.Workbench("towers", "archer", func(archer *editortest.Entry) {
 			archer.Field("Range", func(reach *editortest.Field) { reach.Click() })
 			e.Press("cmd+a")
 			e.Type("4")
@@ -157,7 +157,7 @@ func TestSaveFromAWindow(t *testing.T) {
 		assert.Contains(t, e.Read("data/towers.toml"), "range = 4.0")
 		assert.Contains(t, e.Read("scenes/main.toml"), "Speed = 3.0")
 
-		e.EntryWindow("towers", "archer", func(archer *editortest.Entry) {
+		e.Workbench("towers", "archer", func(archer *editortest.Entry) {
 			fill(archer, "Range", "5")
 			e.Write("data/towers.toml", strings.Replace(yard["data/towers.toml"], "cost = 50", "cost = 60", 1))
 			e.Press("cmd+s")
@@ -172,7 +172,7 @@ func TestCloseWithOtherWindows(t *testing.T) {
 	editortest.Run(t, yard, func(t *testing.T, e *editortest.Editor) {
 		openEntry(e, "towers", "archer")
 		openEntry(e, "towers", "wall")
-		e.EntryWindow("towers", "archer", func(archer *editortest.Entry) {
+		e.Workbench("towers", "archer", func(archer *editortest.Entry) {
 			archer.Field("Range", func(reach *editortest.Field) { reach.Click() })
 			e.Press("cmd+a")
 			e.Type("4")
@@ -195,7 +195,7 @@ func TestAWindowClosesWithItsProject(t *testing.T) {
 		assert.Equal(t, []string{"main – other – Gomeng"}, e.Windows())
 		openEntry(e, "cards", "wall")
 		openEntry(e, "towers", "wall")
-		e.EntryWindow("towers", "wall", func(*editortest.Entry) { assert.Equal(t, "towers wall", e.Game.Previews()) })
+		e.Workbench("towers", "wall", func(*editortest.Entry) { assert.Equal(t, "towers wall", e.Game.Previews()) })
 	})
 }
 
@@ -210,7 +210,7 @@ func TestAWindowClosesWhenItsEntryIsGone(t *testing.T) {
 }
 
 func TestAWindowOutlivesTheGame(t *testing.T) {
-	inWindow(t, yard, "towers", "archer", func(t *testing.T, e *editortest.Editor, archer *editortest.Entry) {
+	inWorkbench(t, yard, "towers", "archer", func(t *testing.T, e *editortest.Editor, archer *editortest.Entry) {
 		e.Game.Crash("it fell over")
 		assert.Len(t, e.Windows(), 2)
 		fill(archer, "Range", "4")
@@ -220,7 +220,7 @@ func TestAWindowOutlivesTheGame(t *testing.T) {
 }
 
 func TestFollowAReferenceFromAWindow(t *testing.T) {
-	inWindow(t, yard, "towers", "archer", func(t *testing.T, e *editortest.Editor, _ *editortest.Entry) {
+	inWorkbench(t, yard, "towers", "archer", func(t *testing.T, e *editortest.Editor, _ *editortest.Entry) {
 		e.Click("Go to Next")
 		assert.Equal(t, "main – game – Gomeng", e.Front(), "the cannon is not in this window")
 		assert.True(t, e.Sees("Range"))
@@ -230,7 +230,7 @@ func TestFollowAReferenceFromAWindow(t *testing.T) {
 func TestAWindowHasTheEntriesItChanges(t *testing.T) {
 	editortest.Run(t, deck, func(t *testing.T, e *editortest.Editor) {
 		openEntry(e, "cards", "shot")
-		e.EntryWindow("cards", "shot", func(shot *editortest.Entry) {
+		e.Workbench("cards", "shot", func(shot *editortest.Entry) {
 			shot.List("Parts", func(parts *editortest.List) {
 				parts.Row(1, func(archer *editortest.Row) { archer.Fill("Cost", "9") })
 				parts.Click("Go to the selected one")
@@ -245,7 +245,7 @@ func TestAWindowHasTheEntriesItChanges(t *testing.T) {
 		e.Table("towers", func(towers *editortest.Table) {
 			towers.Entry("archer", func(archer *editortest.Entry) {
 				archer.Select()
-				assert.True(t, e.Sees("Go to the window of cards shot"))
+				assert.True(t, e.Sees("Go to the workbench of cards shot"))
 			})
 		})
 	})

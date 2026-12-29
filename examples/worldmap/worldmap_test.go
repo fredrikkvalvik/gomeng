@@ -79,14 +79,14 @@ func TestDrawAMap(t *testing.T) {
 	d.do("Select", api.ToolAct{Kind: api.ToolDrag, ID: "mode:Select/1", Places: []api.Vec3{{X: 100, Y: 150}}, By: api.Vec3{Y: 50}})
 	assert.Equal(t, script.Vec2{X: 200, Y: 150}, d.m.Places[1].At, "it goes along")
 
-	d.do("Select", api.ToolAct{Kind: api.ToolAction, ID: "Duplicate"})
+	d.do("Select", api.ToolAct{Kind: api.ToolCommand, ID: "Duplicate"})
 	assert.Equal(t, []string{"4", "5"}, d.selected)
 	assert.Equal(t, scripts.Path{From: "4", To: "5"}, d.m.Paths[2])
 
-	d.do("Add", api.ToolAct{Kind: api.ToolAction, ID: "Delete"})
+	d.do("Add", api.ToolAct{Kind: api.ToolCommand, ID: "Delete"})
 	assert.Len(t, d.m.Places, 3)
 	d.selected = []string{"2"}
-	d.do("Select", api.ToolAct{Kind: api.ToolAction, ID: "Delete"})
+	d.do("Select", api.ToolAct{Kind: api.ToolCommand, ID: "Delete"})
 	assert.Len(t, d.m.Places, 2)
 	assert.Empty(t, d.m.Paths)
 }

@@ -11,11 +11,12 @@ This guide explains the ideas first, then walks you through adding something to 
 You need [mise](https://mise.jdx.dev), which installs the right version of Go and the other tools. In the project's folder:
 
 ```sh
+mise trust
 mise install
 mise run editor
 ```
 
-The editor opens with a small game: an orange square on black. The first start takes a while, because everything is being compiled.
+`mise trust` allows the commands of this project, and is needed once. The editor opens with a small game: an orange square on black. The first start takes a while, because everything is being compiled.
 
 1. Click the square. Its values appear on the right.
 2. Drag it to another place. Its `Position` follows.
@@ -25,17 +26,82 @@ The editor opens with a small game: an orange square on black. The first start t
 
 Then try changing the code. With the game playing, open `examples/mover/scripts/mover.go`, change `math.Sin(m.state.Angle)` to `math.Sin(m.state.Angle*2)`, and save. The square now flies in a figure eight.
 
-## The ideas
+## The words
 
-**A scene** is everything in one part of a game, such as a level. It is stored in a text file.
+A game is made of these. They mean the same in the editor, in the files and in code.
 
-**An entity** is one thing in a scene: a tower, a card, a button. By itself it has a name and a place: position, rotation and scale.
+| Word | What it is |
+|---|---|
+| **Entity** | One thing in the game: a tower, a button, the camera. By itself it has a name and a place. |
+| **Component** | One ability of an entity. `Sprite` shows an image, and `Text` shows words. [All of them](#the-components) are listed further down. |
+| **Script** | A component that you write, in Go. The engine calls it many times a second, and it decides what its entity does. |
+| **Template** | A saved entity that can be placed many times. It is what something is made of. |
+| **Scene** | A place with entities in it, such as a level or a menu |
+| **Entry** | The facts about one kind of thing: an archer costs 3 and shoots 4 units far |
+| **Table** | A list of entries of one type, such as all towers. It is to entries what a scene is to entities. |
+| **Asset** | A file made elsewhere: an image, a sound, a model |
 
-**Components** give an entity its abilities. `Sprite` shows an image, `Text` shows words, and `Script` runs your code. [All of them](#the-components) are listed further down.
-
-**A script** is a piece of Go code that controls the entity it is on. The engine calls it many times a second, and it decides what happens next.
+*Data* is the word for all tables together.
 
 An entity can have a **parent**. It then moves, turns and scales along with the parent, the way a turret follows its tank.
+
+In the editor, you open a place, which is a scene, a template or a table. You select a thing in it, an entity or an entry, and the **Inspector** on the right shows it. Every entry also has a **workbench**: a window of its own, for working on it at length.
+
+### Making a kind of thing
+
+Say your game has gems, some red and some small. Three pieces make them, and each answers one question:
+
+| Question | Answer |
+|---|---|
+| What is a gem made of? | A template, with a sprite and a script |
+| Which kinds are there? | A table, with an entry for each |
+| Which kind is this one? | A field in the script, called `Kind`, that refers to an entry |
+
+The script has the type of the entries and the field:
+
+```go
+package scripts
+
+import "github.com/fredrikkvalvik/gomeng/engine/script"
+
+func init() {
+	script.RegisterData("gems", func() GemKind { return GemKind{Size: 0.5, Color: script.White()} })
+	script.Register(func() script.Script { return &Gem{} })
+}
+
+// GemKind is what all gems of one kind have in common.
+type GemKind struct {
+	Size  float64
+	Color script.Color
+}
+
+// Gem makes its entity look like its kind.
+type Gem struct{ Kind script.Ref[GemKind] }
+
+func (g *Gem) ScriptName() string { return "Gem" }
+
+func (g *Gem) Start(ctx script.Context) {
+	if kind, ok := g.Kind.Get(); ok {
+		ctx.SetTint(kind.Color)
+		ctx.SetScale(script.Vec2{X: kind.Size, Y: kind.Size})
+	}
+}
+
+func (g *Gem) Update(ctx script.Context, dt float64) {}
+```
+
+To try it in the game from above, save this as `examples/mover/scripts/gem.go`. The next chapters explain each step, so come back later if one is unclear.
+
+1. In the editor, click the arrow above the list. This leads to the project, which has all scenes, templates and tables.
+2. Click **gems** under **Data**, then the plus above the table. In the inspector, set its `Key` to `ruby`, and `G` and `B` of its `Color` to 0.2. Add another one with the key `pearl` and the `Size` 0.3.
+3. Go back to the project. Click the plus above the list, choose **New Template**, and call it `gem`. Click its entity in the list. With **Add component** on the right, give it a **Sprite** with the `Image` `assets/square.png`, and **Script: Gem**. Press Cmd+S.
+4. Go back to the scene `main`. In the panel **Files**, choose **Templates** in the menu, and drag `gem` into the scene, twice.
+5. Select each one, and choose its `Kind` in the inspector.
+6. Click **Play**. Each gem looks like its kind.
+
+To make all rubies larger, change the `Size` of that entry. To add a third kind, add an entry.
+
+In a real game, scripts make most of the things. A script that makes one tells it in a [message](#sending-messages) which kind it is. `examples/defense/scripts/tower.go` does both: its `Start` is for a tower that you put in the scene, and `Become` for one that a card builds.
 
 ## What a game looks like
 
@@ -290,6 +356,12 @@ You need access to `github.com/fredrikkvalvik/gomeng`, because a new game gets t
 go env -w GOPRIVATE='github.com/fredrikkvalvik/*'
 ```
 
+Git must be able to log in without asking you. If you use GitHub with an SSH key, this tells Git to use that key for the engine:
+
+```sh
+git config --global url."git@github.com:fredrikkvalvik/gomeng".insteadOf "https://github.com/fredrikkvalvik/gomeng"
+```
+
 ### Make it
 
 1. Open the editor with `mise run editor`, and choose **File > New Project…**.
@@ -298,6 +370,8 @@ go env -w GOPRIVATE='github.com/fredrikkvalvik/*'
 4. Click **Play**, and move the square with the arrow keys. Click **Stop**.
 
 The next time you start the editor from its own folder with `go run .` in `editor`, this game opens by itself. You also find it under **File > Open Recent**.
+
+`go run ./cmd/gomeng new ../coin-hunt`, in the folder of the engine, makes such a game from the command line.
 
 The folder has the parts from [What a game looks like](#what-a-game-looks-like), and these:
 
@@ -370,6 +444,8 @@ A game keeps the version of the engine that it was made with. To get the latest 
 go get github.com/fredrikkvalvik/gomeng@main
 ```
 
+The editor and the game must come from the same version of Gomeng. So when you get a newer editor, run this command for each game that you open with it. If the two do not fit, the editor says so.
+
 ## Scripts that work together
 
 So far, every script minds its own entity. The second example, `examples/waves`, is a small game: enemies walk across the screen, a tower shoots at them, and each one it beats gives gold. Open it and press **Play**:
@@ -398,7 +474,7 @@ ctx.Destroy(ctx.ID())
 
 Every entity has an **ID**, a short text that never changes. `Spawn` returns the ID of the copy. The copy can also move along with another entity: `ctx.SpawnUnder` takes the ID of its parent first.
 
-Entities appear and disappear at the end of an update, when all scripts have had their turn.
+A new entity appears once all scripts have updated, and one that is destroyed goes away at the end. [When things happen](#when-things-happen) has the exact order.
 
 ### Finding entities
 
@@ -493,11 +569,31 @@ A scene always starts from the beginning. That raises a question: where does the
 It is in the **global scene**, which is always there while the others come and go. `main.go` names it:
 
 ```go
-Scene:  "scenes/main.toml",
-Global: "scenes/global.toml",
+Scene:  "main",
+Global: "global",
 ```
 
-The global scene of this game has one entity, with the script `Bank`. It listens for `EnemyDied`, adds the reward to the gold, and announces `GoldChanged`. The script that shows the gold listens for that. No other script can change the gold, so if the number is ever wrong, there is only one file to look in.
+The global scene of this game has one entity, with the script `Bank`. It listens for `EnemyDied`, adds the reward to the gold, and announces `GoldChanged`. The script that shows the gold, `Purse`, listens for that. No other script can change the gold, so if the number is ever wrong, there is only one file to look in.
+
+**Asking the global scene.** When a scene begins, `Purse` does not know yet how much gold there is. So it asks, and the answer is the message that it listens for anyway:
+
+```go
+func (p *Purse) Start(ctx script.Context) { ctx.Announce(GoldAsked{}) }
+
+func (p *Purse) Show(ctx script.Context, changed GoldChanged) {
+	ctx.SetText(fmt.Sprintf("Gold: %d", changed.Gold))
+}
+```
+
+`Bank` has a method for the question:
+
+```go
+func (b *Bank) Tell(ctx script.Context, asked GoldAsked) {
+	ctx.Announce(GoldChanged{Gold: b.Gold})
+}
+```
+
+The answer arrives in the same update. If only the one who asks should get it, put its ID into the question, such as `GoldAsked{By: ctx.ID()}`, and answer with `ctx.Send(asked.By, …)`. [What keeps what](#what-keeps-what) has an example.
 
 ### Try it: a boss
 
@@ -1108,7 +1204,7 @@ func (h *Help) Type(ctx script.Context, pressed script.KeyPressed) {
 
 While no window is open, a key press goes to all scripts, and to those of hidden windows too. That lets the pause menu open itself. If a key should only do something while the window is open, look at `ctx.Hidden()` first.
 
-When another button is selected, the menu's script gets the message `Selected`, with the button's name. A bag can use that to describe the item. `ctx.Select` selects the button with an ID, for example the one the player used last.
+When another button is selected, the menu's script gets the message `Selected`, with the button's name. A bag can use that to describe the item. `ctx.SelectButton` selects the button with an ID, for example the one the player used last.
 
 ### One look for everything
 
@@ -1562,7 +1658,7 @@ A script on the same entity gets the map with `ctx.Map()`. It works with **cells
 tiles, ok := ctx.Map()
 cell := tiles.CellAt(ctx.Position())   // from a position to a cell
 middle := tiles.Center(cell)           // and back
-if tiles.In(cell, "water") { … }
+if tiles.InGroup(cell, "water") { … }
 tiles.SetTile(cell, 3)                 // 0 empties it
 ```
 
@@ -2120,7 +2216,7 @@ While you develop, a sheet or an image that you save counts at once, and whateve
 
 If a sprite has a sheet or an animation that is not there any more, you see nothing in its place, and the log says what is missing. It comes back when you put that right. A script that asks for something that is not there changes nothing.
 
-Scripts can read sheets like all other [data](#data): `script.Data[script.Sheet]("goblin")`.
+Scripts can read sheets like all other [data](#data): `script.Ref[script.Sheet]("goblin").Get()`.
 
 ### In the editor
 
@@ -2209,10 +2305,10 @@ Fields can be numbers, text, `true` or `false`, a `script.Vec2`, other structs, 
 ### Using it in a script
 
 ```go
-potion, ok := script.Data[Potion]("large")
+potion, ok := script.Ref[Potion]("large").Get()
 ```
 
-`ok` is false if there is no entry with that key. What you get is a copy: changing it changes nothing else.
+A `script.Ref[Potion]` is the key of a potion, and `Get` returns the potion itself. `ok` is false if there is no entry with that key. What you get is a copy: changing it changes nothing else.
 
 `script.AllData[Potion]()` returns the keys of all entries, in the order of the file.
 
@@ -2220,7 +2316,7 @@ Data is ready when the first script starts. Asking for it earlier, in `init` or 
 
 ### Pointing at another entry
 
-A field of the type `script.Ref` holds the key of another entry:
+A field can have the type `script.Ref` too, and holds the key of another entry:
 
 ```go
 type Monster struct {
@@ -2229,7 +2325,7 @@ type Monster struct {
 }
 ```
 
-In the file, that is `drops = "small"`. In a script, `Get` returns the potion:
+In the file, that is `drops = "small"`. A script asks it in the same way:
 
 ```go
 if potion, ok := monster.Drops.Get(); ok {
@@ -2238,6 +2334,41 @@ if potion, ok := monster.Drops.Get(); ok {
 ```
 
 A `Ref` is also good for what a script remembers and for messages: it is as small as the key, and `Get` always returns the numbers as they are now.
+
+### What goes inside an entry
+
+An entry can hold structs and lists of them. This is how the weapons of `examples/swarm` have their levels:
+
+```go
+type Weapon struct {
+	Name   string
+	Levels []WeaponLevel
+	// …
+}
+
+type WeaponLevel struct {
+	Words  string
+	Damage float64
+	// …
+}
+```
+
+In the file, each level is in braces:
+
+```toml
+levels = [
+  { damage = 6.0, words = "Flies at the closest enemy" },
+  { damage = 10.0, words = "More damage" },
+]
+```
+
+What a struct in a list does not say is 0, empty or `false`.
+
+There are three ways to put things together:
+
+- **What belongs to one entry goes inside it.** The levels of a bolt are of no use to anything else.
+- **What several entries share is an entry of its own**, and they refer to it with a `script.Ref`. Two monsters can drop the same potion, and a change to it counts for both.
+- **Things of different kinds, each with its own fields, are [blocks](#things-that-each-have-their-own-fields).**
 
 ### A choice between a few words
 
@@ -2368,14 +2499,13 @@ Now go back to **towers** and try to delete the sniper. The editor refuses, and 
 
 ### Try it: one more level for a weapon
 
-In `examples/swarm`, a weapon refers to its levels, and each level is an entry of its own.
+In `examples/swarm`, a weapon has a list of levels. Each time the player chooses the weapon, it gets the next one.
 
 1. Open the game with `mise run editor swarm`, click the arrow above the list, and then **weapons** under **Data**.
 2. Click the row of the bolt. The panel on the right shows its six levels as a small table.
-3. Click the plus above that table. The new row, `bolt-7`, is a copy of the last one. The list **levels** on the left now counts 25.
-4. Click the arrow at the end of the same buttons to go to the new level. Change **Words** to `A wall of bolts` and **Count** to `12`, and press Enter after each.
-5. **Used by** says that the weapon `bolt` has it. Click that line to go back to the weapon.
-6. Press Cmd+S.
+3. Click the plus above that table. The new row, 7, is a copy of the last one.
+4. In that row, double-click the cell under **Words**, type `A wall of bolts` and press Enter. In the same way, change **Count** to `12`. Drag the edge of the panel to make it wider if you do not see the cell.
+5. Press Cmd+S.
 
 Play the game, and choose Bolt whenever it is on offer. It can now be chosen once more than before.
 
@@ -2428,28 +2558,41 @@ The numbers and names of a card say little about how it looks. The editor can sh
 ```go
 func init() {
 	script.RegisterPreview(func(p script.Preview, enemy script.Ref[EnemyKind]) {
-		p.Send(p.Spawn("enemy", script.Vec2{}), BeEnemy{Kind: enemy})
+		p.Show("enemy", "enemy", script.Vec2{}, BeEnemy{Kind: enemy})
 	})
 }
 ```
 
-`enemy` is the selected entry. The function makes an entity from a template and sends it the message that it would get in the game. The scripts on it do the rest. `p` can do everything that the `ctx` of a script can, for an entity at the origin of an empty scene. You can make several things, and a template with a ground or a wall gives them surroundings.
+`enemy` is the selected entry. `Show` says what there is to see, with four things:
+
+- **an ID** of your choice, which each thing in the preview has for itself,
+- **the template** that it is a copy of,
+- **the place**: `script.Vec2{}` is the middle,
+- **a message** that the copy gets, here the one that says which enemy it is, as in the game. Without one, write `nil`.
+
+The scripts on the copy do the rest. You can show several things, and a template with a ground or a wall gives them surroundings.
+
+The function runs again whenever the entry changes, also while you drag a value. What has the same ID stays the same entity, and gets the message again. What the function does not show any more goes away.
 
 - Look around in it as in [the scene](#working-in-the-editor): pinch or turn the wheel to zoom, and drag to move. The view stays as you left it, also when you select another entry. Cmd+0 goes back to the first view, and Shift+F shows everything.
-- The buttons at the top pause it, slow it down and start it over. It also starts over whenever you change the data or save a script, and when nothing is left to see.
+- The buttons at the top pause it, slow it down and start it over. It also starts over whenever you save a script, and when nothing is left to see.
 - Drag the edge below it to make it higher. To see it in a panel of its own, click the name at the top of one, such as **Files** at the bottom, and choose **Preview**.
 - Its scripts run, also while the game is paused. An enemy walks on the spot, for example.
 - Nothing else of your game is there: no map, no player, and no scripts of the global scene. Only its `Theme` counts. A message that nobody gets is therefore fine here, but a script that cannot go on without another entity stops.
 - If a script stops, if there is any warning or if there is nothing to see, the reason is shown instead of the picture.
 - There is no sound, `p.Store` forgets everything afterwards, and the preview cannot go to another scene.
 
-A preview is in 3D as soon as something in it is. It has a light, unless you put one there. Dragging then turns the view around the middle. The isles of `examples/ferry` have such a preview, made with `p.Spawn3D`.
+A preview is in 3D as soon as something in it is. It has a light, unless you put one there. Dragging then turns the view around the middle. The isles of `examples/ferry` have such a preview, made with `p.Show3D`.
 
 Something that is laid out in pixels, such as a card with a text and a picture on it, needs the component `Fixed` on its topmost entity. If it is a child of something fixed in your game, it does not need that there, but in a preview it is alone.
 
+### A preview of something that happens
+
+A tower that shoots is more than a picture: something happens, one step after the other. For that, make the entities with `Spawn`, which works as in [any script](#making-and-removing-entities). `p` can do everything that the `ctx` of a script can, for an entity in the middle of an empty scene. A preview that uses `Spawn` starts over when the entry changes. It has either `Show` or `Spawn`, not both.
+
 ### Try it: a wounded enemy
 
-In `examples/defense`, an enemy has a small bar for its health, which shows only when it has been hit. Let the preview show it too.
+In `examples/defense`, an enemy has a small bar for its health, which shows only when it has been hit. Let the preview hit it.
 
 1. Open the game with `mise run editor defense`, click the arrow above the list, then **enemies** under **Data**, and click the row of the ogre. It walks in the picture on the right.
 2. Leave the editor open. In `examples/defense/scripts/enemies.go`, change the preview to this, and save:
@@ -2470,7 +2613,9 @@ In `examples/defense`, an enemy has a small bar for its health, which shows only
 
 Some things only make sense together with something else: a shot needs a target. A **handle** is a place in the preview that you can drag, to try things out. It is not part of your data, but the editor remembers where you put it until you close the game.
 
-`p.Handle("Place", script.Vec2{X: 1})` makes one with a name and the place where it begins. Its method `Place` says where it is now. As it can move at any time, look at it in every update: `p.Update` takes a function that is called then, with the seconds that have passed. In 3D, use `p.Handle3D`. `p.StartOver()` begins the preview again, for example when a shot has landed.
+`p.Handle("Place", script.Vec2{X: 1})` makes one with a name and the place where it begins. Its method `Place` says where it is now. In 3D, use `p.Handle3D`. A preview made with `Show` runs again when a handle moves, so it can show something at `place.Place()`.
+
+With `Spawn`, look at the handle in every update: `p.Update` takes a function that is called then, with the seconds that have passed. `p.StartOver()` begins the preview again, for example when a shot has landed.
 
 To try it, go on with the wounded enemy, and add this at the end of the function:
 
@@ -2485,19 +2630,9 @@ p.Update(func(dt float64) {
 
 The enemy is on a small circle now. Drag that, and the enemy comes along.
 
-### Things that follow the data
-
-A preview starts over when the data changes. What is drawn, such as a path or a level, looks better if it stays and only follows. `p.Show("tower", "tower", at, message)` makes that possible. It says what is there now: an ID of your choice, the template, the place and a message. The function runs again after every change of the entry, also while you drag:
-
-- What has the same ID stays the same entity. It gets its place and the message again.
-- What the function does not show any more goes away.
-- If nothing is there, the picture has the game's screen, so that you can begin with an empty entry.
-
-`p.Show3D` does the same in 3D. Each ID may be used once, and a preview has either `Show` or `Spawn`. [Drawing a map](#try-it-draw-a-map) uses it.
-
 ### Changing a value while the preview runs
 
-A preview with `p.Update` also has to notice when you change a value by dragging: read the entry inside that function, with `enemy.Get()`, and the change shows while you drag. A preview without it starts over instead.
+A preview made with `Show` follows by itself. One with `Spawn` starts over with every step of a drag, unless it has `p.Update`: then read the entry inside that function, with `enemy.Get()`, and the change shows while you drag.
 
 ### See and drag a value in the preview
 
@@ -2596,27 +2731,27 @@ The towers in `examples/defense` have a trajectory, `Flight`. The balls of the c
 6. Drag the handle on the goblin. The arc gets larger with the distance. Outside of the circle, the goblin is too far away, and the archer waits.
 7. Press Cmd+Z until the line is straight again.
 
-### An entry in a window of its own
+### The workbench of an entry
 
-A preview above the values is small, and it goes away when you select something else. An entry can have a whole window instead, next to the main window of the editor. To open one, select the entry and click the button with a small window on it, to the right of the name of its table in the inspector.
+A preview above the values is small, and it goes away when you select something else. So every entry also has a **workbench**: a window for working on that one entry, next to the main window of the editor. To open it, select the entry and click the button with a small window on it, to the right of the name of its table in the inspector.
 
-The new window has a large preview, and the values and tools of the entry beside it. If the table has no preview, there are only the values. A game can also have [a window of its own making](#making-a-workbench) for a type of data. The towers of `examples/defense` do, with their values in several panels around the picture.
+In the middle of a workbench is its **surface**, which shows the preview, large. Around it are **panels**. One of them is the **Inspector**, with the values and tools of the entry. If the table has no preview, the inspector is in the middle. A game can have [panels of its own](#making-a-workbench) for a type of data. The towers of `examples/defense` do.
 
-- While the window is open, you change the entry there. The main window shows every change at once, but its fields for that entry are locked. The button there brings the window of the entry to the front.
-- The window also gets the entries that only this one refers to, and every other entry that you change in it.
+- While the workbench is open, you change the entry there. The main window shows every change at once, but its fields for that entry are locked. The button there brings the workbench to the front.
+- The workbench also gets the entries that only this one refers to, and every other entry that you change in it.
 - Cmd+Z takes back what you did in the window that you are in, but not the making of the entry itself. After you close a window, the main one can take back what was done there.
 - Cmd+S saves the whole project, from any window.
-- Cmd+W closes the window of an entry. Closing the main window, or opening another project, closes them all.
+- Cmd+W closes a workbench. Closing the main window, or opening another project, closes them all.
 - A new key for the entry can only be typed in the main window, while the entry is not open elsewhere.
 
 ### Try it: aim the cannon in a large picture
 
 1. Open the game with `mise run editor defense`, click the arrow above the list, then **towers** under **Data**, and click the row of the cannon.
-2. Click the button on the right of the line **towers** in the inspector. A window opens, with the cannon in it.
-3. Click **Way** next to **Flight** in the new window, and drag the point at the top of the arc.
+2. Click the button on the right of the line **towers** in the inspector. Its workbench opens, with the cannon in the middle.
+3. Click **Way** next to **Flight** in the inspector there, and drag the point at the top of the arc.
 4. Click the main window. The row of the cannon is faded and its values cannot be changed. Select the archer, and drag the number next to **Range**.
-5. Go back to the window of the cannon and press Cmd+Z. The arc is as it was, and the archer keeps its new range. Press Cmd+Z in the main window, and that is as before too.
-6. Close the window of the cannon with Cmd+W. Its values can be changed in the main window again.
+5. Go back to the workbench of the cannon and press Cmd+Z. The arc is as it was, and the archer keeps its new range. Press Cmd+Z in the main window, and that is as before too.
+6. Close the workbench of the cannon with Cmd+W. Its values can be changed in the main window again.
 
 ## Making your own tools
 
@@ -2666,7 +2801,7 @@ The function runs whenever the tool has to be shown, and once for everything tha
 | `t.Text("…")` | A line of text |
 | `t.Group("Wave 1", func() { … })` | A title with controls below it. Two groups can have controls with the same name. |
 
-`script.SetData(t, "hard", level)` stores a whole entry of data, which can be a new one.
+`t.SetData("hard", level)` stores a whole entry of data, which can be a new one.
 
 A tool can also show things in the scene, for a script, or in the [preview](#seeing-an-entry-while-you-edit-it), for data. Places count from the entity, or from the middle of the preview.
 
@@ -2760,7 +2895,7 @@ To share a package with others, put it in a Go module of its own, for example on
 
 ### Making a workbench
 
-A **workbench** is a window that you make for one type of data, with everything in it that one needs to design such an entry. It opens with the button for [a window of its own](#an-entry-in-a-window-of-its-own). In the middle is a **surface**, which shows the entry, and around it are **panels**.
+Every entry has a [workbench](#the-workbench-of-an-entry). For a type of data, you can give it panels of your own, and more: everything that one needs to design such an entry.
 
 The towers of `examples/defense` have one. Open the game with `mise run editor defense`, click the arrow above the list, then **towers** under **Data**, and click the row of the cannon. Then click the button with the small window in the inspector:
 
@@ -2772,30 +2907,29 @@ This is all of the code that describes it, in `examples/defense/scripts/workbenc
 
 ```go
 script.RegisterWorkbench("Tower", func(w *script.Workbench[TowerKind]) {
-	w.Surface(firingRange)
 	w.Panel("Parts", towerParts)
 	w.Panel("Stats", towerStats)
 })
 ```
 
-- `Surface` gets a function like the one of [`script.RegisterPreview`](#seeing-an-entry-while-you-edit-it). Leave it out, and the window shows the preview of the type.
+- The surface always shows the [preview](#seeing-an-entry-while-you-edit-it) of the type. It is the same as the small one in the inspector.
 - `Panel` gets a function like that of a tool, and can do all that a tool can. All panels get the same value, so a change in one shows in the others at once.
 - `t.Field` with a field that has a tool of its own shows a button for that tool, such as **Way**.
 
-The first panel starts on the left, the second on the right and the third at the bottom. After those come three that every workbench has: **Fields**, with all values of the entry, **Files** and the **Log**. Click the name at the top of a panel to put another one there. The editor remembers where you had them, for all entries of the type.
+The first panel starts on the left, the second on the right and the third at the bottom. After those come three that every workbench has: the **Inspector**, with all values of the entry, **Files** and the **Log**. Click the name at the top of a panel to put another one there. The editor remembers where you had them, for all entries of the type.
 
 If a panel stops with an error, it says so, and the other ones go on.
 
 Two more functions are useful in a workbench, and work in any tool:
 
-- `t.Key()` is the key of the entry. With it, a panel can find what refers to the entry, or make it: the button **Make a card** of a new tower does that, with `script.SetData`.
-- `script.Remember(t, "Enemy", start)` keeps something that is not part of the entry, such as what you try it on. It returns a pointer, and `t.Field` shows a row for that. Call it with the same name in another panel, or in the surface with `script.Remember(p, "Enemy", start)`, and that has the same value. It is gone when you close the window.
+- `t.Key()` is the key of the entry. With it, a panel can find what refers to the entry, or make it: the button **Make a card** of a new tower does that, with `t.SetData`.
+- `script.Remember(t, "Enemy", start)` keeps something that is not part of the entry, such as what you try it on. It returns a pointer, and `t.Field` shows a row for that. Call it with the same name in another panel, or in the preview with `script.Remember(p, "Enemy", start)`, and that has the same value. It is gone when you close the window.
 
 Three more things turn the surface into a place to draw in:
 
 - `w.Mode("Connect", connect)` is a **mode**: a tool that works on the surface while it is chosen. A bar at the top of the surface has a button for each mode. What a mode shows with `t.Field` and the like is right below the bar.
-- `w.Action("Duplicate", script.Shortcut{Key: "D"}, duplicate)` is an **action**: something that is done once. It is in the menu bar, in a menu with the name of the workbench. The shortcut is a letter or a digit, together with Cmd on a Mac and Ctrl elsewhere. `Shift: true` adds Shift, and `script.Shortcut{}` is for none. If the editor needs the same shortcut, the action has none, and the log says so. An action called `Delete` also runs with the key Delete.
-- The **selection** is a list of names of handles. All modes, panels and actions have the same one, with `t.Selected()`, and the surface has it with `p.Selected()`. Click a handle to select it, and hold Shift to add another. Drag over an empty place to select everything in a box, unless the mode uses `t.Stroke`. If you drag a handle that is selected, all that are selected come along.
+- `w.Command("Duplicate", script.Shortcut{Key: "D"}, duplicate)` is a **command**: something that is done once. It is in the menu bar, in a menu with the name of the workbench. The shortcut is a letter or a digit, together with Cmd on a Mac and Ctrl elsewhere. `Shift: true` adds Shift, and `script.Shortcut{}` is for none. If the editor needs the same shortcut, the command has none, and the log says so. A command called `Delete` also runs with the key Delete.
+- The **selection** is a list of names of handles. All modes, panels and commands have the same one, with `t.Selected()`, and the preview has it with `p.Selected()`. Click a handle to select it, and hold Shift to add another. Drag over an empty place to select everything in a box, unless the mode uses `t.Stroke`. If you drag a handle that is selected, all that are selected come along.
 
 ### Try it: a workbench for the enemies
 
@@ -3036,15 +3170,15 @@ import (
 )
 
 func init() {
+	script.RegisterPreview(showMap)
 	script.RegisterWorkbench("Map", func(w *script.Workbench[WorldMap]) {
-		w.Surface(showMap)
 		w.Mode("Select", selectPlaces)
 		w.Mode("Add", addPlaces)
 		w.Panel("Place", placePanel)
 	})
 }
 
-// showMap is the surface.
+// showMap is the preview, which the workbench has on its surface.
 func showMap(p script.Preview, of script.Ref[WorldMap]) {
 	m, _ := of.Get()
 	for _, path := range m.Paths {
@@ -3102,7 +3236,7 @@ func (m WorldMap) newKey() string {
 }
 ```
 
-`showMap` says what is there, `selectPlaces` gives each place a handle with its key as the name, `addPlaces` puts a new one where the stroke is, and `placePanel` has the fields of the place that is selected.
+`showMap` says what is there. It uses [`Show`](#seeing-an-entry-while-you-edit-it) once for each place and path. As long as the map is empty, the surface has the screen of the game. As for the others, `selectPlaces` gives each place a handle with its key as the name, `addPlaces` puts a new one where the stroke is, and `placePanel` has the fields of the place that is selected.
 
 7. Click the row of `forest`, and then the button with the small window, on the right of the line **maps** in the inspector. The window shows the empty screen of the game, with **Select** and **Add** above it.
 8. Click **Add**, and click three times on the surface. If you hold the button, the new place follows the pointer until you let go.
@@ -3154,7 +3288,7 @@ w.Mode("Connect", connectPlaces)
 
 **Copying and deleting**
 
-15. Add two actions:
+15. Add two commands:
 
 ```go
 // duplicatePlaces copies what is selected, with the paths in between.
@@ -3188,8 +3322,8 @@ func deletePlaces(t *script.Tool, m *WorldMap) {
 16. Add them below the panel, and save:
 
 ```go
-w.Action("Duplicate", script.Shortcut{Key: "D"}, duplicatePlaces)
-w.Action("Delete", script.Shortcut{}, deletePlaces)
+w.Command("Duplicate", script.Shortcut{Key: "D"}, duplicatePlaces)
+w.Command("Delete", script.Shortcut{}, deletePlaces)
 ```
 
 17. Click **Select**, draw a box around two places that have a path, and press Cmd+D. The copies are selected, so you can drag them away at once. Press Delete, and they are gone. The menu bar has both in the menu **Map**.
@@ -3231,6 +3365,123 @@ script.Register(func() script.Script { return &MapView{} })
 
 ## Saving
 
+### What keeps what
+
+There are several places for what a game remembers. They differ in how long they keep it:
+
+| Where | Another scene | A changed script | `SaveGame` | The game is closed |
+|---|---|---|---|---|
+| A field of a script with a capital letter | gone | stays | saved | gone |
+| What `SaveState` of a script returns | gone | stays | saved | gone |
+| Any other field or variable of a script | gone | gone | not saved | gone |
+| The first two, in the **global scene** | stays | stays | saved | gone |
+| `ctx.Store` | stays | stays | not in it | stays |
+| Data | stays | stays | not in it | stays |
+
+"A changed script" is when you save a script while the game runs. Scripts cannot change data: it holds how things are at the start, such as prices.
+
+Which of the first two? A field with a capital letter is for what you want to see or set in the editor. Everything else that a script remembers goes in `SaveState`.
+
+- **A high score** goes in `ctx.Store`, because it outlives every game. See [A record](#a-record).
+- **The gold of the player** belongs to one script in the global scene, if it must last from one scene to the next. If the game has one scene, that can have the script.
+- **How loud the game is** needs nothing: `ctx.SetVolume` keeps it.
+- **A new game** has to start over by itself, because the global scene goes on when the player returns to the menu. Let the menu announce it, such as with `ctx.Announce(RunBegun{})`, and let the script that has the gold set it to what a game begins with. `examples/climb/scripts/run.go` does that.
+- **What you try an entry on in the editor**, such as the enemy next to a tower, is not part of the game. `script.Remember` keeps it for as long as the [workbench](#making-a-workbench) is open.
+
+**The editor writes the same files.** What the game stores and saves when you play it in the editor is there when you start it outside, and the other way round. So a record from testing counts as yours.
+
+### Try it: a chest that stays open
+
+A scene starts from the beginning each time, with all its chests closed. So something in the global scene has to know which ones were opened. The ID of an entity in a scene never changes, so that is what it writes down.
+
+Create `examples/waves/scripts/chest.go`:
+
+```go
+package scripts
+
+import (
+	"slices"
+
+	"github.com/fredrikkvalvik/gomeng/engine/script"
+)
+
+func init() {
+	script.Register(func() script.Script { return &Chest{Gold: 5} })
+	script.Register(func() script.Script { return &Diary{} })
+}
+
+// Happened is announced when something is done for good. FactAsked asks if it was, and
+// Known is the answer if so.
+type (
+	Happened  struct{ Fact string }
+	FactAsked struct{ Fact, By string }
+	Known     struct{ Fact string }
+)
+
+// Diary is in the global scene, and knows everything that has happened.
+type Diary struct{ Facts []string }
+
+func (d *Diary) ScriptName() string { return "Diary" }
+
+func (d *Diary) Handlers() []script.Handler {
+	return []script.Handler{script.On(d.Write), script.On(d.Tell)}
+}
+
+func (d *Diary) Update(ctx script.Context, dt float64) {}
+
+func (d *Diary) Write(ctx script.Context, happened Happened) {
+	d.Facts = append(d.Facts, happened.Fact)
+}
+
+func (d *Diary) Tell(ctx script.Context, asked FactAsked) {
+	if slices.Contains(d.Facts, asked.Fact) {
+		ctx.Send(asked.By, Known{Fact: asked.Fact})
+	}
+}
+
+// Chest gives gold to who clicks it, once.
+type Chest struct {
+	Gold int
+
+	opened bool
+}
+
+func (c *Chest) ScriptName() string { return "Chest" }
+
+func (c *Chest) Handlers() []script.Handler {
+	return []script.Handler{script.On(c.Open), script.On(c.StayOpen)}
+}
+
+func (c *Chest) Start(ctx script.Context) {
+	ctx.Announce(FactAsked{Fact: ctx.ID(), By: ctx.ID()})
+}
+
+func (c *Chest) Update(ctx script.Context, dt float64) {}
+
+func (c *Chest) Open(ctx script.Context, clicked script.Clicked) {
+	if c.opened {
+		return
+	}
+	ctx.Announce(EnemyDied{Reward: c.Gold}) // the bank adds it
+	ctx.Announce(Happened{Fact: ctx.ID()})
+	c.StayOpen(ctx, Known{})
+}
+
+func (c *Chest) StayOpen(ctx script.Context, known Known) {
+	c.opened = true
+	ctx.SetTint(script.Color{R: 0.3, G: 0.3, B: 0.3, A: 1})
+}
+```
+
+1. Open the game with `mise run editor waves`. In the scene `global`, add an entity called `Diary`, with **Script: Diary**. Save.
+2. In the scene `main`, add an entity called `Chest` in a free corner. Give it a **Sprite** with an image, an [**Area**](#reacting-to-the-mouse) and **Script: Chest**. Save.
+3. Click **Play**, and click the chest in the game's window. You have five gold more, and the chest turns dark.
+4. Wait until the wave is over and the game comes back to `main`. The chest is still dark, and gives nothing.
+
+The diary is a field with a capital letter in the global scene, so `SaveGame` has it as well.
+
+### A saved game
+
 `ctx.SaveGame("run")` saves the whole game: every entity, what the scripts remember, and everything they wait for. `ctx.LoadGame("run")` goes on from there, also after the game has been closed. The name is yours, so a game can have several.
 
 ```go
@@ -3239,7 +3490,7 @@ if button, ok := ctx.Child("Continue"); ok {
 }
 ```
 
-- What a script should remember must be in its settings, or in what `SaveState` returns.
+- It has what [the table above](#what-keeps-what) says.
 - Animations that are running jump to their end. `cards` therefore saves a second after the cards have been dealt.
 - `ctx.DeleteGame("run")` removes it.
 
@@ -3262,6 +3513,8 @@ func (m *MainMenu) Refuse(ctx script.Context, lost script.GameNotLoaded) {
 
 `lost.Name` is the name it was saved under. `lost.Newer` is true if a newer version of your game has saved it; see [`Version`](#before-you-export).
 
+### A record
+
 Some things should outlive a single game, such as a record. `Store` keeps one value under a name, and `Recall` reads it:
 
 ```go
@@ -3273,6 +3526,8 @@ if turn > most {
 ```
 
 `Recall` returns `false` and changes nothing if there is no such value.
+
+### Where it is on the computer
 
 All of this needs a place on the player's computer. Give the game a short name that you never change, as `ID` in `main.go`:
 
@@ -3324,7 +3579,28 @@ go test -tags dev ./examples/cards
 - **`Selected`** is the name of the button that the keyboard would press.
 - **`Wait`** lets seconds pass, and **`WaitUntil`** lets them pass until something is true.
 - **`Problem`** says what is wrong if a script has crashed, and **`Logs`** what the game has logged.
-- **`SetField`** changes a setting of a script, to get to what you want to test sooner.
+
+This test is for [the coin](#add-a-coin) of your first game. It belongs in `main_test.go`:
+
+```go
+func TestCoinIsFound(t *testing.T) {
+	g := gametest.Start(t, config)
+	coin := g.Find("Coin")
+	g.SetField(coin, "Reach", 1000) // it is close enough from anywhere
+	g.Step()
+	found := 0
+	g.Field(coin, "Found", &found)
+	assert.Equal(t, 1, found)
+
+	g.Restart()
+	g.Field(g.Find("Coin"), "Found", &found)
+	assert.Equal(t, 0, found, "a new game starts from nothing")
+}
+```
+
+- **`SetField`** takes the entity, the name of the field and the new value.
+- **`Field`** puts the value that a field has now into your variable, such as a score.
+- **`Restart`** closes the game and starts it again. Saved games and what `Store` has kept are still there. Entities are new, so find them again.
 
 A test saves games in a folder of its own, so yours are safe.
 
@@ -3395,13 +3671,15 @@ The engine does the same things in the same order, 60 times a second:
 
 1. **Input.** Clicks and key presses arrive as messages.
 2. **Update.** Every script updates, in the order of the entities in the list. Entities that scripts have made come last.
-3. **Messages** from `Send` and `Announce` arrive. Whatever is sent in answer arrives right after them, until nobody has anything more to say.
-4. **Changes.** New entities appear, those to be destroyed go away, and the scene changes if a script asked for it.
-5. **Drawing.**
+3. **New entities** that scripts have asked for appear, and their scripts run `Start`.
+4. **Messages** from `Send` and `Announce` arrive. Whatever is sent in answer arrives right after them, until nobody has anything more to say. If a message makes a new entity, that appears and starts before the next messages arrive.
+5. **Changes.** Entities to be destroyed go away, and the scene changes if a script asked for it.
+6. **Drawing.**
 
 That has some consequences:
 
 - `Update` can already use what a key press has changed.
+- You can send a message to an entity right after `Spawn`, with the ID that you got. It arrives in the same update, after the `Start` of that entity. So `Start` does not know yet what the message will say.
 - If something moves along with something else, such as a hero on a lift, put the one that leads higher up in the list.
 - The key that closes a window does nothing behind it, even if the player keeps it down. A key that was down since before the window opened, such as the one to walk with, counts again as soon as it closes.
 - The scripts of a new scene run `Start` before the scene is drawn for the first time.
@@ -3633,27 +3911,50 @@ Put quotes around a part that has spaces of its own. For anything longer, write 
 
 **Data**
 
-If the game has [data](#data), its types are listed under the entities. The number next to each says how many entries it has.
+If the game has [data](#data), the project lists its tables under **Data**. The number next to each says how many entries it has.
 
-- Click a type in the project to see its table. The arrow above the table goes back to where you were.
+- Click a table in the project to open it. The arrow above the table goes back to where you were.
 - The inspector on the right has the values of what you clicked last: an entry, or an entity in the scene. You can change them there or in the table.
 - To change a cell, double-click it, or select it with the arrow keys and press Enter. Numbers and text can be typed, a cell with a choice opens a menu, and a cell with yes or no changes to the other.
-- Write a list of words with commas between them. A cell of any other list, or of a group of values, says what is in it, such as "3 levels". Change those in the file.
+- Write a list of words with commas between them. A cell of any other list, or of a group of values, says what is in it, such as "3 levels". Change those in the panel on the right.
 - A `script.Vec2` has two numbers. Change them in the panel on the right.
 - A grey value is not in the file: it is what an entry starts with. To take a value out of the file again, empty its field, or click the cross next to a menu or a switch.
 - The buttons above the table add, duplicate and delete an entry, and move it up or down. A right click on a row offers the same, and **Rename**. The order in the table is the order in the file.
 - Click the header of a column to sort by it. That changes only what you see. To move entries, click the header until its arrow is gone.
 - **Used by**, below the values of an entry, lists everything that refers to it in the data, the scenes and the templates. Click a line to go there. Below that are the places in your scripts that have the key as a text.
 - The arrow next to a value that refers to an entry goes to that entry, and the plus makes a new one for it. After following such a link, the arrow above the table takes you back to where you were.
-- A list that refers to entries shows them as a small table in the panel. A change in there counts for the entry itself. **Also used by** says which others have it too. The buttons above it add, repeat, take off and move rows, and the last one goes to the entry. Taking an entry off a list does not delete it.
+- A list shows what is in it as a small table in the panel, with a row for each. The buttons above it add, duplicate, delete and move rows. What does not fit in a cell, such as a picture or another list, is below the table, for the row that you clicked.
+- A list that refers to entries is such a table too, with the fields of the entries. A change in there counts for the entry itself. **Also used by** says which others have it too. Another button above it goes to the entry. Taking an entry off a list does not delete it.
 - A curve shows as a small picture. Click it to [draw it](#drawing-a-change).
-- A list of blocks shows each block with its kind and its fields. **Add** has the kinds that fit. The buttons next to a kind move, duplicate and remove the block. A list or another block inside a block can only be changed in the file.
+- A list of blocks shows each block with its kind and its fields. **Add** has the kinds that fit. The buttons next to a kind move, duplicate and remove the block.
 - Above the values can be a small scene with the entry, if the game [has a preview](#seeing-an-entry-while-you-edit-it) for this type. You can look around in it. If it has [shapes](#see-and-drag-a-value-in-the-preview), you can drag those.
 - When you rename an entry, everything that refers to it follows, after a question. Your Go code does not, so change that yourself. Scenes and templates that refer to it change too, and are saved with everything else.
 - If you duplicate an entry with a list of things that nothing else uses, the editor asks whether to copy those too. If the two share them, a change to one of those things counts for both.
 - An entry that something refers to cannot be deleted.
 - Changes count in the running game at once, the next time a script asks for them.
 - If a value in a file does not fit its field, the cell is marked in red. If a file cannot be read at all, its table can only be looked at until the file is repaired.
+
+**Which field can be edited where**
+
+The type of a field decides that. It is the same for all games:
+
+| Type of the field | In the inspector, for a script | In the inspector, for an entry | In a cell of the table |
+|---|---|---|---|
+| Number, text, `bool`, a [choice](#a-choice-between-a-few-words), `script.Ref` | yes | yes | yes |
+| A [file](#show-a-setting-in-the-scene), such as `script.ImageFile` | yes, with a button to choose one | the same | as text |
+| A list of words | yes, with commas | the same | the same |
+| `script.Vec2`, `script.Vec3` | yes | yes | no |
+| Another struct, such as `script.Color` | yes, field by field | the same | no |
+| `script.Sprite`, `script.Curve` | yes, as a picture | the same | no |
+| A list of structs or numbers | yes, as a small table | the same | no |
+| A list of `script.Ref` | the keys, with commas | as a small table, with the fields of the entries | no |
+| [Blocks](#things-that-each-have-their-own-fields) | no, only entries can have them | yes | no |
+| A map, a pointer or a function | no | no: an entry cannot have one | no |
+
+- Only fields that start with a capital letter show up.
+- A struct, a list or a block can have any of these inside, at any depth.
+- A [tool](#making-your-own-tools) can change every field, also one that has no row.
+- What entries look like in the file is shown in [A type and its file](#a-type-and-its-file). You can always change that by hand.
 
 **The log**
 
@@ -3683,7 +3984,7 @@ If the game has [data](#data), its types are listed under the entities. The numb
 | Cmd+0 | Shows the whole screen of the game again |
 | Backspace | Deletes the selected entity or entry, when you last clicked in the list, the scene or the table |
 
-Edits to scenes, templates and data are undone in the order you made them. The editor goes to what it changes, so you always see it. An entry in [a window of its own](#an-entry-in-a-window-of-its-own) has its edits undone there.
+Edits to scenes, templates and data are undone in the order you made them. The editor goes to what it changes, so you always see it. While an entry is open in its [workbench](#the-workbench-of-an-entry), its edits are undone there.
 
 You can go to another scene without saving. The project has a dot after each one with unsaved edits. When you edit a template, the scenes that have it show that at once in the editor. The game makes new ones as they were last saved.
 

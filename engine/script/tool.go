@@ -347,7 +347,7 @@ func (t *Tool) Group(title string, show func()) {
 }
 
 // SetData stores an entry of data, which can be a new one. It counts when the tool is done.
-func SetData[T any](t *Tool, key Ref[T], entry T) {
+func (t *Tool) SetData[T any](key Ref[T], entry T) {
 	fields, err := value.DataFields(&entry)
 	if err != nil {
 		panic(err)
