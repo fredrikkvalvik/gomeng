@@ -116,6 +116,30 @@ func TestAStructInAList(t *testing.T) {
 	})
 }
 
+// A curve and the picture of a sprite are below the table too.
+func TestPicturesInAListOfStructs(t *testing.T) {
+	project := raided.With("data/sheets.toml", animated["data/sheets.toml"]).With("assets/hero.png", animated["assets/hero.png"])
+	editortest.Run(t, project, func(t *testing.T, e *editortest.Editor) {
+		e.Table("raids", func(raids *editortest.Table) {
+			raids.Entry("dawn", func(dawn *editortest.Entry) {
+				first := func() map[string]any { return inGame(dawn, "Groups").([]any)[0].(map[string]any) }
+				dawn.Field("Grow", func(grow *editortest.Field) {
+					grow.Curve(func(c *editortest.Curve) { c.DoubleClick(c.Place(0.5, 0.5)) })
+				})
+				assert.Len(t, first()["Grow"], 3)
+				e.Press("cmd+z")
+				assert.NotContains(t, first(), "Grow", "it is one step")
+
+				dawn.Field("Look", func(look *editortest.Field) { look.Click() })
+				e.Click("hero walk")
+				assert.Equal(t, "walk", first()["Look"].(map[string]any)["Animation"])
+				e.Press("cmd+z")
+				assert.NotContains(t, first(), "Look")
+			})
+		})
+	})
+}
+
 func TestReferencesInAListOfStructs(t *testing.T) {
 	atDawn(t, func(t *testing.T, e *editortest.Editor, dawn *editortest.Entry) {
 		dawn.List("Helped", func(helped *editortest.List) {
