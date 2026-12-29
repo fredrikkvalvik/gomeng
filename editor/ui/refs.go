@@ -247,8 +247,8 @@ func (m *model) addReferred(owner session.Place, field, table string) {
 // usesFound is what findUses has found.
 type usesFound struct {
 	at     session.Place
-	uses   []session.Use     // all there are
-	inCode []session.CodeUse // of the key at that place
+	uses   []session.Use      // all there are
+	inCode []session.CodeLine // of the key at that place
 	err    error
 }
 

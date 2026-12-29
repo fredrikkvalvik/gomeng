@@ -2542,6 +2542,27 @@ Turning needs no switch. While you turn something, circles show around it:
 
 The marks on the circle that you are in show where it stops.
 
+**Opening scripts**
+
+The button with the pencil next to the name of a script, on the right, opens its code at the right line. A double click on the name does the same. If an error at the bottom names a line of code, there is such a button too, and a click on that line in the log does the same.
+
+Gomeng starts the code editor that you use. The first time, it asks for the command that does that. You can change it later under **File**, **Settings…**, and it counts for all games on this computer. These parts are filled in:
+
+| Part | Becomes |
+|---|---|
+| `{file}` | the whole path of the script; it comes last if you leave it out |
+| `{line}` | the number of the line |
+| `{project}` | the whole path of the game's folder |
+| `{name}` | the name of that folder |
+
+For VS Code, that is `code -g {file}:{line}`. An editor that runs in a terminal needs a command that starts the terminal with it. For Helix in a new window of the terminal Rex, that is:
+
+```
+rex run -c {project} -- hx {file}:{line}
+```
+
+Put quotes around a part that has spaces of its own. For anything longer, write a small script and use that as the command. **Try It** opens a script with what you have typed, and shows what is wrong if that fails.
+
 **Playing**
 
 - **Play** opens the game in its own window, where the mouse and keyboard are the game's. **Pause** and **Stop** hide that window again, and so does closing it, which pauses.

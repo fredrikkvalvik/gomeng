@@ -4,9 +4,6 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
-	"io/fs"
-	"os"
-	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
@@ -178,33 +175,14 @@ func (s *Session) renaming(table, key, to string) (edits []documentEdit, err err
 	return edits, nil
 }
 
-// CodeUse is a line of Go code that has the key of an entry as a text.
-type CodeUse struct {
-	File string // relative to the game's directory
-	Line int
-}
-
-func (c CodeUse) String() string { return fmt.Sprintf("%s:%d", c.File, c.Line) }
-
 // UsesInCode finds a key in the Go code of the game. It cannot tell which table the
 // code means, and does not find a key that is put together from parts.
-func (s *Session) UsesInCode(key string) (uses []CodeUse, err error) {
+func (s *Session) UsesInCode(key string) (uses []CodeLine, err error) {
 	quoted := []byte(strconv.Quote(key))
-	err = filepath.WalkDir(s.dir, func(path string, entry fs.DirEntry, err error) error {
-		if err != nil || entry.IsDir() || filepath.Ext(path) != ".go" {
-			return err
-		}
-		code, err := os.ReadFile(path)
-		if err != nil {
-			return err
-		}
-		name, err := filepath.Rel(s.dir, path)
-		if err != nil {
-			return err
-		}
+	err = s.walkCode(func(path string, code []byte) error {
 		for i, line := range bytes.Split(code, []byte("\n")) {
 			if bytes.Contains(line, quoted) {
-				uses = append(uses, CodeUse{name, i + 1})
+				uses = append(uses, CodeLine{path, i + 1})
 			}
 		}
 		return nil

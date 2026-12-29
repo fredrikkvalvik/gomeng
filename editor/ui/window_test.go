@@ -36,7 +36,9 @@ type recorder struct {
 	editedAt    session.Place // of the last edit to data
 	parts       []session.Part
 	uses        []session.Use
-	inCode      []session.CodeUse
+	inCode      []session.CodeLine
+	opened      chan string // what OpenCode was asked, if a test wants to know
+	openFails   error
 	travelled   session.Place // what the next Undo or Redo is about
 	space       image.Point
 	pan         api.Vec2
@@ -88,7 +90,16 @@ func (r *recorder) AddPart(table, owner, field string) (string, error) {
 }
 func (r *recorder) PartsOf(string, string) ([]session.Part, error) { return r.parts, nil }
 func (r *recorder) Uses() ([]session.Use, error)                   { return r.uses, nil }
-func (r *recorder) UsesInCode(string) ([]session.CodeUse, error)   { return r.inCode, nil }
+func (r *recorder) UsesInCode(string) ([]session.CodeLine, error)  { return r.inCode, nil }
+func (r *recorder) ScriptCode(name string) (session.CodeLine, error) {
+	return session.CodeLine{File: "scripts/" + name + ".go", Line: 7}, nil
+}
+func (r *recorder) OpenCode(command string, at session.CodeLine) error {
+	if r.opened != nil {
+		r.opened <- command + " " + at.String()
+	}
+	return r.openFails
+}
 func (r *recorder) AddEntry(table string) (string, error) {
 	r.call("add to", table)
 	return "new", nil

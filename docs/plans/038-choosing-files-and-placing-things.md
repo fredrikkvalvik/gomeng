@@ -60,7 +60,7 @@
 
 ## Outcome
 
-Built on 2026-12-29 in five commits. It waits for the owner's review. `mise run check:full` passes.
+Built on 2026-12-29 in five commits. The owner has tried it, and likes it. `mise run check:full` passes.
 
 **Decided while building:**
 

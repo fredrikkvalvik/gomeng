@@ -58,6 +58,7 @@ type row struct {
 	// For a header, and the last two for a palette.
 	folded    bool // the rows below it are left out
 	readOnly  bool
+	script    string // the name of the script that the header is for, if it is for one
 	entity    string
 	component int // its index, or scene.TransformIndex
 }

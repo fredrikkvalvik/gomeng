@@ -69,6 +69,7 @@ func logPanel(m *model) fluidui.Element {
 			if line.Entity != "" {
 				m.selected.Set(line.Entity)
 			}
+			m.openNamed(line.Text)
 			return nil
 		}).ID(logID).Grow(1)
 	return fluidui.FlexColumn(

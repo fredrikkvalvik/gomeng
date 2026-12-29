@@ -109,7 +109,7 @@ func TestUsesInCode(t *testing.T) {
 	require.NoError(t, os.WriteFile(filepath.Join(scripts, "hero.go"), []byte(code), 0o644))
 	uses, err := s.UsesInCode("bolt")
 	require.NoError(t, err)
-	assert.Equal(t, []CodeUse{{filepath.Join("scripts", "hero.go"), 3}}, uses)
+	assert.Equal(t, []CodeLine{{filepath.Join("scripts", "hero.go"), 3}}, uses)
 }
 
 func TestRenamingChangesTheUses(t *testing.T) {

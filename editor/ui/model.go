@@ -46,7 +46,9 @@ type controls interface {
 	DuplicateEntry(table, key string, withParts bool) (copied string, err error)
 	RenameEntry(table, key, to string) error
 	Uses() ([]session.Use, error)
-	UsesInCode(key string) ([]session.CodeUse, error)
+	UsesInCode(key string) ([]session.CodeLine, error)
+	ScriptCode(name string) (session.CodeLine, error)
+	OpenCode(command string, at session.CodeLine) error
 }
 
 // model is what the window shows. The session updates it through show, and the
@@ -120,6 +122,7 @@ type model struct {
 	picker    *filePicker
 	browser   *fileBrowser
 	snapping  *snapping
+	code      *codeOpener
 
 	thumbnails *thumbnails
 
@@ -228,6 +231,7 @@ func newModel() *model {
 		}
 	})
 	m.snapping = newSnapping()
+	m.code = newCodeOpener()
 	m.picker = newFilePicker(m)
 	m.browser = newFileBrowser(m, "files", m.openCard)
 	m.browser.drags = true
@@ -454,14 +458,14 @@ func (m *model) showEntity() []row {
 			return set
 		})
 	}
-	header := func(component int, label string) {
-		form.header(row{label: label, entity: state.ID, component: component, key: fmt.Sprintf("%s/%d", state.ID, component)})
+	header := func(component int, label, script string) {
+		form.header(row{label: label, script: script, entity: state.ID, component: component, key: fmt.Sprintf("%s/%d", state.ID, component)})
 	}
 
 	show(state.ID+"/name", "Name", stringRow, api.Value{Kind: api.KindString, String: m.name}, api.FieldShape{}, func(v api.Value) scene.Edit {
 		return scene.Rename{Entity: state.ID, Name: v.String}
 	})
-	header(scene.TransformIndex, "Transform")
+	header(scene.TransformIndex, "Transform", "")
 	in3D := slices.ContainsFunc(state.Components, func(c protocol.ComponentState) bool { return c.Type == "Transform3D" })
 	for _, f := range transformFields(state.Transform) {
 		if in3D && slices.Contains([]string{"Position", "Rotation", "Scale"}, f.Name) {
@@ -474,7 +478,7 @@ func (m *model) showEntity() []row {
 		if c.Script != "" {
 			label += ": " + c.Script
 		}
-		header(i, label)
+		header(i, label, c.Script)
 		if c.Type == "Tilemap" {
 			tiles, key := tilemapOf(c), fmt.Sprintf("%s/%d", state.ID, i)
 			for _, f := range c.Fields {

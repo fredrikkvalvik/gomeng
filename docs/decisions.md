@@ -178,6 +178,7 @@ Choices made after [the brief](brief.md). Where they differ, this file wins.
 | The editor has a camera of its own in 3D, but only while the game is paused. | One wants to look at the scene from all sides. While playing, what the player sees is what counts. |
 | In the editor, a click selects a 3D thing, and only its handles move it. Dragging elsewhere turns the view. | A drag on the thing itself would have to guess the direction, and large things leave no room to turn the view. |
 | The handles go by the axes of the parent. | An arrow then changes one number, and the ground is level in nearly all scenes. |
+| Code opens with a command that the user types, and Gomeng suggests none. | Owner's choice. Any editor works, also in a terminal, and there is no list to keep up to date. |
 | Places snap with a switch, and turning by how far the pointer is from the middle. | The owner likes how PrusaSlicer turns things: free far out, small steps closer in, quarters near the middle. A place has no such middle. |
 | The step in 2D counts in units of the game, and is the same length for what is fixed to the screen. | One step has to fit tiles and menus. |
 | The art and sounds of `ferry` were made by scripts, which are not kept. | It is like that for the other examples. |

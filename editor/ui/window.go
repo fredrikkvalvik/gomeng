@@ -38,6 +38,7 @@ func Run(dir string) error {
 	m.emptyLog = log.Clear
 	m.snapping.keep = projects.KeepSnapping
 	m.dir.Watch(func(dir string) { m.snapping.load(dir, projects.Snapping(dir)) })
+	m.code.command, m.code.keep = projects.CodeCommand, projects.KeepCodeCommand
 	var sounds player.Player
 	m.playSound = sounds.Play
 	m.recentProjects = projects.Recent
@@ -127,11 +128,15 @@ func statusBar(m *model) fluidui.Element {
 func problemStrip(m *model) fluidui.Element {
 	return fluidui.FlexColumn(
 		line(),
-		fluidui.ScrollArea(
-			fluidui.FlexColumn(
-				fluidui.Text("").ID("problem").BindText(m.problem).Tone(fluidui.ToneDestructive),
-			).Width(fluidui.Percent(100)).Padding(space, 2*space),
-		).ID("problems").Grow(1).Width(fluidui.Percent(100)),
+		fluidui.FlexRow(
+			fluidui.ScrollArea(
+				fluidui.FlexColumn(
+					fluidui.Text("").ID("problem").BindText(m.problem).Tone(fluidui.ToneDestructive),
+				).Width(fluidui.Percent(100)).Padding(space, 2*space),
+			).ID("problems").Grow(1).Basis(fluidui.Px(0)).Height(fluidui.Percent(100)),
+			iconButton("problem-code", "square-pen", "Open the code", func() { m.openNamed(m.problem.Get()) }).
+				BindVisible(fluidui.Computed(m.problem, func(text string) bool { _, ok := session.CodeIn(text); return ok })),
+		).Grow(1).Width(fluidui.Percent(100)).Padding(0, space, 0, 0),
 	).ID("problem-strip").Height(fluidui.Px(64)).NoShrink().BindVisible(m.hasProblem)
 }
 
@@ -294,12 +299,16 @@ func headerElement(m *model, r row) fluidui.Element {
 	if r.folded {
 		icon = lucide.ChevronRight
 	}
-	button := wideButton(r.key, r.label, func() { m.toggle(r.label) }).
+	button := wideButton(r.key, r.label, func() { m.clickHeader(r) }).
 		WithTabStop(func() bool { return false }) // Tab goes from value to value
 	parts := []fluidui.Element{
 		button,
 		fluidui.NewIcon(icon, fluidui.IconOptions{}).Size(14, 14),
 		fluidui.Text(r.label).Weight(600).Truncate().Grow(1),
+	}
+	if r.script != "" {
+		parts = append(parts, iconButton(r.key+"/code", "square-pen", "Open the code of "+r.script, func() { m.openScript(r.script) }).
+			WithTabStop(func() bool { return false }))
 	}
 	if r.component != scene.TransformIndex && !r.readOnly { // every entity has a transform
 		parts = append(parts, iconButton(r.key+"/remove", "x", "Remove "+r.label, func() { m.removeComponent(r) }).

@@ -42,11 +42,15 @@ func (noProject) PartsOf(string, string) ([]session.Part, error)      { return n
 func (noProject) DuplicateEntry(string, string, bool) (string, error) { return "", errNoProject }
 func (noProject) RenameEntry(string, string, string) error            { return errNoProject }
 func (noProject) Uses() ([]session.Use, error)                        { return nil, errNoProject }
-func (noProject) UsesInCode(string) ([]session.CodeUse, error)        { return nil, errNoProject }
-func (noProject) OpenScene(string) error                              { return errNoProject }
-func (noProject) NewScene(string, bool) error                         { return errNoProject }
-func (noProject) NewTemplate(string) error                            { return errNoProject }
-func (noProject) Export() (string, error)                             { return "", errNoProject }
+func (noProject) UsesInCode(string) ([]session.CodeLine, error)       { return nil, errNoProject }
+func (noProject) ScriptCode(string) (session.CodeLine, error) {
+	return session.CodeLine{}, errNoProject
+}
+func (noProject) OpenCode(string, session.CodeLine) error { return errNoProject }
+func (noProject) OpenScene(string) error                  { return errNoProject }
+func (noProject) NewScene(string, bool) error             { return errNoProject }
+func (noProject) NewTemplate(string) error                { return errNoProject }
+func (noProject) Export() (string, error)                 { return "", errNoProject }
 
 // pickProject lets the user choose a folder to open.
 func (m *model) pickProject() {

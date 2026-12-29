@@ -157,7 +157,7 @@ func TestMakingAReferredEntry(t *testing.T) {
 
 func TestRenamingShowsTheUsesFirst(t *testing.T) {
 	s := newWeaponScreen(t)
-	s.r.inCode = []session.CodeUse{{File: "scripts/hero.go", Line: 3}}
+	s.r.inCode = []session.CodeLine{{File: "scripts/hero.go", Line: 3}}
 	s.m.showOther()
 	require.NoError(t, s.m.renameEntry("weapons", "bolt", "arrow"))
 	s.frame()
