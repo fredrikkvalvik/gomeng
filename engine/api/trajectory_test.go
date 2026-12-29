@@ -105,3 +105,12 @@ func BenchmarkTrajectory(b *testing.B) {
 		t.At(0.4, Vec2{}, Vec2{X: 10})
 	}
 }
+
+func TestHowLongATrajectoryTakes(t *testing.T) {
+	arc := arched
+	assert.Zero(t, arc.Time(Vec2{}, Vec2{X: 10}), "without a speed, it is there at once")
+	arc.Speed = 4
+	assert.Equal(t, 2.5, arc.Time(Vec2{}, Vec2{X: 6, Y: 8}), "an arc takes as long as the straight way")
+	assert.Equal(t, 0.75, arc.Time3D(Vec3{X: 1}, Vec3{X: 2, Y: 2, Z: 2}))
+	assert.Zero(t, arc.Time(Vec2{X: 1}, Vec2{X: 1}))
+}

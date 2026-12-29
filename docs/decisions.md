@@ -222,3 +222,4 @@ Choices made after [the brief](brief.md). Where they differ, this file wins.
 | The game draws the thumbnails of models and templates, always from the same side. | They look as they do in the game, and nobody has to choose an angle. |
 | A thumbnail shows a template as it is saved, without its scripts. | It is quick, and nothing in it can happen. |
 | Thumbnails are not kept on disk. | A whole project takes a fraction of a second. |
+| The speed of a trajectory counts along the straight way. | A higher arc then does not change when something hits, and the same speed is as good for all shapes. |

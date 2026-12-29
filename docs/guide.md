@@ -2495,15 +2495,16 @@ A fireball hurts everything around it. How far is the value **Splash**.
 
 ### Draw how something flies
 
-A **trajectory** says how something gets from one place to another: an arrow, a cannon ball, a coin that goes to the counter. It has a shape, which you draw in the preview, and a pace, which says when it is fast. A field for one has the type `script.Trajectory`. It fits any two places, so a script asks it where to be:
+A **trajectory** says how something gets from one place to another: an arrow, a cannon ball, a coin that goes to the counter. It has a shape, which you draw in the preview, a speed, and a pace, which says when it is fast. A field for one has the type `script.Trajectory`. It fits any two places, so a script asks it where to be:
 
 ```go
-part := s.Flown / s.Takes // how much of the time has passed, from 0 to 1
+takes := kind.Flight.Time(from, to) // in seconds
+part := s.Flown / takes             // how much of that has passed, from 0 to 1
 ctx.SetPosition(kind.Flight.At(part, from, to))
 ctx.SetRotation(kind.Flight.Heading(part, from, to).Angle())
 ```
 
-`Heading` is the direction in which it goes at that moment. How long it takes is up to you, and `to` can be another place each time, so a shot can follow an enemy that walks. In 3D, use `At3D` and `Heading3D`. An empty trajectory goes straight, always at the same speed.
+`Heading` is the direction in which it goes at that moment. `Time` divides the straight distance by the speed, so a high arc takes as long as a straight way. Without a speed it is 0, and the thing is there at once. You can also decide yourself how long it takes, such as half a second for every coin, and leave the speed empty. `to` can be another place each time, so a shot can follow an enemy that walks: ask for the time once, when it sets out. In 3D, use `Time3D`, `At3D` and `Heading3D`. An empty trajectory goes straight.
 
 To see and draw it, the entry needs a [preview](#seeing-an-entry-while-you-edit-it) with two handles. `Between` tells the editor that the trajectories of the entry go from the one to the other:
 
@@ -2519,6 +2520,7 @@ In 3D, that is `p.Between3D`. The preview then has a line, with a dot at equal t
 - The first of these buttons has ready-made shapes.
 - **Sideways** is for a game that is seen from above: the arc turns with the direction. Without it, an arc always goes up.
 - **Fixed** makes an arc as high for a short way as for a long one. Its points then count in units, and otherwise in parts of the distance.
+- **Speed** is in units per second, for a script that uses `Time`.
 - **Pace** is a [curve](#drawing-a-change). It says how far along the way it is, and always begins with 0 and ends with 1. Steep is fast.
 
 ### Try it: an arrow in an arc
@@ -2529,8 +2531,9 @@ The towers in `examples/defense` have a trajectory, `Flight`. The balls of the c
 2. Drag the point at the top of the arc. The next balls take the new way.
 3. Click the row of the archer. Its line is straight. In the inspector, click the first button next to **Flight**, and choose **Arc**. The arrow points ahead all the way.
 4. Click the line next to **Pace**, and double-click in the middle of the large picture. Drag the new point down. The dots on the way are now close together at the start, and the arrow gets faster and faster.
-5. Drag the handle where it lands. The arc gets larger with the distance.
-6. Press Cmd+Z until the line is straight again.
+5. Change **Speed** to 4, and the arrow takes almost three times as long.
+6. Drag the handle where it lands. The arc gets larger with the distance.
+7. Press Cmd+Z until the line is straight again.
 
 ## Saving
 

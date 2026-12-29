@@ -50,3 +50,5 @@ Built, except for the fields `projectile` and `effect` of `defense`. They name t
 **Measured** on an M1 Max: one place on a trajectory takes 0.5 µs. An update with 300 shots of `defense` in the air takes 1 ms in a release build and 4.9 ms in a dev build, almost all of it in the script of the shot.
 
 **Tried in the real editor:** the exercise of the guide up to drawing the pace, dragging a point of the cannon in slow motion, saving, and a trajectory in 3D in a copy of `ferry`. Moving the ends, corners, adding and removing points, Escape and dragging in 3D are covered by tests of the editor only.
+
+**After the owner had tried it:** a trajectory has a `Speed`, in units per second of the straight way, and `Time` and `Time3D` say how long it takes. `Shot.Speed` in `defense` is gone, and each tower that shoots has its own speed with the same value, so the game plays as before. A tower without a speed hits at once. A saved game from before still loads.

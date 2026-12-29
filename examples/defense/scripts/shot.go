@@ -3,16 +3,12 @@ package scripts
 import "github.com/fredrikkvalvik/gomeng/engine/script"
 
 func init() {
-	script.Register(func() script.Script { return &Shot{Speed: 11.25} })
+	script.Register(func() script.Script { return &Shot{} })
 }
 
 // Shot flies to an enemy and hurts it. If that is gone meanwhile, the shot lands
 // where it was last.
-type Shot struct {
-	Speed float64 // units per second
-
-	state shotState
-}
+type Shot struct{ state shotState }
 
 type shotState struct {
 	Kind  script.Ref[TowerKind] // of the tower
@@ -36,7 +32,7 @@ func (s *Shot) SetOut(ctx script.Context, fly Fly) {
 	if enemy, ok := ctx.Entity(fly.Enemy); ok {
 		s.state.To = enemy.Position()
 	}
-	s.state.Takes = s.state.From.Distance(s.state.To) / s.Speed
+	s.state.Takes = towerOf(fly.Kind).Flight.Time(s.state.From, s.state.To)
 	s.fly(ctx)
 }
 

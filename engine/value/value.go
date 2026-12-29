@@ -195,6 +195,9 @@ func ofTrajectory(t api.Trajectory) api.Value {
 	if t.Fixed {
 		fields = append(fields, api.Field{Name: "Fixed", Value: yes})
 	}
+	if t.Speed != 0 {
+		fields = append(fields, number("Speed", t.Speed))
+	}
 	if len(t.Pace) > 0 {
 		fields = append(fields, api.Field{Name: "Pace", Value: ofCurve(t.Pace)})
 	}

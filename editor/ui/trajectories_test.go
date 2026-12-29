@@ -83,6 +83,8 @@ func TestTheOtherPartsOfATrajectory(t *testing.T) {
 		w.Part("Sideways", func(sideways *editortest.Field) { sideways.Click() })
 		assert.True(t, w.InGame().Sideways)
 		assert.Len(t, w.InGame().Shape, 1)
+		w.Part("Speed", func(speed *editortest.Field) { speed.Fill("7.5") })
+		assert.Equal(t, 7.5, w.InGame().Speed)
 		w.Part("Pace", func(pace *editortest.Field) {
 			pace.Curve(func(c *editortest.Curve) {
 				c.DoubleClick(c.Place(0.5, 0.5))

@@ -7,6 +7,7 @@ does = "shoots"
 range = 2.6
 pause = 0.7
 shot = 0
+flight = { speed = 11.25 }
 damage = 2
 
 [[entry]]
@@ -18,7 +19,7 @@ pause = 1.8
 shot = 1
 flight = { shape = [
   { along = 0.5, arc = 0.35 },
-] }
+], speed = 11.25 }
 damage = 5
 splash = 1.1
 
@@ -29,6 +30,7 @@ does = "shoots"
 range = 2.6
 pause = 1.1
 shot = 2
+flight = { speed = 11.25 }
 damage = 1
 slow = 1.6
 
@@ -51,6 +53,7 @@ does = "shoots"
 range = 4.9
 pause = 1.6
 shot = 3
+flight = { speed = 11.25 }
 damage = 9
 
 [[entry]]
@@ -62,7 +65,7 @@ pause = 2.4
 shot = 1
 flight = { shape = [
   { along = 0.5, arc = 0.5 },
-] }
+], speed = 11.25 }
 damage = 9
 splash = 1.75
 
@@ -73,6 +76,7 @@ does = "shoots"
 range = 2.9
 pause = 1.5
 shot = 2
+flight = { speed = 11.25 }
 damage = 2
 splash = 1.5
 slow = 2.0

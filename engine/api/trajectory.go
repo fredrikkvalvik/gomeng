@@ -13,6 +13,9 @@ type Trajectory struct {
 	// Fixed means that the arc is in units. Otherwise it is in parts of the distance, so a
 	// longer way has a larger one.
 	Fixed bool
+	// Speed is how many units it goes in a second, counted along the straight way. So an arc
+	// takes as long as a straight shot. It only counts for Time and Time3D.
+	Speed float64
 	// Pace says how far along the way it is, from 0 to 1, when a part of the time has
 	// passed. It has to begin with 0 and to end with 1.
 	Pace Curve
@@ -23,6 +26,18 @@ type TrajectoryPoint struct {
 	Along  float64 // from 0 at the start to 1 at the end; it can also be before or after those
 	Arc    float64 // how far beside the straight way; see Trajectory
 	Corner bool    // the way has a corner here, as where something bounces
+}
+
+// Time returns how many seconds it takes to get from one place to the other. Without a Speed,
+// that is 0: it is there at once.
+func (t Trajectory) Time(from, to Vec2) float64 { return t.Time3D(flat(from), flat(to)) }
+
+// Time3D is Time in the 3D world.
+func (t Trajectory) Time3D(from, to Vec3) float64 {
+	if !(t.Speed > 0) { // also if it is not a number
+		return 0
+	}
+	return from.Distance(to) / t.Speed
 }
 
 // At returns where something is when a part of its time has passed, from 0 to 1. The end can
