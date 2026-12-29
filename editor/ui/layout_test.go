@@ -71,20 +71,28 @@ func TestDragTheEdgesOfPanels(t *testing.T) {
 }
 
 func TestDragAnEdgeOverThePreview(t *testing.T) {
-	inPreview(t, yard, "archer", func(t *testing.T, e *editortest.Editor, _ *editortest.Field) {
-		width := func() (width float64) {
-			e.Panel("Inspector", func(panel *editortest.Scope) { width, _ = panel.Size() })
-			return width
-		}
-		for _, by := range []float64{-40, -30, 70} {
-			want := width() + by
-			edge := editortest.Beside(editortest.Point("Preview", 1, 60), -1.5, 0)
-			e.Drag(edge, editortest.Beside(edge, -by, 0))
-			assert.InDelta(t, want, width(), 1)
-			e.PointAt("Play")
-			assert.InDelta(t, want, width(), 1)
-		}
-	})
+	inPreview(t, yard, "archer", func(t *testing.T, e *editortest.Editor, _ *editortest.Field) { dragInspector(t, e, "Preview", 0) })
+}
+
+func TestDragAnEdgeOverACurve(t *testing.T) {
+	inCurve(t, "shot", func(t *testing.T, e *editortest.Editor, _ *editortest.Curve) { dragInspector(t, e, "Curve of Grow", 8) })
+}
+
+// dragInspector drags the edge of the inspector, which is this far left of a picture in it.
+func dragInspector(t *testing.T, e *editortest.Editor, picture string, left float64) {
+	t.Helper()
+	width := func() (width float64) {
+		e.Panel("Inspector", func(panel *editortest.Scope) { width, _ = panel.Size() })
+		return width
+	}
+	for _, by := range []float64{-40, -30, 70} {
+		want := width() + by
+		edge := editortest.Beside(editortest.Point(picture, 1, 60), -1.5-left, 0)
+		e.Drag(edge, editortest.Beside(edge, -by, 0))
+		assert.InDelta(t, want, width(), 1)
+		e.PointAt("Play")
+		assert.InDelta(t, want, width(), 1)
+	}
 }
 
 func TestLogFollowsTheEnd(t *testing.T) {
