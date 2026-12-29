@@ -177,6 +177,7 @@ What the code said about it, at plan 019. Plan 021 has built the files and moved
 
 ## Known problems and limits
 
+- In the preview of a tower in `defense`, a shot that is in the air when the target moves lands at the old place. The next one goes to the new one.
 - There is no gamepad or touch input. An `Area` hears only of the left mouse button.
 - Scripts cannot add or remove components while a game runs, or change an entity's parent. See plan 019 for why.
 - Scripts cannot read typed text, only keys.
