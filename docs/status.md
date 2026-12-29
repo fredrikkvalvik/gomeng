@@ -240,6 +240,11 @@ What the code said about it, at plan 019. Plan 021 has built the files and moved
 - When another program deletes the file of the open scene, the editor does not say so, and saves it again only after an edit.
 - A sheet whose frames are single pixels makes the sheet editor slow, because it looks through all of them for the one under the pointer.
 - Emptying one of the numbers of a vector in a form takes the whole vector out of the file.
+- After a text that does not fit, such as `abc` for a number, the message stays until the next edit or until the user leaves another field.
+- Picking a tile moves the palette down, because the row with the groups of the tile appears above it.
+- A new entity is at 0, 0, which can be out of sight, and shows nothing until it gets a component.
+- The menu for adding a component has those for 3D in games that are only 2D.
+- Not tried, only read in the code: undoing an edit to a stored value that did not fit its type loses that value, and undoing paint in a map with rows of different lengths leaves zeros at their ends.
 - On a Mac, a file is also found by a name with other capitals. On Linux it is not.
 - On a Mac, a game does not start if it has no folder for caches, which is where the library for its window goes.
 - FluidUI has no font to measure without a window, so tests of `editor/ui` use the keyboard, not the mouse.
