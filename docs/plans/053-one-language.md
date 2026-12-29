@@ -99,3 +99,5 @@ Built as planned, in three steps, with these differences:
 **Only tests cover** lists in lists, blocks, curves, sprites and references inside structs, renaming an entry that is used in one, a script's list of structs, how the gems look in the game, and the chest of the guide.
 
 **Not tried:** point 1, which only the owner can judge; a mouse in the hand; Linux and Windows; dragging the handle of the wounded enemy; and playing `swarm` with one more level.
+
+**After the merge:** in a narrow panel, the buttons above a list covered its name. They go below it now.

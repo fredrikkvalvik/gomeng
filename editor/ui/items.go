@@ -184,13 +184,19 @@ func (l *itemList) element(r row) fluidui.Element {
 	if r.template != "" {
 		parts = append(parts, followButton(r, l.mark))
 	}
-	head := fluidui.FlexRow(parts...).Gap(space).Padding(0, space, 0, 2*space).Align(fluidui.AlignCenter).Height(fluidui.Px(rowHeight)).NoShrink()
+	head := listHead(parts...)
 	rows := min(max(len(l.table.Get().Entries), 1), mostRows)
 	pane := fluidui.FlexColumn().ID(l.id + "-pane").Height(fluidui.Px(float64(header + rows*rowHeight + around))).
 		Width(fluidui.Percent(100)).NoShrink()
 	below := withRows(l.m, fluidui.FlexColumn().ID(l.id+"-below").Width(fluidui.Percent(100)).NoShrink(), l.id+"-below", l.below)
 	list := fluidui.FlexColumn(head, line(), l.in(pane, l.table), line()).Width(fluidui.Percent(100)).NoShrink().AccessibleName(l.field)
 	return fluidui.FlexColumn(list, below).Width(fluidui.Percent(100)).NoShrink()
+}
+
+// listHead is the line above a list, with its name first. In a narrow panel, the buttons go
+// below the name.
+func listHead(parts ...fluidui.Element) fluidui.Element {
+	return fluidui.FlexRow(parts...).Gap(space).Padding(0, space, 0, 2*space).Align(fluidui.AlignCenter).Wrap().Width(fluidui.Percent(100)).MinHeight(fluidui.Px(rowHeight)).NoShrink()
 }
 
 // refers says if what is in the list are references.

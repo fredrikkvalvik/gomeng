@@ -103,7 +103,6 @@ Milestone 6, genre features, had five parts with a plan each:
 - A tool cannot limit what the editor's own field for a curve takes. So the one for trajectories says when a pace does not end with 1, and cannot prevent it.
 - What a tool moves below its entity during the drag of a handle shows only when the handle is let go.
 - A package cannot bring its own images and templates.
-- In a panel as narrow as those of a workbench in a small window, the buttons above a list cover its name, and the last one is cut off.
 - The plain workbench of an entry, and the middle of one without a preview, show the inspector without its title.
 - In a script, a list of references is a line of keys with commas, not a table.
 
