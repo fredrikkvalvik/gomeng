@@ -138,6 +138,8 @@ type Session struct {
 	picked      func(*protocol.Placement) // waits for the answer to it
 	lastMeasure int
 	measured    func(scene.Extent) // the same
+	lastTool    int
+	toolUsed    func(protocol.ToolUsed) // the same
 	data        gameData
 }
 
@@ -529,6 +531,9 @@ func (s *Session) handle(from *game, m protocol.Message) {
 		return
 	case protocol.Measured:
 		s.answerMeasure(from, m)
+		return
+	case protocol.ToolUsed:
+		s.answerTool(from, m)
 		return
 	}
 	s.update(func() {
