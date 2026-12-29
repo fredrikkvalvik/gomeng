@@ -26,6 +26,7 @@ type controls interface {
 	ShowPictures(show protocol.Show)
 	ShowEntry(at session.Place, space image.Point, around scene.Rect)
 	Pick(at api.Vec2, picked func(*protocol.Placement))
+	Measure(measured func(scene.Extent))
 	Preview(edit scene.Edit)
 	Edit(edit scene.Edit) error
 	Follow(entity string, component int, field string) error
@@ -92,6 +93,9 @@ type model struct {
 	hasScene   *fluidui.Property[bool]
 	has3D      fluidui.Ref[bool]       // something of the scene is in the 3D world
 	ownEye     *fluidui.Property[bool] // the user looks at that with an eye of their own
+	ownView3D  fluidui.Ref[bool]       // that is so now: never while the game plays
+	zoomed     *fluidui.Property[bool] // the user has found out how
+	keepZoomed func()                  // remembers it
 	brushText  *fluidui.Property[string]
 	hasEntity  *fluidui.Property[bool] // one is selected that can be edited
 	title      *fluidui.Property[string]
@@ -224,6 +228,8 @@ func newModel() *model {
 		templateOf:   fluidui.NewProperty(""),
 		newScene3D:   fluidui.NewProperty(false),
 		ownEye:       fluidui.NewProperty(true),
+		zoomed:       fluidui.NewProperty(false),
+		keepZoomed:   func() {},
 		sceneName:    fluidui.NewProperty(""),
 		nameProblem:  fluidui.NewProperty(""),
 		logged:       fluidui.NewProperty([]session.LogLine(nil)),
@@ -281,6 +287,8 @@ func newModel() *model {
 	m.hasProject = fluidui.Computed(m.noProject, func(none bool) bool { return !none })
 	m.sceneChoices = fluidui.Computed2(m.scenes, m.templates, sceneChoices)
 	m.has3D = fluidui.Computed(m.entities, in3D)
+	both := func(a, b bool) bool { return a && b }
+	m.ownView3D = fluidui.Computed2(fluidui.Computed2(m.has3D, m.ownEye, both), m.playing, func(own, playing bool) bool { return own && !playing })
 	m.newTitle = fluidui.Computed(m.newTemplate, func(template bool) string {
 		if template {
 			return "New template"

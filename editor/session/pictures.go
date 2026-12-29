@@ -8,9 +8,8 @@ import (
 	"github.com/fredrikkvalvik/gomeng/protocol"
 )
 
-// ShowPictures asks for pictures of the running scene that just fit in a space,
-// in pixels. They come whenever the scene looks different, until the space is
-// empty. See protocol.Show for what else they can be.
+// ShowPictures asks for pictures of the running scene. They come whenever it looks
+// different, until their space is empty. See protocol.Show for what they can be.
 func (s *Session) ShowPictures(show protocol.Show) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -40,6 +39,16 @@ func (s *Session) Pick(at api.Vec2, picked func(*protocol.Placement)) {
 	s.send(protocol.Pick{ID: s.lastPick, At: at})
 }
 
+// Measure finds out how far everything goes that the game shows. It calls measured
+// later. Only the last Measure gets an answer.
+func (s *Session) Measure(measured func(scene.Extent)) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.lastMeasure++
+	s.measured = measured
+	s.send(protocol.Measure{ID: s.lastMeasure})
+}
+
 func (s *Session) showPicture(from *game, p protocol.Picture) {
 	s.mu.Lock() // held during the call, so that no picture of an old game comes late
 	defer s.mu.Unlock()
@@ -66,5 +75,18 @@ func (s *Session) answerPick(from *game, m protocol.Picked) {
 	s.mu.Unlock()
 	if wanted {
 		picked(m.Hit)
+	}
+}
+
+func (s *Session) answerMeasure(from *game, m protocol.Measured) {
+	s.mu.Lock()
+	measured := s.measured
+	wanted := s.game == from && m.ID == s.lastMeasure && measured != nil
+	if wanted {
+		s.measured = nil
+	}
+	s.mu.Unlock()
+	if wanted {
+		measured(m.Extent)
 	}
 }

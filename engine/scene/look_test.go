@@ -22,3 +22,8 @@ func TestCorner(t *testing.T) {
 	assert.Equal(t, 0.0, corner.Y)
 	assert.InDelta(t, -21, 3*corner.X, 1e-9, "a whole pixel, and not 20.5")
 }
+
+func TestLookAt(t *testing.T) {
+	area := Rect{Min: api.Vec2{X: 100, Y: 20}, Max: api.Vec2{X: 200, Y: 40}}
+	assert.Equal(t, Look{Middle: api.Vec2{X: 150, Y: 30}, Scale: 0.85 * 5}, LookAt(area, image.Pt(500, 500)))
+}

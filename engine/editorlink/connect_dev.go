@@ -247,6 +247,8 @@ func (e *editor) handle(m protocol.Message) error {
 			picked.Hit = e.placementOf(hit)
 		}
 		return e.queue(picked)
+	case protocol.Measure:
+		return e.queue(protocol.Measured{ID: m.ID, Extent: e.game.Extent()})
 	case protocol.Play:
 		e.playing = m.Playing
 	case protocol.Load:

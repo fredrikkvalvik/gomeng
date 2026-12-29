@@ -278,6 +278,29 @@ func (g *game) visible() (all []scene.Rect) {
 	return all
 }
 
+// Extent returns how far everything goes that the game shows now.
+func (g *game) Extent() scene.Extent {
+	screen := scene.Rect{Max: api.Vec2{X: float64(g.config.Width), Y: float64(g.config.Height)}}
+	extent := scene.Extent{Screen: union(append(g.visible(), screen))}
+	// What always faces the camera is as large from everywhere.
+	s, _ := g.sightOf(g.lensOf(&scene.Eye{Distance: 1}))
+	for _, e := range g.entities() {
+		if e.Space() == nil {
+			continue
+		}
+		for _, shape := range g.shapesIn3D(e, s) {
+			for _, at := range shape {
+				box := scene.Box{Min: at, Max: at}
+				if extent.World != nil {
+					box = extent.World.With(box)
+				}
+				extent.World = &box
+			}
+		}
+	}
+	return extent
+}
+
 // union returns the smallest area that has all others in it. There must be one.
 func union(areas []scene.Rect) scene.Rect {
 	all := areas[0]

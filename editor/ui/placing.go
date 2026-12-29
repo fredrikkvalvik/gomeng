@@ -105,9 +105,10 @@ func (p *scenePanel) spotAt(seen protocol.Picture, at api.Vec2, in3D bool) sessi
 	}
 	_, place, ok := seen.World.On(scene.Ground(0), at)
 	if seen.Eye {
-		middle := p.look.eye.Middle
+		eye := p.here().eye
+		middle := eye.Middle
 		middle.Y = 0
-		if !ok || place.Sub(middle).Length() > farthestDrop*p.look.eye.Distance {
+		if !ok || place.Sub(middle).Length() > farthestDrop*eye.Distance {
 			place = middle
 		}
 	} else if !ok {
@@ -119,9 +120,9 @@ func (p *scenePanel) spotAt(seen protocol.Picture, at api.Vec2, in3D bool) sessi
 	return session.InWorld{At: place}
 }
 
-// middle returns the place in the middle of the view, for what is added without pointing.
+// middleSpot returns the place in the middle of the view, for what is added without pointing.
 // It is nil if nothing is seen.
-func (p *scenePanel) middle() session.Spot {
+func (p *scenePanel) middleSpot() session.Spot {
 	seen, ok := p.view()
 	if !ok || p.shown.scale == 0 {
 		return nil

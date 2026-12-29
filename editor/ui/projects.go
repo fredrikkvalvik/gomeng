@@ -35,6 +35,7 @@ func (noProject) Unlink(string) error                                 { return e
 func (noProject) TemplateIs3D(string) (bool, error)                   { return false, errNoProject }
 func (noProject) Edit(scene.Edit) error                               { return errNoProject }
 func (noProject) Pick(api.Vec2, func(*protocol.Placement))            {}
+func (noProject) Measure(func(scene.Extent))                          {}
 func (noProject) Add(session.New) (string, error)                     { return "", errNoProject }
 func (noProject) Duplicate(string) (string, error)                    { return "", errNoProject }
 func (noProject) Move(string, string, string) error                   { return errNoProject }

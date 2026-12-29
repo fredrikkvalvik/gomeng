@@ -159,14 +159,3 @@ func TestPalettePicksATile(t *testing.T) {
 	pick(1, 25)
 	assert.Equal(t, "Painting tile 4 (animated)", s.m.brushText.Get())
 }
-
-func TestPanning(t *testing.T) {
-	s := newStage(t, nil)
-	s.m.panel.scroll(0, 0, 10, -5, false) // at half size
-	assert.Equal(t, api.Vec2{X: 20, Y: -10}, s.m.panel.pan)
-	s.m.panel.shown.pan = s.m.panel.pan
-	s.mouse("down", 100, 50)
-	assert.Equal(t, api.Vec2{X: 120, Y: 40}, s.r.pickedAt)
-	x, y := s.m.panel.shown.fromScreen(api.Vec2{X: 120, Y: 40})
-	assert.Equal(t, [2]float64{50, 25}, [2]float64{x, y})
-}

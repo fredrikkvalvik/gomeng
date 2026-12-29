@@ -117,6 +117,8 @@ type Game interface {
 	// Outline returns where an entity in the 3D world is seen, also from an eye. It is nil
 	// for others.
 	Outline(e *scene.Entity, eye *scene.Eye) *scene.Outline
+	// Extent returns how far everything goes that the game shows.
+	Extent() scene.Extent
 	// Areas returns what the components of an entity cover, in pixels relative to
 	// it.
 	Areas(e *scene.Entity) []scene.Rect

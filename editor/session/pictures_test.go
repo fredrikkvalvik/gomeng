@@ -72,6 +72,20 @@ func TestPick(t *testing.T) {
 	assert.Nil(t, <-answers)
 }
 
+func TestMeasure(t *testing.T) {
+	s, p := running(t)
+	answers := make(chan scene.Extent, 10)
+	measure := func() int {
+		s.Measure(func(extent scene.Extent) { answers <- extent })
+		return (<-p.received).(protocol.Measure).ID
+	}
+	old, last := measure(), measure()
+	want := scene.Extent{World: &scene.Box{Max: api.Vec3{X: 3}}}
+	require.NoError(t, p.conn.Send(protocol.Measured{ID: old}))
+	require.NoError(t, p.conn.Send(protocol.Measured{ID: last, Extent: want}))
+	assert.Equal(t, want, <-answers, "only the last one counts")
+}
+
 func TestPreviewIsNotAnEdit(t *testing.T) {
 	s, p := running(t)
 	s.Select(s.id)

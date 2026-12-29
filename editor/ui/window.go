@@ -38,6 +38,8 @@ func Run(dir string) error {
 	m.emptyLog = log.Clear
 	m.snapping.keep = projects.KeepSnapping
 	m.dir.Watch(func(dir string) { m.snapping.load(dir, projects.Snapping(dir)) })
+	m.zoomed.Set(projects.HasZoomed())
+	m.keepZoomed = projects.KeepZoomed
 	m.code.command, m.code.keep = projects.CodeCommand, projects.KeepCodeCommand
 	var sounds player.Player
 	m.playSound = sounds.Play
@@ -98,6 +100,12 @@ func content(m *model) fluidui.Element {
 	return whenShown(all, func(ui *fluidui.UI, _ string) {
 		m.ui.Store(ui)
 		ui.OnKey = m.keyPressed(ui)
+		ui.OnKeyUp = func(key fluidui.Key, _ fluidui.Modifiers) {
+			if key == fluidui.KeySpace {
+				m.panel.controls.hold(false)
+				m.sheets.controls.hold(false)
+			}
+		}
 	})
 }
 
@@ -107,7 +115,7 @@ func toolbar(m *model) fluidui.Element {
 		iconButton("pause", "pause", "Pause", m.pause).BindVisible(m.playing),
 		iconButton("stop", "square", "Stop", m.stop).BindEnabled(m.running),
 		iconButton("run", "rotate-cw", "Run the game again", m.run).BindVisible(m.stopped),
-	}, slices.Concat(eyeButtons(m), snapControls(m))...)...).Gap(space).Padding(space).Align(fluidui.AlignCenter).NoShrink().BindVisible(m.hasProject)
+	}, slices.Concat(viewSwitch(m), snapControls(m))...)...).Gap(space).Padding(space).Align(fluidui.AlignCenter).NoShrink().BindVisible(m.hasProject)
 }
 
 func iconButton(id, icon, name string, onClick func()) fluidui.Element {
@@ -364,6 +372,38 @@ func selectAll(ui *fluidui.UI, id string) {
 	}
 }
 
+// openView returns the view that is on screen, or nil while another table is.
+func (m *model) openView() *viewControls {
+	switch {
+	case m.noTable.Get():
+		return m.panel.controls
+	case m.sheet.Get().key != "":
+		return m.sheets.controls
+	}
+	return nil
+}
+
+// inView makes an action for the view that is on screen.
+func inView(do func(*viewControls)) func(*model) {
+	return func(m *model) {
+		if v := m.openView(); v != nil {
+			do(v)
+			v.of.repaint()
+		}
+	}
+}
+
+// viewAt returns the view that Space is for: the one that has the focus, or the one under
+// the pointer while the focus is in the list of entities. It can be nil.
+func (m *model) viewAt(ui *fluidui.UI) *viewControls {
+	for _, v := range []*viewControls{m.panel.controls, m.sheets.controls} {
+		if at := ui.Focused(); at == v.id || ui.Hovered() == v.id && (at == "" || at == treeID) {
+			return v
+		}
+	}
+	return nil
+}
+
 // keyPressed returns the handler for shortcuts, and for the keys that mean
 // something of their own in a text field. It returns true for a key that needs nothing more.
 func (m *model) keyPressed(ui *fluidui.UI) func(fluidui.Key, fluidui.Modifiers) bool {
@@ -373,6 +413,13 @@ func (m *model) keyPressed(ui *fluidui.UI) func(fluidui.Key, fluidui.Modifiers) 
 			return false
 		}
 		if m.shortcutPressed(key, modifiers) {
+			return true
+		}
+		if key == fluidui.KeyF && ui.Focused() == treeID && m.panel.controls.key(key, modifiers) {
+			return true
+		}
+		if v := m.viewAt(ui); key == fluidui.KeySpace && v != nil {
+			v.hold(true)
 			return true
 		}
 		if key == fluidui.KeyBackspace || key == fluidui.KeyDelete {

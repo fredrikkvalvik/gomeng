@@ -14,6 +14,23 @@ type Look struct {
 	Scale  float64  // how many pixels of the picture there are for each of the game's screen
 }
 
+// LookAt returns the look that shows an area on the game's screen, with some space around
+// it, in a picture of a size.
+func LookAt(area Rect, size image.Point) Look {
+	const share = 0.85 // of the picture that the area takes
+	w, h := max(area.Max.X-area.Min.X, 1), max(area.Max.Y-area.Min.Y, 1)
+	return Look{
+		Middle: api.Vec2{X: (area.Min.X + area.Max.X) / 2, Y: (area.Min.Y + area.Max.Y) / 2},
+		Scale:  share * min(float64(size.X)/w, float64(size.Y)/h),
+	}
+}
+
+// Extent is how far a scene goes, without what is hidden.
+type Extent struct {
+	Screen Rect // the game's screen, with everything that is 2D
+	World  *Box // everything in the 3D world; nil if there is nothing
+}
+
 // WholeScreen returns the look that shows all of a screen as large as fits in a space, in
 // pixels. If whole is set, it is enlarged by a whole number.
 func WholeScreen(screen, space image.Point, whole bool) Look {

@@ -61,6 +61,9 @@ func (g *fakeGame) At(p api.Vec2, _ *scene.Eye) *scene.Entity {
 	return g.scene.Entities()[0]
 }
 
+func (g *fakeGame) Extent() scene.Extent {
+	return scene.Extent{Screen: scene.Rect{Max: api.Vec2{X: 8, Y: 6}}}
+}
 func (g *fakeGame) Outline(*scene.Entity, *scene.Eye) *scene.Outline { return g.outline }
 
 func (g *fakeGame) Areas(*scene.Entity) []scene.Rect {
@@ -345,6 +348,13 @@ func TestPick(t *testing.T) {
 	assert.Equal(t, entity.ID(), first.Hit.Entity)
 	assert.Equal(t, protocol.Picked{ID: 2}, <-received)
 	assert.NotEmpty(t, first.Hit.Areas)
+}
+
+func TestMeasure(t *testing.T) {
+	game, link, conn, received, _ := connect(t)
+	require.NoError(t, conn.Send(protocol.Measure{ID: 3}))
+	updateUntil(t, link, func() bool { return len(received) == 1 })
+	assert.Equal(t, protocol.Measured{ID: 3, Extent: game.Extent()}, <-received)
 }
 
 func TestTheEditorsOwnEye(t *testing.T) {

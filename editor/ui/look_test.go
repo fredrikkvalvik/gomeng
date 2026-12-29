@@ -58,12 +58,8 @@ func TestLookingAround(t *testing.T) {
 	s.mouse("up", 100, 5000)
 	assert.InDelta(t, highest, s.eyeAsked().Tilt, 0)
 
-	over := s.widget(sceneID).Bounds
-	x, y := over.X+over.W/2, over.Y+over.H/2
-	scroll := func(dx, dy float64, precise, command bool) {
-		s.ui.HandleScroll(fluidui.ScrollInput{X: x, Y: y, DeltaX: dx, DeltaY: dy, Precise: precise, Modifiers: fluidui.Modifiers{Meta: command}})
-		s.frame()
-	}
+	x, y := s.middleOf(sceneID)
+	scroll := func(dx, dy float64, precise, command bool) { s.scroll(x, y, dx, dy, precise, command) }
 	scroll(0, -100, false, false)
 	assert.Less(t, s.eyeAsked().Distance, home.Distance, "a wheel zooms")
 	before := s.eyeAsked()
@@ -91,9 +87,10 @@ func TestLookingAround(t *testing.T) {
 		assert.NotEqual(t, before, s.eyeAsked(), key)
 	}
 
+	s.m.selected.Set("a")
 	s.ui.KeyDown(fluidui.KeyF, false)
 	assert.Equal(t, api.Vec3{X: 7, Y: 1}, s.eyeAsked().Middle)
-	assert.InDelta(t, 7, s.eyeAsked().Distance, 1e-9)
+	assert.InDelta(t, 5.6, s.eyeAsked().Distance, 1e-9)
 	assert.Empty(t, s.r.edits, "looking changes nothing")
 
 	v.Playing = true
@@ -102,13 +99,42 @@ func TestLookingAround(t *testing.T) {
 	v.Playing = false
 	s.show(v)
 	assert.NotNil(t, s.eyeAsked())
-	s.press("look-as-player")
+	s.press("view-2d")
 	assert.Nil(t, s.eyeAsked())
-	s.press("look-around")
+	s.press("view-3d")
 	assert.NotNil(t, s.eyeAsked())
+	near := s.eyeAsked()
 	v.SceneFile = "other.toml"
 	s.show(v)
 	assert.Equal(t, &home, s.eyeAsked())
+	v.SceneFile = "main.toml"
+	s.show(v)
+	assert.Equal(t, near, s.eyeAsked())
+	s.press(sceneID + "/home")
+	assert.Equal(t, &home, s.eyeAsked())
+}
+
+func TestZoomingIn3DNeverStops(t *testing.T) {
+	s, _ := newWorld(t)
+	s.eyeAsked()
+	eye := func() api.Vec3 { return s.eyeAsked().Place().Origin() }
+	way := home.Place().Axis(2).Unit().Mul(-1)
+	for range 60 {
+		before := eye()
+		s.press(sceneID + "/in")
+		assert.Greater(t, eye().Sub(before).Dot(way), 0.1)
+	}
+}
+
+func TestShowEverythingIn3D(t *testing.T) {
+	s, _ := newWorld(t)
+	s.eyeAsked()
+	s.press(sceneID + "/all")
+	require.NotNil(t, s.r.measured)
+	s.r.measured(scene.Extent{World: &scene.Box{Min: api.Vec3{X: -3}, Max: api.Vec3{X: 5, Y: 6}}})
+	s.frame()
+	assert.Equal(t, api.Vec3{X: 1, Y: 3}, s.eyeAsked().Middle)
+	assert.InDelta(t, 2.8*5, s.eyeAsked().Distance, 1e-9)
 }
 
 func TestClickIn3DSelects(t *testing.T) {

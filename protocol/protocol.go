@@ -24,7 +24,7 @@ import (
 )
 
 // Version changes whenever the messages do. Both sides must have the same one.
-const Version = 26
+const Version = 27
 
 // AddressEnv is the environment variable that tells a game where its editor
 // listens. A game without it runs on its own.
@@ -131,6 +131,12 @@ type (
 		Hit *Placement // nil if there is nothing
 	}
 
+	// Measured answers Measure.
+	Measured struct {
+		ID     int
+		Extent scene.Extent
+	}
+
 	// Saved answers Save.
 	Saved struct {
 		Problem string // why there is no State
@@ -186,6 +192,9 @@ type (
 		Around scene.Rect
 	}
 
+	// Measure asks how far everything goes that the game shows.
+	Measure struct{ ID int }
+
 	// Pick asks what is at a point on the game's screen.
 	Pick struct {
 		ID int
@@ -232,6 +241,7 @@ func (Picture) message()      {}
 func (EntryPicture) message() {}
 func (ShowEntry) message()    {}
 func (Picked) message()       {}
+func (Measured) message()     {}
 func (Saved) message()        {}
 func (Begin) message()        {}
 func (Load) message()         {}
@@ -241,6 +251,7 @@ func (Save) message()         {}
 func (Select) message()       {}
 func (Show) message()         {}
 func (Pick) message()         {}
+func (Measure) message()      {}
 func (Change) message()       {}
 func (Play) message()         {}
 
@@ -260,6 +271,7 @@ func init() {
 	gob.RegisterName("gomeng.EntryPicture", EntryPicture{})
 	gob.RegisterName("gomeng.ShowEntry", ShowEntry{})
 	gob.RegisterName("gomeng.Picked", Picked{})
+	gob.RegisterName("gomeng.Measured", Measured{})
 	gob.RegisterName("gomeng.Saved", Saved{})
 	gob.RegisterName("gomeng.Begin", Begin{})
 	gob.RegisterName("gomeng.Load", Load{})
@@ -269,6 +281,7 @@ func init() {
 	gob.RegisterName("gomeng.Select", Select{})
 	gob.RegisterName("gomeng.Show", Show{})
 	gob.RegisterName("gomeng.Pick", Pick{})
+	gob.RegisterName("gomeng.Measure", Measure{})
 	gob.RegisterName("gomeng.Change", Change{})
 	gob.RegisterName("gomeng.Play", Play{})
 

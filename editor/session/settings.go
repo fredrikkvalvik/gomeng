@@ -31,3 +31,20 @@ func (w *Workspace) KeepSnapping(dir string, s Snapping) {
 		slog.Warn("snapping not saved", "error", err) // it counts until the editor closes
 	}
 }
+
+// HasZoomed says if the user has ever zoomed in the editor, on this computer. Until then it
+// says how.
+func (w *Workspace) HasZoomed() bool {
+	w.settings.Lock()
+	defer w.settings.Unlock()
+	return readAs[bool](w.zoomedFile)
+}
+
+// KeepZoomed remembers that the user has.
+func (w *Workspace) KeepZoomed() {
+	w.settings.Lock()
+	defer w.settings.Unlock()
+	if err := writeAs(w.zoomedFile, true); err != nil {
+		slog.Warn("not saved that the user can zoom", "error", err) // it only shows the hint again
+	}
+}

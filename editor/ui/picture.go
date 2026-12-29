@@ -19,10 +19,20 @@ import (
 
 // pictureFile is an image of the game, as the editor draws it.
 type pictureFile struct {
-	bitmap  *fluidui.Bitmap
+	picture image.Image
+	bitmap  *fluidui.Bitmap // all of it
+	near    nearPart
 	size    image.Point // in the pixels of the file
 	path    string
 	changed time.Time // of the file
+}
+
+// nearPart is what is seen of a picture that is drawn so large that all of it would be too
+// much to enlarge.
+type nearPart struct {
+	bitmap *fluidui.Bitmap
+	part   image.Rectangle // of the picture
+	times  int             // how much larger it is
 }
 
 // load reads the file if it is another one than last time, or has changed.
@@ -47,7 +57,7 @@ func (p *pictureFile) load(path string) error {
 	if err != nil {
 		return err
 	}
-	p.bitmap, p.size, p.path, p.changed = bitmap, picture.Bounds().Size(), path, info.ModTime()
+	*p = pictureFile{picture: picture, bitmap: bitmap, size: picture.Bounds().Size(), path: path, changed: info.ModTime()}
 	return nil
 }
 
@@ -58,16 +68,24 @@ func enlarged(picture image.Image) image.Image { return enlargedTo(picture, 1024
 // enlargedTo makes a picture so many whole times larger that no side is longer than most.
 func enlargedTo(picture image.Image, most int) image.Image {
 	size := picture.Bounds().Size()
-	times := most / max(size.X, size.Y, 1)
-	if times <= 1 {
-		return picture
+	if times := most / max(size.X, size.Y, 1); times > 1 {
+		return enlargedPart(picture, picture.Bounds(), times)
 	}
-	source := image.NewNRGBA(image.Rectangle{Max: size})
-	draw.Draw(source, source.Bounds(), picture, picture.Bounds().Min, draw.Src)
-	large := image.NewNRGBA(image.Rectangle{Max: size.Mul(times)})
-	for y := range large.Rect.Max.Y {
+	return picture
+}
+
+// enlargedPart makes a part of a picture so many times larger, with hard edges.
+func enlargedPart(picture image.Image, part image.Rectangle, times int) *image.NRGBA {
+	source := image.NewNRGBA(image.Rectangle{Max: part.Size()})
+	draw.Draw(source, source.Rect, picture, part.Min, draw.Src)
+	large := image.NewNRGBA(image.Rectangle{Max: part.Size().Mul(times)})
+	for y := range source.Rect.Max.Y {
+		first := large.Pix[large.PixOffset(0, y*times):][:large.Stride]
 		for x := range large.Rect.Max.X {
-			copy(large.Pix[large.PixOffset(x, y):], source.Pix[source.PixOffset(x/times, y/times):][:4])
+			copy(first[4*x:], source.Pix[source.PixOffset(x/times, y):][:4])
+		}
+		for again := 1; again < times; again++ {
+			copy(large.Pix[large.PixOffset(0, y*times+again):], first)
 		}
 	}
 	return large
@@ -102,6 +120,37 @@ func (s *sheetPicture) draw(r *fluidui.Renderer, at fluidui.Rect) bool {
 		return false
 	}
 	return true
+}
+
+// drawIn draws what is seen of it on a surface, with hard edges at every scale. at is where
+// all of it would be.
+func (s *sheetPicture) drawIn(r *fluidui.Renderer, surface, at fluidui.Rect) (drawn bool) {
+	times := int(math.Ceil(s.scale * r.Scale()))
+	if width, _ := s.bitmap.Size(); times*s.size.X <= width || times <= 1 {
+		r.Clip(surface, 0, func() { drawn = s.draw(r, at) })
+		return drawn
+	}
+	first := func(at, surface float64) int { return int(math.Floor((surface - at) / s.scale)) }
+	last := func(at, surface float64) int { return int(math.Ceil((surface - at) / s.scale)) }
+	part := image.Rect(first(at.X, surface.X), first(at.Y, surface.Y), last(at.X, surface.X+surface.W), last(at.Y, surface.Y+surface.H)).
+		Intersect(image.Rectangle{Max: s.size})
+	if part.Empty() {
+		return true
+	}
+	if s.near.bitmap == nil || s.near.part != part || s.near.times != times {
+		bitmap, err := fluidui.NewBitmap(enlargedPart(s.picture, part.Add(s.picture.Bounds().Min), times))
+		if err != nil {
+			return false
+		}
+		s.near = nearPart{bitmap, part, times}
+	}
+	box := fluidui.Rect{
+		X: at.X + float64(part.Min.X)*s.scale, Y: at.Y + float64(part.Min.Y)*s.scale,
+		W: float64(part.Dx()) * s.scale, H: float64(part.Dy()) * s.scale,
+	}
+	var err error
+	r.Clip(surface, 0, func() { err = r.DrawBitmap(box, s.near.bitmap, fluidui.ImageFill, 0) })
+	return err == nil
 }
 
 // scaleFor returns the largest scale at which something fits, in whole pixels of the

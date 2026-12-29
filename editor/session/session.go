@@ -92,33 +92,35 @@ type Session struct {
 
 	notifying sync.Mutex // held while calling changed, so views arrive in order
 
-	mu        sync.Mutex // guards the fields below
-	phase     Phase
-	building  bool
-	problems  problems
-	playing   bool
-	scene     *sceneDocument // the editor's copy; nil until the first game says where it is
-	starts    string         // the file of the scene that the game starts with
-	scenes    []string       // the names of the files there are
-	others    protocol.Others
-	templates []string // the names of their files
-	files     []File   // see assets
-	past      []*step  // what Undo takes back, the last one first
-	future    []*step  // what Redo makes again, the last one first
-	game      *game    // nil unless a game is running
-	moving    bool     // a new game is taking over from game
-	selected  string   // an entity ID
-	live      *protocol.EntityState
-	reload    bool     // the game that takes over must load the scene again
-	behind    bool     // game could not load the scene, so it still has the one before
-	scripts   []string // their names
-	changes   []change // sent to game, or for the one that takes over
-	lastID    int
-	show      protocol.Show      // the pictures that the window wants
-	showEntry protocol.ShowEntry // the same for an entry of data
-	lastPick  int
-	picked    func(*protocol.Placement) // waits for the answer to it
-	data      gameData
+	mu          sync.Mutex // guards the fields below
+	phase       Phase
+	building    bool
+	problems    problems
+	playing     bool
+	scene       *sceneDocument // the editor's copy; nil until the first game says where it is
+	starts      string         // the file of the scene that the game starts with
+	scenes      []string       // the names of the files there are
+	others      protocol.Others
+	templates   []string // the names of their files
+	files       []File   // see assets
+	past        []*step  // what Undo takes back, the last one first
+	future      []*step  // what Redo makes again, the last one first
+	game        *game    // nil unless a game is running
+	moving      bool     // a new game is taking over from game
+	selected    string   // an entity ID
+	live        *protocol.EntityState
+	reload      bool     // the game that takes over must load the scene again
+	behind      bool     // game could not load the scene, so it still has the one before
+	scripts     []string // their names
+	changes     []change // sent to game, or for the one that takes over
+	lastID      int
+	show        protocol.Show      // the pictures that the window wants
+	showEntry   protocol.ShowEntry // the same for an entry of data
+	lastPick    int
+	picked      func(*protocol.Placement) // waits for the answer to it
+	lastMeasure int
+	measured    func(scene.Extent) // the same
+	data        gameData
 }
 
 // problems are kept apart, because each is solved in its own way. Those of files
@@ -495,6 +497,9 @@ func (s *Session) handle(from *game, m protocol.Message) {
 		return
 	case protocol.Picked:
 		s.answerPick(from, m)
+		return
+	case protocol.Measured:
+		s.answerMeasure(from, m)
 		return
 	}
 	s.update(func() {

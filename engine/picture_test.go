@@ -73,3 +73,18 @@ func TestTheEyeFillsThePicture(t *testing.T) {
 	assert.Equal(t, uint8(255), img.RGBAAt(300+int(o.At.X), 50).B)
 	assert.Equal(t, "side", h.g.At(o.At, eye).ID(), "and can be clicked there")
 }
+
+func TestExtent(t *testing.T) {
+	hidden := placed(part(t, "hidden", "", &scene.Panel{Size: api.Vec2{X: 20, Y: 20}, Color: "#00ff00"}), 99, 99)
+	hidden.Transform.Hidden = true
+	h := newRoom(t, hidden,
+		placed(part(t, "panel", "", &scene.Panel{Size: api.Vec2{X: 20, Y: 20}, Color: "#00ff00"}), 30, 5),
+		part(t, "box", "", in3D(20, 1, 0), boxOfSize(2, "#ff0000")),
+		part(t, "other", "", in3D(-5, 1, 0), boxOfSize(2, "#ff0000")),
+	)
+	extent := h.g.Extent()
+	assert.Equal(t, scene.Rect{Max: api.Vec2{X: 310, Y: 100}}, extent.Screen, "with the screen of 200 by 100")
+	require.NotNil(t, extent.World)
+	assert.InDelta(t, -6, extent.World.Min.X, 1e-9)
+	assert.InDelta(t, 21, extent.World.Max.X, 1e-9)
+}

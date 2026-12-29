@@ -42,6 +42,7 @@ type recorder struct {
 	travelled   session.Place // what the next Undo or Redo is about
 	space       image.Point
 	look        *scene.Look
+	measured    func(scene.Extent)
 	eye         *scene.Eye
 	previews    []scene.Edit
 	entries     []shownEntry              // what ShowEntry was called with
@@ -147,6 +148,7 @@ func (r *recorder) Preview(edit scene.Edit) { r.previews = append(r.previews, ed
 func (r *recorder) Pick(at api.Vec2, picked func(*protocol.Placement)) {
 	r.pickedAt, r.picked = at, picked
 }
+func (r *recorder) Measure(measured func(scene.Extent)) { r.measured = measured }
 
 func (r *recorder) Run()  { r.runs++ }
 func (r *recorder) Stop() { r.stop++ }

@@ -3,6 +3,7 @@ package ui
 import (
 	"errors"
 	"fmt"
+	"image"
 	"reflect"
 	"slices"
 	"strconv"
@@ -20,6 +21,9 @@ import (
 const (
 	animationsID = "animations"
 	sheetID      = "sheet"
+
+	sheetMargin = 12  // around the picture
+	playingSide = 120 // of the square where the animation plays
 )
 
 var (
@@ -76,6 +80,9 @@ type sheetEditor struct {
 	rested  float64 // for how long one that plays once has been at its end
 
 	drag *frameDrag // nil unless the user drags over frames
+
+	controls *viewControls
+	views    map[string]*flatView // what the user looks at, by the key of the sheet
 }
 
 // frameDrag is from where to where the user drags, both frames of the sheet.
@@ -88,6 +95,8 @@ func newSheetEditor(m *model) *sheetEditor {
 	}}
 	s.change = func(key, field string, v api.Value) error { return s.set(key, api.Field{Name: field, Value: v}) }
 	s.menu, s.act = s.animationMenu, s.do
+	s.views, s.controls = map[string]*flatView{}, newViewControls(m, sheetID, s)
+	m.dir.Watch(func(string) { s.views = map[string]*flatView{} })
 	m.entry.Watch(func(string) { s.entry.Set(placeKey(0)) })
 	return s
 }
@@ -106,8 +115,8 @@ func (s *sheetEditor) element() fluidui.Element {
 	animations := fluidui.FlexColumn(line(), head, line()).ID("animations-pane").Grow(2).Basis(fluidui.Px(0)).Width(fluidui.Percent(100))
 	animations = s.in(animations, fluidui.Computed(m.sheet, func(open openSheet) session.Table { return open.animations }))
 
-	picture := fluidui.NewEmbeddedSurface(fluidui.EmbeddedSurfaceProps{UpdateAt: s.update, Paint: s.paint, Pointer: s.pointer, Key: s.key}).
-		ID(sheetID).AccessibleName("Sheet").Grow(3).Basis(fluidui.Px(0)).Width(fluidui.Percent(100))
+	picture := fluidui.NewEmbeddedSurface(fluidui.EmbeddedSurfaceProps{UpdateAt: s.update, Paint: s.paint, Pointer: s.pointer, Key: s.key, Text: s.controls.text}).
+		ID(sheetID).AccessibleName("Sheet")
 	picture = bind(picture, m.sheet, fluidui.Target[openSheet]{
 		Name: "sheet", OneWay: true,
 		Apply: func(*fluidui.UI, *fluidui.Widget, openSheet) error { s.stale = true; return nil },
@@ -116,8 +125,55 @@ func (s *sheetEditor) element() fluidui.Element {
 		Name: "animation", OneWay: true,
 		Apply: func(*fluidui.UI, *fluidui.Widget, string) error { s.restart(); return nil },
 	})
-	return fluidui.FlexColumn(animations, line(), picture).ID("sheet-pane").Grow(3).Basis(fluidui.Px(0)).Width(fluidui.Percent(100)).
+	looks := s.controls.around(picture, fluidui.NewProperty(false), fluidui.Computed(m.sheet, func(open openSheet) bool { return open.sheet.Image != "" })).
+		Grow(3).Basis(fluidui.Px(0))
+	return fluidui.FlexColumn(animations, line(), looks).ID("sheet-pane").Grow(3).Basis(fluidui.Px(0)).Width(fluidui.Percent(100)).
 		BindVisible(fluidui.Computed(m.opened, func(t session.Table) bool { return t.Name == api.SheetTable }))
+}
+
+// here returns the view of the open sheet.
+func (s *sheetEditor) here() *flatView {
+	key := s.m.sheet.Get().key
+	if s.views[key] == nil {
+		s.views[key] = &flatView{density: 1}
+	}
+	return s.views[key]
+}
+
+func (s *sheetEditor) middle() api.Vec2                  { return s.here().middle() }
+func (s *sheetEditor) repaint()                          { s.stale = true }
+func (s *sheetEditor) zoomBy(times float64, at api.Vec2) { s.here().zoomBy(times, at) }
+func (s *sheetEditor) moveBy(by api.Vec2)                { s.here().moveBy(by) }
+func (s *sheetEditor) goBack()                           { s.here().look = nil }
+func (s *sheetEditor) showAll()                          { s.goBack(); s.repaint() }
+
+// showSelected looks at the frames of the selected animation.
+func (s *sheetEditor) showSelected() {
+	open := s.m.sheet.Get()
+	a, ok := s.chosen(open)
+	columns, _ := open.sheet.Grid(s.size)
+	var corners []api.Vec2
+	for direction := range max(a.Directions, 1) {
+		for i := range max(a.Frames, 1) {
+			if part, some := open.sheet.Cut(a.First+direction*columns+i, s.size); ok && some {
+				corners = append(corners, api.Vec2{X: float64(part.Min.X), Y: float64(part.Min.Y)}, api.Vec2{X: float64(part.Max.X), Y: float64(part.Max.Y)})
+			}
+		}
+	}
+	if len(corners) == 0 {
+		s.showAll()
+		return
+	}
+	s.here().show(boundsOf(corners))
+}
+
+// fit finds out how all of an image is shown on a surface: with a margin around it, and
+// space on the right for something else.
+func (f *flatView) fit(size image.Point, surface fluidui.Rect, density, margin, right float64) {
+	f.space, f.density = spaceFor(surface, density), density
+	left := image.Pt(max(int((surface.W-right-3*margin)*density), 1), max(int((surface.H-2*margin)*density), 1))
+	f.whole = scene.WholeScreen(size, left, true)
+	f.whole.Middle.X += (right + margin) / 2 * density / f.whole.Scale
 }
 
 // chosen returns the selected animation, as it is while the user drags.
@@ -144,6 +200,9 @@ func (s *sheetEditor) restart() { s.playing, s.rested, s.stale = api.Sprite{}, 0
 // update plays the animation, and says if there is something new to paint.
 func (s *sheetEditor) update(seconds float64) bool {
 	const longest, look = 0.5, 0.5
+	if here := s.here(); here.whole.Scale > 0 {
+		s.controls.percent.Set(here.percent())
+	}
 	passed := seconds - s.time
 	s.time = seconds
 	open := s.m.sheet.Get()
@@ -174,7 +233,6 @@ func (s *sheetEditor) play(a api.Animation, passed float64) {
 }
 
 func (s *sheetEditor) paint(r *fluidui.Renderer, bounds fluidui.Rect) {
-	const margin, side = 12, 120 // side is that of the square where the animation plays
 	s.stale, s.scale = false, 0
 	r.Fill(bounds, 0, r.Theme.Muted)
 	open := s.m.sheet.Get()
@@ -182,26 +240,36 @@ func (s *sheetEditor) paint(r *fluidui.Renderer, bounds fluidui.Rect) {
 		return
 	}
 	if err := s.loadImage(s.m, open.sheet.Image); err != nil {
-		r.Text(fluidui.Rect{X: bounds.X + margin, Y: bounds.Y, W: bounds.W - 2*margin, H: 2 * rowHeight}, err.Error(), 12, 400, r.Theme.MutedForeground, false)
+		r.Text(fluidui.Rect{X: bounds.X + sheetMargin, Y: bounds.Y, W: bounds.W - 2*sheetMargin, H: 2 * rowHeight}, err.Error(), 12, 400, r.Theme.MutedForeground, false)
 		return
 	}
-	s.scale = scaleFor(float64(s.size.X), float64(s.size.Y), bounds.W-side-3*margin, bounds.H-2*margin, r.Scale())
-	s.where = fluidui.Rect{X: margin, Y: margin, W: float64(s.size.X) * s.scale, H: float64(s.size.Y) * s.scale}
+	here := s.here()
+	here.fit(s.size, bounds, r.Scale(), sheetMargin, playingSide)
+	shown := here.placed(here.now())
+	s.scale = shown.scale
+	x, y := shown.fromScreen(api.Vec2{})
+	s.where = fluidui.Rect{X: x, Y: y, W: float64(s.size.X) * s.scale, H: float64(s.size.Y) * s.scale}
 	at := s.where
-	at.X, at.Y = onPixel(bounds.X+margin, r.Scale()), onPixel(bounds.Y+margin, r.Scale())
-	r.Fill(at, 0, r.Theme.Background)
-	if !s.draw(r, at) {
+	at.X, at.Y = bounds.X+at.X, bounds.Y+at.Y
+	r.Clip(bounds, 0, func() { r.Fill(at, 0, r.Theme.Background) })
+	if !s.drawIn(r, bounds, at) {
 		return
 	}
+	r.Clip(bounds, 0, func() { s.paintFrames(r, bounds, at, open) })
+}
+
+// paintFrames draws what the editor knows about a sheet on its picture, which is at a place
+// in the window.
+func (s *sheetEditor) paintFrames(r *fluidui.Renderer, bounds, at fluidui.Rect, open openSheet) {
 	if columns, _ := open.sheet.Grid(s.size); columns == 0 {
 		text := fmt.Sprintf("No frame fits in this image, which is %d by %d pixels", s.size.X, s.size.Y)
-		r.Text(fluidui.Rect{X: at.X, Y: at.Y + at.H, W: bounds.W - 2*margin, H: 2 * rowHeight}, text, 12, 400, r.Theme.MutedForeground, false)
+		r.Text(fluidui.Rect{X: at.X, Y: at.Y + at.H, W: bounds.W - 2*sheetMargin, H: 2 * rowHeight}, text, 12, 400, r.Theme.MutedForeground, false)
 		return
 	}
-	s.paintGrid(r, at, &open.sheet)
+	s.paintGrid(r, bounds, at, &open.sheet)
 	if a, ok := s.chosen(open); ok {
 		s.paintChosen(r, at, &open.sheet, a)
-		s.paintPlaying(r, fluidui.Rect{X: onPixel(bounds.X+bounds.W-side-margin, r.Scale()), Y: at.Y, W: side, H: side}, open.sheet, a)
+		s.paintPlaying(r, fluidui.Rect{X: onPixel(bounds.X+bounds.W-playingSide-sheetMargin, r.Scale()), Y: onPixel(bounds.Y+sheetMargin, r.Scale()), W: playingSide, H: playingSide}, open.sheet, a)
 	}
 }
 
@@ -215,7 +283,7 @@ func (s *sheetEditor) canSeeFrames(at fluidui.Rect, sheet *api.Sheet) bool {
 
 // paintGrid draws around all frames and numbers them, as far as they are large
 // enough to see that.
-func (s *sheetEditor) paintGrid(r *fluidui.Renderer, at fluidui.Rect, sheet *api.Sheet) {
+func (s *sheetEditor) paintGrid(r *fluidui.Renderer, bounds, at fluidui.Rect, sheet *api.Sheet) {
 	const forNumber = 18
 	if !s.canSeeFrames(at, sheet) {
 		return
@@ -223,6 +291,9 @@ func (s *sheetEditor) paintGrid(r *fluidui.Renderer, at fluidui.Rect, sheet *api
 	columns, rows := sheet.Grid(s.size)
 	for frame := range columns * rows {
 		box, _ := s.frameIn(at, sheet, frame)
+		if box.X > bounds.X+bounds.W || box.Y > bounds.Y+bounds.H || box.X+box.W < bounds.X || box.Y+box.H < bounds.Y {
+			continue
+		}
 		r.Border(box, 0, 1, r.Theme.Border)
 		if min(box.W, box.H) >= forNumber {
 			r.Text(fluidui.Rect{X: box.X + 3, Y: box.Y + 1, W: box.W, H: 12}, strconv.Itoa(frame), 9, 400, r.Theme.MutedForeground, false)
@@ -255,6 +326,7 @@ func (s *sheetEditor) paintChosen(r *fluidui.Renderer, at fluidui.Rect, sheet *a
 // paintPlaying draws the frame that the animation has got to.
 func (s *sheetEditor) paintPlaying(r *fluidui.Renderer, box fluidui.Rect, sheet api.Sheet, a api.Animation) {
 	r.Fill(box, 0, r.Theme.Background)
+	defer r.Border(box, 0, 1, r.Theme.Border)
 	a.Name = "playing" // two can have the same name
 	sheet.Animations = []api.Animation{a}
 	sprite := s.playing
@@ -276,6 +348,9 @@ func (s *sheetEditor) paintPlaying(r *fluidui.Renderer, box fluidui.Rect, sheet 
 // pointer lets the user drag over the frames of the selected animation. It becomes
 // one edit when the button is let go.
 func (s *sheetEditor) pointer(event fluidui.SurfacePointer) {
+	if s.controls.drag(event) {
+		return
+	}
 	open := s.m.sheet.Get()
 	frame, ok := s.frameAt(&open.sheet, event.X, event.Y)
 	switch {
@@ -307,8 +382,8 @@ func (s *sheetEditor) pointer(event fluidui.SurfacePointer) {
 }
 
 // key lets Escape end a drag without an edit.
-func (s *sheetEditor) key(key fluidui.Key, _ fluidui.Modifiers) bool {
-	return key == fluidui.KeyEscape && s.stopDrag()
+func (s *sheetEditor) key(key fluidui.Key, modifiers fluidui.Modifiers) bool {
+	return key == fluidui.KeyEscape && s.stopDrag() || s.controls.key(key, modifiers)
 }
 
 // stopDrag forgets what the user drags over, and says if there was something.

@@ -1,7 +1,6 @@
 package ui
 
 import (
-	"image"
 	"image/color"
 	"math"
 
@@ -27,14 +26,14 @@ type scenePanel struct {
 	gripped
 
 	askedFor protocol.Show
-	look     looking // in the 3D world
-	gestures *fluidui.PanZoom
-	asked    *controls // who was asked for pictures of that size
-	press    *press    // nil unless a button is down on the panel
-	stroke   *stroke   // the same while painting
-	pan      api.Vec2  // how far the picture is from the middle of the game's screen
-	pointed  api.Cell  // the cell under the pointer while painting
-	pointing bool      // there is one
+	controls *viewControls
+	views    map[string]*sceneView // what the user looks at, by the file of the scene
+	turning  *turning              // nil unless a button is down for the eye
+	asked    *controls             // who was asked for pictures of that size
+	press    *press                // nil unless a button is down on the panel
+	stroke   *stroke               // the same while painting
+	pointed  api.Cell              // the cell under the pointer while painting
+	pointing bool                  // there is one
 
 	drawn *protocol.EntityState // what the grips were drawn for
 }
@@ -57,7 +56,9 @@ type press struct {
 }
 
 func newScenePanel(m *model) *scenePanel {
-	return &scenePanel{gripped: gripped{pictures: pictures{m: m}, gizmos: m.gizmos}}
+	p := &scenePanel{gripped: gripped{pictures: pictures{m: m}, gizmos: m.gizmos}, views: map[string]*sceneView{}}
+	p.controls = newViewControls(m, sceneID, p)
+	return p
 }
 
 func (p *scenePanel) element() fluidui.Element {
@@ -66,12 +67,10 @@ func (p *scenePanel) element() fluidui.Element {
 		Paint:   p.paint,
 		Pointer: p.pointer,
 		Key:     p.key,
-		Text:    p.text,
-		Scroll:  p.scroll,
+		Text:    p.controls.text,
 		Removed: p.close,
 	}).ID(sceneID).AccessibleName("Scene")
-	edge := fluidui.Px(0)
-	column := fluidui.FlexColumn(p.newEyeGestures(), picture.Absolute(edge, edge, edge, edge)).Grow(1).Width(fluidui.Percent(100))
+	column := p.controls.around(picture, p.m.ownView3D, p.m.running)
 	p.takeDrops(column.Widget)
 	return column
 }
@@ -80,6 +79,9 @@ func (p *scenePanel) changed() bool {
 	p.m.mu.Lock()
 	state := p.m.state
 	p.m.mu.Unlock()
+	if here := p.here(); here.whole.Scale > 0 {
+		p.controls.percent.Set(here.percent())
+	}
 	return p.pictures.changed() || p.stale || p.drawn != state
 }
 
@@ -95,48 +97,52 @@ func (p *scenePanel) paint(r *fluidui.Renderer, bounds fluidui.Rect) {
 	p.m.mu.Lock()
 	p.drawn = p.m.state
 	p.m.mu.Unlock()
-	p.shown = place(p.newest, bounds.W, bounds.H, r.Scale())
+	here, eye := p.here(), p.eyeNow()
+	p.shown = placedPicture{}
 	if p.newest == nil {
 		return
 	}
+	look := here.now()
+	if eye != nil {
+		look = here.whole
+	}
+	p.shown = here.placed(look)
 	opacity := 1.0
 	if !p.m.running.Get() {
 		opacity = 0.35
 	}
-	r.WithOpacity(opacity, func() { p.paintNewest(r, bounds, p.shown.bounds) })
+	r.WithOpacity(opacity, func() { r.Clip(bounds, 0, func() { p.paintNewest(r, bounds, p.shown.areaOf(p.newest, r.Scale())) }) })
+	if eye == nil {
+		p.paintOutside(r, bounds)
+	}
 	if opacity == 1 {
 		r.Clip(bounds, 0, func() { p.paintSelection(r, bounds) })
 	}
 }
 
-// ask tells the session how large pictures should be.
+// ask tells the session which pictures the panel needs.
 func (p *scenePanel) ask(bounds fluidui.Rect, scale float64) {
-	space, session := spaceFor(bounds, scale), p.m.current.Load()
+	show, session := protocol.Show{Space: spaceFor(bounds, scale), Eye: p.eyeNow()}, p.m.current.Load()
 	if session != p.asked {
-		p.pan, p.look = api.Vec2{}, looking{} // it is another project
+		p.views = map[string]*sceneView{} // it is another project
 	}
-	show := protocol.Show{Space: space, Look: p.lookNow(space), Eye: p.eyeNow()}
-	p.gestures.SetGestures(show.Eye != nil)
-	if show.Eye != nil {
-		show.Look = nil
+	p.mu.Lock()
+	if p.newest != nil && show.Space.X > 0 && show.Space.Y > 0 {
+		here := p.here()
+		here.space, here.density = show.Space, scale
+		here.whole = scene.WholeScreen(p.newest.Screen, show.Space, p.newest.Whole)
+		look := here.now()
+		if show.Eye != nil {
+			look = here.whole
+		}
+		show.Look = &look
 	}
+	p.mu.Unlock()
 	same := show.Space == p.askedFor.Space && equal(show.Look, p.askedFor.Look) && equal(show.Eye, p.askedFor.Eye)
 	if !same || session != p.asked {
 		p.askedFor, p.asked = show, session
 		(*session).ShowPictures(show)
 	}
-}
-
-// lookNow returns the part of the scene that the user has moved the picture to.
-func (p *scenePanel) lookNow(space image.Point) *scene.Look {
-	p.mu.Lock()
-	defer p.mu.Unlock()
-	if p.pan == (api.Vec2{}) || p.newest == nil {
-		return nil
-	}
-	look := scene.WholeScreen(p.newest.Screen, space, p.newest.Whole)
-	look.Middle = api.Vec2{X: look.Middle.X + p.pan.X, Y: look.Middle.Y + p.pan.Y}
-	return &look
 }
 
 // equal says if two things, which can be nil, are the same.
@@ -163,6 +169,32 @@ func place(picture *protocol.Picture, width, height, density float64) placedPict
 	}
 }
 
+// areaOf returns where a picture is, which can be of a moment before.
+func (s placedPicture) areaOf(picture *protocol.Picture, density float64) fluidui.Rect {
+	x, y := s.fromScreen(picture.Corner)
+	times := s.scale / picture.Scale
+	return fluidui.Rect{X: onPixel(x, density), Y: onPixel(y, density), W: onPixel(float64(picture.Size.X)*times, density), H: onPixel(float64(picture.Size.Y)*times, density)}
+}
+
+// paintOutside makes darker what the player does not see. It needs mu.
+func (p *scenePanel) paintOutside(r *fluidui.Renderer, panel fluidui.Rect) {
+	left, top := p.shown.fromScreen(api.Vec2{})
+	right, bottom := p.shown.fromScreen(api.Vec2{X: float64(p.newest.Screen.X), Y: float64(p.newest.Screen.Y)})
+	inside := func(v, most float64) float64 { return min(max(v, 0), most) }
+	x1, y1, x2, y2 := inside(left, panel.W), inside(top, panel.H), inside(right, panel.W), inside(bottom, panel.H)
+	r.WithOpacity(0.45, func() {
+		for _, area := range []fluidui.Rect{{W: panel.W, H: y1}, {Y: y2, W: panel.W, H: panel.H - y2}, {Y: y1, W: x1, H: y2 - y1}, {X: x2, Y: y1, W: panel.W - x2, H: y2 - y1}} {
+			if area.W > 0 && area.H > 0 {
+				area.X, area.Y = panel.X+area.X, panel.Y+area.Y
+				r.Fill(area, 0, r.Theme.Muted)
+			}
+		}
+	})
+	r.Clip(panel, 0, func() {
+		r.Border(fluidui.Rect{X: panel.X + left - 1, Y: panel.Y + top - 1, W: right - left + 2, H: bottom - top + 2}, 0, 1, r.Theme.MutedForeground)
+	})
+}
+
 // paintSelection draws around what the selected entity covers, or marks where
 // it is if that is nothing.
 func (p *scenePanel) paintSelection(r *fluidui.Renderer, panel fluidui.Rect) {
@@ -176,11 +208,6 @@ func (p *scenePanel) paintSelection(r *fluidui.Renderer, panel fluidui.Rect) {
 		}
 	}
 	line := drawIn(r.Theme.Ring)
-	if p.eyeNow() == nil { // the eye sees no screen
-		left, top := p.shown.fromScreen(api.Vec2{})
-		right, bottom := p.shown.fromScreen(api.Vec2{X: float64(p.newest.Screen.X), Y: float64(p.newest.Screen.Y)})
-		drawIn(r.Theme.MutedForeground)([2]float64{left, top}, [2]float64{right, top}, [2]float64{right, bottom}, [2]float64{left, bottom}, [2]float64{left, top})
-	}
 	selected := p.newest.Selected
 	if selected == nil {
 		return
@@ -246,6 +273,9 @@ func (s placedPicture) toScreen(x, y float64) api.Vec2 {
 
 // pointer handles the mouse. Its coordinates are relative to the panel.
 func (p *scenePanel) pointer(event fluidui.SurfacePointer) {
+	if p.controls.drag(event) {
+		return
+	}
 	if event.Phase == "cancel" {
 		p.cancel()
 		return
@@ -264,7 +294,7 @@ func (p *scenePanel) pointer(event fluidui.SurfacePointer) {
 		return
 	}
 	in := api.Vec2{X: event.X, Y: event.Y}
-	if p.eyeNow() != nil && p.press == nil && p.held == nil || p.look.down {
+	if p.eyeNow() != nil && p.press == nil && p.held == nil || p.turning != nil {
 		p.lookWith(event.Phase, in, at)
 		return
 	}
@@ -296,17 +326,6 @@ func (p *scenePanel) pointer(event fluidui.SurfacePointer) {
 		p.finish()
 	}
 }
-
-// scroll looks at another part of a 2D scene. In 3D, p.gestures takes the scrolling.
-func (p *scenePanel) scroll(_, _, dx, dy float64, _ bool) bool {
-	if p.shown.scale == 0 {
-		return false
-	}
-	p.panTo(api.Vec2{X: p.pan.X + dx/p.shown.scale, Y: p.pan.Y + dy/p.shown.scale})
-	return true
-}
-
-func (p *scenePanel) panTo(at api.Vec2) { p.pan, p.stale = at, true }
 
 // begin asks the game what the button was pressed on.
 func (p *scenePanel) begin(at api.Vec2) {
@@ -388,7 +407,7 @@ func (p *scenePanel) finish() {
 
 // cancel puts back what is being dragged. It returns false if nothing is.
 func (p *scenePanel) cancel() bool {
-	p.look.down = false
+	p.turning = nil
 	if p.unpaint() || p.putBack() {
 		return true
 	}
@@ -412,7 +431,7 @@ func (p *scenePanel) key(key fluidui.Key, modifiers fluidui.Modifiers) bool {
 		p.m.takeBrush(nil)
 		return b != nil
 	}
-	if p.nudge3D(key, modifiers) {
+	if p.controls.key(key, modifiers) || p.nudge3D(key, modifiers) {
 		return true
 	}
 	if p.eyeNow() != nil {

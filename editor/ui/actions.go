@@ -44,8 +44,9 @@ var (
 	}
 	viewActions = []action{
 		{id: "find", label: "Find Entity", key: "f", do: (*model).findEntity},
-		{id: "center", label: "Go Back to the Game's Screen", key: "0", do: func(m *model) { m.panel.panTo(api.Vec2{}) }},
-		{id: "look", label: "Look at the Selection in 3D", do: func(m *model) { m.panel.lookAtSelected() }},
+		{id: "show-selection", label: "Show the Selection (F)", do: inView(func(v *viewControls) { v.of.showSelected() })},
+		{id: "show-all", label: "Show Everything (Shift+F)", do: inView(func(v *viewControls) { v.of.showAll() })},
+		{id: "center", label: "Fit in the Window", key: "0", do: inView((*viewControls).back)},
 	}
 	// These are for entries while a table is open, except Add Child and Make
 	// Template.
@@ -285,7 +286,7 @@ func (m *model) travel(inText fluidui.EditCommand, inSession func() (session.Pla
 	}
 }
 
-func (m *model) addEntity() { m.selectNew(m.session().Add(session.New{Place: m.panel.middle()})) }
+func (m *model) addEntity() { m.selectNew(m.session().Add(session.New{Place: m.panel.middleSpot()})) }
 
 func (m *model) addChild() {
 	if m.hasEntity.Get() {

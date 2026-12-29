@@ -228,3 +228,37 @@ func TestEscapeEndsADragOverFrames(t *testing.T) {
 	assert.Empty(t, s.r.data)
 	assert.False(t, s.m.sheets.key(fluidui.KeyEscape, fluidui.Modifiers{}), "there is nothing to end")
 }
+
+func TestLookingAtASheet(t *testing.T) {
+	s := newSheetScreen(t)
+	sheets := s.m.sheets
+	surface := fluidui.Rect{W: 400, H: 200}
+	look := func() scene.Look {
+		here := sheets.here()
+		here.fit(sheets.size, surface, 2, sheetMargin, playingSide)
+		return here.now()
+	}
+	fits := look()
+	assert.InDelta(t, 12, fits.Scale, 0, "whole pixels: 244 points for 40 pixels, on two pixels a point")
+	x, _ := sheets.here().placed(fits).fromScreen(api.Vec2{X: 40})
+	assert.LessOrEqual(t, x, 400.-playingSide-2*sheetMargin, "the animation plays next to it")
+
+	require.NoError(t, s.ui.Focus(sheetID))
+	s.ui.TextInput("+")
+	assert.InDelta(t, fits.Scale/(1-zoomStep), look().Scale, 1e-9)
+	s.m.sheets.entry.Set("2")
+	s.ui.KeyDown(fluidui.KeyF, false)
+	assert.Equal(t, api.Vec2{X: 20, Y: 15}, look().Middle, "the second row has the frames 4 to 7")
+	s.m.entry.Set("foe")
+	assert.Nil(t, sheets.here().look)
+	s.m.entry.Set("hero")
+	assert.NotNil(t, sheets.here().look)
+	s.m.perform(viewActions[3])
+	assert.Equal(t, fits, look())
+
+	s.ui.KeyDown(fluidui.KeySpace, false)
+	s.dragFrames([2]float64{15, 15}, [2]float64{25, 15})
+	s.ui.KeyUp(fluidui.KeySpace, false)
+	assert.Empty(t, s.r.data)
+	assert.InDelta(t, fits.Middle.X-10*2/fits.Scale, look().Middle.X, 1e-9)
+}
