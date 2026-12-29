@@ -92,6 +92,11 @@ func TestAWrongTestFails(t *testing.T) {
 			e.Entity("Box", func(box *Entity) { box.Field("Speed", func(f *Field) { f.Value() }) })
 		}, `Box > Speed: "Speed": nothing in view has that name`},
 		"an entry that is not there": {func(e *Editor) { e.Table("sheets", func(s *Table) { s.Entry("hero", func(*Entry) {}) }) }, `sheets: there is no entry "hero"`},
+		"a sheet that is not there":  {func(e *Editor) { e.Sheet("hero", func(*Sheet) {}) }, `sheets: there is no entry "hero"`},
+		"a place in no 3D world":     {func(e *Editor) { e.Click(InWorld(0, 0, 0)) }, "the editor does not show that"},
+		"a 3D place of something 2D": {func(e *Editor) { e.Entity("Box", func(box *Entity) { box.Place3D() }) }, "Box has no place in the 3D world"},
+		"a pinch on a button":        {func(e *Editor) { e.Pinch("Play", 2) }, "nothing there gets larger"},
+		"holding no key":             {func(e *Editor) { e.Holding("spacebar", func() {}) }, `"spacebar" is not a key`},
 		"a file that is not there":   {func(e *Editor) { e.Read("scenes/none.toml") }, "no such file"},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -119,6 +124,30 @@ func TestTheMenuOfARightClick(t *testing.T) {
 		e.Click("Duplicate")
 		assert.Equal(t, []string{"Twin", "Twin", "Box", "Box copy"}, e.Game.Entities())
 		assert.False(t, e.Sees("Make Template"), "the menu has closed")
+	})
+}
+
+func TestStartWithoutAProject(t *testing.T) {
+	Run(t, nil, func(t *testing.T, e *Editor) {
+		assert.False(t, e.Sees("Play"))
+		e.Outside.Folder = e.OtherProject(pair)
+		e.Click("Open Project…")
+		assert.Equal(t, []string{"Twin", "Twin", "Box"}, e.Game.Entities())
+		assert.Equal(t, e.Outside.Folder, e.Dir)
+	})
+}
+
+func TestAWorldIn3D(t *testing.T) {
+	const ball = "\n[[entity]]\nid = \"ball\"\nname = \"Ball\"\n\n[[entity.component]]\ntype = \"Transform3D\"\nposition = [2.0, 0.0, 1.0]\n"
+	Run(t, pair.With("scenes/main.toml", pair["scenes/main.toml"]+ball), func(t *testing.T, e *Editor) {
+		require.NotNil(t, e.Game.Eye())
+		e.Entity("Ball", func(ball *Entity) {
+			assert.Equal(t, api.Vec3{X: 2, Z: 1}, ball.Place3D())
+			e.Click(InWorld(2, 0, 1))
+			assert.True(t, ball.IsSelected())
+			e.Click(InWorld(-3, 0, 1))
+			assert.False(t, ball.IsSelected(), "there is nothing")
+		})
 	})
 }
 

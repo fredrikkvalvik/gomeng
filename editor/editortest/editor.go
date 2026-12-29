@@ -52,21 +52,20 @@ type Editor struct {
 	t      testing.TB
 	window *ui.Window
 	ui     *fluidui.UI
-	menu   string   // the ID of the context menu that a right click opened last
 	steps  []string // what the test has done
 	path   []string // the scopes that the test is in
 }
 
 // Outside is what the editor has asked of the computer, and what that answers.
 type Outside struct {
-	Folder string   // what the user chooses in a dialog for a folder; empty to cancel
+	Folder string   // what the user chooses in a dialog for a folder, see OtherProject; empty to cancel
 	Shown  []string // folders that the editor has opened in the file manager
 	Played []string // sounds
 	Quit   bool     // the editor has closed
 }
 
 // Run opens a copy of a project in an editor and runs a test in it. The test gets a t of its
-// own, which it must use.
+// own, which it must use. Without a project, it begins at the start page.
 func Run(t *testing.T, project Project, test func(t *testing.T, e *Editor)) {
 	t.Helper()
 	// Outside the bubble, because removing it takes real time.
@@ -77,8 +76,15 @@ func Run(t *testing.T, project Project, test func(t *testing.T, e *Editor)) {
 		e.Scope = &Scope{e: e, inside: func() ([]node, string) { return e.inView(), "" }}
 		e.Game.settle = e.settle
 		window := ui.NewWindow(ui.Outside{
-			Memory:     memory,
-			Games:      func(string, *session.Log) (session.Launcher, error) { return e.Game, nil },
+			Memory: memory,
+			Games: func(dir string, _ *session.Log) (session.Launcher, error) {
+				if dir != e.Dir {
+					settle := e.Game.settle
+					e.Dir, e.Game = dir, newGame(e.t, dir)
+					e.Game.settle = settle
+				}
+				return e.Game, nil
+			},
 			Quit:       func() { e.Outside.Quit = true },
 			PickFolder: func() (string, error) { return e.Outside.Folder, nil },
 			PickPlace:  func() (string, error) { return e.Outside.Folder, nil },
@@ -90,10 +96,21 @@ func Run(t *testing.T, project Project, test func(t *testing.T, e *Editor)) {
 		t.Cleanup(e.explain) // before the window closes
 		e.ui.MeasureWidget = measure
 		require.NoError(t, e.ui.AddTree(window.Content()))
-		window.Open(dir)
+		if project != nil {
+			window.Open(dir)
+		}
 		e.settle()
 		test(t, e)
 	})
+}
+
+// OtherProject puts another project next to the open one, and returns its folder. Dir and Game
+// are about it once it is open.
+func (e *Editor) OtherProject(project Project) (dir string) {
+	e.t.Helper()
+	dir = filepath.Join(filepath.Dir(e.Dir), "other")
+	project.writeTo(e.t, dir)
+	return dir
 }
 
 // measure guesses how large a text is, because only a real window has fonts.

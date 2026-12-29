@@ -27,14 +27,20 @@ type node = fluidui.AccessibilityNode
 
 // At is a place in the scene, as positions in it count.
 func At(x, y float64) Target {
-	return Target{text: fmt.Sprintf("%v, %v in the scene", x, y), find: func(e *Editor, _ []node) (spot, string) {
+	return inScene(fmt.Sprintf("%v, %v in the scene", x, y), func(*run) (api.Vec2, bool) { return api.Vec2{X: x, Y: y}, true })
+}
+
+// inScene is a target in the picture of the scene. where returns its place on the game's
+// screen, or false if that is not seen.
+func inScene(text string, where func(*run) (api.Vec2, bool)) Target {
+	return Target{text: text, find: func(e *Editor, _ []node) (spot, string) {
 		scene, problem := named("Scene").find(e, e.inView())
 		if problem != "" {
 			return spot{}, problem
 		}
-		at, ok := e.Game.inPicture(api.Vec2{X: x, Y: y})
+		at, ok := e.Game.inPicture(where)
 		if !ok {
-			return spot{}, "the editor does not show the scene"
+			return spot{}, "the editor does not show that"
 		}
 		b := scene.at.Bounds
 		if at.X < 0 || at.Y < 0 || at.X >= b.W || at.Y >= b.H {
@@ -139,10 +145,7 @@ func (e *Editor) inView() []node {
 			nodes[i].Description = w.Content // FluidUI shows it, but leaves it out of the tree
 		}
 	}
-	if menu := e.openMenu(); menu != nil {
-		nodes = append(nodes, menuItems(menu)...)
-	}
-	return nodes
+	return append(nodes, e.contextMenu()...)
 }
 
 // outline is what is in view, for people.

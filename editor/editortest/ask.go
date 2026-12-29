@@ -2,11 +2,14 @@ package editortest
 
 import (
 	"errors"
+	"log/slog"
 	"reflect"
 	"slices"
+	"time"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
+	"github.com/fredrikkvalvik/gomeng/protocol"
 )
 
 // This file is what a test asks of the game, and does to it.
@@ -64,6 +67,43 @@ func (g *Game) Runs() int {
 	return g.runs
 }
 
+// Look returns the part of the screen that the editor shows.
+func (g *Game) Look() (look scene.Look) {
+	g.t.Helper()
+	g.now(func(r *run) {
+		if look = scene.WholeScreen(screenSize, r.show.Space, false); r.show.Look != nil {
+			look = *r.show.Look
+		}
+	})
+	return look
+}
+
+// Eye returns where the editor looks at the 3D world from, or nil if it shows the screen.
+func (g *Game) Eye() (eye *scene.Eye) {
+	g.t.Helper()
+	g.now(func(r *run) { eye = r.show.Eye })
+	return eye
+}
+
+// Previews returns the table and the key of the entry that the editor shows by itself, or
+// nothing.
+func (g *Game) Previews() (table, key string) {
+	g.t.Helper()
+	g.now(func(r *run) { table, key = r.entry.Table, r.entry.Key })
+	return table, key
+}
+
+// Log makes the game log a line.
+func (g *Game) Log(level slog.Level, text string) {
+	g.t.Helper()
+	g.now(func(r *run) {
+		if err := r.conn.Send(protocol.Log{Time: time.Now(), Level: level, Text: text}); err != nil {
+			g.t.Fatal("log: ", err)
+		}
+	})
+	g.settle()
+}
+
 // Refuse makes the game refuse the next edit.
 func (g *Game) Refuse(reason string) {
 	g.mu.Lock()
@@ -106,11 +146,14 @@ func plain(v api.Value) any {
 	return v
 }
 
-// inPicture returns where a place in the scene is in the picture that the editor shows.
-func (g *Game) inPicture(at api.Vec2) (api.Vec2, bool) {
+// inPicture returns where a place on the game's screen is in the picture that the editor shows.
+func (g *Game) inPicture(where func(*run) (api.Vec2, bool)) (at api.Vec2, ok bool) {
 	g.mu.Lock()
 	defer g.mu.Unlock()
 	if g.run == nil || g.run.show.Space.X <= 0 {
+		return at, false
+	}
+	if at, ok = where(g.run); !ok {
 		return at, false
 	}
 	p := g.picture(g.run)

@@ -112,7 +112,7 @@ func (s *sheetEditor) element() fluidui.Element {
 		gridButtons(animationsID, canAdd, hasOne, s.add, s.duplicate, s.remove, s.move),
 		fluidui.Text("Drag over frames to choose them").Muted().Truncate().Grow(1),
 	).Gap(space).Padding(space, 2*space).Align(fluidui.AlignCenter).NoShrink()
-	animations := fluidui.FlexColumn(line(), head, line()).ID("animations-pane").Grow(2).Basis(fluidui.Px(0)).Width(fluidui.Percent(100))
+	animations := fluidui.FlexColumn(line(), head, line()).ID("animations-pane").AccessibleName("Animations").Grow(2).Basis(fluidui.Px(0)).Width(fluidui.Percent(100))
 	animations = s.in(animations, fluidui.Computed(m.sheet, func(open openSheet) session.Table { return open.animations }))
 
 	picture := fluidui.NewEmbeddedSurface(fluidui.EmbeddedSurfaceProps{UpdateAt: s.update, Paint: s.paint, Pointer: s.pointer, Key: s.key, Text: s.controls.text}).
