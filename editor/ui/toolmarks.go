@@ -87,7 +87,7 @@ func (p *scenePanel) toolNow() (v toolView, ok bool) {
 		return v, false
 	}
 	if at.Outline == nil {
-		v.flat = at.Look.Mul(at.Grid)
+		v.flat = at.Inside()
 		return v, true
 	}
 	if at.Outline.Frame == nil {

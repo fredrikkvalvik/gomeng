@@ -48,6 +48,10 @@ func TestGizmoGeometry(t *testing.T) {
 					beside, at := p.Beside(api.Vec2{X: 2.6, Y: -1.5}), h.shownAt("next")
 					assert.InDelta(t, at.X, beside.X, 1e-9)
 					assert.InDelta(t, at.Y, beside.Y, 1e-9)
+					// Inside is where a child with that position is.
+					inside := h.placement("world").Inside().Apply(api.Vec2{X: 2 + 2.6, Y: 1 - 1.5})
+					assert.InDelta(t, at.X, inside.X, 1e-9)
+					assert.InDelta(t, at.Y, inside.Y, 1e-9)
 					offset, ok := p.Offset(beside)
 					require.True(t, ok)
 					assert.InDelta(t, 2.6, offset.X, 1e-9)

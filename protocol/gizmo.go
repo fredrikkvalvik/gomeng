@@ -4,6 +4,7 @@ import (
 	"math"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/scene"
 )
 
 // The methods here are for changing an entity by dragging something near it. They go
@@ -69,6 +70,12 @@ func (p *Placement) Within(at api.Vec2) (api.Vec2, bool) {
 	}
 	inverse, ok := p.Look.Inverse()
 	return inverse.Apply(at), ok
+}
+
+// Inside returns the matrix from the positions of the entity's children to the game's screen,
+// in 2D.
+func (p *Placement) Inside() scene.Matrix {
+	return p.Parent.Mul(p.Transform.Matrix()).Mul(p.Grid)
 }
 
 // Turned is the rotation of the entity after the pointer goes from one place on the
