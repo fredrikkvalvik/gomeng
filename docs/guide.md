@@ -139,13 +139,11 @@ Only `ScriptName` and `Update` are required.
 
 Open the editor with `mise run editor`, or go back to it if it is still open.
 
-1. Click **+** above the list on the left. A new entity appears, already selected.
+1. The images of the game are under the scene. Drag `square.png` from there into the scene, below the big square. A new entity appears there, already selected.
 2. On the right, set its `Name` to `Guard`, and its `Scale` to 0.5 and 0.5.
-3. Click **Add component** and choose **Sprite**. Click the folder next to `Image`, and choose `square.png`. A small square appears in the top left corner of the scene: that is position 0, 0.
-4. Drag it to the middle, below the big square.
-5. Click **Add component** again and choose **Script: Patrol**. Set its `Distance` to 200.
-6. Click **Play**. The small square now patrols below the big one.
-7. Press Cmd+S to save the scene. If you look in `examples/mover/scenes/main.toml`, you will find your guard at the end.
+3. Click **Add component** and choose **Script: Patrol**. Set its `Distance` to 200.
+4. Click **Play**. The small square now patrols below the big one.
+5. Press Cmd+S to save the scene. If you look in `examples/mover/scenes/main.toml`, you will find your guard at the end.
 
 If something goes wrong on the way, press Cmd+Z to go back a step.
 
@@ -351,12 +349,10 @@ func (c *Coin) Update(ctx script.Context, dt float64) {
 
 `Find` returns the entity with that name. `math.Hypot` is how far away it is. `Found` counts the coins.
 
-3. In the editor, click **+** above the list. Set the `Name` of the new entity to `Coin`, and its `Scale` to 0.5 and 0.5.
-4. Click **Add component** and choose **Sprite**. Click the folder next to `Image`, and choose `coin.png`.
-5. Drag the coin from the top left corner to a place next to the player.
-6. Click **Add component** and choose **Script: Coin**. The circle around the coin is its `Reach`, and you can drag it.
-7. Click **Play** and collect some. While the coin is selected in the editor, `Found` counts up.
-8. Click **Stop**, and press Cmd+S.
+3. In the editor, drag `coin.png` from the panel below the scene to a place next to the player. Set the `Name` of the new entity to `Coin`, and its `Scale` to 0.5 and 0.5.
+4. Click **Add component** and choose **Script: Coin**. The circle around the coin is its `Reach`, and you can drag it.
+5. Click **Play** and collect some. While the coin is selected in the editor, `Found` counts up.
+6. Click **Stop**, and press Cmd+S.
 
 ### Give it to somebody
 
@@ -2470,13 +2466,22 @@ Shortcuts are written for a Mac. On other systems, use Ctrl where it says Cmd.
 **Entities**
 
 - The list on the left shows the scene. An entity with a parent is listed under it.
-- The buttons above the list add, duplicate and delete. A right click on an entity offers the same, and **Add Child**, which makes a new entity with this one as its parent.
+- The buttons above the list add, duplicate and delete. A new entity is in the middle of what you see. A right click on an entity offers the same, and **Add Child**, which makes a new entity with this one as its parent.
 - Type in **Search**, above the list, to see only the entities whose name contains that, and what they are under. Escape or the cross shows all of them again. While you search, entities cannot be dragged.
 - Drag an entity onto another to make that its parent, or between two others to move it there. It stays where it is on the screen.
 - Entities further down the list are drawn on top of those above, unless their `Layer` is lower or [a `DepthSort`](#further-down-is-in-front) decides.
 - Deleting, duplicating and moving an entity include its children.
 - Hidden entities are dimmed.
 - So are entities that are not in the scene you are editing. They are grouped by the scene they belong to, or under **Made by scripts**. You can look at their values, but not change them.
+
+**Files**
+
+The panel below the scene has what is in the `assets` folder of the game. A file that you put there shows up by itself.
+
+- Type in **Search** to find a file in any folder, or choose a kind in the menu next to it. The menu also has the game's [sheets](#images-that-move) and [templates](#making-and-removing-entities).
+- Drag an image, a sheet or a model into the scene. That makes an entity that shows it, where you let go. A model needs a scene [in 3D](#3d), and lands on the ground.
+- Click the triangle on a sound to hear it, and again to stop it. Clicking a sheet or a template opens it.
+- The cross closes the panel. **Files**, in the lower right corner of the window, opens and closes it too.
 
 **The scene**
 

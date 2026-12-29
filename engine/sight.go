@@ -46,6 +46,21 @@ func (g *game) sightOf(l lens) (sight, bool) {
 	return s, true
 }
 
+// worldTo returns the matrix from the 3D world to the game's screen for a lens, or nil if
+// the 3D world does not fill the screen.
+func (g *game) worldTo(l lens) *scene.Matrix3D {
+	if g.arrange(); !g.in3D {
+		return nil
+	}
+	s, ok := g.sightOf(l)
+	back, some := s.picture.Inverse()
+	if !ok || !some {
+		return nil
+	}
+	sees := s.camera.Sees().Before(back)
+	return &sees
+}
+
 // through looks through a View3D on an entity.
 func (g *game) through(e *scene.Entity, v *scene.View3D) (sight, bool) {
 	camera, ok := g.viewCamera(v)

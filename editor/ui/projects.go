@@ -28,7 +28,7 @@ func (noProject) ShowEntry(session.Place, image.Point, scene.Rect)    {}
 func (noProject) Preview(scene.Edit)                                  {}
 func (noProject) Edit(scene.Edit) error                               { return errNoProject }
 func (noProject) Pick(api.Vec2, func(*protocol.Placement))            {}
-func (noProject) Add(string) (string, error)                          { return "", errNoProject }
+func (noProject) Add(session.New) (string, error)                     { return "", errNoProject }
 func (noProject) Duplicate(string) (string, error)                    { return "", errNoProject }
 func (noProject) Move(string, string, string) error                   { return errNoProject }
 func (noProject) Undo() (session.Place, bool)                         { return session.Place{}, false }

@@ -30,7 +30,7 @@ func TestNewAndOtherScenes(t *testing.T) {
 	assert.False(t, view.CanUndo)
 	assert.Empty(t, view.Entities)
 
-	added, err := s.Add("")
+	added, err := s.Add(New{})
 	require.NoError(t, err)
 	<-p.received
 	require.NoError(t, s.Save(false))
@@ -58,7 +58,7 @@ func TestTemplates(t *testing.T) {
 	assert.Equal(t, "enemy", view.Entities[0].Name)
 
 	// There is one entity that all others move with.
-	added, err := s.Add("")
+	added, err := s.Add(New{})
 	require.NoError(t, err)
 	assert.Contains(t, s.viewer.view().Entities, Entity{ID: added, Parent: view.Entities[0].ID, Name: "Entity"})
 
@@ -122,7 +122,7 @@ func TestASceneTheGameCannotLoadCanBeRepaired(t *testing.T) {
 	require.NoError(t, p.conn.Send(protocol.Ready{Problem: "no such image"}))
 	s.waitFor(t, "the problem", func(v View) bool { return v.Problem != "" })
 
-	_, err := s.Add("")
+	_, err := s.Add(New{})
 	require.NoError(t, err)
 	load, ok := (<-p.received).(protocol.Load)
 	require.True(t, ok, "the game does not have this scene, so the edit alone means nothing to it")
@@ -133,7 +133,7 @@ func TestASceneTheGameCannotLoadCanBeRepaired(t *testing.T) {
 		defer s.Session.mu.Unlock()
 		return !s.behind
 	}, time.Second, time.Millisecond)
-	_, err = s.Add("")
+	_, err = s.Add(New{})
 	require.NoError(t, err)
 	assert.IsType(t, protocol.Change{}, <-p.received)
 }
@@ -145,7 +145,7 @@ func TestNewSceneIn3D(t *testing.T) {
 	require.Len(t, view.Entities, 5)
 	assert.True(t, view.Entities[0].Is3D)
 
-	added, err := s.Add(view.Entities[0].ID)
+	added, err := s.Add(New{Parent: view.Entities[0].ID})
 	require.NoError(t, err)
 	i := slices.IndexFunc(s.viewer.view().Entities, func(e Entity) bool { return e.ID == added })
 	require.GreaterOrEqual(t, i, 0)

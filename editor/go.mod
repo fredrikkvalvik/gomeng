@@ -3,6 +3,7 @@ module github.com/fredrikkvalvik/gomeng/editor
 go 1.27.2
 
 require (
+	github.com/ebitengine/oto/v3 v3.5.0
 	github.com/fredrikkvalvik/gomeng v0.0.0
 	github.com/stretchr/testify v1.12.1
 	github.com/wailsapp/wails/v3 v3.2.0
@@ -21,6 +22,9 @@ require (
 	github.com/go-ole/go-ole v1.3.0 // indirect
 	github.com/godbus/dbus/v5 v5.2.2 // indirect
 	github.com/google/jsonschema-go v0.4.3 // indirect
+	github.com/jfreymuth/oggvorbis v1.0.5 // indirect
+	github.com/jfreymuth/pulse v0.1.3 // indirect
+	github.com/jfreymuth/vorbis v1.0.2 // indirect
 	github.com/lucasb-eyer/go-colorful v1.3.0 // indirect
 	github.com/mattn/go-runewidth v0.0.19 // indirect
 	github.com/modelcontextprotocol/go-sdk v1.6.1 // indirect

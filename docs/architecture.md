@@ -35,7 +35,8 @@ How the code works now. The reasons are in [decisions.md](decisions.md).
 | `project` | Makes the folder of a new game, checks a game, and makes releases of it | `api`, `data`, `scene`, `filekind`, `modelfile` |
 | `cmd/gomeng` | The same from the command line | `project` |
 | `editor/session` | The editor without its window: runs the game, holds the scene and the data | `api`, `value`, `data`, `scene`, `filewatch`, `protocol`, `project` |
-| `editor/ui` | The editor's window | `editor/session`, `api`, `value`, `data`, `scene`, `protocol`, FluidUI |
+| `editor/player` | Plays a sound file in the editor, without the game | `soundfile`, `oto` |
+| `editor/ui` | The editor's window | `editor/session`, `editor/player`, `api`, `value`, `data`, `scene`, `protocol`, FluidUI |
 | `examples/*` | Sample games, laid out like real ones | `engine`, `engine/api`, `engine/script`, `packages/*`, and `engine/gametest` in tests |
 
 Imports only go down these layers. `editor/` is a Go module of its own, so games do not depend on Wails; it uses the engine next to it through a `replace`. Only `editor/ui` knows FluidUI. Only `engine/scripting` knows Yaegi, only `engine/toml` knows TOML, only `engine/graphics` and `engine/window` know raylib, and only `engine` knows `oto`. `scene` and `scripting` do not know each other; `engine` connects them.
@@ -436,6 +437,7 @@ Once scripts have changed the running scene, it no longer has the same entities 
 - `protocol.Conn` writes the pixels right after the gob message, as they are. That is four times as fast as gob for a 4K picture.
 - `Show.Pan` is where on the game's screen the corner of the picture is, so the editor can look beyond that screen. `Picture.Pan` returns it, and the panel uses that for the mouse, so both always fit what the user sees.
 - `Show.Eye` is the editor's own camera in 3D. With one, `game.drawFor` draws only the 3D world, without fog, and a grid. `Picture.Eye` returns it, as `Pan` does.
+- `Picture.Scene` and `Picture.World` are the matrices from the scene and from the 3D world to the game's screen. With them, the editor finds the place that the pointer is at. `Matrix3D.On` gives it for a plane, such as the ground.
 - For a 3D entity, `Placement.Outline` has the lines around it, made by `game.Outline`. The editor only draws them.
 - Each picture has the `Placement` of the selected entity, so the outline always fits the picture.
 
@@ -467,7 +469,8 @@ With `GOMENG_WINDOWLESS` set, a game with an editor runs its loop without a wind
 - `log.go`: a `Log` keeps the latest 1,000 lines and lives as long as the editor. What the game logs with `slog` comes as `protocol.Log` messages, with the script and entity. Everything else it prints, and Go's report of a crash, is read from its output. Both go to the terminal too.
 - `ui.model` turns a `View` into FluidUI properties, and the widgets follow those. User actions go straight to the session.
 - An `action` in `actions.go` is something the user can do from the menu bar, the tree's menu or with a shortcut; all three use the same list. On macOS the menu bar gets shortcuts first, elsewhere `model.shortcutPressed` does. Most actions make an edit, and those are what undo works on. While a table is open, `inTableOrScene` gives the actions for entities to its entries.
-- `files.go` has the `fileBrowser`: the files of a game as cards, with folders and a search. The `filePicker` is a dialog around it, for fields whose `FieldShape` has a `File`. The session lists the files itself, in its own `files.go`, so that this works while the game does not compile. `thumbnails.go` makes small bitmaps in the background, because FluidUI keeps every one in memory.
+- `files.go` has the `fileBrowser`: the files of a game as cards, with folders and a search. `filesPanel` is one below the scene, which also has sheets and templates, as if those were files. The `filePicker` is a dialog around another, for fields whose `FieldShape` has a `File`. The session lists the files itself, in its own `files.go`, so that this works while the game does not compile. `thumbnails.go` makes small bitmaps in the background, because FluidUI keeps every one in memory.
+- `placing.go` adds what is dropped on the scene. `spotAt` turns a point on the screen into a `session.Spot`, `OnScreen` or `InWorld`, and `Session.Add` turns that into a position below the parent. The entity and its components are one step.
 - `pictures` in `pictures.go` shows the newest picture in a surface with a `fluidui.VideoPresenter`, which reuses one texture. FluidUI keeps every `Bitmap` in memory, so those would fill it. `scenePanel` and `previewPanel` are made of it.
 - `previewPanel` in `preview.go` is above the inspector. `follow` asks for the entry that `model.preview` names, and until its picture is there, the one of the last entry stays. `around` decides how much it shows, from the gizmos and the field that has the focus.
 - `scenePanel` in `scene.go` draws the selection on top, and turns the mouse and arrow keys into `Preview` and `Edit`.

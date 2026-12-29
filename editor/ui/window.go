@@ -15,6 +15,7 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/fluidui/lucide"
 	"github.com/wailsapp/wails/v3/pkg/fluidui/window"
 
+	"github.com/fredrikkvalvik/gomeng/editor/player"
 	"github.com/fredrikkvalvik/gomeng/editor/session"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 )
@@ -34,6 +35,8 @@ func Run(dir string) error {
 	log := session.NewLog(m.showLog)
 	projects := session.NewWorkspace(filepath.Join(config, "gomeng"), session.Output{Log: log, Changed: m.show, Pictured: m.panel.take, EntryPictured: m.shownEntry.takeEntry})
 	m.emptyLog = log.Clear
+	var sounds player.Player
+	m.playSound = sounds.Play
 	m.recentProjects = projects.Recent
 	m.newGamesIn = projects.NewGamesIn
 	m.makeGame = projects.Create
@@ -82,6 +85,7 @@ func content(m *model) fluidui.Element {
 			fluidui.FlexColumn(m.panel.element()).Grow(1).Width(fluidui.Percent(100)).BindVisible(m.noTable),
 			m.data.element(),
 			m.sheets.element(),
+			filesPanel(m),
 		).ID("scene-pane"),
 		fluidui.FlexColumn(m.shownEntry.element(), inspector(m)).ID("details"),
 	).ID("panes").Grow(1).BindVisible(m.hasProject)
@@ -110,6 +114,7 @@ func iconButton(id, icon, name string, onClick func()) fluidui.Element {
 func statusBar(m *model) fluidui.Element {
 	return fluidui.FlexRow(
 		fluidui.Text("").ID("status").BindText(m.status).Muted().FontSize(11).Grow(1),
+		fluidui.Button("Files").ID("files-button").Variant(fluidui.Ghost).Height(fluidui.Px(rowHeight)).OnClick(m.toggleFiles).BindVisible(m.hasProject),
 		fluidui.Button("").ID("log-button").BindText(m.logTitle).Variant(fluidui.Ghost).Height(fluidui.Px(rowHeight)).OnClick(m.toggleLog),
 	).Padding(0, space, 0, 2*space).Align(fluidui.AlignCenter).NoShrink()
 }

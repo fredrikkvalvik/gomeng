@@ -6,6 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 	"github.com/fredrikkvalvik/gomeng/protocol"
 )
@@ -32,7 +33,7 @@ func TestUndoAndRedo(t *testing.T) {
 	s.Redo()
 	assert.Empty(t, p.received, "there is nothing to undo or redo")
 
-	id, err := s.Add(s.id)
+	id, err := s.Add(New{Parent: s.id})
 	require.NoError(t, err)
 	require.NoError(t, s.Edit(scene.Rename{Entity: id, Name: "Tower"}))
 	require.NoError(t, s.Move(id, "", s.id))
@@ -96,7 +97,7 @@ func TestUndoWithoutAGame(t *testing.T) {
 
 func TestRefusedEditsTakeWhatDependsOnThemAlong(t *testing.T) {
 	s, p := running(t)
-	id, err := s.Add("")
+	id, err := s.Add(New{})
 	require.NoError(t, err)
 	require.NoError(t, s.Edit(scene.Rename{Entity: s.id, Name: "Tower"}))
 	require.NoError(t, s.Edit(scene.Rename{Entity: id, Name: "Lost"}))
@@ -136,4 +137,35 @@ func TestRemovingTheSelectedEntity(t *testing.T) {
 	assert.Empty(t, s.names())
 	s.Undo()
 	assert.Equal(t, s.id, s.viewer.view().Selected.ID)
+}
+
+// Things are added where the user points, whatever they move with.
+func TestAddAtAPlace(t *testing.T) {
+	s, _ := running(t)
+	placeOf := func(id string) api.Vec2 { return s.Session.scene.Entity(id).Transform.Position }
+	view := scene.Matrix{A: 2, D: 2, X: 100, Y: 50} // enlarged twice, with the origin at 100, 50
+
+	parent, err := s.Add(New{Name: "Rock", Place: OnScreen{At: api.Vec2{X: 120, Y: 60}, View: view}})
+	require.NoError(t, err)
+	assert.Equal(t, "Rock", s.Session.scene.Entity(parent).Name)
+	assert.Equal(t, api.Vec2{X: 10, Y: 5}, placeOf(parent))
+	child, err := s.Add(New{Parent: parent, Place: OnScreen{At: api.Vec2{X: 121, Y: 60}, View: view}})
+	require.NoError(t, err)
+	assert.Equal(t, api.Vec2{X: 0.5}, placeOf(child))
+
+	model := scene.ComponentData{Type: "Model"}
+	first, err := s.Add(New{Components: []scene.ComponentData{model}, Place: InWorld{At: api.Vec3{X: 1.23456, Z: -3}}})
+	require.NoError(t, err)
+	second, err := s.Add(New{Parent: first, Place: InWorld{At: api.Vec3{X: 2.23, Z: -3}}})
+	require.NoError(t, err)
+	in3D := func(id string) api.Vec3 {
+		return scene.ComponentsOf[scene.Transform3D](s.Session.scene.Entity(id))[0].Position
+	}
+	assert.Equal(t, api.Vec3{X: 1.23, Z: -3}, in3D(first))
+	assert.Equal(t, api.Vec3{X: 1}, in3D(second))
+	assert.Equal(t, api.Vec3{X: 1, Y: 1, Z: 1}, scene.ComponentsOf[scene.Transform3D](s.Session.scene.Entity(first))[0].Scale)
+
+	s.Undo()
+	s.Undo()
+	assert.Nil(t, s.Session.scene.Entity(first), "a place and what it shows are one step")
 }

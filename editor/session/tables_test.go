@@ -193,7 +193,7 @@ func TestAnEntryInUseStays(t *testing.T) {
 		return scene.SetField{Entity: s.id, Component: 0, Field: "Builds", Value: text(tower)}
 	}
 	require.NoError(t, s.NewTemplate("enemy"))
-	added, err := s.Add("")
+	added, err := s.Add(New{})
 	require.NoError(t, err)
 	mover := scene.ComponentData{Type: "Script", Fields: []api.Field{{Name: "Name", Value: text("Mover")}}}
 	require.NoError(t, s.Edit(scene.AddComponent{Entity: added, Component: mover}))
@@ -406,7 +406,7 @@ func TestASheetThatASpriteUsesStays(t *testing.T) {
 	require.NoError(t, p.conn.Send(protocol.Types{Types: types}))
 	s.waitFor(t, "the types", func(v View) bool { return len(v.Types.Data) > 0 && s.table(api.SheetTable).ReadOnly == "" })
 
-	entity, err := s.Add("")
+	entity, err := s.Add(New{})
 	require.NoError(t, err)
 	require.NoError(t, s.Edit(scene.AddComponent{Entity: entity, Component: scene.ComponentData{
 		Type: "Sprite", Fields: []api.Field{{Name: "Sheet", Value: text("hero")}},

@@ -107,7 +107,7 @@ func TestTheRealGame(t *testing.T) {
 	// A new scene opens in the same game, and what scripts log arrives.
 	edit("scripts/mover.go", "func (m *Mover) Start(ctx script.Context) {", "func (m *Mover) Start(ctx script.Context) { ctx.Log(\"started\"); println(\"printed\");")
 	require.NoError(t, session.NewScene("second", false))
-	other, err := session.Add("")
+	other, err := session.Add(New{})
 	require.NoError(t, err)
 	require.Eventually(t, func() bool { return slices.Contains(texts(v.log()), "scripts reloaded") }, 10*time.Second, 10*time.Millisecond)
 	require.NoError(t, session.Edit(scene.AddComponent{Entity: other, Component: scene.ComponentData{Type: "Script", Fields: []api.Field{
@@ -135,7 +135,7 @@ func TestTheRealGame(t *testing.T) {
 	wait("scripts fixed", func(v View) bool { return v.Problem == "" })
 
 	// A scene built in the editor runs, and is the same after saving and loading.
-	added, err := session.Add(id)
+	added, err := session.Add(New{Parent: id})
 	require.NoError(t, err)
 	session.Select(added)
 	text := func(name, s string) []api.Field {

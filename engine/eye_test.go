@@ -67,6 +67,32 @@ func TestTheEditorsEye(t *testing.T) {
 	assert.Greater(t, len(seen), 2, "there is a grid on the ground")
 }
 
+// The editor finds the place in the world under the pointer with this.
+func TestFromTheWorldToTheScreen(t *testing.T) {
+	h := newRoom(t, part(t, "box", "", in3D(20, 1, 0), boxOfSize(2, "#ff0000")))
+	eye := &scene.Eye{Middle: api.Vec3{X: 20}, Turn: 30, Tilt: 40, Distance: 10}
+	sees := h.g.worldTo(h.g.lensOf(eye))
+	require.NotNil(t, sees)
+	at, ok := sees.See(eye.Middle)
+	require.True(t, ok)
+	assert.InDelta(t, 100, at.X, 1e-6)
+	assert.InDelta(t, 50, at.Y, 1e-6)
+
+	want := api.Vec3{X: 21, Y: 0.5, Z: -2}
+	at, ok = sees.See(want)
+	require.True(t, ok)
+	_, place, ok := sees.On(scene.Ground(0.5), at)
+	require.True(t, ok)
+	assert.InDelta(t, 0, place.Sub(want).Length(), 1e-6)
+
+	level := &scene.Eye{Distance: 10}
+	_, _, ok = h.g.worldTo(h.g.lensOf(level)).On(scene.Ground(-1), api.Vec2{X: 100, Y: 10})
+	assert.False(t, ok, "the sky is not on the ground")
+	assert.NotNil(t, h.g.worldTo(h.g.lens()), "the camera of the game fills the screen")
+	h.g.Entity("eye").Transform.Hidden = true
+	assert.Nil(t, h.g.worldTo(h.g.lens()), "nothing looks at the world")
+}
+
 func TestPannedPictureOf3D(t *testing.T) {
 	h := newRoom(t, part(t, "box", "", in3D(0, 0, 0), boxOfSize(2, "#ff0000")))
 	assert.Equal(t, red, h.from(nil, api.Vec2{}).RGBAAt(100, 50))

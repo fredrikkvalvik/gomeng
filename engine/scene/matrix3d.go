@@ -133,6 +133,35 @@ func (b Box) Corners() (corners [8]api.Vec3) {
 // away gets smaller.
 type Projective [3][3]float64
 
+// Plane returns the matrix from places on a plane to the world. It goes through a place,
+// and right and down are where a step of 1 along each of its axes leads.
+func Plane(through, right, down api.Vec3) Matrix3D {
+	return Matrix3D{{right.X, down.X, 0, through.X}, {right.Y, down.Y, 0, through.Y}, {right.Z, down.Z, 0, through.Z}, {0, 0, 0, 1}}
+}
+
+// Ground returns the plane that is level at a height. Its places are X and Z.
+func Ground(height float64) Matrix3D {
+	return Plane(api.Vec3{Y: height}, api.Vec3{X: 1}, api.Vec3{Z: 1})
+}
+
+// See returns where a matrix from the world to a picture shows a place. It is false for
+// what is behind the camera.
+func (m Matrix3D) See(place api.Vec3) (api.Vec2, bool) {
+	return m.Mul(MoveTo(place)).Flat().Apply(api.Vec2{})
+}
+
+// On returns the place on a plane that a matrix from the world to a picture shows at a
+// point, and that place in the world. It is false if the plane cannot be seen there.
+func (m Matrix3D) On(plane Matrix3D, at api.Vec2) (on api.Vec2, place api.Vec3, ok bool) {
+	on, ok = m.Mul(plane).Flat().Undo(at)
+	return on, plane.Apply(api.Vec3{X: on.X, Y: on.Y}), ok
+}
+
+// Before returns the matrix that does m first, and then moves what is in the picture.
+func (m Matrix3D) Before(after Matrix) Matrix3D {
+	return Matrix3D{{after.A, after.C, 0, after.X}, {after.B, after.D, 0, after.Y}, {0, 0, 1, 0}, {0, 0, 0, 1}}.Mul(m)
+}
+
 // Flat returns what a matrix from space to a picture does with the plane of X and Y.
 func (m Matrix3D) Flat() Projective {
 	var p Projective

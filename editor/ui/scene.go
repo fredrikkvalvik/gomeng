@@ -70,7 +70,9 @@ func (p *scenePanel) element() fluidui.Element {
 		Removed: p.close,
 	}).ID(sceneID).AccessibleName("Scene")
 	edge := fluidui.Px(0)
-	return fluidui.FlexColumn(p.newEyeGestures(), picture.Absolute(edge, edge, edge, edge)).Grow(1).Width(fluidui.Percent(100))
+	column := fluidui.FlexColumn(p.newEyeGestures(), picture.Absolute(edge, edge, edge, edge)).Grow(1).Width(fluidui.Percent(100))
+	p.takeDrops(column.Widget)
+	return column
 }
 
 func (p *scenePanel) changed() bool {

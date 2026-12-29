@@ -24,7 +24,7 @@ import (
 )
 
 // Version changes whenever the messages do. Both sides must have the same one.
-const Version = 20
+const Version = 21
 
 // AddressEnv is the environment variable that tells a game where its editor
 // listens. A game without it runs on its own.
@@ -103,6 +103,11 @@ type (
 		Pan    api.Vec2    // as in Show
 		Whole  bool        // the screen is enlarged by whole numbers only, so show it like that
 		Eye    bool        // it is the 3D world, seen from the Eye of Show
+		// Scene turns places in the scene into places on the game's screen, for what is not
+		// fixed. World does so for the 3D world, and is nil if that does not fill the screen.
+		// See Matrix3D.See. An EntryPicture has neither.
+		Scene scene.Matrix
+		World *scene.Matrix3D
 		// Selected is nil if nothing is, and for what is in 2D when it is seen from an Eye.
 		Selected *Placement // nil if nothing is selected
 		Pixels   []byte     // RGBA, row by row

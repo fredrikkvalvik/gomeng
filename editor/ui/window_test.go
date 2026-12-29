@@ -20,6 +20,7 @@ import (
 
 // recorder is a session that only remembers what the window asked for.
 type recorder struct {
+	added       []session.New
 	onPart      func() // what adding a part does, if a test needs that
 	selected    string
 	playing     bool
@@ -54,8 +55,12 @@ type shownEntry struct {
 
 func (r *recorder) call(parts ...string) { r.calls = append(r.calls, strings.Join(parts, " ")) }
 
-func (r *recorder) Export() (string, error)           { r.call("export"); return "/game/build", r.exportError }
-func (r *recorder) Add(parent string) (string, error) { r.call("add", parent); return "b", nil }
+func (r *recorder) Export() (string, error) { r.call("export"); return "/game/build", r.exportError }
+func (r *recorder) Add(what session.New) (string, error) {
+	r.call("add", what.Parent)
+	r.added = append(r.added, what)
+	return "b", nil
+}
 func (r *recorder) Duplicate(entity string) (string, error) {
 	r.call("duplicate", entity)
 	return "b", nil

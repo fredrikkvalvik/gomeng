@@ -28,7 +28,7 @@ type controls interface {
 	Pick(at api.Vec2, picked func(*protocol.Placement))
 	Preview(edit scene.Edit)
 	Edit(edit scene.Edit) error
-	Add(parent string) (id string, err error)
+	Add(what session.New) (id string, err error)
 	Duplicate(entity string) (id string, err error)
 	Move(entity, parent, before string) error
 	Undo() (at session.Place, ok bool)
@@ -63,6 +63,7 @@ type model struct {
 	makeGame       func(parent, name string) (dir string, err error)
 	showFolder     func(dir string) error // outside the editor
 	emptyLog       func()
+	playSound      func(file string) error // or stop it, if it plays
 
 	switching sync.Mutex                 // held while a project is opened
 	ui        atomic.Pointer[fluidui.UI] // nil until the window shows
@@ -117,6 +118,7 @@ type model struct {
 	exporting exporting
 	creating  newProject
 	picker    *filePicker
+	browser   *fileBrowser
 
 	thumbnails *thumbnails
 
@@ -138,6 +140,7 @@ type model struct {
 	shownLog     fluidui.Ref[[]session.LogLine]
 	logTitle     fluidui.Ref[string]
 	logOpen      *fluidui.Property[bool]
+	filesOpen    *fluidui.Property[bool]
 	onlyProblems *fluidui.Property[bool]
 
 	panel      *scenePanel
@@ -212,6 +215,7 @@ func newModel() *model {
 		nameProblem:  fluidui.NewProperty(""),
 		logged:       fluidui.NewProperty([]session.LogLine(nil)),
 		logOpen:      fluidui.NewProperty(false),
+		filesOpen:    fluidui.NewProperty(true),
 		onlyProblems: fluidui.NewProperty(false),
 		folded:       map[string]bool{},
 		fields:       map[string]*field{},
@@ -223,6 +227,8 @@ func newModel() *model {
 		}
 	})
 	m.picker = newFilePicker(m)
+	m.browser = newFileBrowser(m, "files", m.openCard)
+	m.browser.drags = true
 	m.panel = newScenePanel(m)
 	m.tree = &entityTree{model: m, unfolded: map[string]bool{}}
 	m.data = newDataTable(m)

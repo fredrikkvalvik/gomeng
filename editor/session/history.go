@@ -1,10 +1,14 @@
 package session
 
 import (
+	"cmp"
 	"errors"
+	"fmt"
 	"log/slog"
+	"math"
 	"slices"
 
+	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/data"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 	"github.com/fredrikkvalvik/gomeng/engine/value"
@@ -93,24 +97,95 @@ func (s *Session) Preview(edit scene.Edit) {
 	})
 }
 
-// Add makes an empty entity that moves with parent, which may be empty. In a
-// template, it then moves with the one that all others move with. It returns the
-// ID.
-func (s *Session) Add(parent string) (id string, err error) {
+// New is an entity to add.
+type New struct {
+	Name string // empty for one that says nothing
+	// Parent is the ID of what it moves with. If it is empty in a template, that is the one
+	// that all others move with.
+	Parent     string
+	Components []scene.ComponentData // but no Transform3D, which it gets by itself
+	Place      Spot                  // nil for that of its parent
+}
+
+// Spot is a place for a new entity: OnScreen or InWorld.
+type Spot interface{ isSpot() }
+
+// OnScreen is a place on the game's screen, for something in 2D.
+type OnScreen struct {
+	At   api.Vec2
+	View scene.Matrix // from the scene to the screen, for what is not fixed
+}
+
+// InWorld is a place in the 3D world.
+type InWorld struct{ At api.Vec3 }
+
+func (OnScreen) isSpot() {}
+func (InWorld) isSpot()  {}
+
+// Add makes an entity and returns its ID.
+func (s *Session) Add(what New) (id string, err error) {
 	err = s.edit(func(current *scene.Scene) (edit scene.Edit, err error) {
-		if all := current.Entities(); parent == "" && len(all) > 0 && s.isTemplate(s.scene.path) {
-			parent = rootOf(all[0]).ID()
+		parent := current.Entity(what.Parent)
+		if all := current.Entities(); what.Parent == "" && len(all) > 0 && s.isTemplate(s.scene.path) {
+			parent = rootOf(all[0])
 		}
-		add, made := current.NewEntity("Entity", parent)
-		if e := current.Entity(parent); e != nil && e.Is3D() {
-			// Or else it would be flat, and nothing 3D could move with it.
-			add.Entities[0].Components = []scene.ComponentData{{Type: "Transform3D"}}
+		name, under := cmp.Or(what.Name, "Entity"), what.Parent
+		if parent != nil {
+			under = parent.ID()
 		}
+		add, made := current.NewEntity(name, under)
+		made3D, err := put(&add.Entities[0], parent, what.Place)
+		if err != nil {
+			return nil, err
+		}
+		add.Entities[0].Components = append(made3D, what.Components...)
 		id = made
 		return add, nil
 	})
 	return id, err
 }
+
+// put gives a new entity its place, relative to its parent if it has one. It returns the
+// components that it needs for that.
+func put(e *scene.EntityData, parent *scene.Entity, at Spot) ([]scene.ComponentData, error) {
+	in3D := scene.ComponentData{Type: "Transform3D"}
+	switch at := at.(type) {
+	case OnScreen:
+		view := at.View
+		if parent != nil {
+			if parent.IsFixed() {
+				view = scene.NewTransform().Matrix()
+			}
+			view = view.Mul(parent.Inside())
+		}
+		if back, ok := view.Inverse(); ok { // or else its parent has no size, and no place is better
+			e.Transform.Position = rounded(back.Apply(at.At))
+		}
+	case InWorld:
+		place := at.At
+		if parent != nil {
+			if back, ok := parent.World3D().Inverse(); ok {
+				place = back.Apply(place)
+			}
+		}
+		v, err := value.Of(api.Vec3{X: round(place.X), Y: round(place.Y), Z: round(place.Z)})
+		if err != nil {
+			return nil, fmt.Errorf("store the place of a new entity: %w", err)
+		}
+		in3D.Fields = []api.Field{{Name: "Position", Value: v}}
+		return []scene.ComponentData{in3D}, nil
+	}
+	if parent != nil && parent.Is3D() {
+		// Or else it would be flat, and nothing 3D could move with it.
+		return []scene.ComponentData{in3D}, nil
+	}
+	return nil, nil
+}
+
+// round leaves out what nobody can see, so that scene files have short numbers.
+func round(f float64) float64 { return math.Round(f*100)/100 + 0 } // plus 0 turns -0 into 0
+
+func rounded(v api.Vec2) api.Vec2 { return api.Vec2{X: round(v.X), Y: round(v.Y)} }
 
 func rootOf(e *scene.Entity) *scene.Entity {
 	for e.Parent() != nil {

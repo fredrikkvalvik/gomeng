@@ -53,6 +53,8 @@ type Picture struct {
 	Screen image.Point         // the size of the game's screen, in the game's own pixels
 	Pan    api.Vec2            // the place on the screen that is in its corner
 	Whole  bool                // it is enlarged by whole numbers only
+	Scene  scene.Matrix        // from places in the scene to the screen, for what is not fixed
+	World  *scene.Matrix3D     // the same from the 3D world, or nil if that does not fill the screen
 	Read   func(pixels []byte) // gets the pixels, as RGBA
 }
 

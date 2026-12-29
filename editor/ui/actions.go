@@ -282,11 +282,11 @@ func (m *model) travel(inText fluidui.EditCommand, inSession func() (session.Pla
 	}
 }
 
-func (m *model) addEntity() { m.selectNew(m.session().Add("")) }
+func (m *model) addEntity() { m.selectNew(m.session().Add(session.New{Place: m.panel.middle()})) }
 
 func (m *model) addChild() {
 	if m.hasEntity.Get() {
-		m.selectNew(m.session().Add(m.selected.Get()))
+		m.selectNew(m.session().Add(session.New{Parent: m.selected.Get()}))
 	}
 }
 
