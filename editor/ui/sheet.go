@@ -2,6 +2,7 @@ package ui
 
 import (
 	"errors"
+	"fmt"
 	"reflect"
 	"slices"
 	"strconv"
@@ -190,6 +191,11 @@ func (s *sheetEditor) paint(r *fluidui.Renderer, bounds fluidui.Rect) {
 	at.X, at.Y = onPixel(bounds.X+margin, r.Scale()), onPixel(bounds.Y+margin, r.Scale())
 	r.Fill(at, 0, r.Theme.Background)
 	if !s.draw(r, at) {
+		return
+	}
+	if columns, _ := open.sheet.Grid(s.size); columns == 0 {
+		text := fmt.Sprintf("No frame fits in this image, which is %d by %d pixels", s.size.X, s.size.Y)
+		r.Text(fluidui.Rect{X: at.X, Y: at.Y + at.H, W: bounds.W - 2*margin, H: 2 * rowHeight}, text, 12, 400, r.Theme.MutedForeground, false)
 		return
 	}
 	s.paintGrid(r, at, &open.sheet)

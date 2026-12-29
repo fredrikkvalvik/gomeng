@@ -172,6 +172,14 @@ func TestRenamingShowsTheUsesFirst(t *testing.T) {
 	assert.Len(t, s.r.calls, 2, "nothing uses that one, so there is nothing to ask")
 }
 
+func TestRenamingToATakenKeyDoesNotAsk(t *testing.T) {
+	s := newWeaponScreen(t)
+	s.m.showOther()
+	require.NoError(t, s.m.renameEntry("weapons", "bolt", "wand"))
+	assert.Equal(t, []string{"rename weapons bolt wand"}, s.r.calls, "the session refuses it")
+	assert.Empty(t, s.m.question.Get())
+}
+
 func TestDuplicatingAsksAboutParts(t *testing.T) {
 	for answer, call := range map[string]string{
 		"copying-share":  "duplicate in weapons bolt false",

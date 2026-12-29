@@ -228,7 +228,7 @@ func (m *model) renameEntry(table, key, to string) error {
 			inCode = append(inCode, u.String())
 		}
 	}
-	if len(uses)+len(inCode) == 0 || closed || data.CheckKey(to) != nil {
+	if len(uses)+len(inCode) == 0 || closed || data.CheckKey(to) != nil || entryIndex(m.tableNamed(table), to) >= 0 {
 		return m.renameNow(table, key, to)
 	}
 	var question []string

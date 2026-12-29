@@ -6,6 +6,7 @@ import (
 	"image"
 	"image/draw"
 	_ "image/png" // the only image format games use
+	"io/fs"
 	"math"
 	"os"
 	"path/filepath"
@@ -84,7 +85,12 @@ func (s *sheetPicture) loadImage(m *model, name string) error {
 	m.mu.Lock()
 	path := filepath.Join(m.dir, name)
 	m.mu.Unlock()
-	if err := s.load(path); err != nil {
+	err := s.load(path)
+	var inPath *fs.PathError
+	if errors.As(err, &inPath) {
+		err = inPath.Err // without the whole path, which leaves no room for the reason
+	}
+	if err != nil {
 		return fmt.Errorf("%s cannot be shown: %w", name, err)
 	}
 	return nil
