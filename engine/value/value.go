@@ -133,15 +133,17 @@ func (r reader) of(v reflect.Value) (api.Value, error) {
 	case reflect.String:
 		return api.Value{Kind: api.KindString, String: v.String()}, nil
 	case reflect.Slice, reflect.Array:
-		out := api.Value{Kind: api.KindList}
+		// Yaegi copies a slice inside a compiled struct for every append, so a long list
+		// is built outside of the Value.
+		var items []api.Value
 		for i := 0; i < v.Len(); i++ {
 			item, err := r.of(v.Index(i))
 			if err != nil {
 				return api.Value{}, fmt.Errorf("item %d: %w", i, err)
 			}
-			out.List = append(out.List, item)
+			items = append(items, item)
 		}
-		return out, nil
+		return api.Value{Kind: api.KindList, List: items}, nil
 	case reflect.Struct:
 		fields, err := r.fieldsOf(v)
 		return api.Value{Kind: api.KindStruct, Fields: fields}, err
