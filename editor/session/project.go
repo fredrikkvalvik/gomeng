@@ -43,7 +43,7 @@ func FromSource(dir string, log *Log) (Launcher, error) {
 type sourceDir struct {
 	dir    string
 	log    *Log   // for what the game prints
-	output string // a temporary directory for binaries
+	output string // the directory for binaries, from newBuildDir
 	builds int
 	binary string   // the last build that worked
 	code   []string // the directories with compiled code
@@ -52,11 +52,9 @@ type sourceDir struct {
 func (p *sourceDir) Build(ctx context.Context) (changed func(context.Context) bool, err error) {
 	changed = p.watch(ctx).Wait
 	if p.output == "" {
-		output, err := os.MkdirTemp("", "gomeng-editor-")
-		if err != nil {
+		if p.output, err = newBuildDir(); err != nil {
 			return changed, fmt.Errorf("build the game: %w", err)
 		}
-		p.output = output
 	}
 	// The old binary may be running, so the new one gets a name of its own.
 	p.builds++
