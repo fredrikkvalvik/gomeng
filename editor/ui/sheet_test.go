@@ -218,3 +218,13 @@ func TestTheMenusOfASprite(t *testing.T) {
 		set("Animation", "stand"),
 	}, s.r.edits)
 }
+
+func TestEscapeEndsADragOverFrames(t *testing.T) {
+	s := newSheetScreen(t)
+	s.m.sheets.pointer(fluidui.SurfacePointer{Phase: "down", X: 15, Y: 15})
+	s.m.sheets.pointer(fluidui.SurfacePointer{Phase: "move", X: 35, Y: 40})
+	assert.True(t, s.m.sheets.key(fluidui.KeyEscape, fluidui.Modifiers{}))
+	s.m.sheets.pointer(fluidui.SurfacePointer{Phase: "up", X: 35, Y: 40})
+	assert.Empty(t, s.r.data)
+	assert.False(t, s.m.sheets.key(fluidui.KeyEscape, fluidui.Modifiers{}), "there is nothing to end")
+}

@@ -105,7 +105,7 @@ func (s *sheetEditor) element() fluidui.Element {
 	animations := fluidui.FlexColumn(line(), head, line()).ID("animations-pane").Grow(2).Basis(fluidui.Px(0)).Width(fluidui.Percent(100))
 	animations = s.in(animations, fluidui.Computed(m.sheet, func(open openSheet) session.Table { return open.animations }))
 
-	picture := fluidui.NewEmbeddedSurface(fluidui.EmbeddedSurfaceProps{UpdateAt: s.update, Paint: s.paint, Pointer: s.pointer}).
+	picture := fluidui.NewEmbeddedSurface(fluidui.EmbeddedSurfaceProps{UpdateAt: s.update, Paint: s.paint, Pointer: s.pointer, Key: s.key}).
 		ID(sheetID).AccessibleName("Sheet").Grow(3).Basis(fluidui.Px(0)).Width(fluidui.Percent(100))
 	picture = bind(picture, m.sheet, fluidui.Target[openSheet]{
 		Name: "sheet", OneWay: true,
@@ -199,12 +199,19 @@ func (s *sheetEditor) paint(r *fluidui.Renderer, bounds fluidui.Rect) {
 	}
 }
 
+// canSeeFrames says if frames are large enough on the screen to draw around them. A
+// sheet with very small ones can have millions.
+func (s *sheetEditor) canSeeFrames(at fluidui.Rect, sheet *api.Sheet) bool {
+	const smallest = 4
+	first, ok := s.frameIn(at, sheet, 0)
+	return ok && min(first.W, first.H) >= smallest
+}
+
 // paintGrid draws around all frames and numbers them, as far as they are large
 // enough to see that.
 func (s *sheetEditor) paintGrid(r *fluidui.Renderer, at fluidui.Rect, sheet *api.Sheet) {
-	const smallest, forNumber = 4, 18
-	first, ok := s.frameIn(at, sheet, 0)
-	if !ok || min(first.W, first.H) < smallest {
+	const forNumber = 18
+	if !s.canSeeFrames(at, sheet) {
 		return
 	}
 	columns, rows := sheet.Grid(s.size)
@@ -220,6 +227,9 @@ func (s *sheetEditor) paintGrid(r *fluidui.Renderer, at fluidui.Rect, sheet *api
 // paintChosen marks the frames of an animation, those of its first direction the
 // most.
 func (s *sheetEditor) paintChosen(r *fluidui.Renderer, at fluidui.Rect, sheet *api.Sheet, a api.Animation) {
+	if !s.canSeeFrames(at, sheet) {
+		return
+	}
 	columns, rows := sheet.Grid(s.size)
 	for direction := range min(max(a.Directions, 1), rows) {
 		opacity := 1.0
@@ -275,8 +285,7 @@ func (s *sheetEditor) pointer(event fluidui.SurfacePointer) {
 		s.restart()
 	case s.drag == nil:
 	case event.Phase == "cancel":
-		s.drag = nil
-		s.restart()
+		s.stopDrag()
 	case event.Phase == "move" && ok && frame != s.drag.to:
 		s.drag.to = frame
 		s.restart()
@@ -289,6 +298,21 @@ func (s *sheetEditor) pointer(event fluidui.SurfacePointer) {
 		s.restart()
 		_ = s.set(s.entry.Get(), whole("First", first), whole("Frames", count)) // it shows the error
 	}
+}
+
+// key lets Escape end a drag without an edit.
+func (s *sheetEditor) key(key fluidui.Key, _ fluidui.Modifiers) bool {
+	return key == fluidui.KeyEscape && s.stopDrag()
+}
+
+// stopDrag forgets what the user drags over, and says if there was something.
+func (s *sheetEditor) stopDrag() bool {
+	if s.drag == nil {
+		return false
+	}
+	s.drag = nil
+	s.restart()
+	return true
 }
 
 func whole(name string, n int) api.Field {

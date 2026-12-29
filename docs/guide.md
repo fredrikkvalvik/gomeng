@@ -1937,7 +1937,7 @@ type Potion struct {
 }
 ```
 
-`"potions"` is the name of the file, `data/potions.toml`. You can choose any name but `sheets`, which is for [images that move](#images-that-move). The function returns what an entry has where the file says nothing, so here a potion costs 5.
+`"potions"` is the name of the file, `data/potions.toml`. You can choose any name but `sheets`, which is for [images that move](#images-that-move). The function returns what an entry has where the file says nothing, so here a potion costs 5. The struct cannot have a field called `Key`, because every entry in the file has a `key` already.
 
 ```toml
 format = 1
