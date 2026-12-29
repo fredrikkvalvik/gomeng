@@ -26,7 +26,7 @@ func entryIn(table, key string) string { return table + " " + key }
 
 // Uses returns every place that refers to an entry: in other entries, and in scripts
 // and components in scenes and templates. What is open counts as it is in the editor.
-// It reads all scenes, so it is not for something that happens all the time.
+// What a placed template has from its template only counts there. It reads all scenes, so it is not for something that happens all the time.
 func (s *Session) Uses() ([]Use, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -54,17 +54,17 @@ func (s *Session) uses() (uses []Use, err error) {
 	for _, name := range slices.Concat(s.scenes, s.templates) {
 		doc := s.scene
 		if path := s.fileOf(name); doc == nil || path != doc.path {
-			if doc, err = openScene(path); err != nil {
+			if doc, err = s.openScene(path); err != nil {
 				return nil, err
 			}
 		}
 		for _, e := range doc.Entities() {
-			for _, c := range e.Components {
+			for i, c := range e.Components {
 				label, known, fields, err := s.fieldsOf(c)
 				if err != nil {
 					return nil, err
 				}
-				look(Place{Scene: name, Entity: e.ID()}, fmt.Sprintf("%s, %s, %s", SceneTitle(name), e.Name, label), known, fields)
+				look(Place{Scene: name, Entity: e.ID()}, fmt.Sprintf("%s, %s, %s", SceneTitle(name), e.Name, label), known, e.OwnFields(i, fields))
 			}
 		}
 	}
@@ -167,7 +167,7 @@ func (s *Session) renaming(table, key, to string) (edits []documentEdit, err err
 			if err != nil {
 				return nil, err
 			}
-			for _, f := range data.Redirect(types, known, fields, table, keys) {
+			for _, f := range data.Redirect(types, known, e.OwnFields(i, fields), table, keys) {
 				edits = append(edits, sceneEdit{s.scene, scene.SetField{Entity: e.ID(), Component: i, Field: f.Name, Value: f.Value}})
 			}
 		}

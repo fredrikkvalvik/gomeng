@@ -27,7 +27,7 @@ func TestExampleFilesAreAsSaved(t *testing.T) {
 			assert.Equal(t, string(data.Encode(entries)), string(file), path)
 			continue
 		}
-		s, warnings, err := scene.Decode(file)
+		s, warnings, err := scene.Decode(os.DirFS(filepath.Dir(filepath.Dir(path))), filepath.Base(filepath.Dir(path))+"/"+filepath.Base(path), file)
 		require.NoError(t, err)
 		assert.Empty(t, warnings, path)
 		saved, err := s.Encode()

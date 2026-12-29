@@ -13,7 +13,7 @@ func Load(files fs.FS, path string) (s *Scene, warnings []string, err error) {
 	if err != nil {
 		return nil, nil, fmt.Errorf("load scene: %w", err)
 	}
-	s, warnings, err = Decode(data)
+	s, warnings, err = Decode(files, path, data)
 	if err != nil {
 		return nil, nil, fmt.Errorf("load scene %s: %w", path, err)
 	}
@@ -32,13 +32,20 @@ func (s *Scene) Save(path string) error {
 	return nil
 }
 
-// Decode reads a scene from the contents of a scene file.
-func Decode(data []byte) (s *Scene, warnings []string, err error) {
+// Decode reads a scene from the contents of a scene file. The templates that are placed in
+// it come from the files of the game, where path is that of the scene.
+func Decode(files fs.FS, path string, data []byte) (s *Scene, warnings []string, err error) {
+	return filler{files, []string{path}}.decode(data)
+}
+
+func (f filler) decode(data []byte) (s *Scene, warnings []string, err error) {
 	doc, err := decodeTOML(data)
 	if err != nil {
 		return nil, nil, err
 	}
-	return FromDocument(doc)
+	warnings = f.fill(&doc)
+	s, unused, err := FromDocument(doc)
+	return s, append(warnings, unused...), err
 }
 
 // Encode returns the contents of a scene file. The same scene always gives the

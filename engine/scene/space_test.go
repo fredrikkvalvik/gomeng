@@ -137,7 +137,7 @@ func TestTransform3DInAFile(t *testing.T) {
 	data, err := s.Encode()
 	require.NoError(t, err)
 	assert.Contains(t, string(data), "position = [0.0, 1.0, 3.0]")
-	loaded, warnings, err := Decode(data)
+	loaded, warnings, err := Decode(nil, "", data)
 	require.NoError(t, err)
 	assert.Empty(t, warnings)
 	assert.Equal(t, ComponentsOf[Transform3D](hero), ComponentsOf[Transform3D](loaded.Entity(hero.ID())))

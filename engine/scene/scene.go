@@ -26,6 +26,7 @@ type Entity struct {
 	id      string
 	parent  *Entity
 	unknown []api.Field // from the file; kept when saving
+	placed  *Placed
 }
 
 // New returns an empty scene.

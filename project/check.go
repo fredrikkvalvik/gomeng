@@ -132,13 +132,20 @@ func (c *checker) checkScene(file string) error {
 	if err != nil {
 		return err
 	}
-	doc, err := s.Document()
-	if err != nil {
-		return err
+	for _, problem := range s.LinkProblems() {
+		c.problems = append(c.problems, Problem{File: file, Text: problem})
 	}
-	for _, e := range doc.Entities {
-		for _, component := range e.Components {
-			c.checkFields(Problem{File: file, In: e.Name + ", " + component.Type}, component.Fields)
+	// What comes from a template is looked at there.
+	for _, e := range s.Entities() {
+		for i, component := range e.Components {
+			fields, err := component.Fields()
+			if err != nil {
+				return err
+			}
+			if script, ok := component.Data.(*scene.Script); ok && e.Placed() != nil {
+				fields = script.Fields.Fields
+			}
+			c.checkFields(Problem{File: file, In: e.Name + ", " + component.Type}, e.OwnFields(i, fields))
 		}
 	}
 	return nil

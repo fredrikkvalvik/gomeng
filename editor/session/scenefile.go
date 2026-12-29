@@ -3,6 +3,7 @@ package session
 import (
 	"fmt"
 	"os"
+	"path/filepath"
 
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 )
@@ -26,12 +27,17 @@ func (e sceneEdit) apply() (undo documentEdit, err error) {
 	return sceneEdit{e.doc, back}, err
 }
 
-func openScene(path string) (*sceneDocument, error) {
+// openScene reads a scene or template, and the templates that are placed in it.
+func (s *Session) openScene(path string) (*sceneDocument, error) {
 	data, err := os.ReadFile(path)
 	if err != nil {
 		return nil, fmt.Errorf("open scene: %w", err)
 	}
-	loaded, _, err := scene.Decode(data) // the game logs the warnings
+	name, err := filepath.Rel(s.dir, path)
+	if err != nil {
+		return nil, fmt.Errorf("open scene: %w", err)
+	}
+	loaded, _, err := scene.Decode(os.DirFS(s.dir), filepath.ToSlash(name), data) // the game logs the warnings
 	if err != nil {
 		return nil, fmt.Errorf("open scene %s: %w", path, err)
 	}
@@ -70,7 +76,7 @@ func (s *Session) compareScene() {
 		s.scene.problem = s.scene.conflict()
 		return
 	}
-	opened, err := openScene(s.scene.path)
+	opened, err := s.openScene(s.scene.path)
 	if err != nil {
 		s.scene.problem = err.Error()
 		return

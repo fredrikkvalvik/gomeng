@@ -421,7 +421,7 @@ func (s *Session) openIfNew(path string) (*sceneDocument, error) {
 	if s.scene != nil && s.scene.unsaved {
 		return nil, fmt.Errorf("the game now starts with %s: save your edits to %s first, and then the code again", filepath.Base(path), filepath.Base(s.scene.path))
 	}
-	return openScene(path)
+	return s.openScene(path)
 }
 
 // whereToBegin returns the state of the running game. Without one, a game

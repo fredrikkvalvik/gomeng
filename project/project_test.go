@@ -78,6 +78,30 @@ func Run(ctx context) {
 		"assets/tree/bark.jpg":    "",
 		"assets/broken.glb":       "glTF",
 		"templates/foe.toml":      entity("type = \"Script\"\nname = \"Foe\"\nfields = { Look = \"assets/foe.png\" }"),
+		"scenes/placed.toml": `format = 2
+
+[[entity]]
+id = "a"
+template = "foe"
+
+[[entity]]
+id = "b"
+template = "foe"
+
+[[entity.own]]
+script = "Foe"
+field = "Look"
+value = "assets/other.png"
+
+[[entity.own]]
+part = "gone"
+field = "layer"
+value = 1
+
+[[entity]]
+id = "c"
+template = "nobody"
+`,
 	})
 	require.NoError(t, os.Symlink("hero.png", filepath.Join(dir, "assets", "link.png")))
 
@@ -105,6 +129,9 @@ func Run(ctx context) {
 		"data/foes.toml: imp: assets/imp.wav is not there",
 		"scenes/main.toml: Hero, Sprite: assets/Hero.png is called assets/hero.png: capital letters count",
 		"templates/foe.toml: Hero, Script: assets/foe.png is not there",
+		"scenes/placed.toml: Hero, Script: assets/other.png is not there",
+		`scenes/placed.toml: entity "Hero" (b): the value set for gone, Layer is not used: the template has no such part`,
+		`scenes/placed.toml: entity "nobody" (c): there is no template nobody`,
 		"scripts/scripts.go:11: scenes/gone.toml is not there",
 		"scripts/scripts.go:12: templates/ghost.toml is not there",
 		"scripts/scripts.go:13: assets/tune.ogg is not there",

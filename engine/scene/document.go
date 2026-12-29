@@ -8,8 +8,9 @@ import (
 )
 
 // Format is the version of the stored data. Raise it when old data needs
-// converting.
-const Format = 1
+// converting. Without placed templates it is still 1, so that nothing changes in
+// the files that do not have them.
+const Format = 2
 
 // Document is a scene as plain data. Scene files store it as TOML; gob can
 // store it as it is.
@@ -27,6 +28,7 @@ type EntityData struct {
 	Transform  Transform
 	Components []ComponentData
 	Unknown    []api.Field
+	Placed     *Placed // if it comes from a template that is placed in the scene
 }
 
 // ComponentData is a Component as plain data.
@@ -37,11 +39,14 @@ type ComponentData struct {
 
 // Document returns the scene as plain data.
 func (s *Scene) Document() (Document, error) {
-	doc := Document{Format: Format, Unknown: s.unknown}
+	doc := Document{Format: 1, Unknown: s.unknown}
 	for _, e := range s.entities {
 		data, err := e.data()
 		if err != nil {
 			return Document{}, err
+		}
+		if data.Placed != nil {
+			doc.Format = Format
 		}
 		doc.Entities = append(doc.Entities, data)
 	}
@@ -49,7 +54,7 @@ func (s *Scene) Document() (Document, error) {
 }
 
 func (e *Entity) data() (EntityData, error) {
-	data := EntityData{ID: e.id, Name: e.Name, Transform: e.Transform, Unknown: e.unknown}
+	data := EntityData{ID: e.id, Name: e.Name, Transform: e.Transform, Unknown: e.unknown, Placed: e.placed.clone()}
 	if e.parent != nil {
 		data.Parent = e.parent.id
 	}
@@ -100,7 +105,7 @@ func FromDocument(doc Document) (s *Scene, warnings []string, err error) {
 			return nil, nil, err
 		}
 	}
-	return s, warnings, nil
+	return s, append(warnings, s.LinkProblems()...), nil
 }
 
 // entityFrom builds an entity, still without its parent.
@@ -108,7 +113,7 @@ func entityFrom(data EntityData) (e *Entity, warnings []string, err error) {
 	if data.ID == "" {
 		return nil, nil, fmt.Errorf("entity %q has no ID", data.Name)
 	}
-	e = &Entity{id: data.ID, Name: data.Name, Transform: data.Transform, unknown: data.Unknown}
+	e = &Entity{id: data.ID, Name: data.Name, Transform: data.Transform, unknown: data.Unknown, placed: data.Placed.clone()}
 	for _, f := range data.Unknown {
 		warnings = append(warnings, fmt.Sprintf("entity %s: unknown field %s", e, f.Name))
 	}

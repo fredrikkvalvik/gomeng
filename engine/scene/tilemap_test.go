@@ -62,7 +62,7 @@ func TestTilemapFile(t *testing.T) {
 	file, err := s.Encode()
 	require.NoError(t, err)
 	assert.Contains(t, string(file), "sheet = \"ground\"\ncellSize = [16.0, 16.0]\nrows = [\n  [1, 0],\n  [0, 2],\n]\n")
-	back, warnings, err := Decode(file)
+	back, warnings, err := Decode(nil, "", file)
 	require.NoError(t, err)
 	assert.Empty(t, warnings)
 	assert.Equal(t, m, back.Entities()[0].Components[0].Data)
@@ -92,7 +92,7 @@ func TestTilemapCheck(t *testing.T) {
 }
 
 func TestOldTilemap(t *testing.T) {
-	_, warnings, err := Decode([]byte(`format = 1
+	_, warnings, err := Decode(nil, "", []byte(`format = 1
 [[entity]]
 id = "a"
 name = "Map"

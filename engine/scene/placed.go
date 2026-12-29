@@ -1,0 +1,351 @@
+package scene
+
+import (
+	"cmp"
+	"errors"
+	"fmt"
+	"io/fs"
+	"path"
+	"slices"
+	"strings"
+
+	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/value"
+)
+
+// Placed says that an entity comes from a template that is placed in a scene, and stays
+// linked to it. The file of the scene has only the link and what was set there. The rest
+// is filled in when the file is read, so everything else sees ordinary entities.
+type Placed struct {
+	Template string // the name of the template, for the entity at its top; empty for the others
+	Top      string // the ID of the entity at the top, also for that one itself
+	Part     string // the ID that the entity has in the template
+	Own      []OwnField
+	Kept     []KeptValue // for the one at the top
+	Problem  string      // why nothing is filled in, for the one at the top
+}
+
+// OwnField is a field whose value was set in the scene, so that it does not follow the
+// template. The place of the entity at the top never does, and is not among them.
+type OwnField struct {
+	Component int    // index in Entity.Components, or TransformIndex
+	Field     string // NameField, or as in SetField
+}
+
+// NameField stands for the name of an entity in an OwnField.
+const NameField = "Name"
+
+// KeptValue is a value for something that the template does not have. It stays in the
+// file, because the template may get it back.
+type KeptValue struct {
+	Part      string // the ID in the template, or empty for the one at the top
+	Component string // its type, or empty for the entity itself and for a script
+	Script    string // its name, for the field of a script
+	Nth       int    // which one it is if the entity has several, from 1; 0 is the first too
+	Field     string
+	Value     api.Value
+	Why       string // what is wrong with it
+}
+
+func (k KeptValue) String() string {
+	parts := slices.DeleteFunc([]string{k.Part, k.Component, k.Script, k.Field}, func(s string) bool { return s == "" })
+	return strings.Join(parts, ", ")
+}
+
+func (p *Placed) clone() *Placed {
+	if p == nil {
+		return nil
+	}
+	c := *p
+	c.Own, c.Kept = slices.Clone(p.Own), slices.Clone(p.Kept)
+	return &c
+}
+
+// isTop says if the entity is the one at the top of a placed template.
+func (e EntityData) isTop() bool { return e.Placed != nil && e.Placed.Top == e.ID }
+
+// isPlace says if a field is part of where an entity is, which never comes from the
+// template for the one at the top.
+func isPlace(component, field string) bool {
+	return (component == "" || component == "Transform3D") && (field == "Position" || field == "Rotation")
+}
+
+// Placed returns what links the entity to a template, or nil. Do not change it.
+func (e *Entity) Placed() *Placed { return e.placed }
+
+// IsOwn says if the value of a field was set in the scene and not in the template. It is
+// also true for an entity that does not come from one.
+func (e *Entity) IsOwn(component int, field string) bool {
+	if e.placed == nil || slices.Contains(e.placed.Own, OwnField{component, field}) {
+		return true
+	}
+	return e.placed.Top == e.id && isPlace(e.typeOf(component), field)
+}
+
+// typeOf returns the type of a component, or nothing for the transform.
+func (e *Entity) typeOf(component int) string {
+	if component < 0 || component >= len(e.Components) {
+		return ""
+	}
+	return e.Components[component].Type
+}
+
+// OwnFields returns those of the fields of a component that IsOwn is true for.
+func (e *Entity) OwnFields(component int, fields []api.Field) []api.Field {
+	if e.placed == nil {
+		return fields
+	}
+	return slices.DeleteFunc(slices.Clone(fields), func(f api.Field) bool { return !e.IsOwn(component, f.Name) })
+}
+
+// LinkProblems says what is wrong with the placed templates: those that are not there,
+// and values that no longer fit.
+func (s *Scene) LinkProblems() (problems []string) {
+	for _, e := range s.entities {
+		if e.placed == nil {
+			continue
+		}
+		if e.placed.Problem != "" {
+			problems = append(problems, fmt.Sprintf("entity %s: %s", e, e.placed.Problem))
+			continue // the values are waiting for it
+		}
+		for _, k := range e.placed.Kept {
+			problems = append(problems, fmt.Sprintf("entity %s: the value set for %s is not used: %s", e, k, k.Why))
+		}
+		for _, own := range e.placed.Own {
+			if own.Component < 0 || own.Component >= len(e.Components) || e.Components[own.Component].Data == nil {
+				continue
+			}
+			if c := e.Components[own.Component]; find(c.unknown, own.Field).Kind != 0 {
+				problems = append(problems, fmt.Sprintf("entity %s: the value set for %s, %s does not fit", e, c.Type, own.Field))
+			}
+		}
+	}
+	return problems
+}
+
+// filler fills in placed templates.
+type filler struct {
+	files fs.FS    // those of the game
+	open  []string // the paths of the files that are being read, each because of the one before
+}
+
+// fill replaces every link in a document that was just read by the entities of its
+// template. One that cannot be filled in stays an empty entity that says why.
+func (f filler) fill(doc *Document) (warnings []string) {
+	type loaded struct {
+		t   *Template
+		err error
+	}
+	templates := map[string]loaded{}
+	var entities []EntityData
+	for _, e := range doc.Entities {
+		if e.Placed == nil {
+			entities = append(entities, e)
+			continue
+		}
+		name := e.Placed.Template
+		l, ok := templates[name]
+		if !ok {
+			var unused []string
+			l.t, unused, l.err = f.template(name)
+			for _, w := range unused {
+				warnings = append(warnings, "template "+name+": "+w)
+			}
+			templates[name] = l
+		}
+		if l.err != nil {
+			e.Name, e.Placed.Problem = name, l.err.Error()
+			entities = append(entities, e)
+			continue
+		}
+		entities = append(entities, l.t.fillIn(e)...)
+	}
+	doc.Entities = entities
+	return warnings
+}
+
+func (f filler) template(name string) (*Template, []string, error) {
+	file := path.Join(TemplateDir, name+".toml")
+	if at := slices.Index(f.open, file); at >= 0 {
+		names := make([]string, 0, len(f.open))
+		for _, open := range append(slices.Clone(f.open[at:]), file) {
+			names = append(names, strings.TrimSuffix(path.Base(open), ".toml"))
+		}
+		return nil, nil, errors.New("the templates hold each other: " + strings.Join(names, ", "))
+	}
+	if f.files == nil {
+		return nil, nil, fmt.Errorf("there is no template %s", name)
+	}
+	t, warnings, err := f.load(file)
+	if errors.Is(err, fs.ErrNotExist) {
+		err = fmt.Errorf("there is no template %s", name)
+	}
+	return t, warnings, err
+}
+
+// placed returns the entities of the template as they are with the given ID for the one
+// at the top. The IDs of the others follow from it, so they are always the same.
+func (t *Template) placed(top string) []EntityData {
+	root := t.entities[t.root].ID
+	id := func(part string) string {
+		if part == root {
+			return top
+		}
+		return top + "." + part
+	}
+	entities := make([]EntityData, len(t.entities))
+	for i, e := range t.entities {
+		e.Placed = &Placed{Top: top, Part: e.ID}
+		e.ID, e.Unknown = id(e.ID), nil
+		if e.Parent != "" {
+			e.Parent = id(e.Parent)
+		}
+		e.Components = slices.Clone(e.Components)
+		entities[i] = e
+	}
+	return entities
+}
+
+// fillIn returns what a link from a file stands for.
+func (t *Template) fillIn(link EntityData) []EntityData {
+	entities := t.placed(link.ID)
+	top := &entities[t.root]
+	top.Parent, top.Unknown = link.Parent, link.Unknown
+	top.Transform.Position, top.Transform.Rotation = link.Transform.Position, link.Transform.Rotation
+	top.Placed.Template = link.Placed.Template
+	for _, k := range link.Placed.Kept {
+		e := top
+		if k.Part != "" {
+			at := slices.IndexFunc(entities, func(e EntityData) bool { return e.Placed.Part == k.Part })
+			if at < 0 {
+				k.Why = "the template has no such part"
+				top.Placed.Kept = append(top.Placed.Kept, k)
+				continue
+			}
+			e = &entities[at]
+		}
+		component, err := e.setKept(k)
+		if err != nil {
+			k.Why = err.Error()
+			top.Placed.Kept = append(top.Placed.Kept, k)
+		} else if e != top || !isPlace(k.Component, k.Field) || k.Script != "" {
+			e.Placed.Own = append(e.Placed.Own, OwnField{component, k.Field})
+		}
+	}
+	return entities
+}
+
+// setKept puts a value from a file in its field, and returns the component that has it.
+func (e *EntityData) setKept(k KeptValue) (component int, err error) {
+	if k.Component == "" && k.Script == "" {
+		if k.Field == NameField {
+			return TransformIndex, value.Into(k.Value, &e.Name)
+		}
+		return TransformIndex, value.SetField(&e.Transform, k.Field, k.Value)
+	}
+	left := max(1, k.Nth)
+	for i, c := range e.Components {
+		if typ, script := c.names(); typ != k.Component || script != k.Script {
+			continue
+		}
+		if left--; left > 0 {
+			continue
+		}
+		if k.Script != "" {
+			fields := setField(find(c.Fields, "Fields").Fields, k.Field, k.Value)
+			e.Components[i].Fields = setField(c.Fields, "Fields", api.Value{Kind: api.KindStruct, Fields: fields})
+			return i, nil
+		}
+		if _, known := componentTypes[c.Type]; known && find(c.Fields, k.Field).Kind == 0 {
+			return 0, errors.New("the component has no such field")
+		}
+		e.Components[i].Fields = setField(c.Fields, k.Field, k.Value)
+		return i, nil
+	}
+	return 0, errors.New("the template has no such component there")
+}
+
+// names returns the type of a component or, for a script, its name instead.
+func (c ComponentData) names() (component, script string) {
+	if c.Type == "Script" {
+		return "", find(c.Fields, "Name").String
+	}
+	return c.Type, ""
+}
+
+// link returns what a file has about a placed template. parts are its entities, with the
+// one at the top among them. It is the reverse of fillIn.
+func link(parts []EntityData) (link EntityData) {
+	var kept []KeptValue
+	for _, e := range parts {
+		k := KeptValue{Part: e.Placed.Part}
+		own := slices.Clone(e.Placed.Own)
+		if e.isTop() {
+			link, k.Part = e, ""
+			for i, c := range e.Components {
+				if c.Type == "Transform3D" {
+					own = append(own, OwnField{i, "Position"}, OwnField{i, "Rotation"})
+				}
+			}
+		}
+		slices.SortFunc(own, func(a, b OwnField) int {
+			return cmp.Or(cmp.Compare(a.Component, b.Component), cmp.Compare(a.Field, b.Field))
+		})
+		for _, o := range own {
+			k := k
+			k.Field = o.Field
+			if o.Component == TransformIndex {
+				k.Value = e.transformValue(o.Field)
+			} else {
+				c := e.Components[o.Component]
+				k.Component, k.Script = c.names()
+				for _, other := range e.Components[:o.Component] {
+					if component, script := other.names(); component == k.Component && script == k.Script {
+						k.Nth = max(1, k.Nth) + 1
+					}
+				}
+				fields := c.Fields
+				if k.Script != "" {
+					fields = find(fields, "Fields").Fields
+				}
+				k.Value = find(fields, o.Field)
+			}
+			kept = append(kept, k)
+		}
+	}
+	link.Placed = link.Placed.clone()
+	link.Placed.Kept = append(kept, link.Placed.Kept...)
+	return link
+}
+
+func (e EntityData) transformValue(field string) api.Value {
+	if field == NameField {
+		return api.Value{Kind: api.KindString, String: e.Name}
+	}
+	fields, err := value.Fields(&e.Transform)
+	if err != nil {
+		return api.Value{} // it cannot fail: a Transform has only plain fields
+	}
+	return find(fields, field)
+}
+
+// links returns the entities that a file has: those of the scene itself, and one for each
+// placed template, where the first of its entities is.
+func links(entities []EntityData) (stored []EntityData) {
+	parts := map[string][]EntityData{}
+	for _, e := range entities {
+		if e.Placed != nil {
+			parts[e.Placed.Top] = append(parts[e.Placed.Top], e)
+		}
+	}
+	for _, e := range entities {
+		if e.Placed == nil {
+			stored = append(stored, e)
+		} else if all, ok := parts[e.Placed.Top]; ok {
+			stored = append(stored, link(all))
+			delete(parts, e.Placed.Top)
+		}
+	}
+	return stored
+}

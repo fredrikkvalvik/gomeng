@@ -68,7 +68,7 @@ func TestLayerInFiles(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, 1, strings.Count(string(file), "layer = -2"))
 	assert.Equal(t, 1, strings.Count(string(file), "layer"))
-	loaded, _, err := Decode(file)
+	loaded, _, err := Decode(nil, "", file)
 	require.NoError(t, err)
 	assert.Equal(t, -2, loaded.Entities()[0].Layer())
 }
@@ -82,7 +82,7 @@ func TestHiddenIsStored(t *testing.T) {
 	file, err := s.Encode()
 	require.NoError(t, err)
 	assert.Equal(t, 1, strings.Count(string(file), "hidden = true"))
-	read, warnings, err := Decode(file)
+	read, warnings, err := Decode(nil, "", file)
 	require.NoError(t, err)
 	assert.Empty(t, warnings)
 	assert.True(t, read.Entity(parent.ID()).Transform.Hidden)

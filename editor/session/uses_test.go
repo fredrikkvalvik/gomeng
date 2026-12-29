@@ -166,6 +166,22 @@ func TestRenamingWhatAClosedSceneUses(t *testing.T) {
 	assert.Equal(t, []string{"bolt", "wand", "staff"}, s.keys("weapons"))
 }
 
+// What a placed template has from its template is not a use of its own.
+func TestRenamingWhatATemplateUses(t *testing.T) {
+	s, _ := withWeapons(t)
+	dir := filepath.Dir(s.path)
+	arena := "format = 2\n\n[[entity]]\nid = \"a\"\ntemplate = \"knight\"\n"
+	require.NoError(t, os.MkdirAll(filepath.Join(dir, "templates"), 0o755))
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "templates", "knight.toml"), []byte("format = 1\n\n[[entity]]\nid = \"k\"\nname = \"Knight\"\n\n[[entity.component]]\ntype = \"Script\"\nname = \"Mover\"\nfields = { Holds = \"wand\" }\n"), 0o644))
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "arena.toml"), []byte(arena), 0o644))
+	require.NoError(t, s.OpenScene("templates/knight.toml"))
+	require.NoError(t, s.RenameEntry("weapons", "wand", "rod"))
+
+	own := "\n[[entity.own]]\nscript = \"Mover\"\nfield = \"Holds\"\nvalue = \"rod\"\n"
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "arena.toml"), []byte(arena+own), 0o644))
+	assert.ErrorContains(t, s.RenameEntry("weapons", "rod", "wand"), "arena, Knight, Mover, Holds")
+}
+
 func TestRenamingWhatNothingUses(t *testing.T) {
 	s, p := withWeapons(t)
 	require.NoError(t, s.RenameEntry("weapons", "wand", "rod"))

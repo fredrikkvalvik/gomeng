@@ -22,9 +22,17 @@ type Template struct {
 // LoadTemplate reads a template from the files of a game. Warnings are about content
 // that is not used.
 func LoadTemplate(files fs.FS, path string) (t *Template, warnings []string, err error) {
-	s, warnings, err := Load(files, path)
+	return filler{files: files}.load(path)
+}
+
+func (f filler) load(path string) (t *Template, warnings []string, err error) {
+	data, err := fs.ReadFile(f.files, path)
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, fmt.Errorf("load scene: %w", err)
+	}
+	s, warnings, err := filler{f.files, append(slices.Clone(f.open), path)}.decode(data)
+	if err != nil {
+		return nil, nil, fmt.Errorf("load scene %s: %w", path, err)
 	}
 	doc, err := s.Document()
 	if err != nil {
@@ -32,6 +40,7 @@ func LoadTemplate(files fs.FS, path string) (t *Template, warnings []string, err
 	}
 	t = &Template{entities: doc.Entities, root: -1}
 	for i, data := range doc.Entities {
+		t.entities[i].Placed = nil // a copy has no use for which part comes from where
 		if data.Parent != "" {
 			continue
 		}

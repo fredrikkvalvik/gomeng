@@ -28,7 +28,7 @@ func (s *Session) OpenScene(name string) (err error) {
 			return
 		}
 		var opened *sceneDocument
-		if opened, err = openScene(path); err != nil {
+		if opened, err = s.openScene(path); err != nil {
 			return
 		}
 		s.use(opened)

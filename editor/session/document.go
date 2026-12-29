@@ -152,7 +152,7 @@ func (s *Session) Revert() (err error) {
 			return
 		}
 		var opened *sceneDocument
-		if opened, err = openScene(s.scene.path); err == nil {
+		if opened, err = s.openScene(s.scene.path); err == nil {
 			s.use(opened)
 			s.loadScene()
 		}
