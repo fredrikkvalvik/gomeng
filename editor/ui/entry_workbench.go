@@ -70,6 +70,7 @@ func (m *model) openAlone(at session.Place) {
 	m.mu.Lock()
 	m.beside = append(m.beside, w)
 	m.mu.Unlock()
+	m.showMenu() // it got the focus before it was one of the windows
 }
 
 // register is that of the main workbench, for an entry.

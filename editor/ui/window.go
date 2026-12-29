@@ -156,14 +156,14 @@ func Run(dir string) error {
 		return fmt.Errorf("find where to build games: %w", err)
 	}
 	var (
-		app      *application.App
-		sounds   player.Player
-		showMenu func() // that of the window with the focus
+		app    *application.App
+		sounds player.Player
+		w      *Window
 	)
 	ask := func(title string, places bool) (string, error) {
 		return app.Dialog.OpenFile().SetTitle(title).CanChooseDirectories(true).CanCreateDirectories(places).CanChooseFiles(false).PromptForSingleSelection()
 	}
-	w := NewWindow(Outside{
+	w = NewWindow(Outside{
 		Memory: filepath.Join(config, "gomeng"), Cache: cache, Games: session.FromSource, NewGame: project.New,
 		Quit:       func() { app.Quit() },
 		PickFolder: func() (string, error) { return ask("Open Project", false) },
@@ -180,7 +180,7 @@ func Run(dir string) error {
 					event.Cancel()
 				}
 			})
-			win.OnWindowEvent(events.Common.WindowFocus, func(*application.WindowEvent) { showMenu() })
+			win.OnWindowEvent(events.Common.WindowFocus, func(*application.WindowEvent) { w.m.showMenu() })
 			return realWindow{win, app}
 		},
 	})
@@ -197,9 +197,9 @@ func Run(dir string) error {
 		ShouldQuit: w.MayClose,
 		OnShutdown: w.Close,
 	})
-	showMenu = func() { app.Menu.Set(menuBar(w.inFront(), m)) }
-	showMenu()
-	m.recent.Watch(func([]string) { showMenu() })
+	m.showMenu = func() { app.Menu.Set(menuBar(w.inFront(), m)) }
+	m.showMenu()
+	m.recent.Watch(func([]string) { m.showMenu() })
 	w.Show()
 	return app.Run()
 }

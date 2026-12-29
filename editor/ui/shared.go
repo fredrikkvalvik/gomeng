@@ -29,6 +29,7 @@ type shared struct {
 
 	openWindow func(Content) SystemWindow
 	toFront    func() // the main window
+	showMenu   func() // the menu bar of the window with the focus
 
 	switching sync.Mutex // held while a project is opened
 	quit      func()
@@ -87,6 +88,7 @@ func newShared() *shared {
 		unsavedScenes: fluidui.NewProperty([]string(nil)),
 		code:          newCodeOpener(),
 		toFront:       func() {},
+		showMenu:      func() {},
 	}
 	s.hasProject = fluidui.Computed(s.noProject, func(none bool) bool { return !none })
 	s.canPlay = fluidui.Computed(s.playing, func(playing bool) bool { return !playing })
