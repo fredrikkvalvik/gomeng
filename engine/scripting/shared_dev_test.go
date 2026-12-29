@@ -3,6 +3,7 @@
 package scripting_test
 
 import (
+	"cmp"
 	"fmt"
 	"os"
 	"os/exec"
@@ -85,16 +86,19 @@ func modules(t *testing.T, all map[string]map[string]string) (dir string) {
 	require.NoError(t, err)
 	sums, err := os.ReadFile(filepath.Join(engine, "go.sum"))
 	require.NoError(t, err)
+	shared := map[string]string{} // the names of those that others import; found first, as each gets a go.mod below
+	for module, files := range all {
+		if strings.HasPrefix(files["go.mod"], "module") {
+			shared[module] = strings.Fields(files["go.mod"])[1]
+		}
+	}
 	for module, files := range all {
 		files["go.sum"] = string(sums)
-		name := "mygame"
-		if strings.HasPrefix(files["go.mod"], "module") {
-			name = strings.Fields(files["go.mod"])[1]
-		}
+		name := cmp.Or(shared[module], "mygame")
 		files["go.mod"] = "module " + name + "\n\ngo 1.27\n\nreplace github.com/fredrikkvalvik/gomeng => " + engine + "\n"
-		for other, of := range all {
-			if strings.HasPrefix(of["go.mod"], "module") && other != module {
-				files["go.mod"] += "replace " + strings.Fields(of["go.mod"])[1] + " => ../" + other + "\n"
+		for other, path := range shared {
+			if other != module {
+				files["go.mod"] += "replace " + path + " => ../" + other + "\n"
 			}
 		}
 		for file, text := range files {
