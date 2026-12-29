@@ -1,6 +1,9 @@
 package scripts
 
-import "github.com/fredrikkvalvik/gomeng/engine/script"
+import (
+	"github.com/fredrikkvalvik/gomeng/engine/script"
+	"github.com/fredrikkvalvik/gomeng/packages/trajectory"
+)
 
 func init() {
 	script.RegisterData("towers", func() TowerKind {
@@ -17,8 +20,7 @@ func init() {
 // shootAgain shoots at a handle in a preview, again and again.
 func shootAgain(p script.Preview, tower script.Ref[TowerKind]) {
 	const pause = 0.5 // seconds between two shots
-	from, to := p.Handle("From", script.Vec2{}), p.Handle("Target", script.Vec2{X: 2.25, Y: 0.25})
-	p.Between(from, to)
+	from, to := trajectory.Ends(p, script.Vec2{}, script.Vec2{X: 2.25, Y: 0.25})
 	shot, target, wait := "", script.Vec2{}, 0.0
 	p.Update(func(dt float64) {
 		if _, flies := p.Entity(shot); flies {
@@ -55,10 +57,10 @@ type TowerKind struct {
 	Look int // the frame in the sheet things
 	Does deed
 
-	Range  float64 `gizmo:"radius"` // how far it shoots, in units
-	Pause  float64 // seconds between two shots
-	Shot   int     // the frame in the sheet shots
-	Flight script.Trajectory
+	Range  float64               `gizmo:"radius"` // how far it shoots, in units
+	Pause  float64               // seconds between two shots
+	Shot   int                   // the frame in the sheet shots
+	Flight trajectory.Trajectory // how it flies; its tool in the editor is in packages/trajectory
 	Damage int
 	Splash float64 // units around the hit in which everything is hurt, or 0
 	Slow   float64 // seconds that those who are hit walk at half speed

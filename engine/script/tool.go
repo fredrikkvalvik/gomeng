@@ -261,6 +261,18 @@ func (t *Tool) Button(label string) bool {
 	return clicked
 }
 
+// Menu shows a button that opens a menu. It returns what the user has picked in it, and is
+// true only then: unlike a Choice, it remembers nothing.
+func (t *Tool) Menu(label string, options ...string) (picked string, ok bool) {
+	id := t.add(label, api.ToolControl{Kind: api.ToolMenu, Label: label, Choices: options})
+	for _, o := range options {
+		if _, ok := t.did(api.ToolClick, id+"/"+o); ok {
+			return o, true
+		}
+	}
+	return "", false
+}
+
 // Text shows a line of text.
 func (t *Tool) Text(text string) {
 	t.controls = append(t.controls, api.ToolControl{Kind: api.ToolText, Label: text, ID: t.group})

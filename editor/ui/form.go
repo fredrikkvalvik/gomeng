@@ -114,9 +114,8 @@ func (m *model) showEntry(t session.Table) []row {
 			f.addBlocks(place, t, known, value, start)
 			continue
 		}
-		if known.Shape.Trajectory {
-			f.addTrajectory(place, t, known, owner, value, start)
-			continue
+		if f.addTools(known.Shape.Tools, on.ofField(known.Name)); len(known.Shape.Tools) > 0 && !f.readOnly {
+			continue // they show the value, which has no row that can change it
 		}
 		f.add(rowSpec{
 			table: known.Shape.RefersTo, file: known.Shape.File, owner: owner,
@@ -125,7 +124,6 @@ func (m *model) showEntry(t session.Table) []row {
 			value:   value, start: start, optional: true, gizmo: known.Gizmo != "", limits: limitsOf("", known),
 			change: func(v api.Value) error { return m.setEntryField(owner, known.Name, v) },
 		})
-		f.addTools(known.Shape.Tools, on.ofField(known.Name))
 	}
 	m.showUses(f, place)
 	return f.rows

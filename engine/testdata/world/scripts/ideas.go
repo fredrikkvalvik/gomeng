@@ -12,7 +12,7 @@ func init() {
 		}
 		crate := p.Spawn3D("crate", script.Vec3{X: idea.Far})
 		target := p.Handle3D("Target", script.Vec3{X: 6})
-		p.Between3D(p.Handle3D("Start", script.Vec3{}), target)
+		p.Handle3D("Start", script.Vec3{})
 		passed := 0.0
 		p.Update(func(dt float64) {
 			idea, _ := key.Get()

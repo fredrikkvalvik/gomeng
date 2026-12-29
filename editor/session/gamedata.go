@@ -149,6 +149,10 @@ func (s *Session) prepared(edits []data.Edit) (ready []documentEdit, err error) 
 		if err != nil {
 			return nil, err
 		}
+		if field, ok := edit.(data.SetField); ok {
+			field.Value = data.Short(field.Value, valueIn(s.typeOf(t).Fresh, field.Field))
+			edit = field
+		}
 		if field, ok := edit.(data.SetField); ok && field.Value.Kind != 0 {
 			at := slices.IndexFunc(after, func(other api.DataTable) bool { return other.Name == t.Name })
 			if entry := indexOf(after[at].Entries, field.Key); entry >= 0 {
@@ -174,6 +178,13 @@ func (s *Session) prepared(edits []data.Edit) (ready []documentEdit, err error) 
 		}
 	}
 	return ready, nil
+}
+
+func valueIn(fields []api.Field, name string) api.Value {
+	if at := slices.IndexFunc(fields, func(f api.Field) bool { return f.Name == name }); at >= 0 {
+		return fields[at].Value
+	}
+	return api.Value{}
 }
 
 // problemsIn returns the problems that are about one field of an entry.

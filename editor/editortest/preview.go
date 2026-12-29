@@ -121,7 +121,7 @@ func (g *Game) HasInPreviews(handles ...api.PreviewHandle) {
 func (r *run) previewPicture() protocol.PreviewPicture {
 	m := r.preview
 	far := previewReach * previewUnit
-	p := protocol.PreviewPicture{Of: m.Of, Between: r.between, First: scene.Extent{Screen: scene.Rect{Min: api.Vec2{X: -far, Y: -far}, Max: api.Vec2{X: far, Y: far}}}}
+	p := protocol.PreviewPicture{Of: m.Of, First: scene.Extent{Screen: scene.Rect{Min: api.Vec2{X: -far, Y: -far}, Max: api.Vec2{X: far, Y: far}}}}
 	for _, h := range r.handles {
 		for _, moved := range m.Handles {
 			if moved.Name == h.Name {

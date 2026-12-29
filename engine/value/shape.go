@@ -105,7 +105,7 @@ func (s *Shapes) ofString(t reflect.Type) (api.Shape, error) {
 }
 
 func (s *Shapes) ofStruct(t reflect.Type) (api.Shape, error) {
-	shape := api.Shape{Kind: api.KindStruct, Trajectory: t == reflect.TypeOf(api.Trajectory{})}
+	shape := api.Shape{Kind: api.KindStruct}
 	if s.ToolsOf != nil {
 		shape.Tools = s.ToolsOf(t)
 	}
@@ -260,10 +260,6 @@ func separate(v reflect.Value) {
 		}
 		v.Set(list)
 	case reflect.Struct:
-		if way, ok := v.Interface().(api.Trajectory); ok {
-			v.Set(reflect.ValueOf(way.Clone())) // for the same reason
-			return
-		}
 		for _, i := range listFields(v.Type()) {
 			separate(v.Field(i))
 		}

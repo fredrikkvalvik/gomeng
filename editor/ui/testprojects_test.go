@@ -102,12 +102,12 @@ grow = [{ at = 0, value = 1 }, { at = 0.5, value = 3 }, { at = 1, value = -1 }]
 key = "wall"
 `)
 
-// armed is yard with shots, which fly. The arrow says nothing.
+// armed is yard with shots, which go along a path. The arrow says nothing.
 var armed = yard.With("data/shots.toml", `format = 1
 
 [[entry]]
 key = "stone"
-flight = { shape = [{ along = 0.5, arc = 0.25 }] }
+path = { bends = [{ along = 0.5, off = 0.25 }] }
 
 [[entry]]
 key = "arrow"
@@ -597,7 +597,20 @@ type Card struct {
 type Level struct{ Damage, Wait int }
 
 // Shot is an entry of the table shots.
-type Shot struct{ Flight script.Trajectory }
+type Shot struct{ Path Path }
+
+// Path is the type of a field, and has a tool of its own.
+type Path struct {
+	Bends []Bend
+	Speed float64
+	Fade  script.Curve
+}
+
+// Bend is a place on the way from one handle of a preview to another, as parts of that.
+type Bend struct {
+	Along, Off float64
+	Sharp      bool
+}
 
 type Deed string
 
@@ -628,6 +641,7 @@ func init() {
 	script.Register(func() script.Script { return &Guard{} })
 	script.Register(func() script.Script { return &Trail{} })
 	script.RegisterTool("Walk", walkTrail)
+	script.RegisterTool("Draw", drawPath)
 	script.RegisterTool("Plant", plantTrail)
 	script.RegisterTool("Aim", func(t *script.Tool, w *Tower) { w.Range = t.Handle("Reach", script.Vec2{X: w.Range}).At.X })
 	script.RegisterData("towers", func() Tower { return Tower{Range: 3} })
@@ -673,4 +687,29 @@ func upgrade(t *script.Tool, w *Tower) {
 		}
 	})
 	t.Text(fmt.Sprint("It costs ", w.Cost))
+}
+
+// drawPath is a tool for the type of a field, and works in its preview.
+func drawPath(t *script.Tool, p *Path) {
+	if name, ok := t.Menu("Shape", "Straight", "Bent"); ok {
+		p.Bends = nil
+		if name == "Bent" {
+			p.Bends = []Bend{{Along: 0.5, Off: 0.5}, {Along: 0.75, Sharp: true}}
+		}
+	}
+	from, _ := t.PreviewPlace("From")
+	to, _ := t.PreviewPlace("To")
+	way := to.Sub(from)
+	on := script.Plane{Middle: from, X: way, Y: script.Vec3{Y: way.Length()}}
+	for i, b := range p.Bends {
+		g := t.HandleOn(fmt.Sprint("Bend ", i+1), on, script.Vec2{X: b.Along, Y: b.Off}, b.Sharp)
+		if g.Moved {
+			p.Bends[i].Along, p.Bends[i].Off = g.At.X, g.At.Y
+		}
+		if g.Selected {
+			t.Field(&p.Bends[i].Sharp)
+		}
+	}
+	t.Field(&p.Speed)
+	t.Field(&p.Fade)
 }

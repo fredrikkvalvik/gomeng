@@ -65,7 +65,20 @@ type toolTarget struct {
 func (o toolTarget) name(tool api.ToolType) string { return tool.ID + "/" + o.at.Field }
 
 func (o toolTarget) value(field string) api.Value {
-	return orStart(valueIn(o.fields, field), valueIn(o.fresh, field))
+	return filled(valueIn(o.fields, field), valueIn(o.fresh, field))
+}
+
+// filled is orStart for the fields of a struct too, which can be missing one by one.
+func filled(v, start api.Value) api.Value {
+	if v.Kind != api.KindStruct || start.Kind != api.KindStruct {
+		return orStart(v, start)
+	}
+	fields := slices.Clone(start.Fields)
+	for _, f := range v.Fields {
+		fields = withField(fields, f.Name, filled(f.Value, valueIn(start.Fields, f.Name)))
+	}
+	v.Fields = fields
+	return v
 }
 
 // addTools adds a row for each tool of a value, and the controls of the open one below it.
@@ -75,7 +88,7 @@ func (f *form) addTools(tools []api.ToolType, of toolTarget) {
 	}
 	for _, tool := range tools {
 		open := f.m.tools.open == of.name(tool)
-		f.rows = append(f.rows, row{kind: toolRow, key: of.place + "/tool/" + of.name(tool), label: tool.Name, tool: of.name(tool), open: open})
+		f.rows = append(f.rows, row{kind: toolRow, key: of.place + "/tool/" + of.name(tool), label: tool.Name, of: of.at.Field, tool: of.name(tool), open: open})
 		if open {
 			f.addControls(tool, of)
 		}
@@ -133,6 +146,12 @@ func (f *form) addControls(tool api.ToolType, of toolTarget) {
 			f.add(rowSpec{key: place + c.ID, name: c.Label, kind: choiceRow, inside: true, value: c.Value, options: f.m.optionsFor(shape, c.Value), change: keep})
 		case api.ToolButton:
 			f.rows = append(f.rows, row{kind: toolButtonRow, key: place + c.ID, label: c.Label, tool: c.ID, inside: true})
+		case api.ToolMenu:
+			var options []fluidui.SelectOption
+			for _, o := range c.Choices {
+				options = append(options, fluidui.SelectOption{Value: o, Label: o})
+			}
+			f.rows = append(f.rows, row{kind: toolMenuRow, key: place + c.ID, label: c.Label, tool: c.ID, options: options, inside: true})
 		case api.ToolText:
 			// It is a value, so that the rows stay as they are when it changes.
 			f.add(rowSpec{key: place + "text" + strconv.Itoa(i), kind: toolTextRow, inside: true, value: valueOf(c.Label)})
@@ -152,7 +171,7 @@ func (f *form) addToolField(place string, c api.ToolControl, of toolTarget) {
 	if !ok {
 		return // the answer is from before the scripts changed
 	}
-	now := valueAt(of.value(path[0]), path[1:])
+	now := orStart(valueAt(of.value(path[0]), path[1:]), emptyOf(known.Shape))
 	f.add(rowSpec{
 		key: place + c.ID, name: known.Name, kind: kindOfShape(known.Shape), inside: true, table: known.Shape.RefersTo, file: known.Shape.File, limits: limitsOf("", known),
 		options: f.m.optionsFor(known.Shape, now), value: now,
@@ -305,7 +324,7 @@ func (m *model) putBackTool() {
 		}
 	}
 	m.mu.Lock()
-	m.tools.held, m.tools.tried, m.tools.asked = nil, nil, toolAsked{} // so that it is asked again
+	m.tools.held, m.tools.tried, m.tools.asked = nil, nil, toolAsked{at: m.tools.asked.at} // so that it is asked again
 	m.mu.Unlock()
 	m.refresh()
 }
@@ -360,6 +379,15 @@ func shapeAt(types api.Types, fields []api.FieldShape, path []string) (known api
 	return known, len(path) > 0
 }
 
+// emptyOf returns what a value of a shape is where a list or a struct says nothing about it.
+func emptyOf(shape api.Shape) api.Value {
+	v := api.Value{Kind: shape.Kind}
+	for range shape.Numbers() {
+		v.List = append(v.List, api.Value{Kind: api.KindFloat})
+	}
+	return v
+}
+
 // valueAt returns what a path leads to inside a value, without a kind if it is not there.
 func valueAt(v api.Value, path []string) api.Value {
 	for _, step := range path {
@@ -397,7 +425,17 @@ func toolElement(m *model, r row) fluidui.Element {
 	if r.open {
 		look = fluidui.Secondary
 	}
-	return lineOf(r, fluidui.Button(r.label).ID(r.key).Variant(look).Height(fluidui.Px(rowHeight)).Grow(1).OnClick(func() { m.openTool(r.tool) }))
+	button := fluidui.Button(r.label).ID(r.key).Variant(look).Height(fluidui.Px(rowHeight)).Grow(1).OnClick(func() { m.openTool(r.tool) })
+	if r.of == "" {
+		return lineOf(r, button)
+	}
+	return lineOf(r, rowLabel(row{label: r.of}), button)
+}
+
+func toolMenu(m *model, r row) fluidui.Element {
+	return lineOf(r, fluidui.NewDropdownMenu(r.label, fluidui.DropdownMenuProps{
+		Variant: fluidui.Outline, Options: r.options, OnAction: func(picked string) { m.clickTool(r.tool + "/" + picked) },
+	}).ID(r.key).Height(fluidui.Px(rowHeight)).Grow(1))
 }
 
 func toolButton(m *model, r row) fluidui.Element {

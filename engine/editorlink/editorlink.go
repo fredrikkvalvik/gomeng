@@ -87,7 +87,6 @@ type PreviewPicture struct {
 	Picture    Picture
 	First, Now scene.Extent
 	Handles    []api.PreviewHandle
-	Between    []string
 	Entity     *scene.Entity // in the middle, or nil if it is gone or if that is in 3D
 	// View and Look are those of Entity; see Game.
 	View, Look scene.Matrix

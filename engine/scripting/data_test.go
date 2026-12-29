@@ -11,7 +11,6 @@ import (
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/data"
 	"github.com/fredrikkvalvik/gomeng/engine/scripting"
-	"github.com/fredrikkvalvik/gomeng/engine/value"
 )
 
 func tables(t *testing.T, monsters, weapons string) []api.DataTable {
@@ -80,37 +79,27 @@ damage = 5
 	assert.Contains(t, reads(t, h, "nobody")[1], "false {Title: Health:0")
 }
 
-func TestTrajectories(t *testing.T) {
+func TestListsInAStruct(t *testing.T) {
 	h := newHost(t)
 	all := tables(t, "", `
 [[entry]]
-key = "stone"
+key = "club"
 
-[entry.flight]
-shape = [{ along = 0.5, arc = 0.25, corner = true }]
-sideways = true
-speed = 2.5
-pace = [{ at = 0, value = 0 }, { at = 1, value = 1 }]
+[entry.rings]
+on = [{ at = 0.5, loose = true }, { at = 1.0 }]
+wear = [{ at = 0, value = 0 }, { at = 1, value = 1 }]
 `)
 	require.NoError(t, h.LoadData(all))
 	e := &entity{}
-	require.NoError(t, h.Create(1, "Flier", e))
-	require.NoError(t, h.SetField(1, "Weapon", valueOf(t, "stone")))
+	require.NoError(t, h.Create(1, "Ringer", e))
+	require.NoError(t, h.SetField(1, "Weapon", valueOf(t, "club")))
 	require.NoError(t, h.Update(1, 0))
-	require.Len(t, e.logs, 2)
-	assert.Contains(t, e.logs[0], "{[{0.5 0.25 true}] true false 2.5 [{0 0 false} {1 1 false}]}")
-	assert.Equal(t, "0.25", e.logs[1])
+	const want = "{[{0.5 true} {1 false}] [{0 0 false} {1 1 false}]}"
+	assert.Equal(t, []string{want, want}, e.logs, "a script has a copy")
 
 	types, err := h.Types()
 	require.NoError(t, err)
 	assert.Empty(t, data.Check(types, all))
-	flight := all[1].Entries[0].Fields[0].Value
-	var way api.Trajectory
-	require.NoError(t, value.Into(flight, &way))
-	assert.Equal(t, []api.TrajectoryPoint{{Along: 0.5, Arc: 0.25, Corner: true}}, way.Shape)
-	assert.Equal(t, []string{"Shape", "Sideways", "Speed", "Pace"}, names(valueOf(t, way).Fields), "what is not set is left out")
-	wrong := tables(t, "", "[[entry]]\nkey = \"stone\"\nflight = { pace = [{ at = 0, value = 1 }] }")
-	assert.Equal(t, []string{"weapons stone, Flight: the pace must begin with 0 and end with 1"}, texts(data.Check(types, wrong)))
 }
 
 func names(fields []api.Field) (all []string) {

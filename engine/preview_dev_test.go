@@ -199,7 +199,6 @@ func TestPreviewIn3D(t *testing.T) {
 	require.NotNil(t, p.first.World)
 	assert.GreaterOrEqual(t, p.first.World.Max.X, 6., "the handle can be seen as well")
 	assert.Equal(t, []api.PreviewHandle{{Name: "Target", Place: api.Vec3{X: 6}, Is3D: true}, {Name: "Start", Is3D: true}}, p.script.Handles)
-	assert.Equal(t, []string{"Start", "Target"}, p.script.Between)
 	assert.NotZero(t, p.game.world3D(p.game.cameraFor(p.view(g).Eye), nil, 100).Sun.Light, "there is light")
 
 	eye := &scene.Eye{Distance: 3}

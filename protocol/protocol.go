@@ -24,7 +24,7 @@ import (
 )
 
 // Version changes whenever the messages do. Both sides must have the same one.
-const Version = 34
+const Version = 35
 
 // AddressEnv is the environment variable that tells a game where its editor
 // listens. A game without it runs on its own.
@@ -127,9 +127,6 @@ type (
 		First   scene.Extent // what there was to see when it began; in 3D it has a World
 		Now     scene.Extent // the same now
 		Handles []api.PreviewHandle
-		// Between has the names of the two handles that the trajectories of the entry go
-		// between, or nothing.
-		Between []string
 	}
 
 	// Thumbnail answers DrawThumbnail.

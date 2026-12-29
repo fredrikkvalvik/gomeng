@@ -19,11 +19,6 @@ type Preview interface {
 	Handle(name string, start Vec2) Handle
 	// Handle3D is a Handle in a 3D scene.
 	Handle3D(name string, start Vec3) Handle3D
-	// Between says that the trajectories of the entry go from one handle to another. The
-	// editor then shows them there, and the user can drag their points.
-	Between(from, to Handle)
-	// Between3D is Between in a 3D scene.
-	Between3D(from, to Handle3D)
 	// Update calls step in every update, with the seconds that have passed. Without it, the
 	// preview starts over whenever the entry changes. With it, step reads the entry again
 	// and shows the change.
@@ -78,9 +73,8 @@ type preview struct {
 
 	// The engine reads these.
 	Handles []api.PreviewHandle
-	Between []string // the names of two handles, or nothing
-	Follows bool     // it calls step
-	Over    bool     // it wants to start over
+	Follows bool // it calls step
+	Over    bool // it wants to start over
 
 	step func(dt float64)
 }
@@ -137,10 +131,6 @@ func (c previewContext) Handle3D(name string, start Vec3) Handle3D {
 	c.of.addHandle(api.PreviewHandle{Name: name, Place: start, Is3D: true})
 	return Handle3D{c.of, name, start}
 }
-
-func (c previewContext) Between(from, to Handle) { c.of.Between = []string{from.name, to.name} }
-
-func (c previewContext) Between3D(from, to Handle3D) { c.of.Between = []string{from.name, to.name} }
 
 func (c previewContext) Update(step func(dt float64)) { c.of.step, c.of.Follows = step, true }
 

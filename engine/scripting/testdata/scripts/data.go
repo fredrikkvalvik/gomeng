@@ -35,7 +35,18 @@ type drop struct {
 type weapon struct {
 	Damage int
 	Swing  script.Curve
-	Flight script.Trajectory
+	Rings  rings
+}
+
+// rings has lists of its own.
+type rings struct {
+	On   []ring
+	Wear script.Curve
+}
+
+type ring struct {
+	At    float64
+	Loose bool
 }
 
 // song is a kind of file that only this game has a type for.
@@ -81,23 +92,22 @@ func init() {
 	script.RegisterData("weapons", func() weapon { return weapon{Damage: 1} })
 	script.Register(func() script.Script { return &Reader{} })
 	script.Register(func() script.Script { return &Tagged{} })
-	script.Register(func() script.Script { return &Flier{} })
+	script.Register(func() script.Script { return &Ringer{} })
 	script.Register(func() script.Script { return &Swinger{Own: script.Curve{{Value: 2}, {At: 1, Value: 4, Corner: true}}} })
 	script.RegisterData("tagged", func() tagged { return tagged{Range: 2} })
 }
 
-// Flier logs where a weapon is on its way.
-type Flier struct{ Weapon script.Ref[weapon] }
+// Ringer logs the rings of a weapon, and changes its copy of them.
+type Ringer struct{ Weapon script.Ref[weapon] }
 
-func (f *Flier) ScriptName() string { return "Flier" }
+func (r *Ringer) ScriptName() string { return "Ringer" }
 
-func (f *Flier) Update(ctx script.Context, dt float64) {
-	w, _ := f.Weapon.Get()
-	from, to := script.Vec2{}, script.Vec2{X: 10}
-	ctx.Log(fmt.Sprint(w.Flight.At(0.5, from, to), " ", w.Flight.Heading(0.5, from, to).Angle(), " ", w.Flight))
-	w.Flight.Shape[0].Arc = 99
-	again, _ := f.Weapon.Get()
-	ctx.Log(fmt.Sprint(again.Flight.Shape[0].Arc))
+func (r *Ringer) Update(ctx script.Context, dt float64) {
+	w, _ := r.Weapon.Get()
+	ctx.Log(fmt.Sprint(w.Rings))
+	w.Rings.On[0].At, w.Rings.Wear[0].Value = 99, 99
+	again, _ := r.Weapon.Get()
+	ctx.Log(fmt.Sprint(again.Rings))
 }
 
 // Swinger logs two curves, and what one of them does to an animation.

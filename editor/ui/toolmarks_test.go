@@ -1,6 +1,7 @@
 package ui_test
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -94,5 +95,83 @@ func TestAHandleInAPreview(t *testing.T) {
 				})
 			})
 		})
+	})
+}
+
+// onPath opens the tool for the path of a shot, which goes 8 units to the right in its preview.
+func onPath(t *testing.T, shot string, in3D bool, test func(*editortest.Editor, *editortest.Tool, func() Path)) {
+	editortest.Run(t, armed, func(t *testing.T, e *editortest.Editor) {
+		e.Game.HasInPreviews(
+			api.PreviewHandle{Name: "From", Place: api.Vec3{X: -4}, Is3D: in3D},
+			api.PreviewHandle{Name: "To", Place: api.Vec3{X: 4}, Is3D: in3D},
+		)
+		e.Table("shots", func(shots *editortest.Table) {
+			shots.Entry(shot, func(shot *editortest.Entry) {
+				shot.Tool("Draw", func(draw *editortest.Tool) {
+					test(e, draw, func() (path Path) {
+						if v, ok := shot.InGame("Path").(api.Value); ok {
+							require.NoError(t, value.Into(v, &path))
+						}
+						return path
+					})
+				})
+			})
+		})
+	})
+}
+
+func TestAToolForTheTypeOfAField(t *testing.T) {
+	onPath(t, "stone", false, func(e *editortest.Editor, draw *editortest.Tool, path func() Path) {
+		draw.Drag(draw.Handle("Bend 1"), draw.At(-2, 3, 0))
+		assert.Equal(t, []Bend{{Along: 0.25, Off: 0.375}}, path().Bends)
+		e.Press("cmd+z")
+		assert.Equal(t, []Bend{{Along: 0.5, Off: 0.25}}, path().Bends, "a drag is one step")
+
+		draw.Hold(draw.Handle("Bend 1"), func(d *editortest.Drag) {
+			d.To(draw.At(-2, 1, 0))
+			assert.NotNil(t, e.Game.Preview().Try, "the preview already shows it")
+			assert.Equal(t, 0.5, path().Bends[0].Along)
+			e.Press("escape")
+		})
+		assert.Equal(t, 0.5, path().Bends[0].Along)
+		assert.Nil(t, e.Game.Preview().Try)
+
+		draw.Click("Sharp")
+		assert.True(t, path().Bends[0].Sharp, "it was pressed last")
+		draw.Fill("Speed", "7.5")
+		assert.Equal(t, 7.5, path().Speed)
+		assert.Len(t, path().Bends, 1)
+	})
+}
+
+func TestAMenuOfATool(t *testing.T) {
+	onPath(t, "arrow", false, func(e *editortest.Editor, draw *editortest.Tool, path func() Path) {
+		draw.Click("Shape")
+		draw.Click("Bent")
+		assert.Len(t, path().Bends, 2)
+		e.Press("cmd+s")
+		assert.Contains(t, e.Read("data/shots.toml"), "{ along = 0.75, sharp = true }", "what is empty is left out")
+		draw.Click("Shape")
+		draw.Click("Straight")
+		assert.Empty(t, path().Bends)
+		e.Press("cmd+s")
+		assert.Equal(t, 1, strings.Count(e.Read("data/shots.toml"), "path"), "what is as it starts says nothing")
+	})
+}
+
+func TestAHandleOnAPlaneIn3D(t *testing.T) {
+	onPath(t, "stone", true, func(_ *editortest.Editor, draw *editortest.Tool, path func() Path) {
+		draw.Drag(draw.Handle("Bend 1"), draw.At(-2, 3, 0))
+		assert.InDelta(t, 0.25, path().Bends[0].Along, 0.02)
+		assert.InDelta(t, 0.375, path().Bends[0].Off, 0.02)
+	})
+}
+
+func TestAToolFollowsTheHandlesOfAPreview(t *testing.T) {
+	onPath(t, "stone", false, func(e *editortest.Editor, draw *editortest.Tool, path func() Path) {
+		e.Drag(editortest.InPreview(4, 0), editortest.InPreview(0, 0))
+		draw.Drag(draw.Handle("Bend 1"), draw.At(-3, 2, 0))
+		assert.InDelta(t, 0.25, path().Bends[0].Along, 0.02)
+		assert.InDelta(t, 0.5, path().Bends[0].Off, 0.02)
 	})
 }

@@ -37,12 +37,12 @@ const (
 	blocksRow  // a field with blocks, and the menu to add one
 	blockRow   // the kind of a block; its fields follow
 	vector3Row
-	templateRow   // the template that an entity comes from
-	curveRow      // a curve, which opens in place
-	trajectoryRow // the shape of a trajectory; its other parts follow
-	toolRow       // a tool of the game; if it is open, its controls follow
+	templateRow // the template that an entity comes from
+	curveRow    // a curve, which opens in place
+	toolRow     // a tool of the game; if it is open, its controls follow
 	sliderRow
 	toolButtonRow
+	toolMenuRow
 	toolTextRow
 	groupRow   // the title of some controls
 	problemRow // what is wrong with the open tool
@@ -63,7 +63,8 @@ type row struct {
 	at       int                    // the place of a blockRow
 	inside   bool                   // it belongs to a block
 	open     bool                   // for a curveRow: the large picture is there; for a toolRow: its controls are
-	tool     string                 // which one a toolRow is, or the ID of a toolButtonRow
+	of       string                 // the field that a toolRow is for, if it is for one
+	tool     string                 // which one a toolRow is, or the ID of a toolButtonRow or a toolMenuRow
 	low      float64                // for a sliderRow
 	high     float64
 	to       session.Place // where a useRow leads

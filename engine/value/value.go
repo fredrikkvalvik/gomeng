@@ -117,8 +117,6 @@ func (r reader) of(v reflect.Value) (api.Value, error) {
 		}}, nil
 	case api.Curve:
 		return ofCurve(x), nil
-	case api.Trajectory:
-		return ofTrajectory(x), nil
 	}
 	switch v.Kind() {
 	case reflect.Bool:
@@ -169,39 +167,6 @@ func ofCurve(c api.Curve) api.Value {
 		points = append(points, api.Value{Kind: api.KindStruct, Fields: fields})
 	}
 	return api.Value{Kind: api.KindList, List: points}
-}
-
-// ofTrajectory leaves out all that is as in an empty one.
-func ofTrajectory(t api.Trajectory) api.Value {
-	number := func(name string, v float64) api.Field {
-		return api.Field{Name: name, Value: api.Value{Kind: api.KindFloat, Float: v}}
-	}
-	yes := api.Value{Kind: api.KindBool, Bool: true}
-	var points []api.Value
-	for _, p := range t.Shape {
-		fields := []api.Field{number("Along", p.Along), number("Arc", p.Arc)}
-		if p.Corner {
-			fields = append(fields, api.Field{Name: "Corner", Value: yes})
-		}
-		points = append(points, api.Value{Kind: api.KindStruct, Fields: fields})
-	}
-	var fields []api.Field
-	if len(points) > 0 {
-		fields = append(fields, api.Field{Name: "Shape", Value: api.Value{Kind: api.KindList, List: points}})
-	}
-	if t.Sideways {
-		fields = append(fields, api.Field{Name: "Sideways", Value: yes})
-	}
-	if t.Fixed {
-		fields = append(fields, api.Field{Name: "Fixed", Value: yes})
-	}
-	if t.Speed != 0 {
-		fields = append(fields, number("Speed", t.Speed))
-	}
-	if len(t.Pace) > 0 {
-		fields = append(fields, api.Field{Name: "Pace", Value: ofCurve(t.Pace)})
-	}
-	return api.Value{Kind: api.KindStruct, Fields: fields}
 }
 
 func (r reader) ofMap(v reflect.Value) (api.Value, error) {

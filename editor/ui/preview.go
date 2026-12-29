@@ -33,7 +33,6 @@ type previewPanel struct {
 
 	in3D          *fluidui.Property[bool]
 	playing, slow *fluidui.Property[bool]
-	point         *fluidui.Property[wayPoint] // the selected point of a trajectory
 	small, large  *viewControls
 
 	views   map[string]*sceneView          // what the user looks at, by the table
@@ -48,7 +47,7 @@ type previewPanel struct {
 
 func newPreviewPanel(m *model) *previewPanel {
 	p := &previewPanel{
-		in3D: fluidui.NewProperty(false), playing: fluidui.NewProperty(true), slow: fluidui.NewProperty(false), point: fluidui.NewProperty(noWayPoint),
+		in3D: fluidui.NewProperty(false), playing: fluidui.NewProperty(true), slow: fluidui.NewProperty(false),
 		views: map[string]*sceneView{}, reached: map[string]scene.Rect{}, handles: map[string][]api.PreviewHandle{},
 	}
 	p.looking = looking{
@@ -144,7 +143,6 @@ func (p *previewPanel) gizmosNow(at *protocol.Placement) (all []gizmo) {
 		g.at = at
 		all = append(all, g)
 	}
-	all = append(all, p.wayGizmos()...)
 	for _, h := range p.about.Handles {
 		move := func(place api.Vec3) {
 			p.moveHandle(p.wanted.Table, api.PreviewHandle{Name: h.Name, Place: place, Is3D: h.Is3D})
@@ -273,7 +271,6 @@ func (p *previewPanel) ask(size fluidui.Rect) {
 		}
 		p.dropStroke()
 		p.held, p.hovered, p.turning, p.try = nil, nil, nil, nil
-		p.point.Set(noWayPoint)
 	}
 	if current != p.asked {
 		clear(p.views)
@@ -369,7 +366,6 @@ func (p *previewPanel) paint(r *fluidui.Renderer, bounds fluidui.Rect) {
 		r.Clip(bounds, 0, func() { p.paintNewest(r, bounds, p.shown.areaOf(p.newest, r.Scale())) })
 	})
 	r.Clip(bounds, 0, func() {
-		p.paintWays(r, bounds)
 		p.paintMarks(r, bounds)
 		p.paintGrips(r, bounds)
 	})
@@ -427,11 +423,10 @@ func (p *previewPanel) pointer(event fluidui.SurfacePointer) {
 	}
 	p.leaveTool()
 	if event.Phase == "down" {
-		if p.m.clicks.isDouble(previewID) && p.gripAt(in) == nil && (p.addPoint(in) || p.pressLine(in, true)) {
+		if p.m.clicks.isDouble(previewID) && p.gripAt(in) == nil && p.pressLine(in, true) {
 			return
 		}
 		defer p.chooseMark()
-		defer p.choosePoint()
 	}
 	switch {
 	case p.held != nil:
@@ -476,7 +471,7 @@ func (p *previewPanel) key(key fluidui.Key, modifiers fluidui.Modifiers) bool {
 		p.m.openTool("")
 		return true
 	}
-	if (key == fluidui.KeyBackspace || key == fluidui.KeyDelete) && p.held == nil && (p.deletePoint() || p.deleteMark()) {
+	if (key == fluidui.KeyBackspace || key == fluidui.KeyDelete) && p.held == nil && p.deleteMark() {
 		return true
 	}
 	return p.controls.key(key, modifiers) || p.eyeNow() != nil && p.keyForEye(key, modifiers)
