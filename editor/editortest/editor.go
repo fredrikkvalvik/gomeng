@@ -66,9 +66,11 @@ type Outside struct {
 }
 
 // Run opens a copy of a project in an editor and runs a test in it. The test gets a t of its
-// own, which it must use. Without a project, it begins at the start page.
+// own, which it must use. Without a project, it begins at the start page. Tests that use it run
+// side by side, so call it once in each.
 func Run(t *testing.T, project Project, test func(t *testing.T, e *Editor)) {
 	t.Helper()
+	t.Parallel()
 	// Outside the bubble, because removing it takes real time.
 	dir, memory := filepath.Join(t.TempDir(), "game"), t.TempDir()
 	project.writeTo(t, dir)

@@ -131,6 +131,9 @@ func TestANewEntityIsInTheMiddleOfTheView(t *testing.T) {
 			assert.InDelta(t, middle.Y, entity.Place().Y, 1)
 		})
 	})
+}
+
+func TestANewEntityIsOnTheGround(t *testing.T) {
 	editortest.Run(t, valley, func(t *testing.T, e *editortest.Editor) {
 		e.Press("cmd+n")
 		e.Entity("Entity", func(entity *editortest.Entity) {

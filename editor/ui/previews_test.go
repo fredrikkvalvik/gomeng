@@ -59,6 +59,9 @@ func TestDragInAPreview(t *testing.T) {
 		})
 		assert.Equal(t, 2.5, reach.InGame())
 	})
+}
+
+func TestDragWhatATowerStartsWith(t *testing.T) {
 	inPreview(t, yard, "cannon", func(t *testing.T, e *editortest.Editor, reach *editortest.Field) {
 		assert.Nil(t, reach.InGame())
 		e.Drag(editortest.InPreview(3, 0), editortest.InPreview(2, 0))

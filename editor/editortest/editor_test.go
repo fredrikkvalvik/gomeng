@@ -168,13 +168,16 @@ func TestAProjectIsNotChangedByATest(t *testing.T) {
 	with := pair.With("scenes/cave.toml", "format = 1\n")
 	assert.NotContains(t, pair, "scenes/cave.toml")
 	assert.NotContains(t, with.Without("scenes/main.toml"), "scenes/main.toml")
-	for range 2 {
-		Run(t, pair, func(t *testing.T, e *Editor) {
-			assert.NotContains(t, e.Read("scenes/main.toml"), "120.0")
-			e.Click("Box")
-			e.Fill("Position X", "120")
-			e.Press("cmd+s")
-			assert.Contains(t, e.Read("scenes/main.toml"), "120.0")
+	for _, name := range []string{"first", "second"} {
+		t.Run(name, func(t *testing.T) {
+			Run(t, pair, func(t *testing.T, e *Editor) {
+				assert.NotContains(t, e.Read("scenes/main.toml"), "120.0")
+				e.Click("Box")
+				e.Fill("Position X", "120")
+				e.Press("cmd+s")
+				assert.Contains(t, e.Read("scenes/main.toml"), "120.0")
+			})
 		})
 	}
+
 }
