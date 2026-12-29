@@ -269,7 +269,7 @@ The same works for an area that enemies guard: the area is an entity with a radi
 
 Most games have more than one scene: a menu, a map, a level. The arrow above the list of entities leads out of the open scene, to the project: a list of all its scenes, templates and data. A scene called `main` is the file `scenes/main.toml`.
 
-1. Click the arrow, then the plus above the list. Choose **New Scene…**, and call it `menu`.
+1. Click the arrow, then the plus above the list. Choose **New Scene**, type `menu`, and press Enter.
 2. The new scene is empty. Add entities to it as before, and save. For one in 3D, see [that chapter](#3d).
 3. Click the arrow again and then `main` to go back.
 
@@ -497,7 +497,7 @@ The global scene of this game has one entity, with the script `Bank`. It listens
 
 ### Try it: a boss
 
-1. Click the arrow above the list and then the plus. Choose **New Template…**, and call it `boss`. The template opens with one entity. Set its `Groups` to `enemy`, so that the tower shoots at it.
+1. Click the arrow above the list and then the plus. Choose **New Template**, type `boss`, and press Enter. The template opens with one entity. Set its `Groups` to `enemy`, so that the tower shoots at it.
 2. Set its `Position` to 320 and 240, so that you can see it, and its `Scale` to 2 and 2. A copy goes where the script puts it, so the position is only for you.
 3. Add a **Sprite** with the image `assets/enemy.png`.
 4. Add the script **Enemy**. Set its `Health` to 10 and its `Reward` to 5.
@@ -530,7 +530,7 @@ The template also decides which entities and components there are. You can put m
 | Broken chain | Unlinks it: it becomes ordinary entities that you can change as you like |
 | Arrow to the right | Opens the template |
 
-To make a template of something that is in a scene already, right-click it in the list and choose **Make Template…**. The entity and everything under it move to the template, and a linked one takes their place.
+To make a template of something that is in a scene already, select it and click **Make a template of it** above the list, or right-click it and choose **Make Template**. Type a name for the template and press Enter. The entity and everything under it move to the template, and a linked one takes their place.
 
 Templates can hold other templates, but not themselves. Copies that a script makes with `Spawn` are not linked: they are made from the template as it is at that moment.
 
@@ -1251,7 +1251,7 @@ func (i *Instrument) Update(ctx script.Context, dt float64) {
 }
 ```
 
-2. Run `mise run editor cards`. Click the arrow above the list of entities and then the plus. Choose **New Scene…**, and call it `band`.
+2. Run `mise run editor cards`. Click the arrow above the list of entities and then the plus. Choose **New Scene**, type `band`, and press Enter.
 3. Click **+** to add an entity, and add the script **Instrument** to it.
 4. Press **Play**, hold the mouse button on the game, and move the mouse. The music of `cards` gets quieter while you play.
 
@@ -1525,7 +1525,7 @@ To keep the light off something, or to let it have no shadow, give it the compon
 
 ### Try it: a walk on the beach
 
-1. Open `ferry` with `mise run editor ferry`. Click the arrow above the list of entities and then the plus. Choose **New Scene…**, call it `beach`, and switch on **In 3D, with a camera, a sun and a ground**.
+1. Open `ferry` with `mise run editor ferry`. Click the arrow above the list of entities and then the plus. Choose **New Scene in 3D**, type `beach`, and press Enter. It begins with a camera, a sun and a ground.
 2. You see a box on a meadow. Drag in the picture to look at it from another side, and turn the mouse wheel to come closer.
 3. Add an entity, and call it `Walker`. Add the component `Facing`: it brings a `Transform3D` with it. Set the X of its `Position` to 2.
 4. Add a `Sprite`. Choose the sheet `folk` and the animation `stand`. Somebody with a hat stands next to the box.
@@ -2498,7 +2498,8 @@ Shortcuts are written for a Mac. On other systems, use Ctrl where it says Cmd.
 The view on the left has two levels: the project, and what is inside the open scene or template.
 
 - The project lists every scene, template and table of data. Click one to open it. A scene or template then shows its entities.
-- To keep many scenes in order, drag one onto another. It is then listed under that one, such as the encounters of a map under the map. Drag it onto the heading **Scenes** to take it out again. The same works for templates. This changes only the list: the game does not know it, and the files stay where they are.
+- The plus makes a scene or template: type its name in the new row and press Enter, or Escape to change your mind. A right click on a row does the same, and lists the new one under it. **New Copy** there begins with everything that the scene has now.
+- To keep many scenes in order, drag one onto another. It is then listed under that one, such as the encounters of a map under the map. Drag it onto the heading **Scenes** to take it out again. **Put in a New Group**, in the menu of a right click, puts it under a name of your choice. All this works for templates too. It changes only the list: the game does not know it, and the files stay where they are.
 - The arrow above the entities leads out to the project again, and so does Escape. The scene stays open in the middle.
 - Scenes are blue, templates purple and data yellow. The house is the scene that the game starts with, and the globe is [the global scene](#going-to-another-scene), which is always there. A template also has a purple frame in the middle, so you see that you are changing all its copies.
 - The path above the middle says what is open. Its arrows go back to where you were before, and forward again, with what you had selected there.
@@ -2511,7 +2512,7 @@ The view on the left has two levels: the project, and what is inside the open sc
 - Drag an entity onto another to make that its parent, or between two others to move it there. It stays where it is on the screen.
 - Entities further down the list are drawn on top of those above, unless their `Layer` is lower or [a `DepthSort`](#further-down-is-in-front) decides.
 - Deleting, duplicating and moving an entity include its children.
-- **Make Template…**, in the menu that a right click on an entity opens, [makes a template of it](#placing-a-template-many-times). Placed templates have an icon in front of their name, or a warning sign if the template is missing or broken.
+- **Make Template**, in the menu that a right click on an entity opens, [makes a template of it](#placing-a-template-many-times). Placed templates have an icon in front of their name, or a warning sign if the template is missing or broken.
 - If two entities next to each other have the same name, the list also shows what tells them apart: their script, or their first component.
 - Hidden entities are dimmed.
 - So are entities that are not in the scene you are editing. They are grouped by the scene they belong to, or under **Made by scripts**. You can look at their values, but not change them.

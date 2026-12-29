@@ -182,21 +182,6 @@ func TestComponentsThatNeedAPlaceIn3D(t *testing.T) {
 	assert.Len(t, s.r.edits, 3)
 }
 
-func TestNewSceneIn3D(t *testing.T) {
-	s := newSceneScreen(t)
-	s.m.newScene()
-	s.frame()
-	s.press("new-scene-3d")
-	s.typeOver("new-scene-name", "island")
-	s.press("new-scene-create")
-	assert.True(t, s.r.in3D)
-	s.m.newScene()
-	s.frame()
-	s.typeOver("new-scene-name", "menu")
-	s.press("new-scene-create")
-	assert.False(t, s.r.in3D, "it is asked each time")
-}
-
 func TestPaintingAMapIn3D(t *testing.T) {
 	// From above, one pixel of the map is two of the screen, 10 to the right.
 	at := &protocol.Placement{Grid: scene.Matrix{A: 1, D: 1}, Outline: &scene.Outline{Plane: scene.Projective{{2, 0, 10}, {0, 2, 0}, {0, 0, 1}}}}

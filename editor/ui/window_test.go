@@ -598,3 +598,8 @@ func (r *recorder) PutUnder(template bool, name, under string) error {
 	r.call("put", strconv.FormatBool(template), name, "under", under)
 	return nil
 }
+
+func (r *recorder) CopyScene(of, name string) error {
+	r.call("copy", of, name)
+	return r.sceneError
+}

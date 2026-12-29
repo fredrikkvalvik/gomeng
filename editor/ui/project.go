@@ -81,16 +81,8 @@ func (p contents) above(name string) (names []string) {
 // projectPane is the project, or what is inside the open scene or template.
 func projectPane(m *model) fluidui.Element {
 	outside := fluidui.Computed(m.inside, func(in bool) bool { return !in })
-	add := fluidui.NewDropdownMenu("", fluidui.DropdownMenuProps{Variant: fluidui.Ghost, OnAction: func(choice string) {
-		if choice == "template" {
-			m.askForName(true)
-		} else {
-			m.newScene()
-		}
-	}}).ID("make").Icon("plus").AccessibleName("New").WithTooltip("New").Size(26, rowHeight).Options([]fluidui.SelectOption{
-		{Value: "scene", Label: "New Scene…"},
-		{Value: "template", Label: "New Template…"},
-	}).BindEnabled(m.hasScene)
+	add := fluidui.NewDropdownMenu("", fluidui.DropdownMenuProps{Variant: fluidui.Ghost, OnAction: m.list.act}).
+		ID("make").Icon("plus").AccessibleName("New").WithTooltip("New").Size(26, rowHeight).Options(newOptions).BindEnabled(m.hasScene)
 	icon := fluidui.NewCustom(func(r *fluidui.Renderer, bounds fluidui.Rect) {
 		m.markOf(session.Place{Scene: m.sceneFile.Get()}).paint(r, bounds)
 	}).Size(markSize, markSize).NoShrink()
@@ -135,6 +127,11 @@ type projectList struct {
 
 	pressed string                  // the node under the pointer, while that can be a click or a drag
 	dropped *fluidui.Property[bool] // never set: a binding is the way to hear of drags
+	clicked string                  // the node that the menu is about
+
+	making *fluidui.Property[making]
+	name   *fluidui.Property[string] // of what is being made
+	back   bool                      // the user was inside a scene before that
 }
 
 // The IDs of nodes begin with one of these, and the name of the file or table follows.
@@ -182,7 +179,7 @@ func (l *projectList) element() fluidui.Element {
 		},
 	}).ID(projectListID).Into(&l.view).Grow(1)
 	l.nodes = nil
-	element = bind(element, fluidui.Computed2(m.project, m.search, projectNodes), fluidui.Target[[]fluidui.TreeNode]{
+	element = bind(element, fluidui.Computed2(fluidui.Computed2(m.project, m.search, projectNodes), l.making, withNewRow), fluidui.Target[[]fluidui.TreeNode]{
 		Name: "project", OneWay: true,
 		Apply: func(_ *fluidui.UI, _ *fluidui.Widget, nodes []fluidui.TreeNode) error { return l.show(nodes) },
 	})
@@ -197,10 +194,16 @@ func (l *projectList) element() fluidui.Element {
 			return false, false
 		},
 	})
-	return whenShown(element, func(ui *fluidui.UI, _ string) {
+	element = whenShown(element, func(ui *fluidui.UI, _ string) {
 		inkIcons(ui, l.view, listIndent, func() map[string]treeMark { return l.marks })
 		l.handlePointer(ui)
 	})
+	menu := fluidui.NewContextMenu(fluidui.ContextMenuProps{OnAction: l.act}, element).ID("project-menu").Grow(1)
+	menu.Widget.OptionsAt = func(x, y float64) []fluidui.SelectOption {
+		l.clicked, _ = l.view.RowAt(x, y)
+		return l.menuOptions()
+	}
+	return fluidui.FlexColumn(menu, l.nameField()).Grow(1)
 }
 
 func (l *projectList) show(nodes []fluidui.TreeNode) error {
@@ -218,6 +221,10 @@ func (l *projectList) show(nodes []fluidui.TreeNode) error {
 	}
 	l.nodes = nodes
 	l.marks = treeMarks(nodes, func(id string) (mark, bool) {
+		if id == newRow {
+			m := l.making.Get().mark()
+			return m, m.icon != 0
+		}
 		at, ok := placeOf(id)
 		return l.m.markOf(at), ok
 	})
@@ -226,6 +233,9 @@ func (l *projectList) show(nodes []fluidui.TreeNode) error {
 
 // selectOpen marks what is in the middle.
 func (l *projectList) selectOpen() error {
+	if l.making.Get().kind != nothingNew {
+		return l.view.Select(newRow) // which brings it into view
+	}
 	id := nodeOf(inMiddle(l.m.middle.Get(), l.m.sceneFile.Get()))
 	if !slices.ContainsFunc(l.nodes, func(n fluidui.TreeNode) bool { return n.ID == id }) {
 		id = "" // a search can leave it out

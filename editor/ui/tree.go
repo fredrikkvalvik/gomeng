@@ -23,6 +23,7 @@ func entityButtons(m *model) fluidui.Element {
 		iconButton("add", "plus", "Add entity", m.addEntity).BindEnabled(m.hasScene),
 		iconButton("duplicate", "copy", "Duplicate", m.duplicate).BindEnabled(m.hasEntity),
 		iconButton("delete", "trash", "Delete", m.remove).BindEnabled(m.hasEntity),
+		iconButton("make-template", "component", "Make a template of it", m.makeTemplate).BindEnabled(m.hasEntity),
 		fluidui.FlexRow().Grow(1), // the last one goes to the right
 		iconButton("fold", "chevrons-up-down", "Open or close all", m.tree.foldAll).BindEnabled(fluidui.Computed(m.search, func(search string) bool { return search == "" })),
 	).Gap(space).Padding(space).NoShrink()

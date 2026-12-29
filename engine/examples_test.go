@@ -19,6 +19,9 @@ func TestExampleFilesAreAsSaved(t *testing.T) {
 	require.NoError(t, err)
 	require.NotEmpty(t, files)
 	for _, path := range files {
+		if isForEditor(path) {
+			continue
+		}
 		file, err := os.ReadFile(path)
 		require.NoError(t, err)
 		if filepath.Base(filepath.Dir(path)) == data.Dir {
@@ -52,7 +55,7 @@ func TestExamplesHaveWhatTheyShow(t *testing.T) {
 		files, err := filepath.Glob("*/*.toml")
 		require.NoError(t, err)
 		for _, path := range files {
-			if filepath.Dir(path) == data.Dir {
+			if filepath.Dir(path) == data.Dir || isForEditor(path) {
 				continue
 			}
 			s, _, err := scene.Load(os.DirFS("."), path)
@@ -63,6 +66,10 @@ func TestExamplesHaveWhatTheyShow(t *testing.T) {
 		}
 	}
 }
+
+// isForEditor says if a file has settings of the editor, which are there once somebody has
+// opened the game in it.
+func isForEditor(path string) bool { return filepath.Base(filepath.Dir(path)) == ".gomeng" }
 
 // skipIfShort marks a test as slow.
 func skipIfShort(t *testing.T) {

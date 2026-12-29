@@ -45,6 +45,7 @@ type controls interface {
 	OpenScene(name string) error
 	PutUnder(template bool, name, under string) error
 	NewScene(name string, in3D bool) error
+	CopyScene(of, name string) error
 	NewTemplate(name string) error
 	Export() (folder string, err error)
 	EditData(at session.Place, edits ...data.Edit) error
@@ -126,8 +127,7 @@ type model struct {
 	// The dialogs that are open.
 	leaving  *fluidui.Property[bool] // about unsaved edits; next has what comes after
 	conflict *fluidui.Property[bool]
-	goesOn   bool // keeping the edits in a conflict ends what leaving has asked about; for the UI thread only
-	naming   *fluidui.Property[bool]
+	goesOn   bool                      // keeping the edits in a conflict ends what leaving has asked about; for the UI thread only
 	renaming *fluidui.Property[bool]   // what else changes; next does it
 	copying  *fluidui.Property[bool]   // whether to copy the parts too
 	question *fluidui.Property[string] // what those two say
@@ -154,12 +154,6 @@ type model struct {
 	search      *fluidui.Property[string] // what the names in the entity list must have
 	scenes      *fluidui.Property[[]string]
 	templates   *fluidui.Property[[]string]
-	newTemplate *fluidui.Property[bool]   // the new one is a template, not a scene
-	templateOf  *fluidui.Property[string] // the entity that the new template is made of, or empty
-	newTitle    fluidui.Ref[string]
-	newScene3D  *fluidui.Property[bool]   // the new scene begins with a camera, a sun and a ground
-	sceneName   *fluidui.Property[string] // the new one's
-	nameProblem *fluidui.Property[string]
 
 	logged       *fluidui.Property[[]session.LogLine]
 	shownLog     fluidui.Ref[[]session.LogLine]
@@ -223,7 +217,6 @@ func newModel() *model {
 		middle:        fluidui.NewProperty(""),
 		leaving:       fluidui.NewProperty(false),
 		conflict:      fluidui.NewProperty(false),
-		naming:        fluidui.NewProperty(false),
 		renaming:      fluidui.NewProperty(false),
 		copying:       fluidui.NewProperty(false),
 		question:      fluidui.NewProperty(""),
@@ -237,12 +230,7 @@ func newModel() *model {
 		search:        fluidui.NewProperty(""),
 		scenes:        fluidui.NewProperty([]string(nil)),
 		templates:     fluidui.NewProperty([]string(nil)),
-		newTemplate:   fluidui.NewProperty(false),
-		templateOf:    fluidui.NewProperty(""),
-		newScene3D:    fluidui.NewProperty(false),
 		ownEye:        fluidui.NewProperty(true),
-		sceneName:     fluidui.NewProperty(""),
-		nameProblem:   fluidui.NewProperty(""),
 		logged:        fluidui.NewProperty([]session.LogLine(nil)),
 		onlyProblems:  fluidui.NewProperty(false),
 		folded:        map[string]bool{},
@@ -261,7 +249,7 @@ func newModel() *model {
 	m.browser.drags = true
 	m.panel = newScenePanel(m)
 	m.tree = &entityTree{model: m, unfolded: map[string]bool{}}
-	m.list = &projectList{m: m, folded: map[string]bool{}, dropped: fluidui.NewProperty(false)}
+	m.list = newProjectList(m)
 	m.trail = newTrail()
 	m.data = newDataTable(m, gridID, m.middle)
 	m.panels = newPanels(m)
@@ -302,12 +290,6 @@ func newModel() *model {
 	m.has3D = fluidui.Computed(m.entities, in3D)
 	both := func(a, b bool) bool { return a && b }
 	m.ownView3D = fluidui.Computed2(fluidui.Computed2(m.has3D, m.ownEye, both), m.playing, func(own, playing bool) bool { return own && !playing })
-	m.newTitle = fluidui.Computed(m.newTemplate, func(template bool) string {
-		if template {
-			return "New template"
-		}
-		return "New scene"
-	})
 	m.shownLog = fluidui.Computed2(m.logged, m.onlyProblems, filterLog)
 	m.logTitle = fluidui.Computed(m.logged, logTitle)
 	m.choices = fluidui.Computed(m.scripts, componentChoices)

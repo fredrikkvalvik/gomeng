@@ -77,33 +77,6 @@ func TestOpeningAsksAboutUnsavedEdits(t *testing.T) {
 	assert.Empty(t, s.r.calls, "nothing was saved")
 }
 
-func TestNewSceneDialog(t *testing.T) {
-	s := newSceneScreen(t)
-	s.m.newScene()
-	s.frame()
-	s.r.sceneError = errors.New("there is one already")
-	s.typeOver("new-scene-name", "boss")
-	s.press("new-scene-create")
-	assert.True(t, s.m.naming.Get(), "it stays open to try another name")
-	assert.Equal(t, "there is one already", s.widget("new-scene-problem").Text)
-
-	s.r.sceneError = nil
-	s.typeOver("new-scene-name", "menu")
-	s.ui.KeyDown(fluidui.KeyEnter, false)
-	s.frame()
-	assert.False(t, s.m.naming.Get())
-	assert.Equal(t, []string{"new boss", "new menu"}, s.r.calls)
-}
-
-func TestNewTemplateDialog(t *testing.T) {
-	s := newSceneScreen(t)
-	s.m.askForName(true)
-	s.frame()
-	s.typeOver("new-scene-name", "enemy")
-	s.press("new-scene-create")
-	assert.Equal(t, []string{"new template enemy"}, s.r.calls)
-}
-
 func TestTitle(t *testing.T) {
 	assert.Equal(t, "mover – Gomeng", titleOf(session.View{Project: "mover"}))
 	assert.Equal(t, "main (unsaved) – mover – Gomeng", titleOf(session.View{Project: "mover", SceneFile: "main.toml", Unsaved: true}))

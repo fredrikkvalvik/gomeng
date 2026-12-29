@@ -139,6 +139,19 @@ func TestASceneTheGameCannotLoadCanBeRepaired(t *testing.T) {
 	assert.IsType(t, protocol.Change{}, <-p.received)
 }
 
+func TestCopyAScene(t *testing.T) {
+	s, _ := running(t)
+	require.NoError(t, s.Edit(scene.Rename{Entity: s.id, Name: "Hero"}))
+	from := filepath.Base(s.path)
+	assert.Error(t, s.CopyScene(from, strings.TrimSuffix(from, ".toml")), "that name is taken")
+	require.NoError(t, s.CopyScene(from, "other"))
+	view := s.viewer.view()
+	assert.Equal(t, "other.toml", view.SceneFile)
+	assert.Equal(t, "Hero", view.Entities[0].Name, "unsaved edits are in it too")
+	assert.Equal(t, []string{from}, view.UnsavedScenes)
+	assert.NotContains(t, s.readFile(), "Hero")
+}
+
 func TestNewSceneIn3D(t *testing.T) {
 	s, _ := running(t)
 	require.NoError(t, s.NewScene("island", true))

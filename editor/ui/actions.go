@@ -33,8 +33,8 @@ var (
 	fileActions = []action{
 		{id: "new-project", label: "New Project…", do: (*model).askForProject},
 		{id: "open", label: "Open Project…", key: fluidui.KeyO, do: (*model).pickProject},
-		{id: "new-scene", label: "New Scene…", do: (*model).newScene},
-		{id: "new-template", label: "New Template…", do: func(m *model) { m.askForName(true) }},
+		{id: "new-scene", label: "New Scene", do: func(m *model) { m.list.begin(making{kind: newScene}) }},
+		{id: "new-template", label: "New Template", do: func(m *model) { m.list.begin(making{kind: newTemplate}) }},
 		{id: "save", label: "Save", key: fluidui.KeyS, do: func(m *model) { m.save() }},
 		{id: "export", label: "Export…", do: (*model).export},
 		{id: "settings", label: "Settings…", key: ",", do: (*model).showSettings},
@@ -58,7 +58,7 @@ var (
 		{id: "add-child", label: "Add Child", key: fluidui.KeyN, shift: true, do: inTableOrScene(nothing, (*model).addChild)},
 		{id: "duplicate", label: "Duplicate", key: fluidui.KeyD, do: inTableOrScene((*model).duplicateEntry, (*model).duplicate)},
 		{id: "delete", label: "Delete", do: inTableOrScene((*model).removeEntry, (*model).remove)},
-		{id: "make-template", label: "Make Template…", do: inTableOrScene(nothing, (*model).askForTemplateName)},
+		{id: "make-template", label: "Make Template", do: inTableOrScene(nothing, (*model).makeTemplate)},
 	}
 	entryActions = []action{
 		{id: "rename", label: "Rename", do: (*model).renameSelected},
@@ -478,7 +478,7 @@ func enumerate(names []string) string {
 
 // asking says if a dialog waits for an answer.
 func (m *model) asking() bool {
-	return m.leaving.Get() || m.conflict.Get() || m.naming.Get() || m.renaming.Get() || m.copying.Get() || m.exporting.open.Get() || m.creating.open.Get() || m.picker.open.Get() || m.code.open.Get()
+	return m.leaving.Get() || m.conflict.Get() || m.renaming.Get() || m.copying.Get() || m.exporting.open.Get() || m.creating.open.Get() || m.picker.open.Get() || m.code.open.Get()
 }
 
 // mayLeave says if the editor can close now. If not, it asks the user, and the
@@ -496,6 +496,9 @@ func (m *model) mayLeave() bool {
 // not fit, and the window says why.
 func (m *model) finishTyping() bool {
 	if m.active != nil && !m.active.commitText(m.activeInput) {
+		return false
+	}
+	if !m.list.finish() {
 		return false
 	}
 	if m.typingInCell() {
@@ -563,7 +566,6 @@ func dialogs(m *model) []fluidui.Element {
 			ID(id).Title(title).Description(text).CancelID(id + "-cancel").BindOpen(open)
 	}
 	return []fluidui.Element{
-		newSceneDialog(m),
 		exportDialog(m),
 		newProjectDialog(m),
 		filePickerDialog(m),

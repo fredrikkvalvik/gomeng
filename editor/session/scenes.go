@@ -46,6 +46,30 @@ func (s *Session) NewScene(name string, in3D bool) error {
 	return s.newFile("scene", name, func(string) (*scene.Scene, string) { return start(), "" })
 }
 
+// CopyScene makes a scene that begins as another one is now, also with its unsaved edits,
+// and opens it. of is the name of its file.
+func (s *Session) CopyScene(of, name string) error {
+	name, err := newName("scene", name)
+	if err != nil {
+		return err
+	}
+	s.mu.Lock()
+	choice := ""
+	if s.scene == nil {
+		err = errNotStarted
+	} else {
+		var doc *sceneDocument
+		if doc, err = s.opened(s.fileOf(of)); err == nil {
+			choice, err = s.create("scene", name, "", doc.Scene)
+		}
+	}
+	s.mu.Unlock()
+	if err != nil {
+		return err
+	}
+	return s.OpenScene(choice)
+}
+
 // NewTemplate makes a template of one empty entity and opens it, as OpenScene
 // does.
 func (s *Session) NewTemplate(name string) error {
