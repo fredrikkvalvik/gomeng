@@ -41,7 +41,11 @@ type workbench struct {
 	surface surface
 	panels  *panels
 	menus   []menu
-	dialogs []fluidui.Ref[bool] // which of them are open
+	// gameActions are those of the game's own workbench, and refused is what the log says about
+	// their shortcuts. mu guards both.
+	gameActions []action
+	refused     []string
+	dialogs     []fluidui.Ref[bool] // which of them are open
 	// What a window can have more of, or nil.
 	keyDown func(ui *fluidui.UI, key fluidui.Key, modifiers fluidui.Modifiers) bool // true if the key was for it
 	keyUp   func(ui *fluidui.UI, key fluidui.Key)

@@ -1,6 +1,7 @@
 package scripting_test
 
 import (
+	"slices"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -153,4 +154,26 @@ func TestAllThatIsSelectedMoves(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, []string{"2"}, done.Selected)
 	assert.True(t, done.Selects)
+}
+
+func TestAnAction(t *testing.T) {
+	h := newHost(t)
+	bench, call := canvasOf(t, h)
+	assert.Equal(t, []api.ActionType{{Name: "Double", Shortcut: api.Shortcut{Key: "D", Shift: true}}}, bench.Actions)
+	spots := func(at ...api.Vec2) []api.Field { return []api.Field{{Name: "Spots", Value: valueOf(t, at)}} }
+	call.Act = api.ToolAct{Kind: api.ToolAction, ID: "Double"}
+	call.Fields = spots(api.Vec2{X: 1}, api.Vec2{X: 2})
+	done, err := h.RunTool(call)
+	require.NoError(t, err)
+	assert.Equal(t, spots(api.Vec2{X: 1}, api.Vec2{X: 2}, api.Vec2{X: 1}, api.Vec2{X: 2}), done.Changed)
+	assert.Equal(t, []string{"3"}, done.Selected)
+	assert.Len(t, done.Marks, 4, "and the mode shows it")
+
+	call.Fields = spots()
+	done, err = h.RunTool(call)
+	require.NoError(t, err)
+	assert.Empty(t, done.Changed)
+	assert.True(t, slices.ContainsFunc(done.Controls, func(c api.ToolControl) bool {
+		return c.Kind == api.ToolProblem && c.Label == "nothing to double"
+	}), "it says why")
 }

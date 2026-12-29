@@ -10,14 +10,21 @@ import (
 )
 
 // Workbench describes a window of the editor for one entry of a type of data: a surface in
-// the middle, modes for working on that, and panels around it. See RegisterWorkbench.
+// the middle, modes for working on that, panels around it, and actions in the menu bar. See
+// RegisterWorkbench.
 type Workbench[T any] struct {
 	surface func(p Preview, entry Ref[T])
 	modes   []benchPart[T]
 	panels  []benchPart[T]
+	actions []benchPart[T]
+	inMenu  []api.ActionType // the same actions
 }
 
-// benchPart is a mode or a panel.
+// Shortcut is what the user presses for an action, together with Command on macOS or Ctrl on
+// other systems.
+type Shortcut = api.Shortcut
+
+// benchPart is a mode, a panel or an action.
 type benchPart[T any] struct {
 	name string
 	show func(t *Tool, v *T)
@@ -42,6 +49,26 @@ func (w *Workbench[T]) Mode(name string, use func(t *Tool, v *T)) {
 	w.modes = append(w.modes, newPart("modes", w.modes, name, use))
 }
 
+// Action adds something that the user can do in every mode, from the menu bar or with a shortcut.
+// do is like the show of a Panel, but runs only then, before the mode and the panels, and nobody
+// sees the controls that it shows. An action named Delete also gets the keys Delete and Backspace
+// on the surface. An empty Shortcut means none. If the editor needs the same one, the action
+// goes without.
+func (w *Workbench[T]) Action(name string, shortcut Shortcut, do func(t *Tool, v *T)) {
+	shortcut.Key = strings.ToUpper(shortcut.Key)
+	key := shortcut.Key
+	if key != "" && (len(key) != 1 || !strings.Contains("ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789", key)) {
+		panic(fmt.Sprintf("script: the shortcut of the action %s is %q, which is not one letter or digit", name, key))
+	}
+	for _, other := range w.inMenu {
+		if key != "" && other.Shortcut == shortcut {
+			panic(fmt.Sprintf("script: the actions %s and %s have the same shortcut", other.Name, name))
+		}
+	}
+	w.actions = append(w.actions, newPart("actions", w.actions, name, do))
+	w.inMenu = append(w.inMenu, api.ActionType{Name: name, Shortcut: shortcut})
+}
+
 func newPart[T any](kind string, others []benchPart[T], name string, show func(t *Tool, v *T)) benchPart[T] {
 	for _, other := range others {
 		if other.name == name {
@@ -57,6 +84,7 @@ type workbenchType struct {
 	toolType
 	modes   []string
 	panels  []string
+	actions []api.ActionType
 	surface func(p Preview, key string) // nil if it has none
 }
 
@@ -82,6 +110,11 @@ func RegisterWorkbench[T any](name string, describe func(w *Workbench[T])) {
 		typ:      typ,
 		fresh:    func() any { return new(T) },
 		run: func(t *Tool, v any) {
+			for _, a := range w.actions {
+				if _, now := t.did(api.ToolAction, a.name); now {
+					t.showPart("", "action:"+a.name+"/", func() { t.heard = true; a.show(t, v.(*T)) })
+				}
+			}
 			for i, m := range w.modes {
 				if m.name == t.call.Mode || i == 0 && !slices.Contains(b.modes, t.call.Mode) {
 					t.showPart("", "mode:"+m.name+"/", func() { m.show(t, v.(*T)) })
@@ -92,6 +125,7 @@ func RegisterWorkbench[T any](name string, describe func(w *Workbench[T])) {
 			}
 		},
 	}}
+	b.actions = w.inMenu
 	for _, m := range w.modes {
 		b.modes = append(b.modes, m.name)
 	}
@@ -110,7 +144,7 @@ func workbenchOf(typ reflect.Type) *api.WorkbenchType {
 	if !ok {
 		return nil
 	}
-	return &api.WorkbenchType{ToolType: b.ToolType, Modes: b.modes, Panels: b.panels, Surface: b.surface != nil}
+	return &api.WorkbenchType{ToolType: b.ToolType, Modes: b.modes, Panels: b.panels, Actions: b.actions, Surface: b.surface != nil}
 }
 
 // showPart shows one part of a workbench, whose IDs begin with group. Its controls are for a

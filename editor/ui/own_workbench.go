@@ -112,6 +112,78 @@ func (m *workbench) showOwnPanels() {
 	}
 }
 
+// taken are the keys that systems and text fields use together with the one for shortcuts. They
+// are the same for all systems, so that a game has the same shortcuts on each.
+var taken = []action{
+	{key: "x"}, {key: "c"}, {key: "v"}, {key: "a"}, {key: "y"}, // for texts
+	{key: "h"}, {key: "m"}, {key: "q"}, {key: "w"}, // for windows
+	{key: "q", shift: true}, {key: "3", shift: true}, {key: "4", shift: true}, {key: "5", shift: true}, // of macOS
+}
+
+// followActions takes over the actions of the game's workbench. It returns true if they are
+// others than before. One whose shortcut is taken goes without, and the log says so once.
+func (w *entryWorkbench) followActions() bool {
+	var types []api.ActionType
+	if own := w.tableNamed(w.of.Table).Workbench; own != nil {
+		types = own.Actions
+	}
+	var actions []action
+	var refused []string
+	others := append(w.editorActions(), taken...)
+	for _, t := range types {
+		a := action{id: "own/" + t.Name, label: t.Name, key: fluidui.Key(strings.ToLower(t.Shortcut.Key)), shift: t.Shortcut.Shift}
+		a.do = func() { w.useAction(t.Name) }
+		if slices.ContainsFunc(others, func(other action) bool { return !other.lists && other.sameKeys(a) }) {
+			keys := w.commandName() + t.Shortcut.Key
+			if a.shift {
+				keys = "Shift+" + keys
+			}
+			refused = append(refused, "The action "+t.Name+" has no shortcut, because the editor needs "+keys)
+			a.key = ""
+		}
+		actions = append(actions, a)
+	}
+	w.mu.Lock()
+	same := slices.EqualFunc(w.gameActions, actions, func(a, b action) bool {
+		return a.label == b.label && (a.key == "" && b.key == "" || a.sameKeys(b))
+	})
+	news := slices.DeleteFunc(refused, func(s string) bool { return slices.Contains(w.refused, s) })
+	w.gameActions, w.refused = actions, append(w.refused, news...)
+	w.mu.Unlock()
+	for _, text := range news {
+		w.note(text)
+	}
+	return !same
+}
+
+// useAction lets the game do one of its actions. What the user types is finished first, and the
+// field loses the focus, because it can be about something else after that.
+func (m *workbench) useAction(name string) {
+	if !m.finishTyping() || m.dragging() {
+		return
+	}
+	if v := m.surface.view(); v != nil {
+		m.ui.Load().RestoreFocus(v.id)
+	}
+	m.mu.Lock()
+	at := slices.IndexFunc(m.tools.open, func(box *toolbox) bool { return box.stays })
+	var box *toolbox
+	if at >= 0 {
+		box = m.tools.open[at]
+	}
+	m.mu.Unlock()
+	if box != nil { // or else the entry cannot be changed
+		m.actTool(box, api.ToolAct{Kind: api.ToolAction, ID: name}, false)
+	}
+}
+
+// dragging says if the user is in the middle of a gesture on a surface.
+func (m *workbench) dragging() bool {
+	return slices.ContainsFunc(m.surfaces, func(p *gripped) bool {
+		return p.held != nil || p.drawing.stroke != nil || p.drawing.box != nil
+	})
+}
+
 // modeOf returns the mode of a workbench that is in use: the one that was chosen, or the first.
 func modeOf(b *api.WorkbenchType, chosen string) string {
 	if b == nil || len(b.Modes) == 0 {

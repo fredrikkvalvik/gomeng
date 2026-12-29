@@ -242,6 +242,11 @@ func (p *gripped) deleteMarks() (some bool) {
 	if p.held != nil {
 		return false
 	}
+	own := p.m.ofGame()
+	if at := slices.IndexFunc(own, func(a action) bool { return a.label == api.DeleteAction }); at >= 0 {
+		own[at].do()
+		return true
+	}
 	p.mu.Lock()
 	views := p.tools()
 	p.mu.Unlock()

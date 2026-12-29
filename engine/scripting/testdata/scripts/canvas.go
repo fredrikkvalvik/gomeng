@@ -2,6 +2,7 @@ package scripts
 
 import (
 	"fmt"
+	"slices"
 
 	"github.com/fredrikkvalvik/gomeng/engine/script"
 )
@@ -17,6 +18,13 @@ func init() {
 	script.RegisterWorkbench("Canvas", func(w *script.Workbench[canvas]) {
 		w.Mode("Move", moveSpots)
 		w.Mode("Draw", drawSpots)
+		w.Action("Double", script.Shortcut{Key: "d", Shift: true}, func(t *script.Tool, c *canvas) {
+			if len(c.Spots) == 0 {
+				panic("nothing to double")
+			}
+			c.Spots = append(slices.Clone(c.Spots), c.Spots...)
+			t.Select(fmt.Sprint(len(c.Spots) - 1))
+		})
 		w.Panel("Count", func(t *script.Tool, c *canvas) {
 			t.Text(fmt.Sprint(len(c.Spots), " spots"))
 			if t.Button("Select the last") {

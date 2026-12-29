@@ -2,7 +2,6 @@ package ui
 
 import (
 	"errors"
-	"runtime"
 	"slices"
 	"strconv"
 	"strings"
@@ -25,6 +24,13 @@ type action struct {
 	shift bool
 	alt   bool
 	do    func()
+	// lists says that it does nothing unless a list of references has the focus, so its shortcut
+	// is free for something else.
+	lists bool
+}
+
+func (a action) sameKeys(b action) bool {
+	return a.key != "" && a.key == b.key && a.shift == b.shift && a.alt == b.alt
 }
 
 // The menus that a workbench can have actions in. Those for entities are in the tree's menu
@@ -78,12 +84,35 @@ func (m *workbench) actionsIn(name string) (actions []action) {
 	return actions
 }
 
-// allActions returns those of all menus.
-func (m *workbench) allActions() (actions []action) {
+// allActions returns those of all menus, with those of the game at the end.
+func (m *workbench) allActions() []action { return append(m.editorActions(), m.ofGame()...) }
+
+// findAction returns the first action that is meant. One that is only for lists comes after all
+// others, because perform finds it if such a list has the focus.
+func (m *workbench) findAction(meant func(action) bool) (action, bool) {
+	all := m.allActions()
+	at := slices.IndexFunc(all, func(a action) bool { return !a.lists && meant(a) })
+	if at < 0 {
+		at = slices.IndexFunc(all, meant)
+	}
+	if at < 0 {
+		return action{}, false
+	}
+	return all[at], true
+}
+
+func (m *workbench) editorActions() (actions []action) {
 	for _, of := range m.menus {
 		actions = append(actions, of.actions...)
 	}
 	return actions
+}
+
+// ofGame returns the actions of the game's own workbench.
+func (m *workbench) ofGame() []action {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return m.gameActions
 }
 
 func (a action) shortcut() string {
@@ -105,13 +134,16 @@ func (a action) shortcut() string {
 // window opens recent projects.
 func menuBar(m *workbench, main *model) *application.Menu {
 	menu := application.NewMenu()
-	if runtime.GOOS == "darwin" {
+	if m.system == macOS {
 		menu.AddRole(application.AppMenu)
 	}
+	own := m.ofGame()
 	add := func(menu *application.Menu, actions []action) {
 		for _, a := range actions {
 			item := menu.Add(a.label).OnClick(func(*application.Context) { m.fromMenuBar(a) })
-			if a.shortcut() != "" {
+			// The system would choose between two with the same keys. perform does it for lists.
+			taken := a.lists && slices.ContainsFunc(own, a.sameKeys)
+			if a.shortcut() != "" && !taken {
 				item.SetAccelerator(a.shortcut())
 			}
 		}
@@ -143,6 +175,9 @@ func menuBar(m *workbench, main *model) *application.Menu {
 			add(menu.AddSubmenu(name), actions)
 		}
 	}
+	if len(own) > 0 {
+		add(menu.AddSubmenu(m.tableNamed(m.of.Table).Workbench.Name), own)
+	}
 	menu.AddRole(application.WindowMenu)
 	return menu
 }
@@ -159,13 +194,20 @@ func (m *workbench) fromMenuBar(a action) {
 }
 
 // perform does an action. What is for entries is for those of the list that has the
-// focus, if one has.
+// focus, if one has. Such a list also gets the keys that the game has for something else.
 func (m *workbench) perform(a action) {
+	if all := m.editorActions(); m.focusedList() != nil {
+		if i := slices.IndexFunc(all, func(b action) bool { return b.lists && b.sameKeys(a) }); i >= 0 {
+			a = all[i]
+		}
+	}
 	if g := m.focusedList(); g != nil && slices.Contains([]string{"add", "duplicate", "delete", "move-up", "move-down"}, a.id) {
 		g.act(a.id)
 		return
 	}
-	a.do()
+	if a.do != nil { // or it is only for lists
+		a.do()
+	}
 }
 
 // focusedList returns the grid with the focus if it is not one of a whole table:
@@ -190,19 +232,17 @@ func (m *workbench) focusedList() *entryGrid {
 // shortcutPressed does the action that belongs to a key, if there is one.
 func (m *workbench) shortcutPressed(key fluidui.Key, modifiers fluidui.Modifiers) bool {
 	command, other := modifiers.Control, modifiers.Meta
-	if runtime.GOOS == "darwin" {
+	if m.system == macOS {
 		command, other = other, command
 	}
 	if m.passKeys || !command || other {
 		return false
 	}
-	for _, a := range m.allActions() {
-		if a.key == key && a.shift == modifiers.Shift && a.alt == modifiers.Alt {
-			m.perform(a)
-			return true
-		}
+	a, ok := m.findAction(action{key: key, shift: modifiers.Shift, alt: modifiers.Alt}.sameKeys)
+	if ok {
+		m.perform(a)
 	}
-	return false
+	return ok
 }
 
 // menuOptions is the menu of the tree. On an entity it has all its actions.

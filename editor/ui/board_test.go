@@ -20,6 +20,7 @@ import (
 type Board struct {
 	Pins  []Pin
 	Ropes []Rope
+	Posts []script.Ref[Tower]
 }
 
 // Pin is something on a Board.
@@ -38,11 +39,29 @@ func init() {
 		w.Mode("Pick", pickPins)
 		w.Mode("Tidy", tidyPins)
 		w.Mode("Draw", drawRopes)
+		w.Action("Duplicate", script.Shortcut{Key: "D"}, func(t *script.Tool, b *Board) {
+			var names []string
+			for _, p := range b.Pins {
+				if slices.Contains(t.Selected(), p.Name) {
+					p = Pin{p.Name + "2", p.At.Add(script.Vec2{Y: 1})}
+					b.Pins, names = append(slices.Clone(b.Pins), p), append(names, p.Name)
+				}
+			}
+			t.Select(names...)
+		})
+		w.Action("Delete", script.Shortcut{}, func(t *script.Tool, b *Board) {
+			b.Pins = slices.DeleteFunc(slices.Clone(b.Pins), func(p Pin) bool { return slices.Contains(t.Selected(), p.Name) })
+		})
+		w.Action("Straighten", script.Shortcut{Key: "S"}, func(_ *script.Tool, b *Board) {
+			for i := range b.Pins {
+				b.Pins[i].At.Y = 0
+			}
+		})
 		w.Panel("Pins", func(t *script.Tool, b *Board) {
 			t.Text(fmt.Sprintf("%d pins", len(b.Pins)))
 			t.Text(fmt.Sprint("Selected: ", strings.Join(t.Selected(), " ")))
-			for i := range b.Pins {
-				t.Group(fmt.Sprint("Pin ", i+1), func() { t.Field(&b.Pins[i].Name) })
+			if len(b.Pins) > 1 {
+				t.Field(&b.Pins[1].Name) // of the second one, whichever that is
 			}
 		})
 	})
@@ -277,5 +296,116 @@ func TestADragWithoutModesMovesTheView(t *testing.T) {
 		before := e.Game.Preview().Look
 		e.Drag(editortest.InPreview(1, 1), editortest.InPreview(2, 1))
 		assert.NotEqual(t, before, e.Game.Preview().Look)
+	})
+}
+
+func TestActionsOfAWorkbench(t *testing.T) {
+	names := func(t *testing.T, wall *editortest.Entry) (all []string) {
+		t.Helper()
+		for _, p := range pinsOf(t, wall) {
+			all = append(all, p.Name)
+		}
+		return all
+	}
+	for system, keys := range map[string]struct{ command, other string }{
+		"darwin": {"cmd+d", "ctrl+d"}, "linux": {"ctrl+d", ""}, "windows": {"ctrl+d", ""},
+	} {
+		t.Run(system, func(t *testing.T) {
+			editortest.RunOn(t, system, pinned, func(t *testing.T, e *editortest.Editor) {
+				openEntry(e, "boards", "wall")
+				e.EntryWindow("boards", "wall", func(wall *editortest.Entry) {
+					e.Click(editortest.InPreview(0, 0))
+					if keys.other != "" {
+						e.Press(keys.other)
+						assert.Equal(t, []string{"a", "b", "c"}, names(t, wall))
+					}
+					e.Press(keys.command)
+					assert.Equal(t, []string{"a", "b", "c", "b2"}, names(t, wall))
+					assert.Equal(t, []string{"b2"}, e.Game.Preview().Selected)
+					e.Command("Duplicate")
+					assert.Equal(t, []string{"a", "b", "c", "b2", "b22"}, names(t, wall), "it is in the menu bar too")
+					e.Press("cmd+z")
+					e.Press("cmd+z")
+					assert.Equal(t, []string{"a", "b", "c"}, names(t, wall), "each is one step")
+
+					e.Drag(editortest.InPreview(2, 0), editortest.InPreview(2, 2))
+					e.Press("cmd+s")
+					assert.Equal(t, 2.0, pinsOf(t, wall)[2].At.Y, "the editor needs this one")
+					assert.Contains(t, e.Read("data/boards.toml"), "at = [2.0, 2.0]")
+					e.Command("Straighten")
+					assert.Equal(t, 0.0, pinsOf(t, wall)[2].At.Y)
+				})
+				e.Click("Log")
+				key := map[bool]string{true: "⌘S", false: "Ctrl+S"}[system == "darwin"]
+				e.Panel("Log", func(log *editortest.Scope) {
+					assert.True(t, log.Sees("The action Straighten has no shortcut, because the editor needs "+key))
+				})
+			})
+		})
+	}
+}
+
+func TestDeleteOnASurfaceIsAnAction(t *testing.T) {
+	atBoard(t, func(t *testing.T, e *editortest.Editor, wall *editortest.Entry) {
+		e.Click(editortest.InPreview(0, 0))
+		e.Click("Tidy")
+		e.Press("backspace")
+		assert.Len(t, pinsOf(t, wall), 2, "also in a mode without handles")
+	})
+}
+
+func TestAnActionAfterTyping(t *testing.T) {
+	atBoard(t, func(t *testing.T, e *editortest.Editor, wall *editortest.Entry) {
+		e.Click(editortest.InPreview(-2, 0))
+		e.Panel("Pins", func(pins *editortest.Scope) {
+			pins.Click("Name")
+			e.Press("cmd+a")
+			e.Type("long")
+			e.Command("Delete")
+			assert.Equal(t, []Pin{{"long", script.Vec2{}}, {"c", script.Vec2{X: 2}}}, pinsOf(t, wall))
+			e.Press("x")
+			assert.Equal(t, "c", pinsOf(t, wall)[1].Name, "the next one does not get what is typed then")
+		})
+		e.Hold(editortest.InPreview(0, 0), func(d *editortest.Drag) {
+			d.To(editortest.InPreview(0, 2))
+			e.Press("cmd+d")
+		})
+		assert.Len(t, pinsOf(t, wall), 2, "nothing happens in the middle of a drag")
+	})
+}
+
+func TestAListComesBeforeAnAction(t *testing.T) {
+	atBoard(t, func(t *testing.T, e *editortest.Editor, wall *editortest.Entry) {
+		e.Click(editortest.InPreview(0, 0))
+		wall.List("Posts", func(posts *editortest.List) {
+			posts.Click("Add")
+			posts.Row(1, func(r *editortest.Row) { r.Select() })
+			e.Press("cmd+d")
+			assert.Len(t, posts.Column("#"), 2)
+			assert.Len(t, pinsOf(t, wall), 3)
+			e.Click(editortest.InPreview(0, 0))
+			e.Press("cmd+d")
+			assert.Len(t, posts.Column("#"), 2)
+			assert.Len(t, pinsOf(t, wall), 4)
+		})
+	})
+}
+
+func TestActionsFollowTheCode(t *testing.T) {
+	atBoard(t, func(t *testing.T, e *editortest.Editor, wall *editortest.Entry) {
+		e.Click(editortest.InPreview(0, 0))
+		e.Game.ChangeTypes(func(types *api.Types) {
+			for i := range types.Data {
+				if own := types.Data[i].Workbench; types.Data[i].Name == "boards" {
+					changed := *own
+					changed.Actions = []api.ActionType{{Name: "Duplicate", Shortcut: api.Shortcut{Key: "E", Shift: true}}}
+					types.Data[i].Workbench = &changed
+				}
+			}
+		})
+		e.Press("cmd+d")
+		assert.Len(t, pinsOf(t, wall), 3)
+		e.Press("cmd+shift+e")
+		assert.Len(t, pinsOf(t, wall), 4)
 	})
 }
