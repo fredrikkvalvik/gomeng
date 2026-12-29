@@ -254,13 +254,9 @@ func (m *model) goTo(at session.Place) {
 			show()
 			return
 		}
-		m.afterSaving(m.sceneUnsaved, func() {
-			err := m.session().OpenScene(at.Scene)
-			if err == nil {
-				show()
-			}
-			m.report(err)
-		})
+		if m.openScene(at.Scene) {
+			show()
+		}
 		return
 	}
 	m.entry.Set(at.Key)
@@ -485,7 +481,7 @@ func (m *model) mayLeave() bool {
 		return true
 	}
 	// What is being typed only counts on the UI thread, and may be the only edit.
-	m.ui.Load().Post(func() { m.afterSaving(m.unsaved, m.leave) })
+	m.ui.Load().Post(func() { m.afterSaving(m.leave) })
 	return false
 }
 
@@ -501,13 +497,24 @@ func (m *model) finishTyping() bool {
 	return !m.typingInCell()
 }
 
-// afterSaving does something that would lose edits. If they are unsaved, the user
+// openScene opens a scene or template, by the name of its file. It returns false if that
+// cannot be done now, and the window says why.
+func (m *model) openScene(name string) bool {
+	if !m.finishTyping() {
+		return false
+	}
+	err := m.session().OpenScene(name)
+	m.report(err)
+	return err == nil
+}
+
+// afterSaving does something that would lose unsaved edits. If there are any, the user
 // decides about them first.
-func (m *model) afterSaving(unsaved *fluidui.Property[bool], next func()) {
+func (m *model) afterSaving(next func()) {
 	if !m.finishTyping() {
 		return
 	}
-	if unsaved.Get() {
+	if m.unsaved.Get() {
 		m.askToSave(next)
 		return
 	}

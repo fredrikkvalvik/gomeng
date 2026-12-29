@@ -26,7 +26,8 @@ func entryIn(table, key string) string { return table + " " + key }
 
 // Uses returns every place that refers to an entry: in other entries, and in scripts
 // and components in scenes and templates. What is open counts as it is in the editor.
-// What a placed template has from its template only counts there. It reads all scenes, so it is not for something that happens all the time.
+// What a placed template has from its template only counts there. It looks at all files, so
+// it is not for something that happens all the time.
 func (s *Session) Uses() ([]Use, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -39,32 +40,72 @@ func (s *Session) Uses() ([]Use, error) {
 // uses is Uses for when mu is held and the types are known.
 func (s *Session) uses() (uses []Use, err error) {
 	types := *s.data.types
-	look := func(at Place, in string, known []api.FieldShape, fields []api.Field) {
-		for _, r := range data.References(types, known, fields) {
-			uses = append(uses, Use{r, at, in})
-		}
-	}
 	for _, t := range s.data.tables {
 		if typ := s.typeOf(t); typ != nil {
 			for _, e := range t.Entries {
-				look(Place{Table: t.Name, Key: e.Key}, entryIn(t.Name, e.Key), types.Structs[typ.Struct].Fields, e.Fields)
+				for _, r := range data.References(types, types.Structs[typ.Struct].Fields, e.Fields) {
+					uses = append(uses, Use{r, Place{Table: t.Name, Key: e.Key}, entryIn(t.Name, e.Key)})
+				}
 			}
 		}
 	}
+	files := s.gameFiles()
+	files.known = map[string][]byte{}
 	for _, name := range slices.Concat(s.scenes, s.templates) {
-		doc := s.scene
-		if path := s.fileOf(name); doc == nil || path != doc.path {
-			if doc, err = s.openScene(path); err != nil {
+		inScene, err := s.usesIn(name, files)
+		if err != nil {
+			return nil, err
+		}
+		uses = append(uses, inScene...)
+	}
+	return uses, nil
+}
+
+// fileUses is what a scene or template that is not open refers to, for as long as nothing
+// it depends on has changed.
+type fileUses struct {
+	types     *api.Types
+	disk      []byte
+	templates map[string][]byte
+	uses      []Use
+}
+
+// usesIn returns every place in a scene or template that refers to an entry. Call it with
+// mu held.
+func (s *Session) usesIn(name string, files gameFiles) ([]Use, error) {
+	path := s.fileOf(name)
+	if doc := s.sceneAt(path); doc != nil {
+		return s.usesOf(name, doc)
+	}
+	if last, ok := s.lastUses[name]; ok && last.types == s.data.types {
+		if disk, err := files.ReadFile(s.inGame(path)); err == nil && bytes.Equal(disk, last.disk) && !templatesDiffer(files, last.templates) {
+			return last.uses, nil
+		}
+	}
+	doc, err := s.openScene(path)
+	if err != nil {
+		return nil, err
+	}
+	uses, err := s.usesOf(name, doc)
+	if err != nil {
+		return nil, err
+	}
+	if s.lastUses == nil {
+		s.lastUses = map[string]fileUses{}
+	}
+	s.lastUses[name] = fileUses{types: s.data.types, disk: doc.disk, templates: doc.templates, uses: uses}
+	return uses, nil
+}
+
+func (s *Session) usesOf(name string, doc *sceneDocument) (uses []Use, err error) {
+	for _, e := range doc.Entities() {
+		for i, c := range e.Components {
+			label, known, fields, err := s.fieldsOf(c)
+			if err != nil {
 				return nil, err
 			}
-		}
-		for _, e := range doc.Entities() {
-			for i, c := range e.Components {
-				label, known, fields, err := s.fieldsOf(c)
-				if err != nil {
-					return nil, err
-				}
-				look(Place{Scene: name, Entity: e.ID()}, fmt.Sprintf("%s, %s, %s", SceneTitle(name), e.Name, label), known, e.OwnFields(i, fields))
+			for _, r := range data.References(*s.data.types, known, e.OwnFields(i, fields)) {
+				uses = append(uses, Use{r, Place{Scene: name, Entity: e.ID()}, fmt.Sprintf("%s, %s, %s", SceneTitle(name), e.Name, label)})
 			}
 		}
 	}
@@ -110,9 +151,9 @@ func (s *Session) unused(gone []Place) error {
 	return nil
 }
 
-// RenameEntry gives an entry another key, and changes what refers to it in the data
-// and in the open scene. It refuses to if another scene or a template does, because
-// undo could not take that back. A game that has seen the old key starts over.
+// RenameEntry gives an entry another key, and changes what refers to it in the data and in
+// all scenes and templates. Those stay open, unsaved. A game that has seen the old key
+// starts over.
 func (s *Session) RenameEntry(table, key, to string) (err error) {
 	s.update(func() {
 		var edits []documentEdit
@@ -132,15 +173,18 @@ func (s *Session) renaming(table, key, to string) (edits []documentEdit, err err
 	if err != nil {
 		return nil, fmt.Errorf("cannot find out what uses %s: %w", entryIn(table, key), err)
 	}
-	var closed []string
-	uses = slices.DeleteFunc(uses, func(u Use) bool { return u.Table != table || u.Key != key })
+	var scenes []*sceneDocument
 	for _, u := range uses {
-		if u.At.Scene != "" && (s.scene == nil || s.fileOf(u.At.Scene) != s.scene.path) {
-			closed = append(closed, u.String())
+		if u.Table != table || u.Key != key || u.At.Scene == "" {
+			continue
 		}
-	}
-	if len(closed) > 0 {
-		return nil, errors.New(entryIn(table, key) + " cannot be renamed, because these use it and are not open. Choose something else there first:\n" + strings.Join(closed, "\n"))
+		doc, err := s.opened(s.fileOf(u.At.Scene))
+		if err != nil {
+			return nil, err
+		}
+		if !slices.Contains(scenes, doc) {
+			scenes = append(scenes, doc)
+		}
 	}
 
 	keys := map[string]string{key: to}
@@ -158,17 +202,19 @@ func (s *Session) renaming(table, key, to string) (edits []documentEdit, err err
 		}
 	}
 	// Last, because an entry can refer to itself.
-	if edits, err = s.prepared(append(changes, data.Rename{Table: table, Key: key, To: to})); err != nil || s.scene == nil {
-		return edits, err
+	if edits, err = s.prepared(append(changes, data.Rename{Table: table, Key: key, To: to})); err != nil {
+		return nil, err
 	}
-	for _, e := range s.scene.Entities() {
-		for i, c := range e.Components {
-			_, known, fields, err := s.fieldsOf(c)
-			if err != nil {
-				return nil, err
-			}
-			for _, f := range data.Redirect(types, known, e.OwnFields(i, fields), table, keys) {
-				edits = append(edits, sceneEdit{s.scene, scene.SetField{Entity: e.ID(), Component: i, Field: f.Name, Value: f.Value}})
+	for _, doc := range scenes {
+		for _, e := range doc.Entities() {
+			for i, c := range e.Components {
+				_, known, fields, err := s.fieldsOf(c)
+				if err != nil {
+					return nil, err
+				}
+				for _, f := range data.Redirect(types, known, e.OwnFields(i, fields), table, keys) {
+					edits = append(edits, sceneEdit{doc, scene.SetField{Entity: e.ID(), Component: i, Field: f.Name, Value: f.Value}})
+				}
 			}
 		}
 	}

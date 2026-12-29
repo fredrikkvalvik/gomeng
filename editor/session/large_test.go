@@ -1,0 +1,77 @@
+package session
+
+import (
+	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/fredrikkvalvik/gomeng/engine/scene"
+)
+
+// makeLarge fills a game with as much as a large one could have: 200 scenes with 50
+// entities or placed templates each, 200 templates, and 5000 weapons.
+func (s *studio) makeLarge() {
+	s.t.Helper()
+	for i := range 200 {
+		template := scene.New()
+		top := template.Add(fmt.Sprintf("Thing %d", i))
+		for range 4 {
+			require.NoError(s.t, template.Add("Part").SetParent(top))
+		}
+		contents, err := template.Encode()
+		require.NoError(s.t, err)
+		s.writeTemplate(fmt.Sprintf("thing-%d.toml", i), string(contents))
+
+		text := strings.Builder{}
+		text.WriteString("format = 2\n")
+		for j := range 40 {
+			fmt.Fprintf(&text, "\n[[entity]]\nid = \"e%d\"\nname = \"Enemy\"\n\n[[entity.component]]\ntype = \"Script\"\nname = \"Mover\"\nfields = { Holds = \"w%d\" }\n", j, i)
+		}
+		for j := range 10 {
+			fmt.Fprintf(&text, "\n[[entity]]\nid = \"p%d\"\ntemplate = \"thing-%d\"\n", j, (i+j)%200)
+		}
+		require.NoError(s.t, os.WriteFile(filepath.Join(filepath.Dir(s.path), fmt.Sprintf("level-%d.toml", i)), []byte(text.String()), 0o644))
+	}
+	var entries strings.Builder
+	entries.WriteString("format = 1\n")
+	for i := range 5000 {
+		fmt.Fprintf(&entries, "\n[[entry]]\nkey = \"w%d\"\nlevels = [\"shared\"]\n", i)
+	}
+	s.writeData("weapons.toml", entries.String())
+	s.waitFor(s.t, "all of it", func(v View) bool {
+		return len(v.Scenes) == 201 && len(v.Templates) == 200 && len(s.table("weapons").Entries) == 5000
+	})
+}
+
+func TestALargeGame(t *testing.T) {
+	if testing.Short() {
+		t.Skip("slow")
+	}
+	s, _ := withWeapons(t)
+	s.makeLarge()
+	within := func(limit time.Duration, what string, do func()) {
+		t.Helper()
+		start := time.Now()
+		do()
+		took := time.Since(start)
+		t.Log(what, took)
+		assert.Less(t, took, limit, what)
+	}
+	look := func() {
+		uses, err := s.Uses()
+		require.NoError(t, err)
+		assert.Len(t, uses, 200*40+5000)
+	}
+	within(2*time.Second, "finding uses for the first time", look)
+	within(200*time.Millisecond, "finding uses again", look)
+	within(200*time.Millisecond, "renaming an entry", func() { require.NoError(t, s.RenameEntry("weapons", "w7", "sword")) })
+	assert.Equal(t, []string{"level-7.toml"}, s.viewer.view().UnsavedScenes)
+	within(200*time.Millisecond, "opening a scene", func() { require.NoError(t, s.OpenScene("level-8.toml")) })
+	within(200*time.Millisecond, "an edit", func() { require.NoError(t, s.Edit(scene.Rename{Entity: "e1", Name: "Boss"})) })
+}

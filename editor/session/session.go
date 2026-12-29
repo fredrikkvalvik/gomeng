@@ -52,10 +52,10 @@ type View struct {
 	Files      []File                // in AssetDir, sorted by path
 	Types      api.Types             // of data and scripts, from the last game that ran
 	Unsaved    bool                  // the scene or some data differs from its file
-	// SceneUnsaved is about the scene alone, which is what opening another one loses.
-	SceneUnsaved bool
-	CanUndo      bool
-	CanRedo      bool
+	// UnsavedScenes are the names of the scenes and templates among them.
+	UnsavedScenes []string
+	CanUndo       bool
+	CanRedo       bool
 }
 
 // Entity is a line in the entity tree.
@@ -97,9 +97,11 @@ type Session struct {
 	building    bool
 	problems    problems
 	playing     bool
-	scene       *sceneDocument // the editor's copy; nil until the first game says where it is
-	starts      string         // the file of the scene that the game starts with
-	scenes      []string       // the names of the files there are
+	scene       *sceneDocument      // the one that is shown; nil until the first game says where it is
+	open        []*sceneDocument    // that one, and those with edits
+	lastUses    map[string]fileUses // by the name of the scene or template
+	starts      string              // the file of the scene that the game starts with
+	scenes      []string            // the names of the files there are
 	others      protocol.Others
 	templates   []string // the names of their files
 	files       []File   // see assets
@@ -426,10 +428,7 @@ func (s *Session) openIfNew(path string) (*sceneDocument, error) {
 	if s.scene != nil && (s.scene.path == path || s.scene.path != s.starts) {
 		return nil, nil
 	}
-	if s.scene != nil && s.scene.unsaved {
-		return nil, fmt.Errorf("the game now starts with %s: save your edits to %s first, and then the code again", filepath.Base(path), filepath.Base(s.scene.path))
-	}
-	return s.openScene(path)
+	return s.opened(path)
 }
 
 // whereToBegin returns the state of the running game. Without one, a game
@@ -605,7 +604,12 @@ func (s *Session) view() View {
 		}
 		v.Entities = append(v.Entities, Entity{ID: e.ID, Parent: e.Parent, Name: e.Name, Running: true, Scene: s.nameOf(s.pathOf(e.Scene)), Made: e.Made, Hidden: e.Hidden})
 	}
-	v.SceneFile, v.SceneUnsaved = s.nameOf(s.scene.path), s.scene.unsaved
+	v.SceneFile = s.nameOf(s.scene.path)
+	for _, doc := range s.open {
+		if doc.unsaved {
+			v.UnsavedScenes = append(v.UnsavedScenes, s.nameOf(doc.path))
+		}
+	}
 	if s.others.Scene != "" {
 		v.Elsewhere = s.nameOf(s.pathOf(s.others.Scene))
 	}
@@ -624,8 +628,8 @@ func (s *Session) view() View {
 // problem returns everything that is wrong now. Call it with mu held.
 func (s *Session) problem() string {
 	all := []string{s.problems.game, s.problems.scripts, s.problems.edit}
-	if s.scene != nil {
-		all = append(all, s.scene.problem)
+	for _, doc := range s.open {
+		all = append(all, doc.problem)
 	}
 	all = append(all, s.dataProblem())
 	return strings.Join(slices.DeleteFunc(all, func(one string) bool { return one == "" }), "\n")

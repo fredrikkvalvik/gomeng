@@ -80,7 +80,7 @@ func TestEditingData(t *testing.T) {
 	assert.Equal(t, protocol.ChangeData{Edit: setRange(2.5)}, <-p.received)
 	view := s.viewer.view()
 	assert.True(t, view.Unsaved)
-	assert.False(t, view.SceneUnsaved)
+	assert.Empty(t, view.UnsavedScenes)
 	assert.Equal(t, towers, s.readData("towers.toml"))
 
 	scene := s.readFile()
@@ -176,15 +176,16 @@ func TestUndoAcrossSceneAndData(t *testing.T) {
 	assert.Equal(t, travel{Place{Table: "cards", Key: "bolt"}, true}, redo())
 	assert.Equal(t, []string{"bolt"}, s.keys("cards"))
 
-	// Another scene ends only what was done to the last one.
+	// Data does not lead back to another scene, but an edit there does.
 	require.NoError(t, s.NewScene("menu", false))
-	view := s.viewer.view()
-	assert.True(t, view.Unsaved)
-	assert.False(t, view.SceneUnsaved)
+	assert.Equal(t, []string{"main.toml"}, s.viewer.view().UnsavedScenes)
 	undo()
 	undo()
-	assert.Equal(t, travel{}, undo())
+	assert.Equal(t, "menu.toml", s.viewer.view().SceneFile)
 	assert.Equal(t, []string{"shot"}, s.keys("cards"))
+	undo()
+	assert.Equal(t, "main.toml", s.viewer.view().SceneFile)
+	assert.Equal(t, travel{}, undo())
 }
 
 func TestAnEntryInUseStays(t *testing.T) {

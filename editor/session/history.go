@@ -33,6 +33,9 @@ type step struct {
 	// restarts means that the running scripts can still have what is gone now, so the
 	// game starts over with the scene.
 	restarts bool
+	// outdated means that a template has changed since, so the edits can have values of the
+	// old one.
+	outdated bool
 }
 
 // edits returns what does the step, or undoes it.
@@ -67,6 +70,15 @@ func (st *step) apply(undoing bool) error {
 // isAbout says if a step changes a document.
 func (st *step) isAbout(doc document) bool {
 	return slices.ContainsFunc(st.do, func(e documentEdit) bool { return e.document() == doc })
+}
+
+// scene returns the scene that a step is about, or nil if it is about data and scenes only
+// follow that. It is current if that is one of several.
+func (st *step) scene(undoing bool, current *sceneDocument) *sceneDocument {
+	if st.place(undoing) != (Place{}) || st.isAbout(current) {
+		return nil
+	}
+	return st.edits(undoing)[0].document().(*sceneDocument)
 }
 
 // change is a step in the scene that the running game was told to do or undo. It
@@ -260,7 +272,7 @@ func (s *Session) do(st *step) error {
 }
 
 // Place is where something is: an entry of a table, or an entity in a scene. Without
-// any of them, it is the open scene.
+// any of them, it is the scene that is shown.
 type Place struct {
 	Table, Key    string
 	Scene, Entity string // the name of the scene, and an ID
@@ -286,9 +298,26 @@ func (s *Session) travel(from, to *[]*step, undoing bool) (at Place, ok bool) {
 		return at, false
 	}
 	st := (*from)[last]
-	if err := s.take(st, undoing); err != nil {
+	if doc := st.scene(undoing, s.scene); doc != nil {
+		if _, err := s.opened(doc.path); err != nil {
+			s.problems.edit = err.Error()
+			return at, false
+		}
+		s.enter(doc)
+		if last = slices.Index(*from, st); last < 0 {
+			return at, true // its template has changed too much
+		}
+	}
+	err := s.take(st, undoing)
+	switch {
+	case err != nil:
 		s.problems.edit = err.Error() // the step stays, for when it is possible
-	} else {
+		if st.outdated {              // which it never is again
+			for _, e := range st.edits(undoing) {
+				s.forgetEdits(e.document())
+			}
+		}
+	case slices.Contains(*from, st): // or else its template has changed too much to go back again
 		*from, *to = (*from)[:last], append(*to, st)
 	}
 	return st.place(undoing), true
@@ -354,8 +383,17 @@ func (s *Session) take(st *step, undoing bool) error {
 		return err
 	}
 	s.problems.edit = ""
+	restarts := st.restarts
+	if st.outdated {
+		for _, e := range st.edits(undoing) {
+			if e, ok := e.(sceneEdit); ok {
+				s.refresh(e.doc)
+				restarts = true
+			}
+		}
+	}
 	defer func() {
-		if st.restarts {
+		if restarts {
 			s.startOver()
 		}
 	}()
@@ -363,8 +401,8 @@ func (s *Session) take(st *step, undoing bool) error {
 		compareWithFile(e.document())
 		switch e := e.(type) {
 		case sceneEdit:
-			if st.restarts {
-				continue // the game gets the whole scene
+			if restarts || e.doc != s.scene {
+				continue // the game gets the whole scene, now or when the user goes there
 			}
 			s.changeScene(change{step: st, undoing: undoing, edit: e.edit})
 		case tableEdit:
@@ -443,7 +481,9 @@ func (s *Session) takeBack(refused protocol.Refused) {
 	}
 	s.forget(bad)
 	s.live = nil
-	compareWithFile(s.scene)
+	for _, doc := range s.open {
+		compareWithFile(doc)
+	}
 }
 
 // forget removes a step from the history. Call it with mu held.

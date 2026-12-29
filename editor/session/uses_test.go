@@ -3,6 +3,7 @@ package session
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -155,15 +156,50 @@ func TestRenamingChangesTheUses(t *testing.T) {
 	assert.Equal(t, 2, uses("arrow"))
 }
 
-func TestRenamingWhatAClosedSceneUses(t *testing.T) {
+func TestRenamingWhatOtherScenesUse(t *testing.T) {
 	s, _ := withWeapons(t)
 	require.NoError(t, s.Edit(s.holds("bolt")))
 	require.NoError(t, s.Save(false))
 	require.NoError(t, s.NewScene("menu", false))
-	err := s.RenameEntry("weapons", "bolt", "arrow")
-	assert.ErrorContains(t, err, "main, Square, Mover, Holds")
-	assert.NotContains(t, err.Error(), "staff", "the editor can change that one")
-	assert.Equal(t, []string{"bolt", "wand", "staff"}, s.keys("weapons"))
+	used := func(key string) bool {
+		uses, err := s.Uses()
+		require.NoError(t, err)
+		return slices.ContainsFunc(uses, func(u Use) bool { return u.Key == key && u.At == Place{Scene: "main.toml", Entity: s.id} })
+	}
+	assert.True(t, used("bolt"))
+	require.NoError(t, s.RenameEntry("weapons", "bolt", "arrow"))
+	view := s.viewer.view()
+	assert.Equal(t, "menu.toml", view.SceneFile)
+	assert.Equal(t, []string{"main.toml"}, view.UnsavedScenes)
+	assert.True(t, used("arrow"))
+	assert.Contains(t, s.readFile(), "bolt")
+
+	at, _ := s.Undo()
+	assert.Equal(t, Place{Table: "weapons", Key: "bolt"}, at)
+	assert.False(t, s.viewer.view().Unsaved)
+	s.Redo()
+	require.NoError(t, s.Save(false))
+	assert.Contains(t, s.readFile(), "arrow")
+	assert.False(t, s.viewer.view().Unsaved)
+}
+
+func TestUsesFollowFiles(t *testing.T) {
+	s, _ := withWeapons(t)
+	require.NoError(t, s.NewScene("menu", false))
+	inMain := func() (keys []string) {
+		uses, err := s.Uses()
+		require.NoError(t, err)
+		for _, u := range uses {
+			if u.At.Scene == "main.toml" {
+				keys = append(keys, u.Key)
+			}
+		}
+		return keys
+	}
+	assert.Empty(t, inMain())
+	s.changeFile(`name = "Mover"`, "name = \"Mover\"\nfields = { Holds = \"wand\" }")
+	assert.Equal(t, []string{"wand"}, inMain())
+	assert.Equal(t, []string{"wand"}, inMain())
 }
 
 // What a placed template has from its template is not a use of its own.
@@ -179,7 +215,8 @@ func TestRenamingWhatATemplateUses(t *testing.T) {
 
 	own := "\n[[entity.own]]\nscript = \"Mover\"\nfield = \"Holds\"\nvalue = \"rod\"\n"
 	require.NoError(t, os.WriteFile(filepath.Join(dir, "arena.toml"), []byte(arena+own), 0o644))
-	assert.ErrorContains(t, s.RenameEntry("weapons", "rod", "wand"), "arena, Knight, Mover, Holds")
+	require.NoError(t, s.RenameEntry("weapons", "rod", "wand"))
+	assert.Contains(t, s.viewer.view().UnsavedScenes, "arena.toml", "it has a value of its own")
 }
 
 func TestRenamingWhatNothingUses(t *testing.T) {

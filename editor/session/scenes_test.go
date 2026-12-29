@@ -3,6 +3,7 @@ package session
 import (
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -164,4 +165,51 @@ func TestNoEntityIsListedTwice(t *testing.T) {
 	view := s.waitFor(t, "the other", func(v View) bool { return len(v.Entities) > len(before) })
 	assert.Equal(t, before, view.Entities[:len(before)])
 	assert.Len(t, view.Entities, len(before)+1)
+}
+
+func TestScenesStayOpenWithTheirEdits(t *testing.T) {
+	s, p := running(t)
+	s.rename("Tower")
+	s.change(p)
+	require.NoError(t, s.NewScene("menu", false))
+	added, err := s.Add(New{})
+	require.NoError(t, err)
+	view := s.viewer.view()
+	assert.Equal(t, []string{"main.toml", "menu.toml"}, view.UnsavedScenes)
+	assert.Contains(t, s.readFile(), "Square")
+
+	// One history: the last edit first, wherever it is.
+	require.NoError(t, s.OpenScene("main.toml"))
+	assert.Equal(t, "Tower", s.viewer.view().Entities[0].Name)
+	s.Undo()
+	view = s.viewer.view()
+	assert.Equal(t, "menu.toml", view.SceneFile)
+	assert.Empty(t, view.Entities)
+	s.Undo()
+	view = s.viewer.view()
+	assert.Equal(t, "main.toml", view.SceneFile)
+	assert.Equal(t, "Square", view.Entities[0].Name)
+	assert.False(t, view.Unsaved)
+
+	s.Redo()
+	s.Redo()
+	assert.Equal(t, added, s.viewer.view().Entities[0].ID)
+	require.NoError(t, s.Save(false))
+	assert.Contains(t, s.readFile(), "Tower")
+	assert.Empty(t, s.viewer.view().UnsavedScenes)
+}
+
+func TestAFileOfAnotherOpenSceneChanges(t *testing.T) {
+	s, _ := running(t)
+	s.rename("Tower")
+	require.NoError(t, s.NewScene("menu", false))
+	s.changeFile(`"Square"`, `"Castle"`)
+	view := s.waitFor(t, "problem", func(v View) bool { return strings.Contains(v.Problem, "main.toml") })
+	assert.Equal(t, "menu.toml", view.SceneFile)
+	assert.ErrorIs(t, s.Save(false), ErrChangedOnDisk)
+	require.NoError(t, s.Revert())
+	view = s.viewer.view()
+	assert.Equal(t, "menu.toml", view.SceneFile)
+	assert.False(t, view.Unsaved || view.CanUndo)
+	assert.Empty(t, view.Problem)
 }

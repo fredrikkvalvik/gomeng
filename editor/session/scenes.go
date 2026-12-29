@@ -9,14 +9,13 @@ import (
 	"strings"
 
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
-	"github.com/fredrikkvalvik/gomeng/protocol"
 )
 
 const sceneExt = ".toml"
 
 // OpenScene edits another scene or template of the game, by the name of its file
-// as the view has it. The
-// running game loads it, paused. Unsaved edits to the last one are lost.
+// as the view has it. The running game loads it, paused. The last one stays open if it
+// has edits.
 func (s *Session) OpenScene(name string) (err error) {
 	s.update(func() {
 		if s.scene == nil {
@@ -27,14 +26,11 @@ func (s *Session) OpenScene(name string) (err error) {
 		if path == s.scene.path {
 			return
 		}
-		var opened *sceneDocument
-		if opened, err = s.openScene(path); err != nil {
+		var doc *sceneDocument
+		if doc, err = s.opened(path); err != nil {
 			return
 		}
-		s.use(opened)
-		s.playing = false
-		s.send(protocol.Play{})
-		s.loadScene()
+		s.enter(doc)
 		s.listScenes()
 	})
 	return err

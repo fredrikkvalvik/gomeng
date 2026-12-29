@@ -18,8 +18,8 @@ const fileInterval = 250 * time.Millisecond
 // made to a file.
 var ErrChangedOnDisk = errors.New("a file has changed on disk")
 
-// document is something that the user edits and that has a file of its own: the
-// scene, or the data of one type.
+// document is something that the user edits and that has a file of its own: a
+// scene or template, or the data of one type.
 type document interface {
 	// Encode returns what belongs in the file.
 	Encode() ([]byte, error)
@@ -104,8 +104,8 @@ func replaceFile(path string, contents []byte) (err error) {
 
 // documents returns everything that can be edited now. Call it with mu held.
 func (s *Session) documents() (all []document) {
-	if s.scene != nil {
-		all = append(all, s.scene)
+	for _, doc := range s.open {
+		all = append(all, doc)
 	}
 	for _, t := range s.data.tables {
 		all = append(all, t)
@@ -139,6 +139,7 @@ func (s *Session) Save(replace bool) (err error) {
 		for _, doc := range ready {
 			err = errors.Join(err, write(doc))
 		}
+		s.closeUnused()
 	})
 	return err
 }
@@ -148,13 +149,10 @@ func (s *Session) Save(replace bool) (err error) {
 func (s *Session) Revert() (err error) {
 	s.update(func() {
 		s.compareData(true)
-		if s.scene == nil || !s.scene.hasChanged() {
-			return
-		}
-		var opened *sceneDocument
-		if opened, err = s.openScene(s.scene.path); err == nil {
-			s.use(opened)
-			s.loadScene()
+		for _, doc := range slices.Clone(s.open) {
+			if doc.hasChanged() {
+				err = errors.Join(err, s.readAgain(doc))
+			}
 		}
 	})
 	return err

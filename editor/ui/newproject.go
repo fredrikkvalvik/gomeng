@@ -33,7 +33,7 @@ func newNewProject() newProject {
 
 // askForProject opens the dialog, after asking about unsaved edits to the open game.
 func (m *model) askForProject() {
-	m.afterSaving(m.unsaved, func() {
+	m.afterSaving(func() {
 		if !m.creating.busy.Get() {
 			m.creating.name.Set("")
 			m.creating.problem.Set("")

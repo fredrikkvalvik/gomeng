@@ -209,7 +209,7 @@ What the code said about it, at plan 019. Plan 021 has built the files and moved
 - A test cannot run a game with two different `Config`s: the tests of a game share its loaded scripts.
 - In `climb`, the title of a level covers the first sign for two seconds.
 - Nothing stops a template from getting a second entity at the top. Then `Spawn` fails, and the log says why.
-- When the file of a template changes, undo cannot go back to before that in scenes that have it.
+- When a template gets or loses components, undo cannot go back to before that in scenes that have it.
 - Renaming the file of a template breaks the links to it. They keep their values, and work again when the name is back.
 - An endless loop in a script hangs a release build. Only the interpreter can stop one.
 - New defaults for exported fields do not show after a reload, because live values are kept.
@@ -225,7 +225,6 @@ What the code said about it, at plan 019. Plan 021 has built the files and moved
 - With unsaved edits, ending the editor with a signal (`kill`) also asks first, so it does not stop until someone answers.
 - Undoing an edit to a table that cannot be read is refused, and so are all older steps until the file is repaired.
 - If a step had several edits to the scene and the game refused one, the editor would not take it back correctly. `scene.SetFields` is one edit for several fields, so no step needs that.
-- An entry cannot be renamed while a template or a scene that is not open uses it.
 - A key that code puts together from parts is not found when the editor looks for uses. Saved games keep the old key after a rename.
 - In a list of references, undo leaves nothing selected if it takes the selected row away.
 - After a change to a sheet's animations, sprites that name one that is gone show nothing, with a warning in the log.

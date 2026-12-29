@@ -23,7 +23,7 @@ func (s *screen) unsaved() {
 	s.t.Helper()
 	v := view(5)
 	v.SceneFile, v.Scenes = "main.toml", []string{"main.toml", "menu.toml"}
-	v.Unsaved, v.SceneUnsaved = true, true
+	v.Unsaved, v.UnsavedScenes = true, []string{"main.toml"}
 	s.show(v)
 }
 
@@ -87,10 +87,9 @@ func TestSceneMenu(t *testing.T) {
 	s.unsaved()
 	assert.Equal(t, "main", s.widget("scenes").Text)
 	assert.Len(t, s.widget("scenes").Options, 5)
+	assert.Equal(t, "main •", s.widget("scenes").Options[0].Label)
 	s.m.pickScene("menu.toml")
-	s.frame()
-	s.press("leaving-save")
-	assert.Equal(t, []string{"open menu.toml", "save false", "open menu.toml"}, s.r.calls)
+	assert.Equal(t, []string{"open menu.toml", "open menu.toml"}, s.r.calls, "edits stay, so there is nothing to ask")
 }
 
 func TestNewSceneDialog(t *testing.T) {

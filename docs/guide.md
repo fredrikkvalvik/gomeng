@@ -2647,7 +2647,7 @@ If the game has [data](#data), its types are listed under the entities. The numb
 - A list that refers to entries shows them as a small table in the panel. A change in there counts for the entry itself. **Also used by** says which others have it too. The buttons above it add, repeat, take off and move rows, and the last one goes to the entry. Taking an entry off a list does not delete it.
 - A list of blocks shows each block with its kind and its fields. **Add** has the kinds that fit. The buttons next to a kind move, duplicate and remove the block. A list or another block inside a block can only be changed in the file.
 - Above the values can be a picture of the entry, if the game [has a preview](#seeing-an-entry-while-you-edit-it) for this type. Click it to start it over. If it has [shapes](#see-and-drag-a-value-in-the-preview), you can drag those.
-- When you rename an entry, everything that refers to it follows, after a question. Your Go code does not, so change that yourself. If a template or a scene that is not open refers to it, the editor refuses and says which.
+- When you rename an entry, everything that refers to it follows, after a question. Your Go code does not, so change that yourself. Scenes and templates that refer to it change too, and are saved with everything else.
 - If you duplicate an entry with a list of things that nothing else uses, the editor asks whether to copy those too. If the two share them, a change to one of those things counts for both.
 - An entry that something refers to cannot be deleted.
 - Changes count in the running game at once, the next time a script asks for them.
@@ -2667,7 +2667,7 @@ If the game has [data](#data), its types are listed under the entities. The numb
 |---|---|
 | Cmd+Z | Undoes your last edit. While you type in a field, it undoes typing. |
 | Shift+Cmd+Z | Makes the edit again |
-| Cmd+S | Saves the scene and the data |
+| Cmd+S | Saves all scenes, templates and data |
 | Cmd+N | Adds an entity, or an entry if a table is open |
 | Shift+Cmd+N | Adds a child to the selected entity |
 | Cmd+D | Duplicates the selected entity or entry |
@@ -2677,7 +2677,9 @@ If the game has [data](#data), its types are listed under the entities. The numb
 | Cmd+0 | Shows the whole screen of the game again |
 | Backspace | Deletes the selected entity or entry, when you last clicked in the list, the scene or the table |
 
-Edits to the scene and to data are undone in the order you made them. The editor goes to what it changes, so you always see it.
+Edits to scenes, templates and data are undone in the order you made them. The editor goes to what it changes, so you always see it.
+
+You can go to another scene without saving. The menu with the scenes has a dot after each one with unsaved edits. When you edit a template, the scenes that have it show that at once in the editor. The game makes new ones as they were last saved.
 
 Only your own edits are saved, never what the scripts did. The window's title says when there is something to save, and the editor asks before it closes without saving. Saving rewrites every file that you have changed something in, so comments in it are lost.
 

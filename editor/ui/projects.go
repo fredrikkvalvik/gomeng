@@ -74,7 +74,7 @@ func (m *model) pickProject() {
 
 // openProject opens the game in dir, after asking about unsaved edits.
 func (m *model) openProject(dir string) {
-	m.afterSaving(m.unsaved, func() { go m.switchTo(dir) }) // the old game takes a moment to end
+	m.afterSaving(func() { go m.switchTo(dir) }) // the old game takes a moment to end
 }
 
 // switchTo opens a project in place of the last one. If it is not a game, that
@@ -140,6 +140,17 @@ func sceneChoices(scenes, templates []string) []fluidui.SelectOption {
 		fluidui.SelectOption{Value: newTemplateChoice, Label: "New Template…"})
 }
 
+// markUnsaved puts a dot after the scenes and templates with unsaved edits.
+func markUnsaved(choices []fluidui.SelectOption, unsaved []string) []fluidui.SelectOption {
+	choices = slices.Clone(choices)
+	for i := range choices {
+		if slices.Contains(unsaved, choices[i].Value) {
+			choices[i].Label += " •"
+		}
+	}
+	return choices
+}
+
 func (m *model) pickScene(choice string) {
 	switch choice {
 	case m.sceneFile.Get():
@@ -148,19 +159,17 @@ func (m *model) pickScene(choice string) {
 	case newTemplateChoice:
 		m.askForName(true)
 	default:
-		m.afterSaving(m.sceneUnsaved, func() { m.report(m.session().OpenScene(choice)) })
+		m.openScene(choice)
 	}
 }
 
 func (m *model) newScene() { m.askForName(false) }
 
-// askForName asks for the name of a new scene or template, after asking about
-// unsaved edits to the open one.
+// askForName asks for the name of a new scene or template.
 func (m *model) askForName(template bool) {
-	if !m.hasScene.Get() {
-		return
+	if m.hasScene.Get() && m.finishTyping() {
+		m.showNaming(template, "", "")
 	}
-	m.afterSaving(m.sceneUnsaved, func() { m.showNaming(template, "", "") })
 }
 
 // askForTemplateName asks for the name of the template to make of the selected entity.

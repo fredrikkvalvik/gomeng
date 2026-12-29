@@ -121,7 +121,7 @@ Choices made after [the brief](brief.md). Where they differ, this file wins.
 | An entry that is used cannot be deleted, also not by undo. | Nothing should point at an entry that is gone. |
 | A type of data without a file is an empty table. | A new type can be filled in the editor at once. |
 | Data is connected with references. The editor does not edit data inside data. | Owner's idea. One way to put things together, and anything can be used in more than one place. Files and scripts can still nest, and sheets do. |
-| Renaming an entry changes its uses in data and the open scene, and is refused if another scene or a template uses it. | The editor has one scene open at a time, and undo must be able to take everything back. |
+| Renaming an entry changes its uses in data and in all scenes and templates. | They stay open with their edits, so undo can take everything back. |
 | Lists of things with their own numbers, such as effects, become blocks: their kind decides the fields. | Owner's idea. A reference says which thing, not how much. It works like the scripts on an entity, and it is the one kind of data inside data that the editor edits. |
 | The interface of a field decides which kinds of blocks fit it. | A new kind needs no list to be added to, and its behaviour is a method next to its numbers. |
 | The game draws the preview of an entry, with the scripts and templates that it plays with. | The editor cannot know what a card looks like, and a picture made in another way would soon be wrong. |

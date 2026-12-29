@@ -197,9 +197,18 @@ func TestFollowsAChangedTemplate(t *testing.T) {
 	view := s.viewer.view()
 	assert.True(t, view.Unsaved)
 	assert.False(t, view.Playing)
-	assert.False(t, view.CanUndo)
 	assert.Equal(t, protocol.Play{}, <-p.received)
 	assert.IsType(t, protocol.Load{}, <-p.received)
+
+	// Undo only takes back what the user did, and not what has changed in the template.
+	s.Undo()
+	assert.Equal(t, "Rock", s.entity(id).Name)
+	assert.Equal(t, 6, s.scene.Entity(id).Transform.Layer)
+	s.Redo()
+	assert.Equal(t, "Mine", s.entity(id).Name)
+	for range 4 {
+		<-p.received
+	}
 
 	s.writeTemplate("rock.toml", "format = ")
 	s.followScene()
@@ -220,4 +229,37 @@ func TestFollowsAChangedTemplate(t *testing.T) {
 	require.NoError(t, s.OpenScene("main.toml"))
 	assert.Equal(t, 9, s.scene.Entity(id).Transform.Layer)
 	assert.False(t, s.viewer.view().Unsaved, "a scene that only follows has nothing to save")
+}
+
+// An edit names a component by its index, which means another one when the template has
+// other components.
+func TestUndoEndsWhereATemplateHasOtherComponents(t *testing.T) {
+	s, _ := running(t)
+	s.writeTemplate("rock.toml", rock)
+	id, err := s.Add(New{Template: stone})
+	require.NoError(t, err)
+	require.NoError(t, s.Edit(scene.Rename{Entity: id, Name: "Mine"}))
+	require.NoError(t, s.OpenScene(stone))
+	require.NoError(t, s.Edit(scene.AddComponent{Entity: "r", Component: scene.ComponentData{Type: "Sprite"}}))
+	require.NoError(t, s.OpenScene("main.toml"))
+	assert.Equal(t, "Mine", s.entity(id).Name)
+	s.Undo()
+	assert.Equal(t, stone, s.viewer.view().SceneFile, "the edits to the scene are gone from the history")
+	assert.False(t, s.viewer.view().CanUndo)
+}
+
+func TestASceneShowsAnUnsavedTemplate(t *testing.T) {
+	s, _ := running(t)
+	s.writeTemplate("rock.toml", rock)
+	id, err := s.Add(New{Template: stone})
+	require.NoError(t, err)
+	require.NoError(t, s.OpenScene(stone))
+	require.NoError(t, s.Edit(scene.SetField{Entity: "r", Component: scene.TransformIndex, Field: "Layer", Value: api.Value{Kind: api.KindInt, Int: 9}}))
+	require.NoError(t, s.OpenScene("main.toml"))
+	assert.Equal(t, 9, s.scene.Entity(id).Transform.Layer)
+	s.followScene()
+	require.NoError(t, s.Save(false))
+	s.followScene()
+	assert.Equal(t, 9, s.scene.Entity(id).Transform.Layer)
+	assert.True(t, s.viewer.view().CanUndo)
 }

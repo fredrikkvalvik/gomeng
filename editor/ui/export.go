@@ -34,7 +34,7 @@ func (m *model) export() {
 		e.open.Set(true)
 		return
 	}
-	m.afterSaving(m.unsaved, func() {
+	m.afterSaving(func() {
 		e.busy.Set(true)
 		e.folder.Set("")
 		e.text.Set("Checking the game, and making releases for Linux, Windows and this computer…")

@@ -52,6 +52,6 @@ Each leaves an editor that works, with its part of the guide.
 5. Making things in the list.
 6. Go to anything.
 
-**To find out:** a scene loses its undo when a template that it uses changes. Losing only the steps about that template would be better.
+**Found out:** a scene can keep its undo when a template that it uses changes. Only if the template gets or loses components, the steps about the scene are lost.
 
 **Later, each with a plan:** renaming, duplicating and deleting scenes and templates; a page with pictures of everything; views that a game registers itself; sorting, filtering and changing many entries at once; a shorter inspector.

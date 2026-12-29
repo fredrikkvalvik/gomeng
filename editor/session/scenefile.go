@@ -3,6 +3,7 @@ package session
 import (
 	"fmt"
 	"os"
+	"slices"
 
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 )
@@ -44,45 +45,110 @@ func (s *Session) openScene(path string) (*sceneDocument, error) {
 	return doc, nil
 }
 
-// use replaces the editor's scene. Call it with mu held.
-func (s *Session) use(opened *sceneDocument) {
-	s.forgetEdits(s.scene)
-	s.scene, s.changes, s.live = opened, nil, nil
-	s.problems.edit = ""
+// sceneAt returns the document of a scene or template that is open, or nil. Call it with mu
+// held.
+func (s *Session) sceneAt(path string) *sceneDocument {
+	for _, doc := range s.open {
+		if doc.path == path {
+			return doc
+		}
+	}
+	return nil
 }
 
-// followScene takes over the scene file if it has changed, or a template that is in it.
+// opened returns the document of a scene or template, with its templates as they are now.
+// It stays open as long as it is shown or has edits. Call it with mu held.
+func (s *Session) opened(path string) (*sceneDocument, error) {
+	if doc := s.sceneAt(path); doc != nil {
+		if templatesDiffer(s.gameFiles(), doc.templates) {
+			s.refresh(doc)
+		}
+		return doc, nil
+	}
+	doc, err := s.openScene(path)
+	if err == nil {
+		s.open = append(s.open, doc)
+	}
+	return doc, err
+}
+
+// use makes a document the one that the user sees. The game has to load it then. Call it
+// with mu held.
+func (s *Session) use(doc *sceneDocument) {
+	s.scene, s.live = doc, nil
+	s.problems.edit = ""
+	s.closeUnused()
+}
+
+// enter is use, and the running game goes there, paused. Call it with mu held.
+func (s *Session) enter(doc *sceneDocument) {
+	s.use(doc)
+	s.startOver()
+}
+
+// closeUnused forgets the scenes that are neither shown nor have edits, saved or not. Call
+// it with mu held.
+func (s *Session) closeUnused() {
+	s.open = slices.DeleteFunc(s.open, func(doc *sceneDocument) bool {
+		isAbout := func(st *step) bool { return st.isAbout(doc) }
+		return doc != s.scene && !doc.unsaved && !slices.ContainsFunc(s.past, isAbout) && !slices.ContainsFunc(s.future, isAbout)
+	})
+}
+
+// readAgain replaces a document by what is in its file now. Call it with mu held.
+func (s *Session) readAgain(doc *sceneDocument) error {
+	at := slices.Index(s.open, doc)
+	if at < 0 {
+		return nil // reading another one again has closed it
+	}
+	now, err := s.openScene(doc.path)
+	if err != nil {
+		return err
+	}
+	s.forgetEdits(doc)
+	s.open[at] = now
+	if doc == s.scene {
+		s.use(now)
+		s.loadScene()
+	} else {
+		s.closeUnused()
+	}
+	return nil
+}
+
+// followScene takes over the files of open scenes that have changed, and the templates in
+// the one that is shown.
 func (s *Session) followScene() {
 	s.mu.Lock()
-	changed := s.scene != nil && (s.scene.problem != "" || s.scene.hasChanged())
+	changed := slices.ContainsFunc(s.open, func(doc *sceneDocument) bool { return doc.problem != "" || doc.hasChanged() })
 	s.mu.Unlock()
 	if changed {
-		s.update(s.compareScene)
+		s.update(func() {
+			for _, doc := range slices.Clone(s.open) {
+				s.compareScene(doc)
+			}
+		})
 	}
 	s.mu.Lock()
-	changed = s.scene != nil && s.scene.templatesChanged(s.dir)
+	changed = s.scene != nil && templatesDiffer(s.gameFiles(), s.scene.templates)
 	s.mu.Unlock()
 	if changed {
-		s.update(s.refill)
+		s.update(func() {
+			s.refresh(s.scene)
+			s.startOver()
+		})
 	}
 }
 
 // compareScene takes over a changed scene file, or says why not. Call it with mu
 // held.
-func (s *Session) compareScene() {
-	if !s.scene.hasChanged() {
-		s.scene.problem = ""
-		return
+func (s *Session) compareScene(doc *sceneDocument) {
+	switch {
+	case !doc.hasChanged():
+		doc.problem = ""
+	case doc.unsaved:
+		doc.problem = doc.conflict()
+	default:
+		doc.problem = textOf(s.readAgain(doc))
 	}
-	if s.scene.unsaved {
-		s.scene.problem = s.scene.conflict()
-		return
-	}
-	opened, err := s.openScene(s.scene.path)
-	if err != nil {
-		s.scene.problem = err.Error()
-		return
-	}
-	s.use(opened)
-	s.loadScene()
 }

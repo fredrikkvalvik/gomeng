@@ -22,15 +22,48 @@ type Link struct {
 	Kept     int              // how many values were set for what the template no longer has
 }
 
-// templateFiles are the files of the game. They remember what was read, to see later if
-// that has changed.
-type templateFiles struct {
+// gameFiles are the files of the game, but templates with unsaved edits are as they are in
+// the editor.
+type gameFiles struct {
 	fs.FS
+	unsaved map[string]*sceneDocument // by path
+	known   map[string][]byte         // what was read, if that is not nil, to read each once
+}
+
+func (f gameFiles) ReadFile(name string) (data []byte, err error) {
+	if data, ok := f.known[name]; ok {
+		return data, nil
+	}
+	if doc := f.unsaved[name]; doc != nil {
+		data, err = doc.Encode()
+	} else {
+		data, err = fs.ReadFile(f.FS, name)
+	}
+	if err == nil && f.known != nil {
+		f.known[name] = data
+	}
+	return data, err
+}
+
+// gameFiles returns the files of the game. Call it with mu held, and use it only until then.
+func (s *Session) gameFiles() gameFiles {
+	f := gameFiles{FS: os.DirFS(s.dir), unsaved: map[string]*sceneDocument{}}
+	for _, doc := range s.open {
+		if doc.unsaved && s.isTemplate(doc.path) {
+			f.unsaved[s.inGame(doc.path)] = doc
+		}
+	}
+	return f
+}
+
+// templateFiles remember what was read, to see later if that has changed.
+type templateFiles struct {
+	gameFiles
 	read map[string][]byte // by path; nil for a file that is not there
 }
 
 func (f templateFiles) ReadFile(name string) ([]byte, error) {
-	data, err := fs.ReadFile(f.FS, name)
+	data, err := f.gameFiles.ReadFile(name)
 	if err != nil {
 		data = nil
 	}
@@ -44,14 +77,14 @@ func (s *Session) filesOf(doc *sceneDocument) templateFiles {
 	if doc.templates == nil {
 		doc.templates = map[string][]byte{}
 	}
-	return templateFiles{os.DirFS(s.dir), doc.templates}
+	return templateFiles{s.gameFiles(), doc.templates}
 }
 
-// templatesChanged says if a template that is placed in the scene differs from what was
-// read. As for other files, a missing one does not count.
-func (doc *sceneDocument) templatesChanged(dir string) bool {
-	for name, before := range doc.templates {
-		now, err := os.ReadFile(filepath.Join(dir, filepath.FromSlash(name)))
+// templatesDiffer says if templates are not what they were when they were read. As for
+// other files, a missing one does not count.
+func templatesDiffer(files gameFiles, read map[string][]byte) bool {
+	for name, before := range read {
+		now, err := files.ReadFile(name)
 		if err == nil && (before == nil || !bytes.Equal(now, before)) {
 			return true
 		}
@@ -59,27 +92,51 @@ func (doc *sceneDocument) templatesChanged(dir string) bool {
 	return false
 }
 
-// refill makes the scene follow templates that have changed, with the unsaved edits. Undo
-// cannot go back to before that, because it would bring back what was in the old ones. The
-// game starts over, paused. Call it with mu held.
-func (s *Session) refill() {
-	doc := s.scene
+// refresh makes a scene follow templates that have changed, with the unsaved edits. The
+// steps about it can still be undone, unless they could mean other components now. Then
+// it returns false. Call it with mu held.
+func (s *Session) refresh(doc *sceneDocument) (kept bool) {
+	s.changes = slices.DeleteFunc(s.changes, func(c change) bool { return c.step.isAbout(doc) })
+	before := doc.templates
 	doc.templates = nil // those it no longer has do not matter
 	text, err := doc.Encode()
+	var loaded *scene.Scene
 	if err == nil {
-		var loaded *scene.Scene
-		if loaded, _, err = scene.Decode(s.filesOf(doc), s.inGame(doc.path), text); err == nil {
-			doc.Scene = loaded
-		}
+		loaded, _, err = scene.Decode(s.filesOf(doc), s.inGame(doc.path), text)
 	}
 	if err != nil {
+		doc.templates = before
 		s.problems.edit = err.Error()
-		return
+		return true
 	}
-	s.forgetEdits(doc)
-	s.changes, s.live = nil, nil
+	if kept = sameComponents(doc.Scene, loaded); kept {
+		for _, st := range slices.Concat(s.past, s.future) {
+			st.outdated = st.outdated || st.isAbout(doc)
+		}
+	} else {
+		s.forgetEdits(doc)
+	}
+	doc.Scene = loaded
 	compareWithFile(doc)
-	s.startOver()
+	return kept
+}
+
+// sameComponents says if the entities that two versions of a scene share have the same
+// components in the same order, so that an edit means the same in both.
+func sameComponents(a, b *scene.Scene) bool {
+	name := func(c *scene.Component) string {
+		if script, ok := c.Data.(*scene.Script); ok {
+			return c.Type + " " + script.Name
+		}
+		return c.Type
+	}
+	for _, e := range a.Entities() {
+		other := b.Entity(e.ID())
+		if other != nil && !slices.EqualFunc(e.Components, other.Components, func(x, y *scene.Component) bool { return name(x) == name(y) }) {
+			return false
+		}
+	}
+	return true
 }
 
 // inGame returns the path of a file as the game writes it, relative to its folder.
@@ -95,7 +152,7 @@ func (s *Session) inGame(path string) string {
 func (s *Session) TemplateIs3D(name string) (bool, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	t, _, err := scene.LoadTemplate(os.DirFS(s.dir), s.inGame(s.fileOf(name)))
+	t, _, err := scene.LoadTemplate(s.gameFiles(), s.inGame(s.fileOf(name)))
 	if err != nil {
 		return false, err
 	}
@@ -143,7 +200,7 @@ func (s *Session) templateOf(current *scene.Scene, entity string) (*scene.Templa
 		return nil, errors.New("this does not come from a template")
 	}
 	top := current.Entity(e.Placed().Top)
-	return scene.LoadToPlace(os.DirFS(s.dir), top.Placed().Template, "")
+	return scene.LoadToPlace(s.gameFiles(), top.Placed().Template, "")
 }
 
 // Follow makes a field of an entity follow its template again. The component is an index,
