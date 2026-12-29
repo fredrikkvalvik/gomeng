@@ -54,10 +54,6 @@ type Script struct {
 	Fields api.Value // a struct with the exported fields to set
 }
 
-// PixelFont is the font of a Text or a Theme that comes with the engine, for pixel art.
-// Its letters are 8 or 10 pixels high.
-const PixelFont = "pixel"
-
 // The ways to align a Text: which part of it is at the entity's position.
 const (
 	AlignLeft   = "left"

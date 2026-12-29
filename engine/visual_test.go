@@ -139,7 +139,7 @@ func TestWholeSteps(t *testing.T) {
 
 func TestPixelFont(t *testing.T) {
 	f := newFonts(anywhere{}, true)
-	words := &scene.Text{Text: "Gold", Font: scene.PixelFont, Color: "#ffffff", Align: scene.AlignLeft}
+	words := &scene.Text{Text: "Gold", Font: api.PixelFont, Color: "#ffffff", Align: scene.AlignLeft}
 	for size, want := range map[float64]api.Vec2{
 		8: {X: 20, Y: 8}, 10: {X: 24, Y: 10}, 7: {X: 20, Y: 8}, 16: {X: 40, Y: 16}, 24: {X: 60, Y: 24}, 2: {X: 20, Y: 8},
 	} {

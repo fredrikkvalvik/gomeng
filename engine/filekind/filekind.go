@@ -27,3 +27,14 @@ func Of(name string) string {
 	}
 	return ""
 }
+
+// Path returns where the file is that a field of a kind names, in the game's directory.
+func Path(kind, name string) string {
+	switch kind {
+	case api.FileTemplate:
+		return path.Join("templates", name+".toml")
+	case api.FileScene:
+		return path.Join("scenes", name+".toml")
+	}
+	return name
+}

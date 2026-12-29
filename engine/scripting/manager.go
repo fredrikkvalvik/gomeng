@@ -12,6 +12,7 @@ import (
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/data"
+	"github.com/fredrikkvalvik/gomeng/engine/filekind"
 )
 
 // Manager runs the scripts attached to entities and swaps in new versions
@@ -134,8 +135,20 @@ func (m *Manager) feed(host Host) error {
 		for _, problem := range data.Check(types, m.data) {
 			m.logger().Warn("data not used", "detail", problem.String())
 		}
+		for _, problem := range data.MissingFiles(types, m.data, m.hasFile) {
+			m.logger().Warn("file in data not found", "detail", problem.String())
+		}
 	}
 	return nil
+}
+
+// hasFile says if a file is there that a field of a kind names.
+func (m *Manager) hasFile(kind, name string) bool {
+	if kind == api.FileFont && name == api.PixelFont {
+		return true
+	}
+	_, err := fs.Stat(m.files, filekind.Path(kind, name))
+	return err == nil
 }
 
 // give lets a host load the data.

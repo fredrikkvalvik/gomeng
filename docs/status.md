@@ -56,9 +56,11 @@ The owner has tried [plan 038](plans/038-choosing-files-and-placing-things.md) a
 
 [Plan 044](plans/044-curves.md) adds curves that are drawn in the inspector, and a picker for templates. It is built and waits for the owner's review. It is the first of three plans that lead to the owner's tool for projectiles.
 
-[Plan 045](plans/045-previews-are-small-scenes.md) makes a preview a small scene, in which one looks around as in any other, in 2D and 3D. It is built and waits for the owner's review. [Plan 046](plans/046-trajectories.md) adds trajectories, which are drawn in the preview. It is built, except for the fields of `defense` that choose a projectile and an effect: they wait for the decision about types for files.
+[Plan 045](plans/045-previews-are-small-scenes.md) makes a preview a small scene, in which one looks around as in any other, in 2D and 3D. It is built and waits for the owner's review. [Plan 046](plans/046-trajectories.md) adds trajectories, which are drawn in the preview. The owner has tried it and likes it. It becomes a package with plan 048.
 
 [Plan 047](plans/047-thumbnails.md) gives models and templates small pictures wherever one chooses them. It is built and waits for the owner's review.
+
+[Plan 049](plans/049-files-have-types.md) gives files types, such as `script.SoundFile`, in place of tags. It is built and waits for the owner's review.
 
 Milestone 6, genre features, had five parts with a plan each:
 

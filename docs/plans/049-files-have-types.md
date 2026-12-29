@@ -44,3 +44,13 @@ ctx.SwitchScene(script.SceneName("level" + next)) // text put together needs the
 1. `mise run editor swarm`: the pickers under **enemies** are as before.
 2. Give a sound to `ctx.Spawn` in a script, save, and read the message.
 3. Write the name of a template that does not exist in a data file, and see the warning.
+
+## Outcome
+
+Built as planned.
+
+- What a file is, is asked in two ways: `data.Check` finds what does not fit a type, and `data.MissingFiles` finds files that are not there. Only a game that reads its own data files asks the second one. Under the editor, the red mark says it.
+- A missing scene has the same red mark as other files. It stays in the menu until another one is chosen.
+- `PixelFont` moved from `engine/scene` to `engine/api`, because data can name it too.
+- A type of a game's own with a kind that does not exist is reported once, as a tag that has no effect.
+- A tower of `defense` without a speed put its shot nowhere for a moment. That is repaired.

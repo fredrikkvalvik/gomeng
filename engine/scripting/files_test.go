@@ -64,3 +64,13 @@ own = "assets/s.wav"
 	assert.Equal(t, want, e2.logs)
 	require.NoError(t, again.Remove(9))
 }
+
+func TestMissingFilesInData(t *testing.T) {
+	types, err := newHost(t).Types()
+	require.NoError(t, err)
+	all := []api.DataTable{tableOf(t, "stock", "[[entry]]\nkey = \"a\"\none = \"gone\"\nmany = [\"here\", \"away\"]\nown = \"\"\n")}
+	has := func(kind, name string) bool { return kind == api.FileTemplate && name == "here" }
+	assert.Equal(t, []string{`stock a, One: there is no template "gone"`, `stock a, Many, item 2: there is no template "away"`},
+		texts(data.MissingFiles(types, all, has)))
+	assert.Empty(t, data.Check(types, all), "a name can be there before its file")
+}

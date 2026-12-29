@@ -231,7 +231,7 @@ func TestTheme(t *testing.T) {
 
 func TestWrap(t *testing.T) {
 	f := newFonts(anywhere{}, true) // 5 pixels for a letter
-	words := &scene.Text{Text: "one two three\n\nunbreakable a", Font: scene.PixelFont, Size: 8, Color: "#ffffff", Align: scene.AlignLeft, Width: 40}
+	words := &scene.Text{Text: "one two three\n\nunbreakable a", Font: api.PixelFont, Size: 8, Color: "#ffffff", Align: scene.AlignLeft, Width: 40}
 	require.NoError(t, f.check(words))
 	assert.Equal(t, "one two\nthree\n\nunbreakable\na", f.visual(words, 1).(textVisual).text)
 	words.Width = 0

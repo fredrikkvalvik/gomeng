@@ -17,7 +17,6 @@ import (
 	"github.com/fredrikkvalvik/gomeng/editor/session"
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/filekind"
-	"github.com/fredrikkvalvik/gomeng/engine/scene"
 	"github.com/fredrikkvalvik/gomeng/protocol"
 )
 
@@ -58,7 +57,7 @@ func TestWhatIsNotMissing(t *testing.T) {
 	require.NoError(t, os.WriteFile(filepath.Join(m.dir.Get(), "elsewhere.png"), nil, 0o644))
 	assert.False(t, m.isMissing("elsewhere.png", nil), "a path outside of the folder can be right too")
 	assert.False(t, m.isMissing(noChoice, nil))
-	assert.False(t, m.isMissing(scene.PixelFont, nil), "the engine has that one")
+	assert.False(t, m.isMissing(api.PixelFont, nil), "the engine has that one")
 	assert.True(t, m.isMissing("assets/gone.png", nil))
 }
 

@@ -29,27 +29,43 @@ func (p Problem) String() string {
 
 // Check says what in the tables does not fit the types. A game leaves that out,
 // but it stays in the files.
-func Check(types api.Types, tables []api.DataTable) (problems []Problem) {
+func Check(types api.Types, tables []api.DataTable) []Problem {
 	c := checker{types: types, tables: tables}
-	for _, table := range tables {
+	c.check()
+	return c.problems
+}
+
+func (c *checker) check() {
+	for _, table := range c.tables {
 		c.table, c.key = table.Name, ""
-		at := slices.IndexFunc(types.Data, func(t api.DataType) bool { return t.Name == table.Name })
+		at := slices.IndexFunc(c.types.Data, func(t api.DataType) bool { return t.Name == table.Name })
 		if at < 0 {
 			c.fail(nil, "the game has no type of data with that name")
 			continue
 		}
 		for _, e := range table.Entries {
 			c.key = e.Key
-			c.fields(nil, types.Structs[types.Data[at].Struct].Fields, e.Fields)
+			c.fields(nil, c.types.Structs[c.types.Data[at].Struct].Fields, e.Fields)
 		}
 	}
-	return c.problems
+}
+
+// MissingFiles says which files the tables name that are not there. That is no mistake in
+// the data, because one can name a file before making it. has says if there is a file, by
+// its kind, such as api.FileImage, and by what a field has for it.
+func MissingFiles(types api.Types, tables []api.DataTable, has func(kind, name string) bool) []Problem {
+	c := checker{types: types, tables: tables, hasFile: has}
+	c.check()
+	return c.missing
 }
 
 type checker struct {
 	types    api.Types
 	tables   []api.DataTable
 	problems []Problem
+
+	hasFile func(kind, name string) bool // can be nil
+	missing []Problem
 
 	table, key string // of the entry that is being checked
 }
@@ -113,6 +129,8 @@ func (c *checker) value(path []string, shape api.Shape, v api.Value) {
 		}
 	case shape.RefersTo != "" && v.String != "" && !c.has(shape.RefersTo, v.String):
 		c.fail(path, "there is no %q in %s", v.String, shape.RefersTo)
+	case shape.File != "" && v.String != "" && c.hasFile != nil && !c.hasFile(shape.File, v.String):
+		c.missing = append(c.missing, Problem{Table: c.table, Key: c.key, Path: path, Text: fmt.Sprintf("there is no %s %q", shape.File, v.String)})
 	case len(shape.Choices) > 0 && v.String != "" && !slices.Contains(shape.Choices, v.String):
 		const many = 20 // are too long for a message
 		if len(shape.Choices) > many {

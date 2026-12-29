@@ -80,7 +80,7 @@ func (f pixelFont) letters(wanted, _ float64) (face letters.Face, own, size floa
 }
 
 // fonts holds the fonts of a game by path, each loaded once. Those of the engine have
-// an empty path, or scene.PixelFont.
+// an empty path, or api.PixelFont.
 type fonts struct {
 	source      fs.FS // the files of the game
 	smallScreen bool
@@ -122,7 +122,7 @@ func (f fonts) load(path api.FontFile) error {
 	if _, ok := f.loaded[path]; ok {
 		return nil
 	}
-	if path == scene.PixelFont {
+	if path == api.PixelFont {
 		own, err := newPixelFont(f.smallScreen)
 		if err != nil {
 			return err
@@ -159,7 +159,7 @@ func (f fonts) visual(t *scene.Text, strength float64) visual {
 	style := draw.Smooth
 	if f.smallScreen {
 		style = draw.Pixels
-	} else if t.Font == scene.PixelFont {
+	} else if t.Font == api.PixelFont {
 		style = draw.Crisp
 	}
 	return textVisual{text: f.wrap(t, font), font: font, size: t.Size, color: ink, align: align, style: style}

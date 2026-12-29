@@ -14,13 +14,13 @@ How the code works now. The reasons are in [decisions.md](decisions.md).
 | `engine/filewatch` | Notices changed files, by polling | standard library |
 | `engine/toml` | Reads and writes TOML in a fixed form, for scenes and data | `api`, `value`, the TOML library |
 | `engine/data` | Data files, and what in them does not fit the types | `api`, `value`, `toml` |
-| `engine/scripting` | Loads, reloads and runs scripts in either mode | `api`, `value`, `script`, `data`, `filewatch`, Yaegi |
+| `engine/scripting` | Loads, reloads and runs scripts in either mode | `api`, `value`, `script`, `data`, `filewatch`, `filekind`, Yaegi |
 | `engine/scene` | Entities, components and scene files | `api`, `value`, `toml` |
 | `protocol` | Messages between the editor and a running game | `api`, `data`, `scene` |
 | `engine/libffi` | Loads the library that raylib is called with, on Linux computers without it | standard library, `purego` |
 | `engine/graphics` | Images, targets to draw on, triangles in 3D, and the shaders | `api`, `scene`, `libffi`, raylib |
 | `engine/space` | The 3D world: its camera, what is in it, and in which order it is drawn | `api`, `scene`, `graphics` |
-| `engine/filekind` | Which files are images, models, sounds and fonts, by their names | `api` |
+| `engine/filekind` | Which files are images, models, sounds and fonts, by their names, and where the file is that a field names | `api` |
 | `engine/modelfile` | Which files belong to a model | `filekind`, `qmuntal/gltf` |
 | `engine/model` | Reads models, and moves them | `api`, `scene`, `graphics`, `modelfile`, `qmuntal/gltf` |
 | `engine/window` | The window, the loop, the keys and the mouse | `api`, `graphics`, raylib |

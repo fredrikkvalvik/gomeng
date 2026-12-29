@@ -171,7 +171,7 @@ A setting can also be a file of the game. Its type says which kind:
 | `script.TemplateName` | The name of a template, as `ctx.Spawn` takes it |
 | `script.SceneName` | The name of a scene, as `ctx.SwitchScene` takes it |
 
-Next to such a field, the editor has a button that shows what the game has of that kind to choose from, with a search. New files in `assets/` show up there by themselves. If the file is not there, the field has a red mark.
+Next to such a field, the editor has a button that shows what the game has of that kind to choose from, with a search. New files in `assets/` show up there by themselves. A scene is chosen from a menu. If the file is not there, the field has a red mark, and for data, the log says so when the game loads.
 
 In code, a text in quotes works for all of them: `ctx.Spawn("card", at)`. A text that is put together needs the type around it: `ctx.SwitchScene(script.SceneName("level" + next))`.
 

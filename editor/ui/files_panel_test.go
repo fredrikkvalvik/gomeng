@@ -220,3 +220,22 @@ func TestAMissingFileIsMarked(t *testing.T) {
 		})
 	})
 }
+
+func TestChooseAScene(t *testing.T) {
+	project := deck.With("data/cards.toml", "format = 1\n\n[[entry]]\nkey = \"wall\"\nleads = \"attic\"\n")
+	editortest.Run(t, project, func(t *testing.T, e *editortest.Editor) {
+		e.Table("cards", func(cards *editortest.Table) {
+			cards.Entry("wall", func(wall *editortest.Entry) {
+				wall.Field("Leads", func(leads *editortest.Field) {
+					const missing = "There is no such file"
+					assert.True(t, e.Sees(missing), "attic is not a scene")
+					e.Write("scenes/attic.toml", "format = 1\n")
+					assert.False(t, e.Sees(missing))
+					leads.Choose("main")
+					assert.Equal(t, "main", leads.InGame())
+					assert.False(t, e.Sees(missing))
+				})
+			})
+		})
+	})
+}

@@ -181,7 +181,7 @@ func chosenValue(choice string, start api.Value) api.Value {
 	return api.Value{Kind: api.KindString}
 }
 
-// optionsFor returns the menu for a text of a shape that is a choice or a key. It
+// optionsFor returns the menu for a text of a shape that is a choice, a key or a scene. It
 // has the texts that are there already too, also if they do not fit.
 func (m *model) optionsFor(shape api.Shape, present ...api.Value) (options []fluidui.SelectOption) {
 	if kindOfShape(shape) != choiceRow {
@@ -192,6 +192,12 @@ func (m *model) optionsFor(shape api.Shape, present ...api.Value) (options []flu
 		texts = append(texts, "")
 		for _, e := range m.tableNamed(shape.RefersTo).Entries {
 			texts = append(texts, e.Key)
+		}
+	}
+	if shape.File == api.FileScene {
+		texts = append(texts, "")
+		for _, name := range m.scenes.Get() {
+			texts = append(texts, session.SceneTitle(name))
 		}
 	}
 	for _, v := range present {

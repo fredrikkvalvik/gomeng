@@ -513,6 +513,7 @@ type Card struct {
 	Effects []Effect
 	Grow    script.Curve
 	Flies   script.TemplateName
+	Leads   script.SceneName
 }
 
 type Level struct{ Damage int }

@@ -223,3 +223,4 @@ Choices made after [the brief](brief.md). Where they differ, this file wins.
 | The speed of a trajectory counts along the straight way. | A higher arc then does not change when something hits, and the same speed is as good for all shapes. |
 | A field or a function that takes a file has a type for its kind, such as `script.SoundFile`. This replaces tags on strings. | Owner's idea. The game and the editor read the same type, and the compiler finds a sound where a template belongs. |
 | `TemplateName` and `SceneName` hold a name, and the others a path. | It is what `ctx.Spawn` and `ctx.SwitchScene` take, and what files had before. |
+| A file that data names and that is not there is a warning, not a mistake in the data. | One can type the name of a template before making it. |

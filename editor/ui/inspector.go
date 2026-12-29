@@ -90,7 +90,7 @@ func kindOfShape(shape api.Shape) rowKind {
 	case api.KindFloat:
 		return floatRow
 	case api.KindString:
-		if shape.RefersTo != "" || len(shape.Choices) > 0 {
+		if shape.RefersTo != "" || len(shape.Choices) > 0 || shape.File == api.FileScene {
 			return choiceRow
 		}
 		return stringRow

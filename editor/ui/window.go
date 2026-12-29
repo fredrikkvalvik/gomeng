@@ -296,6 +296,9 @@ func rowElement(m *model, r row) fluidui.Element {
 				AccessibleName("Go to "+r.label).
 				BindEnabled(fluidui.Computed(f.chosen, func(choice string) bool { return choice != noChoice })))
 		}
+		if r.file != "" {
+			parts = append(parts, missingMark(m, r, f))
+		}
 		if r.owner != (session.Place{}) && r.table != "" {
 			parts = append(parts, iconButton(r.key+"/new", "plus", "Make a new one", func() { m.addReferred(r.owner, r.label, r.table) }).
 				AccessibleName("Make a new "+r.label))
@@ -355,20 +358,27 @@ func curveElement(r row, f *field) fluidui.Element {
 
 // fileControls are what a field with the path of a file has after its text.
 func fileControls(m *model, r row, f *field) []fluidui.Element {
-	if r.file == api.FileScene {
-		return nil
+	return []fluidui.Element{
+		missingMark(m, r, f),
+		iconButton(r.key+"/file", "folder-open", "Choose a file", func() { m.picker.ask(f, r.file) }).AccessibleName("Choose a file for " + r.label),
 	}
+}
+
+// missingMark shows when there is no file that a field names.
+func missingMark(m *model, r row, f *field) fluidui.Element {
 	missing := fluidui.Computed2(f.chosen, m.files, m.isMissing)
-	if r.file == templateKind {
+	switch r.file {
+	case api.FileScene:
+		missing = fluidui.Computed2(f.chosen, m.scenes, func(name string, known []string) bool {
+			return name != noChoice && !slices.ContainsFunc(known, func(file string) bool { return session.SceneTitle(file) == name })
+		})
+	case templateKind:
 		missing = fluidui.Computed2(f.chosen, m.templates, func(name string, known []string) bool {
 			return name != noChoice && !slices.Contains(known, templateFile(name))
 		})
 	}
-	return []fluidui.Element{
-		fluidui.NewIcon(lucide.TriangleAlert, fluidui.IconOptions{}).ID(r.key+"/missing").Size(14, 14).Tone(fluidui.ToneDestructive).
-			WithTooltip("There is no such file").BindVisible(missing),
-		iconButton(r.key+"/file", "folder-open", "Choose a file", func() { m.picker.ask(f, r.file) }).AccessibleName("Choose a file for " + r.label),
-	}
+	return fluidui.NewIcon(lucide.TriangleAlert, fluidui.IconOptions{}).ID(r.key+"/missing").Size(14, 14).Tone(fluidui.ToneDestructive).
+		WithTooltip("There is no such file").BindVisible(missing)
 }
 
 // lineOf puts the parts of a row next to each other. What is in a block is indented.

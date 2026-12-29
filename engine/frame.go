@@ -266,7 +266,7 @@ func (g *game) themed(e *scene.Entity, words *scene.Text) *scene.Text {
 	}
 	if full.Size == 0 {
 		full.Size = 24
-		if full.Font == scene.PixelFont {
+		if full.Font == api.PixelFont {
 			full.Size = 10
 		}
 		if t := g.theme(e, func(t *scene.Theme) bool { return t.TextSize != 0 }); t != nil {

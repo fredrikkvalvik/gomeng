@@ -16,7 +16,6 @@ import (
 	"github.com/fredrikkvalvik/gomeng/editor/session"
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/filekind"
-	"github.com/fredrikkvalvik/gomeng/engine/scene"
 )
 
 // Kinds that are not files but can be chosen like them. The path of such a File is the key
@@ -439,7 +438,7 @@ func filePickerDialog(m *model) fluidui.Element {
 
 // isMissing says if a path leads to no file of the game. known are those in its assets.
 func (m *model) isMissing(file string, known []session.File) bool {
-	if file == noChoice || file == scene.PixelFont || slices.ContainsFunc(known, func(f session.File) bool { return f.Path == file }) {
+	if file == noChoice || file == api.PixelFont || slices.ContainsFunc(known, func(f session.File) bool { return f.Path == file }) {
 		return false
 	}
 	_, err := os.Stat(filepath.Join(m.dir.Get(), filepath.FromSlash(file)))

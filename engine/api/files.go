@@ -17,6 +17,10 @@ type (
 	SceneName string
 )
 
+// PixelFont is a FontFile that comes with the engine, for pixel art. Its letters are
+// 8 or 10 pixels high.
+const PixelFont = "pixel"
+
 // The kinds of files.
 const (
 	FileImage    = "image"

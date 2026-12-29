@@ -38,7 +38,7 @@ Paths that lie in the world, such as the way of enemies, a timeline to drag, wob
 
 ## Outcome
 
-Built, except for the fields `projectile` and `effect` of `defense`. They name templates, and the owner is deciding whether files get types of their own first. Until then, `defense` uses its templates `shot` and `burst`.
+Built. The fields `Projectile` and `Effect` of `defense` came last, after [plan 049](049-files-have-types.md) had given files types. They start with the templates `shot` and `burst`, so the data did not change.
 
 - A point of the shape has `Along` and `Arc`. The two choices are `Sideways` and `Fixed`, which are off for an arc that goes up and grows with the distance.
 - The function of the preview calls `p.Between(from, to)` with two of its handles, or `p.Between3D`.
@@ -51,4 +51,4 @@ Built, except for the fields `projectile` and `effect` of `defense`. They name t
 
 **Tried in the real editor:** the exercise of the guide up to drawing the pace, dragging a point of the cannon in slow motion, saving, and a trajectory in 3D in a copy of `ferry`. Moving the ends, corners, adding and removing points, Escape and dragging in 3D are covered by tests of the editor only.
 
-**After the owner had tried it:** a trajectory has a `Speed`, in units per second of the straight way, and `Time` and `Time3D` say how long it takes. `Shot.Speed` in `defense` is gone, and each tower that shoots has its own speed with the same value, so the game plays as before. A tower without a speed hits at once. A saved game from before still loads.
+**After the owner had tried it:** a trajectory has a `Speed`, in units per second of the straight way, and `Time` and `Time3D` say how long it takes. `Shot.Speed` in `defense` is gone, and each tower that shoots has its own speed with the same value, so the game plays as before. A tower without a speed hits at once. A saved game from before should still load, because a field that is gone only gives a warning. That is not tried.
