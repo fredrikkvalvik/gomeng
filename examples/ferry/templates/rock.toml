@@ -10,7 +10,7 @@ groups = ["hard"]
 type = "Transform3D"
 position = [0.0, 0.0, 0.0]
 rotation = [0.0, 0.0, 0.0]
-scale = [1.1, 1.1, 1.1]
+scale = [1.71, 1.71, 1.71]
 
 [[entity.component]]
 type = "Model"

@@ -788,6 +788,38 @@ rotation = [0.0, 0.0, 0.0]
 scale = [1.0, 1.0, 1.0]
 
 [[entity]]
+id = "a82394"
+template = "rock"
+parent = "dtjw76"
+position = [0.0, 0.0]
+
+[[entity.own]]
+component = "Transform3D"
+field = "position"
+value = [22.0, 0.0, -4.0]
+
+[[entity.own]]
+component = "Transform3D"
+field = "rotation"
+value = [0.0, 0.0, 0.0]
+
+[[entity]]
+id = "vmq5ps"
+template = "rock"
+parent = "dtjw76"
+position = [0.0, 0.0]
+
+[[entity.own]]
+component = "Transform3D"
+field = "position"
+value = [7.5, 0.0, 26.0]
+
+[[entity.own]]
+component = "Transform3D"
+field = "rotation"
+value = [0.0, 0.0, 0.0]
+
+[[entity]]
 id = "ixy2tw"
 template = "rock"
 parent = "dtjw76"
@@ -972,7 +1004,7 @@ position = [0.0, 0.0]
 [[entity.own]]
 component = "Transform3D"
 field = "position"
-value = [30.0, 0.0, -12.0]
+value = [40.5, 0.0, -25.5]
 
 [[entity.own]]
 component = "Transform3D"
@@ -982,7 +1014,7 @@ value = [0.0, 0.0, 0.0]
 [[entity.own]]
 component = "Transform3D"
 field = "scale"
-value = [0.8, 0.8, 0.8]
+value = [5.71, 5.71, 5.71]
 
 [[entity]]
 id = "7isqt7"
@@ -1016,7 +1048,7 @@ groups = ["hard"]
 
 [[entity.component]]
 type = "Transform3D"
-position = [12.0, 0.0, 16.0]
+position = [12.78, 0.0, 16.0]
 rotation = [0.0, 0.0, 0.0]
 scale = [1.2, 1.2, 1.2]
 
