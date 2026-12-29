@@ -42,6 +42,12 @@ func init() {
 			"TrajectoryPoint": reflect.TypeFor[api.TrajectoryPoint](),
 			"PathRules":       reflect.TypeFor[api.PathRules](),
 
+			"ImageFile":     reflect.TypeFor[api.ImageFile](),
+			"SoundFile":     reflect.TypeFor[api.SoundFile](),
+			"ModelFile":     reflect.TypeFor[api.ModelFile](),
+			"FontFile":      reflect.TypeFor[api.FontFile](),
+			"TemplateName":  reflect.TypeFor[api.TemplateName](),
+			"SceneName":     reflect.TypeFor[api.SceneName](),
 			"Sprite":        reflect.TypeFor[api.Sprite](),
 			"Sheet":         reflect.TypeFor[api.Sheet](),
 			"Animation":     reflect.TypeFor[api.Animation](),

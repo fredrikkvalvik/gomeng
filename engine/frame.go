@@ -172,7 +172,7 @@ func (g *game) panelVisual(e *scene.Entity, p *scene.Panel) visual {
 }
 
 // imageFrame returns an image as a frame, in its own size if size is zero.
-func (g *game) imageFrame(path string, edge int, size api.Vec2) visual {
+func (g *game) imageFrame(path api.ImageFile, edge int, size api.Vec2) visual {
 	img := g.images[path]
 	if img == nil {
 		return nil
@@ -195,7 +195,7 @@ func (g *game) buttonVisual(e *scene.Entity, b *scene.Button) visual {
 			fill, border = buttonColor, borderColor
 		}
 	}
-	first := func(paths ...string) string {
+	first := func(paths ...api.ImageFile) api.ImageFile {
 		for _, path := range paths {
 			if path != "" {
 				return path

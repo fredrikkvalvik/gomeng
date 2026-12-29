@@ -197,7 +197,6 @@ Choices made after [the brief](brief.md). Where they differ, this file wins.
 | The step in 2D counts in units of the game, and is the same length for what is fixed to the screen. | One step has to fit tiles and menus. |
 | The art and sounds of `ferry` were made by scripts, which are not kept. | It is like that for the other examples. |
 | In `ferry`, one pixel of the art is one pixel of the screen, and the camera moves by whole ones. | It makes models and sprites look alike, and nothing trembles. |
-| A field that holds a file has a tag with the kind, such as `file:"model"`, and stays a string. | A tag is for how the editor shows a field, as with gizmos. Scene files and scripts do not change. |
 | Calculations with places are methods of `Vec2` and `Vec3`, and those with numbers are functions in `engine/script`. | Go has no operators for them, and methods read from left to right. |
 | Angles in 2D are in degrees and clockwise, also in the helpers. In 3D there is `Transform3D.Front` in their place. | It is how `Rotation` works. In 3D, a larger `Rotation.Y` turns the other way. |
 | `script.Clamp` returns the middle if low is above high. | It is what a camera needs when the map is smaller than the view. |
@@ -218,8 +217,9 @@ Choices made after [the brief](brief.md). Where they differ, this file wins.
 | A trajectory only says where something is between two places. Following, missing and hitting are code. | Games differ in those, and the end can be another place in every update. |
 | The pace of a trajectory is how far along it is, not how fast. | It always arrives, whatever one draws. |
 | A trajectory is drawn between two handles of the preview, which `Between` names. | The game decides what is there, and the editor needs no scene of its own. |
-| A field with the name of a template has the tag `file:"template"`, and holds the name, not the path. | It is what `ctx.Spawn` takes. |
 | The game draws the thumbnails of models and templates, always from the same side. | They look as they do in the game, and nobody has to choose an angle. |
 | A thumbnail shows a template as it is saved, without its scripts. | It is quick, and nothing in it can happen. |
 | Thumbnails are not kept on disk. | A whole project takes a fraction of a second. |
 | The speed of a trajectory counts along the straight way. | A higher arc then does not change when something hits, and the same speed is as good for all shapes. |
+| A field or a function that takes a file has a type for its kind, such as `script.SoundFile`. This replaces tags on strings. | Owner's idea. The game and the editor read the same type, and the compiler finds a sound where a template belongs. |
+| `TemplateName` and `SceneName` hold a name, and the others a path. | It is what `ctx.Spawn` and `ctx.SwitchScene` take, and what files had before. |

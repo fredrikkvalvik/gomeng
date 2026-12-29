@@ -431,7 +431,7 @@ func (g *Game) lacking(r *run) map[*scene.Component]string {
 				}
 			case *scene.Sprite:
 				if of.Image != "" {
-					if _, err = fs.ReadFile(os.DirFS(g.dir), of.Image); err != nil {
+					if _, err = fs.ReadFile(os.DirFS(g.dir), string(of.Image)); err != nil {
 						err = fmt.Errorf("load image: %w", err)
 					}
 				}
@@ -478,8 +478,8 @@ func (g *Game) sizeOf(r *run, of *scene.Sprite) image.Point {
 }
 
 // sizeOfImage returns the size of a file, which is nothing if it is not there.
-func (g *Game) sizeOfImage(path string) image.Point {
-	file, err := os.Open(filepath.Join(g.dir, path))
+func (g *Game) sizeOfImage(path api.ImageFile) image.Point {
+	file, err := os.Open(filepath.Join(g.dir, string(path)))
 	if err != nil {
 		return image.Point{}
 	}

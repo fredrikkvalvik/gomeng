@@ -50,8 +50,8 @@ func TestImagesAreLoadedAgain(t *testing.T) {
 	dir := t.TempDir()
 	path, late := filepath.Join(dir, "a.png"), filepath.Join(dir, "late.png")
 	paintFile(t, path, image.Pt(4, 4))
-	h := newPainter(t, part(t, "sheet", "", &scene.Sprite{Sheet: "hero"}), part(t, "whole", "", &scene.Sprite{Image: path}),
-		part(t, "row", "", &scene.Stack{Direction: scene.DirectionRow, Align: scene.AlignStart}), part(t, "image", "row", &scene.Sprite{Image: path}), part(t, "beside", "row", panel(2, 2)))
+	h := newPainter(t, part(t, "sheet", "", &scene.Sprite{Sheet: "hero"}), part(t, "whole", "", &scene.Sprite{Image: api.ImageFile(path)}),
+		part(t, "row", "", &scene.Stack{Direction: scene.DirectionRow, Align: scene.AlignStart}), part(t, "image", "row", &scene.Sprite{Image: api.ImageFile(path)}), part(t, "beside", "row", panel(2, 2)))
 	editor := h.redraws()
 	h.paints(`
 [[entry]]
@@ -79,7 +79,7 @@ frameSize = [2.0, 2.0]
 
 	// One that was not there can still come.
 	assert.Error(t, h.g.Apply(scene.SetField{Entity: "whole", Component: 0, Field: "Image", Value: textValue(late)}))
-	h.sprite("whole").Image = late // as in a file
+	h.sprite("whole").Image = api.ImageFile(late) // as in a file
 	h.g.lookAgain()
 	assert.Nil(t, h.g.imageOf(h.sprite("whole")))
 	paintFile(t, late, image.Pt(6, 6))

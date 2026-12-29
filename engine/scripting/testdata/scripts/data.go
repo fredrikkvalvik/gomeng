@@ -38,6 +38,16 @@ type weapon struct {
 	Flight script.Trajectory
 }
 
+// song is a kind of file that only this game has a type for.
+type song string
+
+func (song) FileKind() string { return "sound" }
+
+// movie is of a kind that there is not.
+type movie string
+
+func (movie) FileKind() string { return "movie" }
+
 // tagged asks for gizmos and files, right and wrong ones.
 type tagged struct {
 	Range  float64     `gizmo:"radius"`
@@ -47,11 +57,11 @@ type tagged struct {
 	Inside struct {
 		Deep float64 `gizmo:"radius"`
 	}
-	Picture  string              `file:"image"`
-	Shot     string              `file:"template"`
-	NoFile   string              `file:"picture"`
-	NoText   int                 `file:"model"`
-	NoChoice script.Ref[monster] `file:"font"`
+	Picture script.ImageFile
+	Shot    script.TemplateName
+	Shots   []script.TemplateName
+	Own     song
+	NoKind  movie
 }
 
 // Tagged is the same in a script.
@@ -59,7 +69,7 @@ type Tagged struct {
 	Range float64     `gizmo:"radius"`
 	Feet  script.Vec2 `gizmo:"point"`
 	Wrong script.Vec2 `gizmo:"radius"`
-	Noise string      `file:"sound"`
+	Noise script.SoundFile
 }
 
 func (r *Tagged) ScriptName() string { return "Tagged" }

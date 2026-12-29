@@ -136,7 +136,7 @@ func TestTheWholeGame(t *testing.T) {
 	assert.True(t, p.Shown("Pause menu"))
 	assert.Equal(t, script.White(), p.Find("Pause menu").Tint(), "it has faded in")
 	assert.NotZero(t, p.card("Moat").Position().Y, "the cards stand still")
-	assert.Equal(t, "assets/music.wav", p.Music())
+	assert.EqualValues(t, "assets/music.wav", p.Music())
 	p.Click("Resume")
 	assert.False(t, p.Shown("Pause menu"))
 	p.Wait(1)

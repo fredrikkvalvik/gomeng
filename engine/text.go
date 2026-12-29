@@ -84,13 +84,14 @@ func (f pixelFont) letters(wanted, _ float64) (face letters.Face, own, size floa
 type fonts struct {
 	source      fs.FS // the files of the game
 	smallScreen bool
-	loaded      map[string]typeface
+	loaded      map[api.FontFile]typeface
 	wrapped     map[wrapping]string // texts with their lines broken
 }
 
 // wrapping is what decides where the lines of a text break.
 type wrapping struct {
-	text, font  string
+	text        string
+	font        api.FontFile
 	size, width float64
 }
 
@@ -99,7 +100,7 @@ type wrapping struct {
 const maxWrapped = 1000
 
 func newFonts(source fs.FS, smallScreen bool) fonts {
-	return fonts{source: source, smallScreen: smallScreen, loaded: map[string]typeface{}, wrapped: map[wrapping]string{}}
+	return fonts{source: source, smallScreen: smallScreen, loaded: map[api.FontFile]typeface{}, wrapped: map[wrapping]string{}}
 }
 
 // check loads what a text needs, and says what is wrong with it.
@@ -117,7 +118,7 @@ func (f fonts) check(t *scene.Text) error {
 }
 
 // load makes sure the font at path is there.
-func (f fonts) load(path string) error {
+func (f fonts) load(path api.FontFile) error {
 	if _, ok := f.loaded[path]; ok {
 		return nil
 	}
@@ -132,7 +133,7 @@ func (f fonts) load(path string) error {
 	data := goregular.TTF
 	if path != "" {
 		var err error
-		if data, err = fs.ReadFile(f.source, path); err != nil {
+		if data, err = fs.ReadFile(f.source, string(path)); err != nil {
 			return fmt.Errorf("load font: %w", err)
 		}
 	}

@@ -3,6 +3,7 @@ package value
 import (
 	"fmt"
 	"reflect"
+	"slices"
 	"sync"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
@@ -10,6 +11,9 @@ import (
 
 // Reference is a string type that holds the key of an entry of data.
 type Reference interface{ RefersTo() reflect.Type }
+
+// FileRef is a string type that names a file of some kind.
+type FileRef interface{ FileKind() string }
 
 // Chooser is a string type that can only have some values.
 type Chooser interface{ Choices() []string }
@@ -84,6 +88,16 @@ func (s *Shapes) ofString(t reflect.Type) (api.Shape, error) {
 			return shape, fmt.Errorf("it refers to a type that is not registered as data")
 		}
 		shape.RefersTo = name
+	case FileRef:
+		switch kind := x.FileKind(); kind {
+		case api.FileImage, api.FileModel, api.FileSound, api.FileFont, api.FileTemplate, api.FileScene:
+			shape.File = kind
+		default:
+			problem := fmt.Sprintf("%s: there is no kind of file %q", t.Name(), kind)
+			if !slices.Contains(s.Problems, problem) { // one is enough for all fields of the type
+				s.Problems = append(s.Problems, problem)
+			}
+		}
 	case Chooser:
 		shape.Choices = x.Choices()
 	}
@@ -116,7 +130,7 @@ func (s *Shapes) ofStruct(t reflect.Type) (api.Shape, error) {
 		if err != nil {
 			return shape, fmt.Errorf("field %s: %w", f.Name, err)
 		}
-		fields = append(fields, api.FieldShape{Name: f.Name, Shape: inner, Gizmo: s.gizmoOf(t, f, inner), File: s.fileOf(t, f, inner)})
+		fields = append(fields, api.FieldShape{Name: f.Name, Shape: inner, Gizmo: s.gizmoOf(t, f, inner)})
 	}
 	s.Structs[at] = api.StructShape{Fields: fields}
 	return shape, nil
@@ -136,7 +150,7 @@ func (s *Shapes) FieldsOf(t reflect.Type) []api.FieldShape {
 		before := len(s.Structs)
 		shape, err := s.Of(f.Type)
 		if err == nil {
-			fields = append(fields, api.FieldShape{Name: f.Name, Shape: shape, Gizmo: s.gizmoOf(t, f, shape), File: s.fileOf(t, f, shape)})
+			fields = append(fields, api.FieldShape{Name: f.Name, Shape: shape, Gizmo: s.gizmoOf(t, f, shape)})
 			continue
 		}
 		// Forget the structs in it, which are not complete.

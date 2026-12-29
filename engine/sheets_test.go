@@ -239,8 +239,8 @@ func TestASheetGetsAnotherImage(t *testing.T) {
 	h := newPainter(t, part(t, "a", "", &scene.Sprite{Sheet: "hero"}))
 	path := filepath.Join(t.TempDir(), "other.png")
 	paintFile(t, path, image.Pt(6, 6))
-	t.Cleanup(func() { delete(h.g.images, path) })
+	t.Cleanup(func() { delete(h.g.images, api.ImageFile(path)) })
 	require.NoError(t, h.g.EditData(data.SetField{Table: api.SheetTable, Key: "hero", Field: "Image", Value: textValue(path)}))
-	assert.Equal(t, image.Pt(6, 6), h.g.images[path].Bounds().Size())
+	assert.Equal(t, image.Pt(6, 6), h.g.images[api.ImageFile(path)].Bounds().Size())
 	assert.Equal(t, image.Rect(0, 0, 2, 2), h.shows("a"))
 }

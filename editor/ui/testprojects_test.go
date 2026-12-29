@@ -512,7 +512,7 @@ type Card struct {
 	Parts   []script.Ref[Tower]
 	Effects []Effect
 	Grow    script.Curve
-	Flies   string `file:"template"`
+	Flies   script.TemplateName
 }
 
 type Level struct{ Damage int }

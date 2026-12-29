@@ -241,7 +241,7 @@ func (s *sheetEditor) arrange(size fluidui.Rect) error {
 	if open.key == "" {
 		return nil
 	}
-	if err := s.loadImage(s.m, open.sheet.Image); err != nil {
+	if err := s.loadImage(s.m, string(open.sheet.Image)); err != nil {
 		return err
 	}
 	here := s.here()

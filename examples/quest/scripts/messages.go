@@ -1,5 +1,7 @@
 package scripts
 
+import "github.com/fredrikkvalvik/gomeng/engine/script"
+
 // About the story
 
 // Happened is announced when something changes the story. Only Story carries it
@@ -53,7 +55,7 @@ type Notice struct{ Text string }
 
 // TravelAsked is announced when the hero is to go to another scene.
 type TravelAsked struct {
-	Scene    string
+	Scene    script.SceneName
 	Entrance string // the name of an entity there; empty if the scene has no hero
 }
 

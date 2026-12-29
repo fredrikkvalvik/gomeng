@@ -50,7 +50,7 @@ type sounds struct {
 	device *oto.Context
 
 	source fs.FS // the files of the game
-	files  map[string]soundFile
+	files  map[api.SoundFile]soundFile
 	voices []*voice  // in the order they began
 	loops  *output   // all that loop, so that they stay in time; nil until there is one
 	last   []*output // of voices that are over, but the end of them is still to be heard
@@ -92,16 +92,16 @@ type output struct {
 }
 
 func newSounds(source fs.FS) *sounds {
-	return &sounds{source: source, files: map[string]soundFile{}, soundVolume: 1, musicVolume: 1}
+	return &sounds{source: source, files: map[api.SoundFile]soundFile{}, soundVolume: 1, musicVolume: 1}
 }
 
 // load makes sure that a file is there and is a sound. An empty path has not
 // been chosen yet.
-func (s *sounds) load(path string) error {
+func (s *sounds) load(path api.SoundFile) error {
 	if _, ok := s.files[path]; ok || path == "" {
 		return nil
 	}
-	data, err := fs.ReadFile(s.source, path)
+	data, err := fs.ReadFile(s.source, string(path))
 	if err != nil {
 		return fmt.Errorf("load sound: %w", err)
 	}
@@ -117,8 +117,8 @@ func (s *sounds) load(path string) error {
 }
 
 // decode opens a file whose frames are read while it plays.
-func decode(path string, data []byte) (*soundfile.Stream, error) {
-	s, err := soundfile.Open(path, data, sampleRate)
+func decode(path api.SoundFile, data []byte) (*soundfile.Stream, error) {
+	s, err := soundfile.Open(string(path), data, sampleRate)
 	if err != nil {
 		return nil, fmt.Errorf("load sound %s: %w", path, err)
 	}
@@ -194,7 +194,7 @@ func (s *sounds) count(which func(*voice) bool) (n int) {
 }
 
 // crowded says if one more sound from a file would be too much.
-func (s *sounds) crowded(file string) bool {
+func (s *sounds) crowded(file api.SoundFile) bool {
 	once := func(v *voice) bool { return !v.sound.Loop }
 	alike := func(v *voice) bool { return once(v) && v.sound.File == file }
 	return s.count(once) >= mostSounds || s.count(alike) >= mostAlike ||
@@ -224,7 +224,7 @@ func (s *sounds) begin(v *voice) error {
 }
 
 // decoded returns the decoded file, for one voice.
-func (s *sounds) decoded(path string) (io.ReadSeeker, error) {
+func (s *sounds) decoded(path api.SoundFile) (io.ReadSeeker, error) {
 	file := s.files[path]
 	if file.decoded == nil {
 		decoded, err := decode(path, file.data)
@@ -294,7 +294,7 @@ func (v *voice) leave() {
 
 // want makes a Music the one that plays, or none if it is nil.
 func (s *sounds) want(music *scene.Music) error {
-	var file string
+	var file api.SoundFile
 	if music != nil {
 		file = music.File
 	}

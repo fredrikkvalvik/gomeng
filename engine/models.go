@@ -6,6 +6,7 @@ import (
 	"io/fs"
 	"iter"
 
+	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/graphics"
 	"github.com/fredrikkvalvik/gomeng/engine/model"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
@@ -14,10 +15,10 @@ import (
 
 // models holds the 3D models of a game by path, each loaded once. One that is not there
 // is nil.
-type models map[string]*model.Model
+type models map[api.ModelFile]*model.Model
 
 // load makes sure the model at path is there. An empty path has not been chosen yet.
-func (ms models) load(files fs.FS, path string) error {
+func (ms models) load(files fs.FS, path api.ModelFile) error {
 	if path == "" || ms[path] != nil {
 		return nil
 	}
@@ -26,8 +27,8 @@ func (ms models) load(files fs.FS, path string) error {
 }
 
 // read takes the model from its file. If that fails, the old one stays.
-func (ms models) read(files fs.FS, path string) error {
-	m, err := model.Read(files, path)
+func (ms models) read(files fs.FS, path api.ModelFile) error {
+	m, err := model.Read(files, string(path))
 	if err != nil {
 		return err
 	}
@@ -40,7 +41,7 @@ func (ms models) files() iter.Seq[string] {
 	return func(yield func(string) bool) {
 		for path, m := range ms {
 			if m == nil {
-				if !yield(path) {
+				if !yield(string(path)) {
 					return
 				}
 				continue
@@ -55,9 +56,9 @@ func (ms models) files() iter.Seq[string] {
 }
 
 // from returns the paths of the models that a file belongs to.
-func (ms models) from(file string) (paths []string) {
+func (ms models) from(file string) (paths []api.ModelFile) {
 	for path, m := range ms {
-		if path == file {
+		if string(path) == file {
 			paths = append(paths, path)
 			continue
 		}

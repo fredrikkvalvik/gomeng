@@ -26,7 +26,7 @@ func (h *hand) listens(seconds float64) map[string]float64 {
 	stage := Stage{g: h.g}
 	heard := map[string]float64{}
 	for _, s := range stage.Sounds() {
-		heard[filepath.Base(s.File)] += s.Volume
+		heard[filepath.Base(string(s.File))] += s.Volume
 	}
 	return heard
 }
@@ -37,9 +37,9 @@ func TestLoopsBelongToTheirEntity(t *testing.T) {
 	rain, wind, shot := silence(t, "rain.wav", 1), silence(t, "wind.wav", 1), silence(t, "shot.wav", 10)
 	h := newHand(t, part(t, "cloud", ""), part(t, "sky", "", &scene.Realtime{}))
 	cloud, sky := h.talksAs("cloud"), h.talksAs("sky")
-	id := cloud.PlaySound(api.Sound{File: rain, Volume: 0.5, Loop: true, Fade: 2})
-	sky.PlaySound(api.Sound{File: wind, Volume: 1, Loop: true})
-	cloud.Play(shot)
+	id := cloud.PlaySound(api.Sound{File: api.SoundFile(rain), Volume: 0.5, Loop: true, Fade: 2})
+	sky.PlaySound(api.Sound{File: api.SoundFile(wind), Volume: 1, Loop: true})
+	cloud.Play(api.SoundFile(shot))
 	assert.Equal(t, volumes{"rain.wav": 0.25, "wind.wav": 1, "shot.wav": 1}, h.listens(1))
 	assert.Equal(t, volumes{"rain.wav": 0.5, "wind.wav": 1, "shot.wav": 1}, h.listens(1))
 
@@ -62,7 +62,7 @@ func TestStoppingInAPause(t *testing.T) {
 	rain := silence(t, "rain.wav", 1)
 	h := newHand(t, part(t, "cloud", ""))
 	cloud := h.talksAs("cloud")
-	cloud.PlaySound(api.Sound{File: rain, Volume: 1, Loop: true, Fade: 5})
+	cloud.PlaySound(api.Sound{File: api.SoundFile(rain), Volume: 1, Loop: true, Fade: 5})
 	h.listens(5)
 	cloud.SetSpeed(0)
 	h.listens(1)
@@ -77,7 +77,7 @@ func TestSettingsOfASound(t *testing.T) {
 	rain := silence(t, "rain.wav", 2)
 	h := newHand(t, part(t, "cloud", ""))
 	ctx := h.talksAs("cloud")
-	id := ctx.PlaySound(api.Sound{File: rain, Volume: 1, Loop: true, From: 1.5, LoopFrom: 0.5})
+	id := ctx.PlaySound(api.Sound{File: api.SoundFile(rain), Volume: 1, Loop: true, From: 1.5, LoopFrom: 0.5})
 	sound, ok := ctx.Sound(id)
 	require.True(t, ok)
 	assert.Equal(t, 1., sound.Pitch, "what is left out is filled in")
@@ -97,19 +97,19 @@ func TestSettingsOfASound(t *testing.T) {
 	now, _ = ctx.Sound(id)
 	assert.Equal(t, 0.5, now.LoopFrom)
 	for wrong, sound := range map[string]api.Sound{
-		"Volume":               {File: rain, Volume: 2},
-		"Pitch":                {File: rain, Pitch: 9},
-		"Pan must":             {File: rain, Pan: -2},
-		"Fade":                 {File: rain, Fade: -1},
-		"From must":            {File: rain, From: 3},
-		"the end of the file":  {File: rain, Loop: true, LoopFrom: 2},
+		"Volume":               {File: api.SoundFile(rain), Volume: 2},
+		"Pitch":                {File: api.SoundFile(rain), Pitch: 9},
+		"Pan must":             {File: api.SoundFile(rain), Pan: -2},
+		"Fade":                 {File: api.SoundFile(rain), Fade: -1},
+		"From must":            {File: api.SoundFile(rain), From: 3},
+		"the end of the file":  {File: api.SoundFile(rain), Loop: true, LoopFrom: 2},
 		"load sound: open non": {File: "none.wav"},
 	} {
 		assert.Empty(t, ctx.PlaySound(sound))
 		assert.Contains(t, logs.String(), wrong)
 	}
 	for range mostLoops {
-		ctx.PlaySound(api.Sound{File: rain, Loop: true})
+		ctx.PlaySound(api.Sound{File: api.SoundFile(rain), Loop: true})
 	}
 	assert.Contains(t, logs.String(), "24 loops already")
 	assert.Len(t, h.g.sounds.voices, mostLoops)
@@ -122,9 +122,9 @@ func TestSettingsOfASound(t *testing.T) {
 
 func TestGroupVolumes(t *testing.T) {
 	tune, rain := silence(t, "tune.wav", 1), silence(t, "rain.wav", 1)
-	h := newHand(t, part(t, "cloud", ""), part(t, "radio", "", &scene.Music{File: tune, Volume: 1}))
+	h := newHand(t, part(t, "cloud", ""), part(t, "radio", "", &scene.Music{File: api.SoundFile(tune), Volume: 1}))
 	ctx := h.talksAs("cloud")
-	ctx.PlaySound(api.Sound{File: rain, Volume: 1, Loop: true, Group: "weather", Fade: 1})
+	ctx.PlaySound(api.Sound{File: api.SoundFile(rain), Volume: 1, Loop: true, Group: "weather", Fade: 1})
 	h.listens(1)
 	ctx.SetGroupVolume("music", 0.5, 1)
 	assert.Equal(t, 0.5, ctx.GroupVolume("music"))
@@ -149,10 +149,10 @@ func TestSoundsAfterAReload(t *testing.T) {
 	rain, shot := silence(t, "rain.wav", 2), silence(t, "shot.wav", 2)
 	h := newHand(t, part(t, "cloud", ""))
 	ctx := h.talksAs("cloud")
-	want := api.Sound{File: rain, Volume: 0.5, Loop: true, Fade: 1, Group: "weather", Pitch: 1}
+	want := api.Sound{File: api.SoundFile(rain), Volume: 0.5, Loop: true, Fade: 1, Group: "weather", Pitch: 1}
 	id := ctx.PlaySound(want)
-	over := ctx.PlaySound(api.Sound{File: rain, Volume: 1, Loop: true, Fade: 9})
-	ctx.Play(shot)
+	over := ctx.PlaySound(api.Sound{File: api.SoundFile(rain), Volume: 1, Loop: true, Fade: 9})
+	ctx.Play(api.SoundFile(shot))
 	ctx.SetGroupVolume("weather", 0.5, 0)
 	h.listens(1.25)
 	ctx.StopSound(over)

@@ -26,7 +26,7 @@ type Isle struct {
 	Icon   int     // the frame that stands for it
 
 	// What its preview in the editor shows. In the game, its entity has them.
-	Model     string `file:"model"`
+	Model     script.ModelFile
 	Animation string
 }
 

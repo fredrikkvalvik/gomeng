@@ -8,7 +8,7 @@ func init() {
 
 // Engine is what can be heard of a boat. It is louder and higher the faster that goes.
 type Engine struct {
-	File    string  `file:"sound"`
+	File    script.SoundFile
 	Pace    float64 // the speed at which it is loudest
 	Playing string  // the ID of the sound
 

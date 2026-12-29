@@ -11,6 +11,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/fredrikkvalvik/gomeng/engine/api"
 )
 
 // counting returns a decoded file in which every frame says where it is: the left side
@@ -163,11 +165,11 @@ func TestGoingToAPlaceInAFile(t *testing.T) {
 	path := wavFile(t, "tone.wav", 22050, 22050, func(i int) int16 { return int16(8000 * math.Sin(float64(i)/20)) })
 	data, err := os.ReadFile(path)
 	require.NoError(t, err)
-	whole, err := decode(path, data)
+	whole, err := decode(api.SoundFile(path), data)
 	require.NoError(t, err)
 	all, err := io.ReadAll(whole)
 	require.NoError(t, err)
-	again, err := decode(path, data)
+	again, err := decode(api.SoundFile(path), data)
 	require.NoError(t, err)
 	middle := int64(len(all) / 2 / frameBytes * frameBytes)
 	_, err = again.Seek(middle, io.SeekStart)

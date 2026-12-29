@@ -16,7 +16,7 @@ func init() {
 // template with an entity called Enemy, whose sheet has the animations walk and
 // walk-white. Then add it there and to the plan.
 type EnemyKind struct {
-	Template string `file:"template"`
+	Template script.TemplateName
 	Health   float64
 	Speed    float64 // units per second
 	Damage   float64 // when it touches the hero

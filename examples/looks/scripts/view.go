@@ -7,7 +7,7 @@ func init() {
 }
 
 // View is a button that goes to another scene.
-type View struct{ Scene string }
+type View struct{ Scene script.SceneName }
 
 func (v *View) ScriptName() string { return "LooksView" }
 

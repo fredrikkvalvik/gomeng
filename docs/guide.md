@@ -163,9 +163,19 @@ Reach float64 `gizmo:"radius"`
 | `gizmo:"box"` | a `script.Vec2` | A rectangle that reaches this far to each side. Drag a side or a corner. |
 | `gizmo:"point"` | a `script.Vec2` | A place next to the entity, counted from the entity. Drag the dot. |
 
-A `string` that holds a file can have the tag `file:"image"`, or `model`, `sound` or `font`. With `file:"template"` it holds the name of a template, as `ctx.Spawn` takes it. Next to it, the editor then has a button that shows what the game has of them to choose from, with a search. New files in `assets/` show up there by themselves. If the file is not there, the field has a red mark.
+A setting can also be a file of the game. Its type says which kind:
 
-Only settings can have a tag, so the name of the field must start with a capital letter. If a tag is misspelled, or does not fit its field, the log says so. The values of data can have gizmos as well, see [See and drag a value in the preview](#see-and-drag-a-value-in-the-preview).
+| Type | What it holds |
+|---|---|
+| `script.ImageFile`, `script.SoundFile`, `script.ModelFile`, `script.FontFile` | The path of a file, such as `assets/coin.png` |
+| `script.TemplateName` | The name of a template, as `ctx.Spawn` takes it |
+| `script.SceneName` | The name of a scene, as `ctx.SwitchScene` takes it |
+
+Next to such a field, the editor has a button that shows what the game has of that kind to choose from, with a search. New files in `assets/` show up there by themselves. If the file is not there, the field has a red mark.
+
+In code, a text in quotes works for all of them: `ctx.Spawn("card", at)`. A text that is put together needs the type around it: `ctx.SwitchScene(script.SceneName("level" + next))`.
+
+Only settings can have a gizmo, so the name of the field must start with a capital letter. If a tag is misspelled, or does not fit its field, the log says so. The values of data can have gizmos as well, see [See and drag a value in the preview](#see-and-drag-a-value-in-the-preview).
 
 Try it with a lamp that lights up while the square is near. Create `examples/mover/scripts/lamp.go`:
 

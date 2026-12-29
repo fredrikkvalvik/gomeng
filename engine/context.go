@@ -330,20 +330,20 @@ func (c scriptContext) Select(button string) {
 	}
 }
 
-func (c scriptContext) Spawn(template string, position api.Vec2) string {
+func (c scriptContext) Spawn(template api.TemplateName, position api.Vec2) string {
 	return c.SpawnUnder("", template, position)
 }
 
-func (c scriptContext) SpawnUnder(parent, template string, position api.Vec2) string {
-	return c.spawned(c.game.spawn(parent, template, position))
+func (c scriptContext) SpawnUnder(parent string, template api.TemplateName, position api.Vec2) string {
+	return c.spawned(c.game.spawn(parent, string(template), position))
 }
 
-func (c scriptContext) Spawn3D(template string, place api.Vec3) string {
+func (c scriptContext) Spawn3D(template api.TemplateName, place api.Vec3) string {
 	return c.SpawnUnder3D("", template, place)
 }
 
-func (c scriptContext) SpawnUnder3D(parent, template string, place api.Vec3) string {
-	return c.spawned(c.game.spawn3D(parent, template, place))
+func (c scriptContext) SpawnUnder3D(parent string, template api.TemplateName, place api.Vec3) string {
+	return c.spawned(c.game.spawn3D(parent, string(template), place))
 }
 
 func (c scriptContext) spawned(id string, err error) string {
@@ -355,7 +355,7 @@ func (c scriptContext) spawned(id string, err error) string {
 
 func (c scriptContext) Destroy(id string) { c.game.wishes.destroy = append(c.game.wishes.destroy, id) }
 
-func (c scriptContext) SwitchScene(name string) { c.game.wishes.scene = name }
+func (c scriptContext) SwitchScene(name api.SceneName) { c.game.wishes.scene = string(name) }
 
 func (c scriptContext) SaveGame(name string) { c.game.wishes.save = name }
 
@@ -387,7 +387,7 @@ func (c scriptContext) Speed() float64 { return c.game.speed }
 
 func (c scriptContext) SetSpeed(speed float64) { c.game.speed = min(max(speed, 0), mostSpeed) }
 
-func (c scriptContext) Play(path string) { c.PlaySound(api.Sound{File: path, Volume: 1}) }
+func (c scriptContext) Play(path api.SoundFile) { c.PlaySound(api.Sound{File: path, Volume: 1}) }
 
 func (c scriptContext) PlaySound(sound api.Sound) string {
 	id, err := c.game.sounds.play(sound, c.world(), c.entity.ID(), c.game.groupVolume(sound.Group))

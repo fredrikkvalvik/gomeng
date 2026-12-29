@@ -132,9 +132,9 @@ func TestSetMusic(t *testing.T) {
 	h.g.step(0.1)
 	h.g.arrange()
 	require.NotNil(t, h.g.music)
-	assert.Equal(t, scene.Music{File: tune, Volume: 0.5}, *h.g.music)
+	assert.Equal(t, scene.Music{File: api.SoundFile(tune), Volume: 0.5}, *h.g.music)
 	h.sets("surveyor", "Tune", textValue("missing.ogg"))
 	h.g.step(0.1)
-	assert.Equal(t, tune, h.g.music.File)
+	assert.EqualValues(t, tune, h.g.music.File)
 	assert.Contains(t, logs.String(), "music not changed")
 }

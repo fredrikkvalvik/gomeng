@@ -29,7 +29,7 @@ func TestApply(t *testing.T) {
 	assert.Equal(t, []api.Field{{Name: "Speed", Value: valueOf(t, 2.0)}}, script.Fields.Fields)
 
 	require.NoError(t, apply(1, "Image", "a.png"))
-	assert.Equal(t, "a.png", sprite.Data.(*Sprite).Image)
+	assert.EqualValues(t, "a.png", sprite.Data.(*Sprite).Image)
 	assert.Empty(t, sprite.unknown, "the old value would be saved instead of the new one")
 
 	require.NoError(t, apply(2, "Strength", 0.5))
@@ -75,7 +75,7 @@ func TestApplyReturnsTheUndo(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, before.Entities[0].Transform, after.Entities[0].Transform)
 	assert.Empty(t, e.Components[0].Data.(*Script).Fields.Fields)
-	assert.Equal(t, "a.png", e.Components[1].Data.(*Sprite).Image)
+	assert.EqualValues(t, "a.png", e.Components[1].Data.(*Sprite).Image)
 }
 
 func TestTogetherChangesAllOrNothing(t *testing.T) {

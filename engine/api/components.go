@@ -6,28 +6,28 @@ package api
 // image is stretched to its size, except for the edges, which stay as they are.
 // Without an image or a color it looks like the Theme says.
 type Panel struct {
-	Size   Vec2   // zero for that of the entity's Stack, or else of the image
-	Image  string `file:"image"` // path of a PNG file in the game's directory
-	Edge   int    // how much of the image is edge, in pixels; zero for a third
-	Color  string // without an image; written like that of a Text
-	Border string // the color of a thin border, for a panel with a Color
+	Size   Vec2      // zero for that of the entity's Stack, or else of the image
+	Image  ImageFile // path of a PNG file in the game's directory
+	Edge   int       // how much of the image is edge, in pixels; zero for a third
+	Color  string    // without an image; written like that of a Text
+	Border string    // the color of a thin border, for a panel with a Color
 }
 
 // Music plays a file over and over while its scene runs. If the next scene has
 // the same music, it goes on; otherwise one fades into the other.
 type Music struct {
-	File   string  `file:"sound"` // path of a WAV or OGG file in the game's directory
-	Volume float64 // from 0 to 1
+	File   SoundFile // path of a WAV or OGG file in the game's directory
+	Volume float64   // from 0 to 1
 }
 
 // Text shows words, centred on the entity from top to bottom.
 type Text struct {
 	Text  string
-	Size  float64 // the height of a line, in pixels; zero for the Theme's
-	Color string  // as #rrggbb, or #rrggbbaa to see through it; empty for the Theme's
-	Align string  // left, center or right
-	Font  string  `file:"font"` // path of a TTF or OTF file in the game's directory; empty for the Theme's
-	Width float64 // where lines wrap, in pixels; zero for never
+	Size  float64  // the height of a line, in pixels; zero for the Theme's
+	Color string   // as #rrggbb, or #rrggbbaa to see through it; empty for the Theme's
+	Align string   // left, center or right
+	Font  FontFile // path of a TTF or OTF file in the game's directory; empty for the Theme's
+	Width float64  // where lines wrap, in pixels; zero for never
 }
 
 // Camera makes the screen centre on the entity.
@@ -67,11 +67,11 @@ type DepthSort struct{}
 // Button is a Panel that can be pressed. That sends Pressed. It changes
 // its look by itself.
 type Button struct {
-	Size     Vec2   // zero for that of the image
-	Image    string `file:"image"`
-	Pointed  string `file:"image"` // the image while the pointer is on it; empty for Image
-	Held     string `file:"image"` // the image while it is held down; empty for Pointed
-	Off      string `file:"image"` // the image while it is disabled; empty for a faint Image
+	Size     Vec2 // zero for that of the image
+	Image    ImageFile
+	Pointed  ImageFile // the image while the pointer is on it; empty for Image
+	Held     ImageFile // the image while it is held down; empty for Pointed
+	Off      ImageFile // the image while it is disabled; empty for a faint Image
 	Edge     int
 	Color    string
 	Border   string
@@ -92,15 +92,15 @@ type Menu struct{}
 // so itself. One in the global scene counts for the whole game. What a Theme
 // leaves empty comes from the next one up.
 type Theme struct {
-	PanelImage    string `file:"image"`
+	PanelImage    ImageFile
 	PanelEdge     int
-	ButtonImage   string `file:"image"`
-	ButtonPointed string `file:"image"`
-	ButtonHeld    string `file:"image"`
-	ButtonOff     string `file:"image"`
+	ButtonImage   ImageFile
+	ButtonPointed ImageFile
+	ButtonHeld    ImageFile
+	ButtonOff     ImageFile
 	ButtonEdge    int
-	ButtonSound   string `file:"sound"` // path of a WAV or OGG file, for when a button is pressed
-	Font          string `file:"font"`
+	ButtonSound   SoundFile // path of a WAV or OGG file, for when a button is pressed
+	Font          FontFile
 	TextSize      float64
 	TextColor     string
 }

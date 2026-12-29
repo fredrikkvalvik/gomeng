@@ -11,10 +11,10 @@ func init() {
 // Spawner makes a wave of enemies, and goes to the next scene when all of them
 // are gone.
 type Spawner struct {
-	Template string `file:"template"`
+	Template script.TemplateName
 	Count    int
 	Pause    float64 // seconds between two enemies
-	Next     string  // the name of a scene
+	Next     script.SceneName
 
 	// How far the wave is.
 	Made int

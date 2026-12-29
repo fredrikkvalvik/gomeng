@@ -14,7 +14,7 @@ var planted = []string{"coin", "spring", "goblin", "checkpoint", "goal"}
 // next scene when the goal is reached.
 type Level struct {
 	Title string
-	Next  string // the name of a scene
+	Next  script.SceneName
 }
 
 func (l *Level) ScriptName() string { return "Level" }
@@ -41,7 +41,7 @@ func (l *Level) Start(ctx script.Context) {
 					continue
 				}
 				tiles.SetTile(cell, 0)
-				ctx.SpawnUnder(ctx.ID(), name, tiles.Center(cell))
+				ctx.SpawnUnder(ctx.ID(), script.TemplateName(name), tiles.Center(cell))
 				if name == "coin" {
 					coins++
 				}

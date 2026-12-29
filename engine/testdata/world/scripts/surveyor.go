@@ -7,8 +7,8 @@ import "github.com/fredrikkvalvik/gomeng/engine/script"
 type Surveyor struct {
 	From, To string // IDs
 	At       script.Vec2
-	Width    float64 // of the panel; -1 to leave it
-	Tune     string  // empty to leave it
+	Width    float64          // of the panel; -1 to leave it
+	Tune     script.SoundFile // empty to leave it
 
 	Place               script.Vec2
 	Found               bool

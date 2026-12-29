@@ -1,5 +1,7 @@
 package scripts
 
+import "github.com/fredrikkvalvik/gomeng/engine/script"
+
 // talk is something that a person or a thing has to say. When the hero uses it,
 // the first talk for it counts whose When is true, so the latest part of the
 // story comes first. To add a line, add it to Lines.
@@ -12,8 +14,8 @@ type talk struct {
 	Lines   []string // shown one after the other
 	Choices []choice // shown with the last line, at most 3
 
-	Do    Happened // what comes of it, after the last line
-	Scene string   // the scene to go to at the end
+	Do    Happened         // what comes of it, after the last line
+	Scene script.SceneName // the scene to go to at the end
 }
 
 // choice is an answer the player can give.

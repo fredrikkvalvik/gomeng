@@ -288,7 +288,7 @@ func TestTheWholeGame(t *testing.T) {
 	skipIfShort(t)
 	g := gametest.Start(t, config)
 	g.Wait(0.5)
-	assert.Equal(t, "assets/music.wav", g.Music())
+	assert.EqualValues(t, "assets/music.wav", g.Music())
 	assert.Equal(t, "Play", g.Selected())
 	g.Click("How to play")
 	g.Wait(0.5)

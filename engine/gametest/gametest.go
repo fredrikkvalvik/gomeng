@@ -312,7 +312,7 @@ func (g *Game) SetField(e script.Entity, field string, to any) {
 func (g *Game) Speed() float64 { return g.stage.Speed() }
 
 // Music returns the file of the music that plays, or nothing.
-func (g *Game) Music() string { return g.stage.Music() }
+func (g *Game) Music() script.SoundFile { return g.stage.Music() }
 
 // Sounds returns what can be heard now, also the Music. The Volume is what it is
 // heard at, with fades, groups and the player's setting. Tests are silent, but

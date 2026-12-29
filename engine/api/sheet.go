@@ -20,7 +20,7 @@ func (r SheetRef) RefersTo() reflect.Type { return reflect.TypeFor[Sheet]() }
 // the top left. What is left at the right and the bottom, but too small for a
 // frame, does not count. Sheets are data, in data/sheets.toml.
 type Sheet struct {
-	Image string `file:"image"` // path of a PNG file in the game's directory
+	Image ImageFile // path of a PNG file in the game's directory
 	// FrameSize is the size of a frame, in pixels. If it is 0 and 0, the whole image
 	// is the only frame.
 	FrameSize  Vec2

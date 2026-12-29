@@ -155,7 +155,7 @@ type Hit struct {
 
 // Model shows a 3D model from a glTF file, with its own origin at the entity.
 type Model struct {
-	File string `file:"model"` // path of a .glb or .gltf file in the game's directory
+	File ModelFile // path of a .glb or .gltf file in the game's directory
 
 	// Animation is the one of the model that plays. Without one, it stands still. Play
 	// starts one from its beginning; setting it here keeps the Time.

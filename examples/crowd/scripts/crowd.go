@@ -8,7 +8,7 @@ func init() {
 
 // Crowd makes many copies of a template, in rows from where it is.
 type Crowd struct {
-	Template string `file:"template"`
+	Template script.TemplateName
 	Count    int
 	PerRow   int
 	Gap      float64 // pixels between two copies

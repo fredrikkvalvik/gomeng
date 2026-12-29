@@ -9,7 +9,7 @@ func init() {
 // After goes to a scene when some time has passed.
 type After struct {
 	Seconds float64
-	Scene   string
+	Scene   script.SceneName
 }
 
 func (a *After) ScriptName() string { return "After" }

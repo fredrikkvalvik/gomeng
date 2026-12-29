@@ -26,5 +26,5 @@ func (j *Jukebox) Play(ctx script.Context, asked TuneAsked) {
 	} else if tune != fightTune {
 		j.Place = tune
 	}
-	script.Set(ctx, script.Music{File: "assets/music-" + tune + ".wav", Volume: tunes[tune]})
+	script.Set(ctx, script.Music{File: script.SoundFile("assets/music-" + tune + ".wav"), Volume: tunes[tune]})
 }

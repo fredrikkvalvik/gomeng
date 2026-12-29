@@ -51,7 +51,7 @@ func (r *Results) Show(ctx script.Context, due ResultDue) {
 	if !r.Over.Won {
 		write(ctx, "Best", fmt.Sprintf("%d of %d people got home.", r.Over.Landed, r.Over.All))
 	}
-	ctx.Play(sound)
+	ctx.Play(script.SoundFile(sound))
 	open(ctx)
 }
 

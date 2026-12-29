@@ -107,7 +107,7 @@ func (m *model) showEntry(t session.Table) []row {
 			continue
 		}
 		f.add(rowSpec{
-			table: known.Shape.RefersTo, file: known.File, owner: owner,
+			table: known.Shape.RefersTo, file: known.Shape.File, owner: owner,
 			key: place + "/" + known.Name, name: known.Name, kind: kindOfShape(known.Shape),
 			options: m.optionsFor(known.Shape, value, start),
 			value:   value, start: start, optional: true, gizmo: known.Gizmo != "",

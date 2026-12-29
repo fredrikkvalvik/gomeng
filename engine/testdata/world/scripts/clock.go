@@ -19,7 +19,7 @@ func (c *Clock) Update(ctx script.Context, dt float64) {
 	c.Updates++
 	c.Longest = max(c.Longest, dt)
 	if c.Sound != "" {
-		ctx.Play(c.Sound)
+		ctx.Play(script.SoundFile(c.Sound))
 	}
 	if c.Fade {
 		c.Fade = false

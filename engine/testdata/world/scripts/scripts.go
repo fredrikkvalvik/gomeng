@@ -70,7 +70,7 @@ func (d *Doer) Update(ctx script.Context, dt float64) {
 	verb, what, _ := strings.Cut(d.Do, " ")
 	switch verb {
 	case "spawn":
-		id := ctx.Spawn(what, script.Vec2{X: 10, Y: 20})
+		id := ctx.Spawn(script.TemplateName(what), script.Vec2{X: 10, Y: 20})
 		if _, there := ctx.Entity(id); there {
 			panic("the entity is there too soon")
 		}
@@ -85,9 +85,9 @@ func (d *Doer) Update(ctx script.Context, dt float64) {
 		ctx.Send(e.ID(), Greeting{From: ctx.Name()})
 	case "adopt":
 		second, _ := ctx.Find("Second")
-		ctx.SpawnUnder(second.ID(), what, script.Vec2{X: 10, Y: 20})
+		ctx.SpawnUnder(second.ID(), script.TemplateName(what), script.Vec2{X: 10, Y: 20})
 	case "orphan":
-		ctx.SpawnUnder("nobody", what, script.Vec2{})
+		ctx.SpawnUnder("nobody", script.TemplateName(what), script.Vec2{})
 	case "dress":
 		e, _ := ctx.Find(what)
 		e.SetRotation(e.Rotation() + 90)
@@ -103,7 +103,7 @@ func (d *Doer) Update(ctx script.Context, dt float64) {
 		}
 		e.SetText("nowhere to go")
 	case "switch":
-		ctx.SwitchScene(what)
+		ctx.SwitchScene(script.SceneName(what))
 	}
 }
 

@@ -232,7 +232,7 @@ func TestIsWon(t *testing.T) {
 	assert.False(t, s.Shown("Help"))
 	s.Click("Play")
 	require.Equal(t, "main", s.Scene())
-	assert.Equal(t, "assets/music.wav", s.Music())
+	assert.EqualValues(t, "assets/music.wav", s.Music())
 
 	s.set("Rules", "Pace", 8.)
 	s.set("Rules", "Gain", 8.)
@@ -250,7 +250,7 @@ func TestIsWon(t *testing.T) {
 			seen[string(sprite.Sheet)] = true
 		}
 		for _, sound := range s.Sounds() {
-			sounds[sound.File] = true
+			sounds[string(sound.File)] = true
 		}
 	}
 	require.True(t, s.Shown("End"))

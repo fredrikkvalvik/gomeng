@@ -119,7 +119,7 @@ func TestPlacedTemplateIsFilledIn(t *testing.T) {
 	assert.Zero(t, rock.Transform.Rotation, "it is where the scene says")
 	assert.Equal(t, api.Vec2{X: 2, Y: 2}, rock.Transform.Scale, "from the template")
 	assert.Zero(t, rock.Transform.Layer, "its own, although it is the default")
-	assert.Equal(t, "rock.png", ComponentsOf[Sprite](rock)[0].Image)
+	assert.EqualValues(t, "rock.png", ComponentsOf[Sprite](rock)[0].Image)
 	assert.Equal(t, rock, flag.Parent())
 	texts := ComponentsOf[Text](flag)
 	assert.Equal(t, []string{"one", "mine"}, []string{texts[0].Text, texts[1].Text})

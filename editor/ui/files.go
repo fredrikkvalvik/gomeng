@@ -283,7 +283,7 @@ func (b *fileBrowser) paintDragged(r *fluidui.Renderer, bounds fluidui.Rect, c f
 func (b *fileBrowser) paint(r *fluidui.Renderer, bounds fluidui.Rect, file session.File) bool {
 	if file.Kind == sheetKind {
 		image := sheetIn(b.m.tableNamed(api.SheetTable), file.Path).sheet.Image
-		at := slices.IndexFunc(b.m.files.Get(), func(f session.File) bool { return f.Path == image })
+		at := slices.IndexFunc(b.m.files.Get(), func(f session.File) bool { return f.Path == string(image) })
 		if at < 0 {
 			return false
 		}

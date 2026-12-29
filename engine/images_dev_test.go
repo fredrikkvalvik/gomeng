@@ -10,13 +10,14 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 )
 
 func TestAChangedImageIsNoticed(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "a.png")
 	paintFile(t, path, image.Pt(4, 4))
-	h := newPainter(t, part(t, "a", "", &scene.Sprite{Image: path}))
+	h := newPainter(t, part(t, "a", "", &scene.Sprite{Image: api.ImageFile(path)}))
 	h.redraws()
 	h.g.files = newChanges()
 	paintFile(t, path, image.Pt(8, 6))

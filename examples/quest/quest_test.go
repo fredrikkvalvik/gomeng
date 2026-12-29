@@ -83,7 +83,7 @@ func (q *quester) words(window, name string) string {
 
 // tune is the music that plays.
 func (q *quester) tune() string {
-	return strings.TrimSuffix(strings.TrimPrefix(q.Music(), "assets/music-"), ".wav")
+	return strings.TrimSuffix(strings.TrimPrefix(string(q.Music()), "assets/music-"), ".wav")
 }
 
 // open returns the window on top.
@@ -648,7 +648,7 @@ func TestSounds(t *testing.T) {
 	q.begins()
 	loud := func(file string) (volume float64) {
 		for _, sound := range q.Sounds() {
-			if sound.File == "assets/"+file {
+			if sound.File == script.SoundFile("assets/"+file) {
 				volume += sound.Volume
 			}
 		}

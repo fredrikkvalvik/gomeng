@@ -84,13 +84,13 @@ func (g *Gems) reuse(ctx script.Context, beaten Beaten) bool {
 	return false
 }
 
-func (g *Gems) add(ctx script.Context, template string, d drop) {
+func (g *Gems) add(ctx script.Context, template script.TemplateName, d drop) {
 	d.ID = ctx.Spawn(template, d.At)
 	g.state.Drops = append(g.state.Drops, d)
 }
 
 // templateFor returns the template of a gem, which has the name of its sheet.
-func templateFor(worth int) string {
+func templateFor(worth int) script.TemplateName {
 	switch {
 	case worth >= 10:
 		return "gem-large"

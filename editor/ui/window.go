@@ -18,6 +18,7 @@ import (
 
 	"github.com/fredrikkvalvik/gomeng/editor/player"
 	"github.com/fredrikkvalvik/gomeng/editor/session"
+	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 	"github.com/fredrikkvalvik/gomeng/project"
 )
@@ -354,6 +355,9 @@ func curveElement(r row, f *field) fluidui.Element {
 
 // fileControls are what a field with the path of a file has after its text.
 func fileControls(m *model, r row, f *field) []fluidui.Element {
+	if r.file == api.FileScene {
+		return nil
+	}
 	missing := fluidui.Computed2(f.chosen, m.files, m.isMissing)
 	if r.file == templateKind {
 		missing = fluidui.Computed2(f.chosen, m.templates, func(name string, known []string) bool {

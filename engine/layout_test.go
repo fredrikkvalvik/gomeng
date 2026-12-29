@@ -174,7 +174,7 @@ func TestButtonLooks(t *testing.T) {
 	h := newHand(t, part(t, "b", "", button(20, 10)))
 	normal, pointed, held, off, wide := blank(9, 9), blank(9, 9), blank(9, 9), blank(9, 9), blank(30, 12)
 	for path, img := range map[string]*graphics.Image{"normal": normal, "pointed": pointed, "held": held, "off": off, "wide": wide} {
-		h.g.images[path] = img
+		h.g.images[api.ImageFile(path)] = img
 	}
 	t.Cleanup(func() { clear(h.g.images) })
 	e := h.g.Entity("b")

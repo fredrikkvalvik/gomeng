@@ -42,7 +42,7 @@ func TestSounds(t *testing.T) {
 	s := newSounds(anywhere{})
 	hit := silence(t, "hit.wav", 1)
 	start := func(path string) error {
-		_, err := s.play(api.Sound{File: path, Volume: 1}, &world{}, "", 1)
+		_, err := s.play(api.Sound{File: api.SoundFile(path), Volume: 1}, &world{}, "", 1)
 		return err
 	}
 	play := func(times int, apart float64) int {
@@ -72,14 +72,14 @@ func TestSounds(t *testing.T) {
 
 func TestMusicFades(t *testing.T) {
 	s := newSounds(anywhere{})
-	calm := &scene.Music{File: silence(t, "calm.wav", 1), Volume: 1}
-	wild := &scene.Music{File: silence(t, "wild.wav", 1), Volume: 1}
+	calm := &scene.Music{File: api.SoundFile(silence(t, "calm.wav", 1)), Volume: 1}
+	wild := &scene.Music{File: api.SoundFile(silence(t, "wild.wav", 1)), Volume: 1}
 	plays := func(dt float64, music *scene.Music) map[string]float64 {
 		require.NoError(t, s.want(music))
 		require.NoError(t, s.update(dt))
 		levels := map[string]float64{}
 		for _, v := range s.voices {
-			levels[filepath.Base(v.sound.File)] = v.level
+			levels[filepath.Base(string(v.sound.File))] = v.level
 		}
 		return levels
 	}
@@ -93,18 +93,18 @@ func TestMusicFades(t *testing.T) {
 func TestSoundsInAGame(t *testing.T) {
 	click, tune := silence(t, "click.wav", 1), silence(t, "tune.wav", 1)
 	h := newHand(t,
-		withScript(part(t, "menu", "", &scene.Theme{ButtonSound: click}), "Menu"),
+		withScript(part(t, "menu", "", &scene.Theme{ButtonSound: api.SoundFile(click)}), "Menu"),
 		part(t, "Play", "menu", button(20, 10)),
-		part(t, "music", "", &scene.Music{File: tune, Volume: 0.5}),
+		part(t, "music", "", &scene.Music{File: api.SoundFile(tune), Volume: 0.5}),
 	)
 	h.g.sounds.stop()
 	h.g.sounds.pause(false)
 	h.moves(0, 0)
-	assert.Equal(t, tune, h.g.music.File)
+	assert.EqualValues(t, tune, h.g.music.File)
 	h.presses(0, 0)
 	h.releases(0, 0)
 	require.Len(t, h.g.sounds.voices, 1)
-	assert.Equal(t, click, h.g.sounds.voices[0].sound.File)
+	assert.EqualValues(t, click, h.g.sounds.voices[0].sound.File)
 
 	logs := logged(t)
 	add(t, h.g, touchable("clock", "Clock", 50, 50))

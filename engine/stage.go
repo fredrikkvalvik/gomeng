@@ -110,7 +110,7 @@ func (s *Stage) Reload() error {
 func (s *Stage) Speed() float64 { return s.g.speed }
 
 // Music returns the file of the music that plays, or nothing.
-func (s *Stage) Music() string {
+func (s *Stage) Music() api.SoundFile {
 	if s.g.arrange(); s.g.music == nil {
 		return ""
 	}

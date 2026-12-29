@@ -38,7 +38,7 @@ func (e *End) Open(ctx script.Context, ended RunEnded) {
 		write(ctx, "Best", words)
 	}
 	ctx.SetSpeed(0)
-	ctx.Play(sound)
+	ctx.Play(script.SoundFile(sound))
 	open(ctx)
 }
 
