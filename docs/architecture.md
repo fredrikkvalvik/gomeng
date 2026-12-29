@@ -152,6 +152,14 @@ Data is not part of a `GameState`: a saved game has only the keys.
 
 `sheets` is a type of data that `engine/script` registers itself, so every game has it and none can use the name for something else.
 
+### Thumbnails
+
+- `engine/thumbnail.go` draws a model or a template as it is in its file. Each one gets a `game` of its own from `bareGame`, without scripts, which is gone after the picture. So nothing of it can stay in the real game. It has the data and the global scene's themes of the real one.
+- Its files come through `notedFiles`, which writes down what was asked for, also files that are not there. The editor gets that list with the picture.
+- `closeUp` draws up to three times: what it sees in one picture tells how to fit the next.
+- The answer has no pixels if there is nothing to see. While the game plays, the question waits.
+- `thumbnails` in the editor's `thumbnails.go` asks for one at a time, when a card is first painted. It makes those of images itself. A thumbnail remembers when the files it used were written, and `View.Changed` tells when they are now. One from the game is also made again when the sheets change.
+
 ## Scenes
 
 - A `Scene` holds entities in order. An entity has a fixed random ID, a name, a `Transform` relative to its parent, and components. The `Layer` in the transform adds up along the parents, and `Hidden` counts for everything below. The `Tint`s of an entity and its parents are multiplied. None of these is part of its matrix. `Groups`, which scripts search with `Context.Group`, count only for the entity itself. They are in the transform because that is what every entity has, and so edits, files and the inspector need nothing extra. Copies share the slice, so never change it in place.
@@ -445,7 +453,8 @@ Once scripts have changed the running scene, it no longer has the same entities 
 9. `Show` asks for a `Picture` of any part of the scene at any size, see below. `Measure` asks how large the scene is, and `Measured` has its `scene.Extent`.
 10. `Pick` asks what is at a point on the game's screen, and `Picked` answers with a `Placement`: where the entity is on that screen, where its parent is, and what it covers. That is all the editor needs to drag it.
 11. `ShowPreview` asks for pictures of an entry of data by itself, and `PreviewPicture` has one, or says why there is none. See [Previews](#previews).
-12. When the connection is lost, the game quits.
+12. `DrawThumbnail` asks for a small picture of a model or a template, and `Thumbnail` has it. See [Thumbnails](#thumbnails).
+13. When the connection is lost, the game quits.
 
 `editedGame` in `window.go` runs a game that has an editor. Its window shows only while it plays, and closing it pauses the game and sends `Paused`. The window takes the focus when it shows, except in a game that replaced one that was playing: the user has just saved a file in another program. That one floats for a moment to get in front.
 
@@ -495,7 +504,7 @@ With `GOMENG_WINDOWLESS` set, a game with an editor runs its loop without a wind
 - `ui.model` turns a `View` into FluidUI properties, and the widgets follow those. User actions go straight to the session.
 - An `action` in `actions.go` is something the user can do from the menu bar, the tree's menu or with a shortcut; all three use the same list. On macOS the menu bar gets shortcuts first, elsewhere `model.shortcutPressed` does. Most actions make an edit, and those are what undo works on. While a table is open, `inTableOrScene` gives the actions for entities to its entries.
 - `panels.go` has the three panels around the middle. `viewsFor` lists every `panelView` there is; a new view goes there and works in all panels. A view is made again when it comes to a panel, so what must stay is in the model. `session.Layout` says which view is where, and `fill` makes the panels follow it. FluidUI divides the space in percent among what is visible, so `resize` sets the sizes again after every change. While an edge is dragged, the panels are `Inert`, because a surface below the pointer would take the drag.
-- `files.go` has the `fileBrowser`: the files of a game as cards, with folders and a search. `filesPane` is one of the views, and also has sheets and templates, as if those were files. The `filePicker` is a dialog around another, for fields whose `FieldShape` has a `File`. The session lists the files itself, in its own `files.go`, so that this works while the game does not compile. `thumbnails.go` makes small bitmaps in the background, because FluidUI keeps every one in memory.
+- `files.go` has the `fileBrowser`: the files of a game as cards, with folders and a search. `filesPane` is one of the views, and also has sheets and templates, as if those were files. The `filePicker` is a dialog around another, for fields whose `FieldShape` has a `File`. The session lists the files itself, in its own `files.go`, so that this works while the game does not compile. `hasThumbnail` says which kinds have a picture; the others, and those without one yet, show an icon. The bitmaps are small, because FluidUI keeps every one in memory. See [Thumbnails](#thumbnails).
 - `links.go` has what the inspector shows of a placed template. The mark of a value hangs on its `field`, because rows are made again when their keys change, and Tab would lose its place.
 - `placing.go` adds what is dropped on the scene. `spotAt` turns a point on the screen into a `session.Spot`, `OnScreen` or `InWorld`, and `Session.Add` turns that into a position below the parent. The entity and its components are one step.
 - `pictures` in `pictures.go` shows the newest picture in a surface with a `fluidui.VideoPresenter`, which reuses one texture. FluidUI keeps every `Bitmap` in memory, so those would fill it. `looking` is made of it.

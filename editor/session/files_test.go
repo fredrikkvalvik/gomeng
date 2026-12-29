@@ -64,3 +64,19 @@ func TestNewFilesShowUp(t *testing.T) {
 	require.NoError(t, os.Remove(path))
 	s.waitFor(t, "no file", func(v View) bool { return len(v.Files) == 0 })
 }
+
+func TestTheTimesOfFiles(t *testing.T) {
+	s, _ := running(t)
+	write := func(name string) time.Time {
+		path := filepath.Join(s.dir, name)
+		require.NoError(t, os.MkdirAll(filepath.Dir(path), 0o755))
+		require.NoError(t, os.WriteFile(path, nil, 0o644))
+		info, err := os.Stat(path)
+		require.NoError(t, err)
+		return info.ModTime()
+	}
+	for _, name := range []string{"assets/new.png", "assets/rock.bin", "templates/goblin.toml"} {
+		written := write(name)
+		s.waitFor(t, name, func(v View) bool { return v.Changed[name].Equal(written) })
+	}
+}

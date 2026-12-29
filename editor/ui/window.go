@@ -45,7 +45,7 @@ type Window struct {
 func NewWindow(out Outside) *Window {
 	m := newModel()
 	log := session.NewLog(m.showLog)
-	projects := session.NewWorkspace(out.Memory, out.Games, session.Output{Log: log, Changed: m.show, Pictured: m.pictured, PreviewPictured: m.shownEntry.takePreview})
+	projects := session.NewWorkspace(out.Memory, out.Games, session.Output{Log: log, Changed: m.show, Pictured: m.pictured, PreviewPictured: m.shownEntry.takePreview, ThumbnailDrawn: m.thumbnails.take})
 	m.quit, m.pickFolder, m.pickPlace, m.showFolder, m.playSound = out.Quit, out.PickFolder, out.PickPlace, out.ShowFolder, out.PlaySound
 	m.emptyLog, m.note, m.cache = log.Clear, log.Note, out.Cache
 	m.dir.Watch(m.loadSettings)

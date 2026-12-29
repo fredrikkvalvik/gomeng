@@ -2,6 +2,7 @@ package session
 
 import (
 	"io/fs"
+	"maps"
 	"os"
 	"path"
 	"path/filepath"
@@ -11,6 +12,7 @@ import (
 
 	"github.com/fredrikkvalvik/gomeng/engine/filekind"
 	"github.com/fredrikkvalvik/gomeng/engine/modelfile"
+	"github.com/fredrikkvalvik/gomeng/engine/scene"
 )
 
 // AssetDir is where a game has its images, models, sounds and fonts.
@@ -18,14 +20,14 @@ const AssetDir = "assets"
 
 // File is a file of the game that a field can hold the path of.
 type File struct {
-	Path    string // in the game's directory, with slashes on every system
-	Kind    string // such as api.FileImage
-	Changed time.Time
+	Path string // in the game's directory, with slashes on every system
+	Kind string // such as api.FileImage
 }
 
 // assets lists the files in AssetDir. Only the goroutine that follows files uses it.
 type assets struct {
 	dir   string                // the game's
+	times map[string]time.Time  // see View.Changed; list makes it
 	parts map[string]modelParts // by the path of a .gltf file
 }
 
@@ -41,7 +43,8 @@ type modelParts struct {
 func (a *assets) list(before []File) (files []File) {
 	game := os.DirFS(a.dir)
 	var belong []string
-	parts := map[string]modelParts{}
+	parts, times := map[string]modelParts{}, map[string]time.Time{}
+	a.timeTemplates(game, times)
 	err := fs.WalkDir(game, AssetDir, func(name string, entry fs.DirEntry, err error) error {
 		switch {
 		case err != nil:
@@ -51,14 +54,18 @@ func (a *assets) list(before []File) (files []File) {
 				return fs.SkipDir
 			}
 			return nil
-		case entry.IsDir() || filekind.Of(name) == "":
+		case entry.IsDir():
 			return nil
 		}
 		info, err := fs.Stat(game, name)
 		if err != nil || info.IsDir() {
 			return nil // it has just gone, or a link leads nowhere
 		}
-		files = append(files, File{Path: name, Kind: filekind.Of(name), Changed: info.ModTime()})
+		times[name] = info.ModTime()
+		if filekind.Of(name) == "" {
+			return nil // but it can be a part of a model
+		}
+		files = append(files, File{Path: name, Kind: filekind.Of(name)})
 		if strings.ToLower(path.Ext(name)) == ".gltf" {
 			parts[name] = a.partsOf(game, name, info.ModTime())
 			belong = append(belong, parts[name].files...)
@@ -67,12 +74,23 @@ func (a *assets) list(before []File) (files []File) {
 	})
 	if err != nil {
 		if _, gone := os.Stat(filepath.Join(a.dir, AssetDir)); os.IsNotExist(gone) {
+			a.times = times
 			return nil // not every game has files
 		}
 		return before // a moment without a directory is no news
 	}
-	a.parts = parts
+	a.parts, a.times = parts, times
 	return slices.DeleteFunc(files, func(f File) bool { return slices.Contains(belong, f.Path) })
+}
+
+// timeTemplates finds out when the templates were last written.
+func (a *assets) timeTemplates(game fs.FS, times map[string]time.Time) {
+	templates, _ := fs.Glob(game, path.Join(scene.TemplateDir, "*"+sceneExt))
+	for _, name := range templates {
+		if info, err := fs.Stat(game, name); err == nil {
+			times[name] = info.ModTime()
+		}
+	}
 }
 
 // partsOf reads a .gltf file, unless it is as it was the last time.
@@ -95,10 +113,11 @@ func (a *assets) partsOf(game fs.FS, name string, changed time.Time) modelParts 
 // followAssets updates the list when files come, change or go.
 func (s *Session) followAssets(a *assets) {
 	s.mu.Lock()
-	before := s.files
+	before, known := s.files, s.times
 	s.mu.Unlock()
 	files := a.list(before)
-	if !slices.EqualFunc(files, before, func(a, b File) bool { return a.Path == b.Path && a.Changed.Equal(b.Changed) }) {
-		s.update(func() { s.files = files })
+	if !slices.Equal(files, before) || !maps.EqualFunc(a.times, known, time.Time.Equal) {
+		times := a.times
+		s.update(func() { s.files, s.times = files, times })
 	}
 }

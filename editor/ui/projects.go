@@ -24,6 +24,7 @@ func (noProject) Select(string)                                       {}
 func (noProject) SetPlaying(bool)                                     {}
 func (noProject) ShowPictures(protocol.Show)                          {}
 func (noProject) ShowPreview(protocol.ShowPreview)                    {}
+func (noProject) DrawThumbnail(string, int)                           {}
 func (noProject) Preview(scene.Edit)                                  {}
 func (noProject) Follow(string, int, string) error                    { return errNoProject }
 func (noProject) FollowAll(string) error                              { return errNoProject }

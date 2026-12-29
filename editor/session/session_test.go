@@ -71,10 +71,11 @@ type viewer struct {
 	lines   []LogLine
 	photo   protocol.Picture
 	preview protocol.PreviewPicture
+	drawn   protocol.Thumbnail
 }
 
 func (v *viewer) output() Output {
-	return Output{Log: NewLog(v.showLog), Changed: v.show, Pictured: v.showPicture, PreviewPictured: v.showPreview}
+	return Output{Log: NewLog(v.showLog), Changed: v.show, Pictured: v.showPicture, PreviewPictured: v.showPreview, ThumbnailDrawn: v.showThumbnail}
 }
 
 func (v *viewer) showPicture(p protocol.Picture) {
@@ -87,6 +88,18 @@ func (v *viewer) showPreview(p protocol.PreviewPicture) {
 	v.mu.Lock()
 	defer v.mu.Unlock()
 	v.preview = p
+}
+
+func (v *viewer) showThumbnail(drawn protocol.Thumbnail) {
+	v.mu.Lock()
+	defer v.mu.Unlock()
+	v.drawn = drawn
+}
+
+func (v *viewer) thumbnail() protocol.Thumbnail {
+	v.mu.Lock()
+	defer v.mu.Unlock()
+	return v.drawn
 }
 
 func (v *viewer) previewPicture() protocol.PreviewPicture {

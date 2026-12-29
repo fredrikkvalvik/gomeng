@@ -2808,7 +2808,7 @@ Where both say something, the local file counts. **View > Use These Panels for t
 
 **Files**
 
-**Files** has what is in the `assets` folder of the game. A file that you put there shows up by itself.
+**Files** has what is in the `assets` folder of the game. A file that you put there shows up by itself. Images, models and templates have a small picture, which follows when you change them.
 
 - Type in **Search** to find a file in any folder, or choose a kind in the menu next to it. The menu also has the game's [sheets](#images-that-move) and [templates](#making-and-removing-entities).
 - Drag an image, a sheet or a model into the scene. That makes an entity that shows it, where you let go. A model needs a scene [in 3D](#3d), and lands on the ground.

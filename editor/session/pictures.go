@@ -24,6 +24,15 @@ func (s *Session) ShowPreview(show protocol.ShowPreview) {
 	s.send(s.preview)
 }
 
+// DrawThumbnail asks for a small picture of a model or a template, which comes later. Only
+// the last one gets an answer. See protocol.DrawThumbnail.
+func (s *Session) DrawThumbnail(file string, side int) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.thumbnail = protocol.DrawThumbnail{File: file, Side: side}
+	s.send(s.thumbnail)
+}
+
 // Pick finds the topmost entity at a point on the game's screen. It
 // calls picked later, with nil if there is none. Only the last Pick gets an
 // answer.
@@ -59,6 +68,18 @@ func (s *Session) showPreviewPicture(from *game, p protocol.PreviewPicture) {
 	if s.game == from {
 		s.previewPictured(p)
 	}
+}
+
+func (s *Session) showThumbnail(from *game, t protocol.Thumbnail) {
+	s.mu.Lock() // see showPicture
+	defer s.mu.Unlock()
+	if s.game != from {
+		return // the new game draws it again
+	}
+	if t.File == s.thumbnail.File {
+		s.thumbnail = protocol.DrawThumbnail{}
+	}
+	s.thumbnailDrawn(t)
 }
 
 func (s *Session) answerPick(from *game, m protocol.Picked) {

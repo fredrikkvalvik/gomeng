@@ -110,3 +110,23 @@ func TestPreviewIsNotAnEdit(t *testing.T) {
 	undo := (<-p.received).(protocol.Change)
 	assert.Equal(t, at(0), undo.Edit, "one step takes back all of it")
 }
+
+func TestAThumbnailComesFromTheNextGameIfNeedBe(t *testing.T) {
+	s, p := running(t)
+	s.DrawThumbnail("assets/rock.glb", 128)
+	wanted := protocol.DrawThumbnail{File: "assets/rock.glb", Side: 128}
+	assert.Equal(t, wanted, <-p.received)
+
+	s.launcher.edited <- struct{}{}
+	p = s.next("", false)
+	assert.Equal(t, wanted, <-p.received, "the old game has not drawn it")
+	drawn := protocol.Thumbnail{File: "assets/rock.glb", Uses: []string{"assets/rock.glb"}, Pixels: []byte{1, 2, 3, 4}}
+	require.NoError(t, p.conn.Send(drawn))
+	require.Eventually(t, func() bool { return s.viewer.thumbnail().File != "" }, 5*time.Second, time.Millisecond)
+	assert.Equal(t, drawn, s.viewer.thumbnail())
+
+	s.launcher.edited <- struct{}{}
+	p = s.next("", false)
+	s.Select(s.id)
+	assert.IsType(t, protocol.Select{}, <-p.received, "that is done")
+}

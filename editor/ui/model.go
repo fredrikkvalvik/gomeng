@@ -25,6 +25,7 @@ type controls interface {
 	SetPlaying(playing bool)
 	ShowPictures(show protocol.Show)
 	ShowPreview(show protocol.ShowPreview)
+	DrawThumbnail(file string, side int)
 	Pick(at api.Vec2, picked func(*protocol.Placement))
 	Measure(measured func(scene.Extent))
 	Preview(edit scene.Edit)
@@ -248,7 +249,7 @@ func newModel() *model {
 		if ui := m.ui.Load(); ui != nil {
 			ui.Post(func() {})
 		}
-	})
+	}, func(file string) { m.session().DrawThumbnail(file, thumbnailSide) })
 	m.snapping = newSnapping()
 	m.code = newCodeOpener()
 	m.picker = newFilePicker(m)
@@ -380,6 +381,7 @@ func (m *model) show(v session.View) {
 	m.dir.Set(v.Dir)
 	m.files.Set(v.Files)
 	m.tables.Set(v.Tables)
+	m.thumbnails.follow(v.Dir, v.Changed, sheetsIn(v.Tables))
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	m.state, m.name, m.readOnly, m.link, m.types = v.Selected, "", false, v.Link, v.Types

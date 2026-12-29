@@ -20,3 +20,16 @@ Pictures for entries of data, choosing the angle, the small list of Cmd+P, where
 1. Run `mise run editor ferry`, open the panel Files, and see the models and templates.
 2. Change an image that a template uses, and see its picture change.
 3. Drag a template into the scene, and see its picture under the pointer.
+
+## Outcome
+
+Built as planned.
+
+- A picture fits what is really drawn, not the box around it: images often have empty edges.
+- A change of a sheet draws all pictures of models and templates again, because the game cannot tell which sheet was used. They come one by one, so it is not noticed.
+- A change of only the themes in the global scene does not draw buttons and panels again. They are right when the editor opens the next time.
+- Something that a template shows only through a script is not in its picture, such as the text of `number` in `swarm`, which shows a 0. `pausemenu` in `climb` is off when it is saved, so it keeps the icon.
+
+**Measured** on an M1 Max: 48 models and templates of seven examples take 148 ms together, from 1 to 10 ms each.
+
+**Tried in the real editor:** `ferry` with its models and templates in the panel Files, a new image for `folk`, whose picture followed within three seconds, and dragging `isle` into the scene. **By tests only:** the change of a sheet, another project, and a game that starts anew before it has answered. The picker in the inspector uses the same cards, but was not looked at.

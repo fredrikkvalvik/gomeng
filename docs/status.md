@@ -58,6 +58,8 @@ The owner has tried [plan 038](plans/038-choosing-files-and-placing-things.md) a
 
 [Plan 045](plans/045-previews-are-small-scenes.md) makes a preview a small scene, in which one looks around as in any other, in 2D and 3D. It is built and waits for the owner's review. [Plan 046](plans/046-trajectories.md) adds trajectories, which are drawn in the preview. It is built, except for the fields of `defense` that choose a projectile and an effect: they wait for the decision about types for files.
 
+[Plan 047](plans/047-thumbnails.md) gives models and templates small pictures wherever one chooses them. It is built and waits for the owner's review.
+
 Milestone 6, genre features, had five parts with a plan each:
 
 1. Scripts control the scene: create and remove entities, talk to each other, switch scenes. Done, see [plan 010](plans/010-scripts-control-the-scene.md).

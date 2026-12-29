@@ -2,6 +2,7 @@ package ui
 
 import (
 	"errors"
+	"image/color"
 	"os"
 	"path"
 	"path/filepath"
@@ -240,16 +241,18 @@ func (b *fileBrowser) card(c fileCard) fluidui.Element {
 	switch {
 	case c.folder != "":
 		picture = fluidui.NewIcon(lucide.Folder, fluidui.IconOptions{Color: fileInk}).Size(cardPicture/2, cardPicture/2)
-	case c.file.Kind == api.FileImage || c.file.Kind == sheetKind:
-		picture = fluidui.NewCustom(func(r *fluidui.Renderer, bounds fluidui.Rect) { b.paint(r, bounds, c.file) }).Size(cardPicture, cardPicture)
+	case hasThumbnail(c.file.Kind) || c.file.Kind == sheetKind:
+		picture = fluidui.NewCustom(func(r *fluidui.Renderer, bounds fluidui.Rect) {
+			if !b.paint(r, bounds, c.file) && c.file.Kind != api.FileImage && c.file.Kind != sheetKind {
+				const side = cardPicture / 2
+				area := fluidui.Rect{X: bounds.X + (bounds.W-side)/2, Y: bounds.Y + (bounds.H-side)/2, W: side, H: side}
+				_ = r.DrawIcon(area, iconOf(c.file.Kind), fluidui.IconOptions{Color: fileInkOf(c.file.Kind)}) // the card then has only its name
+			}
+		}).Size(cardPicture, cardPicture)
 	case c.file.Kind == api.FileSound:
 		picture = iconButton(b.id+"/"+c.path()+"/play", "play", "Play or stop "+c.name(), func() { b.m.listen(c.file) })
 	default:
-		ink := fileInk
-		if c.file.Kind == templateKind {
-			ink = templateInk
-		}
-		picture = fluidui.NewIcon(iconOf(c.file.Kind), fluidui.IconOptions{Color: ink}).Size(cardPicture/2, cardPicture/2)
+		picture = fluidui.NewIcon(iconOf(c.file.Kind), fluidui.IconOptions{Color: fileInkOf(c.file.Kind)}).Size(cardPicture/2, cardPicture/2)
 	}
 	marked := b.current.Get() == c.file.Path && c.folder == ""
 	button := wideButton(b.id+"/"+c.path(), c.name(), func() { b.open(c) }).WithTooltip(c.path())
@@ -268,31 +271,43 @@ func (b *fileBrowser) card(c fileCard) fluidui.Element {
 
 // paintDragged draws what follows the pointer while a card is dragged.
 func (b *fileBrowser) paintDragged(r *fluidui.Renderer, bounds fluidui.Rect, c fileCard) {
-	if c.file.Kind == api.FileImage || c.file.Kind == sheetKind {
-		b.paint(r, bounds, c.file)
+	if b.paint(r, bounds, c.file) {
 		return
 	}
 	bounds.Y, bounds.H = bounds.Y+(bounds.H-rowHeight)/2, rowHeight
 	r.Button(bounds, c.name(), fluidui.Outline, fluidui.State{})
 }
 
-func (b *fileBrowser) paint(r *fluidui.Renderer, bounds fluidui.Rect, file session.File) {
+// paint draws the thumbnail of a file, or of the image of a sheet. It returns false if there
+// is none.
+func (b *fileBrowser) paint(r *fluidui.Renderer, bounds fluidui.Rect, file session.File) bool {
 	if file.Kind == sheetKind {
 		image := sheetIn(b.m.tableNamed(api.SheetTable), file.Path).sheet.Image
 		at := slices.IndexFunc(b.m.files.Get(), func(f session.File) bool { return f.Path == image })
 		if at < 0 {
-			return
+			return false
 		}
 		file = b.m.files.Get()[at]
 	}
-	bitmap := b.m.thumbnails.of(b.m.dir.Get(), file)
+	if !hasThumbnail(file.Kind) {
+		return false
+	}
+	bitmap := b.m.thumbnails.of(file)
 	if bitmap == nil {
-		return
+		return false
 	}
 	width, height := bitmap.Size()
 	scale := cardPicture / float64(thumbnailSide)
 	w, h := float64(width)*scale, float64(height)*scale
 	_ = r.DrawBitmap(fluidui.Rect{X: bounds.X + (bounds.W-w)/2, Y: bounds.Y + (bounds.H-h)/2, W: w, H: h}, bitmap, fluidui.ImageFill, 0) // the card then has only its name
+	return true
+}
+
+func fileInkOf(kind string) color.Color {
+	if kind == templateKind {
+		return templateInk
+	}
+	return fileInk
 }
 
 func iconOf(kind string) lucide.Icon {

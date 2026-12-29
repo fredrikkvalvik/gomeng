@@ -50,12 +50,15 @@ type View struct {
 	// StartScene is the name of the scene that the game starts with, and GlobalScene of
 	// the one that is always there, if there is one.
 	StartScene, GlobalScene string
-	SceneFile               string    // the one of either that is being edited; empty until there is a scene
-	Elsewhere               string    // the scene that the game has gone to, if it is not that one
-	Tables                  []Table   // the data of the game, sorted by name
-	Files                   []File    // in AssetDir, sorted by path
-	Types                   api.Types // of data and scripts, from the last game that ran
-	Unsaved                 bool      // the scene or some data differs from its file
+	SceneFile               string  // the one of either that is being edited; empty until there is a scene
+	Elsewhere               string  // the scene that the game has gone to, if it is not that one
+	Tables                  []Table // the data of the game, sorted by name
+	Files                   []File  // in AssetDir, sorted by path
+	// Changed says when each template, and each file in AssetDir, was last written. The
+	// paths are like that of a File.
+	Changed map[string]time.Time
+	Types   api.Types // of data and scripts, from the last game that ran
+	Unsaved bool      // the scene or some data differs from its file
 	// UnsavedScenes are the names of the scenes and templates among them.
 	UnsavedScenes []string
 	CanUndo       bool
@@ -98,6 +101,7 @@ type Session struct {
 	changed         func(View)
 	pictured        func(protocol.Picture)
 	previewPictured func(protocol.PreviewPicture)
+	thumbnailDrawn  func(protocol.Thumbnail)
 
 	notifying sync.Mutex // held while calling changed, so views arrive in order
 
@@ -113,21 +117,23 @@ type Session struct {
 	global      string              // that of the one that is always there, or empty
 	scenes      []string            // the names of the files there are
 	others      protocol.Others
-	templates   []string // the names of their files
-	files       []File   // see assets
-	past        []*step  // what Undo takes back, the last one first
-	future      []*step  // what Redo makes again, the last one first
-	game        *game    // nil unless a game is running
-	moving      bool     // a new game is taking over from game
-	selected    string   // an entity ID
+	templates   []string             // the names of their files
+	files       []File               // see assets
+	times       map[string]time.Time // see View.Changed
+	past        []*step              // what Undo takes back, the last one first
+	future      []*step              // what Redo makes again, the last one first
+	game        *game                // nil unless a game is running
+	moving      bool                 // a new game is taking over from game
+	selected    string               // an entity ID
 	live        *protocol.EntityState
 	reload      bool     // the game that takes over must load the scene again
 	behind      bool     // game could not load the scene, so it still has the one before
 	scripts     []string // their names
 	changes     []change // sent to game, or for the one that takes over
 	lastID      int
-	show        protocol.Show        // the pictures that the window wants
-	preview     protocol.ShowPreview // the same for a preview
+	show        protocol.Show          // the pictures that the window wants
+	preview     protocol.ShowPreview   // the same for a preview
+	thumbnail   protocol.DrawThumbnail // has a File until the game has drawn it
 	lastPick    int
 	picked      func(*protocol.Placement) // waits for the answer to it
 	lastMeasure int
@@ -150,6 +156,7 @@ type Output struct {
 	Changed         func(View)
 	Pictured        func(protocol.Picture)        // gets the pictures that ShowPictures asks for
 	PreviewPictured func(protocol.PreviewPicture) // the same for ShowPreview
+	ThumbnailDrawn  func(protocol.Thumbnail)      // the same for DrawThumbnail
 }
 
 // Start builds and launches the game in dir.
@@ -157,7 +164,7 @@ func Start(from Launcher, dir string, out Output) *Session {
 	ctx, cancel := context.WithCancel(context.Background())
 	s := &Session{
 		settings: SettingsOf(dir),
-		launcher: from, dir: dir, log: out.Log, ctx: ctx, cancel: cancel, changed: out.Changed, pictured: out.Pictured, previewPictured: out.PreviewPictured,
+		launcher: from, dir: dir, log: out.Log, ctx: ctx, cancel: cancel, changed: out.Changed, pictured: out.Pictured, previewPictured: out.PreviewPictured, thumbnailDrawn: out.ThumbnailDrawn,
 		done: make(chan struct{}), runAgain: make(chan struct{}, 1),
 	}
 	go func() {
@@ -397,6 +404,9 @@ func (s *Session) takeOver(next, current *game) error {
 		if s.preview.Space != (image.Point{}) {
 			s.send(s.preview)
 		}
+		if s.thumbnail.File != "" {
+			s.send(s.thumbnail)
+		}
 		switch {
 		case opened != nil:
 			s.use(opened)
@@ -511,6 +521,9 @@ func (s *Session) handle(from *game, m protocol.Message) {
 	case protocol.PreviewPicture:
 		s.showPreviewPicture(from, m)
 		return
+	case protocol.Thumbnail:
+		s.showThumbnail(from, m)
+		return
 	case protocol.Picked:
 		s.answerPick(from, m)
 		return
@@ -611,7 +624,7 @@ func (s *Session) view() View {
 		Problem: s.problem(), Playing: s.playing,
 		Project: filepath.Base(s.dir), Dir: s.dir, Scenes: s.scenes, Templates: s.templates, Names: s.names,
 		Scripts: s.scripts, CanUndo: len(s.past) > 0, CanRedo: len(s.future) > 0,
-		Files: s.files, Tables: s.data.shown, Unsaved: slices.ContainsFunc(s.documents(), isUnsaved),
+		Files: s.files, Changed: s.times, Tables: s.data.shown, Unsaved: slices.ContainsFunc(s.documents(), isUnsaved),
 	}
 	if s.data.types != nil {
 		v.Types = *s.data.types

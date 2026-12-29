@@ -219,3 +219,6 @@ Choices made after [the brief](brief.md). Where they differ, this file wins.
 | The pace of a trajectory is how far along it is, not how fast. | It always arrives, whatever one draws. |
 | A trajectory is drawn between two handles of the preview, which `Between` names. | The game decides what is there, and the editor needs no scene of its own. |
 | A field with the name of a template has the tag `file:"template"`, and holds the name, not the path. | It is what `ctx.Spawn` takes. |
+| The game draws the thumbnails of models and templates, always from the same side. | They look as they do in the game, and nobody has to choose an angle. |
+| A thumbnail shows a template as it is saved, without its scripts. | It is quick, and nothing in it can happen. |
+| Thumbnails are not kept on disk. | A whole project takes a fraction of a second. |
