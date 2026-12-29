@@ -57,7 +57,7 @@ Built on 2026-12-29 in five commits. `mise run check:full` passes. The owner has
 - A double click places a template in the middle of the view. To open one, there is the button on a placed one, and the menu with the scenes.
 - **Make Template…** keeps the entity's ID, so that nothing loses track of it. It is refused for a placed template, and for the top of a template that is open.
 - After a template's file changes, undo cannot go back to before that: the older steps have values of the old template.
-- The rocks in `ferry` had five sizes. Eleven now follow the template's 1.1, and one has 0.8 of its own.
+- The rocks in `ferry` had five sizes. Now all but one follow the template. The owner has since added two more, and changed the sizes.
 
 **Found on the way:** since plan 038 the files panel showed a folder that led nowhere in place of the templates. Fixed.
 

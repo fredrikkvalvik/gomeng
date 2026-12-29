@@ -515,8 +515,8 @@ mise run editor ferry
 
 1. Choose `day` with the button above the list, and type `rock` in **Search**. Rocks have the icon of a template in front of their name.
 2. Select one. Next to **Template** is the name of its template, and an arrow that opens it. Click the arrow.
-3. Set the three numbers of `Scale` to 2, and press Cmd+S.
-4. Go back to `day`. Eleven rocks are larger now. The twelfth is as small as it was, because it has a `Scale` of its own.
+3. Set the three numbers of `Scale` to 1, and press Cmd+S.
+4. Go back to `day`. The rocks are smaller now, all but one: the last in the list is still huge, because it has a `Scale` of its own.
 
 To place one more, choose **Templates** in the menu of the [files panel](#working-in-the-editor), and drag `rock` into the scene.
 
@@ -1656,7 +1656,7 @@ This is how the game mixes 2D and 3D. Open `day` in the editor to see each part:
 | What | How it is made |
 |---|---|
 | Islands, whales and the boat | Entities with a `Model`. The mill turns and the whales swim with the animations of their files. |
-| The rocks | The template `rock`, [placed twelve times](#placing-a-template-many-times) |
+| The rocks | The template `rock`, [placed many times](#placing-a-template-many-times) |
 | The people | The template `folk`: a `Sprite` in the 3D world, with a `Facing` |
 | The bubble over somebody | A 3D entity that moves with the person. Its `Shading` keeps the evening light off it. |
 | The sea | A `Tilemap` that lies on the ground, with animated tiles |

@@ -114,12 +114,18 @@ func (s *skipper) circles() (all []circle) {
 		}
 	}
 	for _, e := range s.All("Rock") {
-		all = append(all, circle{place(e), 3})
+		all = append(all, circle{place(e), breadth(e) + 1.7})
 	}
 	for _, e := range s.All("Whale") {
 		all = append(all, circle{place(e), 4.5})
 	}
 	return all
+}
+
+// breadth returns how far from the middle of a rock or a whale the boat hits it.
+func breadth(e script.Entity) float64 {
+	at, _ := script.Get[script.Transform3D](e)
+	return 1.1 * at.Scale.X
 }
 
 // free says if the boat can be at a place, or would be there without what it is at now.
@@ -211,7 +217,7 @@ func (s *skipper) danger(speed float64) bool {
 	at := s.boat()
 	ahead := script.Vec2{X: at.X + sin*0.6*speed, Y: at.Y + cos*0.6*speed}
 	return slices.ContainsFunc(s.Group("hard"), func(e script.Entity) bool {
-		return distance(place(e), ahead) < 2.6
+		return distance(place(e), ahead) < breadth(e)+1.3
 	})
 }
 
