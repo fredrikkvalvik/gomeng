@@ -7,17 +7,18 @@ import (
 	"fmt"
 	"io/fs"
 	"net/url"
-	"path"
 	"slices"
 	"strings"
 
 	"github.com/qmuntal/gltf"
+
+	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/filekind"
 )
 
 // IsModel says if a path is that of a model.
 func IsModel(file string) bool {
-	ext := strings.ToLower(path.Ext(file))
-	return ext == ".glb" || ext == ".gltf"
+	return filekind.Of(file) == api.FileModel
 }
 
 // Named returns the files that a .gltf file needs beside it, relative to its folder. A

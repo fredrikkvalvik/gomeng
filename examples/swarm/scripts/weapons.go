@@ -27,7 +27,7 @@ type Weapon struct {
 	Name   string
 	Icon   int // a frame of icons.png
 	Does   deed
-	Sound  string
+	Sound  string `file:"sound"`
 	Levels []script.Ref[WeaponLevel]
 }
 

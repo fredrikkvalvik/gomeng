@@ -20,7 +20,8 @@ How the code works now. The reasons are in [decisions.md](decisions.md).
 | `engine/libffi` | Loads the library that raylib is called with, on Linux computers without it | standard library, `purego` |
 | `engine/graphics` | Images, targets to draw on, triangles in 3D, and the shaders | `api`, `scene`, `libffi`, raylib |
 | `engine/space` | The 3D world: its camera, what is in it, and in which order it is drawn | `api`, `scene`, `graphics` |
-| `engine/modelfile` | Which files belong to a model | standard library, `qmuntal/gltf` |
+| `engine/filekind` | Which files are images, models, sounds and fonts, by their names | `api` |
+| `engine/modelfile` | Which files belong to a model | `filekind`, `qmuntal/gltf` |
 | `engine/model` | Reads models, and moves them | `api`, `scene`, `graphics`, `modelfile`, `qmuntal/gltf` |
 | `engine/window` | The window, the loop, the keys and the mouse | `api`, `graphics`, raylib |
 | `engine/draw` | Draws images made of pieces: crisp, smoothly or pixel by pixel | `api`, `scene`, `graphics` |
@@ -31,7 +32,7 @@ How the code works now. The reasons are in [decisions.md](decisions.md).
 | `engine/gametest` | Plays a game from a Go test, without a window | `engine`, `engine/script`, `engine/window` |
 | `packages/camera` | Where a camera goes: following, staying in an area, whole pixels | `engine/script` |
 | `packages/collision` | What touches what, who is near, and moving with walls | `engine/script` |
-| `project` | Makes the folder of a new game, checks a game, and makes releases of it | `api`, `data`, `scene`, `modelfile` |
+| `project` | Makes the folder of a new game, checks a game, and makes releases of it | `api`, `data`, `scene`, `filekind`, `modelfile` |
 | `cmd/gomeng` | The same from the command line | `project` |
 | `editor/session` | The editor without its window: runs the game, holds the scene and the data | `api`, `value`, `data`, `scene`, `filewatch`, `protocol`, `project` |
 | `editor/ui` | The editor's window | `editor/session`, `api`, `value`, `data`, `scene`, `protocol`, FluidUI |

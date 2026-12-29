@@ -108,7 +108,7 @@ func (s *Shapes) ofStruct(t reflect.Type) (api.Shape, error) {
 		if err != nil {
 			return shape, fmt.Errorf("field %s: %w", f.Name, err)
 		}
-		fields = append(fields, api.FieldShape{Name: f.Name, Shape: inner, Gizmo: s.gizmoOf(t, f, inner)})
+		fields = append(fields, api.FieldShape{Name: f.Name, Shape: inner, Gizmo: s.gizmoOf(t, f, inner), File: s.fileOf(t, f, inner)})
 	}
 	s.Structs[at] = api.StructShape{Fields: fields}
 	return shape, nil
@@ -128,7 +128,7 @@ func (s *Shapes) FieldsOf(t reflect.Type) []api.FieldShape {
 		before := len(s.Structs)
 		shape, err := s.Of(f.Type)
 		if err == nil {
-			fields = append(fields, api.FieldShape{Name: f.Name, Shape: shape, Gizmo: s.gizmoOf(t, f, shape)})
+			fields = append(fields, api.FieldShape{Name: f.Name, Shape: shape, Gizmo: s.gizmoOf(t, f, shape), File: s.fileOf(t, f, shape)})
 			continue
 		}
 		// Forget the structs in it, which are not complete.

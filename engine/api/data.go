@@ -55,6 +55,7 @@ type FieldShape struct {
 	Name  string
 	Shape Shape
 	Gizmo string // how the editor shows the field in the scene, or empty
+	File  string // the kind of file that the field has the path of, such as FileImage, or empty
 }
 
 // The gizmos that a field can have. GizmoSize is for components: it is in pixels, and
@@ -64,6 +65,16 @@ const (
 	GizmoBox    = "box"    // how far something reaches to each side of the entity
 	GizmoPoint  = "point"  // a place, relative to the entity
 	GizmoSize   = "size"   // the width and height of what is around the entity
+)
+
+// The kinds of files that a field can hold the path of. A string field says which with
+// a tag, such as `file:"image"`, and the editor then offers those files. Package
+// filekind says which files are of which kind.
+const (
+	FileImage = "image"
+	FileModel = "model"
+	FileSound = "sound"
+	FileFont  = "font"
 )
 
 // Shape says which values fit.

@@ -179,3 +179,4 @@ Choices made after [the brief](brief.md). Where they differ, this file wins.
 | In the editor, 3D things are moved by typing numbers for now. | Dragging in 3D needs arrows and snapping, which are plan 037. |
 | The art and sounds of `ferry` were made by scripts, which are not kept. | It is like that for the other examples. |
 | In `ferry`, one pixel of the art is one pixel of the screen, and the camera moves by whole ones. | It makes models and sprites look alike, and nothing trembles. |
+| A field that holds a file has a tag with the kind, such as `file:"model"`, and stays a string. | A tag is for how the editor shows a field, as with gizmos. Scene files and scripts do not change. |

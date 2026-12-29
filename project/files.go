@@ -6,17 +6,20 @@ import (
 	"path"
 	"slices"
 	"strings"
+
+	"github.com/fredrikkvalvik/gomeng/engine/filekind"
 )
 
 // folders are where a game has its files. What is elsewhere is not in a release.
 var folders = []string{"assets", "data", "scenes", "templates"}
 
-// formats are the files that the engine reads; the last three belong to models. Others, such as those of a drawing
-// program, are not in a release.
-var formats = []string{".png", ".wav", ".ogg", ".ttf", ".otf", ".toml", ".glb", ".gltf", ".bin", ".jpg", ".jpeg"}
+// otherFormats are the files that the engine reads and no field holds the path of; the
+// last three belong to models. What has no format, such as the files of a drawing
+// program, is not in a release.
+var otherFormats = []string{".toml", ".bin", ".jpg", ".jpeg"}
 
 func hasFormat(name string) bool {
-	return slices.Contains(formats, strings.ToLower(path.Ext(name)))
+	return filekind.Of(name) != "" || slices.Contains(otherFormats, strings.ToLower(path.Ext(name)))
 }
 
 // unnameable cannot be in the name of a file that Go packs.

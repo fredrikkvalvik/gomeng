@@ -34,7 +34,7 @@ type drop struct {
 
 type weapon struct{ Damage int }
 
-// tagged asks for gizmos, right and wrong ones.
+// tagged asks for gizmos and files, right and wrong ones.
 type tagged struct {
 	Range  float64     `gizmo:"radius"`
 	Reach  script.Vec2 `json:"x" gizmo:"box"`
@@ -43,6 +43,10 @@ type tagged struct {
 	Inside struct {
 		Deep float64 `gizmo:"radius"`
 	}
+	Picture  string              `file:"image"`
+	NoFile   string              `file:"picture"`
+	NoText   int                 `file:"model"`
+	NoChoice script.Ref[monster] `file:"font"`
 }
 
 // Tagged is the same in a script.
@@ -50,6 +54,7 @@ type Tagged struct {
 	Range float64     `gizmo:"radius"`
 	Feet  script.Vec2 `gizmo:"point"`
 	Wrong script.Vec2 `gizmo:"radius"`
+	Noise string      `file:"sound"`
 }
 
 func (r *Tagged) ScriptName() string { return "Tagged" }
