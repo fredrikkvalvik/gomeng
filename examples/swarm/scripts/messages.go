@@ -131,8 +131,5 @@ type HelpAsked struct{}
 
 // The rest are for a script itself, when something it waits for is due.
 
-// Passed is when an effect is over.
-type Passed struct{}
-
 // EndDue is when the run has been over for a moment.
 type EndDue struct{}

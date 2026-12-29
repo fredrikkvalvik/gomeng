@@ -17,6 +17,12 @@ func open(ctx script.Context) {
 	})
 }
 
+// show makes something as large and as clear as a curve says.
+func show(e script.Entity, size, fade float64) {
+	e.SetScale(script.Vec2{X: size, Y: size})
+	e.SetTint(script.Color{R: 1, G: 1, B: 1, A: fade})
+}
+
 // inWhite ends the name of an animation that is another one in white.
 const inWhite = "-white"
 
