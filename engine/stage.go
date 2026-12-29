@@ -278,6 +278,9 @@ func (s *Stage) Picture() (*image.RGBA, error) {
 	s.g.render(target, image.Rectangle{Max: size})
 	picture := image.NewRGBA(image.Rectangle{Max: size})
 	target.Read(picture.Pix)
+	for i := 3; i < len(picture.Pix); i += 4 {
+		picture.Pix[i] = 255 // a window has nothing behind it either
+	}
 	return picture, nil
 }
 

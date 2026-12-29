@@ -11,11 +11,12 @@ This guide explains the ideas first, then walks you through adding something to 
 You need [mise](https://mise.jdx.dev), which installs the right version of Go and the other tools. In the project's folder:
 
 ```sh
+mise trust
 mise install
 mise run editor
 ```
 
-The editor opens with a small game: an orange square on black. The first start takes a while, because everything is being compiled.
+`mise trust` allows the commands of this project, and is needed once. The editor opens with a small game: an orange square on black. The first start takes a while, because everything is being compiled.
 
 1. Click the square. Its values appear on the right.
 2. Drag it to another place. Its `Position` follows.
@@ -355,6 +356,12 @@ You need access to `github.com/fredrikkvalvik/gomeng`, because a new game gets t
 go env -w GOPRIVATE='github.com/fredrikkvalvik/*'
 ```
 
+Git must be able to log in without asking you. If you use GitHub with an SSH key, this tells Git to use that key for the engine:
+
+```sh
+git config --global url."git@github.com:fredrikkvalvik/gomeng".insteadOf "https://github.com/fredrikkvalvik/gomeng"
+```
+
 ### Make it
 
 1. Open the editor with `mise run editor`, and choose **File > New Project…**.
@@ -363,6 +370,8 @@ go env -w GOPRIVATE='github.com/fredrikkvalvik/*'
 4. Click **Play**, and move the square with the arrow keys. Click **Stop**.
 
 The next time you start the editor from its own folder with `go run .` in `editor`, this game opens by itself. You also find it under **File > Open Recent**.
+
+`go run ./cmd/gomeng new ../coin-hunt`, in the folder of the engine, makes such a game from the command line.
 
 The folder has the parts from [What a game looks like](#what-a-game-looks-like), and these:
 
@@ -434,6 +443,8 @@ A game keeps the version of the engine that it was made with. To get the latest 
 ```sh
 go get github.com/fredrikkvalvik/gomeng@main
 ```
+
+The editor and the game must come from the same version of Gomeng. So when you get a newer editor, run this command for each game that you open with it. If the two do not fit, the editor says so.
 
 ## Scripts that work together
 
@@ -3568,7 +3579,28 @@ go test -tags dev ./examples/cards
 - **`Selected`** is the name of the button that the keyboard would press.
 - **`Wait`** lets seconds pass, and **`WaitUntil`** lets them pass until something is true.
 - **`Problem`** says what is wrong if a script has crashed, and **`Logs`** what the game has logged.
-- **`SetField`** changes a setting of a script, to get to what you want to test sooner.
+
+This test is for [the coin](#add-a-coin) of your first game. It belongs in `main_test.go`:
+
+```go
+func TestCoinIsFound(t *testing.T) {
+	g := gametest.Start(t, config)
+	coin := g.Find("Coin")
+	g.SetField(coin, "Reach", 1000) // it is close enough from anywhere
+	g.Step()
+	found := 0
+	g.Field(coin, "Found", &found)
+	assert.Equal(t, 1, found)
+
+	g.Restart()
+	g.Field(g.Find("Coin"), "Found", &found)
+	assert.Equal(t, 0, found, "a new game starts from nothing")
+}
+```
+
+- **`SetField`** takes the entity, the name of the field and the new value.
+- **`Field`** puts the value that a field has now into your variable, such as a score.
+- **`Restart`** closes the game and starts it again. Saved games and what `Store` has kept are still there. Entities are new, so find them again.
 
 A test saves games in a folder of its own, so yours are safe.
 

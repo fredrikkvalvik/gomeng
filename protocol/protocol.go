@@ -446,10 +446,14 @@ func (c *Conn) ReceiveHello() error {
 	if !ok {
 		return fmt.Errorf("the first message is %T, not Hello", m)
 	}
-	if hello.Version != Version {
-		return fmt.Errorf("the game speaks version %d of the editor protocol, and this editor version %d: build both from the same Gomeng version", hello.Version, Version)
+	if hello.Version == Version {
+		return nil
 	}
-	return nil
+	todo := "run this in the folder of the game: go get github.com/fredrikkvalvik/gomeng@main"
+	if hello.Version > Version {
+		todo = "get a newer editor"
+	}
+	return fmt.Errorf("the game and this editor are from different versions of Gomeng: %s (protocol %d and %d)", todo, hello.Version, Version)
 }
 
 // Close ends the connection. A Receive that is waiting returns an error.
