@@ -137,16 +137,17 @@ func transformFields(t scene.Transform) []api.Field {
 
 // field is the value behind one row.
 type field struct {
-	model    *model
-	name     string
-	kind     rowKind
-	change   func(api.Value) error // gives it a value, or shows why that is not possible
-	optional bool                  // it can have no value, as in data
-	gizmo    string                // guarded by the model's mu: the ID of its gizmo in the preview, or empty
-	inputs   []*input
-	on       *fluidui.Property[bool]
-	chosen   *fluidui.Property[string]
-	missing  *fluidui.Property[bool] // it has no value, so it shows start
+	model      *model
+	name       string
+	kind       rowKind
+	change     func(api.Value) error             // gives it a value, or shows why that is not possible
+	changeItem func(v api.Value, item int) error // see rowSpec
+	optional   bool                              // it can have no value, as in data
+	gizmo      string                            // guarded by the model's mu: the ID of its gizmo in the preview, or empty
+	inputs     []*input
+	on         *fluidui.Property[bool]
+	chosen     *fluidui.Property[string]
+	missing    *fluidui.Property[bool] // it has no value, so it shows start
 
 	mu    sync.Mutex
 	value api.Value // the newest from the session; without a kind if there is none
@@ -287,11 +288,15 @@ func (f *field) commitText(i int) bool {
 	v, err := f.withText(i, text)
 	f.mu.Unlock()
 	if unchanged {
-		return true // the text may be rounded, so it must not replace the value
+		f.model.report(nil) // what was wrong with a text before is gone
+		return true         // the text may be rounded, so it must not replace the value
 	}
 	if err != nil {
 		f.model.report(err)
 		return false
+	}
+	if f.kind.numbers() > 0 && f.changeItem != nil {
+		return f.changeItem(v, i+1) == nil
 	}
 	return f.change(v) == nil // it shows the error
 }

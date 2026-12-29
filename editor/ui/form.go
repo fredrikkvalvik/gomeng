@@ -35,6 +35,8 @@ type rowSpec struct {
 	start    api.Value
 	gizmo    bool                  // it has one in the preview, with the key as its ID
 	change   func(api.Value) error // see field
+	// changeItem is the same for one number of a vector, from 1, or nil.
+	changeItem func(v api.Value, item int) error
 }
 
 func (f *form) add(spec rowSpec) {
@@ -53,6 +55,7 @@ func (f *form) add(spec rowSpec) {
 	if spec.gizmo {
 		behind.gizmo = spec.key
 	}
+	behind.changeItem = spec.changeItem
 	behind.show(spec.value, spec.start)
 	if !f.folded {
 		f.rows = append(f.rows, r)

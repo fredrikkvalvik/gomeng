@@ -98,3 +98,42 @@ func TestSetFieldsChangesAllOrNothing(t *testing.T) {
 	require.Error(t, err)
 	assert.Equal(t, Sprite{Sheet: "hero", Animation: "walk"}, *sprite)
 }
+
+func TestOneNumberOfAVector(t *testing.T) {
+	stored, running := New(), New()
+	for _, s := range []*Scene{stored, running} {
+		s.Add("a")
+	}
+	a, b := stored.Entities()[0], running.Entities()[0]
+	b.Transform.Position = api.Vec2{X: 7, Y: 8} // a script has moved it
+	set := SetField{Entity: a.ID(), Component: TransformIndex, Field: "Position", Value: valueOf(t, api.Vec2{X: 1, Y: 8}), Item: 1}
+	undo, err := stored.Apply(set)
+	require.NoError(t, err)
+	assert.Equal(t, api.Vec2{X: 1}, a.Transform.Position)
+	set.Entity = b.ID()
+	_, err = running.Apply(set)
+	require.NoError(t, err)
+	assert.Equal(t, api.Vec2{X: 1, Y: 8}, b.Transform.Position)
+
+	_, err = stored.Apply(undo)
+	require.NoError(t, err)
+	assert.Zero(t, a.Transform.Position)
+	back := undo.(SetField)
+	back.Entity = b.ID()
+	_, err = running.Apply(back)
+	require.NoError(t, err)
+	assert.Equal(t, api.Vec2{X: 0, Y: 8}, b.Transform.Position)
+}
+
+func TestUndoOfAScriptsFirstField(t *testing.T) {
+	s := New()
+	e := s.Add("a")
+	script := &Script{Name: "mover"}
+	e.Components = []*Component{{Type: "Script", Data: script}}
+	undo, err := s.Apply(SetField{Entity: e.ID(), Field: "Place", Value: valueOf(t, api.Vec2{X: 1, Y: 2}), Item: 1})
+	require.NoError(t, err)
+	assert.Equal(t, []api.Field{{Name: "Place", Value: valueOf(t, api.Vec2{X: 1, Y: 2})}}, script.Fields.Fields, "it had none, so all count")
+	_, err = s.Apply(undo)
+	require.NoError(t, err)
+	assert.Equal(t, Script{Name: "mover"}, *script, "the file gets nothing new")
+}

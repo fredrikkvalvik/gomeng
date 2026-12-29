@@ -404,6 +404,15 @@ func withField(state *protocol.EntityState, edit scene.SetField) *protocol.Entit
 	}
 	edited := *state
 	if edit.Component == scene.TransformIndex {
+		fields, err := value.Fields(&edited.Transform)
+		if err != nil {
+			return state
+		}
+		for _, f := range fields {
+			if f.Name == edit.Field {
+				edit.Value = edit.Over(f.Value)
+			}
+		}
 		if err := value.SetField(&edited.Transform, edit.Field, edit.Value); err != nil {
 			return state
 		}
@@ -417,7 +426,7 @@ func withField(state *protocol.EntityState, edit scene.SetField) *protocol.Entit
 	c.Fields = slices.Clone(c.Fields)
 	for i := range c.Fields {
 		if c.Fields[i].Name == edit.Field {
-			c.Fields[i].Value = edit.Value
+			c.Fields[i].Value = edit.Over(c.Fields[i].Value)
 		}
 	}
 	return &edited

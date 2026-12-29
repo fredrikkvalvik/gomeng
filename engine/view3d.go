@@ -50,7 +50,18 @@ const largestView = 4096
 func (v viewVisual) draw(target *graphics.Target, place scene.Matrix, tint graphics.Tint) {
 	g := v.game
 	camera, ok := g.viewCamera(v.view)
-	if !ok || g.views.drawing { // it would see itself, and then again
+	if g.views.drawing { // it would see itself, and then again
+		return
+	}
+	if !ok {
+		problem := "a View3D shows nothing, because there is no Camera3D that is not for the screen"
+		if v.view.Camera != "" {
+			problem = "a View3D shows nothing, because there is no entity " + v.view.Camera + " with a Camera3D"
+		}
+		if !g.warned[problem] {
+			g.warned[problem] = true
+			g.logger().Warn(problem)
+		}
 		return
 	}
 	pixels := func(length, x, y float64) int {

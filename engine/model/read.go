@@ -57,7 +57,7 @@ func decode(files fs.FS, file string) (*gltf.Document, error) {
 	}
 	doc := new(gltf.Document)
 	if err := gltf.NewDecoderFS(bytes.NewReader(data), beside{files, path.Dir(file)}).Decode(doc); err != nil {
-		return nil, err
+		return nil, fmt.Errorf("it is not a glTF model, or it is broken: %w", err)
 	}
 	for _, name := range doc.ExtensionsRequired {
 		if name != unlit {

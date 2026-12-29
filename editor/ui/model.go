@@ -407,6 +407,13 @@ func (m *model) showEntity() []row {
 	show := func(key, name string, kind rowKind, v api.Value, shape api.Shape, edit func(api.Value) scene.Edit) {
 		form.add(rowSpec{key: key, name: name, kind: kind, options: m.optionsFor(shape, v), table: shape.RefersTo, value: v, change: func(v api.Value) error {
 			return m.edit(edit(v))
+		}, changeItem: func(v api.Value, item int) error {
+			made := edit(v)
+			if set, ok := made.(scene.SetField); ok {
+				set.Item = item
+				made = set
+			}
+			return m.edit(made)
 		}})
 	}
 	// known has the shapes of the fields, as far as there are any.

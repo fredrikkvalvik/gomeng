@@ -38,6 +38,22 @@ type SetField struct {
 	// Value is the new value. In a script, one without a kind removes the field,
 	// so that the script's own default counts again.
 	Value api.Value
+	// Item says that only one number of a vector changes, from 1, or is 0. The others
+	// stay what they are where the edit is made: scripts can have changed them in the
+	// running game, and that is not part of the edit. Value still has all of them, for
+	// a field that has no value yet.
+	Item int
+}
+
+// Over returns what the field gets where it now is old.
+func (edit SetField) Over(old api.Value) api.Value {
+	at := edit.Item - 1
+	if at < 0 || at >= len(old.List) || len(edit.Value.List) != len(old.List) {
+		return edit.Value
+	}
+	old.List = slices.Clone(old.List)
+	old.List[at] = edit.Value.List[at]
+	return old
 }
 
 func (edit SetField) apply(s *Scene) (undo Edit, err error) {
@@ -98,11 +114,14 @@ func (e *Entity) set(edit SetField) (old api.Value, err error) {
 	switch data := c.Data.(type) {
 	case nil:
 		old = find(c.unknown, edit.Field)
-		c.unknown = setField(c.unknown, edit.Field, edit.Value)
+		c.unknown = setField(c.unknown, edit.Field, edit.Over(old))
 	case *Script:
 		old = find(data.Fields.Fields, edit.Field)
-		fields := setField(data.Fields.Fields, edit.Field, edit.Value)
-		data.Fields = api.Value{Kind: api.KindStruct, Fields: fields}
+		fields := setField(data.Fields.Fields, edit.Field, edit.Over(old))
+		data.Fields = api.Value{} // without any, as in a file that says nothing about them
+		if len(fields) > 0 {
+			data.Fields = api.Value{Kind: api.KindStruct, Fields: fields}
+		}
 	default:
 		if old, err = replace(data, edit); err != nil {
 			return old, fmt.Errorf("component %s: %w", c.Type, err)
@@ -119,7 +138,8 @@ func replace(data any, edit SetField) (old api.Value, err error) {
 	if err != nil {
 		return old, err
 	}
-	return find(fields, edit.Field), value.SetField(data, edit.Field, edit.Value)
+	old = find(fields, edit.Field)
+	return old, value.SetField(data, edit.Field, edit.Over(old))
 }
 
 // find returns the value of a field, or one without a kind.

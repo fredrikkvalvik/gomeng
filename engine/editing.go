@@ -128,7 +128,7 @@ func (w *world) adapt(edit scene.Edit) (scene.Edit, bool) {
 			return nil, false
 		}
 		move, err := w.scene.Move(edit.Entity, edit.Parent, "")
-		move.Transform = edit.Transform
+		move.Transform, move.Transform3D = edit.Transform, edit.Transform3D
 		return move, err == nil
 	}
 	return edit, true
@@ -143,6 +143,15 @@ func (g *game) setScriptField(w *world, edit scene.SetField) error {
 	id, ok := w.scripts[e.Components[edit.Component]]
 	if !ok {
 		return nil
+	}
+	if edit.Item > 0 {
+		fields, err := g.scripts.Fields(id)
+		if err != nil {
+			return fmt.Errorf("entity %s: %w", e, err)
+		}
+		if at := slices.IndexFunc(fields, func(f api.Field) bool { return f.Name == edit.Field }); at >= 0 {
+			edit.Value = edit.Over(fields[at].Value)
+		}
 	}
 	if err := g.scripts.SetField(id, edit.Field, edit.Value); err != nil {
 		return fmt.Errorf("entity %s: %w", e, err)

@@ -143,7 +143,7 @@ func TestTypingAPlaceIn3D(t *testing.T) {
 	s.ui.KeyDown(fluidui.KeyEnter, false)
 	s.frame()
 	require.Len(t, s.r.edits, 1)
-	assert.Equal(t, scene.SetField{Entity: "a", Component: 0, Field: "Position", Value: list(float(7), float(1), float(-3))}, s.r.edits[0])
+	assert.Equal(t, scene.SetField{Entity: "a", Component: 0, Field: "Position", Value: list(float(7), float(1), float(-3)), Item: 3}, s.r.edits[0])
 }
 
 func TestComponentsThatNeedAPlaceIn3D(t *testing.T) {
