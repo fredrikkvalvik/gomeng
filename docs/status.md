@@ -48,7 +48,7 @@ After the port, on 29 December 2026, four agents clicked through everything: dat
 
 The owner has tried [plan 038](plans/038-choosing-files-and-placing-things.md) and likes it. After it, they asked for a button that opens scripts in their own code editor. It is built, and waits for their review.
 
-**Next:** the owner asked for better camera controls in the editor. A plan for that, 037, is written and waits for sign-off. [Plan 039](plans/039-linked-templates.md), linked templates, is built and waits for the owner's review. After 037 come, in plans still to be written, previews of 3D and lamps, and shaders and effects of a game's own. After milestone 8, the owner starts a game of their own, which decides the order of the rest. Editing data inside data is not planned; see the decisions.
+**Next:** the owner asked for better camera controls in the editor. A plan for that, 037, is written and waits for sign-off. [Plan 039](plans/039-linked-templates.md), linked templates, is built, and the owner likes it. After 037 come, in plans still to be written, previews of 3D and lamps, and shaders and effects of a game's own. After milestone 8, the owner starts a game of their own, which decides the order of the rest. Editing data inside data is not planned; see the decisions.
 
 Milestone 6, genre features, had five parts with a plan each:
 

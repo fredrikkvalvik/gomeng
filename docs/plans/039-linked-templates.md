@@ -49,7 +49,7 @@ Sending a value from a scene back to its template, extra components on one place
 
 ## Outcome
 
-Built on 2026-12-29 in five commits. `mise run check:full` passes. It waits for the owner's review.
+Built on 2026-12-29 in five commits. `mise run check:full` passes. The owner has tried it, and likes it.
 
 **Decided while building:**
 
