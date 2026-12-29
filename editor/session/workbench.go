@@ -175,6 +175,12 @@ func partsInData(edit data.Edit) []Part {
 		return []Part{{edit.Table, edit.Key}}
 	case data.Rename:
 		return []Part{{edit.Table, edit.Key}, {edit.Table, edit.To}}
+	case data.Together:
+		var all []Part
+		for _, one := range edit.Edits {
+			all = append(all, partsInData(one)...)
+		}
+		return all
 	}
 	return nil
 }

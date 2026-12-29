@@ -1,6 +1,10 @@
 package script
 
-import "github.com/fredrikkvalvik/gomeng/engine/api"
+import (
+	"strings"
+
+	"github.com/fredrikkvalvik/gomeng/engine/api"
+)
 
 // Plane is a flat surface with its own coordinates, for Tool.HandleOn.
 type Plane = api.Plane
@@ -46,7 +50,7 @@ func (t *Tool) HandleOn(name string, on Plane, at Vec2, square bool) Grip {
 }
 
 func (t *Tool) handle(name string, m api.ToolMark) Grip3D {
-	m.ID, m.Kind, m.Label = t.idOf(name), api.ToolHandle, name
+	m.ID, m.Name, m.Kind, m.Label = t.idOf(name), t.nameOf(name), api.ToolHandle, name
 	g := Grip3D{At: m.Points[0], Selected: t.call.Selected == m.ID}
 	if to, ok := t.did(api.ToolDrag, m.ID); ok && len(to) == 1 {
 		g.At, g.Moved = to[0], true
@@ -55,6 +59,10 @@ func (t *Tool) handle(name string, m api.ToolMark) Grip3D {
 	t.marks = append(t.marks, m)
 	return g
 }
+
+// nameOf returns the name of a mark with those of its groups, which is the same in every mode
+// and panel.
+func (t *Tool) nameOf(name string) string { return strings.TrimPrefix(t.group, t.part) + name }
 
 func flatGrip(g Grip3D) Grip {
 	return Grip{At: Vec2{X: g.At.X, Y: g.At.Y}, Moved: g.Moved, Selected: g.Selected, Deleted: g.Deleted}
@@ -95,6 +103,53 @@ func lifted(flat []Vec2) []Vec3 {
 	return all
 }
 
+// Spot marks a place that the user can click and draw from or to, but not drag. See Stroke.
+func (t *Tool) Spot(name string, at Vec2) { t.Spot3D(name, Vec3{X: at.X, Y: at.Y}) }
+
+// Spot3D is Spot in the 3D world.
+func (t *Tool) Spot3D(name string, at Vec3) {
+	t.marks = append(t.marks, api.ToolMark{ID: t.idOf(name), Name: t.nameOf(name), Kind: api.ToolSpot, Label: name, Points: []Vec3{at}})
+}
+
+// Stroke is what the user draws with the pointer, from the press until the button is up.
+type Stroke struct {
+	Way      []Vec2 // all places so far, without gaps; only one after a click
+	From, To string // the handle or the spot under the first and the last place, or empty
+	Done     bool   // the button is up
+}
+
+// Stroke3D is a Stroke in the 3D world.
+type Stroke3D struct {
+	Way      []Vec3
+	From, To string
+	Done     bool
+}
+
+// Stroke lets the user draw where there is no handle. While they do, it returns all of what they
+// have drawn, again and again, and the value of the tool is always the one from before that. So
+// change it as if the stroke was done, and the user sees what comes of it. It is stored when
+// the stroke is Done. What only a stroke that is done can do, such as Spawn, does not count
+// before that.
+func (t *Tool) Stroke() (s Stroke, drawn bool) {
+	in3D, drawn := t.Stroke3D()
+	s = Stroke{From: in3D.From, To: in3D.To, Done: in3D.Done}
+	for _, at := range in3D.Way {
+		s.Way = append(s.Way, Vec2{X: at.X, Y: at.Y})
+	}
+	return s, drawn
+}
+
+// Stroke3D is Stroke in the 3D world, where it goes over what is under the pointer.
+func (t *Tool) Stroke3D() (s Stroke3D, drawn bool) {
+	t.stroke = true
+	way, drawn := t.did(api.ToolStroke, "")
+	if !drawn {
+		return s, false
+	}
+	act := t.call.Act
+	return Stroke3D{Way: way, From: act.From, To: act.To, Done: !act.GoesOn}, true
+}
+
 // Brush lets the user paint, with a circle around the pointer that is size wide. When a
 // stroke is done, it returns the places that it went through, about half a circle apart.
 func (t *Tool) Brush(size float64) (stroke []Vec2, painted bool) {
@@ -108,9 +163,16 @@ func (t *Tool) Brush(size float64) (stroke []Vec2, painted bool) {
 // Brush3D is Brush in the 3D world, where it paints on what is under the pointer.
 func (t *Tool) Brush3D(size float64) (stroke []Vec3, painted bool) {
 	t.brush = size
-	if places, ok := t.did(api.ToolStroke, ""); ok {
-		return places, true
+	drawn, _ := t.Stroke3D()
+	for _, at := range drawn.Way {
+		if n := len(stroke); n == 0 || at.Sub(stroke[n-1]).Length() >= size/2 {
+			stroke = append(stroke, at)
+		}
 	}
+	if len(stroke) == 0 || drawn.Done {
+		return stroke, len(stroke) > 0
+	}
+	t.Dots3D(stroke)
 	return nil, false
 }
 

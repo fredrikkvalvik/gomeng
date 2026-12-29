@@ -31,6 +31,16 @@ func moveSpots(t *script.Tool, c *canvas) {
 }
 
 func drawSpots(t *script.Tool, c *canvas) {
+	for i, at := range c.Spots {
+		t.Spot(fmt.Sprint(i), at)
+	}
+	if s, ok := t.Stroke(); ok {
+		t.Text(s.From + " to " + s.To)
+		c.Spots = append(c.Spots, s.Way[len(s.Way)-1])
+		if !s.Done {
+			t.Line("Way", s.Way)
+		}
+	}
 	t.Field(&c.Size)
 	if t.Button("Clear") {
 		c.Spots = nil

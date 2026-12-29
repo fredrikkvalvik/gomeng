@@ -16,6 +16,7 @@ type Tool struct {
 	call   api.ToolCall
 	target reflect.Value // the struct that the tool is for
 	group  string        // what the IDs of controls begin with
+	part   string        // the beginning of that which is the mode or the panel
 	panel  string        // of a workbench, or empty
 	heard  bool          // the part of a workbench that runs now was told what the user did
 	failed bool          // that part did not get to its end
@@ -25,6 +26,7 @@ type Tool struct {
 	controls []api.ToolControl
 	data     []api.ToolEntry
 	marks    []api.ToolMark
+	stroke   bool
 	brush    float64
 
 	spawn, move []api.ToolChild
@@ -126,6 +128,7 @@ func (h *Host) RunTool(call api.ToolCall) (answer api.ToolAnswer, err error) {
 		return t
 	}
 	var failed []api.ToolControl // what is wrong with a panel that did not do what it was asked
+	var during []api.ToolMark    // what it shows only while the user draws
 	if call.Act.Kind != 0 {
 		before, err := value.DataFields(v)
 		if err != nil {
@@ -162,10 +165,16 @@ func (h *Host) RunTool(call api.ToolCall) (answer api.ToolAnswer, err error) {
 		if answer.Select = acted.selects; answer.Select != "" {
 			call.Selected = answer.Select
 		}
+		if call.Act.GoesOn {
+			during = acted.marks
+		}
 		call.Act = api.ToolAct{} // what it looks like can depend on what it did
 	}
 	look := run()
-	answer.Controls, answer.Marks, answer.Brush = look.controls, look.marks, look.brush
+	answer.Controls, answer.Marks, answer.Stroke, answer.Brush = look.controls, look.marks, look.stroke, look.brush
+	if during != nil {
+		answer.Marks = during // such as a line to where the pointer is
+	}
 	for _, problem := range failed {
 		same := func(c api.ToolControl) bool { return c.Kind == problem.Kind && c.Panel == problem.Panel }
 		if !slices.ContainsFunc(look.controls, same) { // it can fail again

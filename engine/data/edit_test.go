@@ -24,15 +24,18 @@ func TestEditsAndTheirReverse(t *testing.T) {
 		edit Edit
 		keys []string
 	}{
-		"change a field":     {SetField{Table: "monsters", Key: "ogre", Field: "Health", Value: number(5)}, []string{"ogre", "bat-2"}},
-		"take out a field":   {SetField{Table: "monsters", Key: "ogre", Field: "Armor"}, []string{"ogre", "bat-2"}},
-		"a new field":        {SetField{Table: "monsters", Key: "ogre", Field: "Price", Value: number(5), At: 1}, []string{"ogre", "bat-2"}},
-		"take out no field":  {SetField{Table: "monsters", Key: "ogre", Field: "Price"}, []string{"ogre", "bat-2"}},
-		"add":                {Add{Table: "monsters", Entry: bat, At: 1}, []string{"ogre", "rat", "bat-2"}},
-		"remove":             {Remove{Table: "monsters", Key: "ogre"}, []string{"bat-2"}},
-		"move down":          {Move{Table: "monsters", Key: "ogre", To: 1}, []string{"bat-2", "ogre"}},
-		"move up":            {Move{Table: "monsters", Key: "bat-2", To: 0}, []string{"bat-2", "ogre"}},
-		"rename":             {Rename{Table: "monsters", Key: "ogre", To: "troll"}, []string{"troll", "bat-2"}},
+		"change a field":    {SetField{Table: "monsters", Key: "ogre", Field: "Health", Value: number(5)}, []string{"ogre", "bat-2"}},
+		"take out a field":  {SetField{Table: "monsters", Key: "ogre", Field: "Armor"}, []string{"ogre", "bat-2"}},
+		"a new field":       {SetField{Table: "monsters", Key: "ogre", Field: "Price", Value: number(5), At: 1}, []string{"ogre", "bat-2"}},
+		"take out no field": {SetField{Table: "monsters", Key: "ogre", Field: "Price"}, []string{"ogre", "bat-2"}},
+		"add":               {Add{Table: "monsters", Entry: bat, At: 1}, []string{"ogre", "rat", "bat-2"}},
+		"remove":            {Remove{Table: "monsters", Key: "ogre"}, []string{"bat-2"}},
+		"move down":         {Move{Table: "monsters", Key: "ogre", To: 1}, []string{"bat-2", "ogre"}},
+		"move up":           {Move{Table: "monsters", Key: "bat-2", To: 0}, []string{"bat-2", "ogre"}},
+		"rename":            {Rename{Table: "monsters", Key: "ogre", To: "troll"}, []string{"troll", "bat-2"}},
+		"two together": {Together{[]Edit{
+			SetField{Table: "monsters", Key: "ogre", Field: "Health", Value: number(5)}, SetField{Table: "monsters", Key: "ogre", Field: "Health", Value: number(6)},
+		}}, []string{"ogre", "bat-2"}},
 		"rename to the same": {Rename{Table: "monsters", Key: "ogre", To: "ogre"}, []string{"ogre", "bat-2"}},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -71,6 +74,7 @@ func TestEditsThatCannotBeMade(t *testing.T) {
 		`already is an entry "ogre"`:  Add{Table: "monsters", Entry: api.DataEntry{Key: "ogre"}},
 		`already is an entry "bat-2"`: Rename{Table: "monsters", Key: "ogre", To: "bat-2"},
 		"can only have":               Rename{Table: "monsters", Key: "ogre", To: "Ogre"},
+		`no entry "eel"`:              Together{[]Edit{Move{Table: "monsters", Key: "ogre"}, Remove{Table: "monsters", Key: "eel"}}},
 		"no place -1":                 Move{Table: "monsters", Key: "ogre", To: -1},
 		"no place -2":                 Add{Table: "monsters", Entry: api.DataEntry{Key: "elf"}, At: -2},
 		"no place 9":                  SetField{Table: "monsters", Key: "ogre", Field: "New", Value: number(1), At: 9},

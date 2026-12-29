@@ -425,9 +425,12 @@ func (p *previewPanel) pointer(event fluidui.SurfacePointer) {
 		return // it is a picture of what was here before
 	}
 	at := p.shown.toScreen(event.X, event.Y)
-	if p.painting.stroke != nil || p.held == nil && p.hasBrush() && p.gripAt(in) == nil {
+	if p.drawing.stroke != nil || p.held == nil && p.draws() && p.gripAt(in) == nil {
 		p.leave()
-		p.useBrush(event.Phase, at)
+		if event.Phase == "down" && p.m.clicks.isDouble(previewID) && p.pressLine(in, true) {
+			return
+		}
+		p.draw(event.Phase, in, at)
 		return
 	}
 	p.leaveTool()
@@ -471,14 +474,7 @@ func (p *previewPanel) cancel() bool {
 
 func (p *previewPanel) key(key fluidui.Key, modifiers fluidui.Modifiers) bool {
 	if key == fluidui.KeyEscape {
-		if p.cancel() {
-			return true
-		}
-		if !p.hasBrush() {
-			return false
-		}
-		p.m.openTool("")
-		return true
+		return p.cancel() || p.closeDrawing()
 	}
 	if (key == fluidui.KeyBackspace || key == fluidui.KeyDelete) && p.held == nil && p.deleteMark() {
 		return true
@@ -497,9 +493,26 @@ func (p *previewPanel) showSelected() { p.showAll() }
 // tryOut shows in the preview, or in the scene, what a change would do. It counts only until
 // the drag that it is for ends: then make the change, and call endTry.
 func (m *workbench) tryOut(change func()) {
-	m.trying = true
+	p := m.shownEntry
+	was := p.try
+	m.trying, p.try = true, nil
 	change()
-	m.trying = false
+	if m.trying = false; p.try == nil {
+		p.try = was
+	}
+}
+
+// tryToo shows an edit beside the others of the same change.
+func (p *previewPanel) tryToo(edit data.Edit) {
+	switch others := p.try.(type) {
+	case nil:
+		p.try = edit
+	case data.Together:
+		p.try = data.Together{Edits: append(slices.Clone(others.Edits), edit)}
+	default:
+		p.try = data.Together{Edits: []data.Edit{others, edit}}
+	}
+	p.stale = true
 }
 
 func (m *workbench) endTry() { m.shownEntry.try, m.shownEntry.stale = nil, true }

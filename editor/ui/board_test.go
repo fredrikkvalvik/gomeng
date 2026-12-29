@@ -10,12 +10,16 @@ import (
 
 	"github.com/fredrikkvalvik/gomeng/editor/editortest"
 	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/data"
 	"github.com/fredrikkvalvik/gomeng/engine/script"
 	"github.com/fredrikkvalvik/gomeng/engine/value"
 )
 
 // Board is an entry of the table boards. Its workbench has modes, for working on the surface.
-type Board struct{ Pins []Pin }
+type Board struct {
+	Pins  []Pin
+	Ropes []Rope
+}
 
 // Pin is something on a Board.
 type Pin struct {
@@ -23,12 +27,16 @@ type Pin struct {
 	At   script.Vec2
 }
 
+// Rope goes from one pin to another, by their names.
+type Rope struct{ From, To string }
+
 func init() {
 	script.RegisterData("boards", func() Board { return Board{} })
 	script.RegisterWorkbench("Board", func(w *script.Workbench[Board]) {
 		w.Surface(func(script.Preview, script.Ref[Board]) {})
 		w.Mode("Pick", pickPins)
 		w.Mode("Tidy", tidyPins)
+		w.Mode("Draw", drawRopes)
 		w.Panel("Pins", func(t *script.Tool, b *Board) {
 			t.Text(fmt.Sprintf("%d pins", len(b.Pins)))
 			for i := range b.Pins {
@@ -53,6 +61,33 @@ func tidyPins(t *script.Tool, b *Board) {
 	}
 }
 
+// drawRopes adds a pin where the user clicks, and a rope where they draw from one to another. It
+// ends in a new pin where there is none.
+func drawRopes(t *script.Tool, b *Board) {
+	places := map[string]script.Vec2{}
+	for _, p := range b.Pins {
+		t.Spot(p.Name, p.At)
+		places[p.Name] = p.At
+	}
+	for i, r := range b.Ropes {
+		if _, clicked := t.Line(fmt.Sprint("Rope ", i+1), []script.Vec2{places[r.From], places[r.To]}); clicked {
+			b.Ropes = slices.Delete(slices.Clone(b.Ropes), i, i+1)
+			return
+		}
+	}
+	s, ok := t.Stroke()
+	if !ok {
+		return
+	}
+	if s.To == "" {
+		s.To = fmt.Sprint("new", len(b.Pins))
+		b.Pins = append(b.Pins, Pin{s.To, s.Way[len(s.Way)-1]})
+	}
+	if s.From != "" && s.From != s.To {
+		b.Ropes = append(b.Ropes, Rope{s.From, s.To})
+	}
+}
+
 // atBoard opens the workbench of the board wall.
 func atBoard(t *testing.T, test func(t *testing.T, e *editortest.Editor, wall *editortest.Entry)) {
 	t.Helper()
@@ -60,13 +95,17 @@ func atBoard(t *testing.T, test func(t *testing.T, e *editortest.Editor, wall *e
 }
 
 // pinsOf returns the pins that the game has.
-func pinsOf(t *testing.T, wall *editortest.Entry) (pins []Pin) {
+func pinsOf(t *testing.T, wall *editortest.Entry) []Pin { return listOf[Pin](t, wall, "Pins") }
+
+func ropesOf(t *testing.T, wall *editortest.Entry) []Rope { return listOf[Rope](t, wall, "Ropes") }
+
+func listOf[T any](t *testing.T, entry *editortest.Entry, field string) (all []T) {
 	t.Helper()
-	v, _ := wall.InGame("Pins").(api.Value) // nothing if there is no field
+	v, _ := entry.InGame(field).(api.Value) // nothing if the file says nothing
 	if v.Kind != 0 {
-		require.NoError(t, value.Into(v, &pins))
+		require.NoError(t, value.Into(v, &all))
 	}
-	return pins
+	return all
 }
 
 func TestModesOfAWorkbench(t *testing.T) {
@@ -98,5 +137,79 @@ func TestModesOfAWorkbench(t *testing.T) {
 		assert.False(t, e.Sees("Lower all"), "it is back to the first one")
 		e.Drag(editortest.InPreview(2, 2), editortest.InPreview(2, 3))
 		assert.Equal(t, script.Vec2{X: 2, Y: 3}, pinsOf(t, wall)[2].At)
+	})
+}
+
+func TestDrawOnASurface(t *testing.T) {
+	atBoard(t, func(t *testing.T, e *editortest.Editor, wall *editortest.Entry) {
+		e.Click("Draw")
+		e.Drag(editortest.InPreview(-2, 0), editortest.InPreview(0, 0))
+		assert.Equal(t, []Rope{{"a", "b"}}, ropesOf(t, wall))
+		assert.Equal(t, script.Vec2{X: -2}, pinsOf(t, wall)[0].At, "it is no handle in this mode")
+
+		e.Hold(editortest.InPreview(2, 0), func(d *editortest.Drag) {
+			d.To(editortest.InPreview(2, 2))
+			d.To(editortest.InPreview(0, 2))
+			try, ok := e.Game.Preview().Try.(data.Together)
+			require.True(t, ok, "the surface shows both")
+			assert.Len(t, try.Edits, 2)
+			assert.Len(t, pinsOf(t, wall), 3, "nothing is stored yet")
+		})
+		assert.Nil(t, e.Game.Preview().Try)
+		require.Len(t, pinsOf(t, wall), 4)
+		assert.InDelta(t, 2, pinsOf(t, wall)[3].At.Y, 0.05)
+		assert.InDelta(t, 0, pinsOf(t, wall)[3].At.X, 0.05)
+		assert.Equal(t, []Rope{{"a", "b"}, {"c", "new3"}}, ropesOf(t, wall))
+		e.Press("cmd+z")
+		assert.Len(t, pinsOf(t, wall), 3, "all of it is one step")
+		assert.Len(t, ropesOf(t, wall), 1)
+
+		e.Click(editortest.InPreview(1, 3))
+		assert.Len(t, pinsOf(t, wall), 4, "a click is a short one")
+		e.Click(editortest.InPreview(0, 0))
+		assert.Len(t, pinsOf(t, wall), 4, "on something, it selects that")
+		e.DoubleClick(editortest.InPreview(-1, 0))
+		assert.Empty(t, ropesOf(t, wall), "a line comes first")
+		assert.Len(t, pinsOf(t, wall), 4)
+	})
+}
+
+func TestWhatDropsADrawing(t *testing.T) {
+	for name, drop := range map[string]func(*editortest.Editor){
+		"Escape":   func(e *editortest.Editor) { e.Press("escape") },
+		"undo":     func(e *editortest.Editor) { e.Press("cmd+z") },
+		"new code": func(e *editortest.Editor) { e.Game.ChangeTypes(func(*api.Types) {}) },
+	} {
+		t.Run(name, func(t *testing.T) {
+			atBoard(t, func(t *testing.T, e *editortest.Editor, wall *editortest.Entry) {
+				e.Click("Draw")
+				e.Click(editortest.InPreview(1, 3))
+				e.Hold(editortest.InPreview(-2, 0), func(d *editortest.Drag) {
+					d.To(editortest.InPreview(-2, 2))
+					assert.NotNil(t, e.Game.Preview().Try)
+					drop(e)
+					assert.Nil(t, e.Game.Preview().Try)
+					d.To(editortest.InPreview(-1, 3))
+					assert.Nil(t, e.Game.Preview().Try, "the rest of the drag does nothing")
+				})
+				assert.Len(t, pinsOf(t, wall), 4, "what was there before stays")
+				assert.Empty(t, ropesOf(t, wall))
+			})
+		})
+	}
+}
+
+func TestMoveTheViewWithAButton(t *testing.T) {
+	atBoard(t, func(t *testing.T, e *editortest.Editor, wall *editortest.Entry) {
+		const hand = "Drag to move the view (or hold Space)"
+		e.Click("Draw")
+		before := e.Game.Preview().Look
+		e.Click(hand)
+		e.Drag(editortest.InPreview(-2, 0), editortest.InPreview(0, 0))
+		assert.Len(t, ropesOf(t, wall), 0)
+		assert.InDelta(t, before.Middle.X-2*16, e.Game.Preview().Look.Middle.X, 1)
+		e.Click(hand)
+		e.Drag(editortest.InPreview(-2, 0), editortest.InPreview(0, 0))
+		assert.Len(t, ropesOf(t, wall), 1)
 	})
 }

@@ -46,11 +46,12 @@ type viewControls struct {
 	surface  *fluidui.Widget
 	percent  *fluidui.Property[string] // how large things are; empty where that means nothing
 	held     bool                      // Space is
+	hand     *fluidui.Property[bool]   // the same for as long as the user wants, with a button
 	dragged  *api.Vec2                 // where the pointer is while it drags the view, or nil
 }
 
 func newViewControls(m *workbench, id string, of viewed) *viewControls {
-	return &viewControls{m: m, id: id, of: of, percent: fluidui.NewProperty("")}
+	return &viewControls{m: m, id: id, of: of, percent: fluidui.NewProperty(""), hand: fluidui.NewProperty(false)}
 }
 
 // around puts the controls on a surface. in3D says if it shows a 3D world, and shown if
@@ -59,7 +60,12 @@ func (v *viewControls) around(surface fluidui.Element, in3D, shown fluidui.Ref[b
 	v.surface = surface.Widget
 	all, edge, free := fluidui.Px(0), fluidui.Px(space), fluidui.Length{}
 	flat := fluidui.Computed(in3D, func(in3D bool) bool { return !in3D })
+	hand := func(id string, variant fluidui.Variant, when bool) fluidui.Element {
+		return iconButton(v.id+id, "hand", "Drag to move the view (or hold Space)", func() { v.hand.Set(!when); v.showHand() }).
+			Variant(variant).BindVisible(fluidui.Computed(v.hand, func(on bool) bool { return on == when }))
+	}
 	buttons := v.onPicture(v.id+"/view",
+		hand("/hand", fluidui.Ghost, false), hand("/hand/on", fluidui.Secondary, true),
 		iconButton(v.id+"/out", "minus", "Zoom out (pinch, wheel or −)", func() { v.step(1 - zoomStep) }),
 		fluidui.Button("").ID(v.id+"/percent").BindText(v.percent).Variant(fluidui.Ghost).Size(64, rowHeight).
 			AccessibleName("Fit in the window").WithTooltip("Fit in the window ("+commandName+"0)").OnClick(v.back).BindVisible(flat),
@@ -116,8 +122,14 @@ func (v *viewControls) newGestures() fluidui.Element {
 
 // hold says if Space is held, so that a drag moves the view whatever is under it.
 func (v *viewControls) hold(on bool) {
-	v.held, v.surface.CursorOverride = on, nil
-	if grab := fluidui.CursorGrab; on {
+	v.held = on
+	v.showHand()
+}
+
+// showHand lets the pointer say if a drag moves the view.
+func (v *viewControls) showHand() {
+	v.surface.CursorOverride = nil
+	if grab := fluidui.CursorGrab; v.held || v.hand.Get() {
 		v.surface.CursorOverride = &grab
 	}
 }
@@ -130,7 +142,7 @@ func (v *viewControls) take(at api.Vec2) { v.dragged = &at }
 func (v *viewControls) drag(event fluidui.SurfacePointer) bool {
 	at := api.Vec2{X: event.X, Y: event.Y}
 	switch {
-	case event.Phase == "down" && v.held:
+	case event.Phase == "down" && (v.held || v.hand.Get()):
 		v.dragged = &at
 	case v.dragged == nil:
 		return false

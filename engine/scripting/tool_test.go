@@ -157,8 +157,8 @@ func TestToolShowsMarks(t *testing.T) {
 	plane := &api.Plane{X: api.Vec3{X: 10}, Y: api.Vec3{Y: -1}}
 	way := []api.Vec3{{X: 1}, {X: 2, Y: 3}}
 	assert.Equal(t, []api.ToolMark{
-		{ID: "Point 0", Kind: api.ToolHandle, Label: "Point 0", Points: way[:1], Plane: plane, Square: true},
-		{ID: "Point 1", Kind: api.ToolHandle, Label: "Point 1", Points: way[1:], Plane: plane},
+		{ID: "Point 0", Name: "Point 0", Kind: api.ToolHandle, Label: "Point 0", Points: way[:1], Plane: plane, Square: true},
+		{ID: "Point 1", Name: "Point 1", Kind: api.ToolHandle, Label: "Point 1", Points: way[1:], Plane: plane},
 		{ID: "Way", Kind: api.ToolLine, Label: "Way", Points: way},
 		{Kind: api.ToolDots, Points: way},
 	}, look.Marks)
@@ -193,10 +193,10 @@ func TestToolActsOnMarks(t *testing.T) {
 }
 
 func TestToolChangesWhatIsUnderIt(t *testing.T) {
-	h, call := digging(t, api.ToolAct{Kind: api.ToolStroke, Places: []api.Vec3{{X: 1}, {X: 2}}})
+	h, call := digging(t, api.ToolAct{Kind: api.ToolStroke, Places: []api.Vec3{{X: 1}, {X: 2}, {X: 3}}})
 	done, err := h.RunTool(call)
 	require.NoError(t, err)
-	assert.Equal(t, []api.ToolChild{{Template: "hole", Place: api.Vec3{X: 1}}, {Template: "hole", Place: api.Vec3{X: 2}}}, done.Spawn)
+	assert.Equal(t, []api.ToolChild{{Template: "hole", Place: api.Vec3{X: 1}}, {Template: "hole", Place: api.Vec3{X: 3}}}, done.Spawn, "they are half a brush apart")
 	assert.Empty(t, done.Changed)
 
 	call.Act = api.ToolAct{Kind: api.ToolClick, ID: "Tidy"}

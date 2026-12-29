@@ -78,6 +78,7 @@ type workbench struct {
 	mode *fluidui.Property[string] // that the user has chosen, see modeOf
 
 	shownEntry   *previewPanel
+	surfaces     []*gripped // all that can have marks of tools
 	picker       *filePicker
 	spritePicker *spritePicker
 	sprites      *spritePictures
@@ -155,6 +156,7 @@ func newWorkbench(in *shared, of session.Place) *workbench {
 	m.spritePicker = newSpritePicker(m)
 	m.dialogs = append(m.dialogs, m.picker.open, m.spritePicker.open)
 	m.shownEntry = newPreviewPanel(m)
+	m.surfaces = append(m.surfaces, &m.shownEntry.gripped)
 	m.preview.Watch(func(session.Place) {
 		// The session may be waiting for this, so ask it later.
 		if ui := m.ui.Load(); ui != nil {
@@ -251,6 +253,9 @@ func (m *workbench) show(v session.View) {
 	m.tables.Set(v.Tables)
 	m.mu.Lock()
 	defer m.mu.Unlock()
+	if ui := m.ui.Load(); ui != nil && typesID(m.types) != typesID(v.Types) {
+		ui.Post(func() { m.dropGestures() }) // the new code knows nothing of them
+	}
 	m.types = v.Types
 	var first *session.Table
 	if len(v.Tables) > 0 {

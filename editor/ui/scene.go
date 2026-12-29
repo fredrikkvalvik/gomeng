@@ -349,9 +349,12 @@ func (p *scenePanel) pointer(event fluidui.SurfacePointer) {
 		return
 	}
 	in := api.Vec2{X: event.X, Y: event.Y}
-	if p.painting.stroke != nil || p.held == nil && p.hasBrush() && p.gripAt(in) == nil {
+	if p.drawing.stroke != nil || p.held == nil && p.draws() && p.gripAt(in) == nil {
 		p.leave()
-		p.useBrush(event.Phase, at)
+		if event.Phase == "down" && p.m.clicks.isDouble(sceneID) && p.pressLine(in, true) {
+			return
+		}
+		p.draw(event.Phase, in, at)
 		return
 	}
 	p.leaveTool()
@@ -502,11 +505,7 @@ func (p *scenePanel) key(key fluidui.Key, modifiers fluidui.Modifiers) bool {
 		}
 		b, _ := p.m.brushed()
 		p.m.takeBrush(nil)
-		if b == nil && p.hasBrush() {
-			p.m.openTool("")
-			return true
-		}
-		return b != nil
+		return b != nil || p.closeDrawing()
 	}
 	if p.controls.key(key, modifiers) || p.nudge3D(key, modifiers) {
 		return true

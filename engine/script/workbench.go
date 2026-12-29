@@ -116,7 +116,7 @@ func workbenchOf(typ reflect.Type) *api.WorkbenchType {
 // showPart shows one part of a workbench, whose IDs begin with group. Its controls are for a
 // panel, or for the surface if that is empty. If it fails, the others go on.
 func (t *Tool) showPart(panel, group string, show func()) {
-	t.panel, t.group, t.heard = panel, group, false
+	t.panel, t.part, t.group, t.heard = panel, group, group, false
 	defer func() {
 		if problem := recover(); problem != nil {
 			t.controls = append(t.controls, api.ToolControl{Kind: api.ToolProblem, Label: fmt.Sprint(problem), Panel: panel})
@@ -124,7 +124,7 @@ func (t *Tool) showPart(panel, group string, show func()) {
 				t.failed = true
 			}
 		}
-		t.panel, t.group = "", ""
+		t.panel, t.part, t.group = "", "", ""
 	}()
 	show()
 }

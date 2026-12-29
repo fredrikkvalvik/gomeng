@@ -37,8 +37,12 @@ type ToolCall struct {
 type ToolAct struct {
 	Kind ToolActKind
 	ID   string // of the control or the mark
-	// Places is where a mark was dragged to, where a line was clicked, or the way of a brush.
+	// Places is where a mark was dragged to, where a line was clicked, or the way of a stroke.
 	Places []Vec3
+	// Of a stroke: the names of what is under its start and its end, or empty, and if it goes
+	// on. While it does, the answer is only shown.
+	From, To string
+	GoesOn   bool
 }
 
 // ToolActKind says what a ToolAct is.
@@ -49,7 +53,7 @@ const (
 	ToolClick  ToolActKind = iota + 1 // on a button, or twice on a line
 	ToolDrag                          // of a handle
 	ToolDelete                        // of a handle
-	ToolStroke                        // with the brush
+	ToolStroke                        // a drag that is not on a handle
 )
 
 // ToolChild is an entity under the one that a tool works on.
@@ -71,12 +75,14 @@ type ToolAnswer struct {
 	Remove []string    // IDs
 	Select string      // the ID of the mark that is selected now, or empty for the one before
 	Marks  []ToolMark
-	Brush  float64 // how large it is, or 0 if there is none
+	Stroke bool    // it uses what the pointer draws
+	Brush  float64 // how large a circle to show around the pointer for that, or 0
 }
 
 // ToolMark is something that a tool shows in the scene or the preview.
 type ToolMark struct {
-	ID     string // for a handle and a line that can be clicked
+	ID     string // for a handle, a spot and a line that can be clicked
+	Name   string // of a handle and a spot: the same without the mode or the panel that it is in
 	Kind   ToolMarkKind
 	Label  string
 	Points []Vec3 // one for a handle: its place, or its X and Y on the Plane
@@ -92,6 +98,7 @@ const (
 	ToolHandle ToolMarkKind = iota + 1
 	ToolLine
 	ToolDots
+	ToolSpot // something that a stroke can begin or end at
 )
 
 // Plane is a flat surface with its own coordinates. In 2D, everything has a Z of 0.

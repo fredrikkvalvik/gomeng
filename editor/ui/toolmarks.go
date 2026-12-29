@@ -18,10 +18,13 @@ import (
 // of a script, and that of the preview for one of data.
 
 const (
-	toolDot = 1.75 // half the size of a dot of a tool
-	// brushStep is how far apart the points of a stroke are that the game finds places for, in
-	// points of the surface, and mostSteps how many there can be between two moves of the pointer.
-	brushStep, mostSteps = 3, 100
+	toolDot  = 1.75 // half the size of a dot of a tool
+	toolSpot = 5    // the same for a spot
+	// spotSlack is how far from a spot the pointer can be to be on it, in points.
+	spotSlack = 9
+	// strokeStep is how far apart the points of a stroke are, in points of the surface, and
+	// mostSteps how many there can be between two moves of the pointer.
+	strokeStep, mostSteps = 3, 100
 )
 
 // toolSpace is where the places of a tool are on the game's screen.
@@ -60,7 +63,8 @@ type toolView struct {
 	toolSpace
 	box      *toolbox
 	marks    []api.ToolMark
-	brush    float64
+	stroke   bool    // it wants what the pointer draws
+	brush    float64 // see api.ToolAnswer
 	selected string
 }
 
@@ -73,7 +77,7 @@ func (m *workbench) toolsOf(at session.Place, in toolSpace) (all []toolView) {
 	}
 	for _, box := range m.tools.open {
 		if of := box.of; of.at.Table == at.Table && of.at.Key == at.Key && of.at.Entity == at.Entity && of.call.Tool == box.asked.call.Tool {
-			all = append(all, toolView{toolSpace: in, box: box, marks: box.look.Marks, brush: box.look.Brush, selected: box.selected})
+			all = append(all, toolView{toolSpace: in, box: box, marks: box.look.Marks, stroke: box.look.Stroke, brush: box.look.Brush, selected: box.selected})
 		}
 	}
 	return all
@@ -245,7 +249,7 @@ func (p *gripped) pressLine(in api.Vec2, double bool) bool {
 	return found
 }
 
-// paintMarks draws the lines and dots of the tools, and the brush. Call it with mu held.
+// paintMarks draws the lines, spots and dots of the tools, and the circle of a brush. Call it with mu held.
 func (p *gripped) paintMarks(r *fluidui.Renderer, panel fluidui.Rect) {
 	for _, v := range p.tools() {
 		p.paintTool(r, panel, v)
@@ -277,8 +281,23 @@ func (p *gripped) paintTool(r *fluidui.Renderer, panel fluidui.Rect, v toolView)
 			}
 		}
 	}
+	spot := func(place api.Vec3, chosen bool) {
+		if at, ok := p.inSurface(v, place); ok {
+			box := fluidui.Rect{X: panel.X + at.X - toolSpot, Y: panel.Y + at.Y - toolSpot, W: 2 * toolSpot, H: 2 * toolSpot}
+			inside := r.Theme.Background
+			if chosen {
+				inside = r.Theme.Chart[1]
+			}
+			r.Fill(box, toolSpot, inside)
+			r.Border(box, toolSpot, 1.5, r.Theme.Chart[1])
+		}
+	}
 	for _, mark := range v.marks {
 		switch mark.Kind {
+		case api.ToolSpot:
+			if len(mark.Points) == 1 {
+				spot(mark.Points[0], mark.ID == v.selected)
+			}
 		case api.ToolLine:
 			line(mark.Points, r.Theme.Chart[1], 1.5)
 		case api.ToolDots:
@@ -288,10 +307,7 @@ func (p *gripped) paintTool(r *fluidui.Renderer, panel fluidui.Rect, v toolView)
 	if v.brush == 0 {
 		return
 	}
-	if s := p.painting.stroke; s != nil {
-		dots(s.places)
-	}
-	if middle := p.painting.at; middle != nil {
+	if middle := p.drawing.at; middle != nil {
 		const points = 48
 		var ring []api.Vec3
 		for i := range points + 1 {
@@ -306,8 +322,8 @@ func (p *gripped) paintTool(r *fluidui.Renderer, panel fluidui.Rect, v toolView)
 	}
 }
 
-// painting is what the user does with the brush of a tool.
-type painting struct {
+// drawing is what the user draws for a tool.
+type drawing struct {
 	at     *api.Vec3   // where the pointer is, or nil if nothing is there
 	points []api.Vec2  // on the game's screen, that there are no places for yet
 	asked  bool        // the places of others are on their way
@@ -315,99 +331,196 @@ type painting struct {
 	stroke *toolStroke // nil unless the button is down, or its last places are on their way
 }
 
+// toolStroke is what the pointer has drawn since the press.
 type toolStroke struct {
-	box    *toolbox
-	places []api.Vec3
-	size   float64
-	done   bool // the button is up
+	box       *toolbox
+	from      api.Vec2 // where that was, in the surface
+	mark      markOf   // the handle or the spot there
+	line      bool     // there is a line
+	moved     bool     // it is more than a click
+	places    []api.Vec3
+	begin, to string // the names of what is under the first and the last place
+	done      bool   // the button is up
 }
 
-// brush returns the first tool that the pointer paints for, if there is one. Call it with mu
-// held.
-func (p *gripped) brush() (toolView, bool) {
-	for _, v := range p.tools() {
-		if v.brush > 0 {
+// drawn returns the tool that the pointer draws for, if there is one. The one that the user has
+// opened comes before the one that stays. Call it with mu held.
+func (p *gripped) drawn() (toolView, bool) {
+	views := p.tools()
+	for _, v := range slices.Backward(views) {
+		if v.stroke {
 			return v, true
 		}
 	}
 	return toolView{}, false
 }
 
-// hasBrush says if the pointer paints.
-func (p *gripped) hasBrush() bool {
+// draws says if the pointer draws for a tool where there is no handle.
+func (p *gripped) draws() bool {
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	_, ok := p.brush()
+	_, ok := p.drawn()
 	return ok
 }
 
-// useBrush handles the mouse while a tool has a brush. at is on the game's screen.
-func (p *gripped) useBrush(phase string, at api.Vec2) {
-	b := &p.painting
-	switch s := b.stroke; {
+// draw handles the pointer while a tool wants what is drawn. in is on the surface, and at the
+// same on the game's screen. A click is a stroke with one place, unless it is on something that
+// can be selected.
+func (p *gripped) draw(phase string, in, at api.Vec2) {
+	d := &p.drawing
+	switch s := d.stroke; {
 	case phase == "down" && s == nil:
 		p.mu.Lock()
-		v, _ := p.brush()
+		v, _ := p.drawn()
 		p.mu.Unlock()
-		b.stroke, b.points = &toolStroke{box: v.box, size: v.brush}, []api.Vec2{at}
+		_, _, line := p.lineAt(in)
+		mark, name := p.spotAt(in)
+		d.stroke, d.points = &toolStroke{box: v.box, from: in, mark: mark, line: line && name == "", begin: name, to: name}, []api.Vec2{at}
 	case s != nil && !s.done:
-		// A fast mouse skips some.
-		steps := min(max(1, math.Ceil(distance(b.last, at)*p.shown.scale/brushStep)), mostSteps)
-		for i := 1.; i <= steps; i++ {
-			b.points = append(b.points, b.last.Mix(at, i/steps))
+		if !s.moved && distance(in, s.from) < clickSlack {
+			if phase != "up" {
+				return
+			}
+			d.stroke = nil
+			if s.line {
+				d.points = nil
+				return // the second click is the one that counts
+			}
+			p.m.selectMark(s.mark)
+			if s.begin != "" {
+				d.points = nil
+				return
+			}
+			d.stroke = s
+		} else {
+			// A fast pointer skips some.
+			steps := min(max(1, math.Ceil(distance(d.last, at)*p.shown.scale/strokeStep)), mostSteps)
+			for i := 1.; i <= steps; i++ {
+				d.points = append(d.points, d.last.Mix(at, i/steps))
+			}
+			_, s.to = p.spotAt(in)
+			s.moved = true
 		}
 		s.done = phase == "up"
 	case s == nil:
-		b.points = []api.Vec2{at} // only the newest counts
+		d.points = []api.Vec2{at} // only the newest counts
 	}
-	b.last = at
+	d.last = at
 	p.findPlaces()
 }
 
-// findPlaces asks where the points are, and ends the stroke after the last of them.
-func (p *gripped) findPlaces() {
-	b := &p.painting
-	if b.asked {
-		return
-	}
-	if len(b.points) == 0 {
-		if s := b.stroke; s != nil && s.done {
-			b.stroke = nil
-			if len(s.places) > 0 && s.box != nil {
-				p.m.actTool(s.box, api.ToolAct{Kind: api.ToolStroke, Places: s.places}, false)
+// spotAt finds the handle or the spot of a tool at a place in the surface, and its name.
+func (p *gripped) spotAt(in api.Vec2) (found markOf, name string) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	best := float64(spotSlack)
+	for _, v := range p.tools() {
+		for _, mark := range v.marks {
+			if mark.Kind != api.ToolSpot && mark.Kind != api.ToolHandle || len(mark.Points) != 1 {
+				continue
+			}
+			if at, ok := p.inSurface(v, placeOfMark(mark)); ok && distance(in, at) < best {
+				best, found, name = distance(in, at), markOf{v.box, mark.ID}, mark.Name
 			}
 		}
+	}
+	return found, name
+}
+
+// placeOfMark returns where a handle or a spot is.
+func placeOfMark(mark api.ToolMark) api.Vec3 {
+	if at := mark.Points[0]; mark.Plane != nil {
+		return mark.Plane.At(at.X, at.Y)
+	}
+	return mark.Points[0]
+}
+
+// findPlaces asks where the points are, and tells the tool about the stroke that they are in.
+func (p *gripped) findPlaces() {
+	d := &p.drawing
+	if d.asked {
 		return
 	}
-	points, stroke := b.points, b.stroke
-	b.points, b.asked = nil, true
-	p.surface(points, func(places []api.Vec3) {
-		b.asked, b.at, p.stale = false, nil, true
-		if len(places) > 0 {
-			b.at = &places[len(places)-1]
+	if len(d.points) == 0 {
+		if s := d.stroke; s != nil && s.done {
+			d.stroke = nil
+			p.tellStroke(s)
 		}
-		if stroke != nil {
-			for _, at := range places {
-				if n := len(stroke.places); n == 0 || at.Sub(stroke.places[n-1]).Length() >= stroke.size/2 {
-					stroke.places = append(stroke.places, at)
-				}
+		return
+	}
+	points, stroke := d.points, d.stroke
+	d.points, d.asked = nil, true
+	p.surface(points, func(places []api.Vec3) {
+		d.asked, d.at, p.stale = false, nil, true
+		if len(places) > 0 {
+			d.at = &places[len(places)-1]
+		}
+		if stroke != nil && stroke == d.stroke {
+			stroke.places = append(stroke.places, places...)
+			if stroke.moved && !stroke.done {
+				p.tellStroke(stroke)
 			}
 		}
 		p.findPlaces()
 	})
 }
 
-// dropStroke ends a stroke without painting. It returns false if there is none.
-func (p *gripped) dropStroke() bool {
-	was := p.painting.stroke != nil
-	p.painting.stroke, p.painting.points, p.stale = nil, nil, p.stale || was
-	return was
+// tellStroke shows what a tool makes of the stroke so far, or lets it have all of it.
+func (p *gripped) tellStroke(s *toolStroke) {
+	switch {
+	case len(s.places) > 0:
+		act := api.ToolAct{Kind: api.ToolStroke, Places: slices.Clone(s.places), From: s.begin, To: s.to, GoesOn: !s.done}
+		p.m.actTool(s.box, act, !s.done)
+	case s.done:
+		p.m.putBackTool(s.box) // it was nowhere
+	}
 }
 
-// leaveTool hides the brush.
+// dropStroke ends a stroke without storing it. It returns false if there is none.
+func (p *gripped) dropStroke() bool {
+	s := p.drawing.stroke
+	p.drawing.stroke, p.drawing.points = nil, nil
+	if s == nil {
+		return false
+	}
+	p.stale = true
+	if s.moved {
+		p.m.putBackTool(s.box)
+	}
+	return true
+}
+
+// dropGesture ends what the user does with the marks of a tool, because the tool or what it is
+// for is not the same any more. It returns false if they do nothing.
+func (p *gripped) dropGesture() bool {
+	return p.dropStroke() || p.held != nil && p.held.putBack != nil && p.putBack()
+}
+
+// dropGestures is dropGesture for all surfaces of a window.
+func (m *workbench) dropGestures() (dropped bool) {
+	for _, p := range m.surfaces {
+		dropped = p.dropGesture() || dropped
+	}
+	return dropped
+}
+
+// closeDrawing closes a tool that the user has opened to draw with. It returns false if there
+// is none.
+func (p *gripped) closeDrawing() bool {
+	p.mu.Lock()
+	v, ok := p.drawn()
+	p.mu.Unlock()
+	if !ok || v.box.stays {
+		return false
+	}
+	p.m.openTool("")
+	return true
+}
+
+// leaveTool hides the circle around the pointer.
 func (p *gripped) leaveTool() {
-	if p.painting.at != nil && p.painting.stroke == nil {
-		p.painting.at, p.painting.points, p.stale = nil, nil, true
+	if p.drawing.at != nil && p.drawing.stroke == nil {
+		p.drawing.at, p.drawing.points, p.stale = nil, nil, true
 	}
 }
 

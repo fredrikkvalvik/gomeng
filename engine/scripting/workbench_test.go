@@ -87,7 +87,7 @@ func TestOnlyTheModeInUseRuns(t *testing.T) {
 	call.Mode = "Draw"
 	look, err := h.RunTool(call)
 	require.NoError(t, err)
-	assert.Equal(t, []string{":mode:Draw/Size", ":mode:Draw/Clear", ":mode:Draw/Break", "Count:Count/", "Count:Count/Size"}, ids(look))
+	assert.Equal(t, []string{"mode:Draw/0", "mode:Draw/1", ":mode:Draw/Size", ":mode:Draw/Clear", ":mode:Draw/Break", "Count:Count/", "Count:Count/Size"}, ids(look))
 
 	call.Act = api.ToolAct{Kind: api.ToolClick, ID: "mode:Draw/Break"}
 	done, err := h.RunTool(call)
@@ -101,4 +101,32 @@ func TestOnlyTheModeInUseRuns(t *testing.T) {
 	require.Len(t, done.Changed, 1)
 	assert.Equal(t, "Spots", done.Changed[0].Name)
 	assert.Equal(t, "0 spots", done.Controls[3].Label, "the panels run after the mode")
+}
+
+func TestAStroke(t *testing.T) {
+	h := newHost(t)
+	_, call := canvasOf(t, h)
+	look, err := h.RunTool(call)
+	require.NoError(t, err)
+	assert.False(t, look.Stroke, "this mode has no use for one")
+	call.Mode = "Draw"
+	call.Act = api.ToolAct{Kind: api.ToolStroke, Places: []api.Vec3{{X: 1}, {X: 5}}, From: "0", GoesOn: true}
+	going, err := h.RunTool(call)
+	require.NoError(t, err)
+	assert.True(t, going.Stroke)
+	labels := func(marks []api.ToolMark) (all []string) {
+		for _, m := range marks {
+			all = append(all, m.Label)
+		}
+		return all
+	}
+	three := []api.Field{{Name: "Spots", Value: valueOf(t, []api.Vec2{{X: 1}, {X: 2}, {X: 5}})}}
+	assert.Equal(t, three, going.Changed)
+	assert.Equal(t, []string{"0", "1", "Way"}, labels(going.Marks), "that is what the tool shows meanwhile")
+
+	call.Act.GoesOn = false
+	done, err := h.RunTool(call)
+	require.NoError(t, err)
+	assert.Equal(t, three, done.Changed)
+	assert.Equal(t, []string{"0", "1", "2"}, labels(done.Marks))
 }

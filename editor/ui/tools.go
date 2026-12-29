@@ -162,12 +162,7 @@ func (m *workbench) askTool(box *toolbox, tool string, of toolTarget) bool {
 		call.Fields = of.value(of.at.Field).Fields
 	}
 	ask := toolAsked{at: of.at, call: call, data: m.tablesOf, entities: len(m.entities.Get())}
-	switch types := m.types; { // the game sends all of them again when its code has changed
-	case len(types.Data) > 0:
-		ask.types = &types.Data[0]
-	case len(types.Scripts) > 0:
-		ask.types = &types.Scripts[0]
-	}
+	ask.types = typesID(m.types)
 	if box.held == nil && !ask.is(box.asked) {
 		box.asked = ask
 		box.add(toolUse{})
@@ -255,6 +250,17 @@ func (f *form) addToolField(place string, box *toolbox, c api.ToolControl, of to
 			return of.set(path[0], changedAt(whole, path[1:], v))
 		},
 	})
+}
+
+// typesID tells types apart. The game sends all of them again when its code has changed.
+func typesID(types api.Types) any {
+	switch {
+	case len(types.Data) > 0:
+		return &types.Data[0]
+	case len(types.Scripts) > 0:
+		return &types.Scripts[0]
+	}
+	return nil
 }
 
 func (a toolAsked) is(b toolAsked) bool {
@@ -359,7 +365,7 @@ func (m *workbench) tryFields(box *toolbox, ask toolAsked, changed []api.Field) 
 	}
 	m.shownEntry.try, m.shownEntry.stale = nil, true
 	m.tryOut(func() {
-		for _, f := range changed { // the preview can show one of them
+		for _, f := range changed {
 			_ = m.setEntryField(ask.at.Place, f.Name, f.Value)
 		}
 	})

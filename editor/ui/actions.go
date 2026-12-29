@@ -290,6 +290,9 @@ func (m *workbench) travel(inText fluidui.EditCommand, inSession func() (session
 		m.passKeys = false
 		return
 	}
+	if m.dropGestures() {
+		return // that was the newest thing
+	}
 	m.report(nil)
 	if at, ok := inSession(); ok {
 		m.visit(at)

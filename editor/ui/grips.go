@@ -20,8 +20,8 @@ type gripped struct {
 	// tools returns what the open tools of the game show here. Call it with mu held.
 	tools func() []toolView
 	// surface finds the places of the tools at points on the game's screen, now or later.
-	surface  func(at []api.Vec2, found func(places []api.Vec3))
-	painting painting
+	surface func(at []api.Vec2, found func(places []api.Vec3))
+	drawing drawing
 
 	paintedLook int // which look of the tools is on the screen
 
@@ -39,7 +39,7 @@ func (p *gripped) selectedGrips() (all []grip) {
 		return nil
 	}
 	shown := p.toolGizmos()
-	if _, paints := p.brush(); !paints { // or they would be in the way of painting
+	if _, draws := p.drawn(); !draws { // or they would be in the way of that
 		shown = append(p.gizmos(p.newest.Selected), shown...)
 	}
 	for _, g := range shown {

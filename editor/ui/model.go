@@ -154,6 +154,7 @@ func newModel() *model {
 	m.finder = newFinder(m)
 	m.browser.drags = true
 	m.panel = newScenePanel(m)
+	m.surfaces = append(m.surfaces, &m.panel.gripped)
 	m.tree = &entityTree{model: m, unfolded: map[string]bool{}}
 	m.list = newProjectList(m)
 	m.trail = newTrail()

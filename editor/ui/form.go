@@ -258,7 +258,7 @@ func (m *workbench) editData(edit data.Edit) error { return m.editDataAt(session
 // counts. Undo goes there.
 func (m *workbench) editDataAt(at session.Place, edit data.Edit) error {
 	if m.trying {
-		m.shownEntry.try, m.shownEntry.stale = edit, true
+		m.shownEntry.tryToo(edit)
 		return nil
 	}
 	err := m.session().EditData(at, edit)
