@@ -1,13 +1,11 @@
 package ui
 
 import (
-	"errors"
 	"testing"
 	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"github.com/wailsapp/wails/v3/pkg/fluidui"
 
 	"github.com/fredrikkvalvik/gomeng/editor/session"
 )
@@ -25,56 +23,6 @@ func (s *screen) unsaved() {
 	v.SceneFile, v.Scenes = "main.toml", []string{"main.toml", "menu.toml"}
 	v.Unsaved, v.UnsavedScenes = true, []string{"main.toml"}
 	s.show(v)
-}
-
-func TestOpenProjectFromTheStartPage(t *testing.T) {
-	m := newModel()
-	s := &screen{t: t, ui: fluidui.NewUI(), m: m, r: &recorder{}}
-	require.NoError(t, s.ui.AddTree(content(m)))
-	s.frame()
-	m.addEntity()
-	assert.Contains(t, m.problem.Get(), "open a project first")
-
-	folder := "/bad"
-	m.pickFolder = func() (string, error) { return folder, nil }
-	m.open = func(dir string) (controls, error) {
-		if dir == "/bad" {
-			return nil, errors.New("not a game")
-		}
-		return s.r, nil
-	}
-	m.recentProjects = func() []string { return []string{"/good"} }
-	m.emptyLog = func() {}
-	s.press("open-project")
-	s.eventually("the problem", func() bool { return m.mistake.Get() == "not a game" })
-	assert.True(t, m.noProject.Get())
-
-	folder = "/good"
-	s.press("open-project")
-	s.eventually("the project", func() bool { return len(m.recent.Get()) == 1 })
-	assert.False(t, m.noProject.Get())
-	assert.Empty(t, m.problem.Get())
-	m.addEntity()
-	assert.Equal(t, []string{"add "}, s.r.calls)
-}
-
-func TestOpeningAsksAboutUnsavedEdits(t *testing.T) {
-	s := newSceneScreen(t)
-	opened := make(chan string, 1)
-	s.m.open = func(dir string) (controls, error) { opened <- dir; return s.r, nil }
-	s.m.recentProjects = func() []string { return nil }
-	s.m.emptyLog = func() {}
-	s.unsaved()
-
-	s.m.openProject("/other")
-	s.frame()
-	s.press("leaving-cancel")
-	assert.Empty(t, opened)
-	s.m.openProject("/other")
-	s.frame()
-	s.press("leaving-discard")
-	s.eventually("opened", func() bool { return len(opened) == 1 })
-	assert.Empty(t, s.r.calls, "nothing was saved")
 }
 
 func TestTitle(t *testing.T) {

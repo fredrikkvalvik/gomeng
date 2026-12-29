@@ -1,55 +1,73 @@
 package editortest
 
-import "github.com/wailsapp/wails/v3/pkg/fluidui"
+import (
+	"slices"
+	"time"
 
-// FluidUI's accessibility tree does not have the menu that a right click opens. So its items
-// are added here, from the options of the menu, and they are chosen with the keyboard, because
-// nothing says where they are.
+	"github.com/wailsapp/wails/v3/pkg/fluidui"
+)
 
-// openMenu returns the open context menu, or nil.
-func (e *Editor) openMenu() *fluidui.Widget {
-	if e.menu == "" || !e.ui.SelectOpen(e.menu) {
-		return nil
-	}
-	menu, ok := e.ui.Lookup(e.menu)
-	if !ok {
-		return nil
-	}
-	return menu
-}
-
-// noteMenu finds out which context menu has just opened.
-func (e *Editor) noteMenu() {
-	e.menu = ""
-	for _, w := range e.ui.Inspect() {
-		if w.Kind == fluidui.ContextMenuKind && e.ui.SelectOpen(w.ID) {
-			e.menu = w.ID
-		}
-	}
-}
-
-func menuItems(menu *fluidui.Widget) (items []node) {
-	enabled := 0
-	for _, o := range menu.Options {
-		if o.Kind == fluidui.MenuSeparator || o.Kind == fluidui.MenuLabel {
+// contextMenu returns the items of the menu that a right click has opened, which FluidUI's
+// accessibility tree does not have.
+func (e *Editor) contextMenu() (items []node) {
+	rows := e.ui.Inspect()
+	for _, w := range rows {
+		if w.Kind != fluidui.ContextMenuKind || !e.ui.SelectOpen(w.ID) {
 			continue
 		}
-		n := node{Role: fluidui.AccessibilityMenuItem, Name: o.Label, Disabled: o.Disabled}
-		if !o.Disabled {
-			enabled++
-			n.PositionInSet = enabled // among those that the arrow keys go to
+		for _, row := range rows {
+			if row.Kind == fluidui.MenuRowKind && row.Parent == w.ID {
+				items = append(items, node{Role: fluidui.AccessibilityMenuItem, Name: row.Text, Disabled: row.Disabled, Bounds: row.Bounds, VisibleBounds: row.Bounds})
+			}
 		}
-		items = append(items, n)
 	}
 	return items
 }
 
-func (e *Editor) chooseInMenu(item node) {
+// scrollMenuTo turns the wheel in the open menu, if there is one, until an item is in view.
+func (e *Editor) scrollMenuTo(name string) {
 	e.t.Helper()
-	e.key("home")
-	for range item.PositionInSet - 1 {
-		e.key("down")
+	at := func(items []node) int { return slices.IndexFunc(items, func(n node) bool { return n.Name == name }) }
+	for all := e.menuItems(); at(all) >= 0 && !isShown(all[at(all)]); all = e.menuItems() {
+		over := slices.IndexFunc(all, isShown)
+		if over < 0 {
+			return
+		}
+		seen, _ := middleOf(all[over])
+		before, to := all[over].Bounds.Y, all[at(all)].Bounds.Y
+		e.ui.PointerMove(seen.x, seen.y)
+		e.ui.Wheel(seen.x, seen.y, 0, to-before)
+		e.settle()
+		if now := e.menuItems(); over < len(now) && now[over].Bounds.Y == before {
+			return // it does not scroll, so the item cannot be reached
+		}
 	}
-	e.key("enter")
-	e.frame()
+}
+
+// menuItems returns all items of an open list of choices, also those that it has to scroll to.
+func (e *Editor) menuItems() []node {
+	return slices.DeleteFunc(e.ui.AccessibilityTree(), func(n node) bool { return !isMenuItem(n) })
+}
+
+func isShown(n node) bool {
+	return !n.Offscreen && n.VisibleBounds.W > 0 && n.VisibleBounds.H > 0
+}
+
+// Choices opens a list of choices, and returns the names of them all.
+func (s *Scope) Choices(target any) (names []string) {
+	e := s.e
+	e.t.Helper()
+	e.step("look at the choices of %s", targetOf(target).text)
+	e.press(s.reach(target), nil)
+	time.Sleep(clickTime)
+	e.settle()
+	for _, n := range e.menuItems() {
+		names = append(names, n.Name)
+	}
+	if len(names) == 0 {
+		e.fail("%s has no choices", targetOf(target).text)
+	}
+	e.key("escape")
+	e.settle()
+	return names
 }

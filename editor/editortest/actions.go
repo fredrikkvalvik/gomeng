@@ -39,10 +39,6 @@ func (s *Scope) DoubleClick(target any) {
 
 func (e *Editor) press(at spot, held []string) {
 	e.t.Helper()
-	if at.at.VisibleBounds == (fluidui.Rect{}) {
-		e.chooseInMenu(*at.at)
-		return
-	}
 	modifiers := e.modifiers(held)
 	e.ui.PointerMove(at.x, at.y)
 	e.frame()
@@ -62,7 +58,6 @@ func (s *Scope) RightClick(target any) {
 	e.ui.SecondaryPointerDown(at.x, at.y)
 	e.frame()
 	e.ui.SecondaryPointerUp(at.x, at.y)
-	e.noteMenu()
 	e.settle()
 }
 
@@ -113,13 +108,36 @@ func (d *Drag) To(target any) {
 }
 
 // Scroll turns the wheel over a target: down in a list, or closer in a scene if up.
-func (s *Scope) Scroll(target any, down float64) {
+func (s *Scope) Scroll(target any, down float64, held ...string) {
 	e := s.e
 	e.t.Helper()
 	e.step("scroll %s by %v", targetOf(target).text, down)
 	at := s.reach(target)
 	e.ui.PointerMove(at.x, at.y)
-	e.ui.Wheel(at.x, at.y, 0, down)
+	e.ui.HandleScroll(fluidui.ScrollInput{X: at.x, Y: at.y, DeltaY: down, Modifiers: e.modifiers(held)})
+	e.settle()
+}
+
+// Swipe moves two fingers on a trackpad.
+func (s *Scope) Swipe(target any, right, down float64, held ...string) {
+	e := s.e
+	e.t.Helper()
+	e.step("swipe on %s by %v, %v", targetOf(target).text, right, down)
+	at := s.reach(target)
+	e.ui.PointerMove(at.x, at.y)
+	e.ui.HandleScroll(fluidui.ScrollInput{X: at.x, Y: at.y, DeltaX: right, DeltaY: down, Precise: true, Modifiers: e.modifiers(held)})
+	e.settle()
+}
+
+// Pinch moves two fingers on a trackpad apart, which makes things larger by a factor.
+func (s *Scope) Pinch(target any, factor float64) {
+	e := s.e
+	e.t.Helper()
+	e.step("pinch on %s by %v", targetOf(target).text, factor)
+	at := s.reach(target)
+	if !e.ui.Pinch(at.x, at.y, factor) {
+		e.fail("pinch on %s: nothing there gets larger", targetOf(target).text)
+	}
 	e.settle()
 }
 
@@ -150,18 +168,38 @@ func (e *Editor) Press(keys string) {
 	e.settle()
 }
 
+// Holding keeps a key down for as long as the test runs.
+func (e *Editor) Holding(key string, test func()) {
+	e.t.Helper()
+	e.step("hold the key %s", key)
+	of := e.keyOf(key)
+	e.ui.KeyDown(of, false)
+	e.settle()
+	e.enter("holding the key "+key, test)
+	e.ui.KeyUp(of, false)
+	e.settle()
+}
+
+func (e *Editor) keyOf(name string) fluidui.Key {
+	e.t.Helper()
+	if len(name) > 1 && !slices.Contains(longKeys, fluidui.Key(name)) {
+		e.fail("%q is not a key", name)
+	}
+	return fluidui.Key(name)
+}
+
 func (e *Editor) key(keys string) {
 	e.t.Helper()
 	parts := strings.Split(keys, "+")
-	key, held := parts[len(parts)-1], parts[:len(parts)-1]
+	key, held := e.keyOf(parts[len(parts)-1]), parts[:len(parts)-1]
 	modifiers := e.modifiers(held)
-	if len(key) > 1 && !slices.Contains(longKeys, fluidui.Key(key)) {
-		e.fail("%q is not a key", key)
-	}
-	if err := e.ui.KeyDownWithModifiers(fluidui.Key(key), modifiers); err != nil {
+	if err := e.ui.KeyDownWithModifiers(key, modifiers); err != nil {
 		e.fail("press %s: %v", keys, err)
 	}
-	e.ui.KeyUpWithModifiers(fluidui.Key(key), modifiers)
+	if len(key) == 1 && len(held) == 0 {
+		e.ui.TextInput(string(key)) // as a keyboard does
+	}
+	e.ui.KeyUpWithModifiers(key, modifiers)
 }
 
 func (e *Editor) modifiers(held []string) (m fluidui.Modifiers) {
@@ -208,6 +246,27 @@ func (s *Scope) Fill(target any, text string) {
 	e.settle()
 }
 
+// Focus returns the name of what has the focus, or nothing.
+func (e *Editor) Focus() string {
+	nodes := e.inView()
+	if at := slices.IndexFunc(nodes, func(n node) bool { return n.Focused }); at >= 0 {
+		return nodes[at].Name
+	}
+	return ""
+}
+
+// IsSelected says if a row of a list or tree is the selected one.
+func (s *Scope) IsSelected(target any) bool {
+	s.e.t.Helper()
+	return s.find(target).at.Selected == fluidui.AccessibilityTrue
+}
+
+// IsTyping says if what has the focus takes text.
+func (e *Editor) IsTyping() bool {
+	_, is := e.focusedField()
+	return is
+}
+
 func (e *Editor) focusedField() (node, bool) {
 	nodes := e.inView()
 	at := slices.IndexFunc(nodes, func(n node) bool { return n.Focused && n.Text != nil && !n.Text.ReadOnly })
@@ -246,6 +305,18 @@ func (s *Scope) Value(target any) string {
 		e.fail("%s has no value", targetOf(target).text)
 	}
 	return textOf(*at)
+}
+
+// Hint returns the faint text in an empty field.
+func (s *Scope) Hint(target any) string {
+	s.e.t.Helper()
+	return s.find(target).at.Placeholder
+}
+
+// IsDisabled says if the user cannot use a control now.
+func (s *Scope) IsDisabled(target any) bool {
+	s.e.t.Helper()
+	return s.find(target).at.Disabled
 }
 
 // Sees says if a target is in view. Unlike an action, it also takes a part of a text, so that

@@ -86,7 +86,7 @@ func (e *Editor) part(name string, is func(node) bool) *Scope {
 func isIn(nodes []node, n node, parent fluidui.AccessibilityID) bool {
 	for n.Parent != parent {
 		at := slices.IndexFunc(nodes, func(other node) bool { return other.ID == n.Parent })
-		if at < 0 {
+		if at < 0 || n.Parent == 0 {
 			return false
 		}
 		n = nodes[at]
@@ -120,6 +120,9 @@ func (s *Scope) find(target any) spot {
 // reach returns where a target is that the user is about to use, or ends the test.
 func (s *Scope) reach(target any) spot {
 	s.e.t.Helper()
+	if name, ok := target.(string); ok {
+		s.e.scrollMenuTo(name)
+	}
 	at := s.find(target)
 	if at.at.Disabled {
 		s.e.fail("%s: it is disabled", targetOf(target).text)

@@ -5,7 +5,6 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
 	"github.com/wailsapp/wails/v3/pkg/fluidui"
 
 	"github.com/fredrikkvalvik/gomeng/editor/session"
@@ -52,23 +51,6 @@ func (s *screen) answer(hit *protocol.Placement) {
 	s.frame()
 }
 
-func TestClickSelects(t *testing.T) {
-	s := newStage(t, nil)
-	s.mouse("down", 100, 50)
-	assert.Equal(t, api.Vec2{X: 100, Y: 50}, s.r.pickedAt)
-	s.mouse("move", 102, 50) // a hand is never quite still
-	s.mouse("up", 102, 50)
-	s.answer(square())
-	assert.Equal(t, "a", s.r.selected)
-	assert.Empty(t, s.r.previews)
-	assert.Empty(t, s.r.edits)
-
-	s.mouse("down", 300, 50)
-	s.answer(nil)
-	assert.Empty(t, s.r.selected)
-	s.mouse("up", 300, 50)
-}
-
 func TestDragMovesAsOneEdit(t *testing.T) {
 	s := newStage(t, nil)
 	s.mouse("down", 100, 50)
@@ -106,36 +88,6 @@ func TestDraggingWhatSomethingElsePlaces(t *testing.T) {
 	assert.Empty(t, s.r.previews, "it stays")
 	s.mouse("up", 130, 50)
 	assert.Len(t, s.r.edits, 1, "the session refuses it and says why")
-}
-
-func (s *screen) arrow(key fluidui.Key, shift bool) {
-	s.t.Helper()
-	require.NoError(s.t, s.ui.Focus(sceneID))
-	require.NoError(s.t, s.ui.KeyDownWithModifiers(key, fluidui.Modifiers{Shift: shift}))
-	s.frame()
-}
-
-func TestArrowKeysMove(t *testing.T) {
-	s := newStage(t, square())
-	s.arrow(fluidui.KeyRight, false)
-	s.arrow(fluidui.KeyDown, true)
-	assert.Equal(t, []scene.Edit{moveTo("a", api.Vec2{X: 50, Y: -101}), moveTo("a", api.Vec2{X: 60, Y: -100})}, s.r.edits)
-	s.arrow(fluidui.KeyDelete, false)
-	assert.Equal(t, scene.RemoveEntity{Entity: s.m.selected.Get()}, s.r.edits[2])
-}
-
-func TestAMarkerCanBeDragged(t *testing.T) {
-	empty := square()
-	empty.Areas = nil
-	s := newStage(t, empty)
-	s.mouse("down", 104, 50)
-	assert.Nil(t, s.r.picked, "the game cannot see it")
-	s.mouse("move", 124, 50)
-	s.mouse("up", 124, 50)
-	assert.Equal(t, []scene.Edit{moveTo("a", api.Vec2{X: 50, Y: -120})}, s.r.edits)
-
-	s.mouse("down", 150, 50)
-	assert.NotNil(t, s.r.picked)
 }
 
 func TestPlace(t *testing.T) {

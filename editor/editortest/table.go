@@ -16,8 +16,7 @@ type Table struct {
 // Table is a table by its name. It is opened first if it is not in view.
 func (e *Editor) Table(name string, test func(table *Table)) {
 	e.t.Helper()
-	isTable := func(n node) bool { return n.Role == fluidui.AccessibilityGroup }
-	in := e.part(name, isTable)
+	in := e.part(name, isPart)
 	if _, closed := in.inside(); closed != "" {
 		if e.Sees(named("Show the project")) {
 			e.Click("Show the project")
@@ -29,22 +28,6 @@ func (e *Editor) Table(name string, test func(table *Table)) {
 		in.nodes()
 		test(&Table{in, name})
 	})
-}
-
-// Column returns what is in a column, from top to bottom.
-func (t *Table) Column(title string) (cells []string) {
-	t.e.t.Helper()
-	nodes := t.nodes()
-	header := slices.IndexFunc(nodes, func(n node) bool { return n.Role == fluidui.AccessibilityColumnHeader && n.Name == title })
-	if header < 0 {
-		t.e.fail("there is no column %q", title)
-	}
-	for _, n := range nodes {
-		if n.Role == fluidui.AccessibilityCell && n.ColumnIndex == nodes[header].ColumnIndex {
-			cells = append(cells, n.Name)
-		}
-	}
-	return cells
 }
 
 // Entry is an entry by its key.
@@ -83,6 +66,13 @@ func (y *Entry) Select() {
 	y.table.Click(cell(y.key, "Key"))
 }
 
+// Choose picks something in its menu, such as Duplicate.
+func (y *Entry) Choose(item string) {
+	y.table.e.t.Helper()
+	y.table.RightClick(cell(y.key, "Key"))
+	y.table.Click(item)
+}
+
 // Rename types another key for it. The editor asks first if something uses it.
 func (y *Entry) Rename(key string) {
 	y.table.e.t.Helper()
@@ -102,6 +92,26 @@ func (y *Entry) Field(name string, test func(field *Field)) {
 	y.table.e.t.Helper()
 	y.Select()
 	y.table.e.inspectorField(name, func() any { return y.value(name) }, test)
+}
+
+// List is a list of references in the inspector, which it selects the entry for.
+func (y *Entry) List(field string, test func(list *List)) {
+	e := y.table.e
+	e.t.Helper()
+	y.Select()
+	e.scrollTo(e.part("Inspector", isPart), field)
+	in := e.part(field, isPart)
+	e.enter(field, func() {
+		e.t.Helper()
+		in.nodes()
+		test(&List{in})
+	})
+}
+
+// InGame returns a field as the game has it, as Field.InGame does.
+func (y *Entry) InGame(field string) any {
+	y.table.e.t.Helper()
+	return y.value(field)
 }
 
 func (y *Entry) value(field string) (v any) {

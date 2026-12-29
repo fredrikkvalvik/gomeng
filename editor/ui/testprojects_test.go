@@ -77,6 +77,27 @@ range = 0.5
 `,
 }
 
+// deck is yard with cards, which have a field of each kind. The card wall says nothing.
+var deck = yard.With("data/cards.toml", `format = 1
+
+[[entry]]
+key = "shot"
+title = "Shot"
+copies = 2
+reach = 2.5
+rare = true
+does = "shoots"
+next = "wall"
+tags = ["fast", "wood"]
+size = [1.0, 2.0]
+levels = [{ damage = 1 }, { damage = 2 }]
+parts = ["archer", "cannon"]
+effects = [{ kind = "burn" }, { kind = "push", far = 4 }]
+
+[[entry]]
+key = "wall"
+`)
+
 // painted is a scene with only a map of 4 by 3 cells of 32 pixels, from the corner.
 var painted = editortest.Project{
 	"assets/tiles.png": editortest.Image(64, 32),
@@ -102,6 +123,55 @@ rows = [
   [1, 1, 1, 1],
   [1, 1, 1, 1],
 ]
+`,
+}
+
+// animated has a sheet, hero, with 4 by 2 frames of 40 pixels and two animations. foe can walk
+// too, and box has no animations. Its scene has a hero that walks.
+var animated = editortest.Project{
+	"assets/hero.png": editortest.Image(160, 80),
+	"data/sheets.toml": `format = 1
+
+[[entry]]
+key = "hero"
+image = "assets/hero.png"
+frameSize = [40.0, 40.0]
+animations = [{ name = "stand", frames = 1 }, { name = "walk", first = 4, frames = 4, rate = 8.0 }]
+
+[[entry]]
+key = "foe"
+image = "assets/hero.png"
+animations = [{ name = "walk", frames = 1 }]
+
+[[entry]]
+key = "box"
+image = "assets/hero.png"
+`,
+	"scenes/main.toml": `format = 1
+
+[[entity]]
+id = "hero"
+name = "Hero"
+position = [100.0, 100.0]
+
+[[entity.component]]
+type = "Sprite"
+sheet = "hero"
+animation = "walk"
+`,
+}
+
+// valley is a scene in the 3D world, with a ball at 2, 0, 1.
+var valley = editortest.Project{
+	"scenes/main.toml": `format = 1
+
+[[entity]]
+id = "ball"
+name = "Ball"
+
+[[entity.component]]
+type = "Transform3D"
+position = [2.0, 0.0, 1.0]
 `,
 }
 
@@ -137,13 +207,14 @@ position = [300.0, 100.0]
 `,
 }
 
-// Walker is a script with a field of each simple kind, and a gizmo.
+// Walker is a script with a field of each simple kind, a gizmo and a reference.
 type Walker struct {
-	Speed float64
-	Steps int
-	Loud  bool
-	Says  string
-	Sight float64 `gizmo:"radius"`
+	Speed  float64
+	Steps  int
+	Loud   bool
+	Says   string
+	Sight  float64 `gizmo:"radius"`
+	Builds script.Ref[Tower]
 }
 
 func (w *Walker) ScriptName() string             { return "Walker" }
@@ -152,17 +223,41 @@ func (w *Walker) Update(script.Context, float64) {}
 // Tower is an entry of the table towers.
 type Tower struct {
 	Cost  int
-	Range float64
+	Range float64 `gizmo:"radius"`
 	Next  script.Ref[Tower]
 	Hit   Effect
 }
+
+// Card is an entry of the table cards.
+type Card struct {
+	Title   string
+	Copies  int
+	Reach   float64
+	Rare    bool
+	Does    Deed
+	Next    script.Ref[Card]
+	Tags    []string
+	Size    script.Vec2
+	Levels  []Level
+	Parts   []script.Ref[Tower]
+	Effects []Effect
+}
+
+type Level struct{ Damage int }
+
+type Deed string
+
+func (Deed) Choices() []string { return []string{"shoots", "blocks"} }
 
 // Effect is a block with two kinds.
 type Effect interface{ Apply() }
 
 type Burn struct{ Seconds float64 }
 
-type Push struct{ Far int }
+type Push struct {
+	Far  int
+	Into script.Ref[Tower]
+}
 
 func (Burn) Apply() {}
 func (Push) Apply() {}
@@ -170,6 +265,8 @@ func (Push) Apply() {}
 func init() {
 	script.Register(func() script.Script { return &Walker{Speed: 1, Says: "hello", Sight: 60} })
 	script.RegisterData("towers", func() Tower { return Tower{Range: 3} })
+	script.RegisterData("cards", func() Card { return Card{Copies: 1, Reach: 3, Does: "blocks", Size: script.Vec2{X: 1, Y: 1}} })
+	script.RegisterPreview(func(script.Context, script.Ref[Tower]) {}) // the fake game shows nothing in it
 	script.RegisterBlock("burn", func() Burn { return Burn{Seconds: 2} })
 	script.RegisterBlock("push", func() Push { return Push{Far: 1} })
 }

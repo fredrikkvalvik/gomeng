@@ -1,11 +1,13 @@
 package ui_test
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 
 	"github.com/fredrikkvalvik/gomeng/editor/editortest"
+	"github.com/fredrikkvalvik/gomeng/engine/api"
 )
 
 func TestChangeAField(t *testing.T) {
@@ -82,6 +84,200 @@ func TestPickAnImage(t *testing.T) {
 				})
 				assert.Equal(t, "", image.InGame())
 			})
+		})
+	})
+}
+
+func TestShowTheSelectedEntity(t *testing.T) {
+	scene := strings.Replace(yard["scenes/main.toml"], "[100.0, 100.0]", "[100.0, 10.12345]", 1)
+	editortest.Run(t, yard.With("scenes/main.toml", scene), func(t *testing.T, e *editortest.Editor) {
+		e.Entity("Square", func(square *editortest.Entity) { square.Select() })
+		e.Panel("Inspector", func(inspector *editortest.Scope) {
+			assert.Equal(t, "100", inspector.Value("Position X"))
+			assert.Equal(t, "10.123", inspector.Value("Position Y"))
+			assert.Equal(t, "2", inspector.Value("Speed"))
+			assert.Equal(t, "off", inspector.Value("Loud"))
+
+			e.Entity("Child", func(child *editortest.Entity) { child.Select() })
+			assert.Equal(t, "100", inspector.Value("Position X"), "it counts from its parent")
+			assert.False(t, inspector.Sees("Speed"))
+		})
+	})
+}
+
+func TestAnEditCountsWhenLeavingTheField(t *testing.T) {
+	editortest.Run(t, yard, func(t *testing.T, e *editortest.Editor) {
+		e.Entity("Square", func(square *editortest.Entity) {
+			square.Field("Speed", func(speed *editortest.Field) {
+				speed.Click()
+				e.Press("cmd+a")
+				e.Type("3.5")
+				assert.Equal(t, 2.0, speed.InGame(), "half a number must not reach the game")
+				square.Field("Loud", func(loud *editortest.Field) {
+					loud.Click()
+					assert.Equal(t, 3.5, speed.InGame())
+					assert.Equal(t, true, loud.InGame())
+				})
+			})
+		})
+	})
+}
+
+func TestVisitingAFieldChangesNothing(t *testing.T) {
+	scene := strings.Replace(yard["scenes/main.toml"], "[100.0, 100.0]", "[100.0, 10.12345]", 1)
+	editortest.Run(t, yard.With("scenes/main.toml", scene), func(t *testing.T, e *editortest.Editor) {
+		e.Entity("Square", func(square *editortest.Entity) {
+			square.Select()
+			e.Click("Position Y") // it shows a rounded number
+			e.Click("Speed")
+			assert.Equal(t, 10.12345, square.Transform().Position.Y)
+		})
+		e.Close()
+		assert.True(t, e.Outside.Quit, "there is nothing to save")
+	})
+}
+
+func TestUndoWhileTypingIsForTheText(t *testing.T) {
+	editortest.Run(t, yard, func(t *testing.T, e *editortest.Editor) {
+		e.Entity("Square", func(square *editortest.Entity) {
+			square.Field("Steps", func(steps *editortest.Field) { steps.Fill("7") })
+			square.Field("Speed", func(speed *editortest.Field) {
+				speed.Click()
+				e.Press("cmd+a")
+				e.Type("3")
+				e.Press("cmd+z")
+				assert.NotEqual(t, "3", speed.Value())
+			})
+			square.Field("Steps", func(steps *editortest.Field) { assert.Equal(t, 7, steps.InGame()) })
+		})
+	})
+}
+
+func TestTypeAName(t *testing.T) {
+	editortest.Run(t, yard, func(t *testing.T, e *editortest.Editor) {
+		e.Entity("Square", func(square *editortest.Entity) {
+			square.Field("Name", func(name *editortest.Field) {
+				assert.Equal(t, "Square", name.Value())
+				name.Fill("Box")
+			})
+			assert.Equal(t, "Box", square.Name())
+		})
+		e.Panel("Project", func(list *editortest.Scope) { assert.True(t, list.Sees("Box")) })
+	})
+}
+
+func TestTypeGroups(t *testing.T) {
+	editortest.Run(t, yard, func(t *testing.T, e *editortest.Editor) {
+		e.Entity("Square", func(square *editortest.Entity) {
+			square.Field("Groups", func(groups *editortest.Field) {
+				assert.Empty(t, groups.Value())
+				groups.Fill("enemy, flying,")
+				assert.Equal(t, []string{"enemy", "flying"}, square.Transform().Groups)
+				assert.Equal(t, "enemy, flying", groups.Value())
+			})
+		})
+	})
+}
+
+func TestTabGoesToTheNextField(t *testing.T) {
+	editortest.Run(t, yard, func(t *testing.T, e *editortest.Editor) {
+		e.Entity("Square", func(square *editortest.Entity) {
+			square.Select()
+			e.Click("Position X")
+			e.Press("cmd+a")
+			e.Type("7")
+			for _, next := range []string{"Position Y", "Rotation", "Scale X", "Scale Y", "Layer", "Hidden", "Tint", "Groups"} {
+				e.Press("tab")
+				assert.Equal(t, next, e.Focus())
+			}
+			assert.Equal(t, api.Vec2{X: 7, Y: 100}, square.Transform().Position)
+
+			e.Press("shift+tab")
+			e.Press("shift+tab")
+			e.Press("shift+tab")
+			assert.Equal(t, "Layer", e.Focus())
+			e.Type("4")
+			assert.Equal(t, "4", e.Value("Layer"), "what was there is selected, so typing replaces it")
+		})
+	})
+}
+
+func TestArrowKeysChangeNumbers(t *testing.T) {
+	editortest.Run(t, yard, func(t *testing.T, e *editortest.Editor) {
+		e.Entity("Square", func(square *editortest.Entity) {
+			square.Field("Speed", func(speed *editortest.Field) {
+				speed.Click()
+				for _, press := range []struct {
+					keys string
+					want float64
+				}{{"up", 3}, {"shift+up", 13}, {"down", 12}} {
+					e.Press(press.keys)
+					assert.Equal(t, press.want, speed.InGame(), press.keys)
+				}
+				assert.Equal(t, "12", speed.Value())
+			})
+		})
+	})
+}
+
+func TestFoldAComponent(t *testing.T) {
+	editortest.Run(t, yard, func(t *testing.T, e *editortest.Editor) {
+		e.Entity("Square", func(square *editortest.Entity) {
+			square.Select()
+			e.Click("Script: Walker")
+			assert.False(t, e.Sees("Speed"))
+			e.Fill("Position X", "120")
+			assert.False(t, e.Sees("Speed"), "new values must not unfold it")
+			e.Click("Script: Walker")
+			assert.Equal(t, "2", e.Value("Speed"))
+		})
+	})
+}
+
+func TestProblemsGoAwayWhenSolved(t *testing.T) {
+	editortest.Run(t, yard, func(t *testing.T, e *editortest.Editor) {
+		e.Game.Rebuild("scripts/walker.go:3: syntax error")
+		e.Entity("Square", func(square *editortest.Entity) {
+			square.Field("Speed", func(speed *editortest.Field) {
+				speed.Fill("fast")
+				assert.True(t, e.Sees("Speed must be a number"))
+				assert.True(t, e.Sees("syntax error"), "both show")
+				e.Game.Rebuild("")
+				assert.False(t, e.Sees("syntax error"))
+			})
+		})
+		e.Entity("Square", func(square *editortest.Entity) {
+			square.Field("Speed", func(speed *editortest.Field) { speed.Fill("3") })
+		})
+		assert.False(t, e.Sees("must be a number"))
+	})
+}
+
+func TestAddAndRemoveComponents(t *testing.T) {
+	editortest.Run(t, yard, func(t *testing.T, e *editortest.Editor) {
+		e.Entity("Other", func(other *editortest.Entity) {
+			other.Select()
+			assert.Equal(t, []string{
+				"Anchor", "Area", "Button", "Camera", "Camera3D", "DepthSort", "Facing", "Fixed", "Light", "Menu", "Model", "Music", "Panel", "Projection",
+				"Realtime", "Shading", "Shape", "Sprite", "Stack", "Surroundings", "Text", "Theme", "Tilemap", "Transform3D", "View3D", "Window", "Script: Walker",
+			}, e.Choices("Add component"))
+			e.Choose("Add component", "Script: Walker")
+			assert.Equal(t, []string{"Sprite", "Walker"}, other.Components())
+			e.Click("Remove Sprite")
+			assert.Equal(t, []string{"Walker"}, other.Components())
+			assert.False(t, e.Sees("Remove Transform"), "that must stay")
+		})
+	})
+}
+
+func TestComponentsThatNeedAPlaceIn3D(t *testing.T) {
+	editortest.Run(t, yard, func(t *testing.T, e *editortest.Editor) {
+		e.Click("Add entity")
+		e.Entity("Entity", func(entity *editortest.Entity) {
+			e.Choose("Add component", "Shape")
+			assert.Equal(t, []string{"Transform3D", "Shape"}, entity.Components(), "it needs a place there")
+			e.Fill("Position Z", "-3")
+			assert.Equal(t, api.Vec3{Z: -3}, entity.Place3D())
 		})
 	})
 }

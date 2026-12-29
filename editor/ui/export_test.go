@@ -36,5 +36,5 @@ func TestExport(t *testing.T) {
 	assert.Contains(t, s.widget("export-text").Text, "/game/build")
 	s.press("export-show")
 	assert.Equal(t, "/game/build", shown)
-	assert.Equal(t, []string{"save false", "export", "export"}, s.r.calls)
+	assert.Equal(t, []string{"save", "export", "export"}, s.r.calls)
 }

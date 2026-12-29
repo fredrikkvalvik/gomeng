@@ -4,12 +4,10 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
-	"github.com/wailsapp/wails/v3/pkg/fluidui"
 
 	"github.com/fredrikkvalvik/gomeng/editor/session"
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/data"
-	"github.com/fredrikkvalvik/gomeng/engine/scene"
 )
 
 func text(s string) api.Value       { return api.Value{Kind: api.KindString, String: s} }
@@ -70,78 +68,6 @@ func setTower(entry, field string, v api.Value) data.Edit {
 	return data.SetField{Table: "towers", Key: entry, Field: field, Value: v}
 }
 
-func TestFormShowsAnEntry(t *testing.T) {
-	s := newTableScreen(t, "towers", "archer")
-	var kinds []rowKind
-	for _, r := range s.m.rows.Get() {
-		kinds = append(kinds, r.kind)
-	}
-	assert.Equal(t, []rowKind{stringRow, headerRow, stringRow, intRow, floatRow, boolRow, choiceRow, choiceRow, wordsRow, vectorRow, readOnlyRow, headerRow, noteRow}, kinds)
-	assert.Equal(t, "archer", s.widget("data/towers/archer/5/0").Text)
-	assert.Equal(t, "2.5", s.widget("data/towers/archer/Range/4/0").Text)
-	assert.True(t, s.widget("data/towers/archer/Rare/2/on").Checked)
-	assert.Equal(t, "wall", s.widget("data/towers/archer/Next/8/choice").Choice)
-	assert.Equal(t, "fast, wood", s.widget("data/towers/archer/Tags/7/0").Text)
-	assert.Equal(t, "2 levels", s.widget("data/towers/archer/Levels/1/value").Text)
-
-	s.m.closeTable()
-	s.frame()
-	assert.Equal(t, "5", s.widget(positionX).Text, "the entity is back")
-}
-
-func TestFormEditsAnEntry(t *testing.T) {
-	s := newTableScreen(t, "towers", "archer")
-	enter := func(id, text string) {
-		s.typeOver(id, text)
-		s.ui.KeyDown(fluidui.KeyEnter, false)
-		s.frame()
-	}
-	enter("data/towers/archer/Range/4/0", "4")
-	enter("data/towers/archer/Size/6/1", "3")
-	enter("data/towers/archer/Tags/7/0", "slow")
-	s.press("data/towers/archer/Rare/2/on")
-	s.press("data/towers/archer/Rare/2/clear")
-	s.m.field("data/towers/archer/Does/8").commitChoice("blocks")
-	s.m.field("data/towers/archer/Next/8").commitChoice(noChoice)
-	enter("data/towers/archer/5/0", "bow")
-	assert.Equal(t, []data.Edit{
-		setTower("archer", "Range", float(4)),
-		setTower("archer", "Size", list(float(1), float(3))),
-		setTower("archer", "Tags", list(text("slow"))),
-		setTower("archer", "Rare", turned(false)),
-		setTower("archer", "Rare", api.Value{}),
-		setTower("archer", "Does", text("blocks")),
-		setTower("archer", "Next", api.Value{}), // it starts with nothing
-	}, s.r.data)
-	assert.Equal(t, []string{"rename towers archer bow"}, s.r.calls)
-	assert.Equal(t, "bow", s.m.entry.Get(), "it stays selected")
-	assert.Empty(t, s.r.edits)
-}
-
-func TestFieldsThatTheFileDoesNotHave(t *testing.T) {
-	s := newTableScreen(t, "towers", "wall")
-	damage, does := "data/towers/wall/Damage/3/0", "data/towers/wall/Does/8/choice"
-	assert.Empty(t, s.widget(damage).Text)
-	assert.Equal(t, "1", s.widget(damage).Placeholder)
-	assert.Equal(t, "blocks", s.widget(does).Choice)
-	assert.NotNil(t, s.widget(does).Opacity)
-
-	assert.NoError(t, s.ui.Focus(damage))
-	s.ui.KeyDown(fluidui.KeyEnter, false)
-	assert.Empty(t, s.r.data, "looking at it changes nothing")
-	assert.NoError(t, s.ui.Focus(damage))
-	s.ui.KeyDown(fluidui.KeyUp, false)
-	assert.Equal(t, []data.Edit{setTower("wall", "Damage", number(2))}, s.r.data, "it counts from what it starts with")
-
-	// Emptying a field takes it out of the file.
-	s.m.entry.Set("archer")
-	s.frame()
-	s.typeOver("data/towers/archer/Damage/3/0", "")
-	s.ui.KeyDown(fluidui.KeyBackspace, false)
-	s.ui.KeyDown(fluidui.KeyEnter, false)
-	assert.Equal(t, setTower("archer", "Damage", api.Value{}), s.r.data[1])
-}
-
 func TestATableThatCannotBeEdited(t *testing.T) {
 	s := newTableScreen(t, "cards", "shot")
 	for _, r := range s.m.rows.Get() {
@@ -150,28 +76,6 @@ func TestATableThatCannotBeEdited(t *testing.T) {
 	title := s.widget("data/cards/shot/Title/1/value")
 	assert.Equal(t, "Card", title.Text)
 	assert.NotNil(t, title.Opacity)
-}
-
-func TestScriptFieldsGetTheRowOfTheirShape(t *testing.T) {
-	s := newScreen(t)
-	v := towersView()
-	v.Types.Scripts = []api.ScriptType{{Name: "Mover", Fields: []api.FieldShape{{Name: "Builds", Shape: towerFields[5].Shape}, {Name: "Tags", Shape: towerFields[6].Shape}}}}
-	v.Selected.Components[0].Fields = []api.Field{{Name: "Builds", Value: text("gone")}, {Name: "Tags", Value: list()}}
-	s.show(v)
-	builds := s.widget("a/0/Builds/8/choice")
-	assert.Equal(t, "gone", builds.Choice, "it must not look like something else")
-	var options []string
-	for _, o := range builds.Options {
-		options = append(options, o.Value)
-	}
-	assert.Equal(t, []string{"gone", noChoice, "archer", "wall"}, options)
-	s.m.field("a/0/Builds/8").commitChoice("wall")
-	s.m.field("a/0/Builds/8").commitChoice(noChoice)
-	assert.Equal(t, []scene.Edit{
-		scene.SetField{Entity: "a", Component: 0, Field: "Builds", Value: text("wall")},
-		scene.SetField{Entity: "a", Component: 0, Field: "Builds", Value: text("")},
-	}, s.r.edits)
-	s.widget("a/0/Tags/7/0")
 }
 
 func TestWordsWithACommaAreNotTornApart(t *testing.T) {

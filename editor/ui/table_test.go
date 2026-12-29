@@ -1,8 +1,6 @@
 package ui
 
 import (
-	"errors"
-	"image"
 	"testing"
 	"time"
 
@@ -10,10 +8,8 @@ import (
 	"github.com/stretchr/testify/require"
 	"github.com/wailsapp/wails/v3/pkg/fluidui"
 
-	"github.com/fredrikkvalvik/gomeng/editor/session"
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/data"
-	"github.com/fredrikkvalvik/gomeng/engine/scene"
 )
 
 const cellEditor = gridID + "::cell-editor"
@@ -45,130 +41,6 @@ func (s *screen) typeInCell(entry, column, text string) {
 	s.typeOver(cellEditor, text)
 	s.ui.KeyDown(fluidui.KeyEnter, false)
 	s.frame()
-}
-
-func TestOpeningATable(t *testing.T) {
-	s := newScreen(t)
-	s.show(towersView())
-	s.m.selected.Set("a")
-	s.frame()
-
-	s.m.panel.askedFor.Space = image.Pt(100, 100) // as if the scene had been painted
-	s.r.space = image.Pt(100, 100)
-	s.m.visit(session.Place{Table: "towers"})
-	s.frame()
-	assert.True(t, s.shown("table-pane"))
-	assert.Zero(t, s.r.space, "nobody sees the pictures of the game")
-	assert.Equal(t, "archer", s.m.data.grid.Selected(), "one is selected, so that there is a form")
-	assert.Equal(t, []string{"archer", "Archer", "2", "2.5", "yes", "shoots", "wall", "fast, wood", "1, 2", "2 levels"}, s.cells(0))
-	assert.Equal(t, []string{"wall", "", "", "", "", "", "", "", "", ""}, s.cells(1))
-	assert.True(t, s.widget(gridID+"::footer").Hidden)
-
-	s.press("back")
-	assert.False(t, s.shown("table-pane"))
-	s.m.openTable("cards")
-	s.frame()
-	assert.Equal(t, "Read-only: cards.toml cannot be read", s.widget("table-read-only").Text)
-	assert.Error(t, s.m.data.grid.EditCell("shot", "Title"))
-	s.m.tree.choose("a")
-	s.frame()
-	assert.False(t, s.shown("table-pane"), "choosing an entity shows the scene, also the one that is selected")
-}
-
-func TestEditingCells(t *testing.T) {
-	s := newTableScreen(t, "towers", "archer")
-	s.typeInCell("archer", "Range", "4")
-	s.typeInCell("archer", "Title", "Bow")
-	s.typeInCell("wall", "Tags", "stone, wide")
-	s.editCell("archer", "Damage")
-	s.typeOver(cellEditor, "") // selects it all
-	s.ui.KeyDown(fluidui.KeyBackspace, false)
-	s.ui.KeyDown(fluidui.KeyEnter, false)
-	s.frame()
-	s.editCell("archer", "Rare")
-	s.editCell("wall", "Rare")
-	s.typeInCell("archer", "key", "bow")
-	assert.Equal(t, []data.Edit{
-		setTower("archer", "Range", float(4)),
-		setTower("archer", "Title", text("Bow")),
-		setTower("wall", "Tags", list(text("stone"), text("wide"))),
-		setTower("archer", "Damage", api.Value{}),
-		setTower("archer", "Rare", turned(false)),
-		setTower("wall", "Rare", turned(true)),
-	}, s.r.data)
-	assert.Equal(t, []string{"rename towers archer bow"}, s.r.calls)
-	assert.Error(t, s.m.data.grid.EditCell("archer", "Size"), "that is for the form")
-}
-
-func TestACellThatNobodyChanged(t *testing.T) {
-	s := newTableScreen(t, "towers", "archer")
-	for _, column := range []string{"Range", "Title", "Tags", "key", "Does"} {
-		for _, entry := range []string{"archer", "wall"} {
-			s.editCell(entry, column)
-			require.NoError(t, s.ui.Focus(projectListID))
-			s.frame()
-		}
-	}
-	assert.Empty(t, s.r.data)
-	assert.Empty(t, s.r.calls)
-}
-
-func TestSavingCountsTheCellBeingEdited(t *testing.T) {
-	s := newTableScreen(t, "towers", "archer")
-	s.editCell("archer", "Range")
-	s.typeOver(cellEditor, "4")
-	s.shortcut(fluidui.KeyZ, false)
-	assert.Empty(t, s.r.calls, "undo is for the text")
-	s.typeOver(cellEditor, "5")
-	s.shortcut(fluidui.KeyS, false)
-	assert.Equal(t, []data.Edit{setTower("archer", "Range", float(5))}, s.r.data)
-	assert.Equal(t, []string{"save false"}, s.r.calls)
-}
-
-func TestActionsAreForEntriesWhileATableIsOpen(t *testing.T) {
-	s := newTableScreen(t, "towers", "archer")
-	s.shortcut(fluidui.KeyD, false)
-	assert.Equal(t, "archer-2", s.m.entry.Get())
-	s.shortcut(fluidui.KeyN, true) // an entry has no children
-	s.shortcut(fluidui.KeyN, false)
-	assert.Equal(t, "new", s.m.entry.Get())
-	assert.Equal(t, []string{"duplicate in towers archer false", "add to towers"}, s.r.calls)
-	s.r.calls = nil
-
-	s.m.entry.Set("archer")
-	s.frame()
-	s.press("table-up") // it is the first one
-	s.press("table-down")
-	require.NoError(t, s.ui.Focus(s.m.data.rowsID()))
-	s.ui.KeyDown(fluidui.KeyBackspace, false)
-	assert.Equal(t, []data.Edit{
-		data.Move{Table: "towers", Key: "archer", To: 1},
-		data.Remove{Table: "towers", Key: "archer"},
-	}, s.r.data)
-	assert.Equal(t, "wall", s.m.entry.Get(), "the next one is selected")
-	assert.Empty(t, s.r.edits, "the selected entity stays")
-
-	s.m.data.grid.SetSort("Range", false)
-	s.m.moveEntry(-1)
-	assert.Len(t, s.r.data, 2)
-	assert.Contains(t, s.m.problem.Get(), "sorted by Range")
-
-	s.m.act("rename")
-	s.frame()
-	_, column, _ := s.m.data.grid.Editing()
-	assert.Equal(t, keyColumn, column)
-}
-
-func TestUndoShowsWhatItChanged(t *testing.T) {
-	s := newScreen(t)
-	s.show(towersView())
-	s.r.travelled = session.Place{Table: "towers", Key: "wall"}
-	s.shortcut(fluidui.KeyZ, false)
-	assert.True(t, s.shown("table-pane"))
-	assert.Equal(t, "wall", s.m.data.grid.Selected())
-	s.r.travelled = session.Place{}
-	s.shortcut(fluidui.KeyZ, true)
-	assert.False(t, s.shown("table-pane"))
 }
 
 func TestTheMenusOfATable(t *testing.T) {
@@ -237,29 +109,4 @@ func TestCellsWithProblems(t *testing.T) {
 	assert.False(t, s.m.data.hasProblem("archer", keyColumn))
 	assert.True(t, s.m.data.hasProblem("wall", keyColumn), "no cell has it")
 	assert.False(t, s.m.data.hasProblem("wall", "Levels"))
-}
-
-func TestAnotherTableForgetsWhatWasWrong(t *testing.T) {
-	s := newTableScreen(t, "towers", "archer")
-	s.m.report(errors.New("it is used"))
-	s.m.openTable("towers")
-	assert.Equal(t, "it is used", s.m.mistake.Get())
-	s.m.openTable("cards")
-	assert.Empty(t, s.m.mistake.Get())
-	s.m.report(errors.New("it is used"))
-	s.m.closeTable()
-	assert.Empty(t, s.m.mistake.Get())
-}
-
-func TestTheEntityButtonsStayForEntities(t *testing.T) {
-	s := newScreen(t)
-	s.show(towersView())
-	s.m.selected.Set("a")
-	s.m.panels.choose(bottomPanel, tableViews+"towers")
-	s.frame()
-	s.m.panels.tables["towers"].pick("archer")
-	s.frame()
-	s.press("delete")
-	assert.Equal(t, []scene.Edit{scene.RemoveEntity{Entity: "a"}}, s.r.edits)
-	assert.Empty(t, s.r.data)
 }

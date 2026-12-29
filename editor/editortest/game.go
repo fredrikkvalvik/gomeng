@@ -61,6 +61,8 @@ type run struct {
 	scripts  map[*scene.Component]int // the IDs in host
 	selected string
 	show     protocol.Show
+	entry    protocol.ShowEntry // empty if the editor shows none
+	begun    int                // how often an entry was shown
 	playing  bool
 }
 
@@ -206,13 +208,16 @@ func (g *Game) answer(r *run, m protocol.Message) (answers []protocol.Message) {
 		r.show = m
 	case protocol.ShowEntry:
 		if m.Space.X <= 0 || m.Space.Y <= 0 {
+			r.entry = protocol.ShowEntry{}
 			return nil
 		}
+		r.entry = m
+		r.begun++
 		return []protocol.Message{r.entryPicture(m)}
 	case protocol.Pick:
 		return []protocol.Message{protocol.Picked{ID: m.ID, Hit: g.hit(r, m.At)}}
 	case protocol.Measure:
-		return []protocol.Message{protocol.Measured{ID: m.ID, Extent: scene.Extent{Screen: g.extent(r)}}}
+		return []protocol.Message{protocol.Measured{ID: m.ID, Extent: scene.Extent{Screen: g.extent(r), World: r.extent3D()}}}
 	case protocol.Play:
 		r.playing = m.Playing
 	case protocol.Load:
@@ -435,11 +440,16 @@ func (r *run) sheet(key string) (sheet api.Sheet) {
 
 func (g *Game) placementOf(r *run, e *scene.Entity) *protocol.Placement {
 	view := scene.NewTransform().Matrix()
-	return protocol.PlacementOf(e, view, view.Mul(e.World()), g.areas(r, e))
+	placed := protocol.PlacementOf(e, view, view.Mul(e.World()), g.areas(r, e))
+	placed.Outline = r.outline(e)
+	return placed
 }
 
 // hit returns the topmost entity at a point on the screen, or nil.
 func (g *Game) hit(r *run, at api.Vec2) *protocol.Placement {
+	if r.show.Eye != nil && r.in3D() {
+		return g.hitInWorld(r, at)
+	}
 	var top *scene.Entity
 	for _, e := range r.scene.Entities() {
 		back, ok := e.World().Inverse()
@@ -483,18 +493,12 @@ func (g *Game) picture(r *run) protocol.Picture {
 		Size: r.show.Space, Screen: screenSize, Corner: look.Corner(r.show.Space), Scale: look.Scale,
 		Scene: scene.NewTransform().Matrix(), Unit: 1, Pixels: make([]byte, 4*r.show.Space.X*r.show.Space.Y),
 	}
-	if e := r.scene.Entity(r.selected); e != nil {
+	if r.show.Eye != nil && r.in3D() {
+		world := worldFrom(*r.show.Eye)
+		p.Eye, p.World = true, &world
+	}
+	if e := r.scene.Entity(r.selected); e != nil && (!p.Eye || e.Space() != nil) {
 		p.Selected = g.placementOf(r, e)
 	}
 	return p
-}
-
-// entryPicture shows an entry of data in the middle, with 16 pixels for each unit.
-func (r *run) entryPicture(m protocol.ShowEntry) protocol.EntryPicture {
-	const unit = 16
-	parent := scene.Matrix{A: unit, D: unit, X: float64(m.Space.X) / 2, Y: float64(m.Space.Y) / 2}
-	return protocol.EntryPicture{Table: m.Table, Key: m.Key, Picture: protocol.Picture{
-		Size: m.Space, Screen: m.Space, Scale: 1, Pixels: make([]byte, 4*m.Space.X*m.Space.Y),
-		Selected: &protocol.Placement{Entity: "preview", Transform: scene.NewTransform(), Look: scene.Matrix{A: 1, D: 1, X: parent.X, Y: parent.Y}, Parent: parent},
-	}}
 }

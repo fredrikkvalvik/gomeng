@@ -12,7 +12,8 @@ import (
 
 // pair is a project with two entities of the same name and one of another.
 var pair = Project{
-	"assets/box.png": Image(20, 20),
+	"assets/box.png":   Image(20, 20),
+	"data/sheets.toml": "format = 1\n\n[[entry]]\nkey = \"box\"\nimage = \"assets/box.png\"\n",
 	"scenes/main.toml": `format = 1
 
 [[entity]]
@@ -92,6 +93,23 @@ func TestAWrongTestFails(t *testing.T) {
 			e.Entity("Box", func(box *Entity) { box.Field("Speed", func(f *Field) { f.Value() }) })
 		}, `Box > Speed: "Speed": nothing in view has that name`},
 		"an entry that is not there": {func(e *Editor) { e.Table("sheets", func(s *Table) { s.Entry("hero", func(*Entry) {}) }) }, `sheets: there is no entry "hero"`},
+		"a sheet that is not there":  {func(e *Editor) { e.Sheet("hero", func(*Sheet) {}) }, `sheets: there is no entry "hero"`},
+		"a place in no preview":      {func(e *Editor) { e.Click(InPreview(0, 0)) }, `0, 0 in the preview: nothing in view has that name`},
+		"a row that is not there":    {func(e *Editor) { e.Sheet("box", func(box *Sheet) { box.Row(1, func(*Row) {}) }) }, "sheet box: there is no row 1: there are 0"},
+		"a column that is not there": {func(e *Editor) { e.Table("sheets", func(s *Table) { s.Column("Speed") }) }, `sheets: there is no column "Speed"`},
+		"a list that is not there": {func(e *Editor) {
+			e.Table("sheets", func(s *Table) {
+				s.Entry("box", func(box *Entry) { box.List("Parts", func(*List) {}) })
+			})
+		}, `0 parts of the window in view are named "Parts"`},
+		"a menu without the item": {func(e *Editor) {
+			e.Table("sheets", func(s *Table) { s.Entry("box", func(box *Entry) { box.Choose("Fly") }) })
+		}, "nothing in the open menu has that name"},
+		"a place in no 3D world":     {func(e *Editor) { e.Click(InWorld(0, 0, 0)) }, "the editor does not show that"},
+		"a 3D place of something 2D": {func(e *Editor) { e.Entity("Box", func(box *Entity) { box.Place3D() }) }, "Box has no place in the 3D world"},
+		"a pinch on a button":        {func(e *Editor) { e.Pinch("Play", 2) }, "nothing there gets larger"},
+		"choices of a button":        {func(e *Editor) { e.Choices("Zoom in (pinch, wheel or +)") }, "has no choices"},
+		"holding no key":             {func(e *Editor) { e.Holding("spacebar", func() {}) }, `"spacebar" is not a key`},
 		"a file that is not there":   {func(e *Editor) { e.Read("scenes/none.toml") }, "no such file"},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -122,17 +140,44 @@ func TestTheMenuOfARightClick(t *testing.T) {
 	})
 }
 
+func TestStartWithoutAProject(t *testing.T) {
+	Run(t, nil, func(t *testing.T, e *Editor) {
+		assert.False(t, e.Sees("Play"))
+		e.Outside.Folder = e.OtherProject(pair)
+		e.Click("Open Project…")
+		assert.Equal(t, []string{"Twin", "Twin", "Box"}, e.Game.Entities())
+		assert.Equal(t, e.Outside.Folder, e.Dir)
+	})
+}
+
+func TestAWorldIn3D(t *testing.T) {
+	const ball = "\n[[entity]]\nid = \"ball\"\nname = \"Ball\"\n\n[[entity.component]]\ntype = \"Transform3D\"\nposition = [2.0, 0.0, 1.0]\n"
+	Run(t, pair.With("scenes/main.toml", pair["scenes/main.toml"]+ball), func(t *testing.T, e *Editor) {
+		require.NotNil(t, e.Game.Eye())
+		e.Entity("Ball", func(ball *Entity) {
+			assert.Equal(t, api.Vec3{X: 2, Z: 1}, ball.Place3D())
+			e.Click(InWorld(2, 0, 1))
+			assert.True(t, ball.IsSelected())
+			e.Click(InWorld(-3, 0, 1))
+			assert.False(t, ball.IsSelected(), "there is nothing")
+		})
+	})
+}
+
 func TestAProjectIsNotChangedByATest(t *testing.T) {
 	with := pair.With("scenes/cave.toml", "format = 1\n")
 	assert.NotContains(t, pair, "scenes/cave.toml")
 	assert.NotContains(t, with.Without("scenes/main.toml"), "scenes/main.toml")
-	for range 2 {
-		Run(t, pair, func(t *testing.T, e *Editor) {
-			assert.NotContains(t, e.Read("scenes/main.toml"), "120.0")
-			e.Click("Box")
-			e.Fill("Position X", "120")
-			e.Press("cmd+s")
-			assert.Contains(t, e.Read("scenes/main.toml"), "120.0")
+	for _, name := range []string{"first", "second"} {
+		t.Run(name, func(t *testing.T) {
+			Run(t, pair, func(t *testing.T, e *Editor) {
+				assert.NotContains(t, e.Read("scenes/main.toml"), "120.0")
+				e.Click("Box")
+				e.Fill("Position X", "120")
+				e.Press("cmd+s")
+				assert.Contains(t, e.Read("scenes/main.toml"), "120.0")
+			})
 		})
 	}
+
 }

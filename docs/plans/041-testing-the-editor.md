@@ -64,9 +64,9 @@ Flat steps and names in strings made tests of several entities hard to write and
 - `Scope` is a plain struct with what a user can do anywhere. A kind of thing with more operations, such as `Table`, has a `Scope` in it and adds methods, in a file of its own. There are no interfaces.
 - An `Entity` is tied to its ID, so it stays the same one after a new name or parent, and two can have the same name.
 
-## Moved so far
+## What moved
 
-Steps 1–3 are done. Each old test was removed only when a new one covers all of it.
+All steps are done. Each old test was removed only when new ones cover what it checked. These are 106.
 
 | Old test | New test |
 |---|---|
@@ -88,7 +88,103 @@ Steps 1–3 are done. Each old test was removed only when a new one covers all o
 | TestDeleteKeyRemovesOnlyFromTheTree | TestBackspaceDeletesOnlyInTheList |
 | TestClosingWithUnsavedEdits | TestCloseWithUnsavedEdits |
 | TestSavingOverAChangedFileAsks | TestSaveOverAFileThatChanged, TestLoadAFileThatChanged |
+| TestShowsTheSelectedEntity | TestShowTheSelectedEntity |
+| TestPlayButton | TestPlayAndPause, TestStopAndRun |
+| TestStopAndRunButtons | TestStopAndRun |
+| TestProblemsGoAwayWhenSolved | TestProblemsGoAwayWhenSolved |
+| TestAnEditCountsOnEnterOrWhenLeavingTheField | TestAnEditCountsWhenLeavingTheField, TestChangeAField |
+| TestGroups | TestTypeGroups |
+| TestAfterEnterTheFieldShowsWhatTheGameSays | TestAnEditThatTheGameRefuses |
+| TestTabSelectsTheNextField | TestTabGoesToTheNextField |
+| TestArrowKeysChangeNumbers | TestArrowKeysChangeNumbers |
+| TestFolding | TestFoldAComponent |
+| TestVisitingAFieldChangesNothing | TestVisitingAFieldChangesNothing |
+| TestFindShortcut | TestSearchInTheList |
+| TestUndoWhileTypingIsForTheText | TestUndoWhileTypingIsForTheText |
+| TestRename | TestTypeAName |
+| TestComponents | TestAddAndRemoveComponents |
+| TestClosingCountsWhatIsBeingTyped | TestCloseWhileTyping |
+| TestKeepingEditsInAConflictGoesOn | TestCloseOverAFileThatChanged, TestSaveOverAFileThatChanged |
+| TestTypingAPlaceIn3D | TestComponentsThatNeedAPlaceIn3D |
+| TestComponentsThatNeedAPlaceIn3D | TestComponentsThatNeedAPlaceIn3D |
+| TestOpeningATable | TestOpenATable, TestTheSceneAgainAfterATable, TestATableThatCannotBeRead |
+| TestEditingCells | TestChangeCells, TestRenameAnEntryThatIsUsed |
+| TestACellThatNobodyChanged | TestACellThatNobodyChanged |
+| TestSavingCountsTheCellBeingEdited | TestSaveWhileTypingInACell |
+| TestActionsAreForEntriesWhileATableIsOpen | TestShortcutsForEntries, TestMoveAnEntry, TestTheMenuOfAnEntry |
+| TestUndoShowsWhatItChanged | TestUndoShowsWhatItChanged |
+| TestAnotherTableForgetsWhatWasWrong | TestAnotherTableForgetsWhatWasWrong |
+| TestTheEntityButtonsStayForEntities | TestButtonsForEntitiesNextToATable |
+| TestFormShowsAnEntry | TestTheFormOfAnEntry |
+| TestFormEditsAnEntry | TestChangeEveryKindOfField |
+| TestFieldsThatTheFileDoesNotHave | TestFieldsThatTheFileDoesNotHave, TestChangeEveryKindOfField |
+| TestScriptFieldsGetTheRowOfTheirShape | TestAReferenceInAScript |
+| TestFormShowsBlocks | TestTheFormOfBlocks, TestAReferenceInABlock, TestOpenATable |
+| TestFormChangesBlocks | TestChangeBlocks, TestAReferenceInABlock |
+| TestBlocksChangeWhileTheFormIsOpen | TestBlocksThatChangeOnDisk |
+| TestAListOfReferencesShowsWhatItRefersTo | TestAListOfReferences |
+| TestChangingAListOfReferences | TestChangeAListOfReferences |
+| TestTheLastRowOfAListGoes | TestUndoTheLastRowOfAList |
+| TestSelectsWhatWasAddedToAList | TestChangeAListOfReferences |
+| TestFollowingReferences | TestFollowWhereAnEntryIsUsed, TestFollowAReference |
+| TestGoingToAnotherScene | TestFollowWhereAnEntryIsUsed |
+| TestMakingAReferredEntry | TestMakeAReferredEntry |
+| TestRenamingToATakenKeyDoesNotAsk | TestRenameToATakenKey |
+| TestDuplicatingAsksAboutParts | TestDuplicateWhatHasParts |
+| TestTheSheetEditorIsForSheets | TestTheAnimationsOfASheet |
+| TestDraggingOverFrames | TestDragOverFrames |
+| TestEscapeEndsADragOverFrames | TestDragOverFrames |
+| TestEditingAnimations | TestChangeAnimations |
+| TestDeletingTheLastAnimation | TestDeleteTheLastAnimation |
+| TestTheMenusOfASprite | TestTheSheetOfASprite |
+| TestEscapeLeadsOut | TestEscapeLeadsOut |
+| TestATableLeavesTheProjectInView | TestATableLeavesTheProjectInView |
+| TestBackAndForward | TestBackOverScenesAndTables, TestBackToASceneThatIsGone |
+| TestDraggingInTheProject | TestDragInTheProject |
+| TestMakingUnderANode | TestMakeUnderAnother |
+| TestLeavingTheNewRow | TestMakeNoTemplateAfterAll |
+| TestMakingATemplateOfAnEntity | TestMakeATemplateOfAnEntity |
+| TestGoToAFile | TestGoToAFile |
+| TestViewsSwapPanels | TestViewsSwapPanels |
+| TestFindShowsTheList | TestFindShowsTheList |
+| TestATableInAPanel | TestATableInAPanel |
+| TestOpenProjectFromTheStartPage | TestStartPage |
+| TestOpeningAsksAboutUnsavedEdits | TestOpenAnotherProject |
+| TestEnterPicksTheFirstFileFound | TestEnterPicksTheFirstFileFound |
+| TestDropIn2D | TestDropAnImageInTheScene, TestDropASheet |
+| TestDropIn3D | TestDropIn3D |
+| TestWhatCannotBeDropped | TestWhatCannotBeDropped |
+| TestTheFilesPanel | TestTheFilesPanel |
+| TestDropATemplate | TestPlaceATemplate |
+| TestOwnValuesHaveAMark | TestValuesOfAnInstance |
+| TestTheTemplateLine | TestValuesOfAnInstance, TestAnInstanceOfNothing |
+| TestLogPanel | TestTheLog |
+| TestOpenAScript | TestOpenAScript |
+| TestOpenTheCodeOfAnError | TestOpenTheCodeOfAnError |
+| TestAskForTheEditorFirst | TestOpenAScript |
+| TestClickSelects | TestClickInTheScene |
+| TestArrowKeysMove | TestArrowKeysMoveAnEntity |
+| TestAMarkerCanBeDragged | TestDragWhatHasNoPicture |
+| TestMoveTheView | TestLookAtTheScene |
+| TestKeysAndButtonsOfTheView | TestLookAtTheScene, TestZoomWithTheKeysAndButtons |
+| TestEverySceneHasItsView | TestEverySceneHasItsView |
+| TestLookingAround | TestLookAroundIn3D, TestThePlayersViewOf3D |
+| TestShowEverythingIn3D | TestLookAroundIn3D |
+| TestDragTheRangeOfAnEntry | TestDragInAPreview |
+| TestDragAStartingValue | TestDragInAPreview |
+| TestCancelInThePreview | TestDragInAPreview, TestDragAPreviewThatChanges |
+| TestClickStartsThePreviewOver | TestClickStartsAPreviewOver |
+| TestAStrokeIsOneEdit | TestPaintAMap, TestPaintAndErase |
+| TestErasing | TestPaintAndErase |
 
 - New without an old one: a whole drag as one edit, a gizmo, painting a map, moving in the list, following a reference, a failed build, a refused edit, and a view in another panel.
 - They found a mistake at once: after a search, a new entity showed the whole list again, but the text stayed in the search field. The old test only looked at the value behind the field.
-- FluidUI leaves two things out of its accessibility tree: the menu of a right click, and the explanation in a dialog. The library adds them.
+- FluidUI leaves three things out of its accessibility tree: the menu of a right click, the explanation in a dialog, and what is chosen in a list of choices. The library adds them.
+
+## Outcome
+
+- Everything that was untried works on fake time: 3D, previews, tiles, the sheet editor, drops, and dialogs for folders. The menu of a right click takes real clicks too.
+- The tests run side by side, without data races. The rest of the moved tests found no more mistakes in the editor.
+- **Stay direct:** geometry, 3D handles, gizmos, snapping, ranking, thumbnails and the order of messages, as planned. Also a missing file's mark, which is only an icon; groups of tiles; and exporting and making a game, which run the Go tools.
+- `recorder` is not gone, but has 12 calls in place of 39. The direct tests of handles and gizmos compare edits to the last decimal, before a session has seen them.
+- The handles in 3D are not in the fake game's pictures. They need the engine's camera, which the editor cannot import.

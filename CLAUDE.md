@@ -68,5 +68,19 @@ While coding, run only the tests of the package you are changing.
 
 - Use testify: `require` when the test cannot go on, `assert` otherwise. No suites or mocks.
 - Script behaviour is tested by the same tests in both modes. Tests for one mode only are for things the other cannot do.
+- What a user does in the editor is tested with `editor/editortest`, in the package `ui_test`. The projects to open are in `testprojects_test.go`. What a function asks for must be there, or the test fails:
+
+  ```go
+  func TestChangeAField(t *testing.T) {
+  	editortest.Run(t, yard, func(t *testing.T, e *editortest.Editor) {
+  		e.Entity("Square", func(square *editortest.Entity) {
+  			square.Field("Speed", func(speed *editortest.Field) {
+  				speed.Fill("3")
+  				assert.Equal(t, 3.0, speed.InGame())
+  			})
+  		})
+  	})
+  }
+  ```
 - The tests of an example are in its own folder and use `engine/gametest`. Exercises in the guide are tried in a copy of the project.
 - Tests are fast by default. One that takes over 0.5 s must be made faster, or marked slow with `skipIfShort`.

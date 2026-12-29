@@ -65,53 +65,6 @@ func TestPaintingOnAProjection(t *testing.T) {
 	assert.Len(t, s.r.edits, 1)
 }
 
-func TestAStrokeIsOneEdit(t *testing.T) {
-	s, _ := newCanvas(t)
-	s.m.takeBrush(&brush{"a", 0, 2})
-	s.frame()
-	assert.Equal(t, "Painting tile 2", s.widget("a/0/palette/brush").Text)
-	s.mouse("move", 101, 51)
-	assert.Empty(t, s.r.previews)
-	s.mouse("down", 101, 51)
-	s.mouse("move", 125, 75) // faster than a cell at a time
-	s.mouse("move", 125, 200)
-	assert.Equal(t, []scene.Edit{painted(2, api.Cell{}), painted(2, api.Cell{X: 1, Y: 1}, api.Cell{X: 2, Y: 2})}, s.r.previews, "what is outside of the map does not count")
-	assert.Empty(t, s.r.edits)
-	s.mouse("up", 125, 200)
-	assert.Equal(t, []scene.Edit{painted(2, api.Cell{}, api.Cell{X: 1, Y: 1}, api.Cell{X: 2, Y: 2})}, s.r.edits)
-
-	s.mouse("down", 135, 55)
-	s.m.panel.key(fluidui.KeyEscape, fluidui.Modifiers{})
-	assert.Equal(t, painted(0, api.Cell{X: 3}), s.r.previews[len(s.r.previews)-1], "it is put back")
-	s.mouse("up", 135, 55)
-	assert.Len(t, s.r.edits, 1)
-	s.m.panel.key(fluidui.KeyEscape, fluidui.Modifiers{})
-	s.frame()
-	assert.Nil(t, s.m.brush)
-	s.mouse("down", 101, 51)
-	assert.NotNil(t, s.r.picked, "it selects again")
-}
-
-func TestErasing(t *testing.T) {
-	s, v := newCanvas(t)
-	s.m.takeBrush(&brush{"a", 0, 0})
-	s.mouse("down", 101, 51)
-	s.mouse("move", 111, 51)
-	s.mouse("up", 111, 51)
-	assert.Equal(t, []scene.Edit{painted(0, api.Cell{})}, s.r.edits, "the other cell is empty already")
-
-	v.Playing = true
-	s.show(v)
-	s.mouse("down", 101, 51)
-	s.mouse("up", 101, 51)
-	assert.Len(t, s.r.edits, 1)
-	assert.Contains(t, s.m.mistake.Get(), "pause the game")
-
-	v.Selected = &protocol.EntityState{ID: "b", Transform: scene.NewTransform()}
-	s.show(v)
-	assert.Nil(t, s.m.brush, "another entity is selected")
-}
-
 func TestSizeAndGroups(t *testing.T) {
 	s, _ := newCanvas(t)
 	size := func(i string) string { return "a/0/Rows/6/" + i }
