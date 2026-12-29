@@ -63,7 +63,7 @@ func (v *viewControls) around(surface fluidui.Element, in3D, shown fluidui.Ref[b
 		return fluidui.FlexRow(v.onPicture(id+"/text", fluidui.Text(text).Muted().FontSize(11)).Padding(space, 2*space)).ID(id).
 			Absolute(edge, edge, free, edge).BindVisible(visible)
 	}
-	unknown := fluidui.Computed2(v.m.zoomed, shown, func(zoomed, shown bool) bool { return shown && !zoomed })
+	unknown := fluidui.Computed2(v.m.hint.on, shown, func(on, shown bool) bool { return on && shown })
 	flat := fluidui.Computed(in3D, func(in3D bool) bool { return !in3D })
 	both := func(a, b bool) bool { return a && b }
 	buttons := v.onPicture(v.id+"/view",
@@ -96,10 +96,13 @@ func (v *viewControls) step(times float64) { v.zoom(times, v.of.middle()) }
 func (v *viewControls) zoom(times float64, at api.Vec2) {
 	v.of.zoomBy(times, at)
 	v.of.repaint()
-	if !v.m.zoomed.Get() {
-		v.m.zoomed.Set(true)
-		v.m.keepZoomed()
-	}
+	v.m.hint.learned()
+}
+
+func (v *viewControls) move(by api.Vec2) {
+	v.of.moveBy(by)
+	v.of.repaint()
+	v.m.hint.learned()
 }
 
 // newGestures returns what the gestures go to: two fingers on a touchpad move, and a pinch,
@@ -115,8 +118,7 @@ func (v *viewControls) newGestures() fluidui.Element {
 			case now.Zoom != 1:
 				v.zoom(now.Zoom, api.Vec2{X: now.X / (1 - now.Zoom), Y: now.Y / (1 - now.Zoom)})
 			default:
-				v.of.moveBy(api.Vec2{X: now.X, Y: now.Y})
-				v.of.repaint()
+				v.move(api.Vec2{X: now.X, Y: now.Y})
 			}
 			v.gestures.SetViewport(still) // so that the next one starts afresh
 		},
@@ -141,8 +143,7 @@ func (v *viewControls) drag(event fluidui.SurfacePointer) bool {
 	case v.dragged == nil:
 		return false
 	case event.Phase == "move" || event.Phase == "up":
-		v.of.moveBy(api.Vec2{X: at.X - v.dragged.X, Y: at.Y - v.dragged.Y})
-		v.of.repaint()
+		v.move(api.Vec2{X: at.X - v.dragged.X, Y: at.Y - v.dragged.Y})
 		v.dragged = &at
 	}
 	if event.Phase == "up" || event.Phase == "cancel" {

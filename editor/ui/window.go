@@ -38,8 +38,7 @@ func Run(dir string) error {
 	m.emptyLog = log.Clear
 	m.snapping.keep = projects.KeepSnapping
 	m.dir.Watch(func(dir string) { m.snapping.load(dir, projects.Snapping(dir)) })
-	m.zoomed.Set(projects.HasZoomed())
-	m.keepZoomed = projects.KeepZoomed
+	m.hint.load(projects.HintsShown(), projects.KeepHintsShown)
 	m.code.command, m.code.keep = projects.CodeCommand, projects.KeepCodeCommand
 	var sounds player.Player
 	m.playSound = sounds.Play

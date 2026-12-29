@@ -11,7 +11,7 @@
 On the picture:
 
 1. In the lower right corner: `-`, the zoom in percent, `+`, and a button that shows everything. In 3D, a house instead of the percentage: it goes back to the start.
-2. Tooltips name the gesture and the key. Until the first zoom, one line on the picture says how.
+2. Tooltips name the gesture and the key. One line on the picture says how, for a few seconds, the first two times the editor is used.
 3. A switch **2D | 3D** in scenes that have both. Both can be zoomed and moved, so a HUD over a 3D world can be edited up close. It replaces the button with the photo camera.
 4. The picture fills its panel. In 2D, a line shows the edge of the game's screen, and what is outside is darker.
 
@@ -52,3 +52,4 @@ Tried in the real editor with `quest` and `ferry`, in a narrow and a wider windo
 - FluidUI blurs images that it enlarges. So the sheet editor enlarges the part that is seen itself.
 - A map of 300 by 300 tiles, all of it in the picture at 5%, takes 34 ms to draw, and one of 600 by 600 takes 135 ms. At 100% both take 6 ms.
 - "Everything" in `ferry` includes its sea, so the islands are small there.
+- The hint first stayed until the user zoomed. The owner found that it should be told only once or twice, so it now goes away by itself.

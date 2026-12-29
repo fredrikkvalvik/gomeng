@@ -3,6 +3,7 @@ package ui
 import (
 	"image/color"
 	"math"
+	"time"
 
 	"github.com/wailsapp/wails/v3/pkg/fluidui"
 
@@ -81,6 +82,7 @@ func (p *scenePanel) changed() bool {
 	p.m.mu.Unlock()
 	if here := p.here(); here.whole.Scale > 0 {
 		p.controls.percent.Set(here.percent())
+		p.m.hint.seen(time.Now())
 	}
 	return p.pictures.changed() || p.stale || p.drawn != state
 }

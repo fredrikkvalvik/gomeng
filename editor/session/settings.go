@@ -32,19 +32,18 @@ func (w *Workspace) KeepSnapping(dir string, s Snapping) {
 	}
 }
 
-// HasZoomed says if the user has ever zoomed in the editor, on this computer. Until then it
-// says how.
-func (w *Workspace) HasZoomed() bool {
+// HintsShown returns how often the editor has said how to look around, on this computer.
+func (w *Workspace) HintsShown() int {
 	w.settings.Lock()
 	defer w.settings.Unlock()
-	return readAs[bool](w.zoomedFile)
+	return readAs[int](w.hintsFile)
 }
 
-// KeepZoomed remembers that the user has.
-func (w *Workspace) KeepZoomed() {
+// KeepHintsShown remembers that.
+func (w *Workspace) KeepHintsShown(times int) {
 	w.settings.Lock()
 	defer w.settings.Unlock()
-	if err := writeAs(w.zoomedFile, true); err != nil {
-		slog.Warn("not saved that the user can zoom", "error", err) // it only shows the hint again
+	if err := writeAs(w.hintsFile, times); err != nil {
+		slog.Warn("not saved that the hint was shown", "error", err) // it only comes again
 	}
 }

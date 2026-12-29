@@ -3,6 +3,7 @@ package ui
 import (
 	"image"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -173,4 +174,25 @@ func TestAnOldPictureMovesAlong(t *testing.T) {
 	assert.Equal(t, fluidui.Rect{W: 800, H: 400}, view.placed(view.now()).areaOf(old, 2))
 	view.moveBy(api.Vec2{X: 7, Y: -3})
 	assert.Equal(t, fluidui.Rect{X: 7, Y: -3, W: 800, H: 400}, view.placed(view.now()).areaOf(old, 2))
+}
+
+func TestTheHintGoesAwayByItself(t *testing.T) {
+	var kept []int
+	h, now := newViewHint(), time.Now()
+	h.load(1, func(times int) { kept = append(kept, times) })
+	h.seen(now)
+	h.seen(now.Add(hintTime / 2))
+	assert.True(t, h.on.Get())
+	h.seen(now.Add(hintTime + 1))
+	assert.False(t, h.on.Get())
+	assert.Equal(t, []int{2}, kept)
+	h.load(2, h.keep)
+	assert.False(t, h.on.Get(), "twice is enough")
+
+	h = newViewHint()
+	h.load(0, func(times int) { kept = append(kept, times) })
+	h.seen(now)
+	h.learned()
+	assert.False(t, h.on.Get())
+	assert.Equal(t, []int{2, 1, hintTimes}, kept, "who has done it needs no second time")
 }
