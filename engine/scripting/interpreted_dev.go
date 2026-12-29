@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"reflect"
+	"time"
 
 	_ "github.com/traefik/yaegi/v2/aot/all" // gob, json and fmt that see script types
 	"github.com/traefik/yaegi/v2/vm"
@@ -133,6 +134,9 @@ func init() {
 // after about half a second.
 const stepLimit = 250_000_000
 
+// toolLimit is how long a tool can take. It stops one that waits for something forever.
+const toolLimit = 2 * time.Second
+
 // Interpreted is a Host whose scripts run in Yaegi.
 type Interpreted struct {
 	plugin *vm.Plugin
@@ -149,6 +153,7 @@ func Load(dir, pkg string) (*Interpreted, error) {
 		StaleAOTFallback: true,
 		Modes:            map[string]vm.Mode{apiPath: vm.ModeNative},
 		Budget:           stepLimit,
+		Cancel:           true, // for toolLimit
 		Stdout:           os.Stdout,
 		Stderr:           os.Stderr,
 	}, pkg)
@@ -220,7 +225,13 @@ func (h *Interpreted) Types() (api.Types, error) {
 func (h *Interpreted) LoadData(data []api.DataTable) error { return h.call("LoadData", data) }
 
 func (h *Interpreted) RunTool(call api.ToolCall) (api.ToolAnswer, error) {
-	return call1[api.ToolAnswer](h, "RunTool", call)
+	ctx, cancel := context.WithTimeout(context.Background(), toolLimit)
+	defer cancel()
+	answer, err := call1In[api.ToolAnswer](ctx, h, "RunTool", call)
+	if err != nil && ctx.Err() != nil {
+		err = fmt.Errorf("the tool was stopped, because it was not done after %v", toolLimit)
+	}
+	return answer, err
 }
 
 func (h *Interpreted) Save(id int) (api.Snapshot, error) {
@@ -242,8 +253,12 @@ func (h *Interpreted) call(method string, args ...any) error {
 
 // call1 calls a method that returns a T, or a T and an error.
 func call1[T any](h *Interpreted, method string, args ...any) (T, error) {
+	return call1In[T](context.Background(), h, method, args...)
+}
+
+func call1In[T any](ctx context.Context, h *Interpreted, method string, args ...any) (T, error) {
 	var zero T
-	res, err := h.host.Call(context.Background(), method, args...)
+	res, err := h.host.Call(ctx, method, args...)
 	if err != nil {
 		return zero, err
 	}

@@ -13,6 +13,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/fredrikkvalvik/gomeng/engine/scripting"
+
+	"github.com/fredrikkvalvik/gomeng/engine/api"
 )
 
 func loadTestScripts() (*scripting.Interpreted, error) {
@@ -62,6 +64,18 @@ func TestEndlessLoopIsStopped(t *testing.T) {
 	start := time.Now()
 	require.Error(t, h.Update(1, 0.1))
 	t.Logf("stopped after %v", time.Since(start))
+}
+
+// A tool that never comes back must not take the game with it.
+func TestToolIsStopped(t *testing.T) {
+	skipIfShort(t)
+	h := newHost(t)
+	for tool, problem := range map[string]string{"Waits": "not done after 2s", "Loops": "budget"} {
+		_, err := h.RunTool(api.ToolCall{Tool: chartTool(t, h, tool)})
+		require.ErrorContains(t, err, problem)
+		_, err = h.RunTool(api.ToolCall{Tool: chartTool(t, h, "Generate")})
+		require.NoError(t, err, "nothing works after it")
+	}
 }
 
 // Reloading on every save must not pile up memory.

@@ -43,6 +43,11 @@ func init() {
 		}
 	})
 	script.RegisterTool("Panics", func(t *script.Tool, c *chart) { panic("oops") })
+	script.RegisterTool("Waits", func(t *script.Tool, c *chart) { <-make(chan int) })
+	script.RegisterTool("Loops", func(t *script.Tool, c *chart) {
+		for {
+		}
+	})
 	script.RegisterTool("Twice", func(t *script.Tool, c *chart) { t.Field(&c.Seed); t.Field(&c.Seed) })
 	script.RegisterTool("Elsewhere", func(t *script.Tool, c *chart) { other := *c; t.Field(&other.Seed) })
 	script.RegisterTool("Deepen", func(t *script.Tool, d *Digger) {
