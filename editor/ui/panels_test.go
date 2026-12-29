@@ -10,18 +10,6 @@ import (
 	"github.com/fredrikkvalvik/gomeng/editor/session"
 )
 
-// parentOf returns the panel that a widget is in, or the middle.
-func (s *screen) panelOf(id string) string {
-	s.t.Helper()
-	for w := s.widget(id); ; w = s.widget(w.Parent) {
-		switch w.ID {
-		case leftPanel, rightPanel, bottomPanel, middleID:
-			return w.ID
-		}
-		require.NotEmpty(s.t, w.Parent, "%s is in no panel", id)
-	}
-}
-
 func TestPanelsHideAndKeepTheirSize(t *testing.T) {
 	s := newSceneScreen(t)
 	width := func(id string) float64 {

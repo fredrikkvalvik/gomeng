@@ -1,7 +1,6 @@
 package ui
 
 import (
-	"runtime"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -9,8 +8,6 @@ import (
 
 	"github.com/fredrikkvalvik/gomeng/editor/session"
 )
-
-const nameField = "a/name/5/0"
 
 // newSceneScreen shows view with its square selected.
 func newSceneScreen(t *testing.T) *screen {
@@ -22,20 +19,6 @@ func newSceneScreen(t *testing.T) *screen {
 	s.m.selected.Set("a")
 	s.frame()
 	return s
-}
-
-// shortcut presses a key with Cmd, or Ctrl on other systems.
-func (s *screen) shortcut(key fluidui.Key, shift bool) {
-	s.t.Helper()
-	s.shortcutWith(key, fluidui.Modifiers{Shift: shift})
-}
-
-func (s *screen) shortcutWith(key fluidui.Key, modifiers fluidui.Modifiers) {
-	s.t.Helper()
-	mac := runtime.GOOS == "darwin"
-	modifiers.Meta, modifiers.Control = mac, !mac
-	s.ui.KeyDownWithModifiers(key, modifiers)
-	s.frame()
 }
 
 func TestWhereADropLands(t *testing.T) {

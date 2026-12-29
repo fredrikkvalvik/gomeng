@@ -4,8 +4,6 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
-	"github.com/wailsapp/wails/v3/pkg/fluidui"
 
 	"github.com/fredrikkvalvik/gomeng/editor/session"
 )
@@ -27,21 +25,4 @@ func TestBestMatches(t *testing.T) {
 	assert.Equal(t, []string{"rat"}, names("rat bosses"))
 	assert.Equal(t, "cave", names("", session.Place{Scene: "cave"})[0])
 	assert.Empty(t, names("boss xyz"))
-}
-
-// find opens the finder, types a search and presses Enter.
-func (s *screen) find(search string) {
-	s.t.Helper()
-	s.m.finder.start()
-	s.frame()
-	s.frame()
-	require.Equal(s.t, findingID+"::input", s.ui.Focused())
-	for _, letter := range search {
-		s.ui.TextInput(string(letter))
-		s.frame()
-	}
-	s.ui.KeyDown(fluidui.KeyEnter, false)
-	s.frame()
-	s.frame()
-	assert.False(s.t, s.m.finder.open.Get())
 }

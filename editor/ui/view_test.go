@@ -23,14 +23,6 @@ func (s *screen) lookAsked() scene.Look {
 	return *s.r.look
 }
 
-// middleOf returns the middle of a widget in the window.
-func (s *screen) middleOf(id string) (x, y float64) {
-	s.t.Helper()
-	b, ok := s.ui.Bounds(id)
-	require.True(s.t, ok)
-	return b.X + b.W/2, b.Y + b.H/2
-}
-
 func (s *screen) scroll(x, y, dx, dy float64, exact, command bool) {
 	s.t.Helper()
 	s.ui.HandleScroll(fluidui.ScrollInput{X: x, Y: y, DeltaX: dx, DeltaY: dy, Precise: exact, Modifiers: fluidui.Modifiers{Meta: command}})

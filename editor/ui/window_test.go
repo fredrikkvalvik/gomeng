@@ -2,7 +2,6 @@ package ui
 
 import (
 	"image"
-	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -18,34 +17,22 @@ import (
 	"github.com/fredrikkvalvik/gomeng/protocol"
 )
 
-// recorder is a session that only remembers what the window asked for.
+// recorder is a session that only remembers what the window asked for. It is for tests of how
+// the window turns a drag, a click or a key into edits, to the last decimal, and of messages
+// that come in a certain order. What a user can do and see is tested with editortest. A call
+// that no such test needs is left to the interface, and panics.
 type recorder struct {
-	added       []session.New
-	onPart      func()            // what adding a part does, if a test needs that
-	onOpen      func(name string) // the same for opening a scene
+	controls
 	selected    string
-	playing     bool
-	edits       []scene.Edit
-	runs, stop  int
 	calls       []string // the other calls, with their arguments
-	saveError   error
-	sceneError  error
-	in3D        bool // that is what the last new scene was
-	exportError error
-	data        []data.Edit
-	dataError   error
-	editedAt    session.Place // of the last edit to data
-	parts       []session.Part
-	uses        []session.Use
-	inCode      []session.CodeLine
-	opened      chan string // what OpenCode was asked, if a test wants to know
-	openFails   error
-	travelled   session.Place // what the next Undo or Redo is about
-	space       image.Point
-	look        *scene.Look
-	measured    func(scene.Extent)
-	eye         *scene.Eye
+	added       []session.New
+	edits       []scene.Edit
 	previews    []scene.Edit
+	data        []data.Edit
+	editedAt    session.Place // of the last edit to data
+	exportError error
+	look        *scene.Look
+	eye         *scene.Eye
 	entries     []shownEntry              // what ShowEntry was called with
 	picked      func(*protocol.Placement) // answers the last Pick
 	pickedAt    api.Vec2
@@ -57,112 +44,31 @@ type shownEntry struct {
 	around scene.Rect
 }
 
-func (r *recorder) call(parts ...string) { r.calls = append(r.calls, strings.Join(parts, " ")) }
-
-func (r *recorder) Export() (string, error) { r.call("export"); return "/game/build", r.exportError }
+func (r *recorder) Select(id string) { r.selected = id }
 func (r *recorder) Add(what session.New) (string, error) {
-	r.call("add", what.Parent)
 	r.added = append(r.added, what)
 	return "b", nil
 }
-func (r *recorder) Follow(entity string, component int, field string) error {
-	r.call("follow", entity, strconv.Itoa(component), field)
-	return nil
-}
-func (r *recorder) FollowAll(entity string) error { r.call("follow all", entity); return nil }
-func (r *recorder) Unlink(entity string) error    { r.call("unlink", entity); return nil }
-func (r *recorder) MakeTemplate(entity, name string) error {
-	r.call("make template", entity, name)
-	return r.sceneError
-}
-func (r *recorder) TemplateIs3D(name string) (bool, error) {
-	return strings.Contains(name, "box"), nil
-}
-func (r *recorder) Duplicate(entity string) (string, error) {
-	r.call("duplicate", entity)
-	return "b", nil
-}
-func (r *recorder) Move(entity, parent, before string) error {
-	r.call("move", entity, parent, before)
-	return nil
-}
-func (r *recorder) Undo() (session.Place, bool) { r.call("undo"); return r.travelled, true }
-func (r *recorder) Redo() (session.Place, bool) { r.call("redo"); return r.travelled, true }
+func (r *recorder) Edit(edit scene.Edit) error { r.edits = append(r.edits, edit); return nil }
+func (r *recorder) Preview(edit scene.Edit)    { r.previews = append(r.previews, edit) }
 func (r *recorder) EditData(at session.Place, edits ...data.Edit) error {
 	r.data, r.editedAt = append(r.data, edits...), at
-	return r.dataError
-}
-func (r *recorder) RenameEntry(table, key, to string) error {
-	r.call("rename", table, key, to)
-	return r.dataError
-}
-func (r *recorder) AddPart(table, owner, field string) (string, error) {
-	r.call("add part", table, owner, field)
-	if r.onPart != nil {
-		r.onPart()
-	}
-	return "part", nil
-}
-func (r *recorder) PartsOf(string, string) ([]session.Part, error) { return r.parts, nil }
-func (r *recorder) Uses() ([]session.Use, error)                   { return r.uses, nil }
-func (r *recorder) UsesInCode(string) ([]session.CodeLine, error)  { return r.inCode, nil }
-func (r *recorder) ScriptCode(name string) (session.CodeLine, error) {
-	return session.CodeLine{File: "scripts/" + name + ".go", Line: 7}, nil
-}
-func (r *recorder) OpenCode(command string, at session.CodeLine) error {
-	if r.opened != nil {
-		r.opened <- command + " " + at.String()
-	}
-	return r.openFails
-}
-func (r *recorder) AddEntry(table string) (string, error) {
-	r.call("add to", table)
-	return "new", nil
-}
-func (r *recorder) DuplicateEntry(table, key string, withParts bool) (string, error) {
-	r.call("duplicate in", table, key, strconv.FormatBool(withParts))
-	return key + "-2", nil
-}
-func (r *recorder) Revert() error { r.call("revert"); return nil }
-func (r *recorder) OpenScene(name string) error {
-	r.call("open", name)
-	if r.onOpen != nil {
-		r.onOpen(name)
-	}
 	return nil
 }
-func (r *recorder) NewTemplate(name string) error { r.call("new template", name); return nil }
-func (r *recorder) NewScene(name string, in3D bool) error {
-	r.call("new", name)
-	r.in3D = in3D
-	return r.sceneError
+func (r *recorder) Save(bool) error { r.calls = append(r.calls, "save"); return nil }
+func (r *recorder) Export() (string, error) {
+	r.calls = append(r.calls, "export")
+	return "/game/build", r.exportError
 }
-func (r *recorder) Save(replace bool) error {
-	r.call("save", strconv.FormatBool(replace))
-	if replace {
-		return nil
-	}
-	return r.saveError
-}
-
-func (r *recorder) ShowPictures(show protocol.Show) {
-	r.space, r.look, r.eye = show.Space, show.Look, show.Eye
-}
+func (r *recorder) Uses() ([]session.Use, error)                  { return nil, nil }
+func (r *recorder) UsesInCode(string) ([]session.CodeLine, error) { return nil, nil }
+func (r *recorder) ShowPictures(show protocol.Show)               { r.look, r.eye = show.Look, show.Eye }
 func (r *recorder) ShowEntry(at session.Place, space image.Point, around scene.Rect) {
 	r.entries = append(r.entries, shownEntry{at, space, around})
 }
-func (r *recorder) Preview(edit scene.Edit) { r.previews = append(r.previews, edit) }
 func (r *recorder) Pick(at api.Vec2, picked func(*protocol.Placement)) {
 	r.pickedAt, r.picked = at, picked
 }
-func (r *recorder) Measure(measured func(scene.Extent)) { r.measured = measured }
-
-func (r *recorder) Run()  { r.runs++ }
-func (r *recorder) Stop() { r.stop++ }
-
-func (r *recorder) Select(id string)           { r.selected = id }
-func (r *recorder) SetPlaying(playing bool)    { r.playing = playing }
-func (r *recorder) Edit(edit scene.Edit) error { r.edits = append(r.edits, edit); return nil }
 
 // screen is the editor's content in a UI without a window.
 type screen struct {
@@ -254,13 +160,7 @@ func view(x float64) session.View {
 // The controls for view.
 const (
 	positionX = "a/-1/Position/6/0"
-	positionY = "a/-1/Position/6/1"
-	scaleX    = "a/-1/Scale/6/0"
-	scaleY    = "a/-1/Scale/6/1"
 	rotation  = "a/-1/Rotation/4/0"
-	layer     = "a/-1/Layer/3/0"
-	hidden    = "a/-1/Hidden/2/on"
-	tint      = "a/-1/Tint/5/0"
 	groups    = "a/-1/Groups/7/0"
 	speed     = "a/0/Speed/4/0"
 	on        = "a/0/On/2/on"
@@ -408,14 +308,4 @@ func TestSearchForAnEntity(t *testing.T) {
 	assert.Empty(t, s.widget(searchID).Text)
 	assert.Equal(t, []string{"a", "b", "c", "d", "e", "made/"}, shown(), "it shows what is selected")
 	assert.Equal(t, "d", s.m.tree.view.State().Selected)
-}
-
-func (r *recorder) PutUnder(template bool, name, under string) error {
-	r.call("put", strconv.FormatBool(template), name, "under", under)
-	return nil
-}
-
-func (r *recorder) CopyScene(of, name string) error {
-	r.call("copy", of, name)
-	return r.sceneError
 }

@@ -68,10 +68,6 @@ func newSheetScreen(t *testing.T) *screen {
 	return s
 }
 
-func setAnimations(all ...api.Value) data.Edit {
-	return data.SetField{Table: api.SheetTable, Key: "hero", Field: "Animations", Value: list(all...)}
-}
-
 func (s *screen) dragFrames(points ...[2]float64) {
 	s.m.sheets.pointer(fluidui.SurfacePointer{Phase: "down", X: points[0][0], Y: points[0][1]})
 	for _, p := range points[1:] {

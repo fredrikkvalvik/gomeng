@@ -10,24 +10,19 @@ import (
 	"github.com/fredrikkvalvik/gomeng/editor/session"
 )
 
-// projectScreen has a game in which opening a scene works.
 func projectScreen(t *testing.T) *screen {
 	t.Helper()
 	s := newSceneScreen(t)
-	s.r.onOpen = func(name string) { s.show(largerView(name)) }
-	s.show(largerView("main.toml"))
+	s.show(largerView())
 	return s
 }
 
-func largerView(open string) session.View {
+func largerView() session.View {
 	v := towersView()
-	v.SceneFile, v.Scenes = open, []string{"boss.toml", "global.toml", "main.toml"}
+	v.SceneFile, v.Scenes = "main.toml", []string{"boss.toml", "global.toml", "main.toml"}
 	v.Templates = []string{"templates/goblin.toml"}
 	v.StartScene, v.GlobalScene = "main.toml", "global.toml"
 	v.UnsavedScenes = []string{"boss.toml"}
-	if open != "main.toml" {
-		v.Entities = []session.Entity{{ID: "x", Name: "Other"}}
-	}
 	return v
 }
 
@@ -61,7 +56,7 @@ func TestCompareNames(t *testing.T) {
 
 func TestScenesUnderNames(t *testing.T) {
 	s := projectScreen(t)
-	v := largerView("main.toml")
+	v := largerView()
 	v.Scenes = []string{"boss 10.toml", "boss 2.toml", "global.toml", "main.toml", "one.toml", "two.toml"}
 	v.Templates = []string{"templates/goblin.toml", "templates/ogre.toml"}
 	v.Names = session.Names{
@@ -91,16 +86,6 @@ func (s *screen) row(id string) [2]float64 {
 	b, ok := s.m.list.view.RowBounds(id)
 	require.True(s.t, ok, id)
 	return [2]float64{b.X + 70, b.Y + b.H/2}
-}
-
-func (s *screen) dragRow(id, to string) {
-	s.t.Helper()
-	from, at := s.row(id), s.row(to)
-	s.ui.PointerDown(from[0], from[1])
-	s.ui.PointerMove(from[0]+8, from[1])
-	s.ui.PointerMove(at[0], at[1])
-	s.ui.PointerUp(at[0], at[1])
-	s.frame()
 }
 
 func TestSiblingsWithTheSameName(t *testing.T) {

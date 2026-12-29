@@ -27,15 +27,6 @@ func placedRock(own ...scene.OwnField) session.View {
 	}
 }
 
-func (s *screen) hasShown(id string) bool {
-	_, ok := s.ui.Lookup(id)
-	if !ok {
-		return false
-	}
-	bounds, ok := s.ui.Bounds(id)
-	return ok && bounds.W > 0
-}
-
 func TestPlacedTemplatesInTheList(t *testing.T) {
 	s := newScreen(t)
 	view := placedRock()

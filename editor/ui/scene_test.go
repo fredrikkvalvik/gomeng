@@ -5,7 +5,6 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
 	"github.com/wailsapp/wails/v3/pkg/fluidui"
 
 	"github.com/fredrikkvalvik/gomeng/editor/session"
@@ -89,13 +88,6 @@ func TestDraggingWhatSomethingElsePlaces(t *testing.T) {
 	assert.Empty(t, s.r.previews, "it stays")
 	s.mouse("up", 130, 50)
 	assert.Len(t, s.r.edits, 1, "the session refuses it and says why")
-}
-
-func (s *screen) arrow(key fluidui.Key, shift bool) {
-	s.t.Helper()
-	require.NoError(s.t, s.ui.Focus(sceneID))
-	require.NoError(s.t, s.ui.KeyDownWithModifiers(key, fluidui.Modifiers{Shift: shift}))
-	s.frame()
 }
 
 func TestPlace(t *testing.T) {
