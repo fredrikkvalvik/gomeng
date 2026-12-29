@@ -157,8 +157,9 @@ func (v *viewControls) move(by api.Vec2) {
 	v.of.repaint()
 }
 
-// newGestures returns what the gestures go to: two fingers on a touchpad move, and a pinch,
-// a wheel, or two fingers with Command or Control zoom. It lies behind the picture, because only a PanZoom is told about a pinch.
+// newGestures returns what the gestures go to: a pinch or a wheel zooms. Two fingers on a
+// touchpad move on a Mac, and zoom with Command; elsewhere they are a wheel. It lies behind the
+// picture, because only a PanZoom is told about a pinch.
 func (v *viewControls) newGestures() fluidui.Element {
 	still := flow.Viewport{Zoom: 1}
 	return fluidui.NewPanZoom(fluidui.PanZoomOptions{

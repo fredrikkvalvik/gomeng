@@ -2,6 +2,7 @@ package ui_test
 
 import (
 	"fmt"
+	"math"
 	"slices"
 	"strings"
 	"testing"
@@ -185,6 +186,9 @@ func TestDrawOnASurface(t *testing.T) {
 		assert.InDelta(t, 2, pinsOf(t, wall)[3].At.Y, 0.05)
 		assert.InDelta(t, 0, pinsOf(t, wall)[3].At.X, 0.05)
 		assert.Equal(t, []Rope{{"a", "b"}, {"c", "new3"}}, ropesOf(t, wall))
+		for _, n := range []float64{pinsOf(t, wall)[3].At.X, pinsOf(t, wall)[3].At.Y} {
+			assert.InDelta(t, math.Round(n*1000)/1000, n, 1e-9, "without what nobody can see")
+		}
 		e.Press("cmd+z")
 		assert.Len(t, pinsOf(t, wall), 3, "all of it is one step")
 		assert.Len(t, ropesOf(t, wall), 1)

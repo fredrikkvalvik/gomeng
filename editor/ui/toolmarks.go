@@ -594,13 +594,39 @@ func (p *gripped) findPlaces() {
 			d.at = &places[len(places)-1]
 		}
 		if stroke != nil && stroke == d.stroke {
-			stroke.places = append(stroke.places, places...)
+			stroke.places = append(stroke.places, p.roundedPlaces(places)...)
 			if stroke.moved && !stroke.done {
 				p.tellStroke(stroke)
 			}
 		}
 		p.findPlaces()
 	})
+}
+
+// roundedPlaces leaves out of places what nobody can see: less than a point of the surface, as
+// for a handle. Files then have short numbers.
+func (p *gripped) roundedPlaces(places []api.Vec3) []api.Vec3 {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	v, ok := p.drawn()
+	if !ok {
+		return places
+	}
+	rounded := slices.Clone(places)
+	for i, at := range rounded {
+		here, ok := p.inSurface(v, at)
+		most := 0.0 // how many points one unit is, in the direction where that is most
+		for _, unit := range []api.Vec3{{X: 1}, {Y: 1}, {Z: 1}} {
+			if there, seen := p.inSurface(v, at.Add(unit)); seen {
+				most = max(most, distance(here, there))
+			}
+		}
+		if ok && most > 0 {
+			step := stepFor(1 / most)
+			rounded[i] = api.Vec3{X: roundTo(at.X, step), Y: roundTo(at.Y, step), Z: roundTo(at.Z, step)}
+		}
+	}
+	return rounded
 }
 
 // tellStroke shows what a tool makes of the stroke so far, or lets it have all of it.

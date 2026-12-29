@@ -250,3 +250,9 @@ Choices made after [the brief](brief.md). Where they differ, this file wins.
 | The scripts of a preview have two seconds for one update. After that they are not run again before something is stored or the code changes. | The game goes on, like after a tool that waits. Trying again for each step of a drag would stop it for two seconds each time. |
 | A picture that data can choose is a `script.Sprite`, and its picker shows the frames and animations of sheets. | A number such as `look = 1` says nothing to who reads or changes it. |
 | The preview of a tower in `defense` is its real scripts, with a template that answers in place of the map. | What one designs is then what the player gets, and no second version of the rules can differ. |
+| `Show` says what a preview has now, and `Spawn` makes something once. A preview uses one of them. | A map that is drawn has to follow every change without starting over. Mixed, nobody could say what goes away. |
+| Everything in a workbench shares one selection, by the names of handles. It is not in the data or in undo. | Modes, panels and actions work on the same things. What undo brings back is selected again. |
+| For each step of a stroke, the tool gets the value from before the press. | A tool writes only what the finished stroke does, and the picture shows that all the time. |
+| Only a workbench with modes in 2D has a box to select with. | Everywhere else, a drag on an empty place already moves or turns the view. |
+| A shortcut that the editor needs is not given to a game's action, and it is the same list on all systems. | An older game keeps working with a newer editor, and acts the same everywhere. |
+| Undo in the window of an entry never takes back the making of that entry. | One Cmd+Z too many would close the window. The main window can still do it. |

@@ -1510,7 +1510,7 @@ The number of a tile is that of its frame plus 1, because 0 is an empty cell. So
 1. Run `mise run editor cards`, click the arrow above the list, choose the scene `main`, and select **Map**.
 2. The tiles are on the right, below the map's values. Click the grey rock.
 3. Paint in the scene: hold the mouse button and move. Everything until you let go is one step for undo.
-4. To see the rest of the map, move the picture with two fingers, or hold Space and drag. Pinch, or turn the mouse wheel, to zoom. Cmd+0 goes back to the game's screen.
+4. To see the rest of the map, hold Space and drag. Pinch, or turn the mouse wheel, to zoom. Cmd+0 goes back to the game's screen.
 
 The eraser empties cells, and you can see through those. The arrow next to it, or Escape, puts the brush away, so that a click selects again.
 
@@ -2485,6 +2485,18 @@ p.Update(func(dt float64) {
 
 The enemy is on a small circle now. Drag that, and the enemy comes along.
 
+### Things that follow the data
+
+A preview starts over when the data changes. What is drawn, such as a path or a level, looks better if it stays and only follows. `p.Show("tower", "tower", at, message)` makes that possible. It says what is there now: an ID of your choice, the template, the place and a message. The function runs again after every change of the entry, also while you drag:
+
+- What has the same ID stays the same entity. It gets its place and the message again.
+- What the function does not show any more goes away.
+- If nothing is there, the picture has the game's screen, so that you can begin with an empty entry.
+
+`p.Show3D` does the same in 3D. Each ID may be used once, and a preview has either `Show` or `Spawn`. [Drawing a map](#try-it-draw-a-map) uses it.
+
+### Changing a value while the preview runs
+
 A preview with `p.Update` also has to notice when you change a value by dragging: read the entry inside that function, with `enemy.Get()`, and the change shows while you drag. A preview without it starts over instead.
 
 ### See and drag a value in the preview
@@ -2592,7 +2604,7 @@ The new window has a large preview, and the values and tools of the entry beside
 
 - While the window is open, you change the entry there. The main window shows every change at once, but its fields for that entry are locked. The button there brings the window of the entry to the front.
 - The window also gets the entries that only this one refers to, and every other entry that you change in it.
-- Cmd+Z takes back what you did in the window that you are in. After you close a window, the main one can take back what was done there.
+- Cmd+Z takes back what you did in the window that you are in, but not the making of the entry itself. After you close a window, the main one can take back what was done there.
 - Cmd+S saves the whole project, from any window.
 - Cmd+W closes the window of an entry. Closing the main window, or opening another project, closes them all.
 - A new key for the entry can only be typed in the main window, while the entry is not open elsewhere.
@@ -2664,12 +2676,21 @@ A tool can also show things in the scene, for a script, or in the [preview](#see
 | `t.HandleOn("Top", plane, at, false)` | The same on a tilted or stretched plane, such as the wall of a house |
 | `t.Line("Way", places)` | A line. It returns where it was double-clicked. |
 | `t.Dots(places)` | Small dots |
+| `t.Stroke()` | What the user draws, from the press to where the pointer is now, see below |
+| `t.Spot("Gate", at)` | A place that a stroke can begin or end at, and that cannot be dragged |
 | `t.Brush(2)` | A brush that is 2 units wide. It returns the places of a stroke when that is done. |
+| `t.Selected()`, `t.Select("End")` | The names of the selected handles, and another selection |
 | `t.Spawn("tree", at)` | Adds a template below the entity |
 | `t.Children()`, `t.Move`, `t.Remove` | What is below the entity, and changing that |
 | `t.PreviewPlace("Target")` | Where a handle of the preview is |
 
-`t.In3D()` says if the entity or the preview is in 3D. There, use `Handle3D`, `Line3D`, `Dots3D`, `Brush3D` and `Spawn3D`. `Brush3D` paints on what is under the pointer, such as a hill.
+`t.In3D()` says if the entity or the preview is in 3D. There, use `Handle3D`, `Line3D`, `Dots3D`, `Brush3D` and `Spawn3D`. `Brush3D` paints on what is under the pointer, such as a hill. `Spot3D` and `Stroke3D` are there too.
+
+`stroke, ok := t.Stroke()` is for anything that one draws. While the button is down, the function runs again and again, each time with the value as it was before the press. So change the value as if the stroke were finished: the picture shows that, and only the end is stored, as one step to undo. Escape cancels.
+
+- `stroke.Way` has all places so far, without gaps. After a click it has one.
+- `stroke.From` and `stroke.To` are the names of the handle or spot where it began and where it is now. They are empty if there is none.
+- `stroke.Done` is true when the button is up.
 
 If a tool stops with an error, the panel shows it. One that never ends is stopped, and your game goes on. While the game plays, what a tool shows in the scene is hidden.
 
@@ -2770,6 +2791,12 @@ Two more functions are useful in a workbench, and work in any tool:
 - `t.Key()` is the key of the entry. With it, a panel can find what refers to the entry, or make it: the button **Make a card** of a new tower does that, with `script.SetData`.
 - `script.Remember(t, "Enemy", start)` keeps something that is not part of the entry, such as what you try it on. It returns a pointer, and `t.Field` shows a row for that. Call it with the same name in another panel, or in the surface with `script.Remember(p, "Enemy", start)`, and that has the same value. It is gone when you close the window.
 
+Three more things turn the surface into a place to draw in:
+
+- `w.Mode("Connect", connect)` is a **mode**: a tool that works on the surface while it is chosen. A bar at the top of the surface has a button for each mode. What a mode shows with `t.Field` and the like is right below the bar.
+- `w.Action("Duplicate", script.Shortcut{Key: "D"}, duplicate)` is an **action**: something that is done once. It is in the menu bar, in a menu with the name of the workbench. The shortcut is a letter or a digit, together with Cmd on a Mac and Ctrl elsewhere. `Shift: true` adds Shift, and `script.Shortcut{}` is for none. If the editor needs the same shortcut, the action has none, and the log says so. An action called `Delete` also runs with the key Delete.
+- The **selection** is a list of names of handles. All modes, panels and actions have the same one, with `t.Selected()`, and the surface has it with `p.Selected()`. Click a handle to select it, and hold Shift to add another. Drag over an empty place to select everything in a box, unless the mode uses `t.Stroke`. If you drag a handle that is selected, all that are selected come along.
+
 ### Try it: a workbench for the enemies
 
 An enemy should be tough enough for the towers that it meets. This window says how often each tower has to hit it.
@@ -2815,6 +2842,392 @@ func enemyStrength(t *script.Tool, e *EnemyKind) {
 4. Click **Tougher**. The ogre has a health of 82 now, and the cannon needs 17 hits. Press Cmd+Z to take that back.
 5. Click **Worth** at the top of the panel on the right, and choose **Files**. Close the window with Cmd+W, and open the one of the wolf. It has the files on the right too.
 6. Change the text `"%d hits"` in the code to `"%d hits to beat it"`, and save. After a moment, the open window has the new text.
+
+### Try it: draw a map
+
+Many games have a map with places and paths between them. Here you make an editor for such maps, in a game of your own. The finished result is `examples/worldmap`.
+
+**What a map is**
+
+1. Make a new game with the name `Map Maker`, as in [Your first own game](#your-first-own-game), and leave it open in the editor.
+2. A place on the map looks the same each time, so it is a template. Create the file `templates/place.toml`, with a square, a frame that shows when the place is selected, and a name:
+
+```toml
+format = 1
+
+[[entity]]
+id = "place1"
+name = "Place"
+layer = 1
+
+[[entity.component]]
+type = "Panel"
+size = [24.0, 24.0]
+color = "#c0503c"
+
+[[entity.component]]
+type = "Script"
+name = "PlaceView"
+
+[[entity]]
+id = "ring01"
+name = "Ring"
+parent = "place1"
+hidden = true
+layer = -1
+
+[[entity.component]]
+type = "Panel"
+size = [32.0, 32.0]
+color = "#f5be3c"
+
+[[entity]]
+id = "name01"
+name = "Name"
+parent = "place1"
+position = [0.0, 26.0]
+
+[[entity.component]]
+type = "Text"
+text = "Name"
+size = 13.0
+color = "#ffffff"
+align = "center"
+```
+
+3. A path is a thin line. Create `templates/path.toml`:
+
+```toml
+format = 1
+
+[[entity]]
+id = "path01"
+name = "Path"
+
+[[entity.component]]
+type = "Panel"
+size = [16.0, 4.0]
+color = "#8a7a5c"
+
+[[entity.component]]
+type = "Script"
+name = "PathView"
+```
+
+4. Create `scripts/maps.go`. A map is an entry of data with a list of places and a list of paths. The scripts at the end make a template look like its place or path:
+
+```go
+package scripts
+
+import (
+	"math"
+
+	"github.com/fredrikkvalvik/gomeng/engine/script"
+)
+
+func init() {
+	script.RegisterData("maps", func() WorldMap { return WorldMap{} })
+	script.Register(func() script.Script { return &PlaceView{} })
+	script.Register(func() script.Script { return &PathView{} })
+}
+
+// WorldMap is an entry of the table maps.
+type WorldMap struct {
+	Places []Place
+	Paths  []Path
+}
+
+// Place is somewhere to go on a map.
+type Place struct {
+	Key  string // what paths call it
+	Name string
+	Kind PlaceKind
+	At   script.Vec2
+}
+
+// PlaceKind is what waits at a place.
+type PlaceKind string
+
+func (PlaceKind) Choices() []string { return []string{"fight", "shop", "boss"} }
+
+// Path connects two places, by their keys.
+type Path struct{ From, To string }
+
+// at returns where a place is.
+func (m WorldMap) at(key string) (at script.Vec2, ok bool) {
+	for _, p := range m.Places {
+		if p.Key == key {
+			return p.At, true
+		}
+	}
+	return at, false
+}
+
+// BePlace tells an entity which place it is.
+type BePlace struct {
+	Place    Place
+	Selected bool // in the editor
+}
+
+// PlaceView is on the template place.
+type PlaceView struct{}
+
+func (v *PlaceView) ScriptName() string { return "PlaceView" }
+
+func (v *PlaceView) Update(ctx script.Context, dt float64) {}
+
+func (v *PlaceView) Handlers() []script.Handler { return []script.Handler{script.On(v.be)} }
+
+func (v *PlaceView) be(ctx script.Context, m BePlace) {
+	ctx.SetPosition(m.Place.At)
+	if panel, ok := script.Get[script.Panel](ctx); ok {
+		panel.Color = map[PlaceKind]string{"shop": "#3c8ac0", "boss": "#8a4cc0"}[m.Place.Kind]
+		if panel.Color == "" {
+			panel.Color = "#c0503c"
+		}
+		script.Set(ctx, panel)
+	}
+	if name, ok := ctx.Child("Name"); ok {
+		name.SetText(m.Place.Name)
+	}
+	if ring, ok := ctx.Child("Ring"); ok {
+		ring.SetHidden(!m.Selected)
+	}
+}
+
+// Connect tells an entity which places it is the path between.
+type Connect struct{ From, To script.Vec2 }
+
+// PathView is on the template path.
+type PathView struct{}
+
+func (v *PathView) ScriptName() string { return "PathView" }
+
+func (v *PathView) Update(ctx script.Context, dt float64) {}
+
+func (v *PathView) Handlers() []script.Handler { return []script.Handler{script.On(v.be)} }
+
+func (v *PathView) be(ctx script.Context, m Connect) {
+	way := m.To.Sub(m.From)
+	ctx.SetPosition(m.From.Mix(m.To, 0.5))
+	ctx.SetRotation(math.Atan2(way.Y, way.X) * 180 / math.Pi)
+	if panel, ok := script.Get[script.Panel](ctx); ok {
+		panel.Size.X = way.Length()
+		script.Set(ctx, panel)
+	}
+}
+```
+
+5. Save. In the editor, click the arrow above the list. There is a table **maps** now. Click it, and then the plus above the table. Change the **Key** of the new entry on the right to `forest`, and press Enter.
+
+**Places**
+
+6. Create `scripts/workbench.go`, and save:
+
+```go
+package scripts
+
+import (
+	"fmt"
+	"slices"
+	"strconv"
+
+	"github.com/fredrikkvalvik/gomeng/engine/script"
+)
+
+func init() {
+	script.RegisterWorkbench("Map", func(w *script.Workbench[WorldMap]) {
+		w.Surface(showMap)
+		w.Mode("Select", selectPlaces)
+		w.Mode("Add", addPlaces)
+		w.Panel("Place", placePanel)
+	})
+}
+
+// showMap is the surface.
+func showMap(p script.Preview, of script.Ref[WorldMap]) {
+	m, _ := of.Get()
+	for _, path := range m.Paths {
+		from, ok := m.at(path.From)
+		to, too := m.at(path.To)
+		if ok && too {
+			p.Show(path.From+" to "+path.To, "path", from, Connect{From: from, To: to})
+		}
+	}
+	for _, place := range m.Places {
+		p.Show(place.Key, "place", place.At, BePlace{Place: place, Selected: slices.Contains(p.Selected(), place.Key)})
+	}
+}
+
+func selectPlaces(t *script.Tool, m *WorldMap) {
+	for i := range m.Places {
+		m.Places[i].At = t.Handle(m.Places[i].Key, m.Places[i].At).At
+	}
+}
+
+func addPlaces(t *script.Tool, m *WorldMap) {
+	kind := PlaceKind(t.Choice("Kind", PlaceKind("").Choices()...))
+	stroke, ok := t.Stroke()
+	if !ok {
+		return
+	}
+	key := m.newKey()
+	m.Places = append(m.Places, Place{Key: key, Name: "Place " + key, Kind: kind, At: stroke.Way[len(stroke.Way)-1]})
+	t.Select(key)
+}
+
+// placePanel has the fields of the place that is selected.
+func placePanel(t *script.Tool, m *WorldMap) {
+	for i := range m.Places {
+		if p := &m.Places[i]; slices.Equal(t.Selected(), []string{p.Key}) {
+			t.Field(&p.Name)
+			t.Field(&p.Kind)
+			t.Field(&p.At)
+			return
+		}
+	}
+	t.Text(fmt.Sprintf("Places: %d", len(m.Places)))
+	t.Text(fmt.Sprintf("Paths: %d", len(m.Paths)))
+}
+
+// newKey returns one that is higher than all others.
+func (m WorldMap) newKey() string {
+	highest := 0
+	for _, p := range m.Places {
+		if n, err := strconv.Atoi(p.Key); err == nil {
+			highest = max(highest, n)
+		}
+	}
+	return strconv.Itoa(highest + 1)
+}
+```
+
+`showMap` says what is there, `selectPlaces` gives each place a handle with its key as the name, `addPlaces` puts a new one where the stroke is, and `placePanel` has the fields of the place that is selected.
+
+7. Click the row of `forest`, and then the button with the small window, on the right of the line **maps** in the inspector. The window shows the empty screen of the game, with **Select** and **Add** above it.
+8. Click **Add**, and click three times on the surface. If you hold the button, the new place follows the pointer until you let go.
+9. Click **Select**, and drag a place. Then drag over an empty part, so that the box touches two places. Both have a yellow frame. Drag one of them, and the other comes along.
+10. Click a place that is not selected, and change its **Name** and **Kind** in the panel **Place**.
+11. Press Cmd+Z a few times. Each press takes back one thing that you did. Press Cmd+Shift+Z to do them again.
+
+**Paths**
+
+12. To draw a path, one drags from a place to another. Add these two functions:
+
+```go
+func connectPlaces(t *script.Tool, m *WorldMap) {
+	for _, p := range m.Places {
+		t.Spot(p.Key, p.At)
+	}
+	for i, path := range m.Paths {
+		from, _ := m.at(path.From)
+		to, _ := m.at(path.To)
+		if _, clicked := t.Line(path.From+" to "+path.To, []script.Vec2{from, to}); clicked {
+			m.Paths = slices.Delete(m.Paths, i, i+1)
+			return
+		}
+	}
+	stroke, ok := t.Stroke()
+	if !ok || stroke.From == "" {
+		return
+	}
+	if !stroke.Done {
+		t.Line("New path", []script.Vec2{stroke.Way[0], stroke.Way[len(stroke.Way)-1]})
+	}
+	if stroke.To != "" && stroke.To != stroke.From && !m.connected(stroke.From, stroke.To) {
+		m.Paths = append(m.Paths, Path{From: stroke.From, To: stroke.To})
+	}
+}
+
+func (m WorldMap) connected(a, b string) bool {
+	return slices.Contains(m.Paths, Path{From: a, To: b}) || slices.Contains(m.Paths, Path{From: b, To: a})
+}
+```
+
+13. Add the mode below the other two, and save:
+
+```go
+w.Mode("Connect", connectPlaces)
+```
+
+14. Click **Connect**, and drag from one place to another. A line follows the pointer. Double-click a path to remove it.
+
+**Copying and deleting**
+
+15. Add two actions:
+
+```go
+// duplicatePlaces copies what is selected, with the paths in between.
+func duplicatePlaces(t *script.Tool, m *WorldMap) {
+	copies := map[string]string{} // the key of each, by the one that it is a copy of
+	var added []string
+	for _, p := range m.Places {
+		if slices.Contains(t.Selected(), p.Key) {
+			key := m.newKey()
+			copies[p.Key], added = key, append(added, key)
+			p.Key, p.At = key, p.At.Add(script.Vec2{X: 40, Y: 40})
+			m.Places = append(m.Places, p)
+		}
+	}
+	for _, path := range m.Paths {
+		if from, to := copies[path.From], copies[path.To]; from != "" && to != "" {
+			m.Paths = append(m.Paths, Path{From: from, To: to})
+		}
+	}
+	t.Select(added...)
+}
+
+// deletePlaces removes what is selected, and the paths to it.
+func deletePlaces(t *script.Tool, m *WorldMap) {
+	gone := func(key string) bool { return slices.Contains(t.Selected(), key) }
+	m.Places = slices.DeleteFunc(m.Places, func(p Place) bool { return gone(p.Key) })
+	m.Paths = slices.DeleteFunc(m.Paths, func(p Path) bool { return gone(p.From) || gone(p.To) })
+}
+```
+
+16. Add them below the panel, and save:
+
+```go
+w.Action("Duplicate", script.Shortcut{Key: "D"}, duplicatePlaces)
+w.Action("Delete", script.Shortcut{}, deletePlaces)
+```
+
+17. Click **Select**, draw a box around two places that have a path, and press Cmd+D. The copies are selected, so you can drag them away at once. Press Delete, and they are gone. The menu bar has both in the menu **Map**.
+
+**In the game**
+
+18. A script puts the map into a scene. Add this to `scripts/maps.go`:
+
+```go
+// MapView shows a map in the game.
+type MapView struct{ Map script.Ref[WorldMap] }
+
+func (v *MapView) ScriptName() string { return "MapView" }
+
+func (v *MapView) Start(ctx script.Context) {
+	m, _ := v.Map.Get()
+	for _, path := range m.Paths {
+		from, ok := m.at(path.From)
+		to, too := m.at(path.To)
+		if ok && too {
+			ctx.Send(ctx.Spawn("path", from), Connect{From: from, To: to})
+		}
+	}
+	for _, p := range m.Places {
+		ctx.Send(ctx.Spawn("place", p.At), BePlace{Place: p})
+	}
+}
+
+func (v *MapView) Update(ctx script.Context, dt float64) {}
+```
+
+19. Register it in `init`, next to the others, and save:
+
+```go
+script.Register(func() script.Script { return &MapView{} })
+```
+
+20. In the main window, open the scene `main`. Add an entity with the **Script: MapView**, and choose `forest` next to **Map**. Press Cmd+S, and click **Play**.
 
 ## Saving
 
@@ -3122,11 +3535,13 @@ This works in the scene and in the picture of a sheet. It never changes the scen
 
 | To | Do this |
 |---|---|
-| zoom | pinch on a touchpad, turn the wheel of a mouse, move two fingers with Command held, or press `+` or `-` |
-| move the picture | move two fingers on a touchpad, or hold Space and drag |
+| zoom | pinch on a touchpad, turn the wheel of a mouse, or press `+` or `-` |
+| move the picture | click the hand in the lower right corner and drag, or hold Space and drag. Another click on the hand puts it away. |
 | see what is selected | press F, also in the list of entities |
 | see everything | press Shift+F |
 | go back to the start | press Cmd+0 |
+
+Two fingers on a touchpad move the picture on a Mac, and zoom when you hold Command. On other systems they zoom, like the wheel of a mouse.
 
 - The keys work after a click on the picture. The buttons in its lower right corner do the same with the mouse. The number between them is the zoom: at 200%, a pixel of the game is two pixels wide on your display. Click it to go back to the start.
 - The start shows the game's screen as large as it fits. A line shows where that screen ends, and what is outside is darker.
@@ -3139,7 +3554,7 @@ If something in the scene is [in 3D](#3d), you look at it with a camera of your 
 
 - Click **2D** at the top to see the scene as the player does, with everything 2D. You can zoom in there to work on a menu. **3D** goes back.
 - Drag to turn around the middle of the picture.
-- To zoom and move, see "Looking around" above. Zooming goes towards the middle, and moving two fingers moves over the ground. The house in the corner goes back to the start.
+- To zoom and move, see "Looking around" above. Zooming goes towards the middle, and moving the picture goes over the ground. The house in the corner goes back to the start.
 - With nothing selected, the arrow keys move over the ground too. Q and E go down and up. Hold Shift to go faster.
 - Click something to select it. Lines show how large it is, and these handles change it:
   - The square in the middle moves it over the ground.
@@ -3329,6 +3744,7 @@ CGO_ENABLED=0 go run -tags dev .
 | `swarm` | A whole game: survive ten minutes of growing swarms, and choose upgrades. Its weapons, enemies and the plan of who comes when are data. |
 | `looks` | A small scene to try the choices of a [look](#choosing-a-look), and the same kind of scene in an [isometric](#isometric-and-other-slanted-views) view |
 | `ferry` | A whole game in [2D and 3D](#a-game-in-2d-and-3d-ferry): bring twelve people home by boat before the sun sets |
+| `worldmap` | A map of places and paths, and a [workbench to draw it](#try-it-draw-a-map) with modes, actions and a selection |
 | `crowd` | A thousand entities with a script each. Change `Count` on **Crowd** to try more. |
 
 Each is a folder in `examples`.

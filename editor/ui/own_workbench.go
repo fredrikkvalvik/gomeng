@@ -238,10 +238,9 @@ func (m *workbench) modesElement(surface *viewControls) fluidui.Element {
 	m.mu.Unlock()
 	some := fluidui.Computed(rows, func(rows []row) bool { return len(rows) > 0 })
 	controls := withRows(m, surface.onPicture(modeRows).Width(fluidui.Px(modeWidth)).Padding(space, 0), modeRows, rows).BindVisible(some)
-	edge, free := fluidui.Px(space), fluidui.Length{}
 	return fluidui.FlexColumn(
 		bar.BindVisible(fluidui.Computed(modes, func(names string) bool { return names != "" })), controls,
-	).Gap(space).Align(fluidui.AlignEnd).Absolute(edge, edge, free, free)
+	).Gap(space).Align(fluidui.AlignEnd)
 }
 
 // hasElsewhere says if other rows than these have a field.

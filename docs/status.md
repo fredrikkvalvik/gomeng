@@ -66,7 +66,9 @@ The owner has tried [plan 038](plans/038-choosing-files-and-placing-things.md) a
 
 [Plan 050](plans/050-workbenches.md) opens an entry of data in a window of its own, and makes the main window from the same type. It is built and waits for the owner's review. Its Outcome lists what of the main window does not fit that type, for plan 051, in which games register workbenches.
 
-[Plan 051](plans/051-a-games-own-workbenches.md) lets a game make a workbench for its data, with a surface and panels of its own. `defense` has one in which a whole tower is designed and tried. It is built and waits for the owner's review. Plan 052, with a map editor, is next.
+[Plan 051](plans/051-a-games-own-workbenches.md) lets a game make a workbench for its data, with a surface and panels of its own. `defense` has one in which a whole tower is designed and tried. It is built and waits for the owner's review.
+
+[Plan 052](plans/052-working-on-the-surface.md) adds modes, actions, a selection and free drawing to workbenches, and a surface that follows its value. The example `worldmap` has all of them. It is built and waits for the owner's review. Trying it by hand on Linux and Windows is still to do.
 
 Milestone 6, genre features, had five parts with a plan each:
 
@@ -270,6 +272,9 @@ What the code said about it, at plan 019. Plan 021 has built the files and moved
 - `t.Field` cannot show a whole struct that is remembered, only its fields.
 - Each window with a preview takes about 90 MB of memory in the game.
 - Several windows are tried on macOS only.
+- With 100 entities with a script on a surface, a drag shows about 10 pictures a second in a dev build.
+- A new panel in the code of a workbench that is open does not show by itself: choose it from the name of another panel, or open the window again.
+- Until the user moves the view of a surface, new code fits the view to what is there. With one small thing on it, that is very close.
 - While the list of entities has the focus, F and the arrow keys are for the list, not for the picture.
 - Adding a component that needs a place in 3D to something 2D takes two undos.
 - When another program deletes the file of the open scene, the editor does not say so, and saves it again only after an edit.
