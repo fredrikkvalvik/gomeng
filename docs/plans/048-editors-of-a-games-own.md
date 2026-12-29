@@ -34,27 +34,34 @@ script.RegisterTool("Plant", func(t *script.Tool, f *Forest) {
 5. **In the scene and in previews:** `Handle` and `Brush`. A tool for a script works in the scene, and one for data in its preview. `Brush` works in 2D and in 3D, and the editor draws its circle.
 6. **One gesture is one step to undo,** whatever it changed. Escape puts all back.
 
+7. **A tool can also be for the type of a field,** and then comes with every entry and script that has such a field. That is how a package brings a type with its own editor, such as a trajectory.
+8. **A tool can draw lines and dots** in the scene or the preview, such as the way of a shot.
+
 ## Mistakes
 
-7. A tool that panics shows the error in its panel. An endless loop is stopped after about half a second. One that waits forever stops the game, and the editor then offers to restart it.
-8. If a part of a step is refused, nothing of it is done. Today the other parts can stay, so this is solved first.
-9. Two packages with a script or tool of the same name stop the game at the start, with both packages in the message.
-10. Tools never run in a release. Their code stays in it, which is some kilobytes.
+9. A tool that panics shows the error in its panel. An endless loop is stopped after about half a second. One that waits forever stops the game, and the editor then offers to restart it.
+10. If a part of a step is refused, nothing of it is done. Today the other parts can stay, so this is solved first.
+11. Two packages with a script or tool of the same name stop the game at the start, with both packages in the message.
+12. Tools never run in a release. Their code stays in it, which is some kilobytes.
 
 ## Steps, each useful alone
 
 - Steps with several edits happen whole or not at all.
 - Tools with controls, for data and scripts. Test: a map from a seed.
 - Handles, brush and placing entities, in the scene and in previews. Test: a tree brush in a Go module of its own, used by a 2D and a 3D game.
+- The trajectory editor becomes a package, `packages/trajectory`, with its type, its maths and its tools, made with nothing but what every game can use. All that knows of trajectories goes out of the engine and the editor. `defense` imports the package.
 - A chapter in the guide: make a tool, then share it.
 
 ## Not included
 
 - **Files in packages** (images, templates): a plan of its own right after this. A shared tool that uses templates of the game works without it.
-- Timelines, graphs, tools for several selected things, and turning the editor's own tools into these.
+- Timelines, graphs, tools for several selected things, and turning the editors for curves, sheets and tiles into these.
 
 ## How you verify
 
 1. Paint trees on an island in `ferry`. Undo takes one stroke.
 2. Change the tool's code while the editor is open, and see it change.
 3. Import the package in another game, and have the same tool there.
+4. Search the engine and the editor for "trajectory", and find nothing. The one in `defense` works as before.
+
+**Changed by the owner after sign-off:** the trajectory editor of plan 046 was built into the engine. It is a tool for some games and belongs in a package. Making it one is also the test of this plan: if it cannot be as good there, the tools are not good enough.
