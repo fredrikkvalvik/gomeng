@@ -55,3 +55,14 @@ Each leaves an editor that works, with its part of the guide.
 **Found out:** a scene can keep its undo when a template that it uses changes. Only if the template gets or loses components, the steps about the scene are lost.
 
 **Later, each with a plan:** renaming, duplicating and deleting scenes and templates; a page with pictures of everything; views that a game registers itself; sorting, filtering and changing many entries at once; a shorter inspector.
+
+## Outcome
+
+Built on 2026-12-29, one commit for each step. Each step was tried in the real editor, with `quest`, `cards` or `defense`.
+
+- What each panel shows, its size, the open scene and the snapping are now in `.gomeng/` in the game's folder. Snapping that was chosen for a computer before that is lost.
+- FluidUI has no field in a row of a tree. The name of something new is typed in a field that lies over its row.
+- Commands are in Cmd+P too. One that needs a selection does nothing without one, as in the menu bar.
+- Going to a file searches for it in the Files panel, where it could otherwise be far down.
+- Searching 20 000 names takes 7 ms.
+- Two tests of the examples read every TOML file of a game, and failed on the editor's own settings as soon as somebody had opened an example. They skip those now.

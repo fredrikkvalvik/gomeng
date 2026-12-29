@@ -24,6 +24,7 @@ var (
 	globalMark   = mark{lucide.Globe, sceneInk}
 	templateMark = mark{lucide.Component, templateInk}
 	dataMark     = mark{lucide.Database, dataInk}
+	scriptMark   = mark{lucide.FileCode, fileInk}
 )
 
 const markSize = 14

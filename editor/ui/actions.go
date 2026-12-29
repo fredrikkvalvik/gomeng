@@ -46,6 +46,7 @@ var (
 	viewActions = []action{
 		{id: "back", label: "Back", key: fluidui.KeyLeft, alt: true, do: (*model).goBack},
 		{id: "forward", label: "Forward", key: fluidui.KeyRight, alt: true, do: (*model).goForward},
+		{id: "go-to", label: "Go to Anything…", key: "p", do: func(m *model) { m.finder.start() }},
 		{id: "find", label: "Search the List", key: "f", do: (*model).findEntity},
 		{id: "show-selection", label: "Show the Selection (F)", do: inView(func(v *viewControls) { v.of.showSelected() })},
 		{id: "show-all", label: "Show Everything (Shift+F)", do: inView(func(v *viewControls) { v.of.showAll() })},
@@ -478,7 +479,7 @@ func enumerate(names []string) string {
 
 // asking says if a dialog waits for an answer.
 func (m *model) asking() bool {
-	return m.leaving.Get() || m.conflict.Get() || m.renaming.Get() || m.copying.Get() || m.exporting.open.Get() || m.creating.open.Get() || m.picker.open.Get() || m.code.open.Get()
+	return m.leaving.Get() || m.conflict.Get() || m.renaming.Get() || m.copying.Get() || m.exporting.open.Get() || m.creating.open.Get() || m.picker.open.Get() || m.code.open.Get() || m.finder.open.Get()
 }
 
 // mayLeave says if the editor can close now. If not, it asks the user, and the
@@ -570,6 +571,7 @@ func dialogs(m *model) []fluidui.Element {
 		newProjectDialog(m),
 		filePickerDialog(m),
 		settingsDialog(m),
+		finderDialog(m),
 		question("leaving", "Save your edits?", "Some of them are not saved yet, and would be lost.", m.leaving,
 			fluidui.Button("Don't save").ID("leaving-discard").Variant(fluidui.Destructive).OnClick(m.goOn),
 			fluidui.Button("Save").ID("leaving-save").OnClick(func() {

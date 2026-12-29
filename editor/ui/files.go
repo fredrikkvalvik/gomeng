@@ -239,13 +239,17 @@ func (b *fileBrowser) card(c fileCard) fluidui.Element {
 	var picture fluidui.Element
 	switch {
 	case c.folder != "":
-		picture = fluidui.NewIcon(lucide.Folder, fluidui.IconOptions{}).Size(cardPicture/2, cardPicture/2)
+		picture = fluidui.NewIcon(lucide.Folder, fluidui.IconOptions{Color: fileInk}).Size(cardPicture/2, cardPicture/2)
 	case c.file.Kind == api.FileImage || c.file.Kind == sheetKind:
 		picture = fluidui.NewCustom(func(r *fluidui.Renderer, bounds fluidui.Rect) { b.paint(r, bounds, c.file) }).Size(cardPicture, cardPicture)
 	case c.file.Kind == api.FileSound:
 		picture = iconButton(b.id+"/"+c.path()+"/play", "play", "Play or stop "+c.name(), func() { b.m.listen(c.file) })
 	default:
-		picture = fluidui.NewIcon(iconOf(c.file.Kind), fluidui.IconOptions{}).Size(cardPicture/2, cardPicture/2)
+		ink := fileInk
+		if c.file.Kind == templateKind {
+			ink = templateInk
+		}
+		picture = fluidui.NewIcon(iconOf(c.file.Kind), fluidui.IconOptions{Color: ink}).Size(cardPicture/2, cardPicture/2)
 	}
 	marked := b.current.Get() == c.file.Path && c.folder == ""
 	button := wideButton(b.id+"/"+c.path(), c.name(), func() { b.open(c) }).WithTooltip(c.path())

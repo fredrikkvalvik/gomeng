@@ -502,6 +502,7 @@ With `GOMENG_WINDOWLESS` set, a game with an editor runs its loop without a wind
 - `projectNodes` makes the list from the `contents` of the game. `session.Names` says what scenes and templates are listed under, from `editor.toml`; `section` turns that into a tree. A name that does not exist becomes a group, and what is under itself, after a merge for example, goes to the top.
 - `making.go`: something new is a `making`, and has a row in the project list before it exists. The name is typed in a field that lies over that row, because a FluidUI tree has none. `finish` makes it, also when the user goes on to something else.
 - `places.go`: whatever goes somewhere calls `visit` with a `session.Place`. It remembers in the `trail` where the user was, for back and forward, and what was selected there. `goTo` only goes. The path above the middle is there too.
+- `finder.go` goes to anything. It lists everything when it opens, ranks the names itself with `bestMatches`, and gives the FluidUI palette only the best ones. What was open last comes from the trail.
 - `kinds.go` has the icon and colour of each kind of thing. A FluidUI tree has one colour for a row, so `inkIcons` paints over the icons.
 - `entityTree` in `tree.go` handles searching and dragging in the list. `matching` keeps what a search finds. `place` turns the row under the pointer into the new parent and the sibling to come before.
 - `afterSaving` does something that would lose unsaved edits, such as opening another project, after asking about them. `mayLeave` does the same for closing the window.

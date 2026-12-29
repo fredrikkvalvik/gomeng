@@ -137,6 +137,7 @@ type model struct {
 	creating  newProject
 	picker    *filePicker
 	browser   *fileBrowser
+	finder    *finder
 	snapping  *snapping
 	code      *codeOpener
 	clicks    clicks
@@ -246,6 +247,7 @@ func newModel() *model {
 	m.code = newCodeOpener()
 	m.picker = newFilePicker(m)
 	m.browser = newFileBrowser(m, "files", m.openCard)
+	m.finder = newFinder(m)
 	m.browser.drags = true
 	m.panel = newScenePanel(m)
 	m.tree = &entityTree{model: m, unfolded: map[string]bool{}}

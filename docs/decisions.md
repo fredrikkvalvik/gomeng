@@ -187,6 +187,7 @@ Choices made after [the brief](brief.md). Where they differ, this file wins.
 | Panels have no content of their own: views register, and a menu in each panel chooses one. | Owner's idea. A table can be below the scene, and a view of a game's own has a place to go later. |
 | There are three panels around the middle, and no free docking. | Figma tried floating panels and went back, because they were in the way of daily work. |
 | Scenes and templates are organised only for people, in `.gomeng/editor.toml`. | Folders would change the names that scripts use, and tidying up must not break a game. |
+| Something new gets a row in the list, and its name is typed there. No dialog asks for it. | It appears where it will be, and what is right-clicked decides what it goes under. |
 | Any `name.toml` in `.gomeng/` can have a `name.local.toml` that git ignores. | Owner's choice. One rule for all files, as in other tools. |
 | The command that opens code is never read from a game's folder. | A game from somewhere else could run anything. |
 | Code opens with a command that the user types, and Gomeng suggests none. | Owner's choice. Any editor works, also in a terminal, and there is no list to keep up to date. |

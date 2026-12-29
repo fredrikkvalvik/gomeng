@@ -2699,6 +2699,7 @@ If the game has [data](#data), its types are listed under the entities. The numb
 | Cmd+N | Adds an entity, or an entry if a table is open |
 | Shift+Cmd+N | Adds a child to the selected entity |
 | Cmd+D | Duplicates the selected entity or entry |
+| Cmd+P | Goes to anything: type a part of the name of a scene, template, table, entry, entity, script, file or command, and press Enter |
 | Cmd+F | Goes to the search field above the list |
 | Option+Cmd+Left, Option+Cmd+Right | Goes back to where you were, and forward again |
 | Escape | Leaves the inside of a scene or template, when you last clicked in the list |
