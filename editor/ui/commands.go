@@ -121,6 +121,9 @@ func editCommands(m *workbench) []command {
 	}
 }
 
+// addChildID is the command that adds an entity below another.
+const addChildID = "add-child"
+
 // goToID is the command that shows what a row refers to.
 const goToID = "go"
 

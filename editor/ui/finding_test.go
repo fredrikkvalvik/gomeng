@@ -40,6 +40,27 @@ func TestShortcutsInTheFinder(t *testing.T) {
 	})
 }
 
+func TestTheFinderShowsItsKeys(t *testing.T) {
+	onEachSystem(t, threes, func(t *testing.T, e *editortest.Editor, main string) {
+		enter, tab, remove := "Enter", "Tab", "Ctrl+Shift+Backspace"
+		if main == "⌘" {
+			enter, tab, remove = "↩", "⇥", "⇧⌘⌫"
+		}
+		find(e, "square")
+		assert.True(t, e.Sees(enter+" Open, "+main+"D Duplicate, "+remove+" Delete, "+main+"R Rename, "+tab+" All"))
+		e.Press("cmd+r")
+		assert.True(t, e.Sees(enter+" Rename, Esc Back"))
+		e.Press("escape")
+
+		e.Press("cmd+a")
+		e.Type("main scene")
+		assert.False(t, e.Sees(remove), "the game begins with it")
+		e.Press("cmd+a")
+		e.Type("nothing like this")
+		assert.False(t, e.Sees(enter+" Open"))
+	})
+}
+
 // On macOS the menu bar gets a shortcut first.
 func TestTheMenuBarWorksInTheFinder(t *testing.T) {
 	editortest.Run(t, threes, func(t *testing.T, e *editortest.Editor) {

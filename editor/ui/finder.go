@@ -3,6 +3,7 @@ package ui
 import (
 	"cmp"
 	"errors"
+	"math"
 	"path"
 	"slices"
 	"strings"
@@ -41,6 +42,12 @@ const (
 	finderID  = "finder"
 	findingID = "finder/list"
 	mostFound = 50 // more than one looks through; more letters find the rest
+
+	finderWidth   = 560
+	foundHeight   = 336 // FluidUI's list does not get higher
+	refusalHeight = 64
+	legendHeight  = 30
+	legendSide    = 12 // as much as FluidUI leaves beside the search
 )
 
 func newFinder(m *model) *finder {
@@ -332,17 +339,104 @@ func finderDialog(m *model) fluidui.Element {
 			}
 		},
 		OnSelect: func(chosen fluidui.CommandSelection) { f.pick(chosen.ID) },
-	}).ID(findingID).Height(fluidui.Px(340))
+	}).ID(findingID).Height(fluidui.Px(foundHeight))
 	list.Widget.OnKey = f.key
 	refusal := fluidui.ScrollArea(
-		fluidui.FlexColumn(fluidui.Text("").ID("finder/refusal").BindText(m.mistake).Tone(fluidui.ToneDestructive)).Width(fluidui.Percent(100)),
-	).Width(fluidui.Percent(100)).Height(fluidui.Px(64)).BindVisible(fluidui.Computed(m.mistake, func(text string) bool { return text != "" }))
-	return fluidui.Dialog(list, refusal).ID(finderID).Title("Go to Anything").BindOpen(f.open).HideClose().Width(fluidui.Px(560)).
+		fluidui.FlexColumn(fluidui.Text("").ID("finder/refusal").BindText(m.mistake).Tone(fluidui.ToneDestructive)).Padding(space, legendSide).Width(fluidui.Percent(100)),
+	).Width(fluidui.Percent(100)).Height(fluidui.Px(refusalHeight)).BindVisible(fluidui.Computed(m.mistake, func(text string) bool { return text != "" }))
+	legend := fluidui.NewCustom(f.paintLegend).ID("finder/legend").Width(fluidui.Percent(100)).Height(fluidui.Px(legendHeight)).NoShrink().
+		WithBeforeLayout(func(_ *fluidui.UI, w *fluidui.Widget) {
+			text := f.legendText()
+			w.Accessibility = &fluidui.AccessibilityOptions{Label: &text, Role: fluidui.AccessibilityText}
+		})
+	const border = 1
+	content := fluidui.FlexColumn(list.Width(fluidui.Percent(100)).NoShrink(), refusal, line(), legend).Width(fluidui.Px(finderWidth - 2*border)).Height(fluidui.Percent(100))
+	// A dialog with a place of its own has no margins around what is in it.
+	return fluidui.Dialog(content).ID(finderID).AccessibleName("Go to Anything").Manual().BindOpen(f.open).HideClose().Width(fluidui.Px(finderWidth)).
+		Absolute(fluidui.Px(0), fluidui.Length{}, fluidui.Length{}, fluidui.Px(0)).
+		WithBeforeLayout(func(ui *fluidui.UI, w *fluidui.Widget) {
+			height := float64(foundHeight + legendHeight + 3*border) // around it, and above the legend
+			if m.mistake.Get() != "" {
+				height += refusalHeight
+			}
+			w.Flex.Height = fluidui.Px(height)
+			w.Flex.Top = fluidui.Px(max(0, math.Round((ui.Viewport.H-height)/3)))
+			w.Flex.Left = fluidui.Px(max(0, math.Round((ui.Viewport.W-finderWidth)/2)))
+		}).
 		OnOpenChange(func(open bool) {
 			if !open && f.open.Get() { // or else the editor has closed it
 				f.closed()
 			}
 		})
+}
+
+// hint is a key and what it does now.
+type hint struct{ keys, does string }
+
+// legend returns what the keys do to the highlighted row. The last one leads on from there. What
+// adds something is not about the row, so only Tab lists it.
+func (f *finder) legend() (hints []hint) {
+	named := func(key fluidui.Key, does string) hint { return hint{f.m.nameOf(plainKey(key)), does} }
+	switch {
+	case f.naming != nil:
+		return []hint{named(fluidui.KeyEnter, f.naming.label), named(fluidui.KeyEscape, "Back")}
+	case f.about != nil:
+		return []hint{named(fluidui.KeyEnter, "Do It"), named(fluidui.KeyEscape, "Back")}
+	case len(f.shown) == 0:
+		return nil
+	}
+	of := f.inQuestion()
+	hints = append(hints, named(fluidui.KeyEnter, "Open"))
+	all := f.m.commands.about(of.kind)
+	for _, c := range all {
+		if c.keys.key != "" && c.id != addVerb.id && c.id != addChildID && c.check(of) == nil {
+			hints = append(hints, hint{f.m.nameOf(c.keys.overText()), c.labelFor(of)})
+		}
+	}
+	if len(all) > 0 {
+		hints = append(hints, named(fluidui.KeyTab, "All"))
+	}
+	return hints
+}
+
+// legendText is the legend for who cannot see it.
+func (f *finder) legendText() string {
+	var parts []string
+	for _, h := range f.legend() {
+		parts = append(parts, h.keys+" "+h.does)
+	}
+	return strings.Join(parts, ", ")
+}
+
+// paintLegend draws the hints that there is room for. The last one is always there, at the right.
+func (f *finder) paintLegend(r *fluidui.Renderer, bounds fluidui.Rect) {
+	hints := f.legend()
+	if len(hints) == 0 {
+		return
+	}
+	const size, height, inside, between = 11, 16, 5, 14
+	widthOf := func(text string) float64 { w, _ := r.Measure(text, size, 400); return math.Ceil(w) }
+	width := func(h hint) float64 { return widthOf(h.keys) + inside + widthOf(h.does) }
+	draw := func(h hint, x float64) {
+		at := fluidui.Rect{X: x, Y: bounds.Y + (bounds.H-height)/2, W: widthOf(h.keys), H: height}
+		r.Text(at, h.keys, size, 400, r.Theme.Foreground, false)
+		at.X, at.W = at.X+at.W+inside, widthOf(h.does)
+		r.Text(at, h.does, size, 400, r.Theme.MutedForeground, false)
+	}
+	x, end := bounds.X+legendSide, bounds.X+bounds.W-legendSide
+	if last := len(hints) - 1; last > 0 {
+		end -= width(hints[last])
+		draw(hints[last], end)
+		end -= between
+		hints = hints[:last]
+	}
+	for _, h := range hints {
+		if x+width(h) > end {
+			return
+		}
+		draw(h, x)
+		x += width(h) + between
+	}
 }
 
 // bestMatches returns what matches a search, the best first. Of equal matches, those that

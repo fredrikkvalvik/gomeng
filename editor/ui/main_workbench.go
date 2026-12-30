@@ -50,7 +50,7 @@ func (m *model) register() {
 
 	m.commands.on(anEntity,
 		addVerb.with(m.isOpen, m.addEntity),
-		command{id: "add-child", label: "Add Child", keys: mainKey(fluidui.KeyN).withShift(), can: m.canEditEntity, do: m.addChild},
+		command{id: addChildID, label: "Add Child", keys: mainKey(fluidui.KeyN).withShift(), can: m.canEditEntity, do: m.addChild},
 		duplicateVerb.with(m.canEditEntity, m.duplicateEntity),
 		deleteVerb.with(m.canEditEntity, m.removeEntity),
 		renameVerb.with(m.canEditEntity, m.tree.typeName).takes(m.renameEntity),

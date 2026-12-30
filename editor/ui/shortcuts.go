@@ -76,10 +76,10 @@ func (s *shared) nameOf(k shortcut) string {
 	}
 	letter := strings.ToUpper(string(k.key))
 	if s.system == macOS {
-		names := map[fluidui.Key]string{fluidui.KeyBackspace: "⌫", fluidui.KeyLeft: "←", fluidui.KeyRight: "→"}
+		names := map[fluidui.Key]string{fluidui.KeyBackspace: "⌫", fluidui.KeyLeft: "←", fluidui.KeyRight: "→", fluidui.KeyEnter: "↩", fluidui.KeyTab: "⇥", fluidui.KeyEscape: "Esc"}
 		return held(k.alt, "⌥") + held(k.shift, "⇧") + held(k.main, "⌘") + cmp.Or(names[k.key], letter)
 	}
-	names := map[fluidui.Key]string{fluidui.KeyBackspace: "Backspace", fluidui.KeyLeft: "Left", fluidui.KeyRight: "Right"}
+	names := map[fluidui.Key]string{fluidui.KeyBackspace: "Backspace", fluidui.KeyLeft: "Left", fluidui.KeyRight: "Right", fluidui.KeyEnter: "Enter", fluidui.KeyTab: "Tab", fluidui.KeyEscape: "Esc"}
 	return held(k.main, "Ctrl+") + held(k.alt, "Alt+") + held(k.shift, "Shift+") + cmp.Or(names[k.key], letter)
 }
 

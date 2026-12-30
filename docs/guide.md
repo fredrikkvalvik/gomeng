@@ -4061,6 +4061,7 @@ You can also do things to what is found, without going there:
 
 - The shortcuts of the menus work on the highlighted row, such as Cmd+D to duplicate it. To delete it, press Shift+Cmd+Backspace. The list stays open, so you can go on with the next one.
 - Cmd+R renames an entity or entry: its name is then in the search field. Change it and press Enter, or Escape to go back.
+- The line at the bottom has the keys for the highlighted row, as far as there is room.
 - Tab lists everything that can be done to the highlighted row. Type to search that list too, press Enter to do one of them, or Escape to go back.
 
 If something cannot be done, the reason is below the list.
