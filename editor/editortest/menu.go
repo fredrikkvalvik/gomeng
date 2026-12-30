@@ -23,6 +23,22 @@ func (e *Editor) contextMenu(rows []fluidui.WidgetInfo) (items []node) {
 	return items
 }
 
+// Shortcut returns the keys that an item shows in the menu that a right click has opened.
+func (e *Editor) Shortcut(item string) string {
+	e.t.Helper()
+	for _, w := range e.ui.Inspect() {
+		if w.Kind != fluidui.ContextMenuKind || !e.ui.SelectOpen(w.ID) {
+			continue
+		}
+		menu, _ := e.ui.Lookup(w.ID)
+		if i := slices.IndexFunc(menu.Options, func(o fluidui.SelectOption) bool { return o.Label == item }); i >= 0 {
+			return menu.Options[i].Shortcut
+		}
+	}
+	e.fail("no open menu has %q", item)
+	return ""
+}
+
 // scrollMenuTo turns the wheel in the open menu, if there is one, until an item is in view.
 func (e *Editor) scrollMenuTo(name string) {
 	e.t.Helper()

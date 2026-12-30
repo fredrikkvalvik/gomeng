@@ -32,8 +32,8 @@ func (m *model) register() {
 	m.addCommands(fileMenu,
 		command{id: "new-project", label: "New Project…", stays: true, do: just(m.askForProject)},
 		command{id: "open", label: "Open Project…", keys: mainKey(fluidui.KeyO), do: just(m.pickProject)},
-		command{id: "new-scene", label: "New Scene", stays: true, do: just(func() { m.list.begin(making{kind: newScene}) })},
-		command{id: "new-template", label: "New Template", stays: true, do: just(func() { m.list.begin(making{kind: newTemplate}) })},
+		command{id: "new-scene", label: "New Scene", stays: true, can: m.isOpen, do: m.list.newScene(false)},
+		command{id: newTemplateID, label: "New Template", stays: true, can: m.isOpen, do: m.list.newTemplate},
 		command{id: "save", label: "Save", keys: mainKey(fluidui.KeyS), do: just(func() { m.save() })},
 		command{id: "export", label: "Export…", do: just(m.export)},
 		command{id: "settings", label: "Settings…", keys: mainKey(","), do: just(m.showSettings)},
@@ -49,7 +49,7 @@ func (m *model) register() {
 		command{id: "share-panels", label: "Use These Panels for the Project", do: just(func() { m.report(m.panels.share(m.panels.layout.Get())) })})...)
 
 	m.commands.on(anEntity,
-		addVerb.with(m.canAddEntity, m.addEntity),
+		addVerb.with(m.isOpen, m.addEntity),
 		command{id: "add-child", label: "Add Child", keys: mainKey(fluidui.KeyN).withShift(), can: m.canEditEntity, do: m.addChild},
 		duplicateVerb.with(m.canEditEntity, m.duplicateEntity),
 		deleteVerb.with(m.canEditEntity, m.removeEntity),
@@ -63,7 +63,9 @@ func (m *model) register() {
 		moveUpVerb.with(m.canEditEntry, m.moveEntry(-1)),
 		moveDownVerb.with(m.canEditEntry, m.moveEntry(1)),
 	)
+	m.commands.on(aTable, addVerb.with(m.canAddEntry, m.addEntry))
 	m.rowCommands()
+	m.list.register()
 	m.thingMenus = []thingMenu{{entityMenu, anEntity}, {entryMenu, anEntry}}
 	m.focusedThing, m.selectedThing = m.thingWithFocus, m.lookedAt
 
@@ -146,11 +148,14 @@ func (m *model) takeFromMiddle(view string) {
 	}
 }
 
-// thingWithFocus returns what is selected in the list or in the scene, if one of them has the
-// focus.
+// thingWithFocus returns what is selected in the scene or in one of the lists of the project, if
+// it has the focus.
 func (m *model) thingWithFocus(id string) (thing, bool) {
-	if id == treeID || id == sceneID {
+	switch id {
+	case treeID, sceneID:
 		return m.entity(m.selected.Get()), true
+	case projectListID:
+		return m.list.thing(m.list.view.State().Selected), true
 	}
 	return thing{}, false
 }

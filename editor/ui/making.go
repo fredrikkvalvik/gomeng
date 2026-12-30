@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"errors"
 	"slices"
 	"strings"
 
@@ -220,69 +221,84 @@ func (l *projectList) nameField() fluidui.Element {
 	})
 }
 
-// The choices for something new.
-const (
-	choiceScene    = "scene"
-	choiceScene3D  = "scene-3d"
-	choiceCopy     = "copy"
-	choiceTemplate = "template"
-	choiceGroup    = "group"
-	choiceDelete   = "delete"
-)
+// register has the commands for what is in the list. Something new is listed under what the
+// command is about.
+func (l *projectList) register() {
+	m := l.m
+	group := command{id: "group", label: "Put in a New Group", apart: true, stays: true, can: l.canGroup, do: l.newGroup}
+	remove := deleteVerb.with(m.canDelete, m.askToDelete)
+	remove.apart, remove.stays = true, true
+	twin := duplicateVerb.with(m.isOpen, l.newCopy)
+	twin.labelOf, twin.stays = func(of thing) string { return "New Copy of " + plainTitle(of.at.Scene) }, true
+	scene, template := addVerb.as("New Scene").with(m.isOpen, l.newScene(false)), addVerb.as("New Template").with(m.isOpen, l.newTemplate)
+	scene.stays, template.stays = true, true
+	scene3D := command{id: "new-scene-3d", label: "New Scene in 3D", stays: true, can: m.isOpen, do: l.newScene(true)}
+	otherTemplate := command{id: newTemplateID, label: "New Template", stays: true, can: m.isOpen, do: l.newTemplate}
 
-var newOptions = []fluidui.SelectOption{
-	{Value: choiceScene, Label: "New Scene"},
-	{Value: choiceScene3D, Label: "New Scene in 3D"},
-	{Value: choiceTemplate, Label: "New Template"},
+	m.commands.on(aScene, scene, scene3D, twin, group, remove)
+	m.commands.on(aTemplate, template, group, remove)
+	m.commands.on(someScenes, scene, scene3D, group)
+	m.commands.on(someTemplates, template, group)
+	m.commands.on(theProject, scene, scene3D, otherTemplate)
 }
 
-// menuOptions is the menu of a row. What is made there is listed under it.
-func (l *projectList) menuOptions() []fluidui.SelectOption {
-	at, isFile := placeOf(l.clicked)
-	var options []fluidui.SelectOption
-	switch headingOf(l.clicked) {
+// newTemplateID is the command where a new scene has the shortcut.
+const newTemplateID = "new-template"
+
+// thing returns what a node is.
+func (l *projectList) thing(node string) thing {
+	if at, ok := placeOf(node); ok {
+		return l.m.thingAt(at)
+	}
+	switch headingOf(node) {
 	case sceneNodes:
-		options = append(options, newOptions[0], newOptions[1])
-		if isFile {
-			options = append(options, fluidui.SelectOption{Value: choiceCopy, Label: "New Copy of " + plainTitle(at.Scene)})
-		}
+		return thing{kind: someScenes, key: node}
 	case templateNodes:
-		options = append(options, newOptions[2])
+		return thing{kind: someTemplates, key: node}
 	case dataNodes:
-		return nil
-	default:
-		return newOptions
+		return thing{kind: inert, key: node}
 	}
-	if l.canMove(l.clicked) {
-		options = append(options, fluidui.SelectOption{Kind: fluidui.MenuSeparator}, fluidui.SelectOption{Value: choiceGroup, Label: "Put in a New Group"})
-	}
-	if p := l.m.project.Get(); isFile {
-		options = append(options, fluidui.SelectOption{Kind: fluidui.MenuSeparator},
-			fluidui.SelectOption{Value: choiceDelete, Label: "Delete", Disabled: at.Scene == p.start || at.Scene == p.global})
-	}
-	return options
+	return thing{kind: theProject}
 }
 
-// act does what was picked in the menu of a row, or in the one of the plus.
-func (l *projectList) act(choice string) {
-	clicked := l.clicked
-	l.clicked = ""
-	under := clicked
-	if under == sceneNodes+l.m.project.Get().global {
-		under = ""
+// nodeFor is the reverse of thing.
+func nodeFor(of thing) string {
+	if of.key != "" {
+		return of.key
 	}
-	switch choice {
-	case choiceScene, choiceScene3D:
-		l.begin(making{kind: newScene, in3D: choice == choiceScene3D, under: under})
-	case choiceCopy:
-		at, _ := placeOf(clicked)
-		l.begin(making{kind: newScene, copyOf: at.Scene, under: l.node(clicked).Parent})
-	case choiceTemplate:
-		l.begin(making{kind: newTemplate, under: under})
-	case choiceGroup:
-		l.begin(making{kind: newGroup, of: under, under: l.node(under).Parent})
-	case choiceDelete:
-		at, _ := placeOf(clicked)
-		l.m.askToDelete(at.Scene)
+	return nodeOf(of.at)
+}
+
+// under returns the node that something new is listed under. Nothing is under the global scene.
+func (l *projectList) under(of thing) string {
+	if of.kind == aScene && of.at.Scene == l.m.project.Get().global {
+		return ""
 	}
+	return nodeFor(of)
+}
+
+func (l *projectList) newScene(in3D bool) func(of thing) {
+	return func(of thing) { l.begin(making{kind: newScene, in3D: in3D, under: l.under(of)}) }
+}
+
+func (l *projectList) newTemplate(of thing) {
+	l.begin(making{kind: newTemplate, under: l.under(of)})
+}
+
+func (l *projectList) newCopy(of thing) {
+	l.begin(making{kind: newScene, copyOf: of.at.Scene, under: l.node(nodeFor(of)).Parent})
+}
+
+func (l *projectList) newGroup(of thing) {
+	l.begin(making{kind: newGroup, of: nodeFor(of), under: l.node(nodeFor(of)).Parent})
+}
+
+func (l *projectList) canGroup(of thing) error {
+	if l.m.search.Get() != "" {
+		return errors.New("empty the search first")
+	}
+	if !l.canMove(nodeFor(of)) {
+		return errors.New("this stays where it is")
+	}
+	return nil
 }

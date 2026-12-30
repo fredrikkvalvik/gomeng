@@ -11,7 +11,7 @@ import (
 	"github.com/fredrikkvalvik/gomeng/editor/ui"
 )
 
-// threes is yard with lists that have a middle, and towers that nothing uses.
+// threes is yard with groups in the project, lists that have a middle, and a tower and a template that nothing uses.
 var threes = yard.With("data/cards.toml", `format = 1
 
 [[entry]]
@@ -31,7 +31,8 @@ key = "cannon"
 
 [[entry]]
 key = "wall"
-`)
+`).With("templates/rock.toml", quarry["templates/rock.toml"]).
+	With(".gomeng/editor.toml", "[scenes]\nboss = \"Fights\"\n\n[templates]\nrock = \"Stones\"\n")
 
 // inMenuOf picks a command in the menu of a thing in threes, by the kind of it.
 var inMenuOf = map[string]func(e *editortest.Editor, label string){
@@ -46,6 +47,24 @@ var inMenuOf = map[string]func(e *editortest.Editor, label string){
 	},
 	"row":       func(e *editortest.Editor, label string) { pickInList(e, "Levels", label) },
 	"reference": func(e *editortest.Editor, label string) { pickInList(e, "Parts", label) },
+	"table":     func(e *editortest.Editor, label string) { pickInProject(e, "towers", label) },
+	"scene":     func(e *editortest.Editor, label string) { pickInProject(e, "boss", label) },
+	"scenes":    func(e *editortest.Editor, label string) { pickInProject(e, "Fights", label) },
+	"template":  func(e *editortest.Editor, label string) { pickInProject(e, "rock", label) },
+	"templates": func(e *editortest.Editor, label string) { pickInProject(e, "Stones", label) },
+	"project":   func(e *editortest.Editor, label string) { showProject(e); e.Choose("New", label) },
+}
+
+func showProject(e *editortest.Editor) {
+	if e.Sees("Show the project") {
+		e.Click("Show the project")
+	}
+}
+
+func pickInProject(e *editortest.Editor, node, label string) {
+	showProject(e)
+	e.Panel("Project", func(list *editortest.Scope) { list.RightClick(node) })
+	e.Click(label)
 }
 
 func pickInList(e *editortest.Editor, list, label string) {
@@ -90,15 +109,18 @@ func TestUndoTakesBackEveryCommand(t *testing.T) {
 						e.Command("Save")
 						return scenesAndData(t, e)
 					}
-					in(e, "Duplicate")
+					do := func() {
+						in(e, c.Label)
+						if e.IsTyping() {
+							e.Type("renamed")
+							e.Press("enter")
+						}
+					}
+					do()
 					save() // the editor can write a file with other spaces than it had
 					e.Command("Undo")
 					before := save()
-					in(e, c.Label)
-					if e.IsTyping() {
-						e.Type("renamed")
-						e.Press("enter")
-					}
+					do()
 					assert.NotEqual(t, before, save())
 					e.Command("Undo")
 					assert.Equal(t, before, save())
@@ -106,4 +128,96 @@ func TestUndoTakesBackEveryCommand(t *testing.T) {
 			})
 		}
 	}
+}
+
+// onEachSystem runs a test with the keys of each system. main is what its menus call the main key.
+func onEachSystem(t *testing.T, project editortest.Project, test func(t *testing.T, e *editortest.Editor, main string)) {
+	t.Helper()
+	for system, main := range map[string]string{"darwin": "⌘", "windows": "Ctrl+", "linux": "Ctrl+"} {
+		t.Run(system, func(t *testing.T) {
+			editortest.RunOn(t, system, project, func(t *testing.T, e *editortest.Editor) { test(t, e, main) })
+		})
+	}
+}
+
+func TestMenusShowShortcuts(t *testing.T) {
+	onEachSystem(t, yard, func(t *testing.T, e *editortest.Editor, main string) {
+		e.RightClick("Square")
+		assert.Equal(t, main+"D", e.Shortcut("Duplicate"))
+		assert.Equal(t, map[string]string{"⌘": "⌫", "Ctrl+": "Backspace"}[main], e.Shortcut("Delete"))
+		assert.Empty(t, e.Shortcut("Make Template"))
+	})
+}
+
+// What has the focus is what a shortcut is about.
+func TestShortcutsInTheProject(t *testing.T) {
+	onEachSystem(t, threes, func(t *testing.T, e *editortest.Editor, _ string) {
+		e.Entity("Square", func(square *editortest.Entity) { square.Select() })
+		e.Click("Show the project")
+		e.Panel("Project", func(list *editortest.Scope) {
+			e.Press("up")
+			e.Press("cmd+d")
+			e.Type("copy")
+			e.Press("escape")
+			assert.Len(t, e.Game.Entities(), 3, "the entity that is selected inside the scene is not meant")
+
+			list.Click("rock")
+			e.Click("Show the project")
+			e.Press("backspace")
+			e.Dialog("Delete the file?", func(question *editortest.Scope) { question.Click("Delete") })
+			assert.NotContains(t, list.Tree(), "    rock")
+
+			list.Click("towers")
+			e.Press("cmd+n")
+		})
+		e.Table("towers", func(towers *editortest.Table) { assert.Len(t, towers.InGame(), 5) })
+		e.Press("cmd+n")
+		e.Table("towers", func(towers *editortest.Table) { assert.Len(t, towers.InGame(), 6, "its table has the focus") })
+	})
+}
+
+func TestPlainKeysAreForTextsFirst(t *testing.T) {
+	onEachSystem(t, yard, func(t *testing.T, e *editortest.Editor, _ string) {
+		e.Entity("Square", func(square *editortest.Entity) {
+			square.Select()
+			e.Click("Search the list")
+			e.Type("Squ")
+			e.Press("backspace")
+			e.Press("cmd+backspace")
+			assert.Contains(t, e.Game.Entities(), "Square")
+			square.Select()
+			e.Press("backspace")
+			assert.NotContains(t, e.Game.Entities(), "Square")
+		})
+	})
+}
+
+func TestTheMenuOfACard(t *testing.T) {
+	editortest.Run(t, animated.With("templates/rock.toml", quarry["templates/rock.toml"]), func(t *testing.T, e *editortest.Editor) {
+		e.Panel("Files", func(files *editortest.Scope) {
+			files.Choose("Kind of file", "Templates")
+			files.RightClick("rock")
+			e.Click("Delete")
+			e.Dialog("Delete the file?", func(question *editortest.Scope) { question.Click("Delete") })
+			assert.False(t, files.Sees("rock"))
+
+			files.Choose("Kind of file", "Sheets")
+			files.RightClick("hero")
+			e.Click("Duplicate")
+			assert.True(t, files.Sees("hero-2"))
+
+			files.RightClick("hero-2")
+			e.Click("Rename")
+			e.Press("cmd+a")
+			e.Type("villain")
+			e.Press("enter")
+			assert.True(t, files.Sees("villain"))
+
+			files.Choose("Kind of file", "Images")
+			files.RightClick(editortest.Beside("Search for a file", 20, 60))
+			assert.False(t, e.Sees("Rename"))
+		})
+		e.Click("Back")
+		assert.True(t, e.Sees("Show the project"))
+	})
 }

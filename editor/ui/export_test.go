@@ -12,7 +12,10 @@ type Registered struct {
 	Stays     bool // Undo does not take it back
 }
 
-var kindNames = map[kind]string{wholeWindow: "window", anEntity: "entity", anEntry: "entry", aRow: "row", aReference: "reference"}
+var kindNames = map[kind]string{
+	wholeWindow: "window", anEntity: "entity", anEntry: "entry", aRow: "row", aReference: "reference",
+	aTable: "table", aScene: "scene", aTemplate: "template", someScenes: "scenes", someTemplates: "templates", theProject: "project",
+}
 
 // CommandsOfMain returns the commands of the main window, by the name of what they are about.
 func CommandsOfMain() map[string][]Registered {
@@ -23,7 +26,7 @@ func CommandsOfMain() map[string][]Registered {
 			panic(fmt.Sprint("a kind of thing without a name for tests: ", of))
 		}
 		for _, c := range registered {
-			all[name] = append(all[name], Registered{ID: c.id, Label: c.label, Stays: c.stays})
+			all[name] = append(all[name], Registered{ID: c.id, Label: c.labelFor(thing{at: session.Place{Scene: "boss.toml"}}), Stays: c.stays})
 		}
 	}
 	return all

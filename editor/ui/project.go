@@ -81,8 +81,10 @@ func (p contents) above(name string) (names []string) {
 // projectPane is the project, or what is inside the open scene or template.
 func projectPane(m *model) fluidui.Element {
 	outside := fluidui.Computed(m.inside, func(in bool) bool { return !in })
-	add := fluidui.NewDropdownMenu("", fluidui.DropdownMenuProps{Variant: fluidui.Ghost, OnAction: m.list.act}).
-		ID("make").Icon("plus").AccessibleName("New").WithTooltip("New").Size(26, rowHeight).Options(newOptions).BindEnabled(m.hasScene)
+	inProject := thing{kind: theProject}
+	add := fluidui.NewDropdownMenu("", fluidui.DropdownMenuProps{Variant: fluidui.Ghost, OnAction: func(id string) { m.act(id, inProject) }}).
+		ID("make").Icon("plus").AccessibleName("New").WithTooltip("New").Size(26, rowHeight).BindEnabled(m.hasScene).
+		BindOptions(fluidui.Computed(m.hasScene, func(bool) []fluidui.SelectOption { return m.optionsOf(inProject) }))
 	icon := fluidui.NewCustom(func(r *fluidui.Renderer, bounds fluidui.Rect) {
 		m.markOf(session.Place{Scene: m.sceneFile.Get()}).paint(r, bounds)
 	}).Size(markSize, markSize).NoShrink()
@@ -127,7 +129,6 @@ type projectList struct {
 
 	pressed string                  // the node under the pointer, while that can be a click or a drag
 	dropped *fluidui.Property[bool] // never set: a binding is the way to hear of drags
-	clicked string                  // the node that the menu is about
 
 	making *fluidui.Property[making]
 	name   *fluidui.Property[string] // of what is being made
@@ -198,11 +199,10 @@ func (l *projectList) element() fluidui.Element {
 		inkIcons(ui, l.view, listIndent, func() map[string]treeMark { return l.marks })
 		l.handlePointer(ui)
 	})
-	menu := fluidui.NewContextMenu(fluidui.ContextMenuProps{OnAction: l.act}, element).ID("project-menu").Grow(1)
-	menu.Widget.OptionsAt = func(x, y float64) []fluidui.SelectOption {
-		l.clicked, _ = l.view.RowAt(x, y)
-		return l.menuOptions()
-	}
+	menu := m.commandMenu("project-menu", element, func(x, y float64) thing {
+		node, _ := l.view.RowAt(x, y)
+		return l.thing(node)
+	})
 	return fluidui.FlexColumn(menu, l.nameField()).Grow(1)
 }
 

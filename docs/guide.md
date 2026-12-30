@@ -3820,7 +3820,9 @@ These are for the [3D world](#3d):
 - `gomeng edit`, in the folder of a game or in any folder inside of it, opens that game. `gomeng edit <folder>` opens the one in that folder. Elsewhere, `gomeng edit` opens the last one that you had open, and says which.
 - In the folder of Gomeng, `mise run editor` opens the first example. Add a name to open another, as in `mise run editor waves`; [The examples](#the-examples) lists them.
 
-Shortcuts are written for a Mac. On other systems, use Ctrl where it says Cmd.
+Shortcuts are written for a Mac. On other systems, use Ctrl where it says Cmd, and Alt where it says Option.
+
+A right click on something in a list, a table or the project opens a menu with all that can be done to it, with the shortcuts that your system has for that. What cannot be done now is grey. A shortcut is about what you last clicked: with Cmd+D you duplicate an entity after a click in the scene, and a row after a click in a list.
 
 **The project**
 
@@ -3872,6 +3874,7 @@ Where both say something, the local file counts. **View > Use These Panels for t
 - Drag an image, a sheet or a model into the scene. That makes an entity that shows it, where you let go. A model needs a scene [in 3D](#3d), and lands on the ground.
 - Drag a template to [place it](#placing-a-template-many-times), or double-click it to place it in the middle of the view. One with a `Transform3D` needs a 3D scene too.
 - Click the triangle on a sound to hear it, and again to stop it. Clicking a sheet opens it.
+- Right-click a sheet or a template for the same menu that it has in its table or in the project, for example to delete it.
 
 **The scene**
 
@@ -4056,9 +4059,9 @@ The type of a field decides that. It is the same for all games:
 | Cmd+Z | Undoes your last edit. While you type in a field, it undoes typing. |
 | Shift+Cmd+Z | Makes the edit again |
 | Cmd+S | Saves all scenes, templates and data |
-| Cmd+N | Adds an entity, or an entry if a table is open |
+| Cmd+N | Adds one of what you last clicked: an entity, an entry of a table, a row of a list, or a scene or template in the project |
 | Shift+Cmd+N | Adds a child to the selected entity |
-| Cmd+D | Duplicates the selected entity or entry |
+| Cmd+D | Duplicates what is selected: an entity, an entry, a row of a list, or a scene |
 | Cmd+P | Goes to anything: type a part of the name of a scene, template, table, entry, entity, script, file or command, and press Enter |
 | Cmd+F | Goes to the search field above the list |
 | Option+Cmd+Left, Option+Cmd+Right | Goes back to where you were, and forward again |
@@ -4067,7 +4070,7 @@ The type of a field decides that. It is the same for all games:
 | F | Shows what is selected, when you last clicked in the list or the scene |
 | Shift+F | Shows everything, when you last clicked in the scene |
 | Cmd+0 | Shows the whole screen of the game again |
-| Backspace | Deletes the selected entity or entry, when you last clicked in the list, the scene or the table |
+| Backspace or Delete | Deletes what is selected in the list, the scene, the table or the project that you last clicked in. For a scene or template, the editor asks first |
 
 Edits to scenes, templates and data are undone in the order you made them. The editor goes to what it changes, so you always see it. While an entry is open in its [workbench](#the-workbench-of-an-entry), its edits are undone there.
 

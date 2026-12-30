@@ -158,7 +158,7 @@ func newModel() *model {
 	m.snapping = newSnapping()
 	m.browser = newFileBrowser(m.workbench, "files", m.openCard)
 	m.finder = newFinder(m)
-	m.browser.drags = true
+	m.browser.drags, m.browser.about = true, m.cardThing
 	m.panel = newScenePanel(m)
 	m.surfaces = append(m.surfaces, &m.panel.gripped)
 	m.tree = &entityTree{model: m, unfolded: map[string]bool{}}

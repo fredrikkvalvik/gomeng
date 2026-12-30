@@ -108,6 +108,7 @@ type fileBrowser struct {
 	id      string
 	pick    func(file session.File)
 	drags   bool                      // cards can be dragged; then Space no longer opens one, but Enter does
+	about   func(session.File) thing  // what the menu of a card is about; nil if cards have none
 	kind    *fluidui.Property[string] // one of filekind, or anyKind
 	folder  *fluidui.Property[string]
 	search  *fluidui.Property[string]
@@ -207,7 +208,21 @@ func (b *fileBrowser) element(more ...fluidui.Element) fluidui.Element {
 			return nil
 		},
 	})
+	if b.about != nil {
+		area = b.m.commandMenu(b.id+"/menu", area, b.cardAt)
+	}
 	return fluidui.FlexColumn(top, area).ID(b.id).Gap(space).Width(fluidui.Percent(100))
+}
+
+// cardAt returns what the card at a point in the window is about.
+func (b *fileBrowser) cardAt(x, y float64) thing {
+	ui := b.m.ui.Load()
+	for _, c := range b.shown.Get() {
+		if at, ok := ui.Bounds(b.id + "/" + c.path()); ok && c.folder == "" && at.Contains(x, y) {
+			return b.about(c.file)
+		}
+	}
+	return thing{kind: inert}
 }
 
 func (b *fileBrowser) cards(cards []fileCard) fluidui.Element {
@@ -360,6 +375,17 @@ func filesControls(b *fileBrowser) []fluidui.Element {
 // filesPane has everything that can be used in a scene or a field, to drag it there.
 func filesPane(b *fileBrowser) fluidui.Element {
 	return fluidui.FlexColumn(b.element().Grow(1)).Padding(space, space, 0, 2*space)
+}
+
+// cardThing returns what the menu of a card is about.
+func (m *model) cardThing(file session.File) thing {
+	switch file.Kind {
+	case sheetKind:
+		return m.entryOf(api.SheetTable, file.Path)
+	case templateKind:
+		return m.thingAt(session.Place{Scene: file.Path})
+	}
+	return thing{kind: inert}
 }
 
 // openCard does what a click on a card of the panel means: it shows more of it, if there is

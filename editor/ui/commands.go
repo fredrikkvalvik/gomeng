@@ -19,8 +19,9 @@ import (
 // command is something the user can do. It is registered once, for the kind of thing that it is
 // about. Menus, shortcuts and buttons come from that.
 type command struct {
-	id, label string // the ID stays the same
-	menu      string // of the menu bar, for one that is about the whole window
+	id, label string                // the ID stays the same
+	labelOf   func(of thing) string // in place of the label, if it depends on the thing
+	menu      string                // of the menu bar, for one that is about the whole window
 	keys      shortcut
 	do        func(of thing)
 	can       func(of thing) error // says why it cannot be done now; nil if it always can
@@ -274,6 +275,13 @@ func (c command) check(of thing) error {
 	return c.can(of)
 }
 
+func (c command) labelFor(of thing) string {
+	if c.labelOf != nil {
+		return c.labelOf(of)
+	}
+	return c.label
+}
+
 // find returns the command with an ID for a thing.
 func (m *workbench) find(id string, of thing) (command, bool) {
 	all := m.commands.about(of.kind)
@@ -345,7 +353,12 @@ func (m *workbench) commandMenu(id string, element fluidui.Element, at func(x, y
 	menu := fluidui.NewContextMenu(fluidui.ContextMenuProps{OnAction: func(id string) { m.act(id, of) }}, element).ID(id).Grow(1)
 	menu.Widget.OptionsAt = func(x, y float64) []fluidui.SelectOption {
 		of = at(x, y)
-		return m.optionsOf(of)
+		options := m.optionsOf(of)
+		if len(options) == 0 {
+			ui := m.ui.Load()
+			ui.Post(ui.CloseSelect) // or there would be an empty box
+		}
+		return options
 	}
 	return menu
 }
@@ -356,7 +369,7 @@ func (m *workbench) optionsOf(of thing) (options []fluidui.SelectOption) {
 		if c.apart {
 			options = append(options, fluidui.SelectOption{Kind: fluidui.MenuSeparator})
 		}
-		options = append(options, fluidui.SelectOption{Value: c.id, Label: c.label, Disabled: c.check(of) != nil})
+		options = append(options, fluidui.SelectOption{Value: c.id, Label: c.labelFor(of), Shortcut: m.nameOf(c.keys), Disabled: c.check(of) != nil})
 	}
 	return options
 }
@@ -505,7 +518,7 @@ func (m *model) selectNewEntry(table, key string, err error) {
 		return
 	}
 	if m.table.Get() != table {
-		m.openTable(table)
+		m.visit(session.Place{Table: table})
 	}
 	m.entry.Set(key)
 }
@@ -545,9 +558,12 @@ func (m *model) moveEntry(by int) func(of thing) {
 
 // typeKey lets the user type another key for an entry, in its table.
 func (m *model) typeKey(of thing) {
-	if d := m.showing(of.at.Table); d != nil && d.grid != nil {
-		m.report(d.grid.EditCell(of.at.Key, keyColumn))
-	}
+	m.visit(of.at) // the table can be closed
+	m.ui.Load().Post(func() {
+		if d := m.showing(of.at.Table); d != nil && d.grid != nil {
+			m.report(d.grid.EditCell(of.at.Key, keyColumn))
+		}
+	})
 }
 
 // The choices for a new component: a type, a script by name, or a script that is to be made.
@@ -659,8 +675,9 @@ func (m *model) openScene(name string) bool {
 	return err == nil
 }
 
-// askToDelete is about a scene or template, by the name of its file.
-func (m *model) askToDelete(name string) {
+// askToDelete is about a scene or template.
+func (m *model) askToDelete(of thing) {
+	name := of.at.Scene
 	if !m.finishTyping() {
 		return
 	}
