@@ -77,6 +77,7 @@ func Run(cfg Config) error {
 	if g.editor, err = editorlink.Connect(g); err != nil {
 		return err
 	}
+	g.scripts.LogProblems()
 	if !g.editor.Connected() {
 		if err := g.open(); err != nil {
 			return err

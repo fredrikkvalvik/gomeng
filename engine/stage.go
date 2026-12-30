@@ -40,7 +40,11 @@ func NewStage(cfg Config) (*Stage, error) {
 		return nil, err
 	}
 	scripts, err := scripting.NewManager(".", gameFiles(), cfg.Scripts)
-	return &Stage{config: cfg, scripts: scripts}, err
+	if err != nil {
+		return nil, err
+	}
+	scripts.LogProblems()
+	return &Stage{config: cfg, scripts: scripts}, nil
 }
 
 // Restart starts the game from its beginning, or from another scene if start is

@@ -84,7 +84,7 @@ func (r reader) fieldsOf(s reflect.Value) ([]api.Field, error) {
 func setField(s reflect.Value, name string, v api.Value) error {
 	f, ok := s.Type().FieldByName(name)
 	if !ok || !f.IsExported() {
-		return fmt.Errorf("no exported field %s", name)
+		return fmt.Errorf("there is no field %s", name)
 	}
 	fresh := reflect.New(f.Type).Elem()
 	if err := into(v, fresh); err != nil {
