@@ -262,3 +262,5 @@ Choices made after [the brief](brief.md). Where they differ, this file wins.
 | A setting is yours, the game's, or yours for one game, and the later one wins. What just happened, such as recent projects, is not a setting. | Owner's choice: how somebody opens the editor is personal, and how scenes are listed is not. |
 | Settings are read by our own code, not by Viper. | Viper ignores the case of names, and writes what it merged into one file. |
 | Only your own `config.toml` can name a command to run. | Both files in a game's folder can come from somebody else. |
+| `gomeng new` starts a game. Everything that writes files from a pattern inside a game is under `gomeng generate`. | Owner's choice. `new` is where a project begins, and one other place says that it writes files. |
+| A new script has only what every script needs, in a file named in small letters without underscores. | Owner's choice. Underscores can give a file an ending that makes Go leave it out, such as `_test` or `_windows`. |

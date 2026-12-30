@@ -37,13 +37,19 @@ func Is(dir string) error {
 	if err := isFolder(dir); err != nil {
 		return err
 	}
-	from := build.Default
-	from.BuildTags = append(slices.Clone(from.BuildTags), devTag)
-	code, _ := from.ImportDir(dir, 0) // it has what could be read
-	if code.Name != "main" || !slices.Contains(code.Imports, engineModule+"/engine") {
+	if code := packageIn(dir); code.Name != "main" || !slices.Contains(code.Imports, engineModule+"/engine") {
 		return fmt.Errorf("%s is not a Gomeng game: it needs a main.go that imports %s", dir, engineModule+"/engine")
 	}
 	return nil
+}
+
+// packageIn returns what could be read of the package in a folder. Its name is empty if there
+// is none.
+func packageIn(dir string) *build.Package {
+	from := build.Default
+	from.BuildTags = append(slices.Clone(from.BuildTags), devTag)
+	code, _ := from.ImportDir(dir, 0)
+	return code
 }
 
 func isFolder(dir string) error {

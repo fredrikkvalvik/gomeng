@@ -4,11 +4,7 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
-	"go/ast"
-	"go/parser"
-	"go/token"
 	"io"
-	"io/fs"
 	"log/slog"
 	"os"
 	"os/exec"
@@ -17,6 +13,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/fredrikkvalvik/gomeng/project"
 )
 
 // CodeLine is a line in a file of Go code.
@@ -43,83 +41,11 @@ func CodeIn(text string) (at CodeLine, ok bool) {
 // ScriptCode returns where the type of a script is in the code of the game. The code need
 // not compile.
 func (s *Session) ScriptCode(name string) (at CodeLine, err error) {
-	err = s.walkCode(func(path string, code []byte) error {
-		if strings.HasSuffix(path, "_test.go") || !bytes.Contains(code, []byte(strconv.Quote(name))) {
-			return nil
-		}
-		files := token.NewFileSet()
-		file, _ := parser.ParseFile(files, path, code, parser.SkipObjectResolution) // it has what could be read
-		if file == nil {
-			return nil
-		}
-		if pos := scriptIn(file, name); pos.IsValid() {
-			at = CodeLine{File: path, Line: files.Position(pos).Line}
-			return fs.SkipAll
-		}
-		return nil
-	})
+	at.File, at.Line, err = project.FindScript(s.dir, name)
 	if err == nil && at.File == "" {
 		err = fmt.Errorf("the script %s is not in the code of this game", name)
 	}
 	return at, err
-}
-
-// scriptIn returns the place of the type whose method ScriptName returns a name, or that of
-// the method if the type is in another file.
-func scriptIn(file *ast.File, name string) token.Pos {
-	for _, d := range file.Decls {
-		f, ok := d.(*ast.FuncDecl)
-		if !ok || f.Name.Name != "ScriptName" || f.Recv == nil || len(f.Recv.List) != 1 || f.Body == nil {
-			continue
-		}
-		named := false
-		ast.Inspect(f.Body, func(n ast.Node) bool {
-			text, ok := n.(*ast.BasicLit)
-			named = named || ok && text.Value == strconv.Quote(name)
-			return true
-		})
-		if !named {
-			continue
-		}
-		of := f.Recv.List[0].Type
-		if star, ok := of.(*ast.StarExpr); ok {
-			of = star.X
-		}
-		for _, d := range file.Decls {
-			g, ok := d.(*ast.GenDecl)
-			if !ok {
-				continue
-			}
-			for _, spec := range g.Specs {
-				if t, ok := spec.(*ast.TypeSpec); ok {
-					if receiver, ok := of.(*ast.Ident); ok && receiver.Name == t.Name.Name {
-						return t.Pos()
-					}
-				}
-			}
-		}
-		return f.Pos()
-	}
-	return token.NoPos
-}
-
-// walkCode calls do with every file of Go code in the game's directory, with its path
-// relative to that.
-func (s *Session) walkCode(do func(path string, code []byte) error) error {
-	return filepath.WalkDir(s.dir, func(path string, entry fs.DirEntry, err error) error {
-		if err != nil || entry.IsDir() || filepath.Ext(path) != ".go" {
-			return err
-		}
-		code, err := os.ReadFile(path)
-		if err != nil {
-			return err
-		}
-		name, err := filepath.Rel(s.dir, path)
-		if err != nil {
-			return err
-		}
-		return do(name, code)
-	})
 }
 
 // failsWithin is how long a command can take to show that it does not work. What an editor

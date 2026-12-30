@@ -30,6 +30,10 @@ func TestEveryCommandIsExplained(t *testing.T) {
 		names = append(names, c.Name())
 		assert.NotEmpty(t, c.Short, c.Name())
 		assert.Contains(t, c.Example, "gomeng "+c.Name())
+		for _, below := range c.Commands() {
+			assert.NotEmpty(t, below.Short, below.CommandPath())
+			assert.Contains(t, below.Example, below.CommandPath())
+		}
 	}
 	assert.Equal(t, []string{"new", "edit", "run"}, names[:3], "in the order one needs them")
 	out, _, err := gomeng()
@@ -60,6 +64,29 @@ func TestCommandsFindTheGame(t *testing.T) {
 	out, _, err = gomeng("version")
 	assert.NoError(t, err)
 	assert.Contains(t, out, "The engine of mover: from ")
+}
+
+func TestGenerate(t *testing.T) {
+	out, _, err := gomeng("gen")
+	require.NoError(t, err)
+	assert.Contains(t, out, "gomeng generate script Bird")
+	assert.Contains(t, out, "Make a script")
+	_, problems, err := gomeng("generate", "scirpt", "Bird")
+	assert.Error(t, err)
+	assert.Contains(t, problems, `unknown command "scirpt"`)
+
+	dir := t.TempDir()
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "main.go"), []byte("package main\n\nimport _ \"github.com/fredrikkvalvik/gomeng/engine\"\n"), 0o644))
+	require.NoError(t, os.Mkdir(filepath.Join(dir, "scripts"), 0o755))
+	t.Chdir(filepath.Join(dir, "scripts"))
+	out, _, err = gomeng("generate", "script", "Bird")
+	require.NoError(t, err)
+	assert.Regexp(t, `^The script is in .*bird\.go\nIn the editor, it is under Add component\.\n$`, out)
+	assert.FileExists(t, filepath.Join(dir, "scripts", "bird.go"))
+	out, problems, err = gomeng("gen", "script", "Bird")
+	assert.Error(t, err)
+	assert.Contains(t, problems, "there is a script Bird already")
+	assert.NotContains(t, out+problems, "Usage:")
 }
 
 func TestFoldersAreCompleted(t *testing.T) {

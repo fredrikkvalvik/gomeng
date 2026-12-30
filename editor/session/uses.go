@@ -11,6 +11,7 @@ import (
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/data"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
+	"github.com/fredrikkvalvik/gomeng/project"
 )
 
 // Use is a place that refers to an entry of data.
@@ -225,7 +226,7 @@ func (s *Session) renaming(table, key, to string) (edits []documentEdit, err err
 // code means, and does not find a key that is put together from parts.
 func (s *Session) UsesInCode(key string) (uses []CodeLine, err error) {
 	quoted := []byte(strconv.Quote(key))
-	err = s.walkCode(func(path string, code []byte) error {
+	err = project.WalkCode(s.dir, func(path string, code []byte) error {
 		for i, line := range bytes.Split(code, []byte("\n")) {
 			if bytes.Contains(line, quoted) {
 				uses = append(uses, CodeLine{path, i + 1})

@@ -74,6 +74,8 @@ What is in `packages/` is optional. Scripts import it, `engine` never does, and 
 
 A game has the engine as it was pushed. To try changes that are not, point the game to this folder with `go mod edit -replace=github.com/fredrikkvalvik/gomeng=<folder>`, and take that out again with `-dropreplace`. The tests do the same.
 
+`project.NewScript` in `script.go` makes a file with a new script, for `gomeng generate script` and for the editor. `scriptName` makes a name in Go of what somebody typed, and `scriptFile` a name without underscores, so Go never leaves the file out because of its ending. `isFree` reads the code to see what is taken: by a script, by anything in the package, or by a file. `FindScript` finds the type of a script in the code, also for `session.Session.ScriptCode`.
+
 `realDir` comes first in `Export`: Go compares paths without links, and otherwise ignores the overlay without a word.
 
 ## The command gomeng
@@ -81,6 +83,7 @@ A game has the engine as it was pushed. To try changes that are not, point the g
 `cmd/gomeng` has a Cobra command for each thing one does with a game, and no work of its own. `mise run editor` and `mise run export` start it on an example.
 
 - **Which game.** `project.Find` goes upwards to the first folder that `project.Is` a game: its main package imports the engine. It reads only the files, without starting Go. The mark is not `go.mod`, which the examples do not have. `gomeng edit` outside of a game takes `Folders.LastGame`.
+- **Making files.** `gomeng new` makes a game. Everything that makes files inside one is a command below `generateCommand`, and its files come from a `.tmpl` in `project`.
 - **Starting Go.** Everything in `project` that needs Go uses `goTool`, which switches the C compiler off, and `explain`, which has the message for when Go is not installed. The editor builds games with the same `project.Build`.
 - **Ending.** `gomeng run` builds the game and starts the result, because ending `go run` alone leaves the game running. Ctrl+C reaches the game as an interrupt. Where a system has none, as on Windows, or after three seconds, the game is ended.
 - **Mistakes.** `SilenceUsage` is set right before a command runs, so the usage shows only after a mistake in the arguments.

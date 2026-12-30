@@ -83,6 +83,10 @@ func TestNewGame(t *testing.T) {
 	require.NoError(t, create(t.Context(), dir, "My Game", func(ctx context.Context, dir string) error {
 		return runGo(ctx, dir, "mod", "edit", "-replace="+engineModule+"="+engine, "-require="+engineModule+"@v0.0.0")
 	}))
+	for _, name := range tricky {
+		_, _, err := NewScript(dir, name)
+		require.NoError(t, err, name)
+	}
 	var said strings.Builder
 	assert.NoError(t, Test(t.Context(), dir, &said), "%s", &said)
 	needs, err := os.ReadFile(filepath.Join(dir, "go.mod"))
