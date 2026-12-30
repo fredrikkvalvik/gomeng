@@ -28,12 +28,39 @@ run = 'cd "examples/${usage_example?}" && go run .'
 description = "Open the editor on an example"
 usage = 'arg "[example]" default="mover" help="A folder in examples"'
 env = { CGO_ENABLED = "1" }
-run = 'go run ./editor "examples/${usage_example?}"'
+run = 'go run ./cmd/gomeng edit "examples/${usage_example?}"'
 
 [tasks.export]
 description = "Make releases of an example for Linux, Windows and this computer"
 usage = 'arg "[example]" default="mover" help="A folder in examples"'
+env = { CGO_ENABLED = "1" }
 run = 'go run ./cmd/gomeng export "examples/${usage_example?}"'
+
+[tasks.install]
+description = "Install the command gomeng from this folder"
+env = { CGO_ENABLED = "1" }
+run = '''
+set -e
+flags=
+if [ "$(uname)" = Darwin ]; then
+  flags='-extldflags=-Wl,-w' # its linker warns about versions of macOS, which looks like a failure
+fi
+go install -ldflags "$flags" ./cmd/gomeng
+folder=$(go env GOBIN)
+if [ -z "$folder" ]; then
+  folder=$(go env GOPATH)
+  folder="${folder%%:*}/bin"
+fi
+echo "Installed in $folder"
+case "$folder" in "$(go env GOROOT)"/*)
+  echo "That folder belongs to $(go env GOVERSION) only: with another version of Go, gomeng is not found."
+  echo "To put it in a folder of your own: GOBIN=<folder> mise run install" ;;
+esac
+case ":$PATH:" in
+  *":$folder:"*) ;;
+  *) echo "Add that folder to your PATH, or the terminal does not find gomeng." ;;
+esac
+'''
 
 [tasks.lint]
 description = "Check formatting and run go vet in both modes"

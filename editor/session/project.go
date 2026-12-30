@@ -3,13 +3,11 @@ package session
 import (
 	"bytes"
 	"context"
-	"errors"
 	"fmt"
 	"log/slog"
 	"net"
 	"os"
 	"os/exec"
-	"path/filepath"
 	"slices"
 	"strings"
 
@@ -36,8 +34,8 @@ type Launcher interface {
 // FromSource returns what builds the game in a directory with the Go tools, or says why it is
 // not a game.
 func FromSource(dir string, log *Log) (Launcher, error) {
-	if err := checkGame(dir); err != nil {
-		return nil, err
+	if err := project.Is(dir); err != nil {
+		return nil, fmt.Errorf("open project: %w", err)
 	}
 	return &sourceDir{dir: dir, log: log}, nil
 }
@@ -66,14 +64,8 @@ func (p *sourceDir) Build(ctx context.Context) (changed func(context.Context) bo
 	}
 	// The old binary may be running, so the new one gets a name of its own.
 	p.builds++
-	binary := filepath.Join(p.output, fmt.Sprintf("game-%d", p.builds))
-	cmd := exec.CommandContext(ctx, "go", "build", "-tags", "dev", "-o", binary, ".")
-	cmd.Dir = p.dir
-	cmd.Env = append(os.Environ(), "CGO_ENABLED=0") // a game needs no C compiler, but the editor may run with one
-	if out, err := cmd.CombinedOutput(); err != nil {
-		if out = bytes.TrimSpace(out); len(out) > 0 {
-			err = errors.New(string(out)) // the compiler says more than the exit status
-		}
+	binary, err := project.Build(ctx, p.dir, p.output, fmt.Sprintf("game-%d", p.builds))
+	if err != nil {
 		return changed, fmt.Errorf("the game does not build: %w", err)
 	}
 	if p.binary != "" {

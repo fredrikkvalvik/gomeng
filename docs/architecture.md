@@ -34,15 +34,15 @@ How the code works now. The reasons are in [decisions.md](decisions.md).
 | `packages/collision` | What touches what, who is near, and moving with walls | `engine/script` |
 | `packages/random` | Random numbers from a seed, which can be saved | nothing |
 | `packages/trajectory` | How something gets from one place to another, and the tool to draw that | `engine/script` |
-| `project` | Makes the folder of a new game, checks a game, and makes releases of it | `api`, `data`, `scene`, `filekind`, `modelfile` |
-| `cmd/gomeng` | The same from the command line | `project` |
+| `project` | Makes and finds the folder of a game, runs, tests and checks it, and makes releases of it | `api`, `data`, `scene`, `filekind`, `modelfile` |
 | `editor/session` | The editor without its window: runs the game, holds the scene and the data | `api`, `value`, `data`, `scene`, `filewatch`, `protocol`, `project` |
 | `editor/player` | Plays a sound file in the editor, without the game | `soundfile`, `oto` |
 | `editor/ui` | The editor's window | `editor/session`, `editor/player`, `api`, `value`, `data`, `scene`, `protocol`, FluidUI |
 | `editor/editortest` | Tests of the editor: its real window, with a fake game | `editor/ui`, `editor/session`, `api`, `value`, `data`, `scene`, `script`, `protocol`, FluidUI, testify |
+| `cmd/gomeng` | The program that people install: its commands and their texts | `project`, `editor/session`, `editor/ui`, Cobra |
 | `examples/*` | Sample games, laid out like real ones | `engine`, `engine/api`, `engine/script`, `packages/*`, and `engine/gametest` in tests |
 
-Imports only go down these layers. Everything is one Go module, so the editor and the engine always have the same version. Games still get nothing of Wails, because Go gives them only what they import, and nothing below the editor may import that; a test in `project` checks both. Only `editor/ui`, and `editor/editortest` for its tests, know FluidUI. Only `engine/scripting` knows Yaegi, only `engine/toml` knows TOML, only `engine/graphics` and `engine/window` know raylib, and only `engine` knows `oto`. `scene` and `scripting` do not know each other; `engine` connects them.
+Imports only go down these layers. Everything is one Go module, so the editor and the engine always have the same version. Games still get nothing of Wails, because Go gives them only what they import, and nothing below the editor may import that; a test in `project` checks both. Only `editor/ui`, and `editor/editortest` for its tests, know FluidUI, and only `cmd/gomeng` knows Cobra. Only `engine/scripting` knows Yaegi, only `engine/toml` knows TOML, only `engine/graphics` and `engine/window` know raylib, and only `engine` knows `oto`. `scene` and `scripting` do not know each other; `engine` connects them.
 
 What is in `packages/` is optional. Scripts import it, `engine` never does, and it uses nothing that a game's own package could not. In a dev build it is interpreted like the scripts. With 300 things, `collision` then takes 0.8 ms to fill a `Space`, 0.2 ms for one `Within` and 5 ms to ask for each of them what it touches; compiled, all of it is below 0.1 ms.
 
@@ -70,11 +70,22 @@ What is in `packages/` is optional. Scripts import it, `engine` never does, and 
 2. `pack` writes a Go file with a `//go:embed` line for each file and an `init` that calls `engine.Pack`. `go build -overlay` makes Go see it in the game's folder, so nothing is written there.
 3. It builds each target with `CGO_ENABLED=0` into a temporary folder, and moves them to `build/` when all have worked. See [Without a C compiler](#without-a-c-compiler).
 
-`project.New` makes a game from the files in `project/newgame`. Those that end in `.tmpl` are filled in; the ending also keeps Go from compiling them here. It works in a temporary folder next to the new one, so a failure leaves nothing. `go get -tool` adds the engine from GitHub, together with the command `gomeng`, which the game then has as `go tool gomeng`.
+`project.New` makes a game from the files in `project/newgame`. Those that end in `.tmpl` are filled in; the ending also keeps Go from compiling them here. It works in a temporary folder next to the new one, so a failure leaves nothing. `go get` adds the engine from GitHub.
 
 A game has the engine as it was pushed. To try changes that are not, point the game to this folder with `go mod edit -replace=github.com/fredrikkvalvik/gomeng=<folder>`, and take that out again with `-dropreplace`. The tests do the same.
 
 `realDir` comes first in `Export`: Go compares paths without links, and otherwise ignores the overlay without a word.
+
+## The command gomeng
+
+`cmd/gomeng` has a Cobra command for each thing one does with a game, and no work of its own. `mise run editor` and `mise run export` start it on an example.
+
+- **Which game.** `project.Find` goes upwards to the first folder that `project.Is` a game: its main package imports the engine. It reads only the files, without starting Go. The mark is not `go.mod`, which the examples do not have. `gomeng edit` outside of a game takes `session.LastGame`.
+- **Starting Go.** Everything in `project` that needs Go uses `goTool`, which switches the C compiler off, and `explain`, which has the message for when Go is not installed. The editor builds games with the same `project.Build`.
+- **Ending.** `gomeng run` builds the game and starts the result, because ending `go run` alone leaves the game running. Ctrl+C reaches the game as an interrupt. Where a system has none, as on Windows, or after three seconds, the game is ended.
+- **Mistakes.** `SilenceUsage` is set right before a command runs, so the usage shows only after a mistake in the arguments.
+- **What the terminal shows** while the editor is open is what the game prints, and problems. `quietTerminal` in `editor/ui` leaves out a line of FluidUI, and the level of Wails' log is that of warnings.
+- `mise run install` installs the program from the folder of the engine. It tells the linker of a Mac to be quiet: Go's own files are for another version of macOS, which gives harmless warnings.
 
 ## Running a script
 

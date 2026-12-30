@@ -5,8 +5,7 @@ package ui
 
 import (
 	"fmt"
-	"os"
-	"path/filepath"
+	"log/slog"
 	"runtime"
 	"slices"
 	"strings"
@@ -142,16 +141,17 @@ func (w realWindow) SetTitle(title string) { w.WebviewWindow.SetTitle(title) }
 // Close does not wait, because it may be called on the thread that has to do it.
 func (w realWindow) Close() { go w.WebviewWindow.Close() }
 
-// Run opens the editor on the game in dir. If that is empty, it is the last one
-// that was open. On macOS it does not return.
+// Run opens the editor on the game in dir, or on no game if that is empty. On macOS it does
+// not return.
 func Run(dir string) error {
+	quietTerminal()
 	theme, err := loadTheme()
 	if err != nil {
 		return fmt.Errorf("load the editor's theme: %w", err)
 	}
-	config, err := os.UserConfigDir()
+	memory, err := session.Memory()
 	if err != nil {
-		return fmt.Errorf("find where to remember projects: %w", err)
+		return err
 	}
 	cache, err := session.UserCache()
 	if err != nil {
@@ -167,7 +167,7 @@ func Run(dir string) error {
 	}
 	w = NewWindow(Outside{
 		System: runtime.GOOS,
-		Memory: filepath.Join(config, "gomeng"), Cache: cache, Games: session.FromSource, NewGame: project.New,
+		Memory: memory, Cache: cache, Games: session.FromSource, NewGame: project.New,
 		Quit:       func() { app.Quit() },
 		PickFolder: func() (string, error) { return ask("Open Project", false) },
 		PickPlace:  func() (string, error) { return ask("Where to Put the Game", true) },
@@ -188,14 +188,12 @@ func Run(dir string) error {
 		},
 	})
 	m := w.m
-	if last := m.recent.Get(); dir == "" && len(last) > 0 {
-		dir = last[0]
-	}
 	if dir != "" {
 		w.Open(dir)
 	}
 	app = application.New(application.Options{
 		Name:       "Gomeng",
+		LogLevel:   slog.LevelWarn, // of Wails itself; nobody needs to know which version it has
 		Mac:        application.MacOptions{ApplicationShouldTerminateAfterLastWindowClosed: true},
 		ShouldQuit: w.MayClose,
 		OnShutdown: w.Close,

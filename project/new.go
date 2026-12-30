@@ -9,7 +9,6 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"runtime"
 	"strings"
@@ -39,7 +38,7 @@ func FolderName(title string) string {
 // is no new folder.
 func New(ctx context.Context, dir, title string) error {
 	return create(ctx, dir, title, func(ctx context.Context, dir string) error {
-		if err := runGo(ctx, dir, "get", "-tool", engineModule+"/cmd/gomeng@main"); err != nil {
+		if err := runGo(ctx, dir, "get", engineModule+"@main"); err != nil {
 			return fmt.Errorf("get the engine from %s: %w", engineModule, err)
 		}
 		return nil
@@ -53,12 +52,12 @@ func create(ctx context.Context, dir, title string, require func(ctx context.Con
 			err = fmt.Errorf("make a new game: %w", err)
 		}
 	}()
+	if dir, err = filepath.Abs(dir); err != nil {
+		return err
+	}
 	name := FolderName(title)
 	if name == "" {
 		return errors.New("its name needs a letter from a to z, or a digit")
-	}
-	if dir, err = filepath.Abs(dir); err != nil {
-		return err
 	}
 	if there, err := os.ReadDir(dir); len(there) > 0 {
 		return fmt.Errorf("%s has files in it already", dir)
@@ -138,11 +137,4 @@ func write(dir, module, title string) error {
 		}
 	}
 	return nil
-}
-
-func runGo(ctx context.Context, dir string, args ...string) error {
-	cmd := exec.CommandContext(ctx, "go", args...)
-	cmd.Dir = dir
-	_, err := cmd.Output()
-	return explain(err)
 }

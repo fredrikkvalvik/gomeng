@@ -8,10 +8,8 @@ import (
 	"io/fs"
 	"log/slog"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"slices"
-	"strings"
 	"sync"
 	"sync/atomic"
 
@@ -19,12 +17,8 @@ import (
 	"github.com/fredrikkvalvik/gomeng/protocol"
 )
 
-const (
-	// recentLimit is how many projects a Workspace remembers.
-	recentLimit = 10
-	// enginePath is what the main package of every game imports.
-	enginePath = "github.com/fredrikkvalvik/gomeng/engine"
-)
+// recentLimit is how many projects a Workspace remembers.
+const recentLimit = 10
 
 // Games returns what builds and starts the game in a directory, or says why it is not a game.
 // It is FromSource, except in tests.
@@ -54,6 +48,25 @@ type NewGame func(ctx context.Context, dir, title string) error
 func NewWorkspace(dir string, games Games, out Output) *Workspace {
 	recent := filepath.Join(dir, "recent")
 	return &Workspace{recentFile: recent, placeFile: filepath.Join(dir, "new-games"), codeFile: filepath.Join(dir, "code-command"), games: games, out: out, recent: readAs[[]string](recent)}
+}
+
+// Memory returns the directory where the editor of the user remembers things.
+func Memory() (string, error) {
+	config, err := os.UserConfigDir()
+	if err != nil {
+		return "", fmt.Errorf("find where to remember projects: %w", err)
+	}
+	return filepath.Join(config, "gomeng"), nil
+}
+
+// LastGame returns the directory of the last project that is still there, or nothing.
+func LastGame(memory string) string {
+	for _, dir := range readAs[[]string](filepath.Join(memory, "recent")) {
+		if project.Is(dir) == nil {
+			return dir
+		}
+	}
+	return ""
 }
 
 // NewGamesIn returns the directory that the last new game went in, or that of the user.
@@ -148,27 +161,6 @@ func (w *Workspace) remember(dir string) {
 	if err := writeAs(w.recentFile, w.recent); err != nil {
 		slog.Warn("recent projects not saved", "error", err) // the project is open all the same
 	}
-}
-
-// checkGame says why dir is not a game, if it is not. Code that does not
-// compile is fine: the session shows what is wrong with it.
-func checkGame(dir string) error {
-	if info, err := os.Stat(dir); err != nil {
-		return fmt.Errorf("open project: %w", err)
-	} else if !info.IsDir() {
-		return fmt.Errorf("open project: %s is not a folder", dir)
-	}
-	list := exec.Command("go", "list", "-e", "-tags", "dev", "-f", `{{.Name}}{{range .Imports}} {{.}}{{end}}`, ".")
-	list.Dir = dir
-	out, err := list.Output()
-	if errors.Is(err, exec.ErrNotFound) {
-		return fmt.Errorf("open project: %w", err)
-	}
-	words := strings.Fields(string(out))
-	if len(words) == 0 || words[0] != "main" || !slices.Contains(words, enginePath) {
-		return fmt.Errorf("%s is not a Gomeng game: it needs a main.go that imports %s", dir, enginePath)
-	}
-	return nil
 }
 
 // readAs reads something that writeAs has written. What cannot be read is as if it had never

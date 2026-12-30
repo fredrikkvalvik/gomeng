@@ -10,14 +10,6 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestCheckGame(t *testing.T) {
-	assert.NoError(t, checkGame("../../examples/mover"))
-	assert.ErrorContains(t, checkGame("../../examples/mover/scripts"), "not a Gomeng game")
-	assert.ErrorContains(t, checkGame(t.TempDir()), "not a Gomeng game")
-	assert.Error(t, checkGame("../../examples/missing"))
-	assert.ErrorContains(t, checkGame("workspace_test.go"), "not a folder")
-}
-
 func TestABadFolderChangesNothing(t *testing.T) {
 	dir := filepath.Join(t.TempDir(), "gomeng")
 	w := NewWorkspace(dir, FromSource, Output{Log: NewLog(func([]LogLine) {}), Changed: func(View) { assert.Fail(t, "nothing is open") }})
@@ -44,6 +36,17 @@ func TestRecentProjects(t *testing.T) {
 
 	require.NoError(t, os.WriteFile(file, []byte("broken"), 0o644))
 	assert.Empty(t, NewWorkspace(dir, FromSource, Output{}).Recent())
+}
+
+func TestTheLastGame(t *testing.T) {
+	mover, err := filepath.Abs("../../examples/mover")
+	require.NoError(t, err)
+	memory := t.TempDir()
+	assert.Empty(t, LastGame(memory))
+	w := NewWorkspace(memory, FromSource, Output{})
+	w.remember(mover)
+	w.remember(filepath.Join(memory, "gone"))
+	assert.Equal(t, mover, LastGame(memory))
 }
 
 func TestNewGamesIn(t *testing.T) {
