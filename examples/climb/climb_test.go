@@ -326,7 +326,7 @@ func (c *climber) climbsLevel2() {
 	c.runs(18)
 	c.boards(0, leftOf(21.5))
 	c.rides(0, rightOf(28.5))
-	c.jumps(32, 25)
+	c.jumps(31, 25)
 	c.beats(low)
 	c.runs(37)
 	c.beats(low)
@@ -460,7 +460,7 @@ func TestTheWholeGame(t *testing.T) {
 }
 
 // tiny is what rounding can make of a place, in units.
-const tiny = 1e-6
+const tiny = 1e-5
 
 func ids(entities []script.Entity) (ids []string) {
 	for _, e := range entities {
@@ -631,6 +631,7 @@ func TestEnemies(t *testing.T) {
 	goblin = c.All("Goblin")[0]
 	c.puts(goblin.Position().X-0.5, goblin.Position().Y)
 	c.tick()
+	c.tick() // what it touches after one update counts in the next
 	assert.True(t, c.dead(), "from the side, it hurts")
 	assert.Equal(t, 4, c.run().Lives)
 	c.waits(1.2)

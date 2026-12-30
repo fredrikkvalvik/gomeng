@@ -2,7 +2,7 @@ package scripts
 
 import (
 	"github.com/fredrikkvalvik/gomeng/engine/script"
-	"github.com/fredrikkvalvik/gomeng/packages/collision"
+	"github.com/fredrikkvalvik/gomeng/packages/physics2d"
 )
 
 func init() {
@@ -65,22 +65,18 @@ func (f *Foe) Update(ctx script.Context, dt float64) {
 	if !there || f.state.Dazed {
 		return
 	}
-	walls, ok := ground(ctx)
-	if !ok {
-		return
-	}
 	at, to := ctx.Position(), hero.Position()
 	switch away := at.Distance(to); {
 	case away < caught:
 		ctx.Announce(FightAsked{Foe: ctx.ID(), Kind: f.Kind})
 	case away < f.Sight:
-		f.move(ctx, walls, at.Toward(to, f.Chase*dt).Sub(at))
+		physics2d.Walk(ctx, at.Toward(to, f.Chase*dt).Sub(at))
 	default:
-		f.stroll(ctx, walls, dt)
+		f.stroll(ctx, dt)
 	}
 }
 
-func (f *Foe) stroll(ctx script.Context, walls collision.Walls, dt float64) {
+func (f *Foe) stroll(ctx script.Context, dt float64) {
 	step := f.Speed * dt
 	if f.state.Back {
 		step = -step
@@ -90,16 +86,9 @@ func (f *Foe) stroll(ctx script.Context, walls collision.Walls, dt float64) {
 		f.state.Back = true
 	} else if off < -f.Range {
 		f.state.Back = false
-	} else if hit := f.move(ctx, walls, script.Vec2{X: step}); hit.Left || hit.Right {
+	} else if hit := physics2d.Walk(ctx, script.Vec2{X: step}); hit.Left || hit.Right {
 		f.state.Back = !f.state.Back
 	}
-}
-
-// move goes as far as the ground allows.
-func (f *Foe) move(ctx script.Context, walls collision.Walls, by script.Vec2) collision.Hit {
-	hit := collision.Move(walls, feet, ctx.Position(), by)
-	ctx.SetPosition(hit.Position)
-	return hit
 }
 
 func (f *Foe) SaveState() ([]byte, error) { return script.Encode(f.state) }

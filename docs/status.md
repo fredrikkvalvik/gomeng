@@ -172,7 +172,7 @@ What the code said about it, at plan 019. Plan 021 has built the files and moved
 
 - **Controllers and keys that players can change.** Today: scripts and the component `Menu` ask for actions, and a table has the keys for each, see [plan 043](plans/043-actions.md). It also says how the rest fits in. There are no controllers, and only the table can change keys.
 - **Saved games that survive updates.** A way to convert old saves. Today: they have a format number of the engine's, and one with another number is refused with a message. Nothing converts them, and a game has no number of its own for its scripts' state.
-- **A debug view in the running game:** the time of a frame, the number of entities, and the shapes of collisions. The owner would rather have this, as UI of the engine inside the game, than a dev mode that game builds have by default. Today: nothing. Collisions are in the package `collision`, so the engine does not know their shapes.
+- **A debug view in the running game:** the time of a frame, the number of entities, and the shapes of collisions. The owner would rather have this, as UI of the engine inside the game, than a dev mode that game builds have by default. Today: nothing. Colliders are in the package `physics2d`, so the engine does not know their shapes.
 
 *Working with AI tools,* in or right after milestone 8:
 

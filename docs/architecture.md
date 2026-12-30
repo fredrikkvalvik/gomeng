@@ -31,7 +31,6 @@ How the code works now. The reasons are in [decisions.md](decisions.md).
 | `engine` | What a game's `main` imports: window, loop, images, drawing, text, layout, the camera, the mouse, sound, saved games, pictures for the editor | all of the above, `oto` |
 | `engine/gametest` | Plays a game from a Go test, without a window | `engine`, `engine/script`, `engine/window` |
 | `packages/camera` | Where a camera goes: following, staying in an area, whole pixels | `engine/script` |
-| `packages/collision` | What touches what, who is near, and moving with walls | `engine/script` |
 | `packages/physics2d` | Physics in 2D: a system and its components | `engine/script`, `box2d-go` |
 | `packages/random` | Random numbers from a seed, which can be saved | nothing |
 | `packages/trajectory` | How something gets from one place to another, and the tool to draw that | `engine/script` |
@@ -45,7 +44,7 @@ How the code works now. The reasons are in [decisions.md](decisions.md).
 
 Imports only go down these layers. Everything is one Go module, so the editor and the engine always have the same version. Games still get nothing of Wails, because Go gives them only what they import, and nothing below the editor may import that; a test in `project` checks both. Only `editor/ui`, and `editor/editortest` for its tests, know FluidUI, and only `cmd/gomeng` knows Cobra. Only `engine/scripting` knows Yaegi, only `engine/toml` knows TOML, only `engine/graphics` and `engine/window` know raylib, only `engine` knows `oto`, and only `packages/physics2d` knows Box2D. `scene` and `scripting` do not know each other; `engine` connects them.
 
-What is in `packages/` is optional. Scripts import it, `engine` never does, and it uses nothing that a game's own package could not. In a dev build it is interpreted like the scripts, unless it calls `script.Compile`. With 300 things, `collision` then takes 0.8 ms to fill a `Space`, 0.2 ms for one `Within` and 5 ms to ask for each of them what it touches; compiled, all of it is below 0.1 ms.
+What is in `packages/` is optional. Scripts import it, `engine` never does, and it uses nothing that a game's own package could not. In a dev build it is interpreted like the scripts, unless it calls `script.Compile`.
 
 `gametest` is made of `engine.Stage`, a game that only goes on when it is told to. The tests of one game share its loaded scripts, because loading them takes half a second in a dev build. Pictures need a window and the main thread, so `gametest.Main` runs the tests with `window.Beside`: it keeps a hidden window on the main thread, and `window.Do` hands it what draws.
 

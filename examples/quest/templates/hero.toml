@@ -4,6 +4,7 @@ format = 1
 id = "5y93iz"
 name = "Hero"
 position = [10.0, 5.625]
+groups = ["figure"]
 
 [[entity.component]]
 type = "Sprite"
@@ -16,6 +17,27 @@ frame = 0
 [[entity.component]]
 type = "Script"
 name = "Hero"
+
+[[entity.component]]
+type = "physics2d.Collider"
+shape = "box"
+size = [0.625, 0.375]
+offset = [0.0, 0.25]
+sensor = false
+ledge = false
+through = ""
+bounce = 0.0
+friction = 0.6
+
+[[entity.component]]
+type = "physics2d.Body"
+steered = true
+velocity = [0.0, 0.0]
+spin = 0.0
+upright = false
+weight = 1.0
+gravity = 1.0
+drag = 0.0
 
 [[entity]]
 id = "825rjx"

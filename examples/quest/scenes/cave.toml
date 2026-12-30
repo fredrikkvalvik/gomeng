@@ -63,6 +63,15 @@ rows = [
 type = "DepthSort"
 
 [[entity.component]]
+type = "physics2d.Tiles"
+solid = "solid"
+ledge = ""
+left = true
+right = true
+top = true
+bottom = true
+
+[[entity.component]]
 type = "Script"
 name = "Place"
 fields = { Entrance = "From village", Tune = "cave" }
@@ -89,7 +98,18 @@ id = "b5324w"
 name = "Thing"
 parent = "rbcb6f"
 position = [37.5, 20.5]
-groups = ["solid"]
+groups = ["solid", "figure"]
+
+[[entity.component]]
+type = "physics2d.Collider"
+shape = "box"
+size = [0.875, 0.875]
+offset = [0.0, 0.25]
+sensor = false
+ledge = false
+through = ""
+bounce = 0.0
+friction = 0.6
 
 [[entity.component]]
 type = "Sprite"
@@ -114,7 +134,18 @@ id = "652hyt"
 name = "Thing"
 parent = "rbcb6f"
 position = [38.5, 20.5]
-groups = ["solid"]
+groups = ["solid", "figure"]
+
+[[entity.component]]
+type = "physics2d.Collider"
+shape = "box"
+size = [0.875, 0.875]
+offset = [0.0, 0.25]
+sensor = false
+ledge = false
+through = ""
+bounce = 0.0
+friction = 0.6
 
 [[entity.component]]
 type = "Sprite"
@@ -139,7 +170,18 @@ id = "ad7zz7"
 name = "Thing"
 parent = "rbcb6f"
 position = [10.5, 30.5]
-groups = ["solid"]
+groups = ["solid", "figure"]
+
+[[entity.component]]
+type = "physics2d.Collider"
+shape = "box"
+size = [0.875, 0.875]
+offset = [0.0, 0.25]
+sensor = false
+ledge = false
+through = ""
+bounce = 0.0
+friction = 0.6
 
 [[entity.component]]
 type = "Sprite"
@@ -159,7 +201,18 @@ id = "r7phgh"
 name = "Thing"
 parent = "rbcb6f"
 position = [27.5, 25.5]
-groups = ["solid"]
+groups = ["solid", "figure"]
+
+[[entity.component]]
+type = "physics2d.Collider"
+shape = "box"
+size = [0.875, 0.875]
+offset = [0.0, 0.25]
+sensor = false
+ledge = false
+through = ""
+bounce = 0.0
+friction = 0.6
 
 [[entity.component]]
 type = "Sprite"
@@ -184,7 +237,18 @@ id = "jwgs2m"
 name = "Chest"
 parent = "rbcb6f"
 position = [25.5, 7.5]
-groups = ["solid"]
+groups = ["solid", "figure"]
+
+[[entity.component]]
+type = "physics2d.Collider"
+shape = "box"
+size = [0.875, 0.875]
+offset = [0.0, 0.25]
+sensor = false
+ledge = false
+through = ""
+bounce = 0.0
+friction = 0.6
 
 [[entity.component]]
 type = "Sprite"
@@ -204,7 +268,18 @@ id = "bfea4m"
 name = "Chest"
 parent = "rbcb6f"
 position = [4.5, 10.5]
-groups = ["solid"]
+groups = ["solid", "figure"]
+
+[[entity.component]]
+type = "physics2d.Collider"
+shape = "box"
+size = [0.875, 0.875]
+offset = [0.0, 0.25]
+sensor = false
+ledge = false
+through = ""
+bounce = 0.0
+friction = 0.6
 
 [[entity.component]]
 type = "Sprite"
@@ -224,7 +299,18 @@ id = "ugt2b5"
 name = "Chest"
 parent = "rbcb6f"
 position = [13.5, 19.5]
-groups = ["solid"]
+groups = ["solid", "figure"]
+
+[[entity.component]]
+type = "physics2d.Collider"
+shape = "box"
+size = [0.875, 0.875]
+offset = [0.0, 0.25]
+sensor = false
+ledge = false
+through = ""
+bounce = 0.0
+friction = 0.6
 
 [[entity.component]]
 type = "Sprite"
@@ -244,7 +330,18 @@ id = "kpumkz"
 name = "Chest"
 parent = "rbcb6f"
 position = [11.5, 32.5]
-groups = ["solid"]
+groups = ["solid", "figure"]
+
+[[entity.component]]
+type = "physics2d.Collider"
+shape = "box"
+size = [0.875, 0.875]
+offset = [0.0, 0.25]
+sensor = false
+ledge = false
+through = ""
+bounce = 0.0
+friction = 0.6
 
 [[entity.component]]
 type = "Sprite"
@@ -264,6 +361,7 @@ id = "5by85k"
 name = "Foe"
 parent = "rbcb6f"
 position = [9.5, 20.5]
+groups = ["figure"]
 
 [[entity.component]]
 type = "Sprite"
@@ -272,6 +370,27 @@ sheet = "foes"
 animation = "slime"
 direction = 0
 frame = 0
+
+[[entity.component]]
+type = "physics2d.Collider"
+shape = "box"
+size = [0.625, 0.375]
+offset = [0.0, 0.25]
+sensor = false
+ledge = false
+through = "figure"
+bounce = 0.0
+friction = 0.6
+
+[[entity.component]]
+type = "physics2d.Body"
+steered = true
+velocity = [0.0, 0.0]
+spin = 0.0
+upright = false
+weight = 1.0
+gravity = 1.0
+drag = 0.0
 
 [[entity.component]]
 type = "Script"
@@ -283,6 +402,7 @@ id = "jf7bjq"
 name = "Foe"
 parent = "rbcb6f"
 position = [10.5, 23.5]
+groups = ["figure"]
 
 [[entity.component]]
 type = "Sprite"
@@ -291,6 +411,27 @@ sheet = "foes"
 animation = "slime"
 direction = 0
 frame = 0
+
+[[entity.component]]
+type = "physics2d.Collider"
+shape = "box"
+size = [0.625, 0.375]
+offset = [0.0, 0.25]
+sensor = false
+ledge = false
+through = "figure"
+bounce = 0.0
+friction = 0.6
+
+[[entity.component]]
+type = "physics2d.Body"
+steered = true
+velocity = [0.0, 0.0]
+spin = 0.0
+upright = false
+weight = 1.0
+gravity = 1.0
+drag = 0.0
 
 [[entity.component]]
 type = "Script"
@@ -302,6 +443,7 @@ id = "b68a42"
 name = "Foe"
 parent = "rbcb6f"
 position = [29.5, 18.5]
+groups = ["figure"]
 
 [[entity.component]]
 type = "Sprite"
@@ -310,6 +452,27 @@ sheet = "foes"
 animation = "slime"
 direction = 0
 frame = 0
+
+[[entity.component]]
+type = "physics2d.Collider"
+shape = "box"
+size = [0.625, 0.375]
+offset = [0.0, 0.25]
+sensor = false
+ledge = false
+through = "figure"
+bounce = 0.0
+friction = 0.6
+
+[[entity.component]]
+type = "physics2d.Body"
+steered = true
+velocity = [0.0, 0.0]
+spin = 0.0
+upright = false
+weight = 1.0
+gravity = 1.0
+drag = 0.0
 
 [[entity.component]]
 type = "Script"
@@ -321,6 +484,7 @@ id = "82nik6"
 name = "Foe"
 parent = "rbcb6f"
 position = [25.5, 18.5]
+groups = ["figure"]
 
 [[entity.component]]
 type = "Sprite"
@@ -329,6 +493,27 @@ sheet = "foes"
 animation = "bat"
 direction = 0
 frame = 0
+
+[[entity.component]]
+type = "physics2d.Collider"
+shape = "box"
+size = [0.625, 0.375]
+offset = [0.0, 0.25]
+sensor = false
+ledge = false
+through = "figure"
+bounce = 0.0
+friction = 0.6
+
+[[entity.component]]
+type = "physics2d.Body"
+steered = true
+velocity = [0.0, 0.0]
+spin = 0.0
+upright = false
+weight = 1.0
+gravity = 1.0
+drag = 0.0
 
 [[entity.component]]
 type = "Script"
@@ -340,6 +525,7 @@ id = "y8r84k"
 name = "Foe"
 parent = "rbcb6f"
 position = [8.5, 8.5]
+groups = ["figure"]
 
 [[entity.component]]
 type = "Sprite"
@@ -348,6 +534,27 @@ sheet = "foes"
 animation = "bat"
 direction = 0
 frame = 0
+
+[[entity.component]]
+type = "physics2d.Collider"
+shape = "box"
+size = [0.625, 0.375]
+offset = [0.0, 0.25]
+sensor = false
+ledge = false
+through = "figure"
+bounce = 0.0
+friction = 0.6
+
+[[entity.component]]
+type = "physics2d.Body"
+steered = true
+velocity = [0.0, 0.0]
+spin = 0.0
+upright = false
+weight = 1.0
+gravity = 1.0
+drag = 0.0
 
 [[entity.component]]
 type = "Script"
@@ -359,6 +566,7 @@ id = "ztff2c"
 name = "Foe"
 parent = "rbcb6f"
 position = [10.5, 10.5]
+groups = ["figure"]
 
 [[entity.component]]
 type = "Sprite"
@@ -367,6 +575,27 @@ sheet = "foes"
 animation = "bat"
 direction = 0
 frame = 0
+
+[[entity.component]]
+type = "physics2d.Collider"
+shape = "box"
+size = [0.625, 0.375]
+offset = [0.0, 0.25]
+sensor = false
+ledge = false
+through = "figure"
+bounce = 0.0
+friction = 0.6
+
+[[entity.component]]
+type = "physics2d.Body"
+steered = true
+velocity = [0.0, 0.0]
+spin = 0.0
+upright = false
+weight = 1.0
+gravity = 1.0
+drag = 0.0
 
 [[entity.component]]
 type = "Script"
@@ -378,6 +607,7 @@ id = "6kphdz"
 name = "Foe"
 parent = "rbcb6f"
 position = [24.5, 10.5]
+groups = ["figure"]
 
 [[entity.component]]
 type = "Sprite"
@@ -386,6 +616,27 @@ sheet = "foes"
 animation = "goblin"
 direction = 0
 frame = 0
+
+[[entity.component]]
+type = "physics2d.Collider"
+shape = "box"
+size = [0.625, 0.375]
+offset = [0.0, 0.25]
+sensor = false
+ledge = false
+through = "figure"
+bounce = 0.0
+friction = 0.6
+
+[[entity.component]]
+type = "physics2d.Body"
+steered = true
+velocity = [0.0, 0.0]
+spin = 0.0
+upright = false
+weight = 1.0
+gravity = 1.0
+drag = 0.0
 
 [[entity.component]]
 type = "Script"
@@ -397,6 +648,7 @@ id = "wu5uxh"
 name = "Foe"
 parent = "rbcb6f"
 position = [28.5, 8.5]
+groups = ["figure"]
 
 [[entity.component]]
 type = "Sprite"
@@ -405,6 +657,27 @@ sheet = "foes"
 animation = "goblin"
 direction = 0
 frame = 0
+
+[[entity.component]]
+type = "physics2d.Collider"
+shape = "box"
+size = [0.625, 0.375]
+offset = [0.0, 0.25]
+sensor = false
+ledge = false
+through = "figure"
+bounce = 0.0
+friction = 0.6
+
+[[entity.component]]
+type = "physics2d.Body"
+steered = true
+velocity = [0.0, 0.0]
+spin = 0.0
+upright = false
+weight = 1.0
+gravity = 1.0
+drag = 0.0
 
 [[entity.component]]
 type = "Script"
@@ -416,6 +689,7 @@ id = "66dn4x"
 name = "Foe"
 parent = "rbcb6f"
 position = [35.5, 25.5]
+groups = ["figure"]
 
 [[entity.component]]
 type = "Sprite"
@@ -424,6 +698,27 @@ sheet = "foes"
 animation = "goblin"
 direction = 0
 frame = 0
+
+[[entity.component]]
+type = "physics2d.Collider"
+shape = "box"
+size = [0.625, 0.375]
+offset = [0.0, 0.25]
+sensor = false
+ledge = false
+through = "figure"
+bounce = 0.0
+friction = 0.6
+
+[[entity.component]]
+type = "physics2d.Body"
+steered = true
+velocity = [0.0, 0.0]
+spin = 0.0
+upright = false
+weight = 1.0
+gravity = 1.0
+drag = 0.0
 
 [[entity.component]]
 type = "Script"
@@ -435,6 +730,7 @@ id = "hcrmyv"
 name = "Foe"
 parent = "rbcb6f"
 position = [38.5, 25.5]
+groups = ["figure"]
 
 [[entity.component]]
 type = "Sprite"
@@ -443,6 +739,27 @@ sheet = "foes"
 animation = "goblin"
 direction = 0
 frame = 0
+
+[[entity.component]]
+type = "physics2d.Collider"
+shape = "box"
+size = [0.625, 0.375]
+offset = [0.0, 0.25]
+sensor = false
+ledge = false
+through = "figure"
+bounce = 0.0
+friction = 0.6
+
+[[entity.component]]
+type = "physics2d.Body"
+steered = true
+velocity = [0.0, 0.0]
+spin = 0.0
+upright = false
+weight = 1.0
+gravity = 1.0
+drag = 0.0
 
 [[entity.component]]
 type = "Script"
@@ -454,6 +771,7 @@ id = "6wfkix"
 name = "Foe"
 parent = "rbcb6f"
 position = [38.0, 8.5]
+groups = ["figure"]
 
 [[entity.component]]
 type = "Sprite"
@@ -462,6 +780,27 @@ sheet = "foes"
 animation = "king"
 direction = 0
 frame = 0
+
+[[entity.component]]
+type = "physics2d.Collider"
+shape = "box"
+size = [0.625, 0.375]
+offset = [0.0, 0.25]
+sensor = false
+ledge = false
+through = "figure"
+bounce = 0.0
+friction = 0.6
+
+[[entity.component]]
+type = "physics2d.Body"
+steered = true
+velocity = [0.0, 0.0]
+spin = 0.0
+upright = false
+weight = 1.0
+gravity = 1.0
+drag = 0.0
 
 [[entity.component]]
 type = "Script"

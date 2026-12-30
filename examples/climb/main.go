@@ -10,7 +10,7 @@ import (
 )
 
 var config = engine.Config{
-	ID:         "gomeng-climb-2",
+	ID:         "gomeng-climb-3",
 	Title:      "Climb",
 	Width:      320,
 	Height:     180,

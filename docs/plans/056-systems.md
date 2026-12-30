@@ -119,6 +119,7 @@ Then `physics2d`:
 - **`Map.Version` is new in the API** for scripts. It says when the walls of a map have to be made again.
 - **What only compiled packages import is compiled too** in dev builds. The interpreter refuses the `unsafe` in Box2D.
 - **Sizes of colliders are in units,** not in pixels as in the engine's own components. A package does not know how many pixels a unit has.
+- **The ported examples** play as before, with small differences. A coin or a foe counts as touched one update later, because physics runs after the scripts. `climb` and `quest` have new IDs, so saved games, records and settings from before are not found: the scenes in them have no colliders. Solid things in `quest` are in a group `figure` too, which its foes go through.
 
 ## How to try it
 

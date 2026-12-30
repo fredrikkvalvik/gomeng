@@ -18,3 +18,14 @@ frame = 0
 [[entity.component]]
 type = "Script"
 name = "Checkpoint"
+
+[[entity.component]]
+type = "physics2d.Collider"
+shape = "box"
+size = [0.75, 2.0]
+offset = [0.0, -0.5]
+sensor = true
+ledge = false
+through = ""
+bounce = 0.0
+friction = 0.6

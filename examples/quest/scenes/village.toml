@@ -53,6 +53,15 @@ rows = [
 type = "DepthSort"
 
 [[entity.component]]
+type = "physics2d.Tiles"
+solid = "solid"
+ledge = ""
+left = true
+right = true
+top = true
+bottom = true
+
+[[entity.component]]
 type = "Script"
 name = "Place"
 fields = { Entrance = "Start", Tune = "village" }
@@ -98,6 +107,15 @@ rows = [
   [1, 1, 1, 0, 1, 2, 3, 0, 1, 1, 1, 0, 1, 2, 3, 0, 1, 1, 1, 0, 1, 2, 3, 0, 1, 1, 1, 0, 0, 0, 0, 0, 1, 1, 1, 0, 1, 2, 3, 0, 1, 1, 1, 0],
 ]
 
+[[entity.component]]
+type = "physics2d.Tiles"
+solid = "wall"
+ledge = ""
+left = false
+right = false
+top = false
+bottom = false
+
 [[entity]]
 id = "7v3keh"
 name = "Start"
@@ -132,7 +150,18 @@ id = "zduz8t"
 name = "Thing"
 parent = "qtjg7k"
 position = [14.5, 12.5]
-groups = ["solid"]
+groups = ["solid", "figure"]
+
+[[entity.component]]
+type = "physics2d.Collider"
+shape = "box"
+size = [0.875, 0.875]
+offset = [0.0, 0.25]
+sensor = false
+ledge = false
+through = ""
+bounce = 0.0
+friction = 0.6
 
 [[entity.component]]
 type = "Sprite"
@@ -152,7 +181,18 @@ id = "9rgbnf"
 name = "Person"
 parent = "qtjg7k"
 position = [15.5, 11.5]
-groups = ["solid"]
+groups = ["solid", "figure"]
+
+[[entity.component]]
+type = "physics2d.Collider"
+shape = "box"
+size = [0.875, 0.875]
+offset = [0.0, 0.25]
+sensor = false
+ledge = false
+through = ""
+bounce = 0.0
+friction = 0.6
 
 [[entity.component]]
 type = "Sprite"
@@ -172,7 +212,18 @@ id = "w8vhej"
 name = "Person"
 parent = "qtjg7k"
 position = [7.5, 17.5]
-groups = ["solid"]
+groups = ["solid", "figure"]
+
+[[entity.component]]
+type = "physics2d.Collider"
+shape = "box"
+size = [0.875, 0.875]
+offset = [0.0, 0.25]
+sensor = false
+ledge = false
+through = ""
+bounce = 0.0
+friction = 0.6
 
 [[entity.component]]
 type = "Sprite"
@@ -192,7 +243,18 @@ id = "sqmc6q"
 name = "Person"
 parent = "qtjg7k"
 position = [19.5, 19.5]
-groups = ["solid"]
+groups = ["solid", "figure"]
+
+[[entity.component]]
+type = "physics2d.Collider"
+shape = "box"
+size = [0.875, 0.875]
+offset = [0.0, 0.25]
+sensor = false
+ledge = false
+through = ""
+bounce = 0.0
+friction = 0.6
 
 [[entity.component]]
 type = "Sprite"
@@ -212,7 +274,18 @@ id = "w7acek"
 name = "Person"
 parent = "qtjg7k"
 position = [12.5, 14.5]
-groups = ["solid"]
+groups = ["solid", "figure"]
+
+[[entity.component]]
+type = "physics2d.Collider"
+shape = "box"
+size = [0.875, 0.875]
+offset = [0.0, 0.25]
+sensor = false
+ledge = false
+through = ""
+bounce = 0.0
+friction = 0.6
 
 [[entity.component]]
 type = "Sprite"
@@ -232,7 +305,18 @@ id = "5qpvww"
 name = "Person"
 parent = "qtjg7k"
 position = [26.5, 12.5]
-groups = ["solid"]
+groups = ["solid", "figure"]
+
+[[entity.component]]
+type = "physics2d.Collider"
+shape = "box"
+size = [0.875, 0.875]
+offset = [0.0, 0.25]
+sensor = false
+ledge = false
+through = ""
+bounce = 0.0
+friction = 0.6
 
 [[entity.component]]
 type = "Sprite"
@@ -257,7 +341,18 @@ id = "ryucyn"
 name = "Thing"
 parent = "qtjg7k"
 position = [26.5, 13.5]
-groups = ["solid"]
+groups = ["solid", "figure"]
+
+[[entity.component]]
+type = "physics2d.Collider"
+shape = "box"
+size = [0.875, 0.875]
+offset = [0.0, 0.25]
+sensor = false
+ledge = false
+through = ""
+bounce = 0.0
+friction = 0.6
 
 [[entity.component]]
 type = "Sprite"
@@ -282,7 +377,18 @@ id = "aejv6k"
 name = "Person"
 parent = "qtjg7k"
 position = [26.5, 11.5]
-groups = ["solid"]
+groups = ["solid", "figure"]
+
+[[entity.component]]
+type = "physics2d.Collider"
+shape = "box"
+size = [0.875, 0.875]
+offset = [0.0, 0.25]
+sensor = false
+ledge = false
+through = ""
+bounce = 0.0
+friction = 0.6
 
 [[entity.component]]
 type = "Sprite"
@@ -307,7 +413,18 @@ id = "g6w876"
 name = "Thing"
 parent = "qtjg7k"
 position = [18.5, 11.5]
-groups = ["solid"]
+groups = ["solid", "figure"]
+
+[[entity.component]]
+type = "physics2d.Collider"
+shape = "box"
+size = [0.875, 0.875]
+offset = [0.0, 0.25]
+sensor = false
+ledge = false
+through = ""
+bounce = 0.0
+friction = 0.6
 
 [[entity.component]]
 type = "Sprite"
@@ -327,7 +444,18 @@ id = "uaw569"
 name = "Chest"
 parent = "qtjg7k"
 position = [21.5, 24.5]
-groups = ["solid"]
+groups = ["solid", "figure"]
+
+[[entity.component]]
+type = "physics2d.Collider"
+shape = "box"
+size = [0.875, 0.875]
+offset = [0.0, 0.25]
+sensor = false
+ledge = false
+through = ""
+bounce = 0.0
+friction = 0.6
 
 [[entity.component]]
 type = "Sprite"

@@ -9,7 +9,7 @@ const cellSize = 1.5
 // look at every enemy. It has their places in the list, and is only right until
 // the list changes.
 //
-// The Space in packages/collision does this for most games. Here, every enemy
+// Near of packages/physics2d does this for most games. Here, every enemy
 // looks at its neighbours in every update. This grid is made for that: crowd
 // stops after a few of them.
 type grid struct {

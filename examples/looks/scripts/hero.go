@@ -2,17 +2,16 @@ package scripts
 
 import (
 	"github.com/fredrikkvalvik/gomeng/engine/script"
-	"github.com/fredrikkvalvik/gomeng/packages/collision"
+	"github.com/fredrikkvalvik/gomeng/packages/physics2d"
 )
 
 func init() {
-	script.Register(func() script.Script { return &Hero{Speed: 4, Feet: script.Vec2{Y: 0.275}} })
+	script.Register(func() script.Script { return &Hero{Speed: 4} })
 }
 
 // Hero walks with the arrow keys or WASD, and not through water, bushes or trees.
 type Hero struct {
 	Speed float64
-	Feet  script.Vec2 `gizmo:"point"` // the middle of what bumps into things, from its position
 }
 
 // The rows of the hero's sheet.
@@ -28,23 +27,12 @@ func (h *Hero) ScriptName() string { return "LooksHero" }
 func (h *Hero) Update(ctx script.Context, dt float64) {
 	way := ctx.Direction("left", "right", "up", "down")
 	h.animate(ctx, way)
-	ground, ok := tiles(ctx, "Map")
-	if !ok || way == (script.Vec2{}) {
+	if way == (script.Vec2{}) {
 		return
 	}
-	way, ok = onGrid(ctx, way)
-	if !ok {
-		return
+	if way, ok := onGrid(ctx, way); ok {
+		physics2d.Walk(ctx, way.Unit().Mul(h.Speed*dt))
 	}
-	feet := collision.Box{
-		Min: h.Feet.Sub(script.Vec2{X: 0.25, Y: 0.175}),
-		Max: h.Feet.Add(script.Vec2{X: 0.25, Y: 0.175}),
-	}
-	walls := collision.Walls{Maps: []script.Map{ground}, Solid: []string{"solid"}, Edges: collision.AllEdges}
-	if trees, ok := tiles(ctx, "Trees"); ok {
-		walls.Maps = append(walls.Maps, trees)
-	}
-	ctx.SetPosition(collision.Move(walls, feet, ctx.Position(), way.Unit().Mul(h.Speed*dt)).Position)
 }
 
 // onGrid turns a direction on the screen into the one that takes the script's entity

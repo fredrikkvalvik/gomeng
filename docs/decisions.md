@@ -99,7 +99,6 @@ Choices made after [the brief](brief.md). Where they differ, this file wins.
 | Game logic has its own units, apart from the pixels of images and of the screen. | Owner's choice. Redrawing the art at another size must not change how a game plays. |
 | The engine has what only it can know or do, what the editor must show without running scripts, and what is far too slow as a script. Whatever is ready-made is built from things that scripts can use too. | Owner's principle. That something can be left out is not enough: a game must be able to build its own. |
 | Optional help is a Go package in `packages/`, which the engine never imports. | Owner's idea. A game can ignore it, or copy and change it. |
-| `collision` and a later `physics` are two packages. | The games wanted to know what touches what, and had their own rules for the rest. |
 | Sizes in components, and what is fixed to the screen, stay in pixels. | They belong to the images and the screen. Only places in the world are game logic. |
 | `Find` is for one entity and warns if there are several; `Group` is for many. There is no search for all with a name. | A name says which one, a group says what kind. A script should not depend on what things are called. |
 | The tests of a game are in its own folder, with `engine/gametest`. | Each game is its own program, so script names cannot clash, and any game can be tested the way ours are. |
@@ -200,7 +199,7 @@ Choices made after [the brief](brief.md). Where they differ, this file wins.
 | Angles in 2D are in degrees and clockwise, also in the helpers. In 3D there is `Transform3D.Front` in their place. | It is how `Rotation` works. In 3D, a larger `Rotation.Y` turns the other way. |
 | `script.Clamp` returns the middle if low is above high. | It is what a camera needs when the map is smaller than the view. |
 | Random numbers that have to be repeated are a package, `packages/random`, with a seed and a name for each use. | Go's own cannot be saved. Without the name, everything with the same seed would roll the same. |
-| Busy loops in `swarm` and `collision` calculate by hand. | A method of `Vec2` takes up to 0.5 µs in a dev build. |
+| Busy loops in `swarm` calculate by hand. | A method of `Vec2` takes up to 0.5 µs in a dev build. |
 | Tests of the editor use its real window and session, with a fake game. | Only the game is slow and out of reach of a test. Mistakes between the window and the session show up. |
 | Tests go into things with functions, such as `Entity(name, func)`. | Owner's idea. What a test asks for must be there, and it can be used by itself without repeating its name. |
 | A kind of thing in tests is a struct with a `Scope` in it. There are no interfaces. | Owner's choice. They share what works anywhere, and a new kind, such as graphs, adds what only it has. |
@@ -276,7 +275,7 @@ Choices made after [the brief](brief.md). Where they differ, this file wins.
 | Settings of a system are a plain struct, changed by functions of its package. The editor has no page for them. | Owner's choice. A menu or a tool is a UI on top of that, and games can make both. |
 | Code never names data. A script declares a field with a type, and a scene, a template or data says what it points to. Data refers to data, and code to code. | Owner's rule. The editor then knows every reference, so all of them can follow a rename. The examples and the guide do not follow it yet. |
 | `physics2d` is built on `github.com/dhannyell/box2d-go`, a port of Box2D to Go, and its types do not show in our API. | It needs no C, stacks stand still and fast things do not pass through walls. It is young, so it must be possible to replace it. |
-| Physics has fixed, free and steered things, and replaces `packages/collision`. | All large engines have these three. Two packages would do the same job. |
+| Physics has fixed, free and steered things. A game with its own rules for moving uses the steered ones; there is no second package for what touches what. | All large engines have these three. Two packages would do the same job. |
 | In `physics2d`, components are the truth, and Box2D is told what changed. | Scenes, undo, reloading and saved games then work as for everything else. |
 | Sizes and speeds in `physics2d` are in units. | They are game logic, unlike the sizes of images. |
 | What a field refers to is chosen in one dialog, the same for data, scenes, templates and files. Nobody types a path. | Owner's wish. A typed path can be wrong, and one had to know it. |

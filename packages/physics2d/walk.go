@@ -252,14 +252,23 @@ func (w *World) here(on script.Subject) (at frame, t *thing, ok bool) {
 	if !ok {
 		return at, nil, false
 	}
-	t = w.find(on)
-	for up, more := e, t == nil; more && t == nil; {
-		if up, more = up.Parent(); more {
-			if t = w.things[up.ID()]; t != nil && t.body == nil {
-				t = nil // what is fixed has no children
-			}
-		}
+	if t = w.above(e); t == nil {
+		w.find(on)
+		t = w.above(e)
 	}
 	at = w.now().of(e)
 	return at, t, isNumber(at.own.at)
+}
+
+// above returns the thing that an entity is or belongs to, or nil.
+func (w *World) above(e script.Entity) *thing {
+	if t := w.things[e.ID()]; t != nil {
+		return t
+	}
+	for up, ok := e.Parent(); ok; up, ok = up.Parent() {
+		if t := w.things[up.ID()]; t != nil && t.body != nil { // what is fixed has no children
+			return t
+		}
+	}
+	return nil
 }

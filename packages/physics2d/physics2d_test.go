@@ -167,6 +167,13 @@ func TestColliderOfAChild(t *testing.T) {
 	cart.SetScale(at(1, 2)) // the circle takes the larger side: 16 around 40 down
 	y.Wait(1)
 	near(t, at(400, 39), cart.Position(), 0.3)
+
+	y.Spawn("map", cart.Position().Add(at(0, 40)).Sub(at(56, 88)))
+	y.Step()
+	for _, e := range []script.Entity{cart, wheel} {
+		assert.True(t, physics2d.InTiles(e, "spike"))
+		assert.False(t, physics2d.InTiles(e, "water"))
+	}
 }
 
 func TestThrough(t *testing.T) {

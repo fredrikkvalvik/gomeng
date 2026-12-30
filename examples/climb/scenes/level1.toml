@@ -38,13 +38,21 @@ type = "Script"
 name = "Level"
 fields = { Next = "level2", Title = "1. The foothills" }
 
+[[entity.component]]
+type = "physics2d.Tiles"
+solid = "solid"
+ledge = "ledge"
+left = true
+right = true
+top = false
+bottom = false
+
 [[entity]]
 id = "l10002"
 name = "Lift"
 parent = "l10001"
 position = [131.0, 17.25]
 layer = 1
-groups = ["lift"]
 
 [[entity.component]]
 type = "Sprite"
@@ -58,6 +66,27 @@ frame = 0
 type = "Script"
 name = "Shuttle"
 fields = { Begin = 0.0, Move = [6.0, 0.0], Seconds = 2.6 }
+
+[[entity.component]]
+type = "physics2d.Collider"
+shape = "box"
+size = [3.0, 0.5]
+offset = [0.0, 0.0]
+sensor = false
+ledge = true
+through = ""
+bounce = 0.0
+friction = 0.6
+
+[[entity.component]]
+type = "physics2d.Body"
+steered = true
+velocity = [0.0, 0.0]
+spin = 0.0
+upright = false
+weight = 1.0
+gravity = 1.0
+drag = 0.0
 
 [[entity]]
 id = "l10003"
@@ -77,6 +106,44 @@ frame = 0
 [[entity.component]]
 type = "Script"
 name = "Hero"
+
+[[entity.component]]
+type = "physics2d.Collider"
+shape = "box"
+size = [0.625, 0.875]
+offset = [0.0, 0.0625]
+sensor = false
+ledge = false
+through = ""
+bounce = 0.0
+friction = 0.6
+
+[[entity.component]]
+type = "physics2d.Body"
+steered = true
+velocity = [0.0, 0.0]
+spin = 0.0
+upright = false
+weight = 1.0
+gravity = 1.0
+drag = 0.0
+
+[[entity]]
+id = "l10011"
+name = "Heart"
+parent = "l10003"
+position = [0.0, 0.0625]
+
+[[entity.component]]
+type = "physics2d.Collider"
+shape = "box"
+size = [0.25, 0.125]
+offset = [0.0, 0.0]
+sensor = true
+ledge = false
+through = ""
+bounce = 0.0
+friction = 0.6
 
 [[entity]]
 id = "l10004"

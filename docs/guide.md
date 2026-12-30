@@ -1727,7 +1727,7 @@ Only the cell that a tile stands in counts as its place. A tree is in the way at
 
 1. Run `mise run editor looks`. In the list, open **Map** with the arrow in front of it, and select **Trees**. That is a map of its own, on top of the ground.
 2. Click one of the trees on the right, and then the grass right below the hero. The hero now stands behind the tree.
-3. Press **Play**, and walk around the tree with the arrow keys. In front of it, you see all of the hero. The trunk stops you, because the tree is in the group `solid`, which the script of the hero uses for its [walls](#walls-from-a-map).
+3. Press **Play**, and walk around the tree with the arrow keys. In front of it, you see all of the hero. The trunk stops you, because the tree is in the group `solid`, which `physics2d.Tiles` of **Trees** uses for its [walls](#walls-from-a-map).
 4. Press **Stop**. Select **Map**, and remove its **DepthSort** with the cross. The hero is now in front of every tree, also those further down. Cmd+Z brings it back.
 
 The water in this scene is an animated tile. To change it, click the arrow above the list and then **sheets**, select **tiles**, and drag over other frames in the picture.
@@ -2274,7 +2274,7 @@ func Host() *script.Host {
 7. Add a **physics2d.Collider** with the **Size** 0.6, 0.6, a **physics2d.Body** with **Steered** on, and the **Script: Walker**. Save.
 8. Press **Play**, and walk with the arrow keys. Rocks and water stop you, and you slide along them. The goblins you touch are gone.
 
-In a platformer, the script adds gravity to the speed itself, and sets the speed to 0 when `Walk` returns a `Hit` with `Bottom`. When the hero stands on something steered, such as a lift, `Walk` takes it along.
+In a platformer, the script adds gravity to the speed itself, and sets the speed to 0 when `Walk` returns a `Hit` with `Bottom`. When the hero stands on something steered, such as a lift, `Walk` takes it along. See `hero.go` in `examples/climb`.
 
 ### Doing it your own way
 

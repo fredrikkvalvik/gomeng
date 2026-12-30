@@ -177,8 +177,8 @@ func tops(columns, rows int, ledge func(script.Cell) bool) [][2]script.Cell {
 
 // inTiles looks at the cells that the colliders of something cover.
 func (w *World) inTiles(on script.Subject, group string) bool {
-	t := w.find(on)
-	if t == nil {
+	_, t, ok := w.here(on)
+	if !ok || t == nil {
 		return false
 	}
 	in := w.now()

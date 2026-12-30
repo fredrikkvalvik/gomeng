@@ -2,7 +2,7 @@ package scripts
 
 import (
 	"github.com/fredrikkvalvik/gomeng/engine/script"
-	"github.com/fredrikkvalvik/gomeng/packages/collision"
+	"github.com/fredrikkvalvik/gomeng/packages/physics2d"
 )
 
 func init() {
@@ -38,24 +38,11 @@ func (h *Hero) Handlers() []script.Handler { return []script.Handler{script.On(h
 func (h *Hero) Start(ctx script.Context) { look(ctx) }
 
 func (h *Hero) Update(ctx script.Context, dt float64) {
-	solid := solidThings(ctx)
 	way := ctx.Direction("left", "right", "up", "down")
-	h.walk(ctx, solid, way.Mul(h.Speed*dt))
+	physics2d.Walk(ctx, way.Mul(h.Speed*dt))
 	h.animate(ctx, way)
-	h.lookAhead(ctx, solid)
+	h.lookAhead(ctx, solidThings(ctx))
 	look(ctx)
-}
-
-// walk moves the hero, who slides along what is in the way.
-func (h *Hero) walk(ctx script.Context, solid []script.Entity, move script.Vec2) {
-	walls, ok := ground(ctx)
-	if !ok {
-		return
-	}
-	for _, other := range solid {
-		walls.Boxes = append(walls.Boxes, thing.At(other.Position()))
-	}
-	ctx.SetPosition(collision.Move(walls, feet, ctx.Position(), move).Position)
 }
 
 func (h *Hero) animate(ctx script.Context, way script.Vec2) {

@@ -42,6 +42,15 @@ rows = [
 [[entity.component]]
 type = "DepthSort"
 
+[[entity.component]]
+type = "physics2d.Tiles"
+solid = "solid"
+ledge = ""
+left = true
+right = true
+top = true
+bottom = true
+
 [[entity]]
 id = "tri8m5"
 name = "Trees"
@@ -76,6 +85,15 @@ rows = [
   [0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 0, 0, 0, 0, 0, 5, 0],
   [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
 ]
+
+[[entity.component]]
+type = "physics2d.Tiles"
+solid = "solid"
+ledge = ""
+left = false
+right = false
+top = false
+bottom = false
 
 [[entity]]
 id = "sli2x7"
@@ -113,7 +131,28 @@ frame = 0
 [[entity.component]]
 type = "Script"
 name = "LooksHero"
-fields = { Feet = [0.0, 0.0], Speed = 4.0 }
+fields = { Speed = 4.0 }
+
+[[entity.component]]
+type = "physics2d.Collider"
+shape = "box"
+size = [0.5, 0.35]
+offset = [0.0, 0.0]
+sensor = false
+ledge = false
+through = ""
+bounce = 0.0
+friction = 0.6
+
+[[entity.component]]
+type = "physics2d.Body"
+steered = true
+velocity = [0.0, 0.0]
+spin = 0.0
+upright = false
+weight = 1.0
+gravity = 1.0
+drag = 0.0
 
 [[entity]]
 id = "cam7w3"

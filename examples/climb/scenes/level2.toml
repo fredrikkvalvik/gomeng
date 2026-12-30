@@ -48,13 +48,21 @@ type = "Script"
 name = "Level"
 fields = { Next = "level3", Title = "2. The caves" }
 
+[[entity.component]]
+type = "physics2d.Tiles"
+solid = "solid"
+ledge = "ledge"
+left = true
+right = true
+top = false
+bottom = false
+
 [[entity]]
 id = "l20002"
 name = "Lift"
 parent = "l20001"
 position = [21.0, 26.25]
 layer = 1
-groups = ["lift"]
 
 [[entity.component]]
 type = "Sprite"
@@ -69,13 +77,33 @@ type = "Script"
 name = "Shuttle"
 fields = { Begin = 0.0, Move = [8.0, 0.0], Seconds = 3.0 }
 
+[[entity.component]]
+type = "physics2d.Collider"
+shape = "box"
+size = [3.0, 0.5]
+offset = [0.0, 0.0]
+sensor = false
+ledge = true
+through = ""
+bounce = 0.0
+friction = 0.6
+
+[[entity.component]]
+type = "physics2d.Body"
+steered = true
+velocity = [0.0, 0.0]
+spin = 0.0
+upright = false
+weight = 1.0
+gravity = 1.0
+drag = 0.0
+
 [[entity]]
 id = "l20003"
 name = "Lift"
 parent = "l20001"
 position = [79.0, 17.25]
 layer = 1
-groups = ["lift"]
 
 [[entity.component]]
 type = "Sprite"
@@ -90,13 +118,33 @@ type = "Script"
 name = "Shuttle"
 fields = { Begin = 0.0, Move = [0.0, -5.0], Seconds = 2.2 }
 
+[[entity.component]]
+type = "physics2d.Collider"
+shape = "box"
+size = [3.0, 0.5]
+offset = [0.0, 0.0]
+sensor = false
+ledge = true
+through = ""
+bounce = 0.0
+friction = 0.6
+
+[[entity.component]]
+type = "physics2d.Body"
+steered = true
+velocity = [0.0, 0.0]
+spin = 0.0
+upright = false
+weight = 1.0
+gravity = 1.0
+drag = 0.0
+
 [[entity]]
 id = "l20004"
 name = "Lift"
 parent = "l20001"
 position = [85.0, 12.25]
 layer = 1
-groups = ["lift"]
 
 [[entity.component]]
 type = "Sprite"
@@ -111,13 +159,33 @@ type = "Script"
 name = "Shuttle"
 fields = { Begin = 0.0, Move = [0.0, 6.0], Seconds = 2.4 }
 
+[[entity.component]]
+type = "physics2d.Collider"
+shape = "box"
+size = [3.0, 0.5]
+offset = [0.0, 0.0]
+sensor = false
+ledge = true
+through = ""
+bounce = 0.0
+friction = 0.6
+
+[[entity.component]]
+type = "physics2d.Body"
+steered = true
+velocity = [0.0, 0.0]
+spin = 0.0
+upright = false
+weight = 1.0
+gravity = 1.0
+drag = 0.0
+
 [[entity]]
 id = "l20005"
 name = "Lift"
 parent = "l20001"
 position = [91.0, 17.25]
 layer = 1
-groups = ["lift"]
 
 [[entity.component]]
 type = "Sprite"
@@ -131,6 +199,27 @@ frame = 0
 type = "Script"
 name = "Shuttle"
 fields = { Begin = 0.0, Move = [0.0, -6.0], Seconds = 2.2 }
+
+[[entity.component]]
+type = "physics2d.Collider"
+shape = "box"
+size = [3.0, 0.5]
+offset = [0.0, 0.0]
+sensor = false
+ledge = true
+through = ""
+bounce = 0.0
+friction = 0.6
+
+[[entity.component]]
+type = "physics2d.Body"
+steered = true
+velocity = [0.0, 0.0]
+spin = 0.0
+upright = false
+weight = 1.0
+gravity = 1.0
+drag = 0.0
 
 [[entity]]
 id = "l20006"
@@ -152,6 +241,17 @@ frame = 0
 type = "Script"
 name = "Shuttle"
 fields = { Begin = 0.0, Move = [0.0, 5.0], Seconds = 1.6 }
+
+[[entity.component]]
+type = "physics2d.Collider"
+shape = "box"
+size = [0.625, 0.625]
+offset = [0.0, 0.0]
+sensor = true
+ledge = false
+through = ""
+bounce = 0.0
+friction = 0.6
 
 [[entity.component]]
 type = "Script"
@@ -179,6 +279,17 @@ name = "Shuttle"
 fields = { Begin = 0.0, Move = [7.0, 0.0], Seconds = 1.9 }
 
 [[entity.component]]
+type = "physics2d.Collider"
+shape = "box"
+size = [0.625, 0.625]
+offset = [0.0, 0.0]
+sensor = true
+ledge = false
+through = ""
+bounce = 0.0
+friction = 0.6
+
+[[entity.component]]
 type = "Script"
 name = "Urchin"
 
@@ -202,6 +313,17 @@ frame = 0
 type = "Script"
 name = "Shuttle"
 fields = { Begin = 0.0, Move = [0.0, 5.0], Seconds = 1.5 }
+
+[[entity.component]]
+type = "physics2d.Collider"
+shape = "box"
+size = [0.625, 0.625]
+offset = [0.0, 0.0]
+sensor = true
+ledge = false
+through = ""
+bounce = 0.0
+friction = 0.6
 
 [[entity.component]]
 type = "Script"
@@ -229,6 +351,17 @@ name = "Shuttle"
 fields = { Begin = 1.5, Move = [0.0, 5.0], Seconds = 1.5 }
 
 [[entity.component]]
+type = "physics2d.Collider"
+shape = "box"
+size = [0.625, 0.625]
+offset = [0.0, 0.0]
+sensor = true
+ledge = false
+through = ""
+bounce = 0.0
+friction = 0.6
+
+[[entity.component]]
 type = "Script"
 name = "Urchin"
 
@@ -254,6 +387,17 @@ name = "Shuttle"
 fields = { Begin = 0.0, Move = [0.0, -5.0], Seconds = 1.3 }
 
 [[entity.component]]
+type = "physics2d.Collider"
+shape = "box"
+size = [0.625, 0.625]
+offset = [0.0, 0.0]
+sensor = true
+ledge = false
+through = ""
+bounce = 0.0
+friction = 0.6
+
+[[entity.component]]
 type = "Script"
 name = "Urchin"
 
@@ -275,6 +419,44 @@ frame = 0
 [[entity.component]]
 type = "Script"
 name = "Hero"
+
+[[entity.component]]
+type = "physics2d.Collider"
+shape = "box"
+size = [0.625, 0.875]
+offset = [0.0, 0.0625]
+sensor = false
+ledge = false
+through = ""
+bounce = 0.0
+friction = 0.6
+
+[[entity.component]]
+type = "physics2d.Body"
+steered = true
+velocity = [0.0, 0.0]
+spin = 0.0
+upright = false
+weight = 1.0
+gravity = 1.0
+drag = 0.0
+
+[[entity]]
+id = "l20015"
+name = "Heart"
+parent = "l20011"
+position = [0.0, 0.0625]
+
+[[entity.component]]
+type = "physics2d.Collider"
+shape = "box"
+size = [0.25, 0.125]
+offset = [0.0, 0.0]
+sensor = true
+ledge = false
+through = ""
+bounce = 0.0
+friction = 0.6
 
 [[entity]]
 id = "l20012"
