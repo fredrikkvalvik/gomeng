@@ -1,6 +1,7 @@
 package value
 
 import (
+	"errors"
 	"fmt"
 	"reflect"
 	"slices"
@@ -18,12 +19,22 @@ type FileRef interface{ FileKind() string }
 // Chooser is a string type that can only have some values.
 type Chooser interface{ Choices() []string }
 
+// noData means that a Reference refers to a type that is not registered as data.
+type noData struct{ typ reflect.Type }
+
+func (e noData) Error() string {
+	if _, ok := reflect.New(e.typ).Elem().Interface().(FileRef); ok {
+		return fmt.Sprintf("a file needs no Ref: use %s", e.typ.Name())
+	}
+	return fmt.Sprintf("it refers to %s, which is not registered as data", e.typ.Name())
+}
+
 // Shapes describes types. It is stricter than Of: data has to fit in tables, and
 // tell its fields apart.
 type Shapes struct {
 	Structs []api.StructShape
 	Blocks  []api.BlockShape
-	// Problems has the tags that have no effect.
+	// Problems has the tags and references that have no effect.
 	Problems []string
 	// ToolsOf returns the tools for a struct type. It can be nil.
 	ToolsOf func(reflect.Type) []api.ToolType
@@ -85,7 +96,7 @@ func (s *Shapes) ofString(t reflect.Type) (api.Shape, error) {
 	case Reference:
 		name, ok := s.names[x.RefersTo()]
 		if !ok {
-			return shape, fmt.Errorf("it refers to a type that is not registered as data")
+			return shape, noData{x.RefersTo()}
 		}
 		shape.RefersTo = name
 	case FileRef:
@@ -152,6 +163,9 @@ func (s *Shapes) FieldsOf(t reflect.Type) []api.FieldShape {
 		if err == nil {
 			fields = append(fields, api.FieldShape{Name: f.Name, Shape: shape, Gizmo: s.gizmoOf(t, f, shape)})
 			continue
+		}
+		if wrong := (noData{}); errors.As(err, &wrong) {
+			s.Problems = append(s.Problems, fmt.Sprintf("%s.%s: %v", t.Name(), f.Name, err))
 		}
 		// Forget the structs in it, which are not complete.
 		s.Structs = s.Structs[:before]

@@ -141,13 +141,12 @@ func (m *Manager) feed(host Host) error {
 			return fmt.Errorf("load data: %w", err)
 		}
 	}
-	if m.types == nil || !slices.Equal(m.types.Problems, types.Problems) {
-		for _, problem := range types.Problems {
-			m.logger().Warn("tag not used", "detail", problem)
-		}
-	}
 	types.Components = api.ComponentTypes() // which are compiled, so the host does not know them
+	news := m.types != nil && !slices.Equal(m.types.Problems, types.Problems)
 	m.types = &types
+	if news {
+		m.LogProblems()
+	}
 	if m.follows {
 		for _, problem := range data.Check(types, m.data) {
 			m.logger().Warn("data not used", "detail", problem.String())
@@ -157,6 +156,14 @@ func (m *Manager) feed(host Host) error {
 		}
 	}
 	return nil
+}
+
+// LogProblems logs what in the code of the scripts has no effect. After a reload that happens
+// by itself, but the first time is up to the game, when somebody can see its log.
+func (m *Manager) LogProblems() {
+	for _, problem := range m.types.Problems {
+		m.logger().Warn("mistake in the code", "detail", problem)
+	}
 }
 
 // hasFile says if a file is there that a field of a kind names.
@@ -246,7 +253,7 @@ func (m *Manager) Attach(name string, fields []api.Field, ctx api.Context) (id i
 	}
 	for _, f := range fields {
 		if err := m.host.SetField(a.id, f.Name, f.Value); err != nil {
-			m.logger().Warn("script field not set", "script", name, "entity", ctx, "error", err)
+			m.logger().Warn("value not used", "script", name, "entity", ctx, "error", err)
 		}
 	}
 	m.lastID = a.id

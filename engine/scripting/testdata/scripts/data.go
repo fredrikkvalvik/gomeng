@@ -81,6 +81,8 @@ type Tagged struct {
 	Feet  script.Vec2 `gizmo:"point"`
 	Wrong script.Vec2 `gizmo:"radius"`
 	Noise script.SoundFile
+	Tune  script.Ref[script.SoundFile]
+	Pals  []script.Ref[Tagged]
 }
 
 func (r *Tagged) ScriptName() string { return "Tagged" }

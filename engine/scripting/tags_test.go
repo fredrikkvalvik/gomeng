@@ -43,6 +43,8 @@ func TestGizmoTags(t *testing.T) {
 		"tagged.Wrong: the gizmo radius is for a float64",
 		`tagged.Typo: there is no gizmo "radios"`,
 		"Tagged.Wrong: the gizmo radius is for a float64",
+		"Tagged.Tune: a file needs no Ref: use SoundFile",
+		"Tagged.Pals: it refers to Tagged, which is not registered as data",
 		`movie: there is no kind of file "movie"`,
 		"the workbench Sketch: its modes are only seen on a preview, see RegisterPreview",
 	}, types.Problems)

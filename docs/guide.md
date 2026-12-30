@@ -294,7 +294,7 @@ Reach float64 `gizmo:"radius"`
 | `gizmo:"box"` | a `script.Vec2` | A rectangle that reaches this far to each side. Drag a side or a corner. |
 | `gizmo:"point"` | a `script.Vec2` | A place next to the entity, counted from the entity. Drag the dot. |
 
-A setting can also be a file of the game. Its type says which kind:
+A setting can also be a file of the game, as in `Hit script.SoundFile`. Its type says which kind:
 
 | Type | What it holds |
 |---|---|
