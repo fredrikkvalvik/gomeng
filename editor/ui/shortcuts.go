@@ -27,6 +27,14 @@ func (k shortcut) withShift() shortcut { k.shift = true; return k }
 
 func (k shortcut) withAlt() shortcut { k.alt = true; return k }
 
+// overText returns the shortcut to use while a text has the focus, which needs plain keys.
+func (k shortcut) overText() shortcut {
+	if k.key != "" && !k.main {
+		k.main, k.shift = true, true
+	}
+	return k
+}
+
 // ofTextFields are the shortcuts that text fields have on macOS, Windows or Linux.
 var ofTextFields = []shortcut{
 	mainKey("a"), mainKey("c"), mainKey("v"), mainKey("x"), mainKey("y"), mainKey("z"), mainKey("z").withShift(),

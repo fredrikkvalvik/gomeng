@@ -2,6 +2,7 @@ package ui
 
 import (
 	"cmp"
+	"errors"
 	"path"
 	"slices"
 	"strings"
@@ -13,20 +14,25 @@ import (
 )
 
 // finder is the list that goes to anything: the user types a part of a name, and picks one
-// of the best matches.
+// of the best matches. Tab lists what can be done to a match instead.
 type finder struct {
 	m     *model
 	open  *fluidui.Property[bool]
-	all   []found // everything there was when it opened
+	all   []found // everything there is, or the commands for one of them
 	query string  // what the list shows the matches of
+	shown []found // those
+
+	about  *found // what the commands in the list are for, or nil
+	before struct{ query, chosen string }
 }
 
-// found is something the finder can go to.
+// found is something the finder can go to, or a command.
 type found struct {
 	id, name, detail string
 	mark             mark
 	at               session.Place // empty for what is not a place
 	do               func()        // instead of going there
+	disabled         bool
 }
 
 const (
@@ -45,25 +51,166 @@ func (f *finder) start() {
 	if !f.m.hasScene.Get() || ui == nil || !f.m.finishTyping() {
 		return
 	}
-	f.all, f.query = f.everything(), ""
-	f.m.report(ui.SetCommandQuery(findingID, ""))
-	f.show(ui)
+	f.about = nil
+	f.m.report(f.fill(f.everything(), "", ""))
 	f.open.Set(true)
 }
 
-func (f *finder) show(ui *fluidui.UI) {
-	matches := bestMatches(f.all, f.query, f.m.trail.past)
-	items := make([]fluidui.CommandItem, len(matches))
-	for i, one := range matches {
-		items[i] = fluidui.CommandItem{ID: one.id, Text: one.name, Shortcut: one.detail}
+// fill lists other things, with a search and one of them chosen.
+func (f *finder) fill(all []found, query, chosen string) error {
+	ui := f.m.ui.Load()
+	name := "Name"
+	if f.about != nil {
+		name = f.about.name
+	}
+	if list, ok := ui.Lookup(findingID); ok {
+		list.Command.Placeholder = name
+	}
+	f.all, f.query = all, query
+	return errors.Join(ui.SetCommandQuery(findingID, query), f.show(chosen))
+}
+
+// show lists the best matches. If the chosen one is not there, the one that is in its place now
+// is chosen, or the first.
+func (f *finder) show(chosen string) error {
+	ui := f.m.ui.Load()
+	at := max(indexOfFound(f.shown, chosen), 0)
+	f.shown = bestMatches(f.all, f.query, f.m.trail.past)
+	items := make([]fluidui.CommandItem, len(f.shown))
+	for i, one := range f.shown {
+		items[i] = fluidui.CommandItem{ID: one.id, Text: one.name, Shortcut: one.detail, Disabled: one.disabled}
 		if one.mark.icon != 0 {
 			items[i].PaintIcon = one.mark.paint
 		}
 	}
-	f.m.report(ui.SetCommandItems(findingID, items))
-	if len(items) > 0 {
-		f.m.report(ui.SetCommandSelected(findingID, items[0].ID))
+	if err := ui.SetCommandItems(findingID, items); err != nil {
+		return err
 	}
+	if now := indexOfFound(f.shown, chosen); now >= 0 {
+		at = now
+	}
+	if at = min(at, len(items)-1); at < 0 || items[at].Disabled {
+		return nil // the list has chosen the first that it can
+	}
+	return ui.SetCommandSelected(findingID, items[at].ID)
+}
+
+func indexOfFound(all []found, id string) int {
+	return slices.IndexFunc(all, func(one found) bool { return one.id == id })
+}
+
+// chosen returns the ID of the highlighted row.
+func (f *finder) chosen() string {
+	state, _ := f.m.ui.Load().CommandState(findingID)
+	return state.Selected
+}
+
+// refresh is for when the project has changed while the list is open.
+func (f *finder) refresh() {
+	all := f.everything()
+	if !f.open.Get() || f.about != nil || slices.EqualFunc(all, f.all, func(a, b found) bool {
+		return a.id == b.id && a.name == b.name && a.detail == b.detail && a.mark == b.mark
+	}) {
+		return
+	}
+	f.all = all
+	if err := f.show(f.chosen()); err != nil {
+		f.m.report(err)
+	}
+}
+
+// inQuestion returns what commands are about while the list is open.
+func (f *finder) inQuestion() thing {
+	one := f.about
+	if one == nil {
+		i := indexOfFound(f.shown, f.chosen())
+		if i < 0 {
+			return thing{kind: inert}
+		}
+		one = &f.shown[i]
+	}
+	if one.at == (session.Place{}) {
+		return thing{kind: inert}
+	}
+	return f.m.thingAt(one.at)
+}
+
+// key does the commands of the highlighted row, and lists them for Tab.
+func (f *finder) key(key fluidui.Key, modifiers fluidui.Modifiers) bool {
+	if key == fluidui.KeyTab {
+		f.listCommands()
+		return true
+	}
+	keys, ok := f.m.shortcutOf(key, modifiers)
+	return ok && f.perform(func(c command) bool { return c.keys.overText() == keys })
+}
+
+// perform does a command to the highlighted row. It returns false if it has none like that.
+func (f *finder) perform(is func(command) bool) bool {
+	of := f.inQuestion()
+	all := f.m.commands.about(of.kind)
+	i := slices.IndexFunc(all, is)
+	if i < 0 {
+		return false
+	}
+	if f.about != nil {
+		f.goBack()
+	}
+	f.m.report(nil)
+	f.m.perform(all[i], of)
+	return true
+}
+
+// listCommands shows what can be done to the highlighted row.
+func (f *finder) listCommands() {
+	of, chosen := f.inQuestion(), f.chosen()
+	i := indexOfFound(f.shown, chosen)
+	if f.about != nil || i < 0 || len(f.m.commands.about(of.kind)) == 0 {
+		return
+	}
+	about := f.shown[i]
+	f.about = &about
+	f.before.query, f.before.chosen = f.query, chosen
+	var all []found
+	for _, c := range f.m.commands.about(of.kind) {
+		all = append(all, found{id: c.id, name: c.labelFor(of), detail: f.m.nameOf(c.keys.overText()), disabled: c.check(of) != nil})
+	}
+	f.m.report(f.fill(all, "", ""))
+}
+
+// goBack lists everything again, as it was before Tab.
+func (f *finder) goBack() {
+	f.about = nil
+	f.m.report(f.fill(f.everything(), f.before.query, f.before.chosen))
+}
+
+// closed is for when the user has closed the list. After Tab, that only goes back.
+func (f *finder) closed() {
+	if f.about == nil {
+		return
+	}
+	f.m.ui.Load().Post(func() {
+		f.goBack()
+		f.open.Set(true)
+	})
+}
+
+// stepAside closes the list for a question, because nothing can be asked on top of it. It comes
+// back after the answer.
+func (f *finder) stepAside(question *fluidui.Property[bool]) {
+	f.open.Set(false)
+	var cancel func()
+	cancel = question.Watch(func(asking bool) {
+		if asking {
+			return
+		}
+		cancel()
+		f.m.ui.Load().Post(func() {
+			f.open.Set(true)
+			f.refresh()
+		})
+	})
+	f.m.ui.Load().Post(func() { question.Set(true) })
 }
 
 // everything lists all there is to go to. Of equal matches, the first ones here come first.
@@ -108,13 +255,17 @@ func (f *finder) everything() []found {
 	return all
 }
 
-// pick goes to what the user has chosen.
+// pick goes to what the user has chosen, or does it.
 func (f *finder) pick(id string) {
-	i := slices.IndexFunc(f.all, func(one found) bool { return one.id == id })
+	i := indexOfFound(f.shown, id)
 	if i < 0 {
 		return
 	}
-	one := f.all[i]
+	if f.about != nil {
+		f.perform(func(c command) bool { return c.id == id })
+		return
+	}
+	one := f.shown[i]
 	f.open.Set(false)
 	// The list gives the focus back when it closes, and that has to be done first: commands
 	// are for what has the focus.
@@ -130,16 +281,28 @@ func (f *finder) pick(id string) {
 func finderDialog(m *model) fluidui.Element {
 	f := m.finder
 	list := fluidui.NewCommand(fluidui.CommandProps{
-		Options: fluidui.CommandOptions{Placeholder: "Name", EmptyText: "Nothing has that name.", DisableFiltering: true},
+		Options: fluidui.CommandOptions{
+			EmptyText: "Nothing has that name.", DisableFiltering: true,
+			DisableVimBindings: true, // Ctrl+N is a shortcut on most systems, so only the arrows move
+		},
 		OnChange: func(state fluidui.CommandState) {
 			if state.Query != f.query {
 				f.query = state.Query
-				f.show(m.ui.Load())
+				m.report(f.show(""))
 			}
 		},
 		OnSelect: func(chosen fluidui.CommandSelection) { f.pick(chosen.ID) },
 	}).ID(findingID).Height(fluidui.Px(340))
-	return fluidui.Dialog(list).ID(finderID).Title("Go to Anything").BindOpen(f.open).HideClose().Width(fluidui.Px(560))
+	list.Widget.OnKey = f.key
+	refusal := fluidui.ScrollArea(
+		fluidui.FlexColumn(fluidui.Text("").ID("finder/refusal").BindText(m.mistake).Tone(fluidui.ToneDestructive)).Width(fluidui.Percent(100)),
+	).Width(fluidui.Percent(100)).Height(fluidui.Px(64)).BindVisible(fluidui.Computed(m.mistake, func(text string) bool { return text != "" }))
+	return fluidui.Dialog(list, refusal).ID(finderID).Title("Go to Anything").BindOpen(f.open).HideClose().Width(fluidui.Px(560)).
+		OnOpenChange(func(open bool) {
+			if !open && f.open.Get() { // or else the editor has closed it
+				f.closed()
+			}
+		})
 }
 
 // bestMatches returns what matches a search, the best first. Of equal matches, those that

@@ -4052,6 +4052,17 @@ The type of a field decides that. It is the same for all games:
 - If the game crashes, Go's report of what happened is here.
 - **Only problems** leaves out everything but warnings and errors.
 
+**Go to anything**
+
+Press Cmd+P and type a part of the name of a scene, template, table, entry, entity, script, file or command. The arrow keys move through what is found, and Enter goes there.
+
+You can also do things to what is found, without going there:
+
+- The shortcuts of the menus work on the highlighted row, such as Cmd+D to duplicate it. To delete it, press Shift+Cmd+Backspace. The list stays open, so you can go on with the next one.
+- Tab lists everything that can be done to the highlighted row. Type to search that list too, press Enter to do one of them, or Escape to go back.
+
+If something cannot be done, the reason is below the list.
+
 **Undo and save**
 
 | Shortcut | What it does |
@@ -4062,7 +4073,7 @@ The type of a field decides that. It is the same for all games:
 | Cmd+N | Adds one of what you last clicked: an entity, an entry of a table, a row of a list, or a scene or template in the project |
 | Shift+Cmd+N | Adds a child to the selected entity |
 | Cmd+D | Duplicates what is selected: an entity, an entry, a row of a list, or a scene |
-| Cmd+P | Goes to anything: type a part of the name of a scene, template, table, entry, entity, script, file or command, and press Enter |
+| Cmd+P | Goes to anything, see above |
 | Cmd+F | Goes to the search field above the list |
 | Option+Cmd+Left, Option+Cmd+Right | Goes back to where you were, and forward again |
 | Escape | Leaves the inside of a scene or template, when you last clicked in the list |

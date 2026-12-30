@@ -48,6 +48,8 @@ type workbench struct {
 	keyDown func(ui *fluidui.UI, key fluidui.Key, modifiers fluidui.Modifiers) bool // true if the key was for it
 	keyUp   func(ui *fluidui.UI, key fluidui.Key)
 	grids   func() []*entryGrid // besides those in the inspector
+	// performOver does a command in a list that lies over the window, if one is open and has it.
+	performOver func(is func(command) bool) bool
 	// focusedThing returns what something with the focus is about, by its ID, besides grids.
 	focusedThing  func(id string) (thing, bool)
 	selectedThing func() thing // what commands are about if nothing with the focus says so

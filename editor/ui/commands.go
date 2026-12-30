@@ -233,7 +233,9 @@ func menuBar(m *workbench, main *model) *application.Menu {
 func (m *workbench) fromMenuBar(item command) {
 	if ui := m.ui.Load(); ui != nil {
 		ui.Post(func() {
-			if !m.asking() {
+			switch {
+			case m.performOver != nil && m.performOver(item.isMeant):
+			case !m.asking():
 				m.performItem(item, m.inQuestion())
 			}
 		})
@@ -242,9 +244,14 @@ func (m *workbench) fromMenuBar(item command) {
 
 // performItem does what an item of the menu bar means for a thing.
 func (m *workbench) performItem(item command, of thing) {
-	if c, of, ok := m.meant(of, func(c command) bool { return c.id == item.id || item.keys.key != "" && c.keys == item.keys }); ok {
+	if c, of, ok := m.meant(of, item.isMeant); ok {
 		m.perform(c, of)
 	}
+}
+
+// isMeant says if another command is what an item of the menu bar stands for.
+func (item command) isMeant(c command) bool {
+	return c.id == item.id || item.keys.key != "" && c.keys == item.keys
 }
 
 // meant finds a command and what it is about. One for the thing comes before one for the whole
@@ -558,6 +565,7 @@ func (m *model) moveEntry(by int) func(of thing) {
 
 // typeKey lets the user type another key for an entry, in its table.
 func (m *model) typeKey(of thing) {
+	m.finder.open.Set(false)
 	m.visit(of.at) // the table can be closed
 	m.ui.Load().Post(func() {
 		if d := m.showing(of.at.Table); d != nil && d.grid != nil {
@@ -712,11 +720,15 @@ func (m *model) afterSaving(next func()) {
 
 func (m *model) askToSave(next func()) { m.ask(m.leaving, next) }
 
-// ask opens a question. The answer can be to do what is next.
+// ask opens a question. The answer can be to do what is next. An open finder is back after it.
 func (m *model) ask(question *fluidui.Property[bool], next func()) {
 	m.mu.Lock()
 	m.next = next
 	m.mu.Unlock()
+	if m.finder.open.Get() {
+		m.finder.stepAside(question)
+		return
+	}
 	question.Set(true)
 }
 

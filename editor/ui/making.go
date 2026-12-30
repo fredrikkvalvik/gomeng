@@ -86,6 +86,7 @@ func (l *projectList) begin(n making) {
 	if !m.hasScene.Get() || !m.finishTyping() {
 		return
 	}
+	m.finder.open.Set(false) // the row for it is in the project
 	inside := m.inside.Get()
 	m.clearSearch()
 	m.showProject()

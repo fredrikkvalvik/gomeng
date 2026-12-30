@@ -207,6 +207,9 @@ func (m *model) show(v session.View) {
 	m.title.Set(titleOf(v))
 	m.showState(v)
 	m.workbench.show(v)
+	if ui := m.ui.Load(); ui != nil && m.finder.open.Get() {
+		ui.Post(m.finder.refresh)
+	}
 }
 
 // showState takes over the state of the selected entity.

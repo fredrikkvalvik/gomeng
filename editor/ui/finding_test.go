@@ -1,0 +1,126 @@
+package ui_test
+
+import (
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+
+	"github.com/fredrikkvalvik/gomeng/editor/editortest"
+)
+
+// These tests are about what one does to things in the finder. What it finds is in
+// navigating_test.go and finder_test.go.
+
+// find opens the finder and types in it.
+func find(e *editortest.Editor, text string) {
+	e.Press("cmd+p")
+	e.Type(text)
+}
+
+func TestShortcutsInTheFinder(t *testing.T) {
+	onEachSystem(t, threes, func(t *testing.T, e *editortest.Editor, _ string) {
+		find(e, "square")
+		e.Press("cmd+d")
+		assert.Contains(t, e.Game.Entities(), "Square copy")
+		assert.True(t, e.IsSelected("Square"), "it stays open, and on the same row")
+		assert.True(t, e.Sees("Square copy"))
+
+		e.Press("backspace")
+		assert.Contains(t, e.Game.Entities(), "Square", "the text needs this key")
+		e.Type("e")
+		e.Press("cmd+shift+backspace")
+		assert.NotContains(t, e.Game.Entities(), "Square")
+		assert.True(t, e.IsSelected("Square copy"), "the next one")
+
+		e.Press("cmd+a")
+		e.Type("lone")
+		e.Press("cmd+n")
+		e.Press("escape")
+		e.Table("towers", func(towers *editortest.Table) { assert.Len(t, towers.InGame(), 5) })
+	})
+}
+
+// On macOS the menu bar gets a shortcut first.
+func TestTheMenuBarWorksInTheFinder(t *testing.T) {
+	editortest.Run(t, threes, func(t *testing.T, e *editortest.Editor) {
+		e.Entity("Other", func(other *editortest.Entity) { other.Select() })
+		find(e, "square")
+		e.Command("Duplicate")
+		assert.Contains(t, e.Game.Entities(), "Square copy")
+		assert.True(t, e.IsSelected("Square"))
+		e.Command("Settings…")
+		assert.False(t, e.Sees("Settings"), "that is not about the row")
+	})
+}
+
+func TestTabListsCommands(t *testing.T) {
+	onEachSystem(t, threes, func(t *testing.T, e *editortest.Editor, main string) {
+		find(e, "square")
+		e.Press("tab")
+		assert.True(t, e.Sees("Add Child"))
+		assert.Equal(t, main+"D", e.Shortcut("Duplicate"))
+		e.Type("child")
+		assert.False(t, e.Sees("Duplicate"))
+		e.Press("escape")
+		assert.True(t, e.IsSelected("Square"), "back to the row")
+		e.Press("tab")
+		e.Type("child")
+		e.Press("enter")
+		assert.Len(t, e.Game.Entities(), 4)
+		assert.True(t, e.IsSelected("Square"))
+		e.Press("escape")
+		assert.False(t, e.Sees("Go to Anything"))
+	})
+}
+
+func TestTheFinderStepsAsideForAQuestion(t *testing.T) {
+	editortest.Run(t, threes, func(t *testing.T, e *editortest.Editor) {
+		find(e, "rock")
+		e.Press("cmd+shift+backspace")
+		e.Dialog("Delete the file?", func(question *editortest.Scope) { question.Click("Cancel") })
+		assert.True(t, e.IsSelected("rock"))
+		e.Press("cmd+shift+backspace")
+		e.Dialog("Delete the file?", func(question *editortest.Scope) { question.Click("Delete") })
+		assert.True(t, e.Sees("Nothing has that name."))
+		e.Press("cmd+a")
+		e.Type("boss")
+		assert.True(t, e.IsSelected("boss"), "one can go on typing")
+	})
+}
+
+func TestTheFinderSaysWhyNot(t *testing.T) {
+	editortest.Run(t, threes, func(t *testing.T, e *editortest.Editor) {
+		find(e, "main")
+		e.Press("cmd+shift+backspace")
+		assert.True(t, e.Sees("main cannot go, because the game begins with it"))
+		e.Press("cmd+a")
+		e.Type("cannon")
+		e.Press("cmd+shift+backspace")
+		assert.False(t, e.Sees("main cannot go, because the game begins with it"))
+		assert.True(t, e.IsSelected("cannon"))
+		assert.Contains(t, e.Read("data/towers.toml"), "cannon")
+	})
+}
+
+func TestTheFinderSaysWhatAnAnswerLedTo(t *testing.T) {
+	editortest.Run(t, quarry, func(t *testing.T, e *editortest.Editor) {
+		find(e, "rock template")
+		e.Press("cmd+shift+backspace")
+		e.Dialog("Delete the file?", func(question *editortest.Scope) { question.Click("Delete") })
+		assert.True(t, e.IsSelected("rock"))
+		assert.Contains(t, e.Value("Search commands"), "rock")
+		assert.True(t, e.Sees("templates/rock cannot go, because it is used here:"))
+	})
+}
+
+// What is new has a row in the project, so the finder makes room for that.
+func TestMakeASceneFromTheFinder(t *testing.T) {
+	editortest.Run(t, threes, func(t *testing.T, e *editortest.Editor) {
+		find(e, "boss")
+		e.Press("cmd+d")
+		assert.False(t, e.Sees("Go to Anything"))
+		e.Type("boss 2")
+		e.Press("enter")
+		assert.Equal(t, []string{"Boss"}, e.Game.Entities())
+	})
+}

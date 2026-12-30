@@ -23,19 +23,28 @@ func (e *Editor) contextMenu(rows []fluidui.WidgetInfo) (items []node) {
 	return items
 }
 
-// Shortcut returns the keys that an item shows in the menu that a right click has opened.
+// Shortcut returns the keys that an item shows, in the menu that a right click has opened or in
+// the finder.
 func (e *Editor) Shortcut(item string) string {
 	e.t.Helper()
 	for _, w := range e.ui.Inspect() {
-		if w.Kind != fluidui.ContextMenuKind || !e.ui.SelectOpen(w.ID) {
-			continue
-		}
-		menu, _ := e.ui.Lookup(w.ID)
-		if i := slices.IndexFunc(menu.Options, func(o fluidui.SelectOption) bool { return o.Label == item }); i >= 0 {
-			return menu.Options[i].Shortcut
+		list, _ := e.ui.Lookup(w.ID)
+		switch {
+		case w.Kind == fluidui.ContextMenuKind && e.ui.SelectOpen(w.ID):
+			for _, option := range list.Options {
+				if option.Label == item {
+					return option.Shortcut
+				}
+			}
+		case w.Kind == fluidui.CommandKind:
+			for _, found := range list.Command.Items {
+				if found.Text == item {
+					return found.Shortcut
+				}
+			}
 		}
 	}
-	e.fail("no open menu has %q", item)
+	e.fail("no open list has %q", item)
 	return ""
 }
 
