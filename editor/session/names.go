@@ -11,12 +11,6 @@ import (
 // groups them. The game does not know of it.
 type Names struct{ Scenes, Templates map[string]string }
 
-// The names of the settings with those. Only the file of the project has them.
-const (
-	scenesSetting    = "scenes"
-	templatesSetting = "templates"
-)
-
 // nameFile is what the file with the names looked like when it was read.
 type nameFile struct {
 	size    int64
@@ -28,15 +22,13 @@ type nameFile struct {
 func (s Settings) names() Names {
 	settingsFiles.Lock()
 	defer settingsFiles.Unlock()
-	keys := s.read(true)
-	return Names{Scenes: namesIn(keys[scenesSetting]), Templates: namesIn(keys[templatesSetting])}
+	return Names{Scenes: namesIn(s.table(scenesSetting, ofGame)), Templates: namesIn(s.table(templatesSetting, ofGame))}
 }
 
-func namesIn(table any) map[string]string {
-	keys, _ := table.(map[string]any)
+func namesIn(table map[string]any) map[string]string {
 	names := map[string]string{}
-	for name, under := range keys {
-		if text, ok := under.(string); ok && text != "" {
+	for name, under := range table {
+		if text := under.(string); text != "" {
 			names[name] = text
 		}
 	}
@@ -51,9 +43,9 @@ func (s Settings) putUnder(template bool, name, under string) error {
 	if template {
 		setting = templatesSetting
 	}
-	keys, err := s.load(true)
+	keys, err := load(s.file(ofGame))
 	if err != nil {
-		return err
+		return SettingProblem{s.file(ofGame), err.Error()}
 	}
 	old, _ := keys[setting].(map[string]any)
 	table := map[string]any{}
@@ -63,7 +55,7 @@ func (s Settings) putUnder(template bool, name, under string) error {
 	} else {
 		table[name] = under
 	}
-	return s.change(true, setting, table)
+	return s.change(ofGame, setting, table)
 }
 
 // PutUnder lists a scene or template under a name, or under nothing if that is empty.
@@ -79,7 +71,7 @@ func (s *Session) PutUnder(template bool, name, under string) error {
 // Call it with mu held.
 func (s *Session) readNames() (changed bool) {
 	var now nameFile
-	if info, err := os.Stat(s.settings.file(true)); err == nil {
+	if info, err := os.Stat(s.settings.file(ofGame)); err == nil {
 		now = nameFile{info.Size(), info.ModTime()}
 	}
 	if now == s.nameFile {

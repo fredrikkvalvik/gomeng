@@ -7,6 +7,12 @@ go = "1.27.2"
 [env]
 CGO_ENABLED = "0"
 
+# All packages: those of the engine and the games, and those that are the editor or have it
+# inside.
+[vars]
+engine = "./engine/... ./packages/... ./project/... ./protocol/... ./examples/..."
+editor = "./editor/... ./cmd/..."
+
 # These take the name of a folder in examples, such as: mise run editor waves
 [tasks.dev]
 description = "Run an example; scripts reload when saved"
@@ -21,22 +27,48 @@ run = 'cd "examples/${usage_example?}" && go run .'
 [tasks.editor]
 description = "Open the editor on an example"
 usage = 'arg "[example]" default="mover" help="A folder in examples"'
-dir = "editor"
 env = { CGO_ENABLED = "1" }
-run = 'go run . "../examples/${usage_example?}"'
+run = 'go run ./cmd/gomeng edit "examples/${usage_example?}"'
 
 [tasks.export]
 description = "Make releases of an example for Linux, Windows and this computer"
 usage = 'arg "[example]" default="mover" help="A folder in examples"'
+env = { CGO_ENABLED = "1" }
 run = 'go run ./cmd/gomeng export "examples/${usage_example?}"'
+
+[tasks.install]
+description = "Install the command gomeng from this folder"
+env = { CGO_ENABLED = "1" }
+run = '''
+set -e
+flags=
+if [ "$(uname)" = Darwin ]; then
+  flags='-extldflags=-Wl,-w' # its linker warns about versions of macOS, which looks like a failure
+fi
+go install -ldflags "$flags" ./cmd/gomeng
+folder=$(go env GOBIN)
+if [ -z "$folder" ]; then
+  folder=$(go env GOPATH)
+  folder="${folder%%:*}/bin"
+fi
+echo "Installed in $folder"
+case "$folder" in "$(go env GOROOT)"/*)
+  echo "That folder belongs to $(go env GOVERSION) only: with another version of Go, gomeng is not found."
+  echo "To put it in a folder of your own: GOBIN=<folder> mise run install" ;;
+esac
+case ":$PATH:" in
+  *":$folder:"*) ;;
+  *) echo "Add that folder to your PATH, or the terminal does not find gomeng." ;;
+esac
+'''
 
 [tasks.lint]
 description = "Check formatting and run go vet in both modes"
 run = [
   'files=$(gofmt -l engine editor packages project protocol cmd examples); if [ -n "$files" ]; then echo "not formatted: $files"; exit 1; fi',
-  "go vet ./...",
-  "go vet -tags dev ./...",
-  "CGO_ENABLED=1 go -C editor vet ./...",
+  "go vet {{vars.engine}}",
+  "go vet -tags dev {{vars.engine}}",
+  "CGO_ENABLED=1 go vet {{vars.editor}}",
 ]
 
 [tasks.test]
@@ -45,17 +77,16 @@ depends = ["test:dev", "test:release", "test:editor"]
 
 [tasks."test:dev"]
 description = "Fast tests with interpreted scripts"
-run = "go test -short -tags dev ./..."
+run = "go test -short -tags dev {{vars.engine}}"
 
 [tasks."test:release"]
 description = "Fast tests with compiled scripts"
-run = "go test -short ./..."
+run = "go test -short {{vars.engine}}"
 
 [tasks."test:editor"]
 description = "Fast tests of the editor"
-dir = "editor"
 env = { CGO_ENABLED = "1" }
-run = "go test -short ./..."
+run = "go test -short {{vars.editor}}"
 
 [tasks."test:full"]
 description = "Every test of the engine in both modes and of the editor"
@@ -63,19 +94,18 @@ depends = ["test:full:dev", "test:full:release", "test:full:editor"]
 
 [tasks."test:full:dev"]
 description = "Every test with interpreted scripts"
-run = "go test -tags dev ./..."
+run = "go test -tags dev {{vars.engine}}"
 
 [tasks."test:full:release"]
 description = "Every test with compiled scripts"
-run = "go test ./..."
+run = "go test {{vars.engine}}"
 
 [tasks."test:full:editor"]
 description = "Every test of the editor, one with the real game"
-dir = "editor"
 env = { CGO_ENABLED = "1" }
-# Go does not see that the real game has changed, because it is in another
-# module, so without -count=1 it would show an old result.
-run = "go test -count=1 ./..."
+# Go does not see that the real game has changed, because a test builds it, so
+# without -count=1 it would show an old result.
+run = "go test -count=1 {{vars.editor}}"
 
 [tasks.check]
 description = "Lint and fast tests: for everyday changes"

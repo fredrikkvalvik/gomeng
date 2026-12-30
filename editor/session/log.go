@@ -58,6 +58,9 @@ func (l *Log) Clear() {
 // Note adds a line about something that the editor has done.
 func (l *Log) Note(text string) { l.add(LogLine{Time: time.Now(), Level: slog.LevelInfo, Text: text}) }
 
+// warn is Note for something that does not work.
+func (l *Log) warn(text string) { l.add(LogLine{Time: time.Now(), Level: slog.LevelWarn, Text: text}) }
+
 // add puts a line at the end, or several if its text has more than one.
 func (l *Log) add(line LogLine) {
 	l.mu.Lock()

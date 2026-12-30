@@ -20,7 +20,7 @@ func settingsFile(t *testing.T, dir, name string) string {
 
 func TestTheLocalFileCountsMore(t *testing.T) {
 	dir := t.TempDir()
-	s := SettingsOf(dir).LayoutOf("", firstLayout)
+	s := SettingsOf("", dir).LayoutOf("", firstLayout)
 	assert.Equal(t, firstLayout, s.Get())
 	assert.NoDirExists(t, filepath.Join(dir, ".gomeng"), "looking makes nothing")
 
@@ -34,7 +34,7 @@ func TestTheLocalFileCountsMore(t *testing.T) {
 	assert.Equal(t, "*.local.toml\n", settingsFile(t, dir, ".gitignore"))
 	assert.Equal(t, mine, s.Get())
 
-	tower := SettingsOf(dir).LayoutOf("Tower \"1\"", firstLayout)
+	tower := SettingsOf("", dir).LayoutOf("Tower \"1\"", firstLayout)
 	assert.Equal(t, firstLayout, tower.Get(), "every workbench has its own")
 	wide := firstLayout
 	wide.Left.Size = 40
@@ -56,13 +56,13 @@ func TestTheLocalFileCountsMore(t *testing.T) {
 
 func TestSettingsKeepWhatTheyDoNotKnow(t *testing.T) {
 	dir := t.TempDir()
-	s := SettingsOf(dir)
-	s.KeepSnapping(Snapping{On: true, Step: 8})
+	s := SettingsOf("", dir)
+	s.KeepSnapping(Snapping{On: true, Step: 8, Step3D: 0.5})
 	path := filepath.Join(dir, ".gomeng", "editor.local.toml")
 	require.NoError(t, os.WriteFile(path, []byte("later = [1, 2]\n"+settingsFile(t, dir, "editor.local.toml")), 0o644))
 	s.keepScene("boss.toml")
 	assert.Contains(t, settingsFile(t, dir, "editor.local.toml"), "later = [1, 2]")
-	assert.Equal(t, Snapping{On: true, Step: 8}, s.Snapping())
+	assert.Equal(t, Snapping{On: true, Step: 8, Step3D: 0.5}, s.Snapping())
 	assert.Equal(t, "boss.toml", s.lastScene())
 
 	require.NoError(t, os.WriteFile(path, []byte("open = "), 0o644))

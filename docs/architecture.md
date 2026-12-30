@@ -34,15 +34,15 @@ How the code works now. The reasons are in [decisions.md](decisions.md).
 | `packages/collision` | What touches what, who is near, and moving with walls | `engine/script` |
 | `packages/random` | Random numbers from a seed, which can be saved | nothing |
 | `packages/trajectory` | How something gets from one place to another, and the tool to draw that | `engine/script` |
-| `project` | Makes the folder of a new game, checks a game, and makes releases of it | `api`, `data`, `scene`, `filekind`, `modelfile` |
-| `cmd/gomeng` | The same from the command line | `project` |
+| `project` | Makes and finds the folder of a game, runs, tests and checks it, and makes releases of it | `api`, `data`, `scene`, `filekind`, `modelfile`, `protocol` |
 | `editor/session` | The editor without its window: runs the game, holds the scene and the data | `api`, `value`, `data`, `scene`, `filewatch`, `protocol`, `project` |
 | `editor/player` | Plays a sound file in the editor, without the game | `soundfile`, `oto` |
 | `editor/ui` | The editor's window | `editor/session`, `editor/player`, `api`, `value`, `data`, `scene`, `protocol`, FluidUI |
 | `editor/editortest` | Tests of the editor: its real window, with a fake game | `editor/ui`, `editor/session`, `api`, `value`, `data`, `scene`, `script`, `protocol`, FluidUI, testify |
+| `cmd/gomeng` | The program that people install: its commands and their texts | `project`, `editor/session`, `editor/ui`, Cobra |
 | `examples/*` | Sample games, laid out like real ones | `engine`, `engine/api`, `engine/script`, `packages/*`, and `engine/gametest` in tests |
 
-Imports only go down these layers. `editor/` is a Go module of its own, so games do not depend on Wails; it uses the engine next to it through a `replace`. Only `editor/ui`, and `editor/editortest` for its tests, know FluidUI. Only `engine/scripting` knows Yaegi, only `engine/toml` knows TOML, only `engine/graphics` and `engine/window` know raylib, and only `engine` knows `oto`. `scene` and `scripting` do not know each other; `engine` connects them.
+Imports only go down these layers. Everything is one Go module, so the editor and the engine always have the same version. Games still get nothing of Wails, because Go gives them only what they import, and nothing below the editor may import that; a test in `project` checks both. Only `editor/ui`, and `editor/editortest` for its tests, know FluidUI, and only `cmd/gomeng` knows Cobra. Only `engine/scripting` knows Yaegi, only `engine/toml` knows TOML, only `engine/graphics` and `engine/window` know raylib, and only `engine` knows `oto`. `scene` and `scripting` do not know each other; `engine` connects them.
 
 What is in `packages/` is optional. Scripts import it, `engine` never does, and it uses nothing that a game's own package could not. In a dev build it is interpreted like the scripts. With 300 things, `collision` then takes 0.8 ms to fill a `Space`, 0.2 ms for one `Within` and 5 ms to ask for each of them what it touches; compiled, all of it is below 0.1 ms.
 
@@ -70,11 +70,30 @@ What is in `packages/` is optional. Scripts import it, `engine` never does, and 
 2. `pack` writes a Go file with a `//go:embed` line for each file and an `init` that calls `engine.Pack`. `go build -overlay` makes Go see it in the game's folder, so nothing is written there.
 3. It builds each target with `CGO_ENABLED=0` into a temporary folder, and moves them to `build/` when all have worked. See [Without a C compiler](#without-a-c-compiler).
 
-`project.New` makes a game from the files in `project/newgame`. Those that end in `.tmpl` are filled in; the ending also keeps Go from compiling them here. It works in a temporary folder next to the new one, so a failure leaves nothing. `go get -tool` adds the engine from GitHub, together with the command `gomeng`, which the game then has as `go tool gomeng`.
+`project.New` makes a game from the files in `project/newgame`. Those that end in `.tmpl` are filled in; the ending also keeps Go from compiling them here. It works in a temporary folder next to the new one, so a failure leaves nothing. `go get` adds the engine from GitHub, see [Versions](#versions).
 
 A game has the engine as it was pushed. To try changes that are not, point the game to this folder with `go mod edit -replace=github.com/fredrikkvalvik/gomeng=<folder>`, and take that out again with `-dropreplace`. The tests do the same.
 
 `realDir` comes first in `Export`: Go compares paths without links, and otherwise ignores the overlay without a word.
+
+## The command gomeng
+
+`cmd/gomeng` has a Cobra command for each thing one does with a game, and no work of its own. `mise run editor` and `mise run export` start it on an example.
+
+- **Which game.** `project.Find` goes upwards to the first folder that `project.Is` a game: its main package imports the engine. It reads only the files, without starting Go. The mark is not `go.mod`, which the examples do not have. `gomeng edit` outside of a game takes `Folders.LastGame`.
+- **Starting Go.** Everything in `project` that needs Go uses `goTool`, which switches the C compiler off, and `explain`, which has the message for when Go is not installed. The editor builds games with the same `project.Build`.
+- **Ending.** `gomeng run` builds the game and starts the result, because ending `go run` alone leaves the game running. Ctrl+C reaches the game as an interrupt. Where a system has none, as on Windows, or after three seconds, the game is ended.
+- **Mistakes.** `SilenceUsage` is set right before a command runs, so the usage shows only after a mistake in the arguments.
+- **What the terminal shows** while the editor is open is what the game prints, and problems. `quietTerminal` in `editor/ui` leaves out a line of FluidUI, and the level of Wails' log is that of warnings.
+- `mise run install` installs the program from the folder of the engine. It tells the linker of a Mac to be quiet: Go's own files are for another version of macOS, which gives harmless warnings.
+
+### Versions
+
+The program and the engine are one module, so `project.Program`, the version that Go puts in a program, is also that of the engine it fits. What `go run` starts has none.
+
+- `EngineOf` says which engine a game has: a version, or a folder for the examples and where `go.mod` has a `replace`. `protocolOf` reads the constant `Version` out of that engine's `protocol`, so nothing has to be built. `Fits` compares it with the program's, before `gomeng edit`, `Export` and each build in the editor. `ReceiveHello` compares again when a game connects.
+- `fitting` finds the version for `New` and `Update`: the program's own, or the newest if GitHub does not have that commit. It uses `go mod download`, because `go list` also knows commits that were never pushed, on the computer where they were built.
+- `Update` refuses an engine by folder and a step back. It takes the line for `go tool gomeng` out, which games had before, and puts `go.mod` and `go.sum` back if anything fails. Its tests have a small engine in a Git repository of their own, where Git looks instead of on GitHub.
 
 ## Running a script
 
@@ -261,7 +280,7 @@ raylib has a batch of its own, and changes the state of OpenGL when it empties t
 
 raylib is written in C. With `CGO_ENABLED=0`, the Go package for it has the finished library inside, unpacks it to a temporary folder when the program starts, and calls it with `libffi`. With cgo, it compiles raylib instead, which takes longer and needs header files on Linux. Both draw the same.
 
-`CGO_ENABLED=0` is set by `mise.toml`, by the tasks of a new game, by `project.Export`, and by the editor when it builds a game. The editor itself needs cgo, so its tasks and `editor/mise.toml` set 1.
+`CGO_ENABLED=0` is set by `mise.toml`, by the tasks of a new game, by `project.Export`, and by the editor when it builds a game. The editor itself needs cgo, so its tasks and `editor/mise.toml` set 1. `./...` therefore never works for the whole module: `mise.toml` names the packages of the two halves, and a new folder at the top has to go there too.
 
 On Linux, `libffi.so.8` is missing in older systems, such as Debian 11. The package `engine/libffi` has it inside and loads it if the system has none. This must happen before the package that needs it starts, and there is no call to put in the right place. It works because Go starts packages in the order of their import paths, as soon as what they import is ready. A test watches over that.
 
@@ -498,7 +517,7 @@ With `GOMENG_WINDOWLESS` set, a game with an editor runs its loop without a wind
 
 ## The editor
 
-- `session.Workspace` has the open project and remembers the recent ones, in `gomeng/recent` in the user's configuration directory. `Open` checks that a folder is a game before it closes the last one.
+- `session.Workspace` has the open project and remembers the recent ones, in the folder for state of `session.Folders`. `Open` checks that a folder is a game before it closes the last one.
 - `session.Session` lives as long as a project is open, and a `game` as long as one process. `Session.run` is the only goroutine that starts and replaces games: it builds, launches, and waits for changed code, the end of the game or Run.
 - To replace a game, the session launches the new one, gets the old one's state with `Save`, sends it in `Begin`, and ends the old one when the new one is `Ready`. Edits made in between are sent to the new one afterwards. If any step fails, the old game stays.
 - Every change calls `changed` with a complete `View`, one at a time and in order.
@@ -525,8 +544,10 @@ With `GOMENG_WINDOWLESS` set, a game with an editor runs its loop without a wind
 - `ShowEntry` is kept, like `ShowPictures`, and sent to every new game.
 - `Preview` makes an edit in the running game only. Dragging uses it, and ends with an `Edit`, so a drag is one step in the history.
 - If the game cannot load a scene, it is `behind`: it still has the last one. Then every edit makes it load the whole scene again, so that an edit can repair it.
-- `builds.go`: where the binaries of games go, in the user's cache directory. Each editor has a folder there with the ID of its process, and removes those of editors that no longer run. `Cache.Clear`, for the button in the settings, also removes everything else in `gomeng` there.
-- `settings.go`: `Settings` reads and writes `.gomeng/editor.toml` and `editor.local.toml` in the folder of the game. The local file is merged over the other one, setting by setting, and gets only what differs. A file with a mistake is never replaced. The session keeps which scene is open and, in `names.go`, what scenes are listed under; the window keeps the rest.
+- `builds.go`: where the binaries of games go, in the user's cache directory. Each editor has a folder there with the ID of its process, and removes those of editors that no longer run. `Cache.Clear`, for the button in the settings, also removes everything else in `gomeng` there, but not what the editor remembers, which Windows has in the same folder.
+- `declared.go` has the list of all settings of the editor: name, start value, meaning, and the files that each may be in. A new setting goes there. The files are `places`, and a later one wins: `config.toml` of the user, `.gomeng/editor.toml` of the game, and `editor.local.toml` next to it. `readPlace` is the only way that values get out of a file. It leaves out what is not declared, has a wrong type or is in the wrong file, and `Problems` returns that for the log and for `gomeng config`. The command that opens code may only be in the user's own file, because whoever makes a game must not choose what runs on the computers of others. Names with a `*` are families, such as the panels of each workbench; their start values are with the workbench.
+- `settings.go`: `Settings` gives the window and the session what counts for a game, and writes what the user changes. The local file gets only what differs from the files before it. Files in `.gomeng` are written anew, but one with a mistake is never replaced, and what is not declared stays in it. The session keeps which scene is open and, in `names.go`, what scenes are listed under; the window keeps the rest.
+- `folders.go`: `UserFolders` returns the folders of the user for settings and for state, by the rules of each system, and the first time copies what older versions had elsewhere. The sign for that is that `recent` is missing. In `config.toml`, which people write by hand, `setLine` changes one line. It reads the result, and refuses if anything else has changed.
 - `log.go`: a `Log` keeps the latest 1,000 lines and lives as long as the editor. What the game logs with `slog` comes as `protocol.Log` messages, with the script and entity. Everything else it prints, and Go's report of a crash, is read from its output. Both go to the terminal too.
 - The window turns a `View` into FluidUI properties, and the widgets follow those. User actions go straight to the session. Three types, each inside the next, have them: `shared` is what all windows of the editor have together, such as the session and what it says about the project; `workbench` is one window; and `model` is the main one, for the scene. What another window could use takes a `*workbench`, not the `*model`.
 - `workbench` in `workbench.go` is an inspector, a preview, tools and a text field that the user is in, and does not know what it is for. A window registers that: `setSurface` has what is in the middle, `addPanel` a panel, and `addCommands` what is in a menu. `model.register` in `main_workbench.go` does so for the main one, and also sets the few functions, such as `keyDown` and `others`, for what does not fit those.

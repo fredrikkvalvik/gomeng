@@ -1,19 +1,19 @@
 [tools]
 go = "{{.Go}}"
 
-# The game needs no C compiler. Without CGO_ENABLED, Go would use one that is there, and
-# take much longer.
+# The game needs no C compiler. Without this, Go would use one that is there, and take much
+# longer.
+[env]
+CGO_ENABLED = "0"
 
 [tasks.dev]
 description = "Run the game; scripts reload when saved"
-env = { CGO_ENABLED = "0" }
-run = "go run -tags dev ."
+run = "gomeng run"
 
 [tasks.test]
-description = "Test the game with its scripts built in, and interpreted"
-env = { CGO_ENABLED = "0" }
-run = ["go test ./...", "go test -tags dev ./..."]
+description = "Test the game with its scripts built in, and with those that reload"
+run = "gomeng test"
 
 [tasks.export]
 description = "Make files to give to players, in the folder build"
-run = "go tool gomeng export"
+run = "gomeng export"

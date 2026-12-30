@@ -4,10 +4,8 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"runtime"
 	"slices"
@@ -64,6 +62,10 @@ func Export(ctx context.Context, dir string, targets ...Target) ([]string, error
 	if len(problems) > 0 {
 		return nil, ProblemsError(problems)
 	}
+	// The code that gives the game its files is this program's, and calls the game's engine.
+	if err := Fits(ctx, dir); err != nil {
+		return nil, err
+	}
 	temporary, err := os.MkdirTemp("", "gomeng-export-")
 	if err != nil {
 		return nil, err
@@ -86,7 +88,7 @@ func Export(ctx context.Context, dir string, targets ...Target) ([]string, error
 			folder += "-" + t.Arch
 		}
 		r := release{filepath.Join(temporary, folder, name), filepath.Join(dir, Dir, folder, name)}
-		if err := build(ctx, dir, overlay, r.made, t); err != nil {
+		if err := buildRelease(ctx, dir, overlay, r.made, t); err != nil {
 			return nil, fmt.Errorf("build the game for %s: %w", t, err)
 		}
 		releases = append(releases, r)
@@ -126,29 +128,15 @@ func pack(dir, temporary string) (overlay string, err error) {
 	return overlay, os.WriteFile(overlay, seen, 0o600)
 }
 
-func build(ctx context.Context, dir, overlay, to string, t Target) error {
+func buildRelease(ctx context.Context, dir, overlay, to string, t Target) error {
 	flags := "-s -w" // without what only a debugger needs
 	if t.OS == "windows" {
 		flags += " -H=windowsgui" // no terminal behind the game
 	}
-	cmd := exec.CommandContext(ctx, "go", "build", "-overlay", overlay, "-trimpath", "-ldflags", flags, "-o", to, ".")
-	cmd.Dir = dir
-	// Nothing in the engine needs a C compiler, and there is seldom one for another system.
-	cmd.Env = append(os.Environ(), "GOOS="+t.OS, "GOARCH="+t.Arch, "CGO_ENABLED=0")
+	cmd := goTool(ctx, dir, "build", "-overlay", overlay, "-trimpath", "-ldflags", flags, "-o", to, ".")
+	cmd.Env = append(cmd.Env, "GOOS="+t.OS, "GOARCH="+t.Arch)
 	_, err := cmd.Output()
 	return explain(err)
-}
-
-// explain returns what a program has written about its error, which says more than the
-// exit status.
-func explain(err error) error {
-	var exit *exec.ExitError
-	if errors.As(err, &exit) {
-		if said := bytes.TrimSpace(exit.Stderr); len(said) > 0 {
-			return errors.New(string(said))
-		}
-	}
-	return err
 }
 
 // move puts a release in its place. The temporary folder can be on another disk, so it

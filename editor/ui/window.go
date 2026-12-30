@@ -5,8 +5,7 @@ package ui
 
 import (
 	"fmt"
-	"os"
-	"path/filepath"
+	"log/slog"
 	"runtime"
 	"slices"
 	"strings"
@@ -27,8 +26,8 @@ import (
 
 // Outside is what the window uses of the computer it is on.
 type Outside struct {
-	System     string // the name that Go has for it, such as darwin
-	Memory     string // the directory with what the editor remembers
+	System     string          // the name that Go has for it, such as darwin
+	Folders    session.Folders // of the user
 	Cache      session.Cache
 	Games      session.Games
 	NewGame    session.NewGame
@@ -69,14 +68,17 @@ func NewWindow(out Outside) *Window {
 	m := newModel()
 	m.system = out.System
 	log := session.NewLog(m.showLog)
-	projects := session.NewWorkspace(out.Memory, out.Games, session.Output{Log: log, Changed: m.show, Pictured: m.pictured, PreviewPictured: m.shownEntry.takePreview, ThumbnailDrawn: m.thumbnails.take})
+	projects := session.NewWorkspace(out.Folders, out.Games, session.Output{Log: log, Changed: m.show, Pictured: m.pictured, PreviewPictured: m.shownEntry.takePreview, ThumbnailDrawn: m.thumbnails.take})
 	m.quit, m.pickFolder, m.pickPlace, m.showFolder, m.playSound, m.openWindow = out.Quit, out.PickFolder, out.PickPlace, out.ShowFolder, out.PlaySound, out.OpenWindow
 	m.emptyLog, m.note, m.cache = log.Clear, log.Note, out.Cache
+	m.settingsOf = projects.SettingsOf
 	m.dir.Watch(m.loadSettings)
 	m.code.command, m.code.keep = projects.CodeCommand, projects.KeepCodeCommand
 	m.recentProjects = projects.Recent
 	m.newGamesIn = projects.NewGamesIn
-	m.makeGame = func(parent, name string) (string, error) { return projects.Create(out.NewGame, parent, name) }
+	m.makeGame = func(parent, name string) (dir, note string, err error) {
+		return projects.Create(out.NewGame, parent, name)
+	}
 	m.open = func(dir string) (controls, error) { return projects.Open(dir) }
 	m.recent.Set(projects.Recent())
 	return &Window{m: m, projects: projects}
@@ -142,16 +144,17 @@ func (w realWindow) SetTitle(title string) { w.WebviewWindow.SetTitle(title) }
 // Close does not wait, because it may be called on the thread that has to do it.
 func (w realWindow) Close() { go w.WebviewWindow.Close() }
 
-// Run opens the editor on the game in dir. If that is empty, it is the last one
-// that was open. On macOS it does not return.
+// Run opens the editor on the game in dir, or on no game if that is empty. On macOS it does
+// not return.
 func Run(dir string) error {
+	quietTerminal()
 	theme, err := loadTheme()
 	if err != nil {
 		return fmt.Errorf("load the editor's theme: %w", err)
 	}
-	config, err := os.UserConfigDir()
+	folders, err := session.UserFolders()
 	if err != nil {
-		return fmt.Errorf("find where to remember projects: %w", err)
+		return err
 	}
 	cache, err := session.UserCache()
 	if err != nil {
@@ -166,8 +169,8 @@ func Run(dir string) error {
 		return app.Dialog.OpenFile().SetTitle(title).CanChooseDirectories(true).CanCreateDirectories(places).CanChooseFiles(false).PromptForSingleSelection()
 	}
 	w = NewWindow(Outside{
-		System: runtime.GOOS,
-		Memory: filepath.Join(config, "gomeng"), Cache: cache, Games: session.FromSource, NewGame: project.New,
+		System:  runtime.GOOS,
+		Folders: folders, Cache: cache, Games: session.FromSource, NewGame: project.New,
 		Quit:       func() { app.Quit() },
 		PickFolder: func() (string, error) { return ask("Open Project", false) },
 		PickPlace:  func() (string, error) { return ask("Where to Put the Game", true) },
@@ -188,14 +191,12 @@ func Run(dir string) error {
 		},
 	})
 	m := w.m
-	if last := m.recent.Get(); dir == "" && len(last) > 0 {
-		dir = last[0]
-	}
 	if dir != "" {
 		w.Open(dir)
 	}
 	app = application.New(application.Options{
 		Name:       "Gomeng",
+		LogLevel:   slog.LevelWarn, // of Wails itself; nobody needs to know which version it has
 		Mac:        application.MacOptions{ApplicationShouldTerminateAfterLastWindowClosed: true},
 		ShouldQuit: w.MayClose,
 		OnShutdown: w.Close,
@@ -222,7 +223,7 @@ func Run(dir string) error {
 
 // loadSettings takes over those of the game in a directory.
 func (m *model) loadSettings(dir string) {
-	settings := session.SettingsOf(dir)
+	settings := m.settingsOf(dir)
 	m.snapping.keep = settings.KeepSnapping
 	m.snapping.load(settings.Snapping())
 	m.panels.follow(settings.LayoutOf("", m.panels.first))

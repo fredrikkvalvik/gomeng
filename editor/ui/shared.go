@@ -21,9 +21,10 @@ type shared struct {
 	pickFolder     func() (string, error) // empty if the user has cancelled
 	pickPlace      func() (string, error) // the same for where a new game goes
 	newGamesIn     func() string          // where the last one went
-	makeGame       func(parent, name string) (dir string, err error)
+	makeGame       func(parent, name string) (dir, note string, err error)
 	showFolder     func(dir string) error // outside the editor
 	emptyLog       func()
+	settingsOf     func(dir string) session.Settings
 	note           func(text string) // puts a line in the log
 	cache          session.Cache
 	playSound      func(file string) error // or stop it, if it plays

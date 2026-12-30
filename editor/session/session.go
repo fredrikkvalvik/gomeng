@@ -166,7 +166,7 @@ type Output struct {
 func Start(from Launcher, dir string, out Output) *Session {
 	ctx, cancel := context.WithCancel(context.Background())
 	s := &Session{
-		settings: SettingsOf(dir),
+		settings: SettingsOf("", dir), // the window has those of the user
 		launcher: from, dir: dir, log: out.Log, ctx: ctx, cancel: cancel,
 		done: make(chan struct{}), runAgain: make(chan struct{}, 1),
 	}

@@ -226,20 +226,3 @@ func wordsOf(command string) (words []string, err error) {
 	}
 	return words, nil
 }
-
-// CodeCommand returns the command that the user opens code with, or nothing.
-func (w *Workspace) CodeCommand() string {
-	w.settings.Lock()
-	defer w.settings.Unlock()
-	return readAs[string](w.codeFile)
-}
-
-// KeepCodeCommand remembers it for all games, on this computer.
-func (w *Workspace) KeepCodeCommand(command string) error {
-	w.settings.Lock()
-	defer w.settings.Unlock()
-	if err := writeAs(w.codeFile, command); err != nil {
-		return fmt.Errorf("remember how to open code: %w", err)
-	}
-	return nil
-}

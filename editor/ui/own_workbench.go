@@ -60,7 +60,7 @@ func (w *entryWorkbench) registerOwn(m *model, name string) {
 		at := panelIn(first, v.home)
 		at.View, at.Hidden = v.name, false
 	}
-	w.panels.follow(session.SettingsOf(m.dir.Get()).LayoutOf(name, *first))
+	w.panels.follow(m.settingsOf(m.dir.Get()).LayoutOf(name, *first))
 }
 
 func (m *workbench) ownPanel(name string) panelView {

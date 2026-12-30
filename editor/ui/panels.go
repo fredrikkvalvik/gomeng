@@ -77,11 +77,11 @@ func newPanels(m *workbench) *panels {
 		keep:  func(session.Layout) {},
 		share: func(session.Layout) error { return nil },
 		first: session.Layout{
-			Left:   session.Panel{Size: 17, Hidden: true},
-			Right:  session.Panel{Size: 31, Hidden: true},
-			Bottom: session.Panel{Size: 30, Hidden: true},
+			Left:   session.Panel{Size: session.StartLayout.Left.Size, Hidden: true},
+			Right:  session.Panel{Size: session.StartLayout.Right.Size, Hidden: true},
+			Bottom: session.Panel{Size: session.StartLayout.Bottom.Size, Hidden: true},
 
-			Preview: 30,
+			Preview: session.StartLayout.Preview,
 		},
 	}
 	p.reset = func() session.Layout { return p.first }

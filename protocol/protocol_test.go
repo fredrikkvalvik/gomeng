@@ -120,8 +120,8 @@ func TestReceiveHello(t *testing.T) {
 		return to.ReceiveHello()
 	}
 	assert.NoError(t, receive(Hello{Version: Version}))
-	assert.ErrorContains(t, receive(Hello{Version: Version - 1}), "run this in the folder of the game: go get ")
-	assert.ErrorContains(t, receive(Hello{Version: Version + 1}), "get a newer editor")
+	assert.ErrorContains(t, receive(Hello{Version: Version - 1}), "run this in the folder of the game: gomeng update")
+	assert.ErrorContains(t, receive(Hello{Version: Version + 1}), "get a newer gomeng")
 	assert.ErrorContains(t, receive(Play{}), "not Hello")
 }
 

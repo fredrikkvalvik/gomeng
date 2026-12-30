@@ -1,5 +1,5 @@
-// Package project does things with the folder of a whole game: it checks it, and makes
-// releases of it. The command gomeng and the editor use it.
+// Package project does things with the folder of a whole game: it makes and finds one, runs,
+// tests and checks it, and makes releases of it. The command gomeng and the editor use it.
 package project
 
 import (
@@ -10,7 +10,6 @@ import (
 	"go/token"
 	"io/fs"
 	"os"
-	"os/exec"
 	"path"
 	"path/filepath"
 	"slices"
@@ -188,13 +187,11 @@ func (c *checker) need(at Problem, file string) {
 // checkCode looks through the Go code in the game's folder that is in a release. The
 // folder must be a realDir.
 func (c *checker) checkCode(ctx context.Context, dir string) error {
-	list := exec.CommandContext(ctx, "go", "list", "-e", "-deps", "-f", `{{if not .Standard}}{{$dir := .Dir}}{{range .GoFiles}}{{$dir}}/{{.}}{{"\n"}}{{end}}{{end}}`, ".")
-	list.Dir = dir
-	out, err := list.Output()
+	out, err := askGo(ctx, dir, "list", "-e", "-deps", "-f", `{{if not .Standard}}{{$dir := .Dir}}{{range .GoFiles}}{{$dir}}/{{.}}{{"\n"}}{{end}}{{end}}`, ".")
 	if err != nil {
-		return fmt.Errorf("find the code of the game: %w", explain(err))
+		return fmt.Errorf("find the code of the game: %w", err)
 	}
-	for _, file := range strings.Split(string(out), "\n") {
+	for _, file := range strings.Split(out, "\n") {
 		name, err := filepath.Rel(dir, file)
 		if file == "" || err != nil || !filepath.IsLocal(name) {
 			continue // it is not the game's own

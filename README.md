@@ -4,9 +4,13 @@ A small engine for making games in Go, in 2D, in 3D or in a mix of both, with a 
 
 This is a hobby project at an early stage.
 
+With [Go](https://go.dev/dl) and access to this repository:
+
 ```sh
-mise install       # the tools; see https://mise.jdx.dev
-mise run editor    # opens the editor with an example game
+go install github.com/fredrikkvalvik/gomeng/cmd/gomeng@main
+gomeng new my-game    # makes a small game
+cd my-game
+gomeng edit           # opens it in the editor
 ```
 
-Read [the guide](docs/guide.md) to learn how it works and to make something with it.
+[The guide](docs/guide.md#install-it) says what else your computer needs, how Go gets into the private repository, and how to make something with it. Its [examples](docs/guide.md#get-the-examples) are in the folder `examples`.

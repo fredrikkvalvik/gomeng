@@ -2,7 +2,7 @@
 
 **Goal:** whoever has Gomeng installed can make, edit, play and update a game from its own folder, and always knows where a setting comes from.
 
-**Status:** signed off by the owner. Reviewed before that; the review tried most of what is below in copies.
+**Status:** built, and waits for the owner's review. Reviewed before it was signed off; the review tried most of what is below in copies.
 
 ## One program, one module
 
@@ -74,3 +74,38 @@ The editor's own module goes: everything is in one. With two, an installed edito
 3. In a folder inside the game: `gomeng run`, and Ctrl+C.
 4. `gomeng config`: each setting names its file. Change one in `.gomeng/editor.local.toml`, and look again.
 5. In a game with an older engine: `gomeng edit`, then `gomeng update`.
+
+## Outcome
+
+Built as planned, in four steps, with these differences:
+
+- **`mise run dev` and `mise run release`** still start Go themselves, so that they need no C compiler. `editor` and `export` start `gomeng`.
+- **A game whose engine does not fit** is refused by `edit` and `export`, with what to do. An editor that is open says the same when it would build such a game.
+- **Whether a commit is on GitHub** is asked with `go mod download`. `go list` also knows commits that were never pushed, on the computer where they were built.
+- **`update` does not change `mise.toml`.** If that has `go tool gomeng`, it says what to write there.
+- **The mise tasks of a new game** call `gomeng`.
+- **`config edit`** takes `VISUAL` or `EDITOR`, or else the command that opens code. With none of them, it says where the file is.
+- **`config` shows families** of settings, such as the panels of a workbench, only where a file has them. Their start values are with the workbench. Values of more than 40 characters are cut off.
+- **Sizes and steps** must be above 0. In a game with units, the step in 2D starts at 1, and not at the 16 that `config` shows.
+- **On Windows,** the state is in the same folder as the build cache, so clearing that leaves it alone. `XDG_CONFIG_HOME` and `XDG_STATE_HOME` count on Mac and Linux only.
+- **A line of FluidUI** about the graphics card is kept out of the terminal. Only problems and what the game prints are left.
+- Many changes were made with short scripts, not with the edit tool.
+
+**Tried for real** on macOS, with the program installed in a folder of its own, and a home folder of its own:
+
+- `mise run install`, and `gomeng` in several folders.
+- `gomeng new`, whose engine was not on GitHub, so it said so. Then `version`, `test`, and `edit` in a real window: from a folder inside the game, and outside of any game.
+- `gomeng run` in `assets`, and Ctrl+C in a terminal: the game ended too.
+- `gomeng config` with changes in both local files, wrong values and a command to open code in the game's file. The log of the editor named the same mistakes.
+- Taking over a copy of the owner's old files.
+- A game with an engine from before: `edit` and `export` refused, `update` helped, and then `test` and `export` worked.
+- In a Linux container with Debian 13: building the program with the editor in it, `check`, `version` and `test`.
+
+**Only tests cover** an update to exactly the engine of the program, going back, `replace`, taking `go.mod` back after a failure, the folders on Windows, and changing one line in `config.toml`.
+
+**Not tried:** `go install …@main`, which needs these commits on GitHub; the editor's window on Linux; anything on Windows, where the program only builds, so also not Ctrl+C there; and completion in a shell.
+
+**To do once, by hand:**
+
+- Install again. An older `gomeng` may be in the folder of one version of Go; `mise run install` says so.
+- In each game that exists: `gomeng update`, and in its `mise.toml` write `gomeng` where it says `go tool gomeng`.

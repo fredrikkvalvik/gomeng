@@ -6,25 +6,83 @@ It is a hobby project at an early stage. Today it can show images, bring them to
 
 This guide explains the ideas first, then walks you through adding something to a game, and ends with how it works inside. You need to know a little Go.
 
-## Try it
+## Install it
 
-You need [mise](https://mise.jdx.dev), which installs the right version of Go and the other tools. In the project's folder:
+Gomeng is one program, called `gomeng`, that you use in a terminal. The editor is in it. To install it, you need:
+
+- [Go](https://go.dev/dl) 1.27 or newer.
+- [Git](https://git-scm.com).
+- On a Mac and on Linux, a C compiler. A Mac gets it with `xcode-select --install`. On Debian 13, this installs it, together with what the editor's window needs: `sudo apt install gcc pkg-config libgtk-4-dev libwebkitgtk-6.0-dev`.
+
+The code is in a private repository, `github.com/fredrikkvalvik/gomeng`, and you need access to it. Go has to know that it must ask Git for it:
 
 ```sh
+go env -w GOPRIVATE='github.com/fredrikkvalvik/*'
+```
+
+Git must be able to log in without asking you. If you use GitHub with an SSH key, this tells Git to use that key for Gomeng:
+
+```sh
+git config --global url."git@github.com:fredrikkvalvik/gomeng".insteadOf "https://github.com/fredrikkvalvik/gomeng"
+```
+
+Then install it:
+
+```sh
+go install github.com/fredrikkvalvik/gomeng/cmd/gomeng@main
+```
+
+The first time takes a few minutes. On a Mac, warnings that begin with `ld: warning` are harmless.
+
+```sh
+gomeng
+```
+
+This lists what it can do. If the terminal does not find it, add the folder where Go puts programs to your `PATH`. That is what `go env GOBIN` says, or if it says nothing, the folder `bin` in the one of `go env GOPATH`.
+
+`gomeng help edit` explains one command, here `edit`. `gomeng help completion` tells how your terminal can complete the names of commands when you press Tab.
+
+## Try it
+
+```sh
+gomeng new my-game
+cd my-game
+gomeng edit
+```
+
+The first command makes a small game in a folder of its own. The last one opens it in the editor: an orange square on black. The first start takes a while, because the game is being compiled.
+
+1. Click the square. Its values appear on the right.
+2. Drag it to another place. Its `Position` follows.
+3. Click the **Play** button, the triangle at the top left. The game opens in a window of its own. Move the square with the arrow keys.
+4. In the editor, set `Speed` to 50 and press Enter. The square is slow now.
+5. Click the **Stop** button next to Play. The game's window closes, and the square goes back to where you put it. Your new speed stays.
+
+Then try changing the code. With the game playing, open `scripts/player.go` in the folder of the game, change `way.Mul(p.Speed * dt)` to `way.Mul(-p.Speed * dt)`, and save. The square now goes the wrong way.
+
+You can also play without the editor. Close it, and type this in the folder of the game or in any folder inside of it:
+
+```sh
+gomeng run
+```
+
+It ends when you close the window of the game, or press Ctrl+C in the terminal.
+
+## Get the examples
+
+Gomeng comes with a dozen [games to try and learn from](#the-examples), and most of this guide uses them. They are in the folder of Gomeng itself. You also need [mise](https://mise.jdx.dev), which installs the right version of Go and runs the commands of the project:
+
+```sh
+git clone https://github.com/fredrikkvalvik/gomeng
+cd gomeng
 mise trust
 mise install
 mise run editor
 ```
 
-`mise trust` allows the commands of this project, and is needed once. The editor opens with a small game: an orange square on black. The first start takes a while, because everything is being compiled.
+`mise trust` allows the commands of this project, and is needed once. The last one opens the editor with the example `mover`, a square that flies in a circle when you play it. With a name behind it, it opens another example, such as `mise run editor waves`.
 
-1. Click the square. Its values appear on the right.
-2. Drag it to another place. Its `Position` follows.
-3. Click the **Play** button, the triangle at the top left. The game opens in a window of its own, and the square flies in a circle.
-4. In the editor, set `Radius` to 60 and press Enter. The circle shrinks.
-5. Click the **Stop** button next to Play. The game's window closes, and the square goes back to where you put it. Your new radius stays.
-
-Then try changing the code. With the game playing, open `examples/mover/scripts/mover.go`, change `math.Sin(m.state.Angle)` to `math.Sin(m.state.Angle*2)`, and save. The square now flies in a figure eight.
+`mise run install`, in this folder, installs `gomeng` from it.
 
 ## The words
 
@@ -90,7 +148,7 @@ func (g *Gem) Start(ctx script.Context) {
 func (g *Gem) Update(ctx script.Context, dt float64) {}
 ```
 
-To try it in the game from above, save this as `examples/mover/scripts/gem.go`. The next chapters explain each step, so come back later if one is unclear.
+To try it, save this as `examples/mover/scripts/gem.go`, and open that game with `mise run editor`. The next chapters explain each step, so come back later if one is unclear.
 
 1. In the editor, click the arrow above the list. This leads to the project, which has all scenes, templates and tables.
 2. Click **gems** under **Data**, then the plus above the table. In the inspector, set its `Key` to `ruby`, and `G` and `B` of its `Color` to 0.2. Add another one with the key `pearl` and the `Size` 0.3.
@@ -350,28 +408,16 @@ Every scene is a file in the `scenes` folder. Players start in the one that `mai
 
 This chapter makes a small game from nothing: the player collects coins. In the end you have a file that you can give to somebody.
 
-You need access to `github.com/fredrikkvalvik/gomeng`, because a new game gets the engine from there. It is a private repository, so Go has to know that it must ask Git for it:
-
-```sh
-go env -w GOPRIVATE='github.com/fredrikkvalvik/*'
-```
-
-Git must be able to log in without asking you. If you use GitHub with an SSH key, this tells Git to use that key for the engine:
-
-```sh
-git config --global url."git@github.com:fredrikkvalvik/gomeng".insteadOf "https://github.com/fredrikkvalvik/gomeng"
-```
-
 ### Make it
 
-1. Open the editor with `mise run editor`, and choose **File > New Project…**.
+You can make a game in the terminal, as in [Try it](#try-it), or in the editor:
+
+1. Open the editor with `gomeng edit`. Outside of a game, it opens the last one that you had open. Choose **File > New Project…**.
 2. Type `Coin Hunt`. The line below shows the folder that it will get. Click **Choose…** to put it somewhere else.
 3. Click **Create**. Getting the engine takes a moment, the first time longer. Then the game opens.
 4. Click **Play**, and move the square with the arrow keys. Click **Stop**.
 
-The next time you start the editor from its own folder with `go run .` in `editor`, this game opens by itself. You also find it under **File > Open Recent**.
-
-`go run ./cmd/gomeng new ../coin-hunt`, in the folder of the engine, makes such a game from the command line.
+You also find it under **File > Open Recent**.
 
 The folder has the parts from [What a game looks like](#what-a-game-looks-like), and these:
 
@@ -380,7 +426,7 @@ The folder has the parts from [What a game looks like](#what-a-game-looks-like),
 | `main_test.go` | A [test](#testing-a-game) that plays the game |
 | `data/actions.toml` | Which [keys](#reacting-to-the-keyboard) do what |
 | `go.mod`, `go.sum` | Which version of the engine the game uses |
-| `mise.toml` | The version of Go, and commands: `mise run dev`, `mise run test` and `mise run export` |
+| `mise.toml` | For those who use [mise](https://mise.jdx.dev): the version of Go, and the tasks `dev`, `test` and `export`, which are `gomeng run`, `gomeng test` and `gomeng export` |
 
 Look into `main.go`: it has more choices, such as a small screen for pixel art, as lines that you can switch on by removing the `//`.
 
@@ -434,17 +480,21 @@ func (c *Coin) Update(ctx script.Context, dt float64) {
 
 ### Give it to somebody
 
-Choose **File > Export…**. The folder `build` then has a file for Windows and one for Linux. [Giving the game to players](#giving-the-game-to-players) has the details.
+Choose **File > Export…**, or run `gomeng export` in the folder of the game. The folder `build` then has a file for Windows and one for Linux. [Giving the game to players](#giving-the-game-to-players) has the details.
 
 ### Get a newer engine
 
-A game keeps the version of the engine that it was made with. To get the latest one, run this in the game's folder:
+A new game gets the engine that belongs to your `gomeng`, and keeps it until you say otherwise. To get a newer one, install the program again, and then run `gomeng update` in the folder of the game:
 
 ```sh
-go get github.com/fredrikkvalvik/gomeng@main
+go install github.com/fredrikkvalvik/gomeng/cmd/gomeng@main
+gomeng update
+gomeng test
 ```
 
-The editor and the game must come from the same version of Gomeng. So when you get a newer editor, run this command for each game that you open with it. If the two do not fit, the editor says so.
+The last command shows whether the game still works. `gomeng update` never gives a game an older engine than it has.
+
+The program and the engine of a game talk to each other, so they have to fit. If they do not, `gomeng edit` and `gomeng export` say so, and what to do. The examples always have the engine that is in the same folder as they are, so there is nothing to update.
 
 ## Scripts that work together
 
@@ -3563,12 +3613,13 @@ func TestRocksStopTheWalker(t *testing.T) {
 }
 ```
 
-Run it with the scripts built in, and then with interpreted ones:
+Run it:
 
 ```sh
-go test ./examples/cards
-go test -tags dev ./examples/cards
+gomeng test examples/cards
 ```
+
+This runs all tests of the game twice: with the scripts built in, as players have them, and with scripts that reload, as in the editor. In the folder of the game, `gomeng test` is enough.
 
 - **`config`** is the variable in `main.go` that also starts the game.
 - **`Start`** begins where a player does, and **`StartAt`** in the scene you name.
@@ -3614,10 +3665,10 @@ func TestMain(m *testing.M) { gametest.Main(m) }
 
 *Exporting* turns a game into a single file that a player can start. The images, sounds, scenes and data are inside it, and the player needs nothing else. The computer must have OpenGL 3.3, which nearly all since about 2010 do.
 
-In the editor, choose **File > Export…**. From the command line, for the example `cards`:
+In the editor, choose **File > Export…**. In the terminal, run `gomeng export` in the folder of the game, or name the folder:
 
 ```sh
-mise run export cards
+gomeng export examples/cards
 ```
 
 It takes a few seconds, longer the first time. The files are then in the folder `build` of the game:
@@ -3655,7 +3706,7 @@ Linux sees `Square.png` and `square.png` as two files, even though your own comp
 
 It looks at scenes, templates, data and your Go code. It cannot see a name that code puts together, such as `"assets/music-" + name`, so play those parts of the game once.
 
-To check without exporting, run `go run ./cmd/gomeng check examples/cards`.
+To check without exporting, run `gomeng check examples/cards`.
 
 Only files in `assets`, `data`, `scenes` and `templates` are in the release, and only the formats that the engine reads: `.png`, `.wav`, `.ogg`, `.ttf`, `.otf`, `.toml`, and `.glb`, `.gltf`, `.bin`, `.jpg` and `.jpeg` for [models](#models). You can keep the files of your drawing program next to the images.
 
@@ -3736,7 +3787,8 @@ These are for the [3D world](#3d):
 
 - **File > New Project…** makes a game, see [Your first own game](#your-first-own-game).
 - **File > Open Project…** (Cmd+O) opens a game: choose the folder that has its `main.go`. **File > Open Recent** has the last ones.
-- `mise run editor` opens the first example. Add a name to open another, as in `mise run editor waves`; [The examples](#the-examples) lists them. To open the last project instead, run `go run .` in the `editor` folder.
+- `gomeng edit`, in the folder of a game or in any folder inside of it, opens that game. `gomeng edit <folder>` opens the one in that folder. Elsewhere, `gomeng edit` opens the last one that you had open, and says which.
+- In the folder of Gomeng, `mise run editor` opens the first example. Add a name to open another, as in `mise run editor waves`; [The examples](#the-examples) lists them.
 
 Shortcuts are written for a Mac. On other systems, use Ctrl where it says Cmd.
 
@@ -3779,7 +3831,7 @@ The editor remembers this for each game, in the folder `.gomeng` of the game:
 | `editor.toml` | What everyone who works on the game gets: what scenes and templates are listed under, and the panels of the project | Yes |
 | `editor.local.toml` | What is only yours: your panels, the steps of **Snap**, and which scene was open | No |
 
-Where both say something, the local file counts. **View > Use These Panels for the Project** writes yours to `editor.toml`.
+Where both say something, the local file counts. **View > Use These Panels for the Project** writes yours to `editor.toml`. What you want in every game goes in [a file of your own](#your-settings-for-every-game).
 
 **Files**
 
@@ -3870,7 +3922,7 @@ The marks on the circle that you are in show where it stops.
 
 The button with the pencil next to the name of a script, on the right, opens its code at the right line. A double click on the name does the same. If an error at the bottom names a line of code, there is such a button too, and a click on that line in the log does the same.
 
-Gomeng starts the code editor that you use. The first time, it asks for the command that does that. You can change it later under **File**, **Settings…**, and it counts for all games on this computer. These parts are filled in:
+Gomeng starts the code editor that you use. The first time, it asks for the command that does that. You can change it later under **File**, **Settings…**, and it counts for all games on this computer. It is the setting `code-command` in [your own settings](#your-settings-for-every-game). These parts are filled in:
 
 | Part | Becomes |
 |---|---|
@@ -4002,26 +4054,73 @@ Only your own edits are saved, never what the scripts did. The window's title sa
 
 If a script crashes, only that script stops. Fix it and save, and it starts working again. If the whole game stops, click the round arrow at the top to run it again.
 
+### Your settings for every game
+
+The editor starts with a file of your own, `config.toml`. What it says counts in every game. This opens it, and makes it if it is not there yet:
+
+```sh
+gomeng config edit
+```
+
+It opens in the editor that `VISUAL` or `EDITOR` names, as terminals use them. If you have set neither, it takes the command that [opens scripts](#working-in-the-editor). `gomeng config path` says where the file is, for when you would rather open it yourself.
+
+With this in it, the panel on the left is wider in every game, and **Snap** has steps of 8:
+
+```toml
+[panels.left]
+size = 25
+
+[snapping]
+step = 8
+```
+
+A game can say something else in the files in its folder `.gomeng`. If more than one file has a setting, the last one of these counts:
+
+1. your own `config.toml`
+2. `.gomeng/editor.toml` of the game
+3. `.gomeng/editor.local.toml` of the game
+
+To see which settings there are, what they are now and which file says so, type this in the folder of a game:
+
+```sh
+gomeng config
+```
+
+It cuts long values off. The file next to one has all of it.
+
+A setting with a wrong value does not count, nor does one with a name that the editor does not know. The others in the file still do. `gomeng config` names such a setting at the end, and so does the **Log** when you open the game. The command that opens code may only be in your own file, because it runs on your computer, and a game can come from somebody else.
+
+A change to these files counts the next time you open the game in the editor.
+
 ### Where things are kept
 
 | What | Mac | Linux | Windows |
 |---|---|---|---|
-| Projects you have opened, and the command that opens code | `~/Library/Application Support/gomeng` | `~/.config/gomeng` | `%AppData%\gomeng` |
+| [Your settings](#your-settings-for-every-game) | `~/.config/gomeng` | `~/.config/gomeng` | `%AppData%\gomeng` |
+| Which projects you have opened, and where the last new one went | `~/.local/state/gomeng` | `~/.local/state/gomeng` | `%LocalAppData%\gomeng` |
 | The game that the editor has built to run it | `~/Library/Caches/gomeng` | `~/.cache/gomeng` | `%LocalAppData%\gomeng` |
 
-You can delete the second one whenever the editor is closed. **Clear Build Cache…** in the settings of the editor (**File**, **Settings…**) empties it too. It says first how much space that frees, and leaves the games of editors that are open. How the editor looks for one game is in the folder `.gomeng` of that game, exported games are in its folder `build`, and [saved games](#saving) have a folder for each game.
+On a Mac and on Linux, the first two follow `XDG_CONFIG_HOME` and `XDG_STATE_HOME` if you have set those.
+
+You can remove the built games whenever the editor is closed. **Clear Build Cache…** in the settings of the editor (**File**, **Settings…**) does that too. It says first how much space that frees, and leaves the games of editors that are open. How the editor looks for one game is in the folder `.gomeng` of that game, exported games are in its folder `build`, and [saved games](#saving) have a folder for each game.
 
 Go keeps compiled code in a cache of its own, which all Go projects share. It can grow to many gigabytes. `go env GOCACHE` says where it is, and `go clean -cache` empties it. The next build then takes longer.
 
 ## Running without the editor
 
+All commands of `gomeng` work in the folder of a game and in every folder inside of it. With a folder behind them, as in `gomeng run examples/waves`, they take the game in there.
+
 | Command | What it does |
 |---|---|
-| `mise run dev` | Runs the first example by itself. Scripts still update when you save them. |
-| `mise run release` | Runs it the way players would get it, with the scripts built in. |
-| `mise run export` | Makes files to give to players, see [Giving the game to players](#giving-the-game-to-players). |
+| `gomeng run` | Plays the game. Scripts still update when you save them. |
+| `gomeng test` | Runs its [tests](#testing-a-game) |
+| `gomeng check` | Looks for [files that the game names but does not have](#what-it-checks) |
+| `gomeng export` | Makes files to give to players, see [Giving the game to players](#giving-the-game-to-players) |
+| `gomeng update` | Gives the game [a newer engine](#get-a-newer-engine) |
+| `gomeng config` | Shows every [setting of the editor](#your-settings-for-every-game), and which file it is from |
+| `gomeng version` | Says which version of Gomeng you have, and which engine the game has |
 
-All three take the name of an example, as in `mise run dev waves`.
+For the examples, there are also `mise run dev` and `mise run release`, in the folder of Gomeng. The first is like `gomeng run`. The second runs an example the way players would get it, with the scripts built in. Both take the name of an example, as in `mise run dev waves`.
 
 You can also call Go yourself, in the folder of the game:
 
@@ -4029,7 +4128,7 @@ You can also call Go yourself, in the folder of the game:
 CGO_ENABLED=0 go run -tags dev .
 ```
 
-`-tags dev` is for scripts that update when you save them. Without it, they are built in. `CGO_ENABLED=0` tells Go not to use a C compiler. The engine works with one too, but then a part of it is compiled first, which takes longer and needs more packages on Linux. In the folder of the engine, mise sets this for you if it is [active in your terminal](https://mise.jdx.dev/getting-started.html).
+`-tags dev` is for scripts that update when you save them. Without it, they are built in. `CGO_ENABLED=0` tells Go not to use a C compiler. The engine works with one too, but then a part of it is compiled first, which takes longer and needs more packages on Linux. `gomeng` sets this for you, and so does mise if it is [active in your terminal](https://mise.jdx.dev/getting-started.html).
 
 ## The examples
 

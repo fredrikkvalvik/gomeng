@@ -8,6 +8,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -56,6 +57,21 @@ func TestNewGameWritesOverNothing(t *testing.T) {
 	assert.Len(t, left, 1, "nothing stays behind")
 }
 
+// The editor is in the same module, and only it needs a C compiler.
+func TestNoGameNeedsTheEditor(t *testing.T) {
+	list := exec.Command("go", "list", "-deps", "../engine/...", "../packages/...", "../protocol/...", "../project/...", "../examples/...")
+	out, err := list.Output()
+	require.NoError(t, explain(err))
+	for _, path := range strings.Fields(string(out)) {
+		for _, tools := range onlyTools {
+			assert.False(t, strings.HasPrefix(path, tools), path)
+		}
+	}
+}
+
+// onlyTools are what no game may get.
+var onlyTools = []string{engineModule + "/editor", engineModule + "/cmd", "github.com/wailsapp/", "github.com/spf13/"}
+
 // The engine is the one in this folder, so that this needs no internet.
 func TestNewGame(t *testing.T) {
 	skipIfShort(t)
@@ -65,13 +81,14 @@ func TestNewGame(t *testing.T) {
 	dir := filepath.Join(t.TempDir(), "my-game")
 	require.NoError(t, os.Mkdir(dir, 0o755), "an empty folder is fine")
 	require.NoError(t, create(t.Context(), dir, "My Game", func(ctx context.Context, dir string) error {
-		return runGo(ctx, dir, "mod", "edit", "-replace="+engineModule+"="+engine, "-require="+engineModule+"@v0.0.0", "-tool="+engineModule+"/cmd/gomeng")
+		return runGo(ctx, dir, "mod", "edit", "-replace="+engineModule+"="+engine, "-require="+engineModule+"@v0.0.0")
 	}))
-	for _, args := range [][]string{{"test", "."}, {"test", "-tags", "dev", "."}, {"tool", "gomeng", "check"}} {
-		run := exec.Command("go", args...)
-		run.Dir = dir
-		out, err := run.CombinedOutput()
-		assert.NoError(t, err, string(out))
+	var said strings.Builder
+	assert.NoError(t, Test(t.Context(), dir, &said), "%s", &said)
+	needs, err := os.ReadFile(filepath.Join(dir, "go.mod"))
+	require.NoError(t, err)
+	for _, tools := range onlyTools[2:] {
+		assert.NotContains(t, string(needs), tools)
 	}
 	releases, err := Export(t.Context(), dir, Target{runtime.GOOS, runtime.GOARCH})
 	require.NoError(t, err)

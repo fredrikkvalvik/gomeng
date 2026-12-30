@@ -1,9 +1,6 @@
 package session
 
 import (
-	"errors"
-	"fmt"
-	"io/fs"
 	"log/slog"
 	"os"
 	"path/filepath"
@@ -27,10 +24,14 @@ const (
 var settingsFiles sync.Mutex
 
 // Settings are those of the editor for one game.
-type Settings struct{ dir string }
+type Settings struct {
+	own string // the user's file for every game, or empty to go without
+	dir string // of the game, or empty outside of one
+}
 
-// SettingsOf returns the settings for the game in a directory.
-func SettingsOf(dir string) Settings { return Settings{dir} }
+// SettingsOf returns the settings for the game in a directory. own is the file with what the
+// user has chosen for every game. Both can be empty.
+func SettingsOf(own, dir string) Settings { return Settings{own, dir} }
 
 // Panel is what the user has made of a panel around the middle of the window.
 type Panel struct {
@@ -55,13 +56,6 @@ type Snapping struct {
 	Step3D float64 `toml:"step-3d"` // the same in the 3D world
 }
 
-// The names of the settings in the file.
-const (
-	layoutSetting   = "panels"
-	snappingSetting = "snapping"
-	openSetting     = "open"
-)
-
 // LayoutSettings are those for the layout of one kind of window.
 type LayoutSettings struct {
 	s     Settings
@@ -74,7 +68,7 @@ type LayoutSettings struct {
 func (s Settings) LayoutOf(workbench string, first Layout) LayoutSettings {
 	name := layoutSetting
 	if workbench != "" {
-		name += " of " + workbench
+		name = layoutOfSetting + workbench
 	}
 	return LayoutSettings{s, name, first}
 }
@@ -83,66 +77,68 @@ func (s Settings) LayoutOf(workbench string, first Layout) LayoutSettings {
 func (l LayoutSettings) Get() Layout {
 	settingsFiles.Lock()
 	defer settingsFiles.Unlock()
-	now := l.shared()
-	fill(&now, l.s.read(false)[l.name])
-	return now
+	return l.upTo(yoursInGame)
 }
 
-// Keep remembers a layout on this computer: only what differs from that of the project, so
-// that the rest goes on following it.
+// Keep remembers a layout for this game on this computer: only what differs from what counts
+// without that, so that the rest goes on following it.
 func (l LayoutSettings) Keep(now Layout) {
 	settingsFiles.Lock()
 	defer settingsFiles.Unlock()
-	l.s.keep(l.name, differing(asMap(now), asMap(l.shared())))
+	l.s.keep(l.name, differing(asMap(now), asMap(l.upTo(ofGame))))
 }
 
-// Reset forgets the layout of this computer, and returns the one of the project.
+// Reset forgets the layout for this game on this computer, and returns the one that counts now.
 func (l LayoutSettings) Reset() Layout {
 	settingsFiles.Lock()
 	defer settingsFiles.Unlock()
 	l.s.keep(l.name, nil)
-	return l.shared()
+	return l.upTo(ofGame)
 }
 
-// shared returns the layout of the project. Call it with settingsFiles held.
-func (l LayoutSettings) shared() Layout {
-	first := l.first
-	fill(&first, l.s.read(true)[l.name])
-	return first
+// upTo returns the layout by the files up to a place. Call it with settingsFiles held.
+func (l LayoutSettings) upTo(last place) Layout {
+	layout := l.first
+	fill(&layout, l.s.table(l.name, last))
+	return layout
 }
 
 // Share makes a layout that of the project.
 func (l LayoutSettings) Share(now Layout) error {
 	settingsFiles.Lock()
 	defer settingsFiles.Unlock()
-	if err := l.s.change(true, l.name, asMap(now)); err != nil {
+	if err := l.s.change(ofGame, l.name, asMap(now)); err != nil {
 		return err
 	}
-	return l.s.change(false, l.name, nil)
+	return l.s.change(yoursInGame, l.name, nil)
 }
 
-// Snapping returns what the user has chosen for the game.
-func (s Settings) Snapping() (chosen Snapping) {
+// Snapping returns what counts for the game.
+func (s Settings) Snapping() Snapping {
 	settingsFiles.Lock()
 	defer settingsFiles.Unlock()
-	fill(&chosen, s.read(true)[snappingSetting])
-	fill(&chosen, s.read(false)[snappingSetting])
-	return chosen
+	return s.snappingUpTo(yoursInGame)
 }
 
-// KeepSnapping remembers what the user has chosen.
+// KeepSnapping remembers what the user has chosen, like LayoutSettings.Keep.
 func (s Settings) KeepSnapping(chosen Snapping) {
 	settingsFiles.Lock()
 	defer settingsFiles.Unlock()
-	s.keep(snappingSetting, asMap(chosen))
+	s.keep(snappingSetting, differing(asMap(chosen), asMap(s.snappingUpTo(ofGame))))
+}
+
+func (s Settings) snappingUpTo(last place) Snapping {
+	snapping := StartSnapping
+	snapping.Step = 0 // the window has to know that nobody has chosen, because of units
+	fill(&snapping, s.table(snappingSetting, last))
+	return snapping
 }
 
 // lastScene returns the name of the scene or template that was open last, or nothing.
 func (s Settings) lastScene() string {
 	settingsFiles.Lock()
 	defer settingsFiles.Unlock()
-	name, _ := s.read(false)[openSetting].(string)
-	return name
+	return s.text(openSetting, yoursInGame)
 }
 
 func (s Settings) keepScene(name string) {
@@ -151,53 +147,44 @@ func (s Settings) keepScene(name string) {
 	s.keep(openSetting, name)
 }
 
-func (s Settings) file(shared bool) string {
-	if shared {
-		return filepath.Join(s.dir, settingsDir, editorSet+settingsExt)
+// text returns a setting that is a text and may be in one place, or nothing.
+func (s Settings) text(name string, in place) string {
+	values, _ := s.readPlace(in)
+	for _, v := range values {
+		if v.of.name == name {
+			return v.is.(string)
+		}
 	}
-	return filepath.Join(s.dir, settingsDir, editorSet+localExt)
+	return ""
 }
 
-// load reads the file of the project, or that of this computer. Without one, there are no
-// keys.
-func (s Settings) load(shared bool) (map[string]any, error) {
-	path := s.file(shared)
-	data, err := os.ReadFile(path)
-	if errors.Is(err, fs.ErrNotExist) {
-		return map[string]any{}, nil
+// file returns the path of a file with settings, or nothing if there can be none.
+func (s Settings) file(in place) string {
+	switch {
+	case in == yours:
+		return s.own
+	case s.dir == "":
+		return ""
+	case in == ofGame:
+		return filepath.Join(s.dir, editorFile)
 	}
-	var keys map[string]any
-	if err == nil {
-		keys, err = toml.Read(data)
-	}
-	if err != nil {
-		return nil, fmt.Errorf("read the settings in %s: %w", path, err)
-	}
-	return keys, nil
+	return filepath.Join(s.dir, editorLocalFile)
 }
 
-// read is load for when the editor can go on without.
-func (s Settings) read(shared bool) map[string]any {
-	keys, err := s.load(shared)
-	if err != nil {
-		slog.Warn("settings not used", "error", err)
-	}
-	return keys
-}
-
-// keep changes a setting on this computer.
+// keep changes a setting for this game on this computer.
 func (s Settings) keep(name string, value any) {
-	if err := s.change(false, name, value); err != nil {
+	if err := s.change(yoursInGame, name, value); err != nil {
 		slog.Warn("settings not saved", "error", err) // they count until the editor closes
 	}
 }
 
-// change writes a file with another value for a setting. Without one, or with an empty
-// table, the setting goes away. A file that cannot be read stays as it is.
-func (s Settings) change(shared bool, name string, value any) error {
-	keys, err := s.load(shared)
+// change writes a file in the folder of the game with another value for a setting. Without
+// one, or with an empty table, the setting goes away. A file that cannot be read stays as it
+// is, and what no setting is for stays in it.
+func (s Settings) change(in place, name string, value any) error {
+	keys, err := load(s.file(in))
 	if err != nil {
-		return err
+		return SettingProblem{s.file(in), err.Error()}
 	}
 	before := keys[name]
 	if table, ok := value.(map[string]any); value == nil || ok && len(table) == 0 {
@@ -218,7 +205,7 @@ func (s Settings) change(shared bool, name string, value any) error {
 	if err := s.ignoreLocal(); err != nil {
 		return err
 	}
-	return replaceFile(s.file(shared), data)
+	return replaceFile(s.file(in), data)
 }
 
 // ignoreLocal keeps the files of this computer out of git. A file that is there already
@@ -231,12 +218,10 @@ func (s Settings) ignoreLocal() error {
 	return replaceFile(path, []byte(ignoreLocals))
 }
 
-// fill puts a table of a file in a struct. What does not fit is left out.
-func fill(into any, table any) {
-	if keys, ok := table.(map[string]any); ok {
-		if err := toml.Fill(into, keys); err != nil {
-			slog.Warn("settings not used", "error", err)
-		}
+// fill puts values of settings in a struct.
+func fill(into any, table map[string]any) {
+	if err := toml.Fill(into, table); err != nil {
+		panic(err) // the values have the right types already
 	}
 }
 

@@ -45,6 +45,9 @@ const (
 	clickTime = 600 * time.Millisecond
 )
 
+// NewGameNote is what there is to say about every new game.
+const NewGameNote = "this game has another engine"
+
 // Editor is an editor with a project open. Its scope is the whole window that the test is in,
 // which is the main one unless Window goes to another.
 type Editor struct {
@@ -91,7 +94,8 @@ func RunOn(t *testing.T, system string, project Project, test func(t *testing.T,
 	t.Helper()
 	t.Parallel()
 	// Outside the bubble, because removing it takes real time.
-	dir, memory, cache := filepath.Join(t.TempDir(), "game"), t.TempDir(), t.TempDir()
+	dir, cache := filepath.Join(t.TempDir(), "game"), t.TempDir()
+	folders := session.Folders{Settings: t.TempDir(), State: t.TempDir()}
 	project.writeTo(t, dir)
 	synctest.Test(t, func(t *testing.T) {
 		e := &Editor{t: t, system: system}
@@ -99,8 +103,8 @@ func RunOn(t *testing.T, system string, project Project, test func(t *testing.T,
 		e.Outside.Cache = cache
 		e.setProject(dir)
 		e.editor = ui.NewWindow(ui.Outside{
-			System: system,
-			Memory: memory, Cache: session.Cache(e.Outside.Cache),
+			System:  system,
+			Folders: folders, Cache: session.Cache(e.Outside.Cache),
 			Games: func(dir string, _ *session.Log) (session.Launcher, error) {
 				if _, err := os.Stat(filepath.Join(dir, "scenes")); err != nil {
 					return nil, fmt.Errorf("%s is not a game", dir)
@@ -113,14 +117,14 @@ func RunOn(t *testing.T, system string, project Project, test func(t *testing.T,
 				e.mu.Unlock()
 				return e.Game, nil
 			},
-			NewGame: func(_ context.Context, dir, _ string) error {
+			NewGame: func(_ context.Context, dir, _ string) (string, error) {
 				if err := e.runGo(); err != nil {
-					return err
+					return "", err
 				}
 				if err := os.MkdirAll(filepath.Join(dir, "scenes"), 0o755); err != nil {
-					return err
+					return "", err
 				}
-				return os.WriteFile(filepath.Join(dir, startScene), []byte("format = 1\n"), 0o644)
+				return NewGameNote, os.WriteFile(filepath.Join(dir, startScene), []byte("format = 1\n"), 0o644)
 			},
 			Quit:       func() { e.Outside.Quit = true },
 			PickFolder: func() (string, error) { return e.Outside.Folder, nil },

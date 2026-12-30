@@ -60,6 +60,9 @@ func (c Cache) unused() (paths []string, err error) {
 		}
 		for _, e := range entries {
 			path := filepath.Join(dir, e.Name())
+			if dir == string(c) && (e.Name() == recentFile || e.Name() == placeFile) {
+				continue // on Windows, what the editor remembers is in the same folder
+			}
 			if pid, ok := editorOf(e.Name()); path == c.builds() || dir == c.builds() && ok && isRunning(pid) {
 				continue
 			}
