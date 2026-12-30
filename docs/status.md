@@ -1,6 +1,6 @@
 # Status
 
-**Now:** milestone 7. The four proof games are built and merged, and wait for the owner to play them, see [plan 015](plans/015-proof-games.md). [Plan 016](plans/016-units-groups-and-packages.md) builds the first part of [what they were missing](plans/015-findings/README.md): units, input before updates, groups, tests in a game's own folder, and the package `collision`. It is built and waits for the owner's review.
+**Now:** milestone 7. The four proof games were built and merged, and `defense` is still there, see [plan 015](plans/015-proof-games.md). [Plan 016](plans/016-units-groups-and-packages.md) builds the first part of [what they were missing](plans/015-findings/README.md): units, input before updates, groups, tests in a game's own folder, and the package `collision`. It is built and waits for the owner's review.
 
 [Plan 017](plans/017-menus-with-the-keyboard.md) adds windows that take the input, and menus with the keyboard. It is built too, and waits for the owner's review.
 
@@ -68,7 +68,7 @@ The owner has tried [plan 038](plans/038-choosing-files-and-placing-things.md) a
 
 [Plan 051](plans/051-a-games-own-workbenches.md) lets a game make a workbench for its data, with a surface and panels of its own. `defense` has one in which a whole tower is designed and tried. It is built and waits for the owner's review.
 
-[Plan 052](plans/052-working-on-the-surface.md) adds modes, actions, a selection and free drawing to workbenches, and a surface that follows its value. The example `worldmap` has all of them. It is built and waits for the owner's review. Trying it by hand on Linux and Windows is still to do.
+[Plan 052](plans/052-working-on-the-surface.md) adds modes, actions, a selection and free drawing to workbenches, and a surface that follows its value. It is built and waits for the owner's review. Trying it by hand on Linux and Windows is still to do.
 
 [Plan 053](plans/053-one-language.md) gives every word one meaning, lets the inspector change lists of structs in data and scripts, and starts the guide with the words. It came from two reviews of the whole project. It is built and waits for the owner's review.
 
@@ -79,6 +79,8 @@ After it, the owner asked for a quick way to begin a script. `gomeng generate sc
 [Plan 055](plans/055-one-place-for-commands.md) registers everything one can do to a thing once, for menus, shortcuts, buttons and Go to Anything. There, shortcuts work on the highlighted row, and Tab lists all commands for it. Entities can be renamed in the list. It is built and waits for the owner's review. It has been tried only by tests, not by hand in a window.
 
 [Plan 056](plans/056-systems.md) lets Go packages bring components and systems. The first is `physics2d`, and the new example `bird` shows it. It is built and waits for the owner's review.
+
+[Plan 057](plans/057-references.md) takes all names of data out of code. It is being built. During it, nine examples were removed, among them three of the four proof games: `cards`, `climb`, `crowd`, `family`, `looks`, `quest`, `swarm`, `waves` and `worldmap`. The plans above still name them, and git has them up to commit `f3f99e5`. `mover`, `bird`, `ferry` and `defense` are left. New ones, with a better mix of 2D and 3D, come after this plan.
 
 The owner then asked for one way to choose everything that a field refers to: entries, scenes, templates and files. Such a field is a button that opens a dialog with pictures and a search, in the inspector, in tables and in tools. No path is typed any more. **Clear**, in the menu of a right click on a field, takes its value away. It has no plan of its own, was tried in a window on macOS, and waits for the owner's review.
 
@@ -134,7 +136,7 @@ What the code said about it, at plan 019. Plan 021 has built the files and moved
 - *The form.* The fields of the inspector (`editor/ui/inspector.go`) can be reused for numbers, text, switches, vectors and lists of words. Since plan 053 that includes structs inside structs and lists of structs, at any depth.
 - *The preview.* Plan 026 runs a second game inside the running one.
 - *Without a game,* the editor does not know the struct. It has only what is in the files.
-- *The need is real.* `defense`, `quest` and `swarm` kept about ten such tables in Go. Those of `quest` still are.
+- *The need is real.* Three of the first examples kept about ten such tables in Go.
 
 **Wanted later: ideas from a side discussion.** The owner's ideas, not signed off. Each part needs a plan of its own, reviewed by a new agent, before any code. Gizmos, new projects and release builds have a place in the order above; the others wait until a game needs them. Plan 031 has built the gizmos for scenes.
 
@@ -164,7 +166,7 @@ What the code said about it, at plan 019. Plan 021 has built the files and moved
 
 - A third view of data next to the table and the form, with entries as boxes and references as arrows. It is for dialogue, the steps of quests, trees of upgrades and the behaviour of enemies.
 - It edits plain data. No Go code is made from graphs.
-- The first step is to move the talks of `quest` from `talks.go` into data, and to see if tables and forms are enough.
+- The first step is to have the talks of a game as data, and to see if tables and forms are enough.
 
 **Wanted later: ideas from a second side discussion** (2026-12-28). The owner's ideas, not signed off. Each part needs its own research, plan and review before any code. "Today" is what the code had when this was written.
 
@@ -213,14 +215,14 @@ What the code said about it, at plan 019. Plan 021 has built the files and moved
 - Scripts cannot add or remove components while a game runs, or change an entity's parent. See plan 019 for why.
 - Scripts cannot read typed text, only keys.
 - An `Area` is a rectangle. `touched` in `visual.go` is the place for other shapes.
-- Something that moves away from under the pointer when it is pointed at comes back at once, again and again. In `cards`, a card rises only until its lower edge is at the edge of the screen.
+- Something that moves away from under the pointer when it is pointed at comes back at once, again and again. A card in a hand should rise only until its lower edge is at the edge of the screen.
 - Numbers in the cells of a table cannot be dragged, only those in the inspector. Near 0 a drag is slow, because its speed goes by the size of the number when it begins.
 - A color is typed as text, and so are the alignment, the direction of a `Stack` and the side of an `Anchor`. The inspector has no picker for them. A wrong word is refused, with the ones that are allowed.
 - A camera's rotation does not count.
 - The editor's scene does not know what the layout does. An entity that is moved out of a `Stack` in the list goes to its stored position, which may be somewhere else.
 - An animation jumps to its end when scripts reload or the game is rebuilt. Something that should go on for ever is best started by a timer.
 - Fading an entity whose children lie on top of it lets the entity show through them, because each is faded by itself.
-- Saving makes the animations that are running jump to their end. `cards` therefore waits a second before it saves.
+- Saving makes the animations that are running jump to their end. A game can wait a second before it saves.
 - A saved game keeps its scenes as they were. After a change to a scene, old saves still have the old one. One that uses a script, sound or font that is gone is refused.
 - A map has one size of tiles, that of its sheet. Tiles of another size need another map.
 - Below a `DepthSort`, what is in a plain folder is sorted as one thing, at the place of the folder. Give the folder a `DepthSort` too.
@@ -248,7 +250,6 @@ What the code said about it, at plan 019. Plan 021 has built the files and moved
 - While no `Window` is open, the scripts of hidden windows get key presses too. They have to look at `ctx.Hidden()`.
 - `Find`, `Group` and `Child` look through all entities, so scripts should not call them hundreds of times in one update.
 - `mise run check:full` takes about 50 s, because each game's tests are a program of their own and run side by side.
-- In `climb`, the title of a level covers the first sign for two seconds.
 - Nothing stops a template from getting a second entity at the top. Then `Spawn` fails, and the log says why.
 - When a template gets or loses components, undo cannot go back to before that in scenes that have it.
 - Renaming the file of a template breaks the links to it. They keep their values, and work again when the name is back.
@@ -286,7 +287,7 @@ What the code said about it, at plan 019. Plan 021 has built the files and moved
 - `t.Field` cannot show a whole struct that is remembered, only its fields.
 - Each window with a preview takes about 90 MB of memory in the game.
 - Several windows are tried on macOS only.
-- Once, a place on the map of `worldmap` ended far away after a drag. The window had probably got another size meanwhile. It did not happen again, and the reason was not found.
+- Once, a place on a map in a workbench ended far away after a drag. The window had probably got another size meanwhile. It did not happen again, and the reason was not found.
 - With 100 entities with a script on a surface, a drag shows about 10 pictures a second in a dev build.
 - A new panel in the code of a workbench that is open does not show by itself: choose it from the name of another panel, or open the window again.
 - Until the user moves the view of a surface, new code fits the view to what is there. With one small thing on it, that is very close.

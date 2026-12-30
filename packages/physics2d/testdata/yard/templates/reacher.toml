@@ -1,0 +1,31 @@
+format = 1
+
+# A hero with a child that feels what is around it.
+[[entity]]
+id = "reacher1"
+name = "Reacher"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "physics2d.Collider"
+size = [10.0, 24.0]
+
+[[entity.component]]
+type = "physics2d.Body"
+steered = true
+
+[[entity.component]]
+type = "Script"
+name = "Walker"
+fields = { Falls = true }
+
+[[entity]]
+id = "reach1"
+name = "Reach"
+parent = "reacher1"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "physics2d.Collider"
+size = [200.0, 200.0]
+sensor = true

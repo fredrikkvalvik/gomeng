@@ -8,6 +8,7 @@ import (
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/gametest"
+	"github.com/fredrikkvalvik/gomeng/engine/script"
 	"github.com/fredrikkvalvik/gomeng/engine/testdata/world/scripts"
 )
 
@@ -49,6 +50,28 @@ func TestGame(t *testing.T) {
 	assert.Empty(t, g.Logs())
 
 	assert.Equal(t, "other", gametest.StartAt(t, host, "other").Scene())
+}
+
+func TestMouseAndMenu(t *testing.T) {
+	t.Chdir("../testdata/world")
+	g := gametest.StartAt(t, host, "desk")
+	g.Step()
+	card := g.Find("Card")
+	g.Drag(g.OnScreen(card), script.Vec2{X: 90, Y: 20})
+	var heard []string
+	g.Field(card, "Heard", &heard)
+	assert.Equal(t, "started {50 50}", heard[1])
+	assert.Equal(t, "ended {90 20} over ", heard[len(heard)-1])
+
+	first, last := g.Covers(g.Find("Go"))
+	assert.Equal(t, [2]script.Vec2{{X: 135, Y: 44}, {X: 165, Y: 56}}, [2]script.Vec2{first, last})
+	assert.Equal(t, "Go", g.Selected())
+	card.SetLayer(3)
+	assert.Equal(t, 3, card.Layer())
+	g.Restart()
+	assert.Equal(t, "main", g.Scene(), "from its beginning")
+	assert.Empty(t, g.Selected())
+	assert.Empty(t, g.Logs())
 }
 
 func TestPicture(t *testing.T) {

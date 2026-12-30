@@ -95,12 +95,12 @@ func TestOnlyTheModeInUseRuns(t *testing.T) {
 	assert.Empty(t, done.Changed)
 	assert.Equal(t, api.ToolControl{Kind: api.ToolProblem, Label: "it broke"}, done.Controls[len(done.Controls)-1])
 
-	call.Act.ID = "mode:Draw/Clear"
+	call.Act.ID, call.Selected = "mode:Draw/Clear", []string{"1"}
 	done, err = h.RunTool(call)
 	require.NoError(t, err)
 	require.Len(t, done.Changed, 1)
 	assert.Equal(t, "Spots", done.Changed[0].Name)
-	assert.Equal(t, "0 spots", done.Controls[3].Label, "the panels run after the mode")
+	assert.Equal(t, "0 spots, selected [1]", done.Controls[3].Label, "the panels run after the mode")
 }
 
 func TestAStroke(t *testing.T) {

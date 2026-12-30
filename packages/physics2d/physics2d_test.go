@@ -273,6 +273,37 @@ func TestLedges(t *testing.T) {
 	assert.Empty(t, touched)
 }
 
+// What something feels with, such as the reach of a hero, is no part of its body.
+func TestWalkWithASensor(t *testing.T) {
+	y := newYard(t, "")
+	y.Spawn("map", at(0, 0)) // its floor is at 96, and its ledge at 32, from 96 to 144
+	hero := y.Spawn("reacher", at(20, 84))
+	y.SetField(hero, "Going", at(120, 0))
+	y.Wait(1)
+	near(t, at(140, 84), hero.Position(), 2.1)
+	assert.True(t, physics2d.OnGround(hero))
+
+	lift := put(y, "lift", at(500, 0), func(c *physics2d.Collider) { c.Size = at(60, 8) })
+	hero = y.Spawn("reacher", at(500, -20))
+	y.Wait(0.3)
+	for range 10 {
+		lift.SetPosition(lift.Position().Sub(at(0, 2)))
+		y.Step()
+	}
+	assert.InDelta(t, lift.Position().Y-16, hero.Position().Y, 0.01, "it rides up")
+}
+
+func TestSomethingFixedIsMoved(t *testing.T) {
+	y := newYard(t, "")
+	floor := y.floor()
+	crate := y.Spawn("crate", at(0, 84))
+	y.Wait(0.5)
+	near(t, at(0, 84), crate.Position(), 0.2)
+	floor.SetPosition(at(0, 200))
+	y.Wait(1)
+	near(t, at(0, 184), crate.Position(), 0.2)
+}
+
 func TestLifts(t *testing.T) {
 	y := newYard(t, "")
 	lift := put(y, "lift", at(0, 0), func(c *physics2d.Collider) { c.Size = at(60, 8) })

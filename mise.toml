@@ -13,7 +13,7 @@ CGO_ENABLED = "0"
 engine = "./engine/... ./packages/... ./project/... ./protocol/... ./examples/..."
 editor = "./editor/... ./cmd/..."
 
-# These take the name of a folder in examples, such as: mise run editor waves
+# These take the name of a folder in examples, such as: mise run editor bird
 [tasks.dev]
 description = "Run an example; scripts reload when saved"
 usage = 'arg "[example]" default="mover" help="A folder in examples"'

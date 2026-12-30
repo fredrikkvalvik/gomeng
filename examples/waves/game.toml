@@ -1,7 +1,0 @@
-format = 1
-title = "Waves"
-width = 640
-height = 480
-filter = "smooth"
-start = "main"
-global = "global"

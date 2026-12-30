@@ -20,7 +20,7 @@ func TestThumbnails(t *testing.T) {
 	const side = 128
 	size := image.Pt(side, side)
 	for name, files := range map[string][]string{
-		"ferry": {"assets/whale.glb", "templates/isle.toml"}, "defense": {"templates/tower.toml"}, "climb": {"templates/hud.toml"},
+		"ferry": {"assets/whale.glb", "templates/isle.toml"}, "defense": {"templates/tower.toml"}, "bird": {"templates/pipes.toml"},
 	} {
 		g, _ := previewed(t, filepath.Join(root, "../examples", name))
 		window.Do(func() {

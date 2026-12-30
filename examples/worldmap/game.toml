@@ -1,6 +1,0 @@
-format = 1
-title = "World map"
-id = "gomeng-worldmap"
-width = 640
-height = 360
-start = "main"

@@ -1,8 +1,0 @@
-format = 1
-title = "The Silver Bell"
-id = "gomeng-quest-4"
-width = 320
-height = 180
-unitPixels = 16.0
-start = "menu"
-global = "global"

@@ -48,7 +48,7 @@ func editCommand() *cobra.Command {
 		Use:               "edit [folder]",
 		Short:             "Open the editor",
 		Long:              "Open a game in the editor. Outside of a game, this is the last one.",
-		Example:           "  gomeng edit\n  gomeng edit examples/waves",
+		Example:           "  gomeng edit\n  gomeng edit examples/bird",
 		Args:              cobra.MaximumNArgs(1),
 		ValidArgsFunction: folders,
 		RunE: func(cmd *cobra.Command, args []string) error {

@@ -235,6 +235,18 @@ func BenchmarkDestroy40(b *testing.B) {
 	}
 }
 
+// BenchmarkScripts1000 measures an update of 1000 entities with a script and a picture each.
+func BenchmarkScripts1000(b *testing.B) {
+	g := newSmall(b, "")
+	for i := range 1000 {
+		square := part(b, fmt.Sprintf("many%d", i), "", &scene.Panel{Size: api.Vec2{X: 8, Y: 8}, Color: "#ffffff"})
+		require.NoError(b, g.add(g.current, []scene.EntityData{withScript(placed(square, float64(i%40)*5, float64(i/40)*4), "Feeler")}))
+	}
+	for b.Loop() {
+		g.step(1. / 60)
+	}
+}
+
 func TestSwitchScene(t *testing.T) {
 	g := newSmall(t, "switch other")
 	g.step(1)

@@ -240,13 +240,58 @@ func TestACompiledPackageOfTheGame(t *testing.T) {
 	assert.Empty(t, v.view().Problem)
 }
 
-// This does what the guide's exercise says: a boss from a new template.
-func TestARealBoss(t *testing.T) {
+const gateScript = `package scripts
+
+import "github.com/fredrikkvalvik/gomeng/engine/script"
+
+func init() { script.Register(func() script.Script { return &Gate{} }) }
+
+// Gate spawns somebody, and goes to another scene a little later.
+type Gate struct {
+	Template script.TemplateRef
+	Next     script.SceneRef
+	Time     float64
+}
+
+func (g *Gate) ScriptName() string { return "Gate" }
+
+func (g *Gate) Start(ctx script.Context) { ctx.Spawn(g.Template, script.Vec2{X: 9}) }
+
+func (g *Gate) Update(ctx script.Context, dt float64) {
+	if g.Time += dt; g.Time > 0.5 {
+		ctx.SwitchScene(g.Next)
+	}
+}
+`
+
+const gateScene = `
+[[entity]]
+id = "gate11"
+name = "Gate"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Script"
+name = "Gate"
+fields = { Next = "won", Template = "" }
+`
+
+// A template that is made in the editor is there in a real game, which then goes to a scene
+// that is not open in the editor.
+func TestARealTemplate(t *testing.T) {
 	if testing.Short() {
 		t.Skip("slow")
 	}
 	t.Setenv(protocol.WindowlessEnv, "1")
-	dir, _ := copyExample(t, "waves")
+	dir, _ := copyExample(t, "mover")
+	write := func(path, text string) {
+		require.NoError(t, os.WriteFile(filepath.Join(dir, path), []byte(text), 0o644))
+	}
+	main, err := os.ReadFile(filepath.Join(dir, "scenes/main.toml"))
+	require.NoError(t, err)
+	write("scripts/gate.go", gateScript)
+	write("scenes/main.toml", string(main)+gateScene)
+	write("scenes/won.toml", "format = 1\n\n[[entity]]\nid = \"star11\"\nname = \"Star\"\nposition = [5.0, 0.0]\n")
 	v := &viewer{}
 	session := v.open(t, dir)
 	defer session.Close()
@@ -265,46 +310,35 @@ func TestARealBoss(t *testing.T) {
 		return ""
 	}
 	text := func(s string) api.Value { return api.Value{Kind: api.KindString, String: s} }
-	whole := func(n int64) api.Value { return api.Value{Kind: api.KindInt, Int: n} }
 
 	require.NoError(t, session.NewTemplate("boss"))
 	boss := find(v.view(), "boss")
 	for _, edit := range []scene.Edit{
-		scene.SetField{Entity: boss, Component: scene.TransformIndex, Field: "Groups", Value: api.Value{Kind: api.KindList, List: []api.Value{text("enemy")}}},
-		scene.AddComponent{Entity: boss, Index: 0, Component: scene.ComponentData{Type: "Sprite", Fields: []api.Field{{Name: "Image", Value: text("assets/enemy.png")}}}},
-		scene.AddComponent{Entity: boss, Index: 1, Component: scene.ComponentData{Type: "Script", Fields: []api.Field{{Name: "Name", Value: text("Enemy")}}}},
-		scene.SetField{Entity: boss, Component: 1, Field: "Health", Value: whole(2)},
-		scene.SetField{Entity: boss, Component: 1, Field: "Reward", Value: whole(5)},
+		scene.AddComponent{Entity: boss, Index: 0, Component: scene.ComponentData{Type: "Sprite", Fields: []api.Field{{Name: "Image", Value: text("assets/square.png")}}}},
+		scene.AddComponent{Entity: boss, Index: 1, Component: scene.ComponentData{Type: "Script", Fields: []api.Field{{Name: "Name", Value: text("Mover")}}}},
+		scene.SetField{Entity: boss, Component: 1, Field: "Radius", Value: api.Value{Kind: api.KindFloat, Float: 7}},
 	} {
 		require.NoError(t, session.Edit(edit))
 	}
 	require.NoError(t, session.Save(false))
 	require.NoError(t, session.OpenScene("main.toml"))
-	spawner := find(v.view(), "Spawner")
-	require.NoError(t, session.Edit(scene.SetField{Entity: spawner, Component: 0, Field: "Template", Value: text("boss")}))
-	require.NoError(t, session.Edit(scene.SetField{Entity: spawner, Component: 0, Field: "Count", Value: whole(1)}))
-	edited := v.view().Entities[:4]
+	gate := find(v.view(), "Gate")
+	require.NoError(t, session.Edit(scene.SetField{Entity: gate, Component: 0, Field: "Template", Value: text("boss")}))
+	edited := v.view().Entities
 
 	session.SetPlaying(true)
 	view = wait("the boss", func(v View) bool { return find(v, "boss") != "" })
 	session.Select(find(view, "boss"))
-	wait("its values", func(v View) bool { return v.Selected != nil })
-	wait("the star", func(v View) bool { return v.Elsewhere == "won.toml" })
-	view = v.view()
-	for _, e := range view.Entities {
-		if e.Name == "Purse" && e.Scene == "won.toml" {
-			session.Select(e.ID)
-		}
-	}
-	wait("the gold", func(v View) bool {
+	wait("its values", func(v View) bool {
 		return v.Selected != nil && slices.ContainsFunc(v.Selected.Components, func(c protocol.ComponentState) bool {
-			return slices.ContainsFunc(c.Fields, func(f api.Field) bool { return f.Value.String == "Gold: 5" })
+			return slices.ContainsFunc(c.Fields, func(f api.Field) bool { return f.Name == "Radius" && f.Value.Float == 7 })
 		})
 	})
-	assert.Equal(t, edited, view.Entities[:4], "the edited scene stays in view")
+	view = wait("the star", func(v View) bool { return v.Elsewhere == "won.toml" && find(v, "Star") != "" })
+	assert.Equal(t, edited, view.Entities[:len(edited)], "the edited scene stays in view")
 	session.Stop()
-	view = wait("stopped", func(v View) bool { return v.Elsewhere == "" && len(v.Entities) == 5 })
-	assert.Equal(t, "Bank", view.Entities[4].Name)
+	view = wait("stopped", func(v View) bool { return v.Elsewhere == "" })
+	assert.Equal(t, edited, view.Entities)
 	assert.Empty(t, view.Problem)
 }
 

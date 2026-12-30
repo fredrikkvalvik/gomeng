@@ -1,8 +1,0 @@
-format = 1
-title = "Cards"
-id = "gomeng-cards-2"
-width = 320
-height = 180
-unitPixels = 16.0
-start = "menu"
-global = "global"

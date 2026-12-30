@@ -19,7 +19,7 @@ func blank(width, height int) *graphics.Image {
 }
 
 // part describes an entity with components.
-func part(t *testing.T, id, parent string, components ...any) scene.EntityData {
+func part(t testing.TB, id, parent string, components ...any) scene.EntityData {
 	t.Helper()
 	data := scene.EntityData{ID: id, Name: id, Parent: parent, Transform: scene.NewTransform()}
 	for _, component := range components {

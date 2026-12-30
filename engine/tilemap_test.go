@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/draw"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 )
 
@@ -54,6 +55,25 @@ func lake() *scene.Tilemap {
 func placed(data scene.EntityData, x, y float64) scene.EntityData {
 	data.Transform.Position = api.Vec2{X: x, Y: y}
 	return data
+}
+
+func TestPointsOnAMap(t *testing.T) {
+	h := newMapper(t, part(t, "map", "", lake()))
+	e := h.g.Entity("map")
+	v := h.g.tilemapVisual(e, scene.ComponentsOf[scene.Tilemap](e)[0])
+	middle := func(at api.Cell) api.Vec2 { return v.cell(at).Min.Mix(v.cell(at).Max, 0.5) }
+	assert.True(t, v.Contains(middle(api.Cell{X: 1})), "on the wall")
+	assert.False(t, v.Contains(middle(api.Cell{})), "a click goes through empty cells")
+}
+
+func TestStyles(t *testing.T) {
+	g := &game{}
+	g.settings.Filter = api.Crisp
+	assert.Equal(t, draw.Crisp, g.style(""))
+	assert.Equal(t, draw.Smooth, g.style(api.Smooth), "the image has its own")
+	assert.Equal(t, draw.Crisp, draw.Smooth.OfPlain(), "the borders of plain colors stay sharp")
+	g.settings.SmallScreen = true
+	assert.Equal(t, draw.Pixels, g.style(api.Smooth))
 }
 
 func TestMapsForScripts(t *testing.T) {

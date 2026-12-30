@@ -27,7 +27,7 @@ func init() {
 			t.Select(fmt.Sprint(len(c.Spots) - 1))
 		})
 		w.Panel("Count", func(t *script.Tool, c *canvas) {
-			t.Text(fmt.Sprint(len(c.Spots), " spots"))
+			t.Text(fmt.Sprint(len(c.Spots), " spots, selected ", t.Selected()))
 			if t.Button("Select the last") {
 				t.Select(fmt.Sprint(len(c.Spots) - 1))
 			}
