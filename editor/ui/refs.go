@@ -27,10 +27,9 @@ func (m *workbench) addReferred(owner session.Place, path []string, table string
 
 // usesFound is what usesOf has found.
 type usesFound struct {
-	at     session.Place
-	uses   []session.Use      // all there are
-	inCode []session.CodeLine // of the key at that place
-	err    error
+	at   session.Place
+	uses []session.Use // all there are
+	err  error
 }
 
 // findUses finds out what refers to what, for the selected entry. It reads files, so
@@ -44,9 +43,7 @@ func (m *workbench) usesOf(entry session.Place) usesFound {
 	if entry.Table == "" || entry.Key == "" {
 		return found
 	}
-	if found.uses, found.err = m.session().Uses(); found.err == nil {
-		found.inCode, found.err = m.session().UsesInCode(entry.Key)
-	}
+	found.uses, found.err = m.session().Uses()
 	return found
 }
 
@@ -76,10 +73,7 @@ func (m *workbench) showUses(f *form, place string) {
 	for i, u := range uses {
 		f.rows = append(f.rows, row{kind: useRow, key: place + "/used/" + strconv.Itoa(i), label: u.String(), to: u.At})
 	}
-	for _, u := range found.inCode {
-		f.rows = append(f.rows, row{kind: noteRow, key: place + "/used/" + u.String(), label: "In code: " + u.String()})
-	}
-	if len(uses)+len(found.inCode) == 0 {
+	if len(uses) == 0 {
 		f.rows = append(f.rows, row{kind: noteRow, key: place + "/used/none", label: "Nothing"})
 	}
 }

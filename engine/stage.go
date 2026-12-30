@@ -101,7 +101,7 @@ func (s *Stage) KeyFor(input api.Key) (api.Key, bool) {
 	if input.IsKey() {
 		return input, true
 	}
-	if action := string(input); s.g.actions.Knows(action) {
+	if action := api.RefTo[api.ActionRef](string(input)); s.g.actions.Knows(action) {
 		if keys := s.g.actions.Inputs(action); len(keys) > 0 {
 			return keys[0], true
 		}

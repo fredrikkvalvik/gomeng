@@ -52,6 +52,8 @@ type KeyPressed struct {
 	actions *Actions // those of the game, or nil if the press is no action
 }
 
-// Is says if the key belongs to an action of the game, such as "jump". It never does if a
+// Is says if the key belongs to an action of the game, such as jumping. It never does if a
 // script has made the message itself, or if the press was a click on a Button.
-func (p KeyPressed) Is(action string) bool { return p.actions != nil && p.actions.Has(action, p.Key) }
+func (p KeyPressed) Is(action ActionRef) bool {
+	return p.actions != nil && p.actions.Has(action, p.Key)
+}

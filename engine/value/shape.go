@@ -9,21 +9,19 @@ import (
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 )
 
-// Reference is a string type that holds the key of an entry of data.
-type Reference interface{ RefersTo() reflect.Type }
+// dataReference is a reference to data that a script has the type of.
+type dataReference interface{ DataType() reflect.Type }
 
 // Chooser is a string type that can only have some values.
 type Chooser interface{ Choices() []string }
 
-// noData means that a Reference refers to a type that is not registered as data.
-type noData struct{ typ reflect.Type }
+// ownReferences are the references to data that the engine has types for.
+var ownReferences = map[string]string{api.SheetTable: "SheetRef", api.ActionTable: "ActionRef"}
 
-func (e noData) Error() string {
-	if isReference(e.typ) {
-		return fmt.Sprintf("it needs no Ref: use %s", e.typ.Name())
-	}
-	return fmt.Sprintf("it refers to %s, which is not registered as data", e.typ.Name())
-}
+// badReference means that a field has a reference of a type that does not work.
+type badReference struct{ problem string }
+
+func (e badReference) Error() string { return e.problem }
 
 // Shapes describes types. It is stricter than Of: data has to fit in tables, and
 // tell its fields apart.
@@ -35,15 +33,14 @@ type Shapes struct {
 	// ToolsOf returns the tools for a struct type. It can be nil.
 	ToolsOf func(reflect.Type) []api.ToolType
 
-	known    map[reflect.Type]int    // index in Structs
-	blocks   map[reflect.Type]int    // what Shape.Block is
-	names    map[reflect.Type]string // of the types that a Reference can refer to
+	known    map[reflect.Type]int // index in Structs
+	blocks   map[reflect.Type]int // what Shape.Block is
 	noBlocks bool
 }
 
-// NewShapes returns an empty Shapes. names are the data tables that there are.
-func NewShapes(names map[reflect.Type]string) *Shapes {
-	return &Shapes{known: map[reflect.Type]int{}, blocks: map[reflect.Type]int{}, names: names}
+// NewShapes returns an empty Shapes.
+func NewShapes() *Shapes {
+	return &Shapes{known: map[reflect.Type]int{}, blocks: map[reflect.Type]int{}}
 }
 
 // bitsOf returns the size of a type of numbers, or 0 for the usual one.
@@ -91,19 +88,25 @@ func (s *Shapes) Of(t reflect.Type) (api.Shape, error) {
 
 func (s *Shapes) ofReference(t reflect.Type) (api.Shape, error) {
 	empty := reflect.New(t).Elem().Interface().(reference)
-	return api.Shape{Kind: empty.Value().Kind, Refers: empty.RefersTo()}, nil
+	shape := api.Shape{Kind: empty.Value().Kind, Refers: empty.RefersTo()}
+	if of, ok := empty.(dataReference); ok {
+		typ := of.DataType()
+		if own := ownReferences[shape.Refers.Table]; own != "" {
+			return shape, badReference{fmt.Sprintf("it needs no Ref: use %s", own)}
+		}
+		if isReference(typ) {
+			return shape, badReference{fmt.Sprintf("it needs no Ref: use %s", typ.Name())}
+		}
+		if shape.Refers.Table == "" {
+			return shape, badReference{fmt.Sprintf("it refers to %s, which is not registered as data", typ.Name())}
+		}
+	}
+	return shape, nil
 }
 
 func (s *Shapes) ofString(t reflect.Type) (api.Shape, error) {
 	shape := api.Shape{Kind: api.KindString}
-	switch x := reflect.New(t).Elem().Interface().(type) {
-	case Reference:
-		name, ok := s.names[x.RefersTo()]
-		if !ok {
-			return shape, noData{x.RefersTo()}
-		}
-		shape.Refers = api.RefKind{What: api.RefData, Table: name}
-	case Chooser:
+	if x, ok := reflect.New(t).Elem().Interface().(Chooser); ok {
 		shape.Choices = x.Choices()
 	}
 	return shape, nil
@@ -158,7 +161,7 @@ func (s *Shapes) FieldsOf(t reflect.Type) []api.FieldShape {
 			fields = append(fields, api.FieldShape{Name: f.Name, Shape: shape, Gizmo: s.gizmoOf(t, f, shape)})
 			continue
 		}
-		if wrong := (noData{}); errors.As(err, &wrong) {
+		if wrong := (badReference{}); errors.As(err, &wrong) {
 			s.Problems = append(s.Problems, fmt.Sprintf("%s.%s: %v", t.Name(), f.Name, err))
 		}
 		// Forget the structs in it, which are not complete.

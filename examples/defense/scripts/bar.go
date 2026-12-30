@@ -12,8 +12,11 @@ func init() {
 }
 
 // Bar is at the top of the screen. It shows how the player is doing, and handles
-// the buttons there. Space starts the wave too, and F changes the speed.
-type Bar struct{ Fast float64 }
+// the buttons there. Actions do the same as two of them.
+type Bar struct {
+	Fast        float64
+	Wave, Speed script.ActionRef
+}
 
 func (b *Bar) ScriptName() string { return "Bar" }
 
@@ -45,9 +48,9 @@ func (b *Bar) Press(ctx script.Context, pressed script.Pressed) {
 
 func (b *Bar) Type(ctx script.Context, pressed script.KeyPressed) {
 	switch {
-	case pressed.Is("wave"):
+	case pressed.Is(b.Wave):
 		ctx.Announce(WaveAsked{})
-	case pressed.Is("speed"):
+	case pressed.Is(b.Speed):
 		b.changeSpeed(ctx)
 	}
 }

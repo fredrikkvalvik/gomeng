@@ -16,6 +16,7 @@ func init() {
 // them is, so that it can tell the towers whom to shoot at.
 type Horde struct {
 	Pause  float64                 // seconds between two enemies
+	Boss   script.Ref[EnemyKind]   // only the last wave has it
 	Coming []script.Ref[EnemyKind] // the kinds in the next wave; picked at random if there are none
 
 	state hordeState
@@ -54,7 +55,7 @@ func (h *Horde) Begin(ctx script.Context, started RunStarted) {
 // Plan decides who comes, so that the player can prepare for it.
 func (h *Horde) Plan(ctx script.Context, started RoundStarted) {
 	if len(h.Coming) == 0 {
-		h.Coming = comers(&h.state.Dice, started.Wave)
+		h.Coming = comers(&h.state.Dice, started.Wave, h.Boss)
 	}
 	ctx.Announce(Forecast{Words: "Next: " + counted(h.Coming)})
 }

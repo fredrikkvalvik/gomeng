@@ -52,6 +52,15 @@ type Isle struct {
 // keyOf returns the entry that belongs to the entity of an isle.
 func keyOf(isle script.Entity) string { return strings.ToLower(isle.Name()) }
 
+func isleOf(e script.Entity) script.Ref[Isle] {
+	for _, isle := range script.AllData[Isle]() {
+		if isle.String() == keyOf(e) {
+			return isle
+		}
+	}
+	return script.Ref[Isle]{}
+}
+
 // Trip is somebody who wants to go somewhere.
 type Trip struct {
 	From  script.Ref[Isle]

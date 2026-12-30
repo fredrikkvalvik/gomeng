@@ -101,17 +101,6 @@ func TestUsesSayWhereTheyAre(t *testing.T) {
 	assert.Equal(t, "main, Square, Mover, Holds", ofBolt[1].String())
 }
 
-func TestUsesInCode(t *testing.T) {
-	s, _ := withWeapons(t)
-	scripts := filepath.Join(s.dir, "scripts")
-	require.NoError(t, os.MkdirAll(scripts, 0o755))
-	code := "package scripts\n\nvar first = \"bolt\"\nvar other = \"bolt-1\" // not bolt\n"
-	require.NoError(t, os.WriteFile(filepath.Join(scripts, "hero.go"), []byte(code), 0o644))
-	uses, err := s.UsesInCode("bolt")
-	require.NoError(t, err)
-	assert.Equal(t, []CodeLine{{filepath.Join("scripts", "hero.go"), 3}}, uses)
-}
-
 func TestRenamingChangesTheUses(t *testing.T) {
 	s, p := withWeapons(t)
 	require.NoError(t, s.Edit(s.holds("bolt")))

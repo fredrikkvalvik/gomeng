@@ -23,7 +23,7 @@ func (h *Help) Open(ctx script.Context, asked HelpAsked) { open(ctx) }
 func (h *Help) Press(ctx script.Context, pressed script.Pressed) { ctx.SetHidden(true) }
 
 func (h *Help) Type(ctx script.Context, pressed script.KeyPressed) {
-	if pressed.Is("back") {
+	if pressed.Is(script.ActionBack) {
 		ctx.SetHidden(true)
 	}
 }

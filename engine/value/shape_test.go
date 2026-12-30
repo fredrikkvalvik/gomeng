@@ -18,7 +18,7 @@ func TestShapesRefuse(t *testing.T) {
 		"a ptr cannot be":    struct{ P *int }{},
 		"field L: field F: ": struct{ L []struct{ F func() } }{},
 	} {
-		_, err := NewShapes(nil).Of(reflect.TypeOf(v))
+		_, err := NewShapes().Of(reflect.TypeOf(v))
 		assert.ErrorContains(t, err, problem)
 	}
 }
@@ -53,7 +53,7 @@ func TestSizesOfNumbers(t *testing.T) {
 		{Name: "Byte", Shape: api.Shape{Kind: api.KindInt, Bits: 8, Unsigned: true}},
 		{Name: "Short", Shape: api.Shape{Kind: api.KindFloat, Bits: 32}},
 		{Name: "Usual", Shape: api.Shape{Kind: api.KindInt}},
-	}, NewShapes(nil).FieldsOf(reflect.TypeOf(all)))
+	}, NewShapes().FieldsOf(reflect.TypeOf(all)))
 	require.NoError(t, Fill(&all, []api.Field{
 		{Name: "Small", Value: api.Value{Kind: api.KindInt, Int: 128}},
 		{Name: "Byte", Value: api.Value{Kind: api.KindInt, Int: 255}},

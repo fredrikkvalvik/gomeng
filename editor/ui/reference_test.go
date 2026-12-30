@@ -62,17 +62,13 @@ func TestChooseWhatAFieldRefersTo(t *testing.T) {
 	}
 }
 
-// None and Clear are not the same for a field that starts with something.
-func TestNoneIsNotWhatAFieldStartsWith(t *testing.T) {
-	inKit(t, packed, func(t *testing.T, e *editortest.Editor, kit *editortest.Entry) {
+func TestNone(t *testing.T) {
+	inKit(t, packed.With("data/kits.toml", packed["data/kits.toml"]+"tower = \"wall\"\n"), func(t *testing.T, e *editortest.Editor, kit *editortest.Entry) {
 		kit.Field("Tower", func(tower *editortest.Field) {
 			assert.Equal(t, "wall", tower.Value())
 			tower.Choose("None")
-			assert.Equal(t, "", tower.InGame())
-			assert.Equal(t, "None", tower.Value())
-			tower.Pick("Clear")
 			assert.Nil(t, tower.InGame())
-			assert.Equal(t, "wall", tower.Value())
+			assert.Equal(t, "None", tower.Value())
 		})
 	})
 }

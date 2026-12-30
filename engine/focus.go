@@ -166,7 +166,7 @@ func (g *game) tellAbove(e *scene.Entity, message any) bool {
 // moves are the ways to move the selection: with an arrow, or with the keys of an action.
 var moves = []struct {
 	arrow  api.Key
-	action string
+	action api.ActionRef
 	way    api.Vec2
 }{
 	{"ArrowLeft", api.ActionLeft, api.Vec2{X: -1}},

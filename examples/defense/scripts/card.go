@@ -96,7 +96,7 @@ func (c *Card) Follow(ctx script.Context, dragged script.Dragged) {
 	ctx.StopAnimation("glide")
 	ctx.SetPosition(ctx.Position().Add(dragged.Move))
 	place, over := onMap(ctx, dragged.Position)
-	if over && cardOf(c.state.Kind).Tower != "" {
+	if over && cardOf(c.state.Kind).Tower.IsSet() {
 		ctx.SetTint(script.Color{R: 1, G: 1, B: 1})
 	} else {
 		ctx.SetTint(script.White())

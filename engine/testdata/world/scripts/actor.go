@@ -8,8 +8,10 @@ type Actor struct {
 	Holds  bool // that is the action jump
 	Way    script.Vec2
 	Along  float64
-	Asks   string // for another action
-	Resend bool   // give itself the message again, later
+	Jump   script.ActionRef
+	Pause  script.ActionRef
+	Asks   script.ActionRef // another action
+	Resend bool             // give itself the message again, later
 }
 
 func (a *Actor) ScriptName() string { return "Actor" }
@@ -18,9 +20,9 @@ func (a *Actor) Handlers() []script.Handler { return []script.Handler{script.On(
 
 func (a *Actor) Press(ctx script.Context, pressed script.KeyPressed) {
 	did := string(pressed.Key) + ":"
-	for _, action := range []string{"jump", "pause", "back"} {
+	for _, action := range []script.ActionRef{a.Jump, a.Pause, script.ActionBack} {
 		if pressed.Is(action) {
-			did += " " + action
+			did += " " + action.String()
 		}
 	}
 	a.Did = append(a.Did, did)
@@ -32,10 +34,8 @@ func (a *Actor) Press(ctx script.Context, pressed script.KeyPressed) {
 }
 
 func (a *Actor) Update(ctx script.Context, dt float64) {
-	a.Holds = ctx.Held("jump")
-	a.Way = ctx.Direction("left", "right", "up", "down")
-	a.Along = ctx.Axis("left", "right")
-	if a.Asks != "" {
-		ctx.Held(a.Asks)
-	}
+	a.Holds = ctx.Held(a.Jump)
+	a.Way = ctx.Direction(script.ActionLeft, script.ActionRight, script.ActionUp, script.ActionDown)
+	a.Along = ctx.Axis(script.ActionLeft, script.ActionRight)
+	ctx.Held(a.Asks)
 }

@@ -26,7 +26,7 @@ const (
 )
 
 // SheetOf returns a copy of the sheet, or false if there is none.
-func SheetOf(ref SheetRef) (Sheet, bool) { return Ref[Sheet](ref.String()).Get() }
+func SheetOf(ref SheetRef) (Sheet, bool) { return refTo[Sheet](ref.String()).Get() }
 
 func init() {
 	RegisterData(api.SheetTable, func() Sheet { return Sheet{} })

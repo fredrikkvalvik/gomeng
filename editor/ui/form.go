@@ -281,26 +281,16 @@ func (m *model) renameEntry(table, key, to string) error {
 	if at := (session.Place{Table: table, Key: key}); found.at != at {
 		found = m.usesOf(at) // it is not the selected one
 	}
-	var uses, inCode []string
+	var uses []string
 	closed := false // then the session refuses, and says why
 	for _, u := range found.ofEntry() {
 		uses = append(uses, u.String())
 		closed = closed || u.At.Scene != "" && u.At.Scene != m.sceneFile.Get()
 	}
-	for _, u := range found.inCode {
-		inCode = append(inCode, u.String())
-	}
-	if len(uses)+len(inCode) == 0 || closed || data.CheckKey(to) != nil || entryIndex(m.tableNamed(table), to) >= 0 {
+	if len(uses) == 0 || closed || data.CheckKey(to) != nil || entryIndex(m.tableNamed(table), to) >= 0 {
 		return m.renameNow(table, key, to)
 	}
-	var question []string
-	if len(uses) > 0 {
-		question = append(question, "This changes "+key+" to "+to+" in "+enumerate(uses)+". If the game is playing, it starts over.")
-	}
-	if len(inCode) > 0 {
-		question = append(question, "The code also has \""+key+"\", in "+enumerate(inCode)+". Change that yourself if it means this entry.")
-	}
-	m.question.Set(strings.Join(question, " "))
+	m.question.Set("This changes " + key + " to " + to + " in " + enumerate(uses) + ". If the game is playing, it starts over.")
 	m.ask(m.renaming, func() { _ = m.renameNow(table, key, to) }) // it shows the error
 	return nil
 }

@@ -72,6 +72,11 @@ func Register(create func() Script) {
 	if other, taken := registry[name]; taken {
 		panic(fmt.Sprintf("script: two scripts are named %s: %s and %s", name, fullName(reflect.TypeOf(other()).Elem()), fullName(reflect.TypeOf(made).Elem())))
 	}
+	if typ := reflect.TypeOf(made); typ.Kind() == reflect.Pointer {
+		if t, taken := dataTables[typ.Elem()]; taken {
+			panic(bothKinds(typ.Elem(), name, t.name))
+		}
+	}
 	registry[name] = create
 }
 

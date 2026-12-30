@@ -195,9 +195,9 @@ func (t toolType) valueOf(call api.ToolCall) (any, error) {
 	return v, value.Fill(v, call.Fields)
 }
 
-// Key returns the key of the entry of data that the tool is used on. With it, a tool finds what
-// refers to the entry. It is empty for the tool of a script.
-func (t *Tool) Key() string { return t.call.Key }
+// Entry returns the entry of data that the tool is used on. With it, a tool finds what refers
+// to the entry. T is the type of data. It is empty for the tool of a script.
+func (t *Tool) Entry[T any]() Ref[T] { return refTo[T](t.call.Key) }
 
 // add shows a control and returns its ID.
 func (t *Tool) add(name string, c api.ToolControl) string {
@@ -346,11 +346,13 @@ func (t *Tool) Group(title string, show func()) {
 	t.group = before
 }
 
-// SetData stores an entry of data, which can be a new one. It counts when the tool is done.
-func (t *Tool) SetData[T any](key Ref[T], entry T) {
+// SetData stores an entry of data, which can be a new one, and returns a reference to it. The
+// entry is there when the tool is done.
+func (t *Tool) SetData[T any](key string, entry T) Ref[T] {
 	fields, err := value.DataFields(&entry)
 	if err != nil {
 		panic(err)
 	}
-	t.data = append(t.data, api.ToolEntry{Table: tableOf[T]().name, DataEntry: api.DataEntry{Key: string(key), Fields: fields}})
+	t.data = append(t.data, api.ToolEntry{Table: tableOf[T]().name, DataEntry: api.DataEntry{Key: key, Fields: fields}})
+	return refTo[T](key)
 }

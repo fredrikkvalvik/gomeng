@@ -776,7 +776,7 @@ func init() {
 	script.RegisterData("towers", func() Tower { return Tower{Range: 3} })
 	script.RegisterData("cards", func() Card { return Card{Copies: 1, Reach: 3, Does: "blocks", Size: script.Vec2{X: 1, Y: 1}} })
 	script.RegisterData("shots", func() Shot { return Shot{} })
-	script.RegisterData("kits", func() Kit { return Kit{Tower: "wall"} })
+	script.RegisterData("kits", func() Kit { return Kit{} })
 	script.RegisterData("flags", func() Flag { return Flag{Art: script.Sprite{Frame: 2}} })
 	script.RegisterTool("Paint", func(t *script.Tool, f *Flag) { t.Field(&f.Art) })
 	script.RegisterWorkbench("Flag", func(w *script.Workbench[Flag]) { // without a preview
@@ -831,7 +831,7 @@ func shapeOfGate(t *script.Tool, g *Gate) {
 }
 
 func sumsOfGate(t *script.Tool, g *Gate) {
-	t.Text(fmt.Sprintf("%s covers %d", t.Key(), g.Wide*g.High))
+	t.Text(fmt.Sprintf("%s covers %d", t.Entry[Gate](), g.Wide*g.High))
 	t.Handle("Hinge", script.Vec2{X: -1})
 	if t.Button("Make it square") {
 		g.High = g.Wide

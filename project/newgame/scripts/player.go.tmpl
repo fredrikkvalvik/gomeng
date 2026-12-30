@@ -15,6 +15,6 @@ type Player struct {
 func (p *Player) ScriptName() string { return "Player" }
 
 func (p *Player) Update(ctx script.Context, dt float64) {
-	way := ctx.Direction("left", "right", "up", "down")
+	way := ctx.Direction(script.ActionLeft, script.ActionRight, script.ActionUp, script.ActionDown)
 	ctx.SetPosition(ctx.Position().Add(way.Mul(p.Speed * dt)))
 }

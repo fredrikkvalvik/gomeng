@@ -24,7 +24,6 @@ type work interface {
 	Undo() (at session.Place, ok bool)
 	Redo() (at session.Place, ok bool)
 	Uses() ([]session.Use, error)
-	UsesInCode(key string) ([]session.CodeLine, error)
 }
 
 // workbench is a window of the editor, for working on one thing: a surface in the middle,

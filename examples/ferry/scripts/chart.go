@@ -40,7 +40,7 @@ func (c *Chart) Update(ctx script.Context, dt float64) {
 		wanted := false
 		for _, rider := range c.Going {
 			trip, _ := rider.Get()
-			wanted = wanted || string(trip.To) == keyOf(e)
+			wanted = wanted || trip.To.String() == keyOf(e)
 		}
 		sign.SetHidden(wanted && !blink)
 		if dot, ok := sign.Child("Waits"); ok {

@@ -34,7 +34,7 @@ func TestFieldsOfComponents(t *testing.T) {
 func TestComponentsHaveNoStructsInside(t *testing.T) {
 	// Fields does not return what such a shape would refer to.
 	for name, c := range EngineTypes().types {
-		shapes := value.NewShapes(map[reflect.Type]string{})
+		shapes := value.NewShapes()
 		shapes.FieldsOf(reflect.TypeOf(c.make()).Elem())
 		if name != "Script" {
 			assert.Empty(t, shapes.Structs, name)

@@ -60,6 +60,8 @@ type (
 	SceneRef struct{ Named }
 	// SheetRef points to a Sheet, by the key of its entry.
 	SheetRef struct{ Named }
+	// ActionRef points to an Action, by the key of its entry.
+	ActionRef struct{ Named }
 )
 
 // RefersTo makes it a Reference.
@@ -70,6 +72,7 @@ func (FontRef) RefersTo() RefKind     { return RefKind{What: RefFont} }
 func (TemplateRef) RefersTo() RefKind { return RefKind{What: RefTemplate} }
 func (SceneRef) RefersTo() RefKind    { return RefKind{What: RefScene} }
 func (SheetRef) RefersTo() RefKind    { return RefKind{What: RefData, Table: SheetTable} }
+func (ActionRef) RefersTo() RefKind   { return RefKind{What: RefData, Table: ActionTable} }
 
 // PixelFont comes with the engine, for pixel art. Its letters are 8 or 10 pixels high.
 var PixelFont = RefTo[FontRef]("pixel")

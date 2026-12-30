@@ -82,7 +82,7 @@ func RegisterPreview[T any](show func(p Preview, entry Ref[T])) {
 	if _, taken := previews[typ]; taken {
 		panic(fmt.Sprintf("script: two previews are for %s", typ))
 	}
-	previews[typ] = func(p Preview, key string) { show(p, Ref[T](key)) }
+	previews[typ] = func(p Preview, key string) { show(p, refTo[T](key)) }
 }
 
 // preview is api.PreviewScript.

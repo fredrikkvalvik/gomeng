@@ -27,7 +27,7 @@ const (
 )
 
 var (
-	animationShapes   = value.NewShapes(nil).FieldsOf(reflect.TypeFor[api.Animation]())
+	animationShapes   = value.NewShapes().FieldsOf(reflect.TypeFor[api.Animation]())
 	freshAnimation, _ = value.Fields(&api.Animation{}) // an Animation always converts
 )
 

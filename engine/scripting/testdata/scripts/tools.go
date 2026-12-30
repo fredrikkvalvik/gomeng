@@ -60,13 +60,14 @@ func init() {
 		}
 	})
 	script.RegisterTool("Remembers", func(t *script.Tool, c *chart) {
-		of := script.Remember(t, "Of", script.Ref[chart]("sales"))
+		charts := script.AllData[chart]()
+		of := script.Remember(t, "Of", charts[0])
 		rough := script.Remember(t, "Rough", limits{Low: 1, High: 2})
 		t.Field(of)
 		t.Field(&rough.High)
 		if t.Button("Higher") {
 			rough.High++
-			*script.Remember(t, "Of", script.Ref[chart]("")) = "copy"
+			*script.Remember(t, "Of", script.Ref[chart]{}) = charts[1]
 		}
 	})
 	script.RegisterTool("Confuses", func(t *script.Tool, c *chart) {
@@ -99,7 +100,7 @@ func init() {
 			}
 		})
 		w.Panel("Broken", func(t *script.Tool, c *chart) {
-			t.Text(t.Key())
+			t.Text(t.Entry[chart]().String())
 			panic("oops")
 		})
 		w.Panel("Both", func(t *script.Tool, c *chart) {

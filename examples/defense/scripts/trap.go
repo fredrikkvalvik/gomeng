@@ -23,7 +23,7 @@ func (t *Trap) Handlers() []script.Handler {
 
 // Start is for a trap that a scene begins with.
 func (t *Trap) Start(ctx script.Context) {
-	if t.Kind != "" {
+	if t.Kind.IsSet() {
 		t.Become(ctx, BeTower{Kind: t.Kind})
 	}
 }

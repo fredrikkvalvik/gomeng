@@ -8,7 +8,10 @@ func init() {
 
 // PauseMenu covers the game and stops its time until the player goes on. Its
 // entity is Realtime, or it could not fade in.
-type PauseMenu struct{ Menu script.SceneRef }
+type PauseMenu struct {
+	Menu  script.SceneRef  // the main menu
+	Pause script.ActionRef // opens and closes it
+}
 
 func (p *PauseMenu) ScriptName() string { return "PauseMenu" }
 
@@ -20,10 +23,10 @@ func (p *PauseMenu) Handlers() []script.Handler {
 
 func (p *PauseMenu) Type(ctx script.Context, pressed script.KeyPressed) {
 	switch {
-	case ctx.Hidden() && pressed.Is("pause"):
+	case ctx.Hidden() && pressed.Is(p.Pause):
 		ctx.SetSpeed(0)
 		open(ctx)
-	case !ctx.Hidden() && (pressed.Is("pause") || pressed.Is("back")):
+	case !ctx.Hidden() && (pressed.Is(p.Pause) || pressed.Is(script.ActionBack)):
 		p.resume(ctx)
 	}
 }

@@ -40,11 +40,11 @@ func TestRegisterBlockRefuses(t *testing.T) {
 	fields, err := DataFields(&holder)
 	require.NoError(t, err)
 	assert.Equal(t, "small", KindOf(fields[0].Value))
-	assert.Len(t, NewShapes(nil).FieldsOf(reflect.TypeOf(holder)), 0, "scripts in scenes have no blocks")
+	assert.Len(t, NewShapes().FieldsOf(reflect.TypeOf(holder)), 0, "scripts in scenes have no blocks")
 
 	require.NoError(t, register("pointed", pointed{}))
-	_, err = NewShapes(nil).Of(reflect.TypeOf(holder))
+	_, err = NewShapes().Of(reflect.TypeOf(holder))
 	assert.ErrorContains(t, err, "write func (b pointed) instead of func (b *pointed)")
-	_, err = NewShapes(nil).Of(reflect.TypeOf(struct{ A any }{}))
+	_, err = NewShapes().Of(reflect.TypeOf(struct{ A any }{}))
 	assert.ErrorContains(t, err, "without methods")
 }

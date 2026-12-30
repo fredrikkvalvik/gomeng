@@ -26,7 +26,7 @@ func (p *Painter) Update(ctx script.Context, dt float64) {
 
 	p.All = nil
 	for _, ref := range script.AllData[script.Sheet]() {
-		p.All = append(p.All, string(ref))
+		p.All = append(p.All, ref.String())
 	}
 	sheet, ok := script.SheetOf(sprite.Sheet)
 	if !ok || len(sheet.Animations) == 0 {

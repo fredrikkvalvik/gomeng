@@ -55,7 +55,6 @@ type controls interface {
 	DuplicateEntry(table, key string, withParts bool) (copied string, err error)
 	RenameEntry(table, key, to string) error
 	Uses() ([]session.Use, error)
-	UsesInCode(key string) ([]session.CodeLine, error)
 	ScriptCode(name string) (session.CodeLine, error)
 	NewScript(typed, entity string) (project.Script, error)
 	OpenCode(command string, at session.CodeLine) error

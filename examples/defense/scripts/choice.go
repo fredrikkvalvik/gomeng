@@ -17,7 +17,11 @@ const offered = 3
 
 // Choice lets the player choose one of three cards after each wave. Its buttons
 // are named 1, 2 and 3.
-type Choice struct{ state choiceState }
+type Choice struct {
+	Pause script.ActionRef
+
+	state choiceState
+}
 
 type choiceState struct {
 	Dice   random.Source
@@ -63,7 +67,7 @@ func (c *Choice) Press(ctx script.Context, pressed script.Pressed) {
 // Type lets the player pause here too. While the window is hidden, PauseMenu gets
 // the key itself.
 func (c *Choice) Type(ctx script.Context, pressed script.KeyPressed) {
-	if !ctx.Hidden() && pressed.Is("pause") {
+	if !ctx.Hidden() && pressed.Is(c.Pause) {
 		ctx.Announce(PauseAsked{})
 	}
 }

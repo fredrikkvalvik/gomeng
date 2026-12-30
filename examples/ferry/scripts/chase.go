@@ -10,9 +10,10 @@ func init() {
 	script.Register(func() script.Script { return &Chase{Target: "Boat", Tilt: 40, Away: 60, Haste: 5, Ahead: 0.5} })
 }
 
-// Chase keeps a camera without perspective over its target. The player turns it with Q
-// and E.
+// Chase keeps a camera without perspective over its target. The player turns it.
 type Chase struct {
+	TurnLeft, TurnRight script.ActionRef
+
 	Target string
 	Tilt   float64 // how steep it looks down, in degrees
 	Away   float64 // how far it is from the target, in metres
@@ -50,9 +51,9 @@ func (c *Chase) Handlers() []script.Handler {
 
 func (c *Chase) Type(ctx script.Context, pressed script.KeyPressed) {
 	switch {
-	case pressed.Is("turn-left"):
+	case pressed.Is(c.TurnLeft):
 		c.state.Want -= 45
-	case pressed.Is("turn-right"):
+	case pressed.Is(c.TurnRight):
 		c.state.Want += 45
 	}
 }

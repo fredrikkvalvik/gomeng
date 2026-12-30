@@ -28,7 +28,7 @@ func (t *Tower) Handlers() []script.Handler {
 
 // Start is for a tower that a scene begins with.
 func (t *Tower) Start(ctx script.Context) {
-	if t.Kind != "" {
+	if t.Kind.IsSet() {
 		t.Become(ctx, BeTower{Kind: t.Kind})
 	}
 }

@@ -111,7 +111,16 @@ Connecting files again that were renamed outside the editor; a field that takes 
 
 ## Outcome
 
-In progress: steps 1 and 2 are built.
+In progress: steps 1 to 3 are built.
+
+Between steps 2 and 3, nine of the thirteen examples were removed, because the owner wants no more time spent on them while the API changes. `mover`, `bird`, `ferry` and `defense` are left. What only the removed ones tested has small tests in the engine. New examples are plan 058.
+
+Step 3, and where it differs from the plan:
+
+- **The six built-in actions are variables,** such as `script.ActionLeft`, because Go has no constants of a struct.
+- **A tool gets the entry it is in from `t.Entry[T]()`,** and `t.SetData` returns a reference to the entry that it made. Both used to have the key as text. A key that a tool makes up for a new entry is still text: it names nothing that exists.
+- **`Ref[Sheet]` and `Ref[Action]` in a field are refused,** with a message that names the right type. `AllData[Sheet]` returns them, since it works for every type.
+- **"Used by" has no rows about code** any more, and renaming an entry does not mention code.
 
 Step 2, and where it differs from the plan:
 

@@ -52,7 +52,7 @@ func (g *Gambler) Update(ctx script.Context, dt float64) {
 	case "int":
 		luck.Int(0)
 	default:
-		weapons := []script.Ref[weapon]{"axe", "bow", "club"}
+		weapons := script.AllData[weapon]()
 		ctx.Log(fmt.Sprint(
 			g.Shown.Int(100), " ", luck.Int(100), " ", luck.Pick(weapons), " ", luck.Shuffle(weapons), " ",
 			luck.PickWeighted([]item{{"fire", 3}, {"ice", 0}}, func(i item) float64 { return float64(i.Cost) }).Name,

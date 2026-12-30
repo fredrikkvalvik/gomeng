@@ -40,7 +40,7 @@ func (c *Crew) Moor(ctx script.Context, moored Moored) {
 	}
 	for i, rider := range c.Riders {
 		trip, _ := rider.Get()
-		if string(trip.To) != moored.Isle {
+		if trip.To.String() != moored.Isle {
 			continue
 		}
 		var left []script.Ref[Trip]

@@ -51,7 +51,6 @@ func (noProject) PartsOf(string, string) ([]session.Part, error)                
 func (noProject) DuplicateEntry(string, string, bool) (string, error)                         { return "", errNoProject }
 func (noProject) RenameEntry(string, string, string) error                                    { return errNoProject }
 func (noProject) Uses() ([]session.Use, error)                                                { return nil, errNoProject }
-func (noProject) UsesInCode(string) ([]session.CodeLine, error)                               { return nil, errNoProject }
 func (noProject) ScriptCode(string) (session.CodeLine, error) {
 	return session.CodeLine{}, errNoProject
 }

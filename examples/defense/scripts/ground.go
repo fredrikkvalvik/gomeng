@@ -30,7 +30,7 @@ func (g *Ground) Update(ctx script.Context, dt float64) {}
 func (g *Ground) Mark(ctx script.Context, aiming Aiming) {
 	tiles, ok := ctx.Map()
 	card := cardOf(aiming.Kind)
-	if !ok || card.Tower == "" {
+	if !ok || !card.Tower.IsSet() {
 		return
 	}
 	cell := tiles.CellAt(aiming.At)
@@ -70,7 +70,7 @@ func (g *Ground) Place(ctx script.Context, asked PlaceAsked) {
 
 // refusal says why a card cannot be put on a cell. It is empty if it can.
 func (g *Ground) refusal(ctx script.Context, tiles script.Map, card CardKind, cell script.Cell) string {
-	if card.Tower == "" {
+	if !card.Tower.IsSet() {
 		return ""
 	}
 	for _, built := range g.state.Built {

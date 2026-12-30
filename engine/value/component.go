@@ -9,13 +9,10 @@ import (
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 )
 
-// componentData names the types of data that components can refer to: those of the engine.
-var componentData = map[reflect.Type]string{reflect.TypeFor[api.Sheet](): api.SheetTable}
-
 // EngineFields describes the fields of a struct of the engine that is in scenes. It leaves
 // out those that cannot be described.
 func EngineFields(t reflect.Type) ([]api.FieldShape, error) {
-	fields := NewShapes(componentData).FieldsOf(t)
+	fields := NewShapes().FieldsOf(t)
 	return fields, addLimits(t, fields)
 }
 
@@ -26,7 +23,7 @@ func ComponentFields(t reflect.Type) ([]api.FieldShape, error) {
 	if t.Kind() != reflect.Struct || t.PkgPath() == "" || t.Name() == "" {
 		return nil, errors.New("a component is a struct with a name")
 	}
-	shapes := NewShapes(componentData)
+	shapes := NewShapes()
 	fields := make([]api.FieldShape, 0, t.NumField())
 	for i := 0; i < t.NumField(); i++ {
 		f := t.Field(i)
@@ -38,7 +35,7 @@ func ComponentFields(t reflect.Type) ([]api.FieldShape, error) {
 			problem = "all fields of a component are in files, so it needs a capital"
 		case f.Name == "Type":
 			problem = "files use that name for the type of the component"
-		case f.Type.Kind() == reflect.String && err != nil:
+		case errors.As(err, &badReference{}):
 			problem = err.Error()
 		case err != nil, shape.Kind == api.KindStruct, shape.Kind == api.KindList && shape.Numbers() == 0:
 			problem = fmt.Sprintf("a component cannot have a %s", f.Type)

@@ -23,6 +23,17 @@ key = "pause"
 inputs = ["Escape"]
 `
 
+func action(key string) api.ActionRef { return api.RefTo[api.ActionRef](key) }
+
+// actor is touchable with an Actor that knows the actions jump and pause.
+func actor(id string, x, y float64) scene.EntityData {
+	data := touchable(id, "Actor", x, y)
+	data.Components[0].Fields = append(data.Components[0].Fields, api.Field{Name: "Fields", Value: api.Value{Kind: api.KindStruct, Fields: []api.Field{
+		{Name: "Jump", Value: textValue("jump")}, {Name: "Pause", Value: textValue("pause")},
+	}}})
+	return data
+}
+
 // newActor is newTypist for a game with actions, as they are in a file.
 func newActor(t *testing.T, actions string, entities ...scene.EntityData) typist {
 	p := typist{newHand(t)}
@@ -57,7 +68,7 @@ func (p typist) does(id string) bool {
 
 func TestActions(t *testing.T) {
 	logs := logged(t)
-	p := newActor(t, jumps, touchable("a", "Actor", 50, 50))
+	p := newActor(t, jumps, actor("a", 50, 50))
 	p.holds("J")
 	assert.True(t, p.does("a"))
 	p.holds("Space", "Escape")
@@ -75,7 +86,7 @@ func TestActions(t *testing.T) {
 }
 
 func TestDirections(t *testing.T) {
-	p := newActor(t, "", touchable("a", "Actor", 50, 50))
+	p := newActor(t, "", actor("a", 50, 50))
 	slant := math.Sqrt2 / 2
 	for _, want := range []struct {
 		held   []api.Key
@@ -97,21 +108,21 @@ func TestDirections(t *testing.T) {
 
 func TestTheUsualActions(t *testing.T) {
 	logs := logged(t)
-	p := newActor(t, "", touchable("a", "Actor", 50, 50))
-	assert.Equal(t, []api.Key{"Escape"}, p.g.actions.Inputs("back"), "without a table")
+	p := newActor(t, "", actor("a", 50, 50))
+	assert.Equal(t, []api.Key{"Escape"}, p.g.actions.Inputs(action("back")), "without a table")
 	p.acts("[[entry]]\nkey = \"back\"\n\n[[entry]]\nkey = \"up\"\ninputs = []\n\n[[entry]]\nkey = \"left\"\ninputs = [\"Q\"]\n\n[[entry]]\nkey = \"new\"\n")
-	assert.Equal(t, []api.Key{"Escape"}, p.g.actions.Inputs("back"), "an entry without inputs changes nothing")
-	assert.Empty(t, p.g.actions.Inputs("up"), "it has none, and that is what the file says")
-	assert.Equal(t, []api.Key{"Q"}, p.g.actions.Inputs("left"))
-	assert.Empty(t, p.g.actions.Inputs("new"))
+	assert.Equal(t, []api.Key{"Escape"}, p.g.actions.Inputs(action("back")), "an entry without inputs changes nothing")
+	assert.Empty(t, p.g.actions.Inputs(action("up")), "it has none, and that is what the file says")
+	assert.Equal(t, []api.Key{"Q"}, p.g.actions.Inputs(action("left")))
+	assert.Empty(t, p.g.actions.Inputs(action("new")))
 	assert.NotContains(t, logs.String(), "there is no action \\\"new")
 	p.acts("")
-	assert.Equal(t, []api.Key{"ArrowUp", "W"}, p.g.actions.Inputs("up"), "as before")
+	assert.Equal(t, []api.Key{"ArrowUp", "W"}, p.g.actions.Inputs(action("up")), "as before")
 }
 
 func TestAnUnknownActionWarnsOnce(t *testing.T) {
 	logs := logged(t)
-	p := newActor(t, jumps, touchable("a", "Actor", 50, 50))
+	p := newActor(t, jumps, actor("a", 50, 50))
 	p.sets("a", "Asks", textValue("fly"))
 	p.holds("Space")
 	p.holds()
@@ -121,7 +132,7 @@ func TestAnUnknownActionWarnsOnce(t *testing.T) {
 
 // Only what the user does is an action, and not what a script makes of it or saves for later.
 func TestAPressIsAnActionOnlyOnce(t *testing.T) {
-	p := newActor(t, jumps, touchable("a", "Actor", 50, 50))
+	p := newActor(t, jumps, actor("a", 50, 50))
 	p.sets("a", "Resend", api.Value{Kind: api.KindBool, Bool: true})
 	p.types("J")
 	state, err := p.g.Save()
@@ -139,7 +150,7 @@ func TestAPressIsAnActionOnlyOnce(t *testing.T) {
 func TestAClickOnAButtonIsNoAction(t *testing.T) {
 	covering := touchable("cover", "Feeler", 300, 300)
 	p := newActor(t, "[[entry]]\nkey = \"jump\"\ninputs = [\"MouseLeft\", \"MouseRight\"]\n",
-		append(menuOf("m", column(1)...), touchable("a", "Actor", 600, 600), covering)...)
+		append(menuOf("m", column(1)...), actor("a", 600, 600), covering)...)
 	click := func(x, y float64, key api.Key) {
 		at := pointing{at: api.Vec2{X: x, Y: y}, pressed: key == "MouseLeft", down: key == "MouseLeft"}
 		p.g.play(1./60, at, typing{pressed: []api.Key{key}, held: map[api.Key]bool{key: true}})
@@ -190,9 +201,9 @@ inputs = ["K", "L", "MouseLeft"]
 }
 
 func TestActionsInAWindow(t *testing.T) {
-	inside := touchable("in", "Actor", 0, 200)
+	inside := actor("in", 0, 200)
 	inside.Parent = "w"
-	p := newActor(t, jumps, append(asWindow(menuOf("w")), inside, touchable("out", "Actor", 300, 300))...)
+	p := newActor(t, jumps, append(asWindow(menuOf("w")), inside, actor("out", 300, 300))...)
 	p.g.Entity("w").Transform.Hidden = false
 	p.types()
 	p.holds("J")

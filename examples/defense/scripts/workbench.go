@@ -28,7 +28,7 @@ func towerParts(t *script.Tool, k *TowerKind) {
 		t.Field(&k.Effect)
 	}
 
-	tower := script.Ref[TowerKind](t.Key())
+	tower := t.Entry[TowerKind]()
 	var template script.TemplateRef // a new card is made of the same as the others
 	for _, key := range script.AllData[CardKind]() {
 		card := cardOf(key)
@@ -39,19 +39,21 @@ func towerParts(t *script.Tool, k *TowerKind) {
 		template = card.Template
 	}
 	if t.Button("Make a card") {
-		t.SetData(freeCard(t.Key()), CardKind{Name: titled(t.Key()), Look: k.Look, Template: template, Cost: 1, Tower: tower, Copies: 1})
+		t.SetData(freeCard(tower.String()), CardKind{Name: titled(tower.String()), Look: k.Look, Template: template, Cost: 1, Tower: tower, Copies: 1})
 	}
 }
 
 // freeCard returns a key like another one that no card has.
-func freeCard(like string) script.Ref[CardKind] {
-	key := script.Ref[CardKind](like)
-	for n := 2; ; n++ {
-		if _, taken := key.Get(); !taken {
-			return key
-		}
-		key = script.Ref[CardKind](fmt.Sprintf("%s-%d", like, n))
+func freeCard(like string) string {
+	taken := map[string]bool{}
+	for _, card := range script.AllData[CardKind]() {
+		taken[card.String()] = true
 	}
+	key := like
+	for n := 2; taken[key]; n++ {
+		key = fmt.Sprintf("%s-%d", like, n)
+	}
+	return key
 }
 
 // titled turns a key like fire-ball into a name like Fire ball.

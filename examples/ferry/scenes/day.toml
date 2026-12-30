@@ -21,6 +21,7 @@ screen = true
 [[entity.component]]
 type = "Script"
 name = "Chase"
+fields = { TurnLeft = "turn-left", TurnRight = "turn-right" }
 
 [[entity]]
 id = "59gy7e"
@@ -1717,7 +1718,7 @@ type = "Menu"
 [[entity.component]]
 type = "Script"
 name = "PauseMenu"
-fields = { Menu = "menu" }
+fields = { Menu = "menu", Pause = "pause" }
 
 [[entity]]
 id = "q8mny7"

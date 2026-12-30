@@ -9,15 +9,21 @@ import (
 	"github.com/fredrikkvalvik/gomeng/engine/value"
 )
 
-// Ref is the key of an entry of data of type T, or empty. As a field of a type of
-// data, it is a choice between the entries.
-type Ref[T any] string
+// Ref points to an entry of data of type T, by its key, or to nothing. T is registered with
+// RegisterData. As a field, it is a choice between the entries.
+type Ref[T any] struct{ api.Named }
+
+// refTo returns a reference to the entry with a key.
+func refTo[T any](key string) (r Ref[T]) {
+	_ = r.SetValue(api.Value{Kind: api.KindString, String: key}) // which only fails for another kind
+	return r
+}
 
 // Get returns the entry, or false if there is none with that key. It is a copy, so changing it
 // changes nothing else.
 func (r Ref[T]) Get() (T, bool) {
 	t := tableOf[T]()
-	found, ok := t.entries[string(r)]
+	found, ok := t.entries[r.String()]
 	if !ok {
 		var none T
 		return none, false
@@ -29,8 +35,17 @@ func (r Ref[T]) Get() (T, bool) {
 	return entry, true
 }
 
-// RefersTo lets the engine know the type of data.
-func (r Ref[T]) RefersTo() reflect.Type { return typeOf[T]() }
+// RefersTo makes it a Reference. Without a table, T is not registered as data.
+func (r Ref[T]) RefersTo() api.RefKind {
+	to := api.RefKind{What: api.RefData}
+	if t := dataTables[typeOf[T]()]; t != nil {
+		to.Table = t.name
+	}
+	return to
+}
+
+// DataType is T. The engine names it when it cannot be referred to.
+func (r Ref[T]) DataType() reflect.Type { return typeOf[T]() }
 
 // dataTable is all data of one type.
 type dataTable struct {
@@ -65,6 +80,11 @@ func RegisterData[T any](name string, fresh func() T) {
 	if typ.Kind() != reflect.Struct {
 		panic("script: the type of data " + name + " is not a struct")
 	}
+	for other, create := range registry {
+		if reflect.TypeOf(create()) == reflect.PointerTo(typ) {
+			panic(bothKinds(typ, other, name))
+		}
+	}
 	if _, taken := typ.FieldByName("Key"); taken {
 		panic("script: the type of data " + name + " cannot have a field Key, because files have the key of an entry there")
 	}
@@ -82,6 +102,12 @@ func RegisterData[T any](name string, fresh func() T) {
 			return entry, err
 		},
 	}
+}
+
+// bothKinds is the problem with a type that is registered as a script and as data. A Ref to it
+// could mean an entity or an entry.
+func bothKinds(typ reflect.Type, script, table string) string {
+	return fmt.Sprintf("script: %s is registered as the script %s and as the type of data %s: use two types", fullName(typ), script, table)
 }
 
 // RegisterBlock makes a kind of block available to data: a struct whose methods fit
@@ -112,22 +138,13 @@ func tableOf[T any]() *dataTable {
 	return t
 }
 
-// AllData returns the keys of all entries, in the order of the file.
+// AllData returns references to all entries, in the order of the file.
 func AllData[T any]() []Ref[T] {
 	var all []Ref[T]
 	for _, key := range tableOf[T]().keys {
-		all = append(all, Ref[T](key))
+		all = append(all, refTo[T](key))
 	}
 	return all
-}
-
-// tableNames returns the names of all tables, by the type of their entries.
-func tableNames() map[reflect.Type]string {
-	names := map[reflect.Type]string{}
-	for typ, t := range dataTables {
-		names[typ] = t.name
-	}
-	return names
 }
 
 // Types describes all registered types of data, and the fields of all scripts.
@@ -138,7 +155,7 @@ func (h *Host) Types() (types api.Types, err error) {
 		tables = append(tables, t)
 	}
 	sort.Slice(tables, func(i, j int) bool { return tables[i].name < tables[j].name })
-	shapes := value.NewShapes(tableNames())
+	shapes := value.NewShapes()
 	shapes.ToolsOf = toolsOf
 	var all []api.DataType
 	for _, t := range tables {

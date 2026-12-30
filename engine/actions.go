@@ -32,15 +32,15 @@ func (g *game) useActions(tables []api.DataTable) {
 			g.logger().Error("action not used", "action", e.Key, "error", err)
 			continue
 		}
-		if len(e.Fields) > 0 || !g.actions.Knows(e.Key) {
-			g.actions.Set(e.Key, action.Inputs)
+		if ref := api.RefTo[api.ActionRef](e.Key); len(e.Fields) > 0 || !g.actions.Knows(ref) {
+			g.actions.Set(ref, action.Inputs)
 		}
 	}
 }
 
 // lacksAction warns once about an action that a script asks for.
-func (g *game) lacksAction(action string) {
-	if problem := fmt.Sprintf("there is no action %q", action); !g.warned[problem] {
+func (g *game) lacksAction(action api.ActionRef) {
+	if problem := fmt.Sprintf("there is no action %q", action.String()); !g.warned[problem] {
 		g.warned[problem] = true
 		g.logger().Warn(problem)
 	}
@@ -48,15 +48,15 @@ func (g *game) lacksAction(action string) {
 
 // does says if an action is held as far as an entity can know. A click on a Button is
 // none.
-func (g *game) does(action string, e *scene.Entity) bool {
+func (g *game) does(action api.ActionRef, e *scene.Entity) bool {
 	return slices.ContainsFunc(g.actions.Inputs(action), func(key api.Key) bool {
 		return !g.focus.clicked[key] && g.holds(key, e)
 	})
 }
 
-func (c scriptContext) Held(action string) bool { return c.game.does(action, c.entity) }
+func (c scriptContext) Held(action api.ActionRef) bool { return c.game.does(action, c.entity) }
 
-func (c scriptContext) Axis(less, more string) (way float64) {
+func (c scriptContext) Axis(less, more api.ActionRef) (way float64) {
 	if c.Held(less) {
 		way--
 	}
@@ -66,7 +66,7 @@ func (c scriptContext) Axis(less, more string) (way float64) {
 	return way
 }
 
-func (c scriptContext) Direction(left, right, up, down string) api.Vec2 {
+func (c scriptContext) Direction(left, right, up, down api.ActionRef) api.Vec2 {
 	way := api.Vec2{X: c.Axis(left, right), Y: c.Axis(up, down)}
 	if way.X != 0 && way.Y != 0 {
 		return way.Mul(math.Sqrt2 / 2)

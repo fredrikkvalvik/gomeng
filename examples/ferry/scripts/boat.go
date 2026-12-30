@@ -88,7 +88,7 @@ func (b *Boat) Update(ctx script.Context, dt float64) {
 
 // steer returns what the player wants: how much ahead, and how much to the left.
 func steer(ctx script.Context, at script.Vec2, heading float64) (ahead, side float64) {
-	ahead, side = ctx.Axis("down", "up"), ctx.Axis("right", "left")
+	ahead, side = ctx.Axis(script.ActionDown, script.ActionUp), ctx.Axis(script.ActionRight, script.ActionLeft)
 	pointer := ctx.Pointer()
 	if ahead != 0 || side != 0 || !pointer.Inside || !ctx.KeyHeld(script.MouseLeft) {
 		return ahead, side
@@ -126,7 +126,7 @@ func (b *Boat) pace(speed, ahead, dt float64) float64 {
 // bump keeps the boat out of everything that is in the way, and returns where it is then.
 func (b *Boat) bump(ctx script.Context, at script.Vec2) script.Vec2 {
 	for _, e := range ctx.Group("isle") {
-		isle, _ := script.Ref[Isle](keyOf(e)).Get()
+		isle, _ := isleOf(e).Get()
 		at = b.keepOut(ctx, at, flat(placeOf(ctx, e)), isle.Radius, false)
 		from, to := jetty(ctx, e)
 		at = b.keepOut(ctx, at, closest(from, to, at), 0.7, false)

@@ -24,9 +24,6 @@ type EnemyKind struct {
 	From  int // the first wave it can be in
 }
 
-// boss is the key of the enemy that only the last wave has.
-const boss = "ogre-king"
-
 // enemyOf returns the kind of enemy with a key.
 func enemyOf(key script.Ref[EnemyKind]) EnemyKind {
 	kind, _ := key.Get()

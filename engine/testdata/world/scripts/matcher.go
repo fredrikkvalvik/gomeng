@@ -18,6 +18,7 @@ type Refs struct {
 	Template script.TemplateRef
 	Scene    script.SceneRef
 	Sheet    script.SheetRef
+	Action   script.ActionRef
 	Idea     script.Ref[Idea]
 }
 
@@ -46,6 +47,12 @@ func (m *Matcher) compare(ctx script.Context, r Refs) {
 	note("Template", r.Template == m.Refs.Template && map[script.TemplateRef]bool{r.Template: true}[m.Refs.Template])
 	note("Scene", r.Scene == m.Refs.Scene && r.Scene != script.SceneRef{})
 	note("Sheet", r.Sheet == m.Refs.Sheet && r.Sheet != sprite.Sheet)
-	note("Idea", r.Idea == m.Refs.Idea)
+	note("Action", r.Action == m.Refs.Action && r.Action == script.ActionBack)
+	ideas := map[script.Ref[Idea]]bool{}
+	for _, idea := range script.AllData[Idea]() {
+		ideas[idea] = true
+	}
+	_, found := r.Idea.Get()
+	note("Idea", r.Idea == m.Refs.Idea && r.Idea != script.Ref[Idea]{} && ideas[r.Idea] && found)
 	m.Equal = equal
 }

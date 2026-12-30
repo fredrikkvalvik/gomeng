@@ -52,6 +52,7 @@ fields = { Play = "assets/play.wav" }
 [[entity.component]]
 type = "Script"
 name = "Horde"
+fields = { Boss = "ogre-king" }
 
 [[entity]]
 id = "ir339f"
@@ -141,6 +142,7 @@ border = ""
 [[entity.component]]
 type = "Script"
 name = "Bar"
+fields = { Speed = "speed", Wave = "wave" }
 
 [[entity]]
 id = "4zwid7"
@@ -460,6 +462,7 @@ type = "Menu"
 [[entity.component]]
 type = "Script"
 name = "Choice"
+fields = { Pause = "pause" }
 
 [[entity]]
 id = "373fkk"
@@ -812,6 +815,7 @@ type = "Menu"
 [[entity.component]]
 type = "Script"
 name = "PauseMenu"
+fields = { Pause = "pause" }
 
 [[entity]]
 id = "m5etbf"

@@ -80,13 +80,11 @@ func TestFollowAReference(t *testing.T) {
 }
 
 func TestRenameAnEntryThatIsUsed(t *testing.T) {
-	code := "package scripts\n\nconst first = \"cannon\"\n"
-	editortest.Run(t, yard.With("scripts/hero.go", code), func(t *testing.T, e *editortest.Editor) {
+	editortest.Run(t, yard, func(t *testing.T, e *editortest.Editor) {
 		e.Table("towers", func(towers *editortest.Table) {
 			towers.Entry("cannon", func(cannon *editortest.Entry) { cannon.Rename("mortar") })
 			e.Dialog("Rename everywhere?", func(question *editortest.Scope) {
 				assert.True(t, question.Sees("towers archer, Next"))
-				assert.True(t, question.Sees("scripts/hero.go:3"))
 				assert.Equal(t, []string{"archer", "cannon", "wall"}, towers.InGame())
 				question.Click("Rename")
 			})

@@ -73,7 +73,7 @@ func spot(ctx script.Context, key string, back float64) script.Vec3 {
 func (f *Folk) Come(ctx script.Context, come Come) {
 	f.Trip, f.Waits = come.Trip, true
 	trip, _ := f.Trip.Get()
-	from := string(trip.From)
+	from := trip.From.String()
 	put(ctx, spot(ctx, from, 0.4+1.1*float64(len(ctx.Group(waitingAt(from))))))
 	ctx.JoinGroup(waiting)
 	ctx.JoinGroup(waitingAt(from))
@@ -90,7 +90,7 @@ func (f *Folk) Board(ctx script.Context, asked GoOnBoard) {
 	trip, _ := f.Trip.Get()
 	f.Waits = false
 	ctx.LeaveGroup(waiting)
-	ctx.LeaveGroup(waitingAt(string(trip.From)))
+	ctx.LeaveGroup(waitingAt(trip.From.String()))
 	if bubble, ok := ctx.Child("Bubble"); ok {
 		bubble.SetHidden(true)
 	}
@@ -111,7 +111,7 @@ func (f *Folk) Land(ctx script.Context, asked GoAshore) {
 	f.Trip = asked.Trip
 	trip, _ := f.Trip.Get()
 	f.show(ctx, "stand")
-	to, home := spot(ctx, string(trip.To), 1), spot(ctx, string(trip.To), 4.5)
+	to, home := spot(ctx, trip.To.String(), 1), spot(ctx, trip.To.String(), 4.5)
 	f.hop(ctx, func(ctx script.Context) script.Vec3 { return to }, func(ctx script.Context) {
 		ctx.Announce(Landed{})
 		ctx.Play(f.Arrive)

@@ -125,7 +125,7 @@ func (t *Tool) rememberedField(field reflect.Value) bool {
 		if !ok {
 			continue
 		}
-		shapes := value.NewShapes(tableNames())
+		shapes := value.NewShapes()
 		shape, err := shapes.Of(field.Type().Elem())
 		if err == nil && len(shapes.Structs) > 0 {
 			err = fmt.Errorf("a struct has no row: show its fields")

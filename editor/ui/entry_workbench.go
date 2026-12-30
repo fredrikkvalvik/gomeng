@@ -27,10 +27,6 @@ type entryWork struct {
 
 func (w entryWork) Uses() ([]session.Use, error) { return w.project.Uses() }
 
-func (w entryWork) UsesInCode(key string) ([]session.CodeLine, error) {
-	return w.project.UsesInCode(key)
-}
-
 // openWorkbench opens the workbench of an entry. If it is open already, it comes to the front.
 func (m *model) openWorkbench(at session.Place) {
 	if owner := m.session().OwnerOf(at.Table, at.Key); owner != nil {
