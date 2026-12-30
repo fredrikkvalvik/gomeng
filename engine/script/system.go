@@ -10,8 +10,23 @@ import (
 
 // These are for packages that bring a system of their own.
 type (
-	// System gives components a meaning, for all entities at once. If it is Stateful too,
-	// what it keeps survives a reload of the scripts, and is in saved games.
+	// System is any state that the engine keeps for each game that runs, such as the physics
+	// of all entities. What it does depends on which of these methods it has:
+	//
+	//	// AfterScripts lets dt seconds of the game pass, after every update of the scripts.
+	//	// In a pause it is not called.
+	//	AfterScripts(game script.Game, dt float64)
+	//
+	//	// AfterUpdate lets dt seconds of the player's time pass, once at the end of every
+	//	// update, also in a pause.
+	//	AfterUpdate(game script.Game, dt float64)
+	//
+	//	// Hear gets what the engine tells the scripts when it happens, such as a Pressed,
+	//	// also if no script handles it. It is about the entity on, which can be empty. What
+	//	// scripts and systems send does not come here.
+	//	Hear(game script.Game, on script.EntityRef, message any)
+	//
+	// If it is Stateful too, what it keeps survives a reload of the scripts.
 	System = api.System
 	// Loader makes a system for every game that runs. NewHost takes it.
 	Loader = api.Loader
@@ -22,14 +37,22 @@ type (
 	Game = api.Game
 )
 
+// These are parts of the engine that packages can use. Loaded finds them, as it finds systems:
+//
+//	speed := script.Loaded[script.Running](game).Speed(on)
+type (
+	// Running says how the scenes run.
+	Running = api.Running
+)
+
 // NewLoader returns what a game gives to NewHost to have a system. make is called once for
 // every game that runs, and again when the scripts reload.
 func NewLoader[T System](make func() T) Loader {
 	return api.NewLoader(reflect.TypeFor[T](), func() System { return make() })
 }
 
-// Loaded returns the system of a type in the game that something is in, which is a Subject
-// or a Game. If the game does not load it, the script stops.
+// Loaded returns the system of a type, or a part of the engine, in the game that something is
+// in, which is a Subject or a Game. If the game does not load it, the script stops.
 func Loaded[T System](in InGame) T {
 	found, ok := in.Game().System(reflect.TypeFor[T]()).(T)
 	if !ok {

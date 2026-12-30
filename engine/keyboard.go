@@ -49,12 +49,13 @@ func (g *game) isOnButton() bool {
 }
 
 // tellIn sends a message to all scripts that handle it, or only to those in a
-// Window if there is one.
+// Window if there is one. For the systems it is about that Window.
 func (g *game) tellIn(window string, message any) {
 	if window == "" {
-		g.scripts.Post("", message)
+		g.post("", message)
 		return
 	}
+	g.tellSystems(window, message)
 	for _, e := range g.worldOf(window).scene.Entities() {
 		if isIn(e, window) && g.scripts.Handles(e.ID(), message) {
 			g.scripts.Post(e.ID(), message)

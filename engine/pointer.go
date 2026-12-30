@@ -126,7 +126,7 @@ func (g *game) point(now pointing) {
 	if held != nil && !g.reaches(held) { // a Window has opened
 		if p.dragging {
 			at := g.dragSpot(held, p.last)
-			g.scripts.Post(p.held, api.DragEnded{Position: at.position, Place: at.place})
+			g.post(p.held, api.DragEnded{Position: at.position, Place: at.place})
 		}
 		held = nil
 	}
@@ -149,7 +149,7 @@ func (g *game) point(now pointing) {
 	id := target.id()
 	if id != p.over {
 		if g.Entity(p.over) != nil {
-			g.scripts.Post(p.over, api.PointerLeft{})
+			g.post(p.over, api.PointerLeft{})
 		}
 		g.tell(target, now.at, func(at spot) any { return api.PointerEntered{Position: at.position, Place: at.place} })
 		p.over = id
@@ -199,7 +199,7 @@ func (g *game) beginDrag(held *scene.Entity) {
 		}
 	}
 	at := g.dragSpot(held, p.from)
-	g.scripts.Post(p.held, api.DragStarted{Position: at.position, Place: at.place})
+	g.post(p.held, api.DragStarted{Position: at.position, Place: at.place})
 }
 
 // dragSpot returns where a drag is when the pointer is at a point on the game's screen.
@@ -230,13 +230,13 @@ func (g *game) drag(held *scene.Entity, now pointing) {
 	if now.at != p.last {
 		from, to := g.dragSpot(held, p.last), g.dragSpot(held, now.at)
 		move := api.Vec2{X: to.position.X - from.position.X, Y: to.position.Y - from.position.Y}
-		g.scripts.Post(p.held, api.Dragged{Position: to.position, Place: to.place, Move: move, Over: entityRef(over.id())})
+		g.post(p.held, api.Dragged{Position: to.position, Place: to.place, Move: move, Over: entityRef(over.id())})
 	}
 	if now.down {
 		return
 	}
 	at := g.dragSpot(held, now.at)
-	g.scripts.Post(p.held, api.DragEnded{Position: at.position, Place: at.place, Over: entityRef(over.id())})
+	g.post(p.held, api.DragEnded{Position: at.position, Place: at.place, Over: entityRef(over.id())})
 	g.tell(over, now.at, func(at spot) any {
 		return api.Dropped{Entity: entityRef(p.held), Position: at.position, Place: at.place}
 	})
@@ -264,5 +264,5 @@ func (g *game) tell(to hit, p api.Vec2, message func(spot) any) {
 	if !ok && to.sight == nil {
 		return // the parent is flat, so there is nothing to point at
 	}
-	g.scripts.Post(to.id(), message(spot{position, to.place}))
+	g.post(to.id(), message(spot{position, to.place}))
 }

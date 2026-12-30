@@ -1,0 +1,19 @@
+package api
+
+// These are the parts of the engine itself that packages can use. Game.System finds them like
+// a system, by the type of the interface.
+
+// Running says how the scenes run.
+type Running interface {
+	// Speed is how fast time goes for an entity: that of the game, or 1 if the entity is
+	// Realtime. It is 0 for what stands still in a pause. An empty reference stands for
+	// the game.
+	Speed(of EntityRef) float64
+	// Run names the run of the scene that an entity is in. When the scene starts over, its
+	// entities have the same references, but the run is another one. It is empty if the
+	// entity is gone.
+	Run(of EntityRef) string
+	// IsGlobal says if an entity is in the global scene, which stays when others come and
+	// go.
+	IsGlobal(entity EntityRef) bool
+}

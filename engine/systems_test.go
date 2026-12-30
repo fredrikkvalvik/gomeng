@@ -1,7 +1,9 @@
 package engine
 
 import (
+	"fmt"
 	"reflect"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -202,6 +204,109 @@ func TestSystemThatIsNotLoaded(t *testing.T) {
 	assert.Contains(t, logs.String(), "script failed during start")
 	g.step(0.5)
 	assert.Equal(t, 2., placeOf(g, "first1"), "the other scripts go on")
+}
+
+// witness is a system that only writes down what the engine tells it.
+type witness struct {
+	passed float64 // of the player's time
+	heard  []string
+}
+
+func (w *witness) AfterUpdate(game script.Game, dt float64) { w.passed += dt }
+
+func (w *witness) Hear(game script.Game, on script.EntityRef, message any) {
+	w.heard = append(w.heard, strings.TrimSpace(fmt.Sprintf("%T %s", message, on)))
+}
+
+func (w *witness) hears() []string {
+	heard := w.heard
+	w.heard = nil
+	return heard
+}
+
+func newWitness(t *testing.T, g *game) *witness {
+	t.Helper()
+	w := &witness{}
+	all, err := newSystems([]api.Loader{script.NewLoader(func() *witness { return w })})
+	require.NoError(t, err)
+	g.systems = all
+	return w
+}
+
+func TestSystemHasThePlayersTime(t *testing.T) {
+	g := newSmall(t, "")
+	w := newWitness(t, g)
+	g.speed = 0
+	g.step(0.5)
+	assert.Equal(t, 0.5, w.passed, "also in a pause")
+	g.speed = 3
+	g.step(0.5)
+	assert.Equal(t, 1., w.passed, "once for each update")
+}
+
+func TestSystemHears(t *testing.T) {
+	h := newHand(t, part(t, "alone", "", button(20, 10)), withScript(part(t, "window", "", &scene.Window{}), "Typist"))
+	h.g.Entity("window").Transform.Hidden = true
+	w := newWitness(t, h.g)
+	h.presses(0, 0)
+	h.releases(0, 0)
+	assert.Equal(t, []string{"api.PointerEntered alone", "api.Clicked alone", "api.Pressed alone"}, w.hears(), "also if no script handles it")
+
+	press := typing{pressed: []api.Key{"A"}, held: map[api.Key]bool{}}
+	h.g.typed(press)
+	assert.Equal(t, []string{"api.KeyPressed"}, w.hears())
+	h.g.Entity("window").Transform.Hidden = false
+	h.g.refocus()
+	h.g.typed(press)
+	assert.Equal(t, []string{"api.KeyPressed window"}, w.hears())
+
+	systemGame{h.g}.Send(entityRef("alone"), breeze.Moved{})
+	h.g.step(0.1)
+	assert.Empty(t, w.hears(), "what is between scripts stays there")
+}
+
+func TestRunning(t *testing.T) {
+	g := newSmall(t, "")
+	add(t, g, part(t, "clock", "", &scene.Realtime{}))
+	add(t, g, part(t, "hand", "clock"))
+	running := script.Loaded[script.Running](systemGame{g})
+	first, counter := entityRef("first1"), entityRef(named(g, "Counter").ID())
+	g.speed = 0
+	assert.Zero(t, running.Speed(first))
+	assert.Zero(t, running.Speed(script.EntityRef{}))
+	assert.Equal(t, 1., running.Speed(entityRef("hand")))
+	assert.True(t, running.IsGlobal(counter))
+	assert.False(t, running.IsGlobal(first))
+
+	run, global := running.Run(first), running.Run(counter)
+	assert.NotEmpty(t, run)
+	assert.NotEqual(t, run, global)
+	assert.Empty(t, running.Run(entityRef("nobody")))
+	saved, err := g.Save()
+	require.NoError(t, err)
+	require.NoError(t, g.Load(saved))
+	assert.Equal(t, run, running.Run(first), "it goes on")
+	require.NoError(t, g.switchScene(api.RefTo[api.SceneRef]("main")))
+	assert.NotEmpty(t, running.Run(first))
+	assert.NotEqual(t, run, running.Run(first), "it has started over")
+	assert.Equal(t, global, running.Run(counter))
+}
+
+// These have a method that the engine would never call.
+type (
+	hasty struct{}
+	lost  struct{}
+)
+
+func (hasty) AfterScripts(dt float64) {}
+
+func (*lost) Hear(script.Game, script.EntityRef, any) {}
+
+func TestSystemWithAWrongMethod(t *testing.T) {
+	_, err := newSystems([]api.Loader{script.NewLoader(func() hasty { return hasty{} })})
+	assert.EqualError(t, err, "system github.com/fredrikkvalvik/gomeng/engine.hasty: the method AfterScripts must be AfterScripts(script.Game, float64), of the type engine.hasty that is given to script.NewLoader")
+	_, err = newSystems([]api.Loader{script.NewLoader(func() lost { return lost{} })})
+	assert.ErrorContains(t, err, "the method Hear must be Hear(script.Game, script.EntityRef, interface {}), of the type engine.lost")
 }
 
 // broken is a system that always fails.

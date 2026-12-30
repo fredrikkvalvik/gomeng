@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -17,6 +18,7 @@ import (
 // world is a running scene: its entities and their scripts.
 type world struct {
 	file    string // where the scene is from; empty if it is from nowhere
+	run     string // tells this run of the scene from others
 	scene   *scene.Scene
 	scripts map[*scene.Component]int // what the script manager calls them
 	made    map[string]bool          // the IDs of the entities that scripts made
@@ -33,7 +35,7 @@ func (g *game) newWorld(state scene.State) (*world, error) {
 		return nil, err
 	}
 	g.logUnused(warnings)
-	w := &world{file: state.File, scene: s, scripts: map[*scene.Component]int{}, made: map[string]bool{}, strayed: state.Strayed, groups: groupsOf(state), loops: state.Loops}
+	w := &world{file: state.File, run: cmp.Or(state.Run, scene.NewID()), scene: s, scripts: map[*scene.Component]int{}, made: map[string]bool{}, strayed: state.Strayed, groups: groupsOf(state), loops: state.Loops}
 	for _, id := range state.Made {
 		w.made[id] = true
 	}
@@ -68,7 +70,7 @@ func (g *game) end(w *world) {
 // state returns the world as it is now, so that newWorld can continue from
 // there.
 func (g *game) state(w *world) (state scene.State, err error) {
-	state.File, state.Strayed = w.file, w.strayed
+	state.File, state.Run, state.Strayed = w.file, w.run, w.strayed
 	g.saveSounds(w, &state)
 	if state.Document, err = w.scene.Document(); err != nil {
 		return state, err
@@ -357,7 +359,9 @@ func (g *game) step(dt float64) {
 			}
 			return gameTime
 		}, g.spawnWished)
-		g.updateSystems(gameTime)
+		if gameTime > 0 {
+			each(g, func(s afterScripts) { s.AfterScripts(systemGame{g}, gameTime) })
+		}
 		g.animate(gameTime, realTime)
 		g.carryOut()
 		realTime = 0 // it has passed
@@ -372,6 +376,7 @@ func (g *game) step(dt float64) {
 			break // the rest was for how things were
 		}
 	}
+	each(g, func(s afterUpdate) { s.AfterUpdate(systemGame{g}, dt) })
 	g.arrange()
 	g.refocus()
 }
@@ -407,7 +412,7 @@ func (g *game) carryOut() {
 	if wished.load != "" {
 		if err := g.loadGame(wished.load); err != nil {
 			g.logger().Error("saved game not loaded", "name", wished.load, "error", err)
-			g.scripts.Post("", api.GameNotLoaded{Name: wished.load, Newer: errors.Is(err, errNewer)})
+			g.post("", api.GameNotLoaded{Name: wished.load, Newer: errors.Is(err, errNewer)})
 		}
 	} else if wished.scene.IsSet() {
 		g.wishes = wishes{}

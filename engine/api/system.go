@@ -7,12 +7,24 @@ import (
 	"strings"
 )
 
-// System gives components a meaning, for all entities at once.
-type System interface {
-	// AfterScripts lets dt seconds of the game pass, after every update of the scripts. In a
-	// pause it is not called.
-	AfterScripts(game Game, dt float64)
-}
+// System is any state that the engine keeps for each game that runs, such as the physics of
+// all entities. What it does depends on which of these methods it has:
+//
+//	// AfterScripts lets dt seconds of the game pass, after every update of the scripts. In
+//	// a pause it is not called.
+//	AfterScripts(game Game, dt float64)
+//
+//	// AfterUpdate lets dt seconds of the player's time pass, once at the end of every
+//	// update, also in a pause.
+//	AfterUpdate(game Game, dt float64)
+//
+//	// Hear gets what the engine tells the scripts when it happens, such as a Pressed, also
+//	// if no script handles it. It is about the entity on, which can be empty. What scripts
+//	// and systems send does not come here.
+//	Hear(game Game, on EntityRef, message any)
+//
+// One that has SaveState and LoadState, like a script, keeps its state over a reload.
+type System any
 
 // Loader makes a system for every game that runs. Previews and tests have games of their
 // own.
@@ -62,8 +74,9 @@ type Game interface {
 	One(wanted Wanted) (Entity, bool)
 	// Add makes an entity that has only a script, by its name. Use the Add of a Preview.
 	Add(script string, position Vec2) EntityRef
-	// System returns the system of a type that the game loads, or nil. Packages use
-	// script.Loaded.
+	// System returns the system of a type that the game loads, or the part of the engine
+	// that is the interface of that type, such as Running. It is nil if there is none.
+	// Packages use script.Loaded.
 	System(typ reflect.Type) System
 	// Game returns the game itself, so that script.Loaded takes it like a Subject.
 	Game() Game

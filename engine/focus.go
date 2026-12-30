@@ -152,8 +152,9 @@ func (g *game) tellSelected() {
 }
 
 // tellAbove sends a message to the closest entity that handles it, from e itself
-// up. It says if there was one.
+// up. It says if there was one. For the systems it is about e.
 func (g *game) tellAbove(e *scene.Entity, message any) bool {
+	g.tellSystems(e.ID(), message)
 	for ; e != nil; e = e.Parent() {
 		if g.scripts.Handles(e.ID(), message) {
 			g.scripts.Post(e.ID(), message)

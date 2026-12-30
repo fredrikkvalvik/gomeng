@@ -20,7 +20,39 @@ type system struct {
 	problem string // why it stands still until the scripts reload, if it does
 }
 
-// name is what the system is called in saved games.
+// These are what a system can have, as api.System says.
+type (
+	afterScripts interface {
+		AfterScripts(game api.Game, dt float64)
+	}
+	afterUpdate interface {
+		AfterUpdate(game api.Game, dt float64)
+	}
+	hearer interface {
+		Hear(game api.Game, on api.EntityRef, message any)
+	}
+)
+
+var abilities = []reflect.Type{reflect.TypeFor[afterScripts](), reflect.TypeFor[afterUpdate](), reflect.TypeFor[hearer]()}
+
+// checkSystem finds a method that is meant for the engine, but has other parameters or is not
+// one of the type that the loader makes. It would never be called.
+func checkSystem(typ reflect.Type) error {
+	all := typ
+	if typ.Kind() != reflect.Pointer {
+		all = reflect.PointerTo(typ)
+	}
+	for _, ability := range abilities {
+		want := ability.Method(0)
+		if _, has := all.MethodByName(want.Name); has && !typ.Implements(ability) {
+			form := strings.ReplaceAll(strings.TrimPrefix(want.Type.String(), "func"), "api.", "script.")
+			return fmt.Errorf("the method %s must be %s%s, of the type %v that is given to script.NewLoader", want.Name, want.Name, form, typ)
+		}
+	}
+	return nil
+}
+
+// name is what the system is called in a state.
 func (s *system) name() string { return s.loader.Name() }
 
 // newSystems makes the systems of a game, in the order they run.
@@ -36,6 +68,9 @@ func newSystems(loaders []api.Loader) ([]*system, error) {
 			return nil, fmt.Errorf("the game loads the system %s twice", s.name())
 		}
 		names[s.name()] = true
+		if err := checkSystem(loader.Type()); err != nil {
+			return nil, fmt.Errorf("system %s: %w", s.name(), err)
+		}
 		if err := s.make(); err != nil {
 			return nil, err
 		}
@@ -82,13 +117,6 @@ func (s *system) load(state []byte) error {
 		return s.try(func() error { return st.LoadState(state) })
 	}
 	return nil
-}
-
-func (s *system) update(game api.Game, dt float64) error {
-	return s.try(func() error {
-		s.AfterScripts(game, dt)
-		return nil
-	})
 }
 
 // resume gives systems that have just been made what they saved. One that cannot use it
@@ -142,20 +170,28 @@ func (g *game) replaceSystems(loaders []api.Loader) (use func(), err error) {
 	}, nil
 }
 
-// updateSystems lets dt seconds pass for the systems.
-func (g *game) updateSystems(dt float64) {
-	if dt == 0 || len(g.systems) == 0 {
-		return
-	}
+// each lets every system do something that has the method for it, such as afterScripts.
+func each[T any](g *game, do func(T)) {
 	for _, s := range g.systems {
-		if s.problem != "" {
+		able, ok := s.System.(T)
+		if !ok || s.problem != "" {
 			continue
 		}
-		if err := s.update(systemGame{g}, dt); err != nil {
+		if err := s.try(func() error { do(able); return nil }); err != nil {
 			g.stopSystem(s, err)
 		}
 	}
-	g.arranged = false // they change components without telling
+}
+
+// post tells the scripts on an entity something, or all scripts if there is none, and the
+// systems too. Scripts hear it in the next step.
+func (g *game) post(entity string, message any) {
+	g.tellSystems(entity, message)
+	g.scripts.Post(entity, message)
+}
+
+func (g *game) tellSystems(entity string, message any) {
+	each(g, func(s hearer) { s.Hear(systemGame{g}, entityRef(entity), message) })
 }
 
 // ScriptProblem says what is wrong with the scripts and the systems now, or nothing.
@@ -265,6 +301,9 @@ func (s systemGame) Send(to api.EntityRef, message any) {
 }
 
 func (s systemGame) System(typ reflect.Type) api.System {
+	if part := s.game.part(typ); part != nil {
+		return part
+	}
 	for _, one := range s.game.systems {
 		if one.loader.Type() == typ {
 			return one.System

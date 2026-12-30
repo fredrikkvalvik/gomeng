@@ -6,6 +6,7 @@ import "github.com/fredrikkvalvik/gomeng/engine/api"
 // a Document, it is a scene that starts from the beginning.
 type State struct {
 	File     string // where the scene is from, relative to the game's directory
+	Run      string // tells this run of the scene from others; empty for a new one
 	Document Document
 	Scripts  []ScriptState
 	Made     []string // the IDs of the entities that scripts have made

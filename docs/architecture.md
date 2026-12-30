@@ -115,7 +115,7 @@ The program and the engine are one module, so `project.Program`, the version tha
 
 The host keeps the handlers of every message type in the order of the scripts' IDs, so the order stays the same after a reload. A message that nothing handles gives a warning, once for each type.
 
-The engine sends messages too, with `Manager.Post`. Their types are in `engine/api`, because they do cross into the interpreter, and `engine/script` gives them their names for scripts. They arrive first, and nothing has to handle them.
+The engine sends messages too, with `game.post`, which uses `Manager.Post`. Their types are in `engine/api`, because they do cross into the interpreter, and `engine/script` gives them their names for scripts. They arrive first, and nothing has to handle them.
 
 ### Timers and animations
 
@@ -129,10 +129,16 @@ Both are in `script/time.go` and belong to one script instance. `Host.Update` mo
 
 ### Systems
 
-`script.NewHost` gets the systems of a game as a list of `api.Loader`, each of which makes one. `engine` runs them the same way in both modes: `Host.Systems` only hands over the list, and `systems.go` has the rest. Every `game` has systems of its own, so previews, tests and two games in one program share nothing.
+A system is any state that the engine keeps for each game that runs. `script.NewHost` gets the systems of a game as a list of `api.Loader`, each of which makes one. `engine` runs them the same way in both modes: `Host.Systems` only hands over the list, and `systems.go` has the rest. Every `game` has systems of its own, so previews, tests and two games in one program share nothing.
 
-- `game.step` calls `updateSystems` after every update of the scripts, with the time of the game.
-- Scripts get to a system with `script.Loaded`, through `Entity.Game`. It finds a system by its Go type.
+- **What a system does** depends on its methods, and none is required. `each` goes through the systems that have one:
+  - `AfterScripts` comes after every update of the scripts, with the time of the game.
+  - `AfterUpdate` comes once at the end of `game.step`, with the time of the player, also in a pause.
+  - `Hear` gets what the engine tells the scripts, at once and also if no script handles it. The engine tells everything with `game.post`, `tellIn` or `tellAbove`, which all call `tellSystems`. What scripts and systems send does not go there.
+- `checkSystem` refuses a system with a method of one of these names that has other parameters, when the game loads.
+- To add a method, add its interface to `abilities`, call `each` at the right moment, and describe it at `api.System` and `script.System`.
+- Scripts and packages get to a system with `script.Loaded`, through `Entity.Game`. It finds a system by its Go type.
+- **The engine's own parts** are found the same way. `api/parts.go` has a small interface for each, and `game.part` in `parts.go` returns the engine's side of it. So neither `api.Context` nor `api.Game` grows with them. `Running` says how fast time goes for an entity, and which run of its scene it is in: when a scene starts over, its entities have the same IDs. A `world` keeps the name of its `run`, also over a reload.
 - `script.All` and `script.Find` look through all entities of both worlds for a type of script or component, first in the current one. `script.wanted` tells the two apart, and `api.Wanted` has a script by its name, since the engine knows no more. `All` gives pointers to the components of packages, so a system can change them in place, copies of the engine's own, and nil for a script, which only that script changes.
 - `game.Save` and `Load` keep what a `Stateful` system saves in `scene.GameState.Systems`, by the name of its type with the path of its package.
 - A system that panics stands still until the next reload, and is in `game.ScriptProblem`. All its code runs in a `scripting.Guard`: settings can have functions of the scripts, and the interpreter would end the goroutine of the game if one of those fails. The step limit counts for them too.
