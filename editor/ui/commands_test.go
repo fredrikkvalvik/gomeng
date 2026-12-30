@@ -221,3 +221,43 @@ func TestTheMenuOfACard(t *testing.T) {
 		assert.True(t, e.Sees("Show the project"))
 	})
 }
+
+func TestRenameAnEntity(t *testing.T) {
+	onEachSystem(t, threes, func(t *testing.T, e *editortest.Editor, _ string) {
+		e.Entity("Square", func(square *editortest.Entity) { square.Select() })
+		e.Press("cmd+r")
+		e.Panel("Project", func(list *editortest.Scope) { assert.Equal(t, "Square", list.Value("Name")) })
+		e.Type("Box")
+		e.Press("enter")
+		assert.Contains(t, e.Game.Entities(), "Box")
+		e.Press("cmd+d")
+		assert.Len(t, e.Game.Entities(), 4, "the list has the focus again")
+		e.Command("Undo")
+
+		e.Entity("Box", func(box *editortest.Entity) { box.Choose("Rename") })
+		e.Type("Crate")
+		e.Press("escape")
+		assert.Contains(t, e.Game.Entities(), "Box")
+
+		e.Command("Rename")
+		e.Type("Crate")
+		e.Click("Other")
+		assert.Contains(t, e.Game.Entities(), "Crate", "going on to something else is enough")
+	})
+}
+
+func TestWhatIsTypedInTheTreeIsSaved(t *testing.T) {
+	editortest.Run(t, threes, func(t *testing.T, e *editortest.Editor) {
+		e.Entity("Square", func(square *editortest.Entity) { square.Choose("Rename") })
+		e.Type("Box")
+		e.Command("Save")
+		assert.Contains(t, e.Read("scenes/main.toml"), `"Box"`)
+
+		e.Entity("Box", func(box *editortest.Entity) { box.Choose("Rename") })
+		e.Type("Crate")
+		e.Close()
+		assert.False(t, e.Outside.Quit)
+		e.Dialog("Save your edits?", func(question *editortest.Scope) { question.Click("Save") })
+		assert.Contains(t, e.Read("scenes/main.toml"), `"Crate"`)
+	})
+}

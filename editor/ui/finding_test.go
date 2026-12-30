@@ -124,3 +124,45 @@ func TestMakeASceneFromTheFinder(t *testing.T) {
 		assert.Equal(t, []string{"Boss"}, e.Game.Entities())
 	})
 }
+
+func TestRenameInTheFinder(t *testing.T) {
+	onEachSystem(t, threes, func(t *testing.T, e *editortest.Editor, main string) {
+		find(e, "square")
+		e.Press("cmd+r")
+		assert.Equal(t, "Square", e.Value("Search commands"))
+		e.Press("escape")
+		assert.Equal(t, "square", e.Value("Search commands"), "back to the row")
+
+		e.Press("tab")
+		assert.Equal(t, main+"R", e.Shortcut("Rename"))
+		e.Type("rename")
+		e.Press("enter")
+		e.Type("Squares") // instead of the name, which is selected
+		e.Press("enter")
+		assert.Contains(t, e.Game.Entities(), "Squares")
+		assert.True(t, e.IsSelected("Squares"))
+
+		e.Press("escape")
+		e.Command("Undo")
+		assert.Contains(t, e.Game.Entities(), "Square", "that was one step")
+	})
+}
+
+// The entry is not selected, so what uses it has to be looked up.
+func TestRenameAnEntryInTheFinder(t *testing.T) {
+	editortest.Run(t, threes, func(t *testing.T, e *editortest.Editor) {
+		find(e, "cannon")
+		e.Command("Rename")
+		e.Type("wall")
+		e.Press("enter")
+		assert.Equal(t, "wall", e.Value("Search commands"), "there is one already, so the name stays")
+		e.Press("cmd+a")
+		e.Type("cannon-2")
+		e.Press("enter")
+		e.Dialog("Rename everywhere?", func(question *editortest.Scope) { question.Click("Rename") })
+		assert.True(t, e.IsSelected("cannon-2"))
+		e.Press("escape")
+		e.Command("Save")
+		assert.Contains(t, e.Read("data/cards.toml"), "cannon-2")
+	})
+}

@@ -14,7 +14,8 @@ import (
 )
 
 // finder is the list that goes to anything: the user types a part of a name, and picks one
-// of the best matches. Tab lists what can be done to a match instead.
+// of the best matches. Tab lists what can be done to a match instead. For a command that needs a
+// name, the search field takes that.
 type finder struct {
 	m     *model
 	open  *fluidui.Property[bool]
@@ -22,7 +23,8 @@ type finder struct {
 	query string  // what the list shows the matches of
 	shown []found // those
 
-	about  *found // what the commands in the list are for, or nil
+	about  *found   // what the commands in the list are for, or nil
+	naming *command // the one that the user types a name for, or nil
 	before struct{ query, chosen string }
 }
 
@@ -51,7 +53,7 @@ func (f *finder) start() {
 	if !f.m.hasScene.Get() || ui == nil || !f.m.finishTyping() {
 		return
 	}
-	f.about = nil
+	f.about, f.naming = nil, nil
 	f.m.report(f.fill(f.everything(), "", ""))
 	f.open.Set(true)
 }
@@ -75,7 +77,9 @@ func (f *finder) fill(all []found, query, chosen string) error {
 func (f *finder) show(chosen string) error {
 	ui := f.m.ui.Load()
 	at := max(indexOfFound(f.shown, chosen), 0)
-	f.shown = bestMatches(f.all, f.query, f.m.trail.past)
+	if f.shown = f.all; f.naming == nil {
+		f.shown = bestMatches(f.all, f.query, f.m.trail.past)
+	}
 	items := make([]fluidui.CommandItem, len(f.shown))
 	for i, one := range f.shown {
 		items[i] = fluidui.CommandItem{ID: one.id, Text: one.name, Shortcut: one.detail, Disabled: one.disabled}
@@ -150,27 +154,59 @@ func (f *finder) perform(is func(command) bool) bool {
 	of := f.inQuestion()
 	all := f.m.commands.about(of.kind)
 	i := slices.IndexFunc(all, is)
-	if i < 0 {
+	if i < 0 || f.naming != nil {
 		return false
+	}
+	f.m.report(nil)
+	if c := all[i]; c.named != nil && c.check(of) == nil {
+		f.askName(c)
+		return true
 	}
 	if f.about != nil {
 		f.goBack()
 	}
-	f.m.report(nil)
 	f.m.perform(all[i], of)
 	return true
 }
 
-// listCommands shows what can be done to the highlighted row.
-func (f *finder) listCommands() {
-	of, chosen := f.inQuestion(), f.chosen()
-	i := indexOfFound(f.shown, chosen)
-	if f.about != nil || i < 0 || len(f.m.commands.about(of.kind)) == 0 {
+// lookInto lets the list be about the highlighted row only, until goBack.
+func (f *finder) lookInto() {
+	if f.about != nil {
 		return
 	}
-	about := f.shown[i]
+	about := f.shown[indexOfFound(f.shown, f.chosen())]
 	f.about = &about
-	f.before.query, f.before.chosen = f.query, chosen
+	f.before.query, f.before.chosen = f.query, about.id
+}
+
+// askName puts the name of the row in the search field, to type another one.
+func (f *finder) askName(c command) {
+	f.lookInto()
+	f.naming = &c
+	f.m.report(f.fill([]found{{id: c.id, name: c.label}}, f.about.name, ""))
+	selectAll(f.m.ui.Load(), findingID+"::input")
+}
+
+// finishName does the command with the name that the user has typed. If that cannot be done, the
+// name stays, to change it.
+func (f *finder) finishName() {
+	of, name := f.inQuestion(), strings.TrimSpace(f.query)
+	if name != "" && name != f.about.name {
+		if err := f.naming.named(of, name); err != nil {
+			f.m.report(err)
+			return
+		}
+	}
+	f.goBack()
+}
+
+// listCommands shows what can be done to the highlighted row.
+func (f *finder) listCommands() {
+	of := f.inQuestion()
+	if f.about != nil || len(f.m.commands.about(of.kind)) == 0 {
+		return
+	}
+	f.lookInto()
 	var all []found
 	for _, c := range f.m.commands.about(of.kind) {
 		all = append(all, found{id: c.id, name: c.labelFor(of), detail: f.m.nameOf(c.keys.overText()), disabled: c.check(of) != nil})
@@ -178,13 +214,13 @@ func (f *finder) listCommands() {
 	f.m.report(f.fill(all, "", ""))
 }
 
-// goBack lists everything again, as it was before Tab.
+// goBack lists everything again, as it was before lookInto.
 func (f *finder) goBack() {
-	f.about = nil
+	f.about, f.naming = nil, nil
 	f.m.report(f.fill(f.everything(), f.before.query, f.before.chosen))
 }
 
-// closed is for when the user has closed the list. After Tab, that only goes back.
+// closed is for when the user has closed the list. After lookInto, that only goes back.
 func (f *finder) closed() {
 	if f.about == nil {
 		return
@@ -259,6 +295,10 @@ func (f *finder) everything() []found {
 func (f *finder) pick(id string) {
 	i := indexOfFound(f.shown, id)
 	if i < 0 {
+		return
+	}
+	if f.naming != nil {
+		f.finishName()
 		return
 	}
 	if f.about != nil {

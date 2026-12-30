@@ -24,9 +24,10 @@ type command struct {
 	menu      string                // of the menu bar, for one that is about the whole window
 	keys      shortcut
 	do        func(of thing)
-	can       func(of thing) error // says why it cannot be done now; nil if it always can
-	apart     bool                 // a line comes before it in menus
-	stays     bool                 // Undo does not take it back, so it asks for something first
+	named     func(of thing, name string) error // see takes
+	can       func(of thing) error              // says why it cannot be done now; nil if it always can
+	apart     bool                              // a line comes before it in menus
+	stays     bool                              // Undo does not take it back, so it asks for something first
 }
 
 // verb is what can be done to many kinds of things.
@@ -39,7 +40,7 @@ var (
 	addVerb       = verb{"add", "Add", mainKey(fluidui.KeyN)}
 	duplicateVerb = verb{"duplicate", "Duplicate", mainKey(fluidui.KeyD)}
 	deleteVerb    = verb{"delete", "Delete", plainKey(fluidui.KeyBackspace)}
-	renameVerb    = verb{id: "rename", label: "Rename"}
+	renameVerb    = verb{"rename", "Rename", mainKey("r")}
 	moveUpVerb    = verb{id: "move-up", label: "Move Up"}
 	moveDownVerb  = verb{id: "move-down", label: "Move Down"}
 )
@@ -50,6 +51,9 @@ func (v verb) as(label string) verb { v.label = label; return v }
 func (v verb) with(can func(of thing) error, do func(of thing)) command {
 	return command{id: v.id, label: v.label, keys: v.keys, can: can, do: do}
 }
+
+// takes is for a command that needs a name: do lets the user type it, and named has it.
+func (c command) takes(named func(of thing, name string) error) command { c.named = named; return c }
 
 // just is for a command that is about nothing in particular.
 func just(do func()) func(thing) { return func(thing) { do() } }
@@ -484,6 +488,10 @@ func (m *model) removeEntity(of thing) {
 	_ = m.edit(scene.RemoveEntity{Entity: of.at.Entity}) // edit shows the error
 }
 
+func (m *model) renameEntity(of thing, name string) error {
+	return m.edit(scene.Rename{Entity: of.at.Entity, Name: name})
+}
+
 func (m *model) move(entity, parent, before string) {
 	m.report(m.session().Move(entity, parent, before))
 }
@@ -565,7 +573,6 @@ func (m *model) moveEntry(by int) func(of thing) {
 
 // typeKey lets the user type another key for an entry, in its table.
 func (m *model) typeKey(of thing) {
-	m.finder.open.Set(false)
 	m.visit(of.at) // the table can be closed
 	m.ui.Load().Post(func() {
 		if d := m.showing(of.at.Table); d != nil && d.grid != nil {
@@ -657,7 +664,7 @@ func enumerate(names []string) string {
 // user, and the answer closes it.
 func (m *model) mayLeave() bool {
 	typing := slices.ContainsFunc(m.workbenches(), func(w *workbench) bool { return w.inField.Load() || w.typingInCell() })
-	if m.left.Load() || !m.unsaved.Get() && !typing {
+	if m.left.Load() || !m.unsaved.Get() && !typing && m.tree.renaming.Get() == "" {
 		m.closeWindows()
 		return true
 	}
@@ -669,8 +676,11 @@ func (m *model) mayLeave() bool {
 	return false
 }
 
-// finishTyping is that of every workbench, and also for the name of something new in the list.
-func (m *model) finishTyping() bool { return m.workbench.finishTyping() && m.list.finish() }
+// finishTyping is that of every workbench, and also for the names that are typed in the lists.
+func (m *model) finishTyping() bool {
+	m.tree.finish()
+	return m.workbench.finishTyping() && m.list.finish()
+}
 
 // openScene opens a scene or template, by the name of its file. It returns false if that
 // cannot be done now, and the window says why.

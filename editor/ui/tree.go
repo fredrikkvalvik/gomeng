@@ -16,6 +16,7 @@ const (
 	searchID   = "search"
 	entityDrag = "entity" // what is dragged, for FluidUI
 
+	entityNameID   = "entity-name"
 	makeTemplateID = "make-template" // the command
 )
 
@@ -87,7 +88,7 @@ func tree(m *model) fluidui.Element {
 	}).ID(treeID).Into(&t.view).Grow(1)
 	// A search can leave out what is selected. show selects it when it is back.
 	element = bind(element, m.selected, fluidui.Target[string]{Name: "value", Show: func(id string) string {
-		if !t.listed[id] {
+		if t.node(id).ID == "" {
 			return ""
 		}
 		return id
@@ -118,11 +119,61 @@ func tree(m *model) fluidui.Element {
 			return "", false
 		},
 	})
-	return m.commandMenu("tree-menu", element, func(x, y float64) thing {
+	element = bind(element, t.renaming, fluidui.Target[string]{
+		Name: "renaming", OneWay: true,
+		Apply: func(*fluidui.UI, *fluidui.Widget, string) error { return t.show(t.entities) },
+	})
+	menu := m.commandMenu("tree-menu", element, func(x, y float64) thing {
 		id, _ := t.view.RowAt(x, y)
 		t.choose(id)
 		return m.entity(id)
 	})
+	return fluidui.FlexColumn(menu, t.nameField()).Grow(1)
+}
+
+// nameField lies over the row of the entity that is being renamed.
+func (t *entityTree) nameField() fluidui.Element {
+	field := rowNameField(entityNameID, treeID, &t.view, t.node, t.renaming, t.name, func() {
+		t.finish()
+		t.model.focusLater(treeID)
+	}, func() {
+		t.renaming.Set("")
+		t.model.focusLater(treeID)
+	})
+	return bind(field, t.name, fluidui.Target[string]{
+		Name:  "commit",
+		Apply: func(*fluidui.UI, *fluidui.Widget, string) error { return nil }, // BindValue shows it
+		Read: func(_ *fluidui.UI, _ *fluidui.Widget, event fluidui.Event) (string, bool) {
+			if event.Type == fluidui.Blur {
+				t.finish()
+			}
+			return "", false
+		},
+	})
+}
+
+// typeName lets the user type another name for an entity, in its row.
+func (t *entityTree) typeName(of thing) {
+	m := t.model
+	if !m.finishTyping() {
+		return
+	}
+	m.clearSearch() // it could leave the row out
+	m.panels.reveal(projectView)
+	m.outside.Set(false)
+	m.report(t.reveal(of.at.Entity))
+	t.name.Set(t.entities[t.index(of.at.Entity)].Name)
+	t.renaming.Set(of.at.Entity)
+	m.typeIn(entityNameID)
+}
+
+// finish gives the entity the name that the user has typed, unless that is empty.
+func (t *entityTree) finish() {
+	id, name := t.renaming.Get(), strings.TrimSpace(t.name.Get())
+	t.renaming.Set("")
+	if i := t.index(id); i >= 0 && name != "" && name != t.entities[i].Name {
+		_ = t.model.renameEntity(t.model.entity(id), name) // it shows the error
+	}
 }
 
 // entityTree is the tree view and what the user does to it. It is for the UI
@@ -131,20 +182,35 @@ type entityTree struct {
 	model    *model
 	view     *fluidui.TreeView
 	entities []session.Entity
-	listed   map[string]bool // the IDs of all nodes
-	unfolded map[string]bool // by ID; what is not in here is folded
-	dragged  string          // an ID
+	nodes    []fluidui.TreeNode // what is listed of them
+	unfolded map[string]bool    // by ID; what is not in here is folded
+	dragged  string             // an ID
 	marks    map[string]treeMark
+
+	renaming *fluidui.Property[string] // the ID of the entity whose name is being typed, or empty
+	name     *fluidui.Property[string] // that name
+}
+
+func (t *entityTree) node(id string) fluidui.TreeNode { return nodeWith(t.nodes, id) }
+
+// nodeWith returns the node with an ID, or an empty one.
+func nodeWith(nodes []fluidui.TreeNode, id string) fluidui.TreeNode {
+	if i := slices.IndexFunc(nodes, func(n fluidui.TreeNode) bool { return n.ID == id }); i >= 0 {
+		return nodes[i]
+	}
+	return fluidui.TreeNode{}
 }
 
 func (t *entityTree) show(entities []session.Entity) error {
 	t.entities = entities
 	search := t.model.search.Get()
 	nodes := matching(treeNodes(entities), search, isEntityGroup)
+	t.nodes = nodes
 	var open []string
-	t.listed = map[string]bool{}
-	for _, n := range nodes {
-		t.listed[n.ID] = true
+	for i, n := range nodes {
+		if n.ID == t.renaming.Get() {
+			nodes[i].Text, nodes[i].Detail = " ", "" // the field for it lies there
+		}
 		if n.Parent != "" && (search != "" || t.unfolded[n.Parent]) {
 			open = append(open, n.Parent)
 		}
@@ -158,7 +224,7 @@ func (t *entityTree) show(entities []session.Entity) error {
 	}
 	t.marks = treeMarks(nodes, func(id string) (mark, bool) { return templateMark, placed[id] })
 	// The tree forgets a selected entity that is gone, but undo can bring it back.
-	if id := t.model.selected.Get(); id != t.view.State().Selected && t.listed[id] {
+	if id := t.model.selected.Get(); id != t.view.State().Selected && t.node(id).ID != "" {
 		return t.view.Select(id)
 	}
 	return nil

@@ -161,7 +161,7 @@ func newModel() *model {
 	m.browser.drags, m.browser.about = true, m.cardThing
 	m.panel = newScenePanel(m)
 	m.surfaces = append(m.surfaces, &m.panel.gripped)
-	m.tree = &entityTree{model: m, unfolded: map[string]bool{}}
+	m.tree = &entityTree{model: m, unfolded: map[string]bool{}, renaming: fluidui.NewProperty(""), name: fluidui.NewProperty("")}
 	m.list = newProjectList(m)
 	m.newScript = newNewScript(m)
 	m.trail = newTrail()

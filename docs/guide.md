@@ -3840,6 +3840,7 @@ The view on the left has two levels: the project, and what is inside the open sc
 
 - Inside a scene, the list shows its entities. An entity with a parent is listed under it.
 - The buttons above the list add, duplicate and delete. A new entity is in the middle of what you see. A right click on an entity offers the same, and **Add Child**, which makes a new entity with this one as its parent.
+- **Rename**, in that menu, lets you type another name in the list. Enter keeps it, and Escape leaves the name as it was.
 - Type in **Search**, above the list, to see only the entities whose name contains that, and what they are under. Escape or the cross shows all of them again. While you search, entities cannot be dragged.
 - Drag an entity onto another to make that its parent, or between two others to move it there. It stays where it is on the screen.
 - Entities further down the list are drawn on top of those above, unless their `Layer` is lower or [a `DepthSort`](#further-down-is-in-front) decides.
@@ -4059,6 +4060,7 @@ Press Cmd+P and type a part of the name of a scene, template, table, entry, enti
 You can also do things to what is found, without going there:
 
 - The shortcuts of the menus work on the highlighted row, such as Cmd+D to duplicate it. To delete it, press Shift+Cmd+Backspace. The list stays open, so you can go on with the next one.
+- Cmd+R renames an entity or entry: its name is then in the search field. Change it and press Enter, or Escape to go back.
 - Tab lists everything that can be done to the highlighted row. Type to search that list too, press Enter to do one of them, or Escape to go back.
 
 If something cannot be done, the reason is below the list.
@@ -4073,6 +4075,7 @@ If something cannot be done, the reason is below the list.
 | Cmd+N | Adds one of what you last clicked: an entity, an entry of a table, a row of a list, or a scene or template in the project |
 | Shift+Cmd+N | Adds a child to the selected entity |
 | Cmd+D | Duplicates what is selected: an entity, an entry, a row of a list, or a scene |
+| Cmd+R | Renames the selected entity or entry |
 | Cmd+P | Goes to anything, see above |
 | Cmd+F | Goes to the search field above the list |
 | Option+Cmd+Left, Option+Cmd+Right | Goes back to where you were, and forward again |

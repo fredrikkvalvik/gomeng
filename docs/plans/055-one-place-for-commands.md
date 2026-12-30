@@ -2,7 +2,7 @@
 
 **Goal:** everything one can do to a thing is registered once, and is then in its right-click menu, the menu bar, the shortcuts and Go to Anything.
 
-**Status:** signed off, being built. Reviewed before that; the review tried the finder and the shortcuts in a copy.
+**Status:** built, waits for the owner's review. Reviewed before it was built; the review tried the finder and the shortcuts in a copy.
 
 "Command" stays the word in the code and the guide. An action is what a player does.
 
@@ -79,3 +79,24 @@ In the tree, Rename puts a text field in the row, as for a new scene.
 - Renaming scenes, templates and files, which has to change what refers to them.
 - Commands that a game registers for its own things, outside of its workbenches.
 - Shortcuts of one's own in `config.toml`.
+
+## Outcome
+
+Built as planned, in four steps, with these differences and choices:
+
+- **Only Rename uses the search field of the finder.** New scenes, copies, templates and groups get their name in a row of the project list, so the finder closes for them and does not come back.
+- **What has the focus counts, always.** With the project list in focus, main key+N, D and Backspace are about the scene, template or table that is highlighted there, also from the menu bar, and never about an entity that is still selected inside the scene.
+- **Empty space** has the whole menu, with everything grey except Add. Put in a New Group is grey where it does not fit.
+- **A table in the project list** has Add. If the table is not open, adding an entry opens it.
+- **What cannot be done says why** when a shortcut asks for it.
+- **Files and scripts have no commands** of their own in the finder, only Enter. In the Files panel, the menu is for sheets and templates.
+- **Ctrl+N, J, K and P do not move the highlight** in the finder on any system. Ctrl+N is Add on Windows and Linux; the arrow keys move.
+- **After a rename in the finder** the search is as it was before. If the new name does not match it, the row is gone from the list.
+- **Renaming an entry that is not selected** now asks too if something uses it.
+- **F, Shift+F, Space and Escape** stay with the views, and the points of a curve and the buttons of blocks and components stay with those. They are not commands for a thing.
+- **An entry window** registers its own commands, and shares those for the rows of lists.
+- Part of the changes were made with short scripts, not with the edit tool.
+
+**Tests:** shortcuts are pressed with the keys of macOS, Windows and Linux. One test goes through the registry for the keys, and one does every command of the main window and undoes it.
+
+**Not tried:** anything by hand in a real window. So also not how the menus and the field over a row look, whether the menu bar of macOS leads to the open finder there, and the editor on Windows and Linux.

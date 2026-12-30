@@ -98,13 +98,7 @@ func (l *projectList) begin(n making) {
 		delete(l.folded, id) // or the row would be out of sight
 	}
 	l.making.Set(n)
-	if ui := m.ui.Load(); ui != nil {
-		ui.Post(func() {
-			if ui.Focus(nameFieldID) == nil {
-				selectAll(ui, nameFieldID)
-			}
-		})
-	}
+	m.typeIn(nameFieldID)
 }
 
 // makeTemplate makes a template of the selected entity.
@@ -189,37 +183,66 @@ func (l *projectList) end() {
 
 // nameField lies over the row of what is new.
 func (l *projectList) nameField() fluidui.Element {
-	input := fluidui.Input().ID(nameFieldID).AccessibleName("Name").BindValue(l.name).Height(fluidui.Px(rowHeight)).
+	row := fluidui.Computed(l.making, func(n making) string {
+		if n.kind == nothingNew {
+			return ""
+		}
+		return newRow
+	})
+	return rowNameField(nameFieldID, projectListID, &l.view, l.node, row, l.name, func() { l.finish() }, func() {
+		l.m.report(nil)
+		l.end()
+	})
+}
+
+// rowNameField lies over a row of a tree, to type its name in: a tree of FluidUI has no such
+// field. It shows while row has the ID of one.
+func rowNameField(id, treeID string, view **fluidui.TreeView, node func(id string) fluidui.TreeNode, row fluidui.Ref[string], name *fluidui.Property[string], enter, escape func()) fluidui.Element {
+	input := fluidui.Input().ID(id).AccessibleName("Name").BindValue(name).Height(fluidui.Px(rowHeight)).
 		Absolute(fluidui.Px(0), fluidui.Px(space), fluidui.Length{}, fluidui.Px(0)).
-		BindVisible(fluidui.Computed(l.making, func(n making) bool { return n.kind != nothingNew }))
+		BindVisible(fluidui.Computed(row, func(id string) bool { return id != "" }))
 	input.Widget.OnKey = func(key fluidui.Key, _ fluidui.Modifiers) bool {
 		switch key {
 		case fluidui.KeyEnter:
-			l.finish()
+			enter()
 		case fluidui.KeyEscape:
-			l.m.report(nil)
-			l.end()
+			escape()
 		default:
 			return false
 		}
 		return true
 	}
 	return input.WithBeforeLayout(func(ui *fluidui.UI, w *fluidui.Widget) {
-		row, ok := l.view.RowBounds(newRow)
-		list, shown := ui.Bounds(projectListID)
+		if row.Get() == "" {
+			return
+		}
+		over := node(row.Get())
+		bounds, ok := (*view).RowBounds(over.ID)
+		list, shown := ui.Bounds(treeID)
 		if !ok || !shown {
 			return
 		}
 		depth := 0
-		for id := l.node(newRow).Parent; id != ""; id = l.node(id).Parent {
+		for id := over.Parent; id != ""; id = node(id).Parent {
 			depth++
 		}
 		left := float64(depth)*listIndent + 24
-		if l.node(newRow).Icon != 0 {
+		if over.Icon != 0 {
 			left += markSize + 6
 		}
-		w.Flex.Top, w.Flex.Left = fluidui.Px(row.Y-list.Y), fluidui.Px(left)
+		w.Flex.Top, w.Flex.Left = fluidui.Px(bounds.Y-list.Y), fluidui.Px(left)
 	})
+}
+
+// typeIn gives the focus to a text field that shows with the next frame, with its text selected.
+func (m *model) typeIn(id string) {
+	if ui := m.ui.Load(); ui != nil {
+		ui.Post(func() {
+			if ui.Focus(id) == nil {
+				selectAll(ui, id)
+			}
+		})
+	}
 }
 
 // register has the commands for what is in the list. Something new is listed under what the

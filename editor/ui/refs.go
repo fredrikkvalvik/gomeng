@@ -25,7 +25,7 @@ func (m *workbench) addReferred(owner session.Place, path []string, table string
 	}
 }
 
-// usesFound is what findUses has found.
+// usesFound is what usesOf has found.
 type usesFound struct {
 	at     session.Place
 	uses   []session.Use      // all there are
@@ -36,17 +36,21 @@ type usesFound struct {
 // findUses finds out what refers to what, for the selected entry. It reads files, so
 // it is only for when that entry or the data has changed. Call it with mu held.
 func (m *workbench) findUses() {
-	at := session.Place{Table: m.table.Get(), Key: m.entry.Get()}
-	m.found = usesFound{at: at}
-	if at.Table == "" || at.Key == "" {
-		return
-	}
-	if m.found.uses, m.found.err = m.session().Uses(); m.found.err == nil {
-		m.found.inCode, m.found.err = m.session().UsesInCode(at.Key)
-	}
+	m.found = m.usesOf(session.Place{Table: m.table.Get(), Key: m.entry.Get()})
 }
 
-// ofEntry returns the uses of the entry that findUses was about.
+func (m *workbench) usesOf(entry session.Place) usesFound {
+	found := usesFound{at: entry}
+	if entry.Table == "" || entry.Key == "" {
+		return found
+	}
+	if found.uses, found.err = m.session().Uses(); found.err == nil {
+		found.inCode, found.err = m.session().UsesInCode(entry.Key)
+	}
+	return found
+}
+
+// ofEntry returns the uses of the entry that usesOf was about.
 func (f usesFound) ofEntry() (uses []session.Use) {
 	for _, u := range f.uses {
 		if u.Table == f.at.Table && u.Key == f.at.Key {

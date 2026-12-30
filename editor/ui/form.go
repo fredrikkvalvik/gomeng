@@ -279,16 +279,17 @@ func (m *model) renameEntry(table, key, to string) error {
 	m.mu.Lock()
 	found := m.found
 	m.mu.Unlock()
+	if at := (session.Place{Table: table, Key: key}); found.at != at {
+		found = m.usesOf(at) // it is not the selected one
+	}
 	var uses, inCode []string
 	closed := false // then the session refuses, and says why
-	if found.at == (session.Place{Table: table, Key: key}) {
-		for _, u := range found.ofEntry() {
-			uses = append(uses, u.String())
-			closed = closed || u.At.Scene != "" && u.At.Scene != m.sceneFile.Get()
-		}
-		for _, u := range found.inCode {
-			inCode = append(inCode, u.String())
-		}
+	for _, u := range found.ofEntry() {
+		uses = append(uses, u.String())
+		closed = closed || u.At.Scene != "" && u.At.Scene != m.sceneFile.Get()
+	}
+	for _, u := range found.inCode {
+		inCode = append(inCode, u.String())
 	}
 	if len(uses)+len(inCode) == 0 || closed || data.CheckKey(to) != nil || entryIndex(m.tableNamed(table), to) >= 0 {
 		return m.renameNow(table, key, to)

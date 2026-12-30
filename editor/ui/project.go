@@ -282,13 +282,7 @@ func (l *projectList) handlePointer(ui *fluidui.UI) {
 	}
 }
 
-// node returns the one with an ID, or an empty one.
-func (l *projectList) node(id string) fluidui.TreeNode {
-	if i := slices.IndexFunc(l.nodes, func(n fluidui.TreeNode) bool { return n.ID == id }); i >= 0 {
-		return l.nodes[i]
-	}
-	return fluidui.TreeNode{}
-}
+func (l *projectList) node(id string) fluidui.TreeNode { return nodeWith(l.nodes, id) }
 
 // canMove says if a node can go under another name: a scene, a template, or a group of
 // those. The global scene stays on top. With a search, it is not clear where things are.
