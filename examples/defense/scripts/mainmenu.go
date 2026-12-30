@@ -41,6 +41,8 @@ func (m *MainMenu) Press(ctx script.Context, pressed script.Pressed) {
 		ctx.SwitchScene("main")
 	case "How to play":
 		ctx.Announce(HelpAsked{})
+	case "Quit":
+		ctx.Quit()
 	}
 }
 

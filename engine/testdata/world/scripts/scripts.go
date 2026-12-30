@@ -105,6 +105,8 @@ func (d *Doer) Update(ctx script.Context, dt float64) {
 		e.SetText("nowhere to go")
 	case "switch":
 		ctx.SwitchScene(script.SceneName(what))
+	case "quit":
+		ctx.Quit()
 	}
 }
 

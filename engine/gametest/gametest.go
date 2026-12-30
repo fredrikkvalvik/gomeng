@@ -230,6 +230,9 @@ func (g *Game) Spawn3D(template string, place script.Vec3) script.Entity {
 // Scene returns the name of the current scene.
 func (g *Game) Scene() string { return g.stage.Scene() }
 
+// Over says whether a script has ended the game. Nothing happens in it after that.
+func (g *Game) Over() bool { return g.stage.Over() }
+
 // Entities returns everything that is there, also what is hidden.
 func (g *Game) Entities() []script.Entity { return g.stage.Entities() }
 

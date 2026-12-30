@@ -357,6 +357,8 @@ func (c scriptContext) Destroy(id string) { c.game.wishes.destroy = append(c.gam
 
 func (c scriptContext) SwitchScene(name api.SceneName) { c.game.wishes.scene = name }
 
+func (c scriptContext) Quit() { c.game.wishes.quit = true }
+
 func (c scriptContext) SaveGame(name string) { c.game.wishes.save = name }
 
 func (c scriptContext) LoadGame(name string) { c.game.wishes.load = name }

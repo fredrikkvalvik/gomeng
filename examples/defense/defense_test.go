@@ -209,6 +209,12 @@ func (d *defender) choose() string {
 	return name
 }
 
+func TestQuit(t *testing.T) {
+	d := newDefender(t, "menu", 0)
+	d.Click("Quit")
+	assert.True(t, d.Over())
+}
+
 // Plays a whole run from the main menu to the victory.
 func TestIsWon(t *testing.T) {
 	skipIfShort(t)

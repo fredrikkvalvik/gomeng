@@ -65,6 +65,9 @@ func (s *Stage) Restart(start, savesIn string) error {
 
 // Step lets one update of dt seconds pass.
 func (s *Stage) Step(dt float64, in Input) {
+	if s.g.over {
+		return
+	}
 	if slices.Contains(in.Keys, "MouseLeft") {
 		in.Down = true
 	} else if in.Down {
@@ -156,6 +159,9 @@ func (s *Stage) spawned(template, id string, err error) (api.Entity, error) {
 	}
 	return nil, fmt.Errorf("the template %s cannot be added to the scene", template)
 }
+
+// Over says whether a script has ended the game.
+func (s *Stage) Over() bool { return s.g.over }
 
 // Scene returns the name of the current scene.
 func (s *Stage) Scene() string {

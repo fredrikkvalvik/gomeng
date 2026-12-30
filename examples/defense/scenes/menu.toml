@@ -142,6 +142,33 @@ font = ""
 width = 0.0
 
 [[entity]]
+id = "q8dt4k"
+name = "Quit"
+parent = "hqd3dq"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Button"
+size = [80.0, 16.0]
+image = ""
+pointed = ""
+held = ""
+off = ""
+edge = 0
+color = ""
+border = ""
+disabled = false
+
+[[entity.component]]
+type = "Text"
+text = "Quit"
+size = 0.0
+color = ""
+align = "center"
+font = ""
+width = 0.0
+
+[[entity]]
 id = "rfv9x6"
 name = "Best"
 parent = "hqd3dq"

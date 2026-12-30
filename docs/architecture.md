@@ -165,7 +165,7 @@ Tables of things such as cards, whose types are in the scripts and whose entries
 - Each has its own `Manager`, made by `Manager.Copy`, so that messages, scripts and timers of the two cannot meet. Interpreting the scripts takes about 0.6 s and 90 MB, so it happens beside the loop. The copy does not watch files: when the real game has new scripts, the previewer makes a new one. If that fails, the last one stays.
 - Each start is a new `game` with the loaded images and fonts of the last one. Its scene is one entity with the script `api.PreviewScript`, which calls the function and has its handles. That script is in every `Host`, but not among its `Names`.
 - `script.Preview` is a `Context` with `Show`, `Handle`, `Update` and `StartOver`. `previewer` reads the handles from the script, and tells it where the user has dragged them.
-- `noSaves` keeps nothing after the start, `game.alone` ignores wishes for other scenes and saved games, nothing calls `hear`, and `lookOf` takes only the `Theme`s from the global scene.
+- `noSaves` keeps nothing after the start, `game.alone` ignores wishes for other scenes, saved games and the end of the game, nothing calls `hear`, and `lookOf` takes only the `Theme`s from the global scene.
 - Each `game` and `Manager` has its own logger. That of a preview is a `problemLog`, which keeps the first warning or error, and that is what the editor shows. A copied `Manager` does not mind messages that nobody handles.
 - `PreviewPicture.First` is how far everything went at first, and `Now` how far it goes, both as a `scene.Extent`. `Extent.LookAll` makes the first view of it, in the game and in the editor. After that, the editor says with `Look` and `Eye` what it wants, as for the scene. `picture.take` draws both.
 - `ShowPreview` always has all that the editor wants: the entry, the view, the speed, the handles and `Try`, an edit that is shown but not made. Another `Round` starts over. A script with `Update` sees a try in its next update; without one, the preview starts over but keeps its first view.
@@ -222,7 +222,7 @@ Scripts change a scene through their `Context`, which only notes what they ask f
 1. All scripts update.
 2. New entities go into the scene of their parent, or into the current one if they have none, and their scripts start. Then the waiting messages are delivered, so a message sent to an entity that was just asked for arrives. This repeats until nothing is left.
 3. Entities to destroy are removed, with everything that moves with them.
-4. If a script asked for another scene, that starts from its file.
+4. If a script asked for another scene, that starts from its file. If one has quit, `game.Update` ends the loop, or with an editor pauses the game, as closing its window does.
 
 A `scene.Template` is a scene file in `templates/` with one entity that has no parent. `game.spawn` reads it once and copies it with new IDs. `game.Load` forgets the templates, so that edits to them count.
 

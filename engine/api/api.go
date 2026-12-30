@@ -165,6 +165,8 @@ type Context interface {
 	// The global scene stays as it is. Switching to the same scene starts it
 	// over. The speed goes back to 1.
 	SwitchScene(name SceneName)
+	// Quit ends the game at the end of the update, as closing its window does.
+	Quit()
 
 	// SaveGame saves everything that runs, at the end of the update, under a name
 	// of a to z, digits, - and _. Animations jump to their end first. The game needs

@@ -622,6 +622,8 @@ When the whole wave is beaten, the spawner goes to the scene `won`:
 ctx.SwitchScene(s.Next)
 ```
 
+`ctx.Quit()` ends the game, for a button in your menu. While you play in the editor, it does what closing the game's window does: the game pauses.
+
 A scene always starts from the beginning. That raises a question: where does the gold stay?
 
 It is in the **global scene**, which is always there while the others come and go. `main.go` names it:
@@ -3659,6 +3661,7 @@ This runs all tests of the game twice: with the scripts built in, as players hav
 - **`Click("Play")`** clicks the entity with that name, and **`Drag`** drags from one place on the screen to another.
 - **`Selected`** is the name of the button that the keyboard would press.
 - **`Wait`** lets seconds pass, and **`WaitUntil`** lets them pass until something is true.
+- **`Over`** says whether a script has ended the game with `ctx.Quit()`.
 - **`Problem`** says what is wrong if a script has crashed, and **`Logs`** what the game has logged.
 
 This test is for [the coin](#add-a-coin) of your first game. It belongs in `main_test.go`:

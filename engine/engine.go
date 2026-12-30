@@ -128,7 +128,8 @@ type game struct {
 	themes    []*scene.Theme             // those that count for the whole game
 	warned    map[string]bool            // see warnOnce
 	log       *slog.Logger               // nil for the usual one
-	alone     bool                       // it cannot go to other scenes or to saved games
+	alone     bool                       // it cannot go to other scenes or to saved games, or quit
+	over      bool                       // a script has quit
 	daylight  bool                       // the 3D world has a light if nothing in it is one
 	cutout    bool                       // the eye of the editor sees neither the sky nor a grid
 	previews  previews                   // for the editor
@@ -228,7 +229,14 @@ func (g *game) Update() error {
 	}
 	input := window.Now()
 	g.play(1/window.UpdatesPerSecond, g.readMouse(input), typing{pressed: input.Pressed, held: input.Held, scrolled: input.Scrolled})
-	return nil
+	if !g.over {
+		return nil
+	}
+	if !g.editor.Connected() {
+		return window.ErrOver
+	}
+	g.over = false
+	return g.editor.Pause() // as when the user closes the window
 }
 
 // play lets dt seconds of the game pass, with what the player does meanwhile.

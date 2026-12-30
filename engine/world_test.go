@@ -17,6 +17,7 @@ import (
 	"github.com/fredrikkvalvik/gomeng/engine/editorlink"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 	"github.com/fredrikkvalvik/gomeng/engine/testdata/world/scripts"
+	"github.com/fredrikkvalvik/gomeng/engine/window"
 )
 
 // small is a game with templates and a global scene.
@@ -34,6 +35,7 @@ func newSmall(t testing.TB, do string) *game {
 	g.saves, err = newSaves("") // it is the same game in every test
 	require.NoError(t, err)
 	g.source, g.sounds.source, g.fonts.source = anywhere{}, anywhere{}, anywhere{} // also what a test makes
+	g.editor, g.over, g.alone = editorlink.None, false, false
 	clear(g.warned)
 	clear(g.models)
 	require.NoError(t, g.Load(fromFile(t, "scenes/main.toml")))
@@ -238,6 +240,43 @@ func TestSwitchScene(t *testing.T) {
 	assert.Empty(t, file)
 	assert.Equal(t, []string{"Counter"}, namesOfOthers(others))
 	assert.Zero(t, births(t, g), "the global scene starts over too")
+}
+
+// player is an editor that plays the game.
+type player struct {
+	editorlink.Link
+	paused bool
+}
+
+func (p *player) Update() error                       { return nil }
+func (p *player) Connected() bool                     { return true }
+func (p *player) Playing() bool                       { return !p.paused }
+func (p *player) WantsPreviews() []editorlink.Preview { return nil }
+func (p *player) Pause() error {
+	p.paused = true
+	return nil
+}
+
+func TestQuit(t *testing.T) {
+	g := newSmall(t, "quit")
+	assert.Equal(t, window.ErrOver, g.Update())
+}
+
+func TestQuitWithAnEditorPauses(t *testing.T) {
+	g, editor := newSmall(t, "quit"), &player{}
+	g.editor = editor
+	require.NoError(t, g.Update())
+	assert.True(t, editor.paused, "the editor still needs it")
+	editor.paused = false
+	require.NoError(t, g.Update())
+	assert.False(t, editor.paused, "it can go on")
+}
+
+func TestAPreviewCannotQuit(t *testing.T) {
+	g := newSmall(t, "quit")
+	g.alone = true
+	g.step(1)
+	assert.False(t, g.over)
 }
 
 // Two scenes that lead to each other at once take turns.

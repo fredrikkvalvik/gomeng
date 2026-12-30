@@ -328,6 +328,7 @@ type wishes struct {
 	scene   api.SceneName // the name of the one to switch to, if any
 	save    string        // the name for a save, if any
 	load    string        // the name of a save to go on with, if any
+	quit    bool
 }
 
 // newborn is a copy of a template that is not in a scene yet.
@@ -361,6 +362,9 @@ func (g *game) step(dt float64) {
 			g.begin() // so that nobody sees a scene that is not ready
 			break
 		}
+		if g.over {
+			break
+		}
 		if g.speed != speed {
 			break // the rest was for how things were
 		}
@@ -385,13 +389,17 @@ func (g *game) carryOut() {
 	wished := g.wishes
 	g.wishes = wishes{spawn: wished.spawn} // too many for one update
 	if g.alone {
-		wished.scene, wished.save, wished.load = "", "", ""
+		wished.scene, wished.save, wished.load, wished.quit = "", "", "", false
 	}
 	g.destroy(wished.destroy...)
 	if wished.save != "" {
 		if err := g.saveGame(wished.save); err != nil {
 			g.logger().Error("game not saved", "name", wished.save, "error", err)
 		}
+	}
+	if wished.quit {
+		g.over = true
+		return
 	}
 	if wished.load != "" {
 		if err := g.loadGame(wished.load); err != nil {
