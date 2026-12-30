@@ -565,7 +565,12 @@ func (g *game) worldOf(id string) *world {
 
 // Entity returns the entity with the given ID, or nil.
 func (g *game) Entity(id string) *scene.Entity {
-	return g.find(func(e *scene.Entity) bool { return e.ID() == id })
+	for _, w := range g.searched() {
+		if e := w.scene.Entity(id); e != nil {
+			return e
+		}
+	}
+	return nil
 }
 
 // find returns the first entity that is right, or nil. The current scene comes

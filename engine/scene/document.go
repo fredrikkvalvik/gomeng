@@ -79,7 +79,7 @@ func (c *Catalogue) FromDocument(doc Document) (s *Scene, warnings []string, err
 	if doc.Format < 1 || doc.Format > Format {
 		return nil, nil, fmt.Errorf("format %d is not supported: this version reads up to %d", doc.Format, Format)
 	}
-	s = &Scene{types: c, unknown: doc.Unknown}
+	s = &Scene{types: c, unknown: doc.Unknown, byID: make(map[string]*Entity, len(doc.Entities))}
 	for _, f := range doc.Unknown {
 		warnings = append(warnings, "unknown field "+f.Name)
 	}
@@ -92,11 +92,11 @@ func (c *Catalogue) FromDocument(doc Document) (s *Scene, warnings []string, err
 			return nil, nil, fmt.Errorf("entities %s and %s have the same ID", other, e)
 		}
 		warnings = append(warnings, unused...)
-		s.entities = append(s.entities, e)
+		s.put(append(s.entities, e), e)
 	}
 	// Parents come last, because a parent may be listed after its children.
 	for i, data := range doc.Entities {
-		if err := s.connect(s.entities[i], data.Parent); err != nil {
+		if err := connect(s.entities[i], data.Parent, s.Entity); err != nil {
 			return nil, nil, err
 		}
 	}
@@ -156,11 +156,11 @@ func (c *Catalogue) component(data ComponentData) (made *Component, warnings []s
 }
 
 // connect gives an entity the parent with the given ID, or none if it is empty.
-func (s *Scene) connect(e *Entity, parent string) error {
+func connect(e *Entity, parent string, find func(id string) *Entity) error {
 	if parent == "" {
 		return e.SetParent(nil)
 	}
-	p := s.Entity(parent)
+	p := find(parent)
 	if p == nil {
 		return fmt.Errorf("entity %s: there is no parent %s", e, parent)
 	}

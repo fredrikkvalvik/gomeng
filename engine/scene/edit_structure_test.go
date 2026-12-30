@@ -146,6 +146,23 @@ func TestMoveKeepsThePlaceOnScreen(t *testing.T) {
 	assert.Equal(t, Transform{Position: api.Vec2{X: 10}, Scale: api.Vec2{X: -1, Y: 3}}, child.Transform, "rounding errors would end up in the file")
 }
 
+func TestEntitiesAreFoundByID(t *testing.T) {
+	s, child, tower, other, grandchild := family(t)
+	back, err := s.Apply(RemoveEntity{Entity: tower.ID()})
+	require.NoError(t, err)
+	for _, gone := range []*Entity{child, tower, grandchild} {
+		assert.Nil(t, s.Entity(gone.ID()))
+	}
+	assert.Same(t, other, s.Entity(other.ID()))
+
+	_, err = s.Apply(back)
+	require.NoError(t, err)
+	for _, e := range s.Entities() {
+		assert.Same(t, e, s.Entity(e.ID()))
+	}
+	assert.Len(t, s.Entities(), 4)
+}
+
 func TestMoveBefore(t *testing.T) {
 	s, child, tower, other, _ := family(t)
 	transform := tower.Transform

@@ -246,7 +246,7 @@ What the code said about it, at plan 019. Plan 021 has built the files and moved
 - A `Theme` in the global scene has nothing to show it while that scene is open, because it then runs alone.
 - While the global scene is open in the editor, it runs alone.
 - While no `Window` is open, the scripts of hidden windows get key presses too. They have to look at `ctx.Hidden()`.
-- `Find`, `Group`, `Child` and `Entity` look through all entities, so scripts should not call them hundreds of times in one update.
+- `Find`, `Group` and `Child` look through all entities, so scripts should not call them hundreds of times in one update.
 - `mise run check:full` takes about 50 s, because each game's tests are a program of their own and run side by side.
 - A test cannot run a game with two different `Config`s: the tests of a game share its loaded scripts.
 - In `climb`, the title of a level covers the first sign for two seconds.

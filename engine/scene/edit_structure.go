@@ -1,6 +1,7 @@
 package scene
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"slices"
@@ -80,13 +81,16 @@ func (a AddEntities) apply(s *Scene) (undo Edit, err error) {
 		return nil, err
 	}
 	next := &Scene{entities: entities}
+	fresh := map[string]*Entity{}
 	for _, e := range added {
-		if slices.ContainsFunc(entities, func(other *Entity) bool { return other != e && other.id == e.id }) {
+		if s.Entity(e.id) != nil || fresh[e.id] != nil {
 			return nil, fmt.Errorf("there already is an entity %s", e.id)
 		}
+		fresh[e.id] = e
 	}
+	find := func(id string) *Entity { return cmp.Or(fresh[id], s.Entity(id)) }
 	for i, data := range a.Entities {
-		if err := next.connect(added[i], data.Parent); err != nil {
+		if err := connect(added[i], data.Parent, find); err != nil {
 			return nil, err
 		}
 	}
@@ -102,7 +106,7 @@ func (a AddEntities) apply(s *Scene) (undo Edit, err error) {
 	// that removing it undoes this.
 	for _, e := range added {
 		if family, _ := next.family(e); len(family) == len(added) {
-			s.entities = entities
+			s.put(entities, added...)
 			return RemoveEntity{Entity: e.id}, nil
 		}
 	}
@@ -126,7 +130,7 @@ func (r RemoveEntity) apply(s *Scene) (undo Edit, err error) {
 		}
 		add.Entities = append(add.Entities, data)
 	}
-	s.entities = without(s.entities, family)
+	s.take(family)
 	return add, nil
 }
 
@@ -292,16 +296,23 @@ func (s *Scene) Move(entity, parent, before string) (MoveEntity, error) {
 	}
 	family, _ := s.family(e)
 	rest := &Scene{entities: without(s.entities, family)}
+	find := func(id string) (*Entity, error) {
+		found, err := s.find(id)
+		if err == nil && slices.Contains(family, found) {
+			err = fmt.Errorf("entity %s moves with %s", found, e)
+		}
+		return found, err
+	}
 	at := len(rest.entities)
 	switch {
 	case before != "":
-		next, err := rest.find(before)
+		next, err := find(before)
 		if err != nil {
 			return move, err
 		}
 		at = slices.Index(rest.entities, next)
 	case parent != "":
-		p, err := rest.find(parent)
+		p, err := find(parent)
 		if err != nil {
 			return move, err
 		}

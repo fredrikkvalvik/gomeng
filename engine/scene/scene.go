@@ -13,6 +13,7 @@ import (
 // Scene is a set of entities, in a fixed order.
 type Scene struct {
 	entities []*Entity
+	byID     map[string]*Entity // the same ones; put and take keep it so
 	types    *Catalogue
 	unknown  []api.Field // from the file; kept when saving
 }
@@ -31,13 +32,29 @@ type Entity struct {
 }
 
 // New returns an empty scene with the types of the engine.
-func New() *Scene { return &Scene{types: EngineTypes()} }
+func New() *Scene { return &Scene{types: EngineTypes(), byID: map[string]*Entity{}} }
 
 // Add creates an entity with a new ID.
 func (s *Scene) Add(name string) *Entity {
 	e := &Entity{id: s.unusedID(), Name: name, Transform: NewTransform()}
-	s.entities = append(s.entities, e)
+	s.put(append(s.entities, e), e)
 	return e
+}
+
+// put makes entities those of the scene, of which some are new.
+func (s *Scene) put(entities []*Entity, added ...*Entity) {
+	s.entities = entities
+	for _, e := range added {
+		s.byID[e.id] = e
+	}
+}
+
+// take removes entities from the scene.
+func (s *Scene) take(gone []*Entity) {
+	s.entities = without(s.entities, gone)
+	for _, e := range gone {
+		delete(s.byID, e.id)
+	}
 }
 
 func (s *Scene) unusedID() string {
@@ -52,14 +69,7 @@ func (s *Scene) unusedID() string {
 func (s *Scene) Entities() []*Entity { return slices.Clone(s.entities) }
 
 // Entity returns the entity with the given ID, or nil.
-func (s *Scene) Entity(id string) *Entity {
-	for _, e := range s.entities {
-		if e.id == id {
-			return e
-		}
-	}
-	return nil
-}
+func (s *Scene) Entity(id string) *Entity { return s.byID[id] }
 
 // ID returns the entity's ID, which never changes.
 func (e *Entity) ID() string { return e.id }
