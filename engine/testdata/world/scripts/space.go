@@ -5,6 +5,7 @@ import (
 
 	"github.com/fredrikkvalvik/gomeng/engine/script"
 	"github.com/fredrikkvalvik/gomeng/packages/input"
+	"github.com/fredrikkvalvik/gomeng/packages/view"
 )
 
 // Climber moves its entity in the 3D world, and tries to do it in 2D as well.
@@ -88,15 +89,15 @@ func (e *Explorer) Update(ctx script.Context, dt float64) {
 	case "look":
 		mouse := input.Pointer(ctx)
 		e.hear("mouse ", at(mouse.Position), " ", whole(mouse.Ray.At(1).Sub(mouse.Ray.From)))
-		place, ok := ctx.OnScreen(script.Vec3{X: 1, Y: 2})
+		place, ok := view.OnScreen(ctx, script.Vec3{X: 1, Y: 2})
 		e.hear("screen ", at(place), " ", ok)
-		ray, ok := ctx.Ray(place)
+		ray, ok := view.Ray(ctx, place)
 		e.hear("ray ", whole(ray.From), " ", ok)
-		for _, hit := range ctx.Hits(ray) {
+		for _, hit := range view.Hits(ctx, ray) {
 			e.hear("hit ", hit.Entity.Ref(), " ", whole(hit.Place), " ", hit.Distance)
 		}
-		e.hear("down ", len(ctx.Hits(script.Ray{From: script.Vec3{X: 1, Y: 9}, Way: script.Vec3{Y: -5}})))
-		for _, there := range ctx.At(mouse.Position) {
+		e.hear("down ", len(view.Hits(ctx, script.Ray{From: script.Vec3{X: 1, Y: 9}, Way: script.Vec3{Y: -5}})))
+		for _, there := range view.At(ctx, mouse.Position) {
 			e.hear("there ", there.Ref())
 		}
 		first, last := ctx.Covers3D()

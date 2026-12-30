@@ -1,6 +1,9 @@
 package scripts
 
-import "github.com/fredrikkvalvik/gomeng/engine/script"
+import (
+	"github.com/fredrikkvalvik/gomeng/engine/script"
+	"github.com/fredrikkvalvik/gomeng/packages/view"
+)
 
 // Surveyor writes down what the camera shows and where a place is, and changes
 // the panel of its own entity.
@@ -18,9 +21,9 @@ type Surveyor struct {
 func (s *Surveyor) ScriptName() string { return "Surveyor" }
 
 func (s *Surveyor) Update(ctx script.Context, dt float64) {
-	s.Place, s.Found = ctx.Convert(s.At, s.From, s.To)
-	view := ctx.View()
-	s.Center, s.Size, s.Pixel = view.Center, view.Size, view.Pixel
+	s.Place, s.Found = view.Convert(ctx, s.At, s.From, s.To)
+	shown := view.Shown(ctx)
+	s.Center, s.Size, s.Pixel = shown.Center, shown.Size, shown.Pixel
 	if s.Width != -1 {
 		panel, _ := script.Get[script.Panel](ctx)
 		panel.Size.X = s.Width

@@ -56,6 +56,8 @@ type (
 	Audio = api.Audio
 	// Input is what the user holds down now. The package input has it for scripts.
 	Input = api.Input
+	// Screen is what the player sees, and where it is. The package view has it for scripts.
+	Screen = api.Screen
 )
 
 // NewLoader returns what a game gives to NewHost to have a system. make is called once for

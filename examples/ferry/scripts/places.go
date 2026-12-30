@@ -1,6 +1,9 @@
 package scripts
 
-import "github.com/fredrikkvalvik/gomeng/engine/script"
+import (
+	"github.com/fredrikkvalvik/gomeng/engine/script"
+	"github.com/fredrikkvalvik/gomeng/packages/view"
+)
 
 // Places on the sea are a Vec2 with the X and the Z of the 3D world, because the game is
 // flat: height only counts for the eye.
@@ -16,7 +19,7 @@ func up(at script.Vec2, height float64) script.Vec3 {
 // placeOf returns where an entity is in the world.
 func placeOf(ctx script.Context, e script.Entity) script.Vec3 {
 	place, _ := script.Get[script.Transform3D](e)
-	at, _ := ctx.Convert3D(place.Position, e.Ref(), script.EntityRef{})
+	at, _ := view.Convert3D(ctx, place.Position, e.Ref(), script.EntityRef{})
 	return at
 }
 

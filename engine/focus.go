@@ -125,14 +125,13 @@ func (g *game) selectable(menu, button string) string {
 func (g *game) selected() string { return g.focus.selected[g.focus.menu] }
 
 // selectButton moves the selection of the Menu that a button is in.
-func (g *game) selectButton(id string) error {
-	e := g.Entity(id)
-	if e == nil || !scene.Has[scene.Button](e) {
-		return errors.New("there is no such button")
+func (g *game) selectButton(e *scene.Entity) error {
+	if !scene.Has[scene.Button](e) {
+		return errors.New("the entity has no Button")
 	}
 	for menu := e; menu != nil; menu = menu.Parent() {
 		if scene.Has[scene.Menu](menu) {
-			g.focus.selected[menu.ID()] = id
+			g.focus.selected[menu.ID()] = e.ID()
 			return nil
 		}
 	}

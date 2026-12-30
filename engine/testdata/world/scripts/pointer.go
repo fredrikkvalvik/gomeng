@@ -67,7 +67,9 @@ func (m *Menu) ScriptName() string { return "Menu" }
 
 func (m *Menu) Update(ctx script.Context, dt float64) {
 	if m.Choose.IsSet() {
-		ctx.SelectButton(m.Choose)
+		if button, ok := ctx.Entity(m.Choose); ok {
+			button.SelectButton()
+		}
 		m.Choose = script.EntityRef{}
 	}
 }

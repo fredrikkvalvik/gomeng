@@ -51,6 +51,8 @@ type Entity interface {
 	// Disabled says if the entity's Button cannot be pressed.
 	Disabled() bool
 	SetDisabled(disabled bool)
+	// SelectButton moves the selection of a Menu to the entity's Button.
+	SelectButton()
 
 	// Parent returns what the entity moves with, or false if that is nothing.
 	Parent() (Entity, bool)
@@ -84,42 +86,6 @@ type Context interface {
 
 	// Entity returns what a reference points to, or false if that is gone or nothing.
 	Entity(ref EntityRef) (Entity, bool)
-
-	// At returns everything that can be seen or touched at a position, the topmost
-	// first. The position is one that the script's own entity could have. The 3D world is
-	// behind everything else.
-	At(position Vec2) []Entity
-	// View is the part of the scene that the 2D camera shows now.
-	View() View
-	// OnScreen returns where a place in the 3D world is on the game's screen, in pixels as
-	// for something Fixed, but it can be beside the screen. It returns false for what is
-	// behind the camera, and without a camera that fills the screen.
-	OnScreen(place Vec3) (Vec2, bool)
-	// Ray returns the line into the 3D world that is seen at a point on the game's screen,
-	// in pixels as for something Fixed. That of the mouse is in Pointer. It returns false
-	// without a camera that fills the screen.
-	Ray(at Vec2) (Ray, bool)
-	// Hits returns everything in the 3D world that a line meets, the closest first. An
-	// entity counts with what it shows, and with its Area. What is hidden does not count.
-	Hits(ray Ray) []Hit
-	// Convert turns a position as one entity has it into the same place as another
-	// has it. The entities can have different parents, and one can be
-	// Fixed to the screen while the other is in the world. It returns false if one of
-	// them is gone, or if something is flat, so that there is no answer.
-	//
-	// What is flat in the 3D world has a position as well: on its plane, where the camera
-	// sees it. There is no answer without a camera, or if it looks past the plane.
-	Convert(position Vec2, from, to EntityRef) (Vec2, bool)
-	// Convert3D turns a place as one 3D entity has it into the same place as another has
-	// it. An empty reference stands for something without a parent, so that is how
-	// to get a place in the world.
-	Convert3D(place Vec3, from, to EntityRef) (Vec3, bool)
-	// Inside turns a position of the script's own entity into the same place as its
-	// children have it, and its Map. So it says which cell was clicked. It returns
-	// false if the entity is flat.
-	Inside(position Vec2) (Vec2, bool)
-	// SelectButton moves to a button in a Menu, by its entity.
-	SelectButton(button EntityRef)
 
 	// Spawn makes a copy of a template, the file templates/<template>.toml, at a
 	// position in the scene. It returns a reference to what the others in the

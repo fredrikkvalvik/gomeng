@@ -161,6 +161,12 @@ func (e scriptEntity) SetDisabled(disabled bool) {
 	buttons[0].Disabled = disabled
 }
 
+func (e scriptEntity) SelectButton() {
+	if err := e.game.selectButton(e.entity); err != nil {
+		e.game.warnOnce("nothing selected: "+err.Error(), e.entity)
+	}
+}
+
 // warnOnce warns about something that would otherwise be said on every update.
 func (g *game) warnOnce(problem string, e *scene.Entity) {
 	if key := e.ID() + problem; !g.warned[key] {
@@ -220,68 +226,6 @@ func (c scriptContext) Log(msg string) { c.game.logger().Info(msg, "script", c.s
 
 func (c scriptContext) Entity(ref api.EntityRef) (api.Entity, bool) {
 	return c.game.forScripts(c.game.Entity(ref.String()))
-}
-
-func (c scriptContext) At(position api.Vec2) []api.Entity {
-	c.game.arrange()
-	at, ok := c.game.toScreen(c.entity, position)
-	if !ok {
-		return nil
-	}
-	var found []api.Entity
-	for h := range c.game.under(c.game.lens(), at, c.game.pointable) {
-		found = append(found, scriptEntity{h.entity, c.game})
-	}
-	return found
-}
-
-func (c scriptContext) OnScreen(place api.Vec3) (api.Vec2, bool) {
-	s, ok := c.game.mainSight()
-	if !ok {
-		return api.Vec2{}, false
-	}
-	return s.onScreen(place)
-}
-
-func (c scriptContext) Ray(at api.Vec2) (api.Ray, bool) {
-	s, ok := c.game.mainSight()
-	if !ok {
-		return api.Ray{}, false
-	}
-	return s.ray(at), true
-}
-
-func (c scriptContext) Hits(ray api.Ray) []api.Hit {
-	ray.Way = ray.Way.Unit()
-	s, _ := c.game.mainSight()
-	if c.game.arrange(); !c.game.in3D || ray.Way == (api.Vec3{}) {
-		return nil
-	}
-	var hits []api.Hit
-	for _, h := range c.game.inWorld(ray, s, c.game.order(c.game.lens()), c.game.pointable) {
-		hits = append(hits, api.Hit{Entity: scriptEntity{h.entity, c.game}, Place: h.place, Distance: h.distance})
-	}
-	return hits
-}
-
-func (c scriptContext) View() api.View { return c.game.view() }
-
-func (c scriptContext) Convert(position api.Vec2, from, to api.EntityRef) (api.Vec2, bool) {
-	return c.game.convert(position, c.game.Entity(from.String()), c.game.Entity(to.String()))
-}
-
-func (c scriptContext) Convert3D(place api.Vec3, from, to api.EntityRef) (api.Vec3, bool) {
-	return c.game.convert3D(place, from.String(), to.String())
-}
-
-func (c scriptContext) Inside(position api.Vec2) (api.Vec2, bool) {
-	return c.game.inside(position, c.entity)
-}
-
-func (c scriptContext) SelectButton(button api.EntityRef) {
-	if err := c.game.selectButton(button.String()); err != nil {
-		c.game.warnOnce("nothing selected: "+err.Error(), c.entity)
-	}
 }
 
 func (c scriptContext) Spawn(template api.TemplateRef, position api.Vec2) api.EntityRef {

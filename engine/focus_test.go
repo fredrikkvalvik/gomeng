@@ -143,7 +143,7 @@ func TestSelectFromAScript(t *testing.T) {
 	p.sets("m", "Choose", entityValue("m"))
 	p.types()
 	assert.Equal(t, "m3", p.g.selected())
-	assert.Contains(t, logs.String(), "there is no such button")
+	assert.Contains(t, logs.String(), "the entity has no Button")
 }
 
 func TestMouseAndKeysShareTheSelection(t *testing.T) {

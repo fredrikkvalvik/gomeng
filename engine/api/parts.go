@@ -49,3 +49,17 @@ type Input interface {
 	KeyHeld(on EntityRef, key Key) bool
 	Pointer(on EntityRef) Pointer
 }
+
+// Screen is what the player sees, and where it is. The package view has it for scripts, and
+// says what each of these does.
+type Screen interface {
+	View() View
+	// At is for a position as the entity on has it, and so is Inside.
+	At(on EntityRef, position Vec2) []Entity
+	Inside(on EntityRef, position Vec2) (Vec2, bool)
+	Convert(position Vec2, from, to EntityRef) (Vec2, bool)
+	Convert3D(place Vec3, from, to EntityRef) (Vec3, bool)
+	OnScreen(place Vec3) (Vec2, bool)
+	Ray(at Vec2) (Ray, bool)
+	Hits(ray Ray) []Hit
+}

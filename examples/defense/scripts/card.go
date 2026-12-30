@@ -5,6 +5,7 @@ import (
 
 	"github.com/fredrikkvalvik/gomeng/engine/script"
 	"github.com/fredrikkvalvik/gomeng/packages/sound"
+	"github.com/fredrikkvalvik/gomeng/packages/view"
 )
 
 func init() {
@@ -137,7 +138,7 @@ func onMap(ctx script.Context, p script.Vec2) (at script.Vec2, over bool) {
 	if y := hand.Position().Y + p.Y; y < mapTop || y >= mapBottom {
 		return at, false
 	}
-	return ctx.Convert(p, ctx.Ref(), marker.Ref())
+	return view.Convert(ctx, p, ctx.Ref(), marker.Ref())
 }
 
 func (c *Card) Leave(ctx script.Context, played Played) {

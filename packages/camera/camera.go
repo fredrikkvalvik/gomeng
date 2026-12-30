@@ -1,8 +1,8 @@
 // Package camera helps a script to move a camera. It only calculates: the script
 // decides when to call what, and sets the position itself.
 //
-//	at := camera.Keep(hero.Position(), ctx.View(), camera.AreaOf(tiles))
-//	ctx.SetPosition(camera.Snap(at, ctx.View()))
+//	at := camera.Keep(hero.Position(), view.Shown(ctx), camera.AreaOf(tiles))
+//	ctx.SetPosition(camera.Snap(at, view.Shown(ctx)))
 //
 // The script on the camera should update after what it follows, or it is always
 // one update behind.

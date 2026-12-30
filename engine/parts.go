@@ -19,6 +19,8 @@ func (g *game) part(typ reflect.Type) any {
 		return audioPart{g}
 	case reflect.TypeFor[api.Input]():
 		return inputPart{g}
+	case reflect.TypeFor[api.Screen]():
+		return screenPart{g}
 	}
 	return nil
 }
@@ -28,6 +30,7 @@ var (
 	_ api.Disk    = diskPart{}
 	_ api.Audio   = audioPart{}
 	_ api.Input   = inputPart{}
+	_ api.Screen  = screenPart{}
 )
 
 // running is how the scenes run, as packages see it.
@@ -77,4 +80,71 @@ func (p inputPart) Pointer(on api.EntityRef) api.Pointer {
 		return api.Pointer{}
 	}
 	return p.game.pointerFor(e)
+}
+
+// screenPart is what the player sees, as packages see it.
+type screenPart struct{ game *game }
+
+func (p screenPart) At(on api.EntityRef, position api.Vec2) []api.Entity {
+	p.game.arrange()
+	e := p.game.Entity(on.String())
+	if e == nil {
+		return nil
+	}
+	at, ok := p.game.toScreen(e, position)
+	if !ok {
+		return nil
+	}
+	var found []api.Entity
+	for h := range p.game.under(p.game.lens(), at, p.game.pointable) {
+		found = append(found, scriptEntity{h.entity, p.game})
+	}
+	return found
+}
+
+func (p screenPart) OnScreen(place api.Vec3) (api.Vec2, bool) {
+	s, ok := p.game.mainSight()
+	if !ok {
+		return api.Vec2{}, false
+	}
+	return s.onScreen(place)
+}
+
+func (p screenPart) Ray(at api.Vec2) (api.Ray, bool) {
+	s, ok := p.game.mainSight()
+	if !ok {
+		return api.Ray{}, false
+	}
+	return s.ray(at), true
+}
+
+func (p screenPart) Hits(ray api.Ray) []api.Hit {
+	ray.Way = ray.Way.Unit()
+	s, _ := p.game.mainSight()
+	if p.game.arrange(); !p.game.in3D || ray.Way == (api.Vec3{}) {
+		return nil
+	}
+	var hits []api.Hit
+	for _, h := range p.game.inWorld(ray, s, p.game.order(p.game.lens()), p.game.pointable) {
+		hits = append(hits, api.Hit{Entity: scriptEntity{h.entity, p.game}, Place: h.place, Distance: h.distance})
+	}
+	return hits
+}
+
+func (p screenPart) View() api.View { return p.game.view() }
+
+func (p screenPart) Convert(position api.Vec2, from, to api.EntityRef) (api.Vec2, bool) {
+	return p.game.convert(position, p.game.Entity(from.String()), p.game.Entity(to.String()))
+}
+
+func (p screenPart) Convert3D(place api.Vec3, from, to api.EntityRef) (api.Vec3, bool) {
+	return p.game.convert3D(place, from.String(), to.String())
+}
+
+func (p screenPart) Inside(on api.EntityRef, position api.Vec2) (api.Vec2, bool) {
+	e := p.game.Entity(on.String())
+	if e == nil {
+		return api.Vec2{}, false
+	}
+	return p.game.inside(position, e)
 }

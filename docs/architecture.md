@@ -38,6 +38,7 @@ How the code works now. The reasons are in [decisions.md](decisions.md).
 | `packages/saves` | Values that stay when the game is closed | `api`, `engine/value`, `engine/script` |
 | `packages/sound` | Sounds and music: a system and its components | `engine/script` |
 | `packages/trajectory` | How something gets from one place to another, and the tool to draw that | `engine/script` |
+| `packages/view` | What the camera shows, what is at a place, and places from one entity to another | `engine/script` |
 | `project` | Makes and finds the folder of a game, runs, tests and checks it, and makes releases of it | `api`, `data`, `scene`, `lacks`, `filekind`, `modelfile`, `protocol` |
 | `editor/session` | The editor without its window: runs the game, holds the scene and the data | `api`, `value`, `data`, `scene`, `lacks`, `filewatch`, `protocol`, `project` |
 | `editor/player` | Plays a sound file in the editor, without the game | `soundfile`, `oto` |
@@ -142,7 +143,7 @@ A system is any state that the engine keeps for each game that runs. `script.New
 - `checkSystem` refuses a system with a method of one of these names that has other parameters, when the game loads.
 - To add a method, add its interface to `abilities`, call `each` at the right moment, and describe it at `api.System` and `script.System`.
 - Scripts and packages get to a system with `script.Loaded`, through `Entity.Game`. It finds a system by its Go type.
-- **The engine's own parts** are found the same way. `api/parts.go` has a small interface for each, and `game.part` in `parts.go` returns the engine's side of it. So neither `api.Context` nor `api.Game` grows with them. `Running` says how fast time goes for an entity, and which run of its scene it is in: when a scene starts over, its entities have the same IDs. A `world` keeps the name of its `run`, also over a reload. `Disk` keeps bytes until the next time the game runs. `Audio` knows the files of sounds. `Input` is what the user holds down and where the mouse is, as one entity can know it.
+- **The engine's own parts** are found the same way. `api/parts.go` has a small interface for each, and `game.part` in `parts.go` returns the engine's side of it. So neither `api.Context` nor `api.Game` grows with them. `Running` says how fast time goes for an entity, and which run of its scene it is in: when a scene starts over, its entities have the same IDs. A `world` keeps the name of its `run`, also over a reload. `Disk` keeps bytes until the next time the game runs. `Audio` knows the files of sounds. `Input` is what the user holds down and where the mouse is, as one entity can know it. `Screen` is what the player sees.
 - `script.All` and `script.Find` look through all entities of both worlds for a type of script or component, first in the current one. `script.wanted` tells the two apart, and `api.Wanted` has a script by its name, since the engine knows no more. `All` gives pointers to the components of packages, so a system can change them in place, copies of the engine's own, and nil for a script, which only that script changes.
 - `game.Save` and `Load` keep what a `Stateful` system saves in `scene.GameState.Systems`, by the name of its type with the path of its package.
 - A system that panics stands still until the next reload, and is in `game.ScriptProblem`. All its code runs in a `scripting.Guard`: settings can have functions of the scripts, and the interpreter would end the goroutine of the game if one of those fails. The step limit counts for them too.
@@ -425,14 +426,14 @@ Every ready-made part is built from things that scripts can use too. If a game c
 
 | Part | What a game uses instead |
 |---|---|
-| `Area`, `Button` | `input.Pointer`, `ctx.At`, and the mouse's buttons in `input.KeyHeld` and `KeyPressed` |
+| `Area`, `Button` | `input.Pointer`, `view.At`, and the mouse's buttons in `input.KeyHeld` and `KeyPressed` |
 | `Window`, `Menu` | The same, and `KeyPressed`; the scripts agree on who listens |
-| `Stack`, `Anchor` | `Children`, `Covers`, `ctx.View` and `SetPosition` |
+| `Stack`, `Anchor` | `Children`, `Covers`, `view.Shown` and `SetPosition` |
 | `Theme` | `script.Set` on every panel, button and text |
 | `Tilemap`, pathfinding | An entity per tile, or `Map` with a search of its own, which is slow in dev |
 | Timers, animations | `Update` |
 | Messages | Go calls and variables, in one package or from those it imports; a reload does not keep variables |
-| `packages/input`, `packages/saves` | `script.Input` and `script.Disk` |
+| `packages/input`, `packages/view`, `packages/saves` | `script.Input`, `script.Screen` and `script.Disk` |
 | `packages/sound` | A system with `Sounds`, and `script.Audio` |
 | `sound.Music` | `sound.Start` with `Loop` and `Music`, on a `Realtime` entity in the global scene |
 | `Sprite`, `Text`, `Panel` | Not yet: a script cannot draw |
@@ -534,7 +535,7 @@ After 4 pixels a press becomes a drag, but only on an entity with a script that 
 
 An open `Window` leaves out everything that is not in it, and ends a drag that began behind it.
 
-Scripts can also ask, with `packages/input` and the part `script.Input`. `game.pointerFor` says where the pointer is as an entity sees it, and `ctx.At` goes through `game.under`, which is also what `topmost` uses. Behind an open `Window`, `Over` is empty and no button is held.
+Scripts can also ask, with `packages/input` and the part `script.Input`. `game.pointerFor` says where the pointer is as an entity sees it, and `view.At`, by the part `script.Screen`, goes through `game.under`, which is also what `topmost` uses. Behind an open `Window`, `Over` is empty and no button is held.
 
 The editor's scene panel uses `At` instead: what can be seen comes first there, and an `Area` only where there is nothing else, so that one as large as the screen is not in the way.
 

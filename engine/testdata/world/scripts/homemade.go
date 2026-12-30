@@ -3,6 +3,7 @@ package scripts
 import (
 	"github.com/fredrikkvalvik/gomeng/engine/script"
 	"github.com/fredrikkvalvik/gomeng/packages/input"
+	"github.com/fredrikkvalvik/gomeng/packages/view"
 )
 
 // Switch is a button made without a Button or an Area: it asks what is under the
@@ -38,7 +39,7 @@ func (s *Switch) Update(ctx script.Context, dt float64) {
 
 func isOnTop(ctx script.Context) bool {
 	mouse := input.Pointer(ctx)
-	there := ctx.At(mouse.Position)
+	there := view.At(ctx, mouse.Position)
 	return mouse.Inside && len(there) > 0 && there[0].Ref() == ctx.Ref()
 }
 
@@ -88,7 +89,7 @@ func (l *Looker) Update(ctx script.Context, dt float64) {
 	mouse := input.Pointer(ctx)
 	l.Mouse, l.Inside, l.Over = mouse.Position, mouse.Inside, mouse.Over
 	l.There = nil
-	for _, e := range ctx.At(mouse.Position) {
+	for _, e := range view.At(ctx, mouse.Position) {
 		l.There = append(l.There, e.Ref())
 	}
 	if parent, ok := ctx.Parent(); ok {
