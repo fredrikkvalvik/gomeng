@@ -10,11 +10,7 @@
 - **Things are where one looks for them.** A script does one job and is named after it. A larger game has packages by subject, such as `towers` and `enemies`.
 - **A rule of the game is written once,** apart from drawing and input. Previews and tools call the same code.
 - **Choices are in the editor.** Code names no data. The start of the game is in `game.toml`.
-- **Scripts say what happened, and do not know who listens.** (Owner)
-  - `Announce` is the first choice: `CastleHit`, `EnemyBeaten`, `GoldEarned`. A message says what it is about, so that only the right scripts handle it.
-  - `Send` is for one of many, such as the enemy that an arrow hit.
-  - A field or `Find` is for when a script needs something from another entity, such as where it is.
-  - A script therefore works alone, in a preview or a test, without the rest of the game. What listens there can be something else, such as a counter of damage. It only reacts, and has no copy of a rule of the game.
+- **Prefer events.** One script handles an event, and any number of scripts can send it. An event can have a reference to its sender.
 - **No tricks.** If something can only be forced, the engine lacks something. That is reported, not worked around.
 - **Small.** It is read in one sitting, apart from the largest one.
 - **Tests** play the game as a player does, and check its rules.
