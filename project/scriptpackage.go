@@ -106,7 +106,7 @@ func isPackageName(name string) bool {
 }
 
 func badPackage(name string) error {
-	return fmt.Errorf("%q cannot be the name of a package of scripts: use small letters from a to z, and digits after the first, and no word that Go needs, such as main", name)
+	return fmt.Errorf("%q cannot be the name of a package", name)
 }
 
 // isCode says if a file in a folder is code of the game, and not of its tests.

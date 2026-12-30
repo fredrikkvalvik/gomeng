@@ -51,15 +51,8 @@ if [ -z "$folder" ]; then
   folder=$(go env GOPATH)
   folder="${folder%%:*}/bin"
 fi
-echo "Installed in $folder"
-case "$folder" in "$(go env GOROOT)"/*)
-  echo "That folder belongs to $(go env GOVERSION) only: with another version of Go, gomeng is not found."
-  echo "To put it in a folder of your own: GOBIN=<folder> mise run install" ;;
-esac
-case ":$PATH:" in
-  *":$folder:"*) ;;
-  *) echo "Add that folder to your PATH, or the terminal does not find gomeng." ;;
-esac
+echo "Installed $folder/gomeng"
+case ":$PATH:" in *":$folder:"*) ;; *) echo "$folder is not in PATH" ;; esac
 '''
 
 [tasks.lint]

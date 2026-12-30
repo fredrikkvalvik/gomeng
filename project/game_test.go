@@ -43,9 +43,9 @@ func TestFindingTheGame(t *testing.T) {
 func TestWithoutGo(t *testing.T) {
 	t.Setenv("PATH", t.TempDir())
 	_, err := Build(t.Context(), "../examples/mover", t.TempDir(), "game")
-	assert.ErrorContains(t, err, "install Go from https://go.dev/dl")
-	assert.ErrorContains(t, Run(t.Context(), "../examples/mover", nil, nil), "install Go")
-	assert.ErrorContains(t, Test(t.Context(), "../examples/mover", &bytes.Buffer{}), "install Go")
+	assert.ErrorContains(t, err, "go is not in PATH")
+	assert.ErrorContains(t, Run(t.Context(), "../examples/mover", nil, nil), "go is not in PATH")
+	assert.ErrorContains(t, Test(t.Context(), "../examples/mover", &bytes.Buffer{}), "go is not in PATH")
 }
 
 // sleeper stands in for a game that plays until somebody ends it.

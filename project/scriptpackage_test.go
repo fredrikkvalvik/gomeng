@@ -83,8 +83,7 @@ func TestAnImportThatIsLeftToTheUser(t *testing.T) {
 		made, err := NewScript(t.Context(), dir, "enemies/Boss")
 		require.NoError(t, err, why)
 		assert.FileExists(t, made.Path)
-		assert.Contains(t, made.Note, why)
-		assert.Contains(t, made.Note, "\n  _ \"mygame/scripts/enemies\"")
+		assert.Equal(t, `Add this import in scripts: _ "mygame/scripts/enemies"`, made.Note, why)
 		for path, content := range files {
 			assert.Equal(t, content, read(t, filepath.Join(dir, path)), why)
 		}

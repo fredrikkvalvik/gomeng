@@ -37,7 +37,7 @@ func askGo(ctx context.Context, dir string, args ...string) (string, error) {
 // exit status.
 func explain(err error) error {
 	if errors.Is(err, exec.ErrNotFound) {
-		return errors.New("the program go was not found: install Go from https://go.dev/dl, or add its folder bin to your PATH, and open a new terminal")
+		return errors.New("go is not in PATH: https://go.dev/dl")
 	}
 	var exit *exec.ExitError
 	if errors.As(err, &exit) {

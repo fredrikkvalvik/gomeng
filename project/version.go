@@ -13,6 +13,8 @@ import (
 	"strconv"
 	"strings"
 
+	"golang.org/x/mod/module"
+
 	"github.com/fredrikkvalvik/gomeng/protocol"
 )
 
@@ -121,17 +123,17 @@ func misfit(game string, e Engine, has int) error {
 	var todo string
 	switch {
 	case e.Version == "":
-		todo = fmt.Sprintf("install the program from the engine's folder: run mise run install in %s", e.From)
+		todo = "mise run install in " + e.From
 	case has < protocol.Version:
-		todo = "to update the game, run gomeng update in its folder"
+		todo = "gomeng update"
 	default:
-		todo = "to update the program, run " + installCommand
+		todo = installCommand
 	}
-	age := "an older"
+	age := "older"
 	if has > protocol.Version {
-		age = "a newer"
+		age = "newer"
 	}
-	return fmt.Errorf("%s has %s engine than this program, and the two do not fit (protocol %d and %d): %s", game, age, has, protocol.Version, todo)
+	return fmt.Errorf("%s has an engine that is %s than this gomeng. Run: %s", game, age, todo)
 }
 
 // changed is what Go adds to the version of a program made from code with changes that are
@@ -147,8 +149,18 @@ func Program() string {
 	return ""
 }
 
+// Short returns a version as people write it: that of a commit is the beginning of its hash.
+func Short(version string) string {
+	version = strings.TrimSuffix(version, changed)
+	if hash, err := module.PseudoVersionRev(version); err == nil {
+		return hash[:min(len(hash), 7)]
+	}
+	return version
+}
+
 // fitting returns the version of the engine for games of a program with a version. That is
-// the same one, or if GitHub does not have it, the newest, with a note about that.
+// the same one, or if GitHub does not have it, the newest, with a note about that. A program
+// without a version gets the newest too.
 func fitting(ctx context.Context, dir, program string) (version, note string, err error) {
 	if program != "" {
 		version = strings.TrimSuffix(program, changed)
@@ -156,12 +168,15 @@ func fitting(ctx context.Context, dir, program string) (version, note string, er
 		// a commit that was never pushed.
 		err = runGo(ctx, dir, "mod", "download", engineModule+"@"+version)
 		if err == nil && version != program {
-			note = "This program has changes that are in no commit. The game gets the engine without them."
+			note = "gomeng has uncommitted changes: using " + Short(version)
 		}
 		if err == nil || !strings.Contains(err.Error(), "unknown revision") {
 			return version, note, err
 		}
 	}
 	version, err = askGo(ctx, dir, "list", "-m", "-f", "{{.Version}}", engineModule+"@main")
-	return version, "The engine of this program is not on GitHub. The game gets the newest one from there.", err
+	if program != "" {
+		note = Short(program) + " is not on GitHub: using " + Short(version)
+	}
+	return version, note, err
 }

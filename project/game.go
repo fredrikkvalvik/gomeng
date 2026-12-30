@@ -27,7 +27,7 @@ func Find(from string) (string, error) {
 			return dir, nil
 		}
 		if dir == filepath.Dir(dir) {
-			return "", fmt.Errorf("%w: neither %s nor a folder above it has a main.go that imports %s", ErrNoGame, from, engineModule+"/engine")
+			return "", fmt.Errorf("%w: %s", ErrNoGame, from)
 		}
 	}
 }

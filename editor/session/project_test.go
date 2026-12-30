@@ -63,7 +63,7 @@ func TestAGameWithAnotherEngineIsNotBuilt(t *testing.T) {
 	require.NoError(t, err)
 	game.(*sourceDir).output = t.TempDir()
 	_, err = game.Build(t.Context())
-	assert.ErrorContains(t, err, "an older engine than this program")
+	assert.ErrorContains(t, err, "older than this gomeng")
 }
 
 // open starts a real game.

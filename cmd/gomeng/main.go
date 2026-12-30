@@ -28,9 +28,6 @@ func newProgram() *cobra.Command {
 	program := &cobra.Command{
 		Use:   "gomeng",
 		Short: "Make games in Go",
-		Long: `Gomeng makes games in Go, with a visual editor.
-
-Commands with a [folder] take the game that you are in, or the one in that folder.`,
 		Example: `  gomeng new my-game
   cd my-game
   gomeng edit`,

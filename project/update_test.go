@@ -98,7 +98,7 @@ func TestUpdate(t *testing.T) {
 	ctx := t.Context()
 
 	dir := h.game(older)
-	assert.ErrorContains(t, Fits(ctx, dir), "to update the game, run gomeng update")
+	assert.ErrorContains(t, Fits(ctx, dir), "Run: gomeng update")
 	_, err := Export(ctx, dir)
 	assert.ErrorContains(t, err, "gomeng update", "it compares before it builds")
 
@@ -109,7 +109,7 @@ func TestUpdate(t *testing.T) {
 	assert.Equal(t, older, done.Before)
 	assert.Equal(t, middle, done.Now)
 	assert.Len(t, done.Notes, 1)
-	assert.Contains(t, done.Notes[0], "Write gomeng there instead")
+	assert.Contains(t, done.Notes[0], `to "gomeng"`)
 	assert.Contains(t, h.needs(dir), engineModule+" "+middle)
 	assert.NotContains(t, h.needs(dir), "tool ", "the program is no part of a game")
 	assert.NoError(t, Fits(ctx, dir))
@@ -117,7 +117,7 @@ func TestUpdate(t *testing.T) {
 	// Never back.
 	before := h.needs(dir)
 	_, err = update(ctx, dir, older)
-	assert.ErrorContains(t, err, "a newer engine than this program")
+	assert.ErrorContains(t, err, "newer than this gomeng")
 	assert.ErrorContains(t, err, installCommand)
 	assert.Equal(t, before, h.needs(dir))
 
@@ -125,12 +125,12 @@ func TestUpdate(t *testing.T) {
 	done, err = update(ctx, dir, middle+changed)
 	require.NoError(t, err)
 	assert.Equal(t, middle, done.Now)
-	assert.Contains(t, done.Notes[0], "changes that are in no commit")
+	assert.Contains(t, done.Notes[0], "uncommitted changes")
 	done, err = update(ctx, dir, nowhere)
 	require.NoError(t, err)
 	assert.Equal(t, newest, done.Now)
 	assert.Contains(t, done.Notes[0], "is not on GitHub")
-	assert.ErrorContains(t, Fits(ctx, dir), "to update the program, run "+installCommand)
+	assert.ErrorContains(t, Fits(ctx, dir), "Run: "+installCommand)
 
 	// A failure changes nothing.
 	h.write("go.mod", "module github.com/somebody/else\n")
@@ -149,7 +149,7 @@ func TestANewGameGetsTheEngineOfTheProgram(t *testing.T) {
 	for program, want := range map[string]struct{ version, note string }{
 		older:   {older, ""},
 		nowhere: {newest, "not on GitHub"},
-		"":      {newest, "not on GitHub"},
+		"":      {newest, ""},
 	} {
 		dir := folder(t, map[string]string{"main.go": "package main\n"})
 		note, err := getEngine(context.Background(), dir, program)
@@ -162,19 +162,19 @@ func TestANewGameGetsTheEngineOfTheProgram(t *testing.T) {
 
 func TestUpdateRefuses(t *testing.T) {
 	_, err := Update(t.Context(), "../examples/mover")
-	assert.ErrorContains(t, err, "in the folder of the engine")
+	assert.ErrorContains(t, err, "uses the engine in the same folder")
 
 	engine, err := filepath.Abs("..")
 	require.NoError(t, err)
 	_, err = Update(t.Context(), folder(t, map[string]string{
 		"go.mod": "\nrequire " + engineModule + " v0.0.0\n\nreplace " + engineModule + " => " + engine + "\n",
 	}))
-	assert.ErrorContains(t, err, "go mod edit -dropreplace="+engineModule)
+	assert.ErrorContains(t, err, "replaces the engine")
 }
 
 func TestWhatDoesNotFit(t *testing.T) {
 	assert.NoError(t, Fits(t.Context(), "../examples/mover"), "it has the engine next to it")
 	err := misfit("quest", Engine{From: "/gomeng", own: true}, protocol.Version+1)
-	assert.ErrorContains(t, err, "quest has a newer engine than this program")
-	assert.ErrorContains(t, err, "run mise run install in /gomeng")
+	assert.ErrorContains(t, err, "quest has an engine that is newer than this gomeng")
+	assert.ErrorContains(t, err, "Run: mise run install in /gomeng")
 }

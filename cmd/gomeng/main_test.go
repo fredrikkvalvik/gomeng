@@ -38,7 +38,7 @@ func TestEveryCommandIsExplained(t *testing.T) {
 	assert.Equal(t, []string{"new", "edit", "run"}, names[:3], "in the order one needs them")
 	out, _, err := gomeng()
 	assert.NoError(t, err)
-	assert.Contains(t, out, "Make a small game in a new folder")
+	assert.Contains(t, out, "Make a game")
 }
 
 func TestMistakes(t *testing.T) {
@@ -63,7 +63,7 @@ func TestCommandsFindTheGame(t *testing.T) {
 	assert.Equal(t, "No problems found.\n", out)
 	out, _, err = gomeng("version")
 	assert.NoError(t, err)
-	assert.Contains(t, out, "The engine of mover: from ")
+	assert.Contains(t, out, "\nmover from ")
 }
 
 func TestGenerate(t *testing.T) {
@@ -81,7 +81,7 @@ func TestGenerate(t *testing.T) {
 	t.Chdir(filepath.Join(dir, "scripts"))
 	out, _, err = gomeng("generate", "script", "Bird")
 	require.NoError(t, err)
-	assert.Regexp(t, `^The script is in .*bird\.go\nIn the editor, it is under Add component\.\n$`, out)
+	assert.Regexp(t, `^Created scripts.bird\.go\n$`, out)
 	assert.FileExists(t, filepath.Join(dir, "scripts", "bird.go"))
 	out, problems, err = gomeng("gen", "script", "Bird")
 	assert.Error(t, err)
@@ -92,7 +92,6 @@ func TestGenerate(t *testing.T) {
 	out, _, err = gomeng("generate", "script", "enemies/Boss")
 	require.NoError(t, err)
 	assert.Contains(t, out, `_ "hop/scripts/enemies"`, "there is no function Host to put it at")
-	assert.NotContains(t, out, "Add component")
 }
 
 func TestFoldersAreCompleted(t *testing.T) {

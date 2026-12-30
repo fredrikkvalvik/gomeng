@@ -19,8 +19,7 @@ import (
 func newCommand() *cobra.Command {
 	return &cobra.Command{
 		Use:               "new <folder>",
-		Short:             "Make a small game in a new folder",
-		Long:              "New makes a small game in a new folder, with its name. It gets the engine from GitHub.",
+		Short:             "Make a game",
 		Example:           "  gomeng new my-game",
 		Args:              cobra.ExactArgs(1),
 		ValidArgsFunction: folders,
@@ -31,7 +30,6 @@ func newCommand() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			cmd.Println("Getting the engine. The first time, this takes a moment.")
 			note, err := project.New(ctx, dir, filepath.Base(dir))
 			if err != nil {
 				return err
@@ -39,13 +37,7 @@ func newCommand() *cobra.Command {
 			if note != "" {
 				cmd.Println(note)
 			}
-			cmd.Printf(`The game is in %s
-
-What to do next:
-  cd "%s"
-  gomeng edit    opens the game in the editor
-  gomeng run     plays it
-`, dir, args[0])
+			cmd.Printf("Created %s\n", args[0])
 			return nil
 		},
 	}
@@ -54,8 +46,8 @@ What to do next:
 func editCommand() *cobra.Command {
 	return &cobra.Command{
 		Use:               "edit [folder]",
-		Short:             "Open a game in the editor",
-		Long:              "Edit opens a game in the editor. When you are not in a game, it opens the last one that you had open.",
+		Short:             "Open the editor",
+		Long:              "Open a game in the editor. Outside of a game, this is the last one.",
 		Example:           "  gomeng edit\n  gomeng edit examples/waves",
 		Args:              cobra.MaximumNArgs(1),
 		ValidArgsFunction: folders,
@@ -67,7 +59,7 @@ func editCommand() *cobra.Command {
 					return err
 				}
 				if dir = folders.LastGame(); dir != "" {
-					cmd.Println("There is no game here. Opening the last one, " + dir)
+					cmd.Println("Opening " + dir)
 				}
 			} else if err != nil {
 				return err
@@ -87,8 +79,8 @@ func generateCommand() *cobra.Command {
 	generate := &cobra.Command{
 		Use:     "generate",
 		Aliases: []string{"gen"},
-		Short:   "Make files in a game, such as a script",
-		Long:    "Generate makes files in the game that you are in, for you to go on with. It never writes over a file.",
+		Short:   "Make files in a game",
+		Long:    "Make files in a game.",
 		Example: "  gomeng generate script Bird",
 		Args:    cobra.NoArgs,
 		RunE:    func(cmd *cobra.Command, _ []string) error { return cmd.Help() },
@@ -101,7 +93,6 @@ func generateScriptCommand() *cobra.Command {
 	return &cobra.Command{
 		Use:               "script <name>",
 		Short:             "Make a script",
-		Long:              "Script makes a file with a new script in the folder scripts of the game. With a folder in front of the name, the script goes in a package of its own there, which the package scripts then imports.",
 		Example:           "  gomeng generate script Bird\n  gomeng generate script enemies/Boss",
 		Args:              cobra.ExactArgs(1),
 		ValidArgsFunction: cobra.NoFileCompletions,
@@ -116,12 +107,14 @@ func generateScriptCommand() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			cmd.Println("The script is in " + made.Path)
+			path, err := filepath.Rel(dir, made.Path)
+			if err != nil {
+				return err
+			}
+			cmd.Println("Created " + path)
 			if made.Note != "" {
 				cmd.Println(made.Note)
-				return nil
 			}
-			cmd.Println("In the editor, it is under Add component.")
 			return nil
 		},
 	}
@@ -130,7 +123,6 @@ func generateScriptCommand() *cobra.Command {
 func runCommand() *cobra.Command {
 	return onGame("run", cobra.Command{
 		Short:   "Play a game",
-		Long:    "Run plays a game without the editor. When you save a script, the game goes on with the new one. Ctrl+C ends it.",
 		Example: "  gomeng run",
 	}, func(cmd *cobra.Command, dir string) error {
 		ctx, stop := interruptible()
@@ -141,8 +133,8 @@ func runCommand() *cobra.Command {
 
 func testCommand() *cobra.Command {
 	return onGame("test", cobra.Command{
-		Short:   "Run the tests of a game",
-		Long:    "Test runs the tests of a game twice: with the scripts built in, as players have them, and with scripts that reload, as in the editor.",
+		Short:   "Test a game",
+		Long:    "Run the tests of a game, with scripts built in and with scripts that reload.",
 		Example: "  gomeng test",
 	}, func(cmd *cobra.Command, dir string) error {
 		ctx, stop := interruptible()
@@ -153,8 +145,7 @@ func testCommand() *cobra.Command {
 
 func checkCommand() *cobra.Command {
 	return onGame("check", cobra.Command{
-		Short:   "Look for files that a game names but does not have",
-		Long:    "Check looks for files that a game names but does not have, such as an image with another name than in the scene.",
+		Short:   "Look for missing files",
 		Example: "  gomeng check",
 	}, func(cmd *cobra.Command, dir string) error {
 		ctx, stop := interruptible()
@@ -173,8 +164,8 @@ func checkCommand() *cobra.Command {
 
 func exportCommand() *cobra.Command {
 	return onGame("export", cobra.Command{
-		Short:   "Make files to give to players",
-		Long:    "Export makes a file for each kind of computer that a player can start: Linux, Windows and the one you are on. They go in the folder build of the game.",
+		Short:   "Make files for players",
+		Long:    "Make files for Linux, Windows and this computer, in the folder build.",
 		Example: "  gomeng export",
 	}, func(cmd *cobra.Command, dir string) error {
 		ctx, stop := interruptible()
@@ -189,8 +180,7 @@ func exportCommand() *cobra.Command {
 
 func updateCommand() *cobra.Command {
 	return onGame("update", cobra.Command{
-		Short:   "Give a game the engine that fits this program",
-		Long:    "Update gives a game the engine that fits this program. It never takes an older one. To update the program itself, install it again.",
+		Short:   "Update the engine of a game",
 		Example: "  gomeng update",
 	}, func(cmd *cobra.Command, dir string) error {
 		ctx, stop := interruptible()
@@ -203,20 +193,18 @@ func updateCommand() *cobra.Command {
 			cmd.Println(note)
 		}
 		if done.Now == done.Before {
-			cmd.Printf("%s has that engine already: %s\n", filepath.Base(dir), done.Now)
+			cmd.Printf("%s is up to date (%s)\n", filepath.Base(dir), project.Short(done.Now))
 			return nil
 		}
-		cmd.Printf("%s had the engine %s, and has %s now.\nTo see if everything still works: gomeng test\n", filepath.Base(dir), done.Before, done.Now)
+		cmd.Printf("%s: %s → %s\n", filepath.Base(dir), project.Short(done.Before), project.Short(done.Now))
 		return nil
 	})
 }
 
 func configCommand() *cobra.Command {
 	config := &cobra.Command{
-		Use:   "config",
-		Short: "Show every setting, and which file it is from",
-		Long: `Config shows every setting of the editor with its value, and the file that says so.
-In a game, the settings of that game count too.`,
+		Use:     "config",
+		Short:   "Show the settings",
 		Example: "  gomeng config\n  gomeng config edit",
 		Args:    cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
@@ -259,7 +247,6 @@ In a game, the settings of that game count too.`,
 	config.AddCommand(&cobra.Command{
 		Use:     "path",
 		Short:   "Show where your own settings are",
-		Long:    "Path shows the file with your own settings, which count for every game. It need not be there yet.",
 		Example: "  gomeng config path",
 		Args:    cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
@@ -270,10 +257,9 @@ In a game, the settings of that game count too.`,
 			return err
 		},
 	}, &cobra.Command{
-		Use:   "edit",
-		Short: "Open your own settings",
-		Long: `Edit opens the file with your own settings, which count for every game. It takes the editor
-that VISUAL or EDITOR names, or else the command that opens code in Gomeng.`,
+		Use:     "edit",
+		Short:   "Open your own settings",
+		Long:    "Open your own settings with VISUAL, EDITOR or code-command.",
 		Example: "  gomeng config edit",
 		Args:    cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
@@ -298,15 +284,15 @@ that VISUAL or EDITOR names, or else the command that opens code in Gomeng.`,
 func versionCommand() *cobra.Command {
 	return &cobra.Command{
 		Use:     "version",
-		Short:   "Show the version of this program, and of the engine of the game you are in",
+		Short:   "Show the versions of gomeng and the game",
 		Example: "  gomeng version",
 		Args:    cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			version := project.Program()
 			if version == "" {
-				version = "unknown, because it was not installed"
+				version = "unknown"
 			}
-			cmd.Println("This program: " + version)
+			cmd.Println("gomeng " + version)
 			dir, err := project.Find(".")
 			if errors.Is(err, project.ErrNoGame) {
 				return nil
@@ -320,7 +306,7 @@ func versionCommand() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			cmd.Printf("The engine of %s: %s\n", filepath.Base(dir), engine)
+			cmd.Printf("%s %s\n", filepath.Base(dir), engine)
 			return project.Fits(ctx, dir)
 		},
 	}

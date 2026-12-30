@@ -32,16 +32,16 @@ func update(ctx context.Context, dir, program string) (done Updated, err error) 
 	case err != nil:
 		return done, err
 	case e.own:
-		return done, fmt.Errorf("%s is in the folder of the engine, and always has the engine from there", name)
+		return done, fmt.Errorf("%s uses the engine in the same folder", name)
 	case e.Version == "":
-		return done, fmt.Errorf("the go.mod of %s replaces the engine with the one %s. To take that out, run go mod edit -dropreplace=%s", name, e, engineModule)
+		return done, fmt.Errorf("go.mod of %s replaces the engine with the one %s", name, e)
 	}
 	version, note, err := fitting(ctx, dir, program)
 	if err != nil {
 		return done, fmt.Errorf("find the engine for this program: %w", err)
 	}
 	if semver.Compare(e.Version, version) > 0 {
-		return done, fmt.Errorf("%s has a newer engine than this program: %s, and here %s. To update the program, run %s", name, e.Version, version, installCommand)
+		return done, fmt.Errorf("%s has an engine that is newer than this gomeng. Run: %s", name, installCommand)
 	}
 	done = Updated{Before: e.Version, Now: version}
 	if note != "" {
@@ -69,7 +69,7 @@ func update(ctx context.Context, dir, program string) (done Updated, err error) 
 		}
 	}
 	if tasks, err := os.ReadFile(filepath.Join(dir, "mise.toml")); err == nil && bytes.Contains(tasks, []byte("go tool gomeng")) {
-		done.Notes = append(done.Notes, "The mise.toml of the game runs go tool gomeng, which is gone. Write gomeng there instead.")
+		done.Notes = append(done.Notes, "mise.toml: change \"go tool gomeng\" to \"gomeng\"")
 	}
 	return done, nil
 }

@@ -79,8 +79,8 @@ func NewScript(ctx context.Context, dir, typed string, known ...string) (made Sc
 		return Script{}, fmt.Errorf("make a script: %w", err)
 	}
 	if in.lacks != "" {
-		if err := importScripts(dir, in.lacks); err != nil {
-			made.Note = fmt.Sprintf("The game does not have the script yet (%v). Add this to the imports of a file in %s:\n  _ %q", err, scriptsDir, in.lacks)
+		if importScripts(dir, in.lacks) != nil { // the user can do it as well
+			made.Note = fmt.Sprintf("Add this import in %s: _ %q", scriptsDir, in.lacks)
 		}
 	}
 	return made, nil
@@ -95,7 +95,7 @@ func scriptName(typed string) (string, error) {
 		name.WriteString(word[size:])
 	}
 	if !token.IsIdentifier(name.String()) || !token.IsExported(name.String()) {
-		return "", fmt.Errorf("%q cannot be the name of a script: a name begins with a letter that can be a capital, and has only letters and digits", typed)
+		return "", fmt.Errorf("%q cannot be the name of a script", typed)
 	}
 	return name.String(), nil
 }
