@@ -2,10 +2,15 @@ package main
 
 import (
 	"bytes"
+	"os"
+	"path/filepath"
+	"regexp"
+	"strings"
 	"testing"
 
 	"github.com/spf13/cobra"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 // gomeng runs the program with arguments, and returns what it says.
@@ -60,4 +65,27 @@ func TestCommandsFindTheGame(t *testing.T) {
 func TestFoldersAreCompleted(t *testing.T) {
 	_, how := folders(nil, nil, "")
 	assert.Equal(t, cobra.ShellCompDirectiveFilterDirs, how)
+}
+
+func TestConfig(t *testing.T) {
+	home := t.TempDir()
+	for _, name := range []string{"HOME", "AppData", "LocalAppData"} {
+		t.Setenv(name, home)
+	}
+	t.Setenv("XDG_CONFIG_HOME", filepath.Join(home, "config"))
+	t.Setenv("XDG_STATE_HOME", filepath.Join(home, "state"))
+
+	out, _, err := gomeng("config", "path")
+	require.NoError(t, err)
+	file := strings.TrimSpace(out)
+	require.True(t, strings.HasPrefix(file, home))
+	require.NoError(t, os.MkdirAll(filepath.Dir(file), 0o755))
+	require.NoError(t, os.WriteFile(file, []byte("code-command = \"ed\"\ncolour = 1\n"), 0o644))
+
+	out, problems, err := gomeng("config")
+	require.NoError(t, err)
+	assert.Regexp(t, `code-command +"ed" +`+regexp.QuoteMeta(file)+` +The command`, out)
+	assert.Regexp(t, `panels.left.size +17 +start value +How`, out)
+	assert.NotContains(t, out, "open ", "this folder is in no game")
+	assert.Contains(t, problems, file+": colour is no setting")
 }

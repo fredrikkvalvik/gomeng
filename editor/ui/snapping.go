@@ -14,12 +14,6 @@ import (
 	"github.com/fredrikkvalvik/gomeng/protocol"
 )
 
-const (
-	// Where things stop until the user has chosen something: at every unit of the game, or
-	// if it counts in pixels, at the size of many tiles.
-	firstStep, firstStep3D = 16, 0.5
-)
-
 // snapping is where things stop while the user drags them: at every step, if it is on.
 type snapping struct {
 	on           *fluidui.Property[bool]
@@ -55,11 +49,12 @@ func (s *snapStep) typed() {
 	s.set(size)
 }
 
-// load takes over what the user has chosen for a game before.
+// load takes over what the user has chosen for a game before. Without a choice, the step in 2D
+// is the unit of the game, see measure, or if it counts in pixels, the start value.
 func (s *snapping) load(chosen session.Snapping) {
 	s.on.Set(chosen.On)
-	s.step.set(cmp.Or(chosen.Step, firstStep))
-	s.step3D.set(cmp.Or(chosen.Step3D, firstStep3D))
+	s.step.set(cmp.Or(chosen.Step, session.StartSnapping.Step))
+	s.step3D.set(cmp.Or(chosen.Step3D, session.StartSnapping.Step3D))
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.chosen = chosen.Step != 0

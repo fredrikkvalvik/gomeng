@@ -46,6 +46,7 @@ func TestClearTheCache(t *testing.T) {
 	mine := put(fmt.Sprintf("builds/%d-1/game-1", os.Getpid()), 1000)
 	left := put(fmt.Sprintf("builds/%d-1/game-1", gone.Process.Pid), 200)
 	other := put("pictures/hero.png", 30)
+	remembered := put(recentFile, 7)
 	beside := filepath.Join(filepath.Dir(string(cache)), "go-build")
 	require.NoError(t, os.WriteFile(beside, nil, 0o644))
 
@@ -59,4 +60,5 @@ func TestClearTheCache(t *testing.T) {
 	assert.NoFileExists(t, left)
 	assert.NoFileExists(t, other)
 	assert.FileExists(t, beside, "that is not ours")
+	assert.FileExists(t, remembered, "Windows has the state in this folder")
 }

@@ -39,7 +39,7 @@ Commands with a [folder] take the game that you are in, or the one in that folde
 		PersistentPreRun: func(cmd *cobra.Command, _ []string) { cmd.SilenceUsage = true },
 	}
 	program.SetOut(os.Stdout) // without this, Cobra prints answers where errors go
-	program.AddCommand(newCommand(), editCommand(), runCommand(), testCommand(), checkCommand(), exportCommand(), updateCommand(), versionCommand())
+	program.AddCommand(newCommand(), editCommand(), runCommand(), testCommand(), checkCommand(), exportCommand(), updateCommand(), configCommand(), versionCommand())
 	return program
 }
 

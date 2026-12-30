@@ -24,6 +24,7 @@ type shared struct {
 	makeGame       func(parent, name string) (dir, note string, err error)
 	showFolder     func(dir string) error // outside the editor
 	emptyLog       func()
+	settingsOf     func(dir string) session.Settings
 	note           func(text string) // puts a line in the log
 	cache          session.Cache
 	playSound      func(file string) error // or stop it, if it plays

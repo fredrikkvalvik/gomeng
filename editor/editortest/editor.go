@@ -94,7 +94,8 @@ func RunOn(t *testing.T, system string, project Project, test func(t *testing.T,
 	t.Helper()
 	t.Parallel()
 	// Outside the bubble, because removing it takes real time.
-	dir, memory, cache := filepath.Join(t.TempDir(), "game"), t.TempDir(), t.TempDir()
+	dir, cache := filepath.Join(t.TempDir(), "game"), t.TempDir()
+	folders := session.Folders{Settings: t.TempDir(), State: t.TempDir()}
 	project.writeTo(t, dir)
 	synctest.Test(t, func(t *testing.T) {
 		e := &Editor{t: t, system: system}
@@ -102,8 +103,8 @@ func RunOn(t *testing.T, system string, project Project, test func(t *testing.T,
 		e.Outside.Cache = cache
 		e.setProject(dir)
 		e.editor = ui.NewWindow(ui.Outside{
-			System: system,
-			Memory: memory, Cache: session.Cache(e.Outside.Cache),
+			System:  system,
+			Folders: folders, Cache: session.Cache(e.Outside.Cache),
 			Games: func(dir string, _ *session.Log) (session.Launcher, error) {
 				if _, err := os.Stat(filepath.Join(dir, "scenes")); err != nil {
 					return nil, fmt.Errorf("%s is not a game", dir)

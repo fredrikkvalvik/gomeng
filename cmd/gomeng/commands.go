@@ -1,8 +1,13 @@
 package main
 
 import (
+	"cmp"
 	"errors"
+	"fmt"
+	"os"
 	"path/filepath"
+	"strings"
+	"text/tabwriter"
 
 	"github.com/spf13/cobra"
 
@@ -57,11 +62,11 @@ func editCommand() *cobra.Command {
 		RunE: func(cmd *cobra.Command, args []string) error {
 			dir, err := project.Find(append(args, ".")[0])
 			if errors.Is(err, project.ErrNoGame) && len(args) == 0 {
-				memory, err := session.Memory()
+				folders, err := session.UserFolders()
 				if err != nil {
 					return err
 				}
-				if dir = session.LastGame(memory); dir != "" {
+				if dir = folders.LastGame(); dir != "" {
 					cmd.Println("There is no game here. Opening the last one, " + dir)
 				}
 			} else if err != nil {
@@ -159,6 +164,86 @@ func updateCommand() *cobra.Command {
 		cmd.Printf("%s had the engine %s, and has %s now.\nTo see if everything still works: gomeng test\n", filepath.Base(dir), done.Before, done.Now)
 		return nil
 	})
+}
+
+func configCommand() *cobra.Command {
+	config := &cobra.Command{
+		Use:   "config",
+		Short: "Show every setting, and which file it is from",
+		Long: `Config shows every setting of the editor with its value, and the file that says so.
+In a game, the settings of that game count too.`,
+		Example: "  gomeng config\n  gomeng config edit",
+		Args:    cobra.NoArgs,
+		RunE: func(cmd *cobra.Command, _ []string) error {
+			folders, err := session.UserFolders()
+			if err != nil {
+				return err
+			}
+			dir, err := project.Find(".")
+			if errors.Is(err, project.ErrNoGame) {
+				dir = ""
+			} else if err != nil {
+				return err
+			}
+			settings := folders.SettingsOf(dir)
+			if dir != "" {
+				cmd.Println("The game in " + dir + "\n")
+			}
+			table := tabwriter.NewWriter(cmd.OutOrStdout(), 0, 0, 2, ' ', 0)
+			fmt.Fprintln(table, "SETTING\tVALUE\tFROM\tWHAT IT IS")
+			for _, s := range settings.All() {
+				from := cmp.Or(s.From, "start value")
+				if inGame, ok := strings.CutPrefix(from, dir+string(filepath.Separator)); ok && dir != "" {
+					from = inGame
+				}
+				fmt.Fprintf(table, "%s\t%s\t%s\t%s\n", s.Name, s.Value, from, s.About)
+			}
+			if err := table.Flush(); err != nil {
+				return err
+			}
+			for _, problem := range settings.Problems() {
+				cmd.PrintErrln("\n" + problem.Error())
+			}
+			return nil
+		},
+	}
+	config.AddCommand(&cobra.Command{
+		Use:     "path",
+		Short:   "Show where your own settings are",
+		Long:    "Path shows the file with your own settings, which count for every game. It need not be there yet.",
+		Example: "  gomeng config path",
+		Args:    cobra.NoArgs,
+		RunE: func(cmd *cobra.Command, _ []string) error {
+			folders, err := session.UserFolders()
+			if err == nil {
+				cmd.Println(folders.ConfigFile())
+			}
+			return err
+		},
+	}, &cobra.Command{
+		Use:   "edit",
+		Short: "Open your own settings",
+		Long: `Edit opens the file with your own settings, which count for every game. It takes the editor
+that VISUAL or EDITOR names, or else the command that opens code in Gomeng.`,
+		Example: "  gomeng config edit",
+		Args:    cobra.NoArgs,
+		RunE: func(cmd *cobra.Command, _ []string) error {
+			folders, err := session.UserFolders()
+			if err != nil {
+				return err
+			}
+			open, err := folders.EditConfig(os.Getenv)
+			if err != nil {
+				return err
+			}
+			open.Stdin, open.Stdout, open.Stderr = os.Stdin, os.Stdout, os.Stderr
+			if err := open.Run(); err != nil {
+				return fmt.Errorf("open your settings: %w", err)
+			}
+			return nil
+		},
+	})
+	return config
 }
 
 func versionCommand() *cobra.Command {

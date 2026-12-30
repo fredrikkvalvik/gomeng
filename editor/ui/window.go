@@ -26,8 +26,8 @@ import (
 
 // Outside is what the window uses of the computer it is on.
 type Outside struct {
-	System     string // the name that Go has for it, such as darwin
-	Memory     string // the directory with what the editor remembers
+	System     string          // the name that Go has for it, such as darwin
+	Folders    session.Folders // of the user
 	Cache      session.Cache
 	Games      session.Games
 	NewGame    session.NewGame
@@ -68,9 +68,10 @@ func NewWindow(out Outside) *Window {
 	m := newModel()
 	m.system = out.System
 	log := session.NewLog(m.showLog)
-	projects := session.NewWorkspace(out.Memory, out.Games, session.Output{Log: log, Changed: m.show, Pictured: m.pictured, PreviewPictured: m.shownEntry.takePreview, ThumbnailDrawn: m.thumbnails.take})
+	projects := session.NewWorkspace(out.Folders, out.Games, session.Output{Log: log, Changed: m.show, Pictured: m.pictured, PreviewPictured: m.shownEntry.takePreview, ThumbnailDrawn: m.thumbnails.take})
 	m.quit, m.pickFolder, m.pickPlace, m.showFolder, m.playSound, m.openWindow = out.Quit, out.PickFolder, out.PickPlace, out.ShowFolder, out.PlaySound, out.OpenWindow
 	m.emptyLog, m.note, m.cache = log.Clear, log.Note, out.Cache
+	m.settingsOf = projects.SettingsOf
 	m.dir.Watch(m.loadSettings)
 	m.code.command, m.code.keep = projects.CodeCommand, projects.KeepCodeCommand
 	m.recentProjects = projects.Recent
@@ -151,7 +152,7 @@ func Run(dir string) error {
 	if err != nil {
 		return fmt.Errorf("load the editor's theme: %w", err)
 	}
-	memory, err := session.Memory()
+	folders, err := session.UserFolders()
 	if err != nil {
 		return err
 	}
@@ -168,8 +169,8 @@ func Run(dir string) error {
 		return app.Dialog.OpenFile().SetTitle(title).CanChooseDirectories(true).CanCreateDirectories(places).CanChooseFiles(false).PromptForSingleSelection()
 	}
 	w = NewWindow(Outside{
-		System: runtime.GOOS,
-		Memory: memory, Cache: cache, Games: session.FromSource, NewGame: project.New,
+		System:  runtime.GOOS,
+		Folders: folders, Cache: cache, Games: session.FromSource, NewGame: project.New,
 		Quit:       func() { app.Quit() },
 		PickFolder: func() (string, error) { return ask("Open Project", false) },
 		PickPlace:  func() (string, error) { return ask("Where to Put the Game", true) },
@@ -222,7 +223,7 @@ func Run(dir string) error {
 
 // loadSettings takes over those of the game in a directory.
 func (m *model) loadSettings(dir string) {
-	settings := session.SettingsOf(dir)
+	settings := m.settingsOf(dir)
 	m.snapping.keep = settings.KeepSnapping
 	m.snapping.load(settings.Snapping())
 	m.panels.follow(settings.LayoutOf("", m.panels.first))

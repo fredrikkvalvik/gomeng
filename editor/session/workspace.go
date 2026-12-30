@@ -26,13 +26,9 @@ type Games func(dir string, log *Log) (Launcher, error)
 
 // Workspace has the project that is open, and remembers the ones before.
 type Workspace struct {
-	recentFile string // has the recent directories
-	placeFile  string // has the directory that the last new game went in
-	games      Games
-	out        Output
-
-	settings sync.Mutex // held while using codeFile
-	codeFile string     // has the command that opens code
+	Folders
+	games Games
+	out   Output
 
 	mu      sync.Mutex // held while opening and closing
 	session *Session   // nil if no project is open
@@ -43,25 +39,18 @@ type Workspace struct {
 // NewGame makes a new game in a directory. It is project.New, except in tests.
 type NewGame func(ctx context.Context, dir, title string) (note string, err error)
 
-// NewWorkspace returns a workspace without an open project. It stores
-// what it remembers in dir. Every session it opens uses out.
-func NewWorkspace(dir string, games Games, out Output) *Workspace {
-	recent := filepath.Join(dir, "recent")
-	return &Workspace{recentFile: recent, placeFile: filepath.Join(dir, "new-games"), codeFile: filepath.Join(dir, "code-command"), games: games, out: out, recent: readAs[[]string](recent)}
+// NewWorkspace returns a workspace without an open project, for the user with these folders.
+// Every session it opens uses out.
+func NewWorkspace(of Folders, games Games, out Output) *Workspace {
+	return &Workspace{Folders: of, games: games, out: out, recent: of.recent()}
 }
 
-// Memory returns the directory where the editor of the user remembers things.
-func Memory() (string, error) {
-	config, err := os.UserConfigDir()
-	if err != nil {
-		return "", fmt.Errorf("find where to remember projects: %w", err)
-	}
-	return filepath.Join(config, "gomeng"), nil
-}
+// recent returns the directories of the last projects, the newest first.
+func (f Folders) recent() []string { return readAs[[]string](filepath.Join(f.State, recentFile)) }
 
 // LastGame returns the directory of the last project that is still there, or nothing.
-func LastGame(memory string) string {
-	for _, dir := range readAs[[]string](filepath.Join(memory, "recent")) {
+func (f Folders) LastGame() string {
+	for _, dir := range f.recent() {
 		if project.Is(dir) == nil {
 			return dir
 		}
@@ -71,7 +60,7 @@ func LastGame(memory string) string {
 
 // NewGamesIn returns the directory that the last new game went in, or that of the user.
 func (w *Workspace) NewGamesIn() string {
-	if place, err := os.ReadFile(w.placeFile); err == nil {
+	if place, err := os.ReadFile(filepath.Join(w.State, placeFile)); err == nil {
 		if info, err := os.Stat(string(place)); err == nil && info.IsDir() {
 			return string(place)
 		}
@@ -92,11 +81,7 @@ func (w *Workspace) Create(newGame NewGame, parent, title string) (dir, note str
 }
 
 func (w *Workspace) rememberPlace(parent string) {
-	err := os.MkdirAll(filepath.Dir(w.placeFile), 0o755)
-	if err == nil {
-		err = os.WriteFile(w.placeFile, []byte(parent), 0o644)
-	}
-	if err != nil {
+	if err := replaceFile(filepath.Join(w.State, placeFile), []byte(parent)); err != nil {
 		slog.Warn("place of new games not saved", "error", err) // the game is there all the same
 	}
 }
@@ -127,6 +112,10 @@ func (w *Workspace) Open(dir string) (*Session, error) {
 		if !replaced.Load() {
 			w.out.Pictured(p)
 		}
+	}
+	w.out.Log.Clear()
+	for _, problem := range w.SettingsOf(dir).Problems() {
+		w.out.Log.warn(problem.Error())
 	}
 	w.session = Start(game, dir, out)
 	w.remember(dir)
@@ -159,7 +148,7 @@ func (w *Workspace) remember(dir string) {
 	w.recent = slices.DeleteFunc(w.recent, func(other string) bool { return other == dir })
 	w.recent = slices.Insert(w.recent, 0, dir)
 	w.recent = w.recent[:min(len(w.recent), recentLimit)]
-	if err := writeAs(w.recentFile, w.recent); err != nil {
+	if err := writeAs(filepath.Join(w.State, recentFile), w.recent); err != nil {
 		slog.Warn("recent projects not saved", "error", err) // the project is open all the same
 	}
 }

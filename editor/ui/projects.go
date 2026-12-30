@@ -97,7 +97,6 @@ func (m *model) switchTo(dir string) {
 	m.connect(opened)
 	m.panel.clear()
 	m.shownEntry.clear()
-	m.emptyLog()
 	m.selected.Set("")
 	m.clearSearch()
 	m.closeTable()
