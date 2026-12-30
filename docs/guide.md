@@ -70,7 +70,7 @@ It ends when you close the window of the game, or press Ctrl+C in the terminal.
 
 ## Get the examples
 
-Gomeng comes with a dozen [games to try and learn from](#the-examples), and most of this guide uses them. They are in the folder of Gomeng itself. You also need [mise](https://mise.jdx.dev), which installs the right version of Go and runs the commands of the project:
+Gomeng comes with a few [games to try and learn from](#the-examples), and many chapters of this guide use one of them. They are in the folder of Gomeng itself. You also need [mise](https://mise.jdx.dev), which installs the right version of Go and runs the commands of the project:
 
 ```sh
 git clone https://github.com/fredrikkvalvik/gomeng
@@ -80,7 +80,7 @@ mise install
 mise run editor
 ```
 
-`mise trust` allows the commands of this project, and is needed once. The last one opens the editor with the example `mover`, a square that flies in a circle when you play it. With a name behind it, it opens another example, such as `mise run editor waves`.
+`mise trust` allows the commands of this project, and is needed once. The last one opens the editor with the example `mover`, a square that flies in a circle when you play it. With a name behind it, it opens another example, such as `mise run editor bird`.
 
 `mise run install`, in this folder, installs `gomeng` from it.
 
@@ -415,16 +415,14 @@ Every scene is a file in the `scenes` folder. Players start in the one with the 
 
 ### The settings of a game
 
-At the top of the project is **Game settings**. Click it, and the panel on the right shows what counts for the whole game: its title, the size of its screen, and the scene that it starts with. Cmd+Z and Cmd+S work there too. The file is `game.toml`, in the folder of the game. This is the one of `examples/waves`:
+At the top of the project is **Game settings**. Click it, and the panel on the right shows what counts for the whole game: its title, the size of its screen, and the scene that it starts with. Cmd+Z and Cmd+S work there too. The file is `game.toml`, in the folder of the game. This is the one of `examples/bird`:
 
 ```toml
 format = 1
-title = "Waves"
-width = 640
-height = 480
-filter = "smooth"
+title = "Bird"
+width = 288
+height = 320
 start = "main"
-global = "global"
 ```
 
 What the file leaves out has its usual value, which the editor shows in grey.
@@ -442,6 +440,8 @@ When you change one of these, the game starts over with the scene that you have 
 ## Your first own game
 
 This chapter makes a small game from nothing: the player collects coins. In the end you have a file that you can give to somebody.
+
+Many of the later chapters add something to this game. They need only its player, so to begin with one of those, just [make the game](#make-it).
 
 ### Make it
 
@@ -534,19 +534,126 @@ The program and the engine of a game talk to each other, so they have to fit. If
 
 ## Scripts that work together
 
-So far, every script minds its own entity. The second example, `examples/waves`, is a small game: enemies walk across the screen, a tower shoots at them, and each one it beats gives gold. Open it and press **Play**:
+So far, every script minds its own entity. In this chapter, enemies come into [Coin Hunt](#your-first-own-game): they walk across the screen, the player beats those that come close, and each one gives gold.
 
-```sh
-mise run editor waves
+Create `scripts/enemies.go` in the folder of the game. The next sections explain what is in it:
+
+```go
+package scripts
+
+import "github.com/fredrikkvalvik/gomeng/engine/script"
+
+func init() {
+	script.Register(func() script.Script { return &Spawner{Count: 5, Pause: 1} })
+	script.Register(func() script.Script { return &Enemy{Speed: 80, Health: 1, Reward: 1} })
+	script.Register(func() script.Script { return &Sword{Reach: 60, Strength: 3} })
+}
+
+// EnemyDue tells the spawner that it is time for the next enemy.
+type EnemyDue struct{}
+
+// Damage hurts the entity it is sent to.
+type Damage struct{ Amount float64 }
+
+// EnemyDied is announced by an enemy that has no health left.
+type EnemyDied struct{ Reward int }
+
+// Spawner makes a wave of enemies, and goes to a scene when all of them are beaten.
+type Spawner struct {
+	Template script.TemplateRef
+	Count    int
+	Pause    float64 // seconds between two enemies
+	Next     script.SceneRef
+
+	Made, Died int // how far the wave is
+}
+
+func (s *Spawner) ScriptName() string { return "Spawner" }
+
+func (s *Spawner) Handlers() []script.Handler {
+	return []script.Handler{script.On(s.Make), script.On(s.CountDead)}
+}
+
+func (s *Spawner) Start(ctx script.Context) { s.Make(ctx, EnemyDue{}) }
+
+func (s *Spawner) Update(ctx script.Context, dt float64) {}
+
+func (s *Spawner) Make(ctx script.Context, due EnemyDue) {
+	if s.Made == s.Count {
+		return
+	}
+	s.Made++
+	ctx.Spawn(s.Template, ctx.Position())
+	ctx.After(s.Pause, EnemyDue{})
+}
+
+func (s *Spawner) CountDead(ctx script.Context, died EnemyDied) {
+	s.Died++
+	if s.Died == s.Count && s.Next.IsSet() {
+		ctx.SwitchScene(s.Next)
+	}
+}
+
+// Enemy walks to the left, and comes in again on the right.
+type Enemy struct {
+	Speed  float64 // units per second
+	Health float64
+	Reward int
+}
+
+func (e *Enemy) ScriptName() string { return "Enemy" }
+
+func (e *Enemy) Handlers() []script.Handler { return []script.Handler{script.On(e.TakeDamage)} }
+
+func (e *Enemy) Update(ctx script.Context, dt float64) {
+	at := ctx.Position()
+	at.X = script.Wrap(at.X-e.Speed*dt, -20, 660)
+	ctx.SetPosition(at)
+}
+
+func (e *Enemy) TakeDamage(ctx script.Context, damage Damage) {
+	if e.Health <= 0 {
+		return
+	}
+	e.Health -= damage.Amount
+	if e.Health <= 0 {
+		ctx.Announce(EnemyDied{Reward: e.Reward})
+		ctx.Destroy(ctx.ID())
+	}
+}
+
+// Sword hurts every enemy that is close to its entity.
+type Sword struct {
+	Reach    float64 `gizmo:"radius"`
+	Strength float64 // damage per second
+}
+
+func (s *Sword) ScriptName() string { return "Sword" }
+
+func (s *Sword) Update(ctx script.Context, dt float64) {
+	for _, enemy := range ctx.Group("enemy") {
+		if enemy.Position().Distance(ctx.Position()) < s.Reach {
+			ctx.Send(enemy.ID(), Damage{Amount: s.Strength * dt})
+		}
+	}
+}
 ```
+
+Then, in the editor:
+
+1. Click the arrow above the list and then the plus. Choose **New Template**, type `enemy`, and press Enter. The template opens with one entity.
+2. Set its `Groups` to `enemy`, its `Position` to 320 and 180, and its `Tint` to `#ff6060`. Add a **Sprite** with the `Image` `player.png`, and **Script: Enemy**. Press Cmd+S.
+3. Go back to the scene `main`. Add an entity called `Spawner` at 660, 180, just outside of the screen. Give it the **Script: Spawner**, and choose `enemy` for its `Template`.
+4. Select **Player**, and add **Script: Sword**.
+5. Press **Play**. Five red squares come in, one after the other. Those that come close to the player are gone.
 
 While it plays, entities that scripts make show up at the end of the list, under **Made by scripts**. They are grouped by name, with a count. Click the arrow next to a group to open it, and select an entity to see its values, which can only be read. The button with two arrows, at the top right of the list, closes everything that is open, or opens everything if nothing is. **Stop** removes all of them.
 
 ### Making and removing entities
 
-The enemies are copies of a **template**: an entity stored in a file of its own, with everything it needs. The project has the templates below the scenes: click the arrow above the list, and then `enemy`, to see this one: a red circle with the script `Enemy`.
+The enemies are copies of a **template**: an entity stored in a file of its own, with everything it needs. The project has the templates below the scenes.
 
-A script makes a copy with `Spawn`, and says where it goes. This is from the script that makes the wave, in `spawner.go`:
+A script makes a copy with `Spawn`, and says where it goes. `Spawner` makes each enemy where it is itself:
 
 ```go
 ctx.Spawn(s.Template, ctx.Position())
@@ -564,7 +671,7 @@ A new entity appears once all scripts have updated, and one that is destroyed go
 
 ### Finding entities
 
-With an ID, `ctx.Entity` gives you the entity itself, so that you can read or change its position, rotation, scale, layer, tint and text, or hide it. It also says if there is one, because an enemy can be gone from one moment to the next:
+With an ID, `ctx.Entity` gives you the entity itself, so that you can read or change its position, rotation, scale, layer, tint and text, or hide it. It also says if there is one, because an enemy can be gone from one moment to the next. This is for a shot that follows an enemy, whose ID it has in its field `Target`:
 
 ```go
 target, ok := ctx.Entity(s.Target)
@@ -576,12 +683,13 @@ if !ok {
 
 `ctx.Find` returns the entity with a name, such as `Map`. It is for what there is one of. `ctx.Child` looks for a name among the children of an entity, and their children. `ctx.Children()` returns the children themselves, and `ctx.Parent()` the parent.
 
-Of other things there are many. Those can be in a **group**. Every entity has the value `Groups`, below its position: the names of the groups it is in, with commas between them. The template `enemy` is in the group `enemy`, and the tower shoots at the first one in it:
+Of other things there are many. Those can be in a **group**. Every entity has the value `Groups`, below its position: the names of the groups it is in, with commas between them. The template `enemy` is in the group `enemy`, and `Sword` goes through everything in it:
 
 ```go
-enemies := ctx.Group(t.Aim)
-if len(enemies) == 0 {
-	return
+for _, enemy := range ctx.Group("enemy") {
+	if enemy.Position().Distance(ctx.Position()) < s.Reach {
+		// …
+	}
 }
 ```
 
@@ -604,11 +712,11 @@ Two components are different: a `Tilemap` is read and changed [as a map](#readin
 
 ### Sending messages
 
-A shot that reaches an enemy has to hurt it. It does that with a **message**, which can be any Go type of your own. All messages of this game are in `messages.go`:
+The sword has to hurt the enemies that are close. It does that with a **message**, which can be any Go type of your own:
 
 ```go
 // Damage hurts the entity it is sent to.
-type Damage struct{ Amount int }
+type Damage struct{ Amount float64 }
 
 // EnemyDied is announced by an enemy that has no health left.
 type EnemyDied struct{ Reward int }
@@ -617,7 +725,7 @@ type EnemyDied struct{ Reward int }
 There are two ways to pass one on. `Send` gives it to one entity:
 
 ```go
-ctx.Send(s.Target, Damage{Amount: s.Damage})
+ctx.Send(enemy.ID(), Damage{Amount: s.Strength * dt})
 ```
 
 `Announce` gives it to every script that wants to know:
@@ -638,55 +746,104 @@ func (e *Enemy) TakeDamage(ctx script.Context, damage Damage) {
 }
 ```
 
-The type of the last argument, `Damage`, decides which messages the method gets. The shot does not know what an enemy is, so it could hurt anything that takes `Damage`.
+The type of the last argument, `Damage`, decides which messages the method gets. The sword does not know what an enemy is, so it could hurt anything that takes `Damage`.
+
+A script can also send a message to itself, some time later. That is how `Spawner` waits between two enemies, see [Waiting](#waiting).
 
 If no script handles a message, the log says so.
 
 ### Going to another scene
 
-When the whole wave is beaten, the spawner goes to the scene `won`:
+When the whole wave is beaten, the spawner goes to the scene in its field `Next`:
 
 ```go
 ctx.SwitchScene(s.Next)
 ```
 
+It can be the one that is open. Choose `main` for **Next**, and the next wave comes when the last enemy is beaten.
+
 `ctx.Quit()` ends the game, for a button in your menu. While you play in the editor, it does what closing the game's window does: the game pauses.
 
 A scene always starts from the beginning. That raises a question: where does the gold stay?
 
-It is in the **global scene**, which is always there while the others come and go. It is a scene like any other, and has a globe in the list of the project. A right click on a scene and **Make Global** gives it this role. In the [settings of the game](#the-settings-of-a-game), the field **Global** says which one it is, and **None** there means that the game has no such scene.
+In the **global scene**, which is always there while the others come and go. It is a scene like any other, and has a globe in the list of the project. A right click on a scene and **Make Global** gives it this role. In the [settings of the game](#the-settings-of-a-game), the field **Global** says which one it is, and **None** there means that the game has no such scene.
 
-The global scene of this game has one entity, with the script `Bank`. It listens for `EnemyDied`, adds the reward to the gold, and announces `GoldChanged`. The script that shows the gold, `Purse`, listens for that. No other script can change the gold, so if the number is ever wrong, there is only one file to look in.
-
-**Asking the global scene.** When a scene begins, `Purse` does not know yet how much gold there is. So it asks, and the answer is the message that it listens for anyway:
+One script, `Bank`, has the gold, and another one, `Purse`, shows it. Create `scripts/gold.go`:
 
 ```go
+package scripts
+
+import (
+	"fmt"
+
+	"github.com/fredrikkvalvik/gomeng/engine/script"
+)
+
+func init() {
+	script.Register(func() script.Script { return &Bank{} })
+	script.Register(func() script.Script { return &Purse{} })
+}
+
+// GoldChanged is announced by the bank, and GoldAsked by those who want to know.
+type (
+	GoldChanged struct{ Gold int }
+	GoldAsked   struct{}
+)
+
+// Bank is in the global scene, and owns the gold of the player.
+type Bank struct{ Gold int }
+
+func (b *Bank) ScriptName() string { return "Bank" }
+
+func (b *Bank) Handlers() []script.Handler {
+	return []script.Handler{script.On(b.TakeReward), script.On(b.Tell)}
+}
+
+func (b *Bank) Update(ctx script.Context, dt float64) {}
+
+func (b *Bank) TakeReward(ctx script.Context, died EnemyDied) {
+	b.Gold += died.Reward
+	ctx.Announce(GoldChanged{Gold: b.Gold})
+}
+
+func (b *Bank) Tell(ctx script.Context, asked GoldAsked) {
+	ctx.Announce(GoldChanged{Gold: b.Gold})
+}
+
+// Purse shows the gold in the Text of its entity.
+type Purse struct{}
+
+func (p *Purse) ScriptName() string { return "Purse" }
+
+func (p *Purse) Handlers() []script.Handler { return []script.Handler{script.On(p.Show)} }
+
 func (p *Purse) Start(ctx script.Context) { ctx.Announce(GoldAsked{}) }
+
+func (p *Purse) Update(ctx script.Context, dt float64) {}
 
 func (p *Purse) Show(ctx script.Context, changed GoldChanged) {
 	ctx.SetText(fmt.Sprintf("Gold: %d", changed.Gold))
 }
 ```
 
-`Bank` has a method for the question:
+1. In the project, make a new scene called `global`. Add an entity called `Bank` to it, with **Script: Bank**, and save.
+2. Click the arrow above the list, right-click `global`, and choose **Make Global**.
+3. In `main`, add an entity called `Gold` at 60, 20, with a **Text** and **Script: Purse**. Save.
+4. Press **Play**. Every enemy that you beat gives gold, and it is still there in the next wave.
 
-```go
-func (b *Bank) Tell(ctx script.Context, asked GoldAsked) {
-	ctx.Announce(GoldChanged{Gold: b.Gold})
-}
-```
+No other script can change the gold, so if the number is ever wrong, there is only one file to look in.
 
-The answer arrives in the same update. If only the one who asks should get it, put its ID into the question, such as `GoldAsked{By: ctx.ID()}`, and answer with `ctx.Send(asked.By, …)`. [What keeps what](#what-keeps-what) has an example.
+**Asking the global scene.** When a scene begins, `Purse` does not know yet how much gold there is. So it asks in its `Start`, with `GoldAsked`. The answer is the message that it listens for anyway, `GoldChanged`. It arrives in the same update. If only the one who asks should get it, put its ID into the question, such as `GoldAsked{By: ctx.ID()}`, and answer with `ctx.Send(asked.By, …)`. [What keeps what](#what-keeps-what) has an example.
 
 ### Try it: a boss
 
-1. Click the arrow above the list and then the plus. Choose **New Template**, type `boss`, and press Enter. The template opens with one entity. Set its `Groups` to `enemy`, so that the tower shoots at it.
-2. Set its `Position` to 320 and 240, so that you can see it, and its `Scale` to 2 and 2. A copy goes where the script puts it, so the position is only for you.
-3. Add a **Sprite** with the `Image` `enemy.png`.
-4. Add the script **Enemy**. Set its `Health` to 10 and its `Reward` to 5.
+1. Click the arrow above the list and then the plus. Choose **New Template**, type `boss`, and press Enter. The template opens with one entity. Set its `Groups` to `enemy`, so that the sword hurts it.
+2. Set its `Position` to 320 and 180, so that you can see it, and its `Scale` to 2 and 2. A copy goes where the script puts it, so the position is only for you.
+3. Add a **Sprite** with the `Image` `player.png`.
+4. Add the script **Enemy**. Set its `Health` to 5 and its `Reward` to 5.
 5. Press Cmd+S, and go back to `main`.
 6. Select **Spawner** in the list. Set its `Template` to `boss` and its `Count` to 1.
-7. Press **Play**. One large enemy appears, and gives five gold.
+7. Press **Play**. One large enemy appears. Stay close to it until it is beaten, and it gives five gold.
 
 ### Placing a template many times
 
@@ -741,15 +898,7 @@ The game has only the scripts of packages that are imported there. `my-game` is 
 
 ## Text, the camera and the mouse
 
-The example `examples/cards` is a hand of cards. Open it, press **Play**, and then the **Play** button in the game:
-
-```sh
-mise run editor cards
-```
-
-Point at a card, and it rises. Drag it onto a field to play it, which costs the energy in its corner. The goblins on the road then walk around it. Drag the map to look around. **End turn** lets you choose a new card, and gives you a new hand.
-
-The entities of this chapter are in the scene `main`. The editor opens with `menu`, so click the arrow above the list and choose the other one.
+This chapter is about what the player sees, and how the game notices what the player does. The exercises go on with [Coin Hunt](#your-first-own-game).
 
 ### Showing text
 
@@ -758,7 +907,7 @@ A `Text` component shows words. Its `Size` is in pixels, and its `Color` is writ
 A script changes the text of its entity with `SetText`:
 
 ```go
-ctx.SetText(fmt.Sprintf("Energy: %d of %d", changed.Energy, changed.Most))
+ctx.SetText(fmt.Sprintf("Gold: %d", changed.Gold))
 ```
 
 ### What is on top
@@ -793,15 +942,54 @@ The package `camera`, in `packages/camera`, has the usual calculations. Like the
 | `AreaOf(tiles)` | The area of a [map](#maps) that is seen straight from above |
 | `Snap(at, view)` | The closest place on a whole pixel of a [small screen](#a-small-screen), so that nothing trembles |
 
-In `cards`, `map.go` moves the camera when you drag the map, and keeps it on the map:
+This moves a camera to the place `at`, but never past the edge of a map. `tiles` is the [map](#reading-and-changing-a-map):
 
 ```go
 eye.SetPosition(camera.Keep(at, ctx.View(), camera.AreaOf(tiles)))
 ```
 
-For a camera that follows somebody, see `follow.go` in `examples/climb`. Two things matter there:
+And this is a script for a camera that follows the player:
 
-- The camera comes after the hero in the list of entities. Scripts update in that order, so it follows where the hero is now.
+```go
+package scripts
+
+import (
+	"github.com/fredrikkvalvik/gomeng/engine/script"
+	"github.com/fredrikkvalvik/gomeng/packages/camera"
+)
+
+func init() {
+	script.Register(func() script.Script { return &Follow{Haste: 6} })
+}
+
+// Follow keeps the camera at the player.
+type Follow struct {
+	Haste float64 // how soon it is there
+
+	state followState
+}
+
+type followState struct{ At script.Vec2 }
+
+func (f *Follow) ScriptName() string { return "Follow" }
+
+func (f *Follow) Start(ctx script.Context) { f.state.At = ctx.Position() }
+
+func (f *Follow) Update(ctx script.Context, dt float64) {
+	if player, ok := ctx.Find("Player"); ok {
+		f.state.At = camera.Follow(f.state.At, player.Position(), f.Haste, dt)
+		ctx.SetPosition(camera.Snap(f.state.At, ctx.View()))
+	}
+}
+
+func (f *Follow) SaveState() ([]byte, error) { return script.Encode(f.state) }
+
+func (f *Follow) LoadState(data []byte) error { return script.Decode(data, &f.state) }
+```
+
+To try it, save it as `scripts/follow.go`, and add an entity at 320, 180 with a **Camera** and **Script: Follow**. Two things matter here:
+
+- The camera comes after the player in the list of entities. Scripts update in that order, so it follows where the player is now.
 - The script keeps the exact place in a field of its own, and calls `Snap` only for `SetPosition`. `Follow` goes on from the exact place. Otherwise its smallest steps would be rounded away.
 
 ### From one place to another
@@ -833,7 +1021,7 @@ What the user does arrives as messages, which scripts handle like [any other](#s
 
 Only the topmost area under the pointer gets the message. What is behind it hears nothing, so a click in a window never presses a button that the window covers.
 
-The engine does not move anything by itself. This is how a card follows the pointer:
+The engine does not move anything by itself. This is how a card in a card game follows the pointer:
 
 ```go
 func (c *Card) Follow(ctx script.Context, dragged script.Dragged) {
@@ -905,11 +1093,11 @@ While a [window](#panels-and-windows) is open, only its own scripts hear about k
 
 A script can also ask for a certain key: `ctx.KeyHeld(script.KeyShift)`, and `pressed.Key` in the message.
 
-### Try it: another key for a jump
+### Try it: another key to fly
 
-1. Run `mise run editor climb`, click **Play**, and start a new game. Space, the up arrow and W make the hero jump.
+1. Run `mise run editor bird`, and click **Play**. Space, the up arrow and the left button of the mouse make the bird fly.
 2. In the editor, click the arrow above the list of entities, and then **actions** under **Data**.
-3. Click the row **jump**. In the panel on the right, change **Inputs** to `Space, ArrowUp, W, J`, and press Enter.
+3. Click the row **flap**. In the panel on the right, change **Inputs** to `Space, ArrowUp, MouseLeft, J`, and press Enter.
 4. Go back to the game, and press J.
 
 ### Asking where the mouse is
@@ -928,9 +1116,9 @@ A click on a `Button` is no action: with `MouseLeft` for `shoot`, clicking **Pau
 
 ### Try it: a tower that you aim
 
-In `waves`, the tower shoots by itself. Take over:
+This goes on with the [enemies](#scripts-that-work-together) in Coin Hunt.
 
-1. Create `examples/waves/scripts/gunner.go`:
+1. Create `scripts/gunner.go`:
 
 ```go
 package scripts
@@ -938,52 +1126,43 @@ package scripts
 import "github.com/fredrikkvalvik/gomeng/engine/script"
 
 func init() {
-	script.Register(func() script.Script { return &Gunner{Pause: 0.2} })
+	script.Register(func() script.Script { return &Gunner{Strength: 4} })
 }
 
-// Gunner turns towards the mouse, and shoots at the enemy under it.
+// Gunner turns towards the mouse, and hurts the enemy under it.
 type Gunner struct {
-	Pause float64 // seconds between shots
-	Shot  script.TemplateRef
-
-	loading bool
+	Strength float64 // damage per second
 }
 
 func (g *Gunner) ScriptName() string { return "Gunner" }
 
-func (g *Gunner) Handlers() []script.Handler { return []script.Handler{script.On(g.Load)} }
-
-func (g *Gunner) Load(ctx script.Context, loaded Loaded) { g.loading = false }
-
 func (g *Gunner) Update(ctx script.Context, dt float64) {
-	mouse, at := ctx.Pointer(), ctx.Position()
+	mouse := ctx.Pointer()
 	if !mouse.Inside {
 		return
 	}
-	ctx.SetRotation(mouse.Position.Sub(at).Angle())
-	if g.loading || mouse.Over != "" || !ctx.KeyHeld(script.MouseLeft) {
+	ctx.SetRotation(mouse.Position.Sub(ctx.Position()).Angle())
+	if mouse.Over != "" || !ctx.KeyHeld(script.MouseLeft) {
 		return
 	}
 	for _, e := range ctx.At(mouse.Position) {
 		if e.InGroup("enemy") {
-			g.loading = true
-			ctx.After(g.Pause, Loaded{})
-			ctx.Send(ctx.Spawn(g.Shot, at), Target{Entity: e.ID()})
+			ctx.Send(e.ID(), Damage{Amount: g.Strength * dt})
 			return
 		}
 	}
 }
 ```
 
-2. Run `mise run editor waves`, and select **Tower**. Remove the script **Tower** from it, and add the script **Gunner**. Choose `shot` for its **Shot**.
+2. In `main`, add an entity called `Tower` at 320, 320. Give it a **Panel** with the `Size` 32 and 32 and the `Color` `#5a6988`, and **Script: Gunner**.
 3. Right-click **Tower** in the list and choose **Add Child**. Call the new entity `Barrel`, and set its `Position` to 24 and 0. Add a **Panel** to it, with the `Size` 24 and 8 and the `Color` `#8b9bb4`.
-4. Press **Play**. The barrel follows the mouse. Hold the button on an enemy to shoot at it.
+4. Press **Play**. The barrel follows the mouse. Hold the button on an enemy for a moment, and it is beaten.
 
 The barrel turns with the tower, because it is its child.
 
 ### Try it: a button that counts
 
-Create `examples/cards/scripts/clicks.go`:
+Create `scripts/clicks.go` in the folder of Coin Hunt:
 
 ```go
 package scripts
@@ -1017,9 +1196,9 @@ func (c *Clicks) Click(ctx script.Context, clicked script.Clicked) {
 
 Then, in the editor:
 
-1. Press **Stop** if the game is playing, make sure that `main` is open, and add an entity. Call it `Counter`, and set its `Layer` to 10, so that it is above the map.
+1. Press **Stop** if the game is playing, and add an entity to `main`. Call it `Counter`, and set its `Layer` to 10, so that it is above everything else.
 2. Add the components **Text**, **Area**, **Fixed** and **Script: Clicks**. Set the `Text` to `Click me`.
-3. Set its `Position` to 160 and 40.
+3. Set its `Position` to 160 and 60.
 4. Press **Play**, and click the text in the game's window.
 
 ## Moving, aiming and luck
@@ -1149,23 +1328,23 @@ func (m *Moth) LoadState(data []byte) error { return script.Decode(data, &m.stat
 
 ## Choosing a look
 
-What a game looks like comes from a few of its [settings](#the-settings-of-a-game). The example `looks` is a small scene to try them in. Open it, and press **Play**:
+What a game looks like comes from a few of its [settings](#the-settings-of-a-game). The example `bird` is made of pixel art, and good for trying them. Open it:
 
 ```sh
-mise run editor looks
+mise run editor bird
 ```
 
-Walk with the arrow keys, and press the button **Closer** in the corner. Then click the arrow above the list, and **Game settings**. These decide the look:
+Click the arrow above the list, and then **Game settings**. These decide the look:
 
-| Setting | In `looks` |
+| Setting | In `bird` |
 |---|---|
-| **Width**, **Height** | 320 and 180 |
-| **UnitPixels** | 16: a tile is one unit |
+| **Width**, **Height** | 288 and 320 |
+| **UnitPixels** | 1: a pixel is one unit |
 | **Filter** | `crisp` |
 | **SmallScreen** | off |
 | **WholeSteps** | off |
 
-The last three have the values here that they have in a new game. With those, pixel art keeps its square pixels, while everything moves, turns and zooms smoothly.
+The last four have the values here that they have in a new game. With those, pixel art keeps its square pixels, while everything moves, turns and zooms smoothly.
 
 ### How much fits on the screen
 
@@ -1206,7 +1385,7 @@ The engine comes with two fonts. Texts have a plain one, unless their `Font` is 
 
 ### Units
 
-Positions in a scene are in **units**. A unit is as large as you want. `cards` has tiles of 16 by 16 pixels, and `UnitPixels` in its settings is 16, so a tile is one unit.
+Positions in a scene are in **units**. A unit is as large as you want. Say your game has tiles of 16 by 16 pixels. Set `UnitPixels` in its settings to 16, and a tile is one unit.
 
 A goblin with a speed of 1.9 then walks about two tiles per second, and the tile in column 5 and row 3 has its middle at 5.5 and 3.5. If you draw all images twice as large one day, set `UnitPixels` to 32, and the game plays the same. In a new game, a unit is one pixel.
 
@@ -1217,19 +1396,20 @@ Two things are in pixels:
 
 ### Try it: an old console
 
-1. Open `looks` in the editor and press **Play**. Look closely at the hammer that turns.
+1. Open `bird` in the editor, select **Bird**, and set its **Rotation** to 20. Look closely at it: its pixels are slanted squares.
 2. Click the arrow above the list, then **Game settings**. Switch on **SmallScreen** and **WholeSteps**.
-3. The hammer now has stairs along its edges, and the slime moves from pixel to pixel.
+3. The bird now has stairs along its edges. Press **Play**, and everything moves from pixel to pixel.
 4. Switch both off again, and choose `smooth` next to **Filter**. Now the pictures are blurred: this art is too small for it.
 
 ### Try it: see more of the world
 
-1. In the same place, set **Filter** back to `crisp`, **Width** to 384 and **Height** to 216.
-2. Each tile is still 16 by 16 pixels, but now 24 of them fit next to each other instead of 20. The button is still in its corner, because it has an `Anchor`.
+1. In the same place, set **Filter** back to `crisp`, and **Width** to 400.
+2. There is more room on the right now. The sky ends there, and when you play, you see the pipes appear.
+3. The score is no longer in the middle, because it has a fixed place. In `main`, select **Score**, and add an [**Anchor**](#placing-things) with the **Side** `top` and the **Offset** 0 and 20. Now it is in the middle at any width.
 
 ## Menus and windows
 
-The first thing `cards` shows is a menu. Open `menu` in the editor to see what it is made of: ordinary entities, with a few components that are made for this.
+A menu is made of ordinary entities, with a few components that are made for this. The next sections explain them, and then you [make one](#try-it-a-menu-for-a-break).
 
 ### Buttons
 
@@ -1243,8 +1423,8 @@ func (p *PauseMenu) Press(ctx script.Context, pressed script.Pressed) {
 	case "Resume":
 		ctx.SetSpeed(1)
 		ctx.SetHidden(true)
-	case "Main menu":
-		ctx.SwitchScene("menu")
+	case "Quit":
+		ctx.Quit()
 	}
 }
 ```
@@ -1263,19 +1443,19 @@ You cannot drag what these two place. To change the order in a stack, drag the e
 
 A `Panel` is the background of a menu or a window. If it has a `Size` of 0 and 0, and there is a `Stack` on the same entity, it is as large as the stack.
 
-Its `Image` can be tiny: `assets/panel.png` in `cards` is 12 by 12 pixels. Only the middle is stretched to the size of the panel. The outer pixels, as many as `Edge` says, keep their size, so borders and corners stay sharp. Buttons work the same way.
+Its `Image` can be tiny, such as 12 by 12 pixels. Only the middle is stretched to the size of the panel. The outer pixels, as many as `Edge` says, keep their size, so borders and corners stay sharp. Buttons work the same way.
 
-In `main`, look at **Pause menu**: it is a panel as large as the screen, in a colour you can see through. What looks like the window is its child.
+To make the game darker behind a window, use two panels: one as large as the screen, in a colour you can see through, and the window as its child.
 
-While a window is open, nothing behind it should react. That is what the component `Window` on **Pause menu** is for. As long as the entity is shown, keys and the mouse reach only it and its children. If several windows are open, the topmost gets everything. A `Window` does not pause the game; a script does that with [`ctx.SetSpeed(0)`](#pausing-and-going-faster).
+While a window is open, nothing behind it should react. That is what the component `Window` is for. As long as the entity is shown, keys and the mouse reach only it and its children. If several windows are open, the topmost gets everything. A `Window` does not pause the game; a script does that with [`ctx.SetSpeed(0)`](#pausing-and-going-faster).
 
-It is **hidden** until it is needed. Every entity has the switch `Hidden`, below its position. It hides the children too, but their scripts keep running, so that the window can wait for the message that opens it:
+A window is **hidden** until it is needed. Every entity has the switch `Hidden`, below its position. It hides the children too, but their scripts keep running, so that the window can wait for the message that opens it:
 
 ```go
-func (h *Help) Open(ctx script.Context, asked HelpAsked) { open(ctx) }
+func (h *Help) Open(ctx script.Context, asked HelpAsked) { ctx.SetHidden(false) }
 ```
 
-Here, `open` is a function of the game itself, in `effects.go`. It calls `ctx.SetHidden(false)` and lets the window fade in, which the next chapter explains.
+`HelpAsked` is a message of the game's own. The window can also [fade in](#fading-and-colouring).
 
 To work on a hidden window in the editor, switch `Hidden` off for a while.
 
@@ -1309,30 +1489,102 @@ When another button is selected, the menu's script gets the message `Selected`, 
 
 ### One look for everything
 
-None of the buttons in `cards` say what they look like. That comes from a `Theme`, a component with the images for panels and buttons, and the font, size and colour of text. It counts for its entity and everything below it. A theme in the global scene, as here, counts for the whole game.
+Your buttons need not say what they look like. A `Theme` does that for them: a component with the images for panels and buttons, and the font, size and colour of text. It counts for its entity and everything below it. A theme in the [global scene](#going-to-another-scene) counts for the whole game.
 
-What a button, panel or text says about itself comes before the theme. The three cards you can choose from after a turn are buttons with an image of their own.
+What a button, panel or text says about itself comes before the theme. So a single button can have an image of its own.
+
+### Try it: a menu for a break
+
+In [Coin Hunt](#your-first-own-game), Escape stops the game and opens a menu.
+
+1. Create `scripts/pausemenu.go`:
+
+```go
+package scripts
+
+import "github.com/fredrikkvalvik/gomeng/engine/script"
+
+func init() {
+	script.Register(func() script.Script { return &PauseMenu{} })
+}
+
+// PauseMenu stops the game while its entity is shown.
+type PauseMenu struct{}
+
+func (p *PauseMenu) ScriptName() string { return "PauseMenu" }
+
+func (p *PauseMenu) Handlers() []script.Handler {
+	return []script.Handler{script.On(p.Type), script.On(p.Press)}
+}
+
+func (p *PauseMenu) Update(ctx script.Context, dt float64) {}
+
+func (p *PauseMenu) Type(ctx script.Context, pressed script.KeyPressed) {
+	switch {
+	case ctx.Hidden() && pressed.Is("back"):
+		p.open(ctx)
+	case !ctx.Hidden() && pressed.Is("back"):
+		p.close(ctx)
+	}
+}
+
+func (p *PauseMenu) Press(ctx script.Context, pressed script.Pressed) {
+	switch pressed.Button {
+	case "Resume":
+		p.close(ctx)
+	case "Quit":
+		ctx.Quit()
+	}
+}
+
+func (p *PauseMenu) open(ctx script.Context) {
+	ctx.SetSpeed(0)
+	ctx.SetHidden(false)
+	clear := script.Color{R: 1, G: 1, B: 1, A: 0}
+	ctx.Animate("fade", 0.2, script.Linear, func(ctx script.Context, t float64) {
+		ctx.SetTint(clear.Mix(script.White(), t))
+	})
+}
+
+func (p *PauseMenu) close(ctx script.Context) {
+	ctx.SetSpeed(1)
+	ctx.SetHidden(true)
+}
+```
+
+The next chapter explains [`SetSpeed`](#pausing-and-going-faster) and [`Animate`](#changing-something-bit-by-bit).
+
+2. In `main`, add an entity called `Pause`, and set its `Layer` to 20. Add the components **Anchor**, **Panel**, **Stack**, **Window**, **Menu**, **Realtime** and **Script: PauseMenu**. Set the `Size` of the panel to 0 and 0, and its `Color` to `#262b44`.
+3. Right-click **Pause** in the list and choose **Add Child**. Call the new entity `Title`, and add a **Text** that says `Pause`.
+4. Add another child to **Pause**, called `Resume`. Give it a **Button** with the `Size` 100 and 28, and a **Text** that says `Resume`.
+5. Press Cmd+D to make a copy of that button. Set its `Name` and its `Text` to `Quit`. The panel grows to fit it.
+6. Select **Pause**, switch on `Hidden`, and save.
+7. Press **Play**, and then Escape in the game's window. Everything stands still, and you can choose a button with the mouse or the arrow keys. Escape also closes the menu.
 
 ### Try it: one more button
 
-1. Open `menu`, and select **How to play** in the list.
-2. Press Cmd+D to make a copy. The menu grows to fit it.
-3. Set the `Name` of the copy to `Credits`, and its `Text` to `Credits`.
-4. In `examples/cards/scripts/mainmenu.go`, add a case to `Press`:
+1. Switch off `Hidden` on **Pause** for a while, so that you see the menu. Select **Resume** in the list, and press Cmd+D.
+2. Set the `Name` and the `Text` of the copy to `Restart`.
+3. In `scripts/pausemenu.go`, give the script a field for the scene to start:
 
 ```go
-case "Credits":
-	if title, ok := ctx.Child("Title"); ok {
-		title.SetText("Made by me")
-	}
+type PauseMenu struct{ Again script.SceneRef }
 ```
 
-5. Save both, press **Play**, and click your button in the game's window.
-
-To see the buttons tell what they are, let the title follow the selection. Add this to `mainmenu.go`, and `script.On(m.Describe)` to the list in `Handlers`:
+4. Add a case to `Press`:
 
 ```go
-func (m *MainMenu) Describe(ctx script.Context, selected script.Selected) {
+case "Restart":
+	ctx.SwitchScene(p.Again)
+```
+
+5. Save it. In the editor, select **Pause**, choose `main` for its **Again**, and switch `Hidden` on again.
+6. Press **Play**, walk away from the middle, open the menu and click your button. The player is back in the middle.
+
+To see the buttons tell what they are, let the title follow the selection. Add this to `pausemenu.go`, and `script.On(p.Describe)` to the list in `Handlers`:
+
+```go
+func (p *PauseMenu) Describe(ctx script.Context, selected script.Selected) {
 	if title, ok := ctx.Child("Title"); ok {
 		title.SetText(selected.Button)
 	}
@@ -1341,13 +1593,13 @@ func (m *MainMenu) Describe(ctx script.Context, selected script.Selected) {
 
 Play again, and go through the menu with the arrow keys.
 
-To give all buttons another look, open `global`, select **Look**, and set `ButtonImage` to `panel.png`. Save it, and go back to `menu`.
+To give all buttons another look, add a **Theme** to **Pause**, and set its `ButtonImage` to `player.png`.
 
 ### Try it: a health bar
 
 A health bar is two panels: a dark one, and a red one in it that gets shorter.
 
-1. Create `examples/cards/scripts/health.go`:
+1. Create `scripts/health.go` in the folder of Coin Hunt:
 
 ```go
 package scripts
@@ -1380,7 +1632,7 @@ func (h *Health) Hurt(ctx script.Context, clicked script.Clicked) {
 }
 ```
 
-2. In the editor, press **Stop** if the game is playing, and open `main`. Add an entity, and call it `Health bar`. Set its `Position` to 160 and 40, and its `Layer` to 10.
+2. In the editor, press **Stop** if the game is playing, and open `main`. Add an entity, and call it `Health bar`. Set its `Position` to 560 and 20, and its `Layer` to 10.
 3. Add the components **Panel**, **Area**, **Fixed** and **Script: Health**. Set the `Size` of the panel to 62 and 8, and its `Color` to `#181425`.
 4. Right-click **Health bar** in the list and choose **Add Child**. Call the new entity `Fill`.
 5. Add the components **Panel** and **Anchor** to it. Set the `Size` of the panel to 60 and 6, and its `Color` to `#e43b44`. Set the `Side` of the anchor to `left`, and its `Offset` to 1 and 0.
@@ -1390,11 +1642,11 @@ In a real game, something else takes the health away, and tells the bar with a [
 
 ## Time
 
-Things in a game take time: a card glides to its place, a tower reloads, a window fades in. All of this is in the examples `cards` and `waves`.
+Things in a game take time: a card glides to its place, a tower reloads, a window fades in.
 
 ### Waiting
 
-`After` sends a message to the script itself when some seconds have passed. This is how the tower in `waves` reloads:
+`After` sends a message to the script itself when some seconds have passed. This is how a tower reloads after a shot:
 
 ```go
 t.loading = true
@@ -1418,7 +1670,7 @@ ctx.After(h.Seconds, HintOver{})
 
 ### Changing something bit by bit
 
-`Animate` calls a function on every update for as long as you say. This moves a card, in `effects.go` of `cards`:
+`Animate` calls a function on every update for as long as you say. This moves a card to the place `to`:
 
 ```go
 from := ctx.Position()
@@ -1436,7 +1688,7 @@ The function can change anything a script can change, and several things at once
 
 ### Fading and colouring
 
-Every entity has a `Tint`, a colour that everything it shows is multiplied with, and its children too. White changes nothing. A red one makes things red, which `waves` uses when an enemy is hit. The last part of a colour says how much there is to see, so changing that from 0 to 1 fades something in:
+Every entity has a `Tint`, a colour that everything it shows is multiplied with, and its children too. White changes nothing. A red one makes things red, for example an enemy that has just been hit. The last part of a colour says how much there is to see, so changing that from 0 to 1 fades something in:
 
 ```go
 clear := script.Color{R: 1, G: 1, B: 1, A: 0}
@@ -1449,13 +1701,13 @@ You can set a tint in the editor as well. There it is written like other colours
 
 ### Pausing, and going faster
 
-`ctx.SetSpeed(0)` pauses the game: scripts do not update, and everything they wait for or animate stands still. Buttons and messages go on working, so a menu can call `ctx.SetSpeed(1)` to continue. `ctx.SetSpeed(2)` makes the game twice as fast, which is what the button in `waves` does. Going to another scene sets the speed back to 1.
+`ctx.SetSpeed(0)` pauses the game: scripts do not update, and everything they wait for or animate stands still. Buttons and messages go on working, so a menu can call `ctx.SetSpeed(1)` to continue. `ctx.SetSpeed(2)` makes the game twice as fast. Going to another scene sets the speed back to 1.
 
-The pause menu in `cards` fades in while the game is paused. It can do so because it has a `Realtime` component, which makes an entity and its children ignore the speed.
+The [menu for a break](#try-it-a-menu-for-a-break) fades in while the game is paused. It can do so because it has a `Realtime` component, which makes an entity and its children ignore the speed.
 
-### Try it: a tower that beats like a heart
+### Try it: a square that beats like a heart
 
-1. Create `examples/waves/scripts/pulse.go`:
+1. Create `scripts/pulse.go` in the folder of [Coin Hunt](#your-first-own-game):
 
 ```go
 package scripts
@@ -1492,14 +1744,14 @@ func (p *Pulse) Grow(ctx script.Context, due Beat) {
 }
 ```
 
-2. Run `mise run editor waves`, select **Tower**, and add the script **Pulse**.
+2. In the editor, select **Player**, and add the script **Pulse**.
 3. Press **Play**. While it beats, change `script.EaseOut` to `script.Overshoot` and save.
 
 When you save a script, animations that are running jump to their end, while everything that waits goes on waiting. That is why the next beat comes from `After`.
 
 ### Drawing a change
 
-A `script.Curve` is a setting that you draw in the editor. It says what a value is at each moment, from the time 0, when something begins, to the time 1, when it is over. `curve.At(t)` returns the value at a time. In `swarm`, the number that shows how much a hit has hurt has two:
+A `script.Curve` is a setting that you draw in the editor. It says what a value is at each moment, from the time 0, when something begins, to the time 1, when it is over. `curve.At(t)` returns the value at a time. Take a number that shows how much a hit has hurt: it rises, and is gone after a moment. Its script has two curves:
 
 ```go
 type Number struct {
@@ -1510,12 +1762,16 @@ type Number struct {
 }
 ```
 
-Its animation asks both for their value on every update. Here `show` sets the scale and the tint:
+Its animation asks both for their value on every update:
 
 ```go
+from := ctx.Position()
+to := from.Sub(script.Vec2{Y: n.Rise})
 ctx.Animate("rise", n.Seconds, script.Linear, func(ctx script.Context, t float64) {
 	ctx.SetPosition(from.Mix(to, script.EaseOut(t)))
-	show(ctx, n.Size.At(t), n.Fade.At(t))
+	size := n.Size.At(t)
+	ctx.SetScale(script.Vec2{X: size, Y: size})
+	ctx.SetTint(script.Color{R: 1, G: 1, B: 1, A: n.Fade.At(t)})
 	if t == 1 {
 		ctx.Destroy(ctx.ID())
 	}
@@ -1534,7 +1790,7 @@ Data can have curves as well, see [Data](#data).
 
 ### Try it: draw a heartbeat
 
-A real heart beats twice, and then rests. This goes on from the tower above.
+A real heart beats twice, and then rests. This goes on from [the square above](#try-it-a-square-that-beats-like-a-heart).
 
 1. In `pulse.go`, replace the field `Size` by a curve:
 
@@ -1561,28 +1817,28 @@ A real heart beats twice, and then rests. This goes on from the tower above.
 	})
 ```
 
-4. Save. In the editor, select **Tower** and click the picture next to **Size**. Press **Play**, and drag the points while it beats.
+4. Save. In the editor, select **Player** and click the picture next to **Size**. Press **Play**, and drag the points while it beats.
 
 ## Sound
 
-`ctx.Play` plays a sound once. The sound is a WAV or OGG file in `assets/`, and the script has a [setting](#show-a-setting-in-the-scene) for it. This is from the tower of `waves`:
+`ctx.Play` plays a sound once. The sound is a WAV or OGG file in `assets/`, and the script has a [setting](#show-a-setting-in-the-scene) for it. This is from the script of `examples/bird`:
 
 ```go
-type Tower struct {
-	Bang script.SoundRef
+type Bird struct {
+	Wings script.SoundRef
 	// …
 }
 ```
 
-In the editor, choose `shot.wav` for **Bang**. In the code, the tower plays what was chosen:
+In the editor, **Wings** is set to `jump.wav`. In the code, the bird plays what was chosen:
 
 ```go
-ctx.Play(t.Bang)
+ctx.Play(b.Wings)
 ```
 
 When many things happen at once, the engine leaves out some of the same sounds, so that they do not become noise.
 
-**Music** is a component. Its `File` plays over and over while the scene runs, as loud as `Volume` says, from 0 to 1. If the next scene has the same music, it plays on; otherwise one fades into the other. In `cards`, it is in the global scene, so all scenes have it.
+**Music** is a component. Its `File` plays over and over while the scene runs, as loud as `Volume` says, from 0 to 1. If the next scene has the same music, it plays on; otherwise one fades into the other. Put it in the [global scene](#going-to-another-scene), and all scenes have it.
 
 When a script changes the `Music` of an entity, the old fades into the new. An empty `File` ends it. Here, `Cave` is a field of the script with the type `script.SoundRef`:
 
@@ -1590,7 +1846,7 @@ When a script changes the `Music` of an entity, the old fades into the new. An e
 script.Set(ctx, script.Music{File: p.Cave, Volume: 0.6})
 ```
 
-Only one music plays at a time: the first in the current scene, or else the first in the global scene. In `examples/quest`, one entity in the global scene plays the music of every place.
+Only one music plays at a time: the first in the current scene, or else the first in the global scene.
 
 **Buttons** get their sound from `ButtonSound` in the `Theme`, so all of them click without a script.
 
@@ -1631,9 +1887,13 @@ A sound that loops belongs to the entity whose script started it. It fades out w
 
 Loops go on where they were after a change to a script and in a saved game. For that, keep the ID in an exported field, such as `Playing string`: other fields are forgotten, and the script could no longer stop its sound.
 
-**A little variation** keeps a sound that is heard often from getting dull. In `examples/swarm`, each hit has a slightly different `Pitch`.
+**A little variation** keeps a sound that is heard often from getting dull. Give each one a slightly different `Pitch`:
 
-**A group** has a volume of its own. This makes all music quieter over half a second, as `examples/quest` does while somebody talks:
+```go
+ctx.PlaySound(script.Sound{File: h.Hit, Volume: 1, Pitch: 0.9 + 0.2*rand.Float64()})
+```
+
+**A group** has a volume of its own. This makes all music quieter over half a second, for example while somebody talks:
 
 ```go
 ctx.SetGroupVolume("music", 0.4, 0.5)
@@ -1645,9 +1905,9 @@ What a `Music` component plays is in the group `music`. The volume of a group co
 
 ### Try it: an instrument
 
-In `cards`, make an instrument that you play with the mouse: left and right move the sound to that side, and up and down change how high it is.
+In `bird`, make an instrument that you play with the mouse: left and right move the sound to that side, and up and down change how high it is.
 
-1. Create `examples/cards/scripts/instrument.go`:
+1. Create `examples/bird/scripts/instrument.go`:
 
 ```go
 package scripts
@@ -1675,14 +1935,12 @@ func (i *Instrument) Update(ctx script.Context, dt float64) {
 	if !mouse.Inside || !ctx.KeyHeld(script.MouseLeft) {
 		if i.Playing != "" {
 			ctx.StopSound(i.Playing)
-			ctx.SetGroupVolume("music", 1, 1)
 			i.Playing = ""
 		}
 		return
 	}
 	if i.Playing == "" {
 		i.Playing = ctx.PlaySound(script.Sound{File: i.Tone, Volume: 0.5, Loop: true, Fade: 0.2})
-		ctx.SetGroupVolume("music", 0.2, 0.5)
 	}
 	if tone, ok := ctx.Sound(i.Playing); ok {
 		// Both go from -1 to 1.
@@ -1694,15 +1952,15 @@ func (i *Instrument) Update(ctx script.Context, dt float64) {
 }
 ```
 
-2. Run `mise run editor cards`. Click the arrow above the list of entities and then the plus. Choose **New Scene**, type `band`, and press Enter.
-3. Click **+** to add an entity, and add the script **Instrument** to it. Choose `tone.wav` for its **Tone**.
-4. Press **Play**, hold the mouse button on the game, and move the mouse. The music of `cards` gets quieter while you play.
+2. Run `mise run editor bird`. Click the arrow above the list of entities and then the plus. Choose **New Scene**, type `band`, and press Enter.
+3. Click **+** to add an entity, and add the script **Instrument** to it. Choose `coin.wav` for its **Tone**.
+4. Press **Play**, hold the mouse button on the game, and move the mouse. The coin rings over and over, and follows the mouse.
 
 In the editor, you hear the game only while it plays. **Pause** and **Stop** silence it.
 
 ## Maps
 
-A map is a grid of small images, called **tiles**. In `cards`, the grass, the road and the river are one. The component is `Tilemap`:
+A map is a grid of small images, called **tiles**, such as grass, a road and a river. The component is `Tilemap`:
 
 - **`Sheet`** has the tiles. It is an entry in `data/sheets.toml`, as for [images that move](#a-sheet-and-its-animations), and each of its frames is a tile.
 - **`CellSize`** is how far it is from one cell of the grid to the next, in pixels.
@@ -1712,12 +1970,118 @@ The entity is at the top left corner of its map.
 
 The number of a tile is that of its frame plus 1, because 0 is an empty cell. So frame 0 is tile 1.
 
+### Images for the exercises
+
+The exercises of this chapter and the next go on with [Coin Hunt](#your-first-own-game), and need some tiles. This small program draws them. Save it as `draw/main.go` in the folder of the game:
+
+```go
+// Draw makes the images of the chapters about maps, and puts them in the folder assets.
+package main
+
+import (
+	"image"
+	"image/color"
+	"image/png"
+	"log"
+	"math"
+	"os"
+)
+
+var (
+	green = color.RGBA{99, 155, 71, 255}
+	brown = color.RGBA{166, 124, 82, 255}
+	blue  = color.RGBA{65, 125, 190, 255}
+	grey  = color.RGBA{139, 147, 160, 255}
+	dark  = color.RGBA{90, 98, 112, 255}
+	none  = color.RGBA{}
+)
+
+func main() {
+	save("tiles.png", 128, 32, func(x, y int) color.RGBA {
+		return []color.RGBA{green, brown, blue, grey}[x/32]
+	})
+	save("trees.png", 48, 64, func(x, y int) color.RGBA {
+		switch {
+		case math.Hypot(float64(x)-23.5, float64(y)-23.5) < 22:
+			return color.RGBA{50, 105, 60, 255}
+		case y > 40 && x >= 20 && x < 28:
+			return brown
+		}
+		return none
+	})
+	save("slanted.png", 132, 65, func(x, y int) color.RGBA {
+		block, side := x/66, math.Abs(float64(x%66)-32.5)/2
+		from := func(middle float64) float64 { return math.Abs(float64(y)-middle) + side }
+		switch {
+		case block == 0 && from(48) <= 16.5:
+			return green
+		case block == 1 && from(16) <= 16.5:
+			return grey
+		case block == 1 && y > 16 && float64(y) <= 64.5-side:
+			return dark
+		}
+		return none
+	})
+}
+
+// save makes an image, and asks for the colour of each pixel.
+func save(name string, width, height int, at func(x, y int) color.RGBA) {
+	picture := image.NewRGBA(image.Rect(0, 0, width, height))
+	for y := range height {
+		for x := range width {
+			picture.Set(x, y, at(x, y))
+		}
+	}
+	file, err := os.Create("assets/" + name)
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer file.Close()
+	if err := png.Encode(file, picture); err != nil {
+		log.Fatal(err)
+	}
+}
+```
+
+Run it in the folder of the game:
+
+```sh
+go run ./draw
+```
+
+Now `assets` has three more images: `tiles.png` with grass, a road, water and a rock, `trees.png` with a tree, and `slanted.png` for the [next chapter](#isometric-and-other-slanted-views). Create `data/sheets.toml`, which says how large the tiles are:
+
+```toml
+format = 1
+
+[[entry]]
+key = "tiles"
+image = "assets/tiles.png"
+frameSize = [32.0, 32.0]
+groups = [
+  { name = "road", frames = [1] },
+  { name = "water", frames = [2] },
+  { name = "wall", frames = [3] },
+]
+
+[[entry]]
+key = "trees"
+image = "assets/trees.png"
+frameSize = [48.0, 64.0]
+
+[[entry]]
+key = "slanted"
+image = "assets/slanted.png"
+frameSize = [66.0, 65.0]
+```
+
 ### Painting
 
-1. Run `mise run editor cards`, click the arrow above the list, choose the scene `main`, and select **Map**.
-2. The tiles are on the right, below the map's values. Click the grey rock.
-3. Paint in the scene: hold the mouse button and move. Everything until you let go is one step for undo.
-4. To see the rest of the map, hold Space and drag. Pinch, or turn the mouse wheel, to zoom. Cmd+0 goes back to the game's screen.
+1. In the project, make a new scene called `field`. Add an entity called `Map`, and set its `Position` to 0 and 0.
+2. Add a **Tilemap** to it. Set its `Sheet` to `tiles`, and its `CellSize` to 32 and 32.
+3. The tiles are on the right, below the map's values. Click the green one, which is grass.
+4. Paint in the scene: hold the mouse button and move. Everything until you let go is one step for undo. Then paint a road from left to right, some water, and a wall of rocks.
+5. To see the rest of a large map, hold Space and drag. Pinch, or turn the mouse wheel, to zoom. Cmd+0 goes back to the game's screen.
 
 The eraser empties cells, and you can see through those. The arrow next to it, or Escape, puts the brush away, so that a click selects again.
 
@@ -1729,8 +2093,8 @@ While you have a tile to paint with, `Groups` shows the ones it is in. Type othe
 
 ```toml
 groups = [
-  { name = "road", frames = [2, 3] },
-  { name = "water", frames = [6] },
+  { name = "road", frames = [1] },
+  { name = "water", frames = [2] },
 ]
 ```
 
@@ -1754,12 +2118,13 @@ Only the cell that a tile stands in counts as its place. A tree is in the way at
 
 ### Try it: plant a tree
 
-1. Run `mise run editor looks`. In the list, open **Map** with the arrow in front of it, and select **Trees**. That is a map of its own, on top of the ground.
-2. Click one of the trees on the right, and then the grass right below the hero. The hero now stands behind the tree.
-3. Press **Play**, and walk around the tree with the arrow keys. In front of it, you see all of the hero. The trunk stops you, because the tree is in the group `solid`, which `physics2d.Tiles` of **Trees** uses for its [walls](#walls-from-a-map).
-4. Press **Stop**. Select **Map**, and remove its **DepthSort** with the cross. The hero is now in front of every tree, also those further down. Cmd+Z brings it back.
+1. In the scene `field`, right-click **Map** in the list and choose **Add Child**. Call the new entity `Trees`, and give it a **Tilemap** with the `Sheet` `trees` and the `CellSize` 32 and 32. It is a map of its own, on top of the ground.
+2. Click the tree on the right, and then a few places in the scene.
+3. Add another child to **Map**, called `Player`, on the grass right above the trunk of a tree. Give it a **Sprite** with the `Image` `player.png`, and **Script: Player**. The square is in front of the tree.
+4. Select **Map**, and add the component **DepthSort**. Now the square is behind the tree.
+5. Press **Play**, and walk around the tree with the arrow keys. In front of it, you see all of the square.
 
-The water in this scene is an animated tile. To change it, click the arrow above the list and then **sheets**, select **tiles**, and drag over other frames in the picture.
+Nothing stops the player yet, not even water. The chapter about physics [changes that](#try-it-a-walker).
 
 ### Reading and changing a map
 
@@ -1792,11 +2157,11 @@ If there is another map on top, such as one with trees, add it with `Maps: []scr
 
 `tiles.Reach(from, 5, rules)` returns every cell that costs 5 or less to get to, for example to show where a figure can move.
 
-In `cards`, the script `Road` finds the way for the goblins. A card on a field blocks its cells, and before it is played, `Road` tries if there would still be a way.
-
 ### Try it: build a wall while you play
 
-1. Create `examples/cards/scripts/builder.go`:
+A dog runs to the player, and you put rocks in its way.
+
+1. Create `scripts/builder.go`:
 
 ```go
 package scripts
@@ -1804,7 +2169,8 @@ package scripts
 import "github.com/fredrikkvalvik/gomeng/engine/script"
 
 func init() {
-	script.Register(func() script.Script { return &Builder{Tile: 6} })
+	script.Register(func() script.Script { return &Builder{Tile: 4} })
+	script.Register(func() script.Script { return &Dog{Speed: 120} })
 }
 
 // Builder changes the tile that is clicked.
@@ -1817,23 +2183,61 @@ func (b *Builder) Handlers() []script.Handler { return []script.Handler{script.O
 func (b *Builder) Update(ctx script.Context, dt float64) {}
 
 func (b *Builder) Build(ctx script.Context, clicked script.Clicked) {
-	tiles, ok := ctx.Map()
+	if tiles, ok := ctx.Map(); ok {
+		tiles.SetTile(tiles.CellAt(clicked.Position), b.Tile)
+	}
+}
+
+// Dog runs to the player, from the middle of one cell to the next.
+type Dog struct {
+	Speed float64 // units per second
+
+	state dogState
+}
+
+type dogState struct{ To script.Vec2 }
+
+func (d *Dog) ScriptName() string { return "Dog" }
+
+func (d *Dog) Start(ctx script.Context) { d.state.To = ctx.Position() }
+
+func (d *Dog) Update(ctx script.Context, dt float64) {
+	if ctx.Position() == d.state.To {
+		d.choose(ctx)
+	}
+	ctx.SetPosition(ctx.Position().Toward(d.state.To, d.Speed*dt))
+}
+
+// choose finds the next cell on the way to the player.
+func (d *Dog) choose(ctx script.Context) {
+	ground, ok := ctx.Parent()
+	player, there := ctx.Find("Player")
+	if !ok || !there {
+		return
+	}
+	tiles, ok := ground.Map()
 	if !ok {
 		return
 	}
-	tiles.SetTile(tiles.CellAt(clicked.Position), b.Tile)
-	ctx.Announce(RoadChanged{})
+	from, to := tiles.CellAt(ctx.Position()), tiles.CellAt(player.Position())
+	way, ok := tiles.Path(from, to, script.PathRules{Walls: []string{"wall", "water"}})
+	if ok && len(way) > 0 {
+		d.state.To = tiles.Center(way[0])
+	}
 }
+
+func (d *Dog) SaveState() ([]byte, error) { return script.Encode(d.state) }
+
+func (d *Dog) LoadState(data []byte) error { return script.Decode(data, &d.state) }
 ```
 
-2. In the editor, select **Map** and add the script **Builder**.
-3. Press **Play**, and click on the road in front of a goblin. A rock appears, and the goblin walks around it.
-
-`RoadChanged` is a message of the example's own, which makes goblins ask for the way again.
+2. In the scene `field`, select **Map**. Add an [**Area**](#reacting-to-the-mouse), so that it notices clicks, and **Script: Builder**.
+3. Add a child called `Dog` to **Map**, far away from the player. Set its `Scale` to 0.5 and 0.5. Give it a **Sprite** with the `Image` `player.png`, and **Script: Dog**.
+4. Press **Play**. The dog comes to the player, around rocks and water. Walk away, and it follows. Click on the grass in front of it: a rock appears, and the dog runs around it.
 
 ## Isometric and other slanted views
 
-In an isometric game, you look at the world from above at an angle: squares on the ground look like diamonds, and you see two sides of every wall. The example `looks` has such a scene. Run `mise run editor looks`, choose `isometric` at the top of the list, and press **Play**. The button in the corner of the game goes to the flat scene and back.
+In an isometric game, you look at the world from above at an angle: squares on the ground look like diamonds, and you see two sides of every wall. The sections below explain how such a scene is made, and at the end you [make one](#try-it-a-mason).
 
 ### Laying a scene on a slant
 
@@ -1859,7 +2263,7 @@ Make everything in the world a child of the ground, and give the ground a [`Dept
 
 - **Ground** is a diamond that fills the box. Draw it one pixel larger at the top, the left and the right, so 34 by 17. Otherwise thin gaps can show between the tiles.
 - **Walls and trees** are higher. The diamond at the bottom of the image is where they stand.
-- **Slabs** show their sides below their top, as those at the edge of the island do. Set `drawOffset` in their [sheet](#a-sheet-and-its-animations), so that the top is still where it should be: `[0.0, 8.0]` for sides of 8 pixels.
+- **Slabs** show their sides below their top, such as at the edge of an island. Set `drawOffset` in their [sheet](#a-sheet-and-its-animations), so that the top is still where it should be: `[0.0, 8.0]` for sides of 8 pixels.
 
 A figure should have its feet at its position. Set `origin = "bottom"` in its sheet.
 
@@ -1867,11 +2271,20 @@ A figure should have its feet at its position. Set `origin = "bottom"` in its sh
 
 Two things are about the screen and not about the map. A script has to translate between them.
 
-**Walking.** When the player holds the right arrow, the hero should go right on the screen. `Hero` in `looks` asks where a place beside it on the screen is on the map. It uses the camera, whose positions are those of the picture:
+**Walking.** When the player holds the right arrow, the hero should go right on the screen. So its script asks where a place beside it on the screen is on the map. It uses the camera, whose positions are those of the picture. Here, the entity with the [camera](#the-camera) is called `Camera`:
 
 ```go
+way := ctx.Direction("left", "right", "up", "down")
+eye, found := ctx.Find("Camera")
+if !found || way == (script.Vec2{}) {
+	return
+}
 seen, _ := ctx.Convert(ctx.Position(), ctx.ID(), eye.ID())
 there, ok := ctx.Convert(seen.Add(way), eye.ID(), ctx.ID())
+if ok {
+	to := there.Sub(ctx.Position()).Unit()
+	ctx.SetPosition(ctx.Position().Add(to.Mul(h.Speed * dt)))
+}
 ```
 
 The way from `ctx.Position()` to `there` is the direction to walk in.
@@ -1884,13 +2297,15 @@ at, ok := ctx.Convert(target.Position(), target.ID(), ctx.ID())
 
 To keep the camera close to the map, use the corners that `Covers` returns for the ground. In a corner of the screen, you can still see past the edge of the map.
 
-Both also work in a flat scene, so both scenes of `looks` have the same scripts.
+Both also work in a flat scene, so a game can have the same scripts for flat and slanted scenes.
 
 ### Try it: a mason
 
+This makes an isometric scene in Coin Hunt, and lets you build walls in it. It needs [the images](#images-for-the-exercises) of the chapter before.
+
 A script on the ground itself is not on the grid, only its children are. `ctx.Inside` turns a position of the entity, such as that of a click, into one on its grid.
 
-1. Create `examples/looks/scripts/mason.go`:
+1. Create `scripts/mason.go`:
 
 ```go
 package scripts
@@ -1898,7 +2313,7 @@ package scripts
 import "github.com/fredrikkvalvik/gomeng/engine/script"
 
 func init() {
-	script.Register(func() script.Script { return &Mason{Tile: 1} })
+	script.Register(func() script.Script { return &Mason{Tile: 2} })
 }
 
 // Mason builds a wall in the cell that is clicked, or takes it away.
@@ -1911,24 +2326,30 @@ func (m *Mason) Handlers() []script.Handler { return []script.Handler{script.On(
 func (m *Mason) Update(ctx script.Context, dt float64) {}
 
 func (m *Mason) Build(ctx script.Context, clicked script.Clicked) {
-	at, ok := ctx.Inside(clicked.Position)
-	walls, there := tiles(ctx, "Trees")
-	if !ok || !there {
+	walls, ok := ctx.Child("Walls")
+	if !ok {
 		return
 	}
-	cell := walls.CellAt(at)
-	if walls.Tile(cell) == 0 {
-		walls.SetTile(cell, m.Tile)
+	tiles, isMap := walls.Map()
+	at, there := ctx.Inside(clicked.Position)
+	if !isMap || !there {
+		return
+	}
+	cell := tiles.CellAt(at)
+	if tiles.Tile(cell) == 0 {
+		tiles.SetTile(cell, m.Tile)
 	} else {
-		walls.SetTile(cell, 0)
+		tiles.SetTile(cell, 0)
 	}
 }
 ```
 
-`tiles` is a function of the example that finds a map by the name of its entity.
-
-2. In the editor, choose `isometric` and select **Map**. Add an **Area**, which lets it react to the mouse, and the script **Mason**.
-3. Press **Play**, and click on the grass. A wall appears, and the hero cannot walk through it. Click on the lower part of the wall, and it is gone.
+2. Make a new scene called `slant`. Add an entity called `Ground` at 320, 60. Give it a **Tilemap** with the `Sheet` `slanted`, the `CellSize` 32 and 32, and the `Size` 8 and 8.
+3. Add the components **Projection**, **DepthSort**, **Area** and **Script: Mason** to it. Then click the green tile on the right, and paint the whole map.
+4. Add a child called `Walls` to **Ground**, with a **Tilemap** that has the same `Sheet`, `CellSize` and `Size`. Paint a few walls with the grey tile.
+5. Add another child called `Player` at 112, 80, with a **Sprite** and **Script: Player**. Its `Image` is `player.png`.
+6. Press **Play**. Walk behind a wall, and it hides the player. The arrow keys go along the rows and columns of the map. To let them go along the screen, use the code for walking from [above](#scripts-that-know-what-the-player-sees).
+7. Click on the grass, and a wall appears. Click on the lower part of the wall, and it is gone.
 
 ## 3D
 
@@ -2241,7 +2662,9 @@ The component `physics2d.Tiles` makes a [map](#maps) solid. `Solid` is the group
 
 ### Try it: a walker
 
-1. A walker is steered: it walks as the player says, and nothing pushes it. Create `examples/cards/scripts/walker.go`:
+This goes on with the scene `field` of Coin Hunt, from [Painting](#painting) and [Plant a tree](#try-it-plant-a-tree).
+
+1. A walker is steered: it walks as the player says, and nothing pushes it. Create `scripts/walker.go`:
 
 ```go
 package scripts
@@ -2252,7 +2675,7 @@ import (
 )
 
 func init() {
-	script.Register(func() script.Script { return &Walker{Speed: 4} })
+	script.Register(func() script.Script { return &Walker{Speed: 200} })
 	script.Register(func() script.Script { return &Shy{} })
 }
 
@@ -2280,7 +2703,7 @@ func (s *Shy) Update(ctx script.Context, dt float64) {}
 func (s *Shy) touch(ctx script.Context, _ physics2d.Touched) { ctx.Destroy(ctx.ID()) }
 ```
 
-2. Change `examples/cards/scripts/scripts.go` to this:
+2. Change `scripts/scripts.go` to this:
 
 ```go
 // Package scripts holds the game's scripts, one per file.
@@ -2293,28 +2716,47 @@ import (
 
 // Host is how the engine gets at the scripts in this package.
 func Host() *script.Host {
-	return script.NewHost(physics2d.New(physics2d.Settings{Meter: 1}))
+	return script.NewHost(physics2d.New(physics2d.Settings{Meter: 32}))
 }
 ```
 
-3. Run `mise run editor cards`, click the arrow above the list, and choose the template `goblin`. Add a **physics2d.Collider** with the **Size** 0.6, 0.6 and **Sensor** on, and the **Script: Shy**. Save, and go to `main`.
-4. Select **Map**. Click a grey rock among the tiles, and add `solid` to its **Groups**, so that they are `wall, solid`. Do the same for the other rock and the water. Then add **physics2d.Tiles** to the map, and set its **Solid** to `solid`.
-5. Right-click **Map** in the list and choose **Add Child**. Call the new entity `Walker`, and set its `Position` to 19.5 and 11.5.
-6. Add a **Sprite**. Set its `Sheet` to `goblin`, and then its `Animation` to `walk`. That lets it move its legs, see [Images that move](#images-that-move).
-7. Add a **physics2d.Collider** with the **Size** 0.6, 0.6, a **physics2d.Body** with **Steered** on, and the **Script: Walker**. Save.
-8. Press **Play**, and walk with the arrow keys. Rocks and water stop you, and you slide along them. The goblins you touch are gone.
+3. The package uses code that a new game does not have yet. This gets it, in the folder of the game:
 
-In a platformer, the script adds gravity to the speed itself, and sets the speed to 0 when `Walk` returns a `Hit` with `Bottom`. When the hero stands on something steered, such as a lift, `Walk` takes it along. See `hero.go` in `examples/climb`.
+```sh
+go mod tidy
+```
+
+4. In the editor, open `field` and select **Map**. Click the grey rock among the tiles, and add `solid` to its **Groups**, so that they are `wall, solid`. Do the same for the water. Then add **physics2d.Tiles** to the map, and set its **Solid** to `solid`.
+5. Select **Player**. Remove the script **Player** from it, and add **Script: Walker**, a **physics2d.Collider** with the **Size** 28, 28, and a **physics2d.Body** with **Steered** on.
+6. Add another child to **Map**, called `Berry`, on the grass next to the player, and set its `Scale` to 0.5 and 0.5. Give it a **Sprite** with the `Image` `player.png`, a **physics2d.Collider** with **Sensor** on, and **Script: Shy**. Save.
+7. Press **Play**, and walk with the arrow keys. Rocks and water stop you, and you slide along them. When you touch the berry, it is gone.
+
+In a platformer, the script adds gravity to the speed itself, and sets the speed to 0 when `Walk` returns a `Hit` with `Bottom`. This is the `Update` of such a script. `Velocity` is a field with a `script.Vec2`:
+
+```go
+h.Velocity.X = ctx.Axis("left", "right") * h.Speed
+h.Velocity.Y += h.Gravity * dt
+if ctx.Held("up") && physics2d.OnGround(ctx) {
+	h.Velocity.Y = -h.Jump
+}
+hit := physics2d.Walk(ctx, h.Velocity.Mul(dt))
+if hit.Bottom || hit.Top {
+	h.Velocity.Y = 0
+}
+```
+
+When the hero stands on something steered, such as a lift, `Walk` takes it along.
 
 ### Doing it your own way
 
 A game can have packages of its own, next to `scripts`. So if `physics2d` does almost what you need, make it yours:
 
-1. Copy the folder `packages/physics2d` to `examples/cards/physics2d`.
-2. In `walker.go` and `scripts.go`, import `github.com/fredrikkvalvik/gomeng/examples/cards/physics2d` instead.
-3. Change the copy however you like, and save.
+1. Make a folder `physics2d` in Coin Hunt. Copy the Go files from `packages/physics2d` in [the folder of Gomeng](#get-the-examples) to it, all but those that end in `_test.go`.
+2. In `walker.go` and `scripts.go`, import `coin-hunt/physics2d` instead. `coin-hunt` is the name of the game's module, which is in `go.mod`.
+3. Run `go mod tidy` in the folder of the game.
+4. Change the copy however you like, and save.
 
-You can also leave out any part of the engine. A game without a `Tilemap` or an `Area` never notices them. If a part does not do what you want, build your own from the same pieces: a button of your own needs `ctx.Pointer`, `ctx.At` and `KeyPressed`, and a row of your own needs `Children`, `Covers` and `SetPosition`. In `examples/swarm`, a script keeps track of hundreds of enemies in its own way, in `grid.go`.
+You can also leave out any part of the engine. A game without a `Tilemap` or an `Area` never notices them. If a part does not do what you want, build your own from the same pieces: a button of your own needs `ctx.Pointer`, `ctx.At` and `KeyPressed`, and a row of your own needs `Children`, `Covers` and `SetPosition`.
 
 ## Images that move
 
@@ -2322,7 +2764,7 @@ An image can hold many pictures of the same size, side by side and in rows. Each
 
 ### A sheet and its animations
 
-The file `data/sheets.toml` says where the frames are in each sheet, and which of them belong together. This is the goblin of `cards`, which has the four steps of a walk in `assets/goblin.png`:
+The file `data/sheets.toml` says where the frames are in each sheet, and which of them belong together. This is for a goblin, with the four steps of a walk in `assets/goblin.png`:
 
 ```toml
 format = 1
@@ -2371,11 +2813,11 @@ script.Set(ctx, sprite)
 
 `Play` begins with the first frame. If the sprite plays that animation already, it does nothing, so you can call it in every update. To start the same one over, also set `sprite.Frame = 0`.
 
-If you set `sprite.Animation` yourself, the frame stays. In `examples/swarm`, each walk is in the sheet a second time, all in white. Whoever is hit changes from `walk` to `walk-white` for a moment, and does not miss a step.
+If you set `sprite.Animation` yourself, the frame stays. Say the walk is in the sheet a second time, all in white. Whoever is hit can then change from `walk` to `walk-white` for a moment, and does not miss a step.
 
 ### One animation, seen from several sides
 
-The hero of `examples/quest` can walk in four directions. Its sheet has a row for each, one below the other, and the animations say so with `directions`:
+In a game that is seen from above, a hero can walk in four directions. The sheet has a row for each, one below the other, and the animations say so with `directions`:
 
 ```toml
 animations = [
@@ -2396,7 +2838,7 @@ Scripts can read sheets like all other [data](#data): `script.Ref[script.Sheet](
 
 ### In the editor
 
-The editor shows the frames, so you do not have to count them. Open a game, for example with `mise run editor climb`, click the arrow above the list of entities, and then **sheets** under **Data**. Then click a sheet.
+The editor shows the frames, so you do not have to count them. Open a game, for example with `mise run editor bird`, click the arrow above the list of entities, and then **sheets** under **Data**. Then click a sheet.
 
 - Below the table is the image, with a border around each frame and its number. If the borders do not fit the picture, change `FrameSize`, `Offset` and `Gap` in the panel on the right.
 - Above the image are the animations of the sheet. Click one, and its frames are marked. It also plays next to the image.
@@ -2405,32 +2847,37 @@ The editor shows the frames, so you do not have to count them. Open a game, for 
 
 A `Sprite` in a scene has menus for its sheet and its animation. Above them is **Picture**, which shows what it looks like. Click it to choose from the animations and frames of all sheets. A click on one sets the sheet, the animation and the frame together. If there are many, type a part of a name into the search, such as `hero walk`.
 
-### Try it: a hero that cheers
+### Try it: a bird that flutters
 
-The hero of `examples/climb` can stand, run, jump, fall and die. Here it learns to cheer. That needs no new picture: it changes between the frames of the jump and the fall.
+The bird of `examples/bird` has one animation, `fly`. Here it gets another one. That needs no new picture: it uses two of the three frames that are there.
 
-1. Start the game with `mise run dev climb`, and start a new game in its menu.
-2. In `examples/climb/data/sheets.toml`, find the entry `hero` and add a line at the end of its animations:
+1. Start the game with `mise run dev bird`.
+2. In `examples/bird/data/sheets.toml`, add a line at the end of the animations:
 
 ```toml
-  { first = 6, frames = 2, name = "cheer", rate = 6.0 },
+  { first = 1, frames = 2, name = "flutter", rate = 6.0 },
 ```
 
-3. In `examples/climb/scripts/hero.go`, find the function `look`, and add these two lines above `default:`:
+3. In `examples/bird/scripts/bird.go`, replace the empty `Update` with this:
 
 ```go
-	case ctx.KeyHeld("C"):
-		show(ctx, "cheer")
+func (b *Bird) Update(ctx script.Context, dt float64) {
+	sprite, _ := script.Get[script.Sprite](ctx)
+	if ctx.KeyHeld("C") {
+		sprite.Play("flutter")
+	} else {
+		sprite.Play("fly")
+	}
+	script.Set(ctx, sprite)
+}
 ```
 
-4. Save both files. Now hold C while the hero stands still.
-5. Keep holding C, change the rate from 6.0 to 20.0, and save.
+4. Save both files. Now hold C, and look at the wings.
+5. Keep holding C, change the rate from 6.0 to 30.0, and save.
 
-`show` is a function of this game. It is in `effects.go`, and calls `Play` as above.
+You can do step 2 in the editor too: select the sheet `bird`, press the plus next to **Animations**, name the new one `flutter`, drag over the frames 1 and 2, and set its **Rate** to `6`. Then save with Cmd+S.
 
-You can do step 2 in the editor too: select the sheet `hero`, press the plus next to **Animations**, name the new one `cheer`, drag over the frames 6 and 7, and set its **Rate** to `6`. Then save with Cmd+S.
-
-To draw frames of your own, add them at the right end of `assets/hero.png`, 16 pixels wide each. The first new one is frame 9.
+To draw frames of your own, add them at the right end of `assets/bird.png`, 22 pixels wide each. The first new one is frame 3.
 
 ## Data
 
@@ -2513,7 +2960,7 @@ A `Ref` is also good for what a script remembers and for messages: it is as smal
 
 ### What goes inside an entry
 
-An entry can hold structs and lists of them. This is how the weapons of `examples/swarm` have their levels:
+An entry can hold structs and lists of them. This is a weapon that gets better with every level:
 
 ```go
 type Weapon struct {
@@ -2680,17 +3127,75 @@ Now go back to **towers** and try to delete the sniper. The editor refuses, and 
 
 ### Try it: one more level for a weapon
 
-In `examples/swarm`, a weapon has a list of levels. Each time the player chooses the weapon, it gets the next one.
+This is a weapon with [levels](#what-goes-inside-an-entry), in a game of your own such as [Coin Hunt](#your-first-own-game).
 
-1. Open the game with `mise run editor swarm`, click the arrow above the list, and then **weapons** under **Data**.
-2. Click the row of the bolt. The panel on the right shows its six levels as a small table.
-3. Click the plus above that table. The new row, 7, is a copy of the last one.
-4. In that row, double-click the cell under **Words**, type `A wall of bolts` and press Enter. In the same way, change **Count** to `12`. Drag the edge of the panel to make it wider if you do not see the cell.
-5. Press Cmd+S.
+1. Create `scripts/weapons.go`. The script `Shelf` shows what the levels are:
 
-Play the game, and choose Bolt whenever it is on offer. It can now be chosen once more than before.
+```go
+package scripts
 
-To take the level out again, press Cmd+Z until it is gone, and save.
+import (
+	"fmt"
+	"strings"
+
+	"github.com/fredrikkvalvik/gomeng/engine/script"
+)
+
+func init() {
+	script.RegisterData("weapons", func() Weapon { return Weapon{} })
+	script.Register(func() script.Script { return &Shelf{} })
+}
+
+// Weapon gets better with every level.
+type Weapon struct {
+	Name   string
+	Levels []WeaponLevel
+}
+
+// WeaponLevel is what a weapon can do at one level.
+type WeaponLevel struct {
+	Words  string
+	Damage float64
+}
+
+// Shelf shows the levels of a weapon in the Text of its entity.
+type Shelf struct{ Weapon script.Ref[Weapon] }
+
+func (s *Shelf) ScriptName() string { return "Shelf" }
+
+func (s *Shelf) Update(ctx script.Context, dt float64) {
+	weapon, ok := s.Weapon.Get()
+	if !ok {
+		return
+	}
+	lines := []string{weapon.Name}
+	for i, level := range weapon.Levels {
+		lines = append(lines, fmt.Sprintf("%d: %s, %g damage", i+1, level.Words, level.Damage))
+	}
+	ctx.SetText(strings.Join(lines, "\n"))
+}
+```
+
+2. Create `data/weapons.toml`:
+
+```toml
+format = 1
+
+[[entry]]
+key = "bow"
+name = "Bow"
+levels = [
+  { damage = 6.0, words = "Light arrows" },
+  { damage = 10.0, words = "Heavy arrows" },
+]
+```
+
+3. In the editor, make a scene called `shelf`. Add an entity in the middle with a **Text** and **Script: Shelf**, choose `bow` for its **Weapon**, and press **Play**. The game shows both levels.
+4. Click the arrow above the list, then **weapons** under **Data**, and click the row of the bow. The panel on the right shows its levels as a small table.
+5. Click the plus above that table. The new row, 3, is a copy of the last one.
+6. In that row, double-click the cell under **Words**, type `Burning arrows` and press Enter. In the same way, change **Damage** to `15`. Drag the edge of the panel to make it wider if you do not see the cell.
+
+The game shows the third level as soon as it is there. Press Cmd+S to keep it, or Cmd+Z until it is gone.
 
 ### Try it: a card that heals
 
@@ -3030,7 +3535,7 @@ func init() {
 
 // Scatter is for an entity that has what is painted below it.
 type Scatter struct {
-	Template script.TemplateName
+	Template script.TemplateRef
 	Wide     float64 // how wide the brush is, in units
 }
 
@@ -3069,7 +3574,7 @@ import _ "github.com/fredrikkvalvik/gomeng/examples/ferry/scatter"
 3. Open the game with `mise run editor ferry`, and go to the scene `day`. Add an entity with a `Transform3D` and the **Script: Scatter**. Set its **Template** to `rock` and **Wide** to 4.
 4. Click **Paint**, and draw a line over the water. A dot shows where each rock will be. They appear when you let go.
 5. Press Cmd+Z, and the whole stroke is gone. Escape cancels one that you have not finished, and pressed again it puts the brush away.
-6. Now create the same file `tools.go` in `examples/climb/scripts`, and open that game with `mise run editor climb`. In the scene `level1`, add an entity with the **Script: Scatter**, the **Template** `coin` and **Wide** 1. Paint a row of coins into the sky.
+6. Now create the same file `tools.go` in `examples/bird/scripts`, and open that game with `mise run editor bird`. In the scene `main`, add an entity with the **Script: Scatter**, the **Template** `pipes` and **Wide** 80. Paint a row of pipes from left to right. It is the same tool, in 2D.
 
 To share a package with others, put it in a Go module of its own, for example on GitHub. They add it with `go get`. The templates and images that it uses have to be in the game, which is why **Scatter** asks for a template and does not bring one.
 
@@ -3084,7 +3589,9 @@ A script is about one thing: this hero, that door. Some things are about everyth
 
 ### Try it: a wind
 
-1. Create `examples/cards/wind/wind.go`:
+This is a package in [Coin Hunt](#your-first-own-game). `coin-hunt` is the name of the game's module, which is in `go.mod`.
+
+1. Create `wind/wind.go`, in a folder next to `scripts`:
 
 ```go
 // Package wind has a wind that moves light things.
@@ -3137,7 +3644,7 @@ func (w *Weather) SaveState() ([]byte, error) { return script.Encode(w.way) }
 func (w *Weather) LoadState(data []byte) error { return script.Decode(data, &w.way) }
 ```
 
-2. A game lists its systems in `Host`. Change `examples/cards/scripts/scripts.go` to this. If there is a system in the list already, keep it, with a comma between them:
+2. A game lists its systems in `Host`. Change `scripts/scripts.go` to this. If there is a system in the list already, keep it, with a comma between them:
 
 ```go
 // Package scripts holds the game's scripts, one per file.
@@ -3145,23 +3652,25 @@ package scripts
 
 import (
 	"github.com/fredrikkvalvik/gomeng/engine/script"
-	"github.com/fredrikkvalvik/gomeng/examples/cards/wind"
+
+	"coin-hunt/wind"
 )
 
 // Host is how the engine gets at the scripts in this package.
 func Host() *script.Host {
-	return script.NewHost(wind.New(wind.Settings{Way: script.Vec2{X: 0.5}}))
+	return script.NewHost(wind.New(wind.Settings{Way: script.Vec2{X: 40}}))
 }
 ```
 
-3. Scripts call the functions of the package. Create `examples/cards/scripts/leaf.go`:
+3. Scripts call the functions of the package. Create `scripts/leaf.go`:
 
 ```go
 package scripts
 
 import (
 	"github.com/fredrikkvalvik/gomeng/engine/script"
-	"github.com/fredrikkvalvik/gomeng/examples/cards/wind"
+
+	"coin-hunt/wind"
 )
 
 func init() {
@@ -3184,8 +3693,8 @@ func (l *Leaf) press(ctx script.Context, pressed script.KeyPressed) {
 }
 ```
 
-4. Open the game with `mise run editor cards`, and go to the scene `main`. Add an entity at 10, 5 with its **Layer** at 5. Give it a **Sprite** with the **Sheet** `goblin`, the component **wind.Sail** and the **Script: Leaf**.
-5. Press **Play**. The goblin drifts to the right. Press Enter, and it comes back. With a **Weight** of 2, it is half as fast.
+4. In the editor, go to the scene `main`. Add an entity called `Leaf` at 100, 60. Give it a **Sprite** with the `Image` `player.png`, the component **wind.Sail** and the **Script: Leaf**.
+5. Press **Play**. The leaf drifts to the right. Press Enter, and it comes back. With a **Weight** of 2, it is half as fast.
 
 What the parts of the package do:
 
@@ -3285,7 +3794,7 @@ func enemyStrength(t *script.Tool, e *EnemyKind) {
 
 ### Try it: draw a map
 
-Many games have a map with places and paths between them. Here you make an editor for such maps, in a game of your own. The finished result is `examples/worldmap`.
+Many games have a map with places and paths between them. Here you make an editor for such maps, in a game of your own.
 
 **What a map is**
 
@@ -3693,7 +4202,7 @@ Which of the first two? A field with a capital letter is for what you want to se
 - **A high score** goes in `ctx.Store`, because it outlives every game. See [A record](#a-record).
 - **The gold of the player** belongs to one script in the global scene, if it must last from one scene to the next. If the game has one scene, that can have the script.
 - **How loud the game is** needs nothing: `ctx.SetVolume` keeps it.
-- **A new game** has to start over by itself, because the global scene goes on when the player returns to the menu. Let the menu announce it, such as with `ctx.Announce(RunBegun{})`, and let the script that has the gold set it to what a game begins with. `examples/climb/scripts/run.go` does that.
+- **A new game** has to start over by itself, because the global scene goes on when the player returns to the menu. Let the menu announce it, such as with `ctx.Announce(RunBegun{})`, and let the script that has the gold set it to what a game begins with.
 - **What you try an entry on in the editor**, such as the enemy next to a tower, is not part of the game. `script.Remember` keeps it for as long as the [workbench](#making-a-workbench) is open.
 
 **The editor writes the same files.** What the game stores and saves when you play it in the editor is there when you start it outside, and the other way round. So a record from testing counts as yours.
@@ -3702,7 +4211,7 @@ Which of the first two? A field with a capital letter is for what you want to se
 
 A scene starts from the beginning each time, with all its chests closed. So something in the global scene has to know which ones were opened. The ID of an entity in a scene never changes, so that is what it writes down.
 
-Create `examples/waves/scripts/chest.go`:
+This goes on with the enemies and the [gold](#going-to-another-scene) of Coin Hunt. Create `scripts/chest.go`:
 
 ```go
 package scripts
@@ -3781,10 +4290,10 @@ func (c *Chest) StayOpen(ctx script.Context, known Known) {
 }
 ```
 
-1. Open the game with `mise run editor waves`. In the scene `global`, add an entity called `Diary`, with **Script: Diary**. Save.
-2. In the scene `main`, add an entity called `Chest` in a free corner. Give it a **Sprite** with an image, an [**Area**](#reacting-to-the-mouse) and **Script: Chest**. Save.
+1. In the scene `global`, add an entity called `Diary`, with **Script: Diary**. Save.
+2. In the scene `main`, add an entity called `Chest` in a free corner. Give it a **Sprite** with the `Image` `player.png`, an [**Area**](#reacting-to-the-mouse) and **Script: Chest**. Save.
 3. Click **Play**, and click the chest in the game's window. You have five gold more, and the chest turns dark.
-4. Wait until the wave is over and the game comes back to `main`. The chest is still dark, and gives nothing.
+4. Beat all enemies, and `main` starts over with the next wave. The chest is still dark, and gives nothing.
 
 The diary is a field with a capital letter in the global scene, so `SaveGame` has it as well.
 
@@ -3799,7 +4308,7 @@ if button, ok := ctx.Child("Continue"); ok {
 ```
 
 - It has what [the table above](#what-keeps-what) says.
-- Animations that are running jump to their end. `cards` therefore saves a second after the cards have been dealt.
+- Animations that are running jump to their end. So save when nothing important moves, such as a second after the cards have been dealt.
 - `ctx.DeleteGame("run")` removes it.
 
 A player who gets a new version of your game still has the games saved with the old one. Three things to know about those:
@@ -3808,7 +4317,7 @@ A player who gets a new version of your game still has the games saved with the 
 - A setting that you add to a script later has the value that a new script gets in `script.Register`. `Start` does not run again.
 - An old save cannot be loaded if it uses something that is gone, such as a script or a sound that you have removed.
 
-If a game cannot be loaded, the one that runs goes on, and all scripts get the message `GameNotLoaded`. The main menu of `cards` handles it like this:
+If a game cannot be loaded, the one that runs goes on, and all scripts get the message `GameNotLoaded`. This is for a main menu with a button `Continue`:
 
 ```go
 func (m *MainMenu) Refuse(ctx script.Context, lost script.GameNotLoaded) {
@@ -3837,15 +4346,15 @@ if turn > most {
 
 ### Where it is on the computer
 
-All of this needs a place on the player's computer. Give the game a short name that you never change, as **ID** in its [settings](#the-settings-of-a-game). That of `cards` is `gomeng-cards-2`.
+All of this is in a folder on the player's computer. Its name is the **ID** in the [settings](#the-settings-of-a-game) of the game. A game that you make with Gomeng has one already, such as `coin-hunt-k3f9`. Do not change it once somebody plays the game.
 
-On a Mac, the files are then in `~/Library/Application Support/gomeng-cards-2`, and on Linux in `~/.config/gomeng-cards-2`. How loud the player wants the game, set with `ctx.SetVolume`, is remembered there too. On Windows, look in `%AppData%\gomeng-cards-2`.
+On a Mac, the files are then in `~/Library/Application Support/coin-hunt-k3f9`, and on Linux in `~/.config/coin-hunt-k3f9`. How loud the player wants the game, set with `ctx.SetVolume`, is remembered there too. On Windows, look in `%AppData%\coin-hunt-k3f9`.
 
 ## Testing a game
 
 A test can play your game: it presses keys, moves the mouse, lets time pass, and looks at what happened. No window opens, and ten seconds in the game take a fraction of a second.
 
-Tests are ordinary Go tests in the game's folder, next to `main.go`, and use the package `gametest`. This one is for [the walker](#try-it-a-walker). Save it as `examples/cards/walker_test.go`:
+Tests are ordinary Go tests in the game's folder, next to `main.go`, and use the package `gametest`. This one is for [the walker](#try-it-a-walker) in Coin Hunt, and needs a rock or water to the right of the player. Save it as `walker_test.go`:
 
 ```go
 package main
@@ -3856,25 +4365,28 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/fredrikkvalvik/gomeng/engine/gametest"
-	"github.com/fredrikkvalvik/gomeng/examples/cards/scripts"
+
+	"coin-hunt/scripts"
 )
 
 func TestRocksStopTheWalker(t *testing.T) {
-	g := gametest.StartAt(t, scripts.Host(), "main")
+	g := gametest.StartAt(t, scripts.Host(), "field")
 	g.Hold("right")
 	g.Wait(3)
-	assert.InDelta(t, 22.7, g.Find("Walker").Position().X, 0.01)
+	stopped := g.Find("Player").Position().X
+	g.Wait(1)
+	assert.Equal(t, stopped, g.Find("Player").Position().X)
 	assert.Empty(t, g.Problem())
 }
 ```
 
-Run it:
+Run it in the folder of the game:
 
 ```sh
-gomeng test examples/cards
+gomeng test
 ```
 
-This runs all tests of the game twice: with the scripts built in, as players have them, and with scripts that reload, as in the editor. In the folder of the game, `gomeng test` is enough.
+This runs all tests of the game twice: with the scripts built in, as players have them, and with scripts that reload, as in the editor.
 
 - **`scripts.Host()`** has all scripts of the game. `main.go` starts the game with it too.
 - **`Start`** begins where a player does, and **`StartAt`** in the scene you name.
@@ -3912,7 +4424,7 @@ func TestCoinIsFound(t *testing.T) {
 
 A test saves games in a folder of its own, so yours are safe.
 
-To see what a test sees, let it save a picture with `g.SavePicture("/tmp/cards.png")`. It is enlarged, as in a window. Pictures need the graphics card, so such a test must also have this, once per game:
+To see what a test sees, let it save a picture with `g.SavePicture("/tmp/game.png")`. It is enlarged, as in a window. Pictures need the graphics card, so such a test must also have this, once per game:
 
 ```go
 func TestMain(m *testing.M) { gametest.Main(m) }
@@ -3922,19 +4434,19 @@ func TestMain(m *testing.M) { gametest.Main(m) }
 
 *Exporting* turns a game into a single file that a player can start. The images, sounds, scenes and data are inside it, and the player needs nothing else. The computer must have OpenGL 3.3, which nearly all since about 2010 do.
 
-In the editor, choose **File > Export…**. In the terminal, run `gomeng export` in the folder of the game, or name the folder:
+In the editor, choose **File > Export…**. In the terminal, run this in the folder of the game, here that of [Coin Hunt](#your-first-own-game):
 
 ```sh
-gomeng export examples/cards
+gomeng export
 ```
 
 It takes a few seconds, longer the first time. The files are then in the folder `build` of the game:
 
 | File | For |
 |---|---|
-| `build/linux/cards` | Linux on ordinary PCs |
-| `build/windows/cards.exe` | Windows |
-| `build/darwin/cards` | The computer you are on, here a Mac, to try the game |
+| `build/linux/coin-hunt` | Linux on ordinary PCs |
+| `build/windows/coin-hunt.exe` | Windows |
+| `build/darwin/coin-hunt` | The computer you are on, here a Mac, to try the game |
 
 You can make all of them on any computer. The Mac one is a plain program for yourself: it is not an app with an icon, and macOS does not let other people open it just like that.
 
@@ -3959,7 +4471,7 @@ Linux sees `Square.png` and `square.png` as two files, even though your own comp
 
 It looks at the settings of the game, and at everything that its scenes, templates and data refer to.
 
-To check without exporting, run `gomeng check examples/cards`.
+To check without exporting, run `gomeng check`.
 
 Only files in `assets`, `data`, `scenes` and `templates` are in the release, and only the formats that the engine reads: `.png`, `.wav`, `.ogg`, `.ttf`, `.otf`, `.toml`, and `.glb`, `.gltf`, `.bin`, `.jpg` and `.jpeg` for [models](#models). You can keep the files of your drawing program next to the images.
 
@@ -4041,7 +4553,7 @@ These are for the [3D world](#3d):
 - **File > New Project…** makes a game, see [Your first own game](#your-first-own-game).
 - **File > Open Project…** (Cmd+O) opens a game: choose the folder that has its `game.toml`. **File > Open Recent** has the last ones.
 - `gomeng edit`, in the folder of a game or in any folder inside of it, opens that game. `gomeng edit <folder>` opens the one in that folder. Elsewhere, `gomeng edit` opens the last one that you had open, and says which.
-- In the folder of Gomeng, `mise run editor` opens the first example. Add a name to open another, as in `mise run editor waves`; [The examples](#the-examples) lists them.
+- In the folder of Gomeng, `mise run editor` opens the first example. Add a name to open another, as in `mise run editor bird`; [The examples](#the-examples) lists them.
 
 Shortcuts are written for a Mac. On other systems, use Ctrl where it says Cmd, and Alt where it says Option.
 
@@ -4394,7 +4906,7 @@ Go keeps compiled code in a cache of its own, which all Go projects share. It ca
 
 ## Running without the editor
 
-All commands of `gomeng` work in the folder of a game and in every folder inside of it. With a folder behind them, as in `gomeng run examples/waves`, they take the game in there.
+All commands of `gomeng` work in the folder of a game and in every folder inside of it. With a folder behind them, as in `gomeng run examples/bird`, they take the game in there.
 
 | Command | What it does |
 |---|---|
@@ -4407,7 +4919,7 @@ All commands of `gomeng` work in the folder of a game and in every folder inside
 | `gomeng config` | Shows every [setting of the editor](#your-settings-for-every-game), and which file it is from |
 | `gomeng version` | Says which version of Gomeng you have, and which engine the game has |
 
-For the examples, there are also `mise run dev` and `mise run release`, in the folder of Gomeng. The first is like `gomeng run`. The second runs an example the way players would get it, with the scripts built in. Both take the name of an example, as in `mise run dev waves`.
+For the examples, there are also `mise run dev` and `mise run release`, in the folder of Gomeng. The first is like `gomeng run`. The second runs an example the way players would get it, with the scripts built in. Both take the name of an example, as in `mise run dev bird`.
 
 You can also call Go yourself, in the folder of the game:
 
@@ -4422,18 +4934,9 @@ CGO_ENABLED=0 go run -tags dev .
 | Name | What it shows |
 |---|---|
 | `mover` | One square that flies in a circle. The place to start. |
-| `waves` | A small game: templates, messages, timers, going faster, and going from scene to scene |
-| `cards` | A hand of cards in pixel art: text, a camera, dragging, menus, windows, animations, music, a map with goblins that find their way, and saving |
-| `family` | Entities with parents, each moving in its own circle. Drag the parent, and the others follow. |
-| `defense` | A whole game: a tower defense with a deck of cards. Win by surviving six waves. Its cards, towers and enemies are data. |
-| `quest` | A whole game: a small RPG with people to talk to, items and fights in turns |
-| `climb` | A whole game: a platformer with three levels, played with the keyboard |
-| `swarm` | A whole game: survive ten minutes of growing swarms, and choose upgrades. Its weapons, enemies and the plan of who comes when are data. |
-| `looks` | A small scene to try the choices of a [look](#choosing-a-look), and the same kind of scene in an [isometric](#isometric-and-other-slanted-views) view |
-| `ferry` | A whole game in [2D and 3D](#a-game-in-2d-and-3d-ferry): bring twelve people home by boat before the sun sets |
 | `bird` | A bird that flies through pipes, with [physics](#physics) |
-| `worldmap` | A map of places and paths, and a [workbench to draw it](#try-it-draw-a-map) with modes, actions and a selection |
-| `crowd` | A thousand entities with a script each. Change `Count` on **Crowd** to try more. |
+| `defense` | A whole game: a tower defense with a deck of cards. Win by surviving six waves. Its cards, towers and enemies are data. |
+| `ferry` | A whole game in [2D and 3D](#a-game-in-2d-and-3d-ferry): bring twelve people home by boat before the sun sets |
 
 Each is a folder in `examples`.
 
