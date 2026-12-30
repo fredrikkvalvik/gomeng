@@ -47,7 +47,7 @@ rows = [
 [[entity.component]]
 type = "Script"
 name = "Ground"
-fields = { Play = "assets/play.wav" }
+fields = { Gate = "gate", Grass = "grass", Play = "assets/play.wav", Road = "road", Wall = "wall", Water = "water" }
 
 [[entity.component]]
 type = "Script"

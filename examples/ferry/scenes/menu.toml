@@ -356,8 +356,8 @@ position = [0.0, 0.0]
 [[entity.component]]
 type = "Sprite"
 image = ""
-sheet = "folk"
-animation = "sit"
+sheet = ""
+animation = "folk/sit"
 direction = 0
 frame = 0
 
@@ -386,8 +386,8 @@ position = [0.0, 0.0]
 [[entity.component]]
 type = "Sprite"
 image = ""
-sheet = "folk"
-animation = "sit"
+sheet = ""
+animation = "folk/sit"
 direction = 4
 frame = 0
 
@@ -417,8 +417,8 @@ position = [0.0, 0.0]
 [[entity.component]]
 type = "Sprite"
 image = ""
-sheet = "folk"
-animation = "sit"
+sheet = ""
+animation = "folk/sit"
 direction = 0
 frame = 0
 
@@ -465,8 +465,8 @@ position = [0.0, 0.0]
 [[entity.component]]
 type = "Sprite"
 image = ""
-sheet = "folk"
-animation = "wave"
+sheet = ""
+animation = "folk/wave"
 direction = 1
 frame = 0
 
@@ -494,8 +494,8 @@ position = [0.0, 0.0]
 [[entity.component]]
 type = "Sprite"
 image = ""
-sheet = "folk"
-animation = "stand"
+sheet = ""
+animation = "folk/stand"
 direction = 2
 frame = 0
 

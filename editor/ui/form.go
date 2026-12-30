@@ -263,12 +263,14 @@ func (m *workbench) editData(edit data.Edit) error { return m.editDataAt(session
 
 // editDataAt is editData for an edit that the user makes somewhere else than where it
 // counts. Undo goes there.
-func (m *workbench) editDataAt(at session.Place, edit data.Edit) error {
+func (m *workbench) editDataAt(at session.Place, edits ...data.Edit) error {
 	if m.trying {
-		m.shownEntry.tryToo(edit)
+		for _, edit := range edits {
+			m.shownEntry.tryToo(edit)
+		}
 		return nil
 	}
-	err := m.session().EditData(at, edit)
+	err := m.session().EditData(at, edits...)
 	m.report(err)
 	return err
 }

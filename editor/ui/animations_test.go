@@ -104,23 +104,49 @@ func TestDragOverFrames(t *testing.T) {
 	})
 }
 
-func TestTheSheetOfASprite(t *testing.T) {
+func TestTheAnimationOfASprite(t *testing.T) {
 	editortest.Run(t, animated, func(t *testing.T, e *editortest.Editor) {
 		e.Entity("Hero", func(hero *editortest.Entity) {
-			now := func(field string) (v any) {
-				hero.Field(field, func(f *editortest.Field) { v = f.InGame() })
-				return v
-			}
-			hero.Select()
-			assert.Equal(t, []string{"hero", "foe", "box"}, e.Choices("Sheet"))
-			assert.Equal(t, []string{"stand", "walk"}, e.Choices("Animation")[1:])
-
-			e.Choose("Sheet", "foe")
-			assert.Equal(t, "walk", now("Animation"), "it has a walk too")
-			e.Choose("Sheet", "box")
-			assert.Equal(t, "", now("Animation"))
-			e.Press("cmd+z")
-			assert.Equal(t, []any{"foe", "walk"}, []any{now("Sheet"), now("Animation")}, "the two were one edit")
+			hero.Field("Animation", func(animation *editortest.Field) {
+				assert.Equal(t, []string{"hero/stand", "hero/walk", "foe/walk"}, e.Choices("Animation"), "those of all sheets")
+				animation.Choose("foe/walk")
+				assert.Equal(t, "foe/walk", animation.InGame())
+				e.Press("cmd+z")
+				assert.Equal(t, "hero/walk", animation.InGame())
+			})
 		})
+	})
+}
+
+// What refers to an animation follows when it or its sheet gets another name, and neither can
+// go before that.
+func TestAnAnimationThatIsUsed(t *testing.T) {
+	editortest.Run(t, animated, func(t *testing.T, e *editortest.Editor) {
+		plays := func(name string) {
+			t.Helper()
+			e.Press("cmd+s")
+			assert.Contains(t, e.Read("scenes/main.toml"), `animation = "`+name+`"`)
+		}
+		e.Sheet("hero", func(hero *editortest.Sheet) {
+			hero.Row(2, func(walk *editortest.Row) { walk.Fill("Name", "run") })
+			plays("hero/run")
+			e.Press("cmd+z")
+			plays("hero/walk") // it was one step
+			e.Press("cmd+shift+z")
+
+			hero.Row(2, func(run *editortest.Row) { run.Select() })
+			hero.Click("Delete")
+			assert.True(t, e.Sees("hero/run cannot go, because it is used here:\nmain, Hero, Sprite, Animation"))
+			assert.Equal(t, []string{"stand", "run"}, namesOf(hero.InGame()))
+		})
+		e.Table("sheets", func(sheets *editortest.Table) {
+			sheets.Entry("hero", func(hero *editortest.Entry) {
+				hero.Choose("Delete")
+				assert.True(t, e.Sees("sheets hero cannot go, because it is used here:\nmain, Hero, Sprite, Animation"))
+				hero.Rename("knight")
+				e.Dialog("Rename everywhere?", func(question *editortest.Scope) { question.Click("Rename") })
+			})
+		})
+		plays("knight/run")
 	})
 }

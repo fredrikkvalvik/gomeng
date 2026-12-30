@@ -14,7 +14,7 @@ func init() {
 type EnemyKind struct {
 	Name     string
 	Plural   string
-	Sheet    script.SheetRef    // with an animation that is called walk
+	Walk     script.AnimationRef
 	Template script.TemplateRef // with the script Enemy
 	Health   int
 	Speed    float64 // units per second

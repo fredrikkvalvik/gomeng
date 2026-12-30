@@ -111,11 +111,19 @@ Connecting files again that were renamed outside the editor; a field that takes 
 
 ## Outcome
 
-In progress: steps 1 to 6 are built.
+All seven steps are built. The guide is still to be changed.
 
 Between steps 2 and 3, nine of the thirteen examples were removed, because the owner wants no more time spent on them while the API changes. `mover`, `bird`, `ferry` and `defense` are left. What only the removed ones tested has small tests in the engine. New examples are plan 058.
 
 The guide follows in one pass at the end, not in each step, because steps 3 to 7 all change the same chapters.
+
+Step 7, and where it differs from the plan:
+
+- **An animation is written `hero/walk`,** the key of the sheet and the name of the animation. A `Sprite` that plays one needs no `Sheet` next to it, just as one with a `Sheet` needs no `Image`.
+- **An older file with only the name of an animation** shows nothing there, with a message that says what to write. The editor does not guess the sheet.
+- **An animation follows its new name like an entry,** in all scenes, templates and data, and one that is used cannot be deleted. This happens at once, without the question that comes before an entry gets another key.
+- **Groups of tiles are typed as before,** next to the brush. A new one gets its entry by itself.
+- **Two names are left that code could write:** `Model.Animation` and `Sound.Group`. The editor does not read which animations a model has, and a group of sounds is not listed anywhere, so there is nothing to choose from. In the examples, a model's animation comes from data, and no script names a group.
 
 Step 6, and where it differs from the plan:
 

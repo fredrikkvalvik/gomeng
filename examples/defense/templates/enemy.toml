@@ -9,8 +9,8 @@ layer = 3
 [[entity.component]]
 type = "Sprite"
 image = ""
-sheet = "goblin"
-animation = "walk"
+sheet = ""
+animation = "goblin/walk"
 direction = 0
 frame = 0
 

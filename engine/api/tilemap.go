@@ -13,9 +13,9 @@ type Map interface {
 	// outside of the map.
 	Tile(at Cell) int
 	SetTile(at Cell, tile int)
-	// InGroup says if the tile in a cell belongs to a group of the map's sheet. An empty
+	// InGroup says if the tile in a cell belongs to a group. An empty
 	// cell is in none.
-	InGroup(at Cell, group string) bool
+	InGroup(at Cell, group TileGroupRef) bool
 	// Version is another value whenever the tiles or their groups may have changed, for code
 	// that works something out from the whole map. Compare it with ==.
 	Version() any
@@ -39,9 +39,9 @@ type Map interface {
 type PathRules struct {
 	// Costs says what a step onto a tile of a group costs. If a tile is in more
 	// than one of them, the highest counts.
-	Costs map[string]float64
+	Costs map[TileGroupRef]float64
 	// Walls has the groups that cannot be entered.
-	Walls []string
+	Walls []TileGroupRef
 	// Maps are more maps that count, with the same cells. A cell costs the most that
 	// one of them says, and is a wall if one of them has a wall there.
 	Maps []Map

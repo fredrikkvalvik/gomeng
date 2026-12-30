@@ -184,12 +184,13 @@ Tables of things such as cards, whose types are in the scripts and whose entries
 Code never names data. A field with a type of reference says to what it points, and only files have the name.
 
 - **One interface.** `api.Reference` has `RefersTo`, which returns an `api.RefKind`: what it points to, and for an entry of data its table. The engine and the editor use only that: `Shape.Refers` is the same `RefKind`, and the dialog that chooses, **Used by**, missing marks and renaming ask it. A new kind of reference needs a type in `api/reference.go`, and a place where the editor finds what there is of it.
-- **One type for each kind that the engine knows**, such as `SoundRef` and `TemplateRef`, in `engine/api`. They are plain compiled structs around an `api.Named`, whose text is not exported, so no text in code fits. A shared generic type would not be equal to itself between compiled and interpreted code. `Named` is exported because Yaegi cannot call the methods of an embedded type that is not. `script.Ref[T]` is for the data of a game, and the only one with `Get`: its type is in the scripts, so it cannot be compiled. It has a `Named` inside too. For `Sheet` and `Action`, which are data that the engine has types for, `value.Shapes` refuses `Ref[T]` in a field and names the right type.
+- **One type for each kind that the engine knows**, such as `SoundRef` and `TemplateRef`, in `engine/api`. They are plain compiled structs around an `api.Named`, whose text is not exported, so no text in code fits. A shared generic type would not be equal to itself between compiled and interpreted code. `Named` is exported because Yaegi cannot call the methods of an embedded type that is not. `script.Ref[T]` is for the data of a game, and the only one with `Get`: its type is in the scripts, so it cannot be compiled. It has a `Named` inside too. For `Sheet`, `Action` and `TileGroup`, which are data that the engine has types for, `value.Shapes` refuses `Ref[T]` in a field and names the right type.
 - **A type is a script or data, not both.** `Register` and `RegisterData` panic otherwise, so that a type always says what kind of reference points to it.
 - `api.RefTo` makes one from a text. It is for what reads files, for the editor and for tests, and not in `engine/script`.
 - **In files and between programs** a reference is its text, `api.Value` of the kind `KindString`. One to an entity is a `KindEntity` with its ID, written `{ entity = "muz4c1" }`, so that whoever copies entities finds it without knowing the types.
 - **Entities.** An `EntityRef` is the ID of an entity in the same scene or template. Data cannot have one, because no scene has to be there; `value.Shapes` refuses it. `ctx.Entity` finds the entity, `ctx.Ref` is the script's own, and messages have them too.
 - **Copies point to copies.** `redirect.go` in `engine/scene` changes what points to an entity when that gets another ID: in `Template.Copy` for spawning, `Template.placed`, and `Duplicate`. What points to something that is not copied stays. `MakeTemplate` empties those in the template, because another scene does not have what they point to, and `Swap` keeps them as own values in the scene. `Swap` also makes the rest of the scene point to the parts, which then have other IDs.
+- **What is inside an entry.** An `AnimationRef` points into a sheet: its text is the key of the sheet, a slash and the name of the animation, as in `hero/walk`. `RefKind.Owner` returns the sheet, and `data.Inside` what there is in an entry. `Target.IsIn` therefore makes the animation count for **Used by** of the sheet and when that is deleted, and `Redirect` changes it when the sheet gets another key. In the editor, `Session.renamedInside` finds out that an edit gives an animation another name, and `redirecting` adds the edits of all that refers to it to the same step.
 - **What references lack.** A reference that is empty is a mistake, unless its field has the tag `optional:"true"`, which is `FieldShape.Optional`. One to something that is gone always is. `data.Lacks` finds both in a value, `data.LacksIn` in tables, and `lacks.In` in a scene. The game logs each of them once: those of a scene before anything in it starts, and those of a template when it is first spawned. A template that is only placed can have a field that is set in the scene, so there the scene counts. The editor marks the field and the entity, and `gomeng check` fails.
 - `data.References` finds all references in a value, by its shape, and `data.Redirect` changes them. A `data.Target` is what they point to.
 
@@ -218,7 +219,7 @@ Code never names data. A field with a type of reference says to what it points, 
 
 Data is not part of a `GameState`: a saved game has only the keys.
 
-`sheets` is a type of data that `engine/script` registers itself, so every game has it and none can use the name for something else.
+`sheets`, `actions` and `tilegroups` are types of data that `engine/script` registers itself, so every game has them and none can use the names for something else.
 
 ### Tools of a game
 
@@ -377,7 +378,7 @@ In a map that is sorted, `tilemapVisual.strip` is the one to draw or to click on
 
 A `Sprite` shows a whole image, or a frame of a sheet. An `api.Sheet` is an entry in `data/sheets.toml`: the image, where the frames are in it, and the animations with their names.
 
-- **The key.** A `Sprite` has an `api.SheetRef`, see [references](#references). `script.SheetOf` returns the entry that it points to.
+- **What a `Sprite` shows.** It has an `api.AnimationRef`, an `api.SheetRef` and an `api.ImageRef`, see [references](#references). The first one that is set counts, and an animation has its sheet with it, so `Sprite.Shown` is the only one to ask for the sheet. `script.SheetOf` returns the entry that a `SheetRef` points to.
 - **Cutting.** `Sheet.Cut` is the only code that knows where a frame is, with the offset and the gap. `Sheet.Grid` says how many there are. `Sheet.Shown` chooses the frame for a `Sprite`, with its animation, direction and frame. All three need only the size of the image, so the editor can use them too.
 - **Looking up.** `game.useSheets` decodes the table into `game.sheets` whenever the data changes. `game.imageOf` and `game.animate` look a sheet up by its key every time. So nothing in a `Sprite` has to follow a change, and it keeps its animation and frame. `Shown` takes the first frame for one that is gone.
 - **Playing.** `Sprite.Advance` counts the time that is left over in parts of a frame, so that another `Rate` does not make it jump.
@@ -450,7 +451,8 @@ What there is goes through three layers:
 - `covers` says if a tile was clicked: in its cell, or above or below it as far as the tile goes over the box.
 - `engine/toml` writes one row of tiles per line. `SetTile` copies the row it changes, so what was read before stays as it was.
 - `tilemapVisual` draws only the cells that can be seen. It has a `Contains` of its own, so a click goes through empty cells.
-- In the editor, the groups of a tile are changed where it is painted, but the edit is one to the data of the sheet, with the entity as the place that undo goes to.
+- **Groups.** What tiles have in common, such as being a wall, is an entry in the table `tilegroups`, which has nothing but a key. The `Groups` of a sheet say which of its frames are in one, so tiles of several sheets can be in the same. Scripts and `PathRules` have a `TileGroupRef`.
+- In the editor, the groups of a tile are changed where it is painted, but the edit is one to the data of the sheet, with the entity as the place that undo goes to. The user types their keys, and `groupsRow` adds an entry for each one that is not there yet, in the same step.
 - `scriptMap` is the `api.Map` that scripts get. Its positions are relative to the entity with the map.
 - `api.Map.Version` is another value whenever tiles or their groups may have changed. Physics compares it instead of all the tiles.
 - `engine/pathfind` is compiled in both modes. It turns the rules into a cost for each cell once, and then searches. 100 paths on a 40 × 23 map take 1.9 ms (`BenchmarkPaths100`).
@@ -668,7 +670,6 @@ With `GOMENG_WINDOWLESS` set, a game with an editor runs its loop without a wind
 - `blocks.go` has the rows for blocks: a `blocksRow` with the menu, and for each block a `blockRow` and its fields. `editBlocks` starts from the list as it is at that moment, because a `field` and its edit outlive the rows they were made for. `whileKind` drops an edit to a block that has become one of another kind. Row keys have the place and the kind, so a field keeps the focus when a block of the same kind takes that place. `Table.Types` is there to look up the kinds.
 - `findUses` runs when another entry is selected or the data changes, which takes about 5 ms in a game with a dozen tables. The rows under **Used by** and the questions come from what it found. `follow` goes to a place.
 - `sprites.go` has the `spriteRow`, for the component `Sprite` and for fields whose `Shape.Sprite` is set. It draws the picture itself, from the image that `spritePictures` keeps for each sheet. The `spritePicker` is the dialog behind it: it lists the animations and frames of all sheets, the one in use first, and at most `mostSprites` of them. A choice is one edit, which leaves the `Direction` as it is.
-- The menu of a `Sprite`'s animation has those of its sheet (`spriteShapes`). Choosing a sheet that lacks the animation also clears it, with one `scene.Together` (`spriteEdit`), because the game refuses one without the other.
 - While a text has focus, its `field` holds back live values. `workbench.keyPressed` sees keys before the text field does, and handles Escape, Up and Down there.
 
 ### Testing the editor

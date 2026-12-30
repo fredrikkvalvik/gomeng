@@ -16,7 +16,7 @@ type dataReference interface{ DataType() reflect.Type }
 type Chooser interface{ Choices() []string }
 
 // ownReferences are the references to data that the engine has types for.
-var ownReferences = map[string]string{api.SheetTable: "SheetRef", api.ActionTable: "ActionRef"}
+var ownReferences = map[string]string{api.SheetTable: "SheetRef", api.ActionTable: "ActionRef", api.TileGroupTable: "TileGroupRef"}
 
 // badReference means that a field has a reference of a type that does not work.
 type badReference struct{ problem string }

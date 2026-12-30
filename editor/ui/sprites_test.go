@@ -16,20 +16,20 @@ func TestPickAPictureForAnEntry(t *testing.T) {
 				hero.Field("Art", func(art *editortest.Field) {
 					art.Click()
 					e.Dialog("Choose Art", func(choose *editortest.Scope) {
-						assert.True(t, choose.Sees("foe walk"), "it has those of all sheets")
+						assert.True(t, choose.Sees("foe/walk"), "it has those of all sheets")
 						choose.Fill("Search for a picture", "walk") // Enter takes the first, and the sheet in use is the first
 					})
-					assert.True(t, e.Sees("hero walk"))
+					assert.True(t, e.Sees("hero/walk"))
 					assert.Contains(t, e.Read("data/flags.toml"), `frame = 5`, "it is not saved yet")
 					e.Press("cmd+s")
-					assert.Contains(t, e.Read("data/flags.toml"), `art = { animation = "walk", frame = 0, sheet = "hero" }`)
+					assert.Contains(t, e.Read("data/flags.toml"), `art = { animation = "hero/walk", frame = 0 }`)
 
 					art.Click()
 					e.Dialog("Choose Art", func(choose *editortest.Scope) { choose.Click("foe 0") })
 					e.Press("cmd+s")
 					assert.Contains(t, e.Read("data/flags.toml"), `sheet = "foe"`)
 					e.Press("cmd+z")
-					assert.True(t, flags.Sees("hero walk"), "it is one step")
+					assert.True(t, flags.Sees("hero/walk"), "it is one step")
 
 					art.Pick("Clear")
 					assert.Nil(t, art.InGame())
@@ -57,10 +57,10 @@ func TestPickAPictureForAnEntity(t *testing.T) {
 				hero.Field("Frame", func(frame *editortest.Field) { assert.Equal(t, 0, frame.InGame()) })
 
 				e.Press("cmd+z")
-				assert.Equal(t, "walk", animation.InGame(), "it is one step")
+				assert.Equal(t, "hero/walk", animation.InGame(), "it is one step")
 				e.Click("Picture")
 				e.Dialog("Choose Picture", func(choose *editortest.Scope) { choose.Click("None") })
-				hero.Field("Sheet", func(sheet *editortest.Field) { assert.Equal(t, "", sheet.InGame()) })
+				assert.Equal(t, "", animation.InGame())
 			})
 		})
 	})

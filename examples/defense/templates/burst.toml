@@ -9,11 +9,12 @@ layer = 6
 [[entity.component]]
 type = "Sprite"
 image = ""
-sheet = "burst"
-animation = "hot"
+sheet = ""
+animation = "burst/hot"
 direction = 0
 frame = 0
 
 [[entity.component]]
 type = "Script"
 name = "Burst"
+fields = { Cold = "burst/cold" }

@@ -41,8 +41,8 @@ func (w *World) makeTiles(p *part) {
 	if g.columns == 0 || p.form.placed.turn(script.Vec2{X: g.size.X}).Length() < least || p.form.placed.turn(script.Vec2{Y: g.size.Y}).Length() < least {
 		return
 	}
-	in := func(group string) func(script.Cell) bool {
-		return func(at script.Cell) bool { return group != "" && p.tiles.InGroup(at, group) }
+	in := func(group script.TileGroupRef) func(script.Cell) bool {
+		return func(at script.Cell) bool { return group.IsSet() && p.tiles.InGroup(at, group) }
 	}
 	for _, loop := range outlines(g.columns, g.rows, in(tiles.Solid)) {
 		w.makeChain(p, g, loop, true)
@@ -176,7 +176,7 @@ func tops(columns, rows int, ledge func(script.Cell) bool) [][2]script.Cell {
 }
 
 // inTiles looks at the cells that the colliders of something cover.
-func (w *World) inTiles(on script.Subject, group string) bool {
+func (w *World) inTiles(on script.Subject, group script.TileGroupRef) bool {
 	_, t, ok := w.here(on)
 	if !ok || t == nil {
 		return false

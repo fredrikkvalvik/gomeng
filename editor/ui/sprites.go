@@ -52,15 +52,16 @@ func (p *spritePictures) of(image api.ImageRef) *sheetPicture {
 // paint draws what a Sprite shows at first. It draws nothing if there is nothing to see.
 func (p *spritePictures) paint(r *fluidui.Renderer, box fluidui.Rect, sprite api.Sprite) {
 	sheet := api.Sheet{Image: sprite.Image}
-	if sprite.Sheet.IsSet() {
-		sheet = sheetIn(p.m.tableNamed(api.SheetTable), sprite.Sheet.String()).sheet
+	inSheet := sprite.Shown().IsSet()
+	if inSheet {
+		sheet = sheetIn(p.m.tableNamed(api.SheetTable), sprite.Shown().String()).sheet
 	}
 	picture := p.of(sheet.Image)
 	if picture == nil {
 		return
 	}
 	part, ok := image.Rectangle{Max: picture.size}, true
-	if sprite.Sheet.IsSet() {
+	if inSheet {
 		part, ok = sheet.Shown(&sprite, picture.size)
 	}
 	if ok {
@@ -74,17 +75,17 @@ func spriteOf(v api.Value) (sprite api.Sprite) {
 	return sprite
 }
 
-// nameOfSprite says what a Sprite shows, such as "things 3" or "hero walk".
+// nameOfSprite says what a Sprite shows, such as "things 3" or "hero/walk".
 func nameOfSprite(s api.Sprite) string {
 	switch {
-	case !s.Sheet.IsSet() && !s.Image.IsSet():
-		return ""
-	case !s.Sheet.IsSet():
+	case s.Animation.IsSet():
+		return s.Animation.String()
+	case s.Sheet.IsSet():
+		return s.Sheet.String() + " " + strconv.Itoa(s.Frame)
+	case s.Image.IsSet():
 		return path.Base(s.Image.String())
-	case s.Animation != "":
-		return s.Sheet.String() + " " + s.Animation
 	}
-	return s.Sheet.String() + " " + strconv.Itoa(s.Frame)
+	return ""
 }
 
 // spriteFields are the fields of a Sprite that a choice decides about. The others stay as
@@ -93,7 +94,7 @@ func spriteFields(s api.Sprite) []api.Field {
 	text := func(name, s string) api.Field {
 		return api.Field{Name: name, Value: api.Value{Kind: api.KindString, String: s}}
 	}
-	return []api.Field{text("Image", s.Image.String()), text("Sheet", s.Sheet.String()), text("Animation", s.Animation), whole("Frame", s.Frame)}
+	return []api.Field{text("Image", s.Image.String()), text("Sheet", s.Sheet.String()), text("Animation", s.Animation.String()), whole("Frame", s.Frame)}
 }
 
 // spriteEdits changes what a component shows, all at once.
@@ -189,20 +190,17 @@ func (p *spritePicker) find() {
 		}
 		group := spriteGroup{sheet: e.Key}
 		add := func(s api.Sprite) {
-			s.Sheet = api.RefTo[api.SheetRef](e.Key)
 			name := strings.ToLower(nameOfSprite(s))
 			if !slices.ContainsFunc(words, func(word string) bool { return !strings.Contains(name, word) }) {
 				group.sprites = append(group.sprites, s)
 			}
 		}
-		for _, a := range sheet.Animations {
-			if a.Name != "" {
-				add(api.Sprite{Animation: a.Name})
-			}
+		for _, a := range data.Inside(table.Name, e) {
+			add(api.Sprite{Animation: api.RefTo[api.AnimationRef](a.Name)})
 		}
 		columns, rows := sheet.Grid(picture.size)
 		for frame := range columns * rows {
-			add(api.Sprite{Frame: frame})
+			add(api.Sprite{Sheet: api.RefTo[api.SheetRef](e.Key), Frame: frame})
 		}
 		if len(group.sprites) > 0 {
 			groups = append(groups, group)
@@ -222,7 +220,7 @@ func (p *spritePicker) find() {
 
 // isCurrent returns 1 for the sheet that is used now.
 func (p *spritePicker) isCurrent(g spriteGroup) int {
-	if g.sheet == p.current.Sheet.String() {
+	if g.sheet == p.current.Shown().String() {
 		return 1
 	}
 	return 0
@@ -299,13 +297,13 @@ func (p *spritePicker) cards(groups []spriteGroup) fluidui.Element {
 
 func (p *spritePicker) card(s api.Sprite) fluidui.Element {
 	name := nameOfSprite(s)
-	short := strings.TrimPrefix(name, s.Sheet.String()+" ")
+	short := strings.TrimPrefix(name, s.Shown().String())[1:] // without what is between them
 	card := fluidui.FlexColumn(
 		wideButton(spritePickerID+"/"+name, name, func() { p.choose(s) }).WithTooltip(name).WithTooltipOptions(tips),
 		fluidui.NewCustom(func(r *fluidui.Renderer, bounds fluidui.Rect) { p.m.sprites.paint(r, bounds, s) }).Size(spriteSide, spriteSide),
 		fluidui.Text(short).FontSize(10).Truncate().MaxWidth(fluidui.Px(spriteCardWidth-space)),
 	).Size(spriteCardWidth, spriteCardHeight).Padding(space / 2).Align(fluidui.AlignCenter).NoShrink()
-	if s.Sheet == p.current.Sheet && s.Animation == p.current.Animation && (s.Animation != "" || s.Frame == p.current.Frame) {
+	if name == nameOfSprite(p.current) {
 		card = card.Background(paint(fluidui.ColorSecondary))
 	}
 	return card

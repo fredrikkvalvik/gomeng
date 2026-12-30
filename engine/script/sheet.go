@@ -11,7 +11,13 @@ type (
 	SheetRef = api.SheetRef
 	// Filter is how an image is drawn larger than it is.
 	Filter = api.Filter
-	// FrameGroup is a name for frames of a Sheet that have something in common.
+	// AnimationRef points to an Animation of a Sheet.
+	AnimationRef = api.AnimationRef
+	// TileGroup is what tiles of maps have in common. Every game has them as data.
+	TileGroup = api.TileGroup
+	// TileGroupRef points to a TileGroup.
+	TileGroupRef = api.TileGroupRef
+	// FrameGroup says which frames of a Sheet are in a TileGroup.
 	FrameGroup = api.FrameGroup
 	// Origin is the part of a frame that is at the position of a sprite.
 	Origin = api.Origin
@@ -30,4 +36,5 @@ func SheetOf(ref SheetRef) (Sheet, bool) { return refTo[Sheet](ref.String()).Get
 
 func init() {
 	RegisterData(api.SheetTable, func() Sheet { return Sheet{} })
+	RegisterData(api.TileGroupTable, func() TileGroup { return TileGroup{} })
 }

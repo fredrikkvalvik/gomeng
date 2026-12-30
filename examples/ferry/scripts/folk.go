@@ -17,6 +17,8 @@ type Folk struct {
 	Arrive script.SoundRef
 	Body   script.EntityRef
 	Bubble script.EntityRef // shows where it wants to go
+	Stand  script.AnimationRef
+	Wave   script.AnimationRef
 
 	Trip  script.Ref[Trip] `optional:"true"` // it is told
 	Waits bool
@@ -34,13 +36,13 @@ func (f *Folk) Update(ctx script.Context, dt float64) {
 	}
 	boat, ok := script.Find[Boat](ctx)
 	if ok && flat(placeOf(ctx, boat)).Distance(flat(placeOf(ctx, ctx))) < f.Notice {
-		f.show(ctx, "wave")
+		f.show(ctx, f.Wave)
 	} else {
-		f.show(ctx, "stand")
+		f.show(ctx, f.Stand)
 	}
 }
 
-func (f *Folk) show(ctx script.Context, animation string) {
+func (f *Folk) show(ctx script.Context, animation script.AnimationRef) {
 	trip, _ := f.Trip.Get()
 	if body, ok := ctx.Entity(f.Body); ok {
 		dress(body, trip.Look, animation)
@@ -48,7 +50,7 @@ func (f *Folk) show(ctx script.Context, animation string) {
 }
 
 // dress gives a picture the look of somebody, who does something.
-func dress(body script.Entity, look int, animation string) {
+func dress(body script.Entity, look int, animation script.AnimationRef) {
 	sprite, _ := script.Get[script.Sprite](body)
 	sprite.Direction = look
 	sprite.Play(animation)
@@ -68,7 +70,7 @@ func (f *Folk) Come(ctx script.Context, come Come) {
 	if bubble, ok := ctx.Entity(f.Bubble); ok {
 		bubble.SetHidden(false)
 	}
-	f.show(ctx, "stand")
+	f.show(ctx, f.Stand)
 }
 
 func (f *Folk) Board(ctx script.Context, asked GoOnBoard) {
@@ -76,7 +78,7 @@ func (f *Folk) Board(ctx script.Context, asked GoOnBoard) {
 	if bubble, ok := ctx.Entity(f.Bubble); ok {
 		bubble.SetHidden(true)
 	}
-	f.show(ctx, "stand")
+	f.show(ctx, f.Stand)
 	f.hop(ctx, func(ctx script.Context) script.Vec3 {
 		if boat, ok := script.Find[Boat](ctx); ok {
 			return placeOf(ctx, boat).Add(script.Vec3{Y: 0.5})
@@ -91,12 +93,12 @@ func (f *Folk) Board(ctx script.Context, asked GoOnBoard) {
 // Land gets off the boat, and walks away over the jetty.
 func (f *Folk) Land(ctx script.Context, asked GoAshore) {
 	f.Trip = asked.Trip
-	f.show(ctx, "stand")
+	f.show(ctx, f.Stand)
 	to, home := spot(ctx, asked.Port, 1), spot(ctx, asked.Port, 4.5)
 	f.hop(ctx, func(ctx script.Context) script.Vec3 { return to }, func(ctx script.Context) {
 		ctx.Announce(Landed{})
 		ctx.Play(f.Arrive)
-		f.show(ctx, "wave")
+		f.show(ctx, f.Wave)
 		ctx.Animate("home", 2.2, script.EaseIn, func(ctx script.Context, t float64) {
 			put(ctx, to.Mix(home, t))
 			ctx.SetTint(script.Color{R: 1, G: 1, B: 1, A: script.Clamp(4*(1-t), 0, 1)})

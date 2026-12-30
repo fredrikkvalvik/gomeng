@@ -32,10 +32,10 @@ func (g *game) useSheets(tables []api.DataTable) {
 
 // imageOf returns what a sprite shows now, or nil if that is nothing.
 func (g *game) imageOf(s *scene.Sprite) *graphics.Image {
-	if !s.Sheet.IsSet() {
+	if !s.Shown().IsSet() {
 		return g.images[s.Image]
 	}
-	sheet := g.sheets[s.Sheet]
+	sheet := g.sheets[s.Shown()]
 	if sheet == nil || g.images[sheet.Image] == nil {
 		return nil
 	}
@@ -49,7 +49,7 @@ func (g *game) imageOf(s *scene.Sprite) *graphics.Image {
 
 // sheetOf returns the sheet of a sprite, or an empty one.
 func (g *game) sheetOf(s *scene.Sprite) api.Sheet {
-	if sheet := g.sheets[s.Sheet]; sheet != nil {
+	if sheet := g.sheets[s.Shown()]; sheet != nil {
 		return *sheet
 	}
 	return api.Sheet{}
@@ -58,18 +58,21 @@ func (g *game) sheetOf(s *scene.Sprite) api.Sheet {
 // fetchSprite loads the image of a sprite, and says what is not there of what it
 // names.
 func (g *game) fetchSprite(s *scene.Sprite) error {
-	if !s.Sheet.IsSet() {
-		if s.Animation != "" {
-			return fmt.Errorf("there is no animation %q without a sheet", s.Animation)
-		}
+	if !s.Shown().IsSet() {
 		return g.images.loadAll(g.source, s.Image)
 	}
-	sheet := g.sheets[s.Sheet]
+	sheet := g.sheets[s.Shown()]
+	if s.Animation.IsSet() {
+		there := false
+		if sheet != nil {
+			_, there = sheet.Animation(s.Animation)
+		}
+		if !there {
+			return fmt.Errorf("there is no animation %q", s.Animation)
+		}
+	}
 	if sheet == nil {
 		return fmt.Errorf("there is no sheet %q", s.Sheet)
-	}
-	if _, ok := sheet.Animation(s.Animation); s.Animation != "" && !ok {
-		return fmt.Errorf("there is no animation %q in the sheet %q", s.Animation, s.Sheet)
 	}
 	if !sheet.Image.IsSet() {
 		return nil // it has not been chosen yet
@@ -98,8 +101,8 @@ func (g *game) animate(gameTime, realTime float64) {
 				}
 			}
 			for _, s := range scene.ComponentsOf[scene.Sprite](e) {
-				sheet := g.sheets[s.Sheet]
-				if sheet == nil || s.Animation == "" {
+				sheet := g.sheets[s.Shown()]
+				if sheet == nil || !s.Animation.IsSet() {
 					continue
 				}
 				a, _ := sheet.Animation(s.Animation)

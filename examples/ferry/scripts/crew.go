@@ -12,6 +12,7 @@ type Crew struct {
 	Folk   script.TemplateRef
 	Seats  []script.EntityRef // as many as the boat can take
 	Bodies []script.EntityRef // who sits on each seat
+	Sit    script.AnimationRef
 
 	Riders  []script.Ref[Trip]
 	Waiters []Waiter
@@ -84,7 +85,7 @@ func (c *Crew) changed(ctx script.Context) {
 	for i, ref := range c.Bodies {
 		if body, ok := ctx.Entity(ref); ok && i < len(c.Riders) {
 			trip, _ := c.Riders[i].Get()
-			dress(body, trip.Look, "sit")
+			dress(body, trip.Look, c.Sit)
 		}
 	}
 }

@@ -85,7 +85,7 @@ func (f *finder) showUses(of data.Target) {
 	}
 	f.about, f.naming, f.uses = nil, nil, []found{}
 	for i, u := range uses {
-		if u.To == of {
+		if u.To.IsIn(of) {
 			f.uses = append(f.uses, found{id: "use:" + strconv.Itoa(i), name: u.String(), mark: f.m.markOf(u.At), at: u.At})
 		}
 	}

@@ -263,11 +263,7 @@ func (m *model) showEntity() []row {
 			kind = kindOfShape(shape.Shape)
 		}
 		show(fmt.Sprintf("%s/%d/%s", state.ID, component, name), scene.OwnField{Component: component, Field: name}, kind, v, shape, func(v api.Value) scene.Edit {
-			set := scene.SetField{Entity: state.ID, Component: component, Field: name, Value: v}
-			if component != scene.TransformIndex && state.Components[component].Type == "Sprite" {
-				return m.spriteEdit(state.Components[component].Fields, set)
-			}
-			return set
+			return scene.SetField{Entity: state.ID, Component: component, Field: name, Value: v}
 		})
 	}
 	header := func(component int, label, script string) {
@@ -316,9 +312,6 @@ func (m *model) showEntity() []row {
 		known := m.components.Fields(c.Type)
 		if c.Script != "" {
 			known = m.scriptFields(c.Script)
-		}
-		if c.Type == "Sprite" {
-			known = m.spriteShapes(c.Fields)
 		}
 		on := m.scriptTarget(i, known, in3D)
 		form.addTools(m.toolsOfScript(c.Script), on)

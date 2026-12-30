@@ -36,16 +36,23 @@ const (
 // Choices are what an Origin in data can be.
 func (o Origin) Choices() []string { return []string{string(OriginCenter), string(OriginBottom)} }
 
-// FrameGroup is a name for frames of a Sheet that have something in common.
+// TileGroupTable is the name of the DataTable that every game has its groups of tiles in.
+const TileGroupTable = "tilegroups"
+
+// TileGroup is what tiles of maps have in common, such as being a wall. Its key says it all.
+// Which tiles are in it is up to each Sheet.
+type TileGroup struct{}
+
+// FrameGroup says which frames of a Sheet are in a TileGroup.
 type FrameGroup struct {
-	Name   string
+	Group  TileGroupRef
 	Frames []int
 }
 
-// InGroup says if a frame is in the group with a name.
-func (s *Sheet) InGroup(frame int, name string) bool {
+// InGroup says if a frame is in a group.
+func (s *Sheet) InGroup(frame int, group TileGroupRef) bool {
 	for _, g := range s.Groups {
-		if g.Name == name {
+		if g.Group == group {
 			for _, f := range g.Frames {
 				if f == frame {
 					return true
@@ -100,10 +107,11 @@ type Animation struct {
 	Directions int
 }
 
-// Animation returns the animation with a name, or false if there is none.
-func (s *Sheet) Animation(name string) (Animation, bool) {
+// Animation returns the one of its animations that a reference points to, or false if there is
+// none.
+func (s *Sheet) Animation(ref AnimationRef) (Animation, bool) {
 	for _, a := range s.Animations {
-		if a.Name == name {
+		if a.Name == ref.own() {
 			return a, true
 		}
 	}
@@ -157,7 +165,7 @@ func (s *Sheet) Cut(frame int, size image.Point) (image.Rectangle, bool) {
 func (s *Sheet) Shown(sprite *Sprite, size image.Point) (image.Rectangle, bool) {
 	columns, rows := s.Grid(size)
 	first, frames := 0, columns*rows
-	if sprite.Animation != "" {
+	if sprite.Animation.IsSet() {
 		a, ok := s.Animation(sprite.Animation)
 		if !ok {
 			return image.Rectangle{}, false
@@ -197,7 +205,7 @@ func (s *Sheet) Check(sprite *Sprite, size image.Point) error {
 	}
 	for _, frame := range []int{first, last} {
 		if frame < 0 || frame >= columns*rows {
-			return fmt.Errorf("there is no frame %d in the sheet %q: its frames are 0 to %d", frame, sprite.Sheet, columns*rows-1)
+			return fmt.Errorf("there is no frame %d in the sheet %q: its frames are 0 to %d", frame, sprite.Shown(), columns*rows-1)
 		}
 	}
 	return nil

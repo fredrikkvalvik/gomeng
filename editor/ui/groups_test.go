@@ -9,5 +9,5 @@ import (
 )
 
 func TestAGroupWithoutFramesGoes(t *testing.T) {
-	assert.Empty(t, regroup(&api.Sheet{Groups: []api.FrameGroup{{Name: "wall", Frames: []int{4}}}}, 4, " , "))
+	assert.Empty(t, regroup(&api.Sheet{Groups: []api.FrameGroup{{Group: api.RefTo[api.TileGroupRef]("wall"), Frames: []int{4}}}}, 4, " , "))
 }

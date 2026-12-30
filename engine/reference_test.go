@@ -21,6 +21,7 @@ func TestReferencesAreEqualEverywhere(t *testing.T) {
 		{Name: "Image", Value: textValue(picture)}, {Name: "Sound", Value: textValue(sound)}, {Name: "Model", Value: textValue("a.glb")},
 		{Name: "Font", Value: textValue(api.PixelFont.String())}, {Name: "Template", Value: textValue("enemy")},
 		{Name: "Scene", Value: textValue("other")}, {Name: "Sheet", Value: textValue("hero")},
+		{Name: "Moves", Value: textValue("hero/walk")}, {Name: "Tiles", Value: textValue("wall")},
 		{Name: "Action", Value: textValue("back")}, {Name: "Idea", Value: textValue("herd")},
 		{Name: "Entity", Value: entityValue("matcher")},
 	}

@@ -10,7 +10,10 @@ func init() {
 const burstImage = 1
 
 // Burst is what is seen of a blast. It goes away when its frames have played.
-type Burst struct{ Seconds float64 }
+type Burst struct {
+	Seconds float64
+	Cold    script.AnimationRef // instead of the one of its Sprite
+}
 
 func (b *Burst) ScriptName() string { return "Burst" }
 
@@ -26,7 +29,7 @@ func (b *Burst) Fill(ctx script.Context, grow Grow) {
 	ctx.SetScale(script.Vec2{X: grow.Radius / burstImage, Y: grow.Radius / burstImage})
 	if grow.Cold {
 		sprite, _ := script.Get[script.Sprite](ctx)
-		sprite.Animation = "cold" // from the frame that it has got to
+		sprite.Animation = b.Cold // from the frame that it has got to
 		script.Set(ctx, sprite)
 	}
 }

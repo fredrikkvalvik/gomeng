@@ -109,18 +109,18 @@ func (m *model) resize(entity string, component int) func(api.Value) scene.Edit 
 	}
 }
 
-// groupsOf returns the names of the groups that a frame is in.
+// groupsOf returns the keys of the groups that a frame is in.
 func groupsOf(sheet *api.Sheet, frame int) string {
 	var names []string
 	for _, g := range sheet.Groups {
 		if slices.Contains(g.Frames, frame) {
-			names = append(names, g.Name)
+			names = append(names, g.Group.String())
 		}
 	}
 	return strings.Join(names, ", ")
 }
 
-// regroup returns the groups of a sheet when a frame is in those with the names in a
+// regroup returns the groups of a sheet when a frame is in those with the keys in a
 // text, and in no others.
 func regroup(sheet *api.Sheet, frame int, text string) []api.FrameGroup {
 	var names []string
@@ -132,7 +132,7 @@ func regroup(sheet *api.Sheet, frame int, text string) []api.FrameGroup {
 	var groups []api.FrameGroup
 	for _, g := range sheet.Groups {
 		g.Frames = slices.DeleteFunc(slices.Clone(g.Frames), func(other int) bool { return other == frame })
-		if at := slices.Index(names, g.Name); at >= 0 {
+		if at := slices.Index(names, g.Group.String()); at >= 0 {
 			names = slices.Delete(names, at, at+1)
 			g.Frames = append(g.Frames, frame)
 			slices.Sort(g.Frames)
@@ -142,13 +142,14 @@ func regroup(sheet *api.Sheet, frame int, text string) []api.FrameGroup {
 		}
 	}
 	for _, name := range names {
-		groups = append(groups, api.FrameGroup{Name: name, Frames: []int{frame}})
+		groups = append(groups, api.FrameGroup{Group: api.RefTo[api.TileGroupRef](name), Frames: []int{frame}})
 	}
 	return groups
 }
 
 // groupsRow lets the user change the groups of the tile that the brush has. They are
-// in the sheet, so that is what changes. Call it with mu held.
+// in the sheet, so that is what changes. A group that is not there yet is made. Call it with
+// mu held.
 func (m *model) groupsRow(key string, sheet api.SheetRef, tile int) rowSpec {
 	table := m.tableNamed(api.SheetTable)
 	open := sheetIn(table, sheet.String())
@@ -162,11 +163,18 @@ func (m *model) groupsRow(key string, sheet api.SheetRef, tile int) rowSpec {
 	from := session.Place{Scene: m.sceneFile.Get(), Entity: m.state.ID}
 	spec.change = func(v api.Value) error {
 		now := sheetIn(m.tableNamed(api.SheetTable), sheet.String())
+		known := m.tableNamed(api.TileGroupTable)
+		var edits []data.Edit
 		var groups api.Value // without any, the file does not say so
 		if all := regroup(&now.sheet, tile-1, v.String); len(all) > 0 {
-			groups, _ = value.Of(all) // names and numbers always convert
+			groups, _ = value.Of(all) // references and numbers always convert
+			for _, g := range all {
+				if key := g.Group.String(); entryIndex(known, key) < 0 {
+					edits = append(edits, data.Add{Table: api.TileGroupTable, Entry: api.DataEntry{Key: key}, At: len(known.Entries) + len(edits)})
+				}
+			}
 		}
-		return m.editDataAt(from, data.SetField{Table: api.SheetTable, Key: sheet.String(), Field: "Groups", Value: groups})
+		return m.editDataAt(from, append(edits, data.SetField{Table: api.SheetTable, Key: sheet.String(), Field: "Groups", Value: groups})...)
 	}
 	return spec
 }

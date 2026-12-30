@@ -131,8 +131,8 @@ func TestPicturesInAListOfStructs(t *testing.T) {
 				assert.NotContains(t, first(), "Grow", "it is one step")
 
 				dawn.Field("Look", func(look *editortest.Field) { look.Click() })
-				e.Click("hero walk")
-				assert.Equal(t, "walk", first()["Look"].(map[string]any)["Animation"])
+				e.Click("hero/walk")
+				assert.Equal(t, "hero/walk", first()["Look"].(map[string]any)["Animation"])
 				e.Press("cmd+z")
 				assert.NotContains(t, first(), "Look")
 			})

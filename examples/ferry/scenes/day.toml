@@ -1086,7 +1086,7 @@ fields = { Crash = "assets/crash.wav", Foam = "foam", Hull = { entity = "kae7xg"
 [[entity.component]]
 type = "Script"
 name = "Crew"
-fields = { Bodies = [{ entity = "hgspzy" }, { entity = "i9mzpq" }, { entity = "294y64" }], Folk = "folk", Seats = [{ entity = "c96629" }, { entity = "bgnpjt" }, { entity = "ykn27y" }] }
+fields = { Bodies = [{ entity = "hgspzy" }, { entity = "i9mzpq" }, { entity = "294y64" }], Folk = "folk", Seats = [{ entity = "c96629" }, { entity = "bgnpjt" }, { entity = "ykn27y" }], Sit = "folk/sit" }
 
 [[entity.component]]
 type = "Script"
@@ -1139,8 +1139,8 @@ position = [0.0, 0.0]
 [[entity.component]]
 type = "Sprite"
 image = ""
-sheet = "folk"
-animation = "sit"
+sheet = ""
+animation = "folk/sit"
 direction = 0
 frame = 0
 
@@ -1170,8 +1170,8 @@ position = [0.0, 0.0]
 [[entity.component]]
 type = "Sprite"
 image = ""
-sheet = "folk"
-animation = "sit"
+sheet = ""
+animation = "folk/sit"
 direction = 0
 frame = 0
 
@@ -1201,8 +1201,8 @@ position = [0.0, 0.0]
 [[entity.component]]
 type = "Sprite"
 image = ""
-sheet = "folk"
-animation = "sit"
+sheet = ""
+animation = "folk/sit"
 direction = 0
 frame = 0
 

@@ -117,16 +117,30 @@ func indexOf(entries []api.DataEntry, key string) int {
 
 func hasEntry(entries []api.DataEntry, key string) bool { return indexOf(entries, key) >= 0 }
 
-// editData makes a new step of what plan returns.
+// editData makes a new step of what plan returns. If that gives something inside an entry
+// another name, what refers to it follows.
 func (w *Workbench) editData(at Place, plan func() ([]data.Edit, error)) (err error) {
 	w.s.update(func() {
 		var edits []data.Edit
 		if edits, err = plan(); err != nil {
 			return
 		}
+		edits, inScenes, follow := edits, []documentEdit(nil), false
+		for _, edit := range slices.Clone(edits) {
+			from, to, ok := w.s.renamedInside(edit)
+			if !ok {
+				continue
+			}
+			changes, more, failed := w.s.redirecting(from, to)
+			if err = failed; err != nil {
+				return
+			}
+			edits, inScenes = append(edits, changes...), append(inScenes, more...)
+			follow = follow || len(changes)+len(more) > 0
+		}
 		var ready []documentEdit
 		if ready, err = w.s.prepared(edits); err == nil {
-			err = w.do(&step{do: ready, at: at})
+			err = w.do(&step{do: append(ready, inScenes...), at: at, restarts: follow})
 		}
 	})
 	return err

@@ -22,8 +22,8 @@ layer = 2
 [[entity.component]]
 type = "Sprite"
 image = ""
-sheet = "bird"
-animation = "fly"
+sheet = ""
+animation = "bird/fly"
 direction = 0
 frame = 0
 

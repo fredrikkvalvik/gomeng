@@ -343,7 +343,7 @@ func (s *sheetEditor) paintPlaying(r *fluidui.Renderer, box fluidui.Rect, sheet 
 	a.Name = "playing" // two can have the same name
 	sheet.Animations = []api.Animation{a}
 	sprite := s.playing
-	sprite.Animation = a.Name
+	sprite.Animation = api.AnimationOf(api.SheetRef{}, a.Name)
 	if part, ok := sheet.Shown(&sprite, s.size); ok {
 		s.drawPart(r, box, part)
 	}
@@ -499,33 +499,4 @@ func (s *sheetEditor) move(key string, by int) {
 	if err == nil {
 		s.entry.Set(placeKey(to))
 	}
-}
-
-// animationsOf returns the names of the animations of a sheet.
-func (m *model) animationsOf(sheet string) (names []string) {
-	for _, a := range sheetIn(m.tableNamed(api.SheetTable), sheet).sheet.Animations {
-		names = append(names, a.Name)
-	}
-	return names
-}
-
-// spriteShapes describes the fields of a Sprite, whose animations depend on its
-// sheet.
-func (m *model) spriteShapes(fields []api.Field) []api.FieldShape {
-	shapes := m.components.Fields("Sprite")
-	at := slices.IndexFunc(shapes, func(f api.FieldShape) bool { return f.Name == "Animation" })
-	shapes[at].Shape.Choices = append([]string{""}, m.animationsOf(valueIn(fields, "Sheet").String)...)
-	return shapes
-}
-
-// spriteEdit is the edit for a field of a Sprite. Another sheet ends an animation
-// that it does not have, because the game refuses one without the other.
-func (m *model) spriteEdit(fields []api.Field, set scene.SetField) scene.Edit {
-	animation := valueIn(fields, "Animation").String
-	if set.Field != "Sheet" || animation == "" || slices.Contains(m.animationsOf(set.Value.String), animation) {
-		return set
-	}
-	none := set
-	none.Field, none.Value = "Animation", api.Value{Kind: api.KindString}
-	return scene.Together{Edits: []scene.Edit{set, none}}
 }

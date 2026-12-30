@@ -224,7 +224,12 @@ image = "assets/tiles.png"
 frameSize = [10.0, 10.0]
 gap = [1.0, 1.0]
 animations = [{ name = "waves", first = 3, frames = 2, rate = 4.0 }]
-groups = [{ name = "wall", frames = [1, 2] }]
+groups = [{ group = "wall", frames = [1, 2] }]
+`,
+	"data/tilegroups.toml": `format = 1
+
+[[entry]]
+key = "wall"
 `,
 	"scenes/main.toml": `format = 1
 
@@ -273,8 +278,7 @@ position = [100.0, 100.0]
 
 [[entity.component]]
 type = "Sprite"
-sheet = "hero"
-animation = "walk"
+animation = "hero/walk"
 `,
 }
 

@@ -11,6 +11,8 @@ func init() {
 type Ground struct {
 	Play script.SoundRef // for a card
 
+	Grass, Road, Gate, Wall, Water script.TileGroupRef
+
 	state groundState
 }
 
@@ -84,15 +86,15 @@ func (g *Ground) refusal(ctx script.Context, tiles script.Map, card CardKind, ce
 		}
 	}
 	if towerOf(card.Tower).Does == bursts {
-		if !tiles.InGroup(cell, "grass") && !tiles.InGroup(cell, "road") {
+		if !tiles.InGroup(cell, g.Grass) && !tiles.InGroup(cell, g.Road) {
 			return "No enemy can step there"
 		}
 		return ""
 	}
-	if !tiles.InGroup(cell, "grass") {
+	if !tiles.InGroup(cell, g.Grass) {
 		return "Build on free grass"
 	}
-	if _, open := way(tiles, append(append([]script.Cell{}, g.state.Built...), cell)); !open {
+	if _, open := g.way(tiles, append(append([]script.Cell{}, g.state.Built...), cell)); !open {
 		return "That would close the last way to the castle"
 	}
 	return ""
@@ -103,11 +105,11 @@ func (g *Ground) Guide(ctx script.Context, asked WayAsked) {
 	if !ok {
 		return
 	}
-	cells, ok := way(tiles, g.state.Built)
+	cells, ok := g.way(tiles, g.state.Built)
 	if !ok {
 		return
 	}
-	start, _ := ends(tiles)
+	start, _ := g.ends(tiles)
 	places := []script.Vec2{tiles.Center(start).Sub(script.Vec2{X: 1}), tiles.Center(start)}
 	for _, cell := range cells {
 		places = append(places, tiles.Center(cell))
@@ -116,25 +118,25 @@ func (g *Ground) Guide(ctx script.Context, asked WayAsked) {
 }
 
 // way returns the cells that enemies walk through. They like the road best.
-func way(tiles script.Map, built []script.Cell) (cells []script.Cell, open bool) {
-	start, end := ends(tiles)
+func (g *Ground) way(tiles script.Map, built []script.Cell) (cells []script.Cell, open bool) {
+	start, end := g.ends(tiles)
 	return tiles.Path(start, end, script.PathRules{
-		Walls:   []string{"wall", "water"},
-		Costs:   map[string]float64{"grass": 2},
+		Walls:   []script.TileGroupRef{g.Wall, g.Water},
+		Costs:   map[script.TileGroupRef]float64{g.Grass: 2},
 		Blocked: built,
 	})
 }
 
 // ends returns where the road enters the map on the left, and the gate of the
 // castle.
-func ends(tiles script.Map) (start, end script.Cell) {
+func (g *Ground) ends(tiles script.Map) (start, end script.Cell) {
 	columns, rows := tiles.Size()
 	for y := range rows {
-		if tiles.InGroup(script.Cell{Y: y}, "road") {
+		if tiles.InGroup(script.Cell{Y: y}, g.Road) {
 			start.Y = y
 		}
 		for x := range columns {
-			if at := (script.Cell{X: x, Y: y}); tiles.InGroup(at, "gate") {
+			if at := (script.Cell{X: x, Y: y}); tiles.InGroup(at, g.Gate) {
 				end = at
 			}
 		}

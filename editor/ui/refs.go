@@ -51,7 +51,7 @@ func (m *workbench) usesOf(entry session.Place) usesFound {
 func (f usesFound) ofEntry() (uses []session.Use) {
 	to := session.TargetAt(f.at)
 	for _, u := range f.uses {
-		if u.To == to {
+		if u.To.IsIn(to) {
 			uses = append(uses, u)
 		}
 	}

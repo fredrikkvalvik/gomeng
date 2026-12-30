@@ -40,7 +40,7 @@ const markSize = 14
 // kindMark returns the mark of what a field can refer to.
 func kindMark(kind api.RefKind) mark {
 	switch kind.What {
-	case api.RefData:
+	case api.RefData, api.RefAnimation:
 		return dataMark
 	case api.RefTemplate:
 		return templateMark

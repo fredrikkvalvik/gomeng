@@ -23,8 +23,8 @@ shadow = false
 [[entity.component]]
 type = "Sprite"
 image = ""
-sheet = "foam"
-animation = "spread"
+sheet = ""
+animation = "foam/spread"
 direction = 0
 frame = 0
 

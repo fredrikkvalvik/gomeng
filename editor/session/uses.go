@@ -57,7 +57,8 @@ func TargetAt(at Place) data.Target {
 	return data.Target{Kind: api.RefKind{What: kind}, Name: SceneTitle(filepath.Base(at.Scene))}
 }
 
-// PlaceOf is the reverse of TargetAt. It returns false for a file that is not edited here.
+// PlaceOf is the reverse of TargetAt. What is inside something else is where that is. It
+// returns false for a file that is not edited here.
 func PlaceOf(t data.Target) (Place, bool) {
 	switch t.Kind.What {
 	case api.RefData:
@@ -68,6 +69,9 @@ func PlaceOf(t data.Target) (Place, bool) {
 		return Place{Scene: filepath.Join(scene.TemplateDir, t.Name+sceneExt)}, true
 	case api.RefEntity:
 		return Place{Scene: t.In, Entity: t.Name}, true
+	}
+	if kind, owner, ok := t.Kind.Owner(t.Name); ok {
+		return PlaceOf(data.Target{Kind: kind, Name: owner})
 	}
 	return Place{}, false
 }
@@ -191,7 +195,7 @@ func (s *Session) unused(gone []data.Target) error {
 	for _, to := range gone {
 		var lines []string
 		for _, u := range uses {
-			if u.To == to {
+			if u.To.IsIn(to) {
 				lines = append(lines, u.String())
 			}
 		}
@@ -220,55 +224,99 @@ func (s *Session) renaming(table, key, to string) (edits []documentEdit, err err
 	if _, err := s.editable(table); err != nil {
 		return nil, err
 	}
+	changes, inScenes, err := s.redirecting(entryTarget(table, key), to)
+	if err != nil {
+		return nil, err
+	}
+	// Last, because an entry can refer to itself.
+	if edits, err = s.prepared(append(changes, data.Rename{Table: table, Key: key, To: to})); err != nil {
+		return nil, err
+	}
+	return append(edits, inScenes...), nil
+}
+
+// renamedInside returns what an edit gives another name inside an entry, such as an animation of
+// a sheet, and the new name. It is false for all other edits. Call it with mu held.
+func (s *Session) renamedInside(edit data.Edit) (from data.Target, to string, ok bool) {
+	set, ok := edit.(data.SetField)
+	if !ok || s.data.types == nil {
+		return from, "", false
+	}
+	tables := s.allData()
+	after, _, err := data.Apply(tables, edit)
+	if err != nil {
+		return from, "", false // whoever makes the edit says so
+	}
+	old, now := insideOf(tables, set.Table, set.Key), insideOf(after, set.Table, set.Key)
+	gone, made := notIn(now, old), notIn(old, now)
+	if len(old) != len(now) || len(gone) != 1 || len(made) != 1 {
+		return from, "", false
+	}
+	return gone[0], made[0].Name, true
+}
+
+// insideOf returns what fields can refer to inside an entry.
+func insideOf(tables []api.DataTable, table, key string) []data.Target {
+	for _, t := range tables {
+		if at := indexOf(t.Entries, key); t.Name == table && at >= 0 {
+			return data.Inside(table, t.Entries[at])
+		}
+	}
+	return nil
+}
+
+// notIn returns those of all that are not in others.
+func notIn(others, all []data.Target) []data.Target {
+	return slices.DeleteFunc(slices.Clone(all), func(t data.Target) bool { return slices.Contains(others, t) })
+}
+
+// redirecting returns the edits that make everything that refers to something, or to what is
+// inside it, use its new name: those of the data, which prepared has to complete, and those of
+// scenes and templates. Call it with mu held.
+func (s *Session) redirecting(from data.Target, to string) (changes []data.Edit, edits []documentEdit, err error) {
 	uses, err := s.uses()
 	if err != nil {
-		return nil, fmt.Errorf("cannot find out what uses %s: %w", entryIn(table, key), err)
+		return nil, nil, fmt.Errorf("cannot find out what uses %s: %w", inWords(from), err)
 	}
 	var scenes []*sceneDocument
-	renamed := entryTarget(table, key)
 	for _, u := range uses {
-		if u.To != renamed || u.At.Scene == "" {
+		if !u.To.IsIn(from) || u.At.Scene == "" {
 			continue
 		}
 		doc, err := s.opened(s.fileOf(u.At.Scene))
 		if err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 		if !slices.Contains(scenes, doc) {
 			scenes = append(scenes, doc)
 		}
 	}
 
-	keys := map[string]string{key: to}
+	names := map[string]string{from.Name: to}
 	types := *s.data.types
-	var changes []data.Edit
 	for _, t := range s.data.tables {
 		typ := s.typeOf(t)
 		if typ == nil {
 			continue
 		}
 		for _, e := range t.Entries {
-			for _, f := range data.Redirect(types, types.Structs[typ.Struct].Fields, e.Fields, renamed.Kind, keys) {
+			for _, f := range data.Redirect(types, types.Structs[typ.Struct].Fields, e.Fields, from.Kind, names) {
 				changes = append(changes, data.SetField{Table: t.Name, Key: e.Key, Field: f.Name, Value: f.Value})
 			}
 		}
-	}
-	// Last, because an entry can refer to itself.
-	if edits, err = s.prepared(append(changes, data.Rename{Table: table, Key: key, To: to})); err != nil {
-		return nil, err
 	}
 	for _, doc := range scenes {
 		for _, e := range doc.Entities() {
 			for i, c := range e.Components {
 				known, fields, err := lacks.FieldsOf(s.components, types, c)
 				if err != nil {
-					return nil, err
+					return nil, nil, err
 				}
-				for _, f := range data.Redirect(types, known, e.OwnFields(i, fields), renamed.Kind, keys) {
+				for _, f := range data.Redirect(types, known, e.OwnFields(i, fields), from.Kind, names) {
 					edits = append(edits, sceneEdit{doc, scene.SetField{Entity: e.ID(), Component: i, Field: f.Name, Value: f.Value}})
 				}
 			}
 		}
 	}
-	return edits, nil
+	return changes, edits, nil
 }

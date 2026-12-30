@@ -442,11 +442,16 @@ func (w *Workbench) take(st *step, undoing bool) error {
 			return fmt.Errorf("cannot find out what uses %s: %w", going, err)
 		}
 	}
+	inside := s.insideEdited(st.edits(undoing))
 	if err := st.apply(undoing); err != nil {
 		return err
 	}
 	// Only now, because one edit can take away what another one still needed.
-	err := s.unused(goneBy(st.edits(undoing)))
+	gone := goneBy(st.edits(undoing))
+	if s.data.types != nil {
+		gone = append(gone, notIn(s.insideEdited(st.edits(undoing)), inside)...)
+	}
+	err := s.unused(gone)
 	if err == nil && going != "" {
 		err = s.needed(going, lost)
 	}
@@ -527,6 +532,19 @@ func goneBy(edits []documentEdit) (gone []data.Target) {
 		}
 	}
 	return gone
+}
+
+// insideEdited returns what fields can refer to inside the entries that some edits set a field
+// of. Call it with mu held.
+func (s *Session) insideEdited(edits []documentEdit) (all []data.Target) {
+	for _, e := range edits {
+		if made, ok := e.(tableEdit); ok {
+			if set, ok := made.edit.(data.SetField); ok {
+				all = append(all, insideOf([]api.DataTable{made.doc.DataTable}, set.Table, set.Key)...)
+			}
+		}
+	}
+	return all
 }
 
 // changeScene tells the game about an edit to the scene. Call it with mu held.

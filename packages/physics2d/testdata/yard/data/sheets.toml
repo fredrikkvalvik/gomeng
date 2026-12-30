@@ -5,7 +5,7 @@ key = "tiles"
 image = "assets/tiles.png"
 frameSize = [16.0, 16.0]
 groups = [
-  { frames = [0], name = "ground" },
-  { frames = [1], name = "plank" },
-  { frames = [2], name = "spike" },
+  { frames = [0], group = "ground" },
+  { frames = [1], group = "plank" },
+  { frames = [2], group = "spike" },
 ]

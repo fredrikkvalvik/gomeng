@@ -17,15 +17,16 @@ import (
 )
 
 var (
-	sheetKind    = api.RefKind{What: api.RefData, Table: api.SheetTable}
-	templateKind = api.RefKind{What: api.RefTemplate}
-	sceneKind    = api.RefKind{What: api.RefScene}
-	entityKind   = api.RefKind{What: api.RefEntity}
+	sheetKind     = api.RefKind{What: api.RefData, Table: api.SheetTable}
+	animationKind = api.RefKind{What: api.RefAnimation}
+	templateKind  = api.RefKind{What: api.RefTemplate}
+	sceneKind     = api.RefKind{What: api.RefScene}
+	entityKind    = api.RefKind{What: api.RefEntity}
 )
 
 // inFolders says if what is of a kind can be in folders, which the user goes through.
 func inFolders(kind api.RefKind) bool {
-	return kind.What != api.RefData && kind != templateKind && kind != sceneKind && kind != entityKind
+	return kind == anyKind || kind.IsFile() && kind != templateKind && kind != sceneKind
 }
 
 // asset is something that a field can refer to.
@@ -59,6 +60,9 @@ func assetsOf(files []session.File, tables []session.Table, templates, scenes []
 		}
 		for _, e := range t.Entries {
 			all = append(all, asset{api.RefKind{What: api.RefData, Table: t.Name}, e.Key})
+			for _, inside := range data.Inside(t.Name, e) {
+				all = append(all, asset{inside.Kind, inside.Name})
+			}
 		}
 	}
 	for _, name := range templates {
@@ -103,11 +107,15 @@ func (m *workbench) targetOf(a asset) data.Target {
 // isMissing says if something that a field refers to is not there. known are the assets of
 // the game.
 func (m *workbench) isMissing(a asset, known []asset) bool {
+	in := a.kind
+	if owner, _, ok := a.kind.Owner(a.name); ok {
+		in = owner
+	}
 	switch {
 	case a.name == "" || a == pixelFont || slices.Contains(known, a):
 		return false
-	case a.kind.Table != "":
-		return m.tableNamed(a.kind.Table).Name != "" // or else the game has not said which entries there are
+	case in.Table != "":
+		return m.tableNamed(in.Table).Name != "" // or else the game has not said which entries there are
 	case !inFolders(a.kind):
 		return true
 	}
@@ -115,10 +123,14 @@ func (m *workbench) isMissing(a asset, known []asset) bool {
 	return errors.Is(err, os.ErrNotExist)
 }
 
-// pictureOf returns the first picture that an entry has, or false if it has none.
-func (m *workbench) pictureOf(entry asset) (api.Sprite, bool) {
-	t := m.tableNamed(entry.kind.Table)
-	at := entryIndex(t, entry.name)
+// pictureOf returns an animation, or the first picture that an entry has. It is false if there
+// is none.
+func (m *workbench) pictureOf(a asset) (api.Sprite, bool) {
+	if a.kind == animationKind {
+		return api.Sprite{Animation: api.RefTo[api.AnimationRef](a.name)}, true
+	}
+	t := m.tableNamed(a.kind.Table)
+	at := entryIndex(t, a.name)
 	if at < 0 {
 		return api.Sprite{}, false
 	}
@@ -130,10 +142,12 @@ func (m *workbench) pictureOf(entry asset) (api.Sprite, bool) {
 			sprite = spriteOf(v)
 		case f.Shape.Refers == sheetKind:
 			sprite.Sheet = api.RefTo[api.SheetRef](v.String)
+		case f.Shape.Refers == animationKind:
+			sprite.Animation = api.RefTo[api.AnimationRef](v.String)
 		case f.Shape.Refers.What == api.RefImage:
 			sprite.Image = api.RefTo[api.ImageRef](v.String)
 		}
-		if sprite.Sheet.IsSet() || sprite.Image.IsSet() {
+		if sprite.Shown().IsSet() || sprite.Image.IsSet() {
 			return sprite, true
 		}
 	}

@@ -73,16 +73,30 @@ func TestGroupsOfATile(t *testing.T) {
 			})
 			e.Press("cmd+s")
 			assert.Contains(t, e.Read("data/sheets.toml"), `groups = [
-  { frames = [1], name = "wall" },
-  { frames = [2], name = "water" },
-  { frames = [2], name = "deep" },
+  { frames = [1], group = "wall" },
+  { frames = [2], group = "water" },
+  { frames = [2], group = "deep" },
 ]`)
-			e.Table("sheets", func(*editortest.Table) { e.Press("cmd+z") })
+			e.Table("tilegroups", func(groups *editortest.Table) {
+				assert.Equal(t, []string{"wall", "water", "deep"}, groups.InGame(), "those that are new are made")
+				groups.Entry("water", func(water *editortest.Entry) {
+					water.Rename("sea")
+					e.Dialog("Rename everywhere?", func(question *editortest.Scope) { question.Click("Rename") })
+				})
+				groups.Entry("wall", func(wall *editortest.Entry) { wall.Choose("Delete") })
+				assert.True(t, e.Sees("tilegroups wall cannot go, because it is used here:\nsheets ground, Groups, item 1, Group"))
+				groups.Entry("deep", func(deep *editortest.Entry) { deep.Select() })
+				e.Press("cmd+s")
+				assert.Contains(t, e.Read("data/sheets.toml"), `{ frames = [2], group = "sea" }`)
+				e.Press("cmd+z")
+				e.Press("cmd+z")
+				assert.Equal(t, []string{"wall"}, groups.InGame(), "it was one step")
+			})
 			assert.True(t, e.Game.IsWatched(), "undo comes back here")
 			assert.True(t, ground.IsSelected())
 			e.Press("cmd+s")
 			assert.Contains(t, e.Read("data/sheets.toml"), `groups = [
-  { frames = [1, 2], name = "wall" },
+  { frames = [1, 2], group = "wall" },
 ]`)
 		})
 	})

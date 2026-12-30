@@ -224,7 +224,7 @@ func (m scriptMap) SetTile(at api.Cell, tile int) {
 	*m.Tilemap = changed
 }
 
-func (m scriptMap) InGroup(at api.Cell, group string) bool {
+func (m scriptMap) InGroup(at api.Cell, group api.TileGroupRef) bool {
 	sheet, tile := m.sheet(), m.Tile(at)
 	return sheet != nil && tile != 0 && sheet.InGroup(tile-1, group)
 }

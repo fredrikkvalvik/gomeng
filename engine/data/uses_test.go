@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 )
@@ -53,6 +54,43 @@ func TestReferences(t *testing.T) {
 	}, Redirect(types, known, fields, items, map[string]string{"rope": "cord"}))
 	assert.Equal(t, text("rope"), fields[0].Value, "what it is given stays")
 	assert.Empty(t, Redirect(types, known, fields, items, map[string]string{"lamp": "cord"}))
+}
+
+// An animation is inside a sheet, so what is about the sheet is about it too.
+func TestWhatIsInsideAnEntry(t *testing.T) {
+	hero, err := Decode(api.SheetTable, []byte("format = 1\n[[entry]]\nkey = \"hero\"\nanimations = [{ name = \"walk\" }, { name = \"up/down\" }, {}]\n"))
+	require.NoError(t, err)
+	kind := api.AnimationRef{}.RefersTo()
+	walk := Target{Kind: kind, Name: "hero/walk"}
+	assert.Equal(t, []Target{walk, {Kind: kind, Name: "hero/up/down"}}, Inside(api.SheetTable, hero[0]), "one without a name does not count")
+	assert.Empty(t, Inside("towers", hero[0]))
+
+	sheet := func(key string) Target { return Target{Kind: api.SheetRef{}.RefersTo(), Name: key} }
+	assert.True(t, walk.IsIn(sheet("hero")))
+	assert.True(t, walk.IsIn(walk))
+	assert.False(t, walk.IsIn(sheet("her")))
+	assert.False(t, sheet("hero").IsIn(walk))
+
+	has := Has([]api.DataTable{{Name: api.SheetTable, Entries: hero}}, func(Target) bool { return true })
+	assert.True(t, has(walk))
+	for name, text := range map[string]string{
+		"hero/fly": `there is no animation "hero/fly"`,
+		"foe/walk": `there is no animation "foe/walk"`,
+		"walk":     `there is no animation "walk": write the key of its entry of sheets and a slash in front`,
+	} {
+		to := Target{Kind: kind, Name: name}
+		assert.False(t, has(to), name)
+		assert.Equal(t, text, Lack{To: to}.Text())
+	}
+
+	known := []api.FieldShape{{Name: "Look", Shape: api.Shape{Kind: api.KindString, Refers: kind}}}
+	look := func(name string) []api.Field {
+		return []api.Field{{Name: "Look", Value: api.Value{Kind: api.KindString, String: name}}}
+	}
+	names := map[string]string{"hero": "knight"}
+	assert.Equal(t, look("knight/up/down"), Redirect(api.Types{}, known, look("hero/up/down"), sheet("").Kind, names))
+	assert.Empty(t, Redirect(api.Types{}, known, look("foe/walk"), sheet("").Kind, names))
+	assert.Equal(t, look("hero/run"), Redirect(api.Types{}, known, look("hero/walk"), kind, map[string]string{"hero/walk": "hero/run"}))
 }
 
 func TestCheckVectors(t *testing.T) {

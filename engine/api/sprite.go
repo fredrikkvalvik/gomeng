@@ -6,18 +6,27 @@ type Sprite struct {
 	Image ImageRef `optional:"true"` // path of a PNG file in the game's directory, to show all of it
 	Sheet SheetRef `optional:"true"` // where the frames are; if it is set, Image does not count
 
-	// Animation is the one of the sheet that plays. Without one, the sprite stands
-	// still. Play starts one from its beginning; setting it here keeps the Frame.
-	Animation string
-	Direction int // the row of an animation with Directions, from 0; if it is not there, the first
-	Frame     int // the one to show, counted from the start of the animation or of the sheet
+	// Animation is the one that plays. If it is set, Sheet does not count, because it has one
+	// of its own. Without it, the sprite stands still. Play starts one from its beginning;
+	// setting it here keeps the Frame.
+	Animation AnimationRef `optional:"true"`
+	Direction int          // the row of an animation with Directions, from 0; if it is not there, the first
+	Frame     int          // the one to show, counted from the start of the animation or of the sheet
 
 	part float64 // how much of the time for Frame has passed, from 0 to 1
 }
 
-// Play starts an animation of the sheet from its first frame, unless the sprite has
-// it already. To start the same one over, set Frame to 0.
-func (s *Sprite) Play(animation string) {
+// Shown returns the sheet that the sprite shows something of, or none if it shows an image.
+func (s *Sprite) Shown() SheetRef {
+	if s.Animation.IsSet() {
+		return s.Animation.Sheet()
+	}
+	return s.Sheet
+}
+
+// Play starts an animation from its first frame, unless the sprite has it already. To start
+// the same one over, set Frame to 0.
+func (s *Sprite) Play(animation AnimationRef) {
 	if s.Animation != animation {
 		s.Animation, s.Frame, s.part = animation, 0, 0
 	}

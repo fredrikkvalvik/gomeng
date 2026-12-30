@@ -1,6 +1,9 @@
 package api
 
-import "fmt"
+import (
+	"fmt"
+	"strings"
+)
 
 // Reference points from a field to something that is made in the editor or in a file. All
 // references are types of their own that no text fits in, so code can pass them on and
@@ -24,18 +27,40 @@ type RefKind struct {
 
 // What a Reference can point to.
 const (
-	RefImage    = "image"
-	RefModel    = "model"
-	RefSound    = "sound"
-	RefFont     = "font"
-	RefTemplate = "template"
-	RefScene    = "scene"
-	RefData     = "data"
-	RefEntity   = "entity"
+	RefImage     = "image"
+	RefModel     = "model"
+	RefSound     = "sound"
+	RefFont      = "font"
+	RefTemplate  = "template"
+	RefScene     = "scene"
+	RefData      = "data"
+	RefEntity    = "entity"
+	RefAnimation = "animation"
 )
 
 // IsFile says if references of this kind point to a file.
-func (k RefKind) IsFile() bool { return k.What != "" && k.What != RefData && k.What != RefEntity }
+func (k RefKind) IsFile() bool {
+	return k.What != "" && k.What != RefData && k.What != RefEntity && k.What != RefAnimation
+}
+
+// Owner returns what has the thing with a name inside it, such as the sheet of an animation. It
+// is false for what is on its own.
+func (k RefKind) Owner(name string) (kind RefKind, owner string, ok bool) {
+	if k.What != RefAnimation {
+		return RefKind{}, "", false
+	}
+	sheet, _, _ := strings.Cut(name, partOf)
+	return SheetRef{}.RefersTo(), sheet, true
+}
+
+// In returns the name that a thing has when its owner has another one.
+func (k RefKind) In(owner, name string) string {
+	_, own, _ := strings.Cut(name, partOf)
+	return owner + partOf + own
+}
+
+// partOf is between the owner of a thing and its own name. No key has one.
+const partOf = "/"
 
 // Value is what a reference of this kind has in files, for what it points to. It is empty for
 // nothing. An entity has a Kind of its own: whoever copies entities has to find what points
@@ -73,21 +98,45 @@ type (
 	SheetRef struct{ Named }
 	// ActionRef points to an Action, by the key of its entry.
 	ActionRef struct{ Named }
+	// TileGroupRef points to a TileGroup, by the key of its entry.
+	TileGroupRef struct{ Named }
+	// AnimationRef points to an Animation of a Sheet, by the key of that, a slash and the name
+	// of the animation.
+	AnimationRef struct{ Named }
 	// EntityRef points to an entity, by its ID, which never changes. In the editor, that is
 	// one in the same scene or template.
 	EntityRef struct{ Named }
 )
 
 // RefersTo makes it a Reference.
-func (ImageRef) RefersTo() RefKind    { return RefKind{What: RefImage} }
-func (SoundRef) RefersTo() RefKind    { return RefKind{What: RefSound} }
-func (ModelRef) RefersTo() RefKind    { return RefKind{What: RefModel} }
-func (FontRef) RefersTo() RefKind     { return RefKind{What: RefFont} }
-func (TemplateRef) RefersTo() RefKind { return RefKind{What: RefTemplate} }
-func (SceneRef) RefersTo() RefKind    { return RefKind{What: RefScene} }
-func (SheetRef) RefersTo() RefKind    { return RefKind{What: RefData, Table: SheetTable} }
-func (ActionRef) RefersTo() RefKind   { return RefKind{What: RefData, Table: ActionTable} }
-func (EntityRef) RefersTo() RefKind   { return RefKind{What: RefEntity} }
+func (ImageRef) RefersTo() RefKind     { return RefKind{What: RefImage} }
+func (SoundRef) RefersTo() RefKind     { return RefKind{What: RefSound} }
+func (ModelRef) RefersTo() RefKind     { return RefKind{What: RefModel} }
+func (FontRef) RefersTo() RefKind      { return RefKind{What: RefFont} }
+func (TemplateRef) RefersTo() RefKind  { return RefKind{What: RefTemplate} }
+func (SceneRef) RefersTo() RefKind     { return RefKind{What: RefScene} }
+func (SheetRef) RefersTo() RefKind     { return RefKind{What: RefData, Table: SheetTable} }
+func (ActionRef) RefersTo() RefKind    { return RefKind{What: RefData, Table: ActionTable} }
+func (TileGroupRef) RefersTo() RefKind { return RefKind{What: RefData, Table: TileGroupTable} }
+func (AnimationRef) RefersTo() RefKind { return RefKind{What: RefAnimation} }
+func (EntityRef) RefersTo() RefKind    { return RefKind{What: RefEntity} }
+
+// AnimationOf returns the reference to an animation of a sheet. It is like RefTo.
+func AnimationOf(sheet SheetRef, name string) AnimationRef {
+	return RefTo[AnimationRef](sheet.name + partOf + name)
+}
+
+// Sheet returns the sheet that the animation is in.
+func (r AnimationRef) Sheet() SheetRef {
+	_, sheet, _ := r.RefersTo().Owner(r.name)
+	return RefTo[SheetRef](sheet)
+}
+
+// own returns the name of the animation in its sheet.
+func (r AnimationRef) own() string {
+	_, name, _ := strings.Cut(r.name, partOf)
+	return name
+}
 
 // Value is like that of all references, but with a Kind of its own, see RefKind.Value.
 func (r EntityRef) Value() Value { return r.RefersTo().Value(r.name) }

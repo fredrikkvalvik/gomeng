@@ -18,7 +18,7 @@ turn = "camera"
 [[entity.component]]
 type = "Script"
 name = "Folk"
-fields = { Arrive = "assets/arrive.wav", Body = { entity = "3dwmmn" }, Bubble = { entity = "xh8kzc" }, Hop = "assets/hop.wav" }
+fields = { Arrive = "assets/arrive.wav", Body = { entity = "3dwmmn" }, Bubble = { entity = "xh8kzc" }, Hop = "assets/hop.wav", Stand = "folk/stand", Wave = "folk/wave" }
 
 [[entity]]
 id = "3dwmmn"
@@ -29,8 +29,8 @@ position = [0.0, 0.0]
 [[entity.component]]
 type = "Sprite"
 image = ""
-sheet = "folk"
-animation = "stand"
+sheet = ""
+animation = "folk/stand"
 direction = 0
 frame = 0
 

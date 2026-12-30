@@ -1,0 +1,16 @@
+format = 1
+
+[[entry]]
+key = "gate"
+
+[[entry]]
+key = "grass"
+
+[[entry]]
+key = "road"
+
+[[entry]]
+key = "wall"
+
+[[entry]]
+key = "water"

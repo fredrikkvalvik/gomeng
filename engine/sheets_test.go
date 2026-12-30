@@ -89,7 +89,7 @@ func (h *hand) shows(id string) image.Rectangle {
 }
 
 func TestSpritesPlay(t *testing.T) {
-	playing := &scene.Sprite{Sheet: api.RefTo[api.SheetRef]("hero"), Animation: "walk"}
+	playing := &scene.Sprite{Animation: api.RefTo[api.AnimationRef]("hero/walk")}
 	h := newPainter(t, part(t, "game", "", playing), part(t, "menu", "", playing, &scene.Realtime{}), part(t, "still", "", &scene.Sprite{Sheet: api.RefTo[api.SheetRef]("hero"), Frame: 6}))
 	h.g.speed = 0
 	h.g.step(0.1)
@@ -105,7 +105,7 @@ func TestSpritesPlay(t *testing.T) {
 }
 
 func TestScriptsPlayAnimations(t *testing.T) {
-	h := newPainter(t, withScript(part(t, "a", "", &scene.Sprite{Sheet: api.RefTo[api.SheetRef]("hero"), Animation: "walk"}), "Painter"))
+	h := newPainter(t, withScript(part(t, "a", "", &scene.Sprite{Animation: api.RefTo[api.AnimationRef]("hero/walk")}), "Painter"))
 	h.g.step(0.2)
 	require.Empty(t, h.g.ScriptProblem())
 	assert.Equal(t, 2, h.sprite("a").Frame)
@@ -120,27 +120,26 @@ func TestScriptsPlayAnimations(t *testing.T) {
 	assert.Equal(t, []string{"hero", "large"}, all)
 	assert.Equal(t, 10.0, h.g.sheets[api.RefTo[api.SheetRef]("hero")].Animations[0].Rate, "scripts have copies")
 
-	h.sets("a", "Play", textValue("wave"))
+	h.sets("a", "Play", textValue("hero/wave"))
 	h.g.step(0.1)
 	h.g.step(0.05)
 	assert.Equal(t, 1, h.sprite("a").Frame, "playing it again does not start it over")
 	assert.Equal(t, image.Rect(4, 2, 6, 4), h.shows("a"))
 
 	logs := logged(t)
-	h.sets("a", "Play", textValue("fly"))
+	h.sets("a", "Play", textValue("hero/fly"))
 	h.g.step(0.01)
-	assert.Equal(t, "wave", h.sprite("a").Animation)
-	assert.Contains(t, logs.String(), `there is no animation \"fly\" in the sheet \"hero\"`)
+	assert.Equal(t, "hero/wave", h.sprite("a").Animation.String())
+	assert.Contains(t, logs.String(), `there is no animation \"hero/fly\"`)
 	h.sets("a", "Play", textValue(""))
 	h.sets("a", "Sheet", textValue("nothing"))
 	h.g.step(0.01)
-	assert.Equal(t, api.RefTo[api.SheetRef]("hero"), h.sprite("a").Sheet)
-	assert.Contains(t, logs.String(), `there is no sheet \"nothing\"`)
+	assert.Equal(t, api.RefTo[api.SheetRef]("nothing"), h.sprite("a").Sheet, "it does not count next to an animation")
 }
 
 // The sheets are the ones of the data at any time.
 func TestSheetsChangeWhilePlaying(t *testing.T) {
-	h := newPainter(t, part(t, "a", "", &scene.Sprite{Sheet: api.RefTo[api.SheetRef]("hero"), Animation: "walk"}))
+	h := newPainter(t, part(t, "a", "", &scene.Sprite{Animation: api.RefTo[api.AnimationRef]("hero/walk")}))
 	h.g.step(0.35)
 	require.Equal(t, 3, h.sprite("a").Frame)
 	require.Len(t, h.g.Areas(h.g.Entity("a")), 1)
@@ -164,8 +163,8 @@ animations = [{ name = "walk", first = 0, frames = 2, rate = 5.0 }]
 	assert.Nil(t, h.g.imageOf(h.sprite("a")))
 	assert.Empty(t, h.g.Areas(h.g.Entity("a")))
 	h.g.step(0.2)
-	assert.Contains(t, logs.String(), `there is no sheet \"hero\"`)
-	assert.Equal(t, "walk", h.sprite("a").Animation, "it is as before when the sheet comes back")
+	assert.Contains(t, logs.String(), `there is no animation \"hero/walk\"`)
+	assert.Equal(t, "hero/walk", h.sprite("a").Animation.String(), "it is as before when the sheet comes back")
 	h.paints(painted)
 	assert.Equal(t, image.Rect(2, 0, 4, 2), h.shows("a"))
 }
@@ -175,11 +174,11 @@ func TestWhatIsNotThere(t *testing.T) {
 	h := newPainter(t)
 	logs := logged(t)
 	lacking := map[string]*scene.Sprite{
-		`there is no sheet \"nobody\"`:                        {Sheet: api.RefTo[api.SheetRef]("nobody")},
-		`there is no animation \"fly\" in the sheet \"hero\"`: {Sheet: api.RefTo[api.SheetRef]("hero"), Animation: "fly"},
-		"there is no frame 8":                                 {Sheet: api.RefTo[api.SheetRef]("hero"), Frame: 8},
-		"missing.png":                                         {Image: api.RefTo[api.ImageRef]("missing.png")},
-		`there is no animation \"walk\" without a sheet`:      {Image: api.RefTo[api.ImageRef]("square.png"), Animation: "walk"},
+		`there is no sheet \"nobody\"`:        {Sheet: api.RefTo[api.SheetRef]("nobody")},
+		`there is no animation \"hero/fly\"`:  {Animation: api.RefTo[api.AnimationRef]("hero/fly")},
+		`there is no animation \"villain/a\"`: {Animation: api.RefTo[api.AnimationRef]("villain/a")},
+		"there is no frame 8":                 {Sheet: api.RefTo[api.SheetRef]("hero"), Frame: 8},
+		"missing.png":                         {Image: api.RefTo[api.ImageRef]("missing.png")},
 	}
 	state, err := h.g.Save()
 	require.NoError(t, err)
@@ -210,16 +209,6 @@ func TestWhatIsNotThere(t *testing.T) {
 	require.NoError(t, set("Sheet", textValue("hero")))
 	assert.ErrorContains(t, set("Sheet", textValue("nobody")), "nobody")
 	assert.Equal(t, api.RefTo[api.SheetRef]("hero"), h.sprite(nobody).Sheet)
-}
-
-func TestAnotherSheetWithoutTheAnimation(t *testing.T) {
-	h := newPainter(t, part(t, "hero", "", &scene.Sprite{Sheet: api.RefTo[api.SheetRef]("hero"), Animation: "walk"}))
-	set := func(field, to string) scene.SetField {
-		return scene.SetField{Entity: "hero", Field: field, Value: textValue(to)}
-	}
-	require.Error(t, h.g.Apply(set("Sheet", "large")))
-	require.NoError(t, h.g.Apply(scene.Together{Edits: []scene.Edit{set("Sheet", "large"), set("Animation", "")}}))
-	assert.Equal(t, scene.Sprite{Sheet: api.RefTo[api.SheetRef]("large")}, *h.sprite("hero"))
 }
 
 // A bar whose image is not there still gets longer and shorter.

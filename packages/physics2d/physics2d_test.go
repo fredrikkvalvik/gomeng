@@ -8,11 +8,14 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/gametest"
 	"github.com/fredrikkvalvik/gomeng/engine/script"
 	"github.com/fredrikkvalvik/gomeng/packages/physics2d"
 	"github.com/fredrikkvalvik/gomeng/packages/physics2d/testdata/yard/scripts"
 )
+
+func tileGroup(key string) script.TileGroupRef { return api.RefTo[script.TileGroupRef](key) }
 
 // yard is a game with things to put in it. 32 units are a meter, and gravity is 900.
 type yard struct {
@@ -176,8 +179,9 @@ func TestColliderOfAChild(t *testing.T) {
 	y.Spawn("map", cart.Position().Add(at(0, 40)).Sub(at(56, 88)))
 	y.Step()
 	for _, e := range []script.Entity{cart, wheel} {
-		assert.True(t, physics2d.InTiles(e, "spike"))
-		assert.False(t, physics2d.InTiles(e, "water"))
+		assert.True(t, physics2d.InTiles(e, tileGroup("spike")))
+		assert.False(t, physics2d.InTiles(e, tileGroup("plank")))
+		assert.False(t, physics2d.InTiles(e, script.TileGroupRef{}))
 	}
 }
 
@@ -405,12 +409,13 @@ func TestMapsThatChange(t *testing.T) {
 	crate, hero := y.Spawn("crate", at(88, 80)), y.Spawn("hero", at(24, 80))
 	y.Wait(0.3)
 	near(t, at(88, 88), crate.Position(), 0.1)
-	assert.Empty(t, physics2d.InTiles(hero, "spike"))
+	spike := tileGroup("spike")
+	assert.False(t, physics2d.InTiles(hero, spike))
 	hero.SetPosition(at(40, 84))
-	assert.False(t, physics2d.InTiles(hero, "spike"))
+	assert.False(t, physics2d.InTiles(hero, spike))
 	hero.SetPosition(at(44, 84))
-	assert.True(t, physics2d.InTiles(hero, "spike"))
-	assert.False(t, physics2d.InTiles(hero, "ground"), "it only stands on that")
+	assert.True(t, physics2d.InTiles(hero, spike))
+	assert.False(t, physics2d.InTiles(hero, tileGroup("ground")), "it only stands on that")
 
 	touched, _ := y.heard(crate)
 	require.Equal(t, []string{"Map"}, touched)

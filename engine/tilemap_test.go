@@ -21,13 +21,13 @@ const ground = `
 key = "ground"
 image = "tiles.png"
 frameSize = [8.0, 4.0]
-groups = [{ name = "wall", frames = [0] }, { name = "water", frames = [1] }]
+groups = [{ group = "wall", frames = [0] }, { group = "water", frames = [1] }]
 
 [[entry]]
 key = "tall"
 image = "tiles.png"
 frameSize = [16.0, 8.0]
-groups = [{ name = "wall", frames = [0] }]
+groups = [{ group = "wall", frames = [0] }]
 `
 
 // newMapper returns a game with these sheets.
@@ -81,7 +81,7 @@ func TestMapsForScripts(t *testing.T) {
 	logs := logged(t)
 	walker := withScript(part(t, "map", "", lake()), "Walker")
 	walker.Components[0].Fields = append(walker.Components[0].Fields, api.Field{Name: "Fields", Value: api.Value{
-		Kind: api.KindStruct, Fields: []api.Field{{Name: "Trees", Value: entityValue("trees")}},
+		Kind: api.KindStruct, Fields: []api.Field{{Name: "Trees", Value: entityValue("trees")}, {Name: "Wall", Value: textValue("wall")}, {Name: "Water", Value: textValue("water")}},
 	}})
 	add(t, h.g, walker)
 	h.g.step(0.1)

@@ -83,8 +83,8 @@ type Body struct {
 
 // Tiles makes the Tilemap of its entity solid. Solid and Ledge are groups of tiles.
 type Tiles struct {
-	Solid string // nothing gets into these
-	Ledge string // these stop only what comes from above
+	Solid script.TileGroupRef `optional:"true"` // nothing gets into these
+	Ledge script.TileGroupRef `optional:"true"` // these stop only what comes from above
 	// The sides of the map that nothing gets out of.
 	Left, Right, Top, Bottom bool
 }
@@ -188,7 +188,7 @@ func Near(on script.Subject, radius float64) []script.Entity {
 
 // InTiles says if a Collider of something is in a tile of a group, such as spikes or water.
 // The map needs the component Tiles.
-func InTiles(on script.Subject, group string) bool {
+func InTiles(on script.Subject, group script.TileGroupRef) bool {
 	return script.Loaded[*World](on).inTiles(on, group)
 }
 

@@ -52,7 +52,8 @@ func (e *Editor) Shortcut(item string) string {
 func (e *Editor) scrollMenuTo(name string) {
 	e.t.Helper()
 	at := func(items []node) int { return slices.IndexFunc(items, func(n node) bool { return n.Name == name }) }
-	for all := e.menuItems(); at(all) >= 0 && !isShown(all[at(all)]); all = e.menuItems() {
+	isWhole := func(n node) bool { return isShown(n) && n.VisibleBounds.H >= n.Bounds.H }
+	for all := e.menuItems(); at(all) >= 0 && !isWhole(all[at(all)]); all = e.menuItems() {
 		over := slices.IndexFunc(all, isShown)
 		if over < 0 {
 			return
@@ -69,8 +70,21 @@ func (e *Editor) scrollMenuTo(name string) {
 }
 
 // menuItems returns all items of an open list of choices, also those that it has to scroll to.
-func (e *Editor) menuItems() []node {
-	return slices.DeleteFunc(e.ui.AccessibilityTree(), func(n node) bool { return !isMenuItem(n) })
+func (e *Editor) menuItems() (items []node) {
+	tree := e.ui.AccessibilityTree()
+	for _, n := range tree {
+		if !isMenuItem(n) {
+			continue
+		}
+		// FluidUI says that an item is visible also when it is beyond the end of its menu.
+		if at := slices.IndexFunc(tree, func(menu node) bool { return menu.ID == n.Parent }); at >= 0 {
+			menu, seen := tree[at].Bounds, n.VisibleBounds
+			top, bottom := max(seen.Y, menu.Y), min(seen.Y+seen.H, menu.Y+menu.H)
+			n.VisibleBounds.Y, n.VisibleBounds.H = top, max(bottom-top, 0)
+		}
+		items = append(items, n)
+	}
+	return items
 }
 
 func isShown(n node) bool {

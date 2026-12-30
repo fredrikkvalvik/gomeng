@@ -124,15 +124,15 @@ func TestPreview(t *testing.T) {
 	v.ask("enemies", "ogre")
 	waitForPreview(t, g)
 	p := g.previews.of(0)
-	sheet := func() api.SheetRef {
+	walk := func() api.AnimationRef {
 		for _, e := range p.game.current.scene.Entities() {
 			if e.Name == "Enemy" {
-				return scene.ComponentsOf[scene.Sprite](e)[0].Sheet
+				return scene.ComponentsOf[scene.Sprite](e)[0].Animation
 			}
 		}
-		return api.SheetRef{}
+		return api.AnimationRef{}
 	}
-	assert.Equal(t, api.RefTo[api.SheetRef]("ogre"), sheet())
+	assert.Equal(t, api.RefTo[api.AnimationRef]("ogre/walk"), walk())
 	assert.Len(t, p.game.global.scene.Entities(), 1, "the Theme, but not the music")
 	assert.Len(t, g.current.scene.Entities(), entities, "the real game has nothing of it")
 
@@ -157,17 +157,17 @@ func TestPreview(t *testing.T) {
 		g.previews.update(g)
 	}
 	assert.NotSame(t, running, p.game, "nothing was left in the picture")
-	require.NoError(t, g.EditData(data.SetField{Table: "enemies", Key: "ogre", Field: "Sheet", Value: api.Value{Kind: api.KindString, String: "wolf"}}))
+	require.NoError(t, g.EditData(data.SetField{Table: "enemies", Key: "ogre", Field: "Walk", Value: api.Value{Kind: api.KindString, String: "wolf/walk"}}))
 	v.wants.Version++
 	g.previews.update(g)
-	assert.Equal(t, api.RefTo[api.SheetRef]("wolf"), sheet())
+	assert.Equal(t, api.RefTo[api.AnimationRef]("wolf/walk"), walk())
 
-	require.NoError(t, g.EditData(data.SetField{Table: "enemies", Key: "ogre", Field: "Sheet", Value: api.Value{Kind: api.KindString, String: "none"}}))
+	require.NoError(t, g.EditData(data.SetField{Table: "enemies", Key: "ogre", Field: "Walk", Value: api.Value{Kind: api.KindString, String: "none/walk"}}))
 	v.wants.Version++
 	g.previews.update(g)
 	g.previews.update(g)
 	require.Len(t, v.problems, 1, "it is told once")
-	assert.Contains(t, v.problems[0], `"none"`)
+	assert.Contains(t, v.problems[0], `"none/walk"`)
 	assert.Empty(t, g.ScriptProblem())
 
 	v.ask("enemies", "wolf")
@@ -279,7 +279,7 @@ func TestTheFiringRangeOfDefense(t *testing.T) {
 	next.Remembered = []api.Field{{Name: "Enemy", Value: api.Value{Kind: api.KindString, String: "ogre"}}}
 	g.previews.update(g)
 	watch(1)
-	assert.Equal(t, api.RefTo[api.SheetRef]("ogre"), scene.ComponentsOf[scene.Sprite](named(p.game, "Enemy"))[0].Sheet)
+	assert.Equal(t, api.RefTo[api.AnimationRef]("ogre/walk"), scene.ComponentsOf[scene.Sprite](named(p.game, "Enemy"))[0].Animation)
 
 	v.ask("towers", "fireball")
 	g.previews.update(g)

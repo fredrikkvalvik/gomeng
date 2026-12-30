@@ -23,7 +23,11 @@ func (l Lack) Text() string {
 	case l.To.Kind.What == api.RefEntity:
 		return "the entity is not there"
 	}
-	return fmt.Sprintf("there is no %s %q", l.To.Kind.Title(), l.To.Name)
+	text := fmt.Sprintf("there is no %s %q", l.To.Kind.Title(), l.To.Name)
+	if kind, owner, ok := l.To.Kind.Owner(l.To.Name); ok && owner == l.To.Name {
+		text += fmt.Sprintf(": write the key of its entry of %s and a slash in front", kind.Table)
+	}
+	return text
 }
 
 // Lacks returns what the references in the fields of an entry, a script or a component lack.
@@ -82,12 +86,27 @@ func Has(tables []api.DataTable, hasFile func(Target) bool) func(Target) bool {
 		if to.Kind.What == api.RefData {
 			return hasEntry(tables, to.Kind.Table, to.Name)
 		}
+		if kind, owner, ok := to.Kind.Owner(to.Name); ok {
+			e, ok := entryIn(tables, kind.Table, owner)
+			return ok && slices.Contains(Inside(kind.Table, e), to)
+		}
 		return hasFile(to)
 	}
 }
 
 func hasEntry(tables []api.DataTable, table, key string) bool {
-	return slices.ContainsFunc(tables, func(t api.DataTable) bool {
-		return t.Name == table && slices.ContainsFunc(t.Entries, func(e api.DataEntry) bool { return e.Key == key })
-	})
+	_, ok := entryIn(tables, table, key)
+	return ok
+}
+
+func entryIn(tables []api.DataTable, table, key string) (api.DataEntry, bool) {
+	for _, t := range tables {
+		if t.Name != table {
+			continue
+		}
+		if at := slices.IndexFunc(t.Entries, func(e api.DataEntry) bool { return e.Key == key }); at >= 0 {
+			return t.Entries[at], true
+		}
+	}
+	return api.DataEntry{}, false
 }

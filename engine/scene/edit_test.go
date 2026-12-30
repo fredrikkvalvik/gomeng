@@ -81,7 +81,8 @@ func TestApplyReturnsTheUndo(t *testing.T) {
 func TestTogetherChangesAllOrNothing(t *testing.T) {
 	s := New()
 	e := s.Add("a")
-	sprite := &Sprite{Sheet: api.RefTo[api.SheetRef]("hero"), Animation: "walk"}
+	walk := api.RefTo[api.AnimationRef]("hero/walk")
+	sprite := &Sprite{Sheet: api.RefTo[api.SheetRef]("hero"), Animation: walk}
 	e.Components = []*Component{{Type: "Sprite", Data: sprite}}
 	set := func(field string, v any) SetField {
 		return SetField{Entity: e.ID(), Field: field, Value: valueOf(t, v)}
@@ -92,11 +93,11 @@ func TestTogetherChangesAllOrNothing(t *testing.T) {
 	assert.Equal(t, Sprite{Sheet: api.RefTo[api.SheetRef]("boss")}, *sprite)
 	_, err = s.Apply(undo)
 	require.NoError(t, err)
-	assert.Equal(t, Sprite{Sheet: api.RefTo[api.SheetRef]("hero"), Animation: "walk"}, *sprite)
+	assert.Equal(t, Sprite{Sheet: api.RefTo[api.SheetRef]("hero"), Animation: walk}, *sprite)
 
 	_, err = s.Apply(Together{[]Edit{set("Sheet", "foe"), set("Animation", 7)}})
 	require.Error(t, err)
-	assert.Equal(t, Sprite{Sheet: api.RefTo[api.SheetRef]("hero"), Animation: "walk"}, *sprite)
+	assert.Equal(t, Sprite{Sheet: api.RefTo[api.SheetRef]("hero"), Animation: walk}, *sprite)
 }
 
 func TestOneNumberOfAVector(t *testing.T) {
