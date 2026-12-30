@@ -100,9 +100,9 @@ func (f *finder) everything() []found {
 			m.panels.reveal(filesView)
 		}})
 	}
-	for _, a := range m.allCommands() {
+	for _, a := range m.menuItems() {
 		if a.id != "go-to" {
-			all = append(all, found{id: "command:" + a.id, name: strings.TrimSuffix(a.label, "…"), detail: "command", do: func() { m.perform(a) }})
+			all = append(all, found{id: "command:" + a.id, name: strings.TrimSuffix(a.label, "…"), detail: "command", do: func() { m.performItem(a, m.inQuestion()) }})
 		}
 	}
 	return all

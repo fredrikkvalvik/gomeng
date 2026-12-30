@@ -116,12 +116,12 @@ func (s *shared) show(v session.View) {
 	s.running.Set(v.Phase == session.Running)
 	s.stopped.Set(v.Phase == session.Stopped)
 	s.playing.Set(v.Playing)
+	s.hasScene.Set(v.SceneFile != "") // before what depends on it
 	s.entities.Set(v.Entities)
 	s.sceneFile.Set(v.SceneFile)
 	s.project.Set(contentsOf(v))
 	s.scenes.Set(v.Scenes)
 	s.templates.Set(v.Templates)
-	s.hasScene.Set(v.SceneFile != "")
 	s.unsaved.Set(v.Unsaved)
 	s.unsavedScenes.Set(v.UnsavedScenes)
 	s.scripts.Set(v.Scripts)

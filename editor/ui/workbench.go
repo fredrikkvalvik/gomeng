@@ -38,18 +38,19 @@ type workbench struct {
 	ui    atomic.Pointer[fluidui.UI] // nil until the window shows
 	title *fluidui.Property[string]
 
-	surface surface
-	panels  *panels
-	menus   []menu
-	// gameCommands are those of the game's own workbench, and refused is what the log says about
-	// their shortcuts. mu guards both.
-	gameCommands []command
-	refused      []string
-	dialogs      []fluidui.Ref[bool] // which of them are open
+	surface    surface
+	panels     *panels
+	commands   commands
+	thingMenus []thingMenu         // of the menu bar
+	refused    []string            // what the log says about shortcuts of the game's own workbench
+	dialogs    []fluidui.Ref[bool] // which of them are open
 	// What a window can have more of, or nil.
 	keyDown func(ui *fluidui.UI, key fluidui.Key, modifiers fluidui.Modifiers) bool // true if the key was for it
 	keyUp   func(ui *fluidui.UI, key fluidui.Key)
 	grids   func() []*entryGrid // besides those in the inspector
+	// focusedThing returns what something with the focus is about, by its ID, besides grids.
+	focusedThing  func(id string) (thing, bool)
+	selectedThing func() thing // what commands are about if nothing with the focus says so
 
 	mistake    *fluidui.Property[string] // what is wrong with what the user typed
 	trouble    *fluidui.Property[string] // what is wrong with the game, or with an edit
@@ -75,7 +76,6 @@ type workbench struct {
 	entry    *fluidui.Property[string]  // a key
 	opened   fluidui.Ref[session.Table] // that table, without a name if there is none
 	hasTable fluidui.Ref[bool]
-	hasEntry fluidui.Ref[bool]          // one is selected that can be edited
 	preview  fluidui.Ref[session.Place] // the selected entry, if the game can show it by itself, or else what the window is for
 	rows     *fluidui.Property[[]row]
 
@@ -112,12 +112,6 @@ type surface struct {
 	list    string               // the ID of a list that belongs to it: with the focus there, Space is for what is below the pointer
 }
 
-// menu has commands of a workbench, under a name that the menu bar knows.
-type menu struct {
-	name     string
-	commands []command
-}
-
 // newWorkbench returns a workbench for an entry, or the main one.
 func newWorkbench(in *shared, of session.Place) *workbench {
 	m := &workbench{
@@ -132,16 +126,20 @@ func newWorkbench(in *shared, of session.Place) *workbench {
 		entry:   fluidui.NewProperty(""),
 		rows:    fluidui.NewProperty([]row(nil)),
 		grids:   func() []*entryGrid { return nil },
-		others:  func() []row { return nil },
-		folded:  map[string]bool{},
-		fields:  map[string]*field{},
-		lists:   map[string]*itemList{},
-		own:     map[string]*fluidui.Property[[]row]{},
-		mode:    fluidui.NewProperty(""),
+
+		commands:      commands{by: map[kind][]command{}},
+		focusedThing:  func(string) (thing, bool) { return thing{}, false },
+		selectedThing: func() thing { return thing{} },
+
+		others: func() []row { return nil },
+		folded: map[string]bool{},
+		fields: map[string]*field{},
+		lists:  map[string]*itemList{},
+		own:    map[string]*fluidui.Property[[]row]{},
+		mode:   fluidui.NewProperty(""),
 	}
 	m.opened = fluidui.Computed2(m.tables, m.table, tableIn)
 	m.hasTable = fluidui.Computed(m.opened, func(t session.Table) bool { return t.Name != "" })
-	m.hasEntry = fluidui.Computed2(m.opened, m.entry, canEditEntry)
 	m.preview = fluidui.Computed2(fluidui.Computed2(m.opened, m.entry, previewed), m.tables, func(at session.Place, tables []session.Table) session.Place {
 		own := tableIn(tables, of.Table)
 		if at == (session.Place{}) || own.Workbench != nil {
@@ -179,10 +177,10 @@ func (m *workbench) setSurface(s surface) { m.surface = s }
 // another waits in the menu.
 func (m *workbench) addPanel(v panelView) { m.panels.add(v) }
 
-// addCommands puts commands in a menu of the menu bar. Their shortcuts work while this window
-// has the focus.
-func (m *workbench) addCommands(name string, commands ...command) {
-	m.menus = append(m.menus, menu{name: name, commands: commands})
+// addCommands registers commands that are about the whole window, in a menu of the menu bar.
+// Their shortcuts work while this window has the focus.
+func (m *workbench) addCommands(menu string, all ...command) {
+	m.commands.on(wholeWindow, in(menu, all)...)
 }
 
 // session is where the window sends what the user does.

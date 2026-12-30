@@ -26,13 +26,13 @@ type dataTable struct {
 
 func newDataTable(m *model, id string, name *fluidui.Property[string]) *dataTable {
 	d := &dataTable{m: m, name: name, opened: fluidui.Computed2(m.tables, name, tableIn), entryGrid: &entryGrid{
-		m: m.workbench, id: id, whole: true, entry: fluidui.NewProperty(""), keyTitle: "Key", keyWidth: 90,
+		m: m.workbench, id: id, entry: fluidui.NewProperty(""), keyTitle: "Key", keyWidth: 90,
 		change: func(key, field string, v api.Value) error {
 			return m.editData(data.SetField{Table: name.Get(), Key: key, Field: field, Value: v})
 		},
 		rename: func(key, to string) error { return m.renameEntry(name.Get(), key, to) },
 		choose: func(key string) { m.lookAt(name.Get(), key) },
-		menu:   m.entryOptions, act: m.act,
+		about:  func(key string) thing { return m.entryOf(name.Get(), key) },
 		widths: map[string][]fluidui.DataGridColumnLayout{},
 	}}
 	if name.Get() != "" && name.Get() == m.table.Get() {
@@ -44,52 +44,35 @@ func newDataTable(m *model, id string, name *fluidui.Property[string]) *dataTabl
 // controls are the buttons above the table. They are about this one, also if the user has
 // clicked something else since.
 func (d *dataTable) controls(id string) []fluidui.Element {
-	m := d.m
 	readOnly := fluidui.Computed(d.opened, func(t session.Table) string {
 		if t.ReadOnly == "" {
 			return ""
 		}
 		return "Read-only: " + t.ReadOnly
 	})
-	canAdd := fluidui.Computed(d.opened, func(t session.Table) bool { return t.ReadOnly == "" })
-	hasOne := fluidui.Computed2(d.opened, d.entry, canEditEntry)
-	here := func(do func()) func() {
-		return func() {
-			m.lookAt(d.name.Get(), d.entry.Get())
-			do()
-		}
-	}
 	return []fluidui.Element{
 		fluidui.Text("").ID(id + "-read-only").BindText(readOnly).Muted().Truncate(),
-		gridButtons(id, canAdd, hasOne, here(m.addEntry), here(m.duplicateEntry), here(m.removeEntry), func(by int) { here(func() { m.moveEntry(by) })() }),
+		gridButtons(d.entryGrid, id, d.opened),
 	}
 }
 
 func (d *dataTable) element() fluidui.Element { return d.in(fluidui.FlexColumn(), d.opened) }
 
-func canEditEntry(t session.Table, key string) bool {
-	return whyReadOnly(t, key) == "" && entryIndex(t, key) >= 0
-}
-
 // whyReadOnly says why an entry cannot be changed here, or nothing if it can: its table is
 // read-only, or it is open in another window.
 func whyReadOnly(t session.Table, key string) string { return cmp.Or(t.ReadOnly, t.Locked[key]) }
 
-// grid returns the one that shows the table that the inspector is about, or nil.
-func (m *model) grid() *dataTable {
-	switch name := m.table.Get(); {
-	case name == "":
-		return nil
-	case name == m.middle.Get():
+// showing returns what shows a table, or nil.
+func (m *model) showing(table string) *dataTable {
+	if table != "" && table == m.middle.Get() {
 		return m.data
-	default:
-		return m.panelTables[name]
 	}
+	return m.panelTables[table]
 }
 
 // followEntry selects the entry that the inspector is about.
 func (m *model) followEntry() {
-	if d := m.grid(); d != nil {
+	if d := m.showing(m.table.Get()); d != nil {
 		d.entry.Set(m.entry.Get())
 	}
 }

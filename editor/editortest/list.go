@@ -36,6 +36,13 @@ func (r *Row) Select() {
 	r.list.Click(cell(r.key, numberTitle))
 }
 
+// Pick chooses something in its menu, such as Duplicate.
+func (r *Row) Pick(item string) {
+	r.list.e.t.Helper()
+	r.list.RightClick(cell(r.key, numberTitle))
+	r.list.Click(item)
+}
+
 // Fill types in one of its cells, by the title of the column.
 func (r *Row) Fill(column, text string) {
 	r.list.e.t.Helper()

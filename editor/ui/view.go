@@ -12,17 +12,6 @@ import (
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 )
 
-// macOS is what Go calls it. It has another key for shortcuts than all other systems.
-const macOS = "darwin"
-
-// mainKeyName is how that key is written.
-func (s *shared) mainKeyName() string {
-	if s.system == macOS {
-		return "⌘"
-	}
-	return "Ctrl+"
-}
-
 const (
 	// zoomStep is how much of what is seen goes away with a key or a button.
 	zoomStep = 0.2
@@ -77,8 +66,8 @@ func (v *viewControls) around(surface fluidui.Element, pointer func(event fluidu
 		hand("/hand", fluidui.Ghost, false), hand("/hand/on", fluidui.Secondary, true),
 		iconButton(v.id+"/out", "minus", "Zoom out (pinch, wheel or −)", func() { v.step(1 - zoomStep) }),
 		fluidui.Button("").ID(v.id+"/percent").BindText(v.percent).Variant(fluidui.Ghost).Size(64, rowHeight).
-			AccessibleName("Fit in the window").WithTooltip("Fit in the window ("+v.m.mainKeyName()+"0)").OnClick(v.back).BindVisible(flat),
-		iconButton(v.id+"/home", "house", "Go back to the start ("+v.m.mainKeyName()+"0)", v.back).BindVisible(in3D),
+			AccessibleName("Fit in the window").WithTooltip("Fit in the window ("+v.m.nameOf(fitKeys)+")").OnClick(v.back).BindVisible(flat),
+		iconButton(v.id+"/home", "house", "Go back to the start ("+v.m.nameOf(fitKeys)+")", v.back).BindVisible(in3D),
 		iconButton(v.id+"/in", "plus", "Zoom in (pinch, wheel or +)", func() { v.step(1 / (1 - zoomStep)) }),
 		iconButton(v.id+"/all", "maximize", "Show everything (Shift+F). F shows what is selected", v.of.showAll),
 	).Align(fluidui.AlignCenter).Absolute(free, edge, edge, free).BindVisible(shown)

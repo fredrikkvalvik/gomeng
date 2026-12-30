@@ -13,10 +13,10 @@ func TestTheNameOfAListHasRoom(t *testing.T) {
 	for _, width := range []float64{165, 200, 300} {
 		ui := fluidui.NewUI()
 		ui.MeasureWidget = func(*fluidui.Widget) (float64, float64) { return name, 18 }
-		yes, no := fluidui.NewProperty(true), func() {}
+		list := &entryGrid{m: &workbench{}, entry: fluidui.NewProperty(""), about: func(string) thing { return thing{} }}
 		require.NoError(t, ui.AddTree(fluidui.FlexColumn(listHead(
 			fluidui.Text("Levels").ID("name").Truncate().Grow(1),
-			gridButtons("list", yes, yes, no, no, no, func(int) {}),
+			gridButtons(list, "list", list.entry),
 		)).Width(fluidui.Percent(100))))
 		require.NoError(t, ui.Layout(fluidui.Rect{W: width, H: 400}))
 		seen := 0

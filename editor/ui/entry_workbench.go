@@ -99,19 +99,13 @@ func (w *entryWorkbench) register(m *model) {
 		w.addCommands(panelMenu, panelCommands(w.workbench)...)
 	}
 	w.addCommands(fileMenu,
-		command{id: "save", label: "Save", key: fluidui.KeyS, do: func() { m.save() }},
-		command{id: "close", label: "Close Window", key: "w", do: func() { w.leave(m) }},
+		command{id: "save", label: "Save", keys: mainKey(fluidui.KeyS), do: just(func() { m.save() })},
+		command{id: "close", label: "Close Window", keys: mainKey("w"), do: just(func() { w.leave(m) })},
 	)
 	w.addCommands(editMenu, editCommands(w.workbench)...)
 	w.addCommands(viewMenu, viewCommands(w.workbench)...)
-	// These are for the entries of a list of references that has the focus.
-	w.addCommands(entryMenu,
-		command{id: "add", label: "Add", key: fluidui.KeyN, lists: true},
-		command{id: "duplicate", label: "Duplicate", key: fluidui.KeyD, lists: true},
-		command{id: "delete", label: "Delete", lists: true},
-		command{id: "move-up", label: "Move Up", lists: true},
-		command{id: "move-down", label: "Move Down", lists: true},
-	)
+	w.rowCommands()
+	w.thingMenus = []thingMenu{{entryMenu, aRow}}
 	w.followCommands()
 	w.visit = func(at session.Place) {
 		if at.Table != "" && m.session().OwnerOf(at.Table, at.Key) == w.owner {

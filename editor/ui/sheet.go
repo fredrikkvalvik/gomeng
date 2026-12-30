@@ -95,7 +95,7 @@ func newSheetEditor(m *model) *sheetEditor {
 		widths: map[string][]fluidui.DataGridColumnLayout{},
 	}}
 	s.change = func(key, field string, v api.Value) error { return s.set(key, api.Field{Name: field, Value: v}) }
-	s.menu, s.act = s.animationMenu, s.do
+	s.about = s.row
 	s.views, s.controls = map[string]*flatView{}, newViewControls(m.workbench, sheetID, s)
 	m.dir.Watch(func(string) { s.views = map[string]*flatView{} })
 	m.data.entry.Watch(func(string) { s.entry.Set(placeKey(0)) })
@@ -104,13 +104,9 @@ func newSheetEditor(m *model) *sheetEditor {
 
 func (s *sheetEditor) element() fluidui.Element {
 	m := s.m
-	canAdd := fluidui.Computed(m.sheet, func(open openSheet) bool { return open.key != "" && open.animations.ReadOnly == "" })
-	hasOne := fluidui.Computed2(m.sheet, s.entry, func(open openSheet, key string) bool {
-		return open.animations.ReadOnly == "" && entryIndex(open.animations, key) >= 0
-	})
 	head := fluidui.FlexRow(
 		fluidui.Text("Animations").Weight(600).NoShrink(),
-		gridButtons(animationsID, canAdd, hasOne, s.add, s.duplicate, s.remove, s.move),
+		gridButtons(s.entryGrid, animationsID, m.sheet),
 	).Gap(space).Padding(space, 2*space).Align(fluidui.AlignCenter).NoShrink()
 	animations := fluidui.FlexColumn(line(), head, line()).ID("animations-pane").AccessibleName("Animations").Grow(2).Basis(fluidui.Px(0)).Width(fluidui.Percent(100))
 	animations = s.in(animations, fluidui.Computed(m.sheet, func(open openSheet) session.Table { return open.animations }))
@@ -443,14 +439,31 @@ func (s *sheetEditor) set(key string, sets ...api.Field) error {
 	})
 }
 
+// row returns the thing for an animation of the selected sheet.
+func (s *sheetEditor) row(key string) thing {
+	of := thing{kind: aRow, list: s}
+	if entryIndex(s.m.sheet.Get().animations, key) >= 0 {
+		of.key = key
+	}
+	return of
+}
+
+func (s *sheetEditor) whyReadOnly() string {
+	open := s.m.sheet.Get()
+	if open.key == "" {
+		return "no sheet is selected"
+	}
+	return open.animations.ReadOnly
+}
+
 func (s *sheetEditor) add() {
 	name := api.Field{Name: "Name", Value: api.Value{Kind: api.KindString, String: "new"}}
 	s.insert(len(s.m.sheet.Get().animations.Entries), api.Value{Kind: api.KindStruct, Fields: []api.Field{name, whole("Frames", 1)}})
 }
 
-func (s *sheetEditor) duplicate() {
+func (s *sheetEditor) duplicate(key string) {
 	open := s.m.sheet.Get().animations
-	if at := entryIndex(open, s.entry.Get()); at >= 0 {
+	if at := entryIndex(open, key); at >= 0 {
 		s.insert(at+1, api.Value{Kind: api.KindStruct, Fields: open.Entries[at].Fields})
 	}
 }
@@ -461,10 +474,10 @@ func (s *sheetEditor) insert(at int, animation api.Value) {
 	}
 }
 
-func (s *sheetEditor) remove() {
+func (s *sheetEditor) remove(key string) {
 	open := s.m.sheet.Get().animations
-	at := entryIndex(open, s.entry.Get())
-	if at < 0 || open.ReadOnly != "" {
+	at := entryIndex(open, key)
+	if at < 0 {
 		return
 	}
 	if s.edit(func(all []api.Value) []api.Value { return slices.Delete(all, at, at+1) }) == nil {
@@ -472,9 +485,9 @@ func (s *sheetEditor) remove() {
 	}
 }
 
-func (s *sheetEditor) move(by int) {
+func (s *sheetEditor) move(key string, by int) {
 	open := s.m.sheet.Get().animations
-	at := entryIndex(open, s.entry.Get())
+	at := entryIndex(open, key)
 	to := at + by
 	if at < 0 || to < 0 || to >= len(open.Entries) || !s.mayMove() {
 		return
@@ -485,33 +498,6 @@ func (s *sheetEditor) move(by int) {
 	})
 	if err == nil {
 		s.entry.Set(placeKey(to))
-	}
-}
-
-func (s *sheetEditor) animationMenu() []fluidui.SelectOption {
-	open := s.m.sheet.Get().animations
-	none := open.ReadOnly != "" || entryIndex(open, s.entry.Get()) < 0
-	return []fluidui.SelectOption{
-		{Value: "add", Label: "Add", Disabled: open.ReadOnly != ""},
-		{Value: "duplicate", Label: "Duplicate", Disabled: none},
-		{Value: "delete", Label: "Delete", Disabled: none},
-		{Value: "move-up", Label: "Move Up", Disabled: none},
-		{Value: "move-down", Label: "Move Down", Disabled: none},
-	}
-}
-
-func (s *sheetEditor) do(choice string) {
-	switch choice {
-	case "add":
-		s.add()
-	case "duplicate":
-		s.duplicate()
-	case "delete":
-		s.remove()
-	case "move-up":
-		s.move(-1)
-	case "move-down":
-		s.move(1)
 	}
 }
 

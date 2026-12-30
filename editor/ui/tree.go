@@ -15,15 +15,18 @@ const (
 	treeID     = "tree"
 	searchID   = "search"
 	entityDrag = "entity" // what is dragged, for FluidUI
+
+	makeTemplateID = "make-template" // the command
 )
 
 // entityButtons are above the tree.
 func entityButtons(m *model) fluidui.Element {
+	button := buttonsFor(m.workbench, m.entities, m.selected, m.entity)
 	return fluidui.FlexRow(
-		iconButton("add", "plus", "Add entity", m.addEntity).BindEnabled(m.hasScene),
-		iconButton("duplicate", "copy", "Duplicate", m.duplicate).BindEnabled(m.hasEntity),
-		iconButton("delete", "trash", "Delete", m.remove).BindEnabled(m.hasEntity),
-		iconButton("make-template", "component", "Make a template of it", m.makeTemplate).BindEnabled(m.hasEntity),
+		button("add", "plus", "Add entity", addVerb.id),
+		button("duplicate", "copy", "Duplicate", duplicateVerb.id),
+		button("delete", "trash", "Delete", deleteVerb.id),
+		button("make-template", "component", "Make a template of it", makeTemplateID),
 		fluidui.FlexRow().Grow(1), // the last one goes to the right
 		iconButton("fold", "chevrons-up-down", "Open or close all", m.tree.foldAll).BindEnabled(fluidui.Computed(m.search, func(search string) bool { return search == "" })),
 	).Gap(space).Padding(space).NoShrink()
@@ -115,13 +118,11 @@ func tree(m *model) fluidui.Element {
 			return "", false
 		},
 	})
-	menu := fluidui.NewContextMenu(fluidui.ContextMenuProps{OnAction: m.act}, element).ID("tree-menu").Grow(1)
-	menu.Widget.OptionsAt = func(x, y float64) []fluidui.SelectOption {
+	return m.commandMenu("tree-menu", element, func(x, y float64) thing {
 		id, _ := t.view.RowAt(x, y)
 		t.choose(id)
-		return m.menuOptions(t.canEdit(id))
-	}
-	return menu
+		return m.entity(id)
+	})
 }
 
 // entityTree is the tree view and what the user does to it. It is for the UI

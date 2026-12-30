@@ -114,14 +114,6 @@ func (m *workbench) showOwnPanels() {
 	}
 }
 
-// taken are the keys that systems and text fields use together with the one for shortcuts. They
-// are the same for all systems, so that a game has the same shortcuts on each.
-var taken = []command{
-	{key: "x"}, {key: "c"}, {key: "v"}, {key: "a"}, {key: "y"}, // for texts
-	{key: "h"}, {key: "m"}, {key: "q"}, {key: "w"}, // for windows
-	{key: "q", shift: true}, {key: "3", shift: true}, {key: "4", shift: true}, {key: "5", shift: true}, // of macOS
-}
-
 // followCommands takes over the commands of the game's workbench. It returns true if they are
 // others than before. One whose shortcut is taken goes without, and the log says so once.
 func (w *entryWorkbench) followCommands() bool {
@@ -131,26 +123,29 @@ func (w *entryWorkbench) followCommands() bool {
 	}
 	var commands []command
 	var refused []string
-	others := append(w.editorCommands(), taken...)
+	needed := slices.Concat(ofTextFields, ofSystems)
+	for _, c := range w.commands.about(wholeWindow) {
+		if c.menu != ownMenu {
+			needed = append(needed, c.keys)
+		}
+	}
 	for _, t := range types {
-		c := command{id: "own/" + t.Name, label: t.Name, key: fluidui.Key(strings.ToLower(t.Shortcut.Key)), shift: t.Shortcut.Shift}
-		c.do = func() { w.useCommand(t.Name) }
-		if slices.ContainsFunc(others, func(other command) bool { return !other.lists && other.sameKeys(c) }) {
-			keys := w.mainKeyName() + t.Shortcut.Key
-			if c.shift {
-				keys = "Shift+" + keys
-			}
-			refused = append(refused, "The command "+t.Name+" has no shortcut, because the editor needs "+keys)
-			c.key = ""
+		c := command{id: "own/" + t.Name, label: t.Name, do: just(func() { w.useCommand(t.Name) })}
+		if t.Shortcut.Key != "" {
+			c.keys = mainKey(fluidui.Key(strings.ToLower(t.Shortcut.Key)))
+			c.keys.shift = t.Shortcut.Shift
+		}
+		if c.keys.key != "" && slices.Contains(needed, c.keys) {
+			refused = append(refused, "The command "+t.Name+" has no shortcut, because the editor needs "+w.nameOf(c.keys))
+			c.keys = shortcut{}
 		}
 		commands = append(commands, c)
 	}
+	same := slices.EqualFunc(w.menuItemsIn(ownMenu), commands, func(c, d command) bool { return c.label == d.label && c.keys == d.keys })
+	w.commands.replace(ownMenu, commands)
 	w.mu.Lock()
-	same := slices.EqualFunc(w.gameCommands, commands, func(c, d command) bool {
-		return c.label == d.label && (c.key == "" && d.key == "" || c.sameKeys(d))
-	})
 	news := slices.DeleteFunc(refused, func(s string) bool { return slices.Contains(w.refused, s) })
-	w.gameCommands, w.refused = commands, append(w.refused, news...)
+	w.refused = append(w.refused, news...)
 	w.mu.Unlock()
 	for _, text := range news {
 		w.note(text)

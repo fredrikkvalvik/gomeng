@@ -5,8 +5,6 @@ import (
 	"strings"
 
 	"github.com/wailsapp/wails/v3/pkg/fluidui"
-
-	"github.com/fredrikkvalvik/gomeng/editor/session"
 )
 
 type newKind int
@@ -108,12 +106,10 @@ func (l *projectList) begin(n making) {
 }
 
 // makeTemplate makes a template of the selected entity.
-func (m *model) makeTemplate() {
-	id := m.selected.Get()
-	i := slices.IndexFunc(m.entities.Get(), func(e session.Entity) bool { return e.ID == id && !e.Running })
-	if i >= 0 {
+func (m *model) makeTemplate(of thing) {
+	if i := m.entityIndex(of.at.Entity); i >= 0 {
 		m.list.name.Set(strings.ToLower(m.entities.Get()[i].Name))
-		m.list.begin(making{kind: newTemplate, entity: id})
+		m.list.begin(making{kind: newTemplate, entity: of.at.Entity})
 	}
 }
 

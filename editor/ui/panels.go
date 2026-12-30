@@ -394,9 +394,9 @@ func panelButtons(m *workbench) fluidui.Element {
 // panelCommands are the same for every workbench.
 func panelCommands(m *workbench) []command {
 	return []command{
-		{id: "left-panel", label: "Left Panel", key: "1", do: func() { m.panels.toggle(leftPanel) }},
-		{id: "bottom-panel", label: "Bottom Panel", key: "2", do: func() { m.panels.toggle(bottomPanel) }},
-		{id: "right-panel", label: "Right Panel", key: "3", do: func() { m.panels.toggle(rightPanel) }},
-		{id: "reset-panels", label: "Reset the Panels", do: func() { m.panels.set(m.panels.reset()) }},
+		{id: "left-panel", label: "Left Panel", keys: mainKey("1"), do: just(func() { m.panels.toggle(leftPanel) })},
+		{id: "bottom-panel", label: "Bottom Panel", keys: mainKey("2"), do: just(func() { m.panels.toggle(bottomPanel) })},
+		{id: "right-panel", label: "Right Panel", keys: mainKey("3"), do: just(func() { m.panels.toggle(rightPanel) })},
+		{id: "reset-panels", label: "Reset the Panels", do: just(func() { m.panels.set(m.panels.reset()) })},
 	}
 }

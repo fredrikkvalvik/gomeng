@@ -5,6 +5,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 	"github.com/wailsapp/wails/v3/pkg/fluidui"
@@ -15,25 +16,81 @@ import (
 	"github.com/fredrikkvalvik/gomeng/protocol"
 )
 
-// command is something the user can do from a menu or with a shortcut.
+// command is something the user can do. It is registered once, for the kind of thing that it is
+// about. Menus, shortcuts and buttons come from that.
 type command struct {
+	id, label string // the ID stays the same
+	menu      string // of the menu bar, for one that is about the whole window
+	keys      shortcut
+	do        func(of thing)
+	can       func(of thing) error // says why it cannot be done now; nil if it always can
+	apart     bool                 // a line comes before it in menus
+	stays     bool                 // Undo does not take it back, so it asks for something first
+}
+
+// verb is what can be done to many kinds of things.
+type verb struct {
 	id, label string
-	// key works together with Cmd, or Ctrl on other systems.
-	key   fluidui.Key
-	shift bool
-	alt   bool
-	do    func()
-	// lists says that it does nothing unless a list of references has the focus, so its shortcut
-	// is free for something else.
-	lists bool
+	keys      shortcut
 }
 
-func (c command) sameKeys(other command) bool {
-	return c.key != "" && c.key == other.key && c.shift == other.shift && c.alt == other.alt
+var (
+	addVerb       = verb{"add", "Add", mainKey(fluidui.KeyN)}
+	duplicateVerb = verb{"duplicate", "Duplicate", mainKey(fluidui.KeyD)}
+	deleteVerb    = verb{"delete", "Delete", plainKey(fluidui.KeyBackspace)}
+	renameVerb    = verb{id: "rename", label: "Rename"}
+	moveUpVerb    = verb{id: "move-up", label: "Move Up"}
+	moveDownVerb  = verb{id: "move-down", label: "Move Down"}
+)
+
+// as gives a verb the name that it has for one kind of thing.
+func (v verb) as(label string) verb { v.label = label; return v }
+
+func (v verb) with(can func(of thing) error, do func(of thing)) command {
+	return command{id: v.id, label: v.label, keys: v.keys, can: can, do: do}
 }
 
-// The menus that a workbench can have commands in. Those for entities are in the tree's menu
-// too, and those for entries in the table's. The panels are at the end of the menu View.
+// just is for a command that is about nothing in particular.
+func just(do func()) func(thing) { return func(thing) { do() } }
+
+// commands has all commands of a window.
+type commands struct {
+	mu sync.Mutex // the game can get others at any time
+	by map[kind][]command
+}
+
+// on registers commands for a kind of thing. Their order is that of all menus.
+func (c *commands) on(k kind, all ...command) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.by[k] = append(c.by[k], all...)
+}
+
+// about returns those for a kind of thing.
+func (c *commands) about(k kind) []command {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return slices.Clone(c.by[k])
+}
+
+// replace puts others in place of the window's commands in a menu.
+func (c *commands) replace(menu string, all []command) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	kept := slices.DeleteFunc(slices.Clone(c.by[wholeWindow]), func(c command) bool { return c.menu == menu })
+	c.by[wholeWindow] = append(kept, in(menu, all)...)
+}
+
+// in puts commands in a menu of the menu bar.
+func in(menu string, all []command) []command {
+	for i := range all {
+		all[i].menu = menu
+	}
+	return all
+}
+
+// The menus of the menu bar. The panels are at the end of the menu View, and the menu of the
+// game's own workbench has the name of that.
 const (
 	fileMenu   = "File"
 	editMenu   = "Edit"
@@ -41,114 +98,105 @@ const (
 	panelMenu  = "Panels"
 	entityMenu = "Entity"
 	entryMenu  = "Data"
+	ownMenu    = "own"
 )
+
+// thingMenu is a menu of the menu bar with the commands for a kind of thing, except those that
+// an earlier one has already.
+type thingMenu struct {
+	name string
+	of   kind
+}
 
 // editCommands are the same for every workbench. What they take back is not.
 func editCommands(m *workbench) []command {
 	return []command{
-		{id: "undo", label: "Undo", key: fluidui.KeyZ, do: func() { m.travel(fluidui.EditUndo, m.session().Undo) }},
-		{id: "redo", label: "Redo", key: fluidui.KeyZ, shift: true, do: func() { m.travel(fluidui.EditRedo, m.session().Redo) }},
+		{id: "undo", label: "Undo", keys: mainKey(fluidui.KeyZ), do: just(func() { m.travel(fluidui.EditUndo, m.session().Undo) })},
+		{id: "redo", label: "Redo", keys: mainKey(fluidui.KeyZ).withShift(), do: just(func() { m.travel(fluidui.EditRedo, m.session().Redo) })},
 	}
 }
+
+// goToID is the command that shows what a row refers to.
+const goToID = "go"
+
+// fitKeys are those of the command for how a view was at first.
+var fitKeys = mainKey("0")
 
 // viewCommands are for the view that the user looks at: that of the surface, or the preview.
 func viewCommands(m *workbench) []command {
 	return []command{
-		{id: "show-selection", label: "Show the Selection (F)", do: m.inView(func(v *viewControls) { v.of.showSelected() })},
-		{id: "show-all", label: "Show Everything (Shift+F)", do: m.inView(func(v *viewControls) { v.of.showAll() })},
-		{id: "center", label: "Fit in the Window", key: "0", do: m.inView((*viewControls).back)},
+		{id: "show-selection", label: "Show the Selection (F)", do: just(m.inView(func(v *viewControls) { v.of.showSelected() }))},
+		{id: "show-all", label: "Show Everything (Shift+F)", do: just(m.inView(func(v *viewControls) { v.of.showAll() }))},
+		{id: "center", label: "Fit in the Window", keys: fitKeys, do: just(m.inView((*viewControls).back))},
 	}
 }
 
-func nothing() {}
-
-// inTableOrScene makes one command of two.
-func (m *model) inTableOrScene(inTable, inScene func()) func() {
-	return func() {
-		if m.hasTable.Get() {
-			inTable()
-		} else {
-			inScene()
+// rowCommands are for the rows of lists, the same for every workbench.
+func (m *workbench) rowCommands() {
+	of := func(remove verb) []command {
+		return []command{
+			addVerb.with(canAddRow, func(of thing) { of.list.add() }),
+			duplicateVerb.with(canEditRow, func(of thing) { of.list.duplicate(of.key) }),
+			remove.with(canEditRow, func(of thing) { of.list.remove(of.key) }),
+			moveUpVerb.with(canEditRow, func(of thing) { of.list.move(of.key, -1) }),
+			moveDownVerb.with(canEditRow, func(of thing) { of.list.move(of.key, 1) }),
 		}
 	}
+	m.commands.on(aRow, of(deleteVerb)...)
+	references := of(deleteVerb.as("Take off the List")) // the entry stays
+	references[0].apart = true
+	m.commands.on(aReference, command{id: goToID, label: "Go to It", can: isRow, do: func(of thing) { m.follow(of.at) }})
+	m.commands.on(aReference, references...)
 }
 
-// commandsIn returns the commands that a workbench has in a menu.
-func (m *workbench) commandsIn(name string) (commands []command) {
-	for _, of := range m.menus {
-		if of.name == name {
-			commands = append(commands, of.commands...)
+// menuItemsIn returns what a menu of the menu bar has.
+func (m *workbench) menuItemsIn(name string) (items []command) {
+	for _, c := range m.commands.about(wholeWindow) {
+		if c.menu == name {
+			items = append(items, c)
 		}
 	}
-	return commands
+	before := map[string]bool{}
+	for _, menu := range m.thingMenus {
+		for _, c := range m.commands.about(menu.of) {
+			if menu.name == name && !before[c.id] {
+				items = append(items, c)
+			}
+			before[c.id] = true
+		}
+	}
+	return items
 }
 
-// allCommands returns those of all menus, with those of the game at the end.
-func (m *workbench) allCommands() []command { return append(m.editorCommands(), m.ofGame()...) }
-
-// findCommand returns the first command that is meant. One that is only for lists comes after all
-// others, because perform finds it if such a list has the focus.
-func (m *workbench) findCommand(meant func(command) bool) (command, bool) {
-	all := m.allCommands()
-	at := slices.IndexFunc(all, func(c command) bool { return !c.lists && meant(c) })
-	if at < 0 {
-		at = slices.IndexFunc(all, meant)
+// menuItems returns what all menus of the menu bar have.
+func (m *workbench) menuItems() (items []command) {
+	for _, name := range []string{fileMenu, editMenu, viewMenu, panelMenu, ownMenu, entityMenu, entryMenu} {
+		items = append(items, m.menuItemsIn(name)...)
 	}
-	if at < 0 {
-		return command{}, false
-	}
-	return all[at], true
-}
-
-func (m *workbench) editorCommands() (commands []command) {
-	for _, of := range m.menus {
-		commands = append(commands, of.commands...)
-	}
-	return commands
-}
-
-// ofGame returns the commands of the game's own workbench.
-func (m *workbench) ofGame() []command {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	return m.gameCommands
-}
-
-func (c command) shortcut() string {
-	if c.key == "" {
-		return ""
-	}
-	keys := "CmdOrCtrl+"
-	if c.shift {
-		keys += "Shift+"
-	}
-	if c.alt {
-		keys += "OptionOrAlt+"
-	}
-	return keys + string(c.key)
+	return items
 }
 
 // menuBar is the application's menu while a window has the focus. On macOS it gets shortcuts
-// before the window does; elsewhere, and in tests, shortcutPressed handles them. Only the main
+// before the window does; elsewhere, and in tests, pressed handles them. Only the main
 // window opens recent projects.
 func menuBar(m *workbench, main *model) *application.Menu {
 	menu := application.NewMenu()
 	if m.system == macOS {
 		menu.AddRole(application.AppMenu)
 	}
-	own := m.ofGame()
-	add := func(menu *application.Menu, commands []command) {
-		for _, c := range commands {
+	own := m.menuItemsIn(ownMenu)
+	add := func(menu *application.Menu, items []command) {
+		for _, c := range items {
 			item := menu.Add(c.label).OnClick(func(*application.Context) { m.fromMenuBar(c) })
-			// The system would choose between two with the same keys. perform does it for lists.
-			taken := c.lists && slices.ContainsFunc(own, c.sameKeys)
-			if c.shortcut() != "" && !taken {
-				item.SetAccelerator(c.shortcut())
+			// The system would choose between two with the same keys. meant does that.
+			taken := c.menu != ownMenu && slices.ContainsFunc(own, func(o command) bool { return o.keys == c.keys })
+			if keys := c.keys.accelerator(); keys != "" && !taken {
+				item.SetAccelerator(keys)
 			}
 		}
 	}
 	file := menu.AddSubmenu("File")
-	add(file, m.commandsIn(fileMenu))
+	add(file, m.menuItemsIn(fileMenu))
 	if m == main.workbench {
 		recent := file.AddSubmenu("Open Recent")
 		for _, dir := range m.recent.Get() {
@@ -160,19 +208,17 @@ func menuBar(m *workbench, main *model) *application.Menu {
 		}
 	}
 	edit := menu.AddSubmenu("Edit")
-	add(edit, m.commandsIn(editMenu))
+	add(edit, m.menuItemsIn(editMenu))
 	edit.AddSeparator()
 	for _, role := range []application.Role{application.Cut, application.Copy, application.Paste, application.SelectAll} {
 		edit.AddRole(role)
 	}
 	view := menu.AddSubmenu("View")
-	add(view, m.commandsIn(viewMenu))
+	add(view, m.menuItemsIn(viewMenu))
 	view.AddSeparator()
-	add(view, m.commandsIn(panelMenu))
-	for _, name := range []string{entityMenu, entryMenu} {
-		if commands := m.commandsIn(name); len(commands) > 0 {
-			add(menu.AddSubmenu(name), commands)
-		}
+	add(view, m.menuItemsIn(panelMenu))
+	for _, of := range m.thingMenus {
+		add(menu.AddSubmenu(of.name), m.menuItemsIn(of.name))
 	}
 	if len(own) > 0 {
 		add(menu.AddSubmenu(m.tableNamed(m.of.Table).Workbench.Name), own)
@@ -181,101 +227,157 @@ func menuBar(m *workbench, main *model) *application.Menu {
 	return menu
 }
 
-// fromMenuBar does a command on the UI thread, which the menu bar is not on.
-func (m *workbench) fromMenuBar(c command) {
+// fromMenuBar does what an item of the menu bar is for, on the UI thread, which the menu bar is
+// not on. On macOS it cannot be told apart from the shortcut of the item.
+func (m *workbench) fromMenuBar(item command) {
 	if ui := m.ui.Load(); ui != nil {
 		ui.Post(func() {
 			if !m.asking() {
-				m.perform(c)
+				m.performItem(item, m.inQuestion())
 			}
 		})
 	}
 }
 
-// perform does a command. What is for entries is for those of the list that has the
-// focus, if one has. Such a list also gets the keys that the game has for something else.
-func (m *workbench) perform(c command) {
-	if all := m.editorCommands(); m.focusedList() != nil {
-		if i := slices.IndexFunc(all, func(other command) bool { return other.lists && other.sameKeys(c) }); i >= 0 {
-			c = all[i]
-		}
-	}
-	if g := m.focusedList(); g != nil && slices.Contains([]string{"add", "duplicate", "delete", "move-up", "move-down"}, c.id) {
-		g.act(c.id)
-		return
-	}
-	if c.do != nil { // or it is only for lists
-		c.do()
+// performItem does what an item of the menu bar means for a thing.
+func (m *workbench) performItem(item command, of thing) {
+	if c, of, ok := m.meant(of, func(c command) bool { return c.id == item.id || item.keys.key != "" && c.keys == item.keys }); ok {
+		m.perform(c, of)
 	}
 }
 
-// focusedList returns the grid with the focus if it is not one of a whole table:
-// the animations of a sheet, or a list of references.
-func (m *workbench) focusedList() *entryGrid {
+// meant finds a command and what it is about. One for the thing comes before one for the whole
+// window, also before one of the game's workbench.
+func (m *workbench) meant(of thing, is func(command) bool) (command, thing, bool) {
+	for _, about := range []thing{of, {}} {
+		all := m.commands.about(about.kind)
+		if i := slices.IndexFunc(all, is); i >= 0 {
+			return all[i], about, true
+		}
+	}
+	return command{}, thing{}, false
+}
+
+// perform does a command, or shows why it cannot be done.
+func (m *workbench) perform(c command, of thing) {
+	if err := c.check(of); err != nil {
+		m.report(err)
+		return
+	}
+	c.do(of)
+}
+
+func (c command) check(of thing) error {
+	if c.can == nil {
+		return nil
+	}
+	return c.can(of)
+}
+
+// find returns the command with an ID for a thing.
+func (m *workbench) find(id string, of thing) (command, bool) {
+	all := m.commands.about(of.kind)
+	i := slices.IndexFunc(all, func(c command) bool { return c.id == id })
+	if i < 0 {
+		return command{}, false
+	}
+	return all[i], true
+}
+
+// inFocus returns what a list or surface with the focus is about, or false if none has it.
+func (m *workbench) inFocus() (thing, bool) {
 	focused := m.ui.Load().Focused()
+	if g := m.gridWith(focused); g != nil {
+		return g.about(g.entry.Get()), true
+	}
+	return m.focusedThing(focused)
+}
+
+// inQuestion returns what commands are about: what has the focus, or else what is selected.
+func (m *workbench) inQuestion() thing {
+	if of, ok := m.inFocus(); ok {
+		return of
+	}
+	return m.selectedThing()
+}
+
+// gridWith returns the grid whose rows have an ID, or nil.
+func (m *workbench) gridWith(rowsID string) *entryGrid {
 	for _, g := range m.grids() {
-		if !g.whole && focused == g.rowsID() {
+		if g.rowsID() == rowsID {
 			return g
 		}
 	}
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	for _, l := range m.lists {
-		if focused == l.rowsID() {
+		if l.rowsID() == rowsID {
 			return l.entryGrid
 		}
 	}
 	return nil
 }
 
-// shortcutPressed does the command that belongs to a key, if there is one.
-func (m *workbench) shortcutPressed(key fluidui.Key, modifiers fluidui.Modifiers) bool {
-	main, other := modifiers.Control, modifiers.Meta
-	if m.system == macOS {
-		main, other = other, main
-	}
-	if m.passKeys || !main || other {
+// pressed does the command that belongs to a key, if there is one.
+func (m *workbench) pressed(key fluidui.Key, modifiers fluidui.Modifiers) bool {
+	keys, ok := m.shortcutOf(key, modifiers)
+	if !ok || m.passKeys {
 		return false
 	}
-	c, ok := m.findCommand(command{key: key, shift: modifiers.Shift, alt: modifiers.Alt}.sameKeys)
+	of, focused := m.inFocus()
+	if !focused {
+		if !keys.main {
+			return false // it is for a text, or a button
+		}
+		of = m.selectedThing()
+	}
+	c, of, ok := m.meant(of, func(c command) bool { return c.keys == keys })
 	if ok {
-		m.perform(c)
+		m.perform(c, of)
 	}
 	return ok
 }
 
-// menuOptions is the menu of the tree. On an entity it has all its commands.
-func (m *model) menuOptions(onEntity bool) []fluidui.SelectOption {
-	var options []fluidui.SelectOption
-	for _, c := range m.commandsIn(entityMenu) {
-		disabled := !m.hasScene.Get() || !onEntity && c.id != "add"
-		options = append(options, fluidui.SelectOption{Value: c.id, Label: c.label, Disabled: disabled})
+// commandMenu puts the menu for a right click around an element. at returns what is at a point
+// in the window.
+func (m *workbench) commandMenu(id string, element fluidui.Element, at func(x, y float64) thing) fluidui.Element {
+	var of thing
+	menu := fluidui.NewContextMenu(fluidui.ContextMenuProps{OnAction: func(id string) { m.act(id, of) }}, element).ID(id).Grow(1)
+	menu.Widget.OptionsAt = func(x, y float64) []fluidui.SelectOption {
+		of = at(x, y)
+		return m.optionsOf(of)
+	}
+	return menu
+}
+
+// optionsOf returns the menu of a thing.
+func (m *workbench) optionsOf(of thing) (options []fluidui.SelectOption) {
+	for _, c := range m.commands.about(of.kind) {
+		if c.apart {
+			options = append(options, fluidui.SelectOption{Kind: fluidui.MenuSeparator})
+		}
+		options = append(options, fluidui.SelectOption{Value: c.id, Label: c.label, Disabled: c.check(of) != nil})
 	}
 	return options
 }
 
-// entryOptions is the menu of the open table.
-func (m *model) entryOptions() []fluidui.SelectOption {
-	var options []fluidui.SelectOption
-	for _, c := range slices.Concat(m.commandsIn(entityMenu), m.commandsIn(entryMenu)) {
-		if c.id == "add-child" || c.id == "make-template" {
-			continue // not for entries
-		}
-		disabled := !m.hasEntry.Get()
-		if c.id == "add" {
-			disabled = m.opened.Get().ReadOnly != ""
-		}
-		options = append(options, fluidui.SelectOption{Value: c.id, Label: c.label, Disabled: disabled})
+// act does the command with an ID to a thing, for menus and buttons.
+func (m *workbench) act(id string, of thing) {
+	if c, ok := m.find(id, of); ok {
+		m.perform(c, of)
 	}
-	return options
 }
 
-// act does what was picked in the menu of the tree or of the table.
-func (m *model) act(id string) {
-	for _, c := range slices.Concat(m.commandsIn(viewMenu), m.commandsIn(entityMenu), m.commandsIn(entryMenu)) {
-		if c.id == id {
-			c.do()
-		}
+// buttonsFor returns what makes the buttons above a list. They are about the row that is
+// selected there, and grey while their command cannot be done.
+func buttonsFor[T any](m *workbench, list fluidui.Ref[T], selected fluidui.Ref[string], about func(key string) thing) func(id, icon, name, command string) fluidui.Element {
+	return func(id, icon, name, command string) fluidui.Element {
+		return iconButton(id, icon, name, func() { m.act(command, about(selected.Get())) }).
+			BindEnabled(fluidui.Computed2(list, selected, func(_ T, key string) bool {
+				of := about(key)
+				c, ok := m.find(command, of)
+				return ok && c.check(of) == nil
+			}))
 	}
 }
 
@@ -338,18 +440,16 @@ func (m *workbench) travel(inText fluidui.EditCommand, inSession func() (session
 	}
 }
 
-func (m *model) addEntity() { m.selectNew(m.session().Add(session.New{Place: m.panel.middleSpot()})) }
-
-func (m *model) addChild() {
-	if m.hasEntity.Get() {
-		m.selectNew(m.session().Add(session.New{Parent: m.selected.Get()}))
-	}
+func (m *model) addEntity(thing) {
+	m.selectNew(m.session().Add(session.New{Place: m.panel.middleSpot()}))
 }
 
-func (m *model) duplicate() {
-	if m.hasEntity.Get() {
-		m.selectNew(m.session().Duplicate(m.selected.Get()))
-	}
+func (m *model) addChild(of thing) {
+	m.selectNew(m.session().Add(session.New{Parent: of.at.Entity}))
+}
+
+func (m *model) duplicateEntity(of thing) {
+	m.selectNew(m.session().Duplicate(of.at.Entity))
 }
 
 func (m *model) selectNew(id string, err error) {
@@ -360,30 +460,31 @@ func (m *model) selectNew(id string, err error) {
 	}
 }
 
-func (m *model) remove() {
-	if m.hasEntity.Get() {
-		_ = m.edit(scene.RemoveEntity{Entity: m.selected.Get()}) // edit shows the error
-	}
+func (m *model) removeEntity(of thing) {
+	_ = m.edit(scene.RemoveEntity{Entity: of.at.Entity}) // edit shows the error
 }
 
 func (m *model) move(entity, parent, before string) {
 	m.report(m.session().Move(entity, parent, before))
 }
 
-func (m *model) addEntry() { m.selectNewEntry(m.session().AddEntry(m.table.Get())) }
+func (m *model) addEntry(of thing) {
+	key, err := m.session().AddEntry(of.at.Table)
+	m.selectNewEntry(of.at.Table, key, err)
+}
 
-func (m *model) duplicateEntry() {
-	if !m.hasEntry.Get() {
-		return
-	}
-	table, key := m.table.Get(), m.entry.Get()
+func (m *model) duplicateEntry(of thing) {
+	table, key := of.at.Table, of.at.Key
 	parts, err := m.session().PartsOf(table, key)
 	if err != nil {
 		m.report(err)
 		return
 	}
 	copied := func(withParts bool) func() {
-		return func() { m.selectNewEntry(m.session().DuplicateEntry(table, key, withParts)) }
+		return func() {
+			twin, err := m.session().DuplicateEntry(table, key, withParts)
+			m.selectNewEntry(table, twin, err)
+		}
 	}
 	if len(parts) == 0 {
 		copied(false)()
@@ -398,46 +499,54 @@ func (m *model) duplicateEntry() {
 	m.ask(m.copying, copied(true))
 }
 
-func (m *model) selectNewEntry(key string, err error) {
+func (m *model) selectNewEntry(table, key string, err error) {
 	m.report(err)
-	if err == nil {
-		m.entry.Set(key)
+	if err != nil {
+		return
+	}
+	if m.table.Get() != table {
+		m.openTable(table)
+	}
+	m.entry.Set(key)
+}
+
+// removeEntry deletes an entry. Where it is selected, the one after it is then, or the last.
+func (m *model) removeEntry(of thing) {
+	t := m.tableNamed(of.at.Table)
+	at := entryIndex(t, of.at.Key)
+	if m.editData(data.Remove{Table: t.Name, Key: of.at.Key}) != nil {
+		return
+	}
+	left := slices.Delete(slices.Clone(t.Entries), at, at+1)
+	if len(left) == 0 {
+		return
+	}
+	next := left[min(at, len(left)-1)].Key
+	if d := m.showing(t.Name); d != nil && d.entry.Get() == of.at.Key {
+		d.entry.Set(next)
+	}
+	if m.table.Get() == t.Name && m.entry.Get() == of.at.Key {
+		m.entry.Set(next)
 	}
 }
 
-// removeEntry deletes the selected entry, and selects the one after it, or the last.
-func (m *model) removeEntry() {
-	if !m.hasEntry.Get() {
-		return
-	}
-	t, key := m.opened.Get(), m.entry.Get()
-	at := entryIndex(t, key)
-	if m.editData(data.Remove{Table: t.Name, Key: key}) != nil {
-		return
-	}
-	if left := slices.Delete(slices.Clone(t.Entries), at, at+1); len(left) > 0 {
-		m.entry.Set(left[min(at, len(left)-1)].Key)
+// moveEntry returns what moves an entry up or down.
+func (m *model) moveEntry(by int) func(of thing) {
+	return func(of thing) {
+		if d := m.showing(of.at.Table); d != nil && !d.mayMove() {
+			return
+		}
+		t := m.tableNamed(of.at.Table)
+		if to := entryIndex(t, of.at.Key) + by; to >= 0 && to < len(t.Entries) {
+			_ = m.editData(data.Move{Table: t.Name, Key: of.at.Key, To: to}) // it shows the error
+		}
 	}
 }
 
-// moveEntry moves the selected entry up or down.
-func (m *model) moveEntry(by int) {
-	if !m.hasEntry.Get() {
-		return
-	}
-	if g := m.grid(); g != nil && !g.mayMove() {
-		return
-	}
-	t, key := m.opened.Get(), m.entry.Get()
-	if to := entryIndex(t, key) + by; to >= 0 && to < len(t.Entries) {
-		_ = m.editData(data.Move{Table: t.Name, Key: key, To: to}) // it shows the error
-	}
-}
-
-// renameSelected lets the user type another key for the selected entry.
-func (m *model) renameSelected() {
-	if g := m.grid(); m.hasEntry.Get() && g != nil && g.grid != nil {
-		m.report(g.grid.EditCell(m.entry.Get(), keyColumn))
+// typeKey lets the user type another key for an entry, in its table.
+func (m *model) typeKey(of thing) {
+	if d := m.showing(of.at.Table); d != nil && d.grid != nil {
+		m.report(d.grid.EditCell(of.at.Key, keyColumn))
 	}
 }
 

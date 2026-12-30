@@ -236,15 +236,15 @@ func (b *toolboxes) selectedIn(at session.Place) []string {
 	return nil
 }
 
-// deleteMarks lets the tools delete their selected handles. It returns false if there are none.
-// The names stay selected, so undo brings back all of it.
-func (p *gripped) deleteMarks() (some bool) {
-	if p.held != nil {
+// deleteMarks lets the tools delete their selected handles with the key for that. It returns
+// false if there are none. The names stay selected, so undo brings back all of it.
+func (p *gripped) deleteMarks(key fluidui.Key, modifiers fluidui.Modifiers) (some bool) {
+	if keys, ok := p.m.shortcutOf(key, modifiers); !ok || keys != deleteVerb.keys || p.held != nil {
 		return false
 	}
-	own := p.m.ofGame()
+	own := p.m.menuItemsIn(ownMenu)
 	if at := slices.IndexFunc(own, func(c command) bool { return c.label == api.DeleteCommand }); at >= 0 {
-		own[at].do()
+		p.m.perform(own[at], thing{})
 		return true
 	}
 	p.mu.Lock()

@@ -24,7 +24,6 @@ type entryGrid struct {
 	m     *workbench
 	id    string                    // of the DataGrid
 	entry *fluidui.Property[string] // the key of the selected one
-	whole bool                      // it shows a whole table, so the commands in the menu bar are for its entries
 
 	keyTitle string
 	keyWidth float64
@@ -33,8 +32,7 @@ type entryGrid struct {
 	rename func(key, to string) error // nil if the keys are not the user's
 	choose func(key string)           // what a click on an entry does; nil to only select it
 
-	menu func() []fluidui.SelectOption // for a right click
-	act  func(choice string)
+	about func(key string) thing // what commands are about if this has the focus; the key can be empty
 
 	grid    *fluidui.DataGrid // nil while there is no table
 	shown   session.Table
@@ -185,14 +183,14 @@ func (g *entryGrid) newGrid(t session.Table) fluidui.Element {
 			footer.Hidden = true // one page has all rows
 		}
 	})
-	menu := fluidui.NewContextMenu(fluidui.ContextMenuProps{OnAction: g.act}, grid).ID(g.id + "-menu").Grow(1)
-	menu.Widget.OptionsAt = func(x, y float64) []fluidui.SelectOption {
-		if key := g.entryAt(g.m.ui.Load(), x, y); key != "" {
+	menu := g.m.commandMenu(g.id+"-menu", grid, func(x, y float64) thing {
+		key := g.entryAt(g.m.ui.Load(), x, y)
+		if key != "" {
 			g.pick(key)
 			g.selectEntry()
 		}
-		return g.menu()
-	}
+		return g.about(key)
+	})
 	// The grid squeezes its columns when it is narrow, so it is as wide as they need
 	// and scrolls in something else.
 	return fluidui.ScrollArea(
@@ -466,13 +464,14 @@ func (g *entryGrid) hasProblem(key, column string) bool {
 	})
 }
 
-// gridButtons are above a grid. canAdd and hasOne say which of them work now.
-func gridButtons(id string, canAdd, hasOne fluidui.Ref[bool], add, duplicate, remove func(), move func(by int)) fluidui.Element {
+// gridButtons are above a grid that shows a list.
+func gridButtons[T any](g *entryGrid, id string, list fluidui.Ref[T]) fluidui.Element {
+	button := buttonsFor(g.m, list, g.entry, g.about)
 	return fluidui.FlexRow(
-		iconButton(id+"-add", "plus", "Add", add).BindEnabled(canAdd),
-		iconButton(id+"-duplicate", "copy", "Duplicate", duplicate).BindEnabled(hasOne),
-		iconButton(id+"-delete", "trash", "Delete", remove).BindEnabled(hasOne),
-		iconButton(id+"-up", "arrow-up", "Move up", func() { move(-1) }).BindEnabled(hasOne),
-		iconButton(id+"-down", "arrow-down", "Move down", func() { move(1) }).BindEnabled(hasOne),
+		button(id+"-add", "plus", "Add", addVerb.id),
+		button(id+"-duplicate", "copy", "Duplicate", duplicateVerb.id),
+		button(id+"-delete", "trash", "Delete", deleteVerb.id),
+		button(id+"-up", "arrow-up", "Move up", moveUpVerb.id),
+		button(id+"-down", "arrow-down", "Move down", moveDownVerb.id),
 	).Gap(space).NoShrink()
 }

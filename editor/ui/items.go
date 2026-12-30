@@ -90,7 +90,7 @@ func newItemList(m *workbench, id string, of target, path []string, name string)
 	l := &itemList{of: of, path: path, field: name, table: fluidui.NewProperty(session.Table{}), below: fluidui.NewProperty([]row(nil))}
 	l.entryGrid = &entryGrid{
 		m: m, id: id, entry: fluidui.NewProperty(placeKey(0)), keyTitle: "#", keyWidth: 40,
-		change: l.set, choose: func(string) { m.refresh() }, menu: l.options, act: l.do,
+		change: l.set, choose: func(string) { m.refresh() }, about: l.row,
 		widths: map[string][]fluidui.DataGridColumnLayout{},
 	}
 	return l
@@ -170,16 +170,12 @@ func refTable(to session.Table, items []api.Value, owner session.Place, uses []s
 func (l *itemList) element(r row) fluidui.Element {
 	const mostRows, header, around = 8, 26, 12 // around is a scrollbar and the line
 	l.grid, l.shown = nil, session.Table{}     // the last one is gone
-	canAdd := fluidui.Computed(l.table, func(t session.Table) bool { return t.ReadOnly == "" })
-	hasOne := fluidui.Computed2(l.table, l.entry, func(t session.Table, key string) bool {
-		return t.ReadOnly == "" && entryIndex(t, key) >= 0
-	})
 	parts := []fluidui.Element{
 		fluidui.Text(l.field).Muted().Truncate().Grow(1),
-		gridButtons(l.id, canAdd, hasOne, l.add, l.duplicate, l.remove, l.move),
+		gridButtons(l.entryGrid, l.id, l.table),
 	}
 	if l.refers() {
-		parts = append(parts, iconButton(l.id+"-go", "arrow-right", "Go to the selected one", l.follow).BindEnabled(hasOne))
+		parts = append(parts, buttonsFor(l.m, l.table, l.entry, l.row)(l.id+"-go", "arrow-right", "Go to the selected one", goToID))
 	}
 	if r.template != "" {
 		parts = append(parts, followButton(r, l.mark))
@@ -214,8 +210,22 @@ func (l *itemList) pathOf(at int, column string) []string {
 	return append(path, column)
 }
 
-// selectedAt returns the place of the selected row, or -1.
-func (l *itemList) selectedAt() int { return entryIndex(l.table.Get(), l.entry.Get()) }
+// row returns the thing for a row.
+func (l *itemList) row(key string) thing {
+	of, t := thing{kind: aRow, list: l}, l.table.Get()
+	if l.refers() {
+		of.kind = aReference
+	}
+	if at := entryIndex(t, key); at >= 0 {
+		of.key = key
+		if l.refers() {
+			of.at = session.Place{Table: t.Name, Key: valueIn(t.Entries[at].Fields, refersColumn).String}
+		}
+	}
+	return of
+}
+
+func (l *itemList) whyReadOnly() string { return l.table.Get().ReadOnly }
 
 // edit changes the list, in one step, and selects a row. change gets a copy of it as it is
 // now, and can change it in place.
@@ -271,9 +281,9 @@ func (l *itemList) add() {
 	})
 }
 
-// duplicate puts the selected item there once more.
-func (l *itemList) duplicate() {
-	if at := l.selectedAt(); at >= 0 {
+// duplicate puts an item there once more.
+func (l *itemList) duplicate(key string) {
+	if at := entryIndex(l.table.Get(), key); at >= 0 {
 		l.edit(at+1, func(items []api.Value) []api.Value {
 			if at < len(items) {
 				items = slices.Insert(items, at, items[at])
@@ -283,10 +293,11 @@ func (l *itemList) duplicate() {
 	}
 }
 
-// remove takes the selected row off the list. An entry that it refers to stays.
-func (l *itemList) remove() {
-	at, t := l.selectedAt(), l.table.Get()
-	if at < 0 || t.ReadOnly != "" {
+// remove takes a row off the list. An entry that it refers to stays.
+func (l *itemList) remove(key string) {
+	t := l.table.Get()
+	at := entryIndex(t, key)
+	if at < 0 {
 		return
 	}
 	l.edit(max(min(at, len(t.Entries)-2), 0), func(items []api.Value) []api.Value {
@@ -297,8 +308,8 @@ func (l *itemList) remove() {
 	})
 }
 
-func (l *itemList) move(by int) {
-	at := l.selectedAt()
+func (l *itemList) move(key string, by int) {
+	at := entryIndex(l.table.Get(), key)
 	if to := at + by; at >= 0 && to >= 0 && to < len(l.table.Get().Entries) && l.mayMove() {
 		l.edit(to, func(items []api.Value) []api.Value {
 			if at < len(items) && to < len(items) {
@@ -306,45 +317,5 @@ func (l *itemList) move(by int) {
 			}
 			return items
 		})
-	}
-}
-
-// follow goes to the entry of the selected row.
-func (l *itemList) follow() {
-	if at, t := l.selectedAt(), l.table.Get(); at >= 0 {
-		l.m.follow(session.Place{Table: t.Name, Key: valueIn(t.Entries[at].Fields, refersColumn).String})
-	}
-}
-
-func (l *itemList) options() []fluidui.SelectOption {
-	readOnly, none, remove := l.table.Get().ReadOnly != "", l.selectedAt() < 0, "Delete"
-	var options []fluidui.SelectOption
-	if l.refers() {
-		remove = "Take off the List" // the entry stays
-		options = []fluidui.SelectOption{{Value: "go", Label: "Go to It", Disabled: none}, {Kind: fluidui.MenuSeparator}}
-	}
-	return append(options, []fluidui.SelectOption{
-		{Value: "add", Label: "Add", Disabled: readOnly},
-		{Value: "duplicate", Label: "Duplicate", Disabled: readOnly || none},
-		{Value: "delete", Label: remove, Disabled: readOnly || none},
-		{Value: "move-up", Label: "Move Up", Disabled: readOnly || none},
-		{Value: "move-down", Label: "Move Down", Disabled: readOnly || none},
-	}...)
-}
-
-func (l *itemList) do(choice string) {
-	switch choice {
-	case "go":
-		l.follow()
-	case "add":
-		l.add()
-	case "duplicate":
-		l.duplicate()
-	case "delete":
-		l.remove()
-	case "move-up":
-		l.move(-1)
-	case "move-down":
-		l.move(1)
 	}
 }

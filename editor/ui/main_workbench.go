@@ -30,36 +30,42 @@ func (m *model) register() {
 	m.panels.changed, m.panels.choosing = m.leaveTable, m.takeFromMiddle
 
 	m.addCommands(fileMenu,
-		command{id: "new-project", label: "New Project…", do: m.askForProject},
-		command{id: "open", label: "Open Project…", key: fluidui.KeyO, do: m.pickProject},
-		command{id: "new-scene", label: "New Scene", do: func() { m.list.begin(making{kind: newScene}) }},
-		command{id: "new-template", label: "New Template", do: func() { m.list.begin(making{kind: newTemplate}) }},
-		command{id: "save", label: "Save", key: fluidui.KeyS, do: func() { m.save() }},
-		command{id: "export", label: "Export…", do: m.export},
-		command{id: "settings", label: "Settings…", key: ",", do: m.showSettings},
+		command{id: "new-project", label: "New Project…", stays: true, do: just(m.askForProject)},
+		command{id: "open", label: "Open Project…", keys: mainKey(fluidui.KeyO), do: just(m.pickProject)},
+		command{id: "new-scene", label: "New Scene", stays: true, do: just(func() { m.list.begin(making{kind: newScene}) })},
+		command{id: "new-template", label: "New Template", stays: true, do: just(func() { m.list.begin(making{kind: newTemplate}) })},
+		command{id: "save", label: "Save", keys: mainKey(fluidui.KeyS), do: just(func() { m.save() })},
+		command{id: "export", label: "Export…", do: just(m.export)},
+		command{id: "settings", label: "Settings…", keys: mainKey(","), do: just(m.showSettings)},
 	)
 	m.addCommands(editMenu, editCommands(m.workbench)...)
 	m.addCommands(viewMenu, slices.Concat([]command{
-		{id: "back", label: "Back", key: fluidui.KeyLeft, alt: true, do: m.goBack},
-		{id: "forward", label: "Forward", key: fluidui.KeyRight, alt: true, do: m.goForward},
-		{id: "go-to", label: "Go to Anything…", key: "p", do: m.finder.start},
-		{id: "find", label: "Search the List", key: "f", do: m.findEntity},
+		{id: "back", label: "Back", keys: mainKey(fluidui.KeyLeft).withAlt(), do: just(m.goBack)},
+		{id: "forward", label: "Forward", keys: mainKey(fluidui.KeyRight).withAlt(), do: just(m.goForward)},
+		{id: "go-to", label: "Go to Anything…", keys: mainKey("p"), do: just(m.finder.start)},
+		{id: "find", label: "Search the List", keys: mainKey("f"), do: just(m.findEntity)},
 	}, viewCommands(m.workbench))...)
 	m.addCommands(panelMenu, append(panelCommands(m.workbench),
-		command{id: "share-panels", label: "Use These Panels for the Project", do: func() { m.report(m.panels.share(m.panels.layout.Get())) }})...)
-	// These are for entries after a click in a table, except Add Child and Make Template.
-	m.addCommands(entityMenu,
-		command{id: "add", label: "Add", key: fluidui.KeyN, do: m.inTableOrScene(m.addEntry, m.addEntity)},
-		command{id: "add-child", label: "Add Child", key: fluidui.KeyN, shift: true, do: m.inTableOrScene(nothing, m.addChild)},
-		command{id: "duplicate", label: "Duplicate", key: fluidui.KeyD, do: m.inTableOrScene(m.duplicateEntry, m.duplicate)},
-		command{id: "delete", label: "Delete", do: m.inTableOrScene(m.removeEntry, m.remove)},
-		command{id: "make-template", label: "Make Template", do: m.inTableOrScene(nothing, m.makeTemplate)},
+		command{id: "share-panels", label: "Use These Panels for the Project", do: just(func() { m.report(m.panels.share(m.panels.layout.Get())) })})...)
+
+	m.commands.on(anEntity,
+		addVerb.with(m.canAddEntity, m.addEntity),
+		command{id: "add-child", label: "Add Child", keys: mainKey(fluidui.KeyN).withShift(), can: m.canEditEntity, do: m.addChild},
+		duplicateVerb.with(m.canEditEntity, m.duplicateEntity),
+		deleteVerb.with(m.canEditEntity, m.removeEntity),
+		command{id: makeTemplateID, label: "Make Template", stays: true, can: m.canEditEntity, do: m.makeTemplate},
 	)
-	m.addCommands(entryMenu,
-		command{id: "rename", label: "Rename", do: m.renameSelected},
-		command{id: "move-up", label: "Move Up", do: func() { m.moveEntry(-1) }},
-		command{id: "move-down", label: "Move Down", do: func() { m.moveEntry(1) }},
+	m.commands.on(anEntry,
+		addVerb.with(m.canAddEntry, m.addEntry),
+		duplicateVerb.with(m.canEditEntry, m.duplicateEntry),
+		deleteVerb.with(m.canEditEntry, m.removeEntry),
+		renameVerb.with(m.canEditEntry, m.typeKey),
+		moveUpVerb.with(m.canEditEntry, m.moveEntry(-1)),
+		moveDownVerb.with(m.canEditEntry, m.moveEntry(1)),
 	)
+	m.rowCommands()
+	m.thingMenus = []thingMenu{{entityMenu, anEntity}, {entryMenu, anEntry}}
+	m.focusedThing, m.selectedThing = m.thingWithFocus, m.lookedAt
 
 	m.dialogs = append(m.dialogs, m.leaving, m.conflict, m.renaming, m.copying, m.clearing, m.deleting, m.exporting.open, m.creating.open, m.code.open, m.finder.open)
 	m.keyDown, m.keyUp = m.keyInScene, m.takeBackFocus
@@ -140,7 +146,24 @@ func (m *model) takeFromMiddle(view string) {
 	}
 }
 
-// keyInScene is for the keys that mean something in the scene, its list, and tables.
+// thingWithFocus returns what is selected in the list or in the scene, if one of them has the
+// focus.
+func (m *model) thingWithFocus(id string) (thing, bool) {
+	if id == treeID || id == sceneID {
+		return m.entity(m.selected.Get()), true
+	}
+	return thing{}, false
+}
+
+// lookedAt returns what the inspector shows: what was clicked last.
+func (m *model) lookedAt() thing {
+	if m.hasTable.Get() {
+		return m.entryOf(m.table.Get(), m.entry.Get())
+	}
+	return m.entity(m.selected.Get())
+}
+
+// keyInScene is for the keys that mean something in the scene and its list, but are no commands.
 func (m *model) keyInScene(ui *fluidui.UI, key fluidui.Key, modifiers fluidui.Modifiers) bool {
 	at := ui.Focused()
 	switch key {
@@ -161,17 +184,6 @@ func (m *model) keyInScene(ui *fluidui.UI, key fluidui.Key, modifiers fluidui.Mo
 		}
 		m.showProject()
 		return true
-	case fluidui.KeyBackspace, fluidui.KeyDelete:
-		if at == treeID || at == sceneID {
-			if at != sceneID || !m.panel.deleteMarks() {
-				m.remove()
-			}
-			return true
-		}
-		if g := m.grid(); g != nil && at == g.rowsID() {
-			m.removeEntry()
-			return true
-		}
 	}
 	return false
 }

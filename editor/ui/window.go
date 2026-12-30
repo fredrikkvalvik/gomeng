@@ -112,11 +112,12 @@ func (w *Window) inFront() *workbench {
 // false if there is no such item.
 func (w *Window) Command(label string) bool {
 	m := w.inFront()
-	c, ok := m.findCommand(func(c command) bool { return c.label == label })
-	if ok {
-		m.fromMenuBar(c)
+	items := m.menuItems()
+	i := slices.IndexFunc(items, func(c command) bool { return c.label == label })
+	if i >= 0 {
+		m.fromMenuBar(items[i])
 	}
-	return ok
+	return i >= 0
 }
 
 // MayClose says if the editor can close now. If so, the other windows close. If not, it asks the
@@ -639,7 +640,7 @@ func (m *workbench) keyPressed(ui *fluidui.UI) func(fluidui.Key, fluidui.Modifie
 		if key == fluidui.KeyEscape && m.putBackNumber() {
 			return true
 		}
-		if m.shortcutPressed(key, modifiers) {
+		if m.pressed(key, modifiers) {
 			return true
 		}
 		if m.keyDown != nil && m.keyDown(ui, key, modifiers) {
@@ -649,12 +650,6 @@ func (m *workbench) keyPressed(ui *fluidui.UI) func(fluidui.Key, fluidui.Modifie
 			v.hold(true)
 			m.holding = v
 			return true
-		}
-		if key == fluidui.KeyBackspace || key == fluidui.KeyDelete {
-			if g := m.focusedList(); g != nil {
-				g.act("delete")
-				return true
-			}
 		}
 		if m.active == nil {
 			return false

@@ -498,10 +498,7 @@ func (p *previewPanel) key(key fluidui.Key, modifiers fluidui.Modifiers) bool {
 	if key == fluidui.KeyEscape {
 		return p.cancel() || p.closeDrawing()
 	}
-	if (key == fluidui.KeyBackspace || key == fluidui.KeyDelete) && p.deleteMarks() {
-		return true
-	}
-	return p.controls.key(key, modifiers) || p.eyeNow() != nil && p.keyForEye(key, modifiers)
+	return p.deleteMarks(key, modifiers) || p.controls.key(key, modifiers) || p.eyeNow() != nil && p.keyForEye(key, modifiers)
 }
 
 // showAll goes back to the first view, but with everything there is now and all gizmos in it.
