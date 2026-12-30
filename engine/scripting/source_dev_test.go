@@ -43,13 +43,16 @@ func init() {
 
 type Shoe struct{ Sole float64 }
 
-type Walker struct{ steps int }
+type Walker struct {
+	Shoe  script.Ref[Shoe]
+	steps int
+}
 
 func (w *Walker) ScriptName() string { return "Walker" }
 
 func (w *Walker) Update(ctx script.Context, dt float64) {
 	w.steps++
-	boot, _ := script.Ref[Shoe]("boot").Get()
+	boot, _ := w.Shoe.Get()
 	ctx.SetPosition(script.Vec2{X: float64(w.steps), Y: steps.Height + boot.Sole})
 }
 
@@ -88,7 +91,7 @@ func TestReloadOnSave(t *testing.T) {
 	sole := func() float64 { return watched[0].Entries[0].Fields[0].Value.Float }
 	require.NoError(t, m.FollowData())
 	e := &entity{}
-	_, err = m.Attach("Walker", nil, e)
+	_, err = m.Attach("Walker", []api.Field{{Name: "Shoe", Value: valueOf(t, "boot")}}, e)
 	require.NoError(t, err)
 	runUntil := func(what string, done func() bool) {
 		t.Helper()
@@ -111,7 +114,7 @@ func TestReloadOnSave(t *testing.T) {
 	defer slog.SetDefault(slog.Default())
 	slog.SetDefault(slog.New(slog.NewTextHandler(&logs, nil)))
 	write("scripts/walker.go", walker+"\nfunc broken( {")
-	runUntil("broken edit", func() bool { return strings.Contains(logs.String(), "walker.go:31") })
+	runUntil("broken edit", func() bool { return strings.Contains(logs.String(), "walker.go:34") })
 	at := e.pos.X
 	m.Update(steady(0.016), nobodyNew)
 	assert.Equal(t, api.Vec2{X: at + 1, Y: 2}, e.pos, "the old script is not running")

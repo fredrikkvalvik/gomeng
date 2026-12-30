@@ -189,8 +189,8 @@ func (m *Model) Advance(length, dt float64) {
 
 // View3D is a picture of the 3D world, centred on something 2D.
 type View3D struct {
-	Camera string // the name of the entity whose Camera3D is used; empty for the first that does not fill the screen
-	Size   Vec2   `above:"0"` // in pixels, as that of an image
+	Camera EntityRef `optional:"true"` // whose Camera3D is used; empty for the first that does not fill the screen
+	Size   Vec2      `above:"0"`       // in pixels, as that of an image
 	// Pixels is how many the picture has from top to bottom. With few of them, 3D looks
 	// like pixel art. With 0 it is as sharp as the screen.
 	Pixels int  `least:"0" most:"4096"`

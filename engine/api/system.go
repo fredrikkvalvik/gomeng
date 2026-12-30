@@ -54,14 +54,25 @@ type Game interface {
 	// Send gives a message to the scripts on an entity. It arrives in the next update,
 	// before they do anything else. Nothing has to handle it.
 	Send(to EntityRef, message any)
-	// EachComponent calls do with every component of the type that like has, until it returns
-	// false. Packages use script.Each.
-	EachComponent(like any, do func(on Entity, component any) (more bool))
+	// Each calls do with all that is wanted, until it returns false: first in the current
+	// scene, then in the global one. component is nil for a script. Use script.All.
+	Each(wanted Wanted, do func(on Entity, component any) (more bool))
+	// One returns the first of them, or false if there is none. It warns if its scene has
+	// more. Use script.Find.
+	One(wanted Wanted) (Entity, bool)
+	// Add makes an entity that has only a script, by its name. Use the Add of a Preview.
+	Add(script string, position Vec2) EntityRef
 	// System returns the system of a type that the game loads, or nil. Packages use
 	// script.Loaded.
 	System(typ reflect.Type) System
 	// Game returns the game itself, so that script.Loaded takes it like a Subject.
 	Game() Game
+}
+
+// Wanted is what to look for among entities: a script, or else a component.
+type Wanted struct {
+	Script    string // the ScriptName
+	Component any    // a value of its type
 }
 
 // SubjectWrapper lets the interpreted Context of a script be a Subject. Its form is that of

@@ -10,13 +10,14 @@ func init() {
 type MainMenu struct {
 	Day        script.SceneRef  // what Play opens
 	Play, Help script.EntityRef // the buttons
+	Best       script.EntityRef // a text, hidden until there is something to say
 }
 
 func (m *MainMenu) ScriptName() string { return "MainMenu" }
 
 func (m *MainMenu) Start(ctx script.Context) {
 	best := 0.0
-	if label, ok := ctx.Child("Best"); ok && ctx.Recall(bestTime, &best) {
+	if label, ok := ctx.Entity(m.Best); ok && ctx.Recall(bestTime, &best) {
 		label.SetText("Best: " + clock(best) + " left")
 		label.SetHidden(false)
 	}

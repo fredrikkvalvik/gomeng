@@ -17,7 +17,6 @@ func (c Color) Mix(to Color, t float64) Color {
 type Entity interface {
 	// Ref points to the entity, and never changes.
 	Ref() EntityRef
-	Name() string
 	// Position is relative to the parent, if the entity has one.
 	Position() Vec2
 	SetPosition(p Vec2)
@@ -53,18 +52,10 @@ type Entity interface {
 	Disabled() bool
 	SetDisabled(disabled bool)
 
-	// InGroup says if the entity is in a group, such as enemy.
-	InGroup(group string) bool
-	JoinGroup(group string)
-	LeaveGroup(group string)
-
 	// Parent returns what the entity moves with, or false if that is nothing.
 	Parent() (Entity, bool)
 	// Children returns the entities whose parent this is, in the order of the scene.
 	Children() []Entity
-	// Child returns the first entity with a name that moves with this one, or
-	// false if there is none.
-	Child(name string) (Entity, bool)
 
 	// Covers returns two corners of what the entity shows, the top left and the
 	// bottom right, without its children. They count from the same place as its
@@ -76,7 +67,7 @@ type Entity interface {
 	// same place as the Position of its Transform3D.
 	Covers3D() (first, last Vec3)
 
-	// Game is for packages with a system: see script.Loaded.
+	// Game is for script.Find, script.All and script.Loaded.
 	Game() Game
 }
 
@@ -93,12 +84,6 @@ type Context interface {
 
 	// Entity returns what a reference points to, or false if that is gone or nothing.
 	Entity(ref EntityRef) (Entity, bool)
-	// Find returns the entity with a name, or false if there is none. It is for
-	// what there is one of. If there are more, it returns the first and warns.
-	Find(name string) (Entity, bool)
-	// Group returns all entities in a group. Do not keep them: ask again in the
-	// next update, or keep their Refs.
-	Group(group string) []Entity
 
 	// KeyHeld says if a key is down now. Behind an open Window none is, and a key
 	// that was pressed in a Window counts for the others only when it is pressed

@@ -17,6 +17,7 @@ type Bar struct {
 	Fast        float64
 	Wave, Speed script.ActionRef
 
+	Lives, Energy, Waves          script.EntityRef // the texts
 	WaveButton, SpeedButton, Menu script.EntityRef
 }
 
@@ -29,9 +30,9 @@ func (b *Bar) Handlers() []script.Handler {
 func (b *Bar) Update(ctx script.Context, dt float64) {}
 
 func (b *Bar) Show(ctx script.Context, changed StatusChanged) {
-	write(ctx, "Lives", strconv.Itoa(changed.Lives))
-	write(ctx, "Energy", fmt.Sprintf("%d of %d", changed.Energy, changed.Most))
-	write(ctx, "Wave", fmt.Sprintf("Wave %d of %d", changed.Wave, changed.Waves))
+	write(ctx, b.Lives, strconv.Itoa(changed.Lives))
+	write(ctx, b.Energy, fmt.Sprintf("%d of %d", changed.Energy, changed.Most))
+	write(ctx, b.Waves, fmt.Sprintf("Wave %d of %d", changed.Wave, changed.Waves))
 	if button, ok := ctx.Entity(b.WaveButton); ok {
 		button.SetDisabled(!changed.Building)
 	}
@@ -64,5 +65,5 @@ func (b *Bar) changeSpeed(ctx script.Context) {
 	default:
 		ctx.SetSpeed(1)
 	}
-	write(ctx, "Speed", fmt.Sprintf("%vx", ctx.Speed()))
+	write(ctx, b.SpeedButton, fmt.Sprintf("%vx", ctx.Speed()))
 }

@@ -121,7 +121,8 @@ type EnemiesLeft struct{ Count int }
 // WayAsked is announced to know how enemies walk to the castle.
 type WayAsked struct{}
 
-// WayFound is the answer: the places to go to, one after the other.
+// WayFound is the answer: where enemies come from, and the places to go to, one after the
+// other.
 type WayFound struct{ Way []script.Vec2 }
 
 // BeEnemy tells a new enemy what it is.
@@ -181,13 +182,6 @@ type Blast struct {
 type Grow struct {
 	Radius float64
 	Cold   bool
-}
-
-// Rehearsal tells the firing range who comes.
-type Rehearsal struct {
-	Enemy script.Ref[EnemyKind]
-	At    script.Vec2
-	Walks bool // to the middle, where the trap is
 }
 
 // The rest are for a script itself, when something it waits for is due.

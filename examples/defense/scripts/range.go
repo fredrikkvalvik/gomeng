@@ -5,15 +5,12 @@ import (
 	"github.com/fredrikkvalvik/gomeng/packages/trajectory"
 )
 
-func init() {
-	script.Register(func() script.Script { return &FiringRange{Pause: 0.5} })
-	script.RegisterPreview(firingRange)
-}
+func init() { script.RegisterPreview(firingRange) }
 
-// firingRange tries out a tower in the editor. It is in the middle, with the scripts of the
-// game, and has an enemy that the user can drag.
+// firingRange tries out a tower in the editor, with the scripts of the game. It is in the
+// middle. A Horde sends one enemy, which walks from where the user can drag it to the middle.
 func firingRange(p script.Preview, tower script.Ref[TowerKind]) {
-	const after = 1.5 // seconds until there is another trap
+	const after = 1.5 // seconds from when the enemy is gone until it starts over
 	kind := towerOf(tower)
 	built := p.Spawn(kind.Template, script.Vec2{})
 	p.Send(built, BeTower{Kind: tower})
@@ -21,87 +18,16 @@ func firingRange(p script.Preview, tower script.Ref[TowerKind]) {
 		return
 	}
 	target := trajectory.Target(p, script.Vec2{X: 2.25, Y: 0.25})
-	ground := p.Spawn(kind.TriedOn, script.Vec2{})
-	now := func() Rehearsal {
-		return Rehearsal{Enemy: *rehearsed(p), At: target.Place(), Walks: kind.Does == bursts}
-	}
-	told := now()
-	p.Send(ground, told)
+	enemy, from := *rehearsed(p), target.Place()
+	horde := &Horde{Coming: []script.Ref[EnemyKind]{enemy}}
+	p.Send(p.Add(horde, script.Vec2{}), WayFound{Way: []script.Vec2{from, {}}})
 	gone := 0.0
 	p.Update(func(dt float64) {
-		if next := now(); next != told {
-			told = next
-			p.Send(ground, told)
+		if len(horde.Coming) == 0 {
+			gone += dt
 		}
-		if _, there := p.Entity(built); there {
-			gone = 0
-		} else if gone += dt; gone > after {
+		if gone > after || *rehearsed(p) != enemy || target.Place() != from {
 			p.StartOver()
 		}
 	})
-}
-
-// FiringRange stands in for the map, which the shots are on, and for its horde. It has one
-// enemy at a time, for as long as one likes.
-type FiringRange struct {
-	Pause float64 // seconds until the next enemy
-
-	now   Rehearsal
-	enemy script.EntityRef // empty if none is there
-	at    script.Vec2
-}
-
-func (r *FiringRange) ScriptName() string { return "FiringRange" }
-
-func (r *FiringRange) Handlers() []script.Handler {
-	return []script.Handler{
-		script.On(r.Rehearse), script.On(r.Send), script.On(r.Watch), script.On(r.Aim), script.On(r.Burst), script.On(r.Lose),
-	}
-}
-
-func (r *FiringRange) Update(ctx script.Context, dt float64) {}
-
-func (r *FiringRange) Rehearse(ctx script.Context, now Rehearsal) {
-	other := now.Enemy != r.now.Enemy
-	r.now = now
-	enemy, there := ctx.Entity(r.enemy)
-	if there && !other {
-		r.at = now.At
-		enemy.SetPosition(now.At)
-		return
-	}
-	if there {
-		ctx.Destroy(r.enemy)
-	}
-	r.Send(ctx, EnemyDue{})
-}
-
-func (r *FiringRange) Send(ctx script.Context, due EnemyDue) {
-	be := BeEnemy{Kind: r.now.Enemy}
-	if r.now.Walks {
-		be.Way = []script.Vec2{{}}
-	}
-	r.at, r.enemy = r.now.At, ctx.SpawnUnder(ctx.Ref(), enemyOf(be.Kind).Template, r.now.At)
-	ctx.Send(r.enemy, be)
-}
-
-func (r *FiringRange) Watch(ctx script.Context, walked Walked) { r.at = walked.At }
-
-func (r *FiringRange) Aim(ctx script.Context, asked AimAsked) {
-	if r.enemy.IsSet() && near(r.at, asked.From, asked.Range) {
-		ctx.Send(asked.Who, Aimed{Enemy: r.enemy})
-	}
-}
-
-func (r *FiringRange) Burst(ctx script.Context, blast Blast) {
-	burst := ctx.SpawnUnder(ctx.Ref(), blast.Effect, blast.At)
-	ctx.Send(burst, Grow{Radius: blast.Radius, Cold: blast.Hit.Slow > 0})
-	if r.enemy.IsSet() && near(r.at, blast.At, blast.Radius) {
-		ctx.Send(r.enemy, blast.Hit)
-	}
-}
-
-func (r *FiringRange) Lose(ctx script.Context, gone EnemyGone) {
-	r.enemy = script.EntityRef{}
-	ctx.After(r.Pause, EnemyDue{})
 }

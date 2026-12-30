@@ -49,14 +49,14 @@ func (t *Tower) Update(ctx script.Context, dt float64) {
 }
 
 func (t *Tower) Shoot(ctx script.Context, aimed Aimed) {
-	ground, ok := ctx.Find("Map")
+	horde, ok := script.Find[Horde](ctx) // on the map
 	if !ok {
 		return
 	}
 	kind := towerOf(t.Kind)
 	t.state.Wait = kind.Pause
 	ctx.Play(t.Shot)
-	shot := ctx.SpawnUnder(ground.Ref(), kind.Projectile, ctx.Position())
+	shot := ctx.SpawnUnder(horde.Ref(), kind.Projectile, ctx.Position())
 	ctx.Send(shot, Fly{Kind: t.Kind, Enemy: aimed.Enemy})
 }
 

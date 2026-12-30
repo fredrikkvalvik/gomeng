@@ -16,18 +16,22 @@ type Day struct {
 	Most    int     // how many can wait at the same time
 	Folk    script.TemplateRef
 	Horn    script.SoundRef // when somebody comes
+	Ports   []Port
 
-	Time   float64
-	Came   []script.Ref[Trip]
-	Riding int
-	Landed int
-	Over   bool
+	Time    float64
+	Came    []script.Ref[Trip]
+	Waiters []Waiter
+	Riding  int
+	Landed  int
+	Over    bool
 }
 
 func (d *Day) ScriptName() string { return "Day" }
 
+func (d *Day) Start(ctx script.Context) { ctx.Announce(SeaKnown{Ports: d.Ports}) }
+
 func (d *Day) Handlers() []script.Handler {
-	return []script.Handler{script.On(d.Land), script.On(d.Sink), script.On(d.Ride)}
+	return []script.Handler{script.On(d.Board), script.On(d.Land), script.On(d.Sink), script.On(d.Ride)}
 }
 
 func (d *Day) Update(ctx script.Context, dt float64) {
@@ -43,7 +47,7 @@ func (d *Day) Update(ctx script.Context, dt float64) {
 
 // call lets the next one come when it is time, or when there is nobody else to fetch.
 func (d *Day) call(ctx script.Context) {
-	here := len(ctx.Group(waiting))
+	here := len(d.Waiters)
 	for _, key := range script.AllData[Trip]() {
 		if slices.Contains(d.Came, key) {
 			continue
@@ -54,12 +58,37 @@ func (d *Day) call(ctx script.Context) {
 		}
 		came := append([]script.Ref[Trip]{}, d.Came...)
 		d.Came = append(came, key)
-		ctx.Send(ctx.Spawn3D(d.Folk, script.Vec3{}), Come{Trip: key})
+		who := ctx.Spawn3D(d.Folk, script.Vec3{})
+		ctx.Send(who, Come{Trip: key, Port: d.port(trip.From), Ahead: waitingAt(d.Waiters, trip.From)})
+		waiters := append([]Waiter{}, d.Waiters...)
+		d.Waiters = append(waiters, Waiter{At: trip.From, Who: who})
+		ctx.Announce(WaitersChanged{Waiters: d.Waiters})
 		if d.Time > 1 {
 			ctx.Play(d.Horn)
 		}
 		return // the next one can come in the next update
 	}
+}
+
+func (d *Day) port(isle script.Ref[Isle]) Port {
+	for _, port := range d.Ports {
+		if port.Isle == isle {
+			return port
+		}
+	}
+	return Port{}
+}
+
+// Board forgets somebody who does not wait any more.
+func (d *Day) Board(ctx script.Context, boarded Boarded) {
+	var left []Waiter
+	for _, waiter := range d.Waiters {
+		if waiter.Who != boarded.Who {
+			left = append(left, waiter)
+		}
+	}
+	d.Waiters = left
+	ctx.Announce(WaitersChanged{Waiters: left})
 }
 
 func (d *Day) Ride(ctx script.Context, riders RidersChanged) { d.Riding = len(riders.Trips) }

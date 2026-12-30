@@ -44,7 +44,7 @@ type = "Menu"
 [[entity.component]]
 type = "Script"
 name = "MainMenu"
-fields = { Continue = { entity = "vmgnzg" }, Game = "main", Help = { entity = "77zvrm" }, NewGame = { entity = "edp95w" }, Quit = { entity = "q8dt4k" } }
+fields = { Best = { entity = "rfv9x6" }, Continue = { entity = "vmgnzg" }, Game = "main", Help = { entity = "77zvrm" }, NewGame = { entity = "edp95w" }, Quit = { entity = "q8dt4k" } }
 
 [[entity]]
 id = "ciu4jh"

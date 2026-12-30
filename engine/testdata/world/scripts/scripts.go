@@ -2,8 +2,6 @@
 package scripts
 
 import (
-	"strings"
-
 	"github.com/fredrikkvalvik/gomeng/engine/script"
 	"github.com/fredrikkvalvik/gomeng/engine/testdata/world/breeze"
 )
@@ -35,18 +33,19 @@ func init() {
 }
 
 // Greeting is sent to new entities.
-type Greeting struct{ From string }
+type Greeting struct{ From script.EntityRef }
 
 // Born is announced by new entities.
 type Born struct{ Entity script.EntityRef }
 
 // Doer does what Do says in its first update.
 type Doer struct {
-	Do      string             // a verb, and for some of them what it is about
+	Do      string
 	Made    script.TemplateRef // what to spawn
 	Next    script.SceneRef    // where to go
-	Gone    script.EntityRef   // nobody
-	Heard   string             // who greeted it
+	Whom    script.EntityRef   // who to do it to
+	Label   script.EntityRef
+	Heard   script.EntityRef // who greeted it
 	Started bool
 
 	done bool
@@ -74,40 +73,27 @@ func (d *Doer) Update(ctx script.Context, dt float64) {
 		return
 	}
 	d.done = true
-	verb, what, _ := strings.Cut(d.Do, " ")
-	switch verb {
+	switch d.Do {
 	case "spawn":
 		made := ctx.Spawn(d.Made, script.Vec2{X: 10, Y: 20})
 		if _, there := ctx.Entity(made); there {
 			panic("the entity is there too soon")
 		}
-		ctx.Send(made, Greeting{From: ctx.Name()})
+		ctx.Send(made, Greeting{From: ctx.Ref()})
 	case "destroy":
-		e, ok := ctx.Find(what)
-		if !ok {
-			panic("there is no " + what)
-		}
-		ctx.Destroy(e.Ref())
+		e, _ := ctx.Entity(d.Whom)
+		ctx.Destroy(d.Whom)
 		e.SetPosition(script.Vec2{X: -1})
-		ctx.Send(e.Ref(), Greeting{From: ctx.Name()})
+		ctx.Send(d.Whom, Greeting{From: ctx.Ref()})
 	case "adopt":
-		second, _ := ctx.Find("Second")
-		ctx.SpawnUnder(second.Ref(), d.Made, script.Vec2{X: 10, Y: 20})
-	case "orphan":
-		ctx.SpawnUnder(d.Gone, d.Made, script.Vec2{})
+		ctx.SpawnUnder(d.Whom, d.Made, script.Vec2{X: 10, Y: 20})
 	case "dress":
-		e, _ := ctx.Find(what)
+		e, _ := ctx.Entity(d.Whom)
 		e.SetRotation(e.Rotation() + 90)
 		e.SetScale(script.Vec2{X: e.Scale().X * 2, Y: e.Scale().Y * 3})
 		e.SetLayer(e.Layer() + 4)
-		label, ok := e.Child("Label")
-		if !ok {
-			panic("no label")
-		}
+		label, _ := ctx.Entity(d.Label)
 		label.SetText(label.Text() + "!")
-		if _, ok := label.Child("Label"); ok {
-			panic("nothing is its own child")
-		}
 		e.SetText("nowhere to go")
 	case "switch":
 		ctx.SwitchScene(d.Next)

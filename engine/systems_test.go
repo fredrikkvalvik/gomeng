@@ -22,7 +22,7 @@ func kite(id, pulls string) scene.EntityData {
 			{Name: "Name", Value: textValue("Kite")},
 			{Name: "Fields", Value: api.Value{Kind: api.KindStruct, Fields: []api.Field{
 				{Name: "Way", Value: api.Value{Kind: api.KindList, List: []api.Value{number(10), number(0)}}},
-				{Name: "Pulls", Value: textValue(pulls)},
+				{Name: "Pulls", Value: entityValue(pulls)},
 			}}},
 		},
 	}}}
@@ -33,7 +33,7 @@ func placeOf(g *game, id string) float64 { return g.Entity(id).Transform.Positio
 func TestSystem(t *testing.T) {
 	g := newSmall(t, "")
 	add(t, g, kite("kite1", ""))
-	add(t, g, kite("kite2", "First"))
+	add(t, g, kite("kite2", "first1"))
 	g.step(0.5)
 	assert.Equal(t, 10., placeOf(g, "kite1"))
 	assert.Equal(t, 0., placeOf(g, "kite2"))
@@ -110,7 +110,7 @@ func TestSystemsOfTwoGames(t *testing.T) {
 
 // sailing is a kite with a sail.
 func sailing(id string, load float64, sail ...api.Field) scene.EntityData {
-	data := kite(id, "First")
+	data := kite(id, "first1")
 	fields := data.Components[0].Fields[1].Value
 	fields.Fields = append(fields.Fields, api.Field{Name: "Load", Value: number(load)})
 	data.Components[0].Fields[1].Value = fields
@@ -153,31 +153,31 @@ func TestComponentOfAPackage(t *testing.T) {
 
 // A system goes through the scene and the global scene, and only changes components of the
 // engine with Set.
-func TestEach(t *testing.T) {
+func TestAllForSystems(t *testing.T) {
 	g := newSmall(t, "")
 	add(t, g, sailing("one", 0))
 	add(t, g, sailing("two", 0))
 	add(t, g, part(t, "camera", "", &scene.Camera{Zoom: 2}))
 	all := systemGame{g}
 	var ids []string
-	for e := range script.Each[breeze.Sail](all) {
+	for e := range script.All[breeze.Sail](all) {
 		ids = append(ids, e.Ref().String())
 	}
 	assert.Equal(t, []string{"one", "two"}, ids)
-	for range script.Each[breeze.Sail](all) {
+	for range script.All[breeze.Sail](all) {
 		ids = ids[:1]
 		break
 	}
 	assert.Len(t, ids, 1)
 
-	for e, camera := range script.Each[script.Camera](all) {
+	for e, camera := range script.All[script.Camera](all) {
 		if e.Ref().String() == "camera" {
 			camera.Zoom = 5
 		}
 	}
 	camera := scene.ComponentsOf[scene.Camera](g.Entity("camera"))[0]
 	assert.Equal(t, 2., camera.Zoom)
-	for e := range script.Each[script.Camera](all) {
+	for e := range script.All[script.Camera](all) {
 		script.Set(e, script.Camera{Zoom: 3})
 	}
 	assert.Equal(t, 3., camera.Zoom)

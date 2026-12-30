@@ -7,18 +7,17 @@ import (
 )
 
 func init() {
-	script.Register(func() script.Script { return &Chase{Target: "Boat", Tilt: 40, Away: 60, Haste: 5, Ahead: 0.5} })
+	script.Register(func() script.Script { return &Chase{Tilt: 40, Away: 60, Haste: 5, Ahead: 0.5} })
 }
 
-// Chase keeps a camera without perspective over its target. The player turns it.
+// Chase keeps a camera without perspective over the boat. The player turns it.
 type Chase struct {
 	TurnLeft, TurnRight script.ActionRef
 
-	Target string
-	Tilt   float64 // how steep it looks down, in degrees
-	Away   float64 // how far it is from the target, in metres
-	Haste  float64 // how soon it is there
-	Ahead  float64 // seconds that it looks ahead
+	Tilt  float64 // how steep it looks down, in degrees
+	Away  float64 // how far it is from the boat, in metres
+	Haste float64 // how soon it is there
+	Ahead float64 // seconds that it looks ahead
 
 	state chaseState
 }
@@ -38,8 +37,8 @@ const pixel = 1.0 / 16
 func (c *Chase) ScriptName() string { return "Chase" }
 
 func (c *Chase) Start(ctx script.Context) {
-	if target, ok := ctx.Find(c.Target); ok {
-		at := flat(placeOf(ctx, target))
+	if boat, ok := script.Find[Boat](ctx); ok {
+		at := flat(placeOf(ctx, boat))
 		c.state = chaseState{At: at, Last: at}
 		c.place(ctx, 0)
 	}
@@ -66,11 +65,11 @@ func (c *Chase) Hit(ctx script.Context, hull HullChanged) {
 }
 
 func (c *Chase) Update(ctx script.Context, dt float64) {
-	target, ok := ctx.Find(c.Target)
+	boat, ok := script.Find[Boat](ctx)
 	if !ok || dt == 0 {
 		return
 	}
-	at := flat(placeOf(ctx, target))
+	at := flat(placeOf(ctx, boat))
 	to := at.Add(at.Sub(c.state.Last).Mul(c.Ahead / dt))
 	c.state.Last = at
 	c.state.At = c.state.At.Mix(to, script.Closer(c.Haste, dt))

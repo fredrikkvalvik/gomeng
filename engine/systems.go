@@ -3,6 +3,7 @@ package engine
 import (
 	"errors"
 	"fmt"
+	"iter"
 	"reflect"
 	"strings"
 
@@ -182,21 +183,74 @@ func (s systemGame) Entity(ref api.EntityRef) (api.Entity, bool) {
 	return s.game.forScripts(s.game.Entity(ref.String()))
 }
 
-func (s systemGame) EachComponent(like any, do func(on api.Entity, component any) (more bool)) {
-	typ := reflect.PointerTo(reflect.TypeOf(like))
+func (s systemGame) Each(wanted api.Wanted, do func(on api.Entity, component any) (more bool)) {
 	for _, w := range s.game.searched() {
-		for _, e := range w.scene.Entities() {
+		for e, c := range with(w.scene, wanted) {
+			var data any
+			switch {
+			case wanted.Script != "":
+			case scene.EngineTypes().Has(c.Type): // a change has to be checked
+				copied := reflect.New(reflect.TypeOf(wanted.Component))
+				copied.Elem().Set(reflect.ValueOf(c.Data).Elem())
+				data = copied.Interface()
+			default:
+				data = c.Data
+			}
+			if !do(scriptEntity{e, s.game}, data) {
+				return
+			}
+		}
+	}
+}
+
+func (s systemGame) One(wanted api.Wanted) (api.Entity, bool) {
+	for _, w := range s.game.searched() {
+		var found *scene.Entity
+		for e := range with(w.scene, wanted) {
+			if found != nil && e != found {
+				what := wanted.Script
+				if what == "" {
+					what = reflect.TypeOf(wanted.Component).String()
+				}
+				s.game.warnOnce("a script looks for the one "+what+", but there are several", found)
+				break
+			}
+			found = e
+		}
+		if found != nil {
+			return s.game.forScripts(found) // it stands in for one in the global scene
+		}
+	}
+	return nil, false
+}
+
+func (s systemGame) Add(script string, position api.Vec2) api.EntityRef {
+	e := scene.EntityData{ID: s.game.newID(), Name: script, Transform: scene.NewTransform(), Components: []scene.ComponentData{{
+		Type: "Script", Fields: []api.Field{{Name: "Name", Value: api.Value{Kind: api.KindString, String: script}}},
+	}}}
+	e.Transform.Position = position
+	s.game.wishes.spawn = append(s.game.wishes.spawn, newborn{"", []scene.EntityData{e}})
+	return entityRef(e.ID)
+}
+
+// with returns the entities of a scene that have what is wanted, and what they have, in the
+// order of the scene.
+func with(s *scene.Scene, wanted api.Wanted) iter.Seq2[*scene.Entity, *scene.Component] {
+	return func(yield func(*scene.Entity, *scene.Component) bool) {
+		var typ reflect.Type
+		if wanted.Script == "" {
+			typ = reflect.PointerTo(reflect.TypeOf(wanted.Component))
+		}
+		for _, e := range s.Entities() {
 			for _, c := range e.Components {
-				if reflect.TypeOf(c.Data) != typ {
+				if typ == nil {
+					if script, ok := c.Data.(*scene.Script); !ok || script.Name != wanted.Script {
+						continue
+					}
+				} else if reflect.TypeOf(c.Data) != typ {
 					continue
 				}
-				data := c.Data
-				if scene.EngineTypes().Has(c.Type) { // a change has to be checked
-					copied := reflect.New(typ.Elem())
-					copied.Elem().Set(reflect.ValueOf(data).Elem())
-					data = copied.Interface()
-				}
-				if !do(scriptEntity{e, s.game}, data) {
+				if !yield(e, c) {
 					return
 				}
 			}

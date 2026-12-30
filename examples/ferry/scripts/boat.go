@@ -25,6 +25,9 @@ type Boat struct {
 	Foam   script.TemplateRef
 	Thud   script.SoundRef // against a shore
 	Crash  script.SoundRef
+	Hull   script.EntityRef
+
+	Ports []Port // from SeaKnown
 
 	state boatState
 }
@@ -49,7 +52,12 @@ func (b *Boat) ScriptName() string { return "Boat" }
 
 func (b *Boat) Start(ctx script.Context) { ctx.Announce(HullChanged{Hearts: b.Hearts - b.state.Lost}) }
 
-func (b *Boat) Handlers() []script.Handler { return []script.Handler{script.On(b.Stop)} }
+func (b *Boat) Handlers() []script.Handler {
+	return []script.Handler{script.On(b.Know), script.On(b.Stop)}
+}
+
+// Know keeps where the isles are.
+func (b *Boat) Know(ctx script.Context, sea SeaKnown) { b.Ports = sea.Ports }
 
 // Stop ends what the player can do.
 func (b *Boat) Stop(ctx script.Context, over DayOver) { b.state.Over = true }
@@ -125,13 +133,13 @@ func (b *Boat) pace(speed, ahead, dt float64) float64 {
 
 // bump keeps the boat out of everything that is in the way, and returns where it is then.
 func (b *Boat) bump(ctx script.Context, at script.Vec2) script.Vec2 {
-	for _, e := range ctx.Group("isle") {
-		isle, _ := isleOf(e).Get()
-		at = b.keepOut(ctx, at, flat(placeOf(ctx, e)), isle.Radius, false)
-		from, to := jetty(ctx, e)
+	for _, port := range b.Ports {
+		isle, _ := port.Isle.Get()
+		at = b.keepOut(ctx, at, onSea(ctx, port.Place), isle.Radius, false)
+		from, to := jetty(ctx, port)
 		at = b.keepOut(ctx, at, closest(from, to, at), 0.7, false)
 	}
-	for _, e := range ctx.Group("hard") {
+	for e := range script.All[Hard](ctx) {
 		place, _ := script.Get[script.Transform3D](e)
 		at = b.keepOut(ctx, at, flat(place.Position), 1.1*place.Scale.X, true)
 	}
@@ -164,7 +172,7 @@ func (b *Boat) breaks(ctx script.Context) {
 	b.state.Safe = b.Safe
 	ctx.Play(b.Crash)
 	ctx.Announce(HullChanged{Hearts: b.Hearts - b.state.Lost})
-	hull, ok := ctx.Child("Hull")
+	hull, ok := ctx.Entity(b.Hull)
 	if !ok {
 		return
 	}
@@ -191,7 +199,7 @@ func (b *Boat) breaks(ctx script.Context) {
 
 // sway moves the hull with the waves, and leans it into a turn.
 func (b *Boat) sway(ctx script.Context, speed, turn, dt float64) {
-	hull, ok := ctx.Child("Hull")
+	hull, ok := ctx.Entity(b.Hull)
 	if !ok || b.state.Lost >= b.Hearts {
 		return
 	}
@@ -220,10 +228,10 @@ func (b *Boat) moor(ctx script.Context, at script.Vec2) {
 	if b.state.Over || b.state.Speed.Length() > slow {
 		return
 	}
-	for _, e := range ctx.Group("isle") {
-		from, to := jetty(ctx, e)
+	for _, port := range b.Ports {
+		from, to := jetty(ctx, port)
 		if at.Distance(closest(from, to, at)) < reach {
-			ctx.Send(ctx.Ref(), Moored{Isle: keyOf(e)})
+			ctx.Send(ctx.Ref(), Moored{Port: port})
 			return
 		}
 	}

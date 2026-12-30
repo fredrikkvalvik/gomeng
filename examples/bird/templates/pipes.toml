@@ -40,7 +40,7 @@ size = [38.0, 320.0]
 offset = [0.0, 0.0]
 sensor = false
 ledge = false
-through = ""
+through = 0
 bounce = 0.0
 friction = 0.6
 
@@ -66,7 +66,7 @@ size = [38.0, 320.0]
 offset = [0.0, 0.0]
 sensor = false
 ledge = false
-through = ""
+through = 0
 bounce = 0.0
 friction = 0.6
 
@@ -83,7 +83,7 @@ size = [4.0, 96.0]
 offset = [0.0, 0.0]
 sensor = true
 ledge = false
-through = ""
+through = 0
 bounce = 0.0
 friction = 0.6
 

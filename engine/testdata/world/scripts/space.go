@@ -92,11 +92,11 @@ func (e *Explorer) Update(ctx script.Context, dt float64) {
 		ray, ok := ctx.Ray(place)
 		e.hear("ray ", whole(ray.From), " ", ok)
 		for _, hit := range ctx.Hits(ray) {
-			e.hear("hit ", hit.Entity.Name(), " ", whole(hit.Place), " ", hit.Distance)
+			e.hear("hit ", hit.Entity.Ref(), " ", whole(hit.Place), " ", hit.Distance)
 		}
 		e.hear("down ", len(ctx.Hits(script.Ray{From: script.Vec3{X: 1, Y: 9}, Way: script.Vec3{Y: -5}})))
 		for _, there := range ctx.At(mouse.Position) {
-			e.hear("there ", there.Name())
+			e.hear("there ", there.Ref())
 		}
 		first, last := ctx.Covers3D()
 		e.hear("covers ", whole(first), " ", whole(last))

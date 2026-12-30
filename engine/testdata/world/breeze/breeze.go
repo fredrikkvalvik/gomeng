@@ -73,7 +73,7 @@ func (w *Weather) AfterScripts(game script.Game, dt float64) {
 		e.SetPosition(e.Position().Add(by))
 		game.Send(on, Moved{Distance: by.Length()})
 	}
-	for e, sail := range script.Each[Sail](game) {
+	for e, sail := range script.All[Sail](game) {
 		by := sail.Way.Mul(strength * dt / sail.Weight)
 		e.SetPosition(e.Position().Add(by))
 		sail.Far += by.Length()

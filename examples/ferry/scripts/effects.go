@@ -16,16 +16,16 @@ func open(ctx script.Context) {
 	})
 }
 
-// write changes the text of something that moves with an entity.
-func write(ctx script.Context, name, words string) {
-	if label, ok := ctx.Child(name); ok {
+// write changes the text of an entity.
+func write(ctx script.Context, on script.EntityRef, words string) {
+	if label, ok := ctx.Entity(on); ok {
 		label.SetText(words)
 	}
 }
 
-// frame shows a frame of the sheet of something that moves with an entity.
-func frame(ctx script.Context, name string, number int) {
-	if e, ok := ctx.Child(name); ok {
+// frame shows a frame of the sheet of an entity.
+func frame(ctx script.Context, on script.EntityRef, number int) {
+	if e, ok := ctx.Entity(on); ok {
 		sprite, _ := script.Get[script.Sprite](e)
 		sprite.Frame = number
 		script.Set(e, sprite)

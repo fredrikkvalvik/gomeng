@@ -111,11 +111,22 @@ Connecting files again that were renamed outside the editor; a field that takes 
 
 ## Outcome
 
-In progress: steps 1 to 4 are built.
+In progress: steps 1 to 5 are built.
 
 Between steps 2 and 3, nine of the thirteen examples were removed, because the owner wants no more time spent on them while the API changes. `mover`, `bird`, `ferry` and `defense` are left. What only the removed ones tested has small tests in the engine. New examples are plan 058.
 
 The guide follows in one pass at the end, not in each step, because steps 3 to 7 all change the same chapters.
+
+Step 5, and where it differs from the plan:
+
+- **`All` gives the entities, and a pointer to a component.** For a script the pointer is nil, because only the script changes itself. Others send it a message.
+- **`Find` and `All` look through all entities,** as the search by name did. An index waits until a game needs it.
+- **`Collider.Through` is a number.** What has the same one goes through each other. A number names nothing, needs no list to keep, and is set in the editor.
+- **`Preview.Add` is for previews with `Spawn`,** not for those with `Show`. A script goes on by itself, and `Show` says again and again what there is.
+- **`View3D.Camera` is an `EntityRef` too.** It held the name of an entity as text.
+- **Tests still look by name,** with `Find`, `All`, `Child` and `Name` of `gametest`. `script.Find` and `script.All` work there too.
+- **In `defense`, the preview of a tower uses the horde of the game.** An enemy walks from the place that the user drags to the middle. It used to stand still, which only the stand-in could do.
+- **The scripts of a game cannot have components in dev builds,** only a compiled package can. So what several scripts need to know about a thing travels in a message, as the places of `ferry` do.
 
 Step 4, and where it differs from the plan:
 

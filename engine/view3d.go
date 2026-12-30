@@ -27,7 +27,7 @@ type viewTarget struct {
 func (g *game) viewCamera(v *scene.View3D) (space.Camera, bool) {
 	e := g.find(func(e *scene.Entity) bool {
 		cameras := scene.ComponentsOf[scene.Camera3D](e)
-		return len(cameras) > 0 && !e.IsHidden() && (v.Camera == "" && !cameras[0].Screen || v.Camera != "" && e.Name == v.Camera)
+		return len(cameras) > 0 && !e.IsHidden() && (!v.Camera.IsSet() && !cameras[0].Screen || v.Camera.IsSet() && e.ID() == v.Camera.String())
 	})
 	if e == nil {
 		return space.Camera{}, false
@@ -56,8 +56,8 @@ func (v viewVisual) draw(target *graphics.Target, place scene.Matrix, tint graph
 	}
 	if !ok {
 		problem := "a View3D shows nothing, because there is no Camera3D that is not for the screen"
-		if v.view.Camera != "" {
-			problem = "a View3D shows nothing, because there is no entity " + v.view.Camera + " with a Camera3D"
+		if v.view.Camera.IsSet() {
+			problem = "a View3D shows nothing, because its Camera is not there or has no Camera3D"
 		}
 		if !g.warned[problem] {
 			g.warned[problem] = true

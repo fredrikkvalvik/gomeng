@@ -166,19 +166,6 @@ func TestTypeAName(t *testing.T) {
 	})
 }
 
-func TestTypeGroups(t *testing.T) {
-	editortest.Run(t, yard, func(t *testing.T, e *editortest.Editor) {
-		e.Entity("Square", func(square *editortest.Entity) {
-			square.Field("Groups", func(groups *editortest.Field) {
-				assert.Empty(t, groups.Value())
-				groups.Fill("enemy, flying,")
-				assert.Equal(t, []string{"enemy", "flying"}, square.Transform().Groups)
-				assert.Equal(t, "enemy, flying", groups.Value())
-			})
-		})
-	})
-}
-
 func TestTabGoesToTheNextField(t *testing.T) {
 	editortest.Run(t, yard, func(t *testing.T, e *editortest.Editor) {
 		e.Entity("Square", func(square *editortest.Entity) {
@@ -186,13 +173,12 @@ func TestTabGoesToTheNextField(t *testing.T) {
 			e.Click("Position X")
 			e.Press("cmd+a")
 			e.Type("7")
-			for _, next := range []string{"Position Y", "Rotation", "Scale X", "Scale Y", "Layer", "Hidden", "Tint", "Groups"} {
+			for _, next := range []string{"Position Y", "Rotation", "Scale X", "Scale Y", "Layer", "Hidden", "Tint"} {
 				e.Press("tab")
 				assert.Equal(t, next, e.Focus())
 			}
 			assert.Equal(t, api.Vec2{X: 7, Y: 100}, square.Transform().Position)
 
-			e.Press("shift+tab")
 			e.Press("shift+tab")
 			e.Press("shift+tab")
 			assert.Equal(t, "Layer", e.Focus())

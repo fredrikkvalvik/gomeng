@@ -262,17 +262,27 @@ func (g *Game) Find(name string) script.Entity {
 
 // All returns all entities with a name.
 func (g *Game) All(name string) []script.Entity {
-	return g.where(func(e script.Entity) bool { return e.Name() == name })
+	return slices.DeleteFunc(g.Entities(), func(e script.Entity) bool { return g.Name(e) != name })
 }
 
-// Group returns all entities in a group.
-func (g *Game) Group(group string) []script.Entity {
-	return g.where(func(e script.Entity) bool { return e.InGroup(group) })
+// Child returns the first entity with a name that moves with another. If there is none, the
+// test fails.
+func (g *Game) Child(of script.Entity, name string) script.Entity {
+	g.t.Helper()
+	child, ok := g.stage.Child(of.Ref().String(), name)
+	if !ok {
+		g.t.Fatalf("there is no %q in %s\n%s", name, g.Name(of), g.Logs())
+	}
+	return child
 }
 
-func (g *Game) where(right func(script.Entity) bool) []script.Entity {
-	return slices.DeleteFunc(g.Entities(), func(e script.Entity) bool { return !right(e) })
-}
+// Name returns the name of an entity, as the editor shows it, or nothing if it is gone.
+func (g *Game) Name(e script.Entity) string { return g.stage.Name(e.Ref().String()) }
+
+// Game lets a test use script.Find and script.All, with the types of the game's scripts:
+//
+//	for enemy := range script.All[scripts.Enemy](g) {
+func (g *Game) Game() script.Game { return g.stage.Game() }
 
 // Shown says if an entity with this name can be seen: neither it nor what it
 // moves with is hidden.
@@ -285,7 +295,7 @@ func (g *Game) OnScreen(e script.Entity) script.Vec2 {
 	g.t.Helper()
 	at, ok := g.stage.OnScreen(e.Ref().String())
 	if !ok {
-		g.t.Fatalf("%s is gone, or not where the 3D camera looks", e.Name())
+		g.t.Fatalf("%s is gone, or not where the 3D camera looks", g.Name(e))
 	}
 	return at
 }
@@ -297,7 +307,7 @@ func (g *Game) Covers(e script.Entity) (first, last script.Vec2) {
 	g.t.Helper()
 	first, last, ok := g.stage.Covers(e.Ref().String())
 	if !ok {
-		g.t.Fatalf("%s is gone", e.Name())
+		g.t.Fatalf("the entity %s is gone", e.Ref())
 	}
 	return first, last
 }
@@ -306,7 +316,7 @@ func (g *Game) Covers(e script.Entity) (first, last script.Vec2) {
 // nothing.
 func (g *Game) Selected() string {
 	if e, ok := g.stage.Selected(); ok {
-		return e.Name()
+		return g.Name(e)
 	}
 	return ""
 }

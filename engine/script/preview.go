@@ -27,6 +27,12 @@ type Preview interface {
 	Show(id string, template TemplateRef, position Vec2, message any)
 	// Show3D is Show for a template that has a Transform3D.
 	Show3D(id string, template TemplateRef, place Vec3, message any)
+	// Add makes an entity with a script, straight from code. It is for what the preview needs
+	// and nobody sees, such as somebody who sends the enemies. The script does not have to be
+	// registered. As with Spawn, it goes on by itself until the preview starts over.
+	//
+	//	p.Add(&Horde{Coming: []script.Ref[EnemyKind]{*enemy}}, script.Vec2{})
+	Add(s Script, position Vec2) EntityRef
 
 	// Selected returns what the user has selected with the tools of the entry, see
 	// Tool.Selected.
@@ -263,6 +269,13 @@ func (c previewContext) Spawn3D(template TemplateRef, place Vec3) EntityRef {
 func (c previewContext) SpawnUnder3D(parent EntityRef, template TemplateRef, place Vec3) EntityRef {
 	c.of.spawns()
 	return c.Context.SpawnUnder3D(parent, template, place)
+}
+
+func (c previewContext) Add(s Script, position Vec2) EntityRef {
+	c.of.spawns()
+	made := c.Game().Add(s.ScriptName(), position)
+	c.Context.(scriptContext).host.given[made] = s
+	return made
 }
 
 func (p *preview) spawns() {

@@ -132,7 +132,7 @@ Both are in `script/time.go` and belong to one script instance. `Host.Update` mo
 
 - `game.step` calls `updateSystems` after every update of the scripts, with the time of the game.
 - Scripts get to a system with `script.Loaded`, through `Entity.Game`. It finds a system by its Go type.
-- `script.Each` looks through all entities of both worlds. It gives pointers to the components of packages, so a system can change them in place, and copies of the engine's own.
+- `script.All` and `script.Find` look through all entities of both worlds for a type of script or component, first in the current one. `script.wanted` tells the two apart, and `api.Wanted` has a script by its name, since the engine knows no more. `All` gives pointers to the components of packages, so a system can change them in place, copies of the engine's own, and nil for a script, which only that script changes.
 - `game.Save` and `Load` keep what a `Stateful` system saves in `scene.GameState.Systems`, by the name of its type with the path of its package.
 - A system that panics stands still until the next reload, and is in `game.ScriptProblem`. All its code runs in a `scripting.Guard`: settings can have functions of the scripts, and the interpreter would end the goroutine of the game if one of those fails. The step limit counts for them too.
 
@@ -202,7 +202,7 @@ Code never names data. A field with a type of reference says to what it points, 
 - `previewer` in `engine/preview.go` runs a second, small `game` inside the real one, from `game.Update`, also while that is paused. There is one for each `ShowPreview.ID` that the editor asks for, all in `previews`. The last one that is no longer shown is kept, without running, for the next preview.
 - Each has its own `Manager`, made by `Manager.Copy`, so that messages, scripts and timers of the two cannot meet. Interpreting the scripts takes about 0.6 s and 90 MB, so it happens beside the loop. The copy does not watch files: when the real game has new scripts, the previewer makes a new one. If that fails, the last one stays.
 - Each start is a new `game` with the loaded images and fonts of the last one. Its scene is one entity with the script `api.PreviewScript`, which calls the function and has its handles. That script is in every `Host`, but not among its `Names`.
-- `script.Preview` is a `Context` with `Show`, `Handle`, `Update` and `StartOver`. `previewer` reads the handles from the script, and tells it where the user has dragged them.
+- `script.Preview` is a `Context` with `Show`, `Add`, `Handle`, `Update` and `StartOver`. `Add` makes an entity with a script from code: `Game.Add` plans the entity, and `Host.given` keeps the script until `Create` asks for the one on that entity. `previewer` reads the handles from the script, and tells it where the user has dragged them.
 - `noSaves` keeps nothing after the start, `game.alone` ignores wishes for other scenes, saved games and the end of the game, nothing calls `hear`, and `lookOf` takes only the `Theme`s from the global scene.
 - Each `game` and `Manager` has its own logger. That of a preview is a `problemLog`, which keeps the first warning or error, and that is what the editor shows. A copied `Manager` does not mind messages that nobody handles.
 - `PreviewPicture.First` is how far everything went at first, and `Now` how far it goes, both as a `scene.Extent`. `Extent.LookAll` makes the first view of it, in the game and in the editor. After that, the editor says with `Look` and `Eye` what it wants, as for the scene. `picture.take` draws both.
@@ -246,7 +246,7 @@ A **tool** is a function in the scripts that the editor shows as a panel, and as
 
 ## Scenes
 
-- A `Scene` holds entities in order, and a map to find one by its ID. An entity has a fixed random ID, a name, a `Transform` relative to its parent, and components. The `Layer` in the transform adds up along the parents, and `Hidden` counts for everything below. The `Tint`s of an entity and its parents are multiplied. None of these is part of its matrix. `Groups`, which scripts search with `Context.Group`, count only for the entity itself. They are in the transform because that is what every entity has, and so edits, files and the inspector need nothing extra. Copies share the slice, so never change it in place.
+- A `Scene` holds entities in order, and a map to find one by its ID. An entity has a fixed random ID, a name, a `Transform` relative to its parent, and components. The `Layer` in the transform adds up along the parents, and `Hidden` counts for everything below. The `Tint`s of an entity and its parents are multiplied. None of these is part of its matrix. The name is for people: the editor and tests show and search it, and scripts never see it.
 - A component is a plain struct. `scene.ComponentsOf[T]` finds them on an entity.
 - Which types there are is in a `scene.Catalogue`, which is passed in and never changes. `EngineTypes` has those of the engine, and what a new one begins with. `With` adds those that packages have registered with `script.RegisterComponent`, for the game. `Described` adds those of which only an `api.ComponentType` is known, for the editor: their components have no `Data`, only fields. A test keeps files the same both ways.
 - Tags on the fields say their limits. `Catalogue.Check` finds values outside them and choices that do not exist, and `Catalogue.Named` the files and entries that fields name, for all types.
@@ -466,7 +466,7 @@ All components but `Script` and `Tilemap` are in `engine/api`, because scripts r
 - **Two fixed or steered things** never touch in Box2D. So steered bodies have a second shape, a sensor, that finds those.
 - **`contact.go`** makes meetings of entities from the touching shapes, and compares them with those of the last update for `Touched` and `Parted`.
 - **`Walk`** casts the shapes of the body itself, first sideways and then up or down. It rides along on what is steered, because that has moved since its script asked.
-- **`Through`** is decided by `passes`, by the names of groups. The bits in the filter of Box2D only make it look again when something changes its groups.
+- **`Through`** is a number, and what has the same one does not meet. It is the negative `GroupIndex` in the filter of Box2D. `passes` says the same where the package looks for itself.
 - **Tile maps** become outlines of the solid areas, so nothing gets stuck between two tiles. They are made again when `Map.Version` changes.
 - **`SaveState`** has only what the components do not: changed gravity, what touched, and what stood on something. Entities are in there with their IDs.
 - 500 bodies take 0.5 ms for an update at rest, and 0.8 ms while they tumble (`BenchmarkUpdate`).

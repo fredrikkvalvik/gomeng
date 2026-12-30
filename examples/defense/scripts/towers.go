@@ -39,10 +39,6 @@ type TowerKind struct {
 
 	Projectile script.TemplateRef // what flies, with the script Shot
 	Effect     script.TemplateRef // what a splash looks like, with the script Burst
-
-	// TriedOn stands in for the map in the preview, with the script FiringRange. The game does
-	// not use it. It is here because a preview has nothing else that could say it.
-	TriedOn script.TemplateRef
 }
 
 // reach is how far it does something, in units.

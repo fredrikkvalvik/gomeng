@@ -11,7 +11,7 @@ const rangeImage = 4
 
 // Marker shows the cell that a card is held over, what will be there, and how far
 // it reaches. It is red if the card does not fit.
-type Marker struct{}
+type Marker struct{ Picture, Range script.EntityRef }
 
 func (m *Marker) ScriptName() string { return "Marker" }
 
@@ -30,10 +30,10 @@ func (m *Marker) Show(ctx script.Context, marked Marked) {
 	} else {
 		ctx.SetTint(red)
 	}
-	if picture, ok := ctx.Child("Picture"); ok {
+	if picture, ok := ctx.Entity(m.Picture); ok {
 		script.Set(picture, kind.Look)
 	}
-	if circle, ok := ctx.Child("Range"); ok {
+	if circle, ok := ctx.Entity(m.Range); ok {
 		reach := kind.reach()
 		circle.SetHidden(reach == 0)
 		circle.SetScale(script.Vec2{X: reach / rangeImage, Y: reach / rangeImage})

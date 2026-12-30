@@ -63,8 +63,9 @@ type Collider struct {
 	Offset script.Vec2 `gizmo:"point"` // of its middle, from the entity
 	Sensor bool        // notices what touches it, but stops nothing: a coin, a goal
 	Ledge  bool        // stops only what comes from above
-	// Through is a group of entities. They and this one do not notice each other.
-	Through  string
+	// Through lets all with the same number go through each other, without noticing: a hero and
+	// what she throws. With 0, it goes through nothing.
+	Through  int     `least:"0"`
 	Bounce   float64 `least:"0" most:"1"`
 	Friction float64 `least:"0"`
 }

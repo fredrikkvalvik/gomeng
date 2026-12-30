@@ -52,7 +52,7 @@ func (s *Sun) Shine(ctx script.Context, day DayChanged) {
 	light, _ := script.Get[script.Light](ctx)
 	light.Color, light.Strength = written(now.sun), now.strength
 	script.Set(ctx, light)
-	if e, ok := ctx.Find("Surroundings"); ok {
+	if e, ok := script.Find[script.Surroundings](ctx); ok {
 		around, _ := script.Get[script.Surroundings](e)
 		around.Light = written(now.around)
 		script.Set(e, around)

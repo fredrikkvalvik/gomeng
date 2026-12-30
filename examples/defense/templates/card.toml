@@ -23,7 +23,7 @@ size = [0.0, 0.0]
 [[entity.component]]
 type = "Script"
 name = "Card"
-fields = { Deal = "assets/deal.wav" }
+fields = { Deal = "assets/deal.wav", Face = { Cost = { entity = "max2f8" }, Name = { entity = "wrcvpy" }, Picture = { entity = "t6aszx" } } }
 
 [[entity]]
 id = "t6aszx"

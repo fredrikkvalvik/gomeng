@@ -13,7 +13,11 @@ func init() {
 
 // Hud shows how the day is going, on top of the 3D world.
 type Hud struct {
-	Track float64 // how far the picture of the sun goes, in pixels
+	Track       float64 // how far the picture of the sun goes, in pixels
+	Sun, Count  script.EntityRef
+	Hint, Words script.EntityRef   // a window, and the text in it
+	Hearts      []script.EntityRef // from the first to the last
+	Goals       []script.EntityRef // for each seat, a picture of where somebody goes
 
 	Hints int // how many have been shown
 }
@@ -38,8 +42,8 @@ func (h *Hud) Handlers() []script.Handler {
 }
 
 func (h *Hud) Day(ctx script.Context, day DayChanged) {
-	write(ctx, "Count", fmt.Sprintf("%d of %d home", day.Landed, day.All))
-	if sun, ok := ctx.Child("Sun"); ok {
+	write(ctx, h.Count, fmt.Sprintf("%d of %d home", day.Landed, day.All))
+	if sun, ok := ctx.Entity(h.Sun); ok {
 		// It goes up and down again, as the real one does.
 		sun.SetPosition(script.Vec2{
 			X: math.Round(h.Track * (day.Part - 0.5)),
@@ -49,23 +53,22 @@ func (h *Hud) Day(ctx script.Context, day DayChanged) {
 }
 
 func (h *Hud) Hull(ctx script.Context, hull HullChanged) {
-	for i := range 3 {
+	for i, heart := range h.Hearts {
 		full := 1
 		if i < hull.Hearts {
 			full = 0
 		}
-		frame(ctx, fmt.Sprint("Heart ", i+1), full)
+		frame(ctx, heart, full)
 	}
 }
 
 func (h *Hud) Riders(ctx script.Context, riders RidersChanged) {
-	for i := range seats {
-		name := fmt.Sprint("Rider ", i+1)
-		if e, ok := ctx.Child(name); ok {
+	for i, goal := range h.Goals {
+		if e, ok := ctx.Entity(goal); ok {
 			e.SetHidden(i >= len(riders.Trips))
 		}
 		if i < len(riders.Trips) {
-			frame(ctx, name, iconOf(riders.Trips[i]))
+			frame(ctx, goal, iconOf(riders.Trips[i]))
 		}
 	}
 	if len(riders.Trips) > 0 {
@@ -77,19 +80,19 @@ func (h *Hud) Land(ctx script.Context, landed Landed) { h.hint(ctx, 2) }
 
 // hint shows one that has not been shown yet.
 func (h *Hud) hint(ctx script.Context, number int) {
-	label, ok := ctx.Child("Hint")
+	label, ok := ctx.Entity(h.Hint)
 	if number != h.Hints || !ok {
 		return
 	}
 	h.Hints++
-	write(ctx, "Words", hints()[number])
+	write(ctx, h.Words, hints()[number])
 	label.SetHidden(false)
 	ctx.Cancel(HintDue{})
 	ctx.After(6, HintDue{})
 }
 
 func (h *Hud) Read(ctx script.Context, due HintDue) {
-	if label, ok := ctx.Child("Hint"); ok {
+	if label, ok := ctx.Entity(h.Hint); ok {
 		label.SetHidden(true)
 	}
 }

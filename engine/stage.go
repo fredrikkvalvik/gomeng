@@ -182,6 +182,26 @@ func (s *Stage) Entities() []api.Entity {
 	return s.g.all(func(*scene.Entity) bool { return true })
 }
 
+// Game returns the game as systems see it.
+func (s *Stage) Game() api.Game { return systemGame{s.g} }
+
+// Name returns what an entity is called in its file, or nothing if it is gone.
+func (s *Stage) Name(id string) string {
+	if e := s.g.Entity(id); e != nil {
+		return e.Name
+	}
+	return ""
+}
+
+// Child returns the first entity with a name that moves with another, or false if there is
+// none.
+func (s *Stage) Child(of, name string) (api.Entity, bool) {
+	parent := s.g.Entity(of)
+	return s.g.forScripts(s.g.find(func(e *scene.Entity) bool {
+		return parent != nil && e != parent && e.Name == name && e.MovesWith(parent)
+	}))
+}
+
 // Shown says if an entity is there and neither hidden nor in something hidden.
 func (s *Stage) Shown(id string) bool {
 	e := s.g.Entity(id)

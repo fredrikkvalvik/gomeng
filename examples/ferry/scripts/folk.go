@@ -15,16 +15,12 @@ type Folk struct {
 	Notice float64 // how close the boat is when it waves
 	Hop    script.SoundRef
 	Arrive script.SoundRef
+	Body   script.EntityRef
+	Bubble script.EntityRef // shows where it wants to go
 
 	Trip  script.Ref[Trip]
 	Waits bool
 }
-
-// waitingAt is the group of all who wait on an isle.
-func waitingAt(isle string) string { return "waiting-" + isle }
-
-// waiting is the group of all who wait anywhere.
-const waiting = "waiting"
 
 func (f *Folk) ScriptName() string { return "Folk" }
 
@@ -36,7 +32,7 @@ func (f *Folk) Update(ctx script.Context, dt float64) {
 	if !f.Waits {
 		return
 	}
-	boat, ok := ctx.Find("Boat")
+	boat, ok := script.Find[Boat](ctx)
 	if ok && flat(placeOf(ctx, boat)).Distance(flat(placeOf(ctx, ctx))) < f.Notice {
 		f.show(ctx, "wave")
 	} else {
@@ -46,7 +42,7 @@ func (f *Folk) Update(ctx script.Context, dt float64) {
 
 func (f *Folk) show(ctx script.Context, animation string) {
 	trip, _ := f.Trip.Get()
-	if body, ok := ctx.Child("Body"); ok {
+	if body, ok := ctx.Entity(f.Body); ok {
 		dress(body, trip.Look, animation)
 	}
 }
@@ -60,48 +56,34 @@ func dress(body script.Entity, look int, animation string) {
 }
 
 // spot returns a place on the jetty of an isle, counted from its end.
-func spot(ctx script.Context, key string, back float64) script.Vec3 {
-	for _, e := range ctx.Group("isle") {
-		if keyOf(e) == key {
-			from, to := jetty(ctx, e)
-			return up(to.Mix(from, back/long), 0.45)
-		}
-	}
-	return script.Vec3{}
+func spot(ctx script.Context, port Port, back float64) script.Vec3 {
+	from, to := jetty(ctx, port)
+	return up(to.Mix(from, back/long), 0.45)
 }
 
 func (f *Folk) Come(ctx script.Context, come Come) {
 	f.Trip, f.Waits = come.Trip, true
-	trip, _ := f.Trip.Get()
-	from := trip.From.String()
-	put(ctx, spot(ctx, from, 0.4+1.1*float64(len(ctx.Group(waitingAt(from))))))
-	ctx.JoinGroup(waiting)
-	ctx.JoinGroup(waitingAt(from))
-	if bubble, ok := ctx.Child("Bubble"); ok {
-		sprite, _ := script.Get[script.Sprite](bubble)
-		sprite.Frame = iconOf(f.Trip)
-		script.Set(bubble, sprite)
+	put(ctx, spot(ctx, come.Port, 0.4+1.1*float64(come.Ahead)))
+	frame(ctx, f.Bubble, iconOf(f.Trip))
+	if bubble, ok := ctx.Entity(f.Bubble); ok {
 		bubble.SetHidden(false)
 	}
 	f.show(ctx, "stand")
 }
 
 func (f *Folk) Board(ctx script.Context, asked GoOnBoard) {
-	trip, _ := f.Trip.Get()
 	f.Waits = false
-	ctx.LeaveGroup(waiting)
-	ctx.LeaveGroup(waitingAt(trip.From.String()))
-	if bubble, ok := ctx.Child("Bubble"); ok {
+	if bubble, ok := ctx.Entity(f.Bubble); ok {
 		bubble.SetHidden(true)
 	}
 	f.show(ctx, "stand")
 	f.hop(ctx, func(ctx script.Context) script.Vec3 {
-		if boat, ok := ctx.Find("Boat"); ok {
+		if boat, ok := script.Find[Boat](ctx); ok {
 			return placeOf(ctx, boat).Add(script.Vec3{Y: 0.5})
 		}
 		return placeOf(ctx, ctx)
 	}, func(ctx script.Context) {
-		ctx.Announce(Boarded{Trip: f.Trip})
+		ctx.Announce(Boarded{Trip: f.Trip, Who: ctx.Ref()})
 		ctx.Destroy(ctx.Ref())
 	})
 }
@@ -109,9 +91,8 @@ func (f *Folk) Board(ctx script.Context, asked GoOnBoard) {
 // Land gets off the boat, and walks away over the jetty.
 func (f *Folk) Land(ctx script.Context, asked GoAshore) {
 	f.Trip = asked.Trip
-	trip, _ := f.Trip.Get()
 	f.show(ctx, "stand")
-	to, home := spot(ctx, trip.To.String(), 1), spot(ctx, trip.To.String(), 4.5)
+	to, home := spot(ctx, asked.Port, 1), spot(ctx, asked.Port, 4.5)
 	f.hop(ctx, func(ctx script.Context) script.Vec3 { return to }, func(ctx script.Context) {
 		ctx.Announce(Landed{})
 		ctx.Play(f.Arrive)

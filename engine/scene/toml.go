@@ -4,7 +4,6 @@ import (
 	"errors"
 	"fmt"
 	"slices"
-	"strings"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/toml"
@@ -42,13 +41,6 @@ func encodeTOML(doc Document) []byte {
 		}
 		if e.Transform.Tint != "" {
 			w.Field("tint", toml.String(e.Transform.Tint))
-		}
-		if groups := e.Transform.Groups; len(groups) > 0 {
-			list := make([]string, len(groups))
-			for i, group := range groups {
-				list[i] = toml.String(group)
-			}
-			w.Field("groups", "["+strings.Join(list, ", ")+"]")
 		}
 		w.Fields(e.Unknown)
 		for _, c := range e.Components {
@@ -109,7 +101,7 @@ func decodeLink(e EntityData, t *toml.Table) (EntityData, error) {
 		t.Err = errors.New("it is a placed template, so it cannot have components of its own")
 	}
 	for _, f := range t.Rest() {
-		if name := toml.UpperFirst(f.Name); slices.Contains([]string{NameField, "Scale", "Layer", "Hidden", "Tint", "Groups"}, name) {
+		if name := toml.UpperFirst(f.Name); slices.Contains([]string{NameField, "Scale", "Layer", "Hidden", "Tint"}, name) {
 			e.Placed.Kept = append(e.Placed.Kept, KeptValue{Field: name, Value: f.Value})
 		} else {
 			e.Unknown = append(e.Unknown, f)
@@ -175,7 +167,6 @@ func decodeEntity(keys map[string]any) (EntityData, error) {
 	t.Take("layer", &e.Transform.Layer)
 	t.Take("hidden", &e.Transform.Hidden)
 	t.Take("tint", &e.Transform.Tint)
-	t.Take("groups", &e.Transform.Groups)
 	for i, component := range t.Tables("component") {
 		ct := toml.TableOf(component)
 		var c ComponentData

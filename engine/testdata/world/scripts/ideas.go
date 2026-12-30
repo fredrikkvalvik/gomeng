@@ -11,6 +11,11 @@ func init() {
 			p.Update(func(float64) { select {} })
 			return
 		}
+		if idea.Helped {
+			p.Add(&helper{template: idea.Template}, script.Vec2{X: 1})
+			p.Add(&helper{template: idea.Template}, script.Vec2{X: 2})
+			return
+		}
 		if idea.Herd {
 			herd(p, idea.Template)
 			return
@@ -51,6 +56,15 @@ func herd(p script.Preview, enemy script.TemplateRef) {
 	})
 }
 
+// helper is only in a preview, so it is not registered. It adds one enemy where it is.
+type helper struct{ template script.TemplateRef }
+
+func (h *helper) ScriptName() string { return "helper" }
+
+func (h *helper) Start(ctx script.Context) { ctx.Spawn(h.template, ctx.Position()) }
+
+func (h *helper) Update(ctx script.Context, dt float64) {}
+
 // Idea is data with a preview: something in 2D, or a crate in the 3D world.
 type Idea struct {
 	Template script.TemplateRef // what the preview shows
@@ -58,5 +72,6 @@ type Idea struct {
 	Far      float64
 	Lasts    float64 // seconds until the preview starts over; 0 for ever
 	Herd     bool    // it is several enemies
+	Helped   bool    // helpers add them
 	Stuck    bool    // it waits for something that never comes
 }

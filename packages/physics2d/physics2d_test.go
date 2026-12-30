@@ -17,12 +17,13 @@ import (
 // yard is a game with things to put in it. 32 units are a meter, and gravity is 900.
 type yard struct {
 	*gametest.Game
-	t *testing.T
+	t     *testing.T
+	known map[script.EntityRef]string // names, also of what is gone
 }
 
 func newYard(t *testing.T, scene string) yard {
 	t.Chdir("testdata/yard")
-	y := yard{gametest.StartAt(t, scripts.Host(), scene), t}
+	y := yard{gametest.StartAt(t, scripts.Host(), scene), t, map[script.EntityRef]string{}}
 	t.Cleanup(func() {
 		assert.Empty(t, y.Problem())
 		assert.Empty(t, y.Logs())
@@ -55,9 +56,18 @@ func (y yard) floor() script.Entity {
 
 // heard returns the names of what an entity has touched and parted from.
 func (y yard) heard(e script.Entity) (touched, parted []string) {
-	y.Field(e, "Touched", &touched)
-	y.Field(e, "Parted", &parted)
-	return touched, parted
+	for _, e := range y.Entities() {
+		y.known[e.Ref()] = y.Name(e)
+	}
+	named := func(field string) (names []string) {
+		var refs []script.EntityRef
+		y.Field(e, field, &refs)
+		for _, ref := range refs {
+			names = append(names, y.known[ref])
+		}
+		return names
+	}
+	return named("Touched"), named("Parted")
 }
 
 // again finds an entity after a reload, which makes all of them anew.
@@ -68,9 +78,9 @@ func (y yard) again(e script.Entity) script.Entity {
 	return all[i]
 }
 
-func names(all []script.Entity) (names []string) {
+func (y yard) names(all []script.Entity) (names []string) {
 	for _, e := range all {
-		names = append(names, e.Name())
+		names = append(names, y.Name(e))
 	}
 	return names
 }
@@ -101,7 +111,7 @@ func TestACrateFallsAndRests(t *testing.T) {
 	assert.Empty(t, parted)
 	touched, _ = y.heard(floor)
 	assert.Equal(t, []string{"Crate"}, touched)
-	assert.Equal(t, []string{"Block"}, names(physics2d.Touching(crate)))
+	assert.Equal(t, []string{"Block"}, y.names(physics2d.Touching(crate)))
 	var way script.Vec2
 	y.Field(crate, "Way", &way)
 	near(t, at(0, -1), way, 1e-6)
@@ -154,9 +164,9 @@ func TestColliderOfAChild(t *testing.T) {
 	for _, e := range []script.Entity{cart, wheel} {
 		touched, _ := y.heard(e)
 		assert.Equal(t, []string{"Floor"}, touched)
-		assert.Equal(t, []string{"Floor"}, names(physics2d.Touching(e)))
+		assert.Equal(t, []string{"Floor"}, y.names(physics2d.Touching(e)))
 	}
-	assert.Equal(t, []string{"Wheel"}, names(physics2d.Touching(y.Find("Floor"))))
+	assert.Equal(t, []string{"Wheel"}, y.names(physics2d.Touching(y.Find("Floor"))))
 
 	cart.SetPosition(at(400, 0))
 	cart.SetScale(at(1, 2)) // the circle takes the larger side: 16 around 40 down
@@ -174,11 +184,15 @@ func TestColliderOfAChild(t *testing.T) {
 func TestThrough(t *testing.T) {
 	y := newYard(t, "")
 	floor := y.floor()
-	ghost := put(y, "crate", at(0, 60), func(c *physics2d.Collider) { c.Through = "misty" })
-	other := y.Spawn("crate", at(50, 60))
-	both := put(y, "crate", at(100, 60), func(c *physics2d.Collider) { c.Through = "misty" })
-	floor.JoinGroup("cold")
-	floor.JoinGroup("misty")
+	through := func(e script.Entity, number int) {
+		c, _ := script.Get[physics2d.Collider](e)
+		c.Through = number
+		script.Set(e, c)
+	}
+	through(floor, 1)
+	ghost := put(y, "crate", at(0, 60), func(c *physics2d.Collider) { c.Through = 1 })
+	other := put(y, "crate", at(50, 60), func(c *physics2d.Collider) { c.Through = 2 })
+	both := put(y, "crate", at(100, 60), func(c *physics2d.Collider) { c.Through = 1 })
 	y.Wait(0.5)
 	assert.Greater(t, ghost.Position().Y, 120.)
 	assert.InDelta(t, 84, other.Position().Y, 0.1)
@@ -186,22 +200,22 @@ func TestThrough(t *testing.T) {
 	touched, _ := y.heard(ghost)
 	assert.Empty(t, touched)
 
-	// Groups come and go.
+	// A script can change it.
 	both.SetPosition(at(100, 60))
 	alter(y, both, func(b *physics2d.Body) { b.Velocity = script.Vec2{} })
-	floor.LeaveGroup("misty")
+	through(floor, 0)
 	y.Wait(0.5)
 	assert.InDelta(t, 84, both.Position().Y, 0.1)
-	floor.JoinGroup("misty")
+	through(floor, 1)
 	y.Wait(0.5)
 	assert.Greater(t, both.Position().Y, 120.)
 	assert.InDelta(t, 84, other.Position().Y, 0.1)
 
-	hero := put(y, "hero", at(0, 60), func(c *physics2d.Collider) { c.Through = "cold" })
+	hero := put(y, "hero", at(0, 60), func(c *physics2d.Collider) { c.Through = 1 })
 	y.Wait(0.5)
 	assert.Greater(t, hero.Position().Y, 120.)
 	hero.SetPosition(at(0, 60))
-	assert.Equal(t, []string{"Crate"}, names(physics2d.Near(hero, 100)))
+	assert.Equal(t, []string{"Crate"}, y.names(physics2d.Near(hero, 100)))
 	_, there := physics2d.Ray(hero, at(0, 200))
 	assert.False(t, there)
 }
@@ -225,11 +239,11 @@ func TestWalk(t *testing.T) {
 	}
 	near(t, at(171, 84), hero.Position(), 0.01)
 	var right bool
-	var on string
+	var on script.EntityRef
 	y.Field(hero, "Right", &right)
 	y.Field(hero, "On", &on)
 	assert.True(t, right)
-	assert.Equal(t, "Map", on)
+	assert.Equal(t, y.Find("Map").Ref(), on)
 
 	touched, _ := y.heard(hero)
 	assert.Equal(t, []string{"Map"}, touched)
@@ -345,7 +359,6 @@ func TestLifts(t *testing.T) {
 func TestSteeredThingsNotice(t *testing.T) {
 	y := newYard(t, "")
 	lift, other := y.Spawn("lift", at(0, 0)), y.Spawn("lift", at(40, 0))
-	other.JoinGroup("other")
 	wall := y.Spawn("block", at(-40, 0))
 	coin := put(y, "block", at(0, 40), func(c *physics2d.Collider) { c.Sensor = true })
 	y.Step()
@@ -509,7 +522,7 @@ func TestNearAndRay(t *testing.T) {
 	near(t, at(-1, 0), hit.Normal, 1e-6)
 	hit, ok = physics2d.Ray(hero, at(80, 200))
 	require.True(t, ok)
-	assert.Equal(t, "Map", hit.Entity.Name())
+	assert.Equal(t, "Map", y.Name(hit.Entity))
 	near(t, at(80, 96), hit.At, 1e-3)
 	_, ok = physics2d.Ray(hero, at(20, 84))
 	assert.False(t, ok, "a sensor is in the way")
@@ -563,7 +576,7 @@ func TestReload(t *testing.T) {
 	assert.True(t, physics2d.OnGround(crate))
 	assert.True(t, physics2d.OnGround(hero))
 	assert.False(t, physics2d.OnGround(flying))
-	assert.Equal(t, []string{"Block"}, names(physics2d.Touching(crate)))
+	assert.Equal(t, []string{"Block"}, y.names(physics2d.Touching(crate)))
 	y.Step()
 	assert.InDelta(t, before.Velocity.Y+800./60, bodyOf(t, flying).Velocity.Y, 1e-2)
 	y.Wait(0.2)

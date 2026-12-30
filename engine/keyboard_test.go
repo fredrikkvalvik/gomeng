@@ -5,8 +5,10 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/scene"
 )
 
 func TestKeyboard(t *testing.T) {
@@ -39,27 +41,22 @@ func TestKeyboard(t *testing.T) {
 	assert.Contains(t, logs.String(), `there is no key \"Left\"`)
 }
 
-func TestGroups(t *testing.T) {
+func TestFindByType(t *testing.T) {
 	logs := logged(t)
 	h := newHand(t, touchable("a", "Typist", 50, 50), touchable("b", "Feeler", 60, 50), touchable("c", "Feeler", 70, 50))
-	h.g.Entity("b").Transform.Groups = []string{"flying", "enemy"}
-	h.sets("a", "Group", textValue("enemy"))
-	h.sets("a", "Join", api.Value{Kind: api.KindBool, Bool: true})
-	found := func() int64 {
+	h.sets("a", "Look", api.Value{Kind: api.KindBool, Bool: true})
+	found := func() []api.EntityRef {
+		t.Helper()
 		h.g.step(1. / 60)
-		return field(t, h.g, h.g.Entity("a"), "Found").Int
+		require.Empty(t, h.g.ScriptProblem())
+		var refs []api.EntityRef
+		h.seen("a", "Found", &refs)
+		return refs
 	}
-	assert.EqualValues(t, 2, found())
-	assert.EqualValues(t, 2, found(), "it joins only once")
-	h.sets("a", "Join", api.Value{Kind: api.KindBool})
-	assert.EqualValues(t, 1, found())
-	assert.Empty(t, h.g.Entity("a").Transform.Groups)
-
-	h.g.Entity("b").Name = "Twin"
+	b, c, a := entityRef("b"), entityRef("c"), entityRef("a")
+	assert.Equal(t, []api.EntityRef{b, c, b, a, entityRef("global")}, found(), "the one in the global scene is found too")
 	found()
-	assert.Empty(t, logs.String())
-	h.g.Entity("c").Name = "Twin"
-	found()
-	found()
-	assert.Equal(t, 1, strings.Count(logs.String(), "there are several"), logs.String())
+	assert.Equal(t, 1, strings.Count(logs.String(), "the one Feeler, but there are several"), logs.String())
+	require.NoError(t, h.g.Apply(scene.RemoveEntity{Entity: "b"}))
+	assert.Equal(t, []api.EntityRef{c, c, a, entityRef("global")}, found())
 }

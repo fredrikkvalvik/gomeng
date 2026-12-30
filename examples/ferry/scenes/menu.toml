@@ -144,7 +144,6 @@ rows = [
 id = "q7atqy"
 name = "Harbour"
 position = [0.0, 0.0]
-groups = ["isle"]
 
 [[entity.component]]
 type = "Transform3D"
@@ -184,7 +183,6 @@ once = false
 id = "48rbef"
 name = "Lighthouse"
 position = [0.0, 0.0]
-groups = ["isle"]
 
 [[entity.component]]
 type = "Transform3D"
@@ -263,7 +261,6 @@ frame = 0
 id = "6upewa"
 name = "Mill"
 position = [0.0, 0.0]
-groups = ["isle"]
 
 [[entity.component]]
 type = "Transform3D"
@@ -525,7 +522,7 @@ type = "Menu"
 [[entity.component]]
 type = "Script"
 name = "MainMenu"
-fields = { Day = "day", Help = { entity = "rxtbdy" }, Play = { entity = "jh3st9" } }
+fields = { Best = { entity = "e8sh9z" }, Day = "day", Help = { entity = "rxtbdy" }, Play = { entity = "jh3st9" } }
 
 [[entity]]
 id = "949d3c"
@@ -686,7 +683,7 @@ position = [0.0, 0.0]
 
 [[entity.component]]
 type = "View3D"
-camera = "Portrait camera"
+camera = { entity = "x32pzx" }
 size = [128.0, 72.0]
 pixels = 72
 noSky = false

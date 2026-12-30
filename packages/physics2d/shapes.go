@@ -22,7 +22,6 @@ type part struct {
 	chains []b2.ChainId
 	twin   b2.ShapeId                    // see makeShapes
 	ledges map[b2.ShapeId][2]script.Vec2 // the shapes that are ledges, and the ends of their top
-	groups uint64                        // see regroup
 	round  int
 }
 
@@ -175,8 +174,8 @@ func (w *World) makeShapes(t *thing) {
 
 func (w *World) shapeDef(p *part) b2.ShapeDef {
 	def := b2.DefaultShapeDef()
-	def.Filter = filterOf(p.groups)
-	def.EnableSensorEvents, def.EnableContactEvents, def.EnableCustomFiltering = true, true, true
+	def.Filter.GroupIndex = -p.form.collider.Through // with the same one below 0, shapes do not meet
+	def.EnableSensorEvents, def.EnableContactEvents = true, true
 	def.UpdateBodyMass = false // see weigh
 	return def
 }
@@ -235,55 +234,10 @@ func (f form) top() [2]script.Vec2 {
 	return [2]script.Vec2{corners[0], corners[1]}
 }
 
-// regroup finds out who is in the groups that something goes through. Box2D does not decide by
-// these bits: see passes. But when they change, it looks again at what meets.
-func (w *World) regroup() {
-	for _, t := range w.order {
-		for _, p := range t.parts {
-			if name := p.form.collider.Through; name != "" && w.groups[name] == 0 {
-				w.groups[name] = 2 << (len(w.groups) % 63)
-			}
-		}
-	}
-	if len(w.groups) == 0 {
-		return
-	}
-	for _, t := range w.order {
-		for _, p := range t.parts {
-			var groups uint64
-			for name, bit := range w.groups {
-				if p.in(name) {
-					groups |= bit
-				}
-			}
-			if groups == p.groups {
-				continue
-			}
-			p.groups = groups
-			for _, id := range p.shapes {
-				id.SetFilter(filterOf(groups))
-			}
-			for _, chain := range p.chains {
-				for _, id := range segments(chain) {
-					id.SetFilter(filterOf(groups))
-				}
-			}
-		}
-	}
-}
-
-func filterOf(groups uint64) b2.Filter {
-	f := b2.DefaultFilter()
-	f.CategoryBits, f.MaskBits = 1|groups, math.MaxUint64
-	return f
-}
-
-func (p *part) in(group string) bool { return p.on.InGroup(group) || p.of.on.InGroup(group) }
-
-// passes says if one of two parts goes through a group that the other is in.
+// passes says if two parts go through each other. Box2D knows it by the filter in shapeDef.
 func (p *part) passes(other *part) bool {
-	mine, its := p.form.collider.Through, other.form.collider.Through
-	return mine != "" && other.in(mine) || its != "" && p.in(its)
+	number := p.form.collider.Through
+	return number != 0 && number == other.form.collider.Through
 }
 
 // outline is a shape in the world: points, and how far it reaches around them.

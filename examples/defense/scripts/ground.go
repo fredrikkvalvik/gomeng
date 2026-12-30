@@ -78,7 +78,7 @@ func (g *Ground) refusal(ctx script.Context, tiles script.Map, card CardKind, ce
 			return "Something stands there already"
 		}
 	}
-	for _, trap := range ctx.Group("trap") {
+	for trap := range script.All[Trap](ctx) {
 		if tiles.CellAt(trap.Position()) == cell {
 			return "Something lies there already"
 		}
@@ -108,7 +108,7 @@ func (g *Ground) Guide(ctx script.Context, asked WayAsked) {
 		return
 	}
 	start, _ := ends(tiles)
-	places := []script.Vec2{tiles.Center(start)}
+	places := []script.Vec2{tiles.Center(start).Sub(script.Vec2{X: 1}), tiles.Center(start)}
 	for _, cell := range cells {
 		places = append(places, tiles.Center(cell))
 	}

@@ -77,11 +77,10 @@ func (h *Horde) Send(ctx script.Context, due EnemyDue) {
 	for _, at := range h.state.Way {
 		way = append(way, at.Add(beside))
 	}
-	start := way[0].Sub(script.Vec2{X: 1})
 	kind := h.Coming[number]
-	enemy := ctx.SpawnUnder(ctx.Ref(), enemyOf(kind).Template, start)
-	ctx.Send(enemy, BeEnemy{Kind: kind, Number: number, Way: way})
-	h.state.Walkers = append(h.state.Walkers, walker{Enemy: enemy, At: start, Left: math.MaxFloat64})
+	enemy := ctx.SpawnUnder(ctx.Ref(), enemyOf(kind).Template, way[0])
+	ctx.Send(enemy, BeEnemy{Kind: kind, Number: number, Way: way[1:]})
+	h.state.Walkers = append(h.state.Walkers, walker{Enemy: enemy, At: way[0], Left: math.MaxFloat64})
 	if number+1 < len(h.Coming) { // or it would be due in the next round
 		ctx.After(h.Pause, EnemyDue{})
 	}

@@ -3,7 +3,6 @@ package scripts
 import (
 	"fmt"
 	"slices"
-	"strconv"
 
 	"github.com/fredrikkvalvik/gomeng/engine/script"
 	"github.com/fredrikkvalvik/gomeng/packages/random"
@@ -15,7 +14,10 @@ func init() {
 
 // Choice lets the player choose one of some cards after each wave.
 type Choice struct {
+	Title script.EntityRef
 	Cards []script.EntityRef // the buttons, one for each card
+	Faces []Face             // what is on each
+	Words []script.EntityRef // what each card does
 
 	Pause script.ActionRef
 
@@ -42,13 +44,10 @@ func (c *Choice) Begin(ctx script.Context, started RunStarted) {
 func (c *Choice) Open(ctx script.Context, offer CardOffered) {
 	c.state.Offers = c.state.Dice.Shuffle(script.AllData[CardKind]())[:len(c.Cards)]
 	for i, kind := range c.state.Offers {
-		card := cardOf(kind)
-		if button, ok := ctx.Entity(c.Cards[i]); ok {
-			label(button, card)
-		}
-		write(ctx, "Words "+strconv.Itoa(i+1), card.Words)
+		label(ctx, c.Faces[i], cardOf(kind))
+		write(ctx, c.Words[i], cardOf(kind).Words)
 	}
-	write(ctx, "Title", fmt.Sprintf("Wave %d is beaten! Choose a card", offer.Wave))
+	write(ctx, c.Title, fmt.Sprintf("Wave %d is beaten! Choose a card", offer.Wave))
 	open(ctx)
 }
 

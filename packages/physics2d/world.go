@@ -23,7 +23,6 @@ type World struct {
 	things   map[script.EntityRef]*thing
 	order    []*thing                  // the parents before what is on them
 	parts    map[b2.ShapeId]*part      // by their shapes
-	groups   map[string]uint64         // a bit for each group that something goes through
 	maps     []*part                   // those of Tiles
 	tops     map[b2.ShapeId]float64    // how high ledges are, see measure
 	live     []contact                 // the shapes that touch now
@@ -63,7 +62,7 @@ var making sync.Mutex
 func newWorld(settings Settings) *World {
 	w := &World{
 		settings: settings, gravity: settings.Gravity, looked: -1,
-		things: map[script.EntityRef]*thing{}, parts: map[b2.ShapeId]*part{}, groups: map[string]uint64{},
+		things: map[script.EntityRef]*thing{}, parts: map[b2.ShapeId]*part{},
 	}
 	def := b2.DefaultWorldDef()
 	def.Gravity = w.vector(script.Vec2{Y: w.gravity})
@@ -137,7 +136,7 @@ func (w *World) setGravity(gravity float64) {
 
 // AfterScripts lets everything move.
 func (w *World) AfterScripts(game script.Game, dt float64) {
-	for e, body := range script.Each[Body](game) {
+	for e, body := range script.All[Body](game) {
 		if !body.Steered {
 			continue
 		}
@@ -167,20 +166,13 @@ func (w *World) AfterScripts(game script.Game, dt float64) {
 }
 
 func (w *World) step(dt float64) {
-	// They are only set while they are needed: Box2D would keep the whole game alive.
-	w.space.SetCustomFilterCallback(func(a, b b2.ShapeId) bool {
-		one, other := w.parts[a], w.parts[b]
-		return one == nil || other == nil || !one.passes(other)
-	})
+	// It is only set while it is needed: Box2D would keep the whole game alive.
 	w.space.SetPreSolveCallback(func(a, b b2.ShapeId, m *b2.Manifold) {
 		if !w.stops(a, b, m.Normal) {
 			m.PointCount = 0
 		}
 	}, func(a, b b2.ShapeId, _ b2.Pos, normal b2.Vec2) bool { return w.stops(a, b, normal) })
-	defer func() {
-		w.space.SetCustomFilterCallback(nil)
-		w.space.SetPreSolveCallback(nil, nil)
-	}()
+	defer w.space.SetPreSolveCallback(nil, nil)
 	const parts = 4 // what Box2D advises
 	w.space.Step(q(dt), parts)
 }
@@ -189,22 +181,22 @@ func (w *World) step(dt float64) {
 func (w *World) sync(game script.Game) {
 	w.round++
 	bodies := map[script.EntityRef]*Body{}
-	for e, body := range script.Each[Body](game) {
+	for e, body := range script.All[Body](game) {
 		bodies[e.Ref()] = body
 	}
 	in := frames{bodies, 5e4 * w.settings.Meter, map[script.EntityRef]frame{}}
-	for e, body := range script.Each[Body](game) {
+	for e, body := range script.All[Body](game) {
 		if at := in.of(e); at.there && bodies[e.Ref()] == body {
 			w.thing(e, body, at)
 		}
 	}
-	for e, c := range script.Each[Collider](game) {
+	for e, c := range script.All[Collider](game) {
 		if at := in.of(e); at.there {
 			w.addPart(e, at, form{collider: *c})
 		}
 	}
 	w.maps = w.maps[:0]
-	for e, tiles := range script.Each[Tiles](game) {
+	for e, tiles := range script.All[Tiles](game) {
 		if m, ok := e.Map(); ok {
 			if at := in.of(e); at.there {
 				p := w.addPart(e, at, form{isMap: true, tiles: *tiles, version: m.Version()})
@@ -232,7 +224,6 @@ func (w *World) sync(game script.Game) {
 	for _, t := range w.order {
 		w.makeShapes(t)
 	}
-	w.regroup()
 }
 
 // thing makes or updates the body of an entity. body is nil if it is fixed.

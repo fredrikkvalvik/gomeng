@@ -16,6 +16,7 @@ const rise = 3
 // Card is a card in the hand. It is played by dropping it on the map.
 type Card struct {
 	Deal script.SoundRef
+	Face Face
 
 	state cardState
 }
@@ -40,16 +41,19 @@ func (c *Card) Update(ctx script.Context, dt float64) {}
 
 func (c *Card) Become(ctx script.Context, dealt Dealt) {
 	c.state.Kind = dealt.Kind
-	label(ctx, cardOf(dealt.Kind))
+	label(ctx, c.Face, cardOf(dealt.Kind))
 	ctx.Play(c.Deal)
 	ctx.Announce(StatusAsked{Who: ctx.Ref()})
 }
 
+// Face is what shows what a card is: one in the hand, or a button that offers one.
+type Face struct{ Name, Cost, Picture script.EntityRef }
+
 // label writes on a card what it is.
-func label(card script.Entity, kind CardKind) {
-	write(card, "Name", kind.Name)
-	write(card, "Cost", strconv.Itoa(kind.Cost))
-	if picture, ok := card.Child("Picture"); ok {
+func label(ctx script.Context, face Face, kind CardKind) {
+	write(ctx, face.Name, kind.Name)
+	write(ctx, face.Cost, strconv.Itoa(kind.Cost))
+	if picture, ok := ctx.Entity(face.Picture); ok {
 		script.Set(picture, kind.Look)
 	}
 }
@@ -63,7 +67,7 @@ func (c *Card) Move(ctx script.Context, placed Placed) {
 
 // CountEnergy makes the cost red if there is too little energy.
 func (c *Card) CountEnergy(ctx script.Context, changed StatusChanged) {
-	cost, ok := ctx.Child("Cost")
+	cost, ok := ctx.Entity(c.Face.Cost)
 	if !ok {
 		return
 	}
@@ -130,8 +134,8 @@ const (
 // onMap turns a position in the hand into one on the map, and says if the player
 // can see the map there.
 func onMap(ctx script.Context, p script.Vec2) (at script.Vec2, over bool) {
-	hand, there := ctx.Find("Hand")
-	marker, too := ctx.Find("Marker") // it is on the map
+	hand, there := script.Find[Deck](ctx)
+	marker, too := script.Find[Marker](ctx) // it is on the map
 	if !there || !too {
 		return at, false
 	}

@@ -57,8 +57,7 @@ func (d *defender) words(name string) string {
 }
 
 func (d *defender) cardName(e script.Entity) string {
-	label, _ := e.Child("Name")
-	return label.Text()
+	return d.Child(e, "Name").Text()
 }
 
 // isThere says if there still is an entity.
@@ -121,9 +120,7 @@ func (d *defender) number(name string) int {
 // health is the bar above an enemy.
 func (d *defender) health(enemy script.Entity) script.Entity {
 	d.t.Helper()
-	bar, ok := enemy.Child("Health")
-	require.True(d.t, ok)
-	return bar
+	return d.Child(enemy, "Health")
 }
 
 // fine says that no script has failed and nothing was logged.
@@ -146,8 +143,7 @@ func (d *defender) build() {
 		var best script.Entity
 		most := -1
 		for _, card := range d.All("Card") {
-			label, _ := card.Child("Cost")
-			cost, err := strconv.Atoi(label.Text())
+			cost, err := strconv.Atoi(d.Child(card, "Cost").Text())
 			require.NoError(d.t, err)
 			if name := d.cardName(card); cost > d.number("Energy") || name == "Wall" {
 				continue
@@ -264,9 +260,7 @@ func TestIsWon(t *testing.T) {
 // under returns something that moves with an entity, by its name.
 func (d *defender) under(parent, name string) script.Entity {
 	d.t.Helper()
-	child, ok := d.Find(parent).Child(name)
-	require.True(d.t, ok, "%s in %s", name, parent)
-	return child
+	return d.Child(d.Find(parent), name)
 }
 
 // Without any towers, everybody gets to the castle.

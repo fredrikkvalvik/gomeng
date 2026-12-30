@@ -5,7 +5,6 @@ id = "fj3c3b"
 name = "Trap"
 position = [10.0, 5.625]
 layer = 1
-groups = ["trap"]
 
 [[entity.component]]
 type = "Sprite"

@@ -41,6 +41,7 @@ func init() {
 			"Loader":  reflect.TypeFor[api.Loader](),
 			"Subject": reflect.TypeFor[api.Subject](),
 			"Game":    reflect.TypeFor[api.Game](),
+			"Wanted":  reflect.TypeFor[api.Wanted](),
 
 			"Component":     reflect.TypeFor[api.Component](),
 			"ComponentType": reflect.TypeFor[api.ComponentType](),

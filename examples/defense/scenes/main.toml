@@ -93,6 +93,7 @@ frame = 0
 [[entity.component]]
 type = "Script"
 name = "Marker"
+fields = { Picture = { entity = "fmjqqa" }, Range = { entity = "t4y2qj" } }
 
 [[entity]]
 id = "t4y2qj"
@@ -142,7 +143,7 @@ border = ""
 [[entity.component]]
 type = "Script"
 name = "Bar"
-fields = { Menu = { entity = "8kbpzj" }, Speed = "speed", SpeedButton = { entity = "vfjgxs" }, Wave = "wave", WaveButton = { entity = "hh9788" } }
+fields = { Energy = { entity = "khxdga" }, Lives = { entity = "3333g8" }, Menu = { entity = "8kbpzj" }, Speed = "speed", SpeedButton = { entity = "vfjgxs" }, Wave = "wave", WaveButton = { entity = "hh9788" }, Waves = { entity = "jgzbep" } }
 
 [[entity]]
 id = "4zwid7"
@@ -336,6 +337,7 @@ border = ""
 [[entity.component]]
 type = "Script"
 name = "Piles"
+fields = { Discard = { entity = "6yzfqg" }, Draw = { entity = "3qn9yb" } }
 
 [[entity]]
 id = "yqxqnr"
@@ -462,7 +464,11 @@ type = "Menu"
 [[entity.component]]
 type = "Script"
 name = "Choice"
-fields = { Cards = [{ entity = "purws4" }, { entity = "wnt68r" }, { entity = "3x4nyw" }], Pause = "pause" }
+fields = { Cards = [{ entity = "purws4" }, { entity = "wnt68r" }, { entity = "3x4nyw" }], Faces = [
+  { Cost = { entity = "mj8hdw" }, Name = { entity = "jb6maj" }, Picture = { entity = "idy74i" } },
+  { Cost = { entity = "epvhjz" }, Name = { entity = "36wer5" }, Picture = { entity = "sn6i4h" } },
+  { Cost = { entity = "qgfstc" }, Name = { entity = "b2xueh" }, Picture = { entity = "fzbx76" } },
+], Pause = "pause", Title = { entity = "ibj7j8" }, Words = [{ entity = "8gdrnt" }, { entity = "jsi7qg" }, { entity = "mti5s3" }] }
 
 [[entity]]
 id = "373fkk"
@@ -951,7 +957,7 @@ type = "Menu"
 [[entity.component]]
 type = "Script"
 name = "Ending"
-fields = { Again = { entity = "ydiaes" }, Game = "main", Leave = { entity = "5kdf2u" }, Lose = "assets/lose.wav", Menu = "menu", Win = "assets/win.wav" }
+fields = { Again = { entity = "ydiaes" }, Game = "main", Leave = { entity = "5kdf2u" }, Lose = "assets/lose.wav", Menu = "menu", Title = { entity = "6g593v" }, Win = "assets/win.wav", Words = { entity = "pqxni3" } }
 
 [[entity]]
 id = "cabn8r"

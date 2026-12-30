@@ -12,7 +12,6 @@ flight = { speed = 11.25 }
 damage = 2
 projectile = "shot"
 effect = "burst"
-triedOn = "range"
 
 [[entry]]
 key = "cannon"
@@ -29,7 +28,6 @@ damage = 5
 splash = 1.1
 projectile = "shot"
 effect = "burst"
-triedOn = "range"
 
 [[entry]]
 key = "frost"
@@ -44,14 +42,12 @@ damage = 1
 slow = 1.6
 projectile = "shot"
 effect = "burst"
-triedOn = "range"
 
 [[entry]]
 key = "wall"
 look = { frame = 3, sheet = "things" }
 does = "blocks"
 template = "tower"
-triedOn = "range"
 
 [[entry]]
 key = "fireball"
@@ -61,7 +57,6 @@ template = "trap"
 damage = 14
 splash = 1.5
 effect = "burst"
-triedOn = "range"
 
 [[entry]]
 key = "ballista"
@@ -75,7 +70,6 @@ flight = { speed = 11.25 }
 damage = 9
 projectile = "shot"
 effect = "burst"
-triedOn = "range"
 
 [[entry]]
 key = "mortar"
@@ -92,7 +86,6 @@ damage = 9
 splash = 1.75
 projectile = "shot"
 effect = "burst"
-triedOn = "range"
 
 [[entry]]
 key = "blizzard"
@@ -121,7 +114,6 @@ splash = 1.5
 slow = 2.0
 projectile = "shot"
 effect = "burst"
-triedOn = "range"
 
 [[entry]]
 key = "meteor"
@@ -131,4 +123,3 @@ template = "trap"
 damage = 36
 splash = 2.4
 effect = "burst"
-triedOn = "range"

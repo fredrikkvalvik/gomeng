@@ -4,7 +4,6 @@ format = 1
 id = "r4ckt8"
 name = "Rock"
 position = [0.0, 0.0]
-groups = ["hard"]
 
 [[entity.component]]
 type = "Transform3D"
@@ -19,3 +18,7 @@ animation = ""
 time = 0.0
 rate = 1.0
 once = false
+
+[[entity.component]]
+type = "Script"
+name = "Hard"

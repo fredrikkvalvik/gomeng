@@ -101,15 +101,15 @@ type circle struct {
 }
 
 func (s *skipper) circles() (all []circle) {
-	for _, e := range s.Group("isle") {
-		all = append(all, circle{place(e), reaches[e.Name()] + 1.2})
-		if jetty, ok := e.Child("Jetty"); ok {
-			at, _ := script.Get[script.Transform3D](jetty)
-			sin, cos := math.Sincos(at.Rotation.Y * math.Pi / 180)
-			from := place(jetty)
-			for _, along := range []float64{1, 2.4, 3.8} {
-				all = append(all, circle{script.Vec2{X: from.X + along*sin, Y: from.Y + along*cos}, 1.7})
-			}
+	for _, name := range isles {
+		e := s.Find(name)
+		all = append(all, circle{place(e), reaches[name] + 1.2})
+		jetty := s.Child(e, "Jetty")
+		at, _ := script.Get[script.Transform3D](jetty)
+		sin, cos := math.Sincos(at.Rotation.Y * math.Pi / 180)
+		from := place(jetty)
+		for _, along := range []float64{1, 2.4, 3.8} {
+			all = append(all, circle{script.Vec2{X: from.X + along*sin, Y: from.Y + along*cos}, 1.7})
 		}
 	}
 	for _, e := range s.All("Rock") {
@@ -215,9 +215,12 @@ func (s *skipper) danger(speed float64) bool {
 	sin, cos := math.Sincos(s.heading() * math.Pi / 180)
 	at := s.boat()
 	ahead := script.Vec2{X: at.X + sin*0.6*speed, Y: at.Y + cos*0.6*speed}
-	return slices.ContainsFunc(s.Group("hard"), func(e script.Entity) bool {
-		return place(e).Distance(ahead) < breadth(e)+1.3
-	})
+	for e := range script.All[scripts.Hard](s.Game) {
+		if place(e).Distance(ahead) < breadth(e)+1.3 {
+			return true
+		}
+	}
+	return false
 }
 
 // speed returns how fast the boat went since it was asked before, in the last update.
@@ -230,8 +233,7 @@ func (s *skipper) speed() float64 {
 
 // berth returns the place beside the jetty of an isle that is closest to the boat.
 func (s *skipper) berth(isle script.Entity) script.Vec2 {
-	jetty, ok := isle.Child("Jetty")
-	require.True(s.t, ok)
+	jetty := s.Child(isle, "Jetty")
 	at, _ := script.Get[script.Transform3D](jetty)
 	sin, cos := math.Sincos(at.Rotation.Y * math.Pi / 180)
 	from, best := place(jetty), script.Vec2{X: math.Inf(1)}
@@ -244,12 +246,25 @@ func (s *skipper) berth(isle script.Entity) script.Vec2 {
 	return best
 }
 
+// waiting counts who waits on an isle.
+func (s *skipper) waiting(isle string) (count int) {
+	var all []scripts.Waiter
+	s.Field(s.Find("Day"), "Waiters", &all)
+	for _, waiter := range all {
+		if waiter.At.String() == strings.ToLower(isle) {
+			count++
+		}
+	}
+	return count
+}
+
 // next returns the closest isle where somebody gets on or off, if there is one.
 func (s *skipper) next() (isle script.Entity, ok bool) {
 	riders := s.riders()
 	best := math.Inf(1)
-	for _, e := range s.Group("isle") {
-		useful := slices.Contains(riders, e.Name()) || len(riders) < 3 && len(s.Group("waiting-"+strings.ToLower(e.Name()))) > 0
+	for _, name := range isles {
+		e := s.Find(name)
+		useful := slices.Contains(riders, name) || len(riders) < 3 && s.waiting(name) > 0
 		if away := s.boat().Distance(s.berth(e)); useful && away < best {
 			isle, best, ok = e, away, true
 		}
@@ -268,7 +283,7 @@ func (s *skipper) sails(isle script.Entity) {
 		}
 		s.tick(to)
 	}
-	require.True(s.t, s.over() || s.boat().Distance(to) < 1, "the boat did not get to %s: it is at %v", isle.Name(), s.boat())
+	require.True(s.t, s.over() || s.boat().Distance(to) < 1, "the boat did not get to %s: it is at %v", s.Name(isle), s.boat())
 	s.Hold()
 	for quiet := 0; quiet < 50 && !s.over(); quiet++ {
 		before := len(s.riders())
@@ -331,9 +346,7 @@ func TestTheWholeGame(t *testing.T) {
 // results returns a text of the window at the end.
 func (s *skipper) results(name string) string {
 	s.t.Helper()
-	label, ok := s.Find("Results").Child(name)
-	require.True(s.t, ok)
-	return label.Text()
+	return s.Child(s.Find("Results"), name).Text()
 }
 
 func TestTheSunSets(t *testing.T) {
@@ -380,15 +393,15 @@ func TestRocksBreakTheBoat(t *testing.T) {
 
 func TestShoresStopTheBoat(t *testing.T) {
 	s := newSkipper(t)
-	for _, isle := range s.Group("isle") {
-		middle := place(isle)
+	for _, isle := range isles {
+		middle := place(s.Find(isle))
 		for turn := 0.; turn < 360; turn += 45 {
 			sin, cos := math.Sincos(turn * math.Pi / 180)
 			s.put(middle.X-9*sin, middle.Y-9*cos, turn)
 			s.Hold(script.KeyUp)
 			for range 90 {
 				s.Step()
-				require.Greater(t, middle.Distance(s.boat()), reaches[isle.Name()], "the boat is on land at %s", isle.Name())
+				require.Greater(t, middle.Distance(s.boat()), reaches[isle], "the boat is on land at %s", isle)
 			}
 		}
 	}
@@ -402,16 +415,18 @@ func TestOnlyASlowBoatTakesPeople(t *testing.T) {
 	s := newSkipper(t)
 	s.Wait(0.1)
 	mill := s.Find("Mill")
-	require.Len(t, s.Group("waiting-mill"), 1)
-	bubble, ok := s.Group("waiting-mill")[0].Child("Bubble")
-	require.True(t, ok)
-	sprite, _ := script.Get[script.Sprite](bubble)
-	assert.Equal(t, 4, sprite.Frame, "that is the chapel")
+	require.Equal(t, 1, s.waiting("Mill"))
+	var frames []int
+	for _, bubble := range s.All("Bubble") {
+		sprite, _ := script.Get[script.Sprite](bubble)
+		frames = append(frames, sprite.Frame)
+	}
+	assert.Contains(t, frames, 4, "that is the chapel")
 
 	to := s.berth(mill)
 	s.put(to.X, to.Y, 90)
 	s.Wait(1)
-	assert.Empty(t, s.Group("waiting-mill"))
+	assert.Zero(t, s.waiting("Mill"))
 	require.Len(t, s.riders(), 1)
 	assert.True(t, s.Shown("Seat 1"))
 	assert.False(t, s.Shown("Seat 2"))

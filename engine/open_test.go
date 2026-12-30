@@ -91,9 +91,9 @@ func TestPointer(t *testing.T) {
 	h.g.Entity("high").Transform.Position = api.Vec2{X: 55, Y: 50}
 	var at api.Vec2
 	var inside bool
-	var over api.EntityRef
-	var above string
-	var there, keys []string
+	var over, above api.EntityRef
+	var there []api.EntityRef
+	var keys []string
 	var scrolled float64
 	look := func() {
 		t.Helper()
@@ -107,8 +107,8 @@ func TestPointer(t *testing.T) {
 	assert.Equal(t, api.Vec2{X: 40, Y: 30}, at, "as its parent sees it")
 	assert.True(t, inside)
 	assert.Equal(t, entityRef("low"), over, "the other one has no Area")
-	assert.Equal(t, []string{"high", "low"}, there)
-	assert.Equal(t, "house", above)
+	assert.Equal(t, []api.EntityRef{entityRef("high"), entityRef("low")}, there)
+	assert.Equal(t, entityRef("house"), above)
 	assert.ElementsMatch(t, []string{"MouseLeft", "A"}, keys)
 	assert.Equal(t, 3., scrolled)
 

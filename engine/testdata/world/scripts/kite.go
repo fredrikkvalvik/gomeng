@@ -7,9 +7,9 @@ import (
 
 // Kite lets the wind carry itself, or something else.
 type Kite struct {
-	Way   script.Vec2 // in a second
-	Pulls string      // the name of what is carried instead
-	Moves int         // how often the wind has moved it
+	Way   script.Vec2      // in a second
+	Pulls script.EntityRef // what is carried instead
+	Moves int              // how often the wind has moved it
 	Far   float64
 	Blown float64 // seconds, as the wind says
 	Load  float64 // how much heavier its Sail gets in every update
@@ -20,8 +20,7 @@ func (k *Kite) ScriptName() string { return "Kite" }
 func (k *Kite) Handlers() []script.Handler { return []script.Handler{script.On(k.move)} }
 
 func (k *Kite) Start(ctx script.Context) {
-	if k.Pulls != "" {
-		other, _ := ctx.Find(k.Pulls)
+	if other, ok := ctx.Entity(k.Pulls); ok {
 		breeze.Carry(other, k.Way)
 		return
 	}

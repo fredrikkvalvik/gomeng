@@ -18,7 +18,7 @@ turn = "camera"
 [[entity.component]]
 type = "Script"
 name = "Folk"
-fields = { Arrive = "assets/arrive.wav", Hop = "assets/hop.wav" }
+fields = { Arrive = "assets/arrive.wav", Body = { entity = "3dwmmn" }, Bubble = { entity = "xh8kzc" }, Hop = "assets/hop.wav" }
 
 [[entity]]
 id = "3dwmmn"

@@ -4,19 +4,35 @@ import "github.com/fredrikkvalvik/gomeng/engine/script"
 
 // Moored is sent by the boat to itself, on every update in which it is so slow and so
 // close to a jetty that people can get on and off.
-type Moored struct{ Isle string } // the key of the isle
+type Moored struct{ Port Port }
+
+// SeaKnown is announced when the day begins.
+type SeaKnown struct{ Ports []Port }
+
+// WaitersChanged is announced when somebody comes, or has got on the boat.
+type WaitersChanged struct{ Waiters []Waiter }
 
 // Come tells a new figure who it is. It waits at the isle where the trip begins.
-type Come struct{ Trip script.Ref[Trip] }
+type Come struct {
+	Trip  script.Ref[Trip]
+	Port  Port
+	Ahead int // how many wait there already
+}
 
 // GoOnBoard tells somebody who waits to get on the boat.
 type GoOnBoard struct{}
 
 // GoAshore tells a new figure who it is. It gets off the boat, and leaves.
-type GoAshore struct{ Trip script.Ref[Trip] }
+type GoAshore struct {
+	Trip script.Ref[Trip]
+	Port Port
+}
 
 // Boarded is announced by somebody who has got on the boat.
-type Boarded struct{ Trip script.Ref[Trip] }
+type Boarded struct {
+	Trip script.Ref[Trip]
+	Who  script.EntityRef
+}
 
 // Landed is announced by somebody who is where they wanted to be.
 type Landed struct{}

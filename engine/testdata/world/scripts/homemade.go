@@ -59,10 +59,10 @@ type Looker struct {
 	Mouse    script.Vec2
 	Inside   bool
 	Over     script.EntityRef
-	There    []string // names
+	There    []script.EntityRef
 	Scrolled float64
 	Keys     []string
-	Above    string // the name of the parent
+	Above    script.EntityRef // the parent
 
 	Zoom  float64 // for the Camera on the same entity; 0 to leave it
 	Color string  // for the Text; empty to leave it
@@ -86,10 +86,10 @@ func (l *Looker) Update(ctx script.Context, dt float64) {
 	l.Mouse, l.Inside, l.Over = mouse.Position, mouse.Inside, mouse.Over
 	l.There = nil
 	for _, e := range ctx.At(mouse.Position) {
-		l.There = append(l.There, e.Name())
+		l.There = append(l.There, e.Ref())
 	}
 	if parent, ok := ctx.Parent(); ok {
-		l.Above = parent.Name()
+		l.Above = parent.Ref()
 	}
 	if camera, ok := script.Get[script.Camera](ctx); ok && l.Zoom != 0 {
 		camera.Zoom = l.Zoom

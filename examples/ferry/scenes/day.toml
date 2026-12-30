@@ -183,7 +183,6 @@ id = "2qcwnw"
 name = "Harbour"
 parent = "2uqz96"
 position = [0.0, 0.0]
-groups = ["isle"]
 
 [[entity.component]]
 type = "Transform3D"
@@ -295,7 +294,6 @@ id = "nxh3da"
 name = "Mill"
 parent = "2uqz96"
 position = [0.0, 0.0]
-groups = ["isle"]
 
 [[entity.component]]
 type = "Transform3D"
@@ -407,7 +405,6 @@ id = "g6vu3z"
 name = "Lighthouse"
 parent = "2uqz96"
 position = [0.0, 0.0]
-groups = ["isle"]
 
 [[entity.component]]
 type = "Transform3D"
@@ -558,7 +555,6 @@ id = "s8d47e"
 name = "Orchard"
 parent = "2uqz96"
 position = [0.0, 0.0]
-groups = ["isle"]
 
 [[entity.component]]
 type = "Transform3D"
@@ -670,7 +666,6 @@ id = "drs8aq"
 name = "Chapel"
 parent = "2uqz96"
 position = [0.0, 0.0]
-groups = ["isle"]
 
 [[entity.component]]
 type = "Transform3D"
@@ -1021,7 +1016,6 @@ value = [5.71, 5.71, 5.71]
 id = "7isqt7"
 name = "Whale"
 position = [0.0, 0.0]
-groups = ["hard"]
 
 [[entity.component]]
 type = "Transform3D"
@@ -1039,13 +1033,16 @@ once = false
 
 [[entity.component]]
 type = "Script"
+name = "Hard"
+
+[[entity.component]]
+type = "Script"
 name = "Whale"
 
 [[entity]]
 id = "4ph99e"
 name = "Whale"
 position = [0.0, 0.0]
-groups = ["hard"]
 
 [[entity.component]]
 type = "Transform3D"
@@ -1060,6 +1057,10 @@ animation = "swim"
 time = 0.0
 rate = 1.0
 once = false
+
+[[entity.component]]
+type = "Script"
+name = "Hard"
 
 [[entity.component]]
 type = "Script"
@@ -1080,12 +1081,12 @@ scale = [1.0, 1.0, 1.0]
 [[entity.component]]
 type = "Script"
 name = "Boat"
-fields = { Crash = "assets/crash.wav", Foam = "foam", Thud = "assets/thud.wav" }
+fields = { Crash = "assets/crash.wav", Foam = "foam", Hull = { entity = "kae7xg" }, Thud = "assets/thud.wav" }
 
 [[entity.component]]
 type = "Script"
 name = "Crew"
-fields = { Folk = "folk" }
+fields = { Bodies = [{ entity = "hgspzy" }, { entity = "i9mzpq" }, { entity = "294y64" }], Folk = "folk", Seats = [{ entity = "c96629" }, { entity = "bgnpjt" }, { entity = "ykn27y" }] }
 
 [[entity.component]]
 type = "Script"
@@ -1232,7 +1233,13 @@ position = [0.0, 0.0]
 [[entity.component]]
 type = "Script"
 name = "Day"
-fields = { Folk = "folk", Horn = "assets/horn.wav" }
+fields = { Folk = "folk", Horn = "assets/horn.wav", Ports = [
+  { Isle = "harbour", Jetty = { entity = "ez2jp7" }, Place = { entity = "2qcwnw" }, Sign = { entity = "4cykcd" }, Waits = { entity = "6hfwvj" } },
+  { Isle = "mill", Jetty = { entity = "azzt73" }, Place = { entity = "nxh3da" }, Sign = { entity = "mxwme5" }, Waits = { entity = "vm2xy6" } },
+  { Isle = "lighthouse", Jetty = { entity = "dfsiwi" }, Place = { entity = "g6vu3z" }, Sign = { entity = "8qy6bd" }, Waits = { entity = "9tbk85" } },
+  { Isle = "orchard", Jetty = { entity = "c6rujx" }, Place = { entity = "s8d47e" }, Sign = { entity = "d62atm" }, Waits = { entity = "xbcz6n" } },
+  { Isle = "chapel", Jetty = { entity = "y8ggrv" }, Place = { entity = "drs8aq" }, Sign = { entity = "5wgpwh" }, Waits = { entity = "j9n8hu" } },
+] }
 
 [[entity]]
 id = "a92cu4"
@@ -1255,6 +1262,7 @@ border = ""
 [[entity.component]]
 type = "Script"
 name = "Hud"
+fields = { Count = { entity = "bb8g8i" }, Goals = [{ entity = "ebabur" }, { entity = "94w6nc" }, { entity = "gy5jee" }], Hearts = [{ entity = "u4kbcw" }, { entity = "hupchq" }, { entity = "m7n57i" }], Hint = { entity = "mau2hv" }, Sun = { entity = "5vhcms" }, Words = { entity = "7g5f9v" } }
 
 [[entity]]
 id = "u4kbcw"
@@ -1504,7 +1512,7 @@ offset = [-8.0, 8.0]
 
 [[entity.component]]
 type = "View3D"
-camera = "Chart camera"
+camera = { entity = "59gy7e" }
 size = [80.0, 80.0]
 pixels = 80
 noSky = false
@@ -1512,6 +1520,7 @@ noSky = false
 [[entity.component]]
 type = "Script"
 name = "Chart"
+fields = { Boat = { entity = "pvkhs8" }, Camera = { entity = "59gy7e" } }
 
 [[entity]]
 id = "cqfkbn"
@@ -1839,7 +1848,7 @@ type = "Menu"
 [[entity.component]]
 type = "Script"
 name = "Results"
-fields = { Again = "day", Leave = { entity = "i5aur4" }, Lost = "assets/lost.wav", Menu = "menu", SailAgain = { entity = "9b5h4h" }, Won = "assets/won.wav" }
+fields = { Again = "day", Best = { entity = "m7ynfw" }, Leave = { entity = "i5aur4" }, Lost = "assets/lost.wav", Menu = "menu", SailAgain = { entity = "9b5h4h" }, Title = { entity = "6x5agy" }, Won = "assets/won.wav", Words = { entity = "n7ts9v" } }
 
 [[entity]]
 id = "a47e8h"
@@ -1885,7 +1894,7 @@ position = [0.0, 0.0]
 
 [[entity.component]]
 type = "View3D"
-camera = "Portrait camera"
+camera = { entity = "s8mwcs" }
 size = [128.0, 72.0]
 pixels = 72
 noSky = false

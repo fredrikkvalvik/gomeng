@@ -3,14 +3,13 @@ package scripts
 import "github.com/fredrikkvalvik/gomeng/engine/script"
 
 // Typist writes down which keys are pressed, and counts how often it sees Left
-// held. It also looks for a group.
+// held. It also looks for others.
 type Typist struct {
 	Heard []string
 	Held  int
 	Wrong bool
-	Group string // what to look for
-	Join  bool   // be in it, or else leave it
-	Found int    // how many are in it, with itself
+	Look  bool
+	Found []script.EntityRef // all with a Feeler, the one with it, the first with an Area, and the Counter
 }
 
 func (y *Typist) ScriptName() string { return "Typist" }
@@ -31,13 +30,30 @@ func (y *Typist) Update(ctx script.Context, dt float64) {
 	if y.Wrong {
 		ctx.KeyHeld("Left")
 	}
-	if y.Group != "" {
-		if y.Join {
-			ctx.JoinGroup(y.Group)
-		} else {
-			ctx.LeaveGroup(y.Group)
-		}
-		y.Found = len(ctx.Group(y.Group))
-		ctx.Find("Twin")
+	if !y.Look {
+		return
 	}
+	found := []script.EntityRef{}
+	for e, feeler := range script.All[Feeler](ctx) {
+		if feeler != nil {
+			panic("a script can reach into another one")
+		}
+		found = append(found, e.Ref())
+	}
+	if first, ok := script.Find[Feeler](ctx); ok {
+		found = append(found, first.Ref())
+	}
+	for e, area := range script.All[script.Area](ctx) {
+		if area.Size.X == 20 {
+			found = append(found, e.Ref())
+			break
+		}
+	}
+	if _, ok := script.Find[Climber](ctx); ok {
+		panic("there is no Climber")
+	}
+	if counter, ok := script.Find[Counter](ctx); ok {
+		found = append(found, counter.Ref())
+	}
+	y.Found = found
 }

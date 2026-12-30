@@ -86,7 +86,7 @@ func (w *World) makeChain(p *part, g grid, corners []script.Cell, loop bool) {
 		}
 	}
 	def := b2.DefaultChainDef()
-	def.Points, def.IsLoop, def.EnableSensorEvents, def.Filter = w.vectors(points), loop, true, filterOf(p.groups)
+	def.Points, def.IsLoop, def.EnableSensorEvents = w.vectors(points), loop, true
 	if !loop {
 		// As if it went on, so that nothing trips over the ends.
 		along := points[1].Sub(points[0])

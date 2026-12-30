@@ -27,8 +27,10 @@ func TestGame(t *testing.T) {
 	assert.Empty(t, g.All("nobody"))
 	g.Find("Second").SetHidden(true)
 	assert.False(t, g.Shown("Child"), "it is in something hidden")
-	g.Find("Second").JoinGroup("late")
-	assert.Len(t, g.Group("late"), 1)
+	assert.Equal(t, "Child", g.Name(g.Child(g.Find("Second"), "Child")))
+	counter, ok := script.Find[scripts.Counter](g)
+	assert.True(t, ok)
+	assert.Equal(t, "Counter", g.Name(counter))
 
 	g = gametest.Start(t, host)
 	assert.Equal(t, at, g.Find("First").Position(), "it starts over")

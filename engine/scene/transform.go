@@ -2,7 +2,6 @@ package scene
 
 import (
 	"math"
-	"slices"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 )
@@ -21,13 +20,7 @@ type Transform struct {
 	// Tint is multiplied with everything the entity and what moves with it shows.
 	// It is written like the color of a Text; empty changes nothing.
 	Tint string
-	// Groups are names for what the entity is, such as enemy, so that scripts can
-	// find all of a kind. Never change the slice in place: copies share it.
-	Groups []string
 }
-
-// InGroup says if the entity itself is in a group.
-func (t Transform) InGroup(group string) bool { return slices.Contains(t.Groups, group) }
 
 // NewTransform returns a transform that changes nothing.
 func NewTransform() Transform { return Transform{Scale: api.Vec2{X: 1, Y: 1}} }

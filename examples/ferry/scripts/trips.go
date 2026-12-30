@@ -1,10 +1,6 @@
 package scripts
 
-import (
-	"strings"
-
-	"github.com/fredrikkvalvik/gomeng/engine/script"
-)
+import "github.com/fredrikkvalvik/gomeng/engine/script"
 
 func init() {
 	script.RegisterData("isles", func() Isle { return Isle{Radius: 5} })
@@ -37,8 +33,7 @@ func (v *IsleView) be(ctx script.Context, m BeIsle) {
 	script.Set(ctx, model)
 }
 
-// Isle is a place where the boat can stop. The entity with the same name as the entry has
-// its Model, and a child Jetty.
+// Isle is a place where the boat can stop. A Port says which entity it is.
 type Isle struct {
 	Radius float64 `gizmo:"radius"` // as far as the boat cannot come
 	Icon   int     // the frame that stands for it
@@ -49,16 +44,29 @@ type Isle struct {
 	Animation string
 }
 
-// keyOf returns the entry that belongs to the entity of an isle.
-func keyOf(isle script.Entity) string { return strings.ToLower(isle.Name()) }
+// Port is an isle in the game, and what belongs to it there.
+type Port struct {
+	Isle  script.Ref[Isle]
+	Place script.EntityRef // the isle itself
+	Jetty script.EntityRef
+	Sign  script.EntityRef // on the chart
+	Waits script.EntityRef // the dot on the sign, for when somebody waits
+}
 
-func isleOf(e script.Entity) script.Ref[Isle] {
-	for _, isle := range script.AllData[Isle]() {
-		if isle.String() == keyOf(e) {
-			return isle
+// Waiter is somebody who waits for the boat.
+type Waiter struct {
+	At  script.Ref[Isle]
+	Who script.EntityRef
+}
+
+// waitingAt counts who waits on an isle.
+func waitingAt(all []Waiter, isle script.Ref[Isle]) (count int) {
+	for _, waiter := range all {
+		if waiter.At == isle {
+			count++
 		}
 	}
-	return script.Ref[Isle]{}
+	return count
 }
 
 // Trip is somebody who wants to go somewhere.

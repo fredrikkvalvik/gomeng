@@ -2,7 +2,6 @@ package script
 
 import (
 	"fmt"
-	"iter"
 	"reflect"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
@@ -31,7 +30,7 @@ func NewLoader[T System](make func() T) Loader {
 
 // Loaded returns the system of a type in the game that something is in, which is a Subject
 // or a Game. If the game does not load it, the script stops.
-func Loaded[T System](in interface{ Game() Game }) T {
+func Loaded[T System](in InGame) T {
 	found, ok := in.Game().System(reflect.TypeFor[T]()).(T)
 	if !ok {
 		typ := reflect.TypeFor[T]()
@@ -41,16 +40,6 @@ func Loaded[T System](in interface{ Game() Game }) T {
 		panic(fmt.Sprintf("the game does not load the system %v: give it to script.NewHost in Host", typ))
 	}
 	return found
-}
-
-// Each goes through all components of a type, with the entities they are on. The pointer is to
-// the component itself, so a system can change it. For components of the engine it is to a copy:
-// change those with Set.
-func Each[T any](game Game) iter.Seq2[Entity, *T] {
-	return func(yield func(Entity, *T) bool) {
-		var like T
-		game.EachComponent(like, func(on Entity, component any) bool { return yield(on, component.(*T)) })
-	}
 }
 
 // RegisterComponent makes a struct available as a component. Call it from init, once per

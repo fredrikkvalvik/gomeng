@@ -13,6 +13,7 @@ func init() {
 // MainMenu handles the buttons of the main menu.
 type MainMenu struct {
 	Game script.SceneRef
+	Best script.EntityRef // the text with the record
 
 	Continue, NewGame, Help, Quit script.EntityRef // the buttons
 }
@@ -29,7 +30,7 @@ func (m *MainMenu) Start(ctx script.Context) {
 	}
 	best, won := 0, 0
 	ctx.Recall(wins, &won)
-	if record, ok := ctx.Child("Best"); ok && ctx.Recall(bestWave, &best) {
+	if record, ok := ctx.Entity(m.Best); ok && ctx.Recall(bestWave, &best) {
 		record.SetText(fmt.Sprintf("Best: wave %d of %d   Won: %d", best, len(waves), won))
 		record.SetHidden(false)
 	}

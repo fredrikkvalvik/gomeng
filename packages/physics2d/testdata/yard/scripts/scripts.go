@@ -18,8 +18,8 @@ func init() {
 
 // Ear remembers what its entity has touched.
 type Ear struct {
-	Touched []string // names
-	Parted  []string
+	Touched []script.EntityRef
+	Parted  []script.EntityRef
 	Way     script.Vec2 // the last one
 	Speed   float64
 }
@@ -31,12 +31,12 @@ func (e *Ear) Handlers() []script.Handler {
 }
 
 func (e *Ear) touch(ctx script.Context, t physics2d.Touched) {
-	e.Touched = append(e.Touched, t.Other.Name())
+	e.Touched = append(e.Touched, t.Other.Ref())
 	e.Way, e.Speed = t.Way, t.Speed
 }
 
 func (e *Ear) part(ctx script.Context, p physics2d.Parted) {
-	e.Parted = append(e.Parted, p.Other.Name())
+	e.Parted = append(e.Parted, p.Other.Ref())
 }
 
 func (e *Ear) Update(ctx script.Context, dt float64) {}
@@ -49,8 +49,8 @@ type Walker struct {
 	Right  bool
 	Top    bool
 	Bottom bool
-	On     string // a name
-	Ground bool   // what OnGround said before that
+	On     script.EntityRef
+	Ground bool // what OnGround said before that
 }
 
 func (w *Walker) ScriptName() string { return "Walker" }
@@ -64,8 +64,8 @@ func (w *Walker) Update(ctx script.Context, dt float64) {
 	if hit.Top || hit.Bottom {
 		w.Going.Y = 0
 	}
-	w.Left, w.Right, w.Top, w.Bottom, w.On = hit.Left, hit.Right, hit.Top, hit.Bottom, ""
+	w.Left, w.Right, w.Top, w.Bottom, w.On = hit.Left, hit.Right, hit.Top, hit.Bottom, script.EntityRef{}
 	if hit.On != nil {
-		w.On = hit.On.Name()
+		w.On = hit.On.Ref()
 	}
 }

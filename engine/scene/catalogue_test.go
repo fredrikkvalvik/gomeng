@@ -24,7 +24,6 @@ func shapeOf(t *testing.T, fields []api.FieldShape, name string) api.FieldShape 
 func TestFieldsOfComponents(t *testing.T) {
 	types := EngineTypes()
 	assert.Equal(t, api.Shape{Kind: api.KindString, Refers: api.SheetRef{}.RefersTo()}, shapeOf(t, types.Fields("Sprite"), "Sheet").Shape)
-	assert.Equal(t, api.Shape{Kind: api.KindList, Item: &api.Shape{Kind: api.KindString}}, shapeOf(t, TransformFields(), "Groups").Shape)
 	assert.Equal(t, &api.Limits{Least: 0, Most: 1}, shapeOf(t, types.Fields("Music"), "Volume").Limits)
 	assert.Nil(t, shapeOf(t, types.Fields("Music"), "File").Limits)
 	assert.Nil(t, types.Fields("Script"))

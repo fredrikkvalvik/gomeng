@@ -19,6 +19,8 @@ const (
 type Enemy struct {
 	Fall script.SoundRef
 
+	Health, Fill script.EntityRef // the bar above it, and how full it is
+
 	state enemyState
 }
 
@@ -45,7 +47,7 @@ func (e *Enemy) Become(ctx script.Context, be BeEnemy) {
 	sprite, _ := script.Get[script.Sprite](ctx)
 	sprite.Sheet = kind.Sheet
 	script.Set(ctx, sprite)
-	if health, ok := ctx.Child("Health"); ok {
+	if health, ok := ctx.Entity(e.Health); ok {
 		sheet, _ := script.SheetOf(kind.Sheet)
 		health.SetPosition(script.Vec2{Y: -(sheet.FrameSize.Y/2 + 3) / unitPixels})
 	}
@@ -109,12 +111,12 @@ func (e *Enemy) leave(ctx script.Context, hurts int) {
 }
 
 func (e *Enemy) showHealth(ctx script.Context) {
-	bar, ok := ctx.Child("Health")
+	bar, ok := ctx.Entity(e.Health)
 	if !ok {
 		return
 	}
 	bar.SetHidden(false)
-	if inside, ok := bar.Child("Fill"); ok {
+	if inside, ok := ctx.Entity(e.Fill); ok {
 		wide := max(healthWidth*e.state.Health/e.state.Most, 1)
 		panel, _ := script.Get[script.Panel](inside)
 		panel.Size.X, panel.Color = float64(wide), healthy

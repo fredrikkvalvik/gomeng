@@ -7,7 +7,10 @@ import (
 )
 
 // Walker writes down what it finds out about the map it is on.
-type Walker struct{ Heard []string }
+type Walker struct {
+	Trees script.EntityRef // with a map that is also in the way
+	Heard []string
+}
 
 func (w *Walker) ScriptName() string { return "Walker" }
 
@@ -35,7 +38,7 @@ func (w *Walker) Start(ctx script.Context) {
 	w.hear(path)
 	w.hear(tiles.CellAt(script.Vec2{X: 9, Y: -1}), tiles.Center(to))
 	tiles.SetTile(from, 99)
-	if trees, ok := ctx.Find("trees"); ok {
+	if trees, ok := ctx.Entity(w.Trees); ok {
 		more, _ := trees.Map()
 		wet.Maps = []script.Map{more}
 		path, ok = tiles.Path(from, to, wet)

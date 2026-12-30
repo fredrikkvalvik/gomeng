@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"log/slog"
 	"reflect"
-	"slices"
 	"strings"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
@@ -22,8 +21,6 @@ func (e scriptEntity) Ref() api.EntityRef { return entityRef(e.entity.ID()) }
 
 // entityRef is for scripts. The engine itself uses IDs.
 func entityRef(id string) api.EntityRef { return api.RefTo[api.EntityRef](id) }
-
-func (e scriptEntity) Name() string { return e.entity.Name }
 
 func (e scriptEntity) Position() api.Vec2 { return e.entity.Transform.Position }
 
@@ -164,20 +161,6 @@ func (e scriptEntity) SetDisabled(disabled bool) {
 	buttons[0].Disabled = disabled
 }
 
-func (e scriptEntity) InGroup(group string) bool { return e.entity.Transform.InGroup(group) }
-
-func (e scriptEntity) JoinGroup(group string) {
-	if t := &e.entity.Transform; !t.InGroup(group) {
-		t.Groups = append(slices.Clone(t.Groups), group)
-	}
-}
-
-func (e scriptEntity) LeaveGroup(group string) {
-	if t := &e.entity.Transform; t.InGroup(group) {
-		t.Groups = slices.DeleteFunc(slices.Clone(t.Groups), func(other string) bool { return other == group })
-	}
-}
-
 // warnOnce warns about something that would otherwise be said on every update.
 func (g *game) warnOnce(problem string, e *scene.Entity) {
 	if key := e.ID() + problem; !g.warned[key] {
@@ -216,13 +199,6 @@ func (e scriptEntity) Covers3D() (first, last api.Vec3) {
 	return box.Min, box.Max
 }
 
-func (e scriptEntity) Child(name string) (api.Entity, bool) {
-	child := e.game.find(func(other *scene.Entity) bool {
-		return other.Name == name && other != e.entity && other.MovesWith(e.entity)
-	})
-	return e.game.forScripts(child)
-}
-
 // forScripts returns an entity as scripts see it, and false if it is nil.
 func (g *game) forScripts(e *scene.Entity) (api.Entity, bool) { return scriptEntity{e, g}, e != nil }
 
@@ -236,30 +212,6 @@ func (c scriptContext) Log(msg string) { c.game.logger().Info(msg, "script", c.s
 
 func (c scriptContext) Entity(ref api.EntityRef) (api.Entity, bool) {
 	return c.game.forScripts(c.game.Entity(ref.String()))
-}
-
-func (c scriptContext) Find(name string) (api.Entity, bool) {
-	var found *scene.Entity
-	for _, w := range c.game.searched() {
-		for _, e := range w.scene.Entities() {
-			if e.Name != name {
-				continue
-			}
-			if found != nil {
-				c.game.warnOnce(fmt.Sprintf("a script looks for the one %q, but there are several", name), c.entity)
-				return c.game.forScripts(found)
-			}
-			found = e
-		}
-		if found != nil {
-			break // one in the current scene stands in for one in the global scene
-		}
-	}
-	return c.game.forScripts(found)
-}
-
-func (c scriptContext) Group(group string) []api.Entity {
-	return c.game.all(func(e *scene.Entity) bool { return e.Transform.InGroup(group) })
 }
 
 func (c scriptContext) KeyHeld(key api.Key) bool {

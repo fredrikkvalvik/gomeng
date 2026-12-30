@@ -18,5 +18,10 @@ template = "enemy"
 herd = true
 
 [[entry]]
+key = "helped"
+template = "enemy"
+helped = true
+
+[[entry]]
 key = "flat"
 template = "enemy"

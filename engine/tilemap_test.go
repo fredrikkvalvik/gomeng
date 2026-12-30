@@ -79,7 +79,11 @@ func TestStyles(t *testing.T) {
 func TestMapsForScripts(t *testing.T) {
 	h := newMapper(t, part(t, "trees", "", tilemap(api.RefTo[api.SheetRef]("tall"), []int{0, 1})))
 	logs := logged(t)
-	add(t, h.g, withScript(part(t, "map", "", lake()), "Walker"))
+	walker := withScript(part(t, "map", "", lake()), "Walker")
+	walker.Components[0].Fields = append(walker.Components[0].Fields, api.Field{Name: "Fields", Value: api.Value{
+		Kind: api.KindStruct, Fields: []api.Field{{Name: "Trees", Value: entityValue("trees")}},
+	}})
+	add(t, h.g, walker)
 	h.g.step(0.1)
 	require.Empty(t, h.g.ScriptProblem())
 	var heard []string

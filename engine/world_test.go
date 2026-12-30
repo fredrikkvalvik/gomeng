@@ -47,17 +47,23 @@ func newSmall(t testing.TB, do string) *game {
 	clear(g.models)
 	require.NoError(t, g.Load(fromFile(t, "scenes/main.toml")))
 	verb, what, _ := strings.Cut(do, " ")
-	fields := map[string]string{"Do": do}
+	setFirst(t, g, "Do", textValue(verb))
 	switch verb {
-	case "spawn", "adopt", "orphan":
-		fields["Made"] = what
+	case "spawn", "adopt":
+		setFirst(t, g, "Made", textValue(what))
+		setFirst(t, g, "Whom", entityValue("second"))
+	case "destroy", "dress":
+		setFirst(t, g, "Whom", entityValue(what))
 	case "switch":
-		fields["Next"] = what
-	}
-	for name, v := range fields {
-		require.NoError(t, g.Apply(scene.SetField{Entity: "first1", Component: 0, Field: name, Value: textValue(v)}))
+		setFirst(t, g, "Next", textValue(what))
 	}
 	return g
+}
+
+// setFirst sets a field of the script on the entity First.
+func setFirst(t testing.TB, g *game, field string, to api.Value) {
+	t.Helper()
+	require.NoError(t, g.Apply(scene.SetField{Entity: "first1", Component: 0, Field: field, Value: to}))
 }
 
 func textValue(s string) api.Value { return api.Value{Kind: api.KindString, String: s} }
@@ -120,7 +126,7 @@ func TestSpawn(t *testing.T) {
 	require.NotNil(t, enemy)
 	assert.Equal(t, api.Vec2{X: 10, Y: 20}, enemy.Transform.Position, "it updates only from the next step")
 	assert.Same(t, enemy, named(g, "Hat").Parent())
-	assert.Equal(t, textValue("First"), field(t, g, enemy, "Heard"), "it starts, and then gets the message")
+	assert.Equal(t, entityValue("first1"), field(t, g, enemy, "Heard"), "it starts, and then gets the message")
 	assert.EqualValues(t, 4, births(t, g))
 	_, others := g.Running()
 	assert.Equal(t, []string{"Counter", "Enemy", "Hat"}, namesOfOthers(others))
@@ -145,8 +151,8 @@ func TestSpawnUnder(t *testing.T) {
 
 func TestSpawnUnderNobody(t *testing.T) {
 	logs := logged(t)
-	g := newSmall(t, "orphan enemy")
-	require.NoError(t, g.Apply(scene.SetField{Entity: named(g, "First").ID(), Field: "Gone", Value: entityValue("nobody")}))
+	g := newSmall(t, "adopt enemy")
+	setFirst(t, g, "Whom", entityValue("nobody"))
 	g.step(1)
 	assert.Nil(t, named(g, "Enemy"), "the parent does not exist")
 	assert.Empty(t, logs.String())
@@ -164,7 +170,8 @@ func TestSpawnUnderInTheGlobalScene(t *testing.T) {
 
 func TestScriptsChangeHowThingsLook(t *testing.T) {
 	logs := logged(t)
-	g := newSmall(t, "dress Second")
+	g := newSmall(t, "dress second")
+	setFirst(t, g, "Label", entityValue("label1"))
 	add(t, g, scene.EntityData{ID: "label1", Name: "Label", Parent: "child1", Transform: scene.NewTransform(),
 		Components: []scene.ComponentData{{Type: "Text"}}})
 	g.step(1)
@@ -194,7 +201,7 @@ func TestSpawnThatFails(t *testing.T) {
 }
 
 func TestDestroy(t *testing.T) {
-	g := newSmall(t, "destroy Second")
+	g := newSmall(t, "destroy second")
 	second := named(g, "Second")
 	g.step(1)
 	assert.Nil(t, g.Entity("second"))
@@ -409,7 +416,7 @@ func TestStateContinuesInAnotherScene(t *testing.T) {
 }
 
 func TestEditsAfterScriptsChangedTheScene(t *testing.T) {
-	g := newSmall(t, "destroy Second")
+	g := newSmall(t, "destroy second")
 	inEditor, _, err := scene.EngineTypes().Load(os.DirFS("."), "scenes/main.toml")
 	require.NoError(t, err)
 	g.step(1)

@@ -15,7 +15,8 @@ import (
 type Host struct {
 	systems []Loader
 
-	live map[int]*instance
+	live  map[int]*instance
+	given map[EntityRef]Script // by a preview, for entities that are not made yet
 
 	byEntity  map[string][]int            // the scripts on each entity
 	listeners map[reflect.Type][]listener // the handlers of each message
@@ -43,6 +44,7 @@ func NewHost(systems ...Loader) *Host {
 	return &Host{
 		systems:   systems,
 		live:      map[int]*instance{},
+		given:     map[EntityRef]Script{},
 		byEntity:  map[string][]int{},
 		listeners: map[reflect.Type][]listener{},
 		warned:    map[reflect.Type]bool{},
@@ -69,6 +71,10 @@ func (h *Host) Create(id int, name string, ctx api.Context) (err error) {
 	create, ok := registry[name]
 	if name == api.PreviewScript {
 		create, ok = func() Script { return &preview{} }, true
+	}
+	if given, there := h.given[ctx.Ref()]; there {
+		create, ok = func() Script { return given }, true
+		delete(h.given, ctx.Ref())
 	}
 	if !ok {
 		return fmt.Errorf("no script is named %q", name)

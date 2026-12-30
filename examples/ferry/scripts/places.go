@@ -20,6 +20,15 @@ func placeOf(ctx script.Context, e script.Entity) script.Vec3 {
 	return at
 }
 
+// onSea returns the place on the sea of what a field points to.
+func onSea(ctx script.Context, ref script.EntityRef) script.Vec2 {
+	e, ok := ctx.Entity(ref)
+	if !ok {
+		return script.Vec2{}
+	}
+	return flat(placeOf(ctx, e))
+}
+
 // put moves an entity.
 func put(e script.Entity, at script.Vec3) {
 	place, _ := script.Get[script.Transform3D](e)
@@ -31,10 +40,10 @@ func put(e script.Entity, at script.Vec3) {
 const long = 4
 
 // jetty returns where the jetty of an isle begins and ends.
-func jetty(ctx script.Context, isle script.Entity) (from, to script.Vec2) {
-	e, ok := isle.Child("Jetty")
+func jetty(ctx script.Context, port Port) (from, to script.Vec2) {
+	e, ok := ctx.Entity(port.Jetty)
 	if !ok {
-		return flat(placeOf(ctx, isle)), flat(placeOf(ctx, isle))
+		return onSea(ctx, port.Place), onSea(ctx, port.Place)
 	}
 	// An isle is never turned, so what its jetty goes to is turned as the jetty is.
 	place, _ := script.Get[script.Transform3D](e)

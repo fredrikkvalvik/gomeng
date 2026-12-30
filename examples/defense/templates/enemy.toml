@@ -17,7 +17,7 @@ frame = 0
 [[entity.component]]
 type = "Script"
 name = "Enemy"
-fields = { Fall = "assets/fall.wav" }
+fields = { Fall = "assets/fall.wav", Fill = { entity = "f1llhp" }, Health = { entity = "w9jujc" } }
 
 [[entity]]
 id = "w9jujc"

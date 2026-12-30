@@ -21,7 +21,8 @@ type Results struct {
 	Again  script.SceneRef
 	Menu   script.SceneRef
 
-	SailAgain, Leave script.EntityRef // the buttons
+	SailAgain, Leave   script.EntityRef // the buttons
+	Title, Words, Best script.EntityRef // the texts
 
 	Over DayOver
 }
@@ -49,14 +50,14 @@ func (r *Results) Show(ctx script.Context, due ResultDue) {
 			best = r.Over.Left
 			ctx.Store(bestTime, best)
 		}
-		write(ctx, "Best", "Best: "+clock(best))
+		write(ctx, r.Best, "Best: "+clock(best))
 	case r.Over.Sunk:
 		title, words = "The boat has sunk", "Keep away from rocks and whales."
 	}
-	write(ctx, "Title", title)
-	write(ctx, "Words", words)
+	write(ctx, r.Title, title)
+	write(ctx, r.Words, words)
 	if !r.Over.Won {
-		write(ctx, "Best", fmt.Sprintf("%d of %d people got home.", r.Over.Landed, r.Over.All))
+		write(ctx, r.Best, fmt.Sprintf("%d of %d people got home.", r.Over.Landed, r.Over.All))
 	}
 	ctx.Play(sound)
 	open(ctx)

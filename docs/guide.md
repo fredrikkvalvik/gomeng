@@ -2473,7 +2473,7 @@ A model that should look ahead has its front towards Z.
 A `View3D` shows what a second camera sees. In `ferry`, the chart in the corner is one: it looks at the sea from above.
 
 1. Add an entity with a `Camera3D`, and switch its `Screen` off, so that it does not fill the screen.
-2. Add a `View3D` to something 2D, and type the name of the camera's entity in its `Camera`.
+2. Add a `View3D` to something 2D, and choose the camera's entity in its `Camera`.
 
 `Size` is in pixels, like that of an image. `Pixels` says of how many rows of pixels the picture is made: with 40, the 3D world in there looks like pixel art, while the text next to it stays sharp. `NoSky` leaves the sky out, so that you see a model without a background.
 

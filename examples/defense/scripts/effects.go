@@ -23,9 +23,9 @@ func open(ctx script.Context) {
 	})
 }
 
-// write sets the text of something that moves with an entity.
-func write(on script.Entity, name, text string) {
-	if child, ok := on.Child(name); ok {
-		child.SetText(text)
+// write sets the text of an entity.
+func write(ctx script.Context, on script.EntityRef, text string) {
+	if e, ok := ctx.Entity(on); ok {
+		e.SetText(text)
 	}
 }

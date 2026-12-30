@@ -210,6 +210,27 @@ func TestAPreviewThatRemembers(t *testing.T) {
 	assert.Empty(t, v.problems)
 }
 
+// A preview can have scripts that nothing else knows.
+func TestAPreviewWithHelpers(t *testing.T) {
+	skipIfShort(t)
+	g, v := previewed(t, "testdata/world")
+	v.ask("ideas", "helped")
+	waitForPreview(t, g)
+	p := g.previews.of(0)
+	for range 3 {
+		g.previews.update(g)
+	}
+	assert.Empty(t, v.problems)
+	var at []float64
+	for _, e := range p.game.current.scene.Entities() {
+		if e.Name == "Enemy" {
+			at = append(at, e.Transform.Position.X)
+		}
+	}
+	require.Len(t, at, 2, "each helper has its own fields")
+	assert.Equal(t, 1.0, at[1]-at[0], "and its own place") // both move on in every update
+}
+
 // The preview of a tower has the scripts of the whole game that a tower meets.
 func TestTheFiringRangeOfDefense(t *testing.T) {
 	skipIfShort(t)
@@ -248,10 +269,12 @@ func TestTheFiringRangeOfDefense(t *testing.T) {
 	next := *v.wants
 	next.Handles = []api.PreviewHandle{{Name: "To", Place: api.Vec3{X: 5}}}
 	v.wants = &next
-	watch(1)
-	shots, _ = watch(4)
+	watch(0.1)
+	shots, _ = watch(0.5)
 	assert.Zero(t, shots, "that is too far away")
-	assert.Equal(t, api.Vec2{X: 5}, named(p.game, "Enemy").Transform.Position)
+	assert.InDelta(t, 4.5, named(p.game, "Enemy").Transform.Position.X, 0.4, "it comes from there")
+	shots, _ = watch(3)
+	assert.Positive(t, shots)
 
 	next.Remembered = []api.Field{{Name: "Enemy", Value: api.Value{Kind: api.KindString, String: "ogre"}}}
 	g.previews.update(g)
