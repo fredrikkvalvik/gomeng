@@ -256,6 +256,9 @@ Choices made after [the brief](brief.md). Where they differ, this file wins.
 | A shortcut that the editor needs is not given to a command of a game, and it is the same list on all systems. | An older game keeps working with a newer editor, and acts the same everywhere. |
 | Undo in the workbench of an entry never takes back the making of that entry. | One Cmd+Z too many would close the window. The main window can still do it. |
 | What a workbench does from the menu is a command. An action is what a player does. | Owner's choice. Each word means one thing. |
+| Every command of the editor is registered once, with what it works on. Menus, shortcuts, buttons and Go to Anything are made from that. | Owner's wish. Nothing is missing in one place, and new parts of the UI only hook into it. |
+| A command that changes the project is one step for Undo, or says that it cannot be undone and asks first. | One rule that a test can check for all of them. |
+| Commands name the main key, never a system, and take no key that text fields use on macOS, Windows or Linux. | Owner's wish. The editor is for all three. |
 | A type has one preview: small in the inspector, and large on the surface of its workbench. | Two ways to say what an entry looks like did half of the same job each. |
 | What belongs to one entry goes inside it, and what several share is referred to. Things of different kinds are blocks. | A level of a weapon means nothing without the weapon. Sheets, curves and maps are made this way too. |
 | The inspector shows every list as one kind of table, and below it what does not fit in a cell, for the selected row. | One thing to learn, for structs and references, in data and in scripts. A game needs no tool to edit what it can describe. |
