@@ -113,7 +113,7 @@ func in3D(entities []session.Entity) bool {
 func viewSwitch(m *model) []fluidui.Element {
 	side := func(id, text, tooltip string, own bool) []fluidui.Element {
 		button := func(id string, variant fluidui.Variant) fluidui.Element {
-			return fluidui.Button(text).ID(id).Variant(variant).Size(34, rowHeight).AccessibleName(tooltip).WithTooltip(tooltip).
+			return fluidui.Button(text).ID(id).Variant(variant).Size(34, rowHeight).AccessibleName(tooltip).WithTooltip(tooltip).WithTooltipOptions(tips).
 				OnClick(func() { m.ownEye.Set(own) })
 		}
 		is := func(now bool) fluidui.Ref[bool] {

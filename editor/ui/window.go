@@ -10,6 +10,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 	"github.com/wailsapp/wails/v3/pkg/events"
@@ -239,8 +240,12 @@ func toolbar(m *model) fluidui.Element {
 	}, slices.Concat(viewSwitch(m), snapControls(m))...)...).Gap(space).Padding(space).Align(fluidui.AlignCenter).NoShrink().BindVisible(m.hasProject)
 }
 
+// tips is for every tooltip. It waits, and goes away with the pointer: one that stays open takes
+// the click that is meant for the button below it.
+var tips = fluidui.TooltipOptions{OpenDelay: new(600 * time.Millisecond), DisableHoverableContent: true}
+
 func iconButton(id, icon, name string, onClick func()) fluidui.Element {
-	return fluidui.Button("").ID(id).Icon(icon).AccessibleName(name).WithTooltip(name).
+	return fluidui.Button("").ID(id).Icon(icon).AccessibleName(name).WithTooltip(name).WithTooltipOptions(tips).
 		Variant(fluidui.Ghost).Size(26, rowHeight).OnClick(onClick)
 }
 

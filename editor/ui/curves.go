@@ -177,7 +177,7 @@ func (c *curveEditor) element() fluidui.Element {
 			return at >= 0 && at < len(orStraight(curve)) && len(orStraight(curve)) > leastPoints
 		})
 		shapes := fluidui.NewDropdownMenu("", fluidui.DropdownMenuProps{Variant: fluidui.Ghost, Options: curveShapeOptions(), OnAction: c.reshape}).
-			ID(c.id+"/shapes").Icon("shapes").AccessibleName("Shapes for "+c.name).WithTooltip("Ready-made shapes").Size(40, rowHeight)
+			ID(c.id+"/shapes").Icon("shapes").AccessibleName("Shapes for "+c.name).WithTooltip("Ready-made shapes").WithTooltipOptions(tips).Size(40, rowHeight)
 		parts = append(parts, fluidui.FlexRow(
 			shapes,
 			fluidui.FlexRow().Grow(1),

@@ -269,7 +269,7 @@ func (b *fileBrowser) card(c fileCard) fluidui.Element {
 		picture = fluidui.NewIcon(iconOf(c.file.Kind), fluidui.IconOptions{Color: fileInkOf(c.file.Kind)}).Size(cardPicture/2, cardPicture/2)
 	}
 	marked := b.current.Get() == c.file.Path && c.folder == ""
-	button := wideButton(b.id+"/"+c.path(), c.name(), func() { b.open(c) }).WithTooltip(c.path())
+	button := wideButton(b.id+"/"+c.path(), c.name(), func() { b.open(c) }).WithTooltip(c.path()).WithTooltipOptions(tips)
 	button.Widget.Draggable, button.Widget.DragType, button.Widget.DragData = b.drags && c.folder == "", cardDrag, c
 	button.Widget.DragPaint = func(r *fluidui.Renderer, bounds fluidui.Rect) { b.paintDragged(r, bounds, c) }
 	card := fluidui.FlexColumn(

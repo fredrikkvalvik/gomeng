@@ -304,7 +304,7 @@ func (p *spritePicker) card(s api.Sprite) fluidui.Element {
 	name := nameOfSprite(s)
 	short := strings.TrimPrefix(name, string(s.Sheet)+" ")
 	card := fluidui.FlexColumn(
-		wideButton(spritePickerID+"/"+name, name, func() { p.choose(s) }).WithTooltip(name),
+		wideButton(spritePickerID+"/"+name, name, func() { p.choose(s) }).WithTooltip(name).WithTooltipOptions(tips),
 		fluidui.NewCustom(func(r *fluidui.Renderer, bounds fluidui.Rect) { p.m.sprites.paint(r, bounds, s) }).Size(spriteSide, spriteSide),
 		fluidui.Text(short).FontSize(10).Truncate().MaxWidth(fluidui.Px(spriteCardWidth-space)),
 	).Size(spriteCardWidth, spriteCardHeight).Padding(space / 2).Align(fluidui.AlignCenter).NoShrink()

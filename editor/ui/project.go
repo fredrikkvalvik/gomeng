@@ -83,7 +83,7 @@ func projectPane(m *model) fluidui.Element {
 	outside := fluidui.Computed(m.inside, func(in bool) bool { return !in })
 	inProject := thing{kind: theProject}
 	add := fluidui.NewDropdownMenu("", fluidui.DropdownMenuProps{Variant: fluidui.Ghost, OnAction: func(id string) { m.act(id, inProject) }}).
-		ID("make").Icon("plus").AccessibleName("New").WithTooltip("New").Size(26, rowHeight).BindEnabled(m.hasScene).
+		ID("make").Icon("plus").AccessibleName("New").WithTooltip("New").WithTooltipOptions(tips).Size(26, rowHeight).BindEnabled(m.hasScene).
 		BindOptions(fluidui.Computed(m.hasScene, func(bool) []fluidui.SelectOption { return m.optionsOf(inProject) }))
 	icon := fluidui.NewCustom(func(r *fluidui.Renderer, bounds fluidui.Rect) {
 		m.markOf(session.Place{Scene: m.sceneFile.Get()}).paint(r, bounds)

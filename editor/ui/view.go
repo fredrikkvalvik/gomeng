@@ -66,7 +66,7 @@ func (v *viewControls) around(surface fluidui.Element, pointer func(event fluidu
 		hand("/hand", fluidui.Ghost, false), hand("/hand/on", fluidui.Secondary, true),
 		iconButton(v.id+"/out", "minus", "Zoom out (pinch, wheel or −)", func() { v.step(1 - zoomStep) }),
 		fluidui.Button("").ID(v.id+"/percent").BindText(v.percent).Variant(fluidui.Ghost).Size(64, rowHeight).
-			AccessibleName("Fit in the window").WithTooltip("Fit in the window ("+v.m.nameOf(fitKeys)+")").OnClick(v.back).BindVisible(flat),
+			AccessibleName("Fit in the window").WithTooltip("Fit in the window ("+v.m.nameOf(fitKeys)+")").WithTooltipOptions(tips).OnClick(v.back).BindVisible(flat),
 		iconButton(v.id+"/home", "house", "Go back to the start ("+v.m.nameOf(fitKeys)+")", v.back).BindVisible(in3D),
 		iconButton(v.id+"/in", "plus", "Zoom in (pinch, wheel or +)", func() { v.step(1 / (1 - zoomStep)) }),
 		iconButton(v.id+"/all", "maximize", "Show everything (Shift+F). F shows what is selected", v.of.showAll),
