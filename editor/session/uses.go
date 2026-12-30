@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
+	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
@@ -107,6 +108,53 @@ func (s *Session) usesOf(name string, doc *sceneDocument) (uses []Use, err error
 			}
 			for _, r := range data.References(*s.data.types, known, e.OwnFields(i, fields)) {
 				uses = append(uses, Use{r, Place{Scene: name, Entity: e.ID()}, fmt.Sprintf("%s, %s, %s", SceneTitle(name), e.Name, label)})
+			}
+		}
+	}
+	return uses, nil
+}
+
+// usesOfFile returns every place that refers to a scene or template: in fields, and where a
+// template is placed. Call it with mu held, and only when the types are known.
+func (s *Session) usesOfFile(name string) (uses []string, err error) {
+	types := *s.data.types
+	kind, title := api.FileScene, SceneTitle(filepath.Base(name))
+	if s.isTemplate(s.fileOf(name)) {
+		kind = api.FileTemplate
+	}
+	add := func(in string, known []api.FieldShape, fields []api.Field) {
+		for _, path := range data.FileReferences(types, known, fields, kind, title) {
+			uses = append(uses, in+", "+strings.Join(path, ", "))
+		}
+	}
+	for _, t := range s.data.tables {
+		if typ := s.typeOf(t); typ != nil {
+			for _, e := range t.Entries {
+				add(entryIn(t.Name, e.Key), types.Structs[typ.Struct].Fields, e.Fields)
+			}
+		}
+	}
+	for _, other := range slices.Concat(s.scenes, s.templates) {
+		if other == name {
+			continue // it goes too
+		}
+		doc := s.sceneAt(s.fileOf(other))
+		if doc == nil {
+			if doc, err = s.openScene(s.fileOf(other)); err != nil {
+				return nil, err
+			}
+		}
+		for _, e := range doc.Entities() {
+			in := SceneTitle(other) + ", " + e.Name
+			if p := e.Placed(); kind == api.FileTemplate && p != nil && p.Template == title {
+				uses = append(uses, in)
+			}
+			for i, c := range e.Components {
+				label, known, fields, err := s.fieldsOf(c)
+				if err != nil {
+					return nil, err
+				}
+				add(in+", "+label, known, e.OwnFields(i, fields))
 			}
 		}
 	}

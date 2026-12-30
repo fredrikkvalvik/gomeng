@@ -231,6 +231,7 @@ const (
 	choiceCopy     = "copy"
 	choiceTemplate = "template"
 	choiceGroup    = "group"
+	choiceDelete   = "delete"
 )
 
 var newOptions = []fluidui.SelectOption{
@@ -259,6 +260,10 @@ func (l *projectList) menuOptions() []fluidui.SelectOption {
 	if l.canMove(l.clicked) {
 		options = append(options, fluidui.SelectOption{Kind: fluidui.MenuSeparator}, fluidui.SelectOption{Value: choiceGroup, Label: "Put in a New Group"})
 	}
+	if p := l.m.project.Get(); isFile {
+		options = append(options, fluidui.SelectOption{Kind: fluidui.MenuSeparator},
+			fluidui.SelectOption{Value: choiceDelete, Label: "Delete", Disabled: at.Scene == p.start || at.Scene == p.global})
+	}
 	return options
 }
 
@@ -280,5 +285,8 @@ func (l *projectList) act(choice string) {
 		l.begin(making{kind: newTemplate, under: under})
 	case choiceGroup:
 		l.begin(making{kind: newGroup, of: under, under: l.node(under).Parent})
+	case choiceDelete:
+		at, _ := placeOf(clicked)
+		l.m.askToDelete(at.Scene)
 	}
 }

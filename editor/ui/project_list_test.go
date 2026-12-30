@@ -148,6 +148,26 @@ func TestMakeUnderAnother(t *testing.T) {
 	})
 }
 
+func TestDeleteAScene(t *testing.T) {
+	inProject(t, yard, func(t *testing.T, e *editortest.Editor, list *editortest.Scope) {
+		remove := func(node, answer string) {
+			list.RightClick(node)
+			e.Click("Delete")
+			e.Dialog("Delete the file?", func(question *editortest.Scope) { question.Click(answer) })
+		}
+		list.Click("boss")
+		e.Click("Show the project")
+		remove("boss", "Cancel")
+		assert.Contains(t, list.Tree(), "  boss")
+
+		remove("boss", "Delete")
+		assert.NotContains(t, list.Tree(), "  boss")
+		assert.Contains(t, e.Game.Entities(), "Square", "it was open, so the first scene is now")
+		list.RightClick("main")
+		assert.True(t, e.IsDisabled("Delete"), "the game starts with it")
+	})
+}
+
 func TestMakeNoTemplateAfterAll(t *testing.T) {
 	editortest.Run(t, yard, func(t *testing.T, e *editortest.Editor) {
 		nothingMade := func() {

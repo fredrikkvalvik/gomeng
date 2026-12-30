@@ -3828,6 +3828,7 @@ The view on the left has two levels: the project, and what is inside the open sc
 
 - The project lists every scene, template and table of data. Click one to open it. A scene or template then shows its entities.
 - The plus makes a scene or template: type its name in the new row and press Enter, or Escape to change your mind. A right click on a row does the same, and lists the new one under it. **New Copy** there begins with everything that the scene has now.
+- **Delete**, in the menu of a right click, deletes a scene or template and its file. This cannot be undone. The scene that the game starts with and the global scene cannot be deleted, and neither can what a field refers to or a template that is placed somewhere.
 - To keep many scenes in order, drag one onto another. It is then listed under that one, such as the encounters of a map under the map. Drag it onto the heading **Scenes** to take it out again. **Put in a New Group**, in the menu of a right click, puts it under a name of your choice. All this works for templates too. It changes only the list: the game does not know it, and the files stay where they are.
 - The arrow above the entities leads out to the project again, and so does Escape. The scene stays open in the middle.
 - Scenes are blue, templates purple and data yellow. The house is the scene that the game starts with, and the globe is [the global scene](#going-to-another-scene), which is always there. A template also has a purple frame in the middle, so you see that you are changing all its copies.

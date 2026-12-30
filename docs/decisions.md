@@ -119,6 +119,7 @@ Choices made after [the brief](brief.md). Where they differ, this file wins.
 | The scene and all data share one history, and undo goes to what it changes. | The user thinks of what they did last, not of where. An undo that nobody sees is confusing. |
 | The editor checks edits to data; the game cannot refuse them. | Data can be edited while the game does not run or compile. |
 | An entry that is used cannot be deleted, also not by undo. | Nothing should point at an entry that is gone. |
+| Deleting a scene or template deletes its file after a question, and cannot be undone. One that is used cannot be deleted. | The history is about edits inside files. Nothing should point at a file that is gone. |
 | A type of data without a file is an empty table. | A new type can be filled in the editor at once. |
 | Renaming an entry changes its uses in data and in all scenes and templates. | They stay open with their edits, so undo can take everything back. |
 | Lists of things with their own numbers, such as effects, become blocks: their kind decides the fields. | Owner's idea. A reference says which thing, not how much. It works like the scripts on an entity. |

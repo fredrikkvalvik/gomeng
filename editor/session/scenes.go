@@ -80,6 +80,52 @@ func (s *Session) NewTemplate(name string) error {
 	})
 }
 
+// DeleteScene deletes the file of a scene or template, with the edits to it. That cannot be
+// undone. It refuses if the game begins with it or something refers to it. If it is the open
+// one, the scene that the game starts with is opened.
+func (s *Session) DeleteScene(name string) (err error) {
+	s.update(func() { err = s.deleteScene(name) })
+	return err
+}
+
+// deleteScene is DeleteScene for when mu is held.
+func (s *Session) deleteScene(name string) error {
+	if s.scene == nil || s.data.types == nil {
+		return errNotStarted
+	}
+	path := s.fileOf(name)
+	if path == s.starts || path == s.global {
+		return fmt.Errorf("%s cannot go, because the game begins with it", SceneTitle(name))
+	}
+	uses, err := s.usesOfFile(name)
+	if err != nil {
+		return fmt.Errorf("cannot find out what uses %s: %w", SceneTitle(name), err)
+	}
+	if len(uses) > 0 {
+		return errors.New(SceneTitle(name) + " cannot go, because it is used here:\n" + strings.Join(uses, "\n"))
+	}
+	next := s.scene
+	if next.path == path {
+		if next, err = s.opened(s.starts); err != nil {
+			return err
+		}
+	}
+	if err := os.Remove(path); err != nil {
+		return fmt.Errorf("delete %s: %w", SceneTitle(name), err)
+	}
+	if doc := s.sceneAt(path); doc != nil {
+		s.changes = slices.DeleteFunc(s.changes, func(c change) bool { return c.step.isAbout(doc) })
+		s.forgetEdits(doc)
+		s.open = slices.DeleteFunc(s.open, func(other *sceneDocument) bool { return other == doc })
+	}
+	delete(s.lastUses, name)
+	if next != s.scene {
+		s.enter(next)
+	}
+	s.listScenes()
+	return nil
+}
+
 // newFile makes a file and opens it. start returns what is in it, and the
 // directory if it is not that of the scenes.
 func (s *Session) newFile(kind, name string, start func(name string) (*scene.Scene, string)) error {

@@ -316,3 +316,41 @@ func TestAFileThatChangesEndsWhatBuildsOnIt(t *testing.T) {
 	assert.Equal(t, int64(5), s.table("levels").Entries[0].Fields[0].Value.Int)
 	assert.False(t, s.viewer.view().CanUndo, "the levels are not as they were before that step")
 }
+
+func TestDeleteSceneOnlyWhenUnused(t *testing.T) {
+	s, p := running(t)
+	require.NoError(t, p.conn.Send(protocol.Types{Types: api.Types{Scripts: []api.ScriptType{{Name: "Mover", Fields: []api.FieldShape{
+		{Name: "Next", Shape: api.Shape{Kind: api.KindString, File: api.FileScene}},
+	}}}}}))
+	s.waitFor(t, "the types", func(v View) bool { return len(v.Types.Scripts) > 0 })
+	next := func(name string) scene.Edit {
+		return scene.SetField{Entity: s.id, Component: 0, Field: "Next", Value: text(name)}
+	}
+	assert.ErrorContains(t, s.DeleteScene("main.toml"), "the game begins with it")
+
+	require.NoError(t, s.NewScene("menu", false))
+	_, err := s.Add(New{})
+	require.NoError(t, err)
+	require.NoError(t, s.OpenScene("main.toml"))
+	require.NoError(t, s.Edit(next("menu")))
+	assert.ErrorContains(t, s.DeleteScene("menu.toml"), "Next")
+	assert.Contains(t, s.viewer.view().Scenes, "menu.toml")
+
+	require.NoError(t, s.Edit(next("")))
+	require.NoError(t, s.DeleteScene("menu.toml"))
+	assert.Equal(t, []string{"main.toml"}, s.viewer.view().Scenes)
+	require.NoError(t, s.Save(false))
+	assert.NoFileExists(t, filepath.Join(filepath.Dir(s.path), "menu.toml"), "its edits are gone too")
+}
+
+func TestDeleteTemplateOnlyWhenNotPlaced(t *testing.T) {
+	s, p := running(t)
+	require.NoError(t, p.conn.Send(protocol.Types{Types: api.Types{Scripts: []api.ScriptType{{Name: "Mover"}}}}))
+	s.waitFor(t, "the types", func(v View) bool { return len(v.Types.Scripts) > 0 })
+	name := filepath.Join("templates", "tower.toml")
+	require.NoError(t, s.MakeTemplate(s.id, "tower"))
+	assert.ErrorContains(t, s.DeleteScene(name), "used here")
+	require.NoError(t, s.Edit(scene.RemoveEntity{Entity: s.id}))
+	require.NoError(t, s.DeleteScene(name))
+	assert.Empty(t, s.viewer.view().Templates)
+}

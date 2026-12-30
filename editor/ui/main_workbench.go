@@ -61,7 +61,7 @@ func (m *model) register() {
 		command{id: "move-down", label: "Move Down", do: func() { m.moveEntry(1) }},
 	)
 
-	m.dialogs = append(m.dialogs, m.leaving, m.conflict, m.renaming, m.copying, m.clearing, m.exporting.open, m.creating.open, m.code.open, m.finder.open)
+	m.dialogs = append(m.dialogs, m.leaving, m.conflict, m.renaming, m.copying, m.clearing, m.deleting, m.exporting.open, m.creating.open, m.code.open, m.finder.open)
 	m.keyDown, m.keyUp = m.keyInScene, m.takeBackFocus
 	m.grids = func() []*entryGrid {
 		all := []*entryGrid{m.data.entryGrid, m.sheets.entryGrid}

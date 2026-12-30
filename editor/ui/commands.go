@@ -550,6 +550,27 @@ func (m *model) openScene(name string) bool {
 	return err == nil
 }
 
+// askToDelete is about a scene or template, by the name of its file.
+func (m *model) askToDelete(name string) {
+	if !m.finishTyping() {
+		return
+	}
+	inCode, err := m.session().UsesInCode(plainTitle(name))
+	if m.report(err); err != nil {
+		return
+	}
+	question := "This deletes " + plainTitle(name) + ", and cannot be undone."
+	if len(inCode) > 0 {
+		var lines []string
+		for _, line := range inCode {
+			lines = append(lines, line.String())
+		}
+		question += " The code has \"" + plainTitle(name) + "\" in " + enumerate(lines) + "."
+	}
+	m.question.Set(question)
+	m.ask(m.deleting, func() { m.report(m.session().DeleteScene(name)) })
+}
+
 // afterSaving does something that would lose unsaved edits. If there are any, the user
 // decides about them first.
 func (m *model) afterSaving(next func()) {
@@ -626,5 +647,7 @@ func dialogs(m *model) []fluidui.Element {
 			fluidui.Button("Copy too").ID("copying-go").OnClick(m.goOn)).BindDescription(m.question),
 		question("clearing", "Clear the build cache?", "", m.clearing,
 			fluidui.Button("Clear").ID("clearing-go").Variant(fluidui.Destructive).OnClick(m.goOn)).BindDescription(m.question),
+		question("deleting", "Delete the file?", "", m.deleting,
+			fluidui.Button("Delete").ID("deleting-go").Variant(fluidui.Destructive).OnClick(m.goOn)).BindDescription(m.question),
 	}
 }

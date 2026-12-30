@@ -45,6 +45,7 @@ type controls interface {
 	PutUnder(template bool, name, under string) error
 	NewScene(name string, in3D bool) error
 	CopyScene(of, name string) error
+	DeleteScene(name string) error
 	NewTemplate(name string) error
 	Export() (folder string, err error)
 	EditData(at session.Place, edits ...data.Edit) error
@@ -88,6 +89,7 @@ type model struct {
 	renaming *fluidui.Property[bool]   // what else changes; next does it
 	copying  *fluidui.Property[bool]   // whether to copy the parts too
 	clearing *fluidui.Property[bool]   // whether to clear the build cache
+	deleting *fluidui.Property[bool]   // whether to delete a scene or template
 	question *fluidui.Property[string] // what those two say
 	share    func()                    // the other answer to copying, for the UI thread only
 
@@ -136,6 +138,7 @@ func newModel() *model {
 		renaming:     fluidui.NewProperty(false),
 		copying:      fluidui.NewProperty(false),
 		clearing:     fluidui.NewProperty(false),
+		deleting:     fluidui.NewProperty(false),
 		question:     fluidui.NewProperty(""),
 		exporting:    newExporting(),
 		creating:     newNewProject(),
