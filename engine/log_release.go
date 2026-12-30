@@ -17,7 +17,7 @@ import (
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 )
 
-// keepLog writes the log to a file in the directory of the saves as well, with the
+// keepLog writes the log to a file in the directory where the game stores things as well, with the
 // crash if there is one, so that a player can send it. The one of the time before
 // stays, because a player may have started the game again.
 func keepLog(dir string, settings api.GameSettings) error {

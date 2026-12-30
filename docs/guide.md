@@ -297,12 +297,12 @@ A setting can also refer to something else in the game, such as a sound: `Hit sc
 
 | Type | What it refers to | What takes it |
 |---|---|---|
-| `script.SoundRef` | A sound in `assets/` | `ctx.Play` |
+| `script.SoundRef` | A sound in `assets/` | [`sound.Play`](#sound) |
 | `script.ImageRef`, `script.ModelRef`, `script.FontRef` | An image, a [model](#models) or a font in `assets/` | Components such as `Sprite` and `Text` |
 | `script.TemplateRef` | A [template](#making-and-removing-entities) | `ctx.Spawn` |
 | `script.SceneRef` | A [scene](#going-to-another-scene) | `ctx.SwitchScene` |
 | `script.EntityRef` | Another [entity](#finding-entities) in the same scene or template | `ctx.Entity` |
-| `script.ActionRef` | An [action](#reacting-to-the-keyboard) of the player, such as a jump | `ctx.Held` |
+| `script.ActionRef` | An [action](#reacting-to-the-keyboard) of the player, such as a jump | `input.Held` |
 | `script.SheetRef`, `script.AnimationRef` | A [sheet](#images-that-move) of frames, or an animation in one | `Sprite` |
 | `script.ModelAnimationRef` | An animation in the file of a [model](#models) | `Model` |
 | `script.TileGroupRef` | A [kind of tiles](#kinds-of-tiles), such as walls | `tiles.InGroup` |
@@ -310,7 +310,7 @@ A setting can also refer to something else in the game, such as a sound: `Hit sc
 
 In the editor, such a field is a button with the name of what it refers to. Click it to see what the game has of that kind, and [choose something else](#working-in-the-editor). New files in `assets/` show up there by themselves.
 
-Your script never has the name of a thing in it. It passes the field on, as in `ctx.Play(l.Hit)`. So you can give an entity, an entry or an animation of a sheet another name in the editor, and everything that refers to it follows.
+Your script never has the name of a thing in it. It passes the field on, as in `sound.Play(ctx, l.Hit)`. So you can give an entity, an entry or an animation of a sheet another name in the editor, and everything that refers to it follows.
 
 An empty field has a mark in the editor, and so has one whose file or entity is gone. The log says so too when the game plays. If the script can do without, say that with a tag, and ask `IsSet` where it matters:
 
@@ -909,6 +909,40 @@ The game has only the scripts of packages that are imported there. `my-game` is 
 - Every script in the game needs a name of its own, also when they are in different packages.
 - Two packages cannot import each other. What both of them need, such as the [messages](#sending-messages) between enemies and towers, goes in a third one, such as `scripts/messages`. As `scripts` imports the others, they cannot import `scripts` either.
 
+### The packages of the engine
+
+A script imports `engine/script` for everything about itself, about entities and about the scene. The rest is in packages of their own, in the folder `packages`:
+
+| Package | What it is for |
+|---|---|
+| [`input`](#reacting-to-the-keyboard) | What the player holds down, and where the mouse is |
+| [`view`](#the-camera) | What the camera shows, and what is where on the screen |
+| [`camera`](#the-camera) | Where a camera goes |
+| [`sound`](#sound) | Sounds and music |
+| [`saves`](#saving) | What is still there when the game is started again |
+| [`random`](#luck) | Luck that can be repeated |
+| [`physics2d`](#physics) | Things that fall, bounce and stop each other |
+| [`trajectory`](#draw-how-something-flies) | How something flies from one place to another |
+
+Import a package at the top of the script that uses it:
+
+```go
+import (
+	"github.com/fredrikkvalvik/gomeng/engine/script"
+	"github.com/fredrikkvalvik/gomeng/packages/input"
+)
+```
+
+Most functions of these packages take `ctx` first, so that they know which entity is asking: `input.Held(ctx, p.Jump)`.
+
+`sound` and `physics2d` also keep something for the whole game, such as what can be heard now. Such a package has a **system**, and a game lists its systems in `scripts/scripts.go`. A new game has the one for sound:
+
+```go
+func Host() *script.Host { return script.NewHost(sound.New()) }
+```
+
+[Making your own tools](#components-and-systems-of-a-package) shows how to write such a package.
+
 ## Text, the camera and the mouse
 
 This chapter is about what the player sees, and how the game notices what the player does. The exercises go on with [Coin Hunt](#your-first-own-game).
@@ -944,9 +978,9 @@ Without a camera, you see the scene from its top left corner. If an entity has a
 
 Cards and buttons should stay put when the camera moves. For that, give them the component `Fixed`. It also counts for everything that has them as a parent. Positions then start at the top left corner of the screen, and are in its pixels.
 
-A script can move the camera like any other entity. `ctx.View()` says what it shows: `Center` and `Size` are in units, and `Pixel` is how large one pixel of a [small screen](#a-small-screen) is, or 0 if the game has none.
+A script can move the camera like any other entity. `view.Shown(ctx)` says what it shows: `Center` and `Size` are in units, and `Pixel` is how large one pixel of a [small screen](#a-small-screen) is, or 0 if the game has none.
 
-The package `camera`, in `packages/camera`, has the usual calculations. Like the package for [physics](#physics), it is ordinary Go code that you can use or leave out.
+The package `camera` has the usual calculations.
 
 | Function | What it returns |
 |---|---|
@@ -958,7 +992,7 @@ The package `camera`, in `packages/camera`, has the usual calculations. Like the
 This moves a camera to the place `at`, but never past the edge of a map. `tiles` is the [map](#reading-and-changing-a-map):
 
 ```go
-eye.SetPosition(camera.Keep(at, ctx.View(), camera.AreaOf(tiles)))
+eye.SetPosition(camera.Keep(at, view.Shown(ctx), camera.AreaOf(tiles)))
 ```
 
 And this is a script for a camera that follows something:
@@ -969,6 +1003,7 @@ package scripts
 import (
 	"github.com/fredrikkvalvik/gomeng/engine/script"
 	"github.com/fredrikkvalvik/gomeng/packages/camera"
+	"github.com/fredrikkvalvik/gomeng/packages/view"
 )
 
 func init() {
@@ -992,7 +1027,7 @@ func (f *Follow) Start(ctx script.Context) { f.state.At = ctx.Position() }
 func (f *Follow) Update(ctx script.Context, dt float64) {
 	if target, ok := ctx.Entity(f.Target); ok {
 		f.state.At = camera.Follow(f.state.At, target.Position(), f.Haste, dt)
-		ctx.SetPosition(camera.Snap(f.state.At, ctx.View()))
+		ctx.SetPosition(camera.Snap(f.state.At, view.Shown(ctx)))
 	}
 }
 
@@ -1008,10 +1043,10 @@ To try it, save it as `scripts/follow.go`, and add an entity at 320, 180 with a 
 
 ### From one place to another
 
-The position of an entity counts from its parent, or from the corner of the screen if it is `Fixed`. To compare two that do not count from the same place, let the engine convert one:
+The position of an entity counts from its parent, or from the corner of the screen if it is `Fixed`. To compare two that do not count from the same place, let the package `view` convert one:
 
 ```go
-at, ok := ctx.Convert(dragged.Position, ctx.Ref(), marker.Ref())
+at, ok := view.Convert(ctx, dragged.Position, ctx.Ref(), marker.Ref())
 ```
 
 This takes a position as the script's own entity has it, and returns it as `marker` would have it. If you give `at` to `marker.SetPosition`, the marker is where the pointer is. In `examples/defense`, a card is `Fixed` and the towers are on the map, so this is how a card finds out where it was dropped.
@@ -1069,14 +1104,14 @@ Six actions are in every game, even if the file does not have them. Scripts have
 
 An entry with `inputs` gives one of them other keys. `inputs = []` takes all of its keys away.
 
-To walk around, ask in `Update` for a direction:
+To walk around, ask the package `input` for a direction in `Update`:
 
 ```go
-way := ctx.Direction(script.ActionLeft, script.ActionRight, script.ActionUp, script.ActionDown)
+way := input.Direction(ctx, script.ActionLeft, script.ActionRight, script.ActionUp, script.ActionDown)
 ctx.SetPosition(ctx.Position().Add(way.Mul(p.Speed * dt)))
 ```
 
-Its length is 1, or 0 if the player holds nothing, so walking at a slant is as fast as walking straight. Left and right together cancel out. For one line only, `ctx.Axis(script.ActionLeft, script.ActionRight)` returns -1, 0 or 1.
+Its length is 1, or 0 if the player holds nothing, so walking at a slant is as fast as walking straight. Left and right together cancel out. For one line only, `input.Axis(ctx, script.ActionLeft, script.ActionRight)` returns -1, 0 or 1.
 
 For an action of your own, the script has a field, and you choose the action in the editor:
 
@@ -1087,7 +1122,7 @@ type Player struct {
 }
 ```
 
-`ctx.Held(p.Jump)` says if the player holds a key of it right now. For something that happens once per press, such as a jump or opening a menu, handle the message `KeyPressed`, and ask it with `Is`. It also arrives while the game is paused:
+`input.Held(ctx, p.Jump)` says if the player holds a key of it right now. For something that happens once per press, such as a jump or opening a menu, handle the message `KeyPressed`, and ask it with `Is`. It also arrives while the game is paused:
 
 ```go
 func (p *Player) Press(ctx script.Context, pressed script.KeyPressed) {
@@ -1112,7 +1147,7 @@ While a [window](#panels-and-windows) is open, only its own scripts hear about k
 
 **The names of keys.** Letters are `A` to `Z`, digits `Digit0` to `Digit9`, and others are `Space`, `Enter`, `Escape`, `Tab`, `Shift`, `ArrowLeft` and so on. Capital letters matter. A key is named by its place on an American keyboard, so W, A, S and D are next to each other for everyone. The buttons of the mouse are keys too: `MouseLeft`, `MouseRight` and `MouseMiddle`.
 
-A script can also ask for a certain key: `ctx.KeyHeld(script.KeyShift)`, and `pressed.Key` in the message.
+A script can also ask for a certain key: `input.KeyHeld(ctx, script.KeyShift)`, and `pressed.Key` in the message.
 
 ### Try it: another key to fly
 
@@ -1123,17 +1158,17 @@ A script can also ask for a certain key: `ctx.KeyHeld(script.KeyShift)`, and `pr
 
 ### Asking where the mouse is
 
-`ctx.Pointer()` says where the mouse is, at any time and without an `Area`:
+`input.Pointer(ctx)` says where the mouse is, at any time and without an `Area`:
 
 - **`Position`** counts from the same place as `ctx.Position()`, so you can compare the two.
 - **`Inside`** says if the mouse is on the game's screen.
 - **`Over`** refers to the entity whose `Area` or `Button` the mouse is on. `Over.IsSet()` is false if there is none.
 
-The buttons of the mouse are keys, so an [action](#reacting-to-the-keyboard) can have them, and `script.MouseLeft`, `script.MouseRight` and `script.MouseMiddle` work with `KeyHeld` and `pressed.Key`. When the player turns the wheel, scripts get the message `Scrolled`; its `Move.Y` is above 0 for down.
+The buttons of the mouse are keys, so an [action](#reacting-to-the-keyboard) can have them, and `script.MouseLeft`, `script.MouseRight` and `script.MouseMiddle` work with `input.KeyHeld` and `pressed.Key`. When the player turns the wheel, scripts get the message `Scrolled`; its `Move.Y` is above 0 for down.
 
 A click on a `Button` is no action: with `MouseLeft` for `shoot`, clicking **Pause** does not shoot. `KeyHeld` and `pressed.Key` tell you about every click, so look at `Over` first if you use those.
 
-`ctx.At` returns everything that can be seen or touched at a position, the topmost first.
+`view.At(ctx, position)` returns everything that can be seen or touched at a position, the topmost first.
 
 ### Try it: a tower that you aim
 
@@ -1144,7 +1179,10 @@ This goes on with the [enemies](#scripts-that-work-together) in Coin Hunt.
 ```go
 package scripts
 
-import "github.com/fredrikkvalvik/gomeng/engine/script"
+import (
+	"github.com/fredrikkvalvik/gomeng/engine/script"
+	"github.com/fredrikkvalvik/gomeng/packages/input"
+)
 
 func init() {
 	script.Register(func() script.Script { return &Gunner{Strength: 4} })
@@ -1158,12 +1196,12 @@ type Gunner struct {
 func (g *Gunner) ScriptName() string { return "Gunner" }
 
 func (g *Gunner) Update(ctx script.Context, dt float64) {
-	mouse := ctx.Pointer()
+	mouse := input.Pointer(ctx)
 	if !mouse.Inside {
 		return
 	}
 	ctx.SetRotation(mouse.Position.Sub(ctx.Position()).Angle())
-	if !ctx.KeyHeld(script.MouseLeft) {
+	if !input.KeyHeld(ctx, script.MouseLeft) {
 		return
 	}
 	for enemy := range script.All[Enemy](ctx) {
@@ -1259,7 +1297,7 @@ In 3D, `Front()` of a `Transform3D` is the way a model looks. A camera looks the
 
 ### Luck
 
-Go's `math/rand` makes random numbers, and is all you need for a coin that jumps somewhere else. In a card game you want more: the same start should deal the same cards, and a saved game should go on with the same luck. The package `random`, in `packages/random`, does that:
+Go's `math/rand` makes random numbers, and is all you need for a coin that jumps somewhere else. In a card game you want more: the same start should deal the same cards, and the deck should go on with the same luck after a change to a script. The package `random`, in `packages/random`, does that:
 
 ```go
 func (d *Deck) Start(ctx script.Context) {
@@ -1508,7 +1546,7 @@ func (h *Help) Type(ctx script.Context, pressed script.KeyPressed) {
 
 While no window is open, a key press goes to all scripts, and to those of hidden windows too. That lets the pause menu open itself. If a key should only do something while the window is open, look at `ctx.Hidden()` first.
 
-When another button is selected, the menu's script gets the message `Selected`, with a reference to the button. A bag can use that to describe the item. `ctx.SelectButton` takes such a reference and selects the button, for example the one the player used last.
+When another button is selected, the menu's script gets the message `Selected`, with a reference to the button. A bag can use that to describe the item. `button.SelectButton()` selects a button, for example the one that the player used last.
 
 ### One look for everything
 
@@ -1847,7 +1885,13 @@ A real heart beats twice, and then rests. This goes on from [the square above](#
 
 ## Sound
 
-`ctx.Play` plays a sound once. The sound is a WAV or OGG file in `assets/`, and the script has a [setting](#show-a-setting-in-the-scene) for it. This is from the script of `examples/bird`:
+The package `sound` plays sounds and music. A game that uses it has `sound.New()` in the list in `scripts/scripts.go`, as every new game does:
+
+```go
+func Host() *script.Host { return script.NewHost(sound.New()) }
+```
+
+`sound.Play` plays a sound once. The sound is a WAV or OGG file in `assets/`, and the script has a [setting](#show-a-setting-in-the-scene) for it. This is from the script of `examples/bird`:
 
 ```go
 type Bird struct {
@@ -1859,31 +1903,31 @@ type Bird struct {
 In the editor, **Wings** is set to `jump.wav`. In the code, the bird plays what was chosen:
 
 ```go
-ctx.Play(b.Wings)
+sound.Play(ctx, b.Wings)
 ```
 
-When many things happen at once, the engine leaves out some of the same sounds, so that they do not become noise.
+When many things happen at once, some of the same sounds are left out, so that they do not become noise.
 
-**Music** is a component. Its `File` plays over and over while the scene runs, as loud as `Volume` says, from 0 to 1. If the next scene has the same music, it plays on; otherwise one fades into the other. Put it in the [global scene](#going-to-another-scene), and all scenes have it.
+**Music** is the component `sound.Music`. Its `File` plays over and over while the scene runs, as loud as `Volume` says, from 0 to 1. If the next scene has the same music, it plays on; otherwise one fades into the other. Put it in the [global scene](#going-to-another-scene), and all scenes have it.
 
-When a script changes the `Music` of an entity, the old fades into the new. An empty `File` ends it. Here, `Cave` is a field of the script with the type `script.SoundRef`:
+When a script changes the `sound.Music` of an entity, the old fades into the new. An empty `File` ends it. Here, `Cave` is a field of the script with the type `script.SoundRef`:
 
 ```go
-script.Set(ctx, script.Music{File: p.Cave, Volume: 0.6})
+script.Set(ctx, sound.Music{File: p.Cave, Volume: 0.6})
 ```
 
-Only one music plays at a time: the first in the current scene, or else the first in the global scene.
+Only one music plays at a time: the one in the current scene, or else the one in the global scene.
 
-**Buttons** get their sound from `ButtonSound` in the `Theme`, so all of them click without a script.
+**Buttons** get their sound from the component `sound.Buttons`. It counts for its entity and everything below it, and one in the global scene counts for the whole game. So all of them click without a script.
 
-`ctx.SetVolume(0.5, 0)` sets how loud the whole game is: first the sounds, then the music. `ctx.Volume()` returns both.
+`sound.SetVolume(ctx, 0.5, 0)` sets how loud the whole game is: first the sounds, then the music. `sound.Volume(ctx)` returns both. This is for the settings of the player, and is still there when the game is started again.
 
 ### Sounds that you can change
 
-`ctx.PlaySound` plays a sound with settings, and returns its ID:
+`sound.Start` plays a sound with settings, and returns its ID:
 
 ```go
-rain := ctx.PlaySound(script.Sound{File: w.Rain, Volume: 0.4, Loop: true, Fade: 2})
+rain := sound.Start(ctx, sound.Sound{File: w.Rain, Volume: 0.4, Loop: true, Fade: 2})
 ```
 
 | Setting | What it does |
@@ -1895,39 +1939,31 @@ rain := ctx.PlaySound(script.Sound{File: w.Rain, Volume: 0.4, Loop: true, Fade: 
 | `Fade` | How many seconds the sound takes to come in, and to go away when it is stopped |
 | `From` | How many seconds into the file it begins |
 | `LoopFrom` | How many seconds into the file a loop starts over. What is before is an introduction, heard only once |
-| `Group` | A name for sounds that belong together |
+| `Music` | It is music, so it is as loud as the player wants the music |
 
 With the ID, you can change the sound while it plays, and stop it:
 
 ```go
-if sound, ok := ctx.Sound(rain); ok {
-	sound.Pitch = 1.2
-	ctx.SetSound(rain, sound)
+if playing, ok := sound.Get(ctx, rain); ok {
+	playing.Pitch = 1.2
+	sound.Set(ctx, rain, playing)
 }
-ctx.StopSound(rain)
+sound.Stop(ctx, rain)
 ```
 
 `ok` is false when the sound is over. `File`, `Loop`, `From` and `LoopFrom` stay as they were at the start. You hear a change after one to three tenths of a second.
 
 A sound that loops belongs to the entity whose script started it. It fades out when that entity or its scene goes, and stands still when the game's speed is 0. Give the entity a `Realtime` component to let it go on in a pause. Other sounds always play to their end.
 
-Loops go on where they were after a change to a script and in a saved game. For that, keep the ID in an exported field, such as `Playing string`: other fields are forgotten, and the script could no longer stop its sound.
+Sounds go on where they were after a change to a script. For that, keep the ID in an exported field, such as `Playing string`: other fields are forgotten, and the script could no longer stop its sound.
 
 **A little variation** keeps a sound that is heard often from getting dull. Give each one a slightly different `Pitch`:
 
 ```go
-ctx.PlaySound(script.Sound{File: h.Hit, Volume: 1, Pitch: 0.9 + 0.2*rand.Float64()})
+sound.Start(ctx, sound.Sound{File: h.Hit, Volume: 1, Pitch: 0.9 + 0.2*rand.Float64()})
 ```
 
-**A group** has a volume of its own. This makes all music quieter over half a second, for example while somebody talks:
-
-```go
-ctx.SetGroupVolume("music", 0.4, 0.5)
-```
-
-What a `Music` component plays is in the group `music`. The volume of a group counts until the scene ends; if a script in the global scene has set it, it stays. It has nothing to do with `ctx.SetVolume`, which is the player's own setting.
-
-**Your own music.** Loops that start in the same update stay exactly in time. So you can start a tune and its drums together, the drums with the `Volume` 0, and let them be heard when a fight begins. Put `Group: "music"` on both, so that the player's setting for music counts for them.
+**Your own music.** Loops that start in the same update stay exactly in time. So you can start a tune and its drums together, the drums with the `Volume` 0, and let them be heard when a fight begins. Set `Music: true` on both, so that the player's setting for music counts for them.
 
 ### Try it: an instrument
 
@@ -1942,6 +1978,9 @@ import (
 	"math"
 
 	"github.com/fredrikkvalvik/gomeng/engine/script"
+	"github.com/fredrikkvalvik/gomeng/packages/input"
+	"github.com/fredrikkvalvik/gomeng/packages/sound"
+	"github.com/fredrikkvalvik/gomeng/packages/view"
 )
 
 func init() {
@@ -1957,23 +1996,23 @@ type Instrument struct {
 func (i *Instrument) ScriptName() string { return "Instrument" }
 
 func (i *Instrument) Update(ctx script.Context, dt float64) {
-	mouse, view := ctx.Pointer(), ctx.View()
-	if !mouse.Inside || !ctx.KeyHeld(script.MouseLeft) {
+	mouse, seen := input.Pointer(ctx), view.Shown(ctx)
+	if !mouse.Inside || !input.KeyHeld(ctx, script.MouseLeft) {
 		if i.Playing != "" {
-			ctx.StopSound(i.Playing)
+			sound.Stop(ctx, i.Playing)
 			i.Playing = ""
 		}
 		return
 	}
 	if i.Playing == "" {
-		i.Playing = ctx.PlaySound(script.Sound{File: i.Tone, Volume: 0.5, Loop: true, Fade: 0.2})
+		i.Playing = sound.Start(ctx, sound.Sound{File: i.Tone, Volume: 0.5, Loop: true, Fade: 0.2})
 	}
-	if tone, ok := ctx.Sound(i.Playing); ok {
+	if tone, ok := sound.Get(ctx, i.Playing); ok {
 		// Both go from -1 to 1.
-		right := (mouse.Position.X - view.Center.X) / (view.Size.X / 2)
-		up := (view.Center.Y - mouse.Position.Y) / (view.Size.Y / 2)
+		right := (mouse.Position.X - seen.Center.X) / (seen.Size.X / 2)
+		up := (seen.Center.Y - mouse.Position.Y) / (seen.Size.Y / 2)
 		tone.Pan, tone.Pitch = right, math.Pow(2, up)
-		ctx.SetSound(i.Playing, tone)
+		sound.Set(ctx, i.Playing, tone)
 	}
 }
 ```
@@ -2319,13 +2358,13 @@ Two things are about the screen and not about the map. A script has to translate
 **Walking.** When the player holds the right arrow, the hero should go right on the screen. So its script asks where a place beside it on the screen is on the map. It uses the [camera](#the-camera), whose positions are those of the picture:
 
 ```go
-way := ctx.Direction(script.ActionLeft, script.ActionRight, script.ActionUp, script.ActionDown)
+way := input.Direction(ctx, script.ActionLeft, script.ActionRight, script.ActionUp, script.ActionDown)
 eye, found := script.Find[script.Camera](ctx)
 if !found || way == (script.Vec2{}) {
 	return
 }
-seen, _ := ctx.Convert(ctx.Position(), ctx.Ref(), eye.Ref())
-there, ok := ctx.Convert(seen.Add(way), eye.Ref(), ctx.Ref())
+seen, _ := view.Convert(ctx, ctx.Position(), ctx.Ref(), eye.Ref())
+there, ok := view.Convert(ctx, seen.Add(way), eye.Ref(), ctx.Ref())
 if ok {
 	to := there.Sub(ctx.Position()).Unit()
 	ctx.SetPosition(ctx.Position().Add(to.Mul(h.Speed * dt)))
@@ -2337,7 +2376,7 @@ The way from `ctx.Position()` to `there` is the direction to walk in.
 **Following.** The camera is not a child of the ground, so it needs the position of the hero as the camera has it:
 
 ```go
-at, ok := ctx.Convert(target.Position(), target.Ref(), ctx.Ref())
+at, ok := view.Convert(ctx, target.Position(), target.Ref(), ctx.Ref())
 ```
 
 To keep the camera close to the map, use the corners that `Covers` returns for the ground. In a corner of the screen, you can still see past the edge of the map.
@@ -2348,14 +2387,17 @@ Both also work in a flat scene, so a game can have the same scripts for flat and
 
 This makes an isometric scene in Coin Hunt, and lets you build walls in it. It needs [the images](#images-for-the-exercises) of the chapter before.
 
-A script on the ground itself is not on the grid, only its children are. `ctx.Inside` turns a position of the entity, such as that of a click, into one on its grid.
+A script on the ground itself is not on the grid, only its children are. `view.Inside` turns a position of the entity, such as that of a click, into one on its grid.
 
 1. Create `scripts/mason.go`:
 
 ```go
 package scripts
 
-import "github.com/fredrikkvalvik/gomeng/engine/script"
+import (
+	"github.com/fredrikkvalvik/gomeng/engine/script"
+	"github.com/fredrikkvalvik/gomeng/packages/view"
+)
 
 func init() {
 	script.Register(func() script.Script { return &Mason{Tile: 2} })
@@ -2377,7 +2419,7 @@ func (m *Mason) Build(ctx script.Context, clicked script.Clicked) {
 		return
 	}
 	tiles, isMap := walls.Map()
-	at, there := ctx.Inside(clicked.Position)
+	at, there := view.Inside(ctx, clicked.Position)
 	if !isMap || !there {
 		return
 	}
@@ -2550,17 +2592,17 @@ A place is a `script.Vec3`, with `X`, `Y` and `Z`. `Add`, `Sub`, `Mul` and `Leng
 | Function | What it does |
 |---|---|
 | `ctx.Spawn3D(template, place)` | Makes a copy of a template that has a `Transform3D`, see [making entities](#making-and-removing-entities) |
-| `ctx.Convert3D(place, from, to)` | Turns the place of one entity into that of another. With `script.EntityRef{}` as the last one, you get the place in the world. |
-| `ctx.OnScreen(place)` | Says where a place is on the screen, for example to put a sign there |
-| `ctx.Ray(at)` | Returns the line from the camera through a point on the screen |
-| `ctx.Hits(ray)` | Returns everything that such a line meets, the closest first |
+| `view.Convert3D(ctx, place, from, to)` | Turns the place of one entity into that of another. With `script.EntityRef{}` as the last one, you get the place in the world. |
+| `view.OnScreen(ctx, place)` | Says where a place is on the screen, for example to put a sign there |
+| `view.Ray(ctx, at)` | Returns the line from the camera through a point on the screen |
+| `view.Hits(ctx, ray)` | Returns everything that such a line meets, the closest first |
 
 An entity with an `Area` gets the [messages of the mouse](#reacting-to-the-mouse) in 3D too. They have a `Place`, which is where in the world it was. What is 2D and on the screen comes first, and then what is closest.
 
-`ctx.Pointer().Ray` is the line through the mouse. This is where it meets the ground, which is a plane through 0, 0, 0 that looks up:
+`input.Pointer(ctx).Ray` is the line through the mouse. This is where it meets the ground, which is a plane through 0, 0, 0 that looks up:
 
 ```go
-at, ok := ctx.Pointer().Ray.Meets(script.Vec3{}, script.Vec3{Y: 1})
+at, ok := input.Pointer(ctx).Ray.Meets(script.Vec3{}, script.Vec3{Y: 1})
 ```
 
 ### A game in 2D and 3D: ferry
@@ -2594,7 +2636,10 @@ The camera has an `Angle` of 0, and is as high as 270 pixels of the pixel art. S
 ```go
 package scripts
 
-import "github.com/fredrikkvalvik/gomeng/engine/script"
+import (
+	"github.com/fredrikkvalvik/gomeng/engine/script"
+	"github.com/fredrikkvalvik/gomeng/packages/sound"
+)
 
 func init() {
 	script.Register(func() script.Script { return &Buoy{Near: 4} })
@@ -2616,7 +2661,7 @@ func (b *Buoy) Update(ctx script.Context, dt float64) {
 	}
 	near := flat(placeOf(ctx, boat)).Distance(flat(placeOf(ctx, ctx))) < b.Near
 	if near && !b.Rung {
-		ctx.Play(b.Bell)
+		sound.Play(ctx, b.Bell)
 	}
 	b.Rung = near
 }
@@ -2636,11 +2681,14 @@ The package `physics2d`, in `packages/physics2d`, lets things fall, bounce and p
 
 The example `bird` is made with it: a bird falls, flaps when you press Space, and has to get through the gaps between pipes. Start it with `mise run dev bird`.
 
-A game with physics has `physics2d` in the list in `scripts/scripts.go`:
+A game with physics has `physics2d` in the list in `scripts/scripts.go`. This one has sound as well:
 
 ```go
 func Host() *script.Host {
-	return script.NewHost(physics2d.New(physics2d.Settings{Gravity: 900, Meter: 32}))
+	return script.NewHost(
+		physics2d.New(physics2d.Settings{Gravity: 900, Meter: 32}),
+		sound.New(),
+	)
 }
 ```
 
@@ -2725,6 +2773,7 @@ package scripts
 
 import (
 	"github.com/fredrikkvalvik/gomeng/engine/script"
+	"github.com/fredrikkvalvik/gomeng/packages/input"
 	"github.com/fredrikkvalvik/gomeng/packages/physics2d"
 )
 
@@ -2741,7 +2790,7 @@ type Walker struct {
 func (w *Walker) ScriptName() string { return "Walker" }
 
 func (w *Walker) Update(ctx script.Context, dt float64) {
-	way := ctx.Direction(script.ActionLeft, script.ActionRight, script.ActionUp, script.ActionDown)
+	way := input.Direction(ctx, script.ActionLeft, script.ActionRight, script.ActionUp, script.ActionDown)
 	physics2d.Walk(ctx, way.Mul(w.Speed*dt))
 }
 
@@ -2764,11 +2813,12 @@ package scripts
 import (
 	"github.com/fredrikkvalvik/gomeng/engine/script"
 	"github.com/fredrikkvalvik/gomeng/packages/physics2d"
+	"github.com/fredrikkvalvik/gomeng/packages/sound"
 )
 
 // Host is how the engine gets at the scripts in this package.
 func Host() *script.Host {
-	return script.NewHost(physics2d.New(physics2d.Settings{Meter: 32}))
+	return script.NewHost(physics2d.New(physics2d.Settings{Meter: 32}), sound.New())
 }
 ```
 
@@ -2786,9 +2836,9 @@ go mod tidy
 In a platformer, the script adds gravity to the speed itself, and sets the speed to 0 when `Walk` returns a `Hit` with `Bottom`. This is the `Update` of such a script. `Velocity` is a field with a `script.Vec2`:
 
 ```go
-h.Velocity.X = ctx.Axis(script.ActionLeft, script.ActionRight) * h.Speed
+h.Velocity.X = input.Axis(ctx, script.ActionLeft, script.ActionRight) * h.Speed
 h.Velocity.Y += h.Gravity * dt
-if ctx.Held(script.ActionUp) && physics2d.OnGround(ctx) {
+if input.Held(ctx, script.ActionUp) && physics2d.OnGround(ctx) {
 	h.Velocity.Y = -h.Jump
 }
 hit := physics2d.Walk(ctx, h.Velocity.Mul(dt))
@@ -2808,7 +2858,7 @@ A game can have packages of its own, next to `scripts`. So if `physics2d` does a
 3. Run `go mod tidy` in the folder of the game.
 4. Change the copy however you like, and save.
 
-You can also leave out any part of the engine. A game without a `Tilemap` or an `Area` never notices them. If a part does not do what you want, build your own from the same pieces: a button of your own needs `ctx.Pointer`, `ctx.At` and `KeyPressed`, and a row of your own needs `Children`, `Covers` and `SetPosition`.
+You can also leave out any part of the engine. A game without a `Tilemap` or an `Area` never notices them. If a part does not do what you want, build your own from the same pieces: a button of your own needs `input.Pointer`, `view.At` and `KeyPressed`, and a row of your own needs `Children`, `Covers` and `SetPosition`.
 
 ## Images that move
 
@@ -2921,12 +2971,12 @@ The bird of `examples/bird` has one animation, `fly`. Here it gets another one. 
 	Fly, Flutter script.AnimationRef
 ```
 
-4. Add this below it, and save the file:
+4. Add this below it, and `"github.com/fredrikkvalvik/gomeng/packages/input"` to the imports at the top. Save the file:
 
 ```go
 func (b *Bird) Update(ctx script.Context, dt float64) {
 	sprite, _ := script.Get[script.Sprite](ctx)
-	if ctx.KeyHeld("C") {
+	if input.KeyHeld(ctx, "C") {
 		sprite.Play(b.Flutter)
 	} else {
 		sprite.Play(b.Fly)
@@ -3653,7 +3703,7 @@ To share a package with others, put it in a Go module of its own, for example on
 A script is about one thing: this hero, that door. Some things are about everything at once, such as [physics](#physics), or a wind that carries whatever is light. A package can bring those, in two parts:
 
 - A **component** holds facts about an entity, such as how heavy it is. It does nothing by itself. You add it in the editor like the [components of the engine](#the-components), and scripts [read and change it](#reading-and-changing-components) in the same way.
-- A **system** gives the components a meaning. There is one for the whole game, and it runs after the scripts in every update.
+- A **system** gives the components a meaning. There is one for the whole game. It keeps what has to be remembered, and most run after the scripts in every update.
 
 ### Try it: a wind
 
@@ -3712,7 +3762,7 @@ func (w *Weather) SaveState() ([]byte, error) { return script.Encode(w.way) }
 func (w *Weather) LoadState(data []byte) error { return script.Decode(data, &w.way) }
 ```
 
-2. A game lists its systems in `Host`. Change `scripts/scripts.go` to this. If there is a system in the list already, keep it, with a comma between them:
+2. A game lists its systems in `Host`. Change `scripts/scripts.go` to this. If there are other systems in the list already, keep them, with commas between them:
 
 ```go
 // Package scripts holds the game's scripts, one per file.
@@ -3720,13 +3770,14 @@ package scripts
 
 import (
 	"github.com/fredrikkvalvik/gomeng/engine/script"
+	"github.com/fredrikkvalvik/gomeng/packages/sound"
 
 	"coin-hunt/wind"
 )
 
 // Host is how the engine gets at the scripts in this package.
 func Host() *script.Host {
-	return script.NewHost(wind.New(wind.Settings{Way: script.Vec2{X: 40}}))
+	return script.NewHost(wind.New(wind.Settings{Way: script.Vec2{X: 40}}), sound.New())
 }
 ```
 
@@ -3770,7 +3821,26 @@ What the parts of the package do:
 - **`Subject`** is what a function takes in place of a `Context`. You can pass it `ctx`, or another entity.
 - **`Loaded`** finds the system. If the game does not have it in `Host`, the script stops and says so.
 - **`All`** goes through all entities with a component. What you change in one of the package's own counts at once.
-- **`SaveState`** and **`LoadState`** keep what the system has to remember when scripts reload and in saved games. Leave them out if there is nothing.
+- **`SaveState`** and **`LoadState`** keep what the system has to remember when scripts reload. Leave them out if there is nothing.
+
+What a system does depends on which of these methods it has. All of them are optional:
+
+| Method | When the engine calls it |
+|---|---|
+| `AfterScripts(game script.Game, dt float64)` | After every update of the scripts. In a pause it is not called. |
+| `AfterUpdate(game script.Game, dt float64)` | At the end of every update, also in a pause. `dt` is the player's time, whatever the speed of the game is. |
+| `Hear(game script.Game, on script.EntityRef, message any)` | When something happens that the engine tells scripts, such as `Pressed`. `on` is the entity that it is about. |
+| `Sounds() []script.Voice` | After every update, to ask what is to be heard now |
+
+A system can also use parts of the engine. `Loaded` finds them, as in `script.Loaded[script.Disk](game)`:
+
+| Part | What it does |
+|---|---|
+| `script.Input` | Says what the player holds down, and where the mouse is |
+| `script.Screen` | Says what the camera shows, and what is where |
+| `script.Running` | Says how fast time goes for an entity, and tells one run of a scene from the next |
+| `script.Disk` | Keeps bytes until the next time the game is started |
+| `script.Audio` | Says how long the file of a sound is |
 
 If you take a package out of a game, its components stay in the scenes, and the inspector says that the game does not have them.
 
@@ -4249,26 +4319,26 @@ script.Register(func() script.Script { return &MapView{} })
 
 There are several places for what a game remembers. They differ in how long they keep it:
 
-| Where | Another scene | A changed script | `SaveGame` | The game is closed |
-|---|---|---|---|---|
-| A field of a script with a capital letter | gone | stays | saved | gone |
-| What `SaveState` of a script returns | gone | stays | saved | gone |
-| Any other field or variable of a script | gone | gone | not saved | gone |
-| The first two, in the **global scene** | stays | stays | saved | gone |
-| `ctx.Store` | stays | stays | not in it | stays |
-| Data | stays | stays | not in it | stays |
+| Where | Another scene | A changed script | The game is closed |
+|---|---|---|---|
+| A field of a script with a capital letter | gone | stays | gone |
+| What `SaveState` of a script returns | gone | stays | gone |
+| Any other field or variable of a script | gone | gone | gone |
+| The first two, in the **global scene** | stays | stays | gone |
+| `saves.Store` | stays | stays | stays |
+| Data | stays | stays | stays |
 
 "A changed script" is when you save a script while the game runs. Scripts cannot change data: it holds how things are at the start, such as prices.
 
 Which of the first two? A field with a capital letter is for what you want to see or set in the editor. Everything else that a script remembers goes in `SaveState`.
 
-- **A high score** goes in `ctx.Store`, because it outlives every game. See [A record](#a-record).
+- **A high score** goes in `saves.Store`, because it outlives every game. See [A record](#a-record).
 - **The gold of the player** belongs to one script in the global scene, if it must last from one scene to the next. If the game has one scene, that can have the script.
-- **How loud the game is** needs nothing: `ctx.SetVolume` keeps it.
+- **How loud the game is** needs nothing: `sound.SetVolume` keeps it.
 - **A new game** has to start over by itself, because the global scene goes on when the player returns to the menu. Let the menu announce it, such as with `ctx.Announce(RunBegun{})`, and let the script that has the gold set it to what a game begins with.
 - **What you try an entry on in the editor**, such as the enemy next to a tower, is not part of the game. `script.Remember` keeps it for as long as the [workbench](#making-a-workbench) is open.
 
-**The editor writes the same files.** What the game stores and saves when you play it in the editor is there when you start it outside, and the other way round. So a record from testing counts as yours.
+**The editor writes the same files.** What the game stores when you play it in the editor is there when you start it outside, and the other way round. So a record from testing counts as yours.
 
 ### Try it: a chest that stays open
 
@@ -4360,60 +4430,79 @@ func (c *Chest) StayOpen(ctx script.Context, still StillOpen) {
 3. Click **Play**, and click the chest in the game's window. You have five gold more, and the chest turns dark.
 4. Beat all enemies, and `main` starts over with the next wave. The chest is still dark, and gives nothing.
 
-The diary is in the global scene, and `SaveState` returns what is in it, so `SaveGame` has it as well.
-
-### A saved game
-
-`ctx.SaveGame("run")` saves the whole game: every entity, what the scripts remember, and everything they wait for. `ctx.LoadGame("run")` goes on from there, also after the game has been closed. The name is yours, so a game can have several. This is for a main menu that has its button to go on in the field `Continue`:
-
-```go
-if button, ok := ctx.Entity(m.Continue); ok {
-	button.SetDisabled(!ctx.HasGame("run"))
-}
-```
-
-- It has what [the table above](#what-keeps-what) says.
-- Animations that are running jump to their end. So save when nothing important moves, such as a second after the cards have been dealt.
-- `ctx.DeleteGame("run")` removes it.
-
-A player who gets a new version of your game still has the games saved with the old one. Three things to know about those:
-
-- A saved game keeps its own copy of the map and everything else. If you change the scene later, old saves still have the old one.
-- A setting that you add to a script later has the value that a new script gets in `script.Register`. `Start` does not run again.
-- An old save cannot be loaded if it uses something that is gone, such as a script or a sound that you have removed.
-
-If a game cannot be loaded, the one that runs goes on, and all scripts get the message `GameNotLoaded`. This is for the same menu:
-
-```go
-func (m *MainMenu) Refuse(ctx script.Context, lost script.GameNotLoaded) {
-	if button, ok := ctx.Entity(m.Continue); ok {
-		button.SetText("Cannot load")
-		button.SetDisabled(true)
-	}
-}
-```
-
-`lost.Name` is the name it was saved under. `lost.Newer` is true if a newer version of your game has saved it; see [`Version`](#before-you-export).
+The diary is in the global scene, and `SaveState` returns what is in it, so it also stays when you change a script.
 
 ### A record
 
-Some things should outlive a single game, such as a record. `Store` keeps one value under a name, and `Recall` reads it:
+The package `saves` keeps values until the next time the game is started. `Store` keeps one under a name, and `Recall` reads it. This is for a record:
 
 ```go
 most := 0
-ctx.Recall("most-turns", &most)
+saves.Recall(ctx, "most-turns", &most)
 if turn > most {
-	ctx.Store("most-turns", turn)
+	saves.Store(ctx, "most-turns", turn)
 }
 ```
 
-`Recall` returns `false` and changes nothing if there is no such value.
+`Recall` returns `false` and changes nothing if there is no such value. `saves.Delete` removes one. A name can have the letters a to z, digits, `-` and `_`.
+
+### A saved game
+
+To let a player go on another day, store what matters for that. You decide what it is: the level and the gold are enough for many games. Put it in a type of your own:
+
+```go
+// Progress is what is still there when the game is started again.
+type Progress struct {
+	Level int
+	Gold  int
+}
+```
+
+Store it at a good moment, such as when a level begins. When the player wants to go on, read it, and let your scripts make the scene from it. A main menu can use the same value to see if there is something to go on with. Here, the button is in the field `Continue`:
+
+```go
+var kept Progress
+if button, ok := ctx.Entity(m.Continue); ok {
+	button.SetDisabled(!saves.Recall(ctx, "progress", &kept))
+}
+```
+
+- Only fields with a capital letter are stored. They can have numbers, texts, lists, maps, other structs, and references such as `script.Ref[Card]`.
+- A player who gets a new version of your game keeps what was stored. A field that you add later stays as it was before `Recall`, so give it the value that suits an old player first. A field that you have removed is left out.
+- For several saved games, use several names, such as `progress-1` and `progress-2`.
+
+### Try it: gold for another day
+
+In Coin Hunt, the [bank](#going-to-another-scene) has the gold. Let it keep the gold as well. In `scripts/gold.go`:
+
+1. Add `"github.com/fredrikkvalvik/gomeng/packages/saves"` to the imports, below the one for `script`.
+2. Add this below the type `Bank`:
+
+```go
+// Progress is what is still there when the game is started again.
+type Progress struct{ Gold int }
+
+func (b *Bank) Start(ctx script.Context) {
+	kept := Progress{Gold: b.Gold}
+	saves.Recall(ctx, "progress", &kept)
+	b.Gold = kept.Gold
+	ctx.Announce(GoldChanged{Gold: b.Gold})
+}
+```
+
+3. Store the gold in `TakeReward`, below the line that adds the reward, and save the file:
+
+```go
+saves.Store(ctx, "progress", Progress{Gold: b.Gold})
+```
+
+4. Press **Play**, and beat some enemies. Click **Stop**, and then **Play** again. The gold is still there.
 
 ### Where it is on the computer
 
 All of this is in a folder on the player's computer. Its name is the **ID** in the [settings](#the-settings-of-a-game) of the game. A game that you make with Gomeng has one already, such as `coin-hunt-k3f9`. Do not change it once somebody plays the game.
 
-On a Mac, the files are then in `~/Library/Application Support/coin-hunt-k3f9`, and on Linux in `~/.config/coin-hunt-k3f9`. How loud the player wants the game, set with `ctx.SetVolume`, is remembered there too. On Windows, look in `%AppData%\coin-hunt-k3f9`.
+On a Mac, the files are then in `~/Library/Application Support/coin-hunt-k3f9`, and on Linux in `~/.config/coin-hunt-k3f9`. How loud the player wants the game, set with `sound.SetVolume`, is remembered there too. On Windows, look in `%AppData%\coin-hunt-k3f9`.
 
 ## Testing a game
 
@@ -4458,7 +4547,7 @@ This runs all tests of the game twice: with the scripts built in, as players hav
 - **`StartWith`** begins like `Start`, but with other [settings of the game](#the-settings-of-a-game): its last argument is a function that changes them.
 - **`Hold`** keeps [actions](#reacting-to-the-keyboard) or keys down until you say otherwise, and **`Press`** presses one briefly.
 - **`MoveTo`** moves the mouse, and **`Scroll`** turns its wheel. Its buttons work with `Hold`, such as `g.Hold(script.MouseRight)`.
-- **`Sounds()`** returns what can be heard now, with the volume that it has after all fades and settings. Tests themselves are silent.
+- **`Sounds()`** returns what can be heard now, music too, with the volume that it has after all fades and settings. Tests themselves are silent.
 - **`Click("Play")`** clicks the entity with that name, and **`Drag`** drags from one place on the screen to another.
 - **`Selected`** is the name of the button that the keyboard would press.
 - **`Wait`** lets seconds pass, and **`WaitUntil`** lets them pass until something is true.
@@ -4485,9 +4574,9 @@ func TestCoinIsFound(t *testing.T) {
 
 - **`SetField`** takes the entity, the name of the field and the new value.
 - **`Field`** puts the value that a field has now into your variable, such as a score.
-- **`Restart`** closes the game and starts it again. Saved games and what `Store` has kept are still there. Entities are new, so find them again.
+- **`Restart`** closes the game and starts it again. What `saves.Store` has kept is still there. Entities are new, so find them again.
 
-A test saves games in a folder of its own, so yours are safe.
+A test stores in a folder of its own, so what you have stored yourself is safe.
 
 To see what a test sees, let it save a picture with `g.SavePicture("/tmp/game.png")`. It is enlarged, as in a window. Pictures need the graphics card, so such a test must also have this, once per game:
 
@@ -4520,8 +4609,8 @@ You can make all of them on any computer. The Mac one is a plain program for you
 Look at these in the [settings of the game](#the-settings-of-a-game):
 
 - `Title` is what the player sees at the top of the window.
-- `ID` says where saved games go. Without it, players cannot save.
-- `Version` is a whole number. Raise it with every version that you give to players. It is stored in saved games, and a game refuses those of a newer version.
+- `ID` says where the game [saves](#where-it-is-on-the-computer). Without it, nothing can be stored.
+- `Version` is a whole number. Raise it with every version that you give to players. It is in the [log](#when-a-player-has-a-problem), so you know which one a player has.
 
 ### What it checks
 
@@ -4550,7 +4639,7 @@ Only files in `assets`, `data`, `scenes` and `templates` are in the release, and
 
 ### When a player has a problem
 
-A released game writes a *log*: a text file with warnings, errors and crashes. It is called `log.txt` and lies next to the saved games. Ask the player to send it. `log-before.txt` is from the time before, in case they have started the game again.
+A released game writes a *log*: a text file with warnings, errors and crashes. It is called `log.txt` and lies next to [what the game has stored](#where-it-is-on-the-computer). Ask the player to send it. `log-before.txt` is from the time before, in case they have started the game again.
 
 If the player's computer has no sound, the game goes on in silence, and the log says why.
 
@@ -4601,11 +4690,17 @@ All of an update has to fit into 16 milliseconds. Interpreted scripts are severa
 | `Menu` | Lets the player use the buttons below it with the keyboard |
 | `Stack` | Places the children in a row or a column |
 | `Anchor` | Keeps the entity at a side of the screen or of its parent |
-| `Theme` | Says how the panels, buttons and texts below it look, and how buttons sound |
-| `Music` | Plays a file over and over |
+| `Theme` | Says how the panels, buttons and texts below it look |
 | `Realtime` | Lets the entity and its children go on when the game is paused, slower or faster |
 
-These are for the [3D world](#3d):
+These are from the package [`sound`](#sound):
+
+| Component | What it does |
+|---|---|
+| `sound.Music` | Plays a file over and over |
+| `sound.Buttons` | Gives a sound to the buttons on and below the entity |
+
+The package `physics2d` has [three more](#three-kinds-of-things). These are for the [3D world](#3d):
 
 | Component | What it does |
 |---|---|
@@ -5054,7 +5149,7 @@ What you see in the editor is a picture of the running game. The game draws the 
 | `engine/script` | What you import to write a script |
 | `engine/scripting` | Loads, runs and reloads scripts |
 | `engine/gametest` | Plays a game from a test |
-| `packages` | Go packages that scripts can use, such as `physics2d` and `trajectory` |
+| `packages` | [Go packages that scripts can use](#the-packages-of-the-engine), such as `input` and `sound` |
 | `protocol` | The messages between editor and game |
 | `editor` | The editor |
 | `examples` | Games to try and learn from |

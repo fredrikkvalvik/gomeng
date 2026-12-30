@@ -2,7 +2,7 @@
 
 **Goal:** the context of a script is about the script, entities and the game itself. Other features are in packages, and a new one adds no method to it.
 
-**Status:** signed off, being built.
+**Status:** built, waits for the owner's review.
 
 **The owner's idea:** at its core, a system is logic with some state. The engine stores the state for each game, and has a way to run the logic.
 
@@ -64,3 +64,28 @@ Every step changes engine, examples, tests and architecture together, so nothing
 ## Later
 
 Renaming files in the editor (now plan 060), fullscreen, groups of sounds when a game needs them.
+
+## Outcome
+
+All steps are built. The context has 17 methods besides those of its entity: `Log`, `Entity`, `Spawn`, `SpawnUnder`, `Spawn3D`, `SpawnUnder3D`, `Destroy`, `SwitchScene`, `Quit`, `Speed`, `SetSpeed`, `Send`, `Announce`, `After`, `Cancel`, `Animate` and `StopAnimation`.
+
+Where it differs from the plan:
+
+- **`saves` came before `sound`,** because the volume of the player needs the disk.
+- **There are five parts of the engine:** `Input`, `Screen`, `Disk`, `Running` and `Audio`. `Running` tells the runs of a scene apart and gives the speed of an entity. `Audio` says how long a file is.
+- **`saves`, `input` and `view` are interpreted in dev builds.** A compiled `Store` cannot take the types of a script.
+- **Asking for keys is slower in dev builds.** A script with eight questions takes about 25 µs for each update, before it took 5.
+- **A sound that is wrong does not stop the script.** Numbers out of range are moved into it, and a missing file is logged once. Only a number that is none, such as 0 divided by 0, stops it.
+- **`sound.Buttons` counts for its entity and all below.** One in the global scene counts for the whole game.
+- **The version of a game is only for its log now.** There are no saved games of the engine that need it.
+- **`defense` cannot go on with a battle any more.** It gets replaced soon.
+- **`mover` has no sound,** so it does not load the package. New games do.
+
+Not tried: listening to a game, the new components by hand in the editor's window, and Windows and Linux.
+
+## How to try it
+
+1. `mise run dev bird`: listen, and save `examples/bird/scripts/bird.go` while a sound plays.
+2. `mise run editor bird`: add a `sound.Music` to an entity, choose a file, and press Play. Change a script while it plays: the music goes on.
+3. Add a `sound.Buttons` to the menu of `defense`, or change its sound, and click.
+4. Do "gold for another day" in the guide.

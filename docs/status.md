@@ -84,6 +84,8 @@ After it, the owner asked for a quick way to begin a script. `gomeng generate sc
 
 The owner then asked for one way to choose everything that a field refers to: entries, scenes, templates and files. Such a field is a button that opens a dialog with pictures and a search, in the inspector, in tables and in tools. No path is typed any more. **Clear**, in the menu of a right click on a field, takes its value away. It has no plan of its own, was tried in a window on macOS, and waits for the owner's review.
 
+[Plan 059](plans/059-a-small-context.md) moves sound, input, the view and storing to packages, and makes every method of a system optional. The context of a script has 17 methods left. It is built and waits for the owner's review. Nobody has listened to it yet: the tests only look at what should be heard.
+
 Milestone 6, genre features, had five parts with a plan each:
 
 1. Scripts control the scene: create and remove entities, talk to each other, switch scenes. Done, see [plan 010](plans/010-scripts-control-the-scene.md).
@@ -173,7 +175,7 @@ What the code said about it, at plan 019. Plan 021 has built the files and moved
 *Worth adding early,* because it is harder later or saves time every day:
 
 - **Controllers and keys that players can change.** Today: scripts and the component `Menu` ask for actions, and a table has the keys for each, see [plan 043](plans/043-actions.md). It also says how the rest fits in. There are no controllers, and only the table can change keys.
-- **Saved games that survive updates.** A way to convert old saves. Today: they have a format number of the engine's, and one with another number is refused with a message. Nothing converts them, and a game has no number of its own for its scripts' state.
+- **Saved games that survive updates.** A way to convert old saves. Today: a game stores values of its own types with `packages/saves`. New fields keep the value they had, and fields that are gone are left out. Nothing converts a value whose meaning has changed.
 - **A debug view in the running game:** the time of a frame, the number of entities, and the shapes of collisions. The owner would rather have this, as UI of the engine inside the game, than a dev mode that game builds have by default. Today: nothing. Colliders are in the package `physics2d`, so the engine does not know their shapes.
 
 *Working with AI tools,* in or right after milestone 8:
@@ -222,14 +224,12 @@ What the code said about it, at plan 019. Plan 021 has built the files and moved
 - The editor's scene does not know what the layout does. An entity that is moved out of a `Stack` in the list goes to its stored position, which may be somewhere else.
 - An animation jumps to its end when scripts reload or the game is rebuilt. Something that should go on for ever is best started by a timer.
 - Fading an entity whose children lie on top of it lets the entity show through them, because each is faded by itself.
-- Saving makes the animations that are running jump to their end. A game can wait a second before it saves.
-- A saved game keeps its scenes as they were. After a change to a scene, old saves still have the old one. One that uses a script, sound or font that is gone is refused.
 - A map has one size of tiles, that of its sheet. Tiles of another size need another map.
 - Below a `DepthSort`, what is in a plain folder is sorted as one thing, at the place of the folder. Give the folder a `DepthSort` too.
 - Groups can be renamed only tile by tile, or in `data/sheets.toml`.
 - A game that runs in the editor saves to the same place as outside of it.
 - There are no effects for sounds, such as echo, and no message when one ends.
-- A `Music` starts from its beginning after a rebuild and in a saved game. The loops of scripts go on where they were.
+- In a dev build, asking for keys takes about 3 µs for each question. A thousand scripts that ask all the time are too many.
 - Sound on Linux is tried only with a silent PulseAudio server in a container, and on Windows not at all.
 - Once a sound device has failed, the game stays silent until it is started again.
 - When `gomeng` comes from a commit that is not on GitHub, new games get the newest engine from there. If the two do not understand each other, `gomeng edit` and `gomeng export` say so.
@@ -266,11 +266,10 @@ What the code said about it, at plan 019. Plan 021 has built the files and moved
 - What the game writes to its error output counts as a warning in the log. That includes the built-in `println` and remarks by macOS.
 - With unsaved edits, ending the editor with a signal (`kill`) also asks first, so it does not stop until someone answers.
 - Undoing an edit to a table that cannot be read is refused, and so are all older steps until the file is repaired.
-- Saved games keep the old key of an entry after a rename.
+- What a game has stored keeps the old key of an entry after a rename.
 - In a list of references, undo leaves nothing selected if it takes the selected row away.
 - After a change to a sheet's animations, sprites that name one that is gone show nothing, with a warning in the log.
 - Undoing the removal of an entity is refused if it lacked an image or a sheet.
-- `HasGame` is true for saved games of an older format. Loading one fails with a message in the log.
 - A warning about something that is not there comes once for each run of the game.
 - A text that starts with something cannot be made empty in the form: emptying the field takes the value out of the file. A word with a comma in a list can only be written in the file.
 - The title says "(unsaved)" next to the name of the scene, also when only data is unsaved.
