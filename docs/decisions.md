@@ -143,7 +143,7 @@ Choices made after [the brief](brief.md). Where they differ, this file wins.
 | `View.Pixel` is 0 without a small screen. | A pixel of the window there would make scripts depend on the size of the window. |
 | A shader of our own draws crisp and smooth images. | The filter of a graphics card reads pixels next to a frame and leaves seams between tiles. Putting tiles together in another image first was slower. |
 | FluidUI is used as it is, without patches. | Owner's choice. What it cannot do is listed in `status.md`. |
-| The editor is its own Go module in this repository. | Games should not depend on Wails. |
+| The engine and the editor are one Go module. This replaces the editor as a module of its own. | They always have the same version, also when installed. Games do not depend on Wails either way, because Go adds only what a game uses. |
 | Export packs everything in the four folders, with a generated file that only `go build -overlay` sees. | Nobody has to list files or keep code for it in the game. Files that code names in pieces are there too. |
 | Export checks names by how a text ends, and stops at the first run with problems. | A missing file on Linux is otherwise found by a player. Looking at texts covers the types of every game without knowing them. |
 | Releases are for Linux and Windows on amd64, and for the computer at hand to try. | That is where the owner's game goes. The rest waits until somebody needs it. |
@@ -154,7 +154,6 @@ Choices made after [the brief](brief.md). Where they differ, this file wins.
 | Old saves are not converted. | Owner's agreement to plan 033. It waits until a game needs it. |
 | A new game names the engine's repository on GitHub in its `go.mod`. | Owner's choice. It works like any Go library, on every computer that has access. |
 | There is one kind of new project, with a small example that runs. | The view belongs to a scene, so there is nothing to choose up front. An empty black window would not show that it works. |
-| The command `gomeng` is a tool in the `go.mod` of a game. | A game can be checked and exported with the version of the engine that it uses, without installing anything. |
 | raylib draws, and opens the window. This replaces the brief's choice, Ebitengine. | The owner wants to mix 2D and 3D into a look of their own, with control over how it is drawn. Ebitengine has no depth, no textures for shadows and no 3D models. See the [trial](reports/raylib-trial.md). |
 | Only `engine/graphics` and `engine/window` import raylib. | It can be replaced again. This time it took changes in many files. |
 | Drawing is written down and sent to the graphics card in one go. | One call for hundreds of images is what makes it fast. Tests and games without a window can draw without a graphics card, as long as nobody looks. |
@@ -259,3 +258,7 @@ Choices made after [the brief](brief.md). Where they differ, this file wins.
 | A type has one preview: small in the inspector, and large on the surface of its workbench. | Two ways to say what an entry looks like did half of the same job each. |
 | What belongs to one entry goes inside it, and what several share is referred to. Things of different kinds are blocks. | A level of a weapon means nothing without the weapon. Sheets, curves and maps are made this way too. |
 | The inspector shows every list as one kind of table, and below it what does not fit in a cell, for the selected row. | One thing to learn, for structs and references, in data and in scripts. A game needs no tool to edit what it can describe. |
+| `gomeng` is one installed program with the editor in it, made with Cobra. | Owner's choice. A game is made, edited and played from its own folder. |
+| A setting is yours, the game's, or yours for one game, and the later one wins. What just happened, such as recent projects, is not a setting. | Owner's choice: how somebody opens the editor is personal, and how scenes are listed is not. |
+| Settings are read by our own code, not by Viper. | Viper ignores the case of names, and writes what it merged into one file. |
+| Only your own `config.toml` can name a command to run. | Both files in a game's folder can come from somebody else. |
