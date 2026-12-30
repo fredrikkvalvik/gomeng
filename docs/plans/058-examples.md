@@ -6,15 +6,12 @@
 
 ## Rules for every example
 
-- **One idea.** The first lines of `main.go` say what it teaches. What does not serve that may go.
-- **Things are where one looks for them.** A script does one job and is named after it. A larger game has packages by subject, such as `towers` and `enemies`.
-- **A rule of the game is written once,** apart from drawing and input. Previews and tools call the same code.
-- **Choices are in the editor.** Code names no data. The start of the game is in `game.toml`.
-- **Prefer events.** One script handles an event, and any number of scripts can send it. An event can have a reference to its sender.
-- **No tricks.** If something can only be forced, the engine lacks something. That is reported, not worked around.
-- **Small.** It is read in one sitting, apart from the largest one.
-- **Tests** play the game as a player does, and check its rules.
-- Comments are for somebody who learns: why it is done this way.
+- One idea each, and small.
+- Easy to find one's way in.
+- Code never names data.
+- Prefer events.
+- No tricks. If the engine lacks something, say so.
+- Tested.
 
 ## Which ones
 
