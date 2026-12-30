@@ -255,6 +255,9 @@ func (s *Session) listScenes() (changed bool) {
 	scenes, templates := s.filesIn(s.scenesDir(), s.scenes), s.filesIn(filepath.Join(s.dir, scene.TemplateDir), s.templates)
 	changed = !slices.Equal(scenes, s.scenes) || !slices.Equal(templates, s.templates)
 	s.scenes, s.templates = scenes, templates
+	if changed {
+		s.checkData()
+	}
 	return s.readNames() || changed
 }
 

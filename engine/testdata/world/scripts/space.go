@@ -35,9 +35,9 @@ func (c *Climber) Update(ctx script.Context, dt float64) {
 // Explorer writes down where in the 3D world the pointer does something with it.
 type Explorer struct {
 	Heard []string
-	Ask   string // something to do, once
-	Crate script.TemplateRef
-	Enemy script.TemplateRef
+	Ask   string             // something to do, once
+	Crate script.TemplateRef `optional:"true"`
+	Enemy script.TemplateRef `optional:"true"`
 }
 
 func (e *Explorer) ScriptName() string { return "Explorer" }

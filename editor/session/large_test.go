@@ -66,7 +66,7 @@ func TestALargeGame(t *testing.T) {
 	look := func() {
 		uses, err := s.Uses()
 		require.NoError(t, err)
-		assert.Len(t, uses, 200*40+5000)
+		assert.Equal(t, 200*(40+10)+5000+1, len(uses), "entries, placed templates, and the start scene")
 	}
 	within(2*time.Second, "finding uses for the first time", look)
 	within(200*time.Millisecond, "finding uses again", look)
@@ -74,4 +74,5 @@ func TestALargeGame(t *testing.T) {
 	assert.Equal(t, []string{"level-7.toml"}, s.viewer.view().UnsavedScenes)
 	within(200*time.Millisecond, "opening a scene", func() { require.NoError(t, s.OpenScene("level-8.toml")) })
 	within(200*time.Millisecond, "an edit", func() { require.NoError(t, s.Edit(scene.Rename{Entity: "e1", Name: "Boss"})) })
+	within(500*time.Millisecond, "deleting an entity", func() { require.NoError(t, s.Edit(scene.RemoveEntity{Entity: "e2"})) })
 }

@@ -5,7 +5,7 @@ import "github.com/fredrikkvalvik/gomeng/engine/script"
 // Painter changes its Sprite, and writes down what it knows about the sheet.
 type Painter struct {
 	Play  string          // an animation to start; empty to leave it
-	Sheet script.SheetRef // for the Sprite; empty to leave it
+	Sheet script.SheetRef `optional:"true"` // for the Sprite; empty to leave it
 
 	Rate   float64 // of the first animation of the sheet
 	Copied bool    // if a change to that stays with the script

@@ -71,6 +71,9 @@ type Tagged struct {
 	Noise script.SoundRef
 	Tune  script.Ref[script.SoundRef]
 	Pals  []script.Ref[Tagged]
+	Hums  []script.SoundRef `optional:"true"`
+	Bell  script.SoundRef   `optional:"yes"`
+	Loud  float64           `optional:"true"`
 }
 
 func (r *Tagged) ScriptName() string { return "Tagged" }

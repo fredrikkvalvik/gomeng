@@ -8,8 +8,8 @@ func init() {
 
 // Trap waits for an enemy to step on it, and bursts.
 type Trap struct {
-	Kind  script.Ref[TowerKind]
-	Touch float64 `gizmo:"radius"` // how close an enemy must come
+	Kind  script.Ref[TowerKind] `optional:"true"` // it is told
+	Touch float64               `gizmo:"radius"`  // how close an enemy must come
 	Boom  script.SoundRef
 
 	burst bool

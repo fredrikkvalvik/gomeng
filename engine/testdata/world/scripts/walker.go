@@ -8,7 +8,7 @@ import (
 
 // Walker writes down what it finds out about the map it is on.
 type Walker struct {
-	Trees script.EntityRef // with a map that is also in the way
+	Trees script.EntityRef `optional:"true"` // with a map that is also in the way
 	Heard []string
 }
 

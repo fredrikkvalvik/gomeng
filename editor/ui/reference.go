@@ -159,7 +159,15 @@ func referenceElement(m *workbench, r row, f *field) fluidui.Element {
 		})).Truncate().Grow(1).Basis(fluidui.Px(0)),
 		fluidui.NewIcon(lucide.ChevronDown, fluidui.IconOptions{Color: fluidui.ColorMutedForeground}).Size(12, 12),
 	).Gap(space).Padding(0, 2*space).Align(fluidui.AlignCenter).Height(fluidui.Px(rowHeight)).Grow(1).Basis(fluidui.Px(0))
-	parts := []fluidui.Element{rowLabel(r), faded(button, f.missing), missingMark(m, r, f)}
+	parts := []fluidui.Element{
+		rowLabel(r), faded(button, f.missing),
+		mistakeMark(r.key+"/missing", "There is no such "+r.refers.Title(), fluidui.Computed2(name, m.assets, func(name string, known []asset) bool {
+			return m.isMissing(asset{r.refers, name}, known)
+		})),
+	}
+	if r.required {
+		parts = append(parts, mistakeMark(r.key+"/empty", "It is empty", fluidui.Computed(name, func(name string) bool { return name == "" })))
+	}
 	to := func() (session.Place, bool) { return session.PlaceOf(m.targetOf(asset{r.refers, name.Get()})) }
 	if _, ok := to(); ok {
 		parts = append(parts, iconButton(r.key+"/go", "arrow-right", "Go to it", func() {
@@ -192,13 +200,10 @@ func takeEntity(on *fluidui.Widget, f *field, kind api.RefKind) {
 	}
 }
 
-// missingMark shows when there is nothing with the name that a field has.
-func missingMark(m *workbench, r row, f *field) fluidui.Element {
-	missing := fluidui.Computed2(f.inputs[0].text, m.assets, func(name string, known []asset) bool {
-		return m.isMissing(asset{r.refers, name}, known)
-	})
-	return fluidui.NewIcon(lucide.TriangleAlert, fluidui.IconOptions{Color: fluidui.ColorDestructive}).ID(r.key+"/missing").Size(14, 14).
-		WithTooltip("There is no such " + r.refers.Title()).BindVisible(missing)
+// mistakeMark shows that what a field refers to is not right.
+func mistakeMark(id, what string, visible fluidui.Ref[bool]) fluidui.Element {
+	return fluidui.NewIcon(lucide.TriangleAlert, fluidui.IconOptions{Color: fluidui.ColorDestructive}).ID(id).Size(14, 14).
+		WithTooltip(what).BindVisible(visible)
 }
 
 // choose lets the user choose what the field of a row refers to.

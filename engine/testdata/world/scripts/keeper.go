@@ -15,7 +15,7 @@ type Unlocked struct {
 // Keeper does what Do says, once, and then forgets it.
 type Keeper struct {
 	Do      string
-	Next    script.SceneRef // to go to after saving
+	Next    script.SceneRef `optional:"true"` // to go to after saving
 	Heard   string
 	Updates int
 }

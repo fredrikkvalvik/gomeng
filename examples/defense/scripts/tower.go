@@ -12,7 +12,7 @@ const lookAgain = 0.1
 // Tower is what a card builds. It shoots at the first enemy in range, or just
 // stands there if it is a wall.
 type Tower struct {
-	Kind script.Ref[TowerKind]
+	Kind script.Ref[TowerKind] `optional:"true"` // it is told
 	Shot script.SoundRef
 
 	state towerState

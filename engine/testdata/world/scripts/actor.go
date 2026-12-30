@@ -10,7 +10,7 @@ type Actor struct {
 	Along  float64
 	Jump   script.ActionRef
 	Pause  script.ActionRef
-	Asks   script.ActionRef // another action
+	Asks   script.ActionRef `optional:"true"` // another action
 	Resend bool             // give itself the message again, later
 }
 

@@ -37,8 +37,8 @@ type TowerKind struct {
 	Splash float64 // units around the hit in which everything is hurt, or 0
 	Slow   float64 // seconds that those who are hit walk at half speed
 
-	Projectile script.TemplateRef // what flies, with the script Shot
-	Effect     script.TemplateRef // what a splash looks like, with the script Burst
+	Projectile script.TemplateRef `optional:"true"` // what flies, with the script Shot
+	Effect     script.TemplateRef `optional:"true"` // what a splash looks like, with the script Burst
 }
 
 // reach is how far it does something, in units.

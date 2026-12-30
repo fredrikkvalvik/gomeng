@@ -41,7 +41,7 @@ func ComponentFields(t reflect.Type) ([]api.FieldShape, error) {
 		case err != nil, shape.Kind == api.KindStruct, shape.Kind == api.KindList && shape.Numbers() == 0:
 			problem = fmt.Sprintf("a component cannot have a %s", f.Type)
 		default:
-			fields = append(fields, api.FieldShape{Name: f.Name, Shape: shape, Gizmo: shapes.gizmoOf(t, f, shape)})
+			fields = append(fields, shapes.described(t, f, shape))
 		}
 		if problem != "" {
 			return nil, fmt.Errorf("%s: %s", f.Name, problem)

@@ -8,8 +8,8 @@ import (
 
 // Board is data whose preview is made with Show.
 type Board struct {
-	Tile  script.TemplateRef // what a tile is made of
-	Crate script.TemplateRef // the same for one in the 3D world
+	Tile  script.TemplateRef `optional:"true"` // what a tile is made of
+	Crate script.TemplateRef `optional:"true"` // the same for one in the 3D world
 	Tiles []BoardTile
 	Wrong string // what the preview does wrong
 }

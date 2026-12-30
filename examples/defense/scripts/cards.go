@@ -18,7 +18,7 @@ type CardKind struct {
 	Template script.TemplateRef // what it is in the hand, with the script Card
 	Cost     int                // energy
 
-	Tower   script.Ref[TowerKind] // what it becomes on the map; without one, it can be dropped anywhere
+	Tower   script.Ref[TowerKind] `optional:"true"` // what it becomes on the map; without one, it can be dropped anywhere
 	Effects []CardEffect          // what else it does, one after the other
 
 	Copies int // how many are in the deck at the start of a run

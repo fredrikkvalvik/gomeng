@@ -67,12 +67,21 @@ in = [
 	require.NoError(t, again.Remove(9))
 }
 
-func TestMissingFilesInData(t *testing.T) {
+func TestWhatDataLacks(t *testing.T) {
 	types, err := newHost(t).Types()
 	require.NoError(t, err)
-	all := []api.DataTable{tableOf(t, "stock", "[[entry]]\nkey = \"a\"\none = \"gone\"\nmany = [\"here\", \"away\"]\n")}
-	has := func(kind, name string) bool { return kind == api.RefTemplate && name == "here" }
-	assert.Equal(t, []string{`stock a, One: there is no template "gone"`, `stock a, Many, item 2: there is no template "away"`},
-		texts(data.MissingFiles(types, all, has)))
+	all := []api.DataTable{tableOf(t, "stock", `[[entry]]
+key = "a"
+one = "gone"
+many = ["here", "away", ""]
+
+[[entry]]
+key = "b"
+`)}
+	has := func(to data.Target) bool { return to.Kind.What == api.RefTemplate && to.Name == "here" }
+	assert.Equal(t, []string{
+		`stock a, One: there is no template "gone"`, `stock a, Many, item 2: there is no template "away"`, "stock a, Many, item 3: it is empty",
+		"stock b, One: it is empty",
+	}, texts(data.LacksIn(types, all, has)))
 	assert.Empty(t, data.Check(types, all), "a name can be there before its file")
 }

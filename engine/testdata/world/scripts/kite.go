@@ -8,7 +8,7 @@ import (
 // Kite lets the wind carry itself, or something else.
 type Kite struct {
 	Way   script.Vec2      // in a second
-	Pulls script.EntityRef // what is carried instead
+	Pulls script.EntityRef `optional:"true"` // what is carried instead
 	Moves int              // how often the wind has moved it
 	Far   float64
 	Blown float64 // seconds, as the wind says

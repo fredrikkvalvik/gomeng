@@ -8,7 +8,7 @@ type Clock struct {
 	Longest float64         // seconds in one update
 	Speed   float64         // what a click sets
 	Fade    bool            // fade out in a second
-	Sound   script.SoundRef // to play in every update
+	Sound   script.SoundRef `optional:"true"` // to play in every update
 }
 
 func (c *Clock) ScriptName() string { return "Clock" }

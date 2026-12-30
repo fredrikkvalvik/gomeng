@@ -18,7 +18,7 @@ type Folk struct {
 	Body   script.EntityRef
 	Bubble script.EntityRef // shows where it wants to go
 
-	Trip  script.Ref[Trip]
+	Trip  script.Ref[Trip] `optional:"true"` // it is told
 	Waits bool
 }
 

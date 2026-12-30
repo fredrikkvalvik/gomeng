@@ -244,7 +244,7 @@ func (m *model) showEntity() []row {
 	form := &form{m: m.workbench, readOnly: m.readOnly, linked: m.link != nil}
 	show := func(key string, of scene.OwnField, kind rowKind, v api.Value, known api.FieldShape, edit func(api.Value) scene.Edit) {
 		name := of.Field
-		form.add(rowSpec{limits: limitsOf(known), link: m.linkRow(state, of), key: key, name: name, kind: kind, options: optionsFor(known.Shape, v), refers: known.Shape.Refers, value: v, change: func(v api.Value) error {
+		form.add(rowSpec{limits: limitsOf(known), link: m.linkRow(state, of), key: key, name: name, kind: kind, options: optionsFor(known.Shape, v), refers: known.Shape.Refers, required: !known.Optional, value: v, change: func(v api.Value) error {
 			return m.edit(edit(v))
 		}, changeItem: func(v api.Value, item int) error {
 			made := edit(v)

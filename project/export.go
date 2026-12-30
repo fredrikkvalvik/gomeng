@@ -37,11 +37,11 @@ func Targets() []Target {
 	return all
 }
 
-// ProblemsError means that a game has problems, so there is no release.
+// ProblemsError means that a game has problems, so there can be no release.
 type ProblemsError []Problem
 
 func (e ProblemsError) Error() string {
-	lines := []string{"the game is not exported:"}
+	lines := []string{"the game has problems:"}
 	for _, p := range e {
 		lines = append(lines, p.String())
 	}

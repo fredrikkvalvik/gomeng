@@ -6,9 +6,9 @@ package api
 // image is stretched to its size, except for the edges, which stay as they are.
 // Without an image or a color it looks like the Theme says.
 type Panel struct {
-	Size   Vec2     `least:"0"` // zero for that of the entity's Stack, or else of the image
-	Image  ImageRef // path of a PNG file in the game's directory
-	Edge   int      `least:"0"` // how much of the image is edge, in pixels; zero for a third
+	Size   Vec2     `least:"0"`       // zero for that of the entity's Stack, or else of the image
+	Image  ImageRef `optional:"true"` // path of a PNG file in the game's directory
+	Edge   int      `least:"0"`       // how much of the image is edge, in pixels; zero for a third
 	Color  string   // without an image; written like that of a Text
 	Border string   // the color of a thin border, for a panel with a Color
 }
@@ -26,8 +26,8 @@ type Text struct {
 	Size  float64 `least:"0"` // the height of a line, in pixels; zero for the Theme's
 	Color string  // as #rrggbb, or #rrggbbaa to see through it; empty for the Theme's
 	Align string  // left, center or right
-	Font  FontRef // path of a TTF or OTF file in the game's directory; empty for the Theme's
-	Width float64 `least:"0"` // where lines wrap, in pixels; zero for never
+	Font  FontRef `optional:"true"` // path of a TTF or OTF file in the game's directory; empty for the Theme's
+	Width float64 `least:"0"`       // where lines wrap, in pixels; zero for never
 }
 
 // Camera makes the screen centre on the entity.
@@ -67,11 +67,11 @@ type DepthSort struct{}
 // Button is a Panel that can be pressed. That sends Pressed. It changes
 // its look by itself.
 type Button struct {
-	Size     Vec2 `least:"0"` // zero for that of the image
-	Image    ImageRef
-	Pointed  ImageRef // the image while the pointer is on it; empty for Image
-	Held     ImageRef // the image while it is held down; empty for Pointed
-	Off      ImageRef // the image while it is disabled; empty for a faint Image
+	Size     Vec2     `least:"0"` // zero for that of the image
+	Image    ImageRef `optional:"true"`
+	Pointed  ImageRef `optional:"true"` // the image while the pointer is on it; empty for Image
+	Held     ImageRef `optional:"true"` // the image while it is held down; empty for Pointed
+	Off      ImageRef `optional:"true"` // the image while it is disabled; empty for a faint Image
 	Edge     int      `least:"0"`
 	Color    string
 	Border   string
@@ -92,16 +92,16 @@ type Menu struct{}
 // so itself. One in the global scene counts for the whole game. What a Theme
 // leaves empty comes from the next one up.
 type Theme struct {
-	PanelImage    ImageRef
+	PanelImage    ImageRef `optional:"true"`
 	PanelEdge     int
-	ButtonImage   ImageRef
-	ButtonPointed ImageRef
-	ButtonHeld    ImageRef
-	ButtonOff     ImageRef
+	ButtonImage   ImageRef `optional:"true"`
+	ButtonPointed ImageRef `optional:"true"`
+	ButtonHeld    ImageRef `optional:"true"`
+	ButtonOff     ImageRef `optional:"true"`
 	ButtonEdge    int
-	ButtonSound   SoundRef // path of a WAV or OGG file, for when a button is pressed
-	Font          FontRef
-	TextSize      float64 `least:"0"`
+	ButtonSound   SoundRef `optional:"true"` // path of a WAV or OGG file, for when a button is pressed
+	Font          FontRef  `optional:"true"`
+	TextSize      float64  `least:"0"`
 	TextColor     string
 }
 

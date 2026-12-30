@@ -14,12 +14,13 @@ func TestPlacedTemplatesInTheList(t *testing.T) {
 	entities := []session.Entity{
 		{ID: "a", Name: "Rock", Template: "rock"}, {ID: "a.f", Name: "Flag", Parent: "a", Part: true},
 		{ID: "c", Name: "On it", Parent: "a"}, {ID: "d", Name: "Other", Template: "gone", Broken: true},
+		{ID: "e", Name: "Needy", Lacks: true},
 	}
 	var icons []lucide.Icon
 	for _, n := range treeNodes(entities) {
 		icons = append(icons, n.Icon)
 	}
-	assert.Equal(t, []lucide.Icon{lucide.Component, 0, 0, lucide.TriangleAlert}, icons)
+	assert.Equal(t, []lucide.Icon{lucide.Component, 0, 0, lucide.TriangleAlert, lucide.TriangleAlert}, icons)
 
 	tree := &entityTree{entities: entities, dragged: "d", unfolded: map[string]bool{"a": true}}
 	for _, test := range []struct {

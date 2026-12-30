@@ -200,6 +200,8 @@ func TestTheSettingsOfTheGame(t *testing.T) {
 		e.Panel("Inspector", func(form *editortest.Scope) {
 			assert.False(t, form.Sees("Key"))
 			assert.Equal(t, "main", form.Value("Start"))
+			assert.Equal(t, "None", form.Value("Global"))
+			assert.False(t, form.Sees("It is empty"), "that one is optional")
 			form.Fill("Title", "Yard")
 			form.Click("Start")
 		})

@@ -49,8 +49,8 @@ type Walker struct {
 	Right  bool
 	Top    bool
 	Bottom bool
-	On     script.EntityRef
-	Ground bool // what OnGround said before that
+	On     script.EntityRef `optional:"true"`
+	Ground bool             // what OnGround said before that
 }
 
 func (w *Walker) ScriptName() string { return "Walker" }

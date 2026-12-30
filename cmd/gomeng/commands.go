@@ -145,7 +145,7 @@ func testCommand() *cobra.Command {
 
 func checkCommand() *cobra.Command {
 	return onGame("check", cobra.Command{
-		Short:   "Look for missing files",
+		Short:   "Look for missing files, and for fields that refer to nothing",
 		Example: "  gomeng check",
 	}, func(cmd *cobra.Command, dir string) error {
 		ctx, stop := interruptible()

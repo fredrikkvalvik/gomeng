@@ -312,7 +312,7 @@ func treeNodes(entities []session.Entity) []fluidui.TreeNode {
 	for _, e := range entities {
 		node := fluidui.TreeNode{ID: e.ID, Parent: e.Parent, Text: e.Name, Muted: e.Running || e.Hidden}
 		switch {
-		case e.Broken:
+		case e.Broken, e.Lacks:
 			node.Icon = lucide.TriangleAlert
 		case e.Template != "":
 			node.Icon = templateMark.icon

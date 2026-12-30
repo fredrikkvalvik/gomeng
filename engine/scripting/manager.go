@@ -155,8 +155,8 @@ func (m *Manager) feed(host Host) error {
 		for _, problem := range data.Check(types, m.data) {
 			m.logger().Warn("data not used", "detail", problem.String())
 		}
-		for _, problem := range data.MissingFiles(types, m.data, m.hasFile) {
-			m.logger().Warn("file in data not found", "detail", problem.String())
+		for _, problem := range data.LacksIn(types, m.data, m.Has) {
+			m.logger().Warn("something in the data is missing", "detail", problem.String())
 		}
 	}
 	return nil
@@ -170,13 +170,15 @@ func (m *Manager) LogProblems() {
 	}
 }
 
-// hasFile says if a file is there that a field of a kind names.
-func (m *Manager) hasFile(kind, name string) bool {
-	if kind == api.RefFont && name == api.PixelFont.String() {
-		return true
-	}
-	_, err := fs.Stat(m.files, filekind.Path(kind, name))
-	return err == nil
+// Has says if a file or an entry of data is there that a reference points to.
+func (m *Manager) Has(to data.Target) bool {
+	return data.Has(m.data, func(to data.Target) bool {
+		if to.Kind.What == api.RefFont && to.Name == api.PixelFont.String() {
+			return true
+		}
+		_, err := fs.Stat(m.files, filekind.Path(to.Kind.What, to.Name))
+		return err == nil
+	})(to)
 }
 
 // give lets a host load the data.

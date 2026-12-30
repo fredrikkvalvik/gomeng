@@ -16,6 +16,7 @@ How the code works now. The reasons are in [decisions.md](decisions.md).
 | `engine/data` | Data files, and what in them does not fit the types | `api`, `value`, `toml` |
 | `engine/scripting` | Loads, reloads and runs scripts in either mode | `api`, `value`, `script`, `data`, `filewatch`, `filekind`, Yaegi |
 | `engine/scene` | Entities, components and scene files | `api`, `value`, `toml` |
+| `engine/lacks` | Finds references in scenes that are empty or point to nothing | `api`, `data`, `scene` |
 | `protocol` | Messages between the editor and a running game | `api`, `data`, `scene` |
 | `engine/libffi` | Loads the library that raylib is called with, on Linux computers without it | standard library, `purego` |
 | `engine/graphics` | Images, targets to draw on, triangles in 3D, and the shaders | `api`, `scene`, `libffi`, raylib |
@@ -34,8 +35,8 @@ How the code works now. The reasons are in [decisions.md](decisions.md).
 | `packages/physics2d` | Physics in 2D: a system and its components | `engine/script`, `box2d-go` |
 | `packages/random` | Random numbers from a seed, which can be saved | nothing |
 | `packages/trajectory` | How something gets from one place to another, and the tool to draw that | `engine/script` |
-| `project` | Makes and finds the folder of a game, runs, tests and checks it, and makes releases of it | `api`, `data`, `scene`, `filekind`, `modelfile`, `protocol` |
-| `editor/session` | The editor without its window: runs the game, holds the scene and the data | `api`, `value`, `data`, `scene`, `filewatch`, `protocol`, `project` |
+| `project` | Makes and finds the folder of a game, runs, tests and checks it, and makes releases of it | `api`, `data`, `scene`, `lacks`, `filekind`, `modelfile`, `protocol` |
+| `editor/session` | The editor without its window: runs the game, holds the scene and the data | `api`, `value`, `data`, `scene`, `lacks`, `filewatch`, `protocol`, `project` |
 | `editor/player` | Plays a sound file in the editor, without the game | `soundfile`, `oto` |
 | `editor/ui` | The editor's window | `editor/session`, `editor/player`, `api`, `value`, `data`, `scene`, `protocol`, FluidUI |
 | `editor/editortest` | Tests of the editor: its real window, with a fake game | `editor/ui`, `editor/session`, `api`, `value`, `data`, `scene`, `script`, `protocol`, FluidUI, testify |
@@ -66,7 +67,7 @@ What is in `packages/` is optional. Scripts import it, `engine` never does, and 
 
 `project.Export` works like this:
 
-1. `Check` finds the files (`filesOf`), and looks for names of missing ones in the texts of settings, scenes, templates and data. It goes by how a text ends, so it needs no types.
+1. `Check` finds the files (`filesOf`), and looks for names of missing ones in the texts of settings, scenes, templates and data. It goes by how a text ends, so it needs no types. If there are no problems, `typesOf` builds the game as a dev build and sends it `protocol.Describe`: the game answers with its types and ends, without a window. `checkReferences` then looks for what references lack.
 2. `pack` writes a Go file with a `//go:embed` line for each file and an `init` that calls `engine.Pack`. `go build -overlay` makes Go see it in the game's folder, so nothing is written there.
 3. It builds each target with `CGO_ENABLED=0` into a temporary folder, and moves them to `build/` when all have worked. See [Without a C compiler](#without-a-c-compiler).
 
@@ -189,6 +190,7 @@ Code never names data. A field with a type of reference says to what it points, 
 - **In files and between programs** a reference is its text, `api.Value` of the kind `KindString`. One to an entity is a `KindEntity` with its ID, written `{ entity = "muz4c1" }`, so that whoever copies entities finds it without knowing the types.
 - **Entities.** An `EntityRef` is the ID of an entity in the same scene or template. Data cannot have one, because no scene has to be there; `value.Shapes` refuses it. `ctx.Entity` finds the entity, `ctx.Ref` is the script's own, and messages have them too.
 - **Copies point to copies.** `redirect.go` in `engine/scene` changes what points to an entity when that gets another ID: in `Template.Copy` for spawning, `Template.placed`, and `Duplicate`. What points to something that is not copied stays. `MakeTemplate` empties those in the template, because another scene does not have what they point to, and `Swap` keeps them as own values in the scene. `Swap` also makes the rest of the scene point to the parts, which then have other IDs.
+- **What references lack.** A reference that is empty is a mistake, unless its field has the tag `optional:"true"`, which is `FieldShape.Optional`. One to something that is gone always is. `data.Lacks` finds both in a value, `data.LacksIn` in tables, and `lacks.In` in a scene. The game logs each of them once: those of a scene before anything in it starts, and those of a template when it is first spawned. A template that is only placed can have a field that is set in the scene, so there the scene counts. The editor marks the field and the entity, and `gomeng check` fails.
 - `data.References` finds all references in a value, by its shape, and `data.Redirect` changes them. A `data.Target` is what they point to.
 
 ### Settings of the game
@@ -545,7 +547,7 @@ Once scripts have changed the running scene, it no longer has the same entities 
 
 ## The editor connection
 
-1. The editor listens on `127.0.0.1` and launches the game with the address in `GOMENG_EDITOR`. The game connects, sends `Hello`, with the protocol version, and `Scenes`, with the paths of the files of its start scene and its global scene, and waits. The editor reads that file itself. `Begin` has the `scene.GameState` to start from. The game answers `Ready` and runs.
+1. The editor listens on `127.0.0.1` and launches the game with the address in `GOMENG_EDITOR`. The game connects, sends `Hello`, with the protocol version, and waits. The editor reads the settings and the scene itself. `Begin` has the `scene.GameState` to start from. The game answers `Ready` and runs.
 2. A game with an editor starts paused, unless `Begin` says that the one it replaces was playing. Paused, it draws and reloads scripts, but does not run them.
 3. `Link.Update` runs at the start of each tick, so edits never land in the middle of a frame. Network work happens in goroutines beside the loop.
 4. `Change` has a `scene.Edit`, which the editor has made in its own scene already. `game.Apply` makes it in the running one, passes a changed field on to its script, loads new images, and starts and removes scripts so that they match the scene. If that fails, the game sends `Refused`, and the editor takes the edit back.
@@ -596,6 +598,7 @@ With `GOMENG_WINDOWLESS` set, a game with an editor runs its loop without a wind
 - `gamedata.go`: the tables in the `View` have everything that the window needs of a type: its fields, the values of an empty entry, what does not fit, and why it is read-only. That is when the file cannot be read, when the game has no such type, and before any game has run. A table whose file cannot be read keeps its last entries, and is never saved.
 - `startMoving` copies the data for a game that takes over in the same moment from which edits are kept for later. If the data changes after that, the new game gets all of it again before it is in charge.
 - `uses.go`: an entry, a scene or a template that is used cannot be deleted, also not by undo. The scene that a game starts with is used by the settings, so it needs no rule of its own. `Uses` finds every reference in the data, the open scenes and the files of all others. For a file it keeps the answer until that, one of its templates or the types change. `large_test.go` measures this in a game with 200 scenes, 200 templates and 5000 entries. It sees only fields that have a shape. `RenameEntry` changes them all in one step, with `data.Redirect`, and opens the scenes that have some. Running scripts still have the old key, so such a step `restarts` the game. The uses of an entity are in its own scene or template, which `Target.In` names.
+- `lacks.go`: an entity that is used cannot be deleted either. What goes with it, and parts of a template that scenes use, are not in the edit, so `take` compares all references to entities that are not there (`lost`) before and after the step, and undoes the step if there are more. A reference that is deleted together with its entity does not count. `lacks` says which entities get a mark, and is worked out again only after something has changed (`forgetLacks`).
 - `parts.go`: the parts of an entry are the entries in its lists of references, at any depth, that nothing else uses. `DuplicateEntry` can copy them too, and `AddPart` makes another one.
 - Entities from `Others` are in the `View` with `Running` set. The window shows them dimmed and read-only; `treeNodes` groups them by scene, and those that scripts have made by name.
 - `scenes.go`: the game's scenes are the files in `scenes/`, and its templates those in `templates/`. Deleting one is a `fileEdit`, a step that takes a file away or brings it back with its unsaved edits. A template is opened and edited like a scene, except that new entities move with the one at the top. `OpenScene` lets the running game load another. A new version of the game goes on with the open scene, unless the settings now name another start scene and the last one was open.

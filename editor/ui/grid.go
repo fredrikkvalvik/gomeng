@@ -438,8 +438,7 @@ func (g *entryGrid) paintOver(ui *fluidui.UI) {
 func (g *entryGrid) paintCell(r *fluidui.Renderer, cell fluidui.Rect, key string, column fluidui.DataGridColumn) {
 	at := slices.IndexFunc(g.shown.Fields, func(f api.FieldShape) bool { return f.Name == column.ID })
 	value, start := g.valueOf(key, column.ID)
-	if g.hasProblem(key, column.ID) || at >= 0 && kindOfShape(g.shown.Fields[at].Shape) == referenceRow &&
-		g.m.isMissing(asset{g.shown.Fields[at].Shape.Refers, orStart(value, start).String}, g.m.assets.Get()) {
+	if g.hasProblem(key, column.ID) {
 		r.WithOpacity(0.3, func() { r.Fill(cell, 0, r.Theme.Destructive) })
 	}
 	if g.isLocked(key, column.ID) {

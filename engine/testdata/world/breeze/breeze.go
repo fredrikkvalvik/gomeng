@@ -12,7 +12,7 @@ func init() {
 type Sail struct {
 	Way    script.Vec2     `gizmo:"point"` // in a second
 	Weight float64         `above:"0" most:"100"`
-	Sound  script.SoundRef // of the cloth
+	Sound  script.SoundRef `optional:"true"` // of the cloth
 	Far    float64         // how far the wind has moved it
 }
 

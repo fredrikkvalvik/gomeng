@@ -50,22 +50,10 @@ func (c *checker) check() {
 	}
 }
 
-// MissingFiles says which files the tables name that are not there. That is no mistake in
-// the data, because one can name a file before making it. has says if there is a file, by
-// its kind, such as api.RefImage, and by what a field has for it.
-func MissingFiles(types api.Types, tables []api.DataTable, has func(kind, name string) bool) []Problem {
-	c := checker{types: types, tables: tables, hasFile: has}
-	c.check()
-	return c.missing
-}
-
 type checker struct {
 	types    api.Types
 	tables   []api.DataTable
 	problems []Problem
-
-	hasFile func(kind, name string) bool // can be nil
-	missing []Problem
 
 	table, key string // of the entry that is being checked
 }
@@ -146,10 +134,8 @@ func (c *checker) value(path []string, shape api.Shape, v api.Value) {
 		c.fields(path, c.types.Structs[kind.Struct].Fields, withoutKind(v.Fields))
 	case shape.Kind == api.KindStruct:
 		c.fields(path, c.types.Structs[shape.Struct].Fields, v.Fields)
-	case shape.Refers.What == api.RefData && v.String != "" && !c.has(shape.Refers.Table, v.String):
+	case shape.Refers.What == api.RefData && v.String != "" && !hasEntry(c.tables, shape.Refers.Table, v.String):
 		c.fail(path, "there is no %q in %s", v.String, shape.Refers.Table)
-	case shape.Refers.IsFile() && v.String != "" && c.hasFile != nil && !c.hasFile(shape.Refers.What, v.String):
-		c.missing = append(c.missing, Problem{Table: c.table, Key: c.key, Path: path, Text: fmt.Sprintf("there is no %s %q", shape.Refers.What, v.String)})
 	case len(shape.Choices) > 0 && v.String != "" && !slices.Contains(shape.Choices, v.String):
 		const many = 20 // are too long for a message
 		if len(shape.Choices) > many {
@@ -193,12 +179,6 @@ func (c *checker) noKind(shape api.Shape, name string) string {
 		return "a block needs a kind: " + fitting
 	}
 	return fmt.Sprintf("there is no kind %q for this: %s", name, fitting)
-}
-
-func (c *checker) has(table, key string) bool {
-	return slices.ContainsFunc(c.tables, func(t api.DataTable) bool {
-		return t.Name == table && slices.ContainsFunc(t.Entries, func(e api.DataEntry) bool { return e.Key == key })
-	})
 }
 
 func nameOf(kind api.Kind) string {

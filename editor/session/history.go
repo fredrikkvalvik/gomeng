@@ -50,6 +50,11 @@ func (st *step) edits(undoing bool) []documentEdit {
 
 // apply does the step, or undoes it. If it fails, nothing has changed.
 func (st *step) apply(undoing bool) error {
+	defer func() {
+		for _, e := range st.edits(undoing) {
+			compareWithFile(e.document())
+		}
+	}()
 	var back []documentEdit // in the order to make them
 	for _, e := range st.edits(undoing) {
 		undo, err := e.apply()
@@ -429,11 +434,22 @@ func (w *Workbench) take(st *step, undoing bool) error {
 	if st.made > 0 {
 		missing = w.missing()
 	}
+	var lost []string
+	going := leaving(st.edits(undoing))
+	if going != "" {
+		var err error
+		if lost, err = s.lost(); err != nil {
+			return fmt.Errorf("cannot find out what uses %s: %w", going, err)
+		}
+	}
 	if err := st.apply(undoing); err != nil {
 		return err
 	}
 	// Only now, because one edit can take away what another one still needed.
 	err := s.unused(goneBy(st.edits(undoing)))
+	if err == nil && going != "" {
+		err = s.needed(going, lost)
+	}
 	if err == nil && st.made > 0 { // a new one has been checked already
 		err = newIn(w.missing(), missing)
 	}
@@ -447,6 +463,7 @@ func (w *Workbench) take(st *step, undoing bool) error {
 		return err
 	}
 	w.refused = ""
+	s.forgetLacks()
 	restarts := st.restarts
 	if st.outdated {
 		for _, e := range st.edits(undoing) {
@@ -463,7 +480,6 @@ func (w *Workbench) take(st *step, undoing bool) error {
 	}()
 	var together []scene.Edit // the game does all of a step or nothing
 	for _, e := range st.edits(undoing) {
-		compareWithFile(e.document())
 		if e, ok := e.(tableEdit); ok && e.doc.Name == api.SettingsTable {
 			restarts = true
 		}
@@ -564,6 +580,7 @@ func (s *Session) takeBack(refused protocol.Refused) {
 		s.checkData()
 	}
 	s.live = nil
+	s.forgetLacks()
 	for _, doc := range s.documents() {
 		compareWithFile(doc)
 	}

@@ -73,6 +73,9 @@ type FieldShape struct {
 	Name  string
 	Shape Shape
 	Gizmo string // how the editor shows the field in the scene, or empty
+	// Optional means that a reference can be empty, or those in a list. For all others that
+	// is a mistake.
+	Optional bool
 	// Limits is for the number, or for each number of a vector, of a component or of the
 	// GameSettings. It is nil if it has none.
 	Limits *Limits

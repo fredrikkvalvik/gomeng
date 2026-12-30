@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/lacks"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 )
 
@@ -35,6 +36,9 @@ func (g *game) newWorld(state scene.State) (*world, error) {
 	w := &world{file: state.File, scene: s, scripts: map[*scene.Component]int{}, made: map[string]bool{}, strayed: state.Strayed, groups: groupsOf(state), loops: state.Loops}
 	for _, id := range state.Made {
 		w.made[id] = true
+	}
+	if w.file != "" {
+		g.warnOfLacks(w.file, s)
 	}
 	if err := g.follow(w); err != nil {
 		g.end(w)
@@ -224,6 +228,34 @@ func (g *game) warnOfLack(err error, e *scene.Entity) {
 	}
 }
 
+// warnOfLacks warns about references in a scene or template that are empty or point to
+// nothing, once for each field.
+func (g *game) warnOfLacks(file string, s *scene.Scene) {
+	for _, lack := range lacks.In(s, *g.scripts.Types(), g.scripts.Has) {
+		_, inScript := lack.On.Data.(*scene.Script)
+		if lack.To.Name != "" && lack.To.Kind.What != api.RefEntity && !inScript {
+			continue // fetch and check say so, with more about it
+		}
+		if problem := file + ": " + lack.Where() + ": " + lack.Text(); !g.warned[problem] {
+			g.warned[problem] = true
+			g.logger().Warn("something in a scene is missing", "detail", problem)
+		}
+	}
+}
+
+// warnOfTemplate is warnOfLacks for a template that is spawned. One that is only placed can
+// have fields that are set there, so that scene says what is missing.
+func (g *game) warnOfTemplate(name api.TemplateRef) {
+	path := templatePath(name)
+	if g.alone || g.warned[path] {
+		return // the editor marks what is missing in what a preview shows
+	}
+	g.warned[path] = true
+	if s, _, err := g.components.Load(g.source, path); err == nil { // or it could not be spawned
+		g.warnOfLacks(path, s)
+	}
+}
+
 // check says what is wrong with a component by itself, and loads its fonts and
 // sounds.
 func (g *game) check(c *scene.Component) error {
@@ -395,6 +427,7 @@ func (g *game) spawn(parent string, template api.TemplateRef, position api.Vec2)
 	if t.Is3D() {
 		return "", fmt.Errorf("the template %s is 3D, so it needs a place in the 3D world: use Spawn3D or SpawnUnder3D", template)
 	}
+	g.warnOfTemplate(template)
 	entities, id := t.Copy(parent, position, g.newID)
 	g.wishes.spawn = append(g.wishes.spawn, newborn{parent, entities})
 	return id, nil
@@ -409,6 +442,7 @@ func (g *game) spawn3D(parent string, template api.TemplateRef, place api.Vec3) 
 	if !t.Is3D() {
 		return "", fmt.Errorf("the template %s has no Transform3D, so it has no place in the 3D world: use Spawn or SpawnUnder", template)
 	}
+	g.warnOfTemplate(template)
 	entities, id := t.Copy3D(parent, place, g.newID)
 	g.wishes.spawn = append(g.wishes.spawn, newborn{parent, entities})
 	return id, nil

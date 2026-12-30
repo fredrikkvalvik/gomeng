@@ -86,6 +86,7 @@ type Entity struct {
 	Template string
 	Part     bool
 	Broken   bool // the template cannot be shown
+	Lacks    bool // a reference in it is empty or points to nothing
 }
 
 // Session edits one game. It runs it, and replaces the running game when its
@@ -116,6 +117,7 @@ type Session struct {
 	scene       *sceneDocument      // the one that is shown; nil until the first game runs
 	open        []*sceneDocument    // that one, and those with edits
 	lastUses    map[string]fileUses // by the name of the scene or template
+	lacking     lackingIn           // see lacks
 	scenes      []string            // the names of the files there are
 	others      protocol.Others
 	templates   []string             // the names of their files
@@ -688,7 +690,7 @@ func (s *Session) view() View {
 	}
 	v.StartScene, v.GlobalScene = s.gameScenes()
 	for _, e := range s.scene.Entities() {
-		line := Entity{ID: e.ID(), Name: e.Name, Hidden: e.IsHidden(), Is3D: e.Is3D(), Main: mainOf(e)}
+		line := Entity{ID: e.ID(), Name: e.Name, Hidden: e.IsHidden(), Is3D: e.Is3D(), Main: mainOf(e), Lacks: s.lacks(e.ID())}
 		if placed := e.Placed(); placed != nil {
 			line.Template, line.Part, line.Broken = placed.Template, placed.Top != e.ID(), placed.Problem != ""
 		}

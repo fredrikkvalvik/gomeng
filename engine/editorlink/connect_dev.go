@@ -35,7 +35,8 @@ const (
 )
 
 // Connect connects to the editor that launched the game, and waits until the
-// editor lets it begin. Without an editor, it returns a link that always plays.
+// editor lets it begin. Without an editor, it returns a link that always plays. It returns
+// ErrClosed if whoever launched the game only wanted to know its types.
 func Connect(game Game) (Link, error) {
 	address := os.Getenv(protocol.AddressEnv)
 	if address == "" {
@@ -119,6 +120,9 @@ func (e *editor) begin(conn *protocol.Conn) error {
 	m, err := conn.Receive()
 	if err != nil {
 		return err
+	}
+	if _, ok := m.(protocol.Describe); ok {
+		return errors.Join(ErrClosed, conn.Send(protocol.Types{Types: *e.game.Types()}), conn.Close())
 	}
 	begin, ok := m.(protocol.Begin)
 	if !ok {

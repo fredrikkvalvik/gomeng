@@ -118,6 +118,9 @@ func (s *Session) followAssets(a *assets) {
 	files := a.list(before)
 	if !slices.Equal(files, before) || !maps.EqualFunc(a.times, known, time.Time.Equal) {
 		times := a.times
-		s.update(func() { s.files, s.times = files, times })
+		s.update(func() {
+			s.files, s.times = files, times
+			s.checkData()
+		})
 	}
 }

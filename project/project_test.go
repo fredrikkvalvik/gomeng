@@ -11,6 +11,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/fredrikkvalvik/gomeng/engine/api"
 )
 
 func skipIfShort(t *testing.T) {
@@ -119,7 +121,53 @@ template = "nobody"
 	assert.NoDirExists(t, filepath.Join(dir, Dir))
 }
 
+func TestCheckReferences(t *testing.T) {
+	refers := func(to api.RefKind) api.Shape { return api.Shape{Kind: api.KindString, Refers: to} }
+	foe := `
+[[entity.component]]
+type = "Script"
+name = "Foe"
+fields = `
+	dir := folder(t, map[string]string{
+		"game.toml":              "format = 1\nstart = \"main\"\n",
+		"data/foes.toml":         "format = 1\n\n[[entry]]\nkey = \"imp\"\nbody = \"spawned\"\n\n[[entry]]\nkey = \"orc\"\nbody = \"gone\"\n",
+		"scenes/main.toml":       entity("type = \"Script\"\nname = \"Foe\"\nfields = { Kind = \"elf\", Leads = { entity = \"gone\" } }") + "\n[[entity]]\nid = \"b\"\ntemplate = \"placed\"\n",
+		"templates/unused.toml":  entity("type = \"Script\"\nname = \"Foe\"\nfields = { Kind = \"imp\", Leads = { entity = \"abc123\" } }") + "\n[[entity]]\nid = \"b\"\nname = \"Pal\"\nparent = \"abc123\"\n" + foe + "{ Kind = \"imp\" }\n",
+		"templates/placed.toml":  entity("type = \"Script\"\nname = \"Foe\""),
+		"templates/spawned.toml": entity("type = \"Script\"\nname = \"Foe\"\nfields = { Kind = \"imp\" }"),
+	})
+	c, err := checkFiles(dir)
+	require.NoError(t, err)
+	require.Empty(t, c.problems)
+	require.NoError(t, c.checkReferences(api.Types{
+		Data: []api.DataType{{Name: "foes", Struct: 0}, {Name: api.SettingsTable, Struct: 1}},
+		Structs: []api.StructShape{
+			{Fields: []api.FieldShape{{Name: "Body", Shape: refers(api.RefKind{What: api.RefTemplate})}}},
+			{Fields: []api.FieldShape{{Name: "Start", Shape: refers(api.RefKind{What: api.RefScene})}}},
+		},
+		Scripts: []api.ScriptType{{Name: "Foe", Fields: []api.FieldShape{
+			{Name: "Kind", Shape: refers(api.RefKind{What: api.RefData, Table: "foes"})},
+			{Name: "Leads", Shape: api.Shape{Kind: api.KindEntity, Refers: api.RefKind{What: api.RefEntity}}},
+			{Name: "Next", Shape: refers(api.RefKind{What: api.RefScene}), Optional: true},
+		}}},
+	}))
+	var got []string
+	for _, p := range c.problems {
+		got = append(got, p.String())
+	}
+	assert.ElementsMatch(t, []string{
+		`data/foes.toml: orc, Body: there is no template "gone"`,
+		`scenes/main.toml: Hero, Foe, Kind: there is no entry of foes "elf"`,
+		"scenes/main.toml: Hero, Foe, Leads: the entity is not there",
+		"scenes/main.toml: Hero, Foe, Kind: it is empty",
+		"scenes/main.toml: Hero, Foe, Leads: it is empty",
+		"templates/unused.toml: Pal, Foe, Leads: it is empty",
+		"templates/spawned.toml: Hero, Foe, Leads: it is empty",
+	}, got, "what a template that is only placed lacks can be set where it is")
+}
+
 func TestCheckExamples(t *testing.T) {
+	skipIfShort(t) // it builds them
 	examples, err := filepath.Glob("../examples/*/main.go")
 	require.NoError(t, err)
 	require.NotEmpty(t, examples)
@@ -133,7 +181,7 @@ func TestCheckExamples(t *testing.T) {
 	}
 }
 
-// The game lists its files instead of opening a window.
+// The release lists its files instead of opening a window.
 func TestExport(t *testing.T) {
 	skipIfShort(t)
 	engine, err := filepath.Abs("..")
@@ -144,9 +192,30 @@ func TestExport(t *testing.T) {
 	require.NoError(t, err)
 	_, required, _ := strings.Cut(string(mod), "\nrequire")
 	dir := folder(t, map[string]string{
-		"go.mod": "\nrequire github.com/fredrikkvalvik/gomeng v0.0.0\n\nreplace github.com/fredrikkvalvik/gomeng => " + engine + "\n\nrequire" + required,
-		"go.sum": string(sums),
-		"main.go": `package main
+		"go.mod":             "\nrequire github.com/fredrikkvalvik/gomeng v0.0.0\n\nreplace github.com/fredrikkvalvik/gomeng => " + engine + "\n\nrequire" + required,
+		"go.sum":             string(sums),
+		"scripts/scripts.go": "package scripts\n\nimport \"" + engineModule + "/engine/script\"\n\nfunc Host() *script.Host { return script.NewHost() }\n",
+		"main_dev.go": `//go:build dev
+
+package main
+
+import (
+	"log"
+
+	"github.com/fredrikkvalvik/gomeng/engine"
+
+	"mygame/scripts"
+)
+
+func main() {
+	if err := engine.Run(scripts.Host()); err != nil {
+		log.Fatal(err)
+	}
+}
+`,
+		"main_release.go": `//go:build !dev
+
+package main
 
 import (
 	"fmt"

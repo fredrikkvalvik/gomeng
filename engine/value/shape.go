@@ -141,7 +141,7 @@ func (s *Shapes) ofStruct(t reflect.Type) (api.Shape, error) {
 		if err != nil {
 			return shape, fmt.Errorf("field %s: %w", f.Name, err)
 		}
-		fields = append(fields, api.FieldShape{Name: f.Name, Shape: inner, Gizmo: s.gizmoOf(t, f, inner)})
+		fields = append(fields, s.described(t, f, inner))
 	}
 	if len(fields) == 1 && fields[0].Name == "Entity" && fields[0].Shape.Kind == api.KindString {
 		return shape, badReference{"files have an EntityRef as { entity = … }, so a struct cannot have a text called Entity as its only field"}
@@ -164,7 +164,7 @@ func (s *Shapes) FieldsOf(t reflect.Type) []api.FieldShape {
 		before := len(s.Structs)
 		shape, err := s.Of(f.Type)
 		if err == nil {
-			fields = append(fields, api.FieldShape{Name: f.Name, Shape: shape, Gizmo: s.gizmoOf(t, f, shape)})
+			fields = append(fields, s.described(t, f, shape))
 			continue
 		}
 		if wrong := (badReference{}); errors.As(err, &wrong) {

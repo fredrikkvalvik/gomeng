@@ -61,10 +61,10 @@ func (b *Button) click(ctx script.Context, e script.Clicked) { b.Clicks++ }
 type Menu struct {
 	Heard    []string
 	Selected []string
-	Choose   script.EntityRef // a button to select, once
+	Choose   script.EntityRef `optional:"true"` // a button to select, once
 
-	Once  script.EntityRef // a button that turns itself off and on
-	Close script.EntityRef // one that hides the menu
+	Once  script.EntityRef `optional:"true"` // a button that turns itself off and on
+	Close script.EntityRef `optional:"true"` // one that hides the menu
 }
 
 func (m *Menu) ScriptName() string { return "Menu" }

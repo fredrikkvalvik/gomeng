@@ -332,11 +332,14 @@ func (t *table) compareWithDisk(replace bool) (loaded bool) {
 }
 
 // checkData finds out what is wrong with the data, and what there is to show of it.
-// Call it with mu held when the data or its types have changed.
+// Call it with mu held when the data, its types or what it can refer to have changed.
 func (s *Session) checkData() {
+	s.forgetLacks()
 	s.data.problems = nil
+	var lacking []data.Problem // only the fields show these, because an entry is not filled in at once
 	if s.data.types != nil {
-		s.data.problems = data.Check(*s.data.types, s.allData())
+		all := s.allData()
+		s.data.problems, lacking = data.Check(*s.data.types, all), data.LacksIn(*s.data.types, all, s.whatIsThere())
 	}
 	s.data.shown = nil
 	for _, t := range s.data.tables {
@@ -347,7 +350,7 @@ func (s *Session) checkData() {
 		} else {
 			shown.Fields = fieldsIn(t.Entries)
 		}
-		for _, p := range s.data.problems {
+		for _, p := range slices.Concat(s.data.problems, lacking) {
 			if p.Table == t.Name {
 				shown.Problems = append(shown.Problems, p)
 			}

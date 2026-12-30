@@ -2,7 +2,6 @@ package session
 
 import (
 	"bytes"
-	"errors"
 	"fmt"
 	"path/filepath"
 	"slices"
@@ -10,6 +9,7 @@ import (
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/data"
+	"github.com/fredrikkvalvik/gomeng/engine/lacks"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 )
 
@@ -18,6 +18,7 @@ type Use struct {
 	data.Reference        // without a Path for an entity that is a placed template
 	At             Place  // the entry or the entity that has it
 	In             string // what that is called
+	lost           bool   // it refers to an entity that is not there
 }
 
 func (u Use) String() string { return strings.Join(append([]string{u.In}, u.Path...), ", ") }
@@ -91,7 +92,7 @@ func (s *Session) uses() (uses []Use, err error) {
 		if typ := s.typeOf(t); typ != nil {
 			for _, e := range t.Entries {
 				for _, r := range data.References(types, types.Structs[typ.Struct].Fields, e.Fields) {
-					uses = append(uses, Use{r, Place{Table: t.Name, Key: e.Key}, entryIn(t.Name, e.Key)})
+					uses = append(uses, Use{Reference: r, At: Place{Table: t.Name, Key: e.Key}, In: entryIn(t.Name, e.Key)})
 				}
 			}
 		}
@@ -121,8 +122,18 @@ type fileUses struct {
 // mu held.
 func (s *Session) usesIn(name string, files gameFiles) ([]Use, error) {
 	path := s.fileOf(name)
-	if doc := s.sceneAt(path); doc != nil {
-		return s.usesOf(name, doc)
+	if doc := s.sceneAt(path); doc != nil && !templatesDiffer(files, doc.templates) {
+		return s.usesOf(name, doc.Scene)
+	} else if doc != nil { // it follows its templates only when it is shown
+		text, err := doc.Encode()
+		if err != nil {
+			return nil, err
+		}
+		now, _, err := s.components.Decode(files, s.inGame(path), text)
+		if err != nil {
+			return nil, err
+		}
+		return s.usesOf(name, now)
 	}
 	if last, ok := s.lastUses[name]; ok && last.types == s.data.types {
 		if disk, err := files.ReadFile(s.inGame(path)); err == nil && bytes.Equal(disk, last.disk) && !templatesDiffer(files, last.templates) {
@@ -133,7 +144,7 @@ func (s *Session) usesIn(name string, files gameFiles) ([]Use, error) {
 	if err != nil {
 		return nil, err
 	}
-	uses, err := s.usesOf(name, doc)
+	uses, err := s.usesOf(name, doc.Scene)
 	if err != nil {
 		return nil, err
 	}
@@ -144,41 +155,27 @@ func (s *Session) usesIn(name string, files gameFiles) ([]Use, error) {
 	return uses, nil
 }
 
-func (s *Session) usesOf(name string, doc *sceneDocument) (uses []Use, err error) {
-	for _, e := range doc.Entities() {
+func (s *Session) usesOf(name string, of *scene.Scene) (uses []Use, err error) {
+	for _, e := range of.Entities() {
 		at, in := Place{Scene: name, Entity: e.ID()}, SceneTitle(name)+", "+e.Name
 		if p := e.Placed(); p != nil && p.Top == e.ID() {
-			uses = append(uses, Use{data.Reference{To: data.Target{Kind: api.TemplateRef{}.RefersTo(), Name: p.Template}}, at, in})
+			uses = append(uses, Use{Reference: data.Reference{To: data.Target{Kind: api.TemplateRef{}.RefersTo(), Name: p.Template}}, At: at, In: in})
 		}
 		for i, c := range e.Components {
-			label, known, fields, err := s.fieldsOf(c)
+			known, fields, err := lacks.FieldsOf(s.components, *s.data.types, c)
 			if err != nil {
 				return nil, err
 			}
 			for _, r := range data.References(*s.data.types, known, e.OwnFields(i, fields)) {
+				lost := false
 				if r.To.Kind.What == api.RefEntity {
-					r.To.In = name
+					r.To.In, lost = name, of.Entity(r.To.Name) == nil
 				}
-				uses = append(uses, Use{r, at, in + ", " + label})
+				uses = append(uses, Use{r, at, in + ", " + lacks.NameOf(c), lost})
 			}
 		}
 	}
 	return uses, nil
-}
-
-// fieldsOf returns the fields of a component and what they are, and what the user
-// calls it. A script that the game does not have has none. Call it with mu held.
-func (s *Session) fieldsOf(c *scene.Component) (label string, known []api.FieldShape, fields []api.Field, err error) {
-	script, ok := c.Data.(*scene.Script)
-	if !ok {
-		fields, err = c.Fields()
-		return c.Type, s.components.Fields(c.Type), fields, err
-	}
-	at := slices.IndexFunc(s.data.types.Scripts, func(t api.ScriptType) bool { return t.Name == script.Name })
-	if at < 0 {
-		return script.Name, nil, nil, nil
-	}
-	return script.Name, s.data.types.Scripts[at].Fields, script.Fields.Fields, nil
 }
 
 // unused returns an error that lists what refers to things that are gone, if
@@ -199,7 +196,7 @@ func (s *Session) unused(gone []data.Target) error {
 			}
 		}
 		if len(lines) > 0 {
-			return errors.New(inWords(to) + " cannot go, because it is used here:\n" + strings.Join(lines, "\n"))
+			return inUse(inWords(to), lines)
 		}
 	}
 	return nil
@@ -263,7 +260,7 @@ func (s *Session) renaming(table, key, to string) (edits []documentEdit, err err
 	for _, doc := range scenes {
 		for _, e := range doc.Entities() {
 			for i, c := range e.Components {
-				_, known, fields, err := s.fieldsOf(c)
+				known, fields, err := lacks.FieldsOf(s.components, types, c)
 				if err != nil {
 					return nil, err
 				}

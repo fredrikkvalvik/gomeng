@@ -80,7 +80,6 @@ func talkTo(t *testing.T, from session.Launcher, dir string) (all []answer) {
 			}
 		}
 	}
-	all = append(all, answer{"nothing", []protocol.Message{next()}})
 
 	id := 0
 	do := func(what string, messages ...protocol.Message) {

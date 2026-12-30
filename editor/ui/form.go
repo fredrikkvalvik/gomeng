@@ -29,6 +29,7 @@ type rowSpec struct {
 	kind     rowKind
 	options  []fluidui.SelectOption // for a choiceRow
 	refers   api.RefKind            // see row
+	required bool                   // see row
 	owner    session.Place          // see row
 	path     string                 // see row
 	inside   bool                   // see row
@@ -47,7 +48,7 @@ type rowSpec struct {
 }
 
 func (f *form) add(spec rowSpec) {
-	r := row{kind: spec.kind, label: spec.name, options: spec.options, refers: spec.refers, owner: spec.owner, path: spec.path, inside: spec.inside, lines: spec.lines, template: spec.link.template, low: spec.low, high: spec.high}
+	r := row{kind: spec.kind, label: spec.name, options: spec.options, refers: spec.refers, required: spec.required, owner: spec.owner, path: spec.path, inside: spec.inside, lines: spec.lines, template: spec.link.template, low: spec.low, high: spec.high}
 	switch {
 	case !f.readOnly || r.kind == curveRow || r.kind == itemsRow || r.kind == groupRow: // which can still be looked at
 	case r.kind == spriteRow || r.kind == referenceRow:
@@ -159,7 +160,7 @@ func (f *form) addField(of target, path []string, as rowSpec) {
 		return
 	}
 	as.kind, as.refers, as.gizmo, as.limits = kindOfShape(known.Shape), known.Shape.Refers, known.Gizmo != "", limitsOf(known.FieldShape)
-	as.options = optionsFor(known.Shape, known.Value, known.Start)
+	as.options, as.required = optionsFor(known.Shape, known.Value, known.Start), !known.Optional
 	if as.value = filled(known.Value, known.Start); as.optional {
 		as.value, as.start = filledIn(known.Value, known.Start), known.Start
 	}

@@ -39,24 +39,40 @@ func (p Problem) String() string {
 	return where + ": " + p.Text
 }
 
-// Check looks for files that a game names in its settings, data, scenes and templates but
-// does not have. It goes by texts that end like a file.
-func Check(_ context.Context, dir string) ([]Problem, error) {
+// Check looks for what a game lacks: first for files that it names but does not have, and if
+// they are all there and can be read, for fields that refer to nothing. That needs the types
+// in its code, so it builds the game.
+func Check(ctx context.Context, dir string) ([]Problem, error) {
 	dir, err := realDir(dir)
 	if err != nil {
 		return nil, err
 	}
+	c, err := checkFiles(dir)
+	if err != nil || len(c.problems) > 0 {
+		return c.problems, err
+	}
+	types, err := typesOf(ctx, dir)
+	if err == nil {
+		err = c.checkReferences(types)
+	}
+	return c.problems, err
+}
+
+// checkFiles looks for files that a game names in its settings, data, scenes and templates but
+// does not have. It goes by texts that end like a file.
+func checkFiles(dir string) (*checker, error) {
+	c := &checker{}
 	game := os.DirFS(dir)
 	files, problems, err := filesOf(game)
 	if err != nil {
-		return nil, err
+		return c, err
 	}
-	c := &checker{game: game, files: files, problems: problems}
+	*c = checker{game: game, files: files, problems: problems}
 	c.checkSettings()
 	for _, file := range files {
 		c.checkFile(file)
 	}
-	return c.problems, nil
+	return c, nil
 }
 
 // realDir returns the whole path of a folder, without links, as Go writes it.

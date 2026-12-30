@@ -3,9 +3,10 @@
 // the message that it is or is in as they are, because gob is slow for that much data.
 //
 // The editor listens and launches the game with its address in AddressEnv. The
-// game connects and sends Hello and Scene, and waits. The editor answers with
-// Begin, which has the scene and the data, and the game with Ready, and then runs. Its window shows only while it
-// plays. After that, either side sends its messages at any time.
+// game connects and sends Hello, and waits. The editor answers with Begin, which has the scene
+// and the data, and the game with Ready, and then runs. Its window shows only while it plays.
+// After that, either side sends its messages at any time. Who only wants to know the types of a
+// game sends Describe instead of Begin.
 package protocol
 
 import (
@@ -24,7 +25,7 @@ import (
 )
 
 // Version changes whenever the messages do. Both sides must have the same one.
-const Version = 44
+const Version = 45
 
 // AddressEnv is the environment variable that tells a game where its editor
 // listens. A game without it runs on its own.
@@ -175,6 +176,9 @@ type (
 		Playing bool            // the game it replaces is playing
 	}
 
+	// Describe asks for the Types instead of letting the game run. It ends after that.
+	Describe struct{}
+
 	// Load replaces everything that runs.
 	Load struct{ State scene.GameState }
 
@@ -303,6 +307,7 @@ func (UseTool) message()        {}
 func (ToolUsed) message()       {}
 func (Saved) message()          {}
 func (Begin) message()          {}
+func (Describe) message()       {}
 func (Load) message()           {}
 func (LoadData) message()       {}
 func (ChangeData) message()     {}
@@ -336,6 +341,7 @@ func init() {
 	gob.RegisterName("gomeng.ToolUsed", ToolUsed{})
 	gob.RegisterName("gomeng.Saved", Saved{})
 	gob.RegisterName("gomeng.Begin", Begin{})
+	gob.RegisterName("gomeng.Describe", Describe{})
 	gob.RegisterName("gomeng.Load", Load{})
 	gob.RegisterName("gomeng.LoadData", LoadData{})
 	gob.RegisterName("gomeng.ChangeData", ChangeData{})

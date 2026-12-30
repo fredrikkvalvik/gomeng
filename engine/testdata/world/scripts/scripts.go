@@ -41,11 +41,11 @@ type Born struct{ Entity script.EntityRef }
 // Doer does what Do says in its first update.
 type Doer struct {
 	Do      string
-	Made    script.TemplateRef // what to spawn
-	Next    script.SceneRef    // where to go
-	Whom    script.EntityRef   // who to do it to
-	Label   script.EntityRef
-	Heard   script.EntityRef // who greeted it
+	Made    script.TemplateRef `optional:"true"` // what to spawn
+	Next    script.SceneRef    `optional:"true"` // where to go
+	Whom    script.EntityRef   `optional:"true"` // who to do it to
+	Label   script.EntityRef   `optional:"true"`
+	Heard   script.EntityRef   `optional:"true"` // who greeted it
 	Started bool
 
 	done bool

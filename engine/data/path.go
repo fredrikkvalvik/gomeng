@@ -75,7 +75,7 @@ func (s Spot) step(types api.Types, name string) (Spot, bool) {
 		if err != nil || at < 0 || at >= len(now.List) {
 			return Spot{}, false
 		}
-		item := Spot{FieldShape: api.FieldShape{Name: s.Name}, Value: now.List[at]}
+		item := Spot{FieldShape: api.FieldShape{Name: s.Name, Optional: s.Optional}, Value: now.List[at]}
 		if s.Shape.Item != nil {
 			item.Shape = *s.Shape.Item
 			item.Start = EmptyOf(item.Shape)

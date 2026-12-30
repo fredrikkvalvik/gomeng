@@ -31,6 +31,9 @@ func TestGizmoTags(t *testing.T) {
 	for _, s := range types.Scripts {
 		if s.Name == "Tagged" {
 			note("script", s.Fields)
+			for _, f := range s.Fields {
+				assert.Equal(t, f.Name == "Hums", f.Optional, f.Name)
+			}
 		}
 	}
 	assert.Equal(t, map[string]string{
@@ -45,6 +48,8 @@ func TestGizmoTags(t *testing.T) {
 		"Tagged.Wrong: the gizmo radius is for a float64",
 		"Tagged.Tune: it needs no Ref: use SoundRef",
 		"Tagged.Pals: it refers to Tagged, which is not registered as data",
+		"Tagged.Bell: the tag optional can only be true",
+		"Tagged.Loud: only a reference can be optional",
 		"the workbench Sketch: its modes are only seen on a preview, see RegisterPreview",
 	}, types.Problems)
 }
@@ -69,5 +74,5 @@ func TestFilesByType(t *testing.T) {
 	for _, s := range types.Scripts {
 		note(s.Name, s.Fields)
 	}
-	assert.Equal(t, map[string]string{"sheets.Image": "image", "stock.One": "template", "stock.Many[]": "template", "Filer.One": "template", "Filer.Many[]": "template", "Filer.Noise": "sound", "Filer.Level": "scene", "Digger.Hole": "template", "tagged.Picture": "image", "tagged.Shot": "template", "tagged.Shots[]": "template", "Tagged.Noise": "sound"}, got)
+	assert.Equal(t, map[string]string{"sheets.Image": "image", "stock.One": "template", "stock.Many[]": "template", "Filer.One": "template", "Filer.Many[]": "template", "Filer.Noise": "sound", "Filer.Level": "scene", "Digger.Hole": "template", "tagged.Picture": "image", "tagged.Shot": "template", "tagged.Shots[]": "template", "Tagged.Noise": "sound", "Tagged.Hums[]": "sound", "Tagged.Bell": "sound"}, got)
 }

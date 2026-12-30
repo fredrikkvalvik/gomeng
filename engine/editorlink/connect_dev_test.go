@@ -117,6 +117,14 @@ func (g *fakeGame) ScriptFields(*scene.Component) ([]api.Field, error) {
 // editor's end of the connection, and the result of Connect once there is one.
 func launch(t *testing.T, game *fakeGame, begin protocol.Begin) (*protocol.Conn, Link, error) {
 	t.Helper()
+	conn, m, link, err := greet(t, game, begin)
+	assert.Equal(t, protocol.Ready{Problem: textOf(game.loadErr)}, m)
+	return conn, link, err
+}
+
+// greet connects a game to an editor that says something first, and returns the answer.
+func greet(t *testing.T, game *fakeGame, first protocol.Message) (*protocol.Conn, protocol.Message, Link, error) {
+	t.Helper()
 	listener, err := net.Listen("tcp", "127.0.0.1:0")
 	require.NoError(t, err)
 	defer listener.Close()
@@ -134,12 +142,11 @@ func launch(t *testing.T, game *fakeGame, begin protocol.Begin) (*protocol.Conn,
 	conn := protocol.NewConn(accepted)
 	t.Cleanup(func() { conn.Close() })
 	require.NoError(t, conn.ReceiveHello())
-	require.NoError(t, conn.Send(begin))
+	require.NoError(t, conn.Send(first))
 	m, err := conn.Receive()
 	require.NoError(t, err)
 	<-connected
-	assert.Equal(t, protocol.Ready{Problem: textOf(game.loadErr)}, m)
-	return conn, link, linkErr
+	return conn, m, link, linkErr
 }
 
 // connect returns a game that has begun, its link, the editor's end of the
@@ -195,6 +202,15 @@ func TestBegin(t *testing.T) {
 
 	_, _, err = launch(t, &fakeGame{scene: scene.New(), loadErr: errors.New("no")}, begin)
 	assert.Error(t, err, "a game without a scene must not open its window")
+}
+
+func TestDescribe(t *testing.T) {
+	types := api.Types{Scripts: []api.ScriptType{{Name: "Mover"}}}
+	game := &fakeGame{scene: scene.New(), types: &types}
+	_, answer, _, err := greet(t, game, protocol.Describe{})
+	assert.Equal(t, protocol.Types{Types: types}, answer)
+	assert.ErrorIs(t, err, ErrClosed, "it does not go on to play")
+	assert.Empty(t, game.loaded)
 }
 
 func TestPlayAndPause(t *testing.T) {

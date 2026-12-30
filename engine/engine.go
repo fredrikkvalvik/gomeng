@@ -35,7 +35,10 @@ func Run(host *script.Host) error {
 	}
 	// An editor has the data and the scenes, perhaps not saved yet, so the files do
 	// not count. A broken one must not keep the game from starting either.
-	if g.editor, err = editorlink.Connect(g); err != nil {
+	g.editor, err = editorlink.Connect(g)
+	if errors.Is(err, editorlink.ErrClosed) {
+		return nil // it only wanted to know something about the game
+	} else if err != nil {
 		return err
 	}
 	g.scripts.LogProblems()

@@ -111,11 +111,19 @@ Connecting files again that were renamed outside the editor; a field that takes 
 
 ## Outcome
 
-In progress: steps 1 to 5 are built.
+In progress: steps 1 to 6 are built.
 
 Between steps 2 and 3, nine of the thirteen examples were removed, because the owner wants no more time spent on them while the API changes. `mover`, `bird`, `ferry` and `defense` are left. What only the removed ones tested has small tests in the engine. New examples are plan 058.
 
 The guide follows in one pass at the end, not in each step, because steps 3 to 7 all change the same chapters.
+
+Step 6, and where it differs from the plan:
+
+- **`gomeng check` builds the game and asks it for its types.** Only the code says which fields are references and which are optional. It does so when no file is missing, because the message about a file is the clearer one. `gomeng export` checks the same.
+- **A template that is only placed is not checked by itself.** What it leaves empty can be set in the scene, and is reported there if it is not. One that is spawned is checked by itself, in the log when it is first spawned.
+- **Fields that only a script fills** while it runs need `optional:"true"` too. There are three in `ferry` and `defense`.
+- **The editor marks what is empty, but does not say it at the bottom of the window.** An entry that is being filled in would always have a message there.
+- **An entity counts as used also if only something inside of it is,** because that goes with it.
 
 Step 5, and where it differs from the plan:
 

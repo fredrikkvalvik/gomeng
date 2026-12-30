@@ -58,11 +58,11 @@ func (l *Line) Update(ctx script.Context, dt float64) {
 type Looker struct {
 	Mouse    script.Vec2
 	Inside   bool
-	Over     script.EntityRef
+	Over     script.EntityRef `optional:"true"`
 	There    []script.EntityRef
 	Scrolled float64
 	Keys     []string
-	Above    script.EntityRef // the parent
+	Above    script.EntityRef `optional:"true"` // the parent
 
 	Zoom  float64 // for the Camera on the same entity; 0 to leave it
 	Color string  // for the Text; empty to leave it
@@ -111,7 +111,7 @@ type Band struct {
 	Tune, Drum script.SoundRef // files
 	Excited    float64         // how loud the drum is
 
-	Now         script.SoundRef // the file of the tune that plays
+	Now         script.SoundRef `optional:"true"` // the file of the tune that plays
 	TuneID, Hit string          // IDs
 }
 
