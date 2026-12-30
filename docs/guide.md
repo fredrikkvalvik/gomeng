@@ -761,7 +761,7 @@ Cards and buttons should stay put when the camera moves. For that, give them the
 
 A script can move the camera like any other entity. `ctx.View()` says what it shows: `Center` and `Size` are in units, and `Pixel` is how large one pixel of a [small screen](#a-small-screen) is, or 0 if the game has none.
 
-The package `camera`, in `packages/camera`, has the usual calculations. Like the package for [collisions](#walls-and-collisions), it is ordinary Go code that you can use or leave out.
+The package `camera`, in `packages/camera`, has the usual calculations. Like the package for [physics](#physics), it is ordinary Go code that you can use or leave out.
 
 | Function | What it returns |
 |---|---|
@@ -1727,7 +1727,7 @@ Only the cell that a tile stands in counts as its place. A tree is in the way at
 
 1. Run `mise run editor looks`. In the list, open **Map** with the arrow in front of it, and select **Trees**. That is a map of its own, on top of the ground.
 2. Click one of the trees on the right, and then the grass right below the hero. The hero now stands behind the tree.
-3. Press **Play**, and walk around the tree with the arrow keys. In front of it, you see all of the hero. The trunk stops you, because the tree is in the group `solid`, which the script of the hero uses for its [walls](#walls-and-collisions).
+3. Press **Play**, and walk around the tree with the arrow keys. In front of it, you see all of the hero. The trunk stops you, because the tree is in the group `solid`, which the script of the hero uses for its [walls](#walls-from-a-map).
 4. Press **Stop**. Select **Map**, and remove its **DepthSort** with the cross. The hero is now in front of every tree, also those further down. Cmd+Z brings it back.
 
 The water in this scene is an animated tile. To change it, click the arrow above the list and then **sheets**, select **tiles**, and drag over other frames in the picture.
@@ -1817,7 +1817,7 @@ Give the entity with the map of the ground the component `Projection`. Its two v
 
 A new `Projection` has these values. Others give other angles, and each scene can have its own.
 
-- **Positions stay on a square grid.** They count along the rows and columns of the map, as in a flat scene. So speeds, distances, [ways](#finding-a-way) and [walls](#walls-and-collisions) work as always.
+- **Positions stay on a square grid.** They count along the rows and columns of the map, as in a flat scene. So speeds, distances, [ways](#finding-a-way) and [walls](#walls-from-a-map) work as always.
 - **Images are not slanted.** You draw them the way they should look.
 - **It counts for the children of the entity.** What is a child of a child is placed on the picture again: a health bar at 0, -20 below a hero is straight above their head.
 - **A map passes it on.** If the entity with the `Projection` has a child with a `Tilemap`, such as one with trees, the children of that are on the same grid. If a child is only there to hold others together, give it a `Projection` too.
@@ -2125,40 +2125,108 @@ func (b *Buoy) Update(ctx script.Context, dt float64) {
 
 To let more people wait, add entries to `trips`, under **Data** in the project. `Comes` is when somebody appears, in seconds after the start.
 
-## Walls and collisions
+## Physics
 
-The package `collision` finds out what touches what, and stops things at walls. It is ordinary Go code in `packages/collision`, and scripts import it like any other package. A game that has no use for it leaves it out.
+The package `physics2d`, in `packages/physics2d`, lets things fall, bounce and push each other. It stops them at walls, and tells scripts what touches what. A game that has no use for it leaves it out.
 
-A **shape** says how much room something takes up. `collision.Size(1, 2)` is a box, one unit wide and two high, with the entity's position in its middle. `collision.Circle{Radius: 0.5}` is a circle.
+The example `bird` is made with it: a bird falls, flaps when you press Space, and has to get through the gaps between pipes. Start it with `mise run dev bird`.
 
-| Function | What it tells you |
+A game with physics has `physics2d` in the list in `scripts/scripts.go`:
+
+```go
+func Host() *script.Host {
+	return script.NewHost(physics2d.New(physics2d.Settings{Gravity: 900, Meter: 32}))
+}
+```
+
+`Gravity` is how fast things fall: by how many [units](#units) per second they get faster in a second. In a game that is seen from above, leave it out. `Meter` says how many units make a meter. It is about 32 if a unit is a pixel, and 1 if a unit is a tile.
+
+### Three kinds of things
+
+What an entity does depends on the components that you give it:
+
+| Kind | Components | What it does |
+|---|---|---|
+| Fixed | `physics2d.Collider` | Stands still, like ground or a wall |
+| Free | `physics2d.Collider` and `physics2d.Body` | Falls, bounces, and is pushed by others |
+| Steered | The same, with `Steered` on | Goes where scripts move it. Nothing pushes it, and it pushes what is free. |
+
+A **collider** is the shape that others touch. Its `Size` is in units, also if a unit is not one pixel, and a circle uses only the first number. A **body** is what moves. An entity with a body can have children with colliders, which then move as one thing. So the pipes in `bird` are one steered body with an upper and a lower collider.
+
+These fields of a collider decide what it does to others:
+
+- **`Sensor`**: it notices what touches it, but stops nothing. The gap between two pipes is one, and so is a coin.
+- **`Ledge`**: it stops only what comes from above, so one can jump onto it from below.
+- **`Through`**: the name of a [group](#finding-entities). The collider and the entities in that group go through each other, without noticing.
+- **`Bounce`** and **`Friction`**: how much it jumps back, and how much it brakes what slides along it.
+
+And these are for a body:
+
+- **`Velocity`** and **`Spin`**: how fast it moves, in units per second, and turns, in degrees per second. A steered body keeps to them by itself, so a lift that goes in one direction needs no script.
+- **`Upright`**: it never turns.
+- **`Weight`**: how hard it is to push. Heavy things do not fall faster.
+- **`Gravity`**: how much of the game's gravity it feels. 0 makes it float, and 2 lets it fall twice as hard.
+- **`Drag`**: how much it slows down by itself.
+
+### Try it: a crate
+
+1. Run `mise run editor bird`. Add an entity at 200, 40, and call it `Crate`.
+2. Give it a **Sprite** with the **Image** `assets/bird.png`, a **physics2d.Collider** with the **Size** 60, 16, and a **physics2d.Body**.
+3. Press **Play**. It falls, and stays on the ground.
+4. Press Space to fly. The pipes push it away.
+5. Press **Stop**. Set the **Bounce** of its collider to 0.8, and play again.
+
+### Physics in scripts
+
+Scripts call the functions of the package. The first argument is `ctx`, or another entity:
+
+| Function | What it does |
 |---|---|
-| `Overlap(a, at, b, there)` | If shape `a` at one place touches shape `b` at another |
-| `Move(walls, box, from, by)` | Where a box ends up when it moves, and which of its sides hit a wall |
-| `InTiles(tiles, box, at, "water")` | If a box is in a tile of a group |
+| `Push(ctx, by)` | Changes the velocity of a free body, by less if it is heavy |
+| `SetVelocity(ctx, velocity)`, `Velocity(ctx)` | Sets the velocity, or returns it |
+| `Walk(ctx, by)` | Moves a steered body until something stops it, and says which of its sides hit something |
+| `OnGround(ctx)` | Says if it stands on something |
+| `Touching(ctx)` | Returns everything that touches it now |
+| `Near(ctx, 5)` | Returns everything with a collider within 5 units, the closest first |
+| `Ray(ctx, to)` | Returns the first thing in the way to a place |
+| `InTiles(ctx, group)` | Says if it is in a tile of a [group](#kinds-of-tiles), such as water |
+| `SetGravity(ctx, gravity)` | Changes the gravity of the game |
 
-Positions must be seen from the same place. Those of two children of the same entity are. For others, there is [`ctx.Convert`](#from-one-place-to-another).
+When two things meet, the scripts of both get a `physics2d.Touched`, and when they no longer touch, a `physics2d.Parted`. `Other` is the other entity. `Way` points from the other one to this one, and is zero if one of the two is a sensor. This is how the bird notices that it flew into something:
+
+```go
+func (b *Bird) touch(ctx script.Context, touched physics2d.Touched) {
+	if touched.Way == (script.Vec2{}) { // a sensor, such as a gap
+		return
+	}
+	...
+}
+```
+
+If the collider is on a child, its scripts get the message, and those on the entity with the body too.
+
+### Walls from a map
+
+The component `physics2d.Tiles` makes a [map](#maps) solid. `Solid` is the group of [tiles](#kinds-of-tiles) that nothing gets into, and `Ledge` a group that one can jump onto from below. With `Left`, `Right`, `Top` and `Bottom`, nothing gets out at that side of the map. When a script changes a tile, the walls change with it.
 
 ### Try it: a walker
 
-1. Create `examples/cards/scripts/walker.go`:
+1. A walker is steered: it walks as the player says, and nothing pushes it. Create `examples/cards/scripts/walker.go`:
 
 ```go
 package scripts
 
 import (
 	"github.com/fredrikkvalvik/gomeng/engine/script"
-	"github.com/fredrikkvalvik/gomeng/packages/collision"
+	"github.com/fredrikkvalvik/gomeng/packages/physics2d"
 )
 
 func init() {
 	script.Register(func() script.Script { return &Walker{Speed: 4} })
+	script.Register(func() script.Script { return &Shy{} })
 }
 
-// body is how much room the walker and the goblins take up.
-var body = collision.Size(0.6, 0.6)
-
-// Walker walks on the map, and catches goblins.
+// Walker walks with the arrow keys.
 type Walker struct {
 	Speed float64 // units per second
 }
@@ -2166,58 +2234,54 @@ type Walker struct {
 func (w *Walker) ScriptName() string { return "Walker" }
 
 func (w *Walker) Update(ctx script.Context, dt float64) {
-	ground, ok := ctx.Find("Map")
-	if !ok {
-		return
-	}
-	tiles, _ := ground.Map()
-	walls := collision.Walls{
-		Maps:  []script.Map{tiles},
-		Solid: []string{"wall", "water"},
-		Edges: collision.AllEdges,
-	}
 	way := ctx.Direction("left", "right", "up", "down")
-	at := collision.Move(walls, body, ctx.Position(), way.Mul(w.Speed*dt)).Position
-	ctx.SetPosition(at)
-	for _, goblin := range ctx.Group("goblin") {
-		if collision.Overlap(body, at, body, goblin.Position()) {
-			ctx.Destroy(goblin.ID())
-		}
-	}
+	physics2d.Walk(ctx, way.Mul(w.Speed*dt))
 }
+
+// Shy goes away when something touches it.
+type Shy struct{}
+
+func (s *Shy) ScriptName() string { return "Shy" }
+
+func (s *Shy) Handlers() []script.Handler { return []script.Handler{script.On(s.touch)} }
+
+func (s *Shy) Update(ctx script.Context, dt float64) {}
+
+func (s *Shy) touch(ctx script.Context, _ physics2d.Touched) { ctx.Destroy(ctx.ID()) }
 ```
 
-2. Run `mise run editor cards`, click the arrow above the list, choose the template `goblin`, and set the `Groups` of the goblin to `goblin`. Save, and go to `main`.
-3. Right-click **Map** in the list and choose **Add Child**. Call the new entity `Walker`, and set its `Position` to 19.5 and 11.5.
-4. Add a **Sprite**. Set its `Sheet` to `goblin`, and then its `Animation` to `walk`. That lets it move its legs, see [Images that move](#images-that-move). Add the script **Walker**, and save.
-5. Press **Play**, and walk with the arrow keys. Rocks and water stop you, and you slide along them. The goblins you touch are gone.
-
-`Maps` are the maps that count: often one for the ground, and one for what stands on it. `Solid` has the groups of [tiles](#kinds-of-tiles) that nothing gets into. `Walls` can also have `Ledges`, which you can jump onto from below, and `Boxes`, for things that are not tiles.
-
-`Move` knows nothing of speed or gravity. In a platformer, your script adds gravity to the speed, and sets the speed to 0 when `Move` says that `Bottom` hit something. See `hero.go` in `examples/climb`.
-
-### Among very many
-
-With hundreds of enemies, comparing each with each takes too long. A `Space` remembers where things are, and looks only at those nearby:
+2. Change `examples/cards/scripts/scripts.go` to this:
 
 ```go
-space := collision.NewSpace[string](1) // things are about 1 unit large
-for _, e := range ctx.Group("goblin") {
-	space.Add(e.ID(), body, e.Position())
+// Package scripts holds the game's scripts, one per file.
+package scripts
+
+import (
+	"github.com/fredrikkvalvik/gomeng/engine/script"
+	"github.com/fredrikkvalvik/gomeng/packages/physics2d"
+)
+
+// Host is how the engine gets at the scripts in this package.
+func Host() *script.Host {
+	return script.NewHost(physics2d.New(physics2d.Settings{Meter: 1}))
 }
-nearest, ok := space.Nearest(at, 5) // the closest within 5 units
-near := space.Within(at, 5)         // all of them, the closest first
-hit := space.Touching(body, at)     // those that a shape touches
 ```
 
-`string` is what you know the things by, here their IDs. Fill the space once per update, in one script, and let that script ask for everybody.
+3. Run `mise run editor cards`, click the arrow above the list, and choose the template `goblin`. Add a **physics2d.Collider** with the **Size** 0.6, 0.6 and **Sensor** on, and the **Script: Shy**. Save, and go to `main`.
+4. Select **Map**. Click a grey rock among the tiles, and add `solid` to its **Groups**, so that they are `wall, solid`. Do the same for the other rock and the water. Then add **physics2d.Tiles** to the map, and set its **Solid** to `solid`.
+5. Right-click **Map** in the list and choose **Add Child**. Call the new entity `Walker`, and set its `Position` to 19.5 and 11.5.
+6. Add a **Sprite**. Set its `Sheet` to `goblin`, and then its `Animation` to `walk`. That lets it move its legs, see [Images that move](#images-that-move).
+7. Add a **physics2d.Collider** with the **Size** 0.6, 0.6, a **physics2d.Body** with **Steered** on, and the **Script: Walker**. Save.
+8. Press **Play**, and walk with the arrow keys. Rocks and water stop you, and you slide along them. The goblins you touch are gone.
+
+In a platformer, the script adds gravity to the speed itself, and sets the speed to 0 when `Walk` returns a `Hit` with `Bottom`. When the hero stands on something steered, such as a lift, `Walk` takes it along.
 
 ### Doing it your own way
 
-A game can have packages of its own, next to `scripts`. They reload like scripts do. So if `collision` does almost what you need, make it yours:
+A game can have packages of its own, next to `scripts`. So if `physics2d` does almost what you need, make it yours:
 
-1. Copy the folder `packages/collision` to `examples/cards/collision`.
-2. In `walker.go`, import `github.com/fredrikkvalvik/gomeng/examples/cards/collision` instead.
+1. Copy the folder `packages/physics2d` to `examples/cards/physics2d`.
+2. In `walker.go` and `scripts.go`, import `github.com/fredrikkvalvik/gomeng/examples/cards/physics2d` instead.
 3. Change the copy however you like, and save.
 
 You can also leave out any part of the engine. A game without a `Tilemap` or an `Area` never notices them. If a part does not do what you want, build your own from the same pieces: a button of your own needs `ctx.Pointer`, `ctx.At` and `KeyPressed`, and a row of your own needs `Children`, `Covers` and `SetPosition`. In `examples/swarm`, a script keeps track of hundreds of enemies in its own way, in `grid.go`.
@@ -2977,7 +3041,7 @@ To share a package with others, put it in a Go module of its own, for example on
 
 ### Components and systems of a package
 
-A script is about one thing: this hero, that door. Some things are about everything at once, such as gravity, or a wind that carries whatever is light. A package can bring those, in two parts:
+A script is about one thing: this hero, that door. Some things are about everything at once, such as [physics](#physics), or a wind that carries whatever is light. A package can bring those, in two parts:
 
 - A **component** holds facts about an entity, such as how heavy it is. It does nothing by itself. You add it in the editor like the [components of the engine](#the-components), and scripts [read and change it](#reading-and-changing-components) in the same way.
 - A **system** gives the components a meaning. There is one for the whole game, and it runs after the scripts in every update.
@@ -3037,7 +3101,7 @@ func (w *Weather) SaveState() ([]byte, error) { return script.Encode(w.way) }
 func (w *Weather) LoadState(data []byte) error { return script.Decode(data, &w.way) }
 ```
 
-2. A game lists its systems in `Host`. Change `examples/cards/scripts/scripts.go` to this:
+2. A game lists its systems in `Host`. Change `examples/cards/scripts/scripts.go` to this. If there is a system in the list already, keep it, with a comma between them:
 
 ```go
 // Package scripts holds the game's scripts, one per file.
@@ -4323,6 +4387,7 @@ CGO_ENABLED=0 go run -tags dev .
 | `swarm` | A whole game: survive ten minutes of growing swarms, and choose upgrades. Its weapons, enemies and the plan of who comes when are data. |
 | `looks` | A small scene to try the choices of a [look](#choosing-a-look), and the same kind of scene in an [isometric](#isometric-and-other-slanted-views) view |
 | `ferry` | A whole game in [2D and 3D](#a-game-in-2d-and-3d-ferry): bring twelve people home by boat before the sun sets |
+| `bird` | A bird that flies through pipes, with [physics](#physics) |
 | `worldmap` | A map of places and paths, and a [workbench to draw it](#try-it-draw-a-map) with modes, actions and a selection |
 | `crowd` | A thousand entities with a script each. Change `Count` on **Crowd** to try more. |
 
@@ -4366,7 +4431,7 @@ What you see in the editor is a picture of the running game. The game draws the 
 | `engine/script` | What you import to write a script |
 | `engine/scripting` | Loads, runs and reloads scripts |
 | `engine/gametest` | Plays a game from a test |
-| `packages` | Go packages that scripts can use, such as `collision` and `trajectory` |
+| `packages` | Go packages that scripts can use, such as `physics2d` and `trajectory` |
 | `protocol` | The messages between editor and game |
 | `editor` | The editor |
 | `examples` | Games to try and learn from |

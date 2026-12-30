@@ -1,0 +1,13 @@
+format = 1
+
+[[entity]]
+id = "block1"
+name = "Block"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "physics2d.Collider"
+
+[[entity.component]]
+type = "Script"
+name = "Ear"

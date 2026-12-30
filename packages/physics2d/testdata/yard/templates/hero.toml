@@ -1,0 +1,23 @@
+format = 1
+
+[[entity]]
+id = "hero1"
+name = "Hero"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "physics2d.Collider"
+size = [10.0, 24.0]
+
+[[entity.component]]
+type = "physics2d.Body"
+steered = true
+
+[[entity.component]]
+type = "Script"
+name = "Ear"
+
+[[entity.component]]
+type = "Script"
+name = "Walker"
+fields = { Falls = true }

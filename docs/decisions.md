@@ -277,3 +277,5 @@ Choices made after [the brief](brief.md). Where they differ, this file wins.
 | Code never names data. A script declares a field with a type, and a scene, a template or data says what it points to. Data refers to data, and code to code. | Owner's rule. The editor then knows every reference, so all of them can follow a rename. The examples and the guide do not follow it yet. |
 | `physics2d` is built on `github.com/dhannyell/box2d-go`, a port of Box2D to Go, and its types do not show in our API. | It needs no C, stacks stand still and fast things do not pass through walls. It is young, so it must be possible to replace it. |
 | Physics has fixed, free and steered things, and replaces `packages/collision`. | All large engines have these three. Two packages would do the same job. |
+| In `physics2d`, components are the truth, and Box2D is told what changed. | Scenes, undo, reloading and saved games then work as for everything else. |
+| Sizes and speeds in `physics2d` are in units. | They are game logic, unlike the sizes of images. |

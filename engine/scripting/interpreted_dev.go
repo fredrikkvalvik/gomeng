@@ -163,7 +163,7 @@ type Interpreted struct {
 // Load interprets the scripts package pkg of the Go module in dir. The package
 // must have a function Host() *script.Host.
 func Load(dir, pkg string) (*Interpreted, error) {
-	modes, err := compiledPackages()
+	modes, err := modesFor(dir)
 	if err != nil {
 		return nil, err
 	}

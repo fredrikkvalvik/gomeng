@@ -1,0 +1,9 @@
+format = 1
+
+[[entity]]
+id = "camera1"
+name = "Camera"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Camera"

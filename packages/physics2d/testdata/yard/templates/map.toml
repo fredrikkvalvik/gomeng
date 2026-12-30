@@ -1,0 +1,31 @@
+format = 1
+
+# 1 is solid, 2 is a ledge and 3 has spikes.
+[[entity]]
+id = "map1"
+name = "Map"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Tilemap"
+sheet = "tiles"
+cellSize = [16.0, 16.0]
+rows = [
+  [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0, 0, 2, 2, 2, 0, 0, 0],
+  [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1],
+  [0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 1],
+  [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+]
+
+[[entity.component]]
+type = "physics2d.Tiles"
+solid = "ground"
+ledge = "plank"
+left = true
+
+[[entity.component]]
+type = "Script"
+name = "Ear"

@@ -78,7 +78,7 @@ After it, the owner asked for a quick way to begin a script. `gomeng generate sc
 
 [Plan 055](plans/055-one-place-for-commands.md) registers everything one can do to a thing once, for menus, shortcuts, buttons and Go to Anything. There, shortcuts work on the highlighted row, and Tab lists all commands for it. Entities can be renamed in the list. It is built and waits for the owner's review. It has been tried only by tests, not by hand in a window.
 
-[Plan 056](plans/056-systems.md) lets Go packages bring components and systems. Those are built, and wait for the owner's review. The physics that is part of the plan is next.
+[Plan 056](plans/056-systems.md) lets Go packages bring components and systems. The first is `physics2d`, and the new example `bird` shows it. It is built and waits for the owner's review.
 
 Milestone 6, genre features, had five parts with a plan each:
 

@@ -1,0 +1,92 @@
+format = 1
+
+[[entity]]
+id = "pps4k1"
+name = "Pipes"
+position = [310.0, 150.0]
+
+[[entity.component]]
+type = "physics2d.Body"
+steered = true
+velocity = [0.0, 0.0]
+spin = 0.0
+upright = false
+weight = 1.0
+gravity = 1.0
+drag = 0.0
+
+[[entity.component]]
+type = "Script"
+name = "Pipes"
+
+[[entity]]
+id = "low7m2"
+name = "Lower"
+parent = "pps4k1"
+position = [0.0, 208.0]
+
+[[entity.component]]
+type = "Sprite"
+image = "assets/pipe.png"
+sheet = ""
+animation = ""
+direction = 0
+frame = 0
+
+[[entity.component]]
+type = "physics2d.Collider"
+shape = "box"
+size = [38.0, 320.0]
+offset = [0.0, 0.0]
+sensor = false
+ledge = false
+through = ""
+bounce = 0.0
+friction = 0.6
+
+[[entity]]
+id = "upp3n8"
+name = "Upper"
+parent = "pps4k1"
+position = [0.0, -208.0]
+rotation = 180.0
+
+[[entity.component]]
+type = "Sprite"
+image = "assets/pipe.png"
+sheet = ""
+animation = ""
+direction = 0
+frame = 0
+
+[[entity.component]]
+type = "physics2d.Collider"
+shape = "box"
+size = [38.0, 320.0]
+offset = [0.0, 0.0]
+sensor = false
+ledge = false
+through = ""
+bounce = 0.0
+friction = 0.6
+
+[[entity]]
+id = "gap5r9"
+name = "Gap"
+parent = "pps4k1"
+position = [20.0, 0.0]
+
+[[entity.component]]
+type = "physics2d.Collider"
+shape = "box"
+size = [4.0, 96.0]
+offset = [0.0, 0.0]
+sensor = true
+ledge = false
+through = ""
+bounce = 0.0
+friction = 0.6
+
+[[entity.component]]
+type = "Script"
+name = "Gap"

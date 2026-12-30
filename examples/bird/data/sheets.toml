@@ -1,0 +1,9 @@
+format = 1
+
+[[entry]]
+key = "bird"
+image = "assets/bird.png"
+frameSize = [22.0, 18.0]
+animations = [
+  { first = 0, frames = 3, name = "fly", rate = 10.0 },
+]

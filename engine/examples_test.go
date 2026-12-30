@@ -8,9 +8,14 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/data"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
+	_ "github.com/fredrikkvalvik/gomeng/packages/physics2d"
 )
+
+// exampleTypes are the components that the examples use, those of packages too.
+func exampleTypes() *scene.Catalogue { return scene.EngineTypes().With(api.Components()) }
 
 // The files must look like the editor writes them, so that saving one shows only
 // the user's own changes in git.
@@ -30,7 +35,7 @@ func TestExampleFilesAreAsSaved(t *testing.T) {
 			assert.Equal(t, string(data.Encode(entries)), string(file), path)
 			continue
 		}
-		s, warnings, err := scene.EngineTypes().Decode(os.DirFS(filepath.Dir(filepath.Dir(path))), filepath.Base(filepath.Dir(path))+"/"+filepath.Base(path), file)
+		s, warnings, err := exampleTypes().Decode(os.DirFS(filepath.Dir(filepath.Dir(path))), filepath.Base(filepath.Dir(path))+"/"+filepath.Base(path), file)
 		require.NoError(t, err)
 		assert.Empty(t, warnings, path)
 		saved, err := s.Encode()
@@ -50,7 +55,7 @@ func TestExamplesHaveWhatTheyShow(t *testing.T) {
 		t.Chdir(filepath.Join(start, filepath.Dir(scenes)))
 		tables, err := data.Load(os.DirFS("."))
 		require.NoError(t, err)
-		g := &game{source: os.DirFS("."), images: images{}, models: models{}, components: scene.EngineTypes()}
+		g := &game{source: os.DirFS("."), images: images{}, models: models{}, components: exampleTypes()}
 		g.useData(tables)
 		files, err := filepath.Glob("*/*.toml")
 		require.NoError(t, err)
@@ -58,7 +63,7 @@ func TestExamplesHaveWhatTheyShow(t *testing.T) {
 			if filepath.Dir(path) == data.Dir || isForEditor(path) {
 				continue
 			}
-			s, _, err := scene.EngineTypes().Load(os.DirFS("."), path)
+			s, _, err := exampleTypes().Load(os.DirFS("."), path)
 			require.NoError(t, err)
 			for _, lack := range g.lacking(&world{scene: s}) {
 				assert.NoError(t, lack.problem, "%s: entity %s", filepath.Join(scenes, path), lack.entity)

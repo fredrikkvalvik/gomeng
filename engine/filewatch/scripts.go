@@ -23,6 +23,8 @@ type Code struct {
 	// CompiledDirs has the directories in the game that those packages are made of. A
 	// directory can be in Interpreted as well, if the scripts import it too.
 	CompiledDirs []string
+	// Beneath has the import paths of what only those packages use, such as a library.
+	Beneath []string
 }
 
 const scriptPath = "github.com/fredrikkvalvik/gomeng/engine/script"
@@ -55,7 +57,11 @@ func CodeOf(ctx context.Context, dir string) Code {
 	// with that.
 	game := filepath.Dir(last.Dir) + string(filepath.Separator)
 	var code Code
-	seen := map[string]bool{}
+	type visited struct {
+		path     string
+		compiled bool
+	}
+	seen := map[visited]bool{}
 	var visit func(path string, compiled bool)
 	visit = func(path string, compiled bool) {
 		p, ok := all[path]
@@ -65,11 +71,10 @@ func CodeOf(ctx context.Context, dir string) Code {
 			}
 			compiled = true
 		}
-		key := path + " " + strconv.FormatBool(compiled)
-		if !ok || seen[key] {
+		if !ok || seen[visited{path, compiled}] {
 			return
 		}
-		seen[key] = true
+		seen[visited{path, compiled}] = true
 		if strings.HasPrefix(p.Dir, game) {
 			if compiled {
 				code.CompiledDirs = append(code.CompiledDirs, p.Dir)
@@ -82,6 +87,11 @@ func CodeOf(ctx context.Context, dir string) Code {
 		}
 	}
 	visit(last.ImportPath, false)
+	for path := range all {
+		if seen[visited{path, true}] && !seen[visited{path, false}] && !slices.Contains(code.Compiled, path) {
+			code.Beneath = append(code.Beneath, path)
+		}
+	}
 	return code
 }
 

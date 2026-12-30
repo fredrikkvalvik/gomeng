@@ -1,0 +1,109 @@
+format = 1
+
+[[entity]]
+id = "sky8d3"
+name = "Sky"
+position = [144.0, 160.0]
+
+[[entity.component]]
+type = "Sprite"
+image = "assets/sky.png"
+sheet = ""
+animation = ""
+direction = 0
+frame = 0
+
+[[entity]]
+id = "brd2f6"
+name = "Bird"
+position = [80.0, 140.0]
+layer = 2
+
+[[entity.component]]
+type = "Sprite"
+image = ""
+sheet = "bird"
+animation = "fly"
+direction = 0
+frame = 0
+
+[[entity.component]]
+type = "physics2d.Collider"
+shape = "circle"
+size = [16.0, 16.0]
+offset = [0.0, 0.0]
+sensor = false
+ledge = false
+through = ""
+bounce = 0.3
+friction = 0.6
+
+[[entity.component]]
+type = "physics2d.Body"
+steered = false
+velocity = [0.0, 0.0]
+spin = 0.0
+upright = true
+weight = 1.0
+gravity = 0.0
+drag = 0.0
+
+[[entity.component]]
+type = "Script"
+name = "Bird"
+fields = { Action = "flap", Bump = "assets/hurt.wav", Next = "main", Wings = "assets/jump.wav" }
+
+[[entity]]
+id = "ppl9s4"
+name = "Pipeline"
+position = [310.0, 140.0]
+
+[[entity.component]]
+type = "Script"
+name = "Pipeline"
+fields = { Template = "pipes" }
+
+[[entity]]
+id = "grd6t1"
+name = "Ground"
+position = [144.0, 304.0]
+layer = 1
+
+[[entity.component]]
+type = "Sprite"
+image = "assets/ground.png"
+sheet = ""
+animation = ""
+direction = 0
+frame = 0
+
+[[entity.component]]
+type = "physics2d.Collider"
+shape = "box"
+size = [400.0, 32.0]
+offset = [0.0, 0.0]
+sensor = false
+ledge = false
+through = ""
+bounce = 0.0
+friction = 0.6
+
+[[entity]]
+id = "scr1w7"
+name = "Score"
+position = [144.0, 40.0]
+layer = 3
+
+[[entity.component]]
+type = "Text"
+text = "0"
+size = 32.0
+color = "#ffffff"
+align = "center"
+font = ""
+width = 0.0
+
+[[entity.component]]
+type = "Script"
+name = "Score"
+fields = { Sound = "assets/coin.wav" }

@@ -35,6 +35,7 @@ func TestCodeOf(t *testing.T) {
 	assert.ElementsMatch(t, []string{in("scripts"), in("paths"), in("shared")}, code.Interpreted)
 	assert.ElementsMatch(t, []string{"mygame/wind", "github.com/fredrikkvalvik/gomeng/packages/hop"}, code.Compiled)
 	assert.ElementsMatch(t, []string{in("wind"), in("air"), in("shared")}, code.CompiledDirs)
+	assert.ElementsMatch(t, []string{"mygame/air"}, code.Beneath)
 
 	assert.Equal(t, Code{Interpreted: []string{filepath.Join(dir, "scripts")}}, CodeOf(t.Context(), dir), "there is no game")
 }

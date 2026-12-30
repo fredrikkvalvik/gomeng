@@ -55,6 +55,11 @@ func newReloadedHost(t testing.TB) scripting.Host {
 	return h
 }
 
+func TestCompiledPackageThatIsNotInTheGame(t *testing.T) {
+	_, err := scripting.Load("../../examples/bird", "github.com/fredrikkvalvik/gomeng/examples/bird/scripts")
+	assert.ErrorContains(t, err, "start the game again")
+}
+
 // An endless loop must come back as an error. Compiled code cannot do this.
 func TestEndlessLoopIsStopped(t *testing.T) {
 	skipIfShort(t)

@@ -1,0 +1,98 @@
+format = 1
+
+# Turned by a quarter and twice as large. What is 10 to the right in it, is 20 further down.
+[[entity]]
+id = "ship1"
+name = "Ship"
+position = [100.0, 0.0]
+rotation = 90.0
+scale = [2.0, 2.0]
+
+[[entity]]
+id = "crate1"
+name = "Crate"
+parent = "ship1"
+position = [10.0, 0.0]
+
+[[entity.component]]
+type = "physics2d.Collider"
+size = [8.0, 8.0]
+
+[[entity.component]]
+type = "physics2d.Body"
+
+[[entity]]
+id = "lift1"
+name = "Lift"
+parent = "ship1"
+position = [60.0, 0.0]
+
+[[entity.component]]
+type = "physics2d.Collider"
+size = [4.0, 40.0]
+
+[[entity.component]]
+type = "physics2d.Body"
+steered = true
+
+# A crate with a crate on it, that has its own way.
+[[entity]]
+id = "big1"
+name = "Big"
+position = [-200.0, 0.0]
+
+[[entity.component]]
+type = "physics2d.Collider"
+
+[[entity.component]]
+type = "physics2d.Body"
+
+[[entity]]
+id = "small1"
+name = "Small"
+parent = "big1"
+position = [100.0, 0.0]
+
+[[entity.component]]
+type = "physics2d.Collider"
+
+[[entity.component]]
+type = "physics2d.Body"
+gravity = 0.0
+
+# Its collider is on what moves with it.
+[[entity]]
+id = "cart1"
+name = "Cart"
+position = [400.0, 0.0]
+
+[[entity.component]]
+type = "physics2d.Body"
+upright = true
+
+[[entity.component]]
+type = "Script"
+name = "Ear"
+
+[[entity]]
+id = "wheel1"
+name = "Wheel"
+parent = "cart1"
+position = [0.0, 20.0]
+
+[[entity.component]]
+type = "physics2d.Collider"
+shape = "circle"
+
+[[entity.component]]
+type = "Script"
+name = "Ear"
+
+[[entity]]
+id = "floor1"
+name = "Floor"
+position = [400.0, 100.0]
+
+[[entity.component]]
+type = "physics2d.Collider"
+size = [100.0, 10.0]

@@ -16,6 +16,9 @@ type Map interface {
 	// InGroup says if the tile in a cell belongs to a group of the map's sheet. An empty
 	// cell is in none.
 	InGroup(at Cell, group string) bool
+	// Version is another value whenever the tiles or their groups may have changed, for code
+	// that works something out from the whole map. Compare it with ==.
+	Version() any
 
 	// CellAt returns the cell at a position. It can be outside of the map.
 	CellAt(p Vec2) Cell

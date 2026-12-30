@@ -3,8 +3,11 @@
 package scripting
 
 import (
+	"context"
+	"errors"
 	"fmt"
 	"log/slog"
+	"maps"
 	"reflect"
 	"runtime"
 	"runtime/debug"
@@ -14,6 +17,7 @@ import (
 	"github.com/traefik/yaegi/v2/vm"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/filewatch"
 )
 
 // These are what interpreted code gets instead of the functions in api. It only calls them
@@ -27,8 +31,29 @@ func refuseComponent(c api.Component) {
 	panic(fmt.Sprintf("the running game does not have the component %s: start the game again, or put it in a package that calls script.Compile", c.Name))
 }
 
-func refuseCompile(...any) {
-	panic("the scripts use a compiled package that the running game does not have: start the game again")
+func refuseCompile(...any) { panic(notBuilt) }
+
+const notBuilt = "the scripts use a compiled package that the running game does not have: start the game again"
+
+// modesFor says how the packages run that the scripts of the game in dir use. What only
+// compiled packages use is not interpreted either: it can be large, and it may do what
+// interpreted code cannot.
+func modesFor(dir string) (map[string]vm.Mode, error) {
+	compiled, err := compiledPackages()
+	if err != nil {
+		return nil, err
+	}
+	modes := maps.Clone(compiled)
+	code := filewatch.CodeOf(context.Background(), dir)
+	for _, path := range code.Compiled {
+		if modes[path] != vm.ModeNative {
+			return nil, errors.New(notBuilt)
+		}
+	}
+	for _, path := range code.Beneath {
+		modes[path] = vm.ModeNative
+	}
+	return modes, nil
 }
 
 // Guard runs compiled code that may have functions of the scripts, such as a system that got

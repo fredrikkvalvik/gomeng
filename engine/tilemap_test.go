@@ -78,6 +78,19 @@ func TestMapsForScripts(t *testing.T) {
 	assert.Zero(t, scene.ComponentsOf[scene.Tilemap](h.g.Entity("map"))[0].Tile(api.Cell{X: 1}))
 }
 
+func TestVersionsOfMaps(t *testing.T) {
+	h := newMapper(t, part(t, "map", "", lake()))
+	m, _ := scriptEntity{h.g.Entity("map"), h.g}.Map()
+	first := m.Version()
+	assert.Equal(t, first, m.Version())
+	m.SetTile(api.Cell{}, 2)
+	second := m.Version()
+	assert.NotSame(t, first.(mapVersion).rows, second.(mapVersion).rows)
+	assert.False(t, first == second)
+	require.NoError(t, h.g.Apply(scene.ResizeTiles{Entity: "map", Columns: 2, Rows: 2}))
+	assert.False(t, second == m.Version())
+}
+
 func TestClicksGoThroughEmptyCells(t *testing.T) {
 	h := newMapper(t)
 	add(t, h.g, part(t, "below", "", panel(100, 100)))

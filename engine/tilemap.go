@@ -229,6 +229,22 @@ func (m scriptMap) InGroup(at api.Cell, group string) bool {
 	return sheet != nil && tile != 0 && sheet.InGroup(tile-1, group)
 }
 
+// Version goes by where the rows are: SetTile and all edits store new ones, and whoever keeps a
+// version keeps the old ones in their place.
+func (m scriptMap) Version() any {
+	v := mapVersion{size: m.CellSize, sheet: m.sheet()}
+	if len(m.Rows) > 0 {
+		v.rows = &m.Rows[0]
+	}
+	return v
+}
+
+type mapVersion struct {
+	rows  *[]int
+	size  api.Vec2
+	sheet *api.Sheet
+}
+
 func (m scriptMap) sheet() *api.Sheet { return m.entity.game.sheets[m.Sheet] }
 
 // CellAt and Center go between the units of scripts and the pixels of the map.

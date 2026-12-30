@@ -2,7 +2,7 @@
 
 **Goal:** a Go package can bring its own components and a system that gives them a meaning. The context, the engine and the editor do not have to know it. A small `physics2d` is the first.
 
-**Status:** signed off, except for `physics2d`: how physics engines and their APIs work is looked into first, also whether to build on an existing library. The owner sees that API before it is built. A trial in a copy and a review came before this plan. Plan 057 is sound, on top of this.
+**Status:** built, and waits for the owner's review. A trial in a copy and a review came before this plan, and research on physics engines before `physics2d`. The owner has approved its API. Plan 057 is sound, on top of this.
 
 ## Words
 
@@ -65,7 +65,22 @@ func Push(on script.Subject, by script.Vec2) { script.Loaded[*World](on).push(on
 
 ## physics2d
 
-A first idea, until the research is in. Small on purpose: `Body`, `Collider` as a box, gravity, landing on what does not move, `Push`, a `Landed` message. The example `bird` falls and flaps. Slopes, circles, bounce and stacks are a plan of their own.
+Built on `github.com/dhannyell/box2d-go`. Nothing of it shows in the API, and numbers from scripts are checked before they reach it.
+
+| Thing | Components | Who moves it |
+|---|---|---|
+| Fixed: ground, wall | `Collider`, or `Tiles` on a map | nobody |
+| Free: crate, ball | `Collider` and `Body` | physics |
+| Steered: hero, lift | `Collider` and `Body` with `Steered` | scripts; it pushes, and nothing pushes it |
+
+- A `Collider` is a box or a circle. It can be a `Sensor`, which only notices, or a `Ledge`, which stops only what comes from above. `Through` is a group of entities that it goes through.
+- Colliders on children belong to the closest `Body` above them.
+- Scripts get `Touched` and `Parted`, and call `Push`, `Velocity`, `SetVelocity`, `SetGravity`, `Walk`, `OnGround`, `Touching`, `Near`, `Ray` and `InTiles`. The other entity is a `script.Entity`.
+- `Walk` is for heroes: it moves a steered body until something stops it, and it slides along walls.
+- Groups are named in components, never in code.
+- It replaces `packages/collision`, and `climb`, `looks` and `quest` use it.
+
+The example `bird` falls, flaps and flies through pipes. Slopes and steps for `Walk`, capsules, polygons and joints are for later.
 
 ## Decisions
 
@@ -86,7 +101,7 @@ Until then a small system in the tests stands in for physics. Each step is teste
 
 ## Outcome
 
-Steps 1 to 3 are built, with these differences and choices:
+All steps are built, with these differences and choices. First systems and components:
 
 - **`New` of a package returns a `script.Loader`**, made with `script.NewLoader`. A list of the systems themselves would share them between previews, tests and games.
 - **Limits are tags on the fields**, such as `above:"0"`, and not arguments of the registration. The engine's own components have them too, so they are said in one place.
@@ -95,6 +110,15 @@ Steps 1 to 3 are built, with these differences and choices:
 - **A package that both the scripts and a compiled package import** exists twice in a dev build, with variables of its own in each. Types of such a package cannot go between the two, and the message says so.
 - **While the code of a game has never built,** the editor cannot open its scenes at all, as before. Only between opening a scene and hearing of the types does it show just the fields in the file. What the user changed by then stays.
 - **`scene.Register` is gone.** A `scene.Catalogue` is passed in instead.
+
+Then `physics2d`:
+
+- **`Walk` takes a hero along on a lift.** It was meant for later. But without it a hero sinks into a lift that goes up, because scripts ask before the lift has moved.
+- **A collider goes through one group only,** because components have no lists.
+- **Saved games have the IDs of entities** for what touched, because they cannot hold a `script.Entity`. They are the IDs that the engine has.
+- **`Map.Version` is new in the API** for scripts. It says when the walls of a map have to be made again.
+- **What only compiled packages import is compiled too** in dev builds. The interpreter refuses the `unsafe` in Box2D.
+- **Sizes of colliders are in units,** not in pixels as in the engine's own components. A package does not know how many pixels a unit has.
 
 ## How to try it
 

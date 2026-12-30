@@ -32,6 +32,7 @@ How the code works now. The reasons are in [decisions.md](decisions.md).
 | `engine/gametest` | Plays a game from a Go test, without a window | `engine`, `engine/script`, `engine/window` |
 | `packages/camera` | Where a camera goes: following, staying in an area, whole pixels | `engine/script` |
 | `packages/collision` | What touches what, who is near, and moving with walls | `engine/script` |
+| `packages/physics2d` | Physics in 2D: a system and its components | `engine/script`, `box2d-go` |
 | `packages/random` | Random numbers from a seed, which can be saved | nothing |
 | `packages/trajectory` | How something gets from one place to another, and the tool to draw that | `engine/script` |
 | `project` | Makes and finds the folder of a game, runs, tests and checks it, and makes releases of it | `api`, `data`, `scene`, `filekind`, `modelfile`, `protocol` |
@@ -42,7 +43,7 @@ How the code works now. The reasons are in [decisions.md](decisions.md).
 | `cmd/gomeng` | The program that people install: its commands and their texts | `project`, `editor/session`, `editor/ui`, Cobra |
 | `examples/*` | Sample games, laid out like real ones | `engine`, `engine/api`, `engine/script`, `packages/*`, and `engine/gametest` in tests |
 
-Imports only go down these layers. Everything is one Go module, so the editor and the engine always have the same version. Games still get nothing of Wails, because Go gives them only what they import, and nothing below the editor may import that; a test in `project` checks both. Only `editor/ui`, and `editor/editortest` for its tests, know FluidUI, and only `cmd/gomeng` knows Cobra. Only `engine/scripting` knows Yaegi, only `engine/toml` knows TOML, only `engine/graphics` and `engine/window` know raylib, and only `engine` knows `oto`. `scene` and `scripting` do not know each other; `engine` connects them.
+Imports only go down these layers. Everything is one Go module, so the editor and the engine always have the same version. Games still get nothing of Wails, because Go gives them only what they import, and nothing below the editor may import that; a test in `project` checks both. Only `editor/ui`, and `editor/editortest` for its tests, know FluidUI, and only `cmd/gomeng` knows Cobra. Only `engine/scripting` knows Yaegi, only `engine/toml` knows TOML, only `engine/graphics` and `engine/window` know raylib, only `engine` knows `oto`, and only `packages/physics2d` knows Box2D. `scene` and `scripting` do not know each other; `engine` connects them.
 
 What is in `packages/` is optional. Scripts import it, `engine` never does, and it uses nothing that a game's own package could not. In a dev build it is interpreted like the scripts, unless it calls `script.Compile`. With 300 things, `collision` then takes 0.8 ms to fill a `Space`, 0.2 ms for one `Within` and 5 ms to ask for each of them what it touches; compiled, all of it is below 0.1 ms.
 
@@ -141,6 +142,7 @@ A package that calls `script.Compile` is compiled in dev builds. `compiled_dev.g
 
 - The package has the compiled `engine/script`, and scripts have the interpreted one. So only types that are aliases of `engine/api` go from one to the other. An interpreted `Context` becomes an `api.Subject` by way of `api.SubjectWrapper`. `checkShared` refuses functions and types that would need any other type of an interpreted package.
 - What both a compiled package and the scripts import exists twice, with variables of its own in each.
+- What only compiled packages import is in `filewatch.Code.Beneath`. `modesFor` tells the interpreter that all of these are compiled, because it would refuse the `unsafe` in Box2D otherwise. A package that calls `Compile` and is not in the running game gives an error.
 - Interpreted code gets a `Compile` and a `NewLoader` that refuse. It only reaches them if the running game was built without the package, or if a system is in the scripts.
 - `filewatch.CodeOf` finds the calls in the source, because the editor has to know before there is a build. `codeWatcher` in `editor/session` builds again when such a package changes, or when the scripts begin to use one.
 
@@ -432,10 +434,26 @@ What there is goes through three layers:
 - `tilemapVisual` draws only the cells that can be seen. It has a `Contains` of its own, so a click goes through empty cells.
 - In the editor, the groups of a tile are changed where it is painted, but the edit is one to the data of the sheet, with the entity as the place that undo goes to.
 - `scriptMap` is the `api.Map` that scripts get. Its positions are relative to the entity with the map.
+- `api.Map.Version` is another value whenever tiles or their groups may have changed. Physics compares it instead of all the tiles.
 - `engine/pathfind` is compiled in both modes. It turns the rules into a cost for each cell once, and then searches. 100 paths on a 40 × 23 map take 1.9 ms (`BenchmarkPaths100`).
 - A `PaintTiles` edit has only the cells it changes, so painting does not undo what scripts did elsewhere.
 
 All components but `Script` and `Tilemap` are in `engine/api`, because scripts read and change them as a whole, with `script.Get` and `script.Set`. A script gets a copy, and `scriptEntity.SetComponent` runs `game.fetch` and `game.check` on it before it counts, as an edit would. None of them may have a slice or a map, because the copy would share it; a test in `engine/scene` checks that. To add a component, define it in `engine/api`, register it in `engine/scene`, and list it in `engine/script/component.go` and the symbol table. `game.animate` moves its frames on with the speed that the entity's scripts have.
+
+## Physics
+
+`packages/physics2d` calculates with `box2d-go`, a port of Box2D to Go. None of its types are in the API, and numbers from scripts are checked first, because it panics if they are not finite.
+
+- **The components are the truth.** `World.AfterScripts` runs `sync`, which tells Box2D what scripts have changed in positions and bodies. After the step, `writeBack` changes positions and bodies to where things are now. So a scene, a reload and a saved game need nothing from Box2D.
+- **A `thing` is a body in Box2D:** an entity with a `Body`, or one with only a `Collider` or `Tiles`. A `part` is a shape of it. `frame.go` turns places under moved, turned and scaled parents into those in the world. A circle stays one, also if it is stretched.
+- **A steered body** travels to where scripts have put it, so it pushes what is in the way. Further than a meter in one update, or turned by more than 90 degrees, it jumps there.
+- **Two fixed or steered things** never touch in Box2D. So steered bodies have a second shape, a sensor, that finds those.
+- **`contact.go`** makes meetings of entities from the touching shapes, and compares them with those of the last update for `Touched` and `Parted`.
+- **`Walk`** casts the shapes of the body itself, first sideways and then up or down. It rides along on what is steered, because that has moved since its script asked.
+- **`Through`** is decided by `passes`, by the names of groups. The bits in the filter of Box2D only make it look again when something changes its groups.
+- **Tile maps** become outlines of the solid areas, so nothing gets stuck between two tiles. They are made again when `Map.Version` changes.
+- **`SaveState`** has only what the components do not: changed gravity, what touched, and what stood on something. Entities are in there with their IDs.
+- 500 bodies take 0.5 ms for an update at rest, and 0.8 ms while they tumble (`BenchmarkUpdate`).
 
 ## Saved games
 
