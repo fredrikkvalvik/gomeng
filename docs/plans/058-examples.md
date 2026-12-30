@@ -15,15 +15,25 @@
 - **Tests** play the game as a player does, and check its rules.
 - Comments are for somebody who learns: why it is done this way.
 
+## Which ones
+
+The owner wants fewer, because each change of the API has to be made in all of them. Five stay:
+
+| Example | Shows |
+|---|---|
+| `mover` | the smallest game: one sprite, one script |
+| `bird` | physics, templates, a score |
+| `climb` | tile maps, a hero that walks and jumps, levels, menus, saving |
+| `ferry` | 3D |
+| `defense` | a large game: data, cards, waves, tools and a workbench. It is closest to the game that Gomeng is made for |
+
+`cards`, `crowd`, `family`, `looks`, `quest`, `swarm`, `waves` and `worldmap` go, during plan 057. What only they tested moves to the engine's tests. They stay in the history of git, up to commit `f3f99e5`.
+
 ## Steps
 
-1. `waves` is rewritten first, as the model. The owner sees it before the others begin.
-2. One agent for each of the others, each in its own worktree, about four at a time, the small ones first: `mover`, `family`, `bird`, `crowd`, `looks`, `worldmap`, `cards`, `climb`, `ferry`, `quest`, `defense`, `swarm`.
+1. `bird` is rewritten first, as the model. The owner sees it before the others begin.
+2. One agent for each of `mover`, `climb`, `ferry` and `defense`, each in its own worktree, side by side.
 3. Each is reviewed and merged by itself, with the chapters of the guide that show its code.
 4. At the end, one review of all together: the same thing is done the same way everywhere. Then `mise run check:full`.
 
 An agent changes only its own example and the guide's text about it. What it needs from the engine, it reports.
-
-## Open
-
-If `crowd` and `looks` become tests of the engine, and if `cards` is needed beside `defense`. Until the owner decides, all stay.
