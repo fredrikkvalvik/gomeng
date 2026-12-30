@@ -101,8 +101,8 @@ func generateScriptCommand() *cobra.Command {
 	return &cobra.Command{
 		Use:               "script <name>",
 		Short:             "Make a script",
-		Long:              "Script makes a file with a new script in the folder scripts of the game.",
-		Example:           "  gomeng generate script Bird",
+		Long:              "Script makes a file with a new script in the folder scripts of the game. With a folder in front of the name, the script goes in a package of its own there, which the package scripts then imports.",
+		Example:           "  gomeng generate script Bird\n  gomeng generate script enemies/Boss",
 		Args:              cobra.ExactArgs(1),
 		ValidArgsFunction: cobra.NoFileCompletions,
 		RunE: func(cmd *cobra.Command, args []string) error {
@@ -110,11 +110,18 @@ func generateScriptCommand() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			_, path, err := project.NewScript(dir, args[0])
+			ctx, stop := interruptible()
+			defer stop()
+			made, err := project.NewScript(ctx, dir, args[0])
 			if err != nil {
 				return err
 			}
-			cmd.Printf("The script is in %s\nIn the editor, it is under Add component.\n", path)
+			cmd.Println("The script is in " + made.Path)
+			if made.Note != "" {
+				cmd.Println(made.Note)
+				return nil
+			}
+			cmd.Println("In the editor, it is under Add component.")
 			return nil
 		},
 	}

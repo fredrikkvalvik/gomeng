@@ -1,4 +1,5 @@
-package {{.Package}}
+{{if .Explained}}// Package {{.Package}} holds scripts of the game, one per file.
+{{end}}package {{.Package}}
 
 import "github.com/fredrikkvalvik/gomeng/engine/script"
 

@@ -37,15 +37,19 @@ func (b *Bird) Start(ctx script.Context) {}
 func (b *Bird) Update(ctx script.Context, dt float64) {}
 `
 
+func read(t *testing.T, path string) string {
+	t.Helper()
+	content, err := os.ReadFile(path)
+	require.NoError(t, err)
+	return string(content)
+}
+
 func TestNewScript(t *testing.T) {
 	dir := folder(t, map[string]string{"scripts/scripts.go": "package scripts\n"})
-	name, path, err := NewScript(dir, "Bird")
+	made, err := NewScript(t.Context(), dir, "Bird")
 	require.NoError(t, err)
-	assert.Equal(t, "Bird", name)
-	assert.Equal(t, filepath.Join(dir, "scripts", "bird.go"), path)
-	code, err := os.ReadFile(path)
-	require.NoError(t, err)
-	assert.Equal(t, birdCode, string(code))
+	assert.Equal(t, Script{Name: "Bird", Path: filepath.Join(dir, "scripts", "bird.go")}, made)
+	assert.Equal(t, birdCode, read(t, made.Path))
 }
 
 func TestNamesOfScripts(t *testing.T) {
@@ -66,19 +70,18 @@ func TestNamesOfScripts(t *testing.T) {
 func TestGoTakesEveryNewScript(t *testing.T) {
 	dir := folder(t, map[string]string{"scripts/scripts.go": "package scripts\n"})
 	for _, typed := range tricky {
-		_, path, err := NewScript(dir, typed)
+		made, err := NewScript(t.Context(), dir, typed)
 		require.NoError(t, err, typed)
-		code, err := os.ReadFile(path)
-		require.NoError(t, err)
-		formatted, err := format.Source(code)
+		code := read(t, made.Path)
+		formatted, err := format.Source([]byte(code))
 		require.NoError(t, err, typed)
-		assert.Equal(t, string(formatted), string(code), typed)
+		assert.Equal(t, string(formatted), code, typed)
 		for _, system := range []string{"darwin", "linux", "windows"} {
 			on := build.Default
 			on.GOOS, on.GOARCH = system, "arm64"
-			taken, err := on.MatchFile(filepath.Dir(path), filepath.Base(path))
+			taken, err := on.MatchFile(filepath.Dir(made.Path), filepath.Base(made.Path))
 			assert.NoError(t, err)
-			assert.True(t, taken, "%s on %s", path, system)
+			assert.True(t, taken, "%s on %s", made.Path, system)
 		}
 	}
 }
@@ -102,21 +105,17 @@ func TestANewScriptTakesNoNameThatIsThere(t *testing.T) {
 		"Sums": "something called Sums already", "Rare": "something called Rare already",
 		"Hero": "there is a script Hero already", "big bird": "there is a file " + filepath.Join("scripts", "BigBird.go") + " already", "A": "there is a file",
 	} {
-		_, _, err := NewScript(dir, typed)
+		_, err := NewScript(t.Context(), dir, typed)
 		assert.ErrorContains(t, err, problem, typed)
 	}
 	for path, content := range files {
-		now, err := os.ReadFile(filepath.Join(dir, path))
-		require.NoError(t, err)
-		assert.Equal(t, content, string(now))
+		assert.Equal(t, content, read(t, filepath.Join(dir, path)))
 	}
 	for _, typed := range []string{"Outside", "Free", "Person"} {
-		_, path, err := NewScript(dir, typed)
+		made, err := NewScript(t.Context(), dir, typed)
 		require.NoError(t, err, typed)
-		code, err := os.ReadFile(path)
-		require.NoError(t, err)
-		assert.Contains(t, string(code), "package play\n", "the name that the others have")
+		assert.Contains(t, read(t, made.Path), "package play\n", "the name that the others have")
 	}
-	_, _, err := NewScript(t.TempDir(), "Bird")
+	_, err := NewScript(t.Context(), t.TempDir(), "Bird")
 	assert.ErrorIs(t, err, os.ErrNotExist, "without a folder scripts")
 }

@@ -2,6 +2,7 @@ package project
 
 import (
 	"bytes"
+	"context"
 	_ "embed"
 	"errors"
 	"fmt"
@@ -25,36 +26,59 @@ const scriptsDir = "scripts"
 //go:embed newscript.go.tmpl
 var newScript []byte
 
+// Script is one that NewScript has made.
+type Script struct {
+	Name string // that it has in scenes
+	Path string // of its file
+	Note string // what is left to do before the game has it, or nothing
+}
+
 // NewScript makes a file with a new script in the game in dir. It takes the name as somebody
-// types it, such as "big bird", and returns the one that the script has, BigBird, and the path
-// of the file. It never writes over anything.
-func NewScript(dir, typed string) (name, path string, err error) {
-	if name, err = scriptName(typed); err != nil {
-		return "", "", err
+// types it: "big bird" gives the script BigBird. With "enemies/boss", the script Boss is in a
+// package of its own below scripts, which the package scripts then imports. It never writes
+// over a file.
+func NewScript(ctx context.Context, dir, typed string) (made Script, err error) {
+	below, typedName := "", filepath.ToSlash(typed)
+	at := strings.LastIndex(typedName, "/")
+	if at >= 0 {
+		below, typedName = typedName[:at], typedName[at+1:]
 	}
-	in := filepath.Join(dir, scriptsDir)
-	there, err := os.ReadDir(in)
+	if made.Name, err = scriptName(typedName); err != nil {
+		return Script{}, err
+	}
+	in := mainScripts(dir)
+	if at >= 0 {
+		if in, err = packageBelow(ctx, dir, below); err != nil {
+			return Script{}, fmt.Errorf("make a script: %w", err)
+		}
+	}
+	file := scriptFile(made.Name)
+	if err := isFree(dir, in, made.Name, file); err != nil {
+		return Script{}, err
+	}
+	first, _ := utf8.DecodeRuneInString(made.Name)
+	content, err := fill(newScript, struct {
+		Package, Name, Receiver string
+		Explained               bool // what the package is
+	}{in.name, made.Name, string(unicode.ToLower(first)), in.isNew && at >= 0})
 	if err != nil {
-		return "", "", fmt.Errorf("make a script: %w", err)
+		return Script{}, fmt.Errorf("make a script: %w", err)
 	}
-	pkg := scriptsDir
-	if code := packageIn(in); code.Name != "" {
-		pkg = code.Name
+	made.Path = filepath.Join(dir, in.folder, file)
+	if at >= 0 {
+		if err := os.MkdirAll(filepath.Dir(made.Path), 0o755); err != nil {
+			return Script{}, fmt.Errorf("make a script: %w", err)
+		}
 	}
-	file := scriptFile(name)
-	if err := isFree(dir, there, pkg, name, file); err != nil {
-		return "", "", err
+	if err := writeNew(made.Path, content); err != nil {
+		return Script{}, fmt.Errorf("make a script: %w", err)
 	}
-	first, _ := utf8.DecodeRuneInString(name)
-	content, err := fill(newScript, struct{ Package, Name, Receiver string }{pkg, name, string(unicode.ToLower(first))})
-	if err != nil {
-		return "", "", fmt.Errorf("make a script: %w", err)
+	if in.lacks != "" {
+		if err := importScripts(dir, in.lacks); err != nil {
+			made.Note = fmt.Sprintf("The game does not have the script yet (%v). Add this to the imports of a file in %s:\n  _ %q", err, scriptsDir, in.lacks)
+		}
 	}
-	path = filepath.Join(in, file)
-	if err := writeNew(path, content); err != nil {
-		return "", "", fmt.Errorf("make a script: %w", err)
-	}
-	return name, path, nil
+	return made, nil
 }
 
 // scriptName makes one name in Go of the words that somebody has typed.
@@ -82,15 +106,19 @@ func scriptFile(name string) string {
 }
 
 // isFree says what has the name of a new script or that of its file already, if something
-// does. there is what the folder of the scripts has.
-func isFree(dir string, there []fs.DirEntry, pkg, name, file string) error {
+// does. No two scripts of a game have the same name, also in different packages.
+func isFree(dir string, in scriptPackage, name, file string) error {
+	there, err := os.ReadDir(filepath.Join(dir, in.folder))
+	if err != nil && !(in.isNew && in.folder != scriptsDir && errors.Is(err, fs.ErrNotExist)) {
+		return fmt.Errorf("make a script: %w", err)
+	}
 	if other, _, err := FindScript(dir, name); err != nil {
 		return err
 	} else if other != "" {
 		return fmt.Errorf("there is a script %s already, in %s", name, other)
 	}
 	for _, other := range there {
-		path := filepath.Join(scriptsDir, other.Name())
+		path := filepath.Join(in.folder, other.Name())
 		if strings.EqualFold(other.Name(), file) { // on some systems, that is the same file
 			return fmt.Errorf("there is a file %s already", path)
 		}
@@ -98,7 +126,7 @@ func isFree(dir string, there []fs.DirEntry, pkg, name, file string) error {
 			continue
 		}
 		code, _ := parser.ParseFile(token.NewFileSet(), filepath.Join(dir, path), nil, parser.SkipObjectResolution) // it has what could be read
-		if code != nil && code.Name.Name == pkg && declares(code, name) {
+		if code != nil && code.Name.Name == in.name && declares(code, name) {
 			return fmt.Errorf("there is something called %s already, in %s", name, path)
 		}
 	}

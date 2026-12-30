@@ -87,6 +87,12 @@ func TestGenerate(t *testing.T) {
 	assert.Error(t, err)
 	assert.Contains(t, problems, "there is a script Bird already")
 	assert.NotContains(t, out+problems, "Usage:")
+
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "go.mod"), []byte("module hop\n\ngo 1.27\n"), 0o644))
+	out, _, err = gomeng("generate", "script", "enemies/Boss")
+	require.NoError(t, err)
+	assert.Contains(t, out, `_ "hop/scripts/enemies"`, "there is no function Host to put it at")
+	assert.NotContains(t, out, "Add component")
 }
 
 func TestFoldersAreCompleted(t *testing.T) {

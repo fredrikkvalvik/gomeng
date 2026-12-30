@@ -83,10 +83,14 @@ func TestNewGame(t *testing.T) {
 	require.NoError(t, create(t.Context(), dir, "My Game", func(ctx context.Context, dir string) error {
 		return runGo(ctx, dir, "mod", "edit", "-replace="+engineModule+"="+engine, "-require="+engineModule+"@v0.0.0")
 	}))
-	for _, name := range tricky {
-		_, _, err := NewScript(dir, name)
+	for _, name := range append([]string{"enemies/Boss", "enemies/Goblin", "world/towers/Tower"}, tricky...) {
+		made, err := NewScript(t.Context(), dir, name)
 		require.NoError(t, err, name)
+		require.Empty(t, made.Note, name)
 	}
+	host, err := os.ReadFile(filepath.Join(dir, "scripts", "scripts.go"))
+	require.NoError(t, err)
+	assert.Contains(t, string(host), "import (\n\t_ \"my-game/scripts/enemies\"\n\t_ \"my-game/scripts/world/towers\"\n\n\t\"github.com/fredrikkvalvik/gomeng/engine/script\"\n)")
 	var said strings.Builder
 	assert.NoError(t, Test(t.Context(), dir, &said), "%s", &said)
 	needs, err := os.ReadFile(filepath.Join(dir, "go.mod"))

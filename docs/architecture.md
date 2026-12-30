@@ -74,7 +74,9 @@ What is in `packages/` is optional. Scripts import it, `engine` never does, and 
 
 A game has the engine as it was pushed. To try changes that are not, point the game to this folder with `go mod edit -replace=github.com/fredrikkvalvik/gomeng=<folder>`, and take that out again with `-dropreplace`. The tests do the same.
 
-`project.NewScript` in `script.go` makes a file with a new script, for `gomeng generate script` and for the editor. `scriptName` makes a name in Go of what somebody typed, and `scriptFile` a name without underscores, so Go never leaves the file out because of its ending. `isFree` reads the code to see what is taken: by a script, by anything in the package, or by a file. `FindScript` finds the type of a script in the code, also for `session.Session.ScriptCode`.
+`project.NewScript` in `script.go` makes a file with a new script, for `gomeng generate script` and for the editor. `scriptName` makes a name in Go of what somebody typed, and `scriptFile` a name without underscores, so Go never leaves the file out because of its ending. `isFree` reads the code to see what is taken: by a script anywhere in the game, by anything in the package, or by a file. `FindScript` finds the type of a script in the code, also for `session.Session.ScriptCode`.
+
+`scriptpackage.go` is for a script in a package below `scripts`, such as `enemies/Boss`. The game has only the scripts of packages that the package `scripts` imports, so `importScripts` adds a blank import to the file with `Host`. `withImport` puts it in as text and lets gofmt do the rest, so comments stay where they are. If there is not exactly one such file, or it does not parse or is generated, `Script.Note` has the line for the user to add.
 
 `realDir` comes first in `Export`: Go compares paths without links, and otherwise ignores the overlay without a word.
 
@@ -362,7 +364,7 @@ Every ready-made part is built from things that scripts can use too. If a game c
 | `Theme` | `script.Set` on every panel, button and text |
 | `Tilemap`, pathfinding | An entity per tile, or `Map` with a search of its own, which is slow in dev |
 | Timers, animations | `Update` |
-| Messages | Go calls and variables, as all scripts are one package; a reload does not keep variables |
+| Messages | Go calls and variables, in one package or from those it imports; a reload does not keep variables |
 | Saving | `script.Store` and `script.Recall` |
 | `Music` | `ctx.PlaySound` with `Loop`, on a `Realtime` entity in the global scene |
 | `Sprite`, `Text`, `Panel` | Not yet: a script cannot draw |

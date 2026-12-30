@@ -8,7 +8,7 @@ Choices made after [the brief](brief.md). Where they differ, this file wins.
 | Scripts run on Yaegi v2, pinned. | It uses Go's own type checker, so dev and release agree. It is experimental; we fix things as they come up. Only `engine/scripting` may import it. |
 | Yaegi finds packages with `go list`, not with its default loader. | The default loader looks only in the game's module and its `vendor` folder, so a game in a module of its own does not find the engine. The price is about 0.65 s and 90 MB per load, nearly all of it for the standard library, against about 5 MB. Only dev builds pay it. |
 | `script.Host` owns script instances and is the same source in both modes. | Only plain data and `Context` cross into the interpreter, so optional interfaces and reflection work normally. |
-| All of a game's scripts are one package, one script per file, reloaded together. | Scripts can share code. |
+| A game's scripts are in the package `scripts`, one per file, and in packages below it that it imports. All are reloaded together. | Scripts can share code, and a large game can be split by subject, such as enemies and towers. |
 | A script names itself with `ScriptName()`. | The name in a scene survives renaming the Go type. |
 | Exported fields survive a reload. Other state survives through `SaveState`/`LoadState`, usually with gob. | Gob skips unexported fields, so private state goes in a struct with exported fields. |
 | `Start` is not called again after a reload. | It would reset the entity. |
