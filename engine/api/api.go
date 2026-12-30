@@ -75,6 +75,9 @@ type Entity interface {
 	// the least and the most of each number of the places in them. They count from the
 	// same place as the Position of its Transform3D.
 	Covers3D() (first, last Vec3)
+
+	// Game is for packages with a system: see script.Loaded.
+	Game() Game
 }
 
 // Context is how a script talks to the engine. It is also the entity that the

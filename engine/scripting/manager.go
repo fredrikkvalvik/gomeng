@@ -21,7 +21,9 @@ import (
 type Manager struct {
 	source        source
 	host          Host
-	names         []string      // of the scripts in host
+	names         []string     // of the scripts in host
+	systems       []api.Loader // of host
+	replace       SystemReplacer
 	attached      []*attachment // in the order they run
 	lastID        int
 	reloadProblem string // why the newest scripts are not in use
@@ -180,6 +182,17 @@ func (m *Manager) give(host Host) error {
 // every change. It replaces the watcher from before.
 func (m *Manager) WatchData(watcher func([]api.DataTable)) { m.watcher = watcher }
 
+// SystemReplacer makes the systems of a game again, because the scripts are about to be
+// replaced. If that fails, the old scripts go on. Otherwise it returns what puts the new
+// systems in the place of the old ones.
+type SystemReplacer func([]api.Loader) (use func(), err error)
+
+// WatchSystems sets what makes the systems again. It replaces the one from before.
+func (m *Manager) WatchSystems(replace SystemReplacer) { m.replace = replace }
+
+// Systems returns what makes the systems of the game.
+func (m *Manager) Systems() []api.Loader { return m.systems }
+
 // Types describes the types of data and the fields of the scripts. The result is
 // another one whenever the scripts are.
 func (m *Manager) Types() *api.Types { return m.types }
@@ -317,11 +330,13 @@ func (m *Manager) Names() []string { return m.names }
 // use makes host the one that runs the scripts.
 func (m *Manager) use(host Host) {
 	m.host = host
-	names, err := host.Names()
-	if err != nil {
+	var err error
+	if m.names, err = host.Names(); err != nil {
 		m.logger().Warn("names of the scripts not found", "error", err)
 	}
-	m.names = names
+	if m.systems, err = host.Systems(); err != nil {
+		m.logger().Error("systems of the game not found", "error", err)
+	}
 }
 
 // Save captures an attached script. It reports false for one that has not
@@ -480,6 +495,13 @@ func (m *Manager) Reload(attach func() bool) {
 		m.reloadData()
 	}
 	next, err := m.source.poll()
+	replaceSystems := func() {}
+	if err == nil && next != nil && m.replace != nil {
+		var systems []api.Loader
+		if systems, err = next.Systems(); err == nil {
+			replaceSystems, err = m.replace(systems)
+		}
+	}
 	if err == nil && next != nil {
 		err = m.feed(next)
 	}
@@ -490,6 +512,7 @@ func (m *Manager) Reload(attach func() bool) {
 	case next != nil:
 		m.reloadProblem = ""
 		m.Settle(attach)
+		replaceSystems()
 		m.swap(next)
 	}
 }

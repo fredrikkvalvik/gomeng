@@ -97,6 +97,7 @@ type game struct {
 	config    Config
 	source    fs.FS // its files; paths in there have a /, on every system
 	scripts   *scripting.Manager
+	systems   []*system // in the order they run
 	images    images
 	models    models
 	poses     map[*scene.Component]posed // of the models that were drawn last
@@ -172,6 +173,7 @@ func newGameWith(cfg Config, scripts *scripting.Manager, saves *saves) *game {
 	g := bareGame(cfg, gameFiles(), saves)
 	g.scripts = scripts
 	scripts.WatchData(g.useData)
+	scripts.WatchSystems(g.replaceSystems)
 	return g
 }
 
@@ -187,6 +189,9 @@ func bareGame(cfg Config, source fs.FS, saves *saves) *game {
 // open starts the game from its files.
 func (g *game) open() (err error) {
 	if err := g.scripts.FollowData(); err != nil {
+		return err
+	}
+	if g.systems, err = newSystems(g.scripts.Systems()); err != nil {
 		return err
 	}
 	if g.current, err = g.openWorld(scenePath(g.config.Scene)); err != nil {

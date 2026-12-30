@@ -80,28 +80,68 @@ func (p *sourceDir) Build(ctx context.Context) (changed func(context.Context) bo
 
 // watch starts from what the compiled code looks like now. That is the code of the
 // game and of modules it replaces with a local copy, but not the scripts and what
-// they import from the game: those the game reloads itself.
-func (p *sourceDir) watch(ctx context.Context) *filewatch.Watcher {
+// they import from the game: those the game reloads itself, unless compiled packages need
+// them too.
+func (p *sourceDir) watch(ctx context.Context) *codeWatcher {
 	const local = `{{with .Module}}{{if or .Main .Replace}}{{$.Dir}}{{end}}{{end}}`
 	list := exec.CommandContext(ctx, "go", "list", "-e", "-deps", "-tags", "dev", "-f", local, ".")
 	list.Dir = p.dir
 	out, err := list.Output()
+	scripts := filewatch.CodeOf(ctx, p.dir)
+	w := &codeWatcher{dir: p.dir, built: scripts.Compiled, scripts: filewatch.New(".go", scripts.Interpreted...)}
 	if err != nil || len(bytes.TrimSpace(out)) == 0 {
 		if p.code == nil {
 			p.code = []string{p.dir}
 		}
-		return filewatch.New(".go", p.code...) // the build says what is wrong
+		w.code = filewatch.New(".go", p.code...) // the build says what is wrong
+		return w
 	}
 	// Packages from elsewhere give empty lines.
-	interpreted := filewatch.ScriptDirs(ctx, p.dir)
 	dirs := strings.FieldsFunc(string(out), func(r rune) bool { return r == '\n' })
 	p.code = nil
 	for _, dir := range dirs {
-		if !slices.Contains(interpreted, dir) {
+		if !slices.Contains(scripts.Interpreted, dir) || slices.Contains(scripts.CompiledDirs, dir) {
 			p.code = append(p.code, dir)
 		}
 	}
-	return filewatch.New(".go", p.code...)
+	w.code = filewatch.New(".go", p.code...)
+	return w
+}
+
+// codeWatcher notices when a game has to be built again.
+type codeWatcher struct {
+	dir     string             // of the game
+	code    *filewatch.Watcher // what is compiled
+	scripts *filewatch.Watcher
+	built   []string // the compiled packages that the scripts use
+}
+
+// Wait blocks until compiled code changes, or the scripts use a compiled package that is not
+// in the build. It returns false if ctx ends first.
+func (w *codeWatcher) Wait(ctx context.Context) bool {
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	changed := make(chan bool, 2)
+	go func() { changed <- w.code.Wait(ctx) }()
+	go func() { changed <- w.needsMore(ctx) }()
+	first := <-changed
+	cancel()
+	<-changed // so that Wait can be called again
+	return first
+}
+
+func (w *codeWatcher) needsMore(ctx context.Context) bool {
+	for w.scripts.Wait(ctx) {
+		now := filewatch.CodeOf(ctx, w.dir)
+		if ctx.Err() != nil {
+			return false
+		}
+		w.scripts = filewatch.New(".go", now.Interpreted...)
+		if slices.ContainsFunc(now.Compiled, func(path string) bool { return !slices.Contains(w.built, path) }) {
+			return true
+		}
+	}
+	return false
 }
 
 // listen waits for a game to connect, until ctx is done.

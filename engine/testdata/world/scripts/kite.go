@@ -1,0 +1,35 @@
+package scripts
+
+import (
+	"github.com/fredrikkvalvik/gomeng/engine/script"
+	"github.com/fredrikkvalvik/gomeng/engine/testdata/world/breeze"
+)
+
+// Kite lets the wind carry itself, or something else.
+type Kite struct {
+	Way   script.Vec2 // in a second
+	Pulls string      // the name of what is carried instead
+	Moves int         // how often the wind has moved it
+	Far   float64
+	Blown float64 // seconds, as the wind says
+}
+
+func (k *Kite) ScriptName() string { return "Kite" }
+
+func (k *Kite) Handlers() []script.Handler { return []script.Handler{script.On(k.move)} }
+
+func (k *Kite) Start(ctx script.Context) {
+	if k.Pulls != "" {
+		other, _ := ctx.Find(k.Pulls)
+		breeze.Carry(other, k.Way)
+		return
+	}
+	breeze.Carry(ctx, k.Way)
+}
+
+func (k *Kite) move(ctx script.Context, m breeze.Moved) {
+	k.Moves++
+	k.Far += m.Distance
+}
+
+func (k *Kite) Update(ctx script.Context, dt float64) { k.Blown = breeze.Blown(ctx) }

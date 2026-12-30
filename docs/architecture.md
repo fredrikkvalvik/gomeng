@@ -44,7 +44,7 @@ How the code works now. The reasons are in [decisions.md](decisions.md).
 
 Imports only go down these layers. Everything is one Go module, so the editor and the engine always have the same version. Games still get nothing of Wails, because Go gives them only what they import, and nothing below the editor may import that; a test in `project` checks both. Only `editor/ui`, and `editor/editortest` for its tests, know FluidUI, and only `cmd/gomeng` knows Cobra. Only `engine/scripting` knows Yaegi, only `engine/toml` knows TOML, only `engine/graphics` and `engine/window` know raylib, and only `engine` knows `oto`. `scene` and `scripting` do not know each other; `engine` connects them.
 
-What is in `packages/` is optional. Scripts import it, `engine` never does, and it uses nothing that a game's own package could not. In a dev build it is interpreted like the scripts. With 300 things, `collision` then takes 0.8 ms to fill a `Space`, 0.2 ms for one `Within` and 5 ms to ask for each of them what it touches; compiled, all of it is below 0.1 ms.
+What is in `packages/` is optional. Scripts import it, `engine` never does, and it uses nothing that a game's own package could not. In a dev build it is interpreted like the scripts, unless it calls `script.Compile`. With 300 things, `collision` then takes 0.8 ms to fill a `Space`, 0.2 ms for one `Within` and 5 ms to ask for each of them what it touches; compiled, all of it is below 0.1 ms.
 
 `gametest` is made of `engine.Stage`, a game that only goes on when it is told to. The tests of one game share its loaded scripts, because loading them takes half a second in a dev build. Pictures need a window and the main thread, so `gametest.Main` runs the tests with `window.Beside`: it keeps a hidden window on the main thread, and `window.Do` hands it what draws.
 
@@ -105,7 +105,7 @@ The program and the engine are one module, so `project.Program`, the version tha
 1. A script file calls `script.Register` from `init`. The scripts package has a `Host()` function that returns a `script.Host`.
 2. `engine.Run` creates a `scripting.Manager`, which gets its first host from the `source`. Then it connects to the editor, if there is one, and has the scenes and the data from there. Only without an editor does `game.open` read them from the files.
 3. For each `Script` component, `Manager.Attach` creates a script instance by name, and sets the fields from the scene. The engine knows it only by ID.
-4. Every tick, `Manager.Reload` polls the source. It loads again when a file changes in one of `filewatch.ScriptDirs`: the scripts, and the game's other packages that they import. The editor builds the game again for changes in all other code. Unless the game is paused, `game.point` tells the scripts what the mouse does, and `game.step` lets `Manager.Update` start the new scripts, update every script and deliver their messages, and then does what the scripts asked for.
+4. Every tick, `Manager.Reload` polls the source. It loads again when a file changes in what `filewatch.CodeOf` calls interpreted: the scripts, and the game's other packages that they import, except for [compiled ones](#compiled-packages). The editor builds the game again for changes in all other code. Unless the game is paused, `game.point` tells the scripts what the mouse does, and `game.step` lets `Manager.Update` start the new scripts, update every script and deliver their messages, and then does what the scripts asked for.
 
 ### Messages
 
@@ -125,6 +125,24 @@ Both are in `script/time.go` and belong to one script instance. `Host.Update` mo
 - Timers are in the `api.Snapshot`, with the name of the message's type. The new host finds the type among those that the script handles.
 - A function cannot move to another host. `Manager.Settle` therefore gives every animation its last call before a reload and in `game.Save`. What those start is ended too, but only once for each name.
 
+### Systems
+
+`script.NewHost` gets the systems of a game as a list of `api.Loader`, each of which makes one. `engine` runs them the same way in both modes: `Host.Systems` only hands over the list, and `systems.go` has the rest. Every `game` has systems of its own, so previews, tests and two games in one program share nothing.
+
+- `game.step` calls `updateSystems` after every update of the scripts, with the time of the game.
+- Scripts get to a system with `script.Loaded`, through `Entity.Game`. It finds a system by its Go type.
+- `game.Save` and `Load` keep what a `Stateful` system saves in `scene.GameState.Systems`, by the name of its type with the path of its package.
+- A system that panics stands still until the next reload, and is in `game.ScriptProblem`. All its code runs in a `scripting.Guard`: settings can have functions of the scripts, and the interpreter would end the goroutine of the game if one of those fails. The step limit counts for them too.
+
+### Compiled packages
+
+A package that calls `script.Compile` is compiled in dev builds. `compiled_dev.go` makes the symbol table that the interpreter needs from what the package lists.
+
+- The package has the compiled `engine/script`, and scripts have the interpreted one. So only types that are aliases of `engine/api` go from one to the other. An interpreted `Context` becomes an `api.Subject` by way of `api.SubjectWrapper`. `checkShared` refuses functions and types that would need any other type of an interpreted package.
+- What both a compiled package and the scripts import exists twice, with variables of its own in each.
+- Interpreted code gets a `Compile` and a `NewLoader` that refuse. It only reaches them if the running game was built without the package, or if a system is in the scripts.
+- `filewatch.CodeOf` finds the calls in the source, because the editor has to know before there is a build. `codeWatcher` in `editor/session` builds again when such a package changes, or when the scripts begin to use one.
+
 ### Failures
 
 `script.Host` turns panics into errors. In dev, a step limit also stops endless loops after about half a second.
@@ -133,7 +151,8 @@ Both are in `script/time.go` and belong to one script instance. `Host.Update` mo
 
 1. `interpretedSource` sees a changed file, waits until it has been still for 100 ms, and loads all scripts into a new interpreter in the background.
 2. If that fails, the manager logs the compiler's message and keeps the old scripts.
-3. Otherwise `Manager.Settle` ends the animations, and `Manager.swap` saves every script to an `api.Snapshot` and restores it in the new host. A field that is gone, or whose old value no longer fits, keeps its default, with a warning.
+   The same goes for a new list of systems: `game.replaceSystems` makes them all before anything old is touched. They are always made again, because functions of the old interpreter stop working.
+3. Otherwise `Manager.Settle` ends the animations, the new systems get what the old ones save, and `Manager.swap` saves every script to an `api.Snapshot` and restores it in the new host. A field that is gone, or whose old value no longer fits, keeps its default, with a warning.
 4. The old interpreter is closed.
 
 ## Values

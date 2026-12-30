@@ -204,6 +204,42 @@ func TestTheRealGame(t *testing.T) {
 	assert.Zero(t, saved.Entity(added).Transform.Position, "movement by scripts must not be saved")
 }
 
+const windPackage = `package wind
+
+import "github.com/fredrikkvalvik/gomeng/engine/script"
+
+func init() { script.Compile(Name) }
+
+func Name(on script.Subject) string { return "breeze" }
+`
+
+// A package that calls script.Compile is compiled, also in the folder of the game. The editor
+// builds the game again when the scripts begin to use it, and when it changes.
+func TestACompiledPackageOfTheGame(t *testing.T) {
+	if testing.Short() {
+		t.Skip("slow")
+	}
+	t.Setenv(protocol.WindowlessEnv, "1")
+	dir, edit := copyExample(t, "mover")
+	v := &viewer{}
+	session := v.open(t, dir)
+	defer session.Close()
+	v.waitAtMost(t, 30*time.Second, "running", func(v View) bool { return v.Phase == Running })
+	session.SetPlaying(true)
+
+	require.NoError(t, os.Mkdir(filepath.Join(dir, "wind"), 0o755))
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "wind", "wind.go"), []byte(windPackage), 0o644))
+	edit("scripts/mover.go", "import (", "import (\n\t\"mover/wind\"\n")
+	edit("scripts/mover.go", "func (m *Mover) Update(ctx script.Context, dt float64) {", "var said bool\n\nfunc (m *Mover) Update(ctx script.Context, dt float64) {\n\tif !said {\n\t\tsaid = true\n\t\tctx.Log(\"in a \" + wind.Name(ctx))\n\t}")
+	hasLogged := func(text string) func() bool {
+		return func() bool { return slices.Contains(texts(v.log()), text) }
+	}
+	require.Eventually(t, hasLogged("in a breeze"), 30*time.Second, 10*time.Millisecond, "%v", texts(v.log()))
+	edit("wind/wind.go", "breeze", "storm")
+	require.Eventually(t, hasLogged("in a storm"), 30*time.Second, 10*time.Millisecond, "%v", texts(v.log()))
+	assert.Empty(t, v.view().Problem)
+}
+
 // This does what the guide's exercise says: a boss from a new template.
 func TestARealBoss(t *testing.T) {
 	if testing.Short() {

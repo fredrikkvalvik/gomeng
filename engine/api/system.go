@@ -1,0 +1,133 @@
+package api
+
+import (
+	"fmt"
+	"reflect"
+	"runtime"
+	"strings"
+)
+
+// System gives components a meaning, for all entities at once.
+type System interface {
+	// AfterScripts lets dt seconds of the game pass, after every update of the scripts. In a
+	// pause it is not called.
+	AfterScripts(game Game, dt float64)
+}
+
+// Loader makes a system for every game that runs. Previews and tests have games of their
+// own.
+type Loader struct {
+	typ  reflect.Type
+	make func() System
+}
+
+// NewLoader returns a loader for systems of a type. Packages use script.NewLoader.
+func NewLoader(typ reflect.Type, make func() System) Loader { return Loader{typ, make} }
+
+// Type is that of the systems. It finds them.
+func (l Loader) Type() reflect.Type { return l.typ }
+
+// Name is that of the type, with the path of its package.
+func (l Loader) Name() string { return NameOf(l.typ) }
+
+// NameOf returns the name of a type, or of what it points to, with the path of its package.
+func NameOf(typ reflect.Type) string {
+	if typ.Kind() == reflect.Pointer {
+		typ = typ.Elem()
+	}
+	return typ.PkgPath() + "." + typ.Name()
+}
+
+// Make returns a new system.
+func (l Loader) Make() System { return l.make() }
+
+// Subject is the Context of a script or any Entity, as packages take it.
+type Subject interface {
+	ID() string
+	Game() Game
+}
+
+// Game is the running game as systems see it.
+type Game interface {
+	// Entity returns the entity with an ID, or false if there is none.
+	Entity(id string) (Entity, bool)
+	// Send gives a message to the scripts on an entity. It arrives in the next update,
+	// before they do anything else. Nothing has to handle it.
+	Send(entity string, message any)
+	// System returns the system of a type that the game loads, or nil. Packages use
+	// script.Loaded.
+	System(typ reflect.Type) System
+	// Game returns the game itself, so that script.Loaded takes it like a Subject.
+	Game() Game
+}
+
+// SubjectWrapper lets the interpreted Context of a script be a Subject. Its form is that of
+// Yaegi.
+type SubjectWrapper struct {
+	IValue any
+	WID    func() string
+	WGame  func() Game
+}
+
+func (w SubjectWrapper) ID() string { return w.WID() }
+
+func (w SubjectWrapper) Game() Game { return w.WGame() }
+
+// compiled has what packages have given to Compile.
+var compiled []any
+
+// Compile lists the functions and types of a package that stays compiled in dev builds.
+// Packages use script.Compile.
+func Compile(all ...any) {
+	for _, one := range all {
+		if _, _, err := Exported(one); err != nil {
+			panic("script.Compile: " + err.Error())
+		}
+	}
+	compiled = append(compiled, all...)
+}
+
+// Compiled returns everything that has been given to Compile.
+func Compiled() []any { return compiled }
+
+// Exported returns the package and the name of a function or a type, which is given as one
+// value of it, or as a nil pointer if it is an interface.
+func Exported(one any) (path, name string, err error) {
+	v := reflect.ValueOf(one)
+	switch {
+	case !v.IsValid():
+		return "", "", fmt.Errorf("nil has no type")
+	case v.Kind() == reflect.Func && v.Type().Name() == "":
+		if v.IsNil() {
+			return "", "", fmt.Errorf("a nil function has no name")
+		}
+		full := runtime.FuncForPC(v.Pointer()).Name() // example.com/a/b.Name
+		folder := strings.LastIndex(full, "/") + 1
+		last, name, _ := strings.Cut(full[folder:], ".")
+		if !isExported(name) {
+			return "", "", fmt.Errorf("%s is not a function with a name that others can use", full)
+		}
+		// Go writes the dots in the last part of a path like this.
+		return full[:folder] + strings.ReplaceAll(last, "%2e", "."), name, nil
+	}
+	typ := TypeGiven(one)
+	if typ.PkgPath() == "" || !isExported(typ.Name()) {
+		return "", "", fmt.Errorf("%v is not a type with a name that others can use", typ)
+	}
+	return typ.PkgPath(), typ.Name(), nil
+}
+
+// TypeGiven returns the type that a value stands for in Compile.
+func TypeGiven(one any) reflect.Type {
+	typ := reflect.TypeOf(one)
+	if typ.Kind() == reflect.Pointer {
+		return typ.Elem()
+	}
+	return typ
+}
+
+// isExported says if a name begins with a capital, and is not of a method, of a function in
+// another or of something generic.
+func isExported(name string) bool {
+	return name != "" && name[0] >= 'A' && name[0] <= 'Z' && !strings.ContainsAny(name, ".[(")
+}

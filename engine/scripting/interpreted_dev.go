@@ -20,10 +20,19 @@ const apiPath = "github.com/fredrikkvalvik/gomeng/engine/api"
 // The api package as interpreted code sees it.
 func init() {
 	vm.RegisterNativePackage(&vm.Package{
-		Path:  apiPath,
-		Funcs: map[string]reflect.Value{},
-		Vars:  map[string]reflect.Value{},
+		Path: apiPath,
+		Funcs: map[string]reflect.Value{
+			"NewLoader": reflect.ValueOf(refuseLoader),
+			"Compile":   reflect.ValueOf(refuseCompile),
+		},
+		Vars:     map[string]reflect.Value{},
+		Wrappers: map[string]reflect.Type{"Subject": reflect.TypeFor[api.SubjectWrapper]()},
 		Types: map[string]reflect.Type{
+			"System":  reflect.TypeFor[api.System](),
+			"Loader":  reflect.TypeFor[api.Loader](),
+			"Subject": reflect.TypeFor[api.Subject](),
+			"Game":    reflect.TypeFor[api.Game](),
+
 			"Vec2":       reflect.TypeFor[api.Vec2](),
 			"Vec3":       reflect.TypeFor[api.Vec3](),
 			"Entity":     reflect.TypeFor[api.Entity](),
@@ -148,14 +157,19 @@ type Interpreted struct {
 // Load interprets the scripts package pkg of the Go module in dir. The package
 // must have a function Host() *script.Host.
 func Load(dir, pkg string) (*Interpreted, error) {
+	modes, err := compiledPackages()
+	if err != nil {
+		return nil, err
+	}
 	p, err := vm.Load(vm.Options{
 		Dir:              dir,
 		GoList:           true, // finds the engine when the game is a module of its own
 		AOT:              true,
 		StaleAOTFallback: true,
-		Modes:            map[string]vm.Mode{apiPath: vm.ModeNative},
+		Modes:            modes,
 		Budget:           stepLimit,
 		Cancel:           true, // for toolLimit
+		GoPanic:          failed,
 		Stdout:           os.Stdout,
 		Stderr:           os.Stderr,
 	}, pkg)
@@ -189,6 +203,8 @@ func (h *Interpreted) Notes() []string { return h.plugin.Notes }
 
 // Close stops the interpreter.
 func (h *Interpreted) Close() error { return h.plugin.Close() }
+
+func (h *Interpreted) Systems() ([]api.Loader, error) { return call1[[]api.Loader](h, "Systems") }
 
 func (h *Interpreted) Names() ([]string, error) { return call1[[]string](h, "Names") }
 

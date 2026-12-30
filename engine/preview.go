@@ -289,6 +289,9 @@ func (p *previewer) start(real *game) {
 	p.problem, p.told, p.framed, p.bare, p.empty, p.script, p.sent = "", false, false, false, 0, previewScript{}, p.sent[:0]
 	err := p.giveData(real)
 	if err == nil {
+		g.systems, err = newSystems(p.scripts.Systems())
+	}
+	if err == nil {
 		g.global, err = g.newWorld(scene.State{Document: lookOf(real.global)})
 	}
 	var doc scene.Document

@@ -7,6 +7,7 @@ import "github.com/fredrikkvalvik/gomeng/engine/api"
 // Host is what the engine needs from script.Host. Release builds use
 // *script.Host itself; dev builds use one that lives inside the interpreter.
 type Host interface {
+	Systems() ([]api.Loader, error)
 	Names() ([]string, error)
 	Create(id int, name string, ctx api.Context) error
 	Remove(id int) error

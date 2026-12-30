@@ -2,30 +2,128 @@ package filewatch
 
 import (
 	"context"
+	"encoding/json"
+	"go/ast"
+	"go/parser"
+	"go/token"
 	"os/exec"
 	"path/filepath"
+	"slices"
+	"strconv"
 	"strings"
 )
 
-// ScriptDirs returns the directories with code that a dev build interprets: the
-// scripts of the game in dir, and the game's other packages that they import.
-// While these cannot be read, it is only the scripts.
-func ScriptDirs(ctx context.Context, dir string) []string {
-	list := exec.CommandContext(ctx, "go", "list", "-e", "-deps", "-tags", "dev", "-f", "{{if not .Standard}}{{.Dir}}{{end}}", "./scripts")
+// Code says how a dev build runs the packages that the scripts of a game use.
+type Code struct {
+	// Interpreted has the directories of the scripts and of the game's other packages that
+	// they import. They reload.
+	Interpreted []string
+	// Compiled has the import paths of packages that call script.Compile.
+	Compiled []string
+	// CompiledDirs has the directories in the game that those packages are made of. A
+	// directory can be in Interpreted as well, if the scripts import it too.
+	CompiledDirs []string
+}
+
+const scriptPath = "github.com/fredrikkvalvik/gomeng/engine/script"
+
+// goPackage is what go list says of a package.
+type goPackage struct {
+	Dir, ImportPath  string
+	Standard         bool
+	GoFiles, Imports []string
+}
+
+// CodeOf looks at the code of the game in dir. While that cannot be read, there are only the
+// scripts.
+func CodeOf(ctx context.Context, dir string) Code {
+	list := exec.CommandContext(ctx, "go", "list", "-e", "-deps", "-tags", "dev", "-json=Dir,ImportPath,Standard,GoFiles,Imports", "./scripts")
 	list.Dir = dir
 	out, err := list.Output()
-	all := strings.FieldsFunc(string(out), func(r rune) bool { return r == '\n' })
-	if err != nil || len(all) == 0 {
-		return []string{filepath.Join(dir, "scripts")}
+	all := map[string]goPackage{}
+	var last goPackage
+	for in := json.NewDecoder(strings.NewReader(string(out))); err == nil && in.More(); {
+		var p goPackage
+		if err = in.Decode(&p); err == nil && !p.Standard {
+			all[p.ImportPath], last = p, p
+		}
+	}
+	if err != nil || last.Dir == "" {
+		return Code{Interpreted: []string{filepath.Join(dir, "scripts")}}
 	}
 	// The scripts come last. Go writes the directory in its own way, so compare
 	// with that.
-	game := filepath.Dir(all[len(all)-1]) + string(filepath.Separator)
-	var dirs []string
-	for _, d := range all {
-		if strings.HasPrefix(d, game) {
-			dirs = append(dirs, d)
+	game := filepath.Dir(last.Dir) + string(filepath.Separator)
+	var code Code
+	seen := map[string]bool{}
+	var visit func(path string, compiled bool)
+	visit = func(path string, compiled bool) {
+		p, ok := all[path]
+		if !compiled && ok && p.isCompiled() {
+			if !slices.Contains(code.Compiled, path) {
+				code.Compiled = append(code.Compiled, path)
+			}
+			compiled = true
+		}
+		key := path + " " + strconv.FormatBool(compiled)
+		if !ok || seen[key] {
+			return
+		}
+		seen[key] = true
+		if strings.HasPrefix(p.Dir, game) {
+			if compiled {
+				code.CompiledDirs = append(code.CompiledDirs, p.Dir)
+			} else {
+				code.Interpreted = append(code.Interpreted, p.Dir)
+			}
+		}
+		for _, other := range p.Imports {
+			visit(other, compiled)
 		}
 	}
-	return dirs
+	visit(last.ImportPath, false)
+	return code
+}
+
+// isCompiled says if a package calls script.Compile. Only the running game knows for sure,
+// but a package has to be recognized before there is one.
+func (p goPackage) isCompiled() bool {
+	if !slices.Contains(p.Imports, scriptPath) {
+		return false
+	}
+	for _, file := range p.GoFiles {
+		if callsCompile(filepath.Join(p.Dir, file)) {
+			return true
+		}
+	}
+	return false
+}
+
+func callsCompile(path string) (calls bool) {
+	file, _ := parser.ParseFile(token.NewFileSet(), path, nil, parser.SkipObjectResolution)
+	if file == nil {
+		return false
+	}
+	name := ""
+	for _, i := range file.Imports {
+		if i.Path.Value == strconv.Quote(scriptPath) {
+			if name = "script"; i.Name != nil {
+				name = i.Name.Name
+			}
+		}
+	}
+	if name == "" {
+		return false
+	}
+	ast.Inspect(file, func(n ast.Node) bool {
+		if call, ok := n.(*ast.CallExpr); ok {
+			if f, ok := call.Fun.(*ast.SelectorExpr); ok && f.Sel.Name == "Compile" {
+				if in, ok := f.X.(*ast.Ident); ok && in.Name == name {
+					calls = true
+				}
+			}
+		}
+		return !calls
+	})
+	return calls
 }

@@ -13,6 +13,8 @@ import (
 // script value never has to cross between interpreted and compiled code.
 // Every method turns a panic in a script into an error.
 type Host struct {
+	systems []Loader
+
 	live map[int]*instance
 
 	byEntity  map[string][]int            // the scripts on each entity
@@ -35,15 +37,20 @@ type instance struct {
 	animations []*animation
 }
 
-// NewHost returns a host for all registered scripts.
-func NewHost() *Host {
+// NewHost returns a host for all registered scripts, and for the systems that the game
+// loads. They run in this order, after the scripts.
+func NewHost(systems ...Loader) *Host {
 	return &Host{
+		systems:   systems,
 		live:      map[int]*instance{},
 		byEntity:  map[string][]int{},
 		listeners: map[reflect.Type][]listener{},
 		warned:    map[reflect.Type]bool{},
 	}
 }
+
+// Systems returns what makes the systems of the game. The engine runs them.
+func (h *Host) Systems() ([]Loader, error) { return h.systems, nil }
 
 // Names lists the registered scripts, sorted.
 func (h *Host) Names() ([]string, error) {

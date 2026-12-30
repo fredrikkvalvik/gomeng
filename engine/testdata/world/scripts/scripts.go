@@ -5,11 +5,13 @@ import (
 	"strings"
 
 	"github.com/fredrikkvalvik/gomeng/engine/script"
+	"github.com/fredrikkvalvik/gomeng/engine/testdata/world/breeze"
 )
 
-func Host() *script.Host { return script.NewHost() }
+func Host() *script.Host { return script.NewHost(breeze.New(breeze.Settings{Strength: 2})) }
 
 func init() {
+	script.Register(func() script.Script { return &Kite{} })
 	script.Register(func() script.Script { return &Doer{} })
 	script.Register(func() script.Script { return &Counter{} })
 	script.Register(func() script.Script { return &Feeler{} })

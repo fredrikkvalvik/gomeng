@@ -34,6 +34,9 @@ type GameState struct {
 	// Speed is how fast the game goes, or nil for the normal speed. A plain 0
 	// would be a pause.
 	Speed *Speed
+	// Systems is what the systems of the game keep, by the names of their types with the
+	// paths of their packages.
+	Systems map[string][]byte
 }
 
 // Speed is in a struct because gob does not tell a pointer to 0 from nil.

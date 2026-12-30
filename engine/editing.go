@@ -196,8 +196,11 @@ func (g *game) Load(state scene.GameState) error {
 	if err := g.scripts.LoadData(); err != nil {
 		return err
 	}
+	systems, err := newSystems(g.scripts.Systems())
+	if err != nil {
+		return err
+	}
 	var global, current *world
-	var err error
 	switch hasGlobal := g.config.Global != ""; {
 	case hasGlobal && state.Global != nil:
 		if global, err = g.newWorld(*state.Global); err != nil {
@@ -220,6 +223,8 @@ func (g *game) Load(state scene.GameState) error {
 	}
 	g.end(g.global)
 	g.end(g.current)
+	g.resume(systems, state.Systems)
+	g.systems = systems
 	g.global, g.current, g.editing = global, current, state.Editing
 	g.wishes, g.pointer, g.focus = wishes{}, pointer{}, newFocus()
 	g.speed = 1
@@ -240,6 +245,7 @@ func (g *game) Save() (state scene.GameState, err error) {
 	g.carryOut()
 	state.Speed = &scene.Speed{Times: g.speed}
 	state.Editing = g.editing
+	state.Systems = g.saveSystems()
 	if state.Current, err = g.state(g.current); err != nil || g.global == nil {
 		return state, err
 	}
@@ -264,9 +270,6 @@ func (g *game) EditData(edit data.Edit) error { return g.scripts.EditData(edit) 
 
 // RunTool lets a tool of the editor act, and says what it looks like then.
 func (g *game) RunTool(call api.ToolCall) (api.ToolAnswer, error) { return g.scripts.RunTool(call) }
-
-// ScriptProblem says what is wrong with the scripts now, or nothing.
-func (g *game) ScriptProblem() string { return g.scripts.Problem() }
 
 // ScriptNames returns the names of all scripts the game has.
 func (g *game) ScriptNames() []string { return g.scripts.Names() }

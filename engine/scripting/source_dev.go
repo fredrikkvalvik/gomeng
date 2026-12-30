@@ -73,7 +73,7 @@ func (s *interpretedSource) poll() (Host, error) {
 
 // files watches everything that is interpreted, from how it is now.
 func (s *interpretedSource) files() *filewatch.Watcher {
-	return filewatch.New(".go", filewatch.ScriptDirs(context.Background(), s.dir)...)
+	return filewatch.New(".go", filewatch.CodeOf(context.Background(), s.dir).Interpreted...)
 }
 
 // watch reloads after every change, for as long as the game runs.

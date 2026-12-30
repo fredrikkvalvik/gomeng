@@ -355,6 +355,7 @@ func (g *game) step(dt float64) {
 			}
 			return gameTime
 		}, g.spawnWished)
+		g.updateSystems(gameTime)
 		g.animate(gameTime, realTime)
 		g.carryOut()
 		realTime = 0 // it has passed
