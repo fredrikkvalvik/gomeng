@@ -462,7 +462,7 @@ func TestFirstGameFails(t *testing.T) {
 	failed <- errors.New("mover.go:3: syntax error")
 	for problem, launcher := range map[string]fakeGame{
 		"mover.go:3":         {builds: failed},
-		"get a newer editor": {play: hello(protocol.Version + 1)},
+		"get a newer gomeng": {play: hello(protocol.Version + 1)},
 		"exit status 2":      {play: hello(protocol.Version)},
 		"without connecting": {deaf: true, play: func(context.Context, net.Conn) error { return nil }},
 		"exit status 1":      {deaf: true, play: func(context.Context, net.Conn) error { return errors.New("exit status 1") }},

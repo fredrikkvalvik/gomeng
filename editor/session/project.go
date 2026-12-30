@@ -64,6 +64,9 @@ func (p *sourceDir) Build(ctx context.Context) (changed func(context.Context) bo
 	}
 	// The old binary may be running, so the new one gets a name of its own.
 	p.builds++
+	if err := project.Fits(ctx, p.dir); err != nil {
+		return changed, err
+	}
 	binary, err := project.Build(ctx, p.dir, p.output, fmt.Sprintf("game-%d", p.builds))
 	if err != nil {
 		return changed, fmt.Errorf("the game does not build: %w", err)

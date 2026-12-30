@@ -34,7 +34,7 @@ How the code works now. The reasons are in [decisions.md](decisions.md).
 | `packages/collision` | What touches what, who is near, and moving with walls | `engine/script` |
 | `packages/random` | Random numbers from a seed, which can be saved | nothing |
 | `packages/trajectory` | How something gets from one place to another, and the tool to draw that | `engine/script` |
-| `project` | Makes and finds the folder of a game, runs, tests and checks it, and makes releases of it | `api`, `data`, `scene`, `filekind`, `modelfile` |
+| `project` | Makes and finds the folder of a game, runs, tests and checks it, and makes releases of it | `api`, `data`, `scene`, `filekind`, `modelfile`, `protocol` |
 | `editor/session` | The editor without its window: runs the game, holds the scene and the data | `api`, `value`, `data`, `scene`, `filewatch`, `protocol`, `project` |
 | `editor/player` | Plays a sound file in the editor, without the game | `soundfile`, `oto` |
 | `editor/ui` | The editor's window | `editor/session`, `editor/player`, `api`, `value`, `data`, `scene`, `protocol`, FluidUI |
@@ -70,7 +70,7 @@ What is in `packages/` is optional. Scripts import it, `engine` never does, and 
 2. `pack` writes a Go file with a `//go:embed` line for each file and an `init` that calls `engine.Pack`. `go build -overlay` makes Go see it in the game's folder, so nothing is written there.
 3. It builds each target with `CGO_ENABLED=0` into a temporary folder, and moves them to `build/` when all have worked. See [Without a C compiler](#without-a-c-compiler).
 
-`project.New` makes a game from the files in `project/newgame`. Those that end in `.tmpl` are filled in; the ending also keeps Go from compiling them here. It works in a temporary folder next to the new one, so a failure leaves nothing. `go get` adds the engine from GitHub.
+`project.New` makes a game from the files in `project/newgame`. Those that end in `.tmpl` are filled in; the ending also keeps Go from compiling them here. It works in a temporary folder next to the new one, so a failure leaves nothing. `go get` adds the engine from GitHub, see [Versions](#versions).
 
 A game has the engine as it was pushed. To try changes that are not, point the game to this folder with `go mod edit -replace=github.com/fredrikkvalvik/gomeng=<folder>`, and take that out again with `-dropreplace`. The tests do the same.
 
@@ -86,6 +86,14 @@ A game has the engine as it was pushed. To try changes that are not, point the g
 - **Mistakes.** `SilenceUsage` is set right before a command runs, so the usage shows only after a mistake in the arguments.
 - **What the terminal shows** while the editor is open is what the game prints, and problems. `quietTerminal` in `editor/ui` leaves out a line of FluidUI, and the level of Wails' log is that of warnings.
 - `mise run install` installs the program from the folder of the engine. It tells the linker of a Mac to be quiet: Go's own files are for another version of macOS, which gives harmless warnings.
+
+### Versions
+
+The program and the engine are one module, so `project.Program`, the version that Go puts in a program, is also that of the engine it fits. What `go run` starts has none.
+
+- `EngineOf` says which engine a game has: a version, or a folder for the examples and where `go.mod` has a `replace`. `protocolOf` reads the constant `Version` out of that engine's `protocol`, so nothing has to be built. `Fits` compares it with the program's, before `gomeng edit`, `Export` and each build in the editor. `ReceiveHello` compares again when a game connects.
+- `fitting` finds the version for `New` and `Update`: the program's own, or the newest if GitHub does not have that commit. It uses `go mod download`, because `go list` also knows commits that were never pushed, on the computer where they were built.
+- `Update` refuses an engine by folder and a step back. It takes the line for `go tool gomeng` out, which games had before, and puts `go.mod` and `go.sum` back if anything fails. Its tests have a small engine in a Git repository of their own, where Git looks instead of on GitHub.
 
 ## Running a script
 

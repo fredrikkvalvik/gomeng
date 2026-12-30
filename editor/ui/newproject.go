@@ -64,13 +64,16 @@ func (m *model) makeProject() {
 	n.problem.Set("Getting the engine and its libraries…")
 	go func() {
 		defer n.busy.Set(false)
-		dir, err := m.makeGame(n.parent.Get(), n.name.Get())
+		dir, note, err := m.makeGame(n.parent.Get(), n.name.Get())
 		if err != nil {
 			n.problem.Set(err.Error())
 			return
 		}
 		n.open.Set(false)
 		m.switchTo(dir)
+		if note != "" {
+			m.note(note)
+		}
 	}()
 }
 

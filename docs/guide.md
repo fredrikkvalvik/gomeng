@@ -484,13 +484,17 @@ Choose **File > Export…**, or run `gomeng export` in the folder of the game. T
 
 ### Get a newer engine
 
-A game keeps the version of the engine that it was made with. To get the latest one, run this in the game's folder:
+A new game gets the engine that belongs to your `gomeng`, and keeps it until you say otherwise. To get a newer one, install the program again, and then run `gomeng update` in the folder of the game:
 
 ```sh
-go get github.com/fredrikkvalvik/gomeng@main
+go install github.com/fredrikkvalvik/gomeng/cmd/gomeng@main
+gomeng update
+gomeng test
 ```
 
-The editor and the game must come from the same version of Gomeng. So when you get a newer editor, run this command for each game that you open with it. If the two do not fit, the editor says so.
+The last command shows whether the game still works. `gomeng update` never gives a game an older engine than it has.
+
+The program and the engine of a game talk to each other, so they have to fit. If they do not, `gomeng edit` and `gomeng export` say so, and what to do. The examples always have the engine that is in the same folder as they are, so there is nothing to update.
 
 ## Scripts that work together
 
@@ -4071,6 +4075,7 @@ All commands of `gomeng` work in the folder of a game and in every folder inside
 | `gomeng test` | Runs its [tests](#testing-a-game) |
 | `gomeng check` | Looks for [files that the game names but does not have](#what-it-checks) |
 | `gomeng export` | Makes files to give to players, see [Giving the game to players](#giving-the-game-to-players) |
+| `gomeng update` | Gives the game [a newer engine](#get-a-newer-engine) |
 | `gomeng version` | Says which version of Gomeng you have, and which engine the game has |
 
 For the examples, there are also `mise run dev` and `mise run release`, in the folder of Gomeng. The first is like `gomeng run`. The second runs an example the way players would get it, with the scripts built in. Both take the name of an example, as in `mise run dev waves`.

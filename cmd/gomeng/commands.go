@@ -27,8 +27,12 @@ func newCommand() *cobra.Command {
 				return err
 			}
 			cmd.Println("Getting the engine. The first time, this takes a moment.")
-			if err := project.New(ctx, dir, filepath.Base(dir)); err != nil {
+			note, err := project.New(ctx, dir, filepath.Base(dir))
+			if err != nil {
 				return err
+			}
+			if note != "" {
+				cmd.Println(note)
 			}
 			cmd.Printf(`The game is in %s
 
@@ -62,6 +66,11 @@ func editCommand() *cobra.Command {
 				}
 			} else if err != nil {
 				return err
+			}
+			if dir != "" {
+				if err := project.Fits(cmd.Context(), dir); err != nil {
+					return err
+				}
 			}
 			return ui.Run(dir)
 		},
@@ -128,6 +137,30 @@ func exportCommand() *cobra.Command {
 	})
 }
 
+func updateCommand() *cobra.Command {
+	return onGame("update", cobra.Command{
+		Short:   "Give a game the engine that fits this program",
+		Long:    "Update gives a game the engine that fits this program. It never takes an older one. To update the program itself, install it again.",
+		Example: "  gomeng update",
+	}, func(cmd *cobra.Command, dir string) error {
+		ctx, stop := interruptible()
+		defer stop()
+		done, err := project.Update(ctx, dir)
+		if err != nil {
+			return err
+		}
+		for _, note := range done.Notes {
+			cmd.Println(note)
+		}
+		if done.Now == done.Before {
+			cmd.Printf("%s has that engine already: %s\n", filepath.Base(dir), done.Now)
+			return nil
+		}
+		cmd.Printf("%s had the engine %s, and has %s now.\nTo see if everything still works: gomeng test\n", filepath.Base(dir), done.Before, done.Now)
+		return nil
+	})
+}
+
 func versionCommand() *cobra.Command {
 	return &cobra.Command{
 		Use:     "version",
@@ -154,7 +187,7 @@ func versionCommand() *cobra.Command {
 				return err
 			}
 			cmd.Printf("The engine of %s: %s\n", filepath.Base(dir), engine)
-			return nil
+			return project.Fits(ctx, dir)
 		},
 	}
 }

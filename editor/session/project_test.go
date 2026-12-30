@@ -47,6 +47,25 @@ func copyExample(t *testing.T, name string) (dir string, edit func(file, old, ne
 	return dir, edit
 }
 
+func TestAGameWithAnotherEngineIsNotBuilt(t *testing.T) {
+	dir := t.TempDir()
+	for name, text := range map[string]string{
+		"game/go.mod":                 "module game\n\ngo 1.27\n\nrequire github.com/fredrikkvalvik/gomeng v0.0.0\n\nreplace github.com/fredrikkvalvik/gomeng => ../engine\n",
+		"game/main.go":                "package main\n\nimport _ \"github.com/fredrikkvalvik/gomeng/engine\"\n\nfunc main() {}\n",
+		"engine/go.mod":               "module github.com/fredrikkvalvik/gomeng\n\ngo 1.27\n",
+		"engine/engine/engine.go":     "package engine\n",
+		"engine/protocol/protocol.go": "package protocol\n\nconst Version = 1\n",
+	} {
+		require.NoError(t, os.MkdirAll(filepath.Dir(filepath.Join(dir, name)), 0o755))
+		require.NoError(t, os.WriteFile(filepath.Join(dir, name), []byte(text), 0o644))
+	}
+	game, err := FromSource(filepath.Join(dir, "game"), NewLog(func([]LogLine) {}))
+	require.NoError(t, err)
+	game.(*sourceDir).output = t.TempDir()
+	_, err = game.Build(t.Context())
+	assert.ErrorContains(t, err, "an older engine than this program")
+}
+
 // open starts a real game.
 func (v *viewer) open(t *testing.T, dir string) *Session {
 	t.Helper()

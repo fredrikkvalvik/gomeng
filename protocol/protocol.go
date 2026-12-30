@@ -449,9 +449,9 @@ func (c *Conn) ReceiveHello() error {
 	if hello.Version == Version {
 		return nil
 	}
-	todo := "run this in the folder of the game: go get github.com/fredrikkvalvik/gomeng@main"
+	todo := "run this in the folder of the game: gomeng update"
 	if hello.Version > Version {
-		todo = "get a newer editor"
+		todo = "get a newer gomeng"
 	}
 	return fmt.Errorf("the game and this editor are from different versions of Gomeng: %s (protocol %d and %d)", todo, hello.Version, Version)
 }

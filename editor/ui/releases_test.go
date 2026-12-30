@@ -70,6 +70,8 @@ func TestNewProject(t *testing.T) {
 		assert.False(t, e.Sees("no internet"))
 		assert.Equal(t, filepath.Join(place, "my-game"), e.Dir)
 		assert.True(t, e.Game.IsWatched())
+		e.Click("Log")
+		e.Panel("Log", func(log *editortest.Scope) { assert.True(t, log.Sees(editortest.NewGameNote)) })
 	})
 }
 

@@ -75,7 +75,9 @@ func NewWindow(out Outside) *Window {
 	m.code.command, m.code.keep = projects.CodeCommand, projects.KeepCodeCommand
 	m.recentProjects = projects.Recent
 	m.newGamesIn = projects.NewGamesIn
-	m.makeGame = func(parent, name string) (string, error) { return projects.Create(out.NewGame, parent, name) }
+	m.makeGame = func(parent, name string) (dir, note string, err error) {
+		return projects.Create(out.NewGame, parent, name)
+	}
 	m.open = func(dir string) (controls, error) { return projects.Open(dir) }
 	m.recent.Set(projects.Recent())
 	return &Window{m: m, projects: projects}

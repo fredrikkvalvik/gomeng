@@ -34,15 +34,27 @@ func FolderName(title string) string {
 }
 
 // New makes a small game with a title in dir, which must not exist yet or be empty. It
-// gets the engine from its repository, which takes a moment. If something fails, there
-// is no new folder.
-func New(ctx context.Context, dir, title string) error {
-	return create(ctx, dir, title, func(ctx context.Context, dir string) error {
-		if err := runGo(ctx, dir, "get", engineModule+"@main"); err != nil {
-			return fmt.Errorf("get the engine from %s: %w", engineModule, err)
-		}
-		return nil
+// gets the engine of this program from its repository, which takes a moment. If that one is
+// not there, the game gets another, and note says so. If something fails, there is no new
+// folder.
+func New(ctx context.Context, dir, title string) (note string, err error) {
+	err = create(ctx, dir, title, func(ctx context.Context, dir string) (err error) {
+		note, err = getEngine(ctx, dir, Program())
+		return err
 	})
+	return note, err
+}
+
+// getEngine makes a new game require the engine of a program with a version.
+func getEngine(ctx context.Context, dir, program string) (note string, err error) {
+	version, note, err := fitting(ctx, dir, program)
+	if err == nil {
+		err = runGo(ctx, dir, "get", engineModule+"@"+version)
+	}
+	if err != nil {
+		return "", fmt.Errorf("get the engine from %s: %w", engineModule, err)
+	}
+	return note, nil
 }
 
 // create is New with another way to require the engine.
