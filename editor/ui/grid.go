@@ -33,6 +33,9 @@ type entryGrid struct {
 	choose func(key string)           // what a click on an entry does; nil to only select it
 
 	about func(key string) thing // what commands are about if this has the focus; the key can be empty
+	// place returns the entry that a cell is in, and the path from there to its value; nil if no
+	// cell refers to anything.
+	place func(key, field string) (session.Place, []string)
 
 	grid    *fluidui.DataGrid // nil while there is no table
 	shown   session.Table
@@ -128,6 +131,8 @@ func cellText(f api.FieldShape, v api.Value) string {
 		return ""
 	case hasBlocks:
 		return blockNames(v)
+	case kind == referenceRow:
+		return asset{referredBy(f.Shape), v.String}.title()
 	case kind == boolRow && v.Bool:
 		return "yes"
 	case kind == boolRow:
@@ -218,15 +223,10 @@ func columnOf(f api.FieldShape) fluidui.DataGridColumn {
 	return column
 }
 
-// fitsCell says if all that one does with a value of a shape can be done in a cell. For the
-// path of a file, that lacks the button to choose one, and references are more than words.
+// fitsCell says if all that one does with a value of a shape can be done in a cell.
 func fitsCell(shape api.Shape) bool {
 	switch kindOfShape(shape) {
-	case stringRow:
-		return shape.File == ""
-	case wordsRow:
-		return shape.Item.RefersTo == ""
-	case intRow, floatRow, boolRow, choiceRow:
+	case stringRow, wordsRow, intRow, floatRow, boolRow, choiceRow, referenceRow:
 		return true
 	}
 	return false
@@ -265,13 +265,30 @@ func (g *entryGrid) makeEditable(column *fluidui.DataGridColumn, f api.FieldShap
 		}
 	case choiceRow:
 		column.Editor = func(id, _ string) fluidui.Element { return g.menuEditor(id, f) }
+	case referenceRow:
+		column.Editor = func(string, string) fluidui.Element {
+			key := g.grid.Selected()
+			g.m.ui.Load().Post(func() { g.chooseFor(key, f) })
+			return fluidui.Element{} // so no editor opens
+		}
 	}
+}
+
+// chooseFor lets the user choose what a cell refers to.
+func (g *entryGrid) chooseFor(key string, f api.FieldShape) {
+	value, start := g.valueOf(key, f.Name)
+	kind := referredBy(f.Shape)
+	ask := choice{title: f.Name, now: asset{kind, orStart(value, start).String}, take: func(name string) { g.set(key, f.Name, chosenValue(name, start)) }}
+	if at, path := g.place(key, f.Name); at.Table != "" && kind.table != "" {
+		ask.add = func() { g.m.addReferred(at, path, kind.table) }
+	}
+	g.m.picker.ask(ask)
 }
 
 // menuEditor is the menu in a cell. It opens by itself, and choosing ends the edit.
 func (g *entryGrid) menuEditor(id string, f api.FieldShape) fluidui.Element {
 	value, start := g.valueOf(g.grid.Selected(), f.Name)
-	menu := fluidui.NewNativeSelect(fluidui.NativeSelectProps{Value: choiceOf(orStart(value, start).String), Options: g.m.optionsFor(f.Shape, value, start)}).ID(id)
+	menu := fluidui.NewNativeSelect(fluidui.NativeSelectProps{Value: choiceOf(orStart(value, start).String), Options: optionsFor(f.Shape, value, start)}).ID(id)
 	w := menu.Widget
 	w.Text = w.Choice // the grid reads it from there
 	w.OnEvent = func(event fluidui.Event) {
@@ -307,7 +324,7 @@ func (g *entryGrid) commit(key, column, text string) {
 	switch {
 	case kind == choiceRow:
 		if text != choiceOf(present.String) {
-			g.set(key, column, chosenValue(text, start))
+			g.set(key, column, chosenValue(textOfChoice(text), start))
 		}
 	case text == cellText(f, value): // nobody has changed it, and it may be rounded
 	case text == "":
@@ -419,20 +436,18 @@ func (g *entryGrid) paintOver(ui *fluidui.UI) {
 }
 
 func (g *entryGrid) paintCell(r *fluidui.Renderer, cell fluidui.Rect, key string, column fluidui.DataGridColumn) {
-	if g.hasProblem(key, column.ID) {
+	at := slices.IndexFunc(g.shown.Fields, func(f api.FieldShape) bool { return f.Name == column.ID })
+	value, start := g.valueOf(key, column.ID)
+	if g.hasProblem(key, column.ID) || at >= 0 && kindOfShape(g.shown.Fields[at].Shape) == referenceRow &&
+		g.m.isMissing(asset{referredBy(g.shown.Fields[at].Shape), orStart(value, start).String}, g.m.assets.Get()) {
 		r.WithOpacity(0.3, func() { r.Fill(cell, 0, r.Theme.Destructive) })
 	}
 	if g.isLocked(key, column.ID) {
 		defer r.WithOpacity(0.5, func() { r.Fill(cell, 0, r.Theme.Background) }) // which fades what is in it
 	}
-	if column.ID == keyColumn {
+	if at < 0 || value.Kind != 0 {
 		return
 	}
-	value, start := g.valueOf(key, column.ID)
-	if value.Kind != 0 {
-		return
-	}
-	at := slices.IndexFunc(g.shown.Fields, func(f api.FieldShape) bool { return f.Name == column.ID })
 	g.paintHint(r, cell, cellText(g.shown.Fields[at], start), column.Right, r.Theme.MutedForeground)
 }
 

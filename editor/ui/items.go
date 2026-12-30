@@ -35,16 +35,17 @@ type itemList struct {
 	below *fluidui.Property[[]row]         // what is below that
 }
 
-// isItems says if an itemList shows the values of a shape. References are only shown as one
-// if they are in an entry, which can have parts.
-func isItems(shape api.Shape, inEntry bool) bool {
+// isItems says if an itemList shows the values of a shape.
+func isItems(shape api.Shape) bool {
 	if shape.Kind != api.KindList || shape.Item == nil || shape.Item.Kind == 0 || shape.Curve || shape.Item.Block > 0 {
 		return false
 	}
-	if shape.Item.RefersTo != "" {
-		return inEntry
-	}
-	return shape.Item.Kind != api.KindString // those are words
+	return !isWords(shape)
+}
+
+// isWords says if the values of a shape are lists of plain texts.
+func isWords(shape api.Shape) bool {
+	return shape.Kind == api.KindList && shape.Item != nil && shape.Item.Kind == api.KindString && referredBy(*shape.Item) == assetKind{}
 }
 
 // addItems adds a list, and updates what it shows.
@@ -63,7 +64,7 @@ func (f *form) addItems(of target, path []string, known data.Spot, as rowSpec) {
 	if f.readOnly {
 		readOnly = "it cannot be changed here"
 	}
-	if to := known.Shape.Item.RefersTo; to != "" {
+	if to := known.Shape.Item.RefersTo; to != "" && of.at.Table != "" { // a script has no parts
 		l.table.Set(refTable(f.m.tableNamed(to), items, of.at.Place, f.m.found.uses, readOnly))
 		return
 	}
@@ -90,13 +91,13 @@ func newItemList(m *workbench, id string, of target, path []string, name string)
 	l := &itemList{of: of, path: path, field: name, table: fluidui.NewProperty(session.Table{}), below: fluidui.NewProperty([]row(nil))}
 	l.entryGrid = &entryGrid{
 		m: m, id: id, entry: fluidui.NewProperty(placeKey(0)), keyTitle: "#", keyWidth: 40,
-		change: l.set, choose: func(string) { m.refresh() }, about: l.row,
+		change: l.set, choose: func(string) { m.refresh() }, about: l.row, place: l.placeOf,
 		widths: map[string][]fluidui.DataGridColumnLayout{},
 	}
 	return l
 }
 
-// itemTable makes the table for a list of anything but references.
+// itemTable makes the table for a list of anything but the parts of an entry.
 func itemTable(of target, path []string, list data.Spot, readOnly string) session.Table {
 	item := *list.Shape.Item
 	t := session.Table{Name: list.Name, ReadOnly: readOnly, Fields: []api.FieldShape{{Name: valueColumn, Shape: item}}}
@@ -208,6 +209,17 @@ func (l *itemList) pathOf(at int, column string) []string {
 		return path
 	}
 	return append(path, column)
+}
+
+// placeOf returns the entry that a cell is in, and what leads there from it. In a script, that
+// is no entry.
+func (l *itemList) placeOf(key, column string) (session.Place, []string) {
+	t := l.table.Get()
+	at := entryIndex(t, key)
+	if at >= 0 && l.refers() && column != refersColumn {
+		return session.Place{Table: t.Name, Key: valueIn(t.Entries[at].Fields, refersColumn).String}, []string{column}
+	}
+	return l.of.at.Place, l.pathOf(at, column)
 }
 
 // row returns the thing for a row.

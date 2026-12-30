@@ -48,11 +48,12 @@ func TestChangeEveryKindOfField(t *testing.T) {
 		assert.Equal(t, 4.0, shot.InGame("Reach"))
 		form.Click("Rare")
 		assert.Equal(t, false, shot.InGame("Rare"))
-		form.Click("Go back to what Rare starts with")
+		form.RightClick("Rare")
+		e.Click("Clear")
 		assert.Nil(t, shot.InGame("Rare"))
 		form.Choose("Does", "blocks")
 		assert.Equal(t, "blocks", shot.InGame("Does"))
-		form.Choose("Next", form.Choices("Next")[0])
+		form.Choose("Next", "None")
 		assert.Nil(t, shot.InGame("Next"), "it starts with nothing")
 		form.Fill("Size Y", "3")
 		form.Fill("Tags", "slow")
@@ -88,11 +89,12 @@ func TestAReferenceInAScript(t *testing.T) {
 		e.Entity("Square", func(square *editortest.Entity) {
 			square.Field("Builds", func(builds *editortest.Field) {
 				assert.Equal(t, "gone", builds.Value(), "it must not look like something else")
-				choices := e.Choices("Builds")
-				assert.Equal(t, []string{"archer", "cannon", "wall"}, choices[2:])
+				assert.True(t, e.Sees("There is no such entry"))
+				assert.Equal(t, []string{"archer", "cannon", "wall"}, e.Choices("Builds"))
 				builds.Choose("wall")
 				assert.Equal(t, "wall", builds.InGame())
-				builds.Choose(e.Choices("Builds")[0])
+				assert.False(t, e.Sees("There is no such entry"))
+				builds.Choose("None")
 				assert.Equal(t, "", builds.InGame())
 			})
 		})
@@ -237,8 +239,8 @@ func TestFollowWhereAnEntryIsUsed(t *testing.T) {
 }
 
 func TestMakeAReferredEntry(t *testing.T) {
-	card(t, deck, "wall", func(t *testing.T, e *editortest.Editor, form *editortest.Scope, wall *editortest.Entry) {
-		form.Click("Make a new Next")
+	card(t, deck, "wall", func(t *testing.T, e *editortest.Editor, _ *editortest.Scope, wall *editortest.Entry) {
+		wall.Field("Next", func(next *editortest.Field) { next.Choose("New") })
 		e.Table("cards", func(cards *editortest.Table) {
 			assert.Len(t, cards.InGame(), 3)
 			assert.Contains(t, cards.InGame(), wall.InGame("Next"))

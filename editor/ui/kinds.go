@@ -5,6 +5,8 @@ import (
 
 	"github.com/wailsapp/wails/v3/pkg/fluidui"
 	"github.com/wailsapp/wails/v3/pkg/fluidui/lucide"
+
+	"github.com/fredrikkvalvik/gomeng/engine/api"
 )
 
 // mark is how the editor shows what kind of thing something is, the same everywhere.
@@ -25,9 +27,31 @@ var (
 	templateMark = mark{lucide.Component, templateInk}
 	dataMark     = mark{lucide.Database, dataInk}
 	scriptMark   = mark{lucide.FileCode, fileInk}
+	imageMark    = mark{lucide.Image, fileInk}
+	modelMark    = mark{lucide.Box, fileInk}
+	soundMark    = mark{lucide.Volume2, fileInk}
+	fontMark     = mark{lucide.Type, fileInk}
 )
 
 const markSize = 14
+
+func (k assetKind) mark() mark {
+	switch {
+	case k.table != "":
+		return dataMark
+	case k == templateKind:
+		return templateMark
+	case k == sceneKind:
+		return sceneMark
+	case k.file == api.FileModel:
+		return modelMark
+	case k.file == api.FileSound:
+		return soundMark
+	case k.file == api.FileFont:
+		return fontMark
+	}
+	return imageMark
+}
 
 func (k mark) paint(r *fluidui.Renderer, area fluidui.Rect) {
 	// It fails only for an icon that does not exist.

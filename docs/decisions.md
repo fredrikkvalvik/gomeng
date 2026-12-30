@@ -279,3 +279,9 @@ Choices made after [the brief](brief.md). Where they differ, this file wins.
 | Physics has fixed, free and steered things, and replaces `packages/collision`. | All large engines have these three. Two packages would do the same job. |
 | In `physics2d`, components are the truth, and Box2D is told what changed. | Scenes, undo, reloading and saved games then work as for everything else. |
 | Sizes and speeds in `physics2d` are in units. | They are game logic, unlike the sizes of images. |
+| What a field refers to is chosen in one dialog, the same for data, scenes, templates and files. Nobody types a path. | Owner's wish. A typed path can be wrong, and one had to know it. |
+| Each kind of thing that the engine knows has a type of reference, such as `SoundRef` and `EntityRef`. `Ref[T]` is for data of the game. All are structs that no text fits in, with one interface. This replaces `Ref` as a string, and types such as `SoundFile` and `TemplateName`. | Owner's idea: the same for everything, and checked by the compiler. One generic type for all was not equal in compiled and interpreted code. |
+| Entities are referred to by their fixed ID, never by name. Scripts find others by type with `Find[T]` and `All[T]`. Groups of entities go away. | Owner's choice. A name may change, and a type already says what something is. |
+| Input actions are fields too. Only the six of the engine are constants. | Owner's choice. Their keys are data. |
+| An empty reference is a mistake unless its field is optional, and an entity in use cannot be deleted. | Owner's wish: no script that breaks later because something is gone. |
+| The settings of a game, such as its title, screen and start scene, are in `game.toml` and changed in the editor. `main.go` only starts the game with its scripts. | Owner's wish. They are data, and `main.go` named a scene. |

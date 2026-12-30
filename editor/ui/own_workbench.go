@@ -24,13 +24,13 @@ const (
 // registerOwn gives the window the panels of a workbench of the game, and then those that
 // every one has. Without a preview, the Inspector is in the middle.
 func (w *entryWorkbench) registerOwn(m *model, name string) {
-	files := newFileBrowser(w.workbench, "files", func(file session.File) {
-		if file.Kind == api.FileSound {
-			w.listen(file)
+	files := newFileBrowser(w.workbench, "files", w.assets, func(a asset) {
+		if a.kind.file == api.FileSound {
+			w.listen(a)
 			return
 		}
 		m.toFront()
-		m.ui.Load().Post(func() { m.openCard(file) })
+		m.ui.Load().Post(func() { m.openCard(a) })
 	})
 	files.drags = true
 	always := []panelView{

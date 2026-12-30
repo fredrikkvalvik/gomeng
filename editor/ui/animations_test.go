@@ -112,7 +112,7 @@ func TestTheSheetOfASprite(t *testing.T) {
 				return v
 			}
 			hero.Select()
-			assert.Equal(t, []string{"hero", "foe", "box"}, e.Choices("Sheet")[1:])
+			assert.Equal(t, []string{"hero", "foe", "box"}, e.Choices("Sheet"))
 			assert.Equal(t, []string{"stand", "walk"}, e.Choices("Animation")[1:])
 
 			e.Choose("Sheet", "foe")

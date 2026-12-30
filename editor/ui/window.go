@@ -8,7 +8,6 @@ import (
 	"log/slog"
 	"runtime"
 	"slices"
-	"strings"
 	"sync"
 	"time"
 
@@ -20,7 +19,6 @@ import (
 
 	"github.com/fredrikkvalvik/gomeng/editor/player"
 	"github.com/fredrikkvalvik/gomeng/editor/session"
-	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 	"github.com/fredrikkvalvik/gomeng/project"
 )
@@ -36,7 +34,7 @@ type Outside struct {
 	PickFolder func() (string, error)  // for a project to open; empty if the user has cancelled
 	PickPlace  func() (string, error)  // the same for where a new game goes
 	ShowFolder func(dir string) error  // outside the editor
-	PlaySound  func(file string) error // or stop it, if it plays
+	PlaySound  func(file string) error // or stop it, if it plays; without a file, stop what plays
 	OpenWindow func(Content) SystemWindow
 }
 
@@ -307,7 +305,7 @@ func withRows(m *workbench, area fluidui.Element, id string, rows *fluidui.Prope
 			}
 			elements := make([]fluidui.Element, len(now))
 			for i, r := range now {
-				elements[i] = rowElement(m, r)
+				elements[i] = m.fieldMenu(r, rowElement(m, r))
 			}
 			return ui.AddChildTree(area.ID, fluidui.FlexColumn(elements...).ID(rowsID).Gap(2).Width(fluidui.Percent(100)))
 		},
@@ -357,27 +355,11 @@ func rowElement(m *workbench, r row) fluidui.Element {
 	switch r.kind {
 	case boolRow:
 		parts = append(parts, faded(fluidui.Switch().ID(r.key+"/on").AccessibleName(r.label).BindChecked(f.on).OnChange(f.commitBool), f.missing))
-		if f.optional {
-			parts = append(parts, fluidui.FlexRow().Grow(1), clearButton(r, f))
-		}
 	case choiceRow:
 		menu := fluidui.NewNativeSelect(fluidui.NativeSelectProps{Options: r.options, OnChange: f.commitChoice}).ID(r.key + "/choice").AccessibleName(r.label)
 		parts = append(parts, faded(menu.BindValue(f.chosen).Height(fluidui.Px(rowHeight)).Grow(1).Basis(fluidui.Px(0)), f.missing))
-		if r.table != "" {
-			parts = append(parts, iconButton(r.key+"/go", "arrow-right", "Go to it", func() { m.follow(session.Place{Table: r.table, Key: f.chosen.Get()}) }).
-				AccessibleName("Go to "+r.label).
-				BindEnabled(fluidui.Computed(f.chosen, func(choice string) bool { return choice != noChoice })))
-		}
-		if r.file != "" {
-			parts = append(parts, missingMark(m, r, f))
-		}
-		if r.owner != (session.Place{}) && r.table != "" {
-			parts = append(parts, iconButton(r.key+"/new", "plus", "Make a new one", func() { m.addReferred(r.owner, strings.Split(r.path, "/"), r.table) }).
-				AccessibleName("Make a new "+r.label))
-		}
-		if f.optional {
-			parts = append(parts, clearButton(r, f))
-		}
+	case referenceRow:
+		return referenceElement(m, r, f)
 	case spriteRow:
 		return spriteElement(m, r, f)
 	case curveRow:
@@ -395,9 +377,6 @@ func rowElement(m *workbench, r row) fluidui.Element {
 		}
 	default:
 		parts = append(parts, textField(m, r, f, 0))
-		if r.file != "" {
-			parts = append(parts, fileControls(m, r, f)...)
-		}
 	}
 	if r.template != "" {
 		parts = append(parts, followButton(r, f))
@@ -429,9 +408,6 @@ func rowLabel(r row) fluidui.Element {
 // curveElement is a curve as a small picture, and as a large one while it is open.
 func curveElement(r row, f *field) fluidui.Element {
 	var more []fluidui.Element
-	if f.optional && !f.curve.readOnly {
-		more = append(more, clearButton(r, f))
-	}
 	if r.template != "" {
 		more = append(more, followButton(r, f))
 	}
@@ -442,29 +418,14 @@ func curveElement(r row, f *field) fluidui.Element {
 	return fluidui.FlexColumn(line, f.curve.element()).Width(fluidui.Percent(100)).NoShrink()
 }
 
-// fileControls are what a field with the path of a file has after its text.
-func fileControls(m *workbench, r row, f *field) []fluidui.Element {
-	return []fluidui.Element{
-		missingMark(m, r, f),
-		iconButton(r.key+"/file", "folder-open", "Choose a file", func() { m.picker.ask(f, r.file) }).AccessibleName("Choose a file for " + r.label),
+// fieldMenu puts the menu for a right click around a row, if its value can be taken away.
+func (m *workbench) fieldMenu(r row, element fluidui.Element) fluidui.Element {
+	if !r.clears {
+		return element
 	}
-}
-
-// missingMark shows when there is no file that a field names.
-func missingMark(m *workbench, r row, f *field) fluidui.Element {
-	missing := fluidui.Computed2(f.chosen, m.files, m.isMissing)
-	switch r.file {
-	case api.FileScene:
-		missing = fluidui.Computed2(f.chosen, m.scenes, func(name string, known []string) bool {
-			return name != noChoice && !slices.ContainsFunc(known, func(file string) bool { return session.SceneTitle(file) == name })
-		})
-	case templateKind:
-		missing = fluidui.Computed2(f.chosen, m.templates, func(name string, known []string) bool {
-			return name != noChoice && !slices.Contains(known, templateFile(name))
-		})
-	}
-	return fluidui.NewIcon(lucide.TriangleAlert, fluidui.IconOptions{}).ID(r.key+"/missing").Size(14, 14).Tone(fluidui.ToneDestructive).
-		WithTooltip("There is no such file").BindVisible(missing)
+	of := thing{kind: aField, field: m.field(r.key)}
+	return m.commandMenu(r.key+"/menu", element.Width(fluidui.Percent(100)), func(float64, float64) thing { return of }).
+		Width(fluidui.Percent(100)).Grow(0).NoShrink().WithTabStop(func() bool { return false })
 }
 
 // lineOf puts the parts of a row next to each other. What is in a block is indented.
@@ -475,14 +436,6 @@ func lineOf(r row, parts ...fluidui.Element) fluidui.Element {
 	}
 	return fluidui.FlexRow(parts...).Gap(space).Padding(0, 2*space, 0, left).Align(fluidui.AlignCenter).
 		Height(fluidui.Px(rowHeight)).NoShrink()
-}
-
-// clearButton takes the value of a field away, which a text field does when it is
-// emptied.
-func clearButton(r row, f *field) fluidui.Element {
-	return iconButton(r.key+"/clear", "x", "Go back to what "+r.label+" starts with", f.clear).
-		BindVisible(fluidui.Computed(f.missing, func(missing bool) bool { return !missing })).
-		WithTabStop(func() bool { return false })
 }
 
 // faded shows an element greyed out while a value is missing.

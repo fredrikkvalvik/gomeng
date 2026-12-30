@@ -13,6 +13,7 @@ import (
 func TestWhatCannotBePlayed(t *testing.T) {
 	var p Player
 	assert.Empty(t, p.Stop())
+	assert.NoError(t, p.Play(""), "that only stops")
 	assert.ErrorContains(t, p.Play(filepath.Join(t.TempDir(), "gone.wav")), "play a sound")
 	broken := filepath.Join(t.TempDir(), "broken.wav")
 	require.NoError(t, os.WriteFile(broken, []byte("noise"), 0o644))

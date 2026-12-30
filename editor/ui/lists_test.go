@@ -95,9 +95,9 @@ func TestAStructInAList(t *testing.T) {
 				wall.Choose("Of", "cannon")
 				wall.Choose("Does", "shoots")
 				wall.Fill("Count", "4")
+				wall.Choose("From", "rock")
 			})
 		})
-		dawn.Field("From", func(from *editortest.Field) { from.Fill("rock") })
 		dawn.Field("At X", func(at *editortest.Field) { at.Fill("7") })
 		assert.Equal(t, map[string]any{"Of": "cannon", "Does": "shoots", "Count": 4, "From": "rock", "At": []any{7.0, 0.0}}, groups()[1])
 

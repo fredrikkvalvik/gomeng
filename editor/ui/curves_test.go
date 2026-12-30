@@ -66,7 +66,8 @@ func TestReadyMadeCurves(t *testing.T) {
 		c.Button("Shapes for")
 		c.Click("EaseOut")
 		assert.Equal(t, api.Curve{{}, {At: 0.5, Value: 0.875}, {At: 1, Value: 1}}, c.InGame())
-		c.Click("Go back to what Grow starts with")
+		e.RightClick("Shapes for Grow")
+		e.Click("Clear")
 		assert.Empty(t, c.InGame())
 	})
 }
@@ -97,8 +98,7 @@ func TestATemplateIsChosenByName(t *testing.T) {
 		e.Table("cards", func(cards *editortest.Table) {
 			cards.Entry("shot", func(shot *editortest.Entry) {
 				shot.Field("Flies", func(flies *editortest.Field) {
-					flies.Button("Choose a file for")
-					e.Dialog("Choose Flies", func(files *editortest.Scope) { files.Click("arrow") })
+					flies.Choose("arrow")
 					assert.Equal(t, "arrow", flies.InGame())
 				})
 			})

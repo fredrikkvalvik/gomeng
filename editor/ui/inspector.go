@@ -27,8 +27,9 @@ const (
 	floatRow
 	stringRow
 	vectorRow
-	wordsRow   // a list of words, written with commas
-	choiceRow  // a text from a menu
+	wordsRow  // a list of words, written with commas
+	choiceRow // a text from a menu
+	referenceRow
 	spriteRow  // the picture of a Sprite
 	paletteRow // the tiles of a Tilemap
 	addRow     // the menu for a new component
@@ -56,10 +57,10 @@ type row struct {
 	kind     rowKind
 	label    string
 	options  []fluidui.SelectOption // for a choiceRow
-	table    string                 // what a choiceRow refers to, if it does
-	file     string                 // the kind of file that a stringRow has the path of, if it does
-	owner    session.Place          // the entry with that choiceRow, if it is one that can be edited
+	refers   assetKind              // what a referenceRow refers to
+	owner    session.Place          // the entry with that referenceRow, if it is one that can be edited
 	path     string                 // what leads from there to that, as in a blockField
+	clears   bool                   // the value can be taken away, and then what the field starts with counts
 	lines    int                    // how many an itemsRow has, or blocks that a field has
 	blocks   blockField             // for a blocksRow and a blockRow
 	at       int                    // the place of a blockRow
@@ -104,7 +105,10 @@ func kindOfShape(shape api.Shape) rowKind {
 	case api.KindFloat:
 		return floatRow
 	case api.KindString:
-		if shape.RefersTo != "" || len(shape.Choices) > 0 || shape.File == api.FileScene {
+		switch {
+		case referredBy(shape) != assetKind{}:
+			return referenceRow
+		case len(shape.Choices) > 0:
 			return choiceRow
 		}
 		return stringRow
@@ -118,7 +122,7 @@ func kindOfShape(shape api.Shape) rowKind {
 		if shape.Curve {
 			return curveRow
 		}
-		if shape.Item.Kind == api.KindString {
+		if isWords(shape) {
 			return wordsRow
 		}
 	case api.KindStruct:
@@ -231,7 +235,7 @@ func (f *field) show(v, start api.Value, limits api.Limits) {
 	}
 	for i, in := range f.inputs {
 		in.hint.Set(f.textIn(f.start, i))
-		if f.kind == readOnlyRow || f.kind == spriteRow {
+		if f.kind == readOnlyRow || f.kind == referenceRow || f.kind == spriteRow {
 			in.text.Set(f.textIn(f.current(), i)) // it has no place for a hint
 		} else if !in.editing {
 			in.text.Set(f.textIn(f.value, i))
@@ -261,7 +265,7 @@ func textOf(name string, kind rowKind, v api.Value) string {
 		return nameOfSprite(spriteOf(v))
 	case kind == curveRow && v.Kind == api.KindList:
 		return countOf("Points", len(v.List))
-	case kind == wordsRow:
+	case kind == wordsRow || v.Kind == api.KindList && len(v.List) > 0 && v.List[0].Kind == api.KindString:
 		return strings.TrimSuffix(strings.TrimPrefix(format(v), "["), "]")
 	case v.Kind == api.KindList && (len(v.List) == 0 || v.List[0].Kind == api.KindStruct):
 		return countOf(name, len(v.List)) // all of it is too long to read
@@ -366,7 +370,7 @@ func (f *field) commitChoice(choice string) {
 	f.mu.Lock()
 	start := f.start
 	f.mu.Unlock()
-	f.commit(chosenValue(choice, start))
+	f.commit(chosenValue(textOfChoice(choice), start))
 }
 
 // clear takes the value away.

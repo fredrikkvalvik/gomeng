@@ -110,7 +110,8 @@ func TestATableThatCannotBeEdited(t *testing.T) {
 				assert.False(t, e.IsTyping(), name)
 			}
 			assert.False(t, form.Sees("Add Hit"))
-			assert.False(t, form.Sees("Go back to what"))
+			form.RightClick(editortest.Beside("Cost", 100, 0))
+			assert.False(t, e.Sees("Clear"))
 		})
 		towers.Entry("archer", func(archer *editortest.Entry) {
 			archer.Cell("Cost", func(cost *editortest.Field) { cost.DoubleClick() })

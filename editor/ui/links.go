@@ -91,12 +91,12 @@ func templateName(file string) string {
 }
 
 // clickTemplate places a template in the middle of the view if it is clicked twice.
-func (m *model) clickTemplate(file session.File) {
-	if !m.clicks.isDouble(templateKind+file.Path) || m.panel.shown.scale == 0 {
+func (m *model) clickTemplate(template asset) {
+	if !m.clicks.isDouble(templateFile(template.name)) || m.panel.shown.scale == 0 {
 		return
 	}
 	bounds := m.panel.shown.bounds
-	m.panel.drop(fileCard{file: file}, m.panel.shown.toScreen(bounds.X+bounds.W/2, bounds.Y+bounds.H/2))
+	m.panel.drop(fileCard{asset: template}, m.panel.shown.toScreen(bounds.X+bounds.W/2, bounds.Y+bounds.H/2))
 }
 
 // clicks finds out if something was clicked twice, which a button does not tell. It is for

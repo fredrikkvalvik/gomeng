@@ -28,8 +28,7 @@ type rowSpec struct {
 	name     string
 	kind     rowKind
 	options  []fluidui.SelectOption // for a choiceRow
-	table    string                 // see row
-	file     string                 // see row
+	refers   assetKind              // see row
 	owner    session.Place          // see row
 	path     string                 // see row
 	inside   bool                   // see row
@@ -48,14 +47,15 @@ type rowSpec struct {
 }
 
 func (f *form) add(spec rowSpec) {
-	r := row{kind: spec.kind, label: spec.name, options: spec.options, table: spec.table, file: spec.file, owner: spec.owner, path: spec.path, inside: spec.inside, lines: spec.lines, template: spec.link.template, low: spec.low, high: spec.high}
+	r := row{kind: spec.kind, label: spec.name, options: spec.options, refers: spec.refers, owner: spec.owner, path: spec.path, inside: spec.inside, lines: spec.lines, template: spec.link.template, low: spec.low, high: spec.high}
 	switch {
 	case !f.readOnly || r.kind == curveRow || r.kind == itemsRow || r.kind == groupRow: // which can still be looked at
 	case r.kind == spriteRow:
 		r.readOnly = true
 	default:
-		r.kind, r.options, r.table, r.file, r.owner = readOnlyRow, nil, "", "", session.Place{}
+		r.kind, r.options, r.refers, r.owner = readOnlyRow, nil, assetKind{}, session.Place{}
 	}
+	r.clears = !f.readOnly && spec.optional && spec.change != nil
 	r.key = keyOfRow(spec.key, r.kind)
 	behind := f.m.fields[r.key]
 	if behind == nil {
@@ -138,7 +138,7 @@ func (f *form) addField(of target, path []string, as rowSpec) {
 	}
 	as.name, as.path = known.Name, strings.Join(path, "/")
 	switch _, blocks := blockShape(known.Shape); {
-	case isItems(known.Shape, of.at.Table != ""):
+	case isItems(known.Shape):
 		f.addItems(of, path, known, as)
 		return
 	case blocks:
@@ -152,8 +152,8 @@ func (f *form) addField(of target, path []string, as rowSpec) {
 		}
 		return
 	}
-	as.kind, as.table, as.file, as.gizmo, as.limits = kindOfShape(known.Shape), known.Shape.RefersTo, known.Shape.File, known.Gizmo != "", limitsOf(known.FieldShape)
-	as.options = f.m.optionsFor(known.Shape, known.Value, known.Start)
+	as.kind, as.refers, as.gizmo, as.limits = kindOfShape(known.Shape), referredBy(known.Shape), known.Gizmo != "", limitsOf(known.FieldShape)
+	as.options = optionsFor(known.Shape, known.Value, known.Start)
 	if as.value = filled(known.Value, known.Start); as.optional {
 		as.value, as.start = filledIn(known.Value, known.Start), known.Start
 	}
@@ -206,37 +206,30 @@ func choiceOf(text string) string {
 	return text
 }
 
-// chosenValue returns the value for a choice. Choosing nothing where that is what
-// it starts with takes the value away.
-func chosenValue(choice string, start api.Value) api.Value {
-	if choice != noChoice {
-		return api.Value{Kind: api.KindString, String: choice}
+// textOfChoice is the reverse of choiceOf.
+func textOfChoice(choice string) string {
+	if choice == noChoice {
+		return ""
 	}
-	if start.Kind != 0 && start.String == "" {
-		return api.Value{}
-	}
-	return api.Value{Kind: api.KindString}
+	return choice
 }
 
-// optionsFor returns the menu for a text of a shape that is a choice, a key or a scene. It
-// has the texts that are there already too, also if they do not fit.
-func (m *workbench) optionsFor(shape api.Shape, present ...api.Value) (options []fluidui.SelectOption) {
+// chosenValue returns the value for a text that the user has chosen. Choosing nothing where
+// that is what it starts with takes the value away.
+func chosenValue(text string, start api.Value) api.Value {
+	if text == "" && start.Kind != 0 && start.String == "" {
+		return api.Value{}
+	}
+	return api.Value{Kind: api.KindString, String: text}
+}
+
+// optionsFor returns the menu for a text of a shape that is a choice. It has the texts that
+// are there already too, also if they do not fit.
+func optionsFor(shape api.Shape, present ...api.Value) (options []fluidui.SelectOption) {
 	if kindOfShape(shape) != choiceRow {
 		return nil
 	}
 	texts := slices.Clone(shape.Choices)
-	if shape.RefersTo != "" {
-		texts = append(texts, "")
-		for _, e := range m.tableNamed(shape.RefersTo).Entries {
-			texts = append(texts, e.Key)
-		}
-	}
-	if shape.File == api.FileScene {
-		texts = append(texts, "")
-		for _, name := range m.scenes.Get() {
-			texts = append(texts, session.SceneTitle(name))
-		}
-	}
 	for _, v := range present {
 		if v.Kind == api.KindString && !slices.Contains(texts, v.String) {
 			texts = slices.Insert(texts, 0, v.String)

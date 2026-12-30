@@ -18,6 +18,7 @@ const (
 	anEntry
 	aRow       // of a list
 	aReference // a row that refers to an entry
+	aField     // of an entry, in the inspector
 	aTable
 	aScene
 	aTemplate
@@ -30,10 +31,11 @@ const (
 // thing is something that a command is about. Without its last part, it is the empty space
 // where one can be added: the scene for an entity, the table for an entry, the list for a row.
 type thing struct {
-	kind kind
-	at   session.Place // where it is; for a reference, what that refers to
-	list rowList       // of a row
-	key  string        // of a row, or the ID of a heading or group in the project
+	kind  kind
+	at    session.Place // where it is; for a reference, what that refers to
+	list  rowList       // of a row
+	key   string        // of a row, or the ID of a heading or group in the project
+	field *field        // that it is
 }
 
 // rowList is a list whose rows the user can change: one in the inspector, or the animations of
@@ -61,6 +63,13 @@ func isRow(of thing) error {
 }
 
 func canEditRow(of thing) error { return cmp.Or(canAddRow(of), isRow(of)) }
+
+func hasValue(of thing) error {
+	if of.field.missing.Get() {
+		return fmt.Errorf("%s has what it starts with already", of.field.name)
+	}
+	return nil
+}
 
 // thingAt returns what is at a place.
 func (m *model) thingAt(at session.Place) thing {

@@ -42,12 +42,12 @@ func TestACellThatDoesNotFit(t *testing.T) {
 }
 
 func TestChooseInACell(t *testing.T) {
-	editortest.Run(t, yard, func(t *testing.T, e *editortest.Editor) {
-		e.Table("towers", func(towers *editortest.Table) {
-			towers.Entry("archer", func(archer *editortest.Entry) {
-				archer.Cell("Next", func(next *editortest.Field) {
-					next.Choose("wall")
-					assert.Equal(t, "wall", next.InGame())
+	editortest.Run(t, deck, func(t *testing.T, e *editortest.Editor) {
+		e.Table("cards", func(cards *editortest.Table) {
+			cards.Entry("shot", func(shot *editortest.Entry) {
+				shot.Cell("Does", func(does *editortest.Field) {
+					does.Choose("blocks")
+					assert.Equal(t, "blocks", does.InGame())
 				})
 			})
 		})

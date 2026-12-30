@@ -85,8 +85,9 @@ type workbench struct {
 	mode *fluidui.Property[string] // that the user has chosen, see modeOf
 
 	shownEntry   *previewPanel
-	surfaces     []*gripped // all that can have marks of tools
-	picker       *filePicker
+	surfaces     []*gripped           // all that can have marks of tools
+	assets       fluidui.Ref[[]asset] // all of the game
+	picker       *assetPicker
 	spritePicker *spritePicker
 	sprites      *spritePictures
 
@@ -158,7 +159,11 @@ func newWorkbench(in *shared, of session.Place) *workbench {
 	})
 	m.hasProblem = fluidui.Computed(m.problem, func(p string) bool { return p != "" })
 	m.panels = newPanels(m)
-	m.picker, m.sprites = newFilePicker(m), &spritePictures{m: m}
+	m.assets = fluidui.Computed2(
+		fluidui.Computed2(m.files, m.tables, func(files []session.File, tables []session.Table) []asset { return assetsOf(files, tables, nil, nil) }),
+		fluidui.Computed2(m.templates, m.scenes, func(templates, scenes []string) []asset { return assetsOf(nil, nil, templates, scenes) }),
+		func(some, others []asset) []asset { return slices.Concat(some, others) })
+	m.picker, m.sprites = newAssetPicker(m), &spritePictures{m: m}
 	m.spritePicker = newSpritePicker(m)
 	m.dialogs = append(m.dialogs, m.picker.open, m.spritePicker.open)
 	m.shownEntry = newPreviewPanel(m)
@@ -207,7 +212,7 @@ func (m *workbench) lookAt(table, key string) {
 func (m *workbench) element(above, below, dialogs []fluidui.Element) fluidui.Element {
 	parts := slices.Concat(above, []fluidui.Element{
 		m.panels.element(m.surface.element()).Grow(1).BindVisible(m.hasProject), problemStrip(m),
-	}, below, []fluidui.Element{m.cover(), filePickerDialog(m), spritePickerDialog(m)}, dialogs)
+	}, below, []fluidui.Element{m.cover(), assetPickerDialog(m), spritePickerDialog(m)}, dialogs)
 	return whenShown(fluidui.FlexColumn(parts...).ID("editor").Fill(), func(ui *fluidui.UI, _ string) {
 		m.ui.Store(ui)
 		ui.OnKey = m.keyPressed(ui)

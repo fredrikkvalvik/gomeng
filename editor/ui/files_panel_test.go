@@ -42,7 +42,7 @@ func TestEnterPicksTheFirstFileFound(t *testing.T) {
 	editortest.Run(t, yard, func(t *testing.T, e *editortest.Editor) {
 		e.Entity("Square", func(square *editortest.Entity) {
 			square.Field("Image", func(image *editortest.Field) {
-				image.Button("Choose a file for")
+				image.Click()
 				e.Dialog("Choose Image", func(choose *editortest.Scope) {
 					choose.Click("Search for a file")
 					e.Type("gre")
@@ -210,7 +210,7 @@ func TestAMissingFileIsMarked(t *testing.T) {
 			const missing = "There is no such file"
 			assert.False(t, e.Sees(missing), "none is chosen")
 			statue.Field("File", func(file *editortest.Field) {
-				file.Fill("assets/rock.glb")
+				file.Choose("rock.glb")
 				assert.False(t, e.Sees(missing))
 				e.Remove("assets/rock.glb")
 				assert.True(t, e.Sees(missing))

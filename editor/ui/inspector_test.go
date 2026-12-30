@@ -69,7 +69,7 @@ func TestPickAnImage(t *testing.T) {
 	editortest.Run(t, yard.With("assets/step.wav", ""), func(t *testing.T, e *editortest.Editor) {
 		e.Entity("Other", func(other *editortest.Entity) {
 			other.Field("Image", func(image *editortest.Field) {
-				image.Button("Choose a file for")
+				image.Click()
 				e.Dialog("Choose Image", func(files *editortest.Scope) {
 					assert.False(t, files.Sees("step.wav"), "it is not an image")
 					files.Click("rocks")
@@ -77,7 +77,7 @@ func TestPickAnImage(t *testing.T) {
 				})
 				assert.Equal(t, "assets/rocks/grey.png", image.InGame())
 
-				image.Button("Choose a file for")
+				image.Click()
 				e.Dialog("Choose Image", func(files *editortest.Scope) {
 					assert.True(t, files.Sees("grey.png"), "it begins where the file is")
 					files.Click("None")

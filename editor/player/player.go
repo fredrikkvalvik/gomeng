@@ -26,10 +26,10 @@ type Player struct {
 }
 
 // Play starts a file from its beginning, in place of what plays. If that is the same file,
-// it only stops.
+// or none is given, it only stops.
 func (p *Player) Play(file string) error {
 	stopped := p.Stop()
-	if stopped == file {
+	if stopped == file || file == "" {
 		return nil
 	}
 	data, err := os.ReadFile(file)
