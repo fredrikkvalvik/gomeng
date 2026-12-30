@@ -29,9 +29,9 @@ func New3D() *Scene {
 
 // has gives an entity a new component and returns what is in it.
 func has[T any](e *Entity, component string) *T {
-	c, err := NewComponent(component)
+	c, err := EngineTypes().New(component)
 	if err != nil {
-		panic(err) // only for a name that nobody has registered
+		panic(err) // only for a name that the engine does not have
 	}
 	e.Components = append(e.Components, c)
 	return c.Data.(*T)

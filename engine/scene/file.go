@@ -8,12 +8,12 @@ import (
 
 // Load reads a scene from the files of a game. Warnings are about content that is kept but not
 // used.
-func Load(files fs.FS, path string) (s *Scene, warnings []string, err error) {
+func (c *Catalogue) Load(files fs.FS, path string) (s *Scene, warnings []string, err error) {
 	data, err := fs.ReadFile(files, path)
 	if err != nil {
 		return nil, nil, fmt.Errorf("load scene: %w", err)
 	}
-	s, warnings, err = Decode(files, path, data)
+	s, warnings, err = c.Decode(files, path, data)
 	if err != nil {
 		return nil, nil, fmt.Errorf("load scene %s: %w", path, err)
 	}
@@ -34,8 +34,8 @@ func (s *Scene) Save(path string) error {
 
 // Decode reads a scene from the contents of a scene file. The templates that are placed in
 // it come from the files of the game, where path is that of the scene.
-func Decode(files fs.FS, path string, data []byte) (s *Scene, warnings []string, err error) {
-	return filler{files: files, open: []string{path}}.decode(data)
+func (c *Catalogue) Decode(files fs.FS, path string, data []byte) (s *Scene, warnings []string, err error) {
+	return filler{types: c, files: files, open: []string{path}}.decode(data)
 }
 
 func (f filler) decode(data []byte) (s *Scene, warnings []string, err error) {
@@ -44,7 +44,7 @@ func (f filler) decode(data []byte) (s *Scene, warnings []string, err error) {
 		return nil, nil, err
 	}
 	warnings = f.fill(&doc)
-	s, unused, err := FromDocument(doc)
+	s, unused, err := f.types.FromDocument(doc)
 	return s, append(warnings, unused...), err
 }
 

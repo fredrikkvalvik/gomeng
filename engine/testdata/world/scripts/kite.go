@@ -12,6 +12,7 @@ type Kite struct {
 	Moves int         // how often the wind has moved it
 	Far   float64
 	Blown float64 // seconds, as the wind says
+	Load  float64 // how much heavier its Sail gets in every update
 }
 
 func (k *Kite) ScriptName() string { return "Kite" }
@@ -32,4 +33,11 @@ func (k *Kite) move(ctx script.Context, m breeze.Moved) {
 	k.Far += m.Distance
 }
 
-func (k *Kite) Update(ctx script.Context, dt float64) { k.Blown = breeze.Blown(ctx) }
+func (k *Kite) Update(ctx script.Context, dt float64) {
+	k.Blown = breeze.Blown(ctx)
+	if sail, ok := script.Get[breeze.Sail](ctx); ok {
+		k.Far = sail.Far
+		sail.Weight += k.Load
+		script.Set(ctx, sail)
+	}
+}

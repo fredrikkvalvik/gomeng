@@ -40,7 +40,7 @@ type rowSpec struct {
 	low      float64
 	high     float64 // for a sliderRow
 	start    api.Value
-	limits   scene.Limits
+	limits   api.Limits
 	gizmo    bool                  // it has one in the preview, with the key as its ID
 	change   func(api.Value) error // see field
 	// changeItem is the same for one number of a vector, from 1, or nil.
@@ -152,7 +152,7 @@ func (f *form) addField(of target, path []string, as rowSpec) {
 		}
 		return
 	}
-	as.kind, as.table, as.file, as.gizmo, as.limits = kindOfShape(known.Shape), known.Shape.RefersTo, known.Shape.File, known.Gizmo != "", limitsOf("", known.FieldShape)
+	as.kind, as.table, as.file, as.gizmo, as.limits = kindOfShape(known.Shape), known.Shape.RefersTo, known.Shape.File, known.Gizmo != "", limitsOf(known.FieldShape)
 	as.options = f.m.optionsFor(known.Shape, known.Value, known.Start)
 	if as.value = filled(known.Value, known.Start); as.optional {
 		as.value, as.start = filledIn(known.Value, known.Start), known.Start

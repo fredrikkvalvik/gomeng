@@ -3,8 +3,10 @@ package session
 import (
 	"fmt"
 	"os"
+	"reflect"
 	"slices"
 
+	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 )
 
@@ -35,7 +37,7 @@ func (s *Session) openScene(path string) (*sceneDocument, error) {
 		return nil, fmt.Errorf("open scene: %w", err)
 	}
 	doc := &sceneDocument{file: file{path: path, disk: data}}
-	doc.Scene, _, err = scene.Decode(s.filesOf(doc), s.inGame(path), data) // the game logs the warnings
+	doc.Scene, _, err = s.components.Decode(s.filesOf(doc), s.inGame(path), data) // the game logs the warnings
 	if err != nil {
 		return nil, fmt.Errorf("open scene %s: %w", path, err)
 	}
@@ -43,6 +45,25 @@ func (s *Session) openScene(path string) (*sceneDocument, error) {
 		return nil, fmt.Errorf("open scene %s: %w", path, err)
 	}
 	return doc, nil
+}
+
+// learnComponents takes over which components the packages of the game have. The ones in open
+// scenes get the fields that they lack, as they would if the scene was opened now. That is no
+// edit. Call it with mu held.
+func (s *Session) learnComponents(types []api.ComponentType) {
+	if s.data.types != nil && reflect.DeepEqual(types, s.data.types.Components) {
+		return // a game tells everything again after each reload
+	}
+	s.components = scene.EngineTypes().Described(types)
+	for _, doc := range s.open {
+		doc.SetTypes(s.components)
+		if stored, _, err := s.components.Decode(s.gameFiles(), s.inGame(doc.path), doc.disk); err == nil {
+			if saved, err := stored.Encode(); err == nil {
+				doc.saved = saved
+			}
+		}
+		compareWithFile(doc)
+	}
 }
 
 // sceneAt returns the document of a scene or template that is open, or nil. Call it with mu

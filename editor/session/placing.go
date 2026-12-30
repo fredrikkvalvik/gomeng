@@ -102,7 +102,7 @@ func (s *Session) refresh(doc *sceneDocument) (kept bool) {
 	text, err := doc.Encode()
 	var loaded *scene.Scene
 	if err == nil {
-		loaded, _, err = scene.Decode(s.filesOf(doc), s.inGame(doc.path), text)
+		loaded, _, err = s.components.Decode(s.filesOf(doc), s.inGame(doc.path), text)
 	}
 	if err != nil {
 		doc.templates = before
@@ -152,7 +152,7 @@ func (s *Session) inGame(path string) string {
 func (s *Session) TemplateIs3D(name string) (bool, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	t, _, err := scene.LoadTemplate(s.gameFiles(), s.inGame(s.fileOf(name)))
+	t, _, err := s.components.LoadTemplate(s.gameFiles(), s.inGame(s.fileOf(name)))
 	if err != nil {
 		return false, err
 	}
@@ -163,7 +163,7 @@ func (s *Session) TemplateIs3D(name string) (bool, error) {
 // mu held.
 func (s *Session) place(what New, parent *scene.Entity) (scene.Edit, string, error) {
 	name := SceneTitle(filepath.Base(what.Template))
-	t, err := scene.LoadToPlace(s.filesOf(s.scene), name, s.inGame(s.scene.path))
+	t, err := s.components.LoadToPlace(s.filesOf(s.scene), name, s.inGame(s.scene.path))
 	if err != nil {
 		return nil, "", err
 	}
@@ -209,7 +209,7 @@ func (s *Session) templateOf(current *scene.Scene, entity string) (*scene.Templa
 		return nil, errors.New("this does not come from a template")
 	}
 	top := current.Entity(e.Placed().Top)
-	return scene.LoadToPlace(s.gameFiles(), top.Placed().Template, "")
+	return s.components.LoadToPlace(s.gameFiles(), top.Placed().Template, "")
 }
 
 // Follow makes a field of an entity follow its template again. The component is an index,
@@ -261,7 +261,7 @@ func (s *Session) MakeTemplate(entity, name string) error {
 			return nil, err
 		}
 		made = s.fileOf(choice)
-		t, err := scene.LoadToPlace(s.filesOf(s.scene), name, s.inGame(s.scene.path))
+		t, err := s.components.LoadToPlace(s.filesOf(s.scene), name, s.inGame(s.scene.path))
 		if err != nil {
 			return nil, err
 		}

@@ -68,7 +68,7 @@ func (t Turn) Choices() []string {
 // Shape3D is a simple solid, centred on its 3D entity. Scripts know it as Shape.
 type Shape3D struct {
 	Form  Form
-	Size  Vec3   // from side to side. A plane is as thin as nothing, whatever its Y is
+	Size  Vec3   `least:"0"` // from side to side. A plane is as thin as nothing, whatever its Y is
 	Color string // written like that of a Text
 }
 
@@ -91,9 +91,9 @@ func (f Form) Choices() []string {
 // matter. The first one counts.
 type Light struct {
 	Color    string
-	Strength float64 // 1 is as bright as the Color says
+	Strength float64 `least:"0"` // 1 is as bright as the Color says
 	Shadows  bool
-	Reach    float64 // how far from the camera there are shadows. The less, the sharper they are
+	Reach    float64 `least:"0"` // how far from the camera there are shadows. The less, the sharper they are
 }
 
 // Shading says what light does with the entity, and with everything that moves with it and
@@ -117,10 +117,11 @@ type Surroundings struct {
 // Camera3D looks along the -Z of its entity.
 type Camera3D struct {
 	// Angle is how much it sees from top to bottom, in degrees. With 0 there is no
-	// perspective: what is far away is as large as what is close.
-	Angle  float64
-	Height float64 // how much it sees from top to bottom without perspective, in metres
-	Far    float64 // how far it sees; without perspective also behind it
+	// perspective: what is far away is as large as what is close. At 180 there would be no
+	// picture.
+	Angle  float64 `least:"0" most:"170"`
+	Height float64 `above:"0"` // how much it sees from top to bottom without perspective, in metres
+	Far    float64 `above:"0"` // how far it sees; without perspective also behind it
 	// Screen says that what it sees fills the screen, behind everything that is 2D. The
 	// first camera with it does.
 	Screen bool
@@ -189,9 +190,9 @@ func (m *Model) Advance(length, dt float64) {
 // View3D is a picture of the 3D world, centred on something 2D.
 type View3D struct {
 	Camera string // the name of the entity whose Camera3D is used; empty for the first that does not fill the screen
-	Size   Vec2   // in pixels, as that of an image
+	Size   Vec2   `above:"0"` // in pixels, as that of an image
 	// Pixels is how many the picture has from top to bottom. With few of them, 3D looks
 	// like pixel art. With 0 it is as sharp as the screen.
-	Pixels int
+	Pixels int  `least:"0" most:"4096"`
 	NoSky  bool // what is behind shows where there would be sky
 }

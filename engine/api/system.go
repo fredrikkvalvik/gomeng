@@ -54,6 +54,9 @@ type Game interface {
 	// Send gives a message to the scripts on an entity. It arrives in the next update,
 	// before they do anything else. Nothing has to handle it.
 	Send(entity string, message any)
+	// EachComponent calls do with every component of the type that like has, until it returns
+	// false. Packages use script.Each.
+	EachComponent(like any, do func(on Entity, component any) (more bool))
 	// System returns the system of a type that the game loads, or nil. Packages use
 	// script.Loaded.
 	System(typ reflect.Type) System
@@ -72,6 +75,40 @@ type SubjectWrapper struct {
 func (w SubjectWrapper) ID() string { return w.WID() }
 
 func (w SubjectWrapper) Game() Game { return w.WGame() }
+
+// Component is what a package has registered.
+type Component struct {
+	ComponentType
+	Type reflect.Type // of the struct
+	Path string       // of the package
+	// Make returns a pointer to a new one.
+	Make func() any
+}
+
+var components []Component
+
+// RegisterComponent makes a type of component available. Packages use
+// script.RegisterComponent.
+func RegisterComponent(c Component) {
+	for _, other := range components {
+		if other.Name == c.Name {
+			panic(fmt.Sprintf("script: two components are named %s: in %s and in %s", c.Name, other.Path, c.Path))
+		}
+	}
+	components = append(components, c)
+}
+
+// Components returns the components of all packages in the program.
+func Components() []Component { return components }
+
+// ComponentTypes describes them, for the editor.
+func ComponentTypes() []ComponentType {
+	var types []ComponentType
+	for _, c := range components {
+		types = append(types, c.ComponentType)
+	}
+	return types
+}
 
 // compiled has what packages have given to Compile.
 var compiled []any

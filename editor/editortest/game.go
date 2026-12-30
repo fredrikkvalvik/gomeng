@@ -304,8 +304,11 @@ func (g *Game) news(r *run) (answers []protocol.Message) {
 	return answers
 }
 
+// gameTypes are the components of the engine and of the packages that the test imports.
+func gameTypes() *scene.Catalogue { return scene.EngineTypes().With(api.Components()) }
+
 func (r *run) load(dir string, state scene.GameState) error {
-	loaded, _, err := scene.FromDocument(state.Current.Document)
+	loaded, _, err := gameTypes().FromDocument(state.Current.Document)
 	if err != nil {
 		return err
 	}
@@ -453,6 +456,8 @@ func (g *Game) lacking(r *run) map[*scene.Component]string {
 						err = fmt.Errorf("load image: %w", err)
 					}
 				}
+			default:
+				err = r.scene.Types().Check(c)
 			}
 			if err != nil {
 				lacking[c] = fmt.Sprintf("entity %s: %v", e, err)

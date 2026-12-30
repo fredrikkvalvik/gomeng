@@ -13,7 +13,7 @@ import (
 func withMap(t *testing.T, rows ...[]int) (*Scene, *Tilemap, string) {
 	s := New()
 	e := s.Add("Map")
-	c, err := NewComponent("Tilemap")
+	c, err := EngineTypes().New("Tilemap")
 	require.NoError(t, err)
 	e.Components = append(e.Components, c)
 	m := c.Data.(*Tilemap)
@@ -62,7 +62,7 @@ func TestTilemapFile(t *testing.T) {
 	file, err := s.Encode()
 	require.NoError(t, err)
 	assert.Contains(t, string(file), "sheet = \"ground\"\ncellSize = [16.0, 16.0]\nrows = [\n  [1, 0],\n  [0, 2],\n]\n")
-	back, warnings, err := Decode(nil, "", file)
+	back, warnings, err := EngineTypes().Decode(nil, "", file)
 	require.NoError(t, err)
 	assert.Empty(t, warnings)
 	assert.Equal(t, m, back.Entities()[0].Components[0].Data)
@@ -70,7 +70,7 @@ func TestTilemapFile(t *testing.T) {
 
 func TestNewTilemapsShareNothing(t *testing.T) {
 	_, a, _ := withMap(t)
-	b, err := NewComponent("Tilemap")
+	b, err := EngineTypes().New("Tilemap")
 	require.NoError(t, err)
 	*a = *b.Data.(*Tilemap)
 	require.NoError(t, a.SetTile(api.Cell{}, 3))
@@ -80,7 +80,9 @@ func TestNewTilemapsShareNothing(t *testing.T) {
 }
 
 func TestTilemapCheck(t *testing.T) {
-	check := func(size api.Vec2) error { return (&Tilemap{CellSize: size}).Check() }
+	check := func(size api.Vec2) error {
+		return EngineTypes().Check(&Component{Type: "Tilemap", Data: &Tilemap{CellSize: size}})
+	}
 	assert.NoError(t, check(api.Vec2{X: 8, Y: 16}), "cells need not be square")
 	assert.Error(t, check(api.Vec2{X: 0.5, Y: 16}))
 	assert.Error(t, check(api.Vec2{X: 16.5, Y: 16}))
@@ -92,7 +94,7 @@ func TestTilemapCheck(t *testing.T) {
 }
 
 func TestOldTilemap(t *testing.T) {
-	_, warnings, err := Decode(nil, "", []byte(`format = 1
+	_, warnings, err := EngineTypes().Decode(nil, "", []byte(`format = 1
 [[entity]]
 id = "a"
 name = "Map"

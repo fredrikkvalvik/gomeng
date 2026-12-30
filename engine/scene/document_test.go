@@ -30,10 +30,10 @@ func sample(t *testing.T) *Scene {
 	require.NoError(t, child.SetParent(parent))
 	parent.Transform = Transform{Position: api.Vec2{X: 1.5, Y: -2}, Rotation: 45, Scale: api.Vec2{X: 2, Y: 1e30}, Layer: -1, Hidden: true, Tint: "#ff0000", Groups: []string{"enemy", "a \"b\""}}
 
-	sprite, err := NewComponent("Sprite")
+	sprite, err := EngineTypes().New("Sprite")
 	require.NoError(t, err)
 	sprite.Data.(*Sprite).Image = "a.png"
-	scriptComponent, err := NewComponent("Script")
+	scriptComponent, err := EngineTypes().New("Script")
 	require.NoError(t, err)
 	*scriptComponent.Data.(*Script) = Script{Name: "Mover", Fields: api.Value{Kind: api.KindStruct, Fields: []api.Field{
 		{Name: "Big", Value: valueOf(t, int64(math.MaxInt64))},
@@ -52,7 +52,7 @@ func TestFileRoundTrip(t *testing.T) {
 	first, err := os.ReadFile(path)
 	require.NoError(t, err)
 
-	loaded, warnings, err := Load(os.DirFS(filepath.Dir(path)), filepath.Base(path))
+	loaded, warnings, err := EngineTypes().Load(os.DirFS(filepath.Dir(path)), filepath.Base(path))
 	require.NoError(t, err, "%s", first)
 	assert.Empty(t, warnings)
 	assert.Equal(t, s, loaded, "%s", first)
@@ -71,7 +71,7 @@ func TestGobRoundTrip(t *testing.T) {
 	require.NoError(t, gob.NewEncoder(&data).Encode(doc))
 	var decoded Document
 	require.NoError(t, gob.NewDecoder(&data).Decode(&decoded))
-	loaded, warnings, err := FromDocument(decoded)
+	loaded, warnings, err := EngineTypes().FromDocument(decoded)
 	require.NoError(t, err)
 	assert.Empty(t, warnings)
 	assert.Equal(t, s, loaded)
@@ -104,7 +104,7 @@ tint = "red"
 `
 	path := filepath.Join(t.TempDir(), "scene.toml")
 	require.NoError(t, os.WriteFile(path, []byte(text), 0o644))
-	s, warnings, err := Load(os.DirFS(filepath.Dir(path)), filepath.Base(path))
+	s, warnings, err := EngineTypes().Load(os.DirFS(filepath.Dir(path)), filepath.Base(path))
 	require.NoError(t, err)
 	assert.Len(t, warnings, 5, "author, mood, Glow, image and tint")
 	require.NoError(t, s.Save(path))
@@ -138,7 +138,7 @@ func TestBadFiles(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			path := filepath.Join(t.TempDir(), "scene.toml")
 			require.NoError(t, os.WriteFile(path, []byte(c.text), 0o644))
-			_, _, err := Load(os.DirFS(filepath.Dir(path)), filepath.Base(path))
+			_, _, err := EngineTypes().Load(os.DirFS(filepath.Dir(path)), filepath.Base(path))
 			require.ErrorContains(t, err, c.message)
 			assert.ErrorContains(t, err, "scene.toml")
 		})
@@ -148,7 +148,7 @@ func TestBadFiles(t *testing.T) {
 // The example's scene is written the way Save writes it.
 func TestExampleSceneIsUnchangedBySave(t *testing.T) {
 	const example = "../../examples/mover/scenes/main.toml"
-	s, warnings, err := Load(os.DirFS(filepath.Dir(example)), filepath.Base(example))
+	s, warnings, err := EngineTypes().Load(os.DirFS(filepath.Dir(example)), filepath.Base(example))
 	require.NoError(t, err)
 	assert.Empty(t, warnings)
 	path := filepath.Join(t.TempDir(), "scene.toml")

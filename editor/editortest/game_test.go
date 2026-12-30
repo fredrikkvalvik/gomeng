@@ -100,7 +100,7 @@ func talkTo(t *testing.T, from session.Launcher, dir string) (all []answer) {
 		all = append(all, answer{what, until(func(m protocol.Message) bool { s, ok := m.(protocol.EntityState); return ok && s.ID == entity })})
 	}
 
-	loaded, _, err := scene.Load(os.DirFS(dir), startScene)
+	loaded, _, err := scene.EngineTypes().Load(os.DirFS(dir), startScene)
 	require.NoError(t, err)
 	doc, err := loaded.Document()
 	require.NoError(t, err)

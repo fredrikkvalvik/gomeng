@@ -96,7 +96,7 @@ position = [0.0, 0.0]
 
 func loadPlaced(t *testing.T, files fstest.MapFS) (*Scene, []string) {
 	t.Helper()
-	s, warnings, err := Load(files, "scenes/main.toml")
+	s, warnings, err := EngineTypes().Load(files, "scenes/main.toml")
 	require.NoError(t, err)
 	return s, warnings
 }
@@ -139,7 +139,7 @@ func TestPlacedTemplateIsFilledIn(t *testing.T) {
 
 	doc, err := s.Document()
 	require.NoError(t, err)
-	again, _, err := FromDocument(doc)
+	again, _, err := EngineTypes().FromDocument(doc)
 	require.NoError(t, err)
 	assert.Equal(t, s, again)
 }
@@ -197,7 +197,7 @@ func TestTemplatesThatHoldEachOther(t *testing.T) {
 }
 
 func TestCopiesAreNotLinked(t *testing.T) {
-	made, _, err := LoadTemplate(filesOf(""), "templates/bush.toml")
+	made, _, err := EngineTypes().LoadTemplate(filesOf(""), "templates/bush.toml")
 	require.NoError(t, err)
 	entities, _ := made.Copy("", api.Vec2{}, NewID)
 	for _, e := range entities {

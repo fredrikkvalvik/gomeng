@@ -151,7 +151,7 @@ func TestMakeATemplate(t *testing.T) {
 	assert.Contains(t, view.Templates, "templates/tower.toml")
 	require.NotNil(t, view.Link)
 	assert.Empty(t, view.Link.Own)
-	made, _, err := scene.LoadTemplate(os.DirFS(s.dir), "templates/tower.toml")
+	made, _, err := scene.EngineTypes().LoadTemplate(os.DirFS(s.dir), "templates/tower.toml")
 	require.NoError(t, err)
 	copied, _ := made.Copy("", api.Vec2{}, func() string { return scene.NewID() })
 	assert.Len(t, copied, 4)

@@ -116,11 +116,11 @@ func TestChecksIn3D(t *testing.T) {
 		return api.Value{Kind: api.KindList, List: []api.Value{number(x), number(y), number(z)}}
 	}
 	for problem, edit := range map[string]scene.Edit{
-		"less than 0":         scene.SetField{Entity: "box", Component: 1, Field: "Size", Value: vector(1, -1, 1)},
+		"from 0 up":           scene.SetField{Entity: "box", Component: 1, Field: "Size", Value: vector(1, -1, 1)},
 		"must be one of box":  scene.SetField{Entity: "box", Component: 1, Field: "Form", Value: textValue("egg")},
 		"must look like":      scene.SetField{Entity: "box", Component: 1, Field: "Color", Value: textValue("red")},
 		"from 0 to 170":       scene.SetField{Entity: "eye", Component: 1, Field: "Angle", Value: number(180)},
-		"must see some way":   scene.SetField{Entity: "eye", Component: 1, Field: "Height", Value: number(0)},
+		"more than 0":         scene.SetField{Entity: "eye", Component: 1, Field: "Height", Value: number(0)},
 		"must look like #ffc": scene.SetField{Entity: "around", Component: 0, Field: "Sky", Value: textValue("blue")},
 	} {
 		assert.ErrorContains(t, h.g.Apply(edit), problem)

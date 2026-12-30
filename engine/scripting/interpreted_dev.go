@@ -22,8 +22,10 @@ func init() {
 	vm.RegisterNativePackage(&vm.Package{
 		Path: apiPath,
 		Funcs: map[string]reflect.Value{
-			"NewLoader": reflect.ValueOf(refuseLoader),
-			"Compile":   reflect.ValueOf(refuseCompile),
+			"NewLoader":         reflect.ValueOf(refuseLoader),
+			"RegisterComponent": reflect.ValueOf(refuseComponent),
+			"Compile":           reflect.ValueOf(refuseCompile),
+			"NoLimits":          reflect.ValueOf(api.NoLimits),
 		},
 		Vars:     map[string]reflect.Value{},
 		Wrappers: map[string]reflect.Type{"Subject": reflect.TypeFor[api.SubjectWrapper]()},
@@ -32,6 +34,10 @@ func init() {
 			"Loader":  reflect.TypeFor[api.Loader](),
 			"Subject": reflect.TypeFor[api.Subject](),
 			"Game":    reflect.TypeFor[api.Game](),
+
+			"Component":     reflect.TypeFor[api.Component](),
+			"ComponentType": reflect.TypeFor[api.ComponentType](),
+			"Limits":        reflect.TypeFor[api.Limits](),
 
 			"Vec2":       reflect.TypeFor[api.Vec2](),
 			"Vec3":       reflect.TypeFor[api.Vec3](),

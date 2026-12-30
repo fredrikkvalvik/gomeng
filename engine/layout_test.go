@@ -251,7 +251,7 @@ func TestWrongComponents(t *testing.T) {
 		"side of an anchor":    &scene.Anchor{Side: "middle"},
 		"must look like":       &scene.Panel{Color: "red"},
 		"load image":           &scene.Button{Held: "missing.png"},
-		"text size of a theme": &scene.Theme{TextSize: -1},
+		"TextSize of a Theme":  &scene.Theme{TextSize: -1},
 	} {
 		err := g.Apply(atTheEnd(g.current.scene, []scene.EntityData{part(t, "wrong", "", component)}))
 		assert.ErrorContains(t, err, wrong)

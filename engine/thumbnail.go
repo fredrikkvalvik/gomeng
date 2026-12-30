@@ -118,7 +118,7 @@ func (g *game) withoutScripts(file string) ([]scene.EntityData, error) {
 			{Type: "Model", Fields: []api.Field{{Name: "File", Value: api.Value{Kind: api.KindString, String: file}}}},
 		}}}, nil
 	}
-	t, _, err := scene.LoadTemplate(g.source, file)
+	t, _, err := g.components.LoadTemplate(g.source, file)
 	if err != nil {
 		return nil, err
 	}

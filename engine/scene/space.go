@@ -77,9 +77,10 @@ type Outline struct {
 	Frame  *Frame // to move it with; nil if it has no Transform3D of its own or cannot be seen
 }
 
-// NeedsSpace says if a component is only for entities with a Transform3D.
+// NeedsSpace says if a component is only for entities with a Transform3D. Those are all of
+// the engine.
 func NeedsSpace(component string) bool {
-	c, err := NewComponent(component)
+	c, err := EngineTypes().New(component)
 	return err == nil && c.checkSpace(false, false) != nil
 }
 

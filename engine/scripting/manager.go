@@ -146,6 +146,7 @@ func (m *Manager) feed(host Host) error {
 			m.logger().Warn("tag not used", "detail", problem)
 		}
 	}
+	types.Components = api.ComponentTypes() // which are compiled, so the host does not know them
 	m.types = &types
 	if m.follows {
 		for _, problem := range data.Check(types, m.data) {

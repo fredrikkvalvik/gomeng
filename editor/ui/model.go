@@ -185,7 +185,7 @@ func newModel() *model {
 	both := func(a, b bool) bool { return a && b }
 	m.ownView3D = fluidui.Computed2(fluidui.Computed2(m.has3D, m.ownEye, both), m.playing, func(own, playing bool) bool { return own && !playing })
 	m.shownLog = fluidui.Computed2(m.logged, m.onlyProblems, filterLog)
-	m.choices = fluidui.Computed(m.scripts, componentChoices)
+	m.choices = fluidui.Computed2(m.addable, m.scripts, componentChoices)
 	m.register()
 	return m
 }
@@ -246,11 +246,8 @@ func (m *model) showEntity() []row {
 	}
 	form := &form{m: m.workbench, readOnly: m.readOnly, linked: m.link != nil}
 	show := func(key string, of scene.OwnField, kind rowKind, v api.Value, known api.FieldShape, edit func(api.Value) scene.Edit) {
-		name, typ := of.Field, ""
-		if of.Component != scene.TransformIndex {
-			typ = state.Components[of.Component].Type
-		}
-		form.add(rowSpec{limits: limitsOf(typ, api.FieldShape{Name: name, Shape: known.Shape}), link: m.linkRow(state, of), key: key, name: name, kind: kind, options: m.optionsFor(known.Shape, v), table: known.Shape.RefersTo, file: known.Shape.File, value: v, change: func(v api.Value) error {
+		name := of.Field
+		form.add(rowSpec{limits: limitsOf(known), link: m.linkRow(state, of), key: key, name: name, kind: kind, options: m.optionsFor(known.Shape, v), table: known.Shape.RefersTo, file: known.Shape.File, value: v, change: func(v api.Value) error {
 			return m.edit(edit(v))
 		}, changeItem: func(v api.Value, item int) error {
 			made := edit(v)
@@ -290,7 +287,7 @@ func (m *model) showEntity() []row {
 		if in3D && slices.Contains([]string{"Position", "Rotation", "Scale"}, f.Name) {
 			continue // its Transform3D has those that count
 		}
-		add(scene.TransformIndex, scene.TransformShapes(), f.Name, f.Value)
+		add(scene.TransformIndex, scene.TransformFields(), f.Name, f.Value)
 	}
 	for i, c := range state.Components {
 		label := c.Type
@@ -303,9 +300,9 @@ func (m *model) showEntity() []row {
 			for _, f := range c.Fields {
 				switch {
 				case f.Name == "Rows":
-					show(key+"/Rows", scene.OwnField{Component: i, Field: "Size"}, vectorRow, sizeOf(tiles), api.FieldShape{}, m.resize(state.ID, i))
+					show(key+"/Rows", scene.OwnField{Component: i, Field: "Size"}, vectorRow, sizeOf(tiles), api.FieldShape{Limits: &scene.MapLimits}, m.resize(state.ID, i))
 				default:
-					add(i, scene.ComponentShapes(c.Type), f.Name, f.Value)
+					add(i, m.components.Fields(c.Type), f.Name, f.Value)
 				}
 			}
 			if m.brush != nil && m.brush.component == i && m.brush.tile > 0 && tiles.Sheet != "" {
@@ -316,7 +313,10 @@ func (m *model) showEntity() []row {
 			}
 			continue
 		}
-		known := scene.ComponentShapes(c.Type)
+		if m.told && !m.components.Has(c.Type) && !form.folded {
+			form.rows = append(form.rows, row{kind: problemRow, key: fmt.Sprintf("%s/%d/problem", state.ID, i), label: "The game has no " + c.Type})
+		}
+		known := m.components.Fields(c.Type)
 		if c.Script != "" {
 			known = m.scriptFields(c.Script)
 		}

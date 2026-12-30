@@ -2975,6 +2975,130 @@ To share a package with others, put it in a Go module of its own, for example on
 
 `packages/trajectory` is made the same way. Its tool is in `tool.go`, and is a good one to read next.
 
+### Components and systems of a package
+
+A script is about one thing: this hero, that door. Some things are about everything at once, such as gravity, or a wind that carries whatever is light. A package can bring those, in two parts:
+
+- A **component** holds facts about an entity, such as how heavy it is. It does nothing by itself. You add it in the editor like the [components of the engine](#the-components), and scripts [read and change it](#reading-and-changing-components) in the same way.
+- A **system** gives the components a meaning. There is one for the whole game, and it runs after the scripts in every update.
+
+### Try it: a wind
+
+1. Create `examples/cards/wind/wind.go`:
+
+```go
+// Package wind has a wind that moves light things.
+package wind
+
+import "github.com/fredrikkvalvik/gomeng/engine/script"
+
+func init() {
+	script.RegisterComponent(func() Sail { return Sail{Weight: 1} })
+	script.Compile(New, Turn, Settings{}, Sail{})
+}
+
+// Sail lets the wind move an entity.
+type Sail struct {
+	Weight float64 `above:"0"`
+}
+
+// Settings say how the wind begins.
+type Settings struct {
+	Way script.Vec2 // units per second
+}
+
+// Weather is the wind of one game.
+type Weather struct {
+	way script.Vec2
+}
+
+// New makes the system.
+func New(settings Settings) script.Loader {
+	return script.NewLoader(func() *Weather { return &Weather{way: settings.Way} })
+}
+
+// Turn makes the wind blow the other way.
+func Turn(on script.Subject) {
+	w := script.Loaded[*Weather](on)
+	w.way = w.way.Mul(-1)
+}
+
+// AfterScripts moves everything that has a sail.
+func (w *Weather) AfterScripts(game script.Game, dt float64) {
+	for e, sail := range script.Each[Sail](game) {
+		e.SetPosition(e.Position().Add(w.way.Mul(dt / sail.Weight)))
+	}
+}
+
+// SaveState keeps which way the wind blows.
+func (w *Weather) SaveState() ([]byte, error) { return script.Encode(w.way) }
+
+// LoadState goes on with it.
+func (w *Weather) LoadState(data []byte) error { return script.Decode(data, &w.way) }
+```
+
+2. A game lists its systems in `Host`. Change `examples/cards/scripts/scripts.go` to this:
+
+```go
+// Package scripts holds the game's scripts, one per file.
+package scripts
+
+import (
+	"github.com/fredrikkvalvik/gomeng/engine/script"
+	"github.com/fredrikkvalvik/gomeng/examples/cards/wind"
+)
+
+// Host is how the engine gets at the scripts in this package.
+func Host() *script.Host {
+	return script.NewHost(wind.New(wind.Settings{Way: script.Vec2{X: 0.5}}))
+}
+```
+
+3. Scripts call the functions of the package. Create `examples/cards/scripts/leaf.go`:
+
+```go
+package scripts
+
+import (
+	"github.com/fredrikkvalvik/gomeng/engine/script"
+	"github.com/fredrikkvalvik/gomeng/examples/cards/wind"
+)
+
+func init() {
+	script.Register(func() script.Script { return &Leaf{} })
+}
+
+// Leaf turns the wind when the player presses Enter.
+type Leaf struct{}
+
+func (l *Leaf) ScriptName() string { return "Leaf" }
+
+func (l *Leaf) Handlers() []script.Handler { return []script.Handler{script.On(l.press)} }
+
+func (l *Leaf) Update(ctx script.Context, dt float64) {}
+
+func (l *Leaf) press(ctx script.Context, pressed script.KeyPressed) {
+	if pressed.Is("confirm") {
+		wind.Turn(ctx)
+	}
+}
+```
+
+4. Open the game with `mise run editor cards`, and go to the scene `main`. Add an entity at 10, 5 with its **Layer** at 5. Give it a **Sprite** with the **Sheet** `goblin`, the component **wind.Sail** and the **Script: Leaf**.
+5. Press **Play**. The goblin drifts to the right. Press Enter, and it comes back. With a **Weight** of 2, it is half as fast.
+
+What the parts of the package do:
+
+- **`RegisterComponent`** adds a component, and says what a new one begins with. Its fields are numbers, texts, `true` or `false`, `Vec2`, `Vec3`, and files such as `script.SoundFile`. After a field, you can say which numbers fit: `least:"0"`, `above:"0"`, `most:"100"` and `whole:"true"`.
+- **`Compile`** lists the functions and types that scripts use. The package is then compiled also while you develop, which makes it fast. When you change it, the editor builds the game again and goes on where it was.
+- **`NewLoader`** wraps the function that makes the system. Each running game gets one of its own, and so does each preview.
+- **`Subject`** is what a function takes in place of a `Context`. You can pass it `ctx`, or another entity.
+- **`Loaded`** finds the system. If the game does not have it in `Host`, the script stops and says so.
+- **`Each`** goes through all entities with a component. What you change in it counts at once.
+- **`SaveState`** and **`LoadState`** keep what the system has to remember when scripts reload and in saved games. Leave them out if there is nothing.
+
+If you take a package out of a game, its components stay in the scenes, and the inspector says that the game does not have them.
+
 ### Making a workbench
 
 Every entry has a [workbench](#the-workbench-of-an-entry). For a type of data, you can give it panels of your own, and more: everything that one needs to design such an entry.

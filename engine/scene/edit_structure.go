@@ -71,7 +71,7 @@ func (a AddEntities) apply(s *Scene) (undo Edit, err error) {
 	}
 	added := make([]*Entity, len(a.Entities))
 	for i, data := range a.Entities {
-		if added[i], _, err = entityFrom(data); err != nil {
+		if added[i], _, err = s.types.entity(data); err != nil {
 			return nil, err
 		}
 	}
@@ -214,7 +214,7 @@ func (a AddComponent) apply(s *Scene) (undo Edit, err error) {
 	if a.Index < 0 || a.Index > len(e.Components) {
 		return nil, fmt.Errorf("entity %s: there is no place %d for a component", e, a.Index)
 	}
-	c, _ := componentFrom(a.Component)
+	c, _ := s.types.component(a.Component)
 	before := e.Components
 	e.Components = slices.Insert(slices.Clone(e.Components), a.Index, c)
 	if err := s.checkSpaces(e); err != nil {

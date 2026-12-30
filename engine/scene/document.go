@@ -75,16 +75,16 @@ func (c *Component) data() (ComponentData, error) {
 
 // FromDocument builds a scene. Components and fields it cannot use are kept
 // for saving and reported as warnings.
-func FromDocument(doc Document) (s *Scene, warnings []string, err error) {
+func (c *Catalogue) FromDocument(doc Document) (s *Scene, warnings []string, err error) {
 	if doc.Format < 1 || doc.Format > Format {
 		return nil, nil, fmt.Errorf("format %d is not supported: this version reads up to %d", doc.Format, Format)
 	}
-	s = &Scene{unknown: doc.Unknown}
+	s = &Scene{types: c, unknown: doc.Unknown}
 	for _, f := range doc.Unknown {
 		warnings = append(warnings, "unknown field "+f.Name)
 	}
 	for _, data := range doc.Entities {
-		e, unused, err := entityFrom(data)
+		e, unused, err := c.entity(data)
 		if err != nil {
 			return nil, nil, err
 		}
@@ -108,8 +108,8 @@ func FromDocument(doc Document) (s *Scene, warnings []string, err error) {
 	return s, append(warnings, s.LinkProblems()...), nil
 }
 
-// entityFrom builds an entity, still without its parent.
-func entityFrom(data EntityData) (e *Entity, warnings []string, err error) {
+// entity builds an entity, still without its parent.
+func (c *Catalogue) entity(data EntityData) (e *Entity, warnings []string, err error) {
 	if data.ID == "" {
 		return nil, nil, fmt.Errorf("entity %q has no ID", data.Name)
 	}
@@ -118,11 +118,11 @@ func entityFrom(data EntityData) (e *Entity, warnings []string, err error) {
 		warnings = append(warnings, fmt.Sprintf("entity %s: unknown field %s", e, f.Name))
 	}
 	for _, cd := range data.Components {
-		c, unused := componentFrom(cd)
+		made, unused := c.component(cd)
 		for _, w := range unused {
 			warnings = append(warnings, fmt.Sprintf("entity %s: %s", e, w))
 		}
-		e.Components = append(e.Components, c)
+		e.Components = append(e.Components, made)
 	}
 	return e, warnings, nil
 }
@@ -134,21 +134,25 @@ var gone = map[string]string{
 	"Tilemap.Groups":   "groups belong to the sheet, where frames are counted from 0",
 }
 
-func componentFrom(data ComponentData) (c *Component, warnings []string) {
-	c, err := NewComponent(data.Type)
+func (c *Catalogue) component(data ComponentData) (made *Component, warnings []string) {
+	made, err := c.New(data.Type)
 	if err != nil {
 		return &Component{Type: data.Type, unknown: data.Fields}, []string{err.Error()}
 	}
+	if made.Data == nil {
+		made.unknown = c.complete(data.Type, data.Fields)
+		return made, nil
+	}
 	for _, f := range data.Fields {
-		if err := value.SetField(c.Data, f.Name, f.Value); err != nil {
+		if err := value.SetField(made.Data, f.Name, f.Value); err != nil {
 			if advice, ok := gone[data.Type+"."+f.Name]; ok {
 				err = fmt.Errorf("there is no field %s any more: %s", f.Name, advice)
 			}
 			warnings = append(warnings, fmt.Sprintf("component %s: %v", data.Type, err))
-			c.unknown = append(c.unknown, f)
+			made.unknown = append(made.unknown, f)
 		}
 	}
-	return c, warnings
+	return made, warnings
 }
 
 // connect gives an entity the parent with the given ID, or none if it is empty.

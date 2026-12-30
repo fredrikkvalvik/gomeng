@@ -11,6 +11,7 @@ import (
 	"github.com/fredrikkvalvik/gomeng/editor/session"
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/data"
+	"github.com/fredrikkvalvik/gomeng/engine/scene"
 	"github.com/fredrikkvalvik/gomeng/protocol"
 )
 
@@ -96,15 +97,18 @@ type workbench struct {
 	drawn     map[rowKind]func(row) fluidui.Element                  // the rows that only this window has
 	try       func(box *toolbox, ask toolAsked, changed []api.Field) // shows what a tool would do to something that is no entry
 
-	mu       sync.Mutex // guards the fields below
-	types    api.Types
-	folded   map[string]bool      // by the label of the header, for all there is
-	fields   map[string]*field    // by row key; kept, because old rows may still show
-	lists    map[string]*itemList // by row key too
-	found    usesFound
-	tools    toolboxes
-	own      map[string]*fluidui.Property[[]row] // of the panels that the game has for the window, by name, and of its mode without one
-	tablesOf *session.Table                      // the first one of the newest view, to see if there are others
+	mu    sync.Mutex // guards the fields below
+	types api.Types
+	// components and told are as in a View.
+	components *scene.Catalogue
+	told       bool
+	folded     map[string]bool      // by the label of the header, for all there is
+	fields     map[string]*field    // by row key; kept, because old rows may still show
+	lists      map[string]*itemList // by row key too
+	found      usesFound
+	tools      toolboxes
+	own        map[string]*fluidui.Property[[]row] // of the panels that the game has for the window, by name, and of its mode without one
+	tablesOf   *session.Table                      // the first one of the newest view, to see if there are others
 }
 
 // surface is the large area in the middle of a workbench.
@@ -258,7 +262,7 @@ func (m *workbench) show(v session.View) {
 	if ui := m.ui.Load(); ui != nil && typesID(m.types) != typesID(v.Types) {
 		ui.Post(func() { m.dropGestures() }) // the new code knows nothing of them
 	}
-	m.types = v.Types
+	m.types, m.components, m.told = v.Types, v.Components, v.Told
 	var first *session.Table
 	if len(v.Tables) > 0 {
 		first = &v.Tables[0]

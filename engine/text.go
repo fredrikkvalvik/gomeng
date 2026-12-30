@@ -105,9 +105,6 @@ func newFonts(source fs.FS, smallScreen bool) fonts {
 
 // check loads what a text needs, and says what is wrong with it.
 func (f fonts) check(t *scene.Text) error {
-	if t.Size < 0 || t.Width < 0 {
-		return fmt.Errorf("the size and width of a text cannot be less than 0")
-	}
 	if err := checkColors(t.Color); err != nil {
 		return err
 	}

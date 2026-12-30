@@ -29,7 +29,7 @@ func (e *Editor) Make(name string, at api.Vec2, parts ...string) *Entity {
 	e.Game.now(func(r *run) {
 		i := slices.IndexFunc(r.others, func(b beside) bool { return b.made })
 		if i < 0 {
-			i, r.others = len(r.others), append(r.others, beside{Scene: &scene.Scene{}, file: startScene, made: true})
+			i, r.others = len(r.others), append(r.others, beside{Scene: scene.New(), file: startScene, made: true})
 		}
 		in, count := r.others[i], len(r.others[i].Entities())
 		id = fmt.Sprintf("made%d", count)
@@ -75,7 +75,7 @@ func (g *Game) GoTo(name string) {
 
 // runBeside runs a scene from its file next to the open one.
 func (r *run) runBeside(dir, file string) error {
-	in, _, err := scene.Load(os.DirFS(dir), file)
+	in, _, err := gameTypes().Load(os.DirFS(dir), file)
 	if err == nil {
 		r.others = append(r.others, beside{Scene: in, file: file})
 	}

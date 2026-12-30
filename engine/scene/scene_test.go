@@ -51,11 +51,11 @@ func TestWorldFollowsParents(t *testing.T) {
 }
 
 func TestNewComponentsBeginAsRegistered(t *testing.T) {
-	assert.Equal(t, []string{"Anchor", "Area", "Button", "Camera", "Camera3D", "DepthSort", "Facing", "Fixed", "Light", "Menu", "Model", "Music", "Panel", "Projection", "Realtime", "Script", "Shading", "Shape", "Sprite", "Stack", "Surroundings", "Text", "Theme", "Tilemap", "Transform3D", "View3D", "Window"}, ComponentNames())
-	first, err := NewComponent("Camera")
+	assert.Equal(t, []string{"Anchor", "Area", "Button", "Camera", "Camera3D", "DepthSort", "Facing", "Fixed", "Light", "Menu", "Model", "Music", "Panel", "Projection", "Realtime", "Script", "Shading", "Shape", "Sprite", "Stack", "Surroundings", "Text", "Theme", "Tilemap", "Transform3D", "View3D", "Window"}, EngineTypes().Names())
+	first, err := EngineTypes().New("Camera")
 	require.NoError(t, err)
 	first.Data.(*Camera).Zoom = 5
-	second, err := NewComponent("Camera")
+	second, err := EngineTypes().New("Camera")
 	require.NoError(t, err)
 	assert.Equal(t, 1.0, second.Data.(*Camera).Zoom)
 }
@@ -68,7 +68,7 @@ func TestLayerInFiles(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, 1, strings.Count(string(file), "layer = -2"))
 	assert.Equal(t, 1, strings.Count(string(file), "layer"))
-	loaded, _, err := Decode(nil, "", file)
+	loaded, _, err := EngineTypes().Decode(nil, "", file)
 	require.NoError(t, err)
 	assert.Equal(t, -2, loaded.Entities()[0].Layer())
 }
@@ -82,7 +82,7 @@ func TestHiddenIsStored(t *testing.T) {
 	file, err := s.Encode()
 	require.NoError(t, err)
 	assert.Equal(t, 1, strings.Count(string(file), "hidden = true"))
-	read, warnings, err := Decode(nil, "", file)
+	read, warnings, err := EngineTypes().Decode(nil, "", file)
 	require.NoError(t, err)
 	assert.Empty(t, warnings)
 	assert.True(t, read.Entity(parent.ID()).Transform.Hidden)

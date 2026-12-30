@@ -116,7 +116,7 @@ func TestSoundsInAGame(t *testing.T) {
 
 	for wrong, music := range map[string]*scene.Music{
 		"load sound": {File: "missing.ogg", Volume: 1},
-		"volume":     {Volume: 2},
+		"Volume":     {Volume: 2},
 	} {
 		assert.ErrorContains(t, h.g.Apply(atTheEnd(h.g.current.scene, []scene.EntityData{part(t, "wrong", "", music)})), wrong)
 	}

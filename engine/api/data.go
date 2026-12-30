@@ -1,5 +1,10 @@
 package api
 
+import (
+	"fmt"
+	"math"
+)
+
 // DataTable is what a file in the directory data holds: entries of one type.
 type DataTable struct {
 	Name    string // of the file, without .toml
@@ -18,6 +23,8 @@ type DataEntry struct {
 type Types struct {
 	Data    []DataType   // sorted by name
 	Scripts []ScriptType // sorted by name
+	// Components has those of packages. The editor knows those of the engine.
+	Components []ComponentType
 	// Structs has every struct type once, and shapes refer to it by index, because a
 	// type can hold itself in a list.
 	Structs []StructShape
@@ -66,6 +73,52 @@ type FieldShape struct {
 	Name  string
 	Shape Shape
 	Gizmo string // how the editor shows the field in the scene, or empty
+	// Limits is for the number, or for each number of a vector, of a component. It is nil
+	// if it has none.
+	Limits *Limits
+}
+
+// Limits says between which values a number can be.
+type Limits struct {
+	Least, Most float64
+	Above       bool // it has to be more than Least
+	Whole       bool // it can only be a whole number, also in a field for others
+}
+
+// NoLimits is for numbers that can be anything.
+func NoLimits() Limits { return Limits{Least: math.Inf(-1), Most: math.Inf(1)} }
+
+// Allows says if a number is within the limits. NaN never is.
+func (l Limits) Allows(number float64) bool {
+	return number >= l.Least && number <= l.Most && !(l.Above && number == l.Least) && !(l.Whole && number != math.Trunc(number))
+}
+
+// String completes a sentence such as "Weight must be …".
+func (l Limits) String() string {
+	kind := "a number"
+	if l.Whole {
+		kind = "a whole number"
+	}
+	switch {
+	case l.Above && math.IsInf(l.Most, 1):
+		return fmt.Sprintf("%s more than %v", kind, l.Least)
+	case l.Above:
+		return fmt.Sprintf("%s more than %v, and %v at most", kind, l.Least, l.Most)
+	case math.IsInf(l.Least, -1) && math.IsInf(l.Most, 1):
+		return kind
+	case math.IsInf(l.Most, 1):
+		return fmt.Sprintf("%s from %v up", kind, l.Least)
+	case math.IsInf(l.Least, -1):
+		return fmt.Sprintf("%s of %v at most", kind, l.Most)
+	}
+	return fmt.Sprintf("%s from %v to %v", kind, l.Least, l.Most)
+}
+
+// ComponentType is a type of component that a package has registered.
+type ComponentType struct {
+	Name   string // of its Go type with that of its package, such as physics2d.Body
+	Fields []FieldShape
+	Fresh  []Field // what a new one has, in the order of Fields
 }
 
 // The gizmos that a field can have. GizmoSize is for components: it is in pixels, and

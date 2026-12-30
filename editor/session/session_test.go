@@ -367,7 +367,7 @@ func TestPlayPauseAndStop(t *testing.T) {
 // assertEdited checks that a document is the editor's copy after speed(3).
 func (s *studio) assertEdited(doc scene.Document) {
 	s.t.Helper()
-	loaded, _, err := scene.FromDocument(doc)
+	loaded, _, err := scene.EngineTypes().FromDocument(doc)
 	require.NoError(s.t, err)
 	fields := loaded.Entity(s.id).Components[0].Data.(*scene.Script).Fields.Fields
 	assert.Equal(s.t, []api.Field{{Name: "Speed", Value: float(3)}}, fields)

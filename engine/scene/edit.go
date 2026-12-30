@@ -35,8 +35,8 @@ type SetField struct {
 	Entity    string // an ID
 	Component int    // index in Entity.Components, or TransformIndex
 	Field     string // for a Script component, a field of the script itself
-	// Value is the new value. In a script, one without a kind removes the field,
-	// so that the script's own default counts again.
+	// Value is the new value. One without a kind is for what counts if nobody has set the
+	// field: the default of the script, or what a new component has.
 	Value api.Value
 	// Item says that only one number of a vector changes, from 1, or is 0. The others
 	// stay what they are where the edit is made: scripts can have changed them in the
@@ -68,7 +68,7 @@ func (edit SetField) apply(s *Scene) (undo Edit, err error) {
 		return nil, fmt.Errorf("entity %s: %s must have a value of its own, or follow its template", e, edit.Field)
 	}
 	own := e.IsOwn(edit.Component, edit.Field)
-	old, err := e.set(edit)
+	old, err := e.set(edit, s.types)
 	if err != nil {
 		return nil, fmt.Errorf("entity %s: %w", e, err)
 	}
@@ -103,7 +103,7 @@ func (s *Scene) find(id string) (*Entity, error) {
 }
 
 // set returns the old value.
-func (e *Entity) set(edit SetField) (old api.Value, err error) {
+func (e *Entity) set(edit SetField, types *Catalogue) (old api.Value, err error) {
 	if edit.Component == TransformIndex {
 		if by := e.PlacedBy(); by != "" && edit.Field == "Position" {
 			return old, fmt.Errorf("it cannot be moved, because %s places it", by)
@@ -117,6 +117,10 @@ func (e *Entity) set(edit SetField) (old api.Value, err error) {
 		return old, fmt.Errorf("there is no component %d", edit.Component)
 	}
 	c := e.Components[edit.Component]
+	if c.Type != "Script" && edit.Value.Kind == 0 {
+		// The editor made this edit when it did not know the type yet.
+		edit.Value, edit.Item = find(types.types[c.Type].fresh, edit.Field), 0
+	}
 	switch data := c.Data.(type) {
 	case nil:
 		old = find(c.unknown, edit.Field)

@@ -58,7 +58,11 @@ type View struct {
 	// paths are like that of a File.
 	Changed map[string]time.Time
 	Types   api.Types // of data and scripts, from the last game that ran
-	Unsaved bool      // the scene or some data differs from its file
+	// Components are those of the engine and of the last game that ran. Told is false as long
+	// as there was none.
+	Components *scene.Catalogue
+	Told       bool
+	Unsaved    bool // the scene or some data differs from its file
 	// UnsavedScenes are the names of the scenes and templates among them.
 	UnsavedScenes []string
 	CanUndo       bool
@@ -143,6 +147,7 @@ type Session struct {
 	lastTouch   int
 	touched     func([]api.Vec3) // the same
 	data        gameData
+	components  *scene.Catalogue // of the engine, and of the newest game that has run
 }
 
 // problems are kept apart, because each is solved in its own way. Those of files
@@ -169,7 +174,7 @@ func Start(from Launcher, dir string, out Output) *Session {
 	s := &Session{
 		settings: SettingsOf("", dir), // the window has those of the user
 		launcher: from, dir: dir, log: out.Log, ctx: ctx, cancel: cancel,
-		done: make(chan struct{}), runAgain: make(chan struct{}, 1),
+		done: make(chan struct{}), runAgain: make(chan struct{}, 1), components: scene.EngineTypes(),
 	}
 	s.Workbench = &Workbench{s: s, out: out}
 	go func() {
@@ -569,6 +574,7 @@ func (s *Session) handle(from *game, m protocol.Message) {
 			s.problems.scripts, s.scripts = m.Problem, m.Names
 			s.giveAwaited()
 		case protocol.Types:
+			s.learnComponents(m.Types.Components)
 			s.data.types = &m.Types
 			s.compareData(false) // a type may have no file yet
 			s.checkData()
@@ -653,9 +659,10 @@ func (s *Session) view() View {
 		Phase: s.phase, Rebuilding: s.building && s.phase == Running, Playing: s.playing,
 		Project: filepath.Base(s.dir), Dir: s.dir, Scenes: s.scenes, Templates: s.templates, Names: s.names,
 		Scripts: s.scripts, Files: s.files, Changed: s.times, Unsaved: slices.ContainsFunc(s.documents(), isUnsaved),
+		Components: s.components,
 	}
 	if s.data.types != nil {
-		v.Types = *s.data.types
+		v.Types, v.Told = *s.data.types, true
 	}
 	if s.scene == nil {
 		return v

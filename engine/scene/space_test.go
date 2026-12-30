@@ -128,7 +128,7 @@ func TestWhatFitsIn3D(t *testing.T) {
 	doc, err := s.Document()
 	require.NoError(t, err)
 	doc.Entities[0].Components = nil // the room
-	_, _, err = FromDocument(doc)
+	_, _, err = EngineTypes().FromDocument(doc)
 	assert.ErrorContains(t, err, "is 2D")
 }
 
@@ -137,7 +137,7 @@ func TestTransform3DInAFile(t *testing.T) {
 	data, err := s.Encode()
 	require.NoError(t, err)
 	assert.Contains(t, string(data), "position = [0.0, 1.0, 3.0]")
-	loaded, warnings, err := Decode(nil, "", data)
+	loaded, warnings, err := EngineTypes().Decode(nil, "", data)
 	require.NoError(t, err)
 	assert.Empty(t, warnings)
 	assert.Equal(t, ComponentsOf[Transform3D](hero), ComponentsOf[Transform3D](loaded.Entity(hero.ID())))
@@ -147,7 +147,7 @@ func TestNew3DCanBeSavedAndLoaded(t *testing.T) {
 	s := New3D()
 	doc, err := s.Document()
 	require.NoError(t, err)
-	again, warnings, err := FromDocument(doc)
+	again, warnings, err := EngineTypes().FromDocument(doc)
 	require.NoError(t, err)
 	assert.Empty(t, warnings)
 	assert.Len(t, again.Entities(), 5)

@@ -13,6 +13,7 @@ import (
 // Scene is a set of entities, in a fixed order.
 type Scene struct {
 	entities []*Entity
+	types    *Catalogue
 	unknown  []api.Field // from the file; kept when saving
 }
 
@@ -29,8 +30,8 @@ type Entity struct {
 	placed  *Placed
 }
 
-// New returns an empty scene.
-func New() *Scene { return &Scene{} }
+// New returns an empty scene with the types of the engine.
+func New() *Scene { return &Scene{types: EngineTypes()} }
 
 // Add creates an entity with a new ID.
 func (s *Scene) Add(name string) *Entity {

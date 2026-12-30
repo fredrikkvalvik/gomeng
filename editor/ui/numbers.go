@@ -18,7 +18,7 @@ type numberDrag struct {
 	x, y      float64
 	modifiers fluidui.Modifiers
 	moved     bool
-	limits    scene.Limits
+	limits    api.Limits
 	whole     bool
 	speed     float64   // how much a point on the screen is
 	was       api.Value // the field's own value when it began, without a kind if it had none
@@ -52,9 +52,12 @@ func speedFor(size float64) float64 {
 	return step
 }
 
-// limitsOf returns the limits of a field. The type is that of its component, or empty.
-func limitsOf(component string, known api.FieldShape) scene.Limits {
-	limits := scene.LimitsOf(component, known.Name)
+// limitsOf returns the limits of a field.
+func limitsOf(known api.FieldShape) api.Limits {
+	limits := api.NoLimits()
+	if known.Limits != nil {
+		limits = *known.Limits
+	}
 	if known.Shape.Kind == api.KindInt {
 		least, most := data.WholeLimits(known.Shape)
 		limits.Least, limits.Most = max(limits.Least, float64(least)), min(limits.Most, float64(most))

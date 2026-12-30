@@ -21,8 +21,8 @@ type Template struct {
 
 // LoadTemplate reads a template from the files of a game. Warnings are about content
 // that is not used.
-func LoadTemplate(files fs.FS, path string) (t *Template, warnings []string, err error) {
-	return filler{files: files}.load(path)
+func (c *Catalogue) LoadTemplate(files fs.FS, path string) (t *Template, warnings []string, err error) {
+	return filler{types: c, files: files}.load(path)
 }
 
 func (f filler) load(path string) (t *Template, warnings []string, err error) {
@@ -30,7 +30,7 @@ func (f filler) load(path string) (t *Template, warnings []string, err error) {
 	if err != nil {
 		return nil, nil, fmt.Errorf("load scene: %w", err)
 	}
-	s, warnings, err := filler{f.files, append(slices.Clone(f.open), path), f.loop}.decode(data)
+	s, warnings, err := filler{f.types, f.files, append(slices.Clone(f.open), path), f.loop}.decode(data)
 	if err != nil {
 		return nil, nil, fmt.Errorf("load scene %s: %w", path, err)
 	}

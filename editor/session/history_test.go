@@ -52,7 +52,7 @@ func TestUndoAndRedo(t *testing.T) {
 	assert.Equal(t, history[4], s.names())
 
 	// A game that follows the messages must end up with the same scene.
-	follower, _, err := scene.FromDocument(p.begin.State.Current.Document)
+	follower, _, err := scene.EngineTypes().FromDocument(p.begin.State.Current.Document)
 	require.NoError(t, err)
 	follow := func() {
 		_, err := follower.Apply(s.change(p).Edit)

@@ -126,7 +126,7 @@ func (m *model) gizmos(at *protocol.Placement) (all []gizmo) {
 	var sizes []gizmo
 	fixed := at.Placed || len(at.Areas) == 0
 	for i, c := range m.state.Components {
-		shapes := scene.ComponentShapes(c.Type)
+		shapes := m.components.Fields(c.Type)
 		if c.Script != "" {
 			shapes = m.scriptFields(c.Script)
 		}

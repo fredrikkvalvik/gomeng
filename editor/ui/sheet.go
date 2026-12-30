@@ -512,7 +512,7 @@ func (m *model) animationsOf(sheet string) (names []string) {
 // spriteShapes describes the fields of a Sprite, whose animations depend on its
 // sheet.
 func (m *model) spriteShapes(fields []api.Field) []api.FieldShape {
-	shapes := scene.ComponentShapes("Sprite")
+	shapes := m.components.Fields("Sprite")
 	at := slices.IndexFunc(shapes, func(f api.FieldShape) bool { return f.Name == "Animation" })
 	shapes[at].Shape.Choices = append([]string{""}, m.animationsOf(valueIn(fields, "Sheet").String)...)
 	return shapes

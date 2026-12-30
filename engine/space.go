@@ -25,9 +25,6 @@ func (g *game) eye() (space.Camera, bool) {
 	return cameraOf(e, float64(screen.X)/float64(screen.Y)), true
 }
 
-// widest is the largest angle that a camera can see. At 180 degrees there is no picture.
-const widest = scene.WidestAngle
-
 // cameraOf returns the camera of an entity with a Camera3D, for a picture that is this
 // much wider than high.
 func cameraOf(e *scene.Entity, ratio float64) space.Camera {
@@ -195,7 +192,7 @@ func shadingOf(e *scene.Entity) (lit, shadow bool) {
 // surround adds the light and the sky.
 func (g *game) surround(w *space.World) {
 	around := scene.Surroundings{}
-	start, err := scene.NewComponent("Surroundings")
+	start, err := scene.EngineTypes().New("Surroundings")
 	if err == nil {
 		around = *start.Data.(*scene.Surroundings)
 	}

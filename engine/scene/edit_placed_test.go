@@ -13,7 +13,7 @@ const plainRock = "format = 2\n\n[[entity]]\nid = \"a\"\ntemplate = \"rock\"\npo
 
 func rockTemplate(t *testing.T) *Template {
 	t.Helper()
-	made, err := LoadToPlace(filesOf(""), "rock", "scenes/main.toml")
+	made, err := EngineTypes().LoadToPlace(filesOf(""), "rock", "scenes/main.toml")
 	require.NoError(t, err)
 	return made
 }
@@ -127,7 +127,7 @@ func TestPlaceDuplicateAndMove(t *testing.T) {
 	assert.True(t, s.Entity(copied+".f").IsOwn(2, "Speed"))
 	assert.False(t, s.Entity(copied+".f").IsOwn(2, "Far"))
 	text := encoded(t, s)
-	again, _, err := Decode(filesOf(""), "scenes/main.toml", []byte(text))
+	again, _, err := EngineTypes().Decode(filesOf(""), "scenes/main.toml", []byte(text))
 	require.NoError(t, err)
 	assert.Equal(t, s, again, "%s", text)
 	_, err = s.Apply(undo)
@@ -186,9 +186,9 @@ func TestTheTemplateDecidesWhichPartsThereAre(t *testing.T) {
 
 func TestATemplateCannotHoldItself(t *testing.T) {
 	for _, name := range []string{"rock", "bush"} {
-		_, err := LoadToPlace(filesOf(""), name, "templates/rock.toml")
+		_, err := EngineTypes().LoadToPlace(filesOf(""), name, "templates/rock.toml")
 		assert.ErrorContains(t, err, "hold each other", name)
 	}
-	_, err := LoadToPlace(filesOf(""), "bush", "templates/other.toml")
+	_, err := EngineTypes().LoadToPlace(filesOf(""), "bush", "templates/other.toml")
 	assert.NoError(t, err)
 }

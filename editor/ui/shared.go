@@ -58,6 +58,7 @@ type shared struct {
 	scenes        *fluidui.Property[[]string]
 	templates     *fluidui.Property[[]string]
 	scripts       *fluidui.Property[[]string]
+	addable       *fluidui.Property[[]string] // the types of components that there are
 	files         *fluidui.Property[[]session.File]
 	hasScene      *fluidui.Property[bool]
 	sceneFile     *fluidui.Property[string]
@@ -83,6 +84,7 @@ func newShared() *shared {
 		scenes:        fluidui.NewProperty([]string(nil)),
 		templates:     fluidui.NewProperty([]string(nil)),
 		scripts:       fluidui.NewProperty([]string(nil)),
+		addable:       fluidui.NewProperty([]string(nil)),
 		files:         fluidui.NewProperty([]session.File(nil)),
 		hasScene:      fluidui.NewProperty(false),
 		sceneFile:     fluidui.NewProperty(""),
@@ -125,6 +127,7 @@ func (s *shared) show(v session.View) {
 	s.unsaved.Set(v.Unsaved)
 	s.unsavedScenes.Set(v.UnsavedScenes)
 	s.scripts.Set(v.Scripts)
+	s.addable.Set(v.Components.Names())
 	s.dir.Set(v.Dir)
 	s.files.Set(v.Files)
 	s.thumbnails.follow(v.Dir, v.Changed, sheetsIn(v.Tables))

@@ -3,6 +3,7 @@ package engine
 import (
 	"errors"
 	"fmt"
+	"io/fs"
 	"maps"
 	"math"
 	"slices"
@@ -26,7 +27,7 @@ type world struct {
 // newWorld makes what a state describes. Scripts that have a state continue
 // from it.
 func (g *game) newWorld(state scene.State) (*world, error) {
-	s, warnings, err := scene.FromDocument(state.Document)
+	s, warnings, err := g.components.FromDocument(state.Document)
 	if err != nil {
 		return nil, err
 	}
@@ -133,9 +134,9 @@ func (g *game) prepare(w *world, e *scene.Entity) error {
 	return nil
 }
 
-// fetch loads the images and models that a component shows, and says what is not there. An edit
-// or a script that causes this is refused. A scene can have it, because sheets and
-// images change without it; the component then shows nothing there.
+// fetch loads what a component names, except for what check loads, and says what is not
+// there. An edit or a script that causes this is refused. A scene can have it, because
+// sheets and images change without it; the component then shows nothing there.
 func (g *game) fetch(c *scene.Component) error {
 	switch data := c.Data.(type) {
 	case *scene.Sprite:
@@ -144,14 +145,27 @@ func (g *game) fetch(c *scene.Component) error {
 		return g.fetchTilemap(data)
 	case *scene.Model:
 		return g.fetchModel(data)
-	case *scene.Panel:
-		return g.images.loadAll(g.source, data.Image)
-	case *scene.Button:
-		return g.images.loadAll(g.source, data.Image, data.Pointed, data.Held, data.Off)
-	case *scene.Theme:
-		return g.images.loadAll(g.source, data.PanelImage, data.ButtonImage, data.ButtonPointed, data.ButtonHeld, data.ButtonOff)
 	}
-	return nil
+	var problems []error
+	for of, name := range g.components.Named(c) {
+		var err error
+		switch {
+		case of.RefersTo == api.SheetTable:
+			if g.sheets[api.SheetRef(name)] == nil {
+				err = fmt.Errorf("there is no sheet %q", name)
+			}
+		case of.File == api.FileImage:
+			err = g.images.load(g.source, api.ImageFile(name))
+		case of.File == api.FileModel:
+			err = g.models.load(g.source, api.ModelFile(name))
+		case of.File == api.FileTemplate:
+			_, err = g.template(name)
+		case of.File == api.FileScene:
+			_, err = fs.Stat(g.source, scenePath(api.SceneName(name)))
+		}
+		problems = append(problems, err)
+	}
+	return errors.Join(problems...)
 }
 
 // lack is something that is not there for a component.
@@ -213,6 +227,21 @@ func (g *game) warnOfLack(err error, e *scene.Entity) {
 // check says what is wrong with a component by itself, and loads its fonts and
 // sounds.
 func (g *game) check(c *scene.Component) error {
+	if err := g.components.Check(c); err != nil {
+		return err
+	}
+	for of, name := range g.components.Named(c) {
+		var err error
+		switch of.File {
+		case api.FileFont:
+			err = g.fonts.load(api.FontFile(name))
+		case api.FileSound:
+			err = g.sounds.load(api.SoundFile(name))
+		}
+		if err != nil {
+			return err
+		}
+	}
 	switch data := c.Data.(type) {
 	case *scene.Tilemap:
 		return data.Check()
@@ -222,62 +251,18 @@ func (g *game) check(c *scene.Component) error {
 		}
 	case *scene.Text:
 		return g.fonts.check(data)
-	case *scene.Camera:
-		if !(data.Zoom > 0) { // so that it is not NaN either
-			return errors.New("the zoom of a camera must be more than 0")
-		}
 	case *scene.Shape:
-		if data.Size.X < 0 || data.Size.Y < 0 || data.Size.Z < 0 {
-			return errors.New("the size of a shape cannot be less than 0")
-		}
-		return errors.Join(checkColors(data.Color), checkChoice("the form of a shape", data.Form))
-	case *scene.Facing:
-		return checkChoice("the turn of a facing", data.Turn)
+		return checkColors(data.Color)
 	case *scene.Light:
-		if data.Strength < 0 || data.Reach < 0 {
-			return errors.New("the strength and the reach of a light cannot be less than 0")
-		}
 		return checkColors(data.Color)
 	case *scene.Surroundings:
 		return checkColors(data.Sky, data.Light, data.Fog)
-	case *scene.Camera3D:
-		if data.Angle < 0 || data.Angle > widest {
-			return fmt.Errorf("the angle of a camera must be from 0 to %v", float64(widest))
-		}
-		if !(data.Far > 0) || data.Angle == 0 && !(data.Height > 0) {
-			return errors.New("a camera must see some way: its Far, and without an angle its Height, must be more than 0")
-		}
-	case *scene.View3D:
-		if !(data.Size.X > 0 && data.Size.Y > 0) || data.Pixels < 0 || data.Pixels > largestView {
-			return fmt.Errorf("the size of a view must be more than 0, and its pixels from 0 to %d", largestView)
-		}
 	case *scene.Panel:
-		if data.Size.X < 0 || data.Size.Y < 0 {
-			return errors.New("the size of a panel cannot be less than 0")
-		}
-		if data.Edge < 0 {
-			return errors.New("the edge of a panel cannot be less than 0")
-		}
 		return checkColors(data.Color, data.Border)
 	case *scene.Button:
-		if data.Size.X < 0 || data.Size.Y < 0 {
-			return errors.New("the size of a button cannot be less than 0")
-		}
-		if data.Edge < 0 {
-			return errors.New("the edge of a button cannot be less than 0")
-		}
 		return checkColors(data.Color, data.Border)
-	case *scene.Area:
-		if data.Size.X < 0 || data.Size.Y < 0 {
-			return errors.New("the size of an area cannot be less than 0")
-		}
 	case *scene.Theme:
-		if data.TextSize < 0 {
-			return errors.New("the text size of a theme cannot be less than 0")
-		}
-		return errors.Join(checkColors(data.TextColor), g.fonts.load(data.Font), g.sounds.load(data.ButtonSound))
-	case *scene.Music:
-		return g.checkMusic(data)
+		return errors.Join(checkColors(data.TextColor), g.fonts.load(data.Font)) // also without one
 	case *scene.Stack:
 		return errors.Join(
 			oneOf("the direction of a stack", data.Direction, scene.DirectionColumn, scene.DirectionRow),
@@ -288,13 +273,6 @@ func (g *game) check(c *scene.Component) error {
 	return nil
 }
 
-func (g *game) checkMusic(m *scene.Music) error {
-	if m.Volume < 0 || m.Volume > 1 {
-		return errors.New("the volume of music must be from 0 to 1")
-	}
-	return g.sounds.load(m.File)
-}
-
 // checkColors says what is wrong with colors, which can be empty.
 func checkColors(colors ...string) error {
 	for _, c := range colors {
@@ -303,14 +281,6 @@ func checkColors(colors ...string) error {
 		}
 	}
 	return nil
-}
-
-// checkChoice is oneOf for a type that knows its choices.
-func checkChoice[T interface {
-	~string
-	Choices() []string
-}](what string, value T) error {
-	return oneOf(what, string(value), value.Choices()...)
 }
 
 func oneOf(what, value string, choices ...string) error {
@@ -449,7 +419,7 @@ func (g *game) template(name string) (*scene.Template, error) {
 	if t, ok := g.templates[name]; ok {
 		return t, nil
 	}
-	t, warnings, err := scene.LoadTemplate(g.source, templatePath(name))
+	t, warnings, err := g.components.LoadTemplate(g.source, templatePath(name))
 	if err != nil {
 		return nil, err
 	}
@@ -566,7 +536,7 @@ func (g *game) switchScene(name api.SceneName) error {
 
 // openWorld starts the scene in a file from its beginning.
 func (g *game) openWorld(path string) (*world, error) {
-	s, warnings, err := scene.Load(g.source, path)
+	s, warnings, err := g.components.Load(g.source, path)
 	if err != nil {
 		return nil, err
 	}

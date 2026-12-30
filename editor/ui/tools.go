@@ -145,7 +145,7 @@ func (f *form) addControls(place string, box *toolbox, controls []api.ToolContro
 		case api.ToolSlider:
 			f.add(rowSpec{
 				key: place + c.ID, name: c.Label, kind: sliderRow, inside: !box.stays, value: c.Value,
-				low: c.Low, high: c.High, limits: scene.Limits{Least: c.Low, Most: c.High},
+				low: c.Low, high: c.High, limits: api.Limits{Least: c.Low, Most: c.High},
 				change: func(v api.Value) error { return keep(valueOf(min(max(v.Float, c.Low), c.High))) },
 			})
 		case api.ToolSwitch:

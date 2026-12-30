@@ -4,7 +4,16 @@ package breeze
 import "github.com/fredrikkvalvik/gomeng/engine/script"
 
 func init() {
-	script.Compile(New, Carry, Blown, Settings{}, Moved{}, Weather{})
+	script.Compile(New, Carry, Blown, Settings{}, Moved{}, Weather{}, Sail{})
+	script.RegisterComponent(func() Sail { return Sail{Way: script.Vec2{X: 10}, Weight: 1} })
+}
+
+// Sail makes the wind move an entity from the beginning.
+type Sail struct {
+	Way    script.Vec2      `gizmo:"point"` // in a second
+	Weight float64          `above:"0" most:"100"`
+	Sound  script.SoundFile // of the cloth
+	Far    float64          // how far the wind has moved it
 }
 
 // Settings are for the whole game.
@@ -63,6 +72,11 @@ func (w *Weather) AfterScripts(game script.Game, dt float64) {
 		by := way.Mul(strength * dt)
 		e.SetPosition(e.Position().Add(by))
 		game.Send(id, Moved{Distance: by.Length()})
+	}
+	for e, sail := range script.Each[Sail](game) {
+		by := sail.Way.Mul(strength * dt / sail.Weight)
+		e.SetPosition(e.Position().Add(by))
+		sail.Far += by.Length()
 	}
 }
 

@@ -590,9 +590,9 @@ const (
 	newScriptChoice = "new script"
 )
 
-func componentChoices(scripts []string) []fluidui.SelectOption {
+func componentChoices(components, scripts []string) []fluidui.SelectOption {
 	var options []fluidui.SelectOption
-	for _, name := range scene.ComponentNames() {
+	for _, name := range components {
 		if name != "Script" {
 			options = append(options, fluidui.SelectOption{Value: name, Label: name})
 		}

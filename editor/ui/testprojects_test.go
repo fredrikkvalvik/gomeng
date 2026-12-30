@@ -80,6 +80,27 @@ range = 0.5
 `,
 }
 
+// afloat has a Boat at 100, 100 with a Buoy, whose file says only where the rope ends.
+var afloat = editortest.Project{
+	"scenes/main.toml": `format = 1
+
+[[entity]]
+id = "boat"
+name = "Boat"
+position = [100.0, 100.0]
+
+[[entity.component]]
+type = "ui_test.Buoy"
+rope = [40.0, 0.0]
+`,
+}
+
+// Buoy is a component as a package has it.
+type Buoy struct {
+	Rope   script.Vec2 `gizmo:"point"`
+	Weight float64     `above:"0" most:"100"`
+}
+
 // deck is yard with cards, which have a field of each kind. The card wall says nothing.
 var deck = yard.With("data/cards.toml", `format = 1
 
@@ -717,6 +738,7 @@ func init() {
 		return &Walker{Speed: 1, Says: "hello", Sight: 60, Fade: script.Curve{{Value: 1}, {At: 1}}}
 	})
 	script.Register(func() script.Script { return &Guard{} })
+	script.RegisterComponent(func() Buoy { return Buoy{Weight: 2} })
 	script.Register(func() script.Script { return &Herald{} })
 	script.RegisterData("raids", func() Raid { return Raid{Pauses: []float64{1}} })
 	script.Register(func() script.Script { return &Trail{} })

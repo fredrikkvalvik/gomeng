@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/scene"
 	"github.com/fredrikkvalvik/gomeng/engine/script"
 	"github.com/fredrikkvalvik/gomeng/engine/scripting"
 )
@@ -179,6 +180,28 @@ func (s systemGame) Game() api.Game { return s }
 
 func (s systemGame) Entity(id string) (api.Entity, bool) {
 	return s.game.forScripts(s.game.Entity(id))
+}
+
+func (s systemGame) EachComponent(like any, do func(on api.Entity, component any) (more bool)) {
+	typ := reflect.PointerTo(reflect.TypeOf(like))
+	for _, w := range s.game.searched() {
+		for _, e := range w.scene.Entities() {
+			for _, c := range e.Components {
+				if reflect.TypeOf(c.Data) != typ {
+					continue
+				}
+				data := c.Data
+				if scene.EngineTypes().Has(c.Type) { // a change has to be checked
+					copied := reflect.New(typ.Elem())
+					copied.Elem().Set(reflect.ValueOf(data).Elem())
+					data = copied.Interface()
+				}
+				if !do(scriptEntity{e, s.game}, data) {
+					return
+				}
+			}
+		}
+	}
 }
 
 func (s systemGame) Send(entity string, message any) {

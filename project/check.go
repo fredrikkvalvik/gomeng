@@ -101,7 +101,7 @@ func (c *checker) checkFile(file string) {
 			c.checkFields(Problem{File: file, In: e.Key}, e.Fields)
 		}
 	case scene.TemplateDir:
-		if _, _, err = scene.LoadTemplate(c.game, file); err == nil {
+		if _, _, err = scene.EngineTypes().LoadTemplate(c.game, file); err == nil {
 			err = c.checkScene(file)
 		}
 	default:
@@ -128,7 +128,7 @@ func (c *checker) checkModel(file string) {
 }
 
 func (c *checker) checkScene(file string) error {
-	s, _, err := scene.Load(c.game, file)
+	s, _, err := scene.EngineTypes().Load(c.game, file)
 	if err != nil {
 		return err
 	}

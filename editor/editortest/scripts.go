@@ -27,6 +27,7 @@ func (r *run) loadScripts(dir string) ([]protocol.Message, error) {
 	if err != nil {
 		return nil, err
 	}
+	types.Components = api.ComponentTypes()
 	r.written = nil
 	err = project.WalkCode(dir, func(path string, code []byte) error {
 		for _, found := range scriptName.FindAllSubmatch(code, -1) {

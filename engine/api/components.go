@@ -6,9 +6,9 @@ package api
 // image is stretched to its size, except for the edges, which stay as they are.
 // Without an image or a color it looks like the Theme says.
 type Panel struct {
-	Size   Vec2      // zero for that of the entity's Stack, or else of the image
+	Size   Vec2      `least:"0"` // zero for that of the entity's Stack, or else of the image
 	Image  ImageFile // path of a PNG file in the game's directory
-	Edge   int       // how much of the image is edge, in pixels; zero for a third
+	Edge   int       `least:"0"` // how much of the image is edge, in pixels; zero for a third
 	Color  string    // without an image; written like that of a Text
 	Border string    // the color of a thin border, for a panel with a Color
 }
@@ -17,22 +17,22 @@ type Panel struct {
 // the same music, it goes on; otherwise one fades into the other.
 type Music struct {
 	File   SoundFile // path of a WAV or OGG file in the game's directory
-	Volume float64   // from 0 to 1
+	Volume float64   `least:"0" most:"1"`
 }
 
 // Text shows words, centred on the entity from top to bottom.
 type Text struct {
 	Text  string
-	Size  float64  // the height of a line, in pixels; zero for the Theme's
+	Size  float64  `least:"0"` // the height of a line, in pixels; zero for the Theme's
 	Color string   // as #rrggbb, or #rrggbbaa to see through it; empty for the Theme's
 	Align string   // left, center or right
 	Font  FontFile // path of a TTF or OTF file in the game's directory; empty for the Theme's
-	Width float64  // where lines wrap, in pixels; zero for never
+	Width float64  `least:"0"` // where lines wrap, in pixels; zero for never
 }
 
 // Camera makes the screen centre on the entity.
 type Camera struct {
-	Zoom float64 // 2 shows everything twice as large
+	Zoom float64 `above:"0"` // 2 shows everything twice as large
 }
 
 // Fixed keeps the entity, and everything that moves with it, in its place on
@@ -42,7 +42,7 @@ type Fixed struct{}
 // Area makes the entity react to the mouse. It takes what happens on it, so
 // that nothing behind it does.
 type Area struct {
-	Size Vec2 // centred on the entity; zero for what its components cover
+	Size Vec2 `least:"0"` // centred on the entity; zero for what its components cover
 }
 
 // Realtime makes the entity, and everything that moves with it, ignore the speed
@@ -67,12 +67,12 @@ type DepthSort struct{}
 // Button is a Panel that can be pressed. That sends Pressed. It changes
 // its look by itself.
 type Button struct {
-	Size     Vec2 // zero for that of the image
+	Size     Vec2 `least:"0"` // zero for that of the image
 	Image    ImageFile
 	Pointed  ImageFile // the image while the pointer is on it; empty for Image
 	Held     ImageFile // the image while it is held down; empty for Pointed
 	Off      ImageFile // the image while it is disabled; empty for a faint Image
-	Edge     int
+	Edge     int       `least:"0"`
 	Color    string
 	Border   string
 	Disabled bool // it cannot be pressed
@@ -101,7 +101,7 @@ type Theme struct {
 	ButtonEdge    int
 	ButtonSound   SoundFile // path of a WAV or OGG file, for when a button is pressed
 	Font          FontFile
-	TextSize      float64
+	TextSize      float64 `least:"0"`
 	TextColor     string
 }
 

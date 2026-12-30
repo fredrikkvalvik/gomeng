@@ -135,6 +135,8 @@ type game struct {
 	cutout    bool                       // the eye of the editor sees neither the sky nor a grid
 	previews  previews                   // for the editor
 	canvas    *graphics.Target           // the SmallScreen before it is enlarged; nil until it is drawn
+
+	components *scene.Catalogue // the types that there are
 }
 
 // checkScenes says what to write if a scene is named by its path.
@@ -179,7 +181,7 @@ func newGameWith(cfg Config, scripts *scripting.Manager, saves *saves) *game {
 
 // bareGame returns a game that has no scripts yet.
 func bareGame(cfg Config, source fs.FS, saves *saves) *game {
-	g := &game{config: cfg, source: source, saves: saves, editor: editorlink.None, images: images{}, models: models{}, poses: map[*scene.Component]posed{}, files: newChanges(), fonts: newFonts(source, cfg.SmallScreen), warned: map[string]bool{}, plain: plainFrames{}, sounds: newSounds(source), speed: 1, focus: newFocus(), templates: map[string]*scene.Template{}}
+	g := &game{config: cfg, source: source, saves: saves, editor: editorlink.None, images: images{}, models: models{}, poses: map[*scene.Component]posed{}, files: newChanges(), fonts: newFonts(source, cfg.SmallScreen), warned: map[string]bool{}, plain: plainFrames{}, sounds: newSounds(source), speed: 1, focus: newFocus(), templates: map[string]*scene.Template{}, components: scene.EngineTypes().With(api.Components())}
 	volume := saves.loadVolume()
 	g.sounds.setVolume(volume.Sounds, volume.Music)
 	g.useActions(nil)

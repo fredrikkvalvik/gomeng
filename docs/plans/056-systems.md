@@ -84,6 +84,18 @@ A first idea, until the research is in. Small on purpose: `Body`, `Collider` as 
 
 Until then a small system in the tests stands in for physics. Each step is tested with compiled and interpreted scripts, and with two games in one program.
 
+## Outcome
+
+Steps 1 to 3 are built, with these differences and choices:
+
+- **`New` of a package returns a `script.Loader`**, made with `script.NewLoader`. A list of the systems themselves would share them between previews, tests and games.
+- **Limits are tags on the fields**, such as `above:"0"`, and not arguments of the registration. The engine's own components have them too, so they are said in one place.
+- **Messages of a system** arrive in the next update, because it runs after the scripts.
+- **What a package names and is not there** counts as for the engine's own: a missing sound or font is an error, and a missing image, model, sheet, template or scene a warning.
+- **A package that both the scripts and a compiled package import** exists twice in a dev build, with variables of its own in each. Types of such a package cannot go between the two, and the message says so.
+- **While the code of a game has never built,** the editor cannot open its scenes at all, as before. Only between opening a scene and hearing of the types does it show just the fields in the file. What the user changed by then stays.
+- **`scene.Register` is gone.** A `scene.Catalogue` is passed in instead.
+
 ## How to try it
 
 1. `mise run editor bird`: play, and flap.

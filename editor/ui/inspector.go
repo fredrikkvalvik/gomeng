@@ -181,9 +181,9 @@ type field struct {
 	curve      *curveEditor            // for a curveRow
 
 	mu     sync.Mutex
-	value  api.Value    // the newest from the session; without a kind if there is none
-	start  api.Value    // what counts then
-	limits scene.Limits // where a drag stops
+	value  api.Value  // the newest from the session; without a kind if there is none
+	start  api.Value  // what counts then
+	limits api.Limits // where a drag stops
 }
 
 // input is one text on screen. The mutex of its field guards it.
@@ -217,7 +217,7 @@ func newField(m *workbench, id, name string, kind rowKind, optional bool, change
 
 // show takes over a new value, what counts if there is none, and which numbers fit. A text the user is
 // editing stays as it is.
-func (f *field) show(v, start api.Value, limits scene.Limits) {
+func (f *field) show(v, start api.Value, limits api.Limits) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.value, f.start, f.limits = v, start, limits

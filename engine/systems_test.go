@@ -108,6 +108,90 @@ func TestSystemsOfTwoGames(t *testing.T) {
 	assert.Len(t, copied.Systems(), 1, "for previews")
 }
 
+// sailing is a kite with a sail.
+func sailing(id string, load float64, sail ...api.Field) scene.EntityData {
+	data := kite(id, "First")
+	fields := data.Components[0].Fields[1].Value
+	fields.Fields = append(fields.Fields, api.Field{Name: "Load", Value: number(load)})
+	data.Components[0].Fields[1].Value = fields
+	data.Components = append(data.Components, scene.ComponentData{Type: "breeze.Sail", Fields: sail})
+	return data
+}
+
+func sailOf(g *game, id string) *breeze.Sail {
+	return g.Entity(id).Components[1].Data.(*breeze.Sail)
+}
+
+func TestComponentOfAPackage(t *testing.T) {
+	g := newSmall(t, "")
+	add(t, g, sailing("light", 0))
+	add(t, g, sailing("heavy", 1, api.Field{Name: "Weight", Value: number(3)}))
+	g.step(0.5)
+	assert.Equal(t, 10., placeOf(g, "light"), "with what a new one has")
+	assert.Equal(t, 2.5, placeOf(g, "heavy"), "its script has made it 4")
+	g.step(0.5)
+	assert.Equal(t, 10., field(t, g, g.Entity("light"), "Far").Float, "the script sees what the system has changed")
+
+	require.NoError(t, g.Apply(scene.SetField{Entity: "light", Component: 1, Field: "Weight", Value: number(2)}))
+	assert.ErrorContains(t, g.Apply(scene.SetField{Entity: "light", Component: 1, Field: "Weight", Value: number(0)}), "the Weight of a breeze.Sail must be a number more than 0, and 100 at most, not 0")
+	assert.ErrorContains(t, g.Apply(scene.SetField{Entity: "light", Component: 1, Field: "Sound", Value: textValue("none.wav")}), "load sound")
+	assert.Equal(t, breeze.Sail{Way: script.Vec2{X: 10}, Weight: 2, Far: 20}, *sailOf(g, "light"))
+
+	logs := logged(t)
+	sailOf(g, "heavy").Weight = 99.5
+	g.step(0.5)
+	assert.Equal(t, 99.5, sailOf(g, "heavy").Weight)
+	assert.Contains(t, logs.String(), "breeze.sail not changed: the Weight of a breeze.Sail must be")
+
+	saved, err := g.Save()
+	require.NoError(t, err)
+	far := sailOf(g, "light").Far
+	g.step(0.5)
+	require.NoError(t, g.Load(saved))
+	assert.Equal(t, far, sailOf(g, "light").Far)
+}
+
+// A system goes through the scene and the global scene, and only changes components of the
+// engine with Set.
+func TestEach(t *testing.T) {
+	g := newSmall(t, "")
+	add(t, g, sailing("one", 0))
+	add(t, g, sailing("two", 0))
+	add(t, g, part(t, "camera", "", &scene.Camera{Zoom: 2}))
+	all := systemGame{g}
+	var ids []string
+	for e := range script.Each[breeze.Sail](all) {
+		ids = append(ids, e.ID())
+	}
+	assert.Equal(t, []string{"one", "two"}, ids)
+	for range script.Each[breeze.Sail](all) {
+		ids = ids[:1]
+		break
+	}
+	assert.Len(t, ids, 1)
+
+	for e, camera := range script.Each[script.Camera](all) {
+		if e.ID() == "camera" {
+			camera.Zoom = 5
+		}
+	}
+	camera := scene.ComponentsOf[scene.Camera](g.Entity("camera"))[0]
+	assert.Equal(t, 2., camera.Zoom)
+	for e := range script.Each[script.Camera](all) {
+		script.Set(e, script.Camera{Zoom: 3})
+	}
+	assert.Equal(t, 3., camera.Zoom)
+}
+
+func TestRegisterComponent(t *testing.T) {
+	assert.PanicsWithValue(t, "script: two components are named breeze.Sail: in github.com/fredrikkvalvik/gomeng/engine/testdata/world/breeze and in github.com/fredrikkvalvik/gomeng/engine/testdata/world/breeze", func() {
+		script.RegisterComponent(func() breeze.Sail { return breeze.Sail{} })
+	})
+	assert.PanicsWithValue(t, "script: component engine.broken: updates: all fields of a component are in files, so it needs a capital", func() {
+		script.RegisterComponent(func() broken { return broken{} })
+	})
+}
+
 func TestSystemThatIsNotLoaded(t *testing.T) {
 	g := newSmall(t, "")
 	logs := logged(t)

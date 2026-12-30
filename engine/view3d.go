@@ -44,8 +44,9 @@ type viewVisual struct {
 
 func (v viewVisual) area() scene.Rect { return around(v.view.Size) }
 
-// largestView is how many pixels a picture has at most in each direction.
-const largestView = scene.LargestView
+// largestView is how many pixels a picture has at most in each direction. The Pixels of a
+// View3D have the same limit.
+const largestView = 4096
 
 func (v viewVisual) draw(target *graphics.Target, place scene.Matrix, tint graphics.Tint) {
 	g := v.game

@@ -30,7 +30,7 @@ func TestExampleFilesAreAsSaved(t *testing.T) {
 			assert.Equal(t, string(data.Encode(entries)), string(file), path)
 			continue
 		}
-		s, warnings, err := scene.Decode(os.DirFS(filepath.Dir(filepath.Dir(path))), filepath.Base(filepath.Dir(path))+"/"+filepath.Base(path), file)
+		s, warnings, err := scene.EngineTypes().Decode(os.DirFS(filepath.Dir(filepath.Dir(path))), filepath.Base(filepath.Dir(path))+"/"+filepath.Base(path), file)
 		require.NoError(t, err)
 		assert.Empty(t, warnings, path)
 		saved, err := s.Encode()
@@ -50,7 +50,7 @@ func TestExamplesHaveWhatTheyShow(t *testing.T) {
 		t.Chdir(filepath.Join(start, filepath.Dir(scenes)))
 		tables, err := data.Load(os.DirFS("."))
 		require.NoError(t, err)
-		g := &game{source: os.DirFS("."), images: images{}, models: models{}}
+		g := &game{source: os.DirFS("."), images: images{}, models: models{}, components: scene.EngineTypes()}
 		g.useData(tables)
 		files, err := filepath.Glob("*/*.toml")
 		require.NoError(t, err)
@@ -58,7 +58,7 @@ func TestExamplesHaveWhatTheyShow(t *testing.T) {
 			if filepath.Dir(path) == data.Dir || isForEditor(path) {
 				continue
 			}
-			s, _, err := scene.Load(os.DirFS("."), path)
+			s, _, err := scene.EngineTypes().Load(os.DirFS("."), path)
 			require.NoError(t, err)
 			for _, lack := range g.lacking(&world{scene: s}) {
 				assert.NoError(t, lack.problem, "%s: entity %s", filepath.Join(scenes, path), lack.entity)

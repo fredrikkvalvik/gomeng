@@ -167,7 +167,7 @@ func (s *Session) fieldsOf(c *scene.Component) (label string, known []api.FieldS
 	script, ok := c.Data.(*scene.Script)
 	if !ok {
 		fields, err = c.Fields()
-		return c.Type, scene.ComponentShapes(c.Type), fields, err
+		return c.Type, s.components.Fields(c.Type), fields, err
 	}
 	at := slices.IndexFunc(s.data.types.Scripts, func(t api.ScriptType) bool { return t.Name == script.Name })
 	if at < 0 {

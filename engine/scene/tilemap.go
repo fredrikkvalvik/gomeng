@@ -14,7 +14,7 @@ type Tilemap struct {
 	Sheet api.SheetRef
 	// CellSize is how far it is from one cell to the next, in pixels. A tile that is
 	// larger stands in the middle of the lower edge of its cell.
-	CellSize api.Vec2
+	CellSize api.Vec2 `least:"1" whole:"true"`
 	// Rows has the number of the tile in every cell, from the top. Tile 1 is the first
 	// frame of the sheet; 0 is an empty cell. Cells that are missing at the end of a row
 	// are empty too.
@@ -23,6 +23,9 @@ type Tilemap struct {
 
 // mostTiles is how many cells a side of a map can have.
 const mostTiles = 1000
+
+// MapLimits are for how many columns and rows a map can have, see ResizeTiles.
+var MapLimits = api.Limits{Least: 1, Most: mostTiles, Whole: true}
 
 // newTilemap is an empty map that is large enough to paint on.
 func newTilemap() Tilemap {
@@ -96,9 +99,6 @@ func (m *Tilemap) Corner(at api.Cell) api.Vec2 {
 
 // Check says what is wrong with a map by itself.
 func (m *Tilemap) Check() error {
-	if w, h := m.CellSize.X, m.CellSize.Y; !(w >= 1 && h >= 1) || w != math.Trunc(w) || h != math.Trunc(h) {
-		return fmt.Errorf("the size of a cell must be whole pixels, not %v by %v", w, h)
-	}
 	if columns, rows := m.Size(); columns > mostTiles || rows > mostTiles {
 		return fmt.Errorf("a map of %d by %d is too large: the most is %d", columns, rows, mostTiles)
 	}

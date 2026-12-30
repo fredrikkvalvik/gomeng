@@ -173,6 +173,7 @@ func (g *Game) ChangeTypes(change func(types *api.Types)) {
 		if err != nil {
 			g.t.Fatal("types: ", err)
 		}
+		types.Components = api.ComponentTypes()
 		change(&types)
 		g.send(r, []protocol.Message{protocol.Types{Types: types}})
 	})

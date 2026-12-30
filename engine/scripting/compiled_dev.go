@@ -23,6 +23,10 @@ func refuseLoader(reflect.Type, func() api.System) api.Loader {
 	panic("a system belongs in a package that calls script.Compile")
 }
 
+func refuseComponent(c api.Component) {
+	panic(fmt.Sprintf("the running game does not have the component %s: start the game again, or put it in a package that calls script.Compile", c.Name))
+}
+
 func refuseCompile(...any) {
 	panic("the scripts use a compiled package that the running game does not have: start the game again")
 }

@@ -145,6 +145,7 @@ func (s *Scene) LinkProblems() (problems []string) {
 
 // filler fills in placed templates.
 type filler struct {
+	types *Catalogue
 	files fs.FS    // those of the game
 	open  []string // the paths of the files that are being read, each because of the one before
 	loop  *error   // gets the error for templates that hold each other, if it is not nil
@@ -179,7 +180,7 @@ func (f filler) fill(doc *Document) (warnings []string) {
 			entities = append(entities, e)
 			continue
 		}
-		entities = append(entities, l.t.fillIn(e)...)
+		entities = append(entities, l.t.fillIn(e, f.types)...)
 	}
 	doc.Entities = entities
 	return warnings
@@ -234,7 +235,7 @@ func (t *Template) placed(top string) []EntityData {
 }
 
 // fillIn returns what a link from a file stands for.
-func (t *Template) fillIn(link EntityData) []EntityData {
+func (t *Template) fillIn(link EntityData, types *Catalogue) []EntityData {
 	entities := t.placed(link.ID)
 	top := &entities[t.root]
 	top.Parent, top.Unknown = link.Parent, link.Unknown
@@ -251,7 +252,7 @@ func (t *Template) fillIn(link EntityData) []EntityData {
 			}
 			e = &entities[at]
 		}
-		component, err := e.setKept(k)
+		component, err := e.setKept(k, types)
 		if err != nil {
 			k.Why = err.Error()
 			top.Placed.Kept = append(top.Placed.Kept, k)
@@ -263,7 +264,7 @@ func (t *Template) fillIn(link EntityData) []EntityData {
 }
 
 // setKept puts a value from a file in its field, and returns the component that has it.
-func (e *EntityData) setKept(k KeptValue) (component int, err error) {
+func (e *EntityData) setKept(k KeptValue, types *Catalogue) (component int, err error) {
 	if k.Component == "" && k.Script == "" {
 		if k.Field == NameField {
 			return TransformIndex, value.Into(k.Value, &e.Name)
@@ -283,7 +284,7 @@ func (e *EntityData) setKept(k KeptValue) (component int, err error) {
 			e.Components[i].Fields = setField(c.Fields, "Fields", api.Value{Kind: api.KindStruct, Fields: fields})
 			return i, nil
 		}
-		if _, known := componentTypes[c.Type]; known && find(c.Fields, k.Field).Kind == 0 {
+		if types.Has(c.Type) && find(c.Fields, k.Field).Kind == 0 {
 			return 0, errors.New("the component has no such field")
 		}
 		e.Components[i].Fields = setField(c.Fields, k.Field, k.Value)

@@ -99,9 +99,9 @@ func checkLinks(entities, some []*Entity) error {
 
 // LoadToPlace reads a template that is to be placed in the file at path, by its name. It
 // fails if the two would hold each other.
-func LoadToPlace(files fs.FS, name, path string) (*Template, error) {
+func (c *Catalogue) LoadToPlace(files fs.FS, name, path string) (*Template, error) {
 	var loop error
-	t, _, err := filler{files, []string{path}, &loop}.template(name)
+	t, _, err := filler{c, files, []string{path}, &loop}.template(name)
 	if err == nil {
 		err = loop
 	}
@@ -149,7 +149,7 @@ func (s *Scene) MakeTemplate(entity string) (*Scene, error) {
 		}
 		doc.Entities = append(doc.Entities, data)
 	}
-	made, _, err := FromDocument(doc)
+	made, _, err := s.types.FromDocument(doc)
 	return made, err
 }
 

@@ -108,10 +108,9 @@ func TestText(t *testing.T) {
 	assert.Nil(t, f.visual(words, 1))
 
 	for wrong, broken := range map[string]scene.Text{
-		"#ffcc00":     {Size: 20, Color: "red", Align: scene.AlignLeft},
-		"left":        {Size: 20, Color: "#ffffff", Align: "middle"},
-		"less than 0": {Size: -1, Color: "#ffffff", Align: scene.AlignLeft},
-		"load font":   {Size: 20, Color: "#ffffff", Align: scene.AlignLeft, Font: "missing.ttf"},
+		"#ffcc00":   {Size: 20, Color: "red", Align: scene.AlignLeft},
+		"left":      {Size: 20, Color: "#ffffff", Align: "middle"},
+		"load font": {Size: 20, Color: "#ffffff", Align: scene.AlignLeft, Font: "missing.ttf"},
 	} {
 		assert.ErrorContains(t, f.check(&broken), wrong)
 	}
