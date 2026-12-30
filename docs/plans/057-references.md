@@ -61,6 +61,16 @@ An action is a field with an `ActionRef`, and its keys are data as before. The s
 - An empty reference is a mistake, unless the field has the tag `optional:"true"`. One to something that is gone always is.
 - The editor marks the field and the entity. The game logs scene or template, entity and field before `Start`, once each, and goes on. `gomeng check` fails.
 
+## Settings of the game
+
+All of `engine.Config` but the scripts moves from `main.go` to `game.toml` in the game's folder: title, ID, version, size of the screen, pixels in a unit, filter, start scene and global scene. (Owner: these are settings, to be changed in the editor.)
+
+- `main.go` only starts the game with its scripts, and nobody has to open it.
+- The editor shows them in the inspector, like an entry of data, with the selector for the two scenes. In the menu of a scene are "Start with This Scene" and "Make Global".
+- No scene is special by its name. Any can be the first one, and any can be renamed or deleted.
+- The start scene follows the same rule as everything else that is used: it cannot be deleted while the settings refer to it. The message says so, and choosing another one frees it. The global scene can also be set to none.
+- A game without a start scene opens in the editor. Playing it says that there is none.
+
 ## In the editor
 
 - The selector also shows entities, as a tree with a search.
@@ -69,7 +79,6 @@ An action is a field with an `ActionRef`, and its keys are data as before. The s
 
 ## Decisions
 
-- **The start scene and the global scene move from `main.go` to a file of the game,** which the editor can change. `main.go` names data today.
 - **Names stay in the files for everything but entities.** They are readable, and there is no extra file beside each asset. The editor changes all uses in a rename.
 - **Starting values in code name no data.** They are empty.
 - **Old saved games are refused as a whole.** They would load half otherwise. What `Store` keeps survives.
@@ -80,7 +89,7 @@ An action is a field with an `ActionRef`, and its keys are data as before. The s
 Each step has its API, editor, examples, packages and guide, and passes `mise run check`.
 
 1. A map from ID to entity. `ctx.Entity` looks through all of them today, 14 µs among 3000.
-2. The interface; references to files, templates and scenes; the start scene in a file; the format of saved games.
+2. The interface; references to files, templates and scenes; `game.toml` with its settings in the editor; the format of saved games.
 3. `Ref[T]`, `SheetRef` and `ActionRef`.
 4. `EntityRef`: files, copying, selector, dragging. `Pressed.Button` and the like go.
 5. `Find[T]` and `All[T]`. Names, children by name and groups go.
@@ -93,7 +102,8 @@ Connecting files again that were renamed outside the editor; a field that takes 
 
 ## How to try it
 
-1. `mise run editor climb`: open the menu, rename the button "Play", and play. It still works.
-2. Drag an entity onto a field, then try to delete it.
-3. Empty a field, and look at the mark, the log and `gomeng check`.
-4. Write `ctx.Play("assets/coin.wav")` in a script, and read the message.
+1. `mise run editor defense`: make a new scene the start scene, delete the old one, and undo.
+2. `mise run editor climb`: open the menu, rename the button "Play", and play. It still works.
+3. Drag an entity onto a field, then try to delete it.
+4. Empty a field, and look at the mark, the log and `gomeng check`.
+5. Write `ctx.Play("assets/coin.wav")` in a script, and read the message.

@@ -281,3 +281,4 @@ Choices made after [the brief](brief.md). Where they differ, this file wins.
 | Entities are referred to by their fixed ID, never by name. Scripts find others by type with `Find[T]` and `All[T]`. Groups of entities go away. | Owner's choice. A name may change, and a type already says what something is. |
 | Input actions are fields too. Only the six of the engine are constants. | Owner's choice. Their keys are data. |
 | An empty reference is a mistake unless its field is optional, and an entity in use cannot be deleted. | Owner's wish: no script that breaks later because something is gone. |
+| The settings of a game, such as its title, screen and start scene, are in `game.toml` and changed in the editor. `main.go` only starts the game with its scripts. | Owner's wish. They are data, and `main.go` named a scene. |
