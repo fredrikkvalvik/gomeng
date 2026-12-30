@@ -29,12 +29,13 @@ How the code works now. The reasons are in [decisions.md](decisions.md).
 | `engine/letters` | Turns text into images of letters, each with its place | `api`, `graphics`, `pixelfont`, `go-text/typesetting`, `x/image` |
 | `engine/soundfile` | Reads WAV and OGG files while they play | standard library, `oggvorbis` |
 | `engine/editorlink` | The game's side of the connection to the editor | `api`, `data`, `scene`, `protocol` |
-| `engine` | What a game's `main` imports: window, loop, images, drawing, text, layout, the camera, the mouse, sound, what stays on disk, pictures for the editor | all of the above, `oto` |
+| `engine` | What a game's `main` imports: window, loop, images, drawing, text, layout, the camera, the mouse, playing sound, what stays on disk, pictures for the editor | all of the above, `oto` |
 | `engine/gametest` | Plays a game from a Go test, without a window | `engine`, `engine/script`, `engine/window` |
 | `packages/camera` | Where a camera goes: following, staying in an area, whole pixels | `engine/script` |
 | `packages/physics2d` | Physics in 2D: a system and its components | `engine/script`, `box2d-go` |
 | `packages/random` | Random numbers from a seed, which can be saved | nothing |
 | `packages/saves` | Values that stay when the game is closed | `api`, `engine/value`, `engine/script` |
+| `packages/sound` | Sounds and music: a system and its components | `engine/script` |
 | `packages/trajectory` | How something gets from one place to another, and the tool to draw that | `engine/script` |
 | `project` | Makes and finds the folder of a game, runs, tests and checks it, and makes releases of it | `api`, `data`, `scene`, `lacks`, `filekind`, `modelfile`, `protocol` |
 | `editor/session` | The editor without its window: runs the game, holds the scene and the data | `api`, `value`, `data`, `scene`, `lacks`, `filewatch`, `protocol`, `project` |
@@ -136,10 +137,11 @@ A system is any state that the engine keeps for each game that runs. `script.New
   - `AfterScripts` comes after every update of the scripts, with the time of the game.
   - `AfterUpdate` comes once at the end of `game.step`, with the time of the player, also in a pause.
   - `Hear` gets what the engine tells the scripts, at once and also if no script handles it. The engine tells everything with `game.post`, `tellIn` or `tellAbove`, which all call `tellSystems`. What scripts and systems send does not go there.
+  - `Sounds` returns what is to be heard now. See [Sound](#sound).
 - `checkSystem` refuses a system with a method of one of these names that has other parameters, when the game loads.
 - To add a method, add its interface to `abilities`, call `each` at the right moment, and describe it at `api.System` and `script.System`.
 - Scripts and packages get to a system with `script.Loaded`, through `Entity.Game`. It finds a system by its Go type.
-- **The engine's own parts** are found the same way. `api/parts.go` has a small interface for each, and `game.part` in `parts.go` returns the engine's side of it. So neither `api.Context` nor `api.Game` grows with them. `Running` says how fast time goes for an entity, and which run of its scene it is in: when a scene starts over, its entities have the same IDs. A `world` keeps the name of its `run`, also over a reload. `Disk` keeps bytes until the next time the game runs.
+- **The engine's own parts** are found the same way. `api/parts.go` has a small interface for each, and `game.part` in `parts.go` returns the engine's side of it. So neither `api.Context` nor `api.Game` grows with them. `Running` says how fast time goes for an entity, and which run of its scene it is in: when a scene starts over, its entities have the same IDs. A `world` keeps the name of its `run`, also over a reload. `Disk` keeps bytes until the next time the game runs. `Audio` knows the files of sounds.
 - `script.All` and `script.Find` look through all entities of both worlds for a type of script or component, first in the current one. `script.wanted` tells the two apart, and `api.Wanted` has a script by its name, since the engine knows no more. `All` gives pointers to the components of packages, so a system can change them in place, copies of the engine's own, and nil for a script, which only that script changes.
 - `game.Save` and `Load` keep what a `Stateful` system saves in `scene.GameState.Systems`, by the name of its type with the path of its package.
 - A system that panics stands still until the next reload, and is in `game.ScriptProblem`. All its code runs in a `scripting.Guard`: settings can have functions of the scripts, and the interpreter would end the goroutine of the game if one of those fails. The step limit counts for them too.
@@ -298,20 +300,32 @@ Messages are delivered and the mouse is read at any speed. A `GameState` carries
 
 ## Sound
 
-`sounds` in `sound.go` keeps the books of what plays: a `voice` for each sound, with its place in the file and how far it has faded. It adds up the time of the updates. Only if it is `audible` does it also open the computer's sound device, at the first sound. Tests and windowless games are not, and have the same books. Nor is a game whose device fails: `sounds.update` asks it for its error.
+Two sides share the work. `packages/sound` keeps the books: what plays, how far it is, how it fades, and what the player's volume does to it. The engine makes that audible, and knows nothing of scenes, entities or music.
 
-The device is that of `oto`, of which there can be only one. An `oto` player goes silent when nothing refers to it any more, so `sounds.last` keeps those whose voice is over until they have played what they had read.
+**Between them** is a list. After each update of the real game, `game.hear` asks every system that has `Sounds` for its list of `api.Voice`, joins them, and gives the result to `sounds.follow` in `sound.go`.
 
-- **One kind of voice.** A `Music` component is a voice without a world, so it does not belong to an entity, never stands still, and does not count among the loops. `sounds.want` finds it by its file: the same music in the next scene plays on. `game.arrange` finds the component, in the current scene before the global one.
+- A voice with an ID that was not in the last list begins, at the place `At` in its file. After that it plays on by itself, and only its volume, pitch, side and `Held` are followed.
+- A voice that is no longer there is stopped. If it was at the end of its file, it is heard to that end, because what is heard is a little behind the list.
+- So a system that is stopped falls silent. Over a reload, the new system lists the same IDs, and nothing is interrupted. `game.Load` cuts all sounds, and the next list starts them again where they were.
+- Previews run `step` and not `play`, so nobody asks for their lists. Time passes for their sounds all the same.
+- `check` refuses what is wrong with a voice, and the log says it once. The others play on.
+- `script.Audio` is the part of the engine that tells a package how long a file is.
+
+**The device.** Only if `sounds` is `audible` does it open the computer's sound device, at the first sound. Tests and windowless games are not, and follow the lists all the same. Nor is a game whose device fails: `follow` asks it for its error. The device is that of `oto`, of which there can be only one. An `oto` player goes silent when nothing refers to it any more, so `sounds.last` keeps those whose voice is over until they have played what they had read.
+
 - **`mixer`** in `mixer.go` turns voices into what is heard. All loops share one, because players of their own would start up to a buffer apart. Every other sound has its own, so that it starts at once. The sound device reads them from its own goroutine. `mixer.set` hands over all changes of an update together; a `tape` belongs to that goroutine from then on.
 - **No jumps.** A tape glides to a new volume and pitch, and takes 5 ms to stop or go on. All tapes take the same number of frames for that, so layers stay together.
 - **`buffered`** is 100 ms. At 40 and 60 ms there were gaps on a busy computer. A change is heard after 0.1 to 0.3 s.
 - Files up to `longFile` seconds are decoded once and kept. Longer ones are decoded while they play. `soundfile.Open` gives a stream with the rate of the device for both.
-- `play` leaves out a sound that started less than `apart` ago, or that can be heard `mostAlike` times already.
 
-`worldsound.go` is what sounds have to do with scenes. In every update, `game.hear` ends the loops whose entity or world is gone, holds those whose entity stands still, and gives each voice the volume of its group. Every world has its own group volumes, and those of the current and the global one are multiplied. A voice that is leaving keeps what it had, so that the next scene does not change how it fades. All of this goes by real time.
+**`packages/sound`** has one system, `Mixer` in `mixer.go`. `sound.go` is what games use.
 
-Loops and group volumes are part of `scene.State`. `Load` cuts all sounds, and then `resumeSounds` starts the saved loops where the books say they were. The `Music` starts from its beginning.
+- In `AfterUpdate`, all goes by the player's time. A loop leaves when `Running.Run` of its entity is no longer what it was: the entity is gone, or its scene has ended or started over. It stands still while `Running.Speed` of its entity is 0.
+- A `Music` component is a voice without an entity, so it never stands still, and does not count among the loops. `followMusic` finds it by its file: the same music in the next scene plays on.
+- `Hear` gets every `Pressed` from the engine, and plays the closest `Buttons`.
+- A sound that started less than `apart` ago, or that can be heard `mostAlike` times already, is left out.
+- A voice does not move on in the update in which it begins, or its first moment would never be heard.
+- `SaveState` has all voices and the volumes. The volumes are also on the disk, as `sound/volume`, half a second after their last change.
 
 ## The window and the graphics card
 
@@ -418,10 +432,11 @@ Every ready-made part is built from things that scripts can use too. If a game c
 | Timers, animations | `Update` |
 | Messages | Go calls and variables, in one package or from those it imports; a reload does not keep variables |
 | `packages/saves` | `script.Disk` |
-| `Music` | `ctx.PlaySound` with `Loop`, on a `Realtime` entity in the global scene |
+| `packages/sound` | A system with `Sounds`, and `script.Audio` |
+| `sound.Music` | `sound.Start` with `Loop` and `Music`, on a `Realtime` entity in the global scene |
 | `Sprite`, `Text`, `Panel` | Not yet: a script cannot draw |
 
-`homemade.go` in `engine/testdata/world/scripts` has a button, a row and music made this way.
+`homemade.go` in `engine/testdata/world/scripts` has a button and a row made this way.
 
 ## The 3D world
 

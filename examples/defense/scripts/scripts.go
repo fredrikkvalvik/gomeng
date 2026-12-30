@@ -6,7 +6,10 @@
 // have the same name.
 package scripts
 
-import "github.com/fredrikkvalvik/gomeng/engine/script"
+import (
+	"github.com/fredrikkvalvik/gomeng/engine/script"
+	"github.com/fredrikkvalvik/gomeng/packages/sound"
+)
 
 // Host is how the engine gets at the scripts in this package.
-func Host() *script.Host { return script.NewHost() }
+func Host() *script.Host { return script.NewHost(sound.New()) }

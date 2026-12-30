@@ -1,0 +1,15 @@
+format = 1
+
+[[entity]]
+id = "look11"
+name = "Look"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "sound.Buttons"
+pressed = "assets/click.wav"
+
+[[entity.component]]
+type = "sound.Music"
+file = "assets/calm.wav"
+volume = 0.5

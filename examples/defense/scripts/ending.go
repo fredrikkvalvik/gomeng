@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	"github.com/fredrikkvalvik/gomeng/engine/script"
+	"github.com/fredrikkvalvik/gomeng/packages/sound"
 )
 
 func init() {
@@ -28,11 +29,11 @@ func (e *Ending) Open(ctx script.Context, ended RunEnded) {
 	if ended.Won {
 		write(ctx, e.Title, "You have won!")
 		write(ctx, e.Words, "The ogre king is beaten, and the castle stands.")
-		ctx.Play(e.Win)
+		sound.Play(ctx, e.Win)
 	} else {
 		write(ctx, e.Title, "You have lost")
 		write(ctx, e.Words, fmt.Sprintf("The castle fell in wave %d of %d.", ended.Wave, len(waves)))
-		ctx.Play(e.Lose)
+		sound.Play(ctx, e.Lose)
 	}
 	open(ctx)
 }

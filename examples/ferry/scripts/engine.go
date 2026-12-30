@@ -1,6 +1,9 @@
 package scripts
 
-import "github.com/fredrikkvalvik/gomeng/engine/script"
+import (
+	"github.com/fredrikkvalvik/gomeng/engine/script"
+	"github.com/fredrikkvalvik/gomeng/packages/sound"
+)
 
 func init() {
 	script.Register(func() script.Script { return &Engine{Pace: 6.5} })
@@ -32,13 +35,13 @@ func (e *Engine) Update(ctx script.Context, dt float64) {
 	now := at.Distance(e.state.Last) / dt / e.Pace
 	e.state = engineState{Last: at, Pace: script.Mix(e.state.Pace, now, script.Closer(4, dt))}
 	volume, pitch := 0.12+0.3*min(e.state.Pace, 1), 0.8+0.7*min(e.state.Pace, 1)
-	sound, ok := ctx.Sound(e.Playing)
+	playing, ok := sound.Get(ctx, e.Playing)
 	if !ok {
-		e.Playing = ctx.PlaySound(script.Sound{File: e.File, Volume: volume, Pitch: pitch, Loop: true, Fade: 0.5})
+		e.Playing = sound.Start(ctx, sound.Sound{File: e.File, Volume: volume, Pitch: pitch, Loop: true, Fade: 0.5})
 		return
 	}
-	sound.Volume, sound.Pitch = volume, pitch
-	ctx.SetSound(e.Playing, sound)
+	playing.Volume, playing.Pitch = volume, pitch
+	sound.Set(ctx, e.Playing, playing)
 }
 
 func (e *Engine) SaveState() ([]byte, error) { return script.Encode(e.state) }

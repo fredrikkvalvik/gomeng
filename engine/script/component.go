@@ -58,8 +58,6 @@ type (
 	Stack = api.Stack
 	// Anchor keeps the entity at a side of its parent or the screen.
 	Anchor = api.Anchor
-	// Music is a file that plays over and over.
-	Music = api.Music
 )
 
 const (

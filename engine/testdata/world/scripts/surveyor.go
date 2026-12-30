@@ -3,12 +3,11 @@ package scripts
 import "github.com/fredrikkvalvik/gomeng/engine/script"
 
 // Surveyor writes down what the camera shows and where a place is, and changes
-// the panel and the music of its own entity.
+// the panel of its own entity.
 type Surveyor struct {
 	From, To script.EntityRef `optional:"true"`
 	At       script.Vec2
-	Width    float64         // of the panel; -1 to leave it
-	Tune     script.SoundRef `optional:"true"` // empty to leave it
+	Width    float64 // of the panel; -1 to leave it
 
 	Place               script.Vec2
 	Found               bool
@@ -29,10 +28,5 @@ func (s *Surveyor) Update(ctx script.Context, dt float64) {
 	}
 	if panel, ok := script.Get[script.Panel](ctx); ok {
 		s.Shown = panel.Size
-	}
-	if s.Tune.IsSet() {
-		music, _ := script.Get[script.Music](ctx)
-		music.File = s.Tune
-		script.Set(ctx, music)
 	}
 }

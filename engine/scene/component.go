@@ -45,7 +45,6 @@ type (
 	Theme        = api.Theme
 	Stack        = api.Stack
 	Anchor       = api.Anchor
-	Music        = api.Music
 )
 
 // Script runs a script on the entity.

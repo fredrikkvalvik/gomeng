@@ -7,13 +7,14 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 )
 
 func TestWhatASceneLacksIsLoggedOnce(t *testing.T) {
 	g := newSmall(t, "")
 	setFirst(t, g, "Whom", entityValue("gone11"))
-	add(t, g, part(t, "quiet", "", &scene.Music{}))
+	add(t, g, part(t, "bare", "", &scene.Tilemap{CellSize: api.Vec2{X: 16, Y: 16}}))
 	state, err := g.Save()
 	require.NoError(t, err)
 
@@ -31,13 +32,13 @@ func TestWhatASceneLacksIsLoggedOnce(t *testing.T) {
 	}
 	assert.Equal(t, []string{
 		"scenes/main.toml: First, Doer, Whom: the entity is not there",
-		"scenes/main.toml: quiet, Music, File: it is empty",
+		"scenes/main.toml: bare, Tilemap, Sheet: it is empty",
 	}, said())
 
 	logs.Reset()
 	setFirst(t, g, "Do", textValue("spawn"))
-	setFirst(t, g, "Made", textValue("mute"))
+	setFirst(t, g, "Made", textValue("bare"))
 	g.step(2)
-	require.NotNil(t, named(g, "Mute"))
-	assert.Equal(t, []string{"templates/mute.toml: Mute, Music, File: it is empty"}, said())
+	require.NotNil(t, named(g, "Bare"))
+	assert.Equal(t, []string{"templates/bare.toml: Bare, Tilemap, Sheet: it is empty"}, said())
 }

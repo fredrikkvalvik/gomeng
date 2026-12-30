@@ -44,6 +44,7 @@ func init() {
 			"Wanted":  reflect.TypeFor[api.Wanted](),
 			"Running": reflect.TypeFor[api.Running](),
 			"Disk":    reflect.TypeFor[api.Disk](),
+			"Audio":   reflect.TypeFor[api.Audio](),
 
 			"Component":     reflect.TypeFor[api.Component](),
 			"ComponentType": reflect.TypeFor[api.ComponentType](),
@@ -114,8 +115,7 @@ func init() {
 			"Theme":             reflect.TypeFor[api.Theme](),
 			"Stack":             reflect.TypeFor[api.Stack](),
 			"Anchor":            reflect.TypeFor[api.Anchor](),
-			"Music":             reflect.TypeFor[api.Music](),
-			"Sound":             reflect.TypeFor[api.Sound](),
+			"Voice":             reflect.TypeFor[api.Voice](),
 			"DataTable":         reflect.TypeFor[api.DataTable](),
 			"DataEntry":         reflect.TypeFor[api.DataEntry](),
 			"Types":             reflect.TypeFor[api.Types](),

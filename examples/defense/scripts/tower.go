@@ -1,6 +1,9 @@
 package scripts
 
-import "github.com/fredrikkvalvik/gomeng/engine/script"
+import (
+	"github.com/fredrikkvalvik/gomeng/engine/script"
+	"github.com/fredrikkvalvik/gomeng/packages/sound"
+)
 
 func init() {
 	script.Register(func() script.Script { return &Tower{} })
@@ -55,7 +58,7 @@ func (t *Tower) Shoot(ctx script.Context, aimed Aimed) {
 	}
 	kind := towerOf(t.Kind)
 	t.state.Wait = kind.Pause
-	ctx.Play(t.Shot)
+	sound.Play(ctx, t.Shot)
 	shot := ctx.SpawnUnder(horde.Ref(), kind.Projectile, ctx.Position())
 	ctx.Send(shot, Fly{Kind: t.Kind, Enemy: aimed.Enemy})
 }

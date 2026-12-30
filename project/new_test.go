@@ -94,7 +94,7 @@ func TestNewGame(t *testing.T) {
 	}
 	host, err := os.ReadFile(filepath.Join(dir, "scripts", "scripts.go"))
 	require.NoError(t, err)
-	assert.Contains(t, string(host), "import (\n\t_ \"my-game/scripts/enemies\"\n\t_ \"my-game/scripts/world/towers\"\n\n\t\"github.com/fredrikkvalvik/gomeng/engine/script\"\n)")
+	assert.Contains(t, string(host), "import (\n\t_ \"my-game/scripts/enemies\"\n\t_ \"my-game/scripts/world/towers\"\n\n\t\"github.com/fredrikkvalvik/gomeng/engine/script\"\n\t\"github.com/fredrikkvalvik/gomeng/packages/sound\"\n)")
 	var said strings.Builder
 	assert.NoError(t, Test(t.Context(), dir, &said), "%s", &said)
 	needs, err := os.ReadFile(filepath.Join(dir, "go.mod"))

@@ -4,6 +4,7 @@ import (
 	"strconv"
 
 	"github.com/fredrikkvalvik/gomeng/engine/script"
+	"github.com/fredrikkvalvik/gomeng/packages/sound"
 )
 
 func init() {
@@ -24,5 +25,5 @@ func (s *Score) Handlers() []script.Handler { return []script.Handler{script.On(
 func (s *Score) count(ctx script.Context, _ Passed) {
 	s.Gaps++
 	ctx.SetText(strconv.Itoa(s.Gaps))
-	ctx.Play(s.Sound)
+	sound.Play(ctx, s.Sound)
 }

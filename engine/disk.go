@@ -145,15 +145,11 @@ func (p diskPart) Delete(name string) bool {
 	return p.worked("deleted", name, p.game.disk.delete(name))
 }
 
-// worked logs what went wrong, once, or a script that tries again all the time would fill the
-// log.
+// worked logs what went wrong.
 func (p diskPart) worked(done, name string, err error) bool {
 	if err == nil {
 		return true
 	}
-	if problem := fmt.Sprintf("%s not %s: %v", name, done, err); !p.game.warned[problem] {
-		p.game.warned[problem] = true
-		p.game.logger().Error("file of the player not "+done, "name", name, "error", err)
-	}
+	p.game.failOnce(name+" not "+done, err)
 	return false
 }

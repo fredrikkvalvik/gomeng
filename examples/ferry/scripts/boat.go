@@ -4,6 +4,7 @@ import (
 	"math"
 
 	"github.com/fredrikkvalvik/gomeng/engine/script"
+	"github.com/fredrikkvalvik/gomeng/packages/sound"
 )
 
 func init() {
@@ -160,7 +161,7 @@ func (b *Boat) keepOut(ctx script.Context, at, middle script.Vec2, radius float6
 		case hard && into > 1 && b.state.Safe == 0 && !b.state.Over:
 			b.breaks(ctx)
 		case into > 1:
-			ctx.PlaySound(script.Sound{File: b.Thud, Volume: min(into/b.Pace, 1), Pitch: 1})
+			sound.Start(ctx, sound.Sound{File: b.Thud, Volume: min(into/b.Pace, 1), Pitch: 1})
 		}
 	}
 	return middle.Add(out.Mul(radius + size))
@@ -170,7 +171,7 @@ func (b *Boat) keepOut(ctx script.Context, at, middle script.Vec2, radius float6
 func (b *Boat) breaks(ctx script.Context) {
 	b.state.Lost++
 	b.state.Safe = b.Safe
-	ctx.Play(b.Crash)
+	sound.Play(ctx, b.Crash)
 	ctx.Announce(HullChanged{Hearts: b.Hearts - b.state.Lost})
 	hull, ok := ctx.Entity(b.Hull)
 	if !ok {

@@ -5,10 +5,9 @@ import "github.com/fredrikkvalvik/gomeng/engine/script"
 // Clock counts its updates. A click on its entity sets the speed.
 type Clock struct {
 	Updates int
-	Longest float64         // seconds in one update
-	Speed   float64         // what a click sets
-	Fade    bool            // fade out in a second
-	Sound   script.SoundRef `optional:"true"` // to play in every update
+	Longest float64 // seconds in one update
+	Speed   float64 // what a click sets
+	Fade    bool    // fade out in a second
 }
 
 func (c *Clock) ScriptName() string { return "Clock" }
@@ -18,9 +17,6 @@ func (c *Clock) Handlers() []script.Handler { return []script.Handler{script.On(
 func (c *Clock) Update(ctx script.Context, dt float64) {
 	c.Updates++
 	c.Longest = max(c.Longest, dt)
-	if c.Sound.IsSet() {
-		ctx.Play(c.Sound)
-	}
 	if c.Fade {
 		c.Fade = false
 		ctx.Animate("fade", 1, script.Linear, func(ctx script.Context, t float64) {

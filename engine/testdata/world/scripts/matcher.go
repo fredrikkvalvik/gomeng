@@ -33,7 +33,6 @@ func (m *Matcher) Start(ctx script.Context) { ctx.Send(ctx.Ref(), m.Refs) }
 func (m *Matcher) Handlers() []script.Handler { return []script.Handler{script.On(m.compare)} }
 
 func (m *Matcher) compare(ctx script.Context, r Refs) {
-	music, _ := script.Get[script.Music](ctx)
 	sprite, _ := script.Get[script.Sprite](ctx)
 	text, _ := script.Get[script.Text](ctx)
 	equal := []string{}
@@ -43,7 +42,7 @@ func (m *Matcher) compare(ctx script.Context, r Refs) {
 		}
 	}
 	note("Image", r.Image == m.Refs.Image && r.Image == sprite.Image)
-	note("Sound", r.Sound == m.Refs.Sound && r.Sound == music.File)
+	note("Sound", r.Sound == m.Refs.Sound && r.Sound != script.SoundRef{})
 	note("Model", r.Model == m.Refs.Model && r.Model != script.ModelRef{})
 	note("Font", r.Font == m.Refs.Font && r.Font == text.Font)
 	note("Template", r.Template == m.Refs.Template && map[script.TemplateRef]bool{r.Template: true}[m.Refs.Template])

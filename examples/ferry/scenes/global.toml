@@ -14,10 +14,13 @@ buttonPointed = "assets/button-lit.png"
 buttonHeld = "assets/button-held.png"
 buttonOff = "assets/button-off.png"
 buttonEdge = 4
-buttonSound = "assets/click.wav"
 font = "pixel"
 textSize = 8.0
 textColor = "#fbf7ea"
+
+[[entity.component]]
+type = "sound.Buttons"
+pressed = "assets/click.wav"
 
 [[entity]]
 id = "ki8uyt"
@@ -25,7 +28,7 @@ name = "Music"
 position = [0.0, 0.0]
 
 [[entity.component]]
-type = "Music"
+type = "sound.Music"
 file = "assets/music.wav"
 volume = 0.35
 

@@ -104,29 +104,3 @@ func (l *Looker) Update(ctx script.Context, dt float64) {
 		script.Set(ctx, anchor)
 	}
 }
-
-// Band makes music without a Music: a tune and a drum that stay in time. When
-// the tune changes, one fades into the other.
-type Band struct {
-	Tune, Drum script.SoundRef // files
-	Excited    float64         // how loud the drum is
-
-	Now         script.SoundRef `optional:"true"` // the file of the tune that plays
-	TuneID, Hit string          // IDs
-}
-
-func (b *Band) ScriptName() string { return "Band" }
-
-func (b *Band) Update(ctx script.Context, dt float64) {
-	if b.Now != b.Tune {
-		b.Now = b.Tune
-		ctx.StopSound(b.TuneID)
-		ctx.StopSound(b.Hit)
-		b.TuneID = ctx.PlaySound(script.Sound{File: b.Tune, Volume: 1, Loop: true, Group: "music", Fade: 1})
-		b.Hit = ctx.PlaySound(script.Sound{File: b.Drum, Loop: true, Group: "music", Fade: 1})
-	}
-	if drum, ok := ctx.Sound(b.Hit); ok {
-		drum.Volume = b.Excited
-		ctx.SetSound(b.Hit, drum)
-	}
-}

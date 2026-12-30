@@ -8,7 +8,7 @@ import (
 
 // arrange places what has a Stack or an Anchor to place it, by setting its
 // position. Everything else then works as for any other entity. It also
-// finds the themes and the music, and if there is a 3D world. It only does something after
+// finds the themes, and if there is a 3D world. It only does something after
 // g.arranged was set to false, which everything must do that changes how large an entity
 // is, or if it is there.
 func (g *game) arrange() {
@@ -16,10 +16,7 @@ func (g *game) arrange() {
 		return
 	}
 	g.arranged = true
-	g.themes, g.music = nil, nil
-	if e := g.find(scene.Has[scene.Music]); e != nil {
-		g.music = scene.ComponentsOf[scene.Music](e)[0]
-	}
+	g.themes = nil
 	if g.global != nil {
 		for _, e := range g.global.scene.Entities() {
 			g.themes = append(g.themes, scene.ComponentsOf[scene.Theme](e)...)

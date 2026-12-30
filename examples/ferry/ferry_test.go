@@ -304,7 +304,7 @@ func TestTheWholeGame(t *testing.T) {
 	skipIfShort(t)
 	g := gametest.Start(t, scripts.Host())
 	g.Wait(0.5)
-	assert.EqualValues(t, "assets/music.wav", g.Music())
+	assert.True(t, slices.ContainsFunc(g.Sounds(), func(v script.Voice) bool { return v.File.String() == "assets/music.wav" }))
 	assert.Equal(t, "Play", g.Selected())
 	g.Click("How to play")
 	g.Wait(0.5)

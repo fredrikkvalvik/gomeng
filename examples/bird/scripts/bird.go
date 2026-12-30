@@ -3,6 +3,7 @@ package scripts
 import (
 	"github.com/fredrikkvalvik/gomeng/engine/script"
 	"github.com/fredrikkvalvik/gomeng/packages/physics2d"
+	"github.com/fredrikkvalvik/gomeng/packages/sound"
 )
 
 func init() {
@@ -41,7 +42,7 @@ func (b *Bird) press(ctx script.Context, pressed script.KeyPressed) {
 		ctx.Announce(Started{})
 	}
 	physics2d.SetVelocity(ctx, script.Vec2{Y: -b.Flap}) // every flap is the same
-	ctx.Play(b.Wings)
+	sound.Play(ctx, b.Wings)
 }
 
 func (b *Bird) touch(ctx script.Context, touched physics2d.Touched) {
@@ -53,7 +54,7 @@ func (b *Bird) touch(ctx script.Context, touched physics2d.Touched) {
 	body.Upright = false
 	body.Spin = 200
 	script.Set(ctx, body)
-	ctx.Play(b.Bump)
+	sound.Play(ctx, b.Bump)
 	ctx.Announce(Crashed{})
 	ctx.After(b.Rest, Again{})
 }

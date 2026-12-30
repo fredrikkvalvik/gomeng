@@ -46,7 +46,6 @@ func TestGame(t *testing.T) {
 	g.Reload()
 	assert.Equal(t, "other", g.Scene(), "it goes on where it was")
 	assert.Equal(t, 30., g.Find("Other").Rotation())
-	assert.Empty(t, g.Music())
 	assert.Empty(t, g.Sounds())
 	assert.Empty(t, g.Problem())
 	assert.Empty(t, g.Logs())

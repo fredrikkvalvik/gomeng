@@ -1,6 +1,9 @@
 package scripts
 
-import "github.com/fredrikkvalvik/gomeng/engine/script"
+import (
+	"github.com/fredrikkvalvik/gomeng/engine/script"
+	"github.com/fredrikkvalvik/gomeng/packages/sound"
+)
 
 func init() {
 	script.Register(func() script.Script { return &Ambience{Volume: 1} })
@@ -17,7 +20,7 @@ type Ambience struct {
 func (a *Ambience) ScriptName() string { return "Ambience" }
 
 func (a *Ambience) Update(ctx script.Context, dt float64) {
-	if _, ok := ctx.Sound(a.Playing); !ok {
-		a.Playing = ctx.PlaySound(script.Sound{File: a.File, Volume: a.Volume, Loop: true, Fade: 1.5})
+	if _, ok := sound.Get(ctx, a.Playing); !ok {
+		a.Playing = sound.Start(ctx, sound.Sound{File: a.File, Volume: a.Volume, Loop: true, Fade: 1.5})
 	}
 }

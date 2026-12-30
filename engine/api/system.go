@@ -23,6 +23,10 @@ import (
 //	// and systems send does not come here.
 //	Hear(game Game, on EntityRef, message any)
 //
+//	// Sounds returns what is to be heard now. The engine asks after every update, and plays
+//	// what all systems say. In previews it does not ask.
+//	Sounds() []Voice
+//
 // One that has SaveState and LoadState, like a script, keeps its state over a reload.
 type System any
 

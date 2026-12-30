@@ -24,8 +24,8 @@ func shapeOf(t *testing.T, fields []api.FieldShape, name string) api.FieldShape 
 func TestFieldsOfComponents(t *testing.T) {
 	types := EngineTypes()
 	assert.Equal(t, api.Shape{Kind: api.KindString, Refers: api.SheetRef{}.RefersTo()}, shapeOf(t, types.Fields("Sprite"), "Sheet").Shape)
-	assert.Equal(t, &api.Limits{Least: 0, Most: 1}, shapeOf(t, types.Fields("Music"), "Volume").Limits)
-	assert.Nil(t, shapeOf(t, types.Fields("Music"), "File").Limits)
+	assert.Equal(t, &api.Limits{Least: 0, Most: 170}, shapeOf(t, types.Fields("Camera3D"), "Angle").Limits)
+	assert.Nil(t, shapeOf(t, types.Fields("Sprite"), "Image").Limits)
 	assert.Nil(t, types.Fields("Script"))
 	assert.Nil(t, types.Fields("Glow"))
 }
@@ -76,8 +76,7 @@ func TestCheckOfComponents(t *testing.T) {
 		}
 		return ""
 	}
-	assert.Empty(t, check("Music", &Music{Volume: 1}))
-	assert.Equal(t, "the Volume of a Music must be a number from 0 to 1, not 1.5", check("Music", &Music{Volume: 1.5}))
+	assert.Equal(t, "the Angle of a Camera3D must be a number from 0 to 170, not 171", check("Camera3D", &Camera3D{Angle: 171, Far: 1}))
 	assert.Equal(t, "the Zoom of a Camera must be a number more than 0, not 0", check("Camera", &Camera{}))
 	assert.Equal(t, "the Zoom of a Camera must be a number more than 0, not NaN", check("Camera", &Camera{Zoom: math.NaN()}))
 	assert.Equal(t, "the Size of a Panel must be a number from 0 up, not -1", check("Panel", &Panel{Size: api.Vec2{X: 5, Y: -1}}))

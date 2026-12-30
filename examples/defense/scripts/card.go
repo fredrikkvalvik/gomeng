@@ -4,6 +4,7 @@ import (
 	"strconv"
 
 	"github.com/fredrikkvalvik/gomeng/engine/script"
+	"github.com/fredrikkvalvik/gomeng/packages/sound"
 )
 
 func init() {
@@ -40,7 +41,7 @@ func (c *Card) Handlers() []script.Handler {
 func (c *Card) Become(ctx script.Context, dealt Dealt) {
 	c.state.Kind = dealt.Kind
 	label(ctx, c.Face, cardOf(dealt.Kind))
-	ctx.Play(c.Deal)
+	sound.Play(ctx, c.Deal)
 	ctx.Announce(StatusAsked{Who: ctx.Ref()})
 }
 

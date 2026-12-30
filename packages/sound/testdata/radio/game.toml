@@ -1,0 +1,6 @@
+format = 1
+id = "gomeng-radio"
+width = 200
+height = 100
+start = "main"
+global = "global"

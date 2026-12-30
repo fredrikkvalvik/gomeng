@@ -4,6 +4,7 @@ import (
 	"slices"
 
 	"github.com/fredrikkvalvik/gomeng/engine/script"
+	"github.com/fredrikkvalvik/gomeng/packages/sound"
 )
 
 func init() {
@@ -64,7 +65,7 @@ func (d *Day) call(ctx script.Context) {
 		d.Waiters = append(waiters, Waiter{At: trip.From, Who: who})
 		ctx.Announce(WaitersChanged{Waiters: d.Waiters})
 		if d.Time > 1 {
-			ctx.Play(d.Horn)
+			sound.Play(ctx, d.Horn)
 		}
 		return // the next one can come in the next update
 	}

@@ -6,6 +6,7 @@ import (
 	"github.com/fredrikkvalvik/gomeng/engine/script"
 	"github.com/fredrikkvalvik/gomeng/packages/random"
 	"github.com/fredrikkvalvik/gomeng/packages/saves"
+	"github.com/fredrikkvalvik/gomeng/packages/sound"
 )
 
 func init() {
@@ -110,7 +111,7 @@ func (r *Rules) Fight(ctx script.Context, asked WaveAsked) {
 		return
 	}
 	r.state.Phase = fighting
-	ctx.Play(r.Horn)
+	sound.Play(ctx, r.Horn)
 	ctx.Announce(WaveStarted{Wave: r.state.Wave})
 	ctx.Announce(r.status())
 }

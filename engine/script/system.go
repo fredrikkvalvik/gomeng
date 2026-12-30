@@ -26,6 +26,10 @@ type (
 	//	// scripts and systems send does not come here.
 	//	Hear(game script.Game, on script.EntityRef, message any)
 	//
+	//	// Sounds returns what is to be heard now. The engine asks after every update, and
+	//	// plays what all systems say. In previews it does not ask.
+	//	Sounds() []script.Voice
+	//
 	// If it is Stateful too, what it keeps survives a reload of the scripts.
 	System = api.System
 	// Loader makes a system for every game that runs. NewHost takes it.
@@ -35,6 +39,9 @@ type (
 	Subject = api.Subject
 	// Game is the running game as systems see it.
 	Game = api.Game
+	// Voice is a sound that is to be heard, for the Sounds of a system. The package sound
+	// makes them.
+	Voice = api.Voice
 )
 
 // These are parts of the engine that packages can use. Loaded finds them, as it finds systems:
@@ -45,6 +52,8 @@ type (
 	Running = api.Running
 	// Disk keeps bytes until the next time the game runs. The package saves is made of it.
 	Disk = api.Disk
+	// Audio knows the files of sounds.
+	Audio = api.Audio
 )
 
 // NewLoader returns what a game gives to NewHost to have a system. make is called once for

@@ -1,6 +1,9 @@
 package scripts
 
-import "github.com/fredrikkvalvik/gomeng/engine/script"
+import (
+	"github.com/fredrikkvalvik/gomeng/engine/script"
+	"github.com/fredrikkvalvik/gomeng/packages/sound"
+)
 
 func init() {
 	script.Register(func() script.Script { return &Enemy{} })
@@ -89,7 +92,7 @@ func (e *Enemy) Suffer(ctx script.Context, hit Hit) {
 	}
 	e.state.Health -= hit.Damage
 	if e.state.Health <= 0 {
-		ctx.Play(e.Fall)
+		sound.Play(ctx, e.Fall)
 		e.leave(ctx, 0)
 		return
 	}

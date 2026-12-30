@@ -177,11 +177,6 @@ func (g *game) press(e *scene.Entity) {
 	if len(buttons) == 0 || buttons[0].Disabled {
 		return
 	}
-	if theme := g.theme(e, func(t *scene.Theme) bool { return t.ButtonSound.IsSet() }); theme != nil {
-		if _, err := g.sounds.play(api.Sound{File: theme.ButtonSound, Volume: 1}, g.worldOf(e.ID()), e.ID(), g.groupVolume("")); err != nil {
-			g.logger().Error("sound not played", "error", err)
-		}
-	}
 	if !g.tellAbove(e, api.Pressed{Entity: entityRef(e.ID())}) {
 		g.warnOnce("a button was pressed, but no script on it or its parents handles Pressed", e)
 	}

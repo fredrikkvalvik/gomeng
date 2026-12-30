@@ -63,7 +63,6 @@ var engineTypes = func() *Catalogue {
 	add(c, "Surroundings", Surroundings{Sky: "#8fb8de", Light: "#9aa2b4", Fog: "#8fb8de", FogStart: 20})
 	add(c, "Camera3D", Camera3D{Angle: 45, Height: 10, Far: 200, Screen: true})
 	add(c, "View3D", View3D{Size: api.Vec2{X: 160, Y: 90}})
-	add(c, "Music", Music{Volume: 1})
 	add(c, "Tilemap", newTilemap())
 	add(c, "Panel", Panel{Size: api.Vec2{X: 100, Y: 60}})
 	add(c, "Button", Button{Size: api.Vec2{X: 80, Y: 20}})

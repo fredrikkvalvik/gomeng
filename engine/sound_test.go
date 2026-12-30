@@ -3,6 +3,7 @@ package engine
 import (
 	"bytes"
 	"encoding/binary"
+	"math"
 	"os"
 	"path/filepath"
 	"testing"
@@ -11,7 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
-	"github.com/fredrikkvalvik/gomeng/engine/scene"
+	"github.com/fredrikkvalvik/gomeng/engine/script"
 )
 
 // wavFile writes a WAV file with one channel.
@@ -38,86 +39,105 @@ func silence(t *testing.T, name string, seconds float64) string {
 	return wavFile(t, name, 8000, int(seconds*8000), func(int) int16 { return 0 })
 }
 
-func TestSounds(t *testing.T) {
+func voiceOf(id, file string) api.Voice {
+	return api.Voice{ID: id, File: api.RefTo[api.SoundRef](file), Volume: 1, Pitch: 1}
+}
+
+func (s *sounds) ids() (ids []string) {
+	for _, v := range s.voices {
+		ids = append(ids, v.ID)
+	}
+	return ids
+}
+
+func TestSoundsFollowTheList(t *testing.T) {
 	s := newSounds(anywhere{})
 	hit := silence(t, "hit.wav", 1)
-	start := func(path string) error {
-		_, err := s.play(api.Sound{File: api.RefTo[api.SoundRef](path), Volume: 1}, &world{}, "", 1)
-		return err
-	}
-	play := func(times int, apart float64) int {
-		for range times {
-			require.NoError(t, start(hit))
-			require.NoError(t, s.update(apart))
-		}
-		return len(s.voices)
-	}
-	assert.Equal(t, 1, play(5, 0.001), "all at once sound like one")
-	assert.Equal(t, mostAlike, play(10, 0.05))
-	require.NoError(t, s.update(1))
-	assert.Empty(t, s.voices, "they are over")
+	a, b := voiceOf("a", hit), voiceOf("b", hit)
+	assert.Empty(t, s.follow([]api.Voice{a, b, {ID: "no file"}}))
+	assert.Equal(t, []string{"a", "b"}, s.ids())
+	first := s.voices[0]
+	a.At, a.Volume = 0.5, 0.25
+	assert.Empty(t, s.follow([]api.Voice{b, a}))
+	assert.Same(t, first, s.voices[1], "it goes on")
+	assert.Equal(t, a, first.Voice)
+	a.Loop = true
+	assert.Empty(t, s.follow([]api.Voice{a}))
+	assert.NotSame(t, first, s.voices[0], "it is another sound with the same ID")
+	assert.Empty(t, s.follow(nil))
+	assert.Empty(t, s.voices)
+}
 
-	s.pause(true)
-	assert.Zero(t, play(1, 0))
-	s.pause(false)
-
-	assert.ErrorContains(t, start("missing.wav"), "load sound")
+func TestVoicesThatCannotBeHeard(t *testing.T) {
+	s := newSounds(anywhere{})
+	hit := silence(t, "hit.wav", 1)
 	text := filepath.Join(t.TempDir(), "words.txt")
 	require.NoError(t, os.WriteFile(text, nil, 0o644))
-	assert.ErrorContains(t, start(text), "only WAV and OGG")
 	broken := filepath.Join(t.TempDir(), "broken.ogg")
 	require.NoError(t, os.WriteFile(broken, []byte("no"), 0o644))
-	assert.ErrorContains(t, start(broken), "broken.ogg")
-}
-
-func TestMusicFades(t *testing.T) {
-	s := newSounds(anywhere{})
-	calm := &scene.Music{File: api.RefTo[api.SoundRef](silence(t, "calm.wav", 1)), Volume: 1}
-	wild := &scene.Music{File: api.RefTo[api.SoundRef](silence(t, "wild.wav", 1)), Volume: 1}
-	plays := func(dt float64, music *scene.Music) map[string]float64 {
-		require.NoError(t, s.want(music))
-		require.NoError(t, s.update(dt))
-		levels := map[string]float64{}
-		for _, v := range s.voices {
-			levels[filepath.Base(v.sound.File.String())] = v.level
-		}
-		return levels
-	}
-	assert.Equal(t, map[string]float64{"calm.wav": 1}, plays(0.1, calm), "the first one begins at once")
-	assert.Equal(t, map[string]float64{"calm.wav": 0.75, "wild.wav": 0.25}, plays(0.25, wild))
-	assert.Equal(t, map[string]float64{"calm.wav": 0.875, "wild.wav": 0.125}, plays(0.125, calm), "it comes back")
-	assert.Len(t, plays(1, wild), 1)
-	assert.Empty(t, plays(1, nil))
-}
-
-func TestSoundsInAGame(t *testing.T) {
-	click, tune := silence(t, "click.wav", 1), silence(t, "tune.wav", 1)
-	h := newHand(t,
-		withScript(part(t, "menu", "", &scene.Theme{ButtonSound: api.RefTo[api.SoundRef](click)}), "Menu"),
-		part(t, "Play", "menu", button(20, 10)),
-		part(t, "music", "", &scene.Music{File: api.RefTo[api.SoundRef](tune), Volume: 0.5}),
-	)
-	h.g.sounds.stop()
-	h.g.sounds.pause(false)
-	h.moves(0, 0)
-	assert.Equal(t, tune, h.g.music.File.String())
-	h.presses(0, 0)
-	h.releases(0, 0)
-	require.Len(t, h.g.sounds.voices, 1)
-	assert.Equal(t, click, h.g.sounds.voices[0].sound.File.String())
-
-	logs := logged(t)
-	add(t, h.g, touchable("clock", "Clock", 50, 50))
-	h.sets("clock", "Sound", textValue("missing.wav"))
-	h.g.step(0.1)
-	h.g.step(0.1)
-	assert.Equal(t, 1, bytes.Count(logs.Bytes(), []byte("sound not played")), logs.String())
-	assert.Empty(t, h.g.ScriptProblem())
-
-	for wrong, music := range map[string]*scene.Music{
-		"load sound": {File: api.RefTo[api.SoundRef]("missing.ogg"), Volume: 1},
-		"Volume":     {Volume: 2},
+	for problem, change := range map[string]func(v *api.Voice){
+		"load sound: open": func(v *api.Voice) { v.File = api.RefTo[api.SoundRef]("missing.wav") },
+		"only WAV and OGG": func(v *api.Voice) { v.File = api.RefTo[api.SoundRef](text) },
+		"broken.ogg":       func(v *api.Voice) { v.File = api.RefTo[api.SoundRef](broken) },
+		"the Volume":       func(v *api.Voice) { v.Volume = math.NaN() },
+		"the Pitch":        func(v *api.Voice) { v.Pitch = 0 },
+		"the Pan":          func(v *api.Voice) { v.Pan = -2 },
+		"the At":           func(v *api.Voice) { v.At = 1.5 },
+		"the LoopFrom":     func(v *api.Voice) { v.Loop, v.LoopFrom = true, 1 },
+		"has the ID":       func(v *api.Voice) { v.ID = "good" },
 	} {
-		assert.ErrorContains(t, h.g.Apply(atTheEnd(h.g.current.scene, []scene.EntityData{part(t, "wrong", "", music)})), wrong)
+		wrong := voiceOf("wrong", hit)
+		change(&wrong)
+		problems := s.follow([]api.Voice{voiceOf("good", hit), wrong})
+		if assert.Len(t, problems, 1, problem) {
+			assert.ErrorContains(t, problems[0], problem)
+		}
+		assert.Equal(t, []string{"good"}, s.ids(), "the others are heard")
+	}
+}
+
+// singer is a system that wants a list of voices.
+type singer struct {
+	voices []api.Voice
+	fails  bool
+}
+
+func (s *singer) Sounds() []script.Voice {
+	if s.fails {
+		panic("hoarse")
+	}
+	return s.voices
+}
+
+func TestSoundsOfSystems(t *testing.T) {
+	hit := silence(t, "hit.wav", 1)
+	g := newSmall(t, "")
+	logs := logged(t)
+	one, two := &singer{voices: []api.Voice{voiceOf("a", hit)}}, &singer{voices: []api.Voice{voiceOf("b", hit), voiceOf("c", "none.wav")}}
+	for _, s := range []*singer{one, two} {
+		all, err := newSystems([]api.Loader{script.NewLoader(func() *singer { return s })})
+		require.NoError(t, err)
+		g.systems = append(g.systems[:len(g.systems):len(g.systems)], all...)
+	}
+	g.step(0.1)
+	assert.Empty(t, g.sounds.voices, "previews only call step")
+	play := func() { g.play(0.1, pointing{outside: true}, typing{}) }
+	play()
+	play()
+	assert.Equal(t, []string{"a", "b"}, g.sounds.ids())
+	assert.Equal(t, 1, bytes.Count(logs.Bytes(), []byte("sound not played")), logs.String())
+	assert.Empty(t, g.ScriptProblem())
+
+	one.fails = true
+	play()
+	assert.Equal(t, []string{"b"}, g.sounds.ids(), "one that is stopped is silent")
+
+	audio := script.Loaded[script.Audio](systemGame{g})
+	seconds, ok := audio.Length(api.RefTo[api.SoundRef](hit))
+	assert.True(t, ok)
+	assert.Equal(t, 1., seconds)
+	for _, none := range []string{"", "none.wav"} {
+		_, ok = audio.Length(api.RefTo[api.SoundRef](none))
+		assert.False(t, ok)
 	}
 }

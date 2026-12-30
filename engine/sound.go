@@ -2,7 +2,6 @@ package engine
 
 import (
 	"bytes"
-	"errors"
 	"fmt"
 	"io"
 	"io/fs"
@@ -13,7 +12,6 @@ import (
 	"github.com/ebitengine/oto/v3"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
-	"github.com/fredrikkvalvik/gomeng/engine/scene"
 	"github.com/fredrikkvalvik/gomeng/engine/soundfile"
 )
 
@@ -22,43 +20,23 @@ const (
 	// buffered is how much is ready to be heard. With less there are gaps when the
 	// computer is busy, and with more it takes longer before a change is heard.
 	buffered = 100 * time.Millisecond
-
-	// mostAlike is how many of the same sound can be heard at once, and mostSounds
-	// how many sounds in all. More are a blast of noise. Loops do not count.
-	mostAlike  = 4
-	mostSounds = 24
-	mostLoops  = 24
-	// apart is how many seconds must be between two of the same sound. Closer
-	// together, they only sound like a louder one.
-	apart = 0.04
 	// longFile is how many seconds a file must have to be decoded while it plays.
 	longFile = 5
-
-	leastPitch, mostPitch = 0.25, 4
-
-	// musicGroup is the group that the player's volume for music counts for.
-	musicGroup = "music"
-	// musicFade is how many seconds one Music takes to make way for another.
-	musicFade = 1
 )
 
-// sounds plays the sounds and the music of a game. It keeps the books: what
-// plays, where in its file it is, and how loud. The mixers follow them.
+// sounds lets the sounds be heard that the systems of a game list. What plays, and how loud,
+// is up to them.
 type sounds struct {
-	audible bool // it uses the computer's sound; if not, it only keeps the books
+	audible bool // it uses the computer's sound; if not, it only follows
 	// device is nil until something is to be heard.
 	device *oto.Context
 
 	source fs.FS // the files of the game
 	files  map[api.SoundRef]soundFile
-	voices []*voice  // in the order they began
+	voices []*voice  // as in the last list
 	loops  *output   // all that loop, so that they stay in time; nil until there is one
 	last   []*output // of voices that are over, but the end of them is still to be heard
 	paused bool      // by the editor
-
-	soundVolume, musicVolume float64 // the player's setting
-	stored, latest           volume  // that is on the disk, and that of the last update
-	unchanged                float64 // seconds since the setting last changed
 }
 
 // soundFile is a file that has been read.
@@ -68,21 +46,9 @@ type soundFile struct {
 	seconds float64 // how long it is
 }
 
-// voice is one sound that plays: one from a script, or the Music of a scene.
+// voice is one that plays.
 type voice struct {
-	id     string
-	sound  api.Sound
-	world  *world // where it was started; nil for a Music, which goes from scene to scene
-	entity string // the ID of the one it belongs to
-
-	age     float64 // seconds
-	at      float64 // seconds into the file
-	until   float64 // how long the file is
-	level   float64 // how far it has faded in
-	group   float64 // the volume of its group, as it was while its scene ran
-	leaving bool    // it is fading out
-	still   bool    // it waits for the end of a pause
-
+	api.Voice
 	tape *tape   // nil if nothing is audible
 	own  *output // nil for a loop
 }
@@ -94,7 +60,31 @@ type output struct {
 }
 
 func newSounds(source fs.FS) *sounds {
-	return &sounds{source: source, files: map[api.SoundRef]soundFile{}, soundVolume: 1, musicVolume: 1}
+	return &sounds{source: source, files: map[api.SoundRef]soundFile{}}
+}
+
+// hear plays what the systems say is to be heard now. Previews do not call it, so they are
+// silent.
+func (g *game) hear() {
+	var wanted []api.Voice
+	each(g, func(s speaker) { wanted = append(wanted, s.Sounds()...) })
+	for _, err := range g.sounds.follow(wanted) {
+		g.failOnce("sound not played", err)
+	}
+}
+
+// audioPart is what packages can ask about sounds.
+type audioPart struct{ game *game }
+
+func (p audioPart) Length(file api.SoundRef) (seconds float64, ok bool) {
+	if !file.IsSet() {
+		return 0, false
+	}
+	if err := p.game.sounds.load(file); err != nil {
+		p.game.failOnce("sound not played", err)
+		return 0, false
+	}
+	return p.game.sounds.files[file].seconds, true
 }
 
 // load makes sure that a file is there and is a sound. An empty path has not
@@ -127,102 +117,130 @@ func decode(path api.SoundRef, data []byte) (*soundfile.Stream, error) {
 	return s, nil
 }
 
-// check returns the sound with what was left out filled in, or what is wrong
-// with it.
-func (s *sounds) check(sound api.Sound) (api.Sound, error) {
-	if sound.Pitch == 0 {
-		sound.Pitch = 1
+// check says what is wrong with a voice in a list.
+func (s *sounds) check(v api.Voice) error {
+	if err := s.load(v.File); err != nil {
+		return err
 	}
-	if err := s.load(sound.File); err != nil {
-		return sound, err
+	if slices.ContainsFunc(s.voices, func(other *voice) bool { return other.ID == v.ID }) {
+		return fmt.Errorf("%s: another voice has the ID %q", v.File, v.ID)
 	}
-	seconds := s.files[sound.File].seconds
+	seconds := s.files[v.File].seconds
 	for _, field := range []struct {
 		name               string
 		value, least, most float64
 	}{
-		{"Volume", sound.Volume, 0, 1},
-		{"Pitch", sound.Pitch, leastPitch, mostPitch},
-		{"Pan", sound.Pan, -1, 1},
-		{"Fade", sound.Fade, 0, math.MaxFloat64},
-		{"From", sound.From, 0, seconds},
-		{"LoopFrom", sound.LoopFrom, 0, seconds},
+		{"Volume", v.Volume, 0, 1},
+		{"Pitch", v.Pitch, 0.25, 4},
+		{"Pan", v.Pan, -1, 1},
+		{"At", v.At, 0, seconds},
+		{"LoopFrom", v.LoopFrom, 0, seconds},
 	} {
 		if !(field.value >= field.least && field.value <= field.most) { // also if it is not a number
-			return sound, fmt.Errorf("%s: %s must be from %v to %v, but is %v", sound.File, field.name, field.least, field.most, field.value)
+			return fmt.Errorf("%s: the %s of a voice must be from %v to %v, but is %v", v.File, field.name, field.least, field.most, field.value)
 		}
 	}
-	if sound.Loop && frameAt(sound.LoopFrom) >= frameAt(seconds) {
-		return sound, fmt.Errorf("%s: LoopFrom is the end of the file", sound.File)
+	if v.Loop && frameAt(v.LoopFrom) >= frameAt(seconds) {
+		return fmt.Errorf("%s: the LoopFrom of a voice is the end of the file", v.File)
 	}
-	return sound, nil
+	return nil
 }
 
 func frameAt(seconds float64) int64 { return int64(math.Round(seconds * sampleRate)) }
 
-// play begins a sound and returns its ID, which is empty if too much can be
-// heard already. The group is the volume of its group.
-func (s *sounds) play(sound api.Sound, w *world, entity string, group float64) (id string, err error) {
-	if !sound.File.IsSet() {
-		return "", nil
-	}
-	if sound, err = s.check(sound); err != nil {
-		return "", err
-	}
-	if sound.Loop {
-		if s.count(func(v *voice) bool { return v.sound.Loop && v.world != nil }) >= mostLoops {
-			return "", fmt.Errorf("%s: there are %d loops already", sound.File, mostLoops)
-		}
-	} else if s.paused || s.crowded(sound.File) {
-		return "", nil
-	}
-	v := &voice{id: scene.NewID(), sound: sound, world: w, entity: entity, at: sound.From, group: group}
-	if sound.Fade == 0 {
-		v.level = 1
-	}
-	if err := s.begin(v); err != nil {
-		return "", err
-	}
-	return v.id, nil
-}
-
-func (s *sounds) count(which func(*voice) bool) (n int) {
-	for _, v := range s.voices {
-		if which(v) {
-			n++
-		}
-	}
-	return n
-}
-
-// crowded says if one more sound from a file would be too much.
-func (s *sounds) crowded(file api.SoundRef) bool {
-	once := func(v *voice) bool { return !v.sound.Loop }
-	alike := func(v *voice) bool { return once(v) && v.sound.File == file }
-	return s.count(once) >= mostSounds || s.count(alike) >= mostAlike ||
-		s.count(func(v *voice) bool { return alike(v) && v.age < apart }) > 0
-}
-
-// begin adds a voice, from the place it is at. A loop is heard from the next
-// update on, together with all others that began in this one.
-func (s *sounds) begin(v *voice) error {
-	v.until = s.files[v.sound.File].seconds
-	if s.audible {
-		src, err := s.decoded(v.sound.File)
+// follow makes a list what is heard. It returns what has gone wrong.
+func (s *sounds) follow(wanted []api.Voice) (problems []error) {
+	fail := func(err error) {
 		if err != nil {
-			return err
-		}
-		if v.tape, err = newTape(src, frameAt(v.at), v.sound.Loop, frameAt(v.sound.LoopFrom)); err != nil {
-			return fmt.Errorf("play %s: %w", v.sound.File, err)
-		}
-		if !v.sound.Loop {
-			if v.own, err = s.open(&mixer{ends: true, wanted: []track{s.track(v)}}); err != nil {
-				return err
-			}
+			problems = append(problems, err)
 		}
 	}
-	s.voices = append(s.voices, v)
-	return nil
+	if s.audible && s.device != nil {
+		if err := s.device.Err(); err != nil {
+			s.audible = false
+			fail(fmt.Errorf("the game is silent: %w", err))
+		}
+	}
+	if !s.paused {
+		s.last = slices.DeleteFunc(s.last, func(o *output) bool { return !o.player.IsPlaying() })
+	}
+	before := s.voices
+	s.voices = nil
+	for _, w := range wanted {
+		if !w.File.IsSet() {
+			continue
+		}
+		if err := s.check(w); err != nil {
+			fail(err)
+			continue
+		}
+		i := slices.IndexFunc(before, func(v *voice) bool {
+			return v.ID == w.ID && v.File == w.File && v.Loop == w.Loop && v.LoopFrom == w.LoopFrom
+		})
+		if i >= 0 {
+			before[i].Voice = w
+			s.voices = append(s.voices, before[i])
+			before = slices.Delete(before, i, i+1)
+			continue
+		}
+		v := &voice{Voice: w}
+		fail(s.begin(v))
+		s.voices = append(s.voices, v) // also if it failed, or it would try again all the time
+	}
+	for _, v := range before {
+		s.end(v)
+	}
+	var loops []track
+	for _, v := range s.voices {
+		switch {
+		case v.tape == nil:
+		case v.own != nil:
+			fail(v.own.problem())
+			v.own.set([]track{v.track()})
+		default:
+			loops = append(loops, v.track())
+		}
+	}
+	if s.loops != nil {
+		fail(s.loops.problem())
+		s.loops.set(loops)
+	} else if len(loops) > 0 {
+		var err error
+		s.loops, err = s.open(&mixer{wanted: loops})
+		fail(err)
+	}
+	return problems
+}
+
+// begin gets a voice ready, from the place it is at. Loops are heard together with all others
+// that begin in the same list.
+func (s *sounds) begin(v *voice) error {
+	if !s.audible {
+		return nil
+	}
+	src, err := s.decoded(v.File)
+	if err != nil {
+		return err
+	}
+	if v.tape, err = newTape(src, frameAt(v.At), v.Loop, frameAt(v.LoopFrom)); err != nil {
+		return fmt.Errorf("play %s: %w", v.File, err)
+	}
+	if !v.Loop {
+		v.own, err = s.open(&mixer{ends: true, wanted: []track{v.track()}})
+	}
+	return err
+}
+
+// end stops a voice that is no longer in the list, unless it was at its end: what is heard is
+// a little behind the list.
+func (s *sounds) end(v *voice) {
+	if v.own == nil {
+		return
+	}
+	if v.At < s.files[v.File].seconds-buffered.Seconds()*v.Pitch {
+		v.own.set(nil)
+	}
+	s.last = append(s.last, v.own)
 }
 
 // decoded returns the decoded file, for one voice.
@@ -260,174 +278,15 @@ func (s *sounds) open(m *mixer) (*output, error) {
 	return &output{m, player}, nil
 }
 
-// find returns the voice with an ID, or nil if it is over or about to be.
-func (s *sounds) find(id string) *voice {
-	for _, v := range s.voices {
-		if v.id == id && id != "" && !v.leaving {
-			return v
-		}
-	}
-	return nil
-}
-
-// change makes a voice sound like that from now on.
-func (s *sounds) change(v *voice, sound api.Sound) error {
-	sound, err := s.check(sound)
-	if err != nil {
-		return err
-	}
-	fixed := func(s api.Sound) api.Sound {
-		return api.Sound{File: s.File, Loop: s.Loop, From: s.From, LoopFrom: s.LoopFrom}
-	}
-	if fixed(sound) != fixed(v.sound) {
-		return fmt.Errorf("%s: the File, Loop, From and LoopFrom of a sound that plays cannot change", v.sound.File)
-	}
-	v.sound = sound
-	return nil
-}
-
-// leave makes a voice fade out. If it stands still, nobody hears it, so it ends.
-func (v *voice) leave() {
-	v.leaving = true
-	if v.still {
-		v.level = 0
-	}
-}
-
-// want makes a Music the one that plays, or none if it is nil.
-func (s *sounds) want(music *scene.Music) error {
-	var file api.SoundRef
-	if music != nil {
-		file = music.File
-	}
-	var wanted *voice
-	others := false
-	for _, v := range s.voices {
-		switch {
-		case v.world != nil:
-		case v.sound.File == file:
-			wanted = v
-		default:
-			others = true
-			v.leave()
-		}
-	}
-	if !file.IsSet() {
-		return nil
-	}
-	if wanted == nil {
-		if err := s.load(file); err != nil {
-			return err
-		}
-		wanted = &voice{sound: api.Sound{File: file, Pitch: 1, Loop: true, Group: musicGroup, Fade: musicFade}, group: 1}
-		if !others {
-			wanted.level = 1 // there is nothing to make way
-		}
-		if err := s.begin(wanted); err != nil {
-			return err
-		}
-	}
-	wanted.leaving, wanted.sound.Volume = false, music.Volume
-	return nil
-}
-
-// update moves on by dt seconds.
-func (s *sounds) update(dt float64) error {
-	var problems []error
-	if s.audible && s.device != nil {
-		if err := s.device.Err(); err != nil {
-			s.audible = false
-			problems = append(problems, fmt.Errorf("the game is silent: %w", err))
-		}
-	}
-	if !s.paused {
-		s.last = slices.DeleteFunc(s.last, func(o *output) bool { return !o.player.IsPlaying() })
-	}
-	s.voices = slices.DeleteFunc(s.voices, func(v *voice) bool {
-		if v.own != nil {
-			problems = append(problems, v.own.problem())
-		}
-		if v.passes(dt) {
-			return false
-		}
-		if v.own != nil {
-			if v.leaving {
-				v.own.set(nil)
-			}
-			s.last = append(s.last, v.own)
-		}
-		return true
-	})
-	var loops []track
-	for _, v := range s.voices {
-		switch {
-		case v.tape == nil:
-		case v.own != nil:
-			v.own.set([]track{s.track(v)})
-		default:
-			loops = append(loops, s.track(v))
-		}
-	}
-	if s.loops != nil {
-		problems = append(problems, s.loops.problem())
-		s.loops.set(loops)
-	} else if len(loops) > 0 {
-		var err error
-		s.loops, err = s.open(&mixer{wanted: loops})
-		problems = append(problems, err)
-	}
-	return errors.Join(problems...)
-}
-
-// passes moves a voice on by dt seconds. It returns false when it is over.
-func (v *voice) passes(dt float64) bool {
-	step := math.Inf(1)
-	if v.sound.Fade > 0 {
-		step = dt / v.sound.Fade
-	}
-	if v.leaving {
-		if v.level -= step; v.level <= 0 {
-			return false
-		}
-	} else if v.still {
-		return true
-	} else {
-		v.level = min(v.level+step, 1)
-	}
-	v.age += dt
-	if v.at += dt * v.sound.Pitch; v.at < v.until {
-		return true
-	}
-	if v.sound.Loop {
-		v.at = v.sound.LoopFrom + math.Mod(v.at-v.sound.LoopFrom, v.until-v.sound.LoopFrom)
-	}
-	return v.sound.Loop
-}
-
-// loudness is how loud a voice is with everything that counts.
-func (s *sounds) loudness(v *voice) float64 {
-	setting := s.soundVolume
-	if v.sound.Group == musicGroup {
-		setting = s.musicVolume
-	}
-	return v.sound.Volume * v.level * v.group * setting
-}
-
 // track returns what a mixer needs to know about a voice. In the middle both
 // sides are as loud as in the file, and to one side only the other gets quieter.
-func (s *sounds) track(v *voice) track {
-	loud := s.loudness(v)
+func (v *voice) track() track {
 	return track{v.tape, control{
-		left:  loud * min(1-v.sound.Pan, 1),
-		right: loud * min(1+v.sound.Pan, 1),
-		pitch: v.sound.Pitch,
-		still: v.still && !v.leaving,
+		left:  v.Volume * min(1-v.Pan, 1),
+		right: v.Volume * min(1+v.Pan, 1),
+		pitch: v.Pitch,
+		still: v.Held,
 	}}
-}
-
-// setVolume changes the player's setting, from 0 to 1.
-func (s *sounds) setVolume(sounds, music float64) {
-	s.soundVolume, s.musicVolume = min(max(sounds, 0), 1), min(max(music, 0), 1)
 }
 
 // outputs returns all that can be heard.

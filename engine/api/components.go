@@ -13,13 +13,6 @@ type Panel struct {
 	Border string   // the color of a thin border, for a panel with a Color
 }
 
-// Music plays a file over and over while its scene runs. If the next scene has
-// the same music, it goes on; otherwise one fades into the other.
-type Music struct {
-	File   SoundRef // path of a WAV or OGG file in the game's directory
-	Volume float64  `least:"0" most:"1"`
-}
-
 // Text shows words, centred on the entity from top to bottom.
 type Text struct {
 	Text  string
@@ -99,9 +92,8 @@ type Theme struct {
 	ButtonHeld    ImageRef `optional:"true"`
 	ButtonOff     ImageRef `optional:"true"`
 	ButtonEdge    int
-	ButtonSound   SoundRef `optional:"true"` // path of a WAV or OGG file, for when a button is pressed
-	Font          FontRef  `optional:"true"`
-	TextSize      float64  `least:"0"`
+	Font          FontRef `optional:"true"`
+	TextSize      float64 `least:"0"`
 	TextColor     string
 }
 

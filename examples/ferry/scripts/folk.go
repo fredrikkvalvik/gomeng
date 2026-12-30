@@ -4,6 +4,7 @@ import (
 	"math"
 
 	"github.com/fredrikkvalvik/gomeng/engine/script"
+	"github.com/fredrikkvalvik/gomeng/packages/sound"
 )
 
 func init() {
@@ -97,7 +98,7 @@ func (f *Folk) Land(ctx script.Context, asked GoAshore) {
 	to, home := spot(ctx, asked.Port, 1), spot(ctx, asked.Port, 4.5)
 	f.hop(ctx, func(ctx script.Context) script.Vec3 { return to }, func(ctx script.Context) {
 		ctx.Announce(Landed{})
-		ctx.Play(f.Arrive)
+		sound.Play(ctx, f.Arrive)
 		f.show(ctx, f.Wave)
 		ctx.Animate("home", 2.2, script.EaseIn, func(ctx script.Context, t float64) {
 			put(ctx, to.Mix(home, t))
@@ -112,7 +113,7 @@ func (f *Folk) Land(ctx script.Context, asked GoAshore) {
 // hop jumps to a place that can move meanwhile.
 func (f *Folk) hop(ctx script.Context, to func(ctx script.Context) script.Vec3, then func(ctx script.Context)) {
 	from := placeOf(ctx, ctx)
-	ctx.Play(f.Hop)
+	sound.Play(ctx, f.Hop)
 	ctx.Animate("hop", 0.45, script.Linear, func(ctx script.Context, t float64) {
 		at := from.Mix(to(ctx), t)
 		at.Y += 1.2 * math.Sin(math.Pi*t)

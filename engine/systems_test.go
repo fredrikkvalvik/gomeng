@@ -59,7 +59,7 @@ func TestSystem(t *testing.T) {
 	assert.Empty(t, g.ScriptProblem())
 }
 
-func TestSystemInSavedGames(t *testing.T) {
+func TestStateOfASystem(t *testing.T) {
 	g := newSmall(t, "")
 	add(t, g, kite("kite1", ""))
 	g.step(0.5)

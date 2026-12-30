@@ -1,6 +1,9 @@
 package scripts
 
-import "github.com/fredrikkvalvik/gomeng/engine/script"
+import (
+	"github.com/fredrikkvalvik/gomeng/engine/script"
+	"github.com/fredrikkvalvik/gomeng/packages/sound"
+)
 
 func init() {
 	script.Register(func() script.Script { return &Ground{} })
@@ -64,7 +67,7 @@ func (g *Ground) Place(ctx script.Context, asked PlaceAsked) {
 		tower := ctx.SpawnUnder(ctx.Ref(), kind.Template, tiles.Center(cell))
 		ctx.Send(tower, BeTower{Kind: card.Tower})
 	}
-	ctx.Play(g.Play)
+	sound.Play(ctx, g.Play)
 	ctx.Announce(Played{Card: asked.Card})
 }
 

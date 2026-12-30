@@ -31,7 +31,7 @@ func newSurveyor(t *testing.T) *hand {
 	camera := scene.EntityData{ID: "camera", Name: "camera", Transform: scene.NewTransform(), Components: []scene.ComponentData{{Type: "Camera"}}}
 	fixed := scene.EntityData{ID: "hand", Name: "hand", Transform: scene.NewTransform(), Components: []scene.ComponentData{{Type: "Fixed"}}}
 	h := newHand(t,
-		withScript(part(t, "surveyor", "", panel(40, 6), &scene.Music{Volume: 0.5}), "Surveyor"),
+		withScript(part(t, "surveyor", "", panel(40, 6)), "Surveyor"),
 		at(camera, 10, 5.625), at(fixed, 160, 160), part(t, "card", "hand"),
 		at(part(t, "map", ""), 1, 2), part(t, "goblin", "map"))
 	before := h.g.settings
@@ -122,19 +122,4 @@ func TestSetPanel(t *testing.T) {
 	h.g.step(0.1)
 	h.near("Shown", 0, 6)
 	assert.Contains(t, logs.String(), "panel not changed")
-}
-
-func TestSetMusic(t *testing.T) {
-	h := newSurveyor(t)
-	logs := logged(t)
-	tune := silence(t, "tune.wav", 1)
-	h.sets("surveyor", "Tune", textValue(tune))
-	h.g.step(0.1)
-	h.g.arrange()
-	require.NotNil(t, h.g.music)
-	assert.Equal(t, scene.Music{File: api.RefTo[api.SoundRef](tune), Volume: 0.5}, *h.g.music)
-	h.sets("surveyor", "Tune", textValue("missing.ogg"))
-	h.g.step(0.1)
-	assert.Equal(t, tune, h.g.music.File.String())
-	assert.Contains(t, logs.String(), "music not changed")
 }

@@ -23,8 +23,6 @@ type world struct {
 	scripts map[*scene.Component]int // what the script manager calls them
 	made    map[string]bool          // the IDs of the entities that scripts made
 	strayed bool                     // scripts have made or removed entities
-	groups  map[string]*groupVolume  // of sounds
-	loops   []scene.LoopState        // that go on once everything runs
 }
 
 // newWorld makes what a state describes. Scripts that have a state continue
@@ -35,7 +33,7 @@ func (g *game) newWorld(state scene.State) (*world, error) {
 		return nil, err
 	}
 	g.logUnused(warnings)
-	w := &world{file: state.File, run: cmp.Or(state.Run, scene.NewID()), scene: s, scripts: map[*scene.Component]int{}, made: map[string]bool{}, strayed: state.Strayed, groups: groupsOf(state), loops: state.Loops}
+	w := &world{file: state.File, run: cmp.Or(state.Run, scene.NewID()), scene: s, scripts: map[*scene.Component]int{}, made: map[string]bool{}, strayed: state.Strayed}
 	for _, id := range state.Made {
 		w.made[id] = true
 	}
@@ -71,7 +69,6 @@ func (g *game) end(w *world) {
 // there.
 func (g *game) state(w *world) (state scene.State, err error) {
 	state.File, state.Run, state.Strayed = w.file, w.run, w.strayed
-	g.saveSounds(w, &state)
 	if state.Document, err = w.scene.Document(); err != nil {
 		return state, err
 	}

@@ -1,6 +1,9 @@
 package scripts
 
-import "github.com/fredrikkvalvik/gomeng/engine/script"
+import (
+	"github.com/fredrikkvalvik/gomeng/engine/script"
+	"github.com/fredrikkvalvik/gomeng/packages/sound"
+)
 
 func init() {
 	script.Register(func() script.Script { return &Trap{Touch: 0.55} })
@@ -43,7 +46,7 @@ func (t *Trap) Burst(ctx script.Context, aimed Aimed) {
 	}
 	t.burst = true
 	kind := towerOf(t.Kind)
-	ctx.Play(t.Boom)
+	sound.Play(ctx, t.Boom)
 	ctx.Announce(Blast{At: ctx.Position(), Radius: kind.Splash, Effect: kind.Effect, Hit: Hit{Damage: kind.Damage, Slow: kind.Slow}})
 	ctx.Destroy(ctx.Ref())
 }

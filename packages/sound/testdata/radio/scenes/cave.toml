@@ -1,0 +1,14 @@
+format = 1
+
+[[entity]]
+id = "camera1"
+name = "Camera"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Camera"
+
+[[entity.component]]
+type = "sound.Music"
+file = "assets/wild.wav"
+volume = 1.0

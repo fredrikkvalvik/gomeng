@@ -88,8 +88,7 @@ type game struct {
 	keys      map[api.Key]bool // those that are down
 	sounds    *sounds
 	disk      *disk
-	music     *scene.Music // what should play, or nil
-	speed     float64      // of the game's time; 0 is a pause
+	speed     float64 // of the game's time; 0 is a pause
 	plain     plainFrames
 	clock     float64                    // how long tiles have been animated, in seconds of the game
 	realClock float64                    // the same, whatever the speed of the game is
@@ -134,7 +133,6 @@ func newGameWith(settings api.GameSettings, scripts *scripting.Manager, disk *di
 // bareGame returns a game that has no scripts yet.
 func bareGame(settings api.GameSettings, source fs.FS, disk *disk) *game {
 	g := &game{settings: settings, source: source, disk: disk, editor: editorlink.None, images: images{}, models: models{}, poses: map[*scene.Component]posed{}, files: newChanges(), fonts: newFonts(source, settings.SmallScreen), warned: map[string]bool{}, plain: plainFrames{}, sounds: newSounds(source), speed: 1, focus: newFocus(), templates: map[api.TemplateRef]*scene.Template{}, components: scene.EngineTypes().With(api.Components())}
-	g.sounds.loadVolume(disk)
 	g.useActions(nil)
 	return g
 }
@@ -204,11 +202,10 @@ func (g *game) Update() error {
 func (g *game) play(dt float64, mouse pointing, keys typing) {
 	g.begin() // before the player can do anything to it
 	g.refocus()
-	g.sounds.keepVolume(g.disk, dt)
 	g.point(mouse)
 	g.typed(keys)
 	g.step(dt)
-	g.hear(dt)
+	g.hear()
 }
 
 // Draw draws the game as large as fits in the window, with black around it if

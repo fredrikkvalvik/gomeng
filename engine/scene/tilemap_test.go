@@ -107,3 +107,23 @@ rows = [[1]]
 	require.Len(t, warnings, 1)
 	assert.Contains(t, warnings[0], "there is no field Image any more: make an entry in data/sheets.toml")
 }
+
+// Components that packages have now are kept as they are in the file.
+func TestOldMusic(t *testing.T) {
+	s, warnings, err := EngineTypes().Decode(nil, "", []byte(`format = 1
+[[entity]]
+id = "a"
+name = "Look"
+[[entity.component]]
+type = "Theme"
+buttonSound = "click.wav"
+[[entity.component]]
+type = "Music"
+file = "tune.wav"
+`))
+	require.NoError(t, err)
+	require.Len(t, warnings, 2)
+	assert.Contains(t, warnings[0], "there is no field ButtonSound any more: add a sound.Buttons beside the Theme, from packages/sound")
+	assert.Contains(t, warnings[1], "there is no component Music any more: add a sound.Music, from packages/sound")
+	assert.Equal(t, "Music", s.Entities()[0].Components[1].Type)
+}

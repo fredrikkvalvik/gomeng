@@ -5,6 +5,7 @@ import (
 
 	"github.com/fredrikkvalvik/gomeng/engine/script"
 	"github.com/fredrikkvalvik/gomeng/packages/saves"
+	"github.com/fredrikkvalvik/gomeng/packages/sound"
 )
 
 func init() {
@@ -40,10 +41,10 @@ func (r *Results) Wait(ctx script.Context, over DayOver) {
 }
 
 func (r *Results) Show(ctx script.Context, due ResultDue) {
-	title, words, sound := "The sun has set", "It is too dark to go on.", r.Lost
+	title, words, tune := "The sun has set", "It is too dark to go on.", r.Lost
 	switch {
 	case r.Over.Won:
-		title, words, sound = "Everybody is home!", "Time left: "+clock(r.Over.Left), r.Won
+		title, words, tune = "Everybody is home!", "Time left: "+clock(r.Over.Left), r.Won
 		best := 0.0
 		if !saves.Recall(ctx, bestTime, &best) || best < r.Over.Left {
 			best = r.Over.Left
@@ -58,7 +59,7 @@ func (r *Results) Show(ctx script.Context, due ResultDue) {
 	if !r.Over.Won {
 		write(ctx, r.Best, fmt.Sprintf("%d of %d people got home.", r.Over.Landed, r.Over.All))
 	}
-	ctx.Play(sound)
+	sound.Play(ctx, tune)
 	open(ctx)
 }
 

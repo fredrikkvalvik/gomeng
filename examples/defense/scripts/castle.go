@@ -4,6 +4,7 @@ import (
 	"math"
 
 	"github.com/fredrikkvalvik/gomeng/engine/script"
+	"github.com/fredrikkvalvik/gomeng/packages/sound"
 )
 
 func init() {
@@ -29,7 +30,7 @@ func (c *Castle) Shake(ctx script.Context, gone EnemyGone) {
 	if gone.Hurts == 0 {
 		return
 	}
-	ctx.Play(c.Hurt)
+	sound.Play(ctx, c.Hurt)
 	ctx.Animate("shake", 0.4, script.Linear, func(ctx script.Context, t float64) {
 		ctx.SetPosition(c.state.At.Add(script.Vec2{X: 0.2 * (1 - t) * math.Sin(t*30)}))
 		ctx.SetTint(red.Mix(script.White(), t))

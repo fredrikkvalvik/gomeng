@@ -12,6 +12,7 @@ import (
 	"github.com/fredrikkvalvik/gomeng/engine/data"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 	_ "github.com/fredrikkvalvik/gomeng/packages/physics2d"
+	_ "github.com/fredrikkvalvik/gomeng/packages/sound"
 )
 
 // exampleTypes are the components that the examples use, those of packages too.

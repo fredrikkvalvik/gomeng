@@ -14,6 +14,8 @@ func (g *game) part(typ reflect.Type) any {
 		return running{g}
 	case reflect.TypeFor[api.Disk]():
 		return diskPart{g}
+	case reflect.TypeFor[api.Audio]():
+		return audioPart{g}
 	}
 	return nil
 }
@@ -21,6 +23,7 @@ func (g *game) part(typ reflect.Type) any {
 var (
 	_ api.Running = running{}
 	_ api.Disk    = diskPart{}
+	_ api.Audio   = audioPart{}
 )
 
 // running is how the scenes run, as packages see it.

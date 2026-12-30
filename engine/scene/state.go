@@ -11,17 +11,6 @@ type State struct {
 	Scripts  []ScriptState
 	Made     []string // the IDs of the entities that scripts have made
 	Strayed  bool     // scripts have made or removed entities
-	Loops    []LoopState
-	Groups   map[string]float64 // the volumes of groups of sounds
-}
-
-// LoopState is a sound that plays over and over.
-type LoopState struct {
-	ID     string
-	Entity string // the ID of the one it belongs to
-	Sound  api.Sound
-	At     float64 // seconds into the file
-	Level  float64 // how far it has faded in, from 0 to 1
 }
 
 // GameState is everything that runs in a game, as plain data.

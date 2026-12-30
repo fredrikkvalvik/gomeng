@@ -32,3 +32,10 @@ type Disk interface {
 	// Delete makes sure that there is nothing.
 	Delete(name string) bool
 }
+
+// Audio knows the files of sounds. What is to be heard is up to the systems: see Voice.
+type Audio interface {
+	// Length returns how many seconds a WAV or OGG file of the game has. It is false if it
+	// cannot be played, and then the log says why, or if there is none.
+	Length(file SoundRef) (seconds float64, ok bool)
+}

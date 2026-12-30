@@ -127,16 +127,21 @@ func (c *Catalogue) entity(data EntityData) (e *Entity, warnings []string, err e
 	return e, warnings, nil
 }
 
-// gone says what to do about fields that components had once.
+// gone says what to do about components and fields that there were once.
 var gone = map[string]string{
-	"Tilemap.Image":    "make an entry in data/sheets.toml with the image, and choose it as the Sheet",
-	"Tilemap.TileSize": "set CellSize, and the FrameSize of the sheet",
-	"Tilemap.Groups":   "groups belong to the sheet, where frames are counted from 0",
+	"Music":             "add a sound.Music, from packages/sound",
+	"Theme.ButtonSound": "add a sound.Buttons beside the Theme, from packages/sound",
+	"Tilemap.Image":     "make an entry in data/sheets.toml with the image, and choose it as the Sheet",
+	"Tilemap.TileSize":  "set CellSize, and the FrameSize of the sheet",
+	"Tilemap.Groups":    "groups belong to the sheet, where frames are counted from 0",
 }
 
 func (c *Catalogue) component(data ComponentData) (made *Component, warnings []string) {
 	made, err := c.New(data.Type)
 	if err != nil {
+		if advice, ok := gone[data.Type]; ok {
+			err = fmt.Errorf("there is no component %s any more: %s", data.Type, advice)
+		}
 		return &Component{Type: data.Type, unknown: data.Fields}, []string{err.Error()}
 	}
 	if made.Data == nil {

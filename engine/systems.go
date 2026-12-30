@@ -31,9 +31,10 @@ type (
 	hearer interface {
 		Hear(game api.Game, on api.EntityRef, message any)
 	}
+	speaker interface{ Sounds() []api.Voice }
 )
 
-var abilities = []reflect.Type{reflect.TypeFor[afterScripts](), reflect.TypeFor[afterUpdate](), reflect.TypeFor[hearer]()}
+var abilities = []reflect.Type{reflect.TypeFor[afterScripts](), reflect.TypeFor[afterUpdate](), reflect.TypeFor[hearer](), reflect.TypeFor[speaker]()}
 
 // checkSystem finds a method that is meant for the engine, but has other parameters or is not
 // one of the type that the loader makes. It would never be called.

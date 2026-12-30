@@ -163,30 +163,6 @@ type Context interface {
 	// animations stand still, but messages and the mouse work. What has a Realtime
 	// component, and what moves with it, does not notice.
 	SetSpeed(speed float64)
-
-	// Play plays a sound once, from the path of a WAV or OGG file in the game's
-	// directory.
-	Play(path SoundRef)
-	// PlaySound plays a sound with settings, and returns its ID. The ID is empty if
-	// there are so many sounds already that this one would not be heard.
-	PlaySound(sound Sound) (id string)
-	// Sound returns a copy of a sound that plays, or false if it is over.
-	Sound(id string) (Sound, bool)
-	// SetSound changes the volume, pitch, side, group and fade of a sound that plays.
-	SetSound(id string, sound Sound)
-	// StopSound ends a sound, as slowly as its Fade says.
-	StopSound(id string)
-	// GroupVolume returns what the scene has set with SetGroupVolume, or 1.
-	GroupVolume(group string) float64
-	// SetGroupVolume changes how loud all sounds in a group are, from 0 to 1, over some
-	// seconds. A Music is in the group "music". It counts for as long as the scene
-	// runs.
-	SetGroupVolume(group string, volume, seconds float64)
-	// Volume returns the player's setting for how loud everything is, from 0 to 1:
-	// music for the group "music", and sounds for all else.
-	Volume() (sounds, music float64)
-	// SetVolume changes that. It is remembered until the next time the game runs.
-	SetVolume(sounds, music float64)
 }
 
 // View is what a camera shows. Its rotation does not count.

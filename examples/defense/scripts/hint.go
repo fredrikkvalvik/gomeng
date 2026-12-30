@@ -1,6 +1,9 @@
 package scripts
 
-import "github.com/fredrikkvalvik/gomeng/engine/script"
+import (
+	"github.com/fredrikkvalvik/gomeng/engine/script"
+	"github.com/fredrikkvalvik/gomeng/packages/sound"
+)
 
 func init() {
 	script.Register(func() script.Script { return &Hint{Seconds: 2.5} })
@@ -26,7 +29,7 @@ func (h *Hint) Handlers() []script.Handler {
 }
 
 func (h *Hint) Refuse(ctx script.Context, refused Refused) {
-	ctx.Play(h.No)
+	sound.Play(ctx, h.No)
 	h.state.Refusal = refused.Why
 	ctx.Cancel(HintOver{})
 	ctx.After(h.Seconds, HintOver{})

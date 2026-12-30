@@ -122,24 +122,12 @@ func (s *Stage) Reload() error {
 // Speed is that of the game's time. It is 0 in a pause.
 func (s *Stage) Speed() float64 { return s.g.speed }
 
-// Music returns the file of the music that plays, or nothing.
-func (s *Stage) Music() string {
-	if s.g.arrange(); s.g.music == nil {
-		return ""
-	}
-	return s.g.music.File.String()
-}
-
-// Sounds returns what can be heard now, also the Music, each with the volume at
-// which it is heard.
-func (s *Stage) Sounds() (heard []api.Sound) {
+// Sounds returns what can be heard now.
+func (s *Stage) Sounds() (heard []api.Voice) {
 	for _, v := range s.g.sounds.voices {
-		if v.still {
-			continue
+		if !v.Held {
+			heard = append(heard, v.Voice)
 		}
-		sound := v.sound
-		sound.Volume = s.g.sounds.loudness(v)
-		heard = append(heard, sound)
 	}
 	return heard
 }

@@ -1,9 +1,9 @@
 format = 1
 
 [[entity]]
-id = "mute11"
-name = "Mute"
+id = "bare11"
+name = "Bare"
 position = [0.0, 0.0]
 
 [[entity.component]]
-type = "Music"
+type = "Tilemap"

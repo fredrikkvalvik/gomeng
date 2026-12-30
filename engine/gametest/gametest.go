@@ -338,13 +338,10 @@ func (g *Game) SetField(e script.Entity, field string, to any) {
 // a pause.
 func (g *Game) Speed() float64 { return g.stage.Speed() }
 
-// Music returns the file of the music that plays, or nothing.
-func (g *Game) Music() string { return g.stage.Music() }
-
-// Sounds returns what can be heard now, also the Music. The Volume is what it is
-// heard at, with fades, groups and the player's setting. Tests are silent, but
+// Sounds returns what can be heard now, also music, as the systems of the game want it. The
+// Volume is what it is heard at, with fades and the player's setting. Tests are silent, but
 // sounds take as long as they would.
-func (g *Game) Sounds() []script.Sound { return g.stage.Sounds() }
+func (g *Game) Sounds() []script.Voice { return g.stage.Sounds() }
 
 // Problem says what is wrong with the scripts now, or nothing.
 func (g *Game) Problem() string { return strings.TrimSpace(g.stage.Problem()) }
