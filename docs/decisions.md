@@ -284,3 +284,4 @@ Choices made after [the brief](brief.md). Where they differ, this file wins.
 | Input actions are fields too. Only the six of the engine are constants. | Owner's choice. Their keys are data. |
 | An empty reference is a mistake unless its field is optional, and an entity in use cannot be deleted. | Owner's wish: no script that breaks later because something is gone. |
 | The settings of a game, such as its title, screen and start scene, are in `game.toml` and changed in the editor. `main.go` only starts the game with its scripts. | Owner's wish. They are data, and `main.go` named a scene. |
+| A preview runs the code of the game. It may add a helper script from code, but never has its own copy of a rule. If a preview needs a trick, the engine lacks something, and that is built or reported. | Owner's wish. A copy goes on showing the old rule when the game changes, and nobody notices. |

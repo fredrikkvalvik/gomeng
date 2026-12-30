@@ -52,6 +52,15 @@ type Tower struct {
 - `Find(name)`, `Child(name)`, `Name()` for scripts and groups of entities go away.
 - An entity that something outside of it refers to cannot be deleted, as for entries, also by undo. A part of a template can be used in all scenes that have the template.
 
+## Previews run the game
+
+In `defense`, the preview of a tower has a stand-in for the horde. Its entity is called "Map", so that towers find it, and it has its own copy of the rule for what a blast hits. (Owner: that is forcing something to work, not building it.)
+
+- A preview can add an entity with a script straight from code. No template and no name is needed for a helper that is only there.
+- A rule of the game is written once, and the game and its previews call the same code. In `defense` that is who is in range, and whom a blast hits.
+- A shot does not need the map to be found by name. The entity "Map", the template `range.toml` and the field for it on towers go away.
+- All other previews in the examples are checked for copies of rules.
+
 ## Input
 
 An action is a field with an `ActionRef`, and its keys are data as before. The six that every game has are constants, such as `script.ActionLeft`.
@@ -92,7 +101,7 @@ Each step has its API, editor, examples, packages and guide, and passes `mise ru
 2. The interface; references to files, templates and scenes; `game.toml` with its settings in the editor; the format of saved games.
 3. `Ref[T]`, `SheetRef` and `ActionRef`.
 4. `EntityRef`: files, copying, selector, dragging. `Pressed.Button` and the like go.
-5. `Find[T]` and `All[T]`. Names, children by name and groups go.
+5. `Find[T]` and `All[T]`. Names, children by name and groups go. Previews run the code of the game.
 6. Empty and missing references, and deleting.
 7. `AnimationRef` and `TileGroupRef`.
 
