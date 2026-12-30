@@ -67,6 +67,8 @@ func valueText(v api.Value) string {
 		return Float(v.Float)
 	case api.KindString:
 		return String(v.String)
+	case api.KindEntity:
+		return "{ " + entityKey + " = " + String(v.String) + " }"
 	case api.KindList:
 		var items []string
 		for _, item := range v.List {

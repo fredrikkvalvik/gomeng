@@ -47,7 +47,7 @@ type FiringRange struct {
 	Pause float64 // seconds until the next enemy
 
 	now   Rehearsal
-	enemy string // an ID, or nothing if none is there
+	enemy script.EntityRef // empty if none is there
 	at    script.Vec2
 }
 
@@ -81,27 +81,27 @@ func (r *FiringRange) Send(ctx script.Context, due EnemyDue) {
 	if r.now.Walks {
 		be.Way = []script.Vec2{{}}
 	}
-	r.at, r.enemy = r.now.At, ctx.SpawnUnder(ctx.ID(), enemyOf(be.Kind).Template, r.now.At)
+	r.at, r.enemy = r.now.At, ctx.SpawnUnder(ctx.Ref(), enemyOf(be.Kind).Template, r.now.At)
 	ctx.Send(r.enemy, be)
 }
 
 func (r *FiringRange) Watch(ctx script.Context, walked Walked) { r.at = walked.At }
 
 func (r *FiringRange) Aim(ctx script.Context, asked AimAsked) {
-	if r.enemy != "" && near(r.at, asked.From, asked.Range) {
+	if r.enemy.IsSet() && near(r.at, asked.From, asked.Range) {
 		ctx.Send(asked.Who, Aimed{Enemy: r.enemy})
 	}
 }
 
 func (r *FiringRange) Burst(ctx script.Context, blast Blast) {
-	burst := ctx.SpawnUnder(ctx.ID(), blast.Effect, blast.At)
+	burst := ctx.SpawnUnder(ctx.Ref(), blast.Effect, blast.At)
 	ctx.Send(burst, Grow{Radius: blast.Radius, Cold: blast.Hit.Slow > 0})
-	if r.enemy != "" && near(r.at, blast.At, blast.Radius) {
+	if r.enemy.IsSet() && near(r.at, blast.At, blast.Radius) {
 		ctx.Send(r.enemy, blast.Hit)
 	}
 }
 
 func (r *FiringRange) Lose(ctx script.Context, gone EnemyGone) {
-	r.enemy = ""
+	r.enemy = script.EntityRef{}
 	ctx.After(r.Pause, EnemyDue{})
 }

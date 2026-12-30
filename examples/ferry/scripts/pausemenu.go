@@ -11,6 +11,8 @@ func init() {
 type PauseMenu struct {
 	Menu  script.SceneRef  // the main menu
 	Pause script.ActionRef // opens and closes it
+
+	Resume, Leave script.EntityRef // the buttons
 }
 
 func (p *PauseMenu) ScriptName() string { return "PauseMenu" }
@@ -32,10 +34,10 @@ func (p *PauseMenu) Type(ctx script.Context, pressed script.KeyPressed) {
 }
 
 func (p *PauseMenu) Press(ctx script.Context, pressed script.Pressed) {
-	switch pressed.Button {
-	case "Resume":
+	switch pressed.Entity {
+	case p.Resume:
 		p.resume(ctx)
-	case "Main menu":
+	case p.Leave:
 		p.resume(ctx) // or the curtain would stand still
 		ctx.Announce(SceneAsked{Scene: p.Menu})
 	}

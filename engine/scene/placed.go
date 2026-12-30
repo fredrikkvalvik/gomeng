@@ -212,7 +212,8 @@ func (f filler) template(name string) (*Template, []string, error) {
 func partID(top, part string) string { return top + "." + part }
 
 // placed returns the entities of the template as they are with the given ID for the one
-// at the top. The IDs of the others follow from it, so they are always the same.
+// at the top. The IDs of the others follow from it, so they are always the same, and so does
+// what points from one to another.
 func (t *Template) placed(top string) []EntityData {
 	root := t.entities[t.root].ID
 	id := func(part string) string {
@@ -229,6 +230,9 @@ func (t *Template) placed(top string) []EntityData {
 			e.Parent = id(e.Parent)
 		}
 		e.Components = slices.Clone(e.Components)
+		if t.points {
+			e.Components = redirected(e.Components, id)
+		}
 		entities[i] = e
 	}
 	return entities
@@ -279,15 +283,10 @@ func (e *EntityData) setKept(k KeptValue, types *Catalogue) (component int, err 
 		if left--; left > 0 {
 			continue
 		}
-		if k.Script != "" {
-			fields := setField(find(c.Fields, "Fields").Fields, k.Field, k.Value)
-			e.Components[i].Fields = setField(c.Fields, "Fields", api.Value{Kind: api.KindStruct, Fields: fields})
-			return i, nil
-		}
-		if types.Has(c.Type) && find(c.Fields, k.Field).Kind == 0 {
+		if k.Script == "" && types.Has(c.Type) && find(c.Fields, k.Field).Kind == 0 {
 			return 0, errors.New("the component has no such field")
 		}
-		e.Components[i].Fields = setField(c.Fields, k.Field, k.Value)
+		e.Components[i] = c.with(k.Field, k.Value)
 		return i, nil
 	}
 	return 0, errors.New("the template has no such component there")
@@ -330,11 +329,7 @@ func link(parts []EntityData) (link EntityData) {
 						k.Nth = max(1, k.Nth) + 1
 					}
 				}
-				fields := c.Fields
-				if k.Script != "" {
-					fields = find(fields, "Fields").Fields
-				}
-				k.Value = find(fields, o.Field)
+				k.Value = find(c.settable(), o.Field)
 			}
 			kept = append(kept, k)
 		}

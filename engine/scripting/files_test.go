@@ -16,9 +16,9 @@ type filer struct {
 	spawned []api.TemplateRef
 }
 
-func (f *filer) Spawn(template api.TemplateRef, _ api.Vec2) string {
+func (f *filer) Spawn(template api.TemplateRef, _ api.Vec2) api.EntityRef {
 	f.spawned = append(f.spawned, template)
-	return "id"
+	return api.RefTo[api.EntityRef]("id")
 }
 
 func TestFilesInScripts(t *testing.T) {

@@ -34,7 +34,7 @@ type Weather struct {
 
 type kept struct {
 	Seconds float64
-	Ways    map[string]script.Vec2 // by entity
+	Ways    map[script.EntityRef]script.Vec2 // by entity
 }
 
 // New makes a wind for every game.
@@ -46,12 +46,12 @@ func New(settings Settings) script.Loader {
 		settings.Strength = 1
 	}
 	return script.NewLoader(func() *Weather {
-		return &Weather{settings: settings, kept: kept{Ways: map[string]script.Vec2{}}}
+		return &Weather{settings: settings, kept: kept{Ways: map[script.EntityRef]script.Vec2{}}}
 	})
 }
 
 // Carry lets the wind move something from now on, by so much in a second.
-func Carry(on script.Subject, way script.Vec2) { script.Loaded[*Weather](on).kept.Ways[on.ID()] = way }
+func Carry(on script.Subject, way script.Vec2) { script.Loaded[*Weather](on).kept.Ways[on.Ref()] = way }
 
 // Blown says for how many seconds the wind has blown.
 func Blown(in script.Subject) float64 { return script.Loaded[*Weather](in).kept.Seconds }
@@ -63,15 +63,15 @@ func (w *Weather) AfterScripts(game script.Game, dt float64) {
 	if w.settings.Gust != nil {
 		strength *= w.settings.Gust(w.kept.Seconds)
 	}
-	for id, way := range w.kept.Ways {
-		e, ok := game.Entity(id)
+	for on, way := range w.kept.Ways {
+		e, ok := game.Entity(on)
 		if !ok {
-			delete(w.kept.Ways, id)
+			delete(w.kept.Ways, on)
 			continue
 		}
 		by := way.Mul(strength * dt)
 		e.SetPosition(e.Position().Add(by))
-		game.Send(id, Moved{Distance: by.Length()})
+		game.Send(on, Moved{Distance: by.Length()})
 	}
 	for e, sail := range script.Each[Sail](game) {
 		by := sail.Way.Mul(strength * dt / sail.Weight)

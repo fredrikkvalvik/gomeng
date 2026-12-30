@@ -51,7 +51,7 @@ func TestLoopsBelongToTheirEntity(t *testing.T) {
 	cloud.SetSpeed(1)
 	assert.Equal(t, volumes{"rain.wav": 0.5, "wind.wav": 1, "shot.wav": 1}, h.listens(0.25))
 
-	cloud.Destroy("cloud")
+	cloud.Destroy(entityRef("cloud"))
 	assert.Equal(t, volumes{"rain.wav": 0.25, "wind.wav": 1, "shot.wav": 1}, h.listens(1))
 	_, ok := sky.Sound(id)
 	assert.False(t, ok, "it is about to be over")

@@ -161,7 +161,7 @@ func TestEach(t *testing.T) {
 	all := systemGame{g}
 	var ids []string
 	for e := range script.Each[breeze.Sail](all) {
-		ids = append(ids, e.ID())
+		ids = append(ids, e.Ref().String())
 	}
 	assert.Equal(t, []string{"one", "two"}, ids)
 	for range script.Each[breeze.Sail](all) {
@@ -171,7 +171,7 @@ func TestEach(t *testing.T) {
 	assert.Len(t, ids, 1)
 
 	for e, camera := range script.Each[script.Camera](all) {
-		if e.ID() == "camera" {
+		if e.Ref().String() == "camera" {
 			camera.Zoom = 5
 		}
 	}

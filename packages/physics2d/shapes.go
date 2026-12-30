@@ -87,15 +87,15 @@ func (f *form) place(thing, on frame, meter float64) {
 // addPart makes or updates what a component adds to its thing.
 func (w *World) addPart(e script.Entity, at frame, f form) *part {
 	t := w.things[at.body]
-	if at.body == "" {
-		if t = w.things[e.ID()]; t == nil || t.round != w.round {
+	if !at.body.IsSet() {
+		if t = w.things[e.Ref()]; t == nil || t.round != w.round {
 			t = w.thing(e, nil, at)
 		}
 	}
 	f.place(t.frame, at, w.settings.Meter)
 	var p *part
 	if i := slices.IndexFunc(t.parts, func(p *part) bool {
-		return p.round != w.round && p.form.isMap == f.isMap && p.on.ID() == e.ID()
+		return p.round != w.round && p.form.isMap == f.isMap && p.on.Ref() == e.Ref()
 	}); i >= 0 {
 		p = t.parts[i]
 		if !p.form.same(f, 1e-5*w.settings.Meter) {

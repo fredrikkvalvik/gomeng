@@ -12,11 +12,11 @@ func (c Color) Mix(to Color, t float64) Color {
 	return Color{c.R + (to.R-c.R)*t, c.G + (to.G-c.G)*t, c.B + (to.B-c.B)*t, c.A + (to.A-c.A)*t}
 }
 
-// Entity is an entity in the running game. Keep its ID, not the Entity itself,
+// Entity is an entity in the running game. Keep its Ref, not the Entity itself,
 // from one update to the next: it may be gone by then.
 type Entity interface {
-	// ID returns the entity's ID, which never changes.
-	ID() string
+	// Ref points to the entity, and never changes.
+	Ref() EntityRef
 	Name() string
 	// Position is relative to the parent, if the entity has one.
 	Position() Vec2
@@ -91,13 +91,13 @@ type Context interface {
 
 	Log(msg string)
 
-	// Entity returns the entity with an ID, or false if there is none.
-	Entity(id string) (Entity, bool)
+	// Entity returns what a reference points to, or false if that is gone or nothing.
+	Entity(ref EntityRef) (Entity, bool)
 	// Find returns the entity with a name, or false if there is none. It is for
 	// what there is one of. If there are more, it returns the first and warns.
 	Find(name string) (Entity, bool)
 	// Group returns all entities in a group. Do not keep them: ask again in the
-	// next update, or keep their IDs.
+	// next update, or keep their Refs.
 	Group(group string) []Entity
 
 	// KeyHeld says if a key is down now. Behind an open Window none is, and a key
@@ -133,37 +133,38 @@ type Context interface {
 	// entity counts with what it shows, and with its Area. What is hidden does not count.
 	Hits(ray Ray) []Hit
 	// Convert turns a position as one entity has it into the same place as another
-	// has it. They are IDs. The entities can have different parents, and one can be
+	// has it. The entities can have different parents, and one can be
 	// Fixed to the screen while the other is in the world. It returns false if one of
 	// them is gone, or if something is flat, so that there is no answer.
 	//
 	// What is flat in the 3D world has a position as well: on its plane, where the camera
 	// sees it. There is no answer without a camera, or if it looks past the plane.
-	Convert(position Vec2, from, to string) (Vec2, bool)
+	Convert(position Vec2, from, to EntityRef) (Vec2, bool)
 	// Convert3D turns a place as one 3D entity has it into the same place as another has
-	// it. They are IDs. An empty one stands for something without a parent, so that is how
+	// it. An empty reference stands for something without a parent, so that is how
 	// to get a place in the world.
-	Convert3D(place Vec3, from, to string) (Vec3, bool)
+	Convert3D(place Vec3, from, to EntityRef) (Vec3, bool)
 	// Inside turns a position of the script's own entity into the same place as its
 	// children have it, and its Map. So it says which cell was clicked. It returns
 	// false if the entity is flat.
 	Inside(position Vec2) (Vec2, bool)
-	// SelectButton moves to a button in a Menu, by the ID of its entity.
-	SelectButton(button string)
+	// SelectButton moves to a button in a Menu, by its entity.
+	SelectButton(button EntityRef)
 
 	// Spawn makes a copy of a template, the file templates/<template>.toml, at a
-	// position in the scene. It returns the ID the copy will have, which can be
-	// sent messages at once. If there is no such template, the ID is empty.
-	Spawn(template TemplateRef, position Vec2) (id string)
+	// position in the scene. It returns a reference to what the others in the
+	// copy move with, which can be sent messages at once. It is empty if there is no such
+	// template.
+	Spawn(template TemplateRef, position Vec2) EntityRef
 	// SpawnUnder is like Spawn, but the copy moves with a parent, and the position
 	// is relative to that. If the parent is gone by the end of the update, no copy
 	// is made.
-	SpawnUnder(parent string, template TemplateRef, position Vec2) (id string)
+	SpawnUnder(parent EntityRef, template TemplateRef, position Vec2) EntityRef
 	// Spawn3D and SpawnUnder3D are for templates that have a Transform3D.
-	Spawn3D(template TemplateRef, place Vec3) (id string)
-	SpawnUnder3D(parent string, template TemplateRef, place Vec3) (id string)
+	Spawn3D(template TemplateRef, place Vec3) EntityRef
+	SpawnUnder3D(parent EntityRef, template TemplateRef, place Vec3) EntityRef
 	// Destroy removes an entity and everything that moves with it.
-	Destroy(id string)
+	Destroy(entity EntityRef)
 	// SwitchScene goes to another scene, by the name of its file without .toml.
 	// The global scene stays as it is. Switching to the same scene starts it
 	// over. The speed goes back to 1.

@@ -50,7 +50,7 @@ func (f *form) add(spec rowSpec) {
 	r := row{kind: spec.kind, label: spec.name, options: spec.options, refers: spec.refers, owner: spec.owner, path: spec.path, inside: spec.inside, lines: spec.lines, template: spec.link.template, low: spec.low, high: spec.high}
 	switch {
 	case !f.readOnly || r.kind == curveRow || r.kind == itemsRow || r.kind == groupRow: // which can still be looked at
-	case r.kind == spriteRow:
+	case r.kind == spriteRow || r.kind == referenceRow:
 		r.readOnly = true
 	default:
 		r.kind, r.options, r.refers, r.owner = readOnlyRow, nil, api.RefKind{}, session.Place{}
@@ -220,13 +220,13 @@ func textOfChoice(choice string) string {
 	return choice
 }
 
-// chosenValue returns the value for a text that the user has chosen. Choosing nothing where
-// that is what it starts with takes the value away.
-func chosenValue(text string, start api.Value) api.Value {
+// chosenValue returns the value for a text that the user has chosen, or for what a reference of
+// a kind refers to. Choosing nothing where that is what it starts with takes the value away.
+func chosenValue(kind api.RefKind, text string, start api.Value) api.Value {
 	if text == "" && start.Kind != 0 && start.String == "" {
 		return api.Value{}
 	}
-	return api.Value{Kind: api.KindString, String: text}
+	return kind.Value(text)
 }
 
 // optionsFor returns the menu for a text of a shape that is a choice. It has the texts that

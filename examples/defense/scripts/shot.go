@@ -12,7 +12,7 @@ type Shot struct{ state shotState }
 
 type shotState struct {
 	Kind  script.Ref[TowerKind] // of the tower
-	Enemy string                // an ID
+	Enemy script.EntityRef
 	From  script.Vec2
 	To    script.Vec2
 	Takes float64 // seconds from there to there
@@ -59,7 +59,7 @@ func (s *Shot) Update(ctx script.Context, dt float64) {
 	} else if there {
 		ctx.Send(s.state.Enemy, hit)
 	}
-	ctx.Destroy(ctx.ID())
+	ctx.Destroy(ctx.Ref())
 }
 
 func (s *Shot) SaveState() ([]byte, error) { return script.Encode(s.state) }

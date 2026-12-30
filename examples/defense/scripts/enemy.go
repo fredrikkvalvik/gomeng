@@ -105,7 +105,7 @@ func (e *Enemy) Suffer(ctx script.Context, hit Hit) {
 func (e *Enemy) leave(ctx script.Context, hurts int) {
 	e.state.Gone = true
 	ctx.Announce(EnemyGone{Number: e.state.Number, Hurts: hurts})
-	ctx.Destroy(ctx.ID())
+	ctx.Destroy(ctx.Ref())
 }
 
 func (e *Enemy) showHealth(ctx script.Context) {

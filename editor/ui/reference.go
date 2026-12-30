@@ -20,17 +20,18 @@ var (
 	sheetKind    = api.RefKind{What: api.RefData, Table: api.SheetTable}
 	templateKind = api.RefKind{What: api.RefTemplate}
 	sceneKind    = api.RefKind{What: api.RefScene}
+	entityKind   = api.RefKind{What: api.RefEntity}
 )
 
 // inFolders says if what is of a kind can be in folders, which the user goes through.
 func inFolders(kind api.RefKind) bool {
-	return kind.What != api.RefData && kind != templateKind && kind != sceneKind
+	return kind.What != api.RefData && kind != templateKind && kind != sceneKind && kind != entityKind
 }
 
 // asset is something that a field can refer to.
 type asset struct {
 	kind api.RefKind
-	name string // as the field has it: a key, the name of a scene or template, or the path of a file
+	name string // as the field has it: a key, the name of a scene or template, the ID of an entity, or the path of a file
 }
 
 // pixelFont is the only file that is not in the game's folder.
@@ -67,6 +68,36 @@ func assetsOf(files []session.File, tables []session.Table, templates, scenes []
 		all = append(all, asset{sceneKind, session.SceneTitle(name)})
 	}
 	return all
+}
+
+// entityAssets returns the entities that a field can refer to.
+func entityAssets(entities []session.Entity) []asset {
+	all := make([]asset, len(entities))
+	for i, e := range entities {
+		all[i] = asset{entityKind, e.ID}
+	}
+	return all
+}
+
+// titleOf is what the user calls something that a field refers to. Only an entity has a name
+// that is not what refers to it.
+func (m *workbench) titleOf(a asset) string {
+	if a.kind == entityKind {
+		all := m.entities.Get()
+		if at := slices.IndexFunc(all, func(e session.Entity) bool { return e.ID == a.name }); at >= 0 {
+			return all[at].Name
+		}
+	}
+	return a.title()
+}
+
+// targetOf returns what fields have for an asset. An entity is in the open scene.
+func (m *workbench) targetOf(a asset) data.Target {
+	to := data.Target{Kind: a.kind, Name: a.name}
+	if a.kind == entityKind {
+		to.In = m.sceneFile.Get()
+	}
+	return to
 }
 
 // isMissing says if something that a field refers to is not there. known are the assets of
@@ -113,19 +144,23 @@ func (m *workbench) pictureOf(entry asset) (api.Sprite, bool) {
 func referenceElement(m *workbench, r row, f *field) fluidui.Element {
 	name := f.inputs[0].text
 	mark := kindMark(r.refers)
+	choice := wideButton(r.key+"/choice", r.label, func() { f.choose(r) }).Variant(fluidui.Outline)
+	if choice.Widget.Disabled = r.readOnly; !r.readOnly && r.refers == entityKind {
+		takeEntity(choice.Widget, f, r.refers)
+	}
 	button := fluidui.FlexRow(
-		wideButton(r.key+"/choice", r.label, func() { f.choose(r) }).Variant(fluidui.Outline),
+		choice,
 		fluidui.NewIcon(mark.icon, fluidui.IconOptions{Color: mark.ink}).Size(markSize, markSize),
-		fluidui.Text("").BindText(fluidui.Computed(name, func(name string) string {
+		fluidui.Text("").BindText(fluidui.Computed2(name, m.assets, func(name string, _ []asset) string {
 			if name == "" {
 				return "None"
 			}
-			return asset{r.refers, name}.title()
+			return m.titleOf(asset{r.refers, name})
 		})).Truncate().Grow(1).Basis(fluidui.Px(0)),
 		fluidui.NewIcon(lucide.ChevronDown, fluidui.IconOptions{Color: fluidui.ColorMutedForeground}).Size(12, 12),
 	).Gap(space).Padding(0, 2*space).Align(fluidui.AlignCenter).Height(fluidui.Px(rowHeight)).Grow(1).Basis(fluidui.Px(0))
 	parts := []fluidui.Element{rowLabel(r), faded(button, f.missing), missingMark(m, r, f)}
-	to := func() (session.Place, bool) { return session.PlaceOf(data.Target{Kind: r.refers, Name: name.Get()}) }
+	to := func() (session.Place, bool) { return session.PlaceOf(m.targetOf(asset{r.refers, name.Get()})) }
 	if _, ok := to(); ok {
 		parts = append(parts, iconButton(r.key+"/go", "arrow-right", "Go to it", func() {
 			at, _ := to()
@@ -138,6 +173,23 @@ func referenceElement(m *workbench, r row, f *field) fluidui.Element {
 		parts = append(parts, followButton(r, f))
 	}
 	return lineOf(r, parts...)
+}
+
+// takeEntity lets an entity of the list be dropped on a field.
+func takeEntity(on *fluidui.Widget, f *field, kind api.RefKind) {
+	on.DropTypes = []string{entityDrag}
+	onEvent := on.OnEvent
+	on.OnEvent = func(event fluidui.Event) {
+		if drag, _ := event.Value.(fluidui.DragEvent); event.Type == fluidui.Drop {
+			if id, ok := drag.Data.(string); ok {
+				f.commit(kind.Value(id))
+			}
+			return
+		}
+		if onEvent != nil {
+			onEvent(event)
+		}
+	}
 }
 
 // missingMark shows when there is nothing with the name that a field has.
@@ -154,7 +206,7 @@ func (f *field) choose(r row) {
 	f.mu.Lock()
 	now, start := f.current().String, f.start
 	f.mu.Unlock()
-	ask := choice{title: f.name, now: asset{r.refers, now}, take: func(name string) { f.commit(chosenValue(name, start)) }}
+	ask := choice{title: f.name, now: asset{r.refers, now}, take: func(name string) { f.commit(chosenValue(r.refers, name, start)) }}
 	if r.owner != (session.Place{}) && r.refers.Table != "" {
 		ask.add = func() { f.model.addReferred(r.owner, strings.Split(r.path, "/"), r.refers.Table) }
 	}
@@ -172,15 +224,19 @@ type choice struct {
 // assetPicker is the dialog that chooses what a field or a cell refers to. It is for the UI
 // thread, except for its properties.
 type assetPicker struct {
-	open    *fluidui.Property[bool]
-	title   *fluidui.Property[string]
-	canAdd  *fluidui.Property[bool]
-	browser *fileBrowser
-	asked   choice
+	open   *fluidui.Property[bool]
+	title  *fluidui.Property[string]
+	canAdd *fluidui.Property[bool]
+	// One of these shows what there is.
+	browser    *fileBrowser
+	entities   *entityPicker
+	ofEntities *fluidui.Property[bool]
+	asked      choice
 }
 
 func newAssetPicker(m *workbench) *assetPicker {
-	p := &assetPicker{open: fluidui.NewProperty(false), title: fluidui.NewProperty(""), canAdd: fluidui.NewProperty(false)}
+	p := &assetPicker{open: fluidui.NewProperty(false), title: fluidui.NewProperty(""), canAdd: fluidui.NewProperty(false), ofEntities: fluidui.NewProperty(false)}
+	p.entities = newEntityPicker(m, p.choose)
 	all := fluidui.Computed(m.assets, func(all []asset) []asset { return append([]asset{pixelFont}, all...) })
 	p.browser = newFileBrowser(m, "pick-asset", all, func(a asset) { p.choose(a.name) })
 	p.open.Watch(func(open bool) {
@@ -196,7 +252,11 @@ func (p *assetPicker) ask(c choice) {
 	p.asked = c
 	p.title.Set("Choose " + c.title)
 	p.canAdd.Set(c.add != nil)
-	p.browser.start(c.now.kind, c.now.name)
+	if p.ofEntities.Set(c.now.kind == entityKind); p.ofEntities.Get() {
+		p.entities.start(c.now.name)
+	} else {
+		p.browser.start(c.now.kind, c.now.name)
+	}
 	p.open.Set(true)
 }
 
@@ -212,7 +272,8 @@ func assetPickerDialog(m *workbench) fluidui.Element {
 	const id = "asset-picker"
 	p := m.picker
 	return fluidui.Dialog(
-		p.browser.element().Height(fluidui.Px(380)),
+		p.browser.element().Height(fluidui.Px(380)).BindVisible(fluidui.Computed(p.ofEntities, func(entities bool) bool { return !entities })),
+		p.entities.element().Height(fluidui.Px(380)).BindVisible(p.ofEntities),
 		fluidui.FlexRow(
 			fluidui.Button("New").ID(id+"-new").Variant(fluidui.Outline).BindVisible(p.canAdd).OnClick(func() {
 				p.open.Set(false)

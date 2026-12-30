@@ -38,13 +38,14 @@ func init() {
 type Greeting struct{ From string }
 
 // Born is announced by new entities.
-type Born struct{ Entity string }
+type Born struct{ Entity script.EntityRef }
 
 // Doer does what Do says in its first update.
 type Doer struct {
 	Do      string             // a verb, and for some of them what it is about
 	Made    script.TemplateRef // what to spawn
 	Next    script.SceneRef    // where to go
+	Gone    script.EntityRef   // nobody
 	Heard   string             // who greeted it
 	Started bool
 
@@ -63,7 +64,7 @@ func (d *Doer) Greet(ctx script.Context, g Greeting) {
 
 func (d *Doer) Start(ctx script.Context) {
 	d.Started = true
-	ctx.Announce(Born{Entity: ctx.ID()})
+	ctx.Announce(Born{Entity: ctx.Ref()})
 }
 
 func (d *Doer) Update(ctx script.Context, dt float64) {
@@ -76,24 +77,24 @@ func (d *Doer) Update(ctx script.Context, dt float64) {
 	verb, what, _ := strings.Cut(d.Do, " ")
 	switch verb {
 	case "spawn":
-		id := ctx.Spawn(d.Made, script.Vec2{X: 10, Y: 20})
-		if _, there := ctx.Entity(id); there {
+		made := ctx.Spawn(d.Made, script.Vec2{X: 10, Y: 20})
+		if _, there := ctx.Entity(made); there {
 			panic("the entity is there too soon")
 		}
-		ctx.Send(id, Greeting{From: ctx.Name()})
+		ctx.Send(made, Greeting{From: ctx.Name()})
 	case "destroy":
 		e, ok := ctx.Find(what)
 		if !ok {
 			panic("there is no " + what)
 		}
-		ctx.Destroy(e.ID())
+		ctx.Destroy(e.Ref())
 		e.SetPosition(script.Vec2{X: -1})
-		ctx.Send(e.ID(), Greeting{From: ctx.Name()})
+		ctx.Send(e.Ref(), Greeting{From: ctx.Name()})
 	case "adopt":
 		second, _ := ctx.Find("Second")
-		ctx.SpawnUnder(second.ID(), d.Made, script.Vec2{X: 10, Y: 20})
+		ctx.SpawnUnder(second.Ref(), d.Made, script.Vec2{X: 10, Y: 20})
 	case "orphan":
-		ctx.SpawnUnder("nobody", d.Made, script.Vec2{})
+		ctx.SpawnUnder(d.Gone, d.Made, script.Vec2{})
 	case "dress":
 		e, _ := ctx.Find(what)
 		e.SetRotation(e.Rotation() + 90)

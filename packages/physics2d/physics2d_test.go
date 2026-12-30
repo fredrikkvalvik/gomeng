@@ -63,7 +63,7 @@ func (y yard) heard(e script.Entity) (touched, parted []string) {
 // again finds an entity after a reload, which makes all of them anew.
 func (y yard) again(e script.Entity) script.Entity {
 	all := y.Entities()
-	i := slices.IndexFunc(all, func(other script.Entity) bool { return other.ID() == e.ID() })
+	i := slices.IndexFunc(all, func(other script.Entity) bool { return other.Ref() == e.Ref() })
 	require.GreaterOrEqual(y.t, i, 0)
 	return all[i]
 }
@@ -498,13 +498,13 @@ func TestNearAndRay(t *testing.T) {
 	hero := y.Spawn("hero", at(80, 84))
 	y.SetField(hero, "Falls", false)
 	a, b := y.Spawn("block", at(120, 80)), put(y, "block", at(50, 80), func(c *physics2d.Collider) { c.Sensor = true })
-	assert.Equal(t, []string{b.ID(), a.ID()}, []string{physics2d.Near(hero, 40)[0].ID(), physics2d.Near(hero, 40)[1].ID()})
+	assert.Equal(t, []script.EntityRef{b.Ref(), a.Ref()}, []script.EntityRef{physics2d.Near(hero, 40)[0].Ref(), physics2d.Near(hero, 40)[1].Ref()})
 	assert.Len(t, physics2d.Near(hero, 25), 1)
 	assert.Empty(t, physics2d.Near(hero, 10))
 
 	hit, ok := physics2d.Ray(hero, at(200, 84))
 	require.True(t, ok)
-	assert.Equal(t, a.ID(), hit.Entity.ID())
+	assert.Equal(t, a.Ref(), hit.Entity.Ref())
 	near(t, at(112, 84), hit.At, 1e-3)
 	near(t, at(-1, 0), hit.Normal, 1e-6)
 	hit, ok = physics2d.Ray(hero, at(80, 200))

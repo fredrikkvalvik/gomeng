@@ -76,6 +76,7 @@ func init() {
 			"RefKind":       reflect.TypeFor[api.RefKind](),
 			"SheetRef":      reflect.TypeFor[api.SheetRef](),
 			"ActionRef":     reflect.TypeFor[api.ActionRef](),
+			"EntityRef":     reflect.TypeFor[api.EntityRef](),
 			"FrameGroup":    reflect.TypeFor[api.FrameGroup](),
 			"Origin":        reflect.TypeFor[api.Origin](),
 			"Filter":        reflect.TypeFor[api.Filter](),

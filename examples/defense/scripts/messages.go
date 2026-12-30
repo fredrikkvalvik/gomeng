@@ -41,7 +41,7 @@ type StatusChanged struct {
 }
 
 // StatusAsked is announced by who wants to get StatusChanged.
-type StatusAsked struct{ Who string } // an ID
+type StatusAsked struct{ Who script.EntityRef }
 
 // PauseAsked is announced when the player wants the pause menu.
 type PauseAsked struct{}
@@ -87,7 +87,7 @@ type Unmarked struct{}
 
 // PlayAsked is announced by a card that was dropped on the map.
 type PlayAsked struct {
-	Card string // an ID
+	Card script.EntityRef
 	Kind script.Ref[CardKind]
 	At   script.Vec2 // on the map
 }
@@ -149,18 +149,18 @@ type BeTower struct{ Kind script.Ref[TowerKind] }
 
 // AimAsked is announced by a tower that can shoot.
 type AimAsked struct {
-	Who   string // an ID
+	Who   script.EntityRef
 	From  script.Vec2
 	Range float64
 }
 
 // Aimed is the answer, if somebody is in range.
-type Aimed struct{ Enemy string } // an ID
+type Aimed struct{ Enemy script.EntityRef }
 
 // Fly tells a new shot where it goes.
 type Fly struct {
 	Kind  script.Ref[TowerKind] // of the tower that shoots
-	Enemy string                // an ID
+	Enemy script.EntityRef
 }
 
 // Hit hurts the enemy it is sent to.

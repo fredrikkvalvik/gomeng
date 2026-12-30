@@ -218,11 +218,7 @@ func (t *entityTree) show(entities []session.Entity) error {
 	if err := t.view.SetTree(nodes, open); err != nil {
 		return err
 	}
-	placed := map[string]bool{}
-	for _, e := range entities {
-		placed[e.ID] = e.Template != "" && !e.Broken
-	}
-	t.marks = treeMarks(nodes, func(id string) (mark, bool) { return templateMark, placed[id] })
+	t.marks = templateMarks(nodes, entities)
 	// The tree forgets a selected entity that is gone, but undo can bring it back.
 	if id := t.model.selected.Get(); id != t.view.State().Selected && t.node(id).ID != "" {
 		return t.view.Select(id)
@@ -240,9 +236,8 @@ func matching(nodes []fluidui.TreeNode, search string, isGroup func(id string) b
 	for _, n := range nodes {
 		parents[n.ID] = n.Parent
 	}
-	search = strings.ToLower(search)
 	for _, n := range nodes {
-		if isGroup(n.ID) || !strings.Contains(strings.ToLower(n.Text), search) {
+		if isGroup(n.ID) || !containsFold(n.Text, search) {
 			continue
 		}
 		for id := n.ID; id != "" && !found[id]; id = parents[id] {
@@ -250,6 +245,19 @@ func matching(nodes []fluidui.TreeNode, search string, isGroup func(id string) b
 		}
 	}
 	return slices.DeleteFunc(nodes, func(n fluidui.TreeNode) bool { return !found[n.ID] })
+}
+
+func containsFold(text, part string) bool {
+	return strings.Contains(strings.ToLower(text), strings.ToLower(part))
+}
+
+// templateMarks returns the marks of the nodes that are placed templates.
+func templateMarks(nodes []fluidui.TreeNode, entities []session.Entity) map[string]treeMark {
+	placed := map[string]bool{}
+	for _, e := range entities {
+		placed[e.ID] = e.Template != "" && !e.Broken
+	}
+	return treeMarks(nodes, func(id string) (mark, bool) { return templateMark, placed[id] })
 }
 
 // Groups are nodes for running entities that are not in the edited scene. Their
@@ -398,20 +406,25 @@ func (t *entityTree) choose(id string) {
 func (t *entityTree) handlePointer(ui *fluidui.UI) {
 	root := t.view.Root()
 	root.OnPointer = func(event fluidui.PointerEvent) bool {
-		if event.Phase == fluidui.PointerPress {
-			bounds, _ := ui.Bounds(root.ID)
-			id, _ := t.view.RowAt(bounds.X+event.X, bounds.Y+event.Y)
-			t.choose(id)
-			t.dragged = id
-			// With entities missing from the list, it is not clear where one would go.
-			root.Draggable = t.canEdit(id) && !t.isPart(id) && t.model.search.Get() == ""
+		bounds, _ := ui.Bounds(root.ID)
+		id, _ := t.view.RowAt(bounds.X+event.X, bounds.Y+event.Y)
+		switch event.Phase {
+		case fluidui.PointerPress:
+			t.dragged, root.DragData = id, id
+			root.Draggable = t.canEdit(id)
+		case fluidui.PointerRelease:
+			// Not on the press: that can be the start of a drag to a field of what is selected.
+			if id == t.dragged {
+				t.choose(id)
+			}
 		}
-		return false // it may be the start of a drag
+		return false
 	}
 	root.DragType, root.DropTypes, root.DropOnSelf = entityDrag, []string{entityDrag}, true
 	root.CanDrop = func(event fluidui.DragEvent) bool {
 		_, _, ok := t.place(t.dropAt(event))
-		return ok
+		// With entities missing from the list, it is not clear where one would go.
+		return ok && t.model.search.Get() == ""
 	}
 	root.DragPaint = func(r *fluidui.Renderer, bounds fluidui.Rect) {
 		if i := t.index(t.dragged); i >= 0 {
@@ -432,6 +445,7 @@ func (t *entityTree) handleDrag(event fluidui.Event) {
 	case fluidui.Drop:
 		if parent, before, ok := t.place(t.dropAt(drag)); ok {
 			t.unfolded[parent] = true // or it would be out of sight
+			t.choose(t.dragged)
 			t.model.move(t.dragged, parent, before)
 		}
 	case fluidui.DragLeave, fluidui.DragEnd:
@@ -466,7 +480,7 @@ func (t *entityTree) dropAt(drag fluidui.DragEvent) fluidui.TreeDrop {
 // entity cannot go there.
 func (t *entityTree) place(drop fluidui.TreeDrop) (parent, before string, ok bool) {
 	over := t.index(drop.ID)
-	if !t.canEdit(drop.ID) || !t.canEdit(t.dragged) {
+	if !t.canEdit(drop.ID) || !t.canEdit(t.dragged) || t.isPart(t.dragged) {
 		return "", "", false
 	}
 	for i := over; i >= 0; i = t.index(t.entities[i].Parent) {

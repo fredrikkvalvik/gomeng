@@ -20,25 +20,25 @@ type World struct {
 	settings Settings
 	gravity  float64
 	space    b2.WorldId
-	things   map[string]*thing      // by the ID of the entity
-	order    []*thing               // the parents before what is on them
-	parts    map[b2.ShapeId]*part   // by their shapes
-	groups   map[string]uint64      // a bit for each group that something goes through
-	maps     []*part                // those of Tiles
-	tops     map[b2.ShapeId]float64 // how high ledges are, see measure
-	live     []contact              // the shapes that touch now
-	changed  bool                   // live has changed
-	meetings []meeting              // what follows from live for scripts
-	before   []pair                 // the meetings before the last update
-	resting  map[string]bool        // what stood on something when the game was saved
-	update   int                    // how many there have been
-	looked   int                    // the one in which something unknown was looked for, or -1
-	round    int                    // of sync
+	things   map[script.EntityRef]*thing
+	order    []*thing                  // the parents before what is on them
+	parts    map[b2.ShapeId]*part      // by their shapes
+	groups   map[string]uint64         // a bit for each group that something goes through
+	maps     []*part                   // those of Tiles
+	tops     map[b2.ShapeId]float64    // how high ledges are, see measure
+	live     []contact                 // the shapes that touch now
+	changed  bool                      // live has changed
+	meetings []meeting                 // what follows from live for scripts
+	before   []pair                    // the meetings before the last update
+	resting  map[script.EntityRef]bool // what stood on something when the game was saved
+	update   int                       // how many there have been
+	looked   int                       // the one in which something unknown was looked for, or -1
+	round    int                       // of sync
 }
 
 // thing is a body in Box2D: an entity with a Body, or a fixed one with only a Collider or Tiles.
 type thing struct {
-	id     string
+	id     script.EntityRef
 	on     script.Entity
 	body   *Body // the component, or nil if it is fixed
 	kind   b2.BodyType
@@ -63,7 +63,7 @@ var making sync.Mutex
 func newWorld(settings Settings) *World {
 	w := &World{
 		settings: settings, gravity: settings.Gravity, looked: -1,
-		things: map[string]*thing{}, parts: map[b2.ShapeId]*part{}, groups: map[string]uint64{},
+		things: map[script.EntityRef]*thing{}, parts: map[b2.ShapeId]*part{}, groups: map[string]uint64{},
 	}
 	def := b2.DefaultWorldDef()
 	def.Gravity = w.vector(script.Vec2{Y: w.gravity})
@@ -188,13 +188,13 @@ func (w *World) step(dt float64) {
 // sync makes the things in Box2D those that the scene has now.
 func (w *World) sync(game script.Game) {
 	w.round++
-	bodies := map[string]*Body{}
+	bodies := map[script.EntityRef]*Body{}
 	for e, body := range script.Each[Body](game) {
-		bodies[e.ID()] = body
+		bodies[e.Ref()] = body
 	}
-	in := frames{bodies, 5e4 * w.settings.Meter, map[string]frame{}}
+	in := frames{bodies, 5e4 * w.settings.Meter, map[script.EntityRef]frame{}}
 	for e, body := range script.Each[Body](game) {
-		if at := in.of(e); at.there && bodies[e.ID()] == body {
+		if at := in.of(e); at.there && bodies[e.Ref()] == body {
 			w.thing(e, body, at)
 		}
 	}
@@ -243,11 +243,11 @@ func (w *World) thing(e script.Entity, body *Body, at frame) *thing {
 			kind = b2.KinematicBody
 		}
 	}
-	t := w.things[e.ID()]
+	t := w.things[e.Ref()]
 	if t == nil {
 		def := b2.DefaultBodyDef()
 		def.Type, def.Position, def.Rotation = kind, w.place(at.own.at), turn(at.angle)
-		t = &thing{id: e.ID(), kind: kind, handle: b2.CreateBody(w.space, &def), frame: at, at: at.at, turned: e.Rotation(), walked: -2}
+		t = &thing{id: e.Ref(), kind: kind, handle: b2.CreateBody(w.space, &def), frame: at, at: at.at, turned: e.Rotation(), walked: -2}
 		t.is.Velocity.X = math.NaN() // so that everything is new
 		w.things[t.id] = t
 		w.order = append(w.order, t)
@@ -382,19 +382,19 @@ func (w *World) writeBack() {
 
 // find returns the thing that something is, or nil. It may be new in this update.
 func (w *World) find(on script.Subject) *thing {
-	if t := w.things[on.ID()]; t != nil || w.looked == w.update {
+	if t := w.things[on.Ref()]; t != nil || w.looked == w.update {
 		return t
 	}
 	w.looked = w.update
 	w.sync(on.Game())
-	return w.things[on.ID()]
+	return w.things[on.Ref()]
 }
 
 // state is what a saved game has. The rest is in components.
 type state struct {
 	Gravity  float64
-	Meetings []pair   // so that nobody hears again of what touches already
-	Resting  []string // so that OnGround is right from the start
+	Meetings []pair             // so that nobody hears again of what touches already
+	Resting  []script.EntityRef // so that OnGround is right from the start
 }
 
 // SaveState leaves out what the last update has told: scripts have not heard it yet, and will
@@ -418,7 +418,7 @@ func (w *World) LoadState(data []byte) error {
 	if isNumber(script.Vec2{X: s.Gravity}) {
 		w.setGravity(s.Gravity)
 	}
-	w.meetings, w.resting = nil, map[string]bool{}
+	w.meetings, w.resting = nil, map[script.EntityRef]bool{}
 	for _, m := range s.Meetings {
 		w.meetings = append(w.meetings, meeting{to: m.To, id: m.Other})
 	}

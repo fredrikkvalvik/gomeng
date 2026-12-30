@@ -113,8 +113,8 @@ func (f *Field) Value() string {
 }
 
 // InGame returns the value that the game has: a bool, int, float64 or string, or nil if data
-// does not set it. A list in a component is what the engine has, and any other list or struct
-// is an api.Value.
+// does not set it. What refers to an entity has its ID. A list in a component is what the
+// engine has, and any other list or struct is an api.Value.
 func (f *Field) InGame() any {
 	f.in.e.t.Helper()
 	return f.inGame()

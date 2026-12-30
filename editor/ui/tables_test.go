@@ -105,10 +105,11 @@ func TestATableThatCannotBeEdited(t *testing.T) {
 		e.Panel("Inspector", func(form *editortest.Scope) {
 			assert.True(t, form.Sees("Cost"))
 			assert.True(t, form.Sees("50"))
-			for _, name := range []string{"Key", "Cost", "Range", "Next"} {
+			for _, name := range []string{"Key", "Cost", "Range"} {
 				form.Click(editortest.Beside(name, 100, 0))
 				assert.False(t, e.IsTyping(), name)
 			}
+			assert.True(t, form.IsDisabled("Next"))
 			assert.False(t, form.Sees("Add Hit"))
 			form.RightClick(editortest.Beside("Cost", 100, 0))
 			assert.False(t, e.Sees("Clear"))

@@ -200,7 +200,7 @@ func Ray(on script.Subject, to script.Vec2) (RayHit, bool) {
 
 // bodyOf returns the Body of something, and its entity.
 func bodyOf(on script.Subject) (e script.Entity, body Body, ok bool) {
-	if e, ok = on.Game().Entity(on.ID()); ok {
+	if e, ok = on.Game().Entity(on.Ref()); ok {
 		body, ok = script.Get[Body](e)
 	}
 	return e, body, ok

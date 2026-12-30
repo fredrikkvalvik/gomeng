@@ -11,7 +11,11 @@ func init() {
 }
 
 // MainMenu handles the buttons of the main menu.
-type MainMenu struct{ Game script.SceneRef }
+type MainMenu struct {
+	Game script.SceneRef
+
+	Continue, NewGame, Help, Quit script.EntityRef // the buttons
+}
 
 func (m *MainMenu) ScriptName() string { return "MainMenu" }
 
@@ -20,7 +24,7 @@ func (m *MainMenu) Handlers() []script.Handler {
 }
 
 func (m *MainMenu) Start(ctx script.Context) {
-	if button, ok := ctx.Child("Continue"); ok {
+	if button, ok := ctx.Entity(m.Continue); ok {
 		button.SetDisabled(!ctx.HasGame(savedRun))
 	}
 	best, won := 0, 0
@@ -34,21 +38,21 @@ func (m *MainMenu) Start(ctx script.Context) {
 func (m *MainMenu) Update(ctx script.Context, dt float64) {}
 
 func (m *MainMenu) Press(ctx script.Context, pressed script.Pressed) {
-	switch pressed.Button {
-	case "Continue":
+	switch pressed.Entity {
+	case m.Continue:
 		ctx.LoadGame(savedRun)
-	case "New game":
+	case m.NewGame:
 		ctx.SwitchScene(m.Game)
-	case "How to play":
+	case m.Help:
 		ctx.Announce(HelpAsked{})
-	case "Quit":
+	case m.Quit:
 		ctx.Quit()
 	}
 }
 
 // Refuse tells the player that the saved game cannot go on.
 func (m *MainMenu) Refuse(ctx script.Context, lost script.GameNotLoaded) {
-	if button, ok := ctx.Child("Continue"); ok {
+	if button, ok := ctx.Entity(m.Continue); ok {
 		button.SetText("Cannot load")
 		button.SetDisabled(true)
 	}

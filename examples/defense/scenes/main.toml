@@ -142,7 +142,7 @@ border = ""
 [[entity.component]]
 type = "Script"
 name = "Bar"
-fields = { Speed = "speed", Wave = "wave" }
+fields = { Menu = { entity = "8kbpzj" }, Speed = "speed", SpeedButton = { entity = "vfjgxs" }, Wave = "wave", WaveButton = { entity = "hh9788" } }
 
 [[entity]]
 id = "4zwid7"
@@ -462,7 +462,7 @@ type = "Menu"
 [[entity.component]]
 type = "Script"
 name = "Choice"
-fields = { Pause = "pause" }
+fields = { Cards = [{ entity = "purws4" }, { entity = "wnt68r" }, { entity = "3x4nyw" }], Pause = "pause" }
 
 [[entity]]
 id = "373fkk"
@@ -815,7 +815,7 @@ type = "Menu"
 [[entity.component]]
 type = "Script"
 name = "PauseMenu"
-fields = { Pause = "pause" }
+fields = { Leave = { entity = "crhksd" }, Pause = "pause" }
 
 [[entity]]
 id = "m5etbf"
@@ -951,7 +951,7 @@ type = "Menu"
 [[entity.component]]
 type = "Script"
 name = "Ending"
-fields = { Game = "main", Lose = "assets/lose.wav", Menu = "menu", Win = "assets/win.wav" }
+fields = { Again = { entity = "ydiaes" }, Game = "main", Leave = { entity = "5kdf2u" }, Lose = "assets/lose.wav", Menu = "menu", Win = "assets/win.wav" }
 
 [[entity]]
 id = "cabn8r"

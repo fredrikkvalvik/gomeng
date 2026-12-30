@@ -208,6 +208,12 @@ func (x *Entity) DropBefore(other *Entity) {
 	x.e.Drag(x.row(), Before(to))
 }
 
+// DropOnField drags it from the list onto a field that refers to an entity.
+func (x *Entity) DropOnField(f *Field) {
+	x.e.t.Helper()
+	x.e.Drag(x.row(), f.By(0))
+}
+
 // Field is a field in the inspector, which it selects the entity for.
 func (x *Entity) Field(name string, test func(field *Field)) {
 	x.e.t.Helper()

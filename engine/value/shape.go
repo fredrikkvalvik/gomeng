@@ -33,9 +33,9 @@ type Shapes struct {
 	// ToolsOf returns the tools for a struct type. It can be nil.
 	ToolsOf func(reflect.Type) []api.ToolType
 
-	known    map[reflect.Type]int // index in Structs
-	blocks   map[reflect.Type]int // what Shape.Block is
-	noBlocks bool
+	known   map[reflect.Type]int // index in Structs
+	blocks  map[reflect.Type]int // what Shape.Block is
+	inScene bool                 // it is for a script or a component: those can point to entities, but have no blocks
 }
 
 // NewShapes returns an empty Shapes.
@@ -89,6 +89,9 @@ func (s *Shapes) Of(t reflect.Type) (api.Shape, error) {
 func (s *Shapes) ofReference(t reflect.Type) (api.Shape, error) {
 	empty := reflect.New(t).Elem().Interface().(reference)
 	shape := api.Shape{Kind: empty.Value().Kind, Refers: empty.RefersTo()}
+	if shape.Refers.What == api.RefEntity && !s.inScene {
+		return shape, badReference{"data cannot refer to an entity, because no scene has to be there: let the entity refer to the entry"}
+	}
 	if of, ok := empty.(dataReference); ok {
 		typ := of.DataType()
 		if own := ownReferences[shape.Refers.Table]; own != "" {
@@ -140,6 +143,9 @@ func (s *Shapes) ofStruct(t reflect.Type) (api.Shape, error) {
 		}
 		fields = append(fields, api.FieldShape{Name: f.Name, Shape: inner, Gizmo: s.gizmoOf(t, f, inner)})
 	}
+	if len(fields) == 1 && fields[0].Name == "Entity" && fields[0].Shape.Kind == api.KindString {
+		return shape, badReference{"files have an EntityRef as { entity = … }, so a struct cannot have a text called Entity as its only field"}
+	}
 	s.Structs[at] = api.StructShape{Fields: fields}
 	return shape, nil
 }
@@ -147,8 +153,8 @@ func (s *Shapes) ofStruct(t reflect.Type) (api.Shape, error) {
 // FieldsOf describes the exported fields of a struct type, and leaves out those
 // that cannot be described. Blocks are for data only, so those are left out too.
 func (s *Shapes) FieldsOf(t reflect.Type) []api.FieldShape {
-	s.noBlocks = true
-	defer func() { s.noBlocks = false }()
+	s.inScene = true
+	defer func() { s.inScene = false }()
 	var fields []api.FieldShape
 	for i := 0; i < t.NumField(); i++ {
 		f := t.Field(i)

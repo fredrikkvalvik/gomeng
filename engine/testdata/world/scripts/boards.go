@@ -75,7 +75,7 @@ func (t *Tile) Hear(ctx script.Context, w Written) {
 	t.Text = w.Text
 	t.Heard++
 	if w.Leave {
-		ctx.Destroy(ctx.ID())
+		ctx.Destroy(ctx.Ref())
 	}
 }
 

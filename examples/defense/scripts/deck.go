@@ -28,7 +28,7 @@ type deckState struct {
 
 // held is a card in the hand.
 type held struct {
-	Card string // an ID
+	Card script.EntityRef
 	Kind script.Ref[CardKind]
 }
 
@@ -102,7 +102,7 @@ func (d *Deck) draw(ctx script.Context, count int) {
 		}
 		kind := d.state.Draw[last]
 		d.state.Draw = d.state.Draw[:last]
-		card := ctx.SpawnUnder(ctx.ID(), cardOf(kind).Template, script.Vec2{X: -180})
+		card := ctx.SpawnUnder(ctx.Ref(), cardOf(kind).Template, script.Vec2{X: -180})
 		ctx.Send(card, Dealt{Kind: kind})
 		d.state.Hand = append(d.state.Hand, held{Card: card, Kind: kind})
 	}

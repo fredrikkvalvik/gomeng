@@ -215,6 +215,8 @@ func nameOf(kind api.Kind) string {
 		return "a list"
 	case api.KindStruct:
 		return "a group of fields"
+	case api.KindEntity:
+		return "an entity"
 	}
 	return "nothing"
 }

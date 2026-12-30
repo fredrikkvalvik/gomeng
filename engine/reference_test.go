@@ -22,6 +22,7 @@ func TestReferencesAreEqualEverywhere(t *testing.T) {
 		{Name: "Font", Value: textValue(api.PixelFont.String())}, {Name: "Template", Value: textValue("enemy")},
 		{Name: "Scene", Value: textValue("other")}, {Name: "Sheet", Value: textValue("hero")},
 		{Name: "Action", Value: textValue("back")}, {Name: "Idea", Value: textValue("herd")},
+		{Name: "Entity", Value: entityValue("matcher")},
 	}
 	g := newSmall(t, "")
 	require.NoError(t, g.SetData([]api.DataTable{{Name: "ideas", Entries: []api.DataEntry{{Key: "herd"}}}}))

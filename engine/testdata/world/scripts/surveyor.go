@@ -5,7 +5,7 @@ import "github.com/fredrikkvalvik/gomeng/engine/script"
 // Surveyor writes down what the camera shows and where a place is, and changes
 // the panel and the music of its own entity.
 type Surveyor struct {
-	From, To string // IDs
+	From, To script.EntityRef
 	At       script.Vec2
 	Width    float64         // of the panel; -1 to leave it
 	Tune     script.SoundRef // empty to leave it

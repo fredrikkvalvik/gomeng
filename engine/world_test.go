@@ -62,6 +62,8 @@ func newSmall(t testing.TB, do string) *game {
 
 func textValue(s string) api.Value { return api.Value{Kind: api.KindString, String: s} }
 
+func entityValue(id string) api.Value { return entityRef(id).Value() }
+
 // field returns a field of the first script on an entity, as it is now.
 func field(t *testing.T, g *game, e *scene.Entity, name string) api.Value {
 	t.Helper()
@@ -144,6 +146,7 @@ func TestSpawnUnder(t *testing.T) {
 func TestSpawnUnderNobody(t *testing.T) {
 	logs := logged(t)
 	g := newSmall(t, "orphan enemy")
+	require.NoError(t, g.Apply(scene.SetField{Entity: named(g, "First").ID(), Field: "Gone", Value: entityValue("nobody")}))
 	g.step(1)
 	assert.Nil(t, named(g, "Enemy"), "the parent does not exist")
 	assert.Empty(t, logs.String())

@@ -197,7 +197,7 @@ func plain(v api.Value) any {
 		return int(v.Int)
 	case api.KindFloat:
 		return v.Float
-	case api.KindString:
+	case api.KindString, api.KindEntity:
 		return v.String
 	}
 	return v

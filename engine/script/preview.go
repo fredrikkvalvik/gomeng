@@ -111,7 +111,7 @@ type preview struct {
 
 // shownThing is an entity from Show.
 type shownThing struct {
-	entity   string
+	entity   EntityRef
 	template TemplateRef
 	place    Vec3
 	call     int  // the last call of show that has shown it
@@ -194,13 +194,13 @@ type previewContext struct {
 
 func (c previewContext) Show(id string, template TemplateRef, position Vec2, message any) {
 	c.put(id, template, Vec3{X: position.X, Y: position.Y}, message,
-		func() string { return c.Context.Spawn(template, position) },
+		func() EntityRef { return c.Context.Spawn(template, position) },
 		func(e Entity) { e.SetPosition(position) })
 }
 
 func (c previewContext) Show3D(id string, template TemplateRef, place Vec3, message any) {
 	c.put(id, template, place, message,
-		func() string { return c.Context.Spawn3D(template, place) },
+		func() EntityRef { return c.Context.Spawn3D(template, place) },
 		func(e Entity) {
 			at, _ := Get[Transform3D](e)
 			at.Position = place
@@ -209,7 +209,7 @@ func (c previewContext) Show3D(id string, template TemplateRef, place Vec3, mess
 }
 
 // put is Show for both kinds of places.
-func (c previewContext) put(id string, template TemplateRef, place Vec3, message any, spawn func() string, move func(Entity)) {
+func (c previewContext) put(id string, template TemplateRef, place Vec3, message any, spawn func() EntityRef, move func(Entity)) {
 	p := c.of
 	if !p.showing {
 		panic("Show is for the function of the preview, and not for later")
@@ -245,22 +245,22 @@ func (c previewContext) put(id string, template TemplateRef, place Vec3, message
 
 // What a preview makes with these is there only once.
 
-func (c previewContext) Spawn(template TemplateRef, position Vec2) string {
+func (c previewContext) Spawn(template TemplateRef, position Vec2) EntityRef {
 	c.of.spawns()
 	return c.Context.Spawn(template, position)
 }
 
-func (c previewContext) SpawnUnder(parent string, template TemplateRef, position Vec2) string {
+func (c previewContext) SpawnUnder(parent EntityRef, template TemplateRef, position Vec2) EntityRef {
 	c.of.spawns()
 	return c.Context.SpawnUnder(parent, template, position)
 }
 
-func (c previewContext) Spawn3D(template TemplateRef, place Vec3) string {
+func (c previewContext) Spawn3D(template TemplateRef, place Vec3) EntityRef {
 	c.of.spawns()
 	return c.Context.Spawn3D(template, place)
 }
 
-func (c previewContext) SpawnUnder3D(parent string, template TemplateRef, place Vec3) string {
+func (c previewContext) SpawnUnder3D(parent EntityRef, template TemplateRef, place Vec3) EntityRef {
 	c.of.spawns()
 	return c.Context.SpawnUnder3D(parent, template, place)
 }

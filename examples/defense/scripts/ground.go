@@ -61,7 +61,7 @@ func (g *Ground) Place(ctx script.Context, asked PlaceAsked) {
 		if kind.Does != bursts { // enemies step on those
 			g.state.Built = append(g.state.Built, cell)
 		}
-		tower := ctx.SpawnUnder(ctx.ID(), kind.Template, tiles.Center(cell))
+		tower := ctx.SpawnUnder(ctx.Ref(), kind.Template, tiles.Center(cell))
 		ctx.Send(tower, BeTower{Kind: card.Tower})
 	}
 	ctx.Play(g.Play)

@@ -282,7 +282,9 @@ func (s *Scene) Duplicate(entity string) (add AddEntities, id string, err error)
 		add.Entities = append(add.Entities, data)
 		add.At = append(add.At, slices.Max(at)+1+i)
 	}
-	add.Entities = copyWithIDs(add.Entities, s.unusedID)
+	copies, ids := copyWithIDs(add.Entities, s.unusedID)
+	redirect(copies, ids)
+	add.Entities = copies
 	return add, add.Entities[slices.Index(family, e)].ID, nil
 }
 

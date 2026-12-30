@@ -43,8 +43,8 @@ func newSurveyor(t *testing.T) *hand {
 
 func (h *hand) converts(from, to string, x, y float64) bool {
 	h.t.Helper()
-	h.sets("surveyor", "From", textValue(from))
-	h.sets("surveyor", "To", textValue(to))
+	h.sets("surveyor", "From", entityValue(from))
+	h.sets("surveyor", "To", entityValue(to))
 	at, err := value.Of(api.Vec2{X: x, Y: y})
 	require.NoError(h.t, err)
 	h.sets("surveyor", "At", at)

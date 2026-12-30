@@ -57,20 +57,22 @@ func (b *Button) Handlers() []script.Handler { return []script.Handler{script.On
 
 func (b *Button) click(ctx script.Context, e script.Clicked) { b.Clicks++ }
 
-// Menu writes down which buttons were pressed and selected. It disables a button
-// named Once.
+// Menu writes down which buttons were pressed and selected.
 type Menu struct {
 	Heard    []string
 	Selected []string
-	Choose   string // the ID of a button to select, once
+	Choose   script.EntityRef // a button to select, once
+
+	Once  script.EntityRef // a button that turns itself off and on
+	Close script.EntityRef // one that hides the menu
 }
 
 func (m *Menu) ScriptName() string { return "Menu" }
 
 func (m *Menu) Update(ctx script.Context, dt float64) {
-	if m.Choose != "" {
+	if m.Choose.IsSet() {
 		ctx.SelectButton(m.Choose)
-		m.Choose = ""
+		m.Choose = script.EntityRef{}
 	}
 }
 
@@ -78,18 +80,20 @@ func (m *Menu) Handlers() []script.Handler {
 	return []script.Handler{script.On(m.press), script.On(m.see)}
 }
 
-func (m *Menu) see(ctx script.Context, e script.Selected) { m.Selected = append(m.Selected, e.Button) }
+func (m *Menu) see(ctx script.Context, e script.Selected) {
+	m.Selected = append(m.Selected, e.Entity.String())
+}
 
 func (m *Menu) press(ctx script.Context, e script.Pressed) {
-	m.Heard = append(m.Heard, e.Button)
+	m.Heard = append(m.Heard, e.Entity.String())
 	button, ok := ctx.Entity(e.Entity)
 	if !ok {
 		return
 	}
-	switch e.Button {
-	case "Once":
+	switch e.Entity {
+	case m.Once:
 		button.SetDisabled(!button.Disabled())
-	case "Close":
+	case m.Close:
 		ctx.SetHidden(!ctx.Hidden())
 	}
 }

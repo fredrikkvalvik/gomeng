@@ -256,23 +256,7 @@ func (l *projectList) selectOpen() error {
 
 func (l *projectList) handlePointer(ui *fluidui.UI) {
 	root := l.view.Root()
-	at := func(event fluidui.PointerEvent) string {
-		bounds, _ := ui.Bounds(root.ID)
-		id, ok := l.view.RowAt(bounds.X+event.X, bounds.Y+event.Y)
-		if !ok {
-			return ""
-		}
-		if n := l.node(id); n.Branch {
-			depth := 0
-			for parent := n.Parent; parent != ""; parent = l.node(parent).Parent {
-				depth++
-			}
-			if event.X < float64(depth)*listIndent+28 {
-				return "" // the arrow, which the tree handles
-			}
-		}
-		return id
-	}
+	at := func(event fluidui.PointerEvent) string { return pressedRow(ui, l.view, l.nodes, event) }
 	root.OnPointer = func(event fluidui.PointerEvent) bool {
 		switch event.Phase {
 		case fluidui.PointerPress:
@@ -291,6 +275,26 @@ func (l *projectList) handlePointer(ui *fluidui.UI) {
 	root.DragPaint = func(r *fluidui.Renderer, bounds fluidui.Rect) {
 		r.Button(bounds, l.node(l.pressed).Text, fluidui.Outline, fluidui.State{})
 	}
+}
+
+// pressedRow returns the ID of the node in a tree that a press or a release is on, or nothing.
+func pressedRow(ui *fluidui.UI, view *fluidui.TreeView, nodes []fluidui.TreeNode, event fluidui.PointerEvent) string {
+	bounds, _ := ui.Bounds(view.Root().ID)
+	id, ok := view.RowAt(bounds.X+event.X, bounds.Y+event.Y)
+	if !ok {
+		return ""
+	}
+	n, depth := nodeWith(nodes, id), 0
+	if !n.Branch && !slices.ContainsFunc(nodes, func(other fluidui.TreeNode) bool { return other.Parent == id }) {
+		return id
+	}
+	for parent := n.Parent; parent != ""; parent = nodeWith(nodes, parent).Parent {
+		depth++
+	}
+	if event.X < float64(depth)*listIndent+28 {
+		return "" // the arrow, which the tree handles
+	}
+	return id
 }
 
 func (l *projectList) node(id string) fluidui.TreeNode { return nodeWith(l.nodes, id) }

@@ -321,7 +321,7 @@ type place struct {
 	entity string
 }
 
-func (p place) ID() string { return p.entity }
+func (p place) Ref() api.EntityRef { return api.RefTo[api.EntityRef](p.entity) }
 
 // instance returns the ID of the script of a component in the host.
 func (r *run) instance(c *scene.Component) (int, error) {

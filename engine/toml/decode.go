@@ -97,6 +97,10 @@ func (t *Table) fail(key string, err error) {
 	}
 }
 
+// entityKey makes an api.KindEntity of a struct that has nothing else. Package value refuses
+// structs of a game that would look the same.
+const entityKey = "entity"
+
 func fromLibrary(raw any) (api.Value, error) {
 	switch x := raw.(type) {
 	case bool, int64, float64, string:
@@ -118,6 +122,9 @@ func fromLibrary(raw any) (api.Value, error) {
 		}
 		return fromLibrary(items)
 	case map[string]any:
+		if id, ok := x[entityKey].(string); ok && len(x) == 1 {
+			return api.Value{Kind: api.KindEntity, String: id}, nil
+		}
 		fields, err := fieldsFromLibrary(x)
 		return api.Value{Kind: api.KindStruct, Fields: fields}, err
 	}

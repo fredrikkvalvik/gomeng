@@ -111,9 +111,20 @@ Connecting files again that were renamed outside the editor; a field that takes 
 
 ## Outcome
 
-In progress: steps 1 to 3 are built.
+In progress: steps 1 to 4 are built.
 
 Between steps 2 and 3, nine of the thirteen examples were removed, because the owner wants no more time spent on them while the API changes. `mover`, `bird`, `ferry` and `defense` are left. What only the removed ones tested has small tests in the engine. New examples are plan 058.
+
+The guide follows in one pass at the end, not in each step, because steps 3 to 7 all change the same chapters.
+
+Step 4, and where it differs from the plan:
+
+- **`ctx.Ref()` replaces `ctx.ID()`,** for all entities. Nothing in a script needs the ID as text.
+- **`Pressed`, `Selected`, `Dropped` and `Over` have an `EntityRef`.** A menu has a field for each of its buttons and compares.
+- **Data cannot point to an entity.** No scene has to be there. The entity refers to the entry instead, and the game says so at the start.
+- **An `EntityRef` does not take text from an older file.** A field that was a name is empty, with a message.
+- **The list of entities selects when the mouse button goes up,** so that the inspector still shows the field while one drags to it.
+- **A part of a placed template can be chosen, but not dragged onto the scene's tree**, as before.
 
 Step 3, and where it differs from the plan:
 

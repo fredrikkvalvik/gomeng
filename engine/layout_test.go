@@ -134,6 +134,8 @@ func TestButtons(t *testing.T) {
 		part(t, "Once", "group", button(20, 10)),
 		part(t, "Close", "group", button(20, 10)),
 	)
+	h.sets("menu", "Once", entityValue("Once"))
+	h.sets("menu", "Close", entityValue("Close"))
 	place := func(id string, x float64) {
 		h.g.Entity(id).Transform.Position = api.Vec2{X: x, Y: 50}
 	}

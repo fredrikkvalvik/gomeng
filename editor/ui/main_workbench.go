@@ -58,6 +58,7 @@ func (m *model) register() {
 		deleteVerb.with(m.canEditEntity, m.removeEntity),
 		renameVerb.with(m.canEditEntity, m.tree.typeName).takes(m.renameEntity),
 		command{id: makeTemplateID, label: "Make Template", stays: true, can: m.canEditEntity, do: m.makeTemplate},
+		m.usesCommand(),
 	)
 	m.commands.on(anEntry,
 		addVerb.with(m.canAddEntry, m.addEntry),

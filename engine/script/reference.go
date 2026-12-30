@@ -2,7 +2,7 @@ package script
 
 import "github.com/fredrikkvalvik/gomeng/engine/api"
 
-// These point to a file, which is chosen in the editor. Code passes them on.
+// These point to something that is chosen in the editor. Code passes them on.
 type (
 	// ImageRef points to a PNG file.
 	ImageRef = api.ImageRef
@@ -16,4 +16,6 @@ type (
 	TemplateRef = api.TemplateRef
 	// SceneRef points to a scene, as SwitchScene takes it.
 	SceneRef = api.SceneRef
+	// EntityRef points to an entity in the same scene or template, or to one that runs.
+	EntityRef = api.EntityRef
 )

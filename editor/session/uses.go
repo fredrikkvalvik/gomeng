@@ -41,10 +41,13 @@ func entryTarget(table, key string) data.Target {
 	return data.Target{Kind: api.RefKind{What: api.RefData, Table: table}, Name: key}
 }
 
-// TargetAt returns what fields have for the entry, scene or template at a place.
+// TargetAt returns what fields have for the entry, scene, template or entity at a place.
 func TargetAt(at Place) data.Target {
-	if at.Table != "" {
+	switch {
+	case at.Table != "":
 		return entryTarget(at.Table, at.Key)
+	case at.Entity != "":
+		return data.Target{Kind: api.EntityRef{}.RefersTo(), Name: at.Entity, In: at.Scene}
 	}
 	kind := api.RefScene
 	if filepath.Dir(at.Scene) == scene.TemplateDir {
@@ -62,6 +65,8 @@ func PlaceOf(t data.Target) (Place, bool) {
 		return Place{Scene: t.Name + sceneExt}, true
 	case api.RefTemplate:
 		return Place{Scene: filepath.Join(scene.TemplateDir, t.Name+sceneExt)}, true
+	case api.RefEntity:
+		return Place{Scene: t.In, Entity: t.Name}, true
 	}
 	return Place{}, false
 }
@@ -151,6 +156,9 @@ func (s *Session) usesOf(name string, doc *sceneDocument) (uses []Use, err error
 				return nil, err
 			}
 			for _, r := range data.References(*s.data.types, known, e.OwnFields(i, fields)) {
+				if r.To.Kind.What == api.RefEntity {
+					r.To.In = name
+				}
 				uses = append(uses, Use{r, at, in + ", " + label})
 			}
 		}

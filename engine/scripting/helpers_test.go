@@ -19,7 +19,7 @@ type entity struct {
 	logs []string
 }
 
-func (e *entity) ID() string             { return e.id }
+func (e *entity) Ref() api.EntityRef     { return api.RefTo[api.EntityRef](e.id) }
 func (e *entity) Position() api.Vec2     { return e.pos }
 func (e *entity) SetPosition(p api.Vec2) { e.pos = p }
 func (e *entity) Log(msg string)         { e.logs = append(e.logs, msg) }

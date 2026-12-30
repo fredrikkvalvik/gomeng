@@ -16,7 +16,7 @@ func up(at script.Vec2, height float64) script.Vec3 {
 // placeOf returns where an entity is in the world.
 func placeOf(ctx script.Context, e script.Entity) script.Vec3 {
 	place, _ := script.Get[script.Transform3D](e)
-	at, _ := ctx.Convert3D(place.Position, e.ID(), "")
+	at, _ := ctx.Convert3D(place.Position, e.Ref(), script.EntityRef{})
 	return at
 }
 

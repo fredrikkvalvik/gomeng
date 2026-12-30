@@ -21,6 +21,8 @@ type Results struct {
 	Again  script.SceneRef
 	Menu   script.SceneRef
 
+	SailAgain, Leave script.EntityRef // the buttons
+
 	Over DayOver
 }
 
@@ -61,10 +63,10 @@ func (r *Results) Show(ctx script.Context, due ResultDue) {
 }
 
 func (r *Results) Press(ctx script.Context, pressed script.Pressed) {
-	switch pressed.Button {
-	case "Sail again":
+	switch pressed.Entity {
+	case r.SailAgain:
 		ctx.Announce(SceneAsked{Scene: r.Again})
-	case "Main menu":
+	case r.Leave:
 		ctx.Announce(SceneAsked{Scene: r.Menu})
 	}
 }

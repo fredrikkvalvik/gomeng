@@ -114,8 +114,8 @@ func (g *entryGrid) rows() []fluidui.DataGridRow {
 		for _, f := range g.shown.Fields {
 			value, start := valueIn(e.Fields, f.Name), valueIn(g.shown.Fresh, f.Name)
 			value = filledIn(value, start)
-			cells = append(cells, cellText(f, value))
-			sorted = append(sorted, cellText(f, orStart(value, start)))
+			cells = append(cells, g.cellText(f, value))
+			sorted = append(sorted, g.cellText(f, orStart(value, start)))
 		}
 		rows[i] = fluidui.DataGridRow{ID: e.Key, Cells: cells, SortKeys: sorted}
 	}
@@ -123,7 +123,7 @@ func (g *entryGrid) rows() []fluidui.DataGridRow {
 }
 
 // cellText is what a cell says, which is nothing if the value is missing.
-func cellText(f api.FieldShape, v api.Value) string {
+func (g *entryGrid) cellText(f api.FieldShape, v api.Value) string {
 	kind := kindOfShape(f.Shape)
 	_, hasBlocks := blockShape(f.Shape)
 	switch {
@@ -132,7 +132,7 @@ func cellText(f api.FieldShape, v api.Value) string {
 	case hasBlocks:
 		return blockNames(v)
 	case kind == referenceRow:
-		return asset{f.Shape.Refers, v.String}.title()
+		return g.m.titleOf(asset{f.Shape.Refers, v.String})
 	case kind == boolRow && v.Bool:
 		return "yes"
 	case kind == boolRow:
@@ -239,7 +239,7 @@ func (g *entryGrid) makeEditable(column *fluidui.DataGridColumn, f api.FieldShap
 	withHint := func(editor fluidui.DataGridCellEditor) fluidui.DataGridCellEditor {
 		return func(id, text string) fluidui.Element {
 			_, start := g.valueOf(g.grid.Selected(), f.Name)
-			return editor(id, text).Placeholder(cellText(f, start))
+			return editor(id, text).Placeholder(g.cellText(f, start))
 		}
 	}
 	switch kind {
@@ -278,7 +278,7 @@ func (g *entryGrid) makeEditable(column *fluidui.DataGridColumn, f api.FieldShap
 func (g *entryGrid) chooseFor(key string, f api.FieldShape) {
 	value, start := g.valueOf(key, f.Name)
 	kind := f.Shape.Refers
-	ask := choice{title: f.Name, now: asset{kind, orStart(value, start).String}, take: func(name string) { g.set(key, f.Name, chosenValue(name, start)) }}
+	ask := choice{title: f.Name, now: asset{kind, orStart(value, start).String}, take: func(name string) { g.set(key, f.Name, chosenValue(kind, name, start)) }}
 	if at, path := g.place(key, f.Name); at.Table != "" && kind.Table != "" {
 		ask.add = func() { g.m.addReferred(at, path, kind.Table) }
 	}
@@ -324,9 +324,9 @@ func (g *entryGrid) commit(key, column, text string) {
 	switch {
 	case kind == choiceRow:
 		if text != choiceOf(present.String) {
-			g.set(key, column, chosenValue(textOfChoice(text), start))
+			g.set(key, column, chosenValue(api.RefKind{}, textOfChoice(text), start))
 		}
-	case text == cellText(f, value): // nobody has changed it, and it may be rounded
+	case text == g.cellText(f, value): // nobody has changed it, and it may be rounded
 	case text == "":
 		g.set(key, column, api.Value{})
 	default:
@@ -448,7 +448,7 @@ func (g *entryGrid) paintCell(r *fluidui.Renderer, cell fluidui.Rect, key string
 	if at < 0 || value.Kind != 0 {
 		return
 	}
-	g.paintHint(r, cell, cellText(g.shown.Fields[at], start), column.Right, r.Theme.MutedForeground)
+	g.paintHint(r, cell, g.cellText(g.shown.Fields[at], start), column.Right, r.Theme.MutedForeground)
 }
 
 // paintHint writes a text where the grid would have it.

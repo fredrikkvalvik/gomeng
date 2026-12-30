@@ -44,7 +44,7 @@ func (t *Tower) Update(ctx script.Context, dt float64) {
 	}
 	t.state.Wait = lookAgain
 	if kind := towerOf(t.Kind); kind.Does == shoots {
-		ctx.Announce(AimAsked{Who: ctx.ID(), From: ctx.Position(), Range: kind.Range})
+		ctx.Announce(AimAsked{Who: ctx.Ref(), From: ctx.Position(), Range: kind.Range})
 	}
 }
 
@@ -56,7 +56,7 @@ func (t *Tower) Shoot(ctx script.Context, aimed Aimed) {
 	kind := towerOf(t.Kind)
 	t.state.Wait = kind.Pause
 	ctx.Play(t.Shot)
-	shot := ctx.SpawnUnder(ground.ID(), kind.Projectile, ctx.Position())
+	shot := ctx.SpawnUnder(ground.Ref(), kind.Projectile, ctx.Position())
 	ctx.Send(shot, Fly{Kind: t.Kind, Enemy: aimed.Enemy})
 }
 

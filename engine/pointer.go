@@ -81,7 +81,7 @@ func (g *game) pointerFor(e *scene.Entity) api.Pointer {
 	}
 	p.Position = position
 	if g.reaches(e) {
-		p.Over = g.pointer.over
+		p.Over = entityRef(g.pointer.over)
 	}
 	return p
 }
@@ -182,7 +182,7 @@ func (g *game) press(e *scene.Entity) {
 			g.logger().Error("sound not played", "error", err)
 		}
 	}
-	if !g.tellAbove(e, api.Pressed{Button: e.Name, Entity: e.ID()}) {
+	if !g.tellAbove(e, api.Pressed{Entity: entityRef(e.ID())}) {
 		g.warnOnce("a button was pressed, but no script on it or its parents handles Pressed", e)
 	}
 }
@@ -230,15 +230,15 @@ func (g *game) drag(held *scene.Entity, now pointing) {
 	if now.at != p.last {
 		from, to := g.dragSpot(held, p.last), g.dragSpot(held, now.at)
 		move := api.Vec2{X: to.position.X - from.position.X, Y: to.position.Y - from.position.Y}
-		g.scripts.Post(p.held, api.Dragged{Position: to.position, Place: to.place, Move: move, Over: over.id()})
+		g.scripts.Post(p.held, api.Dragged{Position: to.position, Place: to.place, Move: move, Over: entityRef(over.id())})
 	}
 	if now.down {
 		return
 	}
 	at := g.dragSpot(held, now.at)
-	g.scripts.Post(p.held, api.DragEnded{Position: at.position, Place: at.place, Over: over.id()})
+	g.scripts.Post(p.held, api.DragEnded{Position: at.position, Place: at.place, Over: entityRef(over.id())})
 	g.tell(over, now.at, func(at spot) any {
-		return api.Dropped{Entity: p.held, Position: at.position, Place: at.place}
+		return api.Dropped{Entity: entityRef(p.held), Position: at.position, Place: at.place}
 	})
 	p.held, p.dragging = "", false
 }

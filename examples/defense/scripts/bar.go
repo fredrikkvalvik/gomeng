@@ -16,6 +16,8 @@ func init() {
 type Bar struct {
 	Fast        float64
 	Wave, Speed script.ActionRef
+
+	WaveButton, SpeedButton, Menu script.EntityRef
 }
 
 func (b *Bar) ScriptName() string { return "Bar" }
@@ -30,18 +32,18 @@ func (b *Bar) Show(ctx script.Context, changed StatusChanged) {
 	write(ctx, "Lives", strconv.Itoa(changed.Lives))
 	write(ctx, "Energy", fmt.Sprintf("%d of %d", changed.Energy, changed.Most))
 	write(ctx, "Wave", fmt.Sprintf("Wave %d of %d", changed.Wave, changed.Waves))
-	if button, ok := ctx.Child("Start wave"); ok {
+	if button, ok := ctx.Entity(b.WaveButton); ok {
 		button.SetDisabled(!changed.Building)
 	}
 }
 
 func (b *Bar) Press(ctx script.Context, pressed script.Pressed) {
-	switch pressed.Button {
-	case "Start wave":
+	switch pressed.Entity {
+	case b.WaveButton:
 		ctx.Announce(WaveAsked{})
-	case "Speed":
+	case b.SpeedButton:
 		b.changeSpeed(ctx)
-	case "Menu":
+	case b.Menu:
 		ctx.Announce(PauseAsked{})
 	}
 }

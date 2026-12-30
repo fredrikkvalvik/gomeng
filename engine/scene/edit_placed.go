@@ -122,7 +122,8 @@ func (s *Scene) Place(t *Template, name, parent string) (add AddEntities, id str
 }
 
 // MakeTemplate returns what belongs in the file of a new template, made from an entity and
-// everything that moves with it.
+// everything that moves with it. What points to something else in the scene is empty there:
+// Swap keeps it in the scene.
 func (s *Scene) MakeTemplate(entity string) (*Scene, error) {
 	e, err := s.find(entity)
 	if err != nil {
@@ -147,14 +148,26 @@ func (s *Scene) MakeTemplate(entity string) (*Scene, error) {
 				data.SetPosition3D(api.Vec3{})
 			}
 		}
+		data.Components = redirected(data.Components, func(id string) string {
+			if inFamily(family, id) {
+				return id
+			}
+			return ""
+		})
 		doc.Entities = append(doc.Entities, data)
 	}
 	made, _, err := s.types.FromDocument(doc)
 	return made, err
 }
 
+func inFamily(family []*Entity, id string) bool {
+	return slices.ContainsFunc(family, func(e *Entity) bool { return e.id == id })
+}
+
 // Swap returns the edits that put a template in the place of the entity it was made from,
-// linked and with the same ID.
+// linked and with the same ID. Everything keeps pointing to what it did: the rest of the scene
+// to the parts, which have other IDs now, and the parts to the rest of the scene, with values
+// of their own.
 func (s *Scene) Swap(entity string, t *Template, name string) ([]Edit, error) {
 	e, err := s.find(entity)
 	if err != nil {
@@ -191,7 +204,35 @@ func (s *Scene) Swap(entity string, t *Template, name string) ([]Edit, error) {
 	for i := range add.Entities {
 		add.At = append(add.At, at+i)
 	}
-	return []Edit{RemoveEntity{entity}, add}, nil
+	edits := []Edit{RemoveEntity{entity}, add}
+	partOf := func(id string) string {
+		if id == e.id || !inFamily(family, id) {
+			return id
+		}
+		return partID(e.id, id)
+	}
+	outside := func(id string) bool { return !inFamily(family, id) }
+	for _, other := range s.entities {
+		data, err := other.data()
+		if err != nil {
+			return nil, err
+		}
+		member := slices.Contains(family, other)
+		for i, c := range data.Components {
+			for _, f := range c.settable() {
+				v, changed := redirectedValue(f.Value, partOf)
+				switch {
+				case member && slices.ContainsFunc(PointsTo(f.Value), outside):
+					part := &add.Entities[slices.IndexFunc(add.Entities, func(p EntityData) bool { return p.Placed.Part == other.id })]
+					part.Components[i] = part.Components[i].with(f.Name, v)
+					part.Placed.setOwn(OwnField{i, f.Name}, true)
+				case !member && changed:
+					edits = append(edits, SetField{Entity: other.id, Component: i, Field: f.Name, Value: v})
+				}
+			}
+		}
+	}
+	return edits, nil
 }
 
 // linked returns the entity at the top of the placed template that e belongs to, and all
@@ -246,7 +287,7 @@ func (s *Scene) Follow(t *Template, entity string, component int, field string) 
 	if at < 0 {
 		return nil, fmt.Errorf("the template no longer has %q", e.Name)
 	}
-	part := t.entities[at]
+	part := t.placed(e.placed.Top)[at]
 	if component == TransformIndex {
 		v := part.transformValue(field)
 		if field == NameField {
@@ -257,13 +298,8 @@ func (s *Scene) Follow(t *Template, entity string, component int, field string) 
 	if component < 0 || component >= len(part.Components) || component >= len(e.Components) || part.Components[component].Type != e.Components[component].Type {
 		return nil, fmt.Errorf("the template of %q no longer has component %d", e.Name, component)
 	}
-	c := part.Components[component]
-	fields := c.Fields
-	if c.Type == "Script" {
-		fields = find(fields, "Fields").Fields
-	}
 	// Without a kind, the script decides.
-	return SetField{Entity: entity, Component: component, Field: field, Value: find(fields, field), Follow: true}, nil
+	return SetField{Entity: entity, Component: component, Field: field, Value: find(part.Components[component].settable(), field), Follow: true}, nil
 }
 
 // FollowAll returns the edits that make everything about a placed template follow it again,

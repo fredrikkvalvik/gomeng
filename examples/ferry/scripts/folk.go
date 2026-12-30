@@ -102,7 +102,7 @@ func (f *Folk) Board(ctx script.Context, asked GoOnBoard) {
 		return placeOf(ctx, ctx)
 	}, func(ctx script.Context) {
 		ctx.Announce(Boarded{Trip: f.Trip})
-		ctx.Destroy(ctx.ID())
+		ctx.Destroy(ctx.Ref())
 	})
 }
 
@@ -120,7 +120,7 @@ func (f *Folk) Land(ctx script.Context, asked GoAshore) {
 			put(ctx, to.Mix(home, t))
 			ctx.SetTint(script.Color{R: 1, G: 1, B: 1, A: script.Clamp(4*(1-t), 0, 1)})
 			if t == 1 {
-				ctx.Destroy(ctx.ID())
+				ctx.Destroy(ctx.Ref())
 			}
 		})
 	})

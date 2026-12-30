@@ -12,8 +12,9 @@ func init() {
 
 // Ending is the window that says if the player has won.
 type Ending struct {
-	Win, Lose  script.SoundRef
-	Game, Menu script.SceneRef // where its buttons go
+	Win, Lose    script.SoundRef
+	Again, Leave script.EntityRef // its buttons
+	Game, Menu   script.SceneRef  // where they go
 }
 
 func (e *Ending) ScriptName() string { return "Ending" }
@@ -38,10 +39,10 @@ func (e *Ending) Open(ctx script.Context, ended RunEnded) {
 }
 
 func (e *Ending) Press(ctx script.Context, pressed script.Pressed) {
-	switch pressed.Button {
-	case "Play again":
+	switch pressed.Entity {
+	case e.Again:
 		ctx.SwitchScene(e.Game)
-	case "Main menu":
+	case e.Leave:
 		ctx.SwitchScene(e.Menu)
 	}
 }

@@ -10,6 +10,7 @@ func init() {
 // entity is Realtime, or it could not fade in.
 type PauseMenu struct {
 	Pause script.ActionRef // opens and closes it
+	Leave script.EntityRef // the button for the main menu
 
 	state pauseState
 }
@@ -42,7 +43,7 @@ func (p *PauseMenu) Type(ctx script.Context, pressed script.KeyPressed) {
 
 func (p *PauseMenu) Press(ctx script.Context, pressed script.Pressed) {
 	p.close(ctx) // or the saved game would begin with a pause
-	if pressed.Button == "Main menu" {
+	if pressed.Entity == p.Leave {
 		ctx.Announce(LeaveAsked{})
 	}
 }

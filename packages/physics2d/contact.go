@@ -24,15 +24,15 @@ type contact struct {
 
 // meeting is what one entity knows about another that it touches.
 type meeting struct {
-	to    string // the ID of the entity that knows it
-	id    string // that of the other
+	to    script.EntityRef // the entity that knows it
+	id    script.EntityRef // the other
 	other script.Entity
 	way   script.Vec2
 	speed float64
 }
 
 // pair is a meeting in saved games.
-type pair struct{ To, Other string }
+type pair struct{ To, Other script.EntityRef }
 
 // measure finds out how high ledges are, and how low what may land on them.
 func (w *World) measure() {
@@ -185,7 +185,7 @@ func (w *World) tell(game script.Game) {
 	var now []meeting
 	known := map[pair]bool{}
 	add := func(c contact, to script.Entity, frame frame, other script.Entity, way script.Vec2) {
-		id := pair{to.ID(), other.ID()}
+		id := pair{to.Ref(), other.Ref()}
 		if known[id] {
 			return
 		}
@@ -204,7 +204,7 @@ func (w *World) tell(game script.Game) {
 			way      script.Vec2
 		}{{c.a, c.b, c.way}, {c.b, c.a, c.way.Mul(-1)}} {
 			add(c, side.p.on, side.p.frame, side.other.on, side.way)
-			if side.p.on.ID() != side.p.of.id {
+			if side.p.on.Ref() != side.p.of.id {
 				add(c, side.p.of.on, side.p.of.frame, side.other.on, side.way)
 			}
 		}
@@ -234,7 +234,7 @@ func (w *World) touching(on script.Subject) []script.Entity {
 	w.find(on)
 	var all []script.Entity
 	for _, m := range w.meetings {
-		if m.to != on.ID() {
+		if m.to != on.Ref() {
 			continue
 		}
 		if other, ok := on.Game().Entity(m.id); ok {

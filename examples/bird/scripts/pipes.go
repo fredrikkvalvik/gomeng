@@ -61,7 +61,7 @@ func (p *Pipes) Start(ctx script.Context) { physics2d.SetVelocity(ctx, script.Ve
 
 func (p *Pipes) Update(ctx script.Context, dt float64) {
 	if ctx.Position().X < p.End {
-		ctx.Destroy(ctx.ID())
+		ctx.Destroy(ctx.Ref())
 	}
 }
 

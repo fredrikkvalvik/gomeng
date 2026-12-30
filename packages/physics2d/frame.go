@@ -40,13 +40,13 @@ func (m matrix) back() (matrix, bool) {
 
 // frame is where an entity is.
 type frame struct {
-	at     script.Vec2 // its Position
-	parent matrix      // of what that counts from
-	own    matrix      // of what moves with it
-	angle  float64     // in the world
-	depth  int         // how many parents it has
-	body   string      // the ID of the closest Body, on it or on a parent, or empty
-	there  bool        // it is not hidden, and has numbers for a place
+	at     script.Vec2      // its Position
+	parent matrix           // of what that counts from
+	own    matrix           // of what moves with it
+	angle  float64          // in the world
+	depth  int              // how many parents it has
+	body   script.EntityRef // the entity with the closest Body, itself or a parent, or empty
+	there  bool             // it is not hidden, and has numbers for a place
 }
 
 // pose is where Box2D has it: without its scale, which is in the shapes.
@@ -60,16 +60,16 @@ func (f frame) moved(by script.Vec2) frame {
 
 // frames works out where entities are, once for each.
 type frames struct {
-	bodies map[string]*Body // by the ID of their entity
-	far    float64          // nothing can be further away than this
-	known  map[string]frame
+	bodies map[script.EntityRef]*Body // by their entity
+	far    float64                    // nothing can be further away than this
+	known  map[script.EntityRef]frame
 }
 
 // now is for where entities are at the moment.
-func (w *World) now() frames { return frames{far: math.Inf(1), known: map[string]frame{}} }
+func (w *World) now() frames { return frames{far: math.Inf(1), known: map[script.EntityRef]frame{}} }
 
 func (f frames) of(e script.Entity) frame {
-	id := e.ID()
+	id := e.Ref()
 	if known, ok := f.known[id]; ok {
 		return known
 	}

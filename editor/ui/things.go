@@ -47,7 +47,7 @@ func (of thing) target() data.Target {
 	switch of.kind {
 	case aFile:
 		return data.Target{Kind: of.file.kind, Name: of.file.name}
-	case anEntry, aReference, aScene, aTemplate:
+	case anEntity, anEntry, aReference, aScene, aTemplate:
 		return session.TargetAt(of.at)
 	}
 	return data.Target{}

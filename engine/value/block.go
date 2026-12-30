@@ -41,7 +41,7 @@ func RegisterBlock(name string, typ reflect.Type, fresh func() any) error {
 
 // ofBlock describes an interface type, by the kinds that implement it.
 func (s *Shapes) ofBlock(t reflect.Type) (api.Shape, error) {
-	if s.noBlocks {
+	if s.inScene {
 		return api.Shape{}, fmt.Errorf("only data can have blocks")
 	}
 	if t.NumMethod() == 0 {

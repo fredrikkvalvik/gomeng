@@ -31,10 +31,21 @@ const (
 	RefTemplate = "template"
 	RefScene    = "scene"
 	RefData     = "data"
+	RefEntity   = "entity"
 )
 
 // IsFile says if references of this kind point to a file.
-func (k RefKind) IsFile() bool { return k.What != "" && k.What != RefData }
+func (k RefKind) IsFile() bool { return k.What != "" && k.What != RefData && k.What != RefEntity }
+
+// Value is what a reference of this kind has in files, for what it points to. It is empty for
+// nothing. An entity has a Kind of its own: whoever copies entities has to find what points
+// to them, and that without knowing the types of a game.
+func (k RefKind) Value(name string) Value {
+	if k.What == RefEntity {
+		return Value{Kind: KindEntity, String: name}
+	}
+	return Value{Kind: KindString, String: name}
+}
 
 // Title is what a person calls one of the things: a word that fits after "there is no".
 func (k RefKind) Title() string {
@@ -62,6 +73,9 @@ type (
 	SheetRef struct{ Named }
 	// ActionRef points to an Action, by the key of its entry.
 	ActionRef struct{ Named }
+	// EntityRef points to an entity, by its ID, which never changes. In the editor, that is
+	// one in the same scene or template.
+	EntityRef struct{ Named }
 )
 
 // RefersTo makes it a Reference.
@@ -73,6 +87,20 @@ func (TemplateRef) RefersTo() RefKind { return RefKind{What: RefTemplate} }
 func (SceneRef) RefersTo() RefKind    { return RefKind{What: RefScene} }
 func (SheetRef) RefersTo() RefKind    { return RefKind{What: RefData, Table: SheetTable} }
 func (ActionRef) RefersTo() RefKind   { return RefKind{What: RefData, Table: ActionTable} }
+func (EntityRef) RefersTo() RefKind   { return RefKind{What: RefEntity} }
+
+// Value is like that of all references, but with a Kind of its own, see RefKind.Value.
+func (r EntityRef) Value() Value { return r.RefersTo().Value(r.name) }
+
+// SetValue is the reverse of Value. It does not take a text, which would be a name from when
+// the field was something else.
+func (r *EntityRef) SetValue(v Value) error {
+	if v.Kind != KindEntity {
+		return fmt.Errorf("a reference to an entity needs an entity")
+	}
+	r.name = v.String
+	return nil
+}
 
 // PixelFont comes with the engine, for pixel art. Its letters are 8 or 10 pixels high.
 var PixelFont = RefTo[FontRef]("pixel")

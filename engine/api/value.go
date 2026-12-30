@@ -11,6 +11,7 @@ const (
 	KindString
 	KindList
 	KindStruct
+	KindEntity // the ID of an entity, in String
 )
 
 // Value is a piece of data that describes itself, so code that does not know

@@ -16,7 +16,8 @@ const TemplateDir = "templates"
 // from. Its file is a scene with one entity that has no parent.
 type Template struct {
 	entities []EntityData
-	root     int // the index of the one without a parent
+	root     int  // the index of the one without a parent
+	points   bool // something in it points to an entity
 }
 
 // LoadTemplate reads a template from the files of a game. Warnings are about content
@@ -52,14 +53,19 @@ func (f filler) load(path string) (t *Template, warnings []string, err error) {
 	if t.root < 0 {
 		return nil, nil, fmt.Errorf("load template %s: %w", path, errors.New("it has no entities"))
 	}
+	t.points = pointToEntities(t.entities)
 	return t, warnings, nil
 }
 
 // Copy returns the entities of a copy at a position, and the ID of the one that
 // the others move with. That one gets the parent, which can be empty. newID
-// makes the IDs.
+// makes the IDs. What points from one entity of the template to another does the same in the
+// copy.
 func (t *Template) Copy(parent string, position api.Vec2, newID func() string) (entities []EntityData, id string) {
-	entities = copyWithIDs(t.entities, newID)
+	entities, ids := copyWithIDs(t.entities, newID)
+	if t.points {
+		redirect(entities, ids)
+	}
 	entities[t.root].Parent = parent
 	entities[t.root].Transform.Position = position
 	return entities, entities[t.root].ID
@@ -94,9 +100,9 @@ func (e *EntityData) SetPosition3D(place api.Vec3) {
 }
 
 // copyWithIDs returns the entities with new IDs, also where one is the parent
-// of another.
-func copyWithIDs(entities []EntityData, newID func() string) []EntityData {
-	ids := map[string]string{} // from the originals to the copies
+// of another, and which ID each has now. Where one points to another, see redirect.
+func copyWithIDs(entities []EntityData, newID func() string) (copies []EntityData, ids map[string]string) {
+	ids = map[string]string{} // from the originals to the copies
 	for _, data := range entities {
 		if data.Placed == nil || data.isTop() {
 			ids[data.ID] = newID()
@@ -107,7 +113,7 @@ func copyWithIDs(entities []EntityData, newID func() string) []EntityData {
 			ids[data.ID] = partID(ids[data.Placed.Top], data.Placed.Part)
 		}
 	}
-	copies := make([]EntityData, len(entities))
+	copies = make([]EntityData, len(entities))
 	for i, data := range entities {
 		data.ID = ids[data.ID]
 		if id, ok := ids[data.Parent]; ok {
@@ -119,5 +125,5 @@ func copyWithIDs(entities []EntityData, newID func() string) []EntityData {
 		}
 		copies[i] = data
 	}
-	return copies
+	return copies, ids
 }

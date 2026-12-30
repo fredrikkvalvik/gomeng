@@ -80,6 +80,27 @@ range = 0.5
 `,
 }
 
+// heralded is yard with a Herald, which has a Rock from a template.
+var heralded = yard.With("templates/rock.toml", quarry["templates/rock.toml"]+`
+[[entity]]
+id = "moss"
+name = "Moss"
+parent = "top"
+`).With("scenes/main.toml", yard["scenes/main.toml"]+`
+[[entity]]
+id = "herald"
+name = "Herald"
+
+[[entity.component]]
+type = "Script"
+name = "Herald"
+
+[[entity]]
+id = "rock1"
+template = "rock"
+parent = "herald"
+`)
+
 // afloat has a Boat at 100, 100 with a Buoy, whose file says only where the rope ends.
 var afloat = editortest.Project{
 	"scenes/main.toml": `format = 1
@@ -688,10 +709,12 @@ type Group struct {
 	Carry  []Effect
 }
 
-// Herald is a script with a list of structs, and one of references.
+// Herald is a script with a list of structs, and with references.
 type Herald struct {
 	Calls []Level
 	Seeks []script.Ref[Tower]
+	Leads script.EntityRef
+	Posts []script.EntityRef
 }
 
 func (h *Herald) ScriptName() string             { return "Herald" }

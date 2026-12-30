@@ -185,11 +185,11 @@ func (w *World) near(on script.Subject, radius float64) []script.Entity {
 	proxy := w.proxy(outline{[]script.Vec2{at.own.at}, radius}, at.own.at)
 	w.space.OverlapShape(w.place(at.own.at), &proxy, b2.DefaultQueryFilter(), func(id b2.ShapeId) bool {
 		p := w.parts[id]
-		if p == nil || p.form.isMap || id == p.twin || p.on.ID() == on.ID() || mine != nil && p.of == mine || w.ignores(on, mine, p) {
+		if p == nil || p.form.isMap || id == p.twin || p.on.Ref() == on.Ref() || mine != nil && p.of == mine || w.ignores(on, mine, p) {
 			return true
 		}
 		far, _ := distance(point, w.proxy(p.outline(p.of.pose(w), false), at.own.at))
-		if i := slices.IndexFunc(all, func(f found) bool { return f.e.ID() == p.on.ID() }); i >= 0 {
+		if i := slices.IndexFunc(all, func(f found) bool { return f.e.Ref() == p.on.Ref() }); i >= 0 {
 			all[i].far = min(all[i].far, far)
 		} else {
 			all = append(all, found{p.on, far})
@@ -197,7 +197,7 @@ func (w *World) near(on script.Subject, radius float64) []script.Entity {
 		return true
 	})
 	slices.SortStableFunc(all, func(a, b found) int {
-		return cmp.Or(cmp.Compare(a.far, b.far), cmp.Compare(a.e.ID(), b.e.ID()))
+		return cmp.Or(cmp.Compare(a.far, b.far), cmp.Compare(a.e.Ref().String(), b.e.Ref().String()))
 	})
 	var entities []script.Entity
 	for _, f := range all {
@@ -233,7 +233,7 @@ func (w *World) ray(on script.Subject, to script.Vec2) (RayHit, bool) {
 	w.space.CastRay(w.place(at.own.at), w.vector(way), b2.DefaultQueryFilter(),
 		func(id b2.ShapeId, _ b2.Pos, normal b2.Vec2, fraction b2.Q) b2.Q {
 			p := w.parts[id]
-			if p == nil || p.form.collider.Sensor || id == p.twin || p.on.ID() == on.ID() || mine != nil && p.of == mine || w.ignores(on, mine, p) {
+			if p == nil || p.form.collider.Sensor || id == p.twin || p.on.Ref() == on.Ref() || mine != nil && p.of == mine || w.ignores(on, mine, p) {
 				return q(-1)
 			}
 			hit = RayHit{
@@ -248,7 +248,7 @@ func (w *World) ray(on script.Subject, to script.Vec2) (RayHit, bool) {
 
 // here returns where something is, and the thing that it belongs to, or nil.
 func (w *World) here(on script.Subject) (at frame, t *thing, ok bool) {
-	e, ok := on.Game().Entity(on.ID())
+	e, ok := on.Game().Entity(on.Ref())
 	if !ok {
 		return at, nil, false
 	}
@@ -262,11 +262,11 @@ func (w *World) here(on script.Subject) (at frame, t *thing, ok bool) {
 
 // above returns the thing that an entity is or belongs to, or nil.
 func (w *World) above(e script.Entity) *thing {
-	if t := w.things[e.ID()]; t != nil {
+	if t := w.things[e.Ref()]; t != nil {
 		return t
 	}
 	for up, ok := e.Parent(); ok; up, ok = up.Parent() {
-		if t := w.things[up.ID()]; t != nil && t.body != nil { // what is fixed has no children
+		if t := w.things[up.Ref()]; t != nil && t.body != nil { // what is fixed has no children
 			return t
 		}
 	}

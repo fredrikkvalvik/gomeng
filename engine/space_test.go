@@ -164,7 +164,7 @@ func TestScriptsLookAround(t *testing.T) {
 func TestSpawnIn3D(t *testing.T) {
 	logs := logged(t)
 	h := newRoom(t, explorer(t, "maker", in3D(5, 0, 0)))
-	assert.Equal(t, []string{"made true", "under true", "wrong "}, h.asks("maker", "spawn"))
+	assert.Equal(t, []string{"made true", "under true", "wrong  "}, h.asks("maker", "spawn"))
 	assert.Contains(t, logs.String(), "the template crate is 3D")
 	assert.Contains(t, logs.String(), "the template enemy has no Transform3D")
 	var places []api.Vec3

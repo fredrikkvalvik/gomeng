@@ -37,20 +37,20 @@ type DragStarted struct {
 type Dragged struct {
 	Position Vec2
 	Place    Vec3
-	Move     Vec2   // how far the pointer has come since the last one
-	Over     string // the ID of the entity with an Area below the dragged one, or empty
+	Move     Vec2      // how far the pointer has come since the last one
+	Over     EntityRef // the entity with an Area below the dragged one, or empty
 }
 
 // DragEnded means that the button was released after a drag.
 type DragEnded struct {
 	Position Vec2
-	Place    Vec3   // as in Dragged
-	Over     string // as in Dragged; that entity gets Dropped
+	Place    Vec3      // as in Dragged
+	Over     EntityRef // as in Dragged; that entity gets Dropped
 }
 
 // Dropped means that the user has dropped another entity on this one.
 type Dropped struct {
-	Entity   string // the ID of what was dropped
+	Entity   EntityRef // what was dropped
 	Position Vec2
 	Place    Vec3
 }
@@ -58,23 +58,21 @@ type Dropped struct {
 // Pressed means that the user has pressed a Button, with the mouse or in a Menu.
 // If no script on the button handles it, the closest parent that does gets it.
 type Pressed struct {
-	Button string // the name of its entity
-	Entity string // the ID of that
+	Entity EntityRef // that of the button
 }
 
 // Selected means that the user has come to another Button of a Menu, or that the
 // Menu has just been shown. It goes where Pressed would.
 type Selected struct {
-	Button string // the name of its entity
-	Entity string // the ID of that
+	Entity EntityRef // that of the button
 }
 
 // Pointer is where the mouse is.
 type Pointer struct {
-	Position Vec2   // counted from the same place as the Position of the script's entity
-	Inside   bool   // it is on the game's screen
-	Over     string // the ID of the entity whose Area or Button has the pointer, or empty
-	Ray      Ray    // the line from the 3D camera through the pointer; its Way is zero without a camera
+	Position Vec2      // counted from the same place as the Position of the script's entity
+	Inside   bool      // it is on the game's screen
+	Over     EntityRef // the entity whose Area or Button has the pointer, or empty
+	Ray      Ray       // the line from the 3D camera through the pointer; its Way is zero without a camera
 }
 
 // Scrolled means that the user has turned the wheel. It goes to the same scripts

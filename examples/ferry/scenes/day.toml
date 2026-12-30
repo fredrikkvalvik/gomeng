@@ -1718,7 +1718,7 @@ type = "Menu"
 [[entity.component]]
 type = "Script"
 name = "PauseMenu"
-fields = { Menu = "menu", Pause = "pause" }
+fields = { Leave = { entity = "sdn59t" }, Menu = "menu", Pause = "pause", Resume = { entity = "7nsgyj" } }
 
 [[entity]]
 id = "q8mny7"
@@ -1839,7 +1839,7 @@ type = "Menu"
 [[entity.component]]
 type = "Script"
 name = "Results"
-fields = { Again = "day", Lost = "assets/lost.wav", Menu = "menu", Won = "assets/won.wav" }
+fields = { Again = "day", Leave = { entity = "i5aur4" }, Lost = "assets/lost.wav", Menu = "menu", SailAgain = { entity = "9b5h4h" }, Won = "assets/won.wav" }
 
 [[entity]]
 id = "a47e8h"

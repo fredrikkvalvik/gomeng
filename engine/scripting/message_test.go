@@ -32,7 +32,7 @@ func (k *talk) add(id, say, to string) (*entity, int) {
 	k.t.Helper()
 	e := &entity{id: id}
 	script, err := k.manager.Attach("Talker", []api.Field{
-		{Name: "Say", Value: valueOf(k.t, say)}, {Name: "To", Value: valueOf(k.t, to)},
+		{Name: "Say", Value: valueOf(k.t, say)}, {Name: "To", Value: api.RefTo[api.EntityRef](to).Value()},
 	}, e)
 	require.NoError(k.t, err)
 	k.t.Cleanup(func() { k.manager.Remove(script) })
@@ -78,7 +78,7 @@ func TestMessagesFromTheEngine(t *testing.T) {
 	k := newTalk(t)
 	a, _ := k.add("a", "", "")
 	k.manager.Post("a", api.Clicked{Position: api.Vec2{X: 1, Y: 2}})
-	k.manager.Post("a", api.Dropped{Entity: "b"})
+	k.manager.Post("a", api.Dropped{Entity: api.RefTo[api.EntityRef]("b")})
 	k.manager.Post("a", api.PointerLeft{})
 	k.manager.Post("gone", api.Clicked{})
 	k.manager.Update(steady(1), nobodyNew)

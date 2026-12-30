@@ -24,6 +24,7 @@ var (
 	sceneMark    = mark{lucide.Clapperboard, sceneInk}
 	startMark    = mark{lucide.House, sceneInk} // the scene that the game starts with
 	globalMark   = mark{lucide.Globe, sceneInk}
+	entityMark   = mark{lucide.Crosshair, sceneInk}
 	templateMark = mark{lucide.Component, templateInk}
 	dataMark     = mark{lucide.Database, dataInk}
 	settingsMark = mark{lucide.Settings, dataInk}
@@ -45,6 +46,8 @@ func kindMark(kind api.RefKind) mark {
 		return templateMark
 	case api.RefScene:
 		return sceneMark
+	case api.RefEntity:
+		return entityMark
 	case api.RefModel:
 		return modelMark
 	case api.RefSound:

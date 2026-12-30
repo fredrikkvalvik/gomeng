@@ -178,8 +178,8 @@ func (e scriptEntity) Game() api.Game { return systemGame{e.game} }
 
 func (s systemGame) Game() api.Game { return s }
 
-func (s systemGame) Entity(id string) (api.Entity, bool) {
-	return s.game.forScripts(s.game.Entity(id))
+func (s systemGame) Entity(ref api.EntityRef) (api.Entity, bool) {
+	return s.game.forScripts(s.game.Entity(ref.String()))
 }
 
 func (s systemGame) EachComponent(like any, do func(on api.Entity, component any) (more bool)) {
@@ -204,9 +204,9 @@ func (s systemGame) EachComponent(like any, do func(on api.Entity, component any
 	}
 }
 
-func (s systemGame) Send(entity string, message any) {
-	if entity != "" { // that would be for all scripts
-		s.game.scripts.Post(entity, message)
+func (s systemGame) Send(to api.EntityRef, message any) {
+	if to.IsSet() { // without one it would be for all scripts
+		s.game.scripts.Post(to.String(), message)
 	}
 }
 

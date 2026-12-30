@@ -7,7 +7,10 @@ func init() {
 }
 
 // MainMenu handles the buttons of the main menu.
-type MainMenu struct{ Play script.SceneRef }
+type MainMenu struct {
+	Day        script.SceneRef  // what Play opens
+	Play, Help script.EntityRef // the buttons
+}
 
 func (m *MainMenu) ScriptName() string { return "MainMenu" }
 
@@ -24,10 +27,10 @@ func (m *MainMenu) Update(ctx script.Context, dt float64) {}
 func (m *MainMenu) Handlers() []script.Handler { return []script.Handler{script.On(m.Press)} }
 
 func (m *MainMenu) Press(ctx script.Context, pressed script.Pressed) {
-	switch pressed.Button {
-	case "Play":
-		ctx.Announce(SceneAsked{Scene: m.Play})
-	case "How to play":
+	switch pressed.Entity {
+	case m.Play:
+		ctx.Announce(SceneAsked{Scene: m.Day})
+	case m.Help:
 		ctx.Announce(HelpAsked{})
 	}
 }

@@ -34,7 +34,7 @@ func (t *Trap) Become(ctx script.Context, be BeTower) {
 }
 
 func (t *Trap) Update(ctx script.Context, dt float64) {
-	ctx.Announce(AimAsked{Who: ctx.ID(), From: ctx.Position(), Range: t.Touch})
+	ctx.Announce(AimAsked{Who: ctx.Ref(), From: ctx.Position(), Range: t.Touch})
 }
 
 func (t *Trap) Burst(ctx script.Context, aimed Aimed) {
@@ -45,5 +45,5 @@ func (t *Trap) Burst(ctx script.Context, aimed Aimed) {
 	kind := towerOf(t.Kind)
 	ctx.Play(t.Boom)
 	ctx.Announce(Blast{At: ctx.Position(), Radius: kind.Splash, Effect: kind.Effect, Hit: Hit{Damage: kind.Damage, Slow: kind.Slow}})
-	ctx.Destroy(ctx.ID())
+	ctx.Destroy(ctx.Ref())
 }

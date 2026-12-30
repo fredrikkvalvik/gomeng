@@ -314,7 +314,11 @@ func intoMap(fields []api.Field, target reflect.Value) error {
 			return fmt.Errorf("key %s: %w", f.Name, err)
 		}
 		key := reflect.New(t.Key()).Elem()
-		if err := into(api.Value{Kind: api.KindString, String: f.Name}, key); err != nil {
+		name := api.Value{Kind: api.KindString, String: f.Name}
+		if r, ok := key.Interface().(reference); ok {
+			name = r.RefersTo().Value(f.Name)
+		}
+		if err := into(name, key); err != nil {
 			return err
 		}
 		target.SetMapIndex(key, item)
@@ -337,6 +341,8 @@ func describe(v api.Value) string {
 		return fmt.Sprintf("a list of %d", len(v.List))
 	case api.KindStruct:
 		return "a struct"
+	case api.KindEntity:
+		return "an entity"
 	}
 	return "no value"
 }

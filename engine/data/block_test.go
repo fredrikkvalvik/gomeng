@@ -37,8 +37,8 @@ func TestBlocks(t *testing.T) {
 	fields := []api.Field{effects(summon("bat"), block("repeat", effects(summon("ogre"))), block("melt"))}
 
 	assert.Equal(t, []Reference{
-		{To: Target{monsters, "bat"}, Path: []string{"Effects", "item 1", "Monster"}},
-		{To: Target{monsters, "ogre"}, Path: []string{"Effects", "item 2", "Effects", "item 1", "Monster"}},
+		{To: Target{Kind: monsters, Name: "bat"}, Path: []string{"Effects", "item 1", "Monster"}},
+		{To: Target{Kind: monsters, Name: "ogre"}, Path: []string{"Effects", "item 2", "Effects", "item 1", "Monster"}},
 	}, References(types, known, fields))
 	assert.Equal(t, []api.Field{effects(summon("bat"), block("repeat", effects(summon("giant"))), block("melt"))},
 		Redirect(types, known, fields, monsters, map[string]string{"ogre": "giant"}))

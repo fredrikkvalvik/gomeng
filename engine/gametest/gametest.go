@@ -277,13 +277,13 @@ func (g *Game) where(right func(script.Entity) bool) []script.Entity {
 // Shown says if an entity with this name can be seen: neither it nor what it
 // moves with is hidden.
 func (g *Game) Shown(name string) bool {
-	return slices.ContainsFunc(g.All(name), func(e script.Entity) bool { return g.stage.Shown(e.ID()) })
+	return slices.ContainsFunc(g.All(name), func(e script.Entity) bool { return g.stage.Shown(e.Ref().String()) })
 }
 
 // OnScreen returns where an entity is on the game's screen, in pixels.
 func (g *Game) OnScreen(e script.Entity) script.Vec2 {
 	g.t.Helper()
-	at, ok := g.stage.OnScreen(e.ID())
+	at, ok := g.stage.OnScreen(e.Ref().String())
 	if !ok {
 		g.t.Fatalf("%s is gone, or not where the 3D camera looks", e.Name())
 	}
@@ -295,7 +295,7 @@ func (g *Game) OnScreen(e script.Entity) script.Vec2 {
 // is nothing to see, such as an empty text.
 func (g *Game) Covers(e script.Entity) (first, last script.Vec2) {
 	g.t.Helper()
-	first, last, ok := g.stage.Covers(e.ID())
+	first, last, ok := g.stage.Covers(e.Ref().String())
 	if !ok {
 		g.t.Fatalf("%s is gone", e.Name())
 	}
@@ -315,13 +315,13 @@ func (g *Game) Selected() string {
 // to.
 func (g *Game) Field(e script.Entity, field string, target any) {
 	g.t.Helper()
-	check(g.t, g.stage.Field(e.ID(), field, target))
+	check(g.t, g.stage.Field(e.Ref().String(), field, target))
 }
 
 // SetField changes an exported field of a script on an entity.
 func (g *Game) SetField(e script.Entity, field string, to any) {
 	g.t.Helper()
-	check(g.t, g.stage.SetField(e.ID(), field, to))
+	check(g.t, g.stage.SetField(e.Ref().String(), field, to))
 }
 
 // Speed is that of the game's time, as a script sets it with SetSpeed. It is 0 in

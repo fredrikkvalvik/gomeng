@@ -43,17 +43,17 @@ func (l Loader) Make() System { return l.make() }
 
 // Subject is the Context of a script or any Entity, as packages take it.
 type Subject interface {
-	ID() string
+	Ref() EntityRef
 	Game() Game
 }
 
 // Game is the running game as systems see it.
 type Game interface {
-	// Entity returns the entity with an ID, or false if there is none.
-	Entity(id string) (Entity, bool)
+	// Entity returns what a reference points to, or false if that is gone or nothing.
+	Entity(ref EntityRef) (Entity, bool)
 	// Send gives a message to the scripts on an entity. It arrives in the next update,
 	// before they do anything else. Nothing has to handle it.
-	Send(entity string, message any)
+	Send(to EntityRef, message any)
 	// EachComponent calls do with every component of the type that like has, until it returns
 	// false. Packages use script.Each.
 	EachComponent(like any, do func(on Entity, component any) (more bool))
@@ -68,11 +68,11 @@ type Game interface {
 // Yaegi.
 type SubjectWrapper struct {
 	IValue any
-	WID    func() string
+	WRef   func() EntityRef
 	WGame  func() Game
 }
 
-func (w SubjectWrapper) ID() string { return w.WID() }
+func (w SubjectWrapper) Ref() EntityRef { return w.WRef() }
 
 func (w SubjectWrapper) Game() Game { return w.WGame() }
 

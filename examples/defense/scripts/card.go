@@ -42,7 +42,7 @@ func (c *Card) Become(ctx script.Context, dealt Dealt) {
 	c.state.Kind = dealt.Kind
 	label(ctx, cardOf(dealt.Kind))
 	ctx.Play(c.Deal)
-	ctx.Announce(StatusAsked{Who: ctx.ID()})
+	ctx.Announce(StatusAsked{Who: ctx.Ref()})
 }
 
 // label writes on a card what it is.
@@ -116,7 +116,7 @@ func (c *Card) Land(ctx script.Context, ended script.DragEnded) {
 	ctx.Announce(AimingOver{})
 	c.goHome(ctx)
 	if place, over := onMap(ctx, ended.Position); over {
-		ctx.Announce(PlayAsked{Card: ctx.ID(), Kind: c.state.Kind, At: place})
+		ctx.Announce(PlayAsked{Card: ctx.Ref(), Kind: c.state.Kind, At: place})
 	}
 }
 
@@ -138,17 +138,17 @@ func onMap(ctx script.Context, p script.Vec2) (at script.Vec2, over bool) {
 	if y := hand.Position().Y + p.Y; y < mapTop || y >= mapBottom {
 		return at, false
 	}
-	return ctx.Convert(p, ctx.ID(), marker.ID())
+	return ctx.Convert(p, ctx.Ref(), marker.Ref())
 }
 
 func (c *Card) Leave(ctx script.Context, played Played) {
-	if played.Card.Card == ctx.ID() {
+	if played.Card.Card == ctx.Ref() {
 		ctx.Announce(Hinted{})
-		ctx.Destroy(ctx.ID())
+		ctx.Destroy(ctx.Ref())
 	}
 }
 
-func (c *Card) Discard(ctx script.Context, started WaveStarted) { ctx.Destroy(ctx.ID()) }
+func (c *Card) Discard(ctx script.Context, started WaveStarted) { ctx.Destroy(ctx.Ref()) }
 
 func (c *Card) goHome(ctx script.Context) {
 	glide(ctx, c.state.Home, 0.2)

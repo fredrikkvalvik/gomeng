@@ -24,6 +24,7 @@ func ComponentFields(t reflect.Type) ([]api.FieldShape, error) {
 		return nil, errors.New("a component is a struct with a name")
 	}
 	shapes := NewShapes()
+	shapes.inScene = true
 	fields := make([]api.FieldShape, 0, t.NumField())
 	for i := 0; i < t.NumField(); i++ {
 		f := t.Field(i)

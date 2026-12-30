@@ -147,7 +147,7 @@ func (g *game) tellSelected() {
 	}
 	g.focus.told = now
 	if e := g.Entity(now); e != nil {
-		g.tellAbove(e, api.Selected{Button: e.Name, Entity: now})
+		g.tellAbove(e, api.Selected{Entity: entityRef(now)})
 	}
 }
 

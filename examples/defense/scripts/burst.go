@@ -31,4 +31,4 @@ func (b *Burst) Fill(ctx script.Context, grow Grow) {
 	}
 }
 
-func (b *Burst) Leave(ctx script.Context, over BurstOver) { ctx.Destroy(ctx.ID()) }
+func (b *Burst) Leave(ctx script.Context, over BurstOver) { ctx.Destroy(ctx.Ref()) }

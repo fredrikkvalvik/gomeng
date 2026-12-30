@@ -11,6 +11,7 @@ import (
 type Target struct {
 	Kind api.RefKind
 	Name string // as files have it
+	In   string // for an entity: the scene or template that it is in, which References does not know
 }
 
 // Reference is a place that refers to something.
@@ -24,7 +25,7 @@ type Reference struct {
 func References(types api.Types, known []api.FieldShape, fields []api.Field) (all []Reference) {
 	walk(types, nil, known, fields, func(path []string, kind api.RefKind, name string) string {
 		if name != "" {
-			all = append(all, Reference{To: Target{kind, name}, Path: path})
+			all = append(all, Reference{To: Target{Kind: kind, Name: name}, Path: path})
 		}
 		return name
 	})

@@ -101,8 +101,8 @@ func (e *Explorer) Update(ctx script.Context, dt float64) {
 		first, last := ctx.Covers3D()
 		e.hear("covers ", whole(first), " ", whole(last))
 	case "spawn":
-		e.hear("made ", ctx.Spawn3D(e.Crate, script.Vec3{X: 1, Y: 2, Z: 3}) != "")
-		e.hear("under ", ctx.SpawnUnder3D(ctx.ID(), e.Crate, script.Vec3{X: 1}) != "")
+		e.hear("made ", ctx.Spawn3D(e.Crate, script.Vec3{X: 1, Y: 2, Z: 3}).IsSet())
+		e.hear("under ", ctx.SpawnUnder3D(ctx.Ref(), e.Crate, script.Vec3{X: 1}).IsSet())
 		e.hear("wrong ", ctx.Spawn(e.Crate, script.Vec2{}), ctx.Spawn3D(e.Enemy, script.Vec3{}))
 	}
 }

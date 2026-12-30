@@ -17,6 +17,9 @@ func TestShapesRefuse(t *testing.T) {
 		"use a list":         struct{ M map[string]int }{},
 		"a ptr cannot be":    struct{ P *int }{},
 		"field L: field F: ": struct{ L []struct{ F func() } }{},
+		// Of is for data.
+		"cannot refer to an entity": struct{ L []struct{ Of api.EntityRef } }{},
+		"text called Entity":        struct{ In struct{ Entity string } }{},
 	} {
 		_, err := NewShapes().Of(reflect.TypeOf(v))
 		assert.ErrorContains(t, err, problem)

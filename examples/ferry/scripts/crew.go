@@ -56,7 +56,7 @@ func (c *Crew) Moor(ctx script.Context, moored Moored) {
 		return
 	}
 	for _, folk := range ctx.Group(waitingAt(moored.Isle)) {
-		ctx.Send(folk.ID(), GoOnBoard{})
+		ctx.Send(folk.Ref(), GoOnBoard{})
 		c.wait(ctx)
 		return
 	}

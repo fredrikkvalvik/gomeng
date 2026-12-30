@@ -223,7 +223,7 @@ func (b *Boat) moor(ctx script.Context, at script.Vec2) {
 	for _, e := range ctx.Group("isle") {
 		from, to := jetty(ctx, e)
 		if at.Distance(closest(from, to, at)) < reach {
-			ctx.Send(ctx.ID(), Moored{Isle: keyOf(e)})
+			ctx.Send(ctx.Ref(), Moored{Isle: keyOf(e)})
 			return
 		}
 	}

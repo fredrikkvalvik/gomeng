@@ -31,7 +31,7 @@ type hordeState struct {
 
 // walker is an enemy as the horde sees it.
 type walker struct {
-	Enemy string // an ID
+	Enemy script.EntityRef
 	At    script.Vec2
 	Left  float64 // units to the castle
 	Gone  bool
@@ -79,7 +79,7 @@ func (h *Horde) Send(ctx script.Context, due EnemyDue) {
 	}
 	start := way[0].Sub(script.Vec2{X: 1})
 	kind := h.Coming[number]
-	enemy := ctx.SpawnUnder(ctx.ID(), enemyOf(kind).Template, start)
+	enemy := ctx.SpawnUnder(ctx.Ref(), enemyOf(kind).Template, start)
 	ctx.Send(enemy, BeEnemy{Kind: kind, Number: number, Way: way})
 	h.state.Walkers = append(h.state.Walkers, walker{Enemy: enemy, At: start, Left: math.MaxFloat64})
 	if number+1 < len(h.Coming) { // or it would be due in the next round
@@ -96,20 +96,21 @@ func (h *Horde) Watch(ctx script.Context, walked Walked) {
 
 // Aim answers with the enemy in range that is closest to the castle.
 func (h *Horde) Aim(ctx script.Context, asked AimAsked) {
-	first, left := "", math.Inf(1)
+	var first script.EntityRef
+	left := math.Inf(1)
 	for _, w := range h.state.Walkers {
 		if !w.Gone && w.Left < left && near(w.At, asked.From, asked.Range) {
 			first, left = w.Enemy, w.Left
 		}
 	}
-	if first != "" {
+	if first.IsSet() {
 		ctx.Send(asked.Who, Aimed{Enemy: first})
 	}
 }
 
 // Burst hurts everybody in an area.
 func (h *Horde) Burst(ctx script.Context, blast Blast) {
-	burst := ctx.SpawnUnder(ctx.ID(), blast.Effect, blast.At)
+	burst := ctx.SpawnUnder(ctx.Ref(), blast.Effect, blast.At)
 	ctx.Send(burst, Grow{Radius: blast.Radius, Cold: blast.Hit.Slow > 0})
 	for _, w := range h.state.Walkers {
 		if !w.Gone && near(w.At, blast.At, blast.Radius) {

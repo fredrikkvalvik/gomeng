@@ -77,7 +77,7 @@ type row struct {
 
 	// For a header, and the last two for a palette.
 	folded    bool   // the rows below it are left out
-	readOnly  bool   // the component cannot be removed; for a spriteRow, the picture cannot be changed
+	readOnly  bool   // the component cannot be removed; for a spriteRow and a referenceRow, nothing else can be chosen
 	script    string // the name of the script that the header is for, if it is for one
 	entity    string
 	component int // its index, or scene.TransformIndex
@@ -112,6 +112,8 @@ func kindOfShape(shape api.Shape) rowKind {
 			return choiceRow
 		}
 		return stringRow
+	case api.KindEntity:
+		return referenceRow
 	case api.KindList:
 		switch shape.Numbers() {
 		case 2:
@@ -370,7 +372,7 @@ func (f *field) commitChoice(choice string) {
 	f.mu.Lock()
 	start := f.start
 	f.mu.Unlock()
-	f.commit(chosenValue(textOfChoice(choice), start))
+	f.commit(chosenValue(api.RefKind{}, textOfChoice(choice), start))
 }
 
 // clear takes the value away.
@@ -456,7 +458,7 @@ func format(v api.Value) string {
 		return strconv.FormatInt(v.Int, 10)
 	case api.KindFloat:
 		return formatFloat(v.Float)
-	case api.KindString:
+	case api.KindString, api.KindEntity:
 		return v.String
 	case api.KindList:
 		parts := make([]string, len(v.List))

@@ -36,7 +36,7 @@ func (s *Switch) Update(ctx script.Context, dt float64) {
 func isOnTop(ctx script.Context) bool {
 	mouse := ctx.Pointer()
 	there := ctx.At(mouse.Position)
-	return mouse.Inside && len(there) > 0 && there[0].ID() == ctx.ID()
+	return mouse.Inside && len(there) > 0 && there[0].Ref() == ctx.Ref()
 }
 
 // Line places its children beside each other, without a Stack.
@@ -58,7 +58,7 @@ func (l *Line) Update(ctx script.Context, dt float64) {
 type Looker struct {
 	Mouse    script.Vec2
 	Inside   bool
-	Over     string
+	Over     script.EntityRef
 	There    []string // names
 	Scrolled float64
 	Keys     []string

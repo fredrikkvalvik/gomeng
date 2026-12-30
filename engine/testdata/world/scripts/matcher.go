@@ -20,11 +20,12 @@ type Refs struct {
 	Sheet    script.SheetRef
 	Action   script.ActionRef
 	Idea     script.Ref[Idea]
+	Entity   script.EntityRef
 }
 
 func (m *Matcher) ScriptName() string { return "Matcher" }
 
-func (m *Matcher) Start(ctx script.Context) { ctx.Send(ctx.ID(), m.Refs) }
+func (m *Matcher) Start(ctx script.Context) { ctx.Send(ctx.Ref(), m.Refs) }
 
 func (m *Matcher) Update(ctx script.Context, dt float64) {}
 
@@ -54,5 +55,6 @@ func (m *Matcher) compare(ctx script.Context, r Refs) {
 	}
 	_, found := r.Idea.Get()
 	note("Idea", r.Idea == m.Refs.Idea && r.Idea != script.Ref[Idea]{} && ideas[r.Idea] && found)
+	note("Entity", r.Entity == m.Refs.Entity && r.Entity == ctx.Ref() && r.Entity != script.EntityRef{})
 	m.Equal = equal
 }

@@ -63,7 +63,7 @@ func (d *defender) cardName(e script.Entity) string {
 
 // isThere says if there still is an entity.
 func (d *defender) isThere(e script.Entity) bool {
-	return slices.ContainsFunc(d.Entities(), func(other script.Entity) bool { return other.ID() == e.ID() })
+	return slices.ContainsFunc(d.Entities(), func(other script.Entity) bool { return other.Ref() == e.Ref() })
 }
 
 // cards returns the names of the cards in the hand, from the left.

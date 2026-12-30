@@ -134,13 +134,13 @@ func TestMenuSkipsWhatCannotBePressed(t *testing.T) {
 func TestSelectFromAScript(t *testing.T) {
 	logs := logged(t)
 	p := newTypist(t, menuOf("m", column(3)...)...)
-	p.sets("m", "Choose", textValue("m3"))
+	p.sets("m", "Choose", entityValue("m3"))
 	p.types()
 	assert.Equal(t, "m3", p.g.selected())
 	p.types()
 	assert.Equal(t, []string{"m1", "m3"}, p.list("m", "Selected"))
 	assert.Empty(t, logs.String())
-	p.sets("m", "Choose", textValue("m"))
+	p.sets("m", "Choose", entityValue("m"))
 	p.types()
 	assert.Equal(t, "m3", p.g.selected())
 	assert.Contains(t, logs.String(), "there is no such button")
@@ -197,7 +197,7 @@ func TestWindowTakesTheKeys(t *testing.T) {
 
 	// A key that closes it is not for the others, and neither is what follows it
 	// at once. What was held all the time counts again.
-	p.g.Entity("w1").Name = "Close"
+	p.sets("w", "Close", entityValue("w1"))
 	p.holds("ArrowLeft", "Enter", "E")
 	assert.True(t, p.g.Entity("w").Transform.Hidden)
 	assert.Empty(t, p.heard("out"))

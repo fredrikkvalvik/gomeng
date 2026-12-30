@@ -162,6 +162,9 @@ func newWorkbench(in *shared, of session.Place) *workbench {
 		fluidui.Computed2(m.files, m.tables, func(files []session.File, tables []session.Table) []asset { return assetsOf(files, tables, nil, nil) }),
 		fluidui.Computed2(m.templates, m.scenes, func(templates, scenes []string) []asset { return assetsOf(nil, nil, templates, scenes) }),
 		func(some, others []asset) []asset { return slices.Concat(some, others) })
+	m.assets = fluidui.Computed2(m.assets, m.entities, func(others []asset, entities []session.Entity) []asset {
+		return append(slices.Clip(others), entityAssets(entities)...)
+	})
 	m.picker, m.sprites = newAssetPicker(m), &spritePictures{m: m}
 	m.spritePicker = newSpritePicker(m)
 	m.dialogs = append(m.dialogs, m.picker.open, m.spritePicker.open)
