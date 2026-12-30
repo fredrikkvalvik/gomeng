@@ -10,7 +10,6 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/fluidui"
 
 	"github.com/fredrikkvalvik/gomeng/editor/session"
-	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/data"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 	"github.com/fredrikkvalvik/gomeng/protocol"
@@ -442,8 +441,11 @@ func (m *model) renameSelected() {
 	}
 }
 
-// The choices for a new component: a type, or a script by name.
-const scriptChoice = "Script: "
+// The choices for a new component: a type, a script by name, or a script that is to be made.
+const (
+	scriptChoice    = "Script: "
+	newScriptChoice = "new script"
+)
 
 func componentChoices(scripts []string) []fluidui.SelectOption {
 	var options []fluidui.SelectOption
@@ -455,7 +457,7 @@ func componentChoices(scripts []string) []fluidui.SelectOption {
 	for _, name := range scripts {
 		options = append(options, fluidui.SelectOption{Value: scriptChoice + name, Label: scriptChoice + name})
 	}
-	return options
+	return append(options, fluidui.SelectOption{Value: newScriptChoice, Label: "New Script…"})
 }
 
 // addComponent puts a new component after the others of the selected entity.
@@ -466,9 +468,13 @@ func (m *model) addComponent(choice string) {
 	if state == nil {
 		return
 	}
+	if choice == newScriptChoice {
+		m.newScript.begin(state.ID)
+		return
+	}
 	component := scene.ComponentData{Type: choice}
 	if name, isScript := strings.CutPrefix(choice, scriptChoice); isScript {
-		component = scene.ComponentData{Type: "Script", Fields: []api.Field{{Name: "Name", Value: api.Value{Kind: api.KindString, String: name}}}}
+		component = session.ScriptComponent(name)
 	}
 	at := len(state.Components)
 	in3D := slices.ContainsFunc(state.Components, func(c protocol.ComponentState) bool { return c.Type == "Transform3D" })

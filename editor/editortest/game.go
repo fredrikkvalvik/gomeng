@@ -65,6 +65,7 @@ type run struct {
 	data      []api.DataTable
 	host      *script.Host
 	scripts   map[*scene.Component]int // the IDs in host
+	written   []string                 // the names of the scripts that are only in the project's files
 	selected  string
 	show      protocol.Show
 	previews  map[int]protocol.ShowPreview // those that the editor shows, by their ID
@@ -149,11 +150,7 @@ func (g *Game) play(ctx context.Context, conn *protocol.Conn) error {
 		return fmt.Errorf("the editor's first message is %T, not Begin", m)
 	}
 	r := &run{conn: conn, quit: make(chan error, 1), data: begin.Data, playing: begin.Playing, host: script.NewHost(), previews: map[int]protocol.ShowPreview{}}
-	names, err := r.host.Names()
-	if err != nil {
-		return err
-	}
-	types, err := r.host.Types()
+	scripts, err := r.loadScripts(g.dir)
 	if err != nil {
 		return err
 	}
@@ -165,8 +162,10 @@ func (g *Game) play(ctx context.Context, conn *protocol.Conn) error {
 	if err != nil {
 		return errors.Join(err, conn.Send(protocol.Ready{Problem: err.Error()}))
 	}
-	if err := errors.Join(conn.Send(protocol.Ready{}), conn.Send(protocol.Scripts{Names: names}), conn.Send(protocol.Types{Types: types})); err != nil {
-		return err
+	for _, m := range append([]protocol.Message{protocol.Ready{}}, scripts...) {
+		if err := conn.Send(m); err != nil {
+			return err
+		}
 	}
 	go g.listen(r)
 	select {
@@ -342,6 +341,9 @@ func (r *run) instance(c *scene.Component) (int, error) {
 }
 
 func (r *run) fields(c *scene.Component) ([]api.Field, error) {
+	if r.isWritten(c) {
+		return nil, nil
+	}
 	id, err := r.instance(c)
 	if err != nil {
 		return nil, err
@@ -439,6 +441,9 @@ func (g *Game) lacking(r *run) map[*scene.Component]string {
 			var err error
 			switch of := c.Data.(type) {
 			case *scene.Script:
+				if r.isWritten(c) {
+					continue
+				}
 				if _, err = r.instance(c); err != nil {
 					err = fmt.Errorf("attach script: %w", err)
 				}

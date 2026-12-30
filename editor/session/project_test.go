@@ -162,6 +162,20 @@ func TestTheRealGame(t *testing.T) {
 	edit("scripts/mover.go", "func (m *Mover) Start(broken", "func (m *Mover) Start(")
 	wait("scripts fixed", func(v View) bool { return v.Problem == "" })
 
+	// The game takes in scripts that the editor makes, also in a package that is new to it.
+	for typed, name := range map[string]string{"big bird": "BigBird", "enemies/Boss": "Boss"} {
+		count := len(v.view().Selected.Components)
+		made, err := session.NewScript(typed, id)
+		require.NoError(t, err)
+		require.Empty(t, made.Note)
+		view = wait("the new script", func(v View) bool { return len(v.Selected.Components) > count || v.Problem != "" })
+		require.Empty(t, view.Problem)
+		assert.Equal(t, name, view.Selected.Components[count].Script)
+		at, err := session.ScriptCode(name)
+		require.NoError(t, err)
+		assert.Equal(t, filepath.Base(made.Path), filepath.Base(at.File))
+	}
+
 	// A scene built in the editor runs, and is the same after saving and loading.
 	added, err := session.Add(New{Parent: id})
 	require.NoError(t, err)

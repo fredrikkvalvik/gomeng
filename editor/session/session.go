@@ -127,10 +127,11 @@ type Session struct {
 	moving      bool                 // a new game is taking over from game
 	selected    string               // an entity ID
 	live        *protocol.EntityState
-	reload      bool     // the game that takes over must load the scene again
-	behind      bool     // game could not load the scene, so it still has the one before
-	scripts     []string // their names
-	changes     []change // sent to game, or for the one that takes over
+	reload      bool           // the game that takes over must load the scene again
+	behind      bool           // game could not load the scene, so it still has the one before
+	scripts     []string       // their names
+	awaited     *awaitedScript // nil if there is none
+	changes     []change       // sent to game, or for the one that takes over
 	lastID      int
 	show        protocol.Show          // the pictures that the window wants
 	thumbnail   protocol.DrawThumbnail // has a File until the game has drawn it
@@ -316,7 +317,7 @@ func (s *Session) cycle(ctx context.Context, current *game) *game {
 				s.phase, s.playing, s.game, s.live = Stopped, false, nil, nil
 				s.giveUpTool()
 				s.others = protocol.Others{}
-				s.changes = nil
+				s.changes, s.awaited = nil, nil
 				s.problems, s.refused = problems{game: textOf(current.err)}, ""
 			})
 			current = nil
@@ -566,6 +567,7 @@ func (s *Session) handle(from *game, m protocol.Message) {
 			s.takeBack(m)
 		case protocol.Scripts:
 			s.problems.scripts, s.scripts = m.Problem, m.Names
+			s.giveAwaited()
 		case protocol.Types:
 			s.data.types = &m.Types
 			s.compareData(false) // a type may have no file yet

@@ -263,4 +263,5 @@ Choices made after [the brief](brief.md). Where they differ, this file wins.
 | Settings are read by our own code, not by Viper. | Viper ignores the case of names, and writes what it merged into one file. |
 | Only your own `config.toml` can name a command to run. | Both files in a game's folder can come from somebody else. |
 | `gomeng new` starts a game. Everything that writes files from a pattern inside a game is under `gomeng generate`. | Owner's choice. `new` is where a project begins, and one other place says that it writes files. |
+| In the editor, a new script goes to the entity it was made for, when the game has loaded it. If the scripts have a mistake by then, nobody gets it. | A component that comes long after, when the mistake is corrected, would surprise. It is in the list by then. |
 | A new script has only what every script needs, in a file named in small letters without underscores. | Owner's choice. Underscores can give a file an ending that makes Go leave it out, such as `_test` or `_windows`. |

@@ -12,6 +12,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"unicode"
@@ -36,8 +37,9 @@ type Script struct {
 // NewScript makes a file with a new script in the game in dir. It takes the name as somebody
 // types it: "big bird" gives the script BigBird. With "enemies/boss", the script Boss is in a
 // package of its own below scripts, which the package scripts then imports. It never writes
-// over a file.
-func NewScript(ctx context.Context, dir, typed string) (made Script, err error) {
+// over a file. The game can have more scripts than its folder shows; known are those that the
+// caller knows of.
+func NewScript(ctx context.Context, dir, typed string, known ...string) (made Script, err error) {
 	below, typedName := "", filepath.ToSlash(typed)
 	at := strings.LastIndex(typedName, "/")
 	if at >= 0 {
@@ -45,6 +47,9 @@ func NewScript(ctx context.Context, dir, typed string) (made Script, err error) 
 	}
 	if made.Name, err = scriptName(typedName); err != nil {
 		return Script{}, err
+	}
+	if slices.Contains(known, made.Name) {
+		return Script{}, fmt.Errorf("there is a script %s already", made.Name)
 	}
 	in := mainScripts(dir)
 	if at >= 0 {
