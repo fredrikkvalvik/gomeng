@@ -80,7 +80,7 @@ After it, the owner asked for a quick way to begin a script. `gomeng generate sc
 
 [Plan 056](plans/056-systems.md) lets Go packages bring components and systems. The first is `physics2d`, and the new example `bird` shows it. It is built and waits for the owner's review.
 
-[Plan 057](plans/057-references.md) takes all names of data out of code. It is being built. During it, nine examples were removed, among them three of the four proof games: `cards`, `climb`, `crowd`, `family`, `looks`, `quest`, `swarm`, `waves` and `worldmap`. The plans above still name them, and git has them up to commit `f3f99e5`. `mover`, `bird`, `ferry` and `defense` are left. New ones, with a better mix of 2D and 3D, come after this plan.
+[Plan 057](plans/057-references.md) takes all names of data out of code. It is built and waits for the owner's review. During it, nine examples were removed, among them three of the four proof games: `cards`, `climb`, `crowd`, `family`, `looks`, `quest`, `swarm`, `waves` and `worldmap`. The plans above still name them, and git has them up to commit `f3f99e5`. `mover`, `bird`, `ferry` and `defense` are left. New ones, with a better mix of 2D and 3D, come after this plan.
 
 The owner then asked for one way to choose everything that a field refers to: entries, scenes, templates and files. Such a field is a button that opens a dialog with pictures and a search, in the inspector, in tables and in tools. No path is typed any more. **Clear**, in the menu of a right click on a field, takes its value away. It has no plan of its own, was tried in a window on macOS, and waits for the owner's review.
 

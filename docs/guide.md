@@ -303,10 +303,21 @@ A setting can also refer to something else in the game, such as a sound: `Hit sc
 | `script.ImageRef`, `script.ModelRef`, `script.FontRef` | An image, a [model](#models) or a font in `assets/` | Components such as `Sprite` and `Text` |
 | `script.TemplateRef` | A [template](#making-and-removing-entities) | `ctx.Spawn` |
 | `script.SceneRef` | A [scene](#going-to-another-scene) | `ctx.SwitchScene` |
+| `script.EntityRef` | Another [entity](#finding-entities) in the same scene or template | `ctx.Entity` |
+| `script.ActionRef` | An [action](#reacting-to-the-keyboard) of the player, such as a jump | `ctx.Held` |
+| `script.SheetRef`, `script.AnimationRef` | A [sheet](#images-that-move) of frames, or an animation in one | `Sprite` |
+| `script.TileGroupRef` | A [kind of tiles](#kinds-of-tiles), such as walls | `tiles.InGroup` |
+| `script.Ref[T]` | An entry of your own [data](#data), whose type is `T` | Its method `Get` |
 
-In the editor, such a field is a button with the name of what it refers to. Click it to see what the game has of that kind, and [choose something else](#working-in-the-editor). New files in `assets/` show up there by themselves. If the file is not there, the field has a red mark, and for data, the log says so when the game loads.
+In the editor, such a field is a button with the name of what it refers to. Click it to see what the game has of that kind, and [choose something else](#working-in-the-editor). New files in `assets/` show up there by themselves.
 
-Your script never has the name of a file in it. It passes the field on, as in `ctx.Play(l.Hit)`, and `l.Hit.IsSet()` says if something has been chosen.
+Your script never has the name of a thing in it. It passes the field on, as in `ctx.Play(l.Hit)`. So you can give an entity, an entry or an animation another name in the editor, and everything that refers to it follows.
+
+An empty field has a mark in the editor, and so has one whose file or entity is gone. The log says so too when the game plays. If the script can do without, say that with a tag, and ask `IsSet` where it matters:
+
+```go
+Miss script.SoundRef `optional:"true"` // for a hit that does nothing
+```
 
 Only settings can have a gizmo, so the name of the field must start with a capital letter. If a tag is misspelled, or does not fit its field, the log says so. The values of data can have gizmos as well, see [See and drag a value in the preview](#see-and-drag-a-value-in-the-preview).
 
@@ -318,23 +329,24 @@ package scripts
 import "github.com/fredrikkvalvik/gomeng/engine/script"
 
 func init() {
-	script.Register(func() script.Script { return &Lamp{Reach: 60} })
+	script.Register(func() script.Script { return &Lamp{Reach: 90} })
 }
 
-// Lamp lights up while the square is near.
+// Lamp lights up while something is near.
 type Lamp struct {
+	For   script.EntityRef
 	Reach float64 `gizmo:"radius"`
 }
 
 func (l *Lamp) ScriptName() string { return "Lamp" }
 
 func (l *Lamp) Update(ctx script.Context, dt float64) {
-	square, ok := ctx.Find("Square")
+	guest, ok := ctx.Entity(l.For)
 	if !ok {
 		return
 	}
 	light := script.Color{R: 0.3, G: 0.3, B: 0.3, A: 1}
-	if ctx.Position().Distance(square.Position()) < l.Reach {
+	if ctx.Position().Distance(guest.Position()) < l.Reach {
 		light = script.White()
 	}
 	ctx.SetTint(light)
@@ -343,9 +355,10 @@ func (l *Lamp) Update(ctx script.Context, dt float64) {
 
 1. Add an entity called `Lamp`, with the `Position` 320 and 60, and the `Scale` 0.5 and 0.5.
 2. Add a **Sprite** with the `Image` `square.png`, and **Script: Lamp**. A circle appears around the lamp.
-3. Click **Play**. The lamp lights up whenever the square passes through the circle.
-4. Drag the circle while the game plays. The larger it is, the longer the lamp stays on.
-5. Press Cmd+Z to undo that.
+3. The field `For` is still empty, and has a mark. Drag **Square** from the list on the left onto it.
+4. Click **Play**. The lamp lights up whenever the square passes through the circle.
+5. Drag the circle while the game plays. The larger it is, the longer the lamp stays on.
+6. Press Cmd+Z to undo that.
 
 ### Try it: a moon that goes around
 
@@ -411,7 +424,7 @@ Most games have more than one scene: a menu, a map, a level. The arrow above the
 2. The new scene is empty. Add entities to it as before, and save. For one in 3D, see [that chapter](#3d).
 3. Click the arrow again and then `main` to go back.
 
-Every scene is a file in the `scenes` folder. Players start in the one with the house in the list. To let them start in another, right-click that and choose **Start with This Scene**.
+Every scene is a file in the `scenes` folder. Players start in the one with the house in the list. To let them start in another, right-click that and choose **Start with This Scene**. The first one is then a scene like all others, and you can delete it.
 
 ### The settings of a game
 
@@ -496,7 +509,7 @@ type Coin struct {
 func (c *Coin) ScriptName() string { return "Coin" }
 
 func (c *Coin) Update(ctx script.Context, dt float64) {
-	player, ok := ctx.Find("Player")
+	player, ok := script.Find[Player](ctx)
 	if !ok {
 		return
 	}
@@ -508,7 +521,7 @@ func (c *Coin) Update(ctx script.Context, dt float64) {
 }
 ```
 
-`Find` returns the entity with that name. `Distance` is how far away it is. `Found` counts the coins.
+`Find` returns the entity that has the script in the square brackets, here `Player`. `Distance` is how far away it is. `Found` counts the coins.
 
 5. Back in the editor, the script has its values now. The circle around the coin is its `Reach`, and you can drag it.
 6. Click **Play** and collect some. While the coin is selected in the editor, `Found` counts up.
@@ -562,8 +575,8 @@ type EnemyDied struct{ Reward int }
 type Spawner struct {
 	Template script.TemplateRef
 	Count    int
-	Pause    float64 // seconds between two enemies
-	Next     script.SceneRef
+	Pause    float64         // seconds between two enemies
+	Next     script.SceneRef `optional:"true"`
 
 	Made, Died int // how far the wave is
 }
@@ -618,7 +631,7 @@ func (e *Enemy) TakeDamage(ctx script.Context, damage Damage) {
 	e.Health -= damage.Amount
 	if e.Health <= 0 {
 		ctx.Announce(EnemyDied{Reward: e.Reward})
-		ctx.Destroy(ctx.ID())
+		ctx.Destroy(ctx.Ref())
 	}
 }
 
@@ -631,9 +644,9 @@ type Sword struct {
 func (s *Sword) ScriptName() string { return "Sword" }
 
 func (s *Sword) Update(ctx script.Context, dt float64) {
-	for _, enemy := range ctx.Group("enemy") {
+	for enemy := range script.All[Enemy](ctx) {
 		if enemy.Position().Distance(ctx.Position()) < s.Reach {
-			ctx.Send(enemy.ID(), Damage{Amount: s.Strength * dt})
+			ctx.Send(enemy.Ref(), Damage{Amount: s.Strength * dt})
 		}
 	}
 }
@@ -642,7 +655,7 @@ func (s *Sword) Update(ctx script.Context, dt float64) {
 Then, in the editor:
 
 1. Click the arrow above the list and then the plus. Choose **New Template**, type `enemy`, and press Enter. The template opens with one entity.
-2. Set its `Groups` to `enemy`, its `Position` to 320 and 180, and its `Tint` to `#ff6060`. Add a **Sprite** with the `Image` `player.png`, and **Script: Enemy**. Press Cmd+S.
+2. Set its `Position` to 320 and 180, and its `Tint` to `#ff6060`. Add a **Sprite** with the `Image` `player.png`, and **Script: Enemy**. Press Cmd+S.
 3. Go back to the scene `main`. Add an entity called `Spawner` at 660, 180, just outside of the screen. Give it the **Script: Spawner**, and choose `enemy` for its `Template`.
 4. Select **Player**, and add **Script: Sword**.
 5. Press **Play**. Five red squares come in, one after the other. Those that come close to the player are gone.
@@ -662,38 +675,45 @@ ctx.Spawn(s.Template, ctx.Position())
 `Destroy` removes an entity, here the one that the script is on:
 
 ```go
-ctx.Destroy(ctx.ID())
+ctx.Destroy(ctx.Ref())
 ```
 
-Every entity has an **ID**, a short text that never changes. `Spawn` returns the ID of the copy. The copy can also move along with another entity: `ctx.SpawnUnder` takes the ID of its parent first.
+`Ref` returns a reference to an entity, a `script.EntityRef`. It is the same as in a [setting](#show-a-setting-in-the-scene) that you choose in the editor, and never changes. `Spawn` returns the one of the copy. The copy can also move along with another entity: `ctx.SpawnUnder` takes the reference to its parent first.
 
 A new entity appears once all scripts have updated, and one that is destroyed goes away at the end. [When things happen](#when-things-happen) has the exact order.
 
 ### Finding entities
 
-With an ID, `ctx.Entity` gives you the entity itself, so that you can read or change its position, rotation, scale, layer, tint and text, or hide it. It also says if there is one, because an enemy can be gone from one moment to the next. This is for a shot that follows an enemy, whose ID it has in its field `Target`:
+With a reference, `ctx.Entity` gives you the entity itself, so that you can read or change its position, rotation, scale, layer, tint and text, or hide it. It also says if there is one, because an enemy can be gone from one moment to the next. This is for a shot that follows an enemy, which it has in its field `Target`:
 
 ```go
 target, ok := ctx.Entity(s.Target)
 if !ok {
-	ctx.Destroy(ctx.ID()) // another shot was faster
+	ctx.Destroy(ctx.Ref()) // another shot was faster
 	return
 }
 ```
 
-`ctx.Find` returns the entity with a name, such as `Map`. It is for what there is one of. `ctx.Child` looks for a name among the children of an entity, and their children. `ctx.Children()` returns the children themselves, and `ctx.Parent()` the parent.
+Keep the reference from one update to the next, and not the entity.
 
-Of other things there are many. Those can be in a **group**. Every entity has the value `Groups`, below its position: the names of the groups it is in, with commas between them. The template `enemy` is in the group `enemy`, and `Sword` goes through everything in it:
+Where does a script get the reference from? There are four ways:
+
+- **You choose it in the editor.** Give the script a field of the type `script.EntityRef`, and drag the entity from the list onto it. This is for what is in the same scene or template, such as the picture and the text of a card.
+- **Another script tells it,** in a [message](#sending-messages).
+- **`script.Find[Player](ctx)`** returns the entity with the script `Player`. It is for what there is one of.
+- **`script.All[Enemy](ctx)`** goes through all entities with the script `Enemy`. That is how `Sword` looks for those that are close:
 
 ```go
-for _, enemy := range ctx.Group("enemy") {
+for enemy := range script.All[Enemy](ctx) {
 	if enemy.Position().Distance(ctx.Position()) < s.Reach {
 		// …
 	}
 }
 ```
 
-You choose the names of the groups, and an entity can be in several. While the game runs, scripts change them with `JoinGroup` and `LeaveGroup`, and ask with `InGroup`.
+`Find` and `All` also take a [component](#the-components), such as `script.Find[script.Camera](ctx)`. `All` then has the component too: `for lamp, light := range script.All[script.Light](ctx)`.
+
+`ctx.Children()` returns the children of the script's own entity, and `ctx.Parent()` its parent. Other entities have these two methods as well.
 
 ### Reading and changing components
 
@@ -725,7 +745,7 @@ type EnemyDied struct{ Reward int }
 There are two ways to pass one on. `Send` gives it to one entity:
 
 ```go
-ctx.Send(enemy.ID(), Damage{Amount: s.Strength * dt})
+ctx.Send(enemy.Ref(), Damage{Amount: s.Strength * dt})
 ```
 
 `Announce` gives it to every script that wants to know:
@@ -833,14 +853,14 @@ func (p *Purse) Show(ctx script.Context, changed GoldChanged) {
 
 No other script can change the gold, so if the number is ever wrong, there is only one file to look in.
 
-**Asking the global scene.** When a scene begins, `Purse` does not know yet how much gold there is. So it asks in its `Start`, with `GoldAsked`. The answer is the message that it listens for anyway, `GoldChanged`. It arrives in the same update. If only the one who asks should get it, put its ID into the question, such as `GoldAsked{By: ctx.ID()}`, and answer with `ctx.Send(asked.By, …)`. [What keeps what](#what-keeps-what) has an example.
+**Asking the global scene.** When a scene begins, `Purse` does not know yet how much gold there is. So it asks in its `Start`, with `GoldAsked`. The answer is the message that it listens for anyway, `GoldChanged`. It arrives in the same update. If only the one who asks should get it, put its reference into the question, such as `GoldAsked{By: ctx.Ref()}`, and answer with `ctx.Send(asked.By, …)`. [What keeps what](#what-keeps-what) has an example.
 
 ### Try it: a boss
 
-1. Click the arrow above the list and then the plus. Choose **New Template**, type `boss`, and press Enter. The template opens with one entity. Set its `Groups` to `enemy`, so that the sword hurts it.
+1. Click the arrow above the list and then the plus. Choose **New Template**, type `boss`, and press Enter. The template opens with one entity.
 2. Set its `Position` to 320 and 180, so that you can see it, and its `Scale` to 2 and 2. A copy goes where the script puts it, so the position is only for you.
 3. Add a **Sprite** with the `Image` `player.png`.
-4. Add the script **Enemy**. Set its `Health` to 5 and its `Reward` to 5.
+4. Add the script **Enemy**, so that the sword hurts it. Set its `Health` to 5 and its `Reward` to 5.
 5. Press Cmd+S, and go back to `main`.
 6. Select **Spawner** in the list. Set its `Template` to `boss` and its `Count` to 1.
 7. Press **Play**. One large enemy appears. Stay close to it until it is beaten, and it gives five gold.
@@ -948,7 +968,7 @@ This moves a camera to the place `at`, but never past the edge of a map. `tiles`
 eye.SetPosition(camera.Keep(at, ctx.View(), camera.AreaOf(tiles)))
 ```
 
-And this is a script for a camera that follows the player:
+And this is a script for a camera that follows something:
 
 ```go
 package scripts
@@ -962,9 +982,10 @@ func init() {
 	script.Register(func() script.Script { return &Follow{Haste: 6} })
 }
 
-// Follow keeps the camera at the player.
+// Follow keeps the camera at another entity.
 type Follow struct {
-	Haste float64 // how soon it is there
+	Target script.EntityRef
+	Haste  float64 // how soon it is there
 
 	state followState
 }
@@ -976,8 +997,8 @@ func (f *Follow) ScriptName() string { return "Follow" }
 func (f *Follow) Start(ctx script.Context) { f.state.At = ctx.Position() }
 
 func (f *Follow) Update(ctx script.Context, dt float64) {
-	if player, ok := ctx.Find("Player"); ok {
-		f.state.At = camera.Follow(f.state.At, player.Position(), f.Haste, dt)
+	if target, ok := ctx.Entity(f.Target); ok {
+		f.state.At = camera.Follow(f.state.At, target.Position(), f.Haste, dt)
 		ctx.SetPosition(camera.Snap(f.state.At, ctx.View()))
 	}
 }
@@ -987,7 +1008,7 @@ func (f *Follow) SaveState() ([]byte, error) { return script.Encode(f.state) }
 func (f *Follow) LoadState(data []byte) error { return script.Decode(data, &f.state) }
 ```
 
-To try it, save it as `scripts/follow.go`, and add an entity at 320, 180 with a **Camera** and **Script: Follow**. Two things matter here:
+To try it, save it as `scripts/follow.go`, and add an entity at 320, 180 with a **Camera** and **Script: Follow**. Drag **Player** from the list onto its `Target`. Two things matter here:
 
 - The camera comes after the player in the list of entities. Scripts update in that order, so it follows where the player is now.
 - The script keeps the exact place in a field of its own, and calls `Snap` only for `SetPosition`. `Follow` goes on from the exact place. Otherwise its smallest steps would be rounded away.
@@ -997,7 +1018,7 @@ To try it, save it as `scripts/follow.go`, and add an entity at 320, 180 with a 
 The position of an entity counts from its parent, or from the corner of the screen if it is `Fixed`. To compare two that do not count from the same place, let the engine convert one:
 
 ```go
-at, ok := ctx.Convert(dragged.Position, ctx.ID(), marker.ID())
+at, ok := ctx.Convert(dragged.Position, ctx.Ref(), marker.Ref())
 ```
 
 This takes a position as the script's own entity has it, and returns it as `marker` would have it. If you give `at` to `marker.SetPosition`, the marker is where the pointer is. In `examples/defense`, a card is `Fixed` and the towers are on the map, so this is how a card finds out where it was dropped.
@@ -1031,7 +1052,7 @@ func (c *Card) Follow(ctx script.Context, dragged script.Dragged) {
 
 ### Reacting to the keyboard
 
-An **action** is something that the player can do, such as `jump`. It has a name and a list of keys. Scripts ask for the action, so you can change the keys without touching the code.
+An **action** is something that the player can do, such as `jump`. It has a list of keys. Scripts ask for the action, so you can change the keys without touching the code.
 
 A game lists its actions in `data/actions.toml`:
 
@@ -1045,47 +1066,54 @@ inputs = ["Space", "W"]
 
 The editor shows this table under **Data**. There you type the keys of an action with commas between them: `Space, W`. A change counts at once, also while the game plays.
 
-Six actions are in every game, even if the file does not have them:
+Six actions are in every game, even if the file does not have them. Scripts have a name for each of these:
 
-| Action | Keys |
-|---|---|
-| `left`, `right`, `up`, `down` | The arrow keys, and A, D, W and S |
-| `confirm` | Enter and Space |
-| `back` | Escape |
+| Action | In a script | Keys |
+|---|---|---|
+| `left`, `right`, `up`, `down` | `script.ActionLeft`, `script.ActionRight`, `script.ActionUp`, `script.ActionDown` | The arrow keys, and A, D, W and S |
+| `confirm` | `script.ActionConfirm` | Enter and Space |
+| `back` | `script.ActionBack` | Escape |
 
 An entry with `inputs` gives one of them other keys. `inputs = []` takes all of its keys away.
 
 To walk around, ask in `Update` for a direction:
 
 ```go
-way := ctx.Direction("left", "right", "up", "down")
+way := ctx.Direction(script.ActionLeft, script.ActionRight, script.ActionUp, script.ActionDown)
 ctx.SetPosition(ctx.Position().Add(way.Mul(p.Speed * dt)))
 ```
 
-Its length is 1, or 0 if the player holds nothing, so walking at a slant is as fast as walking straight. Left and right together cancel out. For one line only, `ctx.Axis("left", "right")` returns -1, 0 or 1. `ctx.Held("jump")` says if the player holds a key of an action right now.
+Its length is 1, or 0 if the player holds nothing, so walking at a slant is as fast as walking straight. Left and right together cancel out. For one line only, `ctx.Axis(script.ActionLeft, script.ActionRight)` returns -1, 0 or 1.
 
-For something that happens once per press, such as a jump or opening a menu, handle the message `KeyPressed`, and ask it with `Is`. It also arrives while the game is paused:
+For an action of your own, the script has a field, and you choose the action in the editor:
+
+```go
+type Player struct {
+	Speed float64
+	Jump  script.ActionRef
+}
+```
+
+`ctx.Held(p.Jump)` says if the player holds a key of it right now. For something that happens once per press, such as a jump or opening a menu, handle the message `KeyPressed`, and ask it with `Is`. It also arrives while the game is paused:
 
 ```go
 func (p *Player) Press(ctx script.Context, pressed script.KeyPressed) {
-	if pressed.Is("jump") {
+	if pressed.Is(p.Jump) {
 		p.jump(ctx)
 	}
 }
 ```
 
-One key can belong to several actions, such as Escape to `pause` and `back`. It is still one message, so look at everything that a press can mean in the same place:
+One key can belong to several actions, such as Escape to `back` and to one of yours that opens a menu. It is still one message, so look at everything that a press can mean in the same place:
 
 ```go
 switch {
-case ctx.Hidden() && pressed.Is("pause"):
+case ctx.Hidden() && pressed.Is(p.Pause):
 	p.open(ctx)
-case !ctx.Hidden() && pressed.Is("back"):
+case !ctx.Hidden() && pressed.Is(script.ActionBack):
 	p.close(ctx)
 }
 ```
-
-If a script asks for an action that does not exist, the log says so once.
 
 While a [window](#panels-and-windows) is open, only its own scripts hear about keys. In a [menu](#using-a-menu-with-the-keyboard), the keys that move between the buttons and press them belong to the menu.
 
@@ -1106,7 +1134,7 @@ A script can also ask for a certain key: `ctx.KeyHeld(script.KeyShift)`, and `pr
 
 - **`Position`** counts from the same place as `ctx.Position()`, so you can compare the two.
 - **`Inside`** says if the mouse is on the game's screen.
-- **`Over`** is the ID of the entity whose `Area` or `Button` the mouse is on, or empty.
+- **`Over`** refers to the entity whose `Area` or `Button` the mouse is on. `Over.IsSet()` is false if there is none.
 
 The buttons of the mouse are keys, so an [action](#reacting-to-the-keyboard) can have them, and `script.MouseLeft`, `script.MouseRight` and `script.MouseMiddle` work with `KeyHeld` and `pressed.Key`. When the player turns the wheel, scripts get the message `Scrolled`; its `Move.Y` is above 0 for down.
 
@@ -1142,21 +1170,21 @@ func (g *Gunner) Update(ctx script.Context, dt float64) {
 		return
 	}
 	ctx.SetRotation(mouse.Position.Sub(ctx.Position()).Angle())
-	if mouse.Over != "" || !ctx.KeyHeld(script.MouseLeft) {
+	if !ctx.KeyHeld(script.MouseLeft) {
 		return
 	}
-	for _, e := range ctx.At(mouse.Position) {
-		if e.InGroup("enemy") {
-			ctx.Send(e.ID(), Damage{Amount: g.Strength * dt})
-			return
+	for enemy := range script.All[Enemy](ctx) {
+		if enemy.Ref() == mouse.Over {
+			ctx.Send(mouse.Over, Damage{Amount: g.Strength * dt})
 		}
 	}
 }
 ```
 
-2. In `main`, add an entity called `Tower` at 320, 320. Give it a **Panel** with the `Size` 32 and 32 and the `Color` `#5a6988`, and **Script: Gunner**.
-3. Right-click **Tower** in the list and choose **Add Child**. Call the new entity `Barrel`, and set its `Position` to 24 and 0. Add a **Panel** to it, with the `Size` 24 and 8 and the `Color` `#8b9bb4`.
-4. Press **Play**. The barrel follows the mouse. Hold the button on an enemy for a moment, and it is beaten.
+2. Open the template `enemy`, add an **Area** to it, so that it notices the mouse, and save.
+3. In `main`, add an entity called `Tower` at 320, 320. Give it a **Panel** with the `Size` 32 and 32 and the `Color` `#5a6988`, and **Script: Gunner**.
+4. Right-click **Tower** in the list and choose **Add Child**. Call the new entity `Barrel`, and set its `Position` to 24 and 0. Add a **Panel** to it, with the `Size` 24 and 8 and the `Color` `#8b9bb4`.
+5. Press **Play**. The barrel follows the mouse. Hold the button on an enemy for a moment, and it is beaten.
 
 The barrel turns with the tower, because it is its child.
 
@@ -1415,19 +1443,23 @@ A menu is made of ordinary entities, with a few components that are made for thi
 
 A `Button` changes its look when the pointer is on it and when it is held down. Add a `Text` to the same entity to write something on it.
 
-When the player clicks a button, the engine sends the message `Pressed`, with the button's name. If no script on the button handles it, it goes to the button's parent, and so on upwards. One script on the menu can therefore handle all of its buttons:
+When the player clicks a button, the engine sends the message `Pressed`, with a reference to the button. If no script on the button handles it, it goes to the button's parent, and so on upwards. One script on the menu can therefore handle all of its buttons. It has a field for each, and compares:
 
 ```go
+type PauseMenu struct{ Resume, Quit script.EntityRef }
+
 func (p *PauseMenu) Press(ctx script.Context, pressed script.Pressed) {
-	switch pressed.Button {
-	case "Resume":
+	switch pressed.Entity {
+	case p.Resume:
 		ctx.SetSpeed(1)
 		ctx.SetHidden(true)
-	case "Quit":
+	case p.Quit:
 		ctx.Quit()
 	}
 }
 ```
+
+In the editor, you drag each button from the list onto its field. What a button is called and what is written on it can then change at any time.
 
 A button with `Disabled` switched on looks faint and cannot be pressed. Scripts switch it with `SetDisabled`.
 
@@ -1477,7 +1509,7 @@ Closing a window is up to its script, because only your game knows what that mea
 
 ```go
 func (h *Help) Type(ctx script.Context, pressed script.KeyPressed) {
-	if pressed.Is("back") {
+	if pressed.Is(script.ActionBack) {
 		ctx.SetHidden(true)
 	}
 }
@@ -1485,7 +1517,7 @@ func (h *Help) Type(ctx script.Context, pressed script.KeyPressed) {
 
 While no window is open, a key press goes to all scripts, and to those of hidden windows too. That lets the pause menu open itself. If a key should only do something while the window is open, look at `ctx.Hidden()` first.
 
-When another button is selected, the menu's script gets the message `Selected`, with the button's name. A bag can use that to describe the item. `ctx.SelectButton` selects the button with an ID, for example the one the player used last.
+When another button is selected, the menu's script gets the message `Selected`, with a reference to the button. A bag can use that to describe the item. `ctx.SelectButton` takes such a reference and selects the button, for example the one the player used last.
 
 ### One look for everything
 
@@ -1509,7 +1541,7 @@ func init() {
 }
 
 // PauseMenu stops the game while its entity is shown.
-type PauseMenu struct{}
+type PauseMenu struct{ Resume, Quit script.EntityRef }
 
 func (p *PauseMenu) ScriptName() string { return "PauseMenu" }
 
@@ -1521,18 +1553,18 @@ func (p *PauseMenu) Update(ctx script.Context, dt float64) {}
 
 func (p *PauseMenu) Type(ctx script.Context, pressed script.KeyPressed) {
 	switch {
-	case ctx.Hidden() && pressed.Is("back"):
+	case ctx.Hidden() && pressed.Is(script.ActionBack):
 		p.open(ctx)
-	case !ctx.Hidden() && pressed.Is("back"):
+	case !ctx.Hidden() && pressed.Is(script.ActionBack):
 		p.close(ctx)
 	}
 }
 
 func (p *PauseMenu) Press(ctx script.Context, pressed script.Pressed) {
-	switch pressed.Button {
-	case "Resume":
+	switch pressed.Entity {
+	case p.Resume:
 		p.close(ctx)
-	case "Quit":
+	case p.Quit:
 		ctx.Quit()
 	}
 }
@@ -1558,35 +1590,42 @@ The next chapter explains [`SetSpeed`](#pausing-and-going-faster) and [`Animate`
 3. Right-click **Pause** in the list and choose **Add Child**. Call the new entity `Title`, and add a **Text** that says `Pause`.
 4. Add another child to **Pause**, called `Resume`. Give it a **Button** with the `Size` 100 and 28, and a **Text** that says `Resume`.
 5. Press Cmd+D to make a copy of that button. Set its `Name` and its `Text` to `Quit`. The panel grows to fit it.
-6. Select **Pause**, switch on `Hidden`, and save.
+6. Select **Pause**. Drag the two buttons from the list onto the fields `Resume` and `Quit` of the script. Switch on `Hidden`, and save.
 7. Press **Play**, and then Escape in the game's window. Everything stands still, and you can choose a button with the mouse or the arrow keys. Escape also closes the menu.
 
 ### Try it: one more button
 
 1. Switch off `Hidden` on **Pause** for a while, so that you see the menu. Select **Resume** in the list, and press Cmd+D.
 2. Set the `Name` and the `Text` of the copy to `Restart`.
-3. In `scripts/pausemenu.go`, give the script a field for the scene to start:
+3. In `scripts/pausemenu.go`, give the script a field for the button, one for the scene to start, and one for the title, which comes later:
 
 ```go
-type PauseMenu struct{ Again script.SceneRef }
+type PauseMenu struct {
+	Resume, Restart, Quit script.EntityRef
+
+	Title script.EntityRef
+	Again script.SceneRef
+}
 ```
 
 4. Add a case to `Press`:
 
 ```go
-case "Restart":
+case p.Restart:
 	ctx.SwitchScene(p.Again)
 ```
 
-5. Save it. In the editor, select **Pause**, choose `main` for its **Again**, and switch `Hidden` on again.
+5. Save it. In the editor, select **Pause**. Drag **Restart** and **Title** from the list onto their fields, choose `main` for **Again**, and switch `Hidden` on again.
 6. Press **Play**, walk away from the middle, open the menu and click your button. The player is back in the middle.
 
 To see the buttons tell what they are, let the title follow the selection. Add this to `pausemenu.go`, and `script.On(p.Describe)` to the list in `Handlers`:
 
 ```go
 func (p *PauseMenu) Describe(ctx script.Context, selected script.Selected) {
-	if title, ok := ctx.Child("Title"); ok {
-		title.SetText(selected.Button)
+	title, ok := ctx.Entity(p.Title)
+	button, there := ctx.Entity(selected.Entity)
+	if ok && there {
+		title.SetText(button.Text())
 	}
 }
 ```
@@ -1612,8 +1651,9 @@ func init() {
 
 // Health shows how much health is left. A click takes some away.
 type Health struct {
+	Fill      script.EntityRef // the red part
+	Width     float64          // of that when nothing is missing, in pixels
 	Now, Most int
-	Width     float64 // of the red part when nothing is missing, in pixels
 }
 
 func (h *Health) ScriptName() string { return "Health" }
@@ -1624,7 +1664,7 @@ func (h *Health) Update(ctx script.Context, dt float64) {}
 
 func (h *Health) Hurt(ctx script.Context, clicked script.Clicked) {
 	h.Now = max(h.Now-1, 0)
-	if fill, ok := ctx.Child("Fill"); ok {
+	if fill, ok := ctx.Entity(h.Fill); ok {
 		panel, _ := script.Get[script.Panel](fill)
 		panel.Size.X = h.Width * float64(h.Now) / float64(h.Most)
 		script.Set(fill, panel)
@@ -1636,7 +1676,8 @@ func (h *Health) Hurt(ctx script.Context, clicked script.Clicked) {
 3. Add the components **Panel**, **Area**, **Fixed** and **Script: Health**. Set the `Size` of the panel to 62 and 8, and its `Color` to `#181425`.
 4. Right-click **Health bar** in the list and choose **Add Child**. Call the new entity `Fill`.
 5. Add the components **Panel** and **Anchor** to it. Set the `Size` of the panel to 60 and 6, and its `Color` to `#e43b44`. Set the `Side` of the anchor to `left`, and its `Offset` to 1 and 0.
-6. Press **Play**, and click the bar in the game's window. It empties towards the left, because the anchor keeps the left side in its place.
+6. Select **Health bar**, and drag **Fill** from the list onto the field `Fill` of its script.
+7. Press **Play**, and click the bar in the game's window. It empties towards the left, because the anchor keeps the left side in its place.
 
 In a real game, something else takes the health away, and tells the bar with a [message](#sending-messages). To use an image, set it on the panel: its borders stay sharp at any width.
 
@@ -1773,7 +1814,7 @@ ctx.Animate("rise", n.Seconds, script.Linear, func(ctx script.Context, t float64
 	ctx.SetScale(script.Vec2{X: size, Y: size})
 	ctx.SetTint(script.Color{R: 1, G: 1, B: 1, A: n.Fade.At(t)})
 	if t == 1 {
-		ctx.Destroy(ctx.ID())
+		ctx.Destroy(ctx.Ref())
 	}
 })
 ```
@@ -2049,7 +2090,22 @@ Run it in the folder of the game:
 go run ./draw
 ```
 
-Now `assets` has three more images: `tiles.png` with grass, a road, water and a rock, `trees.png` with a tree, and `slanted.png` for the [next chapter](#isometric-and-other-slanted-views). Create `data/sheets.toml`, which says how large the tiles are:
+Now `assets` has three more images: `tiles.png` with grass, a road, water and a rock, `trees.png` with a tree, and `slanted.png` for the [next chapter](#isometric-and-other-slanted-views). Create `data/tilegroups.toml`, with the [kinds of tiles](#kinds-of-tiles) that there are:
+
+```toml
+format = 1
+
+[[entry]]
+key = "road"
+
+[[entry]]
+key = "water"
+
+[[entry]]
+key = "wall"
+```
+
+And create `data/sheets.toml`, which says how large the tiles are, and of which kind:
 
 ```toml
 format = 1
@@ -2059,9 +2115,9 @@ key = "tiles"
 image = "assets/tiles.png"
 frameSize = [32.0, 32.0]
 groups = [
-  { name = "road", frames = [1] },
-  { name = "water", frames = [2] },
-  { name = "wall", frames = [3] },
+  { group = "road", frames = [1] },
+  { group = "water", frames = [2] },
+  { group = "wall", frames = [3] },
 ]
 
 [[entry]]
@@ -2087,16 +2143,20 @@ The eraser empties cells, and you can see through those. The arrow next to it, o
 
 ### Kinds of tiles
 
-A **group** is a name for tiles that have something in common, such as `wall` or `water`. You choose the names, and scripts give them a meaning. A tile can be in several groups.
+Tiles that have something in common, such as being a wall or water, are in a **group**. You choose which groups there are, and scripts give them a meaning. A tile can be in several.
 
-While you have a tile to paint with, `Groups` shows the ones it is in. Type other names there, with commas between them, to change that. Groups belong to the sheet, so the change counts for every map that uses it. In `data/sheets.toml`, they look like this:
+While you have a tile to paint with, `Groups` shows the ones it is in. Type others there, with commas between them, to change that. A group that is new gets an entry in the table **tilegroups**, under **Data** in the project. There you can also rename it, and all sheets and scripts that use it follow.
+
+Which tiles are in a group is up to the sheet, so the change counts for every map that uses it. In `data/sheets.toml`, it looks like this:
 
 ```toml
 groups = [
-  { name = "road", frames = [1] },
-  { name = "water", frames = [2] },
+  { group = "road", frames = [1] },
+  { group = "water", frames = [2] },
 ]
 ```
+
+A script that needs a group has a field for it, of the type `script.TileGroupRef`, and you choose the group in the editor.
 
 ### Tiles that move
 
@@ -2128,13 +2188,13 @@ Nothing stops the player yet, not even water. The chapter about physics [changes
 
 ### Reading and changing a map
 
-A script on the same entity gets the map with `ctx.Map()`. It works with **cells**: the one in the corner is `script.Cell{X: 0, Y: 0}`.
+A script on the same entity gets the map with `ctx.Map()`. It works with **cells**: the one in the corner is `script.Cell{X: 0, Y: 0}`. Here, `Water` is a field of the script with a group:
 
 ```go
 tiles, ok := ctx.Map()
 cell := tiles.CellAt(ctx.Position())   // from a position to a cell
 middle := tiles.Center(cell)           // and back
-if tiles.InGroup(cell, "water") { … }
+if tiles.InGroup(cell, s.Water) { … }
 tiles.SetTile(cell, 3)                 // 0 empties it
 ```
 
@@ -2146,8 +2206,8 @@ Positions are seen from the map. They are right for its children, so make what w
 
 ```go
 cells, ok := tiles.Path(from, to, script.PathRules{
-	Walls: []string{"wall", "water"},
-	Costs: map[string]float64{"grass": 3},
+	Walls: []script.TileGroupRef{d.Rocks, d.Water},
+	Costs: map[script.TileGroupRef]float64{d.Grass: 3},
 })
 ```
 
@@ -2188,9 +2248,11 @@ func (b *Builder) Build(ctx script.Context, clicked script.Clicked) {
 	}
 }
 
-// Dog runs to the player, from the middle of one cell to the next.
+// Dog runs to somebody, from the middle of one cell to the next.
 type Dog struct {
-	Speed float64 // units per second
+	Friend       script.EntityRef
+	Speed        float64             // units per second
+	Rocks, Water script.TileGroupRef // it runs around these
 
 	state dogState
 }
@@ -2208,10 +2270,10 @@ func (d *Dog) Update(ctx script.Context, dt float64) {
 	ctx.SetPosition(ctx.Position().Toward(d.state.To, d.Speed*dt))
 }
 
-// choose finds the next cell on the way to the player.
+// choose finds the next cell on the way.
 func (d *Dog) choose(ctx script.Context) {
 	ground, ok := ctx.Parent()
-	player, there := ctx.Find("Player")
+	friend, there := ctx.Entity(d.Friend)
 	if !ok || !there {
 		return
 	}
@@ -2219,8 +2281,8 @@ func (d *Dog) choose(ctx script.Context) {
 	if !ok {
 		return
 	}
-	from, to := tiles.CellAt(ctx.Position()), tiles.CellAt(player.Position())
-	way, ok := tiles.Path(from, to, script.PathRules{Walls: []string{"wall", "water"}})
+	from, to := tiles.CellAt(ctx.Position()), tiles.CellAt(friend.Position())
+	way, ok := tiles.Path(from, to, script.PathRules{Walls: []script.TileGroupRef{d.Rocks, d.Water}})
 	if ok && len(way) > 0 {
 		d.state.To = tiles.Center(way[0])
 	}
@@ -2232,7 +2294,7 @@ func (d *Dog) LoadState(data []byte) error { return script.Decode(data, &d.state
 ```
 
 2. In the scene `field`, select **Map**. Add an [**Area**](#reacting-to-the-mouse), so that it notices clicks, and **Script: Builder**.
-3. Add a child called `Dog` to **Map**, far away from the player. Set its `Scale` to 0.5 and 0.5. Give it a **Sprite** with the `Image` `player.png`, and **Script: Dog**.
+3. Add a child called `Dog` to **Map**, far away from the player. Set its `Scale` to 0.5 and 0.5. Give it a **Sprite** with the `Image` `player.png`, and **Script: Dog**. Drag **Player** from the list onto its `Friend`, and choose `wall` for its `Rocks` and `water` for its `Water`.
 4. Press **Play**. The dog comes to the player, around rocks and water. Walk away, and it follows. Click on the grass in front of it: a rock appears, and the dog runs around it.
 
 ## Isometric and other slanted views
@@ -2271,16 +2333,16 @@ A figure should have its feet at its position. Set `origin = "bottom"` in its sh
 
 Two things are about the screen and not about the map. A script has to translate between them.
 
-**Walking.** When the player holds the right arrow, the hero should go right on the screen. So its script asks where a place beside it on the screen is on the map. It uses the camera, whose positions are those of the picture. Here, the entity with the [camera](#the-camera) is called `Camera`:
+**Walking.** When the player holds the right arrow, the hero should go right on the screen. So its script asks where a place beside it on the screen is on the map. It uses the [camera](#the-camera), whose positions are those of the picture:
 
 ```go
-way := ctx.Direction("left", "right", "up", "down")
-eye, found := ctx.Find("Camera")
+way := ctx.Direction(script.ActionLeft, script.ActionRight, script.ActionUp, script.ActionDown)
+eye, found := script.Find[script.Camera](ctx)
 if !found || way == (script.Vec2{}) {
 	return
 }
-seen, _ := ctx.Convert(ctx.Position(), ctx.ID(), eye.ID())
-there, ok := ctx.Convert(seen.Add(way), eye.ID(), ctx.ID())
+seen, _ := ctx.Convert(ctx.Position(), ctx.Ref(), eye.Ref())
+there, ok := ctx.Convert(seen.Add(way), eye.Ref(), ctx.Ref())
 if ok {
 	to := there.Sub(ctx.Position()).Unit()
 	ctx.SetPosition(ctx.Position().Add(to.Mul(h.Speed * dt)))
@@ -2292,7 +2354,7 @@ The way from `ctx.Position()` to `there` is the direction to walk in.
 **Following.** The camera is not a child of the ground, so it needs the position of the hero as the camera has it:
 
 ```go
-at, ok := ctx.Convert(target.Position(), target.ID(), ctx.ID())
+at, ok := ctx.Convert(target.Position(), target.Ref(), ctx.Ref())
 ```
 
 To keep the camera close to the map, use the corners that `Covers` returns for the ground. In a corner of the screen, you can still see past the edge of the map.
@@ -2317,7 +2379,10 @@ func init() {
 }
 
 // Mason builds a wall in the cell that is clicked, or takes it away.
-type Mason struct{ Tile int }
+type Mason struct {
+	Walls script.EntityRef // with a Tilemap
+	Tile  int
+}
 
 func (m *Mason) ScriptName() string { return "Mason" }
 
@@ -2326,7 +2391,7 @@ func (m *Mason) Handlers() []script.Handler { return []script.Handler{script.On(
 func (m *Mason) Update(ctx script.Context, dt float64) {}
 
 func (m *Mason) Build(ctx script.Context, clicked script.Clicked) {
-	walls, ok := ctx.Child("Walls")
+	walls, ok := ctx.Entity(m.Walls)
 	if !ok {
 		return
 	}
@@ -2346,7 +2411,7 @@ func (m *Mason) Build(ctx script.Context, clicked script.Clicked) {
 
 2. Make a new scene called `slant`. Add an entity called `Ground` at 320, 60. Give it a **Tilemap** with the `Sheet` `slanted`, the `CellSize` 32 and 32, and the `Size` 8 and 8.
 3. Add the components **Projection**, **DepthSort**, **Area** and **Script: Mason** to it. Then click the green tile on the right, and paint the whole map.
-4. Add a child called `Walls` to **Ground**, with a **Tilemap** that has the same `Sheet`, `CellSize` and `Size`. Paint a few walls with the grey tile.
+4. Add a child called `Walls` to **Ground**, with a **Tilemap** that has the same `Sheet`, `CellSize` and `Size`. Paint a few walls with the grey tile. Then select **Ground**, and drag **Walls** from the list onto the field `Walls` of its script.
 5. Add another child called `Player` at 112, 80, with a **Sprite** and **Script: Player**. Its `Image` is `player.png`.
 6. Press **Play**. Walk behind a wall, and it hides the player. The arrow keys go along the rows and columns of the map. To let them go along the screen, use the code for walking from [above](#scripts-that-know-what-the-player-sees).
 7. Click on the grass, and a wall appears. Click on the lower part of the wall, and it is gone.
@@ -2392,7 +2457,7 @@ To keep the light off something, or to let it have no shadow, give it the compon
 1. Open `ferry` with `mise run editor ferry`. Click the arrow above the list of entities and then the plus. Choose **New Scene in 3D**, type `beach`, and press Enter. It begins with a camera, a sun and a ground.
 2. You see a box on a meadow. Drag in the picture to look at it from another side, and turn the mouse wheel to come closer.
 3. Add an entity, and call it `Walker`. Add the component `Facing`: it brings a `Transform3D` with it. Set the X of its `Position` to 2.
-4. Add a `Sprite`. Choose the sheet `folk` and the animation `stand`. Somebody with a hat stands next to the box.
+4. Add a `Sprite`, and choose the animation `folk/stand`. Somebody with a hat stands next to the box.
 5. Add another entity, `Boat`, with the component `Model`. Click the button next to `File` and choose `boat.glb`. Give it the position -3, 0, 0 and the rotation 0, 60, 0.
 6. Create `examples/ferry/scripts/stroll.go`:
 
@@ -2402,12 +2467,12 @@ package scripts
 import "github.com/fredrikkvalvik/gomeng/engine/script"
 
 func init() {
-	script.Register(func() script.Script { return &Stroll{Who: "Walker", Pace: 3} })
+	script.Register(func() script.Script { return &Stroll{Pace: 3} })
 }
 
 // Stroll lets somebody walk to where the ground is clicked.
 type Stroll struct {
-	Who  string
+	Who  script.EntityRef
 	Pace float64 // metres per second
 }
 
@@ -2418,7 +2483,7 @@ func (s *Stroll) Handlers() []script.Handler { return []script.Handler{script.On
 func (s *Stroll) Update(ctx script.Context, dt float64) {}
 
 func (s *Stroll) Walk(ctx script.Context, clicked script.Clicked) {
-	walker, ok := ctx.Find(s.Who)
+	walker, ok := ctx.Entity(s.Who)
 	if !ok {
 		return
 	}
@@ -2432,7 +2497,7 @@ func (s *Stroll) Walk(ctx script.Context, clicked script.Clicked) {
 }
 ```
 
-7. Select **Ground**. Add an `Area`, so that it hears of the mouse, and the script **Stroll**.
+7. Select **Ground**. Add an `Area`, so that it hears of the mouse, and the script **Stroll**. Drag **Walker** from the list onto its `Who`.
 8. Press **Play**, and click on the ground. The figure walks there, and always turns to the camera.
 
 ### Flat things in the 3D world
@@ -2496,7 +2561,7 @@ A place is a `script.Vec3`, with `X`, `Y` and `Z`. `Add`, `Sub`, `Mul` and `Leng
 | Function | What it does |
 |---|---|
 | `ctx.Spawn3D(template, place)` | Makes a copy of a template that has a `Transform3D`, see [making entities](#making-and-removing-entities) |
-| `ctx.Convert3D(place, from, to)` | Turns the place of one entity into that of another. With `""` as the last one, you get the place in the world. |
+| `ctx.Convert3D(place, from, to)` | Turns the place of one entity into that of another. With `script.EntityRef{}` as the last one, you get the place in the world. |
 | `ctx.OnScreen(place)` | Says where a place is on the screen, for example to put a sign there |
 | `ctx.Ray(at)` | Returns the line from the camera through a point on the screen |
 | `ctx.Hits(ray)` | Returns everything that such a line meets, the closest first |
@@ -2556,11 +2621,11 @@ type Buoy struct {
 func (b *Buoy) ScriptName() string { return "Buoy" }
 
 func (b *Buoy) Update(ctx script.Context, dt float64) {
-	boat, ok := ctx.Find("Boat")
+	boat, ok := script.Find[Boat](ctx)
 	if !ok {
 		return
 	}
-	near := distance(flat(placeOf(ctx, boat)), flat(placeOf(ctx, ctx))) < b.Near
+	near := flat(placeOf(ctx, boat)).Distance(flat(placeOf(ctx, ctx))) < b.Near
 	if near && !b.Rung {
 		ctx.Play(b.Bell)
 	}
@@ -2568,7 +2633,7 @@ func (b *Buoy) Update(ctx script.Context, dt float64) {
 }
 ```
 
-`distance`, `flat` and `placeOf` are functions of the game, in `places.go`.
+`flat` and `placeOf` are functions of the game, in `places.go`.
 
 2. In the editor, open the scene `day` and add an entity with a `Shape`. Set its `Form` to `cylinder`, its `Size` to 0.8, 1.5, 0.8 and its `Color` to `#e0524f`. Its place is 7, 0, 15.
 3. Add the scripts **Bob**, which lets it move with the waves, and **Buoy**. Choose `arrive.wav` for its **Bell**.
@@ -2608,7 +2673,7 @@ These fields of a collider decide what it does to others:
 
 - **`Sensor`**: it notices what touches it, but stops nothing. The gap between two pipes is one, and so is a coin.
 - **`Ledge`**: it stops only what comes from above, so one can jump onto it from below.
-- **`Through`**: the name of a [group](#finding-entities). The collider and the entities in that group go through each other, without noticing.
+- **`Through`**: a number. Everything with the same one goes through each other without noticing, such as a hero and what she throws. 0 goes through nothing.
 - **`Bounce`** and **`Friction`**: how much it jumps back, and how much it brakes what slides along it.
 
 And these are for a body:
@@ -2687,7 +2752,7 @@ type Walker struct {
 func (w *Walker) ScriptName() string { return "Walker" }
 
 func (w *Walker) Update(ctx script.Context, dt float64) {
-	way := ctx.Direction("left", "right", "up", "down")
+	way := ctx.Direction(script.ActionLeft, script.ActionRight, script.ActionUp, script.ActionDown)
 	physics2d.Walk(ctx, way.Mul(w.Speed*dt))
 }
 
@@ -2700,7 +2765,7 @@ func (s *Shy) Handlers() []script.Handler { return []script.Handler{script.On(s.
 
 func (s *Shy) Update(ctx script.Context, dt float64) {}
 
-func (s *Shy) touch(ctx script.Context, _ physics2d.Touched) { ctx.Destroy(ctx.ID()) }
+func (s *Shy) touch(ctx script.Context, _ physics2d.Touched) { ctx.Destroy(ctx.Ref()) }
 ```
 
 2. Change `scripts/scripts.go` to this:
@@ -2734,9 +2799,9 @@ go mod tidy
 In a platformer, the script adds gravity to the speed itself, and sets the speed to 0 when `Walk` returns a `Hit` with `Bottom`. This is the `Update` of such a script. `Velocity` is a field with a `script.Vec2`:
 
 ```go
-h.Velocity.X = ctx.Axis("left", "right") * h.Speed
+h.Velocity.X = ctx.Axis(script.ActionLeft, script.ActionRight) * h.Speed
 h.Velocity.Y += h.Gravity * dt
-if ctx.Held("up") && physics2d.OnGround(ctx) {
+if ctx.Held(script.ActionUp) && physics2d.OnGround(ctx) {
 	h.Velocity.Y = -h.Jump
 }
 hit := physics2d.Walk(ctx, h.Velocity.Mul(dt))
@@ -2778,18 +2843,18 @@ animations = [
 ]
 ```
 
-The `key` is the name that you use for the sheet everywhere else. Add as many entries as you have sheets.
+The `key` is what the sheet is called in the editor and in other files. Add as many entries as you have sheets.
 
 - **`frameSize`** is how wide and how high a frame is, in pixels.
 - **`offset`** is where the first frame begins, for an image with a border, and **`gap`** is the space between two frames. Leave them out if there is none.
 - **`filter`** is `"crisp"` or `"smooth"`, and says [how the image is enlarged](#how-images-are-enlarged). Leave it out to use the choice of the game.
 - **`origin`** says which part of a frame is at the position of the entity: `"center"`, or `"bottom"` for the middle of the lower edge, where a figure has its feet. Without it, it is the center.
 - **`drawOffset`** moves the image on the screen, in pixels, without moving the entity. Leave it out for most images.
-- **`groups`** are names for frames, for sheets that are used as [the tiles of a map](#kinds-of-tiles).
+- **`groups`** say what frames have in common, for sheets that are used as [the tiles of a map](#kinds-of-tiles).
 
 Frames are counted from 0, from left to right and then row by row. An animation has these fields, and you can leave out those that you do not need:
 
-- **`name`** is what scripts and entities call it.
+- **`name`** is what it is called in its sheet. Everywhere else, the sheet comes first: `goblin/walk`.
 - **`first`** is the frame it begins with, and **`frames`** how many there are.
 - **`rate`** is how many frames there are per second. Without it, the first one stays.
 - **`once`** stays on the last frame, instead of starting over.
@@ -2797,23 +2862,31 @@ Frames are counted from 0, from left to right and then row by row. An animation 
 
 ### Showing it
 
-To show a frame, set these fields of a `Sprite`, in this order:
+A `Sprite` shows one of these three:
 
-- **`Sheet`** is the key of a sheet. If you leave it empty, the sprite shows all of its `Image`, which is what you want for a background.
-- **`Animation`** is the one that plays from the start. If you leave it empty, nothing moves.
-- **`Frame`** is the one to show. It is counted from the first frame of the animation or, without one, of the sheet. So a sheet can also hold cards, icons or the two sides of a door.
+- **`Animation`**: it plays from the start. If one is chosen, the other two do not count.
+- **`Sheet`**: one frame of it, and nothing moves. So a sheet can also hold cards, icons or the two sides of a door.
+- **`Image`**: all of an image, which is what you want for a background.
 
-A script changes them, for example to let a hero walk:
+**`Frame`** is the frame to show. It is counted from the first one of the animation or of the sheet.
+
+A script changes them, for example to let a hero walk. It has a field for the animation, and you choose that in the editor:
+
+```go
+type Hero struct {
+	Walk script.AnimationRef
+}
+```
 
 ```go
 sprite, _ := script.Get[script.Sprite](ctx)
-sprite.Play("walk")
+sprite.Play(h.Walk)
 script.Set(ctx, sprite)
 ```
 
 `Play` begins with the first frame. If the sprite plays that animation already, it does nothing, so you can call it in every update. To start the same one over, also set `sprite.Frame = 0`.
 
-If you set `sprite.Animation` yourself, the frame stays. Say the walk is in the sheet a second time, all in white. Whoever is hit can then change from `walk` to `walk-white` for a moment, and does not miss a step.
+If you set `sprite.Animation` yourself, the frame stays. Say the walk is in the sheet a second time, all in white. Whoever is hit can then change to that one for a moment, and does not miss a step.
 
 ### One animation, seen from several sides
 
@@ -2834,7 +2907,9 @@ While you develop, a sheet or an image that you save counts at once, and whateve
 
 If a sprite has a sheet or an animation that is not there any more, you see nothing in its place, and the log says what is missing. It comes back when you put that right. A script that asks for something that is not there changes nothing.
 
-Scripts can read sheets like all other [data](#data): `script.Ref[script.Sheet]("goblin").Get()`.
+When you give an animation another name in the editor, all scenes, templates and data that play it follow. One that something plays cannot be deleted.
+
+Scripts can read a sheet too, for example to know how large its frames are. A script with a field of the type `script.SheetRef` gets it with `script.SheetOf(h.Sheet)`, and `h.Walk.Sheet()` is the sheet that an animation is in.
 
 ### In the editor
 
@@ -2845,37 +2920,37 @@ The editor shows the frames, so you do not have to count them. Open a game, for 
 - Drag over frames in the image to choose those of the selected animation.
 - To change its name, its rate or anything else, double-click the cell.
 
-A `Sprite` in a scene has menus for its sheet and its animation. Above them is **Picture**, which shows what it looks like. Click it to choose from the animations and frames of all sheets. A click on one sets the sheet, the animation and the frame together. If there are many, type a part of a name into the search, such as `hero walk`.
+At the top of a `Sprite` in a scene is **Picture**, which shows what it looks like. Click it to choose from the animations and frames of all sheets. If there are many, type a part of a name into the search, such as `hero`.
 
 ### Try it: a bird that flutters
 
 The bird of `examples/bird` has one animation, `fly`. Here it gets another one. That needs no new picture: it uses two of the three frames that are there.
 
-1. Start the game with `mise run dev bird`.
-2. In `examples/bird/data/sheets.toml`, add a line at the end of the animations:
+1. Open the game with `mise run editor bird`. Click the arrow above the list, then **sheets** under **Data**, and then the sheet `bird`.
+2. Press the plus next to **Animations**, name the new one `flutter`, drag over the frames 1 and 2, and set its **Rate** to `6`.
+3. In `examples/bird/scripts/bird.go`, add a field to `Bird`:
 
-```toml
-  { first = 1, frames = 2, name = "flutter", rate = 6.0 },
+```go
+	Fly, Flutter script.AnimationRef
 ```
 
-3. In `examples/bird/scripts/bird.go`, replace the empty `Update` with this:
+4. Replace the empty `Update` with this, and save the file:
 
 ```go
 func (b *Bird) Update(ctx script.Context, dt float64) {
 	sprite, _ := script.Get[script.Sprite](ctx)
 	if ctx.KeyHeld("C") {
-		sprite.Play("flutter")
+		sprite.Play(b.Flutter)
 	} else {
-		sprite.Play("fly")
+		sprite.Play(b.Fly)
 	}
 	script.Set(ctx, sprite)
 }
 ```
 
-4. Save both files. Now hold C, and look at the wings.
-5. Keep holding C, change the rate from 6.0 to 30.0, and save.
-
-You can do step 2 in the editor too: select the sheet `bird`, press the plus next to **Animations**, name the new one `flutter`, drag over the frames 1 and 2, and set its **Rate** to `6`. Then save with Cmd+S.
+5. In the editor, go to the scene `main` and select **Bird**. Choose `bird/fly` for its `Fly`, and `bird/flutter` for its `Flutter`.
+6. Press **Play**. Hold C, and look at the wings.
+7. Go back to the sheet, and set the **Rate** to 30. The game goes on meanwhile. Hold C again.
 
 To draw frames of your own, add them at the right end of `assets/bird.png`, 22 pixels wide each. The first new one is frame 3.
 
@@ -2904,7 +2979,7 @@ type Potion struct {
 }
 ```
 
-`"potions"` is the name of the file, `data/potions.toml`. You can choose any name but `sheets`, which is for [images that move](#images-that-move), and `actions`, which is for [keys](#reacting-to-the-keyboard). The function returns what an entry has where the file says nothing, so here a potion costs 5. The struct cannot have a field called `Key`, because every entry in the file has a `key` already.
+`"potions"` is the name of the file, `data/potions.toml`. You can choose any name but `sheets`, which is for [images that move](#images-that-move), `tilegroups`, for [kinds of tiles](#kinds-of-tiles), and `actions`, for [keys](#reacting-to-the-keyboard). The function returns what an entry has where the file says nothing, so here a potion costs 5. The struct cannot have a field called `Key`, because every entry in the file has a `key` already.
 
 ```toml
 format = 1
@@ -2921,34 +2996,42 @@ price = 12
 heals = 40
 ```
 
-Every entry has a **key** of its own, which code and other entries use to find it. It can have the letters a to z, digits, `-` and `_`. Keep it once it is in use, as saved games may have it too. What the player reads belongs in a field such as `name`, which you can change at any time.
+Every entry has a **key** of its own, which scenes and other entries use to refer to it. It can have the letters a to z, digits, `-` and `_`. When you rename one in the editor, everything that refers to it follows. Saved games do not, so keep the keys once players have the game. What the player reads belongs in a field such as `name`.
 
 Fields can be numbers, text, `true` or `false`, a `script.Vec2`, other structs, and lists of all of these.
 
 ### Using it in a script
 
+A script has a field that refers to an entry, and you choose the entry in the editor:
+
 ```go
-potion, ok := script.Ref[Potion]("large").Get()
+type Bottle struct{ Holds script.Ref[Potion] }
 ```
 
-A `script.Ref[Potion]` is the key of a potion, and `Get` returns the potion itself. `ok` is false if there is no entry with that key. What you get is a copy: changing it changes nothing else.
+`Get` returns the potion itself:
 
-`script.AllData[Potion]()` returns the keys of all entries, in the order of the file.
+```go
+potion, ok := b.Holds.Get()
+```
+
+`ok` is false if the field is empty or the entry is gone. What you get is a copy: changing it changes nothing else.
+
+`script.AllData[Potion]()` returns references to all entries, in the order of the file. A shop goes through them to show what it has.
 
 Data is ready when the first script starts. Asking for it earlier, in `init` or in a variable outside of a function, is an error.
 
 ### Pointing at another entry
 
-A field can have the type `script.Ref` too, and holds the key of another entry:
+An entry can refer to another one in the same way:
 
 ```go
 type Monster struct {
 	Name  string
-	Drops script.Ref[Potion]
+	Drops script.Ref[Potion] `optional:"true"`
 }
 ```
 
-In the file, that is `drops = "small"`. A script asks it in the same way:
+In the file, that is `drops = "small"`. Without the [tag](#show-a-setting-in-the-scene), every monster would have to drop something. A script asks it like its own fields:
 
 ```go
 if potion, ok := monster.Drops.Get(); ok {
@@ -2956,7 +3039,9 @@ if potion, ok := monster.Drops.Get(); ok {
 }
 ```
 
-A `Ref` is also good for what a script remembers and for messages: it is as small as the key, and `Get` always returns the numbers as they are now.
+A `Ref` is also good for what a script remembers and for messages: it is small, and `Get` always returns the numbers as they are now.
+
+An entry can refer to everything that a script can, such as sounds and templates, but not to an entity: it has no scene. Let the entity refer to the entry instead.
 
 ### What goes inside an entry
 
@@ -3007,7 +3092,7 @@ A field of the type `Rarity` can then be one of these. For anything else in a fi
 
 ### A picture out of a sheet
 
-A field of the type `script.Sprite` says what something looks like. It has the same fields as the component: a sheet, and a frame or an animation of it. In `examples/defense`, each tower and each card has one:
+A field of the type `script.Sprite` says what something looks like. It has the same fields as the component: an animation, or a sheet and a frame of it. In `examples/defense`, each tower and each card has one:
 
 ```go
 type TowerKind struct {
@@ -3087,10 +3172,9 @@ projectile = "shot"
 shot = { sheet = "shots", frame = 3 }
 effect = "burst"
 damage = 25
-triedOn = "range"
 ```
 
-`look` and `shot` choose a picture: a frame of a sheet. This tower borrows those of the Ballista. `template`, `projectile` and `effect` are the [templates](#making-and-removing-entities) of the tower, its shots, and what shows where they hit. `triedOn` is the ground that the editor shows it on.
+`look` and `shot` choose a picture: a frame of a sheet. This tower borrows those of the Ballista. `template`, `projectile` and `effect` are the [templates](#making-and-removing-entities) of the tower, its shots, and what shows where they hit.
 
 Then add its card at the end of `examples/defense/data/cards.toml`:
 
@@ -3287,14 +3371,14 @@ In `examples/defense`, an enemy has a small bar for its health, which shows only
    ```go
    script.RegisterPreview(func(p script.Preview, enemy script.Ref[EnemyKind]) {
    	kind, _ := enemy.Get()
-   	id := p.Spawn(kind.Template, script.Vec2{})
-   	p.Send(id, BeEnemy{Kind: enemy})
-   	p.Send(id, Hit{Damage: kind.Health / 2})
+   	walker := p.Spawn(kind.Template, script.Vec2{})
+   	p.Send(walker, BeEnemy{Kind: enemy})
+   	p.Send(walker, Hit{Damage: kind.Health / 2})
    })
    ```
 
 3. After a moment, the ogre has a bar over its head that is half full.
-4. Next to **Sheet**, choose **wolf**. The picture changes at once. Press Cmd+Z to get the ogre back.
+4. Next to **Walk**, choose **wolf/walk**. The picture changes at once. Press Cmd+Z to get the ogre back.
 
 ### Trying things out in a preview
 
@@ -3309,7 +3393,7 @@ To try it, go on with the wounded enemy, and add this at the end of the function
 ```go
 place := p.Handle("Place", script.Vec2{X: 1})
 p.Update(func(dt float64) {
-	if e, ok := p.Entity(id); ok {
+	if e, ok := p.Entity(walker); ok {
 		e.SetPosition(place.Place())
 	}
 })
@@ -3337,19 +3421,18 @@ The shape is drawn around the origin of the preview. In 3D, it lies on the groun
 - The preview has only the values of the entry itself. For those of an entry that it refers to, click the arrow next to that value.
 - A circle is always round here, also if your game shows it as an oval because of a `Projection`.
 
-### A stage for the real scripts
+### More scripts in a preview
 
-Some things need more than a target. A tower of `examples/defense` asks the map who is in range, and nobody answers in an empty scene. Its preview therefore has a stage: a template, `range`, with a script of its own that answers in place of the map. The entity is called `Map` too, because that is what a tower looks for. This is the part that lets the tower shoot:
+Some things need more than a target. A tower of `examples/defense` asks who is in range, and the script `Horde` of the game answers: it sends the enemies, and knows where they are. An empty scene has no `Horde`, so the preview of a tower adds one. `p.Add` makes an entity with a script, straight from code:
 
 ```go
-func (r *FiringRange) Aim(ctx script.Context, asked AimAsked) {
-	if r.enemy != "" && near(r.at, asked.From, asked.Range) {
-		ctx.Send(asked.Who, Aimed{Enemy: r.enemy})
-	}
-}
+horde := &Horde{Coming: []script.Ref[EnemyKind]{enemy}}
+p.Send(p.Add(horde, script.Vec2{}), WayFound{Way: []script.Vec2{from, {}}})
 ```
 
-The tower, the shot and the enemy are the ones of the game, so what you see is what the player gets. The script also hurts the enemy when something bursts next to it, and sends the next one when it is beaten. All of it is in `examples/defense/scripts/range.go`.
+It takes the script with its fields filled in and a place, and returns the reference to the new entity. Here, one enemy is to come, and the message tells the horde which way it walks: from `from` to the middle, where the tower is.
+
+The tower, the shot, the enemy and the horde are the ones of the game, so what you see is what the player gets. You can also add a script that only previews need: write it like any other, but do not `Register` it, and the editor does not offer it for entities. All of this preview is in `examples/defense/scripts/range.go`.
 
 ### Try it: how far a fireball reaches
 
@@ -3488,7 +3571,7 @@ The function runs whenever the tool has to be shown, and once for everything tha
 | `t.Text("…")` | A line of text |
 | `t.Group("Wave 1", func() { … })` | A title with controls below it. Two groups can have controls with the same name. |
 
-`t.SetData("hard", level)` stores a whole entry of data, which can be a new one.
+`t.SetData("hard", level)` stores a whole entry of data under a key, which can be a new one, and returns a reference to it.
 
 A tool can also show things in the scene, for a script, or in the [preview](#seeing-an-entry-while-you-edit-it), for data. Places count from the entity, or from the middle of the preview.
 
@@ -3632,7 +3715,7 @@ func Turn(on script.Subject) {
 
 // AfterScripts moves everything that has a sail.
 func (w *Weather) AfterScripts(game script.Game, dt float64) {
-	for e, sail := range script.Each[Sail](game) {
+	for e, sail := range script.All[Sail](game) {
 		e.SetPosition(e.Position().Add(w.way.Mul(dt / sail.Weight)))
 	}
 }
@@ -3687,7 +3770,7 @@ func (l *Leaf) Handlers() []script.Handler { return []script.Handler{script.On(l
 func (l *Leaf) Update(ctx script.Context, dt float64) {}
 
 func (l *Leaf) press(ctx script.Context, pressed script.KeyPressed) {
-	if pressed.Is("confirm") {
+	if pressed.Is(script.ActionConfirm) {
 		wind.Turn(ctx)
 	}
 }
@@ -3703,7 +3786,7 @@ What the parts of the package do:
 - **`NewLoader`** wraps the function that makes the system. Each running game gets one of its own, and so does each preview.
 - **`Subject`** is what a function takes in place of a `Context`. You can pass it `ctx`, or another entity.
 - **`Loaded`** finds the system. If the game does not have it in `Host`, the script stops and says so.
-- **`Each`** goes through all entities with a component. What you change in it counts at once.
+- **`All`** goes through all entities with a component. What you change in one of the package's own counts at once.
 - **`SaveState`** and **`LoadState`** keep what the system has to remember when scripts reload and in saved games. Leave them out if there is nothing.
 
 If you take a package out of a game, its components stay in the scenes, and the inspector says that the game does not have them.
@@ -3737,7 +3820,7 @@ If a panel stops with an error, it says so, and the other ones go on.
 
 Two more functions are useful in a workbench, and work in any tool:
 
-- `t.Key()` is the key of the entry. With it, a panel can find what refers to the entry, or make it: the button **Make a card** of a new tower does that, with `t.SetData`.
+- `t.Entry[TowerKind]()` is a reference to the entry. With it, a panel can find what refers to the entry, or make it: the button **Make a card** of a new tower does that, with `t.SetData`.
 - `script.Remember(t, "Enemy", start)` keeps something that is not part of the entry, such as what you try it on. It returns a pointer, and `t.Field` shows a row for that. Call it with the same name in another panel, or in the preview with `script.Remember(p, "Enemy", start)`, and that has the same value. It is gone when you close the window.
 
 Three more things turn the surface into a place to draw in:
@@ -3778,7 +3861,7 @@ func enemyStrength(t *script.Tool, e *EnemyKind) {
 	if t.Button("Tougher") {
 		e.Health += e.Health / 2
 	}
-	tower := script.Remember(t, "Tower", script.Ref[TowerKind]("archer"))
+	tower := script.Remember(t, "Tower", script.AllData[TowerKind]()[0]) // the archer
 	t.Field(tower)
 	if damage := towerOf(*tower).Damage; damage > 0 {
 		t.Text(fmt.Sprintf("%d hits", (e.Health+damage-1)/damage))
@@ -3817,6 +3900,7 @@ color = "#c0503c"
 [[entity.component]]
 type = "Script"
 name = "PlaceView"
+fields = { Name = { entity = "name01" }, Ring = { entity = "ring01" } }
 
 [[entity]]
 id = "ring01"
@@ -3843,6 +3927,8 @@ size = 13.0
 color = "#ffffff"
 align = "center"
 ```
+
+Its script has two fields that refer to the other two entities. In a file, that is the `id` of an entity.
 
 3. A path is a thin line. Create `templates/path.toml`:
 
@@ -3921,7 +4007,7 @@ type BePlace struct {
 }
 
 // PlaceView is on the template place.
-type PlaceView struct{}
+type PlaceView struct{ Name, Ring script.EntityRef }
 
 func (v *PlaceView) ScriptName() string { return "PlaceView" }
 
@@ -3938,10 +4024,10 @@ func (v *PlaceView) be(ctx script.Context, m BePlace) {
 		}
 		script.Set(ctx, panel)
 	}
-	if name, ok := ctx.Child("Name"); ok {
+	if name, ok := ctx.Entity(v.Name); ok {
 		name.SetText(m.Place.Name)
 	}
-	if ring, ok := ctx.Child("Ring"); ok {
+	if ring, ok := ctx.Entity(v.Ring); ok {
 		ring.SetHidden(!m.Selected)
 	}
 }
@@ -4209,7 +4295,7 @@ Which of the first two? A field with a capital letter is for what you want to se
 
 ### Try it: a chest that stays open
 
-A scene starts from the beginning each time, with all its chests closed. So something in the global scene has to know which ones were opened. The ID of an entity in a scene never changes, so that is what it writes down.
+A scene starts from the beginning each time, with all its chests closed. So something in the global scene has to know which ones were opened. The reference to an entity that you have placed in a scene is the same each time the scene starts, so that is what it writes down.
 
 This goes on with the enemies and the [gold](#going-to-another-scene) of Coin Hunt. Create `scripts/chest.go`:
 
@@ -4227,16 +4313,18 @@ func init() {
 	script.Register(func() script.Script { return &Diary{} })
 }
 
-// Happened is announced when something is done for good. FactAsked asks if it was, and
-// Known is the answer if so.
+// ChestOpened is announced by a chest that was opened. ChestAsked asks if one was before, and
+// StillOpen is the answer if so.
 type (
-	Happened  struct{ Fact string }
-	FactAsked struct{ Fact, By string }
-	Known     struct{ Fact string }
+	ChestOpened struct{ Chest script.EntityRef }
+	ChestAsked  struct{ Chest script.EntityRef }
+	StillOpen   struct{}
 )
 
-// Diary is in the global scene, and knows everything that has happened.
-type Diary struct{ Facts []string }
+// Diary is in the global scene, and knows which chests have been opened.
+type Diary struct{ state diaryState }
+
+type diaryState struct{ Opened []script.EntityRef }
 
 func (d *Diary) ScriptName() string { return "Diary" }
 
@@ -4246,15 +4334,19 @@ func (d *Diary) Handlers() []script.Handler {
 
 func (d *Diary) Update(ctx script.Context, dt float64) {}
 
-func (d *Diary) Write(ctx script.Context, happened Happened) {
-	d.Facts = append(d.Facts, happened.Fact)
+func (d *Diary) Write(ctx script.Context, opened ChestOpened) {
+	d.state.Opened = append(d.state.Opened, opened.Chest)
 }
 
-func (d *Diary) Tell(ctx script.Context, asked FactAsked) {
-	if slices.Contains(d.Facts, asked.Fact) {
-		ctx.Send(asked.By, Known{Fact: asked.Fact})
+func (d *Diary) Tell(ctx script.Context, asked ChestAsked) {
+	if slices.Contains(d.state.Opened, asked.Chest) {
+		ctx.Send(asked.Chest, StillOpen{})
 	}
 }
+
+func (d *Diary) SaveState() ([]byte, error) { return script.Encode(d.state) }
+
+func (d *Diary) LoadState(data []byte) error { return script.Decode(data, &d.state) }
 
 // Chest gives gold to who clicks it, once.
 type Chest struct {
@@ -4270,7 +4362,7 @@ func (c *Chest) Handlers() []script.Handler {
 }
 
 func (c *Chest) Start(ctx script.Context) {
-	ctx.Announce(FactAsked{Fact: ctx.ID(), By: ctx.ID()})
+	ctx.Announce(ChestAsked{Chest: ctx.Ref()})
 }
 
 func (c *Chest) Update(ctx script.Context, dt float64) {}
@@ -4280,11 +4372,11 @@ func (c *Chest) Open(ctx script.Context, clicked script.Clicked) {
 		return
 	}
 	ctx.Announce(EnemyDied{Reward: c.Gold}) // the bank adds it
-	ctx.Announce(Happened{Fact: ctx.ID()})
-	c.StayOpen(ctx, Known{})
+	ctx.Announce(ChestOpened{Chest: ctx.Ref()})
+	c.StayOpen(ctx, StillOpen{})
 }
 
-func (c *Chest) StayOpen(ctx script.Context, known Known) {
+func (c *Chest) StayOpen(ctx script.Context, still StillOpen) {
 	c.opened = true
 	ctx.SetTint(script.Color{R: 0.3, G: 0.3, B: 0.3, A: 1})
 }
@@ -4295,14 +4387,14 @@ func (c *Chest) StayOpen(ctx script.Context, known Known) {
 3. Click **Play**, and click the chest in the game's window. You have five gold more, and the chest turns dark.
 4. Beat all enemies, and `main` starts over with the next wave. The chest is still dark, and gives nothing.
 
-The diary is a field with a capital letter in the global scene, so `SaveGame` has it as well.
+The diary is in the global scene, and `SaveState` returns what is in it, so `SaveGame` has it as well.
 
 ### A saved game
 
-`ctx.SaveGame("run")` saves the whole game: every entity, what the scripts remember, and everything they wait for. `ctx.LoadGame("run")` goes on from there, also after the game has been closed. The name is yours, so a game can have several.
+`ctx.SaveGame("run")` saves the whole game: every entity, what the scripts remember, and everything they wait for. `ctx.LoadGame("run")` goes on from there, also after the game has been closed. The name is yours, so a game can have several. This is for a main menu that has its button to go on in the field `Continue`:
 
 ```go
-if button, ok := ctx.Child("Continue"); ok {
+if button, ok := ctx.Entity(m.Continue); ok {
 	button.SetDisabled(!ctx.HasGame("run"))
 }
 ```
@@ -4317,11 +4409,11 @@ A player who gets a new version of your game still has the games saved with the 
 - A setting that you add to a script later has the value that a new script gets in `script.Register`. `Start` does not run again.
 - An old save cannot be loaded if it uses something that is gone, such as a script or a sound that you have removed.
 
-If a game cannot be loaded, the one that runs goes on, and all scripts get the message `GameNotLoaded`. This is for a main menu with a button `Continue`:
+If a game cannot be loaded, the one that runs goes on, and all scripts get the message `GameNotLoaded`. This is for the same menu:
 
 ```go
 func (m *MainMenu) Refuse(ctx script.Context, lost script.GameNotLoaded) {
-	if button, ok := ctx.Child("Continue"); ok {
+	if button, ok := ctx.Entity(m.Continue); ok {
 		button.SetText("Cannot load")
 		button.SetDisabled(true)
 	}
@@ -4460,14 +4552,24 @@ Look at these in the [settings of the game](#the-settings-of-a-game):
 
 ### What it checks
 
-Export first looks for files that the game names but does not have. If it finds any, it makes nothing and lists them:
+Export first looks for files that the game refers to but does not have. If it finds any, it makes nothing and lists them:
 
 ```
-the game is not exported:
+the game has problems:
 scenes/main.toml: Square, Sprite: assets/Square.png is called assets/square.png: capital letters count
 ```
 
 Linux sees `Square.png` and `square.png` as two files, even though your own computer may not. That is why capital letters must be right.
+
+When all files are there, it looks for fields that are [empty but need something](#show-a-setting-in-the-scene), and for those whose entity, entry or animation is gone. This is what it says in `examples/bird` if the bird has no `Next`, and an animation that does not exist:
+
+```
+the game has problems:
+scenes/main.toml: Bird, Sprite, Animation: there is no animation "bird/fli"
+scenes/main.toml: Bird, Bird, Next: it is empty
+```
+
+A line has the file, the entity, the component or script, and the field.
 
 It looks at the settings of the game, and at everything that its scenes, templates and data refer to.
 
@@ -4495,7 +4597,7 @@ The engine does the same things in the same order, 60 times a second:
 That has some consequences:
 
 - `Update` can already use what a key press has changed.
-- You can send a message to an entity right after `Spawn`, with the ID that you got. It arrives in the same update, after the `Start` of that entity. So `Start` does not know yet what the message will say.
+- You can send a message to an entity right after `Spawn`, with the reference that you got. It arrives in the same update, after the `Start` of that entity. So `Start` does not know yet what the message will say.
 - If something moves along with something else, such as a hero on a lift, put the one that leads higher up in the list.
 - The key that closes a window does nothing behind it, even if the player keeps it down. A key that was down since before the window opened, such as the one to walk with, counts again as soon as it closes.
 - The scripts of a new scene run `Start` before the scene is drawn for the first time.
@@ -4505,7 +4607,7 @@ That has some consequences:
 All of an update has to fit into 16 milliseconds. Interpreted scripts are several times slower than the ones players get, so if a game runs well while you make it, it runs well for them.
 
 - Every script takes a little time, even if its `Update` is empty. Hundreds are fine. For thousands of things, let one script move them all.
-- `ctx.Entity`, `ctx.Find`, `ctx.Child` and `ctx.Group` look through all entities. Call them a few times per update, not once for every enemy.
+- `script.Find` and `script.All` look through all entities. Call them a few times per update, not once for every enemy. `ctx.Entity` finds its entity at once.
 - Paths in `ctx.Map()` are found quickly. Even so, ask again only when something has changed.
 - Save sounds with 48,000 Hz. Others are converted while they play. That is no problem for a few, but many long loops at once would leave gaps in the sound.
 
@@ -4615,14 +4717,17 @@ Where both say something, the local file counts. **View > Use These Panels for t
 
 **Choosing what a field refers to**
 
-Many fields refer to something in the game: an entry of [data](#data), a scene, a template, or a file such as an image or a sound. In the inspector, such a field is a button with an icon and a name. Click it, and a window opens with everything that fits:
+Many fields refer to something in the game: an entity, an entry of [data](#data), an animation, a scene, a template, or a file such as an image or a sound. In the inspector, such a field is a button with an icon and a name. Click it, and a window opens with everything that fits:
 
 - Type to search. Enter takes the first one that is found, and Escape closes the window without a change.
 - Images, models, templates, and entries with a picture show what they look like. Click the triangle on a sound to hear it.
 - **None** leaves the field empty.
 - For an entry of data, **New** makes a new one and takes that.
+- Entities are listed as in the scene. You can also drag one from the list on the left onto the button, without opening the window.
 
-A red mark next to the button says that what the field refers to is not there. The arrow next to an entry, a scene or a template goes to it.
+A mark next to the button says that the field is empty but needs something, or that what it refers to is not there. In the list, an entity with such a field has a mark too. The arrow next to an entity, an entry, a scene or a template goes to it.
+
+What something refers to cannot be deleted. The editor says where it is used, so that you can change that first.
 
 **The scene**
 
@@ -4757,14 +4862,14 @@ If the game has [data](#data), the project lists its tables under **Data**. The 
 - A grey value is not in the file: it is what an entry starts with. To take a value out of the file again, right-click its line in the inspector and choose **Clear**. For a number or a text, you can also empty the field.
 - The buttons above the table add, duplicate and delete an entry, and move it up or down. A right click on a row offers the same, and **Rename**. The order in the table is the order in the file.
 - Click the header of a column to sort by it. That changes only what you see. To move entries, click the header until its arrow is gone.
-- **Used by**, below the values of an entry, lists everything that refers to it in the data, the scenes and the templates. Click a line to go there. Below that are the places in your scripts that have the key as a text.
+- **Used by**, below the values of an entry, lists everything that refers to it in the data, the scenes and the templates. Click a line to go there.
 - The arrow next to a value that refers to an entry goes to that entry. After following such a link, the arrow above the table takes you back to where you were.
 - A list shows what is in it as a small table in the panel, with a row for each. The buttons above it add, duplicate, delete and move rows. What does not fit in a cell, such as a picture or another list, is below the table, for the row that you clicked.
 - A list that refers to entries is such a table too, with the fields of the entries. A change in there counts for the entry itself. **Also used by** says which others have it too. Another button above it goes to the entry. Taking an entry off a list does not delete it.
 - A curve shows as a small picture. Click it to [draw it](#drawing-a-change).
 - A list of blocks shows each block with its kind and its fields. **Add** has the kinds that fit. The buttons next to a kind move, duplicate and remove the block.
 - Above the values can be a small scene with the entry, if the game [has a preview](#seeing-an-entry-while-you-edit-it) for this type. You can look around in it. If it has [shapes](#see-and-drag-a-value-in-the-preview), you can drag those.
-- When you rename an entry, everything that refers to it follows, after a question. Your Go code does not, so change that yourself. Scenes and templates that refer to it change too, and are saved with everything else.
+- When you rename an entry, everything that refers to it follows, after a question. Scenes and templates that refer to it change too, and are saved with everything else.
 - If you duplicate an entry with a list of things that nothing else uses, the editor asks whether to copy those too. If the two share them, a change to one of those things counts for both.
 - An entry that something refers to cannot be deleted.
 - Changes count in the running game at once, the next time a script asks for them.
@@ -4777,7 +4882,8 @@ The type of a field decides that. It is the same for all games:
 | Type of the field | In the inspector, for a script | In the inspector, for an entry | In a cell of the table |
 |---|---|---|---|
 | Number, text, `bool`, a [choice](#a-choice-between-a-few-words) | yes | yes | yes |
-| `script.Ref`, or a [file](#show-a-setting-in-the-scene) such as `script.ImageFile` | yes | yes | yes |
+| A [reference](#show-a-setting-in-the-scene), such as `script.Ref[T]` or `script.ImageRef` | yes | yes | yes |
+| `script.EntityRef` | yes | no: an entry has no scene | no |
 | A list of words | yes, with commas | the same | the same |
 | `script.Vec2`, `script.Vec3` | yes | yes | no |
 | Another struct, such as `script.Color` | yes, field by field | the same | no |
@@ -4913,7 +5019,7 @@ All commands of `gomeng` work in the folder of a game and in every folder inside
 | `gomeng run` | Plays the game. Scripts still update when you save them. |
 | `gomeng generate script <name>` | Makes a file with a new script, as in `gomeng generate script Bird`. It works on the game that you are in. `gomeng gen` is short for `gomeng generate`. |
 | `gomeng test` | Runs its [tests](#testing-a-game) |
-| `gomeng check` | Looks for [files that the game names but does not have](#what-it-checks) |
+| `gomeng check` | Looks for [missing files, and for fields that refer to nothing](#what-it-checks) |
 | `gomeng export` | Makes files to give to players, see [Giving the game to players](#giving-the-game-to-players) |
 | `gomeng update` | Gives the game [a newer engine](#get-a-newer-engine) |
 | `gomeng config` | Shows every [setting of the editor](#your-settings-for-every-game), and which file it is from |

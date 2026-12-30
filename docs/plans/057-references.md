@@ -111,11 +111,11 @@ Connecting files again that were renamed outside the editor; a field that takes 
 
 ## Outcome
 
-All seven steps are built. The guide is still to be changed.
+All seven steps are built, and wait for the owner's review.
 
 Between steps 2 and 3, nine of the thirteen examples were removed, because the owner wants no more time spent on them while the API changes. `mover`, `bird`, `ferry` and `defense` are left. What only the removed ones tested has small tests in the engine. New examples are plan 058.
 
-The guide follows in one pass at the end, not in each step, because steps 3 to 7 all change the same chapters.
+The guide followed in one pass at the end, not in each step, because steps 3 to 7 all change the same chapters. Its scripts were tried in copies of the projects, by tests, in both kinds of builds.
 
 Step 7, and where it differs from the plan:
 
@@ -175,7 +175,7 @@ Step 2, and where it differs from the plan:
 ## How to try it
 
 1. `mise run editor defense`: make a new scene the start scene, delete the old one, and undo.
-2. `mise run editor climb`: open the menu, rename the button "Play", and play. It still works.
+2. `mise run editor bird`: rename an animation of the sheet `bird`, and play. It still works.
 3. Drag an entity onto a field, then try to delete it.
 4. Empty a field, and look at the mark, the log and `gomeng check`.
 5. Write `ctx.Play("assets/coin.wav")` in a script, and read the message.

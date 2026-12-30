@@ -47,6 +47,9 @@ func Check(ctx context.Context, dir string) ([]Problem, error) {
 	if err != nil {
 		return nil, err
 	}
+	if err := HasSettings(dir); err != nil {
+		return nil, err
+	}
 	c, err := checkFiles(dir)
 	if err != nil || len(c.problems) > 0 {
 		return c.problems, err

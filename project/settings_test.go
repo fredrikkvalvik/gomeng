@@ -52,6 +52,8 @@ func TestAnOlderGameMovesItsSettings(t *testing.T) {
 	err := HasSettings(dir)
 	assert.ErrorContains(t, err, "gomeng update")
 	assert.ErrorContains(t, err, oldSettings, "to do it by hand")
+	_, checked := Check(t.Context(), dir)
+	assert.EqualError(t, checked, err.Error(), "gomeng check says the same")
 
 	moved, err := moveSettings(dir)
 	require.NoError(t, err)
