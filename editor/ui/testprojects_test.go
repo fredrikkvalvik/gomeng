@@ -148,7 +148,12 @@ key = "wall"
 var packed = yard.With("data/kits.toml", "format = 1\n\n[[entry]]\nkey = \"small\"\n").
 	With("data/sheets.toml", animated["data/sheets.toml"]).With("assets/hero.png", animated["assets/hero.png"]).
 	With("assets/rock.glb", "glTF").With("assets/sounds/click.wav", "").With("assets/sounds/bell.ogg", "").With("assets/letters.ttf", "").
-	With("templates/rock.toml", quarry["templates/rock.toml"])
+	With("templates/rock.toml", quarry["templates/rock.toml"]).With("assets/whale.gltf", modelWith("swim", "dive"))
+
+// modelWith returns a .gltf file of nothing but animations.
+func modelWith(animations ...string) string {
+	return `{"asset": {"version": "2.0"}, "animations": [{"name": "` + strings.Join(animations, `"}, {"name": "`) + `"}]}`
+}
 
 // raided is yard with raids. The dawn has two groups, and the first of them two ranks.
 var raided = yard.With("data/raids.toml", `format = 1
@@ -734,6 +739,7 @@ type Kit struct {
 	Font   script.FontRef
 	Rises  script.TemplateRef
 	Leads  script.SceneRef
+	Swims  script.ModelAnimationRef
 	Sounds []script.SoundRef
 }
 

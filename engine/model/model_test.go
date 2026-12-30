@@ -126,9 +126,9 @@ func TestReadWithOtherFiles(t *testing.T) {
 	require.NoError(t, e.Encode(doc))
 	files["models/arm.gltf"] = &fstest.MapFile{Data: file.Bytes()}
 
-	names, err := modelfile.Named(file.Bytes())
+	content, err := modelfile.Read(file.Bytes())
 	require.NoError(t, err)
-	assert.Equal(t, []string{"arm data.bin", "skin.png"}, names)
+	assert.Equal(t, modelfile.Content{Files: []string{"arm data.bin", "skin.png"}, Animations: []string{"bend"}}, content)
 	_, err = Read(files, "models/arm.gltf")
 	assert.ErrorContains(t, err, "skin.png")
 

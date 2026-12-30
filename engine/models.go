@@ -1,7 +1,6 @@
 package engine
 
 import (
-	"errors"
 	"fmt"
 	"io/fs"
 	"iter"
@@ -77,17 +76,14 @@ func (ms models) from(file string) (paths []api.ModelRef) {
 
 // fetchModel loads the file of a Model, and says what is not there of what it names.
 func (g *game) fetchModel(m *scene.Model) error {
-	if !m.File.IsSet() {
-		if m.Animation != "" {
-			return errors.New("a model without a file has no animations")
-		}
-		return nil
+	if m.Animation.IsSet() && m.Animation.Name() == "" { // from when there was only the name
+		return fmt.Errorf("there is no model animation %q", m.Animation)
 	}
-	if err := g.models.load(g.source, m.File); err != nil {
+	if err := g.models.load(g.source, m.Shown()); err != nil || !m.Animation.IsSet() {
 		return err
 	}
-	if _, ok := g.models[m.File].Animation(m.Animation); m.Animation != "" && !ok {
-		return fmt.Errorf("there is no animation %q in the model %s", m.Animation, m.File)
+	if _, ok := g.models[m.Shown()].Animation(m.Animation.Name()); !ok {
+		return fmt.Errorf("there is no model animation %q", m.Animation)
 	}
 	return nil
 }
@@ -101,14 +97,14 @@ type posed struct {
 
 // poseOf returns the parts of a Model as they are now.
 func (g *game) poseOf(c *scene.Component, m *scene.Model) []model.Part {
-	from := g.models[m.File]
+	from := g.models[m.Shown()]
 	if from == nil {
 		return nil
 	}
 	if last, ok := g.poses[c]; ok && last.Model == *m && last.from == from {
 		return last.parts
 	}
-	a, _ := from.Animation(m.Animation)
+	a, _ := from.Animation(m.Animation.Name())
 	parts := from.Pose(a, m.Time)
 	g.poses[c] = posed{*m, from, parts}
 	return parts

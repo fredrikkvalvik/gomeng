@@ -20,6 +20,18 @@ func TestAnimationRef(t *testing.T) {
 	assert.Equal(t, "villain/walk", walk.RefersTo().In("villain", walk.String()))
 }
 
+func TestModelAnimationRef(t *testing.T) {
+	whale, rock := RefTo[ModelRef]("assets/sea/whale.glb"), RefTo[ModelRef]("rock.glb")
+	swim := ModelAnimationOf(whale, "Fin|up: 1/2")
+	assert.Equal(t, "assets/sea/whale.glb:Fin|up: 1/2", swim.String())
+	assert.Equal(t, "Fin|up: 1/2", swim.Name(), "only a path has no colon")
+	assert.Equal(t, whale, swim.Model())
+	assert.Equal(t, whale, (&Model{File: rock, Animation: swim}).Shown())
+	assert.Equal(t, rock, (&Model{File: rock}).Shown())
+	assert.False(t, ModelAnimationRef{}.Model().IsSet())
+	assert.False(t, swim.RefersTo().IsFile())
+}
+
 func TestSpritePlays(t *testing.T) {
 	frames := func(s Sprite, a Animation, dt float64) (got []int) {
 		for range 6 {

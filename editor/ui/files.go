@@ -250,9 +250,12 @@ func (b *fileBrowser) paintDragged(r *fluidui.Renderer, bounds fluidui.Rect, c f
 	r.Button(bounds, c.name(), fluidui.Outline, fluidui.State{})
 }
 
-// paint draws the picture of an entry or an animation, or the thumbnail of a file. It returns
-// false if there is none.
+// paint draws the picture of an entry or an animation, or the thumbnail of a file. That of a
+// model is also there for its animations. It returns false if there is none.
 func (b *fileBrowser) paint(r *fluidui.Renderer, bounds fluidui.Rect, a asset) bool {
+	if kind, owner, ok := a.kind.Owner(a.name); ok && inFolders(kind) {
+		a = asset{kind, owner}
+	}
 	if a.kind.Table != "" || a.kind == animationKind {
 		sprite, ok := b.m.pictureOf(a)
 		if !ok {

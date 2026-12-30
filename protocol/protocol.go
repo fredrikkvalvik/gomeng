@@ -25,7 +25,7 @@ import (
 )
 
 // Version changes whenever the messages do. Both sides must have the same one.
-const Version = 45
+const Version = 46
 
 // AddressEnv is the environment variable that tells a game where its editor
 // listens. A game without it runs on its own.

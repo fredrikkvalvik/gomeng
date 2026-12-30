@@ -304,7 +304,7 @@ scale = [1.0, 1.0, 1.0]
 [[entity.component]]
 type = "Model"
 file = "assets/mill.glb"
-animation = "turn"
+animation = "assets/mill.glb:turn"
 time = 0.0
 rate = 1.0
 once = false
@@ -1026,7 +1026,7 @@ scale = [1.2, 1.2, 1.2]
 [[entity.component]]
 type = "Model"
 file = "assets/whale.glb"
-animation = "swim"
+animation = "assets/whale.glb:swim"
 time = 0.0
 rate = 1.0
 once = false
@@ -1053,7 +1053,7 @@ scale = [1.2, 1.2, 1.2]
 [[entity.component]]
 type = "Model"
 file = "assets/whale.glb"
-animation = "swim"
+animation = "assets/whale.glb:swim"
 time = 0.0
 rate = 1.0
 once = false

@@ -15,7 +15,7 @@ func init() {
 // BeIsle tells an entity what the isle that it stands for looks like.
 type BeIsle struct {
 	Model     script.ModelRef
-	Animation string
+	Animation script.ModelAnimationRef
 }
 
 // IsleView is on the template isle, which is for the preview.
@@ -41,7 +41,7 @@ type Isle struct {
 	// What its preview in the editor shows. In the game, its entity has them.
 	Template  script.TemplateRef // with the script IsleView
 	Model     script.ModelRef
-	Animation string
+	Animation script.ModelAnimationRef `optional:"true"`
 }
 
 // Port is an isle in the game, and what belongs to it there.

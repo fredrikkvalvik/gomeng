@@ -47,9 +47,11 @@ func (h *hand) top(id string) float64 {
 }
 
 func TestModelPlays(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "lift.glb")
-	writeModel(t, path, 2)
-	h := newHand(t, part(t, "lift", "", in3D(0, 0, 0), &scene.Model{File: api.RefTo[api.ModelRef](path), Animation: "rise", Rate: 1}))
+	h := newHand(t)
+	t.Chdir(t.TempDir()) // a whole path has a colon on Windows
+	writeModel(t, "lift.glb", 2)
+	rise := api.ModelAnimationOf(api.RefTo[api.ModelRef]("lift.glb"), "rise")
+	add(t, h.g, part(t, "lift", "", in3D(0, 0, 0), &scene.Model{File: api.RefTo[api.ModelRef]("other.glb"), Animation: rise, Rate: 1}))
 	m := scene.ComponentsOf[scene.Model](h.g.Entity("lift"))[0]
 	assert.InDelta(t, 1, h.top("lift"), 1e-9)
 	h.g.step(1)
@@ -62,9 +64,10 @@ func TestModelPlays(t *testing.T) {
 	m.Rate = -1
 	h.g.step(1)
 	assert.InDelta(t, 1.5, h.top("lift"), 1e-9)
-	m.Play("rise")
+	m.Play(rise)
 	assert.InDelta(t, 1, m.Time, 1e-9, "it plays already")
-	m.Play("")
+	m.File = rise.Model()
+	m.Play(api.ModelAnimationRef{})
 	assert.InDelta(t, 1, h.top("lift"), 1e-9, "it stands still")
 }
 
@@ -81,16 +84,19 @@ func TestModelsInPictures(t *testing.T) {
 }
 
 func TestModelsThatAreNotThere(t *testing.T) {
-	dir := t.TempDir()
-	path, late := filepath.Join(dir, "a.glb"), filepath.Join(dir, "late.glb")
+	h := newHand(t)
+	t.Chdir(t.TempDir())
+	path, late := "a.glb", "late.glb"
 	writeModel(t, path, 2)
-	h := newHand(t, part(t, "a", "", in3D(0, 0, 0), &scene.Model{File: api.RefTo[api.ModelRef](path)}))
+	add(t, h.g, part(t, "a", "", in3D(0, 0, 0), &scene.Model{File: api.RefTo[api.ModelRef](path)}))
 	set := func(field string, to string) error {
 		return h.g.Apply(scene.SetField{Entity: "a", Component: 1, Field: field, Value: textValue(to)})
 	}
-	assert.ErrorContains(t, set("Animation", "fall"), `no animation "fall"`)
+	assert.ErrorContains(t, set("Animation", "a.glb:fall"), `no model animation "a.glb:fall"`)
+	assert.ErrorContains(t, set("Animation", "late.glb:rise"), "late.glb")
+	assert.ErrorContains(t, set("Animation", "rise"), `no model animation "rise"`, "as older files have it")
 	assert.ErrorContains(t, set("File", late), "late.glb")
-	require.NoError(t, set("Animation", "rise"))
+	require.NoError(t, set("Animation", "a.glb:rise"))
 
 	h.redraws()
 	h.g.files = allChanged{}
@@ -103,7 +109,8 @@ func TestModelsThatAreNotThere(t *testing.T) {
 	assert.InDelta(t, 2, h.top("a"), 1e-9, "it keeps the old one")
 	assert.Contains(t, logs.String(), "model not reloaded")
 
-	scene.ComponentsOf[scene.Model](h.g.Entity("a"))[0].File = api.RefTo[api.ModelRef](late) // as in a file
+	m := scene.ComponentsOf[scene.Model](h.g.Entity("a"))[0]
+	m.File, m.Animation = api.RefTo[api.ModelRef](late), api.ModelAnimationRef{} // as in a file
 	h.g.lookAgain()
 	writeModel(t, late, 6)
 	h.g.reloadImages()

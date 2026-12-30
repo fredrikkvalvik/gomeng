@@ -18,6 +18,7 @@ import (
 	"github.com/fredrikkvalvik/gomeng/engine/data"
 	"github.com/fredrikkvalvik/gomeng/engine/filekind"
 	"github.com/fredrikkvalvik/gomeng/engine/lacks"
+	"github.com/fredrikkvalvik/gomeng/engine/modelfile"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 	"github.com/fredrikkvalvik/gomeng/protocol"
 )
@@ -33,7 +34,11 @@ func (c *checker) checkReferences(types api.Types) error {
 	if err != nil {
 		return err
 	}
+	var models modelfile.Known
 	has := data.Has(tables, func(to data.Target) bool {
+		if to.Kind.What == api.RefModelAnimation {
+			return models.Has(c.game, api.RefTo[api.ModelAnimationRef](to.Name))
+		}
 		file := filekind.Path(to.Kind.What, to.Name)
 		return isFile(file) && !strings.HasSuffix(file, data.Ext) || // checkFile has looked for it
 			to.Name == api.PixelFont.String() || slices.Contains(c.files, file)

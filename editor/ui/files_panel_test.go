@@ -221,6 +221,29 @@ func TestAMissingFileIsMarked(t *testing.T) {
 	})
 }
 
+func TestTheAnimationsOfAModel(t *testing.T) {
+	project := modelled.With("assets/whale.gltf", modelWith("swim"))
+	editortest.Run(t, project, func(t *testing.T, e *editortest.Editor) {
+		e.Entity("Statue", func(statue *editortest.Entity) {
+			statue.Select()
+			const missing = "There is no such model animation"
+			statue.Field("Animation", func(animation *editortest.Field) {
+				animation.Choose("whale.gltf:swim")
+				assert.Equal(t, "assets/whale.gltf:swim", animation.InGame())
+				assert.False(t, e.Sees(missing))
+				e.Write("assets/whale.gltf", modelWith("dive", "sing"))
+				assert.True(t, e.Sees(missing), "it has another name in the file now")
+				animation.Choose("whale.gltf:sing")
+				assert.False(t, e.Sees(missing))
+				e.Press("cmd+z")
+				assert.Equal(t, "whale.gltf:swim", animation.Value())
+				e.Remove("assets/whale.gltf")
+				assert.True(t, e.Sees(missing))
+			})
+		})
+	})
+}
+
 func TestChooseAScene(t *testing.T) {
 	project := deck.With("data/cards.toml", "format = 1\n\n[[entry]]\nkey = \"wall\"\nleads = \"attic\"\n")
 	editortest.Run(t, project, func(t *testing.T, e *editortest.Editor) {

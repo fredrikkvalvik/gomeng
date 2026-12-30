@@ -36,31 +36,55 @@ const (
 	RefData      = "data"
 	RefEntity    = "entity"
 	RefAnimation = "animation"
+	// RefModelAnimation is one that the file of a model has.
+	RefModelAnimation = "model animation"
 )
 
 // IsFile says if references of this kind point to a file.
 func (k RefKind) IsFile() bool {
-	return k.What != "" && k.What != RefData && k.What != RefEntity && k.What != RefAnimation
+	switch k.What {
+	case "", RefData, RefEntity, RefAnimation, RefModelAnimation:
+		return false
+	}
+	return true
 }
 
 // Owner returns what has the thing with a name inside it, such as the sheet of an animation. It
 // is false for what is on its own.
 func (k RefKind) Owner(name string) (kind RefKind, owner string, ok bool) {
-	if k.What != RefAnimation {
+	kind, between := k.inside()
+	if between == "" {
 		return RefKind{}, "", false
 	}
-	sheet, _, _ := strings.Cut(name, partOf)
-	return SheetRef{}.RefersTo(), sheet, true
+	owner, _, _ = strings.Cut(name, between)
+	return kind, owner, true
 }
 
 // In returns the name that a thing has when its owner has another one.
 func (k RefKind) In(owner, name string) string {
-	_, own, _ := strings.Cut(name, partOf)
-	return owner + partOf + own
+	_, between := k.inside()
+	return owner + between + k.own(name)
 }
 
-// partOf is between the owner of a thing and its own name. No key has one.
-const partOf = "/"
+// own returns what a thing is called in its owner.
+func (k RefKind) own(name string) string {
+	_, between := k.inside()
+	_, own, _ := strings.Cut(name, between)
+	return own
+}
+
+// inside returns the kind of the owners of things of a kind, and what is between the name of
+// an owner and that of a thing in it. The names of owners cannot have that in them: a key has
+// no slash, and a path has no colon on Windows. It is empty for what is on its own.
+func (k RefKind) inside() (owner RefKind, between string) {
+	switch k.What {
+	case RefAnimation:
+		return SheetRef{}.RefersTo(), "/"
+	case RefModelAnimation:
+		return ModelRef{}.RefersTo(), ":"
+	}
+	return RefKind{}, ""
+}
 
 // Value is what a reference of this kind has in files, for what it points to. It is empty for
 // nothing. An entity has a Kind of its own: whoever copies entities has to find what points
@@ -103,6 +127,9 @@ type (
 	// AnimationRef points to an Animation of a Sheet, by the key of that, a slash and the name
 	// of the animation.
 	AnimationRef struct{ Named }
+	// ModelAnimationRef points to an animation that the file of a model has, by the path of
+	// that, a colon and the name of the animation.
+	ModelAnimationRef struct{ Named }
 	// EntityRef points to an entity, by its ID, which never changes. In the editor, that is
 	// one in the same scene or template.
 	EntityRef struct{ Named }
@@ -121,9 +148,17 @@ func (TileGroupRef) RefersTo() RefKind { return RefKind{What: RefData, Table: Ti
 func (AnimationRef) RefersTo() RefKind { return RefKind{What: RefAnimation} }
 func (EntityRef) RefersTo() RefKind    { return RefKind{What: RefEntity} }
 
+// RefersTo makes it a Reference.
+func (ModelAnimationRef) RefersTo() RefKind { return RefKind{What: RefModelAnimation} }
+
 // AnimationOf returns the reference to an animation of a sheet. It is like RefTo.
 func AnimationOf(sheet SheetRef, name string) AnimationRef {
-	return RefTo[AnimationRef](sheet.name + partOf + name)
+	return RefTo[AnimationRef](sheet.name + "/" + name)
+}
+
+// ModelAnimationOf returns the reference to an animation of a model. It is like RefTo.
+func ModelAnimationOf(model ModelRef, name string) ModelAnimationRef {
+	return RefTo[ModelAnimationRef](model.name + ":" + name)
 }
 
 // Sheet returns the sheet that the animation is in.
@@ -133,10 +168,16 @@ func (r AnimationRef) Sheet() SheetRef {
 }
 
 // own returns the name of the animation in its sheet.
-func (r AnimationRef) own() string {
-	_, name, _ := strings.Cut(r.name, partOf)
-	return name
+func (r AnimationRef) own() string { return r.RefersTo().own(r.name) }
+
+// Model returns the model that has the animation.
+func (r ModelAnimationRef) Model() ModelRef {
+	_, model, _ := r.RefersTo().Owner(r.name)
+	return RefTo[ModelRef](model)
 }
+
+// Name returns what the animation is called in the file of its model.
+func (r ModelAnimationRef) Name() string { return r.RefersTo().own(r.name) }
 
 // Value is like that of all references, but with a Kind of its own, see RefKind.Value.
 func (r EntityRef) Value() Value { return r.RefersTo().Value(r.name) }

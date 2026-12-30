@@ -156,19 +156,28 @@ type Hit struct {
 
 // Model shows a 3D model from a glTF file, with its own origin at the entity.
 type Model struct {
-	File ModelRef // path of a .glb or .gltf file in the game's directory
+	File ModelRef `optional:"true"` // path of a .glb or .gltf file in the game's directory
 
-	// Animation is the one of the model that plays. Without one, it stands still. Play
-	// starts one from its beginning; setting it here keeps the Time.
-	Animation string
-	Time      float64 // how long the animation has played, in seconds
-	Rate      float64 // how fast it plays: 1 as it was made, 0 not at all
-	Once      bool    // it stops at the end, instead of beginning again
+	// Animation is the one that plays. If it is set, File does not count, because it has a
+	// model of its own. Without it, the model stands still. Play starts one from its
+	// beginning; setting it here keeps the Time.
+	Animation ModelAnimationRef `optional:"true"`
+	Time      float64           // how long the animation has played, in seconds
+	Rate      float64           // how fast it plays: 1 as it was made, 0 not at all
+	Once      bool              // it stops at the end, instead of beginning again
+}
+
+// Shown returns the file of the model that shows, or none.
+func (m *Model) Shown() ModelRef {
+	if m.Animation.IsSet() {
+		return m.Animation.Model()
+	}
+	return m.File
 }
 
 // Play starts an animation from its beginning, unless the model has it already. To start
 // the same one over, set Time to 0.
-func (m *Model) Play(animation string) {
+func (m *Model) Play(animation ModelAnimationRef) {
 	if m.Animation != animation {
 		m.Animation, m.Time = animation, 0
 	}

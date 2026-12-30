@@ -104,6 +104,7 @@ Each step has its API, editor, examples, packages and guide, and passes `mise ru
 5. `Find[T]` and `All[T]`. Names, children by name and groups go. Previews run the code of the game.
 6. Empty and missing references, and deleting.
 7. `AnimationRef` and `TileGroupRef`.
+8. `ModelAnimationRef`, for the animations of 3D models. (Owner, added after step 7: the new examples need it.)
 
 ## Later
 
@@ -111,11 +112,21 @@ Connecting files again that were renamed outside the editor; a field that takes 
 
 ## Outcome
 
-All seven steps are built, and wait for the owner's review.
+All eight steps are built, and wait for the owner's review.
 
 Between steps 2 and 3, nine of the thirteen examples were removed, because the owner wants no more time spent on them while the API changes. `mover`, `bird`, `ferry` and `defense` are left. What only the removed ones tested has small tests in the engine. New examples are plan 058.
 
 The guide followed in one pass at the end, not in each step, because steps 3 to 7 all change the same chapters. Its scripts were tried in copies of the projects, by tests, in both kinds of builds.
+
+Step 8:
+
+- **It is a type of its own,** `ModelAnimationRef`, because a `Sprite` cannot play one and a `Model` cannot play that of a sheet.
+- **It is written `assets/whale.glb:swim`.** Paths and names have slashes, but no path has a colon on Windows.
+- **A `Model` that plays one needs no `File`,** just as a `Sprite` needs no `Sheet`. `File` is therefore optional, and a `Model` with neither has no mark.
+- **An animation that has another name in the file now gets a mark.** The editor cannot know that the two are the same one.
+- **The selector shows the picture of the model** for each of its animations. It does not play them.
+- **An older file with only the name of an animation** shows no model there. The game warns of it, and `gomeng check` says what to write.
+- **Two animations with the same name in one file** get a number, so that both can be chosen.
 
 Step 7, and where it differs from the plan:
 
@@ -123,7 +134,7 @@ Step 7, and where it differs from the plan:
 - **An older file with only the name of an animation** shows nothing there, with a message that says what to write. The editor does not guess the sheet.
 - **An animation follows its new name like an entry,** in all scenes, templates and data, and one that is used cannot be deleted. This happens at once, without the question that comes before an entry gets another key.
 - **Groups of tiles are typed as before,** next to the brush. A new one gets its entry by itself.
-- **Two names are left that code could write:** `Model.Animation` and `Sound.Group`. The editor does not read which animations a model has, and a group of sounds is not listed anywhere, so there is nothing to choose from. In the examples, a model's animation comes from data, and no script names a group.
+- **One name is left that code could write:** `Sound.Group`. A group of sounds is not listed anywhere, so there is nothing to choose from. No example names one. It waits for the plan about sound.
 
 Step 6, and where it differs from the plan:
 

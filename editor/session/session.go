@@ -15,6 +15,7 @@ import (
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/data"
+	"github.com/fredrikkvalvik/gomeng/engine/modelfile"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 	"github.com/fredrikkvalvik/gomeng/protocol"
 )
@@ -123,6 +124,7 @@ type Session struct {
 	templates   []string             // the names of their files
 	files       []File               // see assets
 	times       map[string]time.Time // see View.Changed
+	models      modelfile.Known      // for whatIsThere
 	workbenches []*Workbench         // those that are open beside the main one
 	lastOpened  int                  // the id of the last one of them
 	past        []*step              // what Undo takes back, the last one first

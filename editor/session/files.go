@@ -6,6 +6,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"reflect"
 	"slices"
 	"strings"
 	"time"
@@ -22,28 +23,24 @@ const AssetDir = "assets"
 type File struct {
 	Path string // in the game's directory, with slashes on every system
 	Kind string // such as api.RefImage
+	// Animations are the names of those that a model has.
+	Animations []string
 }
 
 // assets lists the files in AssetDir. Only the goroutine that follows files uses it.
 type assets struct {
-	dir   string                // the game's
-	times map[string]time.Time  // see View.Changed; list makes it
-	parts map[string]modelParts // by the path of a .gltf file
+	dir    string               // the game's
+	times  map[string]time.Time // see View.Changed; list makes it
+	models modelfile.Known
 }
 
-// modelParts is what a .gltf file needs beside it.
-type modelParts struct {
-	changed time.Time
-	files   []string // paths like that of a File
-}
-
-// list returns the files there are, sorted by path. Images that belong to a .gltf file are
-// left out, because they come with the model. before is what there was, for when the
-// directory cannot be read.
+// list returns the files there are, sorted by path. Images that belong to a model are left
+// out, because they come with it. before is what there was, for when the directory cannot be
+// read.
 func (a *assets) list(before []File) (files []File) {
 	game := os.DirFS(a.dir)
 	var belong []string
-	parts, times := map[string]modelParts{}, map[string]time.Time{}
+	times := map[string]time.Time{}
 	a.timeTemplates(game, times)
 	err := fs.WalkDir(game, AssetDir, func(name string, entry fs.DirEntry, err error) error {
 		switch {
@@ -65,11 +62,15 @@ func (a *assets) list(before []File) (files []File) {
 		if filekind.Of(name) == "" {
 			return nil // but it can be a part of a model
 		}
-		files = append(files, File{Path: name, Kind: filekind.Of(name)})
-		if strings.ToLower(path.Ext(name)) == ".gltf" {
-			parts[name] = a.partsOf(game, name, info.ModTime())
-			belong = append(belong, parts[name].files...)
+		file := File{Path: name, Kind: filekind.Of(name)}
+		if modelfile.IsModel(name) {
+			model, _ := a.models.Of(game, name) // the game says what is wrong with one that is used
+			file.Animations = model.Animations
+			for _, part := range model.Files {
+				belong = append(belong, path.Join(path.Dir(name), part))
+			}
 		}
+		files = append(files, file)
 		return nil
 	})
 	if err != nil {
@@ -79,7 +80,7 @@ func (a *assets) list(before []File) (files []File) {
 		}
 		return before // a moment without a directory is no news
 	}
-	a.parts, a.times = parts, times
+	a.times = times
 	return slices.DeleteFunc(files, func(f File) bool { return slices.Contains(belong, f.Path) })
 }
 
@@ -93,30 +94,13 @@ func (a *assets) timeTemplates(game fs.FS, times map[string]time.Time) {
 	}
 }
 
-// partsOf reads a .gltf file, unless it is as it was the last time.
-func (a *assets) partsOf(game fs.FS, name string, changed time.Time) modelParts {
-	if known, ok := a.parts[name]; ok && known.changed.Equal(changed) {
-		return known
-	}
-	m := modelParts{changed: changed}
-	text, err := fs.ReadFile(game, name)
-	if err != nil {
-		return m
-	}
-	names, _ := modelfile.Named(text) // the game says what is wrong with a model that is used
-	for _, part := range names {
-		m.files = append(m.files, path.Join(path.Dir(name), part))
-	}
-	return m
-}
-
 // followAssets updates the list when files come, change or go.
 func (s *Session) followAssets(a *assets) {
 	s.mu.Lock()
 	before, known := s.files, s.times
 	s.mu.Unlock()
 	files := a.list(before)
-	if !slices.Equal(files, before) || !maps.EqualFunc(a.times, known, time.Time.Equal) {
+	if !reflect.DeepEqual(files, before) || !maps.EqualFunc(a.times, known, time.Time.Equal) {
 		times := a.times
 		s.update(func() {
 			s.files, s.times = files, times

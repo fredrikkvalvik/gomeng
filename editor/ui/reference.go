@@ -46,6 +46,9 @@ func (a asset) title() string {
 	if inFolders(a.kind) && a.name != "" {
 		return path.Base(a.name)
 	}
+	if kind, owner, ok := a.kind.Owner(a.name); ok && inFolders(kind) && owner != a.name {
+		return a.kind.In(path.Base(owner), a.name)
+	}
 	return a.name
 }
 
@@ -53,6 +56,10 @@ func (a asset) title() string {
 func assetsOf(files []session.File, tables []session.Table, templates, scenes []string) (all []asset) {
 	for _, f := range files {
 		all = append(all, asset{api.RefKind{What: f.Kind}, f.Path})
+		for _, name := range f.Animations {
+			ref := api.ModelAnimationOf(api.RefTo[api.ModelRef](f.Path), name)
+			all = append(all, asset{ref.RefersTo(), ref.String()})
+		}
 	}
 	for _, t := range tables {
 		if t.Name == api.SettingsTable {
@@ -108,12 +115,15 @@ func (m *workbench) targetOf(a asset) data.Target {
 // the game.
 func (m *workbench) isMissing(a asset, known []asset) bool {
 	in := a.kind
-	if owner, _, ok := a.kind.Owner(a.name); ok {
+	owner, name, inside := a.kind.Owner(a.name)
+	if inside {
 		in = owner
 	}
 	switch {
 	case a.name == "" || a == pixelFont || slices.Contains(known, a):
 		return false
+	case inside && inFolders(owner): // the list only has the models in the folder for files
+		return slices.Contains(known, asset{owner, name}) || m.isMissing(asset{owner, name}, known)
 	case in.Table != "":
 		return m.tableNamed(in.Table).Name != "" // or else the game has not said which entries there are
 	case !inFolders(a.kind):

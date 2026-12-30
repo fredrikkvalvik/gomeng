@@ -24,8 +24,12 @@ func (l Lack) Text() string {
 		return "the entity is not there"
 	}
 	text := fmt.Sprintf("there is no %s %q", l.To.Kind.Title(), l.To.Name)
-	if kind, owner, ok := l.To.Kind.Owner(l.To.Name); ok && owner == l.To.Name {
-		text += fmt.Sprintf(": write the key of its entry of %s and a slash in front", kind.Table)
+	if kind, owner, ok := l.To.Kind.Owner(l.To.Name); ok && owner == l.To.Name { // from an older file
+		first := "the path of its model and a colon"
+		if kind.What == api.RefData {
+			first = "the key of its entry of " + kind.Table + " and a slash"
+		}
+		text += ": write " + first + " in front"
 	}
 	return text
 }
@@ -80,13 +84,13 @@ func LacksIn(types api.Types, tables []api.DataTable, has func(Target) bool) (pr
 }
 
 // Has returns what says if something is there that a reference points to. hasFile says so for
-// a file. An entity is up to its scene.
+// a file, and for what is inside one. An entity is up to its scene.
 func Has(tables []api.DataTable, hasFile func(Target) bool) func(Target) bool {
 	return func(to Target) bool {
 		if to.Kind.What == api.RefData {
 			return hasEntry(tables, to.Kind.Table, to.Name)
 		}
-		if kind, owner, ok := to.Kind.Owner(to.Name); ok {
+		if kind, owner, ok := to.Kind.Owner(to.Name); ok && kind.What == api.RefData {
 			e, ok := entryIn(tables, kind.Table, owner)
 			return ok && slices.Contains(Inside(kind.Table, e), to)
 		}

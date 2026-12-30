@@ -145,14 +145,14 @@ func (c *checker) checkFile(file string) {
 // checkModel looks for the files beside a model.
 func (c *checker) checkModel(file string) {
 	text, err := fs.ReadFile(c.game, file)
-	var names []string
+	var model modelfile.Content
 	if err == nil {
-		names, err = modelfile.Named(text)
+		model, err = modelfile.Read(text)
 	}
 	if err != nil {
 		c.problems = append(c.problems, Problem{File: file, Text: err.Error()})
 	}
-	for _, name := range names {
+	for _, name := range model.Files {
 		c.need(Problem{File: file}, path.Join(path.Dir(file), name))
 	}
 }

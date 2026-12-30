@@ -91,8 +91,8 @@ func (g *game) animate(gameTime, realTime float64) {
 	for _, w := range g.worlds() {
 		for _, e := range w.scene.Entities() {
 			for _, m := range scene.ComponentsOf[scene.Model](e) {
-				if from := g.models[m.File]; from != nil && m.Animation != "" {
-					a, _ := from.Animation(m.Animation)
+				if from := g.models[m.Shown()]; from != nil && m.Animation.IsSet() {
+					a, _ := from.Animation(m.Animation.Name())
 					if e.IsRealtime() {
 						m.Advance(a.Length, realTime)
 					} else {

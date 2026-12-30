@@ -306,12 +306,13 @@ A setting can also refer to something else in the game, such as a sound: `Hit sc
 | `script.EntityRef` | Another [entity](#finding-entities) in the same scene or template | `ctx.Entity` |
 | `script.ActionRef` | An [action](#reacting-to-the-keyboard) of the player, such as a jump | `ctx.Held` |
 | `script.SheetRef`, `script.AnimationRef` | A [sheet](#images-that-move) of frames, or an animation in one | `Sprite` |
+| `script.ModelAnimationRef` | An animation in the file of a [model](#models) | `Model` |
 | `script.TileGroupRef` | A [kind of tiles](#kinds-of-tiles), such as walls | `tiles.InGroup` |
 | `script.Ref[T]` | An entry of your own [data](#data), whose type is `T` | Its method `Get` |
 
 In the editor, such a field is a button with the name of what it refers to. Click it to see what the game has of that kind, and [choose something else](#working-in-the-editor). New files in `assets/` show up there by themselves.
 
-Your script never has the name of a thing in it. It passes the field on, as in `ctx.Play(l.Hit)`. So you can give an entity, an entry or an animation another name in the editor, and everything that refers to it follows.
+Your script never has the name of a thing in it. It passes the field on, as in `ctx.Play(l.Hit)`. So you can give an entity, an entry or an animation of a sheet another name in the editor, and everything that refers to it follows.
 
 An empty field has a mark in the editor, and so has one whose file or entity is gone. The log says so too when the game plays. If the script can do without, say that with a tag, and ask `IsSet` where it matters:
 
@@ -2521,15 +2522,25 @@ func (s *Stroll) Walk(ctx script.Context, clicked script.Clicked) {
 
 A `Model` shows a file in the format glTF, which programs such as Blender can write. A `.glb` file has everything in it. A `.gltf` file needs others beside it, and `check` and [export](#before-you-export) tell you if one is missing.
 
-Many models have animations, such as walking. The menu of `Animation` does not know their names, so type the one that your 3D program shows. In a script:
+Many models have animations, such as walking. Click the button next to `Animation`, and choose from those that the models of the game have. It shows as `whale.glb:swim`: the file, and the name that your 3D program gave the animation. The file comes with it, so `File` can stay empty. `File` is for a model that stands still.
+
+`Rate` makes it faster or slower, and with `Once` it stops at its end.
+
+A script that starts an animation has a field for it:
+
+```go
+type Whale struct{ Dive script.ModelAnimationRef }
+```
+
+And this plays it from the beginning:
 
 ```go
 model, _ := script.Get[script.Model](ctx)
-model.Play("walk")
+model.Play(w.Dive)
 script.Set(ctx, model)
 ```
 
-`Rate` makes it faster or slower, and with `Once` it stops at its end.
+To give an animation another name, change it in your 3D program. What plays the old one then has a mark, and you choose again.
 
 A model that should look ahead has its front towards Z.
 

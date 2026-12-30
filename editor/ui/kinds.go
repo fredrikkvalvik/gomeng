@@ -48,7 +48,7 @@ func kindMark(kind api.RefKind) mark {
 		return sceneMark
 	case api.RefEntity:
 		return entityMark
-	case api.RefModel:
+	case api.RefModel, api.RefModelAnimation:
 		return modelMark
 	case api.RefSound:
 		return soundMark

@@ -44,7 +44,7 @@ func Read(files fs.FS, file string) (m *Model, err error) {
 	if err := r.read(); err != nil {
 		return nil, fmt.Errorf("load model %s: %w", file, err)
 	}
-	for _, name := range modelfile.Of(doc) {
+	for _, name := range modelfile.Of(doc).Files {
 		r.m.Files = append(r.m.Files, path.Join(r.dir, name))
 	}
 	return r.m, nil
@@ -108,8 +108,9 @@ func (r *reader) read() error {
 	if len(r.m.parts) == 0 {
 		return errors.New("there is nothing to see in it")
 	}
+	names := modelfile.Of(r.doc).Animations
 	for i, a := range r.doc.Animations {
-		if err := r.animation(cmp.Or(a.Name, fmt.Sprintf("animation %d", i+1)), a); err != nil {
+		if err := r.animation(names[i], a); err != nil {
 			return err
 		}
 	}

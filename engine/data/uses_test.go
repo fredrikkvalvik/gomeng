@@ -83,6 +83,10 @@ func TestWhatIsInsideAnEntry(t *testing.T) {
 		assert.Equal(t, text, Lack{To: to}.Text())
 	}
 
+	swims := Target{Kind: api.ModelAnimationRef{}.RefersTo(), Name: "swim"}
+	assert.Equal(t, `there is no model animation "swim": write the path of its model and a colon in front`, Lack{To: swims}.Text())
+	assert.True(t, has(swims), "whoever knows the files says so")
+
 	known := []api.FieldShape{{Name: "Look", Shape: api.Shape{Kind: api.KindString, Refers: kind}}}
 	look := func(name string) []api.Field {
 		return []api.Field{{Name: "Look", Value: api.Value{Kind: api.KindString, String: name}}}

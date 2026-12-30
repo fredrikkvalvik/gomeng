@@ -14,6 +14,7 @@ import (
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/data"
 	"github.com/fredrikkvalvik/gomeng/engine/filekind"
+	"github.com/fredrikkvalvik/gomeng/engine/modelfile"
 )
 
 // Manager runs the scripts attached to entities and swaps in new versions
@@ -29,6 +30,7 @@ type Manager struct {
 	reloadProblem string // why the newest scripts are not in use
 
 	files       fs.FS           // of the game, for its data
+	models      modelfile.Known // in files
 	types       *api.Types      // of host
 	data        []api.DataTable // also what the scripts cannot use
 	hasData     bool            // there is none before FollowData or SetData
@@ -175,6 +177,9 @@ func (m *Manager) Has(to data.Target) bool {
 	return data.Has(m.data, func(to data.Target) bool {
 		if to.Kind.What == api.RefFont && to.Name == api.PixelFont.String() {
 			return true
+		}
+		if to.Kind.What == api.RefModelAnimation {
+			return m.models.Has(m.files, api.RefTo[api.ModelAnimationRef](to.Name))
 		}
 		_, err := fs.Stat(m.files, filekind.Path(to.Kind.What, to.Name))
 		return err == nil

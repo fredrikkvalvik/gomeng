@@ -25,6 +25,8 @@ func (s *Session) whatIsThere() func(data.Target) bool {
 			return slices.Contains(s.templates, filepath.Join(scene.TemplateDir, to.Name+sceneExt))
 		case to.Kind.What == api.RefFont && to.Name == api.PixelFont.String():
 			return true
+		case to.Kind.What == api.RefModelAnimation:
+			return s.models.Has(os.DirFS(s.dir), api.RefTo[api.ModelAnimationRef](to.Name))
 		}
 		_, err := os.Stat(filepath.Join(s.dir, filepath.FromSlash(to.Name)))
 		return !errors.Is(err, fs.ErrNotExist)

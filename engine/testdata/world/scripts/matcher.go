@@ -19,6 +19,7 @@ type Refs struct {
 	Scene    script.SceneRef
 	Sheet    script.SheetRef
 	Moves    script.AnimationRef
+	Swims    script.ModelAnimationRef
 	Tiles    script.TileGroupRef
 	Action   script.ActionRef
 	Idea     script.Ref[Idea]
@@ -51,6 +52,7 @@ func (m *Matcher) compare(ctx script.Context, r Refs) {
 	note("Scene", r.Scene == m.Refs.Scene && r.Scene != script.SceneRef{})
 	note("Sheet", r.Sheet == m.Refs.Sheet && r.Sheet != sprite.Sheet)
 	note("Moves", r.Moves == m.Refs.Moves && r.Moves != sprite.Animation && r.Moves.Sheet() == r.Sheet)
+	note("Swims", r.Swims == m.Refs.Swims && r.Swims != script.ModelAnimationRef{} && r.Swims.Model() == r.Model)
 	costs := map[script.TileGroupRef]float64{r.Tiles: 2}
 	note("Tiles", r.Tiles == m.Refs.Tiles && r.Tiles != script.TileGroupRef{} && costs[m.Refs.Tiles] == 2)
 	note("Action", r.Action == m.Refs.Action && r.Action == script.ActionBack)

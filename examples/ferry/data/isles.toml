@@ -13,7 +13,7 @@ radius = 5.0
 icon = 1
 template = "isle"
 model = "assets/mill.glb"
-animation = "turn"
+animation = "assets/mill.glb:turn"
 
 [[entry]]
 key = "lighthouse"

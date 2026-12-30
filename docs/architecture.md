@@ -14,7 +14,7 @@ How the code works now. The reasons are in [decisions.md](decisions.md).
 | `engine/filewatch` | Notices changed files, by polling | standard library |
 | `engine/toml` | Reads and writes TOML in a fixed form, for scenes and data | `api`, `value`, the TOML library |
 | `engine/data` | Data files, and what in them does not fit the types | `api`, `value`, `toml` |
-| `engine/scripting` | Loads, reloads and runs scripts in either mode | `api`, `value`, `script`, `data`, `filewatch`, `filekind`, Yaegi |
+| `engine/scripting` | Loads, reloads and runs scripts in either mode | `api`, `value`, `script`, `data`, `filewatch`, `filekind`, `modelfile`, Yaegi |
 | `engine/scene` | Entities, components and scene files | `api`, `value`, `toml` |
 | `engine/lacks` | Finds references in scenes that are empty or point to nothing | `api`, `data`, `scene` |
 | `protocol` | Messages between the editor and a running game | `api`, `data`, `scene` |
@@ -22,7 +22,7 @@ How the code works now. The reasons are in [decisions.md](decisions.md).
 | `engine/graphics` | Images, targets to draw on, triangles in 3D, and the shaders | `api`, `scene`, `libffi`, raylib |
 | `engine/space` | The 3D world: its camera, what is in it, and in which order it is drawn | `api`, `scene`, `graphics` |
 | `engine/filekind` | Which files are images, models, sounds and fonts, by their names, and where the file is that a field names | `api` |
-| `engine/modelfile` | Which files belong to a model | `filekind`, `qmuntal/gltf` |
+| `engine/modelfile` | Which files belong to a model, and which animations it has | `filekind`, `qmuntal/gltf` |
 | `engine/model` | Reads models, and moves them | `api`, `scene`, `graphics`, `modelfile`, `qmuntal/gltf` |
 | `engine/window` | The window, the loop, the keys and the mouse | `api`, `graphics`, raylib |
 | `engine/draw` | Draws images made of pieces: crisp, smoothly or pixel by pixel | `api`, `scene`, `graphics` |
@@ -191,6 +191,7 @@ Code never names data. A field with a type of reference says to what it points, 
 - **Entities.** An `EntityRef` is the ID of an entity in the same scene or template. Data cannot have one, because no scene has to be there; `value.Shapes` refuses it. `ctx.Entity` finds the entity, `ctx.Ref` is the script's own, and messages have them too.
 - **Copies point to copies.** `redirect.go` in `engine/scene` changes what points to an entity when that gets another ID: in `Template.Copy` for spawning, `Template.placed`, and `Duplicate`. What points to something that is not copied stays. `MakeTemplate` empties those in the template, because another scene does not have what they point to, and `Swap` keeps them as own values in the scene. `Swap` also makes the rest of the scene point to the parts, which then have other IDs.
 - **What is inside an entry.** An `AnimationRef` points into a sheet: its text is the key of the sheet, a slash and the name of the animation, as in `hero/walk`. `RefKind.Owner` returns the sheet, and `data.Inside` what there is in an entry. `Target.IsIn` therefore makes the animation count for **Used by** of the sheet and when that is deleted, and `Redirect` changes it when the sheet gets another key. In the editor, `Session.renamedInside` finds out that an edit gives an animation another name, and `redirecting` adds the edits of all that refers to it to the same step.
+- **What is inside a model.** A `ModelAnimationRef` is the path of the model, a colon and the name of the animation, as in `assets/whale.glb:swim`. A name can have slashes, but a path has no colon on Windows. `modelfile.Known` reads the names and does so again when the file changes; `data.Has` leaves the question to whoever knows the files. The editor lists them in `session.File.Animations`. As for a `Sprite`, an animation counts before the `File` of a `Model`, and `Model.Shown` says which model it is. The names belong to the 3D program, so nothing renames them here.
 - **What references lack.** A reference that is empty is a mistake, unless its field has the tag `optional:"true"`, which is `FieldShape.Optional`. One to something that is gone always is. `data.Lacks` finds both in a value, `data.LacksIn` in tables, and `lacks.In` in a scene. The game logs each of them once: those of a scene before anything in it starts, and those of a template when it is first spawned. A template that is only placed can have a field that is set in the scene, so there the scene counts. The editor marks the field and the entity, and `gomeng check` fails.
 - `data.References` finds all references in a value, by its shape, and `data.Redirect` changes them. A `data.Target` is what they point to.
 
@@ -437,7 +438,7 @@ What there is goes through three layers:
 
 **Edges** are smooth because the world is drawn at twice the size and then made smaller, unless the target has more than 2560 by 1600 pixels or is a small screen. The large target with its depth, a `room`, is shared by all worlds of the same size.
 
-**Models.** `engine/model` reads glTF with `qmuntal/gltf` into meshes, pictures, joints and animations, all in memory, so it works without a window. `model.Pose` works out where the joints are; skins are bent on the processor. Shapes to blend between (morph targets) are ignored. `game.models` keeps what is loaded, and the dev build loads a changed file again. `engine/modelfile` only knows which files belong to a model. It has no graphics, so `project` and the editor can use it.
+**Models.** `engine/model` reads glTF with `qmuntal/gltf` into meshes, pictures, joints and animations, all in memory, so it works without a window. `model.Pose` works out where the joints are; skins are bent on the processor. Shapes to blend between (morph targets) are ignored. `game.models` keeps what is loaded, and the dev build loads a changed file again. `engine/modelfile` only knows which files belong to a model and what its animations are called. It has no graphics, so `project` and the editor can use it.
 
 **`View3D`** is a `visual`, in `view3d.go`. It draws the world into a target of its own and that like an image. A `View3D` in the world of another one stays empty, so there is no endless mirror.
 
