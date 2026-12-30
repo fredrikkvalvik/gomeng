@@ -14,7 +14,7 @@ import (
 )
 
 func TestTheGameShowsTheMap(t *testing.T) {
-	g := gametest.Start(t, config)
+	g := gametest.Start(t, scripts.Host())
 	g.Step()
 	places := g.All("Place")
 	require.Len(t, places, 4)

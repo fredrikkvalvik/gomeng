@@ -25,7 +25,7 @@ type LoopState struct {
 
 // GameState is everything that runs in a game, as plain data.
 type GameState struct {
-	Version int    // the engine.Config.Version of the game that saved it; 0 in old ones
+	Version int    // the api.GameSettings.Version of the game that saved it
 	Editing string // the file of the scene that is open in the editor
 	Current State
 	// Global is the scene that stays when others come and go. Without it, a game

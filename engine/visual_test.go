@@ -12,11 +12,11 @@ import (
 )
 
 func TestAt(t *testing.T) {
-	g := &game{config: Config{Width: 640, Height: 480}, current: &world{scene: scene.New()}, images: images{"wide.png": blank(40, 20)}}
+	g := &game{settings: api.GameSettings{Width: 640, Height: 480}, current: &world{scene: scene.New()}, images: images{api.RefTo[api.ImageRef]("wide.png"): blank(40, 20)}}
 	add := func(name string, x float64, parent *scene.Entity) *scene.Entity {
 		e := g.current.scene.Add(name)
 		e.Transform.Position.X = x
-		e.Components = []*scene.Component{{Type: "Sprite", Data: &scene.Sprite{Image: "wide.png"}}}
+		e.Components = []*scene.Component{{Type: "Sprite", Data: &scene.Sprite{Image: api.RefTo[api.ImageRef]("wide.png")}}}
 		if parent != nil {
 			require.NoError(t, e.SetParent(parent))
 		}
@@ -69,7 +69,7 @@ func TestLayers(t *testing.T) {
 }
 
 func TestCamera(t *testing.T) {
-	g := &game{config: Config{Width: 200, Height: 100}, current: &world{scene: scene.New()}, global: &world{scene: scene.New()}}
+	g := &game{settings: api.GameSettings{Width: 200, Height: 100}, current: &world{scene: scene.New()}, global: &world{scene: scene.New()}}
 	e := g.current.scene.Add("Thing")
 	at := func(p api.Vec2) api.Vec2 { return g.View(e).Apply(p) }
 	assert.Equal(t, api.Vec2{X: 7, Y: 8}, at(api.Vec2{X: 7, Y: 8}), "without a camera")
@@ -110,20 +110,20 @@ func TestText(t *testing.T) {
 	for wrong, broken := range map[string]scene.Text{
 		"#ffcc00":   {Size: 20, Color: "red", Align: scene.AlignLeft},
 		"left":      {Size: 20, Color: "#ffffff", Align: "middle"},
-		"load font": {Size: 20, Color: "#ffffff", Align: scene.AlignLeft, Font: "missing.ttf"},
+		"load font": {Size: 20, Color: "#ffffff", Align: scene.AlignLeft, Font: api.RefTo[api.FontRef]("missing.ttf")},
 	} {
 		assert.ErrorContains(t, f.check(&broken), wrong)
 	}
 }
 
 func TestTheScreenFitsInTheWindow(t *testing.T) {
-	g := &game{config: Config{Width: 640, Height: 480}}
+	g := &game{settings: api.GameSettings{Width: 640, Height: 480}}
 	assert.Equal(t, image.Rect(0, 0, 1280, 960), g.shownIn(image.Pt(1280, 960)))
 	assert.Equal(t, image.Rect(320, 0, 1600, 960), g.shownIn(image.Pt(1920, 960)))
 }
 
 func TestWholeSteps(t *testing.T) {
-	g := &game{config: Config{Width: 320, Height: 180, WholeSteps: true}}
+	g := &game{settings: api.GameSettings{Width: 320, Height: 180, WholeSteps: true}}
 	assert.Equal(t, image.Rect(0, 0, 1920, 1080), g.shownIn(image.Pt(1920, 1080)))
 	assert.Equal(t, image.Rect(70, 40, 1350, 760), g.shownIn(image.Pt(1420, 800)), "4 times, not 4.4")
 	assert.Equal(t, image.Pt(160, 90), g.shownIn(image.Pt(160, 100)).Size(), "too small a window still shows all of it")
@@ -131,7 +131,7 @@ func TestWholeSteps(t *testing.T) {
 	size := func(display image.Point) image.Point { return g.windowSize(display) }
 	assert.Equal(t, image.Pt(1280, 720), size(image.Pt(1728, 1117)))
 	assert.Equal(t, image.Pt(320, 180), size(image.Pt(400, 200)))
-	g.config.WholeSteps = false
+	g.settings.WholeSteps = false
 	assert.Equal(t, image.Rect(0, 1, 1420, 800), g.shownIn(image.Pt(1420, 801)))
 	assert.Equal(t, image.Pt(1280, 720), size(image.Pt(1728, 1117)))
 }

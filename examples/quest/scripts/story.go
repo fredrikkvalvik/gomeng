@@ -8,7 +8,12 @@ func init() {
 
 // Story owns the tale, in the global scene. Nothing else can change it: others
 // announce what has Happened.
-type Story struct{ state Tale }
+type Story struct {
+	Heal  script.SoundRef
+	Found script.SoundRef // the hero gets something
+
+	state Tale
+}
 
 func (s *Story) ScriptName() string { return "Story" }
 
@@ -36,6 +41,13 @@ func (s *Story) GoOn(ctx script.Context, happened Happened) {
 	ctx.Announce(StoryChanged{Tale: s.state})
 	if goal := s.state.Goal(); goal != before.Goal() && goal != "" {
 		ctx.Announce(Notice{Text: goal})
+	}
+	switch {
+	case happened.Quietly:
+	case happened.Rest || happened.Health > 0:
+		ctx.Play(s.Heal)
+	case len(happened.Give) > 0 || happened.Coins > 0:
+		ctx.Play(s.Found)
 	}
 }
 

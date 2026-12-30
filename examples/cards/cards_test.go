@@ -8,6 +8,7 @@ import (
 
 	"github.com/fredrikkvalvik/gomeng/engine/gametest"
 	"github.com/fredrikkvalvik/gomeng/engine/script"
+	"github.com/fredrikkvalvik/gomeng/examples/cards/scripts"
 )
 
 func skipIfShort(t *testing.T) {
@@ -23,7 +24,7 @@ type player struct {
 }
 
 func newPlayer(t *testing.T, scene string) *player {
-	p := &player{gametest.StartAt(t, config, scene), t}
+	p := &player{gametest.StartAt(t, scripts.Host(), scene), t}
 	p.away()
 	return p
 }

@@ -36,8 +36,8 @@ func (g *game) readMouse(input window.Input) pointing {
 	at := input.Pointer
 	return pointing{
 		at: api.Vec2{
-			X: float64(at.X-shown.Min.X) * float64(g.config.Width) / float64(shown.Dx()),
-			Y: float64(at.Y-shown.Min.Y) * float64(g.config.Height) / float64(shown.Dy()),
+			X: float64(at.X-shown.Min.X) * float64(g.settings.Width) / float64(shown.Dx()),
+			Y: float64(at.Y-shown.Min.Y) * float64(g.settings.Height) / float64(shown.Dy()),
 		},
 		outside: !at.In(shown),
 		pressed: slices.Contains(input.Pressed, "MouseLeft"),
@@ -177,7 +177,7 @@ func (g *game) press(e *scene.Entity) {
 	if len(buttons) == 0 || buttons[0].Disabled {
 		return
 	}
-	if theme := g.theme(e, func(t *scene.Theme) bool { return t.ButtonSound != "" }); theme != nil {
+	if theme := g.theme(e, func(t *scene.Theme) bool { return t.ButtonSound.IsSet() }); theme != nil {
 		if _, err := g.sounds.play(api.Sound{File: theme.ButtonSound, Volume: 1}, g.worldOf(e.ID()), e.ID(), g.groupVolume("")); err != nil {
 			g.logger().Error("sound not played", "error", err)
 		}

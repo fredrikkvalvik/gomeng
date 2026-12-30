@@ -15,17 +15,13 @@ func init() {
 func firingRange(p script.Preview, tower script.Ref[TowerKind]) {
 	const after = 1.5 // seconds until there is another trap
 	kind := towerOf(tower)
-	template := script.TemplateName("tower")
-	if kind.Does == bursts {
-		template = "trap"
-	}
-	built := p.Spawn(template, script.Vec2{})
+	built := p.Spawn(kind.Template, script.Vec2{})
 	p.Send(built, BeTower{Kind: tower})
 	if kind.Does == blocks {
 		return
 	}
 	target := trajectory.Target(p, script.Vec2{X: 2.25, Y: 0.25})
-	ground := p.Spawn("range", script.Vec2{})
+	ground := p.Spawn(kind.TriedOn, script.Vec2{})
 	now := func() Rehearsal {
 		return Rehearsal{Enemy: *rehearsed(p), At: target.Place(), Walks: kind.Does == bursts}
 	}
@@ -85,7 +81,7 @@ func (r *FiringRange) Send(ctx script.Context, due EnemyDue) {
 	if r.now.Walks {
 		be.Way = []script.Vec2{{}}
 	}
-	r.at, r.enemy = r.now.At, ctx.SpawnUnder(ctx.ID(), "enemy", r.now.At)
+	r.at, r.enemy = r.now.At, ctx.SpawnUnder(ctx.ID(), enemyOf(be.Kind).Template, r.now.At)
 	ctx.Send(r.enemy, be)
 }
 

@@ -1,0 +1,9 @@
+format = 1
+title = "Ferry"
+id = "gomeng-ferry"
+width = 480
+height = 270
+unitPixels = 16.0
+smallScreen = true
+start = "menu"
+global = "global"

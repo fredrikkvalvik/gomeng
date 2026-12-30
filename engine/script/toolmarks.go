@@ -213,11 +213,11 @@ func (t *Tool) PreviewPlace(handle string) (at Vec3, ok bool) {
 func (t *Tool) Children() []ToolChild { return t.call.Children }
 
 // Spawn places a template under the entity of the tool, as if the user did.
-func (t *Tool) Spawn(template TemplateName, at Vec2) { t.Spawn3D(template, Vec3{X: at.X, Y: at.Y}) }
+func (t *Tool) Spawn(template TemplateRef, at Vec2) { t.Spawn3D(template, Vec3{X: at.X, Y: at.Y}) }
 
 // Spawn3D is Spawn for a template that is 3D.
-func (t *Tool) Spawn3D(template TemplateName, at Vec3) {
-	t.spawn = append(t.spawn, ToolChild{Template: string(template), Place: at})
+func (t *Tool) Spawn3D(template TemplateRef, at Vec3) {
+	t.spawn = append(t.spawn, ToolChild{Template: template, Place: at})
 }
 
 // Move gives one of the Children another place. Its Z counts only in the 3D world.

@@ -50,7 +50,7 @@ type sounds struct {
 	device *oto.Context
 
 	source fs.FS // the files of the game
-	files  map[api.SoundFile]soundFile
+	files  map[api.SoundRef]soundFile
 	voices []*voice  // in the order they began
 	loops  *output   // all that loop, so that they stay in time; nil until there is one
 	last   []*output // of voices that are over, but the end of them is still to be heard
@@ -92,16 +92,16 @@ type output struct {
 }
 
 func newSounds(source fs.FS) *sounds {
-	return &sounds{source: source, files: map[api.SoundFile]soundFile{}, soundVolume: 1, musicVolume: 1}
+	return &sounds{source: source, files: map[api.SoundRef]soundFile{}, soundVolume: 1, musicVolume: 1}
 }
 
 // load makes sure that a file is there and is a sound. An empty path has not
 // been chosen yet.
-func (s *sounds) load(path api.SoundFile) error {
-	if _, ok := s.files[path]; ok || path == "" {
+func (s *sounds) load(path api.SoundRef) error {
+	if _, ok := s.files[path]; ok || !path.IsSet() {
 		return nil
 	}
-	data, err := fs.ReadFile(s.source, string(path))
+	data, err := fs.ReadFile(s.source, path.String())
 	if err != nil {
 		return fmt.Errorf("load sound: %w", err)
 	}
@@ -117,8 +117,8 @@ func (s *sounds) load(path api.SoundFile) error {
 }
 
 // decode opens a file whose frames are read while it plays.
-func decode(path api.SoundFile, data []byte) (*soundfile.Stream, error) {
-	s, err := soundfile.Open(string(path), data, sampleRate)
+func decode(path api.SoundRef, data []byte) (*soundfile.Stream, error) {
+	s, err := soundfile.Open(path.String(), data, sampleRate)
 	if err != nil {
 		return nil, fmt.Errorf("load sound %s: %w", path, err)
 	}
@@ -161,7 +161,7 @@ func frameAt(seconds float64) int64 { return int64(math.Round(seconds * sampleRa
 // play begins a sound and returns its ID, which is empty if too much can be
 // heard already. The group is the volume of its group.
 func (s *sounds) play(sound api.Sound, w *world, entity string, group float64) (id string, err error) {
-	if sound.File == "" {
+	if !sound.File.IsSet() {
 		return "", nil
 	}
 	if sound, err = s.check(sound); err != nil {
@@ -194,7 +194,7 @@ func (s *sounds) count(which func(*voice) bool) (n int) {
 }
 
 // crowded says if one more sound from a file would be too much.
-func (s *sounds) crowded(file api.SoundFile) bool {
+func (s *sounds) crowded(file api.SoundRef) bool {
 	once := func(v *voice) bool { return !v.sound.Loop }
 	alike := func(v *voice) bool { return once(v) && v.sound.File == file }
 	return s.count(once) >= mostSounds || s.count(alike) >= mostAlike ||
@@ -224,7 +224,7 @@ func (s *sounds) begin(v *voice) error {
 }
 
 // decoded returns the decoded file, for one voice.
-func (s *sounds) decoded(path api.SoundFile) (io.ReadSeeker, error) {
+func (s *sounds) decoded(path api.SoundRef) (io.ReadSeeker, error) {
 	file := s.files[path]
 	if file.decoded == nil {
 		decoded, err := decode(path, file.data)
@@ -294,7 +294,7 @@ func (v *voice) leave() {
 
 // want makes a Music the one that plays, or none if it is nil.
 func (s *sounds) want(music *scene.Music) error {
-	var file api.SoundFile
+	var file api.SoundRef
 	if music != nil {
 		file = music.File
 	}
@@ -310,7 +310,7 @@ func (s *sounds) want(music *scene.Music) error {
 			v.leave()
 		}
 	}
-	if file == "" {
+	if !file.IsSet() {
 		return nil
 	}
 	if wanted == nil {

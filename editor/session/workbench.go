@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/data"
 	"github.com/fredrikkvalvik/gomeng/protocol"
 )
@@ -240,7 +241,10 @@ func (w *Workbench) missing() (all []string) {
 	}
 	uses, _ := w.s.uses() // a scene that cannot be read is reported elsewhere
 	for _, u := range uses {
-		p := Part{u.Table, u.Key}
+		if u.To.Kind.What != api.RefData {
+			continue // no workbench owns a file
+		}
+		p := Part{u.To.Kind.Table, u.To.Name}
 		if owner := w.s.ownerOf(p); owner != w && !w.s.has(p) {
 			all = append(all, fmt.Sprintf("%s needs %s, which is gone and belongs to %s", u, entryIn(p.Table, p.Key), owner))
 		}

@@ -14,7 +14,11 @@ func init() {
 const rise = 3
 
 // Card is a card in the hand. It is played by dropping it on the map.
-type Card struct{ state cardState }
+type Card struct {
+	Deal script.SoundRef
+
+	state cardState
+}
 
 type cardState struct {
 	Kind script.Ref[CardKind]
@@ -37,7 +41,7 @@ func (c *Card) Update(ctx script.Context, dt float64) {}
 func (c *Card) Become(ctx script.Context, dealt Dealt) {
 	c.state.Kind = dealt.Kind
 	label(ctx, cardOf(dealt.Kind))
-	ctx.Play("assets/deal.wav")
+	ctx.Play(c.Deal)
 	ctx.Announce(StatusAsked{Who: ctx.ID()})
 }
 

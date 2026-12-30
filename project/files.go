@@ -7,11 +7,13 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/filekind"
 )
 
-// folders are where a game has its files. What is elsewhere is not in a release.
-var folders = []string{"assets", "data", "scenes", "templates"}
+// inRelease are the settings of a game and the folders with its files. What is elsewhere is
+// not in a release.
+var inRelease = []string{api.SettingsTable, "assets", "data", "scenes", "templates"}
 
 // otherFormats are the files that the engine reads and no field holds the path of; the
 // last three belong to models. What has no format, such as the files of a drawing
@@ -28,7 +30,7 @@ const unnameable = "\"'`*<>?|\\:"
 // filesOf returns the paths of the files that a game needs in a release, and those
 // that cannot be in one.
 func filesOf(game fs.FS) (files []string, problems []Problem, err error) {
-	for _, folder := range folders {
+	for _, folder := range inRelease {
 		if _, err := fs.Stat(game, folder); err != nil {
 			continue // not every game has all
 		}

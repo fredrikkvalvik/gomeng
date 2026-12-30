@@ -3,24 +3,16 @@ package api
 import (
 	"fmt"
 	"image"
-	"reflect"
 )
 
 // SheetTable is the name of the DataTable that every game has its sheets in.
 const SheetTable = "sheets"
 
-// SheetRef is the key of a Sheet, or empty. It is for components, which cannot
-// have a Ref of package script.
-type SheetRef string
-
-// RefersTo lets the engine know the type of data.
-func (r SheetRef) RefersTo() reflect.Type { return reflect.TypeFor[Sheet]() }
-
 // Sheet is an image with frames of the same size, counted from 0, row by row from
 // the top left. What is left at the right and the bottom, but too small for a
 // frame, does not count. Sheets are data, in data/sheets.toml.
 type Sheet struct {
-	Image ImageFile // path of a PNG file in the game's directory
+	Image ImageRef // path of a PNG file in the game's directory
 	// FrameSize is the size of a frame, in pixels. If it is 0 and 0, the whole image
 	// is the only frame.
 	FrameSize  Vec2

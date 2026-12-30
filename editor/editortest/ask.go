@@ -169,11 +169,10 @@ func (g *Game) Rebuild(problem string) {
 func (g *Game) ChangeTypes(change func(types *api.Types)) {
 	g.t.Helper()
 	g.now(func(r *run) {
-		types, err := r.host.Types()
+		types, err := r.types()
 		if err != nil {
 			g.t.Fatal("types: ", err)
 		}
-		types.Components = api.ComponentTypes()
 		change(&types)
 		g.send(r, []protocol.Message{protocol.Types{Types: types}})
 	})

@@ -16,6 +16,7 @@ frame = 0
 [[entity.component]]
 type = "Script"
 name = "Tower"
+fields = { Bang = "assets/shot.wav", Shot = "shot" }
 
 [[entity]]
 id = "spw9c3"
@@ -25,7 +26,7 @@ position = [-20.0, 120.0]
 [[entity.component]]
 type = "Script"
 name = "Spawner"
-fields = { Count = 5, Pause = 1.0 }
+fields = { Count = 5, Next = "won", Pause = 1.0, Template = "enemy" }
 
 [[entity]]
 id = "prs5k6"

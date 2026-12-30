@@ -22,7 +22,7 @@ func TestPickAPictureForAnEntry(t *testing.T) {
 					assert.True(t, e.Sees("hero walk"))
 					assert.Contains(t, e.Read("data/flags.toml"), `frame = 5`, "it is not saved yet")
 					e.Press("cmd+s")
-					assert.Contains(t, e.Read("data/flags.toml"), `art = { animation = "walk", frame = 0 }`)
+					assert.Contains(t, e.Read("data/flags.toml"), `art = { animation = "walk", frame = 0, sheet = "hero" }`)
 
 					art.Click()
 					e.Dialog("Choose Art", func(choose *editortest.Scope) { choose.Click("foe 0") })

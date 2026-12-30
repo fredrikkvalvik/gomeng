@@ -7,8 +7,8 @@ import "github.com/fredrikkvalvik/gomeng/engine/script"
 type Surveyor struct {
 	From, To string // IDs
 	At       script.Vec2
-	Width    float64          // of the panel; -1 to leave it
-	Tune     script.SoundFile // empty to leave it
+	Width    float64         // of the panel; -1 to leave it
+	Tune     script.SoundRef // empty to leave it
 
 	Place               script.Vec2
 	Found               bool
@@ -30,7 +30,7 @@ func (s *Surveyor) Update(ctx script.Context, dt float64) {
 	if panel, ok := script.Get[script.Panel](ctx); ok {
 		s.Shown = panel.Size
 	}
-	if s.Tune != "" {
+	if s.Tune.IsSet() {
 		music, _ := script.Get[script.Music](ctx)
 		music.File = s.Tune
 		script.Set(ctx, music)

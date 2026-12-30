@@ -12,6 +12,7 @@ type Goblin struct {
 	Speed  float64 // units per second
 	Side   float64 // where it walks to: -1 is left and 1 is right
 	Bounce float64 // how fast it throws up who jumps on it
+	Stomp  script.SoundRef
 	Beaten bool
 }
 
@@ -49,7 +50,7 @@ func (g *Goblin) Meet(ctx script.Context, touched Touched) {
 	}
 	g.Beaten = true
 	ctx.Send(touched.Hero, Bounced{Speed: g.Bounce})
-	ctx.Play("assets/stomp.wav")
+	ctx.Play(g.Stomp)
 	ctx.SetScale(script.Vec2{X: g.Side, Y: 0.5})
 	vanish(ctx, script.Vec2{Y: 0.375}, 0.4)
 }

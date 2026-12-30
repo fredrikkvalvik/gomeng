@@ -17,7 +17,7 @@ import (
 func TestAChangedImageIsNoticed(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "a.png")
 	paintFile(t, path, image.Pt(4, 4))
-	h := newPainter(t, part(t, "a", "", &scene.Sprite{Image: api.ImageFile(path)}))
+	h := newPainter(t, part(t, "a", "", &scene.Sprite{Image: api.RefTo[api.ImageRef](path)}))
 	h.redraws()
 	h.g.files = newChanges()
 	paintFile(t, path, image.Pt(8, 6))

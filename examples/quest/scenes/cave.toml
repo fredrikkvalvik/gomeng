@@ -74,7 +74,7 @@ bottom = true
 [[entity.component]]
 type = "Script"
 name = "Place"
-fields = { Entrance = "From village", Tune = "cave" }
+fields = { Entrance = "From village", Hero = "hero", Tune = "cave" }
 
 [[entity]]
 id = "3d277h"

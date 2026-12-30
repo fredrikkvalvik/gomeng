@@ -58,7 +58,7 @@ func TestResizeTiles(t *testing.T) {
 
 func TestTilemapFile(t *testing.T) {
 	s, m, _ := withMap(t, []int{1, 0}, []int{0, 2})
-	m.Sheet = "ground"
+	m.Sheet = api.RefTo[api.SheetRef]("ground")
 	file, err := s.Encode()
 	require.NoError(t, err)
 	assert.Contains(t, string(file), "sheet = \"ground\"\ncellSize = [16.0, 16.0]\nrows = [\n  [1, 0],\n  [0, 2],\n]\n")
@@ -88,7 +88,7 @@ func TestTilemapCheck(t *testing.T) {
 	assert.Error(t, check(api.Vec2{X: 16.5, Y: 16}))
 	assert.Error(t, check(api.Vec2{X: math.NaN(), Y: 16}))
 
-	m := Tilemap{Sheet: "ground", Rows: [][]int{{0, 2}}}
+	m := Tilemap{Sheet: api.RefTo[api.SheetRef]("ground"), Rows: [][]int{{0, 2}}}
 	assert.NoError(t, m.CheckTiles(2))
 	assert.EqualError(t, m.CheckTiles(1), `there is no tile 2 in the sheet "ground": it has 1 to 1`)
 }

@@ -14,7 +14,7 @@ import (
 
 // images holds the images of a game by path, each loaded once. One that is not there
 // is nil.
-type images map[api.ImageFile]*graphics.Image
+type images map[api.ImageRef]*graphics.Image
 
 // changes knows when files of the game change. In release builds they never do.
 type changes interface {
@@ -25,10 +25,10 @@ type changes interface {
 
 // loadAll loads images, also after one that is not there. Empty paths have not been
 // chosen yet.
-func (im images) loadAll(files fs.FS, paths ...api.ImageFile) error {
+func (im images) loadAll(files fs.FS, paths ...api.ImageRef) error {
 	var problems []error
 	for _, path := range paths {
-		if path != "" {
+		if path.IsSet() {
 			problems = append(problems, im.load(files, path))
 		}
 	}
@@ -36,13 +36,13 @@ func (im images) loadAll(files fs.FS, paths ...api.ImageFile) error {
 }
 
 // has says if something has asked for an image.
-func (im images) has(path api.ImageFile) bool {
+func (im images) has(path api.ImageRef) bool {
 	_, ok := im[path]
 	return ok
 }
 
 // load makes sure the image at path is there.
-func (im images) load(files fs.FS, path api.ImageFile) error {
+func (im images) load(files fs.FS, path api.ImageRef) error {
 	if im[path] != nil {
 		return nil
 	}
@@ -51,8 +51,8 @@ func (im images) load(files fs.FS, path api.ImageFile) error {
 }
 
 // read takes the image from its file. If that fails, the old one stays.
-func (im images) read(files fs.FS, path api.ImageFile) error {
-	file, err := files.Open(string(path))
+func (im images) read(files fs.FS, path api.ImageRef) error {
+	file, err := files.Open(path.String())
 	if err != nil {
 		return fmt.Errorf("load image: %w", err)
 	}
@@ -72,7 +72,7 @@ func (im images) read(files fs.FS, path api.ImageFile) error {
 func (g *game) shownFiles() iter.Seq[string] {
 	return func(yield func(string) bool) {
 		for path := range g.images {
-			if !yield(string(path)) {
+			if !yield(path.String()) {
 				return
 			}
 		}
@@ -87,7 +87,7 @@ func (g *game) reloadImages() {
 		return
 	}
 	for _, path := range changed {
-		if image := api.ImageFile(path); g.images.has(image) {
+		if image := api.RefTo[api.ImageRef](path); g.images.has(image) {
 			if err := g.images.read(g.source, image); err != nil {
 				g.logger().Warn("image not reloaded, keeping the old one", "error", err)
 			}

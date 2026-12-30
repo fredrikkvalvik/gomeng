@@ -52,7 +52,7 @@ func (c *checker) check() {
 
 // MissingFiles says which files the tables name that are not there. That is no mistake in
 // the data, because one can name a file before making it. has says if there is a file, by
-// its kind, such as api.FileImage, and by what a field has for it.
+// its kind, such as api.RefImage, and by what a field has for it.
 func MissingFiles(types api.Types, tables []api.DataTable, has func(kind, name string) bool) []Problem {
 	c := checker{types: types, tables: tables, hasFile: has}
 	c.check()
@@ -81,8 +81,30 @@ func (c *checker) fields(path []string, known []api.FieldShape, fields []api.Fie
 			c.fail(path, "there is no field %s", f.Name)
 			continue
 		}
-		c.value(append(slices.Clone(path), f.Name), known[at].Shape, f.Value)
+		path := append(slices.Clone(path), f.Name)
+		before := len(c.problems)
+		c.value(path, known[at].Shape, f.Value)
+		if len(c.problems) > before {
+			continue
+		}
+		if limits := known[at].Limits; limits != nil {
+			if number := numberOf(f.Value); !limits.Allows(number) {
+				c.fail(path, "it must be %v, not %v", limits, number)
+			}
+		}
+		if c.table == api.SettingsTable && f.Name == "ID" && f.Value.String != "" {
+			if err := CheckName(f.Value.String); err != nil {
+				c.fail(path, "%v", err)
+			}
+		}
 	}
+}
+
+func numberOf(v api.Value) float64 {
+	if v.Kind == api.KindInt {
+		return float64(v.Int)
+	}
+	return v.Float
 }
 
 func (c *checker) value(path []string, shape api.Shape, v api.Value) {
@@ -124,10 +146,10 @@ func (c *checker) value(path []string, shape api.Shape, v api.Value) {
 		c.fields(path, c.types.Structs[kind.Struct].Fields, withoutKind(v.Fields))
 	case shape.Kind == api.KindStruct:
 		c.fields(path, c.types.Structs[shape.Struct].Fields, v.Fields)
-	case shape.RefersTo != "" && v.String != "" && !c.has(shape.RefersTo, v.String):
-		c.fail(path, "there is no %q in %s", v.String, shape.RefersTo)
-	case shape.File != "" && v.String != "" && c.hasFile != nil && !c.hasFile(shape.File, v.String):
-		c.missing = append(c.missing, Problem{Table: c.table, Key: c.key, Path: path, Text: fmt.Sprintf("there is no %s %q", shape.File, v.String)})
+	case shape.Refers.What == api.RefData && v.String != "" && !c.has(shape.Refers.Table, v.String):
+		c.fail(path, "there is no %q in %s", v.String, shape.Refers.Table)
+	case shape.Refers.IsFile() && v.String != "" && c.hasFile != nil && !c.hasFile(shape.Refers.What, v.String):
+		c.missing = append(c.missing, Problem{Table: c.table, Key: c.key, Path: path, Text: fmt.Sprintf("there is no %s %q", shape.Refers.What, v.String)})
 	case len(shape.Choices) > 0 && v.String != "" && !slices.Contains(shape.Choices, v.String):
 		const many = 20 // are too long for a message
 		if len(shape.Choices) > many {

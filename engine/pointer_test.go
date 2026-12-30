@@ -159,7 +159,7 @@ func TestAnEntityDisappearsDuringADrag(t *testing.T) {
 	assert.Equal(t, []string{"entered {100 50}"}, h.heard("field"), "nothing was dropped on it")
 
 	h.presses(100, 50)
-	require.NoError(t, h.g.switchScene("other"))
+	require.NoError(t, h.g.switchScene(api.RefTo[api.SceneRef]("other")))
 	h.moves(120, 50)
 	h.releases(120, 50)
 	assert.Empty(t, logs.String())

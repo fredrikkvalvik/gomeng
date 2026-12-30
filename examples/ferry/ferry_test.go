@@ -11,6 +11,7 @@ import (
 
 	"github.com/fredrikkvalvik/gomeng/engine/gametest"
 	"github.com/fredrikkvalvik/gomeng/engine/script"
+	"github.com/fredrikkvalvik/gomeng/examples/ferry/scripts"
 )
 
 func skipIfShort(t *testing.T) {
@@ -30,7 +31,7 @@ type skipper struct {
 
 // newSkipper returns the game at the start of a day.
 func newSkipper(t *testing.T) *skipper {
-	s := &skipper{Game: gametest.StartAt(t, config, "day"), t: t}
+	s := &skipper{Game: gametest.StartAt(t, scripts.Host(), "day"), t: t}
 	s.last = s.boat()
 	s.Step()
 	return s
@@ -286,7 +287,7 @@ func (s *skipper) over() (over bool) {
 
 func TestTheWholeGame(t *testing.T) {
 	skipIfShort(t)
-	g := gametest.Start(t, config)
+	g := gametest.Start(t, scripts.Host())
 	g.Wait(0.5)
 	assert.EqualValues(t, "assets/music.wav", g.Music())
 	assert.Equal(t, "Play", g.Selected())

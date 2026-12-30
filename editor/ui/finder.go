@@ -6,12 +6,15 @@ import (
 	"math"
 	"path"
 	"slices"
+	"strconv"
 	"strings"
 	"unicode"
 
 	"github.com/wailsapp/wails/v3/pkg/fluidui"
 
 	"github.com/fredrikkvalvik/gomeng/editor/session"
+	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/data"
 )
 
 // finder is the list that goes to anything: the user types a part of a name, and picks one
@@ -23,6 +26,7 @@ type finder struct {
 	all   []found // everything there is, or the commands for one of them
 	query string  // what the list shows the matches of
 	shown []found // those
+	uses  []found // the places that use something, which are all there is then, or nil
 
 	about  *found   // what the commands in the list are for, or nil
 	naming *command // the one that the user types a name for, or nil
@@ -60,20 +64,47 @@ func (f *finder) start() {
 	if !f.m.hasScene.Get() || ui == nil || !f.m.finishTyping() {
 		return
 	}
-	f.about, f.naming = nil, nil
+	f.about, f.naming, f.uses = nil, nil, nil
 	f.m.report(f.fill(f.everything(), "", ""))
+	f.open.Set(true)
+}
+
+// usesCommand lists the places that refer to a thing, to go to one of them.
+func (m *model) usesCommand() command {
+	return command{id: "uses", label: "Used by…", apart: true, can: m.isOpen, do: func(of thing) { m.finder.showUses(of.target()) }}
+}
+
+func (f *finder) showUses(of data.Target) {
+	if !f.m.finishTyping() {
+		return
+	}
+	uses, err := f.m.session().Uses()
+	if err != nil {
+		f.m.report(err)
+		return
+	}
+	f.about, f.naming, f.uses = nil, nil, []found{}
+	for i, u := range uses {
+		if u.To == of {
+			f.uses = append(f.uses, found{id: "use:" + strconv.Itoa(i), name: u.String(), mark: f.m.markOf(u.At), at: u.At})
+		}
+	}
+	f.m.report(f.fill(f.uses, "", ""))
 	f.open.Set(true)
 }
 
 // fill lists other things, with a search and one of them chosen.
 func (f *finder) fill(all []found, query, chosen string) error {
 	ui := f.m.ui.Load()
-	name := "Name"
-	if f.about != nil {
+	name, empty := "Name", "Nothing has that name."
+	switch {
+	case f.about != nil:
 		name = f.about.name
+	case f.uses != nil && len(f.uses) == 0:
+		empty = "Nothing uses it."
 	}
 	if list, ok := ui.Lookup(findingID); ok {
-		list.Command.Placeholder = name
+		list.Command.Placeholder, list.Command.EmptyText = name, empty
 	}
 	f.all, f.query = all, query
 	return errors.Join(ui.SetCommandQuery(findingID, query), f.show(chosen))
@@ -258,6 +289,9 @@ func (f *finder) stepAside(question *fluidui.Property[bool]) {
 
 // everything lists all there is to go to. Of equal matches, the first ones here come first.
 func (f *finder) everything() []found {
+	if f.uses != nil {
+		return f.uses
+	}
 	m := f.m
 	var all []found
 	for _, files := range []struct {
@@ -269,13 +303,18 @@ func (f *finder) everything() []found {
 			all = append(all, found{id: files.detail + ":" + name, name: plainTitle(name), detail: files.detail, mark: m.markOf(at), at: at})
 		}
 	}
-	for _, t := range m.tables.Get() {
+	tables := m.tables.Get()
+	if at := slices.IndexFunc(tables, func(t session.Table) bool { return t.Name == api.SettingsTable }); at >= 0 {
+		all = append(all, found{id: "settings", name: settingsTitle, detail: "game", mark: settingsMark, at: gameSettings})
+		tables = slices.Delete(slices.Clone(tables), at, at+1)
+	}
+	for _, t := range tables {
 		all = append(all, found{id: "table:" + t.Name, name: t.Name, detail: "data", mark: dataMark, at: session.Place{Table: t.Name}})
 	}
 	for _, e := range m.entities.Get() {
 		all = append(all, found{id: "entity:" + e.ID, name: e.Name, detail: e.Main, at: session.Place{Scene: m.sceneFile.Get(), Entity: e.ID}})
 	}
-	for _, t := range m.tables.Get() {
+	for _, t := range tables {
 		for _, e := range t.Entries {
 			all = append(all, found{id: "entry:" + t.Name + "/" + e.Key, name: e.Key, detail: t.Name, mark: dataMark, at: session.Place{Table: t.Name, Key: e.Key}})
 		}
@@ -284,7 +323,7 @@ func (f *finder) everything() []found {
 		all = append(all, found{id: "script:" + name, name: name, detail: "script", mark: scriptMark, do: func() { m.openScript(name) }})
 	}
 	for _, file := range m.files.Get() {
-		all = append(all, found{id: "file:" + file.Path, name: path.Base(file.Path), detail: path.Dir(file.Path), mark: assetKind{file: file.Kind}.mark(), do: func() {
+		all = append(all, found{id: "file:" + file.Path, name: path.Base(file.Path), detail: path.Dir(file.Path), mark: kindMark(api.RefKind{What: file.Kind}), do: func() {
 			m.browser.start(anyKind, file.Path)
 			m.browser.search.Set(strings.TrimSuffix(path.Base(file.Path), path.Ext(file.Path))) // or it could be far down in its folder
 			m.panels.reveal(filesView)

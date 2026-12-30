@@ -32,6 +32,7 @@ type = "Menu"
 [[entity.component]]
 type = "Script"
 name = "PauseMenu"
+fields = { Menu = "menu" }
 
 [[entity]]
 id = "psw3v8"

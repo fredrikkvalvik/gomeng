@@ -11,6 +11,7 @@ import (
 
 	"github.com/fredrikkvalvik/gomeng/engine/gametest"
 	"github.com/fredrikkvalvik/gomeng/engine/script"
+	"github.com/fredrikkvalvik/gomeng/examples/quest/scripts"
 )
 
 func skipIfShort(t *testing.T) {
@@ -26,7 +27,7 @@ type quester struct {
 }
 
 func newQuester(t *testing.T) *quester {
-	q := &quester{gametest.Start(t, config), t}
+	q := &quester{gametest.Start(t, scripts.Host()), t}
 	q.wait(1)
 	return q
 }
@@ -83,7 +84,7 @@ func (q *quester) words(window, name string) string {
 
 // tune is the music that plays.
 func (q *quester) tune() string {
-	return strings.TrimSuffix(strings.TrimPrefix(string(q.Music()), "assets/music-"), ".wav")
+	return strings.TrimSuffix(strings.TrimPrefix(q.Music(), "assets/music-"), ".wav")
 }
 
 // open returns the window on top.
@@ -330,6 +331,7 @@ func (q *quester) fights() bool {
 		if free("Next") {
 			q.chooses("Next")
 			assert.False(q.t, q.Shown("Fight"))
+			assert.Zero(q.t, q.loud("found.wav"), "a fight has its own sounds")
 			return strings.HasPrefix(words, "You win")
 		}
 		health, most := number("Hero name")
@@ -513,6 +515,8 @@ func TestLostFight(t *testing.T) {
 	}
 	assert.Equal(t, "Everything goes dark...", q.words("Fight", "Words"))
 	q.chooses("Next")
+	q.wait(1)
+	assert.Zero(t, q.loud("heal.wav"), "a fight has its own sounds")
 	q.until("home", func() bool { return q.Scene() == "village" && q.Shown("Dialogue") })
 	assert.Contains(t, q.reads(), "You wake up")
 	assert.Contains(t, q.stats(), "Health 24 of 24")
@@ -569,6 +573,8 @@ func TestFleeAndHeal(t *testing.T) {
 	q.stands(8, 33)
 	q.types("Tab")
 	q.chooses("2")
+	q.wait(1)
+	assert.Positive(t, q.loud("heal.wav"))
 	assert.False(t, hurt())
 	assert.False(t, q.has("Potion"), "it is used up")
 	q.fits("Bag window")
@@ -643,17 +649,56 @@ func TestSaves(t *testing.T) {
 	q.ends()
 }
 
+// loud says how loud a file is heard now.
+func (q *quester) loud(file string) (volume float64) {
+	for _, sound := range q.Sounds() {
+		if sound.File.String() == "assets/"+file {
+			volume += sound.Volume
+		}
+	}
+	return volume
+}
+
+// What the hero gets has a sound, wherever it comes from.
+func TestSoundsOfTheStory(t *testing.T) {
+	q := newQuester(t)
+	q.begins()
+	hears := func(found, heal bool, why string) {
+		t.Helper()
+		q.wait(2)
+		assert.Equal(t, found, q.loud("found.wav") > 0, "found: %s", why)
+		assert.Equal(t, heal, q.loud("heal.wav") > 0, "heal: %s", why)
+		q.wait(60)
+	}
+	q.uses("Chest", 21, 24)
+	hears(true, false, "a chest")
+	q.reads()
+	hears(false, false, "a chest that was opened before")
+	q.uses("Person", 19, 19)
+	q.reads()
+	hears(false, true, "potions and a rest")
+	q.uses("Person", 19, 19)
+	for q.in("Dialogue", "Choices").Hidden() {
+		q.types("Space")
+	}
+	q.chooses("2")
+	hears(false, false, "coins are paid")
+	q.reads()
+	hears(true, false, "a potion is bought")
+	q.uses("Person", 19, 19)
+	q.reads("Rest")
+	hears(false, true, "a rest")
+	q.stands(36, 3)
+	q.until("the cave", func() bool { return q.Scene() == "cave" && len(q.All("Hero")) > 0 })
+	q.uses("Chest", 11, 32)
+	hears(true, false, "a chest with only coins")
+	q.ends()
+}
+
 func TestSounds(t *testing.T) {
 	q := newQuester(t)
 	q.begins()
-	loud := func(file string) (volume float64) {
-		for _, sound := range q.Sounds() {
-			if sound.File == script.SoundFile("assets/"+file) {
-				volume += sound.Volume
-			}
-		}
-		return volume
-	}
+	loud := q.loud
 	q.wait(60)
 	assert.InDelta(t, 0.45, loud("music-village.wav"), 0.01)
 	q.uses("Person", 15, 11)

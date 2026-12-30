@@ -6,6 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/fredrikkvalvik/gomeng/engine/gametest"
+	"github.com/fredrikkvalvik/gomeng/examples/bird/scripts"
 )
 
 // flies flaps whenever the bird is lower than the next gap.
@@ -32,7 +33,7 @@ func flies(t *testing.T, g *gametest.Game, done func() bool) {
 }
 
 func TestThroughTheGaps(t *testing.T) {
-	g := gametest.Start(t, config)
+	g := gametest.Start(t, scripts.Host())
 	g.Wait(1)
 	assert.Equal(t, 140., g.Find("Bird").Position().Y, "it waits for the first flap")
 	assert.Empty(t, g.All("Pipes"))
@@ -58,7 +59,7 @@ func TestThroughTheGaps(t *testing.T) {
 }
 
 func TestTheGroundEndsTheGame(t *testing.T) {
-	g := gametest.Start(t, config)
+	g := gametest.Start(t, scripts.Host())
 	g.Press("flap")
 	g.Wait(1.5)
 	assert.InDelta(t, 280, g.Find("Bird").Position().Y, 3)

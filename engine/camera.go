@@ -13,7 +13,7 @@ func (g *game) unit(e *scene.Entity) float64 {
 	if e.IsFixed() {
 		return 1
 	}
-	return cmp.Or(g.config.UnitPixels, 1)
+	return cmp.Or(g.settings.UnitPixels, 1)
 }
 
 // lens turns places in the scene into places on the game's screen. It is the
@@ -27,7 +27,7 @@ type lens struct {
 // lens looks through the first camera of the current scene, or else of the
 // global one. Without a camera, the scene's origin is the corner of the screen.
 func (g *game) lens() lens {
-	unit := cmp.Or(g.config.UnitPixels, 1)
+	unit := cmp.Or(g.settings.UnitPixels, 1)
 	e := g.find(scene.Has[scene.Camera])
 	if e == nil {
 		return lens{camera: scene.Matrix{A: unit, D: unit}, unit: unit}
@@ -78,7 +78,7 @@ func (g *game) view() api.View {
 	camera, screen := g.lens().camera, g.screen()
 	size := api.Vec2{X: float64(screen.X) / camera.A, Y: float64(screen.Y) / camera.D}
 	pixel := 0.
-	if g.config.SmallScreen {
+	if g.settings.SmallScreen {
 		pixel = 1 / camera.A
 	}
 	return api.View{

@@ -17,6 +17,7 @@ func init() {
 // towerParts is a panel with what a tower is made of.
 func towerParts(t *script.Tool, k *TowerKind) {
 	t.Field(&k.Does)
+	t.Field(&k.Template)
 	t.Field(&k.Look)
 	if k.Does == shoots {
 		t.Field(&k.Shot)
@@ -28,14 +29,17 @@ func towerParts(t *script.Tool, k *TowerKind) {
 	}
 
 	tower := script.Ref[TowerKind](t.Key())
+	var template script.TemplateRef // a new card is made of the same as the others
 	for _, key := range script.AllData[CardKind]() {
-		if card := cardOf(key); card.Tower == tower {
+		card := cardOf(key)
+		if card.Tower == tower {
 			t.Text("Card: " + card.Name)
 			return
 		}
+		template = card.Template
 	}
 	if t.Button("Make a card") {
-		t.SetData(freeCard(t.Key()), CardKind{Name: titled(t.Key()), Look: k.Look, Cost: 1, Tower: tower, Copies: 1})
+		t.SetData(freeCard(t.Key()), CardKind{Name: titled(t.Key()), Look: k.Look, Template: template, Cost: 1, Tower: tower, Copies: 1})
 	}
 }
 

@@ -12,7 +12,7 @@ func init() {
 
 // Score counts the gaps in the Text of its entity.
 type Score struct {
-	Sound script.SoundFile
+	Sound script.SoundRef
 
 	Gaps int
 }

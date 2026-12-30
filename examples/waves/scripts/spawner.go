@@ -3,18 +3,16 @@ package scripts
 import "github.com/fredrikkvalvik/gomeng/engine/script"
 
 func init() {
-	script.Register(func() script.Script {
-		return &Spawner{Template: "enemy", Count: 5, Pause: 1, Next: "won"}
-	})
+	script.Register(func() script.Script { return &Spawner{Count: 5, Pause: 1} })
 }
 
 // Spawner makes a wave of enemies, and goes to the next scene when all of them
 // are gone.
 type Spawner struct {
-	Template script.TemplateName
+	Template script.TemplateRef
 	Count    int
 	Pause    float64 // seconds between two enemies
-	Next     script.SceneName
+	Next     script.SceneRef
 
 	// How far the wave is.
 	Made int

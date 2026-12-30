@@ -8,6 +8,7 @@ position = [0.0, 0.0]
 [[entity.component]]
 type = "Script"
 name = "Director"
+fields = { Boss = "assets/boss.wav", Horde = "assets/horde.wav" }
 
 [[entity.component]]
 type = "Script"
@@ -78,6 +79,7 @@ position = [0.0, 0.0]
 [[entity.component]]
 type = "Script"
 name = "Swarm"
+fields = { Beaten = "assets/beaten.wav", Dart = "dart", Hit = "assets/hit.wav", Number = "number", Poof = "poof", Spit = "assets/spit.wav" }
 
 [[entity]]
 id = "t3m8c3"
@@ -87,6 +89,11 @@ position = [0.0, 0.0]
 [[entity.component]]
 type = "Script"
 name = "Gems"
+fields = { Heal = "assets/heal.wav", HeartTemplate = "heart", Kinds = [
+  { Sheet = "gem-small", Template = "gem-small", Worth = 1 },
+  { Sheet = "gem-medium", Template = "gem-medium", Worth = 3 },
+  { Sheet = "gem-large", Template = "gem-large", Worth = 10 },
+], Take = "assets/gem.wav" }
 
 [[entity]]
 id = "wxcg6x"
@@ -97,6 +104,7 @@ layer = 3
 [[entity.component]]
 type = "Script"
 name = "Hero"
+fields = { Hurt = "assets/hurt.wav", Poof = "poof" }
 
 [[entity.component]]
 type = "Script"
@@ -418,6 +426,7 @@ type = "Menu"
 [[entity.component]]
 type = "Script"
 name = "Choice"
+fields = { Sound = "assets/level.wav" }
 
 [[entity]]
 id = "myw75q"
@@ -742,6 +751,7 @@ type = "Menu"
 [[entity.component]]
 type = "Script"
 name = "PauseMenu"
+fields = { Game = "main", Menu = "menu" }
 
 [[entity]]
 id = "mrj9kn"
@@ -892,6 +902,7 @@ type = "Menu"
 [[entity.component]]
 type = "Script"
 name = "End"
+fields = { Game = "main", Lost = "assets/lost.wav", Menu = "menu", Won = "assets/won.wav" }
 
 [[entity]]
 id = "7e2w2r"

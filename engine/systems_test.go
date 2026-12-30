@@ -90,7 +90,7 @@ func TestSystemsOfTwoGames(t *testing.T) {
 	g := newSmall(t, "")
 	add(t, g, kite("kite1", ""))
 	g.step(0.5)
-	stage, err := NewStage(Config{Width: 200, Height: 100, Scripts: scripts.Host(), Scene: "main"})
+	stage, err := NewStage(scripts.Host())
 	require.NoError(t, err)
 	t.Cleanup(stage.scripts.Close)
 	require.NoError(t, stage.Restart("", t.TempDir()))

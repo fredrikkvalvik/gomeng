@@ -97,6 +97,6 @@ func TestTestingInBothModes(t *testing.T) {
 		"sub/sub.go": "package sub\n",
 	})
 	var out bytes.Buffer
-	assert.EqualError(t, Test(t.Context(), dir, &out), "the tests failed")
+	assert.ErrorContains(t, Test(t.Context(), dir, &out), "the tests failed")
 	assert.Regexp(t, `(?s)^With the scripts built in:.*no test files.*With scripts that reload:.*only with dev`, out.String())
 }

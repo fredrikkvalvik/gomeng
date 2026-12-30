@@ -8,20 +8,8 @@ import (
 	"github.com/fredrikkvalvik/gomeng/examples/looks/scripts"
 )
 
-var config = engine.Config{
-	Title:       "Looks",
-	Width:       320,
-	Height:      180,
-	UnitPixels:  16, // a tile is one unit
-	Filter:      engine.Crisp,
-	SmallScreen: false,
-	WholeSteps:  false,
-	Scripts:     scripts.Host(),
-	Scene:       "main",
-}
-
 func main() {
-	if err := engine.Run(config); err != nil {
+	if err := engine.Run(scripts.Host()); err != nil {
 		log.Fatal(err)
 	}
 }

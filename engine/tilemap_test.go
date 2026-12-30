@@ -33,8 +33,8 @@ groups = [{ name = "wall", frames = [0] }]
 func newMapper(t *testing.T, entities ...scene.EntityData) *hand {
 	t.Helper()
 	h := newPainter(t)
-	h.g.images["tiles.png"] = blank(32, 8)
-	t.Cleanup(func() { delete(h.g.images, "tiles.png") })
+	h.g.images[api.RefTo[api.ImageRef]("tiles.png")] = blank(32, 8)
+	t.Cleanup(func() { delete(h.g.images, api.RefTo[api.ImageRef]("tiles.png")) })
 	h.paints(ground)
 	for _, e := range entities {
 		add(t, h.g, e)
@@ -47,7 +47,9 @@ func tilemap(sheet api.SheetRef, rows ...[]int) *scene.Tilemap {
 }
 
 // lake is a map of 3 by 2 cells: 1 is a wall, 2 is water.
-func lake() *scene.Tilemap { return tilemap("ground", []int{0, 1, 0}, []int{0, 2, 0}) }
+func lake() *scene.Tilemap {
+	return tilemap(api.RefTo[api.SheetRef]("ground"), []int{0, 1, 0}, []int{0, 2, 0})
+}
 
 func placed(data scene.EntityData, x, y float64) scene.EntityData {
 	data.Transform.Position = api.Vec2{X: x, Y: y}
@@ -55,7 +57,7 @@ func placed(data scene.EntityData, x, y float64) scene.EntityData {
 }
 
 func TestMapsForScripts(t *testing.T) {
-	h := newMapper(t, part(t, "trees", "", tilemap("tall", []int{0, 1})))
+	h := newMapper(t, part(t, "trees", "", tilemap(api.RefTo[api.SheetRef]("tall"), []int{0, 1})))
 	logs := logged(t)
 	add(t, h.g, withScript(part(t, "map", "", lake()), "Walker"))
 	h.g.step(0.1)
@@ -123,7 +125,7 @@ func moved(x, y float64) scene.Matrix { return scene.Matrix{A: 1, D: 1, X: x, Y:
 
 func TestTallTiles(t *testing.T) {
 	h := newMapper(t)
-	add(t, h.g, part(t, "trees", "", tilemap("tall", []int{0, 0, 0}, []int{0, 0, 0}, []int{0, 1, 0})))
+	add(t, h.g, part(t, "trees", "", tilemap(api.RefTo[api.SheetRef]("tall"), []int{0, 0, 0}, []int{0, 0, 0}, []int{0, 1, 0})))
 	trees := h.g.Entity("trees")
 	assert.Equal(t, []scene.Rect{{Min: api.Vec2{X: -4, Y: -4}, Max: api.Vec2{X: 28, Y: 12}}}, h.g.Areas(trees))
 	for p, hit := range map[api.Vec2]bool{
@@ -180,11 +182,11 @@ func TestDepthSort(t *testing.T) {
 	h := newMapper(t,
 		part(t, "sky", ""),
 		part(t, "ground", "", lake(), &scene.DepthSort{}),
-		placed(part(t, "low", "ground", &scene.Sprite{Sheet: "ground"}), 12, 5),
+		placed(part(t, "low", "ground", &scene.Sprite{Sheet: api.RefTo[api.SheetRef]("ground")}), 12, 5),
 		part(t, "bar", "low"),
 		placed(part(t, "high", "ground"), 12, 1),
 		part(t, "last", ""),
-		part(t, "trees", "ground", tilemap("tall", []int{0, 1}, []int{0, 1})),
+		part(t, "trees", "ground", tilemap(api.RefTo[api.SheetRef]("tall"), []int{0, 1}, []int{0, 1})),
 		placed(part(t, "climber", "trees"), 0, 3),
 		part(t, "folder", "ground", &scene.DepthSort{}),
 		placed(part(t, "inside", "folder"), 0, 7))
@@ -216,6 +218,6 @@ func TestDepthSort(t *testing.T) {
 func TestOrigin(t *testing.T) {
 	h := newMapper(t)
 	h.paints(strings.Replace(painted, "frameSize = [2.0, 2.0]", "frameSize = [2.0, 2.0]\norigin = \"bottom\"", 1))
-	add(t, h.g, part(t, "hero", "", &scene.Sprite{Sheet: "hero"}))
+	add(t, h.g, part(t, "hero", "", &scene.Sprite{Sheet: api.RefTo[api.SheetRef]("hero")}))
 	assert.Equal(t, []scene.Rect{{Min: api.Vec2{X: -1, Y: -2}, Max: api.Vec2{X: 1}}}, h.g.Areas(h.g.Entity("hero")))
 }

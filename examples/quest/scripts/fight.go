@@ -12,9 +12,6 @@ func init() {
 	script.Register(func() script.Script { return &Fight{Pause: 0.8, Slots: 4} })
 }
 
-// fightTune is the music of all fights.
-const fightTune = "fight"
-
 // The parts of a fight.
 const (
 	choosing = "choosing" // what to do
@@ -37,6 +34,13 @@ var (
 type Fight struct {
 	Pause float64 // seconds after each move
 	Slots int     // how many buttons there are for skills and items, named 1, 2 and so on
+
+	Tune  script.Ref[Tune]
+	Hit   script.SoundRef // the foe is hit
+	Miss  script.SoundRef
+	Hurt  script.SoundRef // the hero is hit
+	Level script.SoundRef // the hero gets to a new level
+	Home  script.SceneRef // where the hero wakes up after losing
 
 	state fightState
 }
@@ -85,7 +89,7 @@ func (f *Fight) Begin(ctx script.Context, asked FightAsked) {
 	write(ctx, "Foe name", kind.Name)
 	fill(ctx, "Foe health", kind.Health, kind.Health)
 	f.showHero(ctx)
-	ctx.Announce(TuneAsked{Name: fightTune})
+	ctx.Announce(TuneAsked{Tune: f.Tune, Briefly: true})
 	open(ctx)
 	f.choose(ctx, "The "+kind.Name+" wants a fight!")
 }
@@ -99,7 +103,7 @@ func (f *Fight) Follow(ctx script.Context, changed StoryChanged) {
 	f.showHero(ctx)
 	switch {
 	case f.state.Part == won && changed.Tale.Level > before.Level:
-		ctx.Play("assets/level.wav")
+		ctx.Play(f.Level)
 		write(ctx, "Words", fmt.Sprintf("%s\nYou are now level %d! You feel strong and rested.", f.prize(), changed.Tale.Level))
 	case changed.Tale.Health == 0 && f.state.Part != lost:
 		f.lose(ctx)
@@ -213,7 +217,7 @@ func (f *Fight) strike(ctx script.Context, words string, times int, sure bool) {
 	f.busy(ctx, words)
 	lunge(ctx, "Fighter", heroPlace, 24)
 	if !sure && f.state.Luck.Int(100) < kind.Dodges {
-		ctx.Play("assets/miss.wav")
+		ctx.Play(f.Miss)
 		write(ctx, "Words", words+" The "+kind.Name+" dodges!")
 		f.pop(ctx, "Miss", foePlace)
 		return
@@ -244,7 +248,6 @@ func (f *Fight) useItem(ctx script.Context, i int) {
 	f.busy(ctx, "You use the "+chosen.Name+".")
 	ctx.Announce(Happened{Take: []string{chosen.Name}, Health: chosen.Heals})
 	if chosen.Heals > 0 {
-		ctx.Play("assets/heal.wav")
 		f.pop(ctx, fmt.Sprintf("+%d", chosen.Heals), heroPlace)
 	}
 	if chosen.Hurts > 0 {
@@ -271,7 +274,7 @@ func (f *Fight) hurt(ctx script.Context, damage int) {
 	fill(ctx, "Foe health", f.state.Health, kind.Health)
 	f.pop(ctx, strconv.Itoa(damage), foePlace)
 	flash(ctx, "Foe")
-	ctx.Play("assets/hit.wav")
+	ctx.Play(f.Hit)
 	if f.state.Health > 0 {
 		return
 	}
@@ -283,7 +286,7 @@ func (f *Fight) hurt(ctx script.Context, damage int) {
 	})
 	ctx.Announce(Happened{
 		Learn: append([]string{f.state.Foe}, kind.Learn...), Give: kind.Loot,
-		Coins: kind.Coins, Experience: kind.Experience, Spirit: 1,
+		Coins: kind.Coins, Experience: kind.Experience, Spirit: 1, Quietly: true,
 	})
 }
 
@@ -329,7 +332,7 @@ func (f *Fight) FoeMoves(ctx script.Context, due FoeDue) {
 	lunge(ctx, "Foe", foePlace, -24)
 	flash(ctx, "Fighter")
 	f.pop(ctx, strconv.Itoa(damage), heroPlace)
-	ctx.Play("assets/hurt.wav")
+	ctx.Play(f.Hurt)
 	ctx.Announce(Happened{Health: -damage})
 }
 
@@ -367,8 +370,8 @@ func (f *Fight) leave(ctx script.Context) {
 	case fled:
 		ctx.Send(foe, Escaped{})
 	case lost:
-		ctx.Announce(Happened{Rest: true})
-		ctx.Announce(TravelAsked{Scene: "village", Entrance: "Home"})
+		ctx.Announce(Happened{Rest: true, Quietly: true})
+		ctx.Announce(TravelAsked{Scene: f.Home, Entrance: "Home"})
 		return
 	}
 	ctx.Announce(FightEnded{})

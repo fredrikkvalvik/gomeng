@@ -4,7 +4,6 @@ import (
 	"errors"
 	"fmt"
 	"reflect"
-	"slices"
 	"sync"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
@@ -13,9 +12,6 @@ import (
 // Reference is a string type that holds the key of an entry of data.
 type Reference interface{ RefersTo() reflect.Type }
 
-// FileRef is a string type that names a file of some kind.
-type FileRef interface{ FileKind() string }
-
 // Chooser is a string type that can only have some values.
 type Chooser interface{ Choices() []string }
 
@@ -23,8 +19,8 @@ type Chooser interface{ Choices() []string }
 type noData struct{ typ reflect.Type }
 
 func (e noData) Error() string {
-	if _, ok := reflect.New(e.typ).Elem().Interface().(FileRef); ok {
-		return fmt.Sprintf("a file needs no Ref: use %s", e.typ.Name())
+	if isReference(e.typ) {
+		return fmt.Sprintf("it needs no Ref: use %s", e.typ.Name())
 	}
 	return fmt.Sprintf("it refers to %s, which is not registered as data", e.typ.Name())
 }
@@ -66,6 +62,9 @@ func (s *Shapes) Of(t reflect.Type) (api.Shape, error) {
 	if t == reflect.TypeOf(api.Vec3{}) {
 		return api.Shape{Kind: api.KindList, Vec3: true}, nil
 	}
+	if isReference(t) {
+		return s.ofReference(t)
+	}
 	switch t.Kind() {
 	case reflect.Bool:
 		return api.Shape{Kind: api.KindBool}, nil
@@ -90,6 +89,11 @@ func (s *Shapes) Of(t reflect.Type) (api.Shape, error) {
 	return api.Shape{}, fmt.Errorf("a %s cannot be in data", t.Kind())
 }
 
+func (s *Shapes) ofReference(t reflect.Type) (api.Shape, error) {
+	empty := reflect.New(t).Elem().Interface().(reference)
+	return api.Shape{Kind: empty.Value().Kind, Refers: empty.RefersTo()}, nil
+}
+
 func (s *Shapes) ofString(t reflect.Type) (api.Shape, error) {
 	shape := api.Shape{Kind: api.KindString}
 	switch x := reflect.New(t).Elem().Interface().(type) {
@@ -98,17 +102,7 @@ func (s *Shapes) ofString(t reflect.Type) (api.Shape, error) {
 		if !ok {
 			return shape, noData{x.RefersTo()}
 		}
-		shape.RefersTo = name
-	case FileRef:
-		switch kind := x.FileKind(); kind {
-		case api.FileImage, api.FileModel, api.FileSound, api.FileFont, api.FileTemplate, api.FileScene:
-			shape.File = kind
-		default:
-			problem := fmt.Sprintf("%s: there is no kind of file %q", t.Name(), kind)
-			if !slices.Contains(s.Problems, problem) { // one is enough for all fields of the type
-				s.Problems = append(s.Problems, problem)
-			}
-		}
+		shape.Refers = api.RefKind{What: api.RefData, Table: name}
 	case Chooser:
 		shape.Choices = x.Choices()
 	}

@@ -13,7 +13,7 @@ func number(n int64) api.Value { return api.Value{Kind: api.KindInt, Int: n} }
 
 func table(t *testing.T) []api.DataTable {
 	t.Helper()
-	entries, err := Decode([]byte(monsters))
+	entries, err := Decode("monsters", []byte(monsters))
 	require.NoError(t, err)
 	return []api.DataTable{{Name: "items"}, {Name: "monsters", Entries: entries}}
 }
@@ -50,7 +50,7 @@ func TestEditsAndTheirReverse(t *testing.T) {
 			assert.Equal(t, c.keys, keys)
 			back, redo, err := Apply(after, undo)
 			require.NoError(t, err)
-			assert.Equal(t, monsters, string(Encode(back[1].Entries)))
+			assert.Equal(t, monsters, string(Encode("monsters", back[1].Entries)))
 			again, _, err := Apply(back, redo)
 			require.NoError(t, err)
 			assert.Equal(t, after, again)

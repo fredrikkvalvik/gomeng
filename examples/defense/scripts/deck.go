@@ -102,7 +102,7 @@ func (d *Deck) draw(ctx script.Context, count int) {
 		}
 		kind := d.state.Draw[last]
 		d.state.Draw = d.state.Draw[:last]
-		card := ctx.SpawnUnder(ctx.ID(), "card", script.Vec2{X: -180})
+		card := ctx.SpawnUnder(ctx.ID(), cardOf(kind).Template, script.Vec2{X: -180})
 		ctx.Send(card, Dealt{Kind: kind})
 		d.state.Hand = append(d.state.Hand, held{Card: card, Kind: kind})
 	}

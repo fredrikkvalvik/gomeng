@@ -17,7 +17,19 @@ type Gems struct {
 	Heart float64 // how likely an enemy leaves a heart, from 0 to 1
 	Seed  int     // as in Swarm
 
+	Kinds         []GemKind // from the least worth to the most
+	HeartTemplate script.TemplateRef
+
+	Heal, Take script.SoundRef // when a heart or a gem reaches the hero
+
 	state gemsState
+}
+
+// GemKind is what a gem looks like from some worth on.
+type GemKind struct {
+	Worth    int
+	Template script.TemplateRef
+	Sheet    script.SheetRef // that of the template, for a gem that becomes worth more
 }
 
 type gemsState struct {
@@ -54,10 +66,10 @@ func (g *Gems) Fall(ctx script.Context, beaten Beaten) {
 		return
 	}
 	if !g.reuse(ctx, beaten) {
-		g.add(ctx, templateFor(beaten.Worth), drop{At: beaten.At, Worth: beaten.Worth})
+		g.add(ctx, g.kindFor(beaten.Worth).Template, drop{At: beaten.At, Worth: beaten.Worth})
 	}
 	if g.state.Dice.Chance(g.Heart) || beaten.Heart > 0 && g.state.Dice.Chance(beaten.Heart) {
-		g.add(ctx, "heart", drop{At: beaten.At.Add(script.Vec2{X: 0.5}), Heals: heartHealth})
+		g.add(ctx, g.HeartTemplate, drop{At: beaten.At.Add(script.Vec2{X: 0.5}), Heals: heartHealth})
 	}
 }
 
@@ -76,7 +88,7 @@ func (g *Gems) reuse(ctx script.Context, beaten Beaten) bool {
 		d.At, d.Worth = beaten.At, d.Worth+beaten.Worth
 		e.SetPosition(d.At)
 		sprite, _ := script.Get[script.Sprite](e)
-		sprite.Sheet = script.SheetRef(templateFor(d.Worth))
+		sprite.Sheet = g.kindFor(d.Worth).Sheet
 		script.Set(e, sprite)
 		g.state.Drops = append(append(g.state.Drops[:i], g.state.Drops[i+1:]...), d)
 		return true
@@ -84,20 +96,20 @@ func (g *Gems) reuse(ctx script.Context, beaten Beaten) bool {
 	return false
 }
 
-func (g *Gems) add(ctx script.Context, template script.TemplateName, d drop) {
+func (g *Gems) add(ctx script.Context, template script.TemplateRef, d drop) {
 	d.ID = ctx.Spawn(template, d.At)
 	g.state.Drops = append(g.state.Drops, d)
 }
 
-// templateFor returns the template of a gem, which has the name of its sheet.
-func templateFor(worth int) script.TemplateName {
-	switch {
-	case worth >= 10:
-		return "gem-large"
-	case worth >= 3:
-		return "gem-medium"
+// kindFor returns the last kind that a gem is worth enough for.
+func (g *Gems) kindFor(worth int) GemKind {
+	var fits GemKind
+	for _, kind := range g.Kinds {
+		if worth >= kind.Worth {
+			fits = kind
+		}
 	}
-	return "gem-small"
+	return fits
 }
 
 func (g *Gems) Update(ctx script.Context, dt float64) {
@@ -130,11 +142,11 @@ func (g *Gems) Update(ctx script.Context, dt float64) {
 	}
 	g.state.Drops = left
 	if heals > 0 {
-		ctx.Play("assets/heal.wav")
+		ctx.Play(g.Heal)
 		ctx.Announce(Healed{Health: heals})
 	}
 	if worth > 0 {
-		ctx.Play("assets/gem.wav")
+		ctx.Play(g.Take)
 		ctx.Announce(GemsTaken{Worth: worth})
 	}
 }

@@ -40,8 +40,8 @@ func TestListingFiles(t *testing.T) {
 	write("assets/rocks/moss.png", "")
 	write("elsewhere/hero.png", "")
 	want := map[string]string{
-		"assets/hero.png": api.FileImage, "assets/sounds/ui/click.wav": api.FileSound,
-		"assets/broken.gltf": api.FileModel, "assets/rocks/rock.gltf": api.FileModel, "assets/rocks/moss.png": api.FileImage,
+		"assets/hero.png": api.RefImage, "assets/sounds/ui/click.wav": api.RefSound,
+		"assets/broken.gltf": api.RefModel, "assets/rocks/rock.gltf": api.RefModel, "assets/rocks/moss.png": api.RefImage,
 	}
 	assert.Equal(t, want, kinds(nil))
 	assert.Equal(t, want, kinds(nil), "with what is known of the model")
@@ -49,7 +49,7 @@ func TestListingFiles(t *testing.T) {
 	write("assets/rocks/rock.gltf", `{"asset":{"version":"2.0"}}`)
 	later := time.Now().Add(time.Second)
 	require.NoError(t, os.Chtimes(filepath.Join(dir, "assets/rocks/rock.gltf"), later, later))
-	want["assets/rocks/my bark.png"] = api.FileImage
+	want["assets/rocks/my bark.png"] = api.RefImage
 	assert.Equal(t, want, kinds(nil), "the model has let go of it")
 }
 
@@ -59,7 +59,7 @@ func TestNewFilesShowUp(t *testing.T) {
 	require.NoError(t, os.MkdirAll(filepath.Dir(path), 0o755))
 	require.NoError(t, os.WriteFile(path, nil, 0o644))
 	s.waitFor(t, "the file", func(v View) bool {
-		return len(v.Files) == 1 && v.Files[0].Path == "assets/new.png" && v.Files[0].Kind == api.FileImage
+		return len(v.Files) == 1 && v.Files[0].Path == "assets/new.png" && v.Files[0].Kind == api.RefImage
 	})
 	require.NoError(t, os.Remove(path))
 	s.waitFor(t, "no file", func(v View) bool { return len(v.Files) == 0 })

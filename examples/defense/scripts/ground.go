@@ -8,7 +8,11 @@ func init() {
 
 // Ground is on the map. It knows what is built where, decides what can be put on
 // a cell, and finds the way to the castle.
-type Ground struct{ state groundState }
+type Ground struct {
+	Play script.SoundRef // for a card
+
+	state groundState
+}
 
 type groundState struct {
 	Built []script.Cell // enemies walk around these
@@ -53,16 +57,14 @@ func (g *Ground) Place(ctx script.Context, asked PlaceAsked) {
 		ctx.Announce(Refused{Why: why})
 		return
 	}
-	switch towerOf(card.Tower).Does {
-	case shoots, blocks:
-		g.state.Built = append(g.state.Built, cell)
-		tower := ctx.SpawnUnder(ctx.ID(), "tower", tiles.Center(cell))
+	if kind, ok := card.Tower.Get(); ok {
+		if kind.Does != bursts { // enemies step on those
+			g.state.Built = append(g.state.Built, cell)
+		}
+		tower := ctx.SpawnUnder(ctx.ID(), kind.Template, tiles.Center(cell))
 		ctx.Send(tower, BeTower{Kind: card.Tower})
-	case bursts:
-		trap := ctx.SpawnUnder(ctx.ID(), "trap", tiles.Center(cell))
-		ctx.Send(trap, BeTower{Kind: card.Tower})
 	}
-	ctx.Play("assets/play.wav")
+	ctx.Play(g.Play)
 	ctx.Announce(Played{Card: asked.Card})
 }
 

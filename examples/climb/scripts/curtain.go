@@ -29,7 +29,7 @@ func (c *Curtain) Leave(ctx script.Context, asked SceneAsked) {
 		ctx.SetTint(script.Color{R: 1, G: 1, B: 1, A: t})
 		if t == 1 {
 			c.Closing = false
-			ctx.SwitchScene(asked.Name)
+			ctx.SwitchScene(asked.Scene)
 			c.open(ctx)
 		}
 	})

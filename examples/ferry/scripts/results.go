@@ -16,7 +16,12 @@ const bestTime = "best-left"
 // Results is a window that shows how the day ended, a moment after it did.
 type Results struct {
 	Moment float64 // in seconds
-	Over   DayOver
+	Won    script.SoundRef
+	Lost   script.SoundRef
+	Again  script.SceneRef
+	Menu   script.SceneRef
+
+	Over DayOver
 }
 
 func (r *Results) ScriptName() string { return "Results" }
@@ -33,10 +38,10 @@ func (r *Results) Wait(ctx script.Context, over DayOver) {
 }
 
 func (r *Results) Show(ctx script.Context, due ResultDue) {
-	title, words, sound := "The sun has set", "It is too dark to go on.", "assets/lost.wav"
+	title, words, sound := "The sun has set", "It is too dark to go on.", r.Lost
 	switch {
 	case r.Over.Won:
-		title, words, sound = "Everybody is home!", "Time left: "+clock(r.Over.Left), "assets/won.wav"
+		title, words, sound = "Everybody is home!", "Time left: "+clock(r.Over.Left), r.Won
 		best := 0.0
 		if !ctx.Recall(bestTime, &best) || best < r.Over.Left {
 			best = r.Over.Left
@@ -51,15 +56,15 @@ func (r *Results) Show(ctx script.Context, due ResultDue) {
 	if !r.Over.Won {
 		write(ctx, "Best", fmt.Sprintf("%d of %d people got home.", r.Over.Landed, r.Over.All))
 	}
-	ctx.Play(script.SoundFile(sound))
+	ctx.Play(sound)
 	open(ctx)
 }
 
 func (r *Results) Press(ctx script.Context, pressed script.Pressed) {
 	switch pressed.Button {
 	case "Sail again":
-		ctx.Announce(SceneAsked{Name: "day"})
+		ctx.Announce(SceneAsked{Scene: r.Again})
 	case "Main menu":
-		ctx.Announce(SceneAsked{Name: "menu"})
+		ctx.Announce(SceneAsked{Scene: r.Menu})
 	}
 }

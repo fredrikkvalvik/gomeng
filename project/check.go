@@ -5,9 +5,6 @@ package project
 import (
 	"context"
 	"fmt"
-	"go/ast"
-	"go/parser"
-	"go/token"
 	"io/fs"
 	"os"
 	"path"
@@ -42,10 +39,9 @@ func (p Problem) String() string {
 	return where + ": " + p.Text
 }
 
-// Check looks for files that a game names but does not have. It goes by texts that end
-// like a file, so it also finds those in the game's own scripts and data. It cannot see
-// names that code puts together.
-func Check(ctx context.Context, dir string) ([]Problem, error) {
+// Check looks for files that a game names in its settings, data, scenes and templates but
+// does not have. It goes by texts that end like a file.
+func Check(_ context.Context, dir string) ([]Problem, error) {
 	dir, err := realDir(dir)
 	if err != nil {
 		return nil, err
@@ -56,11 +52,9 @@ func Check(ctx context.Context, dir string) ([]Problem, error) {
 		return nil, err
 	}
 	c := &checker{game: game, files: files, problems: problems}
+	c.checkSettings()
 	for _, file := range files {
 		c.checkFile(file)
-	}
-	if err := c.checkCode(ctx, dir); err != nil {
-		return nil, err
 	}
 	return c.problems, nil
 }
@@ -80,6 +74,22 @@ type checker struct {
 	problems []Problem
 }
 
+func (c *checker) checkSettings() {
+	settings, err := data.LoadSettings(c.game)
+	if err != nil {
+		c.problems = append(c.problems, Problem{File: api.SettingsTable, Text: err.Error()})
+		return
+	}
+	if !settings.Start.IsSet() {
+		c.problems = append(c.problems, Problem{File: api.SettingsTable, Text: "there is no start scene"})
+	}
+	for _, scene := range []api.SceneRef{settings.Start, settings.Global} {
+		if scene.IsSet() {
+			c.need(Problem{File: api.SettingsTable}, filekind.Path(api.RefScene, scene.String()))
+		}
+	}
+}
+
 // checkFile looks through a scene, a template, a file with data or a model.
 func (c *checker) checkFile(file string) {
 	if modelfile.IsModel(file) {
@@ -91,11 +101,12 @@ func (c *checker) checkFile(file string) {
 	}
 	var err error
 	switch folder, _, _ := strings.Cut(file, "/"); folder {
+	case api.SettingsTable: // see checkSettings
 	case data.Dir:
 		var text []byte
 		var entries []api.DataEntry
 		if text, err = fs.ReadFile(c.game, file); err == nil {
-			entries, err = data.Decode(text)
+			entries, err = data.Decode(data.NameOf(file), text)
 		}
 		for _, e := range entries {
 			c.checkFields(Problem{File: file, In: e.Key}, e.Fields)
@@ -179,107 +190,7 @@ func (c *checker) need(at Problem, file string) {
 	if i := slices.IndexFunc(c.files, func(other string) bool { return strings.EqualFold(other, file) }); i >= 0 {
 		at.Text = fmt.Sprintf("%s is called %s: capital letters count", file, c.files[i])
 	} else if _, err := fs.Stat(c.game, file); err == nil {
-		at.Text = file + " is not in a release, which only has the folders " + strings.Join(folders, ", ")
+		at.Text = file + " is not in a release, which only has " + strings.Join(inRelease, ", ")
 	}
 	c.problems = append(c.problems, at)
-}
-
-// checkCode looks through the Go code in the game's folder that is in a release. The
-// folder must be a realDir.
-func (c *checker) checkCode(ctx context.Context, dir string) error {
-	out, err := askGo(ctx, dir, "list", "-e", "-deps", "-f", `{{if not .Standard}}{{$dir := .Dir}}{{range .GoFiles}}{{$dir}}/{{.}}{{"\n"}}{{end}}{{end}}`, ".")
-	if err != nil {
-		return fmt.Errorf("find the code of the game: %w", err)
-	}
-	for _, file := range strings.Split(out, "\n") {
-		name, err := filepath.Rel(dir, file)
-		if file == "" || err != nil || !filepath.IsLocal(name) {
-			continue // it is not the game's own
-		}
-		if err := c.checkGo(filepath.ToSlash(name)); err != nil {
-			return err
-		}
-	}
-	return nil
-}
-
-// called are the methods of a script.Context that take the name of a file without its
-// folder and ending: which argument it is, and in which folder.
-var called = map[string]struct {
-	argument int
-	folder   string
-}{
-	"SwitchScene":  {0, "scenes"},
-	"Spawn":        {0, scene.TemplateDir},
-	"SpawnUnder":   {1, scene.TemplateDir},
-	"Spawn3D":      {0, scene.TemplateDir},
-	"SpawnUnder3D": {1, scene.TemplateDir},
-}
-
-func (c *checker) checkGo(name string) error {
-	code, err := fs.ReadFile(c.game, name)
-	if err != nil {
-		return err
-	}
-	positions := token.NewFileSet()
-	file, err := parser.ParseFile(positions, name, code, parser.SkipObjectResolution)
-	if err != nil {
-		return err
-	}
-	at := func(n ast.Node) Problem { return Problem{File: name, Line: positions.Position(n.Pos()).Line} }
-	ast.Inspect(file, func(n ast.Node) bool {
-		switch n := n.(type) {
-		case *ast.ImportSpec:
-			return false
-		case *ast.BinaryExpr:
-			return n.Op != token.ADD // a name that is put together
-		case *ast.CallExpr:
-			method, ok := n.Fun.(*ast.SelectorExpr)
-			if !ok {
-				break
-			}
-			if what, ok := called[method.Sel.Name]; ok && len(n.Args) > what.argument {
-				if name, ok := textOf(n.Args[what.argument]); ok && name != "" {
-					c.need(at(n), what.folder+"/"+name+".toml")
-				}
-			}
-		case *ast.CompositeLit:
-			c.checkConfig(at, n)
-		case *ast.BasicLit:
-			if text, ok := textOf(n); ok && strings.Contains(text, "/") && isFile(text) {
-				c.need(at(n), text)
-			}
-		}
-		return true
-	})
-	return nil
-}
-
-// checkConfig looks for the scenes that an engine.Config names.
-func (c *checker) checkConfig(at func(ast.Node) Problem, config *ast.CompositeLit) {
-	if typ, ok := config.Type.(*ast.SelectorExpr); !ok || typ.Sel.Name != "Config" {
-		return
-	}
-	for _, e := range config.Elts {
-		field, ok := e.(*ast.KeyValueExpr)
-		if !ok {
-			continue
-		}
-		if key, ok := field.Key.(*ast.Ident); !ok || key.Name != "Scene" && key.Name != "Global" {
-			continue
-		}
-		if name, ok := textOf(field.Value); ok && name != "" {
-			c.need(at(field), filekind.Path(api.FileScene, name))
-		}
-	}
-}
-
-// textOf returns the text of an expression, if it is a plain one.
-func textOf(e ast.Expr) (string, bool) {
-	literal, ok := e.(*ast.BasicLit)
-	if !ok || literal.Kind != token.STRING {
-		return "", false
-	}
-	text, err := strconv.Unquote(literal.Value)
-	return text, err == nil
 }

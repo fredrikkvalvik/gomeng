@@ -525,6 +525,7 @@ type = "Menu"
 [[entity.component]]
 type = "Script"
 name = "MainMenu"
+fields = { Play = "day" }
 
 [[entity]]
 id = "949d3c"

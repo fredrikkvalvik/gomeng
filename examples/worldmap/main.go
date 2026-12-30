@@ -9,17 +9,8 @@ import (
 	"github.com/fredrikkvalvik/gomeng/examples/worldmap/scripts"
 )
 
-var config = engine.Config{
-	ID:      "gomeng-worldmap",
-	Title:   "World map",
-	Width:   640,
-	Height:  360,
-	Scripts: scripts.Host(),
-	Scene:   "main",
-}
-
 func main() {
-	if err := engine.Run(config); err != nil {
+	if err := engine.Run(scripts.Host()); err != nil {
 		log.Fatal(err)
 	}
 }

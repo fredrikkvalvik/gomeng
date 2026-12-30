@@ -145,8 +145,8 @@ func digging(t *testing.T, act api.ToolAct) (scripting.Host, api.ToolCall) {
 	types, err := h.Types()
 	require.NoError(t, err)
 	at := slices.IndexFunc(types.Scripts, func(s api.ScriptType) bool { return s.Name == "Digger" })
-	way := []api.Field{{Name: "Way", Value: valueOf(t, []api.Vec2{{X: 1}, {X: 2, Y: 3}})}}
-	return h, api.ToolCall{Tool: toolOf(t, types.Scripts[at].Tools, "Dig"), Fields: way, Act: act}
+	fields := []api.Field{{Name: "Way", Value: valueOf(t, []api.Vec2{{X: 1}, {X: 2, Y: 3}})}, {Name: "Hole", Value: valueOf(t, "hole")}}
+	return h, api.ToolCall{Tool: toolOf(t, types.Scripts[at].Tools, "Dig"), Fields: fields, Act: act}
 }
 
 func TestToolShowsMarks(t *testing.T) {
@@ -198,7 +198,7 @@ func TestToolChangesWhatIsUnderIt(t *testing.T) {
 	h, call := digging(t, api.ToolAct{Kind: api.ToolStroke, Places: []api.Vec3{{X: 1}, {X: 2}, {X: 3}}})
 	done, err := h.RunTool(call)
 	require.NoError(t, err)
-	assert.Equal(t, []api.ToolChild{{Template: "hole", Place: api.Vec3{X: 1}}, {Template: "hole", Place: api.Vec3{X: 3}}}, done.Spawn, "they are half a brush apart")
+	assert.Equal(t, []api.ToolChild{{Template: api.RefTo[api.TemplateRef]("hole"), Place: api.Vec3{X: 1}}, {Template: api.RefTo[api.TemplateRef]("hole"), Place: api.Vec3{X: 3}}}, done.Spawn, "they are half a brush apart")
 	assert.Empty(t, done.Changed)
 
 	call.Act = api.ToolAct{Kind: api.ToolClick, ID: "Tidy"}

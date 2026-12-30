@@ -12,6 +12,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/fredrikkvalvik/gomeng/engine/api"
 )
 
 func TestLogFile(t *testing.T) {
@@ -25,14 +27,14 @@ func TestLogFile(t *testing.T) {
 		require.NoError(t, err)
 		return string(file)
 	}
-	require.NoError(t, keepLog(dir, Config{Title: "Mine", Version: 3}))
+	require.NoError(t, keepLog(dir, api.GameSettings{Title: "Mine", Version: 3}))
 	slog.Warn("one")
 	assert.Regexp(t, `(?s)^Mine, version 3, code .*WARN one`, read("log.txt"))
-	require.NoError(t, keepLog(dir, Config{Title: "Mine", Version: 4}))
+	require.NoError(t, keepLog(dir, api.GameSettings{Title: "Mine", Version: 4}))
 	slog.Warn("two")
 	assert.NotContains(t, read("log.txt"), "one")
 	assert.Contains(t, read("log.txt"), "two")
 	assert.Contains(t, read("log-before.txt"), "one")
 
-	require.NoError(t, keepLog("", Config{}), "a game without an ID has no place for it")
+	require.NoError(t, keepLog("", api.GameSettings{}), "a game without an ID has no place for it")
 }

@@ -14,7 +14,11 @@ func init() {
 const answers = 3
 
 // Dialogue is the window that shows talks, one line at a time.
-type Dialogue struct{ state dialogueState }
+type Dialogue struct {
+	End script.SceneRef // follows the talk that ends the story
+
+	state dialogueState
+}
 
 type dialogueState struct {
 	Tale Tale
@@ -101,14 +105,9 @@ func (d *Dialogue) end(ctx script.Context) {
 	ctx.SetGroupVolume("music", 1, 0.6)
 	if ended.Do.changes() {
 		ctx.Announce(ended.Do)
-		if ended.Do.Rest {
-			ctx.Play("assets/heal.wav")
-		} else if len(ended.Do.Give) > 0 {
-			ctx.Play("assets/found.wav")
-		}
 	}
-	if ended.Scene != "" {
-		ctx.Announce(TravelAsked{Scene: ended.Scene})
+	if ended.Ends {
+		ctx.Announce(TravelAsked{Scene: d.End})
 	}
 }
 

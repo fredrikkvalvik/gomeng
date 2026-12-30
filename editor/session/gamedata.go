@@ -52,10 +52,10 @@ type table struct {
 }
 
 func newTable(dir, name string) *table {
-	return &table{DataTable: api.DataTable{Name: name}, file: file{path: data.FileOf(dir, name), saved: data.Encode(nil)}}
+	return &table{DataTable: api.DataTable{Name: name}, file: file{path: data.FileOf(dir, name), saved: data.Encode(name, nil)}}
 }
 
-func (t *table) Encode() ([]byte, error) { return data.Encode(t.Entries), nil }
+func (t *table) Encode() ([]byte, error) { return data.Encode(t.Name, t.Entries), nil }
 
 // tableEdit is an edit to a table.
 type tableEdit struct {
@@ -153,6 +153,9 @@ func (s *Session) prepared(edits []data.Edit) (ready []documentEdit, err error) 
 		t, err := s.editable(data.TableOf(edit))
 		if err != nil {
 			return nil, err
+		}
+		if _, ok := edit.(data.SetField); !ok && t.Name == api.SettingsTable {
+			return nil, errors.New("a game has its settings only once")
 		}
 		if field, ok := edit.(data.SetField); ok {
 			field.Value = data.Short(field.Value, valueIn(s.typeOf(t).Fresh, field.Field))
@@ -303,6 +306,10 @@ func (t *table) compareWithDisk(replace bool) (loaded bool) {
 	t.problem, t.broken = "", false
 	disk, err := os.ReadFile(t.path)
 	if errors.Is(err, fs.ErrNotExist) {
+		if t.Name == api.SettingsTable {
+			t.problem, t.broken = "the game has no "+t.Name+", which has its settings", true
+			return false
+		}
 		disk, err = nil, nil // the same as a table without entries
 	}
 	if err == nil && bytes.Equal(disk, t.disk) && (disk == nil) == (t.disk == nil) {
@@ -310,7 +317,7 @@ func (t *table) compareWithDisk(replace bool) (loaded bool) {
 	}
 	var entries []api.DataEntry
 	if err == nil && disk != nil {
-		entries, err = data.Decode(disk)
+		entries, err = data.Decode(t.Name, disk)
 	}
 	switch {
 	case err != nil:
@@ -320,7 +327,7 @@ func (t *table) compareWithDisk(replace bool) (loaded bool) {
 		t.problem = t.conflict()
 		return false
 	}
-	t.Entries, t.disk, t.saved, t.unsaved = entries, disk, data.Encode(entries), false
+	t.Entries, t.disk, t.saved, t.unsaved = entries, disk, data.Encode(t.Name, entries), false
 	return true
 }
 

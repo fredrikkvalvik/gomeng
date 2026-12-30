@@ -7,9 +7,10 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/fredrikkvalvik/gomeng/engine"
+	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/gametest"
 	"github.com/fredrikkvalvik/gomeng/engine/script"
+	"github.com/fredrikkvalvik/gomeng/examples/looks/scripts"
 )
 
 // place is where something is, in units.
@@ -21,8 +22,8 @@ type place struct {
 // walk plays a game for a while and returns where everything was on the way. The
 // camera is left out, because on a small screen it stays on whole
 // pixels.
-func walk(t *testing.T, config engine.Config) (places []map[string]place) {
-	g := gametest.Start(t, config)
+func walk(t *testing.T, change func(*api.GameSettings)) (places []map[string]place) {
+	g := gametest.StartWith(t, scripts.Host(), change)
 	for _, keys := range [][]script.Key{
 		{script.KeyRight}, {script.KeyRight, script.KeyDown}, {script.KeyDown}, {}, {script.KeyLeft}, {script.KeyUp, "D"},
 	} {
@@ -51,14 +52,13 @@ func TestLooksPlayAlike(t *testing.T) {
 	if testing.Short() {
 		t.Skip("slow")
 	}
-	first := walk(t, config)
+	first := walk(t, nil)
 	require.Contains(t, first[0], "Hero")
 	assert.Greater(t, first[0]["Hero"].Position.X, 8., "the hero walks")
-	for _, filter := range []engine.Filter{engine.Crisp, engine.Smooth} {
+	for _, filter := range []script.Filter{script.Crisp, script.Smooth} {
 		for _, small := range []bool{false, true} {
 			for _, whole := range []bool{false, true} {
-				look := config
-				look.Filter, look.SmallScreen, look.WholeSteps = filter, small, whole
+				look := func(s *api.GameSettings) { s.Filter, s.SmallScreen, s.WholeSteps = filter, small, whole }
 				assert.Equal(t, first, walk(t, look), "%s, small screen %v, whole steps %v", filter, small, whole)
 			}
 		}
@@ -66,7 +66,7 @@ func TestLooksPlayAlike(t *testing.T) {
 }
 
 func TestTreesAreInTheWay(t *testing.T) {
-	g := gametest.Start(t, config)
+	g := gametest.Start(t, scripts.Host())
 	trees, ok := g.Find("Trees").Map()
 	require.True(t, ok)
 	require.True(t, trees.InGroup(script.Cell{X: 13, Y: 7}, "solid"))
@@ -77,7 +77,7 @@ func TestTreesAreInTheWay(t *testing.T) {
 }
 
 func TestTheIsometricScene(t *testing.T) {
-	g := gametest.Start(t, config)
+	g := gametest.Start(t, scripts.Host())
 	g.Click("View")
 	g.Wait(0.1)
 	hero := g.Find("Hero")

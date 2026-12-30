@@ -23,6 +23,7 @@ type Hand struct {
 	Cards int
 	Gap   float64 // pixels from one card to the next
 	Next  int     // the place in the deck
+	Card  script.TemplateRef
 
 	state handState
 }
@@ -57,7 +58,7 @@ func (h *Hand) draw(count int) []Dealt {
 func (h *Hand) deal(ctx script.Context, cards []Dealt) {
 	left := -h.Gap * float64(len(cards)-1) / 2
 	for i, dealt := range cards {
-		card := ctx.SpawnUnder(ctx.ID(), "card", script.Vec2{X: left + float64(i)*h.Gap})
+		card := ctx.SpawnUnder(ctx.ID(), h.Card, script.Vec2{X: left + float64(i)*h.Gap})
 		ctx.Send(card, dealt)
 	}
 }

@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"image"
@@ -9,8 +10,10 @@ import (
 	"strings"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/data"
 	"github.com/fredrikkvalvik/gomeng/engine/graphics"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
+	"github.com/fredrikkvalvik/gomeng/engine/script"
 	"github.com/fredrikkvalvik/gomeng/engine/scripting"
 	"github.com/fredrikkvalvik/gomeng/engine/value"
 	"github.com/fredrikkvalvik/gomeng/engine/window"
@@ -19,10 +22,13 @@ import (
 // Stage is a game without a window that only goes on when it is told to. It is
 // what the package gametest is made of; tests of a game use that.
 type Stage struct {
-	config  Config
-	scripts *scripting.Manager
-	g       *game
-	last    Input
+	// Adjust changes the settings of the game from the next Restart on. It can be nil.
+	Adjust func(*api.GameSettings)
+
+	settings api.GameSettings
+	scripts  *scripting.Manager
+	g        *game
+	last     Input
 }
 
 // Input is what the player does during one update.
@@ -33,18 +39,19 @@ type Input struct {
 	Scroll  api.Vec2 // how far the wheel is turned; Y grows downwards
 }
 
-// NewStage loads the scripts of the game in the working directory. Call Restart
-// before anything else.
-func NewStage(cfg Config) (*Stage, error) {
-	if err := cfg.checkScenes(); err != nil {
+// NewStage loads the settings and the scripts of the game in the working directory. Call
+// Restart before anything else.
+func NewStage(host *script.Host) (*Stage, error) {
+	settings, err := data.LoadSettings(gameFiles())
+	if err != nil {
 		return nil, err
 	}
-	scripts, err := scripting.NewManager(".", gameFiles(), cfg.Scripts)
+	scripts, err := scripting.NewManager(".", gameFiles(), host)
 	if err != nil {
 		return nil, err
 	}
 	scripts.LogProblems()
-	return &Stage{config: cfg, scripts: scripts}, nil
+	return &Stage{settings: settings, scripts: scripts}, nil
 }
 
 // Restart starts the game from its beginning, or from another scene if start is
@@ -55,12 +62,9 @@ func (s *Stage) Restart(start, savesIn string) error {
 			s.g.end(w)
 		}
 	}
-	cfg := s.config
-	if start != "" {
-		cfg.Scene = api.SceneName(start)
-	}
-	g := newGameWith(cfg, s.scripts, &saves{dir: savesIn, values: map[string]api.Value{}})
-	if err := g.open(); err != nil {
+	g := newGameWith(s.settings, s.scripts, &saves{dir: savesIn, values: map[string]api.Value{}})
+	g.adjust = s.Adjust
+	if err := g.open(cmp.Or(api.RefTo[api.SceneRef](start), s.settings.Start)); err != nil {
 		return err
 	}
 	s.g, s.last = g, Input{Pointer: api.Vec2{X: -1, Y: -1}}
@@ -119,11 +123,11 @@ func (s *Stage) Reload() error {
 func (s *Stage) Speed() float64 { return s.g.speed }
 
 // Music returns the file of the music that plays, or nothing.
-func (s *Stage) Music() api.SoundFile {
+func (s *Stage) Music() string {
 	if s.g.arrange(); s.g.music == nil {
 		return ""
 	}
-	return s.g.music.File
+	return s.g.music.File.String()
 }
 
 // Sounds returns what can be heard now, also the Music, each with the volume at
@@ -143,13 +147,13 @@ func (s *Stage) Sounds() (heard []api.Sound) {
 // Spawn adds what is in a template to the current scene, and returns the first
 // entity of it.
 func (s *Stage) Spawn(template string, at api.Vec2) (api.Entity, error) {
-	id, err := s.g.spawn("", template, at)
+	id, err := s.g.spawn("", api.RefTo[api.TemplateRef](template), at)
 	return s.spawned(template, id, err)
 }
 
 // Spawn3D is Spawn for a template that is 3D.
 func (s *Stage) Spawn3D(template string, place api.Vec3) (api.Entity, error) {
-	id, err := s.g.spawn3D("", template, place)
+	id, err := s.g.spawn3D("", api.RefTo[api.TemplateRef](template), place)
 	return s.spawned(template, id, err)
 }
 

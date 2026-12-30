@@ -9,19 +9,8 @@ import (
 	"github.com/fredrikkvalvik/gomeng/examples/quest/scripts"
 )
 
-var config = engine.Config{
-	ID:         "gomeng-quest-4",
-	Title:      "The Silver Bell",
-	Width:      320,
-	Height:     180,
-	UnitPixels: 16, // a tile is one unit
-	Scripts:    scripts.Host(),
-	Scene:      "menu",
-	Global:     "global", // the story, and the windows of all scenes
-}
-
 func main() {
-	if err := engine.Run(config); err != nil {
+	if err := engine.Run(scripts.Host()); err != nil {
 		log.Fatal(err)
 	}
 }

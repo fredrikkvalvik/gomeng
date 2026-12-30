@@ -3,19 +3,20 @@ package scripts
 import "github.com/fredrikkvalvik/gomeng/engine/script"
 
 func init() {
-	script.RegisterData("cards", func() CardKind { return CardKind{Look: script.Sprite{Sheet: "things"}, Cost: 1} })
+	script.RegisterData("cards", func() CardKind { return CardKind{Cost: 1} })
 	script.RegisterPreview(func(p script.Preview, card script.Ref[CardKind]) {
-		p.Show("card", "card", script.Vec2{}, Dealt{Kind: card})
+		p.Show("card", cardOf(card).Template, script.Vec2{}, Dealt{Kind: card})
 	})
 }
 
 // CardKind is everything there is to know about a card. They are in
 // data/cards.toml: each is offered after a wave.
 type CardKind struct {
-	Name  string
-	Words string // what it does, for the player
-	Look  script.Sprite
-	Cost  int // energy
+	Name     string
+	Words    string // what it does, for the player
+	Look     script.Sprite
+	Template script.TemplateRef // what it is in the hand, with the script Card
+	Cost     int                // energy
 
 	Tower   script.Ref[TowerKind] // what it becomes on the map; without one, it can be dropped anywhere
 	Effects []CardEffect          // what else it does, one after the other

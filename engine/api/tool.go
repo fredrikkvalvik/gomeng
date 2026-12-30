@@ -76,8 +76,8 @@ const (
 // ToolChild is an entity under the one that a tool works on.
 type ToolChild struct {
 	ID, Name string
-	Template string // empty if it was not placed with one
-	Place    Vec3   // relative to that entity; without a Z in 2D
+	Template TemplateRef // empty if it was not placed with one
+	Place    Vec3        // relative to that entity; without a Z in 2D
 }
 
 // ToolAnswer is what a tool has done, and what it looks like after that.

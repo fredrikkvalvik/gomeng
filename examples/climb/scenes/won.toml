@@ -57,7 +57,7 @@ type = "Menu"
 [[entity.component]]
 type = "Script"
 name = "Results"
-fields = { Won = true }
+fields = { Menu = "menu", Won = true }
 
 [[entity]]
 id = "ttl8w2"

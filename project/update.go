@@ -10,6 +10,8 @@ import (
 	"path/filepath"
 
 	"golang.org/x/mod/semver"
+
+	"github.com/fredrikkvalvik/gomeng/engine/api"
 )
 
 // Updated is what Update has done.
@@ -67,6 +69,14 @@ func update(ctx context.Context, dir, program string) (done Updated, err error) 
 		if err := runGo(ctx, dir, args...); err != nil {
 			return done, err
 		}
+	}
+	if moved, err := moveSettings(dir); err != nil {
+		return done, err
+	} else if moved {
+		done.Notes = append(done.Notes, "The settings of the game are in "+api.SettingsTable+" now.")
+	}
+	if err := HasSettings(dir); err != nil {
+		done.Notes = append(done.Notes, err.Error())
 	}
 	if tasks, err := os.ReadFile(filepath.Join(dir, "mise.toml")); err == nil && bytes.Contains(tasks, []byte("go tool gomeng")) {
 		done.Notes = append(done.Notes, "mise.toml: change \"go tool gomeng\" to \"gomeng\"")

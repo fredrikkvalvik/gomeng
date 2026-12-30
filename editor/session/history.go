@@ -17,7 +17,7 @@ import (
 
 var errNotStarted = errors.New("the game has not started yet")
 
-// documentEdit is one change to one document: a sceneEdit or a tableEdit.
+// documentEdit is one change to one document: a sceneEdit, a tableEdit or a fileEdit.
 type documentEdit interface {
 	document() document
 	// apply makes it and returns the one that undoes it. If it fails, the document
@@ -33,7 +33,7 @@ type step struct {
 	made     int    // goes up with every step; 0 for one that is only just being made
 	at       Place  // where the user did it, if that is not what the edits are about
 	// restarts means that the running scripts can still have what is gone now, so the
-	// game starts over with the scene.
+	// game starts over with the scene. It also does after a change to its settings.
 	restarts bool
 	// outdated means that a template has changed since, so the edits can have values of the
 	// old one.
@@ -77,10 +77,11 @@ func (st *step) isAbout(doc document) bool {
 // scene returns the scene that a step is about, or nil if it is about data and scenes only
 // follow that. It is current if that is one of several.
 func (st *step) scene(undoing bool, current *sceneDocument) *sceneDocument {
-	if st.place(undoing) != (Place{}) || st.isAbout(current) {
-		return nil
+	first := st.edits(undoing)[0]
+	if _, ok := first.(fileEdit); ok || st.place(undoing) != (Place{}) || st.isAbout(current) {
+		return nil // a fileEdit goes there itself
 	}
-	return st.edits(undoing)[0].document().(*sceneDocument)
+	return first.document().(*sceneDocument)
 }
 
 // change is a step in the scene that the running game was told to do or undo. It
@@ -436,6 +437,11 @@ func (w *Workbench) take(st *step, undoing bool) error {
 	if err == nil && st.made > 0 { // a new one has been checked already
 		err = newIn(w.missing(), missing)
 	}
+	for _, e := range st.edits(undoing) {
+		if e, ok := e.(fileEdit); ok && err == nil {
+			err = e.finish()
+		}
+	}
 	if err != nil {
 		_ = st.apply(!undoing) // it cannot fail right after what it undoes
 		return err
@@ -458,6 +464,9 @@ func (w *Workbench) take(st *step, undoing bool) error {
 	var together []scene.Edit // the game does all of a step or nothing
 	for _, e := range st.edits(undoing) {
 		compareWithFile(e.document())
+		if e, ok := e.(tableEdit); ok && e.doc.Name == api.SettingsTable {
+			restarts = true
+		}
 		switch e := e.(type) {
 		case sceneEdit:
 			if restarts || e.doc != s.scene {
@@ -478,9 +487,12 @@ func (w *Workbench) take(st *step, undoing bool) error {
 	return nil
 }
 
-// goneBy returns the entries that are not there any more after some edits.
-func goneBy(edits []documentEdit) (gone []Place) {
+// goneBy returns what is not there any more after some edits.
+func goneBy(edits []documentEdit) (gone []data.Target) {
 	for _, e := range edits {
+		if e, ok := e.(fileEdit); ok && e.delete {
+			gone = append(gone, TargetAt(Place{Scene: e.s.nameOf(e.doc.path)}))
+		}
 		made, ok := e.(tableEdit)
 		if !ok {
 			continue
@@ -495,7 +507,7 @@ func goneBy(edits []documentEdit) (gone []Place) {
 			continue
 		}
 		if !hasEntry(made.doc.Entries, key) {
-			gone = append(gone, Place{Table: made.doc.Name, Key: key})
+			gone = append(gone, entryTarget(made.doc.Name, key))
 		}
 	}
 	return gone

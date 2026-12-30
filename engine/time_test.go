@@ -55,7 +55,7 @@ func TestSpeed(t *testing.T) {
 
 	setTo(1e9)
 	assert.EqualValues(t, mostSpeed, h.g.speed)
-	require.NoError(t, h.g.switchScene("other"))
+	require.NoError(t, h.g.switchScene(api.RefTo[api.SceneRef]("other")))
 	assert.Equal(t, 1.0, h.g.speed)
 }
 

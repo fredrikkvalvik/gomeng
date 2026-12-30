@@ -225,6 +225,7 @@ type = "Menu"
 [[entity.component]]
 type = "Script"
 name = "MainMenu"
+fields = { Game = "main" }
 
 [[entity]]
 id = "qdprmc"

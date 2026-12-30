@@ -10,6 +10,7 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/fluidui"
 
 	"github.com/fredrikkvalvik/gomeng/editor/session"
+	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 )
 
@@ -24,8 +25,12 @@ type contents struct {
 	scenes, templates, unsaved []string
 	start, global              string // names of scenes
 	tables                     []tableLine
+	hasSettings                bool
 	names                      session.Names
 }
+
+// settingsTitle is what the user calls the settings of the game.
+const settingsTitle = "Game settings"
 
 type tableLine struct {
 	name     string
@@ -36,6 +41,10 @@ type tableLine struct {
 func contentsOf(v session.View) contents {
 	p := contents{scenes: v.Scenes, templates: v.Templates, unsaved: v.UnsavedScenes, start: v.StartScene, global: v.GlobalScene, names: v.Names}
 	for _, t := range v.Tables {
+		if t.Name == api.SettingsTable {
+			p.hasSettings = true
+			continue
+		}
 		p.tables = append(p.tables, tableLine{t.Name, len(t.Entries), t.ReadOnly != ""})
 	}
 	return p
@@ -52,6 +61,8 @@ func plainTitle(name string) string {
 func (m *model) markOf(at session.Place) mark {
 	p := m.project.Get()
 	switch {
+	case at.Table == api.SettingsTable:
+		return settingsMark
 	case at.Table != "":
 		return dataMark
 	case isTemplateFile(at.Scene):
@@ -366,7 +377,10 @@ func projectNodes(p contents, search string) []fluidui.TreeNode {
 		}
 		return ""
 	}
-	var scenes, templates, tables []fluidui.TreeNode
+	var settings, scenes, templates, tables []fluidui.TreeNode
+	if p.hasSettings {
+		settings = []fluidui.TreeNode{{ID: nodeOf(gameSettings), Text: settingsTitle, Icon: settingsMark.icon}}
+	}
 	for _, name := range p.scenes {
 		m := sceneMark
 		switch name {
@@ -385,6 +399,7 @@ func projectNodes(p contents, search string) []fluidui.TreeNode {
 	}
 	first := sceneNodes + p.global
 	nodes := slices.Concat(
+		settings,
 		section(sceneNodes, "Scenes", first, scenes, p.names.Scenes),
 		section(templateNodes, "Templates", "", templates, p.names.Templates),
 		section(dataNodes, "Data", "", tables, nil))

@@ -34,16 +34,16 @@ type spritePictures struct {
 }
 
 // of returns the image with a path, or nil if it cannot be shown.
-func (p *spritePictures) of(image api.ImageFile) *sheetPicture {
-	picture := p.made[string(image)]
+func (p *spritePictures) of(image api.ImageRef) *sheetPicture {
+	picture := p.made[image.String()]
 	if picture == nil {
 		if p.made == nil {
 			p.made = map[string]*sheetPicture{}
 		}
 		picture = &sheetPicture{}
-		p.made[string(image)] = picture
+		p.made[image.String()] = picture
 	}
-	if picture.loadImage(p.m, string(image)) != nil {
+	if picture.loadImage(p.m, image.String()) != nil {
 		return nil // the game says what is wrong, with more words
 	}
 	return picture
@@ -52,15 +52,15 @@ func (p *spritePictures) of(image api.ImageFile) *sheetPicture {
 // paint draws what a Sprite shows at first. It draws nothing if there is nothing to see.
 func (p *spritePictures) paint(r *fluidui.Renderer, box fluidui.Rect, sprite api.Sprite) {
 	sheet := api.Sheet{Image: sprite.Image}
-	if sprite.Sheet != "" {
-		sheet = sheetIn(p.m.tableNamed(api.SheetTable), string(sprite.Sheet)).sheet
+	if sprite.Sheet.IsSet() {
+		sheet = sheetIn(p.m.tableNamed(api.SheetTable), sprite.Sheet.String()).sheet
 	}
 	picture := p.of(sheet.Image)
 	if picture == nil {
 		return
 	}
 	part, ok := image.Rectangle{Max: picture.size}, true
-	if sprite.Sheet != "" {
+	if sprite.Sheet.IsSet() {
 		part, ok = sheet.Shown(&sprite, picture.size)
 	}
 	if ok {
@@ -77,14 +77,14 @@ func spriteOf(v api.Value) (sprite api.Sprite) {
 // nameOfSprite says what a Sprite shows, such as "things 3" or "hero walk".
 func nameOfSprite(s api.Sprite) string {
 	switch {
-	case s.Sheet == "" && s.Image == "":
+	case !s.Sheet.IsSet() && !s.Image.IsSet():
 		return ""
-	case s.Sheet == "":
-		return path.Base(string(s.Image))
+	case !s.Sheet.IsSet():
+		return path.Base(s.Image.String())
 	case s.Animation != "":
-		return string(s.Sheet) + " " + s.Animation
+		return s.Sheet.String() + " " + s.Animation
 	}
-	return string(s.Sheet) + " " + strconv.Itoa(s.Frame)
+	return s.Sheet.String() + " " + strconv.Itoa(s.Frame)
 }
 
 // spriteFields are the fields of a Sprite that a choice decides about. The others stay as
@@ -93,7 +93,7 @@ func spriteFields(s api.Sprite) []api.Field {
 	text := func(name, s string) api.Field {
 		return api.Field{Name: name, Value: api.Value{Kind: api.KindString, String: s}}
 	}
-	return []api.Field{text("Image", string(s.Image)), text("Sheet", string(s.Sheet)), text("Animation", s.Animation), whole("Frame", s.Frame)}
+	return []api.Field{text("Image", s.Image.String()), text("Sheet", s.Sheet.String()), text("Animation", s.Animation), whole("Frame", s.Frame)}
 }
 
 // spriteEdits changes what a component shows, all at once.
@@ -189,7 +189,7 @@ func (p *spritePicker) find() {
 		}
 		group := spriteGroup{sheet: e.Key}
 		add := func(s api.Sprite) {
-			s.Sheet = api.SheetRef(e.Key)
+			s.Sheet = api.RefTo[api.SheetRef](e.Key)
 			name := strings.ToLower(nameOfSprite(s))
 			if !slices.ContainsFunc(words, func(word string) bool { return !strings.Contains(name, word) }) {
 				group.sprites = append(group.sprites, s)
@@ -222,7 +222,7 @@ func (p *spritePicker) find() {
 
 // isCurrent returns 1 for the sheet that is used now.
 func (p *spritePicker) isCurrent(g spriteGroup) int {
-	if g.sheet == string(p.current.Sheet) {
+	if g.sheet == p.current.Sheet.String() {
 		return 1
 	}
 	return 0
@@ -299,7 +299,7 @@ func (p *spritePicker) cards(groups []spriteGroup) fluidui.Element {
 
 func (p *spritePicker) card(s api.Sprite) fluidui.Element {
 	name := nameOfSprite(s)
-	short := strings.TrimPrefix(name, string(s.Sheet)+" ")
+	short := strings.TrimPrefix(name, s.Sheet.String()+" ")
 	card := fluidui.FlexColumn(
 		wideButton(spritePickerID+"/"+name, name, func() { p.choose(s) }).WithTooltip(name).WithTooltipOptions(tips),
 		fluidui.NewCustom(func(r *fluidui.Renderer, bounds fluidui.Rect) { p.m.sprites.paint(r, bounds, s) }).Size(spriteSide, spriteSide),

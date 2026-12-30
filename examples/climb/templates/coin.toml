@@ -18,6 +18,7 @@ frame = 0
 [[entity.component]]
 type = "Script"
 name = "Coin"
+fields = { Sound = "assets/coin.wav" }
 
 [[entity.component]]
 type = "physics2d.Collider"

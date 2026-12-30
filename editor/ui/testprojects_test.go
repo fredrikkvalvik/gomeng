@@ -272,16 +272,17 @@ pins = [
 ]
 `)
 
-// flagged is animated with flags, which show a picture out of a sheet. The one of foe says
-// nothing, and a new one is frame 2 of hero.
+// flagged is animated with flags, which show a picture out of a sheet. The one of foe does
+// not say which frame, which is then 2.
 var flagged = animated.With("data/flags.toml", `format = 1
 
 [[entry]]
 key = "hero"
-art = { frame = 5 }
+art = { frame = 5, sheet = "hero" }
 
 [[entry]]
 key = "foe"
+art = { sheet = "hero" }
 `)
 
 // guarded has a Guard at 96, 80, for whom a unit is 16 pixels. He looks as large as 32 of them,
@@ -541,7 +542,7 @@ position = [100.0, 200.0]
 [[entity.component]]
 type = "Script"
 name = "Trail"
-fields = { Way = [[0.0, 0.0], [50.0, 0.0]] }
+fields = { Plants = "rock", Way = [[0.0, 0.0], [50.0, 0.0]] }
 `)
 
 // grown is a Trail in the 3D world, where trees can be painted.
@@ -568,11 +569,15 @@ position = [2.0, 0.0, 0.0]
 [[entity.component]]
 type = "Script"
 name = "Trail"
+fields = { Plants = "rock" }
 `,
 }
 
 // Trail is a script with places that its tools change.
-type Trail struct{ Way []script.Vec2 }
+type Trail struct {
+	Way    []script.Vec2
+	Plants script.TemplateRef
+}
 
 func (r *Trail) ScriptName() string             { return "Trail" }
 func (r *Trail) Update(script.Context, float64) {}
@@ -593,17 +598,17 @@ func walkTrail(t *script.Tool, r *Trail) {
 	r.Way = way
 }
 
-func plantTrail(t *script.Tool, _ *Trail) {
+func plantTrail(t *script.Tool, r *Trail) {
 	if t.In3D() {
 		stroke, _ := t.Brush3D(1)
 		for _, at := range stroke {
-			t.Spawn3D("rock", at)
+			t.Spawn3D(r.Plants, at)
 		}
 		return
 	}
 	stroke, _ := t.Brush(20)
 	for _, at := range stroke {
-		t.Spawn("rock", at)
+		t.Spawn(r.Plants, at)
 	}
 }
 
@@ -655,8 +660,8 @@ type Card struct {
 	Parts   []script.Ref[Tower]
 	Effects []Effect
 	Grow    script.Curve
-	Flies   script.TemplateName
-	Leads   script.SceneName
+	Flies   script.TemplateRef
+	Leads   script.SceneRef
 }
 
 type Level struct{ Damage, Wait int }
@@ -674,7 +679,7 @@ type Group struct {
 	Of     script.Ref[Tower]
 	Count  int
 	Does   Deed
-	From   script.TemplateName
+	From   script.TemplateRef
 	At     script.Vec2
 	Look   script.Sprite
 	Grow   script.Curve
@@ -695,14 +700,14 @@ func (h *Herald) Update(script.Context, float64) {}
 // Kit is an entry of the table kits, with a field for each kind of thing that it can refer to.
 type Kit struct {
 	Tower  script.Ref[Tower]
-	Sheet  script.Ref[script.Sheet]
-	Image  script.ImageFile
-	Model  script.ModelFile
-	Sound  script.SoundFile
-	Font   script.FontFile
-	Rises  script.TemplateName
-	Leads  script.SceneName
-	Sounds []script.SoundFile
+	Sheet  script.SheetRef
+	Image  script.ImageRef
+	Model  script.ModelRef
+	Sound  script.SoundRef
+	Font   script.FontRef
+	Rises  script.TemplateRef
+	Leads  script.SceneRef
+	Sounds []script.SoundRef
 }
 
 // Flag is an entry of the table flags.
@@ -772,7 +777,7 @@ func init() {
 	script.RegisterData("cards", func() Card { return Card{Copies: 1, Reach: 3, Does: "blocks", Size: script.Vec2{X: 1, Y: 1}} })
 	script.RegisterData("shots", func() Shot { return Shot{} })
 	script.RegisterData("kits", func() Kit { return Kit{Tower: "wall"} })
-	script.RegisterData("flags", func() Flag { return Flag{Art: script.Sprite{Sheet: "hero", Frame: 2}} })
+	script.RegisterData("flags", func() Flag { return Flag{Art: script.Sprite{Frame: 2}} })
 	script.RegisterTool("Paint", func(t *script.Tool, f *Flag) { t.Field(&f.Art) })
 	script.RegisterWorkbench("Flag", func(w *script.Workbench[Flag]) { // without a preview
 		w.Panel("Cloth", func(t *script.Tool, f *Flag) { t.Text(fmt.Sprint("Frame ", f.Art.Frame)) })

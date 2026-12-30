@@ -10,6 +10,7 @@ func init() {
 type Trap struct {
 	Kind  script.Ref[TowerKind]
 	Touch float64 `gizmo:"radius"` // how close an enemy must come
+	Boom  script.SoundRef
 
 	burst bool
 }
@@ -42,7 +43,7 @@ func (t *Trap) Burst(ctx script.Context, aimed Aimed) {
 	}
 	t.burst = true
 	kind := towerOf(t.Kind)
-	ctx.Play("assets/boom.wav")
+	ctx.Play(t.Boom)
 	ctx.Announce(Blast{At: ctx.Position(), Radius: kind.Splash, Effect: kind.Effect, Hit: Hit{Damage: kind.Damage, Slow: kind.Slow}})
 	ctx.Destroy(ctx.ID())
 }

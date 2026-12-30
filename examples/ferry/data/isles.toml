@@ -4,12 +4,14 @@ format = 1
 key = "harbour"
 radius = 5.6
 icon = 0
+template = "isle"
 model = "assets/harbour.glb"
 
 [[entry]]
 key = "mill"
 radius = 5.0
 icon = 1
+template = "isle"
 model = "assets/mill.glb"
 animation = "turn"
 
@@ -17,16 +19,19 @@ animation = "turn"
 key = "lighthouse"
 radius = 4.2
 icon = 2
+template = "isle"
 model = "assets/lighthouse.glb"
 
 [[entry]]
 key = "orchard"
 radius = 5.6
 icon = 3
+template = "isle"
 model = "assets/orchard.glb"
 
 [[entry]]
 key = "chapel"
 radius = 4.7
 icon = 4
+template = "isle"
 model = "assets/chapel.glb"

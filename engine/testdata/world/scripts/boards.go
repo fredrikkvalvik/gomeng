@@ -8,6 +8,8 @@ import (
 
 // Board is data whose preview is made with Show.
 type Board struct {
+	Tile  script.TemplateRef // what a tile is made of
+	Crate script.TemplateRef // the same for one in the 3D world
 	Tiles []BoardTile
 	Wrong string // what the preview does wrong
 }
@@ -27,26 +29,26 @@ func init() {
 		board, _ := key.Get()
 		for _, tile := range board.Tiles {
 			if tile.Crate {
-				p.Show3D(tile.Name, "crate", script.Vec3{X: tile.Place.X}, nil)
+				p.Show3D(tile.Name, board.Crate, script.Vec3{X: tile.Place.X}, nil)
 				continue
 			}
 			says := tile.Says
 			if slices.Contains(p.Selected(), tile.Name) {
 				says += " selected"
 			}
-			p.Show(tile.Name, "tile", tile.Place, Written{Text: says, Leave: tile.Leave})
+			p.Show(tile.Name, board.Tile, tile.Place, Written{Text: says, Leave: tile.Leave})
 		}
 		switch board.Wrong {
 		case "loop":
 			for {
 			}
 		case "spawn":
-			p.Spawn("tile", script.Vec2{})
+			p.Spawn(board.Tile, script.Vec2{})
 		}
 		handle := p.Handle("Handle", script.Vec2{X: 5})
 		p.Update(func(dt float64) {
 			if handle.Place().X == 99 {
-				p.Show("late", "tile", script.Vec2{}, nil)
+				p.Show("late", board.Tile, script.Vec2{}, nil)
 			}
 		})
 	})

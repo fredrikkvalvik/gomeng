@@ -174,7 +174,7 @@ func TestButtonLooks(t *testing.T) {
 	h := newHand(t, part(t, "b", "", button(20, 10)))
 	normal, pointed, held, off, wide := blank(9, 9), blank(9, 9), blank(9, 9), blank(9, 9), blank(30, 12)
 	for path, img := range map[string]*graphics.Image{"normal": normal, "pointed": pointed, "held": held, "off": off, "wide": wide} {
-		h.g.images[api.ImageFile(path)] = img
+		h.g.images[api.RefTo[api.ImageRef](path)] = img
 	}
 	t.Cleanup(func() { clear(h.g.images) })
 	e := h.g.Entity("b")
@@ -186,7 +186,7 @@ func TestButtonLooks(t *testing.T) {
 	h.moves(50, 50)
 	assert.NotSame(t, plain, look().image, "it is lighter")
 
-	theme := &scene.Theme{ButtonImage: "normal", ButtonPointed: "pointed", ButtonHeld: "held", ButtonOff: "off"}
+	theme := &scene.Theme{ButtonImage: api.RefTo[api.ImageRef]("normal"), ButtonPointed: api.RefTo[api.ImageRef]("pointed"), ButtonHeld: api.RefTo[api.ImageRef]("held"), ButtonOff: api.RefTo[api.ImageRef]("off")}
 	above := h.g.current.scene.Add("theme")
 	above.Components = []*scene.Component{{Type: "Theme", Data: theme}}
 	require.NoError(t, e.SetParent(above))
@@ -198,11 +198,11 @@ func TestButtonLooks(t *testing.T) {
 	h.releases(150, 50)
 	b.Disabled = true
 	assert.Same(t, off, look().image)
-	theme.ButtonOff = ""
+	theme.ButtonOff = api.ImageRef{}
 	assert.Same(t, normal, look().image)
 	assert.True(t, look().faint)
 
-	b.Disabled, b.Image, b.Size = false, "wide", api.Vec2{}
+	b.Disabled, b.Image, b.Size = false, api.RefTo[api.ImageRef]("wide"), api.Vec2{}
 	assert.Same(t, wide, look().image, "its own image wins")
 	assert.Equal(t, api.Vec2{X: 30, Y: 12}, look().size)
 }
@@ -250,7 +250,7 @@ func TestWrongComponents(t *testing.T) {
 		"align of a stack":     &scene.Stack{Direction: scene.DirectionRow, Align: "left"},
 		"side of an anchor":    &scene.Anchor{Side: "middle"},
 		"must look like":       &scene.Panel{Color: "red"},
-		"load image":           &scene.Button{Held: "missing.png"},
+		"load image":           &scene.Button{Held: api.RefTo[api.ImageRef]("missing.png")},
 		"TextSize of a Theme":  &scene.Theme{TextSize: -1},
 	} {
 		err := g.Apply(atTheEnd(g.current.scene, []scene.EntityData{part(t, "wrong", "", component)}))
@@ -262,8 +262,8 @@ func TestWrongComponents(t *testing.T) {
 // A screen full of UI must be cheap, also when something in it changes on every
 // update.
 func BenchmarkUI300(b *testing.B) {
-	g := &game{config: Config{Width: 320, Height: 180, SmallScreen: true, WholeSteps: true}, current: &world{scene: scene.New()}, images: images{}, fonts: newFonts(anywhere{}, true), plain: plainFrames{}}
-	if err := g.fonts.load(""); err != nil {
+	g := &game{settings: api.GameSettings{Width: 320, Height: 180, SmallScreen: true, WholeSteps: true}, current: &world{scene: scene.New()}, images: images{}, fonts: newFonts(anywhere{}, true), plain: plainFrames{}}
+	if err := g.fonts.load(api.FontRef{}); err != nil {
 		b.Fatal(err)
 	}
 	add := func(parent *scene.Entity, components ...*scene.Component) *scene.Entity {

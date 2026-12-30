@@ -55,16 +55,16 @@ func Export(ctx context.Context, dir string, targets ...Target) ([]string, error
 	if err != nil {
 		return nil, err
 	}
+	// The code that gives the game its files is this program's, and calls the game's engine.
+	if err := Fits(ctx, dir); err != nil {
+		return nil, err
+	}
 	problems, err := Check(ctx, dir)
 	if err != nil {
 		return nil, err
 	}
 	if len(problems) > 0 {
 		return nil, ProblemsError(problems)
-	}
-	// The code that gives the game its files is this program's, and calls the game's engine.
-	if err := Fits(ctx, dir); err != nil {
-		return nil, err
 	}
 	temporary, err := os.MkdirTemp("", "gomeng-export-")
 	if err != nil {

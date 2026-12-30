@@ -1,0 +1,113 @@
+package api
+
+import "fmt"
+
+// Reference points from a field to something that is made in the editor or in a file. All
+// references are types of their own that no text fits in, so code can pass them on and
+// compare them, but not say which thing they point to. That is up to the data and scenes.
+//
+// The types that the engine knows are here and not in package script: in dev builds, a type
+// that is interpreted would never be equal to one that comes from the engine.
+type Reference interface {
+	// RefersTo says what the reference can point to.
+	RefersTo() RefKind
+	// String returns what it points to, as files have it. It is empty for nothing.
+	String() string
+}
+
+// RefKind is a kind of things that a Reference can point to. A field that is no reference
+// has the zero value.
+type RefKind struct {
+	What  string // one of the constants below
+	Table string // of a RefData: the name of the DataTable
+}
+
+// What a Reference can point to.
+const (
+	RefImage    = "image"
+	RefModel    = "model"
+	RefSound    = "sound"
+	RefFont     = "font"
+	RefTemplate = "template"
+	RefScene    = "scene"
+	RefData     = "data"
+)
+
+// IsFile says if references of this kind point to a file.
+func (k RefKind) IsFile() bool { return k.What != "" && k.What != RefData }
+
+// Title is what a person calls one of the things: a word that fits after "there is no".
+func (k RefKind) Title() string {
+	if k.What == RefData {
+		return "entry of " + k.Table
+	}
+	return k.What
+}
+
+type (
+	// ImageRef points to a PNG file in the game's directory, by its path.
+	ImageRef struct{ Named }
+	// SoundRef points to a WAV or OGG file in the game's directory, by its path.
+	SoundRef struct{ Named }
+	// ModelRef points to a .glb or .gltf file in the game's directory, by its path.
+	ModelRef struct{ Named }
+	// FontRef points to a TTF or OTF file in the game's directory, by its path, or is the
+	// PixelFont.
+	FontRef struct{ Named }
+	// TemplateRef points to a template, by the name of its file.
+	TemplateRef struct{ Named }
+	// SceneRef points to a scene, by the name of its file.
+	SceneRef struct{ Named }
+	// SheetRef points to a Sheet, by the key of its entry.
+	SheetRef struct{ Named }
+)
+
+// RefersTo makes it a Reference.
+func (ImageRef) RefersTo() RefKind    { return RefKind{What: RefImage} }
+func (SoundRef) RefersTo() RefKind    { return RefKind{What: RefSound} }
+func (ModelRef) RefersTo() RefKind    { return RefKind{What: RefModel} }
+func (FontRef) RefersTo() RefKind     { return RefKind{What: RefFont} }
+func (TemplateRef) RefersTo() RefKind { return RefKind{What: RefTemplate} }
+func (SceneRef) RefersTo() RefKind    { return RefKind{What: RefScene} }
+func (SheetRef) RefersTo() RefKind    { return RefKind{What: RefData, Table: SheetTable} }
+
+// PixelFont comes with the engine, for pixel art. Its letters are 8 or 10 pixels high.
+var PixelFont = RefTo[FontRef]("pixel")
+
+// Named is what all references that files have by a name are made of. It is exported because
+// an interpreted script could not call its methods otherwise, but nobody else can fill it in.
+type Named struct{ name string }
+
+// String returns what the reference points to, as files have it.
+func (r Named) String() string { return r.name }
+
+// IsSet says if the reference points to anything.
+func (r Named) IsSet() bool { return r.name != "" }
+
+// Value is what files and saved games have for the reference.
+func (r Named) Value() Value { return Value{Kind: KindString, String: r.name} }
+
+// SetValue is the reverse of Value. It is for the engine, which fills in fields.
+func (r *Named) SetValue(v Value) error {
+	if v.Kind != KindString {
+		return fmt.Errorf("a reference needs a name")
+	}
+	r.name = v.String
+	return nil
+}
+
+// GobEncode lets a script keep the reference in its state.
+func (r Named) GobEncode() ([]byte, error) { return []byte(r.name), nil }
+
+// GobDecode is the reverse of GobEncode.
+func (r *Named) GobDecode(data []byte) error { r.name = string(data); return nil }
+
+// RefTo returns a reference to something with a name. It is for the engine and its tests:
+// package script does not have it.
+func RefTo[T Reference](name string) T {
+	var r T
+	any(&r).(interface{ setName(string) }).setName(name)
+	return r
+}
+
+func (r *Named) setName(name string) { r.name = name }

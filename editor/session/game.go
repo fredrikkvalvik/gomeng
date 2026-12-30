@@ -1,6 +1,7 @@
 package session
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -19,13 +20,12 @@ const (
 
 // game is one running game process.
 type game struct {
-	conn   *protocol.Conn
-	log    *Log
-	scenes protocol.Scenes // where those are that have a role
-	stop   func()          // ends the process; it does not wait
-	saved  chan protocol.Saved
-	ended  chan struct{} // closed when the process is gone
-	err    error         // why it ended, if something went wrong; read it after ended
+	conn  *protocol.Conn
+	log   *Log
+	stop  func() // ends the process; it does not wait
+	saved chan protocol.Saved
+	ended chan struct{} // closed when the process is gone
+	err   error         // why it ended, if something went wrong; read it after ended
 }
 
 // launch starts the last build and returns when the game waits for Begin.
@@ -64,29 +64,17 @@ func (g *game) greet(ctx context.Context, connected <-chan net.Conn) error {
 		return fmt.Errorf("the game has not connected to the editor in %v", connectTime)
 	}
 	context.AfterFunc(ctx, func() { g.conn.Close() })
-	if err := g.conn.ReceiveHello(); err != nil {
-		return err
-	}
-	m, err := g.receive()
-	if err != nil {
-		return err
-	}
-	scenes, ok := m.(protocol.Scenes)
-	if !ok {
-		return fmt.Errorf("the game sent %T, not where its scenes are", m)
-	}
-	g.scenes = scenes
-	return nil
+	return g.conn.ReceiveHello()
 }
 
 // begin lets the game run, and returns when it has its scene.
 func (g *game) begin(m protocol.Begin) error {
 	if err := g.conn.Send(m); err != nil {
-		return err
+		return g.lost(err)
 	}
 	answer, err := g.receive()
 	if err != nil {
-		return err
+		return g.lost(err)
 	}
 	ready, ok := answer.(protocol.Ready)
 	if !ok {
@@ -96,6 +84,16 @@ func (g *game) begin(m protocol.Begin) error {
 		return fmt.Errorf("the game could not load the scene: %s", ready.Problem)
 	}
 	return nil
+}
+
+// lost returns why the connection failed: a crash explains more than the connection does.
+func (g *game) lost(err error) error {
+	select {
+	case <-g.ended:
+		return cmp.Or(g.err, err)
+	case <-time.After(exitTime):
+		return err
+	}
 }
 
 // receive waits for the next message that is not for the log.

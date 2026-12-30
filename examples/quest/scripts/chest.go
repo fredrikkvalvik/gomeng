@@ -53,7 +53,6 @@ func (c *Chest) Use(ctx script.Context, used Used) {
 	if c.Coins > 0 {
 		lines = append(lines, fmt.Sprintf("You found %d coins.", c.Coins))
 	}
-	ctx.Play("assets/found.wav")
 	ctx.Announce(Happened{Learn: []string{ctx.ID()}, Give: c.Items, Coins: c.Coins})
 	ctx.Announce(SayAsked{Lines: lines})
 }

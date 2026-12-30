@@ -37,13 +37,13 @@ func (c fileCard) name() string {
 }
 
 // anyKind is the choice of a browser that shows files of all kinds.
-var anyKind assetKind
+var anyKind api.RefKind
 
 // cardsIn returns what there is to see in a folder: the folders in it that have a file of
 // the kind somewhere, and then the files. While there is a search, it returns the files of
 // all folders whose path has all the words, not counting the ending that every file of its
 // kind has. What is in no folder is only there for its own kind.
-func cardsIn(all []asset, kind assetKind, folder, search string) (cards []fileCard) {
+func cardsIn(all []asset, kind api.RefKind, folder, search string) (cards []fileCard) {
 	words := strings.Fields(strings.ToLower(search))
 	if len(words) > 0 {
 		folder = session.AssetDir
@@ -87,7 +87,7 @@ type fileBrowser struct {
 	pick    func(asset)
 	drags   bool              // cards can be dragged; then Space no longer opens one, but Enter does
 	about   func(asset) thing // what the menu of a card is about; nil if cards have none
-	kind    *fluidui.Property[assetKind]
+	kind    *fluidui.Property[api.RefKind]
 	folder  *fluidui.Property[string]
 	search  *fluidui.Property[string]
 	current *fluidui.Property[string] // the name that is marked
@@ -101,10 +101,10 @@ func newFileBrowser(m *workbench, id string, all fluidui.Ref[[]asset], pick func
 		search: fluidui.NewProperty(""), current: fluidui.NewProperty(""),
 	}
 	type place struct {
-		kind           assetKind
+		kind           api.RefKind
 		folder, search string
 	}
-	at := fluidui.Computed2(fluidui.Computed2(b.kind, b.folder, func(kind assetKind, folder string) place { return place{kind: kind, folder: folder} }), b.search,
+	at := fluidui.Computed2(fluidui.Computed2(b.kind, b.folder, func(kind api.RefKind, folder string) place { return place{kind: kind, folder: folder} }), b.search,
 		func(p place, search string) place { p.search = search; return p })
 	b.shown = fluidui.Computed2(all, at, func(all []asset, p place) []fileCard {
 		return cardsIn(all, p.kind, p.folder, p.search)
@@ -113,7 +113,7 @@ func newFileBrowser(m *workbench, id string, all fluidui.Ref[[]asset], pick func
 }
 
 // start shows the folder that something is in, with files of a kind.
-func (b *fileBrowser) start(kind assetKind, current string) {
+func (b *fileBrowser) start(kind api.RefKind, current string) {
 	folder := session.AssetDir
 	if slices.ContainsFunc(b.m.files.Get(), func(f session.File) bool { return f.Path == current }) {
 		folder = path.Dir(current)
@@ -150,7 +150,7 @@ const (
 
 // element shows the browser. more goes to the right of the search.
 func (b *fileBrowser) element(more ...fluidui.Element) fluidui.Element {
-	hasFolders := fluidui.Computed(b.kind, assetKind.inFolders)
+	hasFolders := fluidui.Computed(b.kind, inFolders)
 	inFolder := fluidui.Computed(b.folder, func(folder string) bool { return folder != session.AssetDir })
 	top := fluidui.FlexRow(append([]fluidui.Element{
 		fluidui.Input().ID(b.id + "/search").AccessibleName("Search for a file").Placeholder("Search").BindValue(b.search).
@@ -216,13 +216,13 @@ func (b *fileBrowser) card(c fileCard) fluidui.Element {
 	switch {
 	case c.folder != "":
 		picture = fluidui.NewIcon(lucide.Folder, fluidui.IconOptions{Color: fileInk}).Size(cardPicture/2, cardPicture/2)
-	case c.asset.kind.file == api.FileSound:
+	case c.asset.kind.What == api.RefSound:
 		picture = iconButton(b.id+"/"+c.path()+"/play", "play", "Play or stop "+c.name(), func() { b.m.listen(c.asset) })
 	default:
 		picture = fluidui.NewCustom(func(r *fluidui.Renderer, bounds fluidui.Rect) {
 			if !b.paint(r, bounds, c.asset) {
 				const side = cardPicture / 2
-				c.asset.kind.mark().paint(r, fluidui.Rect{X: bounds.X + (bounds.W-side)/2, Y: bounds.Y + (bounds.H-side)/2, W: side, H: side})
+				kindMark(c.asset.kind).paint(r, fluidui.Rect{X: bounds.X + (bounds.W-side)/2, Y: bounds.Y + (bounds.H-side)/2, W: side, H: side})
 			}
 		}).Size(cardPicture, cardPicture)
 	}
@@ -253,24 +253,24 @@ func (b *fileBrowser) paintDragged(r *fluidui.Renderer, bounds fluidui.Rect, c f
 // paint draws the picture of an entry, or the thumbnail of a file. It returns false if there
 // is none.
 func (b *fileBrowser) paint(r *fluidui.Renderer, bounds fluidui.Rect, a asset) bool {
-	if a.kind.table != "" {
+	if a.kind.Table != "" {
 		sprite, ok := b.m.pictureOf(a)
 		if !ok {
 			return false
 		}
-		if sprite.Sheet != "" {
+		if sprite.Sheet.IsSet() {
 			b.m.sprites.paint(r, bounds, sprite)
 			return true
 		}
-		a = asset{assetKind{file: api.FileImage}, string(sprite.Image)}
+		a = asset{api.RefKind{What: api.RefImage}, sprite.Image.String()}
 		if !slices.Contains(b.m.assets.Get(), a) {
 			return false
 		}
 	}
-	if !hasThumbnail(a.kind.file) {
+	if !hasThumbnail(a.kind.What) {
 		return false
 	}
-	bitmap := b.m.thumbnails.of(session.File{Path: filekind.Path(a.kind.file, a.name), Kind: a.kind.file})
+	bitmap := b.m.thumbnails.of(session.File{Path: filekind.Path(a.kind.What, a.name), Kind: a.kind.What})
 	if bitmap == nil {
 		return false
 	}
@@ -282,7 +282,7 @@ func (b *fileBrowser) paint(r *fluidui.Renderer, bounds fluidui.Rect, a asset) b
 }
 
 // nameOfKind is what the user calls the files of a kind in the panel.
-func nameOfKind(kind assetKind) string {
+func nameOfKind(kind api.RefKind) string {
 	switch kind {
 	case anyKind:
 		return "All files"
@@ -291,21 +291,21 @@ func nameOfKind(kind assetKind) string {
 	case templateKind:
 		return "Templates"
 	}
-	return map[string]string{api.FileImage: "Images", api.FileModel: "Models", api.FileSound: "Sounds", api.FileFont: "Fonts"}[kind.file]
+	return map[string]string{api.RefImage: "Images", api.RefModel: "Models", api.RefSound: "Sounds", api.RefFont: "Fonts"}[kind.What]
 }
 
 // panelKinds returns the kinds that the panel can show.
-func panelKinds() []assetKind {
-	kinds := []assetKind{anyKind}
+func panelKinds() []api.RefKind {
+	kinds := []api.RefKind{anyKind}
 	for _, file := range filekind.All() {
-		kinds = append(kinds, assetKind{file: file})
+		kinds = append(kinds, api.RefKind{What: file})
 	}
 	return append(kinds, sheetKind, templateKind)
 }
 
 func filesControls(b *fileBrowser) []fluidui.Element {
 	var options []fluidui.SelectOption
-	kinds := map[string]assetKind{}
+	kinds := map[string]api.RefKind{}
 	for _, kind := range panelKinds() {
 		name := nameOfKind(kind)
 		options, kinds[name] = append(options, fluidui.SelectOption{Value: name, Label: name}), kind
@@ -329,14 +329,14 @@ func (m *model) cardThing(a asset) thing {
 	case templateKind:
 		return m.thingAt(session.Place{Scene: templateFile(a.name)})
 	}
-	return thing{kind: inert}
+	return thing{kind: aFile, file: a}
 }
 
 // openCard does what a click on a card of the panel means: it shows more of it, if there is
 // a place for that.
 func (m *model) openCard(a asset) {
 	switch {
-	case a.kind.file == api.FileSound:
+	case a.kind.What == api.RefSound:
 		m.listen(a)
 	case a.kind == sheetKind:
 		m.follow(session.Place{Table: api.SheetTable, Key: a.name})

@@ -1,0 +1,16 @@
+format = 1
+
+[[entry]]
+key = "village"
+file = "assets/music-village.wav"
+volume = 0.45
+
+[[entry]]
+key = "cave"
+file = "assets/music-cave.wav"
+volume = 0.6
+
+[[entry]]
+key = "fight"
+file = "assets/music-fight.wav"
+volume = 0.45

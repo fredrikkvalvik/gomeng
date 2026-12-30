@@ -10,10 +10,10 @@ func init() {
 
 // Sail makes the wind move an entity from the beginning.
 type Sail struct {
-	Way    script.Vec2      `gizmo:"point"` // in a second
-	Weight float64          `above:"0" most:"100"`
-	Sound  script.SoundFile // of the cloth
-	Far    float64          // how far the wind has moved it
+	Way    script.Vec2     `gizmo:"point"` // in a second
+	Weight float64         `above:"0" most:"100"`
+	Sound  script.SoundRef // of the cloth
+	Far    float64         // how far the wind has moved it
 }
 
 // Settings are for the whole game.

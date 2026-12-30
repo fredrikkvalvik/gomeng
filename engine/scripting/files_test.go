@@ -10,14 +10,14 @@ import (
 	"github.com/fredrikkvalvik/gomeng/engine/data"
 )
 
-// filer spawns, so that the name gets to the engine.
+// filer spawns, so that the reference gets to the engine.
 type filer struct {
 	entity
-	spawned []api.TemplateName
+	spawned []api.TemplateRef
 }
 
-func (f *filer) Spawn(name api.TemplateName, _ api.Vec2) string {
-	f.spawned = append(f.spawned, name)
+func (f *filer) Spawn(template api.TemplateRef, _ api.Vec2) string {
+	f.spawned = append(f.spawned, template)
 	return "id"
 }
 
@@ -31,25 +31,27 @@ many = ["x", "y"]
 in = [
   { noise = "assets/n.wav" },
 ]
-own = "assets/s.wav"
 `
 	table := tableOf(t, "stock", file)
-	assert.Equal(t, "format = 1"+file, string(data.Encode(table.Entries)))
+	assert.Equal(t, "format = 1"+file, string(data.Encode(table.Name, table.Entries)))
 	h := newHost(t)
 	require.NoError(t, h.LoadData([]api.DataTable{table}))
 	e := &filer{}
 	require.NoError(t, h.Create(9, "Filer", e))
+	require.NoError(t, h.SetField(9, "One", valueOf(t, "enemy")))
 	require.NoError(t, h.SetField(9, "Many", valueOf(t, []string{"m", "n"})))
 	require.NoError(t, h.SetField(9, "ByName", valueOf(t, map[string]string{"a": "a.wav"})))
 	require.NoError(t, h.SetField(9, "ByFile", valueOf(t, map[string]int{"b.wav": 4})))
+	require.NoError(t, h.SetField(9, "Noise", valueOf(t, "b.wav")))
+	require.NoError(t, h.SetField(9, "Level", valueOf(t, "main")))
 	require.NoError(t, h.SetField(9, "Stock", valueOf(t, "a")))
 	require.NoError(t, h.Update(9, 0))
 	want := []string{
-		`enemy [m n] "enemy"`, `2a.wav4 trueenemy-large`, "cardlevel3x3", "truetemplatestringsound",
-		"stringTemplateNametemplateenemy", "true {enemy [x y] [{assets/n.wav}] assets/s.wav}sound", "is enemy", "[] 0",
+		`enemy [m n] "enemy"`, "2 a.wav 4 true false", "template string sound",
+		"true {enemy [x y] [{assets/n.wav}]} true false", " [] 0 false",
 	}
 	assert.Equal(t, want, e.logs)
-	assert.Equal(t, []api.TemplateName{"enemy"}, e.spawned)
+	assert.Equal(t, []api.TemplateRef{api.RefTo[api.TemplateRef]("enemy")}, e.spawned)
 
 	snap, err := h.Save(9)
 	require.NoError(t, err)
@@ -60,7 +62,7 @@ own = "assets/s.wav"
 	require.NoError(t, err)
 	assert.Empty(t, left)
 	require.NoError(t, again.Update(9, 0))
-	want[7] = "enemy[a.wav] 2"
+	want[4] = "enemy [b.wav] 2 true"
 	assert.Equal(t, want, e2.logs)
 	require.NoError(t, again.Remove(9))
 }
@@ -68,8 +70,8 @@ own = "assets/s.wav"
 func TestMissingFilesInData(t *testing.T) {
 	types, err := newHost(t).Types()
 	require.NoError(t, err)
-	all := []api.DataTable{tableOf(t, "stock", "[[entry]]\nkey = \"a\"\none = \"gone\"\nmany = [\"here\", \"away\"]\nown = \"\"\n")}
-	has := func(kind, name string) bool { return kind == api.FileTemplate && name == "here" }
+	all := []api.DataTable{tableOf(t, "stock", "[[entry]]\nkey = \"a\"\none = \"gone\"\nmany = [\"here\", \"away\"]\n")}
+	has := func(kind, name string) bool { return kind == api.RefTemplate && name == "here" }
 	assert.Equal(t, []string{`stock a, One: there is no template "gone"`, `stock a, Many, item 2: there is no template "away"`},
 		texts(data.MissingFiles(types, all, has)))
 	assert.Empty(t, data.Check(types, all), "a name can be there before its file")

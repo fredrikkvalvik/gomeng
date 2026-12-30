@@ -10,6 +10,8 @@ func init() {
 type Tower struct {
 	Aim   string
 	Pause float64 // seconds between shots
+	Shot  script.TemplateRef
+	Bang  script.SoundRef
 
 	loading bool
 }
@@ -28,8 +30,8 @@ func (t *Tower) Update(ctx script.Context, dt float64) {
 	}
 	t.loading = true
 	ctx.After(t.Pause, Loaded{})
-	ctx.Play("assets/shot.wav")
-	shot := ctx.Spawn("shot", ctx.Position())
+	ctx.Play(t.Bang)
+	shot := ctx.Spawn(t.Shot, ctx.Position())
 	ctx.Send(shot, Target{Entity: enemies[0].ID()})
 }
 

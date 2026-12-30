@@ -121,10 +121,8 @@ func RunOn(t *testing.T, system string, project Project, test func(t *testing.T,
 				if err := e.runGo(); err != nil {
 					return "", err
 				}
-				if err := os.MkdirAll(filepath.Join(dir, "scenes"), 0o755); err != nil {
-					return "", err
-				}
-				return NewGameNote, os.WriteFile(filepath.Join(dir, startScene), []byte("format = 1\n"), 0o644)
+				Project{startScene: "format = 1\n"}.writeTo(t, dir)
+				return NewGameNote, nil
 			},
 			Quit:       func() { e.Outside.Quit = true },
 			PickFolder: func() (string, error) { return e.Outside.Folder, nil },

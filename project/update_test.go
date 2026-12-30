@@ -73,7 +73,7 @@ func (h hub) commit(day, speaks int) string {
 func (h hub) game(version string) string {
 	h.t.Helper()
 	dir := folder(h.t, map[string]string{
-		"main.go":   "package main\n\nimport _ \"" + engineModule + "/engine\"\n\nfunc main() {}\n",
+		"main.go":   oldMain,
 		"mise.toml": "[tasks.export]\nrun = \"go tool gomeng export\"\n",
 	})
 	require.NoError(h.t, runGo(h.t.Context(), dir, "get", "-tool", engineModule+"/cmd/gomeng@"+version))
@@ -108,10 +108,14 @@ func TestUpdate(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, older, done.Before)
 	assert.Equal(t, middle, done.Now)
-	assert.Len(t, done.Notes, 1)
-	assert.Contains(t, done.Notes[0], `to "gomeng"`)
+	assert.Len(t, done.Notes, 3)
+	assert.Contains(t, done.Notes[0], "game.toml")
+	assert.Contains(t, done.Notes[1], "take engine.Config out of main.go")
+	assert.Contains(t, done.Notes[2], `to "gomeng"`)
 	assert.Contains(t, h.needs(dir), engineModule+" "+middle)
 	assert.NotContains(t, h.needs(dir), "tool ", "the program is no part of a game")
+	assert.ErrorContains(t, Fits(ctx, dir), "take engine.Config out of main.go")
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "main.go"), []byte("package main\n\nimport _ \""+engineModule+"/engine\"\n\nfunc main() {}\n"), 0o644))
 	assert.NoError(t, Fits(ctx, dir))
 
 	// Never back.

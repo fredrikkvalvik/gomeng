@@ -29,7 +29,7 @@ func TestApply(t *testing.T) {
 	assert.Equal(t, []api.Field{{Name: "Speed", Value: valueOf(t, 2.0)}}, script.Fields.Fields)
 
 	require.NoError(t, apply(1, "Image", "a.png"))
-	assert.EqualValues(t, "a.png", sprite.Data.(*Sprite).Image)
+	assert.Equal(t, "a.png", sprite.Data.(*Sprite).Image.String())
 	assert.Empty(t, sprite.unknown, "the old value would be saved instead of the new one")
 
 	require.NoError(t, apply(2, "Strength", 0.5))
@@ -56,7 +56,7 @@ func TestApplyRejectsBadEdits(t *testing.T) {
 func TestApplyReturnsTheUndo(t *testing.T) {
 	s := New()
 	e := s.Add("a")
-	e.Components = []*Component{{Type: "Script", Data: &Script{Name: "Mover"}}, {Type: "Sprite", Data: &Sprite{Image: "a.png"}}}
+	e.Components = []*Component{{Type: "Script", Data: &Script{Name: "Mover"}}, {Type: "Sprite", Data: &Sprite{Image: api.RefTo[api.ImageRef]("a.png")}}}
 	before, err := s.Document()
 	require.NoError(t, err)
 	for _, edit := range []SetField{
@@ -75,13 +75,13 @@ func TestApplyReturnsTheUndo(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, before.Entities[0].Transform, after.Entities[0].Transform)
 	assert.Empty(t, e.Components[0].Data.(*Script).Fields.Fields)
-	assert.EqualValues(t, "a.png", e.Components[1].Data.(*Sprite).Image)
+	assert.Equal(t, "a.png", e.Components[1].Data.(*Sprite).Image.String())
 }
 
 func TestTogetherChangesAllOrNothing(t *testing.T) {
 	s := New()
 	e := s.Add("a")
-	sprite := &Sprite{Sheet: "hero", Animation: "walk"}
+	sprite := &Sprite{Sheet: api.RefTo[api.SheetRef]("hero"), Animation: "walk"}
 	e.Components = []*Component{{Type: "Sprite", Data: sprite}}
 	set := func(field string, v any) SetField {
 		return SetField{Entity: e.ID(), Field: field, Value: valueOf(t, v)}
@@ -89,14 +89,14 @@ func TestTogetherChangesAllOrNothing(t *testing.T) {
 
 	undo, err := s.Apply(Together{[]Edit{set("Sheet", "foe"), set("Animation", ""), set("Sheet", "boss")}})
 	require.NoError(t, err)
-	assert.Equal(t, Sprite{Sheet: "boss"}, *sprite)
+	assert.Equal(t, Sprite{Sheet: api.RefTo[api.SheetRef]("boss")}, *sprite)
 	_, err = s.Apply(undo)
 	require.NoError(t, err)
-	assert.Equal(t, Sprite{Sheet: "hero", Animation: "walk"}, *sprite)
+	assert.Equal(t, Sprite{Sheet: api.RefTo[api.SheetRef]("hero"), Animation: "walk"}, *sprite)
 
 	_, err = s.Apply(Together{[]Edit{set("Sheet", "foe"), set("Animation", 7)}})
 	require.Error(t, err)
-	assert.Equal(t, Sprite{Sheet: "hero", Animation: "walk"}, *sprite)
+	assert.Equal(t, Sprite{Sheet: api.RefTo[api.SheetRef]("hero"), Animation: "walk"}, *sprite)
 }
 
 func TestOneNumberOfAVector(t *testing.T) {

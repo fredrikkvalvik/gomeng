@@ -278,8 +278,8 @@ func (p *previewer) copyScripts(real *game) bool {
 // long to load.
 func (p *previewer) start(real *game) {
 	old := p.game
-	g := newGameWith(real.config, p.scripts, noSaves())
-	g.editor, g.log, g.alone, g.daylight = editorlink.None, slog.New(p.log), true, true
+	g := newGameWith(real.settings, p.scripts, noSaves())
+	g.editor, g.log, g.alone, g.daylight, g.adjust = editorlink.None, slog.New(p.log), true, true, real.adjust
 	if old != nil {
 		old.end(old.global)
 		old.end(old.current)
@@ -484,7 +484,7 @@ func (g *game) visible() (all []scene.Rect) {
 
 // Extent returns how far everything goes that the game shows now.
 func (g *game) Extent() scene.Extent {
-	screen := scene.Rect{Max: api.Vec2{X: float64(g.config.Width), Y: float64(g.config.Height)}}
+	screen := scene.Rect{Max: api.Vec2{X: float64(g.settings.Width), Y: float64(g.settings.Height)}}
 	extent := scene.Extent{Screen: union(append(g.visible(), screen))}
 	for _, box := range g.solid() {
 		if extent.World != nil {
@@ -531,7 +531,7 @@ func overlap(a, b scene.Rect) bool {
 // atLeast returns an area that is large enough for a preview to look at, with another in
 // its middle.
 func (g *game) atLeast(seen scene.Rect) scene.Rect {
-	least := previewShare * float64(g.config.Height)
+	least := previewShare * float64(g.settings.Height)
 	grow := func(from, to *float64) {
 		if more := (least - (*to - *from)) / 2; more > 0 {
 			*from, *to = *from-more, *to+more
@@ -546,7 +546,7 @@ func (g *game) atLeast(seen scene.Rect) scene.Rect {
 // shows what there was to see at first.
 func (p *previewer) view(real *game) editorlink.Wanted {
 	wanted := p.wanted.Wanted
-	look, eye := p.first.LookAll(p.game.screen(), wanted.Size, real.config.WholeSteps)
+	look, eye := p.first.LookAll(p.game.screen(), wanted.Size, real.settings.WholeSteps)
 	if wanted.Look == nil || (wanted.Eye == nil) != (eye == nil) { // or it is about what was here before
 		wanted.Look, wanted.Eye = &look, eye
 	}

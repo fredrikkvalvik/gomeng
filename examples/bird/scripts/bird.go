@@ -14,9 +14,9 @@ type Bird struct {
 	Action string  // of the player, for one flap
 	Flap   float64 // units per second
 	Rest   float64 // seconds from a crash to the next game
-	Next   script.SceneName
-	Wings  script.SoundFile
-	Bump   script.SoundFile
+	Next   script.SceneRef
+	Wings  script.SoundRef
+	Bump   script.SoundRef
 
 	state birdState
 }

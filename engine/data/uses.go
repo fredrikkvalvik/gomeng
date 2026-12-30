@@ -7,46 +7,40 @@ import (
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 )
 
-// Reference is a place that refers to an entry.
+// Target is something that a field can refer to: a file, an entry of data and so on.
+type Target struct {
+	Kind api.RefKind
+	Name string // as files have it
+}
+
+// Reference is a place that refers to something.
 type Reference struct {
-	Table, Key string   // of the entry
-	Path       []string // to the place, as in a Problem
+	To   Target
+	Path []string // to the place, as in a Problem
 }
 
 // References returns everything that fields refer to, at any depth. known describes
 // the fields; what it does not have is left out.
 func References(types api.Types, known []api.FieldShape, fields []api.Field) (all []Reference) {
-	walk(types, nil, known, fields, func(path []string, shape api.Shape, key string) string {
-		if shape.RefersTo != "" && key != "" {
-			all = append(all, Reference{Table: shape.RefersTo, Key: key, Path: path})
+	walk(types, nil, known, fields, func(path []string, kind api.RefKind, name string) string {
+		if name != "" {
+			all = append(all, Reference{To: Target{kind, name}, Path: path})
 		}
-		return key
+		return name
 	})
 	return all
 }
 
-// FileReferences returns the paths to everything in fields that names a file, at any depth.
-// kind is that of the file, such as FileScene.
-func FileReferences(types api.Types, known []api.FieldShape, fields []api.Field, kind, name string) (paths [][]string) {
-	walk(types, nil, known, fields, func(path []string, shape api.Shape, named string) string {
-		if shape.File == kind && named == name {
-			paths = append(paths, path)
-		}
-		return named
-	})
-	return paths
-}
-
-// Redirect makes everything in fields that refers to some entries of a table refer to
-// others: keys has the new key for each old one. It returns only the fields that this
+// Redirect makes everything in fields that refers to some things of a kind refer to
+// others: names has the new name for each old one. It returns only the fields that this
 // changes, with their whole new values.
-func Redirect(types api.Types, known []api.FieldShape, fields []api.Field, table string, keys map[string]string) (changed []api.Field) {
+func Redirect(types api.Types, known []api.FieldShape, fields []api.Field, kind api.RefKind, names map[string]string) (changed []api.Field) {
 	for _, f := range fields {
 		hit := false
-		edited := walk(types, nil, known, []api.Field{f}, func(_ []string, shape api.Shape, key string) string {
-			to, ok := keys[key]
-			if shape.RefersTo != table || !ok {
-				return key
+		edited := walk(types, nil, known, []api.Field{f}, func(_ []string, of api.RefKind, name string) string {
+			to, ok := names[name]
+			if of != kind || !ok {
+				return name
 			}
 			hit = true
 			return to
@@ -58,9 +52,9 @@ func Redirect(types api.Types, known []api.FieldShape, fields []api.Field, table
 	return changed
 }
 
-// walk calls see for each text in fields that names an entry or a file, and returns a copy of them with what
-// see returns in its place.
-func walk(types api.Types, path []string, known []api.FieldShape, fields []api.Field, see func(path []string, shape api.Shape, name string) string) []api.Field {
+// walk calls see for each reference in fields, with the name that it has, and returns a copy
+// of them with what see returns in its place.
+func walk(types api.Types, path []string, known []api.FieldShape, fields []api.Field, see func(path []string, kind api.RefKind, name string) string) []api.Field {
 	var look func(path []string, shape api.Shape, v api.Value) api.Value
 	look = func(path []string, shape api.Shape, v api.Value) api.Value {
 		switch {
@@ -76,8 +70,8 @@ func walk(types api.Types, path []string, known []api.FieldShape, fields []api.F
 			}
 		case shape.Kind == api.KindStruct:
 			v.Fields = walk(types, path, types.Structs[shape.Struct].Fields, v.Fields, see)
-		case shape.RefersTo != "" || shape.File != "":
-			v.String = see(path, shape, v.String)
+		case shape.Refers != (api.RefKind{}):
+			v.String = see(path, shape.Refers, v.String)
 		}
 		return v
 	}

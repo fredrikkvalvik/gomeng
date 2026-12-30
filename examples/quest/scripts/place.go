@@ -9,7 +9,8 @@ func init() {
 // Place is on the map of a scene that the hero can walk in. It brings the hero
 // in at an entrance, which is an entity with that name.
 type Place struct {
-	Tune     string // one of the templates called music-…
+	Tune     script.Ref[Tune]
+	Hero     script.TemplateRef
 	Entrance string // for when the scene runs by itself from the editor
 }
 
@@ -18,7 +19,7 @@ func (p *Place) ScriptName() string { return "Place" }
 func (p *Place) Handlers() []script.Handler { return []script.Handler{script.On(p.BringIn)} }
 
 func (p *Place) Start(ctx script.Context) {
-	ctx.Announce(TuneAsked{Name: p.Tune})
+	ctx.Announce(TuneAsked{Tune: p.Tune})
 	ctx.Announce(PlaceStarted{})
 }
 
@@ -34,7 +35,7 @@ func (p *Place) BringIn(ctx script.Context, came CameIn) {
 		ctx.Log("there is no entrance named " + name)
 		return
 	}
-	ctx.SpawnUnder(ctx.ID(), "hero", entrance.Position())
+	ctx.SpawnUnder(ctx.ID(), p.Hero, entrance.Position())
 	ctx.Announce(Arrived{})
 	ctx.Announce(TalkAsked{Who: name})
 }

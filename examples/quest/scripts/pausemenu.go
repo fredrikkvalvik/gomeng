@@ -7,7 +7,7 @@ func init() {
 }
 
 // PauseMenu covers the game until the player goes on.
-type PauseMenu struct{}
+type PauseMenu struct{ Menu script.SceneRef } // the main menu
 
 func (p *PauseMenu) ScriptName() string { return "PauseMenu" }
 
@@ -47,7 +47,7 @@ func (p *PauseMenu) Press(ctx script.Context, pressed script.Pressed) {
 	case "Main menu":
 		shut(ctx)
 		ctx.SaveGame(savedGame)
-		ctx.SwitchScene("menu")
+		ctx.SwitchScene(p.Menu)
 	}
 }
 

@@ -40,6 +40,8 @@ func TestScriptMovesIn3D(t *testing.T) {
 func (h *hand) asks(id, what string) []string {
 	h.t.Helper()
 	h.sets(id, "Ask", textValue(what))
+	h.sets(id, "Crate", textValue("crate"))
+	h.sets(id, "Enemy", textValue("enemy"))
 	h.g.step(1. / 60)
 	return h.heard(id)
 }

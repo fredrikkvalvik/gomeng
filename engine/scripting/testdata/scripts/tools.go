@@ -26,6 +26,7 @@ type Digger struct {
 	Depth int
 	Reach limits
 	Way   []script.Vec2
+	Hole  script.TemplateRef
 }
 
 func (d *Digger) ScriptName() string { return "Digger" }
@@ -143,7 +144,7 @@ func dig(t *script.Tool, d *Digger) {
 	t.Dots(d.Way)
 	if stroke, ok := t.Brush(t.Slider("Size", 3, 1, 20)); ok {
 		for _, at := range stroke {
-			t.Spawn("hole", at)
+			t.Spawn(d.Hole, at)
 		}
 	}
 	if t.Button("Tidy") {

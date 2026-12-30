@@ -1,0 +1,8 @@
+format = 1
+title = "Climb"
+id = "gomeng-climb-3"
+width = 320
+height = 180
+unitPixels = 16.0
+start = "menu"
+global = "global"

@@ -11,7 +11,11 @@ func init() {
 }
 
 // Castle shakes when an enemy gets in.
-type Castle struct{ state castleState }
+type Castle struct {
+	Hurt script.SoundRef
+
+	state castleState
+}
 
 type castleState struct{ At script.Vec2 }
 
@@ -27,7 +31,7 @@ func (c *Castle) Shake(ctx script.Context, gone EnemyGone) {
 	if gone.Hurts == 0 {
 		return
 	}
-	ctx.Play("assets/hurt.wav")
+	ctx.Play(c.Hurt)
 	ctx.Animate("shake", 0.4, script.Linear, func(ctx script.Context, t float64) {
 		ctx.SetPosition(c.state.At.Add(script.Vec2{X: 0.2 * (1 - t) * math.Sin(t*30)}))
 		ctx.SetTint(red.Mix(script.White(), t))

@@ -18,11 +18,12 @@ func TestBlocks(t *testing.T) {
 	effects := func(blocks ...api.Value) api.Field {
 		return api.Field{Name: "Effects", Value: api.Value{Kind: api.KindList, List: blocks}}
 	}
+	monsters := api.RefKind{What: api.RefData, Table: "monsters"}
 	known := []api.FieldShape{{Name: "Effects", Shape: api.Shape{Kind: api.KindList, Item: &api.Shape{Kind: api.KindStruct, Block: 1}}}}
 	types := api.Types{
 		Structs: []api.StructShape{
 			{Fields: known},
-			{Fields: []api.FieldShape{{Name: "Monster", Shape: api.Shape{Kind: api.KindString, RefersTo: "monsters"}}}},
+			{Fields: []api.FieldShape{{Name: "Monster", Shape: api.Shape{Kind: api.KindString, Refers: monsters}}}},
 			{Fields: known},
 		},
 		Data: []api.DataType{{Name: "cards", Struct: 0}, {Name: "monsters", Struct: 1}},
@@ -36,11 +37,11 @@ func TestBlocks(t *testing.T) {
 	fields := []api.Field{effects(summon("bat"), block("repeat", effects(summon("ogre"))), block("melt"))}
 
 	assert.Equal(t, []Reference{
-		{Table: "monsters", Key: "bat", Path: []string{"Effects", "item 1", "Monster"}},
-		{Table: "monsters", Key: "ogre", Path: []string{"Effects", "item 2", "Effects", "item 1", "Monster"}},
+		{To: Target{monsters, "bat"}, Path: []string{"Effects", "item 1", "Monster"}},
+		{To: Target{monsters, "ogre"}, Path: []string{"Effects", "item 2", "Effects", "item 1", "Monster"}},
 	}, References(types, known, fields))
 	assert.Equal(t, []api.Field{effects(summon("bat"), block("repeat", effects(summon("giant"))), block("melt"))},
-		Redirect(types, known, fields, "monsters", map[string]string{"ogre": "giant"}))
+		Redirect(types, known, fields, monsters, map[string]string{"ogre": "giant"}))
 
 	var problems []string
 	for _, p := range Check(types, []api.DataTable{

@@ -26,6 +26,7 @@ var (
 	globalMark   = mark{lucide.Globe, sceneInk}
 	templateMark = mark{lucide.Component, templateInk}
 	dataMark     = mark{lucide.Database, dataInk}
+	settingsMark = mark{lucide.Settings, dataInk}
 	scriptMark   = mark{lucide.FileCode, fileInk}
 	imageMark    = mark{lucide.Image, fileInk}
 	modelMark    = mark{lucide.Box, fileInk}
@@ -35,19 +36,20 @@ var (
 
 const markSize = 14
 
-func (k assetKind) mark() mark {
-	switch {
-	case k.table != "":
+// kindMark returns the mark of what a field can refer to.
+func kindMark(kind api.RefKind) mark {
+	switch kind.What {
+	case api.RefData:
 		return dataMark
-	case k == templateKind:
+	case api.RefTemplate:
 		return templateMark
-	case k == sceneKind:
+	case api.RefScene:
 		return sceneMark
-	case k.file == api.FileModel:
+	case api.RefModel:
 		return modelMark
-	case k.file == api.FileSound:
+	case api.RefSound:
 		return soundMark
-	case k.file == api.FileFont:
+	case api.RefFont:
 		return fontMark
 	}
 	return imageMark

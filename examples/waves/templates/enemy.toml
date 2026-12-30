@@ -17,3 +17,4 @@ frame = 0
 [[entity.component]]
 type = "Script"
 name = "Enemy"
+fields = { Beaten = "assets/coin.wav", Hurt = "assets/hit.wav" }

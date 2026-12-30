@@ -16,7 +16,7 @@ frame = 0
 [[entity.component]]
 type = "Script"
 name = "After"
-fields = { Seconds = 3.0 }
+fields = { Scene = "main", Seconds = 3.0 }
 
 [[entity]]
 id = "prs8h4"

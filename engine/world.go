@@ -147,21 +147,21 @@ func (g *game) fetch(c *scene.Component) error {
 		return g.fetchModel(data)
 	}
 	var problems []error
-	for of, name := range g.components.Named(c) {
+	for to := range g.components.References(c) {
 		var err error
-		switch {
-		case of.RefersTo == api.SheetTable:
-			if g.sheets[api.SheetRef(name)] == nil {
-				err = fmt.Errorf("there is no sheet %q", name)
+		switch to := to.(type) {
+		case api.SheetRef:
+			if g.sheets[to] == nil {
+				err = fmt.Errorf("there is no sheet %q", to)
 			}
-		case of.File == api.FileImage:
-			err = g.images.load(g.source, api.ImageFile(name))
-		case of.File == api.FileModel:
-			err = g.models.load(g.source, api.ModelFile(name))
-		case of.File == api.FileTemplate:
-			_, err = g.template(name)
-		case of.File == api.FileScene:
-			_, err = fs.Stat(g.source, scenePath(api.SceneName(name)))
+		case api.ImageRef:
+			err = g.images.load(g.source, to)
+		case api.ModelRef:
+			err = g.models.load(g.source, to)
+		case api.TemplateRef:
+			_, err = g.template(to)
+		case api.SceneRef:
+			_, err = fs.Stat(g.source, scenePath(to))
 		}
 		problems = append(problems, err)
 	}
@@ -230,13 +230,13 @@ func (g *game) check(c *scene.Component) error {
 	if err := g.components.Check(c); err != nil {
 		return err
 	}
-	for of, name := range g.components.Named(c) {
+	for to := range g.components.References(c) {
 		var err error
-		switch of.File {
-		case api.FileFont:
-			err = g.fonts.load(api.FontFile(name))
-		case api.FileSound:
-			err = g.sounds.load(api.SoundFile(name))
+		switch to := to.(type) {
+		case api.FontRef:
+			err = g.fonts.load(to)
+		case api.SoundRef:
+			err = g.sounds.load(to)
 		}
 		if err != nil {
 			return err
@@ -294,10 +294,10 @@ func oneOf(what, value string, choices ...string) error {
 // the update, so that no script sees the scene change halfway through.
 type wishes struct {
 	spawn   []newborn
-	destroy []string      // IDs
-	scene   api.SceneName // the name of the one to switch to, if any
-	save    string        // the name for a save, if any
-	load    string        // the name of a save to go on with, if any
+	destroy []string     // IDs
+	scene   api.SceneRef // the name of the one to switch to, if any
+	save    string       // the name for a save, if any
+	load    string       // the name of a save to go on with, if any
 	quit    bool
 }
 
@@ -360,7 +360,7 @@ func (g *game) carryOut() {
 	wished := g.wishes
 	g.wishes = wishes{spawn: wished.spawn} // too many for one update
 	if g.alone {
-		wished.scene, wished.save, wished.load, wished.quit = "", "", "", false
+		wished.scene, wished.save, wished.load, wished.quit = api.SceneRef{}, "", "", false
 	}
 	g.destroy(wished.destroy...)
 	if wished.save != "" {
@@ -377,7 +377,7 @@ func (g *game) carryOut() {
 			g.logger().Error("saved game not loaded", "name", wished.load, "error", err)
 			g.scripts.Post("", api.GameNotLoaded{Name: wished.load, Newer: errors.Is(err, errNewer)})
 		}
-	} else if wished.scene != "" {
+	} else if wished.scene.IsSet() {
 		g.wishes = wishes{}
 		if err := g.switchScene(wished.scene); err != nil {
 			g.logger().Error("scene not switched", "error", err)
@@ -387,7 +387,7 @@ func (g *game) carryOut() {
 
 // spawn plans a copy of a template and returns the ID it will have. The parent
 // can be empty.
-func (g *game) spawn(parent, template string, position api.Vec2) (id string, err error) {
+func (g *game) spawn(parent string, template api.TemplateRef, position api.Vec2) (id string, err error) {
 	t, err := g.template(template)
 	if err != nil {
 		return "", err
@@ -401,7 +401,7 @@ func (g *game) spawn(parent, template string, position api.Vec2) (id string, err
 }
 
 // spawn3D is spawn for a template that is 3D.
-func (g *game) spawn3D(parent, template string, place api.Vec3) (id string, err error) {
+func (g *game) spawn3D(parent string, template api.TemplateRef, place api.Vec3) (id string, err error) {
 	t, err := g.template(template)
 	if err != nil {
 		return "", err
@@ -415,7 +415,7 @@ func (g *game) spawn3D(parent, template string, place api.Vec3) (id string, err 
 }
 
 // template returns a template, which is loaded once.
-func (g *game) template(name string) (*scene.Template, error) {
+func (g *game) template(name api.TemplateRef) (*scene.Template, error) {
 	if t, ok := g.templates[name]; ok {
 		return t, nil
 	}
@@ -523,7 +523,7 @@ func (g *game) destroy(ids ...string) {
 
 // switchScene goes to another scene, from its beginning. If it fails, the
 // current one stays.
-func (g *game) switchScene(name api.SceneName) error {
+func (g *game) switchScene(name api.SceneRef) error {
 	next, err := g.openWorld(scenePath(name))
 	if err != nil {
 		return err

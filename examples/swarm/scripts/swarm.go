@@ -21,13 +21,21 @@ type Swarm struct {
 	Most int // how many enemies there can be at once
 	Seed int // for random places, or 0 for others every time
 
-	state  swarmState
-	grid   grid
-	ground ground
-	kinds  map[string]*EnemyKind // all there are, by key
-	widest float64               // the largest Radius of all kinds
-	number float64               // seconds until the next number can appear
-	poof   float64               // and the next poof
+	Dart   script.TemplateRef
+	Number script.TemplateRef // how much a hit has hurt
+	Poof   script.TemplateRef // what is seen of an enemy's death
+
+	Spit   script.SoundRef // of darts
+	Hit    script.SoundRef
+	Beaten script.SoundRef
+
+	state      swarmState
+	grid       grid
+	ground     ground
+	kinds      map[string]*EnemyKind // all there are, by key
+	widest     float64               // the largest Radius of all kinds
+	nextNumber float64               // seconds until another number can appear
+	nextPoof   float64               // and another poof
 }
 
 type swarmState struct {
@@ -92,7 +100,7 @@ func (s *Swarm) Update(ctx script.Context, dt float64) {
 	if !ok || !s.ground.look(ctx) {
 		return
 	}
-	s.number, s.poof = s.number-dt, s.poof-dt
+	s.nextNumber, s.nextPoof = s.nextNumber-dt, s.nextPoof-dt
 	s.bury()
 	s.grid.sort(s.state.Foes, s.ground.width, s.ground.height)
 	to, damage := hero.Position(), 0.
@@ -186,10 +194,10 @@ func (s *Swarm) shoot(ctx script.Context, f *foe, k *EnemyKind, to script.Vec2, 
 	aim := math.Atan2(to.Y-f.At.Y, to.X-f.At.X) - float64(k.Darts-1)/2*k.Spread*math.Pi/180
 	for i := range k.Darts {
 		angle := aim + float64(i)*k.Spread*math.Pi/180
-		dart := ctx.Spawn("dart", f.At)
+		dart := ctx.Spawn(s.Dart, f.At)
 		ctx.Send(dart, Flight{Speed: script.Vec2{X: math.Cos(angle) * 4.7, Y: math.Sin(angle) * 4.7}, Damage: k.DartHit})
 	}
-	ctx.Play("assets/spit.wav")
+	ctx.Play(s.Spit)
 }
 
 // Appear makes new enemies, as many as there is room for.
@@ -277,10 +285,10 @@ func (s *Swarm) hurt(ctx script.Context, f *foe, k *EnemyKind, strike Strike) {
 	if d := math.Hypot(x, y); d > 0 && k.Weight > 0 {
 		f.Push = script.Vec2{X: x / d * strike.Push / k.Weight, Y: y / d * strike.Push / k.Weight}
 	}
-	if s.number <= 0 {
+	if s.nextNumber <= 0 {
 		// Not every hit gets a number, or a blast would bury the screen in them.
-		s.number = 0.04
-		number := ctx.Spawn("number", script.Vec2{X: f.At.X, Y: f.At.Y - k.Radius - 0.25})
+		s.nextNumber = 0.04
+		number := ctx.Spawn(s.Number, script.Vec2{X: f.At.X, Y: f.At.Y - k.Radius - 0.25})
 		ctx.Send(number, Written{Text: strconv.Itoa(int(strike.Damage + 0.5))})
 	}
 	if k.Boss {
@@ -291,7 +299,7 @@ func (s *Swarm) hurt(ctx script.Context, f *foe, k *EnemyKind, strike Strike) {
 		return
 	}
 	// A little different each time, because there are so many.
-	ctx.PlaySound(script.Sound{File: "assets/hit.wav", Volume: 1, Pitch: 0.85 + 0.3*rand.Float64()})
+	ctx.PlaySound(script.Sound{File: s.Hit, Volume: 1, Pitch: 0.85 + 0.3*rand.Float64()})
 	f.Flash = flash
 	if e, ok := ctx.Entity(f.ID); ok {
 		whiten(e, true)
@@ -304,10 +312,10 @@ func (s *Swarm) die(ctx script.Context, f *foe, k *EnemyKind) {
 		ctx.Announce(BossBeaten{})
 	}
 	ctx.Destroy(f.ID)
-	ctx.Play("assets/beaten.wav")
-	if s.poof <= 0 || k.Boss {
-		s.poof = 0.02
-		ctx.Spawn("poof", f.At)
+	ctx.Play(s.Beaten)
+	if s.nextPoof <= 0 || k.Boss {
+		s.nextPoof = 0.02
+		ctx.Spawn(s.Poof, f.At)
 	}
 }
 
@@ -317,7 +325,7 @@ func (s *Swarm) Flee(ctx script.Context, beaten BossBeaten) {
 		if f := &s.state.Foes[i]; f.Health > 0 {
 			f.Health = 0
 			ctx.Destroy(f.ID)
-			ctx.Spawn("poof", f.At)
+			ctx.Spawn(s.Poof, f.At)
 		}
 	}
 }

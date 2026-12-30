@@ -22,6 +22,7 @@ func newKeeper(t *testing.T, dir string) *hand {
 func (h *hand) does(what string) {
 	h.t.Helper()
 	h.sets("keeper", "Do", textValue(what))
+	h.sets("keeper", "Next", textValue("other"))
 	h.g.step(0.1)
 }
 
@@ -92,18 +93,18 @@ func TestSavesNeedAnID(t *testing.T) {
 // A player may go back to an older version of the game, or have it on another computer.
 func TestSavesOfANewerVersion(t *testing.T) {
 	h := newKeeper(t, t.TempDir())
-	was := h.g.config.Version // tests share the game
-	t.Cleanup(func() { h.g.config.Version = was })
+	was := h.g.settings.Version // tests share the game
+	t.Cleanup(func() { h.g.settings.Version = was })
 	logs := logged(t)
 	loads := func(version int) string {
 		t.Helper()
-		h.g.config.Version = version
+		h.g.settings.Version = version
 		h.sets("keeper", "Heard", textValue(""))
 		h.does("load")
 		h.g.step(0.1)
 		return h.hears()
 	}
-	h.g.config.Version = 2
+	h.g.settings.Version = 2
 	require.NoError(t, h.g.saveGame("run"))
 	assert.Equal(t, "no run, newer: true", loads(1))
 	assert.Contains(t, logs.String(), "version 2, and this is 1")
@@ -157,7 +158,7 @@ func TestOldSaves(t *testing.T) {
 	old("values", "best", number(7))
 	old("engine", "volume", volume{0.5, 0.25})
 
-	assert.ErrorContains(t, h.g.loadGame("run"), "has format 1, but this version of the game reads 3")
+	assert.ErrorContains(t, h.g.loadGame("run"), "has format 1, but this version of the game reads 4")
 	assert.NotNil(t, h.g.Entity("keeper"), "the game that runs stays")
 	v, ok, err := s.recall("best")
 	require.NoError(t, err)

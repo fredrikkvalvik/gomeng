@@ -11,19 +11,19 @@ import (
 
 // All returns the kinds that a field can hold the path of, in the order in which the
 // editor shows them.
-func All() []string { return []string{api.FileImage, api.FileModel, api.FileSound, api.FileFont} }
+func All() []string { return []string{api.RefImage, api.RefModel, api.RefSound, api.RefFont} }
 
 // Of says by its name of which kind a file is. It is empty for one that no field can hold.
 func Of(name string) string {
 	switch strings.ToLower(path.Ext(name)) {
 	case ".png":
-		return api.FileImage
+		return api.RefImage
 	case ".wav", ".ogg":
-		return api.FileSound
+		return api.RefSound
 	case ".glb", ".gltf":
-		return api.FileModel
+		return api.RefModel
 	case ".ttf", ".otf":
-		return api.FileFont
+		return api.RefFont
 	}
 	return ""
 }
@@ -31,9 +31,9 @@ func Of(name string) string {
 // Path returns where the file is that a field of a kind names, in the game's directory.
 func Path(kind, name string) string {
 	switch kind {
-	case api.FileTemplate:
+	case api.RefTemplate:
 		return path.Join("templates", name+".toml")
-	case api.FileScene:
+	case api.RefScene:
 		return path.Join("scenes", name+".toml")
 	}
 	return name

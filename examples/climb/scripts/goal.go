@@ -7,7 +7,10 @@ func init() {
 }
 
 // Goal ends the level when the hero gets there.
-type Goal struct{ Reached bool }
+type Goal struct {
+	Sound   script.SoundRef
+	Reached bool
+}
 
 func (g *Goal) ScriptName() string { return "Goal" }
 
@@ -20,6 +23,6 @@ func (g *Goal) Reach(ctx script.Context, touched Touched) {
 		return
 	}
 	g.Reached = true
-	ctx.Play("assets/goal.wav")
+	ctx.Play(g.Sound)
 	ctx.Announce(GoalReached{})
 }

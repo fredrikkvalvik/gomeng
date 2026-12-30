@@ -207,7 +207,7 @@ func TestAMissingFileIsMarked(t *testing.T) {
 	editortest.Run(t, project, func(t *testing.T, e *editortest.Editor) {
 		e.Entity("Statue", func(statue *editortest.Entity) {
 			statue.Select()
-			const missing = "There is no such file"
+			const missing = "There is no such model"
 			assert.False(t, e.Sees(missing), "none is chosen")
 			statue.Field("File", func(file *editortest.Field) {
 				file.Choose("rock.glb")
@@ -227,7 +227,7 @@ func TestChooseAScene(t *testing.T) {
 		e.Table("cards", func(cards *editortest.Table) {
 			cards.Entry("wall", func(wall *editortest.Entry) {
 				wall.Field("Leads", func(leads *editortest.Field) {
-					const missing = "There is no such file"
+					const missing = "There is no such scene"
 					assert.True(t, e.Sees(missing), "attic is not a scene")
 					e.Write("scenes/attic.toml", "format = 1\n")
 					assert.False(t, e.Sees(missing))

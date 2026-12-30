@@ -11,14 +11,14 @@ func init() {
 	script.RegisterData("trips", func() Trip { return Trip{} })
 	script.RegisterPreview(func(p script.Preview, key script.Ref[Isle]) {
 		isle, _ := key.Get()
-		p.Show3D("isle", "isle", script.Vec3{}, BeIsle{Model: isle.Model, Animation: isle.Animation})
+		p.Show3D("isle", isle.Template, script.Vec3{}, BeIsle{Model: isle.Model, Animation: isle.Animation})
 	})
 	script.Register(func() script.Script { return &IsleView{} })
 }
 
 // BeIsle tells an entity what the isle that it stands for looks like.
 type BeIsle struct {
-	Model     script.ModelFile
+	Model     script.ModelRef
 	Animation string
 }
 
@@ -44,7 +44,8 @@ type Isle struct {
 	Icon   int     // the frame that stands for it
 
 	// What its preview in the editor shows. In the game, its entity has them.
-	Model     script.ModelFile
+	Template  script.TemplateRef // with the script IsleView
+	Model     script.ModelRef
 	Animation string
 }
 

@@ -23,11 +23,12 @@ func (d deed) Choices() []string {
 // Weapon is something that fires by itself. They are in data/weapons.toml. To add one
 // that does what another does, a new entry is enough. Arsenal knows how to do the rest.
 type Weapon struct {
-	Name   string
-	Icon   int // a frame of icons.png
-	Does   deed
-	Sound  script.SoundFile
-	Levels []WeaponLevel
+	Name     string
+	Icon     int // a frame of icons.png
+	Does     deed
+	Sound    script.SoundRef
+	Template script.TemplateRef // of one bolt, blade, blast or lightning
+	Levels   []WeaponLevel
 }
 
 // WeaponLevel is what a weapon is like once it has been chosen so many times.

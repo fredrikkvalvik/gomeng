@@ -15,11 +15,11 @@ import (
 
 // models holds the 3D models of a game by path, each loaded once. One that is not there
 // is nil.
-type models map[api.ModelFile]*model.Model
+type models map[api.ModelRef]*model.Model
 
 // load makes sure the model at path is there. An empty path has not been chosen yet.
-func (ms models) load(files fs.FS, path api.ModelFile) error {
-	if path == "" || ms[path] != nil {
+func (ms models) load(files fs.FS, path api.ModelRef) error {
+	if !path.IsSet() || ms[path] != nil {
 		return nil
 	}
 	ms[path] = nil // so that it is noticed when the file comes
@@ -27,8 +27,8 @@ func (ms models) load(files fs.FS, path api.ModelFile) error {
 }
 
 // read takes the model from its file. If that fails, the old one stays.
-func (ms models) read(files fs.FS, path api.ModelFile) error {
-	m, err := model.Read(files, string(path))
+func (ms models) read(files fs.FS, path api.ModelRef) error {
+	m, err := model.Read(files, path.String())
 	if err != nil {
 		return err
 	}
@@ -41,7 +41,7 @@ func (ms models) files() iter.Seq[string] {
 	return func(yield func(string) bool) {
 		for path, m := range ms {
 			if m == nil {
-				if !yield(string(path)) {
+				if !yield(path.String()) {
 					return
 				}
 				continue
@@ -56,9 +56,9 @@ func (ms models) files() iter.Seq[string] {
 }
 
 // from returns the paths of the models that a file belongs to.
-func (ms models) from(file string) (paths []api.ModelFile) {
+func (ms models) from(file string) (paths []api.ModelRef) {
 	for path, m := range ms {
-		if string(path) == file {
+		if path.String() == file {
 			paths = append(paths, path)
 			continue
 		}
@@ -77,7 +77,7 @@ func (ms models) from(file string) (paths []api.ModelFile) {
 
 // fetchModel loads the file of a Model, and says what is not there of what it names.
 func (g *game) fetchModel(m *scene.Model) error {
-	if m.File == "" {
+	if !m.File.IsSet() {
 		if m.Animation != "" {
 			return errors.New("a model without a file has no animations")
 		}

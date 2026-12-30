@@ -12,7 +12,6 @@ import (
 	"github.com/fredrikkvalvik/gomeng/editor/session"
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
-	"github.com/fredrikkvalvik/gomeng/engine/value"
 	"github.com/fredrikkvalvik/gomeng/protocol"
 )
 
@@ -63,12 +62,12 @@ func (m *model) thingOf(card fileCard) (what session.New, needs3D bool, err erro
 	if card.folder != "" {
 		return what, false, errors.New("a folder cannot be in a scene: drag a file from it")
 	}
-	component, field, v := "Sprite", "Image", any(card.asset.name)
+	component, field, v := "Sprite", "Image", api.Value{Kind: api.KindString, String: card.asset.name}
 	switch card.asset.kind {
-	case assetKind{file: api.FileImage}:
+	case api.RefKind{What: api.RefImage}:
 	case sheetKind:
-		field, v = "Sheet", api.SheetRef(card.asset.name)
-	case assetKind{file: api.FileModel}:
+		field = "Sheet"
+	case api.RefKind{What: api.RefModel}:
 		component, field, needs3D = "Model", "File", true
 	case templateKind:
 		what.Template = templateFile(card.asset.name)
@@ -77,12 +76,8 @@ func (m *model) thingOf(card fileCard) (what session.New, needs3D bool, err erro
 	default:
 		return what, false, fmt.Errorf("%s has nothing to see. Choose it in a component or a script", card.name())
 	}
-	stored, err := value.Of(v)
-	if err != nil {
-		return what, false, fmt.Errorf("show %s: %w", card.name(), err)
-	}
 	what.Name = strings.TrimSuffix(card.name(), path.Ext(card.name()))
-	what.Components = []scene.ComponentData{{Type: component, Fields: []api.Field{{Name: field, Value: stored}}}}
+	what.Components = []scene.ComponentData{{Type: component, Fields: []api.Field{{Name: field, Value: v}}}}
 	return what, needs3D, nil
 }
 

@@ -25,7 +25,7 @@ const (
 // every one has. Without a preview, the Inspector is in the middle.
 func (w *entryWorkbench) registerOwn(m *model, name string) {
 	files := newFileBrowser(w.workbench, "files", w.assets, func(a asset) {
-		if a.kind.file == api.FileSound {
+		if a.kind.What == api.RefSound {
 			w.listen(a)
 			return
 		}

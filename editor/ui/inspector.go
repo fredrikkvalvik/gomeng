@@ -57,7 +57,7 @@ type row struct {
 	kind     rowKind
 	label    string
 	options  []fluidui.SelectOption // for a choiceRow
-	refers   assetKind              // what a referenceRow refers to
+	refers   api.RefKind            // what a referenceRow refers to
 	owner    session.Place          // the entry with that referenceRow, if it is one that can be edited
 	path     string                 // what leads from there to that, as in a blockField
 	clears   bool                   // the value can be taken away, and then what the field starts with counts
@@ -106,7 +106,7 @@ func kindOfShape(shape api.Shape) rowKind {
 		return floatRow
 	case api.KindString:
 		switch {
-		case referredBy(shape) != assetKind{}:
+		case shape.Refers != api.RefKind{}:
 			return referenceRow
 		case len(shape.Choices) > 0:
 			return choiceRow

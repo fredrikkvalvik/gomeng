@@ -24,7 +24,7 @@ func tables(t *testing.T, monsters, weapons string) []api.DataTable {
 
 func tableOf(t *testing.T, name, file string) api.DataTable {
 	t.Helper()
-	entries, err := data.Decode([]byte("format = 1\n" + file))
+	entries, err := data.Decode(name, []byte("format = 1\n"+file))
 	require.NoError(t, err)
 	return api.DataTable{Name: name, Entries: entries}
 }
@@ -141,10 +141,10 @@ swing = [
 	types, err := h.Types()
 	require.NoError(t, err)
 	assert.Empty(t, data.Check(types, all))
-	again, err := data.Decode(data.Encode(all[1].Entries))
+	again, err := data.Decode(all[1].Name, data.Encode(all[1].Name, all[1].Entries))
 	require.NoError(t, err)
 	assert.Equal(t, all[1].Entries, again)
-	assert.Contains(t, string(data.Encode(all[1].Entries)), "\n  { at = 1, corner = true, value = -1 },\n")
+	assert.Contains(t, string(data.Encode(all[1].Name, all[1].Entries)), "\n  { at = 1, corner = true, value = -1 },\n")
 	wrong := tables(t, "", "[[entry]]\nkey = \"club\"\nswing = [{ at = 1 }, { at = 0 }]")
 	assert.Equal(t, []string{"weapons club, Swing: the times of its points must go up from 0 to 1"}, texts(data.Check(types, wrong)))
 }
@@ -206,8 +206,8 @@ func TestDataTypes(t *testing.T) {
 	assert.Equal(t, []string{"Title", "Health", "Speed", "Flies", "Size", "Mood", "Friend", "Weapon", "Drops"}, names)
 	assert.True(t, monster[4].Shape.Vec2)
 	assert.Equal(t, []string{"calm", "angry"}, monster[5].Shape.Choices)
-	assert.Equal(t, "monsters", monster[6].Shape.RefersTo)
-	assert.Equal(t, "weapons", monster[7].Shape.RefersTo)
+	assert.Equal(t, api.RefKind{What: api.RefData, Table: "monsters"}, monster[6].Shape.Refers)
+	assert.Equal(t, api.RefKind{What: api.RefData, Table: "weapons"}, monster[7].Shape.Refers)
 	drops := monster[8].Shape
 	require.Equal(t, api.KindList, drops.Kind)
 	require.Equal(t, api.KindStruct, drops.Item.Kind)
@@ -227,7 +227,7 @@ func TestScriptTypes(t *testing.T) {
 	for _, s := range types.Scripts {
 		fields[s.Name] = s.Fields
 	}
-	assert.Equal(t, []api.FieldShape{{Name: "Enemy", Shape: api.Shape{Kind: api.KindString, RefersTo: "monsters"}}}, fields["Reader"])
+	assert.Equal(t, []api.FieldShape{{Name: "Enemy", Shape: api.Shape{Kind: api.KindString, Refers: api.RefKind{What: api.RefData, Table: "monsters"}}}}, fields["Reader"])
 	assert.Equal(t, "Note", fields["Plain"][0].Name)
 	require.NotEmpty(t, fields["Kinds"], "it has a map, which is left out")
 	for _, f := range fields["Kinds"] {

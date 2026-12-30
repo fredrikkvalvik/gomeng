@@ -7,7 +7,7 @@ type (
 	Sheet = api.Sheet
 	// Animation is a row of frames in a Sheet that belong together.
 	Animation = api.Animation
-	// SheetRef is the key of a Sheet in a component. Data has a Ref[Sheet] instead.
+	// SheetRef points to a Sheet, as a Sprite has it.
 	SheetRef = api.SheetRef
 	// Filter is how an image is drawn larger than it is.
 	Filter = api.Filter
@@ -24,6 +24,9 @@ const (
 	OriginCenter = api.OriginCenter
 	OriginBottom = api.OriginBottom // where a figure has its feet
 )
+
+// SheetOf returns a copy of the sheet, or false if there is none.
+func SheetOf(ref SheetRef) (Sheet, bool) { return Ref[Sheet](ref.String()).Get() }
 
 func init() {
 	RegisterData(api.SheetTable, func() Sheet { return Sheet{} })

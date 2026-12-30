@@ -34,9 +34,9 @@ func newSurveyor(t *testing.T) *hand {
 		withScript(part(t, "surveyor", "", panel(40, 6), &scene.Music{Volume: 0.5}), "Surveyor"),
 		at(camera, 10, 5.625), at(fixed, 160, 160), part(t, "card", "hand"),
 		at(part(t, "map", ""), 1, 2), part(t, "goblin", "map"))
-	before := h.g.config
-	t.Cleanup(func() { h.g.config = before })
-	h.g.config.Width, h.g.config.Height, h.g.config.UnitPixels = 320, 180, 16
+	before := h.g.settings
+	t.Cleanup(func() { h.g.settings = before })
+	h.g.settings.Width, h.g.settings.Height, h.g.settings.UnitPixels = 320, 180, 16
 	h.sets("surveyor", "Width", number(-1))
 	return h
 }
@@ -85,7 +85,7 @@ func TestView(t *testing.T) {
 	h.near("Size", 20, 11.25)
 	assert.Zero(t, field(t, h.g, h.g.Entity("surveyor"), "Pixel").Float, "nothing has to be on whole pixels")
 
-	h.g.config.SmallScreen = true
+	h.g.settings.SmallScreen = true
 	h.g.step(0.1)
 	assert.Equal(t, 1./16, field(t, h.g, h.g.Entity("surveyor"), "Pixel").Float)
 
@@ -132,9 +132,9 @@ func TestSetMusic(t *testing.T) {
 	h.g.step(0.1)
 	h.g.arrange()
 	require.NotNil(t, h.g.music)
-	assert.Equal(t, scene.Music{File: api.SoundFile(tune), Volume: 0.5}, *h.g.music)
+	assert.Equal(t, scene.Music{File: api.RefTo[api.SoundRef](tune), Volume: 0.5}, *h.g.music)
 	h.sets("surveyor", "Tune", textValue("missing.ogg"))
 	h.g.step(0.1)
-	assert.EqualValues(t, tune, h.g.music.File)
+	assert.Equal(t, tune, h.g.music.File.String())
 	assert.Contains(t, logs.String(), "music not changed")
 }

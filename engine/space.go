@@ -121,7 +121,7 @@ const mostFine = 8
 // different, whenever the camera moves.
 func (g *game) fine(e *scene.Entity, camera space.Camera, height float64) float64 {
 	unit := g.unit(e)
-	if g.config.SmallScreen {
+	if g.settings.SmallScreen {
 		return unit
 	}
 	place := e.World3D()

@@ -2,80 +2,106 @@ format = 1
 
 [[entry]]
 key = "archer"
-look = { frame = 0 }
+look = { frame = 0, sheet = "things" }
 does = "shoots"
+template = "tower"
 range = 2.6
 pause = 0.7
-shot = { frame = 0 }
+shot = { frame = 0, sheet = "shots" }
 flight = { speed = 11.25 }
 damage = 2
+projectile = "shot"
+effect = "burst"
+triedOn = "range"
 
 [[entry]]
 key = "cannon"
-look = { frame = 1 }
+look = { frame = 1, sheet = "things" }
 does = "shoots"
+template = "tower"
 range = 2.9
 pause = 1.8
-shot = { frame = 1 }
+shot = { frame = 1, sheet = "shots" }
 flight = { shape = [
   { along = 0.5, arc = 0.35 },
 ], speed = 11.25 }
 damage = 5
 splash = 1.1
+projectile = "shot"
+effect = "burst"
+triedOn = "range"
 
 [[entry]]
 key = "frost"
-look = { frame = 2 }
+look = { frame = 2, sheet = "things" }
 does = "shoots"
+template = "tower"
 range = 2.6
 pause = 1.1
-shot = { frame = 2 }
+shot = { frame = 2, sheet = "shots" }
 flight = { speed = 11.25 }
 damage = 1
 slow = 1.6
+projectile = "shot"
+effect = "burst"
+triedOn = "range"
 
 [[entry]]
 key = "wall"
-look = { frame = 3 }
+look = { frame = 3, sheet = "things" }
 does = "blocks"
+template = "tower"
+triedOn = "range"
 
 [[entry]]
 key = "fireball"
-look = { frame = 4 }
+look = { frame = 4, sheet = "things" }
 does = "bursts"
+template = "trap"
 damage = 14
 splash = 1.5
+effect = "burst"
+triedOn = "range"
 
 [[entry]]
 key = "ballista"
-look = { frame = 6 }
+look = { frame = 6, sheet = "things" }
 does = "shoots"
+template = "tower"
 range = 4.9
 pause = 1.6
-shot = { frame = 3 }
+shot = { frame = 3, sheet = "shots" }
 flight = { speed = 11.25 }
 damage = 9
+projectile = "shot"
+effect = "burst"
+triedOn = "range"
 
 [[entry]]
 key = "mortar"
-look = { frame = 7 }
+look = { frame = 7, sheet = "things" }
 does = "shoots"
+template = "tower"
 range = 4.1
 pause = 2.4
-shot = { frame = 1 }
+shot = { frame = 1, sheet = "shots" }
 flight = { shape = [
   { along = 0.5, arc = 0.5 },
 ], speed = 11.25 }
 damage = 9
 splash = 1.75
+projectile = "shot"
+effect = "burst"
+triedOn = "range"
 
 [[entry]]
 key = "blizzard"
-look = { frame = 8 }
+look = { frame = 8, sheet = "things" }
 does = "shoots"
+template = "tower"
 range = 2.9
 pause = 1.5
-shot = { frame = 2 }
+shot = { frame = 2, sheet = "shots" }
 flight = { pace = [
   {},
   { at = 0.38, value = 0.14 },
@@ -95,10 +121,14 @@ splash = 1.5
 slow = 2.0
 projectile = "shot"
 effect = "burst"
+triedOn = "range"
 
 [[entry]]
 key = "meteor"
-look = { frame = 9 }
+look = { frame = 9, sheet = "things" }
 does = "bursts"
+template = "trap"
 damage = 36
 splash = 2.4
+effect = "burst"
+triedOn = "range"

@@ -61,7 +61,7 @@ func (m *model) keepBrush() {
 		m.brushText.Set("Erasing")
 	default:
 		text := fmt.Sprintf("Painting tile %d", m.brush.tile)
-		open := sheetIn(m.tableNamed(api.SheetTable), string(tilemapOf(state.Components[b.component]).Sheet))
+		open := sheetIn(m.tableNamed(api.SheetTable), tilemapOf(state.Components[b.component]).Sheet.String())
 		if open.sheet.IsMoving(m.brush.tile - 1) {
 			text += " (animated)"
 		}
@@ -151,22 +151,22 @@ func regroup(sheet *api.Sheet, frame int, text string) []api.FrameGroup {
 // in the sheet, so that is what changes. Call it with mu held.
 func (m *model) groupsRow(key string, sheet api.SheetRef, tile int) rowSpec {
 	table := m.tableNamed(api.SheetTable)
-	open := sheetIn(table, string(sheet))
+	open := sheetIn(table, sheet.String())
 	spec := rowSpec{
 		key: fmt.Sprintf("%s/Groups/%d", key, tile), name: "Groups", kind: stringRow,
 		value: api.Value{Kind: api.KindString, String: groupsOf(&open.sheet, tile-1)},
 	}
-	if whyReadOnly(table, string(sheet)) != "" {
+	if whyReadOnly(table, sheet.String()) != "" {
 		spec.kind = readOnlyRow
 	}
 	from := session.Place{Scene: m.sceneFile.Get(), Entity: m.state.ID}
 	spec.change = func(v api.Value) error {
-		now := sheetIn(m.tableNamed(api.SheetTable), string(sheet))
+		now := sheetIn(m.tableNamed(api.SheetTable), sheet.String())
 		var groups api.Value // without any, the file does not say so
 		if all := regroup(&now.sheet, tile-1, v.String); len(all) > 0 {
 			groups, _ = value.Of(all) // names and numbers always convert
 		}
-		return m.editDataAt(from, data.SetField{Table: api.SheetTable, Key: string(sheet), Field: "Groups", Value: groups})
+		return m.editDataAt(from, data.SetField{Table: api.SheetTable, Key: sheet.String(), Field: "Groups", Value: groups})
 	}
 	return spec
 }
@@ -223,14 +223,14 @@ func (p *palette) now(r row) paintedPalette {
 
 // sheet returns the sheet of the map.
 func (p *palette) sheet(r row) api.Sheet {
-	return sheetIn(p.m.tableNamed(api.SheetTable), string(p.now(r).sheet)).sheet
+	return sheetIn(p.m.tableNamed(api.SheetTable), p.now(r).sheet.String()).sheet
 }
 
 // arrange works out where the picture is on the surface, if there is one.
 func (p *palette) arrange(size fluidui.Rect, r row) {
 	p.scale = 0
 	sheet := p.sheet(r)
-	if sheet.Image == "" || p.loadImage(p.m.workbench, string(sheet.Image)) != nil {
+	if !sheet.Image.IsSet() || p.loadImage(p.m.workbench, sheet.Image.String()) != nil {
 		return // the game says what is wrong too, with more words
 	}
 	p.scale = scaleFor(float64(p.size.X), float64(p.size.Y), size.W, size.H, p.m.density)

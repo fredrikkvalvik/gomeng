@@ -80,50 +80,93 @@ func (s *Session) NewTemplate(name string) error {
 	})
 }
 
-// DeleteScene deletes the file of a scene or template, with the edits to it. That cannot be
-// undone. It refuses if the game begins with it or something refers to it. If it is the open
-// one, the scene that the game starts with is opened.
+// DeleteScene deletes the file of a scene or template, as a step that can be undone. It
+// refuses if something refers to it, such as the settings of the game. If it is the open one,
+// the first scene of the game is opened.
 func (s *Session) DeleteScene(name string) (err error) {
-	s.update(func() { err = s.deleteScene(name) })
+	s.update(func() {
+		if s.scene == nil || s.data.types == nil {
+			err = errNotStarted
+			return
+		}
+		var doc *sceneDocument
+		if doc, err = s.opened(s.fileOf(name)); err == nil {
+			err = s.do(&step{do: []documentEdit{fileEdit{s, doc, true}}})
+			s.closeUnused()
+		}
+	})
 	return err
 }
 
-// deleteScene is DeleteScene for when mu is held.
-func (s *Session) deleteScene(name string) error {
-	if s.scene == nil || s.data.types == nil {
-		return errNotStarted
+// fileEdit deletes the file of a scene or template, or brings it back. The document stays
+// as it was, so that the steps before it fit when it is back. There is nothing to save after it.
+type fileEdit struct {
+	s      *Session
+	doc    *sceneDocument
+	delete bool
+}
+
+func (e fileEdit) document() document { return e.doc }
+
+// apply only takes the file out of what the session has, or puts it back. finish does the
+// same on disk, when nothing speaks against the step.
+func (e fileEdit) apply() (undo documentEdit, err error) {
+	s, name := e.s, e.s.nameOf(e.doc.path)
+	list := &s.scenes
+	if s.isTemplate(e.doc.path) {
+		list = &s.templates
 	}
-	path := s.fileOf(name)
-	if path == s.starts || path == s.global {
-		return fmt.Errorf("%s cannot go, because the game begins with it", SceneTitle(name))
+	if e.delete {
+		if len(s.scenes) == 1 && s.scenes[0] == name {
+			return nil, fmt.Errorf("%s cannot go, because it is the only scene", SceneTitle(name))
+		}
+		*list = slices.DeleteFunc(slices.Clone(*list), func(other string) bool { return other == name })
+		s.open = slices.DeleteFunc(s.open, func(other *sceneDocument) bool { return other == e.doc })
+	} else {
+		*list = append(slices.Clone(*list), name)
+		slices.Sort(*list)
+		s.open = append(s.open, e.doc)
 	}
-	uses, err := s.usesOfFile(name)
-	if err != nil {
-		return fmt.Errorf("cannot find out what uses %s: %w", SceneTitle(name), err)
-	}
-	if len(uses) > 0 {
-		return errors.New(SceneTitle(name) + " cannot go, because it is used here:\n" + strings.Join(uses, "\n"))
-	}
+	return fileEdit{s, e.doc, !e.delete}, nil
+}
+
+// finish deletes the file or writes it again. The user goes to what is back, and away from
+// what is gone.
+func (e fileEdit) finish() (err error) {
+	s, title := e.s, SceneTitle(e.s.nameOf(e.doc.path))
 	next := s.scene
-	if next.path == path {
-		if next, err = s.opened(s.starts); err != nil {
-			return err
+	if e.delete {
+		if s.scene == e.doc {
+			if next, err = s.opened(s.fileOf(s.firstScene())); err != nil {
+				return err
+			}
+		}
+		if err := os.Remove(e.doc.path); err != nil {
+			return fmt.Errorf("delete %s: %w", title, err)
+		}
+	} else {
+		next = e.doc
+		if err := writeNew(e.doc.path, e.doc.disk); err != nil {
+			return fmt.Errorf("bring back %s: %w", title, err)
 		}
 	}
-	if err := os.Remove(path); err != nil {
-		return fmt.Errorf("delete %s: %w", SceneTitle(name), err)
-	}
-	if doc := s.sceneAt(path); doc != nil {
-		s.changes = slices.DeleteFunc(s.changes, func(c change) bool { return c.step.isAbout(doc) })
-		s.forgetEdits(doc)
-		s.open = slices.DeleteFunc(s.open, func(other *sceneDocument) bool { return other == doc })
-	}
-	delete(s.lastUses, name)
 	if next != s.scene {
 		s.enter(next)
 	}
-	s.listScenes()
 	return nil
+}
+
+// writeNew writes a file that is not there yet.
+func writeNew(path string, contents []byte) error {
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		return err
+	}
+	file, err := os.OpenFile(path, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o644)
+	if err != nil {
+		return err
+	}
+	_, err = file.Write(contents)
+	return errors.Join(err, file.Close())
 }
 
 // newFile makes a file and opens it. start returns what is in it, and the
@@ -164,28 +207,25 @@ func (s *Session) create(kind, name, dir string, contents *scene.Scene) (choice 
 	}
 	choice = filepath.Join(dir, name+sceneExt)
 	path := s.fileOf(choice)
-	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
-		return "", fmt.Errorf("make a %s: %w", kind, err)
-	}
-	file, err := os.OpenFile(path, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o644)
-	if errors.Is(err, os.ErrExist) {
+	if err := writeNew(path, data); errors.Is(err, os.ErrExist) {
 		return "", fmt.Errorf("there is a %s %s already", kind, name)
 	} else if err != nil {
 		return "", fmt.Errorf("make a %s: %w", kind, err)
 	}
-	_, err = file.Write(data)
-	if err := errors.Join(err, file.Close()); err != nil {
-		return "", fmt.Errorf("make a %s: %w", kind, err)
+	// One with this name that was deleted cannot come back any more.
+	for _, st := range slices.Concat(s.past, s.future) {
+		if e, ok := st.do[0].(fileEdit); ok && e.doc.path == path {
+			s.forgetEdits(e.doc)
+		}
 	}
 	return choice, nil
 }
 
-// scenesDir is where the game's scenes are: next to the one it starts with.
-// Call it with mu held.
-func (s *Session) scenesDir() string { return filepath.Dir(s.starts) }
+// scenesDir is where the game's scenes are.
+func (s *Session) scenesDir() string { return filepath.Join(s.dir, "scenes") }
 
 // fileOf returns the path of a scene or template, by its name. That of a
-// template begins with its directory. Call it with mu held.
+// template begins with its directory.
 func (s *Session) fileOf(name string) string {
 	if filepath.Dir(name) == scene.TemplateDir {
 		return filepath.Join(s.dir, name)

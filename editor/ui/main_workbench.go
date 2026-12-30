@@ -7,6 +7,7 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/fluidui"
 
 	"github.com/fredrikkvalvik/gomeng/editor/session"
+	"github.com/fredrikkvalvik/gomeng/engine/api"
 )
 
 // This file makes the main workbench: the one for the scene. It registers what it has with the
@@ -23,7 +24,9 @@ func (m *model) register() {
 	m.addPanel(panelView{name: logView, title: "Log", home: bottomPanel, controls: func() []fluidui.Element { return logControls(m) }, content: func(*fluidui.UI) fluidui.Element { return logList(m) }})
 	m.panels.also(fluidui.Computed(m.tables, func(tables []session.Table) (views []panelView) {
 		for _, t := range tables {
-			views = append(views, m.tableView(t.Name))
+			if t.Name != api.SettingsTable {
+				views = append(views, m.tableView(t.Name))
+			}
 		}
 		return views
 	}))
@@ -71,7 +74,7 @@ func (m *model) register() {
 	m.focusedThing, m.selectedThing = m.thingWithFocus, m.lookedAt
 	m.performOver = func(is func(command) bool) bool { return m.finder.open.Get() && m.finder.perform(is) }
 
-	m.dialogs = append(m.dialogs, m.leaving, m.conflict, m.renaming, m.copying, m.clearing, m.deleting, m.exporting.open, m.creating.open, m.code.open, m.finder.open)
+	m.dialogs = append(m.dialogs, m.leaving, m.conflict, m.renaming, m.copying, m.clearing, m.exporting.open, m.creating.open, m.code.open, m.finder.open)
 	m.keyDown, m.keyUp = m.keyInScene, m.takeBackFocus
 	m.grids = func() []*entryGrid {
 		all := []*entryGrid{m.data.entryGrid, m.sheets.entryGrid}

@@ -3,9 +3,11 @@ package engine
 import (
 	"bytes"
 	"fmt"
+	"image"
 	"log/slog"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 	"testing"
 	"testing/fstest"
@@ -14,6 +16,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/data"
 	"github.com/fredrikkvalvik/gomeng/engine/editorlink"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 	"github.com/fredrikkvalvik/gomeng/engine/testdata/world/scripts"
@@ -22,7 +25,11 @@ import (
 
 // small is a game with templates and a global scene.
 var small = sync.OnceValues(func() (*game, error) {
-	return newGame(Config{Width: 200, Height: 100, Scripts: scripts.Host(), Scene: "main", Global: "global"})
+	settings, err := data.LoadSettings(os.DirFS("."))
+	if err != nil {
+		return nil, err
+	}
+	return newGame(settings, scripts.Host())
 })
 
 // newSmall returns the game at its start, as if the editor had opened its
@@ -39,7 +46,17 @@ func newSmall(t testing.TB, do string) *game {
 	clear(g.warned)
 	clear(g.models)
 	require.NoError(t, g.Load(fromFile(t, "scenes/main.toml")))
-	require.NoError(t, g.Apply(scene.SetField{Entity: "first1", Component: 0, Field: "Do", Value: textValue(do)}))
+	verb, what, _ := strings.Cut(do, " ")
+	fields := map[string]string{"Do": do}
+	switch verb {
+	case "spawn", "adopt", "orphan":
+		fields["Made"] = what
+	case "switch":
+		fields["Next"] = what
+	}
+	for name, v := range fields {
+		require.NoError(t, g.Apply(scene.SetField{Entity: "first1", Component: 0, Field: name, Value: textValue(v)}))
+	}
 	return g
 }
 
@@ -134,11 +151,11 @@ func TestSpawnUnderNobody(t *testing.T) {
 
 func TestSpawnUnderInTheGlobalScene(t *testing.T) {
 	g := newSmall(t, "")
-	_, err := g.spawn("global", "enemy", api.Vec2{})
+	_, err := g.spawn("global", api.RefTo[api.TemplateRef]("enemy"), api.Vec2{})
 	require.NoError(t, err)
 	g.step(1)
 	assert.Same(t, g.global, g.worldOf(named(g, "Enemy").ID()))
-	require.NoError(t, g.switchScene("other"))
+	require.NoError(t, g.switchScene(api.RefTo[api.SceneRef]("other")))
 	assert.NotNil(t, named(g, "Enemy"), "it stays")
 }
 
@@ -282,7 +299,7 @@ func TestAPreviewCannotQuit(t *testing.T) {
 // Two scenes that lead to each other at once take turns.
 func TestBeginLeavesTheNextSceneForLater(t *testing.T) {
 	g := newSmall(t, "")
-	g.wishes.scene = "other"
+	g.wishes.scene = api.RefTo[api.SceneRef]("other")
 	g.wishes.destroy = []string{"first1"}
 	g.begin()
 	assert.Nil(t, g.Entity("first1"))
@@ -297,14 +314,14 @@ func TestScenesInFolders(t *testing.T) {
 	for _, name := range []string{"scenes/west/start.toml", "scenes/west/end.toml", "scenes/all/global.toml"} {
 		files[name] = &fstest.MapFile{Data: []byte("format = 1\n")}
 	}
-	g, err := newGame(Config{Width: 200, Height: 100, Scripts: scripts.Host(), Scene: "west/start", Global: "all/global"})
+	settings := api.GameSettings{Width: 200, Height: 100, Global: api.RefTo[api.SceneRef]("all/global")}
+	g, err := newGame(settings, scripts.Host())
 	require.NoError(t, err)
 	t.Cleanup(g.scripts.Close)
-	g.source = files
-	require.NoError(t, g.open())
-	assert.Equal(t, "scenes/west/start.toml", g.current.file)
-	assert.Equal(t, []string{"scenes/west/start.toml", "scenes/all/global.toml"}, []string{g.ScenePath(), g.GlobalPath()})
-	require.NoError(t, g.switchScene("west/end"))
+	g.source, g.adjust = files, func(s *api.GameSettings) { *s = settings }
+	require.NoError(t, g.open(api.RefTo[api.SceneRef]("west/start")))
+	assert.Equal(t, []string{"scenes/west/start.toml", "scenes/all/global.toml"}, []string{g.current.file, g.global.file})
+	require.NoError(t, g.switchScene(api.RefTo[api.SceneRef]("west/end")))
 	assert.Equal(t, "west/end", (&Stage{g: g}).Scene())
 
 	require.NoError(t, g.Load(scene.GameState{Current: scene.State{File: "scenes/all/global.toml", Document: scene.Document{Format: scene.Format}}}))
@@ -312,11 +329,30 @@ func TestScenesInFolders(t *testing.T) {
 	assert.Empty(t, g.current.file)
 }
 
-func TestAPathIsNoSceneName(t *testing.T) {
-	_, err := newGame(Config{Scene: "scenes/west/start.toml"})
-	assert.EqualError(t, err, `engine.Config has the path of a scene, "scenes/west/start.toml": write its name, "west/start"`)
-	_, err = NewStage(Config{Scene: "start", Global: "global.toml"})
-	assert.ErrorContains(t, err, `write its name, "global"`)
+func TestAGameWithoutAStartScene(t *testing.T) {
+	g := newSmall(t, "")
+	assert.Equal(t, errNoStart, g.open(api.SceneRef{}))
+}
+
+// The editor has the settings, and sends them again when they change.
+func TestSettingsChange(t *testing.T) {
+	g := newSmall(t, "")
+	before := g.settings
+	t.Cleanup(func() { g.settings = before })
+	require.NoError(t, g.fonts.load(api.PixelFont))
+	set := func(fields ...api.Field) {
+		t.Helper()
+		require.NoError(t, g.SetData([]api.DataTable{{Name: api.SettingsTable, Entries: []api.DataEntry{{Key: api.SettingsKey, Fields: fields}}}}))
+	}
+	set(api.Field{Name: "Width", Value: api.Value{Kind: api.KindInt, Int: 300}}, api.Field{Name: "ID", Value: textValue("small-game")},
+		api.Field{Name: "SmallScreen", Value: api.Value{Kind: api.KindBool, Bool: true}})
+	assert.Equal(t, image.Pt(300, 360), g.screen())
+	assert.Equal(t, "small-game", filepath.Base(g.saves.dir))
+	assert.True(t, g.fonts.loaded[api.PixelFont].(pixelFont).whole)
+	set()
+	assert.Empty(t, g.saves.dir)
+	require.NoError(t, g.SetData(nil))
+	assert.Equal(t, 640, g.settings.Width, "they stay when the data does not have them")
 }
 
 func TestSwitchToAMissingScene(t *testing.T) {

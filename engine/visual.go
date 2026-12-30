@@ -81,9 +81,9 @@ func from(corner api.Vec2, place scene.Matrix) scene.Matrix {
 // style is how an image with a filter is drawn. An empty one is that of the game.
 func (g *game) style(filter api.Filter) draw.Style {
 	switch {
-	case g.config.SmallScreen:
+	case g.settings.SmallScreen:
 		return draw.Pixels
-	case cmp.Or(filter, g.config.Filter) == api.Smooth:
+	case cmp.Or(filter, g.settings.Filter) == api.Smooth:
 		return draw.Smooth
 	}
 	return draw.Crisp
@@ -101,8 +101,8 @@ func (g *game) drawScene(target *graphics.Target, view scene.Matrix, lens lens) 
 	if g.in3D {
 		if camera, ok := g.eye(); ok {
 			camera.Part = g.partOf(view, target)
-			height := view.D * float64(g.config.Height)
-			g.show3D(target, g.world3D(camera, parts, height), g.config.SmallScreen)
+			height := view.D * float64(g.settings.Height)
+			g.show3D(target, g.world3D(camera, parts, height), g.settings.SmallScreen)
 		}
 	}
 	for _, p := range parts {

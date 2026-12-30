@@ -7,6 +7,8 @@ import (
 	"slices"
 
 	"github.com/fredrikkvalvik/gomeng/editor/session"
+	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/data"
 )
 
 // kind says what something is that commands are about. It decides which commands there are.
@@ -24,8 +26,9 @@ const (
 	aTemplate
 	someScenes    // the heading of the scenes in the project, or a group of them
 	someTemplates // the same for templates
+	aFile         // that a field can refer to
 	theProject    // below everything in it
-	inert         // a script, a file or something else that has no commands
+	inert         // a script or something else that has no commands
 )
 
 // thing is something that a command is about. Without its last part, it is the empty space
@@ -36,6 +39,18 @@ type thing struct {
 	list  rowList       // of a row
 	key   string        // of a row, or the ID of a heading or group in the project
 	field *field        // that it is
+	file  asset         // that it is
+}
+
+// target returns what fields have for a thing. It has no name for what no field refers to.
+func (of thing) target() data.Target {
+	switch of.kind {
+	case aFile:
+		return data.Target{Kind: of.file.kind, Name: of.file.name}
+	case anEntry, aReference, aScene, aTemplate:
+		return session.TargetAt(of.at)
+	}
+	return data.Target{}
 }
 
 // rowList is a list whose rows the user can change: one in the inspector, or the animations of
@@ -74,7 +89,7 @@ func hasValue(of thing) error {
 // thingAt returns what is at a place.
 func (m *model) thingAt(at session.Place) thing {
 	switch {
-	case at.Key != "":
+	case at.Key != "" || at.Table == api.SettingsTable:
 		return m.entryOf(at.Table, at.Key)
 	case at.Table != "":
 		return thing{kind: aTable, at: at}
@@ -120,6 +135,9 @@ func (m *model) canEditEntity(of thing) error {
 
 // entryOf returns the thing for an entry of a table.
 func (m *model) entryOf(table, key string) thing {
+	if table == api.SettingsTable {
+		return thing{kind: inert, at: gameSettings} // a game has them once, so there is nothing to add or delete
+	}
 	of := thing{kind: anEntry, at: session.Place{Table: table}}
 	if entryIndex(m.tableNamed(table), key) >= 0 {
 		of.at.Key = key
@@ -127,12 +145,25 @@ func (m *model) entryOf(table, key string) thing {
 	return of
 }
 
-// canDelete is about a scene or template. What uses one is only looked for when it is deleted.
-func (m *model) canDelete(of thing) error {
-	if p := m.project.Get(); of.at.Scene == p.start || of.at.Scene == p.global {
-		return fmt.Errorf("%s cannot go, because the game begins with it", plainTitle(of.at.Scene))
+// gameSettings is where the settings of the game are.
+var gameSettings = session.Place{Table: api.SettingsTable, Key: api.SettingsKey}
+
+// canHaveRole says if a scene can become the start scene or the global one.
+func (m *model) canHaveRole(of thing) error {
+	switch p := m.project.Get(); of.at.Scene {
+	case p.start:
+		return fmt.Errorf("the game starts with %s", plainTitle(of.at.Scene))
+	case p.global:
+		return fmt.Errorf("%s is the global scene", plainTitle(of.at.Scene))
 	}
 	return nil
+}
+
+// giveRole puts a scene in a field of the settings.
+func (m *model) giveRole(field string) func(of thing) {
+	return func(of thing) {
+		_ = m.setEntryField(gameSettings, field, api.Value{Kind: api.KindString, String: plainTitle(of.at.Scene)}) // it shows the error
+	}
 }
 
 func (m *model) canAddEntry(of thing) error {

@@ -4,7 +4,8 @@ format = 1
 key = "archer"
 name = "Archer"
 words = "Shoots fast at one enemy"
-look = { frame = 0 }
+look = { frame = 0, sheet = "things" }
+template = "card"
 cost = 1
 tower = "archer"
 copies = 4
@@ -13,7 +14,8 @@ copies = 4
 key = "cannon"
 name = "Cannon"
 words = "Slow, but hits an area"
-look = { frame = 1 }
+look = { frame = 1, sheet = "things" }
+template = "card"
 cost = 2
 tower = "cannon"
 copies = 1
@@ -22,7 +24,8 @@ copies = 1
 key = "frost"
 name = "Frost"
 words = "Slows one enemy down"
-look = { frame = 2 }
+look = { frame = 2, sheet = "things" }
+template = "card"
 cost = 1
 tower = "frost"
 copies = 1
@@ -31,7 +34,8 @@ copies = 1
 key = "wall"
 name = "Wall"
 words = "Enemies must walk around it"
-look = { frame = 3 }
+look = { frame = 3, sheet = "things" }
+template = "card"
 cost = 1
 tower = "wall"
 copies = 2
@@ -40,7 +44,8 @@ copies = 2
 key = "fireball"
 name = "Fireball"
 words = "Bursts when an enemy steps on it"
-look = { frame = 4 }
+look = { frame = 4, sheet = "things" }
+template = "card"
 cost = 1
 tower = "fireball"
 copies = 1
@@ -49,7 +54,8 @@ copies = 1
 key = "supplies"
 name = "Supplies"
 words = "Draw two cards"
-look = { frame = 5 }
+look = { frame = 5, sheet = "things" }
+template = "card"
 cost = 0
 effects = [
   { kind = "draw", count = 2 },
@@ -60,7 +66,8 @@ copies = 1
 key = "ballista"
 name = "Ballista"
 words = "Strong shots, very far"
-look = { frame = 6 }
+look = { frame = 6, sheet = "things" }
+template = "card"
 cost = 2
 tower = "ballista"
 
@@ -68,7 +75,8 @@ tower = "ballista"
 key = "mortar"
 name = "Mortar"
 words = "Hits a large area, far away"
-look = { frame = 7 }
+look = { frame = 7, sheet = "things" }
+template = "card"
 cost = 3
 tower = "mortar"
 
@@ -76,7 +84,8 @@ tower = "mortar"
 key = "blizzard"
 name = "Blizzard"
 words = "Slows everything in an area"
-look = { frame = 8 }
+look = { frame = 8, sheet = "things" }
+template = "card"
 cost = 2
 tower = "blizzard"
 
@@ -84,7 +93,8 @@ tower = "blizzard"
 key = "meteor"
 name = "Meteor"
 words = "Like Fireball, but huge"
-look = { frame = 9 }
+look = { frame = 9, sheet = "things" }
+template = "card"
 cost = 2
 tower = "meteor"
 
@@ -92,7 +102,8 @@ tower = "meteor"
 key = "feast"
 name = "Feast"
 words = "Get two energy"
-look = { frame = 10 }
+look = { frame = 10, sheet = "things" }
+template = "card"
 cost = 0
 effects = [
   { kind = "energy", amount = 2 },
@@ -102,7 +113,8 @@ effects = [
 key = "second-wind"
 name = "2nd Wind"
 words = "Draw a card, get one energy"
-look = { frame = 11 }
+look = { frame = 11, sheet = "things" }
+template = "card"
 cost = 0
 effects = [
   { kind = "draw", count = 1 },

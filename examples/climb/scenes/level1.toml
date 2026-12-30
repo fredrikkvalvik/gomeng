@@ -36,7 +36,13 @@ rows = [
 [[entity.component]]
 type = "Script"
 name = "Level"
-fields = { Next = "level2", Title = "1. The foothills" }
+fields = { Banner = "banner", Hud = "hud", Next = "level2", PauseMenu = "pausemenu", Planted = [
+  { Coin = true, Group = "coin", Template = "coin" },
+  { Coin = false, Group = "spring", Template = "spring" },
+  { Coin = false, Group = "goblin", Template = "goblin" },
+  { Coin = false, Group = "checkpoint", Template = "checkpoint" },
+  { Coin = false, Group = "goal", Template = "goal" },
+], Title = "1. The foothills" }
 
 [[entity.component]]
 type = "physics2d.Tiles"
@@ -106,6 +112,7 @@ frame = 0
 [[entity.component]]
 type = "Script"
 name = "Hero"
+fields = { HurtSound = "assets/hurt.wav", JumpSound = "assets/jump.wav" }
 
 [[entity.component]]
 type = "physics2d.Collider"

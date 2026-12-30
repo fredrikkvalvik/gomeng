@@ -9,9 +9,9 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
-	"strings"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/data"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 )
 
@@ -19,7 +19,7 @@ import (
 // be read.
 const (
 	saveFormat = 1 // values and volumes
-	gameFormat = 3 // whole games, which have the components of a scene in them
+	gameFormat = 4 // whole games, which have the components of a scene in them
 )
 
 // volumeDelay is how many seconds the volumes must be left alone before they
@@ -44,7 +44,7 @@ type volume struct{ Sounds, Music float64 }
 // games is the kind of the files that have a whole game.
 const games = "games"
 
-var errNoID = errors.New("the game has no ID in its engine.Config, so there is no place to save")
+var errNoID = errors.New("the game has no ID in its settings, so there is no place to save")
 
 // errNewer means that a later version of the game has written a file.
 var errNewer = errors.New("a newer version of the game has saved it")
@@ -55,7 +55,7 @@ func newSaves(id string) (*saves, error) {
 	if id == "" {
 		return s, nil
 	}
-	if err := checkName(id); err != nil {
+	if err := data.CheckName(id); err != nil {
 		return nil, fmt.Errorf("the ID of the game: %w", err)
 	}
 	config, err := os.UserConfigDir()
@@ -66,15 +66,6 @@ func newSaves(id string) (*saves, error) {
 	return s, nil
 }
 
-// checkName allows what works as a file name everywhere.
-func checkName(name string) error {
-	odd := strings.Trim(strings.ToLower(name), "abcdefghijklmnopqrstuvwxyz0123456789-_")
-	if name == "" || odd != "" {
-		return fmt.Errorf("%q must have only the letters a to z, digits, - and _", name)
-	}
-	return nil
-}
-
 // noSaves is for a game that must not leave anything behind.
 func noSaves() *saves { return &saves{forget: true, values: map[string]api.Value{}} }
 
@@ -82,7 +73,7 @@ func (s *saves) path(kind, name string) (string, error) {
 	if s.dir == "" {
 		return "", errNoID
 	}
-	return filepath.Join(s.dir, kind, name), checkName(name)
+	return filepath.Join(s.dir, kind, name), data.CheckName(name)
 }
 
 // formatOf returns the version of the files of a kind.
@@ -96,7 +87,7 @@ func formatOf(kind string) int {
 // write puts v in a file. The old file stays whole until the new one is.
 func (s *saves) write(kind, name string, v any) (err error) {
 	if s.forget {
-		return checkName(name)
+		return data.CheckName(name)
 	}
 	path, err := s.path(kind, name)
 	if err != nil {
@@ -125,7 +116,7 @@ func (s *saves) write(kind, name string, v any) (err error) {
 // fs.ErrNotExist.
 func (s *saves) read(kind, name string, v any) error {
 	if s.forget {
-		return errors.Join(checkName(name), fs.ErrNotExist)
+		return errors.Join(data.CheckName(name), fs.ErrNotExist)
 	}
 	path, err := s.path(kind, name)
 	if err != nil {
@@ -162,7 +153,7 @@ func (s *saves) has(name string) bool {
 
 func (s *saves) delete(name string) error {
 	if s.forget {
-		return checkName(name)
+		return data.CheckName(name)
 	}
 	path, err := s.path(games, name)
 	if err != nil {
@@ -235,7 +226,7 @@ func (g *game) saveGame(name string) error {
 	if err != nil {
 		return err
 	}
-	state.Version = g.config.Version
+	state.Version = g.settings.Version
 	return g.saves.write(games, name, state)
 }
 
@@ -246,8 +237,8 @@ func (g *game) loadGame(name string) error {
 	if err := g.saves.read(games, name, &state); err != nil {
 		return err
 	}
-	if state.Version > g.config.Version {
-		return fmt.Errorf("version %d, and this is %d: %w", state.Version, g.config.Version, errNewer)
+	if state.Version > g.settings.Version {
+		return fmt.Errorf("version %d, and this is %d: %w", state.Version, g.settings.Version, errNewer)
 	}
 	state.Editing = g.editing // that is for the editor to say
 	return g.Load(state)

@@ -27,7 +27,11 @@ var madeUp = api.Types{
 	},
 }
 
-var towerShape = api.Shape{Kind: api.KindString, RefersTo: "towers"}
+var towerShape = refShape("towers")
+
+func refShape(table string) api.Shape {
+	return api.Shape{Kind: api.KindString, Refers: api.RefKind{What: api.RefData, Table: table}}
+}
 
 func text(s string) api.Value { return api.Value{Kind: api.KindString, String: s} }
 
@@ -50,7 +54,7 @@ func withData(t *testing.T) (*studio, *player) {
 
 func (s *studio) tellTypes(p *player) {
 	s.t.Helper()
-	require.NoError(s.t, p.conn.Send(protocol.Types{Types: madeUp}))
+	p.tell(s.t, madeUp)
 	s.waitFor(s.t, "the types", func(v View) bool { return len(v.Types.Data) > 0 && s.table("cards").ReadOnly == "" })
 }
 
@@ -69,7 +73,7 @@ func (s *studio) keys(table string) []string {
 
 func (s *studio) readData(name string) string {
 	s.t.Helper()
-	contents, err := os.ReadFile(filepath.Join(filepath.Dir(s.path), "data", name))
+	contents, err := os.ReadFile(filepath.Join(s.dir, "data", name))
 	require.NoError(s.t, err)
 	return string(contents)
 }
@@ -89,7 +93,7 @@ func TestEditingData(t *testing.T) {
 	want := "format = 1\n\n[[entry]]\nkey = \"archer\"\nrange = 2.5\ndamage = 2\n"
 	assert.Equal(t, want, s.readData("towers.toml"), "the new field has the place that it has in the type")
 	assert.Equal(t, scene, s.readFile())
-	files, err := os.ReadDir(filepath.Join(filepath.Dir(s.path), "data"))
+	files, err := os.ReadDir(filepath.Join(s.dir, "data"))
 	require.NoError(t, err)
 	assert.Len(t, files, 2, "nothing but the data is left")
 
@@ -111,7 +115,7 @@ func TestATypeWithoutAFileGetsOne(t *testing.T) {
 	assert.Equal(t, "new", key)
 	require.NoError(t, s.Save(false))
 	assert.Equal(t, "format = 1\n\n[[entry]]\nkey = \"new\"\n", s.readData("cards.toml"))
-	_, err = os.Stat(filepath.Join(filepath.Dir(s.path), "data", "towers.toml"))
+	_, err = os.Stat(filepath.Join(s.dir, "data", "towers.toml"))
 	assert.ErrorIs(t, err, os.ErrNotExist, "nobody has changed that one")
 }
 
@@ -233,7 +237,7 @@ func TestAnEntryThatUsesItselfCanGo(t *testing.T) {
 	s, p := running(t)
 	chain := madeUp
 	chain.Data = []api.DataType{{Name: "towers", Struct: 0}} // whose field Tower is a tower
-	require.NoError(t, p.conn.Send(protocol.Types{Types: chain}))
+	p.tell(t, chain)
 	s.waitFor(t, "the types", func(v View) bool { return len(v.Types.Data) > 0 })
 	key, err := s.AddEntry("towers")
 	require.NoError(t, err)
@@ -255,7 +259,7 @@ func TestADataFileThatChangesOnDisk(t *testing.T) {
 	s.writeData("cards.toml", cannon)
 	loaded := (<-p.received).(protocol.LoadData)
 	assert.Equal(t, []string{"cannon", "archer"}, keysOf(loaded.Tables))
-	assert.Equal(t, []api.Field{{Name: "Range", Value: float(2)}}, loaded.Tables[1].Entries[0].Fields[:1], "unsaved edits to another table stay")
+	assert.Equal(t, []api.Field{{Name: "Range", Value: float(2)}}, inData(loaded.Tables)[1].Fields[:1], "unsaved edits to another table stay")
 	view := s.waitFor(t, "the cards", func(View) bool { return s.keys("cards")[0] == "cannon" })
 	assert.False(t, view.CanRedo)
 	assert.True(t, view.CanUndo)
@@ -317,9 +321,9 @@ func TestOneBrokenFileKeepsNoOtherFromLoading(t *testing.T) {
 	s.writeData("cards.toml", "")
 	s.writeData("towers.toml", towers)
 	assert.Equal(t, []string{"archer"}, keysOf((<-p.received).(protocol.LoadData).Tables))
-	view := s.waitFor(t, "both", func(v View) bool { return len(v.Tables) == 2 && v.Problem != "" })
+	view := s.waitFor(t, "both", func(v View) bool { return len(v.Tables) == 3 && v.Problem != "" })
 	assert.Contains(t, view.Problem, "cards.toml")
-	assert.NotEmpty(t, view.Tables[0].ReadOnly, "an empty file cannot be read either")
+	assert.NotEmpty(t, s.table("cards").ReadOnly, "an empty file cannot be read either")
 }
 
 func TestARebuiltGameKeepsUnsavedData(t *testing.T) {
@@ -363,13 +367,13 @@ func TestDataWithoutAGame(t *testing.T) {
 	assert.Contains(t, s.readData("towers.toml"), "range = 3.0")
 	s.launcher.edited <- struct{}{}
 	p = s.next("", false)
-	assert.Equal(t, float(3), p.begin.Data[1].Entries[0].Fields[0].Value)
+	assert.Equal(t, float(3), inData(p.begin.Data)[1].Fields[0].Value)
 }
 
 func TestDataIsReadOnlyUntilAGameHasRun(t *testing.T) {
 	s, _ := running(t)
 	s.writeData("towers.toml", towers+"size = [2, 1]\n")
-	s.waitFor(t, "the towers", func(v View) bool { return len(v.Tables) == 1 })
+	s.waitFor(t, "the towers", func(v View) bool { return s.table("towers").Name != "" })
 	table := s.table("towers")
 	assert.NotEmpty(t, table.ReadOnly)
 	assert.Equal(t, []api.FieldShape{
@@ -404,7 +408,7 @@ func TestASheetThatASpriteUsesStays(t *testing.T) {
 	s.writeData("sheets.toml", "format = 1\n\n[[entry]]\nkey = \"hero\"\n")
 	<-p.received
 	types := api.Types{Data: []api.DataType{{Name: api.SheetTable}}, Structs: []api.StructShape{{}}}
-	require.NoError(t, p.conn.Send(protocol.Types{Types: types}))
+	p.tell(t, types)
 	s.waitFor(t, "the types", func(v View) bool { return len(v.Types.Data) > 0 && s.table(api.SheetTable).ReadOnly == "" })
 
 	entity, err := s.Add(New{})

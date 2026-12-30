@@ -8,7 +8,9 @@ func init() {
 
 // MainMenu handles the buttons of the main menu.
 type MainMenu struct {
-	Sure bool // the player knows that a new game replaces the saved one
+	Tune  script.Ref[Tune]
+	First script.SceneRef // where a new game begins
+	Sure  bool            // the player knows that a new game replaces the saved one
 }
 
 func (m *MainMenu) ScriptName() string { return "MainMenu" }
@@ -17,7 +19,7 @@ func (m *MainMenu) Start(ctx script.Context) {
 	if button, ok := ctx.Child("Continue"); ok {
 		button.SetDisabled(!ctx.HasGame(savedGame))
 	}
-	ctx.Announce(TuneAsked{Name: "village"})
+	ctx.Announce(TuneAsked{Tune: m.Tune})
 	open(ctx)
 }
 
@@ -38,7 +40,7 @@ func (m *MainMenu) Press(ctx script.Context, pressed script.Pressed) {
 			return
 		}
 		ctx.Announce(StoryBegan{})
-		ctx.Announce(TravelAsked{Scene: "village", Entrance: "Start"})
+		ctx.Announce(TravelAsked{Scene: m.First, Entrance: "Start"})
 	case "How to play":
 		ctx.Announce(HelpAsked{})
 	}

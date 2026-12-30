@@ -178,7 +178,7 @@ func (f *form) addToolField(place string, box *toolbox, c api.ToolControl, of ta
 		inner, _ := data.Spot{Value: c.Value}.At(api.Types{}, c.Path...)
 		now := orStart(inner.Value, data.EmptyOf(c.Shape))
 		f.add(rowSpec{
-			key: place + c.ID, name: c.Label, kind: kindOfShape(c.Shape), inside: !box.stays, refers: referredBy(c.Shape),
+			key: place + c.ID, name: c.Label, kind: kindOfShape(c.Shape), inside: !box.stays, refers: c.Shape.Refers,
 			options: optionsFor(c.Shape, now), value: now,
 			change: func(v api.Value) error {
 				f.m.changeRemembered(box.name, c.ID, v)

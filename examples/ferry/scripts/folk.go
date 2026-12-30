@@ -13,8 +13,11 @@ func init() {
 // Folk is somebody on a jetty: who waits for the boat, or who has just got off.
 type Folk struct {
 	Notice float64 // how close the boat is when it waves
-	Trip   script.Ref[Trip]
-	Waits  bool
+	Hop    script.SoundRef
+	Arrive script.SoundRef
+
+	Trip  script.Ref[Trip]
+	Waits bool
 }
 
 // waitingAt is the group of all who wait on an isle.
@@ -111,7 +114,7 @@ func (f *Folk) Land(ctx script.Context, asked GoAshore) {
 	to, home := spot(ctx, string(trip.To), 1), spot(ctx, string(trip.To), 4.5)
 	f.hop(ctx, func(ctx script.Context) script.Vec3 { return to }, func(ctx script.Context) {
 		ctx.Announce(Landed{})
-		ctx.Play("assets/arrive.wav")
+		ctx.Play(f.Arrive)
 		f.show(ctx, "wave")
 		ctx.Animate("home", 2.2, script.EaseIn, func(ctx script.Context, t float64) {
 			put(ctx, to.Mix(home, t))
@@ -126,7 +129,7 @@ func (f *Folk) Land(ctx script.Context, asked GoAshore) {
 // hop jumps to a place that can move meanwhile.
 func (f *Folk) hop(ctx script.Context, to func(ctx script.Context) script.Vec3, then func(ctx script.Context)) {
 	from := placeOf(ctx, ctx)
-	ctx.Play("assets/hop.wav")
+	ctx.Play(f.Hop)
 	ctx.Animate("hop", 0.45, script.Linear, func(ctx script.Context, t float64) {
 		at := from.Mix(to(ctx), t)
 		at.Y += 1.2 * math.Sin(math.Pi*t)

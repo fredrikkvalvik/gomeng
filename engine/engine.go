@@ -4,15 +4,13 @@ package engine
 import (
 	"cmp"
 	"errors"
-	"fmt"
 	"image"
 	"image/color"
 	"io/fs"
 	"log/slog"
-	"path"
-	"strings"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/data"
 	"github.com/fredrikkvalvik/gomeng/engine/draw"
 	"github.com/fredrikkvalvik/gomeng/engine/editorlink"
 	"github.com/fredrikkvalvik/gomeng/engine/filekind"
@@ -23,53 +21,16 @@ import (
 	"github.com/fredrikkvalvik/gomeng/engine/window"
 )
 
-// Config describes a game.
-type Config struct {
-	// ID names the directory where the game saves. It has only the letters a to z,
-	// digits, - and _. Never change it, or players lose what they have saved.
-	ID    string
-	Title string
-	// Version is a number to raise with every version that players get. It is in the log
-	// and in every saved game, and an older version refuses the games of a newer one.
-	Version       int
-	Width, Height int // of the game's screen, in its own pixels
-	// UnitPixels is how many pixels make one unit in the world: 1 if it is left
-	// out. Positions are in units, except on what is Fixed. Sizes in components
-	// are in pixels, like those of images.
-	UnitPixels float64
-	// Filter is how images are drawn larger than they are: Crisp if it is left out.
-	// A Sheet can have another one.
-	Filter Filter
-	// SmallScreen draws the game on a screen of exactly Width by Height pixels, and
-	// then enlarges that. Everything is moved to its pixels. If it is left out, the
-	// game is drawn with all the pixels of the window.
-	SmallScreen bool
-	// WholeSteps enlarges the game only by whole numbers to fill the window, with
-	// black around it.
-	WholeSteps bool
-	Scripts    *script.Host // from the game's scripts package
-	// Scene is the scene to start with, by its name: "menu" is scenes/menu.toml.
-	Scene api.SceneName
-	// Global is a scene that stays when others come and go, if the game has one.
-	Global api.SceneName
-}
-
-// Filter is how an image is drawn larger than it is.
-type Filter = api.Filter
-
-const (
-	Crisp  = api.Crisp  // keeps its pixels, for pixel art
-	Smooth = api.Smooth // blends them, for detailed pictures
-)
-
-// Run runs the game until its window is closed. Unless its files are packed, a game
-// must run from its own directory, because paths are relative to it.
-func Run(cfg Config) error {
-	g, err := newGame(cfg)
+// Run runs the game with the scripts of its package scripts, until its window is closed.
+// Everything else about the game is in the settings in game.toml. Unless its files are packed,
+// a game must run from its own directory, because paths are relative to it.
+func Run(host *script.Host) error {
+	settings, noSettings := data.LoadSettings(gameFiles())
+	g, err := newGame(settings, host)
 	if err != nil {
-		return err
+		return errors.Join(noSettings, err)
 	}
-	if err := keepLog(g.saves.dir, cfg); err != nil {
+	if err := keepLog(g.saves.dir, settings); err != nil {
 		slog.Warn("log not written to a file", "error", err)
 	}
 	// An editor has the data and the scenes, perhaps not saved yet, so the files do
@@ -79,14 +40,17 @@ func Run(cfg Config) error {
 	}
 	g.scripts.LogProblems()
 	if !g.editor.Connected() {
-		if err := g.open(); err != nil {
+		if noSettings != nil {
+			return noSettings
+		}
+		if err := g.open(g.settings.Start); err != nil {
 			return err
 		}
 	}
 	g.sounds.audible = !g.editor.Windowless()
 	switch {
 	case !g.editor.Connected():
-		return window.Run(g, window.Options{Title: cfg.Title, Size: g.windowSize})
+		return window.Run(g, window.Options{Title: g.settings.Title, Size: g.windowSize})
 	case g.editor.Windowless():
 		return g.runWithoutWindow()
 	}
@@ -95,8 +59,9 @@ func Run(cfg Config) error {
 
 // game is what runs in the window.
 type game struct {
-	config    Config
-	source    fs.FS // its files; paths in there have a /, on every system
+	settings  api.GameSettings
+	adjust    func(*api.GameSettings) // what a test changes in them, or nil
+	source    fs.FS                   // its files; paths in there have a /, on every system
 	scripts   *scripting.Manager
 	systems   []*system // in the order they run
 	images    images
@@ -108,7 +73,7 @@ type game struct {
 	sheets    sheets
 	actions   *api.Actions
 	fonts     fonts
-	templates map[string]*scene.Template // by name, each loaded once
+	templates map[api.TemplateRef]*scene.Template // each loaded once
 	editor    editorlink.Link
 	global    *world // the scene that is always there; nil if the game has none
 	current   *world
@@ -140,40 +105,23 @@ type game struct {
 	components *scene.Catalogue // the types that there are
 }
 
-// checkScenes says what to write if a scene is named by its path.
-func (cfg Config) checkScenes() error {
-	for _, scene := range []api.SceneName{cfg.Scene, cfg.Global} {
-		name := strings.TrimSuffix(strings.TrimPrefix(path.Clean(string(scene)), "scenes/"), ".toml")
-		if scene != "" && name != string(scene) {
-			return fmt.Errorf("engine.Config has the path of a scene, %q: write its name, %q", scene, name)
-		}
-	}
-	return nil
-}
-
 // newGame returns a game without anything in it yet: call open, or let an editor
 // load it.
-func newGame(cfg Config) (*game, error) {
-	if cfg.UnitPixels < 0 {
-		return nil, fmt.Errorf("UnitPixels cannot be negative, but is %v", cfg.UnitPixels)
-	}
-	if err := cfg.checkScenes(); err != nil {
-		return nil, err
-	}
-	scripts, err := scripting.NewManager(".", gameFiles(), cfg.Scripts)
+func newGame(settings api.GameSettings, host *script.Host) (*game, error) {
+	scripts, err := scripting.NewManager(".", gameFiles(), host)
 	if err != nil {
 		return nil, err
 	}
-	saves, err := newSaves(cfg.ID)
+	saves, err := newSaves(settings.ID)
 	if err != nil {
 		return nil, err
 	}
-	return newGameWith(cfg, scripts, saves), nil
+	return newGameWith(settings, scripts, saves), nil
 }
 
 // newGameWith is newGame with scripts that are loaded already.
-func newGameWith(cfg Config, scripts *scripting.Manager, saves *saves) *game {
-	g := bareGame(cfg, gameFiles(), saves)
+func newGameWith(settings api.GameSettings, scripts *scripting.Manager, saves *saves) *game {
+	g := bareGame(settings, gameFiles(), saves)
 	g.scripts = scripts
 	scripts.WatchData(g.useData)
 	scripts.WatchSystems(g.replaceSystems)
@@ -181,35 +129,38 @@ func newGameWith(cfg Config, scripts *scripting.Manager, saves *saves) *game {
 }
 
 // bareGame returns a game that has no scripts yet.
-func bareGame(cfg Config, source fs.FS, saves *saves) *game {
-	g := &game{config: cfg, source: source, saves: saves, editor: editorlink.None, images: images{}, models: models{}, poses: map[*scene.Component]posed{}, files: newChanges(), fonts: newFonts(source, cfg.SmallScreen), warned: map[string]bool{}, plain: plainFrames{}, sounds: newSounds(source), speed: 1, focus: newFocus(), templates: map[string]*scene.Template{}, components: scene.EngineTypes().With(api.Components())}
+func bareGame(settings api.GameSettings, source fs.FS, saves *saves) *game {
+	g := &game{settings: settings, source: source, saves: saves, editor: editorlink.None, images: images{}, models: models{}, poses: map[*scene.Component]posed{}, files: newChanges(), fonts: newFonts(source, settings.SmallScreen), warned: map[string]bool{}, plain: plainFrames{}, sounds: newSounds(source), speed: 1, focus: newFocus(), templates: map[api.TemplateRef]*scene.Template{}, components: scene.EngineTypes().With(api.Components())}
 	volume := saves.loadVolume()
 	g.sounds.setVolume(volume.Sounds, volume.Music)
 	g.useActions(nil)
 	return g
 }
 
-// open starts the game from its files.
-func (g *game) open() (err error) {
+// open starts the game from its files, in the scene start.
+func (g *game) open(start api.SceneRef) (err error) {
+	if !start.IsSet() {
+		return errNoStart
+	}
 	if err := g.scripts.FollowData(); err != nil {
 		return err
 	}
 	if g.systems, err = newSystems(g.scripts.Systems()); err != nil {
 		return err
 	}
-	if g.current, err = g.openWorld(scenePath(g.config.Scene)); err != nil {
+	if g.current, err = g.openWorld(scenePath(start)); err != nil {
 		return err
 	}
-	if g.config.Global != "" {
-		g.global, err = g.openWorld(scenePath(g.config.Global))
+	if g.settings.Global.IsSet() {
+		g.global, err = g.openWorld(scenePath(g.settings.Global))
 	}
 	return err
 }
 
 // scenePath returns the file of a scene, by its name.
-func scenePath(name api.SceneName) string { return filekind.Path(api.FileScene, string(name)) }
+func scenePath(name api.SceneRef) string { return filekind.Path(api.RefScene, name.String()) }
 
-func templatePath(name string) string { return path.Join(scene.TemplateDir, name+".toml") }
+func templatePath(name api.TemplateRef) string { return filekind.Path(api.RefTemplate, name.String()) }
 
 func (g *game) logUnused(warnings []string) {
 	for _, w := range warnings {
@@ -268,10 +219,10 @@ func (g *game) Draw(target *graphics.Target) {
 func (g *game) render(target *graphics.Target, part image.Rectangle) {
 	g.views.forget()
 	view := scene.Matrix{
-		A: float64(part.Dx()) / float64(g.config.Width), X: float64(part.Min.X),
-		D: float64(part.Dy()) / float64(g.config.Height), Y: float64(part.Min.Y),
+		A: float64(part.Dx()) / float64(g.settings.Width), X: float64(part.Min.X),
+		D: float64(part.Dy()) / float64(g.settings.Height), Y: float64(part.Min.Y),
 	}
-	if !g.config.SmallScreen {
+	if !g.settings.SmallScreen {
 		g.drawScene(target.Part(part), view, g.lens()) // so that nothing sticks out
 		return
 	}
@@ -301,9 +252,9 @@ func (g *game) windowSize(display image.Point) image.Point {
 
 // shownIn returns where the game's screen is in a window of a size.
 func (g *game) shownIn(space image.Point) image.Rectangle {
-	size := fit(g.screen(), space, g.config.WholeSteps)
+	size := fit(g.screen(), space, g.settings.WholeSteps)
 	return image.Rectangle{Max: size}.Add(space.Sub(size).Div(2))
 }
 
 // screen is the size of what the player sees, in the game's own pixels.
-func (g *game) screen() image.Point { return image.Pt(g.config.Width, g.config.Height) }
+func (g *game) screen() image.Point { return image.Pt(g.settings.Width, g.settings.Height) }

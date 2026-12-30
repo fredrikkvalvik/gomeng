@@ -3,18 +3,24 @@ package scripts
 import "github.com/fredrikkvalvik/gomeng/engine/script"
 
 func init() {
-	script.Register(func() script.Script { return &Level{Next: "won"} })
+	script.Register(func() script.Script { return &Level{} })
 }
-
-// planted are the things that are painted on the map. Each is a group of tiles
-// and a template with the same name.
-var planted = []string{"coin", "spring", "goblin", "checkpoint", "goal"}
 
 // Level is on the map. It puts things where they are painted, and goes on to the
 // next scene when the goal is reached.
 type Level struct {
-	Title string
-	Next  script.SceneName
+	Title   string
+	Next    script.SceneRef
+	Planted []Plant
+
+	Hud, PauseMenu, Banner script.TemplateRef
+}
+
+// Plant is a thing that is painted on the map.
+type Plant struct {
+	Group    string // of tiles, where the thing is to be
+	Template script.TemplateRef
+	Coin     bool // it counts as one of the coins in the level
 }
 
 func (l *Level) ScriptName() string { return "Level" }
@@ -36,22 +42,22 @@ func (l *Level) Start(ctx script.Context) {
 			if tiles.Tile(cell) == 0 {
 				continue
 			}
-			for _, name := range planted {
-				if !tiles.InGroup(cell, name) {
+			for _, plant := range l.Planted {
+				if !tiles.InGroup(cell, plant.Group) {
 					continue
 				}
 				tiles.SetTile(cell, 0)
-				ctx.SpawnUnder(ctx.ID(), script.TemplateName(name), tiles.Center(cell))
-				if name == "coin" {
+				ctx.SpawnUnder(ctx.ID(), plant.Template, tiles.Center(cell))
+				if plant.Coin {
 					coins++
 				}
 				break
 			}
 		}
 	}
-	ctx.Spawn("hud", script.Vec2{})
-	ctx.Spawn("pausemenu", script.Vec2{})
-	ctx.Send(ctx.Spawn("banner", script.Vec2{}), Said{Words: l.Title})
+	ctx.Spawn(l.Hud, script.Vec2{})
+	ctx.Spawn(l.PauseMenu, script.Vec2{})
+	ctx.Send(ctx.Spawn(l.Banner, script.Vec2{}), Said{Words: l.Title})
 	ctx.Announce(LevelBegun{Coins: coins})
 }
 
@@ -59,4 +65,4 @@ func (l *Level) Update(ctx script.Context, dt float64) {}
 
 func (l *Level) Wait(ctx script.Context, reached GoalReached) { ctx.After(1.5, LeaveDue{}) }
 
-func (l *Level) Leave(ctx script.Context, due LeaveDue) { ctx.Announce(SceneAsked{Name: l.Next}) }
+func (l *Level) Leave(ctx script.Context, due LeaveDue) { ctx.Announce(SceneAsked{Scene: l.Next}) }

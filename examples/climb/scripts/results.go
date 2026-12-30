@@ -18,6 +18,7 @@ const bestTime = "best-time"
 type Results struct {
 	Won    bool
 	Moment float64 // in seconds
+	Menu   script.SceneRef
 }
 
 func (r *Results) ScriptName() string { return "Results" }
@@ -68,6 +69,6 @@ func (r *Results) Press(ctx script.Context, pressed script.Pressed) {
 	case "Play again":
 		ctx.Announce(RunBegun{})
 	case "Main menu":
-		ctx.Announce(SceneAsked{Name: "menu"})
+		ctx.Announce(SceneAsked{Scene: r.Menu})
 	}
 }

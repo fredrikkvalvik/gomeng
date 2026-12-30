@@ -1,0 +1,5 @@
+format = 1
+title = "Crowd"
+width = 640
+height = 480
+start = "main"

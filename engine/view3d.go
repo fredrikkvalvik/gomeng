@@ -79,7 +79,7 @@ func (v viewVisual) draw(target *graphics.Target, place scene.Matrix, tint graph
 	if v.view.NoSky {
 		world.Sky = graphics.Tint{}
 	}
-	g.show3D(on.Target, world, v.view.Pixels > 0 || g.config.SmallScreen)
+	g.show3D(on.Target, world, v.view.Pixels > 0 || g.settings.SmallScreen)
 	g.views.drawing = false
 
 	picture := on.Image()

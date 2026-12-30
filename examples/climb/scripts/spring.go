@@ -7,7 +7,10 @@ func init() {
 }
 
 // Spring throws the hero up, higher than it can jump.
-type Spring struct{ Speed float64 } // units per second
+type Spring struct {
+	Speed float64 // units per second
+	Sound script.SoundRef
+}
 
 func (s *Spring) ScriptName() string { return "Spring" }
 
@@ -20,7 +23,7 @@ func (s *Spring) Throw(ctx script.Context, touched Touched) {
 		return // it has just been thrown
 	}
 	ctx.Send(touched.Hero, Bounced{Speed: s.Speed})
-	ctx.Play("assets/spring.wav")
+	ctx.Play(s.Sound)
 	sprite, _ := script.Get[script.Sprite](ctx)
 	sprite.Play("throw")
 	sprite.Frame = 0 // it may still play from the last time

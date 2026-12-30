@@ -28,7 +28,7 @@ func TestToolsRemember(t *testing.T) {
 	}
 	shown := func(of string, rough api.Value) []api.ToolControl {
 		return []api.ToolControl{
-			{ID: "Of", Kind: api.ToolField, Label: "Of", Remembered: "Of", Value: valueOf(t, of), Shape: api.Shape{Kind: api.KindString, RefersTo: "charts"}},
+			{ID: "Of", Kind: api.ToolField, Label: "Of", Remembered: "Of", Value: valueOf(t, of), Shape: api.Shape{Kind: api.KindString, Refers: api.RefKind{What: api.RefData, Table: "charts"}}},
 			{ID: "Rough.High", Kind: api.ToolField, Label: "High", Path: []string{"High"}, Remembered: "Rough", Value: rough, Shape: api.Shape{Kind: api.KindFloat}},
 			{ID: "Higher", Kind: api.ToolButton, Label: "Higher"},
 		}

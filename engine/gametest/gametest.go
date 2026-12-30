@@ -2,7 +2,7 @@
 // the game's own directory, next to its main.go:
 //
 //	func TestJump(t *testing.T) {
-//		g := gametest.Start(t, config)
+//		g := gametest.Start(t, scripts.Host())
 //		g.Press("jump")
 //		g.Wait(0.2)
 //		assert.Less(t, g.Find("Hero").Position().Y, 100.0)
@@ -22,6 +22,7 @@ import (
 	"testing"
 
 	"github.com/fredrikkvalvik/gomeng/engine"
+	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/script"
 	"github.com/fredrikkvalvik/gomeng/engine/window"
 )
@@ -42,25 +43,38 @@ var loaded struct {
 	dir   string
 }
 
-// Start starts a game from its beginning. It saves in a new directory, so tests
-// neither see nor change the player's own games. Tests that use it cannot run in
+// Start starts the game with these scripts from its beginning. It saves in a new directory,
+// so tests neither see nor change the player's own games. Tests that use it cannot run in
 // parallel.
-func Start(t testing.TB, config engine.Config) *Game {
+func Start(t testing.TB, host *script.Host) *Game {
 	t.Helper()
-	return StartAt(t, config, "")
+	return StartAt(t, host, "")
 }
 
 // StartAt is like Start, but from another scene, by the name of its file without
 // .toml.
-func StartAt(t testing.TB, config engine.Config, scene string) *Game {
+func StartAt(t testing.TB, host *script.Host, scene string) *Game {
+	t.Helper()
+	return startWith(t, host, scene, nil)
+}
+
+// StartWith is like Start, but with other settings than those in game.toml: change makes
+// them different.
+func StartWith(t testing.TB, host *script.Host, change func(settings *api.GameSettings)) *Game {
+	t.Helper()
+	return startWith(t, host, "", change)
+}
+
+func startWith(t testing.TB, host *script.Host, scene string, change func(*api.GameSettings)) *Game {
 	t.Helper()
 	dir, err := os.Getwd()
 	check(t, err)
 	if loaded.stage == nil || loaded.dir != dir {
-		stage, err := engine.NewStage(config)
+		stage, err := engine.NewStage(host)
 		check(t, err)
 		loaded.stage, loaded.dir = stage, dir
 	}
+	loaded.stage.Adjust = change
 	g := &Game{t: t, stage: loaded.stage, saves: t.TempDir()}
 	old := slog.Default()
 	t.Cleanup(func() { slog.SetDefault(old) })
@@ -315,7 +329,7 @@ func (g *Game) SetField(e script.Entity, field string, to any) {
 func (g *Game) Speed() float64 { return g.stage.Speed() }
 
 // Music returns the file of the music that plays, or nothing.
-func (g *Game) Music() script.SoundFile { return g.stage.Music() }
+func (g *Game) Music() string { return g.stage.Music() }
 
 // Sounds returns what can be heard now, also the Music. The Volume is what it is
 // heard at, with fades, groups and the player's setting. Tests are silent, but

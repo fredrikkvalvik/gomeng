@@ -106,17 +106,20 @@ func versionIn(d ast.Decl) int {
 }
 
 // Fits says what to do if the engine of the game in a folder and this program do not
-// understand each other.
+// understand each other, or if the game is still made for an older engine.
 func Fits(ctx context.Context, dir string) error {
 	e, err := EngineOf(ctx, dir)
 	if err != nil {
 		return err
 	}
 	has, err := protocolOf(ctx, dir, e)
-	if err != nil || has == 0 || has == protocol.Version {
-		return err // one that does not say it does so when it runs
+	switch {
+	case err != nil || has == 0: // one that does not say it does so when it runs
+		return err
+	case has != protocol.Version:
+		return misfit(filepath.Base(dir), e, has)
 	}
-	return misfit(filepath.Base(dir), e, has)
+	return HasSettings(dir)
 }
 
 func misfit(game string, e Engine, has int) error {

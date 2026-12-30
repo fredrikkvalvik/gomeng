@@ -11,6 +11,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/data"
 	"github.com/fredrikkvalvik/gomeng/engine/testdata/world/scripts"
 )
 
@@ -18,7 +20,7 @@ import (
 func TestPackedGame(t *testing.T) {
 	const dir = "testdata/world"
 	files := fstest.MapFS{}
-	for _, part := range []string{"scenes", "templates"} {
+	for _, part := range []string{api.SettingsTable, "scenes", "templates"} {
 		require.NoError(t, fs.WalkDir(os.DirFS(dir), part, func(path string, entry fs.DirEntry, err error) error {
 			if err != nil || entry.IsDir() {
 				return err
@@ -31,14 +33,16 @@ func TestPackedGame(t *testing.T) {
 	t.Cleanup(func() { Pack(nil) })
 	Pack(files)
 	t.Chdir(t.TempDir())
-	g, err := newGame(Config{Width: 200, Height: 100, Scripts: scripts.Host(), Scene: "main", Global: "global"})
+	settings, err := data.LoadSettings(gameFiles())
 	require.NoError(t, err)
-	require.NoError(t, g.open())
-	id, err := g.spawn("", "enemy", g.current.scene.Entities()[0].Transform.Position)
+	g, err := newGame(settings, scripts.Host())
+	require.NoError(t, err)
+	require.NoError(t, g.open(settings.Start))
+	id, err := g.spawn("", api.RefTo[api.TemplateRef]("enemy"), g.current.scene.Entities()[0].Transform.Position)
 	require.NoError(t, err)
 	assert.NotEmpty(t, id)
-	require.NoError(t, g.switchScene("other"))
+	require.NoError(t, g.switchScene(api.RefTo[api.SceneRef]("other")))
 	assert.Equal(t, "scenes/other.toml", g.current.file)
 	require.NoError(t, g.current.scene.Save("mine.toml"))
-	assert.ErrorIs(t, g.switchScene("../mine"), fs.ErrNotExist, "it does not see other files")
+	assert.ErrorIs(t, g.switchScene(api.RefTo[api.SceneRef]("../mine")), fs.ErrNotExist, "it does not see other files")
 }

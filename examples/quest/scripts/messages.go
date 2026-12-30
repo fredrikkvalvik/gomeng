@@ -14,6 +14,8 @@ type Happened struct {
 	Coins, Health, Spirit, Experience int // how much more, or less
 
 	Rest bool // the hero gets all health and spirit back
+
+	Quietly bool // without a sound, because a fight ends with its own
 }
 
 // changes says if anything has happened at all.
@@ -55,7 +57,7 @@ type Notice struct{ Text string }
 
 // TravelAsked is announced when the hero is to go to another scene.
 type TravelAsked struct {
-	Scene    script.SceneName
+	Scene    script.SceneRef
 	Entrance string // the name of an entity there; empty if the scene has no hero
 }
 
@@ -98,9 +100,12 @@ type FightEnded struct{}
 
 // About sound and saving
 
-// TuneAsked is announced to play other music. Without a name, that of the place
+// TuneAsked is announced to play other music. Without a tune, that of the place
 // comes back.
-type TuneAsked struct{ Name string }
+type TuneAsked struct {
+	Tune    script.Ref[Tune]
+	Briefly bool // it does not become the tune of the place
+}
 
 // SaveAsked is announced when the player wants to save.
 type SaveAsked struct{}

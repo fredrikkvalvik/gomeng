@@ -13,6 +13,7 @@ const savedRun = "run"
 // dealt, because saving takes what moves to its place at once.
 type Saver struct {
 	Pause float64 // seconds
+	Menu  script.SceneRef
 
 	state saverState
 }
@@ -64,7 +65,7 @@ func (s *Saver) Leave(ctx script.Context, asked LeaveAsked) {
 	if !s.state.Fighting {
 		ctx.SaveGame(savedRun)
 	}
-	ctx.SwitchScene("menu")
+	ctx.SwitchScene(s.Menu)
 }
 
 func (s *Saver) SaveState() ([]byte, error) { return script.Encode(s.state) }

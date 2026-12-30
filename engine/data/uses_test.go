@@ -16,11 +16,12 @@ func TestReferences(t *testing.T) {
 	drop := func(key string) api.Value {
 		return api.Value{Kind: api.KindStruct, Fields: []api.Field{{Name: "Item", Value: text(key)}}}
 	}
-	item := api.Shape{Kind: api.KindString, RefersTo: "items"}
+	items, sound := api.RefKind{What: api.RefData, Table: "items"}, api.RefKind{What: api.RefSound}
+	item := api.Shape{Kind: api.KindString, Refers: items}
 	types := api.Types{Structs: []api.StructShape{{Fields: []api.FieldShape{{Name: "Item", Shape: item}}}}}
 	known := []api.FieldShape{
 		{Name: "Holds", Shape: item},
-		{Name: "Friend", Shape: api.Shape{Kind: api.KindString, RefersTo: "monsters"}},
+		{Name: "Noise", Shape: api.Shape{Kind: api.KindString, Refers: sound}},
 		{Name: "Title", Shape: api.Shape{Kind: api.KindString}},
 		{Name: "Drops", Shape: api.Shape{Kind: api.KindList, Item: &api.Shape{Kind: api.KindStruct}}},
 		{Name: "Wrong", Shape: item},
@@ -30,8 +31,8 @@ func TestReferences(t *testing.T) {
 	one := api.Value{Kind: api.KindFloat, Float: 1}
 	fields := []api.Field{
 		{Name: "Holds", Value: text("rope")},
-		{Name: "Friend", Value: text("rope")}, // another table
-		{Name: "Title", Value: text("rope")},  // not a reference
+		{Name: "Noise", Value: text("rope")}, // another kind
+		{Name: "Title", Value: text("rope")}, // not a reference
 		{Name: "Drops", Value: list(drop("rope"), drop("gold"), drop("rope"))},
 		{Name: "Wrong", Value: list(text("rope"))}, // it does not fit
 		{Name: "Gone", Value: text("rope")},        // the type does not have it
@@ -39,19 +40,19 @@ func TestReferences(t *testing.T) {
 		{Name: "Place", Value: list(one, one, one)},
 	}
 	assert.Equal(t, []Reference{
-		{"items", "rope", []string{"Holds"}},
-		{"monsters", "rope", []string{"Friend"}},
-		{"items", "rope", []string{"Drops", "item 1", "Item"}},
-		{"items", "gold", []string{"Drops", "item 2", "Item"}},
-		{"items", "rope", []string{"Drops", "item 3", "Item"}},
+		{Target{items, "rope"}, []string{"Holds"}},
+		{Target{sound, "rope"}, []string{"Noise"}},
+		{Target{items, "rope"}, []string{"Drops", "item 1", "Item"}},
+		{Target{items, "gold"}, []string{"Drops", "item 2", "Item"}},
+		{Target{items, "rope"}, []string{"Drops", "item 3", "Item"}},
 	}, References(types, known, fields))
 
 	assert.Equal(t, []api.Field{
 		{Name: "Holds", Value: text("cord")},
 		{Name: "Drops", Value: list(drop("cord"), drop("gold"), drop("cord"))},
-	}, Redirect(types, known, fields, "items", map[string]string{"rope": "cord"}))
+	}, Redirect(types, known, fields, items, map[string]string{"rope": "cord"}))
 	assert.Equal(t, text("rope"), fields[0].Value, "what it is given stays")
-	assert.Empty(t, Redirect(types, known, fields, "items", map[string]string{"lamp": "cord"}))
+	assert.Empty(t, Redirect(types, known, fields, items, map[string]string{"lamp": "cord"}))
 }
 
 func TestCheckVectors(t *testing.T) {

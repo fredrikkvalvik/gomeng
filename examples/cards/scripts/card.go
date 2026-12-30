@@ -18,6 +18,8 @@ const rise = 14
 type Card struct {
 	Name string
 	Cost int
+	Deal script.SoundRef
+	Play script.SoundRef
 
 	state cardState
 }
@@ -38,7 +40,7 @@ func (c *Card) Start(ctx script.Context) {
 	c.state.Home = ctx.Position()
 	ctx.SetPosition(script.Vec2{X: 200, Y: 60})
 	glide(ctx, c.state.Home, 0.4)
-	ctx.Play("assets/deal.wav")
+	ctx.Play(c.Deal)
 }
 
 func (c *Card) Update(ctx script.Context, dt float64) {}
@@ -80,7 +82,7 @@ func (c *Card) Ask(ctx script.Context, invited Invited) {
 }
 
 func (c *Card) Leave(ctx script.Context, played Played) {
-	ctx.Play("assets/play.wav")
+	ctx.Play(c.Play)
 	ctx.Destroy(ctx.ID())
 }
 

@@ -27,11 +27,11 @@ func showMap(p script.Preview, of script.Ref[WorldMap]) {
 		from, ok := m.at(path.From)
 		to, too := m.at(path.To)
 		if ok && too {
-			p.Show(path.From+" to "+path.To, "path", from, Connect{From: from, To: to})
+			p.Show(path.From+" to "+path.To, m.PathTemplate, from, Connect{From: from, To: to})
 		}
 	}
 	for _, place := range m.Places {
-		p.Show(place.Key, "place", place.At, BePlace{Place: place, Selected: slices.Contains(p.Selected(), place.Key)})
+		p.Show(place.Key, m.PlaceTemplate, place.At, BePlace{Place: place, Selected: slices.Contains(p.Selected(), place.Key)})
 	}
 }
 

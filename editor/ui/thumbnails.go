@@ -90,7 +90,7 @@ func sheetsIn(tables []session.Table) []api.DataEntry {
 
 // hasThumbnail says if files of a kind can have one.
 func hasThumbnail(kind string) bool {
-	return kind == api.FileImage || kind == api.FileModel || kind == api.FileTemplate
+	return kind == api.RefImage || kind == api.RefModel || kind == api.RefTemplate
 }
 
 // of returns the thumbnail of a file, or nil while there is none. Then it may be on its way.
@@ -103,12 +103,12 @@ func (t *thumbnails) of(file session.File) *fluidui.Bitmap {
 		return known.bitmap
 	}
 	job := thumbnailJob{dir: t.dir, path: path, changed: t.changed}
-	if file.Kind != api.FileImage {
+	if file.Kind != api.RefImage {
 		job.round = t.round
 	}
 	known.uses, known.round = job.timesOf([]string{path}), job.round
 	t.made[path] = known // the old one shows until then
-	if file.Kind != api.FileImage {
+	if file.Kind != api.RefImage {
 		t.others = append(t.others, job)
 		go t.drawNext() // it calls the session, which must not wait for this
 	} else if t.images = append(t.images, job); !t.working {

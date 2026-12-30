@@ -51,6 +51,7 @@ type = "Menu"
 [[entity.component]]
 type = "Script"
 name = "Ending"
+fields = { Bell = "assets/bell.wav", Menu = "menu", Tune = "village" }
 
 [[entity]]
 id = "zpz2v4"

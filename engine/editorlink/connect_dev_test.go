@@ -33,10 +33,6 @@ type fakeGame struct {
 	outline *scene.Outline
 }
 
-func (g *fakeGame) ScenePath() string { return "scenes/main.toml" }
-
-func (g *fakeGame) GlobalPath() string { return "scenes/global.toml" }
-
 func (g *fakeGame) Entity(id string) *scene.Entity { return g.scene.Entity(id) }
 
 func (g *fakeGame) Running() (string, []Other) { return g.file, g.others }
@@ -138,11 +134,8 @@ func launch(t *testing.T, game *fakeGame, begin protocol.Begin) (*protocol.Conn,
 	conn := protocol.NewConn(accepted)
 	t.Cleanup(func() { conn.Close() })
 	require.NoError(t, conn.ReceiveHello())
-	m, err := conn.Receive()
-	require.NoError(t, err)
-	assert.Equal(t, protocol.Scenes{Start: "scenes/main.toml", Global: "scenes/global.toml"}, m)
 	require.NoError(t, conn.Send(begin))
-	m, err = conn.Receive()
+	m, err := conn.Receive()
 	require.NoError(t, err)
 	<-connected
 	assert.Equal(t, protocol.Ready{Problem: textOf(game.loadErr)}, m)
@@ -156,7 +149,7 @@ func connect(t *testing.T) (*fakeGame, Link, *protocol.Conn, <-chan protocol.Mes
 	game := &fakeGame{scene: scene.New()}
 	entity := game.scene.Add("Square")
 	entity.Components = []*scene.Component{
-		{Type: "Sprite", Data: &scene.Sprite{Image: "a.png"}},
+		{Type: "Sprite", Data: &scene.Sprite{Image: api.RefTo[api.ImageRef]("a.png")}},
 		{Type: "Script", Data: &scene.Script{Name: "Mover"}},
 	}
 	conn, link, err := launch(t, game, protocol.Begin{})
@@ -273,7 +266,7 @@ func TestStateOfTheSelectedEntity(t *testing.T) {
 	_, link, conn, received, entity := connect(t)
 	require.NoError(t, conn.Send(protocol.Select{Entity: entity.ID()}))
 	updateUntil(t, link, func() bool { return len(received) == 1 })
-	sprite, err := value.Fields(&scene.Sprite{Image: "a.png"})
+	sprite, err := value.Fields(&scene.Sprite{Image: api.RefTo[api.ImageRef]("a.png")})
 	require.NoError(t, err)
 	assert.Equal(t, protocol.EntityState{ID: entity.ID(), Transform: scene.NewTransform(), Components: []protocol.ComponentState{
 		{Type: "Sprite", Fields: sprite},

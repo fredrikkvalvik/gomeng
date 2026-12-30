@@ -10,11 +10,14 @@ import (
 	"path/filepath"
 
 	"github.com/stretchr/testify/require"
+
+	"github.com/fredrikkvalvik/gomeng/engine/api"
 )
 
 // Project is a small game for tests: the contents of its files, by their paths. Its scripts
 // and types of data are those that the test package registers, as a real game does. It needs
-// scenes/main.toml, and scenes/global.toml is its global scene if it has one.
+// scenes/main.toml. Without a game.toml it gets one that starts with that scene, and has
+// scenes/global.toml as its global scene if that is there.
 type Project map[string]string
 
 // With returns the project with one more file, or another one in place of the one there is.
@@ -32,10 +35,17 @@ func (p Project) Without(path string) Project {
 }
 
 func (p Project) writeTo(t require.TestingT, dir string) {
+	settings := usualSettings
+	if _, ok := p["scenes/global.toml"]; ok {
+		settings += "global = \"global\"\n"
+	}
+	write(t, dir, api.SettingsTable, settings)
 	for path, content := range p {
 		write(t, dir, path, content)
 	}
 }
+
+const usualSettings = "format = 1\ntitle = \"Test\"\nstart = \"main\"\n"
 
 func write(t require.TestingT, dir, path, content string) {
 	path = filepath.Join(dir, path)

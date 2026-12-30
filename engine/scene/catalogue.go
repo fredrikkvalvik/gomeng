@@ -34,7 +34,7 @@ type strictField struct {
 // strictIn returns those of the fields of a struct.
 func strictIn(t reflect.Type, fields []api.FieldShape) (strict []strictField) {
 	for _, known := range fields {
-		if known.Limits != nil || known.Shape.Choices != nil || known.Shape.File != "" || known.Shape.RefersTo != "" {
+		if known.Limits != nil || known.Shape.Choices != nil || known.Shape.Refers != (api.RefKind{}) {
 			f, _ := t.FieldByName(known.Name)
 			strict = append(strict, strictField{known, f.Index[0]})
 		}
@@ -189,18 +189,15 @@ func numbersIn(v reflect.Value) []float64 {
 	return nil
 }
 
-// Named goes through the files and entries of data that the fields of a component name.
-func (c *Catalogue) Named(of *Component) iter.Seq2[api.Shape, string] {
-	return func(yield func(api.Shape, string) bool) {
+// References goes through what the fields of a component refer to, without the empty ones.
+func (c *Catalogue) References(of *Component) iter.Seq[api.Reference] {
+	return func(yield func(api.Reference) bool) {
 		if of.Data == nil {
 			return
 		}
 		data := reflect.ValueOf(of.Data).Elem()
 		for _, f := range c.types[of.Type].strict {
-			if f.Shape.File == "" && f.Shape.RefersTo == "" {
-				continue
-			}
-			if name := data.Field(f.index).String(); name != "" && !yield(f.Shape, name) {
+			if r, ok := data.Field(f.index).Interface().(api.Reference); ok && r.String() != "" && !yield(r) {
 				return
 			}
 		}

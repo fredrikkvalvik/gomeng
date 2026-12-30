@@ -167,7 +167,8 @@ The example game in `examples/mover` has these parts:
 
 | File or folder | What is in it |
 |---|---|
-| `main.go` | The game's title and size, and which scene to start with |
+| `game.toml` | The [settings of the game](#the-settings-of-a-game): its title and size, and which scene to start with |
+| `main.go` | Starts the game. You never have to change it |
 | `scenes/` | The scenes |
 | `scripts/` | The scripts, one per file |
 | `assets/` | Images, models, sounds and fonts, in folders of your own if you like |
@@ -294,17 +295,18 @@ Reach float64 `gizmo:"radius"`
 | `gizmo:"box"` | a `script.Vec2` | A rectangle that reaches this far to each side. Drag a side or a corner. |
 | `gizmo:"point"` | a `script.Vec2` | A place next to the entity, counted from the entity. Drag the dot. |
 
-A setting can also be a file of the game, as in `Hit script.SoundFile`. Its type says which kind:
+A setting can also refer to something else in the game, such as a sound: `Hit script.SoundRef`. Such a setting is a **reference**, and its type says to what:
 
-| Type | What it holds |
-|---|---|
-| `script.ImageFile`, `script.SoundFile`, `script.ModelFile`, `script.FontFile` | The path of a file, such as `assets/coin.png` |
-| `script.TemplateName` | The name of a template, as `ctx.Spawn` takes it |
-| `script.SceneName` | The name of a scene, as `ctx.SwitchScene` takes it |
+| Type | What it refers to | What takes it |
+|---|---|---|
+| `script.SoundRef` | A sound in `assets/` | `ctx.Play` |
+| `script.ImageRef`, `script.ModelRef`, `script.FontRef` | An image, a [model](#models) or a font in `assets/` | Components such as `Sprite` and `Text` |
+| `script.TemplateRef` | A [template](#making-and-removing-entities) | `ctx.Spawn` |
+| `script.SceneRef` | A [scene](#going-to-another-scene) | `ctx.SwitchScene` |
 
-In the editor, such a field is a button with the name of what it holds. Click it to see what the game has of that kind, and [choose something else](#working-in-the-editor). New files in `assets/` show up there by themselves. If the file is not there, the field has a red mark, and for data, the log says so when the game loads.
+In the editor, such a field is a button with the name of what it refers to. Click it to see what the game has of that kind, and [choose something else](#working-in-the-editor). New files in `assets/` show up there by themselves. If the file is not there, the field has a red mark, and for data, the log says so when the game loads.
 
-In code, a text in quotes works for all of them: `ctx.Spawn("card", at)`. A text that is put together needs the type around it: `ctx.SwitchScene(script.SceneName("level" + next))`.
+Your script never has the name of a file in it. It passes the field on, as in `ctx.Play(l.Hit)`, and `l.Hit.IsSet()` says if something has been chosen.
 
 Only settings can have a gizmo, so the name of the field must start with a capital letter. If a tag is misspelled, or does not fit its field, the log says so. The values of data can have gizmos as well, see [See and drag a value in the preview](#see-and-drag-a-value-in-the-preview).
 
@@ -409,7 +411,33 @@ Most games have more than one scene: a menu, a map, a level. The arrow above the
 2. The new scene is empty. Add entities to it as before, and save. For one in 3D, see [that chapter](#3d).
 3. Click the arrow again and then `main` to go back.
 
-Every scene is a file in the `scenes` folder. Players start in the one that `main.go` names.
+Every scene is a file in the `scenes` folder. Players start in the one with the house in the list. To let them start in another, right-click that and choose **Start with This Scene**.
+
+### The settings of a game
+
+At the top of the project is **Game settings**. Click it, and the panel on the right shows what counts for the whole game: its title, the size of its screen, and the scene that it starts with. Cmd+Z and Cmd+S work there too. The file is `game.toml`, in the folder of the game. This is the one of `examples/waves`:
+
+```toml
+format = 1
+title = "Waves"
+width = 640
+height = 480
+filter = "smooth"
+start = "main"
+global = "global"
+```
+
+What the file leaves out has its usual value, which the editor shows in grey.
+
+| Setting | See |
+|---|---|
+| **Title** | The text at the top of the window |
+| **ID**, **Version** | [Where a game saves](#where-it-is-on-the-computer), and [what to do before you export](#before-you-export) |
+| **Width**, **Height**, **UnitPixels**, **Filter**, **SmallScreen**, **WholeSteps** | [Choosing a look](#choosing-a-look) |
+| **Start** | The scene that players start in |
+| **Global** | [The global scene](#going-to-another-scene), if the game has one |
+
+When you change one of these, the game starts over with the scene that you have open.
 
 ## Your first own game
 
@@ -435,7 +463,7 @@ The folder has the parts from [What a game looks like](#what-a-game-looks-like),
 | `go.mod`, `go.sum` | Which version of the engine the game uses |
 | `mise.toml` | For those who use [mise](https://mise.jdx.dev): the version of Go, and the tasks `dev`, `test` and `export`, which are `gomeng run`, `gomeng test` and `gomeng export` |
 
-Look into `main.go`: it has more choices, such as a small screen for pixel art, as lines that you can switch on by removing the `//`.
+Look into its [settings](#the-settings-of-a-game): they have more choices, such as a small screen for pixel art.
 
 ### Add a coin
 
@@ -626,12 +654,7 @@ ctx.SwitchScene(s.Next)
 
 A scene always starts from the beginning. That raises a question: where does the gold stay?
 
-It is in the **global scene**, which is always there while the others come and go. `main.go` names it:
-
-```go
-Scene:  "main",
-Global: "global",
-```
+It is in the **global scene**, which is always there while the others come and go. It is a scene like any other, and has a globe in the list of the project. A right click on a scene and **Make Global** gives it this role. In the [settings of the game](#the-settings-of-a-game), the field **Global** says which one it is, and **None** there means that the game has no such scene.
 
 The global scene of this game has one entity, with the script `Bank`. It listens for `EnemyDied`, adds the reward to the gold, and announces `GoldChanged`. The script that shows the gold, `Purse`, listens for that. No other script can change the gold, so if the number is ever wrong, there is only one file to look in.
 
@@ -921,6 +944,7 @@ func init() {
 // Gunner turns towards the mouse, and shoots at the enemy under it.
 type Gunner struct {
 	Pause float64 // seconds between shots
+	Shot  script.TemplateRef
 
 	loading bool
 }
@@ -944,14 +968,14 @@ func (g *Gunner) Update(ctx script.Context, dt float64) {
 		if e.InGroup("enemy") {
 			g.loading = true
 			ctx.After(g.Pause, Loaded{})
-			ctx.Send(ctx.Spawn("shot", at), Target{Entity: e.ID()})
+			ctx.Send(ctx.Spawn(g.Shot, at), Target{Entity: e.ID()})
 			return
 		}
 	}
 }
 ```
 
-2. Run `mise run editor waves`, and select **Tower**. Remove the script **Tower** from it, and add the script **Gunner**.
+2. Run `mise run editor waves`, and select **Tower**. Remove the script **Tower** from it, and add the script **Gunner**. Choose `shot` for its **Shot**.
 3. Right-click **Tower** in the list and choose **Add Child**. Call the new entity `Barrel`, and set its `Position` to 24 and 0. Add a **Panel** to it, with the `Size` 24 and 8 and the `Color` `#8b9bb4`.
 4. Press **Play**. The barrel follows the mouse. Hold the button on an enemy to shoot at it.
 
@@ -1125,24 +1149,23 @@ func (m *Moth) LoadState(data []byte) error { return script.Decode(data, &m.stat
 
 ## Choosing a look
 
-What a game looks like comes from a few choices in its `main.go`. The example `looks` is a small scene to try them in. Open it, and press **Play**:
+What a game looks like comes from a few of its [settings](#the-settings-of-a-game). The example `looks` is a small scene to try them in. Open it, and press **Play**:
 
 ```sh
 mise run editor looks
 ```
 
-Walk with the arrow keys, and press the button **Closer** in the corner. These lines of its `main.go` decide the look:
+Walk with the arrow keys, and press the button **Closer** in the corner. Then click the arrow above the list, and **Game settings**. These decide the look:
 
-```go
-Width:       320,
-Height:      180,
-UnitPixels:  16, // a tile is one unit
-Filter:      engine.Crisp,
-SmallScreen: false,
-WholeSteps:  false,
-```
+| Setting | In `looks` |
+|---|---|
+| **Width**, **Height** | 320 and 180 |
+| **UnitPixels** | 16: a tile is one unit |
+| **Filter** | `crisp` |
+| **SmallScreen** | off |
+| **WholeSteps** | off |
 
-The last three have the values here that they also have if you leave them out. With those, pixel art keeps its square pixels, while everything moves, turns and zooms smoothly.
+The last three have the values here that they have in a new game. With those, pixel art keeps its square pixels, while everything moves, turns and zooms smoothly.
 
 ### How much fits on the screen
 
@@ -1160,18 +1183,18 @@ A tile of 16 by 16 pixels on a screen of 320 by 180 takes a twentieth of the wid
 
 `Filter` says what happens to the pixels of an image when it is larger on the display than in its file:
 
-- `engine.Crisp` keeps them as squares with clean edges. This is for pixel art.
-- `engine.Smooth` blends them into each other. This is for painted pictures and photos. If they look blurred in a large window, draw them larger, and make them smaller again with the `Scale` of their entity.
+- `crisp` keeps them as squares with clean edges. This is for pixel art.
+- `smooth` blends them into each other. This is for painted pictures and photos. If they look blurred in a large window, draw them larger, and make them smaller again with the `Scale` of their entity.
 
-A [sheet](#a-sheet-and-its-animations) can have its own `Filter`, `"crisp"` or `"smooth"`. So characters in pixel art can stand in front of a painted background. A sheet can also be a single image, if you leave out its `FrameSize`.
+A [sheet](#a-sheet-and-its-animations) can have its own `Filter`. So characters in pixel art can stand in front of a painted background. A sheet can also be a single image, if you leave out its `FrameSize`.
 
 A `Panel` or `Button` that has only a color and a border is always sharp.
 
 ### A small screen
 
-With `SmallScreen: true`, the game is drawn on a screen that really has only `Width` by `Height` pixels, like that of an old console. That is then enlarged. Things move from one large pixel to the next, and an image that is turned gets stairs along its edges.
+With `SmallScreen`, the game is drawn on a screen that really has only `Width` by `Height` pixels, like that of an old console. That is then enlarged. Things move from one large pixel to the next, and an image that is turned gets stairs along its edges.
 
-`WholeSteps: true` enlarges the game only by whole numbers, such as 4 times in a window of 1280 by 720. Every pixel is then exactly as large as all others, and there is more black around the game. Use both for the strictest look of an old game.
+`WholeSteps` enlarges the game only by whole numbers, such as 4 times in a window of 1280 by 720. Every pixel is then exactly as large as all others, and there is more black around the game. Use both for the strictest look of an old game.
 
 A camera that moves slowly over a small screen can make things tremble. `camera.Snap` prevents that, see [the camera](#text-the-camera-and-the-mouse). On any other screen it changes nothing, so a script can always use it.
 
@@ -1183,13 +1206,9 @@ The engine comes with two fonts. Texts have a plain one, unless their `Font` is 
 
 ### Units
 
-Positions in a scene are in **units**. A unit is as large as you want. `cards` has tiles of 16 by 16 pixels, so its `main.go` makes a unit just as large:
+Positions in a scene are in **units**. A unit is as large as you want. `cards` has tiles of 16 by 16 pixels, and `UnitPixels` in its settings is 16, so a tile is one unit.
 
-```go
-UnitPixels: 16, // a tile is one unit
-```
-
-Now a goblin with a speed of 1.9 walks about two tiles per second, and the tile in column 5 and row 3 has its middle at 5.5 and 3.5. If you draw all images twice as large one day, set `UnitPixels` to 32, and the game plays the same. If you leave it out, a unit is one pixel.
+A goblin with a speed of 1.9 then walks about two tiles per second, and the tile in column 5 and row 3 has its middle at 5.5 and 3.5. If you draw all images twice as large one day, set `UnitPixels` to 32, and the game plays the same. In a new game, a unit is one pixel.
 
 Two things are in pixels:
 
@@ -1199,13 +1218,13 @@ Two things are in pixels:
 ### Try it: an old console
 
 1. Open `looks` in the editor and press **Play**. Look closely at the hammer that turns.
-2. In `examples/looks/main.go`, set `SmallScreen` and `WholeSteps` to `true`, and save.
-3. After a few seconds, the new version is there. The hammer now has stairs along its edges, and the slime moves from pixel to pixel.
-4. Set both to `false` again, and `Filter` to `engine.Smooth`. Now the pictures are blurred: this art is too small for it.
+2. Click the arrow above the list, then **Game settings**. Switch on **SmallScreen** and **WholeSteps**.
+3. The hammer now has stairs along its edges, and the slime moves from pixel to pixel.
+4. Switch both off again, and choose `smooth` next to **Filter**. Now the pictures are blurred: this art is too small for it.
 
 ### Try it: see more of the world
 
-1. In the same file, set `Filter` back to `engine.Crisp`, `Width` to 384 and `Height` to 216, and save.
+1. In the same place, set **Filter** back to `crisp`, **Width** to 384 and **Height** to 216.
 2. Each tile is still 16 by 16 pixels, but now 24 of them fit next to each other instead of 20. The button is still in its corner, because it has an `Anchor`.
 
 ## Menus and windows
@@ -1546,20 +1565,29 @@ A real heart beats twice, and then rests. This goes on from the tower above.
 
 ## Sound
 
-`ctx.Play` plays a sound once. The file is a WAV or OGG file in the game's folder:
+`ctx.Play` plays a sound once. The sound is a WAV or OGG file in `assets/`, and the script has a [setting](#show-a-setting-in-the-scene) for it. This is from the tower of `waves`:
 
 ```go
-ctx.Play("assets/shot.wav")
+type Tower struct {
+	Bang script.SoundRef
+	// …
+}
+```
+
+In the editor, choose `shot.wav` for **Bang**. In the code, the tower plays what was chosen:
+
+```go
+ctx.Play(t.Bang)
 ```
 
 When many things happen at once, the engine leaves out some of the same sounds, so that they do not become noise.
 
 **Music** is a component. Its `File` plays over and over while the scene runs, as loud as `Volume` says, from 0 to 1. If the next scene has the same music, it plays on; otherwise one fades into the other. In `cards`, it is in the global scene, so all scenes have it.
 
-When a script changes the `Music` of an entity, the old fades into the new. An empty `File` ends it:
+When a script changes the `Music` of an entity, the old fades into the new. An empty `File` ends it. Here, `Cave` is a field of the script with the type `script.SoundRef`:
 
 ```go
-script.Set(ctx, script.Music{File: "assets/music-cave.wav", Volume: 0.6})
+script.Set(ctx, script.Music{File: p.Cave, Volume: 0.6})
 ```
 
 Only one music plays at a time: the first in the current scene, or else the first in the global scene. In `examples/quest`, one entity in the global scene plays the music of every place.
@@ -1573,7 +1601,7 @@ Only one music plays at a time: the first in the current scene, or else the firs
 `ctx.PlaySound` plays a sound with settings, and returns its ID:
 
 ```go
-rain := ctx.PlaySound(script.Sound{File: "assets/rain.wav", Volume: 0.4, Loop: true, Fade: 2})
+rain := ctx.PlaySound(script.Sound{File: w.Rain, Volume: 0.4, Loop: true, Fade: 2})
 ```
 
 | Setting | What it does |
@@ -1636,6 +1664,7 @@ func init() {
 
 // Instrument plays a tone while the left button of the mouse is down.
 type Instrument struct {
+	Tone    script.SoundRef
 	Playing string // the ID of the tone
 }
 
@@ -1652,7 +1681,7 @@ func (i *Instrument) Update(ctx script.Context, dt float64) {
 		return
 	}
 	if i.Playing == "" {
-		i.Playing = ctx.PlaySound(script.Sound{File: "assets/tone.wav", Volume: 0.5, Loop: true, Fade: 0.2})
+		i.Playing = ctx.PlaySound(script.Sound{File: i.Tone, Volume: 0.5, Loop: true, Fade: 0.2})
 		ctx.SetGroupVolume("music", 0.2, 0.5)
 	}
 	if tone, ok := ctx.Sound(i.Playing); ok {
@@ -1666,7 +1695,7 @@ func (i *Instrument) Update(ctx script.Context, dt float64) {
 ```
 
 2. Run `mise run editor cards`. Click the arrow above the list of entities and then the plus. Choose **New Scene**, type `band`, and press Enter.
-3. Click **+** to add an entity, and add the script **Instrument** to it.
+3. Click **+** to add an entity, and add the script **Instrument** to it. Choose `tone.wav` for its **Tone**.
 4. Press **Play**, hold the mouse button on the game, and move the mouse. The music of `cards` gets quieter while you play.
 
 In the editor, you hear the game only while it plays. **Pause** and **Stop** silence it.
@@ -1996,7 +2025,7 @@ func (s *Stroll) Walk(ctx script.Context, clicked script.Clicked) {
 | `ground` | A floor, a road, a trail of foam. It lies on the ground. A `Tilemap` can be the ground itself. |
 | `entity` | A poster on a wall. It is turned as its entity is, and so is a picture without a `Facing`. |
 
-- `UnitPixels` in `main.go` says how many pixels of an image are one metre, see [units](#units). With 16, a figure 24 pixels high is as large as a wall of 1.5 metres.
+- `UnitPixels` in the [settings of the game](#the-settings-of-a-game) says how many pixels of an image are one metre, see [units](#units). With 16, a figure 24 pixels high is as large as a wall of 1.5 metres.
 - Everything 2D that is on one 3D entity is one picture. In there, the order of [What is on top](#what-is-on-top) decides, and in the rest of the world, what is closer.
 - Set the origin of a figure to `bottom` in its [sheet](#a-sheet-and-its-animations), so that it stands on its feet.
 - A `Text` can be there as well. For what belongs to the screen, such as `Fixed`, `Window` and `Menu`, the 3D world is the wrong place, and the engine refuses them.
@@ -2099,6 +2128,7 @@ func init() {
 // Buoy rings when the boat comes close.
 type Buoy struct {
 	Near float64 // metres
+	Bell script.SoundRef
 	Rung bool
 }
 
@@ -2111,7 +2141,7 @@ func (b *Buoy) Update(ctx script.Context, dt float64) {
 	}
 	near := distance(flat(placeOf(ctx, boat)), flat(placeOf(ctx, ctx))) < b.Near
 	if near && !b.Rung {
-		ctx.Play("assets/arrive.wav")
+		ctx.Play(b.Bell)
 	}
 	b.Rung = near
 }
@@ -2120,7 +2150,7 @@ func (b *Buoy) Update(ctx script.Context, dt float64) {
 `distance`, `flat` and `placeOf` are functions of the game, in `places.go`.
 
 2. In the editor, open the scene `day` and add an entity with a `Shape`. Set its `Form` to `cylinder`, its `Size` to 0.8, 1.5, 0.8 and its `Color` to `#e0524f`. Its place is 7, 0, 15.
-3. Add the scripts **Bob**, which lets it move with the waves, and **Buoy**.
+3. Add the scripts **Bob**, which lets it move with the waves, and **Buoy**. Choose `arrive.wav` for its **Bell**.
 4. Press **Play**, and steer the boat down and to the right. The buoy rings when you pass.
 
 To let more people wait, add entries to `trips`, under **Data** in the project. `Comes` is when somebody appears, in seconds after the start.
@@ -2541,7 +2571,7 @@ type TowerKind struct {
 
 A script gives it to an entity as it is, with `script.Set(ctx, tower.Look)`.
 
-In a file, write only what differs from a new entry. The towers begin with `script.Sprite{Sheet: "things"}`, so `look = { frame = 6 }` is enough for one. In the editor, the field shows the picture, and a click lets you choose another one from all [sheets](#images-that-move).
+In a file, it looks like this: `look = { sheet = "things", frame = 6 }`. In the editor, the field shows the picture, and a click lets you choose another one from all [sheets](#images-that-move).
 
 ### Things that each have their own fields
 
@@ -2601,15 +2631,19 @@ Now add a tower at the end of the same file:
 ```toml
 [[entry]]
 key = "sniper"
-look = { frame = 6 }
+look = { sheet = "things", frame = 6 }
 does = "shoots"
+template = "tower"
 range = 8
 pause = 3
-shot = { frame = 3 }
+projectile = "shot"
+shot = { sheet = "shots", frame = 3 }
+effect = "burst"
 damage = 25
+triedOn = "range"
 ```
 
-`look` and `shot` choose a picture: a frame of a sheet. This tower borrows those of the Ballista.
+`look` and `shot` choose a picture: a frame of a sheet. This tower borrows those of the Ballista. `template`, `projectile` and `effect` are the [templates](#making-and-removing-entities) of the tower, its shots, and what shows where they hit. `triedOn` is the ground that the editor shows it on.
 
 Then add its card at the end of `examples/defense/data/cards.toml`:
 
@@ -2618,7 +2652,8 @@ Then add its card at the end of `examples/defense/data/cards.toml`:
 key = "sniper"
 name = "Sniper"
 words = "Hits hard from very far away"
-look = { frame = 6 }
+look = { sheet = "things", frame = 6 }
+template = "card"
 cost = 2
 tower = "sniper"
 copies = 10
@@ -2704,12 +2739,13 @@ The numbers and names of a card say little about how it looks. The editor can sh
 ```go
 func init() {
 	script.RegisterPreview(func(p script.Preview, enemy script.Ref[EnemyKind]) {
-		p.Show("enemy", "enemy", script.Vec2{}, BeEnemy{Kind: enemy})
+		kind, _ := enemy.Get()
+		p.Show("enemy", kind.Template, script.Vec2{}, BeEnemy{Kind: enemy})
 	})
 }
 ```
 
-`enemy` is the selected entry. `Show` says what there is to see, with four things:
+`enemy` is the selected entry, and `Template` a field of it: the template that the game makes such an enemy from. `Show` says what there is to see, with four things:
 
 - **an ID** of your choice, which each thing in the preview has for itself,
 - **the template** that it is a copy of,
@@ -2745,9 +2781,9 @@ In `examples/defense`, an enemy has a small bar for its health, which shows only
 
    ```go
    script.RegisterPreview(func(p script.Preview, enemy script.Ref[EnemyKind]) {
-   	id := p.Spawn("enemy", script.Vec2{})
-   	p.Send(id, BeEnemy{Kind: enemy})
    	kind, _ := enemy.Get()
+   	id := p.Spawn(kind.Template, script.Vec2{})
+   	p.Send(id, BeEnemy{Kind: enemy})
    	p.Send(id, Hit{Damage: kind.Health / 2})
    })
    ```
@@ -2961,7 +2997,7 @@ A tool can also show things in the scene, for a script, or in the [preview](#see
 | `t.Spot("Gate", at)` | A place that a stroke can begin or end at, and that cannot be dragged |
 | `t.Brush(2)` | A brush that is 2 units wide. It returns the places of a stroke when that is done. |
 | `t.Selected()`, `t.Select("End")` | The names of the selected handles, and another selection |
-| `t.Spawn("tree", at)` | Adds a template below the entity |
+| `t.Spawn(g.Tree, at)` | Adds a template below the entity. `Tree` is a field with a `script.TemplateRef` |
 | `t.Children()`, `t.Move`, `t.Remove` | What is below the entity, and changing that |
 | `t.PreviewPlace("Target")` | Where a handle of the preview is |
 
@@ -3153,7 +3189,7 @@ func (l *Leaf) press(ctx script.Context, pressed script.KeyPressed) {
 
 What the parts of the package do:
 
-- **`RegisterComponent`** adds a component, and says what a new one begins with. Its fields are numbers, texts, `true` or `false`, `Vec2`, `Vec3`, and files such as `script.SoundFile`. After a field, you can say which numbers fit: `least:"0"`, `above:"0"`, `most:"100"` and `whole:"true"`.
+- **`RegisterComponent`** adds a component, and says what a new one begins with. Its fields are numbers, texts, `true` or `false`, `Vec2`, `Vec3`, and references such as `script.SoundRef`. After a field, you can say which numbers fit: `least:"0"`, `above:"0"`, `most:"100"` and `whole:"true"`.
 - **`Compile`** lists the functions and types that scripts use. The package is then compiled also while you develop, which makes it fast. When you change it, the editor builds the game again and goes on where it was.
 - **`NewLoader`** wraps the function that makes the system. Each running game gets one of its own, and so does each preview.
 - **`Subject`** is what a function takes in place of a `Context`. You can pass it `ctx`, or another entity.
@@ -3337,8 +3373,10 @@ func init() {
 
 // WorldMap is an entry of the table maps.
 type WorldMap struct {
-	Places []Place
-	Paths  []Path
+	PlaceTemplate script.TemplateRef // what a place is made from
+	PathTemplate  script.TemplateRef
+	Places        []Place
+	Paths         []Path
 }
 
 // Place is somewhere to go on a map.
@@ -3422,7 +3460,7 @@ func (v *PathView) be(ctx script.Context, m Connect) {
 }
 ```
 
-5. Save. In the editor, click the arrow above the list. There is a table **maps** now. Click it, and then the plus above the table. Change the **Key** of the new entry on the right to `forest`, and press Enter.
+5. Save. In the editor, click the arrow above the list. There is a table **maps** now. Click it, and then the plus above the table. Change the **Key** of the new entry on the right to `forest`, and press Enter. Choose `place` for **PlaceTemplate** and `path` for **PathTemplate**.
 
 **Places**
 
@@ -3455,11 +3493,11 @@ func showMap(p script.Preview, of script.Ref[WorldMap]) {
 		from, ok := m.at(path.From)
 		to, too := m.at(path.To)
 		if ok && too {
-			p.Show(path.From+" to "+path.To, "path", from, Connect{From: from, To: to})
+			p.Show(path.From+" to "+path.To, m.PathTemplate, from, Connect{From: from, To: to})
 		}
 	}
 	for _, place := range m.Places {
-		p.Show(place.Key, "place", place.At, BePlace{Place: place, Selected: slices.Contains(p.Selected(), place.Key)})
+		p.Show(place.Key, m.PlaceTemplate, place.At, BePlace{Place: place, Selected: slices.Contains(p.Selected(), place.Key)})
 	}
 }
 
@@ -3614,11 +3652,11 @@ func (v *MapView) Start(ctx script.Context) {
 		from, ok := m.at(path.From)
 		to, too := m.at(path.To)
 		if ok && too {
-			ctx.Send(ctx.Spawn("path", from), Connect{From: from, To: to})
+			ctx.Send(ctx.Spawn(m.PathTemplate, from), Connect{From: from, To: to})
 		}
 	}
 	for _, p := range m.Places {
-		ctx.Send(ctx.Spawn("place", p.At), BePlace{Place: p})
+		ctx.Send(ctx.Spawn(m.PlaceTemplate, p.At), BePlace{Place: p})
 	}
 }
 
@@ -3799,11 +3837,7 @@ if turn > most {
 
 ### Where it is on the computer
 
-All of this needs a place on the player's computer. Give the game a short name that you never change, as `ID` in `main.go`:
-
-```go
-ID: "gomeng-cards-2",
-```
+All of this needs a place on the player's computer. Give the game a short name that you never change, as **ID** in its [settings](#the-settings-of-a-game). That of `cards` is `gomeng-cards-2`.
 
 On a Mac, the files are then in `~/Library/Application Support/gomeng-cards-2`, and on Linux in `~/.config/gomeng-cards-2`. How loud the player wants the game, set with `ctx.SetVolume`, is remembered there too. On Windows, look in `%AppData%\gomeng-cards-2`.
 
@@ -3822,10 +3856,11 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/fredrikkvalvik/gomeng/engine/gametest"
+	"github.com/fredrikkvalvik/gomeng/examples/cards/scripts"
 )
 
 func TestRocksStopTheWalker(t *testing.T) {
-	g := gametest.StartAt(t, config, "main")
+	g := gametest.StartAt(t, scripts.Host(), "main")
 	g.Hold("right")
 	g.Wait(3)
 	assert.InDelta(t, 22.7, g.Find("Walker").Position().X, 0.01)
@@ -3841,8 +3876,9 @@ gomeng test examples/cards
 
 This runs all tests of the game twice: with the scripts built in, as players have them, and with scripts that reload, as in the editor. In the folder of the game, `gomeng test` is enough.
 
-- **`config`** is the variable in `main.go` that also starts the game.
+- **`scripts.Host()`** has all scripts of the game. `main.go` starts the game with it too.
 - **`Start`** begins where a player does, and **`StartAt`** in the scene you name.
+- **`StartWith`** begins like `Start`, but with other [settings of the game](#the-settings-of-a-game): its last argument is a function that changes them.
 - **`Hold`** keeps [actions](#reacting-to-the-keyboard) or keys down until you say otherwise, and **`Press`** presses one briefly.
 - **`MoveTo`** moves the mouse, and **`Scroll`** turns its wheel. Its buttons work with `Hold`, such as `g.Hold(script.MouseRight)`.
 - **`Sounds()`** returns what can be heard now, with the volume that it has after all fades and settings. Tests themselves are silent.
@@ -3856,7 +3892,7 @@ This test is for [the coin](#add-a-coin) of your first game. It belongs in `main
 
 ```go
 func TestCoinIsFound(t *testing.T) {
-	g := gametest.Start(t, config)
+	g := gametest.Start(t, scripts.Host())
 	coin := g.Find("Coin")
 	g.SetField(coin, "Reach", 1000) // it is close enough from anywhere
 	g.Step()
@@ -3904,15 +3940,11 @@ You can make all of them on any computer. The Mac one is a plain program for you
 
 ### Before you export
 
-Look at these in `main.go`:
+Look at these in the [settings of the game](#the-settings-of-a-game):
 
 - `Title` is what the player sees at the top of the window.
 - `ID` says where saved games go. Without it, players cannot save.
 - `Version` is a whole number. Raise it with every version that you give to players. It is stored in saved games, and a game refuses those of a newer version.
-
-```go
-Version: 2,
-```
 
 ### What it checks
 
@@ -3925,7 +3957,7 @@ scenes/main.toml: Square, Sprite: assets/Square.png is called assets/square.png:
 
 Linux sees `Square.png` and `square.png` as two files, even though your own computer may not. That is why capital letters must be right.
 
-It looks at scenes, templates, data and your Go code. It cannot see a name that code puts together, such as `"assets/music-" + name`, so play those parts of the game once.
+It looks at the settings of the game, and at everything that its scenes, templates and data refer to.
 
 To check without exporting, run `gomeng check examples/cards`.
 
@@ -4007,7 +4039,7 @@ These are for the [3D world](#3d):
 **Projects**
 
 - **File > New Project…** makes a game, see [Your first own game](#your-first-own-game).
-- **File > Open Project…** (Cmd+O) opens a game: choose the folder that has its `main.go`. **File > Open Recent** has the last ones.
+- **File > Open Project…** (Cmd+O) opens a game: choose the folder that has its `game.toml`. **File > Open Recent** has the last ones.
 - `gomeng edit`, in the folder of a game or in any folder inside of it, opens that game. `gomeng edit <folder>` opens the one in that folder. Elsewhere, `gomeng edit` opens the last one that you had open, and says which.
 - In the folder of Gomeng, `mise run editor` opens the first example. Add a name to open another, as in `mise run editor waves`; [The examples](#the-examples) lists them.
 
@@ -4019,9 +4051,10 @@ A right click on something in a list, a table or the project opens a menu with a
 
 The view on the left has two levels: the project, and what is inside the open scene or template.
 
-- The project lists every scene, template and table of data. Click one to open it. A scene or template then shows its entities.
+- The project lists every scene, template and table of data. Click one to open it. A scene or template then shows its entities. **Game settings**, at the top, shows [what counts for the whole game](#the-settings-of-a-game) on the right.
 - The plus makes a scene or template: type its name in the new row and press Enter, or Escape to change your mind. A right click on a row does the same, and lists the new one under it. **New Copy** there begins with everything that the scene has now.
-- **Delete**, in the menu of a right click, deletes a scene or template and its file. This cannot be undone. The scene that the game starts with and the global scene cannot be deleted, and neither can what a field refers to or a template that is placed somewhere.
+- **Delete**, in the menu of a right click, deletes a scene or template and its file. Cmd+Z brings it back. What something refers to cannot be deleted, such as the scene that the game starts with, or a template that is placed somewhere: a message says where it is used. To delete the start scene, let the game start with another one first.
+- **Used by…**, in the same menu, lists every place that refers to a scene, a template or a file. Choose one to go there.
 - To keep many scenes in order, drag one onto another. It is then listed under that one, such as the encounters of a map under the map. Drag it onto the heading **Scenes** to take it out again. **Put in a New Group**, in the menu of a right click, puts it under a name of your choice. All this works for templates too. It changes only the list: the game does not know it, and the files stay where they are.
 - The arrow above the entities leads out to the project again, and so does Escape. The scene stays open in the middle.
 - Scenes are blue, templates purple and data yellow. The house is the scene that the game starts with, and the globe is [the global scene](#going-to-another-scene), which is always there. A template also has a purple frame in the middle, so you see that you are changing all its copies.
@@ -4066,7 +4099,7 @@ Where both say something, the local file counts. **View > Use These Panels for t
 - Drag an image, a sheet or a model into the scene. That makes an entity that shows it, where you let go. A model needs a scene [in 3D](#3d), and lands on the ground.
 - Drag a template to [place it](#placing-a-template-many-times), or double-click it to place it in the middle of the view. One with a `Transform3D` needs a 3D scene too.
 - Click the triangle on a sound to hear it, and again to stop it. Clicking a sheet opens it.
-- Right-click a sheet or a template for the same menu that it has in its table or in the project, for example to delete it.
+- Right-click a sheet or a template for the same menu that it has in its table or in the project, for example to delete it. **Used by…** in the menu of any file lists the places that refer to it.
 
 **Choosing what a field refers to**
 
@@ -4077,7 +4110,7 @@ Many fields refer to something in the game: an entry of [data](#data), a scene, 
 - **None** leaves the field empty.
 - For an entry of data, **New** makes a new one and takes that.
 
-A red mark next to the button says that what the field names is not there. The arrow next to an entry goes to it.
+A red mark next to the button says that what the field refers to is not there. The arrow next to an entry, a scene or a template goes to it.
 
 **The scene**
 
@@ -4287,7 +4320,7 @@ If something cannot be done, the reason is below the list.
 | F | Shows what is selected, when you last clicked in the list or the scene |
 | Shift+F | Shows everything, when you last clicked in the scene |
 | Cmd+0 | Shows the whole screen of the game again |
-| Backspace or Delete | Deletes what is selected in the list, the scene, the table or the project that you last clicked in. For a scene or template, the editor asks first |
+| Backspace or Delete | Deletes what is selected in the list, the scene, the table or the project that you last clicked in. |
 
 Edits to scenes, templates and data are undone in the order you made them. The editor goes to what it changes, so you always see it. While an entry is open in its [workbench](#the-workbench-of-an-entry), its edits are undone there.
 

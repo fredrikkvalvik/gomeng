@@ -10,20 +10,8 @@ import (
 	"github.com/fredrikkvalvik/gomeng/examples/ferry/scripts"
 )
 
-var config = engine.Config{
-	ID:          "gomeng-ferry",
-	Title:       "Ferry",
-	Width:       480,
-	Height:      270,
-	SmallScreen: true, // 3D gets pixels as large as those of the images
-	UnitPixels:  16,   // of an image are one metre
-	Scripts:     scripts.Host(),
-	Scene:       "menu",
-	Global:      "global",
-}
-
 func main() {
-	if err := engine.Run(config); err != nil {
+	if err := engine.Run(scripts.Host()); err != nil {
 		log.Fatal(err)
 	}
 }

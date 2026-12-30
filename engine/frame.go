@@ -150,8 +150,8 @@ func towards(gray float64) func(color.NRGBA) color.NRGBA {
 func (g *game) panelVisual(e *scene.Entity, p *scene.Panel) visual {
 	path, edge := p.Image, p.Edge
 	fill, border := p.Color, p.Border
-	if path == "" && fill == "" {
-		if theme := g.theme(e, func(t *scene.Theme) bool { return t.PanelImage != "" }); theme != nil {
+	if !path.IsSet() && fill == "" {
+		if theme := g.theme(e, func(t *scene.Theme) bool { return t.PanelImage.IsSet() }); theme != nil {
 			path, edge = theme.PanelImage, theme.PanelEdge
 		} else {
 			fill, border = panelColor, borderColor
@@ -161,7 +161,7 @@ func (g *game) panelVisual(e *scene.Entity, p *scene.Panel) visual {
 	if stacked, ok := g.stacked[e]; ok && size == (api.Vec2{}) {
 		size = stacked
 	}
-	if path != "" {
+	if path.IsSet() {
 		return g.imageFrame(path, edge, size)
 	}
 	f, ok := g.plain.frame(fill, border, unchanged)
@@ -172,7 +172,7 @@ func (g *game) panelVisual(e *scene.Entity, p *scene.Panel) visual {
 }
 
 // imageFrame returns an image as a frame, in its own size if size is zero.
-func (g *game) imageFrame(path api.ImageFile, edge int, size api.Vec2) visual {
+func (g *game) imageFrame(path api.ImageRef, edge int, size api.Vec2) visual {
 	img := g.images[path]
 	if img == nil {
 		return nil
@@ -188,27 +188,27 @@ func (g *game) imageFrame(path api.ImageFile, edge int, size api.Vec2) visual {
 func (g *game) buttonVisual(e *scene.Entity, b *scene.Button) visual {
 	look := scene.Theme{ButtonImage: b.Image, ButtonPointed: b.Pointed, ButtonHeld: b.Held, ButtonOff: b.Off, ButtonEdge: b.Edge}
 	fill, border := b.Color, b.Border
-	if b.Image == "" && fill == "" {
-		if theme := g.theme(e, func(t *scene.Theme) bool { return t.ButtonImage != "" }); theme != nil {
+	if !b.Image.IsSet() && fill == "" {
+		if theme := g.theme(e, func(t *scene.Theme) bool { return t.ButtonImage.IsSet() }); theme != nil {
 			look = *theme
 		} else {
 			fill, border = buttonColor, borderColor
 		}
 	}
-	first := func(paths ...api.ImageFile) api.ImageFile {
+	first := func(paths ...api.ImageRef) api.ImageRef {
 		for _, path := range paths {
-			if path != "" {
+			if path.IsSet() {
 				return path
 			}
 		}
-		return ""
+		return api.ImageRef{}
 	}
 	path, shade, dim := look.ButtonImage, unchanged, false
 	over := g.pointer.over == e.ID() && !g.pointer.dragging
 	pointed := over && g.pointer.held == ""
 	var mark *frame
 	if g.inMenu(e) { // only one button is lit, whatever else the pointer is on
-		if pointed = g.selected() == e.ID(); pointed && look.ButtonPointed == "" {
+		if pointed = g.selected() == e.ID(); pointed && !look.ButtonPointed.IsSet() {
 			if f, ok := g.plain.frame("#00000000", markColor, unchanged); ok {
 				mark = &f
 			}
@@ -216,13 +216,13 @@ func (g *game) buttonVisual(e *scene.Entity, b *scene.Button) visual {
 	}
 	switch {
 	case b.Disabled:
-		path, dim = first(look.ButtonOff, path), look.ButtonOff == ""
+		path, dim = first(look.ButtonOff, path), !look.ButtonOff.IsSet()
 	case over && g.pointer.held == e.ID():
 		path, shade = first(look.ButtonHeld, look.ButtonPointed, path), towards(0)
 	case pointed:
 		path, shade = first(look.ButtonPointed, path), towards(255)
 	}
-	if look.ButtonImage != "" {
+	if look.ButtonImage.IsSet() {
 		v, ok := g.imageFrame(path, look.ButtonEdge, b.Size).(frameVisual)
 		if !ok {
 			return nil
@@ -259,8 +259,8 @@ func (g *game) theme(e *scene.Entity, says func(*scene.Theme) bool) *scene.Theme
 // themed returns a text with what it leaves empty filled in.
 func (g *game) themed(e *scene.Entity, words *scene.Text) *scene.Text {
 	full := *words
-	if full.Font == "" {
-		if t := g.theme(e, func(t *scene.Theme) bool { return t.Font != "" }); t != nil {
+	if !full.Font.IsSet() {
+		if t := g.theme(e, func(t *scene.Theme) bool { return t.Font.IsSet() }); t != nil {
 			full.Font = t.Font
 		}
 	}

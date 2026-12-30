@@ -18,7 +18,7 @@ import (
 
 // IsModel says if a path is that of a model.
 func IsModel(file string) bool {
-	return filekind.Of(file) == api.FileModel
+	return filekind.Of(file) == api.RefModel
 }
 
 // Named returns the files that a .gltf file needs beside it, relative to its folder. A

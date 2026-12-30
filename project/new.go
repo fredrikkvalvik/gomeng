@@ -13,6 +13,9 @@ import (
 	"runtime"
 	"strings"
 	"text/template"
+
+	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/data"
 )
 
 // newGame is a small game. Files that end in .tmpl are filled in, and that ending also
@@ -105,12 +108,16 @@ func create(ctx context.Context, dir, title string, require func(ctx context.Con
 // write puts the files of a new game in dir.
 func write(dir, module, title string) error {
 	version, _, _ := strings.Cut(strings.TrimPrefix(runtime.Version(), "go"), " ")
-	names := struct{ Module, Title, ID, Go string }{
-		Module: module, Title: title, Go: version,
-		ID: module + "-" + strings.ToLower(rand.Text()[:4]), // two games can have the same title
+	names := struct{ Module, Go string }{module, version}
+	settings := api.NewGameSettings()
+	settings.Title, settings.Version, settings.Start = title, 1, api.RefTo[api.SceneRef]("main")
+	settings.ID = module + "-" + strings.ToLower(rand.Text()[:4]) // two games can have the same title
+	inFile, err := data.EncodeSettings(settings)
+	if err != nil {
+		return err
 	}
-	files := map[string][]byte{"go.mod": fmt.Appendf(nil, "module %s\n\ngo %s\n", module, version)}
-	err := fs.WalkDir(newGame, "newgame", func(path string, entry fs.DirEntry, err error) error {
+	files := map[string][]byte{"go.mod": fmt.Appendf(nil, "module %s\n\ngo %s\n", module, version), api.SettingsTable: inFile}
+	err = fs.WalkDir(newGame, "newgame", func(path string, entry fs.DirEntry, err error) error {
 		if err != nil || entry.IsDir() {
 			return err
 		}

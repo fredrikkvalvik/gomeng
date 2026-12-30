@@ -49,16 +49,6 @@ type ring struct {
 	Loose bool
 }
 
-// song is a kind of file that only this game has a type for.
-type song string
-
-func (song) FileKind() string { return "sound" }
-
-// movie is of a kind that there is not.
-type movie string
-
-func (movie) FileKind() string { return "movie" }
-
 // tagged asks for gizmos and files, right and wrong ones.
 type tagged struct {
 	Range  float64     `gizmo:"radius"`
@@ -68,11 +58,9 @@ type tagged struct {
 	Inside struct {
 		Deep float64 `gizmo:"radius"`
 	}
-	Picture script.ImageFile
-	Shot    script.TemplateName
-	Shots   []script.TemplateName
-	Own     song
-	NoKind  movie
+	Picture script.ImageRef
+	Shot    script.TemplateRef
+	Shots   []script.TemplateRef
 }
 
 // Tagged is the same in a script.
@@ -80,8 +68,8 @@ type Tagged struct {
 	Range float64     `gizmo:"radius"`
 	Feet  script.Vec2 `gizmo:"point"`
 	Wrong script.Vec2 `gizmo:"radius"`
-	Noise script.SoundFile
-	Tune  script.Ref[script.SoundFile]
+	Noise script.SoundRef
+	Tune  script.Ref[script.SoundRef]
 	Pals  []script.Ref[Tagged]
 }
 

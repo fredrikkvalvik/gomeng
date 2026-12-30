@@ -89,8 +89,7 @@ type model struct {
 	renaming *fluidui.Property[bool]   // what else changes; next does it
 	copying  *fluidui.Property[bool]   // whether to copy the parts too
 	clearing *fluidui.Property[bool]   // whether to clear the build cache
-	deleting *fluidui.Property[bool]   // whether to delete a scene or template
-	question *fluidui.Property[string] // what those two say
+	question *fluidui.Property[string] // what those three say
 	share    func()                    // the other answer to copying, for the UI thread only
 
 	exporting exporting
@@ -138,7 +137,6 @@ func newModel() *model {
 		renaming:     fluidui.NewProperty(false),
 		copying:      fluidui.NewProperty(false),
 		clearing:     fluidui.NewProperty(false),
-		deleting:     fluidui.NewProperty(false),
 		question:     fluidui.NewProperty(""),
 		exporting:    newExporting(),
 		creating:     newNewProject(),
@@ -247,7 +245,7 @@ func (m *model) showEntity() []row {
 	form := &form{m: m.workbench, readOnly: m.readOnly, linked: m.link != nil}
 	show := func(key string, of scene.OwnField, kind rowKind, v api.Value, known api.FieldShape, edit func(api.Value) scene.Edit) {
 		name := of.Field
-		form.add(rowSpec{limits: limitsOf(known), link: m.linkRow(state, of), key: key, name: name, kind: kind, options: optionsFor(known.Shape, v), refers: referredBy(known.Shape), value: v, change: func(v api.Value) error {
+		form.add(rowSpec{limits: limitsOf(known), link: m.linkRow(state, of), key: key, name: name, kind: kind, options: optionsFor(known.Shape, v), refers: known.Shape.Refers, value: v, change: func(v api.Value) error {
 			return m.edit(edit(v))
 		}, changeItem: func(v api.Value, item int) error {
 			made := edit(v)
@@ -305,7 +303,7 @@ func (m *model) showEntity() []row {
 					add(i, m.components.Fields(c.Type), f.Name, f.Value)
 				}
 			}
-			if m.brush != nil && m.brush.component == i && m.brush.tile > 0 && tiles.Sheet != "" {
+			if m.brush != nil && m.brush.component == i && m.brush.tile > 0 && tiles.Sheet.IsSet() {
 				form.add(m.groupsRow(key, tiles.Sheet, m.brush.tile))
 			}
 			if !form.folded && !m.readOnly && m.link == nil {

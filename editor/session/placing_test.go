@@ -22,7 +22,7 @@ const (
 
 func (s *studio) writeTemplate(name, text string) {
 	s.t.Helper()
-	dir := filepath.Join(filepath.Dir(s.path), "templates")
+	dir := filepath.Join(s.dir, "templates")
 	require.NoError(s.t, os.MkdirAll(dir, 0o755))
 	require.NoError(s.t, os.WriteFile(filepath.Join(dir, name), []byte(text), 0o644))
 }

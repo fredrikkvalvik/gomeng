@@ -132,7 +132,7 @@ func cellText(f api.FieldShape, v api.Value) string {
 	case hasBlocks:
 		return blockNames(v)
 	case kind == referenceRow:
-		return asset{referredBy(f.Shape), v.String}.title()
+		return asset{f.Shape.Refers, v.String}.title()
 	case kind == boolRow && v.Bool:
 		return "yes"
 	case kind == boolRow:
@@ -277,10 +277,10 @@ func (g *entryGrid) makeEditable(column *fluidui.DataGridColumn, f api.FieldShap
 // chooseFor lets the user choose what a cell refers to.
 func (g *entryGrid) chooseFor(key string, f api.FieldShape) {
 	value, start := g.valueOf(key, f.Name)
-	kind := referredBy(f.Shape)
+	kind := f.Shape.Refers
 	ask := choice{title: f.Name, now: asset{kind, orStart(value, start).String}, take: func(name string) { g.set(key, f.Name, chosenValue(name, start)) }}
-	if at, path := g.place(key, f.Name); at.Table != "" && kind.table != "" {
-		ask.add = func() { g.m.addReferred(at, path, kind.table) }
+	if at, path := g.place(key, f.Name); at.Table != "" && kind.Table != "" {
+		ask.add = func() { g.m.addReferred(at, path, kind.Table) }
 	}
 	g.m.picker.ask(ask)
 }
@@ -439,7 +439,7 @@ func (g *entryGrid) paintCell(r *fluidui.Renderer, cell fluidui.Rect, key string
 	at := slices.IndexFunc(g.shown.Fields, func(f api.FieldShape) bool { return f.Name == column.ID })
 	value, start := g.valueOf(key, column.ID)
 	if g.hasProblem(key, column.ID) || at >= 0 && kindOfShape(g.shown.Fields[at].Shape) == referenceRow &&
-		g.m.isMissing(asset{referredBy(g.shown.Fields[at].Shape), orStart(value, start).String}, g.m.assets.Get()) {
+		g.m.isMissing(asset{g.shown.Fields[at].Shape.Refers, orStart(value, start).String}, g.m.assets.Get()) {
 		r.WithOpacity(0.3, func() { r.Fill(cell, 0, r.Theme.Destructive) })
 	}
 	if g.isLocked(key, column.ID) {

@@ -11,7 +11,10 @@ func init() {
 }
 
 // End is the window with the result of a run.
-type End struct{}
+type End struct {
+	Won, Lost  script.SoundRef
+	Game, Menu script.SceneRef // where its buttons go
+}
 
 func (e *End) ScriptName() string { return "End" }
 
@@ -23,9 +26,9 @@ func (e *End) Handlers() []script.Handler {
 
 func (e *End) Open(ctx script.Context, ended RunEnded) {
 	r := ended.Result
-	title, sound := "The swarm got you", "assets/lost.wav"
+	title, sound := "The swarm got you", e.Lost
 	if r.Won {
-		title, sound = "You have beaten the Reaper!", "assets/won.wav"
+		title, sound = "You have beaten the Reaper!", e.Won
 	}
 	write(ctx, "Title", title)
 	write(ctx, "Result", fmt.Sprintf("Time %s\nLevel %d\nBeaten %d", clock(r.Seconds), r.Level, r.Beaten))
@@ -38,15 +41,15 @@ func (e *End) Open(ctx script.Context, ended RunEnded) {
 		write(ctx, "Best", words)
 	}
 	ctx.SetSpeed(0)
-	ctx.Play(script.SoundFile(sound))
+	ctx.Play(sound)
 	open(ctx)
 }
 
 func (e *End) Press(ctx script.Context, pressed script.Pressed) {
 	switch pressed.Button {
 	case "Play again":
-		ctx.SwitchScene("main")
+		ctx.SwitchScene(e.Game)
 	case "Main menu":
-		ctx.SwitchScene("menu")
+		ctx.SwitchScene(e.Menu)
 	}
 }

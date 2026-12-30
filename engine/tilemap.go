@@ -15,14 +15,14 @@ import (
 
 // fetchTilemap loads the image of a map, and says what is not there of its sheet.
 func (g *game) fetchTilemap(m *scene.Tilemap) error {
-	if m.Sheet == "" {
+	if !m.Sheet.IsSet() {
 		return nil // it has not been chosen yet
 	}
 	sheet := g.sheets[m.Sheet]
 	if sheet == nil {
 		return fmt.Errorf("there is no sheet %q, so the map has no tiles and no groups", m.Sheet)
 	}
-	if sheet.Image == "" {
+	if !sheet.Image.IsSet() {
 		return nil // neither has this
 	}
 	if err := g.images.load(g.source, sheet.Image); err != nil {

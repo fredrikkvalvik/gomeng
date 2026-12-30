@@ -26,7 +26,7 @@ func (h *hand) listens(seconds float64) map[string]float64 {
 	stage := Stage{g: h.g}
 	heard := map[string]float64{}
 	for _, s := range stage.Sounds() {
-		heard[filepath.Base(string(s.File))] += s.Volume
+		heard[filepath.Base(s.File.String())] += s.Volume
 	}
 	return heard
 }
@@ -37,9 +37,9 @@ func TestLoopsBelongToTheirEntity(t *testing.T) {
 	rain, wind, shot := silence(t, "rain.wav", 1), silence(t, "wind.wav", 1), silence(t, "shot.wav", 10)
 	h := newHand(t, part(t, "cloud", ""), part(t, "sky", "", &scene.Realtime{}))
 	cloud, sky := h.talksAs("cloud"), h.talksAs("sky")
-	id := cloud.PlaySound(api.Sound{File: api.SoundFile(rain), Volume: 0.5, Loop: true, Fade: 2})
-	sky.PlaySound(api.Sound{File: api.SoundFile(wind), Volume: 1, Loop: true})
-	cloud.Play(api.SoundFile(shot))
+	id := cloud.PlaySound(api.Sound{File: api.RefTo[api.SoundRef](rain), Volume: 0.5, Loop: true, Fade: 2})
+	sky.PlaySound(api.Sound{File: api.RefTo[api.SoundRef](wind), Volume: 1, Loop: true})
+	cloud.Play(api.RefTo[api.SoundRef](shot))
 	assert.Equal(t, volumes{"rain.wav": 0.25, "wind.wav": 1, "shot.wav": 1}, h.listens(1))
 	assert.Equal(t, volumes{"rain.wav": 0.5, "wind.wav": 1, "shot.wav": 1}, h.listens(1))
 
@@ -62,11 +62,11 @@ func TestStoppingInAPause(t *testing.T) {
 	rain := silence(t, "rain.wav", 1)
 	h := newHand(t, part(t, "cloud", ""))
 	cloud := h.talksAs("cloud")
-	cloud.PlaySound(api.Sound{File: api.SoundFile(rain), Volume: 1, Loop: true, Fade: 5})
+	cloud.PlaySound(api.Sound{File: api.RefTo[api.SoundRef](rain), Volume: 1, Loop: true, Fade: 5})
 	h.listens(5)
 	cloud.SetSpeed(0)
 	h.listens(1)
-	cloud.SwitchScene("main")
+	cloud.SwitchScene(api.RefTo[api.SceneRef]("main"))
 	assert.Empty(t, h.listens(0.1), "nobody heard it, so it does not come back to fade out")
 	assert.Empty(t, h.listens(0.1))
 	assert.Empty(t, h.g.sounds.voices)
@@ -77,7 +77,7 @@ func TestSettingsOfASound(t *testing.T) {
 	rain := silence(t, "rain.wav", 2)
 	h := newHand(t, part(t, "cloud", ""))
 	ctx := h.talksAs("cloud")
-	id := ctx.PlaySound(api.Sound{File: api.SoundFile(rain), Volume: 1, Loop: true, From: 1.5, LoopFrom: 0.5})
+	id := ctx.PlaySound(api.Sound{File: api.RefTo[api.SoundRef](rain), Volume: 1, Loop: true, From: 1.5, LoopFrom: 0.5})
 	sound, ok := ctx.Sound(id)
 	require.True(t, ok)
 	assert.Equal(t, 1., sound.Pitch, "what is left out is filled in")
@@ -97,19 +97,19 @@ func TestSettingsOfASound(t *testing.T) {
 	now, _ = ctx.Sound(id)
 	assert.Equal(t, 0.5, now.LoopFrom)
 	for wrong, sound := range map[string]api.Sound{
-		"Volume":               {File: api.SoundFile(rain), Volume: 2},
-		"Pitch":                {File: api.SoundFile(rain), Pitch: 9},
-		"Pan must":             {File: api.SoundFile(rain), Pan: -2},
-		"Fade":                 {File: api.SoundFile(rain), Fade: -1},
-		"From must":            {File: api.SoundFile(rain), From: 3},
-		"the end of the file":  {File: api.SoundFile(rain), Loop: true, LoopFrom: 2},
-		"load sound: open non": {File: "none.wav"},
+		"Volume":               {File: api.RefTo[api.SoundRef](rain), Volume: 2},
+		"Pitch":                {File: api.RefTo[api.SoundRef](rain), Pitch: 9},
+		"Pan must":             {File: api.RefTo[api.SoundRef](rain), Pan: -2},
+		"Fade":                 {File: api.RefTo[api.SoundRef](rain), Fade: -1},
+		"From must":            {File: api.RefTo[api.SoundRef](rain), From: 3},
+		"the end of the file":  {File: api.RefTo[api.SoundRef](rain), Loop: true, LoopFrom: 2},
+		"load sound: open non": {File: api.RefTo[api.SoundRef]("none.wav")},
 	} {
 		assert.Empty(t, ctx.PlaySound(sound))
 		assert.Contains(t, logs.String(), wrong)
 	}
 	for range mostLoops {
-		ctx.PlaySound(api.Sound{File: api.SoundFile(rain), Loop: true})
+		ctx.PlaySound(api.Sound{File: api.RefTo[api.SoundRef](rain), Loop: true})
 	}
 	assert.Contains(t, logs.String(), "24 loops already")
 	assert.Len(t, h.g.sounds.voices, mostLoops)
@@ -122,9 +122,9 @@ func TestSettingsOfASound(t *testing.T) {
 
 func TestGroupVolumes(t *testing.T) {
 	tune, rain := silence(t, "tune.wav", 1), silence(t, "rain.wav", 1)
-	h := newHand(t, part(t, "cloud", ""), part(t, "radio", "", &scene.Music{File: api.SoundFile(tune), Volume: 1}))
+	h := newHand(t, part(t, "cloud", ""), part(t, "radio", "", &scene.Music{File: api.RefTo[api.SoundRef](tune), Volume: 1}))
 	ctx := h.talksAs("cloud")
-	ctx.PlaySound(api.Sound{File: api.SoundFile(rain), Volume: 1, Loop: true, Group: "weather", Fade: 1})
+	ctx.PlaySound(api.Sound{File: api.RefTo[api.SoundRef](rain), Volume: 1, Loop: true, Group: "weather", Fade: 1})
 	h.listens(1)
 	ctx.SetGroupVolume("music", 0.5, 1)
 	assert.Equal(t, 0.5, ctx.GroupVolume("music"))
@@ -138,7 +138,7 @@ func TestGroupVolumes(t *testing.T) {
 	assert.InDeltaMapValues(t, volumes{"tune.wav": 0.05, "rain.wav": 0.25}, h.listens(0.1), 1e-9)
 
 	ctx.SetVolume(1, 1)
-	ctx.SwitchScene("main")
+	ctx.SwitchScene(api.RefTo[api.SceneRef]("main"))
 	assert.InDeltaMapValues(t, volumes{"tune.wav": 0.5, "rain.wav": 0.5}, h.listens(0.5), 0.26, "what fades out does not get louder")
 	assert.Less(t, h.listens(0.1)["rain.wav"], 0.3)
 	assert.Equal(t, 1., scriptContext{scriptEntity: scriptEntity{h.g.current.scene.Entities()[0], h.g}}.GroupVolume("weather"))
@@ -149,10 +149,10 @@ func TestSoundsAfterAReload(t *testing.T) {
 	rain, shot := silence(t, "rain.wav", 2), silence(t, "shot.wav", 2)
 	h := newHand(t, part(t, "cloud", ""))
 	ctx := h.talksAs("cloud")
-	want := api.Sound{File: api.SoundFile(rain), Volume: 0.5, Loop: true, Fade: 1, Group: "weather", Pitch: 1}
+	want := api.Sound{File: api.RefTo[api.SoundRef](rain), Volume: 0.5, Loop: true, Fade: 1, Group: "weather", Pitch: 1}
 	id := ctx.PlaySound(want)
-	over := ctx.PlaySound(api.Sound{File: api.SoundFile(rain), Volume: 1, Loop: true, Fade: 9})
-	ctx.Play(api.SoundFile(shot))
+	over := ctx.PlaySound(api.Sound{File: api.RefTo[api.SoundRef](rain), Volume: 1, Loop: true, Fade: 9})
+	ctx.Play(api.RefTo[api.SoundRef](shot))
 	ctx.SetGroupVolume("weather", 0.5, 0)
 	h.listens(1.25)
 	ctx.StopSound(over)
@@ -167,7 +167,7 @@ func TestSoundsAfterAReload(t *testing.T) {
 
 	state, err := h.g.Save()
 	require.NoError(t, err)
-	state.Current.Loops[0].Sound.File = "gone.wav"
+	state.Current.Loops[0].Sound.File = api.RefTo[api.SoundRef]("gone.wav")
 	require.NoError(t, h.g.Load(state))
 	assert.Empty(t, h.listens(0.1))
 	assert.Contains(t, logs.String(), "a sound does not go on")

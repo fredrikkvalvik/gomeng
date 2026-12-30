@@ -24,22 +24,39 @@ const (
 	Format = 1
 )
 
-// Files returns the paths of the data files of the game in a directory, sorted.
-func Files(game string) ([]string, error) { return filepath.Glob(FileOf(game, "*")) }
+// Files returns the paths of the data files of the game in a directory: first that of its
+// settings, and then the others, sorted.
+func Files(game string) ([]string, error) {
+	files, err := filepath.Glob(FileOf(game, "*"))
+	return append([]string{FileOf(game, api.SettingsTable)}, files...), err
+}
 
 // FileOf returns the path of the file with a table.
-func FileOf(game, table string) string { return filepath.Join(game, Dir, table+Ext) }
+func FileOf(game, table string) string {
+	if table == api.SettingsTable {
+		return filepath.Join(game, table)
+	}
+	return filepath.Join(game, Dir, table+Ext)
+}
 
 // NameOf returns the name of the table that a file has. It is the reverse of
 // FileOf.
-func NameOf(path string) string { return strings.TrimSuffix(filepath.Base(path), Ext) }
+func NameOf(path string) string {
+	if dir, name := filepath.Split(path); name == api.SettingsTable && filepath.Base(dir) != Dir {
+		return name
+	}
+	return strings.TrimSuffix(filepath.Base(path), Ext)
+}
 
-// Load reads all data from the files of a game, sorted by name. A game without
-// data has none.
+// Load reads all data from the files of a game, sorted by name, also its settings if it has
+// them. A game without data has none.
 func Load(files fs.FS) ([]api.DataTable, error) {
 	paths, err := fs.Glob(files, Dir+"/*"+Ext)
 	if err != nil {
 		return nil, err
+	}
+	if _, err := fs.Stat(files, api.SettingsTable); err == nil {
+		paths = append([]string{api.SettingsTable}, paths...)
 	}
 	var tables []api.DataTable
 	for _, path := range paths {
@@ -47,17 +64,18 @@ func Load(files fs.FS) ([]api.DataTable, error) {
 		if err != nil {
 			return nil, fmt.Errorf("load data: %w", err)
 		}
-		entries, err := Decode(file)
+		name := NameOf(path)
+		entries, err := Decode(name, file)
 		if err != nil {
 			return nil, fmt.Errorf("load data %s: %w", path, err)
 		}
-		tables = append(tables, api.DataTable{Name: NameOf(path), Entries: entries})
+		tables = append(tables, api.DataTable{Name: name, Entries: entries})
 	}
 	return tables, nil
 }
 
-// Decode reads the contents of a file. The fields keep their order.
-func Decode(file []byte) ([]api.DataEntry, error) {
+// Decode reads the contents of the file with a table. The fields keep their order.
+func Decode(table string, file []byte) ([]api.DataEntry, error) {
 	root, order, err := toml.Decode(file)
 	if err != nil {
 		return nil, err
@@ -66,6 +84,9 @@ func Decode(file []byte) ([]api.DataEntry, error) {
 	root.Take("format", &format)
 	if root.Err == nil && (format < 1 || format > Format) {
 		return nil, fmt.Errorf("format %d is not supported: this version reads up to %d", format, Format)
+	}
+	if table == api.SettingsTable {
+		return decodeSettings(root)
 	}
 	names := order("entry")
 	var entries []api.DataEntry
@@ -94,11 +115,15 @@ func Decode(file []byte) ([]api.DataEntry, error) {
 	return entries, root.Err
 }
 
-// Encode returns the contents of a file. The same entries always give the same
-// bytes.
-func Encode(entries []api.DataEntry) []byte {
+// Encode returns the contents of the file with a table. The same entries always give the
+// same bytes.
+func Encode(table string, entries []api.DataEntry) []byte {
 	var w toml.Writer
 	w.Field("format", toml.Int(Format))
+	if table == api.SettingsTable {
+		encodeSettings(&w, entries)
+		return w.Bytes()
+	}
 	for _, e := range entries {
 		w.Header("entry")
 		w.Field("key", toml.String(e.Key))

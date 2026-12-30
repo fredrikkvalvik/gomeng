@@ -28,7 +28,7 @@ func (b *Blades) Handlers() []script.Handler { return []script.Handler{script.On
 func (b *Blades) Become(ctx script.Context, now Circling) {
 	b.state.Now = now
 	for len(b.state.Blades) < now.Count {
-		b.state.Blades = append(b.state.Blades, ctx.SpawnUnder(ctx.ID(), "blade", script.Vec2{}))
+		b.state.Blades = append(b.state.Blades, ctx.SpawnUnder(ctx.ID(), now.Blade, script.Vec2{}))
 	}
 }
 

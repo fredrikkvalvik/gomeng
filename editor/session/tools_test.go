@@ -35,14 +35,14 @@ func TestAToolChangesDataInOneStep(t *testing.T) {
 	s, p := running(t)
 	s.writeData("towers.toml", towers)
 	<-p.received
-	require.NoError(t, p.conn.Send(protocol.Types{Types: api.Types{
+	p.tell(t, api.Types{
 		Data: []api.DataType{{Name: "towers", Fresh: []api.Field{{Name: "Damage", Value: whole(1)}, {Name: "Range", Value: whole(3)}}}},
 		Structs: []api.StructShape{{Fields: []api.FieldShape{
 			{Name: "Damage", Shape: api.Shape{Kind: api.KindInt}}, {Name: "Range", Shape: api.Shape{Kind: api.KindInt}},
 		}}},
-	}}))
-	s.waitFor(t, "types", func(v View) bool { return len(v.Tables) == 1 && v.Tables[0].Types != nil })
-	entries := func() []api.DataEntry { return s.viewer.view().Tables[0].Entries }
+	})
+	s.waitFor(t, "types", func(v View) bool { return s.table("towers").Types != nil })
+	entries := func() []api.DataEntry { return s.table("towers").Entries }
 	before := entries()
 
 	at := ToolPlace{Place: Place{Table: "towers", Key: "archer"}}
@@ -94,7 +94,7 @@ func TestAToolPlacesTemplatesInOneStep(t *testing.T) {
 	child := under[0]
 
 	stroke := api.ToolAnswer{
-		Spawn:  []api.ToolChild{{Template: "rock", Place: api.Vec3{X: 1.234}}, {Template: "rock", Place: api.Vec3{X: 5}}},
+		Spawn:  []api.ToolChild{{Template: api.RefTo[api.TemplateRef]("rock"), Place: api.Vec3{X: 1.234}}, {Template: api.RefTo[api.TemplateRef]("rock"), Place: api.Vec3{X: 5}}},
 		Move:   []api.ToolChild{{ID: child.ID, Place: api.Vec3{X: 8, Y: 9}}},
 		Remove: nil,
 	}
@@ -104,7 +104,7 @@ func TestAToolPlacesTemplatesInOneStep(t *testing.T) {
 	assert.Equal(t, api.Vec3{X: 8, Y: 9}, now[0].Place)
 	assert.Equal(t, api.Vec3{X: 1.23}, now[1].Place)
 	assert.Equal(t, api.Vec3{X: 5}, now[2].Place, "they are in the order in which they were painted")
-	assert.Equal(t, "rock", now[2].Template)
+	assert.Equal(t, "rock", now[2].Template.String())
 
 	_, ok := s.Undo()
 	require.True(t, ok)

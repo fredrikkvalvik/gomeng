@@ -87,7 +87,6 @@ func (b *Bag) Press(ctx script.Context, pressed script.Pressed) {
 	case chosen.Heals > 0 && tale.Health == tale.MostHealth():
 		write(ctx, "About", "You are not hurt.")
 	case chosen.Heals > 0:
-		ctx.Play("assets/heal.wav")
 		ctx.Announce(Happened{Take: []string{chosen.Name}, Health: chosen.Heals})
 	case chosen.Hurts > 0:
 		write(ctx, "About", "Keep that for a fight.")

@@ -18,6 +18,8 @@ const heroRadius = 0.3
 type Hero struct {
 	Health float64
 	Safe   float64 // seconds after a hit in which nothing else hurts
+	Hurt   script.SoundRef
+	Poof   script.TemplateRef // what is seen of its death
 
 	state heroState
 }
@@ -108,7 +110,7 @@ func (h *Hero) Suffer(ctx script.Context, hurt Hurt) {
 	}
 	h.Health -= max(hurt.Damage-h.state.Stats.Armor, 1)
 	h.state.Left = h.Safe
-	ctx.Play("assets/hurt.wav")
+	ctx.Play(h.Hurt)
 	ctx.Announce(Shaken{Strength: 0.2})
 	h.tell(ctx)
 	if h.Health > 0 {
@@ -118,7 +120,7 @@ func (h *Hero) Suffer(ctx script.Context, hurt Hurt) {
 	if body, ok := ctx.Child("Body"); ok {
 		body.SetHidden(true)
 	}
-	ctx.Spawn("poof", ctx.Position())
+	ctx.Spawn(h.Poof, ctx.Position())
 	ctx.Announce(HeroDied{})
 }
 

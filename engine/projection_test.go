@@ -27,10 +27,10 @@ func field8(sheet api.SheetRef, rows ...[]int) *scene.Tilemap {
 // head, a second map with a chest on it, and a folder.
 func newField(t *testing.T) *hand {
 	return newMapper(t,
-		placed(part(t, "ground", "", isometric(), &scene.DepthSort{}, field8("ground", []int{1, 1, 1}, []int{1, 2, 0})), 100, 20),
+		placed(part(t, "ground", "", isometric(), &scene.DepthSort{}, field8(api.RefTo[api.SheetRef]("ground"), []int{1, 1, 1}, []int{1, 2, 0})), 100, 20),
 		placed(part(t, "hero", "ground"), 12, 4),
 		placed(part(t, "bar", "hero", panel(4, 2)), 0, -10),
-		part(t, "trees", "ground", field8("tall", []int{0, 1, 0}, []int{1, 0, 1})),
+		part(t, "trees", "ground", field8(api.RefTo[api.SheetRef]("tall"), []int{0, 1, 0}, []int{1, 0, 1})),
 		placed(part(t, "chest", "trees"), 20, 4),
 		placed(part(t, "folder", "ground"), 8, 0),
 		placed(part(t, "inside", "folder"), 8, 0))
@@ -112,7 +112,7 @@ func TestLayoutOnAProjection(t *testing.T) {
 }
 
 func TestTallTilesOnAProjection(t *testing.T) {
-	h := newMapper(t, part(t, "trees", "", isometric(), field8("tall", []int{1})))
+	h := newMapper(t, part(t, "trees", "", isometric(), field8(api.RefTo[api.SheetRef]("tall"), []int{1})))
 	h.paints(ground + "\n[[entry]]\nkey = \"block\"\nimage = \"tiles.png\"\nframeSize = [16.0, 8.0]\ndrawOffset = [0.0, 4.0]\n")
 	trees := h.g.Entity("trees")
 	v := func(sheet api.SheetRef) tilemapVisual {
@@ -120,16 +120,16 @@ func TestTallTilesOnAProjection(t *testing.T) {
 		m.Sheet = sheet
 		return h.g.tilemapVisual(trees, m)
 	}
-	assert.Equal(t, scene.Rect{Min: api.Vec2{X: -8}, Max: api.Vec2{X: 8, Y: 8}}, v("tall").area())
-	assert.Equal(t, scene.Rect{Min: api.Vec2{X: -8}, Max: api.Vec2{X: 8, Y: 12}}, v("block").area())
-	assert.False(t, v("tall").Contains(api.Vec2{X: 5, Y: 7}), "outside of the diamond")
-	assert.True(t, v("block").Contains(api.Vec2{X: 5, Y: 9}), "on the side of the block")
-	assert.False(t, v("block").Contains(api.Vec2{X: 5, Y: 11}), "below its side")
-	assert.False(t, v("block").Contains(api.Vec2{X: 5, Y: 1}), "above its top")
+	assert.Equal(t, scene.Rect{Min: api.Vec2{X: -8}, Max: api.Vec2{X: 8, Y: 8}}, v(api.RefTo[api.SheetRef]("tall")).area())
+	assert.Equal(t, scene.Rect{Min: api.Vec2{X: -8}, Max: api.Vec2{X: 8, Y: 12}}, v(api.RefTo[api.SheetRef]("block")).area())
+	assert.False(t, v(api.RefTo[api.SheetRef]("tall")).Contains(api.Vec2{X: 5, Y: 7}), "outside of the diamond")
+	assert.True(t, v(api.RefTo[api.SheetRef]("block")).Contains(api.Vec2{X: 5, Y: 9}), "on the side of the block")
+	assert.False(t, v(api.RefTo[api.SheetRef]("block")).Contains(api.Vec2{X: 5, Y: 11}), "below its side")
+	assert.False(t, v(api.RefTo[api.SheetRef]("block")).Contains(api.Vec2{X: 5, Y: 1}), "above its top")
 }
 
 func TestStrips(t *testing.T) {
-	full := field8("ground", []int{1, 1, 1}, []int{1, 1, 1})
+	full := field8(api.RefTo[api.SheetRef]("ground"), []int{1, 1, 1}, []int{1, 1, 1})
 	for name, test := range map[string]struct {
 		grid   scene.Matrix
 		strips int

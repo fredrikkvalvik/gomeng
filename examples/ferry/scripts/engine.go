@@ -3,12 +3,12 @@ package scripts
 import "github.com/fredrikkvalvik/gomeng/engine/script"
 
 func init() {
-	script.Register(func() script.Script { return &Engine{File: "assets/engine.wav", Pace: 6.5} })
+	script.Register(func() script.Script { return &Engine{Pace: 6.5} })
 }
 
 // Engine is what can be heard of a boat. It is louder and higher the faster that goes.
 type Engine struct {
-	File    script.SoundFile
+	File    script.SoundRef
 	Pace    float64 // the speed at which it is loudest
 	Playing string  // the ID of the sound
 

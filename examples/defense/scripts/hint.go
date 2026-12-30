@@ -10,6 +10,7 @@ func init() {
 // the player looks at, or else who comes.
 type Hint struct {
 	Seconds float64 // how long a refusal stays
+	No      script.SoundRef
 
 	state hintState
 }
@@ -27,7 +28,7 @@ func (h *Hint) Handlers() []script.Handler {
 func (h *Hint) Update(ctx script.Context, dt float64) {}
 
 func (h *Hint) Refuse(ctx script.Context, refused Refused) {
-	ctx.Play("assets/no.wav")
+	ctx.Play(h.No)
 	h.state.Refusal = refused.Why
 	ctx.Cancel(HintOver{})
 	ctx.After(h.Seconds, HintOver{})

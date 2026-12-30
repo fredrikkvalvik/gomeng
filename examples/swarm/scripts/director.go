@@ -14,6 +14,8 @@ type Director struct {
 	Tough float64 // how many times the health in the plan enemies have
 	Pause float64 // seconds from the end of the run to its result
 
+	Boss, Horde script.SoundRef // for a surprise with the boss, and for all others
+
 	state directorState
 }
 
@@ -73,9 +75,9 @@ func (d *Director) Update(ctx script.Context, dt float64) {
 		tough := toughAt(d.Time) * d.Tough
 		if kind, _ := s.Enemy.Get(); kind.Boss {
 			tough = d.Tough // without that, the boss has exactly the health it has in the data
-			ctx.Play("assets/boss.wav")
+			ctx.Play(d.Boss)
 		} else {
-			ctx.Play("assets/horde.wav")
+			ctx.Play(d.Horde)
 		}
 		ctx.Announce(Come{Kind: s.Enemy, Count: s.Count, Tough: tough, Around: true})
 		ctx.Announce(Cried{Words: s.Words})

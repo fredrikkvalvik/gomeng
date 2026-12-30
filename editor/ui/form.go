@@ -28,7 +28,7 @@ type rowSpec struct {
 	name     string
 	kind     rowKind
 	options  []fluidui.SelectOption // for a choiceRow
-	refers   assetKind              // see row
+	refers   api.RefKind            // see row
 	owner    session.Place          // see row
 	path     string                 // see row
 	inside   bool                   // see row
@@ -53,7 +53,7 @@ func (f *form) add(spec rowSpec) {
 	case r.kind == spriteRow:
 		r.readOnly = true
 	default:
-		r.kind, r.options, r.refers, r.owner = readOnlyRow, nil, assetKind{}, session.Place{}
+		r.kind, r.options, r.refers, r.owner = readOnlyRow, nil, api.RefKind{}, session.Place{}
 	}
 	r.clears = !f.readOnly && spec.optional && spec.change != nil
 	r.key = keyOfRow(spec.key, r.kind)
@@ -104,12 +104,16 @@ func (m *workbench) showEntry(t session.Table) []row {
 	if m.rename == nil {
 		kindOfKey = readOnlyRow
 	}
-	f.add(rowSpec{key: place, name: "Key", kind: kindOfKey, value: api.Value{Kind: api.KindString, String: key}, change: func(v api.Value) error {
-		return m.rename(t.Name, key, v.String)
-	}})
 	head := row{label: t.Name, key: place + "/header", component: scene.TransformIndex}
-	if t.ReadOnly == "" {
-		head.to, head.locked = owner, t.Locked[key]
+	if owner == gameSettings { // which have no key, and no window of their own
+		head.label = settingsTitle
+	} else {
+		f.add(rowSpec{key: place, name: "Key", kind: kindOfKey, value: api.Value{Kind: api.KindString, String: key}, change: func(v api.Value) error {
+			return m.rename(t.Name, key, v.String)
+		}})
+		if t.ReadOnly == "" {
+			head.to, head.locked = owner, t.Locked[key]
+		}
 	}
 	f.header(head)
 	on, _ := m.entryTarget(owner)
@@ -124,7 +128,9 @@ func (m *workbench) showEntry(t session.Table) []row {
 		}
 		f.addField(on, []string{known.Name}, rowSpec{key: place + "/" + known.Name, owner: owner, optional: true})
 	}
-	m.showUses(f, place)
+	if owner != gameSettings {
+		m.showUses(f, place)
+	}
 	return f.rows
 }
 
@@ -152,7 +158,7 @@ func (f *form) addField(of target, path []string, as rowSpec) {
 		}
 		return
 	}
-	as.kind, as.refers, as.gizmo, as.limits = kindOfShape(known.Shape), referredBy(known.Shape), known.Gizmo != "", limitsOf(known.FieldShape)
+	as.kind, as.refers, as.gizmo, as.limits = kindOfShape(known.Shape), known.Shape.Refers, known.Gizmo != "", limitsOf(known.FieldShape)
 	as.options = optionsFor(known.Shape, known.Value, known.Start)
 	if as.value = filled(known.Value, known.Start); as.optional {
 		as.value, as.start = filledIn(known.Value, known.Start), known.Start

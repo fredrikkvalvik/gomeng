@@ -1,0 +1,41 @@
+package api
+
+// SettingsTable is the name of the DataTable that has the GameSettings. Unlike others, it
+// has one entry, whose key is SettingsKey, and its file is in the game's directory itself.
+const SettingsTable = "game.toml"
+
+// SettingsKey is the key of the only entry of the SettingsTable.
+const SettingsKey = "settings"
+
+// GameSettings is what the engine needs to know of a game before anything in it runs.
+type GameSettings struct {
+	Title string // of the window
+	// ID names the directory where the game saves. It has only the letters a to z,
+	// digits, - and _. If it changes, players lose what they have saved.
+	ID string
+	// Version is a number to raise with every version that players get. It is in the log
+	// and in every saved game, and an older version refuses the games of a newer one.
+	Version int `least:"0"`
+	Width   int `least:"1"` // of the game's screen, in its own pixels
+	Height  int `least:"1"`
+	// UnitPixels is how many pixels make one unit in the world. Positions are in units,
+	// except on what is Fixed. Sizes in components are in pixels, like those of images.
+	UnitPixels float64 `above:"0"`
+	// Filter is how images are drawn larger than they are. A Sheet can have another one.
+	Filter Filter
+	// SmallScreen draws the game on a screen of exactly Width by Height pixels, and then
+	// enlarges that. Everything is moved to its pixels. Without it, the game is drawn with
+	// all the pixels of the window.
+	SmallScreen bool
+	// WholeSteps enlarges the game only by whole numbers to fill the window, with black
+	// around it.
+	WholeSteps bool
+	Start      SceneRef // the scene that the game begins with
+	// Global is a scene that stays when others come and go, if the game has one.
+	Global SceneRef `optional:"true"`
+}
+
+// NewGameSettings returns what counts where a file says nothing.
+func NewGameSettings() GameSettings {
+	return GameSettings{Width: 640, Height: 360, UnitPixels: 1, Filter: Crisp}
+}

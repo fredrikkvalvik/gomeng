@@ -15,6 +15,7 @@ type Unlocked struct {
 // Keeper does what Do says, once, and then forgets it.
 type Keeper struct {
 	Do      string
+	Next    script.SceneRef // to go to after saving
 	Heard   string
 	Updates int
 }
@@ -34,7 +35,7 @@ func (k *Keeper) Update(ctx script.Context, dt float64) {
 	switch do {
 	case "save":
 		ctx.SaveGame("run")
-		ctx.SwitchScene("other")
+		ctx.SwitchScene(k.Next)
 	case "load":
 		ctx.LoadGame("run")
 	case "load nothing":

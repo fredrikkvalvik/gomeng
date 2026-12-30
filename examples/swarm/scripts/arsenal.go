@@ -56,7 +56,7 @@ func (a *Arsenal) Update(ctx script.Context, dt float64) {
 func (a *Arsenal) burst(ctx script.Context, w Weapon, level WeaponLevel) {
 	ctx.Play(w.Sound)
 	ctx.Announce(Strike{At: ctx.Position(), Radius: level.Reach, Damage: a.damage(level), Push: level.Push})
-	ring := ctx.SpawnUnder(ctx.ID(), "blast", script.Vec2{})
+	ring := ctx.SpawnUnder(ctx.ID(), w.Template, script.Vec2{})
 	ctx.Send(ring, Sized{Scale: level.Reach / 3}) // half of the image
 }
 
@@ -73,7 +73,7 @@ func (a *Arsenal) Fire(ctx script.Context, found AimFound) {
 	if w.Does == strikes {
 		for _, at := range found.Places {
 			ctx.Announce(Strike{At: at, Radius: 0.875, Damage: a.damage(level), Push: level.Push})
-			ctx.Spawn("lightning", at.Sub(script.Vec2{Y: 1.875})) // the lower end hits
+			ctx.Spawn(w.Template, at.Sub(script.Vec2{Y: 1.875})) // the lower end hits
 		}
 		return
 	}
@@ -87,7 +87,7 @@ func (a *Arsenal) Fire(ctx script.Context, found AimFound) {
 		} else {
 			angle -= beside * float64(again/2)
 		}
-		bolt := ctx.Spawn("bolt", from)
+		bolt := ctx.Spawn(w.Template, from)
 		ctx.Send(bolt, Flight{
 			Speed:  script.FromAngle(angle).Mul(11.9),
 			Damage: a.damage(level), Push: level.Push, Pierce: level.Pierce,
@@ -141,7 +141,7 @@ func (a *Arsenal) circle(ctx script.Context) {
 		blades, there := ctx.Child("Blades")
 		if ok && there && w.Does == circles {
 			ctx.Send(blades.ID(), Circling{
-				Count: level.Count, Radius: level.Reach, Damage: a.damage(level), Push: level.Push,
+				Blade: w.Template, Count: level.Count, Radius: level.Reach, Damage: a.damage(level), Push: level.Push,
 				Speed: 190 * (1 + a.state.Stats.Haste),
 			})
 		}

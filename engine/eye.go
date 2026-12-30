@@ -28,7 +28,7 @@ func (g *game) cameraFor(eye *scene.Eye) space.Camera {
 func (g *game) drawFor(target *graphics.Target, view scene.Matrix, eye *scene.Eye, parts []drawn) {
 	camera := g.cameraFor(eye)
 	camera.Part = g.partOf(view, target)
-	w := g.world3D(camera, parts, view.D*float64(g.config.Height))
+	w := g.world3D(camera, parts, view.D*float64(g.settings.Height))
 	w.Fog = graphics.Fog{} // the eye can be much farther away than the camera of the game
 	if w.Sun.Reach > 0 {
 		w.Sun.Reach += eye.Distance

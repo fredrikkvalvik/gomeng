@@ -11,7 +11,7 @@ func init() {
 }
 
 // MainMenu handles the buttons of the main menu.
-type MainMenu struct{}
+type MainMenu struct{ Game script.SceneRef } // where a new game begins
 
 func (m *MainMenu) ScriptName() string { return "MainMenu" }
 
@@ -37,7 +37,7 @@ func (m *MainMenu) Press(ctx script.Context, pressed script.Pressed) {
 	case "Continue":
 		ctx.LoadGame(savedRun)
 	case "Play":
-		ctx.SwitchScene("main")
+		ctx.SwitchScene(m.Game)
 	case "How to play":
 		ctx.Announce(HelpAsked{})
 	}

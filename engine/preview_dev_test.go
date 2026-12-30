@@ -50,17 +50,13 @@ func (v *viewer) ask(table, key string) {
 func previewed(t *testing.T, dir string) (*game, *viewer) {
 	t.Helper()
 	t.Chdir(dir)
-	start := api.SceneName("menu")
-	if _, err := os.Stat("scenes/menu.toml"); err != nil {
-		start = "main"
-	}
-	cfg := Config{Width: 320, Height: 180, UnitPixels: 16, SmallScreen: true, WholeSteps: true, Scene: start}
-	if _, err := os.Stat("scenes/global.toml"); err == nil {
-		cfg.Global = "global"
-	}
-	g, err := newGame(cfg)
+	settings, err := data.LoadSettings(os.DirFS("."))
 	require.NoError(t, err)
-	require.NoError(t, g.open())
+	settings.Width, settings.Height, settings.UnitPixels, settings.SmallScreen, settings.WholeSteps = 320, 180, 16, true, true
+	g, err := newGame(settings, nil)
+	require.NoError(t, err)
+	g.adjust = func(s *api.GameSettings) { *s = settings }
+	require.NoError(t, g.open(settings.Start))
 	v := &viewer{Link: editorlink.None}
 	g.editor = v
 	t.Cleanup(g.scripts.Close)
@@ -134,9 +130,9 @@ func TestPreview(t *testing.T) {
 				return scene.ComponentsOf[scene.Sprite](e)[0].Sheet
 			}
 		}
-		return ""
+		return api.SheetRef{}
 	}
-	assert.Equal(t, api.SheetRef("ogre"), sheet())
+	assert.Equal(t, api.RefTo[api.SheetRef]("ogre"), sheet())
 	assert.Len(t, p.game.global.scene.Entities(), 1, "the Theme, but not the music")
 	assert.Len(t, g.current.scene.Entities(), entities, "the real game has nothing of it")
 
@@ -164,7 +160,7 @@ func TestPreview(t *testing.T) {
 	require.NoError(t, g.EditData(data.SetField{Table: "enemies", Key: "ogre", Field: "Sheet", Value: api.Value{Kind: api.KindString, String: "wolf"}}))
 	v.wants.Version++
 	g.previews.update(g)
-	assert.Equal(t, api.SheetRef("wolf"), sheet())
+	assert.Equal(t, api.RefTo[api.SheetRef]("wolf"), sheet())
 
 	require.NoError(t, g.EditData(data.SetField{Table: "enemies", Key: "ogre", Field: "Sheet", Value: api.Value{Kind: api.KindString, String: "none"}}))
 	v.wants.Version++
@@ -260,7 +256,7 @@ func TestTheFiringRangeOfDefense(t *testing.T) {
 	next.Remembered = []api.Field{{Name: "Enemy", Value: api.Value{Kind: api.KindString, String: "ogre"}}}
 	g.previews.update(g)
 	watch(1)
-	assert.Equal(t, api.SheetRef("ogre"), scene.ComponentsOf[scene.Sprite](named(p.game, "Enemy"))[0].Sheet)
+	assert.Equal(t, api.RefTo[api.SheetRef]("ogre"), scene.ComponentsOf[scene.Sprite](named(p.game, "Enemy"))[0].Sheet)
 
 	v.ask("towers", "fireball")
 	g.previews.update(g)
@@ -303,16 +299,16 @@ func TestTheTowerWorkbenchOfDefense(t *testing.T) {
 
 	cannon := []api.Field{{Name: "Damage", Value: whole(5)}, {Name: "Splash", Value: api.Value{Kind: api.KindFloat, Float: 1}}, {Name: "Pause", Value: api.Value{Kind: api.KindFloat, Float: 2}}}
 	labels, _ := use(api.ToolCall{Key: "cannon", Fields: cannon})
-	assert.Equal(t, []string{"Does", "Look", "Shot", "Projectile", "Flight", "Effect", "Card: Cannon"}, labels["Parts"])
+	assert.Equal(t, []string{"Does", "Template", "Look", "Shot", "Projectile", "Flight", "Effect", "Card: Cannon"}, labels["Parts"])
 	assert.Equal(t, []string{
 		"Enemy", "Range", "Pause", "Damage", "Splash", "Slow",
 		"2.5 damage in a second", "goblin: 2 shots", "wolf: 2 shots", "ogre: 11 shots", "ogre king: 96 shots",
 	}, labels["Stats"])
 
 	labels, _ = use(api.ToolCall{Key: "wall", Fields: []api.Field{{Name: "Does", Value: text("blocks")}}})
-	assert.Equal(t, map[string][]string{"Parts": {"Does", "Look", "Card: Wall"}}, labels)
+	assert.Equal(t, map[string][]string{"Parts": {"Does", "Template", "Look", "Card: Wall"}}, labels)
 	labels, _ = use(api.ToolCall{Key: "fireball", Fields: []api.Field{{Name: "Does", Value: text("bursts")}, {Name: "Damage", Value: whole(10)}}})
-	assert.Equal(t, []string{"Does", "Look", "Effect", "Card: Fireball"}, labels["Parts"])
+	assert.Equal(t, []string{"Does", "Template", "Look", "Effect", "Card: Fireball"}, labels["Parts"])
 	assert.Equal(t, []string{"Enemy", "Damage", "Splash", "Slow", "goblin: 1 burst", "wolf: 1 burst", "ogre: 6 bursts", "ogre king: 48 bursts"}, labels["Stats"])
 
 	// There is a card with that key already, for something else.
@@ -323,6 +319,7 @@ func TestTheTowerWorkbenchOfDefense(t *testing.T) {
 	assert.Equal(t, "supplies-2", made.Key)
 	assert.Contains(t, made.Fields, api.Field{Name: "Tower", Value: text("supplies")})
 	assert.Contains(t, made.Fields, api.Field{Name: "Name", Value: text("Supplies")})
+	assert.Contains(t, made.Fields, api.Field{Name: "Template", Value: text("card")}, "as the other cards")
 }
 
 func TestPreviewsAreApart(t *testing.T) {
@@ -355,7 +352,7 @@ func TestPreviewsAreApart(t *testing.T) {
 }
 
 func TestWhatAPreviewShowsAtLeast(t *testing.T) {
-	g := &game{config: Config{Width: 320, Height: 180}}
+	g := &game{settings: api.GameSettings{Width: 320, Height: 180}}
 	area := func(x, y, width, height float64) scene.Rect {
 		return scene.Rect{Min: api.Vec2{X: x, Y: y}, Max: api.Vec2{X: x + width, Y: y + height}}
 	}

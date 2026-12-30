@@ -42,7 +42,7 @@ func TestSounds(t *testing.T) {
 	s := newSounds(anywhere{})
 	hit := silence(t, "hit.wav", 1)
 	start := func(path string) error {
-		_, err := s.play(api.Sound{File: api.SoundFile(path), Volume: 1}, &world{}, "", 1)
+		_, err := s.play(api.Sound{File: api.RefTo[api.SoundRef](path), Volume: 1}, &world{}, "", 1)
 		return err
 	}
 	play := func(times int, apart float64) int {
@@ -72,14 +72,14 @@ func TestSounds(t *testing.T) {
 
 func TestMusicFades(t *testing.T) {
 	s := newSounds(anywhere{})
-	calm := &scene.Music{File: api.SoundFile(silence(t, "calm.wav", 1)), Volume: 1}
-	wild := &scene.Music{File: api.SoundFile(silence(t, "wild.wav", 1)), Volume: 1}
+	calm := &scene.Music{File: api.RefTo[api.SoundRef](silence(t, "calm.wav", 1)), Volume: 1}
+	wild := &scene.Music{File: api.RefTo[api.SoundRef](silence(t, "wild.wav", 1)), Volume: 1}
 	plays := func(dt float64, music *scene.Music) map[string]float64 {
 		require.NoError(t, s.want(music))
 		require.NoError(t, s.update(dt))
 		levels := map[string]float64{}
 		for _, v := range s.voices {
-			levels[filepath.Base(string(v.sound.File))] = v.level
+			levels[filepath.Base(v.sound.File.String())] = v.level
 		}
 		return levels
 	}
@@ -93,18 +93,18 @@ func TestMusicFades(t *testing.T) {
 func TestSoundsInAGame(t *testing.T) {
 	click, tune := silence(t, "click.wav", 1), silence(t, "tune.wav", 1)
 	h := newHand(t,
-		withScript(part(t, "menu", "", &scene.Theme{ButtonSound: api.SoundFile(click)}), "Menu"),
+		withScript(part(t, "menu", "", &scene.Theme{ButtonSound: api.RefTo[api.SoundRef](click)}), "Menu"),
 		part(t, "Play", "menu", button(20, 10)),
-		part(t, "music", "", &scene.Music{File: api.SoundFile(tune), Volume: 0.5}),
+		part(t, "music", "", &scene.Music{File: api.RefTo[api.SoundRef](tune), Volume: 0.5}),
 	)
 	h.g.sounds.stop()
 	h.g.sounds.pause(false)
 	h.moves(0, 0)
-	assert.EqualValues(t, tune, h.g.music.File)
+	assert.Equal(t, tune, h.g.music.File.String())
 	h.presses(0, 0)
 	h.releases(0, 0)
 	require.Len(t, h.g.sounds.voices, 1)
-	assert.EqualValues(t, click, h.g.sounds.voices[0].sound.File)
+	assert.Equal(t, click, h.g.sounds.voices[0].sound.File.String())
 
 	logs := logged(t)
 	add(t, h.g, touchable("clock", "Clock", 50, 50))
@@ -115,7 +115,7 @@ func TestSoundsInAGame(t *testing.T) {
 	assert.Empty(t, h.g.ScriptProblem())
 
 	for wrong, music := range map[string]*scene.Music{
-		"load sound": {File: "missing.ogg", Volume: 1},
+		"load sound": {File: api.RefTo[api.SoundRef]("missing.ogg"), Volume: 1},
 		"Volume":     {Volume: 2},
 	} {
 		assert.ErrorContains(t, h.g.Apply(atTheEnd(h.g.current.scene, []scene.EntityData{part(t, "wrong", "", music)})), wrong)

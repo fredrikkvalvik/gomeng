@@ -3,12 +3,12 @@ package scripts
 import "github.com/fredrikkvalvik/gomeng/engine/script"
 
 func init() {
-	script.Register(func() script.Script { return &Crowd{Template: "walker", Count: 1000, PerRow: 40, Gap: 15} })
+	script.Register(func() script.Script { return &Crowd{Count: 1000, PerRow: 40, Gap: 15} })
 }
 
 // Crowd makes many copies of a template, in rows from where it is.
 type Crowd struct {
-	Template script.TemplateName
+	Template script.TemplateRef
 	Count    int
 	PerRow   int
 	Gap      float64 // pixels between two copies

@@ -10,6 +10,7 @@ import (
 
 	"github.com/fredrikkvalvik/gomeng/engine/gametest"
 	"github.com/fredrikkvalvik/gomeng/engine/script"
+	"github.com/fredrikkvalvik/gomeng/examples/swarm/scripts"
 )
 
 func skipIfShort(t *testing.T) {
@@ -27,7 +28,7 @@ type survivor struct {
 }
 
 func newSurvivor(t testing.TB, scene string) *survivor {
-	return &survivor{Game: gametest.StartAt(t, config, scene), t: t}
+	return &survivor{Game: gametest.StartAt(t, scripts.Host(), scene), t: t}
 }
 
 // newRun begins a run that is the same every time, because the scripts get a
@@ -247,10 +248,10 @@ func TestIsWon(t *testing.T) {
 		most = max(most, len(enemies))
 		for _, e := range enemies {
 			sprite, _ := script.Get[script.Sprite](e)
-			seen[string(sprite.Sheet)] = true
+			seen[sprite.Sheet.String()] = true
 		}
 		for _, sound := range s.Sounds() {
-			sounds[string(sound.File)] = true
+			sounds[sound.File.String()] = true
 		}
 	}
 	require.True(t, s.Shown("End"))
@@ -519,7 +520,7 @@ func TestStaysInPlace(t *testing.T) {
 			at := e.Position()
 			require.True(t, at.X >= 1.5 && at.Y >= 1.5 && at.X <= 60-1.5 && at.Y <= 45-1.5, "%v", at)
 			cell := tiles.CellAt(at)
-			if sprite, _ := script.Get[script.Sprite](e); sprite.Sheet != "bat" && tiles.InGroup(cell, "solid") {
+			if sprite, _ := script.Get[script.Sprite](e); sprite.Sheet.String() != "bat" && tiles.InGroup(cell, "solid") {
 				middle := tiles.Center(cell)
 				require.Greater(t, math.Hypot(at.X-middle.X, at.Y-middle.Y), 0.56)
 			}

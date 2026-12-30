@@ -24,13 +24,13 @@ const forest = `package forest
 
 import "github.com/fredrikkvalvik/gomeng/engine/script"
 
-type Forest struct{ Tree script.TemplateName }
+type Forest struct{ Tree script.TemplateRef }
 
 func (f *Forest) ScriptName() string             { return "Forest" }
 func (f *Forest) Update(script.Context, float64) {}
 
 func init() {
-	script.Register(func() script.Script { return &Forest{Tree: "pine"} })
+	script.Register(func() script.Script { return &Forest{} })
 	script.RegisterTool("Plant", plant)
 }
 
@@ -72,7 +72,8 @@ import (
 )
 
 func main() {
-	call := api.ToolCall{Tool: "example.com/forest.Forest/Plant", In3D: IN3D, Act: api.ToolAct{Kind: api.ToolStroke, Places: []api.Vec3{{X: 1, Y: 2, Z: 3}}}}
+	tree := []api.Field{{Name: "Tree", Value: api.Value{Kind: api.KindString, String: "pine"}}}
+	call := api.ToolCall{Tool: "example.com/forest.Forest/Plant", Fields: tree, In3D: IN3D, Act: api.ToolAct{Kind: api.ToolStroke, Places: []api.Vec3{{X: 1, Y: 2, Z: 3}}}}
 	answer, err := scripts.Host().RunTool(call)
 	fmt.Print(answer.Spawn, answer.Brush, err)
 }
@@ -143,11 +144,12 @@ func TestAToolFromAnotherModule(t *testing.T) {
 			tool := types.Scripts[0].Tools[0]
 			assert.Equal(t, "Plant", tool.Name)
 			assert.Equal(t, "example.com/forest.Forest/Plant", tool.ID, "or the program below has another one")
-			answer, err := host.RunTool(api.ToolCall{Tool: tool.ID, In3D: name == "deep", Act: api.ToolAct{Kind: api.ToolStroke, Places: []api.Vec3{{X: 1, Y: 2, Z: 3}}}})
+			tree := []api.Field{{Name: "Tree", Value: valueOf(t, "pine")}}
+			answer, err := host.RunTool(api.ToolCall{Tool: tool.ID, Fields: tree, In3D: name == "deep", Act: api.ToolAct{Kind: api.ToolStroke, Places: []api.Vec3{{X: 1, Y: 2, Z: 3}}}})
 			require.NoError(t, err)
 			assert.Equal(t, 3.0, answer.Brush)
 			require.Len(t, answer.Spawn, 1)
-			assert.Equal(t, api.ToolChild{Template: "pine", Place: want}, answer.Spawn[0])
+			assert.Equal(t, api.ToolChild{Template: api.RefTo[api.TemplateRef]("pine"), Place: want}, answer.Spawn[0])
 			assert.Equal(t, fmt.Sprint(answer.Spawn, answer.Brush, nil), runGo(t, filepath.Join(dir, name), "run", "."), "a release answers the same")
 		})
 	}

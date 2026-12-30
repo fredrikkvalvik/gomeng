@@ -39,46 +39,23 @@ func entity(component string) string {
 }
 
 func TestCheck(t *testing.T) {
+	engine, err := filepath.Abs("..")
+	require.NoError(t, err)
 	dir := folder(t, map[string]string{
-		"main.go": `package main
-
-import "mygame/scripts"
-
-func main() { scripts.Run(nil) }
-`,
-		"scripts/scripts.go": `package scripts
-
-type context interface {
-	SwitchScene(string)
-	Spawn(string, int)
-	Play(string)
-}
-
-func Run(ctx context) {
-	ctx.SwitchScene("main")
-	ctx.SwitchScene("gone")
-	ctx.Spawn("ghost", 1)
-	ctx.Play("assets/tune.ogg")
-	ctx.Play("assets/Hero.PNG")
-	ctx.Play("assets/part" + "1.png")
-	ctx.Play("notes/readme.toml")
-	_ = "a text that ends with .png"
-	_ = engine.Config{Scene: "main", Global: "lost"}
-}
-`,
-		"scripts/scripts_test.go": "package scripts\n\nvar _ = \"assets/only-in-a-test.png\"\n",
-		"notes/readme.toml":       "",
-		"assets/hero.png":         "",
-		"assets/it's.png":         "",
-		"assets/hero.psd":         "",
-		"assets/.hidden.png":      "",
-		"data/foes.toml":          "format = 1\n\n[[entry]]\nkey = \"imp\"\npicture = \"assets/imp.png\"\nmore = [{ sound = \"assets/imp.wav\" }]\n",
-		"data/broken.toml":        "format = ",
-		"scenes/main.toml":        entity("type = \"Sprite\"\nimage = \"assets/Hero.png\""),
-		"assets/tree/tree.gltf":   `{"asset": {"version": "2.0"}, "buffers": [{"uri": "tree.bin", "byteLength": 4}], "images": [{"uri": "Bark.jpg"}, {"uri": "../leaf%20green.png"}]}`,
-		"assets/tree/bark.jpg":    "",
-		"assets/broken.glb":       "glTF",
-		"templates/foe.toml":      entity("type = \"Script\"\nname = \"Foe\"\nfields = { Look = \"assets/foe.png\" }"),
+		"game.toml":             "format = 1\nstart = \"main\"\nglobal = \"lost\"\n",
+		"notes/readme.png":      "",
+		"go.mod":                "\nrequire " + engineModule + " v0.0.0\n\nreplace " + engineModule + " => " + engine + "\n",
+		"assets/hero.png":       "",
+		"assets/it's.png":       "",
+		"assets/hero.psd":       "",
+		"assets/.hidden.png":    "",
+		"data/foes.toml":        "format = 1\n\n[[entry]]\nkey = \"imp\"\npicture = \"assets/imp.png\"\nmore = [{ sound = \"assets/imp.wav\" }, { sound = \"notes/readme.png\" }]\n",
+		"data/broken.toml":      "format = ",
+		"scenes/main.toml":      entity("type = \"Sprite\"\nimage = \"assets/Hero.png\""),
+		"assets/tree/tree.gltf": `{"asset": {"version": "2.0"}, "buffers": [{"uri": "tree.bin", "byteLength": 4}], "images": [{"uri": "Bark.jpg"}, {"uri": "../leaf%20green.png"}]}`,
+		"assets/tree/bark.jpg":  "",
+		"assets/broken.glb":     "glTF",
+		"templates/foe.toml":    entity("type = \"Script\"\nname = \"Foe\"\nfields = { Look = \"assets/foe.png\" }"),
 		"scenes/placed.toml": `format = 2
 
 [[entity]]
@@ -133,16 +110,12 @@ template = "nobody"
 		"scenes/placed.toml: Hero, Script: assets/other.png is not there",
 		`scenes/placed.toml: entity "Hero" (b): the value set for gone, Layer is not used: the template has no such part`,
 		`scenes/placed.toml: entity "nobody" (c): there is no template nobody`,
-		"scripts/scripts.go:11: scenes/gone.toml is not there",
-		"scripts/scripts.go:12: templates/ghost.toml is not there",
-		"scripts/scripts.go:13: assets/tune.ogg is not there",
-		"scripts/scripts.go:14: assets/Hero.PNG is called assets/hero.png: capital letters count",
-		"scripts/scripts.go:18: scenes/lost.toml is not there",
-		"scripts/scripts.go:16: notes/readme.toml is not in a release, which only has the folders assets, data, scenes, templates",
+		"game.toml: scenes/lost.toml is not there",
+		"data/foes.toml: imp: notes/readme.png is not in a release, which only has game.toml, assets, data, scenes, templates",
 	}, got)
 
 	_, err = Export(t.Context(), dir, Targets()...)
-	assert.ErrorContains(t, err, "scenes/gone.toml is not there")
+	assert.ErrorContains(t, err, "scenes/lost.toml is not there")
 	assert.NoDirExists(t, filepath.Join(dir, Dir))
 }
 
@@ -198,6 +171,7 @@ func main() {
 		"assets/tree.gltf":   `{"asset": {"version": "2.0"}, "buffers": [{"uri": "tree.bin", "byteLength": 1}]}`,
 		"assets/tree.bin":    "x",
 		"scenes/main.toml":   "format = 1\n",
+		"game.toml":          "format = 1\nstart = \"main\"\n",
 		"data/.DS_Store":     "x",
 	})
 	here := Target{runtime.GOOS, runtime.GOARCH}
@@ -211,7 +185,7 @@ func main() {
 	run.Dir = t.TempDir()
 	out, err := run.CombinedOutput()
 	require.NoError(t, err, string(out))
-	assert.Equal(t, "assets/my hæro.png\nassets/tree.bin\nassets/tree.gltf\nscenes/main.toml\n", string(out))
+	assert.Equal(t, "assets/my hæro.png\nassets/tree.bin\nassets/tree.gltf\ngame.toml\nscenes/main.toml\n", string(out))
 
 	require.NoError(t, os.WriteFile(filepath.Join(dir, "wrong.go"), []byte("package main\n\nvar x int = nothing\n"), 0o644))
 	_, err = Export(t.Context(), dir, here)

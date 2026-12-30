@@ -6,10 +6,12 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/fredrikkvalvik/gomeng/engine/gametest"
+
+	"{{.Module}}/scripts"
 )
 
 func TestThePlayerWalks(t *testing.T) {
-	g := gametest.Start(t, config)
+	g := gametest.Start(t, scripts.Host())
 	before := g.Find("Player").Position()
 	g.Hold("right")
 	g.Wait(0.5)

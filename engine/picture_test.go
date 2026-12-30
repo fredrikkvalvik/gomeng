@@ -39,7 +39,7 @@ func TestPicturesOfAnyPart(t *testing.T) {
 	h := newRoom(t, part(t, "panel", "", &scene.Panel{Size: api.Vec2{X: 20, Y: 20}, Color: "#00ff00"}))
 	for name, small := range map[string]bool{"in the size of the picture": false, "on a small screen": true} {
 		t.Run(name, func(t *testing.T) {
-			h.g.config.SmallScreen = small
+			h.g.settings.SmallScreen = small
 			for _, scale := range []float64{0.5, 1, 1.37, 4, 25} {
 				for _, middle := range []api.Vec2{{X: 100, Y: 50}, {X: 93.3, Y: 41.8}, {X: 260, Y: -30}} {
 					h.g.Entity("panel").Transform.Position = api.Vec2{X: middle.X / 10, Y: middle.Y / 10}

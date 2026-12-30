@@ -9,7 +9,8 @@ func init() {
 // Road is on the map. It knows where cards block the way, sends goblins down the
 // road, and tells them how to get to the other end.
 type Road struct {
-	Pause float64 // seconds between two goblins
+	Pause  float64 // seconds between two goblins
+	Goblin script.TemplateRef
 
 	state roadState
 }
@@ -30,7 +31,7 @@ func (r *Road) Send(ctx script.Context, due GoblinDue) {
 	ctx.After(r.Pause, GoblinDue{})
 	if tiles, ok := ctx.Map(); ok {
 		start, _ := ends(tiles)
-		ctx.SpawnUnder(ctx.ID(), "goblin", tiles.Center(start))
+		ctx.SpawnUnder(ctx.ID(), r.Goblin, tiles.Center(start))
 	}
 }
 

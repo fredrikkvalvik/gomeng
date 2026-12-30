@@ -24,6 +24,8 @@ func Run(ctx context.Context, dir string, out, problems io.Writer) error {
 	program, err := Build(ctx, dir, temporary, "game")
 	if err == nil {
 		err = play(ctx, dir, program, out, problems)
+	} else {
+		err = errors.Join(err, Fits(ctx, dir))
 	}
 	if ctx.Err() != nil {
 		return nil // whoever ended it knows
@@ -74,7 +76,7 @@ func Test(ctx context.Context, dir string, out io.Writer) error {
 		failed = failed || err != nil
 	}
 	if failed {
-		return errors.New("the tests failed")
+		return errors.Join(errors.New("the tests failed"), Fits(ctx, dir))
 	}
 	return nil
 }

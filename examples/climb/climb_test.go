@@ -12,6 +12,7 @@ import (
 
 	"github.com/fredrikkvalvik/gomeng/engine/gametest"
 	"github.com/fredrikkvalvik/gomeng/engine/script"
+	"github.com/fredrikkvalvik/gomeng/examples/climb/scripts"
 )
 
 func skipIfShort(t *testing.T) {
@@ -32,7 +33,7 @@ type climber struct {
 
 // newClimber returns the game at the start of a scene.
 func newClimber(t *testing.T, scene string) *climber {
-	c := &climber{Game: gametest.StartAt(t, config, scene), t: t}
+	c := &climber{Game: gametest.StartAt(t, scripts.Host(), scene), t: t}
 	c.tick()
 	return c
 }

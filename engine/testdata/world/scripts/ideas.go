@@ -7,19 +7,19 @@ func init() {
 	script.RegisterPreview(func(p script.Preview, key script.Ref[Idea]) {
 		idea, _ := key.Get()
 		if idea.Stuck {
-			p.Spawn("enemy", script.Vec2{})
+			p.Spawn(idea.Template, script.Vec2{})
 			p.Update(func(float64) { select {} })
 			return
 		}
 		if idea.Herd {
-			herd(p)
+			herd(p, idea.Template)
 			return
 		}
 		if !idea.Solid {
-			p.Spawn("enemy", script.Vec2{})
+			p.Spawn(idea.Template, script.Vec2{})
 			return
 		}
-		crate := p.Spawn3D("crate", script.Vec3{X: idea.Far})
+		crate := p.Spawn3D(idea.Template, script.Vec3{X: idea.Far})
 		target := p.Handle3D("Target", script.Vec3{X: 6})
 		p.Handle3D("Start", script.Vec3{})
 		passed := 0.0
@@ -38,24 +38,25 @@ func init() {
 }
 
 // herd is a preview with three enemies, and as many more as the editor remembers.
-func herd(p script.Preview) {
+func herd(p script.Preview, enemy script.TemplateRef) {
 	for i := range 3 {
-		p.Spawn("enemy", script.Vec2{X: 10 * float64(i)})
+		p.Spawn(enemy, script.Vec2{X: 10 * float64(i)})
 	}
 	more := script.Remember(p, "more", 0)
 	made := 0
 	p.Update(func(float64) {
 		for ; made < *more; made++ {
-			p.Spawn("enemy", script.Vec2{})
+			p.Spawn(enemy, script.Vec2{})
 		}
 	})
 }
 
 // Idea is data with a preview: something in 2D, or a crate in the 3D world.
 type Idea struct {
-	Solid bool
-	Far   float64
-	Lasts float64 // seconds until the preview starts over; 0 for ever
-	Herd  bool    // it is several enemies
-	Stuck bool    // it waits for something that never comes
+	Template script.TemplateRef // what the preview shows
+	Solid    bool               // that is in the 3D world
+	Far      float64
+	Lasts    float64 // seconds until the preview starts over; 0 for ever
+	Herd     bool    // it is several enemies
+	Stuck    bool    // it waits for something that never comes
 }

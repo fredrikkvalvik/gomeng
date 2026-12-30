@@ -6,18 +6,18 @@ import (
 
 	"github.com/stretchr/testify/assert"
 
-	"github.com/fredrikkvalvik/gomeng/engine"
+	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/gametest"
 	"github.com/fredrikkvalvik/gomeng/engine/testdata/world/scripts"
 )
 
 func TestMain(m *testing.M) { gametest.Main(m) }
 
-var config = engine.Config{Width: 200, Height: 100, Scripts: scripts.Host(), Scene: "main", Global: "global"}
+var host = scripts.Host()
 
 func TestGame(t *testing.T) {
 	t.Chdir("../testdata/world")
-	g := gametest.Start(t, config)
+	g := gametest.Start(t, host)
 	assert.Equal(t, "main", g.Scene())
 	at := g.Find("First").Position()
 	g.Wait(0.5)
@@ -29,13 +29,14 @@ func TestGame(t *testing.T) {
 	g.Find("Second").JoinGroup("late")
 	assert.Len(t, g.Group("late"), 1)
 
-	g = gametest.Start(t, config)
+	g = gametest.Start(t, host)
 	assert.Equal(t, at, g.Find("First").Position(), "it starts over")
 	assert.True(t, g.Shown("Child"))
-	g.SetField(g.Find("First"), "Do", "switch other")
+	g.SetField(g.Find("First"), "Next", "other")
+	g.SetField(g.Find("First"), "Do", "switch")
 	var do string
 	g.Field(g.Find("First"), "Do", &do)
-	assert.Equal(t, "switch other", do)
+	assert.Equal(t, "switch", do)
 	g.WaitUntil("the next scene", 1, func() bool { return g.Scene() == "other" })
 	assert.Equal(t, 1., g.Speed())
 	g.Find("Other").SetRotation(30)
@@ -47,12 +48,16 @@ func TestGame(t *testing.T) {
 	assert.Empty(t, g.Problem())
 	assert.Empty(t, g.Logs())
 
-	assert.Equal(t, "other", gametest.StartAt(t, config, "other").Scene())
+	assert.Equal(t, "other", gametest.StartAt(t, host, "other").Scene())
 }
 
 func TestPicture(t *testing.T) {
 	t.Chdir("../testdata/world")
-	picture := gametest.Start(t, config).Picture()
+	picture := gametest.Start(t, host).Picture()
 	assert.Equal(t, image.Rect(0, 0, 1800, 900), picture.Bounds(), "the screen of 200 by 100, enlarged")
 	assert.True(t, picture.(*image.RGBA).Opaque(), "where the game shows nothing, it is black")
+
+	square := gametest.StartWith(t, host, func(s *api.GameSettings) { s.Width = 100 }).Picture()
+	assert.Equal(t, image.Rect(0, 0, 1000, 1000), square.Bounds())
+	assert.Equal(t, picture.Bounds(), gametest.Start(t, host).Picture().Bounds(), "only that game had other settings")
 }

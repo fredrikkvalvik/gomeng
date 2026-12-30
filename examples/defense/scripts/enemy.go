@@ -16,7 +16,11 @@ const (
 )
 
 // Enemy walks to the castle until it has no health left.
-type Enemy struct{ state enemyState }
+type Enemy struct {
+	Fall script.SoundRef
+
+	state enemyState
+}
 
 type enemyState struct {
 	Kind   script.Ref[EnemyKind]
@@ -39,10 +43,10 @@ func (e *Enemy) Become(ctx script.Context, be BeEnemy) {
 	kind := enemyOf(be.Kind)
 	e.state = enemyState{Kind: be.Kind, Number: be.Number, Way: be.Way, Speed: kind.Speed, Health: kind.Health, Most: kind.Health}
 	sprite, _ := script.Get[script.Sprite](ctx)
-	sprite.Sheet = script.SheetRef(kind.Sheet)
+	sprite.Sheet = kind.Sheet
 	script.Set(ctx, sprite)
 	if health, ok := ctx.Child("Health"); ok {
-		sheet, _ := kind.Sheet.Get()
+		sheet, _ := script.SheetOf(kind.Sheet)
 		health.SetPosition(script.Vec2{Y: -(sheet.FrameSize.Y/2 + 3) / unitPixels})
 	}
 }
@@ -83,7 +87,7 @@ func (e *Enemy) Suffer(ctx script.Context, hit Hit) {
 	}
 	e.state.Health -= hit.Damage
 	if e.state.Health <= 0 {
-		ctx.Play("assets/fall.wav")
+		ctx.Play(e.Fall)
 		e.leave(ctx, 0)
 		return
 	}

@@ -9,19 +9,8 @@ import (
 	"github.com/fredrikkvalvik/gomeng/examples/defense/scripts"
 )
 
-var config = engine.Config{
-	ID:         "gomeng-defense-3",
-	Title:      "Castle and Cards",
-	Width:      320,
-	Height:     180,
-	UnitPixels: 16, // a tile is one unit
-	Scripts:    scripts.Host(),
-	Scene:      "menu",
-	Global:     "global", // the Theme and the music for all scenes
-}
-
 func main() {
-	if err := engine.Run(config); err != nil {
+	if err := engine.Run(scripts.Host()); err != nil {
 		log.Fatal(err)
 	}
 }

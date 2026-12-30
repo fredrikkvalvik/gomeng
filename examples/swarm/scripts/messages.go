@@ -48,6 +48,7 @@ type Flight struct {
 
 // Circling tells the blades how they are now.
 type Circling struct {
+	Blade                       script.TemplateRef
 	Count                       int
 	Radius, Speed, Damage, Push float64
 }

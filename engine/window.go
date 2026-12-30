@@ -10,7 +10,7 @@ import (
 // runWithEditor runs a game whose window shows only while it plays.
 func (g *game) runWithEditor() error {
 	w := &editedGame{game: g}
-	o := window.Options{Title: g.config.Title, Size: g.windowSize, Position: g.editor.Window(), Hidden: true, KeepsOpen: true}
+	o := window.Options{Title: g.settings.Title, Size: g.windowSize, Position: g.editor.Window(), Hidden: true, KeepsOpen: true}
 	if o.Position != nil {
 		// A new version that goes on playing was made by saving a file, so the
 		// user is typing in another window.

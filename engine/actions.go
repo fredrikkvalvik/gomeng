@@ -13,6 +13,7 @@ import (
 // useData takes what the engine itself needs from the game's data, whenever that has
 // changed.
 func (g *game) useData(tables []api.DataTable) {
+	g.useSettings(tables)
 	g.useSheets(tables)
 	g.useActions(tables)
 }

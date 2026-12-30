@@ -7,7 +7,10 @@ func init() {
 }
 
 // Coin is there to be taken.
-type Coin struct{ Taken bool }
+type Coin struct {
+	Sound script.SoundRef
+	Taken bool
+}
 
 func (c *Coin) ScriptName() string { return "Coin" }
 
@@ -20,7 +23,7 @@ func (c *Coin) Take(ctx script.Context, touched Touched) {
 		return
 	}
 	c.Taken = true
-	ctx.Play("assets/coin.wav")
+	ctx.Play(c.Sound)
 	ctx.Announce(CoinTaken{})
 	vanish(ctx, script.Vec2{Y: -0.875}, 0.3)
 }

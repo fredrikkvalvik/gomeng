@@ -12,6 +12,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/fredrikkvalvik/gomeng/engine/api"
 )
 
 const windyScripts = `package scripts
@@ -88,13 +90,13 @@ func (w *windy) write(name, text string) {
 }
 
 func (w *windy) start() error {
-	g, err := newGame(Config{Width: 200, Height: 100, Scene: "main"})
+	g, err := newGame(api.GameSettings{Width: 200, Height: 100}, nil)
 	if err != nil {
 		return err
 	}
 	w.t.Cleanup(g.scripts.Close)
 	w.game = g
-	return g.open()
+	return g.open(api.RefTo[api.SceneRef]("main"))
 }
 
 // change writes other scripts and waits until the log has some text.

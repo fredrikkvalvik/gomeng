@@ -33,8 +33,8 @@ func (s *Session) partsOf(t *table, key string) (parts []Part, err error) {
 	}
 	types := *s.data.types
 	for _, r := range data.References(types, types.Structs[s.typeOf(t).Struct].Fields, t.Entries[at].Fields) {
-		part := Part{r.Table, r.Key}
-		if data.IsItem(r.Path) && r.Table != api.SheetTable && part != (Part{t.Name, key}) && !slices.Contains(parts, part) {
+		part := Part{r.To.Kind.Table, r.To.Name}
+		if data.IsItem(r.Path) && r.To.Kind.What == api.RefData && part.Table != api.SheetTable && part != (Part{t.Name, key}) && !slices.Contains(parts, part) {
 			parts = append(parts, part)
 		}
 	}
@@ -47,7 +47,7 @@ func (s *Session) partsOf(t *table, key string) (parts []Part, err error) {
 	}
 	owner := Place{Table: t.Name, Key: key}
 	return slices.DeleteFunc(parts, func(p Part) bool {
-		return !s.has(p) || slices.ContainsFunc(uses, func(u Use) bool { return u.Table == p.Table && u.Key == p.Key && u.At != owner })
+		return !s.has(p) || slices.ContainsFunc(uses, func(u Use) bool { return u.To == entryTarget(p.Table, p.Key) && u.At != owner })
 	}), nil
 }
 
@@ -104,7 +104,7 @@ func (w *Workbench) DuplicateEntry(table, original string, withParts bool) (key 
 		}
 		types := *s.data.types
 		for in, changed := range keys {
-			for _, f := range data.Redirect(types, types.Structs[s.typeOf(t).Struct].Fields, copied.Fields, in, changed) {
+			for _, f := range data.Redirect(types, types.Structs[s.typeOf(t).Struct].Fields, copied.Fields, entryTarget(in, "").Kind, changed) {
 				copied.Fields = slices.Clone(copied.Fields)
 				copied.Fields[slices.IndexFunc(copied.Fields, func(old api.Field) bool { return old.Name == f.Name })] = f
 			}
@@ -154,7 +154,7 @@ func (w *Workbench) AddPart(table, owner string, path ...string) (key string, er
 		if shape.Item != nil {
 			shape = *shape.Item
 		}
-		to, err := s.editable(shape.RefersTo)
+		to, err := s.editable(shape.Refers.Table)
 		if err != nil {
 			return nil, err
 		}

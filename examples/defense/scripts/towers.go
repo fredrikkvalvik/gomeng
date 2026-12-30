@@ -7,10 +7,7 @@ import (
 
 func init() {
 	script.RegisterData("towers", func() TowerKind {
-		return TowerKind{
-			Look: script.Sprite{Sheet: "things"}, Does: shoots, Range: 2.5, Pause: 1,
-			Shot: script.Sprite{Sheet: "shots"}, Flight: trajectory.Trajectory{Speed: 11.25}, Projectile: "shot", Effect: "burst",
-		}
+		return TowerKind{Does: shoots, Range: 2.5, Pause: 1, Flight: trajectory.Trajectory{Speed: 11.25}}
 	})
 }
 
@@ -28,8 +25,9 @@ func (d deed) Choices() []string { return []string{string(shoots), string(blocks
 // TowerKind is everything there is to know about what a card can put on the map.
 // They are in data/towers.toml.
 type TowerKind struct {
-	Look script.Sprite
-	Does deed
+	Look     script.Sprite
+	Does     deed
+	Template script.TemplateRef // what stands on the map, with the script Tower, or Trap if it bursts
 
 	Range  float64               `gizmo:"radius"` // how far it shoots, in units
 	Pause  float64               // seconds between two shots
@@ -39,8 +37,12 @@ type TowerKind struct {
 	Splash float64 // units around the hit in which everything is hurt, or 0
 	Slow   float64 // seconds that those who are hit walk at half speed
 
-	Projectile script.TemplateName // what flies, with the script Shot
-	Effect     script.TemplateName // what a splash looks like, with the script Burst
+	Projectile script.TemplateRef // what flies, with the script Shot
+	Effect     script.TemplateRef // what a splash looks like, with the script Burst
+
+	// TriedOn stands in for the map in the preview, with the script FiringRange. The game does
+	// not use it. It is here because a preview has nothing else that could say it.
+	TriedOn script.TemplateRef
 }
 
 // reach is how far it does something, in units.

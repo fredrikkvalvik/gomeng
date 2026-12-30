@@ -100,6 +100,22 @@ Each step has its API, editor, examples, packages and guide, and passes `mise ru
 
 Connecting files again that were renamed outside the editor; a field that takes only entities with a certain script; dragging files onto fields; groups of sounds, with the plan for sound.
 
+## Outcome
+
+In progress: steps 1 and 2 are built.
+
+Step 2, and where it differs from the plan:
+
+- **`SheetRef` came already here,** because the component `Sprite` has one, and one kind left out would have needed its own path. `script.SheetOf(ref)` returns the entry.
+- **The part that all references share is exported** as `api.Named`. Interpreted code cannot call the methods of an embedded type that is not. Its text cannot be set from a script.
+- **The settings are a table of data** with one entry for the engine and the editor. So the form, undo, "Used by" and the selector work without code of their own.
+- **`gomeng update` makes `game.toml`** from the code of an older game, if every setting there is a plain value. It leaves `main.go` alone. In all other cases the message has the text for the file, or says what goes in it.
+- **`gomeng check` does not look for names in code** any more. There are none to find.
+- **Tests change settings** with `gametest.StartWith`.
+- **Deleting a scene or template can be undone,** and so the editor does not ask first.
+- **A tool of the editor gets its template from a field** of its script.
+- **There are no tables with one entry** that only hold what code needs. The examples had some for a while, called `kit`. The script that uses something has the field.
+
 ## How to try it
 
 1. `mise run editor defense`: make a new scene the start scene, delete the old one, and undo.

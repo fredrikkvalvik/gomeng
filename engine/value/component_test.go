@@ -15,12 +15,12 @@ type base struct{ A int }
 
 func TestComponentFields(t *testing.T) {
 	type sail struct {
-		Way    api.Vec2      `gizmo:"point"`
-		Size   api.Vec3      `least:"0.5" most:"2"`
-		Weight float32       `above:"0"`
-		Holes  uint8         `most:"3"`
-		Steps  float64       `whole:"true"`
-		Sound  api.SoundFile // it has no limits
+		Way    api.Vec2     `gizmo:"point"`
+		Size   api.Vec3     `least:"0.5" most:"2"`
+		Weight float32      `above:"0"`
+		Holes  uint8        `most:"3"`
+		Steps  float64      `whole:"true"`
+		Sound  api.SoundRef // it has no limits
 		Sheet  api.SheetRef
 		Torn   bool
 	}
@@ -39,8 +39,8 @@ func TestComponentFields(t *testing.T) {
 		"Steps":  {Least: -none, Most: none, Whole: true},
 	}, limits)
 	assert.Equal(t, "point", fields[0].Gizmo)
-	assert.Equal(t, api.FileSound, fields[5].Shape.File)
-	assert.Equal(t, api.SheetTable, fields[6].Shape.RefersTo)
+	assert.Equal(t, api.RefKind{What: api.RefSound}, fields[5].Shape.Refers)
+	assert.Equal(t, api.RefKind{What: api.RefData, Table: api.SheetTable}, fields[6].Shape.Refers)
 }
 
 func TestWhatAComponentCannotHave(t *testing.T) {

@@ -9,16 +9,8 @@ import (
 	"github.com/fredrikkvalvik/gomeng/examples/bird/scripts"
 )
 
-var config = engine.Config{
-	Title:   "Bird",
-	Width:   288,
-	Height:  320,
-	Scripts: scripts.Host(),
-	Scene:   "main",
-}
-
 func main() {
-	if err := engine.Run(config); err != nil {
+	if err := engine.Run(scripts.Host()); err != nil {
 		log.Fatal(err)
 	}
 }

@@ -11,7 +11,11 @@ func init() {
 }
 
 // Ending is the window of the last scene.
-type Ending struct{}
+type Ending struct {
+	Tune script.Ref[Tune]
+	Bell script.SoundRef
+	Menu script.SceneRef // the main menu
+}
 
 func (e *Ending) ScriptName() string { return "Ending" }
 
@@ -23,8 +27,8 @@ func (e *Ending) Handlers() []script.Handler {
 func (e *Ending) Start(ctx script.Context) {
 	ctx.DeleteGame(savedGame)
 	ctx.Announce(StoryAsked{From: ctx.ID()})
-	ctx.Announce(TuneAsked{Name: "village"})
-	ctx.Play("assets/bell.wav")
+	ctx.Announce(TuneAsked{Tune: e.Tune})
+	ctx.Play(e.Bell)
 	open(ctx)
 }
 
@@ -35,5 +39,5 @@ func (e *Ending) Follow(ctx script.Context, changed StoryChanged) {
 }
 
 func (e *Ending) Press(ctx script.Context, pressed script.Pressed) {
-	ctx.Announce(TravelAsked{Scene: "menu"})
+	ctx.Announce(TravelAsked{Scene: e.Menu})
 }

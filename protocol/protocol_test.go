@@ -37,7 +37,7 @@ func TestEveryMessageArrives(t *testing.T) {
 	levels := api.Shape{Kind: api.KindList, Item: &api.Shape{Kind: api.KindStruct, Struct: 0}} // it holds itself
 	types := api.Types{
 		Data:    []api.DataType{{Name: "enemies", Struct: 0, Fresh: fields}},
-		Scripts: []api.ScriptType{{Name: "Mover", Fields: []api.FieldShape{{Name: "Kind", Shape: api.Shape{Kind: api.KindString, RefersTo: "enemies"}}}}},
+		Scripts: []api.ScriptType{{Name: "Mover", Fields: []api.FieldShape{{Name: "Kind", Shape: api.Shape{Kind: api.KindString, Refers: api.RefKind{What: api.RefData, Table: "enemies"}}}}}},
 		Structs: []api.StructShape{{Fields: []api.FieldShape{{Name: "Levels", Shape: levels}, {Name: "Mood", Shape: api.Shape{Kind: api.KindString, Choices: []string{"calm"}}}}}},
 	}
 
@@ -45,7 +45,6 @@ func TestEveryMessageArrives(t *testing.T) {
 	placement := Placement{Entity: "a", Look: transform.Matrix(), Parent: transform.Matrix(), Areas: []scene.Rect{{Max: api.Vec2{X: 1, Y: 2}}}}
 	messages := []Message{
 		Hello{Version: Version},
-		Scenes{Start: "scenes/main.toml", Global: "scenes/global.toml"},
 		EntityState{ID: "a", Transform: scene.NewTransform(), Components: []ComponentState{{Type: "Script", Script: "Mover", Fields: fields}}},
 		Select{Entity: "a"},
 		Select{},

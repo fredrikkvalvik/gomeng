@@ -8,10 +8,12 @@ position = [0.0, 0.0]
 [[entity.component]]
 type = "Script"
 name = "Rules"
+fields = { Horn = "assets/horn.wav" }
 
 [[entity.component]]
 type = "Script"
 name = "Saver"
+fields = { Menu = "menu" }
 
 [[entity]]
 id = "cam3ra"
@@ -45,6 +47,7 @@ rows = [
 [[entity.component]]
 type = "Script"
 name = "Ground"
+fields = { Play = "assets/play.wav" }
 
 [[entity.component]]
 type = "Script"
@@ -68,6 +71,7 @@ frame = 0
 [[entity.component]]
 type = "Script"
 name = "Castle"
+fields = { Hurt = "assets/hurt.wav" }
 
 [[entity]]
 id = "k63ti5"
@@ -412,6 +416,7 @@ width = 0.0
 [[entity.component]]
 type = "Script"
 name = "Hint"
+fields = { No = "assets/no.wav" }
 
 [[entity]]
 id = "a8yfh2"
@@ -942,6 +947,7 @@ type = "Menu"
 [[entity.component]]
 type = "Script"
 name = "Ending"
+fields = { Game = "main", Lose = "assets/lose.wav", Menu = "menu", Win = "assets/win.wav" }
 
 [[entity]]
 id = "cabn8r"

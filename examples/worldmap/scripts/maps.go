@@ -15,6 +15,9 @@ func init() {
 
 // WorldMap is an entry of the table maps.
 type WorldMap struct {
+	PlaceTemplate script.TemplateRef // what each place is made of, with the script PlaceView
+	PathTemplate  script.TemplateRef // the same for each path, with the script PathView
+
 	Places []Place
 	Paths  []Path
 }
@@ -56,11 +59,11 @@ func (v *MapView) Start(ctx script.Context) {
 		from, ok := m.at(path.From)
 		to, too := m.at(path.To)
 		if ok && too {
-			ctx.Send(ctx.Spawn("path", from), Connect{From: from, To: to})
+			ctx.Send(ctx.Spawn(m.PathTemplate, from), Connect{From: from, To: to})
 		}
 	}
 	for _, p := range m.Places {
-		ctx.Send(ctx.Spawn("place", p.At), BePlace{Place: p})
+		ctx.Send(ctx.Spawn(m.PlaceTemplate, p.At), BePlace{Place: p})
 	}
 }
 

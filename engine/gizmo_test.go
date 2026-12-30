@@ -39,9 +39,9 @@ func TestGizmoGeometry(t *testing.T) {
 					change(&parent.Transform, &child.Transform)
 					h := newMapper(t, parent, child, placed(part(t, "cam", "", &scene.Camera{Zoom: 2}), 1, 1),
 						placed(part(t, "next", "world"), 0, 0))
-					was := h.g.config.UnitPixels // tests share the game
-					h.g.config.UnitPixels = unit
-					t.Cleanup(func() { h.g.config.UnitPixels = was })
+					was := h.g.settings.UnitPixels // tests share the game
+					h.g.settings.UnitPixels = unit
+					t.Cleanup(func() { h.g.settings.UnitPixels = was })
 					p, e := h.placement("it"), h.g.Entity("it")
 					// Beside is where a sibling with that position is.
 					h.g.Entity("next").Transform.Position = api.Vec2{X: 2 + 2.6, Y: 1 - 1.5}

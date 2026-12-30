@@ -13,12 +13,14 @@ import (
 	"path/filepath"
 	"runtime"
 	"runtime/debug"
+
+	"github.com/fredrikkvalvik/gomeng/engine/api"
 )
 
 // keepLog writes the log to a file in the directory of the saves as well, with the
 // crash if there is one, so that a player can send it. The one of the time before
 // stays, because a player may have started the game again.
-func keepLog(dir string, cfg Config) error {
+func keepLog(dir string, settings api.GameSettings) error {
 	if dir == "" {
 		return nil // the game has no ID
 	}
@@ -35,7 +37,7 @@ func keepLog(dir string, cfg Config) error {
 	}
 	// The file comes first: a Windows game has no terminal, so writing there fails.
 	log.SetOutput(io.MultiWriter(file, os.Stderr))
-	fmt.Fprintf(file, "%s, version %d, code %s, %s/%s\n", cfg.Title, cfg.Version, codeVersion(), runtime.GOOS, runtime.GOARCH)
+	fmt.Fprintf(file, "%s, version %d, code %s, %s/%s\n", settings.Title, settings.Version, codeVersion(), runtime.GOOS, runtime.GOARCH)
 	return debug.SetCrashOutput(file, debug.CrashOptions{})
 }
 

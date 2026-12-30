@@ -61,6 +61,13 @@ var inMenuOf = map[string]func(e *editortest.Editor, label string){
 	"template":  func(e *editortest.Editor, label string) { pickInProject(e, "rock", label) },
 	"templates": func(e *editortest.Editor, label string) { pickInProject(e, "Stones", label) },
 	"project":   func(e *editortest.Editor, label string) { showProject(e); e.Choose("New", label) },
+	"file": func(e *editortest.Editor, label string) {
+		e.Panel("Files", func(files *editortest.Scope) {
+			files.Choose("Kind of file", "Images")
+			files.RightClick("box.png")
+		})
+		e.Click(label)
+	},
 }
 
 func showProject(e *editortest.Editor) {
@@ -88,7 +95,7 @@ func pickInList(e *editortest.Editor, list, label string) {
 // scenesAndData returns the files of a project that commands can change.
 func scenesAndData(t *testing.T, e *editortest.Editor) map[string]string {
 	t.Helper()
-	files := map[string]string{}
+	files := map[string]string{"game.toml": e.Read("game.toml")}
 	for _, folder := range []string{"scenes", "templates", "data"} {
 		names, err := filepath.Glob(filepath.Join(e.Dir, folder, "*"))
 		require.NoError(t, err)
@@ -107,7 +114,7 @@ func TestUndoTakesBackEveryCommand(t *testing.T) {
 			t.Run(kind+"/"+c.ID, func(t *testing.T) {
 				editortest.Run(t, threes, func(t *testing.T, e *editortest.Editor) {
 					in := inMenuOf[kind]
-					if c.Stays || kind == "window" || c.ID == "go" {
+					if c.Stays || kind == "window" || c.ID == "go" || c.ID == "uses" {
 						before := scenesAndData(t, e)
 						in(e, c.Label)
 						assert.Equal(t, before, scenesAndData(t, e))
@@ -172,7 +179,6 @@ func TestShortcutsInTheProject(t *testing.T) {
 			list.Click("rock")
 			e.Click("Show the project")
 			e.Press("backspace")
-			e.Dialog("Delete the file?", func(question *editortest.Scope) { question.Click("Delete") })
 			assert.NotContains(t, list.Tree(), "    rock")
 
 			list.Click("towers")
@@ -206,7 +212,6 @@ func TestTheMenuOfACard(t *testing.T) {
 			files.Choose("Kind of file", "Templates")
 			files.RightClick("rock")
 			e.Click("Delete")
-			e.Dialog("Delete the file?", func(question *editortest.Scope) { question.Click("Delete") })
 			assert.False(t, files.Sees("rock"))
 
 			files.Choose("Kind of file", "Sheets")

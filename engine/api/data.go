@@ -73,8 +73,8 @@ type FieldShape struct {
 	Name  string
 	Shape Shape
 	Gizmo string // how the editor shows the field in the scene, or empty
-	// Limits is for the number, or for each number of a vector, of a component. It is nil
-	// if it has none.
+	// Limits is for the number, or for each number of a vector, of a component or of the
+	// GameSettings. It is nil if it has none.
 	Limits *Limits
 }
 
@@ -143,8 +143,7 @@ type Shape struct {
 	Sprite   bool       // a KindStruct that is a Sprite
 	Tools    []ToolType // of a KindStruct
 	Block    int        // of a KindStruct that is a block: index in Types.Blocks, from 1
-	RefersTo string     // of a KindString that is a key: the name of the DataTable
-	File     string     // of a KindString that names a file: its kind, such as FileImage
+	Refers   RefKind    // of a Reference: what it points to
 	Choices  []string   // of a KindString that can only be one of these
 }
 

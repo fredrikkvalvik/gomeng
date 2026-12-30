@@ -41,7 +41,7 @@ type picture struct {
 // take draws the picture that the editor wants of a game.
 func (p *picture) take(g *game, wanted editorlink.Wanted) editorlink.Picture {
 	screen := g.screen()
-	look := scene.WholeScreen(screen, wanted.Size, g.config.WholeSteps)
+	look := scene.WholeScreen(screen, wanted.Size, g.settings.WholeSteps)
 	if wanted.Look != nil {
 		look = *wanted.Look
 	}
@@ -49,7 +49,7 @@ func (p *picture) take(g *game, wanted editorlink.Wanted) editorlink.Picture {
 	g.views.forget()
 	p.draw(g, wanted.Size, corner, look.Scale, l)
 	return editorlink.Picture{
-		Size: wanted.Size, Screen: screen, Corner: corner, Scale: look.Scale, Whole: g.config.WholeSteps,
+		Size: wanted.Size, Screen: screen, Corner: corner, Scale: look.Scale, Whole: g.settings.WholeSteps,
 		Scene: l.camera, World: g.worldTo(l), Unit: l.unit, Read: p.target.Read,
 	}
 }
@@ -58,7 +58,7 @@ func (p *picture) take(g *game, wanted editorlink.Wanted) editorlink.Picture {
 // and scale says how many pixels it has for each of the screen's.
 func (p *picture) draw(g *game, size image.Point, corner api.Vec2, scale float64, lens lens) {
 	p.target = p.empty(p.target, size)
-	if !g.config.SmallScreen || lens.eye != nil || scale < 1 { // or else the canvas would be larger than the picture
+	if !g.settings.SmallScreen || lens.eye != nil || scale < 1 { // or else the canvas would be larger than the picture
 		g.drawScene(p.target, scene.Matrix{A: scale, D: scale, X: -corner.X * scale, Y: -corner.Y * scale}, lens)
 		return
 	}

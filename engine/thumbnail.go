@@ -41,7 +41,7 @@ func (g *game) drawThumbnail() {
 // those that are not there.
 func (g *game) thumbnail(file string, side int) (pixels []byte, uses []string) {
 	source := notedFiles{g.source, map[string]bool{}}
-	small := bareGame(g.config, source, noSaves())
+	small := bareGame(g.settings, source, noSaves())
 	small.log, small.alone, small.daylight, small.cutout = slog.New(slog.DiscardHandler), true, true, true
 	small.useSheets(g.scripts.Data())
 	pixels = small.portrait(file, side, lookOf(g.global))

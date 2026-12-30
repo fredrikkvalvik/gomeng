@@ -18,6 +18,7 @@ import (
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/data"
+	"github.com/fredrikkvalvik/gomeng/engine/filekind"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 	"github.com/fredrikkvalvik/gomeng/engine/script"
 	"github.com/fredrikkvalvik/gomeng/engine/value"
@@ -25,10 +26,7 @@ import (
 	"github.com/fredrikkvalvik/gomeng/protocol"
 )
 
-const (
-	startScene  = "scenes/main.toml"
-	globalScene = "scenes/global.toml"
-)
+const startScene = "scenes/main.toml"
 
 // screenSize is that of every game here, in pixels.
 var screenSize = image.Pt(640, 480)
@@ -134,11 +132,7 @@ func (g *Game) Export(context.Context) error {
 
 // play does what a game does from its start to its end.
 func (g *Game) play(ctx context.Context, conn *protocol.Conn) error {
-	scenes := protocol.Scenes{Start: startScene}
-	if _, err := os.Stat(filepath.Join(g.dir, globalScene)); err == nil {
-		scenes.Global = globalScene
-	}
-	if err := errors.Join(conn.Send(protocol.Hello{Version: protocol.Version}), conn.Send(scenes)); err != nil {
+	if err := conn.Send(protocol.Hello{Version: protocol.Version}); err != nil {
 		return err
 	}
 	m, err := conn.Receive()
@@ -313,10 +307,12 @@ func (r *run) load(dir string, state scene.GameState) error {
 		return err
 	}
 	r.scene, r.scripts, r.others, r.current = loaded, map[*scene.Component]int{}, nil, ""
-	if _, err := os.Stat(filepath.Join(dir, globalScene)); err == nil && state.Current.File != globalScene {
-		return r.runBeside(dir, globalScene)
+	settings, _ := data.SettingsIn(r.data)
+	global := filekind.Path(api.RefScene, settings.Global.String())
+	if !settings.Global.IsSet() || state.Current.File == global {
+		return nil
 	}
-	return nil
+	return r.runBeside(dir, global)
 }
 
 // place is all that a script gets of its game, because it does not run.
@@ -451,8 +447,8 @@ func (g *Game) lacking(r *run) map[*scene.Component]string {
 					err = fmt.Errorf("attach script: %w", err)
 				}
 			case *scene.Sprite:
-				if of.Image != "" {
-					if _, err = fs.ReadFile(os.DirFS(g.dir), string(of.Image)); err != nil {
+				if of.Image.IsSet() {
+					if _, err = fs.ReadFile(os.DirFS(g.dir), of.Image.String()); err != nil {
 						err = fmt.Errorf("load image: %w", err)
 					}
 				}
@@ -490,8 +486,8 @@ func (g *Game) areas(r *run, e *scene.Entity) (areas []scene.Rect) {
 // sizeOf returns how large a sprite is, which is nothing if its image is not there.
 func (g *Game) sizeOf(r *run, of *scene.Sprite) image.Point {
 	path := of.Image
-	if of.Sheet != "" {
-		sheet := r.sheet(string(of.Sheet))
+	if of.Sheet.IsSet() {
+		sheet := r.sheet(of.Sheet.String())
 		if sheet.FrameSize != (api.Vec2{}) {
 			return image.Pt(int(sheet.FrameSize.X), int(sheet.FrameSize.Y))
 		}
@@ -501,8 +497,8 @@ func (g *Game) sizeOf(r *run, of *scene.Sprite) image.Point {
 }
 
 // sizeOfImage returns the size of a file, which is nothing if it is not there.
-func (g *Game) sizeOfImage(path api.ImageFile) image.Point {
-	file, err := os.Open(filepath.Join(g.dir, string(path)))
+func (g *Game) sizeOfImage(path api.ImageRef) image.Point {
+	file, err := os.Open(filepath.Join(g.dir, path.String()))
 	if err != nil {
 		return image.Point{}
 	}

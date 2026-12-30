@@ -37,7 +37,7 @@ func newActor(t *testing.T, actions string, entities ...scene.EntityData) typist
 
 func (p typist) acts(actions string) {
 	p.t.Helper()
-	entries, err := data.Decode([]byte("format = 1\n" + actions))
+	entries, err := data.Decode(api.ActionTable, []byte("format = 1\n"+actions))
 	require.NoError(p.t, err)
 	require.NoError(p.t, p.g.SetData([]api.DataTable{{Name: api.ActionTable, Entries: entries}}))
 }
@@ -207,7 +207,7 @@ func TestActionsInAWindow(t *testing.T) {
 
 func TestAKeyThatIsNone(t *testing.T) {
 	p := newActor(t, "")
-	entries, err := data.Decode([]byte("format = 1\n[[entry]]\nkey = \"jump\"\ninputs = [\"space\"]\n"))
+	entries, err := data.Decode(api.ActionTable, []byte("format = 1\n[[entry]]\nkey = \"jump\"\ninputs = [\"space\"]\n"))
 	require.NoError(t, err)
 	problems := data.Check(*p.g.scripts.Types(), []api.DataTable{{Name: api.ActionTable, Entries: entries}})
 	require.Len(t, problems, 1)

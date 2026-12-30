@@ -2,17 +2,21 @@ format = 1
 
 [[entry]]
 key = "crate"
+template = "crate"
 solid = true
 far = 1.0
 
 [[entry]]
 key = "blink"
+template = "crate"
 solid = true
 lasts = 0.5
 
 [[entry]]
 key = "herd"
+template = "enemy"
 herd = true
 
 [[entry]]
 key = "flat"
+template = "enemy"

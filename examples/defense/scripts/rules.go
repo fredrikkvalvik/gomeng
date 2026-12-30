@@ -31,6 +31,7 @@ type Rules struct {
 	Lives int // at the start of a run
 	Most  int // the energy at the start of a round
 	Seed  int // the same one gives the same run; 0 for another every time
+	Horn  script.SoundRef
 
 	state rulesState
 }
@@ -110,7 +111,7 @@ func (r *Rules) Fight(ctx script.Context, asked WaveAsked) {
 		return
 	}
 	r.state.Phase = fighting
-	ctx.Play("assets/horn.wav")
+	ctx.Play(r.Horn)
 	ctx.Announce(WaveStarted{Wave: r.state.Wave})
 	ctx.Announce(r.status())
 }

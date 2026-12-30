@@ -114,10 +114,6 @@ type Other struct {
 
 // Game is what the link needs from the game.
 type Game interface {
-	// ScenePath is where the scene file is that the game starts with.
-	ScenePath() string
-	// GlobalPath is where the global scene is, or empty if the game has none.
-	GlobalPath() string
 	// Entity returns the running entity with an ID, or nil.
 	Entity(id string) *scene.Entity
 	// Running returns the entities that the editor does not know: those that

@@ -154,26 +154,26 @@ type Context interface {
 	// Spawn makes a copy of a template, the file templates/<template>.toml, at a
 	// position in the scene. It returns the ID the copy will have, which can be
 	// sent messages at once. If there is no such template, the ID is empty.
-	Spawn(template TemplateName, position Vec2) (id string)
+	Spawn(template TemplateRef, position Vec2) (id string)
 	// SpawnUnder is like Spawn, but the copy moves with a parent, and the position
 	// is relative to that. If the parent is gone by the end of the update, no copy
 	// is made.
-	SpawnUnder(parent string, template TemplateName, position Vec2) (id string)
+	SpawnUnder(parent string, template TemplateRef, position Vec2) (id string)
 	// Spawn3D and SpawnUnder3D are for templates that have a Transform3D.
-	Spawn3D(template TemplateName, place Vec3) (id string)
-	SpawnUnder3D(parent string, template TemplateName, place Vec3) (id string)
+	Spawn3D(template TemplateRef, place Vec3) (id string)
+	SpawnUnder3D(parent string, template TemplateRef, place Vec3) (id string)
 	// Destroy removes an entity and everything that moves with it.
 	Destroy(id string)
 	// SwitchScene goes to another scene, by the name of its file without .toml.
 	// The global scene stays as it is. Switching to the same scene starts it
 	// over. The speed goes back to 1.
-	SwitchScene(name SceneName)
+	SwitchScene(name SceneRef)
 	// Quit ends the game at the end of the update, as closing its window does.
 	Quit()
 
 	// SaveGame saves everything that runs, at the end of the update, under a name
 	// of a to z, digits, - and _. Animations jump to their end first. The game needs
-	// an ID in its engine.Config.
+	// an ID in its settings.
 	SaveGame(name string)
 	// LoadGame goes on with a saved game, at the end of the update. If that fails, all
 	// scripts get a GameNotLoaded.
@@ -195,7 +195,7 @@ type Context interface {
 
 	// Play plays a sound once, from the path of a WAV or OGG file in the game's
 	// directory.
-	Play(path SoundFile)
+	Play(path SoundRef)
 	// PlaySound plays a sound with settings, and returns its ID. The ID is empty if
 	// there are so many sounds already that this one would not be heard.
 	PlaySound(sound Sound) (id string)

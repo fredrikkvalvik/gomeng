@@ -173,7 +173,7 @@ type Hit struct {
 type Blast struct {
 	At     script.Vec2
 	Radius float64
-	Effect script.TemplateName // what it looks like
+	Effect script.TemplateRef // what it looks like
 	Hit    Hit
 }
 

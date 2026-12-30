@@ -15,21 +15,63 @@ import (
 	"github.com/fredrikkvalvik/gomeng/project"
 )
 
-// Use is a place that refers to an entry of data.
+// Use is a place that refers to something.
 type Use struct {
-	data.Reference
-	At Place  // the entry or the entity that has it
-	In string // what that is called
+	data.Reference        // without a Path for an entity that is a placed template
+	At             Place  // the entry or the entity that has it
+	In             string // what that is called
 }
 
-func (u Use) String() string { return u.In + ", " + strings.Join(u.Path, ", ") }
+func (u Use) String() string { return strings.Join(append([]string{u.In}, u.Path...), ", ") }
 
-func entryIn(table, key string) string { return table + " " + key }
+func entryIn(table, key string) string {
+	if table == api.SettingsTable {
+		return "game settings"
+	}
+	return table + " " + key
+}
 
-// Uses returns every place that refers to an entry: in other entries, and in scripts
-// and components in scenes and templates. What is open counts as it is in the editor.
-// What a placed template has from its template only counts there. It looks at all files, so
-// it is not for something that happens all the time.
+// inWords is what messages call a target.
+func inWords(t data.Target) string {
+	if t.Kind.What == api.RefData {
+		return entryIn(t.Kind.Table, t.Name)
+	}
+	return t.Name
+}
+
+func entryTarget(table, key string) data.Target {
+	return data.Target{Kind: api.RefKind{What: api.RefData, Table: table}, Name: key}
+}
+
+// TargetAt returns what fields have for the entry, scene or template at a place.
+func TargetAt(at Place) data.Target {
+	if at.Table != "" {
+		return entryTarget(at.Table, at.Key)
+	}
+	kind := api.RefScene
+	if filepath.Dir(at.Scene) == scene.TemplateDir {
+		kind = api.RefTemplate
+	}
+	return data.Target{Kind: api.RefKind{What: kind}, Name: SceneTitle(filepath.Base(at.Scene))}
+}
+
+// PlaceOf is the reverse of TargetAt. It returns false for a file that is not edited here.
+func PlaceOf(t data.Target) (Place, bool) {
+	switch t.Kind.What {
+	case api.RefData:
+		return Place{Table: t.Kind.Table, Key: t.Name}, true
+	case api.RefScene:
+		return Place{Scene: t.Name + sceneExt}, true
+	case api.RefTemplate:
+		return Place{Scene: filepath.Join(scene.TemplateDir, t.Name+sceneExt)}, true
+	}
+	return Place{}, false
+}
+
+// Uses returns every place that refers to something: in entries, and in scripts and
+// components in scenes and templates. A placed template refers to its template. What is
+// open counts as it is in the editor. What a placed template has from its template only
+// counts there. It looks at all files, so it is not for something that happens all the time.
 func (s *Session) Uses() ([]Use, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -101,60 +143,17 @@ func (s *Session) usesIn(name string, files gameFiles) ([]Use, error) {
 
 func (s *Session) usesOf(name string, doc *sceneDocument) (uses []Use, err error) {
 	for _, e := range doc.Entities() {
+		at, in := Place{Scene: name, Entity: e.ID()}, SceneTitle(name)+", "+e.Name
+		if p := e.Placed(); p != nil && p.Top == e.ID() {
+			uses = append(uses, Use{data.Reference{To: data.Target{Kind: api.TemplateRef{}.RefersTo(), Name: p.Template}}, at, in})
+		}
 		for i, c := range e.Components {
 			label, known, fields, err := s.fieldsOf(c)
 			if err != nil {
 				return nil, err
 			}
 			for _, r := range data.References(*s.data.types, known, e.OwnFields(i, fields)) {
-				uses = append(uses, Use{r, Place{Scene: name, Entity: e.ID()}, fmt.Sprintf("%s, %s, %s", SceneTitle(name), e.Name, label)})
-			}
-		}
-	}
-	return uses, nil
-}
-
-// usesOfFile returns every place that refers to a scene or template: in fields, and where a
-// template is placed. Call it with mu held, and only when the types are known.
-func (s *Session) usesOfFile(name string) (uses []string, err error) {
-	types := *s.data.types
-	kind, title := api.FileScene, SceneTitle(filepath.Base(name))
-	if s.isTemplate(s.fileOf(name)) {
-		kind = api.FileTemplate
-	}
-	add := func(in string, known []api.FieldShape, fields []api.Field) {
-		for _, path := range data.FileReferences(types, known, fields, kind, title) {
-			uses = append(uses, in+", "+strings.Join(path, ", "))
-		}
-	}
-	for _, t := range s.data.tables {
-		if typ := s.typeOf(t); typ != nil {
-			for _, e := range t.Entries {
-				add(entryIn(t.Name, e.Key), types.Structs[typ.Struct].Fields, e.Fields)
-			}
-		}
-	}
-	for _, other := range slices.Concat(s.scenes, s.templates) {
-		if other == name {
-			continue // it goes too
-		}
-		doc := s.sceneAt(s.fileOf(other))
-		if doc == nil {
-			if doc, err = s.openScene(s.fileOf(other)); err != nil {
-				return nil, err
-			}
-		}
-		for _, e := range doc.Entities() {
-			in := SceneTitle(other) + ", " + e.Name
-			if p := e.Placed(); kind == api.FileTemplate && p != nil && p.Template == title {
-				uses = append(uses, in)
-			}
-			for i, c := range e.Components {
-				label, known, fields, err := s.fieldsOf(c)
-				if err != nil {
-					return nil, err
-				}
-				add(in+", "+label, known, e.OwnFields(i, fields))
+				uses = append(uses, Use{r, at, in + ", " + label})
 			}
 		}
 	}
@@ -176,25 +175,25 @@ func (s *Session) fieldsOf(c *scene.Component) (label string, known []api.FieldS
 	return script.Name, s.data.types.Scripts[at].Fields, script.Fields.Fields, nil
 }
 
-// unused returns an error that lists what refers to entries that are gone, if
+// unused returns an error that lists what refers to things that are gone, if
 // something does. Call it with mu held, and only when the types are known.
-func (s *Session) unused(gone []Place) error {
+func (s *Session) unused(gone []data.Target) error {
 	if len(gone) == 0 {
 		return nil
 	}
 	uses, err := s.uses()
 	if err != nil {
-		return fmt.Errorf("cannot find out what uses %s: %w", entryIn(gone[0].Table, gone[0].Key), err)
+		return fmt.Errorf("cannot find out what uses %s: %w", inWords(gone[0]), err)
 	}
-	for _, at := range gone {
+	for _, to := range gone {
 		var lines []string
 		for _, u := range uses {
-			if u.Table == at.Table && u.Key == at.Key {
+			if u.To == to {
 				lines = append(lines, u.String())
 			}
 		}
 		if len(lines) > 0 {
-			return errors.New(entryIn(at.Table, at.Key) + " cannot go, because it is used here:\n" + strings.Join(lines, "\n"))
+			return errors.New(inWords(to) + " cannot go, because it is used here:\n" + strings.Join(lines, "\n"))
 		}
 	}
 	return nil
@@ -223,8 +222,9 @@ func (s *Session) renaming(table, key, to string) (edits []documentEdit, err err
 		return nil, fmt.Errorf("cannot find out what uses %s: %w", entryIn(table, key), err)
 	}
 	var scenes []*sceneDocument
+	renamed := entryTarget(table, key)
 	for _, u := range uses {
-		if u.Table != table || u.Key != key || u.At.Scene == "" {
+		if u.To != renamed || u.At.Scene == "" {
 			continue
 		}
 		doc, err := s.opened(s.fileOf(u.At.Scene))
@@ -245,7 +245,7 @@ func (s *Session) renaming(table, key, to string) (edits []documentEdit, err err
 			continue
 		}
 		for _, e := range t.Entries {
-			for _, f := range data.Redirect(types, types.Structs[typ.Struct].Fields, e.Fields, table, keys) {
+			for _, f := range data.Redirect(types, types.Structs[typ.Struct].Fields, e.Fields, renamed.Kind, keys) {
 				changes = append(changes, data.SetField{Table: t.Name, Key: e.Key, Field: f.Name, Value: f.Value})
 			}
 		}
@@ -261,7 +261,7 @@ func (s *Session) renaming(table, key, to string) (edits []documentEdit, err err
 				if err != nil {
 					return nil, err
 				}
-				for _, f := range data.Redirect(types, known, e.OwnFields(i, fields), table, keys) {
+				for _, f := range data.Redirect(types, known, e.OwnFields(i, fields), renamed.Kind, keys) {
 					edits = append(edits, sceneEdit{doc, scene.SetField{Entity: e.ID(), Component: i, Field: f.Name, Value: f.Value}})
 				}
 			}

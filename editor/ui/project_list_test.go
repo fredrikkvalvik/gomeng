@@ -22,7 +22,7 @@ func inProject(t *testing.T, project editortest.Project, test func(t *testing.T,
 
 func TestTheListOfTheProject(t *testing.T) {
 	inProject(t, yard.With("templates/goblin.toml", quarry["templates/rock.toml"]), func(t *testing.T, e *editortest.Editor, list *editortest.Scope) {
-		assert.Equal(t, []string{"Scenes", "  boss", "  main", "Templates", "  goblin", "Data", "  actions", "  boards", "  cards", "  flags", "  gates", "  kits", "  raids", "  sheets", "  shots", "  towers"}, list.Tree())
+		assert.Equal(t, []string{"Game settings", "Scenes", "  boss", "  main", "Templates", "  goblin", "Data", "  actions", "  boards", "  cards", "  flags", "  gates", "  kits", "  raids", "  sheets", "  shots", "  towers"}, list.Tree())
 		assert.True(t, list.IsSelected("main"), "that is still in the middle")
 		list.Click("Search the list")
 		e.Type("GOB")
@@ -110,7 +110,7 @@ func TestBackToASceneThatIsGone(t *testing.T) {
 func TestDragInTheProject(t *testing.T) {
 	project := yard.With("templates/goblin.toml", quarry["templates/rock.toml"]).With("scenes/global.toml", "format = 1\n")
 	inProject(t, project, func(t *testing.T, e *editortest.Editor, list *editortest.Scope) {
-		flat := []string{"Scenes", "  global", "  boss", "  main", "Templates", "  goblin", "Data", "  actions", "  boards", "  cards", "  flags", "  gates", "  kits", "  raids", "  sheets", "  shots", "  towers"}
+		flat := []string{"Game settings", "Scenes", "  global", "  boss", "  main", "Templates", "  goblin", "Data", "  actions", "  boards", "  cards", "  flags", "  gates", "  kits", "  raids", "  sheets", "  shots", "  towers"}
 		require.Equal(t, flat, list.Tree())
 		list.Drag("boss", "goblin")
 		list.Drag("boss", "global")
@@ -118,7 +118,7 @@ func TestDragInTheProject(t *testing.T) {
 		assert.Equal(t, flat, list.Tree(), "these do not go there")
 
 		list.Drag("boss", "main")
-		assert.Equal(t, []string{"Scenes", "  global", "  main", "    boss"}, list.Tree()[:4])
+		assert.Equal(t, []string{"Game settings", "Scenes", "  global", "  main", "    boss"}, list.Tree()[:5])
 		assert.Contains(t, e.Game.Entities(), "Square", "nothing is opened")
 		list.Drag("boss", "Scenes")
 		assert.Equal(t, flat, list.Tree())
@@ -144,27 +144,72 @@ func TestMakeUnderAnother(t *testing.T) {
 		newFrom("boss", "New Copy of boss", "boss 2")
 		assert.Equal(t, []string{"Boss"}, e.Game.Entities())
 		newFrom("boss", "Put in a New Group", "Fights")
-		assert.Equal(t, []string{"Scenes", "  boss 2", "  Fights", "    boss", "  main", "    cave"}, list.Tree()[:6])
+		assert.Equal(t, []string{"Game settings", "Scenes", "  boss 2", "  Fights", "    boss", "  main", "    cave"}, list.Tree()[:7])
 	})
 }
 
 func TestDeleteAScene(t *testing.T) {
 	inProject(t, yard, func(t *testing.T, e *editortest.Editor, list *editortest.Scope) {
-		remove := func(node, answer string) {
+		remove := func(node string) {
 			list.RightClick(node)
 			e.Click("Delete")
-			e.Dialog("Delete the file?", func(question *editortest.Scope) { question.Click(answer) })
 		}
 		list.Click("boss")
 		e.Click("Show the project")
-		remove("boss", "Cancel")
-		assert.Contains(t, list.Tree(), "  boss")
-
-		remove("boss", "Delete")
+		remove("boss")
 		assert.NotContains(t, list.Tree(), "  boss")
-		assert.Contains(t, e.Game.Entities(), "Square", "it was open, so the first scene is now")
+		assert.Contains(t, e.Game.Entities(), "Square", "it was open, so the start scene is now")
+		e.Press("cmd+z")
+		assert.Equal(t, []string{"Boss"}, e.Game.Entities(), "it is back, and open again")
+
+		e.Click("Show the project")
+		remove("main")
+		assert.True(t, e.Sees("main cannot go, because it is used here:\ngame settings, Start"))
+		assert.Contains(t, list.Tree(), "  main")
+	})
+}
+
+func TestTheScenesOfTheGame(t *testing.T) {
+	inProject(t, yard, func(t *testing.T, e *editortest.Editor, list *editortest.Scope) {
 		list.RightClick("main")
-		assert.True(t, e.IsDisabled("Delete"), "the game starts with it")
+		assert.True(t, e.IsDisabled("Start with This Scene"), "it does already")
+		assert.True(t, e.IsDisabled("Make Global"), "a scene is one or the other")
+		e.Press("escape")
+		list.RightClick("boss")
+		e.Click("Start with This Scene")
+		list.RightClick("main")
+		e.Click("Delete")
+		assert.NotContains(t, list.Tree(), "  main", "nothing needs it now")
+
+		e.Press("cmd+z")
+		e.Press("cmd+z")
+		e.Press("cmd+s")
+		assert.Contains(t, e.Read("game.toml"), `start = "main"`)
+		e.Click("Show the project")
+		list.RightClick("boss")
+		e.Click("Make Global")
+		e.Press("cmd+s")
+		assert.Contains(t, e.Read("game.toml"), `global = "boss"`)
+	})
+}
+
+func TestTheSettingsOfTheGame(t *testing.T) {
+	inProject(t, yard, func(t *testing.T, e *editortest.Editor, list *editortest.Scope) {
+		list.Click("Game settings")
+		assert.Contains(t, e.Game.Entities(), "Square", "the scene stays in the middle")
+		e.Panel("Inspector", func(form *editortest.Scope) {
+			assert.False(t, form.Sees("Key"))
+			assert.Equal(t, "main", form.Value("Start"))
+			form.Fill("Title", "Yard")
+			form.Click("Start")
+		})
+		e.Dialog("Choose Start", func(choose *editortest.Scope) { choose.Click("boss") })
+		e.Press("cmd+s")
+		assert.Equal(t, "format = 1\ntitle = \"Yard\"\nstart = \"boss\"\n", e.Read("game.toml"))
+		e.Press("cmd+z")
+		e.Press("cmd+z")
+		e.Press("cmd+s")
+		assert.Equal(t, "format = 1\ntitle = \"Test\"\nstart = \"main\"\n", e.Read("game.toml"))
 	})
 }
 

@@ -52,8 +52,9 @@ func (m *workbench) usesOf(entry session.Place) usesFound {
 
 // ofEntry returns the uses of the entry that usesOf was about.
 func (f usesFound) ofEntry() (uses []session.Use) {
+	to := session.TargetAt(f.at)
 	for _, u := range f.uses {
-		if u.Table == f.at.Table && u.Key == f.at.Key {
+		if u.To == to {
 			uses = append(uses, u)
 		}
 	}

@@ -37,6 +37,7 @@ position = [0.0, 0.0]
 [[entity.component]]
 type = "Script"
 name = "Run"
+fields = { Level = "level1", Life = "assets/life.wav", Over = "over" }
 
 [[entity.component]]
 type = "Script"

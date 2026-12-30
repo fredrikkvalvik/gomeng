@@ -2,3 +2,5 @@ format = 1
 
 [[entry]]
 key = "one"
+tile = "tile"
+crate = "crate"

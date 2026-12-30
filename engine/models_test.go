@@ -49,7 +49,7 @@ func (h *hand) top(id string) float64 {
 func TestModelPlays(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "lift.glb")
 	writeModel(t, path, 2)
-	h := newHand(t, part(t, "lift", "", in3D(0, 0, 0), &scene.Model{File: api.ModelFile(path), Animation: "rise", Rate: 1}))
+	h := newHand(t, part(t, "lift", "", in3D(0, 0, 0), &scene.Model{File: api.RefTo[api.ModelRef](path), Animation: "rise", Rate: 1}))
 	m := scene.ComponentsOf[scene.Model](h.g.Entity("lift"))[0]
 	assert.InDelta(t, 1, h.top("lift"), 1e-9)
 	h.g.step(1)
@@ -71,7 +71,7 @@ func TestModelPlays(t *testing.T) {
 func TestModelsInPictures(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "sign.glb")
 	writeModel(t, path, 2)
-	h := newRoom(t, part(t, "sign", "", in3D(3, 0, 0), &scene.Model{File: api.ModelFile(path)}))
+	h := newRoom(t, part(t, "sign", "", in3D(3, 0, 0), &scene.Model{File: api.RefTo[api.ModelRef](path)}))
 	assert.Equal(t, green, h.pixels()(3, 0.8))
 	assert.Equal(t, black, h.pixels()(3, 1.2))
 	scene.ComponentsOf[scene.Transform3D](h.g.Entity("sign"))[0].Scale = api.Vec3{X: -1, Y: 2, Z: 1}
@@ -84,7 +84,7 @@ func TestModelsThatAreNotThere(t *testing.T) {
 	dir := t.TempDir()
 	path, late := filepath.Join(dir, "a.glb"), filepath.Join(dir, "late.glb")
 	writeModel(t, path, 2)
-	h := newHand(t, part(t, "a", "", in3D(0, 0, 0), &scene.Model{File: api.ModelFile(path)}))
+	h := newHand(t, part(t, "a", "", in3D(0, 0, 0), &scene.Model{File: api.RefTo[api.ModelRef](path)}))
 	set := func(field string, to string) error {
 		return h.g.Apply(scene.SetField{Entity: "a", Component: 1, Field: field, Value: textValue(to)})
 	}
@@ -103,7 +103,7 @@ func TestModelsThatAreNotThere(t *testing.T) {
 	assert.InDelta(t, 2, h.top("a"), 1e-9, "it keeps the old one")
 	assert.Contains(t, logs.String(), "model not reloaded")
 
-	scene.ComponentsOf[scene.Model](h.g.Entity("a"))[0].File = api.ModelFile(late) // as in a file
+	scene.ComponentsOf[scene.Model](h.g.Entity("a"))[0].File = api.RefTo[api.ModelRef](late) // as in a file
 	h.g.lookAgain()
 	writeModel(t, late, 6)
 	h.g.reloadImages()

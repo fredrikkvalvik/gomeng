@@ -53,9 +53,6 @@ func TestTheFinderShowsItsKeys(t *testing.T) {
 		e.Press("escape")
 
 		e.Press("cmd+a")
-		e.Type("main scene")
-		assert.False(t, e.Sees(remove), "the game begins with it")
-		e.Press("cmd+a")
 		e.Type("nothing like this")
 		assert.False(t, e.Sees(enter+" Open"))
 	})
@@ -94,14 +91,10 @@ func TestTabListsCommands(t *testing.T) {
 	})
 }
 
-func TestTheFinderStepsAsideForAQuestion(t *testing.T) {
+func TestDeleteAFileFromTheFinder(t *testing.T) {
 	editortest.Run(t, threes, func(t *testing.T, e *editortest.Editor) {
 		find(e, "rock")
 		e.Press("cmd+shift+backspace")
-		e.Dialog("Delete the file?", func(question *editortest.Scope) { question.Click("Cancel") })
-		assert.True(t, e.IsSelected("rock"))
-		e.Press("cmd+shift+backspace")
-		e.Dialog("Delete the file?", func(question *editortest.Scope) { question.Click("Delete") })
 		assert.True(t, e.Sees("Nothing has that name."))
 		e.Press("cmd+a")
 		e.Type("boss")
@@ -113,24 +106,23 @@ func TestTheFinderSaysWhyNot(t *testing.T) {
 	editortest.Run(t, threes, func(t *testing.T, e *editortest.Editor) {
 		find(e, "main")
 		e.Press("cmd+shift+backspace")
-		assert.True(t, e.Sees("main cannot go, because the game begins with it"))
+		assert.True(t, e.Sees("main cannot go, because it is used here:"))
 		e.Press("cmd+a")
 		e.Type("cannon")
 		e.Press("cmd+shift+backspace")
-		assert.False(t, e.Sees("main cannot go, because the game begins with it"))
+		assert.False(t, e.Sees("main cannot go, because it is used here:"))
 		assert.True(t, e.IsSelected("cannon"))
 		assert.Contains(t, e.Read("data/towers.toml"), "cannon")
 	})
 }
 
-func TestTheFinderSaysWhatAnAnswerLedTo(t *testing.T) {
+func TestTheFinderSaysWhereAFileIsUsed(t *testing.T) {
 	editortest.Run(t, quarry, func(t *testing.T, e *editortest.Editor) {
 		find(e, "rock template")
 		e.Press("cmd+shift+backspace")
-		e.Dialog("Delete the file?", func(question *editortest.Scope) { question.Click("Delete") })
 		assert.True(t, e.IsSelected("rock"))
 		assert.Contains(t, e.Value("Search commands"), "rock")
-		assert.True(t, e.Sees("templates/rock cannot go, because it is used here:"))
+		assert.True(t, e.Sees("rock cannot go, because it is used here:"))
 	})
 }
 

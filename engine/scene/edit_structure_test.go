@@ -22,7 +22,7 @@ func family(t *testing.T) (s *Scene, child, tower, other, grandchild *Entity) {
 	tower.Transform.Rotation = 90
 	tower.Transform.Scale = api.Vec2{X: 2, Y: 2}
 	child.Transform.Position = api.Vec2{X: 10}
-	child.Components = []*Component{{Type: "Sprite", Data: &Sprite{Image: "a.png"}}, {Type: "Script", Data: &Script{Name: "Mover"}}}
+	child.Components = []*Component{{Type: "Sprite", Data: &Sprite{Image: api.RefTo[api.ImageRef]("a.png")}}, {Type: "Script", Data: &Script{Name: "Mover"}}}
 	return s, child, tower, other, grandchild
 }
 

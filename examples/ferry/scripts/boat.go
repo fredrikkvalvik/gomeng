@@ -22,6 +22,9 @@ type Boat struct {
 	Edge   float64 // how far from the middle of the sea it can go
 	Hearts int     // how often it can break
 	Safe   float64 // seconds after that in which it cannot break again
+	Foam   script.TemplateRef
+	Thud   script.SoundRef // against a shore
+	Crash  script.SoundRef
 
 	state boatState
 }
@@ -149,7 +152,7 @@ func (b *Boat) keepOut(ctx script.Context, at, middle script.Vec2, radius float6
 		case hard && into > 1 && b.state.Safe == 0 && !b.state.Over:
 			b.breaks(ctx)
 		case into > 1:
-			ctx.PlaySound(script.Sound{File: "assets/thud.wav", Volume: min(into/b.Pace, 1), Pitch: 1})
+			ctx.PlaySound(script.Sound{File: b.Thud, Volume: min(into/b.Pace, 1), Pitch: 1})
 		}
 	}
 	return middle.Add(out.Mul(radius + size))
@@ -159,7 +162,7 @@ func (b *Boat) keepOut(ctx script.Context, at, middle script.Vec2, radius float6
 func (b *Boat) breaks(ctx script.Context) {
 	b.state.Lost++
 	b.state.Safe = b.Safe
-	ctx.Play("assets/crash.wav")
+	ctx.Play(b.Crash)
 	ctx.Announce(HullChanged{Hearts: b.Hearts - b.state.Lost})
 	hull, ok := ctx.Child("Hull")
 	if !ok {
@@ -210,7 +213,7 @@ func (b *Boat) foam(ctx script.Context, at, front script.Vec2, speed, dt float64
 		return
 	}
 	b.state.Foam = 0.9 / speed
-	ctx.Spawn3D("foam", up(at.Sub(front.Mul(1.5)), 0.08))
+	ctx.Spawn3D(b.Foam, up(at.Sub(front.Mul(1.5)), 0.08))
 }
 
 func (b *Boat) moor(ctx script.Context, at script.Vec2) {

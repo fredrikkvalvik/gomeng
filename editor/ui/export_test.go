@@ -15,6 +15,7 @@ type Registered struct {
 var kindNames = map[kind]string{
 	wholeWindow: "window", anEntity: "entity", anEntry: "entry", aRow: "row", aReference: "reference", aField: "field",
 	aTable: "table", aScene: "scene", aTemplate: "template", someScenes: "scenes", someTemplates: "templates", theProject: "project",
+	aFile: "file",
 }
 
 // CommandsOfMain returns the commands of the main window, by the name of what they are about.

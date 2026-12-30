@@ -13,44 +13,35 @@ import (
 
 	"github.com/fredrikkvalvik/gomeng/editor/session"
 	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/data"
 )
-
-// assetKind is what a field can refer to: the entries of a table, or the files of a kind. A
-// field that refers to nothing has the zero value.
-type assetKind struct {
-	table string
-	file  string // one of filekind, api.FileTemplate or api.FileScene
-}
 
 var (
-	sheetKind    = assetKind{table: api.SheetTable}
-	templateKind = assetKind{file: api.FileTemplate}
-	sceneKind    = assetKind{file: api.FileScene}
+	sheetKind    = api.RefKind{What: api.RefData, Table: api.SheetTable}
+	templateKind = api.RefKind{What: api.RefTemplate}
+	sceneKind    = api.RefKind{What: api.RefScene}
 )
 
-// referredBy returns what a value of a shape refers to.
-func referredBy(shape api.Shape) assetKind { return assetKind{table: shape.RefersTo, file: shape.File} }
-
 // inFolders says if what is of a kind can be in folders, which the user goes through.
-func (k assetKind) inFolders() bool {
-	return k.table == "" && k != templateKind && k != sceneKind
+func inFolders(kind api.RefKind) bool {
+	return kind.What != api.RefData && kind != templateKind && kind != sceneKind
 }
 
 // asset is something that a field can refer to.
 type asset struct {
-	kind assetKind
+	kind api.RefKind
 	name string // as the field has it: a key, the name of a scene or template, or the path of a file
 }
 
 // pixelFont is the only file that is not in the game's folder.
-var pixelFont = asset{assetKind{file: api.FileFont}, api.PixelFont}
+var pixelFont = asset{api.RefKind{What: api.RefFont}, api.PixelFont.String()}
 
 // inFolder says if it is a file in a folder that the user can go to.
-func (a asset) inFolder() bool { return a.kind.inFolders() && a != pixelFont }
+func (a asset) inFolder() bool { return inFolders(a.kind) && a != pixelFont }
 
 // title is what the user calls it.
 func (a asset) title() string {
-	if a.kind.inFolders() && a.name != "" {
+	if inFolders(a.kind) && a.name != "" {
 		return path.Base(a.name)
 	}
 	return a.name
@@ -59,11 +50,14 @@ func (a asset) title() string {
 // assetsOf returns all that a field can refer to in a game.
 func assetsOf(files []session.File, tables []session.Table, templates, scenes []string) (all []asset) {
 	for _, f := range files {
-		all = append(all, asset{assetKind{file: f.Kind}, f.Path})
+		all = append(all, asset{api.RefKind{What: f.Kind}, f.Path})
 	}
 	for _, t := range tables {
+		if t.Name == api.SettingsTable {
+			continue // which no field refers to
+		}
 		for _, e := range t.Entries {
-			all = append(all, asset{assetKind{table: t.Name}, e.Key})
+			all = append(all, asset{api.RefKind{What: api.RefData, Table: t.Name}, e.Key})
 		}
 	}
 	for _, name := range templates {
@@ -81,9 +75,9 @@ func (m *workbench) isMissing(a asset, known []asset) bool {
 	switch {
 	case a.name == "" || a == pixelFont || slices.Contains(known, a):
 		return false
-	case a.kind.table != "":
-		return m.tableNamed(a.kind.table).Name != "" // or else the game has not said which entries there are
-	case !a.kind.inFolders():
+	case a.kind.Table != "":
+		return m.tableNamed(a.kind.Table).Name != "" // or else the game has not said which entries there are
+	case !inFolders(a.kind):
 		return true
 	}
 	_, err := os.Stat(filepath.Join(m.dir.Get(), filepath.FromSlash(a.name)))
@@ -92,7 +86,7 @@ func (m *workbench) isMissing(a asset, known []asset) bool {
 
 // pictureOf returns the first picture that an entry has, or false if it has none.
 func (m *workbench) pictureOf(entry asset) (api.Sprite, bool) {
-	t := m.tableNamed(entry.kind.table)
+	t := m.tableNamed(entry.kind.Table)
 	at := entryIndex(t, entry.name)
 	if at < 0 {
 		return api.Sprite{}, false
@@ -103,12 +97,12 @@ func (m *workbench) pictureOf(entry asset) (api.Sprite, bool) {
 		switch {
 		case f.Shape.Sprite:
 			sprite = spriteOf(v)
-		case referredBy(f.Shape) == sheetKind:
-			sprite.Sheet = api.SheetRef(v.String)
-		case f.Shape.File == api.FileImage:
-			sprite.Image = api.ImageFile(v.String)
+		case f.Shape.Refers == sheetKind:
+			sprite.Sheet = api.RefTo[api.SheetRef](v.String)
+		case f.Shape.Refers.What == api.RefImage:
+			sprite.Image = api.RefTo[api.ImageRef](v.String)
 		}
-		if sprite.Sheet != "" || sprite.Image != "" {
+		if sprite.Sheet.IsSet() || sprite.Image.IsSet() {
 			return sprite, true
 		}
 	}
@@ -118,7 +112,7 @@ func (m *workbench) pictureOf(entry asset) (api.Sprite, bool) {
 // referenceElement shows what a field refers to. A click lets the user choose something else.
 func referenceElement(m *workbench, r row, f *field) fluidui.Element {
 	name := f.inputs[0].text
-	mark := r.refers.mark()
+	mark := kindMark(r.refers)
 	button := fluidui.FlexRow(
 		wideButton(r.key+"/choice", r.label, func() { f.choose(r) }).Variant(fluidui.Outline),
 		fluidui.NewIcon(mark.icon, fluidui.IconOptions{Color: mark.ink}).Size(markSize, markSize),
@@ -131,8 +125,12 @@ func referenceElement(m *workbench, r row, f *field) fluidui.Element {
 		fluidui.NewIcon(lucide.ChevronDown, fluidui.IconOptions{Color: fluidui.ColorMutedForeground}).Size(12, 12),
 	).Gap(space).Padding(0, 2*space).Align(fluidui.AlignCenter).Height(fluidui.Px(rowHeight)).Grow(1).Basis(fluidui.Px(0))
 	parts := []fluidui.Element{rowLabel(r), faded(button, f.missing), missingMark(m, r, f)}
-	if r.refers.table != "" {
-		parts = append(parts, iconButton(r.key+"/go", "arrow-right", "Go to it", func() { m.follow(session.Place{Table: r.refers.table, Key: name.Get()}) }).
+	to := func() (session.Place, bool) { return session.PlaceOf(data.Target{Kind: r.refers, Name: name.Get()}) }
+	if _, ok := to(); ok {
+		parts = append(parts, iconButton(r.key+"/go", "arrow-right", "Go to it", func() {
+			at, _ := to()
+			m.follow(at)
+		}).
 			AccessibleName("Go to "+r.label).
 			BindEnabled(fluidui.Computed2(name, m.assets, func(name string, known []asset) bool { return slices.Contains(known, asset{r.refers, name}) })))
 	}
@@ -147,12 +145,8 @@ func missingMark(m *workbench, r row, f *field) fluidui.Element {
 	missing := fluidui.Computed2(f.inputs[0].text, m.assets, func(name string, known []asset) bool {
 		return m.isMissing(asset{r.refers, name}, known)
 	})
-	what := "There is no such file"
-	if r.refers.table != "" {
-		what = "There is no such entry"
-	}
 	return fluidui.NewIcon(lucide.TriangleAlert, fluidui.IconOptions{Color: fluidui.ColorDestructive}).ID(r.key+"/missing").Size(14, 14).
-		WithTooltip(what).BindVisible(missing)
+		WithTooltip("There is no such " + r.refers.Title()).BindVisible(missing)
 }
 
 // choose lets the user choose what the field of a row refers to.
@@ -161,8 +155,8 @@ func (f *field) choose(r row) {
 	now, start := f.current().String, f.start
 	f.mu.Unlock()
 	ask := choice{title: f.name, now: asset{r.refers, now}, take: func(name string) { f.commit(chosenValue(name, start)) }}
-	if r.owner != (session.Place{}) && r.refers.table != "" {
-		ask.add = func() { f.model.addReferred(r.owner, strings.Split(r.path, "/"), r.refers.table) }
+	if r.owner != (session.Place{}) && r.refers.Table != "" {
+		ask.add = func() { f.model.addReferred(r.owner, strings.Split(r.path, "/"), r.refers.Table) }
 	}
 	f.model.picker.ask(ask)
 }
@@ -190,7 +184,7 @@ func newAssetPicker(m *workbench) *assetPicker {
 	all := fluidui.Computed(m.assets, func(all []asset) []asset { return append([]asset{pixelFont}, all...) })
 	p.browser = newFileBrowser(m, "pick-asset", all, func(a asset) { p.choose(a.name) })
 	p.open.Watch(func(open bool) {
-		if !open && p.asked.now.kind.file == api.FileSound {
+		if !open && p.asked.now.kind.What == api.RefSound {
 			_ = m.playSound("") // which cannot fail; nothing here could stop it any more
 		}
 	})

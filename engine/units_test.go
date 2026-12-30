@@ -12,7 +12,7 @@ import (
 
 // inUnits is a game with 16 pixels to a unit, and an entity with a component.
 func inUnits(data ...any) (*game, *scene.Entity) {
-	g := &game{config: Config{Width: 320, Height: 180, UnitPixels: 16}, images: images{"tile": blank(16, 16)}, current: &world{scene: scene.New()}}
+	g := &game{settings: api.GameSettings{Width: 320, Height: 180, UnitPixels: 16}, images: images{api.RefTo[api.ImageRef]("tile"): blank(16, 16)}, current: &world{scene: scene.New()}}
 	e := g.current.scene.Add("Thing")
 	for _, d := range data {
 		e.Components = append(e.Components, &scene.Component{Data: d})
@@ -21,7 +21,7 @@ func inUnits(data ...any) (*game, *scene.Entity) {
 }
 
 func TestUnits(t *testing.T) {
-	g, e := inUnits(&scene.Sprite{Image: "tile"})
+	g, e := inUnits(&scene.Sprite{Image: api.RefTo[api.ImageRef]("tile")})
 	e.Transform.Position = api.Vec2{X: 2, Y: 3}
 	assert.Equal(t, api.Vec2{X: 32, Y: 48}, g.View(e).Apply(api.Vec2{X: 2, Y: 3}))
 	assert.Equal(t, e, g.At(api.Vec2{X: 25, Y: 41}, nil), "the image is as large as before")
@@ -36,7 +36,7 @@ func TestUnits(t *testing.T) {
 }
 
 func TestUnitsOfWhatIsFixed(t *testing.T) {
-	g, e := inUnits(&scene.Sprite{Image: "tile"}, &scene.Fixed{})
+	g, e := inUnits(&scene.Sprite{Image: api.RefTo[api.ImageRef]("tile")}, &scene.Fixed{})
 	e.Transform.Position = api.Vec2{X: 20, Y: 30}
 	assert.Equal(t, api.Vec2{X: 20, Y: 30}, g.Look(e).Apply(api.Vec2{}))
 	assert.Equal(t, e, g.At(api.Vec2{X: 27, Y: 30}, nil))
@@ -47,7 +47,7 @@ func TestUnitsInALayout(t *testing.T) {
 	var children []*scene.Entity
 	for range 2 {
 		child := g.current.scene.Add("Child")
-		child.Components = []*scene.Component{{Data: &scene.Sprite{Image: "tile"}}}
+		child.Components = []*scene.Component{{Data: &scene.Sprite{Image: api.RefTo[api.ImageRef]("tile")}}}
 		require.NoError(t, child.SetParent(e))
 		children = append(children, child)
 	}
@@ -62,9 +62,4 @@ func TestUnitsOfAMap(t *testing.T) {
 	m := scriptMap{tiles, scriptEntity{e, g}}
 	assert.Equal(t, api.Vec2{X: 1.5, Y: 0.75}, m.Center(api.Cell{X: 1, Y: 1}))
 	assert.Equal(t, api.Cell{X: 1, Y: 1}, m.CellAt(api.Vec2{X: 1.5, Y: 0.75}))
-}
-
-func TestUnitsCannotBeNegative(t *testing.T) {
-	_, err := newGame(Config{UnitPixels: -1})
-	assert.ErrorContains(t, err, "UnitPixels")
 }

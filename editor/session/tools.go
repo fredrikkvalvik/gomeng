@@ -84,7 +84,7 @@ func childrenOf(in *scene.Scene, entity string) (all []api.ToolChild) {
 			child.Place = t[0].Position
 		}
 		if p := e.Placed(); p != nil {
-			child.Template = p.Template
+			child.Template = api.RefTo[api.TemplateRef](p.Template)
 		}
 		all = append(all, child)
 	}
@@ -236,7 +236,7 @@ func (s *Session) underTool(at ToolPlace, answer api.ToolAnswer) (edits []scene.
 	}
 	added := 0
 	for _, c := range answer.Spawn {
-		edit, _, err := s.place(New{Template: c.Template, Place: Under{c.Place}}, top)
+		edit, _, err := s.place(New{Template: c.Template.String(), Place: Under{c.Place}}, top)
 		if err != nil {
 			return nil, err
 		}

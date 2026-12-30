@@ -14,6 +14,7 @@ import (
 
 	"github.com/fredrikkvalvik/gomeng/engine/gametest"
 	"github.com/fredrikkvalvik/gomeng/engine/script"
+	"github.com/fredrikkvalvik/gomeng/examples/defense/scripts"
 )
 
 func skipIfShort(t *testing.T) {
@@ -32,7 +33,7 @@ type defender struct {
 // the seed.
 func newDefender(t testing.TB, scene string, seed int) *defender {
 	t.Helper()
-	d := &defender{gametest.StartAt(t, config, scene), t}
+	d := &defender{gametest.StartAt(t, scripts.Host(), scene), t}
 	if scene == "main" {
 		d.SetField(d.Find("Rules"), "Seed", seed)
 		d.wait(1)
@@ -651,7 +652,7 @@ func TestMovesToANewVersion(t *testing.T) {
 //
 //	go test -tags dev ./examples/defense -run '^$' -bench .
 func BenchmarkUpdate(b *testing.B) {
-	d := &defender{gametest.StartAt(b, config, "main"), b}
+	d := &defender{gametest.StartAt(b, scripts.Host(), "main"), b}
 	crowd := make([]string, 110) // some fall before all have come
 	for i := range crowd {
 		crowd[i] = "ogre-king" // the strongest, and the slowest

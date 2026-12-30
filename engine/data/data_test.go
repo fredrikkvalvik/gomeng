@@ -30,7 +30,7 @@ key = "bat-2"
 `
 
 func TestKeepsAFileAsItIs(t *testing.T) {
-	entries, err := Decode([]byte(monsters))
+	entries, err := Decode("monsters", []byte(monsters))
 	require.NoError(t, err)
 	require.Len(t, entries, 2)
 	assert.Equal(t, "ogre", entries[0].Key)
@@ -40,7 +40,7 @@ func TestKeepsAFileAsItIs(t *testing.T) {
 	}
 	assert.Equal(t, []string{"Title", "Health", "Armor", "Levels", "Size"}, names, "in the order of the file")
 	assert.Equal(t, "Damage", entries[0].Fields[3].Value.List[0].Fields[0].Name)
-	assert.Equal(t, monsters, string(Encode(entries)))
+	assert.Equal(t, monsters, string(Encode("monsters", entries)))
 }
 
 func TestRefuses(t *testing.T) {
@@ -54,7 +54,7 @@ func TestRefuses(t *testing.T) {
 		"format = 1\n[[entry]]\nkey = \"a\"\nborn = 2020-01-01T00:00:00Z": "is not supported",
 		"format = 1\n[[entry]\n":                                          "line 3",
 	} {
-		_, err := Decode([]byte(file))
+		_, err := Decode("monsters", []byte(file))
 		assert.ErrorContains(t, err, problem, file)
 	}
 }

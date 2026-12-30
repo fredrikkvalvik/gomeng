@@ -13,7 +13,11 @@ func init() {
 
 // Choice stops the time at every new level, until the player has chosen one of
 // three upgrades. Its buttons are named 1, 2 and 3, like the keys.
-type Choice struct{ state choiceState }
+type Choice struct {
+	Sound script.SoundRef // of a new level
+
+	state choiceState
+}
 
 type choiceState struct{ Offers []Offer }
 
@@ -34,7 +38,7 @@ func (c *Choice) Open(ctx script.Context, gained LevelGained) {
 		}
 	}
 	ctx.SetSpeed(0)
-	ctx.Play("assets/level.wav")
+	ctx.Play(c.Sound)
 	open(ctx)
 }
 

@@ -10,7 +10,6 @@ import (
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
-	"github.com/fredrikkvalvik/gomeng/protocol"
 )
 
 // sailing are the types of a game with a component of a package.
@@ -32,7 +31,7 @@ func TestFieldsThatTheFileLacksAreNoEdit(t *testing.T) {
 	assert.Equal(t, []api.Field{{Name: "Far", Value: api.Value{Kind: api.KindInt, Int: 3}}}, fields(s.viewer.view()))
 	require.NoError(t, s.Edit(scene.SetField{Entity: "boat", Field: "Weight", Value: float(5)}))
 
-	require.NoError(t, p.conn.Send(protocol.Types{Types: sailing}))
+	p.tell(t, sailing)
 	view := s.waitFor(t, "the types", func(v View) bool { return v.Told })
 	assert.Equal(t, []api.Field{{Name: "Weight", Value: float(5)}, {Name: "Far", Value: float(3)}}, fields(view))
 	assert.True(t, view.Unsaved)

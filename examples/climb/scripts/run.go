@@ -13,6 +13,10 @@ type Run struct {
 	First int // the lives at the start
 	Prize int // how many coins give another life
 
+	Level script.SceneRef // the first one
+	Over  script.SceneRef // when no life is left
+	Life  script.SoundRef // for another life
+
 	Lives   int
 	Coins   int
 	Most    int // the coins there have been so far
@@ -44,7 +48,7 @@ func (r *Run) Update(ctx script.Context, dt float64) {
 func (r *Run) Begin(ctx script.Context, begun RunBegun) {
 	r.Lives, r.Coins, r.Most, r.Deaths, r.Seconds, r.Running = r.First, 0, 0, 0, 0, false
 	ctx.DeleteGame(savedRun)
-	ctx.Announce(SceneAsked{Name: "level1"})
+	ctx.Announce(SceneAsked{Scene: r.Level})
 }
 
 func (r *Run) BeginLevel(ctx script.Context, begun LevelBegun) {
@@ -60,7 +64,7 @@ func (r *Run) TakeCoin(ctx script.Context, taken CoinTaken) {
 	r.Coins++
 	if r.Coins%r.Prize == 0 {
 		r.Lives++
-		ctx.Play("assets/life.wav")
+		ctx.Play(r.Life)
 	}
 	r.tell(ctx)
 }
@@ -78,7 +82,7 @@ func (r *Run) GoOn(ctx script.Context, due ReturnDue) {
 		return
 	}
 	ctx.DeleteGame(savedRun)
-	ctx.Announce(SceneAsked{Name: "over"})
+	ctx.Announce(SceneAsked{Scene: r.Over})
 }
 
 func (r *Run) StopAtGoal(ctx script.Context, reached GoalReached) { r.Running = false }

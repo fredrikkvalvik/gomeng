@@ -11,16 +11,8 @@ import (
 	"github.com/fredrikkvalvik/gomeng/examples/mover/scripts"
 )
 
-var config = engine.Config{
-	Title:   "Mover",
-	Width:   640,
-	Height:  480,
-	Scripts: scripts.Host(),
-	Scene:   "main",
-}
-
 func main() {
-	if err := engine.Run(config); err != nil {
+	if err := engine.Run(scripts.Host()); err != nil {
 		log.Fatal(err)
 	}
 }

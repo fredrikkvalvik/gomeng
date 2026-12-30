@@ -47,7 +47,7 @@ type DayOver struct {
 }
 
 // SceneAsked is announced by who wants to go to another scene.
-type SceneAsked struct{ Name script.SceneName }
+type SceneAsked struct{ Scene script.SceneRef }
 
 // HelpAsked is announced when the player wants to know how to play.
 type HelpAsked struct{}

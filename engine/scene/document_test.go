@@ -32,7 +32,7 @@ func sample(t *testing.T) *Scene {
 
 	sprite, err := EngineTypes().New("Sprite")
 	require.NoError(t, err)
-	sprite.Data.(*Sprite).Image = "a.png"
+	sprite.Data.(*Sprite).Image = api.RefTo[api.ImageRef]("a.png")
 	scriptComponent, err := EngineTypes().New("Script")
 	require.NoError(t, err)
 	*scriptComponent.Data.(*Script) = Script{Name: "Mover", Fields: api.Value{Kind: api.KindStruct, Fields: []api.Field{

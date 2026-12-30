@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/data"
 	"github.com/fredrikkvalvik/gomeng/protocol"
 )
 
@@ -20,34 +21,49 @@ const towers = "format = 1\n\n[[entry]]\nkey = \"archer\"\ndamage = 2\n"
 // looks at once, so that tests need not wait for it.
 func (s *studio) writeData(name, text string) {
 	s.t.Helper()
-	path := filepath.Join(filepath.Dir(s.path), "data", name)
+	path := filepath.Join(s.dir, "data", name)
 	require.NoError(s.t, os.MkdirAll(filepath.Dir(path), 0o755))
 	require.NoError(s.t, os.WriteFile(path, []byte(text), 0o644))
 	s.followData()
 }
 
-func keysOf(tables []api.DataTable) (keys []string) {
+// inData returns the entries of all tables but the settings, which every game has.
+func inData(tables []api.DataTable) (entries []api.DataEntry) {
 	for _, t := range tables {
-		for _, e := range t.Entries {
-			keys = append(keys, e.Key)
+		if t.Name != api.SettingsTable {
+			entries = append(entries, t.Entries...)
 		}
+	}
+	return entries
+}
+
+func keysOf(tables []api.DataTable) (keys []string) {
+	for _, e := range inData(tables) {
+		keys = append(keys, e.Key)
 	}
 	return keys
 }
 
+// tell sends the types of a game, with that of the settings, which every game has.
+func (p *player) tell(t *testing.T, types api.Types) {
+	t.Helper()
+	require.NoError(t, data.AddSettings(&types))
+	require.NoError(t, p.conn.Send(protocol.Types{Types: types}))
+}
+
 func TestTheGameGetsItsDataFromTheEditor(t *testing.T) {
 	s, p := running(t)
-	assert.Empty(t, p.begin.Data)
+	assert.Empty(t, keysOf(p.begin.Data))
 	s.writeData("towers.toml", towers)
 	loaded, ok := (<-p.received).(protocol.LoadData)
 	require.True(t, ok)
 	assert.Equal(t, []string{"archer"}, keysOf(loaded.Tables))
 
 	// The game says what the types are, and the editor what does not fit.
-	require.NoError(t, p.conn.Send(protocol.Types{Types: api.Types{
+	p.tell(t, api.Types{
 		Data:    []api.DataType{{Name: "towers"}},
 		Structs: []api.StructShape{{Fields: []api.FieldShape{{Name: "Damage", Shape: api.Shape{Kind: api.KindString}}}}},
-	}}))
+	})
 	s.waitFor(t, "a problem", func(v View) bool {
 		return v.Problem == "towers archer, Damage: it must be text, not a whole number"
 	})

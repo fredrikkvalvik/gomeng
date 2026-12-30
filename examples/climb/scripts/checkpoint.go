@@ -8,7 +8,10 @@ func init() {
 
 // Checkpoint is a flag that goes up when the hero gets there. The hero comes back
 // to the last one.
-type Checkpoint struct{ Reached bool }
+type Checkpoint struct {
+	Sound   script.SoundRef
+	Reached bool
+}
 
 func (c *Checkpoint) ScriptName() string { return "Checkpoint" }
 
@@ -22,6 +25,6 @@ func (c *Checkpoint) Reach(ctx script.Context, touched Touched) {
 	}
 	c.Reached = true
 	show(ctx, "wave")
-	ctx.Play("assets/checkpoint.wav")
+	ctx.Play(c.Sound)
 	ctx.Announce(CheckpointReached{At: ctx.Position()})
 }

@@ -11,7 +11,7 @@ import (
 // spaced has 3 by 2 frames of 16 by 8 pixels in an image of 60 by 27, with some
 // pixels to spare.
 var spaced = Sheet{
-	Image: "a.png", FrameSize: Vec2{X: 16, Y: 8}, Offset: Vec2{X: 1, Y: 2}, Gap: Vec2{X: 3, Y: 4},
+	Image: RefTo[ImageRef]("a.png"), FrameSize: Vec2{X: 16, Y: 8}, Offset: Vec2{X: 1, Y: 2}, Gap: Vec2{X: 3, Y: 4},
 	Animations: []Animation{
 		{Name: "walk", First: 1, Frames: 2, Directions: 2},
 		{Name: "long", First: 4, Frames: 3},
@@ -87,9 +87,9 @@ func TestSheetCheck(t *testing.T) {
 	assert.NoError(t, check(Sprite{Frame: 5}))
 	assert.NoError(t, check(Sprite{Animation: "walk"}))
 	assert.NoError(t, check(Sprite{Animation: "still"}))
-	assert.EqualError(t, check(Sprite{Sheet: "a", Animation: "long"}), `there is no frame 6 in the sheet "a": its frames are 0 to 5`)
+	assert.EqualError(t, check(Sprite{Sheet: RefTo[SheetRef]("a"), Animation: "long"}), `there is no frame 6 in the sheet "a": its frames are 0 to 5`)
 	assert.Error(t, check(Sprite{Frame: 6}))
 	assert.Error(t, check(Sprite{Frame: -1}))
-	large := Sheet{Image: "a.png", FrameSize: Vec2{X: 80, Y: 8}}
+	large := Sheet{Image: RefTo[ImageRef]("a.png"), FrameSize: Vec2{X: 80, Y: 8}}
 	assert.EqualError(t, large.Check(&Sprite{}, spacedSize), "a frame of 80 by 8 does not fit in a.png, which is 60 by 27")
 }

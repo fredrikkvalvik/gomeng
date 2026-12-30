@@ -50,8 +50,8 @@ func TestImagesAreLoadedAgain(t *testing.T) {
 	dir := t.TempDir()
 	path, late := filepath.Join(dir, "a.png"), filepath.Join(dir, "late.png")
 	paintFile(t, path, image.Pt(4, 4))
-	h := newPainter(t, part(t, "sheet", "", &scene.Sprite{Sheet: "hero"}), part(t, "whole", "", &scene.Sprite{Image: api.ImageFile(path)}),
-		part(t, "row", "", &scene.Stack{Direction: scene.DirectionRow, Align: scene.AlignStart}), part(t, "image", "row", &scene.Sprite{Image: api.ImageFile(path)}), part(t, "beside", "row", panel(2, 2)))
+	h := newPainter(t, part(t, "sheet", "", &scene.Sprite{Sheet: api.RefTo[api.SheetRef]("hero")}), part(t, "whole", "", &scene.Sprite{Image: api.RefTo[api.ImageRef](path)}),
+		part(t, "row", "", &scene.Stack{Direction: scene.DirectionRow, Align: scene.AlignStart}), part(t, "image", "row", &scene.Sprite{Image: api.RefTo[api.ImageRef](path)}), part(t, "beside", "row", panel(2, 2)))
 	editor := h.redraws()
 	h.paints(`
 [[entry]]
@@ -79,7 +79,7 @@ frameSize = [2.0, 2.0]
 
 	// One that was not there can still come.
 	assert.Error(t, h.g.Apply(scene.SetField{Entity: "whole", Component: 0, Field: "Image", Value: textValue(late)}))
-	h.sprite("whole").Image = api.ImageFile(late) // as in a file
+	h.sprite("whole").Image = api.RefTo[api.ImageRef](late) // as in a file
 	h.g.lookAgain()
 	assert.Nil(t, h.g.imageOf(h.sprite("whole")))
 	paintFile(t, late, image.Pt(6, 6))
@@ -93,7 +93,7 @@ func TestAMapSurvivesASmallerImage(t *testing.T) {
 	paintFile(t, path, image.Pt(16, 8))
 	h := newPainter(t)
 	h.paints(fmt.Sprintf("[[entry]]\nkey = \"tiles\"\nimage = %q\nframeSize = [8.0, 8.0]\n", path))
-	add(t, h.g, part(t, "map", "", &scene.Tilemap{Sheet: "tiles", CellSize: api.Vec2{X: 8, Y: 8}, Rows: [][]int{{1, 2}}}))
+	add(t, h.g, part(t, "map", "", &scene.Tilemap{Sheet: api.RefTo[api.SheetRef]("tiles"), CellSize: api.Vec2{X: 8, Y: 8}, Rows: [][]int{{1, 2}}}))
 	h.redraws()
 	h.g.files = allChanged{}
 	logs := logged(t)
@@ -108,8 +108,8 @@ func TestImagesThatAreTooLarge(t *testing.T) {
 	paintFile(t, filepath.Join(dir, "wide.png"), image.Pt(graphics.LargestSide, 1))
 	paintFile(t, filepath.Join(dir, "wider.png"), image.Pt(graphics.LargestSide+1, 1))
 	all := images{}
-	assert.EqualError(t, all.loadAll(os.DirFS(dir), "wide.png", "wider.png"),
+	assert.EqualError(t, all.loadAll(os.DirFS(dir), api.RefTo[api.ImageRef]("wide.png"), api.RefTo[api.ImageRef]("wider.png")),
 		"load image wider.png: it is 16385 by 1 pixels, and a side can have 16384 at most")
-	assert.NotNil(t, all["wide.png"])
-	assert.Nil(t, all["wider.png"])
+	assert.NotNil(t, all[api.RefTo[api.ImageRef]("wide.png")])
+	assert.Nil(t, all[api.RefTo[api.ImageRef]("wider.png")])
 }

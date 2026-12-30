@@ -104,6 +104,8 @@ func (r reader) of(v reflect.Value) (api.Value, error) {
 	switch x := v.Interface().(type) {
 	case api.Value:
 		return x, nil
+	case reference:
+		return x.Value(), nil
 	case api.Vec2:
 		return api.Value{Kind: api.KindList, List: []api.Value{
 			{Kind: api.KindFloat, Float: x.X},
@@ -153,6 +155,16 @@ func (r reader) of(v reflect.Value) (api.Value, error) {
 	return api.Value{}, fmt.Errorf("type %s has no value", v.Type())
 }
 
+// reference is what all references can do. It is not api.Reference, because interpreted types
+// have to fit it too.
+type reference interface {
+	RefersTo() api.RefKind
+	Value() api.Value
+}
+
+// settable is a pointer to a reference.
+type settable interface{ SetValue(v api.Value) error }
+
 // ofCurve leaves out what most points are not, so that files stay short.
 func ofCurve(c api.Curve) api.Value {
 	var points []api.Value
@@ -170,24 +182,45 @@ func ofCurve(c api.Curve) api.Value {
 }
 
 func (r reader) ofMap(v reflect.Value) (api.Value, error) {
-	if v.Type().Key().Kind() != reflect.String {
-		return api.Value{}, fmt.Errorf("type %s has no value: its keys are not strings", v.Type())
+	if !isKey(v.Type().Key()) {
+		return api.Value{}, fmt.Errorf("type %s has no value: its keys are neither strings nor references", v.Type())
 	}
 	// Sort before storing the slice in a Value: Yaegi loses changes made in place
 	// to a slice inside a compiled struct.
 	var fields []api.Field
 	for _, key := range v.MapKeys() {
 		item, err := r.of(v.MapIndex(key))
-		if err != nil {
-			return api.Value{}, fmt.Errorf("key %s: %w", key.String(), err)
+		name := key.String()
+		if r, ok := key.Interface().(reference); ok {
+			name = r.Value().String
 		}
-		fields = append(fields, api.Field{Name: key.String(), Value: item})
+		if err != nil {
+			return api.Value{}, fmt.Errorf("key %s: %w", name, err)
+		}
+		fields = append(fields, api.Field{Name: name, Value: item})
 	}
 	sort.Slice(fields, func(i, j int) bool { return fields[i].Name < fields[j].Name })
 	return api.Value{Kind: api.KindStruct, Fields: fields}, nil
 }
 
+// isKey says if the keys of a map can be of a type.
+func isKey(t reflect.Type) bool { return t.Kind() == reflect.String || isReference(t) }
+
+func isReference(t reflect.Type) bool {
+	if t.Kind() != reflect.Struct {
+		return false
+	}
+	_, ok := reflect.New(t).Elem().Interface().(reference)
+	return ok
+}
+
 func into(v api.Value, target reflect.Value) error {
+	if isReference(target.Type()) {
+		if err := target.Addr().Interface().(settable).SetValue(v); err != nil {
+			return fmt.Errorf("%s does not fit in %s", describe(v), target.Type())
+		}
+		return nil
+	}
 	switch target.Interface().(type) {
 	case api.Value:
 		target.Set(reflect.ValueOf(v))
@@ -256,7 +289,7 @@ func into(v api.Value, target reflect.Value) error {
 			return nil
 		}
 	case reflect.Map:
-		if v.Kind == api.KindStruct && target.Type().Key().Kind() == reflect.String {
+		if v.Kind == api.KindStruct && isKey(target.Type().Key()) {
 			return intoMap(v.Fields, target)
 		}
 	}
@@ -280,7 +313,11 @@ func intoMap(fields []api.Field, target reflect.Value) error {
 		if err := into(f.Value, item); err != nil {
 			return fmt.Errorf("key %s: %w", f.Name, err)
 		}
-		target.SetMapIndex(reflect.ValueOf(f.Name).Convert(t.Key()), item)
+		key := reflect.New(t.Key()).Elem()
+		if err := into(api.Value{Kind: api.KindString, String: f.Name}, key); err != nil {
+			return err
+		}
+		target.SetMapIndex(key, item)
 	}
 	return nil
 }

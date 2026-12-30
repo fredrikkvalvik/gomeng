@@ -15,7 +15,7 @@ func init() {
 
 // Pipeline makes pipes where it is, from the first flap to the crash.
 type Pipeline struct {
-	Template script.TemplateName
+	Template script.TemplateRef
 	Pause    float64 // seconds between two
 	Apart    float64 // how far up or down they can be
 

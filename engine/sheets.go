@@ -24,7 +24,7 @@ func (g *game) useSheets(tables []api.DataTable) {
 				g.logger().Error("sheet not used", "sheet", e.Key, "error", err)
 				continue
 			}
-			g.sheets[api.SheetRef(e.Key)] = sheet
+			g.sheets[api.RefTo[api.SheetRef](e.Key)] = sheet
 		}
 	}
 	g.lookAgain()
@@ -32,7 +32,7 @@ func (g *game) useSheets(tables []api.DataTable) {
 
 // imageOf returns what a sprite shows now, or nil if that is nothing.
 func (g *game) imageOf(s *scene.Sprite) *graphics.Image {
-	if s.Sheet == "" {
+	if !s.Sheet.IsSet() {
 		return g.images[s.Image]
 	}
 	sheet := g.sheets[s.Sheet]
@@ -58,7 +58,7 @@ func (g *game) sheetOf(s *scene.Sprite) api.Sheet {
 // fetchSprite loads the image of a sprite, and says what is not there of what it
 // names.
 func (g *game) fetchSprite(s *scene.Sprite) error {
-	if s.Sheet == "" {
+	if !s.Sheet.IsSet() {
 		if s.Animation != "" {
 			return fmt.Errorf("there is no animation %q without a sheet", s.Animation)
 		}
@@ -71,7 +71,7 @@ func (g *game) fetchSprite(s *scene.Sprite) error {
 	if _, ok := sheet.Animation(s.Animation); s.Animation != "" && !ok {
 		return fmt.Errorf("there is no animation %q in the sheet %q", s.Animation, s.Sheet)
 	}
-	if sheet.Image == "" {
+	if !sheet.Image.IsSet() {
 		return nil // it has not been chosen yet
 	}
 	if err := g.images.loadAll(g.source, sheet.Image); err != nil {

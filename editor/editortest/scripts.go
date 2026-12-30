@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/data"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 	"github.com/fredrikkvalvik/gomeng/project"
 	"github.com/fredrikkvalvik/gomeng/protocol"
@@ -23,11 +24,10 @@ func (r *run) loadScripts(dir string) ([]protocol.Message, error) {
 	if err != nil {
 		return nil, err
 	}
-	types, err := r.host.Types()
+	types, err := r.types()
 	if err != nil {
 		return nil, err
 	}
-	types.Components = api.ComponentTypes()
 	r.written = nil
 	err = project.WalkCode(dir, func(path string, code []byte) error {
 		for _, found := range scriptName.FindAllSubmatch(code, -1) {
@@ -40,6 +40,16 @@ func (r *run) loadScripts(dir string) ([]protocol.Message, error) {
 	})
 	names = slices.Sorted(slices.Values(append(names, r.written...)))
 	return []protocol.Message{protocol.Scripts{Names: names}, protocol.Types{Types: types}}, err
+}
+
+// types returns the types that a game has: its own, and those of the engine.
+func (r *run) types() (api.Types, error) {
+	types, err := r.host.Types()
+	if err != nil {
+		return types, err
+	}
+	types.Components = api.ComponentTypes()
+	return types, data.AddSettings(&types)
 }
 
 func (r *run) isWritten(c *scene.Component) bool {

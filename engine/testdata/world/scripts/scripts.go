@@ -31,6 +31,7 @@ func init() {
 	script.Register(func() script.Script { return &Band{} })
 	script.Register(func() script.Script { return &Painter{} })
 	script.Register(func() script.Script { return &Tile{} })
+	script.Register(func() script.Script { return &Matcher{} })
 }
 
 // Greeting is sent to new entities.
@@ -41,8 +42,10 @@ type Born struct{ Entity string }
 
 // Doer does what Do says in its first update.
 type Doer struct {
-	Do      string // a verb and what it is about
-	Heard   string // who greeted it
+	Do      string             // a verb, and for some of them what it is about
+	Made    script.TemplateRef // what to spawn
+	Next    script.SceneRef    // where to go
+	Heard   string             // who greeted it
 	Started bool
 
 	done bool
@@ -73,7 +76,7 @@ func (d *Doer) Update(ctx script.Context, dt float64) {
 	verb, what, _ := strings.Cut(d.Do, " ")
 	switch verb {
 	case "spawn":
-		id := ctx.Spawn(script.TemplateName(what), script.Vec2{X: 10, Y: 20})
+		id := ctx.Spawn(d.Made, script.Vec2{X: 10, Y: 20})
 		if _, there := ctx.Entity(id); there {
 			panic("the entity is there too soon")
 		}
@@ -88,9 +91,9 @@ func (d *Doer) Update(ctx script.Context, dt float64) {
 		ctx.Send(e.ID(), Greeting{From: ctx.Name()})
 	case "adopt":
 		second, _ := ctx.Find("Second")
-		ctx.SpawnUnder(second.ID(), script.TemplateName(what), script.Vec2{X: 10, Y: 20})
+		ctx.SpawnUnder(second.ID(), d.Made, script.Vec2{X: 10, Y: 20})
 	case "orphan":
-		ctx.SpawnUnder("nobody", script.TemplateName(what), script.Vec2{})
+		ctx.SpawnUnder("nobody", d.Made, script.Vec2{})
 	case "dress":
 		e, _ := ctx.Find(what)
 		e.SetRotation(e.Rotation() + 90)
@@ -106,7 +109,7 @@ func (d *Doer) Update(ctx script.Context, dt float64) {
 		}
 		e.SetText("nowhere to go")
 	case "switch":
-		ctx.SwitchScene(script.SceneName(what))
+		ctx.SwitchScene(d.Next)
 	case "quit":
 		ctx.Quit()
 	}

@@ -3,13 +3,13 @@ package scripts
 import "github.com/fredrikkvalvik/gomeng/engine/script"
 
 func init() {
-	script.Register(func() script.Script { return &After{Seconds: 3, Scene: "main"} })
+	script.Register(func() script.Script { return &After{Seconds: 3} })
 }
 
 // After goes to a scene when some time has passed.
 type After struct {
 	Seconds float64
-	Scene   script.SceneName
+	Scene   script.SceneRef
 }
 
 func (a *After) ScriptName() string { return "After" }

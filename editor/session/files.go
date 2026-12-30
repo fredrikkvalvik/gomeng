@@ -21,7 +21,7 @@ const AssetDir = "assets"
 // File is a file of the game that a field can hold the path of.
 type File struct {
 	Path string // in the game's directory, with slashes on every system
-	Kind string // such as api.FileImage
+	Kind string // such as api.RefImage
 }
 
 // assets lists the files in AssetDir. Only the goroutine that follows files uses it.

@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/data"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 	"github.com/fredrikkvalvik/gomeng/protocol"
 )
@@ -48,7 +49,7 @@ type View struct {
 	Templates  []string              // and of the templates
 	Names      Names                 // what those are listed under
 	// StartScene is the name of the scene that the game starts with, and GlobalScene of
-	// the one that is always there, if there is one.
+	// the one that is always there. Either is empty if there is none.
 	StartScene, GlobalScene string
 	SceneFile               string  // the one of either that is being edited; empty until there is a scene
 	Elsewhere               string  // the scene that the game has gone to, if it is not that one
@@ -112,11 +113,9 @@ type Session struct {
 	building    bool
 	problems    problems
 	playing     bool
-	scene       *sceneDocument      // the one that is shown; nil until the first game says where it is
+	scene       *sceneDocument      // the one that is shown; nil until the first game runs
 	open        []*sceneDocument    // that one, and those with edits
 	lastUses    map[string]fileUses // by the name of the scene or template
-	starts      string              // the file of the scene that the game starts with
-	global      string              // that of the one that is always there, or empty
 	scenes      []string            // the names of the files there are
 	others      protocol.Others
 	templates   []string             // the names of their files
@@ -375,7 +374,7 @@ func (s *Session) renew(ctx context.Context, current *game, watch func(changed f
 // takeOver lets next continue where current is, and ends current. If it fails,
 // nothing has changed.
 func (s *Session) takeOver(next, current *game) error {
-	opened, err := s.openIfNew(next.scenes.Start)
+	opened, err := s.openFirst()
 	var begin protocol.Begin
 	if err == nil {
 		begin, err = s.whereToBegin(current, opened)
@@ -398,11 +397,6 @@ func (s *Session) takeOver(next, current *game) error {
 		}
 		s.giveUpTool()
 		s.game, s.phase, s.behind = next, Running, false
-		s.starts = s.pathOf(next.scenes.Start)
-		s.global = ""
-		if next.scenes.Global != "" {
-			s.global = s.pathOf(next.scenes.Global)
-		}
 		s.listScenes()
 		s.others = protocol.Others{} // it tells about its own
 		s.problems.scripts = ""
@@ -456,23 +450,48 @@ func (s *Session) pathOf(path string) string {
 	return filepath.Join(s.dir, path)
 }
 
-// openIfNew opens the scene a game starts with. It returns nil if the session
-// should stay with its own: when that is the same one, or another that the user
-// has opened. At first, it is the one that was open the last time.
-func (s *Session) openIfNew(path string) (*sceneDocument, error) {
-	path = s.pathOf(path)
+// openFirst opens the scene that the user sees at first: the one that was open the last
+// time, or else the first one of the game. It returns nil if one is open already.
+func (s *Session) openFirst() (*sceneDocument, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if s.scene != nil && (s.scene.path == path || s.scene.path != s.starts) {
+	if s.scene != nil {
 		return nil, nil
 	}
-	if last := s.settings.lastScene(); s.scene == nil && last != "" {
-		s.starts = path // the others are next to it
+	if last := s.settings.lastScene(); last != "" {
 		if doc, err := s.opened(s.fileOf(last)); err == nil {
 			return doc, nil
 		}
 	}
-	return s.opened(path)
+	s.listScenes()
+	first := s.firstScene()
+	if first == "" {
+		return nil, fmt.Errorf("the game has no scene in %s", s.scenesDir())
+	}
+	return s.opened(s.fileOf(first))
+}
+
+// firstScene returns the name of the scene that the game starts with. If its settings say
+// nothing that is there, it is any other, and empty if there is none. Call it with mu held.
+func (s *Session) firstScene() string {
+	start, _ := s.gameScenes()
+	if slices.Contains(s.scenes, start) || len(s.scenes) == 0 {
+		return start
+	}
+	return s.scenes[0]
+}
+
+// gameScenes returns the names of the start scene and the global one, as the settings of the
+// game have them now. They are empty for none. Call it with mu held.
+func (s *Session) gameScenes() (start, global string) {
+	settings, _ := data.SettingsIn(s.allData())
+	nameOf := func(ref api.SceneRef) string {
+		if !ref.IsSet() {
+			return ""
+		}
+		return ref.String() + sceneExt
+	}
+	return nameOf(settings.Start), nameOf(settings.Global)
 }
 
 // whereToBegin returns the state of the running game. Without one, a game
@@ -667,10 +686,7 @@ func (s *Session) view() View {
 	if s.scene == nil {
 		return v
 	}
-	v.StartScene = s.nameOf(s.starts)
-	if s.global != "" {
-		v.GlobalScene = s.nameOf(s.global)
-	}
+	v.StartScene, v.GlobalScene = s.gameScenes()
 	for _, e := range s.scene.Entities() {
 		line := Entity{ID: e.ID(), Name: e.Name, Hidden: e.IsHidden(), Is3D: e.Is3D(), Main: mainOf(e)}
 		if placed := e.Placed(); placed != nil {

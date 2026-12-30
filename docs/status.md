@@ -248,7 +248,6 @@ What the code said about it, at plan 019. Plan 021 has built the files and moved
 - While no `Window` is open, the scripts of hidden windows get key presses too. They have to look at `ctx.Hidden()`.
 - `Find`, `Group` and `Child` look through all entities, so scripts should not call them hundreds of times in one update.
 - `mise run check:full` takes about 50 s, because each game's tests are a program of their own and run side by side.
-- A test cannot run a game with two different `Config`s: the tests of a game share its loaded scripts.
 - In `climb`, the title of a level covers the first sign for two seconds.
 - Nothing stops a template from getting a second entity at the top. Then `Spawn` fails, and the log says why.
 - When a template gets or loses components, undo cannot go back to before that in scenes that have it.

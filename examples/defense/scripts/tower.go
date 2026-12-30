@@ -13,6 +13,7 @@ const lookAgain = 0.1
 // stands there if it is a wall.
 type Tower struct {
 	Kind script.Ref[TowerKind]
+	Shot script.SoundRef
 
 	state towerState
 }
@@ -54,7 +55,7 @@ func (t *Tower) Shoot(ctx script.Context, aimed Aimed) {
 	}
 	kind := towerOf(t.Kind)
 	t.state.Wait = kind.Pause
-	ctx.Play("assets/shot.wav")
+	ctx.Play(t.Shot)
 	shot := ctx.SpawnUnder(ground.ID(), kind.Projectile, ctx.Position())
 	ctx.Send(shot, Fly{Kind: t.Kind, Enemy: aimed.Enemy})
 }

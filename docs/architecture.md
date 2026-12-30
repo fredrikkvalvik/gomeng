@@ -66,7 +66,7 @@ What is in `packages/` is optional. Scripts import it, `engine` never does, and 
 
 `project.Export` works like this:
 
-1. `Check` finds the files (`filesOf`), and looks for names of missing ones in texts: those of scenes, templates and data, and the plain ones in Go code. It goes by how a text ends, so it needs no types. For `SwitchScene`, `Spawn` and `SpawnUnder` it knows the folder; a new method that takes such a name goes in `called`.
+1. `Check` finds the files (`filesOf`), and looks for names of missing ones in the texts of settings, scenes, templates and data. It goes by how a text ends, so it needs no types.
 2. `pack` writes a Go file with a `//go:embed` line for each file and an `init` that calls `engine.Pack`. `go build -overlay` makes Go see it in the game's folder, so nothing is written there.
 3. It builds each target with `CGO_ENABLED=0` into a temporary folder, and moves them to `build/` when all have worked. See [Without a C compiler](#without-a-c-compiler).
 
@@ -98,6 +98,7 @@ The program and the engine are one module, so `project.Program`, the version tha
 
 - `EngineOf` says which engine a game has: a version, or a folder for the examples and where `go.mod` has a `replace`. `protocolOf` reads the constant `Version` out of that engine's `protocol`, so nothing has to be built. `Fits` compares it with the program's, before `gomeng edit`, `Export` and each build in the editor. `ReceiveHello` compares again when a game connects.
 - `fitting` finds the version for `New` and `Update`: the program's own, or the newest if GitHub does not have that commit. It uses `go mod download`, because `go list` also knows commits that were never pushed, on the computer where they were built.
+- `HasSettings` has the message for a game without a `game.toml`, or with settings in its code, as games had them before that file. `Fits` asks it first. `Update` makes the file from the code (`moveSettings`) if every setting there is a plain value, and leaves `main.go` to the user: the message says what to change in it.
 - `Update` refuses an engine by folder and a step back. It takes the line for `go tool gomeng` out, which games had before, and puts `go.mod` and `go.sum` back if anything fails. Its tests have a small engine in a Git repository of their own, where Git looks instead of on GitHub.
 
 ## Running a script
@@ -165,7 +166,7 @@ A package that calls `script.Compile` is compiled in dev builds. `compiled_dev.g
 
 Tables of things such as cards, whose types are in the scripts and whose entries are in `data/<name>.toml`.
 
-- **Types.** `script.RegisterData` keeps them in `engine/script/data.go`. `Host.Types` describes them as an `api.Types`, which is plain data, so that the editor can make forms without knowing the Go types. The fields of scripts are in it too, but only those that can be described. Structs are a flat list, and a shape refers to one by its index, because a type can hold itself. `value.Shapes` makes the description. It finds a `Ref` by its method `RefersTo`, and a choice by `Choices`. What cannot be described cannot be registered, and the game says so when it starts.
+- **Types.** `script.RegisterData` keeps them in `engine/script/data.go`. `Host.Types` describes them as an `api.Types`, which is plain data, so that the editor can make forms without knowing the Go types. The fields of scripts are in it too, but only those that can be described. Structs are a flat list, and a shape refers to one by its index, because a type can hold itself. `value.Shapes` makes the description. It finds a reference by its method `RefersTo`, and a choice by `Choices`. What cannot be described cannot be registered, and the game says so when it starts.
 - **Curves** are `api.Curve`, a list of points. `At` and `Clone` are compiled, also in a dev build, and `value.Separate` uses `Clone`, because copying a list by reflection in interpreted code takes ten times as long. `engine/toml` writes each point on a line of its own, also inside the `fields` of a script.
 - **Short files.** `data.Short` leaves out of a struct what it starts with, before the editor stores it, so that a tool that changes one field does not write them all. Blocks are written whole, because each kind can start with something else.
 - **Blocks** are structs behind an interface: `script.RegisterBlock` names them, and `value/block.go` keeps them. As plain data, a block is a struct with its name in the field `Kind`. `api.Types.Blocks` has, for each interface that a type uses, the kinds that implement it. Only data can have them, so `value.DataFields` reads them and `value.Fields` does not. An unknown kind is left out of a list, and `data.Check` reports it.
@@ -174,9 +175,22 @@ Tables of things such as cards, whose types are in the scripts and whose entries
 - **Who has them.** The `Manager` keeps the tables and gives them to every host in `Manager.feed`: the first one, one with new scripts before the old scripts move there, and the present one when the data has changed. If new scripts cannot take the data, the old ones go on. Each time, `Manager.WatchData` lets the engine have the tables too, because it needs the [sheets](#sheets).
 - **Where they are from.** On its own, a game reads its files with `FollowData`, and warns about what does not fit. With an editor, it gets them from there with `SetData`, does not look at the files, and leaves the warnings to the editor, which uses the same `data.Check`.
 - **Edits** are plain data, in `data/edit.go`. `data.Apply` returns new tables and the edit that undoes it, and leaves the old tables as they were. The editor and the game make the same edit, so a `SetField` says at which place a new field goes; `data.PlaceOf` knows where that is.
-- **What refers to an entry** is found by `data.UsesOf`, which follows a shape through a value. The editor uses it for entries, and for the fields of scripts in scenes and templates.
 - Compiled scripts are the same package variables for every game in a process, as in tests. A game therefore loads its data when it starts and in `game.Load`.
 - `Ref.Get` returns a copy. Only for types with lists does it cost more than an assignment, see `value.Separate`. A lookup takes 44 ns compiled and 0.5 µs interpreted.
+
+### References
+
+Code never names data. A field with a type of reference says to what it points, and only files have the name.
+
+- **One interface.** `api.Reference` has `RefersTo`, which returns an `api.RefKind`: what it points to, and for an entry of data its table. The engine and the editor use only that: `Shape.Refers` is the same `RefKind`, and the dialog that chooses, **Used by**, missing marks and renaming ask it. A new kind of reference needs a type in `api/reference.go`, and a place where the editor finds what there is of it.
+- **One type for each kind that the engine knows**, such as `SoundRef` and `TemplateRef`, in `engine/api`. They are plain compiled structs around an `api.Named`, whose text is not exported, so no text in code fits. A shared generic type would not be equal to itself between compiled and interpreted code. `Named` is exported because Yaegi cannot call the methods of an embedded type that is not. `script.Ref[T]` is for data of the game.
+- `api.RefTo` makes one from a text. It is for what reads files, for the editor and for tests, and not in `engine/script`.
+- **In files and between programs** a reference is its text, `api.Value` of the kind `KindString`.
+- `data.References` finds all references in a value, by its shape, and `data.Redirect` changes them. A `data.Target` is what they point to.
+
+### Settings of the game
+
+`api.GameSettings` are the title, the screen, the scenes and so on, in `game.toml`. They are a table of data with one entry, called `api.SettingsTable`, so that the form, undo, saving and references need nothing of their own. `data/settings.go` has what differs: the file is in the game's folder and has no `[[entry]]`, and the engine gives the type to `Host.Types` with `AddSettings`. `engine.Run` reads them with `LoadSettings` and refuses a game without them. When they change in the editor, the game starts over, and `useSettings` applies them.
 
 ### Previews
 
@@ -239,7 +253,7 @@ A **tool** is a function in the scripts that the editor shows as a panel, and as
 
 ## Worlds
 
-A running scene is a `world`, in `world.go`: the scene, its scripts, and which entities scripts have made. A game has two: `current`, and `global` if `Config.Global` names a scene that stays when others come and go. Within a layer, the global one is drawn first. A search for an entity starts in the current one.
+A running scene is a `world`, in `world.go`: the scene, its scripts, and which entities scripts have made. A game has two: `current`, and `global` if `GameSettings.Global` names a scene that stays when others come and go. Within a layer, the global one is drawn first. A search for an entity starts in the current one.
 
 Scripts change a scene through their `Context`, which only notes what they ask for in `game.wishes`. `game.step` carries it out:
 
@@ -326,9 +340,9 @@ In `graphics`, these are the `Blending`s `Copied`, `Kept` and `Mixed`. The outer
 
 `game.entities` returns everything that is not hidden, in the order it is drawn: by layer, then the global scene before the current one, then by place in the scene. Drawing, clicking and the editor all go by this one list.
 
-There are three kinds of places. The scene's own; the *game's screen*, `Config.Width` by `Config.Height`, which is what the camera makes of the scene; and the pixels of the window or the editor's picture. A `lens` in `camera.go` goes from the first to the second, or changes nothing for an entity that is `Fixed`. `game.lens` returns the one of the player, and drawing and clicking get it as a parameter, so that somebody else can look at the scene in another way. `drawScene` also gets the matrix from the second to the third.
+There are three kinds of places. The scene's own; the *game's screen*, `GameSettings.Width` by `GameSettings.Height`, which is what the camera makes of the scene; and the pixels of the window or the editor's picture. A `lens` in `camera.go` goes from the first to the second, or changes nothing for an entity that is `Fixed`. `game.lens` returns the one of the player, and drawing and clicking get it as a parameter, so that somebody else can look at the scene in another way. `drawScene` also gets the matrix from the second to the third.
 
-Positions are in units, and `Config.UnitPixels` says how many pixels one is. Sizes in components are in pixels, as those of images are, and so are `visual`, `box` and `Areas`. Only `lens` in `camera.go` knows both: `lens.of` is for positions, and `lens.look` for what an entity looks like. Two more places convert, with `game.unit`: `arranger.put`, which sets positions, and `scriptMap`, which scripts ask about cells. What is `Fixed` is placed in pixels of the game's screen.
+Positions are in units, and `GameSettings.UnitPixels` says how many pixels one is. Sizes in components are in pixels, as those of images are, and so are `visual`, `box` and `Areas`. Only `lens` in `camera.go` knows both: `lens.of` is for positions, and `lens.look` for what an entity looks like. Two more places convert, with `game.unit`: `arranger.put`, which sets positions, and `scriptMap`, which scripts ask about cells. What is `Fixed` is placed in pixels of the game's screen.
 
 A `Projection` puts a grid between an entity and the positions of its children. `scene.Entity.Grid` is the matrix from that grid to the entity's own space, and changes nothing without one. `Entity.World` sends only the position of a child through it, so that nothing gets skewed, and `Entity.Inside` is the matrix for all positions in an entity. What turns places into positions must use `Inside`, not `World`: `game.siblings`, `game.inside`, `Transform.placed`, `arranger.put` and `protocol.PlacementOf` do.
 
@@ -338,8 +352,8 @@ For scripts, `game.view` says what the camera shows, and `game.convert` goes fro
 
 The choices of a look are independent of each other:
 
-- With `Config.SmallScreen`, `game.render` first draws the screen into `canvas`, which has exactly the game's size, and enlarges that. `draw.Snap` puts everything on whole pixels, and `View.Pixel` is their size. It is 0 without a small screen, so `camera.Snap` changes nothing.
-- With `Config.WholeSteps`, `fit` only picks whole numbers, for the window and the editor's pictures, and `Picture.Whole` tells the editor to do the same.
+- With `GameSettings.SmallScreen`, `game.render` first draws the screen into `canvas`, which has exactly the game's size, and enlarges that. `draw.Snap` puts everything on whole pixels, and `View.Pixel` is their size. It is 0 without a small screen, so `camera.Snap` changes nothing.
+- With `GameSettings.WholeSteps`, `fit` only picks whole numbers, for the window and the editor's pictures, and `Picture.Whole` tells the editor to do the same.
 - `scene.PixelFont` is a `pixelFont`, with the letters of `engine/pixelfont`. Its letters are images, and drawn like them. On a small screen, its sizes are multiples of theirs.
 
 An area is a rectangle, so a click on a transparent corner of an image counts too.
@@ -358,7 +372,7 @@ In a map that is sorted, `tilemapVisual.strip` is the one to draw or to click on
 
 A `Sprite` shows a whole image, or a frame of a sheet. An `api.Sheet` is an entry in `data/sheets.toml`: the image, where the frames are in it, and the animations with their names.
 
-- **The key.** A `Sprite` has an `api.SheetRef`, because package `api` cannot import `script` and its `Ref`. Both have the method `RefersTo`, so `value.Shapes` finds both.
+- **The key.** A `Sprite` has an `api.SheetRef`, see [references](#references). `script.SheetOf` returns the entry that it points to.
 - **Cutting.** `Sheet.Cut` is the only code that knows where a frame is, with the offset and the gap. `Sheet.Grid` says how many there are. `Sheet.Shown` chooses the frame for a `Sprite`, with its animation, direction and frame. All three need only the size of the image, so the editor can use them too.
 - **Looking up.** `game.useSheets` decodes the table into `game.sheets` whenever the data changes. `game.imageOf` and `game.animate` look a sheet up by its key every time. So nothing in a `Sprite` has to follow a change, and it keeps its animation and frame. `Shown` takes the first frame for one that is gone.
 - **Playing.** `Sprite.Advance` counts the time that is left over in parts of a frame, so that another `Rate` does not make it jump.
@@ -456,7 +470,7 @@ All components but `Script` and `Tilemap` are in `engine/api`, because scripts r
 
 ## Saved games
 
-`saves` in `saves.go` keeps files in the user's configuration directory, under `Config.ID`: `games` for whole games, `values` for what scripts store, and `engine` for the volumes. All are gob, and are written to a new file that then replaces the old one.
+`saves` in `saves.go` keeps files in the user's configuration directory, under `GameSettings.ID`: `games` for whole games, `values` for what scripts store, and `engine` for the volumes. All are gob, and are written to a new file that then replaces the old one.
 
 Each file starts with the version of its format. Games have one of their own, `gameFormat`, because they have components in them. If those change so that an old game cannot go on, raise only that one: players keep their records and volumes, which have `saveFormat`.
 
@@ -578,10 +592,10 @@ With `GOMENG_WINDOWLESS` set, a game with an editor runs its loop without a wind
 - Until a game is replaced, `changes` keeps the order in which it was told of edits to the scene. When it refuses one, `takeBack` undoes every edit to the scene since, leaves that step out, and makes the others again where that still works. The game cannot refuse edits to data, so those are never in there: `EditData` checks them first, with `data.Check` and the types that the game has sent. It takes the place where the user is, which can be another entry than the one that changes.
 - `gamedata.go`: the tables in the `View` have everything that the window needs of a type: its fields, the values of an empty entry, what does not fit, and why it is read-only. That is when the file cannot be read, when the game has no such type, and before any game has run. A table whose file cannot be read keeps its last entries, and is never saved.
 - `startMoving` copies the data for a game that takes over in the same moment from which edits are kept for later. If the data changes after that, the new game gets all of it again before it is in charge.
-- `uses.go`: an entry that is used cannot be deleted, also not by undo. `Uses` finds every reference in the data, the open scenes and the files of all others. For a file it keeps the answer until that, one of its templates or the types change. `large_test.go` measures this in a game with 200 scenes, 200 templates and 5000 entries. It sees only fields that have a shape. `RenameEntry` changes them all in one step, with `data.Redirect`, and opens the scenes that have some. Running scripts still have the old key, so such a step `restarts` the game. `UsesInCode` parses the Go files and compares whole texts.
+- `uses.go`: an entry, a scene or a template that is used cannot be deleted, also not by undo. The scene that a game starts with is used by the settings, so it needs no rule of its own. `Uses` finds every reference in the data, the open scenes and the files of all others. For a file it keeps the answer until that, one of its templates or the types change. `large_test.go` measures this in a game with 200 scenes, 200 templates and 5000 entries. It sees only fields that have a shape. `RenameEntry` changes them all in one step, with `data.Redirect`, and opens the scenes that have some. Running scripts still have the old key, so such a step `restarts` the game. `UsesInCode` parses the Go files and compares whole texts.
 - `parts.go`: the parts of an entry are the entries in its lists of references, at any depth, that nothing else uses. `DuplicateEntry` can copy them too, and `AddPart` makes another one.
 - Entities from `Others` are in the `View` with `Running` set. The window shows them dimmed and read-only; `treeNodes` groups them by scene, and those that scripts have made by name.
-- `scenes.go`: the game's scenes are the files next to the one it starts with, and its templates those in `templates/`. A template is opened and edited like a scene, except that new entities move with the one at the top. `OpenScene` lets the running game load another. A new version of the game goes on with the open scene, unless `main.go` now names another start scene and the last one was open.
+- `scenes.go`: the game's scenes are the files in `scenes/`, and its templates those in `templates/`. Deleting one is a `fileEdit`, a step that takes a file away or brings it back with its unsaved edits. A template is opened and edited like a scene, except that new entities move with the one at the top. `OpenScene` lets the running game load another. A new version of the game goes on with the open scene, unless the settings now name another start scene and the last one was open.
 - `placing.go` places templates, and follows them: a `sceneDocument` remembers the template files that were read for it. Templates with unsaved edits count as they are in the editor (`gameFiles`), but the game only has the files. When one changes, `refresh` writes the scene to memory with its unsaved edits and reads it again, and the game starts over, paused. Steps from before that are `outdated`: they bring back values of the old template, so the scene is refreshed again after them. If the components of an entity have changed, the steps are forgotten, because an edit names a component by its index.
 - `pictures.go` passes on the pictures and the answers to `Pick`. They do not go through `View`, which would be too slow for 60 a second.
 - `workspace.go`: `Create` makes a new game but does not open it. The workspace remembers where it went, for the next one.

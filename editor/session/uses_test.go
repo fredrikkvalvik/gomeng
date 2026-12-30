@@ -58,16 +58,15 @@ func withWeapons(t *testing.T) (*studio, *player) {
 	<-p.received
 	s.writeData("weapons.toml", weapons)
 	<-p.received
-	ref := func(table string) api.Shape { return api.Shape{Kind: api.KindString, RefersTo: table} }
-	level := ref("levels")
-	require.NoError(t, p.conn.Send(protocol.Types{Types: api.Types{
+	level := refShape("levels")
+	p.tell(t, api.Types{
 		Data:    []api.DataType{{Name: "levels", Struct: 0}, {Name: "weapons", Struct: 1}},
-		Scripts: []api.ScriptType{{Name: "Mover", Fields: []api.FieldShape{{Name: "Holds", Shape: ref("weapons")}}}},
+		Scripts: []api.ScriptType{{Name: "Mover", Fields: []api.FieldShape{{Name: "Holds", Shape: refShape("weapons")}}}},
 		Structs: []api.StructShape{
 			{Fields: []api.FieldShape{{Name: "Damage", Shape: api.Shape{Kind: api.KindInt}}}},
-			{Fields: []api.FieldShape{{Name: "Levels", Shape: api.Shape{Kind: api.KindList, Item: &level}}, {Name: "Turns", Shape: ref("weapons")}}},
+			{Fields: []api.FieldShape{{Name: "Levels", Shape: api.Shape{Kind: api.KindList, Item: &level}}, {Name: "Turns", Shape: refShape("weapons")}}},
 		},
-	}}))
+	})
 	s.waitFor(t, "the types", func(v View) bool { return len(v.Types.Data) > 0 && s.table("weapons").ReadOnly == "" })
 	return s, p
 }
@@ -92,7 +91,7 @@ func TestUsesSayWhereTheyAre(t *testing.T) {
 	require.NoError(t, err)
 	var ofBolt []Use
 	for _, u := range uses {
-		if u.Table == "weapons" && u.Key == "bolt" {
+		if u.To == entryTarget("weapons", "bolt") {
 			ofBolt = append(ofBolt, u)
 		}
 	}
@@ -104,7 +103,7 @@ func TestUsesSayWhereTheyAre(t *testing.T) {
 
 func TestUsesInCode(t *testing.T) {
 	s, _ := withWeapons(t)
-	scripts := filepath.Join(filepath.Dir(s.path), "scripts")
+	scripts := filepath.Join(s.dir, "scripts")
 	require.NoError(t, os.MkdirAll(scripts, 0o755))
 	code := "package scripts\n\nvar first = \"bolt\"\nvar other = \"bolt-1\" // not bolt\n"
 	require.NoError(t, os.WriteFile(filepath.Join(scripts, "hero.go"), []byte(code), 0o644))
@@ -125,7 +124,7 @@ func TestRenamingChangesTheUses(t *testing.T) {
 		all, err := s.Uses()
 		require.NoError(t, err)
 		for _, u := range all {
-			if u.Table == "weapons" && u.Key == key {
+			if u.To == entryTarget("weapons", key) {
 				n++
 			}
 		}
@@ -164,7 +163,7 @@ func TestRenamingWhatOtherScenesUse(t *testing.T) {
 	used := func(key string) bool {
 		uses, err := s.Uses()
 		require.NoError(t, err)
-		return slices.ContainsFunc(uses, func(u Use) bool { return u.Key == key && u.At == Place{Scene: "main.toml", Entity: s.id} })
+		return slices.ContainsFunc(uses, func(u Use) bool { return u.To.Name == key && u.At == Place{Scene: "main.toml", Entity: s.id} })
 	}
 	assert.True(t, used("bolt"))
 	require.NoError(t, s.RenameEntry("weapons", "bolt", "arrow"))
@@ -191,7 +190,7 @@ func TestUsesFollowFiles(t *testing.T) {
 		require.NoError(t, err)
 		for _, u := range uses {
 			if u.At.Scene == "main.toml" {
-				keys = append(keys, u.Key)
+				keys = append(keys, u.To.Name)
 			}
 		}
 		return keys
@@ -205,16 +204,16 @@ func TestUsesFollowFiles(t *testing.T) {
 // What a placed template has from its template is not a use of its own.
 func TestRenamingWhatATemplateUses(t *testing.T) {
 	s, _ := withWeapons(t)
-	dir := filepath.Dir(s.path)
+	dir := s.dir
 	arena := "format = 2\n\n[[entity]]\nid = \"a\"\ntemplate = \"knight\"\n"
 	require.NoError(t, os.MkdirAll(filepath.Join(dir, "templates"), 0o755))
 	require.NoError(t, os.WriteFile(filepath.Join(dir, "templates", "knight.toml"), []byte("format = 1\n\n[[entity]]\nid = \"k\"\nname = \"Knight\"\n\n[[entity.component]]\ntype = \"Script\"\nname = \"Mover\"\nfields = { Holds = \"wand\" }\n"), 0o644))
-	require.NoError(t, os.WriteFile(filepath.Join(dir, "arena.toml"), []byte(arena), 0o644))
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "scenes", "arena.toml"), []byte(arena), 0o644))
 	require.NoError(t, s.OpenScene("templates/knight.toml"))
 	require.NoError(t, s.RenameEntry("weapons", "wand", "rod"))
 
 	own := "\n[[entity.own]]\nscript = \"Mover\"\nfield = \"Holds\"\nvalue = \"rod\"\n"
-	require.NoError(t, os.WriteFile(filepath.Join(dir, "arena.toml"), []byte(arena+own), 0o644))
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "scenes", "arena.toml"), []byte(arena+own), 0o644))
 	require.NoError(t, s.RenameEntry("weapons", "rod", "wand"))
 	assert.Contains(t, s.viewer.view().UnsavedScenes, "arena.toml", "it has a value of its own")
 }
@@ -319,18 +318,19 @@ func TestAFileThatChangesEndsWhatBuildsOnIt(t *testing.T) {
 
 func TestDeleteSceneOnlyWhenUnused(t *testing.T) {
 	s, p := running(t)
-	require.NoError(t, p.conn.Send(protocol.Types{Types: api.Types{Scripts: []api.ScriptType{{Name: "Mover", Fields: []api.FieldShape{
-		{Name: "Next", Shape: api.Shape{Kind: api.KindString, File: api.FileScene}},
-	}}}}}))
+	p.tell(t, api.Types{Scripts: []api.ScriptType{{Name: "Mover", Fields: []api.FieldShape{
+		{Name: "Next", Shape: api.Shape{Kind: api.KindString, Refers: api.SceneRef{}.RefersTo()}},
+	}}}})
 	s.waitFor(t, "the types", func(v View) bool { return len(v.Types.Scripts) > 0 })
 	next := func(name string) scene.Edit {
 		return scene.SetField{Entity: s.id, Component: 0, Field: "Next", Value: text(name)}
 	}
-	assert.ErrorContains(t, s.DeleteScene("main.toml"), "the game begins with it")
+	assert.ErrorContains(t, s.DeleteScene("main.toml"), "it is the only scene")
 
 	require.NoError(t, s.NewScene("menu", false))
 	_, err := s.Add(New{})
 	require.NoError(t, err)
+	assert.ErrorContains(t, s.DeleteScene("main.toml"), "game settings, Start")
 	require.NoError(t, s.OpenScene("main.toml"))
 	require.NoError(t, s.Edit(next("menu")))
 	assert.ErrorContains(t, s.DeleteScene("menu.toml"), "Next")
@@ -343,9 +343,48 @@ func TestDeleteSceneOnlyWhenUnused(t *testing.T) {
 	assert.NoFileExists(t, filepath.Join(filepath.Dir(s.path), "menu.toml"), "its edits are gone too")
 }
 
+func TestAnotherStartSceneFreesTheOldOne(t *testing.T) {
+	s, p := running(t)
+	p.tell(t, api.Types{Scripts: []api.ScriptType{{Name: "Mover"}}})
+	s.waitFor(t, "the types", func(v View) bool { return len(v.Types.Scripts) > 0 })
+	was := s.readFile()
+	require.NoError(t, s.NewScene("menu", false))
+	start := data.SetField{Table: api.SettingsTable, Key: api.SettingsKey, Field: "Start", Value: text("menu")}
+	require.NoError(t, s.EditData(Place{}, start))
+	assert.Equal(t, "menu.toml", s.viewer.view().StartScene)
+
+	require.NoError(t, s.OpenScene("main.toml"))
+	require.NoError(t, s.Edit(s.speed(3)))
+	require.NoError(t, s.DeleteScene("main.toml"))
+	assert.NoFileExists(t, s.path)
+	view := s.viewer.view()
+	assert.Equal(t, "menu.toml", view.SceneFile, "another scene is open now")
+	assert.Equal(t, []string{"menu.toml"}, view.Scenes)
+
+	_, ok := s.Undo()
+	assert.True(t, ok)
+	assert.Equal(t, was, s.readFile())
+	view = s.viewer.view()
+	assert.Equal(t, "main.toml", view.SceneFile)
+	assert.Equal(t, []string{"main.toml"}, view.UnsavedScenes, "with the edits that were not saved")
+	s.Undo()
+	s.Undo()
+	assert.Equal(t, "main.toml", s.viewer.view().StartScene)
+	assert.ErrorContains(t, s.DeleteScene("main.toml"), "game settings, Start")
+
+	for range 3 {
+		s.Redo()
+	}
+	assert.NoFileExists(t, s.path)
+	require.NoError(t, s.Save(false))
+	settings, err := os.ReadFile(filepath.Join(s.dir, api.SettingsTable))
+	require.NoError(t, err)
+	assert.Contains(t, string(settings), "start = \"menu\"")
+}
+
 func TestDeleteTemplateOnlyWhenNotPlaced(t *testing.T) {
 	s, p := running(t)
-	require.NoError(t, p.conn.Send(protocol.Types{Types: api.Types{Scripts: []api.ScriptType{{Name: "Mover"}}}}))
+	p.tell(t, api.Types{Scripts: []api.ScriptType{{Name: "Mover"}}})
 	s.waitFor(t, "the types", func(v View) bool { return len(v.Types.Scripts) > 0 })
 	name := filepath.Join("templates", "tower.toml")
 	require.NoError(t, s.MakeTemplate(s.id, "tower"))

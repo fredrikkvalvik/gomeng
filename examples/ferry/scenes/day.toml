@@ -1079,14 +1079,17 @@ scale = [1.0, 1.0, 1.0]
 [[entity.component]]
 type = "Script"
 name = "Boat"
+fields = { Crash = "assets/crash.wav", Foam = "foam", Thud = "assets/thud.wav" }
 
 [[entity.component]]
 type = "Script"
 name = "Crew"
+fields = { Folk = "folk" }
 
 [[entity.component]]
 type = "Script"
 name = "Engine"
+fields = { File = "assets/engine.wav" }
 
 [[entity]]
 id = "kae7xg"
@@ -1228,6 +1231,7 @@ position = [0.0, 0.0]
 [[entity.component]]
 type = "Script"
 name = "Day"
+fields = { Folk = "folk", Horn = "assets/horn.wav" }
 
 [[entity]]
 id = "a92cu4"
@@ -1713,6 +1717,7 @@ type = "Menu"
 [[entity.component]]
 type = "Script"
 name = "PauseMenu"
+fields = { Menu = "menu" }
 
 [[entity]]
 id = "q8mny7"
@@ -1833,6 +1838,7 @@ type = "Menu"
 [[entity.component]]
 type = "Script"
 name = "Results"
+fields = { Again = "day", Lost = "assets/lost.wav", Menu = "menu", Won = "assets/won.wav" }
 
 [[entity]]
 id = "a47e8h"

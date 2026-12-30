@@ -24,9 +24,9 @@ type Preview interface {
 	//
 	// Use it for everything in a preview. Spawn, for what goes on by itself, makes a new copy
 	// each time the preview starts over.
-	Show(id string, template TemplateName, position Vec2, message any)
+	Show(id string, template TemplateRef, position Vec2, message any)
 	// Show3D is Show for a template that has a Transform3D.
-	Show3D(id string, template TemplateName, place Vec3, message any)
+	Show3D(id string, template TemplateRef, place Vec3, message any)
 
 	// Selected returns what the user has selected with the tools of the entry, see
 	// Tool.Selected.
@@ -112,7 +112,7 @@ type preview struct {
 // shownThing is an entity from Show.
 type shownThing struct {
 	entity   string
-	template TemplateName
+	template TemplateRef
 	place    Vec3
 	call     int  // the last call of show that has shown it
 	coming   bool // it is new, so it may not be there in the next update
@@ -192,13 +192,13 @@ type previewContext struct {
 	of *preview
 }
 
-func (c previewContext) Show(id string, template TemplateName, position Vec2, message any) {
+func (c previewContext) Show(id string, template TemplateRef, position Vec2, message any) {
 	c.put(id, template, Vec3{X: position.X, Y: position.Y}, message,
 		func() string { return c.Context.Spawn(template, position) },
 		func(e Entity) { e.SetPosition(position) })
 }
 
-func (c previewContext) Show3D(id string, template TemplateName, place Vec3, message any) {
+func (c previewContext) Show3D(id string, template TemplateRef, place Vec3, message any) {
 	c.put(id, template, place, message,
 		func() string { return c.Context.Spawn3D(template, place) },
 		func(e Entity) {
@@ -209,7 +209,7 @@ func (c previewContext) Show3D(id string, template TemplateName, place Vec3, mes
 }
 
 // put is Show for both kinds of places.
-func (c previewContext) put(id string, template TemplateName, place Vec3, message any, spawn func() string, move func(Entity)) {
+func (c previewContext) put(id string, template TemplateRef, place Vec3, message any, spawn func() string, move func(Entity)) {
 	p := c.of
 	if !p.showing {
 		panic("Show is for the function of the preview, and not for later")
@@ -245,22 +245,22 @@ func (c previewContext) put(id string, template TemplateName, place Vec3, messag
 
 // What a preview makes with these is there only once.
 
-func (c previewContext) Spawn(template TemplateName, position Vec2) string {
+func (c previewContext) Spawn(template TemplateRef, position Vec2) string {
 	c.of.spawns()
 	return c.Context.Spawn(template, position)
 }
 
-func (c previewContext) SpawnUnder(parent string, template TemplateName, position Vec2) string {
+func (c previewContext) SpawnUnder(parent string, template TemplateRef, position Vec2) string {
 	c.of.spawns()
 	return c.Context.SpawnUnder(parent, template, position)
 }
 
-func (c previewContext) Spawn3D(template TemplateName, place Vec3) string {
+func (c previewContext) Spawn3D(template TemplateRef, place Vec3) string {
 	c.of.spawns()
 	return c.Context.Spawn3D(template, place)
 }
 
-func (c previewContext) SpawnUnder3D(parent string, template TemplateName, place Vec3) string {
+func (c previewContext) SpawnUnder3D(parent string, template TemplateRef, place Vec3) string {
 	c.of.spawns()
 	return c.Context.SpawnUnder3D(parent, template, place)
 }

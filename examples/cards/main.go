@@ -9,19 +9,8 @@ import (
 	"github.com/fredrikkvalvik/gomeng/examples/cards/scripts"
 )
 
-var config = engine.Config{
-	ID:         "gomeng-cards-2",
-	Title:      "Cards",
-	Width:      320,
-	Height:     180,
-	UnitPixels: 16, // a tile is one unit
-	Scripts:    scripts.Host(),
-	Scene:      "menu",
-	Global:     "global", // the Theme for all scenes
-}
-
 func main() {
-	if err := engine.Run(config); err != nil {
+	if err := engine.Run(scripts.Host()); err != nil {
 		log.Fatal(err)
 	}
 }

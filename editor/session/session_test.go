@@ -5,6 +5,7 @@ import (
 	"errors"
 	"image"
 	"net"
+	"os"
 	"path/filepath"
 	"strings"
 	"sync"
@@ -181,21 +182,30 @@ type studio struct {
 	meanwhile func() // happens after the next Begin and before its Ready
 }
 
+// gameWith makes the files of a game that starts with a scene.
+func gameWith(t *testing.T, start *scene.Scene) (dir, path string) {
+	t.Helper()
+	dir = t.TempDir()
+	path = filepath.Join(dir, "scenes", "main.toml")
+	require.NoError(t, os.Mkdir(filepath.Dir(path), 0o755))
+	require.NoError(t, start.Save(path))
+	require.NoError(t, os.WriteFile(filepath.Join(dir, api.SettingsTable), []byte("format = 1\ntitle = \"Test\"\nstart = \"main\"\n"), 0o644))
+	return dir, path
+}
+
 func newStudio(t *testing.T) *studio {
 	t.Helper()
 	loaded := scene.New()
 	square := loaded.Add("Square")
 	square.Components = []*scene.Component{{Type: "Script", Data: &scene.Script{Name: "Mover"}}}
 	require.NoError(t, loaded.Add("Child").SetParent(square))
-	dir := t.TempDir()
-	path := filepath.Join(dir, "main.toml")
-	require.NoError(t, loaded.Save(path))
+	dir, path := gameWith(t, loaded)
 
 	s := &studio{t: t, viewer: &viewer{}, id: square.ID(), path: path, players: make(chan *player, 1), refuse: make(chan string, 1)}
 	s.launcher = fakeGame{builds: make(chan error, 1), edited: make(chan struct{}), play: func(ctx context.Context, tcp net.Conn) error {
 		defer tcp.Close()
 		p := &player{conn: protocol.NewConn(tcp), received: make(chan protocol.Message, 100), quit: make(chan error, 1)}
-		if err := errors.Join(p.conn.Send(protocol.Hello{Version: protocol.Version}), p.conn.Send(protocol.Scenes{Start: "main.toml"})); err != nil {
+		if err := p.conn.Send(protocol.Hello{Version: protocol.Version}); err != nil {
 			return err
 		}
 		m, err := p.conn.Receive()
@@ -379,7 +389,7 @@ func TestChangedCodeReplacesTheGame(t *testing.T) {
 	s.SetPlaying(true)
 	s.launcher.edited <- struct{}{}
 	p := s.next(s.id, true)
-	assert.Equal(t, protocol.Begin{State: saved.State, Window: &saved.Window, Playing: true}, p.begin)
+	assert.Equal(t, protocol.Begin{State: saved.State, Data: old.begin.Data, Window: &saved.Window, Playing: true}, p.begin)
 	assert.Len(t, s.viewer.view().Entities, 2, "the running state must not end up in the editor's scene")
 
 	_, err := old.conn.Receive()
@@ -468,9 +478,10 @@ func TestFirstGameFails(t *testing.T) {
 		"exit status 1":      {deaf: true, play: func(context.Context, net.Conn) error { return errors.New("exit status 1") }},
 	} {
 		v := &viewer{}
-		session := Start(launcher, t.TempDir(), v.output())
+		dir, _ := gameWith(t, scene.New())
+		session := Start(launcher, dir, v.output())
 		assert.Contains(t, v.waitFor(t, problem, inPhase(Stopped)).Problem, problem)
-		assert.Error(t, session.Edit(scene.SetField{}), "there is no scene yet")
+		assert.Error(t, session.Edit(scene.SetField{}), "there is no such entity")
 		session.Close()
 	}
 }
@@ -478,11 +489,12 @@ func TestFirstGameFails(t *testing.T) {
 func TestCloseStopsAGameThatNeverConnects(t *testing.T) {
 	v := &viewer{}
 	started := make(chan struct{})
+	dir, _ := gameWith(t, scene.New())
 	session := Start(fakeGame{deaf: true, play: func(ctx context.Context, _ net.Conn) error {
 		close(started)
 		<-ctx.Done()
 		return ctx.Err()
-	}}, t.TempDir(), v.output())
+	}}, dir, v.output())
 	<-started
 	session.Close()
 	assert.Equal(t, Stopped, v.view().Phase)

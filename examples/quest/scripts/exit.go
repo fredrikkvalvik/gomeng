@@ -12,7 +12,7 @@ func init() {
 
 // Exit takes the hero to another scene.
 type Exit struct {
-	Scene    script.SceneName
+	Scene    script.SceneRef
 	Entrance string      // the name of an entity there
 	Reach    script.Vec2 `gizmo:"box"` // how close the hero has to come, to each side
 }

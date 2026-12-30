@@ -45,7 +45,7 @@ func isItems(shape api.Shape) bool {
 
 // isWords says if the values of a shape are lists of plain texts.
 func isWords(shape api.Shape) bool {
-	return shape.Kind == api.KindList && shape.Item != nil && shape.Item.Kind == api.KindString && referredBy(*shape.Item) == assetKind{}
+	return shape.Kind == api.KindList && shape.Item != nil && shape.Item.Kind == api.KindString && shape.Item.Refers == api.RefKind{}
 }
 
 // addItems adds a list, and updates what it shows.
@@ -64,7 +64,7 @@ func (f *form) addItems(of target, path []string, known data.Spot, as rowSpec) {
 	if f.readOnly {
 		readOnly = "it cannot be changed here"
 	}
-	if to := known.Shape.Item.RefersTo; to != "" && of.at.Table != "" { // a script has no parts
+	if to := known.Shape.Item.Refers.Table; to != "" && of.at.Table != "" { // a script has no parts
 		l.table.Set(refTable(f.m.tableNamed(to), items, of.at.Place, f.m.found.uses, readOnly))
 		return
 	}
@@ -136,7 +136,7 @@ func refTable(to session.Table, items []api.Value, owner session.Place, uses []s
 		e := api.DataEntry{Key: placeKey(i), Fields: []api.Field{{Name: refersColumn, Value: item}}}
 		var others []string
 		for _, u := range uses {
-			if u.Table == to.Name && u.Key == item.String && u.At != owner && !slices.Contains(others, u.In) {
+			if u.To == session.TargetAt(session.Place{Table: to.Name, Key: item.String}) && u.At != owner && !slices.Contains(others, u.In) {
 				others = append(others, u.In)
 			}
 		}
@@ -160,7 +160,7 @@ func refTable(to session.Table, items []api.Value, owner session.Place, uses []s
 		}
 		t.Entries = append(t.Entries, e)
 	}
-	t.Fields = []api.FieldShape{{Name: refersColumn, Shape: api.Shape{Kind: api.KindString, RefersTo: to.Name}}}
+	t.Fields = []api.FieldShape{{Name: refersColumn, Shape: api.Shape{Kind: api.KindString, Refers: api.RefKind{What: api.RefData, Table: to.Name}}}}
 	if shared {
 		t.Fields = append(t.Fields, api.FieldShape{Name: sharedColumn}) // without a kind, it cannot be edited
 	}

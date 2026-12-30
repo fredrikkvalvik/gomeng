@@ -24,6 +24,9 @@ type Hero struct {
 	Late    float64 // seconds after an edge in which it can still jump
 	Early   float64 // seconds before landing in which a jump already counts
 
+	JumpSound script.SoundRef
+	HurtSound script.SoundRef
+
 	state heroState
 }
 
@@ -117,7 +120,7 @@ func (h *Hero) jump(ctx script.Context, dt float64) {
 		h.state.Speed.Y = -h.Jump
 		h.state.Asked, h.state.Air = 0, h.Late
 		h.state.Rising, h.state.Thrown = true, false
-		ctx.Play("assets/jump.wav")
+		ctx.Play(h.JumpSound)
 	}
 	h.state.Asked -= dt
 	if h.state.Speed.Y >= 0 || !ctx.Held("jump") {
@@ -182,7 +185,7 @@ func (h *Hero) Suffer(ctx script.Context, hurt Hurt) {
 	h.state.Dead = true
 	h.state.Speed = script.Vec2{Y: -12.5}
 	show(ctx, "die")
-	ctx.Play("assets/hurt.wav")
+	ctx.Play(h.HurtSound)
 	ctx.Announce(HeroDied{})
 }
 

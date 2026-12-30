@@ -15,7 +15,9 @@ const seats = 3
 
 // Crew lets people on and off the boat, one after the other.
 type Crew struct {
-	Pause  float64 // seconds from one to the next
+	Pause float64 // seconds from one to the next
+	Folk  script.TemplateRef
+
 	Riders []script.Ref[Trip]
 	Busy   bool
 }
@@ -44,7 +46,7 @@ func (c *Crew) Moor(ctx script.Context, moored Moored) {
 		var left []script.Ref[Trip]
 		left = append(left, c.Riders[:i]...)
 		c.Riders = append(left, c.Riders[i+1:]...)
-		id := ctx.Spawn3D("folk", placeOf(ctx, ctx).Add(script.Vec3{Y: 0.5}))
+		id := ctx.Spawn3D(c.Folk, placeOf(ctx, ctx).Add(script.Vec3{Y: 0.5}))
 		ctx.Send(id, GoAshore{Trip: rider})
 		c.changed(ctx)
 		c.wait(ctx)

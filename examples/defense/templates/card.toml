@@ -23,6 +23,7 @@ size = [0.0, 0.0]
 [[entity.component]]
 type = "Script"
 name = "Card"
+fields = { Deal = "assets/deal.wav" }
 
 [[entity]]
 id = "t6aszx"

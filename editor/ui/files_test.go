@@ -31,9 +31,9 @@ func TestCardsInAFolder(t *testing.T) {
 	files := filesNamed("assets/hero.png", "assets/rocks/big.glb", "assets/rocks/moss.png", "assets/rocks/old/big rock.glb", "assets/sounds/click.wav")
 	towers := session.Table{Name: "towers", Entries: []api.DataEntry{{Key: "archer"}, {Key: "assets/v1.5"}}}
 	all := append([]asset{pixelFont}, assetsOf(files, []session.Table{towers}, []string{"templates/arrow.toml"}, []string{"main.toml"})...)
-	image, model, font := assetKind{file: api.FileImage}, assetKind{file: api.FileModel}, assetKind{file: api.FileFont}
+	image, model, font := api.RefKind{What: api.RefImage}, api.RefKind{What: api.RefModel}, api.RefKind{What: api.RefFont}
 	for name, c := range map[string]struct {
-		kind           assetKind
+		kind           api.RefKind
 		folder, search string
 		want           []string
 	}{
@@ -47,8 +47,8 @@ func TestCardsInAFolder(t *testing.T) {
 		"not by its ending":              {anyKind, "assets", "glb", nil},
 		"nothing":                        {model, "assets/sounds", "", nil},
 		"the font of the engine":         {font, "assets", "", []string{"pixel"}},
-		"entries, which have no folders": {assetKind{table: "towers"}, "assets", "", []string{"archer", "assets/v1.5"}},
-		"all of a key counts":            {assetKind{table: "towers"}, "assets", "1.5", []string{"assets/v1.5"}},
+		"entries, which have no folders": {api.RefKind{What: api.RefData, Table: "towers"}, "assets", "", []string{"archer", "assets/v1.5"}},
+		"all of a key counts":            {api.RefKind{What: api.RefData, Table: "towers"}, "assets", "1.5", []string{"assets/v1.5"}},
 		"templates":                      {templateKind, "assets", "", []string{"arrow"}},
 		"scenes":                         {sceneKind, "assets", "", []string{"main"}},
 		"only what is in the folder":     {anyKind, "assets", "main", nil},
@@ -65,15 +65,15 @@ func TestWhatIsNotMissing(t *testing.T) {
 	m := newModel()
 	m.dir.Set(t.TempDir())
 	require.NoError(t, os.WriteFile(filepath.Join(m.dir.Get(), "elsewhere.png"), nil, 0o644))
-	image := assetKind{file: api.FileImage}
+	image := api.RefKind{What: api.RefImage}
 	assert.False(t, m.isMissing(asset{image, "elsewhere.png"}, nil), "a path outside of the folder can be right too")
 	assert.False(t, m.isMissing(asset{image, ""}, nil))
 	assert.False(t, m.isMissing(pixelFont, nil), "the engine has that one")
 	assert.True(t, m.isMissing(asset{image, "assets/gone.png"}, nil))
 	assert.True(t, m.isMissing(asset{sceneKind, "gone"}, nil))
-	assert.False(t, m.isMissing(asset{assetKind{table: "towers"}, "gone"}, nil), "the game has not said what there is")
+	assert.False(t, m.isMissing(asset{api.RefKind{What: api.RefData, Table: "towers"}, "gone"}, nil), "the game has not said what there is")
 	m.tables.Set([]session.Table{{Name: "towers"}})
-	assert.True(t, m.isMissing(asset{assetKind{table: "towers"}, "gone"}, nil))
+	assert.True(t, m.isMissing(asset{api.RefKind{What: api.RefData, Table: "towers"}, "gone"}, nil))
 }
 
 func TestThumbnails(t *testing.T) {
@@ -136,7 +136,7 @@ func TestThumbnailsThatTheGameDraws(t *testing.T) {
 	now := time.Now()
 	times := map[string]time.Time{"templates/goblin.toml": now, "assets/rock.glb": now, "assets/skin.png": now}
 	thumbs.follow("game", times, nil)
-	goblin, rock := session.File{Path: "templates/goblin.toml", Kind: api.FileTemplate}, session.File{Path: "assets/rock.glb", Kind: api.FileModel}
+	goblin, rock := session.File{Path: "templates/goblin.toml", Kind: api.RefTemplate}, session.File{Path: "assets/rock.glb", Kind: api.RefModel}
 	assert.Nil(t, thumbs.of(goblin))
 	assert.Equal(t, goblin.Path, next())
 	assert.Nil(t, thumbs.of(rock))

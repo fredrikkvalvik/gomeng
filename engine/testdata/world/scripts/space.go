@@ -36,6 +36,8 @@ func (c *Climber) Update(ctx script.Context, dt float64) {
 type Explorer struct {
 	Heard []string
 	Ask   string // something to do, once
+	Crate script.TemplateRef
+	Enemy script.TemplateRef
 }
 
 func (e *Explorer) ScriptName() string { return "Explorer" }
@@ -99,8 +101,8 @@ func (e *Explorer) Update(ctx script.Context, dt float64) {
 		first, last := ctx.Covers3D()
 		e.hear("covers ", whole(first), " ", whole(last))
 	case "spawn":
-		e.hear("made ", ctx.Spawn3D("crate", script.Vec3{X: 1, Y: 2, Z: 3}) != "")
-		e.hear("under ", ctx.SpawnUnder3D(ctx.ID(), "crate", script.Vec3{X: 1}) != "")
-		e.hear("wrong ", ctx.Spawn("crate", script.Vec2{}), ctx.Spawn3D("enemy", script.Vec3{}))
+		e.hear("made ", ctx.Spawn3D(e.Crate, script.Vec3{X: 1, Y: 2, Z: 3}) != "")
+		e.hear("under ", ctx.SpawnUnder3D(ctx.ID(), e.Crate, script.Vec3{X: 1}) != "")
+		e.hear("wrong ", ctx.Spawn(e.Crate, script.Vec2{}), ctx.Spawn3D(e.Enemy, script.Vec3{}))
 	}
 }

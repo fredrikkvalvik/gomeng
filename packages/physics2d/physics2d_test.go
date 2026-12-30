@@ -8,7 +8,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/fredrikkvalvik/gomeng/engine"
 	"github.com/fredrikkvalvik/gomeng/engine/gametest"
 	"github.com/fredrikkvalvik/gomeng/engine/script"
 	"github.com/fredrikkvalvik/gomeng/packages/physics2d"
@@ -21,13 +20,9 @@ type yard struct {
 	t *testing.T
 }
 
-func config() engine.Config {
-	return engine.Config{ID: "gomeng-yard", Width: 200, Height: 100, Scripts: scripts.Host(), Scene: "main"}
-}
-
 func newYard(t *testing.T, scene string) yard {
 	t.Chdir("testdata/yard")
-	y := yard{gametest.StartAt(t, config(), scene), t}
+	y := yard{gametest.StartAt(t, scripts.Host(), scene), t}
 	t.Cleanup(func() {
 		assert.Empty(t, y.Problem())
 		assert.Empty(t, y.Logs())
@@ -496,7 +491,7 @@ func BenchmarkUpdate(b *testing.B) {
 	for name, tumble := range map[string]bool{"500 at rest": false, "500 that tumble": true} {
 		b.Run(name, func(b *testing.B) {
 			b.Chdir("testdata/yard")
-			g := gametest.Start(b, config())
+			g := gametest.Start(b, scripts.Host())
 			for i := range 25 {
 				floor := g.Spawn("block", at(float64(i)*40, 1000))
 				for j := range 20 {

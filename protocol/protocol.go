@@ -24,7 +24,7 @@ import (
 )
 
 // Version changes whenever the messages do. Both sides must have the same one.
-const Version = 42
+const Version = 43
 
 // AddressEnv is the environment variable that tells a game where its editor
 // listens. A game without it runs on its own.
@@ -41,11 +41,6 @@ type Message interface{ message() }
 type (
 	// Hello is always the first message.
 	Hello struct{ Version int }
-
-	// Scenes says where the files are of the scene the game starts with and of the one
-	// that is always there, relative to the game's directory. Global is empty if there is
-	// none.
-	Scenes struct{ Start, Global string }
 
 	// Ready answers Begin and Load. If there is a problem, the scene the game
 	// had before is still there, or if it had none, the game ends.
@@ -287,7 +282,6 @@ type ComponentState struct {
 }
 
 func (Hello) message()          {}
-func (Scenes) message()         {}
 func (Ready) message()          {}
 func (EntityState) message()    {}
 func (Refused) message()        {}
@@ -323,7 +317,6 @@ func (Play) message()           {}
 func init() {
 	// Fixed names, so that Hello can be read even if the packages move.
 	gob.RegisterName("gomeng.Hello", Hello{})
-	gob.RegisterName("gomeng.Scenes", Scenes{})
 	gob.RegisterName("gomeng.Ready", Ready{})
 	gob.RegisterName("gomeng.EntityState", EntityState{})
 	gob.RegisterName("gomeng.Refused", Refused{})

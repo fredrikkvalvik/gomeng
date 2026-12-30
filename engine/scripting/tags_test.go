@@ -43,9 +43,8 @@ func TestGizmoTags(t *testing.T) {
 		"tagged.Wrong: the gizmo radius is for a float64",
 		`tagged.Typo: there is no gizmo "radios"`,
 		"Tagged.Wrong: the gizmo radius is for a float64",
-		"Tagged.Tune: a file needs no Ref: use SoundFile",
+		"Tagged.Tune: it needs no Ref: use SoundRef",
 		"Tagged.Pals: it refers to Tagged, which is not registered as data",
-		`movie: there is no kind of file "movie"`,
 		"the workbench Sketch: its modes are only seen on a preview, see RegisterPreview",
 	}, types.Problems)
 }
@@ -56,11 +55,11 @@ func TestFilesByType(t *testing.T) {
 	got := map[string]string{}
 	note := func(of string, fields []api.FieldShape) {
 		for _, f := range fields {
-			if f.Shape.File != "" {
-				got[of+"."+f.Name] = f.Shape.File
+			if f.Shape.Refers.IsFile() {
+				got[of+"."+f.Name] = f.Shape.Refers.What
 			}
-			if f.Shape.Item != nil && f.Shape.Item.File != "" {
-				got[of+"."+f.Name+"[]"] = f.Shape.Item.File
+			if f.Shape.Item != nil && f.Shape.Item.Refers.IsFile() {
+				got[of+"."+f.Name+"[]"] = f.Shape.Item.Refers.What
 			}
 		}
 	}
@@ -70,5 +69,5 @@ func TestFilesByType(t *testing.T) {
 	for _, s := range types.Scripts {
 		note(s.Name, s.Fields)
 	}
-	assert.Equal(t, map[string]string{"sheets.Image": "image", "stock.One": "template", "stock.Many[]": "template", "stock.Own": "sound", "Filer.One": "template", "Filer.Many[]": "template", "tagged.Picture": "image", "tagged.Shot": "template", "tagged.Shots[]": "template", "tagged.Own": "sound", "Tagged.Noise": "sound"}, got)
+	assert.Equal(t, map[string]string{"sheets.Image": "image", "stock.One": "template", "stock.Many[]": "template", "Filer.One": "template", "Filer.Many[]": "template", "Filer.Noise": "sound", "Filer.Level": "scene", "Digger.Hole": "template", "tagged.Picture": "image", "tagged.Shot": "template", "tagged.Shots[]": "template", "Tagged.Noise": "sound"}, got)
 }

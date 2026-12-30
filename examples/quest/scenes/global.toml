@@ -27,6 +27,7 @@ position = [0.0, 0.0]
 [[entity.component]]
 type = "Script"
 name = "Story"
+fields = { Found = "assets/found.wav", Heal = "assets/heal.wav" }
 
 [[entity.component]]
 type = "Script"
@@ -295,6 +296,7 @@ type = "Menu"
 [[entity.component]]
 type = "Script"
 name = "Dialogue"
+fields = { End = "end" }
 
 [[entity]]
 id = "k8wb3h"
@@ -499,6 +501,7 @@ type = "Menu"
 [[entity.component]]
 type = "Script"
 name = "Fight"
+fields = { Hit = "assets/hit.wav", Home = "village", Hurt = "assets/hurt.wav", Level = "assets/level.wav", Miss = "assets/miss.wav", Tune = "fight" }
 
 [[entity]]
 id = "9nwcmx"
@@ -1430,6 +1433,7 @@ type = "Menu"
 [[entity.component]]
 type = "Script"
 name = "PauseMenu"
+fields = { Menu = "menu" }
 
 [[entity]]
 id = "9i8fnb"

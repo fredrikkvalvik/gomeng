@@ -13,6 +13,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/fredrikkvalvik/gomeng/engine/data"
 )
 
 func TestFolderName(t *testing.T) {
@@ -34,10 +36,12 @@ func TestFilesOfANewGame(t *testing.T) {
 		require.NoError(t, err)
 		assert.Equal(t, string(formatted), string(code), name)
 	}
-	main, err := os.ReadFile(filepath.Join(dir, "main.go"))
+	settings, err := data.LoadSettings(os.DirFS(dir))
 	require.NoError(t, err)
-	assert.Contains(t, string(main), `"The \"Best\" Game"`)
-	assert.Regexp(t, `ID: "my-game-[a-z0-9]{4}"`, string(main))
+	assert.Equal(t, title, settings.Title)
+	assert.Regexp(t, `^my-game-[a-z0-9]{4}$`, settings.ID)
+	assert.Equal(t, "main", settings.Start.String())
+	assert.NoError(t, HasSettings(dir))
 	assert.FileExists(t, filepath.Join(dir, ".gitignore"))
 }
 

@@ -40,9 +40,9 @@ func newRoom(t *testing.T, entities ...scene.EntityData) *hand {
 		part(t, "eye", "", in3D(0, 0, 20), &scene.Camera3D{Height: 10, Far: 50, Screen: true}),
 		part(t, "around", "", &scene.Surroundings{Sky: "#000000", Light: "#ffffff"}),
 	}, entities...)...)
-	before := h.g.config // it is the same game in every test
-	t.Cleanup(func() { h.g.config = before })
-	h.g.config.Width, h.g.config.Height, h.g.config.UnitPixels = 200, 100, 10
+	before := h.g.settings // it is the same game in every test
+	t.Cleanup(func() { h.g.settings = before })
+	h.g.settings.Width, h.g.settings.Height, h.g.settings.UnitPixels = 200, 100, 10
 	return h
 }
 

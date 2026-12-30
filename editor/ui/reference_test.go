@@ -32,7 +32,7 @@ func TestChooseWhatAFieldRefersTo(t *testing.T) {
 		"Image": {[]string{"rocks", "box.png", "hero.png"}, "grey.png", "assets/rocks/grey.png"},
 		"Model": {[]string{"rock.glb"}, "rock.glb", "assets/rock.glb"},
 		"Sound": {[]string{"sounds"}, "click.wav", "assets/sounds/click.wav"},
-		"Font":  {[]string{"pixel", "letters.ttf"}, "pixel", api.PixelFont},
+		"Font":  {[]string{"pixel", "letters.ttf"}, "pixel", api.PixelFont.String()},
 		"Rises": {[]string{"rock"}, "rock", "rock"},
 		"Leads": {[]string{"boss", "main"}, "boss", "boss"},
 	} {
@@ -79,8 +79,8 @@ func TestNoneIsNotWhatAFieldStartsWith(t *testing.T) {
 
 func TestReferencesToWhatIsMissing(t *testing.T) {
 	for field, says := range map[string]string{
-		"Tower": "There is no such entry", "Sheet": "There is no such entry", "Rises": "There is no such file", "Leads": "There is no such file",
-		"Image": "There is no such file", "Model": "There is no such file", "Sound": "There is no such file", "Font": "There is no such file",
+		"Tower": "There is no such entry", "Sheet": "There is no such entry", "Rises": "There is no such template", "Leads": "There is no such scene",
+		"Image": "There is no such image", "Model": "There is no such model", "Sound": "There is no such sound", "Font": "There is no such font",
 	} {
 		t.Run(field, func(t *testing.T) {
 			project := packed.With("data/kits.toml", packed["data/kits.toml"]+strings.ToLower(field)+" = \"gone\"\n")
@@ -221,5 +221,25 @@ func TestTheFilesPanelHasNoScenesOrEntries(t *testing.T) {
 			}
 		})
 		assert.Equal(t, []string{"All files", "Images", "Models", "Sounds", "Fonts", "Sheets", "Templates"}, e.Choices("Kind of file"))
+	})
+}
+
+// Files have no list of what uses them in the inspector, as they have no form.
+func TestWhatUsesAFile(t *testing.T) {
+	editortest.Run(t, quarry, func(t *testing.T, e *editortest.Editor) {
+		e.Click("Show the project")
+		e.Panel("Project", func(list *editortest.Scope) { list.RightClick("rock") })
+		e.Click("Used by…")
+		assert.True(t, e.Sees("main, Rock"))
+		e.Press("enter")
+		assert.True(t, e.Sees("Open the template"), "the entity is selected")
+	})
+}
+
+func TestGoToAScene(t *testing.T) {
+	inKit(t, packed, func(t *testing.T, e *editortest.Editor, kit *editortest.Entry) {
+		kit.Field("Leads", func(leads *editortest.Field) { leads.Choose("boss") })
+		e.Click("Go to Leads")
+		assert.Equal(t, []string{"Boss"}, e.Game.Entities())
 	})
 }

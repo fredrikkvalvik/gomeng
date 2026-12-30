@@ -141,7 +141,11 @@ func (m *Manager) feed(host Host) error {
 			return fmt.Errorf("load data: %w", err)
 		}
 	}
-	types.Components = api.ComponentTypes() // which are compiled, so the host does not know them
+	// These are compiled, so the host does not know them.
+	types.Components = api.ComponentTypes()
+	if err := data.AddSettings(&types); err != nil {
+		return err
+	}
 	news := m.types != nil && !slices.Equal(m.types.Problems, types.Problems)
 	m.types = &types
 	if news {
@@ -168,7 +172,7 @@ func (m *Manager) LogProblems() {
 
 // hasFile says if a file is there that a field of a kind names.
 func (m *Manager) hasFile(kind, name string) bool {
-	if kind == api.FileFont && name == api.PixelFont {
+	if kind == api.RefFont && name == api.PixelFont.String() {
 		return true
 	}
 	_, err := fs.Stat(m.files, filekind.Path(kind, name))

@@ -250,8 +250,10 @@ func (m *model) typeIn(id string) {
 func (l *projectList) register() {
 	m := l.m
 	group := command{id: "group", label: "Put in a New Group", apart: true, stays: true, can: l.canGroup, do: l.newGroup}
-	remove := deleteVerb.with(m.canDelete, m.askToDelete)
-	remove.apart, remove.stays = true, true
+	remove := deleteVerb.with(m.isOpen, m.deleteScene)
+	remove.apart = true
+	start := command{id: "start-here", label: "Start with This Scene", apart: true, can: m.canHaveRole, do: m.giveRole("Start")}
+	global := command{id: "make-global", label: "Make Global", can: m.canHaveRole, do: m.giveRole("Global")}
 	twin := duplicateVerb.with(m.isOpen, l.newCopy)
 	twin.labelOf, twin.stays = func(of thing) string { return "New Copy of " + plainTitle(of.at.Scene) }, true
 	scene, template := addVerb.as("New Scene").with(m.isOpen, l.newScene(false)), addVerb.as("New Template").with(m.isOpen, l.newTemplate)
@@ -259,8 +261,9 @@ func (l *projectList) register() {
 	scene3D := command{id: "new-scene-3d", label: "New Scene in 3D", stays: true, can: m.isOpen, do: l.newScene(true)}
 	otherTemplate := command{id: newTemplateID, label: "New Template", stays: true, can: m.isOpen, do: l.newTemplate}
 
-	m.commands.on(aScene, scene, scene3D, twin, group, remove)
-	m.commands.on(aTemplate, template, group, remove)
+	m.commands.on(aScene, scene, scene3D, twin, start, global, group, m.usesCommand(), remove)
+	m.commands.on(aTemplate, template, group, m.usesCommand(), remove)
+	m.commands.on(aFile, m.usesCommand())
 	m.commands.on(someScenes, scene, scene3D, group)
 	m.commands.on(someTemplates, template, group)
 	m.commands.on(theProject, scene, scene3D, otherTemplate)

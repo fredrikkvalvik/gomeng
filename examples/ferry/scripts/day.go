@@ -14,6 +14,8 @@ func init() {
 type Day struct {
 	Seconds float64 // until the sun sets
 	Most    int     // how many can wait at the same time
+	Folk    script.TemplateRef
+	Horn    script.SoundRef // when somebody comes
 
 	Time   float64
 	Came   []script.Ref[Trip]
@@ -52,9 +54,9 @@ func (d *Day) call(ctx script.Context) {
 		}
 		came := append([]script.Ref[Trip]{}, d.Came...)
 		d.Came = append(came, key)
-		ctx.Send(ctx.Spawn3D("folk", script.Vec3{}), Come{Trip: key})
+		ctx.Send(ctx.Spawn3D(d.Folk, script.Vec3{}), Come{Trip: key})
 		if d.Time > 1 {
-			ctx.Play("assets/horn.wav")
+			ctx.Play(d.Horn)
 		}
 		return // the next one can come in the next update
 	}
