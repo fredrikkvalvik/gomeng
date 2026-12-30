@@ -72,6 +72,8 @@ The owner has tried [plan 038](plans/038-choosing-files-and-placing-things.md) a
 
 [Plan 053](plans/053-one-language.md) gives every word one meaning, lets the inspector change lists of structs in data and scripts, and starts the guide with the words. It came from two reviews of the whole project. It is built and waits for the owner's review.
 
+[Plan 054](plans/054-the-command-gomeng.md) makes `gomeng` one installed program, with the editor in it, for everything one does with a game. It also gives the settings one set of rules, and each user a file for all games. The engine and the editor are one Go module now. It is built and waits for the owner's review. It has not run on Windows.
+
 Milestone 6, genre features, had five parts with a plan each:
 
 1. Scripts control the scene: create and remove entities, talk to each other, switch scenes. Done, see [plan 010](plans/010-scripts-control-the-scene.md).
@@ -221,7 +223,9 @@ What the code said about it, at plan 019. Plan 021 has built the files and moved
 - A `Music` starts from its beginning after a rebuild and in a saved game. The loops of scripts go on where they were.
 - Sound on Linux is tried only with a silent PulseAudio server in a container, and on Windows not at all.
 - Once a sound device has failed, the game stays silent until it is started again.
-- A new game gets the engine as it was last pushed. If the editor is newer than that, or the game older, the two may not understand each other, and the editor says so.
+- When `gomeng` comes from a commit that is not on GitHub, new games get the newest engine from there. If the two do not understand each other, `gomeng edit` and `gomeng export` say so.
+- `gomeng` needs the libraries of the editor's window for every command, also for `check` and `export` on a Linux server.
+- While the editor is open, it does not notice changes to the panels and steps in the files with settings.
 - Scripts cannot use the keys F13 to F24, nor the key next to the left Shift on European keyboards, because raylib does not tell them apart from others.
 - On Linux, a key or a button that goes down and up within a 60th of a second can be missed.
 - Emojis in a text are not shown, unless the font has them as plain shapes.

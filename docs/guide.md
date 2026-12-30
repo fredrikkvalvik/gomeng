@@ -4086,6 +4086,8 @@ To see which settings there are, what they are now and which file says so, type 
 gomeng config
 ```
 
+It cuts long values off. The file next to one has all of it.
+
 A setting with a wrong value does not count, nor does one with a name that the editor does not know. The others in the file still do. `gomeng config` names such a setting at the end, and so does the **Log** when you open the game. The command that opens code may only be in your own file, because it runs on your computer, and a game can come from somebody else.
 
 A change to these files counts the next time you open the game in the editor.

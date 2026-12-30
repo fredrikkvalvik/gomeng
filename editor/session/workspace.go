@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"sync"
 	"sync/atomic"
 
@@ -115,6 +116,9 @@ func (w *Workspace) Open(dir string) (*Session, error) {
 	}
 	w.out.Log.Clear()
 	for _, problem := range w.SettingsOf(dir).Problems() {
+		if inGame, ok := strings.CutPrefix(problem.File, dir+string(filepath.Separator)); ok {
+			problem.File = inGame // the log has little room
+		}
 		w.out.Log.warn(problem.Error())
 	}
 	w.session = Start(game, dir, out)

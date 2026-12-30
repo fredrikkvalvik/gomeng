@@ -3,6 +3,7 @@ package ui_test
 import (
 	"fmt"
 	"log/slog"
+	"path/filepath"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -144,8 +145,9 @@ func TestTheLogNamesWrongSettings(t *testing.T) {
 	editortest.Run(t, project, func(t *testing.T, e *editortest.Editor) {
 		e.Click("Log")
 		e.Panel("Log", func(log *editortest.Scope) {
-			assert.True(t, log.Sees("editor.toml: code-command may only be in your own config.toml"))
-			assert.True(t, log.Sees("editor.toml: panels.left.size must be a number"))
+			file := filepath.Join(".gomeng", "editor.toml")
+			assert.True(t, log.Sees(file+": code-command may only be in your own config.toml"))
+			assert.True(t, log.Sees(file+": panels.left.size must be a number"))
 		})
 	})
 }

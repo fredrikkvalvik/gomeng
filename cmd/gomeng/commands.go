@@ -196,7 +196,11 @@ In a game, the settings of that game count too.`,
 				if inGame, ok := strings.CutPrefix(from, dir+string(filepath.Separator)); ok && dir != "" {
 					from = inGame
 				}
-				fmt.Fprintf(table, "%s\t%s\t%s\t%s\n", s.Name, s.Value, from, s.About)
+				value := []rune(s.Value)
+				if len(value) > 40 { // it would push the other columns out of sight, and its file has it all
+					value = append(value[:39], '…')
+				}
+				fmt.Fprintf(table, "%s\t%s\t%s\t%s\n", s.Name, string(value), from, s.About)
 			}
 			if err := table.Flush(); err != nil {
 				return err
