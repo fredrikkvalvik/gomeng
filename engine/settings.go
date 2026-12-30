@@ -24,13 +24,13 @@ func (g *game) useSettings(tables []api.DataTable) {
 	}
 	old := g.settings
 	g.settings = fresh
-	if fresh.ID != old.ID && !g.saves.forget {
-		saves, err := newSaves(fresh.ID)
+	if fresh.ID != old.ID && !g.disk.forget {
+		disk, err := newDisk(fresh.ID)
 		if err != nil {
 			g.logger().Error("the game cannot save", "error", err)
-			saves = noSaves()
+			disk = noDisk()
 		}
-		g.saves = saves
+		g.disk = disk
 	}
 	if g.canvas != nil && (fresh.Width != old.Width || fresh.Height != old.Height) {
 		g.canvas.Free()

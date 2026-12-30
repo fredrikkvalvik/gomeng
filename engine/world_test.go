@@ -39,7 +39,7 @@ func newSmall(t testing.TB, do string) *game {
 	t.Chdir("testdata/world")
 	g, err := small()
 	require.NoError(t, err)
-	g.saves, err = newSaves("") // it is the same game in every test
+	g.disk, err = newDisk("") // it is the same game in every test
 	require.NoError(t, err)
 	g.source, g.sounds.source, g.fonts.source = anywhere{}, anywhere{}, anywhere{} // also what a test makes
 	g.editor, g.over, g.alone = editorlink.None, false, false
@@ -369,10 +369,10 @@ func TestSettingsChange(t *testing.T) {
 	set(api.Field{Name: "Width", Value: api.Value{Kind: api.KindInt, Int: 300}}, api.Field{Name: "ID", Value: textValue("small-game")},
 		api.Field{Name: "SmallScreen", Value: api.Value{Kind: api.KindBool, Bool: true}})
 	assert.Equal(t, image.Pt(300, 360), g.screen())
-	assert.Equal(t, "small-game", filepath.Base(g.saves.dir))
+	assert.Equal(t, "small-game", filepath.Base(g.disk.dir))
 	assert.True(t, g.fonts.loaded[api.PixelFont].(pixelFont).whole)
 	set()
-	assert.Empty(t, g.saves.dir)
+	assert.Empty(t, g.disk.dir)
 	require.NoError(t, g.SetData(nil))
 	assert.Equal(t, 640, g.settings.Width, "they stay when the data does not have them")
 }

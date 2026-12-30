@@ -17,3 +17,18 @@ type Running interface {
 	// go.
 	IsGlobal(entity EntityRef) bool
 }
+
+// Disk keeps bytes until the next time the game runs, in files on the player's computer. A
+// name is a folder and a file in it, such as "sound/volume", each with only the letters a to
+// z, digits, - and _. A package has a folder with its own name.
+//
+// Each method says if it has worked. If not, the log says why. The game needs an ID in its
+// settings. In previews and tests, nothing gets to the player's own files.
+type Disk interface {
+	// Write replaces what is there under a name.
+	Write(name string, content []byte) bool
+	// Read returns what was written, or false if there is nothing.
+	Read(name string) ([]byte, bool)
+	// Delete makes sure that there is nothing.
+	Delete(name string) bool
+}

@@ -24,7 +24,7 @@ type CardKind struct {
 	Copies int // how many are in the deck at the start of a run
 }
 
-// cardOf returns the card with a key. Messages and saved games have only the key,
+// cardOf returns the card with a key. Messages and states have only the key,
 // so that a changed number counts for old ones too.
 func cardOf(key script.Ref[CardKind]) CardKind {
 	card, _ := key.Get()

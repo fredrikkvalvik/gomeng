@@ -46,9 +46,6 @@ type StatusAsked struct{ Who script.EntityRef }
 // PauseAsked is announced when the player wants the pause menu.
 type PauseAsked struct{}
 
-// LeaveAsked is announced when the player wants to go to the main menu.
-type LeaveAsked struct{}
-
 // HelpAsked is announced when the player wants to know how to play.
 type HelpAsked struct{}
 
@@ -62,9 +59,6 @@ type Placed struct{ At script.Vec2 }
 
 // PilesChanged is announced by the deck.
 type PilesChanged struct{ Draw, Discard int }
-
-// CardHeld is announced when the player takes a card, and when they let go of it.
-type CardHeld struct{ Held bool }
 
 // Aiming is announced while a card is held over the map.
 type Aiming struct {
@@ -188,9 +182,6 @@ type Grow struct {
 
 // EnemyDue is when the next enemy comes.
 type EnemyDue struct{}
-
-// SaveDue is when the game is to be saved.
-type SaveDue struct{}
 
 // HintOver is when a refusal has been read.
 type HintOver struct{}

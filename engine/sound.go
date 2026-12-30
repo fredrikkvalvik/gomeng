@@ -57,6 +57,8 @@ type sounds struct {
 	paused bool      // by the editor
 
 	soundVolume, musicVolume float64 // the player's setting
+	stored, latest           volume  // that is on the disk, and that of the last update
+	unchanged                float64 // seconds since the setting last changed
 }
 
 // soundFile is a file that has been read.

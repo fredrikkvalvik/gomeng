@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	"github.com/fredrikkvalvik/gomeng/engine/script"
+	"github.com/fredrikkvalvik/gomeng/packages/saves"
 )
 
 func init() {
@@ -44,9 +45,9 @@ func (r *Results) Show(ctx script.Context, due ResultDue) {
 	case r.Over.Won:
 		title, words, sound = "Everybody is home!", "Time left: "+clock(r.Over.Left), r.Won
 		best := 0.0
-		if !ctx.Recall(bestTime, &best) || best < r.Over.Left {
+		if !saves.Recall(ctx, bestTime, &best) || best < r.Over.Left {
 			best = r.Over.Left
-			ctx.Store(bestTime, best)
+			saves.Store(ctx, bestTime, best)
 		}
 		write(ctx, r.Best, "Best: "+clock(best))
 	case r.Over.Sunk:

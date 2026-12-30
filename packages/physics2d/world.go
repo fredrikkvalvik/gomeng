@@ -381,7 +381,7 @@ func (w *World) find(on script.Subject) *thing {
 	return w.things[on.Ref()]
 }
 
-// state is what a saved game has. The rest is in components.
+// state is what goes on after a reload. The rest is in components.
 type state struct {
 	Gravity  float64
 	Meetings []pair             // so that nobody hears again of what touches already

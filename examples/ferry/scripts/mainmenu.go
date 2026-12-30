@@ -1,6 +1,9 @@
 package scripts
 
-import "github.com/fredrikkvalvik/gomeng/engine/script"
+import (
+	"github.com/fredrikkvalvik/gomeng/engine/script"
+	"github.com/fredrikkvalvik/gomeng/packages/saves"
+)
 
 func init() {
 	script.Register(func() script.Script { return &MainMenu{} })
@@ -17,7 +20,7 @@ func (m *MainMenu) ScriptName() string { return "MainMenu" }
 
 func (m *MainMenu) Start(ctx script.Context) {
 	best := 0.0
-	if label, ok := ctx.Entity(m.Best); ok && ctx.Recall(bestTime, &best) {
+	if label, ok := ctx.Entity(m.Best); ok && saves.Recall(ctx, bestTime, &best) {
 		label.SetText("Best: " + clock(best) + " left")
 		label.SetHidden(false)
 	}

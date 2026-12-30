@@ -10,11 +10,6 @@ type = "Script"
 name = "Rules"
 fields = { Horn = "assets/horn.wav" }
 
-[[entity.component]]
-type = "Script"
-name = "Saver"
-fields = { Menu = "menu" }
-
 [[entity]]
 id = "cam3ra"
 name = "Camera"
@@ -821,7 +816,7 @@ type = "Menu"
 [[entity.component]]
 type = "Script"
 name = "PauseMenu"
-fields = { Leave = { entity = "crhksd" }, Pause = "pause" }
+fields = { Leave = { entity = "crhksd" }, Menu = "menu", Pause = "pause" }
 
 [[entity]]
 id = "m5etbf"

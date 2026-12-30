@@ -29,11 +29,12 @@ How the code works now. The reasons are in [decisions.md](decisions.md).
 | `engine/letters` | Turns text into images of letters, each with its place | `api`, `graphics`, `pixelfont`, `go-text/typesetting`, `x/image` |
 | `engine/soundfile` | Reads WAV and OGG files while they play | standard library, `oggvorbis` |
 | `engine/editorlink` | The game's side of the connection to the editor | `api`, `data`, `scene`, `protocol` |
-| `engine` | What a game's `main` imports: window, loop, images, drawing, text, layout, the camera, the mouse, sound, saved games, pictures for the editor | all of the above, `oto` |
+| `engine` | What a game's `main` imports: window, loop, images, drawing, text, layout, the camera, the mouse, sound, what stays on disk, pictures for the editor | all of the above, `oto` |
 | `engine/gametest` | Plays a game from a Go test, without a window | `engine`, `engine/script`, `engine/window` |
 | `packages/camera` | Where a camera goes: following, staying in an area, whole pixels | `engine/script` |
 | `packages/physics2d` | Physics in 2D: a system and its components | `engine/script`, `box2d-go` |
 | `packages/random` | Random numbers from a seed, which can be saved | nothing |
+| `packages/saves` | Values that stay when the game is closed | `api`, `engine/value`, `engine/script` |
 | `packages/trajectory` | How something gets from one place to another, and the tool to draw that | `engine/script` |
 | `project` | Makes and finds the folder of a game, runs, tests and checks it, and makes releases of it | `api`, `data`, `scene`, `lacks`, `filekind`, `modelfile`, `protocol` |
 | `editor/session` | The editor without its window: runs the game, holds the scene and the data | `api`, `value`, `data`, `scene`, `lacks`, `filewatch`, `protocol`, `project` |
@@ -138,7 +139,7 @@ A system is any state that the engine keeps for each game that runs. `script.New
 - `checkSystem` refuses a system with a method of one of these names that has other parameters, when the game loads.
 - To add a method, add its interface to `abilities`, call `each` at the right moment, and describe it at `api.System` and `script.System`.
 - Scripts and packages get to a system with `script.Loaded`, through `Entity.Game`. It finds a system by its Go type.
-- **The engine's own parts** are found the same way. `api/parts.go` has a small interface for each, and `game.part` in `parts.go` returns the engine's side of it. So neither `api.Context` nor `api.Game` grows with them. `Running` says how fast time goes for an entity, and which run of its scene it is in: when a scene starts over, its entities have the same IDs. A `world` keeps the name of its `run`, also over a reload.
+- **The engine's own parts** are found the same way. `api/parts.go` has a small interface for each, and `game.part` in `parts.go` returns the engine's side of it. So neither `api.Context` nor `api.Game` grows with them. `Running` says how fast time goes for an entity, and which run of its scene it is in: when a scene starts over, its entities have the same IDs. A `world` keeps the name of its `run`, also over a reload. `Disk` keeps bytes until the next time the game runs.
 - `script.All` and `script.Find` look through all entities of both worlds for a type of script or component, first in the current one. `script.wanted` tells the two apart, and `api.Wanted` has a script by its name, since the engine knows no more. `All` gives pointers to the components of packages, so a system can change them in place, copies of the engine's own, and nil for a script, which only that script changes.
 - `game.Save` and `Load` keep what a `Stateful` system saves in `scene.GameState.Systems`, by the name of its type with the path of its package.
 - A system that panics stands still until the next reload, and is in `game.ScriptProblem`. All its code runs in a `scripting.Guard`: settings can have functions of the scripts, and the interpreter would end the goroutine of the game if one of those fails. The step limit counts for them too.
@@ -213,7 +214,7 @@ Code never names data. A field with a type of reference says to what it points, 
 - Each has its own `Manager`, made by `Manager.Copy`, so that messages, scripts and timers of the two cannot meet. Interpreting the scripts takes about 0.6 s and 90 MB, so it happens beside the loop. The copy does not watch files: when the real game has new scripts, the previewer makes a new one. If that fails, the last one stays.
 - Each start is a new `game` with the loaded images and fonts of the last one. Its scene is one entity with the script `api.PreviewScript`, which calls the function and has its handles. That script is in every `Host`, but not among its `Names`.
 - `script.Preview` is a `Context` with `Show`, `Add`, `Handle`, `Update` and `StartOver`. `Add` makes an entity with a script from code: `Game.Add` plans the entity, and `Host.given` keeps the script until `Create` asks for the one on that entity. `previewer` reads the handles from the script, and tells it where the user has dragged them.
-- `noSaves` keeps nothing after the start, `game.alone` ignores wishes for other scenes, saved games and the end of the game, nothing calls `hear`, and `lookOf` takes only the `Theme`s from the global scene.
+- `noDisk` keeps nothing after the start, `game.alone` ignores wishes for other scenes and the end of the game, nothing calls `hear`, and `lookOf` takes only the `Theme`s from the global scene.
 - Each `game` and `Manager` has its own logger. That of a preview is a `problemLog`, which keeps the first warning or error, and that is what the editor shows. A copied `Manager` does not mind messages that nobody handles.
 - `PreviewPicture.First` is how far everything went at first, and `Now` how far it goes, both as a `scene.Extent`. `Extent.LookAll` makes the first view of it, in the game and in the editor. After that, the editor says with `Look` and `Eye` what it wants, as for the scene. `picture.take` draws both.
 - `ShowPreview` always has all that the editor wants: the entry, the view, the speed, the handles and `Try`, an edit that is shown but not made. Another `Round` starts over. A script with `Update` sees a try in its next update; without one, the preview starts over but keeps its first view.
@@ -224,7 +225,7 @@ Code never names data. A field with a type of reference says to what it points, 
 - A preview made with `Show` does not start over for data, a try, a dragged handle or something remembered: the script gets `Changed`, and calls the function again. Its handles and its `step` are collected anew each time. `Repeats` says that this is possible, because nothing came from `Spawn`.
 - `ShowPreview.Surface` says that a preview is on the surface of a workbench. There it may be empty, as long as nothing came from `Spawn`. It then shows the game's screen, so the user can put the first thing there.
 
-Data is not part of a `GameState`: a saved game has only the keys.
+Data is not part of a `GameState`, which has only the keys.
 
 `sheets`, `actions` and `tilegroups` are types of data that `engine/script` registers itself, so every game has them and none can use the names for something else.
 
@@ -286,7 +287,7 @@ A template that is placed in a scene is one `[[entity]]` with a `template` in th
 - `Entity.Placed` says where an entity comes from and which fields are its `Own`. `IsPlace` names the fields that always are. Edits keep that up to date: `SetField` and `Rename` make a value its own, and undoing the first one makes it follow again. `Follow` in those two, and `Scene.Follow` and `FollowAll`, take the value of the template.
 - What would change the parts of a placed template is refused by `inTemplate` and `withoutLink`. `Scene.Unlink` takes the links away and keeps the values.
 - `Scene.MakeTemplate` and `Scene.Swap` turn an entity into a template and a linked one with the same ID.
-- `Spawn` copies without links, and saved games have none.
+- `Spawn` copies without links, and a `GameState` has none.
 - `project.Check`, `data.UsesOf` and renames look only at values that are set in the file itself.
 
 ## Speed
@@ -394,7 +395,7 @@ A `Sprite` shows a whole image, or a frame of a sheet. An `api.Sheet` is an entr
 
 Sheets and images can change without the scenes that use them. `game.fetch` therefore finds out what is not there, apart from `game.check`, which finds what is wrong with a component by itself.
 
-- A scene, a template or a saved game with such a component is loaded. It shows nothing there, and `game.warnOfLack` says so once for everything that needs the same thing. `game.lookAgain` does the same after a change to the sheets.
+- A scene, a template or a state with such a component is loaded. It shows nothing there, and `game.warnOfLack` says so once for everything that needs the same thing. `game.lookAgain` does the same after a change to the sheets.
 - `script.Set` and `game.Apply` refuse a change that causes it. `isNew` compares with what was not there before, or nothing about a panel without its image could be changed any more.
 
 ### Changed images
@@ -416,7 +417,7 @@ Every ready-made part is built from things that scripts can use too. If a game c
 | `Tilemap`, pathfinding | An entity per tile, or `Map` with a search of its own, which is slow in dev |
 | Timers, animations | `Update` |
 | Messages | Go calls and variables, in one package or from those it imports; a reload does not keep variables |
-| Saving | `script.Store` and `script.Recall` |
+| `packages/saves` | `script.Disk` |
 | `Music` | `ctx.PlaySound` with `Loop`, on a `Realtime` entity in the global scene |
 | `Sprite`, `Text`, `Panel` | Not yet: a script cannot draw |
 
@@ -471,7 +472,7 @@ All components but `Script` and `Tilemap` are in `engine/api`, because scripts r
 
 `packages/physics2d` calculates with `box2d-go`, a port of Box2D to Go. None of its types are in the API, and numbers from scripts are checked first, because it panics if they are not finite.
 
-- **The components are the truth.** `World.AfterScripts` runs `sync`, which tells Box2D what scripts have changed in positions and bodies. After the step, `writeBack` changes positions and bodies to where things are now. So a scene, a reload and a saved game need nothing from Box2D.
+- **The components are the truth.** `World.AfterScripts` runs `sync`, which tells Box2D what scripts have changed in positions and bodies. After the step, `writeBack` changes positions and bodies to where things are now. So a scene and a reload need nothing from Box2D.
 - **A `thing` is a body in Box2D:** an entity with a `Body`, or one with only a `Collider` or `Tiles`. A `part` is a shape of it. `frame.go` turns places under moved, turned and scaled parents into those in the world. A circle stays one, also if it is stretched.
 - **A steered body** travels to where scripts have put it, so it pushes what is in the way. Further than a meter in one update, or turned by more than 90 degrees, it jumps there.
 - **Two fixed or steered things** never touch in Box2D. So steered bodies have a second shape, a sensor, that finds those.
@@ -482,15 +483,15 @@ All components but `Script` and `Tilemap` are in `engine/api`, because scripts r
 - **`SaveState`** has only what the components do not: changed gravity, what touched, and what stood on something. Entities are in there with their IDs.
 - 500 bodies take 0.5 ms for an update at rest, and 0.8 ms while they tumble (`BenchmarkUpdate`).
 
-## Saved games
+## What stays when the game is closed
 
-`saves` in `saves.go` keeps files in the user's configuration directory, under `GameSettings.ID`: `games` for whole games, `values` for what scripts store, and `engine` for the volumes. All are gob, and are written to a new file that then replaces the old one.
+`disk` in `disk.go` keeps files in the user's configuration directory, under `GameSettings.ID`. A name is a folder and a file in it, and the disk does not know what is in them. A new file is written beside the old one and then replaces it. What was read or written is remembered, so writing the same again costs nothing. A game that must not leave anything behind, such as a preview, has `noDisk`, which only remembers.
 
-Each file starts with the version of its format. Games have one of their own, `gameFormat`, because they have components in them. If those change so that an old game cannot go on, raise only that one: players keep their records and volumes, which have `saveFormat`.
+Packages reach it as `script.Disk`, one of the engine's parts. Each uses a folder with its own name, and says itself what version its files have. If something fails, `diskPart` logs it once and the caller gets false. Without an ID, writing fails, and reading finds nothing.
 
-A saved game is a `scene.GameState`, as `game.Save` makes for a new version of the game. `GameState.Version` is that of the game, and `loadGame` refuses a higher one. If loading fails, `carryOut` posts `GameNotLoaded` to all scripts. `game.carryOut` saves and loads at the end of a step, and saves first, so a script can ask for a save and another scene at once. Volumes are written half a second after the last change.
+`packages/saves` is a small library on top: `Store` and `Recall` turn any value into an `api.Value` and that into gob, in the folder `values`. It is not compiled in dev builds, because compiled code cannot look into the types of scripts. What a game stores, and how it makes a scene of it again, is up to the game. The state of the running program is something else: `game.Save` makes a `scene.GameState` of it for reloads and the editor, and scripts cannot reach it.
 
-Without an ID, saving fails with an error in the log. Tests inside `engine` of a game with an ID must give `game.saves` a temporary directory, so that they do not write to the user's own; `gametest` does so itself.
+Tests inside `engine` of a game with an ID must give `game.disk` a temporary directory, so that they do not write to the user's own; `gametest` does so itself.
 
 ## In-game UI
 

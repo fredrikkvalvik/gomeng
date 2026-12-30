@@ -62,7 +62,7 @@ func (s *Stage) Restart(start, savesIn string) error {
 			s.g.end(w)
 		}
 	}
-	g := newGameWith(s.settings, s.scripts, &saves{dir: savesIn, values: map[string]api.Value{}})
+	g := newGameWith(s.settings, s.scripts, diskIn(savesIn))
 	g.adjust = s.Adjust
 	if err := g.open(cmp.Or(api.RefTo[api.SceneRef](start), s.settings.Start)); err != nil {
 		return err

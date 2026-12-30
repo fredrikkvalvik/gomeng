@@ -11,6 +11,7 @@ func init() {
 type PauseMenu struct {
 	Pause script.ActionRef // opens and closes it
 	Leave script.EntityRef // the button for the main menu
+	Menu  script.SceneRef
 
 	state pauseState
 }
@@ -40,9 +41,9 @@ func (p *PauseMenu) Type(ctx script.Context, pressed script.KeyPressed) {
 }
 
 func (p *PauseMenu) Press(ctx script.Context, pressed script.Pressed) {
-	p.close(ctx) // or the saved game would begin with a pause
+	p.close(ctx)
 	if pressed.Entity == p.Leave {
-		ctx.Announce(LeaveAsked{})
+		ctx.SwitchScene(p.Menu)
 	}
 }
 

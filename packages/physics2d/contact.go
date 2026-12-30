@@ -31,7 +31,7 @@ type meeting struct {
 	speed float64
 }
 
-// pair is a meeting in saved games.
+// pair is a meeting in a state.
 type pair struct{ To, Other script.EntityRef }
 
 // measure finds out how high ledges are, and how low what may land on them.
@@ -215,7 +215,7 @@ func (w *World) tell(game script.Game) {
 		if known[pair{m.to, m.id}] {
 			continue
 		}
-		if m.other == nil { // from a saved game
+		if m.other == nil { // from a state
 			m.other, _ = game.Entity(m.id)
 		}
 		if m.other != nil {

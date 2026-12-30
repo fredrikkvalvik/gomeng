@@ -44,7 +44,7 @@ type = "Menu"
 [[entity.component]]
 type = "Script"
 name = "MainMenu"
-fields = { Best = { entity = "rfv9x6" }, Continue = { entity = "vmgnzg" }, Game = "main", Help = { entity = "77zvrm" }, NewGame = { entity = "edp95w" }, Quit = { entity = "q8dt4k" } }
+fields = { Best = { entity = "rfv9x6" }, Game = "main", Help = { entity = "77zvrm" }, NewGame = { entity = "edp95w" }, Quit = { entity = "q8dt4k" } }
 
 [[entity]]
 id = "ciu4jh"
@@ -57,33 +57,6 @@ type = "Text"
 text = "Castle and Cards"
 size = 16.0
 color = "#fee761"
-align = "center"
-font = ""
-width = 0.0
-
-[[entity]]
-id = "vmgnzg"
-name = "Continue"
-parent = "hqd3dq"
-position = [0.0, 0.0]
-
-[[entity.component]]
-type = "Button"
-size = [80.0, 16.0]
-image = ""
-pointed = ""
-held = ""
-off = ""
-edge = 0
-color = ""
-border = ""
-disabled = false
-
-[[entity.component]]
-type = "Text"
-text = "Continue"
-size = 0.0
-color = ""
 align = "center"
 font = ""
 width = 0.0

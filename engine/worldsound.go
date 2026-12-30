@@ -1,9 +1,11 @@
 package engine
 
 import (
+	"log/slog"
 	"slices"
 
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
+	"github.com/fredrikkvalvik/gomeng/engine/script"
 )
 
 // This is what sounds have to do with scenes and entities.
@@ -103,6 +105,49 @@ func (g *game) resumeSounds(w *world) {
 		}
 	}
 	w.loops = nil
+}
+
+// volumeFile is what the disk has the player's volumes under.
+const volumeFile = "engine/volume"
+
+// volumeDelay is how many seconds the volumes must be left alone before they
+// are written, so that dragging a slider does not write all the time.
+const volumeDelay = 0.5
+
+// volume is how loud sounds and music are, from 0 to 1.
+type volume struct{ Sounds, Music float64 }
+
+// loadVolume takes the volumes of the last time, or full ones.
+func (s *sounds) loadVolume(d *disk) {
+	v := volume{1, 1}
+	if content, err := d.read(volumeFile); err == nil {
+		if err := script.Decode(content, &v); err != nil {
+			slog.Warn("volumes not read", "error", err)
+		}
+	}
+	s.setVolume(v.Sounds, v.Music)
+	s.stored = volume{s.soundVolume, s.musicVolume}
+	s.latest = s.stored
+}
+
+// keepVolume writes the volumes once they have been left alone.
+func (s *sounds) keepVolume(d *disk, dt float64) {
+	v := volume{s.soundVolume, s.musicVolume}
+	if v != s.latest {
+		s.latest, s.unchanged = v, 0
+		return
+	}
+	if s.unchanged += dt; v == s.stored || d.dir == "" || s.unchanged < volumeDelay {
+		return
+	}
+	s.stored = v // also if it fails, or it would try again on every update
+	content, err := script.Encode(v)
+	if err == nil {
+		err = d.write(volumeFile, content)
+	}
+	if err != nil {
+		slog.Error("volumes not saved", "error", err)
+	}
 }
 
 func groupsOf(state scene.State) map[string]*groupVolume {

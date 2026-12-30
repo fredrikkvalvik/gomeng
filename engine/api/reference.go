@@ -205,7 +205,7 @@ func (r Named) String() string { return r.name }
 // IsSet says if the reference points to anything.
 func (r Named) IsSet() bool { return r.name != "" }
 
-// Value is what files and saved games have for the reference.
+// Value is what files have for the reference.
 func (r Named) Value() Value { return Value{Kind: KindString, String: r.name} }
 
 // SetValue is the reverse of Value. It is for the engine, which fills in fields.

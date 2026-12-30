@@ -84,7 +84,7 @@ func startWith(t testing.TB, host *script.Host, scene string, change func(*api.G
 }
 
 // Restart starts the game from its beginning once more, as if the player had
-// closed it and come back later. Saved games are still there.
+// closed it and come back later. What the game keeps on disk is still there.
 func (g *Game) Restart() {
 	g.t.Helper()
 	g.start("")

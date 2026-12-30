@@ -91,10 +91,7 @@ func (c *Card) Lower(ctx script.Context, left script.PointerLeft) {
 // Follow moves the card with the pointer. Over the map, a card that needs a place
 // makes room for the marker, which shows what will be there.
 func (c *Card) Follow(ctx script.Context, dragged script.Dragged) {
-	if !c.state.Held {
-		c.state.Held = true
-		ctx.Announce(CardHeld{Held: true})
-	}
+	c.state.Held = true
 	ctx.StopAnimation("glide")
 	ctx.SetPosition(ctx.Position().Add(dragged.Move))
 	place, over := onMap(ctx, dragged.Position)
@@ -113,7 +110,6 @@ func (c *Card) Follow(ctx script.Context, dragged script.Dragged) {
 // Land goes back to the hand. If the card can be played, Played follows.
 func (c *Card) Land(ctx script.Context, ended script.DragEnded) {
 	c.state.Held = false
-	ctx.Announce(CardHeld{Held: false})
 	ctx.SetTint(script.White())
 	ctx.Announce(AimingOver{})
 	c.goHome(ctx)

@@ -1,6 +1,6 @@
 // Package random makes random numbers that can be repeated: the same seed always gives the
 // same ones, and a script that keeps its Source in its state goes on with the same luck
-// after a reload and in a saved game.
+// after a reload.
 //
 //	seed := random.NewSeed()              // once for each run
 //	d.state.Luck = random.New(seed, "deck")

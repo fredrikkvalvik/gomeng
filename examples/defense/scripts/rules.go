@@ -5,6 +5,7 @@ import (
 
 	"github.com/fredrikkvalvik/gomeng/engine/script"
 	"github.com/fredrikkvalvik/gomeng/packages/random"
+	"github.com/fredrikkvalvik/gomeng/packages/saves"
 )
 
 func init() {
@@ -131,14 +132,14 @@ func (r *Rules) Reward(ctx script.Context, beaten WaveBeaten) {
 		return // the last enemy took the last life
 	}
 	best := 0
-	ctx.Recall(bestWave, &best)
+	saves.Recall(ctx, bestWave, &best)
 	if r.state.Wave > best {
-		ctx.Store(bestWave, r.state.Wave)
+		saves.Store(ctx, bestWave, r.state.Wave)
 	}
 	if r.state.Wave == len(waves) {
 		won := 0
-		ctx.Recall(wins, &won)
-		ctx.Store(wins, won+1)
+		saves.Recall(ctx, wins, &won)
+		saves.Store(ctx, wins, won+1)
 		r.end(ctx, true)
 		return
 	}

@@ -17,7 +17,7 @@ func rolls(s random.Source) (numbers []int) {
 	return numbers
 }
 
-// The numbers of a seed are a promise: with others, a saved game would go on differently
+// The numbers of a seed are a promise: with others, a kept Source would go on differently
 // after an update.
 func TestNumbersOfASeed(t *testing.T) {
 	assert.Equal(t, []int{15, 50, 28, 86, 93, 30, 5, 51}, rolls(random.New(1, "deck")))

@@ -2,8 +2,6 @@ package main
 
 import (
 	"fmt"
-	"os"
-	"path/filepath"
 	"slices"
 	"strconv"
 	"testing"
@@ -217,8 +215,6 @@ func TestIsWon(t *testing.T) {
 	skipIfShort(t)
 	d := newDefender(t, "menu", 0)
 	d.away()
-	d.Click("Continue")
-	assert.Equal(t, "menu", d.Scene(), "there is no saved run")
 	assert.False(t, d.Shown("Best"))
 	d.Click("How to play")
 	assert.True(t, d.Shown("Help"))
@@ -253,7 +249,6 @@ func TestIsWon(t *testing.T) {
 	d.ClickAt(d.OnScreen(d.under("Ending", "Main menu")))
 	d.away()
 	assert.Equal(t, "Best: wave 6 of 6   Won: 1", d.words("Best"))
-	assert.True(t, d.Find("Continue").Disabled(), "the run is over")
 	d.fine()
 }
 
@@ -537,67 +532,6 @@ func TestPauseAndSpeed(t *testing.T) {
 	d.fine()
 }
 
-// A saved run goes on with the same cards, offers and enemies, however often it is
-// continued.
-func TestContinues(t *testing.T) {
-	skipIfShort(t)
-	d := newDefender(t, "main", 9)
-	require.True(t, d.drops(d.card("Archer"), 5, 5))
-	hand := d.cards()
-	leave := func() {
-		d.Press("Escape")
-		d.wait(0.3)
-		d.Click("Main menu")
-		d.away()
-		require.Equal(t, "menu", d.Scene())
-	}
-	resume := func() {
-		d.Click("Continue")
-		d.MoveTo(script.Vec2{X: 1, Y: 20})
-		d.wait(0.5)
-	}
-	leave()
-	resume()
-	assert.Equal(t, hand, d.cards())
-	assert.Equal(t, "2 of 3", d.words("Energy"))
-	assert.Len(t, d.All("Tower"), 1)
-	assert.False(t, d.Shown("Pause menu"))
-
-	d.Press("Space")
-	d.wait(3)
-	require.NotEmpty(t, d.All("Enemy"))
-	leave()
-	resume()
-	assert.Empty(t, d.All("Enemy"), "the wave starts over")
-	assert.Equal(t, hand, d.cards())
-	assert.Len(t, d.All("Tower"), 1)
-
-	future := func() (seen []string) {
-		for range 2 {
-			d.build()
-			d.fight()
-			d.wait(0.7)
-			for _, n := range []string{"1", "2", "3"} {
-				seen = append(seen, d.cardName(d.Find(n)))
-			}
-			d.choose()
-			seen = append(append(seen, d.words("Lives"), d.words("Hint")), d.cards()...)
-		}
-		return seen
-	}
-	leave()
-	file := filepath.Join(d.SaveDir(), "games", "run")
-	kept, err := os.ReadFile(file)
-	require.NoError(t, err)
-	resume()
-	first := future()
-	leave()
-	require.NoError(t, os.WriteFile(file, kept, 0o644))
-	resume()
-	assert.Equal(t, first, future())
-	d.fine()
-}
-
 // A wave can be over before the next enemy would have been due.
 func TestShortWave(t *testing.T) {
 	skipIfShort(t)
@@ -676,4 +610,15 @@ func BenchmarkUpdate(b *testing.B) {
 	b.ReportMetric(float64(len(d.All("Enemy"))), "enemies-left")
 	b.ReportMetric(float64(shots)/float64(b.N), "shots/op")
 	b.ReportMetric(float64(worst.Microseconds())/1000, "worst-ms")
+}
+
+func TestLeavesForTheMenu(t *testing.T) {
+	skipIfShort(t)
+	d := newDefender(t, "main", 9)
+	d.Press("Escape")
+	d.wait(0.3)
+	d.Click("Main menu")
+	d.away()
+	assert.Equal(t, "menu", d.Scene())
+	assert.True(t, d.Shown("New game"))
 }

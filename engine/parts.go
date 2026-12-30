@@ -12,9 +12,16 @@ func (g *game) part(typ reflect.Type) any {
 	switch typ {
 	case reflect.TypeFor[api.Running]():
 		return running{g}
+	case reflect.TypeFor[api.Disk]():
+		return diskPart{g}
 	}
 	return nil
 }
+
+var (
+	_ api.Running = running{}
+	_ api.Disk    = diskPart{}
+)
 
 // running is how the scenes run, as packages see it.
 type running struct{ game *game }

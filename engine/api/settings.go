@@ -13,8 +13,7 @@ type GameSettings struct {
 	// ID names the directory where the game saves. It has only the letters a to z,
 	// digits, - and _. If it changes, players lose what they have saved.
 	ID string
-	// Version is a number to raise with every version that players get. It is in the log
-	// and in every saved game, and an older version refuses the games of a newer one.
+	// Version is a number to raise with every version that players get. It is in the log.
 	Version int `least:"0"`
 	Width   int `least:"1"` // of the game's screen, in its own pixels
 	Height  int `least:"1"`

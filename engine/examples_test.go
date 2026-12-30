@@ -57,7 +57,7 @@ func TestExamplesHaveWhatTheyShow(t *testing.T) {
 		t.Chdir(filepath.Join(start, filepath.Dir(scenes)))
 		tables, err := data.Load(os.DirFS("."))
 		require.NoError(t, err)
-		g := &game{source: os.DirFS("."), images: images{}, models: models{}, components: exampleTypes(), saves: noSaves()}
+		g := &game{source: os.DirFS("."), images: images{}, models: models{}, components: exampleTypes(), disk: noDisk()}
 		g.useData(tables)
 		files, err := filepath.Glob("*/*.toml")
 		require.NoError(t, err)

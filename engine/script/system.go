@@ -43,6 +43,8 @@ type (
 type (
 	// Running says how the scenes run.
 	Running = api.Running
+	// Disk keeps bytes until the next time the game runs. The package saves is made of it.
+	Disk = api.Disk
 )
 
 // NewLoader returns what a game gives to NewHost to have a system. make is called once for

@@ -43,6 +43,7 @@ func init() {
 			"Game":    reflect.TypeFor[api.Game](),
 			"Wanted":  reflect.TypeFor[api.Wanted](),
 			"Running": reflect.TypeFor[api.Running](),
+			"Disk":    reflect.TypeFor[api.Disk](),
 
 			"Component":     reflect.TypeFor[api.Component](),
 			"ComponentType": reflect.TypeFor[api.ComponentType](),
@@ -158,7 +159,6 @@ func init() {
 			"Dropped":        reflect.TypeFor[api.Dropped](),
 			"Pressed":        reflect.TypeFor[api.Pressed](),
 			"Selected":       reflect.TypeFor[api.Selected](),
-			"GameNotLoaded":  reflect.TypeFor[api.GameNotLoaded](),
 		},
 	})
 }

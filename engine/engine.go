@@ -30,7 +30,7 @@ func Run(host *script.Host) error {
 	if err != nil {
 		return errors.Join(noSettings, err)
 	}
-	if err := keepLog(g.saves.dir, settings); err != nil {
+	if err := keepLog(g.disk.dir, settings); err != nil {
 		slog.Warn("log not written to a file", "error", err)
 	}
 	// An editor has the data and the scenes, perhaps not saved yet, so the files do
@@ -87,7 +87,7 @@ type game struct {
 	focus     focus
 	keys      map[api.Key]bool // those that are down
 	sounds    *sounds
-	saves     *saves
+	disk      *disk
 	music     *scene.Music // what should play, or nil
 	speed     float64      // of the game's time; 0 is a pause
 	plain     plainFrames
@@ -98,7 +98,7 @@ type game struct {
 	themes    []*scene.Theme             // those that count for the whole game
 	warned    map[string]bool            // see warnOnce
 	log       *slog.Logger               // nil for the usual one
-	alone     bool                       // it cannot go to other scenes or to saved games, or quit
+	alone     bool                       // it cannot go to other scenes or quit
 	over      bool                       // a script has quit
 	daylight  bool                       // the 3D world has a light if nothing in it is one
 	cutout    bool                       // the eye of the editor sees neither the sky nor a grid
@@ -115,16 +115,16 @@ func newGame(settings api.GameSettings, host *script.Host) (*game, error) {
 	if err != nil {
 		return nil, err
 	}
-	saves, err := newSaves(settings.ID)
+	disk, err := newDisk(settings.ID)
 	if err != nil {
 		return nil, err
 	}
-	return newGameWith(settings, scripts, saves), nil
+	return newGameWith(settings, scripts, disk), nil
 }
 
 // newGameWith is newGame with scripts that are loaded already.
-func newGameWith(settings api.GameSettings, scripts *scripting.Manager, saves *saves) *game {
-	g := bareGame(settings, gameFiles(), saves)
+func newGameWith(settings api.GameSettings, scripts *scripting.Manager, disk *disk) *game {
+	g := bareGame(settings, gameFiles(), disk)
 	g.scripts = scripts
 	scripts.WatchData(g.useData)
 	scripts.WatchSystems(g.replaceSystems)
@@ -132,10 +132,9 @@ func newGameWith(settings api.GameSettings, scripts *scripting.Manager, saves *s
 }
 
 // bareGame returns a game that has no scripts yet.
-func bareGame(settings api.GameSettings, source fs.FS, saves *saves) *game {
-	g := &game{settings: settings, source: source, saves: saves, editor: editorlink.None, images: images{}, models: models{}, poses: map[*scene.Component]posed{}, files: newChanges(), fonts: newFonts(source, settings.SmallScreen), warned: map[string]bool{}, plain: plainFrames{}, sounds: newSounds(source), speed: 1, focus: newFocus(), templates: map[api.TemplateRef]*scene.Template{}, components: scene.EngineTypes().With(api.Components())}
-	volume := saves.loadVolume()
-	g.sounds.setVolume(volume.Sounds, volume.Music)
+func bareGame(settings api.GameSettings, source fs.FS, disk *disk) *game {
+	g := &game{settings: settings, source: source, disk: disk, editor: editorlink.None, images: images{}, models: models{}, poses: map[*scene.Component]posed{}, files: newChanges(), fonts: newFonts(source, settings.SmallScreen), warned: map[string]bool{}, plain: plainFrames{}, sounds: newSounds(source), speed: 1, focus: newFocus(), templates: map[api.TemplateRef]*scene.Template{}, components: scene.EngineTypes().With(api.Components())}
+	g.sounds.loadVolume(disk)
 	g.useActions(nil)
 	return g
 }
@@ -205,7 +204,7 @@ func (g *game) Update() error {
 func (g *game) play(dt float64, mouse pointing, keys typing) {
 	g.begin() // before the player can do anything to it
 	g.refocus()
-	g.saves.keepVolume(volume{g.sounds.soundVolume, g.sounds.musicVolume}, dt)
+	g.sounds.keepVolume(g.disk, dt)
 	g.point(mouse)
 	g.typed(keys)
 	g.step(dt)

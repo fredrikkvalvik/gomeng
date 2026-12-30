@@ -278,7 +278,7 @@ func (p *previewer) copyScripts(real *game) bool {
 // long to load.
 func (p *previewer) start(real *game) {
 	old := p.game
-	g := newGameWith(real.settings, p.scripts, noSaves())
+	g := newGameWith(real.settings, p.scripts, noDisk())
 	g.editor, g.log, g.alone, g.daylight, g.adjust = editorlink.None, slog.New(p.log), true, true, real.adjust
 	if old != nil {
 		old.end(old.global)

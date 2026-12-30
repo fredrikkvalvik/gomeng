@@ -330,8 +330,6 @@ type wishes struct {
 	spawn   []newborn
 	destroy []string     // IDs
 	scene   api.SceneRef // the name of the one to switch to, if any
-	save    string       // the name for a save, if any
-	load    string       // the name of a save to go on with, if any
 	quit    bool
 }
 
@@ -397,24 +395,14 @@ func (g *game) carryOut() {
 	wished := g.wishes
 	g.wishes = wishes{spawn: wished.spawn} // too many for one update
 	if g.alone {
-		wished.scene, wished.save, wished.load, wished.quit = api.SceneRef{}, "", "", false
+		wished.scene, wished.quit = api.SceneRef{}, false
 	}
 	g.destroy(wished.destroy...)
-	if wished.save != "" {
-		if err := g.saveGame(wished.save); err != nil {
-			g.logger().Error("game not saved", "name", wished.save, "error", err)
-		}
-	}
 	if wished.quit {
 		g.over = true
 		return
 	}
-	if wished.load != "" {
-		if err := g.loadGame(wished.load); err != nil {
-			g.logger().Error("saved game not loaded", "name", wished.load, "error", err)
-			g.post("", api.GameNotLoaded{Name: wished.load, Newer: errors.Is(err, errNewer)})
-		}
-	} else if wished.scene.IsSet() {
+	if wished.scene.IsSet() {
 		g.wishes = wishes{}
 		if err := g.switchScene(wished.scene); err != nil {
 			g.logger().Error("scene not switched", "error", err)
