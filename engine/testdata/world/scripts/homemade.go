@@ -1,6 +1,9 @@
 package scripts
 
-import "github.com/fredrikkvalvik/gomeng/engine/script"
+import (
+	"github.com/fredrikkvalvik/gomeng/engine/script"
+	"github.com/fredrikkvalvik/gomeng/packages/input"
+)
 
 // Switch is a button made without a Button or an Area: it asks what is under the
 // mouse.
@@ -19,7 +22,7 @@ func (s *Switch) Hold(ctx script.Context, pressed script.KeyPressed) {
 
 func (s *Switch) Update(ctx script.Context, dt float64) {
 	over := isOnTop(ctx)
-	if s.Held && !ctx.KeyHeld(script.MouseLeft) {
+	if s.Held && !input.KeyHeld(ctx, script.MouseLeft) {
 		s.Held = false
 		if over {
 			s.Presses++
@@ -34,7 +37,7 @@ func (s *Switch) Update(ctx script.Context, dt float64) {
 }
 
 func isOnTop(ctx script.Context) bool {
-	mouse := ctx.Pointer()
+	mouse := input.Pointer(ctx)
 	there := ctx.At(mouse.Position)
 	return mouse.Inside && len(there) > 0 && there[0].Ref() == ctx.Ref()
 }
@@ -82,7 +85,7 @@ func (l *Looker) Type(ctx script.Context, pressed script.KeyPressed) {
 }
 
 func (l *Looker) Update(ctx script.Context, dt float64) {
-	mouse := ctx.Pointer()
+	mouse := input.Pointer(ctx)
 	l.Mouse, l.Inside, l.Over = mouse.Position, mouse.Inside, mouse.Over
 	l.There = nil
 	for _, e := range ctx.At(mouse.Position) {

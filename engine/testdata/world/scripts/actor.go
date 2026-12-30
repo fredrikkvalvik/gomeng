@@ -1,6 +1,9 @@
 package scripts
 
-import "github.com/fredrikkvalvik/gomeng/engine/script"
+import (
+	"github.com/fredrikkvalvik/gomeng/engine/script"
+	"github.com/fredrikkvalvik/gomeng/packages/input"
+)
 
 // Actor writes down which actions the user does.
 type Actor struct {
@@ -34,8 +37,8 @@ func (a *Actor) Press(ctx script.Context, pressed script.KeyPressed) {
 }
 
 func (a *Actor) Update(ctx script.Context, dt float64) {
-	a.Holds = ctx.Held(a.Jump)
-	a.Way = ctx.Direction(script.ActionLeft, script.ActionRight, script.ActionUp, script.ActionDown)
-	a.Along = ctx.Axis(script.ActionLeft, script.ActionRight)
-	ctx.Held(a.Asks)
+	a.Holds = input.Held(ctx, a.Jump)
+	a.Way = input.Direction(ctx, script.ActionLeft, script.ActionRight, script.ActionUp, script.ActionDown)
+	a.Along = input.Axis(ctx, script.ActionLeft, script.ActionRight)
+	input.Held(ctx, a.Asks)
 }

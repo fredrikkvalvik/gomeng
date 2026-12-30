@@ -1,6 +1,9 @@
 package scripts
 
-import "github.com/fredrikkvalvik/gomeng/engine/script"
+import (
+	"github.com/fredrikkvalvik/gomeng/engine/script"
+	"github.com/fredrikkvalvik/gomeng/packages/input"
+)
 
 // Typist writes down which keys are pressed, and counts how often it sees Left
 // held. It also looks for others.
@@ -24,11 +27,11 @@ func (y *Typist) Hear(ctx script.Context, pressed script.KeyPressed) {
 }
 
 func (y *Typist) Update(ctx script.Context, dt float64) {
-	if ctx.KeyHeld(script.KeyLeft) {
+	if input.KeyHeld(ctx, script.KeyLeft) {
 		y.Held++
 	}
 	if y.Wrong {
-		ctx.KeyHeld("Left")
+		input.KeyHeld(ctx, "Left")
 	}
 	if !y.Look {
 		return

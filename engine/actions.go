@@ -2,7 +2,6 @@ package engine
 
 import (
 	"fmt"
-	"math"
 	"slices"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
@@ -52,24 +51,4 @@ func (g *game) does(action api.ActionRef, e *scene.Entity) bool {
 	return slices.ContainsFunc(g.actions.Inputs(action), func(key api.Key) bool {
 		return !g.focus.clicked[key] && g.holds(key, e)
 	})
-}
-
-func (c scriptContext) Held(action api.ActionRef) bool { return c.game.does(action, c.entity) }
-
-func (c scriptContext) Axis(less, more api.ActionRef) (way float64) {
-	if c.Held(less) {
-		way--
-	}
-	if c.Held(more) {
-		way++
-	}
-	return way
-}
-
-func (c scriptContext) Direction(left, right, up, down api.ActionRef) api.Vec2 {
-	way := api.Vec2{X: c.Axis(left, right), Y: c.Axis(up, down)}
-	if way.X != 0 && way.Y != 0 {
-		return way.Mul(math.Sqrt2 / 2)
-	}
-	return way
 }

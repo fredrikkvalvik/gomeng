@@ -222,15 +222,6 @@ func (c scriptContext) Entity(ref api.EntityRef) (api.Entity, bool) {
 	return c.game.forScripts(c.game.Entity(ref.String()))
 }
 
-func (c scriptContext) KeyHeld(key api.Key) bool {
-	if !key.IsKey() {
-		c.game.warnOnce(fmt.Sprintf("there is no key %q", key), c.entity)
-	}
-	return c.game.holds(key, c.entity)
-}
-
-func (c scriptContext) Pointer() api.Pointer { return c.game.pointerFor(c.entity) }
-
 func (c scriptContext) At(position api.Vec2) []api.Entity {
 	c.game.arrange()
 	at, ok := c.game.toScreen(c.entity, position)

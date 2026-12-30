@@ -1,6 +1,9 @@
 package scripts
 
-import "github.com/fredrikkvalvik/gomeng/engine/script"
+import (
+	"github.com/fredrikkvalvik/gomeng/engine/script"
+	"github.com/fredrikkvalvik/gomeng/packages/input"
+)
 
 func init() {
 	script.Register(func() script.Script { return &Player{Speed: 200} })
@@ -15,6 +18,6 @@ type Player struct {
 func (p *Player) ScriptName() string { return "Player" }
 
 func (p *Player) Update(ctx script.Context, dt float64) {
-	way := ctx.Direction(script.ActionLeft, script.ActionRight, script.ActionUp, script.ActionDown)
+	way := input.Direction(ctx, script.ActionLeft, script.ActionRight, script.ActionUp, script.ActionDown)
 	ctx.SetPosition(ctx.Position().Add(way.Mul(p.Speed * dt)))
 }

@@ -54,6 +54,8 @@ type (
 	Disk = api.Disk
 	// Audio knows the files of sounds.
 	Audio = api.Audio
+	// Input is what the user holds down now. The package input has it for scripts.
+	Input = api.Input
 )
 
 // NewLoader returns what a game gives to NewHost to have a system. make is called once for

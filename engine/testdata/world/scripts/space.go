@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	"github.com/fredrikkvalvik/gomeng/engine/script"
+	"github.com/fredrikkvalvik/gomeng/packages/input"
 )
 
 // Climber moves its entity in the 3D world, and tries to do it in 2D as well.
@@ -85,7 +86,7 @@ func (e *Explorer) Update(ctx script.Context, dt float64) {
 	e.Ask = ""
 	switch ask {
 	case "look":
-		mouse := ctx.Pointer()
+		mouse := input.Pointer(ctx)
 		e.hear("mouse ", at(mouse.Position), " ", whole(mouse.Ray.At(1).Sub(mouse.Ray.From)))
 		place, ok := ctx.OnScreen(script.Vec3{X: 1, Y: 2})
 		e.hear("screen ", at(place), " ", ok)

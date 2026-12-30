@@ -39,3 +39,13 @@ type Audio interface {
 	// cannot be played, and then the log says why, or if there is none.
 	Length(file SoundRef) (seconds float64, ok bool)
 }
+
+// Input is what the user holds down now, and where the mouse is, as an entity can know it: an
+// open Window keeps that from what is not in it. The package input has it for scripts.
+type Input interface {
+	// Held says if a key of an action is down. A click on a Button is no action.
+	Held(on EntityRef, action ActionRef) bool
+	// KeyHeld says if a key is down.
+	KeyHeld(on EntityRef, key Key) bool
+	Pointer(on EntityRef) Pointer
+}

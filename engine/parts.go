@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"fmt"
 	"reflect"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
@@ -16,6 +17,8 @@ func (g *game) part(typ reflect.Type) any {
 		return diskPart{g}
 	case reflect.TypeFor[api.Audio]():
 		return audioPart{g}
+	case reflect.TypeFor[api.Input]():
+		return inputPart{g}
 	}
 	return nil
 }
@@ -24,6 +27,7 @@ var (
 	_ api.Running = running{}
 	_ api.Disk    = diskPart{}
 	_ api.Audio   = audioPart{}
+	_ api.Input   = inputPart{}
 )
 
 // running is how the scenes run, as packages see it.
@@ -46,4 +50,31 @@ func (r running) Run(of api.EntityRef) string {
 func (r running) IsGlobal(entity api.EntityRef) bool {
 	w := r.game.worldOf(entity.String())
 	return w != nil && w == r.game.global
+}
+
+// inputPart is what the user does, as packages see it.
+type inputPart struct{ game *game }
+
+func (p inputPart) Held(on api.EntityRef, action api.ActionRef) bool {
+	e := p.game.Entity(on.String())
+	return e != nil && p.game.does(action, e)
+}
+
+func (p inputPart) KeyHeld(on api.EntityRef, key api.Key) bool {
+	e := p.game.Entity(on.String())
+	if e == nil {
+		return false
+	}
+	if !key.IsKey() {
+		p.game.warnOnce(fmt.Sprintf("there is no key %q", key), e)
+	}
+	return p.game.holds(key, e)
+}
+
+func (p inputPart) Pointer(on api.EntityRef) api.Pointer {
+	e := p.game.Entity(on.String())
+	if e == nil {
+		return api.Pointer{}
+	}
+	return p.game.pointerFor(e)
 }

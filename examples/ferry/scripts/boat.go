@@ -4,6 +4,7 @@ import (
 	"math"
 
 	"github.com/fredrikkvalvik/gomeng/engine/script"
+	"github.com/fredrikkvalvik/gomeng/packages/input"
 	"github.com/fredrikkvalvik/gomeng/packages/sound"
 )
 
@@ -97,9 +98,9 @@ func (b *Boat) Update(ctx script.Context, dt float64) {
 
 // steer returns what the player wants: how much ahead, and how much to the left.
 func steer(ctx script.Context, at script.Vec2, heading float64) (ahead, side float64) {
-	ahead, side = ctx.Axis(script.ActionDown, script.ActionUp), ctx.Axis(script.ActionRight, script.ActionLeft)
-	pointer := ctx.Pointer()
-	if ahead != 0 || side != 0 || !pointer.Inside || !ctx.KeyHeld(script.MouseLeft) {
+	ahead, side = input.Axis(ctx, script.ActionDown, script.ActionUp), input.Axis(ctx, script.ActionRight, script.ActionLeft)
+	pointer := input.Pointer(ctx)
+	if ahead != 0 || side != 0 || !pointer.Inside || !input.KeyHeld(ctx, script.MouseLeft) {
 		return ahead, side
 	}
 	// With the mouse, the boat goes to where the pointer is on the water.

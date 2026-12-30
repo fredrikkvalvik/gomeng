@@ -45,6 +45,7 @@ func init() {
 			"Running": reflect.TypeFor[api.Running](),
 			"Disk":    reflect.TypeFor[api.Disk](),
 			"Audio":   reflect.TypeFor[api.Audio](),
+			"Input":   reflect.TypeFor[api.Input](),
 
 			"Component":     reflect.TypeFor[api.Component](),
 			"ComponentType": reflect.TypeFor[api.ComponentType](),

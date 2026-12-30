@@ -32,6 +32,7 @@ How the code works now. The reasons are in [decisions.md](decisions.md).
 | `engine` | What a game's `main` imports: window, loop, images, drawing, text, layout, the camera, the mouse, playing sound, what stays on disk, pictures for the editor | all of the above, `oto` |
 | `engine/gametest` | Plays a game from a Go test, without a window | `engine`, `engine/script`, `engine/window` |
 | `packages/camera` | Where a camera goes: following, staying in an area, whole pixels | `engine/script` |
+| `packages/input` | What the user holds down, and where the mouse is | `engine/script` |
 | `packages/physics2d` | Physics in 2D: a system and its components | `engine/script`, `box2d-go` |
 | `packages/random` | Random numbers from a seed, which can be saved | nothing |
 | `packages/saves` | Values that stay when the game is closed | `api`, `engine/value`, `engine/script` |
@@ -141,7 +142,7 @@ A system is any state that the engine keeps for each game that runs. `script.New
 - `checkSystem` refuses a system with a method of one of these names that has other parameters, when the game loads.
 - To add a method, add its interface to `abilities`, call `each` at the right moment, and describe it at `api.System` and `script.System`.
 - Scripts and packages get to a system with `script.Loaded`, through `Entity.Game`. It finds a system by its Go type.
-- **The engine's own parts** are found the same way. `api/parts.go` has a small interface for each, and `game.part` in `parts.go` returns the engine's side of it. So neither `api.Context` nor `api.Game` grows with them. `Running` says how fast time goes for an entity, and which run of its scene it is in: when a scene starts over, its entities have the same IDs. A `world` keeps the name of its `run`, also over a reload. `Disk` keeps bytes until the next time the game runs. `Audio` knows the files of sounds.
+- **The engine's own parts** are found the same way. `api/parts.go` has a small interface for each, and `game.part` in `parts.go` returns the engine's side of it. So neither `api.Context` nor `api.Game` grows with them. `Running` says how fast time goes for an entity, and which run of its scene it is in: when a scene starts over, its entities have the same IDs. A `world` keeps the name of its `run`, also over a reload. `Disk` keeps bytes until the next time the game runs. `Audio` knows the files of sounds. `Input` is what the user holds down and where the mouse is, as one entity can know it.
 - `script.All` and `script.Find` look through all entities of both worlds for a type of script or component, first in the current one. `script.wanted` tells the two apart, and `api.Wanted` has a script by its name, since the engine knows no more. `All` gives pointers to the components of packages, so a system can change them in place, copies of the engine's own, and nil for a script, which only that script changes.
 - `game.Save` and `Load` keep what a `Stateful` system saves in `scene.GameState.Systems`, by the name of its type with the path of its package.
 - A system that panics stands still until the next reload, and is in `game.ScriptProblem`. All its code runs in a `scripting.Guard`: settings can have functions of the scripts, and the interpreter would end the goroutine of the game if one of those fails. The step limit counts for them too.
@@ -424,14 +425,14 @@ Every ready-made part is built from things that scripts can use too. If a game c
 
 | Part | What a game uses instead |
 |---|---|
-| `Area`, `Button` | `ctx.Pointer`, `ctx.At`, and the mouse's buttons in `KeyHeld` and `KeyPressed` |
+| `Area`, `Button` | `input.Pointer`, `ctx.At`, and the mouse's buttons in `input.KeyHeld` and `KeyPressed` |
 | `Window`, `Menu` | The same, and `KeyPressed`; the scripts agree on who listens |
 | `Stack`, `Anchor` | `Children`, `Covers`, `ctx.View` and `SetPosition` |
 | `Theme` | `script.Set` on every panel, button and text |
 | `Tilemap`, pathfinding | An entity per tile, or `Map` with a search of its own, which is slow in dev |
 | Timers, animations | `Update` |
 | Messages | Go calls and variables, in one package or from those it imports; a reload does not keep variables |
-| `packages/saves` | `script.Disk` |
+| `packages/input`, `packages/saves` | `script.Input` and `script.Disk` |
 | `packages/sound` | A system with `Sounds`, and `script.Audio` |
 | `sound.Music` | `sound.Start` with `Loop` and `Music`, on a `Realtime` entity in the global scene |
 | `Sprite`, `Text`, `Panel` | Not yet: a script cannot draw |
@@ -533,7 +534,7 @@ After 4 pixels a press becomes a drag, but only on an entity with a script that 
 
 An open `Window` leaves out everything that is not in it, and ends a drag that began behind it.
 
-Scripts can also ask. `game.pointerFor` says where the pointer is as an entity sees it, and `ctx.At` goes through `game.under`, which is also what `topmost` uses. Behind an open `Window`, `Over` is empty and no button is held.
+Scripts can also ask, with `packages/input` and the part `script.Input`. `game.pointerFor` says where the pointer is as an entity sees it, and `ctx.At` goes through `game.under`, which is also what `topmost` uses. Behind an open `Window`, `Over` is empty and no button is held.
 
 The editor's scene panel uses `At` instead: what can be seen comes first there, and an `Area` only where there is nothing else, so that one as large as the screen is not in the way.
 
@@ -541,7 +542,7 @@ The editor's scene panel uses `At` instead: what can be seen comes first there, 
 
 `window.Now` has the keys, and the buttons and wheel of the mouse, and `game.typed` tells the scripts, so tests can type too. A press is a `KeyPressed` message to every script that handles it, posted without an entity; while a `Window` is open, it is posted to each entity in the window instead. It is a message because those arrive once at any speed, and in a pause. `Scrolled` takes the same way, `game.tellIn`. The names of all keys are in `keyboard.go` of `api`, so that the data can be checked against them. `input.go` of `window` has raylib's number for each, and `engine/script` constants for the common ones.
 
-`actions.go` has what the user does by its meaning. The table `actions` belongs to the engine, like `sheets`: `game.useData` gets the data whenever it changes, and makes an `api.Actions` of it, which begins with the six actions that every game has. Only those have names in code, such as `script.ActionLeft`: the engine brings them, so they are always there. A script gets any other from an `ActionRef` in a field. An empty one has no keys. `ctx.Held`, `Axis` and `Direction` ask `game.holds` for each key of an action, so windows count for them too. A `KeyPressed` has an unexported pointer to the actions, which `Is` asks. One without it is no action: a script has made it, it was saved, or it was a click on a `Button`. `focus.clicked` remembers those clicks for `ctx.Held`. An `Area` does not stop an action, because it can be as large as the map.
+`actions.go` has what the user does by its meaning. The table `actions` belongs to the engine, like `sheets`: `game.useData` gets the data whenever it changes, and makes an `api.Actions` of it, which begins with the six actions that every game has. Only those have names in code, such as `script.ActionLeft`: the engine brings them, so they are always there. A script gets any other from an `ActionRef` in a field. An empty one has no keys. `Held` of `script.Input` asks `game.holds` for each key of an action, and `packages/input` makes `Axis` and `Direction` of that, so windows count for them too. A `KeyPressed` has an unexported pointer to the actions, which `Is` asks. One without it is no action: a script has made it, it was saved, or it was a click on a `Button`. `focus.clicked` remembers those clicks for `Held`. An `Area` does not stop an action, because it can be as large as the map.
 
 ## Windows and menus
 
@@ -549,7 +550,7 @@ The editor's scene panel uses `At` instead: what can be seen comes first there, 
 
 - `refocus` finds the topmost `Window` and `Menu` again. It runs before the input and at the end of a step, because scripts may have shown, hidden or removed something.
 - `typed` first gives a key to `steer`, which moves between the buttons or presses one. The arrows, Enter and Tab always do that, and the keys of the actions do too. If a key moves and confirms, it moves. What it does not use goes to the scripts. All keys of one update go to the window that was open when it began, so a key pressed with the one that closes a window cannot reach what is behind.
-- `focus.taken` remembers the keys that went down while a window was open. `game.holds`, behind `ctx.KeyHeld`, says they are not held for anybody outside of that window until they are pressed again.
+- `focus.taken` remembers the keys that went down while a window was open. `game.holds`, behind `KeyHeld`, says they are not held for anybody outside of that window until they are pressed again.
 - `beside` finds the next button by the areas on the screen: the closest in that direction, with what is off to the side counting double. If there is none, it goes on at the other end.
 - The pointer selects a button only when it moves or presses, so a mouse that lies still does not work against the keys.
 - Nothing of this is saved. After a reload, a rebuild or a load the first button is selected again, and scripts get a new `Selected`.
