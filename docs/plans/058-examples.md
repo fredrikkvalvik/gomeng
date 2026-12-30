@@ -2,7 +2,7 @@
 
 **Goal:** each example is a model that other developers can copy: easy to find one's way in, and built as a game should be. (Owner)
 
-**Status:** signed off, except for which new ones are built. Starts when plan 057 is merged, because that changes how scripts are written. It includes choosing the animations of 3D models in the editor, which the examples in 3D need. (Owner) Renaming files in the editor becomes plan 059.
+**Status:** signed off, except for which new ones are built. Starts when plan 057 is merged, because that changes how scripts are written. It includes choosing the animations of 3D models in the editor, which the examples in 3D need. (Owner) Renaming files in the editor becomes plan 060. The new examples wait for plan 059, which changes scripts once more.
 
 ## Rules for every example
 
