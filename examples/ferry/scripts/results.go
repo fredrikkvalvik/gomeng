@@ -29,8 +29,6 @@ type Results struct {
 
 func (r *Results) ScriptName() string { return "Results" }
 
-func (r *Results) Update(ctx script.Context, dt float64) {}
-
 func (r *Results) Handlers() []script.Handler {
 	return []script.Handler{script.On(r.Wait), script.On(r.Show), script.On(r.Press)}
 }

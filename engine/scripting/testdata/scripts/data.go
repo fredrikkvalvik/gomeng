@@ -78,8 +78,6 @@ type Tagged struct {
 
 func (r *Tagged) ScriptName() string { return "Tagged" }
 
-func (r *Tagged) Update(ctx script.Context, dt float64) {}
-
 func init() {
 	script.RegisterData("monsters", func() monster { return monster{Health: 10, Speed: 1, hidden: 7} })
 	script.RegisterData("weapons", func() weapon { return weapon{Damage: 1} })

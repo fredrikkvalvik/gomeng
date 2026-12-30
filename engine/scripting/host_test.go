@@ -43,6 +43,9 @@ func TestOptionalInterfacesAreOptional(t *testing.T) {
 	snap, err := h.Save(1)
 	require.NoError(t, err)
 	assert.Nil(t, snap.State)
+
+	require.NoError(t, h.Create(2, "Kinds", e))
+	require.NoError(t, h.Update(2, 1), "it has no Update")
 }
 
 func TestFields(t *testing.T) {

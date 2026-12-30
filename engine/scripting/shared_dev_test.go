@@ -27,8 +27,6 @@ import "github.com/fredrikkvalvik/gomeng/engine/script"
 type Forest struct{ Tree script.TemplateRef }
 
 func (f *Forest) ScriptName() string             { return "Forest" }
-func (f *Forest) Update(script.Context, float64) {}
-
 func init() {
 	script.Register(func() script.Script { return &Forest{} })
 	script.RegisterTool("Plant", plant)
@@ -173,4 +171,24 @@ func TestTwoPackagesWithTheSameName(t *testing.T) {
 	out, err := release.CombinedOutput()
 	require.Error(t, err)
 	assert.Contains(t, string(out), problem)
+}
+
+// Nothing would call it, and it is not a mistake for the compiler.
+func TestAnUpdateThatDoesNotFit(t *testing.T) {
+	dir := modules(t, map[string]map[string]string{"game": {"scripts/scripts.go": `package scripts
+
+import "github.com/fredrikkvalvik/gomeng/engine/script"
+
+func init() { script.Register(func() script.Script { return &Gem{} }) }
+
+type Gem struct{}
+
+func (g *Gem) ScriptName() string { return "Gem" }
+
+func (g *Gem) Update(ctx script.Context) {}
+
+func Host() *script.Host { return script.NewHost() }
+`}})
+	_, err := scripting.Load(filepath.Join(dir, "game"), "mygame/scripts")
+	assert.ErrorContains(t, err, "Update of Gem must be Update(ctx script.Context, dt float64)")
 }

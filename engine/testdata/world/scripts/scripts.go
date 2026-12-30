@@ -113,5 +113,3 @@ func (c *Counter) ScriptName() string { return "Counter" }
 func (c *Counter) Handlers() []script.Handler { return []script.Handler{script.On(c.Count)} }
 
 func (c *Counter) Count(ctx script.Context, born Born) { c.Births++ }
-
-func (c *Counter) Update(ctx script.Context, dt float64) {}

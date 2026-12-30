@@ -30,8 +30,6 @@ func (m *Matcher) ScriptName() string { return "Matcher" }
 
 func (m *Matcher) Start(ctx script.Context) { ctx.Send(ctx.Ref(), m.Refs) }
 
-func (m *Matcher) Update(ctx script.Context, dt float64) {}
-
 func (m *Matcher) Handlers() []script.Handler { return []script.Handler{script.On(m.compare)} }
 
 func (m *Matcher) compare(ctx script.Context, r Refs) {

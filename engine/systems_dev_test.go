@@ -41,7 +41,6 @@ func (l *Leaf) move(ctx script.Context, m breeze.Moved) { l.Moves++ }
 
 func (l *Leaf) Start(ctx script.Context) { breeze.Carry(ctx, script.Vec2{X: 10}) }
 
-func (l *Leaf) Update(ctx script.Context, dt float64) {}
 `
 
 const windyScene = `format = 1

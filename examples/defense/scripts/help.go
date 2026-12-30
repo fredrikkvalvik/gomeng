@@ -16,8 +16,6 @@ func (h *Help) Handlers() []script.Handler {
 	return []script.Handler{script.On(h.Open), script.On(h.Press), script.On(h.Type)}
 }
 
-func (h *Help) Update(ctx script.Context, dt float64) {}
-
 func (h *Help) Open(ctx script.Context, asked HelpAsked) { open(ctx) }
 
 func (h *Help) Press(ctx script.Context, pressed script.Pressed) { ctx.SetHidden(true) }

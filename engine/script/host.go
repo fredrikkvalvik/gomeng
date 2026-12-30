@@ -122,14 +122,17 @@ func (h *Host) Start(id int) (err error) {
 	return nil
 }
 
-// Update advances the script by dt seconds, with its animations and timers.
+// Update calls the script's Update method, if it has one, and advances its animations and
+// timers by dt seconds.
 func (h *Host) Update(id int, dt float64) (err error) {
 	defer catch(&err)
 	in, err := h.get(id)
 	if err != nil {
 		return err
 	}
-	in.script.Update(in.ctx, dt)
+	if u, ok := in.script.(Updater); ok {
+		u.Update(in.ctx, dt)
+	}
 	h.advance(id, in, dt)
 	return nil
 }

@@ -19,5 +19,3 @@ func (f *Foam) Start(ctx script.Context) {
 		}
 	})
 }
-
-func (f *Foam) Update(ctx script.Context, dt float64) {}

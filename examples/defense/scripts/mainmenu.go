@@ -36,8 +36,6 @@ func (m *MainMenu) Start(ctx script.Context) {
 	}
 }
 
-func (m *MainMenu) Update(ctx script.Context, dt float64) {}
-
 func (m *MainMenu) Press(ctx script.Context, pressed script.Pressed) {
 	switch pressed.Entity {
 	case m.Continue:

@@ -47,5 +47,3 @@ func (w *Walker) Start(ctx script.Context) {
 		w.hear(more.InGroup(script.Cell{X: 1}, w.Wall), more.InGroup(script.Cell{}, w.Wall))
 	}
 }
-
-func (w *Walker) Update(ctx script.Context, dt float64) {}

@@ -23,8 +23,6 @@ func (p *PauseMenu) Handlers() []script.Handler {
 	return []script.Handler{script.On(p.Open), script.On(p.Type), script.On(p.Press)}
 }
 
-func (p *PauseMenu) Update(ctx script.Context, dt float64) {}
-
 func (p *PauseMenu) Open(ctx script.Context, asked PauseAsked) {
 	p.state.Speed = ctx.Speed()
 	ctx.SetSpeed(0)

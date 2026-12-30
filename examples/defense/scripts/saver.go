@@ -32,8 +32,6 @@ func (s *Saver) Handlers() []script.Handler {
 	}
 }
 
-func (s *Saver) Update(ctx script.Context, dt float64) {}
-
 func (s *Saver) Begin(ctx script.Context, started RoundStarted) { s.wait(ctx) }
 
 func (s *Saver) Choose(ctx script.Context, offered CardOffered) { s.wait(ctx) }

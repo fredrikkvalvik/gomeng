@@ -63,8 +63,6 @@ func (h *helper) ScriptName() string { return "helper" }
 
 func (h *helper) Start(ctx script.Context) { ctx.Spawn(h.template, ctx.Position()) }
 
-func (h *helper) Update(ctx script.Context, dt float64) {}
-
 // Idea is data with a preview: something in 2D, or a crate in the 3D world.
 type Idea struct {
 	Template script.TemplateRef // what the preview shows

@@ -25,8 +25,6 @@ func (h *Hint) Handlers() []script.Handler {
 	}
 }
 
-func (h *Hint) Update(ctx script.Context, dt float64) {}
-
 func (h *Hint) Refuse(ctx script.Context, refused Refused) {
 	ctx.Play(h.No)
 	h.state.Refusal = refused.Why

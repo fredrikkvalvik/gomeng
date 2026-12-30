@@ -35,8 +35,6 @@ func (h *Hud) ScriptName() string { return "Hud" }
 
 func (h *Hud) Start(ctx script.Context) { h.hint(ctx, 0) }
 
-func (h *Hud) Update(ctx script.Context, dt float64) {}
-
 func (h *Hud) Handlers() []script.Handler {
 	return []script.Handler{script.On(h.Day), script.On(h.Hull), script.On(h.Riders), script.On(h.Land), script.On(h.Read)}
 }

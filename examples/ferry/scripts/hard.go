@@ -10,5 +10,3 @@ func init() {
 type Hard struct{}
 
 func (h *Hard) ScriptName() string { return "Hard" }
-
-func (h *Hard) Update(ctx script.Context, dt float64) {}

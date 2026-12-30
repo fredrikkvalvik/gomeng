@@ -30,8 +30,6 @@ func (p *Pipeline) Handlers() []script.Handler {
 	return []script.Handler{script.On(p.start), script.On(p.next), script.On(p.stop)}
 }
 
-func (p *Pipeline) Update(ctx script.Context, dt float64) {}
-
 func (p *Pipeline) start(ctx script.Context, _ Started) { p.next(ctx, PipesDue{}) }
 
 func (p *Pipeline) next(ctx script.Context, _ PipesDue) {
@@ -73,7 +71,5 @@ type Gap struct{}
 func (g *Gap) ScriptName() string { return "Gap" }
 
 func (g *Gap) Handlers() []script.Handler { return []script.Handler{script.On(g.touch)} }
-
-func (g *Gap) Update(ctx script.Context, dt float64) {}
 
 func (g *Gap) touch(ctx script.Context, _ physics2d.Touched) { ctx.Announce(Passed{}) }

@@ -31,8 +31,6 @@ type Digger struct {
 
 func (d *Digger) ScriptName() string { return "Digger" }
 
-func (d *Digger) Update(ctx script.Context, dt float64) {}
-
 // poster has fields of types that are not in the scripts.
 type poster struct {
 	Size int

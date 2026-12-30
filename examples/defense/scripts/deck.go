@@ -41,8 +41,6 @@ func (d *Deck) Handlers() []script.Handler {
 	}
 }
 
-func (d *Deck) Update(ctx script.Context, dt float64) {}
-
 func (d *Deck) Begin(ctx script.Context, started RunStarted) {
 	d.state = deckState{Dice: random.New(started.Seed, "deck")}
 	var cards []script.Ref[CardKind]

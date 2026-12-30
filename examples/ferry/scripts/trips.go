@@ -25,8 +25,6 @@ func (v *IsleView) ScriptName() string { return "IsleView" }
 
 func (v *IsleView) Handlers() []script.Handler { return []script.Handler{script.On(v.be)} }
 
-func (v *IsleView) Update(ctx script.Context, dt float64) {}
-
 func (v *IsleView) be(ctx script.Context, m BeIsle) {
 	model, _ := script.Get[script.Model](ctx)
 	model.File, model.Animation = m.Model, m.Animation

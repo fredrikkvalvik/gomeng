@@ -29,8 +29,6 @@ func (b *Bird) Handlers() []script.Handler {
 	return []script.Handler{script.On(b.press), script.On(b.touch), script.On(b.again)}
 }
 
-func (b *Bird) Update(ctx script.Context, dt float64) {}
-
 func (b *Bird) press(ctx script.Context, pressed script.KeyPressed) {
 	if b.state.Down || !pressed.Is(b.Action) {
 		return

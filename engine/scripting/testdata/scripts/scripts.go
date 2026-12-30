@@ -80,8 +80,7 @@ type item struct {
 	Cost int
 }
 
-func (k *Kinds) ScriptName() string                    { return "Kinds" }
-func (k *Kinds) Update(ctx script.Context, dt float64) {}
+func (k *Kinds) ScriptName() string { return "Kinds" }
 
 // Faulty misbehaves in the way Mode says.
 type Faulty struct{ Mode string }

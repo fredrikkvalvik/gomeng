@@ -32,13 +32,18 @@ type Script interface {
 	// ScriptName identifies the script type in scenes and saves. Renaming the
 	// Go type is safe; changing this name is not.
 	ScriptName() string
-	Update(ctx Context, dt float64)
 }
 
 // Starter is implemented by scripts that need to run code once, before the
 // first Update. It is not called again after a reload.
 type Starter interface {
 	Start(ctx Context)
+}
+
+// Updater is implemented by scripts that do something all the time. dt is the seconds since
+// the last call.
+type Updater interface {
+	Update(ctx Context, dt float64)
 }
 
 // Stateful is implemented by scripts with state beyond their exported fields.
@@ -68,6 +73,11 @@ func Register(create func() Script) {
 	name := made.ScriptName()
 	if name == "" {
 		panic("script: ScriptName is empty")
+	}
+	if _, has := reflect.TypeOf(made).MethodByName("Update"); has {
+		if _, ok := made.(Updater); !ok {
+			panic(fmt.Sprintf("script: Update of %s must be Update(ctx script.Context, dt float64)", name))
+		}
 	}
 	if other, taken := registry[name]; taken {
 		panic(fmt.Sprintf("script: two scripts are named %s: %s and %s", name, fullName(reflect.TypeOf(other()).Elem()), fullName(reflect.TypeOf(made).Elem())))

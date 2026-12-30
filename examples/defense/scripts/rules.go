@@ -61,8 +61,6 @@ func (r *Rules) Start(ctx script.Context) {
 	r.nextRound(ctx)
 }
 
-func (r *Rules) Update(ctx script.Context, dt float64) {}
-
 func (r *Rules) nextRound(ctx script.Context) {
 	r.state.Wave++
 	r.state.Energy = r.Most

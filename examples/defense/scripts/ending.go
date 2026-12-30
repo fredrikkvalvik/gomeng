@@ -24,8 +24,6 @@ func (e *Ending) Handlers() []script.Handler {
 	return []script.Handler{script.On(e.Open), script.On(e.Press)}
 }
 
-func (e *Ending) Update(ctx script.Context, dt float64) {}
-
 func (e *Ending) Open(ctx script.Context, ended RunEnded) {
 	if ended.Won {
 		write(ctx, e.Title, "You have won!")

@@ -35,8 +35,6 @@ func (c *Choice) Handlers() []script.Handler {
 	return []script.Handler{script.On(c.Begin), script.On(c.Open), script.On(c.Press), script.On(c.Type)}
 }
 
-func (c *Choice) Update(ctx script.Context, dt float64) {}
-
 func (c *Choice) Begin(ctx script.Context, started RunStarted) {
 	c.state = choiceState{Dice: random.New(started.Seed, "choice")}
 }

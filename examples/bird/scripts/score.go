@@ -21,8 +21,6 @@ func (s *Score) ScriptName() string { return "Score" }
 
 func (s *Score) Handlers() []script.Handler { return []script.Handler{script.On(s.count)} }
 
-func (s *Score) Update(ctx script.Context, dt float64) {}
-
 func (s *Score) count(ctx script.Context, _ Passed) {
 	s.Gaps++
 	ctx.SetText(strconv.Itoa(s.Gaps))

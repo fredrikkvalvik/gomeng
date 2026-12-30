@@ -39,8 +39,6 @@ func (e *Ear) part(ctx script.Context, p physics2d.Parted) {
 	e.Parted = append(e.Parted, p.Other.Ref())
 }
 
-func (e *Ear) Update(ctx script.Context, dt float64) {}
-
 // Walker falls, and walks at a speed.
 type Walker struct {
 	Going  script.Vec2 // in a second

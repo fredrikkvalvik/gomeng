@@ -12,8 +12,6 @@ type Help struct{}
 
 func (h *Help) ScriptName() string { return "Help" }
 
-func (h *Help) Update(ctx script.Context, dt float64) {}
-
 func (h *Help) Handlers() []script.Handler {
 	return []script.Handler{script.On(h.Open), script.On(h.Press), script.On(h.Type)}
 }

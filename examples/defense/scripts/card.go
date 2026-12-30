@@ -37,8 +37,6 @@ func (c *Card) Handlers() []script.Handler {
 	}
 }
 
-func (c *Card) Update(ctx script.Context, dt float64) {}
-
 func (c *Card) Become(ctx script.Context, dealt Dealt) {
 	c.state.Kind = dealt.Kind
 	label(ctx, c.Face, cardOf(dealt.Kind))

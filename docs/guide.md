@@ -144,8 +144,6 @@ func (g *Gem) Start(ctx script.Context) {
 		ctx.SetScale(script.Vec2{X: kind.Size, Y: kind.Size})
 	}
 }
-
-func (g *Gem) Update(ctx script.Context, dt float64) {}
 ```
 
 To try it, save this as `examples/mover/scripts/gem.go`, and open that game with `mise run editor`. The next chapters explain each step, so come back later if one is unclear.
@@ -265,7 +263,7 @@ From the top:
 - **`Update`** runs 60 times a second. `dt` is the time since the last call, in seconds. Multiplying by it keeps the speed the same on every computer.
 - **`SaveState` and `LoadState`** let the script pick up where it was after you change its code. Without them, `state` would start from zero each time you save the file.
 
-Only `ScriptName` and `Update` are required.
+Only `ScriptName` is required.
 
 ### Put it in the scene
 
@@ -590,8 +588,6 @@ func (s *Spawner) Handlers() []script.Handler {
 
 func (s *Spawner) Start(ctx script.Context) { s.Make(ctx, EnemyDue{}) }
 
-func (s *Spawner) Update(ctx script.Context, dt float64) {}
-
 func (s *Spawner) Make(ctx script.Context, due EnemyDue) {
 	if s.Made == s.Count {
 		return
@@ -820,8 +816,6 @@ func (b *Bank) Handlers() []script.Handler {
 	return []script.Handler{script.On(b.TakeReward), script.On(b.Tell)}
 }
 
-func (b *Bank) Update(ctx script.Context, dt float64) {}
-
 func (b *Bank) TakeReward(ctx script.Context, died EnemyDied) {
 	b.Gold += died.Reward
 	ctx.Announce(GoldChanged{Gold: b.Gold})
@@ -839,8 +833,6 @@ func (p *Purse) ScriptName() string { return "Purse" }
 func (p *Purse) Handlers() []script.Handler { return []script.Handler{script.On(p.Show)} }
 
 func (p *Purse) Start(ctx script.Context) { ctx.Announce(GoldAsked{}) }
-
-func (p *Purse) Update(ctx script.Context, dt float64) {}
 
 func (p *Purse) Show(ctx script.Context, changed GoldChanged) {
 	ctx.SetText(fmt.Sprintf("Gold: %d", changed.Gold))
@@ -1215,8 +1207,6 @@ func (c *Clicks) Handlers() []script.Handler {
 	return []script.Handler{script.On(c.Click)}
 }
 
-func (c *Clicks) Update(ctx script.Context, dt float64) {}
-
 func (c *Clicks) Click(ctx script.Context, clicked script.Clicked) {
 	c.Count++
 	ctx.SetText(fmt.Sprintf("Clicked: %d", c.Count))
@@ -1550,8 +1540,6 @@ func (p *PauseMenu) Handlers() []script.Handler {
 	return []script.Handler{script.On(p.Type), script.On(p.Press)}
 }
 
-func (p *PauseMenu) Update(ctx script.Context, dt float64) {}
-
 func (p *PauseMenu) Type(ctx script.Context, pressed script.KeyPressed) {
 	switch {
 	case ctx.Hidden() && pressed.Is(script.ActionBack):
@@ -1660,8 +1648,6 @@ type Health struct {
 func (h *Health) ScriptName() string { return "Health" }
 
 func (h *Health) Handlers() []script.Handler { return []script.Handler{script.On(h.Hurt)} }
-
-func (h *Health) Update(ctx script.Context, dt float64) {}
 
 func (h *Health) Hurt(ctx script.Context, clicked script.Clicked) {
 	h.Now = max(h.Now-1, 0)
@@ -1774,8 +1760,6 @@ func (p *Pulse) ScriptName() string { return "Pulse" }
 func (p *Pulse) Handlers() []script.Handler { return []script.Handler{script.On(p.Grow)} }
 
 func (p *Pulse) Start(ctx script.Context) { p.Grow(ctx, Beat{}) }
-
-func (p *Pulse) Update(ctx script.Context, dt float64) {}
 
 func (p *Pulse) Grow(ctx script.Context, due Beat) {
 	ctx.Animate("pulse", p.Seconds, script.EaseOut, func(ctx script.Context, t float64) {
@@ -2241,8 +2225,6 @@ func (b *Builder) ScriptName() string { return "Builder" }
 
 func (b *Builder) Handlers() []script.Handler { return []script.Handler{script.On(b.Build)} }
 
-func (b *Builder) Update(ctx script.Context, dt float64) {}
-
 func (b *Builder) Build(ctx script.Context, clicked script.Clicked) {
 	if tiles, ok := ctx.Map(); ok {
 		tiles.SetTile(tiles.CellAt(clicked.Position), b.Tile)
@@ -2389,8 +2371,6 @@ func (m *Mason) ScriptName() string { return "Mason" }
 
 func (m *Mason) Handlers() []script.Handler { return []script.Handler{script.On(m.Build)} }
 
-func (m *Mason) Update(ctx script.Context, dt float64) {}
-
 func (m *Mason) Build(ctx script.Context, clicked script.Clicked) {
 	walls, ok := ctx.Entity(m.Walls)
 	if !ok {
@@ -2480,8 +2460,6 @@ type Stroll struct {
 func (s *Stroll) ScriptName() string { return "Stroll" }
 
 func (s *Stroll) Handlers() []script.Handler { return []script.Handler{script.On(s.Walk)} }
-
-func (s *Stroll) Update(ctx script.Context, dt float64) {}
 
 func (s *Stroll) Walk(ctx script.Context, clicked script.Clicked) {
 	walker, ok := ctx.Entity(s.Who)
@@ -2774,8 +2752,6 @@ func (s *Shy) ScriptName() string { return "Shy" }
 
 func (s *Shy) Handlers() []script.Handler { return []script.Handler{script.On(s.touch)} }
 
-func (s *Shy) Update(ctx script.Context, dt float64) {}
-
 func (s *Shy) touch(ctx script.Context, _ physics2d.Touched) { ctx.Destroy(ctx.Ref()) }
 ```
 
@@ -2945,7 +2921,7 @@ The bird of `examples/bird` has one animation, `fly`. Here it gets another one. 
 	Fly, Flutter script.AnimationRef
 ```
 
-4. Replace the empty `Update` with this, and save the file:
+4. Add this below it, and save the file:
 
 ```go
 func (b *Bird) Update(ctx script.Context, dt float64) {
@@ -3635,8 +3611,6 @@ type Scatter struct {
 
 func (s *Scatter) ScriptName() string { return "Scatter" }
 
-func (s *Scatter) Update(ctx script.Context, dt float64) {}
-
 func paint(t *script.Tool, s *Scatter) {
 	if t.In3D() {
 		if stroke, ok := t.Brush3D(s.Wide); ok {
@@ -3777,8 +3751,6 @@ type Leaf struct{}
 func (l *Leaf) ScriptName() string { return "Leaf" }
 
 func (l *Leaf) Handlers() []script.Handler { return []script.Handler{script.On(l.press)} }
-
-func (l *Leaf) Update(ctx script.Context, dt float64) {}
 
 func (l *Leaf) press(ctx script.Context, pressed script.KeyPressed) {
 	if pressed.Is(script.ActionConfirm) {
@@ -4022,8 +3994,6 @@ type PlaceView struct{ Name, Ring script.EntityRef }
 
 func (v *PlaceView) ScriptName() string { return "PlaceView" }
 
-func (v *PlaceView) Update(ctx script.Context, dt float64) {}
-
 func (v *PlaceView) Handlers() []script.Handler { return []script.Handler{script.On(v.be)} }
 
 func (v *PlaceView) be(ctx script.Context, m BePlace) {
@@ -4050,8 +4020,6 @@ type Connect struct{ From, To script.Vec2 }
 type PathView struct{}
 
 func (v *PathView) ScriptName() string { return "PathView" }
-
-func (v *PathView) Update(ctx script.Context, dt float64) {}
 
 func (v *PathView) Handlers() []script.Handler { return []script.Handler{script.On(v.be)} }
 
@@ -4265,8 +4233,6 @@ func (v *MapView) Start(ctx script.Context) {
 		ctx.Send(ctx.Spawn(m.PlaceTemplate, p.At), BePlace{Place: p})
 	}
 }
-
-func (v *MapView) Update(ctx script.Context, dt float64) {}
 ```
 
 19. Register it in `init`, next to the others, and save:
@@ -4343,8 +4309,6 @@ func (d *Diary) Handlers() []script.Handler {
 	return []script.Handler{script.On(d.Write), script.On(d.Tell)}
 }
 
-func (d *Diary) Update(ctx script.Context, dt float64) {}
-
 func (d *Diary) Write(ctx script.Context, opened ChestOpened) {
 	d.state.Opened = append(d.state.Opened, opened.Chest)
 }
@@ -4375,8 +4339,6 @@ func (c *Chest) Handlers() []script.Handler {
 func (c *Chest) Start(ctx script.Context) {
 	ctx.Announce(ChestAsked{Chest: ctx.Ref()})
 }
-
-func (c *Chest) Update(ctx script.Context, dt float64) {}
 
 func (c *Chest) Open(ctx script.Context, clicked script.Clicked) {
 	if c.opened {
@@ -4564,7 +4526,6 @@ Look at these in the [settings of the game](#the-settings-of-a-game):
 ### What it checks
 
 Export first looks for files that the game refers to but does not have. If it finds any, it makes nothing and lists them:
-
 ```
 the game has problems:
 scenes/main.toml: Square, Sprite: assets/Square.png is called assets/square.png: capital letters count
@@ -4573,7 +4534,6 @@ scenes/main.toml: Square, Sprite: assets/Square.png is called assets/square.png:
 Linux sees `Square.png` and `square.png` as two files, even though your own computer may not. That is why capital letters must be right.
 
 When all files are there, it looks for fields that are [empty but need something](#show-a-setting-in-the-scene), and for those whose entity, entry or animation is gone. This is what it says in `examples/bird` if the bird has no `Next`, and an animation that does not exist:
-
 ```
 the game has problems:
 scenes/main.toml: Bird, Sprite, Animation: there is no animation "bird/fli"
@@ -4617,7 +4577,7 @@ That has some consequences:
 
 All of an update has to fit into 16 milliseconds. Interpreted scripts are several times slower than the ones players get, so if a game runs well while you make it, it runs well for them.
 
-- Every script takes a little time, even if its `Update` is empty. Hundreds are fine. For thousands of things, let one script move them all.
+- Every script takes a little time, even without an `Update`. Hundreds are fine. For thousands of things, let one script move them all.
 - `script.Find` and `script.All` look through all entities. Call them a few times per update, not once for every enemy. `ctx.Entity` finds its entity at once.
 - Paths in `ctx.Map()` are found quickly. Even so, ask again only when something has changed.
 - Save sounds with 48,000 Hz. Others are converted while they play. That is no problem for a few, but many long loops at once would leave gaps in the sound.
@@ -4830,7 +4790,6 @@ Gomeng starts the code editor that you use. The first time, it asks for the comm
 | `{name}` | the name of that folder |
 
 For VS Code, that is `code -g {file}:{line}`. An editor that runs in a terminal needs a command that starts the terminal with it. For Helix in a new window of the terminal Rex, that is:
-
 ```
 rex run -c {project} -- hx {file}:{line}
 ```

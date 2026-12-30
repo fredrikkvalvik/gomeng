@@ -609,8 +609,7 @@ type Trail struct {
 	Plants script.TemplateRef
 }
 
-func (r *Trail) ScriptName() string             { return "Trail" }
-func (r *Trail) Update(script.Context, float64) {}
+func (r *Trail) ScriptName() string { return "Trail" }
 
 // walkTrail is a tool with a line, and handles that can be moved, added and deleted.
 func walkTrail(t *script.Tool, r *Trail) {
@@ -653,8 +652,7 @@ type Walker struct {
 	Fade   script.Curve
 }
 
-func (w *Walker) ScriptName() string             { return "Walker" }
-func (w *Walker) Update(script.Context, float64) {}
+func (w *Walker) ScriptName() string { return "Walker" }
 
 // Guard is a script with a gizmo of each kind.
 type Guard struct {
@@ -664,8 +662,7 @@ type Guard struct {
 	Speed float64
 }
 
-func (g *Guard) ScriptName() string             { return "Guard" }
-func (g *Guard) Update(script.Context, float64) {}
+func (g *Guard) ScriptName() string { return "Guard" }
 
 // Tower is an entry of the table towers.
 type Tower struct {
@@ -726,8 +723,7 @@ type Herald struct {
 	Posts []script.EntityRef
 }
 
-func (h *Herald) ScriptName() string             { return "Herald" }
-func (h *Herald) Update(script.Context, float64) {}
+func (h *Herald) ScriptName() string { return "Herald" }
 
 // Kit is an entry of the table kits, with a field for each kind of thing that it can refer to.
 type Kit struct {

@@ -23,8 +23,6 @@ func (b *Burst) Handlers() []script.Handler {
 
 func (b *Burst) Start(ctx script.Context) { ctx.After(b.Seconds, BurstOver{}) }
 
-func (b *Burst) Update(ctx script.Context, dt float64) {}
-
 func (b *Burst) Fill(ctx script.Context, grow Grow) {
 	ctx.SetScale(script.Vec2{X: grow.Radius / burstImage, Y: grow.Radius / burstImage})
 	if grow.Cold {

@@ -23,8 +23,6 @@ func (m *MainMenu) Start(ctx script.Context) {
 	}
 }
 
-func (m *MainMenu) Update(ctx script.Context, dt float64) {}
-
 func (m *MainMenu) Handlers() []script.Handler { return []script.Handler{script.On(m.Press)} }
 
 func (m *MainMenu) Press(ctx script.Context, pressed script.Pressed) {

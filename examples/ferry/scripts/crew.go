@@ -23,8 +23,6 @@ func (c *Crew) ScriptName() string { return "Crew" }
 
 func (c *Crew) Start(ctx script.Context) { c.changed(ctx) }
 
-func (c *Crew) Update(ctx script.Context, dt float64) {}
-
 func (c *Crew) Handlers() []script.Handler {
 	return []script.Handler{script.On(c.Wait), script.On(c.Moor), script.On(c.Board), script.On(c.Next)}
 }

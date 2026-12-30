@@ -26,8 +26,6 @@ func (g *Ground) Handlers() []script.Handler {
 	return []script.Handler{script.On(g.Mark), script.On(g.Unmark), script.On(g.Place), script.On(g.Guide)}
 }
 
-func (g *Ground) Update(ctx script.Context, dt float64) {}
-
 // Mark shows if the card that is held fits on the cell below it.
 func (g *Ground) Mark(ctx script.Context, aiming Aiming) {
 	tiles, ok := ctx.Map()

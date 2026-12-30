@@ -17,8 +17,6 @@ type PauseMenu struct {
 
 func (p *PauseMenu) ScriptName() string { return "PauseMenu" }
 
-func (p *PauseMenu) Update(ctx script.Context, dt float64) {}
-
 func (p *PauseMenu) Handlers() []script.Handler {
 	return []script.Handler{script.On(p.Type), script.On(p.Press)}
 }

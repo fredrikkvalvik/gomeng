@@ -12,8 +12,6 @@ type Feeler struct{ Heard []string }
 
 func (f *Feeler) ScriptName() string { return "Feeler" }
 
-func (f *Feeler) Update(ctx script.Context, dt float64) {}
-
 func (f *Feeler) Handlers() []script.Handler {
 	return []script.Handler{
 		script.On(f.enter), script.On(f.leave), script.On(f.click),
@@ -50,8 +48,6 @@ func at(p script.Vec2) script.Vec2 {
 type Button struct{ Clicks int }
 
 func (b *Button) ScriptName() string { return "Button" }
-
-func (b *Button) Update(ctx script.Context, dt float64) {}
 
 func (b *Button) Handlers() []script.Handler { return []script.Handler{script.On(b.click)} }
 

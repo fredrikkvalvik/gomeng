@@ -17,8 +17,6 @@ func (c *Curtain) ScriptName() string { return "Curtain" }
 
 func (c *Curtain) Handlers() []script.Handler { return []script.Handler{script.On(c.Leave)} }
 
-func (c *Curtain) Update(ctx script.Context, dt float64) {}
-
 func (c *Curtain) Leave(ctx script.Context, asked SceneAsked) {
 	if c.Closing {
 		return

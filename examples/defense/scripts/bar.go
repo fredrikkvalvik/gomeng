@@ -27,8 +27,6 @@ func (b *Bar) Handlers() []script.Handler {
 	return []script.Handler{script.On(b.Show), script.On(b.Press), script.On(b.Type)}
 }
 
-func (b *Bar) Update(ctx script.Context, dt float64) {}
-
 func (b *Bar) Show(ctx script.Context, changed StatusChanged) {
 	write(ctx, b.Lives, strconv.Itoa(changed.Lives))
 	write(ctx, b.Energy, fmt.Sprintf("%d of %d", changed.Energy, changed.Most))

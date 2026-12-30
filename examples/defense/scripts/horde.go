@@ -46,8 +46,6 @@ func (h *Horde) Handlers() []script.Handler {
 	}
 }
 
-func (h *Horde) Update(ctx script.Context, dt float64) {}
-
 func (h *Horde) Begin(ctx script.Context, started RunStarted) {
 	h.state = hordeState{Dice: random.New(started.Seed, "horde")}
 }

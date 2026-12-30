@@ -19,8 +19,6 @@ func (m *Marker) Handlers() []script.Handler {
 	return []script.Handler{script.On(m.Show), script.On(m.Hide), script.On(m.Forget)}
 }
 
-func (m *Marker) Update(ctx script.Context, dt float64) {}
-
 func (m *Marker) Show(ctx script.Context, marked Marked) {
 	kind := towerOf(cardOf(marked.Kind).Tower)
 	ctx.SetHidden(false)

@@ -38,8 +38,6 @@ func skies() []sky {
 
 func (s *Sun) ScriptName() string { return "Sun" }
 
-func (s *Sun) Update(ctx script.Context, dt float64) {}
-
 func (s *Sun) Handlers() []script.Handler { return []script.Handler{script.On(s.Shine)} }
 
 func (s *Sun) Shine(ctx script.Context, day DayChanged) {

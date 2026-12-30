@@ -25,8 +25,6 @@ func (c *Castle) Handlers() []script.Handler { return []script.Handler{script.On
 
 func (c *Castle) Start(ctx script.Context) { c.state.At = ctx.Position() }
 
-func (c *Castle) Update(ctx script.Context, dt float64) {}
-
 func (c *Castle) Shake(ctx script.Context, gone EnemyGone) {
 	if gone.Hurts == 0 {
 		return
