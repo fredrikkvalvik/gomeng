@@ -8,6 +8,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -56,6 +57,21 @@ func TestNewGameWritesOverNothing(t *testing.T) {
 	assert.Len(t, left, 1, "nothing stays behind")
 }
 
+// The editor is in the same module, and only it needs a C compiler.
+func TestNoGameNeedsTheEditor(t *testing.T) {
+	list := exec.Command("go", "list", "-deps", "../engine/...", "../packages/...", "../protocol/...", "../project/...", "../examples/...")
+	out, err := list.Output()
+	require.NoError(t, explain(err))
+	for _, path := range strings.Fields(string(out)) {
+		for _, tools := range onlyTools {
+			assert.False(t, strings.HasPrefix(path, tools), path)
+		}
+	}
+}
+
+// onlyTools are what no game may get.
+var onlyTools = []string{engineModule + "/editor", engineModule + "/cmd", "github.com/wailsapp/", "github.com/spf13/"}
+
 // The engine is the one in this folder, so that this needs no internet.
 func TestNewGame(t *testing.T) {
 	skipIfShort(t)
@@ -72,6 +88,11 @@ func TestNewGame(t *testing.T) {
 		run.Dir = dir
 		out, err := run.CombinedOutput()
 		assert.NoError(t, err, string(out))
+	}
+	needs, err := os.ReadFile(filepath.Join(dir, "go.mod"))
+	require.NoError(t, err)
+	for _, tools := range onlyTools[2:] {
+		assert.NotContains(t, string(needs), tools)
 	}
 	releases, err := Export(t.Context(), dir, Target{runtime.GOOS, runtime.GOARCH})
 	require.NoError(t, err)

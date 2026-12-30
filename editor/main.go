@@ -1,7 +1,7 @@
 // Editor is the Gomeng editor. It takes the directory of the game to edit, and
 // without one opens the last one again:
 //
-//	go run . ../examples/mover
+//	go run ./editor examples/mover
 package main
 
 import (

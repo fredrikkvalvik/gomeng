@@ -369,7 +369,7 @@ git config --global url."git@github.com:fredrikkvalvik/gomeng".insteadOf "https:
 3. Click **Create**. Getting the engine takes a moment, the first time longer. Then the game opens.
 4. Click **Play**, and move the square with the arrow keys. Click **Stop**.
 
-The next time you start the editor from its own folder with `go run .` in `editor`, this game opens by itself. You also find it under **File > Open Recent**.
+You also find it under **File > Open Recent**.
 
 `go run ./cmd/gomeng new ../coin-hunt`, in the folder of the engine, makes such a game from the command line.
 
@@ -3736,7 +3736,7 @@ These are for the [3D world](#3d):
 
 - **File > New Project…** makes a game, see [Your first own game](#your-first-own-game).
 - **File > Open Project…** (Cmd+O) opens a game: choose the folder that has its `main.go`. **File > Open Recent** has the last ones.
-- `mise run editor` opens the first example. Add a name to open another, as in `mise run editor waves`; [The examples](#the-examples) lists them. To open the last project instead, run `go run .` in the `editor` folder.
+- `mise run editor` opens the first example. Add a name to open another, as in `mise run editor waves`; [The examples](#the-examples) lists them.
 
 Shortcuts are written for a Mac. On other systems, use Ctrl where it says Cmd.
 

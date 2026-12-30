@@ -42,7 +42,7 @@ How the code works now. The reasons are in [decisions.md](decisions.md).
 | `editor/editortest` | Tests of the editor: its real window, with a fake game | `editor/ui`, `editor/session`, `api`, `value`, `data`, `scene`, `script`, `protocol`, FluidUI, testify |
 | `examples/*` | Sample games, laid out like real ones | `engine`, `engine/api`, `engine/script`, `packages/*`, and `engine/gametest` in tests |
 
-Imports only go down these layers. `editor/` is a Go module of its own, so games do not depend on Wails; it uses the engine next to it through a `replace`. Only `editor/ui`, and `editor/editortest` for its tests, know FluidUI. Only `engine/scripting` knows Yaegi, only `engine/toml` knows TOML, only `engine/graphics` and `engine/window` know raylib, and only `engine` knows `oto`. `scene` and `scripting` do not know each other; `engine` connects them.
+Imports only go down these layers. Everything is one Go module, so the editor and the engine always have the same version. Games still get nothing of Wails, because Go gives them only what they import, and nothing below the editor may import that; a test in `project` checks both. Only `editor/ui`, and `editor/editortest` for its tests, know FluidUI. Only `engine/scripting` knows Yaegi, only `engine/toml` knows TOML, only `engine/graphics` and `engine/window` know raylib, and only `engine` knows `oto`. `scene` and `scripting` do not know each other; `engine` connects them.
 
 What is in `packages/` is optional. Scripts import it, `engine` never does, and it uses nothing that a game's own package could not. In a dev build it is interpreted like the scripts. With 300 things, `collision` then takes 0.8 ms to fill a `Space`, 0.2 ms for one `Within` and 5 ms to ask for each of them what it touches; compiled, all of it is below 0.1 ms.
 
@@ -261,7 +261,7 @@ raylib has a batch of its own, and changes the state of OpenGL when it empties t
 
 raylib is written in C. With `CGO_ENABLED=0`, the Go package for it has the finished library inside, unpacks it to a temporary folder when the program starts, and calls it with `libffi`. With cgo, it compiles raylib instead, which takes longer and needs header files on Linux. Both draw the same.
 
-`CGO_ENABLED=0` is set by `mise.toml`, by the tasks of a new game, by `project.Export`, and by the editor when it builds a game. The editor itself needs cgo, so its tasks and `editor/mise.toml` set 1.
+`CGO_ENABLED=0` is set by `mise.toml`, by the tasks of a new game, by `project.Export`, and by the editor when it builds a game. The editor itself needs cgo, so its tasks and `editor/mise.toml` set 1. `./...` therefore never works for the whole module: `mise.toml` names the packages of the two halves, and a new folder at the top has to go there too.
 
 On Linux, `libffi.so.8` is missing in older systems, such as Debian 11. The package `engine/libffi` has it inside and loads it if the system has none. This must happen before the package that needs it starts, and there is no call to put in the right place. It works because Go starts packages in the order of their import paths, as soon as what they import is ready. A test watches over that.
 
