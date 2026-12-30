@@ -1,0 +1,18 @@
+{{if .Explained}}// Package {{.Package}} holds scripts of the game, one per file.
+{{end}}package {{.Package}}
+
+import "github.com/fredrikkvalvik/gomeng/engine/script"
+
+func init() {
+	script.Register(func() script.Script { return &{{.Name}}{} })
+}
+
+// {{.Name}} is a script.
+type {{.Name}} struct {
+}
+
+func ({{.Receiver}} *{{.Name}}) ScriptName() string { return "{{.Name}}" }
+
+func ({{.Receiver}} *{{.Name}}) Start(ctx script.Context) {}
+
+func ({{.Receiver}} *{{.Name}}) Update(ctx script.Context, dt float64) {}

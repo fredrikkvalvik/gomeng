@@ -120,15 +120,9 @@ func write(dir, module, title string) error {
 		}
 		name, filled := strings.CutSuffix(strings.TrimPrefix(path, "newgame/"), ".tmpl")
 		if filled {
-			t, err := template.New(name).Parse(string(content))
-			if err != nil {
+			if content, err = fill(content, names); err != nil {
 				return err
 			}
-			var text bytes.Buffer
-			if err := t.Execute(&text, names); err != nil {
-				return err
-			}
-			content = text.Bytes()
 		}
 		if name == "gitignore" {
 			name = ".gitignore" // Go leaves files with a dot out of what it embeds
@@ -149,4 +143,15 @@ func write(dir, module, title string) error {
 		}
 	}
 	return nil
+}
+
+// fill returns the text of a file whose name ends in .tmpl, with its values in place.
+func fill(pattern []byte, values any) ([]byte, error) {
+	t, err := template.New("").Parse(string(pattern))
+	if err != nil {
+		return nil, err
+	}
+	var text bytes.Buffer
+	err = t.Execute(&text, values)
+	return text.Bytes(), err
 }

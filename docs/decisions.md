@@ -8,7 +8,7 @@ Choices made after [the brief](brief.md). Where they differ, this file wins.
 | Scripts run on Yaegi v2, pinned. | It uses Go's own type checker, so dev and release agree. It is experimental; we fix things as they come up. Only `engine/scripting` may import it. |
 | Yaegi finds packages with `go list`, not with its default loader. | The default loader looks only in the game's module and its `vendor` folder, so a game in a module of its own does not find the engine. The price is about 0.65 s and 90 MB per load, nearly all of it for the standard library, against about 5 MB. Only dev builds pay it. |
 | `script.Host` owns script instances and is the same source in both modes. | Only plain data and `Context` cross into the interpreter, so optional interfaces and reflection work normally. |
-| All of a game's scripts are one package, one script per file, reloaded together. | Scripts can share code. |
+| A game's scripts are in the package `scripts`, one per file, and in packages below it that it imports. All are reloaded together. | Scripts can share code, and a large game can be split by subject, such as enemies and towers. |
 | A script names itself with `ScriptName()`. | The name in a scene survives renaming the Go type. |
 | Exported fields survive a reload. Other state survives through `SaveState`/`LoadState`, usually with gob. | Gob skips unexported fields, so private state goes in a struct with exported fields. |
 | `Start` is not called again after a reload. | It would reset the entity. |
@@ -262,3 +262,6 @@ Choices made after [the brief](brief.md). Where they differ, this file wins.
 | A setting is yours, the game's, or yours for one game, and the later one wins. What just happened, such as recent projects, is not a setting. | Owner's choice: how somebody opens the editor is personal, and how scenes are listed is not. |
 | Settings are read by our own code, not by Viper. | Viper ignores the case of names, and writes what it merged into one file. |
 | Only your own `config.toml` can name a command to run. | Both files in a game's folder can come from somebody else. |
+| `gomeng new` starts a game. Everything that writes files from a pattern inside a game is under `gomeng generate`. | Owner's choice. `new` is where a project begins, and one other place says that it writes files. |
+| In the editor, a new script goes to the entity it was made for, when the game has loaded it. If the scripts have a mistake by then, nobody gets it. | A component that comes long after, when the mistake is corrected, would surprise. It is in the list by then. |
+| A new script has only what every script needs, in a file named in small letters without underscores. | Owner's choice. Underscores can give a file an ending that makes Go leave it out, such as `_test` or `_windows`. |

@@ -10,6 +10,7 @@ import (
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/data"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
+	"github.com/fredrikkvalvik/gomeng/project"
 	"github.com/fredrikkvalvik/gomeng/protocol"
 )
 
@@ -53,6 +54,9 @@ func (noProject) Uses() ([]session.Use, error)                                  
 func (noProject) UsesInCode(string) ([]session.CodeLine, error)                               { return nil, errNoProject }
 func (noProject) ScriptCode(string) (session.CodeLine, error) {
 	return session.CodeLine{}, errNoProject
+}
+func (noProject) NewScript(string, string) (project.Script, error) {
+	return project.Script{}, errNoProject
 }
 func (noProject) OpenCode(string, session.CodeLine) error { return errNoProject }
 func (noProject) OpenScene(string) error                  { return errNoProject }

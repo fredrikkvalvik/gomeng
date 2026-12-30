@@ -74,6 +74,8 @@ The owner has tried [plan 038](plans/038-choosing-files-and-placing-things.md) a
 
 [Plan 054](plans/054-the-command-gomeng.md) makes `gomeng` one installed program, with the editor in it, for everything one does with a game. It also gives the settings one set of rules, and each user a file for all games. The engine and the editor are one Go module now. It is built and waits for the owner's review. It has not run on Windows.
 
+After it, the owner asked for a quick way to begin a script. `gomeng generate script` makes the file, also in a package of its own below `scripts`. In the editor, Add component has New Script…, which also adds the script to the entity and opens the file. It has no plan of its own, and waits for the owner's review.
+
 Milestone 6, genre features, had five parts with a plan each:
 
 1. Scripts control the scene: create and remove entities, talk to each other, switch scenes. Done, see [plan 010](plans/010-scripts-control-the-scene.md).

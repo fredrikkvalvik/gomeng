@@ -10,6 +10,7 @@ import (
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/data"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
+	"github.com/fredrikkvalvik/gomeng/project"
 	"github.com/fredrikkvalvik/gomeng/protocol"
 )
 
@@ -55,6 +56,7 @@ type controls interface {
 	Uses() ([]session.Use, error)
 	UsesInCode(key string) ([]session.CodeLine, error)
 	ScriptCode(name string) (session.CodeLine, error)
+	NewScript(typed, entity string) (project.Script, error)
 	OpenCode(command string, at session.CodeLine) error
 	OpenEntry(table, key string, out session.Output) (*session.Workbench, error)
 	OwnerOf(table, key string) *session.Workbench
@@ -102,12 +104,13 @@ type model struct {
 	shownLog     fluidui.Ref[[]session.LogLine]
 	onlyProblems *fluidui.Property[bool]
 
-	panel  *scenePanel
-	tree   *entityTree
-	list   *projectList
-	trail  *trail
-	data   *dataTable // the one in the middle
-	sheets *sheetEditor
+	panel     *scenePanel
+	tree      *entityTree
+	list      *projectList
+	newScript *newScript
+	trail     *trail
+	data      *dataTable // the one in the middle
+	sheets    *sheetEditor
 
 	panelTables map[string]*dataTable // those that a panel shows, by their name; for the UI thread only
 
@@ -157,6 +160,7 @@ func newModel() *model {
 	m.surfaces = append(m.surfaces, &m.panel.gripped)
 	m.tree = &entityTree{model: m, unfolded: map[string]bool{}}
 	m.list = newProjectList(m)
+	m.newScript = newNewScript(m)
 	m.trail = newTrail()
 	m.data = newDataTable(m, gridID, m.middle)
 	m.tableInMiddle = fluidui.Computed(m.data.opened, func(t session.Table) bool { return t.Name != "" })
@@ -168,6 +172,7 @@ func newModel() *model {
 	m.elsewhere = func(table, field string) bool { return table == api.SheetTable && field == "Animations" }
 	m.selected.Watch(func(id string) {
 		m.session().Select(id)
+		m.newScript.entity.Set("") // it was for the one before
 		if id != "" {
 			m.closeTable()
 		}

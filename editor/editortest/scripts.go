@@ -1,0 +1,71 @@
+package editortest
+
+import (
+	"path/filepath"
+	"regexp"
+	"slices"
+	"strings"
+
+	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/scene"
+	"github.com/fredrikkvalvik/gomeng/project"
+	"github.com/fredrikkvalvik/gomeng/protocol"
+)
+
+// This file is about scripts that are only in the project's files, such as one that the editor
+// has made. Nothing compiles those in a test, so for the Game here they have no fields.
+
+var scriptName = regexp.MustCompile(`ScriptName\(\) string \{ return "([^"]+)" \}`)
+
+// loadScripts finds out which scripts there are now, and returns what a game says about them.
+func (r *run) loadScripts(dir string) ([]protocol.Message, error) {
+	names, err := r.host.Names()
+	if err != nil {
+		return nil, err
+	}
+	types, err := r.host.Types()
+	if err != nil {
+		return nil, err
+	}
+	r.written = nil
+	err = project.WalkCode(dir, func(path string, code []byte) error {
+		for _, found := range scriptName.FindAllSubmatch(code, -1) {
+			if name := string(found[1]); !slices.Contains(names, name) && strings.HasPrefix(path, "scripts"+string(filepath.Separator)) {
+				r.written = append(r.written, name)
+				types.Scripts = append(types.Scripts, api.ScriptType{Name: name})
+			}
+		}
+		return nil
+	})
+	names = slices.Sorted(slices.Values(append(names, r.written...)))
+	return []protocol.Message{protocol.Scripts{Names: names}, protocol.Types{Types: types}}, err
+}
+
+func (r *run) isWritten(c *scene.Component) bool {
+	of, ok := c.Data.(*scene.Script)
+	return ok && slices.Contains(r.written, of.Name)
+}
+
+// Reload makes the game load its scripts again, as a real one does by itself a moment after one
+// of their files has changed. If they have a problem, it goes on with those from before.
+// TestTheRealGame in editor/session does this with a real one.
+func (g *Game) Reload(problem string) {
+	g.t.Helper()
+	g.now(func(r *run) {
+		if problem != "" {
+			names, err := r.host.Names()
+			if err != nil {
+				g.t.Fatal("reload: ", err)
+			}
+			names = slices.Sorted(slices.Values(append(names, r.written...)))
+			g.send(r, []protocol.Message{protocol.Scripts{Problem: problem, Names: names}})
+			return
+		}
+		news, err := r.loadScripts(g.dir)
+		if err != nil {
+			g.t.Fatal("reload: ", err)
+		}
+		g.send(r, news)
+	})
+	g.settle()
+}

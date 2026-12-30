@@ -259,7 +259,7 @@ func TestAddAndRemoveComponents(t *testing.T) {
 			other.Select()
 			assert.Equal(t, []string{
 				"Anchor", "Area", "Button", "Camera", "Camera3D", "DepthSort", "Facing", "Fixed", "Light", "Menu", "Model", "Music", "Panel", "Projection",
-				"Realtime", "Shading", "Shape", "Sprite", "Stack", "Surroundings", "Text", "Theme", "Tilemap", "Transform3D", "View3D", "Window", "Script: Guard", "Script: Herald", "Script: Trail", "Script: Walker",
+				"Realtime", "Shading", "Shape", "Sprite", "Stack", "Surroundings", "Text", "Theme", "Tilemap", "Transform3D", "View3D", "Window", "Script: Guard", "Script: Herald", "Script: Trail", "Script: Walker", "New Script…",
 			}, e.Choices("Add component"))
 			e.Choose("Add component", "Script: Walker")
 			assert.Equal(t, []string{"Sprite", "Walker"}, other.Components())

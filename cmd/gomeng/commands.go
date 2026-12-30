@@ -82,6 +82,51 @@ func editCommand() *cobra.Command {
 	}
 }
 
+// generateCommand has a command below it for each kind of file that it can make in a game.
+func generateCommand() *cobra.Command {
+	generate := &cobra.Command{
+		Use:     "generate",
+		Aliases: []string{"gen"},
+		Short:   "Make files in a game, such as a script",
+		Long:    "Generate makes files in the game that you are in, for you to go on with. It never writes over a file.",
+		Example: "  gomeng generate script Bird",
+		Args:    cobra.NoArgs,
+		RunE:    func(cmd *cobra.Command, _ []string) error { return cmd.Help() },
+	}
+	generate.AddCommand(generateScriptCommand())
+	return generate
+}
+
+func generateScriptCommand() *cobra.Command {
+	return &cobra.Command{
+		Use:               "script <name>",
+		Short:             "Make a script",
+		Long:              "Script makes a file with a new script in the folder scripts of the game. With a folder in front of the name, the script goes in a package of its own there, which the package scripts then imports.",
+		Example:           "  gomeng generate script Bird\n  gomeng generate script enemies/Boss",
+		Args:              cobra.ExactArgs(1),
+		ValidArgsFunction: cobra.NoFileCompletions,
+		RunE: func(cmd *cobra.Command, args []string) error {
+			dir, err := project.Find(".")
+			if err != nil {
+				return err
+			}
+			ctx, stop := interruptible()
+			defer stop()
+			made, err := project.NewScript(ctx, dir, args[0])
+			if err != nil {
+				return err
+			}
+			cmd.Println("The script is in " + made.Path)
+			if made.Note != "" {
+				cmd.Println(made.Note)
+				return nil
+			}
+			cmd.Println("In the editor, it is under Add component.")
+			return nil
+		},
+	}
+}
+
 func runCommand() *cobra.Command {
 	return onGame("run", cobra.Command{
 		Short:   "Play a game",

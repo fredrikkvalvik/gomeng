@@ -202,7 +202,14 @@ Let's add a second square that goes back and forth.
 
 ### Write the script
 
-Create `examples/mover/scripts/patrol.go`:
+`gomeng` can make the file for it:
+
+```sh
+cd examples/mover
+gomeng generate script Patrol
+```
+
+That is `scripts/patrol.go`. In it is a script that does nothing yet. Open it in your code editor, and replace what is in it with this:
 
 ```go
 package scripts
@@ -435,7 +442,9 @@ Look into `main.go`: it has more choices, such as a small screen for pixel art, 
 A coin needs an image and a script.
 
 1. Put a small PNG image in the folder `assets`, and call it `coin.png`. If you have none, copy `player.png`.
-2. Create `scripts/coin.go`:
+2. In the editor, drag `coin.png` from the panel below the scene to a place next to the player. Set the `Name` of the new entity to `Coin`, and its `Scale` to 0.5 and 0.5.
+3. Click **Add component** and choose **New Script…**, the last one in the list. Type `Coin` and press Enter. The entity gets a new script, and its file `scripts/coin.go` opens in your code editor. The first time, Gomeng [asks for the command](#working-in-the-editor) that opens it.
+4. Replace what is in the file with this, and save it:
 
 ```go
 package scripts
@@ -473,10 +482,9 @@ func (c *Coin) Update(ctx script.Context, dt float64) {
 
 `Find` returns the entity with that name. `Distance` is how far away it is. `Found` counts the coins.
 
-3. In the editor, drag `coin.png` from the panel below the scene to a place next to the player. Set the `Name` of the new entity to `Coin`, and its `Scale` to 0.5 and 0.5.
-4. Click **Add component** and choose **Script: Coin**. The circle around the coin is its `Reach`, and you can drag it.
-5. Click **Play** and collect some. While the coin is selected in the editor, `Found` counts up.
-6. Click **Stop**, and press Cmd+S.
+5. Back in the editor, the script has its values now. The circle around the coin is its `Reach`, and you can drag it.
+6. Click **Play** and collect some. While the coin is selected in the editor, `Found` counts up.
+7. Click **Stop**, and press Cmd+S.
 
 ### Give it to somebody
 
@@ -683,6 +691,28 @@ The template also decides which entities and components there are. You can put m
 To make a template of something that is in a scene already, select it and click **Make a template of it** above the list, or right-click it and choose **Make Template**. Type a name for the template and press Enter. The entity and everything under it move to the template, and a linked one takes their place.
 
 Templates can hold other templates, but not themselves. Copies that a script makes with `Spawn` are not linked: they are made from the template as it is at that moment.
+
+### Organising a larger game
+
+Begin with all scripts in the folder `scripts`, which is one Go package, and one file for each thing in the game. For a tower, the file `tower.go` has everything about towers: the type of its [data](#data), its script, and the [preview and tools](#making-your-own-tools) for it. If towers have a workbench of their own, that goes in a file beside it, such as `towerworkbench.go`.
+
+When a part of the game stands on its own, give it a package. Name that after its subject, such as `enemies` or `towers`, so that what belongs together stays together. A folder in front of the name of a script does that:
+
+```sh
+gomeng generate script enemies/Boss
+```
+
+This makes `scripts/enemies/boss.go`. If the package is new, it also adds this line to the imports in `scripts/scripts.go`:
+
+```go
+_ "my-game/scripts/enemies"
+```
+
+The game has only the scripts of packages that are imported there. `my-game` is the name of the game's module, which is in `go.mod`. **New Script…** in the editor takes names with a folder too.
+
+- All packages of the game load again when you save a file in one of them.
+- Every script in the game needs a name of its own, also when they are in different packages.
+- Two packages cannot import each other. What both of them need, such as the [messages](#sending-messages) between enemies and towers, goes in a third one, such as `scripts/messages`. As `scripts` imports the others, they cannot import `scripts` either.
 
 ## Text, the camera and the mouse
 
@@ -3949,6 +3979,8 @@ Put quotes around a part that has spaces of its own. For anything longer, write 
 **Components**
 
 - **Add component** lists the kinds of components and all of the game's scripts.
+- **New Script…**, at the end of that list, makes a script. Type its name and press Enter, or press Escape to make none. The entity gets the script as soon as the game has loaded it, and its file opens in your code editor. If another script has a mistake at that moment, only the file is made: correct the mistake, and then add the script from the list.
+- Undo takes the script off the entity. The file stays.
 - The cross on a component's header removes it.
 
 **Values**
@@ -4113,6 +4145,7 @@ All commands of `gomeng` work in the folder of a game and in every folder inside
 | Command | What it does |
 |---|---|
 | `gomeng run` | Plays the game. Scripts still update when you save them. |
+| `gomeng generate script <name>` | Makes a file with a new script, as in `gomeng generate script Bird`. It works on the game that you are in. `gomeng gen` is short for `gomeng generate`. |
 | `gomeng test` | Runs its [tests](#testing-a-game) |
 | `gomeng check` | Looks for [files that the game names but does not have](#what-it-checks) |
 | `gomeng export` | Makes files to give to players, see [Giving the game to players](#giving-the-game-to-players) |

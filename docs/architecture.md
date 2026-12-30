@@ -74,6 +74,10 @@ What is in `packages/` is optional. Scripts import it, `engine` never does, and 
 
 A game has the engine as it was pushed. To try changes that are not, point the game to this folder with `go mod edit -replace=github.com/fredrikkvalvik/gomeng=<folder>`, and take that out again with `-dropreplace`. The tests do the same.
 
+`project.NewScript` in `script.go` makes a file with a new script, for `gomeng generate script` and for the editor. `scriptName` makes a name in Go of what somebody typed, and `scriptFile` a name without underscores, so Go never leaves the file out because of its ending. `isFree` reads the code to see what is taken: by a script anywhere in the game, by anything in the package, or by a file. `FindScript` finds the type of a script in the code, also for `session.Session.ScriptCode`.
+
+`scriptpackage.go` is for a script in a package below `scripts`, such as `enemies/Boss`. The game has only the scripts of packages that the package `scripts` imports, so `importScripts` adds a blank import to the file with `Host`. `withImport` puts it in as text and lets gofmt do the rest, so comments stay where they are. If there is not exactly one such file, or it does not parse or is generated, `Script.Note` has the line for the user to add.
+
 `realDir` comes first in `Export`: Go compares paths without links, and otherwise ignores the overlay without a word.
 
 ## The command gomeng
@@ -81,6 +85,7 @@ A game has the engine as it was pushed. To try changes that are not, point the g
 `cmd/gomeng` has a Cobra command for each thing one does with a game, and no work of its own. `mise run editor` and `mise run export` start it on an example.
 
 - **Which game.** `project.Find` goes upwards to the first folder that `project.Is` a game: its main package imports the engine. It reads only the files, without starting Go. The mark is not `go.mod`, which the examples do not have. `gomeng edit` outside of a game takes `Folders.LastGame`.
+- **Making files.** `gomeng new` makes a game. Everything that makes files inside one is a command below `generateCommand`, and its files come from a `.tmpl` in `project`.
 - **Starting Go.** Everything in `project` that needs Go uses `goTool`, which switches the C compiler off, and `explain`, which has the message for when Go is not installed. The editor builds games with the same `project.Build`.
 - **Ending.** `gomeng run` builds the game and starts the result, because ending `go run` alone leaves the game running. Ctrl+C reaches the game as an interrupt. Where a system has none, as on Windows, or after three seconds, the game is ended.
 - **Mistakes.** `SilenceUsage` is set right before a command runs, so the usage shows only after a mistake in the arguments.
@@ -359,7 +364,7 @@ Every ready-made part is built from things that scripts can use too. If a game c
 | `Theme` | `script.Set` on every panel, button and text |
 | `Tilemap`, pathfinding | An entity per tile, or `Map` with a search of its own, which is slow in dev |
 | Timers, animations | `Update` |
-| Messages | Go calls and variables, as all scripts are one package; a reload does not keep variables |
+| Messages | Go calls and variables, in one package or from those it imports; a reload does not keep variables |
 | Saving | `script.Store` and `script.Recall` |
 | `Music` | `ctx.PlaySound` with `Loop`, on a `Realtime` entity in the global scene |
 | `Sprite`, `Text`, `Panel` | Not yet: a script cannot draw |
@@ -575,6 +580,7 @@ With `GOMENG_WINDOWLESS` set, a game with an editor runs its loop without a wind
 - `tiles.go` has painting. A `brush` in the model is what the user paints with, and `scenePanel.paintWith` gets the mouse while there is one. Cells are shown with `Preview` as they are painted, and the whole `stroke` is one `Edit`. The `palette` is a surface that draws the sheet itself. `showEntity` shows the rows of a map as its size, and its groups as those of the tile in the brush.
 - `project.go` has the project view. `model.inside` says which of its two lists shows: `projectList` with everything in the game, or the `entityTree` of the open scene. While a table is in the middle it is always the first.
 - `projectNodes` makes the list from the `contents` of the game. `session.Names` says what scenes and templates are listed under, from `editor.toml`; `section` turns that into a tree. A name that does not exist becomes a group, and what is under itself, after a merge for example, goes to the top.
+- `newscript.go`: the name of a new script is typed in the place of the menu Add component. `session.Session.NewScript` makes the file, and remembers in `awaited` which entity gets the script. `giveAwaited` adds it when the game says that it has loaded the script; if the game says that scripts have a mistake, ends, or takes longer than `scriptComesWithin`, nobody gets it any more.
 - `making.go`: something new is a `making`, and has a row in the project list before it exists. The name is typed in a field that lies over that row, because a FluidUI tree has none. `finish` makes it, also when the user goes on to something else.
 - `places.go`: whatever goes somewhere calls `visit` with a `session.Place`. It remembers in the `trail` where the user was, for back and forward, and what was selected there. `goTo` only goes. The path above the middle is there too.
 - `finder.go` goes to anything. It lists everything when it opens, ranks the names itself with `bestMatches`, and gives the FluidUI palette only the best ones. What was open last comes from the trail.
