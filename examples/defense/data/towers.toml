@@ -76,10 +76,25 @@ does = "shoots"
 range = 2.9
 pause = 1.5
 shot = { frame = 2 }
-flight = { speed = 11.25 }
+flight = { pace = [
+  {},
+  { at = 0.38, value = 0.14 },
+  { at = 0.66, value = 0.34 },
+  { at = 0.87, value = 0.68 },
+  { at = 1.0, value = 1.0 },
+], shape = [
+  { along = -0.399, arc = -0.124 },
+  { along = -0.429, arc = -0.343 },
+  { along = -0.27, arc = -0.48 },
+  { along = 0.03, arc = -0.5 },
+  { along = 0.31, arc = -0.41 },
+  { along = 0.75, arc = -0.15 },
+], sideways = true, speed = 2.0 }
 damage = 2
 splash = 1.5
 slow = 2.0
+projectile = "shot"
+effect = "burst"
 
 [[entry]]
 key = "meteor"
