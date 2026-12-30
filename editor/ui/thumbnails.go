@@ -90,7 +90,7 @@ func sheetsIn(tables []session.Table) []api.DataEntry {
 
 // hasThumbnail says if files of a kind can have one.
 func hasThumbnail(kind string) bool {
-	return kind == api.FileImage || kind == api.FileModel || kind == templateKind
+	return kind == api.FileImage || kind == api.FileModel || kind == api.FileTemplate
 }
 
 // of returns the thumbnail of a file, or nil while there is none. Then it may be on its way.

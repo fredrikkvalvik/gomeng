@@ -78,6 +78,8 @@ After it, the owner asked for a quick way to begin a script. `gomeng generate sc
 
 [Plan 055](plans/055-one-place-for-commands.md) registers everything one can do to a thing once, for menus, shortcuts, buttons and Go to Anything. There, shortcuts work on the highlighted row, and Tab lists all commands for it. Entities can be renamed in the list. It is built and waits for the owner's review. It has been tried only by tests, not by hand in a window.
 
+The owner then asked for one way to choose everything that a field refers to: entries, scenes, templates and files. Such a field is a button that opens a dialog with pictures and a search, in the inspector, in tables and in tools. No path is typed any more. **Clear**, in the menu of a right click on a field, takes its value away. It has no plan of its own, was tried in a window on macOS, and waits for the owner's review.
+
 Milestone 6, genre features, had five parts with a plan each:
 
 1. Scripts control the scene: create and remove entities, talk to each other, switch scenes. Done, see [plan 010](plans/010-scripts-control-the-scene.md).
@@ -110,7 +112,6 @@ Milestone 6, genre features, had five parts with a plan each:
 - What a tool moves below its entity during the drag of a handle shows only when the handle is let go.
 - A package cannot bring its own images and templates.
 - The plain workbench of an entry, and the middle of one without a preview, show the inspector without its title.
-- In a script, a list of references is a line of keys with commas, not a table.
 
 **Wanted later in the scene panel:** an axis widget to look from the side or above, and views in 3D without perspective. For gizmos: paths and directions, once a game has such a field, and gizmos that a game draws itself. For tile maps: filling an area, and borders that choose their tiles.
 

@@ -2,6 +2,7 @@ package editortest
 
 import (
 	"fmt"
+	"path"
 	"slices"
 	"strings"
 	"time"
@@ -300,17 +301,39 @@ func (e *Editor) focusedField() (node, bool) {
 	return nodes[at], true
 }
 
-// Choose opens a list of choices and picks one.
+// Choose opens a list of choices, or a dialog with them, and picks one. In a dialog, None is
+// the choice of nothing. A cell opens with a double click.
 func (s *Scope) Choose(target any, choice string) {
 	e := s.e
 	e.t.Helper()
 	e.step("choose %q for %s", choice, targetOf(target).text)
-	e.press(s.reach(target), nil)
+	at := s.reach(target)
+	e.press(at, nil)
+	if at.at != nil && at.at.Role == fluidui.AccessibilityCell {
+		e.press(at, nil)
+	}
 	time.Sleep(clickTime)
 	e.settle()
+	if _, isDialog := e.dialog(); isDialog && !e.Sees(named(choice)) {
+		if _, searches := e.focusedField(); searches {
+			// It is in a folder, or too far down. A search does not look at the ending of a file.
+			e.ui.TextInput(strings.TrimSuffix(choice, path.Ext(choice)))
+			e.settle()
+		}
+	}
 	e.press(e.reach(choice), nil)
 	time.Sleep(clickTime)
 	e.settle()
+}
+
+// dialog returns the node of the open dialog, if there is one.
+func (e *Editor) dialog() (node, bool) {
+	nodes := e.inView()
+	at := slices.IndexFunc(nodes, func(n node) bool { return n.Modal })
+	if at < 0 {
+		return node{}, false
+	}
+	return nodes[at], true
 }
 
 // Value returns the text of a field, or "on" or "off" for a switch.

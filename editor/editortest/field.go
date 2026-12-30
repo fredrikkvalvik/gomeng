@@ -50,15 +50,17 @@ func (f *Field) Fill(text string) {
 	f.in.Fill(f.target, text)
 }
 
-// Choose picks one of its choices.
+// Choose picks one of its choices, or None for nothing if it refers to something.
 func (f *Field) Choose(choice string) {
 	f.in.e.t.Helper()
-	if f.in.find(f.target).at.Role == fluidui.AccessibilityCell {
-		f.in.DoubleClick(f.target)
-		f.in.e.Click(choice)
-		return
-	}
 	f.in.Choose(f.target, choice)
+}
+
+// Pick chooses something in the menu of a right click, such as Clear.
+func (f *Field) Pick(item string) {
+	f.in.e.t.Helper()
+	f.in.RightClick(f.target)
+	f.in.e.Click(item)
 }
 
 // Click clicks in it, to type there.

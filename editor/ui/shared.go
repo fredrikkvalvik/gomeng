@@ -27,7 +27,7 @@ type shared struct {
 	settingsOf     func(dir string) session.Settings
 	note           func(text string) // puts a line in the log
 	cache          session.Cache
-	playSound      func(file string) error // or stop it, if it plays
+	playSound      func(file string) error // see Outside
 
 	openWindow func(Content) SystemWindow
 	toFront    func() // the main window

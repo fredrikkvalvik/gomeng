@@ -152,7 +152,7 @@ To try it, save this as `examples/mover/scripts/gem.go`, and open that game with
 
 1. In the editor, click the arrow above the list. This leads to the project, which has all scenes, templates and tables.
 2. Click **gems** under **Data**, then the plus above the table. In the inspector, set its `Key` to `ruby`, and `G` and `B` of its `Color` to 0.2. Add another one with the key `pearl` and the `Size` 0.3.
-3. Go back to the project. Click the plus above the list, choose **New Template**, and call it `gem`. Click its entity in the list. With **Add component** on the right, give it a **Sprite** with the `Image` `assets/square.png`, and **Script: Gem**. Press Cmd+S.
+3. Go back to the project. Click the plus above the list, choose **New Template**, and call it `gem`. Click its entity in the list. With **Add component** on the right, give it a **Sprite** with the `Image` `square.png`, and **Script: Gem**. Press Cmd+S.
 4. Go back to the scene `main`. In the panel **Files**, choose **Templates** in the menu, and drag `gem` into the scene, twice.
 5. Select each one, and choose its `Kind` in the inspector.
 6. Click **Play**. Each gem looks like its kind.
@@ -302,7 +302,7 @@ A setting can also be a file of the game, as in `Hit script.SoundFile`. Its type
 | `script.TemplateName` | The name of a template, as `ctx.Spawn` takes it |
 | `script.SceneName` | The name of a scene, as `ctx.SwitchScene` takes it |
 
-Next to such a field, the editor has a button that shows what the game has of that kind to choose from, with a search. New files in `assets/` show up there by themselves. A scene is chosen from a menu. If the file is not there, the field has a red mark, and for data, the log says so when the game loads.
+In the editor, such a field is a button with the name of what it holds. Click it to see what the game has of that kind, and [choose something else](#working-in-the-editor). New files in `assets/` show up there by themselves. If the file is not there, the field has a red mark, and for data, the log says so when the game loads.
 
 In code, a text in quotes works for all of them: `ctx.Spawn("card", at)`. A text that is put together needs the type around it: `ctx.SwitchScene(script.SceneName("level" + next))`.
 
@@ -340,7 +340,7 @@ func (l *Lamp) Update(ctx script.Context, dt float64) {
 ```
 
 1. Add an entity called `Lamp`, with the `Position` 320 and 60, and the `Scale` 0.5 and 0.5.
-2. Add a **Sprite** with the `Image` `assets/square.png`, and **Script: Lamp**. A circle appears around the lamp.
+2. Add a **Sprite** with the `Image` `square.png`, and **Script: Lamp**. A circle appears around the lamp.
 3. Click **Play**. The lamp lights up whenever the square passes through the circle.
 4. Drag the circle while the game plays. The larger it is, the longer the lamp stays on.
 5. Press Cmd+Z to undo that.
@@ -394,7 +394,7 @@ func (o *Orbit) LoadState(data []byte) error { return script.Decode(data, &o.sta
 The position of a child counts from its parent, so the script does not need to know where the middle is.
 
 1. Add an entity called `Planet`, with the `Position` 500 and 120, and **Script: Orbit**. It has no image, so the scene shows a small diamond in the middle of the circle.
-2. Add another entity called `Moon`, with the `Scale` 0.3 and 0.3, and a **Sprite** with the `Image` `assets/square.png`.
+2. Add another entity called `Moon`, with the `Scale` 0.3 and 0.3, and a **Sprite** with the `Image` `square.png`.
 3. In the list on the left, drag **Moon** onto **Planet**.
 4. Select **Planet** and click **Play**. The moon follows the circle.
 5. Drag the circle while the game plays. The moon flies closer or further away.
@@ -659,7 +659,7 @@ The answer arrives in the same update. If only the one who asks should get it, p
 
 1. Click the arrow above the list and then the plus. Choose **New Template**, type `boss`, and press Enter. The template opens with one entity. Set its `Groups` to `enemy`, so that the tower shoots at it.
 2. Set its `Position` to 320 and 240, so that you can see it, and its `Scale` to 2 and 2. A copy goes where the script puts it, so the position is only for you.
-3. Add a **Sprite** with the image `assets/enemy.png`.
+3. Add a **Sprite** with the `Image` `enemy.png`.
 4. Add the script **Enemy**. Set its `Health` to 10 and its `Reward` to 5.
 5. Press Cmd+S, and go back to `main`.
 6. Select **Spawner** in the list. Set its `Template` to `boss` and its `Count` to 1.
@@ -1118,7 +1118,7 @@ func (m *Moth) SaveState() ([]byte, error) { return script.Encode(m.state) }
 func (m *Moth) LoadState(data []byte) error { return script.Decode(data, &m.state) }
 ```
 
-2. Run `mise run editor`, and add an entity called `Moth` in the middle, with the `Scale` 0.4 and 0.2. Add a **Sprite** with the `Image` `assets/square.png`, and **Script: Moth**.
+2. Run `mise run editor`, and add an entity called `Moth` in the middle, with the `Scale` 0.4 and 0.2. Add a **Sprite** with the `Image` `square.png`, and **Script: Moth**.
 3. Press **Play**. The moth flies around in curves. Press **Stop** and then **Play**, and it flies the same way again.
 4. Stop, change its `Seed`, and play again: now it flies another way.
 5. While it plays, set `Turn` to 90. It needs much wider curves, and can miss a place and circle around it.
@@ -1322,7 +1322,7 @@ func (m *MainMenu) Describe(ctx script.Context, selected script.Selected) {
 
 Play again, and go through the menu with the arrow keys.
 
-To give all buttons another look, open `global`, select **Look**, and set `ButtonImage` to `assets/panel.png`. Save it, and go back to `menu`.
+To give all buttons another look, open `global`, select **Look**, and set `ButtonImage` to `panel.png`. Save it, and go back to `menu`.
 
 ### Try it: a health bar
 
@@ -1943,7 +1943,7 @@ To keep the light off something, or to let it have no shadow, give it the compon
 2. You see a box on a meadow. Drag in the picture to look at it from another side, and turn the mouse wheel to come closer.
 3. Add an entity, and call it `Walker`. Add the component `Facing`: it brings a `Transform3D` with it. Set the X of its `Position` to 2.
 4. Add a `Sprite`. Choose the sheet `folk` and the animation `stand`. Somebody with a hat stands next to the box.
-5. Add another entity, `Boat`, with the component `Model`. Click the folder next to `File` and choose `boat.glb`. Give it the position -3, 0, 0 and the rotation 0, 60, 0.
+5. Add another entity, `Boat`, with the component `Model`. Click the button next to `File` and choose `boat.glb`. Give it the position -3, 0, 0 and the rotation 0, 60, 0.
 6. Create `examples/ferry/scripts/stroll.go`:
 
 ```go
@@ -2572,7 +2572,7 @@ The editor shows data as tables. If you have just done the exercise above, first
 4. Click the row of the ballista and then the **Duplicate** button above the table. The copy, `ballista-2`, is selected, and the panel on the right shows its values.
 5. In that panel, change **Key** to `sniper`, **Range** to `8`, **Pause** to `3` and **Damage** to `25`. Press Enter after each.
 6. Click **cards**, then the row of the ballista, and duplicate that too. Change its **Key** to `sniper`, **Name** to `Sniper`, **Words** to `Hits hard from very far away` and **Copies** to `10`.
-7. Click the menu next to **Tower** and choose **sniper**. The menu has all entries of `towers`, so your new one is there too.
+7. Click the button next to **Tower** and choose **sniper**. All entries of `towers` are there, so your new one is too.
 8. Press Cmd+S. Both files now have the new entry.
 
 Press **Play**, start a new game, and the card is in your deck.
@@ -3880,6 +3880,17 @@ Where both say something, the local file counts. **View > Use These Panels for t
 - Click the triangle on a sound to hear it, and again to stop it. Clicking a sheet opens it.
 - Right-click a sheet or a template for the same menu that it has in its table or in the project, for example to delete it.
 
+**Choosing what a field refers to**
+
+Many fields refer to something in the game: an entry of [data](#data), a scene, a template, or a file such as an image or a sound. In the inspector, such a field is a button with an icon and a name. Click it, and a window opens with everything that fits:
+
+- Type to search. Enter takes the first one that is found, and Escape closes the window without a change.
+- Images, models, templates, and entries with a picture show what they look like. Click the triangle on a sound to hear it.
+- **None** leaves the field empty.
+- For an entry of data, **New** makes a new one and takes that.
+
+A red mark next to the button says that what the field names is not there. The arrow next to an entry goes to it.
+
 **The scene**
 
 The middle of the editor shows the running game. You can work in it while the game is paused:
@@ -4007,14 +4018,14 @@ If the game has [data](#data), the project lists its tables under **Data**. The 
 
 - Click a table in the project to open it. The arrow above the table goes back to where you were.
 - The inspector on the right has the values of what you clicked last: an entry, or an entity in the scene. You can change them there or in the table.
-- To change a cell, double-click it, or select it with the arrow keys and press Enter. Numbers and text can be typed, a cell with a choice opens a menu, and a cell with yes or no changes to the other.
+- To change a cell, double-click it, or select it with the arrow keys and press Enter. Numbers and text can be typed, a cell with a choice opens a menu, a cell that refers to something opens the window to choose it, and a cell with yes or no changes to the other.
 - Write a list of words with commas between them. A cell of any other list, or of a group of values, says what is in it, such as "3 levels". Change those in the panel on the right.
 - A `script.Vec2` has two numbers. Change them in the panel on the right.
-- A grey value is not in the file: it is what an entry starts with. To take a value out of the file again, empty its field, or click the cross next to a menu or a switch.
+- A grey value is not in the file: it is what an entry starts with. To take a value out of the file again, right-click its line in the inspector and choose **Clear**. For a number or a text, you can also empty the field.
 - The buttons above the table add, duplicate and delete an entry, and move it up or down. A right click on a row offers the same, and **Rename**. The order in the table is the order in the file.
 - Click the header of a column to sort by it. That changes only what you see. To move entries, click the header until its arrow is gone.
 - **Used by**, below the values of an entry, lists everything that refers to it in the data, the scenes and the templates. Click a line to go there. Below that are the places in your scripts that have the key as a text.
-- The arrow next to a value that refers to an entry goes to that entry, and the plus makes a new one for it. After following such a link, the arrow above the table takes you back to where you were.
+- The arrow next to a value that refers to an entry goes to that entry. After following such a link, the arrow above the table takes you back to where you were.
 - A list shows what is in it as a small table in the panel, with a row for each. The buttons above it add, duplicate, delete and move rows. What does not fit in a cell, such as a picture or another list, is below the table, for the row that you clicked.
 - A list that refers to entries is such a table too, with the fields of the entries. A change in there counts for the entry itself. **Also used by** says which others have it too. Another button above it goes to the entry. Taking an entry off a list does not delete it.
 - A curve shows as a small picture. Click it to [draw it](#drawing-a-change).
@@ -4024,7 +4035,7 @@ If the game has [data](#data), the project lists its tables under **Data**. The 
 - If you duplicate an entry with a list of things that nothing else uses, the editor asks whether to copy those too. If the two share them, a change to one of those things counts for both.
 - An entry that something refers to cannot be deleted.
 - Changes count in the running game at once, the next time a script asks for them.
-- If a value in a file does not fit its field, the cell is marked in red. If a file cannot be read at all, its table can only be looked at until the file is repaired.
+- If a value in a file does not fit its field, the cell is marked in red. So is a cell that refers to something that is not there. If a file cannot be read at all, its table can only be looked at until the file is repaired.
 
 **Which field can be edited where**
 
@@ -4032,14 +4043,14 @@ The type of a field decides that. It is the same for all games:
 
 | Type of the field | In the inspector, for a script | In the inspector, for an entry | In a cell of the table |
 |---|---|---|---|
-| Number, text, `bool`, a [choice](#a-choice-between-a-few-words), `script.Ref` | yes | yes | yes |
-| A [file](#show-a-setting-in-the-scene), such as `script.ImageFile` | yes, with a button to choose one | the same | as text |
+| Number, text, `bool`, a [choice](#a-choice-between-a-few-words) | yes | yes | yes |
+| `script.Ref`, or a [file](#show-a-setting-in-the-scene) such as `script.ImageFile` | yes | yes | yes |
 | A list of words | yes, with commas | the same | the same |
 | `script.Vec2`, `script.Vec3` | yes | yes | no |
 | Another struct, such as `script.Color` | yes, field by field | the same | no |
 | `script.Sprite`, `script.Curve` | yes, as a picture | the same | no |
-| A list of structs or numbers | yes, as a small table | the same | no |
-| A list of `script.Ref` | the keys, with commas | as a small table, with the fields of the entries | no |
+| A list of structs, numbers or files | yes, as a small table | the same | no |
+| A list of `script.Ref` | as a small table | the same, with the fields of the entries | no |
 | [Blocks](#things-that-each-have-their-own-fields) | no, only entries can have them | yes | no |
 | A map, a pointer or a function | no | no: an entry cannot have one | no |
 

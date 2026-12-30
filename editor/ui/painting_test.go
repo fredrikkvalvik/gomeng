@@ -99,7 +99,7 @@ func TestPalettePicksATile(t *testing.T) {
 			e.Click(onPalette(x, y))
 			assert.True(t, e.Sees(text))
 		}
-		e.Choose("Sheet", e.Choices("Sheet")[0]) // none
+		e.Choose("Sheet", "None")
 		picked(1, 1, "Click a tile to paint with it")
 		e.Press("cmd+z")
 		picked(22.5, 12.5, "Painting tile 6")

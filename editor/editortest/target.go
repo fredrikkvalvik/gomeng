@@ -1,6 +1,7 @@
 package editortest
 
 import (
+	"cmp"
 	"fmt"
 	"slices"
 	"strings"
@@ -168,7 +169,7 @@ func (e *Editor) inView() []node {
 			nodes[i].Description = w.Content
 		}
 		if w.Kind == fluidui.ButtonKind && w.Text != n.Name {
-			nodes[i].ValueText = w.Text
+			nodes[i].ValueText = cmp.Or(w.Text, textOn(n, nodes))
 		}
 		if at := slices.IndexFunc(w.Options, func(o fluidui.SelectOption) bool { return o.Value == w.Choice }); w.Kind == fluidui.SelectKind && at >= 0 {
 			nodes[i].ValueText = w.Options[at].Label
@@ -176,6 +177,19 @@ func (e *Editor) inView() []node {
 	}
 	rows := e.ui.Inspect()
 	return append(append(nodes, e.icons(rows, nodes)...), e.contextMenu(rows)...)
+}
+
+// textOn returns the text that lies on a button, if it is not the name of that.
+func textOn(button node, nodes []node) string {
+	b := button.Bounds
+	at := slices.IndexFunc(nodes, func(n node) bool {
+		return n.Role == fluidui.AccessibilityText && n.Parent == button.Parent && n.Name != button.Name &&
+			n.Bounds.X >= b.X && n.Bounds.X+n.Bounds.W <= b.X+b.W && n.Bounds.Y >= b.Y && n.Bounds.Y+n.Bounds.H <= b.Y+b.H
+	})
+	if at < 0 {
+		return ""
+	}
+	return nodes[at].Name
 }
 
 // icons returns the icons that say something when the pointer is on them, by what they say.

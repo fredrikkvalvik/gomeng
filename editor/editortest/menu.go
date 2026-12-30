@@ -77,7 +77,8 @@ func isShown(n node) bool {
 	return !n.Offscreen && n.VisibleBounds.W > 0 && n.VisibleBounds.H > 0
 }
 
-// Choices opens a list of choices, and returns the names of them all.
+// Choices opens a list of choices, or a dialog with them, and returns the names of all that it
+// shows.
 func (s *Scope) Choices(target any) (names []string) {
 	e := s.e
 	e.t.Helper()
@@ -87,6 +88,13 @@ func (s *Scope) Choices(target any) (names []string) {
 	e.settle()
 	for _, n := range e.menuItems() {
 		names = append(names, n.Name)
+	}
+	if _, isDialog := e.dialog(); isDialog {
+		for _, n := range e.part("Cards", isPart).nodes() {
+			if n.Role == fluidui.AccessibilityText {
+				names = append(names, n.Name)
+			}
+		}
 	}
 	if len(names) == 0 {
 		e.fail("%s has no choices", targetOf(target).text)

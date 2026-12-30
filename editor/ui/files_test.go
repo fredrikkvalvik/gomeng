@@ -27,24 +27,34 @@ func filesNamed(paths ...string) (files []session.File) {
 	return files
 }
 
-var someFiles = filesNamed("assets/hero.png", "assets/rocks/big.glb", "assets/rocks/moss.png", "assets/rocks/old/big rock.glb", "assets/sounds/click.wav")
-
 func TestCardsInAFolder(t *testing.T) {
+	files := filesNamed("assets/hero.png", "assets/rocks/big.glb", "assets/rocks/moss.png", "assets/rocks/old/big rock.glb", "assets/sounds/click.wav")
+	towers := session.Table{Name: "towers", Entries: []api.DataEntry{{Key: "archer"}, {Key: "assets/v1.5"}}}
+	all := append([]asset{pixelFont}, assetsOf(files, []session.Table{towers}, []string{"templates/arrow.toml"}, []string{"main.toml"})...)
+	image, model, font := assetKind{file: api.FileImage}, assetKind{file: api.FileModel}, assetKind{file: api.FileFont}
 	for name, c := range map[string]struct {
-		kind, folder, search string
-		want                 []string
+		kind           assetKind
+		folder, search string
+		want           []string
 	}{
-		"folders first":              {anyKind, "assets", "", []string{"assets/rocks", "assets/sounds", "assets/hero.png"}},
-		"only folders with the kind": {api.FileModel, "assets", "", []string{"assets/rocks"}},
-		"inside":                     {api.FileModel, "assets/rocks", "", []string{"assets/rocks/old", "assets/rocks/big.glb"}},
-		"search goes deeper":         {anyKind, "assets", "BIG", []string{"assets/rocks/big.glb", "assets/rocks/old/big rock.glb"}},
-		"every word":                 {anyKind, "assets", "rock old", []string{"assets/rocks/old/big rock.glb"}},
-		"search by folder":           {api.FileImage, "assets", "rocks", []string{"assets/rocks/moss.png"}},
-		"not by its ending":          {anyKind, "assets", "glb", nil},
-		"nothing":                    {api.FileFont, "assets", "", nil},
+		"folders first":                  {anyKind, "assets", "", []string{"assets/rocks", "assets/sounds", "assets/hero.png"}},
+		"only folders with the kind":     {model, "assets", "", []string{"assets/rocks"}},
+		"inside":                         {model, "assets/rocks", "", []string{"assets/rocks/old", "assets/rocks/big.glb"}},
+		"search goes deeper":             {anyKind, "assets", "BIG", []string{"assets/rocks/big.glb", "assets/rocks/old/big rock.glb"}},
+		"search in other folders":        {anyKind, "assets/rocks", "hero", []string{"assets/hero.png"}},
+		"every word":                     {anyKind, "assets", "rock old", []string{"assets/rocks/old/big rock.glb"}},
+		"search by folder":               {image, "assets", "rocks", []string{"assets/rocks/moss.png"}},
+		"not by its ending":              {anyKind, "assets", "glb", nil},
+		"nothing":                        {model, "assets/sounds", "", nil},
+		"the font of the engine":         {font, "assets", "", []string{"pixel"}},
+		"entries, which have no folders": {assetKind{table: "towers"}, "assets", "", []string{"archer", "assets/v1.5"}},
+		"all of a key counts":            {assetKind{table: "towers"}, "assets", "1.5", []string{"assets/v1.5"}},
+		"templates":                      {templateKind, "assets", "", []string{"arrow"}},
+		"scenes":                         {sceneKind, "assets", "", []string{"main"}},
+		"only what is in the folder":     {anyKind, "assets", "main", nil},
 	} {
 		var got []string
-		for _, card := range cardsIn(someFiles, c.kind, c.folder, c.search) {
+		for _, card := range cardsIn(all, c.kind, c.folder, c.search) {
 			got = append(got, card.path())
 		}
 		assert.Equal(t, c.want, got, name)
@@ -55,10 +65,15 @@ func TestWhatIsNotMissing(t *testing.T) {
 	m := newModel()
 	m.dir.Set(t.TempDir())
 	require.NoError(t, os.WriteFile(filepath.Join(m.dir.Get(), "elsewhere.png"), nil, 0o644))
-	assert.False(t, m.isMissing("elsewhere.png", nil), "a path outside of the folder can be right too")
-	assert.False(t, m.isMissing(noChoice, nil))
-	assert.False(t, m.isMissing(api.PixelFont, nil), "the engine has that one")
-	assert.True(t, m.isMissing("assets/gone.png", nil))
+	image := assetKind{file: api.FileImage}
+	assert.False(t, m.isMissing(asset{image, "elsewhere.png"}, nil), "a path outside of the folder can be right too")
+	assert.False(t, m.isMissing(asset{image, ""}, nil))
+	assert.False(t, m.isMissing(pixelFont, nil), "the engine has that one")
+	assert.True(t, m.isMissing(asset{image, "assets/gone.png"}, nil))
+	assert.True(t, m.isMissing(asset{sceneKind, "gone"}, nil))
+	assert.False(t, m.isMissing(asset{assetKind{table: "towers"}, "gone"}, nil), "the game has not said what there is")
+	m.tables.Set([]session.Table{{Name: "towers"}})
+	assert.True(t, m.isMissing(asset{assetKind{table: "towers"}, "gone"}, nil))
 }
 
 func TestThumbnails(t *testing.T) {
@@ -121,7 +136,7 @@ func TestThumbnailsThatTheGameDraws(t *testing.T) {
 	now := time.Now()
 	times := map[string]time.Time{"templates/goblin.toml": now, "assets/rock.glb": now, "assets/skin.png": now}
 	thumbs.follow("game", times, nil)
-	goblin, rock := session.File{Path: "templates/goblin.toml", Kind: templateKind}, session.File{Path: "assets/rock.glb", Kind: api.FileModel}
+	goblin, rock := session.File{Path: "templates/goblin.toml", Kind: api.FileTemplate}, session.File{Path: "assets/rock.glb", Kind: api.FileModel}
 	assert.Nil(t, thumbs.of(goblin))
 	assert.Equal(t, goblin.Path, next())
 	assert.Nil(t, thumbs.of(rock))

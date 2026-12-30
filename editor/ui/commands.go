@@ -139,7 +139,7 @@ func viewCommands(m *workbench) []command {
 	}
 }
 
-// rowCommands are for the rows of lists, the same for every workbench.
+// rowCommands are for the rows of lists and of the inspector, the same for every workbench.
 func (m *workbench) rowCommands() {
 	of := func(remove verb) []command {
 		return []command{
@@ -155,6 +155,7 @@ func (m *workbench) rowCommands() {
 	references[0].apart = true
 	m.commands.on(aReference, command{id: goToID, label: "Go to It", can: isRow, do: func(of thing) { m.follow(of.at) }})
 	m.commands.on(aReference, references...)
+	m.commands.on(aField, command{id: "clear", label: "Clear", can: hasValue, do: func(of thing) { of.field.clear() }})
 }
 
 // menuItemsIn returns what a menu of the menu bar has.

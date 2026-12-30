@@ -107,7 +107,7 @@ type sheetPicture struct {
 
 func (s *sheetPicture) loadImage(m *workbench, name string) error {
 	if name == "" {
-		return errors.New("the sheet has no image yet: write its path next to Image, such as assets/hero.png")
+		return errors.New("the sheet has no image yet: choose one next to Image")
 	}
 	err := s.load(filepath.Join(m.dir.Get(), name))
 	var inPath *fs.PathError

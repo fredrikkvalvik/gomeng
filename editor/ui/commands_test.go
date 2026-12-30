@@ -16,6 +16,7 @@ var threes = yard.With("data/cards.toml", `format = 1
 
 [[entry]]
 key = "shot"
+next = "wall"
 levels = [{ damage = 1 }, { damage = 2 }, { damage = 3 }]
 parts = ["archer", "cannon", "wall"]
 `).With("data/towers.toml", `format = 1
@@ -47,6 +48,13 @@ var inMenuOf = map[string]func(e *editortest.Editor, label string){
 	},
 	"row":       func(e *editortest.Editor, label string) { pickInList(e, "Levels", label) },
 	"reference": func(e *editortest.Editor, label string) { pickInList(e, "Parts", label) },
+	"field": func(e *editortest.Editor, label string) {
+		e.Table("cards", func(cards *editortest.Table) {
+			cards.Entry("shot", func(shot *editortest.Entry) {
+				shot.Field("Next", func(next *editortest.Field) { next.Pick(label) })
+			})
+		})
+	},
 	"table":     func(e *editortest.Editor, label string) { pickInProject(e, "towers", label) },
 	"scene":     func(e *editortest.Editor, label string) { pickInProject(e, "boss", label) },
 	"scenes":    func(e *editortest.Editor, label string) { pickInProject(e, "Fights", label) },

@@ -284,7 +284,7 @@ func (f *finder) everything() []found {
 		all = append(all, found{id: "script:" + name, name: name, detail: "script", mark: scriptMark, do: func() { m.openScript(name) }})
 	}
 	for _, file := range m.files.Get() {
-		all = append(all, found{id: "file:" + file.Path, name: path.Base(file.Path), detail: path.Dir(file.Path), mark: mark{iconOf(file.Kind), fileInk}, do: func() {
+		all = append(all, found{id: "file:" + file.Path, name: path.Base(file.Path), detail: path.Dir(file.Path), mark: assetKind{file: file.Kind}.mark(), do: func() {
 			m.browser.start(anyKind, file.Path)
 			m.browser.search.Set(strings.TrimSuffix(path.Base(file.Path), path.Ext(file.Path))) // or it could be far down in its folder
 			m.panels.reveal(filesView)

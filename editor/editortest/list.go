@@ -52,8 +52,7 @@ func (r *Row) Fill(column, text string) {
 // Choose picks a choice in one of its cells.
 func (r *Row) Choose(column, choice string) {
 	r.list.e.t.Helper()
-	r.list.DoubleClick(cell(r.key, column))
-	r.list.e.Click(choice)
+	r.list.Choose(cell(r.key, column), choice)
 }
 
 // Column returns what is in a column of the table in a scope, from top to bottom.

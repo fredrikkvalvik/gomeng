@@ -31,7 +31,7 @@ func TestPickAPictureForAnEntry(t *testing.T) {
 					e.Press("cmd+z")
 					assert.True(t, flags.Sees("hero walk"), "it is one step")
 
-					e.Click("Go back to what Art starts with")
+					art.Pick("Clear")
 					assert.Nil(t, art.InGame())
 				})
 			})

@@ -152,7 +152,7 @@ func (f *form) addControls(place string, box *toolbox, controls []api.ToolContro
 			f.add(rowSpec{key: place + c.ID, name: c.Label, kind: boolRow, inside: !box.stays, value: c.Value, change: keep})
 		case api.ToolChoice:
 			shape := api.Shape{Kind: api.KindString, Choices: c.Choices}
-			f.add(rowSpec{key: place + c.ID, name: c.Label, kind: choiceRow, inside: !box.stays, value: c.Value, options: f.m.optionsFor(shape, c.Value), change: keep})
+			f.add(rowSpec{key: place + c.ID, name: c.Label, kind: choiceRow, inside: !box.stays, value: c.Value, options: optionsFor(shape, c.Value), change: keep})
 		case api.ToolButton:
 			f.rows = append(f.rows, row{kind: toolButtonRow, key: place + c.ID, label: c.Label, tool: box.name, control: c.ID, inside: !box.stays})
 		case api.ToolMenu:
@@ -178,8 +178,8 @@ func (f *form) addToolField(place string, box *toolbox, c api.ToolControl, of ta
 		inner, _ := data.Spot{Value: c.Value}.At(api.Types{}, c.Path...)
 		now := orStart(inner.Value, data.EmptyOf(c.Shape))
 		f.add(rowSpec{
-			key: place + c.ID, name: c.Label, kind: kindOfShape(c.Shape), inside: !box.stays, table: c.Shape.RefersTo, file: c.Shape.File,
-			options: f.m.optionsFor(c.Shape, now), value: now,
+			key: place + c.ID, name: c.Label, kind: kindOfShape(c.Shape), inside: !box.stays, refers: referredBy(c.Shape),
+			options: optionsFor(c.Shape, now), value: now,
 			change: func(v api.Value) error {
 				f.m.changeRemembered(box.name, c.ID, v)
 				return nil

@@ -102,6 +102,12 @@ grow = [{ at = 0, value = 1 }, { at = 0.5, value = 3 }, { at = 1, value = -1 }]
 key = "wall"
 `)
 
+// packed is yard with a kit that says nothing, and with something of each kind to put in it.
+var packed = yard.With("data/kits.toml", "format = 1\n\n[[entry]]\nkey = \"small\"\n").
+	With("data/sheets.toml", animated["data/sheets.toml"]).With("assets/hero.png", animated["assets/hero.png"]).
+	With("assets/rock.glb", "glTF").With("assets/sounds/click.wav", "").With("assets/sounds/bell.ogg", "").With("assets/letters.ttf", "").
+	With("templates/rock.toml", quarry["templates/rock.toml"])
+
 // raided is yard with raids. The dawn has two groups, and the first of them two ranks.
 var raided = yard.With("data/raids.toml", `format = 1
 
@@ -111,7 +117,7 @@ groups = [
   { count = 2, of = "archer", ranks = [{ damage = 1 }, { damage = 2, wait = 5 }] },
   { count = 3, of = "wall" },
 ]
-`)
+`).With("templates/rock.toml", quarry["templates/rock.toml"])
 
 // armed is yard with shots, which go along a path. The arrow says nothing.
 var armed = yard.With("data/shots.toml", `format = 1
@@ -656,11 +662,27 @@ type Group struct {
 	Carry  []Effect
 }
 
-// Herald is a script with a list of structs.
-type Herald struct{ Calls []Level }
+// Herald is a script with a list of structs, and one of references.
+type Herald struct {
+	Calls []Level
+	Seeks []script.Ref[Tower]
+}
 
 func (h *Herald) ScriptName() string             { return "Herald" }
 func (h *Herald) Update(script.Context, float64) {}
+
+// Kit is an entry of the table kits, with a field for each kind of thing that it can refer to.
+type Kit struct {
+	Tower  script.Ref[Tower]
+	Sheet  script.Ref[script.Sheet]
+	Image  script.ImageFile
+	Model  script.ModelFile
+	Sound  script.SoundFile
+	Font   script.FontFile
+	Rises  script.TemplateName
+	Leads  script.SceneName
+	Sounds []script.SoundFile
+}
 
 // Flag is an entry of the table flags.
 type Flag struct{ Art script.Sprite }
@@ -727,6 +749,7 @@ func init() {
 	script.RegisterData("towers", func() Tower { return Tower{Range: 3} })
 	script.RegisterData("cards", func() Card { return Card{Copies: 1, Reach: 3, Does: "blocks", Size: script.Vec2{X: 1, Y: 1}} })
 	script.RegisterData("shots", func() Shot { return Shot{} })
+	script.RegisterData("kits", func() Kit { return Kit{Tower: "wall"} })
 	script.RegisterData("flags", func() Flag { return Flag{Art: script.Sprite{Sheet: "hero", Frame: 2}} })
 	script.RegisterTool("Paint", func(t *script.Tool, f *Flag) { t.Field(&f.Art) })
 	script.RegisterWorkbench("Flag", func(w *script.Workbench[Flag]) { // without a preview

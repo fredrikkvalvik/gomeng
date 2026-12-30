@@ -156,7 +156,7 @@ func newModel() *model {
 		}
 	}, func(file string) { m.session().DrawThumbnail(file, thumbnailSide) })
 	m.snapping = newSnapping()
-	m.browser = newFileBrowser(m.workbench, "files", m.openCard)
+	m.browser = newFileBrowser(m.workbench, "files", m.assets, m.openCard)
 	m.finder = newFinder(m)
 	m.browser.drags, m.browser.about = true, m.cardThing
 	m.panel = newScenePanel(m)
@@ -250,7 +250,7 @@ func (m *model) showEntity() []row {
 		if of.Component != scene.TransformIndex {
 			typ = state.Components[of.Component].Type
 		}
-		form.add(rowSpec{limits: limitsOf(typ, api.FieldShape{Name: name, Shape: known.Shape}), link: m.linkRow(state, of), key: key, name: name, kind: kind, options: m.optionsFor(known.Shape, v), table: known.Shape.RefersTo, file: known.Shape.File, value: v, change: func(v api.Value) error {
+		form.add(rowSpec{limits: limitsOf(typ, api.FieldShape{Name: name, Shape: known.Shape}), link: m.linkRow(state, of), key: key, name: name, kind: kind, options: optionsFor(known.Shape, v), refers: referredBy(known.Shape), value: v, change: func(v api.Value) error {
 			return m.edit(edit(v))
 		}, changeItem: func(v api.Value, item int) error {
 			made := edit(v)
@@ -333,7 +333,7 @@ func (m *model) showEntity() []row {
 		}
 		for _, f := range c.Fields {
 			inner, ok := on.all.At(on.types, f.Name)
-			if ok && c.Script != "" && len(inner.Shape.Tools) == 0 && (isItems(inner.Shape, false) || isGroup(inner.Shape)) {
+			if ok && c.Script != "" && len(inner.Shape.Tools) == 0 && (isItems(inner.Shape) || isGroup(inner.Shape)) {
 				form.addField(on, []string{f.Name}, rowSpec{key: on.place + "/" + f.Name, link: m.linkRow(state, scene.OwnField{Component: i, Field: f.Name})})
 				continue
 			}
