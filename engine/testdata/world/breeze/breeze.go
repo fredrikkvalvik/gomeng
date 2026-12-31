@@ -4,7 +4,7 @@ package breeze
 import "github.com/fredrikkvalvik/gomeng/engine/script"
 
 func init() {
-	script.Compile(New, Carry, Blown, Settings{}, Moved{}, Weather{}, Sail{})
+	script.Compile(New, Carry, Blown, WhenBlown, Settings{}, Moved{}, Weather{}, Sail{})
 	script.RegisterComponent(func() Sail { return Sail{Way: script.Vec2{X: 10}, Weight: 1} })
 }
 
@@ -30,6 +30,7 @@ type Moved struct{ Distance float64 }
 type Weather struct {
 	settings Settings
 	kept     kept
+	then     []func()
 }
 
 type kept struct {
@@ -56,9 +57,20 @@ func Carry(on script.Subject, way script.Vec2) { script.Loaded[*Weather](on).kep
 // Blown says for how many seconds the wind has blown.
 func Blown(in script.InGame) float64 { return script.Loaded[*Weather](in).kept.Seconds }
 
+// WhenBlown calls do once, in the next AfterScripts.
+func WhenBlown(in script.InGame, do func()) {
+	w := script.Loaded[*Weather](in)
+	w.then = append(w.then, do)
+}
+
 // AfterScripts moves what is carried.
 func (w *Weather) AfterScripts(game script.Game, dt float64) {
 	w.kept.Seconds += dt
+	then := w.then
+	w.then = nil
+	for _, do := range then {
+		do()
+	}
 	strength := w.settings.Strength
 	if w.settings.Gust != nil {
 		strength *= w.settings.Gust(w.kept.Seconds)

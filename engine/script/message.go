@@ -123,10 +123,8 @@ func (h *Host) Waiting() (int, error) { return len(h.waiting) + len(h.round), ni
 func (h *Host) Deliver() (warnings []string, err error) {
 	defer catch(&err)
 	if len(h.round) == 0 {
-		letters := h.waiting
-		h.waiting = nil
-		for _, l := range letters {
-			h.round = append(h.round, h.address(l)...)
+		if err := h.Assign(); err != nil {
+			return nil, err
 		}
 	}
 	for len(h.round) > 0 {
@@ -140,6 +138,17 @@ func (h *Host) Deliver() (warnings []string, err error) {
 	warnings = h.warnings
 	h.warnings = nil
 	return warnings, nil
+}
+
+// Assign decides which scripts get the messages that are waiting. Those that are made later
+// get none of them, also if their entity has the ID that a message was sent to.
+func (h *Host) Assign() error {
+	letters := h.waiting
+	h.waiting = nil
+	for _, l := range letters {
+		h.round = append(h.round, h.address(l)...)
+	}
+	return nil
 }
 
 // Receiving returns the script that got a message last.

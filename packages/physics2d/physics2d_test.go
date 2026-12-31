@@ -638,6 +638,19 @@ func TestASceneThatStartsOver(t *testing.T) {
 	}
 }
 
+// The crate touches the floor in the very update in which the scene starts over.
+func TestTouchedInTheLastUpdateOfAScene(t *testing.T) {
+	y := newYard(t, "pit")
+	y.SetField(y.Find("Floor"), "Next", "pit")
+	y.Step()
+	y.Wait(0.1)
+	for name, other := range map[string]string{"Crate": "Floor", "Floor": "Crate"} {
+		touched, parted := y.heard(y.Find(name))
+		assert.Equal(t, []string{other}, touched, "only in this run")
+		assert.Empty(t, parted)
+	}
+}
+
 func TestWhatWasTouchedIsGone(t *testing.T) {
 	for name, reload := range map[string]bool{"at once": false, "after a reload": true} {
 		t.Run(name, func(t *testing.T) {

@@ -73,7 +73,8 @@ type Game interface {
 	// Entity returns what a reference points to, or false if that is gone or nothing.
 	Entity(ref EntityRef) (Entity, bool)
 	// Send gives a message to the scripts on an entity. It arrives in the next update,
-	// before they do anything else. Nothing has to handle it.
+	// before they do anything else, unless the scene of the entity ends before that. Nothing
+	// has to handle it.
 	Send(to EntityRef, message any)
 	// Each calls do with all that is wanted, until it returns false: first in the current
 	// scene, then in the global one. component is nil for a script. Use script.All.

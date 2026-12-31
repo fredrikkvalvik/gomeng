@@ -121,6 +121,8 @@ The host keeps the handlers of every message type in the order of the scripts' I
 
 The engine sends messages too, with `game.post`, which uses `Manager.Post`. Their types are in `engine/api`, because they do cross into the interpreter, and `engine/script` gives them their names for scripts. They arrive first, and nothing has to handle them.
 
+A message belongs to the run of the scene that it was sent in, and goes with it. What scripts send in an update has arrived before the scene changes. What a system sends in `AfterScripts` or `AfterUpdate` still waits then. So `newWorld` calls `Manager.Assign` before it attaches scripts: the host decides which scripts get the messages that wait, and drops those for scripts that are gone when it delivers. The global scene still gets its messages, and announcements too. The new scene gets none, although its entities can have the same IDs.
+
 ### Timers and animations
 
 Both are in `script/time.go` and belong to one script instance. `Host.Update` moves them on, right after the script's own `Update`, so they stand still whenever the script does.

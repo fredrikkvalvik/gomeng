@@ -95,6 +95,18 @@ func (d *Doer) Update(ctx script.Context, dt float64) {
 		e.SetText("nowhere to go")
 	case "switch":
 		ctx.SwitchScene(d.Next)
+	case "send": // so late that it waits when the scene changes
+		breeze.WhenBlown(ctx, func() {
+			ctx.Send(ctx.Ref(), Greeting{From: ctx.Ref()})
+			ctx.Send(d.Whom, Born{Entity: ctx.Ref()})
+		})
+		ctx.SwitchScene(d.Next)
+	case "announce": // as late
+		breeze.WhenBlown(ctx, func() {
+			ctx.Announce(Greeting{From: ctx.Ref()})
+			ctx.Announce(Born{Entity: ctx.Ref()})
+		})
+		ctx.SwitchScene(d.Next)
 	case "quit":
 		ctx.Quit()
 	}

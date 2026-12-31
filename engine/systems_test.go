@@ -59,6 +59,53 @@ func TestSystem(t *testing.T) {
 	assert.Empty(t, g.ScriptProblem())
 }
 
+// What a system sends waits for the next update, and the scene can change before that.
+func TestMessagesOfASystemGoWithTheScene(t *testing.T) {
+	newGale := func(t *testing.T) *game {
+		g := newSmall(t, "")
+		require.NoError(t, g.Load(fromFile(t, "scenes/gale.toml")))
+		require.NoError(t, g.add(g.global, []scene.EntityData{kite("stays", "")}))
+		return g
+	}
+	moves := func(t *testing.T, g *game, id string) int64 { return field(t, g, g.Entity(id), "Moves").Int }
+
+	t.Run("it starts over", func(t *testing.T) {
+		g := newGale(t)
+		g.wishes.scene = api.RefTo[api.SceneRef]("gale")
+		g.step(0.5)
+		assert.Zero(t, moves(t, g, "kite1"), "the wind has moved the one before")
+		assert.EqualValues(t, 1, moves(t, g, "stays"))
+		g.step(0.5)
+		g.step(0.5)
+		assert.EqualValues(t, 1, moves(t, g, "kite1"))
+	})
+	t.Run("the editor stops it", func(t *testing.T) {
+		g := newGale(t)
+		g.step(0.5)
+		require.NoError(t, g.Load(fromFile(t, "scenes/gale.toml")))
+		g.begin()
+		assert.Zero(t, moves(t, g, "kite1"))
+	})
+	t.Run("the other scene is not there", func(t *testing.T) {
+		logs := logged(t)
+		g := newGale(t)
+		g.wishes.scene = api.RefTo[api.SceneRef]("missing")
+		g.step(0.5)
+		g.step(0.5)
+		assert.Contains(t, logs.String(), "scene not switched")
+		assert.EqualValues(t, 1, moves(t, g, "kite1"), "so this one goes on")
+	})
+	t.Run("a reload", func(t *testing.T) {
+		g := newGale(t)
+		g.step(0.5)
+		saved, err := g.Save()
+		require.NoError(t, err)
+		require.NoError(t, g.Load(saved))
+		g.begin()
+		assert.EqualValues(t, 1, moves(t, g, "kite1"), "the scene goes on")
+	})
+}
+
 func TestStateOfASystem(t *testing.T) {
 	g := newSmall(t, "")
 	add(t, g, kite("kite1", ""))

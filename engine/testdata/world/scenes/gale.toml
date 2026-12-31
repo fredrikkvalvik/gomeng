@@ -1,0 +1,11 @@
+format = 1
+
+[[entity]]
+id = "kite1"
+name = "Kite"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Script"
+name = "Kite"
+fields = { Way = [10.0, 0.0] }

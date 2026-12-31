@@ -281,6 +281,24 @@ func TestSwitchScene(t *testing.T) {
 	assert.Zero(t, births(t, g), "the global scene starts over too")
 }
 
+// A scene that starts over has entities with the same IDs, but they are others.
+func TestMessagesGoWithTheirScene(t *testing.T) {
+	for _, do := range []string{"send", "announce"} {
+		t.Run(do, func(t *testing.T) {
+			logs := logged(t)
+			g := newSmall(t, do)
+			setFirst(t, g, "Next", textValue("main"))
+			setFirst(t, g, "Whom", entityValue("global"))
+			g.step(1)
+			for _, name := range []string{"First", "Second"} {
+				assert.Equal(t, entityValue(""), field(t, g, named(g, name), "Heard"), "%s was not there when it was sent", name)
+			}
+			assert.EqualValues(t, 3+1+3, births(t, g), "the global scene goes on, so it hears what was sent")
+			assert.Empty(t, logs.String())
+		})
+	}
+}
+
 // player is an editor that plays the game.
 type player struct {
 	editorlink.Link

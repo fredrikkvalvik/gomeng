@@ -40,6 +40,9 @@ func (g *game) newWorld(state scene.State) (*world, error) {
 	if w.file != "" {
 		g.warnOfLacks(w.file, s)
 	}
+	if g.scripts != nil { // a thumbnail has none
+		g.scripts.Assign()
+	}
 	if err := g.follow(w); err != nil {
 		g.end(w)
 		return nil, err

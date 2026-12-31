@@ -259,6 +259,8 @@ func (h *Interpreted) Handles(entity string, message any) (bool, error) {
 	return call1[bool](h, "Handles", entity, message)
 }
 
+func (h *Interpreted) Assign() error { return h.call("Assign") }
+
 func (h *Interpreted) Waiting() (int, error) { return call1[int](h, "Waiting") }
 
 func (h *Interpreted) Deliver() ([]string, error) { return call1[[]string](h, "Deliver") }

@@ -17,6 +17,7 @@ type Host interface {
 	Settle(id int) error
 	Post(entity string, message any) error
 	Handles(entity string, message any) (bool, error)
+	Assign() error
 	Waiting() (int, error)
 	Deliver() (warnings []string, err error)
 	Receiving() (int, error)

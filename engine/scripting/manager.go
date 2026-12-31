@@ -333,6 +333,14 @@ func (m *Manager) Post(entity string, message any) {
 	}
 }
 
+// Assign keeps the messages that are waiting for the scripts that are attached now. Call it
+// before the scripts of another scene are attached: its entities can have the same IDs.
+func (m *Manager) Assign() {
+	if err := m.host.Assign(); err != nil {
+		m.logger().Error("messages of scripts not assigned", "error", err)
+	}
+}
+
 // Handles says if a script on an entity handles messages of the type that
 // message has.
 func (m *Manager) Handles(entity string, message any) bool {
