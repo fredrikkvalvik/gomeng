@@ -55,7 +55,10 @@ func TestTheWorkbenchOfParticles(t *testing.T) {
 			})
 		}
 		shows("smoke", "5")
-		e.Panel("Part", func(part *editortest.Scope) { part.Fill("Burst", "6") })
+		e.Panel("Part", func(part *editortest.Scope) {
+			assert.Equal(t, "how many there are at once at the start", part.Description("Burst"))
+			part.Fill("Burst", "6")
+		})
 		assert.Equal(t, 6, parts()[0].Burst)
 		click("fire")
 		shows("fire", "20")

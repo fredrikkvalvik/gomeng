@@ -947,6 +947,7 @@ A script imports `engine/script` for everything about itself, about entities and
 | [`random`](#luck) | Luck that can be repeated |
 | [`physics2d`](#physics) | Things that fall, bounce and stop each other |
 | [`trajectory`](#draw-how-something-flies) | How something flies from one place to another |
+| [`particles`](#explosions-fire-and-smoke) | Explosions, fire, smoke and sparks |
 
 Import a package at the top of the script that uses it:
 
@@ -3586,6 +3587,116 @@ In the middle of a workbench is its **surface**, which shows the preview, large.
 5. Go back to the workbench of the cannon and press Cmd+Z. The arc is as it was, and the archer keeps its new range. Press Cmd+Z in the main window, and that is as before too.
 6. Close the workbench of the cannon with Cmd+W. Its values can be changed in the main window again.
 
+## Explosions, fire and smoke
+
+An explosion is made of many small pictures that fly apart and fade away. Each of them is a **particle**. The package `packages/particles` shows them, in 2D and in 3D.
+
+What an explosion looks like is an **effect**, an entry of [data](#data). It consists of **parts**: one for the sparks and one for the smoke, for example. A part says how many particles there are, where they go, and how they look at the start and at the end. You make an effect by looking at it while it plays again and again in the editor.
+
+### Try it: an explosion
+
+This is for [Coin Hunt](#your-first-own-game). It needs only its player.
+
+1. A game lists the packages with a [system](#components-and-systems-of-a-package) that it uses in `Host`. Change `scripts/scripts.go` to this. If there are other systems in the list already, keep them, with commas between them:
+
+```go
+// Package scripts holds the game's scripts, one per file.
+package scripts
+
+import (
+	"github.com/fredrikkvalvik/gomeng/engine/script"
+	"github.com/fredrikkvalvik/gomeng/packages/particles"
+	"github.com/fredrikkvalvik/gomeng/packages/sound"
+)
+
+// Host is how the engine gets at the scripts in this package, and at the systems that the game
+// uses.
+func Host() *script.Host { return script.NewHost(sound.New(), particles.New()) }
+```
+
+2. Create `scripts/bomb.go`:
+
+```go
+package scripts
+
+import (
+	"github.com/fredrikkvalvik/gomeng/engine/script"
+	"github.com/fredrikkvalvik/gomeng/packages/particles"
+)
+
+func init() {
+	script.Register(func() script.Script { return &Bomb{} })
+}
+
+// Bomb goes off when the player presses Enter or Space.
+type Bomb struct {
+	Boom particles.EffectRef // what is seen then
+}
+
+func (b *Bomb) ScriptName() string { return "Bomb" }
+
+func (b *Bomb) Handlers() []script.Handler { return []script.Handler{script.On(b.press)} }
+
+func (b *Bomb) press(ctx script.Context, pressed script.KeyPressed) {
+	if pressed.Is(script.ActionConfirm) {
+		particles.Play(ctx, b.Boom)
+	}
+}
+```
+
+3. In the editor, click the arrow above the list, then **effects** under **Data**, and then the plus above the table. Change the **Key** of the new entry to `boom`, and press Enter. The preview shows sparks, again and again.
+4. Click the button with the small window, on the right of the line **effects** in the inspector. The [workbench](#the-workbench-of-an-entry) of the effect opens. On the left are its parts, and on the right are the values of the selected one.
+5. Set the **Speed** of the sparks to 300 and their **Gravity** to 200. They fly further now, and fall.
+6. Click **Add** on the left. There is one more part, which looks like the first one did, and it is selected. Call it `smoke`. Set **Burst** to 12, **Life** to 2, **Speed** to 60, **Gravity** to -30, and both numbers of **Size** to 40. Set **Color** to `#808080` and **EndColor** to `#40404000`, and turn **Glow** off.
+7. The smoke covers the sparks, because later parts are in front. Choose **Effect > Move Up** in the menu bar.
+8. Close the window with Cmd+W. Go to the scene `main`, select the player, and add the **Script: Bomb**. Choose `boom` as its **Boom**.
+9. Press **Play**, and then Space. Walk away: the smoke stays behind. Leave the game open, change a color of the effect, and press Space again.
+
+### What a part can do
+
+Rest the mouse on the name of a field to see what it means. These do most of the work:
+
+| Fields | What they are for |
+|---|---|
+| `Burst`, `Life` | How many particles there are at once at the start, and how many seconds each one is there |
+| `Rate`, `Delay`, `Time` | How many more come in a second, when that begins, and how long it goes on |
+| `Way`, `Spread` | Where they go, and how many degrees to each side of that. Without a `Way`, they go everywhere. |
+| `Speed`, `Drag`, `Gravity` | How fast they begin, how fast they slow down, and how fast they fall. With a `Gravity` below 0 they rise, as smoke does. |
+| `Look` | An image, or an [animation](#images-that-move). Without one, a particle is a rectangle. |
+| `Size`, `Scale` | How large they are, and a curve for how that changes during their life |
+| `Color`, `EndColor` | They go from one color to the other. Two more digits say how solid it is: `#ffcc0080` is half see-through, and one that ends with `00` fades away. |
+| `Glow` | They add light to what is behind them. Many on top of each other get bright, as fire does. |
+| `Vary` | How different they are. With 0.3, each has between 70 and 100 percent of the `Speed`, `Life`, `Size` and `Spin`. |
+
+Soft round images look best for fire and smoke: white, and see-through towards the edge. `Color` gives them their color. Make them about as large as they are shown, because large images take longer to draw.
+
+In the menu **Effect** of the workbench, **Duplicate** copies the selected part, and **Delete** removes it, as the key Delete does.
+
+### Something that burns all the time
+
+A torch has the component **particles.Emitter**: its effect goes on as long as the entity is there and is not hidden.
+
+1. Add an effect `flame`, and open its workbench. Set **Burst** to 0, **Rate** to 60 and **Life** to 0.5. Set the `Y` of **Way** to -1, because up is less in 2D, and **Spread** to 15. Set both numbers of **Size** to 12.
+2. In the scene `main`, add an entity called `Torch`, and give it the component **particles.Emitter** with the **Effect** `flame`.
+3. Press **Play**. Drag the torch in the scene, and it burns there.
+
+`Play` leaves out a part with a `Rate` and no `Time`, because it would never end. The log says so.
+
+### Explosions in 3D
+
+Turn on **In3D** at the bottom of the panel with the parts. The surface shows the effect in the 3D world, and dragging turns the view. An entity with a `Transform3D` can play it, with the same script.
+
+- A unit is a metre, so numbers are much smaller than in 2D: a `Speed` of 8 and a `Size` of 0.3 are good for sparks. **Add** begins with these when **In3D** is on.
+- Up is more in 3D. For a flame, the `Y` of `Way` is 1.
+- Particles always face the camera, and what is in front of them hides them.
+
+### More about playing effects
+
+- `particles.PlayAt(ctx, b.Boom, at, turn)` plays an effect at another place, turned by some degrees. In 3D, that is `PlayAt3D`, which takes the direction that the front of the effect faces: away from a wall that was hit, for example.
+- What plays goes on when its entity is destroyed, and ends when the scene does. It stops in a pause, unless the entity is `Realtime`.
+- A game has at most 5000 particles at once. After that no new ones come until others are gone.
+- Many large particles on top of each other take the longest to draw. If a game gets slow, use fewer or smaller ones, and a shorter `Life`.
+
 ## Making your own tools
 
 The editor has fields for numbers and names, but your game may need more: a brush that plants trees, a button that makes a harder level out of an easy one, or lines that you drag. You can add such a **tool** to the editor yourself. It is a function in your scripts. You see it in the inspector as a button with its name, and a click on that opens it.
@@ -3878,6 +3989,118 @@ A system can also use parts of the engine. `Loaded` finds them, as in `script.Lo
 | `script.Audio` | Says how long the file of a sound is |
 
 To take a package out of a game, remove its system from the list in `Host`, and everything in your scripts that uses it. The editor builds the game again, and what the package added is gone. Your files stay as they are: its components are still in the scenes, and the inspector says that the game does not have them. In the same way, the editor says if a file in `data` belongs to nothing.
+
+### Try it: a package that draws health bars
+
+A system can draw. It returns a list of pictures, and the engine shows them until the next update. A picture is not an entity: you cannot click it or find it in the list of the scene. That is good for what follows from something else, such as a bar above everything that has health.
+
+1. In the folder of [Coin Hunt](#your-first-own-game), create `lifebar/lifebar.go`:
+
+```go
+// Package lifebar draws a bar above everything that has health.
+package lifebar
+
+import "github.com/fredrikkvalvik/gomeng/engine/script"
+
+func init() {
+	script.RegisterComponent(func() Health { return Health{Now: 10, Most: 10, Above: 24} })
+	script.Compile(New, Hurt, Health{})
+}
+
+// Health is how much an entity can take.
+type Health struct {
+	Now   float64 `least:"0"` // how much is left
+	Most  float64 `above:"0"` // how much there is when nothing is missing
+	Above float64 // how far the bar is above the middle of the entity, in units
+}
+
+// Bars draws the bars of one game.
+type Bars struct {
+	pictures []script.Picture
+}
+
+// New makes the system.
+func New() script.Loader { return script.NewLoader(func() *Bars { return &Bars{} }) }
+
+// Hurt takes some health away.
+func Hurt(who script.Subject, by float64) {
+	e, ok := who.Game().Entity(who.Ref())
+	if !ok {
+		return
+	}
+	if health, ok := script.Get[Health](e); ok {
+		health.Now = max(health.Now-by, 0)
+		script.Set(e, health)
+	}
+}
+
+const width, height = 32, 4 // of a bar, in units
+
+// AfterUpdate makes the list of what there is to see.
+func (b *Bars) AfterUpdate(game script.Game, dt float64) {
+	b.pictures = nil
+	for e, health := range script.All[Health](game) {
+		full := width * script.Clamp(health.Now/health.Most, 0, 1)
+		b.pictures = append(b.pictures,
+			script.Picture{
+				Under:    e.Ref(),
+				Position: script.Vec2{Y: -health.Above},
+				Size:     script.Vec2{X: width + 2, Y: height + 2},
+				Tint:     script.Color{R: 0.1, G: 0.1, B: 0.15, A: 1},
+				Layer:    1,
+			},
+			script.Picture{
+				Under:    e.Ref(),
+				Position: script.Vec2{X: (full - width) / 2, Y: -health.Above},
+				Size:     script.Vec2{X: full, Y: height},
+				Tint:     script.Color{R: 0.9, G: 0.25, B: 0.3, A: 1},
+				Layer:    1,
+			})
+	}
+}
+
+// Pictures is what the engine asks for after every update.
+func (b *Bars) Pictures() []script.Picture { return b.pictures }
+```
+
+2. In `scripts/scripts.go`, import `"coin-hunt/lifebar"`, and add `lifebar.New()` to the list in `Host`, after a comma.
+3. Something has to hurt the player. Create `scripts/thorn.go`:
+
+```go
+package scripts
+
+import (
+	"github.com/fredrikkvalvik/gomeng/engine/script"
+
+	"coin-hunt/lifebar"
+)
+
+func init() {
+	script.Register(func() script.Script { return &Thorn{} })
+}
+
+// Thorn hurts its entity when the player clicks it.
+type Thorn struct{}
+
+func (h *Thorn) ScriptName() string { return "Thorn" }
+
+func (h *Thorn) Handlers() []script.Handler { return []script.Handler{script.On(h.click)} }
+
+func (h *Thorn) click(ctx script.Context, clicked script.Clicked) {
+	lifebar.Hurt(ctx, 3)
+}
+```
+
+4. In the scene `main`, select the player. Add the component **lifebar.Health**, the component **Area** with a `Size` of 32 and 32, and the **Script: Thorn**.
+5. Press **Play**. There is a bar above the player, which comes along when it walks. Click the player, and the bar gets shorter.
+
+What a picture has:
+
+- **`Under`** is the entity that it moves with, is turned with and is hidden with. `Position` counts from there. Without an `Under`, it counts from the scene.
+- **`Size`** is in units, and **`Tint`** is a color. A picture with a **`Sprite`** shows an image, and one without is a rectangle. One without a `Tint` cannot be seen, so use `script.White()` for an image as it is.
+- **`Layer`** is added to that of the entity. In the same layer, pictures are in front of entities, and later ones in front of earlier ones.
+
+For the 3D world, a system has a method `Pictures3D`, which returns `script.Picture3D`. These always face the camera.
 
 ### Making a workbench
 

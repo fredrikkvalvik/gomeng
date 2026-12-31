@@ -88,7 +88,7 @@ The owner then asked for one way to choose everything that a field refers to: en
 
 [Plan 061](plans/061-packages-bring-everything.md) lets a package with a system bring data, tools, previews and a workbench too, also in dev builds. It is built and waits for the owner's review.
 
-[Plan 062](plans/062-systems-that-draw.md) lets a system draw, and makes particles with it, in 2D and 3D. Steps 1 and 2 are built: a game can play effects, and the editor has a preview of them. They wait for the owner to try an explosion in both. Measuring, the workbench and the guide come after that.
+[Plan 062](plans/062-systems-that-draw.md) lets a system draw, and makes particles with it, in 2D and 3D. All of it is built. The owner has tried explosions in both. The workbench for effects and the two new parts of the guide wait for the owner's review. How fast particles are drawn has been measured on one fast computer, and not on one with a weak graphics card.
 
 Resting the mouse on the name of a field shows what it means, from its comment in the Go code. It has no plan of its own. It is built, has only been tried in tests without a window, and waits for the owner's review.
 
