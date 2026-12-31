@@ -39,8 +39,7 @@ func explain(err error) error {
 	if errors.Is(err, exec.ErrNotFound) {
 		return errors.New("go is not in PATH: https://go.dev/dl")
 	}
-	var exit *exec.ExitError
-	if errors.As(err, &exit) {
+	if exit, ok := errors.AsType[*exec.ExitError](err); ok {
 		if said := bytes.TrimSpace(exit.Stderr); len(said) > 0 {
 			return errors.New(string(said))
 		}

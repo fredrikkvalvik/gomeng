@@ -456,7 +456,7 @@ func TestSeveralPreviews(t *testing.T) {
 	_, link, conn, received, _ := connect(t)
 	show := func(id int, key string, side int) {
 		t.Helper()
-		require.NoError(t, conn.Send(protocol.ShowPreview{ID: id, Of: protocol.Subject{Table: "towers", Key: key}, Show: protocol.Show{Space: image.Pt(side, side)}}))
+		require.NoError(t, conn.Send(protocol.ShowPreview{ID: id, Of: protocol.Subject{Table: "towers", Key: key}, Space: image.Pt(side, side)}))
 	}
 	keys := func() (all []string) {
 		for _, p := range link.WantsPreviews() {
@@ -490,7 +490,7 @@ func TestSeveralPreviews(t *testing.T) {
 			return all[0].Speed == want[0] && all[1].Speed == want[1]
 		})
 	}
-	require.NoError(t, conn.Send(protocol.ShowPreview{ID: 0, Of: protocol.Subject{Table: "towers", Key: "mage"}, Show: protocol.Show{Space: image.Pt(2, 2)}, Speed: 1}))
+	require.NoError(t, conn.Send(protocol.ShowPreview{ID: 0, Of: protocol.Subject{Table: "towers", Key: "mage"}, Space: image.Pt(2, 2), Speed: 1}))
 	speeds(1, 0)
 	require.NoError(t, conn.Send(protocol.StandStill{On: true}))
 	speeds(0, 0)

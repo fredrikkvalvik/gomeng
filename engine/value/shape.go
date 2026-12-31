@@ -75,10 +75,10 @@ func bitsOf(t reflect.Type) int {
 
 // Of describes a type, and adds the structs in it to Structs.
 func (s *Shapes) Of(t reflect.Type) (api.Shape, error) {
-	if t == reflect.TypeOf(api.Vec2{}) {
+	if t == reflect.TypeFor[api.Vec2]() {
 		return api.Shape{Kind: api.KindList, Vec2: true}, nil
 	}
-	if t == reflect.TypeOf(api.Vec3{}) {
+	if t == reflect.TypeFor[api.Vec3]() {
 		return api.Shape{Kind: api.KindList, Vec3: true}, nil
 	}
 	if isReference(t) {
@@ -97,7 +97,7 @@ func (s *Shapes) Of(t reflect.Type) (api.Shape, error) {
 		return s.ofString(t)
 	case reflect.Slice:
 		item, err := s.Of(t.Elem())
-		return api.Shape{Kind: api.KindList, Item: &item, Curve: t == reflect.TypeOf(api.Curve{})}, err
+		return api.Shape{Kind: api.KindList, Item: &item, Curve: t == reflect.TypeFor[api.Curve]()}, err
 	case reflect.Struct:
 		return s.ofStruct(t)
 	case reflect.Interface:
@@ -125,7 +125,7 @@ func (s *Shapes) ofReference(t reflect.Type) (api.Shape, error) {
 		if shape.Refers.Table == "" {
 			return shape, badReference{fmt.Sprintf("it refers to %s, which is not registered as data: call RegisterData for it first", typ.Name())}
 		}
-		if hasNoName := t.Field(0).Type == reflect.TypeOf(api.Named{}); hasNoName && api.IsCompiled(typ.PkgPath()) {
+		if hasNoName := t.Field(0).Type == reflect.TypeFor[api.Named](); hasNoName && api.IsCompiled(typ.PkgPath()) {
 			return shape, badReference{fmt.Sprintf("it refers to %s of a compiled package: use the reference that the package has, such as type %sRef struct{ script.Ref[%s] }", typ.Name(), typ.Name(), typ.Name())}
 		}
 	}
@@ -133,7 +133,7 @@ func (s *Shapes) ofReference(t reflect.Type) (api.Shape, error) {
 }
 
 func (s *Shapes) ofString(t reflect.Type) (api.Shape, error) {
-	shape := api.Shape{Kind: api.KindString, Color: t == reflect.TypeOf(api.HexColor(""))}
+	shape := api.Shape{Kind: api.KindString, Color: t == reflect.TypeFor[api.HexColor]()}
 	if x, ok := reflect.New(t).Elem().Interface().(Chooser); ok {
 		shape.Choices = x.Choices()
 	}
@@ -141,7 +141,7 @@ func (s *Shapes) ofString(t reflect.Type) (api.Shape, error) {
 }
 
 func (s *Shapes) ofStruct(t reflect.Type) (api.Shape, error) {
-	shape := api.Shape{Kind: api.KindStruct, Sprite: t == reflect.TypeOf(api.Sprite{})}
+	shape := api.Shape{Kind: api.KindStruct, Sprite: t == reflect.TypeFor[api.Sprite]()}
 	if s.ToolsOf != nil {
 		shape.Tools = s.ToolsOf(t)
 	}
@@ -154,8 +154,7 @@ func (s *Shapes) ofStruct(t reflect.Type) (api.Shape, error) {
 	s.Structs = append(s.Structs, api.StructShape{})
 	shape.Struct = at
 	var fields []api.FieldShape
-	for i := 0; i < t.NumField(); i++ {
-		f := t.Field(i)
+	for f := range t.Fields() {
 		if f.Anonymous {
 			return shape, fmt.Errorf("field %s: a struct in data cannot embed another", f.Name)
 		}
@@ -182,8 +181,7 @@ func (s *Shapes) FieldsOf(t reflect.Type) []api.FieldShape {
 	defer func() { s.inScene = false }()
 	in := s.nameOf(t)
 	var fields []api.FieldShape
-	for i := 0; i < t.NumField(); i++ {
-		f := t.Field(i)
+	for f := range t.Fields() {
 		if !f.IsExported() || f.Anonymous {
 			continue
 		}
@@ -230,7 +228,7 @@ func fillStruct(ptr any, fields []api.Field, takes filter) error {
 type filter func(f reflect.StructField, v api.Value) bool
 
 func (takes filter) fill(v api.Value, target reflect.Value) {
-	isVector := target.Type() == reflect.TypeOf(api.Vec2{}) || target.Type() == reflect.TypeOf(api.Vec3{})
+	isVector := target.Type() == reflect.TypeFor[api.Vec2]() || target.Type() == reflect.TypeFor[api.Vec3]()
 	switch {
 	case target.Kind() == reflect.Interface:
 		if block, ok := takes.makeBlock(v, target.Type()); ok {
@@ -275,8 +273,8 @@ func HoldsLists(t reflect.Type) bool {
 	case reflect.Slice, reflect.Interface: // a block can have a list
 		return true
 	case reflect.Struct:
-		for i := 0; i < t.NumField(); i++ {
-			if HoldsLists(t.Field(i).Type) {
+		for field := range t.Fields() {
+			if HoldsLists(field.Type) {
 				return true
 			}
 		}

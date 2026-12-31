@@ -22,7 +22,7 @@ var (
 func TestLinksLeadSomewhere(t *testing.T) {
 	files, err := exec.Command("git", "ls-files", "*.md", "../*.md", ":!plans").Output()
 	require.NoError(t, err)
-	for _, path := range strings.Fields(string(files)) {
+	for path := range strings.FieldsSeq(string(files)) {
 		text, err := os.ReadFile(path)
 		require.NoError(t, err)
 		for _, found := range link.FindAllStringSubmatch(code.ReplaceAllString(string(text), ""), -1) {

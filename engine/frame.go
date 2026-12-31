@@ -180,7 +180,7 @@ func (g *game) imageFrame(path api.ImageRef, edge int, size api.Vec2) visual {
 	if size == (api.Vec2{}) {
 		size = api.Vec2{X: float64(img.Bounds().Dx()), Y: float64(img.Bounds().Dy())}
 	}
-	return frameVisual{frame: frame{image: img, edge: edge}, size: size, style: g.style("")}
+	return frameVisual{image: img, edge: edge, size: size, style: g.style("")}
 }
 
 // buttonVisual returns how a button looks now, or nil if there is nothing to

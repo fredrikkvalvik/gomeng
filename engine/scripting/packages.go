@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"reflect"
 	"runtime/debug"
+	"slices"
 	"strings"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
@@ -49,12 +50,7 @@ func ownModules() func(path string) bool {
 		if in(&info.Main) {
 			return true
 		}
-		for _, m := range info.Deps {
-			if in(m) {
-				return true
-			}
-		}
-		return false
+		return slices.ContainsFunc(info.Deps, in)
 	}
 }
 

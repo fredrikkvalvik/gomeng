@@ -27,7 +27,7 @@ func TestTheCloserTheLargerTheSteps(t *testing.T) {
 func TestTheDialOfAHandleThatTurns(t *testing.T) {
 	flat := toolSpace{flat: scene.Matrix{A: 2, D: 2, X: 100, Y: 50}} // of the preview
 	up := api.Plane{Middle: api.Vec3{X: 10}, X: api.Vec3{Y: -1}, Y: api.Vec3{X: 1}}
-	g := grip{gizmo: gizmo{turns: true, value: valueOf(api.Vec2{X: 0, Y: 20}), at: flat.on(up)}}
+	g := grip{turns: true, value: valueOf(api.Vec2{X: 0, Y: 20}), at: flat.on(up)}
 	d := g.dial(g.at, placedPicture{scale: 3})
 	assert.InDelta(t, 20*2*3, d.radius, 1e-9, "the handle is on it, in points")
 	assert.Zero(t, d.zero(33))
@@ -47,7 +47,7 @@ func TestTheDialOfAHandleThatTurns(t *testing.T) {
 func TestADraggedHandleStaysUnderThePointer(t *testing.T) {
 	handleOn := func(x, y api.Vec3) *gripped {
 		mark := api.ToolMark{ID: "Up", Kind: api.ToolHandle, Points: []api.Vec3{{X: 20}}, Plane: &api.Plane{X: x, Y: y}, Turns: true}
-		view := toolView{toolSpace: toolSpace{flat: scene.Matrix{A: 1, D: 1}}, box: &toolbox{}, marks: []api.ToolMark{mark}}
+		view := toolView{flat: scene.Matrix{A: 1, D: 1}, box: &toolbox{}, marks: []api.ToolMark{mark}}
 		p := &gripped{gizmos: func(*protocol.Placement) []gizmo { return nil }, tools: func() []toolView { return []toolView{view} }}
 		p.newest, p.shown.scale = &protocol.Picture{}, 1
 		return p

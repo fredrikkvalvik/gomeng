@@ -5,6 +5,7 @@ import (
 	"reflect"
 	"slices"
 	"strconv"
+	"strings"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/value"
@@ -64,11 +65,11 @@ func RegisterTool[T any](name string, run func(t *Tool, v *T)) {
 		}
 	}
 	tools[typ] = append(tools[typ], toolType{
-		ToolType: api.ToolType{ID: fullName(typ) + "/" + name, Name: name},
-		typ:      typ,
-		by:       run,
-		fresh:    func() any { return new(T) },
-		run:      func(t *Tool, v any) { run(t, v.(*T)) },
+		ID: fullName(typ) + "/" + name, Name: name,
+		typ:   typ,
+		by:    run,
+		fresh: func() any { return new(T) },
+		run:   func(t *Tool, v any) { run(t, v.(*T)) },
 	})
 }
 
@@ -252,14 +253,14 @@ func (t *Tool) Field(field any) {
 	if !ok {
 		panic(fmt.Sprintf("%T does not point to a field of the %s that the tool got", field, t.target.Type()))
 	}
-	name := ""
+	var name strings.Builder
 	for i, step := range path {
 		if i > 0 {
-			name += "."
+			name.WriteString(".")
 		}
-		name += step
+		name.WriteString(step)
 	}
-	t.add(name, api.ToolControl{Kind: api.ToolField, Label: path[len(path)-1], Path: path})
+	t.add(name.String(), api.ToolControl{Kind: api.ToolField, Label: path[len(path)-1], Path: path})
 }
 
 // pathTo finds the field in a value that a pointer points to.
@@ -378,6 +379,6 @@ func (t *Tool) SetData[T any](key string, entry T) Ref[T] {
 	if err != nil {
 		panic(err)
 	}
-	t.data = append(t.data, api.ToolEntry{Table: tableOf[T]().name, DataEntry: api.DataEntry{Key: key, Fields: fields}})
+	t.data = append(t.data, api.ToolEntry{Table: tableOf[T]().name, Key: key, Fields: fields})
 	return refTo[T](key)
 }

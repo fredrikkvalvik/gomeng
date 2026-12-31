@@ -108,8 +108,7 @@ func (s *sheetPicture) loadImage(m *workbench, name string) error {
 		return errors.New("the sheet has no image yet: choose one next to Image")
 	}
 	err := s.load(filepath.Join(m.dir.Get(), name), m.writtenAt(name))
-	var inPath *fs.PathError
-	if errors.As(err, &inPath) {
+	if inPath, ok := errors.AsType[*fs.PathError](err); ok {
 		err = inPath.Err // without the whole path, which leaves no room for the reason
 	}
 	if err != nil {

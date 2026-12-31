@@ -163,7 +163,7 @@ func (s *Session) usesOf(name string, of *scene.Scene) (uses []Use, err error) {
 	for _, e := range of.Entities() {
 		at, in := Place{Scene: name, Entity: e.ID()}, SceneTitle(name)+", "+e.Name
 		if p := e.Placed(); p != nil && p.Top == e.ID() {
-			uses = append(uses, Use{Reference: data.Reference{To: data.Target{Kind: api.TemplateRef{}.RefersTo(), Name: p.Template}}, At: at, In: in})
+			uses = append(uses, Use{To: data.Target{Kind: api.TemplateRef{}.RefersTo(), Name: p.Template}, At: at, In: in})
 		}
 		for i, c := range e.Components {
 			known, fields, err := lacks.FieldsOf(s.components, *s.data.types, c)

@@ -160,10 +160,8 @@ func declares(file *ast.File, name string) bool {
 						return true
 					}
 				case *ast.ValueSpec:
-					for _, of := range spec.Names {
-						if is(of) {
-							return true
-						}
+					if slices.ContainsFunc(spec.Names, is) {
+						return true
 					}
 				}
 			}

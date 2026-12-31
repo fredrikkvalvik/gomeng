@@ -169,7 +169,7 @@ func (t Trajectory) pieces(r ruler) (all []piece) {
 	var leaves Point // how it goes on from the point before, for each unit of the way
 	smooth := false
 	before := r.distance(points[0], points[1])
-	for i := 0; i < last; i++ {
+	for i := range last {
 		from, to, long := points[i], points[i+1], before
 		var arrives Point
 		also := false

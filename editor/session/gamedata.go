@@ -52,7 +52,7 @@ type table struct {
 }
 
 func newTable(dir, name string) *table {
-	return &table{DataTable: api.DataTable{Name: name}, file: file{path: data.FileOf(dir, name), saved: data.Encode(name, nil)}}
+	return &table{Name: name, path: data.FileOf(dir, name), saved: data.Encode(name, nil)}
 }
 
 func (t *table) Encode() ([]byte, error) { return data.Encode(t.Name, t.Entries), nil }

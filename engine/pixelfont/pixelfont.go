@@ -101,7 +101,7 @@ func parse(bdf []byte) (*Face, error) {
 
 func ints(text string) ([]int, error) {
 	var numbers []int
-	for _, field := range strings.Fields(text) {
+	for field := range strings.FieldsSeq(text) {
 		n, err := strconv.Atoi(field)
 		if err != nil {
 			return nil, err

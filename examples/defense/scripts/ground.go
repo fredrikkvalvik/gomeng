@@ -1,6 +1,8 @@
 package scripts
 
 import (
+	"slices"
+
 	"github.com/fredrikkvalvik/gomeng/engine/script"
 	"github.com/fredrikkvalvik/gomeng/packages/sound"
 )
@@ -76,10 +78,8 @@ func (g *Ground) refusal(ctx script.Context, tiles script.Map, card CardKind, ce
 	if !card.Tower.IsSet() {
 		return ""
 	}
-	for _, built := range g.state.Built {
-		if built == cell {
-			return "Something stands there already"
-		}
+	if slices.Contains(g.state.Built, cell) {
+		return "Something stands there already"
 	}
 	for trap := range script.All[Trap](ctx) {
 		if tiles.CellAt(trap.Position()) == cell {

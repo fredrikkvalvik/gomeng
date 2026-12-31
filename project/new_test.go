@@ -164,7 +164,7 @@ func TestNoGameNeedsTheEditor(t *testing.T) {
 	list := exec.Command("go", "list", "-deps", "../engine/...", "../packages/...", "../protocol/...", "../project/...", "../examples/...")
 	out, err := list.Output()
 	require.NoError(t, explain(err))
-	for _, path := range strings.Fields(string(out)) {
+	for path := range strings.FieldsSeq(string(out)) {
 		for _, tools := range onlyTools {
 			assert.False(t, strings.HasPrefix(path, tools), path)
 		}

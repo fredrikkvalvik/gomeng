@@ -116,7 +116,7 @@ func add(t *script.Tool, w *Trajectory, on script.Plane) {
 	all := w.pieces(rulerFor(on.X, on.Y))
 	var line []script.Vec3
 	for i, p := range all {
-		for step := 0; step < steps; step++ {
+		for step := range steps {
 			at, _ := p.at(float64(step) / steps)
 			line = append(line, on.At(at.Along, at.Arc))
 		}

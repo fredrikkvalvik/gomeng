@@ -16,9 +16,9 @@ import (
 func TestHoverShowsTheValue(t *testing.T) {
 	sight := gizmo{id: "sight", field: "Sight", kind: api.GizmoRadius, value: valueOf(2.)}
 	at := &protocol.Placement{Transform: scene.NewTransform(), Parent: scene.Matrix{A: 16, D: 16}}
-	p := gripped{gizmos: func(*protocol.Placement) []gizmo { return []gizmo{sight} }, shown: placedPicture{scale: 2}}
-	p.tools = func() []toolView { return nil }
-	p.newest = &protocol.Picture{Selected: at}
+	p := gripped{gizmos: func(*protocol.Placement) []gizmo { return []gizmo{sight} }, shown: placedPicture{scale: 2},
+		tools:  func() []toolView { return nil },
+		newest: &protocol.Picture{Selected: at}}
 	p.hover(api.Vec2{X: 64})
 	require.NotNil(t, p.hovered)
 	assert.Equal(t, "Sight", p.hovered.field)

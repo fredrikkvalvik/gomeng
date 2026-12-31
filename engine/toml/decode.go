@@ -22,8 +22,7 @@ func Decode(data []byte) (t *Table, order func(key string) [][]string, err error
 	var root map[string]any
 	meta, err := library.Decode(string(data), &root)
 	if err != nil {
-		var syntax library.ParseError
-		if errors.As(err, &syntax) {
+		if syntax, ok := errors.AsType[library.ParseError](err); ok {
 			return nil, nil, errors.New(syntax.ErrorWithPosition())
 		}
 		return nil, nil, err

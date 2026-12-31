@@ -2,6 +2,7 @@ package session
 
 import (
 	"image"
+	"slices"
 	"testing"
 	"time"
 
@@ -130,13 +131,13 @@ func TestToolsAskWhoOwnsAThing(t *testing.T) {
 				want = "levels bolt-1 belongs to the workbench of weapons bolt"
 			}
 			problems := make(chan string, 1)
-			from.UseTool(ToolPlace{Place: Place{Table: "weapons", Key: "staff"}}, click, try, func(_ api.ToolAnswer, problem string) { problems <- problem })
+			from.UseTool(ToolPlace{Table: "weapons", Key: "staff"}, click, try, func(_ api.ToolAnswer, problem string) { problems <- problem })
 			var asked protocol.UseTool
 			for ok := false; !ok; {
 				asked, ok = (<-p.received).(protocol.UseTool)
 			}
 			entry := func(key string) api.ToolEntry {
-				return api.ToolEntry{Table: "levels", DataEntry: api.DataEntry{Key: key, Fields: []api.Field{{Name: "Damage", Value: whole(8)}}}}
+				return api.ToolEntry{Table: "levels", Key: key, Fields: []api.Field{{Name: "Damage", Value: whole(8)}}}
 			}
 			require.NoError(t, p.conn.Send(protocol.ToolUsed{ID: asked.ID, Answer: api.ToolAnswer{Data: []api.ToolEntry{entry("bolt-1"), entry("shared"), entry("made")}}}))
 			assert.Equal(t, want, <-problems)
@@ -168,12 +169,12 @@ func TestEachWorkbenchGetsItsOwnAnswers(t *testing.T) {
 		w.UseTool(ToolPlace{}, api.ToolCall{}, true, func(_ api.ToolAnswer, problem string) { answers <- string(rune('a'+i)) + problem })
 		asked = append(asked, nextOf[protocol.UseTool](p))
 	}
-	for i := len(asked) - 1; i >= 0; i-- {
-		require.NoError(t, p.conn.Send(protocol.ToolUsed{ID: asked[i].ID, Problem: "!"}))
+	for _, a := range slices.Backward(asked) {
+		require.NoError(t, p.conn.Send(protocol.ToolUsed{ID: a.ID, Problem: "!"}))
 	}
 	assert.Equal(t, []string{"c!", "b!", "a!"}, []string{<-answers, <-answers, <-answers})
 
-	wanted := protocol.ShowPreview{Show: protocol.Show{Space: image.Pt(1, 1)}}
+	wanted := protocol.ShowPreview{Space: image.Pt(1, 1)}
 	for i, w := range windows {
 		wanted.ID, wanted.Speed = i, float64(i)
 		w.ShowPreview(wanted)

@@ -52,8 +52,8 @@ func newPreviewPanel(m *workbench) *previewPanel {
 		views: map[string]*sceneView{}, reached: map[string]scene.Rect{}, handles: map[string][]api.PreviewHandle{},
 	}
 	p.looking = looking{
-		gripped: gripped{pictures: pictures{m: m}, gizmos: p.gizmosNow},
-		here:    p.view, free: p.in3D.Get, click: func(api.Vec2) {},
+		m: m, gizmos: p.gizmosNow,
+		here: p.view, free: p.in3D.Get, click: func(api.Vec2) {},
 	}
 	p.tools, p.surface = p.toolsNow, p.surfaceOf
 	p.small, p.large = newViewControls(m, previewID, p), newViewControls(m, previewLarge, p)

@@ -45,9 +45,9 @@ func TestAToolChangesDataInOneStep(t *testing.T) {
 	entries := func() []api.DataEntry { return s.table("towers").Entries }
 	before := entries()
 
-	at := ToolPlace{Place: Place{Table: "towers", Key: "archer"}}
+	at := ToolPlace{Table: "towers", Key: "archer"}
 	call := api.ToolCall{Tool: "Tower/Copy", Act: api.ToolAct{Kind: api.ToolClick, ID: "Copy"}}
-	made := api.ToolEntry{Table: "towers", DataEntry: api.DataEntry{Key: "twin", Fields: []api.Field{{Name: "Damage", Value: whole(7)}, {Name: "Range", Value: whole(3)}}}}
+	made := api.ToolEntry{Table: "towers", Key: "twin", Fields: []api.Field{{Name: "Damage", Value: whole(7)}, {Name: "Range", Value: whole(3)}}}
 	problem := answerTool(t, s, p, at, call, api.ToolAnswer{Changed: []api.Field{{Name: "Damage", Value: whole(5)}}, Data: []api.ToolEntry{made}})
 	require.Empty(t, problem)
 	assert.Equal(t, []api.DataEntry{
@@ -68,7 +68,7 @@ func TestAToolChangesDataInOneStep(t *testing.T) {
 
 func TestAToolChangesAFieldOfAScript(t *testing.T) {
 	s, p := running(t)
-	at := ToolPlace{Place: Place{Entity: s.id}, Component: 0, Field: "Reach"}
+	at := ToolPlace{Entity: s.id, Component: 0, Field: "Reach"}
 	call := api.ToolCall{Fields: []api.Field{{Name: "Low", Value: whole(1)}, {Name: "High", Value: whole(4)}}, Act: api.ToolAct{Kind: api.ToolClick, ID: "Raise"}}
 	require.Empty(t, answerTool(t, s, p, at, call, api.ToolAnswer{Changed: []api.Field{{Name: "High", Value: whole(9)}}}))
 	change, ok := (<-p.received).(protocol.Change)
@@ -87,7 +87,7 @@ func TestAToolPlacesTemplatesInOneStep(t *testing.T) {
 		return all
 	}
 	before := names()
-	at := ToolPlace{Place: Place{Entity: s.id}, Component: 0}
+	at := ToolPlace{Entity: s.id, Component: 0}
 	call := api.ToolCall{Act: api.ToolAct{Kind: api.ToolStroke}}
 	under := childrenOf(s.scene.Scene, s.id)
 	require.Len(t, under, 1)
@@ -121,7 +121,7 @@ func TestAToolPlacesTemplatesInOneStep(t *testing.T) {
 func TestAToolThatIsOnlyTriedChangesNothing(t *testing.T) {
 	s, p := running(t)
 	tried := make(chan api.ToolAnswer, 1)
-	s.UseTool(ToolPlace{Place: Place{Entity: s.id}}, api.ToolCall{}, true, func(a api.ToolAnswer, _ string) { tried <- a })
+	s.UseTool(ToolPlace{Entity: s.id}, api.ToolCall{}, true, func(a api.ToolAnswer, _ string) { tried <- a })
 	asked := (<-p.received).(protocol.UseTool)
 	answer := api.ToolAnswer{Changed: []api.Field{{Name: "Speed", Value: whole(9)}}}
 	require.NoError(t, p.conn.Send(protocol.ToolUsed{ID: asked.ID, Answer: answer}))
@@ -133,7 +133,7 @@ func TestAToolThatIsOnlyTriedChangesNothing(t *testing.T) {
 func TestAToolIsAnsweredWhenTheGameEnds(t *testing.T) {
 	s, p := running(t)
 	problems := make(chan string, 1)
-	s.UseTool(ToolPlace{Place: Place{Entity: s.id}}, api.ToolCall{}, false, func(_ api.ToolAnswer, problem string) { problems <- problem })
+	s.UseTool(ToolPlace{Entity: s.id}, api.ToolCall{}, false, func(_ api.ToolAnswer, problem string) { problems <- problem })
 	<-p.received
 	require.NoError(t, p.conn.Close())
 	assert.Equal(t, "The game has stopped.", <-problems)

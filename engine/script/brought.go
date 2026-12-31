@@ -22,8 +22,8 @@ func takeOver(all api.Brought) {
 	}
 	for _, w := range all.Workbenches {
 		workbenches[w.Of] = workbenchType{
-			toolType: toolType{ToolType: w.ToolType, typ: w.Of, brought: w.Run},
-			modes:    w.Modes, panels: w.Panels, commands: w.Commands,
+			ToolType: w.ToolType, typ: w.Of, brought: w.Run,
+			modes: w.Modes, panels: w.Panels, commands: w.Commands,
 		}
 	}
 	for _, p := range all.Previews {

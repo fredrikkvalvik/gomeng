@@ -99,11 +99,11 @@ func RegisterWorkbench[T any](name string, describe func(w *Workbench[T])) {
 	w := &Workbench[T]{}
 	describe(w)
 	var b workbenchType
-	b = workbenchType{toolType: toolType{
-		ToolType: api.ToolType{ID: fullName(typ) + "/workbench/" + name, Name: name},
-		typ:      typ,
-		by:       describe,
-		fresh:    func() any { return new(T) },
+	b = workbenchType{
+		ID: fullName(typ) + "/workbench/" + name, Name: name,
+		typ:   typ,
+		by:    describe,
+		fresh: func() any { return new(T) },
 		run: func(t *Tool, v any) {
 			for _, a := range w.commands {
 				if _, now := t.did(api.ToolCommand, a.name); now {
@@ -118,8 +118,7 @@ func RegisterWorkbench[T any](name string, describe func(w *Workbench[T])) {
 			for _, p := range w.panels {
 				t.showPart(p.name, p.name+"/", func() { p.show(t, v.(*T)) })
 			}
-		},
-	}}
+		}}
 	b.commands = w.inMenu
 	for _, m := range w.modes {
 		b.modes = append(b.modes, m.name)

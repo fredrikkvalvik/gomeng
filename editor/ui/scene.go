@@ -57,8 +57,8 @@ type press struct {
 func newScenePanel(m *model) *scenePanel {
 	p := &scenePanel{m: m, views: map[string]*sceneView{}}
 	p.looking = looking{
-		gripped: gripped{pictures: pictures{m: m.workbench}, gizmos: m.gizmos},
-		here:    p.view, free: func() bool { return m.ownView3D.Get() }, click: p.clicked,
+		m: m.workbench, gizmos: m.gizmos,
+		here: p.view, free: func() bool { return m.ownView3D.Get() }, click: p.clicked,
 	}
 	p.tools, p.surface = p.toolsNow, p.surfaceOf
 	p.controls = newViewControls(m.workbench, sceneID, p)

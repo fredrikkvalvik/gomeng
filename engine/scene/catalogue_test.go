@@ -62,8 +62,7 @@ func TestComponentsForScriptsCanBeCopied(t *testing.T) {
 		}
 		typ := reflect.TypeOf(c.make()).Elem()
 		assert.Equal(t, reflect.TypeFor[Sprite]().PkgPath(), typ.PkgPath(), "%s must be in package api", name)
-		for i := range typ.NumField() {
-			f := typ.Field(i)
+		for f := range typ.Fields() {
 			assert.NotContains(t, []reflect.Kind{reflect.Slice, reflect.Map, reflect.Pointer, reflect.Interface}, f.Type.Kind(), "%s.%s", name, f.Name)
 		}
 	}
@@ -102,7 +101,7 @@ func sailType(t *testing.T) api.Component {
 	require.NoError(t, err)
 	starts, err := value.Fields(&fresh)
 	require.NoError(t, err)
-	return api.Component{ComponentType: api.ComponentType{Name: "wind.Sail", Fields: fields, Fresh: starts}, Type: typ, Make: func() any { c := fresh; return &c }}
+	return api.Component{Name: "wind.Sail", Fields: fields, Fresh: starts, Type: typ, Make: func() any { c := fresh; return &c }}
 }
 
 const sailing = `format = 1

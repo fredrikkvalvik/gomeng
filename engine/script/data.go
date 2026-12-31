@@ -157,7 +157,7 @@ func addBlock(b block) {
 	blocks = append(blocks, b)
 }
 
-func typeOf[T any]() reflect.Type { return reflect.TypeOf((*T)(nil)).Elem() }
+func typeOf[T any]() reflect.Type { return reflect.TypeFor[T]() }
 
 func tableOf[T any]() *dataTable {
 	t, ok := dataTables[typeOf[T]()]

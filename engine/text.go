@@ -161,7 +161,7 @@ func (f fonts) wrap(t *scene.Text, font typeface) string {
 	}
 	face, own, size := font.letters(t.Size, 1)
 	var lines []string
-	for _, paragraph := range strings.Split(t.Text, "\n") {
+	for paragraph := range strings.SplitSeq(t.Text, "\n") {
 		line := ""
 		for i, word := range strings.Split(paragraph, " ") {
 			longer := line + " " + word

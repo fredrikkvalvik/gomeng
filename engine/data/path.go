@@ -23,11 +23,11 @@ type Spot struct {
 // SpotOf returns the spot of everything that an entry or a script has.
 func SpotOf(known []api.FieldShape, fields, fresh []api.Field) Spot {
 	return Spot{
-		FieldShape: api.FieldShape{Shape: api.Shape{Kind: api.KindStruct}},
-		Value:      api.Value{Kind: api.KindStruct, Fields: fields},
-		Start:      api.Value{Kind: api.KindStruct, Fields: fresh},
-		all:        true,
-		known:      known,
+		Shape: api.Shape{Kind: api.KindStruct},
+		Value: api.Value{Kind: api.KindStruct, Fields: fields},
+		Start: api.Value{Kind: api.KindStruct, Fields: fresh},
+		all:   true,
+		known: known,
 	}
 }
 
@@ -75,14 +75,14 @@ func (s Spot) step(types api.Types, name string) (Spot, bool) {
 		if err != nil || at < 0 || at >= len(now.List) {
 			return Spot{}, false
 		}
-		item := Spot{FieldShape: api.FieldShape{Name: s.Name, Optional: s.Optional}, Value: now.List[at]}
+		item := Spot{Name: s.Name, Optional: s.Optional, Value: now.List[at]}
 		if s.Shape.Item != nil {
 			item.Shape = *s.Shape.Item
 			item.Start = EmptyOf(item.Shape)
 		}
 		return item, true
 	}
-	inner := Spot{FieldShape: api.FieldShape{Name: name}, Value: fieldIn(s.Value.Fields, name), Start: fieldIn(s.Start.Fields, name)}
+	inner := Spot{Name: name, Value: fieldIn(s.Value.Fields, name), Start: fieldIn(s.Start.Fields, name)}
 	if s.Shape.Kind == 0 {
 		return inner, inner.Value.Kind != 0
 	}

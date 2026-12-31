@@ -34,8 +34,7 @@ func ComponentFields(t reflect.Type) ([]api.FieldShape, error) {
 	shapes.inScene = true
 	in := shapes.nameOf(t)
 	fields := make([]api.FieldShape, 0, t.NumField())
-	for i := 0; i < t.NumField(); i++ {
-		f := t.Field(i)
+	for f := range t.Fields() {
 		problem := ""
 		switch shape, err := shapes.ofField(in, f); {
 		case f.Anonymous:

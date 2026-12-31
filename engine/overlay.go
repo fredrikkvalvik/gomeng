@@ -78,8 +78,8 @@ func (g *game) listOverlays() {
 		return
 	}
 	all := []overlay{
-		{OverlayType: api.OverlayType{Name: "Areas", Components: []string{"Area", "Button"}}, draw: g.drawAreas},
-		{OverlayType: api.OverlayType{Name: "Hidden"}, draw: g.drawHidden},
+		{Name: "Areas", Components: []string{"Area", "Button"}, draw: g.drawAreas},
+		{Name: "Hidden", draw: g.drawHidden},
 	}
 	for _, s := range g.systems {
 		able, ok := s.System.(overlayer)
@@ -104,7 +104,7 @@ func (g *game) listOverlays() {
 	for _, s := range scripts.Scripts {
 		if s.Overlay {
 			all = append(all, overlay{
-				OverlayType: api.OverlayType{Name: s.Name, Script: true}, key: "script " + s.Name,
+				Name: s.Name, Script: true, key: "script " + s.Name,
 				draw: func(l *lines) error { return g.drawScripts(s.Name, l) },
 			})
 		}

@@ -3,6 +3,7 @@ package api
 import (
 	"fmt"
 	"image"
+	"slices"
 )
 
 // SheetTable is the name of the DataTable that every game has its sheets in.
@@ -55,10 +56,8 @@ type FrameGroup struct {
 func (s *Sheet) InGroup(frame int, group TileGroupRef) bool {
 	for _, g := range s.Groups {
 		if g.Group == group {
-			for _, f := range g.Frames {
-				if f == frame {
-					return true
-				}
+			if slices.Contains(g.Frames, frame) {
+				return true
 			}
 		}
 	}

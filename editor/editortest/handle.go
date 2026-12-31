@@ -96,7 +96,7 @@ func (h *Handle) take() {
 
 // sidesIn returns which sides a name is about, as -1 or 1 for X, Y and Z.
 func sidesIn(name string, in3D bool) (sides api.Vec3, ok bool) {
-	for _, word := range strings.Fields(name) {
+	for word := range strings.FieldsSeq(name) {
 		switch {
 		case word == "left" || word == "right":
 			sides.X = map[string]float64{"left": -1, "right": 1}[word]

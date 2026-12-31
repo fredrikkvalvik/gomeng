@@ -42,7 +42,7 @@ func (v *viewer) SendPreview(p editorlink.PreviewPicture) bool {
 }
 
 func (v *viewer) ask(table, key string) {
-	v.wants = &editorlink.Preview{Table: table, Key: key, Speed: 1, Wanted: editorlink.Wanted{Size: image.Pt(200, 200)}}
+	v.wants = &editorlink.Preview{Table: table, Key: key, Speed: 1, Size: image.Pt(200, 200)}
 	v.problems = nil
 }
 

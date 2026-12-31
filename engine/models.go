@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"io/fs"
 	"iter"
+	"slices"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/graphics"
@@ -64,11 +65,8 @@ func (ms models) from(file string) (paths []api.ModelRef) {
 		if m == nil {
 			continue
 		}
-		for _, f := range m.Files {
-			if f == file {
-				paths = append(paths, path)
-				break
-			}
+		if slices.Contains(m.Files, file) {
+			paths = append(paths, path)
 		}
 	}
 	return paths

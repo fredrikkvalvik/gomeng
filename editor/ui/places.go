@@ -147,11 +147,11 @@ func pathBar(m *model) fluidui.Element {
 		return at.Table == "" && slices.Contains(unsaved, at.Scene)
 	})
 	above := fluidui.Computed2(fluidui.Computed2(m.middle, m.sceneFile, inMiddle), m.project, func(at session.Place, p contents) string {
-		names := ""
+		var names strings.Builder
 		for _, name := range p.above(at.Scene) {
-			names += name + " / "
+			names.WriteString(name + " / ")
 		}
-		return strings.TrimSpace(names)
+		return strings.TrimSpace(names.String())
 	})
 	icon := fluidui.NewCustom(func(r *fluidui.Renderer, bounds fluidui.Rect) {
 		m.markOf(inMiddle(m.middle.Get(), m.sceneFile.Get())).paint(r, bounds)
