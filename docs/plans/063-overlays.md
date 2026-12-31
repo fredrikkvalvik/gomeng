@@ -15,7 +15,11 @@ While making and testing a game, one can see what players do not: colliders, are
 
 ## In the engine
 
-- A system can list overlays, as it can list sounds and pictures. Each has a name, the components that it is about, and what gives its lines: open or closed paths and circles, in 2D and 3D, with a color.
+- A system can have a method that lists overlays, as it can list sounds and pictures. Each has a name, the components that it is for, and a function that draws it once for the whole game. An overlay for no component, such as the grid of a path finder, is only in the menu.
+- A script can have a method that draws its overlay, once for each entity that has the script. The name of the script is the name of the overlay, and it is for that script.
+- Both are optional, as `Update` is, and draw with the same type: open and closed paths and circles, in 2D and 3D, with a color. Places are in the coordinates of the game, and the engine does the rest.
+- An overlay only draws. It cannot change the game, so a game does the same with and without it.
+- If one fails, the log says so once, it stays off until the code changes, and the game goes on.
 - Lines are as thin on any zoom, and lie over everything.
 - The engine has two of its own: **Areas**, for what reacts to the mouse, and **Hidden**, for the outlines of entities that are hidden.
 - `physics2d` offers **Colliders**: what physics really has, so also tiles, and colliders on children. One can tell a sensor from what is solid.
@@ -44,7 +48,7 @@ An overlay only shows something, and many can be on. A gizmo changes something, 
 
 ## Steps
 
-1. Overlays of systems and of the engine, in 2D and 3D, with tests in both modes. `physics2d` offers its colliders.
+1. Overlays of systems, of scripts and of the engine, in 2D and 3D, with tests in both modes. `physics2d` offers its colliders.
 2. The switches in the editor.
 3. Handles of one component, and the size of a collider. The owner tries steps 2 and 3.
 4. Guide: seeing what players do not see, an overlay in a package of one's own, and the chapter on gizmos. Architecture, decisions.
@@ -53,4 +57,3 @@ An overlay only shows something, and many can be on. A gizmo changes something, 
 
 - Gizmos that a component draws and handles with code of its own. Tags on fields come first.
 - Playing inside of the editor's panel.
-- Overlays of scripts. A script can ask for them later in the same way.
