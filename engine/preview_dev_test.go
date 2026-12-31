@@ -512,3 +512,20 @@ func TestTryInAPreviewWithoutUpdate(t *testing.T) {
 func indexOf(g *game, table string) int {
 	return slices.IndexFunc(g.scripts.Data(), func(t api.DataTable) bool { return t.Name == table })
 }
+
+func TestWhenAPreviewSendsPictures(t *testing.T) {
+	picture := []byte{1}
+	for name, test := range map[string]struct {
+		p     previewer
+		waits bool
+	}{
+		"nothing has changed":      {previewer{sent: picture}, true},
+		"it plays":                 {previewer{sent: picture, passed: 1, wanted: editorlink.Preview{Speed: 1}}, true},
+		"it has played for longer": {previewer{sent: picture, passed: 2, wanted: editorlink.Preview{Speed: 1}}, false},
+		"it begins":                {previewer{passed: 1, wanted: editorlink.Preview{Speed: 1}}, false},
+		"it has been paused":       {previewer{sent: picture, passed: 1}, false},
+		"the user drags":           {previewer{sent: picture, moved: true, wanted: editorlink.Preview{Speed: 1}}, false},
+	} {
+		assert.Equal(t, test.waits, test.p.waits(), name)
+	}
+}

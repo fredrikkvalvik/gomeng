@@ -101,7 +101,8 @@ type previewer struct {
 	framed  bool          // first is known
 	bare    bool          // first is the game's screen, because there was nothing to see
 	empty   int           // for how many updates there was nothing to see
-	moved   bool          // it may look different from the last picture
+	moved   bool          // it may look different from the last picture, and the user waits for it
+	passed  int           // how many steps the last picture does not show
 
 	picture picture
 	pixels  []byte                    // of the picture
@@ -167,6 +168,7 @@ func (p *previewer) goOn(real *game, was editorlink.Preview, other, stored bool)
 		p.startAgain(real)
 	case p.changed(real, was, stored):
 		p.step(real, moment) // also in a pause, the user sees what a drag does
+		p.moved = true
 		return
 	}
 	if p.wanted.Speed > 0 || !p.framed {
@@ -364,7 +366,7 @@ func (p *previewer) step(real *game, seconds float64) {
 		p.game.reloadImages()
 		p.game.begin()
 		p.game.step(seconds)
-		p.moved = true
+		p.passed++
 		p.look(real)
 	}
 }
@@ -591,10 +593,20 @@ func (p *previewer) view(real *game) editorlink.Wanted {
 	return wanted
 }
 
+// stepsPerPicture makes a preview that plays send 30 pictures a second: each one makes the
+// editor draw a whole window.
+const stepsPerPicture = window.UpdatesPerSecond / 30
+
+// waits says if a picture is not needed yet.
+func (p *previewer) waits() bool {
+	plays := p.wanted.Speed > 0 && len(p.sent) > 0
+	return !p.moved && (p.passed == 0 || plays && p.passed < stepsPerPicture)
+}
+
 // draw sends a picture if the preview looks different from the last one. Call it where
 // the game is drawn.
 func (p *previewer) draw(real *game) {
-	if !p.moved || !p.framed || p.problem != "" || p.wanted.Size == (image.Point{}) {
+	if p.waits() || !p.framed || p.problem != "" || p.wanted.Size == (image.Point{}) {
 		return
 	}
 	message := editorlink.PreviewPicture{
@@ -611,13 +623,13 @@ func (p *previewer) draw(real *game) {
 		message.View, message.Look, message.Entity = p.game.View(e), p.game.Look(e), e
 	}
 	if bytes.Equal(p.pixels, p.sent) && reflect.DeepEqual(message, p.sentFor) {
-		p.moved = false
+		p.moved, p.passed = false, 0
 		return
 	}
 	p.sentFor = message
 	message.Picture.Read = func(pixels []byte) { copy(pixels, p.pixels) }
 	if real.editor.SendPreview(message) {
-		p.sent, p.moved = append(p.sent[:0], p.pixels...), false
+		p.sent, p.moved, p.passed = append(p.sent[:0], p.pixels...), false, 0
 	} else {
 		p.sent = p.sent[:0]
 	}
