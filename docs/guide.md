@@ -3745,8 +3745,8 @@ func New(settings Settings) script.Loader {
 }
 
 // Turn makes the wind blow the other way.
-func Turn(on script.Subject) {
-	w := script.Loaded[*Weather](on)
+func Turn(in script.InGame) {
+	w := script.Loaded[*Weather](in)
 	w.way = w.way.Mul(-1)
 }
 
@@ -3820,7 +3820,8 @@ What the parts of the package do:
 - **`RegisterComponent`** adds a component, and says what a new one begins with. Its fields are numbers, texts, `true` or `false`, `Vec2`, `Vec3`, and references such as `script.SoundRef`. After a field, you can say which numbers fit: `least:"0"`, `above:"0"`, `most:"100"` and `whole:"true"`.
 - **`Compile`** lists the functions and types that scripts use. The package is then compiled also while you develop, which makes it fast. When you change it, the editor builds the game again and goes on where it was.
 - **`NewLoader`** wraps the function that makes the system. Each running game gets one of its own, and so does each preview.
-- **`Subject`** is what a function takes in place of a `Context`. You can pass it `ctx`, or another entity.
+- **`InGame`** is what a function takes that is about the whole game, like `Turn`. You can pass it `ctx`, an entity, or the `game` that a system gets.
+- **`Subject`** is what a function takes that is about one entity, such as one that says how strongly the wind pulls at it. You can pass it `ctx`, or another entity.
 - **`Loaded`** finds the system. If the game does not have it in `Host`, the script stops and says so.
 - **`All`** goes through all entities with a component. What you change in one of the package's own counts at once.
 - **`SaveState`** and **`LoadState`** keep what the system has to remember when scripts reload. Leave them out if there is nothing.

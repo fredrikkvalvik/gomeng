@@ -39,10 +39,10 @@ func TestTypesThatExistTwice(t *testing.T) {
 	assert.NoError(t, checkShared(Fine, apiOrGo))
 	assert.NoError(t, checkShared(Theirs{}, apiOrGo), "the type itself is shared by listing it")
 	for problem, one := range map[string]any{
-		"scripting.WithContext has a script.Context: a compiled package takes a script.Subject": WithContext,
-		"scripting.WithTheirs has a scripting.Theirs: its package must call script.Compile too": WithTheirs,
-		"scripting.Mine has a scripting.Theirs":                                                 Mine{},
-		"scripting.Doing has a scripting.Theirs":                                                Doing{},
+		"scripting.WithContext has a script.Context: a compiled package takes a script.Subject or a script.InGame": WithContext,
+		"scripting.WithTheirs has a scripting.Theirs: its package must call script.Compile too":                    WithTheirs,
+		"scripting.Mine has a scripting.Theirs":                                                                    Mine{},
+		"scripting.Doing has a scripting.Theirs":                                                                   Doing{},
 	} {
 		assert.ErrorContains(t, checkShared(one, apiOrGo), problem)
 	}

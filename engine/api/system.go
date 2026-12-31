@@ -57,10 +57,15 @@ func NameOf(typ reflect.Type) string {
 // Make returns a new system.
 func (l Loader) Make() System { return l.make() }
 
-// Subject is the Context of a script or any Entity, as packages take it.
+// InGame is what is in a running game: the Context of a script, an Entity or the Game itself.
+// Functions of packages take it if they are about the game.
+type InGame interface{ Game() Game }
+
+// Subject is the Context of a script or any Entity. Functions of packages take it if they are
+// about that entity.
 type Subject interface {
+	InGame
 	Ref() EntityRef
-	Game() Game
 }
 
 // Game is the running game as systems see it.
@@ -82,7 +87,7 @@ type Game interface {
 	// that is the interface of that type, such as Running. It is nil if there is none.
 	// Packages use script.Loaded.
 	System(typ reflect.Type) System
-	// Game returns the game itself, so that script.Loaded takes it like a Subject.
+	// Game returns the game itself, so that it is an InGame too.
 	Game() Game
 }
 
@@ -92,13 +97,21 @@ type Wanted struct {
 	Component any    // a value of its type
 }
 
-// SubjectWrapper lets the interpreted Context of a script be a Subject. Its form is that of
-// Yaegi.
-type SubjectWrapper struct {
-	IValue any
-	WRef   func() EntityRef
-	WGame  func() Game
-}
+// InGameWrapper and SubjectWrapper let the interpreted Context of a script be an InGame and a
+// Subject. Their form is that of Yaegi.
+type (
+	InGameWrapper struct {
+		IValue any
+		WGame  func() Game
+	}
+	SubjectWrapper struct {
+		IValue any
+		WRef   func() EntityRef
+		WGame  func() Game
+	}
+)
+
+func (w InGameWrapper) Game() Game { return w.WGame() }
 
 func (w SubjectWrapper) Ref() EntityRef { return w.WRef() }
 

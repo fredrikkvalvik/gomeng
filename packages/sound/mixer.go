@@ -64,7 +64,7 @@ type voice struct {
 func newMixer() *Mixer { return &Mixer{volume: levels{1, 1}} }
 
 // mixerOf returns the mixer of a game, with the volumes of the last time.
-func mixerOf(in script.Subject) *Mixer {
+func mixerOf(in script.InGame) *Mixer {
 	m := script.Loaded[*Mixer](in)
 	m.open(in.Game())
 	return m

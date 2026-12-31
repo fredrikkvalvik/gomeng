@@ -470,7 +470,7 @@ func TestPushAndWeight(t *testing.T) {
 	near(t, at(0, 300), wall.Position(), 0)
 	near(t, at(120, 0), physics2d.Velocity(light), 1e-3)
 
-	physics2d.SetGravity(light, 0)
+	physics2d.SetGravity(y.Game.Game(), 0)
 	alter(y, light, func(b *physics2d.Body) { b.Gravity = 1 })
 	physics2d.SetVelocity(light, at(0, 0))
 	y.Wait(0.5)

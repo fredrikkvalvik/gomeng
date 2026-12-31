@@ -6,9 +6,6 @@ import (
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 )
 
-// InGame is what is in a running game: the Context of a script, an Entity or the Game itself.
-type InGame interface{ Game() Game }
-
 // Find returns the entity that has a script or a component of a type, or false if there is
 // none. One in the current scene comes before one in the global scene. It is for what there is
 // one of: if there are more, it returns the first and warns.

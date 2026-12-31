@@ -70,7 +70,7 @@ func Start(on script.Subject, s Sound) (id string) {
 }
 
 // Get returns a sound that plays, or false if it is over.
-func Get(in script.Subject, id string) (Sound, bool) {
+func Get(in script.InGame, id string) (Sound, bool) {
 	if v := mixerOf(in).find(id); v != nil {
 		return v.Sound, true
 	}
@@ -78,7 +78,7 @@ func Get(in script.Subject, id string) (Sound, bool) {
 }
 
 // Set changes the volume, pitch, side and fade of a sound that plays, and if it is music.
-func Set(in script.Subject, id string, s Sound) {
+func Set(in script.InGame, id string, s Sound) {
 	checkNumbers(s)
 	if v := mixerOf(in).find(id); v != nil {
 		s.File, s.From, s.Loop, s.LoopFrom = v.Sound.File, v.Sound.From, v.Sound.Loop, v.Sound.LoopFrom
@@ -87,20 +87,20 @@ func Set(in script.Subject, id string, s Sound) {
 }
 
 // Stop ends a sound, as slowly as its Fade says.
-func Stop(in script.Subject, id string) {
+func Stop(in script.InGame, id string) {
 	if v := mixerOf(in).find(id); v != nil {
 		v.leave()
 	}
 }
 
 // Volume returns the player's settings for how loud sounds and music are, from 0 to 1.
-func Volume(in script.Subject) (sounds, music float64) {
+func Volume(in script.InGame) (sounds, music float64) {
 	v := mixerOf(in).volume
 	return v.Sounds, v.Music
 }
 
 // SetVolume changes them. They are kept until the next time the game runs.
-func SetVolume(in script.Subject, sounds, music float64) {
+func SetVolume(in script.InGame, sounds, music float64) {
 	checkNumber("the volume", sounds)
 	checkNumber("the volume of the music", music)
 	mixerOf(in).volume = levels{script.Clamp(sounds, 0, 1), script.Clamp(music, 0, 1)}

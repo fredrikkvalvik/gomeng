@@ -34,8 +34,11 @@ type (
 	System = api.System
 	// Loader makes a system for every game that runs. NewHost takes it.
 	Loader = api.Loader
-	// Subject is the Context of a script or any Entity. Functions of a package that stays
-	// compiled take this instead of a Context.
+	// InGame is what is in a running game: the Context of a script, an Entity or the Game
+	// itself. Functions of packages take it if they are about the game.
+	InGame = api.InGame
+	// Subject is the Context of a script or any Entity. Functions of packages take it if they
+	// are about that entity.
 	Subject = api.Subject
 	// Game is the running game as systems see it.
 	Game = api.Game
@@ -67,7 +70,7 @@ func NewLoader[T System](make func() T) Loader {
 }
 
 // Loaded returns the system of a type, or a part of the engine, in the game that something is
-// in, which is a Subject or a Game. If the game does not load it, the script stops.
+// in. If the game does not load it, the script stops.
 func Loaded[T System](in InGame) T {
 	found, ok := in.Game().System(reflect.TypeFor[T]()).(T)
 	if !ok {
@@ -113,5 +116,5 @@ func RegisterComponent[T any](fresh func() T) {
 // Compile lists the functions and types of a package that scripts use, and makes the package
 // stay compiled in dev builds. Call it from init. A type is given as a value of it, such as
 // Settings{}. The functions can have types of Go, of this package and of packages that call
-// Compile, but not a Context: they take a Subject.
+// Compile, but not a Context: they take a Subject or an InGame.
 func Compile(all ...any) { api.Compile(all...) }

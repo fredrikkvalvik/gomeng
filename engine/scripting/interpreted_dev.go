@@ -35,10 +35,14 @@ func init() {
 			"ActionConfirm": reflect.ValueOf(&api.ActionConfirm),
 			"ActionBack":    reflect.ValueOf(&api.ActionBack),
 		},
-		Wrappers: map[string]reflect.Type{"Subject": reflect.TypeFor[api.SubjectWrapper]()},
+		Wrappers: map[string]reflect.Type{
+			"InGame":  reflect.TypeFor[api.InGameWrapper](),
+			"Subject": reflect.TypeFor[api.SubjectWrapper](),
+		},
 		Types: map[string]reflect.Type{
 			"System":  reflect.TypeFor[api.System](),
 			"Loader":  reflect.TypeFor[api.Loader](),
+			"InGame":  reflect.TypeFor[api.InGame](),
 			"Subject": reflect.TypeFor[api.Subject](),
 			"Game":    reflect.TypeFor[api.Game](),
 			"Wanted":  reflect.TypeFor[api.Wanted](),

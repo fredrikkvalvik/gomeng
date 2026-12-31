@@ -44,7 +44,7 @@ const (
 // Store keeps a value under a name of a to z, digits, - and _. Of a struct, only the exported
 // fields are kept. It says if that worked. If not, the log says why. Another name, or a value
 // that cannot be stored, stops the script.
-func Store(in script.Subject, name string, v any) bool {
+func Store(in script.InGame, name string, v any) bool {
 	plain, err := value.Of(v)
 	if err != nil {
 		panic(fmt.Sprintf("saves: %T cannot be stored: %v", v, err))
@@ -60,7 +60,7 @@ func Store(in script.Subject, name string, v any) bool {
 // Recall fills what into points to with the value that was stored under a name, and says if
 // there was one. Fields that the stored value does not have, or that no longer fit it, stay as
 // they are, so a newer version of the game can add some.
-func Recall(in script.Subject, name string, into any) bool {
+func Recall(in script.InGame, name string, into any) bool {
 	if p := reflect.ValueOf(into); p.Kind() != reflect.Pointer || p.IsNil() {
 		panic(fmt.Sprintf("saves: Recall needs a pointer to fill, not %T", into))
 	}
@@ -79,7 +79,7 @@ func Recall(in script.Subject, name string, into any) bool {
 }
 
 // Delete forgets the value under a name, if there is one.
-func Delete(in script.Subject, name string) {
+func Delete(in script.InGame, name string) {
 	script.Loaded[script.Disk](in).Delete(folder + name)
 }
 

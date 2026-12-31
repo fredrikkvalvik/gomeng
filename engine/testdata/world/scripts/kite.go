@@ -34,6 +34,9 @@ func (k *Kite) move(ctx script.Context, m breeze.Moved) {
 
 func (k *Kite) Update(ctx script.Context, dt float64) {
 	k.Blown = breeze.Blown(ctx)
+	if breeze.Blown(ctx.Game()) != k.Blown {
+		panic("the wind of the game is another one")
+	}
 	if sail, ok := script.Get[breeze.Sail](ctx); ok {
 		k.Far = sail.Far
 		sail.Weight += k.Load

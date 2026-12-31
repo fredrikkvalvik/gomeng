@@ -54,7 +54,7 @@ func New(settings Settings) script.Loader {
 func Carry(on script.Subject, way script.Vec2) { script.Loaded[*Weather](on).kept.Ways[on.Ref()] = way }
 
 // Blown says for how many seconds the wind has blown.
-func Blown(in script.Subject) float64 { return script.Loaded[*Weather](in).kept.Seconds }
+func Blown(in script.InGame) float64 { return script.Loaded[*Weather](in).kept.Seconds }
 
 // AfterScripts moves what is carried.
 func (w *Weather) AfterScripts(game script.Game, dt float64) {

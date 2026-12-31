@@ -209,10 +209,11 @@ func TestVolume(t *testing.T) {
 	assert.FileExists(t, filepath.Join(r.SaveDir(), "sound", "volume"))
 	r.Restart()
 	assert.Equal(t, volumes{"calm.wav": 0.25}, r.after(0.1), "it is kept until the next time")
-	sounds, music := sound.Volume(r.Find("Cloud"))
+	game := r.Game.Game() // all that a system has
+	sounds, music := sound.Volume(game)
 	assert.Equal(t, []float64{0.25, 0.5}, []float64{sounds, music})
-	sound.SetVolume(r.Find("Cloud"), -1, 2)
-	sounds, music = sound.Volume(r.Find("Cloud"))
+	sound.SetVolume(game, -1, 2)
+	sounds, music = sound.Volume(game)
 	assert.Equal(t, []float64{0, 1}, []float64{sounds, music})
 	assert.Empty(t, r.Logs())
 }

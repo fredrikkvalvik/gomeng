@@ -46,7 +46,7 @@ func (k *Keeper) Update(ctx script.Context, dt float64) {
 	case "store":
 		k.Heard = fmt.Sprint(
 			saves.Store(ctx, "unlocked", Unlocked{Levels: map[string]int{"cave": 2}, Best: 1.5, Copies: []Card{{Cost: 3}}, Card: k.Card, Tune: k.Tune}),
-			saves.Store(ctx, "wins", 0))
+			saves.Store(ctx.Game(), "wins", 0))
 	case "recall":
 		got := Unlocked{Best: 7}
 		found := saves.Recall(ctx, "unlocked", &got)

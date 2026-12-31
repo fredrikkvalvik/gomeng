@@ -123,7 +123,7 @@ func New(settings Settings) script.Loader {
 }
 
 // SetGravity changes the gravity of the game.
-func SetGravity(in script.Subject, gravity float64) {
+func SetGravity(in script.InGame, gravity float64) {
 	check("gravity", gravity)
 	script.Loaded[*World](in).setGravity(gravity)
 }

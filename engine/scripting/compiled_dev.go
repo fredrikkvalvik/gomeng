@@ -154,7 +154,7 @@ func checkShared(one any, shared func(reflect.Type) bool) error {
 				return nil // if scripts use it, it is listed itself
 			}
 			if typ.String() == "script.Context" {
-				return fmt.Errorf("%s.%s has a script.Context: a compiled package takes a script.Subject", path, name)
+				return fmt.Errorf("%s.%s has a script.Context: a compiled package takes a script.Subject or a script.InGame", path, name)
 			}
 			return fmt.Errorf("%s.%s has a %v: its package must call script.Compile too", path, name, typ)
 		}

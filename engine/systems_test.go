@@ -85,7 +85,7 @@ func TestStateOfASystem(t *testing.T) {
 	assert.Equal(t, 0.5, blownIn(g), "it begins again")
 }
 
-func blownIn(g *game) float64 { return breeze.Blown(scriptEntity{game: g}) }
+func blownIn(g *game) float64 { return breeze.Blown(systemGame{g}) }
 
 // Two games in one program must not share anything.
 func TestSystemsOfTwoGames(t *testing.T) {
