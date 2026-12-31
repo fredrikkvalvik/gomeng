@@ -1,6 +1,6 @@
 format = 1
 title = "Ferry"
-id = "gomeng-ferry"
+playerFolder = "gomeng-ferry"
 width = 480
 height = 270
 unitPixels = 16.0

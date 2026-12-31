@@ -24,8 +24,8 @@ func (g *game) useSettings(tables []api.DataTable) {
 	}
 	old := g.settings
 	g.settings = fresh
-	if fresh.ID != old.ID && !g.disk.forget {
-		disk, err := newDisk(fresh.ID)
+	if fresh.PlayerFolder != old.PlayerFolder && !g.disk.forget {
+		disk, err := newDisk(fresh.PlayerFolder)
 		if err != nil {
 			g.logger().Error("the game cannot save", "error", err)
 			disk = noDisk()

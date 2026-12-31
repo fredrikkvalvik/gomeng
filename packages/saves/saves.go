@@ -14,7 +14,7 @@
 //	}
 //
 // The game says itself what matters, and makes its scene from that. Each name is a file on the
-// player's computer. The game needs an ID in its settings.
+// player's computer. The game needs a PlayerFolder in its settings.
 //
 // It is made of script.Disk, which another package can use to keep things in its own way.
 package saves

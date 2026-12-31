@@ -4508,7 +4508,7 @@ saves.Store(ctx, "progress", Progress{Gold: b.Gold})
 
 ### Where it is on the computer
 
-All of this is in a folder on the player's computer. Its name is the `id` in `game.toml`. A game that you make with Gomeng has one already, such as `coin-hunt-k3f9`. Do not change it once somebody plays the game.
+All of this is in a folder on the player's computer. Its name is `playerFolder` in `game.toml`. A game that you make with Gomeng has one already, such as `coin-hunt-k3f9`. Do not change it once somebody plays the game.
 
 On a Mac, the files are then in `~/Library/Application Support/coin-hunt-k3f9`, and on Linux in `~/.config/coin-hunt-k3f9`. How loud the player wants the game, set with `sound.SetVolume`, is remembered there too. On Windows, look in `%AppData%\coin-hunt-k3f9`.
 

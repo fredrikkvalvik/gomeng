@@ -39,7 +39,7 @@ func TestFilesOfANewGame(t *testing.T) {
 	settings, err := data.LoadSettings(os.DirFS(dir))
 	require.NoError(t, err)
 	assert.Equal(t, title, settings.Title)
-	assert.Regexp(t, `^my-game-[a-z0-9]{4}$`, settings.ID)
+	assert.Regexp(t, `^my-game-[a-z0-9]{4}$`, settings.PlayerFolder)
 	assert.Equal(t, "main", settings.Start.String())
 	assert.NoError(t, HasSettings(dir))
 	assert.FileExists(t, filepath.Join(dir, ".gitignore"))

@@ -36,7 +36,7 @@ func main() { engine.Run(config) }
 
 const oldSettings = `format = 1
 title = "My \"Old\" Game"
-id = "old-abcd"
+playerFolder = "old-abcd"
 version = 3
 width = 320
 height = 180

@@ -133,7 +133,7 @@ func setOld(settings *api.GameSettings, name string, value ast.Expr) bool {
 	case "Title":
 		settings.Title, err = strconv.Unquote(text)
 	case "ID":
-		settings.ID, err = strconv.Unquote(text)
+		settings.PlayerFolder, err = strconv.Unquote(text)
 	case "Version":
 		settings.Version, err = strconv.Atoi(text)
 	case "Width":

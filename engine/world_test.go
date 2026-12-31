@@ -384,7 +384,7 @@ func TestSettingsChange(t *testing.T) {
 		t.Helper()
 		require.NoError(t, g.SetData([]api.DataTable{{Name: api.SettingsTable, Entries: []api.DataEntry{{Key: api.SettingsKey, Fields: fields}}}}))
 	}
-	set(api.Field{Name: "Width", Value: api.Value{Kind: api.KindInt, Int: 300}}, api.Field{Name: "ID", Value: textValue("small-game")},
+	set(api.Field{Name: "Width", Value: api.Value{Kind: api.KindInt, Int: 300}}, api.Field{Name: "PlayerFolder", Value: textValue("small-game")},
 		api.Field{Name: "SmallScreen", Value: api.Value{Kind: api.KindBool, Bool: true}})
 	assert.Equal(t, image.Pt(300, 360), g.screen())
 	assert.Equal(t, "small-game", filepath.Base(g.disk.dir))

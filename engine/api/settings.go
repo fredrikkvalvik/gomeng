@@ -10,9 +10,10 @@ const SettingsKey = "settings"
 // GameSettings is what the engine needs to know of a game before anything in it runs.
 type GameSettings struct {
 	Title string // of the window
-	// ID names the directory where the game saves. It has only the letters a to z,
-	// digits, - and _. If it changes, players lose what they have saved.
-	ID string `hidden:"true"`
+	// PlayerFolder is the name of the folder on the player's computer for all that the game
+	// and its packages keep there. It has only the letters a to z, digits, - and _. If it
+	// changes, the game does not find those files any more.
+	PlayerFolder string `hidden:"true"`
 	// Version is a number to raise with every version that players get. It is in the log.
 	Version int `least:"0"`
 	Width   int `least:"1"` // of the game's screen, in its own pixels

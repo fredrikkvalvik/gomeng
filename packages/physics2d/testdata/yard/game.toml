@@ -1,5 +1,5 @@
 format = 1
-id = "gomeng-yard"
+playerFolder = "gomeng-yard"
 width = 200
 height = 100
 start = "main"

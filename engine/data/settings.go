@@ -92,12 +92,7 @@ func decodeSettings(root *toml.Table) ([]api.DataEntry, error) {
 	if root.Err != nil {
 		return nil, root.Err
 	}
-	fields = renamed(fields, func(name string) string {
-		if name == "id" {
-			return "ID"
-		}
-		return toml.UpperFirst(name)
-	})
+	fields = renamed(fields, toml.UpperFirst)
 	place := func(f api.Field) int {
 		settings := reflect.TypeFor[api.GameSettings]()
 		if known, ok := settings.FieldByName(f.Name); ok {
@@ -111,16 +106,11 @@ func decodeSettings(root *toml.Table) ([]api.DataEntry, error) {
 
 func encodeSettings(w *toml.Writer, entries []api.DataEntry) {
 	for _, e := range entries {
-		w.Fields(renamed(e.Fields, func(name string) string {
-			if name == "ID" {
-				return "id"
-			}
-			return toml.LowerFirst(name)
-		}))
+		w.Fields(renamed(e.Fields, toml.LowerFirst))
 	}
 }
 
-// CheckName allows what works as the name of a file everywhere, as the ID of a game needs it.
+// CheckName allows what works as the name of a file everywhere, as the PlayerFolder needs it.
 func CheckName(name string) error {
 	odd := strings.Trim(strings.ToLower(name), "abcdefghijklmnopqrstuvwxyz0123456789-_")
 	if name == "" || odd != "" {
