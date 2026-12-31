@@ -322,8 +322,8 @@ func lookOf(w *world) scene.Document {
 			}
 			if fields, err := c.Fields(); err == nil { // a Theme always converts
 				doc.Entities = append(doc.Entities, scene.EntityData{
-					ID: scene.NewID(), Name: e.Name, Transform: scene.NewTransform(),
-					Components: []scene.ComponentData{{Type: c.Type, Fields: fields}},
+					ID: scene.EntityID(scene.NewID()), Name: e.Name, Transform: scene.NewTransform(),
+					Components: []scene.ComponentData{{Type: scene.ComponentName(c.Type), Fields: fields}},
 				})
 			}
 		}
@@ -347,7 +347,7 @@ func (p *previewer) document() (scene.Document, error) {
 	}
 	selection, err := value.Of(p.wanted.Selected)
 	return scene.Document{Format: scene.Format, Entities: []scene.EntityData{{
-		ID: p.middle, Name: "Preview", Transform: scene.NewTransform(),
+		ID: scene.EntityID(p.middle), Name: "Preview", Transform: scene.NewTransform(),
 		Components: []scene.ComponentData{{Type: "Script", Fields: []api.Field{
 			text("Name", api.PreviewScript),
 			{Name: "Fields", Value: api.Value{Kind: api.KindStruct, Fields: []api.Field{

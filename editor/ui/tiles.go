@@ -85,7 +85,7 @@ func sizeOf(tiles *scene.Tilemap) api.Value {
 }
 
 // resize makes the edit for another size of a map.
-func (m *model) resize(entity string, component int) func(api.Value) scene.Edit {
+func (m *model) resize(entity scene.EntityID, component int) func(api.Value) scene.Edit {
 	return func(v api.Value) scene.Edit {
 		whole := func(i int) int { return int(math.Round(v.List[i].Float)) }
 		if m.trying {
@@ -306,7 +306,7 @@ func (p *scenePanel) paintWith(b *brush, tiles *scene.Tilemap, phase string, at 
 			return
 		}
 		if ok {
-			p.stroke = &stroke{brush: *b, before: tiles, last: cell, edit: scene.PaintTiles{Entity: b.entity, Component: b.component}}
+			p.stroke = &stroke{brush: *b, before: tiles, last: cell, edit: scene.PaintTiles{Entity: scene.EntityID(b.entity), Component: b.component}}
 			p.paintTo(cell)
 		}
 	case p.stroke == nil:
@@ -353,7 +353,7 @@ func (p *scenePanel) paintTo(cell api.Cell) {
 	}
 	s.last = cell
 	if len(fresh) > 0 {
-		p.m.session().Preview(scene.PaintTiles{Entity: s.brush.entity, Component: s.brush.component, Tiles: fresh})
+		p.m.session().Preview(scene.PaintTiles{Entity: s.edit.Entity, Component: s.brush.component, Tiles: fresh})
 	}
 }
 
@@ -379,7 +379,7 @@ func (p *scenePanel) unpaint() bool {
 		return false
 	}
 	p.stroke = nil
-	back := scene.PaintTiles{Entity: s.brush.entity, Component: s.brush.component}
+	back := scene.PaintTiles{Entity: s.edit.Entity, Component: s.brush.component}
 	for _, t := range s.edit.Tiles {
 		back.Tiles = append(back.Tiles, scene.PaintedTile{Cell: t.Cell, Tile: s.before.Tile(t.Cell)})
 	}

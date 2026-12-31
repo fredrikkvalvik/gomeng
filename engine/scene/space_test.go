@@ -69,7 +69,7 @@ func TestAnotherParentIn3D(t *testing.T) {
 	for _, turned := range []api.Vec3{{X: 30, Y: 60, Z: 10}, {X: 90, Y: 20}, {X: -90, Y: 20}, {Y: 200}} {
 		ComponentsOf[Transform3D](room)[0].Rotation = turned
 		before := hero.World3D()
-		move, err := s.Move(hero.ID(), "", "")
+		move, err := s.Move(hero.id, Destination{})
 		require.NoError(t, err)
 		undo, err := s.Apply(move)
 		require.NoError(t, err)
@@ -81,7 +81,7 @@ func TestAnotherParentIn3D(t *testing.T) {
 		require.NoError(t, err)
 		assert.Equal(t, api.Vec3{Y: 1, Z: 3}, ComponentsOf[Transform3D](hero)[0].Position)
 	}
-	move, err := s.Move(hat.ID(), "", "")
+	move, err := s.Move(hat.id, Destination{})
 	require.NoError(t, err)
 	undo, err := s.Apply(move)
 	require.NoError(t, err)
@@ -90,7 +90,7 @@ func TestAnotherParentIn3D(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, api.Vec2{X: 3, Y: 4}, hat.Transform.Position)
 
-	move, err = s.Move(hero.ID(), label.ID(), "")
+	move, err = s.Move(hero.id, Destination{Parent: label.id})
 	require.NoError(t, err)
 	_, err = s.Apply(move)
 	assert.ErrorContains(t, err, "is 2D")
@@ -109,20 +109,20 @@ func TestWhatFitsIn3D(t *testing.T) {
 		require.NoError(t, err)
 		assert.Equal(t, before, after)
 	}
-	refused("only have one Transform3D", AddComponent{Entity: hero.ID(), Component: ComponentData{Type: "Transform3D"}})
-	refused("is in the 3D world", RemoveComponent{Entity: room.ID()})
-	for _, name := range []string{"Fixed", "Window", "Menu", "Camera"} {
-		refused("not in the 3D world", AddComponent{Entity: hat.ID(), Component: ComponentData{Type: name}})
+	refused("only have one Transform3D", AddComponent{Entity: hero.id, Component: ComponentData{Type: "Transform3D"}})
+	refused("is in the 3D world", RemoveComponent{Entity: room.id})
+	for _, name := range []ComponentName{"Fixed", "Window", "Menu", "Camera"} {
+		refused("not in the 3D world", AddComponent{Entity: hat.id, Component: ComponentData{Type: name}})
 	}
-	refused("not for a 3D entity", AddComponent{Entity: room.ID(), Component: ComponentData{Type: "Anchor"}})
-	refused("its Transform3D places it", SetField{Entity: hero.ID(), Component: TransformIndex, Field: "Position"})
-	refused("does not count", SetField{Entity: hero.ID(), Component: TransformIndex, Field: "Scale"})
+	refused("not for a 3D entity", AddComponent{Entity: room.id, Component: ComponentData{Type: "Anchor"}})
+	refused("its Transform3D places it", SetField{Entity: hero.id, Component: TransformIndex, Field: "Position"})
+	refused("does not count", SetField{Entity: hero.id, Component: TransformIndex, Field: "Scale"})
 
 	label.Components = append(label.Components, &Component{Type: "Fixed", Data: &Fixed{}})
-	refused("not in the 3D world", AddComponent{Entity: label.ID(), Component: ComponentData{Type: "Transform3D"}})
-	refused("is 2D", AddEntities{Entities: []EntityData{{ID: "new", Parent: label.ID(), Transform: NewTransform(), Components: []ComponentData{{Type: "Transform3D"}}}}, At: []int{0}})
+	refused("not in the 3D world", AddComponent{Entity: label.id, Component: ComponentData{Type: "Transform3D"}})
+	refused("is 2D", AddEntities{Entities: []EntityData{{ID: "new", Parent: label.id, Transform: NewTransform(), Components: []ComponentData{{Type: "Transform3D"}}}}, At: []int{0}})
 
-	_, err := s.Apply(AddComponent{Entity: hat.ID(), Component: ComponentData{Type: "Anchor"}})
+	_, err := s.Apply(AddComponent{Entity: hat.id, Component: ComponentData{Type: "Anchor"}})
 	assert.NoError(t, err, "it can be at the side of something flat")
 
 	doc, err := s.Document()

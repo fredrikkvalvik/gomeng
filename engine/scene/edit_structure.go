@@ -11,8 +11,9 @@ import (
 
 // Rename changes the name of an entity.
 type Rename struct {
-	Entity, Name string
-	Follow       bool // the name is that of its template, as in SetField
+	Entity EntityID
+	Name   EntityName
+	Follow bool // the name is that of its template, as in SetField
 }
 
 // AddEntities puts entities in the scene. Scene.NewEntity and Scene.Duplicate
@@ -24,14 +25,14 @@ type AddEntities struct {
 
 // RemoveEntity takes an entity and everything that moves with it out of the
 // scene.
-type RemoveEntity struct{ Entity string }
+type RemoveEntity struct{ Entity EntityID }
 
 // MoveEntity gives an entity another parent or place in the order. What moves
 // with it comes along. Scene.Move makes one.
 type MoveEntity struct {
-	Entity string
-	Parent string // an ID, or empty
-	At     []int  // the index the entity and each that moves with it get, from low to high
+	Entity EntityID
+	Parent EntityID // or empty
+	At     []int    // the index the entity and each that moves with it get, from low to high
 	// Transform is the entity's new transform. If it is nil, an entity that gets
 	// another parent stays where it is. What goes from the screen to something in the
 	// 3D world, or back, begins at the origin there.
@@ -44,14 +45,14 @@ type MoveEntity struct {
 
 // AddComponent gives an entity a component.
 type AddComponent struct {
-	Entity    string
+	Entity    EntityID
 	Index     int // in Entity.Components
 	Component ComponentData
 }
 
 // RemoveComponent takes a component off an entity.
 type RemoveComponent struct {
-	Entity string
+	Entity EntityID
 	Index  int // in Entity.Components
 }
 
@@ -60,8 +61,8 @@ func (r Rename) apply(s *Scene) (undo Edit, err error) {
 	if err != nil {
 		return nil, err
 	}
-	undo = Rename{Entity: r.Entity, Name: e.Name, Follow: !e.IsOwn(TransformIndex, NameField)}
-	e.Name = r.Name
+	undo = Rename{Entity: r.Entity, Name: EntityName(e.Name), Follow: !e.IsOwn(TransformIndex, NameField)}
+	e.Name = string(r.Name)
 	e.setOwn(TransformIndex, NameField, !r.Follow)
 	return undo, nil
 }
@@ -81,14 +82,14 @@ func (a AddEntities) apply(s *Scene) (undo Edit, err error) {
 		return nil, err
 	}
 	next := &Scene{entities: entities}
-	fresh := map[string]*Entity{}
+	fresh := map[EntityID]*Entity{}
 	for _, e := range added {
-		if s.Entity(e.id) != nil || fresh[e.id] != nil {
+		if s.byID[e.id] != nil || fresh[e.id] != nil {
 			return nil, fmt.Errorf("there already is an entity %s", e.id)
 		}
 		fresh[e.id] = e
 	}
-	find := func(id string) *Entity { return cmp.Or(fresh[id], s.Entity(id)) }
+	find := func(id EntityID) *Entity { return cmp.Or(fresh[id], s.byID[id]) }
 	for i, data := range a.Entities {
 		if err := connect(added[i], data.Parent, find); err != nil {
 			return nil, err
@@ -143,7 +144,7 @@ func (m MoveEntity) apply(s *Scene) (undo Edit, err error) {
 		return nil, err
 	}
 	var parent *Entity
-	if m.Parent != "" {
+	if m.Parent.IsSet() {
 		if parent, err = s.find(m.Parent); err != nil {
 			return nil, err
 		}
@@ -197,10 +198,10 @@ func (m MoveEntity) apply(s *Scene) (undo Edit, err error) {
 		e.placed = m.Link.clone()
 	case e.placed != nil: // it looks as before, so its size can have become its own
 		if e.Transform.Scale != before.Transform.Scale {
-			e.setOwn(TransformIndex, "Scale", true)
+			e.setOwn(TransformIndex, ScaleField, true)
 		}
 		if in3D != nil && in3D.Scale != before.Transform3D.Scale {
-			e.setOwn(slices.IndexFunc(e.Components, func(c *Component) bool { return c.Data == in3D }), "Scale", true)
+			e.setOwn(slices.IndexFunc(e.Components, func(c *Component) bool { return c.Data == in3D }), ScaleField, true)
 		}
 	}
 	s.entities = entities
@@ -253,28 +254,28 @@ func (r RemoveComponent) apply(s *Scene) (undo Edit, err error) {
 }
 
 // NewEntity returns the edit that adds an empty entity at the end, and the ID
-// it will have. The parent is an ID, or empty.
-func (s *Scene) NewEntity(name, parent string) (add AddEntities, id string) {
+// it will have. The parent can be empty.
+func (s *Scene) NewEntity(name EntityName, parent EntityID) (add AddEntities, id EntityID) {
 	id = s.unusedID()
-	data := EntityData{ID: id, Name: name, Parent: parent, Transform: NewTransform()}
+	data := EntityData{ID: id, Name: string(name), Parent: parent, Transform: NewTransform()}
 	return AddEntities{Entities: []EntityData{data}, At: []int{len(s.entities)}}, id
 }
 
 // Duplicate returns the edit that adds a copy of an entity and everything that
 // moves with it, right after them, and the ID the copy will have.
-func (s *Scene) Duplicate(entity string) (add AddEntities, id string, err error) {
+func (s *Scene) Duplicate(entity EntityID) (add AddEntities, id EntityID, err error) {
 	e, err := s.find(entity)
 	if err != nil {
-		return add, "", err
+		return add, id, err
 	}
 	if err := s.inTemplate(e); err != nil {
-		return add, "", err
+		return add, id, err
 	}
 	family, at := s.family(e)
 	for i, member := range family {
 		data, err := member.data()
 		if err != nil {
-			return add, "", err
+			return add, id, err
 		}
 		if member == e && e.IsOwn(TransformIndex, NameField) { // or else it has the name of its template
 			data.Name += " copy"
@@ -288,17 +289,23 @@ func (s *Scene) Duplicate(entity string) (add AddEntities, id string, err error)
 	return add, add.Entities[slices.Index(family, e)].ID, nil
 }
 
-// Move returns the edit that puts an entity under a parent, right before one
-// that has the same parent, or last if before is empty.
-func (s *Scene) Move(entity, parent, before string) (MoveEntity, error) {
-	move := MoveEntity{Entity: entity, Parent: parent}
+// Destination is where an entity goes in the tree. Without anything, that is the end of the
+// scene.
+type Destination struct {
+	Parent EntityID // what it moves with, or empty
+	Before EntityID // the one that comes right after it and has the same parent, or empty
+}
+
+// Move returns the edit that puts an entity somewhere else in the tree.
+func (s *Scene) Move(entity EntityID, to Destination) (MoveEntity, error) {
+	move := MoveEntity{Entity: entity, Parent: to.Parent}
 	e, err := s.find(entity)
 	if err != nil {
 		return move, err
 	}
 	family, _ := s.family(e)
 	rest := &Scene{entities: without(s.entities, family)}
-	find := func(id string) (*Entity, error) {
+	find := func(id EntityID) (*Entity, error) {
 		found, err := s.find(id)
 		if err == nil && slices.Contains(family, found) {
 			err = fmt.Errorf("entity %s moves with %s", found, e)
@@ -307,14 +314,14 @@ func (s *Scene) Move(entity, parent, before string) (MoveEntity, error) {
 	}
 	at := len(rest.entities)
 	switch {
-	case before != "":
-		next, err := find(before)
+	case to.Before.IsSet():
+		next, err := find(to.Before)
 		if err != nil {
 			return move, err
 		}
 		at = slices.Index(rest.entities, next)
-	case parent != "":
-		p, err := find(parent)
+	case to.Parent.IsSet():
+		p, err := find(to.Parent)
 		if err != nil {
 			return move, err
 		}

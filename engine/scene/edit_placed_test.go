@@ -113,19 +113,19 @@ func TestFollowAllForgetsWhatDoesNotFit(t *testing.T) {
 
 func TestPlaceDuplicateAndMove(t *testing.T) {
 	s, _ := loadPlaced(t, filesOf(placedRock))
-	add, id := s.Place(rockTemplate(t), "rock", "")
+	add, id := s.Place(rockTemplate(t), api.RefTo[api.TemplateRef]("rock"), "")
 	_, err := s.Apply(add)
 	require.NoError(t, err)
-	require.NotNil(t, s.Entity(id+".f"))
-	assert.Equal(t, 30.0, s.Entity(id).Transform.Rotation, "it starts as in the template")
+	require.NotNil(t, s.byID[id+".f"])
+	assert.Equal(t, 30.0, s.byID[id].Transform.Rotation, "it starts as in the template")
 
 	add, copied, err := s.Duplicate("a")
 	require.NoError(t, err)
 	undo, err := s.Apply(add)
 	require.NoError(t, err)
-	assert.Equal(t, "Rock", s.Entity(copied).Name, "it follows")
-	assert.True(t, s.Entity(copied+".f").IsOwn(2, "Speed"))
-	assert.False(t, s.Entity(copied+".f").IsOwn(2, "Far"))
+	assert.Equal(t, "Rock", s.byID[copied].Name, "it follows")
+	assert.True(t, s.byID[copied+".f"].IsOwn(2, "Speed"))
+	assert.False(t, s.byID[copied+".f"].IsOwn(2, "Far"))
 	text := encoded(t, s)
 	again, _, err := EngineTypes().Decode(filesOf(""), "scenes/main.toml", []byte(text))
 	require.NoError(t, err)
@@ -137,12 +137,12 @@ func TestPlaceDuplicateAndMove(t *testing.T) {
 	c := s.Entity("c")
 	c.parent, c.Transform.Scale = nil, api.Vec2{X: 4, Y: 4}
 	before := document(t, s)
-	move, err := s.Move(id, "c", "")
+	move, err := s.Move(id, Destination{Parent: "c"})
 	require.NoError(t, err)
 	undo, err = s.Apply(move)
 	require.NoError(t, err)
-	assert.Equal(t, api.Vec2{X: 0.5, Y: 0.5}, s.Entity(id).Transform.Scale)
-	assert.True(t, s.Entity(id).IsOwn(TransformIndex, "Scale"))
+	assert.Equal(t, api.Vec2{X: 0.5, Y: 0.5}, s.byID[id].Transform.Scale)
+	assert.True(t, s.byID[id].IsOwn(TransformIndex, "Scale"))
 	_, err = s.Apply(undo)
 	require.NoError(t, err)
 	assert.Equal(t, before, document(t, s))
@@ -154,19 +154,19 @@ func TestTheTemplateDecidesWhichPartsThereAre(t *testing.T) {
 	under, _ := s.NewEntity("new", "a.f")
 	between, _ := s.NewEntity("new", "a")
 	between.At = []int{1}
-	move := func(entity, parent, before string) Edit {
-		edit, err := s.Move(entity, parent, before)
+	move := func(entity EntityID, to Destination) Edit {
+		edit, err := s.Move(entity, to)
 		require.NoError(t, err)
 		return edit
 	}
 	before := document(t, s)
 	for name, edit := range map[string]Edit{
 		"remove part":      RemoveEntity{"a.f"},
-		"move part":        move("a.f", "", ""),
+		"move part":        move("a.f", Destination{}),
 		"add under a part": under,
 		"add between":      between,
-		"move under part":  move("c", "a.f", ""),
-		"move between":     move("c", "a", "a.f"),
+		"move under part":  move("c", Destination{Parent: "a.f"}),
+		"move between":     move("c", Destination{Parent: "a", Before: "a.f"}),
 		"add component":    AddComponent{Entity: "a", Component: ComponentData{Type: "Fixed"}},
 		"remove component": RemoveComponent{Entity: "a"},
 		"paint":            PaintTiles{Entity: "a"},
@@ -180,7 +180,7 @@ func TestTheTemplateDecidesWhichPartsThereAre(t *testing.T) {
 	assert.ErrorContains(t, err, "\"Flag\" comes from the template rock: change that there, or unlink it here first")
 	_, _, err = s.Duplicate("a.f")
 	assert.Error(t, err)
-	_, err = s.Apply(move("c", "", ""))
+	_, err = s.Apply(move("c", Destination{}))
 	assert.NoError(t, err, "that one belongs to the scene")
 }
 

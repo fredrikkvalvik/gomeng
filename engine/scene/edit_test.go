@@ -16,8 +16,8 @@ func TestApply(t *testing.T) {
 	sprite := &Component{Type: "Sprite", Data: &Sprite{}, unknown: []api.Field{{Name: "Image", Value: valueOf(t, 7)}}}
 	unregistered := &Component{Type: "Glow"}
 	e.Components = []*Component{{Type: "Script", Data: script}, sprite, unregistered}
-	apply := func(component int, field string, v any) error {
-		_, err := s.Apply(SetField{Entity: e.ID(), Component: component, Field: field, Value: valueOf(t, v)})
+	apply := func(component int, field FieldName, v any) error {
+		_, err := s.Apply(SetField{Entity: e.id, Component: component, Field: field, Value: valueOf(t, v)})
 		return err
 	}
 
@@ -42,10 +42,10 @@ func TestApplyRejectsBadEdits(t *testing.T) {
 	number := valueOf(t, 1)
 	for name, edit := range map[string]SetField{
 		"entity":    {Entity: "missing", Component: TransformIndex, Field: "Rotation", Value: number},
-		"component": {Entity: e.ID(), Component: 0, Field: "Image", Value: number},
-		"negative":  {Entity: e.ID(), Component: -2, Field: "Image", Value: number},
-		"field":     {Entity: e.ID(), Component: TransformIndex, Field: "Missing", Value: number},
-		"value":     {Entity: e.ID(), Component: TransformIndex, Field: "Position", Value: number},
+		"component": {Entity: e.id, Component: 0, Field: "Image", Value: number},
+		"negative":  {Entity: e.id, Component: -2, Field: "Image", Value: number},
+		"field":     {Entity: e.id, Component: TransformIndex, Field: "Missing", Value: number},
+		"value":     {Entity: e.id, Component: TransformIndex, Field: "Position", Value: number},
 	} {
 		_, err := s.Apply(edit)
 		assert.Error(t, err, name)
@@ -64,7 +64,7 @@ func TestApplyReturnsTheUndo(t *testing.T) {
 		{Component: 0, Field: "Speed", Value: valueOf(t, 2.0)},
 		{Component: 1, Field: "Image", Value: valueOf(t, "b.png")},
 	} {
-		edit.Entity = e.ID()
+		edit.Entity = e.id
 		undo, err := s.Apply(edit)
 		require.NoError(t, err)
 		redo, err := s.Apply(undo)
@@ -84,8 +84,8 @@ func TestTogetherChangesAllOrNothing(t *testing.T) {
 	walk := api.RefTo[api.AnimationRef]("hero/walk")
 	sprite := &Sprite{Sheet: api.RefTo[api.SheetRef]("hero"), Animation: walk}
 	e.Components = []*Component{{Type: "Sprite", Data: sprite}}
-	set := func(field string, v any) SetField {
-		return SetField{Entity: e.ID(), Field: field, Value: valueOf(t, v)}
+	set := func(field FieldName, v any) SetField {
+		return SetField{Entity: e.id, Field: field, Value: valueOf(t, v)}
 	}
 
 	undo, err := s.Apply(Together{[]Edit{set("Sheet", "foe"), set("Animation", ""), set("Sheet", "boss")}})
@@ -107,11 +107,11 @@ func TestOneNumberOfAVector(t *testing.T) {
 	}
 	a, b := stored.Entities()[0], running.Entities()[0]
 	b.Transform.Position = api.Vec2{X: 7, Y: 8} // a script has moved it
-	set := SetField{Entity: a.ID(), Component: TransformIndex, Field: "Position", Value: valueOf(t, api.Vec2{X: 1, Y: 8}), Item: 1}
+	set := SetField{Entity: a.id, Component: TransformIndex, Field: "Position", Value: valueOf(t, api.Vec2{X: 1, Y: 8}), Item: 1}
 	undo, err := stored.Apply(set)
 	require.NoError(t, err)
 	assert.Equal(t, api.Vec2{X: 1}, a.Transform.Position)
-	set.Entity = b.ID()
+	set.Entity = b.id
 	_, err = running.Apply(set)
 	require.NoError(t, err)
 	assert.Equal(t, api.Vec2{X: 1, Y: 8}, b.Transform.Position)
@@ -120,7 +120,7 @@ func TestOneNumberOfAVector(t *testing.T) {
 	require.NoError(t, err)
 	assert.Zero(t, a.Transform.Position)
 	back := undo.(SetField)
-	back.Entity = b.ID()
+	back.Entity = b.id
 	_, err = running.Apply(back)
 	require.NoError(t, err)
 	assert.Equal(t, api.Vec2{X: 0, Y: 8}, b.Transform.Position)
@@ -131,7 +131,7 @@ func TestUndoOfAScriptsFirstField(t *testing.T) {
 	e := s.Add("a")
 	script := &Script{Name: "mover"}
 	e.Components = []*Component{{Type: "Script", Data: script}}
-	undo, err := s.Apply(SetField{Entity: e.ID(), Field: "Place", Value: valueOf(t, api.Vec2{X: 1, Y: 2}), Item: 1})
+	undo, err := s.Apply(SetField{Entity: e.id, Field: "Place", Value: valueOf(t, api.Vec2{X: 1, Y: 2}), Item: 1})
 	require.NoError(t, err)
 	assert.Equal(t, []api.Field{{Name: "Place", Value: valueOf(t, api.Vec2{X: 1, Y: 2})}}, script.Fields.Fields, "it had none, so all count")
 	_, err = s.Apply(undo)

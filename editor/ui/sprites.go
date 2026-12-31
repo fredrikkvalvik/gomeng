@@ -102,7 +102,7 @@ func spriteEdits(entity string, component int, before, after []api.Field) scene.
 	var all scene.Together
 	for _, f := range after {
 		if !reflect.DeepEqual(f.Value, valueIn(before, f.Name)) {
-			all.Edits = append(all.Edits, scene.SetField{Entity: entity, Component: component, Field: f.Name, Value: f.Value})
+			all.Edits = append(all.Edits, scene.SetField{Entity: scene.EntityID(entity), Component: component, Field: scene.FieldName(f.Name), Value: f.Value})
 		}
 	}
 	return all

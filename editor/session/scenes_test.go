@@ -2,7 +2,6 @@ package session
 
 import (
 	"path/filepath"
-	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -37,9 +36,9 @@ func TestNewAndOtherScenes(t *testing.T) {
 	require.NoError(t, s.Save(false))
 	require.NoError(t, s.OpenScene("main.toml"))
 	assert.Equal(t, protocol.Play{}, <-p.received)
-	assert.Equal(t, s.id, (<-p.received).(protocol.Load).State.Current.Document.Entities[0].ID)
+	assert.EqualValues(t, s.id, (<-p.received).(protocol.Load).State.Current.Document.Entities[0].ID)
 	require.NoError(t, s.OpenScene("menu.toml"))
-	assert.Equal(t, added, s.viewer.view().Entities[0].ID)
+	assert.EqualValues(t, added, s.viewer.view().Entities[0].ID)
 }
 
 func TestTemplates(t *testing.T) {
@@ -61,7 +60,7 @@ func TestTemplates(t *testing.T) {
 	// There is one entity that all others move with.
 	added, err := s.Add(New{})
 	require.NoError(t, err)
-	assert.Contains(t, s.viewer.view().Entities, Entity{ID: added, Parent: view.Entities[0].ID, Name: "Entity"})
+	assert.Contains(t, s.viewer.view().Entities, Entity{ID: string(added), Parent: view.Entities[0].ID, Name: "Entity"})
 
 	assert.ErrorContains(t, s.NewTemplate("enemy"), "there is a template enemy already")
 	require.NoError(t, s.OpenScene("main.toml"))
@@ -141,7 +140,7 @@ func TestASceneTheGameCannotLoadCanBeRepaired(t *testing.T) {
 
 func TestCopyAScene(t *testing.T) {
 	s, _ := running(t)
-	require.NoError(t, s.Edit(scene.Rename{Entity: s.id, Name: "Hero"}))
+	require.NoError(t, s.Edit(scene.Rename{Entity: scene.EntityID(s.id), Name: "Hero"}))
 	from := filepath.Base(s.path)
 	assert.Error(t, s.CopyScene(from, strings.TrimSuffix(from, ".toml")), "that name is taken")
 	require.NoError(t, s.CopyScene(from, "other"))
@@ -159,11 +158,9 @@ func TestNewSceneIn3D(t *testing.T) {
 	require.Len(t, view.Entities, 5)
 	assert.True(t, view.Entities[0].Is3D)
 
-	added, err := s.Add(New{Parent: view.Entities[0].ID})
+	added, err := s.Add(New{Parent: scene.EntityID(view.Entities[0].ID)})
 	require.NoError(t, err)
-	i := slices.IndexFunc(s.viewer.view().Entities, func(e Entity) bool { return e.ID == added })
-	require.GreaterOrEqual(t, i, 0)
-	assert.True(t, s.viewer.view().Entities[i].Is3D, "a child of something in 3D is in 3D too")
+	assert.True(t, s.entity(added).Is3D, "a child of something in 3D is in 3D too")
 }
 
 // Until the game has loaded a scene, it still tells about it as one that runs beside
@@ -206,7 +203,7 @@ func TestScenesStayOpenWithTheirEdits(t *testing.T) {
 
 	s.Redo()
 	s.Redo()
-	assert.Equal(t, added, s.viewer.view().Entities[0].ID)
+	assert.EqualValues(t, added, s.viewer.view().Entities[0].ID)
 	require.NoError(t, s.Save(false))
 	assert.Contains(t, s.readFile(), "Tower")
 	assert.Empty(t, s.viewer.view().UnsavedScenes)

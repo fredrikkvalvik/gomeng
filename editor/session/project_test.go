@@ -125,8 +125,8 @@ func TestTheRealGame(t *testing.T) {
 	assert.NotEmpty(t, view.Comments.OfType(view.Types.Scripts[at].In))
 
 	// A slow script on a small circle, so that starting over would show.
-	for field, number := range map[string]float64{"Speed": 0.01, "Radius": 50} {
-		require.NoError(t, session.Edit(scene.SetField{Entity: id, Component: moverIndex(t, v), Field: field, Value: float(number)}))
+	for field, number := range map[scene.FieldName]float64{"Speed": 0.01, "Radius": 50} {
+		require.NoError(t, session.Edit(scene.SetField{Entity: scene.EntityID(id), Component: moverIndex(t, v), Field: field, Value: float(number)}))
 	}
 	session.SetPlaying(true)
 	// It may circle either way, so only how far it has come counts.
@@ -170,7 +170,7 @@ func TestTheRealGame(t *testing.T) {
 	require.Eventually(t, hasLogged("printed"), 10*time.Second, 10*time.Millisecond)
 	line := v.log()[slices.Index(texts(v.log()), "started")]
 	assert.Equal(t, "Mover", line.Script)
-	assert.Equal(t, other, line.Entity)
+	assert.EqualValues(t, other, line.Entity)
 	require.NoError(t, session.OpenScene("main.toml"))
 
 	// Stop brings the scene back.
@@ -198,9 +198,9 @@ func TestTheRealGame(t *testing.T) {
 	}
 
 	// A scene built in the editor runs, and is the same after saving and loading.
-	added, err := session.Add(New{Parent: id})
+	added, err := session.Add(New{Parent: scene.EntityID(id)})
 	require.NoError(t, err)
-	session.Select(added)
+	session.Select(string(added))
 	text := func(name, s string) []api.Field {
 		return []api.Field{{Name: name, Value: api.Value{Kind: api.KindString, String: s}}}
 	}
@@ -219,10 +219,11 @@ func TestTheRealGame(t *testing.T) {
 	saved, warnings, err := scene.EngineTypes().Load(os.DirFS(dir), "scenes/main.toml")
 	require.NoError(t, err)
 	assert.Empty(t, warnings)
-	require.NotNil(t, saved.Entity(added))
-	assert.Equal(t, id, saved.Entity(added).Parent().ID())
-	assert.Len(t, saved.Entity(added).Components, 2)
-	assert.Zero(t, saved.Entity(added).Transform.Position, "movement by scripts must not be saved")
+	entity := saved.Entity(string(added))
+	require.NotNil(t, entity)
+	assert.Equal(t, id, entity.Parent().ID())
+	assert.Len(t, entity.Components, 2)
+	assert.Zero(t, entity.Transform.Position, "movement by scripts must not be saved")
 }
 
 const windPackage = `package wind
@@ -384,7 +385,7 @@ func TestARealTemplate(t *testing.T) {
 	text := func(s string) api.Value { return api.Value{Kind: api.KindString, String: s} }
 
 	require.NoError(t, session.NewTemplate("boss"))
-	boss := find(v.view(), "boss")
+	boss := scene.EntityID(find(v.view(), "boss"))
 	for _, edit := range []scene.Edit{
 		scene.AddComponent{Entity: boss, Index: 0, Component: scene.ComponentData{Type: "Sprite", Fields: []api.Field{{Name: "Image", Value: text("assets/square.png")}}}},
 		scene.AddComponent{Entity: boss, Index: 1, Component: scene.ComponentData{Type: "Script", Fields: []api.Field{{Name: "Name", Value: text("Mover")}}}},
@@ -395,7 +396,7 @@ func TestARealTemplate(t *testing.T) {
 	require.NoError(t, session.Save(false))
 	require.NoError(t, session.OpenScene("main.toml"))
 	gate := find(v.view(), "Gate")
-	require.NoError(t, session.Edit(scene.SetField{Entity: gate, Component: 0, Field: "Template", Value: text("boss")}))
+	require.NoError(t, session.Edit(scene.SetField{Entity: scene.EntityID(gate), Component: 0, Field: "Template", Value: text("boss")}))
 	edited := v.view().Entities
 
 	session.SetPlaying(true)

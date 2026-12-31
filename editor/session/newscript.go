@@ -76,7 +76,7 @@ func (s *Session) give(script *awaitedScript) {
 	if e == nil {
 		return
 	}
-	edit := scene.AddComponent{Entity: script.entity, Index: len(e.Components), Component: ScriptComponent(script.name)}
+	edit := scene.AddComponent{Entity: scene.EntityID(script.entity), Index: len(e.Components), Component: ScriptComponent(script.name)}
 	if err := s.do(&step{do: []documentEdit{sceneEdit{s.scene, edit}}}); err != nil {
 		s.refused = err.Error()
 	}
@@ -84,5 +84,5 @@ func (s *Session) give(script *awaitedScript) {
 
 // ScriptComponent returns the component with a script, by its name.
 func ScriptComponent(name string) scene.ComponentData {
-	return scene.ComponentData{Type: "Script", Fields: []api.Field{{Name: "Name", Value: api.Value{Kind: api.KindString, String: name}}}}
+	return scene.ComponentData{Type: scene.ScriptComponent, Fields: []api.Field{{Name: "Name", Value: api.Value{Kind: api.KindString, String: name}}}}
 }

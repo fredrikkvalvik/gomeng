@@ -31,14 +31,14 @@ type controls interface {
 	Touch(entity string, at []api.Vec2, touched func(places []api.Vec3))
 	Preview(edit scene.Edit)
 	Edit(edit scene.Edit) error
-	Follow(entity string, component int, field string) error
-	FollowAll(entity string) error
-	Unlink(entity string) error
-	MakeTemplate(entity, name string) error
+	Follow(entity scene.EntityID, component int, field scene.FieldName) error
+	FollowAll(entity scene.EntityID) error
+	Unlink(entity scene.EntityID) error
+	MakeTemplate(entity scene.EntityID, as api.TemplateRef) error
 	TemplateIs3D(name string) (bool, error)
-	Add(what session.New) (id string, err error)
-	Duplicate(entity string) (id string, err error)
-	Move(entity, parent, before string) error
+	Add(what session.New) (id scene.EntityID, err error)
+	Duplicate(entity scene.EntityID) (id scene.EntityID, err error)
+	Move(entity scene.EntityID, to scene.Destination) error
 	Undo() (at session.Place, ok bool)
 	Redo() (at session.Place, ok bool)
 	Save(replace bool) error
@@ -253,6 +253,7 @@ func (m *model) showEntity() []row {
 	if state == nil {
 		return nil
 	}
+	entity := scene.EntityID(state.ID)
 	form := &form{m: m.workbench, readOnly: m.readOnly, linked: m.link != nil}
 	show := func(key string, of scene.OwnField, kind rowKind, v api.Value, known api.FieldShape, edit func(api.Value) scene.Edit) {
 		if known.Hidden {
@@ -261,7 +262,7 @@ func (m *model) showEntity() []row {
 		name := of.Field
 		low, high := sliderOf(known)
 		ofScript := of.Component != scene.TransformIndex && state.Components[of.Component].Script != ""
-		form.add(rowSpec{limits: limitsOf(known), low: low, high: high, strict: ofScript, link: m.linkRow(state, of), key: key, name: inWords(name), comment: m.comments.Get().Of(known), kind: kind, options: optionsFor(known.Shape, v), refers: known.Shape.Refers, required: !known.Optional, value: v, change: func(v api.Value) error {
+		form.add(rowSpec{limits: limitsOf(known), low: low, high: high, strict: ofScript, link: m.linkRow(state, of), key: key, name: inWords(string(name)), comment: m.comments.Get().Of(known), kind: kind, options: optionsFor(known.Shape, v), refers: known.Shape.Refers, required: !known.Optional, value: v, change: func(v api.Value) error {
 			return m.edit(edit(v))
 		}, changeItem: func(v api.Value, item int) error {
 			made := edit(v)
@@ -279,8 +280,9 @@ func (m *model) showEntity() []row {
 			shape = known[at]
 			kind = kindOfShape(shape.Shape)
 		}
-		show(fmt.Sprintf("%s/%d/%s", state.ID, component, name), scene.OwnField{Component: component, Field: name}, kind, v, shape, func(v api.Value) scene.Edit {
-			return scene.SetField{Entity: state.ID, Component: component, Field: name, Value: v}
+		field := scene.FieldName(name)
+		show(fmt.Sprintf("%s/%d/%s", state.ID, component, name), scene.OwnField{Component: component, Field: field}, kind, v, shape, func(v api.Value) scene.Edit {
+			return scene.SetField{Entity: entity, Component: component, Field: field, Value: v}
 		})
 	}
 	header := func(component int, label, comment, script string, overlays []string) {
@@ -288,7 +290,7 @@ func (m *model) showEntity() []row {
 	}
 
 	show(state.ID+"/name", scene.OwnField{Component: scene.TransformIndex, Field: scene.NameField}, stringRow, api.Value{Kind: api.KindString, String: m.name}, api.FieldShape{}, func(v api.Value) scene.Edit {
-		return scene.Rename{Entity: state.ID, Name: v.String}
+		return scene.Rename{Entity: entity, Name: scene.EntityName(v.String)}
 	})
 	form.rows = append(form.rows, m.templateRows(state.ID)...)
 	header(scene.TransformIndex, "Transform", m.comments.Get().OfType(scene.TransformFields()[0].In), "", nil)
@@ -310,7 +312,7 @@ func (m *model) showEntity() []row {
 			for _, f := range c.Fields {
 				switch {
 				case f.Name == "Rows":
-					show(key+"/Rows", scene.OwnField{Component: i, Field: "Size"}, vectorRow, sizeOf(tiles), api.FieldShape{Limits: &scene.MapLimits}, m.resize(state.ID, i))
+					show(key+"/Rows", scene.OwnField{Component: i, Field: "Size"}, vectorRow, sizeOf(tiles), api.FieldShape{Limits: &scene.MapLimits}, m.resize(entity, i))
 				default:
 					add(i, m.components.Fields(c.Type), f.Name, f.Value)
 				}
@@ -341,7 +343,7 @@ func (m *model) showEntity() []row {
 		for _, f := range c.Fields {
 			inner, ok := on.all.At(on.types, f.Name)
 			if ok && c.Script != "" && len(inner.Shape.Tools) == 0 && (isItems(inner.Shape) || isGroup(inner.Shape)) {
-				form.addField(on, []string{f.Name}, rowSpec{key: on.place + "/" + f.Name, link: m.linkRow(state, scene.OwnField{Component: i, Field: f.Name})})
+				form.addField(on, []string{f.Name}, rowSpec{key: on.place + "/" + f.Name, link: m.linkRow(state, scene.OwnField{Component: i, Field: scene.FieldName(f.Name)})})
 				continue
 			}
 			add(i, known, f.Name, f.Value)
@@ -364,7 +366,7 @@ func (m *model) scriptTarget(i int, known []api.FieldShape, in3D bool) target {
 		at: session.ToolPlace{Place: session.Place{Entity: id}, Component: i}, in3D: in3D, place: fmt.Sprintf("%s/%d", id, i),
 		all: data.SpotOf(known, c.Fields, nil), types: m.types,
 		set: func(field string, v api.Value) error {
-			return m.edit(scene.SetField{Entity: id, Component: i, Field: field, Value: v})
+			return m.edit(scene.SetField{Entity: scene.EntityID(id), Component: i, Field: scene.FieldName(field), Value: v})
 		},
 		now: func() (target, bool) {
 			if m.state == nil || m.state.ID != id || i >= len(m.state.Components) || m.state.Components[i].Script != c.Script {
@@ -386,7 +388,7 @@ func (m *model) scriptFields(name string) []api.FieldShape {
 
 // removeComponent takes the component under a header off the selected entity.
 func (m *model) removeComponent(header row) {
-	_ = m.edit(scene.RemoveComponent{Entity: header.entity, Index: header.component}) // edit shows the error
+	_ = m.edit(scene.RemoveComponent{Entity: scene.EntityID(header.entity), Index: header.component}) // edit shows the error
 }
 
 // edit makes an edit, or says why it could not be made.

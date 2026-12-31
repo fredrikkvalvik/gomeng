@@ -491,31 +491,31 @@ func (m *model) addEntity(thing) {
 }
 
 func (m *model) addChild(of thing) {
-	m.selectNew(m.session().Add(session.New{Parent: of.at.Entity}))
+	m.selectNew(m.session().Add(session.New{Parent: scene.EntityID(of.at.Entity)}))
 }
 
 func (m *model) duplicateEntity(of thing) {
-	m.selectNew(m.session().Duplicate(of.at.Entity))
+	m.selectNew(m.session().Duplicate(scene.EntityID(of.at.Entity)))
 }
 
-func (m *model) selectNew(id string, err error) {
+func (m *model) selectNew(id scene.EntityID, err error) {
 	m.report(err)
 	if err == nil {
 		m.clearSearch() // it could leave the new entity out
-		m.selected.Set(id)
+		m.selected.Set(string(id))
 	}
 }
 
 func (m *model) removeEntity(of thing) {
-	_ = m.edit(scene.RemoveEntity{Entity: of.at.Entity}) // edit shows the error
+	_ = m.edit(scene.RemoveEntity{Entity: scene.EntityID(of.at.Entity)}) // edit shows the error
 }
 
 func (m *model) renameEntity(of thing, name string) error {
-	return m.edit(scene.Rename{Entity: of.at.Entity, Name: name})
+	return m.edit(scene.Rename{Entity: scene.EntityID(of.at.Entity), Name: scene.EntityName(name)})
 }
 
-func (m *model) move(entity, parent, before string) {
-	m.report(m.session().Move(entity, parent, before))
+func (m *model) move(entity scene.EntityID, to scene.Destination) {
+	m.report(m.session().Move(entity, to))
 }
 
 func (m *model) addEntry(of thing) {

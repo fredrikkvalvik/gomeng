@@ -466,13 +466,13 @@ func (g *game) add(w *world, entities []scene.EntityData) error {
 		return err
 	}
 	for _, data := range entities {
-		if err := g.prepare(w, w.scene.Entity(data.ID)); err != nil {
+		if err := g.prepare(w, w.scene.Entity(string(data.ID))); err != nil {
 			_, undoErr := w.scene.Apply(undo)
 			return errors.Join(err, undoErr, g.follow(w))
 		}
 	}
 	for _, data := range entities {
-		w.made[data.ID] = true
+		w.made[string(data.ID)] = true
 	}
 	w.strayed = true
 	return nil
@@ -497,7 +497,7 @@ func (g *game) destroy(ids ...string) {
 		if w == nil {
 			continue
 		}
-		if _, err := w.scene.Apply(scene.RemoveEntity{Entity: id}); err != nil {
+		if _, err := w.scene.Apply(scene.RemoveEntity{Entity: scene.EntityID(id)}); err != nil {
 			g.logger().Error("entity not removed", "error", err)
 			continue
 		}

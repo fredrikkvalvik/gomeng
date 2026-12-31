@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"math"
 	"os"
-	"path/filepath"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
@@ -34,14 +33,13 @@ func (s *Session) Preview(edit scene.Edit) {
 
 // New is an entity to add.
 type New struct {
-	Name string // empty for one that says nothing
-	// Parent is the ID of what it moves with. If it is empty in a template, that is the one
-	// that all others move with.
-	Parent     string
+	Name scene.EntityName // empty for one that says nothing
+	// Parent is what it moves with. Without one in a template, that is the one that all others
+	// move with.
+	Parent     scene.EntityID
 	Components []scene.ComponentData // but no Transform3D, which it gets by itself
-	// Template is the name of the file of a template, as the view has it, to place that
-	// instead. Then Name and Components do not count.
-	Template string
+	// Template is placed instead, if it is set. Then Name and Components do not count.
+	Template api.TemplateRef
 	Place    Spot // nil for that of its parent
 }
 
@@ -67,22 +65,17 @@ func (InWorld) isSpot()  {}
 func (Under) isSpot()    {}
 
 // Add makes an entity and returns its ID.
-func (s *Session) Add(what New) (id string, err error) {
+func (s *Session) Add(what New) (id scene.EntityID, err error) {
 	err = s.edit(func(current *scene.Scene) (edit scene.Edit, err error) {
-		parent := current.Entity(what.Parent)
-		if all := current.Entities(); what.Parent == "" && len(all) > 0 && s.isTemplate(s.scene.path) {
-			parent = rootOf(all[0])
+		if all := current.Entities(); !what.Parent.IsSet() && len(all) > 0 && s.isTemplate(s.scene.path) {
+			what.Parent = scene.MustEntityID(rootOf(all[0]).ID())
 		}
-		if what.Template != "" {
-			edit, id, err = s.place(what, parent)
+		if what.Template.IsSet() {
+			edit, id, err = s.place(what)
 			return edit, err
 		}
-		name, under := cmp.Or(what.Name, "Entity"), what.Parent
-		if parent != nil {
-			under = parent.ID()
-		}
-		add, made := current.NewEntity(name, under)
-		made3D, err := put(&add.Entities[0], parent, what.Place)
+		add, made := current.NewEntity(cmp.Or(what.Name, "Entity"), what.Parent)
+		made3D, err := put(&add.Entities[0], current.Entity(string(what.Parent)), what.Place)
 		if err != nil {
 			return nil, err
 		}
@@ -95,17 +88,14 @@ func (s *Session) Add(what New) (id string, err error) {
 
 // place returns the edit that places a template, and the ID of its top entity. Call it with
 // mu held.
-func (s *Session) place(what New, parent *scene.Entity) (scene.Edit, string, error) {
-	name := SceneTitle(filepath.Base(what.Template))
+func (s *Session) place(what New) (scene.Edit, scene.EntityID, error) {
+	var none scene.EntityID
+	name, parent := what.Template.String(), s.scene.Entity(string(what.Parent))
 	t, err := s.components.LoadToPlace(s.filesOf(s.scene), name, s.inGame(s.scene.path))
 	if err != nil {
-		return nil, "", err
+		return nil, none, err
 	}
-	under := ""
-	if parent != nil {
-		under = parent.ID()
-	}
-	add, id := s.scene.Place(t, name, under)
+	add, id := s.scene.Place(t, what.Template, what.Parent)
 	for i := range add.Entities {
 		top := &add.Entities[i]
 		if top.ID != id {
@@ -114,12 +104,12 @@ func (s *Session) place(what New, parent *scene.Entity) (scene.Edit, string, err
 		switch at := what.Place.(type) {
 		case InWorld:
 			if !t.Is3D() {
-				return nil, "", fmt.Errorf("%s is 2D, and this view is of the 3D world. Look through the camera of the game to place it, or give the template a Transform3D", name)
+				return nil, none, fmt.Errorf("%s is 2D, and this view is of the 3D world. Look through the camera of the game to place it, or give the template a Transform3D", name)
 			}
 			top.SetPosition3D(inWorld(at, parent))
 		case Under:
 			if parent != nil && t.Is3D() != parent.Is3D() {
-				return nil, "", fmt.Errorf("%s and %s are not both in 3D", name, parent.Name)
+				return nil, none, fmt.Errorf("%s and %s are not both in 3D", name, parent.Name)
 			}
 			top.Transform.Position = rounded(api.Vec2{X: at.At.X, Y: at.At.Y})
 			if t.Is3D() {
@@ -128,7 +118,7 @@ func (s *Session) place(what New, parent *scene.Entity) (scene.Edit, string, err
 			}
 		case OnScreen:
 			if t.Is3D() {
-				return nil, "", fmt.Errorf("%s is 3D, and this view is 2D. A new scene can be in 3D", name)
+				return nil, none, fmt.Errorf("%s is 3D, and this view is 2D. A new scene can be in 3D", name)
 			}
 			onScreen(top, at, parent)
 		}
@@ -139,7 +129,7 @@ func (s *Session) place(what New, parent *scene.Entity) (scene.Edit, string, err
 // put gives a new entity its place, relative to its parent if it has one. It returns the
 // components that it needs for that.
 func put(e *scene.EntityData, parent *scene.Entity, at Spot) ([]scene.ComponentData, error) {
-	in3D := scene.ComponentData{Type: "Transform3D"}
+	in3D := scene.ComponentData{Type: scene.Transform3DComponent}
 	switch at := at.(type) {
 	case OnScreen:
 		onScreen(e, at, parent)
@@ -148,7 +138,7 @@ func put(e *scene.EntityData, parent *scene.Entity, at Spot) ([]scene.ComponentD
 		if err != nil {
 			return nil, fmt.Errorf("store the place of a new entity: %w", err)
 		}
-		in3D.Fields = []api.Field{{Name: "Position", Value: v}}
+		in3D.Fields = []api.Field{{Name: string(scene.PositionField), Value: v}}
 		return []scene.ComponentData{in3D}, nil
 	}
 	if parent != nil && parent.Is3D() {
@@ -203,7 +193,7 @@ func rootOf(e *scene.Entity) *scene.Entity {
 
 // Duplicate copies an entity and everything that moves with it. It returns the
 // ID of the copy.
-func (s *Session) Duplicate(entity string) (id string, err error) {
+func (s *Session) Duplicate(entity scene.EntityID) (id scene.EntityID, err error) {
 	err = s.edit(func(current *scene.Scene) (edit scene.Edit, err error) {
 		edit, id, err = current.Duplicate(entity)
 		return edit, err
@@ -211,25 +201,24 @@ func (s *Session) Duplicate(entity string) (id string, err error) {
 	return id, err
 }
 
-// Move puts an entity under a parent, right before one that has the same
-// parent. Both can be empty, for no parent and for the last place.
-func (s *Session) Move(entity, parent, before string) error {
-	return s.edit(func(current *scene.Scene) (scene.Edit, error) { return current.Move(entity, parent, before) })
+// Move puts an entity, with everything that moves with it, somewhere else in the tree.
+func (s *Session) Move(entity scene.EntityID, to scene.Destination) error {
+	return s.edit(func(current *scene.Scene) (scene.Edit, error) { return current.Move(entity, to) })
 }
 
 // templateOf returns the template that an entity of the open scene comes from.
-func (s *Session) templateOf(current *scene.Scene, entity string) (*scene.Template, error) {
-	e := current.Entity(entity)
+func (s *Session) templateOf(current *scene.Scene, entity scene.EntityID) (*scene.Template, error) {
+	e := current.Entity(string(entity))
 	if e == nil || e.Placed() == nil {
 		return nil, errors.New("this does not come from a template")
 	}
-	top := current.Entity(e.Placed().Top)
+	top := current.Entity(string(e.Placed().Top))
 	return s.components.LoadToPlace(s.gameFiles(), top.Placed().Template, "")
 }
 
 // Follow makes a field of an entity follow its template again. The component is an index,
 // or scene.TransformIndex, also for scene.NameField.
-func (s *Session) Follow(entity string, component int, field string) error {
+func (s *Session) Follow(entity scene.EntityID, component int, field scene.FieldName) error {
 	return s.edit(func(current *scene.Scene) (scene.Edit, error) {
 		t, err := s.templateOf(current, entity)
 		if err != nil {
@@ -240,7 +229,7 @@ func (s *Session) Follow(entity string, component int, field string) error {
 }
 
 // FollowAll makes everything about a placed template follow it again, but not its place.
-func (s *Session) FollowAll(entity string) error {
+func (s *Session) FollowAll(entity scene.EntityID) error {
 	return s.editAll(func(current *scene.Scene) ([]scene.Edit, error) {
 		t, err := s.templateOf(current, entity)
 		if err != nil {
@@ -251,36 +240,39 @@ func (s *Session) FollowAll(entity string) error {
 }
 
 // Unlink makes ordinary entities of a placed template.
-func (s *Session) Unlink(entity string) error {
+func (s *Session) Unlink(entity scene.EntityID) error {
 	return s.edit(func(current *scene.Scene) (scene.Edit, error) { return current.Unlink(entity) })
+}
+
+// NewTemplateRef returns a reference to a template that can be made, from what the user has
+// typed as its name.
+func NewTemplateRef(text string) (api.TemplateRef, error) {
+	name, err := newName("template", text)
+	return api.RefTo[api.TemplateRef](name), err
 }
 
 // MakeTemplate makes a template of an entity and everything that moves with it, and puts
 // that in its place, linked. Undo brings the entity back, but leaves the file.
-func (s *Session) MakeTemplate(entity, name string) error {
-	name, err := newName("template", name)
-	if err != nil {
-		return err
-	}
+func (s *Session) MakeTemplate(entity scene.EntityID, as api.TemplateRef) error {
 	made := ""
-	err = s.editAll(func(current *scene.Scene) ([]scene.Edit, error) {
-		if e := current.Entity(entity); e != nil && e.Parent() == nil && s.isTemplate(s.scene.path) {
+	err := s.editAll(func(current *scene.Scene) ([]scene.Edit, error) {
+		if e := current.Entity(string(entity)); e != nil && e.Parent() == nil && s.isTemplate(s.scene.path) {
 			return nil, fmt.Errorf("%q is at the top of a template already", e.Name)
 		}
 		contents, err := current.MakeTemplate(entity)
 		if err != nil {
 			return nil, err
 		}
-		choice, err := s.create("template", name, scene.TemplateDir, contents)
+		choice, err := s.create("template", as.String(), scene.TemplateDir, contents)
 		if err != nil {
 			return nil, err
 		}
 		made = s.fileOf(choice)
-		t, err := s.components.LoadToPlace(s.filesOf(s.scene), name, s.inGame(s.scene.path))
+		t, err := s.components.LoadToPlace(s.filesOf(s.scene), as.String(), s.inGame(s.scene.path))
 		if err != nil {
 			return nil, err
 		}
-		return current.Swap(entity, t, name)
+		return current.Swap(entity, t, as)
 	})
 	if err != nil && made != "" {
 		return errors.Join(err, os.Remove(made)) // it was not there before

@@ -27,27 +27,33 @@ func (s *studio) writeTemplate(name, text string) {
 	require.NoError(s.t, os.WriteFile(filepath.Join(dir, name), []byte(text), 0o644))
 }
 
-func (s *studio) entity(id string) (found Entity) {
+// entity returns what the view says of an entity.
+func (s *studio) entity(id scene.EntityID) (found Entity) {
 	for _, e := range s.viewer.view().Entities {
-		if e.ID == id {
+		if e.ID == string(id) {
 			found = e
 		}
 	}
 	return found
 }
 
+// inScene returns an entity as it is in the scene.
+func (s *studio) inScene(id scene.EntityID) *scene.Entity { return s.Session.scene.Entity(string(id)) }
+
+func templateNamed(name string) api.TemplateRef { return api.RefTo[api.TemplateRef](name) }
+
 func TestPlaceATemplate(t *testing.T) {
 	s, p := running(t)
 	s.writeTemplate("rock.toml", rock)
-	id, err := s.Add(New{Template: stone, Place: OnScreen{At: api.Vec2{X: 30, Y: 20}, View: scene.Matrix{A: 2, D: 2, X: 10}}})
+	id, err := s.Add(New{Template: templateNamed("rock"), Place: OnScreen{At: api.Vec2{X: 30, Y: 20}, View: scene.Matrix{A: 2, D: 2, X: 10}}})
 	require.NoError(t, err)
 	change := (<-p.received).(protocol.Change)
 	assert.Len(t, change.Edit.(scene.AddEntities).Entities, 2)
-	assert.Equal(t, Entity{ID: id, Name: "Rock", Template: "rock"}, s.entity(id))
-	assert.Equal(t, Entity{ID: id + ".f", Name: "Flag", Parent: id, Part: true}, s.entity(id+".f"))
-	assert.Equal(t, api.Vec2{X: 10, Y: 10}, s.scene.Entity(id).Transform.Position)
+	assert.Equal(t, Entity{ID: string(id), Name: "Rock", Template: "rock"}, s.entity(id))
+	assert.Equal(t, Entity{ID: string(id) + ".f", Name: "Flag", Parent: string(id), Part: true}, s.entity(id+".f"))
+	assert.Equal(t, api.Vec2{X: 10, Y: 10}, s.inScene(id).Transform.Position)
 
-	s.Select(id)
+	s.Select(string(id))
 	require.NoError(t, s.Edit(scene.SetField{Entity: id, Component: scene.TransformIndex, Field: "Layer", Value: api.Value{Kind: api.KindInt, Int: 1}}))
 	link := s.viewer.view().Link
 	require.NotNil(t, link)
@@ -55,7 +61,7 @@ func TestPlaceATemplate(t *testing.T) {
 	assert.True(t, link.IsOwn(scene.TransformIndex, "Layer"))
 	assert.False(t, link.IsOwn(scene.TransformIndex, "Scale"))
 	require.NoError(t, s.Follow(id, scene.TransformIndex, "Layer"))
-	assert.Equal(t, 5, s.scene.Entity(id).Transform.Layer)
+	assert.Equal(t, 5, s.inScene(id).Transform.Layer)
 
 	require.NoError(t, s.Edit(scene.Rename{Entity: id, Name: "Mine"}))
 	require.NoError(t, s.Edit(scene.Rename{Entity: id + ".f", Name: "Mine too"}))
@@ -66,7 +72,7 @@ func TestPlaceATemplate(t *testing.T) {
 	assert.Equal(t, "Mine too", s.entity(id+".f").Name)
 
 	require.NoError(t, s.Unlink(id+".f"))
-	assert.Equal(t, Entity{ID: id, Name: "Mine"}, s.entity(id))
+	assert.Equal(t, Entity{ID: string(id), Name: "Mine"}, s.entity(id))
 	assert.Nil(t, s.viewer.view().Link)
 	for range 6 {
 		s.Undo()
@@ -82,16 +88,16 @@ func TestPlaceATemplateIn3D(t *testing.T) {
 	in3D, err := s.TemplateIs3D("templates/box.toml")
 	require.NoError(t, err)
 	assert.True(t, in3D)
-	id, err := s.Add(New{Template: "templates/box.toml", Place: InWorld{At: api.Vec3{X: 1, Z: 2}}})
+	id, err := s.Add(New{Template: templateNamed("box"), Place: InWorld{At: api.Vec3{X: 1, Z: 2}}})
 	require.NoError(t, err)
-	assert.Equal(t, api.Vec3{X: 1, Z: 2}, scene.ComponentsOf[scene.Transform3D](s.scene.Entity(id))[0].Position)
+	assert.Equal(t, api.Vec3{X: 1, Z: 2}, scene.ComponentsOf[scene.Transform3D](s.inScene(id))[0].Position)
 	assert.True(t, s.entity(id).Is3D)
 
-	_, err = s.Add(New{Template: "templates/box.toml", Place: OnScreen{}})
+	_, err = s.Add(New{Template: templateNamed("box"), Place: OnScreen{}})
 	assert.ErrorContains(t, err, "box is 3D")
-	_, err = s.Add(New{Template: stone, Place: InWorld{}})
+	_, err = s.Add(New{Template: templateNamed("rock"), Place: InWorld{}})
 	assert.ErrorContains(t, err, "rock is 2D")
-	_, err = s.Add(New{Template: "templates/gone.toml"})
+	_, err = s.Add(New{Template: templateNamed("gone")})
 	assert.ErrorContains(t, err, "no template gone")
 }
 
@@ -100,14 +106,14 @@ func TestATemplateCannotBePlacedInItself(t *testing.T) {
 	s.writeTemplate("rock.toml", rock)
 	s.writeTemplate("pile.toml", strings.ReplaceAll(rock, "Rock", "Pile"))
 	require.NoError(t, s.OpenScene("templates/pile.toml"))
-	_, err := s.Add(New{Template: "templates/pile.toml"})
+	_, err := s.Add(New{Template: templateNamed("pile")})
 	assert.ErrorContains(t, err, "hold each other")
-	id, err := s.Add(New{Template: stone})
+	id, err := s.Add(New{Template: templateNamed("rock")})
 	require.NoError(t, err)
 	assert.Equal(t, "r", s.entity(id).Parent, "a template has one entity at the top")
 	require.NoError(t, s.Save(false))
 	require.NoError(t, s.OpenScene(stone))
-	_, err = s.Add(New{Template: "templates/pile.toml"})
+	_, err = s.Add(New{Template: templateNamed("pile")})
 	assert.ErrorContains(t, err, "hold each other: rock, pile, rock")
 }
 
@@ -120,34 +126,36 @@ func TestMakeATemplate(t *testing.T) {
 	require.NoError(t, err)
 	flag, err := s.Add(New{Name: "Flag", Parent: id})
 	require.NoError(t, err)
-	inside, err := s.Add(New{Template: stone, Parent: id})
+	inside, err := s.Add(New{Template: templateNamed("rock"), Parent: id})
 	require.NoError(t, err)
 	last, err := s.Add(New{Name: "Last", Parent: parent})
 	require.NoError(t, err)
-	s.Select(id)
+	s.Select(string(id))
 	before := s.viewer.view().Entities
 	for range 6 { // five edits and the selection
 		<-p.received
 	}
 
-	for name, want := range map[string]string{"": "cannot be the name", "a/b": "cannot be the name", "rock": "there is a template rock already"} {
-		assert.ErrorContains(t, s.MakeTemplate(id, name), want)
+	for _, name := range []string{"", "a/b"} {
+		_, err := NewTemplateRef(name)
+		assert.ErrorContains(t, err, "cannot be the name")
 	}
-	assert.ErrorContains(t, s.MakeTemplate(inside, "more"), "unlink it first")
-	assert.ErrorContains(t, s.MakeTemplate(inside+".f", "more"), "comes from the template")
+	assert.ErrorContains(t, s.MakeTemplate(id, templateNamed("rock")), "there is a template rock already")
+	assert.ErrorContains(t, s.MakeTemplate(inside, templateNamed("more")), "unlink it first")
+	assert.ErrorContains(t, s.MakeTemplate(inside+".f", templateNamed("more")), "comes from the template")
 	assert.NoFileExists(t, filepath.Join(s.dir, "templates", "more.toml"))
 
-	require.NoError(t, s.MakeTemplate(id, "tower"))
+	require.NoError(t, s.MakeTemplate(id, templateNamed("tower")))
 	together := s.change(p).Edit.(scene.Together).Edits
 	require.Len(t, together, 2)
 	assert.Equal(t, scene.RemoveEntity{Entity: id}, together[0])
 	assert.IsType(t, scene.AddEntities{}, together[1])
-	assert.Equal(t, Entity{ID: id, Name: "Tower", Parent: parent, Template: "tower"}, s.entity(id))
+	assert.Equal(t, Entity{ID: string(id), Name: "Tower", Parent: string(parent), Template: "tower"}, s.entity(id))
 	assert.True(t, s.entity(id+"."+flag).Part)
 	assert.True(t, s.entity(id+"."+inside+".f").Part)
-	assert.Equal(t, api.Vec2{X: 7, Y: 8}, s.scene.Entity(id).Transform.Position)
+	assert.Equal(t, api.Vec2{X: 7, Y: 8}, s.inScene(id).Transform.Position)
 	view := s.viewer.view()
-	assert.Equal(t, last, view.Entities[len(view.Entities)-1].ID, "it is where it was in the list")
+	assert.EqualValues(t, last, view.Entities[len(view.Entities)-1].ID, "it is where it was in the list")
 	assert.Contains(t, view.Templates, "templates/tower.toml")
 	require.NotNil(t, view.Link)
 	assert.Empty(t, view.Link.Own)
@@ -164,15 +172,15 @@ func TestMakeATemplate(t *testing.T) {
 
 	require.NoError(t, s.Save(false))
 	require.NoError(t, s.OpenScene("templates/tower.toml"))
-	assert.ErrorContains(t, s.MakeTemplate(id, "again"), "at the top of a template already")
+	assert.ErrorContains(t, s.MakeTemplate(id, templateNamed("again")), "at the top of a template already")
 }
 
 func TestMakeATemplateIn3D(t *testing.T) {
 	s, _ := running(t)
 	id, err := s.Add(New{Name: "Box", Place: InWorld{At: api.Vec3{X: 1, Z: 2}}})
 	require.NoError(t, err)
-	require.NoError(t, s.MakeTemplate(id, "box"))
-	assert.Equal(t, api.Vec3{X: 1, Z: 2}, scene.ComponentsOf[scene.Transform3D](s.scene.Entity(id))[0].Position)
+	require.NoError(t, s.MakeTemplate(id, templateNamed("box")))
+	assert.Equal(t, api.Vec3{X: 1, Z: 2}, scene.ComponentsOf[scene.Transform3D](s.inScene(id))[0].Position)
 	data, err := os.ReadFile(filepath.Join(s.dir, "templates", "box.toml"))
 	require.NoError(t, err)
 	assert.Contains(t, string(data), "position = [0.0, 0.0, 0.0]")
@@ -182,7 +190,7 @@ func TestMakeATemplateIn3D(t *testing.T) {
 func TestFollowsAChangedTemplate(t *testing.T) {
 	s, p := running(t)
 	s.writeTemplate("rock.toml", rock)
-	id, err := s.Add(New{Template: stone})
+	id, err := s.Add(New{Template: templateNamed("rock")})
 	require.NoError(t, err)
 	require.NoError(t, s.Edit(scene.Rename{Entity: id, Name: "Mine"}))
 	s.SetPlaying(true)
@@ -194,7 +202,7 @@ func TestFollowsAChangedTemplate(t *testing.T) {
 
 	s.writeTemplate("rock.toml", strings.ReplaceAll(rock, "layer = 5", "layer = 6"))
 	s.followScene()
-	assert.Equal(t, 6, s.scene.Entity(id).Transform.Layer)
+	assert.Equal(t, 6, s.inScene(id).Transform.Layer)
 	assert.Equal(t, "Mine", s.entity(id).Name)
 	view := s.viewer.view()
 	assert.True(t, view.Unsaved)
@@ -205,7 +213,7 @@ func TestFollowsAChangedTemplate(t *testing.T) {
 	// Undo only takes back what the user did, and not what has changed in the template.
 	s.Undo()
 	assert.Equal(t, "Rock", s.entity(id).Name)
-	assert.Equal(t, 6, s.scene.Entity(id).Transform.Layer)
+	assert.Equal(t, 6, s.inScene(id).Transform.Layer)
 	s.Redo()
 	assert.Equal(t, "Mine", s.entity(id).Name)
 	for range 4 {
@@ -229,7 +237,7 @@ func TestFollowsAChangedTemplate(t *testing.T) {
 	require.NoError(t, s.Edit(scene.SetField{Entity: "r", Component: scene.TransformIndex, Field: "Layer", Value: api.Value{Kind: api.KindInt, Int: 9}}))
 	require.NoError(t, s.Save(false))
 	require.NoError(t, s.OpenScene("main.toml"))
-	assert.Equal(t, 9, s.scene.Entity(id).Transform.Layer)
+	assert.Equal(t, 9, s.inScene(id).Transform.Layer)
 	assert.False(t, s.viewer.view().Unsaved, "a scene that only follows has nothing to save")
 }
 
@@ -238,7 +246,7 @@ func TestFollowsAChangedTemplate(t *testing.T) {
 func TestUndoEndsWhereATemplateHasOtherComponents(t *testing.T) {
 	s, _ := running(t)
 	s.writeTemplate("rock.toml", rock)
-	id, err := s.Add(New{Template: stone})
+	id, err := s.Add(New{Template: templateNamed("rock")})
 	require.NoError(t, err)
 	require.NoError(t, s.Edit(scene.Rename{Entity: id, Name: "Mine"}))
 	require.NoError(t, s.OpenScene(stone))
@@ -253,15 +261,15 @@ func TestUndoEndsWhereATemplateHasOtherComponents(t *testing.T) {
 func TestASceneShowsAnUnsavedTemplate(t *testing.T) {
 	s, _ := running(t)
 	s.writeTemplate("rock.toml", rock)
-	id, err := s.Add(New{Template: stone})
+	id, err := s.Add(New{Template: templateNamed("rock")})
 	require.NoError(t, err)
 	require.NoError(t, s.OpenScene(stone))
 	require.NoError(t, s.Edit(scene.SetField{Entity: "r", Component: scene.TransformIndex, Field: "Layer", Value: api.Value{Kind: api.KindInt, Int: 9}}))
 	require.NoError(t, s.OpenScene("main.toml"))
-	assert.Equal(t, 9, s.scene.Entity(id).Transform.Layer)
+	assert.Equal(t, 9, s.inScene(id).Transform.Layer)
 	s.followScene()
 	require.NoError(t, s.Save(false))
 	s.followScene()
-	assert.Equal(t, 9, s.scene.Entity(id).Transform.Layer)
+	assert.Equal(t, 9, s.inScene(id).Transform.Layer)
 	assert.True(t, s.viewer.view().CanUndo)
 }

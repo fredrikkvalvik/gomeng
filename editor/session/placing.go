@@ -162,11 +162,12 @@ func linkOf(current *scene.Scene, e *scene.Entity) *Link {
 	if placed == nil {
 		return nil
 	}
-	top := current.Entity(placed.Top).Placed()
-	return &Link{Template: top.Template, Top: placed.Top, Own: placed.Own, Problem: top.Problem, Kept: len(top.Kept)}
+	id := string(placed.Top)
+	top := current.Entity(id).Placed()
+	return &Link{Template: top.Template, Top: id, Own: placed.Own, Problem: top.Problem, Kept: len(top.Kept)}
 }
 
 // IsOwn says if a field of the selected entity does not follow the template.
-func (l *Link) IsOwn(component int, field string) bool {
+func (l *Link) IsOwn(component int, field scene.FieldName) bool {
 	return slices.Contains(l.Own, scene.OwnField{Component: component, Field: field})
 }

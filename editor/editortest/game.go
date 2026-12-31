@@ -245,7 +245,7 @@ func (g *Game) answer(r *run, m protocol.Message) (answers []protocol.Message) {
 		r.selected = m.Entity
 	case protocol.Change:
 		if set, ok := m.Edit.(scene.SetField); ok && m.ID == 0 {
-			r.shown = append(r.shown, set.Field)
+			r.shown = append(r.shown, string(set.Field))
 		}
 		if err := g.apply(r, m.Edit); err != nil {
 			return []protocol.Message{protocol.Refused{ID: m.ID, Reason: err.Error()}}
@@ -429,7 +429,7 @@ func (r *run) setInScripts(edit scene.Edit) error {
 }
 
 func (r *run) setInScript(set scene.SetField) error {
-	e := r.scene.Entity(set.Entity)
+	e, field := r.scene.Entity(string(set.Entity)), string(set.Field)
 	if e == nil || set.Component < 0 || set.Component >= len(e.Components) {
 		return nil // the scene says what is wrong
 	}
@@ -446,7 +446,7 @@ func (r *run) setInScript(set scene.SetField) error {
 		if err != nil {
 			return fmt.Errorf("entity %s: %w", e, err)
 		}
-		set.Value = set.Over(valueIn(fields, set.Field))
+		set.Value = set.Over(valueIn(fields, field))
 	}
 	if set.Value.Kind == 0 { // back to what the code says
 		const fresh = 0 // no component has this ID
@@ -457,9 +457,9 @@ func (r *run) setInScript(set scene.SetField) error {
 		if err != nil {
 			return err
 		}
-		set.Value = valueIn(fields, set.Field)
+		set.Value = valueIn(fields, field)
 	}
-	if err := r.host.SetField(id, set.Field, set.Value); err != nil {
+	if err := r.host.SetField(id, field, set.Value); err != nil {
 		return fmt.Errorf("entity %s: %w", e, err)
 	}
 	return nil

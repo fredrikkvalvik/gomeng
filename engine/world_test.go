@@ -62,7 +62,7 @@ func newSmall(t testing.TB, do string) *game {
 }
 
 // setFirst sets a field of the script on the entity First.
-func setFirst(t testing.TB, g *game, field string, to api.Value) {
+func setFirst(t testing.TB, g *game, field scene.FieldName, to api.Value) {
 	t.Helper()
 	require.NoError(t, g.Apply(scene.SetField{Entity: "first1", Component: 0, Field: field, Value: to}))
 }
@@ -447,18 +447,18 @@ func TestEditsAfterScriptsChangedTheScene(t *testing.T) {
 	}
 	add, id := inEditor.NewEntity("New", "")
 	edit(add)
-	assert.NotNil(t, g.Entity(id))
+	assert.NotNil(t, g.Entity(string(id)))
 	under, lost := inEditor.NewEntity("Under Second", "second")
 	edit(under)
-	assert.Nil(t, g.Entity(lost))
-	move, err := inEditor.Move(id, "first1", "")
+	assert.Nil(t, g.Entity(string(lost)))
+	move, err := inEditor.Move(id, scene.Destination{Parent: "first1"})
 	require.NoError(t, err)
 	edit(move)
-	assert.Same(t, g.Entity("first1"), g.Entity(id).Parent())
+	assert.Same(t, g.Entity("first1"), g.Entity(string(id)).Parent())
 	edit(scene.Rename{Entity: "second", Name: "Gone"})
 	edit(scene.RemoveEntity{Entity: "second"})
 	edit(scene.RemoveEntity{Entity: "first1"})
-	assert.Nil(t, g.Entity(id))
+	assert.Nil(t, g.Entity(string(id)))
 }
 
 func TestEditingTheGlobalScene(t *testing.T) {

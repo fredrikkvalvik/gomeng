@@ -89,7 +89,7 @@ func TestModelsThatAreNotThere(t *testing.T) {
 	path, late := "a.glb", "late.glb"
 	writeModel(t, path, 2)
 	add(t, h.g, part(t, "a", "", in3D(0, 0, 0), &scene.Model{File: api.RefTo[api.ModelRef](path)}))
-	set := func(field string, to string) error {
+	set := func(field scene.FieldName, to string) error {
 		return h.g.Apply(scene.SetField{Entity: "a", Component: 1, Field: field, Value: textValue(to)})
 	}
 	assert.ErrorContains(t, set("Animation", "a.glb:fall"), `no model animation "a.glb:fall"`)

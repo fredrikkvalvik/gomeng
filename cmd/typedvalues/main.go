@@ -7,6 +7,12 @@ import "golang.org/x/tools/go/analysis/unitchecker"
 
 // following is what follows the rules: files, and folders with all files in them. It only gets
 // longer.
-var following = []string{}
+var following = []string{
+	"editor/session/entities.go",
+	"engine/scene/edit.go",
+	"engine/scene/edit_placed.go",
+	"engine/scene/edit_structure.go",
+	"engine/scene/names.go",
+}
 
 func main() { unitchecker.Main(checker(following)) }

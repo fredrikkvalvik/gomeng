@@ -341,7 +341,7 @@ func (m *model) addComponent(a addable) {
 	if state == nil {
 		return
 	}
-	component := scene.ComponentData{Type: a.component}
+	entity, component := scene.EntityID(state.ID), scene.ComponentData{Type: scene.ComponentName(a.component)}
 	if a.component == scriptType {
 		if a.script == "" {
 			m.newScript.begin(state.ID)
@@ -352,10 +352,10 @@ func (m *model) addComponent(a addable) {
 	at := len(state.Components)
 	in3D := slices.ContainsFunc(state.Components, func(c protocol.ComponentState) bool { return c.Type == "Transform3D" })
 	if scene.NeedsSpace(a.component) && !in3D {
-		if m.edit(scene.AddComponent{Entity: state.ID, Index: at, Component: scene.ComponentData{Type: "Transform3D"}}) != nil {
+		if m.edit(scene.AddComponent{Entity: entity, Index: at, Component: scene.ComponentData{Type: scene.Transform3DComponent}}) != nil {
 			return
 		}
 		at++
 	}
-	_ = m.edit(scene.AddComponent{Entity: state.ID, Index: at, Component: component}) // edit shows the error
+	_ = m.edit(scene.AddComponent{Entity: entity, Index: at, Component: component}) // edit shows the error
 }

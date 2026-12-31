@@ -183,7 +183,7 @@ func (s *Session) stepOfTool(at ToolPlace, changed []api.Field, answer api.ToolA
 		if s.scene == nil {
 			return st, errNotStarted
 		}
-		st.do = append(st.do, sceneEdit{s.scene, scene.SetField{Entity: at.Entity, Component: at.Component, Field: f.Name, Value: f.Value}})
+		st.do = append(st.do, sceneEdit{s.scene, scene.SetField{Entity: scene.EntityID(at.Entity), Component: at.Component, Field: scene.FieldName(f.Name), Value: f.Value}})
 	}
 	under, err := s.underTool(at, answer)
 	if err != nil {
@@ -236,7 +236,7 @@ func (s *Session) underTool(at ToolPlace, answer api.ToolAnswer) (edits []scene.
 	}
 	added := 0
 	for _, c := range answer.Spawn {
-		edit, _, err := s.place(New{Template: c.Template.String(), Place: Under{c.Place}}, top)
+		edit, _, err := s.place(New{Template: c.Template, Parent: scene.EntityID(at.Entity), Place: Under{c.Place}})
 		if err != nil {
 			return nil, err
 		}
@@ -251,14 +251,14 @@ func (s *Session) underTool(at ToolPlace, answer api.ToolAnswer) (edits []scene.
 		if _, err := child(id); err != nil {
 			return nil, err
 		}
-		edits = append(edits, scene.RemoveEntity{Entity: id})
+		edits = append(edits, scene.RemoveEntity{Entity: scene.EntityID(id)})
 	}
 	return edits, nil
 }
 
 // placeAt returns the edit that moves an entity, relative to its parent.
 func placeAt(e *scene.Entity, to api.Vec3) scene.Edit {
-	set := scene.SetField{Entity: e.ID(), Component: scene.TransformIndex, Field: "Position"}
+	set := scene.SetField{Entity: scene.EntityID(e.ID()), Component: scene.TransformIndex, Field: scene.PositionField}
 	place := any(rounded(api.Vec2{X: to.X, Y: to.Y}))
 	for i, c := range e.Components {
 		if _, ok := c.Data.(*scene.Transform3D); ok {

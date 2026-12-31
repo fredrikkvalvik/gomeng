@@ -21,7 +21,7 @@ func blank(width, height int) *graphics.Image {
 // part describes an entity with components.
 func part(t testing.TB, id, parent string, components ...any) scene.EntityData {
 	t.Helper()
-	data := scene.EntityData{ID: id, Name: id, Parent: parent, Transform: scene.NewTransform()}
+	data := scene.EntityData{ID: scene.EntityID(id), Name: id, Parent: scene.EntityID(parent), Transform: scene.NewTransform()}
 	for _, component := range components {
 		c := &scene.Component{Data: component}
 		c.Type = reflect.TypeOf(component).Elem().Name()
@@ -30,7 +30,7 @@ func part(t testing.TB, id, parent string, components ...any) scene.EntityData {
 		}
 		fields, err := c.Fields()
 		require.NoError(t, err)
-		data.Components = append(data.Components, scene.ComponentData{Type: c.Type, Fields: fields})
+		data.Components = append(data.Components, scene.ComponentData{Type: scene.ComponentName(c.Type), Fields: fields})
 	}
 	return data
 }
@@ -225,7 +225,7 @@ func TestTheme(t *testing.T) {
 
 	look := h.g.global.scene.Add("Look")
 	look.Components = []*scene.Component{{Type: "Theme", Data: &scene.Theme{TextSize: 8}}}
-	t.Cleanup(func() { h.g.global.scene.Apply(scene.RemoveEntity{Entity: look.ID()}) })
+	t.Cleanup(func() { h.g.global.scene.Apply(scene.RemoveEntity{Entity: scene.EntityID(look.ID())}) })
 	h.g.arranged = false
 	h.g.arrange()
 	assert.Equal(t, 8.0, h.g.themed(h.g.Entity("free"), words).Size, "the global scene counts everywhere")

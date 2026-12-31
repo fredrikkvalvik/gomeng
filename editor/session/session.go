@@ -713,7 +713,7 @@ func (s *Session) view() View {
 	for _, e := range s.scene.Entities() {
 		line := Entity{ID: e.ID(), Name: e.Name, Hidden: e.IsHidden(), Is3D: e.Is3D(), Main: mainOf(e), Lacks: s.lacks(e.ID())}
 		if placed := e.Placed(); placed != nil {
-			line.Template, line.Part, line.Broken = placed.Template, placed.Top != e.ID(), placed.Problem != ""
+			line.Template, line.Part, line.Broken = placed.Template, string(placed.Top) != e.ID(), placed.Problem != ""
 		}
 		if e.Parent() != nil {
 			line.Parent = e.Parent().ID()

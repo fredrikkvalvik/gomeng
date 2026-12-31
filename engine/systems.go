@@ -273,12 +273,13 @@ func (s systemGame) One(wanted api.Wanted) (api.Entity, bool) {
 
 func (s systemGame) Add(script string, position api.Vec2) api.EntityRef {
 	s.game.changes()
-	e := scene.EntityData{ID: s.game.newID(), Name: script, Transform: scene.NewTransform(), Components: []scene.ComponentData{{
+	id := s.game.newID()
+	e := scene.EntityData{ID: scene.EntityID(id), Name: script, Transform: scene.NewTransform(), Components: []scene.ComponentData{{
 		Type: "Script", Fields: []api.Field{{Name: "Name", Value: api.Value{Kind: api.KindString, String: script}}},
 	}}}
 	e.Transform.Position = position
 	s.game.wishes.spawn = append(s.game.wishes.spawn, newborn{"", []scene.EntityData{e}})
-	return entityRef(e.ID)
+	return entityRef(id)
 }
 
 // with returns the entities of a scene that have what is wanted, and what they have, in the

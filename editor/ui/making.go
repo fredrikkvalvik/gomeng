@@ -6,6 +6,10 @@ import (
 	"strings"
 
 	"github.com/wailsapp/wails/v3/pkg/fluidui"
+
+	"github.com/fredrikkvalvik/gomeng/editor/session"
+	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/scene"
 )
 
 type newKind int
@@ -154,7 +158,10 @@ func (l *projectList) create(n making, name string) error {
 		}
 		err = to.PutUnder(template, l.node(n.of).Text, name)
 	case n.entity != "":
-		err = to.MakeTemplate(n.entity, name)
+		var as api.TemplateRef
+		if as, err = session.NewTemplateRef(name); err == nil {
+			err = to.MakeTemplate(scene.EntityID(n.entity), as)
+		}
 	case template:
 		err = to.NewTemplate(name)
 	case n.copyOf != "":

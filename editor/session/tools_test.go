@@ -74,7 +74,7 @@ func TestAToolChangesAFieldOfAScript(t *testing.T) {
 	change, ok := (<-p.received).(protocol.Change)
 	require.True(t, ok)
 	want := api.Value{Kind: api.KindStruct, Fields: []api.Field{{Name: "Low", Value: whole(1)}, {Name: "High", Value: whole(9)}}}
-	assert.Equal(t, scene.SetField{Entity: s.id, Component: 0, Field: "Reach", Value: want}, change.Edit)
+	assert.Equal(t, scene.SetField{Entity: scene.EntityID(s.id), Component: 0, Field: "Reach", Value: want}, change.Edit)
 }
 
 func TestAToolPlacesTemplatesInOneStep(t *testing.T) {

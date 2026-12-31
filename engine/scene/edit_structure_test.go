@@ -42,12 +42,12 @@ func names(s *Scene) (names []string) {
 
 func TestStructureEditsAndTheirUndo(t *testing.T) {
 	s, child, tower, other, _ := family(t)
-	add, _ := s.NewEntity("new", tower.ID())
-	duplicate, _, err := s.Duplicate(tower.ID())
+	add, _ := s.NewEntity("new", tower.id)
+	duplicate, _, err := s.Duplicate(tower.id)
 	require.NoError(t, err)
-	move, err := s.Move(tower.ID(), "", "")
+	move, err := s.Move(tower.id, Destination{})
 	require.NoError(t, err)
-	reparent, err := s.Move(child.ID(), other.ID(), "")
+	reparent, err := s.Move(child.id, Destination{Parent: other.id})
 	require.NoError(t, err)
 	sprite := ComponentData{Type: "Sprite", Fields: []api.Field{{Name: "Image", Value: valueOf(t, "b.png")}}}
 
@@ -56,15 +56,15 @@ func TestStructureEditsAndTheirUndo(t *testing.T) {
 		edit Edit
 		want []string
 	}{
-		"rename":           {Rename{Entity: other.ID(), Name: "rock"}, []string{"child", "tower", "rock", "grandchild"}},
+		"rename":           {Rename{Entity: other.id, Name: "rock"}, []string{"child", "tower", "rock", "grandchild"}},
 		"add":              {add, []string{"child", "tower", "other", "grandchild", "new"}},
 		"duplicate":        {duplicate, []string{"child", "tower", "other", "grandchild", "child", "tower copy", "grandchild"}},
-		"remove":           {RemoveEntity{Entity: tower.ID()}, []string{"other"}},
+		"remove":           {RemoveEntity{Entity: tower.id}, []string{"other"}},
 		"move":             {move, []string{"other", "child", "tower", "grandchild"}},
 		"new parent":       {reparent, []string{"tower", "other", "child", "grandchild"}},
-		"add component":    {AddComponent{Entity: child.ID(), Index: 1, Component: sprite}, names(s)},
-		"unknown type":     {AddComponent{Entity: other.ID(), Component: ComponentData{Type: "Glow"}}, names(s)},
-		"remove component": {RemoveComponent{Entity: child.ID(), Index: 0}, names(s)},
+		"add component":    {AddComponent{Entity: child.id, Index: 1, Component: sprite}, names(s)},
+		"unknown type":     {AddComponent{Entity: other.id, Component: ComponentData{Type: "Glow"}}, names(s)},
+		"remove component": {RemoveComponent{Entity: child.id, Index: 0}, names(s)},
 	} {
 		t.Run(name, func(t *testing.T) {
 			undo, err := s.Apply(test.edit)
@@ -89,24 +89,24 @@ func TestStructureEditsAndTheirUndo(t *testing.T) {
 func TestStructureEditsThatFailChangeNothing(t *testing.T) {
 	s, child, tower, other, _ := family(t)
 	before := document(t, s)
-	data := func(id, parent string) EntityData { return EntityData{ID: id, Parent: parent} }
+	data := func(id, parent EntityID) EntityData { return EntityData{ID: id, Parent: parent} }
 	for name, edit := range map[string]Edit{
 		"none":             nil,
 		"rename":           Rename{Entity: "missing"},
 		"add nothing":      AddEntities{},
 		"add without ID":   AddEntities{Entities: []EntityData{{}}, At: []int{0}},
-		"taken ID":         AddEntities{Entities: []EntityData{data(other.ID(), "")}, At: []int{0}},
+		"taken ID":         AddEntities{Entities: []EntityData{data(other.id, "")}, At: []int{0}},
 		"no parent":        AddEntities{Entities: []EntityData{data("x", "missing")}, At: []int{0}},
 		"no place":         AddEntities{Entities: []EntityData{data("x", "")}, At: []int{-1}},
 		"places missing":   AddEntities{Entities: []EntityData{data("x", "")}},
 		"two families":     AddEntities{Entities: []EntityData{data("x", ""), data("y", "")}, At: []int{0, 1}},
 		"remove":           RemoveEntity{Entity: "missing"},
 		"move":             MoveEntity{Entity: "missing"},
-		"move to missing":  MoveEntity{Entity: other.ID(), Parent: "missing", At: []int{0}},
-		"move into child":  MoveEntity{Entity: tower.ID(), Parent: child.ID(), At: []int{0, 1, 2}},
-		"move to no place": MoveEntity{Entity: tower.ID(), At: []int{0, 1, 1}},
-		"component":        AddComponent{Entity: child.ID(), Index: 3},
-		"no component":     RemoveComponent{Entity: child.ID(), Index: 2},
+		"move to missing":  MoveEntity{Entity: other.id, Parent: "missing", At: []int{0}},
+		"move into child":  MoveEntity{Entity: tower.id, Parent: child.id, At: []int{0, 1, 2}},
+		"move to no place": MoveEntity{Entity: tower.id, At: []int{0, 1, 1}},
+		"component":        AddComponent{Entity: child.id, Index: 3},
+		"no component":     RemoveComponent{Entity: child.id, Index: 2},
 	} {
 		_, err := s.Apply(edit)
 		assert.Error(t, err, name)
@@ -116,7 +116,7 @@ func TestStructureEditsThatFailChangeNothing(t *testing.T) {
 
 func TestAPlaceBeyondTheEndIsTheEnd(t *testing.T) {
 	s, _, tower, other, _ := family(t)
-	back, err := s.Apply(RemoveEntity{Entity: tower.ID()})
+	back, err := s.Apply(RemoveEntity{Entity: tower.id})
 	require.NoError(t, err)
 	add := back.(AddEntities)
 	for i := range add.At {
@@ -125,7 +125,7 @@ func TestAPlaceBeyondTheEndIsTheEnd(t *testing.T) {
 	_, err = s.Apply(add)
 	require.NoError(t, err)
 	assert.Equal(t, []string{"other", "child", "tower", "grandchild"}, names(s))
-	_, err = s.Apply(MoveEntity{Entity: other.ID(), At: []int{9}})
+	_, err = s.Apply(MoveEntity{Entity: other.id, At: []int{9}})
 	require.NoError(t, err)
 	assert.Equal(t, []string{"child", "tower", "grandchild", "other"}, names(s))
 }
@@ -135,8 +135,8 @@ func TestMoveKeepsThePlaceOnScreen(t *testing.T) {
 	other.Transform = Transform{Position: api.Vec2{X: -7, Y: 3}, Rotation: 30, Scale: api.Vec2{X: 0.5, Y: 0.5}}
 	child.Transform.Scale = api.Vec2{X: -1, Y: 3}
 	at := child.World()
-	for _, parent := range []string{other.ID(), "", tower.ID()} {
-		move, err := s.Move(child.ID(), parent, "")
+	for _, parent := range []EntityID{other.id, "", tower.id} {
+		move, err := s.Move(child.id, Destination{Parent: parent})
 		require.NoError(t, err)
 		_, err = s.Apply(move)
 		require.NoError(t, err)
@@ -148,7 +148,7 @@ func TestMoveKeepsThePlaceOnScreen(t *testing.T) {
 
 func TestEntitiesAreFoundByID(t *testing.T) {
 	s, child, tower, other, grandchild := family(t)
-	back, err := s.Apply(RemoveEntity{Entity: tower.ID()})
+	back, err := s.Apply(RemoveEntity{Entity: tower.id})
 	require.NoError(t, err)
 	for _, gone := range []*Entity{child, tower, grandchild} {
 		assert.Nil(t, s.Entity(gone.ID()))
@@ -166,13 +166,13 @@ func TestEntitiesAreFoundByID(t *testing.T) {
 func TestMoveBefore(t *testing.T) {
 	s, child, tower, other, _ := family(t)
 	transform := tower.Transform
-	move, err := s.Move(other.ID(), "", tower.ID())
+	move, err := s.Move(other.id, Destination{Before: tower.id})
 	require.NoError(t, err)
 	_, err = s.Apply(move)
 	require.NoError(t, err)
 	assert.Equal(t, []string{"child", "other", "tower", "grandchild"}, names(s))
 	assert.Equal(t, transform, tower.Transform)
 
-	_, err = s.Move(tower.ID(), "", child.ID())
+	_, err = s.Move(tower.id, Destination{Before: child.id})
 	assert.Error(t, err, "an entity cannot go before one that moves with it")
 }

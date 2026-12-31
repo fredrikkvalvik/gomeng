@@ -11,7 +11,7 @@ import (
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 )
 
-func (h *hand) sets(id, name string, v api.Value) {
+func (h *hand) sets(id scene.EntityID, name scene.FieldName, v api.Value) {
 	h.t.Helper()
 	require.NoError(h.t, h.g.Apply(scene.SetField{Entity: id, Component: 0, Field: name, Value: v}))
 }

@@ -9,6 +9,7 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/fluidui/lucide"
 
 	"github.com/fredrikkvalvik/gomeng/editor/session"
+	"github.com/fredrikkvalvik/gomeng/engine/scene"
 )
 
 const (
@@ -446,7 +447,7 @@ func (t *entityTree) handleDrag(event fluidui.Event) {
 		if parent, before, ok := t.place(t.dropAt(drag)); ok {
 			t.unfolded[parent] = true // or it would be out of sight
 			t.choose(t.dragged)
-			t.model.move(t.dragged, parent, before)
+			t.model.move(scene.EntityID(t.dragged), scene.Destination{Parent: scene.EntityID(parent), Before: scene.EntityID(before)})
 		}
 	case fluidui.DragLeave, fluidui.DragEnd:
 		t.view.SetDrop(fluidui.TreeDrop{})

@@ -317,6 +317,6 @@ func (p *scenePanel) nudge3D(key fluidui.Key, modifiers fluidui.Modifiers) bool 
 	way := sideways.Mul(math.Copysign(step, side) * to.X).Add(ahead.Mul(math.Copysign(step, up) * to.Y))
 	was := vector3Of(inFloats(valueIn(state.Components[i].Fields, "Position")))
 	now := onSteps(was.Add(way), was, cmp.Or(snap, 1e-6))
-	_ = p.m.edit(scene.SetField{Entity: state.ID, Component: i, Field: "Position", Value: valueOf(now)}) // edit shows the error
+	_ = p.m.edit(scene.SetField{Entity: scene.EntityID(state.ID), Component: i, Field: scene.PositionField, Value: valueOf(now)}) // edit shows the error
 	return true
 }

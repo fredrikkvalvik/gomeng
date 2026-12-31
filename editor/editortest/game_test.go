@@ -109,13 +109,14 @@ func talkTo(t *testing.T, from session.Launcher, dir string) (all []answer) {
 
 	square := loaded.Entities()[0]
 	const sprite, mover = 0, 1
-	set := func(component int, field string, v any) protocol.Change {
+	entity := scene.EntityID(square.ID())
+	set := func(component int, field scene.FieldName, v any) protocol.Change {
 		to := api.Value{}
 		if v != nil {
 			to, err = value.Of(v)
 			require.NoError(t, err)
 		}
-		return protocol.Change{ID: 7, Edit: scene.SetField{Entity: square.ID(), Component: component, Field: field, Value: to}}
+		return protocol.Change{ID: 7, Edit: scene.SetField{Entity: entity, Component: component, Field: field, Value: to}}
 	}
 	change := func(what string, m protocol.Change) {
 		t.Helper()
@@ -130,10 +131,10 @@ func talkTo(t *testing.T, from session.Launcher, dir string) (all []answer) {
 	change("a position", set(scene.TransformIndex, "Position", api.Vec2{X: 100, Y: 50}))
 	change("an image that is not there", set(sprite, "Image", "assets/none.png"))
 	change("a component that is not there", set(9, "Speed", 5.0))
-	change("one more script", protocol.Change{ID: 8, Edit: scene.AddComponent{Entity: square.ID(), Index: 2, Component: scene.ComponentData{Type: "Script", Fields: []api.Field{{Name: "Name", Value: shortText("Mover")}}}}})
-	change("a script that is not there", protocol.Change{ID: 9, Edit: scene.AddComponent{Entity: square.ID(), Index: 2, Component: scene.ComponentData{Type: "Script", Fields: []api.Field{{Name: "Name", Value: shortText("Nobody")}}}}})
+	change("one more script", protocol.Change{ID: 8, Edit: scene.AddComponent{Entity: entity, Index: 2, Component: scene.ComponentData{Type: "Script", Fields: []api.Field{{Name: "Name", Value: shortText("Mover")}}}}})
+	change("a script that is not there", protocol.Change{ID: 9, Edit: scene.AddComponent{Entity: entity, Index: 2, Component: scene.ComponentData{Type: "Script", Fields: []api.Field{{Name: "Name", Value: shortText("Nobody")}}}}})
 	const child = "child1" // the same for both games
-	add, _ := loaded.NewEntity("Child", square.ID())
+	add, _ := loaded.NewEntity("Child", entity)
 	add.Entities[0].ID = child
 	do("a new entity", protocol.Change{ID: 10, Edit: add})
 	state("the state of the new entity", child)

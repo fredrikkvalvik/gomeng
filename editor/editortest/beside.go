@@ -36,12 +36,12 @@ func (e *Editor) Make(name string, at api.Vec2, parts ...string) *Entity {
 		size := api.Vec2{X: 32, Y: 32}
 		add := scene.AddEntities{}
 		for n, name := range append([]string{name}, parts...) {
-			made := scene.EntityData{ID: fmt.Sprintf("made%d", count+n), Name: name, Transform: scene.NewTransform()}
+			made := scene.EntityData{ID: scene.EntityID(fmt.Sprintf("made%d", count+n)), Name: name, Transform: scene.NewTransform()}
 			if n == 0 {
 				made.Transform.Position = at
 				made.Components = []scene.ComponentData{{Type: "Panel", Fields: []api.Field{{Name: "Size", Value: vector(size)}}}}
 			} else {
-				made.Parent = id
+				made.Parent = scene.EntityID(id)
 			}
 			add.Entities, add.At = append(add.Entities, made), append(add.At, count+n)
 		}

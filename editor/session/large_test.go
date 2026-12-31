@@ -83,9 +83,9 @@ func TestALargeGame(t *testing.T) {
 	assert.Equal(t, []string{"level-7.toml"}, s.viewer.view().UnsavedScenes)
 	within(200*time.Millisecond, "opening a scene", func(try int) { require.NoError(t, s.OpenScene(fmt.Sprintf("level-%d.toml", 8+try))) })
 	within(200*time.Millisecond, "an edit", func(try int) {
-		require.NoError(t, s.Edit(scene.Rename{Entity: "e1", Name: fmt.Sprintf("Boss %d", try)}))
+		require.NoError(t, s.Edit(scene.Rename{Entity: "e1", Name: scene.EntityName(fmt.Sprintf("Boss %d", try))}))
 	})
 	within(500*time.Millisecond, "deleting an entity", func(try int) {
-		require.NoError(t, s.Edit(scene.RemoveEntity{Entity: fmt.Sprintf("e%d", 2+try)}))
+		require.NoError(t, s.Edit(scene.RemoveEntity{Entity: scene.EntityID(fmt.Sprintf("e%d", 2+try))}))
 	})
 }

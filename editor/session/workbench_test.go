@@ -209,7 +209,7 @@ func TestUndoTakesWhatTheWorkbenchOwns(t *testing.T) {
 	bolt := s.openEntry("weapons", "bolt")
 	require.NoError(t, s.EditData(Place{}, damage("shared", 3)))
 	require.NoError(t, bolt.EditData(Place{}, damage("bolt-2", 4)))
-	require.NoError(t, s.Edit(scene.Rename{Entity: s.id, Name: "Tower"}))
+	require.NoError(t, s.Edit(scene.Rename{Entity: scene.EntityID(s.id), Name: "Tower"}))
 
 	at, ok := bolt.Undo()
 	assert.True(t, ok)

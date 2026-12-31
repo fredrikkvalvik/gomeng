@@ -32,9 +32,9 @@ const TransformIndex = -1
 
 // SetField changes one field of an entity.
 type SetField struct {
-	Entity    string // an ID
-	Component int    // index in Entity.Components, or TransformIndex
-	Field     string // for a Script component, a field of the script itself
+	Entity    EntityID
+	Component int       // index in Entity.Components, or TransformIndex
+	Field     FieldName // for a Script component, a field of the script itself
 	// Value is the new value. One without a kind is for what counts if nobody has set the
 	// field: the default of the script, or what a new component has.
 	Value api.Value
@@ -95,8 +95,8 @@ func (edit Together) apply(s *Scene) (undo Edit, err error) {
 }
 
 // find returns the entity with the given ID, or an error.
-func (s *Scene) find(id string) (*Entity, error) {
-	if e := s.Entity(id); e != nil {
+func (s *Scene) find(id EntityID) (*Entity, error) {
+	if e := s.byID[id]; e != nil {
 		return e, nil
 	}
 	return nil, fmt.Errorf("there is no entity %s", id)
@@ -105,10 +105,10 @@ func (s *Scene) find(id string) (*Entity, error) {
 // set returns the old value.
 func (e *Entity) set(edit SetField, types *Catalogue) (old api.Value, err error) {
 	if edit.Component == TransformIndex {
-		if by := e.PlacedBy(); by != "" && edit.Field == "Position" {
+		if by := e.PlacedBy(); by != "" && edit.Field == PositionField {
 			return old, fmt.Errorf("it cannot be moved, because %s places it", by)
 		}
-		if e.Is3D() && (edit.Field == "Rotation" || edit.Field == "Scale") {
+		if e.Is3D() && (edit.Field == RotationField || edit.Field == ScaleField) {
 			return old, fmt.Errorf("its %s in 2D does not count: change that of its Transform3D", edit.Field)
 		}
 		return replace(&e.Transform, edit)
@@ -117,7 +117,7 @@ func (e *Entity) set(edit SetField, types *Catalogue) (old api.Value, err error)
 		return old, fmt.Errorf("there is no component %d", edit.Component)
 	}
 	c := e.Components[edit.Component]
-	if c.Type != "Script" && edit.Value.Kind == 0 {
+	if _, ok := c.Data.(*Script); !ok && edit.Value.Kind == 0 {
 		// The editor made this edit when it did not know the type yet.
 		edit.Value, edit.Item = find(types.types[c.Type].fresh, edit.Field), 0
 	}
@@ -137,7 +137,7 @@ func (e *Entity) set(edit SetField, types *Catalogue) (old api.Value, err error)
 			return old, fmt.Errorf("component %s: %w", c.Type, err)
 		}
 		// The new value replaces a stored one that did not fit.
-		c.unknown = slices.DeleteFunc(c.unknown, func(f api.Field) bool { return f.Name == edit.Field })
+		c.unknown = setField(c.unknown, edit.Field, api.Value{})
 	}
 	return old, nil
 }
@@ -149,28 +149,35 @@ func replace(data any, edit SetField) (old api.Value, err error) {
 		return old, err
 	}
 	old = find(fields, edit.Field)
-	return old, value.SetField(data, edit.Field, edit.Over(old))
+	return old, value.SetField(data, string(edit.Field), edit.Over(old))
 }
 
 // find returns the value of a field, or one without a kind.
-func find(fields []api.Field, name string) api.Value {
-	if i := slices.IndexFunc(fields, func(f api.Field) bool { return f.Name == name }); i >= 0 {
+func find(fields []api.Field, name FieldName) api.Value {
+	if i := indexOf(fields, name); i >= 0 {
 		return fields[i].Value
 	}
 	return api.Value{}
 }
 
+// indexOf returns where a field is, or -1.
+func indexOf(fields []api.Field, name FieldName) int {
+	return slices.IndexFunc(fields, func(f api.Field) bool { return f.Name == string(name) })
+}
+
 // setField returns fields with one of them changed, added or, for a value
 // without a kind, removed. It leaves the slice it is given alone, because that
 // may be shared.
-func setField(fields []api.Field, name string, v api.Value) []api.Field {
+func setField(fields []api.Field, name FieldName, v api.Value) []api.Field {
 	fields = slices.Clone(fields)
-	if v.Kind == 0 {
-		return slices.DeleteFunc(fields, func(f api.Field) bool { return f.Name == name })
-	}
-	if i := slices.IndexFunc(fields, func(f api.Field) bool { return f.Name == name }); i >= 0 {
+	i := indexOf(fields, name)
+	switch {
+	case i >= 0 && v.Kind == 0:
+		return slices.Delete(fields, i, i+1)
+	case i >= 0:
 		fields[i].Value = v
-		return fields
+	case v.Kind != 0:
+		fields = append(fields, api.Field{Name: string(name), Value: v})
 	}
-	return append(fields, api.Field{Name: name, Value: v})
+	return fields
 }

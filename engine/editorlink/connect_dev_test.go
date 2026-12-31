@@ -230,7 +230,7 @@ func TestPlayAndPause(t *testing.T) {
 
 func TestChange(t *testing.T) {
 	_, link, conn, received, entity := connect(t)
-	edit := scene.SetField{Entity: entity.ID(), Component: scene.TransformIndex, Field: "Rotation", Value: api.Value{Kind: api.KindInt, Int: 90}}
+	edit := scene.SetField{Entity: scene.EntityID(entity.ID()), Component: scene.TransformIndex, Field: "Rotation", Value: api.Value{Kind: api.KindInt, Int: 90}}
 	bad := edit
 	bad.Field = "Missing"
 	require.NoError(t, conn.Send(protocol.Change{ID: 7, Edit: bad}))
@@ -251,7 +251,7 @@ func TestLoadAndSave(t *testing.T) {
 	assert.Equal(t, []scene.GameState{state}, game.loaded)
 	assert.Equal(t, protocol.Ready{Problem: "no"}, <-received)
 	saved := (<-received).(protocol.Saved)
-	assert.Equal(t, entity.ID(), saved.State.Current.Document.Entities[0].ID)
+	assert.Equal(t, scene.EntityID(entity.ID()), saved.State.Current.Document.Entities[0].ID)
 	assert.Equal(t, image.Pt(3, 4), saved.Window)
 }
 

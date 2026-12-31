@@ -121,8 +121,8 @@ func (m *Tilemap) CheckTiles(frames int) error {
 
 // PaintTiles changes some cells of a Tilemap.
 type PaintTiles struct {
-	Entity    string // an ID
-	Component int    // index in Entity.Components
+	Entity    EntityID
+	Component int // index in Entity.Components
 	Tiles     []PaintedTile
 }
 
@@ -153,8 +153,8 @@ func (edit PaintTiles) apply(s *Scene) (undo Edit, err error) {
 // ResizeTiles changes how many columns and rows a Tilemap has. What no longer
 // fits is lost, but its undo brings it back.
 type ResizeTiles struct {
-	Entity        string // an ID
-	Component     int    // index in Entity.Components
+	Entity        EntityID
+	Component     int // index in Entity.Components
 	Columns, Rows int
 }
 
@@ -178,7 +178,7 @@ func (edit ResizeTiles) apply(s *Scene) (undo Edit, err error) {
 	return back, nil
 }
 
-func (s *Scene) tilemap(id string, component int) (*Entity, *Tilemap, error) {
+func (s *Scene) tilemap(id EntityID, component int) (*Entity, *Tilemap, error) {
 	e, err := s.find(id)
 	if err != nil {
 		return nil, nil, err

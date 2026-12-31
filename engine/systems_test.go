@@ -19,7 +19,7 @@ import (
 // kite is an entity that the wind carries by 20 in a second, as its strength is 2. If it
 // pulls something, that is carried instead.
 func kite(id, pulls string) scene.EntityData {
-	return scene.EntityData{ID: id, Name: id, Transform: scene.NewTransform(), Components: []scene.ComponentData{{
+	return scene.EntityData{ID: scene.EntityID(id), Name: id, Transform: scene.NewTransform(), Components: []scene.ComponentData{{
 		Type: "Script", Fields: []api.Field{
 			{Name: "Name", Value: textValue("Kite")},
 			{Name: "Fields", Value: api.Value{Kind: api.KindStruct, Fields: []api.Field{

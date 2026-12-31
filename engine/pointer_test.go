@@ -12,7 +12,7 @@ import (
 
 // touchable describes an entity of 20 by 20 with an Area and a script.
 func touchable(id, script string, x, y float64) scene.EntityData {
-	data := scene.EntityData{ID: id, Name: id, Transform: scene.NewTransform(), Components: []scene.ComponentData{
+	data := scene.EntityData{ID: scene.EntityID(id), Name: id, Transform: scene.NewTransform(), Components: []scene.ComponentData{
 		{Type: "Script", Fields: []api.Field{{Name: "Name", Value: textValue(script)}}},
 		{Type: "Area", Fields: []api.Field{{Name: "Size", Value: api.Value{Kind: api.KindList, List: []api.Value{
 			{Kind: api.KindFloat, Float: 20}, {Kind: api.KindFloat, Float: 20},
@@ -52,7 +52,7 @@ func (h *hand) heard(id string) (lines []string) {
 	for _, v := range field(h.t, h.g, h.g.Entity(id), "Heard").List {
 		lines = append(lines, v.String)
 	}
-	_, err := h.g.setScriptField(h.g.worldOf(id), scene.SetField{Entity: id, Field: "Heard", Value: api.Value{Kind: api.KindList}})
+	_, err := h.g.setScriptField(h.g.worldOf(id), scene.SetField{Entity: scene.EntityID(id), Field: "Heard", Value: api.Value{Kind: api.KindList}})
 	require.NoError(h.t, err)
 	return lines
 }

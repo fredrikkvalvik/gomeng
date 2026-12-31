@@ -17,14 +17,14 @@ func encodeTOML(doc Document) []byte {
 	w.Fields(doc.Unknown)
 	for _, e := range links(doc.Entities) {
 		w.Header("entity")
-		w.Field("id", toml.String(e.ID))
+		w.Field("id", toml.String(string(e.ID)))
 		if e.Placed != nil {
 			writeLink(&w, e)
 			continue
 		}
 		w.Field("name", toml.String(e.Name))
 		if e.Parent != "" {
-			w.Field("parent", toml.String(e.Parent))
+			w.Field("parent", toml.String(string(e.Parent)))
 		}
 		w.Field("position", toml.Vec2(e.Transform.Position))
 		if e.Transform.Rotation != 0 {
@@ -45,7 +45,7 @@ func encodeTOML(doc Document) []byte {
 		w.Fields(e.Unknown)
 		for _, c := range e.Components {
 			w.Header("entity.component")
-			w.Field("type", toml.String(c.Type))
+			w.Field("type", toml.String(string(c.Type)))
 			w.Fields(toml.FileNames(c.Fields))
 		}
 	}
@@ -57,7 +57,7 @@ func encodeTOML(doc Document) []byte {
 func writeLink(w *toml.Writer, e EntityData) {
 	w.Field("template", toml.String(e.Placed.Template))
 	if e.Parent != "" {
-		w.Field("parent", toml.String(e.Parent))
+		w.Field("parent", toml.String(string(e.Parent)))
 	}
 	w.Field("position", toml.Vec2(e.Transform.Position))
 	if e.Transform.Rotation != 0 {
@@ -66,7 +66,7 @@ func writeLink(w *toml.Writer, e EntityData) {
 	isDirect := func(k KeptValue) bool { return k.Part == "" && k.Component == "" && k.Script == "" }
 	for _, k := range e.Placed.Kept {
 		if isDirect(k) {
-			w.Fields(toml.FileNames([]api.Field{{Name: k.Field, Value: k.Value}}))
+			w.Fields(toml.FileNames([]api.Field{{Name: string(k.Field), Value: k.Value}}))
 		}
 	}
 	w.Fields(e.Unknown)
@@ -76,14 +76,14 @@ func writeLink(w *toml.Writer, e EntityData) {
 		}
 		w.Header("entity.own")
 		if k.Part != "" {
-			w.Field("part", toml.String(k.Part))
+			w.Field("part", toml.String(string(k.Part)))
 		}
-		field := toml.LowerFirst(k.Field)
+		field := toml.LowerFirst(string(k.Field))
 		if k.Script != "" {
 			w.Field("script", toml.String(k.Script))
-			field = k.Field
+			field = string(k.Field)
 		} else if k.Component != "" {
-			w.Field("component", toml.String(k.Component))
+			w.Field("component", toml.String(string(k.Component)))
 		}
 		if k.Nth > 1 {
 			w.Field("nth", toml.Int(int64(k.Nth)))
@@ -101,7 +101,7 @@ func decodeLink(e EntityData, t *toml.Table) (EntityData, error) {
 		t.Err = errors.New("it is a placed template, so it cannot have components of its own")
 	}
 	for _, f := range t.Rest() {
-		if name := toml.UpperFirst(f.Name); slices.Contains([]string{NameField, "Scale", "Layer", "Hidden", "Tint"}, name) {
+		if name := FieldName(toml.UpperFirst(f.Name)); slices.Contains([]FieldName{NameField, ScaleField, "Layer", "Hidden", "Tint"}, name) {
 			e.Placed.Kept = append(e.Placed.Kept, KeptValue{Field: name, Value: f.Value})
 		} else {
 			e.Unknown = append(e.Unknown, f)
@@ -116,7 +116,7 @@ func decodeLink(e EntityData, t *toml.Table) (EntityData, error) {
 		ot.Take("nth", &k.Nth)
 		ot.Take("field", &k.Field)
 		if k.Script == "" {
-			k.Field = toml.UpperFirst(k.Field)
+			k.Field = FieldName(toml.UpperFirst(string(k.Field)))
 		}
 		k.Value = find(ot.Rest(), "value")
 		if ot.Err == nil && (k.Field == "" || k.Value.Kind == 0) {

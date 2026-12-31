@@ -123,7 +123,7 @@ func TestPreviewIsNotAnEdit(t *testing.T) {
 	s.Select(s.id)
 	<-p.received
 	at := func(x float64) scene.Edit {
-		return scene.SetField{Entity: s.id, Component: scene.TransformIndex, Field: "Rotation", Value: float(x)}
+		return scene.SetField{Entity: scene.EntityID(s.id), Component: scene.TransformIndex, Field: "Rotation", Value: float(x)}
 	}
 	s.Preview(at(5))
 	s.Preview(at(6))

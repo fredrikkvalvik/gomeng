@@ -29,19 +29,19 @@ func (noProject) ShowOverlays(session.Overlays)                                 
 func (noProject) ShowPreview(protocol.ShowPreview)                                            {}
 func (noProject) DrawThumbnail(string, int)                                                   {}
 func (noProject) Preview(scene.Edit)                                                          {}
-func (noProject) Follow(string, int, string) error                                            { return errNoProject }
-func (noProject) FollowAll(string) error                                                      { return errNoProject }
-func (noProject) MakeTemplate(string, string) error                                           { return errNoProject }
-func (noProject) Unlink(string) error                                                         { return errNoProject }
+func (noProject) Follow(scene.EntityID, int, scene.FieldName) error                           { return errNoProject }
+func (noProject) FollowAll(scene.EntityID) error                                              { return errNoProject }
+func (noProject) MakeTemplate(scene.EntityID, api.TemplateRef) error                          { return errNoProject }
+func (noProject) Unlink(scene.EntityID) error                                                 { return errNoProject }
 func (noProject) TemplateIs3D(string) (bool, error)                                           { return false, errNoProject }
 func (noProject) Edit(scene.Edit) error                                                       { return errNoProject }
 func (noProject) Pick(api.Vec2, func(*protocol.Placement))                                    {}
 func (noProject) Measure(func(scene.Extent))                                                  {}
 func (noProject) UseTool(session.ToolPlace, api.ToolCall, bool, func(api.ToolAnswer, string)) {}
 func (noProject) Touch(string, []api.Vec2, func([]api.Vec3))                                  {}
-func (noProject) Add(session.New) (string, error)                                             { return "", errNoProject }
-func (noProject) Duplicate(string) (string, error)                                            { return "", errNoProject }
-func (noProject) Move(string, string, string) error                                           { return errNoProject }
+func (noProject) Add(session.New) (scene.EntityID, error)                                     { return "", errNoProject }
+func (noProject) Duplicate(scene.EntityID) (scene.EntityID, error)                            { return "", errNoProject }
+func (noProject) Move(scene.EntityID, scene.Destination) error                                { return errNoProject }
 func (noProject) Undo() (session.Place, bool)                                                 { return session.Place{}, false }
 func (noProject) Redo() (session.Place, bool)                                                 { return session.Place{}, false }
 func (noProject) Save(bool) error                                                             { return errNoProject }

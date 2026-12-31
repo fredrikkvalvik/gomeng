@@ -26,6 +26,17 @@ func (c *Catalogue) LoadTemplate(files fs.FS, path string) (t *Template, warning
 	return filler{types: c, files: files}.load(path)
 }
 
+// LoadToPlace reads a template that is to be placed in the file at path, by its name. It
+// fails if the two would hold each other.
+func (c *Catalogue) LoadToPlace(files fs.FS, name, path string) (*Template, error) {
+	var loop error
+	t, _, err := filler{c, files, []string{path}, &loop}.template(name)
+	if err == nil {
+		err = loop
+	}
+	return t, err
+}
+
 func (f filler) load(path string) (t *Template, warnings []string, err error) {
 	data, err := fs.ReadFile(f.files, path)
 	if err != nil {
@@ -62,18 +73,18 @@ func (f filler) load(path string) (t *Template, warnings []string, err error) {
 // makes the IDs. What points from one entity of the template to another does the same in the
 // copy.
 func (t *Template) Copy(parent string, position api.Vec2, newID func() string) (entities []EntityData, id string) {
-	entities, ids := copyWithIDs(t.entities, newID)
+	entities, ids := copyWithIDs(t.entities, func() EntityID { return EntityID(newID()) })
 	if t.points {
 		redirect(entities, ids)
 	}
-	entities[t.root].Parent = parent
+	entities[t.root].Parent = EntityID(parent)
 	entities[t.root].Transform.Position = position
-	return entities, entities[t.root].ID
+	return entities, string(entities[t.root].ID)
 }
 
 // Is3D says if the entity of the template has a place in the 3D world.
 func (t *Template) Is3D() bool {
-	return slices.ContainsFunc(t.entities[t.root].Components, func(c ComponentData) bool { return c.Type == "Transform3D" })
+	return slices.ContainsFunc(t.entities[t.root].Components, func(c ComponentData) bool { return c.Type == Transform3DComponent })
 }
 
 // Copy3D is Copy for a template that is 3D.
@@ -88,21 +99,21 @@ func (t *Template) Copy3D(parent string, place api.Vec3, newID func() string) (e
 func (e *EntityData) SetPosition3D(place api.Vec3) {
 	e.Components = slices.Clone(e.Components)
 	for i, c := range e.Components {
-		if c.Type != "Transform3D" {
+		if c.Type != Transform3DComponent {
 			continue
 		}
 		at := api.Value{Kind: api.KindList}
 		for _, part := range []float64{place.X, place.Y, place.Z} {
 			at.List = append(at.List, api.Value{Kind: api.KindFloat, Float: part})
 		}
-		e.Components[i].Fields = setField(c.Fields, "Position", at)
+		e.Components[i].Fields = setField(c.Fields, PositionField, at)
 	}
 }
 
 // copyWithIDs returns the entities with new IDs, also where one is the parent
 // of another, and which ID each has now. Where one points to another, see redirect.
-func copyWithIDs(entities []EntityData, newID func() string) (copies []EntityData, ids map[string]string) {
-	ids = map[string]string{} // from the originals to the copies
+func copyWithIDs(entities []EntityData, newID func() EntityID) (copies []EntityData, ids map[EntityID]EntityID) {
+	ids = map[EntityID]EntityID{} // from the originals to the copies
 	for _, data := range entities {
 		if data.Placed == nil || data.isTop() {
 			ids[data.ID] = newID()

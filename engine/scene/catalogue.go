@@ -291,7 +291,7 @@ func (c *Catalogue) complete(name string, stored []api.Field) []api.Field {
 		if at >= 0 {
 			f.Value = asFloats(t.fields[at].Shape, f.Value)
 		}
-		all = setField(all, f.Name, f.Value)
+		all = setField(all, FieldName(f.Name), f.Value)
 	}
 	return all
 }

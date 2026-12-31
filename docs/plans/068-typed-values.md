@@ -34,3 +34,13 @@ Exceptions:
 3. `engine/api`, `engine/script` and `protocol`, which everything else builds on.
 4. The rest of `engine`, `editor/session` and `editor/ui`.
 5. `project`, `cmd`, the packages and the examples. Then `gomeng check` can use the same rules for games.
+
+## Outcome
+
+**Steps 1 and 2, 2027-01-01.** The checker is `cmd/typedvalues`. Five files follow the rules: the edits in `engine/scene`, and `editor/session/entities.go`. The owner has not seen the trial yet.
+
+- An empty text counts as a literal too. A type has a method `IsSet` instead.
+- `api.EntityRef` cannot be in an edit, because it would change what goes to the game. So an entity has a `scene.EntityID` there. Templates are an `api.TemplateRef`.
+- Files and messages have not changed: gob and TOML give the same bytes as before.
+- What has not been converted yet needs about 115 conversions around the trial. Most are for `Entity.ID` and `api.Field.Name`, so those should come first in step 3.
+- A tool that places a template under an entity that is gone now gets an error. Before, the template went to the top of the scene.

@@ -47,13 +47,13 @@ func TestApplyReachesTheRunningScript(t *testing.T) {
 		if !ok {
 			continue
 		}
-		require.NoError(t, g.Apply(scene.SetField{Entity: e.ID(), Component: i, Field: "Speed", Value: number}))
+		require.NoError(t, g.Apply(scene.SetField{Entity: scene.EntityID(e.ID()), Component: i, Field: "Speed", Value: number}))
 		fields, err := g.ScriptFields(c)
 		require.NoError(t, err)
 		assert.Contains(t, fields, api.Field{Name: "Speed", Value: number})
 		assert.Contains(t, script.Fields.Fields, api.Field{Name: "Speed", Value: number})
 
-		assert.Error(t, g.Apply(scene.SetField{Entity: e.ID(), Component: i, Field: "Missing", Value: number}))
+		assert.Error(t, g.Apply(scene.SetField{Entity: scene.EntityID(e.ID()), Component: i, Field: "Missing", Value: number}))
 		assert.NotContains(t, script.Fields.Fields, api.Field{Name: "Missing", Value: number})
 		return
 	}
@@ -65,7 +65,7 @@ func TestApplyRefusesAMissingImage(t *testing.T) {
 	for i, c := range e.Components {
 		if sprite, ok := c.Data.(*scene.Sprite); ok {
 			before := sprite.Image
-			edit := scene.SetField{Entity: e.ID(), Component: i, Field: "Image", Value: api.Value{Kind: api.KindString, String: "missing.png"}}
+			edit := scene.SetField{Entity: scene.EntityID(e.ID()), Component: i, Field: "Image", Value: api.Value{Kind: api.KindString, String: "missing.png"}}
 			assert.Error(t, g.Apply(edit))
 			assert.Equal(t, before, sprite.Image)
 			return
@@ -95,7 +95,7 @@ func TestUndoOfAFirstEditBringsBackTheDefault(t *testing.T) {
 	add, id := g.current.scene.NewEntity("new", "")
 	add.Entities[0].Components = []scene.ComponentData{{Type: "Script", Fields: []api.Field{{Name: "Name", Value: api.Value{Kind: api.KindString, String: "Mover"}}}}}
 	require.NoError(t, g.Apply(add))
-	i, fields := scriptOf(t, g, g.current.scene.Entity(id))
+	i, fields := scriptOf(t, g, g.current.scene.Entity(string(id)))
 	defaults := fields()
 	edit := scene.SetField{Entity: id, Component: i, Field: "Speed", Value: api.Value{Kind: api.KindFloat, Float: 77}}
 	require.NoError(t, g.Apply(edit))
@@ -107,10 +107,10 @@ func TestUndoOfAFirstEditBringsBackTheDefault(t *testing.T) {
 
 func TestStructureEditsReachTheScripts(t *testing.T) {
 	g, e := newMover(t)
-	duplicate, id, err := g.current.scene.Duplicate(e.ID())
+	duplicate, id, err := g.current.scene.Duplicate(scene.EntityID(e.ID()))
 	require.NoError(t, err)
 	require.NoError(t, g.Apply(duplicate))
-	added := g.current.scene.Entity(id)
+	added := g.current.scene.Entity(string(id))
 	start := added.Transform.Position
 	g.step(0.1)
 	assert.NotEqual(t, start, added.Transform.Position, "the new script does not run")
@@ -124,7 +124,7 @@ func TestStructureEditsReachTheScripts(t *testing.T) {
 	assert.Equal(t, at, added.Transform.Position, "the removed script still runs")
 
 	at = e.Transform.Position
-	require.NoError(t, g.Apply(scene.RemoveEntity{Entity: e.ID()}))
+	require.NoError(t, g.Apply(scene.RemoveEntity{Entity: scene.EntityID(e.ID())}))
 	g.step(0.1)
 	assert.Equal(t, at, e.Transform.Position, "the removed entity's script still runs")
 	assert.Empty(t, g.current.scripts)
@@ -145,13 +145,13 @@ func TestRefusedStructureEditsChangeNothing(t *testing.T) {
 		add, _ := g.current.scene.NewEntity("new", "")
 		add.Entities[0].Components = []scene.ComponentData{good, bad}
 		assert.Error(t, g.Apply(add), name)
-		assert.Error(t, g.Apply(scene.AddComponent{Entity: e.ID(), Component: bad}), name)
+		assert.Error(t, g.Apply(scene.AddComponent{Entity: scene.EntityID(e.ID()), Component: bad}), name)
 		after, err := g.current.scene.Document()
 		require.NoError(t, err)
 		assert.Equal(t, before, after, name)
 		assert.Len(t, g.current.scripts, 1, name)
 	}
-	assert.NoError(t, g.Apply(scene.AddComponent{Entity: e.ID(), Component: scene.ComponentData{Type: "Sprite"}}), "its image can be chosen later")
+	assert.NoError(t, g.Apply(scene.AddComponent{Entity: scene.EntityID(e.ID()), Component: scene.ComponentData{Type: "Sprite"}}), "its image can be chosen later")
 }
 
 func TestLoadContinuesFromSavedState(t *testing.T) {
@@ -219,7 +219,7 @@ func TestAStepIsMadeWholeOrNotAtAll(t *testing.T) {
 			before := len(w.scene.Entities())
 			tree, id := w.scene.NewEntity("Tree", "")
 			first := w.scene.Entity("first1")
-			do := func(field string) scene.Edit {
+			do := func(field scene.FieldName) scene.Edit {
 				return scene.SetField{Entity: "first1", Component: 0, Field: field, Value: textValue("new")}
 			}
 			layer := scene.SetField{Entity: id, Component: scene.TransformIndex, Field: "Layer", Value: api.Value{Kind: api.KindInt, Int: 7}}
@@ -229,7 +229,7 @@ func TestAStepIsMadeWholeOrNotAtAll(t *testing.T) {
 			assert.Equal(t, "old", field(t, g, first, "Do").String, "the script has its old value again")
 
 			require.NoError(t, g.Apply(scene.Together{Edits: []scene.Edit{tree, layer, do("Do")}}))
-			assert.Equal(t, 7, w.scene.Entity(id).Transform.Layer)
+			assert.Equal(t, 7, w.scene.Entity(string(id)).Transform.Layer)
 			assert.Equal(t, "new", field(t, g, first, "Do").String)
 		})
 	}

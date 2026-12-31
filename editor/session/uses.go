@@ -162,7 +162,7 @@ func (s *Session) usesIn(name string, files gameFiles) ([]Use, error) {
 func (s *Session) usesOf(name string, of *scene.Scene) (uses []Use, err error) {
 	for _, e := range of.Entities() {
 		at, in := Place{Scene: name, Entity: e.ID()}, SceneTitle(name)+", "+e.Name
-		if p := e.Placed(); p != nil && p.Top == e.ID() {
+		if p := e.Placed(); p != nil && string(p.Top) == e.ID() {
 			uses = append(uses, Use{To: data.Target{Kind: api.TemplateRef{}.RefersTo(), Name: p.Template}, At: at, In: in})
 		}
 		for i, c := range e.Components {
@@ -313,7 +313,7 @@ func (s *Session) redirecting(from data.Target, to string) (changes []data.Edit,
 					return nil, nil, err
 				}
 				for _, f := range data.Redirect(types, known, e.OwnFields(i, fields), from.Kind, names) {
-					edits = append(edits, sceneEdit{doc, scene.SetField{Entity: e.ID(), Component: i, Field: f.Name, Value: f.Value}})
+					edits = append(edits, sceneEdit{doc, scene.SetField{Entity: scene.EntityID(e.ID()), Component: i, Field: scene.FieldName(f.Name), Value: f.Value}})
 				}
 			}
 		}

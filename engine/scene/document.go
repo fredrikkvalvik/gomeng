@@ -22,9 +22,9 @@ type Document struct {
 
 // EntityData is an Entity as plain data.
 type EntityData struct {
-	ID         string
+	ID         EntityID
 	Name       string
-	Parent     string // an ID, or empty
+	Parent     EntityID // or empty
 	Transform  Transform
 	Components []ComponentData
 	Unknown    []api.Field
@@ -33,7 +33,7 @@ type EntityData struct {
 
 // ComponentData is a Component as plain data.
 type ComponentData struct {
-	Type   string
+	Type   ComponentName
 	Fields []api.Field
 }
 
@@ -70,7 +70,7 @@ func (e *Entity) data() (EntityData, error) {
 
 func (c *Component) data() (ComponentData, error) {
 	fields, err := c.Fields()
-	return ComponentData{Type: c.Type, Fields: fields}, err
+	return ComponentData{Type: ComponentName(c.Type), Fields: fields}, err
 }
 
 // FromDocument builds a scene. Components and fields it cannot use are kept
@@ -79,7 +79,7 @@ func (c *Catalogue) FromDocument(doc Document) (s *Scene, warnings []string, err
 	if doc.Format < 1 || doc.Format > Format {
 		return nil, nil, fmt.Errorf("format %d is not supported: this version reads up to %d", doc.Format, Format)
 	}
-	s = &Scene{types: c, unknown: doc.Unknown, byID: make(map[string]*Entity, len(doc.Entities))}
+	s = &Scene{types: c, unknown: doc.Unknown, byID: make(map[EntityID]*Entity, len(doc.Entities))}
 	for _, f := range doc.Unknown {
 		warnings = append(warnings, "unknown field "+f.Name)
 	}
@@ -88,15 +88,16 @@ func (c *Catalogue) FromDocument(doc Document) (s *Scene, warnings []string, err
 		if err != nil {
 			return nil, nil, err
 		}
-		if other := s.Entity(data.ID); other != nil {
+		if other := s.byID[data.ID]; other != nil {
 			return nil, nil, fmt.Errorf("entities %s and %s have the same ID", other, e)
 		}
 		warnings = append(warnings, unused...)
 		s.put(append(s.entities, e), e)
 	}
 	// Parents come last, because a parent may be listed after its children.
+	find := func(id EntityID) *Entity { return s.byID[id] }
 	for i, data := range doc.Entities {
-		if err := connect(s.entities[i], data.Parent, s.Entity); err != nil {
+		if err := connect(s.entities[i], data.Parent, find); err != nil {
 			return nil, nil, err
 		}
 	}
@@ -137,23 +138,24 @@ var gone = map[string]string{
 }
 
 func (c *Catalogue) component(data ComponentData) (made *Component, warnings []string) {
-	made, err := c.New(data.Type)
+	name := string(data.Type)
+	made, err := c.New(name)
 	if err != nil {
-		if advice, ok := gone[data.Type]; ok {
-			err = fmt.Errorf("there is no component %s any more: %s", data.Type, advice)
+		if advice, ok := gone[name]; ok {
+			err = fmt.Errorf("there is no component %s any more: %s", name, advice)
 		}
-		return &Component{Type: data.Type, unknown: data.Fields}, []string{err.Error()}
+		return &Component{Type: name, unknown: data.Fields}, []string{err.Error()}
 	}
 	if made.Data == nil {
-		made.unknown = c.complete(data.Type, data.Fields)
+		made.unknown = c.complete(name, data.Fields)
 		return made, nil
 	}
 	for _, f := range data.Fields {
 		if err := value.SetField(made.Data, f.Name, f.Value); err != nil {
-			if advice, ok := gone[data.Type+"."+f.Name]; ok {
+			if advice, ok := gone[name+"."+f.Name]; ok {
 				err = fmt.Errorf("there is no field %s any more: %s", f.Name, advice)
 			}
-			warnings = append(warnings, fmt.Sprintf("component %s: %v", data.Type, err))
+			warnings = append(warnings, fmt.Sprintf("component %s: %v", name, err))
 			made.unknown = append(made.unknown, f)
 		}
 	}
@@ -161,7 +163,7 @@ func (c *Catalogue) component(data ComponentData) (made *Component, warnings []s
 }
 
 // connect gives an entity the parent with the given ID, or none if it is empty.
-func connect(e *Entity, parent string, find func(id string) *Entity) error {
+func connect(e *Entity, parent EntityID, find func(id EntityID) *Entity) error {
 	if parent == "" {
 		return e.SetParent(nil)
 	}

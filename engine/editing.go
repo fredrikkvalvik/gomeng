@@ -113,7 +113,7 @@ func (g *game) change(w *world, edit scene.Edit) (back []func() error, err error
 // scripts have made or removed entities. It reports false if what the edit is
 // about is gone.
 func (w *world) adapt(edit scene.Edit) (scene.Edit, bool) {
-	there := func(id string) bool { return w.scene.Entity(id) != nil }
+	there := func(id scene.EntityID) bool { return w.scene.Entity(string(id)) != nil }
 	switch edit := edit.(type) {
 	case scene.SetField:
 		return edit, there(edit.Entity)
@@ -133,7 +133,7 @@ func (w *world) adapt(edit scene.Edit) (scene.Edit, bool) {
 	case scene.RemoveEntity:
 		return edit, there(edit.Entity)
 	case scene.AddEntities:
-		added := map[string]bool{}
+		added := map[scene.EntityID]bool{}
 		for _, data := range edit.Entities {
 			added[data.ID] = true
 		}
@@ -147,7 +147,7 @@ func (w *world) adapt(edit scene.Edit) (scene.Edit, bool) {
 		if !there(edit.Entity) || edit.Parent != "" && !there(edit.Parent) {
 			return nil, false
 		}
-		move, err := w.scene.Move(edit.Entity, edit.Parent, "")
+		move, err := w.scene.Move(edit.Entity, scene.Destination{Parent: edit.Parent})
 		move.Transform, move.Transform3D = edit.Transform, edit.Transform3D
 		return move, err == nil
 	}
@@ -157,7 +157,7 @@ func (w *world) adapt(edit scene.Edit) (scene.Edit, bool) {
 // setScriptField passes an edit on if it is about a running script. Then it returns what
 // undoes that.
 func (g *game) setScriptField(w *world, edit scene.SetField) (undo func() error, err error) {
-	e := w.scene.Entity(edit.Entity)
+	e, field := w.scene.Entity(string(edit.Entity)), string(edit.Field)
 	if e == nil || edit.Component < 0 || edit.Component >= len(e.Components) {
 		return nil, nil // it is not, or the scene says what is wrong
 	}
@@ -170,14 +170,14 @@ func (g *game) setScriptField(w *world, edit scene.SetField) (undo func() error,
 		return nil, fmt.Errorf("entity %s: %w", e, err)
 	}
 	var old api.Value
-	if at := slices.IndexFunc(fields, func(f api.Field) bool { return f.Name == edit.Field }); at >= 0 {
+	if at := slices.IndexFunc(fields, func(f api.Field) bool { return f.Name == field }); at >= 0 {
 		old = fields[at].Value
 		edit.Value = edit.Over(old)
 	}
-	if err := g.scripts.SetField(id, edit.Field, edit.Value); err != nil {
+	if err := g.scripts.SetField(id, field, edit.Value); err != nil {
 		return nil, fmt.Errorf("entity %s: %w", e, err)
 	}
-	return func() error { return g.scripts.SetField(id, edit.Field, old) }, nil
+	return func() error { return g.scripts.SetField(id, field, old) }, nil
 }
 
 // Load replaces everything that runs. If it fails, all of it stays.

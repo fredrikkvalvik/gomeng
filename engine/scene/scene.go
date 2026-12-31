@@ -13,7 +13,7 @@ import (
 // Scene is a set of entities, in a fixed order.
 type Scene struct {
 	entities []*Entity
-	byID     map[string]*Entity // the same ones; put and take keep it so
+	byID     map[EntityID]*Entity // the same ones; put and take keep it so
 	types    *Catalogue
 	unknown  []api.Field // from the file; kept when saving
 }
@@ -25,14 +25,14 @@ type Entity struct {
 	Transform  Transform
 	Components []*Component
 
-	id      string
+	id      EntityID
 	parent  *Entity
 	unknown []api.Field // from the file; kept when saving
 	placed  *Placed
 }
 
 // New returns an empty scene with the types of the engine.
-func New() *Scene { return &Scene{types: EngineTypes(), byID: map[string]*Entity{}} }
+func New() *Scene { return &Scene{types: EngineTypes(), byID: map[EntityID]*Entity{}} }
 
 // Add creates an entity with a new ID.
 func (s *Scene) Add(name string) *Entity {
@@ -57,10 +57,10 @@ func (s *Scene) take(gone []*Entity) {
 	}
 }
 
-func (s *Scene) unusedID() string {
-	id := NewID()
-	for s.Entity(id) != nil {
-		id = NewID()
+func (s *Scene) unusedID() EntityID {
+	id := EntityID(NewID())
+	for s.byID[id] != nil {
+		id = EntityID(NewID())
 	}
 	return id
 }
@@ -68,11 +68,12 @@ func (s *Scene) unusedID() string {
 // Entities returns all entities, in order.
 func (s *Scene) Entities() []*Entity { return slices.Clone(s.entities) }
 
-// Entity returns the entity with the given ID, or nil.
-func (s *Scene) Entity(id string) *Entity { return s.byID[id] }
+// Entity returns the entity with the given ID, or nil. Its ID is a plain string, like that of
+// ID, until the rest of the engine has an EntityID too.
+func (s *Scene) Entity(id string) *Entity { return s.byID[EntityID(id)] }
 
 // ID returns the entity's ID, which never changes.
-func (e *Entity) ID() string { return e.id }
+func (e *Entity) ID() string { return string(e.id) }
 
 // Parent returns the entity this one moves with, or nil.
 func (e *Entity) Parent() *Entity { return e.parent }

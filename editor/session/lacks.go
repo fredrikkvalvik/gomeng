@@ -65,7 +65,7 @@ func leaving(edits []documentEdit) string {
 	in = func(doc *sceneDocument, edit scene.Edit) string {
 		switch edit := edit.(type) {
 		case scene.RemoveEntity:
-			if e := doc.Entity(edit.Entity); e != nil {
+			if e := doc.Entity(string(edit.Entity)); e != nil {
 				return e.Name
 			}
 		case scene.Together:

@@ -62,6 +62,7 @@ While coding, run only the tests of the package you are changing.
 - `engine/value`, `engine/script` and game scripts are interpreted in dev builds. Generics are fine; `unsafe` is not.
 - In interpreted code, never change a slice in place while it is a field of an `engine/api` struct: Yaegi silently loses the change. Build it in a local variable, then store it.
 - A new exported name in `engine/api` also goes in the symbol table in `engine/scripting/interpreted_dev.go`.
+- A value has a type of its own: no plain `string`, and no literal where such a value belongs. `mise run lint` checks the files in `cmd/typedvalues/main.go`.
 - Return errors with context; log with `slog`, and only where the error is finally handled.
 - Every exported name has a doc comment. Comments say why, not what.
 

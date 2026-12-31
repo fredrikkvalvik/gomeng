@@ -276,7 +276,7 @@ func running(t *testing.T) (*studio, *player) {
 
 func TestShowsTheScene(t *testing.T) {
 	s, p := running(t)
-	assert.Equal(t, s.id, p.begin.State.Current.Document.Entities[0].ID)
+	assert.EqualValues(t, s.id, p.begin.State.Current.Document.Entities[0].ID)
 	assert.Nil(t, p.begin.Window)
 	view := s.viewer.view()
 	require.Len(t, view.Entities, 2)
@@ -304,7 +304,7 @@ func TestSelectShowsLiveValues(t *testing.T) {
 }
 
 func (s *studio) speed(f float64) scene.Edit {
-	return scene.SetField{Entity: s.id, Component: 0, Field: "Speed", Value: float(f)}
+	return scene.SetField{Entity: scene.EntityID(s.id), Component: 0, Field: "Speed", Value: float(f)}
 }
 
 func TestEditChangesTheSceneAndTheGame(t *testing.T) {
@@ -324,7 +324,7 @@ func TestEditChangesTheSceneAndTheGame(t *testing.T) {
 	assert.Equal(t, []api.Field{{Name: "Radius", Value: float(1)}, {Name: "Speed", Value: float(3)}}, selected.Components[0].Fields)
 	assert.Equal(t, 5.0, selected.Transform.Position.X, "the other live values stay")
 
-	assert.Error(t, s.Edit(scene.SetField{Entity: s.id, Component: 9}))
+	assert.Error(t, s.Edit(scene.SetField{Entity: scene.EntityID(s.id), Component: 9}))
 	assert.Empty(t, p.received, "a bad edit must not reach the game")
 
 	// Without the game, the editor's copy shows only what was edited.

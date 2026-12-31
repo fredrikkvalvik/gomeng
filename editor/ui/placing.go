@@ -62,7 +62,7 @@ func (m *model) thingOf(card fileCard) (what session.New, needs3D bool, err erro
 	if card.folder != "" {
 		return what, false, errors.New("a folder cannot be in a scene: drag a file from it")
 	}
-	component, field, v := "Sprite", "Image", api.Value{Kind: api.KindString, String: card.asset.name}
+	component, field, v := scene.ComponentName("Sprite"), "Image", api.Value{Kind: api.KindString, String: card.asset.name}
 	switch card.asset.kind {
 	case api.RefKind{What: api.RefImage}:
 	case sheetKind:
@@ -70,13 +70,13 @@ func (m *model) thingOf(card fileCard) (what session.New, needs3D bool, err erro
 	case api.RefKind{What: api.RefModel}:
 		component, field, needs3D = "Model", "File", true
 	case templateKind:
-		what.Template = templateFile(card.asset.name)
-		needs3D, err = m.session().TemplateIs3D(what.Template)
+		what.Template = api.RefTo[api.TemplateRef](card.asset.name)
+		needs3D, err = m.session().TemplateIs3D(templateFile(card.asset.name))
 		return what, needs3D, err
 	default:
 		return what, false, fmt.Errorf("%s has nothing to see. Choose it in a component or a script", card.name())
 	}
-	what.Name = strings.TrimSuffix(card.name(), path.Ext(card.name()))
+	what.Name = scene.EntityName(strings.TrimSuffix(card.name(), path.Ext(card.name())))
 	what.Components = []scene.ComponentData{{Type: component, Fields: []api.Field{{Name: field, Value: v}}}}
 	return what, needs3D, nil
 }

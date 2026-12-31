@@ -83,7 +83,7 @@ func TestProjectionAgreesEverywhere(t *testing.T) {
 
 func TestNewParentsOnAProjection(t *testing.T) {
 	h := newField(t)
-	for _, parent := range []string{"", "trees", "bar", "folder", "ground"} {
+	for _, parent := range []scene.EntityID{"", "trees", "bar", "folder", "ground"} {
 		require.NoError(t, h.g.Apply(scene.MoveEntity{Entity: "chest", Parent: parent, At: []int{0}}))
 		at := h.shownAt("chest")
 		assert.InDelta(t, 116, at.X, 1e-6, "below %q", parent)

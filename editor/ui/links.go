@@ -24,14 +24,14 @@ func (m *model) linkRow(state *protocol.EntityState, of scene.OwnField) fieldLin
 	if m.link == nil {
 		return fieldLink{}
 	}
-	typ := ""
+	var typ scene.ComponentName
 	if of.Component != scene.TransformIndex {
-		typ = state.Components[of.Component].Type
+		typ = scene.ComponentName(state.Components[of.Component].Type)
 	}
 	if m.link.Top == state.ID && scene.IsPlace(typ, of.Field) || typ == "Tilemap" && of.Field == "Size" {
 		return fieldLink{}
 	}
-	entity := state.ID
+	entity := scene.EntityID(state.ID)
 	return fieldLink{
 		template: m.link.Template,
 		own:      m.link.IsOwn(of.Component, of.Field),
@@ -69,11 +69,12 @@ func templateElement(m *model, r row) fluidui.Element {
 	button := func(id, icon, name string, onClick func()) fluidui.Element {
 		return iconButton(r.key+"/"+id, icon, name, onClick).WithTabStop(func() bool { return false })
 	}
+	entity := scene.EntityID(r.entity)
 	return lineOf(r,
 		fluidui.Text(r.label).Muted().Width(fluidui.Px(labelWidth)).NoShrink(),
 		fluidui.Text(r.template).Truncate().Grow(1),
-		button("follow-all", "undo-2", "Reset all: follow the template in everything but the place", func() { m.report(m.session().FollowAll(r.entity)) }),
-		button("unlink", "unlink", "Unlink: make ordinary entities of it", func() { m.report(m.session().Unlink(r.entity)) }),
+		button("follow-all", "undo-2", "Reset all: follow the template in everything but the place", func() { m.report(m.session().FollowAll(entity)) }),
+		button("unlink", "unlink", "Unlink: make ordinary entities of it", func() { m.report(m.session().Unlink(entity)) }),
 		button("open", "arrow-right", "Open the template", func() { m.visit(session.Place{Scene: templateFile(r.template)}) }),
 	)
 }

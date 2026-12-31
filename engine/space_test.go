@@ -37,13 +37,13 @@ func TestScriptMovesIn3D(t *testing.T) {
 }
 
 // tell lets an Explorer do something and returns what it heard.
-func (h *hand) asks(id, what string) []string {
+func (h *hand) asks(id scene.EntityID, what string) []string {
 	h.t.Helper()
 	h.sets(id, "Ask", textValue(what))
 	h.sets(id, "Crate", textValue("crate"))
 	h.sets(id, "Enemy", textValue("enemy"))
 	h.g.step(1. / 60)
-	return h.heard(id)
+	return h.heard(string(id))
 }
 
 func explorer(t *testing.T, id string, place *scene.Transform3D, more ...any) scene.EntityData {

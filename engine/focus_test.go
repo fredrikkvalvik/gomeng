@@ -52,7 +52,7 @@ func menuOf(id string, places ...api.Vec2) []scene.EntityData {
 	for i, at := range places {
 		name := id + string(rune('1'+i))
 		button := touchable(name, "", at.X, at.Y)
-		button.Parent = id
+		button.Parent = menu.ID
 		button.Components = []scene.ComponentData{{Type: "Button", Fields: button.Components[1].Fields}}
 		all = append(all, button)
 	}

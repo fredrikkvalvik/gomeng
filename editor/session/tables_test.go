@@ -195,7 +195,7 @@ func TestUndoAcrossSceneAndData(t *testing.T) {
 func TestAnEntryInUseStays(t *testing.T) {
 	s, _ := withData(t)
 	builds := func(tower string) scene.Edit {
-		return scene.SetField{Entity: s.id, Component: 0, Field: "Builds", Value: text(tower)}
+		return scene.SetField{Entity: scene.EntityID(s.id), Component: 0, Field: "Builds", Value: text(tower)}
 	}
 	require.NoError(t, s.NewTemplate("enemy"))
 	added, err := s.Add(New{})
@@ -389,7 +389,7 @@ func TestAStepOfTwoDocuments(t *testing.T) {
 	do := func(to string) (err error) {
 		s.update(func() {
 			err = s.do(&step{do: []documentEdit{
-				sceneEdit{s.scene, scene.Rename{Entity: s.id, Name: "Bow"}},
+				sceneEdit{s.scene, scene.Rename{Entity: scene.EntityID(s.id), Name: "Bow"}},
 				tableEdit{s.data.tables[0], data.Rename{Table: "cards", Key: "shot", To: to}},
 			}})
 		})

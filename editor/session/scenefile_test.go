@@ -29,7 +29,7 @@ func (s *studio) changeFile(old, new string) {
 
 func (s *studio) rename(name string) {
 	s.t.Helper()
-	require.NoError(s.t, s.Edit(scene.Rename{Entity: s.id, Name: name}))
+	require.NoError(s.t, s.Edit(scene.Rename{Entity: scene.EntityID(s.id), Name: scene.EntityName(name)}))
 }
 
 func TestSave(t *testing.T) {

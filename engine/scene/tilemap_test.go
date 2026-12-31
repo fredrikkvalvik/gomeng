@@ -10,7 +10,7 @@ import (
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 )
 
-func withMap(t *testing.T, rows ...[]int) (*Scene, *Tilemap, string) {
+func withMap(t *testing.T, rows ...[]int) (*Scene, *Tilemap, EntityID) {
 	s := New()
 	e := s.Add("Map")
 	c, err := EngineTypes().New("Tilemap")
@@ -18,7 +18,7 @@ func withMap(t *testing.T, rows ...[]int) (*Scene, *Tilemap, string) {
 	e.Components = append(e.Components, c)
 	m := c.Data.(*Tilemap)
 	m.Rows = rows
-	return s, m, e.ID()
+	return s, m, e.id
 }
 
 func TestPaintTiles(t *testing.T) {

@@ -21,7 +21,7 @@ func TestUndoOfAMoveIn3D(t *testing.T) {
 			w, c := h.g.current, h.g.Entity("c")
 			w.strayed = strayed
 			flat, before := c.Transform, *scene.ComponentsOf[scene.Transform3D](c)[0]
-			move, err := w.scene.Move("c", "p", "")
+			move, err := w.scene.Move("c", scene.Destination{Parent: "p"})
 			require.NoError(t, err)
 			require.NoError(t, h.g.Apply(move))
 			last := len(w.scene.Entities()) - 1
