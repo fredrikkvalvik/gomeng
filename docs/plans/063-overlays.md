@@ -109,3 +109,5 @@ What it costs, on an Apple M1 Max, with 500 colliders:
 One update of that game takes 0.50 ms without any overlay.
 
 Not tried: the editor in a real window, so nobody has seen the tint, the faint gizmos and the switches yet, and Windows and Linux. The lines were judged in pictures of games, in 2D and 3D.
+
+**Review, 2026-12-31:** the owner tried it with `bird` and is happy with it, most of all with turning an overlay on or off for a kind of component.
