@@ -9,19 +9,20 @@ const SettingsKey = "settings"
 
 // GameSettings is what the engine needs to know of a game before anything in it runs.
 type GameSettings struct {
-	Title string // of the window
+	Title string // what the window of the game is called
 	// PlayerFolder is the name of the folder on the player's computer for all that the game
 	// and its packages keep there. It has only the letters a to z, digits, - and _. If it
 	// changes, the game does not find those files any more.
 	PlayerFolder string `hidden:"true"`
 	// Version is a number to raise with every version that players get. It is in the log.
 	Version int `least:"0"`
-	Width   int `least:"1"` // of the game's screen, in its own pixels
-	Height  int `least:"1"`
+	Width   int `least:"1"` // the width of the game's screen, in pixels of the game
+	Height  int `least:"1"` // the height of the game's screen, in pixels of the game
 	// UnitPixels is how many pixels make one unit in the world. Positions are in units,
 	// except on what is Fixed. Sizes in components are in pixels, like those of images.
 	UnitPixels float64 `above:"0"`
-	// Filter is how images are drawn larger than they are. A Sheet can have another one.
+	// Filter is how images are drawn larger than they are: crisp keeps their pixels, and smooth
+	// blends them. A sheet can have another one.
 	Filter Filter
 	// SmallScreen draws the game on a screen of exactly Width by Height pixels, and then
 	// enlarges that. Everything is moved to its pixels. Without it, the game is drawn with

@@ -59,33 +59,33 @@ func (Shape) Choices() []string { return []string{string(ShapeBox), string(Shape
 // parent. Without one, it is fixed.
 type Collider struct {
 	Shape  Shape
-	Size   script.Vec2 `above:"0"`     // a circle uses X, from side to side
-	Offset script.Vec2 `gizmo:"point"` // of its middle, from the entity
-	Sensor bool        // notices what touches it, but stops nothing: a coin, a goal
-	Ledge  bool        // stops only what comes from above
+	Size   script.Vec2 `above:"0"`     // from side to side, in units; a circle uses only X
+	Offset script.Vec2 `gizmo:"point"` // how far the middle of the collider is from the entity, in units
+	Sensor bool        // it notices what touches it, but stops nothing: a coin, a goal
+	Ledge  bool        // it stops only what comes from above
 	// Through lets all with the same number go through each other, without noticing: a hero and
 	// what she throws. With 0, it goes through nothing.
 	Through  int     `least:"0"`
-	Bounce   float64 `least:"0" most:"1"`
-	Friction float64 `least:"0"`
+	Bounce   float64 `least:"0" most:"1"` // how much of its speed is left after it hits something: 0 none, 1 all
+	Friction float64 `least:"0"`          // how hard it is for things to slide along it: 0 is like ice
 }
 
 // Body is something that moves.
 type Body struct {
-	Steered  bool        // only scripts move it
-	Velocity script.Vec2 // units per second
-	Spin     float64     // degrees per second, clockwise
-	Upright  bool        // never turns
-	Weight   float64     `above:"0"` // how hard it is to push, not how fast it falls
-	Gravity  float64     // times that of the game
-	Drag     float64     `least:"0"` // slows it down
+	Steered  bool        // only scripts move it: nothing pushes it, and it does not fall
+	Velocity script.Vec2 // how fast it moves, in units per second
+	Spin     float64     // how fast it turns, in degrees per second, clockwise
+	Upright  bool        // it never turns, whatever hits it
+	Weight   float64     `above:"0"` // how hard it is to push; heavy things do not fall faster
+	Gravity  float64     // how much it falls: 1 as the game says, 0 not at all, below 0 upwards
+	Drag     float64     `least:"0"` // how much the air slows it down; with 0 it does not
 }
 
 // Tiles makes the Tilemap of its entity solid. Solid and Ledge are groups of tiles.
 type Tiles struct {
-	Solid script.TileGroupRef `optional:"true"` // nothing gets into these
-	Ledge script.TileGroupRef `optional:"true"` // these stop only what comes from above
-	// The sides of the map that nothing gets out of.
+	Solid script.TileGroupRef `optional:"true"` // nothing gets into the tiles of this group
+	Ledge script.TileGroupRef `optional:"true"` // the tiles of this group stop only what comes from above
+	// Nothing gets out of the map on this side.
 	Left, Right, Top, Bottom bool
 }
 

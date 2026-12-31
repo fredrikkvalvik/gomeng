@@ -11,7 +11,7 @@ const ActionTable = "actions"
 // Action is something that the user can do in a game, such as jumping, with the keys for
 // it. Scripts have an ActionRef to its entry in data/actions.toml.
 type Action struct {
-	Inputs []Key
+	Inputs []Key // the keys and mouse buttons that do it, such as Space or MouseLeft
 }
 
 // The actions that every game has, also if its data does not mention them. A Menu uses

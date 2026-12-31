@@ -13,7 +13,7 @@ func init() {
 
 // MainMenu handles the buttons of the main menu.
 type MainMenu struct {
-	Game script.SceneRef
+	Game script.SceneRef  // the scene that NewGame opens
 	Best script.EntityRef // the text with the record
 
 	NewGame, Help, Quit script.EntityRef // the buttons

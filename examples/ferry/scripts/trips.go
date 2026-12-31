@@ -33,13 +33,14 @@ func (v *IsleView) be(ctx script.Context, m BeIsle) {
 
 // Isle is a place where the boat can stop. A Port says which entity it is.
 type Isle struct {
-	Radius float64 `gizmo:"radius"` // as far as the boat cannot come
-	Icon   int     // the frame that stands for it
+	Radius float64 `gizmo:"radius"` // how close to its middle the boat can come, in metres
+	Icon   int     // the frame of the sheet with icons that stands for it
 
-	// What its preview in the editor shows. In the game, its entity has them.
-	Template  script.TemplateRef // with the script IsleView
-	Model     script.ModelRef
-	Animation script.ModelAnimationRef `optional:"true"`
+	// These are for its preview in the editor. In the game, its entity has them.
+
+	Template  script.TemplateRef       // what the preview shows, with the script IsleView
+	Model     script.ModelRef          // the model in the preview
+	Animation script.ModelAnimationRef `optional:"true"` // how the model in the preview moves
 }
 
 // Port is an isle in the game, and what belongs to it there.
@@ -71,8 +72,8 @@ func waitingAt(all []Waiter, isle script.Ref[Isle]) (count int) {
 type Trip struct {
 	From  script.Ref[Isle]
 	To    script.Ref[Isle]
-	Look  int     // which of the figures it is
-	Comes float64 // when, in seconds since the day began. It is earlier if nobody else is there
+	Look  int     // which of the figures somebody looks like
+	Comes float64 // when somebody comes, in seconds since the day began; earlier if nobody else is there
 }
 
 // iconOf returns the frame for where a trip goes.

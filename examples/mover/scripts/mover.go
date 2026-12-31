@@ -12,8 +12,8 @@ func init() {
 
 // Mover flies its entity in a circle around the place it started.
 type Mover struct {
-	Speed  float64 // radians per second
-	Radius float64 // pixels
+	Speed  float64 // how fast it goes around, in radians per second; a whole circle has about 6.3
+	Radius float64 // how far it is from the middle of the circle, in pixels
 
 	state moverState
 }

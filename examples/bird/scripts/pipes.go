@@ -15,9 +15,9 @@ func init() {
 
 // Pipeline makes pipes where it is, from the first flap to the crash.
 type Pipeline struct {
-	Template script.TemplateRef
-	Pause    float64 // seconds between two
-	Apart    float64 // how far up or down they can be
+	Template script.TemplateRef // the pipes to make copies of
+	Pause    float64            // the time between two pairs of pipes, in seconds
+	Apart    float64            // how far up or down from here the pipes can be, in units
 
 	state pipelineState
 }
@@ -47,8 +47,8 @@ func (p *Pipeline) LoadState(data []byte) error { return script.Decode(data, &p.
 
 // Pipes go to the left until they are out of sight, or the bird has crashed.
 type Pipes struct {
-	Speed float64
-	End   float64 // where they are gone
+	Speed float64 // how fast the pipes go to the left, in units per second
+	End   float64 // the pipes are gone when their X is below this
 }
 
 func (p *Pipes) ScriptName() string { return "Pipes" }

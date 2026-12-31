@@ -16,8 +16,8 @@ type Chase struct {
 
 	Tilt  float64 // how steep it looks down, in degrees
 	Away  float64 // how far it is from the boat, in metres
-	Haste float64 // how soon it is there
-	Ahead float64 // seconds that it looks ahead
+	Haste float64 // how soon it is where the boat is: the higher, the sooner
+	Ahead float64 // it looks at where the boat will be in so many seconds
 
 	state chaseState
 }

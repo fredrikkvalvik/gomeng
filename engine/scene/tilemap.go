@@ -11,7 +11,7 @@ import (
 // Tilemap draws a grid of tiles, which are the frames of a sheet. The entity is at its
 // top left corner.
 type Tilemap struct {
-	Sheet api.SheetRef
+	Sheet api.SheetRef // the frames of this sheet are the tiles
 	// CellSize is how far it is from one cell to the next, in pixels. A tile that is
 	// larger stands in the middle of the lower edge of its cell.
 	CellSize api.Vec2 `least:"1" whole:"true"`

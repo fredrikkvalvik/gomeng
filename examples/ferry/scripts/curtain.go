@@ -9,7 +9,7 @@ func init() {
 // Curtain covers the screen while the game goes to another scene. It is in the
 // global scene, or it would be gone halfway.
 type Curtain struct {
-	Seconds float64 // to close, and to open again
+	Seconds float64 // how long it takes to close, and to open again
 	Closing bool
 }
 

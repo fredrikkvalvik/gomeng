@@ -12,7 +12,7 @@ func init() {
 // Ground is on the map. It knows what is built where, decides what can be put on
 // a cell, and finds the way to the castle.
 type Ground struct {
-	Play script.SoundRef // for a card
+	Play script.SoundRef // what it sounds like when a card is played
 
 	Grass, Road, Gate, Wall, Water script.TileGroupRef
 

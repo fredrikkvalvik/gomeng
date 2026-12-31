@@ -10,15 +10,15 @@ import (
 // parent, or in the scene if it has none, and is the only place a position is
 // stored.
 type Transform struct {
-	Position api.Vec2
-	Rotation float64 // degrees, clockwise
-	Scale    api.Vec2
-	Layer    int // what is in a higher one is drawn on top; added to the parent's
+	Position api.Vec2 // X to the right and Y down, in units, or in pixels on what is Fixed; from the parent if there is one
+	Rotation float64  // degrees, clockwise
+	Scale    api.Vec2 // how many times as large as it was made
+	Layer    int      // what is in a higher layer is drawn on top; it is added to that of the parent
 	// Hidden means that the entity and what moves with it is not drawn and cannot
 	// be pointed at. Its scripts run.
 	Hidden bool
-	// Tint is multiplied with everything the entity and what moves with it shows.
-	// It is written like the color of a Text; empty changes nothing.
+	// Tint is a color that everything the entity and what moves with it shows is multiplied
+	// with: #rrggbb, or #rrggbbaa to fade it. Empty or white changes nothing.
 	Tint string
 }
 

@@ -12,7 +12,7 @@ func init() {
 // Player moves its entity to where the player of the game wants. The keys for that are in
 // data/actions.toml.
 type Player struct {
-	Speed float64 // units per second
+	Speed float64 // how fast it moves, in units per second
 }
 
 func (p *Player) ScriptName() string { return "Player" }

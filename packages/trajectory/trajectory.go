@@ -31,9 +31,11 @@ type Trajectory struct {
 
 // Point is a place that a Trajectory goes through.
 type Point struct {
-	Along  float64 // from 0 at the start to 1 at the end; it can also be before or after those
-	Arc    float64 // how far beside the straight way; see Trajectory
-	Corner bool    // the way has a corner here, as where something bounces
+	Along float64 // how far along the straight way: 0 at the start, 1 at the end, and also before or after those
+	// Arc is how far beside the straight way: in units if the trajectory is Fixed, and otherwise
+	// in parts of the distance.
+	Arc    float64
+	Corner bool // the way has a corner here, as where something bounces
 }
 
 // Time returns how many seconds it takes to get from one place to the other. Without a Speed,

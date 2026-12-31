@@ -7,7 +7,9 @@ func init() {
 }
 
 // Foam is on the water for a moment.
-type Foam struct{ Seconds float64 }
+type Foam struct {
+	Seconds float64 // how long it takes to fade away
+}
 
 func (f *Foam) ScriptName() string { return "Foam" }
 

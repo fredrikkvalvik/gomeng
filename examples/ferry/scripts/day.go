@@ -13,10 +13,10 @@ func init() {
 
 // Day is the game from sunrise to sunset: who comes when, and how it ends.
 type Day struct {
-	Seconds float64 // until the sun sets
-	Most    int     // how many can wait at the same time
-	Folk    script.TemplateRef
-	Horn    script.SoundRef // when somebody comes
+	Seconds float64            // how long it takes until the sun sets
+	Most    int                // how many can wait at the same time
+	Folk    script.TemplateRef // somebody who waits
+	Horn    script.SoundRef    // what it sounds like when somebody comes
 	Ports   []Port
 
 	Time    float64

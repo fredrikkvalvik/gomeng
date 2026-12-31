@@ -12,9 +12,9 @@ func init() {
 
 // Whale swims in a circle, around the place where it is at first.
 type Whale struct {
-	Radius float64
-	Speed  float64 // metres per second; below 0, it goes the other way
-	Turn   float64 // how far around it is, in degrees
+	Radius float64 // how large the circle is that it swims in, in metres
+	Speed  float64 // how fast it swims, in metres per second; below 0, it goes the other way
+	Turn   float64 // where on the circle it is, in degrees
 
 	state whaleState
 }

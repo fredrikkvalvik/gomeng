@@ -16,20 +16,20 @@ func init() {
 
 // Boat is what the player steers. It bumps into isles, and breaks on rocks and whales.
 type Boat struct {
-	Pace   float64 // the highest speed ahead, in metres per second
-	Back   float64 // and backwards
-	Push   float64 // how fast it gets there, in metres per second per second
-	Brake  float64
-	Turn   float64 // degrees per second
-	Edge   float64 // how far from the middle of the sea it can go
-	Hearts int     // how often it can break
-	Safe   float64 // seconds after that in which it cannot break again
-	Foam   script.TemplateRef
-	Thud   script.SoundRef // against a shore
-	Crash  script.SoundRef
-	Hull   script.EntityRef
+	Pace   float64            // the highest speed ahead, in metres per second
+	Back   float64            // the highest speed backwards, in metres per second
+	Push   float64            // how fast it gets faster, in metres per second per second
+	Brake  float64            // how fast it gets slower while the player steers back, in metres per second per second
+	Turn   float64            // how fast it turns at most, in degrees per second
+	Edge   float64            // how far from the middle of the sea it can go, in metres
+	Hearts int                // how often it can crash until it sinks
+	Safe   float64            // how long it cannot crash again after a crash, in seconds
+	Foam   script.TemplateRef // what it leaves behind on the water
+	Thud   script.SoundRef    // what it sounds like when it touches a shore
+	Crash  script.SoundRef    // what it sounds like when it crashes into a rock
+	Hull   script.EntityRef   // the entity with the model of the boat
 
-	Ports []Port // from SeaKnown
+	Ports []Port // the game sets these at the start
 
 	state boatState
 }

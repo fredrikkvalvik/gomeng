@@ -13,10 +13,10 @@ func init() {
 
 // Ending is the window that says if the player has won.
 type Ending struct {
-	Win, Lose    script.SoundRef
-	Title, Words script.EntityRef
-	Again, Leave script.EntityRef // its buttons
-	Game, Menu   script.SceneRef  // where they go
+	Win, Lose    script.SoundRef  // what the end of a run sounds like
+	Title, Words script.EntityRef // a text that says how the run went
+	Again, Leave script.EntityRef // a button of this window
+	Game, Menu   script.SceneRef  // the scene that one of the buttons opens
 }
 
 func (e *Ending) ScriptName() string { return "Ending" }

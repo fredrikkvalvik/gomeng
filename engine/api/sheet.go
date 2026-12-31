@@ -12,16 +12,18 @@ const SheetTable = "sheets"
 // the top left. What is left at the right and the bottom, but too small for a
 // frame, does not count. Sheets are data, in data/sheets.toml.
 type Sheet struct {
-	Image ImageRef // path of a PNG file in the game's directory
+	Image ImageRef // a PNG file in the game's folder, with all the frames
 	// FrameSize is the size of a frame, in pixels. If it is 0 and 0, the whole image
 	// is the only frame.
-	FrameSize  Vec2
-	Offset     Vec2   // where the first frame begins, in pixels
-	Gap        Vec2   // between two frames, in pixels
-	Filter     Filter // how it is drawn larger than it is; empty for that of the game
-	Origin     Origin // what part of a frame is at the position of a sprite; empty for the center
-	DrawOffset Vec2   // how far a sprite or a tile is drawn from where it would be, in pixels
-	Animations []Animation
+	FrameSize Vec2
+	Offset    Vec2 // where the first frame begins, from the top left corner of the image, in pixels
+	Gap       Vec2 // the space between two frames, in pixels
+	// Filter is how the image is drawn larger than it is: crisp keeps its pixels, and smooth
+	// blends them. Empty is the Filter of the game.
+	Filter     Filter
+	Origin     Origin       // what part of a frame is at the position of a sprite; empty for the center
+	DrawOffset Vec2         // how far a sprite or a tile is drawn from where it would be, in pixels
+	Animations []Animation  // rows of frames that play one after the other
 	Groups     []FrameGroup // for maps: which tiles are walls, water and so on
 }
 
@@ -46,7 +48,7 @@ type TileGroup struct{}
 // FrameGroup says which frames of a Sheet are in a TileGroup.
 type FrameGroup struct {
 	Group  TileGroupRef
-	Frames []int
+	Frames []int // the frames of the sheet that are in the group, counted from 0
 }
 
 // InGroup says if a frame is in a group.
@@ -97,12 +99,12 @@ func (f Filter) Choices() []string { return []string{string(Crisp), string(Smoot
 
 // Animation is a row of frames in a Sheet that belong together.
 type Animation struct {
-	Name   string
-	First  int     // the frame of the sheet that it begins with
-	Frames int     // how many there are
+	Name   string  // what sprites and scripts call it
+	First  int     // the frame of the sheet that the animation begins with, counted from 0
+	Frames int     // how many frames the animation has
 	Rate   float64 // frames per second; 0 to stand still
-	Once   bool    // stay on the last frame instead of starting over
-	// Directions is how many ways it can be seen from. Each has a row of the sheet,
+	Once   bool    // the animation stays on its last frame, instead of starting over
+	// Directions is how many sides it can be seen from. Each has a row of the sheet,
 	// one below the other from First. Which is which is up to the game.
 	Directions int
 }

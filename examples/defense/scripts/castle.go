@@ -13,7 +13,7 @@ func init() {
 
 // Castle shakes when an enemy gets in.
 type Castle struct {
-	Hurt script.SoundRef
+	Hurt script.SoundRef // what it sounds like when an enemy gets here
 
 	state castleState
 }

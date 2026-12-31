@@ -26,16 +26,16 @@ func (d deed) Choices() []string { return []string{string(shoots), string(blocks
 // They are in data/towers.toml.
 type TowerKind struct {
 	Look     script.Sprite
-	Does     deed
+	Does     deed               // shoots at enemies, blocks their way, or bursts when one steps on it
 	Template script.TemplateRef // what stands on the map, with the script Tower, or Trap if it bursts
 
 	Range  float64               `gizmo:"radius"` // how far it shoots, in units
 	Pause  float64               // seconds between two shots
 	Shot   script.Sprite         // what the projectile looks like
-	Flight trajectory.Trajectory // how it flies; its tool in the editor is in packages/trajectory
-	Damage int
-	Splash float64 // units around the hit in which everything is hurt, or 0
-	Slow   float64 // seconds that those who are hit walk at half speed
+	Flight trajectory.Trajectory // how the projectile flies
+	Damage int                   // how much health a hit takes
+	Splash float64               // units around the hit in which everything is hurt, or 0
+	Slow   float64               // seconds that those who are hit walk at half speed
 
 	Projectile script.TemplateRef `optional:"true"` // what flies, with the script Shot
 	Effect     script.TemplateRef `optional:"true"` // what a splash looks like, with the script Burst

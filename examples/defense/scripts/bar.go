@@ -14,11 +14,11 @@ func init() {
 // Bar is at the top of the screen. It shows how the player is doing, and handles
 // the buttons there. Actions do the same as two of them.
 type Bar struct {
-	Fast        float64
-	Wave, Speed script.ActionRef
+	Fast        float64          // how many times as fast the game goes after a click on SpeedButton
+	Wave, Speed script.ActionRef // what the player does instead of clicking the button for it
 
-	Lives, Energy, Waves          script.EntityRef // the texts
-	WaveButton, SpeedButton, Menu script.EntityRef
+	Lives, Energy, Waves          script.EntityRef // a text that shows how many there are
+	WaveButton, SpeedButton, Menu script.EntityRef // a button
 }
 
 func (b *Bar) ScriptName() string { return "Bar" }

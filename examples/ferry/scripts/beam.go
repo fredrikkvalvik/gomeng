@@ -8,8 +8,8 @@ func init() {
 
 // Beam is the light of the lighthouse. It goes round, and can be seen in the evening.
 type Beam struct {
-	Speed float64 // degrees per second
-	From  float64 // the part of the day in which it is lit
+	Speed float64 // how fast it turns, in degrees per second
+	From  float64 // when it is lit: 0 is the start of the day, and 1 its end
 }
 
 func (b *Beam) ScriptName() string { return "Beam" }

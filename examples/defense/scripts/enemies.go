@@ -13,11 +13,11 @@ func init() {
 // data/enemies.toml.
 type EnemyKind struct {
 	Name     string
-	Plural   string
-	Walk     script.AnimationRef
-	Template script.TemplateRef // with the script Enemy
+	Plural   string              // what several of them are called
+	Walk     script.AnimationRef // what it looks like
+	Template script.TemplateRef  // what walks on the map, with the script Enemy
 	Health   int
-	Speed    float64 // units per second
+	Speed    float64 // how fast it walks, in units per second
 	Hurts    int     // the lives it takes when it gets to the castle
 
 	Price int // how much of a wave it takes up; 0 if it is only in the last one
