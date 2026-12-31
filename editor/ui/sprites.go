@@ -125,11 +125,11 @@ func spriteElement(m *workbench, r row, f *field) fluidui.Element {
 		Name: "sheets", OneWay: true,
 		Apply: func(*fluidui.UI, *fluidui.Widget, []session.Table) error { return nil },
 	})
-	button := wideButton(r.key+"/sprite", r.label, func() { m.spritePicker.ask(f) })
+	button := describedAs(wideButton(r.key+"/sprite", r.label, func() { m.spritePicker.ask(f) }), r.comment)
 	if r.readOnly {
 		button = button.Disabled(true)
 	}
-	parts := []fluidui.Element{rowLabel(r), faded(fluidui.FlexRow(
+	parts := []fluidui.Element{rowLabel(m, r), faded(fluidui.FlexRow(
 		button, picture, fluidui.Text("").ID(r.key+"/name").BindText(f.inputs[0].text).Truncate().Grow(1),
 	).Gap(space).Align(fluidui.AlignCenter).Grow(1).Basis(fluidui.Px(0)).Height(fluidui.Px(spriteRowHeight)), f.missing)}
 	if r.template != "" {

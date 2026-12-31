@@ -360,6 +360,30 @@ func (s *Scope) Hint(target any) string {
 	return s.find(target).at.Placeholder
 }
 
+// Tooltip rests the pointer on a target, and returns what the editor says about it then, or nothing.
+func (s *Scope) Tooltip(target any) string {
+	e := s.e
+	e.t.Helper()
+	e.ui.PointerMove(0, 0)
+	e.Wait(2 * time.Second) // or a tooltip that was just there makes the next one come at once
+	s.PointAt(target)
+	at, ok := e.ui.Lookup(e.ui.Hovered())
+	if !ok || at.Tooltip == "" {
+		return ""
+	}
+	e.ui.AnimationTime++
+	if !e.ui.StepTooltips() {
+		e.fail("the tooltip of %s did not wait, or never came", targetOf(target).text)
+	}
+	return at.Tooltip
+}
+
+// Description returns what a screen reader says about a target after its name.
+func (s *Scope) Description(target any) string {
+	s.e.t.Helper()
+	return s.find(target).at.Description
+}
+
 // IsDisabled says if the user cannot use a control now.
 func (s *Scope) IsDisabled(target any) bool {
 	s.e.t.Helper()

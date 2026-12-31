@@ -306,3 +306,4 @@ Choices made after [the brief](brief.md). Where they differ, this file wins.
 | A particle effect is data with a workbench, in a package. | Effects belong to a game. One makes them by looking at them. |
 | `gomeng new --example` takes the example out of the engine that the game gets, and `gomeng` has none inside. | The two always fit, and no list of names has to be kept. |
 | The small game of `gomeng new` is a real game in `project/newgame`, copied the same way as an example. | One way for both, and Go checks and tests its code here. |
+| The editor explains a field with its comment in the Go code, which the editor reads from the source. | Owner's choice. One sentence helps in both places, and there is no tag to keep in step with it. The game would have to read every package again at each start and reload, and send texts that only the editor shows. |

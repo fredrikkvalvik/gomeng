@@ -58,6 +58,7 @@ type Editor struct {
 
 	t      testing.TB
 	system string
+	began  time.Time
 	editor *ui.Window
 	at     *window     // where the test is
 	ui     *fluidui.UI // of that window
@@ -98,7 +99,7 @@ func RunOn(t *testing.T, system string, project Project, test func(t *testing.T,
 	folders := session.Folders{Settings: t.TempDir(), State: t.TempDir()}
 	project.writeTo(t, dir)
 	synctest.Test(t, func(t *testing.T) {
-		e := &Editor{t: t, system: system}
+		e := &Editor{t: t, system: system, began: time.Now()}
 		e.Scope = &Scope{e: e, inside: func() ([]node, string) { return e.inView(), "" }}
 		e.Outside.Cache = cache
 		e.setProject(dir)

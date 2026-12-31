@@ -172,7 +172,7 @@ func (l *itemList) element(r row) fluidui.Element {
 	const mostRows, header, around = 8, 26, 12 // around is a scrollbar and the line
 	l.grid, l.shown = nil, session.Table{}     // the last one is gone
 	parts := []fluidui.Element{
-		fluidui.Text(l.field).Muted().Truncate().Grow(1),
+		wideName(l.m, fluidui.Text(l.field).Muted(), r.comment),
 		gridButtons(l.entryGrid, l.id, l.table),
 	}
 	if l.refers() {

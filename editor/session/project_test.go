@@ -105,6 +105,21 @@ func TestTheRealGame(t *testing.T) {
 		require.Fail(t, "the game did not say what is at a point")
 	}
 
+	// What the code says comes from the example and from the engine, wherever Go has them.
+	said := func(v View, script, field string) string {
+		for _, s := range v.Types.Scripts {
+			for _, f := range s.Fields {
+				if s.Name == script && f.Name == field {
+					return v.Comments.Of(f)
+				}
+			}
+		}
+		return ""
+	}
+	wait("comments", func(v View) bool { return said(v, "Mover", "Speed") != "" })
+	at := slices.IndexFunc(scene.TransformFields(), func(f api.FieldShape) bool { return f.Name == "Rotation" })
+	assert.NotEmpty(t, v.view().Comments.Of(scene.TransformFields()[at]))
+
 	// A slow script on a small circle, so that starting over would show.
 	for field, number := range map[string]float64{"Speed": 0.01, "Radius": 50} {
 		require.NoError(t, session.Edit(scene.SetField{Entity: id, Component: moverIndex(t, v), Field: field, Value: float(number)}))
@@ -133,6 +148,8 @@ func TestTheRealGame(t *testing.T) {
 	assert.InDelta(t, start.X+50, after.X, 1, "the script lost its state")
 
 	// A new scene opens in the same game, and what scripts log arrives.
+	edit("scripts/mover.go", "Speed  float64 // ", "Speed  float64 // changed: ")
+	wait("a changed comment", func(v View) bool { return strings.HasPrefix(said(v, "Mover", "Speed"), "changed: ") })
 	edit("scripts/mover.go", "func (m *Mover) Start(ctx script.Context) {", "func (m *Mover) Start(ctx script.Context) { ctx.Log(\"started\"); println(\"printed\");")
 	require.NoError(t, session.NewScene("second", false))
 	other, err := session.Add(New{})

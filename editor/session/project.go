@@ -27,6 +27,8 @@ type Launcher interface {
 	Start(ctx context.Context) (connected <-chan net.Conn, exited <-chan error, err error)
 	// Export makes releases of the game from the files on disk, in the folder project.Dir.
 	Export(ctx context.Context) error
+	// Folders returns where the code of packages is, by their import paths.
+	Folders(ctx context.Context, packages []string) (map[string]string, error)
 	// Clean removes what Build made.
 	Clean()
 }
@@ -53,6 +55,10 @@ type sourceDir struct {
 func (p *sourceDir) Export(ctx context.Context) error {
 	_, err := project.Export(ctx, p.dir, project.Targets()...)
 	return err
+}
+
+func (p *sourceDir) Folders(ctx context.Context, packages []string) (map[string]string, error) {
+	return project.Folders(ctx, p.dir, packages)
 }
 
 func (p *sourceDir) Build(ctx context.Context) (changed func(context.Context) bool, err error) {

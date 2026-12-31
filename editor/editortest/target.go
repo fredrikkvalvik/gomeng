@@ -145,6 +145,15 @@ func named(name string) Target {
 	}}
 }
 
+// Label is the name of a field beside its control, or the title of a column.
+func Label(name string) Target {
+	return Target{text: "the label " + name, find: func(e *Editor, nodes []node) (spot, string) {
+		return named(name).find(e, slices.DeleteFunc(slices.Clone(nodes), func(n node) bool {
+			return n.Role != fluidui.AccessibilityText && n.Role != fluidui.AccessibilityColumnHeader
+		}))
+	}}
+}
+
 func isMenuItem(n node) bool {
 	return slices.Contains([]fluidui.AccessibilityRole{fluidui.AccessibilityMenuItem, fluidui.AccessibilityMenuItemCheckbox, fluidui.AccessibilityMenuItemRadio}, n.Role)
 }

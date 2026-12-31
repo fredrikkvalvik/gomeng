@@ -168,7 +168,7 @@ func (m *workbench) pictureOf(a asset) (api.Sprite, bool) {
 func referenceElement(m *workbench, r row, f *field) fluidui.Element {
 	name := f.inputs[0].text
 	mark := kindMark(r.refers)
-	choice := wideButton(r.key+"/choice", r.label, func() { f.choose(r) }).Variant(fluidui.Outline)
+	choice := describedAs(wideButton(r.key+"/choice", r.label, func() { f.choose(r) }), r.comment).Variant(fluidui.Outline)
 	if choice.Widget.Disabled = r.readOnly; !r.readOnly && r.refers == entityKind {
 		takeEntity(choice.Widget, f, r.refers)
 	}
@@ -184,7 +184,7 @@ func referenceElement(m *workbench, r row, f *field) fluidui.Element {
 		fluidui.NewIcon(lucide.ChevronDown, fluidui.IconOptions{Color: fluidui.ColorMutedForeground}).Size(12, 12),
 	).Gap(space).Padding(0, 2*space).Align(fluidui.AlignCenter).Height(fluidui.Px(rowHeight)).Grow(1).Basis(fluidui.Px(0))
 	parts := []fluidui.Element{
-		rowLabel(r), faded(button, f.missing),
+		rowLabel(m, r), faded(button, f.missing),
 		mistakeMark(r.key+"/missing", "There is no such "+r.refers.Title(), fluidui.Computed2(name, m.assets, func(name string, known []asset) bool {
 			return m.isMissing(asset{r.refers, name}, known)
 		})),

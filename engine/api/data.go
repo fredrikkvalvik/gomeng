@@ -81,6 +81,10 @@ type FieldShape struct {
 	Limits *Limits
 	// Hidden is for a field of the engine that is only in the file. The editor does not show it.
 	Hidden bool
+	// In is the Go struct that the field is in, such as example.com/game/scripts.Enemy, for the
+	// editor to find the comment of the field. A struct without a name is called after its field:
+	// scripts.Enemy:Drops.
+	In string
 }
 
 // Limits says between which values a number can be.

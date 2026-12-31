@@ -188,7 +188,8 @@ func (g *entryGrid) newGrid(t session.Table) fluidui.Element {
 			footer.Hidden = true // one page has all rows
 		}
 	})
-	menu := g.m.commandMenu(g.id+"-menu", grid, func(x, y float64) thing {
+	withTitles := fluidui.FlexColumn(append([]fluidui.Element{grid}, g.titles(t.Fields)...)...).Grow(1).Width(fluidui.Percent(100))
+	menu := g.m.commandMenu(g.id+"-menu", withTitles, func(x, y float64) thing {
 		key := g.entryAt(g.m.ui.Load(), x, y)
 		if key != "" {
 			g.pick(key)

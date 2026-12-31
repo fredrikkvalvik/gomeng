@@ -98,9 +98,11 @@ func (f *form) addTools(tools []api.ToolType, of target) {
 	if f.folded || f.readOnly {
 		return
 	}
+	field, _ := of.all.At(of.types, of.at.Field)
+	comment := f.m.comments.Get().Of(field.FieldShape)
 	for _, tool := range tools {
 		box := f.m.tools.named(of.toolName(tool))
-		f.rows = append(f.rows, row{kind: toolRow, key: of.place + "/tool/" + of.toolName(tool), label: tool.Name, of: of.at.Field, tool: of.toolName(tool), open: box != nil})
+		f.rows = append(f.rows, row{kind: toolRow, key: of.place + "/tool/" + of.toolName(tool), label: tool.Name, of: of.at.Field, comment: comment, tool: of.toolName(tool), open: box != nil})
 		if box != nil && f.m.askTool(box, tool.ID, of) {
 			f.addControls(of.place+"/tool/"+box.name+"/", box, box.look.Controls, of)
 		}
@@ -178,7 +180,7 @@ func (f *form) addToolField(place string, box *toolbox, c api.ToolControl, of ta
 		inner, _ := data.Spot{Value: c.Value}.At(api.Types{}, c.Path...)
 		now := orStart(inner.Value, data.EmptyOf(c.Shape))
 		f.add(rowSpec{
-			key: place + c.ID, name: c.Label, kind: kindOfShape(c.Shape), inside: !box.stays, refers: c.Shape.Refers,
+			key: place + c.ID, name: c.Label, comment: f.m.comments.Get().Of(api.FieldShape{In: c.In, Name: c.Label}), kind: kindOfShape(c.Shape), inside: !box.stays, refers: c.Shape.Refers,
 			options: optionsFor(c.Shape, now), value: now,
 			change: func(v api.Value) error {
 				f.m.changeRemembered(box.name, c.ID, v)
@@ -422,7 +424,7 @@ func toolElement(m *workbench, r row) fluidui.Element {
 	if r.of == "" {
 		return lineOf(r, button)
 	}
-	return lineOf(r, rowLabel(row{label: r.of}), button)
+	return lineOf(r, rowLabel(m, row{label: r.of, comment: r.comment}), button)
 }
 
 func toolMenu(m *workbench, r row) fluidui.Element {
@@ -463,7 +465,7 @@ func sliderElement(m *workbench, r row, f *field) fluidui.Element {
 			return nil
 		},
 	})
-	return lineOf(r, rowLabel(r), slider, fluidui.FlexRow(textField(m, r, f, 0)).Width(fluidui.Px(sliderNumber)).NoShrink())
+	return lineOf(r, rowLabel(m, r), slider, fluidui.FlexRow(textField(m, r, f, 0)).Width(fluidui.Px(sliderNumber)).NoShrink())
 }
 
 // toolsOfData returns the tools for the entries of a table. Call it with mu held.

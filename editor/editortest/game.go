@@ -11,6 +11,8 @@ import (
 	"net"
 	"os"
 	"path/filepath"
+	"reflect"
+	"runtime"
 	"slices"
 	"strings"
 	"sync"
@@ -110,6 +112,22 @@ func (g *Game) Start(ctx context.Context) (<-chan net.Conn, <-chan error, error)
 		exited <- g.play(ctx, protocol.NewConn(ours))
 	}()
 	return connected, exited, nil
+}
+
+// Folders finds the engine beside this package. The types of a test have their comments in the
+// scripts of the project, if anywhere.
+func (g *Game) Folders(_ context.Context, packages []string) (map[string]string, error) {
+	_, here, _, _ := runtime.Caller(0)
+	module := strings.TrimSuffix(reflect.TypeFor[Game]().PkgPath(), "/editor/editortest")
+	folders := map[string]string{}
+	for _, path := range packages {
+		if strings.HasSuffix(path, "_test") {
+			folders[path] = filepath.Join(g.dir, "scripts")
+		} else if in, ok := strings.CutPrefix(path, module); ok {
+			folders[path] = filepath.Join(filepath.Dir(here), "..", "..", in)
+		}
+	}
+	return folders, nil
 }
 
 func (g *Game) Clean() {}

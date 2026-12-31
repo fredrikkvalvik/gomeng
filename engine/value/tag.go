@@ -7,9 +7,9 @@ import (
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 )
 
-// described returns the shape of a field with what its tags say.
-func (s *Shapes) described(of reflect.Type, f reflect.StructField, shape api.Shape) api.FieldShape {
-	return api.FieldShape{Name: f.Name, Shape: shape, Gizmo: s.gizmoOf(of, f, shape), Optional: s.isOptional(of, f, shape)}
+// described returns the shape of a field with what its tags say. in is the name of the struct.
+func (s *Shapes) described(of reflect.Type, in string, f reflect.StructField, shape api.Shape) api.FieldShape {
+	return api.FieldShape{Name: f.Name, In: in, Shape: shape, Gizmo: s.gizmoOf(of, f, shape), Optional: s.isOptional(of, f, shape)}
 }
 
 // isOptional says if the tag of a field allows a reference to be empty, or notes why it

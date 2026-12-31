@@ -227,7 +227,7 @@ func TestScriptTypes(t *testing.T) {
 	for _, s := range types.Scripts {
 		fields[s.Name] = s.Fields
 	}
-	assert.Equal(t, []api.FieldShape{{Name: "Enemy", Shape: api.Shape{Kind: api.KindString, Refers: api.RefKind{What: api.RefData, Table: "monsters"}}}}, fields["Reader"])
+	assert.Equal(t, []api.FieldShape{{Name: "Enemy", In: scriptsPath + ".Reader", Shape: api.Shape{Kind: api.KindString, Refers: api.RefKind{What: api.RefData, Table: "monsters"}}}}, fields["Reader"])
 	assert.Equal(t, "Note", fields["Plain"][0].Name)
 	require.NotEmpty(t, fields["Kinds"], "it has a map, which is left out")
 	for _, f := range fields["Kinds"] {
