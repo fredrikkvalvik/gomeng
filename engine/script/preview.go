@@ -47,6 +47,9 @@ type Preview interface {
 	// what begins small or has not begun yet, such as an explosion. In a 3D scene the size has
 	// a Z.
 	Around(size Vec3)
+	// Dark makes everything behind the preview black, in 2D and in 3D. It is for what gives
+	// light, such as fire. A Surroundings in the preview still has its own sky.
+	Dark()
 	// Update calls step in every update, with the seconds that have passed. Without it, the
 	// preview starts over whenever the entry or something from Remember changes. With it,
 	// step reads those again and shows the change. With Show, it is for what moves.
@@ -118,6 +121,7 @@ type preview struct {
 	Selects bool // it depends on the Selection
 	Over    bool // it wants to start over
 	Around  Vec3 // how much there is to see at least; zero if nothing says so
+	Dark    bool // black is behind everything
 
 	show    func(p Preview, key string)
 	showing bool // show is being called
@@ -183,7 +187,7 @@ func (p *preview) Update(ctx Context, dt float64) {
 
 // showAll calls show, and removes what it does not show any more.
 func (p *preview) showAll(ctx Context) {
-	p.Handles, p.step, p.Follows, p.Selects, p.Around = nil, nil, false, false, Vec3{}
+	p.Handles, p.step, p.Follows, p.Selects, p.Around, p.Dark = nil, nil, false, false, Vec3{}, false
 	p.calls++
 	p.showing = true
 	p.show(previewContext{ctx, p}, p.Key)
@@ -331,6 +335,8 @@ func (c previewContext) Handle3D(name string, start Vec3) Handle3D {
 }
 
 func (c previewContext) Around(size Vec3) { c.of.Around = size }
+
+func (c previewContext) Dark() { c.of.Dark = true }
 
 func (c previewContext) Update(step func(dt float64)) { c.of.step, c.of.Follows = step, true }
 

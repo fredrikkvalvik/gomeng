@@ -102,6 +102,7 @@ type game struct {
 	alone     bool                       // it cannot go to other scenes or quit
 	over      bool                       // a script has quit
 	daylight  bool                       // the 3D world has a light if nothing in it is one
+	dark      bool                       // the 3D world has a black sky if nothing in it has Surroundings
 	cutout    bool                       // the eye of the editor sees neither the sky nor a grid
 	previews  previews                   // for the editor
 	canvas    *graphics.Target           // the SmallScreen before it is enlarged; nil until it is drawn

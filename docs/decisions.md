@@ -323,3 +323,5 @@ Choices made after [the brief](brief.md). Where they differ, this file wins.
 | A color in a field is a `HexColor`, a text such as `#ffcc00`, everywhere. `Color` is what code computes with. | One way for the engine, packages, scripts and data, and files stay short and easy to read. An empty text can say "not set", which four numbers cannot. |
 | The picker shows numbers as RGBA or HSLA, and remembers which for each game on this computer. | Owner's choice: the two are enough to begin with. It is a setting like the steps of snapping. |
 | The editor writes the name of a field in words, "End Color" for `EndColor`. Code and files keep the name of the Go field. | It is easier to read, and it works for every field without a tag. |
+| The Inspector starts closed in a workbench that has panels of its own. | Both have the same values, and seeing them twice is confusing. It is one key away. |
+| A preview asks for a dark background with `Preview.Dark`. It is black, in 2D and in 3D. | The code that makes the picture knows what can be seen on it, and the small preview in the inspector then looks the same. |

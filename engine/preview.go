@@ -111,9 +111,9 @@ type previewer struct {
 
 // previewScript is what the engine reads from the fields of api.PreviewScript.
 type previewScript struct {
-	Handles                                  []api.PreviewHandle
-	Follows, Repeats, Spawned, Selects, Over bool
-	Around                                   api.Vec3
+	Handles                                        []api.PreviewHandle
+	Follows, Repeats, Spawned, Selects, Over, Dark bool
+	Around                                         api.Vec3
 }
 
 type copyResult struct {
@@ -424,8 +424,9 @@ func (p *previewer) read() {
 	if err == nil {
 		p.script = previewScript{}
 		err = value.Into(api.Value{Kind: api.KindStruct, Fields: slices.DeleteFunc(fields, func(f api.Field) bool {
-			return !slices.Contains([]string{"Handles", "Follows", "Repeats", "Spawned", "Selects", "Over", "Around"}, f.Name)
+			return !slices.Contains([]string{"Handles", "Follows", "Repeats", "Spawned", "Selects", "Over", "Around", "Dark"}, f.Name)
 		})}, &p.script)
+		p.game.dark, p.picture.black = p.script.Dark, p.script.Dark
 	}
 	if err != nil {
 		p.problem = err.Error()

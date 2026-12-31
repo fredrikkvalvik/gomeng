@@ -3521,6 +3521,8 @@ The function runs again whenever the entry changes, also while you drag a value.
 
 A preview is in 3D as soon as something in it is. It has a light, unless you put one there. Dragging then turns the view around the middle. The isles of `examples/ferry` have such a preview, made with `p.Show3D`.
 
+`p.Dark()` makes everything behind the preview black, in 2D and in 3D. That is good for what gives light, such as a fire.
+
 Something that is laid out in pixels, such as a card with a text and a picture on it, needs the component `Fixed` on its topmost entity. If it is a child of something fixed in your game, it does not need that there, but in a preview it is alone.
 
 ### A preview of something that happens
@@ -3684,7 +3686,7 @@ In the middle of a workbench is its **surface**, which shows the preview, large.
 
 1. Open the game with `mise run editor defense`, click the arrow above the list, then **towers** under **Data**, and click the row of the cannon.
 2. Click the button on the right of the line **towers** in the inspector. Its workbench opens, with the cannon in the middle.
-3. Click **Way** next to **Flight** in the inspector there, and drag the point at the top of the arc.
+3. Click **Way** next to **Flight** in the panel **Parts** there, and drag the point at the top of the arc.
 4. Click the main window. The row of the cannon is faded and its values cannot be changed. Select the archer, and drag the number next to **Range**.
 5. Go back to the workbench of the cannon and press Cmd+Z. The arc is as it was, and the archer keeps its new range. Press Cmd+Z in the main window, and that is as before too.
 6. Close the workbench of the cannon with Cmd+W. Its values can be changed in the main window again.
@@ -4267,7 +4269,7 @@ script.RegisterWorkbench("Tower", func(w *script.Workbench[TowerKind]) {
 - `Panel` gets a function like that of a tool, and can do all that a tool can. All panels get the same value, so a change in one shows in the others at once.
 - `t.Field` with a field that has a tool of its own shows a button for that tool, such as **Way**.
 
-The first panel starts on the left, the second on the right and the third at the bottom. After those come three that every workbench has: the **Inspector**, with all values of the entry, **Files** and the **Log**. Click the name at the top of a panel to put another one there. The editor remembers where you had them, for all entries of the type.
+The first panel starts on the left, the second on the right and the third at the bottom. After those come three that every workbench has: the **Inspector**, with all values of the entry, **Files** and the **Log**. The place with the Inspector is closed at first, because your panels have the values that matter most. Cmd+1, Cmd+2 and Cmd+3 open and close the places on the left, at the bottom and on the right. Click the name at the top of a panel to put another one there. The editor remembers where you had them, for all entries of the type.
 
 If a panel stops with an error, it says so, and the other ones go on.
 

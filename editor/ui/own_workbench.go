@@ -58,7 +58,8 @@ func (w *entryWorkbench) registerOwn(m *model, name string) {
 	views := w.panels.views.Get()
 	for _, v := range views[:min(len(views), len(panelNames))] {
 		at := panelIn(first, v.home)
-		at.View, at.Hidden = v.name, false
+		// The Inspector has the same fields as the panels of the game, if there are any.
+		at.View, at.Hidden = v.name, v.name == inspectorView && strings.HasPrefix(views[0].name, ownPanels)
 	}
 	w.panels.follow(m.settingsOf(m.dir.Get()).LayoutOf(name, *first))
 }

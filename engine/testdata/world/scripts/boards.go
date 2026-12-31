@@ -14,6 +14,7 @@ type Board struct {
 	Wrong string // what the preview does wrong
 
 	Around script.Vec3 // how much the preview shows at least
+	Night  bool        // the preview is dark
 }
 
 // BoardTile is one thing on a Board.
@@ -30,6 +31,9 @@ func init() {
 	script.RegisterPreview(func(p script.Preview, key script.Ref[Board]) {
 		board, _ := key.Get()
 		p.Around(board.Around)
+		if board.Night {
+			p.Dark()
+		}
 		for _, tile := range board.Tiles {
 			if tile.Crate {
 				p.Show3D(tile.Name, board.Crate, script.Vec3{X: tile.Place.X}, nil)
