@@ -447,7 +447,7 @@ func (r *run) setInScript(set scene.SetField) error {
 }
 
 func valueIn(fields []api.Field, name string) api.Value {
-	if at := slices.IndexFunc(fields, func(f api.Field) bool { return f.Name == name }); at >= 0 {
+	if at := slices.IndexFunc(fields, func(f api.Field) bool { return isField(f.Name, name) }); at >= 0 {
 		return fields[at].Value
 	}
 	return api.Value{}

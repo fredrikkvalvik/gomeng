@@ -299,6 +299,8 @@ Rest the mouse on the name `Distance` in the editor, and a small window says "ho
 
 2. After a moment, rest the mouse on the name `Speed` in the editor.
 
+A name of several words has spaces in the editor: a field called `JumpHeight` reads as **Jump Height** there.
+
 A longer comment can be on lines of its own above the field. This works for everything that you fill in: settings of scripts, [data](#data), the engine's own [components](#the-components), and those of [packages](#components-and-systems-of-a-package). Say what the field does and what it is counted in, such as units or seconds, because its name rarely says that.
 
 ### Show a setting in the scene
@@ -532,7 +534,7 @@ What the file leaves out has its usual value, which the editor shows in grey.
 |---|---|
 | **Title** | The text at the top of the window |
 | **Version** | [What to do before you export](#before-you-export) |
-| **Width**, **Height**, **UnitPixels**, **Filter**, **SmallScreen**, **WholeSteps** | [Choosing a look](#choosing-a-look) |
+| **Width**, **Height**, **Unit Pixels**, **Filter**, **Small Screen**, **Whole Steps** | [Choosing a look](#choosing-a-look) |
 | **Start** | The scene that players start in |
 | **Global** | [The global scene](#going-to-another-scene), if the game has one |
 
@@ -1486,10 +1488,10 @@ Click the arrow above the list, and then **Game settings**. These decide the loo
 | Setting | In `bird` |
 |---|---|
 | **Width**, **Height** | 288 and 320 |
-| **UnitPixels** | 1: a pixel is one unit |
+| **Unit Pixels** | 1: a pixel is one unit |
 | **Filter** | `crisp` |
-| **SmallScreen** | off |
-| **WholeSteps** | off |
+| **Small Screen** | off |
+| **Whole Steps** | off |
 
 The last four have the values here that they have in a new game. With those, pixel art keeps its square pixels, while everything moves, turns and zooms smoothly.
 
@@ -1518,9 +1520,9 @@ A `Panel` or `Button` that has only a color and a border is always sharp.
 
 ### A small screen
 
-With `SmallScreen`, the game is drawn on a screen that really has only `Width` by `Height` pixels, like that of an old console. That is then enlarged. Things move from one large pixel to the next, and an image that is turned gets stairs along its edges.
+With **Small Screen**, the game is drawn on a screen that really has only `Width` by `Height` pixels, like that of an old console. That is then enlarged. Things move from one large pixel to the next, and an image that is turned gets stairs along its edges.
 
-`WholeSteps` enlarges the game only by whole numbers, such as 4 times in a window of 1280 by 720. Every pixel is then exactly as large as all others, and there is more black around the game. Use both for the strictest look of an old game.
+**Whole Steps** enlarges the game only by whole numbers, such as 4 times in a window of 1280 by 720. Every pixel is then exactly as large as all others, and there is more black around the game. Use both for the strictest look of an old game.
 
 A camera that moves slowly over a small screen can make things tremble. `camera.Snap` prevents that, see [the camera](#text-the-camera-and-the-mouse). On any other screen it changes nothing, so a script can always use it.
 
@@ -1532,9 +1534,9 @@ The engine comes with two fonts. Texts have a plain one, unless their `Font` is 
 
 ### Units
 
-Positions in a scene are in **units**. A unit is as large as you want. Say your game has tiles of 16 by 16 pixels. Set `UnitPixels` in its settings to 16, and a tile is one unit.
+Positions in a scene are in **units**. A unit is as large as you want. Say your game has tiles of 16 by 16 pixels. Set **Unit Pixels** in its settings to 16, and a tile is one unit.
 
-A goblin with a speed of 1.9 then walks about two tiles per second, and the tile in column 5 and row 3 has its middle at 5.5 and 3.5. If you draw all images twice as large one day, set `UnitPixels` to 32, and the game plays the same. In a new game, a unit is one pixel.
+A goblin with a speed of 1.9 then walks about two tiles per second, and the tile in column 5 and row 3 has its middle at 5.5 and 3.5. If you draw all images twice as large one day, set **Unit Pixels** to 32, and the game plays the same. In a new game, a unit is one pixel.
 
 Two things are in pixels:
 
@@ -1544,7 +1546,7 @@ Two things are in pixels:
 ### Try it: an old console
 
 1. Open `bird` in the editor, select **Bird**, and set its **Rotation** to 20. Look closely at it: its pixels are slanted squares.
-2. Click the arrow above the list, then **Game settings**. Switch on **SmallScreen** and **WholeSteps**.
+2. Click the arrow above the list, then **Game settings**. Switch on **Small Screen** and **Whole Steps**.
 3. The bird now has stairs along its edges. Press **Play**, and everything moves from pixel to pixel.
 4. Switch both off again, and choose `smooth` next to **Filter**. Now the pictures are blurred: this art is too small for it.
 
@@ -2646,7 +2648,7 @@ func (s *Stroll) Walk(ctx script.Context, clicked script.Clicked) {
 | `ground` | A floor, a road, a trail of foam. It lies on the ground. A `Tilemap` can be the ground itself. |
 | `entity` | A poster on a wall. It is turned as its entity is, and so is a picture without a `Facing`. |
 
-- `UnitPixels` in the [settings of the game](#the-settings-of-a-game) says how many pixels of an image are one metre, see [units](#units). With 16, a figure 24 pixels high is as large as a wall of 1.5 metres.
+- **Unit Pixels** in the [settings of the game](#the-settings-of-a-game) says how many pixels of an image are one metre, see [units](#units). With 16, a figure 24 pixels high is as large as a wall of 1.5 metres.
 - Everything 2D that is on one 3D entity is one picture. In there, the order of [What is on top](#what-is-on-top) decides, and in the rest of the world, what is closer.
 - Set the origin of a figure to `bottom` in its [sheet](#a-sheet-and-its-animations), so that it stands on its feet.
 - A `Text` can be there as well. For what belongs to the screen, such as `Fixed`, `Window` and `Menu`, the 3D world is the wrong place, and the engine refuses them.
@@ -4630,7 +4632,7 @@ func (v *PathView) be(ctx script.Context, m Connect) {
 }
 ```
 
-5. Save. In the editor, click the arrow above the list. There is a table **maps** now. Click it, and then the plus above the table. Change the **Key** of the new entry on the right to `forest`, and press Enter. Choose `place` for **PlaceTemplate** and `path` for **PathTemplate**.
+5. Save. In the editor, click the arrow above the list. There is a table **maps** now. Click it, and then the plus above the table. Change the **Key** of the new entry on the right to `forest`, and press Enter. Choose `place` for **Place Template** and `path` for **Path Template**.
 
 **Places**
 

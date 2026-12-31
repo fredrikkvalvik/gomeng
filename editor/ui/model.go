@@ -262,7 +262,7 @@ func (m *model) showEntity() []row {
 		name := of.Field
 		low, high := sliderOf(known)
 		ofScript := of.Component != scene.TransformIndex && state.Components[of.Component].Script != ""
-		form.add(rowSpec{limits: limitsOf(known), low: low, high: high, strict: ofScript, link: m.linkRow(state, of), key: key, name: name, comment: m.comments.Get().Of(known), kind: kind, options: optionsFor(known.Shape, v), refers: known.Shape.Refers, required: !known.Optional, value: v, change: func(v api.Value) error {
+		form.add(rowSpec{limits: limitsOf(known), low: low, high: high, strict: ofScript, link: m.linkRow(state, of), key: key, name: inWords(name), comment: m.comments.Get().Of(known), kind: kind, options: optionsFor(known.Shape, v), refers: known.Shape.Refers, required: !known.Optional, value: v, change: func(v api.Value) error {
 			return m.edit(edit(v))
 		}, changeItem: func(v api.Value, item int) error {
 			made := edit(v)

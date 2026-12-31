@@ -181,7 +181,7 @@ func (f *form) addToolField(place string, box *toolbox, c api.ToolControl, of ta
 		inner, _ := data.Spot{Value: c.Value}.At(api.Types{}, c.Path...)
 		now := orStart(inner.Value, data.EmptyOf(c.Shape))
 		f.add(rowSpec{
-			key: place + c.ID, name: c.Label, comment: f.m.comments.Get().Of(api.FieldShape{In: c.In, Name: c.Label}), kind: kindOfShape(c.Shape), inside: !box.stays, refers: c.Shape.Refers,
+			key: place + c.ID, name: inWords(c.Label), comment: f.m.comments.Get().Of(api.FieldShape{In: c.In, Name: c.Label}), kind: kindOfShape(c.Shape), inside: !box.stays, refers: c.Shape.Refers,
 			options: optionsFor(c.Shape, now), value: now,
 			change: func(v api.Value) error {
 				f.m.changeRemembered(box.name, c.ID, v)
@@ -440,7 +440,7 @@ func toolElement(m *workbench, r row) fluidui.Element {
 	if r.of == "" {
 		return lineOf(r, button)
 	}
-	return lineOf(r, rowLabel(m, row{label: r.of, comment: r.comment}), button)
+	return lineOf(r, rowLabel(m, row{label: inWords(r.of), comment: r.comment}), button)
 }
 
 func toolMenu(m *workbench, r row) fluidui.Element {

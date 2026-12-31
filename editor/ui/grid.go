@@ -147,7 +147,7 @@ func (g *entryGrid) cellText(f api.FieldShape, v api.Value) string {
 	case kind.numbers() > 0 && len(v.List) == kind.numbers():
 		return strings.Trim(format(v), "[]")
 	}
-	return textOf(f.Name, kind, v)
+	return textOf(inWords(f.Name), kind, v)
 }
 
 // newGrid makes a grid with a column for each field.
@@ -212,7 +212,7 @@ func (g *entryGrid) newGrid(t session.Table) fluidui.Element {
 }
 
 func columnOf(f api.FieldShape) fluidui.DataGridColumn {
-	column := fluidui.DataGridColumn{ID: f.Name, Title: f.Name}
+	column := fluidui.DataGridColumn{ID: f.Name, Title: inWords(f.Name)}
 	if f.Name == valueColumn {
 		column.Title = "Value"
 	}
@@ -229,7 +229,7 @@ func columnOf(f api.FieldShape) fluidui.DataGridColumn {
 		column.Width = 90
 	}
 	const letter, around = 7, 40 // the title has a grip and an arrow next to it
-	column.Width = max(column.Width, float64(len(f.Name)*letter+around))
+	column.Width = max(column.Width, float64(len(column.Title)*letter+around))
 	return column
 }
 
@@ -261,7 +261,7 @@ func (g *entryGrid) makeEditable(column *fluidui.DataGridColumn, f api.FieldShap
 			if text == "" {
 				return nil // it takes the value away
 			}
-			_, err := parse(f.Name, kind, text)
+			_, err := parse(inWords(f.Name), kind, text)
 			g.m.report(err)
 			return err
 		}
@@ -327,7 +327,7 @@ func (g *entryGrid) cellAt(ui *fluidui.UI, key, field string) (fluidui.Rect, boo
 func (g *entryGrid) chooseFor(key string, f api.FieldShape) {
 	value, start := g.valueOf(key, f.Name)
 	kind := f.Shape.Refers
-	ask := choice{title: f.Name, now: asset{kind, orStart(value, start).String}, take: func(name string) { g.set(key, f.Name, chosenValue(kind, name, start)) }}
+	ask := choice{title: inWords(f.Name), now: asset{kind, orStart(value, start).String}, take: func(name string) { g.set(key, f.Name, chosenValue(kind, name, start)) }}
 	if at, path := g.place(key, f.Name); at.Table != "" && kind.Table != "" {
 		ask.add = func() { g.m.addReferred(at, path, kind.Table) }
 	}

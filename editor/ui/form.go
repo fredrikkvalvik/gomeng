@@ -126,7 +126,7 @@ func (m *workbench) showEntry(t session.Table) []row {
 			continue // they show the value
 		}
 		if m.elsewhere != nil && m.elsewhere(t.Name, known.Name) {
-			f.add(rowSpec{key: place + "/" + known.Name, name: known.Name, comment: m.comments.Get().Of(known), kind: readOnlyRow, value: valueIn(t.Entries[at].Fields, known.Name)})
+			f.add(rowSpec{key: place + "/" + known.Name, name: inWords(known.Name), comment: m.comments.Get().Of(known), kind: readOnlyRow, value: valueIn(t.Entries[at].Fields, known.Name)})
 			continue
 		}
 		f.addField(on, []string{known.Name}, rowSpec{key: place + "/" + known.Name, owner: owner, optional: true})
@@ -145,7 +145,7 @@ func (f *form) addField(of target, path []string, as rowSpec) {
 	if !ok || known.Hidden {
 		return // it is from before the scripts changed, or only for the file
 	}
-	as.name, as.comment, as.path = known.Name, f.m.comments.Get().Of(known.FieldShape), strings.Join(path, "/")
+	as.name, as.comment, as.path = inWords(known.Name), f.m.comments.Get().Of(known.FieldShape), strings.Join(path, "/")
 	switch _, blocks := blockShape(known.Shape); {
 	case isItems(known.Shape):
 		f.addItems(of, path, known, as)

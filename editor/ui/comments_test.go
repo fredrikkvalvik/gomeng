@@ -147,7 +147,7 @@ func TestCommentsOfTheSettings(t *testing.T) {
 	inProject(t, yard, func(t *testing.T, e *editortest.Editor, list *editortest.Scope) {
 		list.Click("Game settings")
 		e.Panel("Inspector", func(inspector *editortest.Scope) {
-			assert.Contains(t, inspector.Tooltip(editortest.Label("UnitPixels")), "pixels")
+			assert.Contains(t, inspector.Tooltip(editortest.Label("Unit Pixels")), "pixels")
 		})
 	})
 }

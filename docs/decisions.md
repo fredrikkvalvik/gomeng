@@ -322,3 +322,4 @@ Choices made after [the brief](brief.md). Where they differ, this file wins.
 | A field that only takes some words has a type with `Choices`, also in the engine. | Owner's wish. The editor then has a menu for it, and nobody has to know the words. |
 | A color in a field is a `HexColor`, a text such as `#ffcc00`, everywhere. `Color` is what code computes with. | One way for the engine, packages, scripts and data, and files stay short and easy to read. An empty text can say "not set", which four numbers cannot. |
 | The picker shows numbers as RGBA or HSLA, and remembers which for each game on this computer. | Owner's choice: the two are enough to begin with. It is a setting like the steps of snapping. |
+| The editor writes the name of a field in words, "End Color" for `EndColor`. Code and files keep the name of the Go field. | It is easier to read, and it works for every field without a tag. |
