@@ -183,7 +183,7 @@ func (l *projectList) element() fluidui.Element {
 	m := l.m
 	element := fluidui.NewTreeView(fluidui.TreeViewOptions{
 		RowHeight: rowHeight, TextSize: 12, Indent: listIndent, ManualPress: true,
-		OnActivate: l.open,
+		OnActivate: l.enter,
 		OnExpand: func(change fluidui.TreeExpansion) {
 			if m.search.Get() == "" {
 				l.folded[change.ID] = !change.Expanded
@@ -214,7 +214,33 @@ func (l *projectList) element() fluidui.Element {
 		node, _ := l.view.RowAt(x, y)
 		return l.thing(node)
 	})
-	return fluidui.FlexColumn(menu, l.nameField()).Grow(1)
+	return l.withEnterButton(menu, l.nameField())
+}
+
+// withEnterButton puts a button at the end of the row of the scene or template in the middle.
+func (l *projectList) withEnterButton(list, nameField fluidui.Element) fluidui.Element {
+	m := l.m
+	const nowhere = -1
+	top := fluidui.NewProperty[float64](nowhere) // of the button in the list, if all of its row is in view
+	button := iconButton("enter", "arrow-right", "Show its entities", func() { l.enter(nodeOf(session.Place{Scene: m.sceneFile.Get()})) }).
+		Absolute(fluidui.Px(0), fluidui.Px(2*space), fluidui.Length{}, fluidui.Length{}).
+		BindVisible(fluidui.Computed(top, func(top float64) bool { return top != nowhere })).
+		WithBeforeLayout(func(_ *fluidui.UI, w *fluidui.Widget) { w.Flex.Top = fluidui.Px(top.Get()) })
+	// The row can move without a new layout: the user scrolls, or folds something.
+	return inFrames(fluidui.FlexColumn(list, button, nameField).Grow(1), func(ui *fluidui.UI) bool {
+		now := float64(nowhere)
+		if at := inMiddle(m.middle.Get(), m.sceneFile.Get()); at.Table == "" && l.making.Get().kind == nothingNew {
+			row, ok := l.view.RowBounds(nodeOf(at))
+			if view, _ := ui.Bounds(projectListID); ok && row.Y >= view.Y && row.Y+row.H <= view.Y+view.H {
+				now = row.Y - view.Y
+			}
+		}
+		if now == top.Get() {
+			return false
+		}
+		top.Set(now)
+		return true
+	}, nil)
 }
 
 func (l *projectList) show(nodes []fluidui.TreeNode) error {
@@ -265,7 +291,11 @@ func (l *projectList) handlePointer(ui *fluidui.UI) {
 		case fluidui.PointerRelease:
 			if id := l.pressed; id != "" && id == at(event) {
 				l.pressed = ""
-				l.open(id)
+				if _, ok := placeOf(id); ok && l.m.clicks.isDouble(id) {
+					l.enter(id)
+				} else {
+					l.open(id)
+				}
 			}
 		}
 		return false // it may be the start of a drag
@@ -358,12 +388,26 @@ func (l *projectList) putUnder(id, under string) {
 	l.m.report(l.m.session().PutUnder(headingOf(id) == templateNodes, l.node(id).Text, name))
 }
 
-// open goes to what a node is, or folds a heading.
+// open shows what a node is in the middle, and stays in the list. It folds a heading.
 func (l *projectList) open(id string) {
 	at, ok := placeOf(id)
 	if !ok {
 		l.folded[id] = !l.folded[id]
 		l.m.report(l.view.SetExpanded(id, !l.folded[id]))
+		return
+	}
+	from := l.m.here()
+	l.m.outside.Set(true) // it is not while a table is in the middle
+	if l.m.bring(at) {
+		l.m.cameFrom(from)
+	}
+}
+
+// enter goes to what a node is, and to the entities of a scene. It folds a heading.
+func (l *projectList) enter(id string) {
+	at, ok := placeOf(id)
+	if !ok {
+		l.open(id)
 		return
 	}
 	l.m.visit(at)

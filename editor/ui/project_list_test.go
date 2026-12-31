@@ -1,6 +1,7 @@
 package ui_test
 
 import (
+	"fmt"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -28,8 +29,49 @@ func TestTheListOfTheProject(t *testing.T) {
 		e.Type("GOB")
 		assert.Equal(t, []string{"Templates", "  goblin"}, list.Tree())
 		list.Click("goblin")
-		assert.Equal(t, []string{"Rock"}, list.Tree(), "it shows what is inside")
+		assert.Equal(t, []string{"Templates", "  goblin"}, list.Tree(), "it only shows in the middle")
+		list.Click("Show its entities")
+		assert.Equal(t, []string{"Rock"}, list.Tree())
 		assert.Empty(t, list.Value("Search the list"))
+	})
+}
+
+func TestAClickOnlyShowsAScene(t *testing.T) {
+	many := yard
+	for i := range 30 {
+		many = many.With(fmt.Sprintf("scenes/vault%d.toml", i), yard["scenes/boss.toml"])
+	}
+	inProject(t, many, func(t *testing.T, e *editortest.Editor, list *editortest.Scope) {
+		const enter, leave = "Show its entities", "Show the project"
+		list.Click("boss")
+		assert.Equal(t, []string{"Boss"}, e.Game.Entities())
+		assert.True(t, list.IsSelected("boss"))
+		assert.False(t, list.Sees(leave))
+		list.Click(enter)
+		assert.Equal(t, []string{"Boss"}, list.Tree())
+
+		e.Click(leave)
+		list.DoubleClick("main")
+		assert.True(t, list.Sees("Square"), "that goes in at once")
+		e.Click(leave)
+		list.Click("Scenes")
+		assert.False(t, list.Sees(enter), "its row is folded away")
+		list.Click("Scenes")
+		assert.True(t, list.Sees(enter))
+
+		list.Scroll("main", 5000)
+		assert.False(t, list.Sees(enter), "it goes with its row")
+		list.Scroll("towers", -5000)
+		assert.True(t, list.Sees(enter))
+
+		list.Scroll("main", 5000)
+		list.Click("towers")
+		assert.False(t, list.Sees(enter), "a table has nothing more to show")
+		list.Scroll("towers", -5000)
+		list.Click("main")
+		assert.True(t, list.Sees(enter), "the list also stays after a table")
+		e.Click("Back")
+		e.Table("towers", func(*editortest.Table) {})
 	})
 }
 
@@ -71,7 +113,7 @@ func TestBackOverScenesAndTables(t *testing.T) {
 		assert.True(t, e.IsDisabled("Back"))
 		e.Entity("Square", func(square *editortest.Entity) { square.Select() })
 		e.Click("Show the project")
-		e.Click("boss")
+		e.DoubleClick("boss")
 		e.Entity("Boss", func(boss *editortest.Entity) {
 			assert.False(t, boss.IsSelected())
 			boss.Select()
@@ -89,7 +131,7 @@ func TestBackOverScenesAndTables(t *testing.T) {
 		assert.Equal(t, []string{"Boss"}, e.Game.Entities())
 
 		e.Click("Show the project")
-		e.Click("main")
+		e.DoubleClick("main")
 		e.Entity("Square", func(square *editortest.Entity) { assert.True(t, square.IsSelected(), "also when it is opened again") })
 		assert.True(t, e.IsDisabled("Forward"), "going somewhere else ends what was ahead")
 	})
@@ -99,7 +141,6 @@ func TestBackToASceneThatIsGone(t *testing.T) {
 	editortest.Run(t, yard, func(t *testing.T, e *editortest.Editor) {
 		e.Click("Show the project")
 		e.Click("boss")
-		e.Click("Show the project")
 		e.Click("main")
 		e.Remove("scenes/boss.toml")
 		e.Click("Back")
@@ -155,7 +196,6 @@ func TestDeleteAScene(t *testing.T) {
 			e.Click("Delete")
 		}
 		list.Click("boss")
-		e.Click("Show the project")
 		remove("boss")
 		assert.NotContains(t, list.Tree(), "  boss")
 		assert.Contains(t, e.Game.Entities(), "Square", "it was open, so the start scene is now")
@@ -233,7 +273,6 @@ func TestMakeNoTemplateAfterAll(t *testing.T) {
 		e.Choose("New", "New Template")
 		e.Click("boss")
 		assert.Equal(t, []string{"Boss"}, e.Game.Entities(), "without a name, nothing is made")
-		e.Click("Show the project")
 		nothingMade()
 	})
 }

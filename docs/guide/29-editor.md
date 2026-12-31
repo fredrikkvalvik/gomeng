@@ -15,7 +15,7 @@ A right click on something in a list, a table or the project opens a menu with a
 
 The view on the left has two levels: the project, and what is inside the open scene or template.
 
-- The project lists every scene, template and table of data. Click one to open it. A scene or template then shows its entities. **Game settings**, at the top, shows [what counts for the whole game](03-first-script.md#the-settings-of-a-game) on the right.
+- The project lists every scene, template and table of data. Click one to see it in the middle. The arrow at the end of the row of a scene or template shows its entities, and so does a double click. **Game settings**, at the top, shows [what counts for the whole game](03-first-script.md#the-settings-of-a-game) on the right.
 - The plus makes a scene or template: type its name in the new row and press Enter, or Escape to change your mind. A right click on a row does the same, and lists the new one under it. **New Copy** there begins with everything that the scene has now.
 - **Delete**, in the menu of a right click, deletes a scene or template and its file. Cmd+Z brings it back. What something refers to cannot be deleted, such as the scene that the game starts with, or a template that is placed somewhere: a message says where it is used. To delete the start scene, let the game start with another one first.
 - **Used by…**, in the same menu, lists every place that refers to a scene, a template or a file. Choose one to go there.

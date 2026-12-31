@@ -89,10 +89,21 @@ func (m *model) isThere(at session.Place) bool {
 	return at.Scene == m.sceneFile.Get() || slices.Contains(m.scenes.Get(), at.Scene) || slices.Contains(m.templates.Get(), at.Scene)
 }
 
-// goTo shows a place: what an edit was about, or what something refers to. Without an
-// entity or key, it is what was selected there the last time. It returns false if that
-// cannot be done now, and the window says why.
+// goTo shows a place, and the inside of a scene: what an edit was about, or what something
+// refers to. It returns false if that cannot be done now, and the window says why.
 func (m *model) goTo(at session.Place) bool {
+	if !m.bring(at) {
+		return false
+	}
+	if at.Table == "" {
+		m.outside.Set(false)
+	}
+	return true
+}
+
+// bring puts a place in the middle. Without an entity or key, it is what was selected there
+// the last time. It returns false as goTo does.
+func (m *model) bring(at session.Place) bool {
 	from := m.here()
 	if at.Table != "" {
 		if at.Key == "" {
@@ -117,7 +128,6 @@ func (m *model) goTo(at session.Place) bool {
 			m.selected.Set(at.Entity)
 		}
 		m.closeTable()
-		m.outside.Set(false)
 	}
 	if documentOf(from) != documentOf(m.here()) {
 		m.trail.chosen[documentOf(from)] = from.Entity + from.Key // one of them is empty
