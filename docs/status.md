@@ -86,6 +86,8 @@ The owner then asked for one way to choose everything that a field refers to: en
 
 [Plan 059](plans/059-a-small-context.md) moves sound, input, the view and storing to packages, and makes every method of a system optional. The context of a script has 17 methods left. It is built and waits for the owner's review. Nobody has listened to it yet: the tests only look at what should be heard.
 
+[Plan 061](plans/061-packages-bring-everything.md) lets a package with a system bring data, tools, previews and a workbench too, also in dev builds. It is built and waits for the owner's review. [Plan 062](plans/062-systems-that-draw.md) comes next and uses it.
+
 Milestone 6, genre features, had five parts with a plan each:
 
 1. Scripts control the scene: create and remove entities, talk to each other, switch scenes. Done, see [plan 010](plans/010-scripts-control-the-scene.md).
@@ -288,6 +290,8 @@ What the code said about it, at plan 019. Plan 021 has built the files and moved
 - Several windows are tried on macOS only.
 - Once, a place on a map in a workbench ended far away after a drag. The window had probably got another size meanwhile. It did not happen again, and the reason was not found.
 - With 100 entities with a script on a surface, a drag shows about 10 pictures a second in a dev build.
+- A tool or a preview of a package that calls `script.Compile` is not stopped if it never ends, like its system.
+- A game cannot add its own kind of block to a list in the data of such a package.
 - A new panel in the code of a workbench that is open does not show by itself: choose it from the name of another panel, or open the window again.
 - Until the user moves the view of a surface, new code fits the view to what is there. With one small thing on it, that is very close.
 - While the list of entities has the focus, F and the arrow keys are for the list, not for the picture.

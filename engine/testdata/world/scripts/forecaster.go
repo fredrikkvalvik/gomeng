@@ -8,7 +8,14 @@ import (
 func init() {
 	script.Register(func() script.Script { return &Forecaster{} })
 	script.RegisterData("days", func() Day { return Day{} })
+	script.RegisterBlock("aside", func() Aside { return Aside{} })
 }
+
+// Aside has the methods of a breeze.Change, but a package has only its own.
+type Aside struct{}
+
+// Of returns nothing.
+func (Aside) Of(script.Vec2) script.Vec2 { return script.Vec2{} }
 
 // Day is data of the game with something of a package in it.
 type Day struct {

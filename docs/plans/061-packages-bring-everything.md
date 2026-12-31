@@ -2,6 +2,8 @@
 
 Signed off on 2026-12-31. Tried in a copy and reviewed first.
 
+**Status:** built, waits for the owner's review.
+
 ## Goal
 
 One package can bring a system, components, data, tools, previews and a workbench, with the same API as the scripts of a game. One line in `Host()` plugs it in. When nothing imports it any more, all it added is gone after the next build, and its data files stay.
@@ -61,3 +63,20 @@ The wind of the guide gets data and a workbench. It is made in Coin Hunt, the ga
 2. In the workbench, drag the circle of **Aim** and change **Seconds**. The leaf follows while you drag.
 3. With the workbench open, change `1.5` in `wind/gust.go` to `3`, and save. The editor builds again, and **Stronger** does more.
 4. In `scripts/leaf.go`, add a field `Other script.Ref[wind.Gust]` to `Leaf`, and read the message in the log. Take it out again.
+
+## Outcome
+
+All three steps are built. Functions cross instead of a second host, as planned.
+
+- **A preview needs a second copy of its script.** Its state is in compiled code, so the script that the engine knows hands its fields to a compiled one in every update, and takes them back. A tool needs only one function.
+- **Refused in both modes, when the scripts load:** a script in such a package, a field with `script.Ref` to its data, and data with a type of a package that is not compiled, such as `trajectory.Trajectory`.
+- **A block of the game in a list of a package** counts as an unknown kind in both modes. The editor does not offer it, and says so about a file that has one.
+- **Refused in dev builds only:** a script that makes a `script.Ref` to data of a package, or asks for all entries with `script.AllData`. A release has one copy of everything and cannot tell who asks.
+- **A component must be registered after the data that it refers to.** The message says so.
+- **After a package is gone,** the editor says that the game has no type of data for its file, and warns about its components. The files stay as they are.
+- **A script that is gone while an entity still has it** keeps the game from starting, as before. So take what uses the package out of a script, and not the script itself.
+- **`Ref.Get` takes about a fifth longer,** because the data in use is one step further away.
+- **Memory:** a function that goes from interpreted to compiled code keeps its interpreter, 90 MB for each reload. A first version did that, and `TestReloadMemory` found it.
+- **In the workbench of the wind, the first view is close.** One has to zoom out to see the handle. `Preview.Around` of plan 062 is for that.
+
+Not tried: the editor in a real window. The clicks of the guide were tried in the test editor, and the real game without a window.

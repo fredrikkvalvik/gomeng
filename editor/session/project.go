@@ -88,6 +88,7 @@ func (p *sourceDir) watch(ctx context.Context) *codeWatcher {
 	list.Dir = p.dir
 	out, err := list.Output()
 	scripts := filewatch.CodeOf(ctx, p.dir)
+	slices.Sort(scripts.Compiled)
 	w := &codeWatcher{dir: p.dir, built: scripts.Compiled, scripts: filewatch.New(".go", scripts.Interpreted...)}
 	if err != nil || len(bytes.TrimSpace(out)) == 0 {
 		if p.code == nil {
@@ -113,31 +114,34 @@ type codeWatcher struct {
 	dir     string             // of the game
 	code    *filewatch.Watcher // what is compiled
 	scripts *filewatch.Watcher
-	built   []string // the compiled packages that the scripts use
+	built   []string // the compiled packages that are in the build, sorted
 }
 
-// Wait blocks until compiled code changes, or the scripts use a compiled package that is not
-// in the build. It returns false if ctx ends first.
+// Wait blocks until compiled code changes, or the scripts use other compiled packages. It
+// returns false if ctx ends first.
 func (w *codeWatcher) Wait(ctx context.Context) bool {
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
 	changed := make(chan bool, 2)
 	go func() { changed <- w.code.Wait(ctx) }()
-	go func() { changed <- w.needsMore(ctx) }()
+	go func() { changed <- w.needsOthers(ctx) }()
 	first := <-changed
 	cancel()
 	<-changed // so that Wait can be called again
 	return first
 }
 
-func (w *codeWatcher) needsMore(ctx context.Context) bool {
+// needsOthers waits until the scripts use other compiled packages than those in the build. What
+// a package brings is there as long as it is in the build, also if nobody uses it any more.
+func (w *codeWatcher) needsOthers(ctx context.Context) bool {
 	for w.scripts.Wait(ctx) {
 		now := filewatch.CodeOf(ctx, w.dir)
 		if ctx.Err() != nil {
 			return false
 		}
 		w.scripts = filewatch.New(".go", now.Interpreted...)
-		if slices.ContainsFunc(now.Compiled, func(path string) bool { return !slices.Contains(w.built, path) }) {
+		slices.Sort(now.Compiled)
+		if !slices.Equal(now.Compiled, w.built) {
 			return true
 		}
 	}

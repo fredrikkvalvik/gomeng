@@ -229,8 +229,8 @@ func Name(on script.Subject) string { return "breeze" }
 `
 
 // A package that calls script.Compile is compiled, also in the folder of the game. The editor
-// builds the game again when the scripts begin to use it, and when it changes. It also has what
-// the package brings for its data.
+// builds the game again when the scripts begin or stop to use it, and when it changes. It also has
+// what the package brings for its data.
 func TestACompiledPackageOfTheGame(t *testing.T) {
 	if testing.Short() {
 		t.Skip("slow")
@@ -278,6 +278,17 @@ func TestACompiledPackageOfTheGame(t *testing.T) {
 	saved, err := os.ReadFile(filepath.Join(dir, "data", "gusts.toml"))
 	require.NoError(t, err)
 	assert.Contains(t, string(saved), "force = 8")
+
+	// When nothing imports it any more, all that it added is gone, and the file stays.
+	edit("scripts/mover.go", "\t\"mover/wind\"\n", "")
+	edit("scripts/mover.go", "wind.Name(ctx)", "\"calm\"")
+	require.Eventually(t, hasLogged("in a calm"), 30*time.Second, 10*time.Millisecond, "%v", texts(v.log()))
+	view := v.waitAtMost(t, 30*time.Second, "without the package", func(v View) bool { return typeOf(v) == nil && v.Phase == Running && !v.Rebuilding })
+	assert.Equal(t, "gusts: the game has no type of data with that name", view.Problem)
+	require.NoError(t, session.Save(false))
+	after, err := os.ReadFile(filepath.Join(dir, "data", "gusts.toml"))
+	require.NoError(t, err)
+	assert.Equal(t, string(saved), string(after))
 }
 
 const gateScript = `package scripts

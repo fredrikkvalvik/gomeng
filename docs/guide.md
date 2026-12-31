@@ -3850,7 +3850,7 @@ A system can also use parts of the engine. `Loaded` finds them, as in `script.Lo
 | `script.Disk` | Keeps bytes until the next time the game is started |
 | `script.Audio` | Says how long the file of a sound is |
 
-If you take a package out of a game, its components stay in the scenes, and the inspector says that the game does not have them.
+To take a package out of a game, remove its system from the list in `Host`, and everything in your scripts that uses it. The editor builds the game again, and what the package added is gone. Your files stay as they are: its components are still in the scenes, and the inspector says that the game does not have them. In the same way, the editor says if a file in `data` belongs to nothing.
 
 ### Making a workbench
 

@@ -126,6 +126,7 @@ func TestTypesOfAPackage(t *testing.T) {
 	toGusts := api.RefKind{What: api.RefData, Table: "gusts"}
 	assert.Equal(t, toGusts, fieldsOf("days")[0].Shape.Refers)
 	changes := types.Blocks[fieldsOf("gusts")[1].Shape.Item.Block-1]
+	require.Len(t, changes.Kinds, 2, "and not what the game has")
 	assert.Equal(t, []string{"around", "stronger"}, []string{changes.Kinds[0].Name, changes.Kinds[1].Name})
 	at := slices.IndexFunc(types.Components, func(c api.ComponentType) bool { return c.Name == "breeze.Fan" })
 	assert.Equal(t, toGusts, types.Components[at].Fields[0].Shape.Refers)

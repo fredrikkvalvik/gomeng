@@ -162,11 +162,12 @@ A package that calls `script.Compile` is compiled in dev builds. `compiled_dev.g
 - An endless loop in a tool or a preview of a package is not stopped, as in any compiled code.
 - The program of a dev build also has the scripts of the game as they were when it was built. So `Bring` takes only what is from a package that calls `Compile`. `api.IsFromCompiled` reads that from the name of the function that the author gives, such as `fresh`.
 - `script.Ref[T]` is one type in the scripts and another in the package. A package therefore has a named one, such as `type EffectRef struct{ script.Ref[Effect] }`, which is the same everywhere. A field with a bare `Ref` to data of a package is refused in both modes, by `value.Shapes` or `checkShared`. A script that makes one stops in a dev build, in `refTo` or `AllData`; a release cannot tell who asks.
+- A block of the game does not fit an interface of a compiled package, see `blockKind.fits`. The package would not know it, or in a dev build only as it was when the program was built.
 - `checkPackages` in `packages.go` has all that is refused about packages, and both modes call it when the scripts are loaded. A script in such a package is refused too, because interpreted code would not find it.
 - What both a compiled package and the scripts import exists twice, with variables of its own in each.
 - What only compiled packages import is in `filewatch.Code.Beneath`. `modesFor` tells the interpreter that all of these are compiled, because it would refuse the `unsafe` in Box2D otherwise. A package that calls `Compile` and is not in the running game gives an error.
 - Interpreted code gets a `Compile` and a `NewLoader` that refuse. It only reaches them if the running game was built without the package, or if a system is in the scripts.
-- `filewatch.CodeOf` finds the calls in the source, because the editor has to know before there is a build. `codeWatcher` in `editor/session` builds again when such a package changes, or when the scripts begin to use one.
+- `filewatch.CodeOf` finds the calls in the source, because the editor has to know before there is a build. `codeWatcher` in `editor/session` builds again when such a package changes, or when the scripts begin or stop to use one. What a package registers is there as long as it is in the program, so only a build takes it away.
 
 ### Failures
 

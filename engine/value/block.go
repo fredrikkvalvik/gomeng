@@ -15,6 +15,12 @@ type blockKind struct {
 	fresh func() any // returns a pointer
 }
 
+// fits says if a field of an interface type can hold it. In that of a compiled package only the
+// blocks of such packages can be, because the package has not heard of those of the game.
+func (k blockKind) fits(t reflect.Type) bool {
+	return k.typ.Implements(t) && (!api.IsCompiled(t.PkgPath()) || api.IsCompiled(k.typ.PkgPath()))
+}
+
 var blockKinds []blockKind // sorted by name
 
 // RegisterBlock makes a kind of block known. fresh returns a pointer to one, with
@@ -56,8 +62,8 @@ func (s *Shapes) ofBlock(t reflect.Type) (api.Shape, error) {
 	shape := api.Shape{Kind: api.KindStruct, Block: at}
 	var kinds []api.BlockKind
 	for _, k := range blockKinds {
-		if !k.typ.Implements(t) {
-			if reflect.PointerTo(k.typ).Implements(t) {
+		if !k.fits(t) {
+			if !k.typ.Implements(t) && reflect.PointerTo(k.typ).Implements(t) {
 				return shape, fmt.Errorf("the block %s has methods with a pointer: write func (b %s) instead of func (b *%s)", k.name, k.typ.Name(), k.typ.Name())
 			}
 			continue
@@ -96,7 +102,7 @@ func (r reader) blockOf(v reflect.Value) (api.Value, error) {
 // makeBlock returns the block that v describes, or false if none fits the interface.
 func makeBlock(v api.Value, t reflect.Type) (block reflect.Value, ok bool) {
 	for _, k := range blockKinds {
-		if k.name == KindOf(v) && k.typ.Implements(t) {
+		if k.name == KindOf(v) && k.fits(t) {
 			block := reflect.ValueOf(k.fresh()).Elem()
 			fill(v, block)
 			return block, true
