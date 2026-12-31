@@ -96,7 +96,7 @@ The owner then asked for one way to choose everything that a field refers to: en
 
 [Plan 065](plans/065-shaping-an-effect.md) makes the workbench of particles easier to understand, mostly with what every workbench gets: sections that have their own gizmos, sliders, a dark background and names in words. Its first step is built, with the gizmos of one section in 2D, and the owner likes it a lot. The same section in 3D is built too, and waits for the owner. The gizmos of the other sections come next.
 
-[Plan 066](plans/066-a-light-editor.md) makes the editor use less of the computer, with a target for each situation. The tests that count and `mise run profile` are built. On a computer that does nothing else, the editor is over all four targets, and following the largest numbers comes next. `mise run profile` has not measured the editor on Linux, and does not work on Windows.
+[Plan 066](plans/066-a-light-editor.md) makes the editor use less of the computer, with a target for each situation. The tests that count and `mise run profile` are built, and the first leads are followed. With Wails 3.2.0, only `effect` is over its target: 45 % instead of 30 %. Next: go to Wails 3.3.0 when it is released, in `go.mod` and `mise.toml`. It brings the change that `effect` needs. Then run the profile and `mise run check:full`, and look at `idle`: on the nightly version of 2026-12-31, one of four runs drew 30 frames in a second.
 
 Resting the mouse on the name of a field shows what it means, from its comment in the Go code. It has no plan of its own. It is built, has only been tried in tests without a window, and waits for the owner's review.
 
