@@ -134,19 +134,14 @@ func TestAddAPart(t *testing.T) {
 func (b *bench) drag(handle string, x, y float64) {
 	b.t.Helper()
 	b.selected = []string{b.selected[0], "Start/" + handle}
-	b.act(api.ToolAct{Kind: api.ToolDrag, ID: "Part/Start/" + handle, Places: []api.Vec3{{X: x, Y: y}}})
+	b.pull(handle, script.Vec3{X: x, Y: y})
 }
 
-// at returns where a handle is.
+// at returns where a handle is in 2D.
 func (b *bench) at(handle string) script.Vec2 {
 	b.t.Helper()
-	for _, m := range b.look.Marks {
-		if m.ID == "Part/Start/"+handle {
-			return script.Vec2{X: m.Points[0].X, Y: m.Points[0].Y}
-		}
-	}
-	require.Fail(b.t, "there is no handle "+handle)
-	return script.Vec2{}
+	at := b.place(handle)
+	return script.Vec2{X: at.X, Y: at.Y}
 }
 
 // A cone and a box show where the particles begin and fly to, and shape that.

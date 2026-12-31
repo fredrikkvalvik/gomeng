@@ -54,6 +54,7 @@ type gizmo struct {
 	at     *protocol.Placement // what it is relative to, or nil for what is selected
 	chosen bool                // it is selected, for keys and buttons
 	corner bool                // it is drawn as a square, for a corner
+	turns  bool                // a place is for its direction from the middle, and stops as a rotation does
 	own    bool                // a point counts inside the entity, as a size does, not like the positions of its siblings
 	middle api.Vec2            // of a size, inside the entity
 	faint  bool                // it only shows where it is, because another component is handled

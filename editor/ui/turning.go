@@ -44,7 +44,8 @@ type dial struct {
 	// that is not seen.
 	heading func(at api.Vec2) (degrees, away float64, ok bool)
 	on      func(degrees, away float64) (api.Vec2, bool)
-	degrees func(v api.Value) float64 // reads the value
+	// zero returns the direction of an angle of 0, if the user has begun to drag in another one.
+	zero func(began float64) float64
 }
 
 // dial returns where a grip that turns something is dragged around.
@@ -67,7 +68,21 @@ func (g grip) dial(at *protocol.Placement, shown placedPicture) dial {
 				p, ok := f.Parent.See(f.Transform.Position.Add(api.Vec3{X: cos, Z: -sin}.Mul(away / long)))
 				return in(p), ok
 			},
-			degrees: func(v api.Value) float64 { return vector3Of(v).Y },
+			zero: func(began float64) float64 { return began - vector3Of(g.value).Y },
+		}
+	}
+	if g.turns {
+		long := at.Pixels() * shown.scale
+		return dial{
+			radius: vectorOf(g.value).Length() * long,
+			heading: func(p api.Vec2) (float64, float64, bool) {
+				to, ok := at.Offset(p)
+				return to.Angle(), to.Length() * long, ok
+			},
+			on: func(degrees, away float64) (api.Vec2, bool) {
+				return in(at.Beside(api.Vec2{X: away / long}.Rotated(degrees))), true
+			},
+			zero: func(float64) float64 { return 0 },
 		}
 	}
 	middle := at.Beside(api.Vec2{})
@@ -81,8 +96,18 @@ func (g grip) dial(at *protocol.Placement, shown placedPicture) dial {
 			on := in(middle)
 			return api.Vec2{X: on.X + cos*away, Y: on.Y + sin*away}, true
 		},
-		degrees: func(v api.Value) float64 { return v.Float },
+		zero: func(began float64) float64 { return began - g.value.Float },
 	}
+}
+
+// turnedTo returns the angle that a tool makes of the place that a handle is dragged to, if the
+// handle turns.
+func (g grip) turnedTo(place api.Value) api.Value {
+	to, step := vectorOf(place), 1.
+	if format(place) != format(g.value) { // or else it can be between two steps
+		step = api.TurnStep(to.Length() / vectorOf(g.value).Length())
+	}
+	return valueOf(roundTo(to.Angle(), step))
 }
 
 // paintDial shows the zones of a dial, and where it stops in the one that the pointer is in.
@@ -118,7 +143,7 @@ func (p *gripped) paintDial(r *fluidui.Renderer, panel fluidui.Rect, g *grip, fr
 		if i != now {
 			continue
 		}
-		zero := began - d.degrees(g.value) // where the pointer is for a rotation of 0
+		zero := d.zero(began)
 		for turn := 0.; turn < 360; turn += zone.Step {
 			inner, ok := at(zero+turn, zone.Until*d.radius-6)
 			outer, some := at(zero+turn, zone.Until*d.radius)

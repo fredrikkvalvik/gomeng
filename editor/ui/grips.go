@@ -202,7 +202,7 @@ func (p *gripped) paintGrips(r *fluidui.Renderer, panel fluidui.Rect) {
 		}
 		r.WithOpacity(opacity, func() { p.paintGrip(r, panel, g, g.is(active)) })
 	}
-	if active != nil && (active.kind == gizmoRotate || active.kind == gizmoTurn3D) {
+	if active != nil && (active.turns || active.kind == gizmoRotate || active.kind == gizmoTurn3D) {
 		from := p.shown.toScreen(p.hoveredAt.X, p.hoveredAt.Y)
 		if p.held != nil {
 			from = p.held.from
@@ -217,6 +217,9 @@ func (p *gripped) paintGrips(r *fluidui.Renderer, panel fluidui.Rect) {
 		name := active.field
 		if active.mark.box == nil { // or else a tool has said what to call it
 			name = inWords(name)
+		}
+		if active.turns {
+			v = active.turnedTo(v)
 		}
 		paintLabel(r, panel, p.hoveredAt, name+" "+format(v))
 	}

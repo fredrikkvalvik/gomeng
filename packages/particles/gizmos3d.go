@@ -21,11 +21,10 @@ func shapeStart3D(t *script.Tool, p *Part) {
 		for i, plane := range planes {
 			// With a Spread of 0 or 180, the two of a plane are in one place, and do the same. Those
 			// of the other plane are beside them.
-			along := script.Vec2{X: far * (0.8 - 0.2*float64(i))}
+			along := 0.8 - 0.2*float64(i)
 			for j, side := range []float64{-1, 1} {
-				g := t.HandleOn("Side "+strconv.Itoa(2*i+j+1), plane, along.Rotated(side*p.Spread), false)
-				if g.Moved && g.At.Length() > 0 {
-					p.Spread = script.StopTurn(math.Abs(g.At.Angle()), g.At.Length()/along.Length())
+				if angle, moved := t.Turn("Side "+strconv.Itoa(2*i+j+1), plane, side*p.Spread, far*along); moved {
+					p.Spread = math.Abs(angle)
 				}
 			}
 		}

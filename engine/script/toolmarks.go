@@ -52,6 +52,21 @@ func (t *Tool) HandleOn(name string, on Plane, at Vec2, square bool) Grip {
 	return flatGrip(t.handle(name, api.ToolMark{Points: []Vec3{{X: at.X, Y: at.Y}}, Plane: &on, Square: square}))
 }
 
+// Turn shows a handle that the user turns around the middle of a plane. angle is its direction in
+// degrees, from the X of the plane towards its Y, and radius is how far from the middle it is. If
+// the user drags it, Turn returns the new angle, from -180 to 180, and true. That stops at steps,
+// which are larger closer to the middle, as when the user turns an entity.
+func (t *Tool) Turn(name string, on Plane, angle, radius float64) (turned float64, moved bool) {
+	at := Vec2{X: radius}.Rotated(angle)
+	g := t.handle(name, api.ToolMark{Points: []Vec3{{X: at.X, Y: at.Y}}, Plane: &on, Turns: true})
+	to := flatGrip(g).At
+	if !g.Moved || to.Length() == 0 {
+		return angle, false
+	}
+	step := api.TurnStep(to.Length() / radius)
+	return math.Round(to.Angle()/step) * step, true
+}
+
 func (t *Tool) handle(name string, m api.ToolMark) Grip3D {
 	m.ID, m.Name, m.Kind, m.Label = t.idOf(name), t.nameOf(name), api.ToolHandle, name
 	g := Grip3D{At: m.Points[0], Selected: slices.Contains(t.selected, m.Name)}

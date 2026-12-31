@@ -25,10 +25,11 @@ func shapeStart(t *script.Tool, p *Part) {
 	if p.Speed > 0 { // or else all of these are in one place
 		// They are not at the end of the sides, so that a cone without a Spread can be opened too.
 		const along = 0.8
+		beside := way.Rotated(90)
+		plane := script.Plane{X: script.Vec3{X: way.X, Y: way.Y}, Y: script.Vec3{X: beside.X, Y: beside.Y}}
 		for i, side := range []float64{-1, 1} {
-			at := tip.Mul(along).Rotated(side * p.Spread)
-			if g := t.Handle("Side "+strconv.Itoa(i+1), at); g.Moved && g.At.Length() > 0 {
-				p.Spread = script.StopTurn(math.Abs(between(way, g.At)), g.At.Length()/at.Length())
+			if angle, moved := t.Turn("Side "+strconv.Itoa(i+1), plane, side*p.Spread, tip.Length()*along); moved {
+				p.Spread = math.Abs(angle)
 			}
 		}
 	}

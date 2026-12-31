@@ -107,6 +107,7 @@ type ToolMark struct {
 	Points []Vec3 // one for a handle: its place, or its X and Y on the Plane
 	Plane  *Plane // what a handle moves on, or nil if it can go anywhere
 	Square bool   // how a handle looks
+	Turns  bool   // a handle is for its direction from the Middle of the Plane, see TurnStep
 }
 
 // ToolMarkKind says what a ToolMark is.
@@ -122,14 +123,14 @@ const (
 
 // TurnStep returns the steps in degrees at which something stops that the user turns: the closer
 // the pointer is to the middle, the larger they are. away is that distance, compared with the one
-// of what the user drags. It returns 0 further out, where it turns freely.
+// of what the user drags. Outside of the TurnZones it is 1.
 func TurnStep(away float64) float64 {
 	for _, zone := range TurnZones {
 		if away <= zone.Until {
 			return zone.Step
 		}
 	}
-	return 0
+	return 1
 }
 
 // TurnZones are the steps of TurnStep, from the middle.

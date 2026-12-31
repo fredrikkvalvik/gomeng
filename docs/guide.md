@@ -3783,7 +3783,7 @@ You can also shape **Start** with the mouse. A box is as large as the **Area**, 
 
 - Drag a corner of the box to change the **Area**. While that is 0, all four corners are in the middle.
 - Drag the point at the tip of the cone to change the **Direction** and the **Speed** together.
-- Drag one of the points at its sides to change the **Spread**. At 180, the cone is a full circle. The closer you drag to the middle, the larger the steps, as when you [turn an entity](#working-in-the-editor).
+- Drag one of the points at its sides to change the **Spread**. At 180, the cone is a full circle. The closer you drag to the middle, the larger the steps, as when you [turn an entity](#working-in-the-editor), and the same circles show them.
 
 The cone ends where a particle gets to in its **Lifetime**, if there is no **Gravity**. If the tip is out of sight, zoom out.
 
@@ -3876,7 +3876,7 @@ A tool can also show things in the scene, for a script, or in the [preview](#see
 |---|---|
 | `t.Handle("End", at)` | A place to drag. It returns where that is now, and if it is selected or was deleted. |
 | `t.HandleOn("Top", plane, at, false)` | The same on a tilted or stretched plane, such as the wall of a house. In 3D, it is not there while you see the plane from its side. |
-| `script.StopTurn(angle, away)` | Not a mark: where an angle stops that a handle changes. The steps are larger closer to the middle, as when you turn an entity. `away` is 1 where the handle is, and 0 in the middle. |
+| `t.Turn("Side", plane, angle, 2)` | A handle to turn around the middle of a plane, here 2 units away from that. It returns the new angle in degrees, and if the user drags it. Circles show where it stops, as when you turn an entity. |
 | `t.Line("Way", places)` | A line. It returns where it was double-clicked. |
 | `t.Dots(places)` | Small dots |
 | `t.Stroke()` | What the user draws, from the press to where the pointer is now, see below |
