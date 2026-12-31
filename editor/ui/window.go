@@ -112,6 +112,11 @@ func (w *Window) inFront() *workbench {
 func (w *Window) SetFocused(focused bool) {
 	w.m.unfocused.Store(!focused)
 	w.m.followFocus()
+	for _, other := range w.m.windows() {
+		if ui := other.workbench.ui.Load(); ui != nil && !other.window.HasFocus() {
+			ui.Post(func() { other.workbench.holdView(nil) }) // nobody tells it when Space is up
+		}
+	}
 }
 
 // Command does what an item of the menu bar does, in the window with the focus. It returns
@@ -246,6 +251,7 @@ func run(dir string, folders session.Folders, driver *Driver) error {
 	}
 	m.recent.Watch(func([]string) { m.showMenu() })
 	w.Show()
+	hearReleases()
 	if driver != nil {
 		go driver.drive(app, w)
 	}
@@ -627,6 +633,16 @@ func (m *workbench) viewAt(ui *fluidui.UI) *viewControls {
 	return nil
 }
 
+// holdView lets a drag move a view because Space is held, or none with nil.
+func (m *workbench) holdView(v *viewControls) {
+	if m.holding != nil {
+		m.holding.hold(false)
+	}
+	if m.holding = v; v != nil {
+		v.hold(true)
+	}
+}
+
 // keyPressed returns the handler for shortcuts, and for the keys that mean
 // something of their own in a text field. It returns true for a key that needs nothing more.
 func (m *workbench) keyPressed(ui *fluidui.UI) func(fluidui.Key, fluidui.Modifiers) bool {
@@ -644,9 +660,8 @@ func (m *workbench) keyPressed(ui *fluidui.UI) func(fluidui.Key, fluidui.Modifie
 		if m.keyDown != nil && m.keyDown(ui, key, modifiers) {
 			return true
 		}
-		if v := m.viewAt(ui); key == fluidui.KeySpace && v != nil {
-			v.hold(true)
-			m.holding = v
+		if v := m.viewAt(ui); key == fluidui.KeySpace && v != nil && modifiers == (fluidui.Modifiers{}) {
+			m.holdView(v)
 			return true
 		}
 		if m.active == nil {

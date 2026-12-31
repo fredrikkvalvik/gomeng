@@ -236,9 +236,8 @@ func (m *workbench) element(above, below, dialogs []fluidui.Element) fluidui.Ele
 			}
 		}
 		ui.OnKeyUp = func(key fluidui.Key, _ fluidui.Modifiers) {
-			if key == fluidui.KeySpace && m.holding != nil {
-				m.holding.hold(false)
-				m.holding = nil
+			if key == fluidui.KeySpace {
+				m.holdView(nil)
 			}
 			if m.keyUp != nil {
 				m.keyUp(ui, key)

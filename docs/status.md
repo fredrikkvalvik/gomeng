@@ -294,6 +294,7 @@ What the code said about it, at plan 019. Plan 021 has built the files and moved
 - The title says "(unsaved)" next to the name of the scene, also when only data is unsaved.
 - In the menu of a cell, the first Escape closes the menu and the second leaves the cell.
 - Undoing the removal of an entity or script starts its script over, because its state is gone.
+- With Wails 3.2.0 on a Mac, a window does not hear that a key is up while Command is held, so Space went on moving the view and arrows could repeat for ever ([issue 6795](https://github.com/wailsapp/wails/issues/6795)). `editor/ui/releases_darwin.go` tells it. Wails 3.3.0 does that itself: remove `releases_darwin.go` and `releases_other.go` then.
 - Held keys repeat after 400 ms and then 30 times a second, whatever the OS is set to. That is fixed in FluidUI (`internal/fluidui/stage/timing.go`, also in the 3.3.0 nightly of 2026-12-26). The owner does not want to patch the library; look again when Wails is updated.
 - A double click in a text field selects all of it; in a native field it selects a word. That is FluidUI too. The keyboard shortcuts for moving, selecting, deleting and undoing work like native ones.
 - Each press of an arrow key in the scene panel is an undo step of its own.
