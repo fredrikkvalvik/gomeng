@@ -7,7 +7,7 @@ import (
 
 	"github.com/fredrikkvalvik/gomeng/engine/gametest"
 
-	"{{.Module}}/scripts"
+	"github.com/fredrikkvalvik/gomeng/project/newgame/scripts"
 )
 
 func TestThePlayerWalks(t *testing.T) {

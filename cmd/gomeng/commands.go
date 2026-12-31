@@ -17,10 +17,11 @@ import (
 )
 
 func newCommand() *cobra.Command {
-	return &cobra.Command{
+	var example string
+	command := &cobra.Command{
 		Use:               "new <folder>",
 		Short:             "Make a game",
-		Example:           "  gomeng new my-game",
+		Example:           "  gomeng new my-game\n  gomeng new my-game --example bird",
 		Args:              cobra.ExactArgs(1),
 		ValidArgsFunction: folders,
 		RunE: func(cmd *cobra.Command, args []string) error {
@@ -30,7 +31,7 @@ func newCommand() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			note, err := project.New(ctx, dir, filepath.Base(dir))
+			note, err := project.NewFrom(ctx, dir, filepath.Base(dir), example)
 			if err != nil {
 				return err
 			}
@@ -41,6 +42,8 @@ func newCommand() *cobra.Command {
 			return nil
 		},
 	}
+	command.Flags().StringVar(&example, "example", "", "Copy the example with this `name`")
+	return command
 }
 
 func editCommand() *cobra.Command {

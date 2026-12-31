@@ -75,7 +75,13 @@ What is in `packages/` is optional. Scripts import it, `engine` never does, and 
 2. `pack` writes a Go file with a `//go:embed` line for each file and an `init` that calls `engine.Pack`. `go build -overlay` makes Go see it in the game's folder, so nothing is written there.
 3. It builds each target with `CGO_ENABLED=0` into a temporary folder, and moves them to `build/` when all have worked. See [Without a C compiler](#without-a-c-compiler).
 
-`project.New` makes a game from the files in `project/newgame`. Those that end in `.tmpl` are filled in; the ending also keeps Go from compiling them here. It works in a temporary folder next to the new one, so a failure leaves nothing. `go get` adds the engine from GitHub, see [Versions](#versions).
+`project.NewFrom` makes a game that is a copy of another one: of the small game in `project/newgame`, which is in the program, or of an example. `project.New` always takes the small one.
+
+1. It works in a temporary folder next to the new one, so a failure leaves nothing. `go get` adds the engine from GitHub, see [Versions](#versions).
+2. `exampleOf` takes an example out of the folder of that engine, which Go has on the computer by then. Every folder in `examples` that is a game is one.
+3. `write` copies the files, all but what was built or belongs to one person's editor. `withModule` changes the imports of the game's own packages. The title, the version and the `PlayerFolder` are new, and so are the files in `project/everygame`, which every game gets.
+
+`project/newgame` is a game like the examples, so its test runs with all others.
 
 A game has the engine as it was pushed. To try changes that are not, point the game to this folder with `go mod edit -replace=github.com/fredrikkvalvik/gomeng=<folder>`, and take that out again with `-dropreplace`. The tests do the same.
 

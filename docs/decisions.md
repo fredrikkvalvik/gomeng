@@ -304,3 +304,5 @@ Choices made after [the brief](brief.md). Where they differ, this file wins.
 | The folder on the player's computer is the `PlayerFolder` of the settings, and not an ID. The editor does not show it. | Owner's choice. It has the log and what packages keep, not only saved games. Nobody needs to change it, and players would lose what is there. |
 | Gomeng is under the MPL 2.0. The examples, and the files that a new game begins with, are under the MIT License. | Owner's choice. Changes to the engine stay open, and what people make with it is theirs. |
 | A particle effect is data with a workbench, in a package. | Effects belong to a game. One makes them by looking at them. |
+| `gomeng new --example` takes the example out of the engine that the game gets, and `gomeng` has none inside. | The two always fit, and no list of names has to be kept. |
+| The small game of `gomeng new` is a real game in `project/newgame`, copied the same way as an example. | One way for both, and Go checks and tests its code here. |

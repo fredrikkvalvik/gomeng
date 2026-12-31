@@ -5,7 +5,7 @@ import (
 
 	"github.com/fredrikkvalvik/gomeng/engine"
 
-	"{{.Module}}/scripts"
+	"github.com/fredrikkvalvik/gomeng/project/newgame/scripts"
 )
 
 func main() {

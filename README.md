@@ -13,7 +13,15 @@ cd my-game
 gomeng edit           # opens it in the editor
 ```
 
-[The guide](docs/guide.md#install-it) says what else your computer needs, how Go gets into the private repository, and how to make something with it. Its [examples](docs/guide.md#get-the-examples) are in the folder `examples`.
+To try a game that is there already, make a copy of an [example](docs/guide.md#the-examples):
+
+```sh
+gomeng new my-bird --example bird
+cd my-bird
+gomeng run            # plays it
+```
+
+[The guide](docs/guide.md#install-it) says what else your computer needs, how Go gets into the private repository, and how to make something with it.
 
 ## License
 
@@ -21,6 +29,6 @@ The engine, the editor and the packages are under the [Mozilla Public License 2.
 
 > This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-The games in [`examples`](examples), and the files in [`project/newgame`](project/newgame) that a new game begins with, are under the [MIT License](examples/LICENSE). Take what you like from them.
+The games in [`examples`](examples), and the files in [`project/newgame`](project/newgame) and [`project/everygame`](project/everygame) that a new game begins with, are under the [MIT License](examples/LICENSE). Take what you like from them.
 
 [`engine/libffi/packed`](engine/libffi/packed) has a library with a license of its own beside it, and the fonts in [`engine/pixelfont`](engine/pixelfont) are in the public domain.
