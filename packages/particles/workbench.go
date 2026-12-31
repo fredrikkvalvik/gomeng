@@ -75,7 +75,11 @@ func showPart(t *script.Tool, e *Effect) {
 		t.Field(&p.Direction)
 		t.Field(&p.Spread)
 		t.Field(&p.Speed)
-		if !e.In3D && !t.In3D() {
+		switch {
+		case e.In3D != t.In3D(): // the preview is about to follow
+		case e.In3D:
+			shapeStart3D(t, p)
+		default:
 			shapeStart(t, p)
 		}
 	})

@@ -561,7 +561,7 @@ All components but `Script` and `Tilemap` are in `engine/api`, because scripts r
 - `Play` leaves out parts that would never end, and the log says each problem once. `most` is the highest number of particles in a game.
 - A `bunch` knows if its `AtOnce` has been, so that of a part which is added while the effect plays comes at once.
 - The workbench in `workbench.go` selects a part by its place in the list. `selected` finds that, or the closest one that there is, and selects it, so both panels always agree. The names of handles are not numbers, so it passes over them. `showPart` has a section for each group of fields.
-- `gizmos.go` draws the section Start in 2D, with the handles that change it. `step` says how far a particle gets, so the cone ends where the particles do.
+- `gizmos.go` draws the section Start in 2D, with the handles that change it. `step` says how far a particle gets, so the cone ends where the particles do. `gizmos3d.go` does the same in 3D: the outline of the flat cone is on two planes that cross each other in the middle, with two points for the Spread on each, so that one plane always faces the user. The tip and the corner of the box go in all directions, so they are a `Handle3D`, with the arrows that the editor has for an entity.
 - The preview in `preview.go` hands the effect to the `Swarm` of its own small game, which starts it again and again. It uses neither `Show` nor `Spawn`, so nothing starts over when a value changes. `Effect.reach` is what it gives to `Around`: a size that has the parts which cover most of the picture, so a few quick sparks may leave it.
 
 ## What stays when the game is closed

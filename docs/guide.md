@@ -3779,7 +3779,7 @@ Rest the mouse on the name of a field to see what it means. The panel has them i
 
 **More** is closed at first. The small arrow in its title opens it.
 
-For an effect in 2D, you can also shape **Start** with the mouse. A box is as large as the **Area**, and a cone shows where the particles go:
+You can also shape **Start** with the mouse. A box is as large as the **Area**, and a cone shows where the particles go. This is how it works in 2D, and [explosions in 3D](#explosions-in-3d) are a bit different:
 
 - Drag a corner of the box to change the **Area**. While that is 0, all four corners are in the middle.
 - Drag the point at the tip of the cone to change the **Direction** and the **Speed** together.
@@ -3806,6 +3806,8 @@ A torch has the component **particles.Emitter**: its effect goes on as long as t
 Turn on **In 3D** at the bottom of the panel with the parts. The surface shows the effect in the 3D world, and dragging turns the view. An entity with a `Transform3D` can play it, with the same script.
 
 - A unit is a metre, so numbers are much smaller than in 2D: a **Speed** of 8 and a **Size** of 0.3 are good for sparks. **Add** begins with these when **In 3D** is on.
+- **Start** shows a box and a cone in space. The tip of the cone and one corner of the box have an arrow for each direction, as an entity in 3D has: red for `X`, green for `Y` and blue for `Z`. Drag an arrow to go only that way, or the square between them to go over the ground. The square of the box is a little outside of its corner.
+- The points at the sides of the cone change the **Spread**. At 180, the cone is a ball. A point that cannot be dragged well from where you look is not there: turn the view, and it is.
 - Up is more in 3D. For a flame, the `Y` of **Direction** is 1. A part that you made before you turned on **In 3D** still has -1.
 - Particles always face the camera, and what is in front of them hides them.
 

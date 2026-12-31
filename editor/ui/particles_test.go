@@ -6,6 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/fredrikkvalvik/gomeng/editor/editortest"
+	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/script"
 	"github.com/fredrikkvalvik/gomeng/packages/particles"
 )
@@ -19,6 +20,15 @@ parts = [
 	{ name = "smoke", atOnce = 5, lifetime = 2.0, size = [9.0, 9.0] },
 	{ name = "fire", atOnce = 20, lifetime = 1.0, direction = [1.0, 0.0, 0.0], speed = 3.0, area = [2.0, 2.0, 0.0], size = [4.0, 4.0] },
 ]
+`)
+
+// blazing is the same with an effect for the 3D world.
+var blazing = yard.With("data/effects.toml", `format = 1
+
+[[entry]]
+key = "torch"
+in3D = true
+parts = [{ name = "fire", lifetime = 1.0, direction = [0.0, 1.0, 0.0], speed = 3.0, area = [2.0, 2.0, 2.0], size = [1.0, 1.0] }]
 `)
 
 // A new row in the inspector shows something at once too, also when it is the only one.
@@ -120,5 +130,42 @@ func TestShapeAnEffect(t *testing.T) {
 		e.Panel("Parts", func(rows *editortest.Scope) { rows.Click("fire") })
 		e.Drag(editortest.InPreview(0, -2), editortest.InPreview(0, -3))
 		assert.Equal(t, before, fire(), "it stays the same one")
+	})
+}
+
+// In 3D, an arrow of a handle goes one way, from whatever side one looks.
+func TestShapeAnEffectIn3D(t *testing.T) {
+	inWorkbench(t, blazing, "effects", "torch", func(t *testing.T, e *editortest.Editor, torch *editortest.Entry) {
+		// The game of a test has no preview of its own, so this makes it one in 3D.
+		e.Game.HasInPreviews(api.PreviewHandle{Name: "Far away", Place: api.Vec3{X: -4, Z: -4}, Is3D: true})
+		fire := func() particles.Part { return listOf[particles.Part](t, torch, "Parts")[0] }
+		for _, side := range []float64{30, 130, -140} {
+			turnTo(e, side)
+			e.Drag(editortest.InPreviewWorld(0, 4, 0), editortest.InPreviewWorld(0, 3, 0))
+			assert.InDelta(t, 2, fire().Speed, 0.05)
+			assert.Equal(t, script.Vec3{Y: 1}, fire().Direction)
+			e.Press("cmd+z")
+
+			e.Drag(editortest.InPreviewWorld(0, 3, 0), editortest.InPreviewWorld(3, 3, 0))
+			assert.InDelta(t, 45, script.Vec2{X: fire().Direction.X, Y: fire().Direction.Y}.Angle(), 1)
+			assert.Zero(t, fire().Direction.Z)
+			e.Press("cmd+z")
+
+			// Without a Spread, both points of a plane are on the line in the middle.
+			e.Drag(editortest.InPreviewWorld(0, 1.8, 0), editortest.InPreviewWorld(1.8, 1.8, 0))
+			assert.InDelta(t, 45, fire().Spread, 1)
+			e.Press("cmd+z")
+
+			// The box is 2 wide in all directions, and its handle half a particle outside.
+			e.Drag(editortest.InPreviewWorld(1.5, -1.5, -1.5), editortest.InPreviewWorld(2.5, -1.5, -2.5))
+			assert.InDelta(t, 4, fire().Area.X, 0.1)
+			assert.Equal(t, 2.0, fire().Area.Y)
+			assert.InDelta(t, 4, fire().Area.Z, 0.1)
+			e.Press("cmd+z")
+		}
+		e.Panel("Part", func(part *editortest.Scope) { part.Click("Look") })
+		before := fire()
+		e.Drag(editortest.InPreviewWorld(0, 3, 0), editortest.InPreviewWorld(3, 3, 0))
+		assert.Equal(t, before, fire(), "another section is selected")
 	})
 }

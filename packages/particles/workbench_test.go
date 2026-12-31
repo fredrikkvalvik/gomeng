@@ -17,6 +17,7 @@ import (
 type bench struct {
 	t        *testing.T
 	effect   particles.Effect
+	in3D     bool // the preview
 	selected []string
 	look     api.ToolAnswer
 }
@@ -35,7 +36,7 @@ func (b *bench) act(act api.ToolAct) {
 	fields, err := value.DataFields(&b.effect)
 	require.NoError(b.t, err)
 	typ := reflect.TypeFor[particles.Effect]()
-	b.look, err = script.NewHost().RunTool(api.ToolCall{Tool: typ.PkgPath() + ".Effect/workbench/Effect", Fields: fields, Selected: b.selected, Act: act})
+	b.look, err = script.NewHost().RunTool(api.ToolCall{Tool: typ.PkgPath() + ".Effect/workbench/Effect", Fields: fields, In3D: b.in3D, Selected: b.selected, Act: act})
 	require.NoError(b.t, err)
 	require.NoError(b.t, value.Fill(&b.effect, b.look.Changed))
 	if b.look.Selects {
