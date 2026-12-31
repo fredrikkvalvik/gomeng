@@ -62,7 +62,7 @@ func cardsIn(all []asset, kind api.RefKind, folder, search string) (cards []file
 			below, name = inside, strings.TrimSuffix(inside, path.Ext(inside))
 		}
 		if len(words) > 0 {
-			if name = strings.ToLower(name); !slices.ContainsFunc(words, func(word string) bool { return !strings.Contains(name, word) }) {
+			if hasWords(name, words) {
 				found = append(found, fileCard{asset: a})
 			}
 			continue
@@ -77,6 +77,12 @@ func cardsIn(all []asset, kind api.RefKind, folder, search string) (cards []file
 		found = append(found, fileCard{asset: a})
 	}
 	return append(folders, found...)
+}
+
+// hasWords says if a text has all words of a search, which are in lower case.
+func hasWords(text string, words []string) bool {
+	text = strings.ToLower(text)
+	return !slices.ContainsFunc(words, func(word string) bool { return !strings.Contains(text, word) })
 }
 
 // fileBrowser shows the assets of the game as cards, with a search and a way through the
@@ -158,31 +164,55 @@ func (b *fileBrowser) element(more ...fluidui.Element) fluidui.Element {
 		iconButton(b.id+"/up", "arrow-up", "Go to the folder above", func() { b.folder.Set(path.Dir(b.folder.Get())) }).BindEnabled(inFolder).BindVisible(hasFolders),
 		fluidui.Text("").ID(b.id + "/folder").BindText(b.folder).Muted().Truncate().Grow(1).Basis(fluidui.Px(0)).BindVisible(hasFolders),
 	}, more...)...).Gap(space).Align(fluidui.AlignCenter).Height(fluidui.Px(rowHeight)).NoShrink()
-	const cardsPart = "/cards"
-	area := fluidui.ScrollArea().ID(b.id + "/area").Grow(1).Width(fluidui.Percent(100))
-	var now []fileCard // what the cards are for
-	area = bind(area, b.shown, fluidui.Target[[]fileCard]{
+	area := cardArea(b.id, b.shown, b.cards)
+	if b.about != nil {
+		area = b.m.commandMenu(b.id+"/menu", area, b.cardAt)
+	}
+	return fluidui.FlexColumn(top, area).ID(b.id).Gap(space).Width(fluidui.Percent(100))
+}
+
+// cardArea scrolls through cards, which element makes again when there are others. Its ID is that
+// of what it is in with /area behind it.
+func cardArea[T comparable](in string, shown fluidui.Ref[[]T], element func([]T) fluidui.Element) fluidui.Element {
+	cardsID := in + "/cards"
+	var now []T // what the cards are for
+	return bind(fluidui.ScrollArea().ID(in+"/area").Grow(1).Width(fluidui.Percent(100)), shown, fluidui.Target[[]T]{
 		Name: "cards", OneWay: true,
-		Apply: func(ui *fluidui.UI, area *fluidui.Widget, cards []fileCard) error {
-			if _, exists := ui.Lookup(b.id + cardsPart); exists {
+		Apply: func(ui *fluidui.UI, area *fluidui.Widget, cards []T) error {
+			if _, exists := ui.Lookup(cardsID); exists {
 				if slices.Equal(cards, now) {
 					return nil // or a card would be gone while the user drags it
 				}
-				if err := ui.Remove(b.id + cardsPart); err != nil {
+				if err := ui.Remove(cardsID); err != nil {
 					return err
 				}
 			}
-			if err := ui.AddChildTree(area.ID, b.cards(cards).ID(b.id+cardsPart)); err != nil {
+			if err := ui.AddChildTree(area.ID, element(cards).ID(cardsID)); err != nil {
 				return err
 			}
 			now = cards
 			return nil
 		},
 	})
-	if b.about != nil {
-		area = b.m.commandMenu(b.id+"/menu", area, b.cardAt)
-	}
-	return fluidui.FlexColumn(top, area).ID(b.id).Gap(space).Width(fluidui.Percent(100))
+}
+
+// noCards is there when a search has found nothing.
+func noCards() fluidui.Element {
+	return fluidui.FlexColumn(fluidui.Text("Nothing found.").Muted()).Padding(2 * space).Width(fluidui.Percent(100))
+}
+
+// cardElement is a card that button is as large as. Below its picture is a name, and maybe more.
+func cardElement(button, picture fluidui.Element, pictureHeight float64, name string, more ...fluidui.Element) fluidui.Element {
+	return fluidui.FlexColumn(append([]fluidui.Element{
+		button,
+		fluidui.FlexRow(picture).Align(fluidui.AlignCenter).Justify(fluidui.JustifyCenter).Height(fluidui.Px(pictureHeight)).NoShrink(),
+		cardText(name),
+	}, more...)...).Width(fluidui.Px(cardWidth)).Padding(space).Gap(space).Align(fluidui.AlignCenter).NoShrink()
+}
+
+// cardText is a line below the picture of a card.
+func cardText(text string) fluidui.Element {
+	return fluidui.Text(text).FontSize(11).Truncate().MaxWidth(fluidui.Px(cardWidth - space))
 }
 
 // cardAt returns what the card at a point in the window is about.
@@ -198,7 +228,7 @@ func (b *fileBrowser) cardAt(x, y float64) thing {
 
 func (b *fileBrowser) cards(cards []fileCard) fluidui.Element {
 	if len(cards) == 0 {
-		return fluidui.FlexColumn(fluidui.Text("Nothing found.").Muted()).Padding(2 * space).Width(fluidui.Percent(100))
+		return noCards()
 	}
 	left := len(cards) - mostCards
 	elements := make([]fluidui.Element, 0, min(len(cards), mostCards)+1)
@@ -230,11 +260,7 @@ func (b *fileBrowser) card(c fileCard) fluidui.Element {
 	button := wideButton(b.id+"/"+c.path(), c.name(), func() { b.open(c) }).WithTooltip(c.path()).WithTooltipOptions(tips)
 	button.Widget.Draggable, button.Widget.DragType, button.Widget.DragData = b.drags && c.folder == "", cardDrag, c
 	button.Widget.DragPaint = func(r *fluidui.Renderer, bounds fluidui.Rect) { b.paintDragged(r, bounds, c) }
-	card := fluidui.FlexColumn(
-		button,
-		fluidui.FlexRow(picture).Align(fluidui.AlignCenter).Justify(fluidui.JustifyCenter).Height(fluidui.Px(cardPicture)).NoShrink(),
-		fluidui.Text(c.name()).FontSize(11).Truncate().MaxWidth(fluidui.Px(cardWidth-space)),
-	).Size(cardWidth, cardHeight).Padding(space).Gap(space).Align(fluidui.AlignCenter).NoShrink()
+	card := cardElement(button, picture, cardPicture, c.name()).Height(fluidui.Px(cardHeight))
 	if marked {
 		card = card.Background(paint(fluidui.ColorSecondary))
 	}

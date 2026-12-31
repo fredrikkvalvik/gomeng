@@ -14,7 +14,6 @@ import (
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/data"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
-	"github.com/fredrikkvalvik/gomeng/protocol"
 )
 
 // command is something the user can do. It is registered once, for the kind of thing that it is
@@ -604,52 +603,6 @@ func (m *model) typeKey(of thing) {
 	})
 }
 
-// The choices for a new component: a type, a script by name, or a script that is to be made.
-const (
-	scriptChoice    = "Script: "
-	newScriptChoice = "new script"
-)
-
-func componentChoices(components, scripts []string) []fluidui.SelectOption {
-	var options []fluidui.SelectOption
-	for _, name := range components {
-		if name != "Script" {
-			options = append(options, fluidui.SelectOption{Value: name, Label: name})
-		}
-	}
-	for _, name := range scripts {
-		options = append(options, fluidui.SelectOption{Value: scriptChoice + name, Label: scriptChoice + name})
-	}
-	return append(options, fluidui.SelectOption{Value: newScriptChoice, Label: "New Script…"})
-}
-
-// addComponent puts a new component after the others of the selected entity.
-func (m *model) addComponent(choice string) {
-	m.mu.Lock()
-	state := m.state
-	m.mu.Unlock()
-	if state == nil {
-		return
-	}
-	if choice == newScriptChoice {
-		m.newScript.begin(state.ID)
-		return
-	}
-	component := scene.ComponentData{Type: choice}
-	if name, isScript := strings.CutPrefix(choice, scriptChoice); isScript {
-		component = session.ScriptComponent(name)
-	}
-	at := len(state.Components)
-	in3D := slices.ContainsFunc(state.Components, func(c protocol.ComponentState) bool { return c.Type == "Transform3D" })
-	if scene.NeedsSpace(choice) && !in3D {
-		if m.edit(scene.AddComponent{Entity: state.ID, Index: at, Component: scene.ComponentData{Type: "Transform3D"}}) != nil {
-			return
-		}
-		at++
-	}
-	_ = m.edit(scene.AddComponent{Entity: state.ID, Index: at, Component: component}) // edit shows the error
-}
-
 // save writes everything that has changed, and first counts what the user is
 // typing. It reports false if that failed or needs a decision.
 func (m *model) save() bool {
@@ -779,6 +732,7 @@ func dialogs(m *model) []fluidui.Element {
 		newProjectDialog(m),
 		settingsDialog(m),
 		finderDialog(m),
+		componentPickerDialog(m),
 		question("leaving", "Save your edits?", "Some of them are not saved yet, and would be lost.", m.leaving,
 			fluidui.Button("Don't save").ID("leaving-discard").Variant(fluidui.Destructive).OnClick(m.goOn),
 			fluidui.Button("Save").ID("leaving-save").OnClick(func() {

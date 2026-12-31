@@ -77,7 +77,7 @@ func (m *model) register() {
 	m.focusedThing, m.selectedThing = m.thingWithFocus, m.lookedAt
 	m.performOver = func(is func(command) bool) bool { return m.finder.open.Get() && m.finder.perform(is) }
 
-	m.dialogs = append(m.dialogs, m.leaving, m.conflict, m.renaming, m.copying, m.clearing, m.exporting.open, m.creating.open, m.code.open, m.finder.open)
+	m.dialogs = append(m.dialogs, m.leaving, m.conflict, m.renaming, m.copying, m.clearing, m.exporting.open, m.creating.open, m.code.open, m.finder.open, m.adding.open)
 	m.keyDown, m.keyUp = m.keyInScene, m.takeBackFocus
 	m.grids = func() []*entryGrid {
 		all := []*entryGrid{m.data.entryGrid, m.sheets.entryGrid}

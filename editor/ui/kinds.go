@@ -33,7 +33,50 @@ var (
 	modelMark    = mark{lucide.Box, fileInk}
 	soundMark    = mark{lucide.Volume2, fileInk}
 	fontMark     = mark{lucide.Type, fileInk}
+
+	newScriptMark = mark{lucide.Plus, fileInk}
+	packageMark   = mark{lucide.Package, templateInk} // of a component that a package brings
 )
+
+// componentMarks are those of the components of the engine.
+var componentMarks = map[string]mark{
+	"Sprite":     {lucide.Image, sceneInk},
+	"Tilemap":    {lucide.Grid3x3, sceneInk},
+	"Text":       {lucide.Type, sceneInk},
+	"Camera":     {lucide.Video, sceneInk},
+	"DepthSort":  {lucide.Layers, sceneInk},
+	"Projection": {lucide.Diamond, sceneInk},
+	"Fixed":      {lucide.Pin, sceneInk},
+
+	"Transform3D":  {lucide.Move3d, sceneInk},
+	"Shape":        {lucide.Shapes, sceneInk},
+	"Model":        {lucide.Box, sceneInk},
+	"Light":        {lucide.Sun, sceneInk},
+	"Camera3D":     {lucide.Camera, sceneInk},
+	"Surroundings": {lucide.CloudSun, sceneInk},
+	"Shading":      {lucide.Contrast, sceneInk},
+	"Facing":       {lucide.Rotate3d, sceneInk},
+	"View3D":       {lucide.PictureInPicture, sceneInk},
+
+	"Panel":  {lucide.Square, sceneInk},
+	"Button": {lucide.SquareMousePointer, sceneInk},
+	"Stack":  {lucide.Rows3, sceneInk},
+	"Anchor": {lucide.Anchor, sceneInk},
+	"Window": {lucide.AppWindow, sceneInk},
+	"Menu":   {lucide.Menu, sceneInk},
+	"Theme":  {lucide.Palette, sceneInk},
+
+	"Area":     {lucide.MousePointerClick, sceneInk},
+	"Realtime": {lucide.Timer, sceneInk},
+}
+
+// componentMark returns the mark of a type of component. Those of packages have the same.
+func componentMark(component string) mark {
+	if m, ok := componentMarks[component]; ok {
+		return m
+	}
+	return packageMark
+}
 
 const markSize = 14
 

@@ -71,8 +71,9 @@ type Projection struct {
 // counts, and what moves with it stays with it. A Tilemap is sorted row by row.
 type DepthSort struct{}
 
-// Button can be pressed, with the mouse or in a Menu, and tells a script. That gets the
-// message Pressed. The button looks like a Panel, and changes its look by itself.
+// Button can be pressed, and tells a script. The user does that with the mouse or in a Menu,
+// and the script gets the message Pressed. A button looks like a Panel, and changes its look by
+// itself.
 type Button struct {
 	Size     Vec2     `least:"0"`       // width and height, in pixels; 0 for those of the image
 	Image    ImageRef `optional:"true"` // a PNG file in the game's folder; empty for a plain Color, or for the look of the Theme
@@ -85,9 +86,9 @@ type Button struct {
 	Disabled bool     // the button is there, but cannot be pressed
 }
 
-// Window keeps keys and the mouse from everything behind the entity while it is shown, such
-// as a question that waits for an answer. Only the entity and what moves with it get them. If
-// several are shown, the topmost does.
+// Window stops the user from doing anything behind the entity while it is shown, such as a
+// question that waits for an answer. Only the entity and what moves with it get keys and the
+// mouse. If several are shown, the topmost does.
 type Window struct{}
 
 // Menu lets the user move between the buttons on and below the entity with the

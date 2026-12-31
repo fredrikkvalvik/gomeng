@@ -118,6 +118,19 @@ way = [3, 0.0]
 flag = "red"
 `
 
+func TestGroups(t *testing.T) {
+	types := EngineTypes().Described([]api.ComponentType{{Name: "wind.Sail"}, {Name: "tides.Moon"}, {Name: "wind.Kite"}})
+	assert.Equal(t, []Group{
+		{"2D", []string{"Camera", "DepthSort", "Fixed", "Projection", "Sprite", "Text", "Tilemap"}},
+		{"3D", []string{"Camera3D", "Facing", "Light", "Model", "Shading", "Shape", "Surroundings", "Transform3D", "View3D"}},
+		{"Interface", []string{"Anchor", "Button", "Menu", "Panel", "Stack", "Theme", "Window"}},
+		{"General", []string{"Area", "Realtime"}},
+		{"tides", []string{"tides.Moon"}},
+		{"wind", []string{"wind.Kite", "wind.Sail"}},
+		{"Scripts", []string{"Script"}},
+	}, types.Groups())
+}
+
 // The game has the struct, and the editor only its description. Both must do the same.
 func TestComponentsOfPackages(t *testing.T) {
 	sail := sailType(t)

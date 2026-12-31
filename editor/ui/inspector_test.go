@@ -274,11 +274,7 @@ func TestAddAndRemoveComponents(t *testing.T) {
 	editortest.Run(t, yard, func(t *testing.T, e *editortest.Editor) {
 		e.Entity("Other", func(other *editortest.Entity) {
 			other.Select()
-			assert.Equal(t, []string{
-				"Anchor", "Area", "Button", "Camera", "Camera3D", "DepthSort", "Facing", "Fixed", "Light", "Menu", "Model", "Panel", "Projection",
-				"Realtime", "Shading", "Shape", "Sprite", "Stack", "Surroundings", "Text", "Theme", "Tilemap", "Transform3D", "View3D", "Window", "particles.Emitter", "ui_test.Buoy", "ui_test.Lid", "Script: Guard", "Script: Herald", "Script: Trail", "Script: Walker", "New Script…",
-			}, e.Choices("Add component"))
-			e.Choose("Add component", "Script: Walker")
+			e.Choose("Add component", "Walker")
 			assert.Equal(t, []string{"Sprite", "Walker"}, other.Components())
 			e.Click("Remove Sprite")
 			assert.Equal(t, []string{"Walker"}, other.Components())

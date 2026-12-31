@@ -24,6 +24,7 @@ type componentType struct {
 	fresh  []api.Field // what a new one has, for all fields in their order
 	strict []strictField
 	in     string // see api.ComponentType
+	group  string // of the engine; empty for a type of a package
 }
 
 // strictField is a field that cannot have every value of its Go type.
@@ -43,45 +44,54 @@ func strictIn(t reflect.Type, fields []api.FieldShape) (strict []strictField) {
 	return strict
 }
 
+// The groups that the components of the engine are in, for who chooses one: see Groups.
+const (
+	in2D        = "2D"
+	in3D        = "3D"
+	ofInterface = "Interface"
+	general     = "General"
+	ofScripts   = "Scripts"
+)
+
 // engineTypes is what EngineTypes returns.
 var engineTypes = func() *Catalogue {
 	c := &Catalogue{types: map[string]componentType{}}
-	add(c, "Sprite", Sprite{})
-	add(c, "Script", Script{})
-	add(c, "Text", Text{Text: "Text", Align: api.TextCenter})
-	add(c, "Camera", Camera{Zoom: 1})
-	add(c, "Fixed", Fixed{})
-	add(c, "Area", Area{})
-	add(c, "Realtime", Realtime{})
-	add(c, "DepthSort", DepthSort{})
-	add(c, "Projection", Projection{Right: api.Vec2{X: 1, Y: 0.5}, Down: api.Vec2{X: -1, Y: 0.5}}) // isometric
-	add(c, "Transform3D", Transform3D{Scale: api.Vec3{X: 1, Y: 1, Z: 1}})
-	add(c, "Facing", Facing{Turn: api.TurnUpright})
-	add(c, "Shape", Shape{Form: api.FormBox, Size: api.Vec3{X: 1, Y: 1, Z: 1}, Color: "#c8c8c8"})
-	add(c, "Model", Model{Rate: 1})
-	add(c, "Light", Light{Color: "#ffffff", Strength: 0.8, Shadows: true, Reach: 40})
-	add(c, "Shading", Shading{Lit: true, Shadow: true})
-	add(c, "Surroundings", Surroundings{Sky: "#8fb8de", Light: "#9aa2b4", Fog: "#8fb8de", FogStart: 20})
-	add(c, "Camera3D", Camera3D{Angle: 45, Height: 10, Far: 200, Screen: true})
-	add(c, "View3D", View3D{Size: api.Vec2{X: 160, Y: 90}})
-	add(c, "Tilemap", newTilemap())
-	add(c, "Panel", Panel{Size: api.Vec2{X: 100, Y: 60}})
-	add(c, "Button", Button{Size: api.Vec2{X: 80, Y: 20}})
-	add(c, "Window", Window{})
-	add(c, "Menu", Menu{})
-	add(c, "Theme", Theme{})
-	add(c, "Stack", Stack{Direction: api.DirectionColumn, Gap: 4, Padding: 8, Align: api.StackCenter})
-	add(c, "Anchor", Anchor{Side: api.SideCenter})
+	add(c, in2D, "Sprite", Sprite{})
+	add(c, ofScripts, "Script", Script{})
+	add(c, in2D, "Text", Text{Text: "Text", Align: api.TextCenter})
+	add(c, in2D, "Camera", Camera{Zoom: 1})
+	add(c, in2D, "Fixed", Fixed{})
+	add(c, general, "Area", Area{})
+	add(c, general, "Realtime", Realtime{})
+	add(c, in2D, "DepthSort", DepthSort{})
+	add(c, in2D, "Projection", Projection{Right: api.Vec2{X: 1, Y: 0.5}, Down: api.Vec2{X: -1, Y: 0.5}}) // isometric
+	add(c, in3D, "Transform3D", Transform3D{Scale: api.Vec3{X: 1, Y: 1, Z: 1}})
+	add(c, in3D, "Facing", Facing{Turn: api.TurnUpright})
+	add(c, in3D, "Shape", Shape{Form: api.FormBox, Size: api.Vec3{X: 1, Y: 1, Z: 1}, Color: "#c8c8c8"})
+	add(c, in3D, "Model", Model{Rate: 1})
+	add(c, in3D, "Light", Light{Color: "#ffffff", Strength: 0.8, Shadows: true, Reach: 40})
+	add(c, in3D, "Shading", Shading{Lit: true, Shadow: true})
+	add(c, in3D, "Surroundings", Surroundings{Sky: "#8fb8de", Light: "#9aa2b4", Fog: "#8fb8de", FogStart: 20})
+	add(c, in3D, "Camera3D", Camera3D{Angle: 45, Height: 10, Far: 200, Screen: true})
+	add(c, in3D, "View3D", View3D{Size: api.Vec2{X: 160, Y: 90}})
+	add(c, in2D, "Tilemap", newTilemap())
+	add(c, ofInterface, "Panel", Panel{Size: api.Vec2{X: 100, Y: 60}})
+	add(c, ofInterface, "Button", Button{Size: api.Vec2{X: 80, Y: 20}})
+	add(c, ofInterface, "Window", Window{})
+	add(c, ofInterface, "Menu", Menu{})
+	add(c, ofInterface, "Theme", Theme{})
+	add(c, ofInterface, "Stack", Stack{Direction: api.DirectionColumn, Gap: 4, Padding: 8, Align: api.StackCenter})
+	add(c, ofInterface, "Anchor", Anchor{Side: api.SideCenter})
 	return c
 }()
 
 // EngineTypes returns a catalogue with the components of the engine only.
 func EngineTypes() *Catalogue { return engineTypes }
 
-// add makes a struct of the engine available. The name is what scene files use; changing it
-// breaks them. New components begin as a copy of start, and so do fields that a file does
-// not have.
-func add[T any](c *Catalogue, name string, start T) {
+// add makes a struct of the engine available, in a group. The name is what scene files use;
+// changing it breaks them. New components begin as a copy of start, and so do fields that a
+// file does not have.
+func add[T any](c *Catalogue, group, name string, start T) {
 	fields, err := value.EngineFields(reflect.TypeFor[T]())
 	if err != nil {
 		panic(fmt.Sprintf("scene: component %s: %v", name, err))
@@ -101,7 +111,7 @@ func add[T any](c *Catalogue, name string, start T) {
 	if name == "Script" {
 		fields = nil // they are those of the script
 	}
-	c.types[name] = componentType{in: value.NameOf(reflect.TypeFor[T]()), fields: fields, fresh: fresh, strict: strictIn(reflect.TypeFor[T](), fields), make: func() any {
+	c.types[name] = componentType{group: group, in: value.NameOf(reflect.TypeFor[T]()), fields: fields, fresh: fresh, strict: strictIn(reflect.TypeFor[T](), fields), make: func() any {
 		data := start
 		return &data
 	}}
@@ -128,6 +138,34 @@ func (c *Catalogue) Described(types []api.ComponentType) *Catalogue {
 
 // Names returns the names of all types, sorted.
 func (c *Catalogue) Names() []string { return slices.Sorted(maps.Keys(c.types)) }
+
+// Group is types of components that belong together, for who chooses one.
+type Group struct {
+	Name  string
+	Types []string // sorted
+}
+
+// Groups returns all types in their groups: those of the engine, one for each package with the
+// name of that, and at last the one with Script.
+func (c *Catalogue) Groups() []Group {
+	types := map[string][]string{}
+	for _, name := range c.Names() {
+		group := c.types[name].group
+		if group == "" {
+			group, _, _ = strings.Cut(name, ".")
+		}
+		types[group] = append(types[group], name)
+	}
+	first := []string{in2D, in3D, ofInterface, general}
+	packages := slices.DeleteFunc(slices.Sorted(maps.Keys(types)), func(group string) bool {
+		return group == ofScripts || slices.Contains(first, group)
+	})
+	var groups []Group
+	for _, name := range slices.Concat(first, packages, []string{ofScripts}) {
+		groups = append(groups, Group{name, types[name]})
+	}
+	return groups
+}
 
 // Has says if there is a type with that name.
 func (c *Catalogue) Has(name string) bool { _, ok := c.types[name]; return ok }

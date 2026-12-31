@@ -103,12 +103,8 @@ func (s *Scope) Choices(target any) (names []string) {
 	for _, n := range e.menuItems() {
 		names = append(names, n.Name)
 	}
-	if _, isDialog := e.dialog(); isDialog {
-		for _, n := range e.part("Cards", isPart).nodes() {
-			if n.Role == fluidui.AccessibilityText {
-				names = append(names, n.Name)
-			}
-		}
+	if _, isDialog := e.dialog(); isDialog && len(names) == 0 {
+		names = e.Cards()
 	}
 	if len(names) == 0 {
 		e.fail("%s has no choices", targetOf(target).text)
@@ -116,4 +112,15 @@ func (s *Scope) Choices(target any) (names []string) {
 	e.key("escape")
 	e.settle()
 	return names
+}
+
+// Cards returns what can be read on the cards of a dialog or a panel, and between them.
+func (s *Scope) Cards() (texts []string) {
+	s.e.t.Helper()
+	for _, n := range s.e.part("Cards", isPart).nodes() {
+		if n.Role == fluidui.AccessibilityText {
+			texts = append(texts, n.Name)
+		}
+	}
+	return texts
 }

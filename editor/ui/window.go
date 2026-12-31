@@ -427,14 +427,6 @@ func rowElement(m *workbench, r row) fluidui.Element {
 	return lineOf(r, parts...)
 }
 
-// addComponentElement is the menu for a new component, or the name of a new script.
-func addComponentElement(m *model, r row) fluidui.Element {
-	menu := fluidui.NewDropdownMenu(r.label, fluidui.DropdownMenuProps{Variant: fluidui.Outline, OnAction: m.addComponent}).
-		ID("add-component").BindOptions(m.choices).
-		BindVisible(fluidui.Computed(m.newScript.entity, func(entity string) bool { return entity == "" }))
-	return fluidui.FlexRow(menu, m.newScript.nameField()).Justify(fluidui.JustifyCenter).Padding(2 * space).NoShrink()
-}
-
 // rowLabel is the name in front of the controls of a row.
 func rowLabel(m *workbench, r row) fluidui.Element {
 	width := float64(labelWidth)

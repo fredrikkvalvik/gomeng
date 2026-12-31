@@ -54,7 +54,7 @@ func TestAComponentOfAPackageThatIsGone(t *testing.T) {
 			e.Game.ChangeTypes(func(types *api.Types) { types.Components = nil })
 			assert.True(t, e.Sees("The game has no ui_test.Buoy"))
 			assert.Equal(t, "40", e.Value("Rope X"), "what the file says stays")
-			assert.NotContains(t, e.Choices("Add component"), "ui_test.Buoy")
+			assert.Empty(t, addable(e, "buoy"))
 		})
 	})
 }

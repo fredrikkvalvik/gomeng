@@ -32,7 +32,7 @@ const (
 	referenceRow
 	spriteRow  // the picture of a Sprite
 	paletteRow // the tiles of a Tilemap
-	addRow     // the menu for a new component
+	addRow     // the button for a new component
 	itemsRow   // an itemList
 	useRow     // a place that uses the entry, to go there
 	noteRow    // a text

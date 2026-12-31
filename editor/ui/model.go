@@ -75,8 +75,7 @@ type model struct {
 	lentFocus bool                    // the scene has the focus of the list while F is held
 	ownView3D fluidui.Ref[bool]       // that is so now: never while the game plays
 	brushText *fluidui.Property[string]
-	hasEntity *fluidui.Property[bool]             // one is selected that can be edited
-	choices   fluidui.Ref[[]fluidui.SelectOption] // of components to add
+	hasEntity *fluidui.Property[bool] // one is selected that can be edited
 	// The table that is in the middle in place of the scene, or nothing.
 	middle        *fluidui.Property[string]
 	tableInMiddle fluidui.Ref[bool]
@@ -115,6 +114,7 @@ type model struct {
 	tree      *entityTree
 	list      *projectList
 	newScript *newScript
+	adding    *componentPicker
 	trail     *trail
 	data      *dataTable // the one in the middle
 	sheets    *sheetEditor
@@ -171,6 +171,7 @@ func newModel() *model {
 	m.tree = &entityTree{model: m, unfolded: map[string]bool{}, renaming: fluidui.NewProperty(""), name: fluidui.NewProperty("")}
 	m.list = newProjectList(m)
 	m.newScript = newNewScript(m)
+	m.adding = newComponentPicker(m)
 	m.trail = newTrail()
 	m.data = newDataTable(m, gridID, m.middle)
 	m.tableInMiddle = fluidui.Computed(m.data.opened, func(t session.Table) bool { return t.Name != "" })
@@ -192,7 +193,6 @@ func newModel() *model {
 	both := func(a, b bool) bool { return a && b }
 	m.ownView3D = fluidui.Computed2(fluidui.Computed2(m.has3D, m.ownEye, both), m.playing, func(own, playing bool) bool { return own && !playing })
 	m.shownLog = fluidui.Computed2(m.logged, m.onlyProblems, filterLog)
-	m.choices = fluidui.Computed2(m.addable, m.scripts, componentChoices)
 	m.register()
 	return m
 }

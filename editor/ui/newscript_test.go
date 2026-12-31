@@ -50,7 +50,7 @@ func TestMakeAScript(t *testing.T) {
 			e.Game.Reload("")
 			assert.Equal(t, []string{"Sprite", "BigBird"}, other.Components())
 			assert.True(t, e.Sees("Script: BigBird"))
-			assert.Contains(t, e.Choices("Add component"), "Script: BigBird")
+			assert.Equal(t, []string{"BigBird", "Scripts"}, addable(e, "bird"))
 
 			e.Press("cmd+z")
 			assert.Equal(t, []string{"Sprite"}, other.Components(), "it was one step")
@@ -116,7 +116,7 @@ func TestTheNameIsForOneEntity(t *testing.T) {
 		assert.False(t, e.Sees(nameOfScript))
 		assert.True(t, e.Sees("Add component"))
 		e.Game.Reload("")
-		assert.NotContains(t, e.Choices("Add component"), "Script: Bird")
+		assert.Empty(t, addable(e, "bird"))
 	})
 }
 
@@ -134,7 +134,7 @@ func TestANewScriptWhileAnotherHasAMistake(t *testing.T) {
 			e.Game.Reload("")
 			assert.False(t, e.Sees("syntax error"))
 			assert.Equal(t, []string{"Sprite"}, other.Components(), "nothing comes by itself any more")
-			e.Choose("Add component", "Script: Bird")
+			e.Choose("Add component", "Bird")
 			assert.Equal(t, []string{"Sprite", "Bird"}, other.Components())
 		})
 	})

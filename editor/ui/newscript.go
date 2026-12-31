@@ -6,7 +6,7 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/fluidui"
 )
 
-// newScript is the name of a new script, which the user types in the place of the menu Add
+// newScript is the name of a new script, which the user types in the place of the button Add
 // component.
 type newScript struct {
 	m      *model
