@@ -8,7 +8,6 @@ import (
 	"maps"
 	"math"
 	"slices"
-	"strings"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/lacks"
@@ -298,12 +297,6 @@ func (g *game) check(c *scene.Component) error {
 		return checkColors(data.Color, data.Border)
 	case *scene.Theme:
 		return errors.Join(checkColors(data.TextColor), g.fonts.load(data.Font)) // also without one
-	case *scene.Stack:
-		return errors.Join(
-			oneOf("the direction of a stack", data.Direction, scene.DirectionColumn, scene.DirectionRow),
-			oneOf("the align of a stack", data.Align, scene.AlignStart, scene.AlignCenter, scene.AlignEnd))
-	case *scene.Anchor:
-		return oneOf("the side of an anchor", data.Side, scene.Sides...)
 	}
 	return nil
 }
@@ -316,13 +309,6 @@ func checkColors(colors ...string) error {
 		}
 	}
 	return nil
-}
-
-func oneOf(what, value string, choices ...string) error {
-	if slices.Contains(choices, value) {
-		return nil
-	}
-	return fmt.Errorf("%s must be one of %s, not %q", what, strings.Join(choices, ", "), value)
 }
 
 // wishes are what scripts have asked for. They are carried out at the end of

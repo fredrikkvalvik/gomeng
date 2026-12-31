@@ -53,28 +53,6 @@ type Script struct {
 	Fields api.Value // a struct with the exported fields to set
 }
 
-// The ways to align a Text: which part of it is at the entity's position.
-const (
-	AlignLeft   = "left"
-	AlignCenter = "center"
-	AlignRight  = "right"
-)
-
-// The directions of a Stack.
-const (
-	DirectionColumn = "column"
-	DirectionRow    = "row"
-)
-
-// The ways to align the children of a Stack, besides AlignCenter.
-const (
-	AlignStart = "start"
-	AlignEnd   = "end"
-)
-
-// Sides are where an Anchor can be.
-var Sides = []string{"top left", "top", "top right", "left", "center", "right", "bottom left", "bottom", "bottom right"}
-
 // Fields returns everything there is to store about the component.
 func (c *Component) Fields() ([]api.Field, error) {
 	if c.Data == nil {

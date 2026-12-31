@@ -92,15 +92,15 @@ func TestCamera(t *testing.T) {
 
 func TestText(t *testing.T) {
 	f := newFonts(anywhere{}, false)
-	words := &scene.Text{Text: "Hello", Size: 20, Color: "#ffcc0080", Align: scene.AlignLeft}
+	words := &scene.Text{Text: "Hello", Size: 20, Color: "#ffcc0080", Align: api.TextLeft}
 	require.NoError(t, f.check(words))
 	left := f.visual(words, 1).area()
 	assert.Zero(t, left.Min.X)
 	assert.Greater(t, left.Max.X, 30.0)
 	assert.Equal(t, -left.Min.Y, left.Max.Y)
-	words.Align = scene.AlignRight
+	words.Align = api.TextRight
 	assert.Equal(t, -left.Max.X, f.visual(words, 1).area().Min.X)
-	words.Align, words.Text = scene.AlignCenter, "Hello\nHello"
+	words.Align, words.Text = api.TextCenter, "Hello\nHello"
 	lines := f.visual(words, 1).area()
 	assert.InDelta(t, left.Max.X/2, lines.Max.X, 1e-9)
 	assert.InDelta(t, 25, (lines.Max.Y-left.Max.Y)*2, 1e-9, "a line more")
@@ -108,9 +108,8 @@ func TestText(t *testing.T) {
 	assert.Nil(t, f.visual(words, 1))
 
 	for wrong, broken := range map[string]scene.Text{
-		"#ffcc00":   {Size: 20, Color: "red", Align: scene.AlignLeft},
-		"left":      {Size: 20, Color: "#ffffff", Align: "middle"},
-		"load font": {Size: 20, Color: "#ffffff", Align: scene.AlignLeft, Font: api.RefTo[api.FontRef]("missing.ttf")},
+		"#ffcc00":   {Size: 20, Color: "red", Align: api.TextLeft},
+		"load font": {Size: 20, Color: "#ffffff", Align: api.TextLeft, Font: api.RefTo[api.FontRef]("missing.ttf")},
 	} {
 		assert.ErrorContains(t, f.check(&broken), wrong)
 	}
@@ -138,7 +137,7 @@ func TestWholeSteps(t *testing.T) {
 
 func TestPixelFont(t *testing.T) {
 	f := newFonts(anywhere{}, true)
-	words := &scene.Text{Text: "Gold", Font: api.PixelFont, Color: "#ffffff", Align: scene.AlignLeft}
+	words := &scene.Text{Text: "Gold", Font: api.PixelFont, Color: "#ffffff", Align: api.TextLeft}
 	for size, want := range map[float64]api.Vec2{
 		8: {X: 20, Y: 8}, 10: {X: 24, Y: 10}, 7: {X: 20, Y: 8}, 16: {X: 40, Y: 16}, 24: {X: 60, Y: 24}, 2: {X: 20, Y: 8},
 	} {

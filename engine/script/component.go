@@ -58,6 +58,14 @@ type (
 	Stack = api.Stack
 	// Anchor keeps the entity at a side of its parent or the screen.
 	Anchor = api.Anchor
+	// TextAlign is which side the lines of a Text keep to.
+	TextAlign = api.TextAlign
+	// Direction is which way the children of a Stack go.
+	Direction = api.Direction
+	// StackAlign is where the smaller children of a Stack go.
+	StackAlign = api.StackAlign
+	// Side is where an Anchor keeps the entity.
+	Side = api.Side
 )
 
 const (
@@ -70,6 +78,27 @@ const (
 	FormBall     = api.FormBall
 	FormCylinder = api.FormCylinder
 	FormPlane    = api.FormPlane
+
+	TextLeft   = api.TextLeft
+	TextCenter = api.TextCenter
+	TextRight  = api.TextRight
+
+	DirectionColumn = api.DirectionColumn // down
+	DirectionRow    = api.DirectionRow    // to the right
+
+	StackStart  = api.StackStart // to the left in a column, and to the top in a row
+	StackCenter = api.StackCenter
+	StackEnd    = api.StackEnd
+
+	SideTopLeft     = api.SideTopLeft
+	SideTop         = api.SideTop
+	SideTopRight    = api.SideTopRight
+	SideLeft        = api.SideLeft
+	SideCenter      = api.SideCenter
+	SideRight       = api.SideRight
+	SideBottomLeft  = api.SideBottomLeft
+	SideBottom      = api.SideBottom
+	SideBottomRight = api.SideBottomRight
 )
 
 // Get returns a copy of an entity's component, or false if it has none of that

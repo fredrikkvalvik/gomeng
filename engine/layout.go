@@ -1,6 +1,8 @@
 package engine
 
 import (
+	"slices"
+
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/draw"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
@@ -128,7 +130,7 @@ func inParent(e *scene.Entity, b box) box {
 // stack places children and returns the size of all of them together. Those that are 3D
 // have a place of their own.
 func (a *arranger) stack(children []*scene.Entity, s *scene.Stack) api.Vec2 {
-	row := s.Direction == scene.DirectionRow
+	row := s.Direction == api.DirectionRow
 	// Along is the direction of the stack, and across the other one.
 	turn := func(v api.Vec2) (along, across float64) {
 		if row {
@@ -167,9 +169,9 @@ func (a *arranger) stack(children []*scene.Entity, s *scene.Stack) api.Vec2 {
 	for _, i := range items {
 		across := -i.across / 2
 		switch s.Align {
-		case scene.AlignStart:
+		case api.StackStart:
 			across = -width/2 + s.Padding
-		case scene.AlignEnd:
+		case api.StackEnd:
 			across = width/2 - s.Padding - i.across
 		}
 		corner := api.Vec2{X: across, Y: at}
@@ -202,15 +204,11 @@ func (a *arranger) anchor(e *scene.Entity, anchor *scene.Anchor) {
 	})
 }
 
-// sideOf returns where one of scene.Sides is, from 0 at the left or the top to
-// 1 at the right or the bottom.
-func sideOf(side string) (x, y float64) {
-	for i, s := range scene.Sides {
-		if s == side {
-			return float64(i%3) / 2, float64(i/3) / 2
-		}
-	}
-	return 0.5, 0.5
+// sideOf returns where a side is, from 0 at the left or the top to 1 at the right or the
+// bottom.
+func sideOf(side api.Side) (x, y float64) {
+	i := max(slices.Index(side.Choices(), string(side)), 0)
+	return float64(i%3) / 2, float64(i/3) / 2
 }
 
 // put moves an entity so that the corner of its box is at a place, a whole number

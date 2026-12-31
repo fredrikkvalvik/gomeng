@@ -47,7 +47,7 @@ var engineTypes = func() *Catalogue {
 	c := &Catalogue{types: map[string]componentType{}}
 	add(c, "Sprite", Sprite{})
 	add(c, "Script", Script{})
-	add(c, "Text", Text{Text: "Text", Align: AlignCenter})
+	add(c, "Text", Text{Text: "Text", Align: api.TextCenter})
 	add(c, "Camera", Camera{Zoom: 1})
 	add(c, "Fixed", Fixed{})
 	add(c, "Area", Area{})
@@ -69,8 +69,8 @@ var engineTypes = func() *Catalogue {
 	add(c, "Window", Window{})
 	add(c, "Menu", Menu{})
 	add(c, "Theme", Theme{})
-	add(c, "Stack", Stack{Direction: DirectionColumn, Gap: 4, Padding: 8, Align: AlignCenter})
-	add(c, "Anchor", Anchor{Side: "center"})
+	add(c, "Stack", Stack{Direction: api.DirectionColumn, Gap: 4, Padding: 8, Align: api.StackCenter})
+	add(c, "Anchor", Anchor{Side: api.SideCenter})
 	return c
 }()
 

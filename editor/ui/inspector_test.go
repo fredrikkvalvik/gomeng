@@ -258,6 +258,35 @@ func TestAddAndRemoveComponents(t *testing.T) {
 	})
 }
 
+func TestFieldsThatTakeSomeWordsHaveAMenu(t *testing.T) {
+	editortest.Run(t, stacked, func(t *testing.T, e *editortest.Editor) {
+		e.Entity("Shelf", func(shelf *editortest.Entity) {
+			shelf.Select()
+			for _, component := range []string{"Text", "Anchor"} {
+				e.Choose("Add component", component)
+			}
+			for _, c := range []struct {
+				field, choice string
+				all           []string
+			}{
+				{"Direction", "row", api.Direction("").Choices()},
+				{"Side", "bottom right", api.Side("").Choices()},
+			} {
+				shelf.Field(c.field, func(field *editortest.Field) {
+					e.Panel("Inspector", func(form *editortest.Scope) { assert.Equal(t, c.all, form.Choices(c.field)) })
+					field.Choose(c.choice)
+					assert.Equal(t, c.choice, field.InGame())
+				})
+			}
+			e.Click("Remove Stack") // or there are two fields called Align
+			shelf.Field("Align", func(align *editortest.Field) {
+				align.Choose("right")
+				assert.Equal(t, "right", align.InGame())
+			})
+		})
+	})
+}
+
 func TestComponentsThatNeedAPlaceIn3D(t *testing.T) {
 	editortest.Run(t, yard, func(t *testing.T, e *editortest.Editor) {
 		e.Click("Add entity")

@@ -57,7 +57,7 @@ func TestOwnButton(t *testing.T) {
 func TestOwnRow(t *testing.T) {
 	h := newHand(t,
 		withScript(part(t, "line", ""), "Line"), part(t, "a", "line", panel(10, 10)), part(t, "in", "a", panel(99, 99)),
-		part(t, "b", "line", &scene.Text{Text: "Words", Size: 10, Align: scene.AlignLeft}), part(t, "c", "line", panel(20, 6)))
+		part(t, "b", "line", &scene.Text{Text: "Words", Size: 10, Align: api.TextLeft}), part(t, "c", "line", panel(20, 6)))
 	h.sets("line", "Gap", number(2))
 	h.g.Entity("c").Transform.Scale = api.Vec2{X: 2, Y: 1}
 	h.g.step(0.1)
@@ -132,7 +132,7 @@ func TestPointer(t *testing.T) {
 
 func TestSet(t *testing.T) {
 	logs := logged(t)
-	h := newHand(t, withScript(part(t, "looker", "", &scene.Text{Text: "Hi", Align: scene.AlignLeft}, &scene.Anchor{Side: "left"}), "Looker"))
+	h := newHand(t, withScript(part(t, "looker", "", &scene.Text{Text: "Hi", Align: api.TextLeft}, &scene.Anchor{Side: "left"}), "Looker"))
 	add(t, h.g, withScript(scene.EntityData{ID: "camera", Name: "camera", Transform: scene.NewTransform(), Components: []scene.ComponentData{{Type: "Camera"}}}, "Looker"))
 	left := h.places("looker")[0]
 	h.sets("looker", "Side", textValue("right"))
@@ -148,7 +148,7 @@ func TestSet(t *testing.T) {
 
 	h.sets("looker", "Side", textValue("nowhere"))
 	h.g.step(0.1)
-	assert.Equal(t, "right", scene.ComponentsOf[scene.Anchor](h.g.Entity("looker"))[0].Side)
+	assert.Equal(t, api.SideRight, scene.ComponentsOf[scene.Anchor](h.g.Entity("looker"))[0].Side)
 	assert.Contains(t, logs.String(), "anchor not changed")
 
 	e, _ := h.g.forScripts(h.g.Entity("camera"))
