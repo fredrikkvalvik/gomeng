@@ -14,14 +14,17 @@ var flat = script.Plane{X: script.Vec3{X: 1}, Y: script.Vec3{Y: 1}}
 // for the Area, and a cone as wide as the Spread. The cone is as long as the way of a particle in its
 // Lifetime, without Gravity, so its tip has the Direction and the Speed.
 func shapeStart(t *script.Tool, p *Part) {
-	goes := preparedPart{Part: p}.step(p.Lifetime, false).goes
-	if !(goes > 0) {
-		goes = 1
+	reachPerSpeed := preparedPart{Part: p}.step(p.Lifetime, false).goes
+	if !(reachPerSpeed > 0) {
+		reachPerSpeed = 1
 	}
-	if g := t.Handle("Tip", tipOf(p, goes)); g.Moved {
-		p.aim(g.At, goes)
+	// The order of the handles does not matter: only one is dragged at a time, and what is shown
+	// afterwards is from a new run of the tool.
+	way := wayOf(p)
+	tip := way.Mul(p.Speed * reachPerSpeed)
+	if g := t.Handle("Tip", tip); g.Moved {
+		p.aim(g.At, reachPerSpeed)
 	}
-	way, tip := wayOf(p), tipOf(p, goes)
 	if p.Speed > 0 { // or else all of these are in one place
 		// They are not at the end of the sides, so that a cone without a Spread can be opened too.
 		const along = 0.8
@@ -75,13 +78,11 @@ func wayOf(p *Part) script.Vec2 {
 	return way.Unit()
 }
 
-// tipOf returns where the cone ends. goes is how far a particle gets with a Speed of 1.
-func tipOf(p *Part, goes float64) script.Vec2 { return wayOf(p).Mul(p.Speed * goes) }
-
 // aim gives a part the Direction and the Speed that lead to a place. The Direction is a whole number
-// of degrees, and stays the same while only the Speed changes.
-func (p *Part) aim(at script.Vec2, goes float64) {
-	p.Speed = short(at.Length() / goes)
+// of degrees, and stays the same while only the Speed changes. reachPerSpeed is how far a particle
+// gets with a Speed of 1.
+func (p *Part) aim(at script.Vec2, reachPerSpeed float64) {
+	p.Speed = short(at.Length() / reachPerSpeed)
 	if at.Length() == 0 || math.Abs(between(wayOf(p), at)) < 0.5 {
 		return
 	}
