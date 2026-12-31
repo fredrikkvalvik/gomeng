@@ -17,8 +17,10 @@ func inWords(name string) string {
 	begin := 0
 	for i := 1; i < len(letters); i++ {
 		before, now := letters[i-1], letters[i]
-		// The last capital of several begins the next word, as in HTTPServer and 3DView.
-		last := i+1 < len(letters) && unicode.IsUpper(now) && unicode.IsLower(letters[i+1]) && !unicode.IsSpace(before)
+		// The last capital of several begins the next word, as in HTTPServer and 3DView, but not
+		// in EnemyIDs.
+		plural := i+1 < len(letters) && letters[i+1] == 's' && (i+2 == len(letters) || !unicode.IsLower(letters[i+2]))
+		last := i+1 < len(letters) && unicode.IsUpper(now) && unicode.IsLower(letters[i+1]) && !unicode.IsSpace(before) && !(plural && unicode.IsUpper(before))
 		if unicode.IsLower(before) && (unicode.IsUpper(now) || unicode.IsDigit(now)) || last {
 			words, begin = append(words, string(letters[begin:i])), i
 		}
