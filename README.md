@@ -1,13 +1,14 @@
 # Gomeng
 
+> [!WARNING]
+> Work in progress. There are no releases, and anything can change. It is developed on macOS and has barely been tested on Linux and Windows. Exporting games is unfinished.
+
 A game engine and editor written in Go, for 2D, 3D and a mix of both.
 
 - Game behavior is written as Go scripts. They reload while the game runs.
 - Scenes and data are TOML files, edited in a visual editor.
 - Physics, particles, sound, input and saving are separate packages.
 - Scripts and packages can add their own tools and windows to the editor.
-
-**Status:** early and experimental. There are no releases, and anything can change. It is developed on macOS and has barely been tested on Linux and Windows. Exporting games is unfinished.
 
 ## Install
 
