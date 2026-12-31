@@ -66,7 +66,7 @@ type Collider struct {
 	Sensor bool        // the collider notices what touches it but stops nothing, such as a coin or a goal
 	Ledge  bool        // the collider stops only entities that land on it from above
 	// Through lets colliders with the same number pass through each other without touching,
-	// such as a player and her bullets. With 0, the collider passes through nothing.
+	// such as the player and the player's bullets. With 0, the collider passes through nothing.
 	Through  int     `least:"0"`
 	Bounce   float64 `least:"0" most:"1"` // how much speed is left after a collision; 0 is none, 1 is all of it
 	Friction float64 `least:"0"`          // how much sliding along the collider slows entities down; 0 is like ice
