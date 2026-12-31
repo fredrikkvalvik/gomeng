@@ -84,3 +84,7 @@ In a game with effects, such as the one from the guide's chapter about explosion
 6. Open **More** with the small arrow, and rest the mouse on the names of the fields.
 7. Open an effect with **In 3D**. Its background is black. It has no gizmos yet.
 8. Open the workbench of a tower with `mise run editor defense`. It has no sections, and works as before, with the Inspector closed.
+
+### Review
+
+**Step 1, 2026-12-31:** the owner tried it and likes it a lot, above all that each section has its own gizmos. They opened a 3D effect first and missed the gizmos there, so the section Start in 3D comes next, and the gizmos of the other sections after that.
