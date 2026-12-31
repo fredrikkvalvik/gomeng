@@ -40,13 +40,14 @@ vec4 picture(sampler2D image, vec2 source, vec4 color, vec4 distances, float how
 		vec2 kept = seam + clamp((source - seam) / size, -0.5, 0.5);
 		return read(image, mix(source, kept, how), low, high) * tint;
 	}
-	// The picture is made smaller, so many of its pixels fall in this one.
+	// The picture is made smaller, so several of its pixels fall in this one: as many places
+	// are read, up to 4 in each direction.
+	vec2 places = clamp(ceil(vec2(max(abs(across.x), abs(across.y)), max(abs(down.x), abs(down.y)))), 1.0, 4.0);
 	vec4 sum = vec4(0.0);
-	for (int y = 0; y < 4; y++) {
-		for (int x = 0; x < 4; x++) {
-			vec2 at = source + across * ((float(x) + 0.5) / 4.0 - 0.5) + down * ((float(y) + 0.5) / 4.0 - 0.5);
-			sum += read(image, at, low, high);
+	for (float y = 0.5; y < places.y; y++) {
+		for (float x = 0.5; x < places.x; x++) {
+			sum += read(image, source + across * (x / places.x - 0.5) + down * (y / places.y - 0.5), low, high);
 		}
 	}
-	return sum / 16.0 * tint;
+	return sum / (places.x * places.y) * tint;
 }

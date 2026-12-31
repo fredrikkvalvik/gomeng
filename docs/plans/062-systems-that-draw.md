@@ -173,3 +173,5 @@ Steps 1 and 2 are built. What differs from the plan, or was open in it:
 - **`Tool.Row` is not built.** It belongs to the workbench in step 4.
 
 Not tried: the editor and the games in a real window, and how fast it draws. Pictures of both games were made without a window. A flash that is larger than its height above a floor is cut off along a hard line, which is under "Not now".
+
+**Found when the owner tried it:** with Space pressed again and again in 3D, the game got slow. Nearly all of the time was on the graphics card: 1450 particles took 0.2 ms to move, and 17 ms more to draw at 1920 by 1080. Every image made smaller was read 16 times for each pixel, and every particle was drawn twice, the second time for a depth that nobody needs. Without these two it is about 5.5 ms. Computers with a weak graphics card are still to be measured in step 3.

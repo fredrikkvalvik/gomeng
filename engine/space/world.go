@@ -149,7 +149,7 @@ func (w *World) flats(f *Flat, above int) []graphics.Flat {
 	}
 	flats := make([]graphics.Flat, len(f.Drawings))
 	for i, d := range f.Drawings {
-		flats[i] = graphics.Flat{Drawing: d, Plane: f.Plane, Normal: normal, LightAt: lightAt, Above: above + 1}
+		flats[i] = graphics.Flat{Drawing: d, Plane: f.Plane, Normal: normal, LightAt: lightAt, Above: above + 1, NoDepth: f.NoDepth}
 	}
 	return flats
 }

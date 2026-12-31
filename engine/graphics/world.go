@@ -3,6 +3,7 @@ package graphics
 import (
 	_ "embed"
 	"image"
+	"slices"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 
@@ -90,6 +91,9 @@ type Flat struct {
 	// Above is how many others there are on the same plane, solids too, that it must cover.
 	// They would flicker otherwise, like a rug on a floor.
 	Above int
+	// NoDepth is for what never has to hide something that is drawn after it. That saves
+	// drawing it twice.
+	NoDepth bool
 }
 
 // drawnWorld is a World whose vertices wait for Submit.
@@ -111,6 +115,7 @@ type drawnPart struct {
 	alone        *Solid
 
 	picture textured // of flats
+	noDepth bool     // the same
 	look    look     // of solids
 }
 
@@ -250,11 +255,11 @@ func joinFlats(flats []Flat) (parts []drawnPart) {
 			waiting.flats = append(waiting.flats, corners[0], corners[1], corners[2], corners[1], corners[2], corners[3])
 		}
 		count := len(waiting.flats) - first
-		if n := len(parts); n > 0 && parts[n-1].picture == picture {
+		if n := len(parts); n > 0 && parts[n-1].picture == picture && parts[n-1].noDepth == f.NoDepth {
 			parts[n-1].count += count
 			continue
 		}
-		parts = append(parts, drawnPart{first: first, count: count, picture: picture})
+		parts = append(parts, drawnPart{first: first, count: count, picture: picture, noDepth: f.NoDepth})
 	}
 	return parts
 }
@@ -500,6 +505,8 @@ func (w *drawnWorld) draw(s drawnStep) {
 	}
 	rl.EnableShader(p.id)
 	onlyDepth := func() {
+		s := s
+		s.parts = slices.DeleteFunc(slices.Clone(s.parts), func(p drawnPart) bool { return p.noDepth })
 		rl.ColorMask(false, false, false, false)
 		p.set("onlyDepth", 1)
 		w.drawParts(s, true)

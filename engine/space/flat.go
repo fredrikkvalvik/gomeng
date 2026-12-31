@@ -39,6 +39,8 @@ type Flat struct {
 	Turned bool
 	Shade  scene.Matrix3D // the plane for the shadow, if it is turned
 	Lit    bool
+	// NoDepth is as in graphics.Flat.
+	NoDepth bool
 }
 
 // corners returns those of what is drawn on the plane.

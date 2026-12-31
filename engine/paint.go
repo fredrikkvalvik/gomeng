@@ -199,6 +199,7 @@ func (g *game) addPictures(w *space.World, height float64) {
 			Drawings: sheet.Drawings,
 			Plane:    space.Plane(place, api.TurnCamera, w.Camera.Place).Mul(scene.Stretch(api.Vec3{X: 1 / fine, Y: 1 / fine, Z: 1})),
 			Turned:   true,
+			NoDepth:  true,
 		}})
 	}
 }

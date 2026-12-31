@@ -385,7 +385,7 @@ On Linux, `libffi.so.8` is missing in older systems, such as Debian 11. The pack
 A `visual` that shows an image only says which `draw.Piece`s it consists of, and `draw.Image` draws them in a `Style`. `game.style` picks that from the `Filter` of the sheet, or else of the game, and from `SmallScreen`.
 
 - `Pixels` copies whole pixels, for a small screen.
-- `Crisp` and `Smooth` blend the four closest pixels, or 16 samples when the picture is made smaller, and never read outside the `Picture` of a piece. `Crisp` first moves the place it reads to the middle of a pixel, except within half a pixel of the display from where two meet.
+- `Crisp` and `Smooth` blend the four closest pixels, and never read outside the `Picture` of a piece. `Crisp` first moves the place it reads to the middle of a pixel, except within half a pixel of the display from where two meet. When a picture is made smaller, both read as many places for a pixel as pixels of the picture fall in it, up to 4 by 4. That is most of what large particles cost, so no more are read than needed.
 
 In `graphics`, these are the `Blending`s `Copied`, `Kept` and `Mixed`. The outer edges of a picture fade out over one pixel. Sides that are `Joined`, such as those of a tile with a neighbour, do not. `OfPlain` keeps plain colors crisp, because their images have 3 by 3 pixels. The tests of the package read pixels, so the slow ones run inside of `window.Beside`.
 
@@ -488,7 +488,7 @@ What there is goes through three layers:
 
 **Flat things** are drawings of the usual kind on a sheet. `flatOn` runs the same `visual`s as in 2D, with a matrix that ends on the sheet and not on the screen. All that is on one 3D entity is one `space.Flat`: its drawings keep their order, and only the first test against the depth counts for them. So a panel and its text cannot flicker. Text gets letters in a few sizes, by `game.fine`, whatever the camera does.
 
-**The order** in `World.Picture`, for each layer: solids, which hide each other by depth; then what is flat or can be seen through, from the back (`fromTheBack`). A layer above starts with a new depth, so it is seen in front of the others. Pixels with less than half of their color leave no depth and no shadow.
+**The order** in `World.Picture`, for each layer: solids, which hide each other by depth; then what is flat or can be seen through, from the back (`fromTheBack`). A layer above starts with a new depth, so it is seen in front of the others. Pixels with less than half of their color leave no depth and no shadow. The pictures of systems never leave depth (`NoDepth`), because nothing is drawn after them that they must hide, and all that leaves depth is drawn twice.
 
 **Light** is worked out for each pixel, in `light.glsl`. The sun and the light from everywhere are added and multiply the color, so together they keep it as it is when they make 1. What is upright, or turned to the camera, takes the light of the ground it stands on: else it would get darker as the camera turns. In the shadow map it is turned to the sun, so that its shadow never gets thin.
 
