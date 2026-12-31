@@ -13,6 +13,7 @@ import (
 )
 
 func (w *editedGame) Draw(screen *graphics.Target) {
+	w.overlays.wanted, w.overlays.fresh = w.editor.Overlays(), false
 	if w.shown {
 		w.game.Draw(screen)
 	}
@@ -58,6 +59,14 @@ func (p *picture) take(g *game, wanted editorlink.Wanted) editorlink.Picture {
 // and scale says how many pixels it has for each of the screen's.
 func (p *picture) draw(g *game, size image.Point, corner api.Vec2, scale float64, lens lens) {
 	p.target = p.empty(p.target, size)
+	if !g.overlays.wanted.HidePictures {
+		p.drawScene(g, size, corner, scale, lens)
+	}
+	g.drawOverlays(p.target, scene.Matrix{A: scale, D: scale, X: -corner.X * scale, Y: -corner.Y * scale}, lens, true)
+}
+
+// drawScene draws a picture without the overlays.
+func (p *picture) drawScene(g *game, size image.Point, corner api.Vec2, scale float64, lens lens) {
 	if !g.settings.SmallScreen || lens.eye != nil || scale < 1 { // or else the canvas would be larger than the picture
 		g.drawScene(p.target, scene.Matrix{A: scale, D: scale, X: -corner.X * scale, Y: -corner.Y * scale}, lens)
 		return

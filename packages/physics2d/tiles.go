@@ -33,21 +33,27 @@ func (g grid) box(first, last script.Cell) []script.Vec2 {
 	return []script.Vec2{a, {X: b.X, Y: a.Y}, b, {X: a.X, Y: b.Y}}
 }
 
+// hasTiles says if a map has tiles that are large enough for Box2D.
+func (w *World) hasTiles(g grid, placed matrix) bool {
+	least := 4 * slop * w.settings.Meter
+	return g.columns != 0 && placed.turn(script.Vec2{X: g.size.X}).Length() >= least && placed.turn(script.Vec2{Y: g.size.Y}).Length() >= least
+}
+
+func inGroup(m script.Map, group script.TileGroupRef) func(script.Cell) bool {
+	return func(at script.Cell) bool { return group.IsSet() && m.InGroup(at, group) }
+}
+
 // makeTiles makes the shapes of a map. Things would trip over the borders between boxes, so
 // solid tiles that are next to each other have one outline.
 func (w *World) makeTiles(p *part) {
 	g, tiles := gridOf(p.tiles), p.form.tiles
-	least := 4 * slop * w.settings.Meter
-	if g.columns == 0 || p.form.placed.turn(script.Vec2{X: g.size.X}).Length() < least || p.form.placed.turn(script.Vec2{Y: g.size.Y}).Length() < least {
+	if !w.hasTiles(g, p.form.placed) {
 		return
 	}
-	in := func(group script.TileGroupRef) func(script.Cell) bool {
-		return func(at script.Cell) bool { return group.IsSet() && p.tiles.InGroup(at, group) }
-	}
-	for _, loop := range outlines(g.columns, g.rows, in(tiles.Solid)) {
+	for _, loop := range outlines(g.columns, g.rows, inGroup(p.tiles, tiles.Solid)) {
 		w.makeChain(p, g, loop, true)
 	}
-	for _, run := range tops(g.columns, g.rows, in(tiles.Ledge)) {
+	for _, run := range tops(g.columns, g.rows, inGroup(p.tiles, tiles.Ledge)) {
 		w.makeChain(p, g, run[:], false)
 	}
 	// Far enough for whatever gets around a corner of the map.

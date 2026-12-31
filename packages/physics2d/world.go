@@ -33,6 +33,8 @@ type World struct {
 	update   int                    // how many there have been
 	looked   int                    // the one in which something unknown was looked for, or -1
 	round    int                    // of sync
+
+	drawn map[script.EntityRef]tileLines // what the overlay drew last, by the entities of the maps
 }
 
 // who is an entity in one run of its scene. When the scene starts over, its entities have the
@@ -191,13 +193,9 @@ func (w *World) step(dt float64) {
 // sync makes the things in Box2D those that the scene has now.
 func (w *World) sync(game script.Game) {
 	w.round++
-	bodies := map[script.EntityRef]*Body{}
+	in := w.framesIn(game)
 	for e, body := range script.All[Body](game) {
-		bodies[e.Ref()] = body
-	}
-	in := frames{bodies, 5e4 * w.settings.Meter, map[script.EntityRef]frame{}}
-	for e, body := range script.All[Body](game) {
-		if at := in.of(e); at.there && bodies[e.Ref()] == body {
+		if at := in.of(e); at.there && in.bodies[e.Ref()] == body {
 			w.thing(e, body, at)
 		}
 	}

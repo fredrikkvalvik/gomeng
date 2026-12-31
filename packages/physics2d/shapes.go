@@ -188,14 +188,22 @@ func sane(number float64) float64 {
 	return number
 }
 
+// isLarge says if a Collider is large enough for Box2D.
+func (w *World) isLarge(f form) bool {
+	if f.collider.Shape == ShapeCircle {
+		return f.radius/w.settings.Meter > slop
+	}
+	return b2.ComputeHull(w.vectors(f.corners[:])).Count >= 3
+}
+
 // makeShape makes the shape of a Collider, wider on all sides by some meters. There is none if
 // it is too small.
 func (w *World) makeShape(p *part, def b2.ShapeDef, wider float64) (id b2.ShapeId, ok bool) {
 	f := p.form
+	if !w.isLarge(f) {
+		return id, false
+	}
 	if f.collider.Shape == ShapeCircle {
-		if !(f.radius/w.settings.Meter > slop) {
-			return id, false
-		}
 		circle := b2.Circle{Center: w.vector(f.middle), Radius: q(f.radius/w.settings.Meter + wider)}
 		id = b2.CreateCircleShape(p.of.handle, &def, &circle)
 	} else if id, ok = w.makePolygon(p, def, f.corners[:], wider); !ok {

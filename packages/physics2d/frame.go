@@ -69,6 +69,15 @@ type frames struct {
 // now is for where entities are at the moment.
 func (w *World) now() frames { return frames{far: math.Inf(1), known: map[script.EntityRef]frame{}} }
 
+// framesIn is for all that has a place in physics.
+func (w *World) framesIn(game script.Game) frames {
+	f := frames{map[script.EntityRef]*Body{}, 5e4 * w.settings.Meter, map[script.EntityRef]frame{}}
+	for e, body := range script.All[Body](game) {
+		f.bodies[e.Ref()] = body
+	}
+	return f
+}
+
 func (f frames) of(e script.Entity) frame {
 	id := e.Ref()
 	if known, ok := f.known[id]; ok {

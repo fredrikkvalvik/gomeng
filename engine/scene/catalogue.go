@@ -128,6 +128,16 @@ func (c *Catalogue) Names() []string { return slices.Sorted(maps.Keys(c.types)) 
 // Has says if there is a type with that name.
 func (c *Catalogue) Has(name string) bool { _, ok := c.types[name]; return ok }
 
+// NameOf returns the name of the type that has a struct for its data. It is false if none has.
+func (c *Catalogue) NameOf(data reflect.Type) (string, bool) {
+	for name, t := range c.types {
+		if t.make != nil && reflect.TypeOf(t.make()).Elem() == data {
+			return name, true
+		}
+	}
+	return "", false
+}
+
 // Fields describes the fields of a type. There are none for a Script, whose fields depend
 // on the script, and for a type that is not there.
 func (c *Catalogue) Fields(name string) []api.FieldShape { return slices.Clone(c.types[name].fields) }

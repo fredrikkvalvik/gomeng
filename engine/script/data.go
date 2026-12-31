@@ -240,9 +240,10 @@ func (h *Host) Types() (types api.Types, err error) {
 	}
 	var described []api.ScriptType
 	for _, name := range scripts {
-		typ := reflect.TypeOf(registry[name]())
+		made := registry[name]()
+		typ := reflect.TypeOf(made)
 		if typ.Kind() == reflect.Pointer && typ.Elem().Kind() == reflect.Struct {
-			described = append(described, api.ScriptType{Name: name, Fields: shapes.FieldsOf(typ.Elem()), Tools: toolsOf(typ.Elem())})
+			described = append(described, api.ScriptType{Name: name, Fields: shapes.FieldsOf(typ.Elem()), Tools: toolsOf(typ.Elem()), Overlay: hasOverlay(made)})
 		}
 	}
 	return api.Types{Data: all, Scripts: described, Structs: shapes.Structs, Blocks: shapes.Blocks, Problems: shapes.Problems}, nil

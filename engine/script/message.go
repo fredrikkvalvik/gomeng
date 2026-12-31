@@ -69,10 +69,12 @@ type scriptContext struct {
 }
 
 func (c scriptContext) Send(to EntityRef, message any) {
+	c.host.changes()
 	c.host.waiting = append(c.host.waiting, letter{to: to.String(), message: message})
 }
 
 func (c scriptContext) Announce(message any) {
+	c.host.changes()
 	c.host.waiting = append(c.host.waiting, letter{toAll: true, message: message})
 }
 

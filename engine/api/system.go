@@ -34,6 +34,10 @@ import (
 //	// Pictures3D is Pictures for the 3D world.
 //	Pictures3D() []Picture3D
 //
+//	// Overlays lists what the user of the editor can see over the game. The engine asks once,
+//	// and calls the Draw of those that are turned on. In a finished game it does not.
+//	Overlays() []Overlay
+//
 // One that has SaveState and LoadState, like a script, keeps its state over a reload.
 type System any
 

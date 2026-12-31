@@ -212,6 +212,7 @@ type scriptMap struct {
 }
 
 func (m scriptMap) SetTile(at api.Cell, tile int) {
+	m.entity.game.changes()
 	changed := *m.Tilemap
 	err := changed.SetTile(at, tile)
 	if err == nil {

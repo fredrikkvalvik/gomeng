@@ -67,9 +67,10 @@ func (g *game) paint() {
 	}
 }
 
-// wipe forgets the pictures, because the systems that listed them are gone.
+// wipe forgets the pictures and the overlays, because the systems that listed them are gone.
 func (g *game) wipe() {
 	g.pictures.flat, g.pictures.in3D, g.arranged = nil, nil, false
+	g.overlays.listed, g.overlays.fresh = false, false
 }
 
 // lookAtPictures finds out what the pictures can show now that images or sheets have changed.

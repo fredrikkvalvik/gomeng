@@ -341,6 +341,15 @@ func (m *Manager) defaultOf(id int, name string) (v api.Value, err error) {
 	return v, fmt.Errorf("script %s has no field %s", a.last.Script, name)
 }
 
+// Overlay lets an attached script draw its overlay, if it has one and has not failed. What goes
+// wrong there does not stop the script.
+func (m *Manager) Overlay(id int, lines api.Lines) error {
+	if a := m.find(id); a == nil || a.problem != "" {
+		return nil
+	}
+	return m.host.Overlay(id, lines)
+}
+
 // Post sends a message from the engine to the scripts on an entity, or to all
 // scripts if entity is empty. It arrives in
 // the next Update, before what scripts send. Its type is one of those in

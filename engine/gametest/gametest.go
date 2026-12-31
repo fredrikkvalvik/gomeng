@@ -349,6 +349,20 @@ func (g *Game) Pictures() []script.Picture { return g.stage.Pictures() }
 // Pictures3D is Pictures for the 3D world.
 func (g *Game) Pictures3D() []script.Picture3D { return g.stage.Pictures3D() }
 
+// Overlay returns the lines that the overlay with a name draws now, one for each Path, Loop and
+// Circle.
+func (g *Game) Overlay(name string) []engine.OverlayLine {
+	g.t.Helper()
+	lines, ok := g.stage.Overlay(name)
+	if !ok {
+		g.t.Fatalf("there is no overlay %s, or it has failed: %s", name, g.Logs())
+	}
+	return lines
+}
+
+// ShowOverlays lets Picture show the overlays with these names from now on.
+func (g *Game) ShowOverlays(names ...string) { g.stage.ShowOverlays(names...) }
+
 // Problem says what is wrong with the scripts now, or nothing.
 func (g *Game) Problem() string { return strings.TrimSpace(g.stage.Problem()) }
 

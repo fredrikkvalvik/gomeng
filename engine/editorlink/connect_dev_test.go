@@ -344,6 +344,15 @@ func TestPictures(t *testing.T) {
 	require.Eventually(t, send, 2*time.Second, time.Millisecond, "a playing game changes all the time")
 }
 
+func TestOverlays(t *testing.T) {
+	_, link, conn, _, entity := connect(t)
+	assert.Equal(t, Overlays{}, link.Overlays())
+	require.NoError(t, conn.Send(protocol.ShowOverlays{Names: []string{"Areas"}, HidePictures: true}))
+	require.NoError(t, conn.Send(protocol.Select{Entity: entity.ID()}))
+	updateUntil(t, link, func() bool { return link.Overlays().Selected != "" })
+	assert.Equal(t, Overlays{On: []string{"Areas"}, HidePictures: true, Selected: entity.ID()}, link.Overlays())
+}
+
 // The editor's end is not read here, as if the editor hangs.
 func TestASlowEditorMissesPictures(t *testing.T) {
 	game := &fakeGame{scene: scene.New()}

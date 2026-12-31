@@ -79,6 +79,7 @@ func Register(create func() Script) {
 			panic(fmt.Sprintf("script: Update of %s must be Update(ctx script.Context, dt float64)", name))
 		}
 	}
+	checkOverlay(made)
 	if other, taken := registry[name]; taken {
 		panic(fmt.Sprintf("script: two scripts are named %s: %s and %s", name, fullName(reflect.TypeOf(other()).Elem()), fullName(reflect.TypeOf(made).Elem())))
 	}

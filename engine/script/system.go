@@ -37,6 +37,11 @@ type (
 	//	// Pictures3D is Pictures for the 3D world.
 	//	Pictures3D() []script.Picture3D
 	//
+	//	// Overlays lists what the user of the editor can see over the game. The engine asks
+	//	// once, and calls the Draw of those that are turned on. In a finished game it does
+	//	// not.
+	//	Overlays() []script.Overlay
+	//
 	// If it is Stateful too, what it keeps survives a reload of the scripts.
 	System = api.System
 	// Loader makes a system for every game that runs. NewHost takes it.

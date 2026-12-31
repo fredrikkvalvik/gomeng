@@ -63,6 +63,7 @@ type editor struct {
 	others    protocol.Others        // the last one sent
 	types     *api.Types             // the last one sent
 	show      protocol.Show          // the pictures that the editor wants
+	overlays  protocol.ShowOverlays  // the last one received
 	stale     bool                   // the last picture may not be right any more
 	coarse    bool                   // the last picture was smaller than the space
 	pictured  time.Time              // when the last picture was sent
@@ -259,6 +260,8 @@ func (e *editor) handle(m protocol.Message) error {
 		}
 	case protocol.Show:
 		e.show = m
+	case protocol.ShowOverlays:
+		e.overlays = m
 	case protocol.ShowPreview:
 		e.showPreview(m)
 	case protocol.DrawThumbnail:
@@ -291,6 +294,10 @@ func (e *editor) handle(m protocol.Message) error {
 }
 
 func (e *editor) Redraw() { e.stale = true }
+
+func (e *editor) Overlays() Overlays {
+	return Overlays{On: e.overlays.Names, HidePictures: e.overlays.HidePictures, Selected: e.selected}
+}
 
 // WantsPicture asks for smaller pictures while the scene keeps changing, if the
 // space is large. When it is still, one of the full size follows.

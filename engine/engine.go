@@ -72,6 +72,7 @@ type game struct {
 	poses     map[*scene.Component]posed // of the models that were drawn last
 	in3D      bool                       // something is in the 3D world
 	pictures  pictures                   // of the systems
+	overlays  overlays
 	views     views
 	files     changes
 	sheets    sheets
@@ -222,6 +223,14 @@ func (g *game) render(target *graphics.Target, part image.Rectangle) {
 		A: float64(part.Dx()) / float64(g.settings.Width), X: float64(part.Min.X),
 		D: float64(part.Dy()) / float64(g.settings.Height), Y: float64(part.Min.Y),
 	}
+	if !g.overlays.wanted.HidePictures {
+		g.renderScene(target, part, view)
+	}
+	g.drawOverlays(target.Part(part), view, g.lens(), false)
+}
+
+// renderScene is render without the overlays.
+func (g *game) renderScene(target *graphics.Target, part image.Rectangle, view scene.Matrix) {
 	if !g.settings.SmallScreen {
 		g.drawScene(target.Part(part), view, g.lens()) // so that nothing sticks out
 		return

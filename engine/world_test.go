@@ -45,6 +45,7 @@ func newSmall(t testing.TB, do string) *game {
 	g.editor, g.over, g.alone = editorlink.None, false, false
 	clear(g.warned)
 	clear(g.models)
+	g.overlays = overlays{}
 	require.NoError(t, g.Load(fromFile(t, "scenes/main.toml")))
 	verb, what, _ := strings.Cut(do, " ")
 	setFirst(t, g, "Do", textValue(verb))

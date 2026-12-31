@@ -24,6 +24,7 @@ type animation struct {
 }
 
 func (c scriptContext) After(seconds float64, message any) {
+	c.host.changes()
 	kind := reflect.TypeOf(message)
 	if !c.instance.handles(kind) {
 		panic(fmt.Sprintf("After: this script has no handler for %T", message))
@@ -35,6 +36,7 @@ func (c scriptContext) After(seconds float64, message any) {
 }
 
 func (c scriptContext) Cancel(message any) {
+	c.host.changes()
 	kind := reflect.TypeOf(message)
 	if !c.instance.handles(kind) {
 		panic(fmt.Sprintf("Cancel: this script has no handler for %T", message))
@@ -73,6 +75,7 @@ func (c scriptContext) Animate(name string, seconds float64, curve func(t float6
 }
 
 func (c scriptContext) StopAnimation(name string) {
+	c.host.changes()
 	for _, a := range c.instance.animations {
 		if a.name == name {
 			a.over = true

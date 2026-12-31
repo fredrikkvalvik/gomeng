@@ -36,6 +36,8 @@ type Link interface {
 	WantsPicture() (Wanted, bool)
 	// SendPicture sends one. Call it only if WantsPicture says so.
 	SendPicture(p Picture)
+	// Overlays says what the user wants to see over the game.
+	Overlays() Overlays
 	// WantsPreviews returns what the editor wants to see by itself, each with another ID.
 	WantsPreviews() []Preview
 	// SendPreview sends what a preview looks like, or why it cannot be seen. It returns
@@ -68,6 +70,13 @@ type Picture struct {
 	World  *scene.Matrix3D     // the same from the 3D world, or nil if that does not fill the screen
 	Unit   float64             // of the places in the scene, in the game's own pixels
 	Read   func(pixels []byte) // gets the pixels, as RGBA
+}
+
+// Overlays is what the user wants to see over the game. See protocol.ShowOverlays.
+type Overlays struct {
+	On           []string // the names of those that are on
+	HidePictures bool     // nothing else is seen
+	Selected     string   // the ID of the selected entity, or empty
 }
 
 // Preview is an entry of data to show by itself. See protocol.ShowPreview.
@@ -188,6 +197,8 @@ func (noEditor) Redraw() {}
 func (noEditor) WantsPicture() (Wanted, bool) { return Wanted{}, false }
 
 func (noEditor) SendPicture(Picture) {}
+
+func (noEditor) Overlays() Overlays { return Overlays{} }
 
 func (noEditor) WantsPreviews() []Preview { return nil }
 

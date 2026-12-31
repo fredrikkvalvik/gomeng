@@ -26,6 +26,7 @@ type Host struct {
 	receiving int                         // the script that got a message last
 	warnings  []string
 	warned    map[reflect.Type]bool
+	overlay   bool // one is being drawn, so nothing can change
 }
 
 // instance is one live script.

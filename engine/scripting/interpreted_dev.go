@@ -140,6 +140,9 @@ func init() {
 			"Voice":             reflect.TypeFor[api.Voice](),
 			"Picture":           reflect.TypeFor[api.Picture](),
 			"Picture3D":         reflect.TypeFor[api.Picture3D](),
+			"Overlay":           reflect.TypeFor[api.Overlay](),
+			"OverlayType":       reflect.TypeFor[api.OverlayType](),
+			"Lines":             reflect.TypeFor[api.Lines](),
 			"DataTable":         reflect.TypeFor[api.DataTable](),
 			"DataEntry":         reflect.TypeFor[api.DataEntry](),
 			"Types":             reflect.TypeFor[api.Types](),
@@ -266,6 +269,8 @@ func (h *Interpreted) Stop(id int) error { return h.call("Stop", id) }
 func (h *Interpreted) Start(id int) error { return h.call("Start", id) }
 
 func (h *Interpreted) Update(id int, dt float64) error { return h.call("Update", id, dt) }
+
+func (h *Interpreted) Overlay(id int, lines api.Lines) error { return h.call("Overlay", id, lines) }
 
 func (h *Interpreted) Settle(id int) error { return h.call("Settle", id) }
 

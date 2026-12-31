@@ -14,6 +14,7 @@ type Host interface {
 	Stop(id int) error
 	Start(id int) error
 	Update(id int, dt float64) error
+	Overlay(id int, lines api.Lines) error
 	Settle(id int) error
 	Post(entity string, message any) error
 	Handles(entity string, message any) (bool, error)

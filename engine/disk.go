@@ -133,6 +133,7 @@ func (d *disk) delete(name string) error {
 type diskPart struct{ game *game }
 
 func (p diskPart) Write(name string, content []byte) bool {
+	p.game.changes()
 	return p.worked("written", name, p.game.disk.write(name, content))
 }
 
@@ -145,6 +146,7 @@ func (p diskPart) Read(name string) ([]byte, bool) {
 }
 
 func (p diskPart) Delete(name string) bool {
+	p.game.changes()
 	return p.worked("deleted", name, p.game.disk.delete(name))
 }
 

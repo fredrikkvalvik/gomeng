@@ -244,8 +244,11 @@ func sameFile(a, b string) bool {
 	return path.Clean(a) == path.Clean(b)
 }
 
-// Types describes what the scripts have that the editor makes forms for.
-func (g *game) Types() *api.Types { return g.scripts.Types() }
+// Types describes what the scripts have that the editor makes forms for, and the overlays.
+func (g *game) Types() *api.Types {
+	g.listOverlays()
+	return g.overlays.types
+}
 
 // SetData replaces all data with that of the editor.
 func (g *game) SetData(tables []api.DataTable) error { return g.scripts.SetData(tables) }

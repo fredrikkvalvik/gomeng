@@ -25,6 +25,7 @@ type Types struct {
 	Scripts []ScriptType // sorted by name
 	// Components has those of packages. The editor knows those of the engine.
 	Components []ComponentType
+	Overlays   []OverlayType // sorted by name; those of the engine, of systems and of scripts
 	// Structs has every struct type once, and shapes refer to it by index, because a
 	// type can hold itself in a list.
 	Structs []StructShape
@@ -61,8 +62,9 @@ type PreviewHandle struct {
 type ScriptType struct {
 	Name string
 	// Fields has only those that can be described. A map, for example, cannot.
-	Fields []FieldShape
-	Tools  []ToolType
+	Fields  []FieldShape
+	Tools   []ToolType
+	Overlay bool // it has one
 }
 
 // StructShape has the fields of a struct type, in the order of the code.

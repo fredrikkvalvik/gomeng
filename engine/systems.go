@@ -34,11 +34,13 @@ type (
 	speaker   interface{ Sounds() []api.Voice }
 	painter   interface{ Pictures() []api.Picture }
 	painter3D interface{ Pictures3D() []api.Picture3D }
+	overlayer interface{ Overlays() []api.Overlay }
 )
 
 var abilities = []reflect.Type{
 	reflect.TypeFor[afterScripts](), reflect.TypeFor[afterUpdate](), reflect.TypeFor[hearer](),
 	reflect.TypeFor[speaker](), reflect.TypeFor[painter](), reflect.TypeFor[painter3D](),
+	reflect.TypeFor[overlayer](),
 }
 
 // checkSystem finds a method that is meant for the engine, but has other parameters or is not
@@ -174,6 +176,8 @@ func (g *game) replaceSystems(loaders []api.Loader) (use func(), err error) {
 		g.resume(next, g.saveSystems())
 		g.systems = next
 		g.wipe()
+		g.overlays.failed = nil // the code is another one
+		g.editor.Redraw()
 	}, nil
 }
 
@@ -232,7 +236,7 @@ func (s systemGame) Each(wanted api.Wanted, do func(on api.Entity, component any
 			var data any
 			switch {
 			case wanted.Script != "":
-			case scene.EngineTypes().Has(c.Type): // a change has to be checked
+			case s.game.overlays.asking, scene.EngineTypes().Has(c.Type): // a change has to be checked, or must not count
 				copied := reflect.New(reflect.TypeOf(wanted.Component))
 				copied.Elem().Set(reflect.ValueOf(c.Data).Elem())
 				data = copied.Interface()
@@ -268,6 +272,7 @@ func (s systemGame) One(wanted api.Wanted) (api.Entity, bool) {
 }
 
 func (s systemGame) Add(script string, position api.Vec2) api.EntityRef {
+	s.game.changes()
 	e := scene.EntityData{ID: s.game.newID(), Name: script, Transform: scene.NewTransform(), Components: []scene.ComponentData{{
 		Type: "Script", Fields: []api.Field{{Name: "Name", Value: api.Value{Kind: api.KindString, String: script}}},
 	}}}
@@ -302,6 +307,7 @@ func with(s *scene.Scene, wanted api.Wanted) iter.Seq2[*scene.Entity, *scene.Com
 }
 
 func (s systemGame) Send(to api.EntityRef, message any) {
+	s.game.changes()
 	if to.IsSet() { // without one it would be for all scripts
 		s.game.scripts.Post(to.String(), message)
 	}

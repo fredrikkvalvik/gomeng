@@ -25,6 +25,7 @@ func entityRef(id string) api.EntityRef { return api.RefTo[api.EntityRef](id) }
 func (e scriptEntity) Position() api.Vec2 { return e.entity.Transform.Position }
 
 func (e scriptEntity) SetPosition(p api.Vec2) {
+	e.game.changes()
 	if by := e.entity.PlacedBy(); by != "" {
 		e.game.warnOnce("a script moves an entity, but "+by+" places it", e.entity)
 		return
@@ -35,6 +36,7 @@ func (e scriptEntity) SetPosition(p api.Vec2) {
 func (e scriptEntity) Rotation() float64 { return e.entity.Transform.Rotation }
 
 func (e scriptEntity) SetRotation(degrees float64) {
+	e.game.changes()
 	if e.in3D() {
 		return
 	}
@@ -54,6 +56,7 @@ func (e scriptEntity) in3D() bool {
 func (e scriptEntity) Scale() api.Vec2 { return e.entity.Transform.Scale }
 
 func (e scriptEntity) SetScale(s api.Vec2) {
+	e.game.changes()
 	if e.in3D() {
 		return
 	}
@@ -63,7 +66,10 @@ func (e scriptEntity) SetScale(s api.Vec2) {
 
 func (e scriptEntity) Layer() int { return e.entity.Transform.Layer }
 
-func (e scriptEntity) SetLayer(layer int) { e.entity.Transform.Layer = layer }
+func (e scriptEntity) SetLayer(layer int) {
+	e.game.changes()
+	e.entity.Transform.Layer = layer
+}
 
 func (e scriptEntity) Text() string {
 	if texts := scene.ComponentsOf[scene.Text](e.entity); len(texts) > 0 {
@@ -73,6 +79,7 @@ func (e scriptEntity) Text() string {
 }
 
 func (e scriptEntity) SetText(text string) {
+	e.game.changes()
 	texts := scene.ComponentsOf[scene.Text](e.entity)
 	if len(texts) == 0 {
 		e.game.warnOnce("a script sets the text of an entity that has no Text component", e.entity)
@@ -104,6 +111,7 @@ func (e scriptEntity) Component(like any) (any, bool) {
 }
 
 func (e scriptEntity) SetComponent(to any) {
+	e.game.changes()
 	c := e.component(to)
 	if c == nil {
 		e.game.warnOnce(fmt.Sprintf("a script changes the %T of an entity that has none", to), e.entity)
@@ -138,11 +146,15 @@ func (e scriptEntity) Map() (api.Map, bool) {
 
 func (e scriptEntity) Tint() api.Color { return colorOf(e.entity.Transform.Tint) }
 
-func (e scriptEntity) SetTint(c api.Color) { e.entity.Transform.Tint = textOf(c) }
+func (e scriptEntity) SetTint(c api.Color) {
+	e.game.changes()
+	e.entity.Transform.Tint = textOf(c)
+}
 
 func (e scriptEntity) Hidden() bool { return e.entity.Transform.Hidden }
 
 func (e scriptEntity) SetHidden(hidden bool) {
+	e.game.changes()
 	e.entity.Transform.Hidden = hidden
 	e.game.arranged = false
 }
@@ -153,6 +165,7 @@ func (e scriptEntity) Disabled() bool {
 }
 
 func (e scriptEntity) SetDisabled(disabled bool) {
+	e.game.changes()
 	buttons := scene.ComponentsOf[scene.Button](e.entity)
 	if len(buttons) == 0 {
 		e.game.warnOnce("a script disables or enables an entity that has no Button component", e.entity)
@@ -162,6 +175,7 @@ func (e scriptEntity) SetDisabled(disabled bool) {
 }
 
 func (e scriptEntity) SelectButton() {
+	e.game.changes()
 	if err := e.game.selectButton(e.entity); err != nil {
 		e.game.warnOnce("nothing selected: "+err.Error(), e.entity)
 	}
@@ -233,6 +247,7 @@ func (c scriptContext) Spawn(template api.TemplateRef, position api.Vec2) api.En
 }
 
 func (c scriptContext) SpawnUnder(parent api.EntityRef, template api.TemplateRef, position api.Vec2) api.EntityRef {
+	c.game.changes()
 	return c.spawned(c.game.spawn(parent.String(), template, position))
 }
 
@@ -241,6 +256,7 @@ func (c scriptContext) Spawn3D(template api.TemplateRef, place api.Vec3) api.Ent
 }
 
 func (c scriptContext) SpawnUnder3D(parent api.EntityRef, template api.TemplateRef, place api.Vec3) api.EntityRef {
+	c.game.changes()
 	return c.spawned(c.game.spawn3D(parent.String(), template, place))
 }
 
@@ -252,16 +268,26 @@ func (c scriptContext) spawned(id string, err error) api.EntityRef {
 }
 
 func (c scriptContext) Destroy(entity api.EntityRef) {
+	c.game.changes()
 	c.game.wishes.destroy = append(c.game.wishes.destroy, entity.String())
 }
 
-func (c scriptContext) SwitchScene(name api.SceneRef) { c.game.wishes.scene = name }
+func (c scriptContext) SwitchScene(name api.SceneRef) {
+	c.game.changes()
+	c.game.wishes.scene = name
+}
 
-func (c scriptContext) Quit() { c.game.wishes.quit = true }
+func (c scriptContext) Quit() {
+	c.game.changes()
+	c.game.wishes.quit = true
+}
 
 func (c scriptContext) Speed() float64 { return c.game.speed }
 
-func (c scriptContext) SetSpeed(speed float64) { c.game.speed = min(max(speed, 0), mostSpeed) }
+func (c scriptContext) SetSpeed(speed float64) {
+	c.game.changes()
+	c.game.speed = min(max(speed, 0), mostSpeed)
+}
 
 // LogValue lets a script be logged by the entity it is on.
 func (c scriptContext) LogValue() slog.Value { return slog.AnyValue(c.entity) }

@@ -25,7 +25,7 @@ import (
 )
 
 // Version changes whenever the messages do. Both sides must have the same one.
-const Version = 48
+const Version = 49
 
 // AddressEnv is the environment variable that tells a game where its editor
 // listens. A game without it runs on its own.
@@ -206,6 +206,14 @@ type (
 		Eye   *scene.Eye
 	}
 
+	// ShowOverlays says which overlays are drawn over the game, in its window and in the
+	// Pictures. Those have the overlays for the components of the selected entity too, with
+	// only what is about that one.
+	ShowOverlays struct {
+		Names        []string
+		HidePictures bool // only the overlays are seen
+	}
+
 	// ShowPreview asks for PreviewPictures of something by itself. An empty Space stops
 	// them. Every message has all that the editor wants, not only what is new.
 	ShowPreview struct {
@@ -299,6 +307,7 @@ func (Touch) message()          {}
 func (Touched) message()        {}
 func (PreviewPicture) message() {}
 func (ShowPreview) message()    {}
+func (ShowOverlays) message()   {}
 func (Picked) message()         {}
 func (Thumbnail) message()      {}
 func (DrawThumbnail) message()  {}
@@ -333,6 +342,7 @@ func init() {
 	gob.RegisterName("gomeng.Picture", Picture{})
 	gob.RegisterName("gomeng.PreviewPicture", PreviewPicture{})
 	gob.RegisterName("gomeng.ShowPreview", ShowPreview{})
+	gob.RegisterName("gomeng.ShowOverlays", ShowOverlays{})
 	gob.RegisterName("gomeng.Picked", Picked{})
 	gob.RegisterName("gomeng.Thumbnail", Thumbnail{})
 	gob.RegisterName("gomeng.DrawThumbnail", DrawThumbnail{})
