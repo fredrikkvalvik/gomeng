@@ -41,6 +41,15 @@ func (a addable) title() string {
 	return a.component
 }
 
+// purpose returns the first sentence of its comment, which says what it is for.
+func (a addable) purpose() string {
+	first, _, more := strings.Cut(a.comment, ". ")
+	if more {
+		first += "."
+	}
+	return first
+}
+
 // addablesOf returns all that an entity can get in a game, group by group.
 func addablesOf(v session.View) (all []addable) {
 	for _, group := range v.Components.Groups() {
@@ -94,11 +103,10 @@ func addableCards(all []addable, search string) []addableCard {
 	var byName, byPurpose, others []addableCard
 	for _, a := range all {
 		card, named := addableCard{a, len(words) > 0}, a.title()+" "+a.group
-		purpose, _, _ := strings.Cut(a.comment, ". ")
 		switch {
 		case hasWords(a.title(), words):
 			byName = append(byName, card)
-		case hasWords(named+" "+purpose, words):
+		case hasWords(named+" "+a.purpose(), words):
 			byPurpose = append(byPurpose, card)
 		case hasWords(named+" "+a.comment, words):
 			others = append(others, card)
@@ -261,8 +269,8 @@ func componentPickerDialog(m *model) fluidui.Element {
 		fluidui.FlexColumn(
 			fluidui.FlexRow(search, filter).Gap(space).Align(fluidui.AlignCenter).Height(fluidui.Px(rowHeight)).NoShrink(),
 			cardArea(componentPickerID, p.shown, p.cards),
-			fluidui.Text("").ID(componentPickerID+"/comment").BindText(fluidui.Computed(p.current, func(c addableCard) string { return c.comment })).
-				Muted().Truncate().Height(fluidui.Px(rowHeight)).NoShrink(),
+			fluidui.Text("").ID(componentPickerID+"/comment").BindText(fluidui.Computed(p.current, func(c addableCard) string { return c.purpose() })).
+				Muted().Width(fluidui.Percent(100)).Height(fluidui.Px(2*rowHeight)).NoShrink(),
 		).Gap(space).Width(fluidui.Percent(100)).Height(fluidui.Px(420)),
 		fluidui.FlexRow(
 			fluidui.Button("Cancel").ID(componentPickerID+"-cancel").Variant(fluidui.Outline).CloseTarget(componentPickerID),
