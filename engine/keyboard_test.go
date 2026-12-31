@@ -34,11 +34,9 @@ func TestKeyboard(t *testing.T) {
 	assert.Equal(t, 1., h.g.speed, "keys work in a pause")
 	assert.Equal(t, []string{"Escape", "Escape"}, h.heard("a"))
 
-	logs := logged(t)
 	h.sets("a", "Wrong", api.Value{Kind: api.KindBool, Bool: true})
 	types(nil)
-	types(nil)
-	assert.Contains(t, logs.String(), `there is no key \"Left\"`)
+	assert.Contains(t, h.g.ScriptProblem(), `there is no key "Left"`)
 }
 
 func TestFindByType(t *testing.T) {

@@ -460,7 +460,7 @@ func TestPushAndWeight(t *testing.T) {
 	light, heavy := put(y, "crate", at(0, 0), still), put(y, "crate", at(0, 100), still)
 	alter(y, heavy, func(b *physics2d.Body) { b.Weight = 4 })
 	lift, wall := y.Spawn("lift", at(0, 200)), y.Spawn("block", at(0, 300))
-	for _, e := range []script.Entity{light, heavy, lift, wall} {
+	for _, e := range []script.Entity{light, heavy, lift} {
 		physics2d.Push(e, at(120, 0))
 	}
 	y.Wait(1)
@@ -477,7 +477,14 @@ func TestPushAndWeight(t *testing.T) {
 	assert.InDelta(t, 0, light.Position().Y, 1e-3)
 	assert.PanicsWithValue(t, "physics2d: the push is NaN", func() { physics2d.Push(light, at(math.NaN(), 0)) })
 	assert.PanicsWithValue(t, "physics2d: Walk needs a Body with Steered on", func() { physics2d.Walk(light, at(1, 0)) })
-	assert.PanicsWithValue(t, "physics2d: SetVelocity needs a Body", func() { physics2d.SetVelocity(wall, at(1, 0)) })
+	for function, call := range map[string]func(){
+		"Push":        func() { physics2d.Push(wall, at(1, 0)) },
+		"Velocity":    func() { physics2d.Velocity(wall) },
+		"SetVelocity": func() { physics2d.SetVelocity(wall, at(1, 0)) },
+		"Walk":        func() { physics2d.Walk(wall, at(1, 0)) },
+	} {
+		assert.PanicsWithValue(t, "physics2d: "+function+" needs a Body", call)
+	}
 	assert.PanicsWithValue(t, "physics2d: Settings.Meter must be more than 0, not 0", func() { physics2d.New(physics2d.Settings{}) })
 }
 

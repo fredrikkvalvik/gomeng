@@ -135,7 +135,8 @@ func (m *Mixer) crowded(file script.SoundRef) bool {
 		m.count(func(v *voice) bool { return alike(v) && v.Age < apart }) > 0
 }
 
-// tooManyLoops says if there can be no more, which is a mistake in a script.
+// tooManyLoops says if there can be no more. The log says so, because it can also be the scene
+// that has too many entities with one.
 func (m *Mixer) tooManyLoops() bool {
 	if m.count(func(v *voice) bool { return v.Sound.Loop && !v.isMusic() }) < mostLoops {
 		return false

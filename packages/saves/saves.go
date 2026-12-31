@@ -42,7 +42,8 @@ const (
 )
 
 // Store keeps a value under a name of a to z, digits, - and _. Of a struct, only the exported
-// fields are kept. It says if that worked. If not, the log says why.
+// fields are kept. It says if that worked. If not, the log says why. Another name, or a value
+// that cannot be stored, stops the script.
 func Store(in script.Subject, name string, v any) bool {
 	plain, err := value.Of(v)
 	if err != nil {
@@ -60,6 +61,9 @@ func Store(in script.Subject, name string, v any) bool {
 // there was one. Fields that the stored value does not have, or that no longer fit it, stay as
 // they are, so a newer version of the game can add some.
 func Recall(in script.Subject, name string, into any) bool {
+	if p := reflect.ValueOf(into); p.Kind() != reflect.Pointer || p.IsNil() {
+		panic(fmt.Sprintf("saves: Recall needs a pointer to fill, not %T", into))
+	}
 	file, ok := script.Loaded[script.Disk](in).Read(folder + name)
 	if !ok {
 		return false

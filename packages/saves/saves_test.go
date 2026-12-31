@@ -44,9 +44,21 @@ func TestStoredValues(t *testing.T) {
 	s.does("delete")
 	assert.Equal(t, "false 0 7 [] 0 false false", s.does("recall"))
 	assert.Empty(t, s.Logs())
+}
 
-	s.does("store wrong")
-	assert.Contains(t, s.Problem(), "saves: func() cannot be stored")
+func TestMistakesStopTheScript(t *testing.T) {
+	s := newShelf(t)
+	for what, problem := range map[string]string{
+		"store wrong":              "saves: func() cannot be stored",
+		"store under a wrong name": `the name "values/my wins" must be a folder, a slash and a file`,
+		"recall a wrong name":      `the name "values/my wins" must be a folder, a slash and a file`,
+		"delete a wrong name":      `the name "values/my wins" must be a folder, a slash and a file`,
+		"recall into nothing":      "saves: Recall needs a pointer to fill, not int",
+	} {
+		s.Restart()
+		s.does(what)
+		assert.Contains(t, s.Problem(), problem, what)
+	}
 }
 
 // write puts a file where a value would be.

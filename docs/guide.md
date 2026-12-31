@@ -1147,7 +1147,7 @@ While a [window](#panels-and-windows) is open, only its own scripts hear about k
 
 **The names of keys.** Letters are `A` to `Z`, digits `Digit0` to `Digit9`, and others are `Space`, `Enter`, `Escape`, `Tab`, `Shift`, `ArrowLeft` and so on. Capital letters matter. A key is named by its place on an American keyboard, so W, A, S and D are next to each other for everyone. The buttons of the mouse are keys too: `MouseLeft`, `MouseRight` and `MouseMiddle`.
 
-A script can also ask for a certain key: `input.KeyHeld(ctx, script.KeyShift)`, and `pressed.Key` in the message.
+A script can also ask for a certain key: `input.KeyHeld(ctx, script.KeyShift)`, and `pressed.Key` in the message. If `KeyHeld` gets a name that no key has, the script stops.
 
 ### Try it: another key to fly
 
@@ -2744,6 +2744,8 @@ Scripts call the functions of the package. The first argument is `ctx`, or anoth
 | `Ray(ctx, to)` | Returns the first thing in the way to a place |
 | `InTiles(ctx, group)` | Says if it is in a tile of a [group](#kinds-of-tiles), such as water |
 | `SetGravity(ctx, gravity)` | Changes the gravity of the game |
+
+The first four, up to `Walk`, are for an entity with a body. For one without, the script stops.
 
 When two things meet, the scripts of both get a `physics2d.Touched`, and when they no longer touch, a `physics2d.Parted`. `Other` is a reference to the other entity, which `ctx.Entity` finds if it is still there. `Way` points from the other one to this one, and is zero if one of the two is a sensor. This is how the bird notices that it flew into something:
 
@@ -4444,7 +4446,7 @@ if turn > most {
 }
 ```
 
-`Recall` returns `false` and changes nothing if there is no such value. `saves.Delete` removes one. A name can have the letters a to z, digits, `-` and `_`.
+`Recall` returns `false` and changes nothing if there is no such value. `saves.Delete` removes one. A name can have the letters a to z, digits, `-` and `_`. With any other name, the script stops.
 
 ### A saved game
 

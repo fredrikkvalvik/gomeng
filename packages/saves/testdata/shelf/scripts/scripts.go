@@ -59,5 +59,14 @@ func (k *Keeper) Update(ctx script.Context, dt float64) {
 		saves.Delete(ctx, "unlocked")
 	case "store wrong":
 		saves.Store(ctx, "unlocked", func() {})
+	case "store under a wrong name":
+		saves.Store(ctx, "my wins", 0)
+	case "recall a wrong name":
+		wins := 0
+		saves.Recall(ctx, "my wins", &wins)
+	case "delete a wrong name":
+		saves.Delete(ctx, "my wins")
+	case "recall into nothing":
+		saves.Recall(ctx, "never stored", 5)
 	}
 }

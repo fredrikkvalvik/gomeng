@@ -42,6 +42,7 @@ Choices made after [the brief](brief.md). Where they differ, this file wins.
 | `Hidden` is in the transform. | Like the layer, every entity has it and it counts for the children. |
 | UI has no sliders, text input or scrolling lists yet. | Owner's choice: wait until a game needs them. |
 | A failing script is skipped until the next reload. | One bad script must not stop the game or flood the log. |
+| A mistake in code stops the script. A mistake in data, or a failure of the computer, is logged, and the game goes on. | One rule for all packages. |
 | The game watches its own scripts by polling, also when an editor is open. The editor watches only compiled code. | The same mechanism works with and without the editor, so a second one would only add code. |
 | mise provides the tools and runs the tasks. | Owner's choice. One pinned set of versions and one place for commands. |
 | Tests use testify's `require` and `assert`, without suites or mocks. | Owner's choice. |

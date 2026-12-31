@@ -22,8 +22,9 @@ type Running interface {
 // name is a folder and a file in it, such as "sound/volume", each with only the letters a to
 // z, digits, - and _. A package has a folder with its own name.
 //
-// Each method says if it has worked. If not, the log says why. The game needs an ID in its
-// settings. In previews and tests, nothing gets to the player's own files.
+// Each method says if it has worked. If not, the log says why. A name that cannot be one stops
+// the script. The game needs an ID in its settings. In previews and tests, nothing gets to the
+// player's own files.
 type Disk interface {
 	// Write replaces what is there under a name.
 	Write(name string, content []byte) bool
@@ -45,7 +46,7 @@ type Audio interface {
 type Input interface {
 	// Held says if a key of an action is down. A click on a Button is no action.
 	Held(on EntityRef, action ActionRef) bool
-	// KeyHeld says if a key is down.
+	// KeyHeld says if a key is down. If there is no such key, the script stops.
 	KeyHeld(on EntityRef, key Key) bool
 	Pointer(on EntityRef) Pointer
 }

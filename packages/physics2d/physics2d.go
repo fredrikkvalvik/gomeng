@@ -128,11 +128,11 @@ func SetGravity(in script.Subject, gravity float64) {
 	script.Loaded[*World](in).setGravity(gravity)
 }
 
-// Velocity returns the velocity in the Body of something, or zero if it has none. That of a
-// steered body is what it goes by itself, without the moves of scripts.
+// Velocity returns the velocity of a Body. That of a steered body is what it goes by itself,
+// without the moves of scripts.
 func Velocity(of script.Subject) script.Vec2 {
 	script.Loaded[*World](of)
-	_, body, _ := bodyOf(of)
+	_, body := bodyOf(of, "Velocity")
 	return body.Velocity
 }
 
@@ -140,20 +140,17 @@ func Velocity(of script.Subject) script.Vec2 {
 func SetVelocity(of script.Subject, velocity script.Vec2) {
 	script.Loaded[*World](of)
 	checkVector("the velocity", velocity)
-	e, body, ok := bodyOf(of)
-	if !ok {
-		panic("physics2d: SetVelocity needs a Body")
-	}
+	e, body := bodyOf(of, "SetVelocity")
 	body.Velocity = velocity
 	script.Set(e, body)
 }
 
-// Push changes the velocity at once, by less if the body is heavy. For a steady push, give
-// by.Mul(dt) in every update. Nothing pushes what is fixed or steered.
+// Push changes the velocity of a Body at once, by less if it is heavy. For a steady push, give
+// by.Mul(dt) in every update. Nothing pushes what is steered.
 func Push(on script.Subject, by script.Vec2) {
 	script.Loaded[*World](on)
 	checkVector("the push", by)
-	if e, body, ok := bodyOf(on); ok && !body.Steered {
+	if e, body := bodyOf(on, "Push"); !body.Steered {
 		body.Velocity = body.Velocity.Add(by.Mul(1 / body.Weight))
 		script.Set(e, body)
 	}
@@ -165,8 +162,8 @@ func Push(on script.Subject, by script.Vec2) {
 func Walk(on script.Subject, by script.Vec2) Hit {
 	w := script.Loaded[*World](on)
 	checkVector("the way", by)
-	e, body, ok := bodyOf(on)
-	if !ok || !body.Steered {
+	e, body := bodyOf(on, "Walk")
+	if !body.Steered {
 		panic("physics2d: Walk needs a Body with Steered on")
 	}
 	return w.walk(e, by)
@@ -199,12 +196,15 @@ func Ray(on script.Subject, to script.Vec2) (RayHit, bool) {
 	return script.Loaded[*World](on).ray(on, to)
 }
 
-// bodyOf returns the Body of something, and its entity.
-func bodyOf(on script.Subject) (e script.Entity, body Body, ok bool) {
-	if e, ok = on.Game().Entity(on.Ref()); ok {
-		body, ok = script.Get[Body](e)
+// bodyOf returns the Body of something, and its entity. It stops the script that calls a
+// function for something without one.
+func bodyOf(on script.Subject, function string) (script.Entity, Body) {
+	if e, ok := on.Game().Entity(on.Ref()); ok {
+		if body, ok := script.Get[Body](e); ok {
+			return e, body
+		}
 	}
-	return e, body, ok
+	panic(fmt.Sprintf("physics2d: %s needs a Body", function))
 }
 
 // check stops the script that gives something that is no number.

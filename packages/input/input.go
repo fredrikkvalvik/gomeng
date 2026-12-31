@@ -43,7 +43,8 @@ func Direction(on script.Subject, left, right, up, down script.ActionRef) script
 	return way
 }
 
-// KeyHeld says if a key is down now. For what the player does in the game, use an action.
+// KeyHeld says if a key is down now. If there is no such key, the script stops. For what the
+// player does in the game, use an action.
 func KeyHeld(on script.Subject, key script.Key) bool {
 	return script.Loaded[script.Input](on).KeyHeld(on.Ref(), key)
 }

@@ -504,7 +504,7 @@ All components but `Script` and `Tilemap` are in `engine/api`, because scripts r
 
 `disk` in `disk.go` keeps files in the user's configuration directory, under `GameSettings.ID`. A name is a folder and a file in it, and the disk does not know what is in them. A new file is written beside the old one and then replaces it. What was read or written is remembered, so writing the same again costs nothing. A game that must not leave anything behind, such as a preview, has `noDisk`, which only remembers.
 
-Packages reach it as `script.Disk`, one of the engine's parts. Each uses a folder with its own name, and says itself what version its files have. If something fails, `diskPart` logs it once and the caller gets false. Without an ID, writing fails, and reading finds nothing.
+Packages reach it as `script.Disk`, one of the engine's parts. Each uses a folder with its own name, and says itself what version its files have. If something fails, `diskPart` logs it once and the caller gets false. Only a name that cannot be one is a panic, as a mistake in code. Without an ID, writing fails, and reading finds nothing.
 
 `packages/saves` is a small library on top: `Store` and `Recall` turn any value into an `api.Value` and that into gob, in the folder `values`. It is not compiled in dev builds, because compiled code cannot look into the types of scripts. What a game stores, and how it makes a scene of it again, is up to the game. The state of the running program is something else: `game.Save` makes a `scene.GameState` of it for reloads and the editor, and scripts cannot reach it.
 

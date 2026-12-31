@@ -74,4 +74,9 @@ func TestDiskForPackages(t *testing.T) {
 	assert.True(t, disk.Delete("sound/volume"))
 	_, ok = disk.Read("sound/volume")
 	assert.False(t, ok)
+
+	const problem = `the name "volume" must be a folder, a slash and a file: "" must have only the letters a to z, digits, - and _`
+	assert.PanicsWithValue(t, problem, func() { disk.Write("volume", nil) })
+	assert.PanicsWithValue(t, problem, func() { disk.Read("volume") })
+	assert.PanicsWithValue(t, problem, func() { disk.Delete("volume") })
 }

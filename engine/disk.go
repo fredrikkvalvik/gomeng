@@ -20,7 +20,10 @@ type disk struct {
 	known  map[string][]byte // what was read or written already
 }
 
-var errNoID = errors.New("the game has no ID in its settings, so there is no place to save")
+var (
+	errNoID = errors.New("the game has no ID in its settings, so there is no place to save")
+	errName = errors.New("must be a folder, a slash and a file")
+)
 
 // newDisk finds the directory of the game with an ID.
 func newDisk(id string) (*disk, error) {
@@ -46,7 +49,7 @@ func noDisk() *disk { return &disk{forget: true, known: map[string][]byte{}} }
 func (d *disk) path(name string) (string, error) {
 	folder, file, _ := strings.Cut(name, "/")
 	if err := errors.Join(data.CheckName(folder), data.CheckName(file)); err != nil {
-		return "", fmt.Errorf("the name %q must be a folder, a slash and a file: %w", name, err)
+		return "", fmt.Errorf("the name %q %w: %w", name, errName, err)
 	}
 	if d.dir == "" && !d.forget {
 		return "", errNoID
@@ -145,10 +148,13 @@ func (p diskPart) Delete(name string) bool {
 	return p.worked("deleted", name, p.game.disk.delete(name))
 }
 
-// worked logs what went wrong.
+// worked logs what went wrong. A wrong name is a mistake in code, so it stops the script.
 func (p diskPart) worked(done, name string, err error) bool {
 	if err == nil {
 		return true
+	}
+	if errors.Is(err, errName) {
+		panic(err.Error())
 	}
 	p.game.failOnce(name+" not "+done, err)
 	return false

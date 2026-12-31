@@ -64,14 +64,11 @@ func (p inputPart) Held(on api.EntityRef, action api.ActionRef) bool {
 }
 
 func (p inputPart) KeyHeld(on api.EntityRef, key api.Key) bool {
-	e := p.game.Entity(on.String())
-	if e == nil {
-		return false
-	}
 	if !key.IsKey() {
-		p.game.warnOnce(fmt.Sprintf("there is no key %q", key), e)
+		panic(fmt.Sprintf("there is no key %q", key))
 	}
-	return p.game.holds(key, e)
+	e := p.game.Entity(on.String())
+	return e != nil && p.game.holds(key, e)
 }
 
 func (p inputPart) Pointer(on api.EntityRef) api.Pointer {
