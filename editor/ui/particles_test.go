@@ -120,7 +120,7 @@ func TestShapeAnEffect(t *testing.T) {
 		e.Click(editortest.InPreview(4, 2))
 		e.Panel("Part", func(part *editortest.Scope) {
 			assert.Equal(t, "fire", part.Value("Name"))
-			part.Click("Look")
+			part.Click("Amount")
 		})
 		before := fire()
 		e.Drag(editortest.InPreview(0, -2), editortest.InPreview(0, -3))
@@ -150,6 +150,46 @@ func TestBendThePathOfAnEffect(t *testing.T) {
 		assert.InDelta(t, -6, gravity(), 0.05)
 		e.Drag(editortest.InPreview(3, -4), editortest.InPreview(3, -1.1))
 		assert.Zero(t, gravity(), "it stops there")
+	})
+}
+
+// Both frames are in one place, and each has arrows of its own.
+func TestStretchTheParticlesOfAnEffect(t *testing.T) {
+	inWorkbench(t, bursting, "effects", "boom", func(t *testing.T, e *editortest.Editor, boom *editortest.Entry) {
+		smoke := func() particles.Part { return listOf[particles.Part](t, boom, "Parts")[0] }
+		e.Panel("Part", func(part *editortest.Scope) { part.Click("Look") })
+		e.Drag(editortest.InPreview(5, 0), editortest.InPreview(4, 0))
+		assert.InDelta(t, 7, smoke().Size.X, 0.1)
+		assert.Equal(t, 9.0, smoke().Size.Y)
+		e.Press("cmd+z")
+		e.Drag(editortest.InPreview(0, -5), editortest.InPreview(0, -4))
+		assert.InDelta(t, 7, smoke().Size.Y, 0.1)
+		assert.Empty(t, smoke().SizeOverLife)
+		e.Press("cmd+z")
+		e.Drag(editortest.InPreview(-5, 5), editortest.InPreview(-2.75, 2.75))
+		assert.InDelta(t, 0.5, smoke().SizeOverLife.At(1), 0.05)
+		assert.Equal(t, 1.0, smoke().SizeOverLife.At(0))
+		assert.Equal(t, script.Vec2{X: 9, Y: 9}, smoke().Size)
+	})
+}
+
+// In 3D, the width can be dragged from every side.
+func TestStretchTheParticlesOfAnEffectIn3D(t *testing.T) {
+	inWorkbench(t, blazing, "effects", "torch", func(t *testing.T, e *editortest.Editor, torch *editortest.Entry) {
+		e.Game.HasInPreviews(api.PreviewHandle{Name: "Far away", Place: api.Vec3{X: -4, Z: -4}, Is3D: true})
+		fire := func() particles.Part { return listOf[particles.Part](t, torch, "Parts")[0] }
+		e.Panel("Part", func(part *editortest.Scope) { part.Click("Look") })
+		for side, turn := range map[float64]float64{30: 0, 120: 90, -150: 0, -60: 90, 75: 0, 74: 90} {
+			turnTo(e, side)
+			at := func(far float64) editortest.Target {
+				way := script.Vec2{X: far}.Rotated(30 - turn)
+				return editortest.InPreviewWorld(way.X, 0, -way.Y)
+			}
+			e.Drag(at(1), at(1.5))
+			assert.InDelta(t, 2, fire().Size.X, 0.1, "from %v", side)
+			assert.Equal(t, 1.0, fire().Size.Y)
+			e.Press("cmd+z")
+		}
 	})
 }
 
@@ -189,7 +229,7 @@ func TestShapeAnEffectIn3D(t *testing.T) {
 			assert.InDelta(t, 4, fire().Area.Z, 0.1)
 			e.Press("cmd+z")
 		}
-		e.Panel("Part", func(part *editortest.Scope) { part.Click("Look") })
+		e.Panel("Part", func(part *editortest.Scope) { part.Click("Amount") })
 		before := fire()
 		e.Drag(editortest.InPreviewWorld(0, 4, 0), editortest.InPreviewWorld(0, 3, 0))
 		assert.Equal(t, before, fire(), "another section is selected")

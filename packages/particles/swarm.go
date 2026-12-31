@@ -396,6 +396,14 @@ func (part preparedPart) direction(in3D bool) script.Vec3 {
 	return way.Mul(along).Add(off.Mul(math.Sqrt(max(0, 1-along*along))))
 }
 
+// sizeAt returns how large a particle is after a share of its life, compared with its Size.
+func (p *Part) sizeAt(lived float64) float64 {
+	if len(p.SizeOverLife) == 0 {
+		return 1
+	}
+	return max(0, p.SizeOverLife.At(lived))
+}
+
 // endless says if the part goes on for as long as its Emitter.
 func (p *Part) endless() bool { return p.PerSecond > 0 && !(p.StopAfter > 0) }
 
@@ -470,11 +478,7 @@ func (s *Swarm) each(in3D bool, do func(e *prepared, part preparedPart, p *parti
 			for j := range particles {
 				p := &particles[j]
 				lived := script.Clamp(p.age/(p.life*part.Lifetime), 0, 1)
-				size := p.size
-				if len(part.SizeOverLife) > 0 {
-					size *= part.SizeOverLife.At(lived)
-				}
-				if both := part.Size.Mul(size); both.X > 0 && both.Y > 0 { // none is that of the image
+				if both := part.Size.Mul(p.size * part.sizeAt(lived)); both.X > 0 && both.Y > 0 { // none is that of the image
 					do(e, part, p, both, part.from.Mix(part.to, lived))
 				}
 			}

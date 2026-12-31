@@ -43,7 +43,7 @@ A timeline, a button for random variants, effects made of other effects.
 
 ## Outcome
 
-Step 1 is built, with the gizmos of the section Start in 2D, and the owner has reviewed it. Of step 2, Start in 3D is built and reviewed too. The other sections of step 2, and steps 3 and 4 are not begun, but the guide, architecture and decisions have what step 1 changed.
+Step 1 is built, with the gizmos of the section Start in 2D, and the owner has reviewed it. Of step 2, Start in 3D is built and reviewed too. Look and Movement are built in 2D and 3D, and wait for the owner. Steps 3 and 4 are not begun, but the guide, architecture and decisions have what step 1 changed.
 
 What was chosen on the way:
 
@@ -76,6 +76,16 @@ A review before the owner tried it changed this:
 - **The Direction stops at steps,** as the Spread does. While only the Speed changes, it stays the same.
 - **For every workbench:** a handle on a plane is not there while the plane is seen from its side. A drag of a few points moved one by twenty times the length of its path. The editor's own gizmos for the ground have had this rule.
 
+**Movement and Look**, in 2D and 3D, with these choices:
+
+- **Paths are dots at equal times:** 16 in the middle, and 8 at each side of the Spread, two sides in 2D and four in 3D. With a Spread of 180 there are no sides, and the paths are 120 degrees apart.
+- **Gravity has one arrow,** at the end of the middle path. It turns around when the path goes up, or it would cover the path of a flame. It stops at 0 within a twentieth of the length of the path without Gravity.
+- **Without a Lifetime, Movement shows nothing,** and both frames of Look are where the particles begin.
+- **Look has arrows, not squares on the frames:** one to the side, one up, and one to the opposite corner for the end. They are apart when both frames are in one place, and when a particle is only a few points large on the screen.
+- **In 3D each frame is there twice,** on two upright planes that cross each other. In the first view, one faces the user and the other is a line. From another side it is a cross, which is harder to read. A frame that always faces the user, as a particle does, needs a new function for tools.
+- **The frames are upright,** also for a part whose Facing is any or flight.
+- **The number beside an arrow** while it is dragged is how far it is from the middle of its line, so half of the width for a side.
+
 What is left open:
 
 - A tool that gets another entry with `Ref.Get`, changes it and stores it with `SetData` loses its numbers that are outside of their limits: they become what a new entry has. The tool's own entry is safe. A tool can only get what the game has, so mending this means keeping all data a second time, also for compiled packages. No tool in the examples or packages does it.
@@ -100,7 +110,9 @@ In a game with effects, such as the one from the guide's chapter about explosion
    - Turn the view and do the same from the other side, from above, and from as low as the ground.
    - Select a part with a **Speed** and an **Area** of 0, such as a flash. The handles of the box and the cone are beside each other.
    - Click **Look**: the box and the cone are faint, and a drag on them turns the view.
-8. Open the workbench of a tower with `mise run editor defense`. It has no sections, and works as before, with the Inspector closed.
+8. Click **Movement**, in 2D and in 3D. Drag the arrow at the end of the middle path up and down, and **Gravity** follows. Back at the end of the line it stops at 0. Change **Slowdown**, and the dots move closer together towards the end.
+9. Click **Look**. Drag the arrow at the side of the first frame and the one above it, and **Size** follows. Drag the arrow at the corner of the second frame, and the end of **Size over Life** follows. Do it for a flash too, where both frames are in one place, and in 3D from other sides.
+10. Open the workbench of a tower with `mise run editor defense`. It has no sections, and works as before, with the Inspector closed.
 
 ### Review
 

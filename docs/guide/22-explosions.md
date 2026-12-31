@@ -94,6 +94,8 @@ You can also shape **Start** with the mouse. A box is as large as the **Area**, 
 
 The cone ends where a particle gets to in its **Lifetime**, if there is no **Gravity**. If the tip is out of sight, zoom out.
 
+Click the title **Look** to see two frames. One is where the particles begin, and is as large as the **Size**. Drag the arrow at its side to change how wide they are, and the arrow above it for how high. The other frame is where the middle path ends, and is as large as a particle at the end of its **Lifetime**. Drag the arrow at its corner to let the particles grow or shrink. This changes the last value of **Size over Life**.
+
 Click the title **Movement** to see the paths that particles take, as rows of dots. One is in the middle of the cone, and the others are at its sides. The time from each dot of a path to the next is the same, so the dots are far apart where particles are fast, and close together where the **Slowdown** has made them slow.
 
 Drag the arrow at the end of the middle path up or down to change the **Gravity**, so that the path ends there. A line goes to it from where the path would end without **Gravity**. Drag the arrow back to that place, and it stops at 0. The paths and the arrow are there when the **Lifetime** is more than 0. It works the same in 3D.
@@ -121,6 +123,7 @@ Turn on **In 3D** at the bottom of the panel with the parts. The surface shows t
 - Beside that arrow are two points, each on a short curved line. Drag one along its line to turn the cone, which changes the **Direction**. **Up** turns it up and down, and **Sideways** to its sides. They stop at steps, and the circles show where, as when you [turn an entity](30-editor-scene-and-values.md#stopping-at-steps). They are there when the **Speed** is more than 0.
 - One corner of the box has an arrow for each direction, as an entity in 3D has: red for `X`, green for `Y` and blue for `Z`. Drag an arrow to change the **Area** only that way, or the square between them to change `X` and `Z` together. The square is a little outside of the corner.
 - The points at the sides of the cone change the **Spread**. At 180, the cone is a ball.
+- The frames of **Look** stand upright, and each is there twice, as a cross, so that you can see one of the two from every side. The arrows of both do the same. From straight above, the arrow for how high the particles are is not there.
 - A point or an arrow that cannot be dragged well from where you look is not there: turn the view, and it is.
 - Up is more in 3D. For a flame, the `Y` of **Direction** is 1. A part that you made before you turned on **In 3D** still has -1.
 - Particles always face the camera, and what is in front of them hides them.

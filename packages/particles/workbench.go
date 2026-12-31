@@ -65,6 +65,9 @@ func showPart(t *script.Tool, e *Effect) {
 		t.Field(&p.Color)
 		t.Field(&p.EndColor)
 		t.Field(&p.Glow)
+		if canShape {
+			shapeLook(t, p, e.In3D)
+		}
 	})
 	t.Group("Amount", func() {
 		t.Field(&p.AtOnce)
