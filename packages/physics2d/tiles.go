@@ -192,7 +192,7 @@ func (w *World) inTiles(on script.Subject, group script.TileGroupRef) bool {
 		}
 		g := gridOf(m.tiles)
 		for _, p := range t.parts {
-			if p.form.isMap || p.on.Ref() != on.Ref() && t.id != on.Ref() {
+			if p.form.isMap || p.on.Ref() != on.Ref() && t.id.Ref != on.Ref() {
 				continue
 			}
 			o := p.outline(pose, true)

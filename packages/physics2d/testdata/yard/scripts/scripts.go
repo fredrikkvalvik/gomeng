@@ -22,7 +22,8 @@ type Ear struct {
 	Parted  []script.EntityRef
 	Way     script.Vec2 // the last one
 	Speed   float64
-	Leaves  bool // it destroys its entity
+	Leaves  bool            // it destroys its entity
+	Next    script.SceneRef `optional:"true"` // to go to
 }
 
 func (e *Ear) ScriptName() string { return "Ear" }
@@ -30,6 +31,9 @@ func (e *Ear) ScriptName() string { return "Ear" }
 func (e *Ear) Update(ctx script.Context, dt float64) {
 	if e.Leaves {
 		ctx.Destroy(ctx.Ref())
+	}
+	if e.Next.IsSet() {
+		ctx.SwitchScene(e.Next)
 	}
 }
 

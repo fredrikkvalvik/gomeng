@@ -262,11 +262,11 @@ func (w *World) here(on script.Subject) (at frame, t *thing, ok bool) {
 
 // above returns the thing that an entity is or belongs to, or nil.
 func (w *World) above(e script.Entity) *thing {
-	if t := w.things[e.Ref()]; t != nil {
+	if t := w.things[whoIs(e)]; t != nil {
 		return t
 	}
 	for up, ok := e.Parent(); ok; up, ok = up.Parent() {
-		if t := w.things[up.Ref()]; t != nil && t.body != nil { // what is fixed has no children
+		if t := w.things[whoIs(up)]; t != nil && t.body != nil { // what is fixed has no children
 			return t
 		}
 	}

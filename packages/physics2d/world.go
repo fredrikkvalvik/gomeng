@@ -20,24 +20,35 @@ type World struct {
 	settings Settings
 	gravity  float64
 	space    b2.WorldId
-	things   map[script.EntityRef]*thing
-	order    []*thing                  // the parents before what is on them
-	parts    map[b2.ShapeId]*part      // by their shapes
-	maps     []*part                   // those of Tiles
-	tops     map[b2.ShapeId]float64    // how high ledges are, see measure
-	live     []contact                 // the shapes that touch now
-	changed  bool                      // live has changed
-	meetings []meeting                 // what follows from live for scripts
-	before   []pair                    // the meetings before the last update
-	resting  map[script.EntityRef]bool // what stood on something when the game was saved
-	update   int                       // how many there have been
-	looked   int                       // the one in which something unknown was looked for, or -1
-	round    int                       // of sync
+	things   map[who]*thing
+	order    []*thing               // the parents before what is on them
+	parts    map[b2.ShapeId]*part   // by their shapes
+	maps     []*part                // those of Tiles
+	tops     map[b2.ShapeId]float64 // how high ledges are, see measure
+	live     []contact              // the shapes that touch now
+	changed  bool                   // live has changed
+	meetings []meeting              // what follows from live for scripts
+	before   []pair                 // the meetings before the last update
+	resting  map[who]bool           // what stood on something when the game was saved
+	update   int                    // how many there have been
+	looked   int                    // the one in which something unknown was looked for, or -1
+	round    int                    // of sync
+}
+
+// who is an entity in one run of its scene. When the scene starts over, its entities have the
+// same references, but they are others.
+type who struct {
+	Ref script.EntityRef
+	Run string
+}
+
+func whoIs(e script.Subject) who {
+	return who{e.Ref(), script.Loaded[script.Running](e).Run(e.Ref())}
 }
 
 // thing is a body in Box2D: an entity with a Body, or a fixed one with only a Collider or Tiles.
 type thing struct {
-	id     script.EntityRef
+	id     who
 	on     script.Entity
 	body   *Body // the component, or nil if it is fixed
 	kind   b2.BodyType
@@ -62,7 +73,7 @@ var making sync.Mutex
 func newWorld(settings Settings) *World {
 	w := &World{
 		settings: settings, gravity: settings.Gravity, looked: -1,
-		things: map[script.EntityRef]*thing{}, parts: map[b2.ShapeId]*part{},
+		things: map[who]*thing{}, parts: map[b2.ShapeId]*part{},
 	}
 	def := b2.DefaultWorldDef()
 	def.Gravity = w.vector(script.Vec2{Y: w.gravity})
@@ -234,11 +245,12 @@ func (w *World) thing(e script.Entity, body *Body, at frame) *thing {
 			kind = b2.KinematicBody
 		}
 	}
-	t := w.things[e.Ref()]
+	id := who{e.Ref(), at.run}
+	t := w.things[id]
 	if t == nil {
 		def := b2.DefaultBodyDef()
 		def.Type, def.Position, def.Rotation = kind, w.place(at.own.at), turn(at.angle)
-		t = &thing{id: e.Ref(), kind: kind, handle: b2.CreateBody(w.space, &def), frame: at, at: at.at, turned: e.Rotation(), walked: -2}
+		t = &thing{id: id, kind: kind, handle: b2.CreateBody(w.space, &def), frame: at, at: at.at, turned: e.Rotation(), walked: -2}
 		t.is.Velocity.X = math.NaN() // so that everything is new
 		w.things[t.id] = t
 		w.order = append(w.order, t)
@@ -373,20 +385,21 @@ func (w *World) writeBack() {
 
 // find returns the thing that something is, or nil. It may be new in this update.
 func (w *World) find(on script.Subject) *thing {
-	if t := w.things[on.Ref()]; t != nil || w.looked == w.update {
+	id := whoIs(on)
+	if t := w.things[id]; t != nil || w.looked == w.update {
 		return t
 	}
 	w.looked = w.update
 	w.sync(on.Game())
-	return w.things[on.Ref()]
+	return w.things[id]
 }
 
 // state is what goes on after a reload. The rest is in components.
 type state struct {
-	Setting  float64            // the Gravity of the Settings; if that has changed, it counts
-	Gravity  float64            // from SetGravity
-	Meetings []pair             // so that nobody hears again of what touches already
-	Resting  []script.EntityRef // so that OnGround is right from the start
+	Setting  float64 // the Gravity of the Settings; if that has changed, it counts
+	Gravity  float64 // from SetGravity
+	Meetings []pair  // so that nobody hears again of what touches already
+	Resting  []who   // so that OnGround is right from the start
 }
 
 // SaveState leaves out what the last update has told: scripts have not heard it yet, and will
@@ -410,7 +423,7 @@ func (w *World) LoadState(data []byte) error {
 	if s.Setting == w.settings.Gravity && isNumber(script.Vec2{X: s.Gravity}) {
 		w.setGravity(s.Gravity)
 	}
-	w.meetings, w.resting = nil, map[script.EntityRef]bool{}
+	w.meetings, w.resting = nil, map[who]bool{}
 	for _, m := range s.Meetings {
 		w.meetings = append(w.meetings, meeting{pair: m})
 	}

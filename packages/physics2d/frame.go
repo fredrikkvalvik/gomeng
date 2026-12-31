@@ -45,6 +45,7 @@ type frame struct {
 	own    matrix           // of what moves with it
 	angle  float64          // in the world
 	depth  int              // how many parents it has
+	run    string           // of its scene, see who
 	body   script.EntityRef // the entity with the closest Body, itself or a parent, or empty
 	there  bool             // it is not hidden, and has numbers for a place
 }
@@ -76,7 +77,9 @@ func (f frames) of(e script.Entity) frame {
 	in := frame{at: e.Position(), parent: world, there: true}
 	if parent, ok := e.Parent(); ok {
 		above := f.of(parent)
-		in.parent, in.depth, in.body, in.there = above.own, above.depth+1, above.body, above.there
+		in.parent, in.depth, in.run, in.body, in.there = above.own, above.depth+1, above.run, above.body, above.there
+	} else {
+		in.run = whoIs(e).Run
 	}
 	if f.bodies[id] != nil {
 		in.body = id

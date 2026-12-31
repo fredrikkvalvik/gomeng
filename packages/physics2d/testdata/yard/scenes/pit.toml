@@ -1,0 +1,46 @@
+format = 1
+
+[[entity]]
+id = "floor1"
+name = "Floor"
+position = [0.0, 100.0]
+
+[[entity.component]]
+type = "physics2d.Collider"
+size = [1000.0, 16.0]
+
+[[entity.component]]
+type = "Script"
+name = "Ear"
+
+# It stands on the floor from the start.
+[[entity]]
+id = "crate1"
+name = "Crate"
+position = [0.0, 84.0]
+
+[[entity.component]]
+type = "physics2d.Collider"
+
+[[entity.component]]
+type = "physics2d.Body"
+
+[[entity.component]]
+type = "Script"
+name = "Ear"
+
+# It has to fall first.
+[[entity]]
+id = "high1"
+name = "High"
+position = [100.0, 0.0]
+
+[[entity.component]]
+type = "physics2d.Collider"
+
+[[entity.component]]
+type = "physics2d.Body"
+
+[[entity.component]]
+type = "Script"
+name = "Ear"

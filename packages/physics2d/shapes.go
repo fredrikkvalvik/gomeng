@@ -85,9 +85,9 @@ func (f *form) place(thing, on frame, meter float64) {
 
 // addPart makes or updates what a component adds to its thing.
 func (w *World) addPart(e script.Entity, at frame, f form) *part {
-	t := w.things[at.body]
+	t := w.things[who{at.body, at.run}]
 	if !at.body.IsSet() {
-		if t = w.things[e.Ref()]; t == nil || t.round != w.round {
+		if t = w.things[who{e.Ref(), at.run}]; t == nil || t.round != w.round {
 			t = w.thing(e, nil, at)
 		}
 	}

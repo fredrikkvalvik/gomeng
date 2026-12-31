@@ -30,7 +30,7 @@ type meeting struct {
 }
 
 // pair is a meeting in a state. To is the entity that knows it.
-type pair struct{ To, Other script.EntityRef }
+type pair struct{ To, Other who }
 
 // measure finds out how high ledges are, and how low what may land on them.
 func (w *World) measure() {
@@ -182,8 +182,8 @@ func (w *World) tell(game script.Game) {
 	}
 	var now []meeting
 	known := map[pair]bool{}
-	add := func(c contact, to script.Entity, frame frame, other script.Entity, way script.Vec2) {
-		id := pair{to.Ref(), other.Ref()}
+	add := func(c contact, to script.Entity, frame frame, other *part, way script.Vec2) {
+		id := pair{who{to.Ref(), frame.run}, who{other.on.Ref(), other.frame.run}}
 		if known[id] {
 			return
 		}
@@ -201,22 +201,23 @@ func (w *World) tell(game script.Game) {
 			p, other *part
 			way      script.Vec2
 		}{{c.a, c.b, c.way}, {c.b, c.a, c.way.Mul(-1)}} {
-			add(c, side.p.on, side.p.frame, side.other.on, side.way)
-			if side.p.on.Ref() != side.p.of.id {
-				add(c, side.p.of.on, side.p.of.frame, side.other.on, side.way)
+			add(c, side.p.on, side.p.frame, side.other, side.way)
+			if side.p.on.Ref() != side.p.of.id.Ref {
+				add(c, side.p.of.on, side.p.of.frame, side.other, side.way)
 			}
 		}
 	}
 	had := map[pair]bool{}
+	running := script.Loaded[script.Running](game)
 	for _, m := range w.meetings {
 		had[m.pair] = true
-		if !known[m.pair] {
-			game.Send(m.To, Parted{m.Other})
+		if !known[m.pair] && running.Run(m.To.Ref) == m.To.Run {
+			game.Send(m.To.Ref, Parted{m.Other.Ref})
 		}
 	}
 	for _, m := range now {
 		if !had[m.pair] {
-			game.Send(m.To, Touched{m.Other, m.way, m.speed})
+			game.Send(m.To.Ref, Touched{m.Other.Ref, m.way, m.speed})
 		}
 	}
 	w.meetings = now
@@ -224,12 +225,13 @@ func (w *World) tell(game script.Game) {
 
 func (w *World) touching(on script.Subject) []script.Entity {
 	w.find(on)
+	id := whoIs(on)
 	var all []script.Entity
 	for _, m := range w.meetings {
-		if m.To != on.Ref() {
+		if m.To != id {
 			continue
 		}
-		if other, ok := on.Game().Entity(m.Other); ok {
+		if other, ok := on.Game().Entity(m.Other.Ref); ok && whoIs(other) == m.Other {
 			all = append(all, other)
 		}
 	}

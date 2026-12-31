@@ -603,6 +603,41 @@ func TestReload(t *testing.T) {
 	assert.Equal(t, []string{"Block"}, parted)
 }
 
+// The entities of a scene that starts over have the same IDs as before, but have touched nothing.
+func TestASceneThatStartsOver(t *testing.T) {
+	for name, reload := range map[string]bool{"at once": false, "after a reload": true} {
+		t.Run(name, func(t *testing.T) {
+			y := newYard(t, "pit")
+			y.Wait(1)
+			for _, name := range []string{"Crate", "High"} {
+				touched, _ := y.heard(y.Find(name))
+				require.Equal(t, []string{"Floor"}, touched, name)
+			}
+			if reload {
+				y.Reload()
+			}
+			y.SetField(y.Find("Floor"), "Next", "pit")
+			y.Step()
+			assert.False(t, physics2d.OnGround(y.Find("High")))
+			assert.Empty(t, physics2d.Touching(y.Find("High")))
+			if reload {
+				y.Reload()
+			}
+			y.Wait(0.1)
+			touched, parted := y.heard(y.Find("Crate"))
+			assert.Equal(t, []string{"Floor"}, touched)
+			assert.Empty(t, parted)
+			assert.True(t, physics2d.OnGround(y.Find("Crate")))
+			touched, parted = y.heard(y.Find("High"))
+			assert.Empty(t, touched)
+			assert.Empty(t, parted, "it has not touched it in this run")
+			touched, parted = y.heard(y.Find("Floor"))
+			assert.Equal(t, []string{"Crate"}, touched)
+			assert.Empty(t, parted)
+		})
+	}
+}
+
 func TestWhatWasTouchedIsGone(t *testing.T) {
 	for name, reload := range map[string]bool{"at once": false, "after a reload": true} {
 		t.Run(name, func(t *testing.T) {
