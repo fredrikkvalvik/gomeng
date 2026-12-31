@@ -300,4 +300,5 @@ Choices made after [the brief](brief.md). Where they differ, this file wins.
 | Scripts stay interpreted in dev builds, although that needs a border to compiled code. | Owner's choice. A script changes while the game runs, without a build. The sharp corners are for the engine to handle, not for games. |
 | What a system draws is no entity. It lists pictures, as it lists sounds, and the engine draws them. | An entity is what a person made and can see in the editor. A system can keep thousands of its own in any form. |
 | The folder on the player's computer is the `PlayerFolder` of the settings, and not an ID. The editor does not show it. | Owner's choice. It has the log and what packages keep, not only saved games. Nobody needs to change it, and players would lose what is there. |
+| Gomeng is under the MPL 2.0. The examples, and the files that a new game begins with, are under the MIT License. | Owner's choice. Changes to the engine stay open, and what people make with it is theirs. |
 | A particle effect is data with a workbench, in a package. | Effects belong to a game. One makes them by looking at them. |

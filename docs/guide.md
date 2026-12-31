@@ -4596,6 +4596,8 @@ func TestMain(m *testing.M) { gametest.Main(m) }
 
 *Exporting* turns a game into a single file that a player can start. The images, sounds, scenes and data are inside it, and the player needs nothing else. The computer must have OpenGL 3.3, which nearly all since about 2010 do.
 
+Exporting is experimental. The files do not have the [licenses](../README.md#license) of Gomeng and the libraries in it yet. Add those yourself before you give a game to others.
+
 In the editor, choose **File > Export…**. In the terminal, run this in the folder of the game, here that of [Coin Hunt](#your-first-own-game):
 
 ```sh
