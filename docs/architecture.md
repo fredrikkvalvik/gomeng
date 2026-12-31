@@ -658,7 +658,8 @@ Once scripts have changed the running scene, it no longer has the same entities 
 ### Pictures
 
 - `editedGame.sendPicture` draws the scene into an image of its own, at the size of the panel, whatever the game's resolution is.
-- A picture is sent when the last one may be wrong: after every message from the editor, and after every tick while the game plays. `Link.WantsPicture` decides.
+- A picture is sent when the last one may be wrong: after every message from the editor, after new scripts or images, and after every tick while the game plays and the editor has the focus. `Link.WantsPicture` decides.
+- `Focus` says when the last window of the editor loses the focus and when one gets it back. `Run` in `editor/ui/window.go` asks all windows at each event about the focus, so going from one to another counts as neither. A game thinks that the editor has the focus until it hears otherwise, and the session tells each new version.
 - The game never waits for the editor. There are two buffers for pixels, and without a free one the picture is left out.
 - While pictures follow each other closely, they have at most `movingPixels`. When the scene has been still for `stillTime`, one of the full size follows.
 - `protocol.Conn` writes the pixels right after the gob message, as they are. That is four times as fast as gob for a 4K picture.

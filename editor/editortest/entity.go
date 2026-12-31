@@ -82,7 +82,7 @@ func (x *Entity) GoTo(to api.Vec2) {
 	x.e.t.Helper()
 	x.ask(func(r *run, in *scene.Entity) {
 		in.Transform.Position = to
-		x.e.Game.send(r, x.e.Game.news(r))
+		x.e.Game.moved(r)
 	})
 	x.e.settle()
 }

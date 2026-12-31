@@ -344,6 +344,53 @@ func TestPictures(t *testing.T) {
 	require.Eventually(t, send, 2*time.Second, time.Millisecond, "a playing game changes all the time")
 }
 
+// Each case is a game that plays while the editor does not have the focus.
+func TestPicturesWithoutTheFocus(t *testing.T) {
+	// taken sends the picture that is wanted, if one is.
+	taken := func(t *testing.T, link Link) bool {
+		require.NoError(t, link.Update())
+		wanted, ok := link.WantsPicture()
+		if ok {
+			link.SendPicture(Picture{Size: wanted.Size, Read: func([]byte) {}})
+		}
+		return ok
+	}
+	for name, test := range map[string]struct {
+		message protocol.Message // that makes the picture wrong
+		moves   bool             // from then on
+	}{
+		"the focus comes back": {protocol.Focus{}, true},
+		"a pause":              {protocol.Play{}, false},
+		"another entity":       {protocol.Select{Entity: "a"}, false},
+	} {
+		t.Run(name, func(t *testing.T) {
+			_, link, conn, received, _ := connect(t)
+			go func() {
+				for range received { // so that there are always buffers
+				}
+			}()
+			require.NoError(t, conn.Send(protocol.Show{Space: image.Pt(2, 1)}))
+			require.NoError(t, conn.Send(protocol.Focus{Lost: true}))
+			require.NoError(t, conn.Send(protocol.Play{Playing: true}))
+			updateUntil(t, link, link.Playing)
+			assert.True(t, taken(t, link), "how it looks now")
+			assert.False(t, taken(t, link), "it stands still")
+
+			link.Redraw()
+			assert.True(t, taken(t, link), "the scripts are new")
+			assert.False(t, taken(t, link))
+
+			require.NoError(t, conn.Send(test.message))
+			require.Eventually(t, func() bool { return taken(t, link) }, 2*time.Second, time.Millisecond)
+			if test.moves {
+				require.Eventually(t, func() bool { return taken(t, link) }, 2*time.Second, time.Millisecond)
+			} else {
+				assert.False(t, taken(t, link))
+			}
+		})
+	}
+}
+
 func TestOverlays(t *testing.T) {
 	_, link, conn, _, entity := connect(t)
 	assert.Equal(t, Overlays{}, link.Overlays())

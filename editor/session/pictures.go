@@ -15,6 +15,17 @@ func (s *Session) ShowPictures(show protocol.Show) {
 	s.send(s.show)
 }
 
+// SetFocused says if a window of the editor has the focus. Without it, the pictures of the scene
+// stand still while the game plays.
+func (s *Session) SetFocused(focused bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.unfocused == focused {
+		s.unfocused = !focused
+		s.send(protocol.Focus{Lost: s.unfocused})
+	}
+}
+
 // ShowPreview asks for pictures of something by itself. They come whenever it looks
 // different, until their space is empty. See protocol.ShowPreview for what they can be.
 // Each workbench has its own. It leaves out a Try that the workbench may not make.

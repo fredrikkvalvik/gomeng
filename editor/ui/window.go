@@ -107,6 +107,12 @@ func (w *Window) inFront() *workbench {
 	return w.m.workbench
 }
 
+// SetFocused says if any window of the editor has the focus. Until the first call, one has.
+func (w *Window) SetFocused(focused bool) {
+	w.m.unfocused.Store(!focused)
+	w.m.session().SetFocused(focused)
+}
+
 // Command does what an item of the menu bar does, in the window with the focus. It returns
 // false if there is no such item.
 func (w *Window) Command(label string) bool {
@@ -165,6 +171,14 @@ func Run(dir string) error {
 		sounds player.Player
 		w      *Window
 	)
+	// An event only makes it look again: the focus can have gone to another window of the
+	// editor, and on Windows also to what is in the same one.
+	var focus sync.Mutex
+	followFocus := func(*application.WindowEvent) {
+		focus.Lock()
+		defer focus.Unlock()
+		w.SetFocused(slices.ContainsFunc(app.Window.GetAll(), application.Window.IsFocused))
+	}
 	ask := func(title string, places bool) (string, error) {
 		return app.Dialog.OpenFile().SetTitle(title).CanChooseDirectories(true).CanCreateDirectories(places).CanChooseFiles(false).PromptForSingleSelection()
 	}
@@ -187,6 +201,8 @@ func Run(dir string) error {
 				}
 			})
 			win.OnWindowEvent(events.Common.WindowFocus, func(*application.WindowEvent) { w.m.showMenu() })
+			win.OnWindowEvent(events.Common.WindowFocus, followFocus)
+			win.OnWindowEvent(events.Common.WindowLostFocus, followFocus)
 			return realWindow{win, app}
 		},
 	})

@@ -84,6 +84,7 @@ func TestEveryMessageArrives(t *testing.T) {
 		Change{Edit: scene.RemoveComponent{Entity: "a", Index: 1}},
 		Play{Playing: true},
 		Play{},
+		Focus{Lost: true},
 	}
 	from, to := pipe(t)
 	go func() {

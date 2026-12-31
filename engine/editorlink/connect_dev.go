@@ -63,6 +63,7 @@ type editor struct {
 	others    protocol.Others        // the last one sent
 	types     *api.Types             // the last one sent
 	show      protocol.Show          // the pictures that the editor wants
+	unwatched bool                   // no window of the editor has the focus
 	overlays  protocol.ShowOverlays  // the last one received
 	stale     bool                   // the last picture may not be right any more
 	coarse    bool                   // the last picture was smaller than the space
@@ -206,7 +207,7 @@ func (e *editor) Update() error {
 		}
 		e.types = types
 	}
-	if e.playing {
+	if e.playing && !e.unwatched {
 		e.stale = true
 	}
 	if time.Since(e.lastSent) >= stateInterval {
@@ -281,6 +282,8 @@ func (e *editor) handle(m protocol.Message) error {
 		return e.queue(protocol.Measured{ID: m.ID, Extent: e.game.Extent()})
 	case protocol.Play:
 		e.playing = m.Playing
+	case protocol.Focus:
+		e.unwatched = m.Lost
 	case protocol.Load:
 		e.lastSent, e.compared = time.Time{}, time.Time{}
 		return e.queue(protocol.Ready{Problem: textOf(e.game.Load(m.State))})

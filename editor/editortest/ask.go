@@ -67,6 +67,13 @@ func (g *Game) Playing() (playing bool) {
 	return playing
 }
 
+// Pictures returns how many pictures of the scene the game that runs has sent.
+func (g *Game) Pictures() (count int) {
+	g.t.Helper()
+	g.now(func(r *run) { count = r.pictures })
+	return count
+}
+
 // Runs returns how many times a game has started.
 func (g *Game) Runs() int {
 	g.mu.Lock()
@@ -188,6 +195,16 @@ func (g *Game) ChangeTypes(change func(types *api.Types)) {
 		}
 		change(&types)
 		g.send(r, []protocol.Message{protocol.Types{Types: types}})
+	})
+	g.settle()
+}
+
+// CloseWindow closes the window that the game has while it plays, which pauses it.
+func (g *Game) CloseWindow() {
+	g.t.Helper()
+	g.now(func(r *run) {
+		r.playing = false
+		g.send(r, append(g.look(r), protocol.Paused{}))
 	})
 	g.settle()
 }

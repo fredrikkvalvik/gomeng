@@ -67,6 +67,7 @@ Choices made after [the brief](brief.md). Where they differ, this file wins.
 | The game draws the scene for the editor, and sends pictures over the TCP connection. | One renderer, so the editor shows exactly what the game does. It is fast enough up to 4K, so there is no shared memory. |
 | Outlines and handles are drawn by the editor. | They are not part of the game, and the protocol stays small: a picture, what is at a point, and where the selected entity is. |
 | Large pictures are smaller while something moves. | Reading a 4K picture back from the graphics card takes 17 ms, too long for 60 a second. A sharp one follows when the scene is still. |
+| While the game plays and no window of the editor has the focus, the scene in the editor stands still. | Owner's idea. The user looks at the game's own window then, and a second moving picture of it costs more than half a processor core. |
 | Play opens the game's own window; the editor's panel is for editing. | Owner's choice. Playing gets the real mouse, keyboard and speed, and input need not be passed on. |
 | Animations are functions of the game that the engine calls with a number from 0 to 1. | Owner's idea. One function covers everything that can change, also what the engine has never heard of. |
 | When scripts reload, animations jump to their end, while timers go on. | A function belongs to the interpreter that made it. A message is plain data. |

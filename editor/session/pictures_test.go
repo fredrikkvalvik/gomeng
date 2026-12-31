@@ -31,6 +31,19 @@ func TestPicturesArriveFromEveryGame(t *testing.T) {
 	shows(p, 2)
 }
 
+func TestEveryGameKnowsWhetherTheEditorHasTheFocus(t *testing.T) {
+	s, p := running(t)
+	s.SetFocused(true) // which the game thinks already
+	s.SetFocused(false)
+	assert.Equal(t, protocol.Focus{Lost: true}, <-p.received)
+
+	s.launcher.edited <- struct{}{}
+	p = s.next("", false)
+	assert.Equal(t, protocol.Focus{Lost: true}, <-p.received)
+	s.SetFocused(true)
+	assert.Equal(t, protocol.Focus{}, <-p.received)
+}
+
 func TestOverlaysAreShownByEveryGame(t *testing.T) {
 	s, p := running(t)
 	chosen := Overlays{}.With("Colliders", true).With("My own", true).With("Areas", true).With("Areas", false)

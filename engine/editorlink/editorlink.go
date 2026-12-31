@@ -32,7 +32,8 @@ type Link interface {
 	Window() *image.Point
 	// Redraw lets the next picture be sent, also if nothing else changes the scene.
 	Redraw()
-	// WantsPicture says whether to send a picture of the scene now, and which one.
+	// WantsPicture says whether to send a picture of the scene now, and which one. While the
+	// game plays and the editor does not have the focus, it leaves out what only moves.
 	WantsPicture() (Wanted, bool)
 	// SendPicture sends one. Call it only if WantsPicture says so.
 	SendPicture(p Picture)

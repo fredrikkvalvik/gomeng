@@ -68,7 +68,7 @@ type Editor struct {
 
 	mu      sync.Mutex
 	windows []*window // the main one first
-	front   *window   // the one with the focus
+	front   *window   // the one with the focus, or nil if another program has it
 	opened  int       // how many have opened besides the main one, for this project
 }
 

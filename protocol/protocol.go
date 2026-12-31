@@ -25,7 +25,7 @@ import (
 )
 
 // Version changes whenever the messages do. Both sides must have the same one.
-const Version = 49
+const Version = 50
 
 // AddressEnv is the environment variable that tells a game where its editor
 // listens. A game without it runs on its own.
@@ -272,6 +272,11 @@ type (
 
 	// Play starts or pauses the scripts.
 	Play struct{ Playing bool }
+
+	// Focus says that the windows of the editor have lost the focus, or that one has it again.
+	// Until the first one, one has it. Without it, nobody looks at the scene in the editor
+	// while the game plays, so the game sends no pictures of what moves there.
+	Focus struct{ Lost bool }
 )
 
 // Subject is what a preview shows: an entry of data.
@@ -327,6 +332,7 @@ func (Pick) message()           {}
 func (Measure) message()        {}
 func (Change) message()         {}
 func (Play) message()           {}
+func (Focus) message()          {}
 
 func init() {
 	// Fixed names, so that Hello can be read even if the packages move.
@@ -364,6 +370,7 @@ func init() {
 	gob.RegisterName("gomeng.Touched", Touched{})
 	gob.RegisterName("gomeng.Change", Change{})
 	gob.RegisterName("gomeng.Play", Play{})
+	gob.RegisterName("gomeng.Focus", Focus{})
 
 	// The kinds of edit in Change.
 	gob.RegisterName("gomeng.SetField", scene.SetField{})

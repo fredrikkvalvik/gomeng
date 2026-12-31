@@ -48,7 +48,7 @@ func (e *Editor) Make(name string, at api.Vec2, parts ...string) *Entity {
 		if _, err := in.Apply(add); err != nil {
 			e.t.Fatal("make: ", err)
 		}
-		e.Game.send(r, e.Game.news(r))
+		e.Game.moved(r)
 	})
 	e.settle()
 	return &Entity{e, id, name}
@@ -68,7 +68,7 @@ func (g *Game) GoTo(name string) {
 			g.t.Fatal("go to: ", err)
 		}
 		r.current = file
-		g.send(r, g.news(r))
+		g.moved(r)
 	})
 	g.settle()
 }

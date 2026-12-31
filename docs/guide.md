@@ -435,7 +435,7 @@ The position of a child counts from its parent, so the script does not need to k
 1. Add an entity called `Planet`, with the `Position` 500 and 120, and **Script: Orbit**. It has no image, so the scene shows a small diamond in the middle of the circle.
 2. Add another entity called `Moon`, with the `Scale` 0.3 and 0.3, and a **Sprite** with the `Image` `square.png`.
 3. In the list on the left, drag **Moon** onto **Planet**.
-4. Select **Planet** and click **Play**. The moon follows the circle.
+4. Click **Play**, and then **Planet** in the editor's list. The moon follows the circle.
 5. Click the header **Orbit** on the right, and drag the circle while the game plays. The moon flies closer or further away.
 
 The same works for an area that enemies guard: the area is an entity with a radius, and the enemies are its children. You can then move an enemy without moving the area, and move the area with all its enemies.
@@ -3785,7 +3785,7 @@ A torch has the component **particles.Emitter**: its effect goes on as long as t
 
 1. Add an effect `flame`, and open its workbench. Set **At Once** to 0, **Per Second** to 60 and **Lifetime** to 0.5. The **Direction** is up already: its `Y` is -1, because up is less in 2D. Set **Spread** to 15, and both numbers of **Size** to 12.
 2. In the scene `main`, add an entity called `Torch`, and give it the component **particles.Emitter** with the **Effect** `flame`.
-3. Press **Play**. Drag the torch in the scene, and it burns there.
+3. Drag the torch to where you want it, and press **Play**. It burns there.
 
 `Play` leaves out a part that has a **Per Second** and no **Stop After**, because it would never end. The log says so.
 
@@ -5441,7 +5441,7 @@ Put quotes around a part that has spaces of its own. For anything longer, write 
 **Playing**
 
 - **Play** opens the game in its own window, where the mouse and keyboard are the game's. **Pause** and **Stop** hide that window again, and so does closing it, which pauses.
-- The editor keeps showing the game while it plays, and you can still select entities there and change their values. To move them, pause first: while the game plays, the scripts decide where things are.
+- The editor keeps showing the game while it plays, and you can still select entities there and change their values. The scene in the editor stands still while another window has the focus, such as the game's: click in the editor, and it moves again. To move entities, pause first: while the game plays, the scripts decide where things are.
 - **Overlays**, next to these, shows and hides [what players do not see](#seeing-what-players-do-not-see), such as colliders, in both pictures.
 - **Stop** puts the scene back the way you edited it. Whatever the scripts did is gone, and the global scene starts over too.
 - If the game goes to another scene, the line at the bottom says which. The list keeps showing the scene you are editing, and **Stop** takes the game back to it.

@@ -68,6 +68,8 @@ type run struct {
 	written   []string                 // the names of the scripts that are only in the project's files
 	selected  string
 	show      protocol.Show
+	unwatched bool // the editor does not have the focus
+	pictures  int  // of the scene that the editor got
 	overlays  protocol.ShowOverlays
 	previews  map[int]protocol.ShowPreview // those that the editor shows, by their ID
 	begun     int                          // how often one of them has begun
@@ -289,6 +291,8 @@ func (g *Game) answer(r *run, m protocol.Message) (answers []protocol.Message) {
 		return []protocol.Message{used}
 	case protocol.Play:
 		r.playing = m.Playing
+	case protocol.Focus:
+		r.unwatched = m.Lost
 	case protocol.Load:
 		ready := protocol.Ready{}
 		if err := r.load(g.dir, m.State); err != nil {
@@ -305,19 +309,34 @@ func (g *Game) answer(r *run, m protocol.Message) (answers []protocol.Message) {
 	default:
 		g.t.Errorf("the game in the test does not know the message %T", m)
 	}
-	return append(answers, g.news(r)...)
+	return append(append(answers, r.news()...), g.look(r)...)
 }
 
-// news is what the editor always gets to know: how the selected entity is, and a picture.
-func (g *Game) news(r *run) (answers []protocol.Message) {
+// news is what the editor always gets to know, such as how the selected entity is.
+func (r *run) news() (answers []protocol.Message) {
 	answers = r.tellOthers()
 	if e := r.entity(r.selected); e != nil {
 		answers = append(answers, protocol.StateOf(e, r.fields))
 	}
-	if r.show.Space.X > 0 && r.show.Space.Y > 0 {
-		answers = append(answers, g.picture(r))
-	}
 	return answers
+}
+
+// look is a picture of the scene, if the editor wants any.
+func (g *Game) look(r *run) []protocol.Message {
+	if r.show.Space.X <= 0 || r.show.Space.Y <= 0 {
+		return nil
+	}
+	r.pictures++
+	return []protocol.Message{g.picture(r)}
+}
+
+// moved tells the editor that the scripts have done something. It needs mu.
+func (g *Game) moved(r *run) {
+	news := r.news()
+	if !r.playing || !r.unwatched {
+		news = append(news, g.look(r)...)
+	}
+	g.send(r, news)
 }
 
 // gameTypes are the components of the engine and of the packages that the test imports.

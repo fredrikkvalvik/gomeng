@@ -31,8 +31,9 @@ type shared struct {
 	playSound      func(file string) error // see Outside
 
 	openWindow func(Content) SystemWindow
-	toFront    func() // the main window
-	showMenu   func() // the menu bar of the window with the focus
+	toFront    func()      // the main window
+	showMenu   func()      // the menu bar of the window with the focus
+	unfocused  atomic.Bool // no window has it
 
 	switching sync.Mutex // held while a project is opened
 	quit      func()
@@ -113,6 +114,7 @@ func (s *shared) session() controls { return *s.current.Load() }
 // connect makes a project the one that the editor works on.
 func (s *shared) connect(c controls) {
 	s.current.Store(&c)
+	c.SetFocused(!s.unfocused.Load())
 	s.noProject.Set(false)
 }
 

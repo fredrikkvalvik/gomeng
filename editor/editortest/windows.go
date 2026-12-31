@@ -53,10 +53,11 @@ func (e *Editor) openWindow(content ui.Content) ui.SystemWindow {
 
 func (w *window) Focus() {
 	w.e.mu.Lock()
-	defer w.e.mu.Unlock()
 	if !w.closed {
 		w.e.front = w
 	}
+	w.e.mu.Unlock()
+	w.e.editor.SetFocused(true)
 }
 
 func (w *window) HasFocus() bool {
@@ -156,10 +157,13 @@ func (e *Editor) Drawing() (titles []string) {
 // something moves in it.
 func (e *Editor) Frames() int { return e.at.frames }
 
-// Front returns the title of the window with the focus.
+// Front returns the title of the window with the focus, or nothing if another program has it.
 func (e *Editor) Front() string {
 	e.mu.Lock()
 	defer e.mu.Unlock()
+	if e.front == nil {
+		return ""
+	}
 	return e.front.title
 }
 
@@ -180,6 +184,21 @@ func (e *Editor) Window(title string, test func()) {
 	defer e.goTo(was)
 	e.goTo(found[0])
 	e.enter("the window "+title, test)
+}
+
+// Elsewhere runs a test while another program has the focus, such as the game. After that, the
+// user goes back.
+func (e *Editor) Elsewhere(test func()) {
+	e.t.Helper()
+	e.step("go to another program")
+	e.mu.Lock()
+	e.front = nil
+	e.mu.Unlock()
+	e.editor.SetFocused(false)
+	e.settle()
+	test()
+	e.goTo(e.at)
+	e.settle()
 }
 
 // Workbench is Window for that of an entry.
