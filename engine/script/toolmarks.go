@@ -67,6 +67,15 @@ func (t *Tool) Turn(name string, on Plane, angle, radius float64) (turned float6
 	return math.Round(to.Angle()/step) * step, true
 }
 
+// HandleAlong shows an arrow that the user drags along a line, in 2D and in 3D. The line goes from a
+// place in a direction, whose length does not matter. far is how far along it the arrow is, and
+// HandleAlong returns that as it is now, and if the user drags it. It can be less than 0. A line that
+// leads to the user in 3D has no arrow, because nobody could drag it.
+func (t *Tool) HandleAlong(name string, from, way Vec3, far float64) (now float64, moved bool) {
+	g := t.handle(name, api.ToolMark{Points: []Vec3{{X: far}}, Plane: &Plane{Middle: from, X: way.Unit()}, Along: true})
+	return g.At.X, g.Moved
+}
+
 func (t *Tool) handle(name string, m api.ToolMark) Grip3D {
 	m.ID, m.Name, m.Kind, m.Label = t.idOf(name), t.nameOf(name), api.ToolHandle, name
 	g := Grip3D{At: m.Points[0], Selected: slices.Contains(t.selected, m.Name)}
@@ -85,7 +94,10 @@ func (t *Tool) handle(name string, m api.ToolMark) Grip3D {
 // movedBy returns where a handle goes with another one that is dragged.
 func movedBy(m api.ToolMark, by Vec3) Vec3 {
 	at := m.Points[0]
-	if m.Plane != nil {
+	switch {
+	case m.Along:
+		by = Vec3{X: by.Dot(m.Plane.X)}
+	case m.Plane != nil:
 		x, y, _ := m.Plane.Steps(by)
 		by = Vec3{X: x, Y: y}
 	}

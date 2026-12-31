@@ -48,6 +48,13 @@ func TestWorkbenchRunsAllItsPanels(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, []api.Field{{Name: "Seed", Value: valueOf(t, 7)}}, done.Changed)
 
+	call.Selected = []string{"Seed"}
+	call.Act = api.ToolAct{Kind: api.ToolDrag, ID: "Both/Another", Places: []api.Vec3{{}}, By: api.Vec3{X: 10}}
+	done, err = h.RunTool(call)
+	require.NoError(t, err)
+	assert.Equal(t, []api.Field{{Name: "Seed", Value: valueOf(t, 10)}}, done.Changed, "it begins with 4, and goes as far as its line goes with the other")
+	call.Selected = nil
+
 	call.Act = api.ToolAct{Kind: api.ToolClick, ID: "Size/Break"}
 	done, err = h.RunTool(call)
 	require.NoError(t, err)

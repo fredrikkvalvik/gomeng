@@ -24,6 +24,8 @@ const (
 	gizmoMove3D    = "move 3D"
 	gizmoTurn3D    = "turn 3D"
 	gizmoStretch3D = "stretch 3D" // a Scale, or the Size of a Shape
+
+	gizmoAlong = "along" // how far something is along a line, in 2D and in 3D
 )
 
 const (
@@ -55,6 +57,7 @@ type gizmo struct {
 	chosen bool                // it is selected, for keys and buttons
 	corner bool                // it is drawn as a square, for a corner
 	turns  bool                // a place is for its direction from the middle, and stops as a rotation does
+	way    api.Vec3            // of a gizmoAlong: where its line goes, with a length of 1
 	own    bool                // a point counts inside the entity, as a size does, not like the positions of its siblings
 	middle api.Vec2            // of a size, inside the entity
 	faint  bool                // it only shows where it is, because another component is handled
@@ -83,7 +86,7 @@ type grip struct {
 	// For a scale, it is the place of the grip, in pixels relative to the entity. A direction
 	// that stays has a zero.
 	side api.Vec2
-	// part is the same for grips in 3D. An arrow has a 1 for its axis. On the box that
+	// part is the same for grips in 3D. An arrow has the direction that it goes in. On the box that
 	// stretches an entity, it is the place of the grip in the own space of that, with zeros.
 	part   api.Vec3
 	radius float64 // of the dial, if it turns something in 2D
@@ -306,7 +309,7 @@ func (g gizmo) grips(at *protocol.Placement, shown placedPicture) []grip {
 	switch g.kind {
 	case gizmoMove:
 		return []grip{{gizmo: g, line: []api.Vec2{middle}}}
-	case gizmoMove3D, gizmoTurn3D, gizmoStretch3D:
+	case gizmoMove3D, gizmoTurn3D, gizmoStretch3D, gizmoAlong:
 		return g.grips3D(at.Outline.Frame, shown)
 	case api.GizmoRadius:
 		const points = 64
@@ -457,7 +460,7 @@ func toLine(at, a, b api.Vec2) float64 {
 // to another. scale is that of the picture. It is false if there is no such value.
 func (g grip) dragged(at *protocol.Placement, from, to api.Vec2, scale float64) (api.Value, bool) {
 	switch g.kind {
-	case gizmoMove3D, gizmoTurn3D, gizmoStretch3D:
+	case gizmoMove3D, gizmoTurn3D, gizmoStretch3D, gizmoAlong:
 		return g.dragged3D(at.Outline.Frame, from, to, scale)
 	case api.GizmoRadius, api.GizmoBox, api.GizmoPoint, gizmoPlace, gizmoMove, api.GizmoSize:
 		place, pixels := at.Offset, at.Pixels

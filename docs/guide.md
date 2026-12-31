@@ -3877,6 +3877,7 @@ A tool can also show things in the scene, for a script, or in the [preview](#see
 | `t.Handle("End", at)` | A place to drag. It returns where that is now, and if it is selected or was deleted. |
 | `t.HandleOn("Top", plane, at, false)` | The same on a tilted or stretched plane, such as the wall of a house. In 3D, it is not there while you see the plane from its side. |
 | `t.Turn("Side", plane, angle, 2)` | A handle to turn around the middle of a plane, here 2 units away from that. It returns the new angle in degrees, and if the user drags it. Circles show where it stops, as when you turn an entity. |
+| `t.HandleAlong("Speed", from, way, 3)` | An arrow to drag along a line, which begins at `from` and goes in the direction `way`. Here it is 3 units along. It returns how far along it is now, and if the user drags it. In 3D, it is not there while the line leads to you. |
 | `t.Line("Way", places)` | A line. It returns where it was double-clicked. |
 | `t.Dots(places)` | Small dots |
 | `t.Stroke()` | What the user draws, from the press to where the pointer is now, see below |

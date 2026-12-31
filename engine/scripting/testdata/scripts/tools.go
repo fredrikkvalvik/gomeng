@@ -126,7 +126,8 @@ func init() {
 		w.Panel("Both", func(t *script.Tool, c *chart) {
 			t.Text(fmt.Sprint("Size ", c.Size))
 			t.Button("Double")
-			c.Seed = int(t.Handle("Seed", script.Vec2{X: float64(c.Seed)}).At.X)
+			seed, _ := t.HandleAlong("Seed", script.Vec3{Y: 1}, script.Vec3{X: 3, Y: 4}, float64(c.Seed))
+			c.Seed = int(seed)
 		})
 	})
 	script.RegisterTool("Dig", dig)

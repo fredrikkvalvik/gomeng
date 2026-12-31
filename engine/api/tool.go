@@ -108,6 +108,7 @@ type ToolMark struct {
 	Plane  *Plane // what a handle moves on, or nil if it can go anywhere
 	Square bool   // how a handle looks
 	Turns  bool   // a handle is for its direction from the Middle of the Plane, see TurnStep
+	Along  bool   // a handle goes only along the X of the Plane, which then needs no Y
 }
 
 // ToolMarkKind says what a ToolMark is.
