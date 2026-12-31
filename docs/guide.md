@@ -133,14 +133,14 @@ package scripts
 import "github.com/fredrikkvalvik/gomeng/engine/script"
 
 func init() {
-	script.RegisterData("gems", func() GemKind { return GemKind{Size: 0.5, Color: script.White()} })
+	script.RegisterData("gems", func() GemKind { return GemKind{Size: 0.5, Color: "#ffffff"} })
 	script.Register(func() script.Script { return &Gem{} })
 }
 
 // GemKind is what all gems of one kind have in common.
 type GemKind struct {
 	Size  float64
-	Color script.Color
+	Color script.HexColor
 }
 
 // Gem makes its entity look like its kind.
@@ -150,7 +150,7 @@ func (g *Gem) ScriptName() string { return "Gem" }
 
 func (g *Gem) Start(ctx script.Context) {
 	if kind, ok := g.Kind.Get(); ok {
-		ctx.SetTint(kind.Color)
+		ctx.SetTint(kind.Color.Color())
 		ctx.SetScale(script.Vec2{X: kind.Size, Y: kind.Size})
 	}
 }
@@ -159,7 +159,7 @@ func (g *Gem) Start(ctx script.Context) {
 To try it, save this as `examples/mover/scripts/gem.go`, and open that game with `mise run editor`. The next chapters explain each step, so come back later if one is unclear.
 
 1. In the editor, click the arrow above the list. This leads to the project, which has all scenes, templates and tables.
-2. Click **gems** under **Data**, then the plus above the table. In the inspector, set its `Key` to `ruby`, and `G` and `B` of its `Color` to 0.2. Add another one with the key `pearl` and the `Size` 0.3.
+2. Click **gems** under **Data**, then the plus above the table. In the inspector, set its `Key` to `ruby`, click the small box of its `Color`, and pick a red. Add another one with the key `pearl` and the `Size` 0.3.
 3. Go back to the project. Click the plus above the list, choose **New Template**, and call it `gem`. Click its entity in the list. With **Add component** on the right, give it a **Sprite** with the `Image` `square.png`, and **Script: Gem**. Press Cmd+S.
 4. Go back to the scene `main`. In the panel **Files**, choose **Templates** in the menu, and drag `gem` into the scene, twice.
 5. Select each one, and choose its `Kind` in the inspector.
@@ -1039,7 +1039,7 @@ This chapter is about what the player sees, and how the game notices what the pl
 
 ### Showing text
 
-A `Text` component shows words. Its `Size` is in pixels, and its `Color` is written as on web pages: `#ff0000` is red. `Align` is `left`, `center` or `right`, and says which part of the text is at the entity's position. If you set a `Width`, longer lines wrap onto the next. To use a font of your own, put the TTF file in `assets` and its path in `Font`.
+A `Text` component shows words. Its `Size` is in pixels, and its `Color` is written as on web pages: `#ff0000` is red. You can also click the small box in front of it, and [pick a color](#picking-a-color). `Align` is `left`, `center` or `right`, and says which part of the text is at the entity's position. If you set a `Width`, longer lines wrap onto the next. To use a font of your own, put the TTF file in `assets` and its path in `Font`.
 
 A script changes the text of its entity with `SetText`:
 
@@ -1854,6 +1854,30 @@ ctx.Animate("fade", 0.2, script.Linear, func(ctx script.Context, t float64) {
 ```
 
 You can set a tint in the editor as well. There it is written like other colours, such as `#ff8080`, or `#ffffff80` for half see-through.
+
+### Picking a color
+
+In the inspector, a color is a small box, and its code next to it. A line across the box says that no color is set.
+
+- **Click the box** to pick another color. In the square, a color gets stronger to the right and darker towards the bottom. The strips below it are for the hue, and for how solid the color is. The scene shows the color while you drag.
+- **Below that** are the code and four numbers. The menu chooses what the numbers are. `RGBA` is how much red, green and blue there is, up to 255. `HSLA` is the hue in degrees, and in percent how strong and how light the color is. The last number is always how solid it is, in percent. The editor remembers your choice for each game.
+- **None** takes the color away.
+- **Escape** closes the picker, and so does a click next to it. During a drag, Escape gives you the old color back.
+- **In a table,** double-click the cell with the color.
+
+The settings of your own scripts and [data](#data) can have colors too. Their type is `script.HexColor`, and `Color()` makes a `script.Color` out of one, for functions such as `SetTint`:
+
+```go
+type Lamp struct{ Glow script.HexColor }
+
+func (l *Lamp) ScriptName() string { return "Lamp" }
+
+func (l *Lamp) Start(ctx script.Context) {
+	ctx.SetTint(l.Glow.Color())
+}
+```
+
+Without a color, `Color()` is white. The other way round, `script.Color{R: 1, A: 1}.Hex()` is `#ff0000`.
 
 ### Pausing, and going faster
 
@@ -3228,7 +3252,7 @@ type Rarity string
 func (r Rarity) Choices() []string { return []string{"common", "rare"} }
 ```
 
-A field of the type `Rarity` can then be one of these. For anything else in a file, you get a warning.
+A field of the type `Rarity` can then be one of these, and the editor has a menu for it. For anything else in a file, you get a warning.
 
 ### A picture out of a sheet
 
@@ -4571,7 +4595,7 @@ func (v *PlaceView) Handlers() []script.Handler { return []script.Handler{script
 func (v *PlaceView) be(ctx script.Context, m BePlace) {
 	ctx.SetPosition(m.Place.At)
 	if panel, ok := script.Get[script.Panel](ctx); ok {
-		panel.Color = map[PlaceKind]string{"shop": "#3c8ac0", "boss": "#8a4cc0"}[m.Place.Kind]
+		panel.Color = map[PlaceKind]script.HexColor{"shop": "#3c8ac0", "boss": "#8a4cc0"}[m.Place.Kind]
 		if panel.Color == "" {
 			panel.Color = "#c0503c"
 		}
@@ -5429,7 +5453,7 @@ If the game has [data](#data), the project lists its tables under **Data**. The 
 
 - Click a table in the project to open it. The arrow above the table goes back to where you were.
 - The inspector on the right has the values of what you clicked last: an entry, or an entity in the scene. You can change them there or in the table.
-- To change a cell, double-click it, or select it with the arrow keys and press Enter. Numbers and text can be typed, a cell with a choice opens a menu, a cell that refers to something opens the window to choose it, and a cell with yes or no changes to the other.
+- To change a cell, double-click it, or select it with the arrow keys and press Enter. Numbers and text can be typed, a cell with a choice opens a menu, a cell with a color opens the picker, a cell that refers to something opens the window to choose it, and a cell with yes or no changes to the other.
 - Write a list of words with commas between them. A cell of any other list, or of a group of values, says what is in it, such as "3 levels". Change those in the panel on the right.
 - A `script.Vec2` has two numbers. Change them in the panel on the right.
 - A grey value is not in the file: it is what an entry starts with. To take a value out of the file again, right-click its line in the inspector and choose **Clear**. For a number or a text, you can also empty the field.
@@ -5440,6 +5464,7 @@ If the game has [data](#data), the project lists its tables under **Data**. The 
 - A list shows what is in it as a small table in the panel, with a row for each. The buttons above it add, duplicate, delete and move rows. What does not fit in a cell, such as a picture or another list, is below the table, for the row that you clicked.
 - A list that refers to entries is such a table too, with the fields of the entries. A change in there counts for the entry itself. **Also used by** says which others have it too. Another button above it goes to the entry. Taking an entry off a list does not delete it.
 - A curve shows as a small picture. Click it to [draw it](#drawing-a-change).
+- A color shows as a small box, with its code. Click the box to [pick another](#picking-a-color).
 - A list of blocks shows each block with its kind and its fields. **Add** has the kinds that fit. The buttons next to a kind move, duplicate and remove the block.
 - Above the values can be a small scene with the entry, if the game [has a preview](#seeing-an-entry-while-you-edit-it) for this type. You can look around in it. If it has [shapes](#see-and-drag-a-value-in-the-preview), you can drag those.
 - When you rename an entry, everything that refers to it follows, after a question. Scenes and templates that refer to it change too, and are saved with everything else.
@@ -5454,14 +5479,14 @@ The type of a field decides that. It is the same for all games:
 
 | Type of the field | In the inspector, for a script | In the inspector, for an entry | In a cell of the table |
 |---|---|---|---|
-| Number, text, `bool`, a [choice](#a-choice-between-a-few-words) | yes | yes | yes |
+| Number, text, `bool`, a [choice](#a-choice-between-a-few-words), a [color](#picking-a-color) | yes | yes | yes |
 | A [reference](#show-a-setting-in-the-scene), such as `script.Ref[T]` or `script.ImageRef` | yes | yes | yes |
 | `script.EntityRef` | yes | no: an entry has no scene | no |
 | A list of words | yes, with commas | the same | the same |
 | `script.Vec2`, `script.Vec3` | yes | yes | no |
-| Another struct, such as `script.Color` | yes, field by field | the same | no |
+| Another struct | yes, field by field | the same | no |
 | `script.Sprite`, `script.Curve` | yes, as a picture | the same | no |
-| A list of structs, numbers or files | yes, as a small table | the same | no |
+| A list of structs, numbers, colors or files | yes, as a small table | the same | no |
 | A list of `script.Ref` | as a small table | the same, with the fields of the entries | no |
 | [Blocks](#things-that-each-have-their-own-fields) | no, only entries can have them | yes | no |
 | A map, a pointer or a function | no | no: an entry cannot have one | no |
