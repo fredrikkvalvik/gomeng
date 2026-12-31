@@ -332,6 +332,8 @@ func rowElement(m *workbench, r row) fluidui.Element {
 		return toolMenu(m, r)
 	case toolButtonRow:
 		return toolButton(m, r)
+	case toolSelectRow:
+		return toolSelect(m, r)
 	case problemRow:
 		return problemElement(r)
 	case groupRow:

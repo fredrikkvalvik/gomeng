@@ -341,6 +341,15 @@ func (t *Tool) Menu(label string, options ...string) (picked string, ok bool) {
 	return "", false
 }
 
+// Row shows a row that selects a name when the user clicks it, as a Spot does on the surface: see
+// Selected. It returns if that is selected now. label is what the user reads.
+func (t *Tool) Row(name, label string) (selected bool) {
+	of := t.nameOf(name)
+	selected = slices.Contains(t.selected, of)
+	t.add(name, api.ToolControl{Kind: api.ToolRow, Label: label, Name: of, Value: api.Value{Kind: api.KindBool, Bool: selected}})
+	return selected
+}
+
 // Text shows a line of text.
 func (t *Tool) Text(text string) {
 	t.controls = append(t.controls, api.ToolControl{Kind: api.ToolText, Label: text, ID: t.group, Panel: t.panel})

@@ -92,6 +92,26 @@ func TestToolWithGroups(t *testing.T) {
 	assert.Equal(t, []string{"Waves", "0", "Count"}, done.Controls[1].Path)
 }
 
+func TestToolWithRowsToSelect(t *testing.T) {
+	type wave struct {
+		Enemy string
+		Count int
+	}
+	h := newHost(t)
+	look, err := h.RunTool(api.ToolCall{
+		Tool:     chartTool(t, h, "Pick"),
+		Fields:   []api.Field{{Name: "Waves", Value: valueOf(t, []wave{{"bat", 5}, {"rat", 6}})}},
+		Selected: []string{"Waves/1"},
+	})
+	require.NoError(t, err)
+	assert.Equal(t, []api.ToolControl{
+		{ID: "Waves", Kind: api.ToolGroup, Label: "Waves"},
+		{ID: "Waves/0", Kind: api.ToolRow, Label: "bat", Name: "Waves/0", Value: valueOf(t, false)},
+		{ID: "Waves/1", Kind: api.ToolRow, Label: "rat", Name: "Waves/1", Value: valueOf(t, true)},
+		{ID: "Waves/Waves.1.Count", Kind: api.ToolField, Label: "Count", Path: []string{"Waves", "1", "Count"}},
+	}, look.Controls)
+}
+
 func TestToolMakesAnEntry(t *testing.T) {
 	h := newHost(t)
 	load(t, h, nil)

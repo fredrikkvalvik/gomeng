@@ -159,9 +159,7 @@ func (m *workbench) useCommand(name string) {
 	if !m.finishTyping() || m.dragging() {
 		return
 	}
-	if v := m.surface.view(); v != nil {
-		m.ui.Load().RestoreFocus(v.id)
-	}
+	m.focusSurface()
 	m.mu.Lock()
 	at := slices.IndexFunc(m.tools.open, func(box *toolbox) bool { return box.stays })
 	var box *toolbox
@@ -171,6 +169,13 @@ func (m *workbench) useCommand(name string) {
 	m.mu.Unlock()
 	if box != nil { // or else the entry cannot be changed
 		m.actTool(box, api.ToolAct{Kind: api.ToolCommand, ID: name}, false)
+	}
+}
+
+// focusSurface makes the keys be for what is on the surface, if the window has one.
+func (m *workbench) focusSurface() {
+	if v := m.surface.view(); v != nil {
+		m.ui.Load().RestoreFocus(v.id)
 	}
 }
 

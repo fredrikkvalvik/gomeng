@@ -61,6 +61,9 @@ func init() {
 		w.Panel("Pins", func(t *script.Tool, b *Board) {
 			t.Text(fmt.Sprintf("%d pins", len(b.Pins)))
 			t.Text(fmt.Sprint("Selected: ", strings.Join(t.Selected(), " ")))
+			for _, p := range b.Pins {
+				t.Row(p.Name, "Pin "+p.Name)
+			}
 			if len(b.Pins) > 1 {
 				t.Field(&b.Pins[1].Name) // of the second one, whichever that is
 			}
@@ -292,6 +295,34 @@ func TestSelectWithABox(t *testing.T) {
 		selected("c", "a")
 		e.Click(editortest.InPreview(1, 3))
 		assert.Empty(t, e.Game.Preview().Selected)
+	})
+}
+
+func TestSelectWithARow(t *testing.T) {
+	atBoard(t, func(t *testing.T, e *editortest.Editor, wall *editortest.Entry) {
+		selected := func(want ...string) {
+			t.Helper()
+			var is []string
+			e.Panel("Pins", func(pins *editortest.Scope) {
+				for _, name := range []string{"a", "b", "c"} {
+					if pins.IsSelected("Pin " + name) {
+						is = append(is, name)
+					}
+				}
+			})
+			assert.Equal(t, want, is, "the rows")
+			assert.Equal(t, want, e.Game.Preview().Selected, "and the surface")
+		}
+		e.Click("Pin b")
+		selected("b")
+		e.Drag(editortest.InPreview(-3, -1), editortest.InPreview(1, 1))
+		selected("a", "b")
+		e.Click("Pin c")
+		selected("c")
+		e.Press("backspace")
+		assert.Len(t, pinsOf(t, wall), 2, "the keys are for what is selected")
+		e.Press("cmd+z")
+		selected("c")
 	})
 }
 

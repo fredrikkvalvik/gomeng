@@ -20,7 +20,7 @@ import (
 )
 
 func init() {
-	script.RegisterData("effects", func() Effect { return Effect{Parts: []Part{firstPart()}} })
+	script.RegisterData("effects", func() Effect { return Effect{Parts: []Part{firstPart(false)}} })
 	script.RegisterComponent(func() Emitter { return Emitter{} })
 	script.Compile(New, Play, PlayAt, PlayAt3D, Effect{}, Part{}, Turned(""), EffectRef{}, Emitter{})
 }
@@ -77,12 +77,17 @@ func (Turned) Choices() []string {
 	return []string{string(TurnedUpright), string(TurnedAny), string(TurnedFlight)}
 }
 
-// firstPart is what a new Effect has, so that there is something to see at once.
-func firstPart() Part {
-	return Part{
+// firstPart is what a new Effect has, and what the workbench adds, so that there is something to
+// see at once.
+func firstPart(in3D bool) Part {
+	p := Part{
 		Name: "sparks", Burst: 30, Life: 1, Speed: 100, Drag: 2, Turned: TurnedAny,
 		Size: script.Vec2{X: 6, Y: 6}, Color: "#ffcc00", EndColor: "#ff330000", Glow: true, Vary: 0.7,
 	}
+	if in3D { // where a unit is a metre
+		p.Speed, p.Size = 8, script.Vec2{X: 0.3, Y: 0.3}
+	}
+	return p
 }
 
 // EffectRef is a field for an Effect.

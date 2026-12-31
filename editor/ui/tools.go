@@ -163,6 +163,8 @@ func (f *form) addControls(place string, box *toolbox, controls []api.ToolContro
 				options = append(options, fluidui.SelectOption{Value: o, Label: o})
 			}
 			f.rows = append(f.rows, row{kind: toolMenuRow, key: place + c.ID, label: c.Label, tool: box.name, control: c.ID, options: options, inside: !box.stays})
+		case api.ToolRow:
+			f.rows = append(f.rows, row{kind: toolSelectRow, key: place + c.ID, label: c.Label, tool: box.name, control: c.Name, open: c.Value.Bool, inside: !box.stays})
 		case api.ToolText:
 			// It is a value, so that the rows stay as they are when it changes.
 			f.add(rowSpec{key: place + "text" + strconv.Itoa(i), kind: toolTextRow, inside: !box.stays, value: valueOf(c.Label)})
@@ -415,6 +417,21 @@ func (m *workbench) clickTool(name, button string) {
 	}
 }
 
+// selectRow selects what a row of an open tool is about. In a workbench, the keys are then for
+// that, such as the one for Delete.
+func (m *workbench) selectRow(tool, name string) {
+	m.mu.Lock()
+	box := m.tools.named(tool)
+	m.mu.Unlock()
+	if box == nil {
+		return
+	}
+	if box.stays {
+		m.focusSurface()
+	}
+	m.selectMark(markOf{box: box, name: name}, false)
+}
+
 func toolElement(m *workbench, r row) fluidui.Element {
 	look := fluidui.Outline
 	if r.open {
@@ -435,6 +452,17 @@ func toolMenu(m *workbench, r row) fluidui.Element {
 
 func toolButton(m *workbench, r row) fluidui.Element {
 	return lineOf(r, fluidui.Button(r.label).ID(r.key).Variant(fluidui.Outline).Height(fluidui.Px(rowHeight)).Grow(1).OnClick(func() { m.clickTool(r.tool, r.control) }))
+}
+
+// toolSelect is a row that selects something of a tool.
+func toolSelect(m *workbench, r row) fluidui.Element {
+	button := wideButton(r.key, r.label, func() { m.selectRow(r.tool, r.control) }).Checked(r.open)
+	button.Widget.Accessibility.Role = fluidui.AccessibilityListItem // which can be selected
+	line := lineOf(r, button, fluidui.Text(r.label).Truncate().Grow(1))
+	if r.open {
+		line = line.Background(paint(fluidui.ColorSecondary))
+	}
+	return line
 }
 
 // toolText is a text of a tool, which can change at any time.

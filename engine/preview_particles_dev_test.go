@@ -3,6 +3,7 @@
 package engine
 
 import (
+	"slices"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -57,6 +58,18 @@ func TestPreviewOfParticles(t *testing.T) {
 	assert.Empty(t, seen().flat, "a short rest")
 	wait(30)
 	assert.Len(t, seen().flat, 7, "and again")
+
+	types := g.scripts.Types().Data
+	bench := types[slices.IndexFunc(types, func(d api.DataType) bool { return d.Name == "effects" })].Workbench
+	require.NotNil(t, bench)
+	done, err := g.scripts.RunTool(api.ToolCall{Tool: bench.ID, Key: "fresh", Act: api.ToolAct{Kind: api.ToolClick, ID: "Parts/Add"}})
+	require.NoError(t, err)
+	require.Len(t, done.Changed, 1)
+	b.change(func(w *editorlink.Preview) {
+		w.Try = data.SetField{Table: "effects", Key: "fresh", Field: "Parts", Value: done.Changed[0].Value}
+	})
+	wait(1)
+	assert.Len(t, seen().flat, 7+30, "a part that the workbench adds can be seen at once")
 
 	b.change(func(w *editorlink.Preview) {
 		w.Try = data.SetField{Table: "effects", Key: "fresh", Field: "In3D", Value: api.Value{Kind: api.KindBool, Bool: true}}

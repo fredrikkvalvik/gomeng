@@ -3632,6 +3632,7 @@ The function runs whenever the tool has to be shown, and once for everything tha
 | `t.Menu("Shape", "Arc", "Straight")` | A menu that does something once |
 | `t.Button("Stronger")` | Is true when it was clicked |
 | `t.Text("…")` | A line of text |
+| `t.Row("wave 1", "Bats")` | A row that says Bats. A click selects the name `wave 1`, as a click on a handle does. It returns if that is selected, and `t.Selected()` has it too. |
 | `t.Group("Wave 1", func() { … })` | A title with controls below it. Two groups can have controls with the same name. |
 
 `t.SetData("hard", level)` stores a whole entry of data under a key, which can be a new one, and returns a reference to it.
@@ -3914,7 +3915,7 @@ Three more things turn the surface into a place to draw in:
 
 - `w.Mode("Connect", connect)` is a **mode**: a tool that works on the surface while it is chosen. A bar at the top of the surface has a button for each mode. What a mode shows with `t.Field` and the like is right below the bar.
 - `w.Command("Duplicate", script.Shortcut{Key: "D"}, duplicate)` is a **command**: something that is done once. It is in the menu bar, in a menu with the name of the workbench. The shortcut is a letter or a digit, together with Cmd on a Mac and Ctrl elsewhere. `Shift: true` adds Shift, and `script.Shortcut{}` is for none. If the editor needs the same shortcut, the command has none, and the log says so. A command called `Delete` also runs with the key Delete.
-- The **selection** is a list of names of handles. All modes, panels and commands have the same one, with `t.Selected()`, and the preview has it with `p.Selected()`. Click a handle to select it, and hold Shift to add another. Drag over an empty place to select everything in a box, unless the mode uses `t.Stroke`. If you drag a handle that is selected, all that are selected come along.
+- The **selection** is a list of names of handles and of rows in a panel, made with `t.Row`. All modes, panels and commands have the same one, with `t.Selected()`, and the preview has it with `p.Selected()`. Click a handle to select it, and hold Shift to add another. Drag over an empty place to select everything in a box, unless the mode uses `t.Stroke`. If you drag a handle that is selected, all that are selected come along.
 
 ### Try it: a workbench for the enemies
 

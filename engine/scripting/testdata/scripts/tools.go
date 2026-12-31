@@ -52,6 +52,15 @@ func init() {
 	script.Register(func() script.Script { return &Digger{Depth: 3} })
 	script.RegisterTool("Generate", generate)
 	script.RegisterTool("Waves", editWaves)
+	script.RegisterTool("Pick", func(t *script.Tool, c *chart) {
+		t.Group("Waves", func() {
+			for i, w := range c.Waves {
+				if t.Row(fmt.Sprint(i), w.Enemy) {
+					t.Field(&c.Waves[i].Count)
+				}
+			}
+		})
+	})
 	script.RegisterTool("Copy", func(t *script.Tool, c *chart) {
 		if t.Button("Copy") {
 			t.SetData("copy", *c)

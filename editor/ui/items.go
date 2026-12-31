@@ -29,6 +29,7 @@ type itemList struct {
 	of    target
 	path  []string // to the list
 	item  api.Shape
+	start []api.Value // what a new list has in it
 	field string
 	mark  *field                           // of the list in the inspector
 	table *fluidui.Property[session.Table] // what the grid shows
@@ -59,7 +60,7 @@ func (f *form) addItems(of target, path []string, known data.Spot, as rowSpec) {
 		l = newItemList(f.m, key, of, path, known.Name)
 		f.m.lists[key] = l
 	}
-	l.mark, l.item = f.m.fields[key], *known.Shape.Item
+	l.mark, l.item, l.start = f.m.fields[key], *known.Shape.Item, known.Start.List
 	readOnly := ""
 	if f.readOnly {
 		readOnly = "it cannot be changed here"
@@ -273,7 +274,8 @@ func (l *itemList) set(key, field string, v api.Value) error {
 	})
 }
 
-// add puts a copy of the last item at the end. For references, that is another entry.
+// add puts a copy of the last item at the end, or of the last one that a new list has if there is
+// none. For references, that is another entry.
 func (l *itemList) add() {
 	last := len(l.table.Get().Entries) // before there is one more
 	if l.refers() {
@@ -286,8 +288,11 @@ func (l *itemList) add() {
 	}
 	l.edit(last, func(items []api.Value) []api.Value {
 		added := data.EmptyOf(l.item)
-		if len(items) > 0 {
-			added = items[len(items)-1]
+		for _, like := range [][]api.Value{items, l.start} {
+			if len(like) > 0 {
+				added = like[len(like)-1]
+				break
+			}
 		}
 		return append(items, added)
 	})

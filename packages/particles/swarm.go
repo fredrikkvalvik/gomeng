@@ -42,7 +42,6 @@ type playing struct {
 
 	place *place  // where new ones begin
 	age   float64 // seconds
-	begun bool    // the bursts have been
 	ended bool    // nothing new comes
 	parts []bunch // by the parts of the effect
 }
@@ -50,6 +49,7 @@ type playing struct {
 // bunch has the particles of one Part.
 type bunch struct {
 	particles []particle
+	begun     bool          // the burst has been: of a part that is added later, it comes then
 	due       float64       // how many should have come already, from 0 to 1
 	look      script.Sprite // what they show
 }
@@ -201,13 +201,16 @@ func (s *Swarm) followPreviews(game script.Game) {
 			running := script.Loaded[script.Running](game)
 			p.place = &place{ok: true, in3D: e.In3D, axes: [3]script.Vec3{{X: 1}, {Y: 1}, {Z: 1}}}
 			p.in3D, p.run, p.global = e.In3D, running.Run(ref), running.IsGlobal(ref)
-			p.age, p.begun = 0, false
+			p.age = 0
 			if !slices.Contains(s.playing, p) {
 				s.playing = append(s.playing, p)
 			}
 		}
 		if p.age > e.seconds()+rest {
-			p.age, p.begun = 0, false
+			p.age = 0
+			for i := range p.parts {
+				p.parts[i].begun = false
+			}
 		}
 	}
 }
@@ -290,7 +293,6 @@ func (s *Swarm) pass(p *playing, dt float64) bool {
 		left += len(b.particles)
 	}
 	p.age += dt
-	p.begun = true
 	if p.once && p.age >= e.comingFor() {
 		p.ended = true
 	}
@@ -346,8 +348,8 @@ func (p *particle) pass(part preparedPart, s step, dt float64) {
 
 // emit makes the particles that come in the next dt seconds.
 func (s *Swarm) emit(p *playing, b *bunch, part preparedPart, dt float64) {
-	if !p.begun {
-		b.due = 0
+	if !b.begun {
+		b.begun, b.due = true, 0
 		for range min(part.Burst, most-s.count) {
 			b.particles = append(b.particles, part.fresh(p.place))
 			s.count++
