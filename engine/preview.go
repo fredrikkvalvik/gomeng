@@ -447,6 +447,9 @@ func (p *previewer) extent(flat []scene.Rect, solid []scene.Box) (all scene.Exte
 	view := p.game.lens().camera
 	switch half := p.script.Around.Mul(0.5); {
 	case half.Z > 0:
+		// An eye has room for the corners of a box, and those of a cube are √3 as far away as its
+		// sides. Around is only about how far things go to each side, as it is in 2D.
+		half = half.Mul(max(half.X, half.Y, half.Z) / half.Length())
 		solid = append(solid, scene.Box{Min: half.Mul(-1), Max: half})
 	case half != api.Vec3{}:
 		flat = append(flat, view.Around(around(api.Vec2{X: p.script.Around.X, Y: p.script.Around.Y})))

@@ -3,6 +3,7 @@
 package engine
 
 import (
+	"image"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -181,9 +182,12 @@ func TestAround(t *testing.T) {
 	assert.Equal(t, scene.Extent{Screen: wide}, b.p.first, "with 16 pixels for a unit")
 	b.store("Tiles", []scripts.BoardTile{{Name: "a"}})
 	assert.Equal(t, wide, b.p.first.Screen, "the first thing does not move the view")
-	b.store("Around", api.Vec3{X: 2, Y: 4, Z: 6})
-	require.NotNil(t, b.p.first.World)
-	assert.Equal(t, scene.Box{Min: api.Vec3{X: -1, Y: -2, Z: -3}, Max: api.Vec3{X: 1, Y: 2, Z: 3}}, *b.p.first.World)
+	for _, size := range []api.Vec3{{X: 60, Y: 60, Z: 60}, {X: 20, Y: 40, Z: 60}} {
+		b.store("Around", size)
+		require.NotNil(t, b.p.first.World)
+		_, eye := b.p.first.LookAll(b.p.game.screen(), image.Pt(320, 180), false)
+		assert.InDelta(t, scene.Eye{}.SeeingBall(api.Vec3{}, 30).Distance, eye.Distance, 1e-6, "it goes 30 to each side, and needs no more room")
+	}
 }
 
 func TestMistakesWithShow(t *testing.T) {
