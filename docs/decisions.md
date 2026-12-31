@@ -332,3 +332,4 @@ Choices made after [the brief](brief.md). Where they differ, this file wins.
 | The groups of a tool are sections: one can be selected, and only its marks are then bright and can be dragged. | Owner's wish. It works like the components of an entity, and every tool that has groups gets it without a change. |
 | At first no section is selected, and all marks are bright. | The groups of many tools are the items of a list, and one wants to drag any of them. |
 | A tool can put marks on a plane that always faces the user, and only the editor knows where that is. | Particles face the camera, so a frame around one must too. The tool does not run again when the view turns, and a game does not need to know how the editor looks at it. |
+| No more work on particles until something else uses what was made for them: a game, and a workbench for a tower. | With one user, nobody can know if sections, handles and planes are general. (Owner) |

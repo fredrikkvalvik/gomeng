@@ -43,7 +43,9 @@ A timeline, a button for random variants, effects made of other effects.
 
 ## Outcome
 
-Step 1 is built, with the gizmos of the section Start in 2D, and the owner has reviewed it. Of step 2, Start in 3D is built and reviewed too. Look and Movement are built in 2D and 3D, and wait for the owner. Steps 3 and 4 are not begun, but the guide, architecture and decisions have what step 1 changed.
+Step 1 is built, with the gizmos of the section Start in 2D, and the owner has reviewed it. Of step 2, Start in 3D is built and reviewed too. Look and Movement are built in 2D and 3D, and the owner approved them. The guide, architecture and decisions have all of that.
+
+**On hold since 2026-12-31:** step 3, the buttons on rows, images of packages and the menu **Add**. What steps 1 and 2 brought to every workbench, such as sections, handles that turn or go along a line, and planes that face the user, has no user but particles. A game and a workbench for something else have to show if it is as general as it is meant to be.
 
 What was chosen on the way:
 
@@ -119,3 +121,5 @@ In a game with effects, such as the one from the guide's chapter about explosion
 **Step 1, 2026-12-31:** the owner tried it and likes it a lot, above all that each section has its own gizmos. They opened a 3D effect first and missed the gizmos there, so the section Start in 3D comes next, and the gizmos of the other sections after that.
 
 **Start in 3D, 2026-12-31:** the owner asked for steps on the Spread, with circles that show them, and for turning and stretching the cone instead of moving its end. They like all three. The two points that turn the cone looked unclear in a picture, but the circles that come with the pointer explain them at once.
+
+**Look and Movement, 2026-12-31:** in 3D, Look first had each frame twice, as a cross, which was hard to read in pictures. So tools got a plane that always faces the user. The owner then asked if all this is only useful for particles, approved the round, and put the rest of the plan on hold.
