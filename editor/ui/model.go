@@ -300,7 +300,7 @@ func (m *model) showEntity() []row {
 		add(scene.TransformIndex, scene.TransformFields(), f.Name, f.Value)
 	}
 	for i, c := range state.Components {
-		label := c.Type
+		label := m.components.Title(c.Type)
 		if c.Script != "" {
 			label += ": " + c.Script
 		}

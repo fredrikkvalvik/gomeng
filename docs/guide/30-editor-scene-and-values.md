@@ -85,6 +85,7 @@ The marks on the circle that you are in show where it stops.
 
 - **Add component** opens a dialog with all [components](31-components.md) in groups. Those of a [package](24-components-and-systems.md) are in a group with its name, such as `physics2d`, and the game's own scripts are in **Scripts**. The menu next to the search shows only one group.
 - The search looks in names, groups and the [comments in the code](03-first-script.md#say-what-a-setting-means), so `mouse` finds `Area`. The arrow keys highlight a component, and a search highlights the first that it finds. The line at the bottom says what that one is for, and Enter adds it.
+- The inspector shows a component with its group in front, such as `2D.Sprite` or `physics2d.Body`. In files and in code, those of the engine have no group: `Sprite`.
 - Rest the mouse on a component, in the dialog or on its name in the inspector, to read all of its comment.
 - **New Script…**, the last one in **Scripts**, makes a script. Type its name and press Enter, or press Escape to make none. The entity gets the script as soon as the game has loaded it, and its file opens in your code editor. If another script has a mistake at that moment, only the file is made: correct the mistake, and then add the script with **Add component**.
 - Undo takes the script off the entity. The file stays.

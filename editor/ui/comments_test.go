@@ -150,7 +150,7 @@ func TestWhatAComponentIsFor(t *testing.T) {
 			square.Select()
 			assert.Equal(t, "Walker goes for a walk.", e.Tooltip("Script: Walker"))
 			assert.Equal(t, "Walker goes for a walk.", e.Description("Script: Walker"), "a screen reader says it too")
-			assert.Contains(t, e.Tooltip("Sprite"), "Sprite shows an image", "of the engine")
+			assert.Contains(t, e.Tooltip("2D.Sprite"), "Sprite shows an image", "of the engine")
 			assert.Contains(t, e.Tooltip("Transform"), "where the entity is")
 			e.Choose("Add component", "ui_test.Buoy")
 			assert.Equal(t, "Buoy keeps things afloat.", e.Tooltip("ui_test.Buoy"), "of a package")

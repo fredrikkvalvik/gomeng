@@ -78,7 +78,7 @@ func TestStretchASize(t *testing.T) {
 	editortest.Run(t, guarded, func(t *testing.T, e *editortest.Editor) {
 		zoomTo(e, 2, editortest.At(300, 200))
 		e.Entity("Banner", func(banner *editortest.Entity) {
-			banner.Handles("Panel")
+			banner.Handles("Interface.Panel")
 			banner.Field("Size", func(size *editortest.Field) {
 				banner.Handle("right", by(5, 1.5))
 				assert.Equal(t, vec2(42, 32), size.InGame(), "it grows on both sides")
@@ -95,7 +95,7 @@ func TestStretchTheSizeOfAnImage(t *testing.T) {
 	editortest.Run(t, guarded.With("scenes/main.toml", asImage), func(t *testing.T, e *editortest.Editor) {
 		zoomTo(e, 2, editortest.At(300, 200))
 		e.Entity("Banner", func(banner *editortest.Entity) {
-			banner.Handles("Panel")
+			banner.Handles("Interface.Panel")
 			banner.Field("Size", func(size *editortest.Field) {
 				banner.Handle("bottom", by(0, 5))
 				assert.Equal(t, vec2(0, 42), size.InGame(), "the other side still follows the image")
@@ -323,7 +323,7 @@ func TestAShapeChangesItsSize(t *testing.T) {
 				assert.Equal(t, vec3(3, 1, 1), size.InGame(), "it grows on both sides")
 				assert.Equal(t, api.Vec3{X: 1, Y: 1, Z: 1}, block.Transform3D().Scale)
 
-				block.Handles("Transform3D")
+				block.Handles("3D.Transform3D")
 				block.Handle("right", func(h *editortest.Handle) { h.DragBy(api.Vec3{X: 1.5}) })
 				assert.Equal(t, vec3(3, 1, 1), size.InGame())
 				assert.Equal(t, api.Vec3{X: 2, Y: 1, Z: 1}, block.Transform3D().Scale)
@@ -347,12 +347,12 @@ func TestWhichHandles(t *testing.T) {
 		scales, turns bool
 	}{
 		"a sprite":            {yard, "Square", "", true, true},
-		"what has no size":    {yard, "Square", "Sprite", false, false},
+		"what has no size":    {yard, "Square", "2D.Sprite", false, false},
 		"a panel":             {guarded, "Banner", "", true, true},
-		"the size of a panel": {guarded, "Banner", "Panel", true, false},
+		"the size of a panel": {guarded, "Banner", "Interface.Panel", true, false},
 		"a map":               {painted, "Map", "", false, false},
 		"a camera":            {withMain(guarded, component("type = \"Camera\"\n")), "Banner", "", false, false},
-		"a panel with that":   {withMain(guarded, component("type = \"Camera\"\n")), "Banner", "Panel", true, false},
+		"a panel with that":   {withMain(guarded, component("type = \"Camera\"\n")), "Banner", "Interface.Panel", true, false},
 		"only a camera":       {withMain(yard, component("type = \"Camera\"\n")), "Child", "", false, false},
 		"nothing to see":      {guarded, "Camp", "", false, false},
 		"in a stack":          {stacked, "Square", "", false, false},
@@ -388,9 +388,9 @@ func TestOneComponentHasHandles(t *testing.T) {
 	editortest.Run(t, withMain(guarded, area), func(t *testing.T, e *editortest.Editor) {
 		zoomTo(e, 2, editortest.At(300, 200))
 		e.Entity("Banner", func(banner *editortest.Entity) {
-			banner.Handles("Area")
+			banner.Handles("General.Area")
 			banner.Handle("right", by(5, 0))
-			banner.Handles("Panel")
+			banner.Handles("Interface.Panel")
 			banner.Handle("left", by(-10, 0))
 		})
 		e.Press("cmd+s")
@@ -423,19 +423,19 @@ func TestWhoGetsTheHandles(t *testing.T) {
 			assert.False(t, sizes(banner))
 			assert.True(t, banner.IsSelected())
 
-			banner.Handles("Panel")
+			banner.Handles("Interface.Panel")
 			assert.True(t, e.Sees("Edge"), "the click that gives it the handles folds nothing")
 			assert.True(t, sizes(banner))
 			banner.Field("Position X", func(x *editortest.Field) { x.Click() })
 			assert.False(t, sizes(banner))
 
-			banner.Handles("Panel")
+			banner.Handles("Interface.Panel")
 			e.Click("Camp")
 			banner.Select()
 			assert.False(t, sizes(banner), "it is a new selection")
 
-			banner.Handles("Panel")
-			e.Click("Remove Panel")
+			banner.Handles("Interface.Panel")
+			e.Click("Remove Interface.Panel")
 			e.Press("cmd+z")
 			assert.False(t, sizes(banner), "it was gone")
 		})
@@ -445,7 +445,7 @@ func TestWhoGetsTheHandles(t *testing.T) {
 func TestEscapeGivesTheHandlesBackFirst(t *testing.T) {
 	editortest.Run(t, guarded, func(t *testing.T, e *editortest.Editor) {
 		e.Entity("Banner", func(banner *editortest.Entity) {
-			banner.Handles("Panel")
+			banner.Handles("Interface.Panel")
 			e.Click("Banner")
 			e.Press("escape")
 			assert.True(t, e.Sees("Camp"), "the list still shows the scene")

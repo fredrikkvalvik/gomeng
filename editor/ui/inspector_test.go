@@ -276,7 +276,7 @@ func TestAddAndRemoveComponents(t *testing.T) {
 			other.Select()
 			e.Choose("Add component", "Walker")
 			assert.Equal(t, []string{"Sprite", "Walker"}, other.Components())
-			e.Click("Remove Sprite")
+			e.Click("Remove 2D.Sprite")
 			assert.Equal(t, []string{"Walker"}, other.Components())
 			assert.False(t, e.Sees("Remove Transform"), "that must stay")
 		})
@@ -303,7 +303,7 @@ func TestFieldsThatTakeSomeWordsHaveAMenu(t *testing.T) {
 					assert.Equal(t, c.choice, field.InGame())
 				})
 			}
-			e.Click("Remove Stack") // or there are two fields called Align
+			e.Click("Remove Interface.Stack") // or there are two fields called Align
 			shelf.Field("Align", func(align *editortest.Field) {
 				align.Choose("right")
 				assert.Equal(t, "right", align.InGame())

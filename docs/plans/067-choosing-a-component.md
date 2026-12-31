@@ -55,3 +55,5 @@ Icons from packages, favorites, and what was used last.
 - `script.RegisterComponent` takes options, and `script.WithIcon` is the first. The icons are variables of the new package `engine/icon`, so a name that does not exist does not compile.
 - The icons of the engine's components have moved from the editor to the catalogue, where the components are added.
 - The protocol is version 52.
+
+**Groups in the inspector, 2026-12-31.** Asked for by the owner: a name such as `DepthSort` says little without `2D`. The inspector shows `2D.DepthSort`, in the form that components of packages have. Files and code keep the short name.

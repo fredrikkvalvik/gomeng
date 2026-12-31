@@ -189,6 +189,15 @@ func (c *Catalogue) Fields(name string) []api.FieldShape { return slices.Clone(c
 // In returns the Go struct of a type, as in an api.ComponentType.
 func (c *Catalogue) In(name string) string { return c.types[name].in }
 
+// Title returns the name of a type with where it belongs in front, for people: 2D.Sprite for
+// Sprite. The name of a type of a package is like that already.
+func (c *Catalogue) Title(name string) string {
+	if c.FromPackage(name) || name == "Script" {
+		return name
+	}
+	return c.types[name].group + "." + name
+}
+
 // Icon returns the name of the icon of a type, as in an api.ComponentType.
 func (c *Catalogue) Icon(name string) string { return c.types[name].icon }
 

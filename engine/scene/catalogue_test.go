@@ -129,6 +129,9 @@ func TestGroups(t *testing.T) {
 		{"wind", []string{"wind.Kite", "wind.Sail"}},
 		{"Scripts", []string{"Script"}},
 	}, types.Groups())
+	for name, title := range map[string]string{"DepthSort": "2D.DepthSort", "wind.Sail": "wind.Sail", "Script": "Script", "gone.Moon": "gone.Moon"} {
+		assert.Equal(t, title, types.Title(name))
+	}
 }
 
 // The game has the struct, and the editor only its description. Both must do the same.
