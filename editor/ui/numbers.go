@@ -22,6 +22,7 @@ type numberDrag struct {
 	limits    api.Limits
 	whole     bool
 	speed     float64   // how much a point on the screen is
+	step      float64   // how far apart the numbers are where it can stop; beginDrag takes the speed without one
 	was       api.Value // the field's own value when it began, without a kind if it had none
 	from, now float64
 	tiles     *scene.Tilemap // what resize began with, if it is the size of a map
@@ -148,17 +149,16 @@ func sliderElement(r row, f *field) fluidui.Element {
 	in, step := f.inputs[0], stepOf(r)
 	slider := fluidui.NewSlider(fluidui.SliderProps{
 		Min: r.low, Max: r.high, Step: step,
-		OnCommit: func(to float64) { f.slide(to, step) },
+		OnCommit: func(to float64) { f.commitSlider(to, step) },
 	}).ID(r.key + "/slider").AccessibleName("Knob of " + r.label).Grow(1).Basis(fluidui.Px(0)).MinWidth(fluidui.Px(leastNumber))
 	slider.Widget.OnPointer = func(event fluidui.PointerEvent) bool {
 		m := f.model
 		x, y := m.ui.Load().PointerPosition()
 		switch event.Phase {
 		case fluidui.PointerPress:
-			d := &numberDrag{f: f, x: x, y: y, slider: &sliderTrack{x - event.X, event.Bounds.W, r.low, r.high}}
+			d := &numberDrag{f: f, x: x, y: y, step: step, slider: &sliderTrack{x - event.X, event.Bounds.W, r.low, r.high}}
 			m.holdNumber(d)
 			f.beginDrag(d)
-			d.speed = step
 			m.dragNumber(x)
 		case fluidui.PointerMove:
 			m.dragNumber(x)
@@ -182,19 +182,18 @@ func sliderElement(r row, f *field) fluidui.Element {
 	}), f.missing)
 }
 
-// slide gives a field the number that the user has moved its slider to with a key.
-func (f *field) slide(to, step float64) {
-	d := &numberDrag{f: f}
+// commitSlider gives a field the number that the user has moved its slider to with a key.
+func (f *field) commitSlider(to, step float64) {
+	d := &numberDrag{f: f, step: step}
 	f.beginDrag(d)
-	d.speed = step
 	if d.now = d.stop(to); d.now != d.from {
 		_ = f.put(f.dragTo(d), d.i) // it shows the error
 	}
 	f.end(d.i)
 }
 
-// along returns the number for a place on the slider.
-func (s *sliderTrack) along(x float64) float64 {
+// numberAt returns the number for a place in the window.
+func (s *sliderTrack) numberAt(x float64) float64 {
 	const edge = 8 // half of the knob, as FluidUI draws it
 	part := min(max((x-s.left-edge)/max(s.width-2*edge, 1), 0), 1)
 	return s.low + part*(s.high-s.low)
@@ -258,7 +257,7 @@ func (m *workbench) dragNumber(x float64) {
 	}
 	to := d.from + (x-d.x)*d.speed
 	if d.slider != nil {
-		to = d.slider.along(x)
+		to = d.slider.numberAt(x)
 	}
 	if to = d.stop(to); to != d.now {
 		d.now = to
@@ -326,6 +325,7 @@ func (f *field) beginDrag(d *numberDrag) {
 	if d.whole {
 		d.speed = max(d.speed, slowestWhole)
 	}
+	d.step = cmp.Or(d.step, d.speed)
 }
 
 // numbersIn returns the number for each input. What a value does not have is 0.
@@ -344,7 +344,7 @@ func (f *field) numbersIn(v api.Value) []float64 {
 
 // stop returns the closest number that the field can have and that is short to read.
 func (d *numberDrag) stop(to float64) float64 {
-	step, least, most := d.speed, d.limits.Least, d.limits.Most
+	step, least, most := d.step, d.limits.Least, d.limits.Most
 	if d.whole {
 		step, least, most = max(step, 1), max(least, -mostWhole), min(most, mostWhole)
 	}
