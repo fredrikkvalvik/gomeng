@@ -498,7 +498,7 @@ All components but `Script` and `Tilemap` are in `engine/api`, because scripts r
 - **`Walk`** casts the shapes of the body itself, first sideways and then up or down. It rides along on what is steered, because that has moved since its script asked.
 - **`Through`** is a number, and what has the same one does not meet. It is the negative `GroupIndex` in the filter of Box2D. `passes` says the same where the package looks for itself.
 - **Tile maps** become outlines of the solid areas, so nothing gets stuck between two tiles. They are made again when `Map.Version` changes.
-- **`SaveState`** has only what the components do not: changed gravity, what touched, and what stood on something. Entities are in there with their IDs.
+- **`SaveState`** has only what the components do not: changed gravity, what touched, and what stood on something. The gravity has the one of the `Settings` with it: if that is another one after a reload, it counts. Entities are in there with their IDs.
 - 500 bodies take 0.5 ms for an update at rest, and 0.8 ms while they tumble (`BenchmarkUpdate`).
 
 ## What stays when the game is closed

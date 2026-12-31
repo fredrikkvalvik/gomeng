@@ -3736,7 +3736,8 @@ type Settings struct {
 
 // Weather is the wind of one game.
 type Weather struct {
-	way script.Vec2
+	way    script.Vec2
+	turned bool // it blows the other way
 }
 
 // New makes the system.
@@ -3747,21 +3748,25 @@ func New(settings Settings) script.Loader {
 // Turn makes the wind blow the other way.
 func Turn(in script.InGame) {
 	w := script.Loaded[*Weather](in)
-	w.way = w.way.Mul(-1)
+	w.turned = !w.turned
 }
 
 // AfterScripts moves everything that has a sail.
 func (w *Weather) AfterScripts(game script.Game, dt float64) {
+	way := w.way
+	if w.turned {
+		way = way.Mul(-1)
+	}
 	for e, sail := range script.All[Sail](game) {
-		e.SetPosition(e.Position().Add(w.way.Mul(dt / sail.Weight)))
+		e.SetPosition(e.Position().Add(way.Mul(dt / sail.Weight)))
 	}
 }
 
-// SaveState keeps which way the wind blows.
-func (w *Weather) SaveState() ([]byte, error) { return script.Encode(w.way) }
+// SaveState keeps whether the wind has turned.
+func (w *Weather) SaveState() ([]byte, error) { return script.Encode(w.turned) }
 
 // LoadState goes on with it.
-func (w *Weather) LoadState(data []byte) error { return script.Decode(data, &w.way) }
+func (w *Weather) LoadState(data []byte) error { return script.Decode(data, &w.turned) }
 ```
 
 2. A game lists its systems in `Host`. Change `scripts/scripts.go` to this. If there are other systems in the list already, keep them, with commas between them:
@@ -3824,7 +3829,7 @@ What the parts of the package do:
 - **`Subject`** is what a function takes that is about one entity, such as one that says how strongly the wind pulls at it. You can pass it `ctx`, or another entity.
 - **`Loaded`** finds the system. If the game does not have it in `Host`, the script stops and says so.
 - **`All`** goes through all entities with a component. What you change in one of the package's own counts at once.
-- **`SaveState`** and **`LoadState`** keep what the system has to remember when scripts reload. Leave them out if there is nothing.
+- **`SaveState`** and **`LoadState`** keep what the system has to remember when scripts reload. Leave them out if there is nothing. Settings do not belong in there: when you change `Way` in `Host`, the wind should follow.
 
 What a system does depends on which of these methods it has. All of them are optional:
 

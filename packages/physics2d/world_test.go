@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/fredrikkvalvik/gomeng/engine/script"
 )
@@ -13,6 +14,26 @@ import (
 func TestWorldsOfGamesThatAreOver(t *testing.T) {
 	for range 200 {
 		newWorld(Settings{Gravity: 900, Meter: 32})
+	}
+}
+
+func TestGravityAfterAReload(t *testing.T) {
+	for name, test := range map[string]struct{ setting, set, next, want float64 }{
+		"nothing changed":         {900, 900, 900, 900},
+		"a script has changed it": {900, 300, 900, 300},
+		"Host has changed it":     {900, 900, 0, 0},
+		"both have changed it":    {900, 300, 500, 500},
+	} {
+		t.Run(name, func(t *testing.T) {
+			w := newWorld(Settings{Gravity: test.setting, Meter: 32})
+			w.setGravity(test.set)
+			saved, err := w.SaveState()
+			require.NoError(t, err)
+			w = newWorld(Settings{Gravity: test.next, Meter: 32})
+			require.NoError(t, w.LoadState(saved))
+			assert.Equal(t, test.want, w.gravity)
+			assert.InDelta(t, test.want, w.units(w.space.GetGravity()).Y, 1e-3)
+		})
 	}
 }
 

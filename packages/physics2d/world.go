@@ -383,7 +383,8 @@ func (w *World) find(on script.Subject) *thing {
 
 // state is what goes on after a reload. The rest is in components.
 type state struct {
-	Gravity  float64
+	Setting  float64            // the Gravity of the Settings; if that has changed, it counts
+	Gravity  float64            // from SetGravity
 	Meetings []pair             // so that nobody hears again of what touches already
 	Resting  []script.EntityRef // so that OnGround is right from the start
 }
@@ -391,7 +392,7 @@ type state struct {
 // SaveState leaves out what the last update has told: scripts have not heard it yet, and will
 // not if the game goes on from here.
 func (w *World) SaveState() ([]byte, error) {
-	s := state{Gravity: w.gravity, Meetings: w.before}
+	s := state{Setting: w.settings.Gravity, Gravity: w.gravity, Meetings: w.before}
 	for _, t := range w.order {
 		if w.rests(t) {
 			s.Resting = append(s.Resting, t.id)
@@ -406,7 +407,7 @@ func (w *World) LoadState(data []byte) error {
 	if err := script.Decode(data, &s); err != nil {
 		return err
 	}
-	if isNumber(script.Vec2{X: s.Gravity}) {
+	if s.Setting == w.settings.Gravity && isNumber(script.Vec2{X: s.Gravity}) {
 		w.setGravity(s.Gravity)
 	}
 	w.meetings, w.resting = nil, map[script.EntityRef]bool{}
