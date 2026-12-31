@@ -158,9 +158,11 @@ type ToolControl struct {
 	// Path leads to the field of a ToolField: the names of fields and the indexes in lists.
 	Path []string
 	// Remembered is a name in ToolCall.Remembered if the ToolField is in that and not in the
-	// value of the tool. Then Value is all of it, and Shape is that of the field.
+	// value of the tool. Then Value is all of it, and Shape and In are those of the field: see
+	// FieldShape.
 	Remembered string
 	Shape      Shape
+	In         string
 	Value      Value    // of a slider, a switch or a choice
 	Low, High  float64  // of a slider
 	Choices    []string // of a choice

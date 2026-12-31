@@ -12,8 +12,8 @@ func init() {
 
 // Bob lets something lie on the waves. It can also turn slowly, to be seen from all sides.
 type Bob struct {
-	Turn float64 // degrees per second
-	Time float64
+	Turn float64 // how fast it turns, in degrees per second
+	Time float64 // how long it has moved, in seconds; another start makes it move apart from others
 }
 
 func (b *Bob) ScriptName() string { return "Bob" }

@@ -13,13 +13,14 @@ func init() {
 
 // Hud shows how the day is going, on top of the 3D world.
 type Hud struct {
-	Track       float64 // how far the picture of the sun goes, in pixels
-	Sun, Count  script.EntityRef
-	Hint, Words script.EntityRef   // a window, and the text in it
-	Hearts      []script.EntityRef // from the first to the last
+	Track       float64            // how far the picture of the sun goes, in pixels
+	Sun         script.EntityRef   // the picture of the sun
+	Count       script.EntityRef   // the text that says how many people are home
+	Hint, Words script.EntityRef   // a window with advice, and the text in it
+	Hearts      []script.EntityRef // the pictures of the hearts, from the first to the last
 	Goals       []script.EntityRef // for each seat, a picture of where somebody goes
 
-	Hints int // how many have been shown
+	Hints int // how much of the advice has been shown
 }
 
 // hints are what a new player has to know, one after the other.

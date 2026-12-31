@@ -16,7 +16,7 @@ type CardKind struct {
 	Words    string // what it does, for the player
 	Look     script.Sprite
 	Template script.TemplateRef // what it is in the hand, with the script Card
-	Cost     int                // energy
+	Cost     int                // how much energy it takes to play it
 
 	Tower   script.Ref[TowerKind] `optional:"true"` // what it becomes on the map; without one, it can be dropped anywhere
 	Effects []CardEffect          // what else it does, one after the other

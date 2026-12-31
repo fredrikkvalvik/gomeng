@@ -74,7 +74,7 @@ func (f *form) addBlocks(of target, path []string, known data.Spot, as rowSpec) 
 	shape, _ := blockShape(known.Shape)
 	in := blockField{owner: of.at.Place, path: strings.Join(path, "/"), list: known.Shape.Kind == api.KindList}
 	blocks := blocksOf(known.Now())
-	top := row{kind: blocksRow, key: as.key + "/blocks", label: known.Name, blocks: in, lines: len(blocks), inside: as.inside, readOnly: f.readOnly}
+	top := row{kind: blocksRow, key: as.key + "/blocks", label: known.Name, comment: as.comment, blocks: in, lines: len(blocks), inside: as.inside, readOnly: f.readOnly}
 	for _, k := range of.types.Blocks[shape.Block-1].Kinds {
 		top.options = append(top.options, fluidui.SelectOption{Value: k.Name, Label: k.Name})
 	}
@@ -178,7 +178,7 @@ func (m *workbench) removeBlock(r row) {
 
 // blocksElement names the field, and has the menu for a new block.
 func blocksElement(m *workbench, r row) fluidui.Element {
-	parts := []fluidui.Element{fluidui.Text(r.label).Muted().Truncate().Grow(1)}
+	parts := []fluidui.Element{wideName(m, fluidui.Text(r.label).Muted(), r.comment)}
 	if !r.readOnly && len(r.options) > 0 {
 		title := "Add"
 		if !r.blocks.list && r.lines > 0 {

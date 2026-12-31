@@ -12,9 +12,9 @@ func init() {
 // Ambience is what can be heard in a place all the time, besides the music. Its
 // entity is Realtime, so that it goes on while somebody talks.
 type Ambience struct {
-	File    script.SoundRef
-	Volume  float64
-	Playing string // the ID of the sound
+	File    script.SoundRef // a WAV or OGG file, which plays over and over
+	Volume  float64         // from 0, which is silent, to 1
+	Playing string          // the ID of the sound, which the game sets
 }
 
 func (a *Ambience) ScriptName() string { return "Ambience" }

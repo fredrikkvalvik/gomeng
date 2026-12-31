@@ -10,6 +10,9 @@ import (
 	"github.com/fredrikkvalvik/gomeng/engine/value"
 )
 
+// scriptsPath is the package that the hosts of these tests have.
+const scriptsPath = "github.com/fredrikkvalvik/gomeng/engine/scripting/testdata/scripts"
+
 // entity is a Context that records what a script does. It panics on what it
 // does not have.
 type entity struct {

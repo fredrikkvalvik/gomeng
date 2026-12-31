@@ -17,14 +17,14 @@ const bestTime = "best-left"
 
 // Results is a window that shows how the day ended, a moment after it did.
 type Results struct {
-	Moment float64 // in seconds
-	Won    script.SoundRef
-	Lost   script.SoundRef
-	Again  script.SceneRef
-	Menu   script.SceneRef
+	Moment float64         // how long it takes from the end of the day until this shows, in seconds
+	Won    script.SoundRef // what it sounds like if everybody is home
+	Lost   script.SoundRef // what it sounds like if the day is lost
+	Again  script.SceneRef // the scene that SailAgain opens
+	Menu   script.SceneRef // the scene that Leave opens
 
-	SailAgain, Leave   script.EntityRef // the buttons
-	Title, Words, Best script.EntityRef // the texts
+	SailAgain, Leave   script.EntityRef // a button of this window
+	Title, Words, Best script.EntityRef // a text that says how the day went
 
 	Over DayOver
 }

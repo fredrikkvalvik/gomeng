@@ -10,7 +10,7 @@ func init() {
 // entity is Realtime, or it could not fade in.
 type PauseMenu struct {
 	Menu  script.SceneRef  // the main menu
-	Pause script.ActionRef // opens and closes it
+	Pause script.ActionRef // what the player does to open and close this menu
 
 	Resume, Leave script.EntityRef // the buttons
 }

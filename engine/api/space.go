@@ -5,12 +5,12 @@ import "math"
 // Transform3D puts the entity in the 3D world. Its position, rotation and scale in 2D do
 // not count then. It can only move with another entity that is in the 3D world too.
 type Transform3D struct {
-	Position Vec3 // relative to the parent, if the entity has one
+	Position Vec3 // X to the right, Y up and Z to the front, in metres; from the parent if there is one
 	// Rotation is in degrees around each axis. A larger Y turns to the left, a larger X
 	// tilts up what looks along -Z, and a larger Z leans to the left. Y counts after X,
 	// and X after Z.
 	Rotation Vec3
-	Scale    Vec3
+	Scale    Vec3 // how many times as large as it was made, along each axis
 }
 
 // LookAt turns a camera or a light towards a place, counted like its Position.
@@ -45,6 +45,8 @@ func (t Transform3D) Front() Vec3 {
 // Facing says how the picture of a 3D entity is turned: everything that is 2D on it.
 // Without one, it is turned as the entity is.
 type Facing struct {
+	// Turn is how the picture stands: as its entity is turned, upright but towards the camera,
+	// fully towards the camera, or flat on the ground.
 	Turn Turn
 }
 
@@ -68,8 +70,8 @@ func (t Turn) Choices() []string {
 // Shape3D is a simple solid, centred on its 3D entity. Scripts know it as Shape.
 type Shape3D struct {
 	Form  Form
-	Size  Vec3   `least:"0"` // from side to side. A plane is as thin as nothing, whatever its Y is
-	Color string // written like that of a Text
+	Size  Vec3   `least:"0"` // from side to side, in metres; a plane has no height, whatever its Y is
+	Color string // #rrggbb, or #rrggbbaa to see through it
 }
 
 // Form is what a Shape3D looks like.
@@ -90,28 +92,26 @@ func (f Form) Choices() []string {
 // Light is the sun: it shines everywhere, along the -Z of its entity. Its place does not
 // matter. The first one counts.
 type Light struct {
-	Color    string
-	Strength float64 `least:"0"` // 1 is as bright as the Color says
-	Shadows  bool
-	Reach    float64 `least:"0"` // how far from the camera there are shadows. The less, the sharper they are
+	Color    string  // #rrggbb
+	Strength float64 `least:"0"` // how bright the light is; 1 is as bright as the Color says
+	Shadows  bool    // things throw shadows in this light
+	Reach    float64 `least:"0"` // how far from the camera there are shadows, in metres; the less, the sharper they are
 }
 
 // Shading says what light does with the entity, and with everything that moves with it and
 // has no Shading of its own. Without one, it takes light and throws a shadow.
 type Shading struct {
-	Lit    bool // it takes light; or else its colors stay as they are
-	Shadow bool // it throws a shadow
+	Lit    bool // light makes the entity brighter and darker; or else its colors stay as they are
+	Shadow bool // the entity throws a shadow
 }
 
 // Surroundings are what is around everything in 3D. The first one counts.
 type Surroundings struct {
-	Sky   string // the color behind everything; with some of it see-through, what is there shows
-	Light string // the light that comes from all sides
-	// Fog hides what is far away. It begins at a distance, and at another nothing else can
-	// be seen. There is none if FogEnd is 0.
-	Fog      string
-	FogStart float64
-	FogEnd   float64
+	Sky      string  // the color behind everything: #rrggbb, or #rrggbbaa to see what is behind the picture
+	Light    string  // the color of the light that comes from all sides, also in the shadow: #rrggbb
+	Fog      string  // the color that hides what is far away: #rrggbb
+	FogStart float64 // how far from the camera the fog begins, in metres
+	FogEnd   float64 // how far from the camera there is nothing but fog, in metres; 0 for no fog
 }
 
 // Camera3D looks along the -Z of its entity.
@@ -120,10 +120,10 @@ type Camera3D struct {
 	// perspective: what is far away is as large as what is close. At 180 there would be no
 	// picture.
 	Angle  float64 `least:"0" most:"170"`
-	Height float64 `above:"0"` // how much it sees from top to bottom without perspective, in metres
-	Far    float64 `above:"0"` // how far it sees; without perspective also behind it
-	// Screen says that what it sees fills the screen, behind everything that is 2D. The
-	// first camera with it does.
+	Height float64 `above:"0"` // how much it sees from top to bottom if the Angle is 0, in metres
+	Far    float64 `above:"0"` // how far it sees, in metres; if the Angle is 0, also behind it
+	// Screen lets what it sees fill the screen, behind everything that is 2D. Only the first
+	// camera with it does.
 	Screen bool
 }
 
@@ -156,15 +156,15 @@ type Hit struct {
 
 // Model shows a 3D model from a glTF file, with its own origin at the entity.
 type Model struct {
-	File ModelRef `optional:"true"` // path of a .glb or .gltf file in the game's directory
+	File ModelRef `optional:"true"` // a .glb or .gltf file in the game's folder, to show without an Animation
 
 	// Animation is the one that plays. If it is set, File does not count, because it has a
 	// model of its own. Without it, the model stands still. Play starts one from its
 	// beginning; setting it here keeps the Time.
 	Animation ModelAnimationRef `optional:"true"`
 	Time      float64           // how long the animation has played, in seconds
-	Rate      float64           // how fast it plays: 1 as it was made, 0 not at all
-	Once      bool              // it stops at the end, instead of beginning again
+	Rate      float64           // how fast the animation plays: 1 as it was made, 2 twice as fast, 0 not at all
+	Once      bool              // the animation stops at its end, instead of beginning again
 }
 
 // Shown returns the file of the model that shows, or none.
@@ -198,10 +198,10 @@ func (m *Model) Advance(length, dt float64) {
 
 // View3D is a picture of the 3D world, centred on something 2D.
 type View3D struct {
-	Camera EntityRef `optional:"true"` // whose Camera3D is used; empty for the first that does not fill the screen
-	Size   Vec2      `above:"0"`       // in pixels, as that of an image
-	// Pixels is how many the picture has from top to bottom. With few of them, 3D looks
+	Camera EntityRef `optional:"true"` // the entity with the Camera3D to look through; empty for the first one whose Screen is off
+	Size   Vec2      `above:"0"`       // width and height of the picture, in pixels
+	// Pixels is how many pixels the picture has from top to bottom. With few of them, 3D looks
 	// like pixel art. With 0 it is as sharp as the screen.
 	Pixels int  `least:"0" most:"4096"`
-	NoSky  bool // what is behind shows where there would be sky
+	NoSky  bool // no sky is drawn, so that what is behind the picture shows
 }

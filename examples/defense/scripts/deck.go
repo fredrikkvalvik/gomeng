@@ -12,9 +12,9 @@ func init() {
 // Deck has all cards of the run: the draw pile, the hand and the discard pile.
 // The cards of the hand are in a row that is centred on its entity.
 type Deck struct {
-	Cards int     // dealt at the start of a round
-	Gap   float64 // pixels from one card to the next
-	Width float64 // from the first card to the last at most; many cards overlap
+	Cards int     // how many cards are dealt at the start of a round
+	Gap   float64 // how far it is from one card to the next, in pixels
+	Width float64 // how far it is from the first card to the last at most, in pixels; many cards overlap
 
 	state deckState
 }

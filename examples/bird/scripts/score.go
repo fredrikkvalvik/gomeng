@@ -13,9 +13,9 @@ func init() {
 
 // Score counts the gaps in the Text of its entity.
 type Score struct {
-	Sound script.SoundRef
+	Sound script.SoundRef // what passing a gap sounds like
 
-	Gaps int
+	Gaps int // how many the bird has passed
 }
 
 func (s *Score) ScriptName() string { return "Score" }

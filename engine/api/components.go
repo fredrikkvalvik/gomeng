@@ -6,26 +6,26 @@ package api
 // image is stretched to its size, except for the edges, which stay as they are.
 // Without an image or a color it looks like the Theme says.
 type Panel struct {
-	Size   Vec2     `least:"0"`       // zero for that of the entity's Stack, or else of the image
-	Image  ImageRef `optional:"true"` // path of a PNG file in the game's directory
-	Edge   int      `least:"0"`       // how much of the image is edge, in pixels; zero for a third
-	Color  string   // without an image; written like that of a Text
-	Border string   // the color of a thin border, for a panel with a Color
+	Size   Vec2     `least:"0"`       // width and height, in pixels; 0 for those of the entity's Stack, or else of the image
+	Image  ImageRef `optional:"true"` // a PNG file in the game's folder; empty for a plain Color, or for the look of the Theme
+	Edge   int      `least:"0"`       // how much of each side of the image is not stretched, in pixels; 0 for a third
+	Color  string   // the color of a panel without an image: #rrggbb, or #rrggbbaa to see through it
+	Border string   // the color of a thin line around a panel with a Color: #rrggbb or #rrggbbaa
 }
 
 // Text shows words, centred on the entity from top to bottom.
 type Text struct {
 	Text  string
-	Size  float64 `least:"0"` // the height of a line, in pixels; zero for the Theme's
-	Color string  // as #rrggbb, or #rrggbbaa to see through it; empty for the Theme's
-	Align string  // left, center or right
-	Font  FontRef `optional:"true"` // path of a TTF or OTF file in the game's directory; empty for the Theme's
-	Width float64 `least:"0"`       // where lines wrap, in pixels; zero for never
+	Size  float64 `least:"0"` // the height of a line, in pixels; 0 for the size of the Theme
+	Color string  // #rrggbb, or #rrggbbaa to see through it; empty for the color of the Theme
+	Align string  // which side the lines keep to: left, center or right
+	Font  FontRef `optional:"true"` // a TTF or OTF file in the game's folder; empty for the font of the Theme
+	Width float64 `least:"0"`       // how long a line can get before it wraps, in pixels; 0 to never wrap
 }
 
 // Camera makes the screen centre on the entity.
 type Camera struct {
-	Zoom float64 `above:"0"` // 2 shows everything twice as large
+	Zoom float64 `above:"0"` // how large everything is drawn: 2 is twice as large, 0.5 half as large
 }
 
 // Fixed keeps the entity, and everything that moves with it, in its place on
@@ -35,7 +35,7 @@ type Fixed struct{}
 // Area makes the entity react to the mouse. It takes what happens on it, so
 // that nothing behind it does.
 type Area struct {
-	Size Vec2 `least:"0"` // centred on the entity; zero for what its components cover
+	Size Vec2 `least:"0"` // width and height, in pixels; 0 for as much as the entity shows
 }
 
 // Realtime makes the entity, and everything that moves with it, ignore the speed
@@ -47,9 +47,8 @@ type Realtime struct{}
 // of the entity, and for its Tilemap. A Tilemap that lies on such a grid passes it on to
 // its own children; what is below anything else is flat again.
 type Projection struct {
-	// Right and Down say where a step of 1 to the right and 1 down goes on the picture.
-	Right Vec2
-	Down  Vec2
+	Right Vec2 // where a step of 1 to the right on the grid goes on the screen
+	Down  Vec2 // where a step of 1 down on the grid goes on the screen
 }
 
 // DepthSort draws everything that moves with the entity by how far down the screen it
@@ -60,15 +59,15 @@ type DepthSort struct{}
 // Button is a Panel that can be pressed. That sends Pressed. It changes
 // its look by itself.
 type Button struct {
-	Size     Vec2     `least:"0"` // zero for that of the image
-	Image    ImageRef `optional:"true"`
-	Pointed  ImageRef `optional:"true"` // the image while the pointer is on it; empty for Image
-	Held     ImageRef `optional:"true"` // the image while it is held down; empty for Pointed
-	Off      ImageRef `optional:"true"` // the image while it is disabled; empty for a faint Image
-	Edge     int      `least:"0"`
-	Color    string
-	Border   string
-	Disabled bool // it cannot be pressed
+	Size     Vec2     `least:"0"`       // width and height, in pixels; 0 for those of the image
+	Image    ImageRef `optional:"true"` // a PNG file in the game's folder; empty for a plain Color, or for the look of the Theme
+	Pointed  ImageRef `optional:"true"` // the image while the pointer is on the button; empty for the same as Image
+	Held     ImageRef `optional:"true"` // the image while the button is held down; empty for the same as Pointed
+	Off      ImageRef `optional:"true"` // the image while the button is Disabled; empty for a faint Image
+	Edge     int      `least:"0"`       // how much of each side of the images is not stretched, in pixels; 0 for a third
+	Color    string   // the color of a button without an image: #rrggbb, or #rrggbbaa to see through it
+	Border   string   // the color of a thin line around a button with a Color: #rrggbb or #rrggbbaa
+	Disabled bool     // the button is there, but cannot be pressed
 }
 
 // Window takes what the user does while it is shown: only the entity and what
@@ -85,30 +84,30 @@ type Menu struct{}
 // so itself. One in the global scene counts for the whole game. What a Theme
 // leaves empty comes from the next one up.
 type Theme struct {
-	PanelImage    ImageRef `optional:"true"`
-	PanelEdge     int
-	ButtonImage   ImageRef `optional:"true"`
-	ButtonPointed ImageRef `optional:"true"`
-	ButtonHeld    ImageRef `optional:"true"`
-	ButtonOff     ImageRef `optional:"true"`
-	ButtonEdge    int
-	Font          FontRef `optional:"true"`
-	TextSize      float64 `least:"0"`
-	TextColor     string
+	PanelImage    ImageRef `optional:"true"` // the image of every Panel that has none, and no Color
+	PanelEdge     int      // how much of each side of PanelImage is not stretched, in pixels; 0 for a third
+	ButtonImage   ImageRef `optional:"true"` // the image of every Button that has none, and no Color
+	ButtonPointed ImageRef `optional:"true"` // the image of those buttons while the pointer is on them
+	ButtonHeld    ImageRef `optional:"true"` // the image of those buttons while they are held down
+	ButtonOff     ImageRef `optional:"true"` // the image of those buttons while they are Disabled
+	ButtonEdge    int      // how much of each side of the button images is not stretched, in pixels; 0 for a third
+	Font          FontRef  `optional:"true"` // the font of every Text that has none: a TTF or OTF file in the game's folder
+	TextSize      float64  `least:"0"`       // the height of a line in every Text with Size 0, in pixels
+	TextColor     string   // the color of every Text that has none: #rrggbb or #rrggbbaa
 }
 
 // Stack places the children of the entity one after the other, centred on it.
 // It skips the ones that are hidden, have nothing to see, or have an Anchor.
 type Stack struct {
-	Direction string  // column or row
-	Gap       float64 // pixels between two children
-	Padding   float64 // pixels around all of them
-	Align     string  // start, center or end: where children go that are smaller than the largest
+	Direction string  // which way the children go: column for down, row for to the right
+	Gap       float64 // the space between two children, in pixels
+	Padding   float64 // the space around all children together, in pixels
+	Align     string  // where a child goes that is smaller than the largest: start, center or end
 }
 
 // Anchor keeps the entity at a side of its parent, just inside of it. Without a
 // parent, that is a side of the screen, wherever the camera is.
 type Anchor struct {
-	Side   string // such as top left, bottom or center
-	Offset Vec2   // how far from there, in pixels
+	Side   string // the side or corner of the parent, or of the screen, that the entity stays at
+	Offset Vec2   // how far the entity is from that side, in pixels
 }

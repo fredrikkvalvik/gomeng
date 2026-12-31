@@ -15,8 +15,8 @@ func init() {
 // Horde is on the map. It sends the enemies of a wave, and knows where each of
 // them is, so that it can tell the towers whom to shoot at.
 type Horde struct {
-	Pause  float64                 // seconds between two enemies
-	Boss   script.Ref[EnemyKind]   // only the last wave has it
+	Pause  float64                 // the time between two enemies, in seconds
+	Boss   script.Ref[EnemyKind]   // the enemy that only the last wave has
 	Coming []script.Ref[EnemyKind] // the kinds in the next wave; picked at random if there are none
 
 	state hordeState

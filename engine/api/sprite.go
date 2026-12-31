@@ -3,15 +3,15 @@ package api
 // Sprite draws an image, or one frame of a sheet, centred on the entity. It is
 // a component, and scripts can read and change it.
 type Sprite struct {
-	Image ImageRef `optional:"true"` // path of a PNG file in the game's directory, to show all of it
-	Sheet SheetRef `optional:"true"` // where the frames are; if it is set, Image does not count
+	Image ImageRef `optional:"true"` // a PNG file in the game's folder, to show all of it
+	Sheet SheetRef `optional:"true"` // the sheet to show one frame of; if it is set, Image does not count
 
 	// Animation is the one that plays. If it is set, Sheet does not count, because it has one
 	// of its own. Without it, the sprite stands still. Play starts one from its beginning;
 	// setting it here keeps the Frame.
 	Animation AnimationRef `optional:"true"`
-	Direction int          // the row of an animation with Directions, from 0; if it is not there, the first
-	Frame     int          // the one to show, counted from the start of the animation or of the sheet
+	Direction int          // which row of an animation with Directions to show, counted from 0
+	Frame     int          // the frame to show, counted from 0 at the start of the animation or of the sheet
 
 	part float64 // how much of the time for Frame has passed, from 0 to 1
 }

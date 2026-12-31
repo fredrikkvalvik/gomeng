@@ -8,11 +8,11 @@ func init() {
 
 // Crew lets people on and off the boat, one after the other.
 type Crew struct {
-	Pause  float64 // seconds from one to the next
-	Folk   script.TemplateRef
-	Seats  []script.EntityRef // as many as the boat can take
-	Bodies []script.EntityRef // who sits on each seat
-	Sit    script.AnimationRef
+	Pause  float64             // the time from one person who gets on or off to the next, in seconds
+	Folk   script.TemplateRef  // somebody who gets off
+	Seats  []script.EntityRef  // the seats, as many as the boat can take
+	Bodies []script.EntityRef  // the figures on the seats, one for each
+	Sit    script.AnimationRef // what a figure on a seat looks like
 
 	Riders  []script.Ref[Trip]
 	Waiters []Waiter

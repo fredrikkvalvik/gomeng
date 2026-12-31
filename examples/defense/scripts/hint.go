@@ -12,8 +12,8 @@ func init() {
 // Hint is the line above the hand. It says why a card was refused, or else what
 // the player looks at, or else who comes.
 type Hint struct {
-	Seconds float64 // how long a refusal stays
-	No      script.SoundRef
+	Seconds float64         // how long the text stays that says why a card cannot be played
+	No      script.SoundRef // the sound for that
 
 	state hintState
 }

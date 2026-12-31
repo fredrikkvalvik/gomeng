@@ -12,6 +12,7 @@ import (
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/data"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
+	"github.com/fredrikkvalvik/gomeng/project"
 	"github.com/fredrikkvalvik/gomeng/protocol"
 )
 
@@ -72,7 +73,8 @@ type workbench struct {
 	clicks      clicks
 	holding     *viewControls // the view that Space is held for, or nil
 
-	tables *fluidui.Property[[]session.Table]
+	tables   *fluidui.Property[[]session.Table]
+	comments *fluidui.Property[project.Comments] // as in a View
 	// What the inspector shows: an entry of a table, unless table is empty.
 	table    *fluidui.Property[string]
 	entry    *fluidui.Property[string]  // a key
@@ -121,17 +123,18 @@ type surface struct {
 // newWorkbench returns a workbench for an entry, or the main one.
 func newWorkbench(in *shared, of session.Place) *workbench {
 	m := &workbench{
-		shared:  in,
-		of:      of,
-		density: 1,
-		title:   fluidui.NewProperty("Gomeng"),
-		mistake: fluidui.NewProperty(""),
-		trouble: fluidui.NewProperty(""),
-		tables:  fluidui.NewProperty([]session.Table(nil)),
-		table:   fluidui.NewProperty(""),
-		entry:   fluidui.NewProperty(""),
-		rows:    fluidui.NewProperty([]row(nil)),
-		grids:   func() []*entryGrid { return nil },
+		shared:   in,
+		of:       of,
+		density:  1,
+		title:    fluidui.NewProperty("Gomeng"),
+		mistake:  fluidui.NewProperty(""),
+		trouble:  fluidui.NewProperty(""),
+		tables:   fluidui.NewProperty([]session.Table(nil)),
+		comments: fluidui.NewProperty(project.Comments(nil)),
+		table:    fluidui.NewProperty(""),
+		entry:    fluidui.NewProperty(""),
+		rows:     fluidui.NewProperty([]row(nil)),
+		grids:    func() []*entryGrid { return nil },
 
 		commands:      commands{by: map[kind][]command{}},
 		focusedThing:  func(string) (thing, bool) { return thing{}, false },
@@ -264,6 +267,7 @@ func (m *workbench) setRows() {
 func (m *workbench) show(v session.View) {
 	m.trouble.Set(v.Problem)
 	m.tables.Set(v.Tables)
+	m.comments.Set(v.Comments)
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	if ui := m.ui.Load(); ui != nil && typesID(m.types) != typesID(v.Types) {

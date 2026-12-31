@@ -150,8 +150,8 @@ func (c *curveEditor) row(r row, more ...fluidui.Element) fluidui.Element {
 		Name: "curve", OneWay: true,
 		Apply: func(*fluidui.UI, *fluidui.Widget, api.Curve) error { return nil }, // it only has to be painted again
 	})
-	picture := fluidui.FlexRow(wideButton(c.id+"/open", c.name, c.toggle), small).Grow(1).Basis(fluidui.Px(0)).Height(fluidui.Px(rowHeight))
-	return lineOf(r, append([]fluidui.Element{rowLabel(r), picture}, more...)...)
+	picture := fluidui.FlexRow(describedAs(wideButton(c.id+"/open", c.name, c.toggle), r.comment), small).Grow(1).Basis(fluidui.Px(0)).Height(fluidui.Px(rowHeight))
+	return lineOf(r, append([]fluidui.Element{rowLabel(c.m, r), picture}, more...)...)
 }
 
 func (c *curveEditor) toggle() {

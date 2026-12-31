@@ -119,3 +119,9 @@ func (f *Field) InGame() any {
 	f.in.e.t.Helper()
 	return f.inGame()
 }
+
+// Comment returns what the user reads while the pointer is on its name, or nothing.
+func (f *Field) Comment() string {
+	f.in.e.t.Helper()
+	return f.in.Tooltip(Label(f.name))
+}

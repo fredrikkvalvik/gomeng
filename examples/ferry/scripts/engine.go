@@ -11,9 +11,9 @@ func init() {
 
 // Engine is what can be heard of a boat. It is louder and higher the faster that goes.
 type Engine struct {
-	File    script.SoundRef
-	Pace    float64 // the speed at which it is loudest
-	Playing string  // the ID of the sound
+	File    script.SoundRef // a WAV or OGG file, which plays over and over
+	Pace    float64         // the speed at which it is loudest, in metres per second
+	Playing string          // the ID of the sound, which the game sets
 
 	state engineState
 }

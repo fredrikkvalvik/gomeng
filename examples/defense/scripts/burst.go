@@ -11,8 +11,8 @@ const burstImage = 1
 
 // Burst is what is seen of a blast. It goes away when its frames have played.
 type Burst struct {
-	Seconds float64
-	Cold    script.AnimationRef // instead of the one of its Sprite
+	Seconds float64             // how long it can be seen
+	Cold    script.AnimationRef // what it looks like if it makes enemies slow, instead of its Sprite
 }
 
 func (b *Burst) ScriptName() string { return "Burst" }

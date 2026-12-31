@@ -26,24 +26,24 @@ func init() {
 // music, it goes on; otherwise one fades into the other. That in the current scene comes
 // before that in the global one.
 type Music struct {
-	File   script.SoundRef // a WAV or OGG file
-	Volume float64         `least:"0" most:"1"`
+	File   script.SoundRef // the music to play: a WAV or OGG file
+	Volume float64         `least:"0" most:"1"` // how loud the music is: 0 is silent, and 1 is as loud as the file
 }
 
 // Buttons gives a sound to all buttons on and below its entity. One in the global scene counts
 // for the whole game, except for buttons that have a closer one.
 type Buttons struct {
-	Pressed script.SoundRef // a WAV or OGG file
+	Pressed script.SoundRef // what a button sounds like when it is pressed: a WAV or OGG file
 }
 
 // Sound is a sound to Start, and how. Numbers that are outside of what they can be count as
 // the closest one that is not.
 type Sound struct {
 	File   script.SoundRef `optional:"true"` // a WAV or OGG file; empty for none
-	Volume float64         // from 0 to 1; without it the sound is silent
-	Pitch  float64         // 2 is twice as high and as fast; from 0.25 to 4, and 1 if left out
-	Pan    float64         // from -1, only on the left, to 1, only on the right
-	Fade   float64         // seconds it takes to come in, and to go away when it is stopped
+	Volume float64         // how loud it is, from 0 to 1; without it the sound is silent
+	Pitch  float64         // how high and fast it is, from 0.25 to 4: 2 is twice as high and as fast, and 1 if left out
+	Pan    float64         // where it is heard, from -1, only on the left, to 1, only on the right
+	Fade   float64         // how many seconds it takes to come in, and to go away when it is stopped
 	Music  bool            // it is music, so the player's volume for music counts
 
 	// From is how many seconds into the file it begins.

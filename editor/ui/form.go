@@ -26,6 +26,7 @@ type form struct {
 type rowSpec struct {
 	key      string // different for every field of everything there is
 	name     string
+	comment  string // see row
 	kind     rowKind
 	options  []fluidui.SelectOption // for a choiceRow
 	refers   api.RefKind            // see row
@@ -48,7 +49,7 @@ type rowSpec struct {
 }
 
 func (f *form) add(spec rowSpec) {
-	r := row{kind: spec.kind, label: spec.name, options: spec.options, refers: spec.refers, required: spec.required, owner: spec.owner, path: spec.path, inside: spec.inside, lines: spec.lines, template: spec.link.template, low: spec.low, high: spec.high}
+	r := row{kind: spec.kind, label: spec.name, comment: spec.comment, options: spec.options, refers: spec.refers, required: spec.required, owner: spec.owner, path: spec.path, inside: spec.inside, lines: spec.lines, template: spec.link.template, low: spec.low, high: spec.high}
 	switch {
 	case !f.readOnly || r.kind == curveRow || r.kind == itemsRow || r.kind == groupRow: // which can still be looked at
 	case r.kind == spriteRow || r.kind == referenceRow:
@@ -124,7 +125,7 @@ func (m *workbench) showEntry(t session.Table) []row {
 			continue // they show the value
 		}
 		if m.elsewhere != nil && m.elsewhere(t.Name, known.Name) {
-			f.add(rowSpec{key: place + "/" + known.Name, name: known.Name, kind: readOnlyRow, value: valueIn(t.Entries[at].Fields, known.Name)})
+			f.add(rowSpec{key: place + "/" + known.Name, name: known.Name, comment: m.comments.Get().Of(known), kind: readOnlyRow, value: valueIn(t.Entries[at].Fields, known.Name)})
 			continue
 		}
 		f.addField(on, []string{known.Name}, rowSpec{key: place + "/" + known.Name, owner: owner, optional: true})
@@ -143,7 +144,7 @@ func (f *form) addField(of target, path []string, as rowSpec) {
 	if !ok || known.Hidden {
 		return // it is from before the scripts changed, or only for the file
 	}
-	as.name, as.path = known.Name, strings.Join(path, "/")
+	as.name, as.comment, as.path = known.Name, f.m.comments.Get().Of(known.FieldShape), strings.Join(path, "/")
 	switch _, blocks := blockShape(known.Shape); {
 	case isItems(known.Shape):
 		f.addItems(of, path, known, as)

@@ -17,6 +17,7 @@ import (
 	"github.com/fredrikkvalvik/gomeng/engine/data"
 	"github.com/fredrikkvalvik/gomeng/engine/modelfile"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
+	"github.com/fredrikkvalvik/gomeng/project"
 	"github.com/fredrikkvalvik/gomeng/protocol"
 )
 
@@ -64,7 +65,8 @@ type View struct {
 	// as there was none.
 	Components *scene.Catalogue
 	Told       bool
-	Unsaved    bool // the scene or some data differs from its file
+	Comments   project.Comments // what the code says about the fields of all these, a moment later
+	Unsaved    bool             // the scene or some data differs from its file
 	// UnsavedScenes are the names of the scenes and templates among them.
 	UnsavedScenes []string
 	CanUndo       bool
@@ -95,18 +97,19 @@ type Entity struct {
 type Session struct {
 	*Workbench // the main one, whose Output everything goes to that is not about another
 
-	settings Settings
-	names    Names
-	nameFile nameFile
-	kept     string // the scene that the settings have, for followFiles only
-	launcher Launcher
-	dir      string // the game's
-	log      *Log
-	ctx      context.Context // ends when the session is closed
-	cancel   context.CancelFunc
-	exports  sync.WaitGroup // those that go on
-	done     chan struct{}
-	runAgain chan struct{}
+	settings  Settings
+	names     Names
+	nameFile  nameFile
+	kept      string // the scene that the settings have, for followFiles only
+	launcher  Launcher
+	dir       string // the game's
+	log       *Log
+	ctx       context.Context // ends when the session is closed
+	cancel    context.CancelFunc
+	exports   sync.WaitGroup // those that go on
+	done      chan struct{}
+	runAgain  chan struct{}
+	typesCame chan struct{} // see followComments
 
 	notifying sync.Mutex // held while calling Output.Changed, so views arrive in order
 
@@ -151,6 +154,7 @@ type Session struct {
 	touched     func([]api.Vec3) // the same
 	data        gameData
 	components  *scene.Catalogue // of the engine, and of the newest game that has run
+	comments    project.Comments // never changed in place, because views share it
 }
 
 // problems are kept apart, because each is solved in its own way. Those of files
@@ -177,7 +181,7 @@ func Start(from Launcher, dir string, out Output) *Session {
 	s := &Session{
 		settings: SettingsOf("", dir), // the window has those of the user
 		launcher: from, dir: dir, log: out.Log, ctx: ctx, cancel: cancel,
-		done: make(chan struct{}), runAgain: make(chan struct{}, 1), components: scene.EngineTypes(),
+		done: make(chan struct{}), runAgain: make(chan struct{}, 1), typesCame: make(chan struct{}, 1), components: scene.EngineTypes(),
 	}
 	s.Workbench = &Workbench{s: s, out: out}
 	go func() {
@@ -187,6 +191,7 @@ func Start(from Launcher, dir string, out Output) *Session {
 		defer following.Wait()
 		s.followData() // before a game needs it
 		following.Go(func() { s.followFiles(ctx) })
+		following.Go(func() { s.followComments(ctx) })
 		s.run(ctx)
 	}()
 	return s
@@ -601,6 +606,10 @@ func (s *Session) handle(from *game, m protocol.Message) {
 			s.data.types = &m.Types
 			s.compareData(false) // a type may have no file yet
 			s.checkData()
+			select {
+			case s.typesCame <- struct{}{}:
+			default: // it is about to look already
+			}
 		case protocol.Paused:
 			s.playing = false
 		case protocol.Ready:
@@ -682,7 +691,7 @@ func (s *Session) view() View {
 		Phase: s.phase, Rebuilding: s.building && s.phase == Running, Playing: s.playing,
 		Project: filepath.Base(s.dir), Dir: s.dir, Scenes: s.scenes, Templates: s.templates, Names: s.names,
 		Scripts: s.scripts, Files: s.files, Changed: s.times, Unsaved: slices.ContainsFunc(s.documents(), isUnsaved),
-		Components: s.components,
+		Components: s.components, Comments: s.comments,
 	}
 	if s.data.types != nil {
 		v.Types, v.Told = *s.data.types, true

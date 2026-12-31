@@ -45,17 +45,19 @@ func TestSeparate(t *testing.T) {
 
 // Package data checks these limits, so Of and Fill must have the same.
 func TestSizesOfNumbers(t *testing.T) {
-	var all struct {
+	type sizes struct {
 		Small int8
 		Byte  uint8
 		Short float32
 		Usual int
 	}
+	var all sizes
+	const in = "github.com/fredrikkvalvik/gomeng/engine/value.sizes"
 	assert.Equal(t, []api.FieldShape{
-		{Name: "Small", Shape: api.Shape{Kind: api.KindInt, Bits: 8}},
-		{Name: "Byte", Shape: api.Shape{Kind: api.KindInt, Bits: 8, Unsigned: true}},
-		{Name: "Short", Shape: api.Shape{Kind: api.KindFloat, Bits: 32}},
-		{Name: "Usual", Shape: api.Shape{Kind: api.KindInt}},
+		{Name: "Small", In: in, Shape: api.Shape{Kind: api.KindInt, Bits: 8}},
+		{Name: "Byte", In: in, Shape: api.Shape{Kind: api.KindInt, Bits: 8, Unsigned: true}},
+		{Name: "Short", In: in, Shape: api.Shape{Kind: api.KindFloat, Bits: 32}},
+		{Name: "Usual", In: in, Shape: api.Shape{Kind: api.KindInt}},
 	}, NewShapes().FieldsOf(reflect.TypeOf(all)))
 	require.NoError(t, Fill(&all, []api.Field{
 		{Name: "Small", Value: api.Value{Kind: api.KindInt, Int: 128}},

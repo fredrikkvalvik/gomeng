@@ -29,11 +29,12 @@ func ComponentFields(t reflect.Type) ([]api.FieldShape, error) {
 	}
 	shapes := NewShapes()
 	shapes.inScene = true
+	in := shapes.nameOf(t)
 	fields := make([]api.FieldShape, 0, t.NumField())
 	for i := 0; i < t.NumField(); i++ {
 		f := t.Field(i)
 		problem := ""
-		switch shape, err := shapes.Of(f.Type); {
+		switch shape, err := shapes.ofField(in, f); {
 		case f.Anonymous:
 			problem = "a component cannot embed another struct"
 		case !f.IsExported():
@@ -45,7 +46,7 @@ func ComponentFields(t reflect.Type) ([]api.FieldShape, error) {
 		case err != nil, shape.Kind == api.KindStruct, shape.Kind == api.KindList && shape.Numbers() == 0:
 			problem = fmt.Sprintf("a component cannot have a %s", f.Type)
 		default:
-			fields = append(fields, shapes.described(t, f, shape))
+			fields = append(fields, shapes.described(t, in, f, shape))
 		}
 		if problem != "" {
 			return nil, fmt.Errorf("%s: %s", f.Name, problem)

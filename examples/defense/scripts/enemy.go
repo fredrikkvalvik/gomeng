@@ -20,7 +20,7 @@ const (
 
 // Enemy walks to the castle until it has no health left.
 type Enemy struct {
-	Fall script.SoundRef
+	Fall script.SoundRef // what it sounds like when the enemy is beaten
 
 	Health, Fill script.EntityRef // the bar above it, and how full it is
 

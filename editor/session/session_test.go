@@ -63,6 +63,8 @@ func (g fakeGame) Start(ctx context.Context) (<-chan net.Conn, <-chan error, err
 
 func (g fakeGame) Export(context.Context) error { return nil }
 
+func (g fakeGame) Folders(context.Context, []string) (map[string]string, error) { return nil, nil }
+
 func (g fakeGame) Clean() {}
 
 // viewer keeps the newest view of a session.

@@ -9,9 +9,9 @@ func init() {
 // PauseMenu covers the game and stops its time until the player goes on. Its
 // entity is Realtime, or it could not fade in.
 type PauseMenu struct {
-	Pause script.ActionRef // opens and closes it
+	Pause script.ActionRef // what the player does to open and close this menu
 	Leave script.EntityRef // the button for the main menu
-	Menu  script.SceneRef
+	Menu  script.SceneRef  // the main menu
 
 	state pauseState
 }

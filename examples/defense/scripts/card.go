@@ -17,8 +17,8 @@ const rise = 3
 
 // Card is a card in the hand. It is played by dropping it on the map.
 type Card struct {
-	Deal script.SoundRef
-	Face Face
+	Deal script.SoundRef // what it sounds like when the card is dealt
+	Face Face            // the entities that show what is on the card
 
 	state cardState
 }

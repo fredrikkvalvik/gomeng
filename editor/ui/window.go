@@ -335,7 +335,7 @@ func rowElement(m *workbench, r row) fluidui.Element {
 	case problemRow:
 		return problemElement(r)
 	case groupRow:
-		title := []fluidui.Element{fluidui.Text(r.label).Weight(600).Truncate().Grow(1)}
+		title := []fluidui.Element{wideName(m, fluidui.Text(r.label).Weight(600), r.comment)}
 		if r.template != "" {
 			title = append(title, followButton(r, m.field(r.key)))
 		}
@@ -351,12 +351,12 @@ func rowElement(m *workbench, r row) fluidui.Element {
 			fluidui.NewIcon(lucide.ArrowRight, fluidui.IconOptions{}).Size(14, 14))
 	}
 	f := m.field(r.key)
-	parts := []fluidui.Element{rowLabel(r)}
+	parts := []fluidui.Element{rowLabel(m, r)}
 	switch r.kind {
 	case boolRow:
-		parts = append(parts, faded(fluidui.Switch().ID(r.key+"/on").AccessibleName(r.label).BindChecked(f.on).OnChange(f.commitBool), f.missing))
+		parts = append(parts, faded(describedAs(fluidui.Switch().ID(r.key+"/on").AccessibleName(r.label), r.comment).BindChecked(f.on).OnChange(f.commitBool), f.missing))
 	case choiceRow:
-		menu := fluidui.NewNativeSelect(fluidui.NativeSelectProps{Options: r.options, OnChange: f.commitChoice}).ID(r.key + "/choice").AccessibleName(r.label)
+		menu := describedAs(fluidui.NewNativeSelect(fluidui.NativeSelectProps{Options: r.options, OnChange: f.commitChoice}).ID(r.key+"/choice").AccessibleName(r.label), r.comment)
 		parts = append(parts, faded(menu.BindValue(f.chosen).Height(fluidui.Px(rowHeight)).Grow(1).Basis(fluidui.Px(0)), f.missing))
 	case referenceRow:
 		return referenceElement(m, r, f)
@@ -393,16 +393,16 @@ func addComponentElement(m *model, r row) fluidui.Element {
 }
 
 // rowLabel is the name in front of the controls of a row.
-func rowLabel(r row) fluidui.Element {
+func rowLabel(m *workbench, r row) fluidui.Element {
 	width := float64(labelWidth)
 	if r.inside {
 		width -= insideBlock // so that all controls begin at the same place
 	}
 	label := fluidui.Text(r.label).Muted().Width(fluidui.Px(width))
 	if r.kind.numbers() > 0 {
-		return label.MinWidth(fluidui.Px(leastLabel)).Truncate() // the numbers matter more
+		return explained(m, label.MinWidth(fluidui.Px(leastLabel)).Truncate(), r.comment) // the numbers matter more
 	}
-	return label.NoShrink()
+	return explained(m, label.NoShrink(), r.comment)
 }
 
 // curveElement is a curve as a small picture, and as a large one while it is open.
@@ -512,7 +512,7 @@ func textField(m *workbench, r row, f *field, i int) fluidui.Element {
 	if r.kind.numbers() > 0 {
 		name += " " + axes[i]
 	}
-	element := fluidui.Input().ID(inputID(r, i)).AccessibleName(name).BindValue(in.text).Grow(1).Basis(fluidui.Px(0))
+	element := describedAs(fluidui.Input().ID(inputID(r, i)).AccessibleName(name), r.comment).BindValue(in.text).Grow(1).Basis(fluidui.Px(0))
 	if r.kind.numbers() > 0 {
 		element = element.Padding(0, space/2).MinWidth(fluidui.Px(leastNumber))
 	}

@@ -54,6 +54,32 @@ func TestGizmoTags(t *testing.T) {
 	}, types.Problems)
 }
 
+func TestFieldsSayWhichStructTheyAreIn(t *testing.T) {
+	types, err := newHost(t).Types()
+	require.NoError(t, err)
+	in := func(at int, field string) string {
+		for _, f := range types.Structs[at].Fields {
+			if f.Name == field {
+				return f.In
+			}
+		}
+		return ""
+	}
+	for _, d := range types.Data {
+		switch d.Name {
+		case "tagged":
+			assert.Equal(t, scriptsPath+".tagged", in(d.Struct, "Range"))
+			for _, f := range types.Structs[d.Struct].Fields {
+				if f.Name == "Inside" {
+					assert.Equal(t, scriptsPath+".tagged:Inside", in(f.Shape.Struct, "Deep"), "it has no name of its own")
+				}
+			}
+		case api.SheetTable:
+			assert.Equal(t, "github.com/fredrikkvalvik/gomeng/engine/api.Sheet", in(d.Struct, "Image"))
+		}
+	}
+}
+
 func TestFilesByType(t *testing.T) {
 	types, err := newHost(t).Types()
 	require.NoError(t, err)

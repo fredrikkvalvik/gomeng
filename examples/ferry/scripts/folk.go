@@ -13,16 +13,16 @@ func init() {
 
 // Folk is somebody on a jetty: who waits for the boat, or who has just got off.
 type Folk struct {
-	Notice float64 // how close the boat is when it waves
-	Hop    script.SoundRef
-	Arrive script.SoundRef
-	Body   script.EntityRef
-	Bubble script.EntityRef // shows where it wants to go
-	Stand  script.AnimationRef
-	Wave   script.AnimationRef
+	Notice float64             // how close the boat is when somebody waves, in metres
+	Hop    script.SoundRef     // what going on board sounds like
+	Arrive script.SoundRef     // what it sounds like when somebody is where they wanted to be
+	Body   script.EntityRef    // the entity with the picture of the figure
+	Bubble script.EntityRef    // the entity that shows where somebody wants to go
+	Stand  script.AnimationRef // what the figure looks like while the boat is far away
+	Wave   script.AnimationRef // what the figure looks like while the boat is close
 
-	Trip  script.Ref[Trip] `optional:"true"` // it is told
-	Waits bool
+	Trip  script.Ref[Trip] `optional:"true"` // the game sets this when somebody comes
+	Waits bool             // the game sets this while somebody waits for the boat
 }
 
 func (f *Folk) ScriptName() string { return "Folk" }

@@ -16,10 +16,10 @@ func init() {
 type Choice struct {
 	Title script.EntityRef
 	Cards []script.EntityRef // the buttons, one for each card
-	Faces []Face             // what is on each
-	Words []script.EntityRef // what each card does
+	Faces []Face             // the entities that show what is on each card
+	Words []script.EntityRef // the texts that say what each card does
 
-	Pause script.ActionRef
+	Pause script.ActionRef // what the player does to open the pause menu
 
 	state choiceState
 }

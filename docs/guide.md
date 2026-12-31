@@ -236,7 +236,7 @@ func init() {
 // Patrol moves its entity from side to side.
 type Patrol struct {
 	Speed    float64
-	Distance float64 // units to each side
+	Distance float64 // how far it goes to each side, in units
 
 	state patrolState
 }
@@ -286,6 +286,20 @@ Open the editor with `mise run editor`, or go back to it if it is still open.
 5. Press Cmd+S to save the scene. If you look in `examples/mover/scenes/main.toml`, you will find your guard at the end.
 
 If something goes wrong on the way, press Cmd+Z to go back a step.
+
+### Say what a setting means
+
+Rest the mouse on the name `Distance` in the editor, and a small window says "how far it goes to each side, in units". That is the comment behind the field in `patrol.go`. `Speed` has none, so nothing shows there.
+
+1. Write a comment behind `Speed` too, and save the file:
+
+   ```go
+   Speed    float64 // how fast it goes: at 1, there and back takes about 6 seconds
+   ```
+
+2. After a moment, rest the mouse on the name `Speed` in the editor.
+
+A longer comment can be on lines of its own above the field. This works for everything that you fill in: settings of scripts, [data](#data), the engine's own [components](#the-components), and those of [packages](#components-and-systems-of-a-package). Say what the field does and what it is counted in, such as units or seconds, because its name rarely says that.
 
 ### Show a setting in the scene
 
@@ -3024,7 +3038,7 @@ func init() {
 type Potion struct {
 	Name  string
 	Price int
-	Heals int
+	Heals int // how much health it gives back
 }
 ```
 
@@ -3047,7 +3061,7 @@ heals = 40
 
 Every entry has a **key** of its own, which scenes and other entries use to refer to it. It can have the letters a to z, digits, `-` and `_`. When you rename one in the editor, everything that refers to it follows. Saved games do not, so keep the keys once players have the game. What the player reads belongs in a field such as `name`.
 
-Fields can be numbers, text, `true` or `false`, a `script.Vec2`, other structs, and lists of all of these.
+Fields can be numbers, text, `true` or `false`, a `script.Vec2`, other structs, and lists of all of these. The comment of a field shows in the editor [when the mouse rests on its name](#say-what-a-setting-means), also at the top of its column in the table.
 
 ### Using it in a script
 
@@ -3714,7 +3728,7 @@ To share a package with others, put it in a Go module of its own, for example on
 
 A script is about one thing: this hero, that door. Some things are about everything at once, such as [physics](#physics), or a wind that carries whatever is light. A package can bring those, in two parts:
 
-- A **component** holds facts about an entity, such as how heavy it is. It does nothing by itself. You add it in the editor like the [components of the engine](#the-components), and scripts [read and change it](#reading-and-changing-components) in the same way.
+- A **component** holds facts about an entity, such as how heavy it is. It does nothing by itself. You add it in the editor like the [components of the engine](#the-components), and scripts [read and change it](#reading-and-changing-components) in the same way. Comments on its fields [show in the editor](#say-what-a-setting-means), so whoever uses the package can read there what they mean.
 - A **system** gives the components a meaning. There is one for the whole game. It keeps what has to be remembered, and most run after the scripts in every update.
 
 ### Try it: a wind
@@ -5056,6 +5070,7 @@ Put quotes around a part that has spaces of its own. For anything longer, write 
 
 **Values**
 
+- Rest the mouse on the name of a value to read what it means, if [its comment in the code](#say-what-a-setting-means) says so.
 - Press Enter, or leave the field, to make an edit count. The game follows at once.
 - Press Escape to cancel an edit.
 - Drag a number to the left or right to change it. The scene, or the preview of an entry, follows while you drag. The whole drag is one step for undo, and Escape puts the old number back. Large numbers change faster than small ones.

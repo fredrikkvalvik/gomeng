@@ -30,10 +30,10 @@ const (
 // Rules owns the lives and the energy, and says how the run goes on. Nothing else
 // can change these.
 type Rules struct {
-	Lives int // at the start of a run
-	Most  int // the energy at the start of a round
-	Seed  int // the same one gives the same run; 0 for another every time
-	Horn  script.SoundRef
+	Lives int             // how many lives the player has at the start of a run
+	Most  int             // how much energy the player has at the start of a round
+	Seed  int             // the same number gives the same run; 0 gives another run every time
+	Horn  script.SoundRef // what the start of a wave sounds like
 
 	state rulesState
 }

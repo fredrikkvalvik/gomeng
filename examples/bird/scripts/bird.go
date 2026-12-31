@@ -12,12 +12,12 @@ func init() {
 
 // Bird flies up when the player says so. Its Body does the falling.
 type Bird struct {
-	Action script.ActionRef // of the player, for one flap
-	Flap   float64          // units per second
-	Rest   float64          // seconds from a crash to the next game
-	Next   script.SceneRef
-	Wings  script.SoundRef
-	Bump   script.SoundRef
+	Action script.ActionRef // what the player does to flap once
+	Flap   float64          // how fast the bird goes up after a flap, in units per second
+	Rest   float64          // how long it takes from a crash to the next game, in seconds
+	Next   script.SceneRef  // the scene to open after a crash
+	Wings  script.SoundRef  // what a flap sounds like
+	Bump   script.SoundRef  // what a crash sounds like
 
 	state birdState
 }

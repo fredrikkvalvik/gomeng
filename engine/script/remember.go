@@ -3,6 +3,7 @@ package script
 import (
 	"fmt"
 	"reflect"
+	"strconv"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/value"
@@ -137,11 +138,16 @@ func (t *Tool) rememberedField(field reflect.Value) bool {
 		if err != nil {
 			panic(err)
 		}
-		id, label := r.name, r.name
+		id, label, in, holder := r.name, r.name, "", reflect.ValueOf(r.v).Elem()
 		for _, step := range path {
 			id, label = id+"."+step, step
+			if at, err := strconv.Atoi(step); err == nil {
+				in, holder = "", holder.Index(at)
+			} else {
+				in, holder = value.NameOf(holder.Type()), holder.FieldByName(step)
+			}
 		}
-		t.add(id, api.ToolControl{Kind: api.ToolField, Label: label, Path: path, Remembered: r.name, Value: now, Shape: shape})
+		t.add(id, api.ToolControl{Kind: api.ToolField, Label: label, Path: path, Remembered: r.name, Value: now, Shape: shape, In: in})
 		return true
 	}
 	return false

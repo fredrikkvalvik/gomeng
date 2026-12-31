@@ -95,8 +95,7 @@ func (w *window) frame() bool {
 	e := w.e
 	e.t.Helper()
 	busy := w.ui.Flush()
-	w.ui.Update(frameTime)
-	w.ui.AnimationTime += frameTime.Seconds()
+	w.ui.Update(time.Since(e.began))
 	w.ui.StepScroll(frameTime.Seconds())
 	w.ui.StepMenus()
 	if e.read {

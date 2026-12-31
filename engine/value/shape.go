@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"reflect"
+	"strings"
 	"sync"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
@@ -35,12 +36,33 @@ type Shapes struct {
 
 	known   map[reflect.Type]int // index in Structs
 	blocks  map[reflect.Type]int // what Shape.Block is
+	field   string               // the one that Of is for now, for nameOf
 	inScene bool                 // it is for a script or a component: those can point to entities, but have no blocks
 }
 
 // NewShapes returns an empty Shapes.
 func NewShapes() *Shapes {
 	return &Shapes{known: map[reflect.Type]int{}, blocks: map[reflect.Type]int{}}
+}
+
+// nameOf returns what FieldShape.In is for the fields of a struct type.
+func (s *Shapes) nameOf(t reflect.Type) string {
+	if t.Name() == "" {
+		return s.field
+	}
+	return NameOf(t)
+}
+
+// NameOf returns the name of a type as it is in the code, with the path of its package.
+func NameOf(t reflect.Type) string {
+	name, _, _ := strings.Cut(t.Name(), "[") // where the types for a generic one begin
+	return t.PkgPath() + "." + name
+}
+
+// ofField describes the type of a field in a struct, for which nameOf has returned in.
+func (s *Shapes) ofField(in string, f reflect.StructField) (api.Shape, error) {
+	s.field = in + ":" + f.Name
+	return s.Of(f.Type)
 }
 
 // bitsOf returns the size of a type of numbers, or 0 for the usual one.
@@ -127,7 +149,7 @@ func (s *Shapes) ofStruct(t reflect.Type) (api.Shape, error) {
 		shape.Struct = at
 		return shape, nil
 	}
-	at := len(s.Structs)
+	in, at := s.nameOf(t), len(s.Structs)
 	s.known[t] = at // before its fields, because they can hold it again
 	s.Structs = append(s.Structs, api.StructShape{})
 	shape.Struct = at
@@ -140,11 +162,11 @@ func (s *Shapes) ofStruct(t reflect.Type) (api.Shape, error) {
 		if !f.IsExported() {
 			continue
 		}
-		inner, err := s.Of(f.Type)
+		inner, err := s.ofField(in, f)
 		if err != nil {
 			return shape, fmt.Errorf("field %s: %w", f.Name, err)
 		}
-		fields = append(fields, s.described(t, f, inner))
+		fields = append(fields, s.described(t, in, f, inner))
 	}
 	if len(fields) == 1 && fields[0].Name == "Entity" && fields[0].Shape.Kind == api.KindString {
 		return shape, badReference{"files have an EntityRef as { entity = … }, so a struct cannot have a text called Entity as its only field"}
@@ -158,6 +180,7 @@ func (s *Shapes) ofStruct(t reflect.Type) (api.Shape, error) {
 func (s *Shapes) FieldsOf(t reflect.Type) []api.FieldShape {
 	s.inScene = true
 	defer func() { s.inScene = false }()
+	in := s.nameOf(t)
 	var fields []api.FieldShape
 	for i := 0; i < t.NumField(); i++ {
 		f := t.Field(i)
@@ -165,9 +188,9 @@ func (s *Shapes) FieldsOf(t reflect.Type) []api.FieldShape {
 			continue
 		}
 		before := len(s.Structs)
-		shape, err := s.Of(f.Type)
+		shape, err := s.ofField(in, f)
 		if err == nil {
-			fields = append(fields, s.described(t, f, shape))
+			fields = append(fields, s.described(t, in, f, shape))
 			continue
 		}
 		if wrong := (badReference{}); errors.As(err, &wrong) {
