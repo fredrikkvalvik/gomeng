@@ -74,7 +74,7 @@ Open the editor with `mise run editor`, or go back to it if it is still open.
 
 1. The images of the game are under the scene. Drag `square.png` from there into the scene, below the big square. A new entity appears there, already selected.
 2. On the right, set its `Name` to `Guard`, and its `Scale` to 0.5 and 0.5.
-3. Click **Add component** and choose **Script: Patrol**. Set its `Distance` to 200.
+3. Click **Add component** and choose **Patrol**, in the group **Scripts** at the bottom. The inspector then shows **Script: Patrol**. Set its `Distance` to 200.
 4. Click **Play**. The small square now patrols below the big one.
 5. Press Cmd+S to save the scene. If you look in `examples/mover/scenes/main.toml`, you will find your guard at the end.
 
@@ -95,6 +95,8 @@ Rest the mouse on the name `Distance` in the editor, and a small window says "ho
 A name of several words has spaces in the editor: a field called `JumpHeight` reads as **Jump Height** there.
 
 A longer comment can be on lines of its own above the field. This works for everything that you fill in: settings of scripts, [data](19-data.md), the engine's own [components](31-components.md), and those of [packages](24-components-and-systems.md). Say what the field does and what it is counted in, such as units or seconds, because its name rarely says that.
+
+The comment above the script itself says what it is for. It shows when the mouse rests on **Script: Patrol** in the inspector, or on **Patrol** in the dialog of **Add component**, and the search there finds the words in it.
 
 ## Add a second scene
 

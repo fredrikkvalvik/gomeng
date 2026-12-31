@@ -66,7 +66,7 @@ To try it, save this as `examples/mover/scripts/gem.go`, and open that game with
 
 1. In the editor, click the arrow above the list. This leads to the project, which has all scenes, templates and tables.
 2. Click **gems** under **Data**, then the plus above the table. In the inspector, set its `Key` to `ruby`, click the small box of its `Color`, and pick a red. Add another one with the key `pearl` and the `Size` 0.3.
-3. Go back to the project. Click the plus above the list, choose **New Template**, and call it `gem`. Click its entity in the list. With **Add component** on the right, give it a **Sprite** with the `Image` `square.png`, and **Script: Gem**. Press Cmd+S.
+3. Go back to the project. Click the plus above the list, choose **New Template**, and call it `gem`. Click its entity in the list. Click **Add component** on the right, and choose **Sprite**. Set its `Image` to `square.png`. Click **Add component** again, type `gem`, and press Enter: your script is found, and the entity gets it. The editor shows it as **Script: Gem**. Press Cmd+S.
 4. Go back to the scene `main`. In the panel **Files**, choose **Templates** in the menu, and drag `gem` into the scene, twice.
 5. Select each one, and choose its `Kind` in the inspector.
 6. Click **Play**. Each gem looks like its kind.

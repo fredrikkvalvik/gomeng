@@ -39,3 +39,13 @@ Icons from packages, favorites, and what was used last.
 3. Hold the pointer over the name of a component in the inspector.
 4. Add a script while the game runs in the editor, and find it in the dialog.
 5. Open a game that uses `physics2d`. Its components are in a group of their own.
+
+## Outcome
+
+**All three steps, 2026-12-31.** Built as planned. It waits for the owner's review.
+
+- A component or a script without fields said nothing about its type in Go, so its comment could not be found. `api.ComponentType` and `api.ScriptType` have a field `In` for that, as a `FieldShape` has. The protocol is version 51.
+- What a search finds has no headings, or the best could not come first. The group is on the card instead. After names come components whose first sentence has the words, because that sentence says what they are for.
+- The arrow keys work while the focus is in the search. Without a search nothing is highlighted at first, so Enter adds nothing by accident.
+- The name over the transform has a tooltip too.
+- The dialog is 512 wide, as those for files and pictures are. They all ask for 640, but FluidUI has that limit. So four components fit next to each other, and the line at the bottom often cannot show all of a comment. The tooltip does.

@@ -32,7 +32,7 @@ A coin needs an image and a script.
 
 1. Put a small PNG image in the folder `assets`, and call it `coin.png`. If you have none, copy `player.png`.
 2. In the editor, drag `coin.png` from the panel below the scene to a place next to the player. Set the `Name` of the new entity to `Coin`, and its `Scale` to 0.5 and 0.5.
-3. Click **Add component** and choose **New Script…**, the last one in the list. Type `Coin` and press Enter. The entity gets a new script, and its file `scripts/coin.go` opens in your code editor. The first time, Gomeng [asks for the command](29-editor.md#opening-scripts) that opens it.
+3. Click **Add component** and choose **New Script…**, the last one at the bottom. Type `Coin` and press Enter. The entity gets a new script, and its file `scripts/coin.go` opens in your code editor. The first time, Gomeng [asks for the command](29-editor.md#opening-scripts) that opens it.
 4. Replace what is in the file with this, and save it:
 
 ```go
