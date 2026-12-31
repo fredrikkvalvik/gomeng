@@ -41,6 +41,13 @@ type entryGrid struct {
 	shown   session.Table
 	columns []fluidui.DataGridColumn
 	widths  map[string][]fluidui.DataGridColumnLayout // what the user has made of them, by table
+	tried   triedColor
+}
+
+// triedColor is the color that a cell shows while the user drags in the picker for it.
+type triedColor struct {
+	key, field string
+	color      api.HexColor
 }
 
 // rowsID is the part of the DataGrid that has the focus and scrolls.
@@ -216,6 +223,8 @@ func columnOf(f api.FieldShape) fluidui.DataGridColumn {
 		column.Width, column.Right = 60, true
 	case stringRow, wordsRow:
 		column.Width = 130
+	case colorRow:
+		column.Width = 120
 	default:
 		column.Width = 90
 	}
@@ -227,7 +236,7 @@ func columnOf(f api.FieldShape) fluidui.DataGridColumn {
 // fitsCell says if all that one does with a value of a shape can be done in a cell.
 func fitsCell(shape api.Shape) bool {
 	switch kindOfShape(shape) {
-	case stringRow, wordsRow, intRow, floatRow, boolRow, choiceRow, referenceRow:
+	case stringRow, wordsRow, intRow, floatRow, boolRow, choiceRow, referenceRow, colorRow:
 		return true
 	}
 	return false
@@ -272,7 +281,46 @@ func (g *entryGrid) makeEditable(column *fluidui.DataGridColumn, f api.FieldShap
 			g.m.ui.Load().Post(func() { g.chooseFor(key, f) })
 			return fluidui.Element{} // so no editor opens
 		}
+	case colorRow:
+		column.Editor = func(string, string) fluidui.Element {
+			key := g.grid.Selected()
+			g.m.ui.Load().Post(func() { g.pickColor(key, f.Name) })
+			return fluidui.Element{} // so no editor opens
+		}
 	}
+}
+
+// pickColor opens the picker for a cell.
+func (g *entryGrid) pickColor(key, field string) {
+	g.m.colors.ask(colorSpot{
+		optional: true, focus: g.rowsID(),
+		bounds: func(ui *fluidui.UI) (fluidui.Rect, bool) {
+			cell, ok := g.cellAt(ui, key, field)
+			return swatchIn(cell), ok && !g.isLocked(key, field)
+		},
+		value:  func() (value, start api.Value) { return g.valueOf(key, field) },
+		change: func(v api.Value) error { return g.change(key, field, v) },
+		try:    func(c api.HexColor) { g.tried = triedColor{key, field, c} },
+		tried:  func() { g.tried = triedColor{} },
+	})
+}
+
+// cellAt returns where a cell is in the window, or false if it is not there.
+func (g *entryGrid) cellAt(ui *fluidui.UI, key, field string) (fluidui.Rect, bool) {
+	rows, ok := ui.Bounds(g.rowsID() + "::rows")
+	if g.grid == nil || !ok || !ui.Visible(g.rowsID()) {
+		return fluidui.Rect{}, false
+	}
+	row := slices.IndexFunc(g.grid.Visible(), func(r fluidui.DataGridRow) bool { return r.ID == key })
+	cell := fluidui.Rect{X: rows.X, Y: rows.Y + float64(row*rowHeight), H: rowHeight}
+	for _, column := range g.grid.ColumnLayout() {
+		cell.W = column.Width
+		if column.ID == field {
+			return cell, row >= 0
+		}
+		cell.X += cell.W
+	}
+	return fluidui.Rect{}, false
 }
 
 // chooseFor lets the user choose what a cell refers to.
@@ -445,10 +493,26 @@ func (g *entryGrid) paintCell(r *fluidui.Renderer, cell fluidui.Rect, key string
 	if g.isLocked(key, column.ID) {
 		defer r.WithOpacity(0.5, func() { r.Fill(cell, 0, r.Theme.Background) }) // which fades what is in it
 	}
+	if at >= 0 && kindOfShape(g.shown.Fields[at].Shape) == colorRow {
+		g.paintColor(r, swatchIn(cell), key, column.ID)
+	}
 	if at < 0 || value.Kind != 0 {
 		return
 	}
 	g.paintHint(r, cell, g.cellText(g.shown.Fields[at], start), column.Right, r.Theme.MutedForeground)
+}
+
+// paintColor shows the color of a cell, greyed if it is a starting value.
+func (g *entryGrid) paintColor(r *fluidui.Renderer, box fluidui.Rect, key, field string) {
+	value, start := g.valueOf(key, field)
+	switch {
+	case g.tried.key == key && g.tried.field == field:
+		paintSwatch(r, box, g.tried.color)
+	case value.Kind == 0 && start.String != "":
+		r.WithOpacity(0.5, func() { paintSwatch(r, box, api.HexColor(start.String)) })
+	default:
+		paintSwatch(r, box, api.HexColor(value.String))
+	}
 }
 
 // paintHint writes a text where the grid would have it.

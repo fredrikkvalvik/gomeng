@@ -91,6 +91,7 @@ type workbench struct {
 	assets       fluidui.Ref[[]asset] // all of the game
 	picker       *assetPicker
 	spritePicker *spritePicker
+	colors       *colorPicker
 	sprites      *spritePictures
 
 	visit     func(at session.Place)                                 // goes where something is
@@ -172,7 +173,7 @@ func newWorkbench(in *shared, of session.Place) *workbench {
 		return append(slices.Clip(others), entityAssets(entities)...)
 	})
 	m.picker, m.sprites = newAssetPicker(m), &spritePictures{m: m}
-	m.spritePicker = newSpritePicker(m)
+	m.spritePicker, m.colors = newSpritePicker(m), newColorPicker(m)
 	m.dialogs = append(m.dialogs, m.picker.open, m.spritePicker.open)
 	m.shownEntry = newPreviewPanel(m)
 	m.surfaces = append(m.surfaces, &m.shownEntry.gripped)
@@ -220,12 +221,16 @@ func (m *workbench) lookAt(table, key string) {
 func (m *workbench) element(above, below, dialogs []fluidui.Element) fluidui.Element {
 	parts := slices.Concat(above, []fluidui.Element{
 		m.panels.element(m.surface.element()).Grow(1).BindVisible(m.hasProject), problemStrip(m),
-	}, below, []fluidui.Element{m.cover(), assetPickerDialog(m), spritePickerDialog(m)}, dialogs)
+	}, below, []fluidui.Element{m.cover(), m.colors.element(), assetPickerDialog(m), spritePickerDialog(m)}, dialogs)
 	return whenShown(fluidui.FlexColumn(parts...).ID("editor").Fill(), func(ui *fluidui.UI, _ string) {
 		m.ui.Store(ui)
 		ui.OnKey = m.keyPressed(ui)
 		ui.OnEvent = func(event fluidui.Event) {
-			if event.Type == fluidui.Focus && m.focused != nil {
+			if event.Type != fluidui.Focus {
+				return
+			}
+			m.colors.focusWent(event.ID)
+			if m.focused != nil {
 				m.focused(event.ID)
 			}
 		}

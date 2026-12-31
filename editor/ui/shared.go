@@ -67,6 +67,7 @@ type shared struct {
 
 	thumbnails *thumbnails
 	code       *codeOpener
+	colorWay   *colorWay
 }
 
 func newShared() *shared {
@@ -91,6 +92,7 @@ func newShared() *shared {
 		unsaved:       fluidui.NewProperty(false),
 		unsavedScenes: fluidui.NewProperty([]string(nil)),
 		code:          newCodeOpener(),
+		colorWay:      newColorWay(),
 		toFront:       func() {},
 		showMenu:      func() {},
 	}

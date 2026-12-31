@@ -54,6 +54,19 @@ func TestTheLocalFileCountsMore(t *testing.T) {
 	assert.NotContains(t, settingsFile(t, dir, "editor.local.toml"), "panels")
 }
 
+func TestHowAColorIsWritten(t *testing.T) {
+	dir := t.TempDir()
+	s := SettingsOf("", dir)
+	assert.Equal(t, RGBA, s.Colors().Numbers)
+	s.KeepColors(Colors{Numbers: HSLA})
+	assert.Equal(t, HSLA, s.Colors().Numbers)
+	s.KeepColors(Colors{Numbers: RGBA})
+	assert.NotContains(t, settingsFile(t, dir, "editor.local.toml"), "colors")
+
+	s.KeepColors(Colors{Numbers: "cmyk"})
+	assert.Equal(t, RGBA, s.Colors().Numbers, "a way that there is not")
+}
+
 func TestSettingsKeepWhatTheyDoNotKnow(t *testing.T) {
 	dir := t.TempDir()
 	s := SettingsOf("", dir)

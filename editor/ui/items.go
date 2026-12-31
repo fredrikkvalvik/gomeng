@@ -46,7 +46,7 @@ func isItems(shape api.Shape) bool {
 
 // isWords says if the values of a shape are lists of plain texts.
 func isWords(shape api.Shape) bool {
-	return shape.Kind == api.KindList && shape.Item != nil && shape.Item.Kind == api.KindString && shape.Item.Refers == api.RefKind{}
+	return shape.Kind == api.KindList && shape.Item != nil && shape.Item.Kind == api.KindString && shape.Item.Refers == api.RefKind{} && !shape.Item.Color
 }
 
 // addItems adds a list, and updates what it shows.

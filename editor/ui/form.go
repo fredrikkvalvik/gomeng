@@ -52,7 +52,7 @@ func (f *form) add(spec rowSpec) {
 	r := row{kind: spec.kind, label: spec.name, comment: spec.comment, options: spec.options, refers: spec.refers, required: spec.required, owner: spec.owner, path: spec.path, inside: spec.inside, lines: spec.lines, template: spec.link.template, low: spec.low, high: spec.high}
 	switch {
 	case !f.readOnly || r.kind == curveRow || r.kind == itemsRow || r.kind == groupRow: // which can still be looked at
-	case r.kind == spriteRow || r.kind == referenceRow:
+	case r.kind == spriteRow || r.kind == referenceRow || r.kind == colorRow:
 		r.readOnly = true
 	default:
 		r.kind, r.options, r.refers, r.owner = readOnlyRow, nil, api.RefKind{}, session.Place{}

@@ -247,6 +247,9 @@ func (m *workbench) modesElement(surface *viewControls) fluidui.Element {
 
 // hasElsewhere says if other rows than these have a field.
 func (m *workbench) hasElsewhere(f *field, rows *fluidui.Property[[]row]) bool {
+	if m.colors.hasField(f) {
+		return true
+	}
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	var has func(in *fluidui.Property[[]row]) bool

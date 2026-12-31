@@ -45,6 +45,7 @@ const (
 	layoutSetting    = "panels"
 	layoutOfSetting  = layoutSetting + " of " // and the name of a workbench
 	snappingSetting  = "snapping"
+	colorsSetting    = "colors"
 	scenesSetting    = "scenes"
 	templatesSetting = "templates"
 	overlaysSetting  = "overlays"
@@ -89,6 +90,7 @@ func declare() (all []setting) {
 	add(snappingSetting+".on", StartSnapping.On, "If places stop at steps", places...)
 	add(snappingSetting+".step", StartSnapping.Step, "The step in 2D. Until somebody chooses one, a game with units has 1.", places...)
 	add(snappingSetting+".step-3d", StartSnapping.Step3D, "The step in 3D", places...)
+	add(colorsSetting+".numbers", RGBA, "How a color is written in numbers: "+strings.Join(ColorWays, " or "), places...)
 	add(scenesSetting+"."+anyName, "", "What a scene is listed under", ofGame)
 	add(templatesSetting+"."+anyName, "", "What a template is listed under", ofGame)
 	add(overlaysSetting+".on", false, "If the chosen overlays show over the game", yoursInGame)

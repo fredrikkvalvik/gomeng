@@ -173,14 +173,15 @@ func TestTabGoesToTheNextField(t *testing.T) {
 			e.Click("Position X")
 			e.Press("cmd+a")
 			e.Type("7")
-			for _, next := range []string{"Position Y", "Rotation", "Scale X", "Scale Y", "Layer", "Hidden", "Tint"} {
+			for _, next := range []string{"Position Y", "Rotation", "Scale X", "Scale Y", "Layer", "Hidden", "Pick Tint", "Tint"} {
 				e.Press("tab")
 				assert.Equal(t, next, e.Focus())
 			}
 			assert.Equal(t, api.Vec2{X: 7, Y: 100}, square.Transform().Position)
 
-			e.Press("shift+tab")
-			e.Press("shift+tab")
+			for range 3 {
+				e.Press("shift+tab")
+			}
 			assert.Equal(t, "Layer", e.Focus())
 			e.Type("4")
 			assert.Equal(t, "4", e.Value("Layer"), "what was there is selected, so typing replaces it")
