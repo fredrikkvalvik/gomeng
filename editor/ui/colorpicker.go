@@ -410,7 +410,7 @@ func (p *colorPicker) element() fluidui.Element {
 		textField(m, row{key: colorPickerID + "/code", kind: colorRow, label: "Color"}, p.code, 0),
 		fluidui.Button("None").ID(colorPickerID+"/none").Variant(fluidui.Outline).Height(fluidui.Px(rowHeight)).OnClick(p.none),
 		fluidui.NewNativeSelect(fluidui.NativeSelectProps{Options: ways, OnChange: m.colorWay.choose}).ID(colorPickerID+"/way").
-			AccessibleName("Numbers").BindValue(m.colorWay.now).Width(fluidui.Px(72)).Height(fluidui.Px(rowHeight)),
+			AccessibleName("Numbers").BindValue(m.colorWay.now).Width(fluidui.Px(92)).Height(fluidui.Px(rowHeight)),
 	)}
 	for _, way := range session.ColorWays {
 		var numbers []fluidui.Element
