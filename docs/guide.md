@@ -442,7 +442,7 @@ What the file leaves out has its usual value, which the editor shows in grey.
 | Setting | See |
 |---|---|
 | **Title** | The text at the top of the window |
-| **ID**, **Version** | [Where a game saves](#where-it-is-on-the-computer), and [what to do before you export](#before-you-export) |
+| **Version** | [What to do before you export](#before-you-export) |
 | **Width**, **Height**, **UnitPixels**, **Filter**, **SmallScreen**, **WholeSteps** | [Choosing a look](#choosing-a-look) |
 | **Start** | The scene that players start in |
 | **Global** | [The global scene](#going-to-another-scene), if the game has one |
@@ -4636,7 +4636,7 @@ saves.Store(ctx, "progress", Progress{Gold: b.Gold})
 
 ### Where it is on the computer
 
-All of this is in a folder on the player's computer. Its name is the **ID** in the [settings](#the-settings-of-a-game) of the game. A game that you make with Gomeng has one already, such as `coin-hunt-k3f9`. Do not change it once somebody plays the game.
+All of this is in a folder on the player's computer. Its name is `playerFolder` in `game.toml`. A game that you make with Gomeng has one already, such as `coin-hunt-k3f9`. Do not change it once somebody plays the game.
 
 On a Mac, the files are then in `~/Library/Application Support/coin-hunt-k3f9`, and on Linux in `~/.config/coin-hunt-k3f9`. How loud the player wants the game, set with `sound.SetVolume`, is remembered there too. On Windows, look in `%AppData%\coin-hunt-k3f9`.
 
@@ -4724,6 +4724,8 @@ func TestMain(m *testing.M) { gametest.Main(m) }
 
 *Exporting* turns a game into a single file that a player can start. The images, sounds, scenes and data are inside it, and the player needs nothing else. The computer must have OpenGL 3.3, which nearly all since about 2010 do.
 
+Exporting is experimental. The files do not have the [licenses](../README.md#license) of Gomeng and the libraries in it yet. Add those yourself before you give a game to others.
+
 In the editor, choose **File > Export…**. In the terminal, run this in the folder of the game, here that of [Coin Hunt](#your-first-own-game):
 
 ```sh
@@ -4745,7 +4747,6 @@ You can make all of them on any computer. The Mac one is a plain program for you
 Look at these in the [settings of the game](#the-settings-of-a-game):
 
 - `Title` is what the player sees at the top of the window.
-- `ID` says where the game [saves](#where-it-is-on-the-computer). Without it, nothing can be stored.
 - `Version` is a whole number. Raise it with every version that you give to players. It is in the [log](#when-a-player-has-a-problem), so you know which one a player has.
 
 ### What it checks
@@ -5234,7 +5235,7 @@ You can also call Go yourself, in the folder of the game:
 CGO_ENABLED=0 go run -tags dev .
 ```
 
-`-tags dev` is for scripts that update when you save them. Without it, they are built in. `CGO_ENABLED=0` tells Go not to use a C compiler. The engine works with one too, but then a part of it is compiled first, which takes longer and needs more packages on Linux. `gomeng` sets this for you, and so does mise if it is [active in your terminal](https://mise.jdx.dev/getting-started.html).
+`-tags dev` is for scripts that update when you save them. Without it, they are built in. `CGO_ENABLED=0` tells Go not to use a C compiler. The engine works with one too, but then a part of it is compiled first, which takes longer and needs more packages on Linux. `gomeng run`, `gomeng test` and `gomeng export` do this for you.
 
 ## The examples
 

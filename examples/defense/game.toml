@@ -1,6 +1,6 @@
 format = 1
 title = "Castle and Cards"
-id = "gomeng-defense-3"
+playerFolder = "gomeng-defense-3"
 width = 320
 height = 180
 unitPixels = 16.0

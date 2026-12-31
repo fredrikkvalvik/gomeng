@@ -13,7 +13,7 @@ import (
 
 const settings = `format = 1
 title = "Mine"
-id = "my-game"
+playerFolder = "my-game"
 version = 3
 width = 320
 height = 180
@@ -28,7 +28,7 @@ func gameWith(settings string) fstest.MapFS {
 }
 
 func TestSettings(t *testing.T) {
-	want := api.GameSettings{Title: "Mine", ID: "my-game", Version: 3, Width: 320, Height: 180, UnitPixels: 16, Filter: api.Crisp, WholeSteps: true,
+	want := api.GameSettings{Title: "Mine", PlayerFolder: "my-game", Version: 3, Width: 320, Height: 180, UnitPixels: 16, Filter: api.Crisp, WholeSteps: true,
 		Start: api.RefTo[api.SceneRef]("menu"), Global: api.RefTo[api.SceneRef]("all/global")}
 	got, err := LoadSettings(gameWith(settings))
 	require.NoError(t, err)
@@ -49,13 +49,13 @@ func TestSettings(t *testing.T) {
 
 func TestWrongSettings(t *testing.T) {
 	for file, problem := range map[string]string{
-		"width = 0":            "Width: it must be a number from 1 up, not 0",
-		"unitPixels = 0":       "UnitPixels: it must be a number more than 0, not 0",
-		"id = \"My Game\"":     "ID: \"My Game\" must have only the letters a to z",
-		"title = 4":            "Title: it must be text",
-		"filter = \"sharp\"":   "it must be one of crisp, smooth",
-		"color = 1":            "there is no field Color",
-		"[[entry]]\nkey=\"a\"": "there is no field Entry",
+		"width = 0":                  "Width: it must be a number from 1 up, not 0",
+		"unitPixels = 0":             "UnitPixels: it must be a number more than 0, not 0",
+		"playerFolder = \"My Game\"": "PlayerFolder: \"My Game\" must have only the letters a to z",
+		"title = 4":                  "Title: it must be text",
+		"filter = \"sharp\"":         "it must be one of crisp, smooth",
+		"color = 1":                  "there is no field Color",
+		"[[entry]]\nkey=\"a\"":       "there is no field Entry",
 	} {
 		_, err := LoadSettings(gameWith("format = 1\n" + file))
 		assert.ErrorContains(t, err, problem, file)

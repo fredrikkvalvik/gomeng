@@ -227,6 +227,23 @@ func TestAMenuThatIsShownAgainBeginsAnew(t *testing.T) {
 	assert.Equal(t, []string{"m1", "m2", "m1"}, p.list("m", "Selected"))
 }
 
+func TestAMenuBeginsAnewWithItsScene(t *testing.T) {
+	menu := menuOf("m", column(2)...)
+	p := newTypist(t, menu...)
+	p.types("ArrowDown")
+	assert.Equal(t, "m2", p.g.selected())
+	for _, before := range []string{"another button", "the same button"} {
+		require.NoError(t, p.g.switchScene(api.RefTo[api.SceneRef]("main")))
+		for _, data := range menu {
+			add(t, p.g, data) // it is not in the file
+		}
+		p.types()
+		p.types()
+		assert.Equal(t, "m1", p.g.selected(), before)
+		assert.Equal(t, []string{"m1"}, p.list("m", "Selected"), before)
+	}
+}
+
 func TestTheTopmostWindowCounts(t *testing.T) {
 	low, high := asWindow(menuOf("low", column(2)...)), asWindow(menuOf("high", column(2)...))
 	low[0].Transform.Hidden, high[0].Transform.Hidden = false, false

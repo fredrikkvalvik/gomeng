@@ -22,7 +22,7 @@ import (
 // stays, because a player may have started the game again.
 func keepLog(dir string, settings api.GameSettings) error {
 	if dir == "" {
-		return nil // the game has no ID
+		return nil // the game has no PlayerFolder
 	}
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return err

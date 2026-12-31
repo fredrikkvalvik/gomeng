@@ -215,6 +215,8 @@ What the code said about it, at plan 019. Plan 021 has built the files and moved
 
 ## Known problems and limits
 
+- Exporting is experimental, and an exported game has no licenses with it: that of Gomeng, with where its code is, and those of raylib and the other libraries. `gomeng export` has to add them before the first release.
+
 - There is no gamepad or touch input. An `Area` hears only of the left mouse button.
 - Scripts cannot add or remove components while a game runs, or change an entity's parent. See plan 019 for why.
 - Scripts cannot read typed text, only keys.

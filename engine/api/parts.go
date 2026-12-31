@@ -23,7 +23,7 @@ type Running interface {
 // z, digits, - and _. A package has a folder with its own name.
 //
 // Each method says if it has worked. If not, the log says why. A name that cannot be one stops
-// the script. The game needs an ID in its settings. In previews and tests, nothing gets to the
+// the script. The game needs a PlayerFolder in its settings. In previews and tests, nothing gets to the
 // player's own files.
 type Disk interface {
 	// Write replaces what is there under a name.

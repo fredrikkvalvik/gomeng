@@ -26,6 +26,14 @@ func newFocus() focus {
 	return focus{selected: map[string]string{}, taken: map[api.Key]string{}, clicked: map[api.Key]bool{}}
 }
 
+// leave forgets the menus of a scene that ends. If it starts over, they have the same IDs.
+func (f *focus) leave(w *world) {
+	maps.DeleteFunc(f.selected, func(menu, _ string) bool { return w.scene.Entity(menu) != nil })
+	if w.scene.Entity(f.told) != nil {
+		f.told = ""
+	}
+}
+
 // refocus finds the topmost Window and Menu again. Call it when things may have
 // come, gone or been hidden.
 func (g *game) refocus() {

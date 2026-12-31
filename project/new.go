@@ -111,7 +111,7 @@ func write(dir, module, title string) error {
 	names := struct{ Module, Go string }{module, version}
 	settings := api.NewGameSettings()
 	settings.Title, settings.Version, settings.Start = title, 1, api.RefTo[api.SceneRef]("main")
-	settings.ID = module + "-" + strings.ToLower(rand.Text()[:4]) // two games can have the same title
+	settings.PlayerFolder = module + "-" + strings.ToLower(rand.Text()[:4]) // two games can have the same title
 	inFile, err := data.EncodeSettings(settings)
 	if err != nil {
 		return err

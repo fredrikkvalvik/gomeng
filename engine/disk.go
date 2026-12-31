@@ -15,29 +15,29 @@ import (
 // disk keeps what must be there the next time the game starts, in one file for each name. It
 // does not know what is in them.
 type disk struct {
-	dir    string            // empty if the game has no ID
+	dir    string            // empty if the game has no PlayerFolder
 	forget bool              // nothing is written: it all stays until the game ends
 	known  map[string][]byte // what was read or written already
 }
 
 var (
-	errNoID = errors.New("the game has no ID in its settings, so there is no place to save")
-	errName = errors.New("must be a folder, a slash and a file")
+	errNoFolder = errors.New("the game has no playerFolder in game.toml, so there is no place to save")
+	errName     = errors.New("must be a folder, a slash and a file")
 )
 
-// newDisk finds the directory of the game with an ID.
-func newDisk(id string) (*disk, error) {
-	if id == "" {
+// newDisk finds the PlayerFolder with a name.
+func newDisk(folder string) (*disk, error) {
+	if folder == "" {
 		return diskIn(""), nil
 	}
-	if err := data.CheckName(id); err != nil {
-		return nil, fmt.Errorf("the ID of the game: %w", err)
+	if err := data.CheckName(folder); err != nil {
+		return nil, fmt.Errorf("the playerFolder of the game: %w", err)
 	}
 	config, err := os.UserConfigDir()
 	if err != nil {
 		return nil, fmt.Errorf("find a place to save: %w", err)
 	}
-	return diskIn(filepath.Join(config, id)), nil
+	return diskIn(filepath.Join(config, folder)), nil
 }
 
 func diskIn(dir string) *disk { return &disk{dir: dir, known: map[string][]byte{}} }
@@ -52,7 +52,7 @@ func (d *disk) path(name string) (string, error) {
 		return "", fmt.Errorf("the name %q %w: %w", name, errName, err)
 	}
 	if d.dir == "" && !d.forget {
-		return "", errNoID
+		return "", errNoFolder
 	}
 	return filepath.Join(d.dir, folder, file), nil
 }
@@ -138,8 +138,8 @@ func (p diskPart) Write(name string, content []byte) bool {
 
 func (p diskPart) Read(name string) ([]byte, bool) {
 	content, err := p.game.disk.read(name)
-	if errors.Is(err, fs.ErrNotExist) || errors.Is(err, errNoID) {
-		return nil, false // without an ID, nothing can be there
+	if errors.Is(err, fs.ErrNotExist) || errors.Is(err, errNoFolder) {
+		return nil, false // without a PlayerFolder, nothing can be there
 	}
 	return content, p.worked("read", name, err)
 }

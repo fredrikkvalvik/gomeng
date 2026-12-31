@@ -114,7 +114,7 @@ func newGame(settings api.GameSettings, host *script.Host) (*game, error) {
 	if err != nil {
 		return nil, err
 	}
-	disk, err := newDisk(settings.ID)
+	disk, err := newDisk(settings.PlayerFolder)
 	if err != nil {
 		return nil, err
 	}

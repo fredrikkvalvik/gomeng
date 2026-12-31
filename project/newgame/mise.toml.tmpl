@@ -1,11 +1,6 @@
 [tools]
 go = "{{.Go}}"
 
-# The game needs no C compiler. Without this, Go would use one that is there, and take much
-# longer.
-[env]
-CGO_ENABLED = "0"
-
 [tasks.dev]
 description = "Run the game; scripts reload when saved"
 run = "gomeng run"

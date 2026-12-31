@@ -199,6 +199,7 @@ func TestTheSettingsOfTheGame(t *testing.T) {
 		assert.Contains(t, e.Game.Entities(), "Square", "the scene stays in the middle")
 		e.Panel("Inspector", func(form *editortest.Scope) {
 			assert.False(t, form.Sees("Key"))
+			assert.False(t, form.Sees("PlayerFolder"), "it is only in the file")
 			assert.Equal(t, "main", form.Value("Start"))
 			assert.Equal(t, "None", form.Value("Global"))
 			assert.False(t, form.Sees("It is empty"), "that one is optional")

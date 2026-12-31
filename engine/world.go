@@ -556,6 +556,7 @@ func (g *game) switchScene(name api.SceneRef) error {
 		return err
 	}
 	g.pointer.leave(g.current)
+	g.focus.leave(g.current)
 	g.end(g.current)
 	g.current, g.arranged, g.speed = next, false, 1
 	return nil

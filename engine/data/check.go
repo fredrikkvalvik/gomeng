@@ -80,7 +80,7 @@ func (c *checker) fields(path []string, known []api.FieldShape, fields []api.Fie
 				c.fail(path, "it must be %v, not %v", limits, number)
 			}
 		}
-		if c.table == api.SettingsTable && f.Name == "ID" && f.Value.String != "" {
+		if c.table == api.SettingsTable && f.Name == "PlayerFolder" && f.Value.String != "" {
 			if err := CheckName(f.Value.String); err != nil {
 				c.fail(path, "%v", err)
 			}
