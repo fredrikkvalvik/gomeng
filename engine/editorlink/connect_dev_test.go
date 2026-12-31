@@ -294,6 +294,35 @@ func TestStateOfTheSelectedEntity(t *testing.T) {
 	assert.Equal(t, 5.0, (<-received).(protocol.EntityState).Transform.Position.X)
 }
 
+// States that say nothing new would make the editor draw ten times a second.
+func TestAStateIsSentOnceUntilItChanges(t *testing.T) {
+	_, link, conn, received, entity := connect(t)
+	// next returns the X of the states that come in a while, in which there could be three.
+	next := func() (all []float64) {
+		for end := time.Now().Add(3 * stateInterval); time.Now().Before(end); time.Sleep(time.Millisecond) {
+			require.NoError(t, link.Update())
+			for len(received) > 0 {
+				if state, ok := (<-received).(protocol.EntityState); ok {
+					all = append(all, state.Transform.Position.X)
+				}
+			}
+		}
+		return all
+	}
+	require.NoError(t, conn.Send(protocol.Select{Entity: entity.ID()}))
+	assert.Equal(t, []float64{0}, next())
+	entity.Transform.Position.X = 1
+	assert.Equal(t, []float64{1}, next())
+
+	require.NoError(t, conn.Send(protocol.Play{Playing: true}))
+	require.NoError(t, conn.Send(protocol.StandStill{On: true}))
+	assert.NotEmpty(t, next(), "the editor may have a new idea of the entity after a message")
+	entity.Transform.Position.X = 2
+	assert.Empty(t, next(), "nobody looks")
+	require.NoError(t, conn.Send(protocol.StandStill{}))
+	assert.Equal(t, []float64{2}, next())
+}
+
 func TestUpdateFailsWhenTheEditorIsGone(t *testing.T) {
 	_, link, conn, _, _ := connect(t)
 	require.NoError(t, conn.Close())

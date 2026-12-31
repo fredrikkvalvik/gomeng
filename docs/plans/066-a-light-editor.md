@@ -53,3 +53,5 @@ What the numbers show, the largest first:
 1. **Live values that are the same as before make the window draw.** The game sends the selected entity ten times a second, also when it is paused, and each time makes three frames. In the test, ten times the same value are 30 frames; it should be none. No test holds this number, because it is to change.
 2. **What Wails tells screen readers** after each repaint is about half of what `effect` and `selected` take. Fewer repaints are the only way to less of it here.
 3. **Looking for changed code** is about three quarters of `idle`. That includes the engine's own folder, which a game with a released engine does not have.
+
+**Step 3, the first lead, 2026-12-31.** The game sends the selected entity only if something about it has changed, once more after each message from the editor, and not while the editor stands still. `selected` went from 26 frames in a second to none, and takes as much as `playing`: 4.3 and 3.9 %, on a computer that was busy, where it was 18 to 21 % before. `TestAStateIsSentOnceUntilItChanges` holds it.

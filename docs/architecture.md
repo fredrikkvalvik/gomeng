@@ -643,7 +643,7 @@ Once scripts have changed the running scene, it no longer has the same entities 
 2. A game with an editor starts paused, unless `Begin` says that the one it replaces was playing. Paused, it draws and reloads scripts, but does not run them.
 3. `Link.Update` runs at the start of each tick, so edits never land in the middle of a frame. Network work happens in goroutines beside the loop.
 4. `Change` has a `scene.Edit`, which the editor has made in its own scene already. `game.Apply` makes it in the running one, passes a changed field on to its script, loads new images, and starts and removes scripts so that they match the scene. If that fails, the game sends `Refused`, and the editor takes the edit back.
-5. The game sends the selected entity's `EntityState` ten times a second, with script fields read from the script itself.
+5. The game sends the selected entity's `EntityState`, with script fields read from the script itself: when it has changed, at most ten times a second, and once more after each message from the editor, which can have dropped the last one. While the editor stands still, changes wait.
 6. `Scripts` has the names of the scripts and says what is wrong with them, each time that changes.
 7. `Others` lists the entities that run but are not in the editor's scene, and names the current scene if it is another one. It is sent when that changes, at most ten times a second.
 8. `Log` has what the game logs. `editorlink` makes its `logHandler` the default for `slog`, and sends at once, so that the last messages before a crash arrive.

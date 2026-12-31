@@ -10,6 +10,7 @@ import (
 	"math"
 	"net"
 	"os"
+	"reflect"
 	"slices"
 	"time"
 
@@ -57,7 +58,8 @@ type editor struct {
 	outgoing    chan protocol.Message
 	selected    string
 	playing     bool
-	lastSent    time.Time              // when the last EntityState was
+	lastSent    time.Time              // when the last EntityState was compared or sent
+	told        *protocol.EntityState  // that one, or nil if the editor may need it once more
 	compared    time.Time              // when others was last compared
 	scripts     protocol.Scripts       // the last one sent
 	others      protocol.Others        // the last one sent
@@ -234,12 +236,13 @@ func (e *editor) sendOthers() error {
 	if others.Scene == e.others.Scene && slices.Equal(others.Entities, e.others.Entities) {
 		return nil
 	}
-	e.others = others
+	e.others, e.told = others, nil
 	return e.queue(others)
 }
 
 func (e *editor) handle(m protocol.Message) error {
 	e.stale = true // nearly every message changes what there is to see
+	e.told = nil   // and what the editor makes of an EntityState
 	switch m := m.(type) {
 	case protocol.Select:
 		e.selected = m.Entity
@@ -457,15 +460,24 @@ func (e *editor) queue(m protocol.Message) error {
 	}
 }
 
-// sendState sends the state of the selected entity. If older messages are
-// still waiting, it is left out: the next one is only a moment away.
+// sendState sends the state of the selected entity, if the editor does not have it. If older
+// messages are still waiting, it is left out: the next one is only a moment away.
 func (e *editor) sendState() {
 	entity := e.game.Entity(e.selected)
-	if entity == nil || len(e.outgoing) > 0 {
+	if entity == nil {
+		e.told = nil
 		return
 	}
-	e.outgoing <- protocol.StateOf(entity, e.game.ScriptFields)
+	if len(e.outgoing) > 0 || e.told != nil && e.playing && e.standsStill {
+		return
+	}
 	e.lastSent = time.Now()
+	state := protocol.StateOf(entity, e.game.ScriptFields)
+	if e.told != nil && reflect.DeepEqual(*e.told, state) {
+		return
+	}
+	e.told = &state
+	e.outgoing <- state
 }
 
 func textOf(err error) string {
