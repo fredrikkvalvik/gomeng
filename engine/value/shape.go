@@ -209,37 +209,48 @@ func (s *Shapes) FieldsOf(t reflect.Type) []api.FieldShape {
 
 // Fill sets the fields of the struct that ptr points to, at any depth, and leaves
 // out what does not fit. Package data says what that is.
-func Fill(ptr any, fields []api.Field) error {
+func Fill(ptr any, fields []api.Field) error { return fillStruct(ptr, fields, allows) }
+
+// FillRaw is Fill for a value that is stored again after a change: it has the numbers that are
+// outside of their limits too, which would be lost otherwise.
+func FillRaw(ptr any, fields []api.Field) error {
+	return fillStruct(ptr, fields, func(reflect.StructField, api.Value) bool { return true })
+}
+
+func fillStruct(ptr any, fields []api.Field, takes filter) error {
 	s, err := structOf(ptr)
 	if err != nil {
 		return err
 	}
-	fill(api.Value{Kind: api.KindStruct, Fields: fields}, s)
+	takes.fill(api.Value{Kind: api.KindStruct, Fields: fields}, s)
 	return nil
 }
 
-func fill(v api.Value, target reflect.Value) {
+// filter says which values a field takes.
+type filter func(f reflect.StructField, v api.Value) bool
+
+func (takes filter) fill(v api.Value, target reflect.Value) {
 	isVector := target.Type() == reflect.TypeOf(api.Vec2{}) || target.Type() == reflect.TypeOf(api.Vec3{})
 	switch {
 	case target.Kind() == reflect.Interface:
-		if block, ok := makeBlock(v, target.Type()); ok {
+		if block, ok := takes.makeBlock(v, target.Type()); ok {
 			target.Set(block)
 		}
 	case target.Kind() == reflect.Struct && v.Kind == api.KindStruct && !isVector:
 		for _, f := range v.Fields {
 			field, ok := target.Type().FieldByName(f.Name)
-			if !ok || !field.IsExported() || !allows(field, f.Value) {
+			if !ok || !field.IsExported() || !takes(field, f.Value) {
 				continue
 			}
 			fresh := reflect.New(field.Type).Elem()
 			fresh.Set(target.FieldByName(f.Name))
-			fill(f.Value, fresh)
+			takes.fill(f.Value, fresh)
 			target.FieldByName(f.Name).Set(fresh)
 		}
 	case target.Kind() == reflect.Slice && v.Kind == api.KindList && target.Type().Elem().Kind() == reflect.Interface:
 		list := reflect.MakeSlice(target.Type(), 0, len(v.List))
 		for _, item := range v.List {
-			if block, ok := makeBlock(item, target.Type().Elem()); ok {
+			if block, ok := takes.makeBlock(item, target.Type().Elem()); ok {
 				list = reflect.Append(list, block)
 			}
 		}
@@ -247,7 +258,7 @@ func fill(v api.Value, target reflect.Value) {
 	case target.Kind() == reflect.Slice && v.Kind == api.KindList:
 		list := reflect.MakeSlice(target.Type(), len(v.List), len(v.List))
 		for i, item := range v.List {
-			fill(item, list.Index(i))
+			takes.fill(item, list.Index(i))
 		}
 		target.Set(list)
 	default:

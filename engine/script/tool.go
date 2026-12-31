@@ -201,7 +201,7 @@ func (t toolType) valueOf(call api.ToolCall) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return v, value.Fill(v, call.Fields)
+	return v, value.FillRaw(v, call.Fields) // it is stored again
 }
 
 // Entry returns the entry of data that the tool is used on. With it, a tool finds what refers

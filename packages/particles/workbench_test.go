@@ -77,6 +77,19 @@ func (b *bench) shows(want ...string) {
 	assert.Equal(b.t, chosen, of)
 }
 
+// What the game leaves out, because it is outside of the limits, is still the user's.
+func TestAddKeepsNumbersOutsideOfTheLimits(t *testing.T) {
+	b := benchFor(t, "smoke")
+	b.effect.Parts[0].Spread, b.effect.Parts[0].Slowdown = 270, 20
+	b.click("Parts/Add")
+	require.Len(t, b.look.Changed, 1)
+	var parts []particles.Part
+	require.NoError(t, value.Into(b.look.Changed[0].Value, &parts))
+	require.Len(t, parts, 2)
+	assert.Equal(t, 270.0, parts[0].Spread)
+	assert.Equal(t, 20.0, parts[0].Slowdown)
+}
+
 func TestTheWorkbench(t *testing.T) {
 	b := benchFor(t, "smoke", "", "fire")
 	b.shows("smoke*", "Part 2", "fire")

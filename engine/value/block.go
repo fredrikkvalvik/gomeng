@@ -100,11 +100,11 @@ func (r reader) blockOf(v reflect.Value) (api.Value, error) {
 }
 
 // makeBlock returns the block that v describes, or false if none fits the interface.
-func makeBlock(v api.Value, t reflect.Type) (block reflect.Value, ok bool) {
+func (takes filter) makeBlock(v api.Value, t reflect.Type) (block reflect.Value, ok bool) {
 	for _, k := range blockKinds {
 		if k.name == KindOf(v) && k.fits(t) {
 			block := reflect.ValueOf(k.fresh()).Elem()
-			fill(v, block)
+			takes.fill(v, block)
 			return block, true
 		}
 	}
