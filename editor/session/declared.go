@@ -42,6 +42,7 @@ const anyName = "*"
 // The names of the settings, or of the tables they are in.
 const (
 	codeSetting      = "code-command"
+	unfocusedSetting = "update-unfocused"
 	layoutSetting    = "panels"
 	layoutOfSetting  = layoutSetting + " of " // and the name of a workbench
 	snappingSetting  = "snapping"
@@ -74,6 +75,7 @@ func declare() (all []setting) {
 	}
 	// Both files of a game can come from somebody else, who must not choose what runs here.
 	add(codeSetting, "", "The command that opens code", yours)
+	add(unfocusedSetting, false, "If the scene and the previews go on while another program has the focus", yours)
 	layout := func(table, of string, start Layout) {
 		for _, p := range []struct {
 			name  string

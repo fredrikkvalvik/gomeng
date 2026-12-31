@@ -74,6 +74,13 @@ func (g *Game) Pictures() (count int) {
 	return count
 }
 
+// StandsStill says if the editor has asked for a scene and previews that do not move.
+func (g *Game) StandsStill() (still bool) {
+	g.t.Helper()
+	g.now(func(r *run) { still = r.standsStill })
+	return still
+}
+
 // Runs returns how many times a game has started.
 func (g *Game) Runs() int {
 	g.mu.Lock()

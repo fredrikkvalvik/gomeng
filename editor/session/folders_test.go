@@ -107,6 +107,20 @@ func TestTheCodeCommandIsKept(t *testing.T) {
 	}
 }
 
+func TestTheOtherSettingOfOnesOwnIsKeptToo(t *testing.T) {
+	f := foldersIn(t.TempDir())
+	assert.False(t, f.UpdateUnfocused())
+	require.NoError(t, f.KeepCodeCommand("ed"))
+	require.NoError(t, f.KeepUpdateUnfocused(true))
+	assert.True(t, f.UpdateUnfocused())
+	assert.Equal(t, "ed", f.CodeCommand())
+	now, err := os.ReadFile(f.ConfigFile())
+	require.NoError(t, err)
+	assert.Contains(t, string(now), "update-unfocused = true\n")
+	require.NoError(t, f.KeepUpdateUnfocused(false))
+	assert.False(t, f.UpdateUnfocused())
+}
+
 func TestEditConfig(t *testing.T) {
 	f := foldersIn(t.TempDir())
 	env := map[string]string{}

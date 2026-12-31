@@ -51,27 +51,27 @@ func Connect(game Game) (Link, error) {
 
 // editor is the link to a running editor.
 type editor struct {
-	game      Game
-	window    *image.Point
-	received  chan protocol.Message // closed when the connection is lost
-	outgoing  chan protocol.Message
-	selected  string
-	playing   bool
-	lastSent  time.Time              // when the last EntityState was
-	compared  time.Time              // when others was last compared
-	scripts   protocol.Scripts       // the last one sent
-	others    protocol.Others        // the last one sent
-	types     *api.Types             // the last one sent
-	show      protocol.Show          // the pictures that the editor wants
-	unwatched bool                   // no window of the editor has the focus
-	overlays  protocol.ShowOverlays  // the last one received
-	stale     bool                   // the last picture may not be right any more
-	coarse    bool                   // the last picture was smaller than the space
-	pictured  time.Time              // when the last picture was sent
-	previews  []*preview             // to show by themselves
-	thumbnail protocol.DrawThumbnail // the one that the editor waits for, if it has a File
-	pictures  chan pictured
-	buffers   buffers // for the pixels of the scene
+	game        Game
+	window      *image.Point
+	received    chan protocol.Message // closed when the connection is lost
+	outgoing    chan protocol.Message
+	selected    string
+	playing     bool
+	lastSent    time.Time              // when the last EntityState was
+	compared    time.Time              // when others was last compared
+	scripts     protocol.Scripts       // the last one sent
+	others      protocol.Others        // the last one sent
+	types       *api.Types             // the last one sent
+	show        protocol.Show          // the pictures that the editor wants
+	standsStill bool                   // what the editor shows, see protocol.StandStill
+	overlays    protocol.ShowOverlays  // the last one received
+	stale       bool                   // the last picture may not be right any more
+	coarse      bool                   // the last picture was smaller than the space
+	pictured    time.Time              // when the last picture was sent
+	previews    []*preview             // to show by themselves
+	thumbnail   protocol.DrawThumbnail // the one that the editor waits for, if it has a File
+	pictures    chan pictured
+	buffers     buffers // for the pixels of the scene
 }
 
 // preview is one that the editor wants. It has buffers of its own, so that one cannot keep
@@ -207,7 +207,7 @@ func (e *editor) Update() error {
 		}
 		e.types = types
 	}
-	if e.playing && !e.unwatched {
+	if e.playing && !e.standsStill {
 		e.stale = true
 	}
 	if time.Since(e.lastSent) >= stateInterval {
@@ -282,8 +282,8 @@ func (e *editor) handle(m protocol.Message) error {
 		return e.queue(protocol.Measured{ID: m.ID, Extent: e.game.Extent()})
 	case protocol.Play:
 		e.playing = m.Playing
-	case protocol.Focus:
-		e.unwatched = m.Lost
+	case protocol.StandStill:
+		e.standsStill = m.On
 	case protocol.Load:
 		e.lastSent, e.compared = time.Time{}, time.Time{}
 		return e.queue(protocol.Ready{Problem: textOf(e.game.Load(m.State))})
@@ -407,6 +407,9 @@ func (e *editor) WantsPreviews() []Preview {
 	wanted := make([]Preview, len(e.previews))
 	for i, p := range e.previews {
 		wanted[i] = p.Preview
+		if e.standsStill {
+			wanted[i].Speed = 0
+		}
 	}
 	return wanted
 }

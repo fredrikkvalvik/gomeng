@@ -81,6 +81,41 @@ func TestTheSceneMovesWhileAnotherWindowOfTheEditorHasTheFocus(t *testing.T) {
 	})
 }
 
+func TestUpdateWhileNotFocused(t *testing.T) {
+	editortest.Run(t, yard, func(t *testing.T, e *editortest.Editor) {
+		moves := func() bool {
+			before := e.Game.Pictures()
+			e.Game.GoTo("boss")
+			return e.Game.Pictures() > before
+		}
+		e.Click("Play")
+		for _, want := range []string{"off", "on", "off"} {
+			e.Command("Settings…")
+			e.Dialog("Settings", func(settings *editortest.Scope) {
+				if settings.Value("Update while not focused") != want {
+					settings.Click("Update while not focused")
+				}
+				settings.Click("Save")
+			})
+			assert.False(t, e.Game.StandsStill())
+			e.Elsewhere(func() {
+				assert.Equal(t, want == "off", e.Game.StandsStill())
+				assert.Equal(t, want == "on", moves())
+			})
+		}
+	})
+}
+
+func TestAPreviewKeepsItsPauseButton(t *testing.T) {
+	inWorkbench(t, yard, "towers", "archer", func(t *testing.T, e *editortest.Editor, _ *editortest.Entry) {
+		e.Elsewhere(func() {
+			assert.True(t, e.Game.StandsStill())
+			assert.Equal(t, 1.0, e.Game.Preview().Speed)
+		})
+		assert.False(t, e.Game.StandsStill())
+	})
+}
+
 func TestStopAndRun(t *testing.T) {
 	editortest.Run(t, yard, func(t *testing.T, e *editortest.Editor) {
 		assert.False(t, e.Sees("Run the game again"), "it runs already")

@@ -97,24 +97,39 @@ func (f Folders) ConfigFile() string { return filepath.Join(f.Settings, configFi
 func (f Folders) SettingsOf(dir string) Settings { return SettingsOf(f.ConfigFile(), dir) }
 
 // CodeCommand returns the command that the user opens code with, or nothing.
-func (f Folders) CodeCommand() string {
-	settingsFiles.Lock()
-	defer settingsFiles.Unlock()
-	return f.SettingsOf("").text(codeSetting, yours)
-}
+func (f Folders) CodeCommand() string { return ownSetting[string](f, codeSetting) }
 
 // KeepCodeCommand remembers it for all games.
 func (f Folders) KeepCodeCommand(command string) error {
+	return keepOwnSetting(f, codeSetting, command)
+}
+
+// UpdateUnfocused says if the scene and the previews go on while the editor does not have the
+// focus.
+func (f Folders) UpdateUnfocused() bool { return ownSetting[bool](f, unfocusedSetting) }
+
+// KeepUpdateUnfocused remembers it for all games.
+func (f Folders) KeepUpdateUnfocused(on bool) error { return keepOwnSetting(f, unfocusedSetting, on) }
+
+// ownSetting returns a setting that may only be in the user's own file, and is in no table.
+func ownSetting[T string | bool](f Folders, name string) T {
 	settingsFiles.Lock()
 	defer settingsFiles.Unlock()
-	if command == f.SettingsOf("").text(codeSetting, yours) {
+	return valueOf[T](f.SettingsOf(""), name, yours)
+}
+
+// keepOwnSetting changes one in the file.
+func keepOwnSetting[T string | bool](f Folders, name string, to T) error {
+	settingsFiles.Lock()
+	defer settingsFiles.Unlock()
+	if to == valueOf[T](f.SettingsOf(""), name, yours) {
 		return nil
 	}
 	text, err := os.ReadFile(f.ConfigFile())
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return err
 	}
-	if text, err = setLine(text, codeSetting, command); err != nil {
+	if text, err = setLine(text, name, to); err != nil {
 		return SettingProblem{f.ConfigFile(), err.Error()}
 	}
 	return replaceFile(f.ConfigFile(), text)
@@ -122,7 +137,7 @@ func (f Folders) KeepCodeCommand(command string) error {
 
 // setLine changes the line of a setting that is in no table, or adds one, and keeps all the
 // rest of a file that somebody has written by hand. If that cannot be done, it says so.
-func setLine(text []byte, name, value string) ([]byte, error) {
+func setLine(text []byte, name string, value any) ([]byte, error) {
 	want, err := toml.Read(text)
 	if err != nil {
 		return nil, err
@@ -130,7 +145,7 @@ func setLine(text []byte, name, value string) ([]byte, error) {
 	if want == nil {
 		want = map[string]any{}
 	}
-	line := name + " = " + toml.String(value)
+	line := name + " = " + textOfValue(value)
 	var changed string
 	if at := regexp.MustCompile(`(?m)^[ \t]*` + regexp.QuoteMeta(name) + `[ \t]*=[^\r\n]*`).FindIndex(text); at != nil {
 		changed = string(text[:at[0]]) + line + commentOf(string(text[at[0]:at[1]])) + string(text[at[1]:])

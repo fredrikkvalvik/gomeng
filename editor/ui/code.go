@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"errors"
 	"fmt"
 
 	"github.com/wailsapp/wails/v3/pkg/fluidui"
@@ -71,6 +72,7 @@ func (m *model) showSettings() { m.askForEditor(nil) }
 func (m *shared) askForEditor(find func() (session.CodeLine, error)) {
 	c := m.code
 	c.text.Set(c.command())
+	m.chosenUpdates.Set(m.updatesUnfocused())
 	c.problem.Set("")
 	c.waiting = find
 	c.open.Set(true)
@@ -96,9 +98,16 @@ func (m *model) tryEditor() {
 	})
 }
 
+// keepSettings keeps what is in the dialog, which counts at once.
+func (m *model) keepSettings() error {
+	err := errors.Join(m.code.keep(m.code.text.Get()), m.keepUpdatesUnfocused(m.chosenUpdates.Get()))
+	m.followFocus()
+	return err
+}
+
 func (m *model) saveSettings() {
 	c := m.code
-	if err := c.keep(c.text.Get()); err != nil {
+	if err := m.keepSettings(); err != nil {
 		c.problem.Set(err.Error())
 		return
 	}
@@ -111,7 +120,7 @@ func (m *model) saveSettings() {
 // askToClearCache says how much that frees. The question closes the settings, so what was
 // typed there is saved first.
 func (m *model) askToClearCache() {
-	m.report(m.code.keep(m.code.text.Get()))
+	m.report(m.keepSettings())
 	size, err := m.cache.Size()
 	if m.report(err); err != nil {
 		return
@@ -154,6 +163,11 @@ func settingsDialog(m *model) fluidui.Element {
 		fluidui.Text("Open scripts with this command").Weight(600),
 		fluidui.Input().ID(id+"-command").AccessibleName("Command that opens scripts").Placeholder("code -g {file}:{line}").BindValue(c.text).Fluid(),
 		fluidui.Text("{file}, {line}, {project} and {name}, the name of the game's folder, are filled in. An editor for the terminal needs the command that starts a terminal with it.").Muted(),
+		fluidui.FlexRow(
+			fluidui.Text("Update while not focused").Weight(600),
+			fluidui.FlexRow().Grow(1),
+			fluidui.Switch().ID(id+"-updates").AccessibleName("Update while not focused").BindChecked(m.chosenUpdates),
+		).Align(fluidui.AlignCenter),
 		fluidui.Button("Clear Build Cache…").ID(id+"-clear").Variant(fluidui.Outline).OnClick(m.askToClearCache).CloseTarget(id),
 		fluidui.Text("").ID(id+"-problem").BindText(c.problem).Tone(fluidui.ToneDestructive),
 		fluidui.FlexRow(

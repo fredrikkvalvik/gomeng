@@ -192,7 +192,7 @@ func (s Settings) keepOverlays(chosen Overlays) {
 func (s Settings) lastScene() string {
 	settingsFiles.Lock()
 	defer settingsFiles.Unlock()
-	return s.text(openSetting, yoursInGame)
+	return valueOf[string](s, openSetting, yoursInGame)
 }
 
 func (s Settings) keepScene(name string) {
@@ -201,15 +201,15 @@ func (s Settings) keepScene(name string) {
 	s.keep(openSetting, name)
 }
 
-// text returns a setting that is a text and may be in one place, or nothing.
-func (s Settings) text(name string, in place) string {
+// valueOf returns a setting that may be in one place and starts with nothing.
+func valueOf[T string | bool](s Settings, name string, in place) (is T) {
 	values, _ := s.readPlace(in)
 	for _, v := range values {
 		if v.of.name == name {
-			return v.is.(string)
+			return v.is.(T)
 		}
 	}
-	return ""
+	return is
 }
 
 // file returns the path of a file with settings, or nothing if there can be none.

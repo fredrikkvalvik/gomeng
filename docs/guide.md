@@ -5441,7 +5441,7 @@ Put quotes around a part that has spaces of its own. For anything longer, write 
 **Playing**
 
 - **Play** opens the game in its own window, where the mouse and keyboard are the game's. **Pause** and **Stop** hide that window again, and so does closing it, which pauses.
-- The editor keeps showing the game while it plays, and you can still select entities there and change their values. The scene in the editor stands still while another window has the focus, such as the game's: click in the editor, and it moves again. To move entities, pause first: while the game plays, the scripts decide where things are.
+- The editor keeps showing the game while it plays, and you can still select entities there and change their values. The scene in the editor stands still while another program has the focus, such as the game: click in the editor, and it moves again. So do the previews of data. With **Update while not focused** under **File**, **Settings…**, both go on all the time, which takes more of the computer. To move entities, pause first: while the game plays, the scripts decide where things are.
 - **Overlays**, next to these, shows and hides [what players do not see](#seeing-what-players-do-not-see), such as colliders, in both pictures.
 - **Stop** puts the scene back the way you edited it. Whatever the scripts did is gone, and the global scene starts over too.
 - If the game goes to another scene, the line at the bottom says which. The list keeps showing the scene you are editing, and **Stop** takes the game back to it.
@@ -5610,7 +5610,7 @@ It cuts long values off. The file next to one has all of it.
 
 A setting with a wrong value does not count, nor does one with a name that the editor does not know. The others in the file still do. `gomeng config` names such a setting at the end, and so does the **Log** when you open the game. The command that opens code may only be in your own file, because it runs on your computer, and a game can come from somebody else.
 
-A change to these files counts the next time you open the game in the editor.
+A change to these files counts the next time you open the game in the editor. What you choose under **File**, **Settings…** counts at once and is in your own file: the command that opens scripts as `code-command`, and **Update while not focused** as `update-unfocused`. With that on, the scene and the previews in the editor keep moving while another program has the focus.
 
 ### Where things are kept
 

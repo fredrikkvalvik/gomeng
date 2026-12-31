@@ -293,7 +293,7 @@ What the code said about it, at plan 019. Plan 021 has built the files and moved
 - Held keys repeat after 400 ms and then 30 times a second, whatever the OS is set to. That is fixed in FluidUI (`internal/fluidui/stage/timing.go`, also in the 3.3.0 nightly of 2026-12-26). The owner does not want to patch the library; look again when Wails is updated.
 - A double click in a text field selects all of it; in a native field it selects a word. That is FluidUI too. The keyboard shortcuts for moving, selecting, deleting and undoing work like native ones.
 - Each press of an arrow key in the scene panel is an undo step of its own.
-- Showing and hiding the game's window, the scene panel, and that this stands still without the focus are tried on macOS only.
+- Showing and hiding the game's window, the scene panel, and that this and the previews stand still without the focus are tried on macOS only.
 - Undo in one window waits when its newest step also changed something that another window has. Close that window first.
 - Which windows were open is not remembered, and neither are the panels in the window of an entry whose type has no workbench.
 - The picker for a `Sprite` shows frames and animations of sheets, not images without a sheet, and at most 400 at once. The search finds the others.

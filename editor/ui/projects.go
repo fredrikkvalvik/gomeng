@@ -23,7 +23,7 @@ func (noProject) Run()                                                          
 func (noProject) Stop()                                                                       {}
 func (noProject) Select(string)                                                               {}
 func (noProject) SetPlaying(bool)                                                             {}
-func (noProject) SetFocused(bool)                                                             {}
+func (noProject) StandStill(bool)                                                             {}
 func (noProject) ShowPictures(protocol.Show)                                                  {}
 func (noProject) ShowOverlays(session.Overlays)                                               {}
 func (noProject) ShowPreview(protocol.ShowPreview)                                            {}

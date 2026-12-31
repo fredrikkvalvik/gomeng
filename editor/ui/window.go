@@ -73,6 +73,7 @@ func NewWindow(out Outside) *Window {
 	m.settingsOf = projects.SettingsOf
 	m.dir.Watch(m.loadSettings)
 	m.code.command, m.code.keep = projects.CodeCommand, projects.KeepCodeCommand
+	m.updatesUnfocused, m.keepUpdatesUnfocused = projects.UpdateUnfocused, projects.KeepUpdateUnfocused
 	m.recentProjects = projects.Recent
 	m.newGamesIn = projects.NewGamesIn
 	m.makeGame = func(parent, name string) (dir, note string, err error) {
@@ -110,7 +111,7 @@ func (w *Window) inFront() *workbench {
 // SetFocused says if any window of the editor has the focus. Until the first call, one has.
 func (w *Window) SetFocused(focused bool) {
 	w.m.unfocused.Store(!focused)
-	w.m.session().SetFocused(focused)
+	w.m.followFocus()
 }
 
 // Command does what an item of the menu bar does, in the window with the focus. It returns

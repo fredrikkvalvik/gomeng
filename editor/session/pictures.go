@@ -15,14 +15,14 @@ func (s *Session) ShowPictures(show protocol.Show) {
 	s.send(s.show)
 }
 
-// SetFocused says if a window of the editor has the focus. Without it, the pictures of the scene
-// stand still while the game plays.
-func (s *Session) SetFocused(focused bool) {
+// StandStill says if the scene of a game that plays and all previews stand still. See
+// protocol.StandStill.
+func (s *Session) StandStill(on bool) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if s.unfocused == focused {
-		s.unfocused = !focused
-		s.send(protocol.Focus{Lost: s.unfocused})
+	if s.standsStill != on {
+		s.standsStill = on
+		s.send(protocol.StandStill{On: on})
 	}
 }
 

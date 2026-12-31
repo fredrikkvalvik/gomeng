@@ -32,8 +32,8 @@ type Link interface {
 	Window() *image.Point
 	// Redraw lets the next picture be sent, also if nothing else changes the scene.
 	Redraw()
-	// WantsPicture says whether to send a picture of the scene now, and which one. While the
-	// game plays and the editor does not have the focus, it leaves out what only moves.
+	// WantsPicture says whether to send a picture of the scene now, and which one. While
+	// what the editor shows stands still, it leaves out what only moves.
 	WantsPicture() (Wanted, bool)
 	// SendPicture sends one. Call it only if WantsPicture says so.
 	SendPicture(p Picture)
@@ -86,7 +86,7 @@ type Preview struct {
 	Table, Key string
 	Surface    bool // it may be empty
 	Wanted
-	Speed      float64
+	Speed      float64 // 0 is a pause, also while what the editor shows stands still
 	Handles    []api.PreviewHandle
 	Remembered []api.Field
 	Selected   []string // the names of handles and spots

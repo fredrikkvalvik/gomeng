@@ -359,7 +359,7 @@ func TestPicturesWithoutTheFocus(t *testing.T) {
 		message protocol.Message // that makes the picture wrong
 		moves   bool             // from then on
 	}{
-		"the focus comes back": {protocol.Focus{}, true},
+		"the focus comes back": {protocol.StandStill{}, true},
 		"a pause":              {protocol.Play{}, false},
 		"another entity":       {protocol.Select{Entity: "a"}, false},
 	} {
@@ -370,7 +370,7 @@ func TestPicturesWithoutTheFocus(t *testing.T) {
 				}
 			}()
 			require.NoError(t, conn.Send(protocol.Show{Space: image.Pt(2, 1)}))
-			require.NoError(t, conn.Send(protocol.Focus{Lost: true}))
+			require.NoError(t, conn.Send(protocol.StandStill{On: true}))
 			require.NoError(t, conn.Send(protocol.Play{Playing: true}))
 			updateUntil(t, link, link.Playing)
 			assert.True(t, taken(t, link), "how it looks now")
@@ -453,6 +453,20 @@ func TestSeveralPreviews(t *testing.T) {
 		all := link.WantsPreviews()
 		return all[0].Data == 1 && all[1].Data == 1
 	})
+
+	speeds := func(want ...float64) {
+		t.Helper()
+		updateUntil(t, link, func() bool {
+			all := link.WantsPreviews()
+			return all[0].Speed == want[0] && all[1].Speed == want[1]
+		})
+	}
+	require.NoError(t, conn.Send(protocol.ShowPreview{ID: 0, Of: protocol.Subject{Table: "towers", Key: "mage"}, Show: protocol.Show{Space: image.Pt(2, 2)}, Speed: 1}))
+	speeds(1, 0)
+	require.NoError(t, conn.Send(protocol.StandStill{On: true}))
+	speeds(0, 0)
+	require.NoError(t, conn.Send(protocol.StandStill{}))
+	speeds(1, 0)
 
 	show(0, "", 0)
 	updateUntil(t, link, func() bool { return assert.ObjectsAreEqual([]string{"cannon"}, keys()) })

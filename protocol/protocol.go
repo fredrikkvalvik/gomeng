@@ -273,10 +273,10 @@ type (
 	// Play starts or pauses the scripts.
 	Play struct{ Playing bool }
 
-	// Focus says that the windows of the editor have lost the focus, or that one has it again.
-	// Until the first one, one has it. Without it, nobody looks at the scene in the editor
-	// while the game plays, so the game sends no pictures of what moves there.
-	Focus struct{ Lost bool }
+	// StandStill says if what the editor shows stands still, because the user looks at something
+	// else. The game then sends no pictures of what moves in its scene, and all previews
+	// pause. What changes in another way is still shown.
+	StandStill struct{ On bool }
 )
 
 // Subject is what a preview shows: an entry of data.
@@ -332,7 +332,7 @@ func (Pick) message()           {}
 func (Measure) message()        {}
 func (Change) message()         {}
 func (Play) message()           {}
-func (Focus) message()          {}
+func (StandStill) message()     {}
 
 func init() {
 	// Fixed names, so that Hello can be read even if the packages move.
@@ -370,7 +370,7 @@ func init() {
 	gob.RegisterName("gomeng.Touched", Touched{})
 	gob.RegisterName("gomeng.Change", Change{})
 	gob.RegisterName("gomeng.Play", Play{})
-	gob.RegisterName("gomeng.Focus", Focus{})
+	gob.RegisterName("gomeng.StandStill", StandStill{})
 
 	// The kinds of edit in Change.
 	gob.RegisterName("gomeng.SetField", scene.SetField{})

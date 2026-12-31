@@ -145,7 +145,7 @@ type Session struct {
 	changes     []change       // sent to game, or for the one that takes over
 	lastID      int
 	show        protocol.Show // the pictures that the window wants
-	unfocused   bool          // no window of the editor has the focus
+	standsStill bool          // what the windows show
 	overlays    Overlays
 	thumbnail   protocol.DrawThumbnail // has a File until the game has drawn it
 	lastPick    int
@@ -420,11 +420,11 @@ func (s *Session) takeOver(next, current *game) error {
 		}
 		s.send(protocol.Select{Entity: s.selected})
 		s.send(protocol.Play{Playing: s.playing})
+		if s.standsStill {
+			s.send(protocol.StandStill{On: true}) // first, so that no preview begins to move
+		}
 		if s.show.Space != (image.Point{}) {
 			s.send(s.show)
-		}
-		if s.unfocused {
-			s.send(protocol.Focus{Lost: true})
 		}
 		if s.overlays.On {
 			s.send(s.overlays.message())

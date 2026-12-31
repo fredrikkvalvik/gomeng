@@ -59,28 +59,28 @@ type Game struct {
 
 // run is one process of a game.
 type run struct {
-	conn      *protocol.Conn
-	quit      chan error
-	scene     *scene.Scene
-	data      []api.DataTable
-	host      *script.Host
-	scripts   map[*scene.Component]int // the IDs in host
-	written   []string                 // the names of the scripts that are only in the project's files
-	selected  string
-	show      protocol.Show
-	unwatched bool // the editor does not have the focus
-	pictures  int  // of the scene that the editor got
-	overlays  protocol.ShowOverlays
-	previews  map[int]protocol.ShowPreview // those that the editor shows, by their ID
-	begun     int                          // how often one of them has begun
-	handles   []api.PreviewHandle          // in every preview
-	playing   bool
-	shown     []string       // the fields that a drag has shown other values of
-	look      api.ToolAnswer // what the tool that was used last looks like
-	toolsUsed int
-	others    []beside
-	current   string          // the scene that the game has gone to, if that is not the open one
-	told      protocol.Others // what the editor knows of those
+	conn        *protocol.Conn
+	quit        chan error
+	scene       *scene.Scene
+	data        []api.DataTable
+	host        *script.Host
+	scripts     map[*scene.Component]int // the IDs in host
+	written     []string                 // the names of the scripts that are only in the project's files
+	selected    string
+	show        protocol.Show
+	standsStill bool // what the editor shows, see protocol.StandStill
+	pictures    int  // of the scene that the editor got
+	overlays    protocol.ShowOverlays
+	previews    map[int]protocol.ShowPreview // those that the editor shows, by their ID
+	begun       int                          // how often one of them has begun
+	handles     []api.PreviewHandle          // in every preview
+	playing     bool
+	shown       []string       // the fields that a drag has shown other values of
+	look        api.ToolAnswer // what the tool that was used last looks like
+	toolsUsed   int
+	others      []beside
+	current     string          // the scene that the game has gone to, if that is not the open one
+	told        protocol.Others // what the editor knows of those
 }
 
 func newGame(t testing.TB, dir string) *Game {
@@ -291,8 +291,8 @@ func (g *Game) answer(r *run, m protocol.Message) (answers []protocol.Message) {
 		return []protocol.Message{used}
 	case protocol.Play:
 		r.playing = m.Playing
-	case protocol.Focus:
-		r.unwatched = m.Lost
+	case protocol.StandStill:
+		r.standsStill = m.On
 	case protocol.Load:
 		ready := protocol.Ready{}
 		if err := r.load(g.dir, m.State); err != nil {
@@ -333,7 +333,7 @@ func (g *Game) look(r *run) []protocol.Message {
 // moved tells the editor that the scripts have done something. It needs mu.
 func (g *Game) moved(r *run) {
 	news := r.news()
-	if !r.playing || !r.unwatched {
+	if !r.playing || !r.standsStill {
 		news = append(news, g.look(r)...)
 	}
 	g.send(r, news)

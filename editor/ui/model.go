@@ -21,7 +21,7 @@ type controls interface {
 	Select(id string)
 	SetPlaying(playing bool)
 	ShowPictures(show protocol.Show)
-	SetFocused(focused bool)
+	StandStill(on bool)
 	ShowOverlays(overlays session.Overlays)
 	ShowPreview(show protocol.ShowPreview)
 	DrawThumbnail(file string, side int)
