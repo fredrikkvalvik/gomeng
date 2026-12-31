@@ -178,7 +178,6 @@ func TestShortcutsInTheProject(t *testing.T) {
 			assert.Len(t, e.Game.Entities(), 3, "the entity that is selected inside the scene is not meant")
 
 			list.Click("rock")
-			e.Click("Show the project")
 			e.Press("backspace")
 			assert.NotContains(t, list.Tree(), "    rock")
 

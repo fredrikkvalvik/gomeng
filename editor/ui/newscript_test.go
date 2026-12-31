@@ -163,11 +163,11 @@ func TestLeaveWhileANewScriptLoads(t *testing.T) {
 	withCodeEditor(t, func(t *testing.T, e *editortest.Editor) {
 		e.Entity("Other", func(other *editortest.Entity) { makeScript(e, other, "Bird") })
 		e.Click("Show the project")
-		e.Click("boss")
+		e.DoubleClick("boss")
 		e.Game.Reload("")
 		e.Entity("Boss", func(boss *editortest.Entity) { assert.Empty(t, boss.Components()) })
 		e.Click("Show the project")
-		e.Click("main")
+		e.DoubleClick("main")
 		e.Entity("Other", func(other *editortest.Entity) {
 			assert.Equal(t, []string{"Sprite"}, other.Components())
 			makeScript(e, other, "Fish")
