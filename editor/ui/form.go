@@ -37,11 +37,12 @@ type rowSpec struct {
 	lines    int                    // see row
 	link     fieldLink
 	value    api.Value
-	optional bool // the value can be missing, and then start counts
-	low      float64
-	high     float64 // for a sliderRow
+	optional bool    // the value can be missing, and then start counts
+	low      float64 // see row
+	high     float64
 	start    api.Value
 	limits   api.Limits
+	strict   bool                  // the field refuses what is outside of the limits, because a script does not
 	gizmo    bool                  // it has one in the preview, with the key as its ID
 	change   func(api.Value) error // see field
 	// changeItem is the same for one number of a vector, from 1, or nil.
@@ -68,7 +69,7 @@ func (f *form) add(spec rowSpec) {
 	if spec.gizmo {
 		behind.gizmo = spec.key
 	}
-	behind.changeItem = spec.changeItem
+	behind.changeItem, behind.strict = spec.changeItem, spec.strict
 	behind.follow = spec.link.follow
 	behind.own.Set(spec.link.own)
 	behind.show(spec.value, spec.start, spec.limits)
@@ -125,7 +126,7 @@ func (m *workbench) showEntry(t session.Table) []row {
 			continue // they show the value
 		}
 		if m.elsewhere != nil && m.elsewhere(t.Name, known.Name) {
-			f.add(rowSpec{key: place + "/" + known.Name, name: known.Name, comment: m.comments.Get().Of(known), kind: readOnlyRow, value: valueIn(t.Entries[at].Fields, known.Name)})
+			f.add(rowSpec{key: place + "/" + known.Name, name: inWords(known.Name), comment: m.comments.Get().Of(known), kind: readOnlyRow, value: valueIn(t.Entries[at].Fields, known.Name)})
 			continue
 		}
 		f.addField(on, []string{known.Name}, rowSpec{key: place + "/" + known.Name, owner: owner, optional: true})
@@ -144,7 +145,7 @@ func (f *form) addField(of target, path []string, as rowSpec) {
 	if !ok || known.Hidden {
 		return // it is from before the scripts changed, or only for the file
 	}
-	as.name, as.comment, as.path = known.Name, f.m.comments.Get().Of(known.FieldShape), strings.Join(path, "/")
+	as.name, as.comment, as.path = inWords(known.Name), f.m.comments.Get().Of(known.FieldShape), strings.Join(path, "/")
 	switch _, blocks := blockShape(known.Shape); {
 	case isItems(known.Shape):
 		f.addItems(of, path, known, as)
@@ -161,6 +162,8 @@ func (f *form) addField(of target, path []string, as rowSpec) {
 		return
 	}
 	as.kind, as.refers, as.gizmo, as.limits = kindOfShape(known.Shape), known.Shape.Refers, known.Gizmo != "", limitsOf(known.FieldShape)
+	as.low, as.high = sliderOf(known.FieldShape)
+	as.strict = of.at.Table == ""
 	as.options, as.required = optionsFor(known.Shape, known.Value, known.Start), !known.Optional
 	if as.value = filled(known.Value, known.Start); as.optional {
 		as.value, as.start = filledIn(known.Value, known.Start), known.Start

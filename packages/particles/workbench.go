@@ -56,43 +56,53 @@ func showPart(t *script.Tool, e *Effect) {
 	}
 	p := &e.Parts[at]
 	t.Field(&p.Name)
-	t.Field(&p.Look)
-	t.Group("Amount", func() {
-		t.Field(&p.Burst)
-		t.Field(&p.Rate)
-		t.Field(&p.Delay)
-		t.Field(&p.Time)
-		t.Field(&p.Life)
-	})
-	t.Group("Start", func() {
-		t.Field(&p.Area)
-		t.Field(&p.Way)
-		t.Field(&p.Spread)
-	})
-	t.Group("Movement", func() {
-		t.Field(&p.Speed)
-		t.Field(&p.Drag)
-		t.Field(&p.Gravity)
-		t.Field(&p.Turned)
-		t.Field(&p.Spin)
-	})
-	t.Group("Appearance", func() {
+	t.Group("Look", func() {
+		t.Field(&p.Image)
 		t.Field(&p.Size)
-		t.Field(&p.Scale)
+		t.Field(&p.SizeOverLife)
 		t.Field(&p.Color)
 		t.Field(&p.EndColor)
 		t.Field(&p.Glow)
-		t.Field(&p.Vary)
+	})
+	t.Group("Amount", func() {
+		t.Field(&p.AtOnce)
+		t.Field(&p.PerSecond)
+		t.Field(&p.Lifetime)
+	})
+	t.Group("Start", func() {
+		t.Field(&p.Area)
+		t.Field(&p.Direction)
+		t.Field(&p.Spread)
+		t.Field(&p.Speed)
+		if !e.In3D && !t.In3D() {
+			shapeStart(t, p)
+		}
+	})
+	t.Group("Movement", func() {
+		t.Field(&p.Slowdown)
+		t.Field(&p.Gravity)
+		t.Field(&p.Facing)
+		t.Field(&p.Spin)
+	})
+	t.FoldedGroup("More", func() {
+		t.Field(&p.Randomness)
+		t.Field(&p.StartAfter)
+		t.Field(&p.StopAfter)
 	})
 }
 
 // selected returns the place of the selected part, or -1 if there are no parts. Until the user
-// has selected one it is the first, and if that one is gone, the last.
-func selected(t *script.Tool, e *Effect) (at int) {
+// has selected one it is the first, and if that one is gone, the last. Handles can be selected too.
+func selected(t *script.Tool, e *Effect) int {
+	last, at := len(e.Parts)-1, 0
 	for _, name := range t.Selected() {
-		at, _ = strconv.Atoi(name)
+		if row, err := strconv.Atoi(name); err == nil {
+			if at = row; at <= last {
+				return at
+			}
+		}
 	}
-	if at = min(at, len(e.Parts)-1); at >= 0 {
+	if at = min(at, last); at >= 0 {
 		selectPart(t, at)
 	}
 	return at

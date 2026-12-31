@@ -106,6 +106,9 @@ func (w *entryWorkbench) register(m *model) {
 	w.visit = func(at session.Place) {
 		if at.Table != "" && m.session().OwnerOf(at.Table, at.Key) == w.owner {
 			w.look(at)
+			if at != w.of && !w.panels.shows(inspectorView) {
+				w.panels.reveal(inspectorView) // only it can show another entry
+			}
 			return
 		}
 		m.toFront()

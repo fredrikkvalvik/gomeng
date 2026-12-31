@@ -337,6 +337,8 @@ func rowElement(m *workbench, r row) fluidui.Element {
 		return toolButton(m, r)
 	case toolSelectRow:
 		return toolSelect(m, r)
+	case sectionRow:
+		return sectionElement(m, r)
 	case problemRow:
 		return problemElement(r)
 	case groupRow:
@@ -373,8 +375,6 @@ func rowElement(m *workbench, r row) fluidui.Element {
 		return colorElement(m, r, f)
 	case toolTextRow:
 		return toolText(r, f)
-	case sliderRow:
-		return sliderElement(m, r, f)
 	case readOnlyRow:
 		parts = append(parts, faded(fluidui.Text("").ID(r.key+"/value").BindText(f.inputs[0].text).Truncate().Grow(1), f.missing))
 	case vectorRow, vector3Row:
@@ -383,7 +383,12 @@ func rowElement(m *workbench, r row) fluidui.Element {
 			parts = append(parts, fluidui.Text(axes[i]).Tone(tones[i]).NoShrink(), textField(m, r, f, i))
 		}
 	default:
-		parts = append(parts, textField(m, r, f, 0))
+		input := textField(m, r, f, 0)
+		if r.low < r.high {
+			parts = append(parts, sliderElement(r, f))
+			input = fluidui.FlexRow(input).Width(fluidui.Px(sliderNumber)).NoShrink()
+		}
+		parts = append(parts, input)
 	}
 	if r.template != "" {
 		parts = append(parts, followButton(r, f))
@@ -508,7 +513,7 @@ func componentHeader(m *model, r row) fluidui.Element {
 	if r.entity == "" {
 		return header
 	}
-	return m.handledTint(r, header)
+	return tinted(header, m.handledHeader, r.key)
 }
 
 func inputID(r row, i int) string { return fmt.Sprintf("%s/%d", r.key, i) }
@@ -621,7 +626,7 @@ func (m *workbench) keyPressed(ui *fluidui.UI) func(fluidui.Key, fluidui.Modifie
 			return true
 		}
 		if m.active == nil {
-			return false
+			return key == fluidui.KeyEscape && m.canLeaveSections(ui.Focused()) && m.leaveSections()
 		}
 		f, i, id := m.active, m.activeInput, ui.Focused()
 		switch key {

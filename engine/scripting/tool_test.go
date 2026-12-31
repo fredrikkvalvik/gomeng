@@ -92,6 +92,25 @@ func TestToolWithGroups(t *testing.T) {
 	assert.Equal(t, []string{"Waves", "0", "Count"}, done.Controls[1].Path)
 }
 
+// The IDs say which group a mark belongs to.
+func TestToolWithSections(t *testing.T) {
+	h := newHost(t)
+	look, err := h.RunTool(api.ToolCall{Tool: chartTool(t, h, "Sections")})
+	require.NoError(t, err)
+	folded := map[string]bool{}
+	for _, c := range look.Controls {
+		if c.Kind == api.ToolGroup {
+			folded[c.ID] = c.Folded
+		}
+	}
+	assert.Equal(t, map[string]bool{"Seed": false, "More": true}, folded)
+	var ids []string
+	for _, m := range look.Marks {
+		ids = append(ids, m.ID)
+	}
+	assert.Equal(t, []string{"Seed/Grain", "Seed/", "More/Edge", ""}, ids)
+}
+
 func TestToolWithRowsToSelect(t *testing.T) {
 	type wave struct {
 		Enemy string

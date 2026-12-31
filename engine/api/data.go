@@ -81,8 +81,7 @@ type FieldShape struct {
 	// Optional means that a reference can be empty, or those in a list. For all others that
 	// is a mistake.
 	Optional bool
-	// Limits is for the number, or for each number of a vector, of a component or of the
-	// GameSettings. It is nil if it has none.
+	// Limits is for the number, or for each number of a vector. It is nil if it has none.
 	Limits *Limits
 	// Hidden is for a field of the engine that is only in the file. The editor does not show it.
 	Hidden bool

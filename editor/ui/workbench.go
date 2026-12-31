@@ -108,7 +108,7 @@ type workbench struct {
 	// components and told are as in a View.
 	components *scene.Catalogue
 	told       bool
-	folded     map[string]bool      // by the label of the header, for all there is
+	folded     map[string]bool      // by row.foldName of the header, for all there is; for a section, that it is not as at first
 	fields     map[string]*field    // by row key; kept, because old rows may still show
 	lists      map[string]*itemList // by row key too
 	found      usesFound
@@ -230,6 +230,7 @@ func (m *workbench) element(above, below, dialogs []fluidui.Element) fluidui.Ele
 				return
 			}
 			m.colors.focusWent(event.ID)
+			m.sectionOfFocus(event.ID)
 			if m.focused != nil {
 				m.focused(event.ID)
 			}
@@ -246,11 +247,11 @@ func (m *workbench) element(above, below, dialogs []fluidui.Element) fluidui.Ele
 	})
 }
 
-// toggle folds or unfolds what is under the headers with a label.
-func (m *workbench) toggle(label string) {
+// toggle folds or unfolds what is under the headers with a name, see row.foldName.
+func (m *workbench) toggle(name string) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	m.folded[label] = !m.folded[label]
+	m.folded[name] = !m.folded[name]
 	m.setRows()
 }
 

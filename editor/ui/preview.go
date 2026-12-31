@@ -496,7 +496,7 @@ func (p *previewPanel) cancel() bool {
 
 func (p *previewPanel) key(key fluidui.Key, modifiers fluidui.Modifiers) bool {
 	if key == fluidui.KeyEscape {
-		return p.cancel() || p.closeDrawing()
+		return p.cancel() || p.m.leaveSections() || p.closeDrawing()
 	}
 	return p.deleteMarks(key, modifiers) || p.controls.key(key, modifiers) || p.eyeNow() != nil && p.keyForEye(key, modifiers)
 }

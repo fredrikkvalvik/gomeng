@@ -228,7 +228,8 @@ Choices made after [the brief](brief.md). Where they differ, this file wins.
 | Each point of a drag changes a number by about a hundredth of what it was when the drag began: the largest of 1, 2 and 5 with zeros that is not more. So 0.05 goes by 0.0005, 2 by 0.02 and 500 by 5. | One rule fits all sizes, and the results are short. The speed stays the same during a drag, so going back brings the old number back. |
 | A 0 is dragged as if it were as large as the largest number in its vector, or what the field starts with. If all are 0, it goes by 0.1. | A 0 does not say how large it is meant to be. |
 | Small whole numbers take 10 points for each step. | At one for each point, a 3 would be a 30 at once. |
-| The limits of the numbers in components are tags on their fields, such as `least:"0"`, for the engine's own and for those of packages. The game sends them to the editor. | One place says them. The game refuses what is outside, and the editor stops a drag there without asking. |
+| The limits of numbers are tags on their fields, such as `least:"0"`, for components, scripts and data. The game sends them to the editor. | One place says them. The game refuses what is outside, and the editor stops a drag there without asking. |
+| A field has a slider if it has both a lowest and a highest value. There is no tag for a slider. | A slider needs two ends, and one that shows less than what is allowed would need a second pair of numbers. |
 | Components have no lists, maps or pointers. The engine's `Tilemap` is the exception. | Scripts get copies, and what such a field points to would be shared. |
 | Editors of a game's own are tools: functions that the scripts register for a type. The editor has no other way to be extended. | Owner's idea. Whoever imports a Go package has its tools, and nothing has to be installed. |
 | A tool returns what it changes, and the editor stores that. It never changes a file or the game itself. | Undo, saving and showing a drag then work for every tool, without a line of code in it. |
@@ -308,6 +309,8 @@ Choices made after [the brief](brief.md). Where they differ, this file wins.
 | Particles read their effect again in every update, and keep only what is their own, such as how much of the `Speed` each has. | A change in the editor shows at once in those that are in the air. |
 | A row that a user adds is one that works at once: a copy of the last one, or what a new entry has. | With only zeros, there is nothing to see and nothing to start from. |
 | A game has at most 5000 particles. | It stops an effect that has gone wrong. How fast a game is depends more on how much of the screen they cover, which no number of particles can limit. |
+| Particles that go everywhere have a `Spread` of 180. | Owner's choice. A `Direction` of zero for that was a rule one had to know, and made the `Spread` do nothing. |
+| Only numbers with natural ends have a highest value, such as a `Spread`. A `Lifetime` or a `Speed` has none, and so no slider. | A limit that is only there for a slider would stop somebody. |
 | Particles are in the scene, and not under what made them. | They stay behind when it moves, and live on when it is gone. |
 | `gomeng new --example` takes the example out of the engine that the game gets, and `gomeng` has none inside. | The two always fit, and no list of names has to be kept. |
 | The small game of `gomeng new` is a real game in `project/newgame`, copied the same way as an example. | One way for both, and Go checks and tests its code here. |
@@ -321,3 +324,8 @@ Choices made after [the brief](brief.md). Where they differ, this file wins.
 | A field that only takes some words has a type with `Choices`, also in the engine. | Owner's wish. The editor then has a menu for it, and nobody has to know the words. |
 | A color in a field is a `HexColor`, a text such as `#ffcc00`, everywhere. `Color` is what code computes with. | One way for the engine, packages, scripts and data, and files stay short and easy to read. An empty text can say "not set", which four numbers cannot. |
 | The picker shows numbers as RGBA or HSLA, and remembers which for each game on this computer. | Owner's choice: the two are enough to begin with. It is a setting like the steps of snapping. |
+| The editor writes the name of a field in words, "End Color" for `EndColor`. Code and files keep the name of the Go field. | It is easier to read, and it works for every field without a tag. |
+| The Inspector starts closed in a workbench that has panels of its own. | Both have the same values, and seeing them twice is confusing. It is one key away. |
+| A preview asks for a dark background with `Preview.Dark`. It is black, in 2D and in 3D. | The code that makes the picture knows what can be seen on it, and the small preview in the inspector then looks the same. |
+| The groups of a tool are sections: one can be selected, and only its marks are then bright and can be dragged. | Owner's wish. It works like the components of an entity, and every tool that has groups gets it without a change. |
+| At first no section is selected, and all marks are bright. | The groups of many tools are the items of a list, and one wants to drag any of them. |

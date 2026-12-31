@@ -115,7 +115,7 @@ func (t *Tool) Dots(at []Vec2) { t.Dots3D(lifted(at)) }
 
 // Dots3D is Dots in the 3D world.
 func (t *Tool) Dots3D(at []Vec3) {
-	t.marks = append(t.marks, api.ToolMark{Kind: api.ToolDots, Points: at})
+	t.marks = append(t.marks, api.ToolMark{ID: t.group, Kind: api.ToolDots, Points: at})
 }
 
 func lifted(flat []Vec2) []Vec3 {

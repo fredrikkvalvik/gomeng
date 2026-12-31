@@ -123,6 +123,22 @@ func TestSprayed(t *testing.T) {
 	assert.Less(t, some, 200, "some are over earlier")
 }
 
+func TestToAllSides(t *testing.T) {
+	g := fair(t)
+	particles.Play(g.Find("Clock"), effect("ring"))
+	g.Step()
+	g.StepBy(0.5)
+	corners := map[[2]bool]int{}
+	for _, p := range g.Pictures() {
+		assert.InDelta(t, 50, p.Offset.Length(), 1e-6)
+		corners[[2]bool{p.Offset.X > 0, p.Offset.Y > 0}]++
+	}
+	assert.Len(t, corners, 4)
+	for _, n := range corners {
+		assert.Greater(t, n, 20, "as many to each side")
+	}
+}
+
 func TestEmitter(t *testing.T) {
 	g := withTorch(t)
 	torch := g.Find("Torch")

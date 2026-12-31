@@ -57,7 +57,7 @@ func (f *form) addItems(of target, path []string, known data.Spot, as rowSpec) {
 	key := keyOfRow(as.key, itemsRow)
 	l := f.m.lists[key]
 	if l == nil {
-		l = newItemList(f.m, key, of, path, known.Name)
+		l = newItemList(f.m, key, of, path, inWords(known.Name))
 		f.m.lists[key] = l
 	}
 	l.mark, l.item, l.start = f.m.fields[key], *known.Shape.Item, known.Start.List
@@ -81,7 +81,7 @@ func (f *form) addItems(of target, path []string, known data.Spot, as rowSpec) {
 			below.addField(of, deeper, rowSpec{key: key + "/" + strings.Join(deeper[len(path):], "/"), owner: as.owner, inside: true, optional: true})
 		}
 		if len(below.rows) > 0 {
-			title := row{kind: groupRow, key: key + "/" + strconv.Itoa(at), label: oneOf(known.Name) + " " + strconv.Itoa(at+1), inside: as.inside}
+			title := row{kind: groupRow, key: key + "/" + strconv.Itoa(at), label: oneOf(inWords(known.Name)) + " " + strconv.Itoa(at+1), inside: as.inside}
 			below.rows = slices.Insert(below.rows, 0, title)
 		}
 	}

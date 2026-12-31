@@ -1,7 +1,6 @@
 package ui
 
 import (
-	"math"
 	"reflect"
 	"slices"
 	"strconv"
@@ -61,10 +60,11 @@ func (b *toolbox) sharedAs(at session.ToolPlace) string {
 
 // toolbox is one open tool.
 type toolbox struct {
-	name     string   // see target.toolName
-	stays    bool     // it is that of the window's own panels, see showOwnPanels
-	mode     string   // the one in use, if the window has some
-	selected []string // the names of handles and spots, see api.ToolCall
+	name     string                    // see target.toolName
+	stays    bool                      // it is that of the window's own panels, see showOwnPanels
+	mode     string                    // the one in use, if the window has some
+	selected []string                  // the names of handles and spots, see api.ToolCall
+	section  *fluidui.Property[string] // the ID of the group that has the gizmos, or empty for all, see sections.go
 
 	asked   toolAsked
 	of      toolAsked // what the look is the answer to
@@ -139,14 +139,18 @@ func (f *form) addControls(place string, box *toolbox, controls []api.ToolContro
 	if box.problem != "" {
 		f.rows = append(f.rows, row{kind: problemRow, key: place + "problem", label: box.problem})
 	}
+	folded := "" // the group that is left out now
 	for i, c := range controls {
+		if folded != "" && isIn(c.ID, folded) {
+			continue
+		}
 		keep := func(v api.Value) error { f.m.keepControl(box.name, c.ID, v); return nil }
 		switch c.Kind {
 		case api.ToolField:
 			f.addToolField(place, box, c, of)
 		case api.ToolSlider:
 			f.add(rowSpec{
-				key: place + c.ID, name: c.Label, kind: sliderRow, inside: !box.stays, value: c.Value,
+				key: place + c.ID, name: c.Label, kind: floatRow, inside: !box.stays, value: c.Value,
 				low: c.Low, high: c.High, limits: api.Limits{Least: c.Low, Most: c.High},
 				change: func(v api.Value) error { return keep(valueOf(min(max(v.Float, c.Low), c.High))) },
 			})
@@ -169,7 +173,11 @@ func (f *form) addControls(place string, box *toolbox, controls []api.ToolContro
 			// It is a value, so that the rows stay as they are when it changes.
 			f.add(rowSpec{key: place + "text" + strconv.Itoa(i), kind: toolTextRow, inside: !box.stays, value: valueOf(c.Label)})
 		case api.ToolGroup:
-			f.rows = append(f.rows, row{kind: groupRow, key: place + c.ID, label: c.Label, inside: !box.stays})
+			header := row{kind: sectionRow, key: place + c.ID, label: c.Label, tool: box.name, control: c.ID, inside: !box.stays}
+			if header.folded = c.Folded != f.m.folded[header.foldName()]; header.folded {
+				folded = c.ID
+			}
+			f.rows = append(f.rows, header)
 		case api.ToolProblem:
 			f.rows = append(f.rows, row{kind: problemRow, key: place + "problem" + strconv.Itoa(i), label: c.Label})
 		}
@@ -182,7 +190,7 @@ func (f *form) addToolField(place string, box *toolbox, c api.ToolControl, of ta
 		inner, _ := data.Spot{Value: c.Value}.At(api.Types{}, c.Path...)
 		now := orStart(inner.Value, data.EmptyOf(c.Shape))
 		f.add(rowSpec{
-			key: place + c.ID, name: c.Label, comment: f.m.comments.Get().Of(api.FieldShape{In: c.In, Name: c.Label}), kind: kindOfShape(c.Shape), inside: !box.stays, refers: c.Shape.Refers,
+			key: place + c.ID, name: inWords(c.Label), comment: f.m.comments.Get().Of(api.FieldShape{In: c.In, Name: c.Label}), kind: kindOfShape(c.Shape), inside: !box.stays, refers: c.Shape.Refers,
 			options: optionsFor(c.Shape, now), value: now,
 			change: func(v api.Value) error {
 				f.m.changeRemembered(box.name, c.ID, v)
@@ -375,7 +383,7 @@ func (m *workbench) openTool(name string) {
 	was := m.tools.named(name)
 	m.tools.open = slices.DeleteFunc(m.tools.open, func(o *toolbox) bool { return !o.stays })
 	if was == nil && name != "" {
-		m.tools.open = append(m.tools.open, &toolbox{name: name})
+		m.tools.open = append(m.tools.open, newToolbox(name, false))
 	}
 	m.tools.looks++
 	m.mu.Unlock()
@@ -429,7 +437,12 @@ func (m *workbench) selectRow(tool, name string) {
 	if box.stays {
 		m.focusSurface()
 	}
-	m.selectMark(markOf{box: box, name: name}, false)
+	m.choose(func(other *toolbox) []string {
+		if other == box {
+			return []string{name}
+		}
+		return nil
+	})
 }
 
 func toolElement(m *workbench, r row) fluidui.Element {
@@ -441,7 +454,7 @@ func toolElement(m *workbench, r row) fluidui.Element {
 	if r.of == "" {
 		return lineOf(r, button)
 	}
-	return lineOf(r, rowLabel(m, row{label: r.of, comment: r.comment}), button)
+	return lineOf(r, rowLabel(m, row{label: inWords(r.of), comment: r.comment}), button)
 }
 
 func toolMenu(m *workbench, r row) fluidui.Element {
@@ -473,27 +486,6 @@ func toolText(r row, f *field) fluidui.Element {
 // problemElement shows all of a problem, however long it is.
 func problemElement(r row) fluidui.Element {
 	return fluidui.FlexRow(fluidui.Text(r.label).ID(r.key).Tone(fluidui.ToneDestructive).Grow(1).Basis(fluidui.Px(0))).Padding(space, 2*space).NoShrink()
-}
-
-// sliderElement is a number between two others, with a knob for it.
-func sliderElement(m *workbench, r row, f *field) fluidui.Element {
-	step := math.Pow(10, math.Floor(math.Log10(math.Max(r.high-r.low, 1e-6)))-2)
-	in := f.inputs[0]
-	slider := fluidui.NewSlider(fluidui.SliderProps{
-		Min: r.low, Max: r.high, Step: step,
-		OnChange: func(v float64) { in.text.Set(format(valueOf(roundTo(v, step)))) },
-		OnCommit: func(v float64) { _ = f.change(valueOf(roundTo(v, step))) }, // which cannot fail
-	}).ID(r.key + "/slider").AccessibleName("Knob of " + r.label).Grow(1).Basis(fluidui.Px(0))
-	slider = bind(slider, in.text, fluidui.Target[string]{
-		Name: "number", OneWay: true,
-		Apply: func(_ *fluidui.UI, w *fluidui.Widget, text string) error {
-			if v, err := parse(f.name, sliderRow, text); err == nil { // or else the user is typing
-				w.Value = v.Float
-			}
-			return nil
-		},
-	})
-	return lineOf(r, rowLabel(m, r), slider, fluidui.FlexRow(textField(m, r, f, 0)).Width(fluidui.Px(sliderNumber)).NoShrink())
 }
 
 // toolsOfData returns the tools for the entries of a table. Call it with mu held.

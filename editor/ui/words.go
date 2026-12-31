@@ -1,0 +1,33 @@
+package ui
+
+import (
+	"slices"
+	"strings"
+	"unicode"
+)
+
+// smallWords are not written with a capital inside of a name.
+var smallWords = []string{"A", "An", "And", "At", "By", "For", "From", "In", "Of", "On", "Or", "Over", "The", "To", "With"}
+
+// inWords returns the name of a field as people write it: "End Color" for EndColor, "In 3D" for
+// In3D and "Size over Life" for SizeOverLife. Only what the user reads has it.
+func inWords(name string) string {
+	letters := []rune(name)
+	var words []string
+	begin := 0
+	for i := 1; i < len(letters); i++ {
+		before, now := letters[i-1], letters[i]
+		// The last capital of several begins the next word, as in HTTPServer and 3DView.
+		last := i+1 < len(letters) && unicode.IsUpper(now) && unicode.IsLower(letters[i+1]) && !unicode.IsSpace(before)
+		if unicode.IsLower(before) && (unicode.IsUpper(now) || unicode.IsDigit(now)) || last {
+			words, begin = append(words, string(letters[begin:i])), i
+		}
+	}
+	words = append(words, string(letters[begin:]))
+	for i, word := range words {
+		if i > 0 && i < len(words)-1 && slices.Contains(smallWords, word) {
+			words[i] = strings.ToLower(word)
+		}
+	}
+	return strings.Join(words, " ")
+}

@@ -128,7 +128,7 @@ func (m *model) clearCache() {
 
 func megabytes(bytes int64) string { return fmt.Sprintf("%.1f MB", float64(bytes)/1e6) }
 
-// clickHeader folds what is below a header, unless the click has only chosen the component. A
+// clickHeader folds what is below a header, unless the click has only chosen the component or the section. A
 // double click on the header of a script opens that, and leaves it folded or not as it was.
 func (m *workbench) clickHeader(r row) {
 	if double := m.clicks.isDouble(r.key); double && r.script != "" {
@@ -139,8 +139,11 @@ func (m *workbench) clickHeader(r row) {
 		return
 	}
 	chosen := m.onHeader != nil && m.onHeader(r)
+	if r.kind == sectionRow {
+		chosen = m.selectSection(r.tool, r.control)
+	}
 	if m.toggled = r.folded || !chosen; m.toggled {
-		m.toggle(r.label)
+		m.toggle(r.foldName())
 	}
 }
 

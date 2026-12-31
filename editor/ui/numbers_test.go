@@ -273,6 +273,32 @@ func TestDragANumberOfABlock(t *testing.T) {
 	})
 }
 
+func TestASliderBetweenTheLimits(t *testing.T) {
+	editortest.Run(t, guarded, func(t *testing.T, e *editortest.Editor) {
+		e.Entity("Guard", func(guard *editortest.Entity) {
+			guard.Field("Speed", func(speed *editortest.Field) {
+				speed.Fill("4")
+				e.Hold("Knob of Speed", func(drag *editortest.Drag) {
+					drag.To(editortest.Beside("Knob of Speed", 500, 0))
+					assert.Equal(t, 10.0, speed.InGame(), "the game follows at once, to the end")
+					drag.To("Knob of Speed")
+					assert.InDelta(t, 5, speed.InGame(), 0.1, "it is where the pointer is")
+					e.Press("escape")
+				})
+				assert.Equal(t, 4.0, speed.InGame())
+				e.Drag("Knob of Speed", editortest.Beside("Knob of Speed", -500, 0))
+				assert.Equal(t, 0.0, speed.InGame())
+				e.Press("cmd+z")
+				assert.Equal(t, 4.0, speed.InGame(), "a drag is one step")
+				speed.Fill("11")
+				assert.Equal(t, 4.0, speed.InGame(), "it is more than there can be")
+				assert.True(t, e.Sees("Speed must be"))
+			})
+			assert.False(t, e.Sees("Knob of Sight"), "it has no limits")
+		})
+	})
+}
+
 func TestDragWhatCannotChange(t *testing.T) {
 	editortest.Run(t, stacked, func(t *testing.T, e *editortest.Editor) {
 		e.Entity("Square", func(square *editortest.Entity) {

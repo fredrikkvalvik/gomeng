@@ -1,12 +1,13 @@
 package particles
 
 import (
-	"math"
+	"cmp"
+	"slices"
 
 	"github.com/fredrikkvalvik/gomeng/engine/script"
 )
 
-// The editor plays an Effect again and again.
+// The editor plays an Effect again and again. It is dark there, because most effects give light.
 func init() {
 	script.RegisterPreview(func(p script.Preview, ref script.Ref[Effect]) {
 		effect := EffectRef{ref}
@@ -17,26 +18,43 @@ func init() {
 			around.Z = around.X
 		}
 		p.Around(around)
+		p.Dark()
 	})
 }
 
-// reach returns how wide and high the effect gets at most.
-func (e *Effect) reach() (size float64) {
+// mainShare is how much of an effect its main part is.
+const mainShare = 0.9
+
+// reach returns how wide and high the main part of the effect gets, so that a few quick sparks do
+// not make a large cloud look small.
+func (e *Effect) reach() float64 {
+	type extent struct{ size, covers float64 }
+	var parts []extent
+	all := 0.
 	for i := range e.Parts {
 		p := &e.Parts[i]
-		area := p.Area
+		largest := 0.
+		for _, point := range p.SizeOverLife {
+			largest = max(largest, point.Value)
+		}
+		if len(p.SizeOverLife) == 0 {
+			largest = 1
+		}
+		area, size := p.Area, p.Size.Mul(largest)
 		if !e.In3D {
 			area.Z = 0
 		}
-		largest := 0.
-		for _, point := range p.Scale {
-			largest = max(largest, point.Value)
-		}
-		if len(p.Scale) == 0 {
-			largest = 1
-		}
-		s := preparedPart{Part: p}.step(max(p.Life, 0), e.In3D)
-		size = max(size, area.Length()+2*math.Abs(p.Speed)*s.goes+2*s.fall.Length()+largest*max(p.Size.X, p.Size.Y))
+		s := preparedPart{Part: p}.step(p.Lifetime, e.In3D)
+		covers := (float64(p.AtOnce) + p.PerSecond*p.Lifetime) * size.X * size.Y
+		parts = append(parts, extent{area.Length() + 2*p.Speed*s.goes + 2*s.fall.Length() + max(size.X, size.Y), covers})
+		all += covers
 	}
-	return size
+	slices.SortFunc(parts, func(a, b extent) int { return cmp.Compare(a.size, b.size) })
+	seen := 0.
+	for _, p := range parts {
+		if seen += p.covers; seen >= mainShare*all {
+			return p.size
+		}
+	}
+	return 0
 }

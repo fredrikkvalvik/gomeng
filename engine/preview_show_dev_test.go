@@ -14,6 +14,7 @@ import (
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 	"github.com/fredrikkvalvik/gomeng/engine/testdata/world/scripts"
 	"github.com/fredrikkvalvik/gomeng/engine/value"
+	"github.com/fredrikkvalvik/gomeng/engine/window"
 )
 
 // board is the surface of an entry whose function uses Show.
@@ -61,6 +62,29 @@ func (b *board) tiles() (all []*scene.Entity) {
 		}
 	}
 	return all
+}
+
+// A preview that asks for it has black behind it, and another one what every preview has.
+func TestADarkPreview(t *testing.T) {
+	skipIfShort(t)
+	b := openBoard(t)
+	corner := func() [4]byte {
+		t.Helper()
+		b.p.moved = true
+		require.True(t, window.Do(func() { b.g.previews.draw(b.g) }))
+		require.NotEmpty(t, b.p.pixels)
+		return [4]byte(b.p.pixels)
+	}
+	assert.Zero(t, corner(), "the editor has its own color there")
+	b.store("Night", true)
+	assert.Equal(t, [4]byte{0, 0, 0, 255}, corner())
+
+	b.store("Around", api.Vec3{X: 1, Y: 1, Z: 1})
+	b.store("Tiles", []scripts.BoardTile{{Name: "a", Crate: true}})
+	require.NotNil(t, b.p.first.World)
+	assert.Less(t, corner()[2], byte(3), "in 3D too")
+	b.store("Night", false)
+	assert.Greater(t, corner()[2], byte(100), "the sky")
 }
 
 func TestShowKeepsWhatIsThere(t *testing.T) {

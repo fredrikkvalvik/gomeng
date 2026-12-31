@@ -228,7 +228,7 @@ func fill(v api.Value, target reflect.Value) {
 	case target.Kind() == reflect.Struct && v.Kind == api.KindStruct && !isVector:
 		for _, f := range v.Fields {
 			field, ok := target.Type().FieldByName(f.Name)
-			if !ok || !field.IsExported() {
+			if !ok || !field.IsExported() || !allows(field, f.Value) {
 				continue
 			}
 			fresh := reflect.New(field.Type).Elem()

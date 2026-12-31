@@ -202,6 +202,8 @@ func (g *game) surround(w *space.World) {
 	}
 	if e := g.find(shown[scene.Surroundings]); e != nil {
 		around = *scene.ComponentsOf[scene.Surroundings](e)[0]
+	} else if g.dark {
+		around.Sky = "#000000"
 	}
 	w.Sky, w.Light = colorOr(around.Sky, graphics.White), brightness(around.Light, 1)
 	fog := colorOr(around.Fog, graphics.White)

@@ -40,3 +40,39 @@ Effects that were made before need the new names. No example has any.
 ## Not now
 
 A timeline, a button for random variants, effects made of other effects.
+
+## Outcome
+
+Step 1 is built, with the gizmos of the section Start in 2D. It waits for the owner. Steps 2 to 4 are not begun, but the guide, architecture and decisions have what step 1 changed.
+
+What was chosen on the way:
+
+- **Sliders are few in the panel of particles:** Spread, Slowdown and Randomness. The sketches had one for nearly every number, but a slider needs a highest value, and a limit that is only there for a slider would stop somebody. If the owner misses them, a field could say how far its slider goes, apart from what is allowed.
+- **At first no section is selected,** and all gizmos are bright. The groups of many tools are items of a list, and one wants to drag any of them. Escape goes back to that.
+- **The preview asks for the dark background,** not the workbench. The small preview in the inspector is then dark too.
+- **Names of fields are in words** in the whole editor: "End Color" for `EndColor`. Code and files keep the name of the Go field.
+- **The Inspector opens by itself** when a workbench shows another entry, because only the Inspector can.
+- **What a click on the surface selects** leaves a row alone if nothing on the surface stands for it. Otherwise a drag of a gizmo of the third part would select the first part.
+- **The first view** fits the smallest size that has nine tenths of what the particles cover.
+- **In 2D, Area and Direction show a Z** that does nothing there, because one field is for both worlds.
+- **Direction is three numbers,** not an angle as in the sketch.
+- The points for the Spread are at 0.8 of the length of the cone, so that a cone of 0 degrees can be opened too. With an Area of 0, its four corners are in one place, in the middle.
+
+What is left open:
+
+- Turning on In 3D keeps the Direction of a part, and up in 2D is down in 3D.
+- The key Delete removes the whole part, also when a point of a gizmo was clicked last.
+- The game does not check the limits of a script's fields in a scene that was changed by hand. For data and components it does.
+
+### How to try it
+
+In a game with effects, such as the one from the guide's chapter about explosions. Effects from before need the new names in `data/effects.toml`.
+
+1. Click the arrow above the list, then **effects**, and the row of an effect in 2D. Click the button with the small window. The parts are on the left, the sections on the right, and the Inspector is closed. Cmd+2 opens its place.
+2. Click a part on the left, then the title **Start**. A box and a cone are bright. Drag the tip of the cone, then a point at its side, then a corner of the box. The numbers on the right follow.
+3. Click a field in **Movement**. The box and the cone are faint and cannot be dragged. Press Escape twice, once to leave the field and once to leave the section: they are bright again.
+4. Click **Start**, and then another part on the left. **Start** is still selected, with the gizmos of the other part.
+5. Drag the knob next to **Spread** to the end, and the cone is a circle. Click the knob and press an arrow key. Type a number, and drag the number itself.
+6. Open **More** with the small arrow, and rest the mouse on the names of the fields.
+7. Open an effect with **In 3D**. Its background is black. It has no gizmos yet.
+8. Open the workbench of a tower with `mise run editor defense`. It has no sections, and works as before, with the Inspector closed.

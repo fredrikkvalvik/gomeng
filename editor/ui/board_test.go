@@ -411,6 +411,7 @@ func TestACommandAfterTyping(t *testing.T) {
 
 func TestAListComesBeforeACommand(t *testing.T) {
 	atBoard(t, func(t *testing.T, e *editortest.Editor, wall *editortest.Entry) {
+		e.Command("Right Panel") // the Inspector
 		e.Click(editortest.InPreview(0, 0))
 		wall.List("Posts", func(posts *editortest.List) {
 			posts.Click("Add")

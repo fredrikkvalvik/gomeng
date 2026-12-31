@@ -66,6 +66,7 @@ type toolView struct {
 	stroke   bool    // it wants what the pointer draws
 	brush    float64 // see api.ToolAnswer
 	selected []string
+	faint    func(id string) bool // says if a mark only shows where it is, see toolbox.faints
 }
 
 // toolsOf returns what the open tools for a place show there.
@@ -77,7 +78,7 @@ func (m *workbench) toolsOf(at session.Place, in toolSpace) (all []toolView) {
 	}
 	for _, box := range m.tools.open {
 		if of := box.of; of.at.Table == at.Table && of.at.Key == at.Key && of.at.Entity == at.Entity && of.call.Tool == box.asked.call.Tool {
-			all = append(all, toolView{toolSpace: in, box: box, marks: box.look.Marks, stroke: box.look.Stroke, brush: box.look.Brush, selected: box.selected})
+			all = append(all, toolView{toolSpace: in, box: box, marks: box.look.Marks, stroke: box.look.Stroke, brush: box.look.Brush, selected: box.selected, faint: box.faints()})
 		}
 	}
 	return all
@@ -137,7 +138,7 @@ func (p *gripped) toolGizmos() (all []gizmo) {
 				continue
 			}
 			at := mark.Points[0]
-			g := gizmo{id: "tool/" + v.box.name + "/" + mark.ID, mark: markOf{v.box, mark.ID, mark.Name}, field: mark.Label, chosen: slices.Contains(v.selected, mark.Name), corner: mark.Square, echoes: true}
+			g := gizmo{id: "tool/" + v.box.name + "/" + mark.ID, mark: markOf{v.box, mark.ID, mark.Name}, field: mark.Label, chosen: slices.Contains(v.selected, mark.Name), corner: mark.Square, echoes: true, faint: v.faint(mark.ID)}
 			place := vector3Of
 			switch {
 			case mark.Plane != nil:
@@ -190,7 +191,7 @@ func (m *workbench) selectMark(mark markOf, adds bool) {
 	if adds && mark.box == nil {
 		return
 	}
-	m.choose(func(box *toolbox) []string {
+	m.chooseMarks(func(box *toolbox) []string {
 		at := slices.Index(box.selected, mark.name)
 		switch {
 		case box != mark.box && adds:
@@ -203,6 +204,27 @@ func (m *workbench) selectMark(mark markOf, adds bool) {
 			return slices.Delete(slices.Clone(box.selected), at, at+1)
 		}
 		return append(slices.Clone(box.selected), mark.name)
+	})
+}
+
+// chooseMarks is choose for what the user does on the surface. It leaves the rows of panels alone
+// that nothing on the surface stands for. Say the handles shape the selected row of a list: without
+// this rule, taking one would select another row. A row with a mark of the same name is selected
+// with that mark. A name with neither is of something that is gone, and does not stay.
+func (m *workbench) chooseMarks(selected func(*toolbox) []string) {
+	m.choose(func(box *toolbox) (now []string) {
+		for _, c := range box.look.Controls {
+			drawn := slices.ContainsFunc(box.look.Marks, func(m api.ToolMark) bool { return m.Name == c.Name })
+			if c.Kind == api.ToolRow && !drawn && slices.Contains(box.selected, c.Name) {
+				now = append(now, c.Name)
+			}
+		}
+		for _, name := range selected(box) {
+			if !slices.Contains(now, name) {
+				now = append(now, name)
+			}
+		}
+		return now
 	})
 }
 
@@ -266,7 +288,7 @@ func (p *gripped) lineAt(in api.Vec2) (line markOf, place api.Vec3, found bool) 
 	best := float64(lineSlack)
 	for _, v := range p.tools() {
 		for _, mark := range v.marks {
-			if mark.Kind != api.ToolLine {
+			if mark.Kind != api.ToolLine || v.faint(mark.ID) {
 				continue
 			}
 			for i := 1; i < len(mark.Points); i++ {
@@ -350,16 +372,22 @@ func (p *gripped) paintTool(r *fluidui.Renderer, panel fluidui.Rect, v toolView)
 		}
 	}
 	for _, mark := range v.marks {
-		switch mark.Kind {
-		case api.ToolSpot:
-			if len(mark.Points) == 1 {
-				spot(mark.Points[0], slices.Contains(v.selected, mark.Name))
-			}
-		case api.ToolLine:
-			line(mark.Points, r.Theme.Chart[1], 1.5)
-		case api.ToolDots:
-			dots(mark.Points)
+		opacity := 1.0
+		if v.faint(mark.ID) {
+			opacity = faintly
 		}
+		r.WithOpacity(opacity, func() {
+			switch mark.Kind {
+			case api.ToolSpot:
+				if len(mark.Points) == 1 {
+					spot(mark.Points[0], slices.Contains(v.selected, mark.Name))
+				}
+			case api.ToolLine:
+				line(mark.Points, r.Theme.Chart[1], 1.5)
+			case api.ToolDots:
+				dots(mark.Points)
+			}
+		})
 	}
 	if v.brush == 0 {
 		return
@@ -468,6 +496,11 @@ func (p *gripped) draw(phase string, in, at api.Vec2) {
 	p.findPlaces()
 }
 
+// canSelect says if a mark is a handle or a spot that the user can select now.
+func (v toolView) canSelect(mark api.ToolMark) bool {
+	return (mark.Kind == api.ToolSpot || mark.Kind == api.ToolHandle) && len(mark.Points) == 1 && !v.faint(mark.ID)
+}
+
 // spotAt finds the handle or the spot of a tool at a place in the surface.
 func (p *gripped) spotAt(in api.Vec2) (found markOf) {
 	p.mu.Lock()
@@ -475,7 +508,7 @@ func (p *gripped) spotAt(in api.Vec2) (found markOf) {
 	best := float64(spotSlack)
 	for _, v := range p.tools() {
 		for _, mark := range v.marks {
-			if mark.Kind != api.ToolSpot && mark.Kind != api.ToolHandle || len(mark.Points) != 1 {
+			if !v.canSelect(mark) {
 				continue
 			}
 			if at, ok := p.inSurface(v, placeOfMark(mark)); ok && distance(in, at) < best {
@@ -525,7 +558,7 @@ func (p *gripped) selectIn(area scene.Rect) {
 	inside := map[*toolbox][]string{}
 	for _, v := range p.tools() {
 		for _, mark := range v.marks {
-			if mark.Kind != api.ToolSpot && mark.Kind != api.ToolHandle || len(mark.Points) != 1 {
+			if !v.canSelect(mark) {
 				continue
 			}
 			if at, ok := p.inSurface(v, placeOfMark(mark)); ok && at.X >= area.Min.X && at.X <= area.Max.X && at.Y >= area.Min.Y && at.Y <= area.Max.Y {
@@ -534,7 +567,7 @@ func (p *gripped) selectIn(area scene.Rect) {
 		}
 	}
 	p.mu.Unlock()
-	p.m.choose(func(box *toolbox) (now []string) {
+	p.m.chooseMarks(func(box *toolbox) (now []string) {
 		if p.drawing.adds {
 			now = slices.Clone(box.selected)
 		}

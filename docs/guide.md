@@ -299,6 +299,8 @@ Rest the mouse on the name `Distance` in the editor, and a small window says "ho
 
 2. After a moment, rest the mouse on the name `Speed` in the editor.
 
+A name of several words has spaces in the editor: a field called `JumpHeight` reads as **Jump Height** there.
+
 A longer comment can be on lines of its own above the field. This works for everything that you fill in: settings of scripts, [data](#data), the engine's own [components](#the-components), and those of [packages](#components-and-systems-of-a-package). Say what the field does and what it is counted in, such as units or seconds, because its name rarely says that.
 
 ### Show a setting in the scene
@@ -532,7 +534,7 @@ What the file leaves out has its usual value, which the editor shows in grey.
 |---|---|
 | **Title** | The text at the top of the window |
 | **Version** | [What to do before you export](#before-you-export) |
-| **Width**, **Height**, **UnitPixels**, **Filter**, **SmallScreen**, **WholeSteps** | [Choosing a look](#choosing-a-look) |
+| **Width**, **Height**, **Unit Pixels**, **Filter**, **Small Screen**, **Whole Steps** | [Choosing a look](#choosing-a-look) |
 | **Start** | The scene that players start in |
 | **Global** | [The global scene](#going-to-another-scene), if the game has one |
 
@@ -1486,10 +1488,10 @@ Click the arrow above the list, and then **Game settings**. These decide the loo
 | Setting | In `bird` |
 |---|---|
 | **Width**, **Height** | 288 and 320 |
-| **UnitPixels** | 1: a pixel is one unit |
+| **Unit Pixels** | 1: a pixel is one unit |
 | **Filter** | `crisp` |
-| **SmallScreen** | off |
-| **WholeSteps** | off |
+| **Small Screen** | off |
+| **Whole Steps** | off |
 
 The last four have the values here that they have in a new game. With those, pixel art keeps its square pixels, while everything moves, turns and zooms smoothly.
 
@@ -1518,9 +1520,9 @@ A `Panel` or `Button` that has only a color and a border is always sharp.
 
 ### A small screen
 
-With `SmallScreen`, the game is drawn on a screen that really has only `Width` by `Height` pixels, like that of an old console. That is then enlarged. Things move from one large pixel to the next, and an image that is turned gets stairs along its edges.
+With **Small Screen**, the game is drawn on a screen that really has only `Width` by `Height` pixels, like that of an old console. That is then enlarged. Things move from one large pixel to the next, and an image that is turned gets stairs along its edges.
 
-`WholeSteps` enlarges the game only by whole numbers, such as 4 times in a window of 1280 by 720. Every pixel is then exactly as large as all others, and there is more black around the game. Use both for the strictest look of an old game.
+**Whole Steps** enlarges the game only by whole numbers, such as 4 times in a window of 1280 by 720. Every pixel is then exactly as large as all others, and there is more black around the game. Use both for the strictest look of an old game.
 
 A camera that moves slowly over a small screen can make things tremble. `camera.Snap` prevents that, see [the camera](#text-the-camera-and-the-mouse). On any other screen it changes nothing, so a script can always use it.
 
@@ -1532,9 +1534,9 @@ The engine comes with two fonts. Texts have a plain one, unless their `Font` is 
 
 ### Units
 
-Positions in a scene are in **units**. A unit is as large as you want. Say your game has tiles of 16 by 16 pixels. Set `UnitPixels` in its settings to 16, and a tile is one unit.
+Positions in a scene are in **units**. A unit is as large as you want. Say your game has tiles of 16 by 16 pixels. Set **Unit Pixels** in its settings to 16, and a tile is one unit.
 
-A goblin with a speed of 1.9 then walks about two tiles per second, and the tile in column 5 and row 3 has its middle at 5.5 and 3.5. If you draw all images twice as large one day, set `UnitPixels` to 32, and the game plays the same. In a new game, a unit is one pixel.
+A goblin with a speed of 1.9 then walks about two tiles per second, and the tile in column 5 and row 3 has its middle at 5.5 and 3.5. If you draw all images twice as large one day, set **Unit Pixels** to 32, and the game plays the same. In a new game, a unit is one pixel.
 
 Two things are in pixels:
 
@@ -1544,7 +1546,7 @@ Two things are in pixels:
 ### Try it: an old console
 
 1. Open `bird` in the editor, select **Bird**, and set its **Rotation** to 20. Look closely at it: its pixels are slanted squares.
-2. Click the arrow above the list, then **Game settings**. Switch on **SmallScreen** and **WholeSteps**.
+2. Click the arrow above the list, then **Game settings**. Switch on **Small Screen** and **Whole Steps**.
 3. The bird now has stairs along its edges. Press **Play**, and everything moves from pixel to pixel.
 4. Switch both off again, and choose `smooth` next to **Filter**. Now the pictures are blurred: this art is too small for it.
 
@@ -2646,7 +2648,7 @@ func (s *Stroll) Walk(ctx script.Context, clicked script.Clicked) {
 | `ground` | A floor, a road, a trail of foam. It lies on the ground. A `Tilemap` can be the ground itself. |
 | `entity` | A poster on a wall. It is turned as its entity is, and so is a picture without a `Facing`. |
 
-- `UnitPixels` in the [settings of the game](#the-settings-of-a-game) says how many pixels of an image are one metre, see [units](#units). With 16, a figure 24 pixels high is as large as a wall of 1.5 metres.
+- **Unit Pixels** in the [settings of the game](#the-settings-of-a-game) says how many pixels of an image are one metre, see [units](#units). With 16, a figure 24 pixels high is as large as a wall of 1.5 metres.
 - Everything 2D that is on one 3D entity is one picture. In there, the order of [What is on top](#what-is-on-top) decides, and in the rest of the world, what is closer.
 - Set the origin of a figure to `bottom` in its [sheet](#a-sheet-and-its-animations), so that it stands on its feet.
 - A `Text` can be there as well. For what belongs to the screen, such as `Fixed`, `Window` and `Menu`, the 3D world is the wrong place, and the engine refuses them.
@@ -3519,6 +3521,8 @@ The function runs again whenever the entry changes, also while you drag a value.
 
 A preview is in 3D as soon as something in it is. It has a light, unless you put one there. Dragging then turns the view around the middle. The isles of `examples/ferry` have such a preview, made with `p.Show3D`.
 
+`p.Dark()` makes everything behind the preview black, in 2D and in 3D. That is good for what gives light, such as a fire.
+
 Something that is laid out in pixels, such as a card with a text and a picture on it, needs the component `Fixed` on its topmost entity. If it is a child of something fixed in your game, it does not need that there, but in a preview it is alone.
 
 ### A preview of something that happens
@@ -3682,7 +3686,7 @@ In the middle of a workbench is its **surface**, which shows the preview, large.
 
 1. Open the game with `mise run editor defense`, click the arrow above the list, then **towers** under **Data**, and click the row of the cannon.
 2. Click the button on the right of the line **towers** in the inspector. Its workbench opens, with the cannon in the middle.
-3. Click **Way** next to **Flight** in the inspector there, and drag the point at the top of the arc.
+3. Click **Way** next to **Flight** in the panel **Parts** there, and drag the point at the top of the arc.
 4. Click the main window. The row of the cannon is faded and its values cannot be changed. Select the archer, and drag the number next to **Range**.
 5. Go back to the workbench of the cannon and press Cmd+Z. The arc is as it was, and the archer keeps its new range. Press Cmd+Z in the main window, and that is as before too.
 6. Close the workbench of the cannon with Cmd+W. Its values can be changed in the main window again.
@@ -3745,30 +3749,45 @@ func (b *Bomb) press(ctx script.Context, pressed script.KeyPressed) {
 ```
 
 3. In the editor, click the arrow above the list, then **effects** under **Data**, and then the plus above the table. Change the **Key** of the new entry to `boom`, and press Enter. The preview shows sparks, again and again.
-4. Click the button with the small window, on the right of the line **effects** in the inspector. The [workbench](#the-workbench-of-an-entry) of the effect opens. On the left are its parts, and on the right are the values of the selected one.
-5. Set the **Speed** of the sparks to 300 and their **Gravity** to 200. They fly further now, and fall.
-6. Click **Add** on the left. There is one more part, which looks like the first one did, and it is selected. Call it `smoke`. Set **Burst** to 12, **Life** to 2, **Speed** to 60, **Gravity** to -30, and both numbers of **Size** to 40. Set **Color** to `#808080` and **EndColor** to `#40404000`, and turn **Glow** off.
+4. Click the button with the small window, on the right of the line **effects** in the inspector. The [workbench](#the-workbench-of-an-entry) of the effect opens. On the left are its parts, and on the right are the values of the selected one, in sections.
+5. Click the title of the section **Start**. In the middle, a circle shows how far the sparks fly. Drag the point at its top further out, and the **Speed** goes up: make it about 150. Then set **Gravity**, in the section **Movement**, to 200. The sparks fall now.
+6. Click **Add** on the left. There is one more part, which looks like the first one did, and it is selected. Change its **Name** to `smoke`. Set **At Once** to 12, **Lifetime** to 2, **Speed** to 60, **Gravity** to -30, and both numbers of **Size** to 40. Set **Color** to `#808080` and **End Color** to `#40404000`, and turn **Glow** off.
 7. The smoke covers the sparks, because later parts are in front. Choose **Effect > Move Up** in the menu bar.
 8. Close the window with Cmd+W. Go to the scene `main`, select the player, and add the **Script: Bomb**. Choose `boom` as its **Boom**.
 9. Press **Play**, and then Space. Walk away: the smoke stays behind. Leave the game open, change a color of the effect, and press Space again.
 
 ### What a part can do
 
-Rest the mouse on the name of a field to see what it means. These do most of the work:
+Rest the mouse on the name of a field to see what it means. The panel has them in five sections:
 
-| Fields | What they are for |
-|---|---|
-| `Burst`, `Life` | How many particles there are at once at the start, and how many seconds each one is there |
-| `Rate`, `Delay`, `Time` | How many more come in a second, when that begins, and how long it goes on |
-| `Way`, `Spread` | Where they go, and how many degrees to each side of that. Without a `Way`, they go everywhere. |
-| `Speed`, `Drag`, `Gravity` | How fast they begin, how fast they slow down, and how fast they fall. With a `Gravity` below 0 they rise, as smoke does. |
-| `Look` | An image, or an [animation](#images-that-move). Without one, a particle is a rectangle. |
-| `Size`, `Scale` | How large they are, and a curve for how that changes during their life |
-| `Color`, `EndColor` | They go from one color to the other. Two more digits say how solid it is: `#ffcc0080` is half see-through, and one that ends with `00` fades away. |
-| `Glow` | They add light to what is behind them. Many on top of each other get bright, as fire does. |
-| `Vary` | How different they are. With 0.3, each has between 70 and 100 percent of the `Speed`, `Life`, `Size` and `Spin`. |
+| Section | Fields | What they are for |
+|---|---|---|
+| **Look** | **Image** | An image, or an [animation](#images-that-move). Without one, a particle is a rectangle. |
+| | **Size**, **Size over Life** | How large they are, and a curve for how that changes while they are there |
+| | **Color**, **End Color** | They go from one color to the other. Two more digits say how solid it is: `#ffcc0080` is half see-through, and one that ends with `00` fades away. |
+| | **Glow** | They add light to what is behind them. Many on top of each other get bright, as fire does. |
+| **Amount** | **At Once** | How many come together at the start, as in an explosion |
+| | **Per Second** | How many more come every second, as in a flame |
+| | **Lifetime** | How many seconds each one is there |
+| **Start** | **Area** | How large the box is that they begin in |
+| | **Direction**, **Spread** | Where they go, and how many degrees to each side of that. With a **Spread** of 180, they go everywhere. |
+| | **Speed** | How fast they are at first |
+| **Movement** | **Slowdown**, **Gravity** | How quickly they get slower, and how strongly they are pulled down. With a **Gravity** below 0 they rise, as smoke does. |
+| | **Facing**, **Spin** | How the pictures are turned, and how fast they go on turning |
+| **More** | **Randomness** | How different they are. With 0.3, each has between 70 and 100 percent of the **Speed**, **Lifetime**, **Size** and **Spin**. |
+| | **Start After**, **Stop After** | When those of **Per Second** begin to come, and for how long they do |
 
-Soft round images look best for fire and smoke: white, and see-through towards the edge. `Color` gives them their color. Make them about as large as they are shown, because large images take longer to draw.
+**More** is closed at first. The small arrow in its title opens it.
+
+For an effect in 2D, you can also shape **Start** with the mouse. A box is as large as the **Area**, and a cone shows where the particles go:
+
+- Drag a corner of the box to change the **Area**. While that is 0, all four corners are in the middle.
+- Drag the point at the tip of the cone to change the **Direction** and the **Speed** together.
+- Drag one of the points at its sides to change the **Spread**. At 180, the cone is a full circle.
+
+The cone ends where a particle gets to in its **Lifetime**, if there is no **Gravity**. If the tip is out of sight, zoom out.
+
+Soft round images look best for fire and smoke: white, and see-through towards the edge. **Color** gives them their color. Make them about as large as they are shown, because large images take longer to draw.
 
 In the menu **Effect** of the workbench, **Duplicate** copies the selected part, and **Delete** removes it, as the key Delete does.
 
@@ -3776,18 +3795,18 @@ In the menu **Effect** of the workbench, **Duplicate** copies the selected part,
 
 A torch has the component **particles.Emitter**: its effect goes on as long as the entity is there and is not hidden.
 
-1. Add an effect `flame`, and open its workbench. Set **Burst** to 0, **Rate** to 60 and **Life** to 0.5. Set the `Y` of **Way** to -1, because up is less in 2D, and **Spread** to 15. Set both numbers of **Size** to 12.
+1. Add an effect `flame`, and open its workbench. Set **At Once** to 0, **Per Second** to 60 and **Lifetime** to 0.5. The **Direction** is up already: its `Y` is -1, because up is less in 2D. Set **Spread** to 15, and both numbers of **Size** to 12.
 2. In the scene `main`, add an entity called `Torch`, and give it the component **particles.Emitter** with the **Effect** `flame`.
 3. Press **Play**. Drag the torch in the scene, and it burns there.
 
-`Play` leaves out a part with a `Rate` and no `Time`, because it would never end. The log says so.
+`Play` leaves out a part that has a **Per Second** and no **Stop After**, because it would never end. The log says so.
 
 ### Explosions in 3D
 
-Turn on **In3D** at the bottom of the panel with the parts. The surface shows the effect in the 3D world, and dragging turns the view. An entity with a `Transform3D` can play it, with the same script.
+Turn on **In 3D** at the bottom of the panel with the parts. The surface shows the effect in the 3D world, and dragging turns the view. An entity with a `Transform3D` can play it, with the same script.
 
-- A unit is a metre, so numbers are much smaller than in 2D: a `Speed` of 8 and a `Size` of 0.3 are good for sparks. **Add** begins with these when **In3D** is on.
-- Up is more in 3D. For a flame, the `Y` of `Way` is 1.
+- A unit is a metre, so numbers are much smaller than in 2D: a **Speed** of 8 and a **Size** of 0.3 are good for sparks. **Add** begins with these when **In 3D** is on.
+- Up is more in 3D. For a flame, the `Y` of **Direction** is 1. A part that you made before you turned on **In 3D** still has -1.
 - Particles always face the camera, and what is in front of them hides them.
 
 ### More about playing effects
@@ -3795,7 +3814,7 @@ Turn on **In3D** at the bottom of the panel with the parts. The surface shows th
 - `particles.PlayAt(ctx, b.Boom, at, turn)` plays an effect at another place, turned by some degrees. In 3D, that is `PlayAt3D`, which takes the direction that the front of the effect faces: away from a wall that was hit, for example.
 - What plays goes on when its entity is destroyed, and ends when the scene does. It stops in a pause, unless the entity is `Realtime`.
 - A game has at most 5000 particles at once. After that no new ones come until others are gone.
-- Many large particles on top of each other take the longest to draw. If a game gets slow, use fewer or smaller ones, and a shorter `Life`.
+- Many large particles on top of each other take the longest to draw. If a game gets slow, use fewer or smaller ones, and a shorter **Lifetime**.
 
 ## Making your own tools
 
@@ -3844,7 +3863,8 @@ The function runs whenever the tool has to be shown, and once for everything tha
 | `t.Button("Stronger")` | Is true when it was clicked |
 | `t.Text("…")` | A line of text |
 | `t.Row("wave 1", "Bats")` | A row that says Bats. A click selects the name `wave 1`, as a click on a handle does. It returns if that is selected, and `t.Selected()` has it too. |
-| `t.Group("Wave 1", func() { … })` | A title with controls below it. Two groups can have controls with the same name. |
+| `t.Group("Wave 1", func() { … })` | A **section**: a title with controls below it. Two sections can have controls with the same name. |
+| `t.FoldedGroup("More", func() { … })` | The same, but at first only the title shows. The small arrow in it opens the section. |
 
 `t.SetData("hard", level)` stores a whole entry of data under a key, which can be a new one, and returns a reference to it.
 
@@ -3865,6 +3885,8 @@ A tool can also show things in the scene, for a script, or in the [preview](#see
 | `t.PreviewPlace("Target")` | Where a handle of the preview is |
 
 `t.In3D()` says if the entity or the preview is in 3D. There, use `Handle3D`, `Line3D`, `Dots3D`, `Brush3D` and `Spawn3D`. `Brush3D` paints on what is under the pointer, such as a hill. `Spot3D` and `Stroke3D` are there too.
+
+Handles, lines, spots and dots that are made inside of a `t.Group` belong to that section. A click on the title of a section, or on one of its fields, selects it. What the other sections draw is then faint and cannot be dragged. Escape makes all of it bright again. What is made outside of any section is always bright. In a tool with many handles, this shows which of them belong to which values.
 
 `stroke, ok := t.Stroke()` is for anything that one draws. While the button is down, the function runs again and again, each time with the value as it was before the press. So change the value as if the stroke were finished: the picture shows that, and only the end is stored, as one step to undo. Escape cancels.
 
@@ -4063,7 +4085,7 @@ func (l *Leaf) press(ctx script.Context, pressed script.KeyPressed) {
 
 What the parts of the package do:
 
-- **`RegisterComponent`** adds a component, and says what a new one begins with. Its fields are numbers, texts, `true` or `false`, `Vec2`, `Vec3`, and references such as `script.SoundRef`. After a field, you can say which numbers fit: `least:"0"`, `above:"0"`, `most:"100"` and `whole:"true"`.
+- **`RegisterComponent`** adds a component, and says what a new one begins with. Its fields are numbers, texts, `true` or `false`, `Vec2`, `Vec3`, and references such as `script.SoundRef`. After a field, you can say which numbers fit: `least:"0"`, `above:"0"`, `most:"100"` and `whole:"true"`. The fields of scripts and of data can have these too. A number with both a `least` and a `most` gets a slider in the editor.
 - **`Compile`** lists the functions and types that scripts use. The package is then compiled also while you develop, which makes it fast. When you change it, the editor builds the game again and goes on where it was.
 - **`NewLoader`** wraps the function that makes the system. Each running game gets one of its own, and so does each preview.
 - **`InGame`** is what a function takes that is about the whole game, like `Turn`. You can pass it `ctx`, an entity, or the `game` that a system gets.
@@ -4265,7 +4287,7 @@ script.RegisterWorkbench("Tower", func(w *script.Workbench[TowerKind]) {
 - `Panel` gets a function like that of a tool, and can do all that a tool can. All panels get the same value, so a change in one shows in the others at once.
 - `t.Field` with a field that has a tool of its own shows a button for that tool, such as **Way**.
 
-The first panel starts on the left, the second on the right and the third at the bottom. After those come three that every workbench has: the **Inspector**, with all values of the entry, **Files** and the **Log**. Click the name at the top of a panel to put another one there. The editor remembers where you had them, for all entries of the type.
+The first panel starts on the left, the second on the right and the third at the bottom. After those come three that every workbench has: the **Inspector**, with all values of the entry, **Files** and the **Log**. The place with the Inspector is closed at first, because your panels have the values that matter most. Cmd+1, Cmd+2 and Cmd+3 open and close the places on the left, at the bottom and on the right. Click the name at the top of a panel to put another one there. The editor remembers where you had them, for all entries of the type.
 
 If a panel stops with an error, it says so, and the other ones go on.
 
@@ -4630,7 +4652,7 @@ func (v *PathView) be(ctx script.Context, m Connect) {
 }
 ```
 
-5. Save. In the editor, click the arrow above the list. There is a table **maps** now. Click it, and then the plus above the table. Change the **Key** of the new entry on the right to `forest`, and press Enter. Choose `place` for **PlaceTemplate** and `path` for **PathTemplate**.
+5. Save. In the editor, click the arrow above the list. There is a table **maps** now. Click it, and then the plus above the table. Change the **Key** of the new entry on the right to `forest`, and press Enter. Choose `place` for **Place Template** and `path` for **Path Template**.
 
 **Places**
 

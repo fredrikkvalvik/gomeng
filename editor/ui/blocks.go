@@ -74,7 +74,7 @@ func (f *form) addBlocks(of target, path []string, known data.Spot, as rowSpec) 
 	shape, _ := blockShape(known.Shape)
 	in := blockField{owner: of.at.Place, path: strings.Join(path, "/"), list: known.Shape.Kind == api.KindList}
 	blocks := blocksOf(known.Now())
-	top := row{kind: blocksRow, key: as.key + "/blocks", label: known.Name, comment: as.comment, blocks: in, lines: len(blocks), inside: as.inside, readOnly: f.readOnly}
+	top := row{kind: blocksRow, key: as.key + "/blocks", label: inWords(known.Name), comment: as.comment, blocks: in, lines: len(blocks), inside: as.inside, readOnly: f.readOnly}
 	for _, k := range of.types.Blocks[shape.Block-1].Kinds {
 		top.options = append(top.options, fluidui.SelectOption{Value: k.Name, Label: k.Name})
 	}

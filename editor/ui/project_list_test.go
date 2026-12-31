@@ -22,7 +22,7 @@ func inProject(t *testing.T, project editortest.Project, test func(t *testing.T,
 
 func TestTheListOfTheProject(t *testing.T) {
 	inProject(t, yard.With("templates/goblin.toml", quarry["templates/rock.toml"]), func(t *testing.T, e *editortest.Editor, list *editortest.Scope) {
-		assert.Equal(t, []string{"Game settings", "Scenes", "  boss", "  main", "Templates", "  goblin", "Data", "  actions", "  boards", "  cards", "  effects", "  flags", "  gates", "  kits", "  paints", "  raids", "  sheets", "  shots", "  tilegroups", "  towers"}, list.Tree())
+		assert.Equal(t, []string{"Game settings", "Scenes", "  boss", "  main", "Templates", "  goblin", "Data", "  actions", "  boards", "  cards", "  effects", "  flags", "  gates", "  kits", "  lamps", "  paints", "  raids", "  sheets", "  shots", "  tilegroups", "  towers"}, list.Tree())
 		assert.True(t, list.IsSelected("main"), "that is still in the middle")
 		list.Click("Search the list")
 		e.Type("GOB")
@@ -110,7 +110,7 @@ func TestBackToASceneThatIsGone(t *testing.T) {
 func TestDragInTheProject(t *testing.T) {
 	project := yard.With("templates/goblin.toml", quarry["templates/rock.toml"]).With("scenes/global.toml", "format = 1\n")
 	inProject(t, project, func(t *testing.T, e *editortest.Editor, list *editortest.Scope) {
-		flat := []string{"Game settings", "Scenes", "  global", "  boss", "  main", "Templates", "  goblin", "Data", "  actions", "  boards", "  cards", "  effects", "  flags", "  gates", "  kits", "  paints", "  raids", "  sheets", "  shots", "  tilegroups", "  towers"}
+		flat := []string{"Game settings", "Scenes", "  global", "  boss", "  main", "Templates", "  goblin", "Data", "  actions", "  boards", "  cards", "  effects", "  flags", "  gates", "  kits", "  lamps", "  paints", "  raids", "  sheets", "  shots", "  tilegroups", "  towers"}
 		require.Equal(t, flat, list.Tree())
 		list.Drag("boss", "goblin")
 		list.Drag("boss", "global")

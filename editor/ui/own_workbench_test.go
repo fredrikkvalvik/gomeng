@@ -29,6 +29,8 @@ func TestAWorkbenchOfTheGame(t *testing.T) {
 		e.Panel("Shape", func(shape *editortest.Scope) { shape.Fill("Wide", "5") })
 		assert.Equal(t, 5, north.InGame("Wide"))
 		assert.True(t, panelSees(e, "Sums", "north covers 15"), "all panels see it")
+		assert.False(t, e.Sees("Inspector"), "the panels of the game have the fields")
+		e.Command("Bottom Panel")
 		north.Field("High", func(high *editortest.Field) { high.Fill("2") })
 		assert.True(t, panelSees(e, "Sums", "north covers 10"), "also from the panel with all fields")
 
@@ -117,6 +119,7 @@ func TestAMistakeInAPanel(t *testing.T) {
 func TestTypingInOnePanelWhileAnotherChanges(t *testing.T) {
 	atGate(t, func(t *testing.T, e *editortest.Editor, north *editortest.Entry) {
 		e.Panel("Shape", func(shape *editortest.Scope) { shape.Fill("Wide", "10") })
+		e.Command("Bottom Panel")
 		north.Field("High", func(high *editortest.Field) { high.Click() })
 		e.Press("cmd+a")
 		e.Type("7")
@@ -145,6 +148,7 @@ func TestAWorkbenchKeepsItsPanels(t *testing.T) {
 			})
 			e.Command("Reset the Panels")
 			assert.True(t, e.Sees("Make it square"))
+			e.Command("Bottom Panel")
 			e.Panel("Inspector", func(inspector *editortest.Scope) { inspector.Choose("Inspector", "Log") })
 			assert.True(t, e.Sees("Clear the log"))
 		})

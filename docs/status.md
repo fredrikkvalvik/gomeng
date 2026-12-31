@@ -94,6 +94,8 @@ The owner then asked for one way to choose everything that a field refers to: en
 
 [Plan 064](plans/064-colors-and-choices.md) gives colors a swatch and a picker, and menus to the fields that only take some words. The owner has seen both in pictures of the editor and likes them.
 
+[Plan 065](plans/065-shaping-an-effect.md) makes the workbench of particles easier to understand, mostly with what every workbench gets: sections that have their own gizmos, sliders, a dark background and names in words. Its first step is built, with the gizmos of one section in 2D, and waits for the owner. The rest is built after that. It has only been tried in tests without a window.
+
 Resting the mouse on the name of a field shows what it means, from its comment in the Go code. It has no plan of its own. It is built, has only been tried in tests without a window, and waits for the owner's review.
 
 Milestone 6, genre features, had five parts with a plan each:

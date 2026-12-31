@@ -26,6 +26,11 @@ func TestGizmoTags(t *testing.T) {
 	for _, d := range types.Data {
 		if d.Name == "tagged" {
 			note("data", types.Structs[d.Struct].Fields)
+			for _, f := range types.Structs[d.Struct].Fields {
+				if f.Name == "Count" {
+					assert.Equal(t, &api.Limits{Least: 1, Most: 9}, f.Limits)
+				}
+			}
 		}
 	}
 	for _, s := range types.Scripts {
@@ -45,6 +50,7 @@ func TestGizmoTags(t *testing.T) {
 		"tagged.Reach: the gizmo box of data is only seen in a preview, see RegisterPreview",
 		"tagged.Wrong: the gizmo radius is for a float64",
 		`tagged.Typo: there is no gizmo "radios"`,
+		"tagged.Word: only numbers have limits",
 		"Tagged.Wrong: the gizmo radius is for a float64",
 		"Tagged.Tune: it needs no Ref: use SoundRef",
 		"Tagged.Pals: it refers to Tagged, which is not registered as data: call RegisterData for it first",
