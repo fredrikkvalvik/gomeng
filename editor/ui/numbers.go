@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"cmp"
 	"math"
 
 	"github.com/wailsapp/wails/v3/pkg/fluidui"
@@ -24,6 +25,13 @@ type numberDrag struct {
 	was       api.Value // the field's own value when it began, without a kind if it had none
 	from, now float64
 	tiles     *scene.Tilemap // what resize began with, if it is the size of a map
+	slider    *sliderTrack   // what is dragged, if it is not the number itself
+}
+
+// sliderTrack is where a slider is in the window, and the numbers at its ends.
+type sliderTrack struct {
+	left, width float64
+	low, high   float64
 }
 
 const (
@@ -91,6 +99,83 @@ func (f *field) letDrag(w *fluidui.Widget, i int) {
 	}
 }
 
+// sliderOf returns where the slider of a field begins and ends. Only a number with both a lowest
+// and a highest value has one.
+func sliderOf(known api.FieldShape) (low, high float64) {
+	limits, number := known.Limits, known.Shape.Kind == api.KindInt || known.Shape.Kind == api.KindFloat
+	if !number || limits == nil || math.IsInf(limits.Least, 0) || math.IsInf(limits.Most, 0) {
+		return 0, 0
+	}
+	return limits.Least, limits.Most
+}
+
+// stepOf returns how far apart the numbers of a slider are: it has some hundreds of them.
+func stepOf(r row) float64 {
+	step := math.Pow(10, math.Floor(math.Log10(r.high-r.low))-2)
+	if r.kind == intRow {
+		step = max(step, 1)
+	}
+	return step
+}
+
+// sliderElement is a knob for a number, between its lowest and its highest value. A drag of it is
+// a numberDrag, and a key makes an edit at once.
+func sliderElement(r row, f *field) fluidui.Element {
+	in, step := f.inputs[0], stepOf(r)
+	slider := fluidui.NewSlider(fluidui.SliderProps{
+		Min: r.low, Max: r.high, Step: step,
+		OnCommit: func(to float64) { f.slide(to, step) },
+	}).ID(r.key + "/slider").AccessibleName("Knob of " + r.label).Grow(1).Basis(fluidui.Px(0)).MinWidth(fluidui.Px(leastNumber))
+	slider.Widget.OnPointer = func(event fluidui.PointerEvent) bool {
+		m := f.model
+		x, y := m.ui.Load().PointerPosition()
+		switch event.Phase {
+		case fluidui.PointerPress:
+			d := &numberDrag{f: f, x: x, y: y, slider: &sliderTrack{x - event.X, event.Bounds.W, r.low, r.high}}
+			m.holdNumber(d)
+			f.beginDrag(d)
+			d.speed = step
+			m.dragNumber(x)
+		case fluidui.PointerMove:
+			m.dragNumber(x)
+		case fluidui.PointerRelease:
+			m.dragNumber(x)
+			m.letGoOfNumber()
+		case fluidui.PointerCancel:
+			m.putBackNumber()
+		}
+		return true
+	}
+	shown := fluidui.Computed2(in.text, in.hint, func(text, hint string) string { return cmp.Or(text, hint) })
+	return faded(bind(slider, shown, fluidui.Target[string]{
+		Name: "number", OneWay: true,
+		Apply: func(_ *fluidui.UI, w *fluidui.Widget, text string) error {
+			if v, err := parse(f.name, floatRow, text); err == nil { // or else the user is typing
+				w.Value = min(max(v.Float, r.low), r.high)
+			}
+			return nil
+		},
+	}), f.missing)
+}
+
+// slide gives a field the number that the user has moved its slider to with a key.
+func (f *field) slide(to, step float64) {
+	d := &numberDrag{f: f}
+	f.beginDrag(d)
+	d.speed = step
+	if d.now = d.stop(to); d.now != d.from {
+		_ = f.put(f.dragTo(d), d.i) // it shows the error
+	}
+	f.end(d.i)
+}
+
+// along returns the number for a place on the slider.
+func (s *sliderTrack) along(x float64) float64 {
+	const edge = 8 // half of the knob, as FluidUI draws it
+	part := min(max((x-s.left-edge)/max(s.width-2*edge, 1), 0), 1)
+	return s.low + part*(s.high-s.low)
+}
+
 // cover lies over everything while a number is held, or while the picker for a color is open on
 // top of it. Otherwise a surface below the pointer, such as the scene, would take the drag and
 // its release, and the cursor would change on the way.
@@ -147,7 +232,11 @@ func (m *workbench) dragNumber(x float64) {
 		m.putBackNumber()
 		return
 	}
-	if to := d.stop(d.from + (x-d.x)*d.speed); to != d.now {
+	to := d.from + (x-d.x)*d.speed
+	if d.slider != nil {
+		to = d.slider.along(x)
+	}
+	if to = d.stop(to); to != d.now {
 		d.now = to
 		v := d.f.dragTo(d)
 		m.tryOut(func() { _ = d.f.put(v, d.i) })

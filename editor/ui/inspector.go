@@ -42,7 +42,6 @@ const (
 	templateRow // the template that an entity comes from
 	curveRow    // a curve, which opens in place
 	toolRow     // a tool of the game; if it is open, its controls follow
-	sliderRow
 	toolButtonRow
 	toolMenuRow
 	toolTextRow
@@ -71,9 +70,9 @@ type row struct {
 	inside   bool                   // it belongs to a block
 	open     bool                   // for a curveRow: the large picture is there; for a toolRow: its controls are; for a toolSelectRow: it is selected
 	of       string                 // the field that a toolRow is for, if it is for one
-	tool     string                 // which one a toolRow is, or has a toolButtonRow, a toolMenuRow or a toolSelectRow
-	control  string                 // the ID of a button or a menu of that, or what a toolSelectRow selects
-	low      float64                // for a sliderRow
+	tool     string                 // which one a toolRow is, or has a toolButtonRow, a toolMenuRow, a toolSelectRow or a sectionRow
+	control  string                 // the ID of a button, a menu or a section of that, or what a toolSelectRow selects
+	low      float64                // where the slider of a number begins and ends; without one, both are 0
 	high     float64
 	to       session.Place // where a useRow leads, or the entry of a header that can open its workbench
 	locked   string        // the window that the entry of a header is open in, if that is another one
@@ -185,6 +184,7 @@ type field struct {
 	changeItem func(v api.Value, item int) error // see rowSpec
 	optional   bool                              // it can have no value, as in data
 	gizmo      string                            // guarded by the model's mu: the ID of its gizmo in the preview, or empty
+	strict     bool                              // see rowSpec
 	inputs     []*input
 	on         *fluidui.Property[bool]
 	chosen     *fluidui.Property[string]
@@ -330,11 +330,11 @@ func (f *field) retype(i int, text string) {
 }
 
 func (f *field) isNumber() bool {
-	return f.kind == intRow || f.kind == floatRow || f.kind == sliderRow || f.kind.numbers() > 0
+	return f.kind == intRow || f.kind == floatRow || f.kind.numbers() > 0
 }
 
 // stepped returns the number in input i plus step. It reports false if there
-// is no number.
+// is no number, or the next one is outside of the limits.
 func (f *field) stepped(i int, step float64) (text string, ok bool) {
 	if !f.isNumber() {
 		return "", false
@@ -349,7 +349,9 @@ func (f *field) stepped(i int, step float64) (text string, ok bool) {
 	}
 	v.Int += int64(step)
 	v.Float += step
-	return format(v), true
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return format(v), f.limits.Allows(inFloats(v).Float)
 }
 
 // commitText makes the edit the user typed in input i, if there is one. It returns false if
@@ -362,6 +364,9 @@ func (f *field) commitText(i int) bool {
 	in.before = text
 	v, err := f.withText(i, text)
 	f.mu.Unlock()
+	if number, bad := parse(f.name, f.kind, text); f.strict && bad == nil && err == nil && !f.limits.Allows(inFloats(number).Float) {
+		err = fmt.Errorf("%s must be %v, not %s", f.name, f.limits, text)
+	}
 	if unchanged {
 		f.model.report(nil) // what was wrong with a text before is gone
 		return true         // the text may be rounded, so it must not replace the value
@@ -445,7 +450,7 @@ func parse(name string, kind rowKind, text string) (v api.Value, err error) {
 		if v.Int, err = strconv.ParseInt(strings.TrimSpace(text), 10, 64); err != nil {
 			return v, fmt.Errorf("%s must be a whole number, not %q", name, text)
 		}
-	case floatRow, sliderRow, vectorRow, vector3Row:
+	case floatRow, vectorRow, vector3Row:
 		v.Kind = api.KindFloat
 		v.Float, err = strconv.ParseFloat(strings.TrimSpace(text), 64)
 		if err != nil || math.IsNaN(v.Float) || math.IsInf(v.Float, 0) {

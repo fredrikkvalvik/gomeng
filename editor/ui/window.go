@@ -373,8 +373,6 @@ func rowElement(m *workbench, r row) fluidui.Element {
 		return colorElement(m, r, f)
 	case toolTextRow:
 		return toolText(r, f)
-	case sliderRow:
-		return sliderElement(m, r, f)
 	case readOnlyRow:
 		parts = append(parts, faded(fluidui.Text("").ID(r.key+"/value").BindText(f.inputs[0].text).Truncate().Grow(1), f.missing))
 	case vectorRow, vector3Row:
@@ -383,7 +381,12 @@ func rowElement(m *workbench, r row) fluidui.Element {
 			parts = append(parts, fluidui.Text(axes[i]).Tone(tones[i]).NoShrink(), textField(m, r, f, i))
 		}
 	default:
-		parts = append(parts, textField(m, r, f, 0))
+		input := textField(m, r, f, 0)
+		if r.low < r.high {
+			parts = append(parts, sliderElement(r, f))
+			input = fluidui.FlexRow(input).Width(fluidui.Px(sliderNumber)).NoShrink()
+		}
+		parts = append(parts, input)
 	}
 	if r.template != "" {
 		parts = append(parts, followButton(r, f))

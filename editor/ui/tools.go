@@ -1,7 +1,6 @@
 package ui
 
 import (
-	"math"
 	"reflect"
 	"slices"
 	"strconv"
@@ -146,7 +145,7 @@ func (f *form) addControls(place string, box *toolbox, controls []api.ToolContro
 			f.addToolField(place, box, c, of)
 		case api.ToolSlider:
 			f.add(rowSpec{
-				key: place + c.ID, name: c.Label, kind: sliderRow, inside: !box.stays, value: c.Value,
+				key: place + c.ID, name: c.Label, kind: floatRow, inside: !box.stays, value: c.Value,
 				low: c.Low, high: c.High, limits: api.Limits{Least: c.Low, Most: c.High},
 				change: func(v api.Value) error { return keep(valueOf(min(max(v.Float, c.Low), c.High))) },
 			})
@@ -473,27 +472,6 @@ func toolText(r row, f *field) fluidui.Element {
 // problemElement shows all of a problem, however long it is.
 func problemElement(r row) fluidui.Element {
 	return fluidui.FlexRow(fluidui.Text(r.label).ID(r.key).Tone(fluidui.ToneDestructive).Grow(1).Basis(fluidui.Px(0))).Padding(space, 2*space).NoShrink()
-}
-
-// sliderElement is a number between two others, with a knob for it.
-func sliderElement(m *workbench, r row, f *field) fluidui.Element {
-	step := math.Pow(10, math.Floor(math.Log10(math.Max(r.high-r.low, 1e-6)))-2)
-	in := f.inputs[0]
-	slider := fluidui.NewSlider(fluidui.SliderProps{
-		Min: r.low, Max: r.high, Step: step,
-		OnChange: func(v float64) { in.text.Set(format(valueOf(roundTo(v, step)))) },
-		OnCommit: func(v float64) { _ = f.change(valueOf(roundTo(v, step))) }, // which cannot fail
-	}).ID(r.key + "/slider").AccessibleName("Knob of " + r.label).Grow(1).Basis(fluidui.Px(0))
-	slider = bind(slider, in.text, fluidui.Target[string]{
-		Name: "number", OneWay: true,
-		Apply: func(_ *fluidui.UI, w *fluidui.Widget, text string) error {
-			if v, err := parse(f.name, sliderRow, text); err == nil { // or else the user is typing
-				w.Value = v.Float
-			}
-			return nil
-		},
-	})
-	return lineOf(r, rowLabel(m, r), slider, fluidui.FlexRow(textField(m, r, f, 0)).Width(fluidui.Px(sliderNumber)).NoShrink())
 }
 
 // toolsOfData returns the tools for the entries of a table. Call it with mu held.

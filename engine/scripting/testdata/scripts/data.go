@@ -28,8 +28,8 @@ type monster struct {
 
 type drop struct {
 	Weapon script.Ref[weapon]
-	Chance float64
-	Then   []drop // a type can hold itself
+	Chance float64 `least:"0" most:"1"`
+	Then   []drop  // a type can hold itself
 }
 
 type weapon struct {
@@ -61,6 +61,8 @@ type tagged struct {
 	Picture script.ImageRef
 	Shot    script.TemplateRef
 	Shots   []script.TemplateRef
+	Count   int    `least:"1" most:"9"`
+	Word    string `most:"9"`
 }
 
 // Tagged is the same in a script.

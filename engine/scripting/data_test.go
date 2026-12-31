@@ -192,12 +192,12 @@ health = 3
 mood = "sleepy"
 old = true
 friend = "nobody"
-drops = [{ weapon = "club", chance = 0.5, luck = 1 }, { chance = "high", weapon = "club" }]
+drops = [{ weapon = "club", chance = 0.5, luck = 1 }, { chance = "high", weapon = "club" }, { chance = 1.5 }]
 size = [1]
 `, "")
 	load(t, h, all)
 	assert.Contains(t, reads(t, h, "ogre")[1],
-		"true {Title: Health:3 Speed:1 Flies:false Size:{X:0 Y:0} Mood:sleepy Friend:nobody Weapon: Drops:[{Weapon:club Chance:0.5 Then:[]} {Weapon:club Chance:0 Then:[]}]")
+		"true {Title: Health:3 Speed:1 Flies:false Size:{X:0 Y:0} Mood:sleepy Friend:nobody Weapon: Drops:[{Weapon:club Chance:0.5 Then:[]} {Weapon:club Chance:0 Then:[]} {Weapon: Chance:0 Then:[]}]")
 	types, err := h.Types()
 	require.NoError(t, err)
 	assert.Equal(t, []string{
@@ -209,6 +209,7 @@ size = [1]
 		`monsters ogre, Drops, item 1, Weapon: there is no "club" in weapons`,
 		"monsters ogre, Drops, item 2, Chance: it must be a number, not text",
 		`monsters ogre, Drops, item 2, Weapon: there is no "club" in weapons`,
+		"monsters ogre, Drops, item 3, Chance: it must be a number from 0 to 1, not 1.5",
 		"monsters ogre, Size: it must be two numbers",
 	}, texts(data.Check(types, all)))
 }

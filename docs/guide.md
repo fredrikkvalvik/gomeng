@@ -4063,7 +4063,7 @@ func (l *Leaf) press(ctx script.Context, pressed script.KeyPressed) {
 
 What the parts of the package do:
 
-- **`RegisterComponent`** adds a component, and says what a new one begins with. Its fields are numbers, texts, `true` or `false`, `Vec2`, `Vec3`, and references such as `script.SoundRef`. After a field, you can say which numbers fit: `least:"0"`, `above:"0"`, `most:"100"` and `whole:"true"`.
+- **`RegisterComponent`** adds a component, and says what a new one begins with. Its fields are numbers, texts, `true` or `false`, `Vec2`, `Vec3`, and references such as `script.SoundRef`. After a field, you can say which numbers fit: `least:"0"`, `above:"0"`, `most:"100"` and `whole:"true"`. The fields of scripts and of data can have these too. A number with both a `least` and a `most` gets a slider in the editor.
 - **`Compile`** lists the functions and types that scripts use. The package is then compiled also while you develop, which makes it fast. When you change it, the editor builds the game again and goes on where it was.
 - **`NewLoader`** wraps the function that makes the system. Each running game gets one of its own, and so does each preview.
 - **`InGame`** is what a function takes that is about the whole game, like `Turn`. You can pass it `ctx`, an entity, or the `game` that a system gets.

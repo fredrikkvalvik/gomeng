@@ -76,8 +76,11 @@ func (c *checker) fields(path []string, known []api.FieldShape, fields []api.Fie
 			continue
 		}
 		if limits := known[at].Limits; limits != nil {
-			if number := numberOf(f.Value); !limits.Allows(number) {
-				c.fail(path, "it must be %v, not %v", limits, number)
+			for _, number := range value.Numbers(f.Value) {
+				if !limits.Allows(number) {
+					c.fail(path, "it must be %v, not %v", limits, number)
+					break
+				}
 			}
 		}
 		if c.table == api.SettingsTable && f.Name == "PlayerFolder" && f.Value.String != "" {
@@ -86,13 +89,6 @@ func (c *checker) fields(path []string, known []api.FieldShape, fields []api.Fie
 			}
 		}
 	}
-}
-
-func numberOf(v api.Value) float64 {
-	if v.Kind == api.KindInt {
-		return float64(v.Int)
-	}
-	return v.Float
 }
 
 func (c *checker) value(path []string, shape api.Shape, v api.Value) {
