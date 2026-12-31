@@ -356,7 +356,7 @@ raylib has a batch of its own, and changes the state of OpenGL when it empties t
 
 raylib is written in C. With `CGO_ENABLED=0`, the Go package for it has the finished library inside, unpacks it to a temporary folder when the program starts, and calls it with `libffi`. With cgo, it compiles raylib instead, which takes longer and needs header files on Linux. Both draw the same.
 
-`CGO_ENABLED=0` is set by `mise.toml`, by the tasks of a new game, by `project.Export`, and by the editor when it builds a game. The editor itself needs cgo, so its tasks and `editor/mise.toml` set 1. `./...` therefore never works for the whole module: `mise.toml` names the packages of the two halves, and a new folder at the top has to go there too.
+`CGO_ENABLED=0` is set by `mise.toml` and by `goTool` in `project`, which builds and tests games for `gomeng` and the editor. The `mise.toml` of a new game does not set it: `go install` of `gomeng` would fail in the folder of the game. The editor itself needs cgo, so its tasks and `editor/mise.toml` set 1. `./...` therefore never works for the whole module: `mise.toml` names the packages of the two halves, and a new folder at the top has to go there too.
 
 On Linux, `libffi.so.8` is missing in older systems, such as Debian 11. The package `engine/libffi` has it inside and loads it if the system has none. This must happen before the package that needs it starts, and there is no call to put in the right place. It works because Go starts packages in the order of their import paths, as soon as what they import is ready. A test watches over that.
 

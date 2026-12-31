@@ -5105,7 +5105,7 @@ You can also call Go yourself, in the folder of the game:
 CGO_ENABLED=0 go run -tags dev .
 ```
 
-`-tags dev` is for scripts that update when you save them. Without it, they are built in. `CGO_ENABLED=0` tells Go not to use a C compiler. The engine works with one too, but then a part of it is compiled first, which takes longer and needs more packages on Linux. `gomeng` sets this for you, and so does mise if it is [active in your terminal](https://mise.jdx.dev/getting-started.html).
+`-tags dev` is for scripts that update when you save them. Without it, they are built in. `CGO_ENABLED=0` tells Go not to use a C compiler. The engine works with one too, but then a part of it is compiled first, which takes longer and needs more packages on Linux. `gomeng run`, `gomeng test` and `gomeng export` do this for you.
 
 ## The examples
 
