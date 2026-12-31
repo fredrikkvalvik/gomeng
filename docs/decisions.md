@@ -296,3 +296,7 @@ Choices made after [the brief](brief.md). Where they differ, this file wins.
 | The state of the running program and a saved game are two things. The first is for reloads and belongs to the engine. The second is data that the game chooses, written by a library. This replaces `SaveGame` and `LoadGame`. | Owner's choice. There is no single way to save, and a dump of everything breaks when the game changes. |
 | Sounds have no groups. | No example used them, and their names were data in code. They can come back when a game needs them. |
 | A package is compiled in dev builds only if it brings components or a system. `saves`, `input` and `view` are interpreted. | Compiled code cannot look into the types of an interpreted script, so `Store` could not take them. |
+| A package brings its data, tools and workbench with the same API as the scripts of a game. | It can be plugged in and out, and the editor knows no package by name. |
+| Scripts stay interpreted in dev builds, although that needs a border to compiled code. | Owner's choice. A script changes while the game runs, without a build. The sharp corners are for the engine to handle, not for games. |
+| What a system draws is no entity. It lists pictures, as it lists sounds, and the engine draws them. | An entity is what a person made and can see in the editor. A system can keep thousands of its own in any form. |
+| A particle effect is data with a workbench, in a package. | Effects belong to a game. One makes them by looking at them. |
