@@ -307,3 +307,4 @@ Choices made after [the brief](brief.md). Where they differ, this file wins.
 | `gomeng new --example` takes the example out of the engine that the game gets, and `gomeng` has none inside. | The two always fit, and no list of names has to be kept. |
 | The small game of `gomeng new` is a real game in `project/newgame`, copied the same way as an example. | One way for both, and Go checks and tests its code here. |
 | Overlays, such as the outlines of colliders, are drawn by the game and switched in the editor. Playing stays in the game's own window, with all input for the game. | Owner's choice. The window and the panel show the same, and a package brings its own overlays without the editor knowing it. |
+| One component of the selected entity has its gizmos at a time: the transform, until one clicks another. | Owner's choice. Two in one place cannot be told apart, and turning kinds of them on and off would take more clicks. |

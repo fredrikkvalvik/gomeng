@@ -1,4 +1,4 @@
-# 063: Overlays
+# 063: Overlays, and handles of one component
 
 **Status:** signed off on 2026-12-31. It is built after step 2 of [plan 062](062-systems-that-draw.md), because it draws in the same way.
 
@@ -28,15 +28,29 @@ While making and testing a game, one can see what players do not: colliders, are
 - **The header of a component that has an overlay** gets a small switch beside the buttons that are there. It is the same choice as in the menu, so it counts for all of that kind. Choosing one there also turns the switch next to Play on.
 - All of them are commands in the registry, so the finder has them too.
 - The choices are kept for one person, in `editor.local.toml`.
-- **What is selected shows its collider in any case,** and one drags it to change its size. That is a gizmo, so a tag on the field asks for it, as for the others.
+- **What is selected shows its collider in any case.**
+
+## Handles of one component
+
+An overlay only shows something, and many can be on. A gizmo changes something, and two in one place are in each other's way. So one component of the selected entity has its gizmos at a time.
+
+- When an entity is selected, that is its transform: move, turn and scale, as now.
+- A click on the header of another component, or on one of its fields, gives them to that one. A click on the transform, or Esc, gives them back.
+- It is the same for components of the engine, of packages, and scripts. What they have comes from the tags on their fields.
+- A size is changed with the same handles everywhere, so the size of a collider looks and works like that of a sprite. The rule that now picks one of several sizes goes away.
+- The other components still show the outlines of their gizmos, faintly, and those cannot be dragged.
+- The header of the component is marked so that one sees it when looking for it, and not otherwise: a quiet tint, in the colors that the editor has.
+- Undo, and changing the scene or the scripts, keep the component if it is still there.
 
 ## Steps
 
 1. Overlays of systems and of the engine, in 2D and 3D, with tests in both modes. `physics2d` offers its colliders.
-2. The switches in the editor, and the size of a collider as a gizmo. The owner tries it.
-3. Guide: seeing what players do not see, and an overlay in a package of one's own. Architecture, decisions.
+2. The switches in the editor.
+3. Handles of one component, and the size of a collider. The owner tries steps 2 and 3.
+4. Guide: seeing what players do not see, an overlay in a package of one's own, and the chapter on gizmos. Architecture, decisions.
 
 ## Not now
 
+- Gizmos that a component draws and handles with code of its own. Tags on fields come first.
 - Playing inside of the editor's panel.
 - Overlays of scripts. A script can ask for them later in the same way.
