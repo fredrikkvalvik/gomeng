@@ -43,7 +43,7 @@ A timeline, a button for random variants, effects made of other effects.
 
 ## Outcome
 
-Step 1 is built, with the gizmos of the section Start in 2D. It waits for the owner. Steps 2 to 4 are not begun, but the guide, architecture and decisions have what step 1 changed.
+Step 1 is built, with the gizmos of the section Start in 2D, and the owner has reviewed it. Of step 2, Start in 3D is built, and waits for the owner. The other sections of step 2, and steps 3 and 4 are not begun, but the guide, architecture and decisions have what step 1 changed.
 
 What was chosen on the way:
 
@@ -67,7 +67,17 @@ A review before the owner tried it changed this:
 - Delete does nothing after a click on a point of a gizmo. Click the part on the left first. The same is true for **Effect > Delete**, which is the same command.
 - `EnemyIDs` is shown as "Enemy IDs".
 
+**Start in 3D** was built after the review, with these choices:
+
+- **The tip of the cone and a corner of the box are the handles that an entity in 3D has,** with an arrow for each direction and a square for the ground. A flat mouse says only two directions, and with these the user picks which. Nothing new has to be learned.
+- **The Spread has four points,** two on each of two planes through the middle of the cone. An angle needs a plane that the pointer can go around on, and one of the two always faces the user, unless they look right along the cone.
+- **The box has one corner to drag,** not eight, or the arrows would cover the effect. It is a lower one at the back right, half a particle outside of the box. With an Area and a Speed of 0, as for a flash, it would otherwise be in one place with the tip.
+- **The Direction is a whole number of degrees** around and up. While only the Speed changes, it stays the same.
+- **For every workbench:** a handle on a plane is not there while the plane is seen from its side. A drag of a few points moved one by twenty times the length of its path. The editor's own gizmos for the ground have had this rule.
+
 What is left open:
+
+- A tool that gets another entry with `Ref.Get`, changes it and stores it with `SetData` loses its numbers that are outside of their limits: they become what a new entry has. The tool's own entry is safe. A tool can only get what the game has, so mending this means keeping all data a second time, also for compiled packages. No tool in the examples or packages does it.
 
 - Turning on In 3D keeps the Direction of a part, and up in 2D is down in 3D.
 - The game does not check the limits of a script's fields in a scene that was changed by hand. For data and components it does.
@@ -82,7 +92,13 @@ In a game with effects, such as the one from the guide's chapter about explosion
 4. Click **Start**, and then another part on the left. **Start** is still selected, with the gizmos of the other part.
 5. Drag the knob next to **Spread** to the end, and the cone is a circle. Click the knob and press an arrow key. Type a number, and drag the number itself.
 6. Open **More** with the small arrow, and rest the mouse on the names of the fields.
-7. Open an effect with **In 3D**. Its background is black. It has no gizmos yet.
+7. Open an effect with **In 3D**. Its background is black. Click a part and then **Start**. If the cone is out of sight or small, zoom.
+   - Drag the arrows at the tip of the cone, and the square between them. **Direction** and **Speed** follow.
+   - Drag a point at the side of the cone until it is a ball, and back until it is a line.
+   - Drag the arrows at the corner of the box. Each changes one number of **Area**, and at 0 it stops.
+   - Turn the view and do the same from the other side, from above, and from as low as the ground.
+   - Select a part with a **Speed** and an **Area** of 0, such as a flash. The handles of the box and the cone are beside each other.
+   - Click **Look**: the box and the cone are faint, and a drag on them turns the view.
 8. Open the workbench of a tower with `mise run editor defense`. It has no sections, and works as before, with the Inspector closed.
 
 ### Review
