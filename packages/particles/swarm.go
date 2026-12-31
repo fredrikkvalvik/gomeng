@@ -49,9 +49,9 @@ type playing struct {
 // bunch has the particles of one Part.
 type bunch struct {
 	particles []particle
-	begun     bool          // the burst has been: of a part that is added later, it comes then
+	begun     bool          // those of AtOnce have come: of a part that is added later, they come then
 	due       float64       // how many should have come already, from 0 to 1
-	look      script.Sprite // what they show
+	image     script.Sprite // what they show
 }
 
 // particle is one of them. Its numbers from 0 to 1 are how much it has of what the Part says, so
@@ -93,7 +93,7 @@ func (s *Swarm) play(on script.Entity, effect EffectRef, at place) {
 	p.once = true
 	for _, part := range s.prepare(effect).parts {
 		if part.endless() {
-			s.logOnce("part of an effect left out", effect, fmt.Errorf("%q has a Rate but no Time, so it would never end: only an Emitter can have it", part.Name))
+			s.logOnce("part of an effect left out", effect, fmt.Errorf("%q has a PerSecond but no StopAfter, so it would never end: only an Emitter can have it", part.Name))
 		}
 	}
 }
@@ -238,12 +238,11 @@ func (s *Swarm) prepare(ref EffectRef) *prepared {
 		if p.EndColor != "" {
 			p.to = p.EndColor.Color()
 		}
-		if p.Look.Animation.IsSet() {
-			if sheet, ok := script.SheetOf(p.Look.Shown()); ok {
-				p.animation, p.animated = sheet.Animation(p.Look.Animation)
+		if p.Image.Animation.IsSet() {
+			if sheet, ok := script.SheetOf(p.Image.Shown()); ok {
+				p.animation, p.animated = sheet.Animation(p.Image.Animation)
 			}
 		}
-		p.Vary = script.Clamp(p.Vary, 0, 1)
 		e.parts = append(e.parts, p)
 	}
 	return e
@@ -264,7 +263,7 @@ func (s *Swarm) pass(p *playing, dt float64) bool {
 		return !p.once && !p.ended
 	}
 	for len(p.parts) < len(e.parts) {
-		p.parts = append(p.parts, bunch{look: e.parts[len(p.parts)].Look})
+		p.parts = append(p.parts, bunch{image: e.parts[len(p.parts)].Image})
 	}
 	for _, b := range p.parts[len(e.parts):] {
 		s.count -= len(b.particles)
@@ -276,7 +275,7 @@ func (s *Swarm) pass(p *playing, dt float64) bool {
 		s.count -= len(b.particles)
 		b.pass(part, dt, p.in3D)
 		s.count += len(b.particles)
-		if !p.ended && !(p.once && part.endless()) && part.Life > 0 {
+		if !p.ended && !(p.once && part.endless()) && part.Lifetime > 0 {
 			s.emit(p, b, part, dt)
 		}
 		left += len(b.particles)
@@ -290,17 +289,17 @@ func (s *Swarm) pass(p *playing, dt float64) bool {
 
 // pass moves all particles of a Part on by dt seconds.
 func (b *bunch) pass(part preparedPart, dt float64, in3D bool) {
-	if b.look != part.Look {
-		b.look = part.Look
+	if b.image != part.Image {
+		b.image = part.Image
 		for i := range b.particles {
-			b.particles[i].sprite = part.Look
+			b.particles[i].sprite = part.Image
 		}
 	}
 	if dt == 0 {
 		return
 	}
 	step := part.step(dt, in3D)
-	b.particles = slices.DeleteFunc(b.particles, func(p particle) bool { return !(p.age+dt < p.life*part.Life) })
+	b.particles = slices.DeleteFunc(b.particles, func(p particle) bool { return !(p.age+dt < p.life*part.Lifetime) })
 	for i := range b.particles {
 		b.particles[i].pass(part, step, dt)
 	}
@@ -317,12 +316,12 @@ func (part preparedPart) step(dt float64, in3D bool) step {
 	if in3D {
 		pull.Y = -part.Gravity
 	}
-	drag := part.Drag
-	if !(drag > 1e-6) {
+	slowdown := part.Slowdown
+	if !(slowdown > 1e-6) {
 		return step{1, dt, pull.Mul(dt), pull.Mul(dt * dt / 2)}
 	}
-	goes := -math.Expm1(-drag*dt) / drag
-	return step{math.Exp(-drag * dt), goes, pull.Mul(goes), pull.Mul((dt - goes) / drag)}
+	goes := -math.Expm1(-slowdown*dt) / slowdown
+	return step{math.Exp(-slowdown * dt), goes, pull.Mul(goes), pull.Mul((dt - goes) / slowdown)}
 }
 
 func (p *particle) pass(part preparedPart, s step, dt float64) {
@@ -339,27 +338,27 @@ func (p *particle) pass(part preparedPart, s step, dt float64) {
 func (s *Swarm) emit(p *playing, b *bunch, part preparedPart, dt float64) {
 	if !b.begun {
 		b.begun, b.due = true, 0
-		for range min(part.Burst, most-s.count) {
+		for range min(part.AtOnce, most-s.count) {
 			b.particles = append(b.particles, part.fresh(p.place))
 			s.count++
 		}
 	}
 	until := math.Inf(1)
-	if part.Time > 0 {
-		until = part.Delay + part.Time
+	if part.StopAfter > 0 {
+		until = part.StartAfter + part.StopAfter
 	}
-	coming := min(p.age+dt, until) - max(p.age, part.Delay)
-	if !(coming > 0) || !(part.Rate > 0) {
+	coming := min(p.age+dt, until) - max(p.age, part.StartAfter)
+	if !(coming > 0) || !(part.PerSecond > 0) {
 		return
 	}
-	b.due += coming * part.Rate
+	b.due += coming * part.PerSecond
 	whole := math.Floor(b.due)
 	b.due -= whole
 	for range int(min(whole, float64(most-s.count))) {
 		one := part.fresh(p.place)
 		// They come one after the other, so some have been there for a while already.
 		passed := rand.Float64() * coming
-		if !(passed < one.life*part.Life) {
+		if !(passed < one.life*part.Lifetime) {
 			continue
 		}
 		one.pass(part, part.step(passed, p.in3D), passed)
@@ -370,13 +369,13 @@ func (s *Swarm) emit(p *playing, b *bunch, part preparedPart, dt float64) {
 
 // fresh returns a new particle.
 func (part preparedPart) fresh(at *place) particle {
-	vary := func() float64 { return 1 - part.Vary*rand.Float64() }
+	vary := func() float64 { return 1 - part.Randomness*rand.Float64() }
 	begin := script.Vec3{X: part.Area.X * (rand.Float64() - 0.5), Y: part.Area.Y * (rand.Float64() - 0.5), Z: part.Area.Z * (rand.Float64() - 0.5)}
 	p := particle{
 		place: at, at: at.turn(begin), speed: at.turn(part.direction(at.in3D)).Mul(part.Speed * vary()),
-		life: vary(), size: vary(), spin: vary(), sprite: part.Look,
+		life: vary(), size: vary(), spin: vary(), sprite: part.Image,
 	}
-	if part.Turned == TurnedAny {
+	if part.Facing == FacingAny {
 		p.angle = 360 * rand.Float64()
 	}
 	return p
@@ -384,20 +383,17 @@ func (part preparedPart) fresh(at *place) particle {
 
 // direction returns one that a new particle can go in, with a length of 1.
 func (part preparedPart) direction(in3D bool) script.Vec3 {
-	way, spread := part.Way, script.Clamp(part.Spread, 0, 180)
 	if !in3D {
-		way.Z = 0
-	}
-	if way.Length() == 0 {
-		way, spread = script.Vec3{X: 1}, 180
-	}
-	way = way.Unit()
-	if !in3D {
-		at := script.Vec2{X: way.X, Y: way.Y}.Rotated(spread * (2*rand.Float64() - 1))
+		at := wayOf(part.Part).Rotated(part.Spread * (2*rand.Float64() - 1))
 		return script.Vec3{X: at.X, Y: at.Y}
 	}
+	way := part.Direction
+	if way.Length() == 0 {
+		way.Z = 1
+	}
+	way = way.Unit()
 	// Any height on the cap of a ball is as likely as another.
-	along := 1 - rand.Float64()*(1-math.Cos(spread*math.Pi/180))
+	along := 1 - rand.Float64()*(1-math.Cos(part.Spread*math.Pi/180))
 	beside := way.Cross(script.Vec3{Y: 1})
 	if beside.Length() < 0.1 {
 		beside = way.Cross(script.Vec3{X: 1})
@@ -409,13 +405,13 @@ func (part preparedPart) direction(in3D bool) script.Vec3 {
 }
 
 // endless says if the part goes on for as long as its Emitter.
-func (p *Part) endless() bool { return p.Rate > 0 && !(p.Time > 0) }
+func (p *Part) endless() bool { return p.PerSecond > 0 && !(p.StopAfter > 0) }
 
 // comingFor returns how many seconds new particles come for, without the parts that never end.
 func (e *Effect) comingFor() (seconds float64) {
 	for i := range e.Parts {
-		if p := &e.Parts[i]; p.Rate > 0 && p.Time > 0 {
-			seconds = max(seconds, max(p.Delay, 0)+p.Time)
+		if p := &e.Parts[i]; p.PerSecond > 0 && p.StopAfter > 0 {
+			seconds = max(seconds, p.StartAfter+p.StopAfter)
 		}
 	}
 	return seconds
@@ -427,13 +423,13 @@ func (e *Effect) seconds() (seconds float64) {
 	for i := range e.Parts {
 		p := &e.Parts[i]
 		coming := 0.
-		if p.Rate > 0 {
-			coming = max(p.Delay, 0) + p.Time
+		if p.PerSecond > 0 {
+			coming = p.StartAfter + p.StopAfter
 		}
 		if p.endless() {
 			coming += lasting
 		}
-		seconds = max(seconds, coming+p.Life)
+		seconds = max(seconds, coming+p.Lifetime)
 	}
 	return seconds
 }
@@ -446,7 +442,7 @@ func (s *Swarm) Pictures() []script.Picture {
 			Under: p.place.under, Position: script.Vec2{X: p.place.at.X, Y: p.place.at.Y}, Offset: script.Vec2{X: p.at.X, Y: p.at.Y},
 			Rotation: p.angle, Size: size, Sprite: p.sprite, Tint: tint, Glow: part.Glow, Layer: p.place.layer + e.Layer,
 		}
-		if part.Turned == TurnedFlight {
+		if part.Facing == FacingFlight {
 			one.Rotation += script.Vec2{X: p.speed.X, Y: p.speed.Y}.Angle()
 		}
 		s.flat = append(s.flat, one)
@@ -462,7 +458,7 @@ func (s *Swarm) Pictures3D() []script.Picture3D {
 			Under: p.place.under, Position: p.place.at.Add(p.at),
 			Rotation: p.angle, Size: size, Sprite: p.sprite, Tint: tint, Glow: part.Glow, Layer: p.place.layer + e.Layer,
 		}
-		if part.Turned == TurnedFlight {
+		if part.Facing == FacingFlight {
 			one.Along = p.speed
 		}
 		s.in3D = append(s.in3D, one)
@@ -481,10 +477,10 @@ func (s *Swarm) each(in3D bool, do func(e *prepared, part preparedPart, p *parti
 			part, particles := e.parts[i], playing.parts[i].particles
 			for j := range particles {
 				p := &particles[j]
-				lived := script.Clamp(p.age/(p.life*part.Life), 0, 1)
+				lived := script.Clamp(p.age/(p.life*part.Lifetime), 0, 1)
 				size := p.size
-				if len(part.Scale) > 0 {
-					size *= part.Scale.At(lived)
+				if len(part.SizeOverLife) > 0 {
+					size *= part.SizeOverLife.At(lived)
 				}
 				if both := part.Size.Mul(size); both.X > 0 && both.Y > 0 { // none is that of the image
 					do(e, part, p, both, part.from.Mix(part.to, lived))

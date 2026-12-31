@@ -309,6 +309,8 @@ Choices made after [the brief](brief.md). Where they differ, this file wins.
 | Particles read their effect again in every update, and keep only what is their own, such as how much of the `Speed` each has. | A change in the editor shows at once in those that are in the air. |
 | A row that a user adds is one that works at once: a copy of the last one, or what a new entry has. | With only zeros, there is nothing to see and nothing to start from. |
 | A game has at most 5000 particles. | It stops an effect that has gone wrong. How fast a game is depends more on how much of the screen they cover, which no number of particles can limit. |
+| Particles that go everywhere have a `Spread` of 180. | Owner's choice. A `Direction` of zero for that was a rule one had to know, and made the `Spread` do nothing. |
+| Only numbers with natural ends have a highest value, such as a `Spread`. A `Lifetime` or a `Speed` has none, and so no slider. | A limit that is only there for a slider would stop somebody. |
 | Particles are in the scene, and not under what made them. | They stay behind when it moves, and live on when it is gone. |
 | `gomeng new --example` takes the example out of the engine that the game gets, and `gomeng` has none inside. | The two always fit, and no list of names has to be kept. |
 | The small game of `gomeng new` is a real game in `project/newgame`, copied the same way as an example. | One way for both, and Go checks and tests its code here. |

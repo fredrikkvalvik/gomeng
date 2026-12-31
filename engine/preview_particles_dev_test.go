@@ -33,7 +33,7 @@ func TestPreviewOfParticles(t *testing.T) {
 	try := func(how func(e *particles.Effect)) {
 		t.Helper()
 		// That of a new effect, which the entry has nothing of its own for.
-		part := particles.Part{Burst: 30, Life: 1, Speed: 100, Size: api.Vec2{X: 6, Y: 6}}
+		part := particles.Part{AtOnce: 30, Lifetime: 1, Spread: 180, Speed: 100, Size: api.Vec2{X: 6, Y: 6}}
 		e := particles.Effect{Parts: []particles.Part{part}}
 		how(&e)
 		v, err := value.Of(e.Parts)
@@ -48,12 +48,12 @@ func TestPreviewOfParticles(t *testing.T) {
 	assert.Greater(t, b.p.first.Screen.Max.X, 45*16., "there is room for all of it")
 	age := seen().flat[0].Offset.Length()
 
-	try(func(e *particles.Effect) { e.Parts[0].Glow, e.Parts[0].Size.X, e.Parts[0].Vary = true, 12, 0 })
+	try(func(e *particles.Effect) { e.Parts[0].Glow, e.Parts[0].Size.X, e.Parts[0].Randomness = true, 12, 0 })
 	wait(1)
 	assert.InDelta(t, 2, seen().flat[0].Size.X/seen().flat[0].Size.Y, 1e-6, "those that are there have changed")
 	assert.True(t, seen().flat[0].Glow)
 	assert.Greater(t, seen().flat[0].Offset.Length(), age, "it goes on")
-	try(func(e *particles.Effect) { e.Parts[0].Burst = 7 })
+	try(func(e *particles.Effect) { e.Parts[0].AtOnce = 7 })
 	wait(70)
 	assert.Empty(t, seen().flat, "a short rest")
 	wait(30)
@@ -70,6 +70,27 @@ func TestPreviewOfParticles(t *testing.T) {
 	})
 	wait(1)
 	assert.Len(t, seen().flat, 7+30, "a part that the workbench adds can be seen at once")
+	done, err = g.scripts.RunTool(api.ToolCall{
+		Tool: bench.ID, Key: "fresh", Fields: done.Changed,
+		Selected: []string{"1", "Start/Tip"}, Act: api.ToolAct{Kind: api.ToolDrag, ID: "Part/Start/Tip", Places: []api.Vec3{{X: 100}}},
+	})
+	require.NoError(t, err)
+	require.Len(t, done.Changed, 1)
+	var parts []particles.Part
+	require.NoError(t, value.Into(done.Changed[0].Value, &parts))
+	require.Len(t, parts, 2)
+	assert.InDelta(t, 100, parts[0].Speed, 1e-6)
+	assert.Equal(t, api.Vec3{X: 1}, parts[1].Direction, "the gizmos work across the border of compiled code")
+
+	// A few quick sparks do not make the rest small.
+	wide := func(sparks int) float64 {
+		try(func(e *particles.Effect) {
+			e.Parts = append(e.Parts, particles.Part{AtOnce: sparks, Lifetime: 1, Speed: 5000, Size: api.Vec2{X: 2, Y: 2}})
+		})
+		wait(1)
+		return b.p.first.Screen.Max.X - b.p.first.Screen.Min.X
+	}
+	assert.InDelta(t, wide(0), wide(10), 0.25*wide(0))
 
 	b.change(func(w *editorlink.Preview) {
 		w.Try = data.SetField{Table: "effects", Key: "fresh", Field: "In3D", Value: api.Value{Kind: api.KindBool, Bool: true}}

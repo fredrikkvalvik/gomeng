@@ -109,11 +109,65 @@ func TestAddAPart(t *testing.T) {
 	require.Len(t, b.effect.Parts, 2)
 	for i, reach := range []float64{100, 8} {
 		p := b.effect.Parts[i]
-		assert.NotZero(t, p.Burst)
-		assert.NotZero(t, p.Life)
+		assert.NotZero(t, p.AtOnce)
+		assert.NotZero(t, p.Lifetime)
 		assert.Equal(t, reach, p.Speed)
 		assert.NotZero(t, p.Size.X)
 	}
+}
+
+// drag moves a handle of the section Start, which the editor selects first.
+func (b *bench) drag(handle string, x, y float64) {
+	b.t.Helper()
+	b.selected = []string{b.selected[0], "Start/" + handle}
+	b.act(api.ToolAct{Kind: api.ToolDrag, ID: "Part/Start/" + handle, Places: []api.Vec3{{X: x, Y: y}}})
+}
+
+// at returns where a handle is.
+func (b *bench) at(handle string) script.Vec2 {
+	b.t.Helper()
+	for _, m := range b.look.Marks {
+		if m.ID == "Part/Start/"+handle {
+			return script.Vec2{X: m.Points[0].X, Y: m.Points[0].Y}
+		}
+	}
+	require.Fail(b.t, "there is no handle "+handle)
+	return script.Vec2{}
+}
+
+// A cone and a box show where the particles begin and fly to, and shape that.
+func TestShapeTheStart(t *testing.T) {
+	b := benchFor(t, "smoke", "fire")
+	b.pick("1")
+	b.effect.Parts[1].Lifetime = 2
+	b.drag("Tip", 0, -100)
+	fire := func() particles.Part { return b.effect.Parts[1] }
+	assert.Equal(t, 50., fire().Speed, "it is there after 2 seconds")
+	assert.Equal(t, script.Vec3{Y: -1}, fire().Direction)
+	b.shows("smoke", "fire*")
+	b.drag("Tip", 0, -300)
+	assert.Equal(t, 150., fire().Speed)
+	assert.Equal(t, script.Vec3{Y: -1}, fire().Direction)
+
+	b.drag("Side 2", 100, -100)
+	assert.Equal(t, 45., fire().Spread)
+	near(t, script.Vec2{X: 240}.Rotated(-45), b.at("Side 2"))
+	near(t, script.Vec2{X: 240}.Rotated(-135), b.at("Side 1"))
+	b.drag("Side 1", 0, 10)
+	assert.Equal(t, 180., fire().Spread, "all around")
+
+	b.drag("Corner 3", 30, 12.3456)
+	assert.Equal(t, script.Vec3{X: 60, Y: 24.7}, fire().Area)
+	near(t, script.Vec2{X: -30, Y: 12.35}, b.at("Corner 4"))
+
+	b.drag("Tip", 0, 0)
+	assert.Zero(t, fire().Speed)
+	assert.Equal(t, script.Vec3{Y: -1}, fire().Direction, "it stays, for later")
+	assert.Zero(t, b.effect.Parts[0].Speed, "the other part is as before")
+
+	b.effect.In3D = true
+	b.act(api.ToolAct{})
+	assert.Empty(t, b.look.Marks)
 }
 
 // Every field of a Part can be changed in the workbench.

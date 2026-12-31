@@ -6,6 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 
 	"github.com/fredrikkvalvik/gomeng/editor/editortest"
+	"github.com/fredrikkvalvik/gomeng/engine/script"
 	"github.com/fredrikkvalvik/gomeng/packages/particles"
 )
 
@@ -15,8 +16,8 @@ var bursting = yard.With("data/effects.toml", `format = 1
 [[entry]]
 key = "boom"
 parts = [
-	{ name = "smoke", burst = 5, life = 2.0, size = [9.0, 9.0] },
-	{ name = "fire", burst = 20, life = 1.0, size = [4.0, 4.0] },
+	{ name = "smoke", atOnce = 5, lifetime = 2.0, size = [9.0, 9.0] },
+	{ name = "fire", atOnce = 20, lifetime = 1.0, direction = [1.0, 0.0, 0.0], speed = 3.0, area = [2.0, 2.0, 0.0], size = [4.0, 4.0] },
 ]
 `)
 
@@ -31,7 +32,7 @@ func TestAddAPartInTheInspector(t *testing.T) {
 					remove()
 					assert.Empty(t, listOf[particles.Part](t, boom, "Parts"))
 					parts.Click("Add")
-					assert.Equal(t, 30, listOf[particles.Part](t, boom, "Parts")[0].Burst)
+					assert.Equal(t, 30, listOf[particles.Part](t, boom, "Parts")[0].AtOnce)
 				})
 			})
 		})
@@ -46,20 +47,20 @@ func TestTheWorkbenchOfParticles(t *testing.T) {
 			e.Panel("Parts", func(rows *editortest.Scope) { rows.Click(name) })
 		}
 		// shows says which row is selected, and what the panel with its fields has.
-		shows := func(name, burst string) {
+		shows := func(name, atOnce string) {
 			t.Helper()
 			e.Panel("Parts", func(rows *editortest.Scope) { assert.True(t, rows.IsSelected(name)) })
 			e.Panel("Part", func(part *editortest.Scope) {
 				assert.Equal(t, name, part.Value("Name"))
-				assert.Equal(t, burst, part.Value("Burst"))
+				assert.Equal(t, atOnce, part.Value("At Once"))
 			})
 		}
 		shows("smoke", "5")
 		e.Panel("Part", func(part *editortest.Scope) {
-			assert.Equal(t, "how many there are at once at the start", part.Description("Burst"))
-			part.Fill("Burst", "6")
+			assert.Equal(t, "how many particles come together at the start, as in an explosion", part.Description("At Once"))
+			part.Fill("At Once", "6")
 		})
-		assert.Equal(t, 6, parts()[0].Burst)
+		assert.Equal(t, 6, parts()[0].AtOnce)
 		click("fire")
 		shows("fire", "20")
 		e.Panel("Part", func(part *editortest.Scope) { part.Fill("Name", "flames") })
@@ -81,5 +82,41 @@ func TestTheWorkbenchOfParticles(t *testing.T) {
 		shows("smoke", "6")
 		e.Press("cmd+d")
 		assert.Len(t, parts(), 2)
+	})
+}
+
+// The gizmos are of the part whose row is selected, also after a click on one of them or beside
+// them, and the section that has them stays the same for another part.
+func TestShapeAnEffect(t *testing.T) {
+	inWorkbench(t, bursting, "effects", "boom", func(t *testing.T, e *editortest.Editor, boom *editortest.Entry) {
+		fire := func() particles.Part { return listOf[particles.Part](t, boom, "Parts")[1] }
+		assert.False(t, e.Sees("Inspector"))
+		e.Panel("Parts", func(rows *editortest.Scope) { rows.Click("fire") })
+		e.Panel("Part", func(part *editortest.Scope) {
+			assert.True(t, part.Sees("Size over Life"))
+			assert.False(t, part.Sees("Randomness"), "it is in More")
+			part.Click("Start")
+		})
+		e.Hold(editortest.InPreview(3, 0), func(d *editortest.Drag) {
+			d.To(editortest.InPreview(0, -2))
+			assert.NotNil(t, e.Game.Preview().Try, "it can be seen at once")
+		})
+		assert.Equal(t, 2.0, fire().Speed)
+		assert.Equal(t, script.Vec3{Y: -1}, fire().Direction)
+		e.Drag(editortest.InPreview(1, 1), editortest.InPreview(2, 1.5))
+		assert.Equal(t, script.Vec3{X: 4, Y: 3}, fire().Area)
+		e.Click(editortest.InPreview(4, 2))
+		e.Panel("Part", func(part *editortest.Scope) {
+			assert.Equal(t, "fire", part.Value("Name"))
+			part.Click("Look")
+		})
+		before := fire()
+		e.Drag(editortest.InPreview(0, -2), editortest.InPreview(0, -3))
+		assert.Equal(t, before, fire(), "another section is selected")
+
+		e.Panel("Parts", func(rows *editortest.Scope) { rows.Click("smoke") })
+		e.Panel("Parts", func(rows *editortest.Scope) { rows.Click("fire") })
+		e.Drag(editortest.InPreview(0, -2), editortest.InPreview(0, -3))
+		assert.Equal(t, before, fire(), "it stays the same one")
 	})
 }

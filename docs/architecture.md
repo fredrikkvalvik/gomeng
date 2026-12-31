@@ -555,13 +555,14 @@ All components but `Script` and `Tilemap` are in `engine/api`, because scripts r
 
 - `playing` is one effect that plays. It has a `bunch` of particles for each `Part`, in the order of the parts, which is the order of the pictures.
 - A `particle` has its place, its speed, its age, and numbers from 0 to 1 for how much it has of what the `Part` says. The rest comes from the data, which `prepare` reads once per update for each effect. So a change in the editor counts for those in the air.
-- `step` has the exact movement with `Drag` and `Gravity` over some time, so the number of updates does not matter.
+- `step` has the exact movement with `Slowdown` and `Gravity` over some time, so the number of updates does not matter.
 - `place.go` finds where particles begin: in the scene, or under the closest parent that is `Fixed`, has a `DepthSort` or is 3D. In 2D, `Picture.Position` is where the effect was, and `Offset` how far the particle is from there. So a `DepthSort` sorts the whole effect as one.
 - What plays ends with the run of its scene, see `Running.Run`. It gets the player's time, times the speed of the game unless its entity is `Realtime`. `Swarm` has no state for a reload, so that drops all of it.
 - `Play` leaves out parts that would never end, and the log says each problem once. `most` is the highest number of particles in a game.
-- A `bunch` knows if its `Burst` has been, so that of a part which is added while the effect plays comes at once.
-- The workbench in `workbench.go` selects a part by its place in the list. `selected` finds that, or the closest one that there is, and selects it, so both panels always agree.
-- The preview in `preview.go` hands the effect to the `Swarm` of its own small game, which starts it again and again. It uses neither `Show` nor `Spawn`, so nothing starts over when a value changes. `Effect.reach` is what it gives to `Around`.
+- A `bunch` knows if its `AtOnce` has been, so that of a part which is added while the effect plays comes at once.
+- The workbench in `workbench.go` selects a part by its place in the list. `selected` finds that, or the closest one that there is, and selects it, so both panels always agree. The names of handles are not numbers, so it passes over them. `showPart` has a section for each group of fields.
+- `gizmos.go` draws the section Start in 2D, with the handles that change it. `step` says how far a particle gets, so the cone ends where the particles do.
+- The preview in `preview.go` hands the effect to the `Swarm` of its own small game, which starts it again and again. It uses neither `Show` nor `Spawn`, so nothing starts over when a value changes. `Effect.reach` is what it gives to `Around`: a size that has the parts which cover most of the picture, so a few quick sparks may leave it.
 
 ## What stays when the game is closed
 

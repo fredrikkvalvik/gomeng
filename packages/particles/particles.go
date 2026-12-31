@@ -22,7 +22,7 @@ import (
 func init() {
 	script.RegisterData("effects", func() Effect { return Effect{Parts: []Part{firstPart(false)}} })
 	script.RegisterComponent(func() Emitter { return Emitter{} })
-	script.Compile(New, Play, PlayAt, PlayAt3D, Effect{}, Part{}, Turned(""), EffectRef{}, Emitter{})
+	script.Compile(New, Play, PlayAt, PlayAt3D, Effect{}, Part{}, Facing(""), EffectRef{}, Emitter{})
 }
 
 // Effect is what particles look like and what they do.
@@ -32,60 +32,62 @@ type Effect struct {
 	Layer int    // higher ones are in front; it is added to that of the entity
 }
 
-// Part is one kind of particles in an Effect.
+// Part is one kind of particles in an Effect. Its fields are in the order of the workbench, and
+// their comments are what a user reads there.
 type Part struct {
-	Name string        // only for people
-	Look script.Sprite // an image or an animation; empty for a plain rectangle
+	Name string // what you call it, such as smoke
 
-	Burst int     // how many there are at once at the start
-	Rate  float64 // how many more come in a second
-	Delay float64 // seconds until those of Rate begin to come
-	Time  float64 // seconds that they keep coming; 0 for as long as there is an Emitter
-	Life  float64 // seconds that each one is there
+	Image        script.Sprite   // the picture of each particle; empty for a plain rectangle
+	Size         script.Vec2     `least:"0"` // how wide and high each particle is, in units
+	SizeOverLife script.Curve    // how a particle grows or shrinks: 1 is its full Size; empty for always that
+	Color        script.HexColor // the color it begins with; empty for white
+	EndColor     script.HexColor // the color it has at the end; see-through lets it fade away, and empty keeps the first
+	Glow         bool            // adds light to what is behind it, as fire does
 
-	Area   script.Vec3 // the size of the box that they begin in; zero for a point
-	Way    script.Vec3 // the direction they go in, turned as the entity is; zero for all directions
-	Spread float64     // how many degrees they can be off the Way, to every side
+	AtOnce    int     `least:"0"` // how many particles come together at the start, as in an explosion
+	PerSecond float64 `least:"0"` // how many more come every second, as in a flame
+	Lifetime  float64 `least:"0"` // how many seconds each particle can be seen
 
-	Speed   float64 // units per second at the start
-	Drag    float64 // how fast they lose their speed; 0 for never, and 5 for almost at once
-	Gravity float64 // how much faster they fall every second; below 0 they rise
+	Area      script.Vec3 `least:"0"` // how large the box is that they begin in; 0 for a single point
+	Direction script.Vec3 // where they fly to; all 0 is to the right, and to the front in 3D
+	Spread    float64     `least:"0" most:"180"` // how many degrees they fly beside the Direction: 0 for a straight line, 180 for all around
+	Speed     float64     `least:"0"`            // how fast they are at the start, in units per second
 
-	Turned Turned  // how the picture is turned: upright, any way, or along its flight
-	Spin   float64 // degrees that it turns in a second
+	Slowdown float64 `least:"0" most:"10"` // how quickly they lose their speed: 0 for never, 5 for almost at once
+	Gravity  float64 // how strongly they are pulled down; below 0 they rise, as smoke does
+	Facing   Facing  // how each picture is turned: upright, in any way, or along its flight
+	Spin     float64 // how many degrees each picture turns in a second; below 0 is the other way
 
-	Size     script.Vec2     // in units
-	Scale    script.Curve    // what the Size is multiplied with during the Life; empty for always 1
-	Color    script.HexColor // at the start; empty for white
-	EndColor script.HexColor // at the end of the Life; empty for the same Color
-	Glow     bool            // it adds light to what is behind it, as fire does
-	Vary     float64         // how much less Speed, Life, Size and Spin some have: 0 for all the same, 1 for down to nothing
+	Randomness float64 `least:"0" most:"1"` // how different they are in Speed, Lifetime, Size and Spin: 0 for all the same
+	StartAfter float64 `least:"0"`          // how many seconds to wait before those of Per Second come
+	StopAfter  float64 `least:"0"`          // for how many seconds those of Per Second keep coming; 0 for as long as there is an Emitter
 }
 
-// Turned says how the pictures of particles are turned.
-type Turned string
+// Facing says how the pictures of particles are turned.
+type Facing string
 
 // The ways that there are.
 const (
-	TurnedUpright Turned = "upright"
-	TurnedAny     Turned = "any"    // each one is turned another way
-	TurnedFlight  Turned = "flight" // the right side of the picture is in front
+	FacingUpright Facing = "upright"
+	FacingAny     Facing = "any"    // each one is turned another way
+	FacingFlight  Facing = "flight" // the right side of the picture is in front
 )
 
 // Choices are for the editor.
-func (Turned) Choices() []string {
-	return []string{string(TurnedUpright), string(TurnedAny), string(TurnedFlight)}
+func (Facing) Choices() []string {
+	return []string{string(FacingUpright), string(FacingAny), string(FacingFlight)}
 }
 
 // firstPart is what a new Effect has, and what the workbench adds, so that there is something to
 // see at once.
 func firstPart(in3D bool) Part {
 	p := Part{
-		Name: "sparks", Burst: 30, Life: 1, Speed: 100, Drag: 2, Turned: TurnedAny,
-		Size: script.Vec2{X: 6, Y: 6}, Color: "#ffcc00", EndColor: "#ff330000", Glow: true, Vary: 0.7,
+		Name: "sparks", Size: script.Vec2{X: 6, Y: 6}, Color: "#ffcc00", EndColor: "#ff330000", Glow: true,
+		AtOnce: 30, Lifetime: 1, Direction: script.Vec3{Y: -1}, Spread: 180, Speed: 100,
+		Slowdown: 2, Facing: FacingAny, Randomness: 0.7,
 	}
-	if in3D { // where a unit is a metre
-		p.Speed, p.Size = 8, script.Vec2{X: 0.3, Y: 0.3}
+	if in3D { // where a unit is a metre, and up is the other way
+		p.Speed, p.Size, p.Direction = 8, script.Vec2{X: 0.3, Y: 0.3}, script.Vec3{Y: 1}
 	}
 	return p
 }
@@ -102,7 +104,7 @@ type Emitter struct {
 func New() script.Loader { return script.NewLoader(func() *Swarm { return newSwarm() }) }
 
 // Play plays an effect once, where the entity is now. A part that would never end is left out:
-// one with a Rate and no Time.
+// one with a PerSecond and no StopAfter.
 func Play(on script.Subject, effect EffectRef) {
 	e, there := on.Game().Entity(on.Ref())
 	if !there {
