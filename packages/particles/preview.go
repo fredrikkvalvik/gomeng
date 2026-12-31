@@ -45,7 +45,11 @@ func (e *Effect) reach() float64 {
 			area.Z = 0
 		}
 		s := preparedPart{Part: p}.step(p.Lifetime, e.In3D)
-		covers := (float64(p.AtOnce) + p.PerSecond*p.Lifetime) * size.X * size.Y
+		coming := p.Lifetime // those that are there together have come in this many seconds
+		if p.StopAfter > 0 {
+			coming = min(coming, p.StopAfter)
+		}
+		covers := (float64(p.AtOnce) + p.PerSecond*coming) * size.X * size.Y
 		parts = append(parts, extent{area.Length() + 2*p.Speed*s.goes + 2*s.fall.Length() + max(size.X, size.Y), covers})
 		all += covers
 	}

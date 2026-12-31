@@ -83,14 +83,15 @@ func TestPreviewOfParticles(t *testing.T) {
 	assert.Equal(t, api.Vec3{X: 1}, parts[1].Direction, "the gizmos work across the border of compiled code")
 
 	// A few quick sparks do not make the rest small.
-	wide := func(sparks int) float64 {
-		try(func(e *particles.Effect) {
-			e.Parts = append(e.Parts, particles.Part{AtOnce: sparks, Lifetime: 1, Speed: 5000, Size: api.Vec2{X: 2, Y: 2}})
-		})
+	wide := func(sparks particles.Part) float64 {
+		sparks.Lifetime, sparks.Speed, sparks.Size = 1, 5000, api.Vec2{X: 2, Y: 2}
+		try(func(e *particles.Effect) { e.Parts = append(e.Parts, sparks) })
 		wait(1)
 		return b.p.first.Screen.Max.X - b.p.first.Screen.Min.X
 	}
-	assert.InDelta(t, wide(0), wide(10), 0.25*wide(0))
+	alone := wide(particles.Part{})
+	assert.InDelta(t, alone, wide(particles.Part{AtOnce: 10}), 0.25*alone)
+	assert.InDelta(t, alone, wide(particles.Part{PerSecond: 60, StopAfter: 0.05}), 0.25*alone, "only a few of these come")
 
 	b.change(func(w *editorlink.Preview) {
 		w.Try = data.SetField{Table: "effects", Key: "fresh", Field: "In3D", Value: api.Value{Kind: api.KindBool, Bool: true}}
