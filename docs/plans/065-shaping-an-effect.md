@@ -43,7 +43,7 @@ A timeline, a button for random variants, effects made of other effects.
 
 ## Outcome
 
-Step 1 is built, with the gizmos of the section Start in 2D, and the owner has reviewed it. Of step 2, Start in 3D is built, and waits for the owner. The other sections of step 2, and steps 3 and 4 are not begun, but the guide, architecture and decisions have what step 1 changed.
+Step 1 is built, with the gizmos of the section Start in 2D, and the owner has reviewed it. Of step 2, Start in 3D is built and reviewed too. The other sections of step 2, and steps 3 and 4 are not begun, but the guide, architecture and decisions have what step 1 changed.
 
 What was chosen on the way:
 
@@ -105,3 +105,5 @@ In a game with effects, such as the one from the guide's chapter about explosion
 ### Review
 
 **Step 1, 2026-12-31:** the owner tried it and likes it a lot, above all that each section has its own gizmos. They opened a 3D effect first and missed the gizmos there, so the section Start in 3D comes next, and the gizmos of the other sections after that.
+
+**Start in 3D, 2026-12-31:** the owner asked for steps on the Spread, with circles that show them, and for turning and stretching the cone instead of moving its end. They like all three. The two points that turn the cone looked unclear in a picture, but the circles that come with the pointer explain them at once.
