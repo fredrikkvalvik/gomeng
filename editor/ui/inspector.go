@@ -82,7 +82,8 @@ type row struct {
 	readOnly  bool   // the component cannot be removed; for a spriteRow and a referenceRow, nothing else can be chosen
 	script    string // the name of the script that the header is for, if it is for one
 	entity    string
-	component int // its index, or scene.TransformIndex
+	component int      // its index, or scene.TransformIndex
+	overlays  []string // the names of those for the component
 }
 
 // numbers says how many a row has next to each other, or 0 if it is no such row.

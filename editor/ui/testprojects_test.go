@@ -654,6 +654,8 @@ type Walker struct {
 
 func (w *Walker) ScriptName() string { return "Walker" }
 
+func (w *Walker) Overlay(_ script.Context, lines script.Lines) { lines.Circle(script.Vec2{}, w.Sight) }
+
 // Guard is a script with a gizmo of each kind.
 type Guard struct {
 	Sight float64     `gizmo:"radius"`

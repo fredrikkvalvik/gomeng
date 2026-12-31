@@ -48,6 +48,7 @@ func (m *model) register() {
 		{id: "go-to", label: "Go to Anything…", keys: mainKey("p"), do: just(m.finder.start)},
 		{id: "find", label: "Search the List", keys: mainKey("f"), do: just(m.findEntity)},
 	}, viewCommands(m.workbench))...)
+	m.addCommands(overlayMenu, m.overlayCommands(nil)...) // followOverlays adds those of the game
 	m.addCommands(panelMenu, append(panelCommands(m.workbench),
 		command{id: "share-panels", label: "Use These Panels for the Project", do: just(func() { m.report(m.panels.share(m.panels.layout.Get())) })})...)
 

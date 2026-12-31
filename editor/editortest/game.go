@@ -68,6 +68,7 @@ type run struct {
 	written   []string                 // the names of the scripts that are only in the project's files
 	selected  string
 	show      protocol.Show
+	overlays  protocol.ShowOverlays
 	previews  map[int]protocol.ShowPreview // those that the editor shows, by their ID
 	begun     int                          // how often one of them has begun
 	handles   []api.PreviewHandle          // in every preview
@@ -258,6 +259,9 @@ func (g *Game) answer(r *run, m protocol.Message) (answers []protocol.Message) {
 		r.data = edited
 	case protocol.Show:
 		r.show = m
+	case protocol.ShowOverlays:
+		r.overlays = m
+		return nil
 	case protocol.ShowPreview:
 		if m.Space.X <= 0 || m.Space.Y <= 0 {
 			delete(r.previews, m.ID)

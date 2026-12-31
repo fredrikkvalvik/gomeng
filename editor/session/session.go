@@ -66,6 +66,7 @@ type View struct {
 	Components *scene.Catalogue
 	Told       bool
 	Comments   project.Comments // what the code says about the fields of all these, a moment later
+	Overlays   Overlays         // that the user has chosen
 	Unsaved    bool             // the scene or some data differs from its file
 	// UnsavedScenes are the names of the scenes and templates among them.
 	UnsavedScenes []string
@@ -143,7 +144,8 @@ type Session struct {
 	awaited     *awaitedScript // nil if there is none
 	changes     []change       // sent to game, or for the one that takes over
 	lastID      int
-	show        protocol.Show          // the pictures that the window wants
+	show        protocol.Show // the pictures that the window wants
+	overlays    Overlays
 	thumbnail   protocol.DrawThumbnail // has a File until the game has drawn it
 	lastPick    int
 	picked      func(*protocol.Placement) // waits for the answer to it
@@ -184,6 +186,7 @@ func Start(from Launcher, dir string, out Output) *Session {
 		done: make(chan struct{}), runAgain: make(chan struct{}, 1), typesCame: make(chan struct{}, 1), components: scene.EngineTypes(),
 	}
 	s.Workbench = &Workbench{s: s, out: out}
+	s.overlays = s.settings.overlays()
 	go func() {
 		defer close(s.done)
 		defer from.Clean()
@@ -418,6 +421,9 @@ func (s *Session) takeOver(next, current *game) error {
 		s.send(protocol.Play{Playing: s.playing})
 		if s.show.Space != (image.Point{}) {
 			s.send(s.show)
+		}
+		if s.overlays.On {
+			s.send(s.overlays.message())
 		}
 		for _, w := range s.all() {
 			if w.preview.Space != (image.Point{}) {
@@ -691,7 +697,7 @@ func (s *Session) view() View {
 		Phase: s.phase, Rebuilding: s.building && s.phase == Running, Playing: s.playing,
 		Project: filepath.Base(s.dir), Dir: s.dir, Scenes: s.scenes, Templates: s.templates, Names: s.names,
 		Scripts: s.scripts, Files: s.files, Changed: s.times, Unsaved: slices.ContainsFunc(s.documents(), isUnsaved),
-		Components: s.components, Comments: s.comments,
+		Components: s.components, Comments: s.comments, Overlays: s.overlays,
 	}
 	if s.data.types != nil {
 		v.Types, v.Told = *s.data.types, true

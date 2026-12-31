@@ -21,6 +21,7 @@ type controls interface {
 	Select(id string)
 	SetPlaying(playing bool)
 	ShowPictures(show protocol.Show)
+	ShowOverlays(overlays session.Overlays)
 	ShowPreview(show protocol.ShowPreview)
 	DrawThumbnail(file string, side int)
 	Pick(at api.Vec2, picked func(*protocol.Placement))
@@ -97,6 +98,9 @@ type model struct {
 	finder    *finder
 	snapping  *snapping
 
+	overlays   *fluidui.Property[session.Overlays]
+	overlaysOn fluidui.Ref[bool] // some show
+
 	outside *fluidui.Property[bool]   // the user has left the inside of the scene
 	inside  fluidui.Ref[bool]         // the project view shows that
 	search  *fluidui.Property[string] // what the names in the entity list must have
@@ -144,7 +148,9 @@ func newModel() *model {
 		ownEye:       fluidui.NewProperty(true),
 		onlyProblems: fluidui.NewProperty(false),
 		panelTables:  map[string]*dataTable{},
+		overlays:     fluidui.NewProperty(session.Overlays{}),
 	}
+	m.overlaysOn = fluidui.Computed(m.overlays, func(o session.Overlays) bool { return o.On && o.Any() })
 	m.thumbnails = newThumbnails(func() {
 		for _, w := range m.workbenches() {
 			if ui := w.ui.Load(); ui != nil {
@@ -202,6 +208,7 @@ func (m *model) pause() { m.session().SetPlaying(false) }
 func (m *model) show(v session.View) {
 	m.shared.show(v)
 	m.title.Set(titleOf(v))
+	m.followOverlays(v)
 	m.showState(v)
 	m.workbench.show(v)
 	if ui := m.ui.Load(); ui != nil && m.finder.open.Get() {
@@ -269,15 +276,15 @@ func (m *model) showEntity() []row {
 			return scene.SetField{Entity: state.ID, Component: component, Field: name, Value: v}
 		})
 	}
-	header := func(component int, label, script string) {
-		form.header(row{label: label, script: script, entity: state.ID, component: component, key: fmt.Sprintf("%s/%d", state.ID, component)})
+	header := func(component int, label, script string, overlays []string) {
+		form.header(row{label: label, script: script, entity: state.ID, component: component, overlays: overlays, key: fmt.Sprintf("%s/%d", state.ID, component)})
 	}
 
 	show(state.ID+"/name", scene.OwnField{Component: scene.TransformIndex, Field: scene.NameField}, stringRow, api.Value{Kind: api.KindString, String: m.name}, api.FieldShape{}, func(v api.Value) scene.Edit {
 		return scene.Rename{Entity: state.ID, Name: v.String}
 	})
 	form.rows = append(form.rows, m.templateRows(state.ID)...)
-	header(scene.TransformIndex, "Transform", "")
+	header(scene.TransformIndex, "Transform", "", nil)
 	in3D := slices.ContainsFunc(state.Components, func(c protocol.ComponentState) bool { return c.Type == "Transform3D" })
 	for _, f := range transformFields(state.Transform) {
 		if in3D && slices.Contains([]string{"Position", "Rotation", "Scale"}, f.Name) {
@@ -290,7 +297,7 @@ func (m *model) showEntity() []row {
 		if c.Script != "" {
 			label += ": " + c.Script
 		}
-		header(i, label, c.Script)
+		header(i, label, c.Script, m.overlaysFor(c.Type, c.Script))
 		if c.Type == "Tilemap" {
 			tiles, key := tilemapOf(c), fmt.Sprintf("%s/%d", state.ID, i)
 			for _, f := range c.Fields {

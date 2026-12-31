@@ -331,7 +331,11 @@ func (f *finder) everything() []found {
 	}
 	for _, a := range m.menuItems() {
 		if a.id != "go-to" {
-			all = append(all, found{id: "command:" + a.id, name: strings.TrimSuffix(a.label, "…"), detail: "command", do: func() { m.performItem(a, m.inQuestion()) }})
+			detail := "command"
+			if a.is != nil {
+				detail = map[bool]string{true: "on", false: "off"}[a.is()]
+			}
+			all = append(all, found{id: "command:" + a.id, name: strings.TrimSuffix(a.label, "…"), detail: detail, do: func() { m.performItem(a, m.inQuestion()) }})
 		}
 	}
 	return all

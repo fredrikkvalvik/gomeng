@@ -235,6 +235,7 @@ func toolbar(m *model) fluidui.Element {
 		iconButton("pause", "pause", "Pause", m.pause).BindVisible(m.playing),
 		iconButton("stop", "square", "Stop", m.stop).BindEnabled(m.running),
 		iconButton("run", "rotate-cw", "Run the game again", m.run).BindVisible(m.stopped),
+		overlaySwitch(m),
 	}, slices.Concat(viewSwitch(m), snapControls(m))...)...).Gap(space).Padding(space).Align(fluidui.AlignCenter).NoShrink().BindVisible(m.hasProject)
 }
 
@@ -480,7 +481,7 @@ func headerElement(m *workbench, r row, more ...fluidui.Element) fluidui.Element
 
 // componentHeader is headerElement for a component, or for an entry of a table.
 func componentHeader(m *model, r row) fluidui.Element {
-	var more []fluidui.Element
+	more := overlayButtons(m, r)
 	if r.script != "" {
 		more = append(more, iconButton(r.key+"/code", "square-pen", "Open the code of "+r.script, func() { m.openScript(r.script) }).
 			WithTabStop(func() bool { return false }))

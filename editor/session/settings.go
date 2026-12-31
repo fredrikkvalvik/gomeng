@@ -2,6 +2,7 @@ package session
 
 import (
 	"log/slog"
+	"maps"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -132,6 +133,21 @@ func (s Settings) snappingUpTo(last place) Snapping {
 	snapping.Step = 0 // the window has to know that nobody has chosen, because of units
 	fill(&snapping, s.table(snappingSetting, last))
 	return snapping
+}
+
+// overlays returns which overlays the user has chosen.
+func (s Settings) overlays() (chosen Overlays) {
+	settingsFiles.Lock()
+	defer settingsFiles.Unlock()
+	fill(&chosen, s.table(overlaysSetting, yoursInGame))
+	maps.DeleteFunc(chosen.Chosen, func(_ string, on bool) bool { return !on })
+	return chosen
+}
+
+func (s Settings) keepOverlays(chosen Overlays) {
+	settingsFiles.Lock()
+	defer settingsFiles.Unlock()
+	s.keep(overlaysSetting, differing(asMap(chosen), asMap(Overlays{})))
 }
 
 // lastScene returns the name of the scene or template that was open last, or nothing.

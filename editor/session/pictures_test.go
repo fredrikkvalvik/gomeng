@@ -31,6 +31,24 @@ func TestPicturesArriveFromEveryGame(t *testing.T) {
 	shows(p, 2)
 }
 
+func TestOverlaysAreShownByEveryGame(t *testing.T) {
+	s, p := running(t)
+	chosen := Overlays{}.With("Colliders", true).With("My own", true).With("Areas", true).With("Areas", false)
+	s.ShowOverlays(chosen)
+	want := protocol.ShowOverlays{Names: []string{"Colliders", "My own"}}
+	assert.Equal(t, want, <-p.received)
+	assert.Equal(t, chosen, s.settings.overlays(), "it is kept")
+	assert.Empty(t, s.settings.Problems())
+
+	s.launcher.edited <- struct{}{}
+	p = s.next("", false)
+	assert.Equal(t, want, <-p.received)
+	chosen.On = false
+	s.ShowOverlays(chosen)
+	assert.Equal(t, protocol.ShowOverlays{}, <-p.received)
+	assert.Equal(t, chosen, s.settings.overlays(), "which ones is kept too")
+}
+
 func TestPreviewsAreShownByEveryGame(t *testing.T) {
 	s, p := running(t)
 	archer := protocol.Subject{Table: "towers", Key: "archer"}

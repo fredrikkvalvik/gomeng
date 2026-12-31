@@ -47,6 +47,7 @@ const (
 	snappingSetting  = "snapping"
 	scenesSetting    = "scenes"
 	templatesSetting = "templates"
+	overlaysSetting  = "overlays"
 	openSetting      = "open"
 )
 
@@ -90,6 +91,9 @@ func declare() (all []setting) {
 	add(snappingSetting+".step-3d", StartSnapping.Step3D, "The step in 3D", places...)
 	add(scenesSetting+"."+anyName, "", "What a scene is listed under", ofGame)
 	add(templatesSetting+"."+anyName, "", "What a template is listed under", ofGame)
+	add(overlaysSetting+".on", false, "If the chosen overlays show over the game", yoursInGame)
+	add(overlaysSetting+".hide-pictures", false, "If nothing but those shows then", yoursInGame)
+	add(overlaysSetting+".chosen."+anyName, false, "If an overlay is chosen", yoursInGame)
 	add(openSetting, "", "The scene that was open last", yoursInGame)
 	return all
 }

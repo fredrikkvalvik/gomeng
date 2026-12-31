@@ -27,6 +27,7 @@ type command struct {
 	do        func(of thing)
 	named     func(of thing, name string) error // see takes
 	can       func(of thing) error              // says why it cannot be done now; nil if it always can
+	is        func() bool                       // for one that turns something on or off: if it is on
 	apart     bool                              // a line comes before it in menus
 	stays     bool                              // Undo does not take it back, so it asks for something first
 }
@@ -95,16 +96,17 @@ func in(menu string, all []command) []command {
 	return all
 }
 
-// The menus of the menu bar. The panels are at the end of the menu View, and the menu of the
-// game's own workbench has the name of that.
+// The menus of the menu bar. The overlays and the panels are at the end of the menu View, and the
+// menu of the game's own workbench has the name of that.
 const (
-	fileMenu   = "File"
-	editMenu   = "Edit"
-	viewMenu   = "View"
-	panelMenu  = "Panels"
-	entityMenu = "Entity"
-	entryMenu  = "Data"
-	ownMenu    = "own"
+	fileMenu    = "File"
+	editMenu    = "Edit"
+	viewMenu    = "View"
+	overlayMenu = "Overlays"
+	panelMenu   = "Panels"
+	entityMenu  = "Entity"
+	entryMenu   = "Data"
+	ownMenu     = "own"
 )
 
 // thingMenu is a menu of the menu bar with the commands for a kind of thing, except those that
@@ -180,7 +182,7 @@ func (m *workbench) menuItemsIn(name string) (items []command) {
 
 // menuItems returns what all menus of the menu bar have.
 func (m *workbench) menuItems() (items []command) {
-	for _, name := range []string{fileMenu, editMenu, viewMenu, panelMenu, ownMenu, entityMenu, entryMenu} {
+	for _, name := range []string{fileMenu, editMenu, viewMenu, overlayMenu, panelMenu, ownMenu, entityMenu, entryMenu} {
 		items = append(items, m.menuItemsIn(name)...)
 	}
 	return items
@@ -197,7 +199,16 @@ func menuBar(m *workbench, main *model) *application.Menu {
 	own := m.menuItemsIn(ownMenu)
 	add := func(menu *application.Menu, items []command) {
 		for _, c := range items {
-			item := menu.Add(c.label).OnClick(func(*application.Context) { m.fromMenuBar(c) })
+			if c.apart {
+				menu.AddSeparator()
+			}
+			var item *application.MenuItem
+			if c.is != nil {
+				item = menu.AddCheckbox(c.label, c.is())
+			} else {
+				item = menu.Add(c.label)
+			}
+			item.OnClick(func(*application.Context) { m.fromMenuBar(c) })
 			// The system would choose between two with the same keys. meant does that.
 			taken := c.menu != ownMenu && slices.ContainsFunc(own, func(o command) bool { return o.keys == c.keys })
 			if keys := c.keys.accelerator(); keys != "" && !taken {
@@ -225,6 +236,10 @@ func menuBar(m *workbench, main *model) *application.Menu {
 	}
 	view := menu.AddSubmenu("View")
 	add(view, m.menuItemsIn(viewMenu))
+	if overlays := m.menuItemsIn(overlayMenu); len(overlays) > 0 {
+		view.AddSeparator()
+		add(view.AddSubmenu(overlayMenu), overlays)
+	}
 	view.AddSeparator()
 	add(view, m.menuItemsIn(panelMenu))
 	for _, of := range m.thingMenus {

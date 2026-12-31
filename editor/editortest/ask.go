@@ -75,6 +75,13 @@ func (g *Game) IsWatched() (is bool) {
 	return is
 }
 
+// Overlays returns which overlays show over the game, and if it hides its pictures.
+func (g *Game) Overlays() (names []string, hidePictures bool) {
+	g.t.Helper()
+	g.now(func(r *run) { names, hidePictures = r.overlays.Names, r.overlays.HidePictures })
+	return names, hidePictures
+}
+
 // PictureSize returns how large the picture is that the editor shows. In a test, a pixel of it
 // is a point on the screen.
 func (g *Game) PictureSize() (size image.Point) {

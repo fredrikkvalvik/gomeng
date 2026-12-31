@@ -336,15 +336,15 @@ func (e *Editor) dialog() (node, bool) {
 	return nodes[at], true
 }
 
-// Value returns the text of a field, or "on" or "off" for a switch.
+// Value returns the text of a field, or "on" or "off" for a switch or a button that stays down.
 func (s *Scope) Value(target any) string {
 	e := s.e
 	e.t.Helper()
 	at := s.find(target).at
 	switch {
-	case at.Checked == fluidui.AccessibilityTrue:
+	case at.Checked == fluidui.AccessibilityTrue, at.Pressed == fluidui.AccessibilityTrue:
 		return "on"
-	case at.Checked == fluidui.AccessibilityFalse:
+	case at.Checked == fluidui.AccessibilityFalse, at.Pressed == fluidui.AccessibilityFalse:
 		return "off"
 	case at.Role == fluidui.AccessibilityCell:
 		return at.Name

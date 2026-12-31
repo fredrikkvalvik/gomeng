@@ -1,0 +1,103 @@
+package ui
+
+import (
+	"errors"
+	"slices"
+
+	"github.com/wailsapp/wails/v3/pkg/fluidui"
+
+	"github.com/fredrikkvalvik/gomeng/editor/session"
+	"github.com/fredrikkvalvik/gomeng/engine/api"
+)
+
+const (
+	// showOverlaysID is the command that turns all chosen overlays on or off.
+	showOverlaysID = "show-overlays"
+	// overlayID, and the name of an overlay, is the command that chooses it or not.
+	overlayID = "overlay/"
+
+	overlayIcon = "square-dashed"
+)
+
+var errNoOverlay = errors.New("choose an overlay in the menu View > Overlays first")
+
+// overlayCommands are for what the game draws over its pictures that players do not see: for all
+// together, and for each kind that the game has.
+func (m *model) overlayCommands(types []api.OverlayType) []command {
+	change := func(change func(session.Overlays) session.Overlays) func(thing) {
+		return just(func() { m.session().ShowOverlays(change(m.overlays.Get())) })
+	}
+	all := []command{{
+		id: showOverlaysID, label: "Show Overlays",
+		is: func() bool { return m.overlaysOn.Get() },
+		can: func(thing) error {
+			if !m.overlays.Get().Any() {
+				return errNoOverlay
+			}
+			return nil
+		},
+		do: change(func(o session.Overlays) session.Overlays { o.On = !o.On; return o }),
+	}}
+	for i, t := range types {
+		all = append(all, command{
+			id: overlayID + t.Name, label: t.Name, apart: i == 0,
+			is: func() bool { return m.overlays.Get().Chosen[t.Name] },
+			do: change(func(o session.Overlays) session.Overlays { return o.With(t.Name, !o.Chosen[t.Name]) }),
+		})
+	}
+	return append(all, command{
+		id: "hide-pictures", label: "Hide Pictures", apart: true,
+		is: func() bool { return m.overlays.Get().HidePictures },
+		do: change(func(o session.Overlays) session.Overlays {
+			o.HidePictures = !o.HidePictures
+			o.On = o.On || o.HidePictures
+			return o
+		}),
+	})
+}
+
+// followOverlays takes over which overlays there are and which of them are chosen.
+func (m *model) followOverlays(v session.View) {
+	commands := m.overlayCommands(v.Types.Overlays)
+	same := slices.EqualFunc(m.menuItemsIn(overlayMenu), commands, func(c, d command) bool { return c.id == d.id })
+	if !same {
+		m.commands.replace(overlayMenu, commands)
+	}
+	before := m.overlays.Get()
+	m.overlays.Set(v.Overlays)
+	if !same || !before.Equal(v.Overlays) {
+		m.showMenu()
+	}
+}
+
+// overlaysFor returns the names of the overlays for a component. Call it with mu held.
+func (m *model) overlaysFor(component, script string) (names []string) {
+	for _, t := range m.types.Overlays {
+		if script != "" && t.Script && t.Name == script || slices.Contains(t.Components, component) {
+			names = append(names, t.Name)
+		}
+	}
+	return names
+}
+
+// overlaySwitch is the main one, next to the buttons that play the game.
+func overlaySwitch(m *model) fluidui.Element {
+	return toggleButton("overlays", overlayIcon, "Overlays", m.overlaysOn, func() { m.act(showOverlaysID, thing{}) }).
+		BindEnabled(fluidui.Computed(m.overlays, session.Overlays.Any))
+}
+
+// overlayButtons are in the header of a component, for its overlays.
+func overlayButtons(m *model, r row) (buttons []fluidui.Element) {
+	for _, name := range r.overlays {
+		chosen := fluidui.Computed(m.overlays, func(o session.Overlays) bool { return o.Chosen[name] })
+		buttons = append(buttons, toggleButton(r.key+"/overlay/"+name, overlayIcon, "Show "+name, chosen, func() { m.act(overlayID+name, thing{}) }).
+			WithTabStop(func() bool { return false }))
+	}
+	return buttons
+}
+
+// toggleButton is an iconButton that stays down while something is on.
+func toggleButton(id, icon, name string, on fluidui.Ref[bool], onClick func()) fluidui.Element {
+	return fluidui.Toggle("").ID(id).Icon(icon).AccessibleName(name).WithTooltip(name).WithTooltipOptions(tips).
+		Tone(fluidui.ToneInfo).Size(26, rowHeight).BindChecked(on).OnChange(func(bool) { onClick() })
+}
