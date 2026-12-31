@@ -68,4 +68,4 @@ What the numbers show, the largest first:
 
 FluidUI counts twice on purpose, for drawing that changes what there is to say, and has tests for it. What it can leave out: on macOS, `nativeAdapter.publish` sets about 18 values of every element, also of those that say the same as before. Skipping these took `effect` from 83 to 47 % by itself.
 
-**Step 3, `effect`, 2026-12-31.** A preview that plays sends 30 pictures in a second. What the user does is still shown at once. `effect` went from 83 to 45 %. With the change in FluidUI as well it is 29 %, which is within the target. That change is for Wails to take over; Gomeng stays on the released version.
+**Step 3, `effect`, 2026-12-31.** A preview that plays sends 30 pictures in a second. What the user does is still shown at once. `effect` went from 83 to 45 %. With the change in FluidUI as well it is 29 %, which is within the target. Wails has made that change already, on 2026-12-25 (`9bfec9a80`), after 3.2.0: with the nightly version of 2026-12-31, `effect` takes 25 to 29 %. Gomeng stays on releases, so this comes with 3.3.0.
