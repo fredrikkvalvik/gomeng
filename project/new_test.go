@@ -172,7 +172,7 @@ func TestNoGameNeedsTheEditor(t *testing.T) {
 }
 
 // onlyTools are what no game may get.
-var onlyTools = []string{engineModule + "/editor", engineModule + "/cmd", "github.com/wailsapp/", "github.com/spf13/"}
+var onlyTools = []string{engineModule + "/editor", engineModule + "/cmd", "github.com/wailsapp/", "github.com/spf13/", "golang.org/x/tools/go/analysis"}
 
 // The engine is the one in this folder, so that this needs no internet.
 func TestNewGame(t *testing.T) {

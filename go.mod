@@ -17,6 +17,7 @@ require (
 	github.com/wailsapp/wails/v3 v3.2.0
 	golang.org/x/image v0.45.0
 	golang.org/x/mod v0.42.0
+	golang.org/x/tools v0.52.0
 )
 
 require (
@@ -56,5 +57,6 @@ require (
 	golang.org/x/sys v0.49.0 // indirect
 	golang.org/x/term v0.47.0 // indirect
 	golang.org/x/text v0.43.0 // indirect
-	golang.org/x/tools v0.52.0 // indirect
 )
+
+tool github.com/fredrikkvalvik/gomeng/cmd/typedvalues

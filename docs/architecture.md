@@ -49,11 +49,14 @@ How the code works now. The reasons are in [decisions.md](decisions.md).
 | `cmd/gomeng` | The program that people install: its commands and their texts | `project`, `editor/session`, `editor/ui`, Cobra |
 | `cmd/profile` | Measures how much of the processor the editor takes, for `mise run profile` | `editor/session`, `editor/ui` |
 | `cmd/icons` | Writes `engine/icon/all.go` from the icons that FluidUI has, for `mise run icons` | Lucide in FluidUI |
+| `cmd/typedvalues` | Finds text where a value should have a type of its own, for `mise run lint` | `x/tools/go/analysis` |
 | `examples/*` | Sample games, laid out like real ones | `engine`, `engine/api`, `engine/script`, `packages/*`, and `engine/gametest` in tests |
 
 Imports only go down these layers. Everything is one Go module, so the editor and the engine always have the same version. Games still get nothing of Wails, because Go gives them only what they import, and nothing below the editor may import that; a test in `project` checks both. Only `editor/ui`, and `editor/editortest` for its tests, know FluidUI, of which `cmd/icons` reads the list of icons, and only `cmd/gomeng` knows Cobra. Only `engine/scripting` knows Yaegi, only `engine/toml` knows TOML, only `engine/graphics` and `engine/window` know raylib, only `engine` knows `oto`, and only `packages/physics2d` knows Box2D. `scene` and `scripting` do not know each other; `engine` connects them.
 
 What is in `packages/` is optional. Scripts import it, `engine` never does, and it uses nothing that a game's own package could not. In a dev build it is interpreted like the scripts, unless it calls `script.Compile`.
+
+`cmd/typedvalues` checks the rules of [plan 068](plans/068-typed-values.md) in the files and folders of its list `following`. `go vet` runs it as a tool of this module, once more after its own checks, and remembers what it said about a package until that changes. A type for text that people read or write has the comment `//gomeng:text`, and takes any text. A constructor of `T` is a function called `NewT`, `MustT` or `ParseT` that returns one.
 
 `gametest` is made of `engine.Stage`, a game that only goes on when it is told to. The tests of one game share its loaded scripts, because loading them takes half a second in a dev build. Pictures need a window and the main thread, so `gametest.Main` runs the tests with `window.Beside`: it keeps a hidden window on the main thread, and `window.Do` hands it what draws.
 
