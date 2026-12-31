@@ -3936,6 +3936,134 @@ func enemyStrength(t *script.Tool, e *EnemyKind) {
 5. Click **Worth** at the top of the panel on the right, and choose **Files**. Close the window with Cmd+W, and open the one of the wolf. It has the files on the right too.
 6. Change the text `"%d hits"` in the code to `"%d hits to beat it"`, and save. After a moment, the open window has the new text.
 
+### Try it: gusts for the wind
+
+A package can bring data too, with a preview, tools and a workbench, just as your scripts can. Whoever puts the package in a game has all of it in the editor. Here [the wind](#try-it-a-wind) gets gusts.
+
+1. Open Coin Hunt in the editor, and leave it open. Create `wind/gust.go`, next to `wind.go`:
+
+```go
+package wind
+
+import "github.com/fredrikkvalvik/gomeng/engine/script"
+
+func init() {
+	script.RegisterData("gusts", func() Gust { return Gust{Way: script.Vec2{X: 100}, Seconds: 1} })
+	script.RegisterPreview(preview)
+	script.RegisterWorkbench("Gust", func(w *script.Workbench[Gust]) {
+		w.Mode("Aim", aim)
+		w.Panel("Strength", strength)
+	})
+}
+
+// Gust is an entry of the table gusts: a short, strong wind.
+type Gust struct {
+	Way     script.Vec2        // units per second
+	Seconds float64            `above:"0"`
+	Shown   script.TemplateRef // what flies in the preview; it needs a Sail
+}
+
+// GustRef is how scripts and data say which gust they mean.
+type GustRef struct{ script.Ref[Gust] }
+
+// Blow lets a gust begin.
+func Blow(in script.InGame, ref GustRef) {
+	gust, _ := ref.Get()
+	w := script.Loaded[*Weather](in)
+	w.gust, w.left = ref, gust.Seconds
+}
+
+// preview lets the gust blow again and again.
+func preview(p script.Preview, entry script.Ref[Gust]) {
+	gust, _ := entry.Get()
+	p.Spawn(gust.Shown, script.Vec2{})
+	Blow(p, GustRef{entry})
+	left := gust.Seconds + 1
+	p.Update(func(dt float64) {
+		if left -= dt; left < 0 {
+			p.StartOver()
+		}
+	})
+}
+
+func aim(t *script.Tool, g *Gust) {
+	g.Way = t.Handle("Way", g.Way).At
+	t.Line("Path", []script.Vec2{{}, g.Way})
+}
+
+func strength(t *script.Tool, g *Gust) {
+	t.Field(&g.Seconds)
+	t.Field(&g.Shown)
+	if t.Button("Stronger") {
+		g.Way = g.Way.Mul(1.5)
+	}
+}
+```
+
+2. The game cannot be built until the wind knows about a gust that blows. In `wind/wind.go`, put `Blow`, `Gust` and `GustRef` in the list of `Compile`:
+
+   ```go
+   script.Compile(New, Turn, Blow, Settings{}, Sail{}, Gust{}, GustRef{})
+   ```
+
+   Give `Weather` two more fields:
+
+   ```go
+   gust GustRef
+   left float64 // how many seconds the gust still blows
+   ```
+
+   And in `AfterScripts`, add this before the loop:
+
+   ```go
+   if w.left > 0 {
+   	gust, _ := w.gust.Get()
+   	way = way.Add(gust.Way)
+   	w.left -= dt
+   }
+   ```
+
+3. Let the leaf choose a gust. In `scripts/leaf.go`, change the type and the last method to this:
+
+```go
+// Leaf lets a gust blow when the player presses Enter.
+type Leaf struct{ Gust wind.GustRef }
+
+func (l *Leaf) press(ctx script.Context, pressed script.KeyPressed) {
+	if pressed.Is(script.ActionConfirm) {
+		wind.Blow(ctx, l.Gust)
+	}
+}
+```
+
+4. Create `data/gusts.toml`. The editor builds the game again, and then has the table:
+
+```toml
+format = 1
+
+[[entry]]
+key = "squall"
+way = [100.0, 0.0]
+```
+
+5. In the scene `main`, select the entity `Leaf`. Next to **Gust**, choose `squall`. Then click **Make a template of it** above the list, type `leaf`, and press Enter.
+6. Click the arrow above the list, then **gusts** under **Data**, and click the row of the squall. Next to **Shown**, choose `leaf`. The leaf flies in the picture.
+7. Click the button on the right of the line **gusts** in the inspector. In the workbench, click **Aim** and zoom out until you see a circle at the end of a line. Drag it, and the leaf flies that way.
+8. Click **Stronger** in the panel **Strength**. Press Cmd+Z to take it back.
+9. In the main window, go back to `main` and press **Play**. Press Enter, and the gust takes the leaf along.
+
+`GustRef` is the reference to a gust that everybody uses. A package names the references to its data like this, and lists them in `Compile`. In your scripts and your data, write `wind.GustRef`. `script.Ref[wind.Gust]` is refused, and the message says what to write.
+
+Three rules are for a package that calls `Compile`:
+
+- It has components, systems, data, blocks, tools, previews and workbenches, but no scripts. Those go into another package.
+- It names the references to its data. If games need all entries, the package has a function that returns them, made with `script.AllData`.
+- Its previews use `Show`, `Spawn` and `Send`, but not `Add` or `Announce`.
+
+If the data of a package has [blocks](#things-that-each-have-their-own-fields), all kinds of them come from the package.
+
+When you change the package, the editor builds the game again, which takes a few seconds. Your changes to `data/gusts.toml` count at once.
+
 ### Try it: draw a map
 
 Many games have a map with places and paths between them. Here you make an editor for such maps, in a game of your own.

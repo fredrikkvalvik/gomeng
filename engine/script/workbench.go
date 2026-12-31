@@ -102,6 +102,7 @@ func RegisterWorkbench[T any](name string, describe func(w *Workbench[T])) {
 	b = workbenchType{toolType: toolType{
 		ToolType: api.ToolType{ID: fullName(typ) + "/workbench/" + name, Name: name},
 		typ:      typ,
+		by:       describe,
 		fresh:    func() any { return new(T) },
 		run: func(t *Tool, v any) {
 			for _, a := range w.commands {

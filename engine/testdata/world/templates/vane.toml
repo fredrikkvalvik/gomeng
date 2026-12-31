@@ -1,0 +1,15 @@
+format = 1
+
+[[entity]]
+id = "vane11"
+name = "Vane"
+
+[[entity.component]]
+type = "Script"
+name = "Forecaster"
+fields = { Gust = "squall", Day = "monday" }
+
+[[entity.component]]
+type = "Text"
+text = "vane"
+size = 10.0

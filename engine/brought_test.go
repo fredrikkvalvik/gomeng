@@ -87,6 +87,35 @@ func TestDataOfAPackage(t *testing.T) {
 	assert.Empty(t, logs.String())
 }
 
+func TestToolsOfAPackage(t *testing.T) {
+	g := weathered(t)
+	types := g.scripts.Types()
+	at := slices.IndexFunc(types.Data, func(d api.DataType) bool { return d.Name == "gusts" })
+	bench := types.Data[at].Workbench
+	require.NotNil(t, bench)
+	assert.Equal(t, []string{"Pull"}, bench.Modes)
+	assert.Equal(t, []string{"Parts"}, bench.Panels)
+
+	entry := slices.IndexFunc(g.scripts.Data(), func(d api.DataTable) bool { return d.Name == "gusts" })
+	squall := g.scripts.Data()[entry].Entries[0]
+	seconds := []api.Field{{Name: "Seconds", Value: number(4)}}
+	answer, err := g.RunTool(api.ToolCall{Tool: bench.ID, Key: "squall", Fields: squall.Fields, Remembered: seconds, Act: api.ToolAct{Kind: api.ToolClick, ID: "Parts/Add"}})
+	require.NoError(t, err)
+	require.Len(t, answer.Changed, 1)
+	require.Len(t, answer.Changed[0].Value.List, 3)
+	assert.Equal(t, number(4), answer.Changed[0].Value.List[2].Fields[1].Value)
+	assert.Equal(t, "goes {-40 -10}", answer.Controls[1].Label, "it knows the data of the game")
+	assert.Len(t, answer.Marks, 3)
+
+	// Its tool for a Part is also there for a field in data of the game.
+	days := slices.IndexFunc(types.Data, func(d api.DataType) bool { return d.Name == "days" })
+	extra := types.Structs[types.Data[days].Struct].Fields[1]
+	require.Len(t, extra.Shape.Tools, 1)
+	answer, err = g.RunTool(api.ToolCall{Tool: extra.Shape.Tools[0].ID, Fields: []api.Field{{Name: "Way", Value: way(1, 2)}}, Act: api.ToolAct{Kind: api.ToolClick, ID: "Turn"}})
+	require.NoError(t, err)
+	assert.Equal(t, []api.Field{{Name: "Way", Value: way(-1, -2)}}, answer.Changed)
+}
+
 func TestTypesOfAPackage(t *testing.T) {
 	types := newSmall(t, "").scripts.Types()
 	fieldsOf := func(table string) []api.FieldShape {

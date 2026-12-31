@@ -38,3 +38,26 @@ What breaks a rule is refused in both modes, with a message that says what to wr
 - An endless loop in a package's tool or preview cannot be stopped, as in its system.
 - A game cannot add its own kind of block to an interface of a package.
 - A preview of a package cannot use `Add` or `Announce`.
+
+## How to try it
+
+The wind of the guide gets data and a workbench. It is made in Coin Hunt, the game of the guide.
+
+**To the wind, in a few minutes**
+
+1. `mise run editor`, then **File > New Project…**, type `Coin Hunt`, and click **Create**.
+2. The new game has the engine from GitHub, which does not have this plan yet. In a terminal, in the folder of the game, take the one that you work on, with the path of your own folder:
+
+   ```sh
+   go mod edit -replace github.com/fredrikkvalvik/gomeng=/path/to/gomeng
+   go mod tidy
+   ```
+
+3. Do "Try it: a wind" in the guide. It needs nothing from the chapters before it.
+
+**The new part**
+
+1. Do "Try it: gusts for the wind" in the guide, which comes after "Try it: a workbench for the enemies".
+2. In the workbench, drag the circle of **Aim** and change **Seconds**. The leaf follows while you drag.
+3. With the workbench open, change `1.5` in `wind/gust.go` to `3`, and save. The editor builds again, and **Stronger** does more.
+4. In `scripts/leaf.go`, add a field `Other script.Ref[wind.Gust]` to `Leaf`, and read the message in the log. Take it out again.

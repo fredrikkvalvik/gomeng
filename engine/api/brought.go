@@ -8,6 +8,11 @@ import "reflect"
 type Brought struct {
 	Data   []BroughtData
 	Blocks []BroughtBlock
+
+	Tools       []BroughtTool
+	Workbenches []BroughtWorkbench
+	Previews    []BroughtPreview
+
 	// Scripts has the names of scripts. Such a package cannot have any, so the game does not
 	// start.
 	Scripts []string
@@ -28,6 +33,31 @@ type BroughtBlock struct {
 	Type  reflect.Type
 	Fresh func() any // returns a pointer
 }
+
+// BroughtTool is a tool for a type.
+type BroughtTool struct {
+	ToolType
+	Of  reflect.Type
+	Run func(ToolCall) (ToolAnswer, error)
+}
+
+// BroughtWorkbench is the workbench of a type of data.
+type BroughtWorkbench struct {
+	WorkbenchType
+	Of  reflect.Type
+	Run func(ToolCall) (ToolAnswer, error)
+}
+
+// BroughtPreview is the preview of a type of data. Start is called for each one that is shown,
+// with the entity of its script.
+type BroughtPreview struct {
+	Of    reflect.Type
+	Start func(Context) PreviewRun
+}
+
+// PreviewRun lets a preview begin, the first time, and then go on by dt seconds. It gets the
+// fields of the PreviewScript, and returns what they are after that.
+type PreviewRun func(dt float64, fields []Field) []Field
 
 // FromPackages returns what there is to take over: nothing, except for interpreted code, which
 // gets another function.

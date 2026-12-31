@@ -75,8 +75,15 @@ type Handle3D struct {
 // Place returns where the handle is now.
 func (h Handle3D) Place() Vec3 { return h.of.placeOf(h.name, h.start) }
 
-// previews has a function for each type of data that can be shown by itself.
-var previews = map[reflect.Type]func(p Preview, key string){}
+// previewType is how the entries of a type of data are shown.
+type previewType struct {
+	by    any // a function of who has registered it
+	show  func(p Preview, key string)
+	start func(ctx api.Context) api.PreviewRun // of a compiled package, instead of show
+}
+
+// previews has those of each type of data that can be shown by itself.
+var previews = map[reflect.Type]*previewType{}
 
 // RegisterPreview lets the editor show the entries of a type of data. Call it from init,
 // at most once per type. show says what there is to see, usually with p.Show and the message
@@ -88,7 +95,7 @@ func RegisterPreview[T any](show func(p Preview, entry Ref[T])) {
 	if _, taken := previews[typ]; taken {
 		panic(fmt.Sprintf("script: two previews are for %s", typ))
 	}
-	previews[typ] = func(p Preview, key string) { show(p, refTo[T](key)) }
+	previews[typ] = &previewType{by: show, show: func(p Preview, key string) { show(p, refTo[T](key)) }}
 }
 
 // preview is api.PreviewScript.
@@ -113,6 +120,8 @@ type preview struct {
 	shown   map[string]*shownThing
 	step    func(dt float64)
 	memory  memory
+
+	run api.PreviewRun // does all of it in a compiled package, if the preview is of that
 }
 
 // shownThing is an entity from Show.
@@ -129,17 +138,27 @@ func (p *preview) ScriptName() string { return api.PreviewScript }
 func (p *preview) Start(ctx Context) {
 	p.memory.kept = p.Remembered
 	for typ, t := range dataTables {
-		show := previews[typ]
-		if t.name == p.Table && show != nil {
-			p.show, p.shown = show, map[string]*shownThing{}
-			p.showAll(ctx)
+		of := previews[typ]
+		if t.name != p.Table || of == nil {
+			continue
+		}
+		if of.start != nil {
+			p.run = of.start(ctx.(scriptContext).Context)
+			p.runThere(0)
 			return
 		}
+		p.show, p.shown = of.show, map[string]*shownThing{}
+		p.showAll(ctx)
+		return
 	}
 	panic("there is no preview for " + p.Table)
 }
 
 func (p *preview) Update(ctx Context, dt float64) {
+	if p.run != nil {
+		p.runThere(dt)
+		return
+	}
 	p.memory.update(p.Remembered)
 	again := p.Changed
 	for _, s := range p.shown {
@@ -272,6 +291,9 @@ func (c previewContext) SpawnUnder3D(parent EntityRef, template TemplateRef, pla
 }
 
 func (c previewContext) Add(s Script, position Vec2) EntityRef {
+	if _, elsewhere := c.Context.(compiledContext); elsewhere {
+		panic("the preview of a package that calls script.Compile cannot use Add, because it has no scripts")
+	}
 	c.of.spawns()
 	made := c.Game().Add(s.ScriptName(), position)
 	c.Context.(scriptContext).host.given[made] = s

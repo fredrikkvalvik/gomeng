@@ -208,13 +208,29 @@ const windPackage = `package wind
 
 import "github.com/fredrikkvalvik/gomeng/engine/script"
 
-func init() { script.Compile(Name) }
+func init() {
+	script.Compile(Name, Gust{}, GustRef{})
+	script.RegisterData("gusts", func() Gust { return Gust{Force: 1} })
+	script.RegisterPreview(func(p script.Preview, gust script.Ref[Gust]) {})
+	script.RegisterWorkbench("Gust", func(w *script.Workbench[Gust]) {
+		w.Panel("Force", func(t *script.Tool, g *Gust) {
+			if t.Button("Stronger") {
+				g.Force *= 2
+			}
+		})
+	})
+}
+
+type Gust struct{ Force int }
+
+type GustRef struct{ script.Ref[Gust] }
 
 func Name(on script.Subject) string { return "breeze" }
 `
 
 // A package that calls script.Compile is compiled, also in the folder of the game. The editor
-// builds the game again when the scripts begin to use it, and when it changes.
+// builds the game again when the scripts begin to use it, and when it changes. It also has what
+// the package brings for its data.
 func TestACompiledPackageOfTheGame(t *testing.T) {
 	if testing.Short() {
 		t.Skip("slow")
@@ -227,8 +243,11 @@ func TestACompiledPackageOfTheGame(t *testing.T) {
 	v.waitAtMost(t, 30*time.Second, "running", func(v View) bool { return v.Phase == Running })
 	session.SetPlaying(true)
 
+	const gusts = "format = 1\n\n[[entry]]\nkey = \"squall\"\nforce = 4\n"
 	require.NoError(t, os.Mkdir(filepath.Join(dir, "wind"), 0o755))
 	require.NoError(t, os.WriteFile(filepath.Join(dir, "wind", "wind.go"), []byte(windPackage), 0o644))
+	require.NoError(t, os.MkdirAll(filepath.Join(dir, "data"), 0o755))
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "data", "gusts.toml"), []byte(gusts), 0o644))
 	edit("scripts/mover.go", "import (", "import (\n\t\"mover/wind\"\n")
 	edit("scripts/mover.go", "func (m *Mover) Update(ctx script.Context, dt float64) {", "var said bool\n\nfunc (m *Mover) Update(ctx script.Context, dt float64) {\n\tif !said {\n\t\tsaid = true\n\t\tctx.Log(\"in a \" + wind.Name(ctx))\n\t}")
 	hasLogged := func(text string) func() bool {
@@ -238,6 +257,27 @@ func TestACompiledPackageOfTheGame(t *testing.T) {
 	edit("wind/wind.go", "breeze", "storm")
 	require.Eventually(t, hasLogged("in a storm"), 30*time.Second, 10*time.Millisecond, "%v", texts(v.log()))
 	assert.Empty(t, v.view().Problem)
+
+	typeOf := func(view View) *api.DataType {
+		at := slices.IndexFunc(view.Types.Data, func(d api.DataType) bool { return d.Name == "gusts" })
+		if at < 0 {
+			return nil
+		}
+		return &view.Types.Data[at]
+	}
+	gust := typeOf(v.view())
+	require.NotNil(t, gust)
+	assert.True(t, gust.Preview)
+	require.NotNil(t, gust.Workbench)
+	squall := Place{Table: "gusts", Key: "squall"}
+	clicked := api.ToolCall{Tool: gust.Workbench.ID, Key: "squall", Fields: []api.Field{{Name: "Force", Value: whole(4)}}, Act: api.ToolAct{Kind: api.ToolClick, ID: "Force/Stronger"}}
+	problems := make(chan string, 1)
+	session.UseTool(ToolPlace{Place: squall}, clicked, false, func(_ api.ToolAnswer, problem string) { problems <- problem })
+	assert.Empty(t, <-problems)
+	require.NoError(t, session.Save(false))
+	saved, err := os.ReadFile(filepath.Join(dir, "data", "gusts.toml"))
+	require.NoError(t, err)
+	assert.Contains(t, string(saved), "force = 8")
 }
 
 const gateScript = `package scripts

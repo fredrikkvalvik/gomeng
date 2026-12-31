@@ -11,6 +11,9 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/data"
+	"github.com/fredrikkvalvik/gomeng/engine/editorlink"
+	"github.com/fredrikkvalvik/gomeng/engine/scene"
 )
 
 // The game of these scripts has data with the name of one that the scripts of this program
@@ -63,6 +66,72 @@ fields = { Day = "monday" }
 type = "breeze.Fan"
 gust = "puff"
 `
+
+// The preview of a compiled package works with the scripts of the game, and with data of its
+// own.
+func TestPreviewOfAPackage(t *testing.T) {
+	skipIfShort(t)
+	g, v := previewed(t, "testdata/world")
+	entries, err := data.Decode("gusts", []byte(gusts+"on = \"vane\"\n"))
+	require.NoError(t, err)
+	require.NoError(t, g.SetData([]api.DataTable{{Name: "gusts", Entries: entries}}))
+	require.NoError(t, g.Load(fromFile(t, "scenes/main.toml")))
+	add(t, g, kite("kite1", ""))
+	v.ask("gusts", "puff")
+	v.wants.Surface = true
+	waitForPreview(t, g)
+	p := g.previews.of(0)
+	vane := func() *scene.Entity {
+		t.Helper()
+		for _, e := range p.game.current.scene.Entities() {
+			if e.Name == "Vane" {
+				return e
+			}
+		}
+		require.Fail(t, "it shows no vane", "%v", v.problems)
+		return nil
+	}
+	change := func(how func(*editorlink.Preview)) {
+		next := *v.wants
+		how(&next)
+		v.wants = &next
+		for range 10 {
+			g.previews.update(g)
+		}
+	}
+	change(func(*editorlink.Preview) {})
+	require.Empty(t, v.problems)
+	shown := vane()
+	assert.Equal(t, api.Vec2{X: 3}, shown.Transform.Position)
+	assert.EqualValues(t, 1, field(t, p.game, shown, "Blows").Int, "a script of the game has heard it")
+	assert.Greater(t, p.entity().Transform.Position.X, 0., "its animation has run, and the system of the preview")
+	assert.Zero(t, blownIn(g), "nothing of it is in the game")
+
+	// It follows what the user does without starting over.
+	change(func(w *editorlink.Preview) { w.Handles = []api.PreviewHandle{{Name: "Start", Place: api.Vec3{X: 8}}} })
+	assert.Same(t, shown, vane())
+	assert.Equal(t, api.Vec2{X: 8}, shown.Transform.Position)
+	stronger := api.Value{Kind: api.KindList, List: []api.Value{{Kind: api.KindStruct, Fields: []api.Field{{Name: "Kind", Value: textValue("stronger")}}}}}
+	change(func(w *editorlink.Preview) {
+		w.Try = data.SetField{Table: "gusts", Key: "puff", Field: "Changes", Value: stronger}
+	})
+	require.NoError(t, p.scripts.SetField(p.game.current.scripts[shown.Components[0]], "Gust", textValue("puff")))
+	change(func(*editorlink.Preview) {})
+	assert.Equal(t, way(2, 0), field(t, p.game, shown, "Way"), "it has what the user tries")
+	add(t, g, scene.EntityData{ID: "caster", Name: "Caster", Transform: scene.NewTransform(), Components: []scene.ComponentData{{Type: "Script", Fields: []api.Field{
+		{Name: "Name", Value: textValue("Forecaster")},
+		{Name: "Fields", Value: api.Value{Kind: api.KindStruct, Fields: []api.Field{{Name: "Gust", Value: textValue("puff")}}}},
+	}}}})
+	g.step(0.5)
+	assert.Equal(t, way(1, 0), field(t, g, g.Entity("caster"), "Way"), "and the game does not")
+	assert.Empty(t, v.problems)
+
+	change(func(w *editorlink.Preview) {
+		w.Try = data.SetField{Table: "gusts", Key: "puff", Field: "Wrong", Value: api.Value{Kind: api.KindBool, Bool: true}}
+	})
+	require.NotEmpty(t, v.problems)
+	assert.Contains(t, v.problems[0], "the preview of a package that calls script.Compile cannot use Announce")
+}
 
 func TestDataOfAPackageOverAReload(t *testing.T) {
 	skipIfShort(t)

@@ -62,6 +62,11 @@ func init() {
 			"GameData":     reflect.TypeFor[api.GameData](),
 			"Entries":      reflect.TypeFor[api.Entries](),
 
+			"BroughtTool":      reflect.TypeFor[api.BroughtTool](),
+			"BroughtWorkbench": reflect.TypeFor[api.BroughtWorkbench](),
+			"BroughtPreview":   reflect.TypeFor[api.BroughtPreview](),
+			"PreviewRun":       reflect.TypeFor[api.PreviewRun](),
+
 			"Component":     reflect.TypeFor[api.Component](),
 			"ComponentType": reflect.TypeFor[api.ComponentType](),
 			"Limits":        reflect.TypeFor[api.Limits](),

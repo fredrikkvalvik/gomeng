@@ -14,6 +14,8 @@ func init() {
 type Gust struct {
 	Parts   []Part
 	Changes []Change
+	On      script.TemplateRef `optional:"true"` // what the preview shows it with
+	Wrong   bool               // the preview does something that it cannot
 }
 
 // GustRef points to a Gust.

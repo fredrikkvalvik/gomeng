@@ -64,3 +64,10 @@ func TestTakingOverWhatPackagesBring(t *testing.T) {
 	assert.PanicsWithValue(t, problem, func() { refTo[Stone]("pebble") })
 	assert.PanicsWithValue(t, tooSoon, func() { StoneRef{}.Get() })
 }
+
+// The scripts of the game know nothing of a preview that runs in the package.
+func TestWhatThePreviewOfAPackageCannotDo(t *testing.T) {
+	p := previewContext{compiledContext{}, &preview{}}
+	assert.PanicsWithValue(t, "the preview of a package that calls script.Compile cannot use Add, because it has no scripts", func() { p.Add(&lamp{}, Vec2{}) })
+	assert.PanicsWithValue(t, "the preview of a package that calls script.Compile cannot use Announce: use Send or Show", func() { p.Announce("hello") })
+}

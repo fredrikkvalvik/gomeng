@@ -39,8 +39,11 @@ type Tool struct {
 type toolType struct {
 	api.ToolType
 	typ   reflect.Type
+	by    any        // a function of who has registered it
 	fresh func() any // returns a pointer
 	run   func(t *Tool, v any)
+
+	brought func(api.ToolCall) (api.ToolAnswer, error) // of a compiled package, instead of the last two
 }
 
 // tools has those of each type, in the order in which they are registered.
@@ -63,6 +66,7 @@ func RegisterTool[T any](name string, run func(t *Tool, v *T)) {
 	tools[typ] = append(tools[typ], toolType{
 		ToolType: api.ToolType{ID: fullName(typ) + "/" + name, Name: name},
 		typ:      typ,
+		by:       run,
 		fresh:    func() any { return new(T) },
 		run:      func(t *Tool, v any) { run(t, v.(*T)) },
 	})
@@ -113,11 +117,16 @@ func (t toolType) start() (any, error) {
 
 // RunTool lets a tool act if the user has done something with it, and says what it looks
 // like then.
-func (h *Host) RunTool(call api.ToolCall) (answer api.ToolAnswer, err error) {
+func (h *Host) RunTool(call api.ToolCall) (api.ToolAnswer, error) { return runTool(call) }
+
+func runTool(call api.ToolCall) (answer api.ToolAnswer, err error) {
 	defer catch(&err)
 	tool, ok := toolWith(call.Tool)
 	if !ok {
 		return answer, fmt.Errorf("there is no tool %q", call.Tool)
+	}
+	if tool.brought != nil {
+		return tool.brought(call)
 	}
 	v, err := tool.valueOf(call)
 	if err != nil {
