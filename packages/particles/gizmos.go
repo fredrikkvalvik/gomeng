@@ -26,9 +26,9 @@ func shapeStart(t *script.Tool, p *Part) {
 		// They are not at the end of the sides, so that a cone without a Spread can be opened too.
 		const along = 0.8
 		for i, side := range []float64{-1, 1} {
-			g := t.Handle("Side "+strconv.Itoa(i+1), tip.Mul(along).Rotated(side*p.Spread))
-			if g.Moved && g.At.Length() > 0 {
-				p.Spread = math.Round(math.Abs(between(way, g.At)))
+			at := tip.Mul(along).Rotated(side * p.Spread)
+			if g := t.Handle("Side "+strconv.Itoa(i+1), at); g.Moved && g.At.Length() > 0 {
+				p.Spread = script.StopTurn(math.Abs(between(way, g.At)), g.At.Length()/at.Length())
 			}
 		}
 	}

@@ -13,29 +13,25 @@ import (
 // While the user turns something, it depends on how far the pointer is from its middle
 // where it stops: the closer, the larger the steps. That needs no switch.
 
-// turnZones are the steps in degrees, from the inside. Each goes up to a part of the radius
-// of the dial. Outside of them, it turns freely.
-var turnZones = []struct{ until, step float64 }{{0.35, 90}, {0.8, 15}, {1.2, 5}}
-
 // leastDial is the least radius of a dial, in points. In a smaller one, the zones would be
 // hard to hit.
 const leastDial = 60
 
-// zoneAt returns which of turnZones the pointer is in, or how many there are if it is
+// zoneAt returns which of the api.TurnZones the pointer is in, or how many there are if it is
 // outside of them.
 func zoneAt(away, radius float64) int {
-	for i, zone := range turnZones {
-		if away <= zone.until*radius {
+	for i, zone := range api.TurnZones {
+		if away <= zone.Until*radius {
 			return i
 		}
 	}
-	return len(turnZones)
+	return len(api.TurnZones)
 }
 
 // turnTo returns the rotation that is meant with one, while the pointer is that far away.
 func turnTo(degrees, away, radius float64) float64 {
-	if zone := zoneAt(away, radius); zone < len(turnZones) {
-		return roundTo(degrees, turnZones[zone].step)
+	if zone := zoneAt(away, radius); zone < len(api.TurnZones) {
+		return roundTo(degrees, api.TurnZones[zone].Step)
 	}
 	return roundTo(degrees, min(1, stepFor(180/math.Pi/away))) // what a point makes there
 }
@@ -104,7 +100,7 @@ func (p *gripped) paintDial(r *fluidui.Renderer, panel fluidui.Rect, g *grip, fr
 	}
 	now := zoneAt(away, d.radius)
 	faint := func(ink color.NRGBA) color.Color { ink.A /= 3; return ink }
-	for i, zone := range turnZones {
+	for i, zone := range api.TurnZones {
 		ink := faint(r.Theme.Ring)
 		if i == now {
 			ink = r.Theme.Ring
@@ -112,7 +108,7 @@ func (p *gripped) paintDial(r *fluidui.Renderer, panel fluidui.Rect, g *grip, fr
 		const points = 64
 		var circle [][2]float64
 		for i := range points + 1 {
-			if on, ok := at(360*float64(i)/points, zone.until*d.radius); ok {
+			if on, ok := at(360*float64(i)/points, zone.Until*d.radius); ok {
 				circle = append(circle, on)
 			}
 		}
@@ -123,9 +119,9 @@ func (p *gripped) paintDial(r *fluidui.Renderer, panel fluidui.Rect, g *grip, fr
 			continue
 		}
 		zero := began - d.degrees(g.value) // where the pointer is for a rotation of 0
-		for turn := 0.; turn < 360; turn += zone.step {
-			inner, ok := at(zero+turn, zone.until*d.radius-6)
-			outer, some := at(zero+turn, zone.until*d.radius)
+		for turn := 0.; turn < 360; turn += zone.Step {
+			inner, ok := at(zero+turn, zone.Until*d.radius-6)
+			outer, some := at(zero+turn, zone.Until*d.radius)
 			if ok && some {
 				r.Stroke([][2]float64{inner, outer}, 1.5, ink)
 			}

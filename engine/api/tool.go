@@ -120,6 +120,21 @@ const (
 	ToolSpot // something that a stroke can begin or end at
 )
 
+// TurnStep returns the steps in degrees at which something stops that the user turns: the closer
+// the pointer is to the middle, the larger they are. away is that distance, compared with the one
+// of what the user drags. It returns 0 further out, where it turns freely.
+func TurnStep(away float64) float64 {
+	for _, zone := range TurnZones {
+		if away <= zone.Until {
+			return zone.Step
+		}
+	}
+	return 0
+}
+
+// TurnZones are the steps of TurnStep, from the middle.
+var TurnZones = []struct{ Until, Step float64 }{{0.35, 90}, {0.8, 15}, {1.2, 5}}
+
 // Plane is a flat surface with its own coordinates. In 2D, everything has a Z of 0.
 type Plane struct {
 	Middle Vec3 // where X and Y are 0

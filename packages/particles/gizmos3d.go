@@ -25,7 +25,7 @@ func shapeStart3D(t *script.Tool, p *Part) {
 			for j, side := range []float64{-1, 1} {
 				g := t.HandleOn("Side "+strconv.Itoa(2*i+j+1), plane, along.Rotated(side*p.Spread), false)
 				if g.Moved && g.At.Length() > 0 {
-					p.Spread = math.Round(math.Abs(g.At.Angle()))
+					p.Spread = script.StopTurn(math.Abs(g.At.Angle()), g.At.Length()/along.Length())
 				}
 			}
 		}

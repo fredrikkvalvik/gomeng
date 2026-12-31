@@ -1,6 +1,7 @@
 package script
 
 import (
+	"cmp"
 	"math"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
@@ -63,6 +64,15 @@ func RotateToward(from, to, step float64) float64 {
 		return to
 	}
 	return from + math.Copysign(step, turn)
+}
+
+// StopTurn returns the angle where something stops that a handle of a Tool turns. As when one
+// turns an entity in the editor, the steps are larger closer to the middle: 90 degrees, then 15,
+// then 5, and 1 further out. away is how far from the middle the handle was dragged to, compared
+// with where it is.
+func StopTurn(angle, away float64) float64 {
+	step := cmp.Or(api.TurnStep(away), 1)
+	return math.Round(angle/step) * step
 }
 
 // Closer returns the part of the way to go in this update, for something that slows down

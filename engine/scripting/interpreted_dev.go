@@ -25,6 +25,7 @@ func init() {
 			"RegisterComponent": reflect.ValueOf(refuseComponent),
 			"Compile":           reflect.ValueOf(refuseCompile),
 			"NoLimits":          reflect.ValueOf(api.NoLimits),
+			"TurnStep":          reflect.ValueOf(api.TurnStep),
 			"FromPackages":      reflect.ValueOf(script.Bring),
 			"IsCompiled":        reflect.ValueOf(api.IsCompiled),
 			"IsFromCompiled":    reflect.ValueOf(api.IsFromCompiled),

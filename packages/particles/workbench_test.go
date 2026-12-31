@@ -169,6 +169,17 @@ func TestShapeTheStart(t *testing.T) {
 	near(t, script.Vec2{X: 240}.Rotated(-135), b.at("Side 1"))
 	b.drag("Side 1", 0, 10)
 	assert.Equal(t, 180., fire().Spread, "all around")
+	for name, c := range map[string]struct{ angle, away, spread float64 }{
+		"near the middle":    {140, 0.3, 180},
+		"inside the circle":  {174, 0.6, 180},
+		"on the circle":      {178, 1, 180},
+		"on it, not closed":  {172, 1, 170},
+		"outside, any angle": {172, 1.5, 172},
+	} {
+		to := script.Vec2{Y: -240 * c.away}.Rotated(c.angle)
+		b.drag("Side 2", to.X, to.Y)
+		assert.Equal(t, c.spread, fire().Spread, name)
+	}
 
 	b.drag("Corner 3", 30, 12.3456)
 	assert.Equal(t, script.Vec3{X: 60, Y: 24.7}, fire().Area)
