@@ -155,7 +155,11 @@ A system is any state that the engine keeps for each game that runs. `script.New
 
 A package that calls `script.Compile` is compiled in dev builds. `compiled_dev.go` makes the symbol table that the interpreter needs from what the package lists.
 
-- The package has the compiled `engine/script`, and scripts have the interpreted one. So only types that are aliases of `engine/api` go from one to the other. An interpreted `Context` becomes an `api.Subject` by way of `api.SubjectWrapper`, and an `api.InGame` by way of `api.InGameWrapper`. `checkShared` refuses functions and types that would need any other type of an interpreted package.
+- The package has the compiled `engine/script`, and scripts have the interpreted one. So only types that are aliases of `engine/api` go from one to the other. An interpreted `Context` becomes an `api.Subject` by way of `api.SubjectWrapper`, and an `api.InGame` by way of `api.InGameWrapper`. `checkShared` refuses functions, types and data that would need any other type of an interpreted package, in both modes.
+- **What a package registers besides systems and components** is in the compiled `engine/script`. The interpreted one takes it over in its `init`, before any script registers something: `script.Bring` returns it as an `api.Brought`, and `takeOver` adds it to what is there. From then on, `Host` treats it like the rest, so `Host.Types` describes everything in one place. In a release build there is one `engine/script`, and nothing to take over.
+- The program of a dev build also has the scripts of the game as they were when it was built. So `Bring` takes only what is from a package that calls `Compile`. `api.IsFromCompiled` reads that from the name of the function that the author gives, such as `fresh`.
+- `script.Ref[T]` is one type in the scripts and another in the package. A package therefore has a named one, such as `type EffectRef struct{ script.Ref[Effect] }`, which is the same everywhere. A field with a bare `Ref` to data of a package is refused in both modes, by `value.Shapes` or `checkShared`. A script that makes one stops in a dev build, in `refTo` or `AllData`; a release cannot tell who asks.
+- `checkPackages` in `packages.go` has all that is refused about packages, and both modes call it when the scripts are loaded. A script in such a package is refused too, because interpreted code would not find it.
 - What both a compiled package and the scripts import exists twice, with variables of its own in each.
 - What only compiled packages import is in `filewatch.Code.Beneath`. `modesFor` tells the interpreter that all of these are compiled, because it would refuse the `unsafe` in Box2D otherwise. A package that calls `Compile` and is not in the running game gives an error.
 - Interpreted code gets a `Compile` and a `NewLoader` that refuse. It only reaches them if the running game was built without the package, or if a system is in the scripts.
@@ -171,7 +175,7 @@ A package that calls `script.Compile` is compiled in dev builds. `compiled_dev.g
 2. If that fails, the manager logs the compiler's message and keeps the old scripts.
    The same goes for a new list of systems: `game.replaceSystems` makes them all before anything old is touched. They are always made again, because functions of the old interpreter stop working.
 3. Otherwise `Manager.Settle` ends the animations, the new systems get what the old ones save, and `Manager.swap` saves every script to an `api.Snapshot` and restores it in the new host. A field that is gone, or whose old value no longer fits, keeps its default, with a warning.
-4. The old interpreter is closed.
+4. The old interpreter is closed. A function of interpreted code that went to compiled code, also in a struct of `engine/api`, keeps all of its interpreter in memory: 90 MB for each reload. So `engine/script` keeps functions in types of its own. `TestReloadMemory` finds it.
 
 ## Values
 
@@ -190,7 +194,7 @@ Tables of things such as cards, whose types are in the scripts and whose entries
 - **Who has them.** The `Manager` keeps the tables and gives them to every host in `Manager.feed`: the first one, one with new scripts before the old scripts move there, and the present one when the data has changed. If new scripts cannot take the data, the old ones go on. Each time, `Manager.WatchData` lets the engine have the tables too, because it needs the [sheets](#sheets).
 - **Where they are from.** On its own, a game reads its files with `FollowData`, and warns about what does not fit. With an editor, it gets them from there with `SetData`, does not look at the files, and leaves the warnings to the editor, which uses the same `data.Check`.
 - **Edits** are plain data, in `data/edit.go`. `data.Apply` returns new tables and the edit that undoes it, and leaves the old tables as they were. The editor and the game make the same edit, so a `SetField` says at which place a new field goes; `data.PlaceOf` knows where that is.
-- Compiled scripts are the same package variables for every game in a process, as in tests. A game therefore loads its data when it starts and in `game.Load`.
+- **Whose data counts.** Each host has its own entries, as an `api.GameData`. `Ref.Get` does not know a game, so it looks in `api.DataInUse`, which is one variable for interpreted and compiled code. Only `Manager` switches it: to a host when that begins to run the scripts, and with `Manager.UseData` when a game loads, since tests have several in a process. One with `borrows`, which is that of a preview, has it only during `Within`.
 - `Ref.Get` returns a copy. Only for types with lists does it cost more than an assignment, see `value.Separate`. A lookup takes 44 ns compiled and 0.5 µs interpreted.
 
 ### References

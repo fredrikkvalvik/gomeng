@@ -94,7 +94,7 @@ func TestToolWithGroups(t *testing.T) {
 
 func TestToolMakesAnEntry(t *testing.T) {
 	h := newHost(t)
-	require.NoError(t, h.LoadData(nil))
+	load(t, h, nil)
 	done, err := h.RunTool(api.ToolCall{Tool: chartTool(t, h, "Copy"), Fields: []api.Field{{Name: "Seed", Value: valueOf(t, 8)}}, Act: api.ToolAct{Kind: api.ToolClick, ID: "Copy"}})
 	require.NoError(t, err)
 	require.Len(t, done.Data, 1)

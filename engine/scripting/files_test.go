@@ -35,7 +35,7 @@ in = [
 	table := tableOf(t, "stock", file)
 	assert.Equal(t, "format = 1"+file, string(data.Encode(table.Name, table.Entries)))
 	h := newHost(t)
-	require.NoError(t, h.LoadData([]api.DataTable{table}))
+	load(t, h, []api.DataTable{table})
 	e := &filer{}
 	require.NoError(t, h.Create(9, "Filer", e))
 	require.NoError(t, h.SetField(9, "One", valueOf(t, "enemy")))
@@ -57,7 +57,7 @@ in = [
 	require.NoError(t, err)
 	require.NoError(t, h.Remove(9))
 	again, e2 := newReloadedHost(t), &filer{}
-	require.NoError(t, again.LoadData([]api.DataTable{table}))
+	load(t, again, []api.DataTable{table})
 	left, err := again.Restore(9, snap, e2)
 	require.NoError(t, err)
 	assert.Empty(t, left)

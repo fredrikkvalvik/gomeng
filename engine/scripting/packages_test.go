@@ -1,5 +1,3 @@
-//go:build dev
-
 package scripting
 
 import (
@@ -9,6 +7,7 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/script"
@@ -32,19 +31,29 @@ func WithContext(script.Context) {}
 
 func WithTheirs(...Theirs) {}
 
+type VoiceRef struct{ script.Ref[script.Voice] }
+
+func WithRef([]script.Ref[script.Voice]) {}
+
 func TestTypesThatExistTwice(t *testing.T) {
-	apiOrGo := func(typ reflect.Type) bool {
-		return typ.PkgPath() == apiPath || !strings.Contains(typ.PkgPath(), ".")
+	check := func(one any) error {
+		path, name, err := api.Exported(one)
+		require.NoError(t, err)
+		return checkShared(path+"."+name, api.TypeGiven(one), func(typ reflect.Type) bool {
+			return typ.PkgPath() == apiPath || !strings.Contains(typ.PkgPath(), ".")
+		})
 	}
-	assert.NoError(t, checkShared(Fine, apiOrGo))
-	assert.NoError(t, checkShared(Theirs{}, apiOrGo), "the type itself is shared by listing it")
+	assert.NoError(t, check(Fine))
+	assert.NoError(t, check(Theirs{}), "the type itself is shared by listing it")
+	assert.NoError(t, check(VoiceRef{}))
 	for problem, one := range map[string]any{
 		"scripting.WithContext has a script.Context: a compiled package takes a script.Subject or a script.InGame": WithContext,
 		"scripting.WithTheirs has a scripting.Theirs: its package must call script.Compile too":                    WithTheirs,
 		"scripting.Mine has a scripting.Theirs":                                                                    Mine{},
 		"scripting.Doing has a scripting.Theirs":                                                                   Doing{},
+		"]: give that a name in its package, as in type ThingRef struct{ script.Ref[Thing] }":                      WithRef,
 	} {
-		assert.ErrorContains(t, checkShared(one, apiOrGo), problem)
+		assert.ErrorContains(t, check(one), problem)
 	}
 }
 

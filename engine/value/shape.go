@@ -101,7 +101,10 @@ func (s *Shapes) ofReference(t reflect.Type) (api.Shape, error) {
 			return shape, badReference{fmt.Sprintf("it needs no Ref: use %s", typ.Name())}
 		}
 		if shape.Refers.Table == "" {
-			return shape, badReference{fmt.Sprintf("it refers to %s, which is not registered as data", typ.Name())}
+			return shape, badReference{fmt.Sprintf("it refers to %s, which is not registered as data: call RegisterData for it first", typ.Name())}
+		}
+		if hasNoName := t.Field(0).Type == reflect.TypeOf(api.Named{}); hasNoName && api.IsCompiled(typ.PkgPath()) {
+			return shape, badReference{fmt.Sprintf("it refers to %s of a compiled package: use the reference that the package has, such as type %sRef struct{ script.Ref[%s] }", typ.Name(), typ.Name(), typ.Name())}
 		}
 	}
 	return shape, nil

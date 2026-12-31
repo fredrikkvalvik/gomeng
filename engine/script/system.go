@@ -117,4 +117,7 @@ func RegisterComponent[T any](fresh func() T) {
 // stay compiled in dev builds. Call it from init. A type is given as a value of it, such as
 // Settings{}. The functions can have types of Go, of this package and of packages that call
 // Compile, but not a Context: they take a Subject or an InGame.
+//
+// Such a package has components and systems, but no scripts. It registers its data as a game
+// does, and names the references to that, see Ref.
 func Compile(all ...any) { api.Compile(all...) }

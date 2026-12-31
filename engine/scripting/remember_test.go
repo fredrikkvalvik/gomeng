@@ -11,7 +11,7 @@ import (
 
 func TestToolsRemember(t *testing.T) {
 	h := newHost(t)
-	require.NoError(t, h.LoadData([]api.DataTable{{Name: "charts", Entries: []api.DataEntry{{Key: "sales"}, {Key: "copy"}}}}))
+	load(t, h, []api.DataTable{{Name: "charts", Entries: []api.DataEntry{{Key: "sales"}, {Key: "copy"}}}})
 	types, err := h.Types()
 	require.NoError(t, err)
 	call := api.ToolCall{}

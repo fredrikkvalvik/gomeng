@@ -48,7 +48,7 @@ func reads(t *testing.T, h scripting.Host, key string) []string {
 
 func TestData(t *testing.T) {
 	h := newHost(t)
-	require.NoError(t, h.LoadData(tables(t, `
+	load(t, h, tables(t, `
 [[entry]]
 key = "ogre"
 title = "Ogre"
@@ -68,7 +68,7 @@ key = "bat"
 [[entry]]
 key = "club"
 damage = 5
-`)))
+`))
 	assert.Equal(t, []string{
 		"all [ogre bat]",
 		"true {Title:Ogre Health:10 Speed:2 Flies:true Size:{X:3 Y:4.5} Mood:angry Friend:bat Weapon:club Drops:[{Weapon:club Chance:0.5 Then:[{Weapon:bow Chance:0.25 Then:[]}]}] hidden:7}",
@@ -89,7 +89,7 @@ key = "club"
 on = [{ at = 0.5, loose = true }, { at = 1.0 }]
 wear = [{ at = 0, value = 0 }, { at = 1, value = 1 }]
 `)
-	require.NoError(t, h.LoadData(all))
+	load(t, h, all)
 	e := &entity{}
 	require.NoError(t, h.Create(1, "Ringer", e))
 	require.NoError(t, h.SetField(1, "Weapon", valueOf(t, "club")))
@@ -120,7 +120,7 @@ swing = [
   { at = 1, value = -1, corner = true },
 ]
 `)
-	require.NoError(t, h.LoadData(all))
+	load(t, h, all)
 	e := &entity{}
 	require.NoError(t, h.Create(1, "Swinger", e))
 	require.NoError(t, h.SetField(1, "Weapon", valueOf(t, "club")))
@@ -163,7 +163,7 @@ friend = "nobody"
 drops = [{ weapon = "club", chance = 0.5, luck = 1 }, { chance = "high", weapon = "club" }]
 size = [1]
 `, "")
-	require.NoError(t, h.LoadData(all))
+	load(t, h, all)
 	assert.Contains(t, reads(t, h, "ogre")[1],
 		"true {Title: Health:3 Speed:1 Flies:false Size:{X:0 Y:0} Mood:sleepy Friend:nobody Weapon: Drops:[{Weapon:club Chance:0.5 Then:[]} {Weapon:club Chance:0 Then:[]}]")
 	types, err := h.Types()

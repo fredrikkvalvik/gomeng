@@ -13,9 +13,8 @@ import (
 	"github.com/traefik/yaegi/v2/vm"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/script"
 )
-
-const apiPath = "github.com/fredrikkvalvik/gomeng/engine/api"
 
 // The api package as interpreted code sees it.
 func init() {
@@ -26,6 +25,11 @@ func init() {
 			"RegisterComponent": reflect.ValueOf(refuseComponent),
 			"Compile":           reflect.ValueOf(refuseCompile),
 			"NoLimits":          reflect.ValueOf(api.NoLimits),
+			"FromPackages":      reflect.ValueOf(script.Bring),
+			"IsCompiled":        reflect.ValueOf(api.IsCompiled),
+			"IsFromCompiled":    reflect.ValueOf(api.IsFromCompiled),
+			"DataInUse":         reflect.ValueOf(api.DataInUse),
+			"UseData":           reflect.ValueOf(api.UseData),
 		},
 		Vars: map[string]reflect.Value{
 			"ActionLeft":    reflect.ValueOf(&api.ActionLeft),
@@ -51,6 +55,12 @@ func init() {
 			"Audio":   reflect.TypeFor[api.Audio](),
 			"Input":   reflect.TypeFor[api.Input](),
 			"Screen":  reflect.TypeFor[api.Screen](),
+
+			"Brought":      reflect.TypeFor[api.Brought](),
+			"BroughtData":  reflect.TypeFor[api.BroughtData](),
+			"BroughtBlock": reflect.TypeFor[api.BroughtBlock](),
+			"GameData":     reflect.TypeFor[api.GameData](),
+			"Entries":      reflect.TypeFor[api.Entries](),
 
 			"Component":     reflect.TypeFor[api.Component](),
 			"ComponentType": reflect.TypeFor[api.ComponentType](),
@@ -282,6 +292,8 @@ func (h *Interpreted) Types() (api.Types, error) {
 }
 
 func (h *Interpreted) LoadData(data []api.DataTable) error { return h.call("LoadData", data) }
+
+func (h *Interpreted) UseData() error { return h.call("UseData") }
 
 func (h *Interpreted) RunTool(call api.ToolCall) (api.ToolAnswer, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), toolLimit)

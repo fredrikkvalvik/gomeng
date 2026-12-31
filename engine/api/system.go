@@ -152,18 +152,27 @@ func ComponentTypes() []ComponentType {
 	return types
 }
 
-// compiled has what packages have given to Compile.
-var compiled []any
+// compiled has what packages have given to Compile, and compiledPaths those packages.
+var (
+	compiled      []any
+	compiledPaths = map[string]bool{}
+)
 
 // Compile lists the functions and types of a package that stays compiled in dev builds.
 // Packages use script.Compile.
 func Compile(all ...any) {
+	var paths []string
 	for _, one := range all {
-		if _, _, err := Exported(one); err != nil {
+		path, _, err := Exported(one)
+		if err != nil {
 			panic("script.Compile: " + err.Error())
 		}
+		paths = append(paths, path)
 	}
 	compiled = append(compiled, all...)
+	for _, path := range paths {
+		compiledPaths[path] = true
+	}
 }
 
 // Compiled returns everything that has been given to Compile.
@@ -180,20 +189,37 @@ func Exported(one any) (path, name string, err error) {
 		if v.IsNil() {
 			return "", "", fmt.Errorf("a nil function has no name")
 		}
-		full := runtime.FuncForPC(v.Pointer()).Name() // example.com/a/b.Name
-		folder := strings.LastIndex(full, "/") + 1
-		last, name, _ := strings.Cut(full[folder:], ".")
+		path, name := nameOfFunc(v)
 		if !isExported(name) {
-			return "", "", fmt.Errorf("%s is not a function with a name that others can use", full)
+			return "", "", fmt.Errorf("%s.%s is not a function with a name that others can use", path, name)
 		}
-		// Go writes the dots in the last part of a path like this.
-		return full[:folder] + strings.ReplaceAll(last, "%2e", "."), name, nil
+		return path, name, nil
 	}
 	typ := TypeGiven(one)
 	if typ.PkgPath() == "" || !isExported(typ.Name()) {
 		return "", "", fmt.Errorf("%v is not a type with a name that others can use", typ)
 	}
 	return typ.PkgPath(), typ.Name(), nil
+}
+
+// nameOfFunc returns the package that a function is written in, and its name there.
+func nameOfFunc(f reflect.Value) (path, name string) {
+	full := runtime.FuncForPC(f.Pointer()).Name() // example.com/a/b.Name
+	folder := strings.LastIndex(full, "/") + 1
+	last, name, _ := strings.Cut(full[folder:], ".")
+	// Go writes the dots in the last part of a path like this.
+	return full[:folder] + strings.ReplaceAll(last, "%2e", "."), name
+}
+
+// IsCompiled says if a package calls Compile. Ask when all packages have registered what they
+// bring.
+func IsCompiled(path string) bool { return compiledPaths[path] }
+
+// IsFromCompiled says if a function is written in a package that calls Compile. Interpreted code
+// must not ask, because the functions that it gives to compiled code stay in memory.
+func IsFromCompiled(function any) bool {
+	path, _ := nameOfFunc(reflect.ValueOf(function))
+	return IsCompiled(path)
 }
 
 // TypeGiven returns the type that a value stands for in Compile.

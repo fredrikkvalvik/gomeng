@@ -6,6 +6,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/scripting"
 	"github.com/fredrikkvalvik/gomeng/engine/value"
 )
 
@@ -29,6 +30,13 @@ func valueOf(t *testing.T, v any) api.Value {
 	out, err := value.Of(v)
 	require.NoError(t, err)
 	return out
+}
+
+// load gives a host data and makes it the one that counts, as a Manager does.
+func load(t *testing.T, h scripting.Host, tables []api.DataTable) {
+	t.Helper()
+	require.NoError(t, h.LoadData(tables))
+	require.NoError(t, h.UseData())
 }
 
 // skipIfShort marks a test as slow.

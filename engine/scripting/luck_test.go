@@ -29,7 +29,7 @@ func TestMathsInScripts(t *testing.T) {
 func TestLuckGoesOnAfterItWasSaved(t *testing.T) {
 	weapons := []api.DataTable{{Name: "weapons", Entries: []api.DataEntry{{Key: "axe"}, {Key: "bow"}, {Key: "club"}}}}
 	h, e := newHost(t), &entity{}
-	require.NoError(t, h.LoadData(weapons))
+	load(t, h, weapons)
 	require.NoError(t, h.Create(1, "Gambler", e))
 	require.NoError(t, h.Start(1))
 	require.NoError(t, h.Update(1, 0))
@@ -37,7 +37,7 @@ func TestLuckGoesOnAfterItWasSaved(t *testing.T) {
 	require.NoError(t, err)
 
 	again, loaded := newReloadedHost(t), &entity{}
-	require.NoError(t, again.LoadData(weapons))
+	load(t, again, weapons)
 	warnings, err := again.Restore(1, snap, loaded)
 	require.NoError(t, err)
 	assert.Empty(t, warnings)

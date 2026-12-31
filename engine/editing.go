@@ -182,9 +182,7 @@ func (g *game) setScriptField(w *world, edit scene.SetField) (undo func() error,
 
 // Load replaces everything that runs. If it fails, all of it stays.
 func (g *game) Load(state scene.GameState) error {
-	if err := g.scripts.LoadData(); err != nil {
-		return err
-	}
+	g.scripts.UseData()
 	systems, err := newSystems(g.scripts.Systems())
 	if err != nil {
 		return err

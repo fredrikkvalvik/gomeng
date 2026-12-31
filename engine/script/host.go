@@ -14,6 +14,7 @@ import (
 // Every method turns a panic in a script into an error.
 type Host struct {
 	systems []Loader
+	data    *api.GameData
 
 	live  map[int]*instance
 	given map[EntityRef]Script // by a preview, for entities that are not made yet
@@ -43,6 +44,7 @@ type instance struct {
 func NewHost(systems ...Loader) *Host {
 	return &Host{
 		systems:   systems,
+		data:      &api.GameData{},
 		live:      map[int]*instance{},
 		given:     map[EntityRef]Script{},
 		byEntity:  map[string][]int{},

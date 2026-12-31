@@ -37,7 +37,7 @@ last = { kind = "summon", count = 3 }
 [[entry]]
 key = "calm"
 `)
-	require.NoError(t, h.LoadData([]api.DataTable{spells}))
+	load(t, h, []api.DataTable{spells})
 	assert.Equal(t, []string{
 		"[{Monster:bat Count:2} {Words:[a b] Then:[{Monster: Count:1}]} {Monster: Count:1}] last {Monster: Count:3}",
 		"a", "b",
@@ -62,7 +62,7 @@ effects = [
 ]
 last = { kind = "melt" }
 `)}
-	require.NoError(t, h.LoadData(all))
+	load(t, h, all)
 	assert.Equal(t, "[{Monster:nobody Count:1} {Words:[once] Then:[]}] last {Monster: Count:7}", casts(t, h, "odd")[0])
 	types, err := h.Types()
 	require.NoError(t, err)

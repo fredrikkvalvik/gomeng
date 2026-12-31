@@ -47,7 +47,7 @@ func TestGizmoTags(t *testing.T) {
 		`tagged.Typo: there is no gizmo "radios"`,
 		"Tagged.Wrong: the gizmo radius is for a float64",
 		"Tagged.Tune: it needs no Ref: use SoundRef",
-		"Tagged.Pals: it refers to Tagged, which is not registered as data",
+		"Tagged.Pals: it refers to Tagged, which is not registered as data: call RegisterData for it first",
 		"Tagged.Bell: the tag optional can only be true",
 		"Tagged.Loud: only a reference can be optional",
 		"the workbench Sketch: its modes are only seen on a preview, see RegisterPreview",

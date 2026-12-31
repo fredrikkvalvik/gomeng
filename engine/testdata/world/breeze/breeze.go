@@ -90,6 +90,7 @@ func (w *Weather) AfterScripts(game script.Game, dt float64) {
 		e.SetPosition(e.Position().Add(by))
 		sail.Far += by.Length()
 	}
+	w.fan(game, dt)
 }
 
 // SaveState keeps what is carried where.

@@ -11,24 +11,41 @@ import (
 
 // Ref points to an entry of data of type T, by its key, or to nothing. T is registered with
 // RegisterData. As a field, it is a choice between the entries.
+//
+// A package that calls Compile gives the references to its data a name, and others use that:
+//
+//	type EffectRef struct{ script.Ref[Effect] }
 type Ref[T any] struct{ api.Named }
 
 // refTo returns a reference to the entry with a key.
 func refTo[T any](key string) (r Ref[T]) {
+	if t := dataTables[typeOf[T]()]; t != nil && t.brought {
+		panic(notNamed(t.typ))
+	}
 	_ = r.SetValue(api.Value{Kind: api.KindString, String: key}) // which only fails for another kind
 	return r
+}
+
+// notNamed is the problem with a Ref to the data of a package that calls Compile. In a dev
+// build, the one of the scripts and the one of the package are two types.
+func notNamed(typ reflect.Type) string {
+	return fmt.Sprintf("script.Ref[%v] is only for the package of %s: use the reference that it has, such as type %sRef struct{ script.Ref[%s] }, and a function of it for all entries",
+		typ, typ.Name(), typ.Name(), typ.Name())
 }
 
 // Get returns the entry, or false if there is none with that key. It is a copy, so changing it
 // changes nothing else.
 func (r Ref[T]) Get() (T, bool) {
 	t := tableOf[T]()
-	found, ok := t.entries[r.String()]
+	found, ok := entriesOf(t).ByKey[r.String()]
 	if !ok {
 		var none T
 		return none, false
 	}
-	entry := found.(T)
+	entry, ok := found.(T)
+	if !ok {
+		panic(tooSoon) // these are the entries of the scripts that are about to be replaced
+	}
 	if t.shared {
 		value.Separate(&entry)
 	}
@@ -47,28 +64,42 @@ func (r Ref[T]) RefersTo() api.RefKind {
 // DataType is T. The engine names it when it cannot be referred to.
 func (r Ref[T]) DataType() reflect.Type { return typeOf[T]() }
 
-// dataTable is all data of one type.
+// dataTable is a type of data. A GameData has the entries.
 type dataTable struct {
 	name    string
 	typ     reflect.Type
-	entries map[string]any
-	keys    []string // in the order of the file
-	shared  bool     // copies of an entry would share lists
+	by      any  // a function of who has registered it
+	brought bool // by a compiled package, see takeOver
+	shared  bool // copies of an entry would share lists
 
 	fresh func() ([]api.Field, error)
 	entry func(fields []api.Field) (any, error)
 }
 
-var (
-	dataTables = map[reflect.Type]*dataTable{}
-	dataLoaded bool // it is not while the init functions run
-)
+var dataTables = map[reflect.Type]*dataTable{}
 
 // RegisterData makes a type of data available, from the file data/<name>.toml.
 // Call it from init, once per type. fresh returns what an entry has where the
 // file says nothing.
 func RegisterData[T any](name string, fresh func() T) {
-	typ := typeOf[T]()
+	addTable(&dataTable{
+		name: name,
+		typ:  typeOf[T](),
+		by:   fresh,
+		fresh: func() ([]api.Field, error) {
+			entry := fresh()
+			return value.DataFields(&entry)
+		},
+		entry: func(fields []api.Field) (any, error) {
+			entry := fresh()
+			err := value.Fill(&entry, fields)
+			return entry, err
+		},
+	})
+}
+
+func addTable(added *dataTable) {
+	name, typ := added.name, added.typ
 	for _, t := range dataTables {
 		if t.name == name {
 			panic(fmt.Sprintf("script: two types of data are named %s: %s and %s", name, fullName(t.typ), fullName(typ)))
@@ -88,20 +119,8 @@ func RegisterData[T any](name string, fresh func() T) {
 	if _, taken := typ.FieldByName("Key"); taken {
 		panic("script: the type of data " + name + " cannot have a field Key, because files have the key of an entry there")
 	}
-	dataTables[typ] = &dataTable{
-		name:   name,
-		typ:    typ,
-		shared: value.HoldsLists(typ),
-		fresh: func() ([]api.Field, error) {
-			entry := fresh()
-			return value.DataFields(&entry)
-		},
-		entry: func(fields []api.Field) (any, error) {
-			entry := fresh()
-			err := value.Fill(&entry, fields)
-			return entry, err
-		},
-	}
+	added.shared = value.HoldsLists(typ)
+	dataTables[typ] = added
 }
 
 // bothKinds is the problem with a type that is registered as a script and as data. A Ref to it
@@ -115,21 +134,32 @@ func bothKinds(typ reflect.Type, script, table string) string {
 // block says which one it is, as in { kind = "name" }. Call it from init, once per type.
 // fresh returns what one has where the file says nothing.
 func RegisterBlock[T any](name string, fresh func() T) {
-	err := value.RegisterBlock(name, typeOf[T](), func() any {
-		block := fresh()
-		return &block
-	})
-	if err != nil {
+	addBlock(block{name: name, typ: typeOf[T](), by: fresh, fresh: func() any {
+		one := fresh()
+		return &one
+	}})
+}
+
+// block is a kind of block.
+type block struct {
+	name  string
+	typ   reflect.Type
+	by    any // a function of who has registered it
+	fresh func() any
+}
+
+var blocks []block
+
+func addBlock(b block) {
+	if err := value.RegisterBlock(b.name, b.typ, b.fresh); err != nil {
 		panic("script: " + err.Error())
 	}
+	blocks = append(blocks, b)
 }
 
 func typeOf[T any]() reflect.Type { return reflect.TypeOf((*T)(nil)).Elem() }
 
 func tableOf[T any]() *dataTable {
-	if !dataLoaded {
-		panic("script: data is not there yet: ask for it in a script, not in init or in a variable of the package")
-	}
 	t, ok := dataTables[typeOf[T]()]
 	if !ok {
 		var none T
@@ -138,10 +168,25 @@ func tableOf[T any]() *dataTable {
 	return t
 }
 
+// entriesOf returns the entries of a type in the game that runs now.
+func entriesOf(t *dataTable) api.Entries {
+	entries, ok := api.DataInUse().Tables[t.name]
+	if !ok {
+		panic(tooSoon)
+	}
+	return entries
+}
+
+const tooSoon = "script: data is not there yet: ask for it in a script, not in init or in a variable of the package"
+
 // AllData returns references to all entries, in the order of the file.
 func AllData[T any]() []Ref[T] {
+	t := tableOf[T]()
+	if t.brought {
+		panic(notNamed(t.typ))
+	}
 	var all []Ref[T]
-	for _, key := range tableOf[T]().keys {
+	for _, key := range entriesOf(t).Keys {
 		all = append(all, refTo[T](key))
 	}
 	return all
@@ -203,9 +248,10 @@ func (h *Host) Types() (types api.Types, err error) {
 	return api.Types{Data: all, Scripts: described, Structs: shapes.Structs, Blocks: shapes.Blocks, Problems: shapes.Problems}, nil
 }
 
-// LoadData replaces all data. What does not fit is left out.
+// LoadData replaces all data of this host. What does not fit is left out.
 func (h *Host) LoadData(data []api.DataTable) (err error) {
 	defer catch(&err)
+	all := map[string]api.Entries{}
 	for _, t := range dataTables {
 		entries, keys := map[string]any{}, []string{}
 		for _, table := range data {
@@ -221,8 +267,14 @@ func (h *Host) LoadData(data []api.DataTable) (err error) {
 				keys = append(keys, e.Key)
 			}
 		}
-		t.entries, t.keys = entries, keys
+		all[t.name] = api.Entries{ByKey: entries, Keys: keys}
 	}
-	dataLoaded = true
+	h.data.Tables = all
+	return nil
+}
+
+// UseData makes the data of this host the one that references find.
+func (h *Host) UseData() error {
+	api.UseData(h.data)
 	return nil
 }

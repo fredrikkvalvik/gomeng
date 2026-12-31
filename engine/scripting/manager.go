@@ -40,18 +40,20 @@ type Manager struct {
 
 	log     *slog.Logger // nil for the usual one
 	partial bool         // most of the game is not there, so messages can go unheard
+	borrows bool         // references find its data only during Within, and else that of the real game
 }
 
 // Copy loads the scripts once more, as they are now, for a Manager of its own that
 // shares nothing with this one. It is for running a part of the game, so it does not
 // mind messages that nobody handles. Its scripts stay as they are when files change. It
-// takes a while and can be called from any goroutine. Give it data with SetData.
+// takes a while and can be called from any goroutine. Give it data with SetData, and use it
+// inside of Within.
 func (m *Manager) Copy(log *slog.Logger) (*Manager, error) {
 	host, err := m.source.copy()
 	if err != nil {
 		return nil, fmt.Errorf("load scripts: %w", err)
 	}
-	c := &Manager{source: fixedSource{}, files: m.files, log: log, partial: true, types: m.types}
+	c := &Manager{source: fixedSource{}, files: m.files, log: log, partial: true, borrows: true, types: m.types}
 	if err := c.feed(host); err != nil {
 		return nil, err
 	}
@@ -63,6 +65,10 @@ func (m *Manager) Copy(log *slog.Logger) (*Manager, error) {
 // are stopped in the middle of what they do, and it returns false. Compiled scripts cannot be
 // stopped.
 func (m *Manager) Within(limit time.Duration, run func()) (inTime bool) {
+	if m.borrows {
+		defer api.UseData(api.DataInUse())
+		m.useData()
+	}
 	if host, ok := m.host.(interface {
 		within(time.Duration, func()) bool
 	}); ok {
@@ -73,8 +79,10 @@ func (m *Manager) Within(limit time.Duration, run func()) (inTime bool) {
 }
 
 // Close ends the scripts that are in use.
-func (m *Manager) Close() {
-	if host, ok := m.host.(io.Closer); ok {
+func (m *Manager) Close() { closeHost(m.host) }
+
+func closeHost(host Host) {
+	if host, ok := host.(io.Closer); ok {
 		host.Close()
 	}
 }
@@ -241,15 +249,25 @@ func (m *Manager) EditData(edit data.Edit) error {
 		return err
 	}
 	m.data = edited
-	return m.LoadData()
+	return m.give(m.host)
 }
 
 // Data returns all data, also what the scripts cannot use. Do not change it.
 func (m *Manager) Data() []api.DataTable { return m.data }
 
-// LoadData gives the scripts their data again. Compiled scripts are the same for
-// every game in a process, as in tests, so each game does so when it starts.
-func (m *Manager) LoadData() error { return m.give(m.host) }
+// UseData makes references find the data of this game. Several games can be in a process, as in
+// tests, so each does so when it starts.
+func (m *Manager) UseData() {
+	if !m.borrows {
+		m.useData()
+	}
+}
+
+func (m *Manager) useData() {
+	if err := m.host.UseData(); err != nil {
+		m.logger().Error("data not used", "error", err)
+	}
+}
 
 // RunTool lets a tool of the editor act, and says what it looks like then.
 func (m *Manager) RunTool(call api.ToolCall) (api.ToolAnswer, error) { return m.host.RunTool(call) }
@@ -357,6 +375,7 @@ func (m *Manager) Names() []string { return m.names }
 // use makes host the one that runs the scripts.
 func (m *Manager) use(host Host) {
 	m.host = host
+	m.UseData()
 	var err error
 	if m.names, err = host.Names(); err != nil {
 		m.logger().Warn("names of the scripts not found", "error", err)
@@ -382,7 +401,7 @@ func (m *Manager) Restore(id int, snap api.Snapshot) {
 	if a := m.find(id); a != nil {
 		a.started = true
 		a.last = snap
-		m.restore(m.host, a)
+		m.restore(a)
 	}
 }
 
@@ -560,10 +579,13 @@ func (m *Manager) reloadData() {
 func (m *Manager) swap(next Host) {
 	for _, a := range m.attached {
 		m.save(a)
-		m.restore(next, a)
 	}
-	m.Close()
+	old := m.host
 	m.use(next)
+	for _, a := range m.attached {
+		m.restore(a)
+	}
+	closeHost(old)
 	m.logger().Info("scripts reloaded")
 }
 
@@ -575,9 +597,9 @@ func (m *Manager) save(a *attachment) {
 	}
 }
 
-// restore makes the script again in host, from its last snapshot.
-func (m *Manager) restore(host Host, a *attachment) {
-	warnings, err := host.Restore(a.id, a.last, a.ctx)
+// restore makes the script again, from its last snapshot.
+func (m *Manager) restore(a *attachment) {
+	warnings, err := m.host.Restore(a.id, a.last, a.ctx)
 	for _, w := range warnings {
 		m.logger().Warn("script changed", "script", a.last.Script, "entity", a.ctx, "detail", w)
 	}
