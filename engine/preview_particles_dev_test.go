@@ -1,0 +1,71 @@
+//go:build dev
+
+package engine
+
+import (
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/data"
+	"github.com/fredrikkvalvik/gomeng/engine/editorlink"
+	"github.com/fredrikkvalvik/gomeng/engine/value"
+	"github.com/fredrikkvalvik/gomeng/packages/particles"
+)
+
+// The preview of a package whose system draws: an effect plays again and again, and shows what
+// the user changes while it does.
+func TestPreviewOfParticles(t *testing.T) {
+	skipIfShort(t)
+	g, v := previewed(t, "../packages/particles/testdata/fair")
+	v.ask("effects", "fresh")
+	waitForPreview(t, g)
+	b := &board{t, g, v, g.previews.of(0)}
+	seen := func() *pictures { return &b.p.game.pictures }
+	wait := func(updates int) {
+		for range updates {
+			g.previews.update(g)
+		}
+	}
+	try := func(how func(e *particles.Effect)) {
+		t.Helper()
+		// That of a new effect, which the entry has nothing of its own for.
+		part := particles.Part{Burst: 30, Life: 1, Speed: 100, Size: api.Vec2{X: 6, Y: 6}}
+		e := particles.Effect{Parts: []particles.Part{part}}
+		how(&e)
+		v, err := value.Of(e.Parts)
+		require.NoError(t, err)
+		b.change(func(w *editorlink.Preview) {
+			w.Try = data.SetField{Table: "effects", Key: "fresh", Field: "Parts", Value: v}
+		})
+	}
+	wait(10)
+	running := b.p.game
+	require.Len(t, seen().flat, 30)
+	assert.Greater(t, b.p.first.Screen.Max.X, 45*16., "there is room for all of it")
+	age := seen().flat[0].Offset.Length()
+
+	try(func(e *particles.Effect) { e.Parts[0].Glow, e.Parts[0].Size.X, e.Parts[0].Vary = true, 12, 0 })
+	wait(1)
+	assert.InDelta(t, 2, seen().flat[0].Size.X/seen().flat[0].Size.Y, 1e-6, "those that are there have changed")
+	assert.True(t, seen().flat[0].Glow)
+	assert.Greater(t, seen().flat[0].Offset.Length(), age, "it goes on")
+	try(func(e *particles.Effect) { e.Parts[0].Burst = 7 })
+	wait(70)
+	assert.Empty(t, seen().flat, "a short rest")
+	wait(30)
+	assert.Len(t, seen().flat, 7, "and again")
+
+	b.change(func(w *editorlink.Preview) {
+		w.Try = data.SetField{Table: "effects", Key: "fresh", Field: "In3D", Value: api.Value{Kind: api.KindBool, Bool: true}}
+	})
+	wait(5)
+	assert.Empty(t, seen().flat)
+	assert.NotEmpty(t, seen().in3D)
+	assert.NotNil(t, b.p.first.World)
+	assert.Same(t, running, b.p.game, "it has never started over")
+	assert.Empty(t, v.problems)
+	assert.Empty(t, g.pictures.flat, "nothing of it is in the game")
+}

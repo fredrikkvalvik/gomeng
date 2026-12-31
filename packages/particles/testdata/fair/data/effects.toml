@@ -1,0 +1,57 @@
+format = 1
+
+[[entry]]
+key = "fresh"
+
+# Ten go to the right, and ten that are twice as large come behind them.
+[[entry]]
+key = "boom"
+layer = 2
+parts = [
+  { burst = 10, life = 1.0, way = [1.0, 0.0, 0.0], speed = 100.0, size = [4.0, 2.0], color = "#ff0000" },
+  { rate = 20.0, delay = 0.5, time = 0.5, life = 2.0, size = [8.0, 4.0], scale = [{ at = 0.0, value = 1.0, corner = true }, { at = 1.0, value = 0.0, corner = true }], color = "#ffffff", endColor = "#ffffff00", glow = true },
+]
+
+[[entry]]
+key = "flame"
+parts = [
+  { rate = 100.0, life = 0.5, way = [0.0, -1.0, 0.0], speed = 50.0, turned = "flight", size = [4.0, 4.0] },
+]
+
+[[entry]]
+key = "fall"
+parts = [
+  { burst = 1, life = 10.0, gravity = 100.0, spin = 90.0, size = [4.0, 4.0], look = { animation = "sparks/blink" } },
+]
+
+[[entry]]
+key = "spray"
+parts = [
+  { burst = 200, life = 1.0, area = [10.0, 20.0, 30.0], way = [1.0, 0.0, 0.0], spread = 30.0, speed = 100.0, turned = "any", size = [4.0, 4.0], vary = 0.5 },
+]
+
+[[entry]]
+key = "crowd"
+parts = [
+  { burst = 4000, life = 1.0, size = [4.0, 4.0] },
+]
+
+[[entry]]
+key = "wrong"
+parts = [
+  { burst = 1, life = 1.0, size = [4.0, 4.0], color = "red" },
+]
+
+[[entry]]
+key = "blast"
+in3D = true
+parts = [
+  { burst = 100, life = 1.0, way = [0.0, 0.0, 1.0], spread = 30.0, speed = 10.0, turned = "flight", size = [0.2, 0.1] },
+]
+
+[[entry]]
+key = "stone"
+in3D = true
+parts = [
+  { burst = 1, life = 10.0, gravity = 10.0, size = [0.2, 0.2], color = "#ff0000" },
+]

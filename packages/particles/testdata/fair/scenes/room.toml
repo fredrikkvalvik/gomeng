@@ -1,0 +1,49 @@
+format = 2
+
+[[entity]]
+id = "camera1"
+name = "Camera"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Transform3D"
+position = [0.0, 0.0, 10.0]
+rotation = [0.0, 0.0, 0.0]
+scale = [1.0, 1.0, 1.0]
+
+[[entity.component]]
+type = "Camera3D"
+angle = 0.0
+height = 10.0
+far = 100.0
+screen = true
+
+[[entity]]
+id = "wagon1"
+name = "Wagon"
+position = [0.0, 0.0]
+layer = 1
+
+[[entity.component]]
+type = "Transform3D"
+position = [1.0, 2.0, 3.0]
+rotation = [0.0, 90.0, 0.0]
+scale = [2.0, 2.0, 2.0]
+
+[[entity]]
+id = "gun111"
+name = "Gun"
+parent = "wagon1"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Transform3D"
+position = [0.0, 0.0, 1.0]
+rotation = [-90.0, 0.0, 0.0]
+scale = [1.0, 1.0, 1.0]
+
+[[entity]]
+id = "label1"
+name = "Label"
+parent = "wagon1"
+position = [3.0, 4.0]

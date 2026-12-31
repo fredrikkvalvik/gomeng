@@ -1,0 +1,78 @@
+format = 1
+
+[[entity]]
+id = "camera1"
+name = "Camera"
+position = [100.0, 50.0]
+
+[[entity.component]]
+type = "Camera"
+
+[[entity]]
+id = "cart11"
+name = "Cart"
+position = [50.0, 50.0]
+rotation = 90.0
+layer = 1
+
+[[entity]]
+id = "rocket"
+name = "Rocket"
+parent = "cart11"
+position = [10.0, 0.0]
+layer = 3
+
+[[entity.component]]
+type = "Script"
+name = "Rocket"
+fields = { Boom = "boom" }
+
+[[entity]]
+id = "torch1"
+name = "Torch"
+position = [150.0, 80.0]
+
+[[entity.component]]
+type = "particles.Emitter"
+effect = "flame"
+
+[[entity]]
+id = "clock1"
+name = "Clock"
+position = [0.0, 0.0]
+
+[[entity.component]]
+type = "Realtime"
+
+[[entity.component]]
+type = "Script"
+name = "Boss"
+
+[[entity]]
+id = "crowd1"
+name = "Crowd"
+position = [20.0, 0.0]
+rotation = 90.0
+
+[[entity.component]]
+type = "DepthSort"
+
+[[entity]]
+id = "child1"
+name = "Child"
+parent = "crowd1"
+position = [30.0, 40.0]
+
+[[entity]]
+id = "score1"
+name = "Score"
+position = [100.0, 10.0]
+
+[[entity.component]]
+type = "Fixed"
+
+[[entity]]
+id = "digit1"
+name = "Digit"
+parent = "score1"
+position = [5.0, 5.0]

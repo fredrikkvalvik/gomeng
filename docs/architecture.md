@@ -33,6 +33,7 @@ How the code works now. The reasons are in [decisions.md](decisions.md).
 | `engine/gametest` | Plays a game from a Go test, without a window | `engine`, `engine/script`, `engine/window` |
 | `packages/camera` | Where a camera goes: following, staying in an area, whole pixels | `engine/script` |
 | `packages/input` | What the user holds down, and where the mouse is | `engine/script` |
+| `packages/particles` | Particles in 2D and 3D: a system, a component, and effects as data with a preview | `engine/script` |
 | `packages/physics2d` | Physics in 2D: a system and its components | `engine/script`, `box2d-go` |
 | `packages/random` | Random numbers from a seed, which can be saved | nothing |
 | `packages/saves` | Values that stay when the game is closed | `api`, `engine/value`, `engine/script` |
@@ -531,6 +532,18 @@ All components but `Script` and `Tilemap` are in `engine/api`, because scripts r
 - **Tile maps** become outlines of the solid areas, so nothing gets stuck between two tiles. They are made again when `Map.Version` changes.
 - **`SaveState`** has only what the components do not: changed gravity, what touched, and what stood on something. The gravity has the one of the `Settings` with it: if that is another one after a reload, it counts. Entities are in there with their IDs and runs.
 - 500 bodies take 0.5 ms for an update at rest, and 0.8 ms while they tumble (`BenchmarkUpdate`).
+
+## Particles
+
+`packages/particles` is a system that lists pictures. `Swarm` in `swarm.go` has everything that plays now, and moves it in `AfterUpdate`.
+
+- `playing` is one effect that plays. It has a `bunch` of particles for each `Part`, in the order of the parts, which is the order of the pictures.
+- A `particle` has its place, its speed, its age, and numbers from 0 to 1 for how much it has of what the `Part` says. The rest comes from the data, which `prepare` reads once per update for each effect. So a change in the editor counts for those in the air.
+- `step` has the exact movement with `Drag` and `Gravity` over some time, so the number of updates does not matter.
+- `place.go` finds where particles begin: in the scene, or under the closest parent that is `Fixed`, has a `DepthSort` or is 3D. In 2D, `Picture.Position` is where the effect was, and `Offset` how far the particle is from there. So a `DepthSort` sorts the whole effect as one.
+- What plays ends with the run of its scene, see `Running.Run`. It gets the player's time, times the speed of the game unless its entity is `Realtime`. `Swarm` has no state for a reload, so that drops all of it.
+- `Play` leaves out parts that would never end, and the log says each problem once. `most` is the highest number of particles in a game.
+- The preview in `preview.go` hands the effect to the `Swarm` of its own small game, which starts it again and again. It uses neither `Show` nor `Spawn`, so nothing starts over when a value changes. `Effect.reach` is what it gives to `Around`.
 
 ## What stays when the game is closed
 

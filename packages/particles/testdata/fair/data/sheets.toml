@@ -1,0 +1,9 @@
+format = 1
+
+[[entry]]
+key = "sparks"
+image = "assets/sparks.png"
+frameSize = [16.0, 16.0]
+animations = [
+  { first = 0, frames = 3, name = "blink", rate = 10.0 },
+]

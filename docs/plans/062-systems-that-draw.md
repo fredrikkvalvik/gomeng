@@ -1,6 +1,6 @@
 # 062: Systems that draw, and particles
 
-Signed off on 2026-12-31. Comes after plan 061.
+Signed off on 2026-12-31. Comes after plan 061. Steps 1 and 2 are built, and the owner tries them before the rest.
 
 ## Goal
 
@@ -103,3 +103,73 @@ Made with `script.RegisterWorkbench`: the effect plays again and again in the mi
 ## Not now
 
 3D models as particles, soft edges where smoke cuts a floor, ribbons, shaders, simulation on the graphics card, effects that have been going on for a while when a scene begins.
+
+## How to try it
+
+Steps 1 and 2, in a new game that uses the engine of this folder:
+
+1. `gomeng new boom`, and in its folder `go mod edit -replace github.com/fredrikkvalvik/gomeng=/path/to/gomeng`, then `go mod tidy`.
+2. In `scripts/scripts.go`, import `github.com/fredrikkvalvik/gomeng/packages/particles` and change the last line to `return script.NewHost(sound.New(), particles.New())`.
+3. Make `scripts/bomb.go`:
+
+   ```go
+   package scripts
+
+   import (
+   	"github.com/fredrikkvalvik/gomeng/engine/script"
+   	"github.com/fredrikkvalvik/gomeng/packages/particles"
+   )
+
+   func init() { script.Register(func() script.Script { return &Bomb{} }) }
+
+   // Bomb goes off when the player presses the key of an action.
+   type Bomb struct {
+   	Boom   particles.EffectRef // what is seen then
+   	Action script.ActionRef    // of the player
+   }
+
+   func (b *Bomb) ScriptName() string { return "Bomb" }
+
+   func (b *Bomb) Handlers() []script.Handler { return []script.Handler{script.On(b.press)} }
+
+   func (b *Bomb) press(ctx script.Context, pressed script.KeyPressed) {
+   	if pressed.Is(b.Action) {
+   		particles.Play(ctx, b.Boom)
+   	}
+   }
+   ```
+
+4. Open it with `gomeng edit`.
+
+**In 2D**
+
+1. Click the arrow above the list, then **effects** under **Data**, and add an entry `boom`. The preview shows sparks, again and again.
+2. While they play, change **Speed**, **Drag**, **Color** and **Size** of the part. Those in the air change too.
+3. Give the entity `Player` the script `Bomb`, with `boom` as its **Boom** and `confirm` as its **Action**. Play, press Space, and walk away: the sparks stay behind.
+4. Stop. Give `Player` the component `particles.Emitter` with an effect whose part has a **Rate** of 60, a **Burst** of 0 and a **Life** of 0.5. Play and walk: that is a torch.
+
+**In 3D**
+
+1. Add an entry `boom3d`, and turn on **In3D**. A unit is a metre there, so set **Speed** to 8 and **Size** to 0.3 and 0.3. The preview can be turned by dragging.
+2. In the scene, add an entity with a `Transform3D` at 0, 2, 0 and a `Shape`, and give it `Bomb` with `boom3d`. Add another with a `Transform3D` at 0, 2, 10 and a `Camera3D` that has **Screen** on.
+3. Play and press Space. What is in front of the sparks hides them.
+4. Give the `Bomb` of `Player` the effect `boom3d` as well, play and press Space. The log says once that it is for the 3D world.
+
+A new row in **Parts** has only zeros, so it shows nothing until it has a **Burst** or a **Rate**, a **Life** and a **Size**.
+
+## Outcome
+
+Steps 1 and 2 are built. What differs from the plan, or was open in it:
+
+- **In 3D, what is closer is in front,** whatever part it is from. Only in 2D are the later parts always in front.
+- **`Play` plays where its entity is at that moment.** What still comes from a `Rate` comes at the same place, also when the entity has moved or is gone. An `Emitter` goes along.
+- **Particles in 2D are in the scene, with three exceptions.** Made by something `Fixed`, below a `DepthSort` or on the plane of a 3D entity, they move with that, and go with it. Otherwise they would not stay on the screen, be sorted or lie on the plane.
+- **Under a `DepthSort`, a whole explosion is sorted as one place:** where it began.
+- **`Vary` only makes less:** with 0.3, each particle has between 70 and 100 percent of its `Speed`, `Life`, `Size` and `Spin`. So the numbers of a part are the most there can be.
+- **`Turned` is a type with choices,** so that the editor has a menu. Empty counts as upright.
+- **`Size` is needed for an image too.** A package cannot ask how large an image is.
+- **In a preview, a part that would never end plays for two seconds,** and then the effect starts again without a gap.
+- **The highest number is 5000 particles.** Step 3 can change it.
+- **`Tool.Row` is not built.** It belongs to the workbench in step 4.
+
+Not tried: the editor and the games in a real window, and how fast it draws. Pictures of both games were made without a window. A flash that is larger than its height above a floor is cut off along a hard line, which is under "Not now".

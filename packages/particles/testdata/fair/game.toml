@@ -1,0 +1,5 @@
+format = 1
+playerFolder = "gomeng-fair"
+width = 200
+height = 100
+start = "main"

@@ -86,7 +86,9 @@ The owner then asked for one way to choose everything that a field refers to: en
 
 [Plan 059](plans/059-a-small-context.md) moves sound, input, the view and storing to packages, and makes every method of a system optional. The context of a script has 17 methods left. It is built and waits for the owner's review. Nobody has listened to it yet: the tests only look at what should be heard.
 
-[Plan 061](plans/061-packages-bring-everything.md) lets a package with a system bring data, tools, previews and a workbench too, also in dev builds. It is built and waits for the owner's review. [Plan 062](plans/062-systems-that-draw.md) comes next and uses it.
+[Plan 061](plans/061-packages-bring-everything.md) lets a package with a system bring data, tools, previews and a workbench too, also in dev builds. It is built and waits for the owner's review.
+
+[Plan 062](plans/062-systems-that-draw.md) lets a system draw, and makes particles with it, in 2D and 3D. Steps 1 and 2 are built: a game can play effects, and the editor has a preview of them. They wait for the owner to try an explosion in both. Measuring, the workbench and the guide come after that.
 
 Milestone 6, genre features, had five parts with a plan each:
 
