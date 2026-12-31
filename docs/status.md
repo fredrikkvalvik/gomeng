@@ -88,6 +88,8 @@ The owner then asked for one way to choose everything that a field refers to: en
 
 [Plan 061](plans/061-packages-bring-everything.md) lets a package with a system bring data, tools, previews and a workbench too, also in dev builds. It is built and waits for the owner's review. [Plan 062](plans/062-systems-that-draw.md) comes next and uses it.
 
+Resting the mouse on the name of a field shows what it means, from its comment in the Go code. It has no plan of its own. It is built, has only been tried in tests without a window, and waits for the owner's review.
+
 Milestone 6, genre features, had five parts with a plan each:
 
 1. Scripts control the scene: create and remove entities, talk to each other, switch scenes. Done, see [plan 010](plans/010-scripts-control-the-scene.md).
