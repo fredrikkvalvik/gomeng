@@ -14,19 +14,7 @@ Gomeng is one program, called `gomeng`, that you use in a terminal. The editor i
 - [Git](https://git-scm.com).
 - On a Mac and on Linux, a C compiler. A Mac gets it with `xcode-select --install`. On Debian 13, this installs it, together with what the editor's window needs: `sudo apt install gcc pkg-config libgtk-4-dev libwebkitgtk-6.0-dev`.
 
-The code is in a private repository, `github.com/fredrikkvalvik/gomeng`, and you need access to it. Go has to know that it must ask Git for it:
-
-```sh
-go env -w GOPRIVATE='github.com/fredrikkvalvik/*'
-```
-
-Git must be able to log in without asking you. If you use GitHub with an SSH key, this tells Git to use that key for Gomeng:
-
-```sh
-git config --global url."git@github.com:fredrikkvalvik/gomeng".insteadOf "https://github.com/fredrikkvalvik/gomeng"
-```
-
-Then install it:
+With these in place, install it:
 
 ```sh
 go install github.com/fredrikkvalvik/gomeng/cmd/gomeng@main
