@@ -177,7 +177,7 @@ A package that calls `script.Compile` is compiled in dev builds. `compiled_dev.g
 - What both a compiled package and the scripts import exists twice, with variables of its own in each.
 - What only compiled packages import is in `filewatch.Code.Beneath`. `modesFor` tells the interpreter that all of these are compiled, because it would refuse the `unsafe` in Box2D otherwise. A package that calls `Compile` and is not in the running game gives an error.
 - Interpreted code gets a `Compile` and a `NewLoader` that refuse. It only reaches them if the running game was built without the package, or if a system is in the scripts.
-- `filewatch.CodeOf` finds the calls in the source, because the editor has to know before there is a build. `codeWatcher` in `editor/session` builds again when such a package changes, or when the scripts begin or stop to use one. What a package registers is there as long as it is in the program, so only a build takes it away.
+- `filewatch.CodeOf` finds the calls in the source, because the editor has to know before there is a build. `codeWatcher` in `editor/session` builds again when such a package changes, or when the scripts begin or stop to use one. It looks twice a second, because a build takes longer than that anyway. What a package registers is there as long as it is in the program, so only a build takes it away.
 
 ### Failures
 

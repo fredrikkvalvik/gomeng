@@ -30,4 +30,9 @@ func TestWait(t *testing.T) {
 	write("a_test.go", "test")
 	write("notes.txt", "text")
 	assert.False(t, changed(w, 5*pollInterval/2), "only code counts")
+
+	w.Every(3 * pollInterval)
+	write("a.go", "longer still")
+	assert.False(t, changed(w, 2*pollInterval), "it has not looked yet")
+	assert.True(t, changed(w, 5*time.Second))
 }

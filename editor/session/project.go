@@ -10,6 +10,7 @@ import (
 	"os/exec"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/fredrikkvalvik/gomeng/engine/filewatch"
 	"github.com/fredrikkvalvik/gomeng/project"
@@ -95,12 +96,12 @@ func (p *sourceDir) watch(ctx context.Context) *codeWatcher {
 	out, err := list.Output()
 	scripts := filewatch.CodeOf(ctx, p.dir)
 	slices.Sort(scripts.Compiled)
-	w := &codeWatcher{dir: p.dir, built: scripts.Compiled, scripts: filewatch.New(".go", scripts.Interpreted...)}
+	w := &codeWatcher{dir: p.dir, built: scripts.Compiled, scripts: watchCode(scripts.Interpreted)}
 	if err != nil || len(bytes.TrimSpace(out)) == 0 {
 		if p.code == nil {
 			p.code = []string{p.dir}
 		}
-		w.code = filewatch.New(".go", p.code...) // the build says what is wrong
+		w.code = watchCode(p.code) // the build says what is wrong
 		return w
 	}
 	// Packages from elsewhere give empty lines.
@@ -111,8 +112,14 @@ func (p *sourceDir) watch(ctx context.Context) *codeWatcher {
 			p.code = append(p.code, dir)
 		}
 	}
-	w.code = filewatch.New(".go", p.code...)
+	w.code = watchCode(p.code)
 	return w
+}
+
+// watchCode watches code that needs a build when it changes. That takes seconds, so the watcher
+// can be slow, and a game can have hundreds of such files.
+func watchCode(dirs []string) *filewatch.Watcher {
+	return filewatch.New(".go", dirs...).Every(500 * time.Millisecond)
 }
 
 // codeWatcher notices when a game has to be built again.
@@ -145,7 +152,7 @@ func (w *codeWatcher) needsOthers(ctx context.Context) bool {
 		if ctx.Err() != nil {
 			return false
 		}
-		w.scripts = filewatch.New(".go", now.Interpreted...)
+		w.scripts = watchCode(now.Interpreted)
 		slices.Sort(now.Compiled)
 		if !slices.Equal(now.Compiled, w.built) {
 			return true

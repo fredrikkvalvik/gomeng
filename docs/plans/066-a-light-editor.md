@@ -55,3 +55,13 @@ What the numbers show, the largest first:
 3. **Looking for changed code** is about three quarters of `idle`. That includes the engine's own folder, which a game with a released engine does not have.
 
 **Step 3, the first lead, 2026-12-31.** The game sends the selected entity only if something about it has changed, once more after each message from the editor, and not while the editor stands still. `selected` went from 26 frames in a second to none, and takes as much as `playing`: 4.3 and 3.9 %, on a computer that was busy, where it was 18 to 21 % before. `TestAStateIsSentOnceUntilItChanges` holds it.
+
+**Step 3, `idle`, 2026-12-31.** The editor looks for changed compiled code twice a second, not ten times. `idle` went from 3.7 % to between 2.2 and 3.1 %, on a computer that was not quiet. The game still looks at its scripts ten times a second.
+
+**Step 3, what `effect` costs, 2026-12-31.** The particle system is not the reason. One step of a game with 754 particles takes 0.08 ms and with 3369 0.33 ms, of the 16.7 ms in a frame, without drawing. The game sends 60 pictures in a second, and the main window rests. FluidUI 3.2.0 counts each repaint as two changes (`accessibilityPublication.version` goes up in `Stage.settleUpdate` and again in `Stage.Draw`), so it tells screen readers about the whole window twice for each picture. Measured in throwaway copies:
+
+| | Editor |
+|---|---|
+| As it is | 83 % |
+| FluidUI counts once | 59 % |
+| 30 pictures in a second | 47 % |

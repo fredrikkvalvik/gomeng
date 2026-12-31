@@ -15,16 +15,24 @@ const pollInterval = 100 * time.Millisecond
 
 // Watcher watches the files directly in some directories, but not Go tests.
 type Watcher struct {
-	ext  string
-	dirs []string
-	seen string
+	ext   string
+	dirs  []string
+	seen  string
+	every time.Duration // how often it looks while nothing changes
 }
 
 // New returns a watcher of files whose names end in ext. It compares with how they
 // are now, so create it before reading them.
 func New(ext string, dirs ...string) *Watcher {
-	w := &Watcher{ext: ext, dirs: dirs}
+	w := &Watcher{ext: ext, dirs: dirs, every: pollInterval}
 	w.seen = w.stamp()
+	return w
+}
+
+// Every sets how often the watcher looks for a change, and returns it. Many files are a lot of
+// work ten times a second.
+func (w *Watcher) Every(d time.Duration) *Watcher {
+	w.every = d
 	return w
 }
 
@@ -34,10 +42,14 @@ func New(ext string, dirs ...string) *Watcher {
 func (w *Watcher) Wait(ctx context.Context) bool {
 	previous := w.seen
 	for {
+		pause := w.every
+		if previous != w.seen {
+			pause = pollInterval // only until the files are still
+		}
 		select {
 		case <-ctx.Done():
 			return false
-		case <-time.After(pollInterval):
+		case <-time.After(pause):
 		}
 		now := w.stamp()
 		if now != w.seen && now == previous {
