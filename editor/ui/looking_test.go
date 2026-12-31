@@ -287,3 +287,23 @@ func TestPaintAndErase(t *testing.T) {
 		})
 	})
 }
+
+// A window does not hear that Space is up while another program has the focus.
+func TestSpaceEndsWithTheFocus(t *testing.T) {
+	inWorkbench(t, blazing, "effects", "torch", func(t *testing.T, e *editortest.Editor, _ *editortest.Entry) {
+		e.Game.HasInPreviews(api.PreviewHandle{Name: "Tip", Is3D: true, Place: api.Vec3{Y: 2}})
+		from, to := editortest.Point("Preview picture", 60, 200), editortest.Point("Preview picture", 120, 200)
+		e.PointAt(from)
+		e.Holding("space", func() {
+			was := *e.Game.Preview().Eye
+			e.Drag(from, to)
+			moved := *e.Game.Preview().Eye
+			assert.NotEqual(t, was.Middle, moved.Middle)
+			e.Elsewhere(func() {})
+			e.Drag(from, to)
+			turned := *e.Game.Preview().Eye
+			assert.Equal(t, moved.Middle, turned.Middle)
+			assert.NotEqual(t, moved.Turn, turned.Turn)
+		})
+	})
+}
