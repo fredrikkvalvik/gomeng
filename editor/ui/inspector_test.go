@@ -327,3 +327,34 @@ func TestComponentsThatNeedAPlaceIn3D(t *testing.T) {
 		})
 	})
 }
+
+func TestTheInspectorKeepsItsRows(t *testing.T) {
+	editortest.Run(t, yard, func(t *testing.T, e *editortest.Editor) {
+		remade := func(does func()) (count int) {
+			e.Panel("Inspector", func(inspector *editortest.Scope) { count = inspector.Remade(does) })
+			return count
+		}
+		e.Entity("Square", func(square *editortest.Entity) {
+			square.Select()
+			e.Click("Play")
+			assert.Zero(t, remade(func() { square.GoTo(api.Vec2{X: 101, Y: 100}) }), "another live value")
+			assert.Zero(t, remade(func() { square.GoTo(api.Vec2{X: 101, Y: 100}) }), "the same one")
+			assert.Zero(t, remade(func() { e.Fill("Speed", "4") }), "an edit")
+			assert.NotZero(t, remade(func() { e.Click("Other") }), "it has other rows")
+		})
+		e.Table("towers", func(towers *editortest.Table) {
+			towers.Entry("archer", func(archer *editortest.Entry) {
+				archer.Select()
+				assert.Zero(t, remade(func() { fill(archer, "Cost", "4") }), "an edit of data")
+			})
+		})
+	})
+}
+
+func TestThePanelsOfAWorkbenchKeepTheirRows(t *testing.T) {
+	atGate(t, func(t *testing.T, e *editortest.Editor, _ *editortest.Entry) {
+		assert.Zero(t, e.Remade(func() {
+			e.Panel("Shape", func(shape *editortest.Scope) { shape.Fill("Wide", "5") })
+		}))
+	})
+}

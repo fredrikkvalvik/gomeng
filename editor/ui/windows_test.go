@@ -283,6 +283,16 @@ func TestAWindowDrawsOnlyWhenThereIsSomethingNew(t *testing.T) {
 		}
 		rests("main")
 		rests("towers archer")
+		e.Workbench("towers", "archer", func(*editortest.Entry) {
+			e.Click("Pause the preview")
+			e.PointAt(editortest.InPreview(1, 1))
+		})
+		rests("towers archer")
+		e.Click("Back") // to the scene
+		e.Entity("Square", func(square *editortest.Entity) { square.Select() })
+		rests("main")
+		e.PointAt("Play")
+		rests("main")
 		draws := func(window, why string, news func()) {
 			e.Window(window, func() {
 				e.Wait(time.Second)

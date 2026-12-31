@@ -67,6 +67,20 @@ func (s *Scope) Size() (width, height float64) {
 	return at.W, at.H
 }
 
+// Remade counts what a test makes the editor make again or anew in the scope, of all that is
+// in view after it. What only shows another value is still the same.
+func (s *Scope) Remade(test func()) (count int) {
+	s.e.t.Helper()
+	before := s.nodes()
+	test()
+	for _, n := range s.nodes() {
+		if !slices.ContainsFunc(before, func(was node) bool { return was.ID == n.ID }) {
+			count++
+		}
+	}
+	return count
+}
+
 // StretchPanel drags the edge between a panel and the middle, to make it larger by a number of
 // points.
 func (e *Editor) StretchPanel(title string, by float64) {
