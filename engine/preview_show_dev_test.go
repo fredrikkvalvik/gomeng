@@ -142,6 +142,26 @@ func TestAnEmptySurface(t *testing.T) {
 	assert.NotNil(t, b.p.first.World)
 }
 
+func TestAround(t *testing.T) {
+	skipIfShort(t)
+	b := openBoard(t)
+	b.v.wants.Surface = false
+	b.store("Around", api.Vec3{X: 10, Y: 20})
+	running := b.p.game
+	for range 2 * previewRest {
+		b.g.previews.update(b.g)
+	}
+	assert.Empty(t, b.v.problems, "something may still come")
+	assert.Same(t, running, b.p.game)
+	wide := scene.Rect{Min: api.Vec2{X: -80, Y: -160}, Max: api.Vec2{X: 80, Y: 160}}
+	assert.Equal(t, scene.Extent{Screen: wide}, b.p.first, "with 16 pixels for a unit")
+	b.store("Tiles", []scripts.BoardTile{{Name: "a"}})
+	assert.Equal(t, wide, b.p.first.Screen, "the first thing does not move the view")
+	b.store("Around", api.Vec3{X: 2, Y: 4, Z: 6})
+	require.NotNil(t, b.p.first.World)
+	assert.Equal(t, scene.Box{Min: api.Vec3{X: -1, Y: -2, Z: -3}, Max: api.Vec3{X: 1, Y: 2, Z: 3}}, *b.p.first.World)
+}
+
 func TestMistakesWithShow(t *testing.T) {
 	skipIfShort(t)
 	b := openBoard(t)

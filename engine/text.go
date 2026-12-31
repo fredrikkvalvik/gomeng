@@ -1,7 +1,6 @@
 package engine
 
 import (
-	"encoding/hex"
 	"fmt"
 	"image/color"
 	"io/fs"
@@ -251,11 +250,7 @@ func parseAlign(name string) (letters.Align, error) {
 }
 
 func parseColor(s string) (color.NRGBA, error) {
-	digits, marked := strings.CutPrefix(s, "#")
-	parts, err := hex.DecodeString(digits)
-	if !marked || err != nil || len(parts) != 3 && len(parts) != 4 {
-		return color.NRGBA{}, fmt.Errorf("a color must look like #ffcc00, not %q", s)
-	}
-	parts = append(parts, 0xff)
-	return color.NRGBA{R: parts[0], G: parts[1], B: parts[2], A: parts[3]}, nil
+	c, err := api.ParseColor(s)
+	part := func(v float64) uint8 { return uint8(math.Round(v * 255)) }
+	return color.NRGBA{R: part(c.R), G: part(c.G), B: part(c.B), A: part(c.A)}, err
 }

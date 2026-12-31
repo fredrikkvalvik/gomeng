@@ -70,7 +70,7 @@ func (g *game) world3D(camera space.Camera, parts []drawn, height float64) *spac
 		if at == nil {
 			continue
 		}
-		if at == p.entity {
+		if at == p.entity && p.picture == nil {
 			g.addSolids(w, at)
 		}
 		sheet := &graphics.Sheet{}
@@ -85,6 +85,7 @@ func (g *game) world3D(camera space.Camera, parts []drawn, height float64) *spac
 		flat := w.Things[flats[at]].Flat
 		flat.Drawings = append(flat.Drawings, sheet.Drawings...)
 	}
+	g.addPictures(w, height)
 	return w
 }
 
@@ -120,11 +121,14 @@ const mostFine = 8
 // size, so there are only a few of those: else it would be made anew, and look a little
 // different, whenever the camera moves.
 func (g *game) fine(e *scene.Entity, camera space.Camera, height float64) float64 {
-	unit := g.unit(e)
+	return g.fineAt(e.World3D(), g.unit(e), camera, height)
+}
+
+// fineAt is fine for something at a place, for which a unit has this many pixels.
+func (g *game) fineAt(place scene.Matrix3D, unit float64, camera space.Camera, height float64) float64 {
 	if g.settings.SmallScreen {
 		return unit
 	}
-	place := e.World3D()
 	pixels := camera.Pixels(place.Origin(), height) * place.Axis(1).Length() / unit
 	step := math.Exp2(math.Ceil(math.Log2(max(pixels, 1e-3))))
 	return unit * min(max(step, 1), mostFine)

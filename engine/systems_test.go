@@ -336,6 +336,7 @@ func TestRunning(t *testing.T) {
 	require.NoError(t, g.switchScene(api.RefTo[api.SceneRef]("main")))
 	assert.NotEmpty(t, running.Run(first))
 	assert.NotEqual(t, run, running.Run(first), "it has started over")
+	assert.Equal(t, running.Run(first), running.Run(api.EntityRef{}), "empty is the current scene")
 	assert.Equal(t, global, running.Run(counter))
 }
 

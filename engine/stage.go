@@ -132,6 +132,22 @@ func (s *Stage) Sounds() (heard []api.Voice) {
 	return heard
 }
 
+// Pictures returns what the systems let the player see, besides the entities.
+func (s *Stage) Pictures() (all []api.Picture) {
+	for _, p := range s.g.pictures.flat {
+		all = append(all, p.Picture)
+	}
+	return all
+}
+
+// Pictures3D is Pictures for the 3D world.
+func (s *Stage) Pictures3D() (all []api.Picture3D) {
+	for _, p := range s.g.pictures.in3D {
+		all = append(all, p.Picture3D)
+	}
+	return all
+}
+
 // Spawn adds what is in a template to the current scene, and returns the first
 // entity of it.
 func (s *Stage) Spawn(template string, at api.Vec2) (api.Entity, error) {

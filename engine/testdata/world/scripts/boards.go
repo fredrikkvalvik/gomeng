@@ -12,6 +12,8 @@ type Board struct {
 	Crate script.TemplateRef `optional:"true"` // the same for one in the 3D world
 	Tiles []BoardTile
 	Wrong string // what the preview does wrong
+
+	Around script.Vec3 // how much the preview shows at least
 }
 
 // BoardTile is one thing on a Board.
@@ -27,6 +29,7 @@ func init() {
 	script.RegisterData("boards", func() Board { return Board{} })
 	script.RegisterPreview(func(p script.Preview, key script.Ref[Board]) {
 		board, _ := key.Get()
+		p.Around(board.Around)
 		for _, tile := range board.Tiles {
 			if tile.Crate {
 				p.Show3D(tile.Name, board.Crate, script.Vec3{X: tile.Place.X}, nil)

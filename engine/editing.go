@@ -218,6 +218,7 @@ func (g *game) Load(state scene.GameState) error {
 	if state.Speed != nil {
 		g.speed = state.Speed.Times
 	}
+	g.wipe()
 	g.sounds.stop()    // they start again where the systems say
 	clear(g.templates) // the files may have changed
 	return nil

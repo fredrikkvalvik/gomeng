@@ -22,8 +22,9 @@ func At(on script.Subject, position script.Vec2) []script.Entity {
 
 // Convert turns a position as one entity has it into the same place as another has it. The
 // entities can have different parents, and one can be Fixed to the screen while the other is
-// in the world. It returns false if one of them is gone, or if something is flat, so that
-// there is no answer.
+// in the world. An empty reference stands for something without a parent, so that is how to get
+// a position in the scene. It returns false if one of them is gone, or if something is flat, so
+// that there is no answer.
 //
 // What is flat in the 3D world has a position as well: on its plane, where the camera sees it.
 // There is no answer without a camera, or if it looks past the plane.

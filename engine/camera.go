@@ -56,12 +56,21 @@ func (l lens) of(e *scene.Entity) scene.Matrix {
 	return l.camera
 }
 
-// look returns the matrix for what an entity looks like, which is in pixels.
+// look returns the matrix for what an entity looks like, which is in pixels. A nil one stands
+// for the scene.
 func (l lens) look(e *scene.Entity) scene.Matrix {
 	if e.IsFixed() {
 		return e.World()
 	}
-	return l.camera.Mul(e.World()).Mul(scene.Matrix{A: 1 / l.unit, D: 1 / l.unit})
+	return l.camera.Mul(worldOf(e)).Mul(scene.Matrix{A: 1 / l.unit, D: 1 / l.unit})
+}
+
+// worldOf returns the World of an entity. For nil, that is the scene itself.
+func worldOf(e *scene.Entity) scene.Matrix {
+	if e == nil {
+		return scene.NewTransform().Matrix()
+	}
+	return e.World()
 }
 
 // View returns the matrix that turns places in the scene into places on the
@@ -89,11 +98,12 @@ func (g *game) view() api.View {
 }
 
 // siblings returns the matrix that turns the position of an entity, and any
-// other relative to the same parent, into a place on the game's screen.
+// other relative to the same parent, into a place on the game's screen. A nil one is in the
+// scene and has no parent.
 func (g *game) siblings(e *scene.Entity) scene.Matrix {
 	m := g.View(e)
-	if parent := e.Parent(); parent != nil {
-		m = m.Mul(parent.Inside())
+	if e != nil && e.Parent() != nil {
+		m = m.Mul(e.Parent().Inside())
 	}
 	return m
 }
@@ -116,10 +126,11 @@ func (g *game) inside(position api.Vec2, e *scene.Entity) (api.Vec2, bool) {
 	return inverse.Apply(g.siblings(e).Apply(position)), true
 }
 
-// convert returns the position that to would have at a position of from. Both can
-// be nil.
-func (g *game) convert(position api.Vec2, from, to *scene.Entity) (api.Vec2, bool) {
-	if from == nil || to == nil {
+// convert returns the position that to would have at a position of from. An empty ID stands
+// for something without a parent. It is false if one of them is gone or flat.
+func (g *game) convert(position api.Vec2, fromID, toID string) (api.Vec2, bool) {
+	from, to := g.Entity(fromID), g.Entity(toID)
+	if from == nil && fromID != "" || to == nil && toID != "" {
 		return api.Vec2{}, false
 	}
 	g.arrange()

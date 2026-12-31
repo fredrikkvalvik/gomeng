@@ -19,11 +19,13 @@ void main() {
 	gl_FragDepth = depth - lifted * (fwidth(depth) * 0.02 + 2e-7);
 	vec4 base = picture(image, source, color, distances, how);
 	// What can hardly be seen leaves no depth and no shadow.
-	if (base.a < (onlyDepth == 1.0 ? 0.5 : 0.002)) discard;
 	if (onlyDepth == 1.0) {
+		if (base.a < 0.5) discard;
 		result = base;
 		return;
 	}
+	// What glows has light, but covers nothing.
+	if (max(max(base.r, base.g), max(base.b, base.a)) < 0.002) discard;
 	if (facing != vec3(0.0)) base.rgb *= lightOn(litAt, facing);
 	result = fogged(base, where);
 }

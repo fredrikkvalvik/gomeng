@@ -65,6 +65,10 @@ func TestConvert(t *testing.T) {
 	h.near("Place", 0, -64)
 	h.converts("goblin", "map", 1, 1)
 	h.near("Place", 2, 3)
+	assert.True(t, h.converts("goblin", "", 1, 1), "empty is the scene")
+	h.near("Place", 2, 3)
+	h.converts("", "goblin", 2, 3)
+	h.near("Place", 1, 1)
 
 	parent := &h.g.Entity("map").Transform
 	parent.Rotation, parent.Scale = 90, api.Vec2{X: 2, Y: 1}

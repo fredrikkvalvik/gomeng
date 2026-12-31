@@ -113,6 +113,7 @@ type previewer struct {
 type previewScript struct {
 	Handles                                  []api.PreviewHandle
 	Follows, Repeats, Spawned, Selects, Over bool
+	Around                                   api.Vec3
 }
 
 type copyResult struct {
@@ -370,6 +371,7 @@ func (p *previewer) step(real *game, seconds float64) {
 
 // look finds out what there is to see, and if something is wrong.
 func (p *previewer) look(real *game) {
+	around := p.script.Around
 	if p.problem = p.game.ScriptProblem(); p.problem == "" {
 		p.problem = p.log.first
 	}
@@ -380,6 +382,11 @@ func (p *previewer) look(real *game) {
 		return
 	}
 	flat, solid := p.game.visible(), p.game.solid()
+	hasAround := p.script.Around != api.Vec3{} && !p.script.Spawned
+	if hasAround && p.script.Around != around { // also before there is anything to see
+		p.now = p.extent(flat, solid)
+		p.first, p.framed, p.bare = p.now, true, false
+	}
 	left := slices.ContainsFunc(flat, func(area scene.Rect) bool { return !p.framed || overlap(area, p.first.Screen) }) ||
 		slices.ContainsFunc(solid, func(box scene.Box) bool { return !p.framed || p.first.World == nil || box.Overlaps(*p.first.World) })
 	switch {
@@ -388,8 +395,10 @@ func (p *previewer) look(real *game) {
 		if p.now = p.extent(flat, solid); !p.framed || p.bare && (p.now.World != nil || p.script.Spawned) {
 			p.first, p.framed, p.bare = p.now, true, false
 		}
-	case p.wanted.Surface && !p.script.Spawned:
-		p.empty = 0 // it may be empty, so that the user can put the first thing there
+	case hasAround || p.wanted.Surface && !p.script.Spawned:
+		// It may be empty, so that the user can put the first thing there, or because
+		// something is still to come.
+		p.empty = 0
 		if !p.framed {
 			p.first, p.framed, p.bare = p.game.Extent(), true, true
 			p.now = p.first
@@ -415,7 +424,7 @@ func (p *previewer) read() {
 	if err == nil {
 		p.script = previewScript{}
 		err = value.Into(api.Value{Kind: api.KindStruct, Fields: slices.DeleteFunc(fields, func(f api.Field) bool {
-			return !slices.Contains([]string{"Handles", "Follows", "Repeats", "Spawned", "Selects", "Over"}, f.Name)
+			return !slices.Contains([]string{"Handles", "Follows", "Repeats", "Spawned", "Selects", "Over", "Around"}, f.Name)
 		})}, &p.script)
 	}
 	if err != nil {
@@ -431,10 +440,16 @@ func (p *previewer) read() {
 	}
 }
 
-// extent returns how far what there is to see goes, with the handles. It has a World if
-// anything is in 3D.
+// extent returns how far what there is to see goes, with the handles and what the script wants
+// to be seen. It has a World if anything is in 3D.
 func (p *previewer) extent(flat []scene.Rect, solid []scene.Box) (all scene.Extent) {
 	view := p.game.lens().camera
+	switch half := p.script.Around.Mul(0.5); {
+	case half.Z > 0:
+		solid = append(solid, scene.Box{Min: half.Mul(-1), Max: half})
+	case half != api.Vec3{}:
+		flat = append(flat, view.Around(around(api.Vec2{X: p.script.Around.X, Y: p.script.Around.Y})))
+	}
 	for _, h := range p.script.Handles {
 		if at := view.Apply(api.Vec2{X: h.Place.X, Y: h.Place.Y}); h.Is3D {
 			solid = append(solid, scene.Box{Min: h.Place, Max: h.Place})
@@ -479,6 +494,11 @@ func (g *game) visible() (all []scene.Rect) {
 			all = append(all, look.Around(v.area()))
 		}
 	}
+	for _, p := range g.drawnPictures() {
+		if p.entity.Space() == nil {
+			all = append(all, lens.look(p.entity).Mul(g.inLook(p)).Around(p.picture.visual.area()))
+		}
+	}
 	return all
 }
 
@@ -499,15 +519,29 @@ func (g *game) Extent() scene.Extent {
 func (g *game) solid() (all []scene.Box) {
 	// What always faces the camera is as large from everywhere.
 	s, _ := g.sightOf(g.lensOf(&scene.Eye{Distance: 1}))
+	add := func(shape []api.Vec3) {
+		box := scene.Box{Min: shape[0], Max: shape[0]}
+		for _, at := range shape {
+			box = box.With(scene.Box{Min: at, Max: at})
+		}
+		all = append(all, box)
+	}
 	for _, e := range g.entities() {
 		if e.Space() == nil {
 			continue
 		}
 		for _, shape := range g.shapesIn3D(e, s) {
-			box := scene.Box{Min: shape[0], Max: shape[0]}
-			for _, at := range shape {
-				box = box.With(scene.Box{Min: at, Max: at})
-			}
+			add(shape)
+		}
+	}
+	for _, p := range g.drawnPictures() {
+		if at := p.entity.Space(); at != nil {
+			unit := g.unit(p.entity)
+			add(onPlaneOf(s.plane(at), p.entity.World().Mul(p.picture.inUnder(p.entity, unit)), p.picture.visual.area()))
+		}
+	}
+	for i := range g.pictures.in3D {
+		if box, ok := g.around3D(&g.pictures.in3D[i]); ok {
 			all = append(all, box)
 		}
 	}

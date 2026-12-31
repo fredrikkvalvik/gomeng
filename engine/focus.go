@@ -326,18 +326,23 @@ func cornersOf(area scene.Rect) [4]api.Vec2 {
 	return [4]api.Vec2{area.Min, {X: area.Max.X, Y: area.Min.Y}, area.Max, {X: area.Min.X, Y: area.Max.Y}}
 }
 
+// onPlaneOf returns where the corners of an area are in the world. look goes from the area to a
+// plane.
+func onPlaneOf(plane scene.Matrix3D, look scene.Matrix, area scene.Rect) (places []api.Vec3) {
+	for _, at := range cornersOf(area) {
+		at = look.Apply(at)
+		places = append(places, plane.Apply(api.Vec3{X: at.X, Y: at.Y}))
+	}
+	return places
+}
+
 // shapesIn3D returns the corners of all that an entity in the 3D world shows: four for
 // what is flat, and those of a box around what is solid.
 func (g *game) shapesIn3D(e *scene.Entity, s sight) (shapes [][]api.Vec3) {
 	unit := g.unit(e)
 	plane, look := s.plane(e.Space()), e.World().Mul(scene.Matrix{A: 1 / unit, D: 1 / unit})
 	for _, area := range g.Areas(e) {
-		var places []api.Vec3
-		for _, at := range cornersOf(area) {
-			at = look.Apply(at)
-			places = append(places, plane.Apply(api.Vec3{X: at.X, Y: at.Y}))
-		}
-		shapes = append(shapes, places)
+		shapes = append(shapes, onPlaneOf(plane, look, area))
 	}
 	if b, ok := g.bodyOf(e); ok {
 		for _, t := range b.things {

@@ -24,7 +24,7 @@ func (g *game) arrange() {
 	}
 	clear(g.stacked)
 	// Most games have nothing in 3D, and this keeps them from doing any work for it.
-	g.in3D = g.find((*scene.Entity).Is3D) != nil
+	g.in3D = len(g.pictures.in3D) > 0 || g.find((*scene.Entity).Is3D) != nil
 	for _, w := range g.worlds() {
 		g.arrangeWorld(w)
 	}

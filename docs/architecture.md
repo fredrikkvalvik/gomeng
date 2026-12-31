@@ -148,6 +148,7 @@ A system is any state that the engine keeps for each game that runs. `script.New
   - `AfterUpdate` comes once at the end of `game.step`, with the time of the player, also in a pause.
   - `Hear` gets what the engine tells the scripts, at once and also if no script handles it. The engine tells everything with `game.post`, `tellIn` or `tellAbove`, which all call `tellSystems`. What scripts and systems send does not go there.
   - `Sounds` returns what is to be heard now. See [Sound](#sound).
+  - `Pictures` and `Pictures3D` return what is to be seen now, besides the entities. See [Pictures of systems](#pictures-of-systems).
 - `checkSystem` refuses a system with a method of one of these names that has other parameters, when the game loads.
 - To add a method, add its interface to `abilities`, call `each` at the right moment, and describe it at `api.System` and `script.System`.
 - Scripts and packages get to a system with `script.Loaded`, through `Entity.Game`. It finds a system by its Go type.
@@ -234,7 +235,7 @@ Code never names data. A field with a type of reference says to what it points, 
 - `previewer` in `engine/preview.go` runs a second, small `game` inside the real one, from `game.Update`, also while that is paused. There is one for each `ShowPreview.ID` that the editor asks for, all in `previews`. The last one that is no longer shown is kept, without running, for the next preview.
 - Each has its own `Manager`, made by `Manager.Copy`, so that messages, scripts and timers of the two cannot meet. Interpreting the scripts takes about 0.6 s and 90 MB, so it happens beside the loop. The copy does not watch files: when the real game has new scripts, the previewer makes a new one. If that fails, the last one stays.
 - Each start is a new `game` with the loaded images and fonts of the last one. Its scene is one entity with the script `api.PreviewScript`, which calls the function and has its handles. That script is in every `Host`, but not among its `Names`.
-- `script.Preview` is a `Context` with `Show`, `Add`, `Handle`, `Update` and `StartOver`. `Add` makes an entity with a script from code: `Game.Add` plans the entity, and `Host.given` keeps the script until `Create` asks for the one on that entity. `previewer` reads the handles from the script, and tells it where the user has dragged them.
+- `script.Preview` is a `Context` with `Show`, `Add`, `Handle`, `Around`, `Update` and `StartOver`. `Add` makes an entity with a script from code: `Game.Add` plans the entity, and `Host.given` keeps the script until `Create` asks for the one on that entity. `previewer` reads the handles from the script, and tells it where the user has dragged them.
 - `noDisk` keeps nothing after the start, `game.alone` ignores wishes for other scenes and the end of the game, nothing calls `hear`, and `lookOf` takes only the `Theme`s from the global scene.
 - Each `game` and `Manager` has its own logger. That of a preview is a `problemLog`, which keeps the first warning or error, and that is what the editor shows. A copied `Manager` does not mind messages that nobody handles.
 - `PreviewPicture.First` is how far everything went at first, and `Now` how far it goes, both as a `scene.Extent`. `Extent.LookAll` makes the first view of it, in the game and in the editor. After that, the editor says with `Look` and `Eye` what it wants, as for the scene. `picture.take` draws both.
@@ -245,6 +246,7 @@ Code never names data. A field with a type of reference says to what it points, 
 - `Preview.Version` goes up when the editor asks for another round, and `Preview.Data` when it changes data. The previewer starts over then.
 - A preview made with `Show` does not start over for data, a try, a dragged handle or something remembered: the script gets `Changed`, and calls the function again. Its handles and its `step` are collected anew each time. `Repeats` says that this is possible, because nothing came from `Spawn`.
 - `ShowPreview.Surface` says that a preview is on the surface of a workbench. There it may be empty, as long as nothing came from `Spawn`. It then shows the game's screen, so the user can put the first thing there.
+- `Preview.Around` says how much there is to see at least. `previewer.extent` counts it, also before there is anything to see, and the preview does not start over while it is empty. When the size changes, the first view does too.
 
 Data is not part of a `GameState`, which has only the keys.
 
@@ -393,7 +395,7 @@ Positions are in units, and `GameSettings.UnitPixels` says how many pixels one i
 
 A `Projection` puts a grid between an entity and the positions of its children. `scene.Entity.Grid` is the matrix from that grid to the entity's own space, and changes nothing without one. `Entity.World` sends only the position of a child through it, so that nothing gets skewed, and `Entity.Inside` is the matrix for all positions in an entity. What turns places into positions must use `Inside`, not `World`: `game.siblings`, `game.inside`, `Transform.placed`, `arranger.put` and `protocol.PlacementOf` do.
 
-For scripts, `game.view` says what the camera shows, and `game.convert` goes from the positions of one entity to those of another, by way of the screen. `game.siblings` is the matrix that both the mouse and `convert` use: from positions next to an entity to the screen.
+For scripts, `game.view` says what the camera shows, and `game.convert` goes from the positions of one entity to those of another, by way of the screen. `game.siblings` is the matrix that both the mouse and `convert` use: from positions next to an entity to the screen. For both `convert` and `convert3D`, an empty reference stands for something without a parent.
 
 `Draw` gets a target with as many pixels as the window has on the display, and fits the game's screen into them. A `Text` is drawn with letters of the size they end up with, so it is sharp at any zoom.
 
@@ -414,6 +416,18 @@ An area is a rectangle, so a click on a transparent corner of an image counts to
 3. Layers are sorted last and keep that order among equals.
 
 In a map that is sorted, `tilemapVisual.strip` is the one to draw or to click on; everything else of the entity goes with strip 0.
+
+### Pictures of systems
+
+A system lets the player see something with lists of `api.Picture` and `api.Picture3D`. A picture is no entity: `game.At`, `script.All` and a state do not know it. Everything about them is in `engine/paint.go`.
+
+- **When.** `game.paint` asks each system at the end of `game.step`, and keeps the lists in `game.pictures` until the next one, so they stay in a pause. `game.wipe` clears them when the systems are replaced: by `Load`, and when the scripts reload.
+- **Where.** A picture is where a `Sprite` on a new child of `Under` would be, with the grid of a `Projection` and what `Under` has of tint, layer and being hidden. No `Under` is the scene. `isUnder` looks for the entity each time that something is drawn, so a picture follows it in a pause too.
+- **What.** `visualOfSprite` finds the image of a `Sprite` once, also one that is not there, and `lookAgain` forgets that when files or sheets change. Without an image, a picture is a white one of 3 by 3 pixels.
+- **Glow.** Colors are multiplied with their A before they are drawn, so a tint with an A of 0 only adds light. `tinted` does that.
+- **The order.** `game.order` takes pictures as an argument, and only `drawScene` and a `View3D` give it any. Below a `DepthSort`, each is a `clump` at its `Position`; the others come after all entities. Their layer then moves them, like an entity.
+- **In 3D.** A `Picture` under a 3D entity lies on its plane, between what else is flat there. A `Picture3D` is a `space.Flat` of its own that is turned to the camera, without light and shadow. `space.Camera.Turned` makes its `Along` a rotation there.
+- `game.visible` and `game.solid` count pictures, so previews do too. `gametest` has the lists as `Pictures` and `Pictures3D`.
 
 ### Sheets
 
@@ -453,7 +467,8 @@ Every ready-made part is built from things that scripts can use too. If a game c
 | `packages/input`, `packages/view`, `packages/saves` | `script.Input`, `script.Screen` and `script.Disk` |
 | `packages/sound` | A system with `Sounds`, and `script.Audio` |
 | `sound.Music` | `sound.Start` with `Loop` and `Music`, on a `Realtime` entity in the global scene |
-| `Sprite`, `Text`, `Panel` | Not yet: a script cannot draw |
+| `Sprite` | A system with `Pictures` |
+| `Text`, `Panel` | Not yet: a system draws only images and rectangles |
 
 `homemade.go` in `engine/testdata/world/scripts` has a button and a row made this way.
 

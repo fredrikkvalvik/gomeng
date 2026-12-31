@@ -27,6 +27,13 @@ import (
 //	// what all systems say. In previews it does not ask.
 //	Sounds() []Voice
 //
+//	// Pictures returns what is to be seen now, besides the entities. The engine asks at the
+//	// end of every update, also in previews, and draws what all systems say.
+//	Pictures() []Picture
+//
+//	// Pictures3D is Pictures for the 3D world.
+//	Pictures3D() []Picture3D
+//
 // One that has SaveState and LoadState, like a script, keeps its state over a reload.
 type System any
 

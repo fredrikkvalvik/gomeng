@@ -75,7 +75,7 @@ func (v viewVisual) draw(target *graphics.Target, place scene.Matrix, tint graph
 	on := g.views.target(v.of, size)
 	g.views.drawing = true
 	on.Fill(image.Transparent)
-	world := g.world3D(camera, g.order(g.lens()), float64(size.Y))
+	world := g.world3D(camera, g.order(g.lens(), g.drawnPictures()...), float64(size.Y))
 	if v.view.NoSky {
 		world.Sky = graphics.Tint{}
 	}

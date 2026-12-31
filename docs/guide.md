@@ -3849,6 +3849,8 @@ What a system does depends on which of these methods it has. All of them are opt
 | `AfterUpdate(game script.Game, dt float64)` | At the end of every update, also in a pause. `dt` is the player's time, whatever the speed of the game is. |
 | `Hear(game script.Game, on script.EntityRef, message any)` | When something happens that the engine tells scripts, such as `Pressed`. `on` is the entity that it is about. |
 | `Sounds() []script.Voice` | After every update, to ask what is to be heard now |
+| `Pictures() []script.Picture` | At the end of every update, to ask what is to be seen now, besides the entities |
+| `Pictures3D() []script.Picture3D` | The same for the 3D world |
 
 A system can also use parts of the engine. `Loaded` finds them, as in `script.Loaded[script.Disk](game)`:
 

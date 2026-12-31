@@ -343,6 +343,12 @@ func (g *Game) Speed() float64 { return g.stage.Speed() }
 // sounds take as long as they would.
 func (g *Game) Sounds() []script.Voice { return g.stage.Sounds() }
 
+// Pictures returns what the systems of the game let the player see now, besides the entities.
+func (g *Game) Pictures() []script.Picture { return g.stage.Pictures() }
+
+// Pictures3D is Pictures for the 3D world.
+func (g *Game) Pictures3D() []script.Picture3D { return g.stage.Pictures3D() }
+
 // Problem says what is wrong with the scripts now, or nothing.
 func (g *Game) Problem() string { return strings.TrimSpace(g.stage.Problem()) }
 

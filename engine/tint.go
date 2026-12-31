@@ -26,11 +26,23 @@ func tintOf(e *scene.Entity) graphics.Tint {
 
 // colorOf turns a color as text into one for scripts. Empty is white.
 func colorOf(text string) api.Color {
-	c, err := parseColor(text)
+	c, err := api.ParseColor(text)
 	if err != nil {
 		return api.Color{R: 1, G: 1, B: 1, A: 1}
 	}
-	return api.Color{R: float64(c.R) / 255, G: float64(c.G) / 255, B: float64(c.B) / 255, A: float64(c.A) / 255}
+	return c
+}
+
+// tinted returns the tint for what gets both this one and a color of scripts. One that glows
+// adds its light: what is behind it stays.
+func tinted(tint graphics.Tint, c api.Color, glow bool) graphics.Tint {
+	part := func(v float64) float32 { return float32(min(max(v, 0), 1)) }
+	a := part(c.A)
+	tint = tint.Mul(graphics.Tint{R: part(c.R) * a, G: part(c.G) * a, B: part(c.B) * a, A: a})
+	if glow {
+		tint.A = 0
+	}
+	return tint
 }
 
 // textOf does the opposite.

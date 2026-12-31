@@ -187,7 +187,7 @@ func TestConvertIn3D(t *testing.T) {
 	)
 	same := func(want api.Vec2, position api.Vec2, from, to string) {
 		t.Helper()
-		got, ok := h.g.convert(position, h.g.Entity(from), h.g.Entity(to))
+		got, ok := h.g.convert(position, from, to)
 		assert.True(t, ok)
 		assert.InDelta(t, want.X, got.X, 1e-9)
 		assert.InDelta(t, want.Y, got.Y, 1e-9)
@@ -198,7 +198,7 @@ func TestConvertIn3D(t *testing.T) {
 	same(api.Vec2{X: 0.5}, api.Vec2{X: 1.5}, "card", "inner")
 	card := scene.ComponentsOf[scene.Transform3D](h.g.Entity("card"))[0]
 	card.Rotation.Y = 90
-	_, ok := h.g.convert(api.Vec2{}, h.g.Entity("hud"), h.g.Entity("spot"))
+	_, ok := h.g.convert(api.Vec2{}, "hud", "spot")
 	assert.False(t, ok, "it is seen from its side")
 	got, ok := h.g.convert3D(api.Vec3{X: 1}, "inner", "")
 	assert.True(t, ok)

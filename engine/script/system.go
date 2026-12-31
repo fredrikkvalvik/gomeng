@@ -30,6 +30,13 @@ type (
 	//	// plays what all systems say. In previews it does not ask.
 	//	Sounds() []script.Voice
 	//
+	//	// Pictures returns what is to be seen now, besides the entities. The engine asks at
+	//	// the end of every update, also in previews, and draws what all systems say.
+	//	Pictures() []script.Picture
+	//
+	//	// Pictures3D is Pictures for the 3D world.
+	//	Pictures3D() []script.Picture3D
+	//
 	// If it is Stateful too, what it keeps survives a reload of the scripts.
 	System = api.System
 	// Loader makes a system for every game that runs. NewHost takes it.
@@ -45,6 +52,10 @@ type (
 	// Voice is a sound that is to be heard, for the Sounds of a system. The package sound
 	// makes them.
 	Voice = api.Voice
+	// Picture is something to be seen that is no entity, for the Pictures of a system.
+	Picture = api.Picture
+	// Picture3D is a Picture in the 3D world, for the Pictures3D of a system.
+	Picture3D = api.Picture3D
 )
 
 // These are parts of the engine that packages can use. Loaded finds them, as it finds systems:

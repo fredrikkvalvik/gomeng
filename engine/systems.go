@@ -31,10 +31,15 @@ type (
 	hearer interface {
 		Hear(game api.Game, on api.EntityRef, message any)
 	}
-	speaker interface{ Sounds() []api.Voice }
+	speaker   interface{ Sounds() []api.Voice }
+	painter   interface{ Pictures() []api.Picture }
+	painter3D interface{ Pictures3D() []api.Picture3D }
 )
 
-var abilities = []reflect.Type{reflect.TypeFor[afterScripts](), reflect.TypeFor[afterUpdate](), reflect.TypeFor[hearer](), reflect.TypeFor[speaker]()}
+var abilities = []reflect.Type{
+	reflect.TypeFor[afterScripts](), reflect.TypeFor[afterUpdate](), reflect.TypeFor[hearer](),
+	reflect.TypeFor[speaker](), reflect.TypeFor[painter](), reflect.TypeFor[painter3D](),
+}
 
 // checkSystem finds a method that is meant for the engine, but has other parameters or is not
 // one of the type that the loader makes. It would never be called.
@@ -168,6 +173,7 @@ func (g *game) replaceSystems(loaders []api.Loader) (use func(), err error) {
 	return func() {
 		g.resume(next, g.saveSystems())
 		g.systems = next
+		g.wipe()
 	}, nil
 }
 

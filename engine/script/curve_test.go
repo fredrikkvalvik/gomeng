@@ -6,6 +6,19 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
+func TestParseColor(t *testing.T) {
+	c, err := ParseColor("#ff0033")
+	assert.NoError(t, err)
+	assert.Equal(t, Color{R: 1, B: 0.2, A: 1}, c)
+	c, err = ParseColor("#00000033")
+	assert.NoError(t, err)
+	assert.Equal(t, Color{A: 0.2}, c)
+	for _, wrong := range []string{"", "red", "ff0033", "#ff003", "#ff00"} {
+		_, err = ParseColor(wrong)
+		assert.ErrorContains(t, err, "a color must look like #ffcc00", wrong)
+	}
+}
+
 func TestCurves(t *testing.T) {
 	for name, curve := range map[string]func(float64) float64{
 		"Linear": Linear, "EaseIn": EaseIn, "EaseOut": EaseOut, "EaseInOut": EaseInOut, "Overshoot": Overshoot,

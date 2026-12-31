@@ -214,6 +214,7 @@ func (g *game) newLack(w *world, before map[*scene.Component]lack) error {
 // changed.
 func (g *game) lookAgain() {
 	g.arranged = false
+	g.lookAtPictures()
 	for _, w := range g.worlds() {
 		for _, lack := range g.lacking(w) {
 			g.warnOfLack(lack.problem, lack.entity)
@@ -375,6 +376,7 @@ func (g *game) step(dt float64) {
 		}
 	}
 	each(g, func(s afterUpdate) { s.AfterUpdate(systemGame{g}, dt) })
+	g.paint()
 	g.arrange()
 	g.refocus()
 }

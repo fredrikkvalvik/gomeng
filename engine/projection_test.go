@@ -69,7 +69,7 @@ func TestProjectionAgreesEverywhere(t *testing.T) {
 			assert.Equal(t, tiles.Tile(cell) != 0, hit, "flat tiles fill their diamonds: %v", at)
 		}
 	}
-	screen, ok := h.g.convert(hero.Transform.Position, hero, ground)
+	screen, ok := h.g.convert(hero.Transform.Position, "hero", "ground")
 	require.True(t, ok)
 	assert.Equal(t, api.Vec2{X: 108, Y: 28}, screen)
 

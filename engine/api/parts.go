@@ -11,7 +11,7 @@ type Running interface {
 	Speed(of EntityRef) float64
 	// Run names the run of the scene that an entity is in. When the scene starts over, its
 	// entities have the same references, but the run is another one. It is empty if the
-	// entity is gone.
+	// entity is gone. An empty reference stands for the current scene.
 	Run(of EntityRef) string
 	// IsGlobal says if an entity is in the global scene, which stays when others come and
 	// go.

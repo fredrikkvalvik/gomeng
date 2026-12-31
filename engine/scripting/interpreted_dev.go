@@ -30,6 +30,7 @@ func init() {
 			"IsFromCompiled":    reflect.ValueOf(api.IsFromCompiled),
 			"DataInUse":         reflect.ValueOf(api.DataInUse),
 			"UseData":           reflect.ValueOf(api.UseData),
+			"ParseColor":        reflect.ValueOf(api.ParseColor),
 		},
 		Vars: map[string]reflect.Value{
 			"ActionLeft":    reflect.ValueOf(&api.ActionLeft),
@@ -137,6 +138,8 @@ func init() {
 			"Stack":             reflect.TypeFor[api.Stack](),
 			"Anchor":            reflect.TypeFor[api.Anchor](),
 			"Voice":             reflect.TypeFor[api.Voice](),
+			"Picture":           reflect.TypeFor[api.Picture](),
+			"Picture3D":         reflect.TypeFor[api.Picture3D](),
 			"DataTable":         reflect.TypeFor[api.DataTable](),
 			"DataEntry":         reflect.TypeFor[api.DataEntry](),
 			"Types":             reflect.TypeFor[api.Types](),

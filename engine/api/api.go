@@ -4,8 +4,26 @@
 // new exported name there.
 package api
 
+import (
+	"encoding/hex"
+	"fmt"
+	"strings"
+)
+
 // Color is a color with how much of it there is to see, each from 0 to 1.
 type Color struct{ R, G, B, A float64 }
+
+// ParseColor reads a color as it is in files, such as #ffcc00, or #ffcc0080 for half of it to
+// see. Scripts use script.ParseColor.
+func ParseColor(text string) (Color, error) {
+	digits, marked := strings.CutPrefix(text, "#")
+	parts, err := hex.DecodeString(digits)
+	if !marked || err != nil || len(parts) != 3 && len(parts) != 4 {
+		return Color{}, fmt.Errorf("a color must look like #ffcc00, not %q", text)
+	}
+	parts = append(parts, 0xff)
+	return Color{float64(parts[0]) / 255, float64(parts[1]) / 255, float64(parts[2]) / 255, float64(parts[3]) / 255}, nil
+}
 
 // Mix returns the color that is a part t of the way to another.
 func (c Color) Mix(to Color, t float64) Color {

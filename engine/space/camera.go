@@ -82,6 +82,27 @@ func (c Camera) OnPicture(place api.Vec3) (at api.Vec2, far float64, ok bool) {
 	return api.Vec2{X: p.X / (reach * c.Ratio), Y: p.Y / reach}, far, true
 }
 
+// Turned returns the rotation, clockwise in degrees, with which the right side of something
+// that is turned to the camera points along a way at a place. It is 0 for a way that the camera
+// looks along.
+func (c Camera) Turned(place, way api.Vec3) float64 {
+	if way == (api.Vec3{}) {
+		return 0
+	}
+	right, up, back := c.axes()
+	x, y := way.Dot(right), way.Dot(up)
+	if c.Angle != 0 {
+		// What comes closer also moves away from the middle of the picture.
+		from := place.Sub(c.Place.Origin())
+		far, closer := max(-from.Dot(back), near), way.Dot(back)
+		x, y = x+from.Dot(right)/far*closer, y+from.Dot(up)/far*closer
+	}
+	if math.Hypot(x, y) < 1e-6*way.Length() {
+		return 0
+	}
+	return math.Atan2(-y, x) * 180 / math.Pi
+}
+
 // Ray returns the line that is seen at a place in the picture. It begins where the camera
 // begins to see.
 func (c Camera) Ray(at api.Vec2) api.Ray {

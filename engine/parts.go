@@ -44,6 +44,9 @@ func (r running) Speed(of api.EntityRef) float64 {
 }
 
 func (r running) Run(of api.EntityRef) string {
+	if !of.IsSet() && r.game.current != nil {
+		return r.game.current.run
+	}
 	if w := r.game.worldOf(of.String()); w != nil {
 		return w.run
 	}
@@ -131,7 +134,7 @@ func (p screenPart) Hits(ray api.Ray) []api.Hit {
 func (p screenPart) View() api.View { return p.game.view() }
 
 func (p screenPart) Convert(position api.Vec2, from, to api.EntityRef) (api.Vec2, bool) {
-	return p.game.convert(position, p.game.Entity(from.String()), p.game.Entity(to.String()))
+	return p.game.convert(position, from.String(), to.String())
 }
 
 func (p screenPart) Convert3D(place api.Vec3, from, to api.EntityRef) (api.Vec3, bool) {

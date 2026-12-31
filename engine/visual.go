@@ -27,9 +27,8 @@ type visual interface {
 func (g *game) visualOf(e *scene.Entity, c *scene.Component) visual {
 	switch data := c.Data.(type) {
 	case *scene.Sprite:
-		if img := g.imageOf(data); img != nil {
-			sheet := g.sheetOf(data)
-			return spriteVisual{img, g.style(sheet.Filter), sheet.Origin, sheet.DrawOffset}
+		if v, ok := g.spriteVisualOf(data); ok {
+			return v
 		}
 	case *scene.Tilemap:
 		return g.tilemapVisual(e, data)
@@ -55,6 +54,16 @@ type spriteVisual struct {
 	style  draw.Style
 	origin api.Origin
 	offset api.Vec2 // of its sheet
+}
+
+// spriteVisualOf returns how a sprite looks, or false if there is nothing to see.
+func (g *game) spriteVisualOf(s *scene.Sprite) (spriteVisual, bool) {
+	img := g.imageOf(s)
+	if img == nil {
+		return spriteVisual{}, false
+	}
+	sheet := g.sheetOf(s)
+	return spriteVisual{img, g.style(sheet.Filter), sheet.Origin, sheet.DrawOffset}, true
 }
 
 func (v spriteVisual) area() scene.Rect {
@@ -89,11 +98,11 @@ func (g *game) style(filter api.Filter) draw.Style {
 	return draw.Crisp
 }
 
-// drawScene draws all entities as a lens shows them, over what the camera of the 3D world
-// sees. view turns places on the game's screen into places in target.
+// drawScene draws all entities and pictures as a lens shows them, over what the camera of the
+// 3D world sees. view turns places on the game's screen into places in target.
 func (g *game) drawScene(target *graphics.Target, view scene.Matrix, lens lens) {
 	g.arrange()
-	parts := g.order(lens)
+	parts := g.order(lens, g.drawnPictures()...)
 	if lens.eye != nil {
 		g.drawFor(target, view, lens.eye, parts)
 		return
@@ -113,9 +122,13 @@ func (g *game) drawScene(target *graphics.Target, view scene.Matrix, lens lens) 
 	}
 }
 
-// drawPart draws what is 2D of a part of an entity. place returns the matrix for that, and
-// is only called if there is something to see.
+// drawPart draws a picture, or what is 2D of a part of an entity. place returns the matrix for
+// what the entity looks like, and is only called if there is something to see.
 func (g *game) drawPart(target *graphics.Target, p drawn, place func() scene.Matrix) {
+	if p.picture != nil {
+		g.drawPicture(target, p, place())
+		return
+	}
 	var at scene.Matrix
 	var tint graphics.Tint
 	placed := false

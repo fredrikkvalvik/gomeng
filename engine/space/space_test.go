@@ -81,6 +81,24 @@ func TestCamera(t *testing.T) {
 	assert.True(t, hides(perspective.Sees(), scene.Box{Min: api.Vec3{X: 90}, Max: api.Vec3{X: 99, Y: 1, Z: 1}}))
 }
 
+// Something that is turned along a way points to where a step on that way is in the picture.
+func TestTurnedAlongAWay(t *testing.T) {
+	place := api.Vec3{X: 1, Y: 0.5, Z: -2}
+	perspective := from(api.Vec3{X: 3, Y: 4, Z: 5}, api.Vec3{})
+	perspective.Ratio = 1
+	for name, c := range map[string]Camera{"perspective": perspective, "parallel": parallel(perspective)} {
+		for _, way := range []api.Vec3{{X: 1}, {Y: 2}, {Z: 3}, {X: -1, Y: -1, Z: 1}} {
+			a, _, _ := c.OnPicture(place)
+			b, _, _ := c.OnPicture(place.Add(way.Mul(1e-6)))
+			step := api.Vec2{X: b.X - a.X, Y: a.Y - b.Y}.Unit()
+			turned := api.Vec2{X: 1}.Rotated(c.Turned(place, way))
+			assert.InDelta(t, 0, step.Distance(turned), 1e-3, "%s %v", name, way)
+		}
+	}
+	assert.Zero(t, perspective.Turned(place, api.Vec3{}))
+	assert.Zero(t, parallel(perspective).Turned(place, perspective.Way()), "there is nothing to point at")
+}
+
 func TestPlane(t *testing.T) {
 	place := scene.MoveTo(api.Vec3{X: 5}).Mul(scene.Turn(api.Vec3{Y: 90})).Mul(scene.Stretch(api.Vec3{X: 2, Y: 3, Z: 4}))
 	look := LookAlong(api.Vec3{Y: -1, Z: -1})
