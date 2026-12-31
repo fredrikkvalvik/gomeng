@@ -47,9 +47,9 @@ func (g *game) sightOf(l lens) (sight, bool) {
 }
 
 // worldTo returns the matrix from the 3D world to the game's screen for a lens, or nil if
-// the 3D world does not fill the screen.
+// the 3D world does not fill the screen. An eye of the editor sees it also while nothing is in it.
 func (g *game) worldTo(l lens) *scene.Matrix3D {
-	if g.arrange(); !g.in3D {
+	if g.arrange(); !g.in3D && l.eye == nil {
 		return nil
 	}
 	s, ok := g.sightOf(l)

@@ -12,6 +12,7 @@ import (
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/data"
 	"github.com/fredrikkvalvik/gomeng/engine/editorlink"
+	"github.com/fredrikkvalvik/gomeng/engine/scene"
 	"github.com/fredrikkvalvik/gomeng/engine/value"
 	"github.com/fredrikkvalvik/gomeng/packages/particles"
 )
@@ -100,6 +101,14 @@ func TestPreviewOfParticles(t *testing.T) {
 	assert.Empty(t, seen().flat)
 	assert.NotEmpty(t, seen().in3D)
 	assert.NotNil(t, b.p.first.World)
+	for range 600 {
+		if len(seen().in3D) == 0 {
+			break
+		}
+		wait(1)
+	}
+	require.Empty(t, seen().in3D, "a short rest")
+	assert.NotNil(t, b.p.game.worldTo(b.p.game.lensOf(&scene.Eye{Distance: 10})), "gizmos have their places in the rest too")
 	assert.Same(t, running, b.p.game, "it has never started over")
 	assert.Empty(t, v.problems)
 	assert.Empty(t, g.pictures.flat, "nothing of it is in the game")
