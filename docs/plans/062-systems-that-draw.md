@@ -215,3 +215,5 @@ Not tried: the editor and the games in a real window, and how fast it draws. Pic
 **Step 5, the guide.** The code of both exercises was run in a game, with scripts built in and with scripts that reload. The clicks of the first one were tried in tests without a window, up to the finished effect.
 
 Not tried: the workbench in a real window, and on Windows and Linux.
+
+**Review of the workbench, 2026-12-31:** "The hardest part was just parsing and understanding what i was looking at. i could not make out what values did what." Plan 065 comes from that.

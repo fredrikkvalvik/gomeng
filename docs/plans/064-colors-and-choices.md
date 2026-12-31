@@ -91,3 +91,5 @@ All four steps are built. What differs from the plan, or was open in it:
 - **The keys of an action stay a text with commas,** although only some words fit. It is a list, and a menu with all keys would be long.
 
 Not tried: the editor in a real window. Nobody has seen the picker and the box yet, only tests have used them, and none of it has run on Windows or Linux.
+
+**Review, 2026-12-31:** the owner saw the picker and a menu in pictures of the real editor and likes them. The menu for RGBA and HSLA was too narrow for its words, which is fixed.
