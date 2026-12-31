@@ -69,10 +69,11 @@ A review before the owner tried it changed this:
 
 **Start in 3D** was built after the review, with these choices:
 
-- **The tip of the cone and a corner of the box are the handles that an entity in 3D has,** with an arrow for each direction and a square for the ground. A flat mouse says only two directions, and with these the user picks which. Nothing new has to be learned.
+- **A corner of the box, and at first the tip of the cone, are the handles that an entity in 3D has,** with an arrow for each direction and a square for the ground. A flat mouse says only two directions, and with these the user picks which. Nothing new has to be learned.
 - **The Spread has four points,** two on each of two planes through the middle of the cone. An angle needs a plane that the pointer can go around on, and one of the two always faces the user, unless they look right along the cone.
+- **Changed after the owner tried it:** the tip has one arrow along the cone for the Speed, and two points beside it turn the cone. Moving the end by X, Y and Z felt bad: one thinks of a cone as something to turn and to stretch.
 - **The box has one corner to drag,** not eight, or the arrows would cover the effect. It is a lower one at the back right, half a particle outside of the box. With an Area and a Speed of 0, as for a flash, it would otherwise be in one place with the tip.
-- **The Direction is a whole number of degrees** around and up. While only the Speed changes, it stays the same.
+- **The Direction stops at steps,** as the Spread does. While only the Speed changes, it stays the same.
 - **For every workbench:** a handle on a plane is not there while the plane is seen from its side. A drag of a few points moved one by twenty times the length of its path. The editor's own gizmos for the ground have had this rule.
 
 What is left open:
@@ -93,7 +94,7 @@ In a game with effects, such as the one from the guide's chapter about explosion
 5. Drag the knob next to **Spread** to the end, and the cone is a circle. Click the knob and press an arrow key. Type a number, and drag the number itself.
 6. Open **More** with the small arrow, and rest the mouse on the names of the fields.
 7. Open an effect with **In 3D**. Its background is black. Click a part and then **Start**. If the cone is out of sight or small, zoom.
-   - Drag the arrows at the tip of the cone, and the square between them. **Direction** and **Speed** follow.
+   - Drag the arrow at the tip of the cone, and **Speed** follows. Drag the two points on curved lines beside it, and **Direction** follows.
    - Drag a point at the side of the cone until it is a ball, and back until it is a line.
    - Drag the arrows at the corner of the box. Each changes one number of **Area**, and at 0 it stops.
    - Turn the view and do the same from the other side, from above, and from as low as the ground.

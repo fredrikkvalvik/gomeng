@@ -41,10 +41,14 @@ func (b *bench) place(handle string) script.Vec3 {
 	return m.Points[0]
 }
 
-// pull drags a handle to a place, or as close to it as its plane goes.
+// pull drags a handle to a place, or as close to it as its plane or its line goes.
 func (b *bench) pull(handle string, to script.Vec3) {
 	b.t.Helper()
-	if plane := b.mark(handle).Plane; plane != nil {
+	switch m := b.mark(handle); {
+	case m.Along:
+		to = script.Vec3{X: to.Sub(m.Plane.Middle).Dot(m.Plane.X)}
+	case m.Plane != nil:
+		plane := m.Plane
 		x, y, ok := plane.Steps(to.Sub(plane.Middle))
 		require.True(b.t, ok)
 		to = script.Vec3{X: x, Y: y}
@@ -52,37 +56,90 @@ func (b *bench) pull(handle string, to script.Vec3) {
 	b.act(api.ToolAct{Kind: api.ToolDrag, ID: "Part/Start/" + handle, Places: []api.Vec3{to}})
 }
 
-func TestAimIn3D(t *testing.T) {
-	b := benchIn3D(t, particles.Part{Lifetime: 2, Speed: 3})
-	near3D(t, script.Vec3{Z: 6}, b.place("Tip"))
-	for _, way := range []script.Vec3{{X: 1}, {X: -1}, {Y: 1}, {Y: -1}, {Z: 1}, {Z: -1}} {
-		b.pull("Tip", way.Mul(8))
-		assert.Equal(t, 4., b.part().Speed, "it is there after 2 seconds")
-		near3D(t, way, b.part().Direction)
-		near3D(t, way.Mul(8), b.place("Tip"))
-	}
-	to := script.Vec3{X: -3, Y: 2, Z: 5}
-	b.pull("Tip", to)
-	assert.InDelta(t, 0, b.place("Tip").Distance(to), 0.1, "it stays under the pointer")
-
-	was := b.part().Direction
-	b.pull("Tip", b.place("Tip").Mul(2.5))
-	assert.Equal(t, was, b.part().Direction, "only the Speed has changed")
-	b.pull("Tip", script.Vec3{X: -1e-3, Y: 6})
-	assert.Equal(t, "{0 1 0}", fmt.Sprint(b.part().Direction), "it has no -0")
-	was = b.part().Direction
-	b.pull("Tip", script.Vec3{})
-	assert.Zero(t, b.part().Speed)
-	assert.Equal(t, was, b.part().Direction, "it stays, for later")
+// turn drags one of the handles that turn the cone until they say an angle. away is how far from the
+// middle the pointer is, compared with the handle: just outside of the circles the steps are 1 degree.
+func (b *bench) turn(handle string, angle, away float64) script.Vec3 {
+	b.t.Helper()
+	at := b.mark(handle).Points[0]
+	to := script.Vec2{X: script.Vec2{X: at.X, Y: at.Y}.Length() * away}.Rotated(angle)
+	b.act(api.ToolAct{Kind: api.ToolDrag, ID: "Part/Start/" + handle, Places: []api.Vec3{{X: to.X, Y: to.Y}}})
+	return b.part().Direction
 }
 
-// A small step never makes the Direction jump, also not where up is.
-func TestAimingIsSmooth(t *testing.T) {
-	b := benchIn3D(t, particles.Part{Lifetime: 1, Speed: 10, Direction: script.Vec3{Y: 1}})
-	for i := range 40 {
-		to := script.Vec3{X: -2 + 0.1*float64(i), Y: 10, Z: 0.05}
-		b.pull("Tip", to)
-		assert.Less(t, b.place("Tip").Distance(to), 0.15)
+// pointing has a cone in a direction.
+func pointing(t *testing.T, way script.Vec3) *bench {
+	return benchIn3D(t, particles.Part{Lifetime: 2, Speed: 3, Direction: way})
+}
+
+var ways = []script.Vec3{{}, {X: 1}, {Z: -1}, {Y: 1}, {Y: -1}, {X: 0.612, Y: 0.5, Z: 0.612}, {X: -0.017, Y: 1}, {X: 1, Y: -2, Z: 3}}
+
+func TestStretchTheConeIn3D(t *testing.T) {
+	for _, way := range ways {
+		b := pointing(t, way)
+		tip := b.place("Tip")
+		assert.InDelta(t, 6, tip.Length(), 1e-9, "it is there after 2 seconds")
+		b.pull("Tip", tip.Unit().Mul(8))
+		assert.Equal(t, 4., b.part().Speed)
+		b.pull("Tip", tip.Mul(-1))
+		assert.Zero(t, b.part().Speed, "it does not turn around")
+		b.pull("Tip", tip.Unit().Mul(5))
+		assert.Equal(t, 2.5, b.part().Speed, "it can begin at 0")
+		assert.Equal(t, way, b.part().Direction, "it stays")
+	}
+}
+
+func TestTurnTheConeIn3D(t *testing.T) {
+	level, up := script.Vec3{X: 1}, script.Vec3{Y: 1}
+	slope := script.Vec3{X: 0.707, Y: 0.707}
+	for _, c := range []struct {
+		from   script.Vec3
+		handle string
+		angle  float64
+		to     string
+	}{
+		{level, "Up", 90, "{0 1 0}"},
+		{level, "Up", 45, "{0.707 0.707 0}"},
+		{level, "Up", 135, "{-0.707 0.707 0}"},
+		{level, "Up", -90, "{0 -1 0}"},
+		{level, "Sideways", 90, "{0 0 1}"},
+		{level, "Sideways", 180, "{-1 0 0}"},
+		{slope, "Up", 92, "{0 1 0}"},
+		{slope, "Up", -1, "{1 0 0}"},
+		{slope, "Sideways", 90, "{0 0 1}"},
+		{up, "Up", 0, "{-1 0 0}"},
+		{up, "Up", 180, "{1 0 0}"},
+		{up, "Sideways", 90, "{0 0 -1}"},
+		{up.Mul(-1), "Up", 0, "{1 0 0}"},
+		{up.Mul(-1), "Sideways", -90, "{0 0 -1}"},
+	} {
+		b := pointing(t, c.from)
+		assert.Equal(t, c.to, fmt.Sprint(b.turn(c.handle, c.angle, 1)), "%s from %v to %v", c.handle, c.from, c.angle)
+		assert.Equal(t, 3., b.part().Speed)
+	}
+}
+
+// degreesTo returns how far a direction is turned from another.
+func degreesTo(from, to script.Vec3) float64 {
+	return script.Vec2{X: from.Dot(to), Y: from.Cross(to).Length()}.Angle()
+}
+
+// The cone goes as far as the pointer, from where it was and also past straight up and down.
+func TestTurningIsSmooth(t *testing.T) {
+	for _, way := range ways {
+		for _, handle := range []string{"Up", "Sideways"} {
+			at := pointing(t, way).mark(handle).Points[0]
+			begin := script.Vec2{X: at.X, Y: at.Y}.Angle()
+			was := pointing(t, way).place("Tip")
+			for i := 0; i <= 360; i += 5 {
+				now := pointing(t, way).turn(handle, begin+float64(i), 1.3)
+				if i == 0 {
+					assert.Less(t, degreesTo(was, now), 0.6, "%s from %v", handle, way)
+				} else {
+					assert.InDelta(t, 5, degreesTo(was, now), 0.1, "%s from %v, after %d", handle, way, i)
+				}
+				was = now
+			}
+		}
 	}
 }
 
@@ -111,13 +168,14 @@ func TestHandlesIn3DAreApart(t *testing.T) {
 		"a point":            {Lifetime: 1, Size: size, Speed: 5},
 		"all around":         {Lifetime: 1, Size: size, Speed: 5, Spread: 180},
 		"a flame":            {Lifetime: 1, Size: size, Speed: 5, Spread: 10, Direction: script.Vec3{Y: 1}},
+		"half around":        {Lifetime: 1, Size: size, Speed: 5, Spread: 90, Direction: script.Vec3{Y: 1}},
 		"rain":               {Lifetime: 1, Size: size, Speed: 5, Area: script.Vec3{X: 9, Z: 9}, Direction: script.Vec3{Y: -1}},
 		"a box of particles": {Lifetime: 1, Size: size, Area: script.Vec3{X: 1, Y: 1, Z: 1}},
 	} {
 		b := benchIn3D(t, p)
 		names := []string{"Tip", "Corner"}
 		if p.Speed > 0 {
-			names = append(names, "Side 1", "Side 3")
+			names = append(names, "Side 1", "Side 3", "Up", "Sideways")
 		}
 		for i, one := range names {
 			for _, other := range names[:i] {
@@ -167,6 +225,6 @@ func TestTheConeIn3D(t *testing.T) {
 	}
 	b := benchIn3D(t, particles.Part{Lifetime: 1})
 	assert.False(t, slices.ContainsFunc(b.look.Marks, func(m api.ToolMark) bool {
-		return strings.HasPrefix(m.ID, "Part/Start/Cone") || strings.HasPrefix(m.ID, "Part/Start/Side")
+		return strings.HasPrefix(m.ID, "Part/Start/Cone") || strings.HasPrefix(m.ID, "Part/Start/Side") || strings.HasPrefix(m.ID, "Part/Start/Up")
 	}), "nothing flies")
 }
