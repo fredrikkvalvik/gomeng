@@ -30,3 +30,24 @@ It runs at the end of a milestone. It is no test, because its numbers depend on 
 - A newer FluidUI. The nightly version of 2026-12-26 took about half as much for a moving effect, because it shows no frames in which nothing was painted. The owner wants to stay on a release.
 - A report to Wails about what is left: it tells the system's screen readers about the whole window after every repaint, about a third of what a moving effect takes.
 - Pictures that the game and the editor share on the graphics card.
+
+## Outcome
+
+**Steps 1 and 2, 2026-12-31.** `mise run profile` measures all four situations in 17 seconds, and one in 7, of which 4 are the start. Three runs after each other, on battery:
+
+| Situation | Editor | Frames in a second | Target |
+|---|---|---|---|
+| `idle` | 8.8 to 9.7 % | 0 | 2 %, and no frames |
+| `playing` | 7.9 to 9.2 % | 0 | 5 % |
+| `selected` | 30.8 to 32.9 % | 26 | 5 % |
+| `effect` | 80.4 to 81.8 % | 114 to 124, in two windows | 30 % |
+
+`ps` says the same by hand. The effect here is another one than when this plan began, which had 70 %. When somebody uses the computer meanwhile, a number can be far off: covered windows are noticed, other things are not.
+
+The tests count no frames in a window that rests, also with an entity selected, a paused preview and a pointer over it, and no rows that are made again when a number changes.
+
+What the numbers show, the largest first:
+
+1. **Live values that are the same as before make the window draw.** The game sends the selected entity ten times a second, also when it is paused, and each time makes three frames. In the test, ten times the same value are 30 frames; it should be none. No test holds this number, because it is to change.
+2. **What Wails tells screen readers** after each repaint is about half of what `effect` and `selected` take. Fewer repaints are the only way to less of it here.
+3. **Looking for changed code** is about three quarters of `idle`. That includes the engine's own folder, which a game with a released engine does not have.

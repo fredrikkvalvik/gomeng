@@ -1,0 +1,15 @@
+format = 1
+
+[[entity]]
+id = "square"
+name = "Square"
+position = [320.0, 240.0]
+
+[[entity.component]]
+type = "Sprite"
+image = "assets/square.png"
+
+[[entity.component]]
+type = "Script"
+name = "Mover"
+fields = { Middle = [320.0, 240.0] }

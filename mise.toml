@@ -30,6 +30,15 @@ usage = 'arg "[example]" default="mover" help="A folder in examples"'
 env = { CGO_ENABLED = "1" }
 run = 'go run ./cmd/gomeng edit "examples/${usage_example?}"'
 
+[tasks.profile]
+description = "Measure how much of the processor the editor takes, next to its targets"
+usage = '''
+arg "[situation]" help="Only this one: idle, playing, selected or effect"
+flag "--details" help="Also show which functions of the editor take the time"
+'''
+env = { CGO_ENABLED = "1" }
+run = 'go run ./cmd/profile ${usage_details:+--details} ${usage_situation:-}'
+
 [tasks.export]
 description = "Make releases of an example for Linux, Windows and this computer"
 usage = 'arg "[example]" default="mover" help="A folder in examples"'

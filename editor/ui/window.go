@@ -154,14 +154,20 @@ func (w realWindow) Close() { go w.WebviewWindow.Close() }
 // Run opens the editor on the game in dir, or on no game if that is empty. On macOS it does
 // not return.
 func Run(dir string) error {
+	folders, err := session.UserFolders()
+	if err != nil {
+		return err
+	}
+	return run(dir, folders, nil)
+}
+
+// run is Run with the folders of a user. A driver uses the editor in their place, unless it is
+// nil.
+func run(dir string, folders session.Folders, driver *Driver) error {
 	quietTerminal()
 	theme, err := loadTheme()
 	if err != nil {
 		return fmt.Errorf("load the editor's theme: %w", err)
-	}
-	folders, err := session.UserFolders()
-	if err != nil {
-		return err
 	}
 	cache, err := session.UserCache()
 	if err != nil {
@@ -192,9 +198,12 @@ func Run(dir string) error {
 		ShowFolder: func(dir string) error { return app.Env.OpenFileManager(dir, false) },
 		PlaySound:  sounds.Play,
 		OpenWindow: func(c Content) SystemWindow {
+			if driver != nil {
+				c.Element = driver.watched(c.Element)
+			}
 			win := app.Window.NewFluidUIWindow(application.FluidUIWindowOptions{
 				Title: c.Title, Width: c.Width, Height: c.Height, MinWidth: min(c.Width, 560), MinHeight: 320,
-				Content: window.Content(c.Element, window.Theme(theme)),
+				Content: window.Content(c.Element, window.Theme(theme)), IgnoreMouseEvents: driver != nil,
 			})
 			win.RegisterHook(events.Common.WindowClosing, func(event *application.WindowEvent) {
 				if !c.MayClose() {
@@ -202,8 +211,10 @@ func Run(dir string) error {
 				}
 			})
 			win.OnWindowEvent(events.Common.WindowFocus, func(*application.WindowEvent) { w.m.showMenu() })
-			win.OnWindowEvent(events.Common.WindowFocus, followFocus)
-			win.OnWindowEvent(events.Common.WindowLostFocus, followFocus)
+			if driver == nil { // it says itself where the focus is
+				win.OnWindowEvent(events.Common.WindowFocus, followFocus)
+				win.OnWindowEvent(events.Common.WindowLostFocus, followFocus)
+			}
 			return realWindow{win, app}
 		},
 	})
@@ -235,6 +246,9 @@ func Run(dir string) error {
 	}
 	m.recent.Watch(func([]string) { m.showMenu() })
 	w.Show()
+	if driver != nil {
+		go driver.drive(app, w)
+	}
 	return app.Run()
 }
 

@@ -46,6 +46,7 @@ How the code works now. The reasons are in [decisions.md](decisions.md).
 | `editor/ui` | The editor's window | `editor/session`, `editor/player`, `api`, `value`, `data`, `scene`, `protocol`, FluidUI |
 | `editor/editortest` | Tests of the editor: its real window, with a fake game | `editor/ui`, `editor/session`, `api`, `value`, `data`, `scene`, `script`, `protocol`, FluidUI, testify |
 | `cmd/gomeng` | The program that people install: its commands and their texts | `project`, `editor/session`, `editor/ui`, Cobra |
+| `cmd/profile` | Measures how much of the processor the editor takes, for `mise run profile` | `editor/session`, `editor/ui` |
 | `examples/*` | Sample games, laid out like real ones | `engine`, `engine/api`, `engine/script`, `packages/*`, and `engine/gametest` in tests |
 
 Imports only go down these layers. Everything is one Go module, so the editor and the engine always have the same version. Games still get nothing of Wails, because Go gives them only what they import, and nothing below the editor may import that; a test in `project` checks both. Only `editor/ui`, and `editor/editortest` for its tests, know FluidUI, and only `cmd/gomeng` knows Cobra. Only `engine/scripting` knows Yaegi, only `engine/toml` knows TOML, only `engine/graphics` and `engine/window` know raylib, only `engine` knows `oto`, and only `packages/physics2d` knows Box2D. `scene` and `scripting` do not know each other; `engine` connects them.
@@ -770,6 +771,16 @@ With `GOMENG_WINDOWLESS` set, a game with an editor runs its loop without a wind
 - `sprites.go` has the `spriteRow`, for the component `Sprite` and for fields whose `Shape.Sprite` is set. It draws the picture itself, from the image that `spritePictures` keeps for each sheet. A `pictureFile` in `picture.go` is asked to load whenever it is painted, and reads the file again when `shared.writtenAt` gives another time for it: that is `View.Changed`, so painting never looks at a file. The `spritePicker` is the dialog behind it: it lists the animations and frames of all sheets, the one in use first, and at most `mostSprites` of them. A choice is one edit, which leaves the `Direction` as it is.
 - While a text has focus, its `field` holds back live values. `workbench.keyPressed` sees keys before the text field does, and handles Escape, Up and Down there.
 
+### Measuring the editor
+
+`cmd/profile` opens the real editor on a copy of `cmd/profile/testdata/game`, in a temporary folder that also has the settings. Its `situations` are those of [plan 066](plans/066-a-light-editor.md), with their targets.
+
+- It runs itself a second time for the editor, because on macOS that never returns. The first process removes the folder, however the second one ends.
+- `ui.Driver` in `driver.go` is all that the editor has for it: a program that plays, selects and opens workbenches in place of a person. The pointer goes through the windows then, and only `Window.SetFocused` counts for the focus.
+- `settle` waits until the editor and the game take as much as a moment ago. A situation with a window that is covered is not judged, because the system lets that draw less.
+- `processorTimes` has the times of the two processes. It works on macOS and Linux.
+- The game has its engine from this folder, so the editor watches the code of the engine as well, as with `mise run editor`.
+
 ### Testing the editor
 
 Two things can be replaced from outside. `session.Launcher` builds, starts and exports a game: `session.FromSource` does so with the Go tools, and `session.Games` is the function that returns one for a folder. `ui.Outside` is what `ui.NewWindow` gets of the computer: the folder that the editor remembers things in, `Games`, `NewGame`, the `Cache`, the dialogs for folders, the file manager, sound, quitting, and `OpenWindow`, which shows a `Content` in a `SystemWindow`. The main window is opened with that too.
@@ -781,6 +792,7 @@ Two things can be replaced from outside. `session.Launcher` builds, starts and e
 - A `Target` is something to point at: a name, or `At` in the scene, `InWorld` in 3D, `InPreview`, `Point` on a picture and `Before` in a list.
 - A `Scope` is a part of the window with everything that a user can do there. `Panel`, `Dialog`, `Entity`, `Table` and so on call a function with theirs, and fail the test if there is no such thing, or more than one.
 - A test is in the main window. `Window` and `EntryWindow` in `windows.go` go to another one and back, and all that the `Editor` does is in that one meanwhile. All windows go on all the time. Keys go to the window with the focus, so pressing one from another fails the test.
+- What should not happen is counted: `Frames` of a window, `Game.Pictures`, and with `Scope.Remade` what is made again although only a value has changed.
 - A failure prints the steps so far, what is on the screen in each window and the last messages of the protocol.
 
 **A new kind of thing** gets a file of its own, with a struct that has a `*Scope` in it and the methods that only it has. The method of `Editor` that opens it finds it, fails if it is not there, and calls the test inside `enter`, which puts its name in front of what fails. `sheet.go` is a short one to copy. Each way to use it wrongly gets a line in `TestAWrongTestFails`.
