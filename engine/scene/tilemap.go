@@ -8,16 +8,15 @@ import (
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 )
 
-// Tilemap draws a grid of tiles, which are the frames of a sheet. The entity is at its
-// top left corner.
+// Tilemap draws a map from the tiles of a sheet, with its top left corner at the entity.
 type Tilemap struct {
-	Sheet api.SheetRef // the frames of this sheet are the tiles
-	// CellSize is how far it is from one cell to the next, in pixels. A tile that is
-	// larger stands in the middle of the lower edge of its cell.
+	Sheet api.SheetRef // the sheet that has the tiles as its frames
+	// CellSize is the width and height of a cell, in pixels. A tile of another size stands in
+	// the middle of the bottom edge of its cell.
 	CellSize api.Vec2 `least:"1" whole:"true"`
-	// Rows has the number of the tile in every cell, from the top. Tile 1 is the first
-	// frame of the sheet; 0 is an empty cell. Cells that are missing at the end of a row
-	// are empty too.
+	// Rows has the number of the tile in each cell, row by row from the top. Tile 1 is the
+	// first frame of the sheet, and 0 is an empty cell. Cells missing at the end of a row are
+	// empty.
 	Rows [][]int
 }
 

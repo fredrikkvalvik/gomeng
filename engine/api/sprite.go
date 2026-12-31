@@ -1,16 +1,14 @@
 package api
 
-// Sprite shows an image, an animation or one frame of a sheet, centered on the entity.
+// Sprite shows an image, an animation or one frame of a sheet, centered on the entity. The
+// Origin and DrawOffset of a sheet can move it from there.
 type Sprite struct {
-	Image ImageRef `optional:"true"` // a PNG file in the game's folder, to show all of it
-	Sheet SheetRef `optional:"true"` // the sheet to show one frame of; if it is set, Image does not count
+	Image ImageRef `optional:"true"` // a PNG file; ignored if Sheet or Animation is set
+	Sheet SheetRef `optional:"true"` // the sheet to show one Frame of; ignored if Animation is set
 
-	// Animation is the one that plays. If it is set, Sheet does not count, because it has one
-	// of its own. Without it, the sprite stands still. Play starts one from its beginning;
-	// setting it here keeps the Frame.
-	Animation AnimationRef `optional:"true"`
-	Direction int          // which row of an animation with Directions to show, counted from 0
-	Frame     int          // the frame to show, counted from 0 at the start of the animation or of the sheet
+	Animation AnimationRef `optional:"true"` // the animation to play; empty to stand still
+	Direction int          // the row to show of an animation with several Directions, counted from 0
+	Frame     int          // the frame to show, counted from 0 at the start of the animation or the sheet
 
 	part float64 // how much of the time for Frame has passed, from 0 to 1
 }
@@ -24,7 +22,7 @@ func (s *Sprite) Shown() SheetRef {
 }
 
 // Play starts an animation from its first frame, unless the sprite has it already. To start
-// the same one over, set Frame to 0.
+// the same one over, set Frame to 0. Setting the field Animation keeps the Frame.
 func (s *Sprite) Play(animation AnimationRef) {
 	if s.Animation != animation {
 		s.Animation, s.Frame, s.part = animation, 0, 0

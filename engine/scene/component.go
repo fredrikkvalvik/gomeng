@@ -47,10 +47,10 @@ type (
 	Anchor       = api.Anchor
 )
 
-// Script runs a script on the entity.
+// Script runs one of the game's scripts on the entity.
 type Script struct {
-	Name   string    // the script's ScriptName
-	Fields api.Value // a struct with the exported fields to set
+	Name   string    // the name of the script, as its ScriptName returns it
+	Fields api.Value // the values of the script's exported fields, as a struct
 }
 
 // Fields returns everything there is to store about the component.

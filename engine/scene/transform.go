@@ -6,19 +6,16 @@ import (
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 )
 
-// Transform says where the entity is, how it is turned and how large it is. That counts from
-// its parent, or from the scene if it has none. Every entity has one, and nothing else stores
-// a position in 2D.
+// Transform sets where the entity is, how it is turned and how large it is. If the entity has a
+// parent, it moves, turns and scales with the parent.
 type Transform struct {
-	Position api.Vec2 // X to the right and Y down, in units, or in pixels on what is Fixed; from the parent if there is one
-	Rotation float64  // degrees, clockwise
-	Scale    api.Vec2 // how many times as large as it was made
-	Layer    int      // what is in a higher layer is drawn on top; it is added to that of the parent
-	// Hidden means that the entity and what moves with it is not drawn and cannot
-	// be pointed at. Its scripts run.
-	Hidden bool
-	// Tint is a color that everything the entity and what moves with it shows is multiplied
-	// with. One that is see-through fades it. Empty or white changes nothing.
+	Position api.Vec2 // X to the right and Y down, from the parent if there is one; in units, or in pixels if the entity is Fixed
+	Rotation float64  // in degrees, clockwise
+	Scale    api.Vec2 // the size along each axis; 1 is the original size, 2 is twice as large, below 0 is mirrored
+	Layer    int      // higher layers are drawn on top; the Layer of the parent is added
+	Hidden   bool     // the entity and its children are not drawn and do not react to the mouse; their scripts keep running
+	// Tint is multiplied with the colors of the entity and its children. A transparent color
+	// fades them. Empty or white changes nothing.
 	Tint api.HexColor
 }
 
