@@ -95,7 +95,7 @@ func (m *workbench) showOwnPanels() {
 	if box == nil {
 		// Another name comes with new code.
 		m.tools.open = slices.DeleteFunc(m.tools.open, func(o *toolbox) bool { return o.stays })
-		box = &toolbox{name: name, stays: true}
+		box = newToolbox(name, true)
 		m.tools.open = append(m.tools.open, box)
 	}
 	box.mode = modeOf(t.Workbench, m.mode.Get())

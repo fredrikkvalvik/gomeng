@@ -60,10 +60,11 @@ func (b *toolbox) sharedAs(at session.ToolPlace) string {
 
 // toolbox is one open tool.
 type toolbox struct {
-	name     string   // see target.toolName
-	stays    bool     // it is that of the window's own panels, see showOwnPanels
-	mode     string   // the one in use, if the window has some
-	selected []string // the names of handles and spots, see api.ToolCall
+	name     string                    // see target.toolName
+	stays    bool                      // it is that of the window's own panels, see showOwnPanels
+	mode     string                    // the one in use, if the window has some
+	selected []string                  // the names of handles and spots, see api.ToolCall
+	section  *fluidui.Property[string] // the ID of the group that has the gizmos, or empty for all, see sections.go
 
 	asked   toolAsked
 	of      toolAsked // what the look is the answer to
@@ -138,7 +139,11 @@ func (f *form) addControls(place string, box *toolbox, controls []api.ToolContro
 	if box.problem != "" {
 		f.rows = append(f.rows, row{kind: problemRow, key: place + "problem", label: box.problem})
 	}
+	folded := "" // the group that is left out now
 	for i, c := range controls {
+		if folded != "" && isIn(c.ID, folded) {
+			continue
+		}
 		keep := func(v api.Value) error { f.m.keepControl(box.name, c.ID, v); return nil }
 		switch c.Kind {
 		case api.ToolField:
@@ -168,7 +173,11 @@ func (f *form) addControls(place string, box *toolbox, controls []api.ToolContro
 			// It is a value, so that the rows stay as they are when it changes.
 			f.add(rowSpec{key: place + "text" + strconv.Itoa(i), kind: toolTextRow, inside: !box.stays, value: valueOf(c.Label)})
 		case api.ToolGroup:
-			f.rows = append(f.rows, row{kind: groupRow, key: place + c.ID, label: c.Label, inside: !box.stays})
+			header := row{kind: sectionRow, key: place + c.ID, label: c.Label, tool: box.name, control: c.ID, inside: !box.stays}
+			if header.folded = c.Folded != f.m.folded[header.foldName()]; header.folded {
+				folded = c.ID
+			}
+			f.rows = append(f.rows, header)
 		case api.ToolProblem:
 			f.rows = append(f.rows, row{kind: problemRow, key: place + "problem" + strconv.Itoa(i), label: c.Label})
 		}
@@ -374,7 +383,7 @@ func (m *workbench) openTool(name string) {
 	was := m.tools.named(name)
 	m.tools.open = slices.DeleteFunc(m.tools.open, func(o *toolbox) bool { return !o.stays })
 	if was == nil && name != "" {
-		m.tools.open = append(m.tools.open, &toolbox{name: name})
+		m.tools.open = append(m.tools.open, newToolbox(name, false))
 	}
 	m.tools.looks++
 	m.mu.Unlock()
@@ -428,7 +437,12 @@ func (m *workbench) selectRow(tool, name string) {
 	if box.stays {
 		m.focusSurface()
 	}
-	m.selectMark(markOf{box: box, name: name}, false)
+	m.choose(func(other *toolbox) []string {
+		if other == box {
+			return []string{name}
+		}
+		return nil
+	})
 }
 
 func toolElement(m *workbench, r row) fluidui.Element {

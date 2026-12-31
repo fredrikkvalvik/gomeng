@@ -46,7 +46,8 @@ const (
 	toolMenuRow
 	toolTextRow
 	toolSelectRow
-	groupRow   // the title of some controls
+	sectionRow // the header of a section of a tool; its controls follow
+	groupRow   // the title of some fields
 	problemRow // what is wrong with the open tool
 	colorRow
 )
@@ -183,8 +184,8 @@ type field struct {
 	change     func(api.Value) error             // gives it a value, or shows why that is not possible
 	changeItem func(v api.Value, item int) error // see rowSpec
 	optional   bool                              // it can have no value, as in data
-	gizmo      string                            // guarded by the model's mu: the ID of its gizmo in the preview, or empty
 	strict     bool                              // see rowSpec
+	gizmo      string                            // guarded by the model's mu: the ID of its gizmo in the preview, or empty
 	inputs     []*input
 	on         *fluidui.Property[bool]
 	chosen     *fluidui.Property[string]
@@ -363,10 +364,10 @@ func (f *field) commitText(i int) bool {
 	unchanged := text == in.before
 	in.before = text
 	v, err := f.withText(i, text)
-	f.mu.Unlock()
 	if number, bad := parse(f.name, f.kind, text); f.strict && bad == nil && err == nil && !f.limits.Allows(inFloats(number).Float) {
 		err = fmt.Errorf("%s must be %v, not %s", f.name, f.limits, text)
 	}
+	f.mu.Unlock()
 	if unchanged {
 		f.model.report(nil) // what was wrong with a text before is gone
 		return true         // the text may be rounded, so it must not replace the value

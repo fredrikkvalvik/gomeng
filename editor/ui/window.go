@@ -337,6 +337,8 @@ func rowElement(m *workbench, r row) fluidui.Element {
 		return toolButton(m, r)
 	case toolSelectRow:
 		return toolSelect(m, r)
+	case sectionRow:
+		return sectionElement(m, r)
 	case problemRow:
 		return problemElement(r)
 	case groupRow:
@@ -511,7 +513,7 @@ func componentHeader(m *model, r row) fluidui.Element {
 	if r.entity == "" {
 		return header
 	}
-	return m.handledTint(r, header)
+	return tinted(header, m.handledHeader, r.key)
 }
 
 func inputID(r row, i int) string { return fmt.Sprintf("%s/%d", r.key, i) }
@@ -624,7 +626,7 @@ func (m *workbench) keyPressed(ui *fluidui.UI) func(fluidui.Key, fluidui.Modifie
 			return true
 		}
 		if m.active == nil {
-			return false
+			return key == fluidui.KeyEscape && m.canLeaveSections(ui.Focused()) && m.leaveSections()
 		}
 		f, i, id := m.active, m.activeInput, ui.Focused()
 		switch key {

@@ -325,3 +325,5 @@ Choices made after [the brief](brief.md). Where they differ, this file wins.
 | The editor writes the name of a field in words, "End Color" for `EndColor`. Code and files keep the name of the Go field. | It is easier to read, and it works for every field without a tag. |
 | The Inspector starts closed in a workbench that has panels of its own. | Both have the same values, and seeing them twice is confusing. It is one key away. |
 | A preview asks for a dark background with `Preview.Dark`. It is black, in 2D and in 3D. | The code that makes the picture knows what can be seen on it, and the small preview in the inspector then looks the same. |
+| The groups of a tool are sections: one can be selected, and only its marks are then bright and can be dragged. | Owner's wish. It works like the components of an entity, and every tool that has groups gets it without a change. |
+| At first no section is selected, and all marks are bright. | The groups of many tools are the items of a list, and one wants to drag any of them. |

@@ -100,7 +100,7 @@ type ToolAnswer struct {
 
 // ToolMark is something that a tool shows in the scene or the preview.
 type ToolMark struct {
-	ID     string // for a handle, a spot and a line that can be clicked
+	ID     string // begins with those of its groups, as that of a control; of dots it is only that
 	Name   string // of a handle and a spot: the same without the mode or the panel that it is in
 	Kind   ToolMarkKind
 	Label  string
@@ -167,6 +167,7 @@ type ToolControl struct {
 	Value      Value    // of a slider, a switch or a choice; for a ToolRow, if it is selected
 	Low, High  float64  // of a slider
 	Choices    []string // of a choice
+	Folded     bool     // of a ToolGroup: at first only its title shows
 }
 
 // ToolControlKind says what a ToolControl is.

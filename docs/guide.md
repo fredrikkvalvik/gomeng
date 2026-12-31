@@ -3848,7 +3848,8 @@ The function runs whenever the tool has to be shown, and once for everything tha
 | `t.Button("Stronger")` | Is true when it was clicked |
 | `t.Text("…")` | A line of text |
 | `t.Row("wave 1", "Bats")` | A row that says Bats. A click selects the name `wave 1`, as a click on a handle does. It returns if that is selected, and `t.Selected()` has it too. |
-| `t.Group("Wave 1", func() { … })` | A title with controls below it. Two groups can have controls with the same name. |
+| `t.Group("Wave 1", func() { … })` | A **section**: a title with controls below it. Two sections can have controls with the same name. |
+| `t.FoldedGroup("More", func() { … })` | The same, but at first only the title shows. The small arrow in it opens the section. |
 
 `t.SetData("hard", level)` stores a whole entry of data under a key, which can be a new one, and returns a reference to it.
 
@@ -3869,6 +3870,8 @@ A tool can also show things in the scene, for a script, or in the [preview](#see
 | `t.PreviewPlace("Target")` | Where a handle of the preview is |
 
 `t.In3D()` says if the entity or the preview is in 3D. There, use `Handle3D`, `Line3D`, `Dots3D`, `Brush3D` and `Spawn3D`. `Brush3D` paints on what is under the pointer, such as a hill. `Spot3D` and `Stroke3D` are there too.
+
+Handles, lines, spots and dots that are made inside of a `t.Group` belong to that section. A click on the title of a section, or on one of its fields, selects it. What the other sections draw is then faint and cannot be dragged. Escape makes all of it bright again. What is made outside of any section is always bright. In a tool with many handles, this shows which of them belong to which values.
 
 `stroke, ok := t.Stroke()` is for anything that one draws. While the button is down, the function runs again and again, each time with the value as it was before the press. So change the value as if the stroke were finished: the picture shows that, and only the end is stored, as one step to undo. Escape cancels.
 

@@ -61,6 +61,19 @@ func init() {
 			}
 		})
 	})
+	script.RegisterTool("Sections", func(t *script.Tool, c *chart) {
+		at := []script.Vec2{{X: 1}}
+		t.Group("Seed", func() {
+			t.Field(&c.Seed)
+			t.Handle("Grain", at[0])
+			t.Dots(at)
+		})
+		t.FoldedGroup("More", func() {
+			t.Field(&c.Size)
+			t.Line("Edge", at)
+		})
+		t.Dots(at)
+	})
 	script.RegisterTool("Copy", func(t *script.Tool, c *chart) {
 		if t.Button("Copy") {
 			t.SetData("copy", *c)

@@ -356,10 +356,17 @@ func (t *Tool) Text(text string) {
 }
 
 // Group shows controls together below a title, such as those for one item of a list.
-// Controls in different groups can have the same name.
-func (t *Tool) Group(title string, show func()) {
+// Controls in different groups can have the same name. What show draws belongs to the group too:
+// when the user selects one, what is drawn in the others is faint, and cannot be dragged.
+func (t *Tool) Group(title string, show func()) { t.section(title, false, show) }
+
+// FoldedGroup is a Group that shows only its title until the user unfolds it, for what is
+// seldom needed.
+func (t *Tool) FoldedGroup(title string, show func()) { t.section(title, true, show) }
+
+func (t *Tool) section(title string, folded bool, show func()) {
 	before := t.group
-	t.group = t.add(title, api.ToolControl{Kind: api.ToolGroup, Label: title}) + "/"
+	t.group = t.add(title, api.ToolControl{Kind: api.ToolGroup, Label: title, Folded: folded}) + "/"
 	show()
 	t.group = before
 }
