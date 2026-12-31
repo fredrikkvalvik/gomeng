@@ -387,20 +387,12 @@ func (part preparedPart) direction(in3D bool) script.Vec3 {
 		at := wayOf(part.Part).Rotated(part.Spread * (2*rand.Float64() - 1))
 		return script.Vec3{X: at.X, Y: at.Y}
 	}
-	way := part.Direction
-	if way.Length() == 0 {
-		way.Z = 1
-	}
-	way = way.Unit()
+	way := wayOf3D(part.Part)
 	// Any height on the cap of a ball is as likely as another.
 	along := 1 - rand.Float64()*(1-math.Cos(part.Spread*math.Pi/180))
-	beside := way.Cross(script.Vec3{Y: 1})
-	if beside.Length() < 0.1 {
-		beside = way.Cross(script.Vec3{X: 1})
-	}
-	beside = beside.Unit()
+	one, other := across(way)
 	sin, cos := math.Sincos(2 * math.Pi * rand.Float64())
-	off := beside.Mul(cos).Add(way.Cross(beside).Mul(sin))
+	off := one.Mul(cos).Add(other.Mul(sin))
 	return way.Mul(along).Add(off.Mul(math.Sqrt(max(0, 1-along*along))))
 }
 

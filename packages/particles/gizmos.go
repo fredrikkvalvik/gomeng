@@ -14,10 +14,7 @@ var flat = script.Plane{X: script.Vec3{X: 1}, Y: script.Vec3{Y: 1}}
 // for the Area, and a cone as wide as the Spread. The cone is as long as the way of a particle in its
 // Lifetime, without Gravity, so its tip has the Direction and the Speed.
 func shapeStart(t *script.Tool, p *Part) {
-	reachPerSpeed := preparedPart{Part: p}.step(p.Lifetime, false).goes
-	if !(reachPerSpeed > 0) {
-		reachPerSpeed = 1
-	}
+	reachPerSpeed := p.reachPerSpeed()
 	// The order of the handles does not matter: only one is dragged at a time, and what is shown
 	// afterwards is from a new run of the tool.
 	way := wayOf(p)
@@ -50,10 +47,20 @@ func drawStart(t *script.Tool, p *Part, tip script.Vec2) {
 	if tip.Length() == 0 {
 		return
 	}
-	const steps, dots = 48, 12
-	cone := []script.Vec2{{}}
-	if p.Spread >= 180 { // all around has no sides
-		cone = nil
+	t.Line("Cone", p.outline(tip))
+	const dots = 12
+	var middle []script.Vec2
+	for i := range dots {
+		middle = append(middle, tip.Mul(float64(i)/dots))
+	}
+	t.Dots(middle)
+}
+
+// outline returns the line around a flat cone that is as wide as the Spread.
+func (p *Part) outline(tip script.Vec2) (cone []script.Vec2) {
+	const steps = 48
+	if p.Spread < 180 { // all around has no sides
+		cone = append(cone, script.Vec2{})
 	}
 	for i := range steps + 1 {
 		cone = append(cone, tip.Rotated(p.Spread*(2*float64(i)/steps-1)))
@@ -61,12 +68,16 @@ func drawStart(t *script.Tool, p *Part, tip script.Vec2) {
 	if p.Spread < 180 {
 		cone = append(cone, script.Vec2{})
 	}
-	t.Line("Cone", cone)
-	var middle []script.Vec2
-	for i := range dots {
-		middle = append(middle, tip.Mul(float64(i)/dots))
+	return cone
+}
+
+// reachPerSpeed returns how far a particle gets in its Lifetime with a Speed of 1, without
+// Gravity.
+func (p *Part) reachPerSpeed() float64 {
+	if goes := (preparedPart{Part: p}).step(p.Lifetime, false).goes; goes > 0 {
+		return goes
 	}
-	t.Dots(middle)
+	return 1 // so that there is something to drag
 }
 
 // wayOf returns the direction of a 2D part, with a length of 1.
@@ -87,8 +98,12 @@ func (p *Part) aim(at script.Vec2, reachPerSpeed float64) {
 		return
 	}
 	way := script.Vec2{X: 1}.Rotated(math.Round(at.Angle()))
-	exact := func(v float64) float64 { return math.Round(v*1000) / 1000 }
 	p.Direction.X, p.Direction.Y = exact(way.X), exact(way.Y)
+}
+
+// exact returns a number of a Direction as it is stored.
+func exact(v float64) float64 {
+	return math.Round(v*1000)/1000 + 0 // which makes a 0 of the -0 that Round has for some
 }
 
 // between returns how many degrees one has to turn from a direction to another, from -180 to 180.
