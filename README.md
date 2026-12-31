@@ -11,7 +11,7 @@ A game engine and editor written in Go, for 2D, 3D and a mix of both.
 
 ## Install
 
-You need Go 1.27 or newer and Git, and on macOS and Linux a C compiler. The guide has [the packages for Linux](docs/guide.md#install-it).
+You need Go 1.27 or newer and Git, and on macOS and Linux a C compiler. The guide has [the packages for Linux](docs/guide/01-install.md#install-it).
 
 ```sh
 go install github.com/fredrikkvalvik/gomeng/cmd/gomeng@main
@@ -27,7 +27,7 @@ cd my-game
 gomeng edit
 ```
 
-Start from an [example](docs/guide.md#the-examples) and play it:
+Start from an [example](docs/guide/01-install.md#the-examples) and play it:
 
 ```sh
 gomeng new my-bird --example bird
@@ -37,7 +37,7 @@ gomeng run
 
 ## Documentation
 
-- [Guide](docs/guide.md): how to make a game, and all commands
+- [Guide](docs/guide/README.md): how to make a game, and all commands
 - [Architecture](docs/architecture.md): how the code works
 - [Decisions](docs/decisions.md): what was chosen, and why
 - [Status](docs/status.md): what is done, and known problems

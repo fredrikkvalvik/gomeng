@@ -132,7 +132,7 @@ Choices made after [the brief](brief.md). Where they differ, this file wins.
 | What a scene shows but is not there gives a warning; only a change that causes it is refused. | Sheets and images change without the scenes that use them. |
 | Saved games have a format number of their own. | A change to components must not cost players their records and volumes. |
 | `Play` starts with a whole first frame. Setting `Animation` keeps the frame. | A new animation always looks the same, and a hero can flash without missing a step. |
-| `docs/guide.md` explains the project to outsiders; the other docs are for whoever works on it. | Owner's choice. The two readers need different things, so each has its own text. |
+| `docs/guide/` explains the project to outsiders; the other docs are for whoever works on it. | Owner's choice. The two readers need different things, so each has its own text. |
 | A tag on a field asks for a gizmo, and the field keeps its plain type. | Nothing changes for the script, and other engines do the same. What a tag cannot say, a tool of the game draws. |
 | A gizmo is always measured from its own entity. A setting that is around another place goes on an entity there, with what moves as its children. | Owner's idea, after trying tags that count from where an entity started, from its parent or from another field. An entity can also be named, moved and shared. If a child entity ever handles a case badly, the option is called `anchor`, with the words of the `Anchor` component. |
 | Moving, turning and scaling have no modes: the transform shows all its handles at once. | In the examples, 5 of 490 entities are turned or scaled, so modes would mostly be in the way. |
