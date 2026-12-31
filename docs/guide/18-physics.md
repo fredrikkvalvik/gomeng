@@ -164,7 +164,7 @@ func Host() *script.Host {
 go mod tidy
 ```
 
-4. In the editor, open `field` and select **Map**. Click the grey rock among the tiles, and add `solid` to its **Groups**, so that they are `wall, solid`. Do the same for the water. Then add **physics2d.Tiles** to the map, and set its **Solid** to `solid`.
+4. In the editor, open `field` and select **Map**. Click the gray rock among the tiles, and add `solid` to its **Groups**, so that they are `wall, solid`. Do the same for the water. Then add **physics2d.Tiles** to the map, and set its **Solid** to `solid`.
 5. Select **Player**. Remove the script **Player** from it, and add **Script: Walker**, a **physics2d.Collider** with the **Size** 28, 28, and a **physics2d.Body** with **Steered** on.
 6. Add another child to **Map**, called `Berry`, on the grass next to the player, and set its `Scale` to 0.5 and 0.5. Give it a **Sprite** with the `Image` `player.png`, a **physics2d.Collider** with **Sensor** on, and **Script: Shy**. Save.
 7. Press **Play**, and walk with the arrow keys. Rocks and water stop you, and you slide along them. When you touch the berry, it is gone.

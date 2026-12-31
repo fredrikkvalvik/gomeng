@@ -118,7 +118,7 @@ height = 320
 start = "main"
 ```
 
-What the file leaves out has its usual value, which the editor shows in grey.
+What the file leaves out has its usual value, which the editor shows in gray.
 
 | Setting | See |
 |---|---|

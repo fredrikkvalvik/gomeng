@@ -9,7 +9,7 @@
 | `Text` | Shows words |
 | `Script` | Runs your code |
 | `Area` | Makes the entity react to the mouse |
-| `Camera` | Makes the screen centre on the entity |
+| `Camera` | Makes the screen center on the entity |
 | `Fixed` | Keeps the entity in its place on the screen when the camera moves |
 | `Button` | Can be pressed, and tells a script |
 | `Panel` | Draws a frame of any size |
@@ -26,6 +26,12 @@ These are from the package [`sound`](13-sound.md):
 |---|---|
 | `sound.Music` | Plays a file over and over |
 | `sound.Buttons` | Gives a sound to the buttons on and below the entity |
+
+This one is from the package [`particles`](22-explosions.md):
+
+| Component | What it does |
+|---|---|
+| `particles.Emitter` | Shows an effect, such as a fire, for as long as the entity is there and not hidden |
 
 The package `physics2d` has [three more](18-physics.md#three-kinds-of-things). These are for the [3D world](17-3d.md):
 

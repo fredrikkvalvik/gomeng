@@ -40,7 +40,7 @@ A `Panel` is the background of a menu or a window. If it has a `Size` of 0 and 0
 
 Its `Image` can be tiny, such as 12 by 12 pixels. Only the middle is stretched to the size of the panel. The outer pixels, as many as `Edge` says, keep their size, so borders and corners stay sharp. Buttons work the same way.
 
-To make the game darker behind a window, use two panels: one as large as the screen, in a colour you can see through, and the window as its child.
+To make the game darker behind a window, use two panels: one as large as the screen, in a color you can see through, and the window as its child.
 
 While a window is open, nothing behind it should react. That is what the component `Window` is for. As long as the entity is shown, keys and the mouse reach only it and its children. If several windows are open, the topmost gets everything. A `Window` does not pause the game; a script does that with [`ctx.SetSpeed(0)`](12-time.md#pausing-and-going-faster).
 
@@ -50,7 +50,7 @@ A window is **hidden** until it is needed. Every entity has the switch `Hidden`,
 func (h *Help) Open(ctx script.Context, asked HelpAsked) { ctx.SetHidden(false) }
 ```
 
-`HelpAsked` is a message of the game's own. The window can also [fade in](12-time.md#fading-and-colouring).
+`HelpAsked` is a message of the game's own. The window can also [fade in](12-time.md#fading-and-coloring).
 
 To work on a hidden window in the editor, switch `Hidden` off for a while.
 
@@ -84,7 +84,7 @@ When another button is selected, the menu's script gets the message `Selected`, 
 
 ## One look for everything
 
-Your buttons need not say what they look like. A `Theme` does that for them: a component with the images for panels and buttons, and the font, size and colour of text. It counts for its entity and everything below it. A theme in the [global scene](06-scripts-that-work-together.md#going-to-another-scene) counts for the whole game.
+Your buttons need not say what they look like. A `Theme` does that for them: a component with the images for panels and buttons, and the font, size and color of text. It counts for its entity and everything below it. A theme in the [global scene](06-scripts-that-work-together.md#going-to-another-scene) counts for the whole game.
 
 What a button, panel or text says about itself comes before the theme. So a single button can have an image of its own.
 

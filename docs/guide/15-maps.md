@@ -31,14 +31,14 @@ var (
 	green = color.RGBA{99, 155, 71, 255}
 	brown = color.RGBA{166, 124, 82, 255}
 	blue  = color.RGBA{65, 125, 190, 255}
-	grey  = color.RGBA{139, 147, 160, 255}
+	gray  = color.RGBA{139, 147, 160, 255}
 	dark  = color.RGBA{90, 98, 112, 255}
 	none  = color.RGBA{}
 )
 
 func main() {
 	save("tiles.png", 128, 32, func(x, y int) color.RGBA {
-		return []color.RGBA{green, brown, blue, grey}[x/32]
+		return []color.RGBA{green, brown, blue, gray}[x/32]
 	})
 	save("trees.png", 48, 64, func(x, y int) color.RGBA {
 		switch {
@@ -56,7 +56,7 @@ func main() {
 		case block == 0 && from(48) <= 16.5:
 			return green
 		case block == 1 && from(16) <= 16.5:
-			return grey
+			return gray
 		case block == 1 && y > 16 && float64(y) <= 64.5-side:
 			return dark
 		}
@@ -64,7 +64,7 @@ func main() {
 	})
 }
 
-// save makes an image, and asks for the colour of each pixel.
+// save makes an image, and asks for the color of each pixel.
 func save(name string, width, height int, at func(x, y int) color.RGBA) {
 	picture := image.NewRGBA(image.Rect(0, 0, width, height))
 	for y := range height {

@@ -1,6 +1,6 @@
 # A guide to Gomeng
 
-Gomeng is a small engine for making games in Go, in 2D, in 3D or in a mix of both, with a visual editor. You write a game's behaviour as short Go scripts, place things in a scene, and watch the game change as you edit it.
+Gomeng is a small engine for making games in Go, in 2D, in 3D or in a mix of both, with a visual editor. You write a game's behavior as short Go scripts, place things in a scene, and watch the game change as you edit it.
 
 It is a hobby project at an early stage. Today it can show images, bring them to life with scripts, react to the mouse and keyboard, show menus and windows, play sound, find ways through a map, show a scene at an angle, mix 2D with 3D models, light and shadows, save, and change while it runs.
 

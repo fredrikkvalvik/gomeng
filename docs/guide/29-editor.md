@@ -9,7 +9,7 @@
 
 Shortcuts are written for a Mac. On other systems, use Ctrl where it says Cmd, and Alt where it says Option.
 
-A right click on something in a list, a table or the project opens a menu with all that can be done to it, with the shortcuts that your system has for that. What cannot be done now is grey. A shortcut is about what you last clicked: with Cmd+D you duplicate an entity after a click in the scene, and a row after a click in a list.
+A right click on something in a list, a table or the project opens a menu with all that can be done to it, with the shortcuts that your system has for that. What cannot be done now is gray. A shortcut is about what you last clicked: with Cmd+D you duplicate an entity after a click in the scene, and a row after a click in a list.
 
 ## The project
 

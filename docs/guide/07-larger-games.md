@@ -31,7 +31,7 @@ To make a template of something that is in a scene already, select it and click 
 
 Templates can hold other templates, but not themselves. Copies that a script makes with `Spawn` are not linked: they are made from the template as it is at that moment.
 
-## Organising a larger game
+## Organizing a larger game
 
 Begin with all scripts in the folder `scripts`, which is one Go package, and one file for each thing in the game. For a tower, the file `tower.go` has everything about towers: the type of its [data](19-data.md), its script, and the [preview and tools](23-tools.md) for it. If towers have a workbench of their own, that goes in a file beside it, such as `towerworkbench.go`.
 

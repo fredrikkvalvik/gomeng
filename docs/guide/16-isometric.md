@@ -113,7 +113,7 @@ func (m *Mason) Build(ctx script.Context, clicked script.Clicked) {
 
 2. Make a new scene called `slant`. Add an entity called `Ground` at 320, 60. Give it a **Tilemap** with the `Sheet` `slanted`, the `CellSize` 32 and 32, and the `Size` 8 and 8.
 3. Add the components **Projection**, **DepthSort**, **Area** and **Script: Mason** to it. Then click the green tile on the right, and paint the whole map.
-4. Add a child called `Walls` to **Ground**, with a **Tilemap** that has the same `Sheet`, `CellSize` and `Size`. Paint a few walls with the grey tile. Then select **Ground**, and drag **Walls** from the list onto the field `Walls` of its script.
+4. Add a child called `Walls` to **Ground**, with a **Tilemap** that has the same `Sheet`, `CellSize` and `Size`. Paint a few walls with the gray tile. Then select **Ground**, and drag **Walls** from the list onto the field `Walls` of its script.
 5. Add another child called `Player` at 112, 80, with a **Sprite** and **Script: Player**. Its `Image` is `player.png`.
 6. Press **Play**. Walk behind a wall, and it hides the player. The arrow keys go along the rows and columns of the map. To let them go along the screen, use the code for walking from [above](#scripts-that-know-what-the-player-sees).
 7. Click on the grass, and a wall appears. Click on the lower part of the wall, and it is gone.

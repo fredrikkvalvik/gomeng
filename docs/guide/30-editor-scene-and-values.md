@@ -14,7 +14,7 @@ The middle of the editor shows the running game. You can work in it while the ga
 - Drag the round handle above the entity to turn it around its position. How far away the pointer is decides where it stops, see "Stopping at steps" below.
 - One component at a time has the handles, and its header on the right is a little bluer. Until you choose another, it is **Transform**, which moves, turns and stretches the entity. Click the header of a component, or one of its fields, to choose it. Escape goes back to **Transform**.
 - A `Panel`, a `Button`, an `Area` and a `physics2d.Collider` have handles for their `Size`. There, a corner changes both directions freely, and the middle stays where it is.
-- Lines in another colour belong to [settings](04-settings-and-overlays.md#show-a-setting-in-the-scene) of components and scripts. Those of the chosen one are bright: point at one to see its name and value, and drag it to change that. For scripts and components of packages, this works while the game plays, too.
+- Lines in another color belong to [settings](04-settings-and-overlays.md#show-a-setting-in-the-scene) of components and scripts. Those of the chosen one are bright: point at one to see its name and value, and drag it to change that. For scripts and components of packages, this works while the game plays, too.
 - Lines can also be an [overlay](04-settings-and-overlays.md#seeing-what-players-do-not-see), which only shows something.
 - Handles need some room, so things that look very small have none. Neither do maps and cameras. What a `Stack` or an `Anchor` places can be resized if it has a `Size`, but not scaled or turned.
 - An entity without an image has nothing to click on. Select it in the list, and a small diamond shows where it is. You can drag that.
@@ -55,17 +55,17 @@ If something in the scene is [in 3D](17-3d.md), you look at it with a camera of 
   - The squares on the box around it change its `Scale`. A corner keeps the proportions, and one on a side changes one direction.
 - For the `Size` of a `Shape`, click its header on the right first. The squares then change that.
 - The axes are those of its parent, so an arrow changes one number on the right.
-- The arrow keys move what is selected over the ground by 0.1 metres, or by 1 if you hold Shift. With nothing selected, they move the view.
+- The arrow keys move what is selected over the ground by 0.1 meters, or by 1 if you hold Shift. With nothing selected, they move the view.
 - What is [flat](17-3d.md#flat-things-in-the-3d-world) on a 3D entity has the same handles as in 2D, and a square in its middle to move it.
 - From the side you cannot see how far away something is, so the square and the ring are gone. Look at it from higher up to get them back.
-- The grid on the ground has squares of one metre. The red line is X and the blue one Z.
+- The grid on the ground has squares of one meter. The red line is X and the blue one Z.
 
 ## Stopping at steps
 
 Switch on **Snap** at the top to place things in line with each other. What you drag, drop or move with the arrow keys then stops at every step. The field next to the switch has the step:
 
 - In a 2D scene, it counts in the units of the game. It starts as one unit, or as 16 pixels in a game that has no unit of its own.
-- In the 3D world, it counts in metres and starts as half a metre.
+- In the 3D world, it counts in meters and starts as half a meter.
 - What is fixed to the screen moves by the same length, though its position is in pixels.
 
 Only the numbers that you change stop at a step. The editor remembers the switch and the steps for each game, on this computer.
@@ -122,7 +122,7 @@ If the game has [data](19-data.md), the project lists its tables under **Data**.
 - To change a cell, double-click it, or select it with the arrow keys and press Enter. Numbers and text can be typed, a cell with a choice opens a menu, a cell with a color opens the picker, a cell that refers to something opens the window to choose it, and a cell with yes or no changes to the other.
 - Write a list of words with commas between them. A cell of any other list, or of a group of values, says what is in it, such as "3 levels". Change those in the panel on the right.
 - A `script.Vec2` has two numbers. Change them in the panel on the right.
-- A grey value is not in the file: it is what an entry starts with. To take a value out of the file again, right-click its line in the inspector and choose **Clear**. For a number or a text, you can also empty the field.
+- A gray value is not in the file: it is what an entry starts with. To take a value out of the file again, right-click its line in the inspector and choose **Clear**. For a number or a text, you can also empty the field.
 - The buttons above the table add, duplicate and delete an entry, and move it up or down. A right click on a row offers the same, and **Rename**. The order in the table is the order in the file.
 - Click the header of a column to sort by it. That changes only what you see. To move entries, click the header until its arrow is gone.
 - **Used by**, below the values of an entry, lists everything that refers to it in the data, the scenes and the templates. Click a line to go there.

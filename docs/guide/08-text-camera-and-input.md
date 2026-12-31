@@ -29,7 +29,7 @@ The position of a sprite is in its middle. If you have figures of different heig
 
 ## The camera
 
-Without a camera, you see the scene from its top left corner. If an entity has a `Camera` component, the screen centres on that entity instead. Move it, and you look at another part of the scene. Set its `Zoom` to 2, and everything is twice as large.
+Without a camera, you see the scene from its top left corner. If an entity has a `Camera` component, the screen centers on that entity instead. Move it, and you look at another part of the scene. Set its `Zoom` to 2, and everything is twice as large.
 
 Cards and buttons should stay put when the camera moves. For that, give them the component `Fixed`. It also counts for everything that has them as a parent. Positions then start at the top left corner of the screen, and are in its pixels.
 
@@ -219,7 +219,7 @@ A script can also ask for a certain key: `input.KeyHeld(ctx, script.KeyShift)`, 
 - **`Inside`** says if the mouse is on the game's screen.
 - **`Over`** refers to the entity whose `Area` or `Button` the mouse is on. `Over.IsSet()` is false if there is none.
 
-The buttons of the mouse are keys, so an [action](#reacting-to-the-keyboard) can have them, and `script.MouseLeft`, `script.MouseRight` and `script.MouseMiddle` work with `input.KeyHeld` and `pressed.Key`. When the player turns the wheel, scripts get the message `Scrolled`; its `Move.Y` is above 0 for down.
+The [buttons of the mouse](#reacting-to-the-keyboard) can be in an action, and `script.MouseLeft`, `script.MouseRight` and `script.MouseMiddle` work with `input.KeyHeld` and `pressed.Key`. When the player turns the wheel, scripts get the message `Scrolled`; its `Move.Y` is above 0 for down.
 
 A click on a `Button` is no action: with `MouseLeft` for `shoot`, clicking **Pause** does not shoot. `KeyHeld` and `pressed.Key` tell you about every click, so look at `Over` first if you use those.
 

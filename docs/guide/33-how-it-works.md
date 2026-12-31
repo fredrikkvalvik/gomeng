@@ -67,6 +67,8 @@ What you see in the editor is a picture of the running game. The game draws the 
 | `packages` | [Go packages that scripts can use](07-larger-games.md#the-packages-of-the-engine), such as `input` and `sound` |
 | `protocol` | The messages between editor and game |
 | `editor` | The editor |
+| `project` | Makes, runs, tests, checks and exports games |
+| `cmd` | The program `gomeng` |
 | `examples` | Games to try and learn from |
 
 To work on the engine itself, continue with [architecture.md](../architecture.md), which goes into detail.

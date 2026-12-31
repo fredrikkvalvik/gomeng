@@ -38,15 +38,15 @@ ctx.Animate("glide", seconds, script.EaseOut, func(ctx script.Context, t float64
 ```
 
 - **`t`** says how far the animation is. It goes from 0 to 1, and with the curves below the last call always gets exactly 1.
-- **`from.Mix(to, t)`** returns the position that is a part `t` of the way. Colours have a `Mix` too, and for numbers there is `script.Mix(from, to, t)`.
+- **`from.Mix(to, t)`** returns the position that is a part `t` of the way. Colors have a `Mix` too, and for numbers there is `script.Mix(from, to, t)`.
 - **`EaseOut`** is a curve: it makes the card slow down before it arrives. The others are `Linear`, `EaseIn`, `EaseInOut` and `Overshoot`. A curve is a function from a number to a number, so you can write your own, or [draw one](#drawing-a-change).
 - **`"glide"`** is the name of the animation. Starting another one with the same name on the same script stops the first, so a card that is on its way up can turn around at any moment. `ctx.StopAnimation("glide")` stops it where it is.
 
 The function can change anything a script can change, and several things at once.
 
-## Fading and colouring
+## Fading and coloring
 
-Every entity has a `Tint`, a colour that everything it shows is multiplied with, and its children too. White changes nothing. A red one makes things red, for example an enemy that has just been hit. The last part of a colour says how much there is to see, so changing that from 0 to 1 fades something in:
+Every entity has a `Tint`, a color that everything it shows is multiplied with, and its children too. White changes nothing. A red one makes things red, for example an enemy that has just been hit. The last part of a color says how much there is to see, so changing that from 0 to 1 fades something in:
 
 ```go
 clear := script.Color{R: 1, G: 1, B: 1, A: 0}
@@ -55,7 +55,7 @@ ctx.Animate("fade", 0.2, script.Linear, func(ctx script.Context, t float64) {
 })
 ```
 
-You can set a tint in the editor as well. There it is written like other colours, such as `#ff8080`, or `#ffffff80` for half see-through.
+You can set a tint in the editor as well. There it is written like other colors, such as `#ff8080`, or `#ffffff80` for half see-through.
 
 ## Picking a color
 
