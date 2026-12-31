@@ -94,6 +94,10 @@ You can also shape **Start** with the mouse. A box is as large as the **Area**, 
 
 The cone ends where a particle gets to in its **Lifetime**, if there is no **Gravity**. If the tip is out of sight, zoom out.
 
+Click the title **Movement** to see the paths that particles take, as rows of dots. One is in the middle of the cone, and the others are at its sides. The time from each dot of a path to the next is the same, so the dots are far apart where particles are fast, and close together where the **Slowdown** has made them slow.
+
+Drag the arrow at the end of the middle path up or down to change the **Gravity**, so that the path ends there. A line goes to it from where the path would end without **Gravity**. Drag the arrow back to that place, and it stops at 0. The paths and the arrow are there when the **Lifetime** is more than 0. It works the same in 3D.
+
 Soft round images look best for fire and smoke: white, and see-through towards the edge. **Color** gives them their color. Make them about as large as they are shown, because large images take longer to draw.
 
 In the menu **Effect** of the workbench, **Duplicate** copies the selected part, and **Delete** removes it, as the key Delete does. After a click on a point of the box or the cone, nothing is deleted until you click the part on the left again.

@@ -17,13 +17,14 @@ import (
 type bench struct {
 	t        *testing.T
 	effect   particles.Effect
-	in3D     bool // the preview
+	section  string // the one whose gizmos are used
+	in3D     bool   // the preview
 	selected []string
 	look     api.ToolAnswer
 }
 
 func benchFor(t *testing.T, names ...string) *bench {
-	b := &bench{t: t}
+	b := &bench{t: t, section: "Start"}
 	for _, name := range names {
 		b.effect.Parts = append(b.effect.Parts, particles.Part{Name: name})
 	}
@@ -130,10 +131,10 @@ func TestAddAPart(t *testing.T) {
 	}
 }
 
-// drag moves a handle of the section Start, which the editor selects first.
+// drag moves a handle of the section, which the editor selects first.
 func (b *bench) drag(handle string, x, y float64) {
 	b.t.Helper()
-	b.selected = []string{b.selected[0], "Start/" + handle}
+	b.selected = []string{b.selected[0], b.section + "/" + handle}
 	b.pull(handle, script.Vec3{X: x, Y: y})
 }
 

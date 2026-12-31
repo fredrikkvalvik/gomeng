@@ -56,6 +56,7 @@ func showPart(t *script.Tool, e *Effect) {
 		return
 	}
 	p := &e.Parts[at]
+	canShape := e.In3D == t.In3D() // or else the preview is about to follow
 	t.Field(&p.Name)
 	t.Group("Look", func() {
 		t.Field(&p.Image)
@@ -76,7 +77,7 @@ func showPart(t *script.Tool, e *Effect) {
 		t.Field(&p.Spread)
 		t.Field(&p.Speed)
 		switch {
-		case e.In3D != t.In3D(): // the preview is about to follow
+		case !canShape:
 		case e.In3D:
 			shapeStart3D(t, p)
 		default:
@@ -88,6 +89,9 @@ func showPart(t *script.Tool, e *Effect) {
 		t.Field(&p.Gravity)
 		t.Field(&p.Facing)
 		t.Field(&p.Spin)
+		if canShape {
+			shapeMovement(t, p, e.In3D)
+		}
 	})
 	t.FoldedGroup("More", func() {
 		t.Field(&p.Randomness)

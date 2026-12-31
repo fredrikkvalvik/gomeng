@@ -43,6 +43,20 @@ parts = [
   { atOnce = 4000, lifetime = 1.0, size = [4.0, 4.0] },
 ]
 
+# One is thrown to the side, and gravity turns it around. The same is below in 3D.
+[[entry]]
+key = "thrown"
+parts = [
+  { atOnce = 1, lifetime = 2.0, direction = [3.0, -4.0, 0.0], speed = 100.0, slowdown = 0.7, gravity = 150.0, size = [4.0, 2.0], sizeOverLife = [{ at = 0.0, value = 0.5 }, { at = 0.4, value = 2.0 }, { at = 1.0, value = 1.5 }] },
+]
+
+[[entry]]
+key = "thrown3d"
+in3D = true
+parts = [
+  { atOnce = 1, lifetime = 2.0, direction = [3.0, 4.0, 5.0], speed = 10.0, slowdown = 0.7, gravity = 15.0, size = [0.4, 0.2], sizeOverLife = [{ at = 0.0, value = 0.5 }, { at = 0.4, value = 2.0 }, { at = 1.0, value = 1.5 }] },
+]
+
 [[entry]]
 key = "blast"
 in3D = true

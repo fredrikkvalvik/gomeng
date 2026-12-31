@@ -16,17 +16,15 @@ import (
 
 // benchIn3D has an effect with one part, and shows it in the 3D world.
 func benchIn3D(t *testing.T, p particles.Part) *bench {
-	b := &bench{t: t, in3D: true, effect: particles.Effect{In3D: true, Parts: []particles.Part{p}}}
-	b.act(api.ToolAct{})
-	return b
+	return shaping(t, "Start", true, p)
 }
 
 func (b *bench) part() particles.Part { return b.effect.Parts[0] }
 
-// mark returns a handle or a line of the section Start.
+// mark returns a handle or a line of the section.
 func (b *bench) mark(name string) api.ToolMark {
 	b.t.Helper()
-	at := slices.IndexFunc(b.look.Marks, func(m api.ToolMark) bool { return m.ID == "Part/Start/"+name })
+	at := slices.IndexFunc(b.look.Marks, func(m api.ToolMark) bool { return m.ID == "Part/"+b.section+"/"+name })
 	require.GreaterOrEqual(b.t, at, 0, "there is no %s", name)
 	return b.look.Marks[at]
 }
@@ -53,7 +51,7 @@ func (b *bench) pull(handle string, to script.Vec3) {
 		require.True(b.t, ok)
 		to = script.Vec3{X: x, Y: y}
 	}
-	b.act(api.ToolAct{Kind: api.ToolDrag, ID: "Part/Start/" + handle, Places: []api.Vec3{to}})
+	b.act(api.ToolAct{Kind: api.ToolDrag, ID: "Part/" + b.section + "/" + handle, Places: []api.Vec3{to}})
 }
 
 // turn drags one of the handles that turn the cone until they say an angle. away is how far from the
@@ -62,7 +60,7 @@ func (b *bench) turn(handle string, angle, away float64) script.Vec3 {
 	b.t.Helper()
 	at := b.mark(handle).Points[0]
 	to := script.Vec2{X: script.Vec2{X: at.X, Y: at.Y}.Length() * away}.Rotated(angle)
-	b.act(api.ToolAct{Kind: api.ToolDrag, ID: "Part/Start/" + handle, Places: []api.Vec3{{X: to.X, Y: to.Y}}})
+	b.act(api.ToolAct{Kind: api.ToolDrag, ID: "Part/" + b.section + "/" + handle, Places: []api.Vec3{{X: to.X, Y: to.Y}}})
 	return b.part().Direction
 }
 

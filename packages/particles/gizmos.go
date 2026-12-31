@@ -17,16 +17,14 @@ func shapeStart(t *script.Tool, p *Part) {
 	reachPerSpeed := p.reachPerSpeed()
 	// The order of the handles does not matter: only one is dragged at a time, and what is shown
 	// afterwards is from a new run of the tool.
-	way := wayOf(p)
-	tip := way.Mul(p.Speed * reachPerSpeed)
+	tip := wayOf(p).Mul(p.Speed * reachPerSpeed)
 	if g := t.Handle("Tip", tip); g.Moved {
 		p.aim(g.At, reachPerSpeed)
 	}
 	if p.Speed > 0 { // or else all of these are in one place
 		// They are not at the end of the sides, so that a cone without a Spread can be opened too.
 		const along = 0.8
-		beside := way.Rotated(90)
-		plane := script.Plane{X: script.Vec3{X: way.X, Y: way.Y}, Y: script.Vec3{X: beside.X, Y: beside.Y}}
+		plane := p.planes(false)[0]
 		for i, side := range []float64{-1, 1} {
 			if angle, moved := t.Turn("Side "+strconv.Itoa(i+1), plane, side*p.Spread, tip.Length()*along); moved {
 				p.Spread = math.Abs(angle)
@@ -79,6 +77,19 @@ func (p *Part) reachPerSpeed() float64 {
 		return goes
 	}
 	return 1 // so that there is something to drag
+}
+
+// planes returns planes through the middle of the cone, whose X is the Direction. In 3D there are
+// two that cross each other, so that one of them always faces the user.
+func (p *Part) planes(in3D bool) []script.Plane {
+	if in3D {
+		way := wayOf3D(p)
+		one, other := across(way)
+		return []script.Plane{{X: way, Y: one}, {X: way, Y: other}}
+	}
+	way := wayOf(p)
+	beside := way.Rotated(90)
+	return []script.Plane{{X: script.Vec3{X: way.X, Y: way.Y}, Y: script.Vec3{X: beside.X, Y: beside.Y}}}
 }
 
 // wayOf returns the direction of a 2D part, with a length of 1.

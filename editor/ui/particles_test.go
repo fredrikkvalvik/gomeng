@@ -133,6 +133,26 @@ func TestShapeAnEffect(t *testing.T) {
 	})
 }
 
+// The arrow at the end of a path turns around when the path goes up instead of down. That can be in
+// the middle of a drag, which goes on.
+func TestBendThePathOfAnEffect(t *testing.T) {
+	inWorkbench(t, bursting, "effects", "boom", func(t *testing.T, e *editortest.Editor, boom *editortest.Entry) {
+		gravity := func() float64 { return listOf[particles.Part](t, boom, "Parts")[1].Gravity }
+		e.Panel("Parts", func(rows *editortest.Scope) { rows.Click("fire") })
+		e.Panel("Part", func(part *editortest.Scope) { part.Click("Movement") })
+		e.Drag(editortest.InPreview(3, 1), editortest.InPreview(3, 3))
+		assert.InDelta(t, 4, gravity(), 0.05)
+		e.Hold(editortest.InPreview(3, 3), func(d *editortest.Drag) {
+			for _, y := range []float64{2, 0, -1, -2} {
+				d.To(editortest.InPreview(3, y))
+			}
+		})
+		assert.InDelta(t, -6, gravity(), 0.05)
+		e.Drag(editortest.InPreview(3, -4), editortest.InPreview(3, -1.1))
+		assert.Zero(t, gravity(), "it stops there")
+	})
+}
+
 // In 3D, an arrow of a handle goes one way, from whatever side one looks.
 func TestShapeAnEffectIn3D(t *testing.T) {
 	inWorkbench(t, blazing, "effects", "torch", func(t *testing.T, e *editortest.Editor, torch *editortest.Entry) {

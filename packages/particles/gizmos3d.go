@@ -7,16 +7,15 @@ import (
 	"github.com/fredrikkvalvik/gomeng/engine/script"
 )
 
-// shapeStart3D is shapeStart for a part in the 3D world. Its cone is the flat one twice, on two
-// planes through the middle that cross each other, so that one of them always faces the user.
+// shapeStart3D is shapeStart for a part in the 3D world. Its cone is the flat one twice, on both
+// planes.
 func shapeStart3D(t *script.Tool, p *Part) {
 	reachPerSpeed, way := p.reachPerSpeed(), wayOf3D(p)
 	far := p.Speed * reachPerSpeed
 	if to, moved := t.HandleAlong("Tip", script.Vec3{}, way, far); moved {
 		p.Speed = short(max(0, to) / reachPerSpeed)
 	}
-	one, other := across(way)
-	planes := []script.Plane{{X: way, Y: one}, {X: way, Y: other}}
+	planes := p.planes(true)
 	if far > 0 {
 		p.turn(t, way, far)
 		for i, plane := range planes {
