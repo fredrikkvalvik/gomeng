@@ -10,7 +10,7 @@ CGO_ENABLED = "0"
 # All packages: those of the engine and the games, and those that are the editor or have it
 # inside.
 [vars]
-engine = "./engine/... ./packages/... ./project/... ./protocol/... ./examples/..."
+engine = "./engine/... ./packages/... ./project/... ./protocol/... ./examples/... ./docs/..."
 editor = "./editor/... ./cmd/..."
 
 # These take the name of a folder in examples, such as: mise run editor bird
@@ -67,7 +67,7 @@ case ":$PATH:" in *":$folder:"*) ;; *) echo "$folder is not in PATH" ;; esac
 [tasks.lint]
 description = "Check formatting and run go vet in both modes"
 run = [
-  'files=$(gofmt -l engine editor packages project protocol cmd examples); if [ -n "$files" ]; then echo "not formatted: $files"; exit 1; fi',
+  'files=$(gofmt -l docs engine editor packages project protocol cmd examples); if [ -n "$files" ]; then echo "not formatted: $files"; exit 1; fi',
   "go vet {{vars.engine}}",
   "go vet -tags dev {{vars.engine}}",
   "CGO_ENABLED=1 go vet {{vars.editor}}",

@@ -1,17 +1,18 @@
 # Gomeng
 
+> [!WARNING]
+> Work in progress. There are no releases, and anything can change. It is developed on macOS and has barely been tested on Linux and Windows. Exporting games is unfinished.
+
 A game engine and editor written in Go, for 2D, 3D and a mix of both.
 
-- Game behaviour is written as Go scripts. They reload while the game runs.
+- Game behavior is written as Go scripts. They reload while the game runs.
 - Scenes and data are TOML files, edited in a visual editor.
 - Physics, particles, sound, input and saving are separate packages.
 - Scripts and packages can add their own tools and windows to the editor.
 
-**Status:** early and experimental. There are no releases, and anything can change. It is developed on macOS and has barely been tested on Linux and Windows. Exporting games is unfinished.
-
 ## Install
 
-You need Go 1.27 or newer and Git, and on macOS and Linux a C compiler. The guide has [the packages for Linux](docs/guide.md#install-it).
+You need Go 1.27 or newer and Git, and on macOS and Linux a C compiler. The guide has [the packages for Linux](docs/guide/01-install.md#install-it).
 
 ```sh
 go install github.com/fredrikkvalvik/gomeng/cmd/gomeng@main
@@ -27,7 +28,7 @@ cd my-game
 gomeng edit
 ```
 
-Start from an [example](docs/guide.md#the-examples) and play it:
+Start from an [example](docs/guide/01-install.md#the-examples) and play it:
 
 ```sh
 gomeng new my-bird --example bird
@@ -37,7 +38,7 @@ gomeng run
 
 ## Documentation
 
-- [Guide](docs/guide.md): how to make a game, and all commands
+- [Guide](docs/guide/README.md): how to make a game, and all commands
 - [Architecture](docs/architecture.md): how the code works
 - [Decisions](docs/decisions.md): what was chosen, and why
 - [Status](docs/status.md): what is done, and known problems

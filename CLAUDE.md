@@ -18,7 +18,7 @@ way is wrong, change it everywhere, not just in the new code.
 
 ## The guide
 
-`README.md` and `docs/guide.md` are for people who have never seen the project. Update them whenever what they describe changes. Write them for that reader:
+`README.md` and `docs/guide/` are for people who have never seen the project. Update them whenever what they describe changes. A new subject goes in the page that fits, or in a new one that `docs/guide/README.md` lists. Write them for that reader:
 
 - Say what the thing is and does. Do not contrast it with alternatives, earlier versions or rejected ideas: the reader has never heard of them. Reasons belong in `decisions.md`.
 - Explain a term before using it, and start from what the reader wants to do.
