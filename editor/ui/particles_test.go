@@ -146,9 +146,15 @@ func TestShapeAnEffectIn3D(t *testing.T) {
 			assert.Equal(t, script.Vec3{Y: 1}, fire().Direction)
 			e.Press("cmd+z")
 
-			e.Drag(editortest.InPreviewWorld(0, 3, 0), editortest.InPreviewWorld(3, 3, 0))
-			assert.InDelta(t, 45, script.Vec2{X: fire().Direction.X, Y: fire().Direction.Y}.Angle(), 1)
-			assert.Zero(t, fire().Direction.Z)
+			// Those that turn it are 30 degrees beside its end, and a bit further out.
+			beside := func(degrees float64) script.Vec2 { return script.Vec2{Y: 3.6}.Rotated(-degrees) }
+			from, to := beside(30), beside(75)
+			e.Drag(editortest.InPreviewWorld(from.X, from.Y, 0), editortest.InPreviewWorld(to.X, to.Y, 0))
+			assert.Equal(t, script.Vec3{X: 0.707, Y: 0.707}, fire().Direction)
+			assert.Equal(t, 3.0, fire().Speed)
+			e.Press("cmd+z")
+			e.Drag(editortest.InPreviewWorld(0, from.Y, -from.X), editortest.InPreviewWorld(0, to.Y, -to.X))
+			assert.Equal(t, script.Vec3{Y: 0.707, Z: -0.707}, fire().Direction)
 			e.Press("cmd+z")
 
 			// Without a Spread, both points of a plane are on the line in the middle.
@@ -165,7 +171,7 @@ func TestShapeAnEffectIn3D(t *testing.T) {
 		}
 		e.Panel("Part", func(part *editortest.Scope) { part.Click("Look") })
 		before := fire()
-		e.Drag(editortest.InPreviewWorld(0, 3, 0), editortest.InPreviewWorld(3, 3, 0))
+		e.Drag(editortest.InPreviewWorld(0, 4, 0), editortest.InPreviewWorld(0, 3, 0))
 		assert.Equal(t, before, fire(), "another section is selected")
 	})
 }

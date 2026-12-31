@@ -53,12 +53,16 @@ func (s toolSpace) on(p api.Plane) *protocol.Placement {
 	return &protocol.Placement{Transform: scene.NewTransform(), Parent: s.flat.Mul(scene.Matrix{A: p.X.X, B: p.X.Y, C: p.Y.X, D: p.Y.Y, X: p.Middle.X, Y: p.Middle.Y})}
 }
 
-// at returns the placement of something that can go anywhere in the 3D world.
+// at returns the placement of something that has arrows. In 2D, the world is flat.
 func (s toolSpace) at(place api.Vec3) *protocol.Placement {
+	world := scene.Unmoved().Before(s.flat)
+	if s.world != nil {
+		world = *s.world
+	}
 	t := scene.Transform3D{Position: place, Scale: api.Vec3{X: 1, Y: 1, Z: 1}}
 	return &protocol.Placement{Outline: &scene.Outline{
-		Seen: true, Beside: s.world.Mul(scene.Ground(0)).Flat(),
-		Frame: &scene.Frame{Transform: t, Parent: *s.world, Own: s.world.Mul(scene.MoveTo(place))},
+		Seen: true, Beside: world.Mul(scene.Ground(0)).Flat(),
+		Frame: &scene.Frame{Transform: t, Parent: world, Own: world.Mul(scene.MoveTo(place))},
 	}}
 }
 
@@ -145,6 +149,9 @@ func (p *gripped) toolGizmos() (all []gizmo) {
 			g := gizmo{id: "tool/" + v.box.name + "/" + mark.ID, mark: markOf{v.box, mark.ID, mark.Name}, field: mark.Label, chosen: slices.Contains(v.selected, mark.Name), corner: mark.Square, turns: mark.Turns, echoes: true, faint: v.isFaint(mark.ID)}
 			place := vector3Of
 			switch {
+			case mark.Along:
+				g.kind, g.value, g.at, g.way = gizmoAlong, valueOf(at.X), v.at(placeOfMark(mark)), mark.Plane.X
+				place = func(v api.Value) api.Vec3 { return api.Vec3{X: v.Float} }
 			case mark.Plane != nil && !v.canDragOn(*mark.Plane, placeOfMark(mark)):
 				continue
 			case mark.Plane != nil:

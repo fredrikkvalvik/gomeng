@@ -180,6 +180,39 @@ func TestAHandleOnAPlaneSeenFromTheSide(t *testing.T) {
 	})
 }
 
+// An arrow begins a bit after its place, and keeps to its line wherever the pointer goes.
+func TestAHandleAlongALine(t *testing.T) {
+	onPath(t, "stone", false, func(e *editortest.Editor, draw *editortest.Tool, path func() Path) {
+		draw.Drag(draw.At(-3, -3, 0), draw.At(-1, 2, 0))
+		assert.InDelta(t, 2, path().Speed, 0.05)
+		e.Press("cmd+z")
+		assert.Zero(t, path().Speed, "a drag is one step")
+	})
+}
+
+func TestAHandleAlongALineIn3D(t *testing.T) {
+	onPath(t, "stone", true, func(e *editortest.Editor, draw *editortest.Tool, path func() Path) {
+		for _, side := range []float64{150, 40, -20} {
+			turnTo(e, side)
+			draw.Drag(draw.At(-2, -3, 0), draw.At(0, -3, 0))
+			assert.InDelta(t, 2, path().Speed, 0.05)
+			e.Press("cmd+z")
+		}
+	})
+}
+
+// Along a line that leads to the user, a small step of the pointer would be a very large one.
+func TestAHandleAlongALineToTheUser(t *testing.T) {
+	onPath(t, "stone", true, func(e *editortest.Editor, draw *editortest.Tool, path func() Path) {
+		turnTo(e, 86)
+		for _, beside := range []float64{-30, 0, 30} {
+			on := editortest.Beside(draw.Handle("Fast"), beside, 0)
+			e.Drag(on, editortest.Beside(on, 60, 0))
+			assert.Zero(t, path().Speed)
+		}
+	})
+}
+
 // turnTo looks at a 3D preview from another side, by dragging it at a place without handles.
 func turnTo(e *editortest.Editor, degrees float64) {
 	const perPoint = 0.4

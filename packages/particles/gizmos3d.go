@@ -12,12 +12,13 @@ import (
 func shapeStart3D(t *script.Tool, p *Part) {
 	reachPerSpeed, way := p.reachPerSpeed(), wayOf3D(p)
 	far := p.Speed * reachPerSpeed
-	if g := t.Handle3D("Tip", way.Mul(far)); g.Moved {
-		p.aim3D(g.At, reachPerSpeed)
+	if to, moved := t.HandleAlong("Tip", script.Vec3{}, way, far); moved {
+		p.Speed = short(max(0, to) / reachPerSpeed)
 	}
 	one, other := across(way)
 	planes := []script.Plane{{X: way, Y: one}, {X: way, Y: other}}
-	if p.Speed > 0 {
+	if far > 0 {
+		p.turn(t, way, far)
 		for i, plane := range planes {
 			// With a Spread of 0 or 180, the two of a plane are in one place, and do the same. Those
 			// of the other plane are beside them.
@@ -31,6 +32,42 @@ func shapeStart3D(t *script.Tool, p *Part) {
 	}
 	p.stretch(t)
 	drawStart3D(t, p, planes, far)
+}
+
+// turn shows two handles that turn the cone: one up and down, also over the top, and one sideways.
+// They are past the end of the cone and beside its arrow, each on a short arc that it goes along.
+// Their angles count from what is level, so that the steps stop there and at straight up. Only
+// sideways from a slope, they count from where the cone is; level is then a quarter of a circle away.
+func (p *Part) turn(t *script.Tool, way script.Vec3, far float64) {
+	const past, beside, halfArc = 1.2, 30, 12
+	right, _ := across(way)
+	up := script.Plane{X: script.Vec3{Y: 1}.Cross(right), Y: script.Vec3{Y: 1}}
+	sideways := script.Plane{X: way, Y: right}
+	if way.Y == 0 {
+		sideways = script.Plane{X: script.Vec3{X: 1}, Y: script.Vec3{Z: 1}}
+	}
+	for _, by := range []struct {
+		name  string
+		plane script.Plane
+	}{{"Up", up}, {"Sideways", sideways}} {
+		// The plane of the handle is turned, so that its angle is that of the cone.
+		x := script.Vec2{X: 1}.Rotated(beside)
+		y := x.Rotated(90)
+		plane := script.Plane{X: by.plane.At(x.X, x.Y), Y: by.plane.At(y.X, y.Y)}
+		ahead, aside, _ := by.plane.Steps(way)
+		angle := script.Vec2{X: ahead, Y: aside}.Angle()
+		if turned, moved := t.Turn(by.name, plane, angle, far*past); moved {
+			to := script.Vec2{X: 1}.Rotated(turned)
+			at := by.plane.At(to.X, to.Y)
+			p.Direction = script.Vec3{X: exact(at.X), Y: exact(at.Y), Z: exact(at.Z)}
+		}
+		const steps = 8
+		var arc []script.Vec2
+		for i := range steps + 1 {
+			arc = append(arc, script.Vec2{X: far * past}.Rotated(angle+halfArc*(2*float64(i)/steps-1)))
+		}
+		t.Line3D(by.name+" Arc", on(plane, arc))
+	}
 }
 
 // stretch shows a handle for the Area. It is outside of a lower corner of the box by half a
@@ -112,27 +149,13 @@ func wayOf3D(p *Part) script.Vec3 {
 	return p.Direction.Unit()
 }
 
-// across returns two directions that are square to one and to each other. All have a length of 1.
+// across returns two directions that are square to one and to each other. All have a length of 1,
+// and the first is level.
 func across(way script.Vec3) (one, other script.Vec3) {
 	one = way.Cross(script.Vec3{Y: 1})
-	if one.Length() < 0.1 {
+	if one.Length() == 0 { // straight up or down
 		one = way.Cross(script.Vec3{X: 1})
 	}
 	one = one.Unit()
 	return one, way.Cross(one)
-}
-
-// aim3D is aim for a part in the 3D world. How far the Direction goes around and how far up are
-// both a whole number of degrees.
-func (p *Part) aim3D(at script.Vec3, reachPerSpeed float64) {
-	p.Speed = short(at.Length() / reachPerSpeed)
-	was := wayOf3D(p)
-	turned := script.Vec2{X: was.Dot(at), Y: was.Cross(at).Length()}.Angle()
-	if at.Length() == 0 || turned < 0.5 {
-		return
-	}
-	level := script.Vec2{X: at.X, Y: at.Z}
-	around := script.Vec2{X: 1}.Rotated(math.Round(level.Angle()))
-	up := script.Vec2{X: 1}.Rotated(math.Round(script.Vec2{X: level.Length(), Y: at.Y}.Angle()))
-	p.Direction = script.Vec3{X: exact(around.X * up.X), Y: exact(up.Y), Z: exact(around.Y * up.X)}
 }

@@ -43,7 +43,7 @@ func transform3DOf(state *protocol.EntityState) int {
 	return slices.IndexFunc(state.Components, func(c protocol.ComponentState) bool { return c.Type == "Transform3D" })
 }
 
-// grips3D returns the parts that move or turn an entity in the 3D world.
+// grips3D returns the parts that move or turn something in the 3D world, or along a line.
 func (g gizmo) grips3D(f *scene.Frame, shown placedPicture) (all []grip) {
 	in := func(p api.Vec2) api.Vec2 {
 		x, y := shown.fromScreen(p)
@@ -78,8 +78,13 @@ func (g gizmo) grips3D(f *scene.Frame, shown placedPicture) (all []grip) {
 		}
 		return []grip{{gizmo: g, line: ring}}
 	}
-	for _, axis := range scene.Axes() {
-		speed, _ := f.Speed(axis)
+	axes := scene.Axes()
+	ways := axes[:]
+	if g.kind == gizmoAlong {
+		ways = []api.Vec3{g.way}
+	}
+	for _, part := range ways {
+		speed, _ := f.Speed(part)
 		long := math.Hypot(speed.X, speed.Y)
 		if long/pixels < shortest {
 			continue
@@ -90,11 +95,11 @@ func (g gizmo) grips3D(f *scene.Frame, shown placedPicture) (all []grip) {
 		}
 		to := max(arrowTo*long/pixels, arrowFrom+arrowHead)
 		tip := along(to, 0)
-		all = append(all, grip{gizmo: g, part: axis, line: []api.Vec2{
+		all = append(all, grip{gizmo: g, part: part, line: []api.Vec2{
 			along(arrowFrom, 0), tip, along(to-arrowHead, arrowHead/2), tip, along(to-arrowHead, -arrowHead/2),
 		}})
 	}
-	if f.Level() >= flattest {
+	if g.kind == gizmoMove3D && f.Level() >= flattest {
 		all = append(all, grip{gizmo: g, line: []api.Vec2{middle}})
 	}
 	return all
@@ -117,6 +122,9 @@ func (g grip) dragged3D(f *scene.Frame, from, to api.Vec2, scale float64) (api.V
 		is, ok := f.Along(g.part, to)
 		if !ok || math.Abs(is-was)*pixels*scale > farthestPull {
 			return api.Value{}, false
+		}
+		if g.kind == gizmoAlong {
+			return valueOf(roundTo(g.value.Float+is-was, step)), true
 		}
 		now = now.Add(g.part.Mul(is - was))
 	default:

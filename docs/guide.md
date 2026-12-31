@@ -14,19 +14,7 @@ Gomeng is one program, called `gomeng`, that you use in a terminal. The editor i
 - [Git](https://git-scm.com).
 - On a Mac and on Linux, a C compiler. A Mac gets it with `xcode-select --install`. On Debian 13, this installs it, together with what the editor's window needs: `sudo apt install gcc pkg-config libgtk-4-dev libwebkitgtk-6.0-dev`.
 
-The code is in a private repository, `github.com/fredrikkvalvik/gomeng`, and you need access to it. Go has to know that it must ask Git for it:
-
-```sh
-go env -w GOPRIVATE='github.com/fredrikkvalvik/*'
-```
-
-Git must be able to log in without asking you. If you use GitHub with an SSH key, this tells Git to use that key for Gomeng:
-
-```sh
-git config --global url."git@github.com:fredrikkvalvik/gomeng".insteadOf "https://github.com/fredrikkvalvik/gomeng"
-```
-
-Then install it:
+With these in place, install it:
 
 ```sh
 go install github.com/fredrikkvalvik/gomeng/cmd/gomeng@main
@@ -3806,8 +3794,11 @@ A torch has the component **particles.Emitter**: its effect goes on as long as t
 Turn on **In 3D** at the bottom of the panel with the parts. The surface shows the effect in the 3D world, and dragging turns the view. An entity with a `Transform3D` can play it, with the same script.
 
 - A unit is a metre, so numbers are much smaller than in 2D: a **Speed** of 8 and a **Size** of 0.3 are good for sparks. **Add** begins with these when **In 3D** is on.
-- **Start** shows a box and a cone in space. The tip of the cone and one corner of the box have an arrow for each direction, as an entity in 3D has: red for `X`, green for `Y` and blue for `Z`. Drag an arrow to go only that way, or the square between them to go over the ground. The square of the box is a little outside of its corner.
-- The points at the sides of the cone change the **Spread**. At 180, the cone is a ball. A point that cannot be dragged well from where you look is not there: turn the view, and it is.
+- **Start** shows a box and a cone in space. Drag the arrow at the end of the cone to make it longer or shorter, which changes the **Speed**. It works from a **Speed** of 0 too.
+- Beside that arrow are two points, each on a short curved line. Drag one along its line to turn the cone, which changes the **Direction**. **Up** turns it up and down, and **Sideways** to its sides. They stop at steps, and the circles show where, as when you [turn an entity](#working-in-the-editor). They are there when the **Speed** is more than 0.
+- One corner of the box has an arrow for each direction, as an entity in 3D has: red for `X`, green for `Y` and blue for `Z`. Drag an arrow to change the **Area** only that way, or the square between them to change `X` and `Z` together. The square is a little outside of the corner.
+- The points at the sides of the cone change the **Spread**. At 180, the cone is a ball.
+- A point or an arrow that cannot be dragged well from where you look is not there: turn the view, and it is.
 - Up is more in 3D. For a flame, the `Y` of **Direction** is 1. A part that you made before you turned on **In 3D** still has -1.
 - Particles always face the camera, and what is in front of them hides them.
 
@@ -3877,6 +3868,7 @@ A tool can also show things in the scene, for a script, or in the [preview](#see
 | `t.Handle("End", at)` | A place to drag. It returns where that is now, and if it is selected or was deleted. |
 | `t.HandleOn("Top", plane, at, false)` | The same on a tilted or stretched plane, such as the wall of a house. In 3D, it is not there while you see the plane from its side. |
 | `t.Turn("Side", plane, angle, 2)` | A handle to turn around the middle of a plane, here 2 units away from that. It returns the new angle in degrees, and if the user drags it. Circles show where it stops, as when you turn an entity. |
+| `t.HandleAlong("Speed", from, way, 3)` | An arrow to drag along a line, which begins at `from` and goes in the direction `way`. Here it is 3 units along. It returns how far along it is now, and if the user drags it. In 3D, it is not there while the line leads to you. |
 | `t.Line("Way", places)` | A line. It returns where it was double-clicked. |
 | `t.Dots(places)` | Small dots |
 | `t.Stroke()` | What the user draws, from the press to where the pointer is now, see below |

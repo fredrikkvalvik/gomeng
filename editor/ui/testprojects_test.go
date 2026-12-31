@@ -949,6 +949,9 @@ func drawPath(t *script.Tool, p *Path) {
 			t.Field(&p.Bends[i].Sharp)
 		}
 	}
+	if far, moved := t.HandleAlong("Fast", from.Add(script.Vec3{Y: -3}), script.Vec3{X: 2}, p.Speed); moved {
+		p.Speed = far
+	}
 	t.Field(&p.Speed)
 	t.Field(&p.Fade)
 }
