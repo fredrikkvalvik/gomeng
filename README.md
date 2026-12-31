@@ -1,34 +1,53 @@
 # Gomeng
 
-A small engine for making games in Go, in 2D, in 3D or in a mix of both, with a visual editor. Behaviour is written as short Go scripts, and the running game changes as you edit it.
+A game engine and editor written in Go, for 2D, 3D and a mix of both.
 
-This is a hobby project at an early stage, developed in the open. There is no release yet, and anything can still change. Exporting a game for players is experimental.
+- Game behaviour is written as Go scripts. They reload while the game runs.
+- Scenes and data are TOML files, edited in a visual editor.
+- Physics, particles, sound, input and saving are separate packages.
+- Scripts and packages can add their own tools and windows to the editor.
 
-With [Go](https://go.dev/dl) and access to this repository:
+**Status:** early and experimental. There are no releases, and anything can change. It is developed on macOS and has barely been tested on Linux and Windows. Exporting games is unfinished.
+
+## Install
+
+You need Go 1.27 or newer and Git, and on macOS and Linux a C compiler. The guide has [the packages for Linux](docs/guide.md#install-it).
 
 ```sh
 go install github.com/fredrikkvalvik/gomeng/cmd/gomeng@main
-gomeng new my-game    # makes a small game
-cd my-game
-gomeng edit           # opens it in the editor
 ```
 
-To try a game that is there already, make a copy of an [example](docs/guide.md#the-examples):
+## Use
+
+Make a new game and open it in the editor:
+
+```sh
+gomeng new my-game
+cd my-game
+gomeng edit
+```
+
+Start from an [example](docs/guide.md#the-examples) and play it:
 
 ```sh
 gomeng new my-bird --example bird
 cd my-bird
-gomeng run            # plays it
+gomeng run
 ```
 
-[The guide](docs/guide.md#install-it) says what else your computer needs, how Go gets into the private repository, and how to make something with it.
+## Documentation
+
+- [Guide](docs/guide.md): how to make a game, and all commands
+- [Architecture](docs/architecture.md): how the code works
+- [Decisions](docs/decisions.md): what was chosen, and why
+- [Status](docs/status.md): what is done, and known problems
+
+Report bugs and ask questions in the [issues](https://github.com/fredrikkvalvik/gomeng/issues).
 
 ## License
 
-The engine, the editor and the packages are under the [Mozilla Public License 2.0](LICENSE). You can make any game with them, also one that you sell, and your own files stay yours. If you change a file of Gomeng and give the result to others, that file stays open under the same license.
+- Engine, editor and packages: [MPL 2.0](LICENSE). Games made with them can have any license and can be sold. Changes to Gomeng's own files must be shared under the MPL when you distribute them.
+- [`examples`](examples), and the files a new game starts with ([`project/newgame`](project/newgame), [`project/everygame`](project/everygame)): [MIT](examples/LICENSE).
+- [`engine/libffi/packed`](engine/libffi/packed) contains libffi, with its own license beside it. The fonts in [`engine/pixelfont`](engine/pixelfont) are in the public domain.
 
-> This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
-
-The games in [`examples`](examples), and the files in [`project/newgame`](project/newgame) and [`project/everygame`](project/everygame) that a new game begins with, are under the [MIT License](examples/LICENSE). Take what you like from them.
-
-[`engine/libffi/packed`](engine/libffi/packed) has a library with a license of its own beside it, and the fonts in [`engine/pixelfont`](engine/pixelfont) are in the public domain.
+This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
