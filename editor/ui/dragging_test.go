@@ -54,6 +54,7 @@ func TestWhilePlayingOnlySelecting(t *testing.T) {
 func TestDragAGizmo(t *testing.T) {
 	editortest.Run(t, yard, func(t *testing.T, e *editortest.Editor) {
 		e.Entity("Square", func(square *editortest.Entity) {
+			square.Handles("Walker")
 			square.Field("Sight", func(sight *editortest.Field) {
 				e.Drag(editortest.At(160, 100), editortest.At(200, 100))
 				assert.InDelta(t, 100, sight.InGame(), 1)

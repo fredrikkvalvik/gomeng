@@ -50,7 +50,7 @@ func TestSizesHaveAGizmo(t *testing.T) {
 			}
 		}
 	}
-	assert.Equal(t, map[string]string{"Panel.Size": "size", "Shape.Size": "size", "Button.Size": "size", "Area.Size": "size", "View3D.Size": "size"}, gizmos)
+	assert.Equal(t, map[string]string{"Panel.Size": "pixels", "Shape.Size": "size", "Button.Size": "pixels", "Area.Size": "pixels", "View3D.Size": "pixels"}, gizmos)
 }
 
 // A script gets a copy of a component. What a slice or a map points to would be

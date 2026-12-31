@@ -59,8 +59,8 @@ func (Shape) Choices() []string { return []string{string(ShapeBox), string(Shape
 // parent. Without one, it is fixed.
 type Collider struct {
 	Shape  Shape
-	Size   script.Vec2 `above:"0"`     // from side to side, in units; a circle uses only X
-	Offset script.Vec2 `gizmo:"point"` // how far the middle of the collider is from the entity, in units
+	Size   script.Vec2 `above:"0" gizmo:"size" around:"Offset"` // from side to side, in units; a circle uses only X
+	Offset script.Vec2 `gizmo:"point"`                          // how far the middle of the collider is from the entity, in units
 	Sensor bool        // it notices what touches it, but stops nothing: a coin, a goal
 	Ledge  bool        // it stops only what comes from above
 	// Through lets all with the same number go through each other, without noticing: a hero and

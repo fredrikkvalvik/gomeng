@@ -498,7 +498,11 @@ func componentHeader(m *model, r row) fluidui.Element {
 		more = append(more, iconButton(r.key+"/remove", "x", "Remove "+r.label, func() { m.removeComponent(r) }).
 			WithTabStop(func() bool { return false }))
 	}
-	return headerElement(m.workbench, r, more...)
+	header := headerElement(m.workbench, r, more...)
+	if r.entity == "" {
+		return header
+	}
+	return m.handledTint(r, header)
 }
 
 func inputID(r row, i int) string { return fmt.Sprintf("%s/%d", r.key, i) }

@@ -37,6 +37,25 @@ type grasp struct {
 	around func(degrees, away float64) (api.Vec2, bool) // for one that turns: a place around the entity
 }
 
+// Handles gives the handles to a component of an entity, which it selects: by its type, the name
+// of its script, or "Transform", which has them at first.
+func (x *Entity) Handles(component string) {
+	x.e.t.Helper()
+	if !x.IsSelected() {
+		x.Select()
+	}
+	x.ask(func(_ *run, in *scene.Entity) {
+		for _, c := range in.Components {
+			if s, ok := c.Data.(*scene.Script); ok && s.Name == component {
+				component = "Script: " + s.Name
+				return
+			}
+		}
+	})
+	x.e.scrollTo(x.e.inspector(), component)
+	x.e.inspector().Click(component)
+}
+
 // Handle is a handle of an entity, which it selects. The names are
 //
 //   - "turn"

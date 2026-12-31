@@ -78,6 +78,7 @@ func TestStretchASize(t *testing.T) {
 	editortest.Run(t, guarded, func(t *testing.T, e *editortest.Editor) {
 		zoomTo(e, 2, editortest.At(300, 200))
 		e.Entity("Banner", func(banner *editortest.Entity) {
+			banner.Handles("Panel")
 			banner.Field("Size", func(size *editortest.Field) {
 				banner.Handle("right", by(5, 1.5))
 				assert.Equal(t, vec2(42, 32), size.InGame(), "it grows on both sides")
@@ -94,6 +95,7 @@ func TestStretchTheSizeOfAnImage(t *testing.T) {
 	editortest.Run(t, guarded.With("scenes/main.toml", asImage), func(t *testing.T, e *editortest.Editor) {
 		zoomTo(e, 2, editortest.At(300, 200))
 		e.Entity("Banner", func(banner *editortest.Entity) {
+			banner.Handles("Panel")
 			banner.Field("Size", func(size *editortest.Field) {
 				banner.Handle("bottom", by(0, 5))
 				assert.Equal(t, vec2(0, 42), size.InGame(), "the other side still follows the image")
@@ -122,6 +124,7 @@ func TestGizmosOfSettings(t *testing.T) {
 			editortest.Run(t, guardWith(c.field, c.start), func(t *testing.T, e *editortest.Editor) {
 				zoomTo(e, 2, editortest.At(96, 80))
 				e.Entity("Guard", func(guard *editortest.Entity) {
+					guard.Handles("Guard")
 					guard.Field(c.field, func(field *editortest.Field) {
 						before, stands := field.InGame(), guard.Transform()
 						e.Hold(fromGuard(c.from), func(drag *editortest.Drag) {
@@ -143,6 +146,7 @@ func TestEscapeWhileDraggingAGizmo(t *testing.T) {
 	editortest.Run(t, guardWith("Sight", "2.0"), func(t *testing.T, e *editortest.Editor) {
 		zoomTo(e, 2, editortest.At(96, 80))
 		e.Entity("Guard", func(guard *editortest.Entity) {
+			guard.Handles("Guard")
 			guard.Field("Sight", func(sight *editortest.Field) {
 				e.Hold(fromGuard([2]float64{2, 0}), func(drag *editortest.Drag) {
 					drag.To(fromGuard([2]float64{3, 0}))
@@ -312,11 +316,18 @@ func TestStretchingIn3DHasAnEnd(t *testing.T) {
 func TestAShapeChangesItsSize(t *testing.T) {
 	editortest.Run(t, modelled, func(t *testing.T, e *editortest.Editor) {
 		e.Entity("Block", func(block *editortest.Entity) {
+			block.Field("Form", func(form *editortest.Field) { form.Choose("box") })
+			block.Handle("move", func(h *editortest.Handle) { assert.False(t, h.IsThere()) })
 			block.Field("Size", func(size *editortest.Field) {
 				block.Handle("right", func(h *editortest.Handle) { h.DragBy(api.Vec3{X: 0.5}) })
 				assert.Equal(t, vec3(3, 1, 1), size.InGame(), "it grows on both sides")
+				assert.Equal(t, api.Vec3{X: 1, Y: 1, Z: 1}, block.Transform3D().Scale)
+
+				block.Handles("Transform3D")
+				block.Handle("right", func(h *editortest.Handle) { h.DragBy(api.Vec3{X: 1.5}) })
+				assert.Equal(t, vec3(3, 1, 1), size.InGame())
+				assert.Equal(t, api.Vec3{X: 2, Y: 1, Z: 1}, block.Transform3D().Scale)
 			})
-			assert.Equal(t, api.Vec3{X: 1, Y: 1, Z: 1}, block.Transform3D().Scale)
 		})
 	})
 }
@@ -332,15 +343,19 @@ func TestWhichHandles(t *testing.T) {
 	for name, c := range map[string]struct {
 		project       editortest.Project
 		entity        string
+		component     string
 		scales, turns bool
 	}{
-		"a sprite":       {yard, "Square", true, true},
-		"a panel":        {guarded, "Banner", true, false},
-		"a map":          {painted, "Map", false, false},
-		"a camera":       {withMain(guarded, component("type = \"Camera\"\n")), "Banner", true, false},
-		"only a camera":  {withMain(yard, component("type = \"Camera\"\n")), "Child", false, false},
-		"nothing to see": {guarded, "Camp", false, false},
-		"in a stack":     {stacked, "Square", false, false},
+		"a sprite":            {yard, "Square", "", true, true},
+		"what has no size":    {yard, "Square", "Sprite", false, false},
+		"a panel":             {guarded, "Banner", "", true, true},
+		"the size of a panel": {guarded, "Banner", "Panel", true, false},
+		"a map":               {painted, "Map", "", false, false},
+		"a camera":            {withMain(guarded, component("type = \"Camera\"\n")), "Banner", "", false, false},
+		"a panel with that":   {withMain(guarded, component("type = \"Camera\"\n")), "Banner", "Panel", true, false},
+		"only a camera":       {withMain(yard, component("type = \"Camera\"\n")), "Child", "", false, false},
+		"nothing to see":      {guarded, "Camp", "", false, false},
+		"in a stack":          {stacked, "Square", "", false, false},
 	} {
 		t.Run(name, func(t *testing.T) {
 			editortest.Run(t, c.project, func(t *testing.T, e *editortest.Editor) {
@@ -348,6 +363,9 @@ func TestWhichHandles(t *testing.T) {
 					entity.Select()
 					e.Press("f")
 					e.Pinch("Scene", 0.4) // for what is around it
+					if c.component != "" {
+						entity.Handles(c.component)
+					}
 					before := entity.Transform()
 					for handle, want := range map[string]bool{"right": c.scales, "bottom right": c.scales, "turn": c.turns} {
 						entity.Handle(handle, func(h *editortest.Handle) { assert.Equal(t, want, h.IsThere(), handle) })
@@ -364,15 +382,102 @@ func withMain(project editortest.Project, text string) editortest.Project {
 	return project.With("scenes/main.toml", project["scenes/main.toml"]+text)
 }
 
-// Both would be in the same place.
-func TestOnlyOneSizeHasHandles(t *testing.T) {
+// Both sizes are in the same place.
+func TestOneComponentHasHandles(t *testing.T) {
 	area := "\n[[entity.component]]\ntype = \"Area\"\nsize = [32.0, 32.0]\n"
 	editortest.Run(t, withMain(guarded, area), func(t *testing.T, e *editortest.Editor) {
 		zoomTo(e, 2, editortest.At(300, 200))
-		e.Entity("Banner", func(banner *editortest.Entity) { banner.Handle("right", by(5, 0)) })
+		e.Entity("Banner", func(banner *editortest.Entity) {
+			banner.Handles("Area")
+			banner.Handle("right", by(5, 0))
+			banner.Handles("Panel")
+			banner.Handle("left", by(-10, 0))
+		})
 		e.Press("cmd+s")
-		assert.Contains(t, e.Read("scenes/main.toml"), "type = \"Panel\"\nsize = [42.0, 32.0]")
-		assert.Contains(t, e.Read("scenes/main.toml"), "type = \"Area\"\nsize = [32.0, 32.0]")
+		assert.Contains(t, e.Read("scenes/main.toml"), "type = \"Panel\"\nsize = [52.0, 32.0]")
+		assert.Contains(t, e.Read("scenes/main.toml"), "type = \"Area\"\nsize = [42.0, 32.0]")
+	})
+}
+
+// sizes says if the handles of the Banner in guarded change the size of its Panel.
+func sizes(banner *editortest.Entity) (are bool) {
+	banner.Handle("right", func(h *editortest.Handle) {
+		before := banner.Transform().Scale
+		h.DragBy(api.Vec3{X: 5})
+		are = banner.Transform().Scale == before
+	})
+	return are
+}
+
+func TestWhoGetsTheHandles(t *testing.T) {
+	editortest.Run(t, guarded, func(t *testing.T, e *editortest.Editor) {
+		zoomTo(e, 2, editortest.At(300, 200))
+		e.Entity("Banner", func(banner *editortest.Entity) {
+			assert.False(t, sizes(banner), "the transform has them at first")
+			banner.Field("Edge", func(edge *editortest.Field) { edge.Click() })
+			assert.True(t, sizes(banner), "a field gives them to its component")
+			assert.True(t, e.Sees("Edge"))
+			e.Press("cmd+z")
+			assert.True(t, sizes(banner), "an undo leaves them there")
+			e.Press("escape")
+			assert.False(t, sizes(banner))
+			assert.True(t, banner.IsSelected())
+
+			banner.Handles("Panel")
+			assert.True(t, e.Sees("Edge"), "the click that gives it the handles folds nothing")
+			assert.True(t, sizes(banner))
+			banner.Field("Position X", func(x *editortest.Field) { x.Click() })
+			assert.False(t, sizes(banner))
+
+			banner.Handles("Panel")
+			e.Click("Camp")
+			banner.Select()
+			assert.False(t, sizes(banner), "it is a new selection")
+
+			banner.Handles("Panel")
+			e.Click("Remove Panel")
+			e.Press("cmd+z")
+			assert.False(t, sizes(banner), "it was gone")
+		})
+	})
+}
+
+func TestEscapeGivesTheHandlesBackFirst(t *testing.T) {
+	editortest.Run(t, guarded, func(t *testing.T, e *editortest.Editor) {
+		e.Entity("Banner", func(banner *editortest.Entity) {
+			banner.Handles("Panel")
+			e.Click("Banner")
+			e.Press("escape")
+			assert.True(t, e.Sees("Camp"), "the list still shows the scene")
+			e.Press("escape")
+			assert.False(t, e.Sees("Camp"))
+		})
+	})
+}
+
+// It is inside the entity, so it is turned and stretched with that.
+func TestASizeAroundAnotherField(t *testing.T) {
+	editortest.Run(t, stored, func(t *testing.T, e *editortest.Editor) {
+		zoomTo(e, 3, editortest.At(100, 100))
+		e.Entity("Crate", func(crate *editortest.Entity) {
+			crate.Field("Size", func(size *editortest.Field) {
+				crate.Field("Offset", func(offset *editortest.Field) {
+					below := editortest.At(100, 142)
+					e.Drag(below, editortest.Beside(below, 0, 30))
+					assert.Equal(t, vec2(20, 20), size.InGame(), "it only shows where it is")
+
+					crate.Handles("ui_test.Lid")
+					e.Drag(below, editortest.Beside(below, 0, 30))
+					assert.Equal(t, vec2(30, 20), size.InGame(), "it grows on both sides")
+					e.Press("cmd+z")
+					assert.Equal(t, vec2(20, 20), size.InGame())
+					middle := editortest.At(100, 120)
+					e.Drag(middle, editortest.Beside(middle, 0, 30))
+					assert.Equal(t, vec2(15, 0), offset.InGame())
+				})
+			})
+			assert.Equal(t, api.Vec2{X: 100, Y: 100}, crate.Place())
+		})
 	})
 }
 
@@ -384,6 +489,7 @@ func TestHandlesWhilePlaying(t *testing.T) {
 			for _, name := range []string{"right", "turn"} {
 				guard.Handle(name, func(h *editortest.Handle) { assert.False(t, h.IsThere(), "scripts decide that") })
 			}
+			guard.Handles("Guard")
 			guard.Field("Sight", func(sight *editortest.Field) {
 				e.Hold(fromGuard([2]float64{2, 0}), func(drag *editortest.Drag) {
 					guard.GoTo(api.Vec2{X: 7, Y: 5})
@@ -414,7 +520,7 @@ func TestClickThroughAGizmo(t *testing.T) {
 	// The banner is 14.8 units away from the guard.
 	editortest.Run(t, guardWith("Sight", "14.8"), func(t *testing.T, e *editortest.Editor) {
 		e.Entity("Guard", func(guard *editortest.Entity) {
-			guard.Select()
+			guard.Handles("Guard")
 			on := editortest.At(300, 200)
 			e.Hold(on, func(drag *editortest.Drag) {
 				assert.True(t, guard.IsSelected(), "it can still become a drag")
@@ -434,6 +540,7 @@ func TestNoGizmosOfAnotherEntity(t *testing.T) {
 	editortest.Run(t, guardWith("Sight", "2.0"), func(t *testing.T, e *editortest.Editor) {
 		zoomTo(e, 2, editortest.At(96, 80))
 		e.Entity("Guard", func(guard *editortest.Entity) {
+			guard.Handles("Guard")
 			guard.Field("Sight", func(sight *editortest.Field) {
 				e.Game.Silent(func() {
 					e.Click("Banner")

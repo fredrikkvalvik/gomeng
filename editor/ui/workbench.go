@@ -71,6 +71,7 @@ type workbench struct {
 	density     float64         // how many pixels of the display there are for each point, for the UI thread only
 	passKeys    bool            // shortcuts are for the text field now
 	clicks      clicks
+	toggled     bool          // the last click on a header has folded or unfolded it
 	holding     *viewControls // the view that Space is held for, or nil
 
 	tables   *fluidui.Property[[]session.Table]
@@ -95,6 +96,8 @@ type workbench struct {
 	visit     func(at session.Place)                                 // goes where something is
 	rename    func(table, key, to string) error                      // nil if entries keep their key here
 	elsewhere func(table, field string) bool                         // the window has an editor of its own for a field of the selected entry; nil if it never has
+	onHeader  func(header row) bool                                  // hears a click on a header, and says if that has chosen something; can be nil
+	focused   func(id string)                                        // hears what gets the focus; can be nil
 	others    func() []row                                           // what the inspector shows while no table is open; called with mu held
 	drawn     map[rowKind]func(row) fluidui.Element                  // the rows that only this window has
 	try       func(box *toolbox, ask toolAsked, changed []api.Field) // shows what a tool would do to something that is no entry
@@ -221,6 +224,11 @@ func (m *workbench) element(above, below, dialogs []fluidui.Element) fluidui.Ele
 	return whenShown(fluidui.FlexColumn(parts...).ID("editor").Fill(), func(ui *fluidui.UI, _ string) {
 		m.ui.Store(ui)
 		ui.OnKey = m.keyPressed(ui)
+		ui.OnEvent = func(event fluidui.Event) {
+			if event.Type == fluidui.Focus && m.focused != nil {
+				m.focused(event.ID)
+			}
+		}
 		ui.OnKeyUp = func(key fluidui.Key, _ fluidui.Modifiers) {
 			if key == fluidui.KeySpace && m.holding != nil {
 				m.holding.hold(false)

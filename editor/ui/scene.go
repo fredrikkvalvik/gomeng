@@ -507,7 +507,7 @@ func (p *scenePanel) key(key fluidui.Key, modifiers fluidui.Modifiers) bool {
 		}
 		b, _ := p.m.brushed()
 		p.m.takeBrush(nil)
-		return b != nil || p.closeDrawing()
+		return b != nil || p.closeDrawing() || p.m.handleTransform()
 	}
 	if p.deleteMarks(key, modifiers) || p.controls.key(key, modifiers) || p.nudge3D(key, modifiers) {
 		return true

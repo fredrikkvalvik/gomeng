@@ -90,7 +90,10 @@ func add[T any](c *Catalogue, name string, start T) {
 		panic(fmt.Sprintf("scene: component %s: %v", name, err))
 	}
 	for i, f := range fields {
-		if f.Name == "Size" && (f.Shape.Vec2 || f.Shape.Vec3) {
+		switch {
+		case f.Name == "Size" && f.Shape.Vec2:
+			fields[i].Gizmo = api.GizmoPixels
+		case f.Name == "Size" && f.Shape.Vec3:
 			fields[i].Gizmo = api.GizmoSize
 		}
 	}

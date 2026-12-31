@@ -75,6 +75,9 @@ type FieldShape struct {
 	Name  string
 	Shape Shape
 	Gizmo string // how the editor shows the field in the scene, or empty
+	// Around is for a GizmoSize: the field with the place that is in its middle, counted inside
+	// the entity like the size, or empty for the entity itself.
+	Around string
 	// Optional means that a reference can be empty, or those in a list. For all others that
 	// is a mistake.
 	Optional bool
@@ -132,13 +135,14 @@ type ComponentType struct {
 	Fresh  []Field // what a new one has, in the order of Fields
 }
 
-// The gizmos that a field can have. GizmoSize is for components: it is in pixels, and
-// the others are in units.
+// The gizmos that a field can have. They are in units, except for GizmoPixels. That one is for
+// components of the engine, and no tag can ask for it: 0 there follows what the entity shows.
 const (
 	GizmoRadius = "radius" // a circle around the entity
 	GizmoBox    = "box"    // how far something reaches to each side of the entity
 	GizmoPoint  = "point"  // a place, relative to the entity
-	GizmoSize   = "size"   // the width and height of what is around the entity
+	GizmoSize   = "size"   // from side to side, turned and scaled like the entity
+	GizmoPixels = "pixels" // the same in pixels
 )
 
 // Shape says which values fit.

@@ -122,6 +122,36 @@ type Buoy struct {
 	Weight float64     `above:"0" most:"100"`
 }
 
+// stored has a Crate at 100, 100. It is turned, so its X goes down, where it is twice as long.
+// Its Lid is around 100, 120: 20 pixels wide and 40 high.
+var stored = editortest.Project{
+	"scenes/main.toml": `format = 1
+
+[[entity]]
+id = "crate"
+name = "Crate"
+position = [100.0, 100.0]
+rotation = 90.0
+scale = [2.0, 1.0]
+
+[[entity.component]]
+type = "ui_test.Lid"
+size = [20.0, 20.0]
+offset = [10.0, 0.0]
+
+[[entity.component]]
+type = "Script"
+name = "Guard"
+fields = { Sight = 60.0, Speed = 1.0 }
+`,
+}
+
+// Lid is a component with a size that is around another field.
+type Lid struct {
+	Size   script.Vec2 `gizmo:"size" around:"Offset"`
+	Offset script.Vec2 `gizmo:"point"`
+}
+
 // deck is yard with cards, which have a field of each kind. The card wall says nothing.
 var deck = yard.With("data/cards.toml", `format = 1
 
@@ -797,6 +827,7 @@ func init() {
 	})
 	script.Register(func() script.Script { return &Guard{} })
 	script.RegisterComponent(func() Buoy { return Buoy{Weight: 2} })
+	script.RegisterComponent(func() Lid { return Lid{} })
 	script.Register(func() script.Script { return &Herald{} })
 	script.RegisterData("raids", func() Raid { return Raid{Pauses: []float64{1}} })
 	script.Register(func() script.Script { return &Trail{} })

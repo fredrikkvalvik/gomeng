@@ -211,6 +211,8 @@ func TestFoldAComponent(t *testing.T) {
 		e.Entity("Square", func(square *editortest.Entity) {
 			square.Select()
 			e.Click("Script: Walker")
+			assert.True(t, e.Sees("Speed"), "the first click gives it the handles")
+			e.Click("Script: Walker")
 			assert.False(t, e.Sees("Speed"))
 			e.Fill("Position X", "120")
 			assert.False(t, e.Sees("Speed"), "new values must not unfold it")
@@ -245,7 +247,7 @@ func TestAddAndRemoveComponents(t *testing.T) {
 			other.Select()
 			assert.Equal(t, []string{
 				"Anchor", "Area", "Button", "Camera", "Camera3D", "DepthSort", "Facing", "Fixed", "Light", "Menu", "Model", "Panel", "Projection",
-				"Realtime", "Shading", "Shape", "Sprite", "Stack", "Surroundings", "Text", "Theme", "Tilemap", "Transform3D", "View3D", "Window", "ui_test.Buoy", "Script: Guard", "Script: Herald", "Script: Trail", "Script: Walker", "New Script…",
+				"Realtime", "Shading", "Shape", "Sprite", "Stack", "Surroundings", "Text", "Theme", "Tilemap", "Transform3D", "View3D", "Window", "ui_test.Buoy", "ui_test.Lid", "Script: Guard", "Script: Herald", "Script: Trail", "Script: Walker", "New Script…",
 			}, e.Choices("Add component"))
 			e.Choose("Add component", "Script: Walker")
 			assert.Equal(t, []string{"Sprite", "Walker"}, other.Components())

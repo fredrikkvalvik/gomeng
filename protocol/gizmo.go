@@ -43,12 +43,14 @@ func (p *Placement) Offset(at api.Vec2) (api.Vec2, bool) {
 
 // Pixels is how long a step of the position looks on the game's screen, in the direction
 // where it is longest.
-func (p *Placement) Pixels() float64 {
-	if p.Outline == nil {
-		return max(math.Hypot(p.Parent.A, p.Parent.B), math.Hypot(p.Parent.C, p.Parent.D))
+func (p *Placement) Pixels() float64 { return p.longest(p.Beside) }
+
+func (p *Placement) longest(look func(api.Vec2) api.Vec2) float64 {
+	step := 1.
+	if p.Outline != nil {
+		step = 1e-4 // with perspective, a long one would look different from here to there
 	}
-	const step = 1e-4 // with perspective, a long one would look different from here to there
-	from, right, down := p.Beside(api.Vec2{}), p.Beside(api.Vec2{X: step}), p.Beside(api.Vec2{Y: step})
+	from, right, down := look(api.Vec2{}), look(api.Vec2{X: step}), look(api.Vec2{Y: step})
 	return max(math.Hypot(right.X-from.X, right.Y-from.Y), math.Hypot(down.X-from.X, down.Y-from.Y)) / step
 }
 
@@ -77,6 +79,24 @@ func (p *Placement) Within(at api.Vec2) (api.Vec2, bool) {
 func (p *Placement) Inside() scene.Matrix {
 	return p.Parent.Mul(p.Transform.Matrix()).Mul(p.Grid)
 }
+
+// Own returns where a place inside the entity is on the game's screen. It counts in units from
+// the entity, and turns and stretches with it.
+func (p *Placement) Own(at api.Vec2) api.Vec2 {
+	in, from := p.Transform.Matrix().Apply(at), p.Transform.Position
+	return p.Beside(api.Vec2{X: in.X - from.X, Y: in.Y - from.Y})
+}
+
+// ToOwn is the way back from Own. It is false if the entity or its parent is flat.
+func (p *Placement) ToOwn(at api.Vec2) (api.Vec2, bool) {
+	offset, seen := p.Offset(at)
+	inverse, ok := p.Transform.Matrix().Inverse()
+	from := p.Transform.Position
+	return inverse.Apply(api.Vec2{X: from.X + offset.X, Y: from.Y + offset.Y}), ok && seen
+}
+
+// OwnPixels is Pixels for a step inside the entity.
+func (p *Placement) OwnPixels() float64 { return p.longest(p.Own) }
 
 // Turned is the rotation of the entity after the pointer goes from one place on the
 // screen to another. It is false if the entity is flat.

@@ -67,6 +67,14 @@ func TestWhatAComponentCannotHave(t *testing.T) {
 		gizmo struct {
 			A int `gizmo:"radius"`
 		}
+		middle struct {
+			A api.Vec2 `gizmo:"size" around:"B"`
+			B float64
+		}
+		around struct {
+			A api.Vec2 `gizmo:"box" around:"B"`
+			B api.Vec2
+		}
 	)
 	for problem, of := range map[string]any{
 		"Items: a component cannot have a []int":                           list{},
@@ -83,6 +91,8 @@ func TestWhatAComponentCannotHave(t *testing.T) {
 		`A: the tag least must have a number, not "one"`:                   text{},
 		"A: no number is a number from 3 to 1":                             nothing{},
 		"gizmo.A: the gizmo radius is for a float64":                       gizmo{},
+		`middle.A: the tag around must name another Vec2, not "B"`:         middle{},
+		"around.A: the tag around is only for the gizmo size":              around{},
 		"a component is a struct with a name":                              3,
 		"a component is a struct with a name ":                             struct{ A int }{},
 	} {

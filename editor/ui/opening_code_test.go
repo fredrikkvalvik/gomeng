@@ -66,15 +66,18 @@ func TestOpenAScript(t *testing.T) {
 		})
 		assert.Equal(t, "3\n3\n", e.Read("opened.txt"), "what the user wanted at first")
 
+		e.DoubleClick("Script: Walker")
+		assert.True(t, e.Sees("Speed"), "it stays as it was")
+		assert.Equal(t, "3\n3\n3\n", e.Read("opened.txt"))
 		e.Click("Script: Walker")
 		assert.False(t, e.Sees("Speed"), "one click folds")
 		e.Wait(time.Second)
 		e.Click("Script: Walker")
 		e.Wait(time.Second)
-		assert.Equal(t, "3\n3\n", e.Read("opened.txt"))
+		assert.Equal(t, "3\n3\n3\n", e.Read("opened.txt"))
 		e.DoubleClick("Script: Walker")
 		assert.True(t, e.Sees("Speed"), "it stays as it was")
-		assert.Equal(t, "3\n3\n3\n", e.Read("opened.txt"))
+		assert.Equal(t, "3\n3\n3\n3\n", e.Read("opened.txt"))
 	})
 }
 

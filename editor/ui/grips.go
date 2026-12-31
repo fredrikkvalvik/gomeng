@@ -67,6 +67,9 @@ func (p *gripped) gripAt(at api.Vec2) (found *grip) {
 	defer p.mu.Unlock()
 	best := float64(lineSlack)
 	for _, g := range p.selectedGrips() {
+		if g.still || g.faint {
+			continue
+		}
 		if away := g.away(at); away < best {
 			best, found = away, &g
 		}
@@ -192,58 +195,12 @@ func (p *gripped) paintGrips(r *fluidui.Renderer, panel fluidui.Rect) {
 	if p.held != nil {
 		active = &p.held.grip
 	}
-	at := func(v api.Vec2) [2]float64 { return [2]float64{panel.X + v.X, panel.Y + v.Y} }
 	for _, g := range p.selectedGrips() {
-		ink, width := color.Color(r.Theme.Chart[1]), 1.5
-		if g.ofEntity() {
-			ink = r.Theme.Ring
+		opacity := 1.0
+		if g.faint {
+			opacity = faintly
 		}
-		if g.kind == gizmoMove3D && g.part != (api.Vec3{}) {
-			ink, width = inkOf(g.part), width+1
-		}
-		if g.is(active) {
-			width = 3
-		}
-		if len(g.line) > 1 {
-			var line [][2]float64
-			for _, v := range g.line {
-				line = append(line, at(v))
-			}
-			for _, part := range within(panel, line) {
-				if g.unset {
-					r.StrokeDashed(part, width, ink, []float64{4, 4}, 0)
-				} else {
-					r.Stroke(part, width, ink)
-				}
-			}
-			continue
-		}
-		if g.kind == api.GizmoBox && !g.is(active) {
-			continue // the corner of two lines is enough
-		}
-		on, size, radius := at(g.line[0]), gripSize+(width-1.5)/2, 1.0
-		if g.kind == gizmoMove3D || g.kind == gizmoMove {
-			size += 1.5 // it is the one to use most
-		}
-		if g.kind == gizmoRotate || g.kind == api.GizmoPoint || g.kind == gizmoPlace {
-			size, radius = size+0.5, size+0.5
-		}
-		if g.corner {
-			radius = 1
-		}
-		if g.kind == api.GizmoPoint {
-			x, y := p.shown.fromScreen(p.placeOf(g.gizmo).Beside(api.Vec2{}))
-			for _, part := range within(panel, [][2]float64{at(api.Vec2{X: x, Y: y}), on}) {
-				r.StrokeDashed(part, 1, ink, []float64{3, 3}, 0)
-			}
-		}
-		box := fluidui.Rect{X: on[0] - size, Y: on[1] - size, W: 2 * size, H: 2 * size}
-		inside := r.Theme.Background
-		if g.chosen {
-			inside = r.Theme.Chart[1]
-		}
-		r.Fill(box, radius, inside)
-		r.Border(box, radius, 1.5, ink)
+		r.WithOpacity(opacity, func() { p.paintGrip(r, panel, g, g.is(active)) })
 	}
 	if active != nil && (active.kind == gizmoRotate || active.kind == gizmoTurn3D) {
 		from := p.shown.toScreen(p.hoveredAt.X, p.hoveredAt.Y)
@@ -259,6 +216,61 @@ func (p *gripped) paintGrips(r *fluidui.Renderer, panel fluidui.Rect) {
 		}
 		paintLabel(r, panel, p.hoveredAt, active.field+" "+format(v))
 	}
+}
+
+// paintGrip draws one, larger while the user is at it. Call it with mu held.
+func (p *gripped) paintGrip(r *fluidui.Renderer, panel fluidui.Rect, g grip, active bool) {
+	at := func(v api.Vec2) [2]float64 { return [2]float64{panel.X + v.X, panel.Y + v.Y} }
+	ink, width := color.Color(r.Theme.Chart[1]), 1.5
+	if g.ofEntity() {
+		ink = r.Theme.Ring
+	}
+	if g.kind == gizmoMove3D && g.part != (api.Vec3{}) {
+		ink, width = inkOf(g.part), width+1
+	}
+	if active {
+		width = 3
+	}
+	if len(g.line) > 1 {
+		var line [][2]float64
+		for _, v := range g.line {
+			line = append(line, at(v))
+		}
+		for _, part := range within(panel, line) {
+			if g.unset {
+				r.StrokeDashed(part, width, ink, []float64{4, 4}, 0)
+			} else {
+				r.Stroke(part, width, ink)
+			}
+		}
+		return
+	}
+	if g.kind == api.GizmoBox && !active {
+		return // the corner of two lines is enough
+	}
+	on, size, radius := at(g.line[0]), gripSize+(width-1.5)/2, 1.0
+	if g.kind == gizmoMove3D || g.kind == gizmoMove {
+		size += 1.5 // it is the one to use most
+	}
+	if g.kind == gizmoRotate || g.kind == api.GizmoPoint || g.kind == gizmoPlace {
+		size, radius = size+0.5, size+0.5
+	}
+	if g.corner {
+		radius = 1
+	}
+	if g.kind == api.GizmoPoint {
+		x, y := p.shown.fromScreen(p.placeOf(g.gizmo).Beside(api.Vec2{}))
+		for _, part := range within(panel, [][2]float64{at(api.Vec2{X: x, Y: y}), on}) {
+			r.StrokeDashed(part, 1, ink, []float64{3, 3}, 0)
+		}
+	}
+	box := fluidui.Rect{X: on[0] - size, Y: on[1] - size, W: 2 * size, H: 2 * size}
+	inside := r.Theme.Background
+	if g.chosen {
+		inside = r.Theme.Chart[1]
+	}
+	r.Fill(box, radius, inside)
+	r.Border(box, radius, 1.5, ink)
 }
 
 // within returns the parts of a line that are in a panel or close to it. FluidUI makes

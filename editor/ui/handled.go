@@ -1,0 +1,111 @@
+package ui
+
+import (
+	"fmt"
+	"slices"
+	"strings"
+
+	"github.com/wailsapp/wails/v3/pkg/fluidui"
+
+	"github.com/fredrikkvalvik/gomeng/engine/scene"
+	"github.com/fredrikkvalvik/gomeng/protocol"
+)
+
+// This file keeps which component of the selected entity has its gizmos: only one at a time,
+// because two in one place would be in each other's way.
+
+// handled is that component. For a new selection it is the transform, and for an entity in the
+// 3D world that stands for its Transform3D.
+type handled struct {
+	entity    string
+	component int // its index, or scene.TransformIndex
+	kind      string
+}
+
+// kindOf names what a component is, so that it is found again after others came or went.
+func (h handled) kindOf(c protocol.ComponentState) string { return c.Type + "/" + c.Script }
+
+// in returns the same component in a newer state of the entity, or the transform if it is gone.
+func (h handled) in(state *protocol.EntityState) handled {
+	is := func(c protocol.ComponentState) bool { return h.kindOf(c) == h.kind }
+	switch {
+	case h.entity != state.ID || h.component == scene.TransformIndex:
+	case h.component < len(state.Components) && is(state.Components[h.component]):
+		return h
+	default:
+		if at := slices.IndexFunc(state.Components, is); at >= 0 {
+			h.component = at
+			return h
+		}
+	}
+	return handled{entity: state.ID, component: scene.TransformIndex}
+}
+
+// followHandled finds the component again in a new state. Call it with mu held.
+func (m *model) followHandled() {
+	if m.state == nil {
+		return // it can come back, as after a change to the scripts
+	}
+	m.handled = m.handled.in(m.state)
+	header := m.handled.component
+	if at := transform3DOf(m.state); at >= 0 && header == scene.TransformIndex {
+		header = at
+	}
+	m.handledHeader.Set(headerKey(m.state.ID, header))
+}
+
+func headerKey(entity string, component int) string { return fmt.Sprintf("%s/%d", entity, component) }
+
+// handle gives the gizmos to a component of the selected entity. It returns false if that had
+// them already.
+func (m *model) handle(component int) bool {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if m.state == nil || component >= len(m.state.Components) {
+		return false
+	}
+	now := handled{entity: m.state.ID, component: scene.TransformIndex}
+	if component != scene.TransformIndex && component != transform3DOf(m.state) {
+		now.component = component
+		now.kind = now.kindOf(m.state.Components[component])
+	}
+	if now == m.handled {
+		return false
+	}
+	m.handled = now
+	m.followHandled()
+	m.panel.stale = true
+	return true
+}
+
+// handleTransform gives the gizmos back to the transform. It returns false if that has them.
+func (m *model) handleTransform() bool { return m.handle(scene.TransformIndex) }
+
+// handleFocused gives the gizmos to the component with the field that the user has gone to.
+func (m *model) handleFocused(id string) {
+	header := row{}
+	for _, r := range m.rows.Get() {
+		switch {
+		case r.kind == headerRow:
+			header = r
+		case header.entity != "" && (id == r.key || strings.HasPrefix(id, r.key+"/")):
+			m.handle(header.component)
+			return
+		}
+	}
+}
+
+// handledTint marks the header of the component that has the gizmos.
+func (m *model) handledTint(r row, header fluidui.Element) fluidui.Element {
+	return bind(header, m.handledHeader, fluidui.Target[string]{
+		Name: "handled", OneWay: true,
+		Apply: func(_ *fluidui.UI, w *fluidui.Widget, now string) error {
+			fill := paint(fluidui.ColorSecondary)
+			if now == r.key {
+				fill = fluidui.Solid(handledFill)
+			}
+			fluidui.Element{Widget: w}.Background(fill)
+			return nil
+		},
+	})
+}

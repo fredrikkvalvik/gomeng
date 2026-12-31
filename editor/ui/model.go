@@ -101,6 +101,8 @@ type model struct {
 	overlays   *fluidui.Property[session.Overlays]
 	overlaysOn fluidui.Ref[bool] // some show
 
+	handledHeader *fluidui.Property[string] // the key of the header of the component that is handled
+
 	outside *fluidui.Property[bool]   // the user has left the inside of the scene
 	inside  fluidui.Ref[bool]         // the project view shows that
 	search  *fluidui.Property[string] // what the names in the entity list must have
@@ -121,6 +123,7 @@ type model struct {
 	// The mu of the workbench guards these.
 	next     func()                // what to do when unsaved edits are saved or given up
 	state    *protocol.EntityState // what the rows show while no table is open
+	handled  handled               // the component of that with the gizmos
 	name     string                // of that entity
 	readOnly bool                  // it is not in the scene being edited
 	link     *session.Link         // nil if it does not come from a placed template
@@ -149,6 +152,8 @@ func newModel() *model {
 		onlyProblems: fluidui.NewProperty(false),
 		panelTables:  map[string]*dataTable{},
 		overlays:     fluidui.NewProperty(session.Overlays{}),
+
+		handledHeader: fluidui.NewProperty(""),
 	}
 	m.overlaysOn = fluidui.Computed(m.overlays, func(o session.Overlays) bool { return o.On && o.Any() })
 	m.thumbnails = newThumbnails(func() {
@@ -227,6 +232,7 @@ func (m *model) showState(v session.View) {
 		}
 	}
 	m.hasEntity.Set(v.Selected != nil && !m.readOnly)
+	m.followHandled()
 }
 
 func titleOf(v session.View) string {

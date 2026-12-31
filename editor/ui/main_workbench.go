@@ -86,6 +86,8 @@ func (m *model) register() {
 		return all
 	}
 	m.visit, m.workbench.rename, m.others, m.try = m.goAndRemember, m.renameEntry, m.showEntity, m.tryOnEntity
+	m.onHeader = func(header row) bool { return header.entity != "" && m.handle(header.component) }
+	m.focused = m.handleFocused
 	m.drawn = map[rowKind]func(row) fluidui.Element{
 		headerRow:   func(r row) fluidui.Element { return componentHeader(m, r) },
 		paletteRow:  func(r row) fluidui.Element { return paletteElement(m, r) },
@@ -188,10 +190,13 @@ func (m *model) keyInScene(ui *fluidui.UI, key fluidui.Key, modifiers fluidui.Mo
 		m.lentFocus = ui.Focus(sceneID) == nil
 		return true
 	case fluidui.KeyEscape:
-		if !m.inside.Get() || m.search.Get() != "" || at != treeID && at != searchID {
+		if _, dragging := ui.DragState(); dragging || !m.inside.Get() || m.active != nil || m.typingInCell() {
 			return false
 		}
-		if _, dragging := ui.DragState(); dragging {
+		if m.search.Get() == "" && m.handleTransform() {
+			return true
+		}
+		if m.search.Get() != "" || at != treeID && at != searchID {
 			return false
 		}
 		m.showProject()

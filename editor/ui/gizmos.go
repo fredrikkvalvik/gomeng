@@ -38,6 +38,8 @@ const (
 	// smallest is how wide and high something must look to get those grips, and
 	// roomy how long a side must be to have one in its middle.
 	smallest, roomy = 16, 40
+	// faintly is the opacity of gizmos that only show where they are.
+	faintly = 0.35
 )
 
 // gizmo is a value that is shown next to what it belongs to, and can be dragged there.
@@ -52,6 +54,9 @@ type gizmo struct {
 	at     *protocol.Placement // what it is relative to, or nil for what is selected
 	chosen bool                // it is selected, for keys and buttons
 	corner bool                // it is drawn as a square, for a corner
+	own    bool                // a point counts inside the entity, as a size does, not like the positions of its siblings
+	middle api.Vec2            // of a size, inside the entity
+	faint  bool                // it only shows where it is, because another component is handled
 	// echoes says that the value itself changes while the user drags, because the game
 	// answers preview with it.
 	echoes bool
@@ -65,16 +70,17 @@ type gizmo struct {
 
 // ofEntity says if the gizmo is about the entity itself, not about a setting.
 func (g gizmo) ofEntity() bool {
-	return slices.Contains([]string{gizmoScale, gizmoRotate, api.GizmoSize, gizmoMove, gizmoMove3D, gizmoTurn3D, gizmoStretch3D}, g.kind)
+	return slices.Contains([]string{gizmoScale, gizmoRotate, api.GizmoSize, api.GizmoPixels, gizmoMove, gizmoMove3D, gizmoTurn3D, gizmoStretch3D}, g.kind)
 }
 
 // grip is a part of a gizmo to drag.
 type grip struct {
 	gizmo
-	line []api.Vec2 // in the panel; a single point for a square or round grip
-	// side is what the grip changes. In a box, it has a 1 or -1 for each direction. For
-	// a size or a scale, it is the place of the grip, in pixels relative to the entity,
-	// with a zero for a direction that stays.
+	line  []api.Vec2 // in the panel; a single point for a square or round grip
+	still bool       // it is only there to see
+	// side is what the grip changes. In a box or a size, it has a 1 or -1 for each direction.
+	// For a scale, it is the place of the grip, in pixels relative to the entity. A direction
+	// that stays has a zero.
 	side api.Vec2
 	// part is the same for grips in 3D. An arrow has a 1 for its axis. On the box that
 	// stretches an entity, it is the place of the grip in the own space of that, with zeros.
@@ -98,8 +104,9 @@ type gripDrag struct {
 	click    func() // what else a click on it does, or nil
 }
 
-// gizmos returns what can be changed in the scene. While the game plays, that is only the fields of
-// scripts, because scripts decide the rest. In the 3D world, only the place there has some.
+// gizmos returns what can be changed in the scene: that of the component that is handled. The
+// others show theirs faintly. While the game plays, the transform and what is of the engine have
+// none, because scripts decide that. In the 3D world, only what is measured there has some.
 func (m *model) gizmos(at *protocol.Placement) (all []gizmo) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -123,7 +130,7 @@ func (m *model) gizmos(at *protocol.Placement) (all []gizmo) {
 	if at.Outline != nil && (!at.Outline.Seen || in3D && (playing || at.Outline.Frame == nil)) {
 		return nil
 	}
-	var sizes []gizmo
+	handled := m.handled.in(m.state).component
 	fixed := at.Placed || len(at.Areas) == 0
 	for i, c := range m.state.Components {
 		shapes := m.components.Fields(c.Type)
@@ -134,48 +141,62 @@ func (m *model) gizmos(at *protocol.Placement) (all []gizmo) {
 			g := gizmoOf(i, f.Name, f.Gizmo, valueIn(c.Fields, f.Name))
 			switch {
 			case g.kind == "" || g.value.Kind == 0:
-			case g.kind == api.GizmoSize:
-				if len(g.value.List) == 3 {
+			case g.kind == api.GizmoPixels || len(g.value.List) == 3:
+				// What the entity covers shows it already, so it is not there faintly.
+				if i != handled || playing {
+					continue
+				}
+				if g.kind == api.GizmoSize {
 					g.kind = gizmoStretch3D
 				}
-				sizes = append(sizes, g)
+				all = append(all, g)
 			case !in3D: // or it would be on the picture of the entity, not in the world
+				g.measure(shapes, func(field string) api.Value { return valueIn(c.Fields, field) })
+				if g.faint = i != handled; g.faint {
+					g.change = nil
+				}
 				all = append(all, g)
 			}
 		}
 		fixed = fixed || c.Type == "Tilemap" || c.Type == "Camera"
 	}
-	switch {
-	case playing:
+	if playing || handled != scene.TransformIndex {
 		return all
-	case in3D:
+	}
+	if in3D {
 		for _, kind := range [][2]string{{gizmoMove3D, "Position"}, {gizmoTurn3D, "Rotation"}, {gizmoStretch3D, "Scale"}} {
-			if kind[0] != gizmoStretch3D || len(sizes) == 0 {
-				g := gizmoOf(transform3D, kind[1], kind[0], valueIn(m.state.Components[transform3D].Fields, kind[1]))
-				g.step = m.snapping.of(at)
-				all = append(all, g)
-			}
+			g := gizmoOf(transform3D, kind[1], kind[0], valueIn(m.state.Components[transform3D].Fields, kind[1]))
+			g.step = m.snapping.of(at)
+			all = append(all, g)
 		}
-	case at.Outline != nil && !at.Placed:
+		return all
+	}
+	if at.Outline != nil && !at.Placed {
 		g := gizmoOf(scene.TransformIndex, "Position", gizmoMove, valueOf(m.state.Transform.Position))
 		g.step = m.snapping.of(at)
 		all = append(all, g)
 	}
-	switch {
-	case len(sizes) > 0:
-		// Only one, because they would be in the same place. A size of zero follows
-		// something else, so another one is better.
-		isSet := func(g gizmo) bool {
-			return slices.ContainsFunc(g.value.List, func(v api.Value) bool { return v.Float != 0 })
-		}
-		all = append(all, sizes[max(0, slices.IndexFunc(sizes, isSet))])
-	case !fixed && !in3D:
+	if !fixed {
 		for _, kind := range [][2]string{{gizmoScale, "Scale"}, {gizmoRotate, "Rotation"}} {
 			v := valueIn(transformFields(m.state.Transform), kind[1])
 			all = append(all, gizmoOf(scene.TransformIndex, kind[1], kind[0], v))
 		}
 	}
 	return all
+}
+
+// measure finds out how the gizmo of a field goes with the others of its struct: a size can be
+// around a point, which then counts inside the entity too.
+func (g *gizmo) measure(fields []api.FieldShape, now func(field string) api.Value) {
+	for _, f := range fields {
+		switch {
+		case f.Around == "":
+		case f.Name == g.field:
+			g.middle = vectorOf(inFloats(now(f.Around)))
+		case f.Around == g.field:
+			g.own = true
+		}
+	}
 }
 
 // entryGizmos returns those of an entry of data. Its fields and those of its blocks can
@@ -187,12 +208,16 @@ func (m *workbench) entryGizmos(t session.Table, key string) (all []gizmo) {
 	}
 	owner := session.Place{Table: t.Name, Key: key}
 	of, _ := m.entryTarget(owner)
-	add := func(place string, of target, path ...string) {
+	add := func(place string, of target, siblings []api.FieldShape, path ...string) {
 		known, _ := of.all.At(of.types, path...)
 		g := gizmo{id: place + "/" + known.Name, field: known.Name, kind: known.Gizmo, value: inFloats(known.Now()), unset: known.Value.Kind == 0}
 		if g.kind == "" || g.value.Kind == 0 {
 			return
 		}
+		g.measure(siblings, func(field string) api.Value {
+			sibling, _ := of.all.At(of.types, append(slices.Clone(path[:len(path)-1]), field)...)
+			return sibling.Now()
+		})
 		if whyReadOnly(t, key) == "" {
 			g.change = func(v api.Value) { _ = m.changeAt(of, path, func(data.Spot) api.Value { return v }) } // it shows the error
 			g.preview = func(v api.Value) { m.tryOut(func() { g.change(v) }) }
@@ -203,7 +228,7 @@ func (m *workbench) entryGizmos(t session.Table, key string) (all []gizmo) {
 	for _, known := range t.Fields {
 		shape, ok := blockShape(known.Shape)
 		if !ok {
-			add(place, of, known.Name)
+			add(place, of, t.Fields, known.Name)
 			continue
 		}
 		in := blockField{owner: owner, path: known.Name, list: known.Shape.Kind == api.KindList}
@@ -213,9 +238,10 @@ func (m *workbench) entryGizmos(t session.Table, key string) (all []gizmo) {
 			if !ok {
 				continue
 			}
-			for _, inner := range t.Types.Structs[kind.Struct].Fields {
+			inside := t.Types.Structs[kind.Struct].Fields
+			for _, inner := range inside {
 				path := slices.Concat([]string{known.Name}, in.step(i))
-				add(placeOfBlock(place+"/"+known.Name, i, b), whileKind(of, path, kind.Name), slices.Concat(path, []string{inner.Name})...)
+				add(placeOfBlock(place+"/"+known.Name, i, b), whileKind(of, path, kind.Name), inside, slices.Concat(path, []string{inner.Name})...)
 			}
 		}
 	}
@@ -230,6 +256,8 @@ func (g gizmo) reach() scene.Rect {
 		far = api.Vec2{X: g.value.Float, Y: g.value.Float}
 	case api.GizmoPoint:
 		return scene.Rect{Min: api.Vec2{X: min(0, far.X), Y: min(0, far.Y)}, Max: api.Vec2{X: max(0, far.X), Y: max(0, far.Y)}}
+	case api.GizmoSize:
+		return g.sized(far)
 	}
 	far = api.Vec2{X: math.Abs(far.X), Y: math.Abs(far.Y)}
 	return scene.Rect{Min: api.Vec2{X: -far.X, Y: -far.Y}, Max: far}
@@ -294,7 +322,21 @@ func (g gizmo) grips(at *protocol.Placement, shown placedPicture) []grip {
 		return []grip{{gizmo: g, line: ring}}
 	case api.GizmoPoint, gizmoPlace:
 		to := vectorOf(g.value)
+		if g.own {
+			return []grip{{gizmo: g, line: []api.Vec2{in(at.Own(to))}}}
+		}
 		return []grip{{gizmo: g, line: []api.Vec2{beside(to.X, to.Y)}}}
+	case api.GizmoSize:
+		covers := g.sized(vectorOf(g.value))
+		var line []api.Vec2
+		for _, corner := range []api.Vec2{covers.Min, {X: covers.Max.X, Y: covers.Min.Y}, covers.Max, {X: covers.Min.X, Y: covers.Max.Y}, covers.Min} {
+			line = append(line, in(at.Own(corner)))
+		}
+		all := []grip{{gizmo: g, line: line, still: true}}
+		if g.faint {
+			return all
+		}
+		return append(all, g.around(covers, func(p api.Vec2) api.Vec2 { return in(at.Own(p)) })...)
 	case api.GizmoBox:
 		reach := vectorOf(g.value)
 		corners := []api.Vec2{{X: -1, Y: -1}, {X: 1, Y: -1}, {X: 1, Y: 1}, {X: -1, Y: 1}}
@@ -319,7 +361,15 @@ func (g gizmo) grips(at *protocol.Placement, shown placedPicture) []grip {
 	return all
 }
 
-// covers returns what a size or the transform changes, in pixels relative to the entity.
+// sized returns what a size is, around the middle that the gizmo has.
+func (g gizmo) sized(size api.Vec2) scene.Rect {
+	return scene.Rect{
+		Min: api.Vec2{X: g.middle.X - size.X/2, Y: g.middle.Y - size.Y/2},
+		Max: api.Vec2{X: g.middle.X + size.X/2, Y: g.middle.Y + size.Y/2},
+	}
+}
+
+// covers returns what a GizmoPixels or the transform changes, in pixels relative to the entity.
 func (g gizmo) covers(at *protocol.Placement) scene.Rect {
 	var all scene.Rect
 	for i, area := range at.Areas {
@@ -330,16 +380,15 @@ func (g gizmo) covers(at *protocol.Placement) scene.Rect {
 		all.Min = api.Vec2{X: min(all.Min.X, area.Min.X), Y: min(all.Min.Y, area.Min.Y)}
 		all.Max = api.Vec2{X: max(all.Max.X, area.Max.X), Y: max(all.Max.Y, area.Max.Y)}
 	}
-	if g.kind == api.GizmoSize {
+	if g.kind == api.GizmoPixels {
 		size := vectorOf(g.value)
-		half := api.Vec2{X: cmp.Or(size.X, all.Max.X-all.Min.X) / 2, Y: cmp.Or(size.Y, all.Max.Y-all.Min.Y) / 2}
-		return scene.Rect{Min: api.Vec2{X: -half.X, Y: -half.Y}, Max: half}
+		return g.sized(api.Vec2{X: cmp.Or(size.X, all.Max.X-all.Min.X), Y: cmp.Or(size.Y, all.Max.Y-all.Min.Y)})
 	}
 	return all
 }
 
 // around returns the grips of a size, a scale or a rotation, a bit outside of a
-// rectangle. look goes from pixels relative to the entity to the panel.
+// rectangle. look goes from what that counts in to the panel.
 func (g gizmo) around(r scene.Rect, look func(api.Vec2) api.Vec2) (all []grip) {
 	middle := api.Vec2{X: (r.Min.X + r.Max.X) / 2, Y: (r.Min.Y + r.Max.Y) / 2}
 	along := func(from, to api.Vec2) (direction api.Vec2, length float64) {
@@ -367,9 +416,12 @@ func (g gizmo) around(r scene.Rect, look func(api.Vec2) api.Vec2) (all []grip) {
 			continue
 		}
 		on := api.Vec2{X: pick(sign.X, r.Min.X, middle.X, r.Max.X), Y: pick(sign.Y, r.Min.Y, middle.Y, r.Max.Y)}
-		part := grip{gizmo: g, line: outside(on, sign.X, sign.Y, gripGap), side: api.Vec2{X: on.X * math.Abs(sign.X), Y: on.Y * math.Abs(sign.Y)}}
-		if math.Hypot(part.side.X, part.side.Y) < 0.5 {
-			continue // it is where the entity is, which no scale can move
+		part := grip{gizmo: g, line: outside(on, sign.X, sign.Y, gripGap), side: sign}
+		if g.kind == gizmoScale {
+			part.side = api.Vec2{X: on.X * math.Abs(sign.X), Y: on.Y * math.Abs(sign.Y)}
+			if math.Hypot(part.side.X, part.side.Y) < 0.5 {
+				continue // it is where the entity is, which no scale can move
+			}
 		}
 		all = append(all, part)
 	}
@@ -406,13 +458,17 @@ func (g grip) dragged(at *protocol.Placement, from, to api.Vec2, scale float64) 
 	switch g.kind {
 	case gizmoMove3D, gizmoTurn3D, gizmoStretch3D:
 		return g.dragged3D(at.Outline.Frame, from, to, scale)
-	case api.GizmoRadius, api.GizmoBox, api.GizmoPoint, gizmoPlace, gizmoMove:
-		was, _ := at.Offset(from)
-		is, ok := at.Offset(to)
+	case api.GizmoRadius, api.GizmoBox, api.GizmoPoint, gizmoPlace, gizmoMove, api.GizmoSize:
+		place, pixels := at.Offset, at.Pixels
+		if g.own || g.kind == api.GizmoSize {
+			place, pixels = at.ToOwn, at.OwnPixels
+		}
+		was, _ := place(from)
+		is, ok := place(to)
 		if !ok {
 			return api.Value{}, false
 		}
-		step := stepFor(1 / (scale * at.Pixels()))
+		step := stepFor(1 / (scale * pixels()))
 		if g.kind == api.GizmoRadius {
 			return valueOf(max(0, roundTo(g.value.Float+math.Hypot(is.X, is.Y)-math.Hypot(was.X, was.Y), step))), true
 		}
@@ -422,6 +478,9 @@ func (g grip) dragged(at *protocol.Placement, from, to api.Vec2, scale float64) 
 		}
 		if g.kind == api.GizmoPoint || g.kind == gizmoPlace || g.kind == gizmoMove {
 			return valueOf(api.Vec2{X: roundTo(now.X+moved.X, step), Y: roundTo(now.Y+moved.Y, step)}), true
+		}
+		if g.kind == api.GizmoSize {
+			return valueOf(g.resized(now, moved, step)), true
 		}
 		if g.side.X != 0 {
 			now.X = max(0, roundTo(now.X+g.side.X*moved.X, step))
@@ -441,18 +500,29 @@ func (g grip) dragged(at *protocol.Placement, from, to api.Vec2, scale float64) 
 		return api.Value{}, false
 	}
 	moved := api.Vec2{X: is.X - was.X, Y: is.Y - was.Y}
-	if g.kind == api.GizmoSize {
+	if g.kind == api.GizmoPixels {
 		size, covers := vectorOf(g.value), g.covers(at)
-		// The entity is in the middle, so both sides move.
-		if g.side.X != 0 {
-			size.X = max(1, math.Round(covers.Max.X-covers.Min.X+2*math.Copysign(1, g.side.X)*moved.X))
+		now := g.resized(api.Vec2{X: covers.Max.X - covers.Min.X, Y: covers.Max.Y - covers.Min.Y}, moved, 1)
+		if g.side.X != 0 { // or it still follows what the entity shows
+			size.X = now.X
 		}
 		if g.side.Y != 0 {
-			size.Y = max(1, math.Round(covers.Max.Y-covers.Min.Y+2*math.Copysign(1, g.side.Y)*moved.Y))
+			size.Y = now.Y
 		}
 		return valueOf(size), true
 	}
 	return valueOf(g.scaled(at, moved, scale)), true
+}
+
+// resized returns a size after a grip has moved. The middle stays, so both sides move.
+func (g grip) resized(size, moved api.Vec2, step float64) api.Vec2 {
+	if g.side.X != 0 {
+		size.X = max(step, roundTo(size.X+2*g.side.X*moved.X, step))
+	}
+	if g.side.Y != 0 {
+		size.Y = max(step, roundTo(size.Y+2*g.side.Y*moved.Y, step))
+	}
+	return size
 }
 
 // scaled returns the scale after a grip has moved, in pixels relative to the entity. A
