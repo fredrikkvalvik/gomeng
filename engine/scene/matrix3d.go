@@ -195,6 +195,19 @@ func (m Matrix3D) Facing(plane Matrix3D, place api.Vec3) float64 {
 	return math.Abs(x.X*y.Y-x.Y*y.X) / (pixels * pixels * right.Cross(down).Length())
 }
 
+// RightAndUp returns where right and up are in the picture of a matrix from the world to that, each
+// with a length of 1. A step to either side goes straight there in the picture, and gets neither
+// closer nor farther away. Something that faces the camera has these axes.
+func (m Matrix3D) RightAndUp() (right, up api.Vec3) {
+	row := func(r int) api.Vec3 { return api.Vec3{X: m[r][0], Y: m[r][1], Z: m[r][2]} }
+	// How x, y and the distance grow. What is square to two of them changes only the third.
+	x, y, away := row(0), row(1), row(3)
+	if away == (api.Vec3{}) { // without perspective
+		away = x.Cross(y)
+	}
+	return y.Cross(away).Unit(), x.Cross(away).Unit()
+}
+
 // seen returns what the matrix makes of a place, or of a direction if one is 0.
 func (m Matrix3D) seen(p api.Vec3, one float64) (x, y, w float64) {
 	row := func(r int) float64 { return m[r][0]*p.X + m[r][1]*p.Y + m[r][2]*p.Z + m[r][3]*one }

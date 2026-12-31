@@ -58,7 +58,9 @@ A tool can also show things in the scene, for a script, or in the [preview](21-p
 | `t.HandleOn("Top", plane, at, false)` | The same on a tilted or stretched plane, such as the wall of a house. In 3D, it is not there while you see the plane from its side. |
 | `t.Turn("Side", plane, angle, 2)` | A handle to turn around the middle of a plane, here 2 units away from that. It returns the new angle in degrees, and if the user drags it. Circles show where it stops, as when you turn an entity. |
 | `t.HandleAlong("Speed", from, way, 3)` | An arrow to drag along a line, which begins at `from` and goes in the direction `way`. Here it is 3 units along. It returns how far along it is now, and if the user drags it. In 3D, it is not there while the line leads to you. |
+| `t.HandleAlongOn("Width", plane, way, 3)` | The same arrow on a plane. It begins in the middle of that. |
 | `t.Line("Way", places)` | A line. It returns where it was double-clicked. |
+| `t.LineOn("Frame", plane, places)` | A line on a plane, whose places count in the steps of that |
 | `t.Dots(places)` | Small dots |
 | `t.Stroke()` | What the user draws, from the press to where the pointer is now, see below |
 | `t.Spot("Gate", at)` | A place that a stroke can begin or end at, and that cannot be dragged |
@@ -67,6 +69,18 @@ A tool can also show things in the scene, for a script, or in the [preview](21-p
 | `t.Spawn(g.Tree, at)` | Adds a template below the entity. `Tree` is a field with a `script.TemplateRef` |
 | `t.Children()`, `t.Move`, `t.Remove` | What is below the entity, and changing that |
 | `t.PreviewPlace("Target")` | Where a handle of the preview is |
+
+`script.FacingPlane(middle)` is a plane that always faces the user, from whatever side they look at the 3D world. X goes to the right for them, and Y up. One step on it is one unit, so a frame of 2 by 2 on it fits around a picture of that size that faces the camera. It works in 2D too, and there Y also goes up:
+
+```go
+badge := script.FacingPlane(script.Vec3{Y: 3})
+t.LineOn("Frame", badge, []script.Vec2{{X: -1, Y: -1}, {X: 1, Y: -1}, {X: 1, Y: 1}, {X: -1, Y: 1}, {X: -1, Y: -1}})
+if far, moved := t.HandleAlongOn("Width", badge, script.Vec2{X: 1}, k.Width/2); moved {
+	k.Width = 2 * far
+}
+```
+
+`t.HandleOn` and `t.Turn` take such a plane too. The tool does not know where the user looks from, so the methods `At` and `Steps` of this plane say nothing useful.
 
 `t.In3D()` says if the entity or the preview is in 3D. There, use `Handle3D`, `Line3D`, `Dots3D`, `Brush3D` and `Spawn3D`. `Brush3D` paints on what is under the pointer, such as a hill. `Spot3D` and `Stroke3D` are there too.
 

@@ -99,6 +99,23 @@ func TestTurnedAlongAWay(t *testing.T) {
 	assert.Zero(t, parallel(perspective).Turned(place, perspective.Way()), "there is nothing to point at")
 }
 
+// The editor only knows how the world gets to its picture, and draws around what faces the camera.
+func TestRightAndUpOfAPicture(t *testing.T) {
+	onScreen := scene.Matrix{A: 200, D: -100, X: 200, Y: 100} // where Y goes down
+	for name, c := range map[string]Camera{
+		"in front":   from(api.Vec3{Z: 5}, api.Vec3{}),
+		"beside":     from(api.Vec3{X: -3, Y: 4, Z: 5}, api.Vec3{X: 1}),
+		"from above": {Place: scene.Turn(api.Vec3{X: -90, Y: 30}).Mul(scene.MoveTo(api.Vec3{Z: 9})), Angle: 60, Far: 50, Ratio: 2},
+		"parallel":   parallel(from(api.Vec3{X: -3, Y: 4, Z: 5}, api.Vec3{})),
+	} {
+		c.Part = &scene.Matrix{A: 2, D: 2, X: 0.3, Y: -0.4}
+		particle := Plane(scene.Unmoved(), api.TurnCamera, c.Place)
+		right, up := c.Sees().Before(onScreen).RightAndUp()
+		assert.InDelta(t, 0, right.Distance(particle.Axis(0)), 1e-9, name)
+		assert.InDelta(t, 0, up.Distance(particle.Axis(1).Mul(-1)), 1e-9, name)
+	}
+}
+
 func TestPlane(t *testing.T) {
 	place := scene.MoveTo(api.Vec3{X: 5}).Mul(scene.Turn(api.Vec3{Y: 90})).Mul(scene.Stretch(api.Vec3{X: 2, Y: 3, Z: 4}))
 	look := LookAlong(api.Vec3{Y: -1, Z: -1})

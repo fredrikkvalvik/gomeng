@@ -1,6 +1,7 @@
 package ui_test
 
 import (
+	"math"
 	"strings"
 	"testing"
 
@@ -218,6 +219,53 @@ func turnTo(e *editortest.Editor, degrees float64) {
 	const perPoint = 0.4
 	from := editortest.InPreviewWorld(0, -2, 0)
 	e.Drag(from, editortest.Beside(from, (e.Game.Preview().Eye.Turn-degrees)/perPoint, 0))
+}
+
+// A plane that faces the user does so from every side, without asking the tool again.
+func TestAPlaneThatFacesTheUser(t *testing.T) {
+	onPath(t, "stone", true, func(e *editortest.Editor, draw *editortest.Tool, path func() Path) {
+		on := func(right, up float64) editortest.Target { return onFacing(e, api.Vec3{Y: 3}, right, up) }
+		lookFrom(e, 30, 10)
+		used := e.Game.ToolsUsed()
+		lookFrom(e, 110, 60)
+		lookFrom(e, -100, 85)
+		assert.Equal(t, used, e.Game.ToolsUsed())
+		for _, from := range [][2]float64{{-100, 0}, {30, 40}, {120, 88}, {170, 20}} {
+			lookFrom(e, from[0], from[1])
+			e.Drag(on(3, 0), on(5, 0))
+			assert.InDelta(t, 2, path().Wide, 0.05, "from %v", from)
+			e.Press("cmd+z")
+		}
+		lookFrom(e, 30, 25)
+		e.DoubleClick(on(-0.5, 1))
+		assert.InDelta(t, 3+math.Cos(25*math.Pi/180), path().Speed, 0.05, "it returns a place in the world")
+	})
+}
+
+func TestAPlaneThatFacesTheUserIn2D(t *testing.T) {
+	onPath(t, "stone", false, func(e *editortest.Editor, draw *editortest.Tool, path func() Path) {
+		draw.Drag(draw.At(1, 3, 0), draw.At(2, 3, 0))
+		assert.InDelta(t, 1, path().Wide, 0.05)
+		draw.DoubleClick(draw.At(-0.5, 2, 0))
+		assert.InDelta(t, 2, path().Speed, 0.05, "up is less")
+	})
+}
+
+// onFacing is a place in a 3D preview on the plane through middle that faces the user, some units to
+// the right and up.
+func onFacing(e *editortest.Editor, middle api.Vec3, right, up float64) editortest.Target {
+	eye := e.Game.Preview().Eye.Place()
+	at := middle.Add(eye.Axis(0).Mul(right)).Add(eye.Axis(1).Mul(up))
+	return editortest.InPreviewWorld(at.X, at.Y, at.Z)
+}
+
+// lookFrom is turnTo, and also how far above the ground the user is. It drags at the lower left,
+// because from above, the places over each other are all in the middle.
+func lookFrom(e *editortest.Editor, degrees, tilt float64) {
+	const perPoint = 0.4
+	eye := e.Game.Preview().Eye
+	from := onFacing(e, eye.Middle, -0.3*eye.Distance, -0.3*eye.Distance)
+	e.Drag(from, editortest.Beside(from, (eye.Turn-degrees)/perPoint, (tilt-eye.Tilt)/perPoint))
 }
 
 func TestAToolFollowsTheHandlesOfAPreview(t *testing.T) {

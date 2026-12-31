@@ -55,6 +55,8 @@ type ToolAct struct {
 	// Places is where a mark was dragged to, where a line was clicked, or the way of a stroke.
 	Places []Vec3
 	By     Vec3 // how far a handle was dragged. All that are selected move with it.
+	// Right and Up are where those are for the user during a drag, each with a length of 1.
+	Right, Up Vec3
 	// Of a stroke: the names of what is under its start and its end, or empty, and if it goes
 	// on. While it does, the answer is only shown.
 	From, To string
@@ -104,8 +106,8 @@ type ToolMark struct {
 	Name   string // of a handle and a spot: the same without the mode or the panel that it is in
 	Kind   ToolMarkKind
 	Label  string
-	Points []Vec3 // one for a handle: its place, or its X and Y on the Plane
-	Plane  *Plane // what a handle moves on, or nil if it can go anywhere
+	Points []Vec3 // one for a handle; if there is a Plane, their X and Y on that
+	Plane  *Plane // what a handle moves on, or nil if it can go anywhere, and what a line is on
 	Square bool   // how a handle looks
 	Turns  bool   // a handle is for its direction from the Middle of the Plane, see TurnStep
 	Along  bool   // a handle goes only along the X of the Plane, which then needs no Y
@@ -141,6 +143,19 @@ var TurnZones = []struct{ Until, Step float64 }{{0.35, 90}, {0.8, 15}, {1.2, 5}}
 type Plane struct {
 	Middle Vec3 // where X and Y are 0
 	X, Y   Vec3 // where a step of 1 goes, from the Middle
+	// Facing means that the plane always faces the user. X and Y are then not in the world: their
+	// own X goes to the right for the user, and their Y up. Only the editor knows where that is, so
+	// At and Steps are of no use before Seen.
+	Facing bool
+}
+
+// Seen returns the plane in the world, given where right and up are for the user.
+func (p Plane) Seen(right, up Vec3) Plane {
+	if !p.Facing {
+		return p
+	}
+	in := func(way Vec3) Vec3 { return right.Mul(way.X).Add(up.Mul(way.Y)) }
+	return Plane{Middle: p.Middle, X: in(p.X), Y: in(p.Y)}
 }
 
 // At returns the place that is x steps along X and y steps along Y.

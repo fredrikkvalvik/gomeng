@@ -40,6 +40,36 @@ func (s toolSpace) see(place api.Vec3) (api.Vec2, bool) {
 	return s.flat.Apply(api.Vec2{X: place.X, Y: place.Y}), true
 }
 
+// rightAndUp returns where those are for the user.
+func (s toolSpace) rightAndUp() (right, up api.Vec3) {
+	if s.world != nil {
+		return s.world.RightAndUp()
+	}
+	return api.Vec3{X: 1}, api.Vec3{Y: -1}
+}
+
+// placed returns marks as they are in the world for the view that there is now: planes that face
+// the user are turned to them, and lines on a plane have their places.
+func (s toolSpace) placed(marks []api.ToolMark) []api.ToolMark {
+	right, up := s.rightAndUp()
+	all := slices.Clone(marks)
+	for i, mark := range all {
+		if mark.Plane == nil {
+			continue
+		}
+		plane := mark.Plane.Seen(right, up)
+		all[i].Plane = &plane
+		if mark.Kind != api.ToolLine {
+			continue
+		}
+		all[i].Plane, all[i].Points = nil, make([]api.Vec3, len(mark.Points))
+		for j, at := range mark.Points {
+			all[i].Points[j] = plane.At(at.X, at.Y)
+		}
+	}
+	return all
+}
+
 // canDragOn says if the user sees enough of a plane to drag something on it, as for the ground.
 func (s toolSpace) canDragOn(p api.Plane, place api.Vec3) bool {
 	return s.world == nil || s.world.Facing(scene.Plane(p.Middle, p.X, p.Y), place) >= flattest
@@ -70,9 +100,9 @@ func (s toolSpace) at(place api.Vec3) *protocol.Placement {
 type toolView struct {
 	toolSpace
 	box      *toolbox
-	marks    []api.ToolMark
-	stroke   bool    // it wants what the pointer draws
-	brush    float64 // see api.ToolAnswer
+	marks    []api.ToolMark // in the world, see placed
+	stroke   bool           // it wants what the pointer draws
+	brush    float64        // see api.ToolAnswer
 	selected []string
 	sections
 }
@@ -86,7 +116,7 @@ func (m *workbench) toolsOf(at session.Place, in toolSpace) (all []toolView) {
 	}
 	for _, box := range m.tools.open {
 		if of := box.of; of.at.Table == at.Table && of.at.Key == at.Key && of.at.Entity == at.Entity && of.call.Tool == box.asked.call.Tool {
-			all = append(all, toolView{toolSpace: in, box: box, marks: box.look.Marks, stroke: box.look.Stroke, brush: box.look.Brush, selected: box.selected, sections: box.sections()})
+			all = append(all, toolView{toolSpace: in, box: box, marks: in.placed(box.look.Marks), stroke: box.look.Stroke, brush: box.look.Brush, selected: box.selected, sections: box.sections()})
 		}
 	}
 	return all
@@ -167,7 +197,8 @@ func (p *gripped) toolGizmos() (all []gizmo) {
 					moved := mark
 					moved.Points = []api.Vec3{place(to)}
 					by := placeOfMark(moved).Sub(placeOfMark(mark))
-					p.m.actTool(v.box, api.ToolAct{Kind: api.ToolDrag, ID: mark.ID, Places: moved.Points, By: by}, try)
+					right, up := v.rightAndUp()
+					p.m.actTool(v.box, api.ToolAct{Kind: api.ToolDrag, ID: mark.ID, Places: moved.Points, By: by, Right: right, Up: up}, try)
 				}
 			}
 			g.preview, g.change, g.putBack = drag(true), drag(false), func() { p.m.putBackTool(v.box) }

@@ -791,6 +791,7 @@ type Shot struct{ Path Path }
 type Path struct {
 	Bends []Bend
 	Speed float64
+	Wide  float64
 	Fade  script.Curve
 }
 
@@ -951,6 +952,13 @@ func drawPath(t *script.Tool, p *Path) {
 	}
 	if far, moved := t.HandleAlong("Fast", from.Add(script.Vec3{Y: -3}), script.Vec3{X: 2}, p.Speed); moved {
 		p.Speed = far
+	}
+	badge := script.FacingPlane(script.Vec3{Y: 3})
+	if far, moved := t.HandleAlongOn("Wide", badge, script.Vec2{X: 2}, p.Wide); moved {
+		p.Wide = far
+	}
+	if at, clicked := t.LineOn("Badge", badge, []script.Vec2{{X: -1, Y: 1}, {X: 0, Y: 1}}); clicked {
+		p.Speed = at.Y
 	}
 	t.Field(&p.Speed)
 	t.Field(&p.Fade)

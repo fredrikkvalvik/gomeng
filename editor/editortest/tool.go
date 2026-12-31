@@ -77,6 +77,9 @@ func (o *Tool) Handle(name string) Target {
 		for _, m := range r.look.Marks {
 			if m.Kind == api.ToolHandle && m.Label == name {
 				if m.Plane != nil {
+					if m.Plane.Facing {
+						return api.Vec3{}, false // this does not know the view
+					}
 					return m.Plane.At(m.Points[0].X, m.Points[0].Y), true
 				}
 				return m.Points[0], true

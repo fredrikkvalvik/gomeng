@@ -8,8 +8,16 @@ import (
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 )
 
-// Plane is a flat surface with its own coordinates, for Tool.HandleOn.
+// Plane is a flat surface with its own coordinates, for the methods of a Tool that take one.
 type Plane = api.Plane
+
+// FacingPlane returns a plane through a place that always faces the user, as the pictures of
+// particles do: its X goes to the right and its Y up, also in 2D. A step on it is one unit. It works
+// with HandleOn, HandleAlongOn, Turn and LineOn. Only the editor knows where the plane is, so do not
+// use its At and Steps.
+func FacingPlane(middle Vec3) Plane {
+	return Plane{Middle: middle, X: Vec3{X: 1}, Y: Vec3{Y: 1}, Facing: true}
+}
 
 // ToolChild is an entity under the one that a tool works on.
 type ToolChild = api.ToolChild
@@ -72,7 +80,19 @@ func (t *Tool) Turn(name string, on Plane, angle, radius float64) (turned float6
 // HandleAlong returns that as it is now, and if the user drags it. It can be less than 0. A line that
 // leads to the user in 3D has no arrow, because nobody could drag it.
 func (t *Tool) HandleAlong(name string, from, way Vec3, far float64) (now float64, moved bool) {
-	g := t.handle(name, api.ToolMark{Points: []Vec3{{X: far}}, Plane: &Plane{Middle: from, X: way.Unit()}, Along: true})
+	return t.handleAlong(name, Plane{Middle: from, X: way.Unit()}, far)
+}
+
+// HandleAlongOn is HandleAlong for a line on a plane, such as a FacingPlane. The line begins in the
+// middle of the plane, and way is in the steps of the plane. far is in units, as for HandleAlong.
+func (t *Tool) HandleAlongOn(name string, on Plane, way Vec2, far float64) (now float64, moved bool) {
+	on.X = on.X.Mul(way.X).Add(on.Y.Mul(way.Y)).Unit()
+	return t.handleAlong(name, on, far)
+}
+
+// handleAlong shows an arrow that goes along the X of a plane.
+func (t *Tool) handleAlong(name string, on Plane, far float64) (now float64, moved bool) {
+	g := t.handle(name, api.ToolMark{Points: []Vec3{{X: far}}, Plane: &on, Along: true})
 	return g.At.X, g.Moved
 }
 
@@ -82,7 +102,7 @@ func (t *Tool) handle(name string, m api.ToolMark) Grip3D {
 	if to, ok := t.did(api.ToolDrag, m.ID); ok && len(to) == 1 {
 		g.At, g.Moved = to[0], true
 	} else if act := t.call.Act; g.Selected && act.Kind == api.ToolDrag && strings.HasPrefix(act.ID, t.part) {
-		g.At, g.Moved = movedBy(m, act.By), true
+		g.At, g.Moved = movedBy(m, act), true
 	}
 	if g.Selected {
 		_, g.Deleted = t.did(api.ToolDelete, "")
@@ -92,13 +112,13 @@ func (t *Tool) handle(name string, m api.ToolMark) Grip3D {
 }
 
 // movedBy returns where a handle goes with another one that is dragged.
-func movedBy(m api.ToolMark, by Vec3) Vec3 {
-	at := m.Points[0]
+func movedBy(m api.ToolMark, act api.ToolAct) Vec3 {
+	at, by := m.Points[0], act.By
 	switch {
 	case m.Along:
-		by = Vec3{X: by.Dot(m.Plane.X)}
+		by = Vec3{X: by.Dot(m.Plane.Seen(act.Right, act.Up).X)}
 	case m.Plane != nil:
-		x, y, _ := m.Plane.Steps(by)
+		x, y, _ := m.Plane.Seen(act.Right, act.Up).Steps(by)
 		by = Vec3{X: x, Y: y}
 	}
 	exact := func(v float64) float64 { return math.Round(v*1e9) / 1e9 } // or 0.1 and 0.2 are not 0.3
@@ -130,8 +150,19 @@ func (t *Tool) Line(name string, through []Vec2) (at Vec2, clicked bool) {
 
 // Line3D is Line in the 3D world.
 func (t *Tool) Line3D(name string, through []Vec3) (at Vec3, clicked bool) {
+	return t.line(name, api.ToolMark{Points: through})
+}
+
+// LineOn draws a line on a plane, in 2D and in 3D. through counts in the steps of the plane. When the
+// user clicks twice on it, LineOn returns where that is in the world.
+func (t *Tool) LineOn(name string, on Plane, through []Vec2) (at Vec3, clicked bool) {
+	return t.line(name, api.ToolMark{Points: lifted(through), Plane: &on})
+}
+
+func (t *Tool) line(name string, m api.ToolMark) (at Vec3, clicked bool) {
 	id := t.idOf(name)
-	t.marks = append(t.marks, api.ToolMark{ID: id, Kind: api.ToolLine, Label: name, Points: through})
+	m.ID, m.Kind, m.Label = id, api.ToolLine, name
+	t.marks = append(t.marks, m)
 	if places, ok := t.did(api.ToolClick, id); ok && len(places) == 1 {
 		return places[0], true
 	}
