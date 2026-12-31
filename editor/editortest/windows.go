@@ -3,6 +3,7 @@ package editortest
 import (
 	"slices"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/stretchr/testify/require"
@@ -20,12 +21,23 @@ type window struct {
 	title   string
 	preview int // the ID of its preview in the game
 	closed  bool
+	// A real window draws a frame only for a reason. due is how many it still draws for the
+	// last thing that the user did in it or that the editor had to show, and woken says that
+	// the editor has something again.
+	due    int
+	woken  atomic.Bool
+	frames int // that it drew
 }
+
+// afterNews is how many frames a window draws for something new: one that paints it, and two
+// in which FluidUI looks if that goes on.
+const afterNews = 3
 
 // openWindow is for the editor.
 func (e *Editor) openWindow(content ui.Content) ui.SystemWindow {
 	w := &window{e: e, ui: fluidui.NewUI(), content: content, title: content.Title}
 	w.ui.MeasureWidget = measure
+	w.ui.SetWake(func() { w.woken.Store(true) })
 	require.NoError(e.t, w.ui.AddTree(content.Element()))
 	e.mu.Lock()
 	defer e.mu.Unlock()
@@ -90,10 +102,19 @@ func (e *Editor) open() []*window {
 	return slices.Clone(e.windows)
 }
 
-// frame does what a window does all the time. It returns true if something happened.
+// frame draws a frame, if the window has a reason for one: the user, the editor, or something
+// that moves in it. It returns true if something happened.
 func (w *window) frame() bool {
 	e := w.e
 	e.t.Helper()
+	if w.woken.Swap(false) {
+		w.due = afterNews
+	}
+	if w.due == 0 && !w.ui.HasPendingTimers() && !w.ui.HasPendingSurfaceUpdates() {
+		return false
+	}
+	w.due = max(w.due-1, 0)
+	w.frames++
 	busy := w.ui.Flush()
 	w.ui.Update(time.Since(e.began))
 	w.ui.StepScroll(frameTime.Seconds())
@@ -116,6 +137,24 @@ func (e *Editor) Windows() (titles []string) {
 	}
 	return titles
 }
+
+// Drawing returns the titles of the windows that go on drawing by themselves: a real window
+// with nothing of that kind draws only when the user does something or the editor has news.
+func (e *Editor) Drawing() (titles []string) {
+	for _, w := range e.open() {
+		if w.ui.HasPendingTimers() || w.ui.HasPendingSurfaceUpdates() {
+			e.mu.Lock()
+			titles = append(titles, w.title)
+			e.mu.Unlock()
+		}
+	}
+	return titles
+}
+
+// Frames returns how many frames the window has drawn. A real one draws only when the user
+// does something in it, when the editor has something new to show in it, and while
+// something moves in it.
+func (e *Editor) Frames() int { return e.at.frames }
 
 // Front returns the title of the window with the focus.
 func (e *Editor) Front() string {

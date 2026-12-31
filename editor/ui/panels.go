@@ -213,10 +213,10 @@ func (p *panels) element(middle fluidui.Element) fluidui.Element {
 		Options:  fluidui.ResizableOptions{Panels: map[string]fluidui.ResizablePanelOptions{leftPanel: side, centreID: {MinSize: 20}, rightPanel: side}},
 		OnCommit: p.resized,
 	}, p.panel(leftPanel), centre, p.panel(rightPanel)).ID(panesID)
-	all.Widget.OnStep = func(ui *fluidui.UI, _ *fluidui.Widget) bool {
+	all = inFrames(all, func(ui *fluidui.UI) bool {
 		p.letEdgesPass(ui)
 		return false
-	}
+	}, nil)
 	shown := map[string]panelView{} // what each panel has now
 	all = bind(all, fluidui.Computed2(p.layout, p.views, inPanels), fluidui.Target[[3]string]{
 		Name: "views", OneWay: true,

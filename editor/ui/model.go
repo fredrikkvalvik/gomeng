@@ -158,9 +158,7 @@ func newModel() *model {
 	m.overlaysOn = fluidui.Computed(m.overlays, func(o session.Overlays) bool { return o.On && o.Any() })
 	m.thumbnails = newThumbnails(func() {
 		for _, w := range m.workbenches() {
-			if ui := w.ui.Load(); ui != nil {
-				ui.Post(func() {})
-			}
+			w.wake()
 		}
 	}, func(file string) { m.session().DrawThumbnail(file, thumbnailSide) })
 	m.snapping = newSnapping()

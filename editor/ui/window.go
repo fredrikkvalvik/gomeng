@@ -664,6 +664,17 @@ func bind[T any](e fluidui.Element, r fluidui.Ref[T], target fluidui.Target[T]) 
 	})
 }
 
+// inFrames lets an element look in every frame of its window if it has to be painted again,
+// while it is seen. A surface with an Update of its own, or an OnStep alone, makes FluidUI draw
+// the window 60 times a second for ever. With this, the window rests until the user does
+// something or wake is called, so what changes the element on another goroutine has to call
+// that. moves says if the element needs frames by itself now; nil is never.
+func inFrames(e fluidui.Element, changed func(ui *fluidui.UI) bool, moves func() bool) fluidui.Element {
+	e.Widget.OnStep = func(ui *fluidui.UI, w *fluidui.Widget) bool { return ui.Visible(w.ID) && changed(ui) }
+	e.Widget.OnStepPending = func() bool { return moves != nil && moves() }
+	return e
+}
+
 // whenShown calls ready once, on the UI thread, when the element is on screen.
 func whenShown(e fluidui.Element, ready func(ui *fluidui.UI, id string)) fluidui.Element {
 	var once sync.Once

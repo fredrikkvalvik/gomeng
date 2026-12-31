@@ -275,6 +275,15 @@ func (m *workbench) showOther() {
 func (m *workbench) setRows() {
 	m.rows.Set(m.showRows())
 	m.showOwnPanels()
+	m.wake() // the surfaces show some of what has changed, too
+}
+
+// wake lets the window have a frame, in which its surfaces see what has changed. It is for
+// any goroutine.
+func (m *workbench) wake() {
+	if ui := m.ui.Load(); ui != nil {
+		ui.Post(func() {})
+	}
 }
 
 // show takes over a new view of the session.

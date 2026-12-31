@@ -3,10 +3,12 @@ package ui_test
 import (
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 
 	"github.com/fredrikkvalvik/gomeng/editor/editortest"
+	"github.com/fredrikkvalvik/gomeng/engine/api"
 )
 
 // These tests are about the workbenches of entries.
@@ -263,6 +265,37 @@ func TestAListWithAnEntryOfAnotherWindow(t *testing.T) {
 					assert.Equal(t, []string{"50", "9"}, parts.Column("Cost"))
 				})
 			})
+		})
+	})
+}
+
+func TestAWindowDrawsOnlyWhenThereIsSomethingNew(t *testing.T) {
+	editortest.Run(t, yard, func(t *testing.T, e *editortest.Editor) {
+		openEntry(e, "towers", "archer")
+		assert.Empty(t, e.Drawing(), "nothing moves by itself")
+		rests := func(window string) {
+			e.Window(window, func() {
+				e.Wait(time.Second) // what the click on its title began is over
+				before := e.Frames()
+				e.Wait(time.Second)
+				assert.Equal(t, before, e.Frames(), window)
+			})
+		}
+		rests("main")
+		rests("towers archer")
+		draws := func(window, why string, news func()) {
+			e.Window(window, func() {
+				e.Wait(time.Second)
+				before := e.Frames()
+				news()
+				assert.Greater(t, e.Frames(), before, "%s shows %s", window, why)
+			})
+		}
+		handle := api.PreviewHandle{Name: "Aim", Place: api.Vec3{X: 16}}
+		draws("towers archer", "another picture of the preview", func() { e.Game.HasInPreviews(handle) })
+		draws("main", "another picture of the scene", func() { e.Game.Reload("") })
+		draws("main", "what another window changes", func() {
+			e.Workbench("towers", "archer", func(archer *editortest.Entry) { fill(archer, "Range", "7") })
 		})
 	})
 }

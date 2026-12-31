@@ -100,10 +100,10 @@ func (p *previewPanel) above(fields fluidui.Element) fluidui.Element {
 // element is the surface with its buttons. Both elements can be there, but only one is seen.
 func (p *previewPanel) element(v *viewControls) fluidui.Element {
 	surface := fluidui.NewEmbeddedSurface(fluidui.EmbeddedSurfaceProps{
-		Update: func() bool { return p.isIn(v) && p.changed(v) },
-		Paint:  func(r *fluidui.Renderer, bounds fluidui.Rect) { p.controls = v; p.paint(r, bounds) },
-		Key:    p.key, Text: v.text, Removed: p.close,
+		Paint: func(r *fluidui.Renderer, bounds fluidui.Rect) { p.controls = v; p.paint(r, bounds) },
+		Key:   p.key, Text: v.text, Removed: p.close,
 	}).ID(v.id).AccessibleName("Preview picture")
+	surface = inFrames(surface, func(*fluidui.UI) bool { return p.isIn(v) && p.changed(v) }, nil)
 	some := fluidui.Computed(p.m.preview, func(at session.Place) bool { return at != session.Place{} })
 	edge, free := fluidui.Px(space), fluidui.Length{}
 	pressed := func(id, icon, name string, state *fluidui.Property[bool], when bool, variant fluidui.Variant) fluidui.Element {

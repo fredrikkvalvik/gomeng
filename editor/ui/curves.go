@@ -164,8 +164,9 @@ func (c *curveEditor) toggle() {
 // element is the large picture, with what can be done to it.
 func (c *curveEditor) element() fluidui.Element {
 	surface := fluidui.NewEmbeddedSurface(fluidui.EmbeddedSurfaceProps{
-		Update: func() bool { return c.stale }, Paint: c.paint, Pointer: c.pointer, Key: c.key,
+		Paint: c.paint, Pointer: c.pointer, Key: c.key,
 	}).ID(c.id + "/curve").AccessibleName("Curve of " + c.name).Height(fluidui.Px(curveHeight)).Width(fluidui.Percent(100))
+	surface = inFrames(surface, func(*fluidui.UI) bool { return c.stale }, nil)
 	surface = bind(surface, c.curve, fluidui.Target[api.Curve]{
 		Name: "curve", OneWay: true,
 		Apply: func(*fluidui.UI, *fluidui.Widget, api.Curve) error { c.stale = true; return nil },

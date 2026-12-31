@@ -10,8 +10,17 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/fluidui"
 )
 
-// step notes what the test does, for when it fails.
+// step notes what the user does, for when the test fails. The window that the user is in
+// draws for it.
 func (e *Editor) step(format string, args ...any) {
+	e.note(format, args...)
+	if e.at != nil {
+		e.at.due = afterNews
+	}
+}
+
+// note is step for what is not done in the window.
+func (e *Editor) note(format string, args ...any) {
 	e.steps = append(e.steps, strings.Repeat("  ", len(e.path))+fmt.Sprintf(format, args...))
 }
 
@@ -364,8 +373,10 @@ func (s *Scope) Hint(target any) string {
 func (s *Scope) Tooltip(target any) string {
 	e := s.e
 	e.t.Helper()
+	e.step("take the pointer away")
 	e.ui.PointerMove(0, 0)
 	e.Wait(2 * time.Second) // or a tooltip that was just there makes the next one come at once
+	e.frame()               // a window knows the time from its last frame, and the pointer moves in one
 	s.PointAt(target)
 	at, ok := e.ui.Lookup(e.ui.Hovered())
 	if !ok || at.Tooltip == "" {

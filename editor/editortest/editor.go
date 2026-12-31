@@ -186,7 +186,7 @@ func (e *Editor) settle() {
 	const quietFrames, most = 3, 500
 	for quiet, frames := 0, 0; quiet < quietFrames; frames++ {
 		require.Less(e.t, frames, most, "the editor never comes to rest")
-		if e.frame() {
+		if e.pass() {
 			quiet = 0
 		} else {
 			quiet++
@@ -194,8 +194,16 @@ func (e *Editor) settle() {
 	}
 }
 
-// frame does what all windows do all the time. It returns true if something happened.
+// frame is a frame after the user did something in the window.
 func (e *Editor) frame() bool {
+	e.t.Helper()
+	e.at.due = max(e.at.due, 1)
+	return e.pass()
+}
+
+// pass lets a sixtieth of a second pass, in which the windows that have a reason draw a
+// frame. It returns true if something happened.
+func (e *Editor) pass() bool {
 	e.t.Helper()
 	synctest.Wait()
 	before, busy := e.Game.heard(), false
@@ -218,10 +226,10 @@ func (e *Editor) Aloud(test func()) {
 // editor up to a second to notice.
 func (e *Editor) Wait(d time.Duration) {
 	e.t.Helper()
-	e.step("wait %v", d)
+	e.note("wait %v", d)
 	for end := time.Now().Add(d); time.Now().Before(end); {
 		time.Sleep(5 * frameTime)
-		e.frame()
+		e.pass()
 	}
 	e.settle()
 }

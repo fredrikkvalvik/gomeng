@@ -116,12 +116,12 @@ func (p *scenePanel) view() *sceneView {
 
 func (p *scenePanel) element() fluidui.Element {
 	picture := fluidui.NewEmbeddedSurface(fluidui.EmbeddedSurfaceProps{
-		Update:  p.changed,
 		Paint:   p.paint,
 		Key:     p.key,
 		Text:    p.controls.text,
 		Removed: p.close,
 	}).ID(sceneID).AccessibleName("Scene")
+	picture = inFrames(picture, func(*fluidui.UI) bool { return p.changed() }, nil)
 	column := p.controls.around(picture, p.pointer, p.m.ownView3D, p.m.running)
 	p.takeDrops(column.Widget)
 	return column

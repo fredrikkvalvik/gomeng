@@ -46,13 +46,7 @@ func (p *pictures) replace(picture *protocol.Picture) {
 	}
 	p.newest = picture
 	p.count++
-	p.wake()
-}
-
-func (p *pictures) wake() {
-	if ui := p.m.ui.Load(); ui != nil {
-		ui.Post(func() {})
-	}
+	p.m.wake()
 }
 
 func (p *pictures) changed() bool {

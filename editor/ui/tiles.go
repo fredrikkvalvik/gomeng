@@ -198,15 +198,15 @@ type paintedPalette struct {
 func paletteElement(m *model, r row) fluidui.Element {
 	p := &palette{m: m}
 	surface := fluidui.NewEmbeddedSurface(fluidui.EmbeddedSurfaceProps{
-		Update: func() bool {
-			if size, ok := m.sizeOnScreen(r.key); ok {
-				p.arrange(size, r)
-			}
-			return p.now(r) != p.shown
-		},
 		Paint:   func(renderer *fluidui.Renderer, bounds fluidui.Rect) { p.paint(renderer, bounds, r) },
 		Pointer: func(event fluidui.SurfacePointer) { p.pointer(event, r) },
 	}).ID(r.key).AccessibleName("Tiles").Height(fluidui.Px(paletteHeight)).Width(fluidui.Percent(100))
+	surface = inFrames(surface, func(*fluidui.UI) bool {
+		if size, ok := m.sizeOnScreen(r.key); ok {
+			p.arrange(size, r)
+		}
+		return p.now(r) != p.shown
+	}, nil)
 	tools := fluidui.FlexRow(
 		iconButton(r.key+"/select", "mouse-pointer", "Stop painting", func() { m.takeBrush(nil) }),
 		iconButton(r.key+"/erase", "eraser", "Erase", func() { m.takeBrush(&brush{r.entity, r.component, 0}) }),
