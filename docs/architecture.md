@@ -250,7 +250,7 @@ Code never names data. A field with a type of reference says to what it points, 
 - `Preview.Version` goes up when the editor asks for another round, and `Preview.Data` when it changes data. The previewer starts over then.
 - A preview made with `Show` does not start over for data, a try, a dragged handle or something remembered: the script gets `Changed`, and calls the function again. Its handles and its `step` are collected anew each time. `Repeats` says that this is possible, because nothing came from `Spawn`.
 - `ShowPreview.Surface` says that a preview is on the surface of a workbench. There it may be empty, as long as nothing came from `Spawn`. It then shows the game's screen, so the user can put the first thing there.
-- `Preview.Around` says how much there is to see at least. `previewer.extent` counts it, also before there is anything to see, and the preview does not start over while it is empty. When the size changes, the first view does too.
+- `Preview.Around` says how much there is to see at least. `previewer.extent` counts it, also before there is anything to see, and the preview does not start over while it is empty. When the size changes, the first view does too. In 3D it is only about how far things go to each side: the eye makes no room for the corners of a box of that size.
 
 Data is not part of a `GameState`, which has only the keys.
 

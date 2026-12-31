@@ -54,14 +54,22 @@ What was chosen on the way:
 - **The Inspector opens by itself** when a workbench shows another entry, because only the Inspector can.
 - **What a click on the surface selects** leaves a row alone if nothing on the surface stands for it. Otherwise a drag of a gizmo of the third part would select the first part.
 - **The first view** fits the smallest size that has nine tenths of what the particles cover.
-- **In 2D, Area and Direction show a Z** that does nothing there, because one field is for both worlds.
+- **In 2D, Area and Direction show a Z** that does nothing there, because one field is for both worlds. Hiding it would take a new function for tools that shows only some numbers of a field, and a row in the editor that keeps the others.
 - **Direction is three numbers,** not an angle as in the sketch.
 - The points for the Spread are at 0.8 of the length of the cone, so that a cone of 0 degrees can be opened too. With an Area of 0, its four corners are in one place, in the middle.
+
+A review before the owner tried it changed this:
+
+- A tool gets numbers that are outside of their limits as they are in the file. Before, it did not see them, and stored a 0 when it wrote the list. The game still leaves such a number out, and `gomeng check` reports it.
+- Escape leaves a section from every control in it, also from a slider or a switch.
+- The arrow keys stop at a limit, take smaller steps where the limits are close to each other, and bring a number that is outside back inside.
+- The first view counts Stop After, and is as close in 3D as in 2D.
+- Delete does nothing after a click on a point of a gizmo. Click the part on the left first. The same is true for **Effect > Delete**, which is the same command.
+- `EnemyIDs` is shown as "Enemy IDs".
 
 What is left open:
 
 - Turning on In 3D keeps the Direction of a part, and up in 2D is down in 3D.
-- The key Delete removes the whole part, also when a point of a gizmo was clicked last.
 - The game does not check the limits of a script's fields in a scene that was changed by hand. For data and components it does.
 
 ### How to try it
