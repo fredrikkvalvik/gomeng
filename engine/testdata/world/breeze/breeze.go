@@ -1,11 +1,14 @@
 // Package breeze is a small system for the engine's tests: a wind that carries things.
 package breeze
 
-import "github.com/fredrikkvalvik/gomeng/engine/script"
+import (
+	"github.com/fredrikkvalvik/gomeng/engine/icon"
+	"github.com/fredrikkvalvik/gomeng/engine/script"
+)
 
 func init() {
 	script.Compile(New, Carry, Blown, WhenBlown, Settings{}, Moved{}, Weather{}, Sail{})
-	script.RegisterComponent(func() Sail { return Sail{Way: script.Vec2{X: 10}, Weight: 1} })
+	script.RegisterComponent(func() Sail { return Sail{Way: script.Vec2{X: 10}, Weight: 1} }, script.WithIcon(icon.Wind))
 }
 
 // Sail makes the wind move an entity from the beginning.

@@ -39,6 +39,10 @@ flag "--details" help="Also show which functions of the editor take the time"
 env = { CGO_ENABLED = "1" }
 run = 'go run ./cmd/profile ${usage_details:+--details} ${usage_situation:-}'
 
+[tasks.icons]
+description = "Write the list of icons for components again, after an update of Wails"
+run = "go run ./cmd/icons"
+
 [tasks.export]
 description = "Make releases of an example for Linux, Windows and this computer"
 usage = 'arg "[example]" default="mover" help="A folder in examples"'

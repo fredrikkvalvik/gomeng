@@ -5,6 +5,7 @@ import (
 	"reflect"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/icon"
 	"github.com/fredrikkvalvik/gomeng/engine/value"
 )
 
@@ -99,6 +100,14 @@ func Loaded[T System](in InGame) T {
 	return found
 }
 
+// ComponentOption says something more about a component, for RegisterComponent.
+type ComponentOption func(*api.ComponentType)
+
+// WithIcon gives a component an icon in the editor.
+func WithIcon(i icon.Icon) ComponentOption {
+	return func(c *api.ComponentType) { c.Icon = i.Name() }
+}
+
 // RegisterComponent makes a struct available as a component. Call it from init, once per
 // type, in a package that calls Compile. Its name in files and in the editor is that of the
 // package and the type, such as physics2d.Body. fresh returns what a new one begins with.
@@ -107,7 +116,9 @@ func Loaded[T System](in InGame) T {
 // say between which values a number is: least, above and most, and whole.
 //
 //	Weight float64 `above:"0" most:"100"`
-func RegisterComponent[T any](fresh func() T) {
+//
+// Options such as WithIcon say more about it.
+func RegisterComponent[T any](fresh func() T, options ...ComponentOption) {
 	typ := reflect.TypeFor[T]()
 	start := fresh()
 	fields, err := value.ComponentFields(typ)
@@ -118,8 +129,12 @@ func RegisterComponent[T any](fresh func() T) {
 	if err != nil {
 		panic(fmt.Sprintf("script: component %v: %v", typ, err))
 	}
+	described := api.ComponentType{Name: typ.String(), Fields: fields, Fresh: starts, In: value.NameOf(typ)}
+	for _, option := range options {
+		option(&described)
+	}
 	api.RegisterComponent(api.Component{
-		ComponentType: api.ComponentType{Name: typ.String(), Fields: fields, Fresh: starts, In: value.NameOf(typ)},
+		ComponentType: described,
 		Type:          typ,
 		Path:          typ.PkgPath(),
 		Make: func() any {

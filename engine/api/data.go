@@ -134,6 +134,7 @@ type ComponentType struct {
 	Fields []FieldShape
 	Fresh  []Field // what a new one has, in the order of Fields
 	In     string  // its Go struct, as in a FieldShape, for the editor to find its comment
+	Icon   string  // what Lucide calls it; empty for none
 }
 
 // The gizmos that a field can have. They are in units, except for GizmoPixels. That one is for

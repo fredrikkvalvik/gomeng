@@ -48,4 +48,10 @@ Icons from packages, favorites, and what was used last.
 - What a search finds has no headings, or the best could not come first. The group is on the card instead. After names come components whose first sentence has the words, because that sentence says what they are for.
 - The arrow keys work while the focus is in the search. Without a search nothing is highlighted at first, so Enter adds nothing by accident.
 - The name over the transform has a tooltip too.
-- The dialog is 512 wide, as those for files and pictures are. They all ask for 640, but FluidUI has that limit. So four components fit next to each other, and the line at the bottom often cannot show all of a comment. The tooltip does.
+- The dialog is 512 wide, as those for files and pictures are. They all ask for 640, but FluidUI has that limit. So four components fit next to each other, and the bottom shows only the first sentence of a comment, on up to two lines. The tooltip shows all of it.
+
+**Icons for packages, 2026-12-31.** Asked for by the owner after the first version. All components of packages had the same icon, and a game could not choose one.
+
+- `script.RegisterComponent` takes options, and `script.WithIcon` is the first. The icons are variables of the new package `engine/icon`, so a name that does not exist does not compile.
+- The icons of the engine's components have moved from the editor to the catalogue, where the components are added.
+- The protocol is version 52.

@@ -233,6 +233,12 @@ func TestAllForSystems(t *testing.T) {
 }
 
 func TestRegisterComponent(t *testing.T) {
+	icons := map[string]string{}
+	for _, c := range api.ComponentTypes() {
+		icons[c.Name] = c.Icon
+	}
+	assert.Equal(t, "wind", icons["breeze.Sail"])
+	assert.Empty(t, icons["breeze.Fan"], "an icon is optional")
 	assert.PanicsWithValue(t, "script: two components are named breeze.Sail: in github.com/fredrikkvalvik/gomeng/engine/testdata/world/breeze and in github.com/fredrikkvalvik/gomeng/engine/testdata/world/breeze", func() {
 		script.RegisterComponent(func() breeze.Sail { return breeze.Sail{} })
 	})

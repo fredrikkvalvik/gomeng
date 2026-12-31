@@ -18,15 +18,16 @@ import (
 	"fmt"
 	"math"
 
+	"github.com/fredrikkvalvik/gomeng/engine/icon"
 	"github.com/fredrikkvalvik/gomeng/engine/script"
 )
 
 func init() {
 	script.RegisterComponent(func() Collider {
 		return Collider{Shape: ShapeBox, Size: script.Vec2{X: 16, Y: 16}, Friction: 0.6}
-	})
-	script.RegisterComponent(func() Body { return Body{Weight: 1, Gravity: 1} })
-	script.RegisterComponent(func() Tiles { return Tiles{} })
+	}, script.WithIcon(icon.BrickWall))
+	script.RegisterComponent(func() Body { return Body{Weight: 1, Gravity: 1} }, script.WithIcon(icon.Weight))
+	script.RegisterComponent(func() Tiles { return Tiles{} }, script.WithIcon(icon.Blocks))
 	script.Compile(
 		New, SetGravity, Velocity, SetVelocity, Push, Walk, OnGround, Touching, Near, InTiles, Ray,
 		Settings{}, Collider{}, Body{}, Tiles{}, Shape(""), Hit{}, RayHit{}, Touched{}, Parted{},

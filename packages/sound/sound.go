@@ -13,12 +13,13 @@ import (
 	"fmt"
 	"math"
 
+	"github.com/fredrikkvalvik/gomeng/engine/icon"
 	"github.com/fredrikkvalvik/gomeng/engine/script"
 )
 
 func init() {
-	script.RegisterComponent(func() Music { return Music{Volume: 1} })
-	script.RegisterComponent(func() Buttons { return Buttons{} })
+	script.RegisterComponent(func() Music { return Music{Volume: 1} }, script.WithIcon(icon.Music))
+	script.RegisterComponent(func() Buttons { return Buttons{} }, script.WithIcon(icon.Volume2))
 	script.Compile(New, Play, Start, Get, Set, Stop, Volume, SetVolume, Sound{}, Music{}, Buttons{})
 }
 

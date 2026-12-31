@@ -55,7 +55,7 @@ func addablesOf(v session.View) (all []addable) {
 	for _, group := range v.Components.Groups() {
 		for _, name := range group.Types {
 			if name != scriptType {
-				all = append(all, addable{component: name, group: group.Name, comment: componentComment(v.Comments, v.Components, nil, name, ""), mark: componentMark(name)})
+				all = append(all, addable{component: name, group: group.Name, comment: componentComment(v.Comments, v.Components, nil, name, ""), mark: componentMark(v.Components, name)})
 				continue
 			}
 			for _, script := range v.Scripts {

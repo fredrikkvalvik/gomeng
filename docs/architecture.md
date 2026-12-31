@@ -8,14 +8,15 @@ How the code works now. The reasons are in [decisions.md](decisions.md).
 |---|---|---|
 | `engine/api` | Types that cross between engine and scripts | standard library |
 | `engine/value` | Converts Go data to and from `api.Value` | `api` |
-| `engine/script` | What scripts import; also `Host`, which runs them | `api`, `value` |
+| `engine/icon` | The icons that components can have in the editor, by name; `cmd/icons` writes them | standard library |
+| `engine/script` | What scripts import; also `Host`, which runs them | `api`, `icon`, `value` |
 | `engine/pixelfont` | The font `pixel` | standard library, `x/image/font` |
 | `engine/pathfind` | Finds ways through a grid | `api` |
 | `engine/filewatch` | Notices changed files, by polling | standard library |
 | `engine/toml` | Reads and writes TOML in a fixed form, for scenes and data | `api`, `value`, the TOML library |
 | `engine/data` | Data files, and what in them does not fit the types | `api`, `value`, `toml` |
 | `engine/scripting` | Loads, reloads and runs scripts in either mode | `api`, `value`, `script`, `data`, `filewatch`, `filekind`, `modelfile`, Yaegi |
-| `engine/scene` | Entities, components and scene files | `api`, `value`, `toml` |
+| `engine/scene` | Entities, components and scene files | `api`, `icon`, `value`, `toml` |
 | `engine/lacks` | Finds references in scenes that are empty or point to nothing | `api`, `data`, `scene` |
 | `protocol` | Messages between the editor and a running game | `api`, `data`, `scene` |
 | `engine/libffi` | Loads the library that raylib is called with, on Linux computers without it | standard library, `purego` |
@@ -47,9 +48,10 @@ How the code works now. The reasons are in [decisions.md](decisions.md).
 | `editor/editortest` | Tests of the editor: its real window, with a fake game | `editor/ui`, `editor/session`, `api`, `value`, `data`, `scene`, `script`, `protocol`, FluidUI, testify |
 | `cmd/gomeng` | The program that people install: its commands and their texts | `project`, `editor/session`, `editor/ui`, Cobra |
 | `cmd/profile` | Measures how much of the processor the editor takes, for `mise run profile` | `editor/session`, `editor/ui` |
+| `cmd/icons` | Writes `engine/icon/all.go` from the icons that FluidUI has, for `mise run icons` | Lucide in FluidUI |
 | `examples/*` | Sample games, laid out like real ones | `engine`, `engine/api`, `engine/script`, `packages/*`, and `engine/gametest` in tests |
 
-Imports only go down these layers. Everything is one Go module, so the editor and the engine always have the same version. Games still get nothing of Wails, because Go gives them only what they import, and nothing below the editor may import that; a test in `project` checks both. Only `editor/ui`, and `editor/editortest` for its tests, know FluidUI, and only `cmd/gomeng` knows Cobra. Only `engine/scripting` knows Yaegi, only `engine/toml` knows TOML, only `engine/graphics` and `engine/window` know raylib, only `engine` knows `oto`, and only `packages/physics2d` knows Box2D. `scene` and `scripting` do not know each other; `engine` connects them.
+Imports only go down these layers. Everything is one Go module, so the editor and the engine always have the same version. Games still get nothing of Wails, because Go gives them only what they import, and nothing below the editor may import that; a test in `project` checks both. Only `editor/ui`, and `editor/editortest` for its tests, know FluidUI, of which `cmd/icons` reads the list of icons, and only `cmd/gomeng` knows Cobra. Only `engine/scripting` knows Yaegi, only `engine/toml` knows TOML, only `engine/graphics` and `engine/window` know raylib, only `engine` knows `oto`, and only `packages/physics2d` knows Box2D. `scene` and `scripting` do not know each other; `engine` connects them.
 
 What is in `packages/` is optional. Scripts import it, `engine` never does, and it uses nothing that a game's own package could not. In a dev build it is interpreted like the scripts, unless it calls `script.Compile`.
 
@@ -291,6 +293,7 @@ A **tool** is a function in the scripts that the editor shows as a panel, and as
 - A component is a plain struct. `scene.ComponentsOf[T]` finds them on an entity.
 - Which types there are is in a `scene.Catalogue`, which is passed in and never changes. `EngineTypes` has those of the engine, and what a new one begins with. `With` adds those that packages have registered with `script.RegisterComponent`, for the game. `Described` adds those of which only an `api.ComponentType` is known, for the editor: their components have no `Data`, only fields. A test keeps files the same both ways.
 - `Catalogue.Groups` is the only place that says which group a component is in, for who chooses one. `EngineTypes` says it for each of the engine, where it is added. A component of a package is in the group with the name of its package.
+- What is optional about a component is a `script.ComponentOption` of `RegisterComponent`, which fills in its `api.ComponentType`. `WithIcon` is the first.
 - Tags on the fields say their limits, also those of scripts and data: `limitsOf` in `engine/value/tag.go` reads them for all. Data with a number outside is reported by `engine/data/check.go`, and `value.Fill` leaves that field as it starts in the game. A tool gets it with `value.FillRaw`, or it would be lost when the tool stores the value. `Catalogue.Check` finds values outside them, choices that do not exist and texts that are no color, and `Catalogue.Named` the files and entries that fields name, for all types.
 - `value.ComponentFields` refuses fields that a script could not get a copy of, when the package registers the type.
 - `Scene` ⇄ `Document` ⇄ TOML. `Document` is the scene as plain data, which gob can store directly. Checks on the data (IDs, parents, format version) are in `FromDocument`, so every source gets them.
@@ -753,7 +756,7 @@ With `GOMENG_WINDOWLESS` set, a game with an editor runs its loop without a wind
 - `finder.go` goes to anything. It lists everything when it opens, ranks the names itself with `bestMatches`, and gives the FluidUI palette only the best ones. What was open last comes from the trail. While it is open, `model.show` lets it `refresh`, which keeps the highlighted row or takes the one in its place.
 - The finder also does commands to the highlighted row. `perform` is the way in for all of them: `key` calls it for the window, and `workbench.performOver` for the menu bar, which gets shortcuts first on macOS. `shortcut.overText` turns a plain key into one that works while a text has the focus. `legend` makes the line with the keys out of the same commands. Tab puts the commands of the row in the same list, and `goBack` returns from there. Nothing can be asked on top of a dialog, so `model.ask` lets the finder `stepAside`, and it is back after the answer.
 - A command that needs a name `takes` it, such as Rename. Its `do` puts a field where the thing is listed, and `named` gets a name that is typed already. The finder calls only `named`: `askName` makes a field of its search. New scenes, templates and groups get their name in the project list instead, so the finder closes for those.
-- `kinds.go` has the icon and colour of each kind of thing, and of each component of the engine. All components of packages share one, and all scripts another. A FluidUI tree has one colour for a row, so `inkIcons` paints over the icons.
+- `kinds.go` has the icon and colour of each kind of thing, such as scripts. That of a component is in the catalogue, by the name that Lucide gives it: `EngineTypes` says it for those of the engine, and `script.WithIcon` for those of packages. Without one, it is a box. The colour says if a package brings the component. A FluidUI tree has one colour for a row, so `inkIcons` paints over the icons.
 - `entityTree` in `tree.go` handles searching, renaming and dragging in the list. A name counts when its field loses the focus, and `finishTyping` makes it count too. `matching` keeps what a search finds. `place` turns the row under the pointer into the new parent and the sibling to come before.
 - `afterSaving` does something that would lose unsaved edits, such as opening another project, after asking about them. `mayLeave` does the same for closing the main window, and closes the others with it.
 - `shared.session()` is the open project's session, or `noProject`, which does nothing. `switchTo` replaces it. `workbench.session()` has only what every window may do, the interface `work`; `model.session()` has all of it.

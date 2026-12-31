@@ -16,12 +16,13 @@ package particles
 import (
 	"math"
 
+	"github.com/fredrikkvalvik/gomeng/engine/icon"
 	"github.com/fredrikkvalvik/gomeng/engine/script"
 )
 
 func init() {
 	script.RegisterData("effects", func() Effect { return Effect{Parts: []Part{firstPart(false)}} })
-	script.RegisterComponent(func() Emitter { return Emitter{} })
+	script.RegisterComponent(func() Emitter { return Emitter{} }, script.WithIcon(icon.Sparkles))
 	script.Compile(New, Play, PlayAt, PlayAt3D, Effect{}, Part{}, Facing(""), EffectRef{}, Emitter{})
 }
 

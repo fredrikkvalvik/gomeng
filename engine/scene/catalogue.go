@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/icon"
 	"github.com/fredrikkvalvik/gomeng/engine/value"
 )
 
@@ -25,6 +26,7 @@ type componentType struct {
 	strict []strictField
 	in     string // see api.ComponentType
 	group  string // of the engine; empty for a type of a package
+	icon   string // see api.ComponentType
 }
 
 // strictField is a field that cannot have every value of its Go type.
@@ -56,42 +58,42 @@ const (
 // engineTypes is what EngineTypes returns.
 var engineTypes = func() *Catalogue {
 	c := &Catalogue{types: map[string]componentType{}}
-	add(c, in2D, "Sprite", Sprite{})
-	add(c, ofScripts, "Script", Script{})
-	add(c, in2D, "Text", Text{Text: "Text", Align: api.TextCenter})
-	add(c, in2D, "Camera", Camera{Zoom: 1})
-	add(c, in2D, "Fixed", Fixed{})
-	add(c, general, "Area", Area{})
-	add(c, general, "Realtime", Realtime{})
-	add(c, in2D, "DepthSort", DepthSort{})
-	add(c, in2D, "Projection", Projection{Right: api.Vec2{X: 1, Y: 0.5}, Down: api.Vec2{X: -1, Y: 0.5}}) // isometric
-	add(c, in3D, "Transform3D", Transform3D{Scale: api.Vec3{X: 1, Y: 1, Z: 1}})
-	add(c, in3D, "Facing", Facing{Turn: api.TurnUpright})
-	add(c, in3D, "Shape", Shape{Form: api.FormBox, Size: api.Vec3{X: 1, Y: 1, Z: 1}, Color: "#c8c8c8"})
-	add(c, in3D, "Model", Model{Rate: 1})
-	add(c, in3D, "Light", Light{Color: "#ffffff", Strength: 0.8, Shadows: true, Reach: 40})
-	add(c, in3D, "Shading", Shading{Lit: true, Shadow: true})
-	add(c, in3D, "Surroundings", Surroundings{Sky: "#8fb8de", Light: "#9aa2b4", Fog: "#8fb8de", FogStart: 20})
-	add(c, in3D, "Camera3D", Camera3D{Angle: 45, Height: 10, Far: 200, Screen: true})
-	add(c, in3D, "View3D", View3D{Size: api.Vec2{X: 160, Y: 90}})
-	add(c, in2D, "Tilemap", newTilemap())
-	add(c, ofInterface, "Panel", Panel{Size: api.Vec2{X: 100, Y: 60}})
-	add(c, ofInterface, "Button", Button{Size: api.Vec2{X: 80, Y: 20}})
-	add(c, ofInterface, "Window", Window{})
-	add(c, ofInterface, "Menu", Menu{})
-	add(c, ofInterface, "Theme", Theme{})
-	add(c, ofInterface, "Stack", Stack{Direction: api.DirectionColumn, Gap: 4, Padding: 8, Align: api.StackCenter})
-	add(c, ofInterface, "Anchor", Anchor{Side: api.SideCenter})
+	add(c, in2D, icon.Image, "Sprite", Sprite{})
+	add(c, ofScripts, icon.Icon{}, "Script", Script{})
+	add(c, in2D, icon.Type, "Text", Text{Text: "Text", Align: api.TextCenter})
+	add(c, in2D, icon.Video, "Camera", Camera{Zoom: 1})
+	add(c, in2D, icon.Pin, "Fixed", Fixed{})
+	add(c, general, icon.MousePointerClick, "Area", Area{})
+	add(c, general, icon.Timer, "Realtime", Realtime{})
+	add(c, in2D, icon.Layers, "DepthSort", DepthSort{})
+	add(c, in2D, icon.Diamond, "Projection", Projection{Right: api.Vec2{X: 1, Y: 0.5}, Down: api.Vec2{X: -1, Y: 0.5}}) // isometric
+	add(c, in3D, icon.Move3d, "Transform3D", Transform3D{Scale: api.Vec3{X: 1, Y: 1, Z: 1}})
+	add(c, in3D, icon.Rotate3d, "Facing", Facing{Turn: api.TurnUpright})
+	add(c, in3D, icon.Shapes, "Shape", Shape{Form: api.FormBox, Size: api.Vec3{X: 1, Y: 1, Z: 1}, Color: "#c8c8c8"})
+	add(c, in3D, icon.Box, "Model", Model{Rate: 1})
+	add(c, in3D, icon.Sun, "Light", Light{Color: "#ffffff", Strength: 0.8, Shadows: true, Reach: 40})
+	add(c, in3D, icon.Contrast, "Shading", Shading{Lit: true, Shadow: true})
+	add(c, in3D, icon.CloudSun, "Surroundings", Surroundings{Sky: "#8fb8de", Light: "#9aa2b4", Fog: "#8fb8de", FogStart: 20})
+	add(c, in3D, icon.Camera, "Camera3D", Camera3D{Angle: 45, Height: 10, Far: 200, Screen: true})
+	add(c, in3D, icon.PictureInPicture, "View3D", View3D{Size: api.Vec2{X: 160, Y: 90}})
+	add(c, in2D, icon.Grid3x3, "Tilemap", newTilemap())
+	add(c, ofInterface, icon.Square, "Panel", Panel{Size: api.Vec2{X: 100, Y: 60}})
+	add(c, ofInterface, icon.SquareMousePointer, "Button", Button{Size: api.Vec2{X: 80, Y: 20}})
+	add(c, ofInterface, icon.AppWindow, "Window", Window{})
+	add(c, ofInterface, icon.Menu, "Menu", Menu{})
+	add(c, ofInterface, icon.Palette, "Theme", Theme{})
+	add(c, ofInterface, icon.Rows3, "Stack", Stack{Direction: api.DirectionColumn, Gap: 4, Padding: 8, Align: api.StackCenter})
+	add(c, ofInterface, icon.Anchor, "Anchor", Anchor{Side: api.SideCenter})
 	return c
 }()
 
 // EngineTypes returns a catalogue with the components of the engine only.
 func EngineTypes() *Catalogue { return engineTypes }
 
-// add makes a struct of the engine available, in a group. The name is what scene files use;
+// add makes a struct of the engine available, in a group and with an icon. The name is what scene files use;
 // changing it breaks them. New components begin as a copy of start, and so do fields that a
 // file does not have.
-func add[T any](c *Catalogue, group, name string, start T) {
+func add[T any](c *Catalogue, group string, i icon.Icon, name string, start T) {
 	fields, err := value.EngineFields(reflect.TypeFor[T]())
 	if err != nil {
 		panic(fmt.Sprintf("scene: component %s: %v", name, err))
@@ -111,7 +113,7 @@ func add[T any](c *Catalogue, group, name string, start T) {
 	if name == "Script" {
 		fields = nil // they are those of the script
 	}
-	c.types[name] = componentType{group: group, in: value.NameOf(reflect.TypeFor[T]()), fields: fields, fresh: fresh, strict: strictIn(reflect.TypeFor[T](), fields), make: func() any {
+	c.types[name] = componentType{group: group, icon: i.Name(), in: value.NameOf(reflect.TypeFor[T]()), fields: fields, fresh: fresh, strict: strictIn(reflect.TypeFor[T](), fields), make: func() any {
 		data := start
 		return &data
 	}}
@@ -121,7 +123,7 @@ func add[T any](c *Catalogue, group, name string, start T) {
 func (c *Catalogue) With(packages []api.Component) *Catalogue {
 	all := maps.Clone(c.types)
 	for _, p := range packages {
-		all[p.Name] = componentType{in: p.In, make: p.Make, fields: p.Fields, fresh: p.Fresh, strict: strictIn(p.Type, p.Fields)}
+		all[p.Name] = componentType{in: p.In, icon: p.Icon, make: p.Make, fields: p.Fields, fresh: p.Fresh, strict: strictIn(p.Type, p.Fields)}
 	}
 	return &Catalogue{types: all}
 }
@@ -131,7 +133,7 @@ func (c *Catalogue) With(packages []api.Component) *Catalogue {
 func (c *Catalogue) Described(types []api.ComponentType) *Catalogue {
 	all := maps.Clone(c.types)
 	for _, t := range types {
-		all[t.Name] = componentType{in: t.In, fields: t.Fields, fresh: t.Fresh}
+		all[t.Name] = componentType{in: t.In, icon: t.Icon, fields: t.Fields, fresh: t.Fresh}
 	}
 	return &Catalogue{types: all}
 }
@@ -151,7 +153,7 @@ func (c *Catalogue) Groups() []Group {
 	types := map[string][]string{}
 	for _, name := range c.Names() {
 		group := c.types[name].group
-		if group == "" {
+		if c.FromPackage(name) {
 			group, _, _ = strings.Cut(name, ".")
 		}
 		types[group] = append(types[group], name)
@@ -186,6 +188,12 @@ func (c *Catalogue) Fields(name string) []api.FieldShape { return slices.Clone(c
 
 // In returns the Go struct of a type, as in an api.ComponentType.
 func (c *Catalogue) In(name string) string { return c.types[name].in }
+
+// Icon returns the name of the icon of a type, as in an api.ComponentType.
+func (c *Catalogue) Icon(name string) string { return c.types[name].icon }
+
+// FromPackage says if a type is not one of the engine.
+func (c *Catalogue) FromPackage(name string) bool { return c.types[name].group == "" }
 
 // New returns a new component.
 func (c *Catalogue) New(name string) (*Component, error) {
