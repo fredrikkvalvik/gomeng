@@ -13,4 +13,12 @@ cd my-game
 gomeng edit           # opens it in the editor
 ```
 
-[The guide](docs/guide.md#install-it) says what else your computer needs, how Go gets into the private repository, and how to make something with it. Its [examples](docs/guide.md#get-the-examples) are in the folder `examples`.
+To try a game that is there already, make a copy of an [example](docs/guide.md#the-examples):
+
+```sh
+gomeng new my-bird --example bird
+cd my-bird
+gomeng run            # plays it
+```
+
+[The guide](docs/guide.md#install-it) says what else your computer needs, how Go gets into the private repository, and how to make something with it.

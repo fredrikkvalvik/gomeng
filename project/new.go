@@ -7,10 +7,16 @@ import (
 	"embed"
 	"errors"
 	"fmt"
+	"go/format"
+	"go/parser"
+	"go/token"
 	"io/fs"
 	"os"
+	"path"
 	"path/filepath"
 	"runtime"
+	"slices"
+	"strconv"
 	"strings"
 	"text/template"
 
@@ -18,11 +24,11 @@ import (
 	"github.com/fredrikkvalvik/gomeng/engine/data"
 )
 
-// newGame is a small game. Files that end in .tmpl are filled in, and that ending also
-// keeps Go from compiling them here.
+// embedded has a small game, and what every new game gets besides its own files. Those are
+// filled in, and end in .tmpl.
 //
-//go:embed newgame
-var newGame embed.FS
+//go:embed newgame everygame
+var embedded embed.FS
 
 // engineModule is what every game requires.
 const engineModule = "github.com/fredrikkvalvik/gomeng"
@@ -41,7 +47,13 @@ func FolderName(title string) string {
 // not there, the game gets another, and note says so. If something fails, there is no new
 // folder.
 func New(ctx context.Context, dir, title string) (note string, err error) {
-	err = create(ctx, dir, title, func(ctx context.Context, dir string) (err error) {
+	return NewFrom(ctx, dir, title, "")
+}
+
+// NewFrom is New with a copy of an example of the engine, by its name, instead of the small
+// game. Without a name, it is the small one.
+func NewFrom(ctx context.Context, dir, title, example string) (note string, err error) {
+	err = create(ctx, dir, title, example, func(ctx context.Context, dir string) (err error) {
 		note, err = getEngine(ctx, dir, Program())
 		return err
 	})
@@ -60,8 +72,8 @@ func getEngine(ctx context.Context, dir, program string) (note string, err error
 	return note, nil
 }
 
-// create is New with another way to require the engine.
-func create(ctx context.Context, dir, title string, require func(ctx context.Context, dir string) error) (err error) {
+// create is NewFrom with another way to require the engine.
+func create(ctx context.Context, dir, title, example string, require func(ctx context.Context, dir string) error) (err error) {
 	defer func() {
 		if err != nil {
 			err = fmt.Errorf("make a new game: %w", err)
@@ -90,10 +102,20 @@ func create(ctx context.Context, dir, title string, require func(ctx context.Con
 	}
 	defer os.RemoveAll(temporary)
 	made := filepath.Join(temporary, name)
-	if err := write(made, name, strings.TrimSpace(title)); err != nil {
+	if err := writeFiles(made, map[string][]byte{"go.mod": fmt.Appendf(nil, "module %s\n\ngo %s\n", name, goVersion())}); err != nil {
 		return err
 	}
 	if err := require(ctx, made); err != nil {
+		return err
+	}
+	from, err := smallGame()
+	if example != "" {
+		from, err = exampleOf(ctx, made, example)
+	}
+	if err != nil {
+		return err
+	}
+	if err := write(made, name, strings.TrimSpace(title), from); err != nil {
 		return err
 	}
 	if err := runGo(ctx, made, "mod", "tidy"); err != nil {
@@ -105,34 +127,70 @@ func create(ctx context.Context, dir, title string, require func(ctx context.Con
 	return os.Rename(made, dir)
 }
 
-// write puts the files of a new game in dir.
-func write(dir, module, title string) error {
+// goVersion returns the version of Go that this program was made with.
+func goVersion() string {
 	version, _, _ := strings.Cut(strings.TrimPrefix(runtime.Version(), "go"), " ")
-	names := struct{ Module, Go string }{module, version}
-	settings := api.NewGameSettings()
-	settings.Title, settings.Version, settings.Start = title, 1, api.RefTo[api.SceneRef]("main")
-	settings.PlayerFolder = module + "-" + strings.ToLower(rand.Text()[:4]) // two games can have the same title
-	inFile, err := data.EncodeSettings(settings)
+	return version
+}
+
+// original is a game that a new one is a copy of.
+type original struct {
+	files  fs.FS
+	module string // what the import paths of its packages begin with
+}
+
+func smallGame() (original, error) {
+	files, err := fs.Sub(embedded, "newgame")
+	return original{files, engineModule + "/project/newgame"}, err
+}
+
+// exampleOf returns an example of the engine that the game in a folder requires, so that the
+// two fit.
+func exampleOf(ctx context.Context, dir, name string) (original, error) {
+	e, err := EngineOf(ctx, dir)
 	if err != nil {
-		return err
+		return original{}, err
 	}
-	files := map[string][]byte{"go.mod": fmt.Appendf(nil, "module %s\n\ngo %s\n", module, version), api.SettingsTable: inFile}
-	err = fs.WalkDir(newGame, "newgame", func(path string, entry fs.DirEntry, err error) error {
-		if err != nil || entry.IsDir() {
-			return err
+	examples := filepath.Join(e.folder, "examples")
+	there, err := os.ReadDir(examples)
+	if err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return original{}, err
+	}
+	var names []string
+	for _, entry := range there {
+		if entry.IsDir() && Is(filepath.Join(examples, entry.Name())) == nil {
+			names = append(names, entry.Name())
 		}
-		content, err := newGame.ReadFile(path)
+	}
+	if len(names) == 0 {
+		return original{}, errors.New("this engine has no examples")
+	}
+	if !slices.Contains(names, name) { // so a name cannot lead out of the folder either
+		return original{}, fmt.Errorf("there is no example %q, only %s", name, strings.Join(names, ", "))
+	}
+	return original{os.DirFS(filepath.Join(examples, name)), engineModule + "/examples/" + name}, nil
+}
+
+// write puts the files of a new game in dir, all but go.mod.
+func write(dir, module, title string, from original) error {
+	files := map[string][]byte{}
+	err := fs.WalkDir(from.files, ".", func(name string, entry fs.DirEntry, err error) error {
+		switch {
+		case err != nil:
+			return err
+		case entry.IsDir() && name == Dir:
+			return fs.SkipDir
+		case !entry.Type().IsRegular() || entry.Name() == ".DS_Store":
+			return nil
+		case strings.HasSuffix(name, ".local.toml"): // one person's settings of the editor
+			return nil
+		}
+		content, err := fs.ReadFile(from.files, name)
+		if err == nil && path.Ext(name) == ".go" {
+			content, err = withModule(content, from.module, module)
+		}
 		if err != nil {
-			return err
-		}
-		name, filled := strings.CutSuffix(strings.TrimPrefix(path, "newgame/"), ".tmpl")
-		if filled {
-			if content, err = fill(content, names); err != nil {
-				return err
-			}
-		}
-		if name == "gitignore" {
-			name = ".gitignore" // Go leaves files with a dot out of what it embeds
+			return fmt.Errorf("copy %s: %w", name, err)
 		}
 		files[name] = content
 		return nil
@@ -140,6 +198,56 @@ func write(dir, module, title string) error {
 	if err != nil {
 		return err
 	}
+
+	for name, pattern := range map[string]string{".gitignore": "gitignore", "mise.toml": "mise.toml"} {
+		text, err := embedded.ReadFile("everygame/" + pattern + ".tmpl")
+		if err != nil {
+			return err
+		}
+		if files[name], err = fill(text, struct{ Go string }{goVersion()}); err != nil {
+			return err
+		}
+	}
+
+	settings, err := data.LoadSettings(from.files)
+	if err != nil {
+		return err
+	}
+	settings.Title, settings.Version = title, 1
+	settings.PlayerFolder = module + "-" + strings.ToLower(rand.Text()[:4]) // two games can have the same title
+	if files[api.SettingsTable], err = data.EncodeSettings(settings); err != nil {
+		return err
+	}
+	return writeFiles(dir, files)
+}
+
+// withModule returns code that imports packages of its own game from another module.
+func withModule(code []byte, from, to string) ([]byte, error) {
+	files := token.NewFileSet()
+	file, err := parser.ParseFile(files, "", code, parser.ImportsOnly)
+	if err != nil {
+		return nil, err
+	}
+	changed := false
+	for _, spec := range slices.Backward(file.Imports) { // so that the places of the others stay right
+		imported, err := strconv.Unquote(spec.Path.Value)
+		if err != nil {
+			return nil, err
+		}
+		if below, ok := strings.CutPrefix(imported, from+"/"); ok {
+			at := files.Position(spec.Path.Pos()).Offset
+			code = slices.Concat(code[:at], []byte(strconv.Quote(to+"/"+below)), code[at+len(spec.Path.Value):])
+			changed = true
+		}
+	}
+	if !changed {
+		return code, nil
+	}
+	return format.Source(code) // which also sorts them again
+}
+
+// writeFiles puts files in a folder. Their names have slashes.
+func writeFiles(dir string, files map[string][]byte) error {
 	for name, content := range files {
 		path := filepath.Join(dir, filepath.FromSlash(name))
 		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {

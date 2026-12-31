@@ -301,3 +301,5 @@ Choices made after [the brief](brief.md). Where they differ, this file wins.
 | What a system draws is no entity. It lists pictures, as it lists sounds, and the engine draws them. | An entity is what a person made and can see in the editor. A system can keep thousands of its own in any form. |
 | The folder on the player's computer is the `PlayerFolder` of the settings, and not an ID. The editor does not show it. | Owner's choice. It has the log and what packages keep, not only saved games. Nobody needs to change it, and players would lose what is there. |
 | A particle effect is data with a workbench, in a package. | Effects belong to a game. One makes them by looking at them. |
+| `gomeng new --example` takes the example out of the engine that the game gets, and `gomeng` has none inside. | The two always fit, and no list of names has to be kept. |
+| The small game of `gomeng new` is a real game in `project/newgame`, copied the same way as an example. | One way for both, and Go checks and tests its code here. |

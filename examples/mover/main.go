@@ -1,7 +1,4 @@
 // Mover is the smallest game: one sprite, moved by one script.
-//
-//	mise run dev       scripts reload when saved
-//	mise run release   scripts are compiled in
 package main
 
 import (

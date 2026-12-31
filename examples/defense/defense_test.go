@@ -578,7 +578,7 @@ func TestMovesToANewVersion(t *testing.T) {
 // How long an update takes with 100 enemies and 30 towers that shoot at them, for
 // a budget of 16 ms:
 //
-//	go test -tags dev ./examples/defense -run '^$' -bench .
+//	go test -tags dev -run '^$' -bench .
 func BenchmarkUpdate(b *testing.B) {
 	d := &defender{gametest.StartAt(b, scripts.Host(), "main"), b}
 	crowd := make([]string, 110) // some fall before all have come

@@ -36,7 +36,7 @@
 
 [Plan 033](plans/033-releases.md) is the first part of milestone 8. It turns a game into one file for Linux and one for Windows. It is built and waits for the owner's review, above all on a real Windows computer: exported games have only been tried in a Linux container and on a Mac.
 
-[Plan 034](plans/034-new-projects.md) is the second part: **New Project…** in the editor, `gomeng new`, and a chapter in the guide about a first game. It is built and waits for the owner's review. The engine is in the private repository `github.com/fredrikkvalvik/gomeng`, and new games get it from there.
+[Plan 034](plans/034-new-projects.md) is the second part: **New Project…** in the editor, `gomeng new`, and a chapter in the guide about a first game. It is built and waits for the owner's review. The engine is in the private repository `github.com/fredrikkvalvik/gomeng`, and new games get it from there. `gomeng new --example` came later: the new game is a copy of an example. It is built and waits for the owner's review too.
 
 [Plan 035](plans/035-raylib.md) replaces Ebitengine with raylib. It is built and waits for the owner's review, above all on Windows, where it has never run. 
 

@@ -70,7 +70,17 @@ It ends when you close the window of the game, or press Ctrl+C in the terminal.
 
 ## Get the examples
 
-Gomeng comes with a few [games to try and learn from](#the-examples), and many chapters of this guide use one of them. They are in the folder of Gomeng itself. You also need [mise](https://mise.jdx.dev), which installs the right version of Go and runs the commands of the project:
+Gomeng comes with a few [games to try and learn from](#the-examples). This makes a new game that is a copy of one, here of `bird`, and starts it:
+
+```sh
+gomeng new my-bird --example bird
+cd my-bird
+gomeng run
+```
+
+The copy is a game of your own. Open it with `gomeng edit`, and change whatever you like.
+
+Many chapters of this guide use an example in the folder of Gomeng itself. To follow them, get that folder. You also need [mise](https://mise.jdx.dev), which installs the right version of Go and runs the commands of the project:
 
 ```sh
 git clone https://github.com/fredrikkvalvik/gomeng
@@ -542,7 +552,7 @@ gomeng test
 
 The last command shows whether the game still works. `gomeng update` never gives a game an older engine than it has.
 
-The program and the engine of a game talk to each other, so they have to fit. If they do not, `gomeng edit` and `gomeng export` say so, and what to do. The examples always have the engine that is in the same folder as they are, so there is nothing to update.
+The program and the engine of a game talk to each other, so they have to fit. If they do not, `gomeng edit` and `gomeng export` say so, and what to do. The examples in the folder of Gomeng always have the engine that is in there too, so there is nothing to update.
 
 ## Scripts that work together
 
@@ -5084,10 +5094,11 @@ Go keeps compiled code in a cache of its own, which all Go projects share. It ca
 
 ## Running without the editor
 
-All commands of `gomeng` work in the folder of a game and in every folder inside of it. With a folder behind them, as in `gomeng run examples/bird`, they take the game in there.
+`gomeng new` makes a game. The other commands work in the folder of a game and in every folder inside of it. With a folder behind them, as in `gomeng run examples/bird`, they take the game in there.
 
 | Command | What it does |
 |---|---|
+| `gomeng new <folder>` | Makes a small game in a new folder. With the name of an example, as in `gomeng new my-bird --example bird`, the game is a copy of [that one](#the-examples). |
 | `gomeng run` | Plays the game. Scripts still update when you save them. |
 | `gomeng generate script <name>` | Makes a file with a new script, as in `gomeng generate script Bird`. It works on the game that you are in. `gomeng gen` is short for `gomeng generate`. |
 | `gomeng test` | Runs its [tests](#testing-a-game) |
@@ -5116,7 +5127,7 @@ CGO_ENABLED=0 go run -tags dev .
 | `defense` | A whole game: a tower defense with a deck of cards. Win by surviving six waves. Its cards, towers and enemies are data. |
 | `ferry` | A whole game in [2D and 3D](#a-game-in-2d-and-3d-ferry): bring twelve people home by boat before the sun sets |
 
-Each is a folder in `examples`.
+Each is a folder in `examples`. To begin a game of your own with one, give its name to `gomeng new`, as in `gomeng new my-bird --example bird`.
 
 ## How it works inside
 
