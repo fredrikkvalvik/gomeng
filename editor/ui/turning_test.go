@@ -7,6 +7,7 @@ import (
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
+	"github.com/fredrikkvalvik/gomeng/protocol"
 )
 
 func TestTheCloserTheLargerTheSteps(t *testing.T) {
@@ -40,4 +41,20 @@ func TestTheDialOfAHandleThatTurns(t *testing.T) {
 	assert.Equal(t, valueOf(45.), g.turnedTo(valueOf(api.Vec2{X: 10, Y: 11})), "what the user reads")
 	g.value = valueOf(api.Vec2{X: 20}.Rotated(12))
 	assert.Equal(t, valueOf(12.), g.turnedTo(g.value), "nobody has dragged it")
+}
+
+// What a drag changes can turn the plane that its handle is on.
+func TestADraggedHandleStaysUnderThePointer(t *testing.T) {
+	handleOn := func(x, y api.Vec3) *gripped {
+		mark := api.ToolMark{ID: "Up", Kind: api.ToolHandle, Points: []api.Vec3{{X: 20}}, Plane: &api.Plane{X: x, Y: y}, Turns: true}
+		view := toolView{toolSpace: toolSpace{flat: scene.Matrix{A: 1, D: 1}}, box: &toolbox{}, marks: []api.ToolMark{mark}}
+		p := &gripped{gizmos: func(*protocol.Placement) []gizmo { return nil }, tools: func() []toolView { return []toolView{view} }}
+		p.newest, p.shown.scale = &protocol.Picture{}, 1
+		return p
+	}
+	p := handleOn(api.Vec3{X: 1}, api.Vec3{Y: 1})
+	held := p.selectedGrips()[0]
+	turned := handleOn(api.Vec3{Y: 1}, api.Vec3{X: -1})
+	turned.held = &gripDrag{grip: held, at: held.at, now: valueOf(api.Vec2{Y: 20})}
+	assert.Equal(t, []api.Vec2{{Y: 20}}, turned.selectedGrips()[0].line)
 }

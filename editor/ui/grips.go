@@ -45,6 +45,9 @@ func (p *gripped) selectedGrips() (all []grip) {
 	for _, g := range shown {
 		if p.held != nil && p.held.id == g.id {
 			g.value = p.held.now
+			if g.kind == gizmoPlace {
+				g.at = p.held.at // what the drag changes can turn its plane
+			}
 		}
 		if at := p.placeOf(g); at != nil {
 			all = append(all, g.grips(at, p.shown)...)
