@@ -22,24 +22,33 @@ func newToolbox(name string, stays bool) *toolbox {
 // isIn says if a control or a mark is in a group.
 func isIn(id, group string) bool { return strings.HasPrefix(id, group+"/") }
 
-// faints returns a function that says which marks only show where they are: those in a section that
-// is not the selected one. Call it with the mu of the workbench held.
-func (b *toolbox) faints() func(id string) bool {
-	now := b.section.Get()
-	var others []string
-	there := false
+// sections are those of a tool, by their IDs.
+type sections struct {
+	selected string
+	others   []string // without those that the selected one is inside of; none if that is gone
+}
+
+// sections returns those that there are now. Call it with the mu of the workbench held.
+func (b *toolbox) sections() sections {
+	s, there := sections{selected: b.section.Get()}, false
 	for _, c := range b.look.Controls {
 		switch {
 		case c.Kind != api.ToolGroup:
-		case c.ID == now:
+		case c.ID == s.selected:
 			there = true
-		case !isIn(now, c.ID): // or else the selected one is inside of it
-			others = append(others, c.ID)
+		case !isIn(s.selected, c.ID):
+			s.others = append(s.others, c.ID)
 		}
 	}
-	return func(id string) bool {
-		return there && !isIn(id, now) && slices.ContainsFunc(others, func(group string) bool { return isIn(id, group) })
+	if !there {
+		s.others = nil
 	}
+	return s
+}
+
+// isFaint says if a mark only shows where it is: one in another section than the selected one.
+func (s sections) isFaint(id string) bool {
+	return !isIn(id, s.selected) && slices.ContainsFunc(s.others, func(other string) bool { return isIn(id, other) })
 }
 
 // selectSection gives the gizmos to a section of an open tool, or to all of them if it is empty.
@@ -53,9 +62,9 @@ func (m *workbench) selectSection(tool, id string) bool {
 	}
 	box.section.Set(id)
 	// What cannot be seen well is not selected either, or a key could delete it.
-	faint := box.faints()
+	now := box.sections()
 	box.selected = slices.DeleteFunc(slices.Clone(box.selected), func(name string) bool {
-		return slices.ContainsFunc(box.look.Marks, func(m api.ToolMark) bool { return m.Name == name && faint(m.ID) })
+		return slices.ContainsFunc(box.look.Marks, func(m api.ToolMark) bool { return m.Name == name && now.isFaint(m.ID) })
 	})
 	m.tools.looks++
 	m.mu.Unlock()
