@@ -21,7 +21,8 @@ func init() {
 			}
 		})
 		w.Command("Delete", script.Shortcut{}, func(t *script.Tool, e *Effect) {
-			if at := selected(t, e); at >= 0 {
+			// With a handle selected too, the user means that, and it cannot be deleted.
+			if at := selected(t, e); at >= 0 && len(t.Selected()) == 1 {
 				e.Parts = slices.Delete(e.Parts, at, at+1)
 			}
 		})

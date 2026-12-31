@@ -3789,7 +3789,7 @@ The cone ends where a particle gets to in its **Lifetime**, if there is no **Gra
 
 Soft round images look best for fire and smoke: white, and see-through towards the edge. **Color** gives them their color. Make them about as large as they are shown, because large images take longer to draw.
 
-In the menu **Effect** of the workbench, **Duplicate** copies the selected part, and **Delete** removes it, as the key Delete does.
+In the menu **Effect** of the workbench, **Duplicate** copies the selected part, and **Delete** removes it, as the key Delete does. After you have clicked a point of the box or the cone, both do nothing until you click the part on the left again.
 
 ### Something that burns all the time
 

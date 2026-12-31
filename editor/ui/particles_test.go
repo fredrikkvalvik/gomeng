@@ -105,6 +105,8 @@ func TestShapeAnEffect(t *testing.T) {
 		assert.Equal(t, script.Vec3{Y: -1}, fire().Direction)
 		e.Drag(editortest.InPreview(1, 1), editortest.InPreview(2, 1.5))
 		assert.Equal(t, script.Vec3{X: 4, Y: 3}, fire().Area)
+		e.Press("backspace")
+		assert.Len(t, listOf[particles.Part](t, boom, "Parts"), 2, "a handle cannot be deleted, and the part is not meant")
 		e.Click(editortest.InPreview(4, 2))
 		e.Panel("Part", func(part *editortest.Scope) {
 			assert.Equal(t, "fire", part.Value("Name"))
