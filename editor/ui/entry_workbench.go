@@ -29,6 +29,7 @@ func (w entryWork) Uses() ([]session.Use, error) { return w.project.Uses() }
 
 // openWorkbench opens the workbench of an entry. If it is open already, it comes to the front.
 func (m *model) openWorkbench(at session.Place) {
+	m.finder.open.Set(false) // the user goes on in the other window
 	if owner := m.session().OwnerOf(at.Table, at.Key); owner != nil {
 		for _, w := range m.windows() {
 			if w.owner == owner {

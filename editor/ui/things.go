@@ -180,6 +180,10 @@ func (m *model) canEditEntry(of thing) error {
 	if err := m.canAddEntry(of); err != nil {
 		return err
 	}
+	return m.isEntry(of)
+}
+
+func (m *model) isEntry(of thing) error {
 	if of.at.Key == "" {
 		return errors.New("select an entry first")
 	}

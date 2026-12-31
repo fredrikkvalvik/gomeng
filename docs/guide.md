@@ -3671,7 +3671,7 @@ The towers in `examples/defense` have a trajectory, `Flight`. The balls of the c
 
 ### The workbench of an entry
 
-A preview above the values is small, and it goes away when you select something else. So every entry also has a **workbench**: a window for working on that one entry, next to the main window of the editor. To open it, select the entry and click the button with a small window on it, to the right of the name of its table in the inspector.
+A preview above the values is small, and it goes away when you select something else. So every entry also has a **workbench**: a window for working on that one entry, next to the main window of the editor. To open it, select the entry and click the button with a small window on it, to the right of the name of its table in the inspector, or press Cmd+E. That also works in [Go to anything](#working-in-the-editor), without selecting the entry first.
 
 In the middle of a workbench is its **surface**, which shows the preview, large. Around it are **panels**. One of them is the **Inspector**, with the values and tools of the entry. If the table has no preview, the inspector is in the middle. A game can have [panels of its own](#making-a-workbench) for a type of data. The towers of `examples/defense` do.
 
@@ -5552,6 +5552,7 @@ If something cannot be done, the reason is below the list.
 | Shift+Cmd+N | Adds a child to the selected entity |
 | Cmd+D | Duplicates what is selected: an entity, an entry, a row of a list, or a scene |
 | Cmd+R | Renames the selected entity or entry |
+| Cmd+E | Opens the [workbench](#the-workbench-of-an-entry) of the selected entry |
 | Cmd+P | Goes to anything, see above |
 | Cmd+F | Goes to the search field above the list |
 | Option+Cmd+Left, Option+Cmd+Right | Goes back to where you were, and forward again |

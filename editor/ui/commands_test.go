@@ -2,6 +2,7 @@ package ui_test
 
 import (
 	"path/filepath"
+	"slices"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -114,7 +115,7 @@ func TestUndoTakesBackEveryCommand(t *testing.T) {
 			t.Run(kind+"/"+c.ID, func(t *testing.T) {
 				editortest.Run(t, threes, func(t *testing.T, e *editortest.Editor) {
 					in := inMenuOf[kind]
-					if c.Stays || kind == "window" || c.ID == "go" || c.ID == "uses" {
+					if c.Stays || kind == "window" || slices.Contains([]string{"go", "uses", "workbench"}, c.ID) {
 						before := scenesAndData(t, e)
 						in(e, c.Label)
 						assert.Equal(t, before, scenesAndData(t, e))

@@ -126,6 +126,21 @@ func TestTheFinderSaysWhereAFileIsUsed(t *testing.T) {
 	})
 }
 
+func TestOpenAWorkbenchFromTheFinder(t *testing.T) {
+	onEachSystem(t, threes, func(t *testing.T, e *editortest.Editor, main string) {
+		find(e, "cannon")
+		assert.True(t, e.Sees(main+"E Open Workbench"))
+		e.Press("cmd+e")
+		assert.False(t, e.Sees("Go to Anything"))
+		assert.Equal(t, "towers cannon – game – Gomeng", e.Front())
+		e.Workbench("towers", "cannon", func(*editortest.Entry) {})
+
+		find(e, "cannon")
+		e.Press("cmd+e")
+		assert.Len(t, e.Windows(), 2, "it is open already")
+	})
+}
+
 // What is new has a row in the project, so the finder makes room for that.
 func TestMakeASceneFromTheFinder(t *testing.T) {
 	editortest.Run(t, threes, func(t *testing.T, e *editortest.Editor) {

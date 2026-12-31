@@ -68,6 +68,7 @@ func (m *model) register() {
 		renameVerb.with(m.canEditEntry, m.typeKey).takes(func(of thing, key string) error { return m.renameEntry(of.at.Table, of.at.Key, key) }),
 		moveUpVerb.with(m.canEditEntry, m.moveEntry(-1)),
 		moveDownVerb.with(m.canEditEntry, m.moveEntry(1)),
+		command{id: "workbench", label: "Open Workbench", keys: mainKey("e"), apart: true, can: m.isEntry, do: func(of thing) { m.openWorkbench(of.at) }},
 	)
 	m.commands.on(aTable, addVerb.with(m.canAddEntry, m.addEntry))
 	m.rowCommands()

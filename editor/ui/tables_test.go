@@ -24,7 +24,7 @@ func inTowers(t *testing.T, project editortest.Project, test func(t *testing.T, 
 func TestTheMenusOfATable(t *testing.T) {
 	inTowers(t, yard, func(t *testing.T, e *editortest.Editor, towers *editortest.Table) {
 		enabled := func() (items []string) {
-			for _, item := range []string{"Add", "Duplicate", "Delete", "Rename", "Move Up", "Move Down"} {
+			for _, item := range []string{"Add", "Duplicate", "Delete", "Rename", "Move Up", "Move Down", "Open Workbench"} {
 				if !towers.IsDisabled(item) {
 					items = append(items, item)
 				}
@@ -33,7 +33,7 @@ func TestTheMenusOfATable(t *testing.T) {
 			return items
 		}
 		towers.RightClick("archer")
-		assert.Equal(t, []string{"Add", "Duplicate", "Delete", "Rename", "Move Up", "Move Down"}, enabled())
+		assert.Equal(t, []string{"Add", "Duplicate", "Delete", "Rename", "Move Up", "Move Down", "Open Workbench"}, enabled())
 		e.Write("data/towers.toml", "format = 1\n")
 		towers.RightClick(editortest.Beside("Key", 0, 60))
 		assert.Equal(t, []string{"Add"}, enabled(), "there is no entry")
