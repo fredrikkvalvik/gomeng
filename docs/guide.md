@@ -442,7 +442,7 @@ What the file leaves out has its usual value, which the editor shows in grey.
 | Setting | See |
 |---|---|
 | **Title** | The text at the top of the window |
-| **ID**, **Version** | [Where a game saves](#where-it-is-on-the-computer), and [what to do before you export](#before-you-export) |
+| **Version** | [What to do before you export](#before-you-export) |
 | **Width**, **Height**, **UnitPixels**, **Filter**, **SmallScreen**, **WholeSteps** | [Choosing a look](#choosing-a-look) |
 | **Start** | The scene that players start in |
 | **Global** | [The global scene](#going-to-another-scene), if the game has one |
@@ -4508,7 +4508,7 @@ saves.Store(ctx, "progress", Progress{Gold: b.Gold})
 
 ### Where it is on the computer
 
-All of this is in a folder on the player's computer. Its name is the **ID** in the [settings](#the-settings-of-a-game) of the game. A game that you make with Gomeng has one already, such as `coin-hunt-k3f9`. Do not change it once somebody plays the game.
+All of this is in a folder on the player's computer. Its name is the `id` in `game.toml`. A game that you make with Gomeng has one already, such as `coin-hunt-k3f9`. Do not change it once somebody plays the game.
 
 On a Mac, the files are then in `~/Library/Application Support/coin-hunt-k3f9`, and on Linux in `~/.config/coin-hunt-k3f9`. How loud the player wants the game, set with `sound.SetVolume`, is remembered there too. On Windows, look in `%AppData%\coin-hunt-k3f9`.
 
@@ -4617,7 +4617,6 @@ You can make all of them on any computer. The Mac one is a plain program for you
 Look at these in the [settings of the game](#the-settings-of-a-game):
 
 - `Title` is what the player sees at the top of the window.
-- `ID` says where the game [saves](#where-it-is-on-the-computer). Without it, nothing can be stored.
 - `Version` is a whole number. Raise it with every version that you give to players. It is in the [log](#when-a-player-has-a-problem), so you know which one a player has.
 
 ### What it checks

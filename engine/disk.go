@@ -21,7 +21,7 @@ type disk struct {
 }
 
 var (
-	errNoID = errors.New("the game has no ID in its settings, so there is no place to save")
+	errNoID = errors.New("the game has no id in game.toml, so there is no place to save")
 	errName = errors.New("must be a folder, a slash and a file")
 )
 

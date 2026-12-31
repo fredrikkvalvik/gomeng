@@ -211,7 +211,7 @@ Code never names data. A field with a type of reference says to what it points, 
 
 ### Settings of the game
 
-`api.GameSettings` are the title, the screen, the scenes and so on, in `game.toml`. They are a table of data with one entry, called `api.SettingsTable`, so that the form, undo, saving and references need nothing of their own. `data/settings.go` has what differs: the file is in the game's folder and has no `[[entry]]`, and the engine gives the type to `Host.Types` with `AddSettings`. `engine.Run` reads them with `LoadSettings` and refuses a game without them. When they change in the editor, the game starts over, and `useSettings` applies them.
+`api.GameSettings` are the title, the screen, the scenes and so on, in `game.toml`. They are a table of data with one entry, called `api.SettingsTable`, so that the form, undo, saving and references need nothing of their own. `data/settings.go` has what differs: the file is in the game's folder and has no `[[entry]]`, and the engine gives the type to `Host.Types` with `AddSettings`. `engine.Run` reads them with `LoadSettings` and refuses a game without them. When they change in the editor, the game starts over, and `useSettings` applies them. The tag `hidden:"true"`, which is `FieldShape.Hidden`, keeps a field of the engine out of the editor's forms: the `ID` is only in the file.
 
 ### Previews
 

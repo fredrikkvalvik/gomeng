@@ -9,10 +9,14 @@ import (
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 )
 
-// EngineFields describes the fields of a struct of the engine that is in scenes. It leaves
-// out those that cannot be described.
+// EngineFields describes the fields of a struct of the engine that is in scenes, or of the
+// GameSettings. It leaves out those that cannot be described.
 func EngineFields(t reflect.Type) ([]api.FieldShape, error) {
 	fields := NewShapes().FieldsOf(t)
+	for i, known := range fields {
+		f, _ := t.FieldByName(known.Name)
+		fields[i].Hidden = f.Tag.Get("hidden") == "true"
+	}
 	return fields, addLimits(t, fields)
 }
 

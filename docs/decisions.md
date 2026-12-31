@@ -299,4 +299,5 @@ Choices made after [the brief](brief.md). Where they differ, this file wins.
 | A package brings its data, tools and workbench with the same API as the scripts of a game. | It can be plugged in and out, and the editor knows no package by name. |
 | Scripts stay interpreted in dev builds, although that needs a border to compiled code. | Owner's choice. A script changes while the game runs, without a build. The sharp corners are for the engine to handle, not for games. |
 | What a system draws is no entity. It lists pictures, as it lists sounds, and the engine draws them. | An entity is what a person made and can see in the editor. A system can keep thousands of its own in any form. |
+| The editor does not show the `ID` of a game. | Owner's choice. Nobody needs to change it, and players would lose what they have saved. |
 | A particle effect is data with a workbench, in a package. | Effects belong to a game. One makes them by looking at them. |

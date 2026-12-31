@@ -64,7 +64,7 @@ func TestDiskForPackages(t *testing.T) {
 	assert.Empty(t, logs.String())
 	assert.False(t, disk.Write("sound/volume", nil))
 	assert.False(t, disk.Write("sound/volume", nil))
-	assert.Equal(t, 1, strings.Count(logs.String(), "the game has no ID in its settings"), logs.String())
+	assert.Equal(t, 1, strings.Count(logs.String(), "the game has no id in game.toml"), logs.String())
 
 	g.disk = diskIn(t.TempDir())
 	assert.True(t, disk.Write("sound/volume", []byte("loud")))

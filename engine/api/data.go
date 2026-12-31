@@ -79,6 +79,8 @@ type FieldShape struct {
 	// Limits is for the number, or for each number of a vector, of a component or of the
 	// GameSettings. It is nil if it has none.
 	Limits *Limits
+	// Hidden is for a field of the engine that is only in the file. The editor does not show it.
+	Hidden bool
 }
 
 // Limits says between which values a number can be.

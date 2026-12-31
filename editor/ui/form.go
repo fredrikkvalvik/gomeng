@@ -140,8 +140,8 @@ func (m *workbench) showEntry(t session.Table) []row {
 // caller knows: the key, and how the rows are to look.
 func (f *form) addField(of target, path []string, as rowSpec) {
 	known, ok := of.all.At(of.types, path...)
-	if !ok {
-		return // it is from before the scripts changed
+	if !ok || known.Hidden {
+		return // it is from before the scripts changed, or only for the file
 	}
 	as.name, as.path = known.Name, strings.Join(path, "/")
 	switch _, blocks := blockShape(known.Shape); {
