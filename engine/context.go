@@ -144,11 +144,14 @@ func (e scriptEntity) Map() (api.Map, bool) {
 	return scriptMap{maps[0], e}, true
 }
 
-func (e scriptEntity) Tint() api.Color { return colorOf(e.entity.Transform.Tint) }
+func (e scriptEntity) Tint() api.Color { return e.entity.Transform.Tint.Color() }
 
 func (e scriptEntity) SetTint(c api.Color) {
 	e.game.changes()
-	e.entity.Transform.Tint = textOf(c)
+	e.entity.Transform.Tint = c.Hex()
+	if c == (api.Color{R: 1, G: 1, B: 1, A: 1}) {
+		e.entity.Transform.Tint = "" // white changes nothing, so it needs no place in the file
+	}
 }
 
 func (e scriptEntity) Hidden() bool { return e.entity.Transform.Hidden }

@@ -68,9 +68,9 @@ type Looker struct {
 	Keys     []string
 	Above    script.EntityRef `optional:"true"` // the parent
 
-	Zoom  float64     // for the Camera on the same entity; 0 to leave it
-	Color string      // for the Text; empty to leave it
-	Side  script.Side // for the Anchor; empty to leave it
+	Zoom  float64         // for the Camera on the same entity; 0 to leave it
+	Color script.HexColor // for the Text; empty to leave it
+	Side  script.Side     // for the Anchor; empty to leave it
 }
 
 func (l *Looker) ScriptName() string { return "Looker" }

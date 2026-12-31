@@ -160,6 +160,7 @@ type Shape struct {
 	Block    int        // of a KindStruct that is a block: index in Types.Blocks, from 1
 	Refers   RefKind    // of a Reference: what it points to
 	Choices  []string   // of a KindString that can only be one of these
+	Color    bool       // a KindString that is a HexColor
 }
 
 // Numbers returns how many numbers a Vec2 or a Vec3 has, and 0 for anything else. Only a

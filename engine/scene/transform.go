@@ -18,8 +18,8 @@ type Transform struct {
 	// be pointed at. Its scripts run.
 	Hidden bool
 	// Tint is a color that everything the entity and what moves with it shows is multiplied
-	// with: #rrggbb, or #rrggbbaa to fade it. Empty or white changes nothing.
-	Tint string
+	// with. One that is see-through fades it. Empty or white changes nothing.
+	Tint api.HexColor
 }
 
 // NewTransform returns a transform that changes nothing.

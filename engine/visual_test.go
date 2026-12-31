@@ -93,7 +93,7 @@ func TestCamera(t *testing.T) {
 func TestText(t *testing.T) {
 	f := newFonts(anywhere{}, false)
 	words := &scene.Text{Text: "Hello", Size: 20, Color: "#ffcc0080", Align: api.TextLeft}
-	require.NoError(t, f.check(words))
+	require.NoError(t, f.load(words.Font))
 	left := f.visual(words, 1).area()
 	assert.Zero(t, left.Min.X)
 	assert.Greater(t, left.Max.X, 30.0)
@@ -107,12 +107,7 @@ func TestText(t *testing.T) {
 	words.Text = ""
 	assert.Nil(t, f.visual(words, 1))
 
-	for wrong, broken := range map[string]scene.Text{
-		"#ffcc00":   {Size: 20, Color: "red", Align: api.TextLeft},
-		"load font": {Size: 20, Color: "#ffffff", Align: api.TextLeft, Font: api.RefTo[api.FontRef]("missing.ttf")},
-	} {
-		assert.ErrorContains(t, f.check(&broken), wrong)
-	}
+	assert.ErrorContains(t, f.load(api.RefTo[api.FontRef]("missing.ttf")), "load font")
 }
 
 func TestTheScreenFitsInTheWindow(t *testing.T) {
@@ -142,14 +137,14 @@ func TestPixelFont(t *testing.T) {
 		8: {X: 20, Y: 8}, 10: {X: 24, Y: 10}, 7: {X: 20, Y: 8}, 16: {X: 40, Y: 16}, 24: {X: 60, Y: 24}, 2: {X: 20, Y: 8},
 	} {
 		words.Size = size
-		require.NoError(t, f.check(words))
+		require.NoError(t, f.load(words.Font))
 		area := f.visual(words, 1).area()
 		assert.Equal(t, want, api.Vec2{X: area.Max.X - area.Min.X, Y: area.Max.Y - area.Min.Y}, "size %v", size)
 	}
 
 	f = newFonts(anywhere{}, false)
 	words.Size = 12
-	require.NoError(t, f.check(words))
+	require.NoError(t, f.load(words.Font))
 	area := f.visual(words, 1).area()
 	assert.InDelta(t, 12, area.Max.Y-area.Min.Y, 1e-9, "without a small screen, it has the size that was asked for")
 }

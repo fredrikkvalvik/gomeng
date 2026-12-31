@@ -87,7 +87,7 @@ func TestSaveSettles(t *testing.T) {
 	state, err := h.g.Save()
 	require.NoError(t, err)
 	require.NoError(t, h.g.Load(state))
-	assert.Equal(t, "#ffffff00", h.g.Entity("a").Transform.Tint)
+	assert.EqualValues(t, "#ffffff00", h.g.Entity("a").Transform.Tint)
 	assert.Zero(t, h.g.speed)
 
 	state.Speed = nil

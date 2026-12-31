@@ -29,7 +29,7 @@ func TestMain(m *testing.M) {
 	os.Exit(code)
 }
 
-func boxOfSize(size float64, color string) *scene.Shape {
+func boxOfSize(size float64, color api.HexColor) *scene.Shape {
 	return &scene.Shape{Form: api.FormBox, Size: api.Vec3{X: size, Y: size, Z: size}, Color: color}
 }
 

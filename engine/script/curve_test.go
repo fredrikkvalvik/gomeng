@@ -19,6 +19,18 @@ func TestParseColor(t *testing.T) {
 	}
 }
 
+func TestHexColors(t *testing.T) {
+	for _, same := range []HexColor{"#ff0033", "#00000033", "#ffcc0000"} {
+		assert.Equal(t, same, same.Color().Hex())
+	}
+	assert.Equal(t, HexColor("#ffcc00"), HexColor("#FFCC00ff").Color().Hex(), "nothing to see through")
+	assert.Equal(t, HexColor("#ff0080"), Color{R: 2, G: -1, B: 0.5, A: 1}.Hex())
+	assert.Equal(t, White(), HexColor("").Color())
+	assert.Equal(t, White(), HexColor("red").Color())
+	assert.NoError(t, HexColor("").Check(), "it is not set")
+	assert.Error(t, HexColor("red").Check())
+}
+
 func TestCurves(t *testing.T) {
 	for name, curve := range map[string]func(float64) float64{
 		"Linear": Linear, "EaseIn": EaseIn, "EaseOut": EaseOut, "EaseInOut": EaseInOut, "Overshoot": Overshoot,

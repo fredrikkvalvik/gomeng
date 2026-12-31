@@ -1,7 +1,6 @@
 package scripts
 
 import (
-	"fmt"
 	"math"
 
 	"github.com/fredrikkvalvik/gomeng/engine/script"
@@ -48,11 +47,11 @@ func (s *Sun) Shine(ctx script.Context, day DayChanged) {
 	place.Rotation = script.Vec3{X: -24 - 32*math.Sin(math.Pi*day.Part), Y: script.Mix(62, -62, day.Part)}
 	script.Set(ctx, place)
 	light, _ := script.Get[script.Light](ctx)
-	light.Color, light.Strength = written(now.sun), now.strength
+	light.Color, light.Strength = now.sun.Hex(), now.strength
 	script.Set(ctx, light)
 	if e, ok := script.Find[script.Surroundings](ctx); ok {
 		around, _ := script.Get[script.Surroundings](e)
-		around.Light = written(now.around)
+		around.Light = now.around.Hex()
 		script.Set(e, around)
 	}
 }
@@ -68,9 +67,4 @@ func skyAt(part float64) sky {
 		return sky{part, a.sun.Mix(b.sun, t), a.around.Mix(b.around, t), script.Mix(a.strength, b.strength, t)}
 	}
 	return all[len(all)-1]
-}
-
-// written returns a color as the fields of components have it.
-func written(c script.Color) string {
-	return fmt.Sprintf("#%02x%02x%02x", int(255*c.R), int(255*c.G), int(255*c.B))
 }

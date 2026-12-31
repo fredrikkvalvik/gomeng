@@ -102,14 +102,6 @@ func newFonts(source fs.FS, smallScreen bool) fonts {
 	return fonts{source: source, smallScreen: smallScreen, loaded: map[api.FontRef]typeface{}, wrapped: map[wrapping]string{}}
 }
 
-// check loads what a text needs, and says what is wrong with it.
-func (f fonts) check(t *scene.Text) error {
-	if err := checkColors(t.Color); err != nil {
-		return err
-	}
-	return f.load(t.Font)
-}
-
 // load makes sure the font at path is there.
 func (f fonts) load(path api.FontRef) error {
 	if _, ok := f.loaded[path]; ok {
@@ -243,8 +235,8 @@ func alignOf(align api.TextAlign) letters.Align {
 	return letters.Center
 }
 
-func parseColor(s string) (color.NRGBA, error) {
-	c, err := api.ParseColor(s)
+func parseColor(s api.HexColor) (color.NRGBA, error) {
+	c, err := api.ParseColor(string(s))
 	part := func(v float64) uint8 { return uint8(math.Round(v * 255)) }
 	return color.NRGBA{R: part(c.R), G: part(c.G), B: part(c.B), A: part(c.A)}, err
 }

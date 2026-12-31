@@ -220,7 +220,7 @@ func TestTheme(t *testing.T) {
 	h.g.arrange()
 	full := h.g.themed(h.g.Entity("words"), words)
 	assert.Equal(t, 12.0, full.Size, "the closest")
-	assert.Equal(t, "#ff0000", full.Color, "from the next, because the closest does not say")
+	assert.Equal(t, api.HexColor("#ff0000"), full.Color, "from the next, because the closest does not say")
 	assert.Equal(t, 24.0, h.g.themed(h.g.Entity("free"), words).Size)
 
 	look := h.g.global.scene.Add("Look")
@@ -234,7 +234,7 @@ func TestTheme(t *testing.T) {
 func TestWrap(t *testing.T) {
 	f := newFonts(anywhere{}, true) // 5 pixels for a letter
 	words := &scene.Text{Text: "one two three\n\nunbreakable a", Font: api.PixelFont, Size: 8, Color: "#ffffff", Align: api.TextLeft, Width: 40}
-	require.NoError(t, f.check(words))
+	require.NoError(t, f.load(words.Font))
 	assert.Equal(t, "one two\nthree\n\nunbreakable\na", f.visual(words, 1).(textVisual).text)
 	words.Width = 0
 	assert.Equal(t, words.Text, f.visual(words, 1).(textVisual).text)

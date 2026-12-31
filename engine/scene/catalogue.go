@@ -34,7 +34,7 @@ type strictField struct {
 // strictIn returns those of the fields of a struct.
 func strictIn(t reflect.Type, fields []api.FieldShape) (strict []strictField) {
 	for _, known := range fields {
-		if known.Limits != nil || known.Shape.Choices != nil || known.Shape.Refers != (api.RefKind{}) {
+		if known.Limits != nil || known.Shape.Choices != nil || known.Shape.Color || known.Shape.Refers != (api.RefKind{}) {
 			f, _ := t.FieldByName(known.Name)
 			strict = append(strict, strictField{known, f.Index[0]})
 		}
@@ -157,7 +157,8 @@ func (c *Catalogue) New(name string) (*Component, error) {
 	return &Component{Type: name, Data: t.make()}, nil
 }
 
-// Check says which field of a component is not within its limits, or not one of its choices.
+// Check says which field of a component is not within its limits, not one of its choices, or
+// no color.
 func (c *Catalogue) Check(of *Component) error {
 	if of.Data == nil {
 		return nil
@@ -177,6 +178,11 @@ func (c *Catalogue) Check(of *Component) error {
 		}
 		if f.Shape.Choices != nil && !slices.Contains(f.Shape.Choices, v.String()) {
 			return fmt.Errorf("the %s of a %s must be one of %s, not %q", f.Name, of.Type, strings.Join(f.Shape.Choices, ", "), v.String())
+		}
+		if f.Shape.Color {
+			if err := api.HexColor(v.String()).Check(); err != nil {
+				return fmt.Errorf("the %s of a %s: %w", f.Name, of.Type, err)
+			}
 		}
 	}
 	return nil

@@ -1,9 +1,6 @@
 package engine
 
 import (
-	"fmt"
-	"math"
-
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/graphics"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
@@ -24,15 +21,6 @@ func tintOf(e *scene.Entity) graphics.Tint {
 	return tint
 }
 
-// colorOf turns a color as text into one for scripts. Empty is white.
-func colorOf(text string) api.Color {
-	c, err := api.ParseColor(text)
-	if err != nil {
-		return api.Color{R: 1, G: 1, B: 1, A: 1}
-	}
-	return c
-}
-
 // tinted returns the tint for what gets both this one and a color of scripts. One that glows
 // adds its light: what is behind it stays.
 func tinted(tint graphics.Tint, c api.Color, glow bool) graphics.Tint {
@@ -43,13 +31,4 @@ func tinted(tint graphics.Tint, c api.Color, glow bool) graphics.Tint {
 		tint.A = 0
 	}
 	return tint
-}
-
-// textOf does the opposite.
-func textOf(c api.Color) string {
-	if c == (api.Color{R: 1, G: 1, B: 1, A: 1}) {
-		return ""
-	}
-	part := func(v float64) uint8 { return uint8(math.Round(min(max(v, 0), 1) * 255)) }
-	return fmt.Sprintf("#%02x%02x%02x%02x", part(c.R), part(c.G), part(c.B), part(c.A))
 }

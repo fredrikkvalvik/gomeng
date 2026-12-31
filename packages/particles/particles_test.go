@@ -246,14 +246,14 @@ func TestProblems(t *testing.T) {
 	g := fair(t)
 	cart := g.Find("Cart")
 	for range 2 {
-		for _, key := range []string{"flame", "wrong", "blast", "missing"} {
+		for _, key := range []string{"flame", "blast", "missing"} {
 			particles.Play(cart, effect(key))
 		}
 		particles.Play(cart, particles.EffectRef{})
 		g.Step()
 	}
-	assert.Len(t, g.Pictures(), 2, "only those with a wrong color")
-	for _, problem := range []string{"so it would never end", "a color must look like", "it is for the 3D world", "there is no such effect"} {
+	assert.Empty(t, g.Pictures())
+	for _, problem := range []string{"so it would never end", "it is for the 3D world", "there is no such effect"} {
 		assert.Equal(t, 1, strings.Count(g.Logs(), problem), problem)
 	}
 	g.Wait(1)

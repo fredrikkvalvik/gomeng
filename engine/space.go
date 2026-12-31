@@ -221,7 +221,7 @@ func (g *game) surround(w *space.World) {
 // shown says if an entity has a component, and is not hidden.
 func shown[T any](e *scene.Entity) bool { return scene.Has[T](e) && !e.IsHidden() }
 
-func colorOr(text string, or graphics.Tint) graphics.Tint {
+func colorOr(text api.HexColor, or graphics.Tint) graphics.Tint {
 	c, err := parseColor(text)
 	if err != nil {
 		return or
@@ -231,7 +231,7 @@ func colorOr(text string, or graphics.Tint) graphics.Tint {
 
 // brightness returns how much light of a color there is. A light with half of the
 // brightness of white, as the eye sees it, is much less than half of the light.
-func brightness(text string, strength float64) (light [3]float32) {
+func brightness(text api.HexColor, strength float64) (light [3]float32) {
 	c := colorOr(text, graphics.White)
 	for i, part := range []float32{c.R, c.G, c.B} {
 		light[i] = float32(math.Pow(float64(part), 2.2) * strength)

@@ -136,6 +136,10 @@ func (c *checker) value(path []string, shape api.Shape, v api.Value) {
 		c.fields(path, c.types.Structs[shape.Struct].Fields, v.Fields)
 	case shape.Refers.What == api.RefData && v.String != "" && !hasEntry(c.tables, shape.Refers.Table, v.String):
 		c.fail(path, "there is no %q in %s", v.String, shape.Refers.Table)
+	case shape.Color:
+		if err := api.HexColor(v.String).Check(); err != nil {
+			c.fail(path, "%v", err)
+		}
 	case len(shape.Choices) > 0 && v.String != "" && !slices.Contains(shape.Choices, v.String):
 		const many = 20 // are too long for a message
 		if len(shape.Choices) > many {

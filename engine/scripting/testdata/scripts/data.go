@@ -85,8 +85,29 @@ func init() {
 	script.Register(func() script.Script { return &Tagged{} })
 	script.Register(func() script.Script { return &Ringer{} })
 	script.Register(func() script.Script { return &Swinger{Own: script.Curve{{Value: 2}, {At: 1, Value: 4, Corner: true}}} })
+	script.Register(func() script.Script { return &Painter{} })
+	script.RegisterData("paints", func() paint { return paint{Color: "#ffcc00"} })
 	script.RegisterData("tagged", func() tagged { return tagged{Range: 2} })
 	script.RegisterWorkbench("Sketch", func(w *script.Workbench[tagged]) { w.Mode("Draw", func(*script.Tool, *tagged) {}) })
+}
+
+type paint struct {
+	Color script.HexColor
+	Drops []script.HexColor
+}
+
+// Painter mixes the Color of its paint with its own, and logs that and the drops.
+type Painter struct {
+	Paint script.Ref[paint]
+	Own   script.HexColor
+}
+
+func (p *Painter) ScriptName() string { return "Painter" }
+
+func (p *Painter) Update(ctx script.Context, dt float64) {
+	from, _ := p.Paint.Get()
+	p.Own = from.Color.Color().Mix(p.Own.Color(), 0.5).Hex()
+	ctx.Log(fmt.Sprintln(p.Own, from.Drops))
 }
 
 // Ringer logs the rings of a weapon, and changes its copy of them.

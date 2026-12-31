@@ -82,6 +82,7 @@ func init() {
 			"Snapshot":   reflect.TypeFor[api.Snapshot](),
 			"Timer":      reflect.TypeFor[api.Timer](),
 			"Color":      reflect.TypeFor[api.Color](),
+			"HexColor":   reflect.TypeFor[api.HexColor](),
 			"View":       reflect.TypeFor[api.View](),
 			"Cell":       reflect.TypeFor[api.Cell](),
 			"Map":        reflect.TypeFor[api.Map](),

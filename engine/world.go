@@ -116,7 +116,7 @@ func (g *game) follow(w *world) error {
 // prepare loads what an entity's components need, and attaches the scripts that
 // do not run yet.
 func (g *game) prepare(w *world, e *scene.Entity) error {
-	if err := checkColors(e.Transform.Tint); err != nil {
+	if err := e.Transform.Tint.Check(); err != nil {
 		return fmt.Errorf("entity %s: tint: %w", e, err)
 	}
 	for _, c := range e.Components {
@@ -284,29 +284,9 @@ func (g *game) check(c *scene.Component) error {
 			return errors.New("a projection must go two different ways: Right and Down cannot be on one line")
 		}
 	case *scene.Text:
-		return g.fonts.check(data)
-	case *scene.Shape:
-		return checkColors(data.Color)
-	case *scene.Light:
-		return checkColors(data.Color)
-	case *scene.Surroundings:
-		return checkColors(data.Sky, data.Light, data.Fog)
-	case *scene.Panel:
-		return checkColors(data.Color, data.Border)
-	case *scene.Button:
-		return checkColors(data.Color, data.Border)
+		return g.fonts.load(data.Font) // also without one
 	case *scene.Theme:
-		return errors.Join(checkColors(data.TextColor), g.fonts.load(data.Font)) // also without one
-	}
-	return nil
-}
-
-// checkColors says what is wrong with colors, which can be empty.
-func checkColors(colors ...string) error {
-	for _, c := range colors {
-		if _, err := parseColor(c); c != "" && err != nil {
-			return err
-		}
+		return g.fonts.load(data.Font)
 	}
 	return nil
 }

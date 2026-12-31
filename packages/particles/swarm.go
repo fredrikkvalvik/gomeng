@@ -232,13 +232,11 @@ func (s *Swarm) prepare(ref EffectRef) *prepared {
 	s.effects[ref] = e
 	e.Effect, e.there = ref.Get()
 	for i := range e.Parts {
-		p := preparedPart{Part: &e.Parts[i], from: script.White()}
-		if p.Color != "" {
-			p.from = s.color(ref, p.Color)
-		}
+		p := preparedPart{Part: &e.Parts[i]}
+		p.from = p.Color.Color()
 		p.to = p.from
 		if p.EndColor != "" {
-			p.to = s.color(ref, p.EndColor)
+			p.to = p.EndColor.Color()
 		}
 		if p.Look.Animation.IsSet() {
 			if sheet, ok := script.SheetOf(p.Look.Shown()); ok {
@@ -249,15 +247,6 @@ func (s *Swarm) prepare(ref EffectRef) *prepared {
 		e.parts = append(e.parts, p)
 	}
 	return e
-}
-
-func (s *Swarm) color(ref EffectRef, text string) script.Color {
-	c, err := script.ParseColor(text)
-	if err != nil {
-		s.logOnce("color of an effect not used", ref, err)
-		return script.White()
-	}
-	return c
 }
 
 func (s *Swarm) logOnce(what string, effect EffectRef, err error) {

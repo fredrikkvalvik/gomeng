@@ -9,15 +9,15 @@ type Panel struct {
 	Size   Vec2     `least:"0"`       // width and height, in pixels; 0 for those of the entity's Stack, or else of the image
 	Image  ImageRef `optional:"true"` // a PNG file in the game's folder; empty for a plain Color, or for the look of the Theme
 	Edge   int      `least:"0"`       // how much of each side of the image is not stretched, in pixels; 0 for a third
-	Color  string   // the color of a panel without an image: #rrggbb, or #rrggbbaa to see through it
-	Border string   // the color of a thin line around a panel with a Color: #rrggbb or #rrggbbaa
+	Color  HexColor // the color of a panel without an image
+	Border HexColor // the color of a thin line around a panel with a Color
 }
 
 // Text shows words, centred on the entity from top to bottom.
 type Text struct {
 	Text  string
 	Size  float64   `least:"0"` // the height of a line, in pixels; 0 for the size of the Theme
-	Color string    // #rrggbb, or #rrggbbaa to see through it; empty for the color of the Theme
+	Color HexColor  // of the letters; empty for the color of the Theme
 	Align TextAlign // which side the lines keep to: left, center or right
 	Font  FontRef   `optional:"true"` // a TTF or OTF file in the game's folder; empty for the font of the Theme
 	Width float64   `least:"0"`       // how long a line can get before it wraps, in pixels; 0 to never wrap
@@ -80,8 +80,8 @@ type Button struct {
 	Held     ImageRef `optional:"true"` // the image while the button is held down; empty for the same as Pointed
 	Off      ImageRef `optional:"true"` // the image while the button is Disabled; empty for a faint Image
 	Edge     int      `least:"0"`       // how much of each side of the images is not stretched, in pixels; 0 for a third
-	Color    string   // the color of a button without an image: #rrggbb, or #rrggbbaa to see through it
-	Border   string   // the color of a thin line around a button with a Color: #rrggbb or #rrggbbaa
+	Color    HexColor // the color of a button without an image
+	Border   HexColor // the color of a thin line around a button with a Color
 	Disabled bool     // the button is there, but cannot be pressed
 }
 
@@ -108,7 +108,7 @@ type Theme struct {
 	ButtonEdge    int      // how much of each side of the button images is not stretched, in pixels; 0 for a third
 	Font          FontRef  `optional:"true"` // the font of every Text that has none: a TTF or OTF file in the game's folder
 	TextSize      float64  `least:"0"`       // the height of a line in every Text with Size 0, in pixels
-	TextColor     string   // the color of every Text that has none: #rrggbb or #rrggbbaa
+	TextColor     HexColor // the color of every Text that has none
 }
 
 // Stack places the children of the entity one after the other, centred on it.
