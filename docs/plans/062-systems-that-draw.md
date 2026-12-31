@@ -174,4 +174,22 @@ Steps 1 and 2 are built. What differs from the plan, or was open in it:
 
 Not tried: the editor and the games in a real window, and how fast it draws. Pictures of both games were made without a window. A flash that is larger than its height above a floor is cut off along a hard line, which is under "Not now".
 
-**Found when the owner tried it:** with Space pressed again and again in 3D, the game got slow. Nearly all of the time was on the graphics card: 1450 particles took 0.2 ms to move, and 17 ms more to draw at 1920 by 1080. Every image made smaller was read 16 times for each pixel, and every particle was drawn twice, the second time for a depth that nobody needs. Without these two it is about 5.5 ms. Computers with a weak graphics card are still to be measured in step 3.
+**Found when the owner tried it:** with Space pressed again and again in 3D, the game got slow. Nearly all of the time was on the graphics card: 1450 particles took 0.2 ms to move, and 17 ms more to draw at 1920 by 1080. Every image made smaller was read 16 times for each pixel, and every particle was drawn twice, the second time for a depth that nobody needs. Without these two it is about 5.5 ms.
+
+**Step 3, measured** on an Apple M1 Max, in a release build without a window: the time of a picture less that of an empty scene, in ms. Images are 256x256. The size of a particle is in pixels at 1920x1080, and grows with the screen. Particles that glow and those that can be seen through cost the same.
+
+| Particles | 2D 1080p | 2D 1440p | 2D 4K | 3D 1080p | 3D 1440p | 3D 4K |
+|---|---|---|---|---|---|---|
+| 1000 of 8 | 1.2 | 1.5 | 1.3 | 2.8 | 3.2 | 2.8 |
+| 5000 of 8 | 4.0 | 4.0 | 4.3 | 10.6 | 11.5 | 9.8 |
+| 1000 of 64 | 3.9 | 2.6 | 2.7 | 3.6 | 4.9 | 4.5 |
+| 5000 of 64 | 18.3 | 10.5 | 10.5 | 18.8 | 28.2 | 18.0 |
+| 5000 of 128 | 11.4 | 18.6 | 14.6 | 25.1 | 41.4 | 24.1 |
+| 50 of 512 | 1.3 | 1.3 | 1.5 | 2.3 | 5.9 | 2.3 |
+| 500 of 512 | 4.9 | 8.0 | 17.5 | 23.4 | 46.4 | 23.2 |
+
+- Moving them is cheap: 0.08 ms for 1000, and 0.4 ms for 5000.
+- What costs is how much of the screen they cover, more than how many there are. An image that is much larger than it is shown costs most in 2D.
+- The 3D world is drawn at twice the size up to 2560x1600, so 1440p is the slowest, and 1080p costs as much as 4K.
+- **5000 stays.** It guards against an effect that never stops growing, and is no promise of a frame rate: 5000 small ones fit in a frame here, 5000 of 64 pixels do not always.
+- A weak graphics card has not been measured. Ideas for one, not built: smaller copies of images, a setting for the size that the 3D world or its particles are drawn at, a setting for fewer particles, and cutting off the empty edges of images.
