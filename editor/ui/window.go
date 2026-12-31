@@ -626,7 +626,7 @@ func (m *workbench) keyPressed(ui *fluidui.UI) func(fluidui.Key, fluidui.Modifie
 			return true
 		}
 		if m.active == nil {
-			return key == fluidui.KeyEscape && m.canLeaveSections(ui.Focused()) && m.leaveSections()
+			return key == fluidui.KeyEscape && m.leaveSections() // a surface has ended its own things before
 		}
 		f, i, id := m.active, m.activeInput, ui.Focused()
 		switch key {

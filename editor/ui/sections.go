@@ -102,12 +102,6 @@ func (m *workbench) sectionOfFocus(id string) {
 	}
 }
 
-// canLeaveSections says if Escape is for the sections: with the focus nowhere, or on one of their
-// headers. On a surface, what the user does there ends first.
-func (m *workbench) canLeaveSections(focused string) bool {
-	return focused == "" || slices.ContainsFunc(m.sectionRows(), func(r row) bool { return r.key == focused })
-}
-
 // foldName is what the header of a row is called in workbench.folded.
 func (r row) foldName() string {
 	if r.kind == sectionRow {

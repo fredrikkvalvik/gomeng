@@ -20,6 +20,7 @@ type Lamp struct {
 	BeamWidth float64 `least:"0" most:"180"` // how wide the light is
 	Far       float64 `least:"0"`
 	Bulbs     int     `least:"1" most:"9"`
+	Lit       bool
 	Note      string
 	Hooks     []Hook
 }
@@ -40,6 +41,7 @@ func lightOfLamp(t *script.Tool, l *Lamp) {
 	t.Field(&l.Name)
 	t.Group("Beam", func() {
 		t.Field(&l.BeamWidth)
+		t.Field(&l.Lit)
 		if g := t.Handle("Tip", script.Vec2{X: l.Far}); g.Moved {
 			l.Far = g.At.X
 		}
@@ -127,6 +129,18 @@ func TestOneSectionHasTheGizmos(t *testing.T) {
 		e.Press("escape")
 		assert.True(t, lengthen(e, torch), "all have them again")
 		assert.True(t, refill(e, torch))
+	})
+}
+
+func TestEscapeLeavesASection(t *testing.T) {
+	atLamp(t, func(t *testing.T, e *editortest.Editor, torch *editortest.Entry, light *editortest.Scope) {
+		for _, control := range []string{"Knob of Beam Width", "Lit"} {
+			light.Click(control)
+			assert.False(t, refill(e, torch), control)
+			light.Click(control)
+			e.Press("escape")
+			assert.True(t, refill(e, torch), control)
+		}
 	})
 }
 
