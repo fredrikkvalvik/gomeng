@@ -43,6 +43,19 @@ func (r *Row) Pick(item string) {
 	r.list.Click(item)
 }
 
+// Cell is one of its cells, by the title of the column. What the game has is in the whole list.
+func (r *Row) Cell(column string, test func(cell *Field)) {
+	e := r.list.e
+	e.t.Helper()
+	e.enter(column, func() {
+		test(&Field{r.list.Scope, column, cell(r.key, column), func() any {
+			e.t.Helper()
+			e.fail("ask the entry for the whole list")
+			return nil
+		}})
+	})
+}
+
 // Fill types in one of its cells, by the title of the column.
 func (r *Row) Fill(column, text string) {
 	r.list.e.t.Helper()

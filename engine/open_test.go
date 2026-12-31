@@ -37,9 +37,9 @@ func TestOwnButton(t *testing.T) {
 	h := newHand(t, withScript(part(t, "switch", "", panel(20, 20)), "Switch"))
 	h.g.Entity("switch").Transform.Position = api.Vec2{X: 50, Y: 50}
 	presses := func() (n int) { h.seen("switch", "Presses", &n); return n }
-	look := func() string { return scene.ComponentsOf[scene.Panel](h.g.Entity("switch"))[0].Color }
+	look := func() api.HexColor { return scene.ComponentsOf[scene.Panel](h.g.Entity("switch"))[0].Color }
 	h.plays(50, 50, 0)
-	assert.Equal(t, "#ffffff", look(), "the mouse is on it")
+	assert.EqualValues(t, "#ffffff", look(), "the mouse is on it")
 	h.plays(50, 50, 0, script.MouseRight)
 	h.plays(50, 50, 0)
 	assert.Zero(t, presses(), "that was the other button")
@@ -50,14 +50,14 @@ func TestOwnButton(t *testing.T) {
 	h.plays(90, 50, 0, script.MouseLeft)
 	h.plays(90, 50, 0)
 	assert.Equal(t, 1, presses(), "it was released somewhere else")
-	assert.Equal(t, "#000000", look())
+	assert.EqualValues(t, "#000000", look())
 	assert.Empty(t, h.g.ScriptProblem())
 }
 
 func TestOwnRow(t *testing.T) {
 	h := newHand(t,
 		withScript(part(t, "line", ""), "Line"), part(t, "a", "line", panel(10, 10)), part(t, "in", "a", panel(99, 99)),
-		part(t, "b", "line", &scene.Text{Text: "Words", Size: 10, Align: scene.AlignLeft}), part(t, "c", "line", panel(20, 6)))
+		part(t, "b", "line", &scene.Text{Text: "Words", Size: 10, Align: api.TextLeft}), part(t, "c", "line", panel(20, 6)))
 	h.sets("line", "Gap", number(2))
 	h.g.Entity("c").Transform.Scale = api.Vec2{X: 2, Y: 1}
 	h.g.step(0.1)
@@ -132,7 +132,7 @@ func TestPointer(t *testing.T) {
 
 func TestSet(t *testing.T) {
 	logs := logged(t)
-	h := newHand(t, withScript(part(t, "looker", "", &scene.Text{Text: "Hi", Align: scene.AlignLeft}, &scene.Anchor{Side: "left"}), "Looker"))
+	h := newHand(t, withScript(part(t, "looker", "", &scene.Text{Text: "Hi", Align: api.TextLeft}, &scene.Anchor{Side: "left"}), "Looker"))
 	add(t, h.g, withScript(scene.EntityData{ID: "camera", Name: "camera", Transform: scene.NewTransform(), Components: []scene.ComponentData{{Type: "Camera"}}}, "Looker"))
 	left := h.places("looker")[0]
 	h.sets("looker", "Side", textValue("right"))
@@ -140,7 +140,7 @@ func TestSet(t *testing.T) {
 	h.sets("camera", "Zoom", number(2))
 	h.g.step(0.1)
 	assert.Greater(t, h.places("looker")[0].X, left.X)
-	assert.Equal(t, "#ff0000", scene.ComponentsOf[scene.Text](h.g.Entity("looker"))[0].Color)
+	assert.EqualValues(t, "#ff0000", scene.ComponentsOf[scene.Text](h.g.Entity("looker"))[0].Color)
 	assert.Equal(t, 2., scene.ComponentsOf[scene.Camera](h.g.Entity("camera"))[0].Zoom)
 	h.g.step(0.1)
 	assert.True(t, h.g.arranged, "nothing has changed, so there is nothing to lay out")
@@ -148,7 +148,7 @@ func TestSet(t *testing.T) {
 
 	h.sets("looker", "Side", textValue("nowhere"))
 	h.g.step(0.1)
-	assert.Equal(t, "right", scene.ComponentsOf[scene.Anchor](h.g.Entity("looker"))[0].Side)
+	assert.Equal(t, api.SideRight, scene.ComponentsOf[scene.Anchor](h.g.Entity("looker"))[0].Side)
 	assert.Contains(t, logs.String(), "anchor not changed")
 
 	e, _ := h.g.forScripts(h.g.Entity("camera"))

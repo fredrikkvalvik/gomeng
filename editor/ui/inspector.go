@@ -49,6 +49,7 @@ const (
 	toolSelectRow
 	groupRow   // the title of some controls
 	problemRow // what is wrong with the open tool
+	colorRow
 )
 
 // row is a line in the inspector. It holds no values: those are in the field
@@ -80,7 +81,7 @@ type row struct {
 
 	// For a header, and the last two for a palette.
 	folded    bool   // the rows below it are left out
-	readOnly  bool   // the component cannot be removed; for a spriteRow and a referenceRow, nothing else can be chosen
+	readOnly  bool   // the component cannot be removed; for a spriteRow, a referenceRow and a colorRow, nothing else can be chosen
 	script    string // the name of the script that the header is for, if it is for one
 	entity    string
 	component int      // its index, or scene.TransformIndex
@@ -114,6 +115,8 @@ func kindOfShape(shape api.Shape) rowKind {
 			return referenceRow
 		case len(shape.Choices) > 0:
 			return choiceRow
+		case shape.Color:
+			return colorRow
 		}
 		return stringRow
 	case api.KindEntity:
@@ -318,6 +321,14 @@ func (f *field) cancel(i int) {
 	f.inputs[i].text.Set(f.inputs[i].before)
 }
 
+// retype replaces what the user typed in input i with what became of it.
+func (f *field) retype(i int, text string) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.inputs[i].before = text
+	f.inputs[i].text.Set(text)
+}
+
 func (f *field) isNumber() bool {
 	return f.kind == intRow || f.kind == floatRow || f.kind == sliderRow || f.kind.numbers() > 0
 }
@@ -446,6 +457,11 @@ func parse(name string, kind rowKind, text string) (v api.Value, err error) {
 			if word = strings.TrimSpace(word); word != "" {
 				v.List = append(v.List, api.Value{Kind: api.KindString, String: word})
 			}
+		}
+	case colorRow:
+		v = api.Value{Kind: api.KindString, String: strings.TrimSpace(text)}
+		if err := api.HexColor(v.String).Check(); err != nil {
+			return v, fmt.Errorf("%s: %w", name, err)
 		}
 	default:
 		v = api.Value{Kind: api.KindString, String: text}

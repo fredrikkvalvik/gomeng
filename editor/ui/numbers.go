@@ -91,8 +91,9 @@ func (f *field) letDrag(w *fluidui.Widget, i int) {
 	}
 }
 
-// cover lies over everything while a number is held. Otherwise a surface below the pointer, such
-// as the scene, would take the drag and its release, and the cursor would change on the way.
+// cover lies over everything while a number is held, or while the picker for a color is open on
+// top of it. Otherwise a surface below the pointer, such as the scene, would take the drag and
+// its release, and the cursor would change on the way.
 func (m *workbench) cover() fluidui.Element {
 	edge := fluidui.Px(0)
 	all := fluidui.FlexRow().ID("cover").Absolute(edge, edge, edge, edge)
@@ -103,10 +104,21 @@ func (m *workbench) cover() fluidui.Element {
 // holdNumber begins a drag, or ends it with nil.
 func (m *workbench) holdNumber(d *numberDrag) {
 	m.dragged = d
+	m.setCover()
+	if d == nil {
+		m.colors.letGo() // if it was one of its numbers
+	}
+}
+
+// setCover says what the cover does with the mouse now.
+func (m *workbench) setCover() {
 	m.covering.OnPointer, m.covering.CursorOverride = nil, nil // then it is not there for the mouse
-	if d != nil {
+	switch {
+	case m.dragged != nil:
 		m.covering.OnPointer = func(fluidui.PointerEvent) bool { return true }
 		m.covering.CursorOverride = &sideways
+	case m.colors.open.Get():
+		m.covering.OnPointer = m.colors.outside
 	}
 }
 

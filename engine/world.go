@@ -8,7 +8,6 @@ import (
 	"maps"
 	"math"
 	"slices"
-	"strings"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/lacks"
@@ -117,7 +116,7 @@ func (g *game) follow(w *world) error {
 // prepare loads what an entity's components need, and attaches the scripts that
 // do not run yet.
 func (g *game) prepare(w *world, e *scene.Entity) error {
-	if err := checkColors(e.Transform.Tint); err != nil {
+	if err := e.Transform.Tint.Check(); err != nil {
 		return fmt.Errorf("entity %s: tint: %w", e, err)
 	}
 	for _, c := range e.Components {
@@ -285,44 +284,11 @@ func (g *game) check(c *scene.Component) error {
 			return errors.New("a projection must go two different ways: Right and Down cannot be on one line")
 		}
 	case *scene.Text:
-		return g.fonts.check(data)
-	case *scene.Shape:
-		return checkColors(data.Color)
-	case *scene.Light:
-		return checkColors(data.Color)
-	case *scene.Surroundings:
-		return checkColors(data.Sky, data.Light, data.Fog)
-	case *scene.Panel:
-		return checkColors(data.Color, data.Border)
-	case *scene.Button:
-		return checkColors(data.Color, data.Border)
+		return g.fonts.load(data.Font) // also without one
 	case *scene.Theme:
-		return errors.Join(checkColors(data.TextColor), g.fonts.load(data.Font)) // also without one
-	case *scene.Stack:
-		return errors.Join(
-			oneOf("the direction of a stack", data.Direction, scene.DirectionColumn, scene.DirectionRow),
-			oneOf("the align of a stack", data.Align, scene.AlignStart, scene.AlignCenter, scene.AlignEnd))
-	case *scene.Anchor:
-		return oneOf("the side of an anchor", data.Side, scene.Sides...)
+		return g.fonts.load(data.Font)
 	}
 	return nil
-}
-
-// checkColors says what is wrong with colors, which can be empty.
-func checkColors(colors ...string) error {
-	for _, c := range colors {
-		if _, err := parseColor(c); c != "" && err != nil {
-			return err
-		}
-	}
-	return nil
-}
-
-func oneOf(what, value string, choices ...string) error {
-	if slices.Contains(choices, value) {
-		return nil
-	}
-	return fmt.Errorf("%s must be one of %s, not %q", what, strings.Join(choices, ", "), value)
 }
 
 // wishes are what scripts have asked for. They are carried out at the end of

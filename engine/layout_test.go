@@ -59,8 +59,8 @@ func (h *hand) places(ids ...string) (at []api.Vec2) {
 }
 
 func TestStack(t *testing.T) {
-	column := &scene.Stack{Direction: scene.DirectionColumn, Gap: 2, Padding: 5, Align: scene.AlignStart}
-	row := &scene.Stack{Direction: scene.DirectionRow, Gap: 4, Align: scene.AlignEnd}
+	column := &scene.Stack{Direction: api.DirectionColumn, Gap: 2, Padding: 5, Align: api.StackStart}
+	row := &scene.Stack{Direction: api.DirectionRow, Gap: 4, Align: api.StackEnd}
 	h := newHand(t,
 		part(t, "menu", "", column, &scene.Panel{Color: "#000000"}),
 		part(t, "a", "menu", panel(40, 10)),
@@ -98,7 +98,7 @@ func TestAnchor(t *testing.T) {
 	h := newHand(t,
 		part(t, "window", "", panel(60, 40), &scene.Anchor{Side: "bottom right", Offset: api.Vec2{X: -5, Y: -5}}),
 		part(t, "close", "window", panel(10, 10), &scene.Anchor{Side: "top right"}),
-		part(t, "words", "window", &scene.Text{Text: "Hello", Size: 10, Align: scene.AlignLeft}, &scene.Anchor{Side: "left"}),
+		part(t, "words", "window", &scene.Text{Text: "Hello", Size: 10, Align: api.TextLeft}, &scene.Anchor{Side: "left"}),
 	)
 	assert.Equal(t, []api.Vec2{{X: 165, Y: 75}, {X: 25, Y: -15}}, h.places("window", "close"))
 	assert.Equal(t, -30.0, h.places("words")[0].X, "its left side, not its middle")
@@ -210,7 +210,7 @@ func TestButtonLooks(t *testing.T) {
 }
 
 func TestTheme(t *testing.T) {
-	words := &scene.Text{Text: "Hello", Align: scene.AlignLeft}
+	words := &scene.Text{Text: "Hello", Align: api.TextLeft}
 	h := newHand(t,
 		part(t, "outer", "", &scene.Theme{TextSize: 30, TextColor: "#ff0000"}),
 		part(t, "inner", "outer", &scene.Theme{TextSize: 12}),
@@ -220,7 +220,7 @@ func TestTheme(t *testing.T) {
 	h.g.arrange()
 	full := h.g.themed(h.g.Entity("words"), words)
 	assert.Equal(t, 12.0, full.Size, "the closest")
-	assert.Equal(t, "#ff0000", full.Color, "from the next, because the closest does not say")
+	assert.Equal(t, api.HexColor("#ff0000"), full.Color, "from the next, because the closest does not say")
 	assert.Equal(t, 24.0, h.g.themed(h.g.Entity("free"), words).Size)
 
 	look := h.g.global.scene.Add("Look")
@@ -233,8 +233,8 @@ func TestTheme(t *testing.T) {
 
 func TestWrap(t *testing.T) {
 	f := newFonts(anywhere{}, true) // 5 pixels for a letter
-	words := &scene.Text{Text: "one two three\n\nunbreakable a", Font: api.PixelFont, Size: 8, Color: "#ffffff", Align: scene.AlignLeft, Width: 40}
-	require.NoError(t, f.check(words))
+	words := &scene.Text{Text: "one two three\n\nunbreakable a", Font: api.PixelFont, Size: 8, Color: "#ffffff", Align: api.TextLeft, Width: 40}
+	require.NoError(t, f.load(words.Font))
 	assert.Equal(t, "one two\nthree\n\nunbreakable\na", f.visual(words, 1).(textVisual).text)
 	words.Width = 0
 	assert.Equal(t, words.Text, f.visual(words, 1).(textVisual).text)
@@ -248,9 +248,10 @@ func TestCut(t *testing.T) {
 func TestWrongComponents(t *testing.T) {
 	g := newSmall(t, "")
 	for wrong, component := range map[string]any{
-		"direction of a stack": &scene.Stack{Direction: "up", Align: scene.AlignStart},
-		"align of a stack":     &scene.Stack{Direction: scene.DirectionRow, Align: "left"},
-		"side of an anchor":    &scene.Anchor{Side: "middle"},
+		"Direction of a Stack": &scene.Stack{Direction: "up", Align: api.StackStart},
+		"Align of a Stack":     &scene.Stack{Direction: api.DirectionRow, Align: "left"},
+		"Align of a Text":      &scene.Text{Align: "middle"},
+		"Side of a Anchor":     &scene.Anchor{Side: "middle"},
 		"must look like":       &scene.Panel{Color: "red"},
 		"load image":           &scene.Button{Held: api.RefTo[api.ImageRef]("missing.png")},
 		"TextSize of a Theme":  &scene.Theme{TextSize: -1},
@@ -276,11 +277,11 @@ func BenchmarkUI300(b *testing.B) {
 		}
 		return e
 	}
-	column := scene.Stack{Direction: scene.DirectionColumn, Gap: 2, Align: scene.AlignStart}
+	column := scene.Stack{Direction: api.DirectionColumn, Gap: 2, Align: api.StackStart}
 	for range 10 {
 		menu := add(nil, &scene.Component{Data: &column}, &scene.Component{Data: &scene.Panel{}}, &scene.Component{Data: &scene.Anchor{Side: "center"}})
 		for range 29 {
-			add(menu, &scene.Component{Data: button(60, 12)}, &scene.Component{Data: &scene.Text{Text: "A button", Align: scene.AlignCenter}})
+			add(menu, &scene.Component{Data: button(60, 12)}, &scene.Component{Data: &scene.Text{Text: "A button", Align: api.TextCenter}})
 		}
 	}
 	for b.Loop() {

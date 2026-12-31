@@ -173,14 +173,15 @@ func TestTabGoesToTheNextField(t *testing.T) {
 			e.Click("Position X")
 			e.Press("cmd+a")
 			e.Type("7")
-			for _, next := range []string{"Position Y", "Rotation", "Scale X", "Scale Y", "Layer", "Hidden", "Tint"} {
+			for _, next := range []string{"Position Y", "Rotation", "Scale X", "Scale Y", "Layer", "Hidden", "Pick Tint", "Tint"} {
 				e.Press("tab")
 				assert.Equal(t, next, e.Focus())
 			}
 			assert.Equal(t, api.Vec2{X: 7, Y: 100}, square.Transform().Position)
 
-			e.Press("shift+tab")
-			e.Press("shift+tab")
+			for range 3 {
+				e.Press("shift+tab")
+			}
 			assert.Equal(t, "Layer", e.Focus())
 			e.Type("4")
 			assert.Equal(t, "4", e.Value("Layer"), "what was there is selected, so typing replaces it")
@@ -254,6 +255,35 @@ func TestAddAndRemoveComponents(t *testing.T) {
 			e.Click("Remove Sprite")
 			assert.Equal(t, []string{"Walker"}, other.Components())
 			assert.False(t, e.Sees("Remove Transform"), "that must stay")
+		})
+	})
+}
+
+func TestFieldsThatTakeSomeWordsHaveAMenu(t *testing.T) {
+	editortest.Run(t, stacked, func(t *testing.T, e *editortest.Editor) {
+		e.Entity("Shelf", func(shelf *editortest.Entity) {
+			shelf.Select()
+			for _, component := range []string{"Text", "Anchor"} {
+				e.Choose("Add component", component)
+			}
+			for _, c := range []struct {
+				field, choice string
+				all           []string
+			}{
+				{"Direction", "row", api.Direction("").Choices()},
+				{"Side", "bottom right", api.Side("").Choices()},
+			} {
+				shelf.Field(c.field, func(field *editortest.Field) {
+					e.Panel("Inspector", func(form *editortest.Scope) { assert.Equal(t, c.all, form.Choices(c.field)) })
+					field.Choose(c.choice)
+					assert.Equal(t, c.choice, field.InGame())
+				})
+			}
+			e.Click("Remove Stack") // or there are two fields called Align
+			shelf.Field("Align", func(align *editortest.Field) {
+				align.Choose("right")
+				assert.Equal(t, "right", align.InGame())
+			})
 		})
 	})
 }

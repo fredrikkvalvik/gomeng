@@ -92,6 +92,8 @@ The owner then asked for one way to choose everything that a field refers to: en
 
 [Plan 063](plans/063-overlays.md) shows what players do not see, such as colliders, over the game, and gives the handles to one component at a time. It is built and waits for the owner's review. How the switches and the quiet tint look has not been seen yet: the tests of the editor cannot make a picture.
 
+[Plan 064](plans/064-colors-and-choices.md) gives colors a swatch and a picker, and menus to the fields that only take some words. It is built and waits for the owner's review. Nobody has seen the picker in a window yet: it has only been tried in tests.
+
 Resting the mouse on the name of a field shows what it means, from its comment in the Go code. It has no plan of its own. It is built, has only been tried in tests without a window, and waits for the owner's review.
 
 Milestone 6, genre features, had five parts with a plan each:
@@ -229,7 +231,8 @@ What the code said about it, at plan 019. Plan 021 has built the files and moved
 - An `Area` is a rectangle. `touched` in `visual.go` is the place for other shapes.
 - Something that moves away from under the pointer when it is pointed at comes back at once, again and again. A card in a hand should rise only until its lower edge is at the edge of the screen.
 - Numbers in the cells of a table cannot be dragged, only those in the inspector. Near 0 a drag is slow, because its speed goes by the size of the number when it begins.
-- A color is typed as text, and so are the alignment, the direction of a `Stack` and the side of an `Anchor`. The inspector has no picker for them. A wrong word is refused, with the ones that are allowed.
+- The keys of an action are typed, with commas between them. The inspector has no menu for them. A wrong one is refused.
+- While a color in a table is dragged, its cell shows it in the small box only. The code in the cell follows after the drag.
 - A camera's rotation does not count.
 - The editor's scene does not know what the layout does. An entity that is moved out of a `Stack` in the list goes to its stored position, which may be somewhere else.
 - An animation jumps to its end when scripts reload or the game is rebuilt. Something that should go on for ever is best started by a timer.

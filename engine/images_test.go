@@ -51,7 +51,7 @@ func TestImagesAreLoadedAgain(t *testing.T) {
 	path, late := filepath.Join(dir, "a.png"), filepath.Join(dir, "late.png")
 	paintFile(t, path, image.Pt(4, 4))
 	h := newPainter(t, part(t, "sheet", "", &scene.Sprite{Sheet: api.RefTo[api.SheetRef]("hero")}), part(t, "whole", "", &scene.Sprite{Image: api.RefTo[api.ImageRef](path)}),
-		part(t, "row", "", &scene.Stack{Direction: scene.DirectionRow, Align: scene.AlignStart}), part(t, "image", "row", &scene.Sprite{Image: api.RefTo[api.ImageRef](path)}), part(t, "beside", "row", panel(2, 2)))
+		part(t, "row", "", &scene.Stack{Direction: api.DirectionRow, Align: api.StackStart}), part(t, "image", "row", &scene.Sprite{Image: api.RefTo[api.ImageRef](path)}), part(t, "beside", "row", panel(2, 2)))
 	editor := h.redraws()
 	h.paints(`
 [[entry]]

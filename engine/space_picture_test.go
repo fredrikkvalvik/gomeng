@@ -29,7 +29,7 @@ func TestMain(m *testing.M) {
 	os.Exit(code)
 }
 
-func boxOfSize(size float64, color string) *scene.Shape {
+func boxOfSize(size float64, color api.HexColor) *scene.Shape {
 	return &scene.Shape{Form: api.FormBox, Size: api.Vec3{X: size, Y: size, Z: size}, Color: color}
 }
 
@@ -122,7 +122,7 @@ func TestShading(t *testing.T) {
 }
 
 func TestSizesOfLettersIn3D(t *testing.T) {
-	h := newRoom(t, part(t, "sign", "", in3D(0, 0, 0), &scene.Text{Text: "Words", Size: 10, Align: scene.AlignLeft}))
+	h := newRoom(t, part(t, "sign", "", in3D(0, 0, 0), &scene.Text{Text: "Words", Size: 10, Align: api.TextLeft}))
 	camera, _ := h.g.eye()
 	sizes := map[float64]bool{}
 	for i := range 400 {
@@ -135,7 +135,7 @@ func TestSizesOfLettersIn3D(t *testing.T) {
 
 func TestStackLeaves3DAlone(t *testing.T) {
 	h := newHand(t,
-		part(t, "shelf", "", in3D(0, 0, 0), &scene.Stack{Direction: scene.DirectionRow, Gap: 2, Align: scene.AlignCenter}),
+		part(t, "shelf", "", in3D(0, 0, 0), &scene.Stack{Direction: api.DirectionRow, Gap: 2, Align: api.StackCenter}),
 		part(t, "a", "shelf", panel(10, 10)), part(t, "ball", "shelf", in3D(1, 0, 0), panel(50, 50)), part(t, "b", "shelf", panel(10, 10)))
 	assert.Equal(t, []api.Vec2{{X: -6}, {}, {X: 6}}, h.places("a", "ball", "b"))
 }

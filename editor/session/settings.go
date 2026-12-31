@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"sync"
 
 	"github.com/fredrikkvalvik/gomeng/engine/toml"
@@ -56,6 +57,21 @@ type Snapping struct {
 	Step   float64 `toml:"step"`    // between two places in 2D; 0 if never chosen
 	Step3D float64 `toml:"step-3d"` // the same in the 3D world
 }
+
+// Colors says how the picker for a color looks.
+type Colors struct {
+	Numbers string `toml:"numbers"` // one of ColorWays
+}
+
+// The ways to write a color as numbers.
+const (
+	RGBA = "rgba"
+	HSLA = "hsla"
+)
+
+// ColorWays are the ways to write a color as numbers, and the first one is what counts until
+// somebody chooses.
+var ColorWays = []string{RGBA, HSLA}
 
 // LayoutSettings are those for the layout of one kind of window.
 type LayoutSettings struct {
@@ -133,6 +149,28 @@ func (s Settings) snappingUpTo(last place) Snapping {
 	snapping.Step = 0 // the window has to know that nobody has chosen, because of units
 	fill(&snapping, s.table(snappingSetting, last))
 	return snapping
+}
+
+// Colors returns what counts for the game.
+func (s Settings) Colors() Colors {
+	settingsFiles.Lock()
+	defer settingsFiles.Unlock()
+	return s.colorsUpTo(yoursInGame)
+}
+
+// KeepColors remembers what the user has chosen, like LayoutSettings.Keep.
+func (s Settings) KeepColors(chosen Colors) {
+	settingsFiles.Lock()
+	defer settingsFiles.Unlock()
+	s.keep(colorsSetting, differing(asMap(chosen), asMap(s.colorsUpTo(ofGame))))
+}
+
+func (s Settings) colorsUpTo(last place) (colors Colors) {
+	fill(&colors, s.table(colorsSetting, last))
+	if !slices.Contains(ColorWays, colors.Numbers) {
+		colors.Numbers = RGBA
+	}
+	return colors
 }
 
 // overlays returns which overlays the user has chosen.

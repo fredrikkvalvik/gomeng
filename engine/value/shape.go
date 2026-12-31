@@ -133,7 +133,7 @@ func (s *Shapes) ofReference(t reflect.Type) (api.Shape, error) {
 }
 
 func (s *Shapes) ofString(t reflect.Type) (api.Shape, error) {
-	shape := api.Shape{Kind: api.KindString}
+	shape := api.Shape{Kind: api.KindString, Color: t == reflect.TypeOf(api.HexColor(""))}
 	if x, ok := reflect.New(t).Elem().Interface().(Chooser); ok {
 		shape.Choices = x.Choices()
 	}

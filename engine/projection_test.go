@@ -103,7 +103,7 @@ func TestProjectionIsSortedByDiagonals(t *testing.T) {
 
 func TestLayoutOnAProjection(t *testing.T) {
 	h := newMapper(t,
-		placed(part(t, "world", "", isometric(), &scene.Stack{Direction: scene.DirectionRow, Align: "center", Gap: 2}), 50, 50),
+		placed(part(t, "world", "", isometric(), &scene.Stack{Direction: api.DirectionRow, Align: "center", Gap: 2}), 50, 50),
 		part(t, "left", "world", panel(10, 10)),
 		part(t, "right", "world", panel(20, 10)))
 	h.g.arrange()

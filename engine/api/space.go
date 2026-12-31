@@ -70,8 +70,8 @@ func (t Turn) Choices() []string {
 // Shape3D is a simple solid, centred on its 3D entity. Scripts know it as Shape.
 type Shape3D struct {
 	Form  Form
-	Size  Vec3   `least:"0"` // from side to side, in metres; a plane has no height, whatever its Y is
-	Color string // #rrggbb, or #rrggbbaa to see through it
+	Size  Vec3 `least:"0"` // from side to side, in metres; a plane has no height, whatever its Y is
+	Color HexColor
 }
 
 // Form is what a Shape3D looks like.
@@ -92,7 +92,7 @@ func (f Form) Choices() []string {
 // Light is the sun: it shines everywhere, along the -Z of its entity. Its place does not
 // matter. The first one counts.
 type Light struct {
-	Color    string  // #rrggbb
+	Color    HexColor
 	Strength float64 `least:"0"` // how bright the light is; 1 is as bright as the Color says
 	Shadows  bool    // things throw shadows in this light
 	Reach    float64 `least:"0"` // how far from the camera there are shadows, in metres; the less, the sharper they are
@@ -107,11 +107,11 @@ type Shading struct {
 
 // Surroundings are what is around everything in 3D. The first one counts.
 type Surroundings struct {
-	Sky      string  // the color behind everything: #rrggbb, or #rrggbbaa to see what is behind the picture
-	Light    string  // the color of the light that comes from all sides, also in the shadow: #rrggbb
-	Fog      string  // the color that hides what is far away: #rrggbb
-	FogStart float64 // how far from the camera the fog begins, in metres
-	FogEnd   float64 // how far from the camera there is nothing but fog, in metres; 0 for no fog
+	Sky      HexColor // the color behind everything; one that is see-through shows what is behind the picture
+	Light    HexColor // the color of the light that comes from all sides, also in the shadow
+	Fog      HexColor // the color that hides what is far away
+	FogStart float64  // how far from the camera the fog begins, in metres
+	FogEnd   float64  // how far from the camera there is nothing but fog, in metres; 0 for no fog
 }
 
 // Camera3D looks along the -Z of its entity.

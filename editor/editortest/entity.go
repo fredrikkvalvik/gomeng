@@ -7,6 +7,7 @@ import (
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
+	"github.com/fredrikkvalvik/gomeng/engine/value"
 )
 
 // Entity is an entity of the open scene. It stays the same one when its name or its parent
@@ -241,11 +242,16 @@ func (x *Entity) Component(name string, test func(component *Scope)) {
 	}})
 }
 
-// value returns a field of its components in the game. Only one of them can have it.
+// value returns a field of its transform or its components in the game. Only one of them can have
+// it.
 func (x *Entity) value(field string) (v any) {
 	x.e.t.Helper()
 	found := 0
 	x.ask(func(r *run, in *scene.Entity) {
+		if fields, _ := value.Fields(&in.Transform); hasField(fields, field) { // one always converts
+			v = plain(valueIn(fields, field))
+			found++
+		}
 		for _, c := range in.Components {
 			if now, ok := r.valueOf(c, field); ok {
 				v = now

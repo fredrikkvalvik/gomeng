@@ -29,7 +29,7 @@ func TestReferencesAreEqualEverywhere(t *testing.T) {
 	require.NoError(t, g.SetData([]api.DataTable{{Name: "ideas", Entries: []api.DataEntry{{Key: "herd"}}}}))
 	t.Cleanup(func() { require.NoError(t, g.SetData(nil)) }) // it is the same game in every test
 	e := part(t, "matcher", "", &scene.Sprite{Image: api.RefTo[api.ImageRef](picture)},
-		&scene.Text{Text: "a", Size: 8, Align: scene.AlignLeft, Font: api.PixelFont})
+		&scene.Text{Text: "a", Size: 8, Align: api.TextLeft, Font: api.PixelFont})
 	e.Components = append([]scene.ComponentData{{Type: "Script", Fields: []api.Field{
 		{Name: "Name", Value: textValue("Matcher")},
 		{Name: "Fields", Value: api.Value{Kind: api.KindStruct, Fields: []api.Field{{Name: "Refs", Value: api.Value{Kind: api.KindStruct, Fields: refs}}}}},

@@ -102,17 +102,6 @@ func newFonts(source fs.FS, smallScreen bool) fonts {
 	return fonts{source: source, smallScreen: smallScreen, loaded: map[api.FontRef]typeface{}, wrapped: map[wrapping]string{}}
 }
 
-// check loads what a text needs, and says what is wrong with it.
-func (f fonts) check(t *scene.Text) error {
-	if err := checkColors(t.Color); err != nil {
-		return err
-	}
-	if _, err := parseAlign(t.Align); err != nil {
-		return err
-	}
-	return f.load(t.Font)
-}
-
 // load makes sure the font at path is there.
 func (f fonts) load(path api.FontRef) error {
 	if _, ok := f.loaded[path]; ok {
@@ -147,8 +136,7 @@ func (f fonts) load(path api.FontRef) error {
 func (f fonts) visual(t *scene.Text, strength float64) visual {
 	font := f.loaded[t.Font]
 	ink, colorErr := parseColor(t.Color)
-	align, alignErr := parseAlign(t.Align)
-	if font == nil || t.Text == "" || colorErr != nil || alignErr != nil {
+	if font == nil || t.Text == "" || colorErr != nil {
 		return nil
 	}
 	ink.A = uint8(float64(ink.A) * strength)
@@ -158,7 +146,7 @@ func (f fonts) visual(t *scene.Text, strength float64) visual {
 	} else if t.Font == api.PixelFont {
 		style = draw.Crisp
 	}
-	return textVisual{text: f.wrap(t, font), font: font, size: t.Size, color: ink, align: align, style: style}
+	return textVisual{text: f.wrap(t, font), font: font, size: t.Size, color: ink, align: alignOf(t.Align), style: style}
 }
 
 // wrap breaks the lines of a text that are too wide. A word that is too wide by
@@ -237,20 +225,18 @@ func (v textVisual) draw(target *graphics.Target, place scene.Matrix, tint graph
 	}
 }
 
-func parseAlign(name string) (letters.Align, error) {
-	switch name {
-	case scene.AlignLeft:
-		return letters.Start, nil
-	case scene.AlignCenter:
-		return letters.Center, nil
-	case scene.AlignRight:
-		return letters.End, nil
+func alignOf(align api.TextAlign) letters.Align {
+	switch align {
+	case api.TextLeft:
+		return letters.Start
+	case api.TextRight:
+		return letters.End
 	}
-	return 0, fmt.Errorf("the align of a text must be %s, %s or %s, not %q", scene.AlignLeft, scene.AlignCenter, scene.AlignRight, name)
+	return letters.Center
 }
 
-func parseColor(s string) (color.NRGBA, error) {
-	c, err := api.ParseColor(s)
+func parseColor(s api.HexColor) (color.NRGBA, error) {
+	c, err := api.ParseColor(string(s))
 	part := func(v float64) uint8 { return uint8(math.Round(v * 255)) }
 	return color.NRGBA{R: part(c.R), G: part(c.G), B: part(c.B), A: part(c.A)}, err
 }

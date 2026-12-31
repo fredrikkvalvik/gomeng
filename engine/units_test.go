@@ -43,7 +43,7 @@ func TestUnitsOfWhatIsFixed(t *testing.T) {
 }
 
 func TestUnitsInALayout(t *testing.T) {
-	g, e := inUnits(&scene.Stack{Direction: scene.DirectionRow, Gap: 4, Align: scene.AlignCenter})
+	g, e := inUnits(&scene.Stack{Direction: api.DirectionRow, Gap: 4, Align: api.StackCenter})
 	var children []*scene.Entity
 	for range 2 {
 		child := g.current.scene.Add("Child")

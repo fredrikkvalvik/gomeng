@@ -54,12 +54,12 @@ type Part struct {
 	Turned Turned  // how the picture is turned: upright, any way, or along its flight
 	Spin   float64 // degrees that it turns in a second
 
-	Size     script.Vec2  // in units
-	Scale    script.Curve // what the Size is multiplied with during the Life; empty for always 1
-	Color    string       // at the start, such as #ffcc00, or #ffcc0080 for half see-through; empty for white
-	EndColor string       // at the end of the Life; empty for the same Color
-	Glow     bool         // it adds light to what is behind it, as fire does
-	Vary     float64      // how much less Speed, Life, Size and Spin some have: 0 for all the same, 1 for down to nothing
+	Size     script.Vec2     // in units
+	Scale    script.Curve    // what the Size is multiplied with during the Life; empty for always 1
+	Color    script.HexColor // at the start; empty for white
+	EndColor script.HexColor // at the end of the Life; empty for the same Color
+	Glow     bool            // it adds light to what is behind it, as fire does
+	Vary     float64         // how much less Speed, Life, Size and Spin some have: 0 for all the same, 1 for down to nothing
 }
 
 // Turned says how the pictures of particles are turned.

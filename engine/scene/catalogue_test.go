@@ -82,6 +82,8 @@ func TestCheckOfComponents(t *testing.T) {
 	assert.Equal(t, "the Size of a Panel must be a number from 0 up, not -1", check("Panel", &Panel{Size: api.Vec2{X: 5, Y: -1}}))
 	assert.Equal(t, "the CellSize of a Tilemap must be a whole number from 1 up, not 1.5", check("Tilemap", &Tilemap{CellSize: api.Vec2{X: 1.5, Y: 2}}))
 	assert.Equal(t, `the Turn of a Facing must be one of entity, upright, camera, ground, not "up"`, check("Facing", &Facing{Turn: "up"}))
+	assert.Equal(t, `the Border of a Panel: a color must look like #ffcc00, not "red"`, check("Panel", &Panel{Color: "#ffcc0080", Border: "red"}))
+	assert.Empty(t, check("Panel", &Panel{}), "a color does not have to be set")
 	assert.Empty(t, check("Camera3D", &Camera3D{Angle: 45, Far: 1}), "the Height does not count")
 	assert.NotEmpty(t, check("Camera3D", &Camera3D{Far: 1}))
 }

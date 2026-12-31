@@ -226,6 +226,8 @@ func (m *model) loadSettings(dir string) {
 	settings := m.settingsOf(dir)
 	m.snapping.keep = settings.KeepSnapping
 	m.snapping.load(settings.Snapping())
+	m.colorWay.keep = settings.KeepColors
+	m.colorWay.now.Set(settings.Colors().Numbers)
 	m.panels.follow(settings.LayoutOf("", m.panels.first))
 }
 
@@ -367,6 +369,8 @@ func rowElement(m *workbench, r row) fluidui.Element {
 		return spriteElement(m, r, f)
 	case curveRow:
 		return curveElement(r, f)
+	case colorRow:
+		return colorElement(m, r, f)
 	case toolTextRow:
 		return toolText(r, f)
 	case sliderRow:
@@ -602,7 +606,7 @@ func (m *workbench) keyPressed(ui *fluidui.UI) func(fluidui.Key, fluidui.Modifie
 		if m.asking() {
 			return false
 		}
-		if key == fluidui.KeyEscape && m.putBackNumber() {
+		if key == fluidui.KeyEscape && (m.putBackNumber() || m.active == nil && m.colors.escape()) {
 			return true
 		}
 		if m.pressed(key, modifiers) {

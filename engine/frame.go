@@ -107,7 +107,7 @@ type plainFrames map[[2]color.NRGBA]*graphics.Image
 const mostPlainFrames = 500
 
 // frame returns a frame with these colors, changed by shade. border can be empty.
-func (p plainFrames) frame(fill, border string, shade func(color.NRGBA) color.NRGBA) (frame, bool) {
+func (p plainFrames) frame(fill, border api.HexColor, shade func(color.NRGBA) color.NRGBA) (frame, bool) {
 	inside, err := parseColor(fill)
 	if err != nil {
 		return frame{}, false

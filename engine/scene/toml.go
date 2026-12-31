@@ -40,7 +40,7 @@ func encodeTOML(doc Document) []byte {
 			w.Field("hidden", "true")
 		}
 		if e.Transform.Tint != "" {
-			w.Field("tint", toml.String(e.Transform.Tint))
+			w.Field("tint", toml.String(string(e.Transform.Tint)))
 		}
 		w.Fields(e.Unknown)
 		for _, c := range e.Components {

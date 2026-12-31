@@ -149,6 +149,38 @@ swing = [
 	assert.Equal(t, []string{"weapons club, Swing: the times of its points must go up from 0 to 1"}, texts(data.Check(types, wrong)))
 }
 
+func TestColorsInData(t *testing.T) {
+	h := newHost(t)
+	all := []api.DataTable{tableOf(t, "paints", `
+[[entry]]
+key = "red"
+color = "#ff000080"
+drops = ["#00ff00", ""]
+
+[[entry]]
+key = "wrong"
+color = "red"
+drops = ["#00ff00", "blue"]
+`)}
+	load(t, h, all)
+	e := &entity{}
+	require.NoError(t, h.Create(1, "Painter", e))
+	require.NoError(t, h.SetField(1, "Paint", valueOf(t, "red")))
+	require.NoError(t, h.SetField(1, "Own", valueOf(t, "#0000ff80")))
+	require.NoError(t, h.Update(1, 0))
+	assert.Equal(t, []string{"#80008080 [#00ff00 ]\n"}, e.logs)
+
+	types, err := h.Types()
+	require.NoError(t, err)
+	paint := types.Structs[dataType(t, types, "paints").Struct].Fields
+	assert.True(t, paint[0].Shape.Color)
+	assert.True(t, paint[1].Shape.Item.Color)
+	assert.Equal(t, []string{
+		`paints wrong, Color: a color must look like #ffcc00, not "red"`,
+		`paints wrong, Drops, item 2: a color must look like #ffcc00, not "blue"`,
+	}, texts(data.Check(types, all)))
+}
+
 // What does not fit is left out, and everything around it counts.
 func TestDataThatDoesNotFit(t *testing.T) {
 	h := newHost(t)
