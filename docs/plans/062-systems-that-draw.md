@@ -1,6 +1,6 @@
 # 062: Systems that draw, and particles
 
-Signed off on 2026-12-31. Comes after plan 061. Steps 1 and 2 are built, and the owner tries them before the rest.
+Signed off on 2026-12-31. Comes after plan 061. All steps are built. The owner has tried the explosions of steps 1 and 2, and not yet the workbench.
 
 ## Goal
 
@@ -155,7 +155,18 @@ Steps 1 and 2, in a new game that uses the engine of this folder:
 3. Play and press Space. What is in front of the sparks hides them.
 4. Give the `Bomb` of `Player` the effect `boom3d` as well, play and press Space. The log says once that it is for the 3D world.
 
-A new row in **Parts** has only zeros, so it shows nothing until it has a **Burst** or a **Rate**, a **Life** and a **Size**.
+**The workbench**, step 4, in the same game:
+
+1. Click **effects** under **Data**, then the row of `boom`, and the button with the small window on the right of the line **effects** in the inspector. The effect plays in the middle. **Parts** is on the left, and **Part** on the right.
+2. Click **Add**. New sparks fly at once, the new row is marked, and its fields are on the right.
+3. Change its **Name**, **Color** and **Speed**. The row gets the name, and those in the air change.
+4. Rest the mouse on **Drag**. It says what that means.
+5. Click the row of the first part. The fields on the right are those of that part.
+6. Choose **Effect > Move Down** in the menu bar. The part goes down in the list, and in 2D it is now in front.
+7. Press Cmd+D: there is a copy. Click a row and press Backspace: it is gone, and the one after it is marked. Press Cmd+Z twice.
+8. Delete all parts, and click **Add**.
+9. Open `boom3d`, or turn on **In3D**. Click **Add**: the sparks have the size of the 3D world. Drag in the middle to turn the view.
+10. Take `particles.New()` out of `Host`, and the import and `Bomb` with it. The workbench and the component are gone from the editor, which says that `data/effects.toml` belongs to nothing. Put them back, and all is as before.
 
 ## Outcome
 
@@ -169,9 +180,38 @@ Steps 1 and 2 are built. What differs from the plan, or was open in it:
 - **`Turned` is a type with choices,** so that the editor has a menu. Empty counts as upright.
 - **`Size` is needed for an image too.** A package cannot ask how large an image is.
 - **In a preview, a part that would never end plays for two seconds,** and then the effect starts again without a gap.
-- **The highest number is 5000 particles.** Step 3 can change it.
-- **`Tool.Row` is not built.** It belongs to the workbench in step 4.
+- **The highest number is 5000 particles.** Step 3 confirmed it.
 
 Not tried: the editor and the games in a real window, and how fast it draws. Pictures of both games were made without a window. A flash that is larger than its height above a floor is cut off along a hard line, which is under "Not now".
 
-**Found when the owner tried it:** with Space pressed again and again in 3D, the game got slow. Nearly all of the time was on the graphics card: 1450 particles took 0.2 ms to move, and 17 ms more to draw at 1920 by 1080. Every image made smaller was read 16 times for each pixel, and every particle was drawn twice, the second time for a depth that nobody needs. Without these two it is about 5.5 ms. Computers with a weak graphics card are still to be measured in step 3.
+**Found when the owner tried it:** with Space pressed again and again in 3D, the game got slow. Nearly all of the time was on the graphics card: 1450 particles took 0.2 ms to move, and 17 ms more to draw at 1920 by 1080. Every image made smaller was read 16 times for each pixel, and every particle was drawn twice, the second time for a depth that nobody needs. Without these two it is about 5.5 ms.
+
+**Step 3, measured** on an Apple M1 Max, in a release build without a window: the time of a picture less that of an empty scene, in ms. Images are 256x256. The size of a particle is in pixels at 1920x1080, and grows with the screen. Particles that glow and those that can be seen through cost the same.
+
+| Particles | 2D 1080p | 2D 1440p | 2D 4K | 3D 1080p | 3D 1440p | 3D 4K |
+|---|---|---|---|---|---|---|
+| 1000 of 8 | 1.2 | 1.5 | 1.3 | 2.8 | 3.2 | 2.8 |
+| 5000 of 8 | 4.0 | 4.0 | 4.3 | 10.6 | 11.5 | 9.8 |
+| 1000 of 64 | 3.9 | 2.6 | 2.7 | 3.6 | 4.9 | 4.5 |
+| 5000 of 64 | 18.3 | 10.5 | 10.5 | 18.8 | 28.2 | 18.0 |
+| 5000 of 128 | 11.4 | 18.6 | 14.6 | 25.1 | 41.4 | 24.1 |
+| 50 of 512 | 1.3 | 1.3 | 1.5 | 2.3 | 5.9 | 2.3 |
+| 500 of 512 | 4.9 | 8.0 | 17.5 | 23.4 | 46.4 | 23.2 |
+
+- Moving them is cheap: 0.08 ms for 1000, and 0.4 ms for 5000.
+- What costs is how much of the screen they cover, more than how many there are. An image that is much larger than it is shown costs most in 2D.
+- The 3D world is drawn at twice the size up to 2560x1600, so 1440p is the slowest, and 1080p costs as much as 4K.
+- **5000 stays.** It guards against an effect that never stops growing, and is no promise of a frame rate: 5000 small ones fit in a frame here, 5000 of 64 pixels do not always.
+- A weak graphics card has not been measured. Ideas for one, not built: smaller copies of images, a setting for the size that the 3D world or its particles are drawn at, a setting for fewer particles, and cutting off the empty edges of images.
+
+**Step 4, the workbench.** Nothing in the engine or the editor knows about particles. What was open in the plan:
+
+- **There is always a part selected,** if there is one: the first, until the user clicks another.
+- **The menu Effect** has Duplicate, Delete, Move Up and Move Down, because the order says what is in front in 2D.
+- **A new part is sparks,** as in a new effect, and with the numbers of metres when `In3D` is on. If it is added while the effect plays, its `Burst` comes at once, not in the next round.
+- **In every list of the inspector,** the first row of an empty list is now what a new entry has there. Before, it had only zeros. Later rows are copies of the last one, as before.
+- **A row that is clicked takes the focus to the surface,** so that the key Delete is for what it selects. Only in a workbench: beside a scene, that key deletes entities.
+
+**Step 5, the guide.** The code of both exercises was run in a game, with scripts built in and with scripts that reload. The clicks of the first one were tried in tests without a window, up to the finished effect.
+
+Not tried: the workbench in a real window, and on Windows and Linux.

@@ -46,6 +46,7 @@ const (
 	toolButtonRow
 	toolMenuRow
 	toolTextRow
+	toolSelectRow
 	groupRow   // the title of some controls
 	problemRow // what is wrong with the open tool
 )
@@ -67,10 +68,10 @@ type row struct {
 	blocks   blockField             // for a blocksRow and a blockRow
 	at       int                    // the place of a blockRow
 	inside   bool                   // it belongs to a block
-	open     bool                   // for a curveRow: the large picture is there; for a toolRow: its controls are
+	open     bool                   // for a curveRow: the large picture is there; for a toolRow: its controls are; for a toolSelectRow: it is selected
 	of       string                 // the field that a toolRow is for, if it is for one
-	tool     string                 // which one a toolRow is, or has a toolButtonRow or a toolMenuRow
-	control  string                 // the ID of the last two
+	tool     string                 // which one a toolRow is, or has a toolButtonRow, a toolMenuRow or a toolSelectRow
+	control  string                 // the ID of a button or a menu of that, or what a toolSelectRow selects
 	low      float64                // for a sliderRow
 	high     float64
 	to       session.Place // where a useRow leads, or the entry of a header that can open its workbench

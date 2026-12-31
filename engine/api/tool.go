@@ -163,7 +163,8 @@ type ToolControl struct {
 	Remembered string
 	Shape      Shape
 	In         string
-	Value      Value    // of a slider, a switch or a choice
+	Name       string   // what a ToolRow selects: the same as in a ToolMark
+	Value      Value    // of a slider, a switch or a choice; for a ToolRow, if it is selected
 	Low, High  float64  // of a slider
 	Choices    []string // of a choice
 }
@@ -182,4 +183,5 @@ const (
 	ToolMenu    // does something when one of its Choices is picked: a ToolClick on its ID, a slash and that
 	ToolGroup   // the controls after it are in it if their ID begins with its own and a slash
 	ToolProblem // what is wrong with a panel, which may have some of its controls before that
+	ToolRow     // selects its Name, which only the editor knows of: it is no ToolAct
 )
