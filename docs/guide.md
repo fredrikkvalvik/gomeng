@@ -3873,7 +3873,7 @@ A tool can also show things in the scene, for a script, or in the [preview](#see
 | In the scene or preview | What it does |
 |---|---|
 | `t.Handle("End", at)` | A place to drag. It returns where that is now, and if it is selected or was deleted. |
-| `t.HandleOn("Top", plane, at, false)` | The same on a tilted or stretched plane, such as the wall of a house |
+| `t.HandleOn("Top", plane, at, false)` | The same on a tilted or stretched plane, such as the wall of a house. In 3D, it is not there while you see the plane from its side. |
 | `t.Line("Way", places)` | A line. It returns where it was double-clicked. |
 | `t.Dots(places)` | Small dots |
 | `t.Stroke()` | What the user draws, from the press to where the pointer is now, see below |

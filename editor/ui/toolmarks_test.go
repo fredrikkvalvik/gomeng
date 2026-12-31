@@ -167,6 +167,26 @@ func TestAHandleOnAPlaneIn3D(t *testing.T) {
 	})
 }
 
+// On a plane that is seen from its side, a small step of the pointer would be a very large one.
+func TestAHandleOnAPlaneSeenFromTheSide(t *testing.T) {
+	onPath(t, "stone", true, func(e *editortest.Editor, draw *editortest.Tool, path func() Path) {
+		before := path()
+		turnTo(e, 86)
+		draw.Drag(draw.Handle("Bend 1"), editortest.InPreviewWorld(0, 4, 2))
+		assert.Equal(t, before, path())
+		turnTo(e, 60)
+		draw.Drag(draw.Handle("Bend 1"), draw.At(-2, 3, 0))
+		assert.NotEqual(t, before, path())
+	})
+}
+
+// turnTo looks at a 3D preview from another side, by dragging it at a place without handles.
+func turnTo(e *editortest.Editor, degrees float64) {
+	const perPoint = 0.4
+	from := editortest.InPreviewWorld(0, -2, 0)
+	e.Drag(from, editortest.Beside(from, (e.Game.Preview().Eye.Turn-degrees)/perPoint, 0))
+}
+
 func TestAToolFollowsTheHandlesOfAPreview(t *testing.T) {
 	onPath(t, "stone", false, func(e *editortest.Editor, draw *editortest.Tool, path func() Path) {
 		e.Drag(editortest.InPreview(4, 0), editortest.InPreview(0, 0))

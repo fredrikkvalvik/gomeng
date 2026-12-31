@@ -171,6 +171,30 @@ func (m Matrix3D) Speed(place, way api.Vec3) (api.Vec2, bool) {
 	return api.Vec2{X: (dx*w - x*dw) / (w * w), Y: (dy*w - y*dw) / (w * w)}, w > 0
 }
 
+// Pixels is how long a step looks at a place, seen from the side. It is 0 if the place is
+// behind the camera.
+func (m Matrix3D) Pixels(place api.Vec3) float64 {
+	sum := 0.
+	for _, axis := range Axes() {
+		speed, ok := m.Speed(place, axis)
+		if !ok {
+			return 0
+		}
+		sum += speed.X*speed.X + speed.Y*speed.Y
+	}
+	return math.Sqrt(sum / 2) // of three axes, however they are turned, as much as two are seen
+}
+
+// Facing is how much of a plane can be seen at a place on it: 1 from straight ahead, and 0 from
+// the side.
+func (m Matrix3D) Facing(plane Matrix3D, place api.Vec3) float64 {
+	right, down := plane.Axis(0), plane.Axis(1)
+	x, _ := m.Speed(place, right)
+	y, _ := m.Speed(place, down)
+	pixels := m.Pixels(place)
+	return math.Abs(x.X*y.Y-x.Y*y.X) / (pixels * pixels * right.Cross(down).Length())
+}
+
 // seen returns what the matrix makes of a place, or of a direction if one is 0.
 func (m Matrix3D) seen(p api.Vec3, one float64) (x, y, w float64) {
 	row := func(r int) float64 { return m[r][0]*p.X + m[r][1]*p.Y + m[r][2]*p.Z + m[r][3]*one }

@@ -40,11 +40,15 @@ func (s toolSpace) see(place api.Vec3) (api.Vec2, bool) {
 	return s.flat.Apply(api.Vec2{X: place.X, Y: place.Y}), true
 }
 
+// canDragOn says if the user sees enough of a plane to drag something on it, as for the ground.
+func (s toolSpace) canDragOn(p api.Plane, place api.Vec3) bool {
+	return s.world == nil || s.world.Facing(scene.Plane(p.Middle, p.X, p.Y), place) >= flattest
+}
+
 // on returns a placement whose offsets are X and Y on a plane.
 func (s toolSpace) on(p api.Plane) *protocol.Placement {
 	if s.world != nil {
-		m := scene.Matrix3D{{p.X.X, p.Y.X, 0, p.Middle.X}, {p.X.Y, p.Y.Y, 0, p.Middle.Y}, {p.X.Z, p.Y.Z, 0, p.Middle.Z}, {0, 0, 0, 1}}
-		return &protocol.Placement{Outline: &scene.Outline{Seen: true, Beside: s.world.Mul(m).Flat()}}
+		return &protocol.Placement{Outline: &scene.Outline{Seen: true, Beside: s.world.Mul(scene.Plane(p.Middle, p.X, p.Y)).Flat()}}
 	}
 	return &protocol.Placement{Transform: scene.NewTransform(), Parent: s.flat.Mul(scene.Matrix{A: p.X.X, B: p.X.Y, C: p.Y.X, D: p.Y.Y, X: p.Middle.X, Y: p.Middle.Y})}
 }
@@ -141,6 +145,8 @@ func (p *gripped) toolGizmos() (all []gizmo) {
 			g := gizmo{id: "tool/" + v.box.name + "/" + mark.ID, mark: markOf{v.box, mark.ID, mark.Name}, field: mark.Label, chosen: slices.Contains(v.selected, mark.Name), corner: mark.Square, echoes: true, faint: v.isFaint(mark.ID)}
 			place := vector3Of
 			switch {
+			case mark.Plane != nil && !v.canDragOn(*mark.Plane, placeOfMark(mark)):
+				continue
 			case mark.Plane != nil:
 				g.kind, g.value, g.at = gizmoPlace, valueOf(api.Vec2{X: at.X, Y: at.Y}), v.on(*mark.Plane)
 				place = func(v api.Value) api.Vec3 { to := vectorOf(v); return api.Vec3{X: to.X, Y: to.Y} }

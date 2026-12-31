@@ -45,8 +45,9 @@ func (t *Tool) Handle3D(name string, at Vec3) Grip3D {
 }
 
 // HandleOn shows a place that the user can drag on a plane. at and the At of the Grip count
-// in the steps of the plane, which works in 2D and in 3D. A square handle looks different
-// from the others, such as for a corner.
+// in the steps of the plane, which works in 2D and in 3D. A plane that is seen from its side in 3D
+// has no handles, because nobody could drag them. A square handle looks different from the
+// others, such as for a corner.
 func (t *Tool) HandleOn(name string, on Plane, at Vec2, square bool) Grip {
 	return flatGrip(t.handle(name, api.ToolMark{Points: []Vec3{{X: at.X, Y: at.Y}}, Plane: &on, Square: square}))
 }

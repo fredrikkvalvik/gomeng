@@ -29,26 +29,11 @@ func (f *Frame) Speed(way api.Vec3) (api.Vec2, bool) {
 
 // Pixels is how long a step looks where the entity is, seen from the side. It is 0 if the
 // entity is behind the camera.
-func (f *Frame) Pixels() float64 {
-	sum := 0.
-	for _, axis := range Axes() {
-		speed, ok := f.Speed(axis)
-		if !ok {
-			return 0
-		}
-		sum += speed.X*speed.X + speed.Y*speed.Y
-	}
-	return math.Sqrt(sum / 2) // of three axes, however they are turned, as much as two are seen
-}
+func (f *Frame) Pixels() float64 { return f.Parent.Pixels(f.Transform.Position) }
 
 // Level is how much of the ground at the entity can be seen: 1 from straight above, and 0
 // from the side.
-func (f *Frame) Level() float64 {
-	x, _ := f.Speed(api.Vec3{X: 1})
-	z, _ := f.Speed(api.Vec3{Z: 1})
-	pixels := f.Pixels()
-	return math.Abs(x.X*z.Y-x.Y*z.X) / (pixels * pixels)
-}
+func (f *Frame) Level() float64 { return f.Parent.Facing(Ground(0), f.Transform.Position) }
 
 // OnLevel returns the place at a point that is as high as the entity. It is false if there
 // is none.

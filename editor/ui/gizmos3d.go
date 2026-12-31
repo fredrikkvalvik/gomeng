@@ -18,8 +18,8 @@ const (
 	arrowFrom, arrowTo = 14, 76
 	arrowHead          = 7
 	ringSize           = 96
-	// shortest is how much of an arrow must be seen, and flattest how much of the ground.
-	// With less, a small step of the pointer would be a large one there.
+	// shortest is how much of an arrow must be seen, and flattest how much of the ground
+	// or of another plane. With less, a small step of the pointer would be a large one there.
 	shortest, flattest = 0.2, 0.1
 	// farthestPull is how far something can be dragged at once, for the same reason.
 	farthestPull = 5000

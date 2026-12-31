@@ -1,6 +1,7 @@
 package scene
 
 import (
+	"math"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -46,6 +47,12 @@ func TestFrame(t *testing.T) {
 	distance := parent.Apply(f.Transform.Position).Sub(api.Vec3{Y: 10, Z: 10}).Length()
 	assert.InDelta(t, 200/distance, f.Pixels(), 0.12*f.Pixels(), "about its size at that distance")
 	assert.InDelta(t, 9.5/distance, f.Level(), 1e-3, "it is 9.5 lower than the camera")
+
+	wall := func(turn float64) Matrix3D {
+		return Turn(api.Vec3{Y: turn}).Mul(Plane(api.Vec3{}, api.Vec3{X: 3}, api.Vec3{X: 1, Y: 2}))
+	}
+	assert.InDelta(t, math.Sqrt(0.5), fromTheSide().Facing(wall(0), api.Vec3{}), 1e-3, "however it is stretched")
+	assert.InDelta(t, 0, fromTheSide().Facing(wall(90), api.Vec3{}), 1e-9)
 
 	f.Transform.Position = api.Vec3{X: -20}
 	assert.Zero(t, f.Pixels(), "it is behind the camera")
