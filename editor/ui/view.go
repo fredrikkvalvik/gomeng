@@ -73,7 +73,10 @@ func (v *viewControls) around(surface fluidui.Element, pointer func(event fluidu
 	).Align(fluidui.AlignCenter).Absolute(free, edge, edge, free).BindVisible(shown)
 	parts := []fluidui.Element{v.newGestures(), surface.Absolute(all, all, all, all)}
 	if pointer != nil {
-		over := fluidui.NewCustomElement(&glass{of: v, pointer: pointer}, fluidui.CustomElementOptions{}).ID(v.glassID())
+		g := &glass{of: v, pointer: pointer}
+		over := fluidui.FlexColumn().ID(v.glassID())
+		over.Widget.OnPointer = g.held
+		over = inFrames(over, g.rests, nil)
 		v.glass = over.Widget
 		parts = append(parts, over.Absolute(all, all, all, all))
 	}
@@ -88,41 +91,63 @@ func (v *viewControls) isUnder(ui *fluidui.UI) bool {
 	return at == v.id || at == v.glassID()
 }
 
-// glass gets what the pointer does on a surface, because FluidUI does not tell the surface which
-// keys are down then. Nobody sees it, and the keys are still for the surface.
+// glass lies over a surface and gets what the pointer does there, because FluidUI does not tell
+// a surface which keys are down at a press. Nobody sees it, and the keys are still for the
+// surface. A press and the drag after it come to held. Where the pointer rests is looked up in
+// every frame: FluidUI paints the whole window again and again while a pointer rests on a custom
+// element that takes what it does.
 type glass struct {
 	of      *viewControls
 	pointer func(event fluidui.SurfacePointer, shift bool)
 	down    bool
+	over    bool     // the pointer is on it, with no button down
+	at      api.Vec2 // where it was then
 }
 
-func (g *glass) Measure(fluidui.ElementConstraints) fluidui.ElementSize {
-	return fluidui.ElementSize{}
-}
-func (g *glass) Layout(fluidui.ElementSize)                          {}
-func (g *glass) Paint(*fluidui.Renderer, fluidui.CustomPaintContext) {}
-
-func (g *glass) HandleEvent(_ fluidui.CustomElementContext, event fluidui.CustomElementEvent) bool {
-	at := fluidui.SurfacePointer{X: event.Pointer.X, Y: event.Pointer.Y}
-	switch {
-	case event.Kind == fluidui.CustomPointerLeave:
-		at.Phase = "leave"
-	case event.Kind != fluidui.CustomPointer:
-		return false
-	case event.Pointer.Phase == fluidui.PointerPress:
+// held is for a press, and for what the pointer does until the button is up.
+func (g *glass) held(event fluidui.PointerEvent) bool {
+	at := fluidui.SurfacePointer{X: event.X, Y: event.Y}
+	switch event.Phase {
+	case fluidui.PointerPress:
 		at.Phase, g.down = "down", true
 		if ui := g.of.m.ui.Load(); ui != nil {
 			ui.RestoreFocus(g.of.id)
 		}
-	case event.Pointer.Phase == fluidui.PointerMove:
+	case fluidui.PointerMove:
 		at.Phase = "move"
-	case event.Pointer.Phase == fluidui.PointerRelease:
+	case fluidui.PointerRelease:
 		at.Phase, g.down = "up", false
-	case event.Pointer.Phase == fluidui.PointerCancel:
+	case fluidui.PointerCancel:
 		at.Phase, g.down = "cancel", false
 	}
 	at.Down = g.down
 	g.pointer(at, event.Modifiers.Shift)
+	return true
+}
+
+// rests tells the surface where the pointer is with no button down, if that is another place
+// than in the last frame. It returns true if the surface may look different for it.
+func (g *glass) rests(ui *fluidui.UI) bool {
+	id := g.of.glassID()
+	bounds, ok := ui.PartBounds(id, fluidui.Rect{})
+	switch {
+	case g.down:
+		return false
+	case !ok || ui.Hovered() != id:
+		if !g.over {
+			return false
+		}
+		g.over = false
+		g.pointer(fluidui.SurfacePointer{Phase: "leave"}, false)
+		return true
+	}
+	x, y := ui.PointerPosition()
+	at := api.Vec2{X: x - bounds.X, Y: y - bounds.Y}
+	if g.over && at == g.at {
+		return false
+	}
+	g.over, g.at = true, at
+	g.pointer(fluidui.SurfacePointer{Phase: "move", X: at.X, Y: at.Y}, false)
 	return true
 }
 
