@@ -24,7 +24,7 @@ type pictureFile struct {
 	near    nearPart
 	size    image.Point // in the pixels of the file
 	path    string
-	changed time.Time // of the file
+	written time.Time // when the file was, as load was told
 	problem error     // why there is no bitmap, or nil
 }
 
@@ -36,16 +36,14 @@ type nearPart struct {
 	times  int             // how much larger it is
 }
 
-// load reads the file if it is another one than last time, or has changed.
-func (p *pictureFile) load(path string) error {
-	info, err := os.Stat(path)
-	if err != nil {
-		return err
-	}
-	if (p.bitmap != nil || p.problem != nil) && path == p.path && info.ModTime().Equal(p.changed) {
+// load reads the file if it is another one than last time, or has been written since. It is
+// called whenever the picture is painted, so it is told when the file was written and does not
+// look.
+func (p *pictureFile) load(path string, written time.Time) error {
+	if (p.bitmap != nil || p.problem != nil) && path == p.path && written.Equal(p.written) {
 		return p.problem
 	}
-	*p = pictureFile{path: path, changed: info.ModTime()}
+	*p = pictureFile{path: path, written: written}
 	p.problem = p.read()
 	return p.problem
 }
@@ -109,7 +107,7 @@ func (s *sheetPicture) loadImage(m *workbench, name string) error {
 	if name == "" {
 		return errors.New("the sheet has no image yet: choose one next to Image")
 	}
-	err := s.load(filepath.Join(m.dir.Get(), name))
+	err := s.load(filepath.Join(m.dir.Get(), name), m.writtenAt(name))
 	var inPath *fs.PathError
 	if errors.As(err, &inPath) {
 		err = inPath.Err // without the whole path, which leaves no room for the reason

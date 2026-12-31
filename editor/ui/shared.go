@@ -4,6 +4,7 @@ import (
 	"path/filepath"
 	"sync"
 	"sync/atomic"
+	"time"
 
 	"github.com/wailsapp/wails/v3/pkg/fluidui"
 
@@ -65,6 +66,7 @@ type shared struct {
 	unsaved       *fluidui.Property[bool]     // something is
 	unsavedScenes *fluidui.Property[[]string] // the names of scenes and templates
 
+	written    atomic.Pointer[map[string]time.Time] // see writtenAt
 	thumbnails *thumbnails
 	code       *codeOpener
 	colorWay   *colorWay
@@ -114,6 +116,15 @@ func (s *shared) connect(c controls) {
 	s.noProject.Set(false)
 }
 
+// writtenAt says when a file of the project was last written, as the session has seen it: see
+// session.View.Changed. It is for any goroutine.
+func (s *shared) writtenAt(name string) time.Time {
+	if times := s.written.Load(); times != nil {
+		return (*times)[name]
+	}
+	return time.Time{}
+}
+
 // show takes over what a new view of the session says about the project.
 func (s *shared) show(v session.View) {
 	s.status.Set(statusOf(v))
@@ -132,6 +143,7 @@ func (s *shared) show(v session.View) {
 	s.addable.Set(v.Components.Names())
 	s.dir.Set(v.Dir)
 	s.files.Set(v.Files)
+	s.written.Store(&v.Changed)
 	s.thumbnails.follow(v.Dir, v.Changed, sheetsIn(v.Tables))
 }
 

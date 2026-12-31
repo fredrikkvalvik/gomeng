@@ -76,6 +76,28 @@ func TestWhatIsNotMissing(t *testing.T) {
 	assert.True(t, m.isMissing(asset{api.RefKind{What: api.RefData, Table: "towers"}, "gone"}, nil))
 }
 
+// A picture is loaded whenever it is painted, so that must not look at the file.
+func TestAPictureIsReadWhenItsFileWasWritten(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "hero.png")
+	save := func(side int) {
+		file, err := os.Create(path)
+		require.NoError(t, err)
+		defer file.Close()
+		require.NoError(t, png.Encode(file, image.NewNRGBA(image.Rect(0, 0, side, side))))
+	}
+	var picture pictureFile
+	written := time.Now()
+	require.Error(t, picture.load(path, time.Time{}), "there is no file yet")
+	save(4)
+	require.Error(t, picture.load(path, time.Time{}), "nobody has seen it")
+	require.NoError(t, picture.load(path, written))
+	save(8)
+	require.NoError(t, picture.load(path, written))
+	assert.Equal(t, 4, picture.size.X, "it was painted again, and not read")
+	require.NoError(t, picture.load(path, written.Add(time.Second)))
+	assert.Equal(t, 8, picture.size.X)
+}
+
 func TestThumbnails(t *testing.T) {
 	dir := t.TempDir()
 	save := func(name string, w, h int) {
