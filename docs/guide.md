@@ -316,6 +316,16 @@ Reach float64 `gizmo:"radius"`
 | `gizmo:"radius"` | a `float64` | A circle around the entity. Drag it anywhere to make it larger or smaller. |
 | `gizmo:"box"` | a `script.Vec2` | A rectangle that reaches this far to each side. Drag a side or a corner. |
 | `gizmo:"point"` | a `script.Vec2` | A place next to the entity, counted from the entity. Drag the dot. |
+| `gizmo:"size"` | a `script.Vec2` | A rectangle that is this wide and high, and that grows and turns with the entity. Drag a side or a corner. |
+
+The rectangle of a size is around the entity. For one around another place, name the setting that has the place:
+
+```go
+Door script.Vec2
+Hole script.Vec2 `gizmo:"size" around:"Door"`
+```
+
+You see the gizmos of everything on the entity, and those of one component have handles to drag. A click on the header of a component, or on one of its fields, chooses it, and its header is then a little bluer. Until you choose one, it is the first, with the place and size of the entity itself.
 
 A setting can also refer to something else in the game, such as a sound: `Hit script.SoundRef`. Such a setting is a **reference**, and its type says to what:
 
@@ -380,8 +390,9 @@ func (l *Lamp) Update(ctx script.Context, dt float64) {
 2. Add a **Sprite** with the `Image` `square.png`, and **Script: Lamp**. A circle appears around the lamp.
 3. The field `For` is still empty, and has a mark. Drag **Square** from the list on the left onto it.
 4. Click **Play**. The lamp lights up whenever the square passes through the circle.
-5. Drag the circle while the game plays. The larger it is, the longer the lamp stays on.
-6. Press Cmd+Z to undo that.
+5. Click the header **Lamp** on the right. The circle is brighter now.
+6. Drag it while the game plays. The larger it is, the longer the lamp stays on.
+7. Press Cmd+Z to undo that.
 
 ### Try it: a moon that goes around
 
@@ -435,9 +446,63 @@ The position of a child counts from its parent, so the script does not need to k
 2. Add another entity called `Moon`, with the `Scale` 0.3 and 0.3, and a **Sprite** with the `Image` `square.png`.
 3. In the list on the left, drag **Moon** onto **Planet**.
 4. Select **Planet** and click **Play**. The moon follows the circle.
-5. Drag the circle while the game plays. The moon flies closer or further away.
+5. Click the header **Orbit** on the right, and drag the circle while the game plays. The moon flies closer or further away.
 
 The same works for an area that enemies guard: the area is an entity with a radius, and the enemies are its children. You can then move an enemy without moving the area, and move the area with all its enemies.
+
+### Seeing what players do not see
+
+Why does the hero stop here, and what is it that catches my click? The answer is often something that has no image. An *overlay* draws such a thing with lines, over the picture of the game, for you alone. You see it in the editor and in the window of the game that you play from there, and an exported game has none.
+
+Every game has these two:
+
+| Overlay | What it shows |
+|---|---|
+| **Areas** | Where things react to the mouse, such as buttons |
+| **Hidden** | Where things are that are hidden now |
+
+Packages bring more, such as [the colliders](#seeing-what-things-touch) of `physics2d`, and so can your scripts.
+
+- **View > Overlays** lists them all. Choose the ones you want to see. You can choose as many as you like.
+- The button **Overlays**, next to **Play**, **Pause** and **Stop**, shows and hides all that you have chosen. Use it while you play, too.
+- A component with an overlay has a button in its header that chooses the same one.
+- **View > Overlays > Hide Pictures** leaves out the game's own pictures, so that only the lines are left.
+- An entity that you have selected shows the overlays of its own components in the editor, even if they are off.
+
+The editor remembers all this for each game, on this computer.
+
+A script has an overlay if it has the method `Overlay`. The engine calls it for each entity with the script, and the overlay has the name of the script. This one is for [the lamp](#show-a-setting-in-the-scene), and shows whom it waits for. Add it to `lamp.go`:
+
+```go
+// Overlay shows whom the lamp waits for.
+func (l *Lamp) Overlay(ctx script.Context, lines script.Lines) {
+	guest, ok := ctx.Entity(l.For)
+	if !ok {
+		return
+	}
+	if ctx.Position().Distance(guest.Position()) < l.Reach {
+		lines.Color(script.Color{R: 0.3, G: 0.9, B: 0.4, A: 1})
+	}
+	lines.Path(ctx.Position(), guest.Position())
+}
+```
+
+1. Save the file, choose **View > Overlays > Lamp**, and click **Play**. A line goes from the lamp to the square.
+2. Watch it turn green whenever the square is near enough.
+3. Click the button **Overlays**, and the line is gone from the game's window. The editor keeps it as long as the lamp is selected.
+
+These draw, and all places count from where the `Position` of the entity does:
+
+| Method | What it draws |
+|---|---|
+| `lines.Color(color)` | Nothing. It is the color of all that comes after it. |
+| `lines.Path(a, b, c)` | A line through places, as many as you like |
+| `lines.Loop(a, b, c)` | The same, and back to the first |
+| `lines.Circle(middle, radius)` | A circle |
+| `lines.Path3D`, `lines.Loop3D` | The same in the [3D world](#3d), with places that are a `script.Vec3` |
+| `lines.Circle3D(middle, axis, radius)` | A circle there. `axis` is the direction from which it looks round: with `script.Vec3{Y: 1}`, it lies on the ground. |
+
+An overlay only draws. It is also called while the game is paused or has not started, so it cannot rely on `Start`. If it tries to change an entity, the log says so, and it stays off until you save a script.
 
 ### Add a second scene
 
@@ -546,7 +611,7 @@ func (c *Coin) Update(ctx script.Context, dt float64) {
 
 `Find` returns the entity that has the script in the square brackets, here `Player`. `Distance` is how far away it is. `Found` counts the coins.
 
-5. Back in the editor, the script has its values now. The circle around the coin is its `Reach`, and you can drag it.
+5. Back in the editor, the script has its values now. The circle around the coin is its `Reach`. Click the header **Coin** on the right, and you can drag it.
 6. Click **Play** and collect some. While the coin is selected in the editor, `Found` counts up.
 7. Click **Stop**, and press Cmd+S.
 
@@ -2753,6 +2818,17 @@ And these are for a body:
 4. Press Space to fly. The pipes push it away.
 5. Press **Stop**. Set the **Bounce** of its collider to 0.8, and play again.
 
+### Seeing what things touch
+
+The shape of a collider need not fit its image, so it helps to see it. This goes on with the crate:
+
+1. Select the **Crate**. A green line shows its collider.
+2. Click the header **physics2d.Collider** on the right. The line has handles now, which change the **Size**. The dot in the middle changes the **Offset**: how far the shape is from the middle of the entity.
+3. Choose **View > Overlays > Colliders**. All colliders have a line now: green for what stops others, and yellow for a **Sensor**. The outlines of a map with `physics2d.Tiles` are green too.
+4. Press **Play**. The window of the game has the lines as well. The button **Overlays**, next to **Stop**, hides them.
+
+There is more about overlays in [Seeing what players do not see](#seeing-what-players-do-not-see).
+
 ### Physics in scripts
 
 Scripts call the functions of the package. The first argument is `ctx`, or another entity:
@@ -3775,12 +3851,17 @@ func Turn(in script.InGame) {
 	w.turned = !w.turned
 }
 
+// blows returns the way that the wind blows now.
+func (w *Weather) blows() script.Vec2 {
+	if w.turned {
+		return w.way.Mul(-1)
+	}
+	return w.way
+}
+
 // AfterScripts moves everything that has a sail.
 func (w *Weather) AfterScripts(game script.Game, dt float64) {
-	way := w.way
-	if w.turned {
-		way = way.Mul(-1)
-	}
+	way := w.blows()
 	for e, sail := range script.All[Sail](game) {
 		e.SetPosition(e.Position().Add(way.Mul(dt / sail.Weight)))
 	}
@@ -3865,6 +3946,7 @@ What a system does depends on which of these methods it has. All of them are opt
 | `Sounds() []script.Voice` | After every update, to ask what is to be heard now |
 | `Pictures() []script.Picture` | At the end of every update, to ask what is to be seen now, besides the entities |
 | `Pictures3D() []script.Picture3D` | The same for the 3D world |
+| `Overlays() []script.Overlay` | When it is played from the editor, to ask which [overlays](#seeing-what-players-do-not-see) there are |
 
 A system can also use parts of the engine. `Loaded` finds them, as in `script.Loaded[script.Disk](game)`:
 
@@ -3877,6 +3959,40 @@ A system can also use parts of the engine. `Loaded` finds them, as in `script.Lo
 | `script.Audio` | Says how long the file of a sound is |
 
 To take a package out of a game, remove its system from the list in `Host`, and everything in your scripts that uses it. The editor builds the game again, and what the package added is gone. Your files stay as they are: its components are still in the scenes, and the inspector says that the game does not have them. In the same way, the editor says if a file in `data` belongs to nothing.
+
+### Try it: see the wind
+
+Nobody can see a wind. An [overlay](#seeing-what-players-do-not-see) of the package can show it to whoever makes the game. Here, everything with a **Sail** gets a line to where it will be in a second.
+
+1. Add this to `wind/wind.go`:
+
+```go
+// Overlays shows in the editor where the wind takes everything.
+func (w *Weather) Overlays() []script.Overlay {
+	return []script.Overlay{{Name: "Wind", For: []any{Sail{}}, Draw: w.draw}}
+}
+
+func (w *Weather) draw(game script.Game, lines script.Lines) {
+	lines.Color(script.Color{R: 0.4, G: 0.8, B: 1, A: 1})
+	for e, sail := range script.All[Sail](game) {
+		if !lines.About(e) {
+			continue
+		}
+		end := e.Position().Add(w.blows().Mul(1 / sail.Weight))
+		lines.Path(e.Position(), end)
+		lines.Circle(end, 3)
+	}
+}
+```
+
+2. Save. When the editor has built the game again, select **Leaf**. A blue line points to the right.
+3. Choose **View > Overlays > Wind**, and press **Play**. The line goes along with the leaf, and turns when you press Enter.
+4. Press **Stop**, and set the **Weight** to 2. The line is half as long.
+
+- **`Name`** is what the menu calls it.
+- **`For`** lists the components that it is about, each as an empty value. They get the button in their header, and show the overlay when they are selected. An overlay about the whole game leaves it out.
+- **`Draw`** draws it for the whole game, whenever somebody looks. It cannot change anything.
+- **`lines.About`** says which entity the next lines are about. Their places then count from where its `Position` does. It returns `false` if only another entity is looked at now, so there is nothing to draw for this one. Lines before the first `About` have their places in the scene.
 
 ### Making a workbench
 
@@ -4740,7 +4856,7 @@ func TestCoinIsFound(t *testing.T) {
 
 A test stores in a folder of its own, so what you have stored yourself is safe.
 
-To see what a test sees, let it save a picture with `g.SavePicture("/tmp/game.png")`. It is enlarged, as in a window. Pictures need the graphics card, so such a test must also have this, once per game:
+To see what a test sees, let it save a picture with `g.SavePicture("/tmp/game.png")`. It is enlarged, as in a window. `g.ShowOverlays("Colliders")` before it adds an [overlay](#seeing-what-players-do-not-see). Pictures need the graphics card, so such a test must also have this, once per game:
 
 ```go
 func TestMain(m *testing.M) { gametest.Main(m) }
@@ -4968,8 +5084,10 @@ The middle of the editor shows the running game. You can work in it while the ga
 - For a map, see [Painting](#painting).
 - The small handles around the selected entity change its size. A corner keeps the proportions, and a handle in the middle of a side changes one direction.
 - Drag the round handle above the entity to turn it around its position. How far away the pointer is decides where it stops, see "Stopping at steps" below.
-- A `Panel`, a `Button` and an `Area` have handles that change their `Size` instead, so that their borders keep their shape. There, a corner changes both directions freely. The middle stays where it is.
-- Lines in another colour belong to [settings of a script](#show-a-setting-in-the-scene). Point at one to see its name and value, and drag it to change that. This works while the game plays, too.
+- One component at a time has the handles, and its header on the right is a little bluer. Until you choose another, it is **Transform**, which moves, turns and stretches the entity. Click the header of a component, or one of its fields, to choose it. Escape goes back to **Transform**.
+- A `Panel`, a `Button`, an `Area` and a `physics2d.Collider` have handles for their `Size`. There, a corner changes both directions freely, and the middle stays where it is.
+- Lines in another colour belong to [settings](#show-a-setting-in-the-scene) of components and scripts. Those of the chosen one are bright: point at one to see its name and value, and drag it to change that. For scripts and components of packages, this works while the game plays, too.
+- Lines can also be an [overlay](#seeing-what-players-do-not-see), which only shows something.
 - Handles need some room, so things that look very small have none. Neither do maps and cameras. What a `Stack` or an `Anchor` places can be resized if it has a `Size`, but not scaled or turned.
 - An entity without an image has nothing to click on. Select it in the list, and a small diamond shows where it is. You can drag that.
 
@@ -5006,7 +5124,8 @@ If something in the scene is [in 3D](#3d), you look at it with a camera of your 
   - The square in the middle moves it over the ground.
   - An arrow moves it along one axis: red is X, green is Y, which goes up, and blue is Z.
   - The ring turns it around. How far away the pointer is decides where it stops, see "Stopping at steps" below.
-  - The squares on the box around it stretch it. A corner keeps the proportions, and one on a side changes one direction. A `Shape` gets another `Size`, anything else another `Scale`.
+  - The squares on the box around it change its `Scale`. A corner keeps the proportions, and one on a side changes one direction.
+- For the `Size` of a `Shape`, click its header on the right first. The squares then change that.
 - The axes are those of its parent, so an arrow changes one number on the right.
 - The arrow keys move what is selected over the ground by 0.1 metres, or by 1 if you hold Shift. With nothing selected, they move the view.
 - What is [flat](#flat-things-in-the-3d-world) on a 3D entity has the same handles as in 2D, and a square in its middle to move it.
@@ -5058,6 +5177,7 @@ Put quotes around a part that has spaces of its own. For anything longer, write 
 
 - **Play** opens the game in its own window, where the mouse and keyboard are the game's. **Pause** and **Stop** hide that window again, and so does closing it, which pauses.
 - The editor keeps showing the game while it plays, and you can still select entities there and change their values. To move them, pause first: while the game plays, the scripts decide where things are.
+- **Overlays**, next to these, shows and hides [what players do not see](#seeing-what-players-do-not-see), such as colliders, in both pictures.
 - **Stop** puts the scene back the way you edited it. Whatever the scripts did is gone, and the global scene starts over too.
 - If the game goes to another scene, the line at the bottom says which. The list keeps showing the scene you are editing, and **Stop** takes the game back to it.
 
@@ -5076,7 +5196,7 @@ Put quotes around a part that has spaces of its own. For anything longer, write 
 - Drag a number to the left or right to change it. The scene, or the preview of an entry, follows while you drag. The whole drag is one step for undo, and Escape puts the old number back. Large numbers change faster than small ones.
 - Click a number to type another one.
 - Tab goes to the next value. The up and down arrow keys change a number by 1, or by 10 if you hold Shift.
-- Click a header, such as **Transform**, to fold what is below it.
+- Click a header, such as **Transform**, to give that component [the handles](#working-in-the-editor) in the scene. Click it again to fold what is below it.
 - A script's field gets a menu if it [points at an entry](#pointing-at-another-entry) of the game's data, or is [a choice between a few words](#a-choice-between-a-few-words).
 
 **Data**

@@ -133,13 +133,14 @@ Choices made after [the brief](brief.md). Where they differ, this file wins.
 | `docs/guide.md` explains the project to outsiders; the other docs are for whoever works on it. | Owner's choice. The two readers need different things, so each has its own text. |
 | A tag on a field asks for a gizmo, and the field keeps its plain type. | Nothing changes for the script, and other engines do the same. What a tag cannot say, a tool of the game draws. |
 | A gizmo is always measured from its own entity. A setting that is around another place goes on an entity there, with what moves as its children. | Owner's idea, after trying tags that count from where an entity started, from its parent or from another field. An entity can also be named, moved and shared. If a child entity ever handles a case badly, the option is called `anchor`, with the words of the `Anchor` component. |
-| All gizmos show at once, without modes for moving, turning and scaling. | In the examples, 5 of 490 entities are turned or scaled, so modes would mostly be in the way. |
+| Moving, turning and scaling have no modes: the transform shows all its handles at once. | In the examples, 5 of 490 entities are turned or scaled, so modes would mostly be in the way. |
 | Values of data have their gizmos in the preview, around its entity. The preview shows a change during a drag, and the game gets it when the drag ends. | The preview is where the entry is edited. One drag is one step to undo. |
 | The preview begins close up. It makes room for a gizmo when the user goes into its field, and never moves again once the user has moved the view. | At the size where a long range fits, the thing itself is tiny. A view that moves by itself is in the way. |
 | A preview is a small scene, made by one function that gets a `Preview`: a `Context` that can also have handles, updates and a new start. | Owner's idea. One looks around in it with the same controls and the same code as in any scene, in 2D and 3D. |
 | A handle of a preview is not saved. | It is for trying things out, such as where a target is, and says nothing about the entry. |
 | Corners keep proportions and sides change one direction. No key changes what a drag does. | FluidUI does not say which keys are held while the mouse is down. |
-| `Panel`, `Button` and `Area` change their `Size`, and have no handles for scale. | Scaling would also stretch borders and text. |
+| A size has the same handles in every component, and changes both directions freely at a corner. The scale belongs to the transform. | Scaling a panel would also stretch its borders and text. |
+| `around:"Offset"` on a size names the field that has its middle. | The handles of a collider are then where the collider is, and the editor knows no component by name. |
 | `Filter` is set for the game, and a sheet can have its own. | One scene can mix pixel art with painted pictures, and the art is what decides. |
 | `View.Pixel` is 0 without a small screen. | A pixel of the window there would make scripts depend on the size of the window. |
 | A shader of our own draws crisp and smooth images. | The filter of a graphics card reads pixels next to a frame and leaves seams between tiles. Putting tiles together in another image first was slower. |
@@ -309,5 +310,9 @@ Choices made after [the brief](brief.md). Where they differ, this file wins.
 | `gomeng new --example` takes the example out of the engine that the game gets, and `gomeng` has none inside. | The two always fit, and no list of names has to be kept. |
 | The small game of `gomeng new` is a real game in `project/newgame`, copied the same way as an example. | One way for both, and Go checks and tests its code here. |
 | Overlays, such as the outlines of colliders, are drawn by the game and switched in the editor. Playing stays in the game's own window, with all input for the game. | Owner's choice. The window and the panel show the same, and a package brings its own overlays without the editor knowing it. |
+| An overlay cannot change the game. If it fails, it stays off until the scripts reload. | A game does the same with and without it. |
+| The overlays of the selected entity show in the editor even when they are off, but not in the game's window. | One sees the collider of what one works on, and playing stays as the switch says. |
+| The code of overlays is in a release build too, but nothing there turns one on. | The engine stays the same in both modes, and what is off costs one comparison for each picture. |
+| Overlays with the same name are one in the editor. | A game chooses by name, and a package can split its overlay over several systems. |
 | One component of the selected entity has its gizmos at a time: the transform, until one clicks another. | Owner's choice. Two in one place cannot be told apart, and turning kinds of them on and off would take more clicks. |
 | The editor explains a field with its comment in the Go code, which the editor reads from the source. | Owner's choice. One sentence helps in both places, and there is no tag to keep in step with it. The game would have to read every package again at each start and reload, and send texts that only the editor shows. |
