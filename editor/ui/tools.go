@@ -174,7 +174,11 @@ func (f *form) addControls(place string, box *toolbox, controls []api.ToolContro
 			f.add(rowSpec{key: place + "text" + strconv.Itoa(i), kind: toolTextRow, inside: !box.stays, value: valueOf(c.Label)})
 		case api.ToolGroup:
 			header := row{kind: sectionRow, key: place + c.ID, label: c.Label, tool: box.name, control: c.ID, inside: !box.stays}
-			if header.folded = c.Folded != f.m.folded[header.foldName()]; header.folded {
+			name := header.foldName()
+			if _, seen := f.m.folded[name]; !seen {
+				f.m.folded[name] = c.Folded
+			}
+			if header.folded = f.m.folded[name]; header.folded {
 				folded = c.ID
 			}
 			f.rows = append(f.rows, header)

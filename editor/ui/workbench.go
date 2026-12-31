@@ -108,7 +108,7 @@ type workbench struct {
 	// components and told are as in a View.
 	components *scene.Catalogue
 	told       bool
-	folded     map[string]bool      // by row.foldName of the header, for all there is; for a section, that it is not as at first
+	folded     map[string]bool      // by row.foldName of the header, for all there is
 	fields     map[string]*field    // by row key; kept, because old rows may still show
 	lists      map[string]*itemList // by row key too
 	found      usesFound
