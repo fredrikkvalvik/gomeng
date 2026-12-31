@@ -56,39 +56,39 @@ const (
 // Choices are for the editor.
 func (Shape) Choices() []string { return []string{string(ShapeBox), string(ShapeCircle)} }
 
-// Collider makes the entity something that others bump into or notice, such as a wall or a coin.
-// It belongs to the closest Body, on its entity or on a parent. Without one, it never moves.
+// Collider gives the entity a shape that other entities bump into or touch, such as a wall or a
+// coin. It moves with the closest Body, on the entity or on a parent. Without a Body, physics
+// never moves it.
 type Collider struct {
-	Shape  Shape
-	Size   script.Vec2 `above:"0" gizmo:"size" around:"Offset"` // from side to side, in units; a circle uses only X
-	Offset script.Vec2 `gizmo:"point"`                          // how far the middle of the collider is from the entity, in units
-	Sensor bool        // it notices what touches it, but stops nothing: a coin, a goal
-	Ledge  bool        // it stops only what comes from above
-	// Through lets all with the same number go through each other, without noticing: a hero and
-	// what she throws. With 0, it goes through nothing.
+	Shape  Shape       // the form of the collider, a box or a circle
+	Size   script.Vec2 `above:"0" gizmo:"size" around:"Offset"` // width and height, in units; a circle uses only the width
+	Offset script.Vec2 `gizmo:"point"`                          // the distance from the entity to the center of the collider, in units
+	Sensor bool        // the collider notices what touches it but stops nothing, such as a coin or a goal
+	Ledge  bool        // the collider stops only entities that land on it from above
+	// Through lets colliders with the same number pass through each other without touching,
+	// such as a player and her bullets. With 0, the collider passes through nothing.
 	Through  int     `least:"0"`
-	Bounce   float64 `least:"0" most:"1"` // how much of its speed is left after it hits something: 0 none, 1 all
-	Friction float64 `least:"0"`          // how hard it is for things to slide along it: 0 is like ice
+	Bounce   float64 `least:"0" most:"1"` // how much speed is left after a collision; 0 is none, 1 is all of it
+	Friction float64 `least:"0"`          // how much sliding along the collider slows entities down; 0 is like ice
 }
 
-// Body lets the entity move among things that it can bump into: it falls and is pushed, or a
-// script steers it. The Collider on the entity or its children is the form that it has.
+// Body lets physics move the entity, so that it falls, bounces and gets pushed. If it is
+// Steered, scripts move it instead. Colliders on the entity and its children give it a shape.
 type Body struct {
-	Steered  bool        // only scripts move it: nothing pushes it, and it does not fall
-	Velocity script.Vec2 // how fast it moves, in units per second
-	Spin     float64     // how fast it turns, in degrees per second, clockwise
-	Upright  bool        // it never turns, whatever hits it
-	Weight   float64     `above:"0"` // how hard it is to push; heavy things do not fall faster
-	Gravity  float64     // how much it falls: 1 as the game says, 0 not at all, below 0 upwards
-	Drag     float64     `least:"0"` // how much the air slows it down; with 0 it does not
+	Steered  bool        // only scripts, Velocity and Spin move the entity; it does not fall, and nothing pushes it
+	Velocity script.Vec2 // how fast the entity moves, in units per second; X to the right and Y down
+	Spin     float64     // how fast the entity turns, in degrees per second, clockwise
+	Upright  bool        // physics never turns the entity
+	Weight   float64     `above:"0"` // how hard it is to push the entity; it does not change how fast it falls
+	Gravity  float64     // how strongly gravity pulls the entity; 1 is normal, 0 is not at all, below 0 is upward
+	Drag     float64     `least:"0"` // how quickly the entity loses speed and spin by itself; 0 is never
 }
 
-// Tiles makes the Tilemap of its entity solid, for ground and walls. Solid and Ledge are groups
-// of tiles.
+// Tiles makes the Tilemap on the entity solid, for ground and walls.
 type Tiles struct {
-	Solid script.TileGroupRef `optional:"true"` // nothing gets into the tiles of this group
-	Ledge script.TileGroupRef `optional:"true"` // the tiles of this group stop only what comes from above
-	// Nothing gets out of the map on this side.
+	Solid script.TileGroupRef `optional:"true"` // the group of tiles that nothing can enter
+	Ledge script.TileGroupRef `optional:"true"` // the group of tiles that stop only entities that land on them from above
+	// Entities cannot leave the map on this side.
 	Left, Right, Top, Bottom bool
 }
 

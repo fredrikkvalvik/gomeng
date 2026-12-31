@@ -23,18 +23,18 @@ func init() {
 	script.Compile(New, Play, Start, Get, Set, Stop, Volume, SetVolume, Sound{}, Music{}, Buttons{})
 }
 
-// Music plays a file over and over while its scene runs. If the next scene has the same
-// music, it goes on; otherwise one fades into the other. That in the current scene comes
-// before that in the global one.
+// Music plays a sound file over and over while the scene runs. It continues if the next scene
+// has the same File, and fades out if not. Music in the current scene replaces Music in the
+// global scene.
 type Music struct {
-	File   script.SoundRef // the music to play: a WAV or OGG file
-	Volume float64         `least:"0" most:"1"` // how loud the music is: 0 is silent, and 1 is as loud as the file
+	File   script.SoundRef // a WAV or OGG file
+	Volume float64         `least:"0" most:"1"` // how loud the music is; 0 is silent, 1 is as loud as the file
 }
 
-// Buttons gives a sound to all buttons on and below its entity. One in the global scene counts
-// for the whole game, except for buttons that have a closer one.
+// Buttons plays a sound when a Button on the entity or its children is pressed. In the global
+// scene, it applies to the whole game. If there are several, the closest one is used.
 type Buttons struct {
-	Pressed script.SoundRef // what a button sounds like when it is pressed: a WAV or OGG file
+	Pressed script.SoundRef // the sound of a button that is pressed, a WAV or OGG file
 }
 
 // Sound is a sound to Start, and how. Numbers that are outside of what they can be count as
