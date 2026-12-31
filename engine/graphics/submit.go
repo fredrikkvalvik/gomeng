@@ -233,7 +233,7 @@ func run() {
 	rl.DisableFramebuffer()
 	rl.DisableScissorTest()
 	rl.EnableBackfaceCulling()
-	rl.SetBlendMode(rl.BlendMode(rl.BlendAlpha))
+	rl.SetBlendMode(rl.BlendAlpha)
 }
 
 // start2D makes everything ready for the commands that draw in 2D.
@@ -241,7 +241,7 @@ func start2D() {
 	// This also draws what raylib itself has waiting and lets go of the shader, so it
 	// must come first.
 	rl.SetBlendFactors(rl.One, rl.OneMinusSrcAlpha, rl.FuncAdd)
-	rl.SetBlendMode(rl.BlendMode(rl.BlendCustom))
+	rl.SetBlendMode(rl.BlendCustom)
 	rl.EnableColorBlend()
 	rl.DisableBackfaceCulling()
 	rl.DisableDepthTest()

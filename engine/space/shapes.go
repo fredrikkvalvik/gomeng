@@ -20,6 +20,7 @@ func Shape(form api.Form) *graphics.Mesh {
 		return cylinder()
 	case api.FormPlane:
 		return plane()
+	case api.FormBox:
 	}
 	return box()
 }

@@ -101,7 +101,7 @@ func TestSetFieldRejectsBadInput(t *testing.T) {
 }
 
 func TestSaveAndRestore(t *testing.T) {
-	h, e := startCounter(t)
+	h, _ := startCounter(t)
 	require.NoError(t, h.SetField(1, "Step", valueOf(t, 5)))
 	require.NoError(t, h.Update(1, 0))
 	require.NoError(t, h.Update(1, 0))

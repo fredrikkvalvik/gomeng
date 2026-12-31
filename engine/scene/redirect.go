@@ -82,6 +82,7 @@ func redirectedValue(v api.Value, to func(id EntityID) EntityID) (made api.Value
 			}
 			v.List[i] = item
 		}
+	default:
 	}
 	return v, changed
 }

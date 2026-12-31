@@ -173,6 +173,7 @@ func (a *arranger) stack(children []*scene.Entity, s *scene.Stack) api.Vec2 {
 			across = -width/2 + s.Padding
 		case api.StackEnd:
 			across = width/2 - s.Padding - i.across
+		case api.StackCenter: // as it is
 		}
 		corner := api.Vec2{X: across, Y: at}
 		if row {

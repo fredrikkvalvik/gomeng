@@ -42,14 +42,6 @@ func load(t *testing.T, h scripting.Host, tables []api.DataTable) {
 	require.NoError(t, h.UseData())
 }
 
-// skipIfShort marks a test as slow.
-func skipIfShort(t *testing.T) {
-	t.Helper()
-	if testing.Short() {
-		t.Skip("slow")
-	}
-}
-
 // nobodyNew is for updates without new entities.
 func nobodyNew() bool { return false }
 

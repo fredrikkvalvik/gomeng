@@ -278,6 +278,7 @@ func inFloats(v api.Value) api.Value {
 		for i, item := range v.List {
 			v.List[i] = inFloats(item)
 		}
+	default:
 	}
 	return v
 }

@@ -439,7 +439,7 @@ func (r *run) setInScript(set scene.SetField) error {
 	}
 	id, err := r.instance(c)
 	if err != nil {
-		return nil // it is not running, so the edit is only for the scene
+		return nil //nolint:nilerr // it is not running, so the edit is only for the scene
 	}
 	if set.Item > 0 {
 		fields, err := r.host.Fields(id)

@@ -509,10 +509,6 @@ func TestTryInAPreviewWithoutUpdate(t *testing.T) {
 	assert.Empty(t, v.problems)
 }
 
-func indexOf(g *game, table string) int {
-	return slices.IndexFunc(g.scripts.Data(), func(t api.DataTable) bool { return t.Name == table })
-}
-
 func TestWhenAPreviewSendsPictures(t *testing.T) {
 	picture := []byte{1}
 	for name, test := range map[string]struct {

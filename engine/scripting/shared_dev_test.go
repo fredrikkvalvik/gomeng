@@ -192,3 +192,11 @@ func Host() *script.Host { return script.NewHost() }
 	_, err := scripting.Load(filepath.Join(dir, "game"), "mygame/scripts")
 	assert.ErrorContains(t, err, "Update of Gem must be Update(ctx script.Context, dt float64)")
 }
+
+// skipIfShort marks a test as slow.
+func skipIfShort(t *testing.T) {
+	t.Helper()
+	if testing.Short() {
+		t.Skip("slow")
+	}
+}

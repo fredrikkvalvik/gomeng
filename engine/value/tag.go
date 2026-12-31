@@ -81,6 +81,7 @@ func Numbers(v api.Value) (numbers []float64) {
 				numbers = append(numbers, Numbers(item)...)
 			}
 		}
+	default:
 	}
 	return numbers
 }
@@ -131,7 +132,8 @@ func (s *Shapes) gizmoOf(of reflect.Type, f reflect.StructField, shape api.Shape
 	if !tagged {
 		return ""
 	}
-	fits, needs := false, ""
+	var fits bool
+	var needs string
 	switch gizmo {
 	case api.GizmoRadius:
 		fits, needs = shape.Kind == api.KindFloat, "a float64"

@@ -43,6 +43,7 @@ func (n making) heading() string {
 		return templateNodes
 	case newGroup:
 		return headingOf(n.of)
+	case nothingNew, newScene:
 	}
 	return sceneNodes
 }
@@ -53,6 +54,7 @@ func (n making) mark() mark {
 		return sceneMark
 	case newTemplate:
 		return templateMark
+	case nothingNew, newGroup:
 	}
 	return mark{}
 }

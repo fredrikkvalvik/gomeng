@@ -49,6 +49,7 @@ func (of thing) target() data.Target {
 		return data.Target{Kind: of.file.kind, Name: of.file.name}
 	case anEntity, anEntry, aReference, aScene, aTemplate:
 		return session.TargetAt(of.at)
+	default:
 	}
 	return data.Target{}
 }

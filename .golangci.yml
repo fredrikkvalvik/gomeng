@@ -1,0 +1,55 @@
+# Only checks that find mistakes, so that everything they say is worth fixing. Add one only if
+# it finds something real in our code. mise run fix repairs what it can.
+version: "2"
+
+linters:
+  default: none
+  enable:
+    - errcheck
+    - errorlint
+    - exhaustive # a switch names each value of an enum, or has a default
+    - govet
+    - ineffassign
+    - modernize # the same as go fix
+    - nilerr
+    - nolintlint
+    - staticcheck
+    - unconvert
+    - unparam
+    - unused
+    - wastedassign
+  settings:
+    errcheck:
+      exclude-functions:
+        - fmt.Fprint
+        - fmt.Fprintf
+        - fmt.Fprintln
+        - (*os.Process).Release
+        - os.Remove
+        - os.RemoveAll
+    exhaustive:
+      default-signifies-exhaustive: true
+      ignore-enum-types: ^(go/|reflect\.|github\.com/([^f]|f[^r]))
+    modernize:
+      disable:
+        - reflecttypeassert # it makes interpreted code depend on more of reflect
+    nolintlint:
+      require-explanation: true
+      require-specific: true
+    staticcheck:
+      # Without those about style: which form of a condition or a comment is better.
+      checks: [all, -QF*, -S1016, -ST*]
+  exclusions:
+    rules:
+      - path: _test\.go
+        linters: [errcheck, unparam]
+      - linters: [errcheck]
+        source: \.Close\(\)
+
+formatters:
+  enable:
+    - gofmt
+
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0

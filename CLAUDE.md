@@ -49,6 +49,7 @@ mise provides the tools and runs the tasks. Add new commands as tasks in `mise.t
 | `mise run release` | Run it with scripts compiled in |
 | `mise run editor` | Open the editor on it |
 | `mise run editor bird` | The same with another folder in `examples`; works for `dev` and `release` too |
+| `mise run fix` | Format the code and repair what the linters can |
 | `mise run check` | Lint and fast tests, once at the end of a change |
 | `mise run check:full` | Lint and every test: at the end of a milestone, after a refactor, or when script loading or reloading changed |
 | `mise run profile` | Measure how much of the processor the editor takes, in 20 seconds; with `idle`, `playing`, `selected` or `effect` only that, and `--details` for the functions |

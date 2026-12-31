@@ -328,7 +328,7 @@ func (m *Manager) defaultOf(id int, name string) (v api.Value, err error) {
 	if err := m.host.Create(fresh, a.last.Script, a.ctx); err != nil {
 		return v, err
 	}
-	defer m.host.Remove(fresh)
+	defer func() { _ = m.host.Remove(fresh) }() // it was made just above
 	fields, err := m.host.Fields(fresh)
 	if err != nil {
 		return v, err

@@ -393,6 +393,7 @@ func rowElement(m *workbench, r row) fluidui.Element {
 			wideButton(r.key, r.label, func() { m.follow(r.to) }),
 			fluidui.Text(r.label).Truncate().Grow(1),
 			fluidui.NewIcon(lucide.ArrowRight, fluidui.IconOptions{}).Size(14, 14))
+	default:
 	}
 	f := m.field(r.key)
 	parts := []fluidui.Element{rowLabel(m, r)}

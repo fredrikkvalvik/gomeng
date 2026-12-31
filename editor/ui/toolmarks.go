@@ -430,6 +430,7 @@ func (p *gripped) paintTool(r *fluidui.Renderer, panel fluidui.Rect, v toolView)
 				line(mark.Points, r.Theme.Chart[1], 1.5)
 			case api.ToolDots:
 				dots(mark.Points)
+			default:
 			}
 		})
 	}

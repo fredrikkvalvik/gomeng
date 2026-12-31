@@ -90,9 +90,9 @@ func templatesDiffer(files gameFiles, read map[string][]byte) bool {
 }
 
 // refresh makes a scene follow templates that have changed, with the unsaved edits. The
-// steps about it can still be undone, unless they could mean other components now. Then
-// it returns false. Call it with mu held.
-func (s *Session) refresh(doc *sceneDocument) (kept bool) {
+// steps about it can still be undone, unless they could mean other components now.
+// Call it with mu held.
+func (s *Session) refresh(doc *sceneDocument) {
 	s.changes = slices.DeleteFunc(s.changes, func(c change) bool { return c.step.isAbout(doc) })
 	before := doc.templates
 	doc.templates = nil // those it no longer has do not matter
@@ -104,9 +104,9 @@ func (s *Session) refresh(doc *sceneDocument) (kept bool) {
 	if err != nil {
 		doc.templates = before
 		s.refused = err.Error()
-		return true
+		return
 	}
-	if kept = sameComponents(doc.Scene, loaded); kept {
+	if sameComponents(doc.Scene, loaded) {
 		for _, st := range slices.Concat(s.past, s.future) {
 			st.outdated = st.outdated || st.isAbout(doc)
 		}
@@ -115,7 +115,6 @@ func (s *Session) refresh(doc *sceneDocument) (kept bool) {
 	}
 	doc.Scene = loaded
 	compareWithFile(doc)
-	return kept
 }
 
 // sameComponents says if the entities that two versions of a scene share have the same

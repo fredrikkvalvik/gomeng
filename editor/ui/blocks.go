@@ -45,6 +45,7 @@ func blocksOf(v api.Value) []api.Value {
 		return v.List
 	case api.KindStruct:
 		return []api.Value{v}
+	default:
 	}
 	return nil
 }

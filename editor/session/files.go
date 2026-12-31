@@ -56,7 +56,7 @@ func (a *assets) list(before []File) (files []File) {
 		}
 		info, err := fs.Stat(game, name)
 		if err != nil || info.IsDir() {
-			return nil // it has just gone, or a link leads nowhere
+			return nil //nolint:nilerr // it has just gone, or a link leads nowhere
 		}
 		times[name] = info.ModTime()
 		if filekind.Of(name) == "" {

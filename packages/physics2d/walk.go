@@ -185,7 +185,7 @@ func (w *World) near(on script.Subject, radius float64) []script.Entity {
 	proxy := w.proxy(outline{[]script.Vec2{at.own.at}, radius}, at.own.at)
 	w.space.OverlapShape(w.place(at.own.at), &proxy, b2.DefaultQueryFilter(), func(id b2.ShapeId) bool {
 		p := w.parts[id]
-		if p == nil || p.form.isMap || id == p.twin || p.on.Ref() == on.Ref() || mine != nil && p.of == mine || w.ignores(on, mine, p) {
+		if p == nil || p.form.isMap || id == p.twin || p.on.Ref() == on.Ref() || mine != nil && p.of == mine || ignores(mine, p) {
 			return true
 		}
 		far, _ := distance(point, w.proxy(p.outline(p.of.pose(w), false), at.own.at))
@@ -207,7 +207,7 @@ func (w *World) near(on script.Subject, radius float64) []script.Entity {
 }
 
 // ignores says if something goes through a part: all of its colliders do.
-func (w *World) ignores(on script.Subject, t *thing, other *part) bool {
+func ignores(t *thing, other *part) bool {
 	if t == nil || len(t.parts) == 0 {
 		return false
 	}
@@ -233,7 +233,7 @@ func (w *World) ray(on script.Subject, to script.Vec2) (RayHit, bool) {
 	w.space.CastRay(w.place(at.own.at), w.vector(way), b2.DefaultQueryFilter(),
 		func(id b2.ShapeId, _ b2.Pos, normal b2.Vec2, fraction b2.Q) b2.Q {
 			p := w.parts[id]
-			if p == nil || p.form.collider.Sensor || id == p.twin || p.on.Ref() == on.Ref() || mine != nil && p.of == mine || w.ignores(on, mine, p) {
+			if p == nil || p.form.collider.Sensor || id == p.twin || p.on.Ref() == on.Ref() || mine != nil && p.of == mine || ignores(mine, p) {
 				return q(-1)
 			}
 			hit = RayHit{

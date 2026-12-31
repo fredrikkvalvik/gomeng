@@ -3,6 +3,7 @@ package engine
 import (
 	"image"
 	"math"
+	"slices"
 	"strings"
 	"testing"
 
@@ -40,7 +41,7 @@ func (h *hand) uses(made *chart) {
 	h.t.Helper()
 	all, err := newSystems([]api.Loader{script.NewLoader(func() *chart { return made })})
 	require.NoError(h.t, err)
-	h.g.systems = append(h.g.systems[:len(h.g.systems):len(h.g.systems)], all...)
+	h.g.systems = append(slices.Clip(h.g.systems), all...)
 	h.g.wipe()
 }
 

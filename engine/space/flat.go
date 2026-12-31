@@ -24,6 +24,7 @@ func Plane(place scene.Matrix3D, how api.Turn, look scene.Matrix3D) scene.Matrix
 		fallthrough
 	case api.TurnCamera:
 		x, y, z = right.Mul(x.Length()), up.Mul(-y.Length()), back.Mul(z.Length())
+	case api.TurnEntity: // as it is
 	}
 	at := place.Origin()
 	return scene.Matrix3D{{x.X, y.X, z.X, at.X}, {x.Y, y.Y, z.Y, at.Y}, {x.Z, y.Z, z.Z, at.Z}, {0, 0, 0, 1}}

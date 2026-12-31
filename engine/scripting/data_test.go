@@ -102,13 +102,6 @@ wear = [{ at = 0, value = 0 }, { at = 1, value = 1 }]
 	assert.Empty(t, data.Check(types, all))
 }
 
-func names(fields []api.Field) (all []string) {
-	for _, f := range fields {
-		all = append(all, f.Name)
-	}
-	return all
-}
-
 func TestCurves(t *testing.T) {
 	h := newHost(t)
 	all := tables(t, "", `
