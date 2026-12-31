@@ -73,6 +73,30 @@ func limitsOf(known api.FieldShape) api.Limits {
 	return limits
 }
 
+// nextNumber returns the number some steps from another, for the arrow keys. A step is 1, or about
+// a tenth of what lies between the limits if that is less. It stops at the limits, and one that is
+// outside of them can only come back.
+func nextNumber(from, steps float64, limits api.Limits) float64 {
+	step, least := 1.0, limits.Least
+	if between := limits.Most - least; between > 0 && between < 10 && !limits.Whole {
+		step = math.Pow(10, math.Floor(math.Log10(between))-1)
+	}
+	to := from + steps*step
+	switch {
+	case limits.Whole:
+		to = math.Round(to)
+	case step < 1:
+		to = rounded(to, step/1e6) // or 0.1 gets many digits
+	}
+	if limits.Above {
+		least += step
+	}
+	if steps > 0 {
+		return max(min(to, max(limits.Most, from)), least)
+	}
+	return min(max(to, min(least, from)), limits.Most)
+}
+
 // letDrag lets the user drag input i, which w shows. While it has the focus, the mouse is for
 // its text.
 func (f *field) letDrag(w *fluidui.Widget, i int) {

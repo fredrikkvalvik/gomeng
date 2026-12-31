@@ -692,6 +692,7 @@ type Guard struct {
 	Reach script.Vec2 `gizmo:"box"`
 	Home  script.Vec2 `gizmo:"point"`
 	Speed float64     `least:"0" most:"10"`
+	Luck  float64     `least:"0" most:"1"`
 }
 
 func (g *Guard) ScriptName() string { return "Guard" }

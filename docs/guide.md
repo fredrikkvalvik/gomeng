@@ -5465,7 +5465,7 @@ Put quotes around a part that has spaces of its own. For anything longer, write 
 - Press Escape to cancel an edit.
 - Drag a number to the left or right to change it. The scene, or the preview of an entry, follows while you drag. The whole drag is one step for undo, and Escape puts the old number back. Large numbers change faster than small ones.
 - Click a number to type another one.
-- Tab goes to the next value. The up and down arrow keys change a number by 1, or by 10 if you hold Shift.
+- Tab goes to the next value. The up and down arrow keys change a number by 1, or by 10 if you hold Shift. If a number can only be from 0 to 1, for example, the steps are 0.1 and 1.
 - Click a header, such as **Transform**, to give that component [the handles](#working-in-the-editor) in the scene. Click it again to fold what is below it.
 - A script's field gets a menu if it [points at an entry](#pointing-at-another-entry) of the game's data, or is [a choice between a few words](#a-choice-between-a-few-words).
 

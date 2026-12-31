@@ -334,9 +334,9 @@ func (f *field) isNumber() bool {
 	return f.kind == intRow || f.kind == floatRow || f.kind.numbers() > 0
 }
 
-// stepped returns the number in input i plus step. It reports false if there
-// is no number, or the next one is outside of the limits.
-func (f *field) stepped(i int, step float64) (text string, ok bool) {
+// stepped returns the number in input i some steps further, or that of the limit in between. It
+// reports false if there is no number.
+func (f *field) stepped(i int, steps float64) (text string, ok bool) {
 	if !f.isNumber() {
 		return "", false
 	}
@@ -348,11 +348,17 @@ func (f *field) stepped(i int, step float64) (text string, ok bool) {
 	if err != nil {
 		return "", false
 	}
-	v.Int += int64(step)
-	v.Float += step
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	return format(v), f.limits.Allows(inFloats(v).Float)
+	if v.Kind == api.KindInt {
+		limits := f.limits
+		limits.Whole = true
+		from := float64(v.Int)
+		v.Int += int64(nextNumber(from, steps, limits) - from) // a large one is not exact as a float64
+	} else {
+		v.Float = nextNumber(v.Float, steps, f.limits)
+	}
+	return format(v), true
 }
 
 // commitText makes the edit the user typed in input i, if there is one. It returns false if

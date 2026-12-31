@@ -207,6 +207,34 @@ func TestArrowKeysChangeNumbers(t *testing.T) {
 	})
 }
 
+func TestArrowKeysAtTheLimits(t *testing.T) {
+	for _, test := range []struct {
+		field, from, keys string
+		want              float64
+	}{
+		{"Speed", "9.5", "up", 10},
+		{"Speed", "0.5", "down", 0},
+		{"Speed", "3.0", "shift+up", 10},
+		{"Speed", "12.0", "down", 10}, // from before there were limits
+		{"Speed", "-4.0", "up", 0},
+		{"Luck", "0.7", "up", 0.8},
+		{"Luck", "0.7", "down", 0.6},
+		{"Luck", "0.95", "up", 1},
+	} {
+		t.Run(test.field+" "+test.from+" "+test.keys, func(t *testing.T) {
+			editortest.Run(t, guardWith(test.field, test.from), func(t *testing.T, e *editortest.Editor) {
+				e.Entity("Guard", func(guard *editortest.Entity) {
+					guard.Field(test.field, func(field *editortest.Field) {
+						field.Click()
+						e.Press(test.keys)
+						assert.Equal(t, test.want, field.InGame())
+					})
+				})
+			})
+		})
+	}
+}
+
 func TestFoldAComponent(t *testing.T) {
 	editortest.Run(t, yard, func(t *testing.T, e *editortest.Editor) {
 		e.Entity("Square", func(square *editortest.Entity) {
