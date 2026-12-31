@@ -44,6 +44,8 @@ It runs at the end of a milestone. It is no test, because its numbers depend on 
 
 `ps` says the same by hand. The effect here is another one than when this plan began, which had 70 %. When somebody uses the computer meanwhile, a number can be far off: covered windows are noticed, other things are not.
 
+The share of a core also depends on how fast the cores run. While other programs kept the computer busy, three runs gave 3 to 4 % for `idle`, 3 to 5 % for `playing`, 18 to 21 % for `selected` and 82 % for `effect`, with the same frames. So `playing` can be within its target then. Compare only runs from the same circumstances, best on a computer that does nothing else.
+
 The tests count no frames in a window that rests, also with an entity selected, a paused preview and a pointer over it, and no rows that are made again when a number changes.
 
 What the numbers show, the largest first:
