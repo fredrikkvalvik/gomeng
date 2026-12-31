@@ -1,7 +1,6 @@
 package api
 
-// Sprite draws an image, or one frame of a sheet, centred on the entity. It is
-// a component, and scripts can read and change it.
+// Sprite shows an image, an animation or one frame of a sheet, centered on the entity.
 type Sprite struct {
 	Image ImageRef `optional:"true"` // a PNG file in the game's folder, to show all of it
 	Sheet SheetRef `optional:"true"` // the sheet to show one frame of; if it is set, Image does not count

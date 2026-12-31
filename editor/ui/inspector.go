@@ -58,7 +58,7 @@ type row struct {
 	key      string
 	kind     rowKind
 	label    string
-	comment  string                 // what the code says about the field, or about the one that a toolRow is for
+	comment  string                 // what the code says about the field or the component, or about the field that a toolRow is for
 	options  []fluidui.SelectOption // for a choiceRow
 	refers   api.RefKind            // what a referenceRow refers to
 	required bool                   // it is a mistake if that is nothing

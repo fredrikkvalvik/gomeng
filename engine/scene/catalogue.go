@@ -23,6 +23,7 @@ type componentType struct {
 	fields []api.FieldShape
 	fresh  []api.Field // what a new one has, for all fields in their order
 	strict []strictField
+	in     string // see api.ComponentType
 }
 
 // strictField is a field that cannot have every value of its Go type.
@@ -100,7 +101,7 @@ func add[T any](c *Catalogue, name string, start T) {
 	if name == "Script" {
 		fields = nil // they are those of the script
 	}
-	c.types[name] = componentType{fields: fields, fresh: fresh, strict: strictIn(reflect.TypeFor[T](), fields), make: func() any {
+	c.types[name] = componentType{in: value.NameOf(reflect.TypeFor[T]()), fields: fields, fresh: fresh, strict: strictIn(reflect.TypeFor[T](), fields), make: func() any {
 		data := start
 		return &data
 	}}
@@ -110,7 +111,7 @@ func add[T any](c *Catalogue, name string, start T) {
 func (c *Catalogue) With(packages []api.Component) *Catalogue {
 	all := maps.Clone(c.types)
 	for _, p := range packages {
-		all[p.Name] = componentType{make: p.Make, fields: p.Fields, fresh: p.Fresh, strict: strictIn(p.Type, p.Fields)}
+		all[p.Name] = componentType{in: p.In, make: p.Make, fields: p.Fields, fresh: p.Fresh, strict: strictIn(p.Type, p.Fields)}
 	}
 	return &Catalogue{types: all}
 }
@@ -120,7 +121,7 @@ func (c *Catalogue) With(packages []api.Component) *Catalogue {
 func (c *Catalogue) Described(types []api.ComponentType) *Catalogue {
 	all := maps.Clone(c.types)
 	for _, t := range types {
-		all[t.Name] = componentType{fields: t.Fields, fresh: t.Fresh}
+		all[t.Name] = componentType{in: t.In, fields: t.Fields, fresh: t.Fresh}
 	}
 	return &Catalogue{types: all}
 }
@@ -144,6 +145,9 @@ func (c *Catalogue) NameOf(data reflect.Type) (string, bool) {
 // Fields describes the fields of a type. There are none for a Script, whose fields depend
 // on the script, and for a type that is not there.
 func (c *Catalogue) Fields(name string) []api.FieldShape { return slices.Clone(c.types[name].fields) }
+
+// In returns the Go struct of a type, as in an api.ComponentType.
+func (c *Catalogue) In(name string) string { return c.types[name].in }
 
 // New returns a new component.
 func (c *Catalogue) New(name string) (*Component, error) {

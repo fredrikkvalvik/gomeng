@@ -2,7 +2,7 @@ package api
 
 // These are the components that scripts can read and change, besides Sprite.
 
-// Panel draws a frame that other things can be in, centred on the entity. An
+// Panel draws the background of a menu or a message, centered on the entity. An
 // image is stretched to its size, except for the edges, which stay as they are.
 // Without an image or a color it looks like the Theme says.
 type Panel struct {
@@ -13,7 +13,7 @@ type Panel struct {
 	Border HexColor // the color of a thin line around a panel with a Color
 }
 
-// Text shows words, centred on the entity from top to bottom.
+// Text shows words, centered on the entity from top to bottom.
 type Text struct {
 	Text  string
 	Size  float64   `least:"0"` // the height of a line, in pixels; 0 for the size of the Theme
@@ -38,7 +38,7 @@ func (a TextAlign) Choices() []string {
 	return []string{string(TextLeft), string(TextCenter), string(TextRight)}
 }
 
-// Camera makes the screen centre on the entity.
+// Camera makes the screen follow the entity, which stays in the middle.
 type Camera struct {
 	Zoom float64 `above:"0"` // how large everything is drawn: 2 is twice as large, 0.5 half as large
 }
@@ -57,10 +57,10 @@ type Area struct {
 // of the game, so that it goes on in a pause.
 type Realtime struct{}
 
-// Projection lays the positions of what moves with the entity on a grid that is seen at
-// an angle, as in an isometric game. Pictures stay upright. It counts for the children
-// of the entity, and for its Tilemap. A Tilemap that lies on such a grid passes it on to
-// its own children; what is below anything else is flat again.
+// Projection shows what moves with the entity from an angle, as in an isometric game: their
+// positions are on a grid that is seen that way. Pictures stay upright. It counts for the
+// children of the entity, and for its Tilemap. A Tilemap that lies on such a grid passes it
+// on to its own children; what is below anything else is flat again.
 type Projection struct {
 	Right Vec2 // where a step of 1 to the right on the grid goes on the screen
 	Down  Vec2 // where a step of 1 down on the grid goes on the screen
@@ -71,8 +71,8 @@ type Projection struct {
 // counts, and what moves with it stays with it. A Tilemap is sorted row by row.
 type DepthSort struct{}
 
-// Button is a Panel that can be pressed. That sends Pressed. It changes
-// its look by itself.
+// Button can be pressed, with the mouse or in a Menu, and tells a script. That gets the
+// message Pressed. The button looks like a Panel, and changes its look by itself.
 type Button struct {
 	Size     Vec2     `least:"0"`       // width and height, in pixels; 0 for those of the image
 	Image    ImageRef `optional:"true"` // a PNG file in the game's folder; empty for a plain Color, or for the look of the Theme
@@ -85,8 +85,9 @@ type Button struct {
 	Disabled bool     // the button is there, but cannot be pressed
 }
 
-// Window takes what the user does while it is shown: only the entity and what
-// moves with it get keys and the mouse. If several are shown, the topmost does.
+// Window keeps keys and the mouse from everything behind the entity while it is shown, such
+// as a question that waits for an answer. Only the entity and what moves with it get them. If
+// several are shown, the topmost does.
 type Window struct{}
 
 // Menu lets the user move between the buttons on and below the entity with the
@@ -95,8 +96,8 @@ type Window struct{}
 // only in the open Window if there is one.
 type Menu struct{}
 
-// Theme says how what is on and below the entity looks, where that does not say
-// so itself. One in the global scene counts for the whole game. What a Theme
+// Theme says how the panels, buttons and texts on and below the entity look, where they do
+// not say so themselves. One in the global scene counts for the whole game. What a Theme
 // leaves empty comes from the next one up.
 type Theme struct {
 	PanelImage    ImageRef `optional:"true"` // the image of every Panel that has none, and no Color
@@ -111,7 +112,7 @@ type Theme struct {
 	TextColor     HexColor // the color of every Text that has none
 }
 
-// Stack places the children of the entity one after the other, centred on it.
+// Stack places the children of the entity in a row or a column, centered on it.
 // It skips the ones that are hidden, have nothing to see, or have an Anchor.
 type Stack struct {
 	Direction Direction  // which way the children go: column for down, row for to the right

@@ -95,7 +95,8 @@ func firstPart(in3D bool) Part {
 // EffectRef is a field for an Effect.
 type EffectRef struct{ script.Ref[Effect] }
 
-// Emitter makes an Effect go on where its entity is. While that is hidden, nothing new comes.
+// Emitter shows an Effect where its entity is, such as fire or smoke, for as long as that is
+// there. While the entity is hidden, nothing new comes.
 type Emitter struct {
 	Effect EffectRef // what goes on here
 }

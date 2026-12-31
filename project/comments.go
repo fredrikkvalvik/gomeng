@@ -12,14 +12,17 @@ import (
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 )
 
-// Comments has what the code says about the fields of structs.
+// Comments has what the code says about types and the fields of structs.
 type Comments map[commented]string
 
-// commented is a field by its name and what FieldShape.In says.
+// commented is a field by its name and what FieldShape.In says, or a type if there is no name.
 type commented struct{ in, name string }
 
 // Of returns the comment of a field, or nothing if it has none.
 func (c Comments) Of(field api.FieldShape) string { return c[commented{field.In, field.Name}] }
+
+// OfType returns the comment of a type, which is named as in a FieldShape.In.
+func (c Comments) OfType(in string) string { return c[commented{in: in}] }
 
 // PackageOf returns the import path in a FieldShape.In.
 func PackageOf(in string) string { return in[:max(strings.LastIndex(in, "."), 0)] }
@@ -46,25 +49,35 @@ func Folders(ctx context.Context, dir string, packages []string) (map[string]str
 func ReadComments(folders map[string]string) Comments {
 	c := Comments{}
 	for path, folder := range folders {
-		types := map[string]ast.Expr{}
-		entries, _ := os.ReadDir(folder) // without it, there is nothing to say about the fields
+		types := map[string]declared{}
+		entries, _ := os.ReadDir(folder) // without it, there is nothing to say
 		for _, entry := range entries {
 			if name := entry.Name(); filepath.Ext(name) == ".go" && !strings.HasSuffix(name, "_test.go") {
 				typesIn(filepath.Join(folder, name), types)
 			}
 		}
-		for name, is := range types {
-			if other, ok := is.(*ast.Ident); ok {
-				is = types[other.Name] // it has the fields of that one
+		for name, t := range types {
+			in, is := path+"."+name, t.is
+			if t.comment != "" {
+				c[commented{in: in}] = t.comment
 			}
-			c.add(path+"."+name, is)
+			if other, ok := is.(*ast.Ident); ok {
+				is = types[other.Name].is // it has the fields of that one
+			}
+			c.add(in, is)
 		}
 	}
 	return c
 }
 
+// declared is a type in the code.
+type declared struct {
+	is      ast.Expr
+	comment string
+}
+
 // typesIn adds the types that a file declares, by their names.
-func typesIn(file string, types map[string]ast.Expr) {
+func typesIn(file string, types map[string]declared) {
 	code, _ := parser.ParseFile(token.NewFileSet(), file, nil, parser.ParseComments|parser.SkipObjectResolution) // it has what could be read
 	if code == nil {
 		return
@@ -73,7 +86,11 @@ func typesIn(file string, types map[string]ast.Expr) {
 		if d, ok := d.(*ast.GenDecl); ok && d.Tok == token.TYPE {
 			for _, spec := range d.Specs {
 				if t, ok := spec.(*ast.TypeSpec); ok {
-					types[t.Name.Name] = t.Type
+					above := t.Doc
+					if !d.Lparen.IsValid() {
+						above = d.Doc // in a block, that is about all of them
+					}
+					types[t.Name.Name] = declared{t.Type, commentOf(above, t.Comment)}
 				}
 			}
 		}
@@ -87,7 +104,7 @@ func (c Comments) add(in string, of ast.Expr) {
 		c.add(in, of.Elt)
 	case *ast.StructType:
 		for _, f := range of.Fields.List {
-			text := commentOf(f)
+			text := commentOf(f.Doc, f.Comment)
 			for _, name := range f.Names {
 				if text != "" {
 					c[commented{in, name.Name}] = text
@@ -98,13 +115,13 @@ func (c Comments) add(in string, of ast.Expr) {
 	}
 }
 
-// commentOf returns the comment above a field and the one after it, as one line.
-func commentOf(f *ast.Field) string {
-	above, after := plainText(f.Doc), plainText(f.Comment)
-	if above != "" && after != "" {
-		return strings.TrimSuffix(above, ".") + ". " + after
+// commentOf returns the comment above something and the one after it, as one line.
+func commentOf(above, after *ast.CommentGroup) string {
+	first, last := plainText(above), plainText(after)
+	if first != "" && last != "" {
+		return strings.TrimSuffix(first, ".") + ". " + last
 	}
-	return above + after
+	return first + last
 }
 
 // plainText returns a comment without what is meant for programs, such as nolint.

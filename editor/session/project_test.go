@@ -118,7 +118,11 @@ func TestTheRealGame(t *testing.T) {
 	}
 	wait("comments", func(v View) bool { return said(v, "Mover", "Speed") != "" })
 	at := slices.IndexFunc(scene.TransformFields(), func(f api.FieldShape) bool { return f.Name == "Rotation" })
-	assert.NotEmpty(t, v.view().Comments.Of(scene.TransformFields()[at]))
+	view = v.view()
+	assert.NotEmpty(t, view.Comments.Of(scene.TransformFields()[at]))
+	assert.NotEmpty(t, view.Comments.OfType(view.Components.In("Realtime")), "it has no fields")
+	at = slices.IndexFunc(view.Types.Scripts, func(s api.ScriptType) bool { return s.Name == "Mover" })
+	assert.NotEmpty(t, view.Comments.OfType(view.Types.Scripts[at].In))
 
 	// A slow script on a small circle, so that starting over would show.
 	for field, number := range map[string]float64{"Speed": 0.01, "Radius": 50} {

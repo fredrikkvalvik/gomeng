@@ -6,9 +6,9 @@ import (
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 )
 
-// Transform is what every entity has. It places the entity relative to its
-// parent, or in the scene if it has none, and is the only place a position is
-// stored.
+// Transform says where the entity is, how it is turned and how large it is. That counts from
+// its parent, or from the scene if it has none. Every entity has one, and nothing else stores
+// a position in 2D.
 type Transform struct {
 	Position api.Vec2 // X to the right and Y down, in units, or in pixels on what is Fixed; from the parent if there is one
 	Rotation float64  // degrees, clockwise

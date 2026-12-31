@@ -64,7 +64,8 @@ type ScriptType struct {
 	// Fields has only those that can be described. A map, for example, cannot.
 	Fields  []FieldShape
 	Tools   []ToolType
-	Overlay bool // it has one
+	Overlay bool   // it has one
+	In      string // its Go struct, as in a FieldShape, for the editor to find its comment
 }
 
 // StructShape has the fields of a struct type, in the order of the code.
@@ -132,6 +133,7 @@ type ComponentType struct {
 	Name   string // of its Go type with that of its package, such as physics2d.Body
 	Fields []FieldShape
 	Fresh  []Field // what a new one has, in the order of Fields
+	In     string  // its Go struct, as in a FieldShape, for the editor to find its comment
 }
 
 // The gizmos that a field can have. They are in units, except for GizmoPixels. That one is for

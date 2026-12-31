@@ -283,15 +283,15 @@ func (m *model) showEntity() []row {
 			return scene.SetField{Entity: state.ID, Component: component, Field: name, Value: v}
 		})
 	}
-	header := func(component int, label, script string, overlays []string) {
-		form.header(row{label: label, script: script, entity: state.ID, component: component, overlays: overlays, key: fmt.Sprintf("%s/%d", state.ID, component)})
+	header := func(component int, label, comment, script string, overlays []string) {
+		form.header(row{label: label, comment: comment, script: script, entity: state.ID, component: component, overlays: overlays, key: fmt.Sprintf("%s/%d", state.ID, component)})
 	}
 
 	show(state.ID+"/name", scene.OwnField{Component: scene.TransformIndex, Field: scene.NameField}, stringRow, api.Value{Kind: api.KindString, String: m.name}, api.FieldShape{}, func(v api.Value) scene.Edit {
 		return scene.Rename{Entity: state.ID, Name: v.String}
 	})
 	form.rows = append(form.rows, m.templateRows(state.ID)...)
-	header(scene.TransformIndex, "Transform", "", nil)
+	header(scene.TransformIndex, "Transform", m.comments.Get().OfType(scene.TransformFields()[0].In), "", nil)
 	in3D := slices.ContainsFunc(state.Components, func(c protocol.ComponentState) bool { return c.Type == "Transform3D" })
 	for _, f := range transformFields(state.Transform) {
 		if in3D && slices.Contains([]string{"Position", "Rotation", "Scale"}, f.Name) {
@@ -304,7 +304,7 @@ func (m *model) showEntity() []row {
 		if c.Script != "" {
 			label += ": " + c.Script
 		}
-		header(i, label, c.Script, m.overlaysFor(c.Type, c.Script))
+		header(i, label, componentComment(m.comments.Get(), m.components, m.types.Scripts, c.Type, c.Script), c.Script, m.overlaysFor(c.Type, c.Script))
 		if c.Type == "Tilemap" {
 			tiles, key := tilemapOf(c), fmt.Sprintf("%s/%d", state.ID, i)
 			for _, f := range c.Fields {

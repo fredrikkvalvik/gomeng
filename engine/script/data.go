@@ -243,7 +243,7 @@ func (h *Host) Types() (types api.Types, err error) {
 		made := registry[name]()
 		typ := reflect.TypeOf(made)
 		if typ.Kind() == reflect.Pointer && typ.Elem().Kind() == reflect.Struct {
-			described = append(described, api.ScriptType{Name: name, Fields: shapes.FieldsOf(typ.Elem()), Tools: toolsOf(typ.Elem()), Overlay: hasOverlay(made)})
+			described = append(described, api.ScriptType{Name: name, Fields: shapes.FieldsOf(typ.Elem()), Tools: toolsOf(typ.Elem()), Overlay: hasOverlay(made), In: value.NameOf(typ.Elem())})
 		}
 	}
 	return api.Types{Data: all, Scripts: described, Structs: shapes.Structs, Blocks: shapes.Blocks, Problems: shapes.Problems}, nil

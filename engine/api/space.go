@@ -42,8 +42,8 @@ func (t Transform3D) Front() Vec3 {
 	return Vec3{x * flat, up, z * flat}
 }
 
-// Facing says how the picture of a 3D entity is turned: everything that is 2D on it.
-// Without one, it is turned as the entity is.
+// Facing turns what is 2D on a 3D entity, such as a Sprite, to the camera or onto the ground.
+// Without one, that is turned as the entity is.
 type Facing struct {
 	// Turn is how the picture stands: as its entity is turned, upright but towards the camera,
 	// fully towards the camera, or flat on the ground.
@@ -67,7 +67,8 @@ func (t Turn) Choices() []string {
 	return []string{string(TurnEntity), string(TurnUpright), string(TurnCamera), string(TurnGround)}
 }
 
-// Shape3D is a simple solid, centred on its 3D entity. Scripts know it as Shape.
+// Shape3D shows a box, a ball, a cylinder or a plane, centered on its 3D entity. Scripts know
+// it as Shape.
 type Shape3D struct {
 	Form  Form
 	Size  Vec3 `least:"0"` // from side to side, in metres; a plane has no height, whatever its Y is
@@ -89,8 +90,8 @@ func (f Form) Choices() []string {
 	return []string{string(FormBox), string(FormBall), string(FormCylinder), string(FormPlane)}
 }
 
-// Light is the sun: it shines everywhere, along the -Z of its entity. Its place does not
-// matter. The first one counts.
+// Light is the sun of the 3D world: it lights everything from one side, and makes shadows. It
+// shines along the -Z of its entity, whose place does not matter. The first one counts.
 type Light struct {
 	Color    HexColor
 	Strength float64 `least:"0"` // how bright the light is; 1 is as bright as the Color says
@@ -98,14 +99,16 @@ type Light struct {
 	Reach    float64 `least:"0"` // how far from the camera there are shadows, in metres; the less, the sharper they are
 }
 
-// Shading says what light does with the entity, and with everything that moves with it and
-// has no Shading of its own. Without one, it takes light and throws a shadow.
+// Shading says if a 3D entity takes light, and if it throws a shadow. It also counts for
+// everything that moves with the entity and has no Shading of its own. Without one, both are
+// so.
 type Shading struct {
 	Lit    bool // light makes the entity brighter and darker; or else its colors stay as they are
 	Shadow bool // the entity throws a shadow
 }
 
-// Surroundings are what is around everything in 3D. The first one counts.
+// Surroundings are the sky, the light from all sides and the fog of the 3D world. The first
+// one counts.
 type Surroundings struct {
 	Sky      HexColor // the color behind everything; one that is see-through shows what is behind the picture
 	Light    HexColor // the color of the light that comes from all sides, also in the shadow
@@ -114,7 +117,7 @@ type Surroundings struct {
 	FogEnd   float64  // how far from the camera there is nothing but fog, in metres; 0 for no fog
 }
 
-// Camera3D looks along the -Z of its entity.
+// Camera3D shows the 3D world as it is seen from its entity. It looks along the -Z of that.
 type Camera3D struct {
 	// Angle is how much it sees from top to bottom, in degrees. With 0 there is no
 	// perspective: what is far away is as large as what is close. At 180 there would be no
@@ -196,7 +199,7 @@ func (m *Model) Advance(length, dt float64) {
 	}
 }
 
-// View3D is a picture of the 3D world, centred on something 2D.
+// View3D shows the 3D world in a picture among what is 2D, centered on the entity.
 type View3D struct {
 	Camera EntityRef `optional:"true"` // the entity with the Camera3D to look through; empty for the first one whose Screen is off
 	Size   Vec2      `above:"0"`       // width and height of the picture, in pixels

@@ -510,7 +510,8 @@ func headerElement(m *workbench, r row, more ...fluidui.Element) fluidui.Element
 	if r.folded {
 		icon = lucide.ChevronRight
 	}
-	button := wideButton(r.key, r.label, func() { m.clickHeader(r) }).
+	button := describedAs(wideButton(r.key, r.label, func() { m.clickHeader(r) }), r.comment).
+		WithTooltip(r.comment).WithTooltipOptions(commentTips).
 		WithTabStop(func() bool { return false }) // Tab goes from value to value
 	parts := append([]fluidui.Element{
 		button,

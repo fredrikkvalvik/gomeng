@@ -119,7 +119,7 @@ func RegisterComponent[T any](fresh func() T) {
 		panic(fmt.Sprintf("script: component %v: %v", typ, err))
 	}
 	api.RegisterComponent(api.Component{
-		ComponentType: api.ComponentType{Name: typ.String(), Fields: fields, Fresh: starts},
+		ComponentType: api.ComponentType{Name: typ.String(), Fields: fields, Fresh: starts, In: value.NameOf(typ)},
 		Type:          typ,
 		Path:          typ.PkgPath(),
 		Make: func() any {

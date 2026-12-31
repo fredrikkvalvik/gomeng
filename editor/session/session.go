@@ -65,7 +65,7 @@ type View struct {
 	// as there was none.
 	Components *scene.Catalogue
 	Told       bool
-	Comments   project.Comments // what the code says about the fields of all these, a moment later
+	Comments   project.Comments // what the code says about all these and their fields, a moment later
 	Overlays   Overlays         // that the user has chosen
 	Unsaved    bool             // the scene or some data differs from its file
 	// UnsavedScenes are the names of the scenes and templates among them.

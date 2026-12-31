@@ -12,32 +12,33 @@ import (
 	"github.com/fredrikkvalvik/gomeng/project"
 )
 
-// This file reads what the comments in the code say about fields, for View.Comments. A game tells
-// its types each time that its scripts have loaded, and then the comments can be new as well.
+// This file reads what the comments in the code say about components, scripts and fields, for
+// View.Comments. A game tells its types each time that its scripts have loaded, and then the
+// comments can be new as well.
 
-// packagesOf returns the packages that have the fields of a game, sorted.
+// packagesOf returns the packages that have the types of a game, sorted.
 func packagesOf(types api.Types) []string {
-	in := map[string]bool{}
-	note := func(fields []api.FieldShape) {
-		for _, f := range fields {
-			if path := project.PackageOf(f.In); path != "" {
-				in[path] = true
-			}
+	packages := map[string]bool{}
+	note := func(in string) {
+		if path := project.PackageOf(in); path != "" {
+			packages[path] = true
 		}
 	}
 	for _, name := range scene.EngineTypes().Names() {
-		note(scene.EngineTypes().Fields(name))
+		note(scene.EngineTypes().In(name))
 	}
 	for _, s := range types.Structs {
-		note(s.Fields)
+		for _, f := range s.Fields {
+			note(f.In)
+		}
 	}
 	for _, s := range types.Scripts {
-		note(s.Fields)
+		note(s.In)
 	}
 	for _, c := range types.Components {
-		note(c.Fields)
+		note(c.In)
 	}
-	return slices.Sorted(maps.Keys(in))
+	return slices.Sorted(maps.Keys(packages))
 }
 
 // followComments reads the comments again after each signal that the game has told its types. It
@@ -62,7 +63,7 @@ func (s *Session) followComments(ctx context.Context) {
 				return
 			}
 			if err != nil {
-				slog.Warn("the comments of fields were not found", "error", err)
+				slog.Warn("the comments in the code were not found", "error", err)
 				continue
 			}
 			of, packages, folders = now, needed, found

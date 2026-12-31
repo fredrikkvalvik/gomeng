@@ -2,14 +2,17 @@ package ui
 
 import (
 	"cmp"
+	"slices"
 
 	"github.com/wailsapp/wails/v3/pkg/fluidui"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/scene"
 	"github.com/fredrikkvalvik/gomeng/project"
 )
 
-// This file shows what the code says about a field, while the pointer is on its name.
+// This file shows what the code says about a field, a component or a script, while the pointer is
+// on its name.
 
 // commentTips is how that looks: as every tooltip, but a sentence can need more lines.
 var commentTips = fluidui.TooltipOptions{OpenDelay: tips.OpenDelay, DisableHoverableContent: tips.DisableHoverableContent, MaxWidth: 280}
@@ -27,6 +30,18 @@ func explained(m *workbench, name fluidui.Element, comment string) fluidui.Eleme
 		return false
 	}
 	return name.WithTooltip(comment).WithTooltipOptions(commentTips).WithTabStop(func() bool { return false })
+}
+
+// componentComment returns what the code says about a type of component, or about a script if
+// that has a name.
+func componentComment(said project.Comments, components *scene.Catalogue, scripts []api.ScriptType, component, script string) string {
+	if script == "" {
+		return said.OfType(components.In(component))
+	}
+	if at := slices.IndexFunc(scripts, func(t api.ScriptType) bool { return t.Name == script }); at >= 0 {
+		return said.OfType(scripts[at].In)
+	}
+	return ""
 }
 
 // describedAs lets a screen reader say a comment about a control, after its name.

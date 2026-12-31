@@ -143,6 +143,25 @@ func TestCommentsOfComponents(t *testing.T) {
 	})
 }
 
+func TestWhatAComponentIsFor(t *testing.T) {
+	says := "// Walker goes for a walk.\ntype Walker struct{}\n\ntype (\n\t// Buoy keeps things afloat.\n\tBuoy struct{}\n)\n"
+	editortest.Run(t, saying(yard, says), func(t *testing.T, e *editortest.Editor) {
+		e.Entity("Square", func(square *editortest.Entity) {
+			square.Select()
+			assert.Equal(t, "Walker goes for a walk.", e.Tooltip("Script: Walker"))
+			assert.Equal(t, "Walker goes for a walk.", e.Description("Script: Walker"), "a screen reader says it too")
+			assert.Contains(t, e.Tooltip("Sprite"), "Sprite shows an image", "of the engine")
+			assert.Contains(t, e.Tooltip("Transform"), "where the entity is")
+			e.Choose("Add component", "ui_test.Buoy")
+			assert.Equal(t, "Buoy keeps things afloat.", e.Tooltip("ui_test.Buoy"), "of a package")
+			e.Write("scripts/said.go", "package scripts\n\n// Walker runs now.\ntype Walker struct{}\n")
+			e.Game.Reload("")
+			assert.Equal(t, "Walker runs now.", e.Tooltip("Script: Walker"))
+			assert.Empty(t, e.Tooltip("ui_test.Buoy"), "the code says nothing any more")
+		})
+	})
+}
+
 func TestCommentsOfTheSettings(t *testing.T) {
 	inProject(t, yard, func(t *testing.T, e *editortest.Editor, list *editortest.Scope) {
 		list.Click("Game settings")

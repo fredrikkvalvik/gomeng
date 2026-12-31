@@ -14,7 +14,8 @@ func TestReadComments(t *testing.T) {
 	dir := folder(t, map[string]string{
 		"enemy.go": `package scripts
 
-// Enemy is not about a field.
+// Enemy runs after
+// the hero.
 type Enemy struct {
 	// Speed is how fast it goes,
 	// in pixels per second.
@@ -36,8 +37,11 @@ type Enemy struct {
 	}
 }
 
+// These are about all of them.
 type (
+	// Boss is the last one.
 	Boss Enemy
+	Lone struct{} // has no fields
 	Pair[T any] struct {
 		First T // the one on the left
 	}
@@ -67,6 +71,11 @@ type (
 		assert.Equal(t, "a.b/game.v2", PackageOf(in))
 	}
 	assert.Empty(t, PackageOf(""))
+	for name, want := range map[string]string{
+		"Enemy": "Enemy runs after the hero.", "Boss": "Boss is the last one.", "Lone": "has no fields", "Pair": "", "Half": "", "Tested": "",
+	} {
+		assert.Equal(t, want, comments.OfType("a.b/game.v2."+name), name)
+	}
 }
 
 func TestFolders(t *testing.T) {

@@ -55,8 +55,8 @@ const (
 // Choices are for the editor.
 func (Shape) Choices() []string { return []string{string(ShapeBox), string(ShapeCircle)} }
 
-// Collider is what can be touched. It belongs to the closest Body, on its entity or on a
-// parent. Without one, it is fixed.
+// Collider makes the entity something that others bump into or notice, such as a wall or a coin.
+// It belongs to the closest Body, on its entity or on a parent. Without one, it never moves.
 type Collider struct {
 	Shape  Shape
 	Size   script.Vec2 `above:"0" gizmo:"size" around:"Offset"` // from side to side, in units; a circle uses only X
@@ -70,7 +70,8 @@ type Collider struct {
 	Friction float64 `least:"0"`          // how hard it is for things to slide along it: 0 is like ice
 }
 
-// Body is something that moves.
+// Body lets the entity move among things that it can bump into: it falls and is pushed, or a
+// script steers it. The Collider on the entity or its children is the form that it has.
 type Body struct {
 	Steered  bool        // only scripts move it: nothing pushes it, and it does not fall
 	Velocity script.Vec2 // how fast it moves, in units per second
@@ -81,7 +82,8 @@ type Body struct {
 	Drag     float64     `least:"0"` // how much the air slows it down; with 0 it does not
 }
 
-// Tiles makes the Tilemap of its entity solid. Solid and Ledge are groups of tiles.
+// Tiles makes the Tilemap of its entity solid, for ground and walls. Solid and Ledge are groups
+// of tiles.
 type Tiles struct {
 	Solid script.TileGroupRef `optional:"true"` // nothing gets into the tiles of this group
 	Ledge script.TileGroupRef `optional:"true"` // the tiles of this group stop only what comes from above
