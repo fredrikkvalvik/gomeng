@@ -173,21 +173,27 @@ func TestStretchTheParticlesOfAnEffect(t *testing.T) {
 	})
 }
 
-// In 3D, the width can be dragged from every side.
+// In 3D, the frames face the user from every side, as the particles do.
 func TestStretchTheParticlesOfAnEffectIn3D(t *testing.T) {
 	inWorkbench(t, blazing, "effects", "torch", func(t *testing.T, e *editortest.Editor, torch *editortest.Entry) {
 		e.Game.HasInPreviews(api.PreviewHandle{Name: "Far away", Place: api.Vec3{X: -4, Z: -4}, Is3D: true})
 		fire := func() particles.Part { return listOf[particles.Part](t, torch, "Parts")[0] }
 		e.Panel("Part", func(part *editortest.Scope) { part.Click("Look") })
-		for side, turn := range map[float64]float64{30: 0, 120: 90, -150: 0, -60: 90, 75: 0, 74: 90} {
-			turnTo(e, side)
-			at := func(far float64) editortest.Target {
-				way := script.Vec2{X: far}.Rotated(30 - turn)
-				return editortest.InPreviewWorld(way.X, 0, -way.Y)
-			}
-			e.Drag(at(1), at(1.5))
-			assert.InDelta(t, 2, fire().Size.X, 0.1, "from %v", side)
+		end := fire().Direction.Mul(fire().Speed * fire().Lifetime)
+		for _, from := range [][2]float64{{30, 25}, {120, 0}, {-150, 60}, {75, 88}} {
+			lookFrom(e, from[0], from[1])
+			at := func(right, up float64) editortest.Target { return onFacing(e, api.Vec3{}, right, up) }
+			e.Drag(at(1, 0), at(1.5, 0))
+			assert.InDelta(t, 2, fire().Size.X, 0.1, "from %v", from)
 			assert.Equal(t, 1.0, fire().Size.Y)
+			e.Press("cmd+z")
+			e.Drag(at(0, 1), at(0, 1.5))
+			assert.InDelta(t, 2, fire().Size.Y, 0.1, "from %v", from)
+			assert.Equal(t, 1.0, fire().Size.X)
+			e.Press("cmd+z")
+			e.Drag(onFacing(e, end, -0.8, -0.8), onFacing(e, end, -1.3, -1.3))
+			assert.InDelta(t, 2, fire().SizeOverLife.At(1), 0.1, "from %v", from)
+			assert.Equal(t, script.Vec2{X: 1, Y: 1}, fire().Size)
 			e.Press("cmd+z")
 		}
 	})

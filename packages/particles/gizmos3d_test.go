@@ -21,12 +21,22 @@ func benchIn3D(t *testing.T, p particles.Part) *bench {
 
 func (b *bench) part() particles.Part { return b.effect.Parts[0] }
 
-// mark returns a handle or a line of the section.
+// mark returns a handle or a line of the section. A plane that faces the user is as for one who looks
+// along the Z of the world.
 func (b *bench) mark(name string) api.ToolMark {
 	b.t.Helper()
 	at := slices.IndexFunc(b.look.Marks, func(m api.ToolMark) bool { return m.ID == "Part/"+b.section+"/"+name })
 	require.GreaterOrEqual(b.t, at, 0, "there is no %s", name)
-	return b.look.Marks[at]
+	m := b.look.Marks[at]
+	if m.Plane != nil {
+		up := script.Vec3{Y: -1}
+		if b.in3D {
+			up.Y = 1
+		}
+		seen := m.Plane.Seen(script.Vec3{X: 1}, up)
+		m.Plane = &seen
+	}
+	return m
 }
 
 // place returns where a handle is in the world.

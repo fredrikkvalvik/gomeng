@@ -82,7 +82,7 @@ A review before the owner tried it changed this:
 - **Gravity has one arrow,** at the end of the middle path. It turns around when the path goes up, or it would cover the path of a flame. It stops at 0 within a twentieth of the length of the path without Gravity.
 - **Without a Lifetime, Movement shows nothing,** and both frames of Look are where the particles begin.
 - **Look has arrows, not squares on the frames:** one to the side, one up, and one to the opposite corner for the end. They are apart when both frames are in one place, and when a particle is only a few points large on the screen.
-- **In 3D each frame is there twice,** on two upright planes that cross each other. In the first view, one faces the user and the other is a line. From another side it is a cross, which is harder to read. A frame that always faces the user, as a particle does, needs a new function for tools.
+- **In 3D the frames always face the user,** as particles do. Tools of every game got a plane for it, `script.FacingPlane`, with `HandleAlongOn` and `LineOn`. Before that, each frame was there twice, as a cross, and the owner found that too much.
 - **The frames are upright,** also for a part whose Facing is any or flight.
 - **The number beside an arrow** while it is dragged is how far it is from the middle of its line, so half of the width for a side.
 
@@ -111,7 +111,7 @@ In a game with effects, such as the one from the guide's chapter about explosion
    - Select a part with a **Speed** and an **Area** of 0, such as a flash. The handles of the box and the cone are beside each other.
    - Click **Look**: the box and the cone are faint, and a drag on them turns the view.
 8. Click **Movement**, in 2D and in 3D. Drag the arrow at the end of the middle path up and down, and **Gravity** follows. Back at the end of the line it stops at 0. Change **Slowdown**, and the dots move closer together towards the end.
-9. Click **Look**. Drag the arrow at the side of the first frame and the one above it, and **Size** follows. Drag the arrow at the corner of the second frame, and the end of **Size over Life** follows. Do it for a flash too, where both frames are in one place, and in 3D from other sides.
+9. Click **Look**. Drag the arrow at the side of the first frame and the one above it, and **Size** follows. Drag the arrow at the corner of the second frame, and the end of **Size over Life** follows. Do it for a flash too, where both frames are in one place, and in 3D from other sides and from above.
 10. Open the workbench of a tower with `mise run editor defense`. It has no sections, and works as before, with the Inspector closed.
 
 ### Review

@@ -123,7 +123,7 @@ Turn on **In 3D** at the bottom of the panel with the parts. The surface shows t
 - Beside that arrow are two points, each on a short curved line. Drag one along its line to turn the cone, which changes the **Direction**. **Up** turns it up and down, and **Sideways** to its sides. They stop at steps, and the circles show where, as when you [turn an entity](30-editor-scene-and-values.md#stopping-at-steps). They are there when the **Speed** is more than 0.
 - One corner of the box has an arrow for each direction, as an entity in 3D has: red for `X`, green for `Y` and blue for `Z`. Drag an arrow to change the **Area** only that way, or the square between them to change `X` and `Z` together. The square is a little outside of the corner.
 - The points at the sides of the cone change the **Spread**. At 180, the cone is a ball.
-- The frames of **Look** stand upright, and each is there twice, as a cross, so that you can see one of the two from every side. The arrows of both do the same. From straight above, the arrow for how high the particles are is not there.
+- The frames of **Look** always face you, as the particles do. You can drag their arrows from every side, and from above.
 - A point or an arrow that cannot be dragged well from where you look is not there: turn the view, and it is.
 - Up is more in 3D. For a flame, the `Y` of **Direction** is 1. A part that you made before you turned on **In 3D** still has -1.
 - Particles always face the camera, and what is in front of them hides them.
