@@ -92,13 +92,13 @@ type Tiles struct {
 // Touched goes to the scripts of both when two things meet: those on the entity of the
 // Collider, and those on that of its Body.
 type Touched struct {
-	Other script.Entity // the one with the other Collider
-	Way   script.Vec2   // from the other to this one, of length 1; zero if one is a sensor
-	Speed float64       // how fast they met, in units per second
+	Other script.EntityRef // the one with the other Collider
+	Way   script.Vec2      // from the other to this one, of length 1; zero if one is a sensor
+	Speed float64          // how fast they met, in units per second
 }
 
-// Parted goes to both when they no longer touch, also when one of them is gone.
-type Parted struct{ Other script.Entity }
+// Parted goes to both when they no longer touch, also when the other is gone.
+type Parted struct{ Other script.EntityRef }
 
 // Hit is what Walk ran into, by the side of what walked.
 type Hit struct {

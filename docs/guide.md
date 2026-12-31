@@ -2745,7 +2745,7 @@ Scripts call the functions of the package. The first argument is `ctx`, or anoth
 | `InTiles(ctx, group)` | Says if it is in a tile of a [group](#kinds-of-tiles), such as water |
 | `SetGravity(ctx, gravity)` | Changes the gravity of the game |
 
-When two things meet, the scripts of both get a `physics2d.Touched`, and when they no longer touch, a `physics2d.Parted`. `Other` is the other entity. `Way` points from the other one to this one, and is zero if one of the two is a sensor. This is how the bird notices that it flew into something:
+When two things meet, the scripts of both get a `physics2d.Touched`, and when they no longer touch, a `physics2d.Parted`. `Other` is a reference to the other entity, which `ctx.Entity` finds if it is still there. `Way` points from the other one to this one, and is zero if one of the two is a sensor. This is how the bird notices that it flew into something:
 
 ```go
 func (b *Bird) touch(ctx script.Context, touched physics2d.Touched) {

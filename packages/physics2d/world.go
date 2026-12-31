@@ -411,7 +411,7 @@ func (w *World) LoadState(data []byte) error {
 	}
 	w.meetings, w.resting = nil, map[script.EntityRef]bool{}
 	for _, m := range s.Meetings {
-		w.meetings = append(w.meetings, meeting{to: m.To, id: m.Other})
+		w.meetings = append(w.meetings, meeting{pair: m})
 	}
 	for _, id := range s.Resting {
 		w.resting[id] = true

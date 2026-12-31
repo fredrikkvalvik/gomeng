@@ -22,21 +22,28 @@ type Ear struct {
 	Parted  []script.EntityRef
 	Way     script.Vec2 // the last one
 	Speed   float64
+	Leaves  bool // it destroys its entity
 }
 
 func (e *Ear) ScriptName() string { return "Ear" }
+
+func (e *Ear) Update(ctx script.Context, dt float64) {
+	if e.Leaves {
+		ctx.Destroy(ctx.Ref())
+	}
+}
 
 func (e *Ear) Handlers() []script.Handler {
 	return []script.Handler{script.On(e.touch), script.On(e.part)}
 }
 
 func (e *Ear) touch(ctx script.Context, t physics2d.Touched) {
-	e.Touched = append(e.Touched, t.Other.Ref())
+	e.Touched = append(e.Touched, t.Other)
 	e.Way, e.Speed = t.Way, t.Speed
 }
 
 func (e *Ear) part(ctx script.Context, p physics2d.Parted) {
-	e.Parted = append(e.Parted, p.Other.Ref())
+	e.Parted = append(e.Parted, p.Other)
 }
 
 // Walker falls, and walks at a speed.

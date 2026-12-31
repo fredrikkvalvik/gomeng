@@ -24,14 +24,12 @@ type contact struct {
 
 // meeting is what one entity knows about another that it touches.
 type meeting struct {
-	to    script.EntityRef // the entity that knows it
-	id    script.EntityRef // the other
-	other script.Entity
+	pair
 	way   script.Vec2
 	speed float64
 }
 
-// pair is a meeting in a state.
+// pair is a meeting in a state. To is the entity that knows it.
 type pair struct{ To, Other script.EntityRef }
 
 // measure finds out how high ledges are, and how low what may land on them.
@@ -172,7 +170,7 @@ func (w *World) counts(c contact) bool {
 func (w *World) tell(game script.Game) {
 	w.before = w.before[:0]
 	for _, m := range w.meetings {
-		w.before = append(w.before, pair{m.to, m.id})
+		w.before = append(w.before, m.pair)
 	}
 	ledges := len(w.tops) > 0 && slices.ContainsFunc(w.live, func(c contact) bool { return c.noticed })
 	if !w.changed && !ledges && w.update > 0 {
@@ -193,7 +191,7 @@ func (w *World) tell(game script.Game) {
 		if back, ok := frame.parent.back(); ok {
 			way = back.turn(way).Unit()
 		}
-		now = append(now, meeting{id.To, id.Other, other, way, c.speed})
+		now = append(now, meeting{id, way, c.speed})
 	}
 	for _, c := range w.live {
 		if !w.counts(c) {
@@ -211,20 +209,14 @@ func (w *World) tell(game script.Game) {
 	}
 	had := map[pair]bool{}
 	for _, m := range w.meetings {
-		had[pair{m.to, m.id}] = true
-		if known[pair{m.to, m.id}] {
-			continue
-		}
-		if m.other == nil { // from a state
-			m.other, _ = game.Entity(m.id)
-		}
-		if m.other != nil {
-			game.Send(m.to, Parted{m.other})
+		had[m.pair] = true
+		if !known[m.pair] {
+			game.Send(m.To, Parted{m.Other})
 		}
 	}
 	for _, m := range now {
-		if !had[pair{m.to, m.id}] {
-			game.Send(m.to, Touched{m.other, m.way, m.speed})
+		if !had[m.pair] {
+			game.Send(m.To, Touched{m.Other, m.way, m.speed})
 		}
 	}
 	w.meetings = now
@@ -234,10 +226,10 @@ func (w *World) touching(on script.Subject) []script.Entity {
 	w.find(on)
 	var all []script.Entity
 	for _, m := range w.meetings {
-		if m.to != on.Ref() {
+		if m.To != on.Ref() {
 			continue
 		}
-		if other, ok := on.Game().Entity(m.id); ok {
+		if other, ok := on.Game().Entity(m.Other); ok {
 			all = append(all, other)
 		}
 	}

@@ -595,3 +595,28 @@ func TestReload(t *testing.T) {
 	_, parted := y.heard(crate)
 	assert.Equal(t, []string{"Block"}, parted)
 }
+
+func TestWhatWasTouchedIsGone(t *testing.T) {
+	for name, reload := range map[string]bool{"at once": false, "after a reload": true} {
+		t.Run(name, func(t *testing.T) {
+			y := newYard(t, "")
+			floor, crate := y.floor(), y.Spawn("crate", at(0, 84))
+			y.Wait(0.2)
+			touched, _ := y.heard(crate)
+			require.Equal(t, []string{"Block"}, touched)
+
+			y.SetField(floor, "Leaves", true)
+			y.Step()
+			if reload {
+				y.Reload()
+				crate = y.again(crate)
+			}
+			y.Wait(0.1)
+			_, there := y.Game.Game().Entity(floor.Ref())
+			assert.False(t, there)
+			_, parted := y.heard(crate)
+			assert.Equal(t, []string{"Block"}, parted)
+			assert.Empty(t, physics2d.Touching(crate))
+		})
+	}
+}

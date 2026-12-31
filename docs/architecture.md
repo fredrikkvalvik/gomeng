@@ -493,7 +493,7 @@ All components but `Script` and `Tilemap` are in `engine/api`, because scripts r
 - **A `thing` is a body in Box2D:** an entity with a `Body`, or one with only a `Collider` or `Tiles`. A `part` is a shape of it. `frame.go` turns places under moved, turned and scaled parents into those in the world. A circle stays one, also if it is stretched.
 - **A steered body** travels to where scripts have put it, so it pushes what is in the way. Further than a meter in one update, or turned by more than 90 degrees, it jumps there.
 - **Two fixed or steered things** never touch in Box2D. So steered bodies have a second shape, a sensor, that finds those.
-- **`contact.go`** makes meetings of entities from the touching shapes, and compares them with those of the last update for `Touched` and `Parted`.
+- **`contact.go`** makes meetings of entities from the touching shapes, and compares them with those of the last update for `Touched` and `Parted`. These have an `EntityRef`, like the messages of the engine, because the other can be gone when they arrive.
 - **`Walk`** casts the shapes of the body itself, first sideways and then up or down. It rides along on what is steered, because that has moved since its script asked.
 - **`Through`** is a number, and what has the same one does not meet. It is the negative `GroupIndex` in the filter of Box2D. `passes` says the same where the package looks for itself.
 - **Tile maps** become outlines of the solid areas, so nothing gets stuck between two tiles. They are made again when `Map.Version` changes.
