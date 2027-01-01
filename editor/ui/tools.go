@@ -52,8 +52,8 @@ func (b *toolboxes) remember(of string, values ...api.Field) {
 
 // sharedAs returns what a tool in this box remembers things for, when it is used at a place.
 func (b *toolbox) sharedAs(at session.ToolPlace) string {
-	if at.Table != "" {
-		return at.Table
+	if at.Table.IsSet() {
+		return string(at.Table)
 	}
 	return b.name
 }
@@ -116,7 +116,7 @@ func (m *workbench) askTool(box *toolbox, tool string, of target) bool {
 		box.selected = nil // another value has other marks
 	}
 	call := api.ToolCall{Tool: tool, Key: of.at.Key, Fields: of.all.Value.Fields, Kept: m.tools.kept[box.name], Remembered: m.tools.remembered[box.sharedAs(of.at)], Selected: box.selected, Mode: box.mode}
-	if of.at.Table != "" {
+	if of.at.Table.IsSet() {
 		call.Handles, call.In3D = m.tools.handles, m.tools.preview3D
 	} else {
 		call.In3D = of.in3D
@@ -309,7 +309,7 @@ func (m *workbench) showTry(box *toolbox, ask toolAsked, use toolUse, answer api
 		going := box.held != nil
 		m.mu.Unlock()
 		switch {
-		case ask.at.Table != "" && (!use.try || !going):
+		case ask.at.Table.IsSet() && (!use.try || !going):
 			m.endTry()
 		case use.try && going:
 			m.tryFields(box, ask, answer.Changed)
@@ -327,7 +327,7 @@ func (m *workbench) tryFields(box *toolbox, ask toolAsked, changed []api.Field) 
 		}
 		changed = []api.Field{{Name: field, Value: api.Value{Kind: api.KindStruct, Fields: now}}}
 	}
-	if ask.at.Table == "" {
+	if !ask.at.Table.IsSet() {
 		m.try(box, ask, changed)
 		return
 	}
@@ -369,7 +369,7 @@ func (m *workbench) putBackTool(box *toolbox) {
 	ask := box.held
 	m.mu.Unlock()
 	if ask != nil {
-		if ask.at.Table != "" {
+		if ask.at.Table.IsSet() {
 			m.endTry()
 		} else {
 			m.tryFields(box, *ask, nil)
@@ -493,7 +493,7 @@ func problemElement(r row) fluidui.Element {
 }
 
 // toolsOfData returns the tools for the entries of a table. Call it with mu held.
-func (m *workbench) toolsOfData(table string) []api.ToolType {
+func (m *workbench) toolsOfData(table api.TableName) []api.ToolType {
 	if at := slices.IndexFunc(m.types.Data, func(t api.DataType) bool { return t.Name == table }); at >= 0 {
 		return m.types.Data[at].Tools
 	}

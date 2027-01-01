@@ -17,7 +17,7 @@ type dataReference interface{ DataType() reflect.Type }
 type Chooser interface{ Choices() []string }
 
 // ownReferences are the references to data that the engine has types for.
-var ownReferences = map[string]string{api.SheetTable: "SheetRef", api.ActionTable: "ActionRef", api.TileGroupTable: "TileGroupRef"}
+var ownReferences = map[api.TableName]string{api.SheetTable: "SheetRef", api.ActionTable: "ActionRef", api.TileGroupTable: "TileGroupRef"}
 
 // badReference means that a field has a reference of a type that does not work.
 type badReference struct{ problem string }
@@ -122,7 +122,7 @@ func (s *Shapes) ofReference(t reflect.Type) (api.Shape, error) {
 		if isReference(typ) {
 			return shape, badReference{fmt.Sprintf("it needs no Ref: use %s", typ.Name())}
 		}
-		if shape.Refers.Table == "" {
+		if !shape.Refers.Table.IsSet() {
 			return shape, badReference{fmt.Sprintf("it refers to %s, which is not registered as data: call RegisterData for it first", typ.Name())}
 		}
 		if hasNoName := t.Field(0).Type == reflect.TypeFor[api.Named](); hasNoName && api.IsCompiled(typ.PkgPath()) {

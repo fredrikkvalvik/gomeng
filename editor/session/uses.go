@@ -28,30 +28,23 @@ func (u Use) String() string {
 	return u.In + ", " + u.Path.String()
 }
 
-func entryIn(table, key string) string {
-	if table == api.SettingsTable {
-		return "game settings"
-	}
-	return table + " " + key
-}
-
 // inWords is what messages call a target.
 func inWords(t data.Target) string {
 	if t.Kind.What == api.RefData {
-		return entryIn(t.Kind.Table, t.Name)
+		return t.Kind.Entry(t.Name).Title()
 	}
 	return t.Name
 }
 
-func entryTarget(table, key string) data.Target {
-	return data.Target{Kind: api.RefKind{What: api.RefData, Table: table}, Name: key}
+func entryTarget(id api.DataID) data.Target {
+	return data.Target{Kind: id.Table.Kind(), Name: string(id.Key)}
 }
 
 // TargetAt returns what fields have for the entry, scene, template or entity at a place.
 func TargetAt(at Place) data.Target {
 	switch {
-	case at.Table != "":
-		return entryTarget(at.Table, at.Key)
+	case at.Table.IsSet():
+		return entryTarget(at.DataID)
 	case at.Entity.IsSet():
 		return data.Target{Kind: api.EntityRef{}.RefersTo(), Name: at.Entity.Ref().String(), In: at.Scene}
 	}
@@ -63,7 +56,7 @@ func TargetAt(at Place) data.Target {
 func PlaceOf(t data.Target) (Place, bool) {
 	switch t.Kind.What {
 	case api.RefData:
-		return Place{Table: t.Kind.Table, Key: t.Name}, true
+		return Place{DataID: t.Kind.Entry(t.Name)}, true
 	case api.RefScene, api.RefTemplate:
 		return Place{Scene: filekind.Path(t.Kind.What, t.Name)}, true
 	case api.RefEntity:
@@ -94,8 +87,9 @@ func (s *Session) uses() (uses []Use, err error) {
 	for _, t := range s.data.tables {
 		if typ := s.typeOf(t); typ != nil {
 			for _, e := range t.Entries {
+				id := api.DataID{Table: t.Name, Key: e.Key}
 				for _, r := range data.References(types, types.Structs[typ.Struct].Fields, e.Fields) {
-					uses = append(uses, Use{Reference: r, At: Place{Table: t.Name, Key: e.Key}, In: entryIn(t.Name, e.Key)})
+					uses = append(uses, Use{Reference: r, At: Place{DataID: id}, In: id.Title()})
 				}
 			}
 		}
@@ -207,10 +201,10 @@ func (s *Session) unused(gone []data.Target) error {
 // RenameEntry gives an entry another key, and changes what refers to it in the data and in
 // all scenes and templates. Those stay open, unsaved. A game that has seen the old key
 // starts over. Only the main workbench can do that.
-func (w *Workbench) RenameEntry(table, key, to string) (err error) {
+func (w *Workbench) RenameEntry(id api.DataID, to api.EntryKey) (err error) {
 	w.s.update(func() {
 		var edits []documentEdit
-		if edits, err = w.s.renaming(table, key, to); err == nil {
+		if edits, err = w.s.renaming(id, to); err == nil {
 			err = w.do(&step{do: edits, restarts: len(edits) > 1})
 		}
 	})
@@ -218,16 +212,16 @@ func (w *Workbench) RenameEntry(table, key, to string) (err error) {
 }
 
 // renaming returns the edits that rename an entry. Call it with mu held.
-func (s *Session) renaming(table, key, to string) (edits []documentEdit, err error) {
-	if _, err := s.editable(table); err != nil {
+func (s *Session) renaming(id api.DataID, to api.EntryKey) (edits []documentEdit, err error) {
+	if _, err := s.editable(id.Table); err != nil {
 		return nil, err
 	}
-	changes, inScenes, err := s.redirecting(entryTarget(table, key), to)
+	changes, inScenes, err := s.redirecting(entryTarget(id), string(to))
 	if err != nil {
 		return nil, err
 	}
 	// Last, because an entry can refer to itself.
-	if edits, err = s.prepared(append(changes, data.Rename{Table: table, Key: key, To: to})); err != nil {
+	if edits, err = s.prepared(append(changes, data.Rename{Table: id.Table, Key: id.Key, To: to})); err != nil {
 		return nil, err
 	}
 	return append(edits, inScenes...), nil
@@ -245,7 +239,8 @@ func (s *Session) renamedInside(edit data.Edit) (from data.Target, to string, ok
 	if err != nil {
 		return from, "", false // whoever makes the edit says so
 	}
-	old, now := insideOf(tables, set.Table, set.Key), insideOf(after, set.Table, set.Key)
+	id := api.DataID{Table: set.Table, Key: set.Key}
+	old, now := insideOf(tables, id), insideOf(after, id)
 	gone, made := notIn(now, old), notIn(old, now)
 	if len(old) != len(now) || len(gone) != 1 || len(made) != 1 {
 		return from, "", false
@@ -254,10 +249,10 @@ func (s *Session) renamedInside(edit data.Edit) (from data.Target, to string, ok
 }
 
 // insideOf returns what fields can refer to inside an entry.
-func insideOf(tables []api.DataTable, table, key string) []data.Target {
+func insideOf(tables []api.DataTable, id api.DataID) []data.Target {
 	for _, t := range tables {
-		if at := indexOf(t.Entries, key); t.Name == table && at >= 0 {
-			return data.Inside(table, t.Entries[at])
+		if at := indexOf(t.Entries, id.Key); t.Name == id.Table && at >= 0 {
+			return data.Inside(t.Name, t.Entries[at])
 		}
 	}
 	return nil

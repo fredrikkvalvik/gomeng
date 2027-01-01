@@ -17,8 +17,8 @@ import (
 // Session has the methods of its main one.
 type Workbench struct {
 	s       *Session
-	of      Part   // the entry that it is for; empty for the main one
-	owns    []Part // one without a Key is a whole table; the main one has none
+	of      api.DataID   // the entry that it is for; empty for the main one
+	owns    []api.DataID // one without a Key is a whole table; the main one has none
 	out     Output
 	tables  []Table // the data as its view has it
 	refused string  // why its last edit was not made
@@ -36,24 +36,23 @@ var errKept = errors.New("an entry can only be renamed in the main window")
 
 // OpenEntry makes a workbench for an entry. It owns that and the parts of it, apart from
 // those that another one has. out gets what there is to show, but no log and no thumbnails.
-func (s *Session) OpenEntry(name, key string, out Output) (w *Workbench, err error) {
+func (s *Session) OpenEntry(of api.DataID, out Output) (w *Workbench, err error) {
 	s.update(func() {
-		of := Part{name, key}
-		if err = s.Workbench.mayChange([]Part{of}, false); err != nil {
+		if err = s.Workbench.mayChange([]api.DataID{of}, false); err != nil {
 			return
 		}
 		var t *table
-		if t, err = s.editable(name); err != nil {
+		if t, err = s.editable(of.Table); err != nil {
 			return
 		}
-		var parts []Part
-		if parts, err = s.partsOf(t, key); err != nil {
+		var parts []api.DataID
+		if parts, err = s.partsOf(t, of.Key); err != nil {
 			return
 		}
 		s.lastOpened++
 		w = &Workbench{s: s, of: of, out: out, id: s.lastOpened}
-		w.own([]Part{of})
-		w.own(slices.DeleteFunc(parts, func(p Part) bool { return s.ownerOf(p) != s.Workbench }))
+		w.own([]api.DataID{of})
+		w.own(slices.DeleteFunc(parts, func(p api.DataID) bool { return s.ownerOf(p) != s.Workbench }))
 		s.workbenches = append(s.workbenches, w)
 		s.showTables()
 	})
@@ -90,17 +89,17 @@ func (s *Session) closeGone() (gone []*Workbench) {
 }
 
 // OwnerOf returns the workbench that owns an entry.
-func (s *Session) OwnerOf(table, key string) *Workbench {
+func (s *Session) OwnerOf(id api.DataID) *Workbench {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	return s.ownerOf(Part{table, key})
+	return s.ownerOf(id)
 }
 
-// ownerOf returns the workbench that owns something. The empty Part stands for the scenes.
+// ownerOf returns the workbench that owns something. The empty DataID stands for the scenes.
 // Call it with mu held.
-func (s *Session) ownerOf(p Part) *Workbench {
+func (s *Session) ownerOf(p api.DataID) *Workbench {
 	for _, w := range s.workbenches {
-		if slices.Contains(w.owns, p) || slices.Contains(w.owns, Part{Table: p.Table}) {
+		if slices.Contains(w.owns, p) || slices.Contains(w.owns, api.DataID{Table: p.Table}) {
 			return w
 		}
 	}
@@ -110,7 +109,7 @@ func (s *Session) ownerOf(p Part) *Workbench {
 func (w *Workbench) isMain() bool { return w == w.s.Workbench }
 
 // own takes what is not owned already. Call it with mu held.
-func (w *Workbench) own(parts []Part) {
+func (w *Workbench) own(parts []api.DataID) {
 	for _, p := range parts {
 		if w.s.ownerOf(p) != w {
 			w.owns = append(w.owns, p)
@@ -123,34 +122,34 @@ func (w *Workbench) String() string {
 	if w.isMain() {
 		return "the main window"
 	}
-	return "the workbench of " + entryIn(w.of.Table, w.of.Key)
+	return "the workbench of " + w.of.Title()
 }
 
 // mayChange says why a workbench cannot change all of some things, if it cannot. With taking,
 // what only the main one owns will be its own. Call it with mu held.
-func (w *Workbench) mayChange(parts []Part, taking bool) error {
+func (w *Workbench) mayChange(parts []api.DataID, taking bool) error {
 	if !w.isOpen() {
 		return errors.New("the window is closed")
 	}
 	for _, p := range parts {
 		owner := w.s.ownerOf(p)
 		switch {
-		case owner == w || taking && owner.isMain() && p != (Part{}):
-		case p == (Part{}):
+		case owner == w || taking && owner.isMain() && p != (api.DataID{}):
+		case p == (api.DataID{}):
 			return errors.New("a scene can only be changed in the main window")
 		case p == owner.of:
-			return fmt.Errorf("%s is open in its workbench", entryIn(p.Table, p.Key))
+			return fmt.Errorf("%s is open in its workbench", p.Title())
 		default:
-			return fmt.Errorf("%s belongs to %s", entryIn(p.Table, p.Key), owner)
+			return fmt.Errorf("%s belongs to %s", p.Title(), owner)
 		}
 	}
 	return nil
 }
 
-// partsIn returns what edits are about: entries, and the empty Part for a scene.
-func partsIn(edits []documentEdit) (parts []Part) {
+// partsIn returns what edits are about: entries, and the empty DataID for a scene.
+func partsIn(edits []documentEdit) (parts []api.DataID) {
 	for _, e := range edits {
-		about := []Part{{}}
+		about := []api.DataID{{}}
 		if made, ok := e.(tableEdit); ok {
 			about = partsInData(made.edit)
 		}
@@ -164,20 +163,26 @@ func partsIn(edits []documentEdit) (parts []Part) {
 }
 
 // partsInData returns the entries that an edit is about.
-func partsInData(edit data.Edit) []Part {
+func partsInData(edit data.Edit) []api.DataID {
+	in := func(keys ...api.EntryKey) (all []api.DataID) {
+		for _, key := range keys {
+			all = append(all, api.DataID{Table: data.TableOf(edit), Key: key})
+		}
+		return all
+	}
 	switch edit := edit.(type) {
 	case data.SetField:
-		return []Part{{edit.Table, edit.Key}}
+		return in(edit.Key)
 	case data.Add:
-		return []Part{{edit.Table, edit.Entry.Key}}
+		return in(edit.Entry.Key)
 	case data.Remove:
-		return []Part{{edit.Table, edit.Key}}
+		return in(edit.Key)
 	case data.Move:
-		return []Part{{edit.Table, edit.Key}}
+		return in(edit.Key)
 	case data.Rename:
-		return []Part{{edit.Table, edit.Key}, {edit.Table, edit.To}}
+		return in(edit.Key, edit.To)
 	case data.Together:
-		var all []Part
+		var all []api.DataID
 		for _, one := range edit.Edits {
 			all = append(all, partsInData(one)...)
 		}
@@ -210,19 +215,19 @@ func (w *Workbench) removes(e documentEdit) bool {
 		return false
 	}
 	edit, ok := made.edit.(data.Remove)
-	return ok && w.of == Part{edit.Table, edit.Key}
+	return ok && w.of == api.DataID{Table: edit.Table, Key: edit.Key}
 }
 
 func (w *Workbench) isAbout(st *step) bool {
-	return slices.ContainsFunc(st.about, func(p Part) bool { return w.s.ownerOf(p) == w })
+	return slices.ContainsFunc(st.about, func(p api.DataID) bool { return w.s.ownerOf(p) == w })
 }
 
 // withoutRedo returns the undone steps that stay after a new edit: those that the workbench
 // could not redo, and that need none of the ones it could. Call it with mu held.
 func (w *Workbench) withoutRedo(future []*step) (left []*step) {
-	var lost []Part
+	var lost []api.DataID
 	for _, st := range slices.Backward(future) {
-		if w.isAbout(st) || slices.ContainsFunc(st.about, func(p Part) bool { return slices.Contains(lost, p) }) {
+		if w.isAbout(st) || slices.ContainsFunc(st.about, func(p api.DataID) bool { return slices.Contains(lost, p) }) {
 			lost = append(lost, st.about...)
 			continue
 		}
@@ -244,9 +249,9 @@ func (w *Workbench) missing() (all []string) {
 		if u.To.Kind.What != api.RefData {
 			continue // no workbench owns a file
 		}
-		p := Part{u.To.Kind.Table, u.To.Name}
+		p := u.To.Kind.Entry(u.To.Name)
 		if owner := w.s.ownerOf(p); owner != w && !w.s.has(p) {
-			all = append(all, fmt.Sprintf("%s needs %s, which is gone and belongs to %s", u, entryIn(p.Table, p.Key), owner))
+			all = append(all, fmt.Sprintf("%s needs %s, which is gone and belongs to %s", u, p.Title(), owner))
 		}
 	}
 	return all
@@ -271,9 +276,9 @@ func (s *Session) showTables() {
 		}
 		w.tables = slices.Clone(w.tables)
 		for i, t := range w.tables {
-			locked := map[string]string{}
+			locked := map[api.EntryKey]string{}
 			for _, e := range t.Entries {
-				if owner := s.ownerOf(Part{t.Name, e.Key}); owner != w && !owner.isMain() {
+				if owner := s.ownerOf(api.DataID{Table: t.Name, Key: e.Key}); owner != w && !owner.isMain() {
 					locked[e.Key] = owner.String()
 				}
 			}

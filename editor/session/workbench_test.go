@@ -22,42 +22,42 @@ type bench struct {
 	gone chan struct{}
 }
 
-func (s *studio) openEntry(table, key string) *bench {
+func (s *studio) openEntry(id api.DataID) *bench {
 	s.t.Helper()
 	b := &bench{viewer: &viewer{}, gone: make(chan struct{}, 1)}
 	out := b.output()
 	out.Gone = func() { b.gone <- struct{}{} }
-	w, err := s.OpenEntry(table, key, out)
+	w, err := s.OpenEntry(id, out)
 	require.NoError(s.t, err)
 	b.Workbench = w
 	return b
 }
 
-func damage(level string, n int64) data.SetField {
+func damage(level api.EntryKey, n int64) data.SetField {
 	return data.SetField{Table: "levels", Key: level, Field: "Damage", Value: whole(n)}
 }
 
-func (s *studio) damageOf(level string) int64 {
+func (s *studio) damageOf(level api.EntryKey) int64 {
 	entries := s.table("levels").Entries
 	return fieldOf(entries[indexOf(entries, level)], "Damage").Int
 }
 
-func levelsAre(weapon string, keys ...string) data.SetField {
+func levelsAre(weapon api.EntryKey, keys ...api.EntryKey) data.SetField {
 	v := api.Value{Kind: api.KindList}
 	for _, k := range keys {
-		v.List = append(v.List, text(k))
+		v.List = append(v.List, text(string(k)))
 	}
 	return data.SetField{Table: "weapons", Key: weapon, Field: "Levels", Value: v}
 }
 
 func TestOnlyTheOwnerChangesAThing(t *testing.T) {
 	s, _ := withWeapons(t)
-	bolt := s.openEntry("weapons", "bolt")
-	assert.Equal(t, []Part{{"weapons", "bolt"}, {"levels", "bolt-1"}, {"levels", "bolt-2"}}, bolt.owns, "with the parts that only it uses")
-	assert.Same(t, bolt.Workbench, s.OwnerOf("levels", "bolt-1"))
-	assert.Same(t, s.Workbench, s.OwnerOf("levels", "shared"))
+	bolt := s.openEntry(weaponID("bolt"))
+	assert.Equal(t, []api.DataID{weaponID("bolt"), levelID("bolt-1"), levelID("bolt-2")}, bolt.owns, "with the parts that only it uses")
+	assert.Same(t, bolt.Workbench, s.OwnerOf(levelID("bolt-1")))
+	assert.Same(t, s.Workbench, s.OwnerOf(levelID("shared")))
 
-	assert.Equal(t, map[string]string{"bolt": "the workbench of weapons bolt"}, s.table("weapons").Locked)
+	assert.Equal(t, map[api.EntryKey]string{"bolt": "the workbench of weapons bolt"}, s.table("weapons").Locked)
 	for _, table := range bolt.viewer.view().Tables {
 		assert.Empty(t, table.Locked)
 	}
@@ -69,41 +69,41 @@ func TestOnlyTheOwnerChangesAThing(t *testing.T) {
 		assert.Error(t, s.EditData(Place{}, edit), name)
 	}
 	assert.EqualError(t, s.EditData(Place{}, damage("bolt-1", 7)), "levels bolt-1 belongs to the workbench of weapons bolt")
-	assert.EqualError(t, s.RenameEntry("weapons", "bolt", "bow"), "weapons bolt is open in its workbench")
-	assert.EqualError(t, s.RenameEntry("levels", "bolt-1", "first"), "weapons bolt is open in its workbench", "that has its key")
-	_, err := s.AddPart("weapons", "bolt", api.PathTo("Levels"))
+	assert.EqualError(t, s.RenameEntry(weaponID("bolt"), "bow"), "weapons bolt is open in its workbench")
+	assert.EqualError(t, s.RenameEntry(levelID("bolt-1"), "first"), "weapons bolt is open in its workbench", "that has its key")
+	_, err := s.AddPart(weaponID("bolt"), api.PathTo("Levels"))
 	assert.Error(t, err)
-	_, err = s.OpenEntry("weapons", "bolt", Output{})
+	_, err = s.OpenEntry(weaponID("bolt"), Output{})
 	assert.Error(t, err)
 	assert.Equal(t, before, s.viewer.view().Tables)
 
 	require.NoError(t, bolt.EditData(Place{}, damage("bolt-1", 7)))
 	assert.Equal(t, int64(7), s.damageOf("bolt-1"), "everyone sees it")
-	assert.Error(t, bolt.RenameEntry("weapons", "bolt", "bow"), "only the main one can")
+	assert.Error(t, bolt.RenameEntry(weaponID("bolt"), "bow"), "only the main one can")
 
 	// It can copy what it may not change.
-	_, err = s.DuplicateEntry("weapons", "bolt", true)
+	_, err = s.DuplicateEntry(weaponID("bolt"), true)
 	assert.NoError(t, err)
 
 	bolt.Close()
-	require.NoError(t, s.RenameEntry("weapons", "bolt", "bow"))
+	require.NoError(t, s.RenameEntry(weaponID("bolt"), "bow"))
 	assert.Empty(t, s.table("weapons").Locked)
 }
 
 func TestAWorkbenchTakesWhatIsFree(t *testing.T) {
 	s, _ := withWeapons(t)
-	bolt, wand := s.openEntry("weapons", "bolt"), s.openEntry("weapons", "wand")
+	bolt, wand := s.openEntry(weaponID("bolt")), s.openEntry(weaponID("wand"))
 	assert.NoError(t, bolt.EditData(Place{}, damage("bolt-1", 3), damage("shared", 4)))
-	assert.Same(t, bolt.Workbench, s.OwnerOf("levels", "shared"))
-	assert.Contains(t, s.table("levels").Locked, "shared")
+	assert.Same(t, bolt.Workbench, s.OwnerOf(levelID("shared")))
+	assert.Contains(t, s.table("levels").Locked, api.EntryKey("shared"))
 
 	// All of a step is refused if a part of it is not free.
 	assert.EqualError(t, wand.EditData(Place{}, damage("wand-1", 5), damage("shared", 6)), "levels shared belongs to the workbench of weapons bolt")
 	assert.Zero(t, s.damageOf("wand-1"))
 
-	key, err := wand.AddPart("weapons", "wand", api.PathTo("Levels"))
+	key, err := wand.AddPart(weaponID("wand"), api.PathTo("Levels"))
 	require.NoError(t, err)
-	assert.Same(t, wand.Workbench, s.OwnerOf("levels", key))
+	assert.Same(t, wand.Workbench, s.OwnerOf(levelID(key)))
 	assert.Error(t, s.EditData(Place{}, damage(key, 1)))
 
 	bolt.Close()
@@ -112,8 +112,8 @@ func TestAWorkbenchTakesWhatIsFree(t *testing.T) {
 
 func TestAWorkbenchCanHaveAWholeTable(t *testing.T) {
 	s, _ := withWeapons(t)
-	bolt := s.openEntry("weapons", "bolt")
-	s.update(func() { bolt.own([]Part{{Table: "levels"}}) })
+	bolt := s.openEntry(weaponID("bolt"))
+	s.update(func() { bolt.own([]api.DataID{{Table: "levels"}}) })
 	assert.Error(t, s.EditData(Place{}, damage("shared", 1)))
 	_, err := s.AddEntry("levels")
 	assert.Error(t, err)
@@ -122,7 +122,7 @@ func TestAWorkbenchCanHaveAWholeTable(t *testing.T) {
 
 func TestToolsAskWhoOwnsAThing(t *testing.T) {
 	s, p := withWeapons(t)
-	bolt := s.openEntry("weapons", "bolt")
+	bolt := s.openEntry(weaponID("bolt"))
 	click := api.ToolCall{Act: api.ToolAct{Kind: api.ToolClick}}
 	for _, try := range []bool{true, false} {
 		for _, from := range []*Workbench{s.Workbench, bolt.Workbench} { // after the second one, there is nothing left to change
@@ -136,16 +136,16 @@ func TestToolsAskWhoOwnsAThing(t *testing.T) {
 			for ok := false; !ok; {
 				asked, ok = (<-p.received).(protocol.UseTool)
 			}
-			entry := func(key string) api.ToolEntry {
+			entry := func(key api.EntryKey) api.ToolEntry {
 				return api.ToolEntry{Table: "levels", Key: key, Fields: []api.Field{{Name: "Damage", Value: whole(8)}}}
 			}
 			require.NoError(t, p.conn.Send(protocol.ToolUsed{ID: asked.ID, Answer: api.ToolAnswer{Data: []api.ToolEntry{entry("bolt-1"), entry("shared"), entry("made")}}}))
 			assert.Equal(t, want, <-problems)
 		}
 	}
-	for _, key := range []string{"shared", "made"} {
+	for _, key := range []api.EntryKey{"shared", "made"} {
 		assert.Equal(t, int64(8), s.damageOf(key))
-		assert.Same(t, bolt.Workbench, s.OwnerOf("levels", key))
+		assert.Same(t, bolt.Workbench, s.OwnerOf(levelID(key)))
 	}
 }
 
@@ -160,7 +160,7 @@ func nextOf[M protocol.Message](p *player) M {
 
 func TestEachWorkbenchGetsItsOwnAnswers(t *testing.T) {
 	s, p := withWeapons(t)
-	bolt := s.openEntry("weapons", "bolt")
+	bolt := s.openEntry(weaponID("bolt"))
 	windows := []*Workbench{s.Workbench, bolt.Workbench}
 
 	answers := make(chan string, 3)
@@ -196,8 +196,8 @@ func TestEachWorkbenchGetsItsOwnAnswers(t *testing.T) {
 
 func TestAPreviewTriesOnlyWhatMayChange(t *testing.T) {
 	s, p := withWeapons(t)
-	s.openEntry("weapons", "bolt")
-	for key, want := range map[string]data.Edit{"bolt-1": nil, "shared": damage("shared", 4)} {
+	s.openEntry(weaponID("bolt"))
+	for key, want := range map[api.EntryKey]data.Edit{"bolt-1": nil, "shared": damage("shared", 4)} {
 		s.ShowPreview(protocol.ShowPreview{Try: damage(key, 4)})
 		assert.Equal(t, want, (<-p.received).(protocol.ShowPreview).Try)
 	}
@@ -206,7 +206,7 @@ func TestAPreviewTriesOnlyWhatMayChange(t *testing.T) {
 func TestUndoTakesWhatTheWorkbenchOwns(t *testing.T) {
 	s, _ := withWeapons(t)
 	require.NoError(t, s.EditData(Place{}, damage("bolt-1", 2)))
-	bolt := s.openEntry("weapons", "bolt")
+	bolt := s.openEntry(weaponID("bolt"))
 	require.NoError(t, s.EditData(Place{}, damage("shared", 3)))
 	require.NoError(t, bolt.EditData(Place{}, damage("bolt-2", 4)))
 	require.NoError(t, s.Edit(scene.Rename{Entity: s.id, Name: "Tower"}))
@@ -241,7 +241,7 @@ func TestUndoTakesWhatTheWorkbenchOwns(t *testing.T) {
 
 func TestClosingGivesTheStepsBackInTheOrderTheyWereMade(t *testing.T) {
 	s, _ := withWeapons(t)
-	bolt := s.openEntry("weapons", "bolt")
+	bolt := s.openEntry(weaponID("bolt"))
 	require.NoError(t, bolt.EditData(Place{}, damage("bolt-1", 2)))
 	require.NoError(t, s.EditData(Place{}, damage("shared", 3)))
 	require.NoError(t, bolt.EditData(Place{}, damage("bolt-1", 4)))
@@ -268,7 +268,7 @@ func TestAStepOfTwoOwnersWaits(t *testing.T) {
 	s, _ := withWeapons(t)
 	require.NoError(t, s.EditData(Place{}, damage("bolt-1", 2)))
 	require.NoError(t, s.EditData(Place{}, damage("bolt-1", 3), damage("shared", 4)))
-	bolt := s.openEntry("weapons", "bolt")
+	bolt := s.openEntry(weaponID("bolt"))
 
 	_, ok := s.Undo()
 	assert.False(t, ok)
@@ -291,7 +291,7 @@ func TestAStepOfTwoOwnersWaits(t *testing.T) {
 func TestARefusedUndoTouchesNothing(t *testing.T) {
 	s, _ := withWeapons(t)
 	require.NoError(t, s.Edit(s.holds("staff")))
-	require.NoError(t, s.RenameEntry("weapons", "staff", "cane"))
+	require.NoError(t, s.RenameEntry(weaponID("staff"), "cane"))
 	require.NoError(t, s.NewScene("menu", false))
 	require.NoError(t, s.OpenScene(menuScene))
 	s.update(func() {
@@ -299,7 +299,7 @@ func TestARefusedUndoTouchesNothing(t *testing.T) {
 			st.outdated = true
 		}
 	})
-	cane := s.openEntry("weapons", "cane")
+	cane := s.openEntry(weaponID("cane"))
 	_, ok := s.Undo()
 	assert.False(t, ok)
 	assert.Equal(t, menuScene, s.viewer.view().SceneFile)
@@ -307,7 +307,7 @@ func TestARefusedUndoTouchesNothing(t *testing.T) {
 
 	cane.Close()
 	s.Undo()
-	assert.Contains(t, s.keys("weapons"), "staff")
+	assert.Contains(t, s.keys("weapons"), api.EntryKey("staff"))
 }
 
 // The place that something comes back to can be gone by then.
@@ -315,10 +315,10 @@ func TestWhatComesBackGoesToTheEnd(t *testing.T) {
 	s, _ := withWeapons(t)
 	_, err := s.AddEntry("levels")
 	require.NoError(t, err)
-	bolt := s.openEntry("weapons", "bolt")
-	extra, err := bolt.AddPart("weapons", "bolt", api.PathTo("Turns"))
+	bolt := s.openEntry(weaponID("bolt"))
+	extra, err := bolt.AddPart(weaponID("bolt"), api.PathTo("Turns"))
 	require.NoError(t, err)
-	part, err := bolt.AddPart("weapons", "bolt", api.PathTo("Levels"))
+	part, err := bolt.AddPart(weaponID("bolt"), api.PathTo("Levels"))
 	require.NoError(t, err)
 	require.NoError(t, bolt.EditData(Place{}, levelsAre("bolt", "bolt-1")))
 	require.NoError(t, bolt.EditData(Place{}, data.Move{Table: "levels", Key: part, To: 5}))
@@ -334,8 +334,8 @@ func TestWhatComesBackGoesToTheEnd(t *testing.T) {
 // An undo cannot leave a reference to something that is gone, in either direction.
 func TestUndoAcrossWorkbenchesKeepsReferences(t *testing.T) {
 	s, _ := withWeapons(t)
-	bolt := s.openEntry("weapons", "bolt")
-	part, err := bolt.AddPart("weapons", "bolt", api.PathTo("Levels"))
+	bolt := s.openEntry(weaponID("bolt"))
+	part, err := bolt.AddPart(weaponID("bolt"), api.PathTo("Levels"))
 	require.NoError(t, err)
 	require.NoError(t, s.EditData(Place{}, levelsAre("staff", "shared", part)))
 	bolt.Undo()
@@ -346,17 +346,17 @@ func TestUndoAcrossWorkbenchesKeepsReferences(t *testing.T) {
 	bolt.Undo()
 	assert.NotContains(t, s.keys("levels"), part)
 	s.Undo()
-	assert.Contains(t, s.viewer.view().Problem, "weapons staff, Levels, item 2 needs levels "+part+", which is gone and belongs to the workbench of weapons bolt")
-	assert.Equal(t, []string{"shared"}, s.levelsOf("staff"))
+	assert.Contains(t, s.viewer.view().Problem, "weapons staff, Levels, item 2 needs levels "+string(part)+", which is gone and belongs to the workbench of weapons bolt")
+	assert.Equal(t, []api.EntryKey{"shared"}, s.levelsOf("staff"))
 
 	bolt.Redo()
 	s.Undo()
-	assert.Equal(t, []string{"shared", part}, s.levelsOf("staff"))
+	assert.Equal(t, []api.EntryKey{"shared", part}, s.levelsOf("staff"))
 }
 
 func TestARefusedEditLeavesTheStepsOfOthers(t *testing.T) {
 	s, p := withWeapons(t)
-	bolt := s.openEntry("weapons", "bolt")
+	bolt := s.openEntry(weaponID("bolt"))
 	require.NoError(t, s.Edit(s.speed(3)))
 	told := s.change(p)
 	require.NoError(t, bolt.EditData(Place{}, damage("bolt-1", 5)))
@@ -371,20 +371,20 @@ func TestARefusedEditLeavesTheStepsOfOthers(t *testing.T) {
 
 func TestAWorkbenchClosesWhenItsEntryIsGone(t *testing.T) {
 	s, _ := withWeapons(t)
-	bolt, wand := s.openEntry("weapons", "bolt"), s.openEntry("weapons", "wand")
+	bolt, wand := s.openEntry(weaponID("bolt")), s.openEntry(weaponID("wand"))
 	s.writeData("weapons.toml", "format = 1\n\n[[entry]]\nkey = \"wand\"\n")
 	<-bolt.gone
-	assert.Same(t, s.Workbench, s.OwnerOf("levels", "bolt-1"))
-	assert.Same(t, wand.Workbench, s.OwnerOf("weapons", "wand"))
+	assert.Same(t, s.Workbench, s.OwnerOf(levelID("bolt-1")))
+	assert.Same(t, wand.Workbench, s.OwnerOf(weaponID("wand")))
 	assert.Empty(t, wand.gone)
 }
 
 // Otherwise one Cmd+Z too many would close the window.
 func TestUndoInAWorkbenchKeepsItsEntry(t *testing.T) {
 	s, _ := withWeapons(t)
-	key, err := s.DuplicateEntry("weapons", "bolt", false)
+	key, err := s.DuplicateEntry(weaponID("bolt"), false)
 	require.NoError(t, err)
-	copied := s.openEntry("weapons", key)
+	copied := s.openEntry(weaponID(key))
 	require.NoError(t, copied.EditData(Place{}, levelsAre(key)))
 	copied.Undo()
 	assert.False(t, copied.viewer.view().CanUndo)
@@ -399,7 +399,7 @@ func TestUndoInAWorkbenchKeepsItsEntry(t *testing.T) {
 
 func TestAWorkbenchOutlivesTheGame(t *testing.T) {
 	s, p := withWeapons(t)
-	bolt := s.openEntry("weapons", "bolt")
+	bolt := s.openEntry(weaponID("bolt"))
 	p.quit <- nil
 	bolt.waitFor(t, "stopped", inPhase(Stopped))
 	require.NoError(t, bolt.EditData(Place{}, damage("bolt-1", 5)))

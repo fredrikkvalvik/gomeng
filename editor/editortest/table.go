@@ -61,9 +61,9 @@ func (t *Table) InGame() (keys []string) {
 	t.e.t.Helper()
 	t.e.Game.now(func(r *run) {
 		for _, table := range r.data {
-			if table.Name == t.name {
+			if string(table.Name) == t.name {
 				for _, e := range table.Entries {
-					keys = append(keys, e.Key)
+					keys = append(keys, string(e.Key))
 				}
 			}
 		}
@@ -141,7 +141,7 @@ func (y *Entry) value(field string) (v any) {
 	y.table.e.Game.now(func(r *run) {
 		for _, t := range r.data {
 			for _, e := range t.Entries {
-				if t.Name == y.table.name && e.Key == y.key {
+				if string(t.Name) == y.table.name && string(e.Key) == y.key {
 					v, found = plain(valueIn(e.Fields, field)), true
 				}
 			}

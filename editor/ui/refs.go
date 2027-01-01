@@ -11,15 +11,15 @@ import (
 // follow goes to a place that something refers to, or that refers to something. The
 // button above it goes back.
 func (m *workbench) follow(to session.Place) {
-	if to.Table != "" && entryIndex(m.tableNamed(to.Table), to.Key) < 0 {
+	if to.Table.IsSet() && entryIndex(m.tableNamed(to.Table), to.Key) < 0 {
 		return // nothing is chosen, or it is gone
 	}
 	m.visit(to)
 }
 
 // addReferred makes a new entry for a field that refers to one, and goes there.
-func (m *workbench) addReferred(owner session.Place, path api.FieldPath, table string) {
-	key, err := m.session().AddPart(owner.Table, owner.Key, path)
+func (m *workbench) addReferred(owner session.Place, path api.FieldPath, table api.TableName) {
+	key, err := m.session().AddPart(owner.DataID, path)
 	m.report(err)
 	if err == nil {
 		m.follow(session.Place{Table: table, Key: key})
@@ -41,7 +41,7 @@ func (m *workbench) findUses() {
 
 func (m *workbench) usesOf(entry session.Place) usesFound {
 	found := usesFound{at: entry}
-	if entry.Table == "" || entry.Key == "" {
+	if !entry.Table.IsSet() || !entry.Key.IsSet() {
 		return found
 	}
 	found.uses, found.err = m.session().Uses()

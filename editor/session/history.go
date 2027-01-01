@@ -28,9 +28,9 @@ type documentEdit interface {
 // about several documents.
 type step struct {
 	do, undo []documentEdit
-	about    []Part // see partsIn
-	made     int    // goes up with every step; 0 for one that is only just being made
-	at       Place  // where the user did it, if that is not what the edits are about
+	about    []api.DataID // see partsIn
+	made     int          // goes up with every step; 0 for one that is only just being made
+	at       Place        // where the user did it, if that is not what the edits are about
 	// restarts means that the running scripts can still have what is gone now, so the
 	// game starts over with the scene. It also does after a change to its settings.
 	restarts bool
@@ -161,7 +161,7 @@ func (w *Workbench) do(st *step) error {
 // Place is where something is: an entry of a table, or an entity in a scene. Without
 // any of them, it is the scene that is shown.
 type Place struct {
-	Table, Key string
+	api.DataID              // without a Key, it is the whole table
 	Scene      paths.InGame // or a template
 	Entity     api.EntityID
 }
@@ -369,17 +369,17 @@ func goneBy(edits []documentEdit) (gone []data.Target) {
 		if !ok {
 			continue
 		}
-		var key string
+		id := api.DataID{Table: made.doc.Name}
 		switch edit := made.edit.(type) {
 		case data.Remove:
-			key = edit.Key
+			id.Key = edit.Key
 		case data.Rename:
-			key = edit.Key
+			id.Key = edit.Key
 		default:
 			continue
 		}
-		if !hasEntry(made.doc.Entries, key) {
-			gone = append(gone, entryTarget(made.doc.Name, key))
+		if !hasEntry(made.doc.Entries, id.Key) {
+			gone = append(gone, entryTarget(id))
 		}
 	}
 	return gone
@@ -391,7 +391,7 @@ func (s *Session) insideEdited(edits []documentEdit) (all []data.Target) {
 	for _, e := range edits {
 		if made, ok := e.(tableEdit); ok {
 			if set, ok := made.edit.(data.SetField); ok {
-				all = append(all, insideOf([]api.DataTable{made.doc.DataTable}, set.Table, set.Key)...)
+				all = append(all, insideOf([]api.DataTable{made.doc.DataTable}, api.DataID{Table: set.Table, Key: set.Key})...)
 			}
 		}
 	}

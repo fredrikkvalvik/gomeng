@@ -6,6 +6,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"github.com/wailsapp/wails/v3/pkg/fluidui"
+
+	"github.com/fredrikkvalvik/gomeng/engine/api"
 )
 
 func TestTheNameOfAListHasRoom(t *testing.T) {
@@ -13,7 +15,7 @@ func TestTheNameOfAListHasRoom(t *testing.T) {
 	for _, width := range []float64{165, 200, 300} {
 		ui := fluidui.NewUI()
 		ui.MeasureWidget = func(*fluidui.Widget) (float64, float64) { return name, 18 }
-		list := &entryGrid{m: &workbench{}, entry: fluidui.NewProperty(""), about: func(string) thing { return thing{} }}
+		list := &entryGrid{m: &workbench{}, entry: fluidui.NewProperty(api.NoKey), about: func(api.EntryKey) thing { return thing{} }}
 		require.NoError(t, ui.AddTree(fluidui.FlexColumn(listHead(
 			fluidui.Text("Levels").ID("name").Truncate().Grow(1),
 			gridButtons(list, "list", list.entry),

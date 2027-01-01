@@ -88,8 +88,7 @@ func (e *Editor) StretchPreview(by float64) {
 // "towers archer", or nothing.
 func (g *Game) Previews() string {
 	g.t.Helper()
-	of := g.Preview().Of
-	return strings.TrimSpace(of.Table + " " + of.Key)
+	return strings.TrimSpace(g.Preview().Of.Title())
 }
 
 // Preview returns what the window that the test is in has asked for last. It is empty if that

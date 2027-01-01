@@ -83,9 +83,9 @@ type Overlays struct {
 
 // Preview is an entry of data to show by itself. See protocol.ShowPreview.
 type Preview struct {
-	ID         int
-	Table, Key string
-	Surface    bool // it may be empty
+	ID      int
+	Of      api.DataID
+	Surface bool // it may be empty
 	Wanted
 	Speed      float64 // 0 is a pause, also while what the editor shows stands still
 	Handles    []api.PreviewHandle
@@ -99,7 +99,7 @@ type Preview struct {
 // PreviewPicture is what a Preview looks like. See protocol.PreviewPicture.
 type PreviewPicture struct {
 	ID         int // of the Preview
-	Table, Key string
+	Of         api.DataID
 	Problem    string // why there is no Picture, if there is none
 	Picture    Picture
 	First, Now scene.Extent

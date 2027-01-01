@@ -131,7 +131,7 @@ func (c *checker) checkFile(file paths.InGame) {
 			entries, err = data.Decode(data.NameOf(file), text)
 		}
 		for _, e := range entries {
-			c.checkFields(Problem{File: file, In: e.Key}, e.Fields)
+			c.checkFields(Problem{File: file, In: string(e.Key)}, e.Fields)
 		}
 	case file.IsIn(filekind.TemplateDir):
 		if _, _, err = scene.EngineTypes().LoadTemplate(c.game, file); err == nil {

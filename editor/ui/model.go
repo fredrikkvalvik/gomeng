@@ -52,17 +52,17 @@ type controls interface {
 	NewTemplate(name string) error
 	Export() (folder paths.OnDisk, err error)
 	EditData(at session.Place, edits ...data.Edit) error
-	AddEntry(table string) (key string, err error)
-	AddPart(table, owner string, path api.FieldPath) (key string, err error)
-	PartsOf(table, key string) ([]session.Part, error)
-	DuplicateEntry(table, key string, withParts bool) (copied string, err error)
-	RenameEntry(table, key, to string) error
+	AddEntry(table api.TableName) (key api.EntryKey, err error)
+	AddPart(owner api.DataID, path api.FieldPath) (key api.EntryKey, err error)
+	PartsOf(id api.DataID) ([]api.DataID, error)
+	DuplicateEntry(original api.DataID, withParts bool) (key api.EntryKey, err error)
+	RenameEntry(id api.DataID, to api.EntryKey) error
 	Uses() ([]session.Use, error)
 	ScriptCode(name string) (session.CodeLine, error)
 	NewScript(typed string, entity api.EntityID) (project.Script, error)
 	OpenCode(command string, at session.CodeLine) error
-	OpenEntry(table, key string, out session.Output) (*session.Workbench, error)
-	OwnerOf(table, key string) *session.Workbench
+	OpenEntry(of api.DataID, out session.Output) (*session.Workbench, error)
+	OwnerOf(id api.DataID) *session.Workbench
 }
 
 // model is what the window shows. The session updates it through show, and the
@@ -78,7 +78,7 @@ type model struct {
 	brushText *fluidui.Property[string]
 	hasEntity *fluidui.Property[bool] // one is selected that can be edited
 	// The table that is in the middle in place of the scene, or nothing.
-	middle        *fluidui.Property[string]
+	middle        *fluidui.Property[api.TableName]
 	tableInMiddle fluidui.Ref[bool]
 	sceneInMiddle fluidui.Ref[bool]
 	sheet         fluidui.Ref[openSheet]
@@ -120,7 +120,7 @@ type model struct {
 	data      *dataTable // the one in the middle
 	sheets    *sheetEditor
 
-	panelTables map[string]*dataTable // those that a panel shows, by their name; for the UI thread only
+	panelTables map[api.TableName]*dataTable // those that a panel shows; for the UI thread only
 
 	// The mu of the workbench guards these.
 	next     func()                // what to do when unsaved edits are saved or given up
@@ -139,7 +139,7 @@ func newModel() *model {
 		selected:     fluidui.NewProperty(api.NoEntity),
 		hasEntity:    fluidui.NewProperty(false),
 		brushText:    fluidui.NewProperty(""),
-		middle:       fluidui.NewProperty(""),
+		middle:       fluidui.NewProperty(api.NoTable),
 		leaving:      fluidui.NewProperty(false),
 		conflict:     fluidui.NewProperty(false),
 		renaming:     fluidui.NewProperty(false),
@@ -152,7 +152,7 @@ func newModel() *model {
 		search:       fluidui.NewProperty(""),
 		ownEye:       fluidui.NewProperty(true),
 		onlyProblems: fluidui.NewProperty(false),
-		panelTables:  map[string]*dataTable{},
+		panelTables:  map[api.TableName]*dataTable{},
 		overlays:     fluidui.NewProperty(session.Overlays{}),
 
 		handledHeader: fluidui.NewProperty(""),
@@ -175,13 +175,13 @@ func newModel() *model {
 	m.adding = newComponentPicker(m)
 	m.trail = newTrail()
 	m.data = newDataTable(m, gridID, m.middle)
-	m.tableInMiddle = fluidui.Computed(m.data.opened, func(t session.Table) bool { return t.Name != "" })
-	m.sceneInMiddle = fluidui.Computed(m.data.opened, func(t session.Table) bool { return t.Name == "" })
+	m.tableInMiddle = fluidui.Computed(m.data.opened, func(t session.Table) bool { return t.Name.IsSet() })
+	m.sceneInMiddle = fluidui.Computed(m.data.opened, func(t session.Table) bool { return !t.Name.IsSet() })
 	m.inside = fluidui.Computed2(fluidui.Computed2(m.sceneInMiddle, m.outside, func(scene, outside bool) bool { return scene && !outside }), m.hasScene, func(in, open bool) bool { return in && open })
 	m.inside.Watch(func(bool) { m.clearSearch() }) // it was about the other list
 	m.sheet = fluidui.Computed2(m.data.opened, m.data.entry, sheetIn)
 	m.sheets = newSheetEditor(m)
-	m.elsewhere = func(table string, field api.FieldName) bool {
+	m.elsewhere = func(table api.TableName, field api.FieldName) bool {
 		return table == api.SheetTable && field == animationsField
 	}
 	m.selected.Watch(func(id api.EntityID) {
@@ -191,7 +191,7 @@ func newModel() *model {
 			m.closeTable()
 		}
 	})
-	m.entry.Watch(func(string) { m.followEntry() })
+	m.entry.Watch(func(api.EntryKey) { m.followEntry() })
 	m.has3D = fluidui.Computed(m.entities, in3D)
 	both := func(a, b bool) bool { return a && b }
 	m.ownView3D = fluidui.Computed2(fluidui.Computed2(m.has3D, m.ownEye, both), m.playing, func(own, playing bool) bool { return own && !playing })

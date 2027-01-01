@@ -155,7 +155,7 @@ func (p *previewer) update(real *game, wanted editorlink.Preview) {
 	}
 	was := p.wanted
 	p.wanted = wanted
-	other := copied || p.game == nil || was.Table != wanted.Table || was.Key != wanted.Key || was.Version != wanted.Version
+	other := copied || p.game == nil || was.Of != wanted.Of || was.Version != wanted.Version
 	stored := was.Data != wanted.Data
 	if other || stored || !p.stopped {
 		p.stopped = !p.scripts.Within(previewLimit, func() { p.goOn(real, was, other, stored) })
@@ -164,7 +164,7 @@ func (p *previewer) update(real *game, wanted editorlink.Preview) {
 		}
 	}
 	if p.problem != "" && !p.told {
-		p.told = real.editor.SendPreview(editorlink.PreviewPicture{ID: p.id, Table: p.wanted.Table, Key: p.wanted.Key, Problem: p.problem})
+		p.told = real.editor.SendPreview(editorlink.PreviewPicture{ID: p.id, Of: p.wanted.Of, Problem: p.problem})
 	}
 }
 
@@ -361,7 +361,7 @@ func (p *previewer) document() (scene.Document, error) {
 		Components: []scene.ComponentData{{Type: api.ScriptComponent, Fields: []api.Field{
 			text(api.NameField, api.PreviewScript),
 			{Name: api.FieldsField, Value: api.Value{Kind: api.KindStruct, Fields: []api.Field{
-				text(tableField, p.wanted.Table), text(keyField, p.wanted.Key),
+				text(tableField, string(p.wanted.Of.Table)), text(keyField, string(p.wanted.Of.Key)),
 				{Name: movedField, Value: moved}, {Name: rememberedField, Value: remembered}, {Name: selectionField, Value: selection},
 			}}},
 		}}},
@@ -622,7 +622,7 @@ func (p *previewer) draw(real *game) {
 		return
 	}
 	message := editorlink.PreviewPicture{
-		ID: p.id, Table: p.wanted.Table, Key: p.wanted.Key, First: p.first, Now: p.now, Handles: p.script.Handles,
+		ID: p.id, Of: p.wanted.Of, First: p.first, Now: p.now, Handles: p.script.Handles,
 		Picture: p.picture.take(p.game, p.view(real)),
 	}
 	size := message.Picture.Size

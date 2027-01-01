@@ -30,7 +30,7 @@ func (w entryWork) Uses() ([]session.Use, error) { return w.project.Uses() }
 // openWorkbench opens the workbench of an entry. If it is open already, it comes to the front.
 func (m *model) openWorkbench(at session.Place) {
 	m.finder.open.Set(false) // the user goes on in the other window
-	if owner := m.session().OwnerOf(at.Table, at.Key); owner != nil {
+	if owner := m.session().OwnerOf(at.DataID); owner != nil {
 		for _, w := range m.windows() {
 			if w.owner == owner {
 				w.window.Focus()
@@ -42,7 +42,7 @@ func (m *model) openWorkbench(at session.Place) {
 		return
 	}
 	w := &entryWorkbench{workbench: newWorkbench(m.shared, at)}
-	owner, err := m.session().OpenEntry(at.Table, at.Key, session.Output{
+	owner, err := m.session().OpenEntry(at.DataID, session.Output{
 		Changed: w.show, PreviewPictured: w.shownEntry.takePreview,
 		Gone: func() { m.ui.Load().Post(func() { m.closeWindow(w) }) }, // the session waits for this to end
 	})
@@ -63,7 +63,7 @@ func (m *model) openWorkbench(at session.Place) {
 		width = 420
 	}
 	w.window = m.openWindow(Content{
-		Title: at.Table + " " + at.Key + " – " + m.projectName.Get() + " – Gomeng", Width: width, Height: height,
+		Title: at.DataID.Title() + " – " + m.projectName.Get() + " – Gomeng", Width: width, Height: height,
 		Element: func() fluidui.Element { return w.element(nil, nil, nil) }, MayClose: func() bool { return w.mayClose(m) },
 	})
 	m.mu.Lock()
@@ -105,7 +105,7 @@ func (w *entryWorkbench) register(m *model) {
 	w.thingMenus = []thingMenu{{entryMenu, aRow}}
 	w.followCommands()
 	w.visit = func(at session.Place) {
-		if at.Table != "" && m.session().OwnerOf(at.Table, at.Key) == w.owner {
+		if at.Table.IsSet() && m.session().OwnerOf(at.DataID) == w.owner {
 			w.look(at)
 			if at != w.of && !w.panels.shows(inspectorView) {
 				w.panels.reveal(inspectorView) // only it can show another entry
@@ -126,7 +126,7 @@ func (w *entryWorkbench) look(at session.Place) {
 	if entryIndex(w.tableNamed(at.Table), at.Key) < 0 {
 		at = w.of
 	}
-	w.lookAt(at.Table, at.Key)
+	w.lookAt(at.DataID)
 }
 
 // show takes over a new view of the session.
@@ -135,7 +135,7 @@ func (w *entryWorkbench) show(v session.View) {
 	if w.followCommands() {
 		w.showMenu()
 	}
-	if at := (session.Place{Table: w.table.Get(), Key: w.entry.Get()}); at.Table != "" {
+	if at := (session.Place{Table: w.table.Get(), Key: w.entry.Get()}); at.Table.IsSet() {
 		w.look(at)
 	}
 }

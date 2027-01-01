@@ -7,6 +7,7 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/fluidui"
 
 	"github.com/fredrikkvalvik/gomeng/editor/session"
+	"github.com/fredrikkvalvik/gomeng/engine/api"
 	"github.com/fredrikkvalvik/gomeng/engine/filekind"
 	"github.com/fredrikkvalvik/gomeng/engine/paths"
 )
@@ -85,8 +86,8 @@ func (m *model) retrace(from, to *[]session.Place) {
 }
 
 func (m *model) isThere(at session.Place) bool {
-	if at.Table != "" {
-		return m.tableNamed(at.Table).Name != ""
+	if at.Table.IsSet() {
+		return m.tableNamed(at.Table).Name.IsSet()
 	}
 	return at.Scene == m.sceneFile.Get() || slices.Contains(m.scenes.Get(), at.Scene) || slices.Contains(m.templates.Get(), at.Scene)
 }
@@ -97,7 +98,7 @@ func (m *model) goTo(at session.Place) bool {
 	if !m.bring(at) {
 		return false
 	}
-	if at.Table == "" {
+	if !at.Table.IsSet() {
 		m.outside.Set(false)
 	}
 	return true
@@ -107,14 +108,14 @@ func (m *model) goTo(at session.Place) bool {
 // the last time. It returns false as goTo does.
 func (m *model) bring(at session.Place) bool {
 	from := m.here()
-	if at.Table != "" {
-		if at.Key == "" {
+	if at.Table.IsSet() {
+		if !at.Key.IsSet() {
 			at.Key = m.trail.chosen[documentOf(at)].Key
 		}
-		if at.Key == "" {
-			m.openTable(at.Table)
+		if at.Key.IsSet() {
+			m.openEntry(at.DataID)
 		} else {
-			m.openEntry(at.Table, at.Key)
+			m.openTable(at.Table)
 		}
 	} else {
 		if at.Scene.IsSet() && at.Scene != m.sceneFile.Get() {
@@ -139,14 +140,14 @@ func (m *model) bring(at session.Place) bool {
 
 // pathBar is above the middle. It says what is open there.
 func pathBar(m *model) fluidui.Element {
-	name := fluidui.Computed2(m.middle, m.sceneFile, func(table string, file paths.InGame) string {
-		if table != "" {
-			return table
+	name := fluidui.Computed2(m.middle, m.sceneFile, func(table api.TableName, file paths.InGame) string {
+		if table.IsSet() {
+			return string(table)
 		}
 		return filekind.NameOf(file)
 	})
 	unsaved := fluidui.Computed2(fluidui.Computed2(m.middle, m.sceneFile, inMiddle), m.unsavedScenes, func(at session.Place, unsaved []paths.InGame) bool {
-		return at.Table == "" && slices.Contains(unsaved, at.Scene)
+		return !at.Table.IsSet() && slices.Contains(unsaved, at.Scene)
 	})
 	above := fluidui.Computed2(fluidui.Computed2(m.middle, m.sceneFile, inMiddle), m.project, func(at session.Place, p contents) string {
 		var names strings.Builder
@@ -177,8 +178,8 @@ func pathBar(m *model) fluidui.Element {
 }
 
 // inMiddle returns what is open, from the table in the middle and the scene.
-func inMiddle(table string, file paths.InGame) session.Place {
-	if table != "" {
+func inMiddle(table api.TableName, file paths.InGame) session.Place {
+	if table.IsSet() {
 		return session.Place{Table: table}
 	}
 	return session.Place{Scene: file}

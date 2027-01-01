@@ -24,7 +24,7 @@ func (g *game) useSheets(tables []api.DataTable) {
 				g.logger().Error("sheet not used", "sheet", e.Key, "error", err)
 				continue
 			}
-			g.sheets[api.RefTo[api.SheetRef](e.Key)] = sheet
+			g.sheets[api.RefTo[api.SheetRef](string(e.Key))] = sheet
 		}
 	}
 	g.lookAgain()

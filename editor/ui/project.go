@@ -34,7 +34,7 @@ type contents struct {
 const settingsTitle = "Game settings"
 
 type tableLine struct {
-	name     string
+	name     api.TableName
 	entries  int
 	readOnly bool
 }
@@ -59,7 +59,7 @@ func (m *model) markOf(at session.Place) mark {
 	switch {
 	case at.Table == api.SettingsTable:
 		return settingsMark
-	case at.Table != "":
+	case at.Table.IsSet():
 		return dataMark
 	case isTemplate(at.Scene):
 		return templateMark
@@ -156,8 +156,8 @@ const (
 
 func nodeOf(at session.Place) string {
 	switch {
-	case at.Table != "":
-		return dataNodes + at.Table
+	case at.Table.IsSet():
+		return dataNodes + string(at.Table)
 	case !at.Scene.IsSet():
 		return ""
 	case isTemplate(at.Scene):
@@ -173,7 +173,7 @@ func placeOf(node string) (at session.Place, ok bool) {
 		return at, false
 	}
 	if kind+":" == dataNodes {
-		return session.Place{Table: name}, true
+		return session.Place{Table: api.NewTableName(name)}, true
 	}
 	return session.Place{Scene: paths.NewInGame(name)}, true
 }
@@ -228,7 +228,7 @@ func (l *projectList) withEnterButton(list, nameField fluidui.Element) fluidui.E
 	// The row can move without a new layout: the user scrolls, or folds something.
 	return inFrames(fluidui.FlexColumn(list, button, nameField).Grow(1), func(ui *fluidui.UI) bool {
 		now := float64(nowhere)
-		if at := inMiddle(m.middle.Get(), m.sceneFile.Get()); at.Table == "" && l.making.Get().kind == nothingNew {
+		if at := inMiddle(m.middle.Get(), m.sceneFile.Get()); !at.Table.IsSet() && l.making.Get().kind == nothingNew {
 			row, ok := l.view.RowBounds(nodeOf(at))
 			if view, _ := ui.Bounds(projectListID); ok && row.Y >= view.Y && row.Y+row.H <= view.Y+view.H {
 				now = row.Y - view.Y
@@ -445,7 +445,7 @@ func projectNodes(p contents, search string) []fluidui.TreeNode {
 		templates = append(templates, node(file, templateMark))
 	}
 	for _, t := range p.tables {
-		tables = append(tables, fluidui.TreeNode{ID: dataNodes + t.name, Text: t.name, Icon: dataMark.icon, Detail: strconv.Itoa(t.entries), Muted: t.readOnly})
+		tables = append(tables, fluidui.TreeNode{ID: nodeOf(session.Place{Table: t.name}), Text: string(t.name), Icon: dataMark.icon, Detail: strconv.Itoa(t.entries), Muted: t.readOnly})
 	}
 	nodes := slices.Concat(
 		settings,

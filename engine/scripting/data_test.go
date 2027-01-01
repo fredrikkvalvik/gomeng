@@ -1,8 +1,8 @@
 package scripting_test
 
 import (
+	"cmp"
 	"slices"
-	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -15,14 +15,10 @@ import (
 
 func tables(t *testing.T, monsters, weapons string) []api.DataTable {
 	t.Helper()
-	var all []api.DataTable
-	for _, file := range [][2]string{{"monsters", monsters}, {"weapons", weapons}} {
-		all = append(all, tableOf(t, file[0], file[1]))
-	}
-	return all
+	return []api.DataTable{tableOf(t, "monsters", monsters), tableOf(t, "weapons", weapons)}
 }
 
-func tableOf(t *testing.T, name, file string) api.DataTable {
+func tableOf(t *testing.T, name api.TableName, file string) api.DataTable {
 	t.Helper()
 	entries, err := data.Decode(name, []byte("format = 1\n"+file))
 	require.NoError(t, err)
@@ -208,7 +204,7 @@ size = [1]
 }
 
 // dataType returns a type of data by its name.
-func dataType(t *testing.T, types api.Types, name string) api.DataType {
+func dataType(t *testing.T, types api.Types, name api.TableName) api.DataType {
 	t.Helper()
 	at := slices.IndexFunc(types.Data, func(d api.DataType) bool { return d.Name == name })
 	require.GreaterOrEqual(t, at, 0, "there is no data %s", name)
@@ -218,7 +214,7 @@ func dataType(t *testing.T, types api.Types, name string) api.DataType {
 func TestDataTypes(t *testing.T) {
 	types, err := newHost(t).Types()
 	require.NoError(t, err)
-	assert.True(t, slices.IsSortedFunc(types.Data, func(a, b api.DataType) int { return strings.Compare(a.Name, b.Name) }))
+	assert.True(t, slices.IsSortedFunc(types.Data, func(a, b api.DataType) int { return cmp.Compare(a.Name, b.Name) }))
 	dataType(t, types, api.ActionTable) // every game has it
 	monsters, sheets := dataType(t, types, "monsters"), dataType(t, types, api.SheetTable)
 	assert.Equal(t, api.Field{Name: "Health", Value: valueOf(t, 10)}, monsters.Fresh[1])

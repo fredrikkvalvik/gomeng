@@ -209,7 +209,7 @@ func (g *gizmo) measure(field api.FieldName, fields []api.FieldShape, now func(f
 
 // entryGizmos returns those of an entry of data. Its fields and those of its blocks can
 // have one, as far as the form can change them.
-func (m *workbench) entryGizmos(t session.Table, key string) (all []gizmo) {
+func (m *workbench) entryGizmos(t session.Table, key api.EntryKey) (all []gizmo) {
 	at := entryIndex(t, key)
 	if at < 0 {
 		return nil

@@ -2,7 +2,6 @@ package ui
 
 import (
 	"slices"
-	"strings"
 
 	"github.com/wailsapp/wails/v3/pkg/fluidui"
 
@@ -65,7 +64,7 @@ func (m *model) register() {
 		addVerb.with(m.canAddEntry, m.addEntry),
 		duplicateVerb.with(m.canEditEntry, m.duplicateEntry),
 		deleteVerb.with(m.canEditEntry, m.removeEntry),
-		renameVerb.with(m.canEditEntry, m.typeKey).takes(func(of thing, key string) error { return m.renameEntry(of.at.Table, of.at.Key, key) }),
+		renameVerb.with(m.canEditEntry, m.typeKey).takes(func(of thing, key string) error { return m.renameEntry(of.at.DataID, api.NewEntryKey(key)) }),
 		moveUpVerb.with(m.canEditEntry, m.moveEntry(-1)),
 		moveDownVerb.with(m.canEditEntry, m.moveEntry(1)),
 		command{id: "workbench", label: "Open Workbench", keys: mainKey("e"), apart: true, can: m.isEntry, do: func(of thing) { m.openWorkbench(of.at) }},
@@ -122,38 +121,42 @@ func (m *model) middleView() *viewControls {
 	switch {
 	case m.sceneInMiddle.Get():
 		return m.panel.controls
-	case m.sheet.Get().key != "":
+	case m.sheet.Get().key.IsSet():
 		return m.sheets.controls
 	}
 	return nil
 }
 
 // tableView shows one table in a panel, which is not in the middle then.
-func (m *model) tableView(name string) panelView {
+func (m *model) tableView(table api.TableName) panelView {
 	var t *dataTable
+	title := string(table)
 	return panelView{
-		name: tableViews + name, title: name, home: bottomPanel,
+		name: viewOfTable(table), title: title, home: bottomPanel,
 		controls: func() []fluidui.Element {
-			t = newDataTable(m, gridID+"/"+name, fluidui.NewProperty(name))
-			m.panelTables[name] = t
-			return t.controls("table/" + name)
+			t = newDataTable(m, gridID+"/"+title, fluidui.NewProperty(table))
+			m.panelTables[table] = t
+			return t.controls("table/" + title)
 		},
 		content: func(*fluidui.UI) fluidui.Element { return t.element() },
-		gone:    func() { delete(m.panelTables, name) },
+		gone:    func() { delete(m.panelTables, table) },
 	}
 }
+
+// viewOfTable returns the name of the view that shows a table in a panel.
+func viewOfTable(table api.TableName) string { return tableViews + string(table) }
 
 // leaveTable is for when the panels have changed. What one showed of a table is not what the
 // user looks at after that is gone.
 func (m *model) leaveTable() {
-	if name := m.table.Get(); name != "" && name != m.middle.Get() && m.panels.whereIs(tableViews+name) == "" {
-		m.lookAt(m.middle.Get(), m.data.entry.Get())
+	if table := m.table.Get(); table.IsSet() && table != m.middle.Get() && m.panels.whereIs(viewOfTable(table)) == "" {
+		m.lookAt(api.DataID{Table: m.middle.Get(), Key: m.data.entry.Get()})
 	}
 }
 
 // takeFromMiddle is for when the user puts something in a panel. It cannot be in both.
 func (m *model) takeFromMiddle(view string) {
-	if table, ok := strings.CutPrefix(view, tableViews); ok && m.middle.Get() == table {
+	if view == viewOfTable(m.middle.Get()) {
 		m.closeTable()
 	}
 }
@@ -173,7 +176,7 @@ func (m *model) thingWithFocus(id string) (thing, bool) {
 // lookedAt returns what the inspector shows: what was clicked last.
 func (m *model) lookedAt() thing {
 	if m.hasTable.Get() {
-		return m.entryOf(m.table.Get(), m.entry.Get())
+		return m.entryOf(api.DataID{Table: m.table.Get(), Key: m.entry.Get()})
 	}
 	return m.entity(m.selected.Get())
 }

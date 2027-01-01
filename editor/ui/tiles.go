@@ -62,8 +62,8 @@ func (m *model) keepBrush() {
 		m.brushText.Set("Erasing")
 	default:
 		text := fmt.Sprintf("Painting tile %d", m.brush.tile)
-		open := sheetIn(m.tableNamed(api.SheetTable), tilemapOf(state.Components[b.component]).Sheet.String())
-		if open.sheet.IsMoving(m.brush.tile - 1) {
+		sheet := m.sheetAt(tilemapOf(state.Components[b.component]).Sheet)
+		if sheet.IsMoving(m.brush.tile - 1) {
 			text += " (animated)"
 		}
 		m.brushText.Set(text)
@@ -152,30 +152,30 @@ func regroup(sheet *api.Sheet, frame int, text string) []api.FrameGroup {
 // in the sheet, so that is what changes. A group that is not there yet is made. Call it with
 // mu held.
 func (m *model) groupsRow(key string, sheet api.SheetRef, tile int) rowSpec {
-	table := m.tableNamed(api.SheetTable)
-	open := sheetIn(table, sheet.String())
+	table, of := m.tableNamed(api.SheetTable), api.NewEntryKey(sheet.String())
+	open := sheetIn(table, of)
 	spec := rowSpec{
 		key: fmt.Sprintf("%s/Groups/%d", key, tile), name: "Groups", kind: stringRow,
 		value: api.Value{Kind: api.KindString, String: groupsOf(&open.sheet, tile-1)},
 	}
-	if whyReadOnly(table, sheet.String()) != "" {
+	if whyReadOnly(table, of) != "" {
 		spec.kind = readOnlyRow
 	}
 	from := session.Place{Scene: m.sceneFile.Get(), Entity: m.state.ID}
 	spec.change = func(v api.Value) error {
-		now := sheetIn(m.tableNamed(api.SheetTable), sheet.String())
+		now := sheetIn(m.tableNamed(api.SheetTable), of)
 		known := m.tableNamed(api.TileGroupTable)
 		var edits []data.Edit
 		var groups api.Value // without any, the file does not say so
 		if all := regroup(&now.sheet, tile-1, v.String); len(all) > 0 {
 			groups, _ = value.Of(all) // references and numbers always convert
 			for _, g := range all {
-				if key := g.Group.String(); entryIndex(known, key) < 0 {
+				if key := api.NewEntryKey(g.Group.String()); entryIndex(known, key) < 0 {
 					edits = append(edits, data.Add{Table: api.TileGroupTable, Entry: api.DataEntry{Key: key}, At: len(known.Entries) + len(edits)})
 				}
 			}
 		}
-		return m.editDataAt(from, append(edits, data.SetField{Table: api.SheetTable, Key: sheet.String(), Field: groupsField, Value: groups})...)
+		return m.editDataAt(from, append(edits, data.SetField{Table: api.SheetTable, Key: of, Field: groupsField, Value: groups})...)
 	}
 	return spec
 }
@@ -232,7 +232,7 @@ func (p *palette) now(r row) paintedPalette {
 
 // sheet returns the sheet of the map.
 func (p *palette) sheet(r row) api.Sheet {
-	return sheetIn(p.m.tableNamed(api.SheetTable), p.now(r).sheet.String()).sheet
+	return p.m.sheetAt(p.now(r).sheet)
 }
 
 // arrange works out where the picture is on the surface, if there is one.

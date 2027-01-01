@@ -38,7 +38,7 @@ func weathered(t *testing.T) *game {
 	t.Helper()
 	g := newSmall(t, "")
 	var tables []api.DataTable
-	for name, text := range map[string]string{"gusts": gusts, "days": days} {
+	for name, text := range map[api.TableName]string{"gusts": gusts, "days": days} {
 		entries, err := data.Decode(name, []byte(text))
 		require.NoError(t, err)
 		tables = append(tables, api.DataTable{Name: name, Entries: entries})
@@ -118,12 +118,12 @@ func TestToolsOfAPackage(t *testing.T) {
 
 func TestTypesOfAPackage(t *testing.T) {
 	types := newSmall(t, "").scripts.Types()
-	fieldsOf := func(table string) []api.FieldShape {
+	fieldsOf := func(table api.TableName) []api.FieldShape {
 		at := slices.IndexFunc(types.Data, func(d api.DataType) bool { return d.Name == table })
 		require.GreaterOrEqual(t, at, 0, table)
 		return types.Structs[types.Data[at].Struct].Fields
 	}
-	toGusts := api.RefKind{What: api.RefData, Table: "gusts"}
+	toGusts := api.TableName("gusts").Kind()
 	assert.Equal(t, toGusts, fieldsOf("days")[0].Shape.Refers)
 	changes := types.Blocks[fieldsOf("gusts")[1].Shape.Item.Block-1]
 	require.Len(t, changes.Kinds, 2, "and not what the game has")

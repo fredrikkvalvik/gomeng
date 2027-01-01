@@ -2,6 +2,7 @@ package ui
 
 import (
 	"errors"
+	"fmt"
 	"slices"
 	"strconv"
 	"strings"
@@ -147,10 +148,10 @@ func (m *workbench) rowCommands() {
 	of := func(remove verb) []command {
 		return []command{
 			addVerb.with(canAddRow, func(of thing) { of.list.add() }),
-			duplicateVerb.with(canEditRow, func(of thing) { of.list.duplicate(of.key) }),
-			remove.with(canEditRow, func(of thing) { of.list.remove(of.key) }),
-			moveUpVerb.with(canEditRow, func(of thing) { of.list.move(of.key, -1) }),
-			moveDownVerb.with(canEditRow, func(of thing) { of.list.move(of.key, 1) }),
+			duplicateVerb.with(canEditRow, func(of thing) { of.list.duplicate(of.row) }),
+			remove.with(canEditRow, func(of thing) { of.list.remove(of.row) }),
+			moveUpVerb.with(canEditRow, func(of thing) { of.list.move(of.row, -1) }),
+			moveDownVerb.with(canEditRow, func(of thing) { of.list.move(of.row, 1) }),
 		}
 	}
 	m.commands.on(aRow, of(deleteVerb)...)
@@ -427,41 +428,41 @@ func buttonsFor[T, K any](m *workbench, list fluidui.Ref[T], selected fluidui.Re
 
 // openTable shows a table in the panel that has it, or else where the scene is. What was
 // wrong in another one is forgotten.
-func (m *model) openTable(name string) {
+func (m *model) openTable(name api.TableName) {
 	key := m.entry.Get()
 	if d := m.panelTables[name]; d != nil {
 		key = d.entry.Get()
 	}
-	m.openEntry(name, key)
+	m.openEntry(api.DataID{Table: name, Key: key})
 }
 
 // openEntry is openTable for one of its entries, or the first if that is not there.
-func (m *model) openEntry(name, key string) {
-	if m.table.Get() != name {
+func (m *model) openEntry(id api.DataID) {
+	if m.table.Get() != id.Table {
 		m.report(nil)
 	}
-	t := m.tableNamed(name)
-	if entryIndex(t, key) < 0 && len(t.Entries) > 0 {
-		key = t.Entries[0].Key
+	t := m.tableNamed(id.Table)
+	if entryIndex(t, id.Key) < 0 && len(t.Entries) > 0 {
+		id.Key = t.Entries[0].Key
 	}
-	switch view := tableViews + name; {
-	case name == api.SettingsTable: // the inspector shows all of it
+	switch view := tableViews + string(id.Table); {
+	case id.Table == api.SettingsTable: // the inspector shows all of it
 		m.panels.reveal(inspectorView)
 	case m.panels.whereIs(view) != "":
 		m.panels.reveal(view)
 	default:
-		m.middle.Set(name)
+		m.middle.Set(id.Table)
 		m.panel.rest()
 	}
-	m.lookAt(name, key)
+	m.lookAt(id)
 }
 
 // closeTable shows the scene again, without what was wrong in the table.
 func (m *model) closeTable() {
-	if m.table.Get() != "" || m.middle.Get() != "" {
+	if m.table.Get().IsSet() || m.middle.Get().IsSet() {
 		m.report(nil)
-		m.table.Set("")
-		m.middle.Set("")
+		m.table.Set(api.NoTable)
+		m.middle.Set(api.NoTable)
 	}
 }
 
@@ -521,20 +522,20 @@ func (m *model) move(entity api.EntityID, to scene.Destination) {
 
 func (m *model) addEntry(of thing) {
 	key, err := m.session().AddEntry(of.at.Table)
-	m.selectNewEntry(of.at.Table, key, err)
+	m.selectNewEntry(api.DataID{Table: of.at.Table, Key: key}, err)
 }
 
 func (m *model) duplicateEntry(of thing) {
-	table, key := of.at.Table, of.at.Key
-	parts, err := m.session().PartsOf(table, key)
+	original := of.at.DataID
+	parts, err := m.session().PartsOf(original)
 	if err != nil {
 		m.report(err)
 		return
 	}
 	copied := func(withParts bool) func() {
 		return func() {
-			twin, err := m.session().DuplicateEntry(table, key, withParts)
-			m.selectNewEntry(table, twin, err)
+			twin, err := m.session().DuplicateEntry(original, withParts)
+			m.selectNewEntry(api.DataID{Table: original.Table, Key: twin}, err)
 		}
 	}
 	if len(parts) == 0 {
@@ -543,22 +544,22 @@ func (m *model) duplicateEntry(of thing) {
 	}
 	lines := make([]string, len(parts))
 	for i, p := range parts {
-		lines[i] = p.Table + " " + p.Key
+		lines[i] = p.Title()
 	}
-	m.question.Set("Only " + key + " uses " + enumerate(lines) + ". If the copy shares them, a change to them counts for both.")
+	m.question.Set(fmt.Sprintf("Only %s uses %s. If the copy shares them, a change to them counts for both.", original.Key, enumerate(lines)))
 	m.share = copied(false)
 	m.ask(m.copying, copied(true))
 }
 
-func (m *model) selectNewEntry(table, key string, err error) {
+func (m *model) selectNewEntry(id api.DataID, err error) {
 	m.report(err)
 	if err != nil {
 		return
 	}
-	if m.table.Get() != table {
-		m.visit(session.Place{Table: table})
+	if m.table.Get() != id.Table {
+		m.visit(session.Place{Table: id.Table})
 	}
-	m.entry.Set(key)
+	m.entry.Set(id.Key)
 }
 
 // removeEntry deletes an entry. Where it is selected, the one after it is then, or the last.
@@ -599,7 +600,7 @@ func (m *model) typeKey(of thing) {
 	m.visit(of.at) // the table can be closed
 	m.ui.Load().Post(func() {
 		if d := m.showing(of.at.Table); d != nil && d.grid != nil {
-			m.report(d.grid.EditCell(of.at.Key, string(keyColumn)))
+			m.report(d.grid.EditCell(string(of.at.Key), string(keyColumn)))
 		}
 	})
 }

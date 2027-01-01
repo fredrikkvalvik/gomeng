@@ -76,7 +76,7 @@ func update(ctx context.Context, dir paths.OnDisk, program string) (done Updated
 	if moved, err := moveSettings(dir); err != nil {
 		return done, err
 	} else if moved {
-		done.Notes = append(done.Notes, "The settings of the game are in "+api.SettingsTable+" now.")
+		done.Notes = append(done.Notes, fmt.Sprintf("The settings of the game are in %s now.", api.SettingsTable))
 	}
 	if err := HasSettings(dir); err != nil {
 		done.Notes = append(done.Notes, err.Error())

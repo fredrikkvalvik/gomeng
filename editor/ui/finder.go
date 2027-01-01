@@ -305,14 +305,16 @@ func (f *finder) everything() []found {
 		tables = slices.Delete(slices.Clone(tables), at, at+1)
 	}
 	for _, t := range tables {
-		all = append(all, found{id: "table:" + t.Name, name: t.Name, detail: "data", mark: dataMark, at: session.Place{Table: t.Name}})
+		name := string(t.Name)
+		all = append(all, found{id: "table:" + name, name: name, detail: "data", mark: dataMark, at: session.Place{Table: t.Name}})
 	}
 	for _, e := range m.entities.Get() {
 		all = append(all, found{id: "entity:" + string(e.ID), name: e.Name, detail: e.Main, at: session.Place{Scene: m.sceneFile.Get(), Entity: e.ID}})
 	}
 	for _, t := range tables {
 		for _, e := range t.Entries {
-			all = append(all, found{id: "entry:" + t.Name + "/" + e.Key, name: e.Key, detail: t.Name, mark: dataMark, at: session.Place{Table: t.Name, Key: e.Key}})
+			table, key := string(t.Name), string(e.Key)
+			all = append(all, found{id: "entry:" + table + "/" + key, name: key, detail: table, mark: dataMark, at: session.Place{Table: t.Name, Key: e.Key}})
 		}
 	}
 	for _, name := range m.scripts.Get() {

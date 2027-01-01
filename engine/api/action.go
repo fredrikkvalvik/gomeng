@@ -6,7 +6,7 @@ import (
 )
 
 // ActionTable is the name of the DataTable that every game has its actions in.
-const ActionTable = "actions"
+const ActionTable TableName = "actions"
 
 // Action is something that the user can do in a game, such as jumping, with the keys for
 // it. Scripts have an ActionRef to its entry in data/actions.toml.

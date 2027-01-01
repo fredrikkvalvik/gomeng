@@ -26,9 +26,9 @@ const (
 
 // Tables returns the names of the tables that a game has files for: first that of its settings,
 // also if it has none, and then the others, sorted.
-func Tables(game fs.FS) ([]string, error) {
-	files, err := fs.Glob(game, string(FileOf("*")))
-	tables := []string{api.SettingsTable}
+func Tables(game fs.FS) ([]api.TableName, error) {
+	files, err := fs.Glob(game, string(FileOf(api.NewTableName("*"))))
+	tables := []api.TableName{api.SettingsTable}
 	for _, file := range files {
 		tables = append(tables, NameOf(paths.NewInGame(file)))
 	}
@@ -36,20 +36,20 @@ func Tables(game fs.FS) ([]string, error) {
 }
 
 // FileOf returns the file with a table.
-func FileOf(table string) paths.InGame {
+func FileOf(table api.TableName) paths.InGame {
 	if table == api.SettingsTable {
-		return paths.NewInGame(table)
+		return paths.NewInGame(string(table))
 	}
-	return paths.NewInGame(table + Ext).In(Dir)
+	return paths.NewInGame(string(table) + Ext).In(Dir)
 }
 
 // NameOf returns the name of the table that a file has. It is the reverse of
 // FileOf.
-func NameOf(file paths.InGame) string {
+func NameOf(file paths.InGame) api.TableName {
 	if !file.IsIn(Dir) {
-		return string(file) // the settings
+		return api.NewTableName(string(file)) // the settings
 	}
-	return strings.TrimSuffix(string(file.Base()), Ext)
+	return api.NewTableName(strings.TrimSuffix(string(file.Base()), Ext))
 }
 
 // Load reads all data from the files of a game, sorted by name, also its settings if it has
@@ -78,7 +78,7 @@ func Load(game fs.FS) ([]api.DataTable, error) {
 }
 
 // Decode reads the contents of the file with a table. The fields keep their order.
-func Decode(table string, file []byte) ([]api.DataEntry, error) {
+func Decode(table api.TableName, file []byte) ([]api.DataEntry, error) {
 	root, order, err := toml.Decode(file)
 	if err != nil {
 		return nil, err
@@ -98,7 +98,7 @@ func Decode(table string, file []byte) ([]api.DataEntry, error) {
 		var e api.DataEntry
 		t.Take("key", &e.Key)
 		if t.Err == nil {
-			t.Err = CheckKey(e.Key)
+			t.Err = e.Key.Check()
 		}
 		if t.Err == nil && slices.ContainsFunc(entries, func(other api.DataEntry) bool { return other.Key == e.Key }) {
 			t.Err = errors.New("another entry has the same key")
@@ -120,7 +120,7 @@ func Decode(table string, file []byte) ([]api.DataEntry, error) {
 
 // Encode returns the contents of the file with a table. The same entries always give the
 // same bytes.
-func Encode(table string, entries []api.DataEntry) []byte {
+func Encode(table api.TableName, entries []api.DataEntry) []byte {
 	var w toml.Writer
 	w.Field("format", toml.Int(Format))
 	if table == api.SettingsTable {
@@ -129,7 +129,7 @@ func Encode(table string, entries []api.DataEntry) []byte {
 	}
 	for _, e := range entries {
 		w.Header("entry")
-		w.Field("key", toml.String(e.Key))
+		w.Field("key", toml.String(string(e.Key)))
 		w.Fields(renamed(e.Fields, toml.LowerFirst))
 	}
 	return w.Bytes()
@@ -152,17 +152,4 @@ func renamed(fields []api.Field, name func(api.FieldName) api.FieldName) []api.F
 		fields[i] = api.Field{Name: name(f.Name), Value: inside(f.Value)}
 	}
 	return fields
-}
-
-// CheckKey says what is wrong with a key. Keys are in code, scenes and saved
-// games, so they are plain.
-func CheckKey(key string) error {
-	if key == "" {
-		return errors.New("it has no key")
-	}
-	strange := func(r rune) bool { return !strings.ContainsRune("abcdefghijklmnopqrstuvwxyz0123456789-_", r) }
-	if strings.ContainsFunc(key, strange) {
-		return fmt.Errorf("the key %q can only have a to z, digits, - and _", key)
-	}
-	return nil
 }

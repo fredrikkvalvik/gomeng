@@ -455,20 +455,20 @@ func TestASlowEditorMissesPictures(t *testing.T) {
 
 func TestSeveralPreviews(t *testing.T) {
 	_, link, conn, received, _ := connect(t)
-	show := func(id int, key string, side int) {
+	show := func(id int, key api.EntryKey, side int) {
 		t.Helper()
-		require.NoError(t, conn.Send(protocol.ShowPreview{ID: id, Of: protocol.Subject{Table: "towers", Key: key}, Space: image.Pt(side, side)}))
+		require.NoError(t, conn.Send(protocol.ShowPreview{ID: id, Of: api.DataID{Table: "towers", Key: key}, Space: image.Pt(side, side)}))
 	}
-	keys := func() (all []string) {
+	keys := func() (all []api.EntryKey) {
 		for _, p := range link.WantsPreviews() {
-			all = append(all, p.Key)
+			all = append(all, p.Of.Key)
 		}
 		return all
 	}
 	show(0, "archer", 2)
 	show(4, "cannon", 2)
 	show(0, "mage", 2)
-	updateUntil(t, link, func() bool { return assert.ObjectsAreEqual([]string{"mage", "cannon"}, keys()) })
+	updateUntil(t, link, func() bool { return assert.ObjectsAreEqual([]api.EntryKey{"mage", "cannon"}, keys()) })
 
 	picture := func(id int) PreviewPicture {
 		return PreviewPicture{ID: id, Picture: Picture{Size: image.Pt(1, 1), Read: func([]byte) {}}}
@@ -491,7 +491,7 @@ func TestSeveralPreviews(t *testing.T) {
 			return all[0].Speed == want[0] && all[1].Speed == want[1]
 		})
 	}
-	require.NoError(t, conn.Send(protocol.ShowPreview{ID: 0, Of: protocol.Subject{Table: "towers", Key: "mage"}, Space: image.Pt(2, 2), Speed: 1}))
+	require.NoError(t, conn.Send(protocol.ShowPreview{ID: 0, Of: api.DataID{Table: "towers", Key: "mage"}, Space: image.Pt(2, 2), Speed: 1}))
 	speeds(1, 0)
 	require.NoError(t, conn.Send(protocol.StandStill{On: true}))
 	speeds(0, 0)
@@ -499,7 +499,7 @@ func TestSeveralPreviews(t *testing.T) {
 	speeds(1, 0)
 
 	show(0, "", 0)
-	updateUntil(t, link, func() bool { return assert.ObjectsAreEqual([]string{"cannon"}, keys()) })
+	updateUntil(t, link, func() bool { return assert.ObjectsAreEqual([]api.EntryKey{"cannon"}, keys()) })
 	assert.False(t, link.SendPreview(picture(0)))
 }
 

@@ -79,10 +79,11 @@ func TestALargeGame(t *testing.T) {
 	}
 	within(2*time.Second, "finding uses for the first time", look)
 	within(200*time.Millisecond, "finding uses again", look)
-	name := "w7"
+	key := api.EntryKey("w7")
 	within(200*time.Millisecond, "renaming an entry", func(try int) {
-		require.NoError(t, s.RenameEntry("weapons", name, fmt.Sprintf("sword-%d", try)))
-		name = fmt.Sprintf("sword-%d", try)
+		to := api.NewEntryKey(fmt.Sprintf("sword-%d", try))
+		require.NoError(t, s.RenameEntry(weaponID(key), to))
+		key = to
 	})
 	assert.Equal(t, []paths.InGame{level(7)}, s.viewer.view().UnsavedScenes)
 	within(200*time.Millisecond, "opening a scene", func(try int) { require.NoError(t, s.OpenScene(level(8+try))) })

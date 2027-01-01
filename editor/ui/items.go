@@ -65,7 +65,7 @@ func (f *form) addItems(of target, path api.FieldPath, known data.Spot, as rowSp
 	if f.readOnly {
 		readOnly = "it cannot be changed here"
 	}
-	if to := known.Shape.Item.Refers.Table; to != "" && of.at.Table != "" { // a script has no parts
+	if to := known.Shape.Item.Refers.Table; to.IsSet() && of.at.Table.IsSet() { // a script has no parts
 		l.table.Set(refTable(f.m.tableNamed(to), items, of.at.Place, f.m.found.uses, readOnly))
 		return
 	}
@@ -92,8 +92,8 @@ func newItemList(m *workbench, id string, of target, path api.FieldPath, name st
 	l := &itemList{of: of, path: path, field: name, table: fluidui.NewProperty(session.Table{}), below: fluidui.NewProperty([]row(nil))}
 	l.entryGrid = &entryGrid{
 		m: m, id: id, entry: fluidui.NewProperty(placeKey(0)), keyTitle: "#", keyWidth: 40,
-		change: l.set, choose: func(string) { m.refresh() }, about: l.row, place: l.placeOf,
-		widths: map[string][]fluidui.DataGridColumnLayout{},
+		change: l.set, choose: func(api.EntryKey) { m.refresh() }, about: l.row, place: l.placeOf,
+		widths: map[api.TableName][]fluidui.DataGridColumnLayout{},
 	}
 	return l
 }
@@ -101,7 +101,7 @@ func newItemList(m *workbench, id string, of target, path api.FieldPath, name st
 // itemTable makes the table for a list of anything but the parts of an entry.
 func itemTable(of target, path api.FieldPath, list data.Spot, readOnly string) session.Table {
 	item := *list.Shape.Item
-	t := session.Table{Name: string(list.Name), ReadOnly: readOnly, Fields: []api.FieldShape{{Name: valueColumn, Shape: item}}}
+	t := session.Table{Name: api.NewTableName(string(list.Name)), ReadOnly: readOnly, Fields: []api.FieldShape{{Name: valueColumn, Shape: item}}}
 	if isGroup(item) {
 		t.Fields = of.types.Structs[item.Struct].Fields
 	}
@@ -126,16 +126,17 @@ func itemTable(of target, path api.FieldPath, list data.Spot, readOnly string) s
 // refTable makes the table for a list of references to entries of another one. uses
 // are all there are, to say which entries something else has too.
 func refTable(to session.Table, items []api.Value, owner session.Place, uses []session.Use, readOnly string) session.Table {
-	t := session.Table{Name: to.Name, ReadOnly: to.ReadOnly, Locked: map[string]string{}}
+	t := session.Table{Name: to.Name, ReadOnly: to.ReadOnly, Locked: map[api.EntryKey]string{}}
 	if readOnly != "" {
 		t.ReadOnly = readOnly
 	}
 	shared := false
 	for i, item := range items {
+		refers := to.Name.Kind().Entry(item.String)
 		e := api.DataEntry{Key: placeKey(i), Fields: []api.Field{{Name: refersColumn, Value: item}}}
 		var others []string
 		for _, u := range uses {
-			if u.To == session.TargetAt(session.Place{Table: to.Name, Key: item.String}) && u.At != owner && !slices.Contains(others, u.In) {
+			if u.To == session.TargetAt(session.Place{DataID: refers}) && u.At != owner && !slices.Contains(others, u.In) {
 				others = append(others, u.In)
 			}
 		}
@@ -143,23 +144,23 @@ func refTable(to session.Table, items []api.Value, owner session.Place, uses []s
 			shared = true
 			e.Fields = append(e.Fields, api.Field{Name: sharedColumn, Value: api.Value{Kind: api.KindString, String: strings.Join(others, ", ")}})
 		}
-		if by := to.Locked[item.String]; by != "" {
+		if by := to.Locked[refers.Key]; by != "" {
 			t.Locked[e.Key] = by
 		}
-		if at := entryIndex(to, item.String); at >= 0 {
+		if at := entryIndex(to, refers.Key); at >= 0 {
 			e.Fields = append(e.Fields, to.Entries[at].Fields...)
 		} else {
 			t.Problems = append(t.Problems, data.Problem{Key: e.Key, Path: api.PathTo(refersColumn)})
 		}
 		for _, p := range to.Problems {
-			if p.Key == item.String {
+			if p.Key == refers.Key {
 				p.Key = e.Key
 				t.Problems = append(t.Problems, p)
 			}
 		}
 		t.Entries = append(t.Entries, e)
 	}
-	t.Fields = []api.FieldShape{{Name: refersColumn, Shape: api.Shape{Kind: api.KindString, Refers: api.RefKind{What: api.RefData, Table: to.Name}}}}
+	t.Fields = []api.FieldShape{{Name: refersColumn, Shape: api.Shape{Kind: api.KindString, Refers: to.Name.Kind()}}}
 	if shared {
 		t.Fields = append(t.Fields, api.FieldShape{Name: sharedColumn}) // without a kind, it cannot be edited
 	}
@@ -212,25 +213,30 @@ func (l *itemList) pathOf(at int, column api.FieldName) api.FieldPath {
 
 // placeOf returns the entry that a cell is in, and what leads there from it. In a script, that
 // is no entry.
-func (l *itemList) placeOf(key string, column api.FieldName) (session.Place, api.FieldPath) {
+func (l *itemList) placeOf(key api.EntryKey, column api.FieldName) (session.Place, api.FieldPath) {
 	t := l.table.Get()
 	at := entryIndex(t, key)
 	if at >= 0 && l.refers() && column != refersColumn {
-		return session.Place{Table: t.Name, Key: valueIn(t.Entries[at].Fields, refersColumn).String}, api.PathTo(column)
+		return session.Place{DataID: referredBy(t, at)}, api.PathTo(column)
 	}
 	return l.of.at.Place, l.pathOf(at, column)
 }
 
+// referredBy returns the entry that a row of a refTable refers to.
+func referredBy(t session.Table, at int) api.DataID {
+	return t.Name.Kind().Entry(valueIn(t.Entries[at].Fields, refersColumn).String)
+}
+
 // row returns the thing for a row.
-func (l *itemList) row(key string) thing {
+func (l *itemList) row(key api.EntryKey) thing {
 	of, t := thing{kind: aRow, list: l}, l.table.Get()
 	if l.refers() {
 		of.kind = aReference
 	}
 	if at := entryIndex(t, key); at >= 0 {
-		of.key = key
+		of.row = key
 		if l.refers() {
-			of.at = session.Place{Table: t.Name, Key: valueIn(t.Entries[at].Fields, refersColumn).String}
+			of.at = session.Place{DataID: referredBy(t, at)}
 		}
 	}
 	return of
@@ -254,15 +260,15 @@ func (l *itemList) selectAt(at int) {
 }
 
 // set changes a cell: something in the list, or in an entry that it refers to.
-func (l *itemList) set(key string, field api.FieldName, v api.Value) error {
+func (l *itemList) set(key api.EntryKey, field api.FieldName, v api.Value) error {
 	t := l.table.Get()
 	at := entryIndex(t, key)
 	if at < 0 {
 		return nil
 	}
 	if l.refers() && field != refersColumn {
-		to := valueIn(t.Entries[at].Fields, refersColumn).String
-		return l.m.editDataAt(l.of.at.Place, data.SetField{Table: t.Name, Key: to, Field: field, Value: v})
+		to := referredBy(t, at)
+		return l.m.editDataAt(l.of.at.Place, data.SetField{Table: to.Table, Key: to.Key, Field: field, Value: v})
 	}
 	return l.m.changeAt(l.of, l.pathOf(at, field), func(now data.Spot) api.Value {
 		if v.Kind == 0 && (field == refersColumn || field == valueColumn) {
@@ -277,7 +283,7 @@ func (l *itemList) set(key string, field api.FieldName, v api.Value) error {
 func (l *itemList) add() {
 	last := len(l.table.Get().Entries) // before there is one more
 	if l.refers() {
-		_, err := l.m.session().AddPart(l.of.at.Table, l.of.at.Key, l.path)
+		_, err := l.m.session().AddPart(l.of.at.DataID, l.path)
 		l.m.report(err)
 		if err == nil {
 			l.selectAt(last)
@@ -297,7 +303,7 @@ func (l *itemList) add() {
 }
 
 // duplicate puts an item there once more.
-func (l *itemList) duplicate(key string) {
+func (l *itemList) duplicate(key api.EntryKey) {
 	if at := entryIndex(l.table.Get(), key); at >= 0 {
 		l.edit(at+1, func(items []api.Value) []api.Value {
 			if at < len(items) {
@@ -309,7 +315,7 @@ func (l *itemList) duplicate(key string) {
 }
 
 // remove takes a row off the list. An entry that it refers to stays.
-func (l *itemList) remove(key string) {
+func (l *itemList) remove(key api.EntryKey) {
 	t := l.table.Get()
 	at := entryIndex(t, key)
 	if at < 0 {
@@ -323,7 +329,7 @@ func (l *itemList) remove(key string) {
 	})
 }
 
-func (l *itemList) move(key string, by int) {
+func (l *itemList) move(key api.EntryKey, by int) {
 	at := entryIndex(l.table.Get(), key)
 	if to := at + by; at >= 0 && to >= 0 && to < len(l.table.Get().Entries) && l.mayMove() {
 		l.edit(to, func(items []api.Value) []api.Value {

@@ -137,8 +137,8 @@ func TestToolMakesAnEntry(t *testing.T) {
 	done, err := h.RunTool(api.ToolCall{Tool: chartTool(t, h, "Copy"), Fields: []api.Field{{Name: "Seed", Value: valueOf(t, 8)}}, Act: api.ToolAct{Kind: api.ToolClick, ID: "Copy"}})
 	require.NoError(t, err)
 	require.Len(t, done.Data, 1)
-	assert.Equal(t, "charts", done.Data[0].Table)
-	assert.Equal(t, "copy", done.Data[0].Key)
+	assert.Equal(t, api.TableName("charts"), done.Data[0].Table)
+	assert.Equal(t, api.EntryKey("copy"), done.Data[0].Key)
 	assert.Equal(t, api.Field{Name: "Seed", Value: valueOf(t, 8)}, done.Data[0].Fields[0])
 	assert.Empty(t, done.Changed)
 }

@@ -21,9 +21,13 @@ type Reference interface {
 // RefKind is a kind of things that a Reference can point to. A field that is no reference
 // has the zero value.
 type RefKind struct {
-	What  string // one of the constants below
-	Table string // of a RefData: the name of the DataTable
+	What  string    // one of the constants below
+	Table TableName // of a RefData
 }
+
+// Entry returns the entry that a reference of this kind points to by its text. It is for a
+// RefData.
+func (k RefKind) Entry(name string) DataID { return DataID{k.Table, EntryKey(name)} }
 
 // What a Reference can point to.
 const (
@@ -99,7 +103,7 @@ func (k RefKind) Value(name string) Value {
 // Title is what a person calls one of the things: a word that fits after "there is no".
 func (k RefKind) Title() string {
 	if k.What == RefData {
-		return "entry of " + k.Table
+		return "entry of " + string(k.Table)
 	}
 	return k.What
 }
@@ -142,9 +146,9 @@ func (ModelRef) RefersTo() RefKind     { return RefKind{What: RefModel} }
 func (FontRef) RefersTo() RefKind      { return RefKind{What: RefFont} }
 func (TemplateRef) RefersTo() RefKind  { return RefKind{What: RefTemplate} }
 func (SceneRef) RefersTo() RefKind     { return RefKind{What: RefScene} }
-func (SheetRef) RefersTo() RefKind     { return RefKind{What: RefData, Table: SheetTable} }
-func (ActionRef) RefersTo() RefKind    { return RefKind{What: RefData, Table: ActionTable} }
-func (TileGroupRef) RefersTo() RefKind { return RefKind{What: RefData, Table: TileGroupTable} }
+func (SheetRef) RefersTo() RefKind     { return SheetTable.Kind() }
+func (ActionRef) RefersTo() RefKind    { return ActionTable.Kind() }
+func (TileGroupRef) RefersTo() RefKind { return TileGroupTable.Kind() }
 func (AnimationRef) RefersTo() RefKind { return RefKind{What: RefAnimation} }
 func (EntityRef) RefersTo() RefKind    { return RefKind{What: RefEntity} }
 

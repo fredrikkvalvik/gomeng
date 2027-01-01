@@ -25,7 +25,7 @@ global = "all/global"
 `
 
 func gameWith(settings string) fstest.MapFS {
-	return fstest.MapFS{api.SettingsTable: {Data: []byte(settings)}}
+	return fstest.MapFS{string(FileOf(api.SettingsTable)): {Data: []byte(settings)}}
 }
 
 func TestSettings(t *testing.T) {
@@ -67,7 +67,7 @@ func TestWrongSettings(t *testing.T) {
 
 // Other tables are in another directory, also one that has the same name.
 func TestFileOfSettings(t *testing.T) {
-	for table, file := range map[string]paths.InGame{api.SettingsTable: "game.toml", "game": "data/game.toml", "enemies": "data/enemies.toml"} {
+	for table, file := range map[api.TableName]paths.InGame{api.SettingsTable: "game.toml", "game": "data/game.toml", "enemies": "data/enemies.toml"} {
 		assert.Equal(t, file, FileOf(table))
 		assert.Equal(t, table, NameOf(file))
 	}

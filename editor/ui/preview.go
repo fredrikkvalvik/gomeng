@@ -36,11 +36,11 @@ type previewPanel struct {
 	small, large  *viewControls
 	inMiddle      bool // the large one is the surface of the window
 
-	views   map[string]*sceneView          // what the user looks at, by the table
-	reached map[string]scene.Rect          // by the gizmo: what has to be in the first view as well
-	all     bool                           // the first view shows everything there is now
-	handles map[string][]api.PreviewHandle // where the user has dragged them, by the table
-	try     data.Edit                      // what a drag would change, or nil
+	views   map[api.TableName]*sceneView          // what the user looks at
+	reached map[string]scene.Rect                 // by the gizmo: what has to be in the first view as well
+	all     bool                                  // the first view shows everything there is now
+	handles map[api.TableName][]api.PreviewHandle // where the user has dragged them
+	try     data.Edit                             // what a drag would change, or nil
 
 	askedFor protocol.ShowPreview
 	asked    *controls // who was asked
@@ -49,7 +49,7 @@ type previewPanel struct {
 func newPreviewPanel(m *workbench) *previewPanel {
 	p := &previewPanel{
 		in3D: fluidui.NewProperty(false), playing: fluidui.NewProperty(true), slow: fluidui.NewProperty(false),
-		views: map[string]*sceneView{}, reached: map[string]scene.Rect{}, handles: map[string][]api.PreviewHandle{},
+		views: map[api.TableName]*sceneView{}, reached: map[string]scene.Rect{}, handles: map[api.TableName][]api.PreviewHandle{},
 	}
 	p.looking = looking{
 		m: m, gizmos: p.gizmosNow,
@@ -62,7 +62,7 @@ func newPreviewPanel(m *workbench) *previewPanel {
 }
 
 // previewed returns the place of an entry that the game can show by itself, or none.
-func previewed(t session.Table, key string) session.Place {
+func previewed(t session.Table, key api.EntryKey) session.Place {
 	if !t.Preview || entryIndex(t, key) < 0 {
 		return session.Place{}
 	}
@@ -186,7 +186,7 @@ func (p *previewPanel) tried(t session.Table) session.Table {
 	return t
 }
 
-func (p *previewPanel) moveHandle(table string, h api.PreviewHandle) {
+func (p *previewPanel) moveHandle(table api.TableName, h api.PreviewHandle) {
 	moved := slices.Clone(p.handles[table]) // the game may still be told about the others
 	if at := slices.IndexFunc(moved, func(other api.PreviewHandle) bool { return other.Name == h.Name }); at >= 0 {
 		moved[at] = h
@@ -291,9 +291,9 @@ func (p *previewPanel) ask(size fluidui.Rect) {
 	p.begin(size)
 	known := p.taken == p.wanted
 	p.mu.Unlock()
-	show := protocol.ShowPreview{Of: protocol.Subject{Table: at.Table, Key: at.Key}, Surface: p.m.of != session.Place{}, Round: p.askedFor.Round, Handles: p.handles[at.Table], Try: p.try}
+	show := protocol.ShowPreview{Of: at.DataID, Surface: p.m.of != session.Place{}, Round: p.askedFor.Round, Handles: p.handles[at.Table], Try: p.try}
 	p.m.mu.Lock()
-	show.Remembered, show.Selected = p.m.tools.remembered[at.Table], p.m.tools.selectedIn(at)
+	show.Remembered, show.Selected = p.m.tools.remembered[string(at.Table)], p.m.tools.selectedIn(at)
 	p.m.mu.Unlock()
 	show.Show = p.request(size, p.m.density)
 	if here := p.here(); !known && here.look == nil && here.moved == nil {
@@ -335,7 +335,7 @@ func (p *previewPanel) takePreview(picture protocol.PreviewPicture) {
 func (p *previewPanel) keep(picture protocol.PreviewPicture) bool {
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	if picture.Of.Table != p.wanted.Table || picture.Of.Key != p.wanted.Key {
+	if picture.Of != p.wanted.DataID {
 		picture.Picture.Release()
 		return false
 	}

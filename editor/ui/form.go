@@ -106,12 +106,12 @@ func (m *workbench) showEntry(t session.Table) []row {
 	if m.rename == nil {
 		kindOfKey = readOnlyRow
 	}
-	head := row{label: t.Name, key: place + "/header", component: scene.TransformIndex}
+	head := row{label: string(t.Name), key: place + "/header", component: scene.TransformIndex}
 	if owner == gameSettings { // which have no key, and no window of their own
 		head.label = settingsTitle
 	} else {
-		f.add(rowSpec{key: place, name: "Key", kind: kindOfKey, value: api.Value{Kind: api.KindString, String: key}, change: func(v api.Value) error {
-			return m.rename(t.Name, key, v.String)
+		f.add(rowSpec{key: place, name: "Key", kind: kindOfKey, value: api.Value{Kind: api.KindString, String: string(key)}, change: func(v api.Value) error {
+			return m.rename(owner.DataID, api.NewEntryKey(v.String))
 		}})
 		if t.ReadOnly == "" {
 			head.to, head.locked = owner, t.Locked[key]
@@ -163,7 +163,7 @@ func (f *form) addField(of target, path api.FieldPath, as rowSpec) {
 	}
 	as.kind, as.refers, as.gizmo, as.limits = kindOfShape(known.Shape), known.Shape.Refers, known.Gizmo != "", limitsOf(known.FieldShape)
 	as.low, as.high = sliderOf(known.FieldShape)
-	as.strict = of.at.Table == ""
+	as.strict = !of.at.Table.IsSet()
 	as.options, as.required = optionsFor(known.Shape, known.Value, known.Start), !known.Optional
 	if as.value = filled(known.Value, known.Start); as.optional {
 		as.value, as.start = filledIn(known.Value, known.Start), known.Start
@@ -180,13 +180,13 @@ func isGroup(shape api.Shape) bool {
 }
 
 // placeOfEntry is what the keys of an entry's rows begin with.
-func placeOfEntry(at session.Place) string { return "data/" + at.Table + "/" + at.Key }
+func placeOfEntry(at session.Place) string { return fmt.Sprintf("data/%s/%s", at.Table, at.Key) }
 
 func (m *workbench) setEntryField(at session.Place, field api.FieldName, v api.Value) error {
 	return m.editData(data.SetField{Table: at.Table, Key: at.Key, Field: field, Value: v})
 }
 
-func entryIndex(t session.Table, key string) int {
+func entryIndex(t session.Table, key api.EntryKey) int {
 	return slices.IndexFunc(t.Entries, func(e api.DataEntry) bool { return e.Key == key })
 }
 
@@ -252,10 +252,12 @@ func optionsFor(shape api.Shape, present ...api.Value) (options []fluidui.Select
 	return options
 }
 
-func (m *workbench) tableNamed(name string) session.Table { return tableIn(m.tables.Get(), name) }
+func (m *workbench) tableNamed(name api.TableName) session.Table {
+	return tableIn(m.tables.Get(), name)
+}
 
 // tableIn returns the table with a name, without a name if there is none.
-func tableIn(tables []session.Table, name string) session.Table {
+func tableIn(tables []session.Table, name api.TableName) session.Table {
 	if at := slices.IndexFunc(tables, func(t session.Table) bool { return t.Name == name }); at >= 0 {
 		return tables[at]
 	}
@@ -281,11 +283,11 @@ func (m *workbench) editDataAt(at session.Place, edits ...data.Edit) error {
 
 // renameEntry gives an entry another key. If something uses it, it first shows what
 // will change.
-func (m *model) renameEntry(table, key, to string) error {
+func (m *model) renameEntry(id api.DataID, to api.EntryKey) error {
 	m.mu.Lock()
 	found := m.found
 	m.mu.Unlock()
-	if at := (session.Place{Table: table, Key: key}); found.at != at {
+	if at := (session.Place{DataID: id}); found.at != at {
 		found = m.usesOf(at) // it is not the selected one
 	}
 	var uses []string
@@ -294,19 +296,19 @@ func (m *model) renameEntry(table, key, to string) error {
 		uses = append(uses, u.String())
 		closed = closed || u.At.Scene.IsSet() && u.At.Scene != m.sceneFile.Get()
 	}
-	if len(uses) == 0 || closed || data.CheckKey(to) != nil || entryIndex(m.tableNamed(table), to) >= 0 {
-		return m.renameNow(table, key, to)
+	if len(uses) == 0 || closed || to.Check() != nil || entryIndex(m.tableNamed(id.Table), to) >= 0 {
+		return m.renameNow(id, to)
 	}
-	m.question.Set("This changes " + key + " to " + to + " in " + enumerate(uses) + ". If the game is playing, it starts over.")
-	m.ask(m.renaming, func() { _ = m.renameNow(table, key, to) }) // it shows the error
+	m.question.Set(fmt.Sprintf("This changes %s to %s in %s. If the game is playing, it starts over.", id.Key, to, enumerate(uses)))
+	m.ask(m.renaming, func() { _ = m.renameNow(id, to) }) // it shows the error
 	return nil
 }
 
 // renameNow does what renameEntry is about, and keeps the entry selected.
-func (m *model) renameNow(table, key, to string) error {
-	err := m.session().RenameEntry(table, key, to)
+func (m *model) renameNow(id api.DataID, to api.EntryKey) error {
+	err := m.session().RenameEntry(id, to)
 	m.report(err)
-	if err == nil && m.table.Get() == table && m.entry.Get() == key {
+	if err == nil && m.table.Get() == id.Table && m.entry.Get() == id.Key {
 		m.entry.Set(to)
 	}
 	return err

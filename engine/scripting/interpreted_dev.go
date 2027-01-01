@@ -38,6 +38,8 @@ func init() {
 			"NewComponentName":  reflect.ValueOf(api.NewComponentName),
 			"MustComponentName": reflect.ValueOf(api.MustComponentName),
 			"NewFieldName":      reflect.ValueOf(api.NewFieldName),
+			"NewTableName":      reflect.ValueOf(api.NewTableName),
+			"NewEntryKey":       reflect.ValueOf(api.NewEntryKey),
 			"PathTo":            reflect.ValueOf(api.PathTo),
 		},
 		Vars: map[string]reflect.Value{
@@ -90,6 +92,9 @@ func init() {
 			"Value":      reflect.TypeFor[api.Value](),
 			"Field":      reflect.TypeFor[api.Field](),
 			"FieldName":  reflect.TypeFor[api.FieldName](),
+			"TableName":  reflect.TypeFor[api.TableName](),
+			"EntryKey":   reflect.TypeFor[api.EntryKey](),
+			"DataID":     reflect.TypeFor[api.DataID](),
 			"FieldPath":  reflect.TypeFor[api.FieldPath](),
 			"FieldStep":  reflect.TypeFor[api.FieldStep](),
 			"Snapshot":   reflect.TypeFor[api.Snapshot](),

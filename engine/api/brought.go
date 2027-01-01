@@ -20,7 +20,7 @@ type Brought struct {
 
 // BroughtData is a type of data.
 type BroughtData struct {
-	Name string
+	Name TableName
 	Type reflect.Type
 	// Fresh returns what an entry begins with, and Entry makes one of what a file says.
 	Fresh func() ([]Field, error)
@@ -65,13 +65,13 @@ func FromPackages() Brought { return Brought{} }
 
 // GameData has the data of one game as values of their Go types.
 type GameData struct {
-	Tables map[string]Entries // by the name of the type; nil until the data is loaded
+	Tables map[TableName]Entries // nil until the data is loaded
 }
 
 // Entries is all data of one type.
 type Entries struct {
-	ByKey map[string]any
-	Keys  []string // in the order of the file
+	ByKey map[EntryKey]any
+	Keys  []EntryKey // in the order of the file
 }
 
 var dataInUse = &GameData{}

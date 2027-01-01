@@ -33,7 +33,7 @@ func TestKeepsAFileAsItIs(t *testing.T) {
 	entries, err := Decode("monsters", []byte(monsters))
 	require.NoError(t, err)
 	require.Len(t, entries, 2)
-	assert.Equal(t, "ogre", entries[0].Key)
+	assert.Equal(t, api.EntryKey("ogre"), entries[0].Key)
 	var names []api.FieldName
 	for _, f := range entries[0].Fields {
 		names = append(names, f.Name)
@@ -67,7 +67,7 @@ func TestLoad(t *testing.T) {
 	assert.Empty(t, tables, "a game does not need data")
 
 	require.NoError(t, os.Mkdir(string(Dir.OnDisk(dir)), 0o755))
-	write := func(table, text string) {
+	write := func(table api.TableName, text string) {
 		require.NoError(t, os.WriteFile(string(FileOf(table).OnDisk(dir)), []byte(text), 0o644))
 	}
 	write("monsters", monsters)
@@ -76,7 +76,7 @@ func TestLoad(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, tables, 2)
 	assert.Equal(t, api.DataTable{Name: "empty"}, tables[0])
-	assert.Equal(t, "monsters", tables[1].Name)
+	assert.Equal(t, api.TableName("monsters"), tables[1].Name)
 	write("empty", strings.Repeat("[", 3))
 	_, err = Load(game)
 	assert.ErrorContains(t, err, "empty.toml")

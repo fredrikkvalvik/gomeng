@@ -2,6 +2,7 @@ package session
 
 import (
 	"bytes"
+	"cmp"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -18,7 +19,7 @@ import (
 
 // Table is the data of one type, such as all enemies.
 type Table struct {
-	Name     string
+	Name     api.TableName
 	Entries  []api.DataEntry
 	Fields   []api.FieldShape // of the type; if the game has none, what the entries have
 	Fresh    []api.Field      // what an entry has where the file says nothing
@@ -28,9 +29,9 @@ type Table struct {
 	// Workbench is the window that the game has for an entry, or nil.
 	Workbench *api.WorkbenchType
 	Types     *api.Types // to look up what is inside a field; nil if the game has no such type
-	// Locked has the entries that belong to another workbench, by their keys, and where that
-	// is. They cannot be edited here.
-	Locked map[string]string
+	// Locked has the entries that belong to another workbench, and where that is. They cannot be
+	// edited here.
+	Locked map[api.EntryKey]string
 }
 
 // gameData is the data of the game. The game has it from here, and does not read
@@ -51,7 +52,7 @@ type table struct {
 	broken bool // the file cannot be read, so this is what it was before
 }
 
-func newTable(dir paths.OnDisk, name string) *table {
+func newTable(dir paths.OnDisk, name api.TableName) *table {
 	return &table{Name: name, game: dir, path: data.FileOf(name), saved: data.Encode(name, nil)}
 }
 
@@ -82,13 +83,14 @@ func (w *Workbench) EditData(at Place, edits ...data.Edit) error {
 }
 
 // AddEntry makes an empty entry at the end of a table. It returns the key.
-func (w *Workbench) AddEntry(table string) (key string, err error) {
+func (w *Workbench) AddEntry(table api.TableName) (key api.EntryKey, err error) {
+	const first api.EntryKey = "new"
 	err = w.editData(Place{}, func() ([]data.Edit, error) {
 		t, err := w.s.editable(table)
 		if err != nil {
 			return nil, err
 		}
-		key = "new"
+		key = first
 		if hasEntry(t.Entries, key) {
 			key = numberedKey(t.Entries, key)
 		}
@@ -99,11 +101,15 @@ func (w *Workbench) AddEntry(table string) (key string, err error) {
 
 // numberedKey returns the first free key that is another one with a number. One
 // that has a number already gets another.
-func numberedKey(entries []api.DataEntry, key string) string {
-	key = keyNumber.ReplaceAllString(key, "")
-	for n := 2; ; n++ {
-		if numbered := fmt.Sprintf("%s-%d", key, n); !hasEntry(entries, numbered) {
-			return numbered
+func numberedKey(entries []api.DataEntry, key api.EntryKey) api.EntryKey {
+	return freeKey(entries, keyNumber.ReplaceAllString(string(key), ""), 2)
+}
+
+// freeKey returns the first free key that is a text with a number, from n up.
+func freeKey(entries []api.DataEntry, text string, n int) api.EntryKey {
+	for ; ; n++ {
+		if key := api.NewEntryKey(fmt.Sprintf("%s-%d", text, n)); !hasEntry(entries, key) {
+			return key
 		}
 	}
 }
@@ -111,11 +117,11 @@ func numberedKey(entries []api.DataEntry, key string) string {
 // keyNumber is the end of a key that numberedKey has made.
 var keyNumber = regexp.MustCompile(`-[0-9]+$`)
 
-func indexOf(entries []api.DataEntry, key string) int {
+func indexOf(entries []api.DataEntry, key api.EntryKey) int {
 	return slices.IndexFunc(entries, func(e api.DataEntry) bool { return e.Key == key })
 }
 
-func hasEntry(entries []api.DataEntry, key string) bool { return indexOf(entries, key) >= 0 }
+func hasEntry(entries []api.DataEntry, key api.EntryKey) bool { return indexOf(entries, key) >= 0 }
 
 // editData makes a new step of what plan returns. If that gives something inside an entry
 // another name, what refers to it follows.
@@ -147,7 +153,7 @@ func (w *Workbench) editData(at Place, plan func() ([]data.Edit, error)) (err er
 }
 
 // editable returns a table, or says why it cannot be edited. Call it with mu held.
-func (s *Session) editable(name string) (*table, error) {
+func (s *Session) editable(name api.TableName) (*table, error) {
 	at := slices.IndexFunc(s.data.tables, func(t *table) bool { return t.Name == name })
 	if at < 0 {
 		return nil, fmt.Errorf("there is no data named %s", name)
@@ -242,7 +248,7 @@ func (s *Session) whyReadOnly(t *table) string {
 	case s.data.types == nil:
 		return "the game has not told its types of data yet"
 	case s.typeOf(t) == nil:
-		return "the game has no type of data named " + t.Name
+		return "the game has no type of data named " + string(t.Name)
 	}
 	return ""
 }
@@ -288,7 +294,7 @@ func (s *Session) compareData(replace bool) (changed bool) {
 			s.data.tables, changed = append(s.data.tables, newTable(s.dir, name)), true
 		}
 	}
-	slices.SortFunc(s.data.tables, func(a, b *table) int { return strings.Compare(a.Name, b.Name) })
+	slices.SortFunc(s.data.tables, func(a, b *table) int { return cmp.Compare(a.Name, b.Name) })
 
 	loaded := false
 	for _, t := range s.data.tables {
@@ -317,7 +323,7 @@ func (t *table) compareWithDisk(replace bool) (loaded bool) {
 	disk, err := os.ReadFile(string(t.onDisk()))
 	if errors.Is(err, fs.ErrNotExist) {
 		if t.Name == api.SettingsTable {
-			t.problem, t.broken = "the game has no "+t.Name+", which has its settings", true
+			t.problem, t.broken = "the game has no "+string(t.Name)+", which has its settings", true
 			return false
 		}
 		disk, err = nil, nil // the same as a table without entries

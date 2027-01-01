@@ -137,13 +137,13 @@ func (s *Session) answerTool(from *game, m protocol.ToolUsed) {
 func (w *Workbench) mayTryTool(at ToolPlace, _ []api.Field, answer api.ToolAnswer) error {
 	w.s.mu.Lock()
 	defer w.s.mu.Unlock()
-	var parts []Part
+	var parts []api.DataID
 	if len(answer.Changed) > 0 {
-		parts = append(parts, Part{at.Table, at.Key}) // the empty one for a scene
+		parts = append(parts, at.DataID) // the empty one for a scene
 	}
 	for _, e := range answer.Data {
 		if edits, _ := w.s.storing(e); len(edits) > 0 { // takeOverTool says what is wrong with it
-			parts = append(parts, Part{e.Table, e.Key})
+			parts = append(parts, api.DataID{Table: e.Table, Key: e.Key})
 		}
 	}
 	return w.mayChange(parts, !w.isMain())
@@ -176,7 +176,7 @@ func (w *Workbench) takeOverTool(at ToolPlace, fields []api.Field, answer api.To
 func (s *Session) stepOfTool(at ToolPlace, changed []api.Field, answer api.ToolAnswer) (st step, err error) {
 	var edits []data.Edit
 	for _, f := range changed {
-		if at.Table != "" {
+		if at.Table.IsSet() {
 			edits = append(edits, data.SetField{Table: at.Table, Key: at.Key, Field: f.Name, Value: f.Value})
 			continue
 		}
@@ -206,7 +206,7 @@ func (s *Session) stepOfTool(at ToolPlace, changed []api.Field, answer api.ToolA
 		}
 		st.do = append(st.do, ready...)
 	}
-	if at.Table != "" {
+	if at.Table.IsSet() {
 		st.at = at.Place
 	}
 	return st, nil
@@ -282,7 +282,7 @@ func (s *Session) storing(e api.ToolEntry) (edits []data.Edit, err error) {
 			before = withValue(before, f)
 		}
 	} else {
-		if err := data.CheckKey(e.Key); err != nil {
+		if err := e.Key.Check(); err != nil {
 			return nil, err
 		}
 		edits = append(edits, data.Add{Table: e.Table, Entry: api.DataEntry{Key: e.Key}, At: len(t.Entries)})

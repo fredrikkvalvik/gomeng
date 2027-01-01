@@ -65,7 +65,7 @@ func TestOverlaysAreShownByEveryGame(t *testing.T) {
 
 func TestPreviewsAreShownByEveryGame(t *testing.T) {
 	s, p := running(t)
-	archer := protocol.Subject{Table: "towers", Key: "archer"}
+	archer := api.DataID{Table: "towers", Key: "archer"}
 	show := protocol.ShowPreview{Space: image.Pt(3, 4), Of: archer, Round: 2, Speed: 1}
 	s.ShowPreview(show)
 	assert.Equal(t, show, <-p.received)

@@ -34,7 +34,7 @@ func inData(tables []api.DataTable) (entries []api.DataEntry) {
 	return entries
 }
 
-func keysOf(tables []api.DataTable) (keys []string) {
+func keysOf(tables []api.DataTable) (keys []api.EntryKey) {
 	for _, e := range inData(tables) {
 		keys = append(keys, e.Key)
 	}
@@ -54,7 +54,7 @@ func TestTheGameGetsItsDataFromTheEditor(t *testing.T) {
 	s.writeData("towers.toml", towers)
 	loaded, ok := (<-p.received).(protocol.LoadData)
 	require.True(t, ok)
-	assert.Equal(t, []string{"archer"}, keysOf(loaded.Tables))
+	assert.Equal(t, []api.EntryKey{"archer"}, keysOf(loaded.Tables))
 
 	// The game says what the types are, and the editor what does not fit.
 	p.tell(t, api.Types{
@@ -70,7 +70,7 @@ func TestTheGameGetsItsDataFromTheEditor(t *testing.T) {
 	s.waitFor(t, "a broken file", func(v View) bool { return strings.Contains(v.Problem, "line 6") })
 	s.launcher.edited <- struct{}{}
 	p = s.next("", false)
-	assert.Equal(t, []string{"archer"}, keysOf(p.begin.Data))
+	assert.Equal(t, []api.EntryKey{"archer"}, keysOf(p.begin.Data))
 }
 
 // A real game starts although a data file is broken, and its types come across.

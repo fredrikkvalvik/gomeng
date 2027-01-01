@@ -20,7 +20,7 @@ import (
 func TestPackedGame(t *testing.T) {
 	const dir = "testdata/world"
 	files := fstest.MapFS{}
-	for _, part := range []string{api.SettingsTable, "scenes", "templates"} {
+	for _, part := range []string{string(data.FileOf(api.SettingsTable)), "scenes", "templates"} {
 		require.NoError(t, fs.WalkDir(os.DirFS(dir), part, func(path string, entry fs.DirEntry, err error) error {
 			if err != nil || entry.IsDir() {
 				return err

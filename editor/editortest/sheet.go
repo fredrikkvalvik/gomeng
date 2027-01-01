@@ -16,7 +16,7 @@ type Sheet struct {
 // Sheet is a sheet by its key. It is opened first.
 func (e *Editor) Sheet(key string, test func(sheet *Sheet)) {
 	e.t.Helper()
-	e.Table(api.SheetTable, func(sheets *Table) {
+	e.Table(string(api.SheetTable), func(sheets *Table) {
 		sheets.Entry(key, func(sheet *Entry) { sheet.Select() })
 	})
 	in := e.part("Animations", isPart)
@@ -30,6 +30,6 @@ func (e *Editor) Sheet(key string, test func(sheet *Sheet)) {
 // InGame returns the animations that the game has.
 func (s *Sheet) InGame() (animations []api.Animation) {
 	s.e.t.Helper()
-	s.e.Game.now(func(r *run) { animations = slices.Clone(r.sheet(s.key).Animations) })
+	s.e.Game.now(func(r *run) { animations = slices.Clone(r.sheet(api.NewEntryKey(s.key)).Animations) })
 	return animations
 }

@@ -85,7 +85,7 @@ func (h Handle3D) Place() Vec3 { return h.of.placeOf(h.name, h.start) }
 // previewType is how the entries of a type of data are shown.
 type previewType struct {
 	by    any // a function of who has registered it
-	show  func(p Preview, key string)
+	show  func(p Preview, key EntryKey)
 	start func(ctx api.Context) api.PreviewRun // of a compiled package, instead of show
 }
 
@@ -102,12 +102,13 @@ func RegisterPreview[T any](show func(p Preview, entry Ref[T])) {
 	if _, taken := previews[typ]; taken {
 		panic(fmt.Sprintf("script: two previews are for %s", typ))
 	}
-	previews[typ] = &previewType{by: show, show: func(p Preview, key string) { show(p, refTo[T](key)) }}
+	previews[typ] = &previewType{by: show, show: func(p Preview, key EntryKey) { show(p, refTo[T](key)) }}
 }
 
 // preview is api.PreviewScript.
 type preview struct {
-	Table, Key string
+	Table      TableName
+	Key        EntryKey
 	Moved      []api.PreviewHandle // where the user has dragged handles
 	Remembered []api.Field         // what the editor has for Remember
 	Selection  []string            // what is selected in the editor
@@ -123,7 +124,7 @@ type preview struct {
 	Around  Vec3 // how much there is to see at least; zero if nothing says so
 	Dark    bool // black is behind everything
 
-	show    func(p Preview, key string)
+	show    func(p Preview, key EntryKey)
 	showing bool // show is being called
 	calls   int  // of show
 	shown   map[string]*shownThing
@@ -160,7 +161,7 @@ func (p *preview) Start(ctx Context) {
 		p.showAll(ctx)
 		return
 	}
-	panic("there is no preview for " + p.Table)
+	panic(fmt.Sprintf("there is no preview for %s", p.Table))
 }
 
 func (p *preview) Update(ctx Context, dt float64) {

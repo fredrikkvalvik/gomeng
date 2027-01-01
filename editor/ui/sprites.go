@@ -54,7 +54,7 @@ func (p *spritePictures) paint(r *fluidui.Renderer, box fluidui.Rect, sprite api
 	sheet := api.Sheet{Image: sprite.Image}
 	inSheet := sprite.Shown().IsSet()
 	if inSheet {
-		sheet = sheetIn(p.m.tableNamed(api.SheetTable), sprite.Shown().String()).sheet
+		sheet = p.m.sheetAt(sprite.Shown())
 	}
 	picture := p.of(sheet.Image)
 	if picture == nil {
@@ -194,12 +194,12 @@ func (p *spritePicker) find() {
 	words := strings.Fields(strings.ToLower(p.search.Get()))
 	var groups []spriteGroup
 	for _, e := range table.Entries {
-		sheet := sheetIn(table, e.Key).sheet
+		sheet, name := sheetIn(table, e.Key).sheet, string(e.Key)
 		picture := p.m.sprites.of(sheet.Image)
 		if picture == nil {
 			continue
 		}
-		group := spriteGroup{sheet: e.Key}
+		group := spriteGroup{sheet: name}
 		add := func(s api.Sprite) {
 			name := strings.ToLower(nameOfSprite(s))
 			if !slices.ContainsFunc(words, func(word string) bool { return !strings.Contains(name, word) }) {
@@ -211,7 +211,7 @@ func (p *spritePicker) find() {
 		}
 		columns, rows := sheet.Grid(picture.size)
 		for frame := range columns * rows {
-			add(api.Sprite{Sheet: api.RefTo[api.SheetRef](e.Key), Frame: frame})
+			add(api.Sprite{Sheet: api.RefTo[api.SheetRef](name), Frame: frame})
 		}
 		if len(group.sprites) > 0 {
 			groups = append(groups, group)

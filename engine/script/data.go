@@ -17,12 +17,22 @@ import (
 //	type EffectRef struct{ script.Ref[Effect] }
 type Ref[T any] struct{ api.Named }
 
+// TableName is the name of a type of data.
+type TableName = api.TableName
+
+// EntryKey says which entry of a type of data is meant, for a tool that makes one.
+type EntryKey = api.EntryKey
+
+// NewEntryKey returns the key in a text that a tool has put together. It can have a to z, digits,
+// - and _.
+func NewEntryKey(text string) EntryKey { return api.NewEntryKey(text) }
+
 // refTo returns a reference to the entry with a key.
-func refTo[T any](key string) (r Ref[T]) {
+func refTo[T any](key EntryKey) (r Ref[T]) {
 	if t := dataTables[typeOf[T]()]; t != nil && t.brought {
 		panic(notNamed(t.typ))
 	}
-	_ = r.SetValue(api.Value{Kind: api.KindString, String: key}) // which only fails for another kind
+	_ = r.SetValue(api.Value{Kind: api.KindString, String: string(key)}) // which only fails for another kind
 	return r
 }
 
@@ -37,7 +47,7 @@ func notNamed(typ reflect.Type) string {
 // changes nothing else.
 func (r Ref[T]) Get() (T, bool) {
 	t := tableOf[T]()
-	found, ok := entriesOf(t).ByKey[r.String()]
+	found, ok := entriesOf(t).ByKey[api.NewEntryKey(r.String())]
 	if !ok {
 		var none T
 		return none, false
@@ -66,7 +76,7 @@ func (r Ref[T]) DataType() reflect.Type { return typeOf[T]() }
 
 // dataTable is a type of data. A GameData has the entries.
 type dataTable struct {
-	name    string
+	name    TableName
 	typ     reflect.Type
 	by      any  // a function of who has registered it
 	brought bool // by a compiled package, see takeOver
@@ -81,7 +91,7 @@ var dataTables = map[reflect.Type]*dataTable{}
 // RegisterData makes a type of data available, from the file data/<name>.toml.
 // Call it from init, once per type. fresh returns what an entry has where the
 // file says nothing.
-func RegisterData[T any](name string, fresh func() T) {
+func RegisterData[T any](name TableName, fresh func() T) {
 	addTable(&dataTable{
 		name: name,
 		typ:  typeOf[T](),
@@ -106,10 +116,10 @@ func addTable(added *dataTable) {
 		}
 	}
 	if t, taken := dataTables[typ]; taken {
-		panic("script: the types of data " + t.name + " and " + name + " are the same")
+		panic(fmt.Sprintf("script: the types of data %s and %s are the same", t.name, name))
 	}
 	if typ.Kind() != reflect.Struct {
-		panic("script: the type of data " + name + " is not a struct")
+		panic(fmt.Sprintf("script: the type of data %s is not a struct", name))
 	}
 	for other, create := range registry {
 		if reflect.TypeOf(create()) == reflect.PointerTo(typ) {
@@ -117,7 +127,7 @@ func addTable(added *dataTable) {
 		}
 	}
 	if _, taken := typ.FieldByName("Key"); taken {
-		panic("script: the type of data " + name + " cannot have a field Key, because files have the key of an entry there")
+		panic(fmt.Sprintf("script: the type of data %s cannot have a field Key, because files have the key of an entry there", name))
 	}
 	added.shared = value.HoldsLists(typ)
 	dataTables[typ] = added
@@ -125,7 +135,7 @@ func addTable(added *dataTable) {
 
 // bothKinds is the problem with a type that is registered as a script and as data. A Ref to it
 // could mean an entity or an entry.
-func bothKinds(typ reflect.Type, script, table string) string {
+func bothKinds(typ reflect.Type, script string, table TableName) string {
 	return fmt.Sprintf("script: %s is registered as the script %s and as the type of data %s: use two types", fullName(typ), script, table)
 }
 
@@ -252,9 +262,9 @@ func (h *Host) Types() (types api.Types, err error) {
 // LoadData replaces all data of this host. What does not fit is left out.
 func (h *Host) LoadData(data []api.DataTable) (err error) {
 	defer catch(&err)
-	all := map[string]api.Entries{}
+	all := map[TableName]api.Entries{}
 	for _, t := range dataTables {
-		entries, keys := map[string]any{}, []string{}
+		entries, keys := map[EntryKey]any{}, []EntryKey{}
 		for _, table := range data {
 			if table.Name != t.name {
 				continue

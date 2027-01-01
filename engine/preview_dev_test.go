@@ -41,8 +41,8 @@ func (v *viewer) SendPreview(p editorlink.PreviewPicture) bool {
 	return true
 }
 
-func (v *viewer) ask(table, key string) {
-	v.wants = &editorlink.Preview{Table: table, Key: key, Speed: 1, Size: image.Pt(200, 200)}
+func (v *viewer) ask(table api.TableName, key api.EntryKey) {
+	v.wants = &editorlink.Preview{Of: api.DataID{Table: table, Key: key}, Speed: 1, Size: image.Pt(200, 200)}
 	v.problems = nil
 }
 
@@ -188,7 +188,7 @@ func TestAPreviewThatRemembers(t *testing.T) {
 	entities := func() int { return len(p.game.current.scene.Entities()) }
 	small := entities()
 	next := *v.wants
-	next.Key = "herd"
+	next.Of.Key = "herd"
 	v.wants = &next
 	g.previews.update(g)
 	assert.Equal(t, 3*(small-1), entities()-1, "it has three enemies, and the other one")
@@ -338,8 +338,8 @@ func TestTheTowerWorkbenchOfDefense(t *testing.T) {
 	_, answer := use(api.ToolCall{Key: "supplies", Act: api.ToolAct{Kind: api.ToolClick, ID: "Parts/Make a card"}})
 	require.Len(t, answer.Data, 1)
 	made := answer.Data[0]
-	assert.Equal(t, "cards", made.Table)
-	assert.Equal(t, "supplies-2", made.Key)
+	assert.Equal(t, api.TableName("cards"), made.Table)
+	assert.Equal(t, api.EntryKey("supplies-2"), made.Key)
 	assert.Contains(t, made.Fields, api.Field{Name: "Tower", Value: text("supplies")})
 	assert.Contains(t, made.Fields, api.Field{Name: "Name", Value: text("Supplies")})
 	assert.Contains(t, made.Fields, api.Field{Name: "Template", Value: text("card")}, "as the other cards")
@@ -350,7 +350,7 @@ func TestPreviewsAreApart(t *testing.T) {
 	g, v := previewed(t, "testdata/world")
 	v.ask("ideas", "crate")
 	other := *v.wants
-	other.ID, other.Key = 7, "blink"
+	other.ID, other.Of.Key = 7, "blink"
 	v.others = []editorlink.Preview{other}
 	waitForPreview(t, g)
 	crate, blink := g.previews.of(0), g.previews.of(7)

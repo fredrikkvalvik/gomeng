@@ -284,7 +284,7 @@ func (b *fileBrowser) paint(r *fluidui.Renderer, bounds fluidui.Rect, a asset) b
 	if kind, owner, ok := a.kind.Owner(a.name); ok && inFolders(kind) {
 		a = asset{kind, owner}
 	}
-	if a.kind.Table != "" || a.kind == animationKind {
+	if a.kind.Table.IsSet() || a.kind == animationKind {
 		sprite, ok := b.m.pictureOf(a)
 		if !ok {
 			return false
@@ -356,7 +356,7 @@ func filesPane(b *fileBrowser) fluidui.Element {
 func (m *model) cardThing(a asset) thing {
 	switch a.kind {
 	case sheetKind:
-		return m.entryOf(api.SheetTable, a.name)
+		return m.entryOf(a.kind.Entry(a.name))
 	case templateKind:
 		return m.thingAt(session.Place{Scene: filekind.Path(api.RefTemplate, a.name)})
 	}
@@ -370,7 +370,7 @@ func (m *model) openCard(a asset) {
 	case a.kind.What == api.RefSound:
 		m.listen(a)
 	case a.kind == sheetKind:
-		m.follow(session.Place{Table: api.SheetTable, Key: a.name})
+		m.follow(session.Place{DataID: a.kind.Entry(a.name)})
 	case a.kind == templateKind:
 		m.clickTemplate(a)
 	}

@@ -29,8 +29,8 @@ var madeUp = api.Types{
 
 var towerShape = refShape("towers")
 
-func refShape(table string) api.Shape {
-	return api.Shape{Kind: api.KindString, Refers: api.RefKind{What: api.RefData, Table: table}}
+func refShape(table api.TableName) api.Shape {
+	return api.Shape{Kind: api.KindString, Refers: table.Kind()}
 }
 
 func text(s string) api.Value { return api.Value{Kind: api.KindString, String: s} }
@@ -58,7 +58,7 @@ func (s *studio) tellTypes(p *player) {
 	s.waitFor(s.t, "the types", func(v View) bool { return len(v.Types.Data) > 0 && s.table("cards").ReadOnly == "" })
 }
 
-func (s *studio) table(name string) Table {
+func (s *studio) table(name api.TableName) Table {
 	for _, t := range s.viewer.view().Tables {
 		if t.Name == name {
 			return t
@@ -67,7 +67,7 @@ func (s *studio) table(name string) Table {
 	return Table{}
 }
 
-func (s *studio) keys(table string) []string {
+func (s *studio) keys(table api.TableName) []api.EntryKey {
 	return keysOf([]api.DataTable{{Entries: s.table(table).Entries}})
 }
 
@@ -110,7 +110,7 @@ func TestATypeWithoutAFileGetsOne(t *testing.T) {
 	assert.False(t, s.viewer.view().Unsaved)
 	key, err := s.AddEntry("cards")
 	require.NoError(t, err)
-	assert.Equal(t, "new", key)
+	assert.Equal(t, api.EntryKey("new"), key)
 	require.NoError(t, s.Save(false))
 	assert.Equal(t, "format = 1\n\n[[entry]]\nkey = \"new\"\n", s.readData("cards.toml"))
 	_, err = os.Stat(string(s.dir.Join("data/towers.toml")))
@@ -123,12 +123,12 @@ func TestKeysOfNewEntries(t *testing.T) {
 		_, err := s.AddEntry("towers")
 		require.NoError(t, err)
 	}
-	for _, original := range []string{"archer", "archer-2", "new"} {
-		_, err := s.DuplicateEntry("towers", original, false)
+	for _, original := range []api.EntryKey{"archer", "archer-2", "new"} {
+		_, err := s.DuplicateEntry(api.DataID{Table: "towers", Key: original}, false)
 		require.NoError(t, err)
 	}
-	assert.Equal(t, []string{"archer", "archer-2", "archer-3", "new", "new-3", "new-2"}, s.keys("towers"))
-	_, err := s.DuplicateEntry("towers", "nobody", false)
+	assert.Equal(t, []api.EntryKey{"archer", "archer-2", "archer-3", "new", "new-3", "new-2"}, s.keys("towers"))
+	_, err := s.DuplicateEntry(api.DataID{Table: "towers", Key: "nobody"}, false)
 	assert.ErrorContains(t, err, "nobody")
 }
 
@@ -176,7 +176,7 @@ func TestUndoAcrossSceneAndData(t *testing.T) {
 	assert.Equal(t, []string{"Tower", "Child"}, s.names())
 	assert.Equal(t, travel{Place{Table: "towers", Key: "archer"}, true}, redo())
 	assert.Equal(t, travel{Place{Table: "cards", Key: "bolt"}, true}, redo())
-	assert.Equal(t, []string{"bolt"}, s.keys("cards"))
+	assert.Equal(t, []api.EntryKey{"bolt"}, s.keys("cards"))
 
 	// Data does not lead back to another scene, but an edit there does.
 	require.NoError(t, s.NewScene("menu", false))
@@ -184,7 +184,7 @@ func TestUndoAcrossSceneAndData(t *testing.T) {
 	undo()
 	undo()
 	assert.Equal(t, menuScene, s.viewer.view().SceneFile)
-	assert.Equal(t, []string{"shot"}, s.keys("cards"))
+	assert.Equal(t, []api.EntryKey{"shot"}, s.keys("cards"))
 	undo()
 	assert.Equal(t, mainScene, s.viewer.view().SceneFile)
 	assert.Equal(t, travel{}, undo())
@@ -215,20 +215,20 @@ func TestAnEntryInUseStays(t *testing.T) {
 	// An entry that is used by now cannot be undone, but that does not lose the step.
 	key, err := s.AddEntry("towers")
 	require.NoError(t, err)
-	used := "format = 1\n\n[[entry]]\nkey = \"shot\"\ntower = \"" + key + "\"\n"
+	used := "format = 1\n\n[[entry]]\nkey = \"shot\"\ntower = \"" + string(key) + "\"\n"
 	s.writeData("cards.toml", used)
-	s.waitFor(t, "the other card", func(View) bool { return s.table("cards").Entries[0].Fields[0].Value.String == key })
+	s.waitFor(t, "the other card", func(View) bool { return s.table("cards").Entries[0].Fields[0].Value.String == string(key) })
 	at, ok := s.Undo()
 	assert.True(t, ok)
 	assert.Equal(t, Place{Table: "towers", Key: key}, at)
 	view := s.viewer.view()
 	assert.Contains(t, view.Problem, "cards shot, Tower")
 	assert.True(t, view.CanUndo)
-	assert.Equal(t, []string{"archer", key}, s.keys("towers"))
+	assert.Equal(t, []api.EntryKey{"archer", key}, s.keys("towers"))
 	s.writeData("cards.toml", cards)
 	s.waitFor(t, "the first card", func(View) bool { return s.table("cards").Entries[0].Fields[0].Value.String == "archer" })
 	s.Undo()
-	assert.Equal(t, []string{"archer"}, s.keys("towers"))
+	assert.Equal(t, []api.EntryKey{"archer"}, s.keys("towers"))
 }
 
 func TestAnEntryThatUsesItselfCanGo(t *testing.T) {
@@ -239,7 +239,7 @@ func TestAnEntryThatUsesItselfCanGo(t *testing.T) {
 	s.waitFor(t, "the types", func(v View) bool { return len(v.Types.Data) > 0 })
 	key, err := s.AddEntry("towers")
 	require.NoError(t, err)
-	require.NoError(t, s.EditData(Place{}, data.SetField{Table: "towers", Key: key, Field: "Tower", Value: text(key)}))
+	require.NoError(t, s.EditData(Place{}, data.SetField{Table: "towers", Key: key, Field: "Tower", Value: text(string(key))}))
 	assert.Error(t, s.EditData(Place{}, data.Rename{Table: "towers", Key: key, To: "bow"}))
 	assert.NoError(t, s.EditData(Place{}, data.Remove{Table: "towers", Key: key}))
 }
@@ -256,7 +256,7 @@ func TestADataFileThatChangesOnDisk(t *testing.T) {
 	// The cards have no unsaved edits, so they are loaded, and only their history ends.
 	s.writeData("cards.toml", cannon)
 	loaded := (<-p.received).(protocol.LoadData)
-	assert.Equal(t, []string{"cannon", "archer"}, keysOf(loaded.Tables))
+	assert.Equal(t, []api.EntryKey{"cannon", "archer"}, keysOf(loaded.Tables))
 	assert.Equal(t, []api.Field{{Name: "Range", Value: float(2)}}, inData(loaded.Tables)[1].Fields[:1], "unsaved edits to another table stay")
 	view := s.waitFor(t, "the cards", func(View) bool { return s.keys("cards")[0] == "cannon" })
 	assert.False(t, view.CanRedo)
@@ -273,8 +273,8 @@ func TestADataFileThatChangesOnDisk(t *testing.T) {
 	})
 
 	require.NoError(t, s.Revert())
-	assert.Equal(t, []string{"cannon"}, s.keys("towers"))
-	assert.Equal(t, []string{"cannon", key}, s.keys("cards"), "that file has not changed")
+	assert.Equal(t, []api.EntryKey{"cannon"}, s.keys("towers"))
+	assert.Equal(t, []api.EntryKey{"cannon", key}, s.keys("cards"), "that file has not changed")
 	assert.True(t, s.viewer.view().Unsaved)
 
 	_, err = s.AddEntry("towers")
@@ -293,7 +293,7 @@ func TestAFileThatCannotBeRead(t *testing.T) {
 	<-p.received
 	s.writeData("towers.toml", broken)
 	s.waitFor(t, "read-only", func(View) bool { return s.table("towers").ReadOnly == "towers.toml cannot be read" })
-	assert.Equal(t, []string{"archer"}, s.keys("towers"), "it shows what was there before")
+	assert.Equal(t, []api.EntryKey{"archer"}, s.keys("towers"), "it shows what was there before")
 	assert.Error(t, s.EditData(Place{}, setRange(3)))
 	s.Undo()
 	assert.True(t, s.viewer.view().CanUndo, "the step waits until the file is repaired")
@@ -309,7 +309,7 @@ func TestAFileThatCannotBeRead(t *testing.T) {
 	s.writeData("towers.toml", towers)
 	s.waitFor(t, "repaired", func(v View) bool { return s.table("towers").ReadOnly == "" && v.Problem == "" })
 	s.Undo()
-	assert.Equal(t, []string{"shot"}, s.keys("cards"))
+	assert.Equal(t, []api.EntryKey{"shot"}, s.keys("cards"))
 	s.Undo()
 	assert.False(t, s.table("towers").Entries[0].Fields[0].Name == "Range")
 }
@@ -318,7 +318,7 @@ func TestOneBrokenFileKeepsNoOtherFromLoading(t *testing.T) {
 	s, p := running(t)
 	s.writeData("cards.toml", "")
 	s.writeData("towers.toml", towers)
-	assert.Equal(t, []string{"archer"}, keysOf((<-p.received).(protocol.LoadData).Tables))
+	assert.Equal(t, []api.EntryKey{"archer"}, keysOf((<-p.received).(protocol.LoadData).Tables))
 	view := s.waitFor(t, "both", func(v View) bool { return len(v.Tables) == 3 && v.Problem != "" })
 	assert.Contains(t, view.Problem, "cards.toml")
 	assert.NotEmpty(t, s.table("cards").ReadOnly, "an empty file cannot be read either")
@@ -337,10 +337,10 @@ func TestARebuiltGameKeepsUnsavedData(t *testing.T) {
 	}
 	s.launcher.edited <- struct{}{}
 	p := <-s.players
-	assert.Equal(t, []string{"shot", "archer", "new"}, keysOf(p.begin.Data))
+	assert.Equal(t, []api.EntryKey{"shot", "archer", "new"}, keysOf(p.begin.Data))
 	loaded, ok := (<-p.received).(protocol.LoadData)
 	require.True(t, ok)
-	assert.Equal(t, []string{"shot", "archer", "new", "new-2"}, keysOf(loaded.Tables))
+	assert.Equal(t, []api.EntryKey{"shot", "archer", "new", "new-2"}, keysOf(loaded.Tables))
 	assert.IsType(t, protocol.Select{}, <-p.received)
 	assert.IsType(t, protocol.Play{}, <-p.received)
 	assert.Equal(t, s.speed(3), s.change(p).Edit)
@@ -384,7 +384,7 @@ func TestDataIsReadOnlyUntilAGameHasRun(t *testing.T) {
 
 func TestAStepOfTwoDocuments(t *testing.T) {
 	s, _ := withData(t)
-	do := func(to string) (err error) {
+	do := func(to api.EntryKey) (err error) {
 		s.update(func() {
 			err = s.do(&step{do: []documentEdit{
 				sceneEdit{s.scene, scene.Rename{Entity: s.id, Name: "Bow"}},
@@ -398,7 +398,7 @@ func TestAStepOfTwoDocuments(t *testing.T) {
 	require.NoError(t, do("bow"))
 	s.Undo()
 	assert.Equal(t, []string{"Square", "Child"}, s.names())
-	assert.Equal(t, []string{"shot"}, s.keys("cards"))
+	assert.Equal(t, []api.EntryKey{"shot"}, s.keys("cards"))
 }
 
 func TestASheetThatASpriteUsesStays(t *testing.T) {

@@ -2,10 +2,10 @@ package api
 
 // SettingsTable is the name of the DataTable that has the GameSettings. Unlike others, it
 // has one entry, whose key is SettingsKey, and its file is in the game's directory itself.
-const SettingsTable = "game.toml"
+const SettingsTable TableName = "game.toml"
 
 // SettingsKey is the key of the only entry of the SettingsTable.
-const SettingsKey = "settings"
+const SettingsKey EntryKey = "settings"
 
 // GameSettings is what the engine needs to know of a game before anything in it runs.
 type GameSettings struct {

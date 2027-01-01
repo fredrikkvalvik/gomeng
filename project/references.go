@@ -45,7 +45,7 @@ func (c *checker) checkReferences(types api.Types) error {
 			to.Name == api.PixelFont.String() || slices.Contains(c.files, file)
 	})
 	for _, p := range slices.Concat(data.Check(types, tables), data.LacksIn(types, tables, has)) {
-		c.problems = append(c.problems, Problem{File: data.FileOf(p.Table), In: strings.Trim(p.Key+", "+p.Path.String(), ", "), Text: p.Text})
+		c.problems = append(c.problems, Problem{File: data.FileOf(p.Table), In: strings.Trim(string(p.Key)+", "+p.Path.String(), ", "), Text: p.Text})
 	}
 	return c.checkScenes(types, tables, has)
 }

@@ -24,7 +24,7 @@ type situation struct {
 	still   bool         // it may draw no frames either
 	playing bool         // and then the game has the focus
 	entity  api.EntityID // that is selected
-	effect  string       // that is open in its workbench
+	effect  api.EntryKey // that is open in its workbench
 }
 
 // They are in this order because a workbench stays open.
@@ -32,7 +32,7 @@ var situations = []situation{
 	{name: "idle", target: 2, still: true},
 	{name: "playing", target: 5, playing: true},
 	{name: "selected", target: 5, playing: true, entity: api.MustEntityID("square")},
-	{name: "effect", target: 30, effect: "fire"},
+	{name: "effect", target: 30, effect: api.NewEntryKey("fire")},
 }
 
 func names() string {
@@ -109,7 +109,7 @@ func (s situation) begin(w *ui.Window) error {
 	w.Select(s.entity)
 	w.SetPlaying(s.playing)
 	w.SetFocused(!s.playing)
-	if s.effect != "" {
+	if s.effect.IsSet() {
 		w.OpenWorkbench(session.Place{Table: "effects", Key: s.effect})
 		return waitFor(w, "a preview of the effect", w.ShowsPreviews)
 	}

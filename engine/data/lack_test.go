@@ -27,7 +27,9 @@ func TestLacks(t *testing.T) {
 			}},
 		},
 	}
-	of := func(key string, fields ...api.Field) api.DataEntry { return api.DataEntry{Key: key, Fields: fields} }
+	of := func(key api.EntryKey, fields ...api.Field) api.DataEntry {
+		return api.DataEntry{Key: key, Fields: fields}
+	}
 	in := func(name api.FieldName, v api.Value) api.Field { return api.Field{Name: name, Value: v} }
 	inside := func(sound string) api.Field {
 		return in("Inside", api.Value{Kind: api.KindStruct, Fields: []api.Field{in("Noise", text(sound))}})

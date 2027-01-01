@@ -118,7 +118,7 @@ type (
 	// changed.
 	PreviewPicture struct {
 		ID      int // of the ShowPreview
-		Of      Subject
+		Of      api.DataID
 		Problem string // why there is no Picture, or nothing
 		// Picture is of the small scene. Selected is the entity in its middle, or nil in 3D.
 		Picture Picture
@@ -224,7 +224,7 @@ type (
 		// Show is about the small scene. Without a Look in 2D or an Eye in 3D, it is seen
 		// as First.LookAll says.
 		Show
-		Of         Subject
+		Of         api.DataID
 		Surface    bool                // it is on the surface of a workbench, where it may be empty
 		Round      int                 // another number starts it over
 		Speed      float64             // of its time; 0 is a pause
@@ -279,9 +279,6 @@ type (
 	// pause. What changes in another way is still shown.
 	StandStill struct{ On bool }
 )
-
-// Subject is what a preview shows: an entry of data.
-type Subject struct{ Table, Key string }
 
 // EntityName is one entity in Others.
 type EntityName struct {

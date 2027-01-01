@@ -188,12 +188,12 @@ func TestARefusedStepLeavesNothing(t *testing.T) {
 	assert.Equal(t, protocol.ChangeData{Edit: add}, <-p.received)
 	told := s.change(p)
 	assert.Equal(t, scene.Together{Edits: []scene.Edit{s.speed(3), scene.Rename{Entity: s.id, Name: "Hero"}}}, told.Edit, "all that the game can refuse is one edit")
-	assert.Contains(t, s.keys("weapons"), "axe")
+	assert.Contains(t, s.keys("weapons"), api.EntryKey("axe"))
 
 	require.NoError(t, p.conn.Send(protocol.Refused{ID: told.ID, Reason: "no"}))
 	view := s.waitFor(t, "refused", func(v View) bool { return v.Problem == "no" })
 	assert.False(t, view.Unsaved || view.CanUndo)
-	assert.NotContains(t, s.keys("weapons"), "axe")
+	assert.NotContains(t, s.keys("weapons"), api.EntryKey("axe"))
 	loaded := (<-p.received).(protocol.LoadData)
 	for _, table := range loaded.Tables {
 		assert.False(t, slices.ContainsFunc(table.Entries, func(e api.DataEntry) bool { return e.Key == "axe" }))

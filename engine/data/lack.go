@@ -26,7 +26,7 @@ func (l Lack) Text() string {
 	if kind, owner, ok := l.To.Kind.Owner(l.To.Name); ok && owner == l.To.Name { // from an older file
 		first := "the path of its model and a colon"
 		if kind.What == api.RefData {
-			first = "the key of its entry of " + kind.Table + " and a slash"
+			first = "the key of its " + kind.Title() + " and a slash"
 		}
 		text += ": write " + first + " in front"
 	}
@@ -89,27 +89,27 @@ func LacksIn(types api.Types, tables []api.DataTable, has func(Target) bool) (pr
 func Has(tables []api.DataTable, hasFile func(Target) bool) func(Target) bool {
 	return func(to Target) bool {
 		if to.Kind.What == api.RefData {
-			return hasEntry(tables, to.Kind.Table, to.Name)
+			return hasEntry(tables, to.Kind.Entry(to.Name))
 		}
 		if kind, owner, ok := to.Kind.Owner(to.Name); ok && kind.What == api.RefData {
-			e, ok := entryIn(tables, kind.Table, owner)
+			e, ok := entryIn(tables, kind.Entry(owner))
 			return ok && slices.Contains(Inside(kind.Table, e), to)
 		}
 		return hasFile(to)
 	}
 }
 
-func hasEntry(tables []api.DataTable, table, key string) bool {
-	_, ok := entryIn(tables, table, key)
+func hasEntry(tables []api.DataTable, id api.DataID) bool {
+	_, ok := entryIn(tables, id)
 	return ok
 }
 
-func entryIn(tables []api.DataTable, table, key string) (api.DataEntry, bool) {
+func entryIn(tables []api.DataTable, id api.DataID) (api.DataEntry, bool) {
 	for _, t := range tables {
-		if t.Name != table {
+		if t.Name != id.Table {
 			continue
 		}
-		if at := slices.IndexFunc(t.Entries, func(e api.DataEntry) bool { return e.Key == key }); at >= 0 {
+		if at := slices.IndexFunc(t.Entries, func(e api.DataEntry) bool { return e.Key == id.Key }); at >= 0 {
 			return t.Entries[at], true
 		}
 	}

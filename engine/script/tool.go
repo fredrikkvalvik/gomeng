@@ -365,7 +365,7 @@ func (t *Tool) section(title string, folded bool, show func()) {
 
 // SetData stores an entry of data, which can be a new one, and returns a reference to it. The
 // entry is there when the tool is done.
-func (t *Tool) SetData[T any](key string, entry T) Ref[T] {
+func (t *Tool) SetData[T any](key EntryKey, entry T) Ref[T] {
 	fields, err := value.DataFields(&entry)
 	if err != nil {
 		panic(err)

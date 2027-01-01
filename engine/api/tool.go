@@ -33,10 +33,10 @@ type Shortcut struct {
 
 // ToolCall asks a tool what it looks like, or lets it act first.
 type ToolCall struct {
-	Tool   string  // an ID
-	Key    string  // of the entry that it is used on, or empty
-	Fields []Field // of the value that it is for; a missing one is what it starts with
-	Kept   []Field // what the user has set its own controls to, by their ID
+	Tool   string   // an ID
+	Key    EntryKey // of the entry that it is used on, or empty
+	Fields []Field  // of the value that it is for; a missing one is what it starts with
+	Kept   []Field  // what the user has set its own controls to, by their ID
 	// Remembered is what the editor has for script.Remember, by name.
 	Remembered []Field
 	Act        ToolAct // what the user has done with it, if anything
@@ -176,7 +176,7 @@ func (p Plane) Steps(way Vec3) (x, y float64, ok bool) {
 
 // ToolEntry is an entry of data that a tool has made or changed.
 type ToolEntry struct {
-	Table string
+	Table TableName
 	DataEntry
 }
 

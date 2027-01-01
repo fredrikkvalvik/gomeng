@@ -83,6 +83,7 @@ func TestFieldsSayWhichStructTheyAreIn(t *testing.T) {
 			}
 		case api.SheetTable:
 			assert.Equal(t, "github.com/fredrikkvalvik/gomeng/engine/api.Sheet", in(d.Struct, "Image"))
+		default:
 		}
 	}
 }
@@ -103,7 +104,7 @@ func TestFilesByType(t *testing.T) {
 		}
 	}
 	for _, d := range types.Data {
-		note(d.Name, types.Structs[d.Struct].Fields)
+		note(string(d.Name), types.Structs[d.Struct].Fields)
 	}
 	for _, s := range types.Scripts {
 		note(s.Name, s.Fields)

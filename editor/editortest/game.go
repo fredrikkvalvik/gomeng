@@ -539,7 +539,7 @@ func (g *Game) areas(r *run, e *scene.Entity) (areas []scene.Rect) {
 func (g *Game) sizeOf(r *run, of *scene.Sprite) image.Point {
 	path := of.Image
 	if of.Sheet.IsSet() {
-		sheet := r.sheet(of.Sheet.String())
+		sheet := r.sheet(api.NewEntryKey(of.Sheet.String()))
 		if sheet.FrameSize != (api.Vec2{}) {
 			return image.Pt(int(sheet.FrameSize.X), int(sheet.FrameSize.Y))
 		}
@@ -562,7 +562,7 @@ func (g *Game) sizeOfImage(path api.ImageRef) image.Point {
 	return image.Pt(config.Width, config.Height)
 }
 
-func (r *run) sheet(key string) (sheet api.Sheet) {
+func (r *run) sheet(key api.EntryKey) (sheet api.Sheet) {
 	for _, t := range r.data {
 		for _, e := range t.Entries {
 			if t.Name == api.SheetTable && e.Key == key {

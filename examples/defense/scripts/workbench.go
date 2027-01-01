@@ -44,7 +44,7 @@ func towerParts(t *script.Tool, k *TowerKind) {
 }
 
 // freeCard returns a key like another one that no card has.
-func freeCard(like string) string {
+func freeCard(like string) script.EntryKey {
 	taken := map[string]bool{}
 	for _, card := range script.AllData[CardKind]() {
 		taken[card.String()] = true
@@ -53,7 +53,7 @@ func freeCard(like string) string {
 	for n := 2; taken[key]; n++ {
 		key = fmt.Sprintf("%s-%d", like, n)
 	}
-	return key
+	return script.NewEntryKey(key)
 }
 
 // titled turns a key like fire-ball into a name like Fire ball.

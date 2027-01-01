@@ -70,15 +70,18 @@ func withWeapons(t *testing.T) (*studio, *player) {
 	return s, p
 }
 
+func weaponID(key api.EntryKey) api.DataID { return api.DataID{Table: "weapons", Key: key} }
+func levelID(key api.EntryKey) api.DataID  { return api.DataID{Table: "levels", Key: key} }
+
 func (s *studio) holds(weapon string) scene.Edit {
 	return scene.SetField{Entity: s.id, Component: 0, Field: "Holds", Value: text(weapon)}
 }
 
 // levelsOf returns the keys in the list of a weapon.
-func (s *studio) levelsOf(weapon string) (keys []string) {
+func (s *studio) levelsOf(weapon api.EntryKey) (keys []api.EntryKey) {
 	entries := s.table("weapons").Entries
 	for _, v := range fieldOf(entries[indexOf(entries, weapon)], "Levels").List {
-		keys = append(keys, v.String)
+		keys = append(keys, api.NewEntryKey(v.String))
 	}
 	return keys
 }
@@ -90,7 +93,7 @@ func TestUsesSayWhereTheyAre(t *testing.T) {
 	require.NoError(t, err)
 	var ofBolt []Use
 	for _, u := range uses {
-		if u.To == entryTarget("weapons", "bolt") {
+		if u.To == entryTarget(weaponID("bolt")) {
 			ofBolt = append(ofBolt, u)
 		}
 	}
@@ -107,18 +110,18 @@ func TestRenamingChangesTheUses(t *testing.T) {
 	for range 2 {
 		<-p.received
 	}
-	require.NoError(t, s.RenameEntry("weapons", "bolt", "arrow"))
-	uses := func(key string) (n int) {
+	require.NoError(t, s.RenameEntry(weaponID("bolt"), "arrow"))
+	uses := func(key api.EntryKey) (n int) {
 		all, err := s.Uses()
 		require.NoError(t, err)
 		for _, u := range all {
-			if u.To == entryTarget("weapons", key) {
+			if u.To == entryTarget(weaponID(key)) {
 				n++
 			}
 		}
 		return n
 	}
-	assert.Equal(t, []string{"arrow", "wand", "staff"}, s.keys("weapons"))
+	assert.Equal(t, []api.EntryKey{"arrow", "wand", "staff"}, s.keys("weapons"))
 	assert.Equal(t, 0, uses("bolt"))
 	assert.Equal(t, 2, uses("arrow"))
 	for range 2 {
@@ -137,9 +140,9 @@ func TestRenamingChangesTheUses(t *testing.T) {
 	assert.Equal(t, Place{Table: "weapons", Key: "arrow"}, at)
 	assert.Equal(t, 2, uses("arrow"))
 
-	assert.Error(t, s.RenameEntry("weapons", "arrow", "wand"), "there is one already")
-	assert.Error(t, s.RenameEntry("weapons", "arrow", "Not a key"))
-	assert.Error(t, s.RenameEntry("weapons", "nobody", "somebody"))
+	assert.Error(t, s.RenameEntry(weaponID("arrow"), "wand"), "there is one already")
+	assert.Error(t, s.RenameEntry(weaponID("arrow"), "Not a key"))
+	assert.Error(t, s.RenameEntry(weaponID("nobody"), "somebody"))
 	assert.Equal(t, 2, uses("arrow"))
 }
 
@@ -154,7 +157,7 @@ func TestRenamingWhatOtherScenesUse(t *testing.T) {
 		return slices.ContainsFunc(uses, func(u Use) bool { return u.To.Name == key && u.At == Place{Scene: mainScene, Entity: s.id} })
 	}
 	assert.True(t, used("bolt"))
-	require.NoError(t, s.RenameEntry("weapons", "bolt", "arrow"))
+	require.NoError(t, s.RenameEntry(weaponID("bolt"), "arrow"))
 	view := s.viewer.view()
 	assert.Equal(t, menuScene, view.SceneFile)
 	assert.Equal(t, []paths.InGame{mainScene}, view.UnsavedScenes)
@@ -196,17 +199,17 @@ func TestRenamingWhatATemplateUses(t *testing.T) {
 	s.writeTemplate("knight.toml", "format = 1\n\n[[entity]]\nid = \"k\"\nname = \"Knight\"\n\n[[entity.component]]\ntype = \"Script\"\nname = \"Mover\"\nfields = { Holds = \"wand\" }\n")
 	writeFile(t, s.dir.Join("scenes/arena.toml"), arena)
 	require.NoError(t, s.OpenScene("templates/knight.toml"))
-	require.NoError(t, s.RenameEntry("weapons", "wand", "rod"))
+	require.NoError(t, s.RenameEntry(weaponID("wand"), "rod"))
 
 	own := "\n[[entity.own]]\nscript = \"Mover\"\nfield = \"Holds\"\nvalue = \"rod\"\n"
 	writeFile(t, s.dir.Join("scenes/arena.toml"), arena+own)
-	require.NoError(t, s.RenameEntry("weapons", "rod", "wand"))
+	require.NoError(t, s.RenameEntry(weaponID("rod"), "wand"))
 	assert.Contains(t, s.viewer.view().UnsavedScenes, paths.InGame("scenes/arena.toml"), "it has a value of its own")
 }
 
 func TestRenamingWhatNothingUses(t *testing.T) {
 	s, p := withWeapons(t)
-	require.NoError(t, s.RenameEntry("weapons", "wand", "rod"))
+	require.NoError(t, s.RenameEntry(weaponID("wand"), "rod"))
 	assert.IsType(t, protocol.ChangeData{}, <-p.received)
 	assert.Empty(t, p.received, "the game goes on")
 }
@@ -214,47 +217,47 @@ func TestRenamingWhatNothingUses(t *testing.T) {
 func TestAddingParts(t *testing.T) {
 	s, _ := withWeapons(t)
 	bolt := Place{Table: "weapons", Key: "bolt"}
-	key, err := s.AddPart("weapons", "bolt", api.PathTo("Levels"))
+	key, err := s.AddPart(weaponID("bolt"), api.PathTo("Levels"))
 	require.NoError(t, err)
-	assert.Equal(t, "bolt-3", key)
-	assert.Equal(t, []string{"bolt-1", "bolt-2", "bolt-3"}, s.levelsOf("bolt"))
-	assert.Equal(t, []string{"bolt-1", "bolt-2", "bolt-3", "shared", "wand-1"}, s.keys("levels"))
+	assert.Equal(t, api.EntryKey("bolt-3"), key)
+	assert.Equal(t, []api.EntryKey{"bolt-1", "bolt-2", "bolt-3"}, s.levelsOf("bolt"))
+	assert.Equal(t, []api.EntryKey{"bolt-1", "bolt-2", "bolt-3", "shared", "wand-1"}, s.keys("levels"))
 	assert.Equal(t, int64(2), s.table("levels").Entries[2].Fields[0].Value.Int, "it is a copy of the last one")
 	at, _ := s.Undo()
 	assert.Equal(t, bolt, at)
-	assert.Equal(t, []string{"bolt-1", "bolt-2"}, s.levelsOf("bolt"))
+	assert.Equal(t, []api.EntryKey{"bolt-1", "bolt-2"}, s.levelsOf("bolt"))
 	assert.Len(t, s.keys("levels"), 4, "one step made both")
 	assert.False(t, s.viewer.view().Unsaved)
 
-	key, err = s.AddPart("weapons", "wand", api.PathTo("Turns"))
+	key, err = s.AddPart(weaponID("wand"), api.PathTo("Turns"))
 	require.NoError(t, err)
-	assert.Equal(t, "wand-2", key, "its own key is taken")
-	_, err = s.AddPart("weapons", "nobody", api.PathTo("Levels"))
+	assert.Equal(t, api.EntryKey("wand-2"), key, "its own key is taken")
+	_, err = s.AddPart(weaponID("nobody"), api.PathTo("Levels"))
 	assert.Error(t, err)
 
-	key, err = s.AddPart("weapons", key, api.PathTo("Levels"))
+	key, err = s.AddPart(weaponID(key), api.PathTo("Levels"))
 	require.NoError(t, err)
-	assert.Equal(t, "wand-2-1", key, "the list was empty")
+	assert.Equal(t, api.EntryKey("wand-2-1"), key, "the list was empty")
 }
 
 func TestDuplicatingWithParts(t *testing.T) {
 	s, _ := withWeapons(t)
-	parts, err := s.PartsOf("weapons", "wand")
+	parts, err := s.PartsOf(weaponID("wand"))
 	require.NoError(t, err)
-	assert.Equal(t, []Part{{"levels", "wand-1"}}, parts, "another one uses the first level too")
+	assert.Equal(t, []api.DataID{levelID("wand-1")}, parts, "another one uses the first level too")
 
-	key, err := s.DuplicateEntry("weapons", "wand", true)
+	key, err := s.DuplicateEntry(weaponID("wand"), true)
 	require.NoError(t, err)
-	assert.Equal(t, "wand-2", key)
-	assert.Equal(t, []string{"shared", "wand-2-1"}, s.levelsOf(key))
-	assert.Equal(t, []string{"shared", "wand-1"}, s.levelsOf("wand"))
+	assert.Equal(t, api.EntryKey("wand-2"), key)
+	assert.Equal(t, []api.EntryKey{"shared", "wand-2-1"}, s.levelsOf(key))
+	assert.Equal(t, []api.EntryKey{"shared", "wand-1"}, s.levelsOf("wand"))
 	s.Undo()
 	assert.Len(t, s.keys("levels"), 4)
 	assert.Len(t, s.keys("weapons"), 3)
 
-	key, err = s.DuplicateEntry("weapons", "bolt", false)
+	key, err = s.DuplicateEntry(weaponID("bolt"), false)
 	require.NoError(t, err)
-	assert.Equal(t, []string{"bolt-1", "bolt-2"}, s.levelsOf(key))
+	assert.Equal(t, []api.EntryKey{"bolt-1", "bolt-2"}, s.levelsOf(key))
 }
 
 // Steps can go only together: an entry and what refers to it.
@@ -269,11 +272,11 @@ func TestAStepIsCheckedAtItsEnd(t *testing.T) {
 	}
 	remove := data.Remove{Table: "levels", Key: "bolt-2"}
 	assert.ErrorContains(t, s.EditData(Place{}, remove), "weapons bolt, Levels, item 2")
-	assert.Equal(t, []string{"bolt-1", "bolt-2", "shared", "wand-1"}, s.keys("levels"), "it is there again")
+	assert.Equal(t, []api.EntryKey{"bolt-1", "bolt-2", "shared", "wand-1"}, s.keys("levels"), "it is there again")
 	shorter := data.SetField{Table: "weapons", Key: "bolt", Field: "Levels", Value: list("bolt-1")}
 	require.NoError(t, s.EditData(Place{}, remove, shorter))
 	s.Undo()
-	assert.Equal(t, []string{"bolt-1", "bolt-2"}, s.levelsOf("bolt"))
+	assert.Equal(t, []api.EntryKey{"bolt-1", "bolt-2"}, s.levelsOf("bolt"))
 
 	// What is wrong already may move to another place in the list.
 	s.writeData("weapons.toml", "format = 1\n\n[[entry]]\nkey = \"bolt\"\nlevels = [\"bolt-1\", \"gone\"]\n")
@@ -291,7 +294,7 @@ func TestAFileThatChangesEndsWhatBuildsOnIt(t *testing.T) {
 		require.NoError(t, s.EditData(Place{}, data.SetField{Table: "levels", Key: "bolt-1", Field: "Damage", Value: api.Value{Kind: api.KindInt, Int: damage}}))
 	}
 	set(5)
-	_, err := s.AddPart("weapons", "bolt", api.PathTo("Levels"))
+	_, err := s.AddPart(weaponID("bolt"), api.PathTo("Levels"))
 	require.NoError(t, err)
 	set(6)
 	require.NoError(t, s.Save(false))
@@ -363,7 +366,7 @@ func TestAnotherStartSceneFreesTheOldOne(t *testing.T) {
 	}
 	assert.NoFileExists(t, string(s.path))
 	require.NoError(t, s.Save(false))
-	assert.Contains(t, readFile(t, s.dir.Join(api.SettingsTable)), "start = \"menu\"")
+	assert.Contains(t, readFile(t, data.FileOf(api.SettingsTable).OnDisk(s.dir)), "start = \"menu\"")
 }
 
 func TestDeleteTemplateOnlyWhenNotPlaced(t *testing.T) {

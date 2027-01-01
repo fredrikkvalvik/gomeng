@@ -1,20 +1,79 @@
 package api
 
 import (
+	"errors"
 	"fmt"
 	"math"
+	"strings"
 )
+
+// TableName is the name of a DataTable and of its type of data: that of the file, without .toml.
+type TableName string
+
+// NoTable is for when no table is meant.
+const NoTable TableName = ""
+
+// NewTableName returns the name in a text from elsewhere. Only the scripts of a game know if
+// there is such a type of data.
+func NewTableName(text string) TableName { return TableName(text) }
+
+// IsSet says if it is the name of any table.
+func (n TableName) IsSet() bool { return n != NoTable }
+
+// EntryKey says which DataEntry of a table is meant. Scripts and fields have a reference, which
+// no text fits in.
+type EntryKey string
+
+// NoKey is for when no entry is meant.
+const NoKey EntryKey = ""
+
+// NewEntryKey returns the key in a text from elsewhere. Only the table knows if it has such an
+// entry. A new entry needs a key that Check allows.
+func NewEntryKey(text string) EntryKey { return EntryKey(text) }
+
+// IsSet says if it is the key of any entry.
+func (k EntryKey) IsSet() bool { return k != NoKey }
+
+// Check says what is wrong with a key. Keys are in code, scenes and saved games, so they are
+// plain.
+func (k EntryKey) Check() error {
+	if !k.IsSet() {
+		return errors.New("it has no key")
+	}
+	strange := func(r rune) bool { return !strings.ContainsRune("abcdefghijklmnopqrstuvwxyz0123456789-_", r) }
+	if strings.ContainsFunc(string(k), strange) {
+		return fmt.Errorf("the key %q can only have a to z, digits, - and _", k)
+	}
+	return nil
+}
+
+// DataID says which entry is meant in all of the data.
+type DataID struct {
+	Table TableName
+	Key   EntryKey
+}
+
+// Title is what messages call the entry.
+func (id DataID) Title() string {
+	if id.Table == SettingsTable {
+		return "game settings"
+	}
+	return string(id.Table) + " " + string(id.Key)
+}
+
+// Kind returns the kind of references to the entries of a table.
+func (n TableName) Kind() RefKind { return RefKind{What: RefData, Table: n} }
 
 // DataTable is what a file in the directory data holds: entries of one type.
 type DataTable struct {
-	Name    string // of the file, without .toml
+	Name    TableName
 	Entries []DataEntry
 }
 
 // DataEntry is one entry, such as one enemy. It has only the fields that are in
 // the file.
 type DataEntry struct {
-	Key    string
+	Key    EntryKey
 	Fields []Field
 }
 
@@ -36,7 +95,7 @@ type Types struct {
 
 // DataType is one type of data.
 type DataType struct {
-	Name   string  // of its DataTable
+	Name   TableName
 	Struct int     // index in Types.Structs
 	Fresh  []Field // what an entry has where the file says nothing
 	// Preview says that the game can show an entry by itself.

@@ -22,7 +22,7 @@ func (t Target) IsIn(whole Target) bool {
 }
 
 // Inside returns what is in an entry that fields can refer to: the animations of a sheet.
-func Inside(table string, e api.DataEntry) (all []Target) {
+func Inside(table api.TableName, e api.DataEntry) (all []Target) {
 	if table != api.SheetTable {
 		return nil
 	}
@@ -30,7 +30,7 @@ func Inside(table string, e api.DataEntry) (all []Target) {
 	_ = value.Fill(&sheet, e.Fields) // Check says what does not fit
 	for _, a := range sheet.Animations {
 		if a.Name != "" {
-			ref := api.AnimationOf(api.RefTo[api.SheetRef](e.Key), a.Name)
+			ref := api.AnimationOf(api.RefTo[api.SheetRef](string(e.Key)), a.Name)
 			all = append(all, Target{Kind: ref.RefersTo(), Name: ref.String()})
 		}
 	}

@@ -22,7 +22,7 @@ type work interface {
 	ShowPreview(show protocol.ShowPreview)
 	UseTool(at session.ToolPlace, call api.ToolCall, try bool, answered func(answer api.ToolAnswer, problem string))
 	EditData(at session.Place, edits ...data.Edit) error
-	AddPart(table, owner string, path api.FieldPath) (key string, err error)
+	AddPart(owner api.DataID, path api.FieldPath) (key api.EntryKey, err error)
 	Undo() (at session.Place, ok bool)
 	Redo() (at session.Place, ok bool)
 	Uses() ([]session.Use, error)
@@ -78,8 +78,8 @@ type workbench struct {
 	tables   *fluidui.Property[[]session.Table]
 	comments *fluidui.Property[project.Comments] // as in a View
 	// What the inspector shows: an entry of a table, unless table is empty.
-	table    *fluidui.Property[string]
-	entry    *fluidui.Property[string]  // a key
+	table    *fluidui.Property[api.TableName]
+	entry    *fluidui.Property[api.EntryKey]
 	opened   fluidui.Ref[session.Table] // that table, without a name if there is none
 	hasTable fluidui.Ref[bool]
 	preview  fluidui.Ref[session.Place] // the selected entry, if the game can show it by itself, or else what the window is for
@@ -96,8 +96,8 @@ type workbench struct {
 	sprites      *spritePictures
 
 	visit     func(at session.Place)                                 // goes where something is
-	rename    func(table, key, to string) error                      // nil if entries keep their key here
-	elsewhere func(table string, field api.FieldName) bool           // the window has an editor of its own for a field of the selected entry; nil if it never has
+	rename    func(id api.DataID, to api.EntryKey) error             // nil if entries keep their key here
+	elsewhere func(table api.TableName, field api.FieldName) bool    // the window has an editor of its own for a field of the selected entry; nil if it never has
 	onHeader  func(header row) bool                                  // hears a click on a header, and says if that has chosen something; can be nil
 	focused   func(id string)                                        // hears what gets the focus; can be nil
 	others    func() []row                                           // what the inspector shows while no table is open; called with mu held
@@ -136,8 +136,8 @@ func newWorkbench(in *shared, of session.Place) *workbench {
 		trouble:  fluidui.NewProperty(""),
 		tables:   fluidui.NewProperty([]session.Table(nil)),
 		comments: fluidui.NewProperty(project.Comments(nil)),
-		table:    fluidui.NewProperty(""),
-		entry:    fluidui.NewProperty(""),
+		table:    fluidui.NewProperty(api.NoTable),
+		entry:    fluidui.NewProperty(api.NoKey),
 		rows:     fluidui.NewProperty([]row(nil)),
 		grids:    func() []*entryGrid { return nil },
 
@@ -153,7 +153,7 @@ func newWorkbench(in *shared, of session.Place) *workbench {
 		mode:   fluidui.NewProperty(""),
 	}
 	m.opened = fluidui.Computed2(m.tables, m.table, tableIn)
-	m.hasTable = fluidui.Computed(m.opened, func(t session.Table) bool { return t.Name != "" })
+	m.hasTable = fluidui.Computed(m.opened, func(t session.Table) bool { return t.Name.IsSet() })
 	m.preview = fluidui.Computed2(fluidui.Computed2(m.opened, m.entry, previewed), m.tables, func(at session.Place, tables []session.Table) session.Place {
 		own := tableIn(tables, of.Table)
 		if at == (session.Place{}) || own.Workbench != nil {
@@ -184,8 +184,8 @@ func newWorkbench(in *shared, of session.Place) *workbench {
 			ui.Post(m.shownEntry.rest)
 		}
 	})
-	m.table.Watch(func(string) { m.showOther() })
-	m.entry.Watch(func(string) { m.showOther() })
+	m.table.Watch(func(api.TableName) { m.showOther() })
+	m.entry.Watch(func(api.EntryKey) { m.showOther() })
 	m.mode.Watch(func(string) { m.refresh() })
 	return m
 }
@@ -213,9 +213,9 @@ func (m *workbench) session() work {
 }
 
 // lookAt makes an entry what the inspector shows, or the scene if there is no table.
-func (m *workbench) lookAt(table, key string) {
-	m.table.Set(table)
-	m.entry.Set(key)
+func (m *workbench) lookAt(id api.DataID) {
+	m.table.Set(id.Table)
+	m.entry.Set(id.Key)
 }
 
 // element is the whole window. Things go above and below the panes, and dialogs on top.
@@ -312,7 +312,7 @@ func (m *workbench) show(v session.View) {
 // returns its rows. Call it with mu held.
 func (m *workbench) showRows() []row {
 	// Right after a change, m.opened can still be the table before.
-	if t := m.tableNamed(m.table.Get()); t.Name != "" {
+	if t := m.tableNamed(m.table.Get()); t.Name.IsSet() {
 		return m.showEntry(t)
 	}
 	return m.others()

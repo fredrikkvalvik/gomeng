@@ -38,7 +38,8 @@ type thing struct {
 	kind  kind
 	at    session.Place // where it is; for a reference, what that refers to
 	list  rowList       // of a row
-	key   string        // of a row, or the ID of a heading or group in the project
+	row   api.EntryKey  // the one of the list
+	node  string        // the ID of a heading or group in the project
 	field *field        // that it is
 	file  asset         // that it is
 }
@@ -60,9 +61,9 @@ func (of thing) target() data.Target {
 type rowList interface {
 	whyReadOnly() string // or nothing
 	add()
-	duplicate(key string)
-	remove(key string)
-	move(key string, by int)
+	duplicate(key api.EntryKey)
+	remove(key api.EntryKey)
+	move(key api.EntryKey, by int)
 }
 
 func canAddRow(of thing) error {
@@ -73,7 +74,7 @@ func canAddRow(of thing) error {
 }
 
 func isRow(of thing) error {
-	if of.key == "" {
+	if !of.row.IsSet() {
 		return errors.New("select something in the list first")
 	}
 	return nil
@@ -91,9 +92,9 @@ func hasValue(of thing) error {
 // thingAt returns what is at a place.
 func (m *model) thingAt(at session.Place) thing {
 	switch {
-	case at.Key != "" || at.Table == api.SettingsTable:
-		return m.entryOf(at.Table, at.Key)
-	case at.Table != "":
+	case at.Key.IsSet() || at.Table == api.SettingsTable:
+		return m.entryOf(at.DataID)
+	case at.Table.IsSet():
 		return thing{kind: aTable, at: at}
 	case at.Entity.IsSet():
 		return m.entity(at.Entity)
@@ -136,13 +137,13 @@ func (m *model) canEditEntity(of thing) error {
 }
 
 // entryOf returns the thing for an entry of a table.
-func (m *model) entryOf(table, key string) thing {
-	if table == api.SettingsTable {
+func (m *model) entryOf(id api.DataID) thing {
+	if id.Table == api.SettingsTable {
 		return thing{kind: inert, at: gameSettings} // a game has them once, so there is nothing to add or delete
 	}
-	of := thing{kind: anEntry, at: session.Place{Table: table}}
-	if entryIndex(m.tableNamed(table), key) >= 0 {
-		of.at.Key = key
+	of := thing{kind: anEntry, at: session.Place{Table: id.Table}}
+	if entryIndex(m.tableNamed(id.Table), id.Key) >= 0 {
+		of.at.Key = id.Key
 	}
 	return of
 }
@@ -187,7 +188,7 @@ func (m *model) canEditEntry(of thing) error {
 }
 
 func (m *model) isEntry(of thing) error {
-	if of.at.Key == "" {
+	if !of.at.Key.IsSet() {
 		return errors.New("select an entry first")
 	}
 	return nil

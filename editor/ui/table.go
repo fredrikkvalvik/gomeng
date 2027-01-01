@@ -20,25 +20,26 @@ const (
 type dataTable struct {
 	*entryGrid
 	m      *model
-	name   *fluidui.Property[string]
+	name   *fluidui.Property[api.TableName]
 	opened fluidui.Ref[session.Table] // without a name if there is none
 }
 
-func newDataTable(m *model, id string, name *fluidui.Property[string]) *dataTable {
+func newDataTable(m *model, id string, name *fluidui.Property[api.TableName]) *dataTable {
+	in := func(key api.EntryKey) api.DataID { return api.DataID{Table: name.Get(), Key: key} }
 	d := &dataTable{m: m, name: name, opened: fluidui.Computed2(m.tables, name, tableIn), entryGrid: &entryGrid{
-		m: m.workbench, id: id, entry: fluidui.NewProperty(""), keyTitle: "Key", keyWidth: 90,
-		change: func(key string, field api.FieldName, v api.Value) error {
+		m: m.workbench, id: id, entry: fluidui.NewProperty(api.NoKey), keyTitle: "Key", keyWidth: 90,
+		change: func(key api.EntryKey, field api.FieldName, v api.Value) error {
 			return m.editData(data.SetField{Table: name.Get(), Key: key, Field: field, Value: v})
 		},
-		rename: func(key, to string) error { return m.renameEntry(name.Get(), key, to) },
-		choose: func(key string) { m.lookAt(name.Get(), key) },
-		about:  func(key string) thing { return m.entryOf(name.Get(), key) },
-		place: func(key string, field api.FieldName) (session.Place, api.FieldPath) {
-			return session.Place{Table: name.Get(), Key: key}, api.PathTo(field)
+		rename: func(key, to api.EntryKey) error { return m.renameEntry(in(key), to) },
+		choose: func(key api.EntryKey) { m.lookAt(in(key)) },
+		about:  func(key api.EntryKey) thing { return m.entryOf(in(key)) },
+		place: func(key api.EntryKey, field api.FieldName) (session.Place, api.FieldPath) {
+			return session.Place{DataID: in(key)}, api.PathTo(field)
 		},
-		widths: map[string][]fluidui.DataGridColumnLayout{},
+		widths: map[api.TableName][]fluidui.DataGridColumnLayout{},
 	}}
-	if name.Get() != "" && name.Get() == m.table.Get() {
+	if name.Get().IsSet() && name.Get() == m.table.Get() {
 		d.entry.Set(m.entry.Get())
 	}
 	return d
@@ -63,11 +64,11 @@ func (d *dataTable) element() fluidui.Element { return d.in(fluidui.FlexColumn()
 
 // whyReadOnly says why an entry cannot be changed here, or nothing if it can: its table is
 // read-only, or it is open in another window.
-func whyReadOnly(t session.Table, key string) string { return cmp.Or(t.ReadOnly, t.Locked[key]) }
+func whyReadOnly(t session.Table, key api.EntryKey) string { return cmp.Or(t.ReadOnly, t.Locked[key]) }
 
 // showing returns what shows a table, or nil.
-func (m *model) showing(table string) *dataTable {
-	if table != "" && table == m.middle.Get() {
+func (m *model) showing(table api.TableName) *dataTable {
+	if table.IsSet() && table == m.middle.Get() {
 		return m.data
 	}
 	return m.panelTables[table]
@@ -84,10 +85,10 @@ func (m *model) followEntry() {
 func tableInMiddle(m *model) fluidui.Element {
 	pane := fluidui.FlexColumn(m.data.element().Grow(1).Basis(fluidui.Px(0)).Width(fluidui.Percent(100))).
 		ID("table-pane").Grow(1).Basis(fluidui.Px(0)).Width(fluidui.Percent(100)).BindVisible(m.tableInMiddle)
-	return bind(pane, m.middle, fluidui.Target[string]{
+	return bind(pane, m.middle, fluidui.Target[api.TableName]{
 		Name: "name", OneWay: true,
-		Apply: func(_ *fluidui.UI, w *fluidui.Widget, table string) error {
-			w.Accessibility = &fluidui.AccessibilityOptions{Label: &table}
+		Apply: func(_ *fluidui.UI, w *fluidui.Widget, table api.TableName) error {
+			w.Accessibility = &fluidui.AccessibilityOptions{Label: new(string(table))}
 			return nil
 		},
 	})

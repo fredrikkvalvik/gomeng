@@ -15,6 +15,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/data"
 	"github.com/fredrikkvalvik/gomeng/engine/paths"
 	"github.com/fredrikkvalvik/gomeng/engine/scene"
 	"github.com/fredrikkvalvik/gomeng/protocol"
@@ -196,7 +197,7 @@ func gameWith(t *testing.T, start *scene.Scene) (dir, path paths.OnDisk) {
 	path = mainScene.OnDisk(dir)
 	require.NoError(t, os.Mkdir(string(path.Folder()), 0o755))
 	require.NoError(t, start.Save(path))
-	writeFile(t, dir.Join(api.SettingsTable), "format = 1\ntitle = \"Test\"\nstart = \"main\"\n")
+	writeFile(t, data.FileOf(api.SettingsTable).OnDisk(dir), "format = 1\ntitle = \"Test\"\nstart = \"main\"\n")
 	return dir, path
 }
 

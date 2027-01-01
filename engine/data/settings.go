@@ -48,7 +48,7 @@ func SettingsIn(tables []api.DataTable) (api.GameSettings, bool) {
 // them. If the scenes are there does not count.
 func LoadSettings(files fs.FS) (api.GameSettings, error) {
 	none := api.GameSettings{}
-	file, err := fs.ReadFile(files, api.SettingsTable)
+	file, err := fs.ReadFile(files, string(FileOf(api.SettingsTable)))
 	if errors.Is(err, fs.ErrNotExist) {
 		return none, fmt.Errorf("the game has no %s, which has its settings: %w", api.SettingsTable, err)
 	} else if err != nil {

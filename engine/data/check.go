@@ -13,16 +13,16 @@ import (
 
 // Problem is something in an entry that does not fit its type.
 type Problem struct {
-	Table string
-	Key   string        // empty if it is about the whole table
+	Table api.TableName
+	Key   api.EntryKey  // empty if it is about the whole table
 	Path  api.FieldPath // to the value in the entry
 	Text  string
 }
 
 func (p Problem) String() string {
-	name := p.Table
-	if p.Key != "" {
-		name += " " + p.Key
+	name := string(p.Table)
+	if p.Key.IsSet() {
+		name += " " + string(p.Key)
 	}
 	if len(p.Path) > 0 {
 		name += ", " + p.Path.String()
@@ -40,14 +40,14 @@ func Check(types api.Types, tables []api.DataTable) []Problem {
 
 func (c *checker) check() {
 	for _, table := range c.tables {
-		c.table, c.key = table.Name, ""
+		c.at = api.DataID{Table: table.Name}
 		at := slices.IndexFunc(c.types.Data, func(t api.DataType) bool { return t.Name == table.Name })
 		if at < 0 {
 			c.fail(nil, "the game has no type of data with that name")
 			continue
 		}
 		for _, e := range table.Entries {
-			c.key = e.Key
+			c.at.Key = e.Key
 			c.fields(nil, c.types.Structs[c.types.Data[at].Struct].Fields, e.Fields)
 		}
 	}
@@ -58,11 +58,11 @@ type checker struct {
 	tables   []api.DataTable
 	problems []Problem
 
-	table, key string // of the entry that is being checked
+	at api.DataID // the entry that is being checked
 }
 
 func (c *checker) fail(path api.FieldPath, problem string, args ...any) {
-	c.problems = append(c.problems, Problem{Table: c.table, Key: c.key, Path: path, Text: fmt.Sprintf(problem, args...)})
+	c.problems = append(c.problems, Problem{Table: c.at.Table, Key: c.at.Key, Path: path, Text: fmt.Sprintf(problem, args...)})
 }
 
 func (c *checker) fields(path api.FieldPath, known []api.FieldShape, fields []api.Field) {
@@ -87,7 +87,7 @@ func (c *checker) fields(path api.FieldPath, known []api.FieldShape, fields []ap
 				}
 			}
 		}
-		if c.table == api.SettingsTable && f.Name == playerFolder && f.Value.String != "" {
+		if c.at.Table == api.SettingsTable && f.Name == playerFolder && f.Value.String != "" {
 			if err := CheckName(f.Value.String); err != nil {
 				c.fail(path, "%v", err)
 			}
@@ -134,7 +134,7 @@ func (c *checker) value(path api.FieldPath, shape api.Shape, v api.Value) {
 		c.fields(path, c.types.Structs[kind.Struct].Fields, withoutKind(v.Fields))
 	case shape.Kind == api.KindStruct:
 		c.fields(path, c.types.Structs[shape.Struct].Fields, v.Fields)
-	case shape.Refers.What == api.RefData && v.String != "" && !hasEntry(c.tables, shape.Refers.Table, v.String):
+	case shape.Refers.What == api.RefData && v.String != "" && !hasEntry(c.tables, shape.Refers.Entry(v.String)):
 		c.fail(path, "there is no %q in %s", v.String, shape.Refers.Table)
 	case shape.Color:
 		if err := api.HexColor(v.String).Check(); err != nil {

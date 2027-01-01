@@ -47,12 +47,16 @@ func (noProject) Redo() (session.Place, bool)                                   
 func (noProject) Save(bool) error                                                             { return errNoProject }
 func (noProject) Revert() error                                                               { return errNoProject }
 func (noProject) EditData(session.Place, ...data.Edit) error                                  { return errNoProject }
-func (noProject) AddEntry(string) (string, error)                                             { return "", errNoProject }
-func (noProject) AddPart(string, string, api.FieldPath) (string, error)                       { return "", errNoProject }
-func (noProject) PartsOf(string, string) ([]session.Part, error)                              { return nil, errNoProject }
-func (noProject) DuplicateEntry(string, string, bool) (string, error)                         { return "", errNoProject }
-func (noProject) RenameEntry(string, string, string) error                                    { return errNoProject }
-func (noProject) Uses() ([]session.Use, error)                                                { return nil, errNoProject }
+func (noProject) AddEntry(api.TableName) (api.EntryKey, error)                                { return api.NoKey, errNoProject }
+func (noProject) AddPart(api.DataID, api.FieldPath) (api.EntryKey, error) {
+	return api.NoKey, errNoProject
+}
+func (noProject) PartsOf(api.DataID) ([]api.DataID, error) { return nil, errNoProject }
+func (noProject) DuplicateEntry(api.DataID, bool) (api.EntryKey, error) {
+	return api.NoKey, errNoProject
+}
+func (noProject) RenameEntry(api.DataID, api.EntryKey) error { return errNoProject }
+func (noProject) Uses() ([]session.Use, error)               { return nil, errNoProject }
 func (noProject) ScriptCode(string) (session.CodeLine, error) {
 	return session.CodeLine{}, errNoProject
 }
@@ -67,10 +71,10 @@ func (noProject) DeleteScene(paths.InGame) error          { return errNoProject 
 func (noProject) CopyScene(paths.InGame, string) error    { return errNoProject }
 func (noProject) NewTemplate(string) error                { return errNoProject }
 func (noProject) Export() (paths.OnDisk, error)           { return paths.Nowhere, errNoProject }
-func (noProject) OpenEntry(string, string, session.Output) (*session.Workbench, error) {
+func (noProject) OpenEntry(api.DataID, session.Output) (*session.Workbench, error) {
 	return nil, errNoProject
 }
-func (noProject) OwnerOf(string, string) *session.Workbench { return nil }
+func (noProject) OwnerOf(api.DataID) *session.Workbench { return nil }
 
 // pickProject lets the user choose a folder to open.
 func (m *model) pickProject() {

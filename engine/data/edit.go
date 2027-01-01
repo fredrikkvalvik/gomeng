@@ -13,7 +13,7 @@ import (
 type Edit interface {
 	// apply makes the edit to a table of its own and returns the one that undoes it.
 	apply(t *api.DataTable) (undo Edit, err error)
-	table() string
+	table() api.TableName
 }
 
 // Apply returns the tables with an edit made, and the edit that undoes it. It
@@ -38,12 +38,13 @@ func Apply(tables []api.DataTable, edit Edit) (edited []api.DataTable, undo Edit
 }
 
 // TableOf returns the name of the table that an edit changes.
-func TableOf(edit Edit) string { return edit.table() }
+func TableOf(edit Edit) api.TableName { return edit.table() }
 
 // SetField changes one field of an entry.
 type SetField struct {
-	Table, Key string
-	Field      api.FieldName
+	Table api.TableName
+	Key   api.EntryKey
+	Field api.FieldName
 	// Value is the whole new value, also of a list. One without a kind takes the
 	// field out of the file, so that the type's own default counts again.
 	Value api.Value
@@ -54,35 +55,42 @@ type SetField struct {
 
 // Add adds an entry.
 type Add struct {
-	Table string
+	Table api.TableName
 	Entry api.DataEntry
 	At    int // its place in the table; one beyond the end is the end
 }
 
 // Remove removes an entry.
-type Remove struct{ Table, Key string }
+type Remove struct {
+	Table api.TableName
+	Key   api.EntryKey
+}
 
 // Move gives an entry another place.
 type Move struct {
-	Table, Key string
-	To         int // its place when it has moved; one beyond the end is the end
+	Table api.TableName
+	Key   api.EntryKey
+	To    int // its place when it has moved; one beyond the end is the end
 }
 
 // Rename gives an entry another key. It does not change what refers to it.
-type Rename struct{ Table, Key, To string }
+type Rename struct {
+	Table   api.TableName
+	Key, To api.EntryKey
+}
 
 // Together makes several edits to one table, or none if one of them cannot be made.
 type Together struct{ Edits []Edit }
 
-func (edit SetField) table() string { return edit.Table }
-func (edit Add) table() string      { return edit.Table }
-func (edit Remove) table() string   { return edit.Table }
-func (edit Move) table() string     { return edit.Table }
-func (edit Rename) table() string   { return edit.Table }
+func (edit SetField) table() api.TableName { return edit.Table }
+func (edit Add) table() api.TableName      { return edit.Table }
+func (edit Remove) table() api.TableName   { return edit.Table }
+func (edit Move) table() api.TableName     { return edit.Table }
+func (edit Rename) table() api.TableName   { return edit.Table }
 
-func (edit Together) table() string {
+func (edit Together) table() api.TableName {
 	if len(edit.Edits) == 0 {
-		return ""
+		return api.NoTable
 	}
 	return edit.Edits[0].table()
 }
@@ -176,7 +184,7 @@ func (edit Rename) apply(t *api.DataTable) (undo Edit, err error) {
 }
 
 // find returns the place of an entry.
-func find(t *api.DataTable, key string) (int, error) {
+func find(t *api.DataTable, key api.EntryKey) (int, error) {
 	at := slices.IndexFunc(t.Entries, func(e api.DataEntry) bool { return e.Key == key })
 	if at < 0 {
 		return at, fmt.Errorf("there is no entry %q", key)
@@ -185,8 +193,8 @@ func find(t *api.DataTable, key string) (int, error) {
 }
 
 // free says why an entry cannot get a key, if it cannot.
-func free(t *api.DataTable, key string) error {
-	if err := CheckKey(key); err != nil {
+func free(t *api.DataTable, key api.EntryKey) error {
+	if err := key.Check(); err != nil {
 		return err
 	}
 	if _, err := find(t, key); err == nil {

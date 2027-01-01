@@ -22,28 +22,28 @@ func TestEditsAndTheirReverse(t *testing.T) {
 	bat := api.DataEntry{Key: "rat", Fields: []api.Field{{Name: "Health", Value: number(1)}}}
 	for name, c := range map[string]struct {
 		edit Edit
-		keys []string
+		keys []api.EntryKey
 	}{
-		"change a field":    {SetField{Table: "monsters", Key: "ogre", Field: "Health", Value: number(5)}, []string{"ogre", "bat-2"}},
-		"take out a field":  {SetField{Table: "monsters", Key: "ogre", Field: "Armor"}, []string{"ogre", "bat-2"}},
-		"a new field":       {SetField{Table: "monsters", Key: "ogre", Field: "Price", Value: number(5), At: 1}, []string{"ogre", "bat-2"}},
-		"take out no field": {SetField{Table: "monsters", Key: "ogre", Field: "Price"}, []string{"ogre", "bat-2"}},
-		"add":               {Add{Table: "monsters", Entry: bat, At: 1}, []string{"ogre", "rat", "bat-2"}},
-		"remove":            {Remove{Table: "monsters", Key: "ogre"}, []string{"bat-2"}},
-		"move down":         {Move{Table: "monsters", Key: "ogre", To: 1}, []string{"bat-2", "ogre"}},
-		"move up":           {Move{Table: "monsters", Key: "bat-2", To: 0}, []string{"bat-2", "ogre"}},
-		"rename":            {Rename{Table: "monsters", Key: "ogre", To: "troll"}, []string{"troll", "bat-2"}},
+		"change a field":    {SetField{Table: "monsters", Key: "ogre", Field: "Health", Value: number(5)}, []api.EntryKey{"ogre", "bat-2"}},
+		"take out a field":  {SetField{Table: "monsters", Key: "ogre", Field: "Armor"}, []api.EntryKey{"ogre", "bat-2"}},
+		"a new field":       {SetField{Table: "monsters", Key: "ogre", Field: "Price", Value: number(5), At: 1}, []api.EntryKey{"ogre", "bat-2"}},
+		"take out no field": {SetField{Table: "monsters", Key: "ogre", Field: "Price"}, []api.EntryKey{"ogre", "bat-2"}},
+		"add":               {Add{Table: "monsters", Entry: bat, At: 1}, []api.EntryKey{"ogre", "rat", "bat-2"}},
+		"remove":            {Remove{Table: "monsters", Key: "ogre"}, []api.EntryKey{"bat-2"}},
+		"move down":         {Move{Table: "monsters", Key: "ogre", To: 1}, []api.EntryKey{"bat-2", "ogre"}},
+		"move up":           {Move{Table: "monsters", Key: "bat-2", To: 0}, []api.EntryKey{"bat-2", "ogre"}},
+		"rename":            {Rename{Table: "monsters", Key: "ogre", To: "troll"}, []api.EntryKey{"troll", "bat-2"}},
 		"two together": {Together{[]Edit{
 			SetField{Table: "monsters", Key: "ogre", Field: "Health", Value: number(5)}, SetField{Table: "monsters", Key: "ogre", Field: "Health", Value: number(6)},
-		}}, []string{"ogre", "bat-2"}},
-		"rename to the same": {Rename{Table: "monsters", Key: "ogre", To: "ogre"}, []string{"ogre", "bat-2"}},
+		}}, []api.EntryKey{"ogre", "bat-2"}},
+		"rename to the same": {Rename{Table: "monsters", Key: "ogre", To: "ogre"}, []api.EntryKey{"ogre", "bat-2"}},
 	} {
 		t.Run(name, func(t *testing.T) {
 			before := table(t)
 			after, undo, err := Apply(before, c.edit)
 			require.NoError(t, err)
 			assert.Equal(t, table(t), before, "it changed what others may have")
-			var keys []string
+			var keys []api.EntryKey
 			for _, e := range after[1].Entries {
 				keys = append(keys, e.Key)
 			}
@@ -87,10 +87,10 @@ func TestEditsThatCannotBeMade(t *testing.T) {
 func TestAPlaceBeyondTheEndIsTheEnd(t *testing.T) {
 	after, _, err := Apply(table(t), Add{Table: "monsters", Entry: api.DataEntry{Key: "elf"}, At: 9})
 	require.NoError(t, err)
-	assert.Equal(t, "elf", after[1].Entries[2].Key)
+	assert.Equal(t, api.EntryKey("elf"), after[1].Entries[2].Key)
 	after, _, err = Apply(after, Move{Table: "monsters", Key: "ogre", To: 9})
 	require.NoError(t, err)
-	assert.Equal(t, "ogre", after[1].Entries[2].Key)
+	assert.Equal(t, api.EntryKey("ogre"), after[1].Entries[2].Key)
 }
 
 func TestPlaceOf(t *testing.T) {

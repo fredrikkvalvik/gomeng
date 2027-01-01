@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
+	"github.com/fredrikkvalvik/gomeng/engine/data"
 	"github.com/fredrikkvalvik/gomeng/engine/paths"
 )
 
@@ -39,7 +40,7 @@ func (p Project) writeTo(t require.TestingT, dir paths.OnDisk) {
 	if _, ok := p["scenes/global.toml"]; ok {
 		settings += "global = \"global\"\n"
 	}
-	write(t, dir, api.SettingsTable, settings)
+	write(t, dir, data.FileOf(api.SettingsTable), settings)
 	for file, content := range p {
 		write(t, dir, file, content)
 	}

@@ -290,19 +290,19 @@ func (l *projectList) thing(node string) thing {
 	}
 	switch headingOf(node) {
 	case sceneNodes:
-		return thing{kind: someScenes, key: node}
+		return thing{kind: someScenes, node: node}
 	case templateNodes:
-		return thing{kind: someTemplates, key: node}
+		return thing{kind: someTemplates, node: node}
 	case dataNodes:
-		return thing{kind: inert, key: node}
+		return thing{kind: inert, node: node}
 	}
 	return thing{kind: theProject}
 }
 
 // nodeFor is the reverse of thing.
 func nodeFor(of thing) string {
-	if of.key != "" {
-		return of.key
+	if of.node != "" {
+		return of.node
 	}
 	return nodeOf(of.at)
 }

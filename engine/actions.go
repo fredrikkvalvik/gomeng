@@ -31,7 +31,7 @@ func (g *game) useActions(tables []api.DataTable) {
 			g.logger().Error("action not used", "action", e.Key, "error", err)
 			continue
 		}
-		if ref := api.RefTo[api.ActionRef](e.Key); len(e.Fields) > 0 || !g.actions.Knows(ref) {
+		if ref := api.RefTo[api.ActionRef](string(e.Key)); len(e.Fields) > 0 || !g.actions.Knows(ref) {
 			g.actions.Set(ref, action.Inputs)
 		}
 	}

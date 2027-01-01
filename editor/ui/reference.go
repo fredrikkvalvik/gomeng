@@ -17,7 +17,7 @@ import (
 )
 
 var (
-	sheetKind     = api.RefKind{What: api.RefData, Table: api.SheetTable}
+	sheetKind     = api.SheetTable.Kind()
 	animationKind = api.RefKind{What: api.RefAnimation}
 	templateKind  = api.RefKind{What: api.RefTemplate}
 	sceneKind     = api.RefKind{What: api.RefScene}
@@ -66,7 +66,7 @@ func assetsOf(files []session.File, tables []session.Table, templates, scenes []
 			continue // which no field refers to
 		}
 		for _, e := range t.Entries {
-			all = append(all, asset{api.RefKind{What: api.RefData, Table: t.Name}, e.Key})
+			all = append(all, asset{t.Name.Kind(), string(e.Key)})
 			for _, inside := range data.Inside(t.Name, e) {
 				all = append(all, asset{inside.Kind, inside.Name})
 			}
@@ -121,8 +121,8 @@ func (m *workbench) isMissing(a asset, known []asset) bool {
 		return false
 	case inside && inFolders(owner): // the list only has the models in the folder for files
 		return slices.Contains(known, asset{owner, name}) || m.isMissing(asset{owner, name}, known)
-	case in.Table != "":
-		return m.tableNamed(in.Table).Name != "" // or else the game has not said which entries there are
+	case in.Table.IsSet():
+		return m.tableNamed(in.Table).Name.IsSet() // or else the game has not said which entries there are
 	case !inFolders(a.kind):
 		return true
 	}
@@ -137,7 +137,7 @@ func (m *workbench) pictureOf(a asset) (api.Sprite, bool) {
 		return api.Sprite{Animation: api.RefTo[api.AnimationRef](a.name)}, true
 	}
 	t := m.tableNamed(a.kind.Table)
-	at := entryIndex(t, a.name)
+	at := entryIndex(t, a.kind.Entry(a.name).Key)
 	if at < 0 {
 		return api.Sprite{}, false
 	}
@@ -233,7 +233,7 @@ func (f *field) choose(r row) {
 	now, start := f.current().String, f.start
 	f.mu.Unlock()
 	ask := choice{title: f.name, now: asset{r.refers, now}, take: func(name string) { f.commit(chosenValue(r.refers, name, start)) }}
-	if r.owner != (session.Place{}) && r.refers.Table != "" {
+	if r.owner != (session.Place{}) && r.refers.Table.IsSet() {
 		ask.add = func() { f.model.addReferred(r.owner, r.path, r.refers.Table) }
 	}
 	f.model.picker.ask(ask)

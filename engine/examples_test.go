@@ -24,7 +24,7 @@ func exampleTypes() *scene.Catalogue { return scene.EngineTypes().With(api.Compo
 // The files must look like the editor writes them, so that saving one shows only
 // the user's own changes in git.
 func TestExampleFilesAreAsSaved(t *testing.T) {
-	settings, err := filepath.Glob("../examples/*/" + api.SettingsTable)
+	settings, err := filepath.Glob("../examples/*/" + string(data.FileOf(api.SettingsTable)))
 	require.NoError(t, err)
 	require.NotEmpty(t, settings)
 	for _, path := range settings {

@@ -7,7 +7,7 @@ import (
 )
 
 // SheetTable is the name of the DataTable that every game has its sheets in.
-const SheetTable = "sheets"
+const SheetTable TableName = "sheets"
 
 // Sheet is an image with frames of the same size, counted from 0, row by row from
 // the top left. What is left at the right and the bottom, but too small for a
@@ -40,7 +40,7 @@ const (
 func (o Origin) Choices() []string { return []string{string(OriginCenter), string(OriginBottom)} }
 
 // TileGroupTable is the name of the DataTable that every game has its groups of tiles in.
-const TileGroupTable = "tilegroups"
+const TileGroupTable TableName = "tilegroups"
 
 // TileGroup is what tiles of maps have in common, such as being a wall. Its key says it all.
 // Which tiles are in it is up to each Sheet.
