@@ -63,14 +63,14 @@ func (noProject) ScriptCode(string) (session.CodeLine, error) {
 func (noProject) NewScript(string, api.EntityID) (project.Script, error) {
 	return project.Script{}, errNoProject
 }
-func (noProject) OpenCode(string, session.CodeLine) error { return errNoProject }
-func (noProject) OpenScene(paths.InGame) error            { return errNoProject }
-func (noProject) PutUnder(bool, string, string) error     { return errNoProject }
-func (noProject) NewScene(string, bool) error             { return errNoProject }
-func (noProject) DeleteScene(paths.InGame) error          { return errNoProject }
-func (noProject) CopyScene(paths.InGame, string) error    { return errNoProject }
-func (noProject) NewTemplate(string) error                { return errNoProject }
-func (noProject) Export() (paths.OnDisk, error)           { return paths.Nowhere, errNoProject }
+func (noProject) OpenCode(string, session.CodeLine) error    { return errNoProject }
+func (noProject) OpenScene(paths.InGame) error               { return errNoProject }
+func (noProject) PutUnder(bool, string, string) error        { return errNoProject }
+func (noProject) NewScene(api.SceneRef, bool) error          { return errNoProject }
+func (noProject) DeleteScene(paths.InGame) error             { return errNoProject }
+func (noProject) CopyScene(paths.InGame, api.SceneRef) error { return errNoProject }
+func (noProject) NewTemplate(api.TemplateRef) error          { return errNoProject }
+func (noProject) Export() (paths.OnDisk, error)              { return paths.Nowhere, errNoProject }
 func (noProject) OpenEntry(api.DataID, session.Output) (*session.Workbench, error) {
 	return nil, errNoProject
 }

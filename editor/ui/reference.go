@@ -203,7 +203,7 @@ func referenceElement(m *workbench, r row, f *field) fluidui.Element {
 			AccessibleName("Go to "+r.label).
 			BindEnabled(fluidui.Computed2(name, m.assets, func(name string, known []asset) bool { return slices.Contains(known, assetIn(r.refers, name)) })))
 	}
-	if r.template != "" {
+	if r.template.IsSet() {
 		parts = append(parts, followButton(r, f))
 	}
 	return lineOf(r, parts...)

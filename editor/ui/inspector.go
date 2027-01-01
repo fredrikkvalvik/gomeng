@@ -75,9 +75,9 @@ type row struct {
 	control  string                 // the ID of a button, a menu or a section of that, or what a toolSelectRow selects
 	low      float64                // where the slider of a number begins and ends; without one, both are 0
 	high     float64
-	to       session.Place // where a useRow leads, or the entry of a header that can open its workbench
-	locked   string        // the window that the entry of a header is open in, if that is another one
-	template string        // the one that the field can follow, or that a templateRow is about
+	to       session.Place   // where a useRow leads, or the entry of a header that can open its workbench
+	locked   string          // the window that the entry of a header is open in, if that is another one
+	template api.TemplateRef // the one that the field can follow, or that a templateRow is about
 
 	// For a header, and the last two for a palette.
 	folded    bool   // the rows below it are left out

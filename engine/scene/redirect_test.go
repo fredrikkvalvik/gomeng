@@ -129,7 +129,7 @@ func TestPartsPointToEachOther(t *testing.T) {
 	assert.Equal(t, []api.EntityID{id + ".t1.m"}, pointsTo(t, s, id, "Guard"))
 	assert.Equal(t, []api.EntityID{id}, pointsTo(t, s, id+".t1", "Spare"))
 
-	fort, err := EngineTypes().LoadToPlace(filesOfTowers(""), "fort", "scenes/main.toml")
+	fort, err := EngineTypes().LoadToPlace(filesOfTowers(""), templateNamed("fort"), "scenes/main.toml")
 	require.NoError(t, err)
 	n := 0
 	entities, top := fort.Copy("", s.Entity("a").Transform.Position, func() api.EntityID { n++; return api.EntityID(rune('p' + n)) })
@@ -147,7 +147,7 @@ func TestFollowAnEntityOfTheTemplate(t *testing.T) {
 	s, warnings := loadPlaced(t, files)
 	assert.Empty(t, warnings)
 	assert.Equal(t, []api.EntityID{"a"}, pointsTo(t, s, "a", "Muzzle"))
-	tower, err := EngineTypes().LoadToPlace(files, "tower", "scenes/main.toml")
+	tower, err := EngineTypes().LoadToPlace(files, templateNamed("tower"), "scenes/main.toml")
 	require.NoError(t, err)
 	follow, err := s.Follow(tower, "a", 0, "Muzzle")
 	require.NoError(t, err)
@@ -174,9 +174,9 @@ func TestMakeATemplateOfWhatIsPointedTo(t *testing.T) {
 	assert.NotContains(t, text, "lamp", "a template can be in a scene without it")
 
 	files["templates/made.toml"] = &fstest.MapFile{Data: []byte(text)}
-	template, err := EngineTypes().LoadToPlace(files, "made", "scenes/main.toml")
+	template, err := EngineTypes().LoadToPlace(files, templateNamed("made"), "scenes/main.toml")
 	require.NoError(t, err)
-	edits, err := s.Swap("t", template, api.RefTo[api.TemplateRef]("made"))
+	edits, err := s.Swap("t", template, templateNamed("made"))
 	require.NoError(t, err)
 	undo, err := s.Apply(Together{edits})
 	require.NoError(t, err)

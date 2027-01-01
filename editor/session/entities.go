@@ -90,8 +90,8 @@ func (s *Session) Add(what New) (id api.EntityID, err error) {
 // place returns the edit that places a template, and the ID of its top entity. Call it with
 // mu held.
 func (s *Session) place(what New) (scene.Edit, api.EntityID, error) {
-	name, parent := what.Template.String(), s.scene.Entity(what.Parent)
-	t, err := s.components.LoadToPlace(s.filesOf(s.scene), name, s.scene.path)
+	parent := s.scene.Entity(what.Parent)
+	t, err := s.components.LoadToPlace(s.filesOf(s.scene), what.Template, s.scene.path)
 	if err != nil {
 		return nil, api.NoEntity, err
 	}
@@ -104,12 +104,12 @@ func (s *Session) place(what New) (scene.Edit, api.EntityID, error) {
 		switch at := what.Place.(type) {
 		case InWorld:
 			if !t.Is3D() {
-				return nil, api.NoEntity, fmt.Errorf("%s is 2D, and this view is of the 3D world. Look through the camera of the game to place it, or give the template a Transform3D", name)
+				return nil, api.NoEntity, fmt.Errorf("%s is 2D, and this view is of the 3D world. Look through the camera of the game to place it, or give the template a Transform3D", what.Template)
 			}
 			top.SetPosition3D(inWorld(at, parent))
 		case Under:
 			if parent != nil && t.Is3D() != parent.Is3D() {
-				return nil, api.NoEntity, fmt.Errorf("%s and %s are not both in 3D", name, parent.Name)
+				return nil, api.NoEntity, fmt.Errorf("%s and %s are not both in 3D", what.Template, parent.Name)
 			}
 			top.Transform.Position = rounded(api.Vec2{X: at.At.X, Y: at.At.Y})
 			if t.Is3D() {
@@ -118,7 +118,7 @@ func (s *Session) place(what New) (scene.Edit, api.EntityID, error) {
 			}
 		case OnScreen:
 			if t.Is3D() {
-				return nil, api.NoEntity, fmt.Errorf("%s is 3D, and this view is 2D. A new scene can be in 3D", name)
+				return nil, api.NoEntity, fmt.Errorf("%s is 3D, and this view is 2D. A new scene can be in 3D", what.Template)
 			}
 			onScreen(top, at, parent)
 		}
@@ -247,8 +247,7 @@ func (s *Session) Unlink(entity api.EntityID) error {
 // NewTemplateRef returns a reference to a template that can be made, from what the user has
 // typed as its name.
 func NewTemplateRef(text string) (api.TemplateRef, error) {
-	name, err := newName(api.RefTemplate, text)
-	return api.RefTo[api.TemplateRef](name), err
+	return newRef[api.TemplateRef](text)
 }
 
 // MakeTemplate makes a template of an entity and everything that moves with it, and puts
@@ -263,10 +262,10 @@ func (s *Session) MakeTemplate(entity api.EntityID, as api.TemplateRef) error {
 		if err != nil {
 			return nil, err
 		}
-		if made, err = s.create(api.RefTemplate, as.String(), contents); err != nil {
+		if made, err = s.create(as, contents); err != nil {
 			return nil, err
 		}
-		t, err := s.components.LoadToPlace(s.filesOf(s.scene), as.String(), s.scene.path)
+		t, err := s.components.LoadToPlace(s.filesOf(s.scene), as, s.scene.path)
 		if err != nil {
 			return nil, err
 		}

@@ -15,7 +15,7 @@ import (
 
 // Link is what ties the selected entity to a template.
 type Link struct {
-	Template string           // its name
+	Template api.TemplateRef
 	Top      api.EntityID     // of the entity at the top of the placed template
 	Own      []scene.OwnField // the fields of the selected entity that do not follow the template
 	Problem  string           // why the template is not shown, if it is not

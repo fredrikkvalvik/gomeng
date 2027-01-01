@@ -87,9 +87,9 @@ type Entity struct {
 	Hidden  bool         // it, or one it moves with
 	Is3D    bool         // it has a place in the 3D world; not known of a running one
 	Main    string       // its first script, or else its first component; not known of a running one
-	// Template is the name of the template that is placed here. Part means that it comes
-	// with one, and is not at its top.
-	Template string
+	// Template is the one that is placed here. Part means that it comes with one, and is not at
+	// its top.
+	Template api.TemplateRef
 	Part     bool
 	Broken   bool // the template cannot be shown
 	Lacks    bool // a reference in it is empty or points to nothing

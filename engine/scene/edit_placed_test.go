@@ -11,9 +11,11 @@ import (
 
 const plainRock = "format = 2\n\n[[entity]]\nid = \"a\"\ntemplate = \"rock\"\nposition = [1.0, 2.0]\n"
 
+func templateNamed(name string) api.TemplateRef { return api.RefTo[api.TemplateRef](name) }
+
 func rockTemplate(t *testing.T) *Template {
 	t.Helper()
-	made, err := EngineTypes().LoadToPlace(filesOf(""), "rock", "scenes/main.toml")
+	made, err := EngineTypes().LoadToPlace(filesOf(""), templateNamed("rock"), "scenes/main.toml")
 	require.NoError(t, err)
 	return made
 }
@@ -113,7 +115,7 @@ func TestFollowAllForgetsWhatDoesNotFit(t *testing.T) {
 
 func TestPlaceDuplicateAndMove(t *testing.T) {
 	s, _ := loadPlaced(t, filesOf(placedRock))
-	add, id := s.Place(rockTemplate(t), api.RefTo[api.TemplateRef]("rock"), "")
+	add, id := s.Place(rockTemplate(t), templateNamed("rock"), "")
 	_, err := s.Apply(add)
 	require.NoError(t, err)
 	require.NotNil(t, s.byID[id+".f"])
@@ -186,9 +188,9 @@ func TestTheTemplateDecidesWhichPartsThereAre(t *testing.T) {
 
 func TestATemplateCannotHoldItself(t *testing.T) {
 	for _, name := range []string{"rock", "bush"} {
-		_, err := EngineTypes().LoadToPlace(filesOf(""), name, "templates/rock.toml")
+		_, err := EngineTypes().LoadToPlace(filesOf(""), templateNamed(name), "templates/rock.toml")
 		assert.ErrorContains(t, err, "hold each other", name)
 	}
-	_, err := EngineTypes().LoadToPlace(filesOf(""), "bush", "templates/other.toml")
+	_, err := EngineTypes().LoadToPlace(filesOf(""), templateNamed("bush"), "templates/other.toml")
 	assert.NoError(t, err)
 }

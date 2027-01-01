@@ -24,11 +24,11 @@ func (c *Catalogue) LoadTemplate(files fs.FS, path paths.InGame) (t *Template, w
 	return filler{types: c, files: files}.load(path)
 }
 
-// LoadToPlace reads a template that is to be placed in the file at path, by its name. It
-// fails if the two would hold each other.
-func (c *Catalogue) LoadToPlace(files fs.FS, name string, path paths.InGame) (*Template, error) {
+// LoadToPlace reads a template that is to be placed in the file at path. It fails if the two
+// would hold each other.
+func (c *Catalogue) LoadToPlace(files fs.FS, template api.TemplateRef, path paths.InGame) (*Template, error) {
 	var loop error
-	t, _, err := filler{c, files, []paths.InGame{path}, &loop}.template(name)
+	t, _, err := filler{c, files, []paths.InGame{path}, &loop}.template(template)
 	if err == nil {
 		err = loop
 	}

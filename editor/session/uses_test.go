@@ -150,7 +150,7 @@ func TestRenamingWhatOtherScenesUse(t *testing.T) {
 	s, _ := withWeapons(t)
 	require.NoError(t, s.Edit(s.holds("bolt")))
 	require.NoError(t, s.Save(false))
-	require.NoError(t, s.NewScene("menu", false))
+	require.NoError(t, s.NewScene(sceneNamed("menu"), false))
 	used := func(key api.RefName) bool {
 		uses, err := s.Uses()
 		require.NoError(t, err)
@@ -175,7 +175,7 @@ func TestRenamingWhatOtherScenesUse(t *testing.T) {
 
 func TestUsesFollowFiles(t *testing.T) {
 	s, _ := withWeapons(t)
-	require.NoError(t, s.NewScene("menu", false))
+	require.NoError(t, s.NewScene(sceneNamed("menu"), false))
 	inMain := func() (keys []api.RefName) {
 		uses, err := s.Uses()
 		require.NoError(t, err)
@@ -316,7 +316,7 @@ func TestDeleteSceneOnlyWhenUnused(t *testing.T) {
 	}
 	assert.ErrorContains(t, s.DeleteScene(mainScene), "it is the only scene")
 
-	require.NoError(t, s.NewScene("menu", false))
+	require.NoError(t, s.NewScene(sceneNamed("menu"), false))
 	_, err := s.Add(New{})
 	require.NoError(t, err)
 	assert.ErrorContains(t, s.DeleteScene(mainScene), "game settings, Start")
@@ -337,7 +337,7 @@ func TestAnotherStartSceneFreesTheOldOne(t *testing.T) {
 	p.tell(t, api.Types{Scripts: []api.ScriptType{{Name: "Mover"}}})
 	s.waitFor(t, "the types", func(v View) bool { return len(v.Types.Scripts) > 0 })
 	was := s.readFile()
-	require.NoError(t, s.NewScene("menu", false))
+	require.NoError(t, s.NewScene(sceneNamed("menu"), false))
 	start := data.SetField{Table: api.SettingsTable, Key: api.SettingsKey, Field: "Start", Value: text("menu")}
 	require.NoError(t, s.EditData(Place{}, start))
 	assert.Equal(t, menuScene, s.viewer.view().StartScene)

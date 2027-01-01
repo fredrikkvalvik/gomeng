@@ -181,7 +181,7 @@ func TestMakeUnderAnother(t *testing.T) {
 			e.Type(name)
 			e.Press("enter")
 		}
-		newFrom("main", "New Scene", "cave")
+		newFrom("main", "New Scene", "cave.toml")
 		assert.Empty(t, e.Game.Entities(), "it is open")
 		newFrom("boss", "New Copy of boss", "boss 2")
 		assert.Equal(t, []string{"Boss"}, e.Game.Entities())

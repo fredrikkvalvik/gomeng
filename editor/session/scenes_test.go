@@ -19,7 +19,7 @@ func TestNewAndOtherScenes(t *testing.T) {
 	s.SetPlaying(true)
 	<-p.received
 
-	require.NoError(t, s.NewScene("menu", false))
+	require.NoError(t, s.NewScene(sceneNamed("menu"), false))
 	assert.Equal(t, protocol.Play{}, <-p.received)
 	assert.Empty(t, (<-p.received).(protocol.Load).State.Current.Document.Entities)
 	view := s.viewer.view()
@@ -44,7 +44,7 @@ func TestNewAndOtherScenes(t *testing.T) {
 func TestTemplates(t *testing.T) {
 	s, p := running(t)
 	assert.Empty(t, s.viewer.view().Templates)
-	require.NoError(t, s.NewTemplate("enemy"))
+	require.NoError(t, s.NewTemplate(templateNamed("enemy")))
 	assert.Equal(t, protocol.Play{}, <-p.received)
 	state := (<-p.received).(protocol.Load).State
 	const enemy paths.InGame = "templates/enemy.toml"
@@ -62,7 +62,7 @@ func TestTemplates(t *testing.T) {
 	require.NoError(t, err)
 	assert.Contains(t, s.viewer.view().Entities, Entity{ID: added, Parent: view.Entities[0].ID, Name: "Entity"})
 
-	assert.ErrorContains(t, s.NewTemplate("enemy"), "there is a template enemy already")
+	assert.ErrorContains(t, s.NewTemplate(templateNamed("enemy")), "there is a template enemy already")
 	require.NoError(t, s.OpenScene(mainScene))
 	require.NoError(t, s.OpenScene(enemy))
 	assert.Equal(t, enemy, s.viewer.view().SceneFile)
@@ -93,9 +93,14 @@ func TestEntitiesThatOnlyTheGameHas(t *testing.T) {
 
 func TestBadSceneNames(t *testing.T) {
 	s, _ := running(t)
-	for _, name := range []string{"", "  ", "../up", `a\b`, ".hidden", "main", "main.toml"} {
-		assert.Error(t, s.NewScene(name, false), name)
+	for _, name := range []string{"", "  ", "../up", `a\b`, ".hidden"} {
+		_, err := NewSceneRef(name)
+		assert.Error(t, err, name)
 	}
+	taken, err := NewSceneRef("main.toml")
+	require.NoError(t, err)
+	assert.Equal(t, sceneNamed("main"), taken)
+	assert.Error(t, s.NewScene(taken, false))
 	assert.Error(t, s.OpenScene("scenes/missing.toml"))
 	assert.Equal(t, mainScene, s.viewer.view().SceneFile)
 }
@@ -108,7 +113,7 @@ func TestScenesOnDiskShowUp(t *testing.T) {
 
 func TestANewVersionStaysInTheOpenScene(t *testing.T) {
 	s, _ := running(t)
-	require.NoError(t, s.NewScene("menu", false))
+	require.NoError(t, s.NewScene(sceneNamed("menu"), false))
 	s.launcher.edited <- struct{}{}
 	s.next("", false)
 	assert.Equal(t, menuScene, s.viewer.view().SceneFile, "the game still starts with main.toml")
@@ -116,7 +121,7 @@ func TestANewVersionStaysInTheOpenScene(t *testing.T) {
 
 func TestASceneTheGameCannotLoadCanBeRepaired(t *testing.T) {
 	s, p := running(t)
-	require.NoError(t, s.NewScene("menu", false))
+	require.NoError(t, s.NewScene(sceneNamed("menu"), false))
 	<-p.received
 	<-p.received
 	require.NoError(t, p.conn.Send(protocol.Ready{Problem: "no such image"}))
@@ -141,8 +146,8 @@ func TestASceneTheGameCannotLoadCanBeRepaired(t *testing.T) {
 func TestCopyAScene(t *testing.T) {
 	s, _ := running(t)
 	require.NoError(t, s.Edit(scene.Rename{Entity: s.id, Name: "Hero"}))
-	assert.Error(t, s.CopyScene(mainScene, "main"), "that name is taken")
-	require.NoError(t, s.CopyScene(mainScene, "other"))
+	assert.Error(t, s.CopyScene(mainScene, sceneNamed("main")), "that name is taken")
+	require.NoError(t, s.CopyScene(mainScene, sceneNamed("other")))
 	view := s.viewer.view()
 	assert.EqualValues(t, "scenes/other.toml", view.SceneFile)
 	assert.Equal(t, "Hero", view.Entities[0].Name, "unsaved edits are in it too")
@@ -152,7 +157,7 @@ func TestCopyAScene(t *testing.T) {
 
 func TestNewSceneIn3D(t *testing.T) {
 	s, _ := running(t)
-	require.NoError(t, s.NewScene("island", true))
+	require.NoError(t, s.NewScene(sceneNamed("island"), true))
 	view := s.viewer.view()
 	require.Len(t, view.Entities, 5)
 	assert.True(t, view.Entities[0].Is3D)
@@ -180,7 +185,7 @@ func TestScenesStayOpenWithTheirEdits(t *testing.T) {
 	s, p := running(t)
 	s.rename("Tower")
 	s.change(p)
-	require.NoError(t, s.NewScene("menu", false))
+	require.NoError(t, s.NewScene(sceneNamed("menu"), false))
 	added, err := s.Add(New{})
 	require.NoError(t, err)
 	view := s.viewer.view()
@@ -211,7 +216,7 @@ func TestScenesStayOpenWithTheirEdits(t *testing.T) {
 func TestAFileOfAnotherOpenSceneChanges(t *testing.T) {
 	s, _ := running(t)
 	s.rename("Tower")
-	require.NoError(t, s.NewScene("menu", false))
+	require.NoError(t, s.NewScene(sceneNamed("menu"), false))
 	s.changeFile(`"Square"`, `"Castle"`)
 	view := s.waitFor(t, "problem", func(v View) bool { return strings.Contains(v.Problem, "main.toml") })
 	assert.Equal(t, menuScene, view.SceneFile)

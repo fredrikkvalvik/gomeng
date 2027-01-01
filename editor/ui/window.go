@@ -382,7 +382,7 @@ func rowElement(m *workbench, r row) fluidui.Element {
 		return problemElement(r)
 	case groupRow:
 		title := []fluidui.Element{wideName(m, fluidui.Text(r.label).Weight(600), r.comment)}
-		if r.template != "" {
+		if r.template.IsSet() {
 			title = append(title, followButton(r, m.field(r.key)))
 		}
 		return lineOf(r, title...)
@@ -430,7 +430,7 @@ func rowElement(m *workbench, r row) fluidui.Element {
 		}
 		parts = append(parts, input)
 	}
-	if r.template != "" {
+	if r.template.IsSet() {
 		parts = append(parts, followButton(r, f))
 	}
 	return lineOf(r, parts...)
@@ -452,7 +452,7 @@ func rowLabel(m *workbench, r row) fluidui.Element {
 // curveElement is a curve as a small picture, and as a large one while it is open.
 func curveElement(r row, f *field) fluidui.Element {
 	var more []fluidui.Element
-	if r.template != "" {
+	if r.template.IsSet() {
 		more = append(more, followButton(r, f))
 	}
 	line := faded(f.curve.row(r, more...), f.missing)

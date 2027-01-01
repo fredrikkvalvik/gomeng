@@ -374,7 +374,7 @@ func TestScenesInFolders(t *testing.T) {
 	require.NoError(t, g.open(api.RefTo[api.SceneRef]("west/start")))
 	assert.Equal(t, []paths.InGame{"scenes/west/start.toml", "scenes/all/global.toml"}, []paths.InGame{g.current.file, g.global.file})
 	require.NoError(t, g.switchScene(api.RefTo[api.SceneRef]("west/end")))
-	assert.Equal(t, "west/end", (&Stage{g: g}).Scene())
+	assert.Equal(t, api.RefTo[api.SceneRef]("west/end"), (&Stage{g: g}).Scene())
 
 	require.NoError(t, g.Load(scene.GameState{Current: scene.State{File: "scenes/all/global.toml", Document: scene.Document{Format: scene.Format}}}))
 	assert.EqualValues(t, "scenes/all/global.toml", g.global.file, "it is edited, so it runs alone")

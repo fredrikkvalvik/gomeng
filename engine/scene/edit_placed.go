@@ -60,7 +60,7 @@ func (s *Scene) withoutLink(e *Entity) error {
 	}
 	name := ""
 	if top := s.byID[e.placed.Top]; top != nil && top.placed != nil {
-		name = " " + top.placed.Template
+		name = " " + top.placed.Template.String()
 	}
 	return fmt.Errorf("%q comes from the template%s: change that there, or unlink it here first", e.Name, name)
 }
@@ -103,7 +103,7 @@ func (s *Scene) Place(t *Template, from api.TemplateRef, parent api.EntityID) (a
 	id = s.unusedID()
 	add.Entities = t.placed(id)
 	top := &add.Entities[t.root]
-	top.Parent, top.Placed.Template = parent, from.String()
+	top.Parent, top.Placed.Template = parent, from
 	for i := range add.Entities {
 		add.At = append(add.At, len(s.entities)+i)
 	}
@@ -170,7 +170,7 @@ func (s *Scene) Swap(entity api.EntityID, t *Template, from api.TemplateRef) ([]
 	family, places := s.family(e)
 	add := AddEntities{Entities: t.placed(e.id)}
 	top := &add.Entities[t.root]
-	top.Parent, top.Placed.Template = before.Parent, from.String()
+	top.Parent, top.Placed.Template = before.Parent, from
 	top.Transform.Position, top.Transform.Rotation = before.Transform.Position, before.Transform.Rotation
 	for i, c := range top.Components {
 		if c.Type != api.Transform3DComponent {

@@ -152,7 +152,7 @@ func TestTheRealGame(t *testing.T) {
 	edit("scripts/mover.go", "Speed  float64 // ", "Speed  float64 // changed: ")
 	wait("a changed comment", func(v View) bool { return strings.HasPrefix(said(v, "Mover", "Speed"), "changed: ") })
 	edit("scripts/mover.go", "func (m *Mover) Start(ctx script.Context) {", "func (m *Mover) Start(ctx script.Context) { ctx.Log(\"started\"); println(\"printed\");")
-	require.NoError(t, session.NewScene("second", false))
+	require.NoError(t, session.NewScene(sceneNamed("second"), false))
 	other, err := session.Add(New{})
 	require.NoError(t, err)
 	require.Eventually(t, func() bool { return slices.Contains(texts(v.log()), "scripts reloaded") }, 10*time.Second, 10*time.Millisecond)
@@ -372,7 +372,7 @@ func TestARealTemplate(t *testing.T) {
 	}
 	text := func(s string) api.Value { return api.Value{Kind: api.KindString, String: s} }
 
-	require.NoError(t, session.NewTemplate("boss"))
+	require.NoError(t, session.NewTemplate(templateNamed("boss")))
 	boss := find(v.view(), "boss")
 	for _, edit := range []scene.Edit{
 		scene.AddComponent{Entity: boss, Index: 0, Component: scene.ComponentData{Type: "Sprite", Fields: []api.Field{{Name: "Image", Value: text("assets/square.png")}}}},

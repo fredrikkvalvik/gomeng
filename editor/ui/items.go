@@ -178,7 +178,7 @@ func (l *itemList) element(r row) fluidui.Element {
 	if l.refers() {
 		parts = append(parts, buttonsFor(l.m, l.table, l.entry, l.row)(l.id+"-go", "arrow-right", "Go to the selected one", goToID))
 	}
-	if r.template != "" {
+	if r.template.IsSet() {
 		parts = append(parts, followButton(r, l.mark))
 	}
 	head := listHead(parts...)

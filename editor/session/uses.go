@@ -158,7 +158,7 @@ func (s *Session) usesOf(path paths.InGame, of *scene.Scene) (uses []Use, err er
 	for _, e := range of.Entities() {
 		at, in := Place{Scene: path, Entity: e.ID()}, SceneTitle(path)+", "+e.Name
 		if p := e.Placed(); p != nil && p.Top == e.ID() {
-			uses = append(uses, Use{To: data.TargetOf(api.RefTo[api.TemplateRef](p.Template)), At: at, In: in})
+			uses = append(uses, Use{To: data.TargetOf(p.Template), At: at, In: in})
 		}
 		for i, c := range e.Components {
 			known, fields, err := lacks.FieldsOf(s.components, *s.data.types, c)

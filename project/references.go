@@ -82,7 +82,7 @@ func (c *checker) checkScenes(types api.Types, tables []api.DataTable, has func(
 		scenes[file] = s
 		for _, e := range s.Entities() {
 			if p := e.Placed(); p != nil {
-				placed[filekind.FileOf(api.RefTo[api.TemplateRef](p.Template))] = true
+				placed[filekind.FileOf(p.Template)] = true
 			}
 			for _, component := range e.Components {
 				known, fields, err := lacks.FieldsOf(components, types, component)

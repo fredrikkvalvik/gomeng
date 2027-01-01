@@ -270,7 +270,7 @@ func containsFold(text, part string) bool {
 func templateMarks(nodes []fluidui.TreeNode, entities []session.Entity) map[string]treeMark {
 	placed := map[string]bool{}
 	for _, e := range entities {
-		placed[nodeOfEntity(e.ID)] = e.Template != "" && !e.Broken
+		placed[nodeOfEntity(e.ID)] = e.Template.IsSet() && !e.Broken
 	}
 	return treeMarks(nodes, func(id string) (mark, bool) { return templateMark, placed[id] })
 }
@@ -329,7 +329,7 @@ func treeNodes(entities []session.Entity) []fluidui.TreeNode {
 		switch {
 		case e.Broken, e.Lacks:
 			node.Icon = lucide.TriangleAlert
-		case e.Template != "":
+		case e.Template.IsSet():
 			node.Icon = templateMark.icon
 		}
 		switch {

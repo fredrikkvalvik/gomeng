@@ -65,7 +65,7 @@ func encodeTOML(doc Document) []byte {
 // writeLink writes a placed template. What was set for the one at its top is with it, and
 // the rest is in tables of their own, one for each value.
 func writeLink(w *toml.Writer, e EntityData) {
-	w.Field("template", toml.String(e.Placed.Template))
+	w.Field("template", toml.String(e.Placed.Template.String()))
 	if e.Parent.IsSet() {
 		w.Field("parent", toml.String(string(e.Parent)))
 	}

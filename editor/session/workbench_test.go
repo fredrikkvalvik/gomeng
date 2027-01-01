@@ -292,7 +292,7 @@ func TestARefusedUndoTouchesNothing(t *testing.T) {
 	s, _ := withWeapons(t)
 	require.NoError(t, s.Edit(s.holds("staff")))
 	require.NoError(t, s.RenameEntry(weaponID("staff"), "cane"))
-	require.NoError(t, s.NewScene("menu", false))
+	require.NoError(t, s.NewScene(sceneNamed("menu"), false))
 	require.NoError(t, s.OpenScene(menuScene))
 	s.update(func() {
 		for _, st := range s.past {

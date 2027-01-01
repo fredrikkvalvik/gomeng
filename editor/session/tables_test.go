@@ -179,7 +179,7 @@ func TestUndoAcrossSceneAndData(t *testing.T) {
 	assert.Equal(t, []api.EntryKey{"bolt"}, s.keys("cards"))
 
 	// Data does not lead back to another scene, but an edit there does.
-	require.NoError(t, s.NewScene("menu", false))
+	require.NoError(t, s.NewScene(sceneNamed("menu"), false))
 	assert.Equal(t, []paths.InGame{mainScene}, s.viewer.view().UnsavedScenes)
 	undo()
 	undo()
@@ -195,7 +195,7 @@ func TestAnEntryInUseStays(t *testing.T) {
 	builds := func(tower string) scene.Edit {
 		return scene.SetField{Entity: s.id, Component: 0, Field: "Builds", Value: text(tower)}
 	}
-	require.NoError(t, s.NewTemplate("enemy"))
+	require.NoError(t, s.NewTemplate(templateNamed("enemy")))
 	added, err := s.Add(New{})
 	require.NoError(t, err)
 	mover := scene.ComponentData{Type: "Script", Fields: []api.Field{{Name: "Name", Value: text("Mover")}}}

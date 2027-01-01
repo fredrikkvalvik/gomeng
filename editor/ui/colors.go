@@ -117,7 +117,7 @@ func colorElement(m *workbench, r row, f *field) fluidui.Element {
 	} else {
 		parts = append(parts, textField(m, r, f, 0))
 	}
-	if r.template != "" {
+	if r.template.IsSet() {
 		parts = append(parts, followButton(r, f))
 	}
 	return lineOf(r, parts...)

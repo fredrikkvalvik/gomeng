@@ -46,10 +46,10 @@ type controls interface {
 	Revert() error
 	OpenScene(file paths.InGame) error
 	PutUnder(template bool, name, under string) error
-	NewScene(name string, in3D bool) error
-	CopyScene(of paths.InGame, name string) error
+	NewScene(as api.SceneRef, in3D bool) error
+	CopyScene(of paths.InGame, as api.SceneRef) error
 	DeleteScene(file paths.InGame) error
-	NewTemplate(name string) error
+	NewTemplate(as api.TemplateRef) error
 	Export() (folder paths.OnDisk, err error)
 	EditData(at session.Place, edits ...data.Edit) error
 	AddEntry(table api.TableName) (key api.EntryKey, err error)

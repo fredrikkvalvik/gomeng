@@ -55,9 +55,9 @@ func NewStage(host *script.Host) (*Stage, error) {
 	return &Stage{settings: settings, scripts: scripts}, nil
 }
 
-// Restart starts the game from its beginning, or from another scene if start is
-// the name of one. It saves in the directory savesIn.
-func (s *Stage) Restart(start string, savesIn paths.OnDisk) error {
+// Restart starts the game from its beginning, or from another scene if start points to one. It
+// saves in the directory savesIn.
+func (s *Stage) Restart(start api.SceneRef, savesIn paths.OnDisk) error {
 	if s.g != nil {
 		for _, w := range s.g.worlds() {
 			s.g.end(w)
@@ -65,7 +65,7 @@ func (s *Stage) Restart(start string, savesIn paths.OnDisk) error {
 	}
 	g := newGameWith(s.settings, s.scripts, diskIn(savesIn))
 	g.adjust = s.Adjust
-	if err := g.open(cmp.Or(api.RefTo[api.SceneRef](start), s.settings.Start)); err != nil {
+	if err := g.open(cmp.Or(start, s.settings.Start)); err != nil {
 		return err
 	}
 	s.g, s.last = g, Input{Pointer: api.Vec2{X: -1, Y: -1}}
@@ -151,18 +151,18 @@ func (s *Stage) Pictures3D() (all []api.Picture3D) {
 
 // Spawn adds what is in a template to the current scene, and returns the first
 // entity of it.
-func (s *Stage) Spawn(template string, at api.Vec2) (api.Entity, error) {
-	id, err := s.g.spawn(api.NoEntity, api.RefTo[api.TemplateRef](template), at)
+func (s *Stage) Spawn(template api.TemplateRef, at api.Vec2) (api.Entity, error) {
+	id, err := s.g.spawn(api.NoEntity, template, at)
 	return s.spawned(template, id, err)
 }
 
 // Spawn3D is Spawn for a template that is 3D.
-func (s *Stage) Spawn3D(template string, place api.Vec3) (api.Entity, error) {
-	id, err := s.g.spawn3D(api.NoEntity, api.RefTo[api.TemplateRef](template), place)
+func (s *Stage) Spawn3D(template api.TemplateRef, place api.Vec3) (api.Entity, error) {
+	id, err := s.g.spawn3D(api.NoEntity, template, place)
 	return s.spawned(template, id, err)
 }
 
-func (s *Stage) spawned(template string, id api.EntityID, err error) (api.Entity, error) {
+func (s *Stage) spawned(template api.TemplateRef, id api.EntityID, err error) (api.Entity, error) {
 	if err != nil {
 		return nil, err
 	}
@@ -176,9 +176,9 @@ func (s *Stage) spawned(template string, id api.EntityID, err error) (api.Entity
 // Over says whether a script has ended the game.
 func (s *Stage) Over() bool { return s.g.over }
 
-// Scene returns the name of the current scene.
-func (s *Stage) Scene() string {
-	return string(filekind.NameOf(s.g.current.file))
+// Scene returns the current scene.
+func (s *Stage) Scene() api.SceneRef {
+	return api.RefTo[api.SceneRef](string(filekind.NameOf(s.g.current.file)))
 }
 
 // Entities returns everything that is there, also what is hidden: first that of

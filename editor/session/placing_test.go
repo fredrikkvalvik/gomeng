@@ -41,6 +41,8 @@ func (s *studio) inScene(id api.EntityID) *scene.Entity { return s.Session.scene
 
 func templateNamed(name string) api.TemplateRef { return api.RefTo[api.TemplateRef](name) }
 
+func sceneNamed(name string) api.SceneRef { return api.RefTo[api.SceneRef](name) }
+
 func TestPlaceATemplate(t *testing.T) {
 	s, p := running(t)
 	s.writeTemplate("rock.toml", rock)
@@ -48,7 +50,7 @@ func TestPlaceATemplate(t *testing.T) {
 	require.NoError(t, err)
 	change := (<-p.received).(protocol.Change)
 	assert.Len(t, change.Edit.(scene.AddEntities).Entities, 2)
-	assert.Equal(t, Entity{ID: id, Name: "Rock", Template: "rock"}, s.entity(id))
+	assert.Equal(t, Entity{ID: id, Name: "Rock", Template: templateNamed("rock")}, s.entity(id))
 	assert.Equal(t, Entity{ID: id + ".f", Name: "Flag", Parent: id, Part: true}, s.entity(id+".f"))
 	assert.Equal(t, api.Vec2{X: 10, Y: 10}, s.inScene(id).Transform.Position)
 
@@ -56,7 +58,7 @@ func TestPlaceATemplate(t *testing.T) {
 	require.NoError(t, s.Edit(scene.SetField{Entity: id, Component: scene.TransformIndex, Field: "Layer", Value: api.Value{Kind: api.KindInt, Int: 1}}))
 	link := s.viewer.view().Link
 	require.NotNil(t, link)
-	assert.Equal(t, "rock", link.Template)
+	assert.Equal(t, templateNamed("rock"), link.Template)
 	assert.True(t, link.IsOwn(scene.TransformIndex, "Layer"))
 	assert.False(t, link.IsOwn(scene.TransformIndex, "Scale"))
 	require.NoError(t, s.Follow(id, scene.TransformIndex, "Layer"))
@@ -149,7 +151,7 @@ func TestMakeATemplate(t *testing.T) {
 	require.Len(t, together, 2)
 	assert.Equal(t, scene.RemoveEntity{Entity: id}, together[0])
 	assert.IsType(t, scene.AddEntities{}, together[1])
-	assert.Equal(t, Entity{ID: id, Name: "Tower", Parent: parent, Template: "tower"}, s.entity(id))
+	assert.Equal(t, Entity{ID: id, Name: "Tower", Parent: parent, Template: templateNamed("tower")}, s.entity(id))
 	assert.True(t, s.entity(id+"."+flag).Part)
 	assert.True(t, s.entity(id+"."+inside+".f").Part)
 	assert.Equal(t, api.Vec2{X: 7, Y: 8}, s.inScene(id).Transform.Position)
@@ -167,7 +169,7 @@ func TestMakeATemplate(t *testing.T) {
 	assert.Equal(t, before, s.viewer.view().Entities)
 	assert.FileExists(t, string(s.dir.Join("templates/tower.toml")))
 	s.Redo()
-	assert.Equal(t, "tower", s.entity(id).Template)
+	assert.Equal(t, templateNamed("tower"), s.entity(id).Template)
 
 	require.NoError(t, s.Save(false))
 	require.NoError(t, s.OpenScene("templates/tower.toml"))

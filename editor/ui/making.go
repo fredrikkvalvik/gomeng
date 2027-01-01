@@ -160,17 +160,28 @@ func (l *projectList) create(n making, name string) error {
 			under = "" // it is there already, and stays where it is
 		}
 		err = to.PutUnder(template, l.node(n.of).Text, name)
-	case n.entity.IsSet():
-		var as api.TemplateRef
-		if as, err = session.NewTemplateRef(name); err == nil {
-			err = to.MakeTemplate(n.entity, as)
-		}
 	case template:
-		err = to.NewTemplate(name)
-	case n.copyOf.IsSet():
-		err = to.CopyScene(n.copyOf, name)
+		var as api.TemplateRef
+		if as, err = session.NewTemplateRef(name); err != nil {
+			return err
+		}
+		name = as.String()
+		if n.entity.IsSet() {
+			err = to.MakeTemplate(n.entity, as)
+		} else {
+			err = to.NewTemplate(as)
+		}
 	default:
-		err = to.NewScene(name, n.in3D)
+		var as api.SceneRef
+		if as, err = session.NewSceneRef(name); err != nil {
+			return err
+		}
+		name = as.String()
+		if n.copyOf.IsSet() {
+			err = to.CopyScene(n.copyOf, as)
+		} else {
+			err = to.NewScene(as, n.in3D)
+		}
 	}
 	if err != nil || under == "" {
 		return err

@@ -143,7 +143,7 @@ func spriteElement(m *workbench, r row, f *field) fluidui.Element {
 	parts := []fluidui.Element{rowLabel(m, r), faded(fluidui.FlexRow(
 		button, picture, fluidui.Text("").ID(r.key+"/name").BindText(f.inputs[0].text).Truncate().Grow(1),
 	).Gap(space).Align(fluidui.AlignCenter).Grow(1).Basis(fluidui.Px(0)).Height(fluidui.Px(spriteRowHeight)), f.missing)}
-	if r.template != "" {
+	if r.template.IsSet() {
 		parts = append(parts, followButton(r, f))
 	}
 	return lineOf(r, parts...).Height(fluidui.Px(spriteRowHeight))

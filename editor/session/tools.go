@@ -84,7 +84,7 @@ func childrenOf(in *scene.Scene, entity api.EntityID) (all []api.ToolChild) {
 			child.Place = t[0].Position
 		}
 		if p := e.Placed(); p != nil {
-			child.Template = api.RefTo[api.TemplateRef](p.Template)
+			child.Template = p.Template
 		}
 		all = append(all, child)
 	}

@@ -18,9 +18,9 @@ import (
 // linked to it. The file of the scene has only the link and what was set there. The rest
 // is filled in when the file is read, so everything else sees ordinary entities.
 type Placed struct {
-	Template string       // the name of the template, for the entity at its top; empty for the others
-	Top      api.EntityID // that of the entity at the top, also for that one itself
-	Part     api.EntityID // the one that the entity has in the template
+	Template api.TemplateRef // for the entity at its top; empty for the others
+	Top      api.EntityID    // that of the entity at the top, also for that one itself
+	Part     api.EntityID    // the one that the entity has in the template
 	Own      []OwnField
 	Kept     []KeptValue // for the one at the top
 	Problem  string      // why nothing is filled in, for the one at the top
@@ -156,25 +156,25 @@ func (f filler) fill(doc *Document) (warnings []string) {
 		t   *Template
 		err error
 	}
-	templates := map[string]loaded{}
+	templates := map[api.TemplateRef]loaded{}
 	var entities []EntityData
 	for _, e := range doc.Entities {
 		if e.Placed == nil {
 			entities = append(entities, e)
 			continue
 		}
-		name := e.Placed.Template
-		l, ok := templates[name]
+		template := e.Placed.Template
+		l, ok := templates[template]
 		if !ok {
 			var unused []string
-			l.t, unused, l.err = f.template(name)
+			l.t, unused, l.err = f.template(template)
 			for _, w := range unused {
-				warnings = append(warnings, "template "+name+": "+w)
+				warnings = append(warnings, fmt.Sprintf("template %s: %s", template, w))
 			}
-			templates[name] = l
+			templates[template] = l
 		}
 		if l.err != nil {
-			e.Name, e.Placed.Problem = name, l.err.Error()
+			e.Name, e.Placed.Problem = template.String(), l.err.Error()
 			entities = append(entities, e)
 			continue
 		}
@@ -184,8 +184,8 @@ func (f filler) fill(doc *Document) (warnings []string) {
 	return warnings
 }
 
-func (f filler) template(name string) (*Template, []string, error) {
-	file := filekind.FileOf(api.RefTo[api.TemplateRef](name))
+func (f filler) template(template api.TemplateRef) (*Template, []string, error) {
+	file := filekind.FileOf(template)
 	if at := slices.Index(f.open, file); at >= 0 {
 		names := make([]string, 0, len(f.open))
 		for _, open := range append(slices.Clone(f.open[at:]), file) {
@@ -198,11 +198,11 @@ func (f filler) template(name string) (*Template, []string, error) {
 		return nil, nil, err
 	}
 	if f.files == nil {
-		return nil, nil, fmt.Errorf("there is no template %s", name)
+		return nil, nil, fmt.Errorf("there is no template %s", template)
 	}
 	t, warnings, err := f.load(file)
 	if errors.Is(err, fs.ErrNotExist) {
-		err = fmt.Errorf("there is no template %s", name)
+		err = fmt.Errorf("there is no template %s", template)
 	}
 	return t, warnings, err
 }

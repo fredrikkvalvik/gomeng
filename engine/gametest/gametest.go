@@ -101,7 +101,7 @@ func (g *Game) Reload() {
 func (g *Game) start(scene string) {
 	g.t.Helper()
 	g.input = engine.Input{Pointer: script.Vec2{X: -1, Y: -1}}
-	check(g.t, g.stage.Restart(scene, paths.NewOnDisk(g.saves)))
+	check(g.t, g.stage.Restart(api.RefTo[api.SceneRef](scene), paths.NewOnDisk(g.saves)))
 }
 
 func check(t testing.TB, err error) {
@@ -229,7 +229,7 @@ func (g *Game) SaveDir() string { return g.saves }
 // and returns the first of them.
 func (g *Game) Spawn(template string, at script.Vec2) script.Entity {
 	g.t.Helper()
-	e, err := g.stage.Spawn(template, at)
+	e, err := g.stage.Spawn(api.RefTo[api.TemplateRef](template), at)
 	check(g.t, err)
 	return e
 }
@@ -237,13 +237,13 @@ func (g *Game) Spawn(template string, at script.Vec2) script.Entity {
 // Spawn3D is Spawn for a template that has a Transform3D.
 func (g *Game) Spawn3D(template string, place script.Vec3) script.Entity {
 	g.t.Helper()
-	e, err := g.stage.Spawn3D(template, place)
+	e, err := g.stage.Spawn3D(api.RefTo[api.TemplateRef](template), place)
 	check(g.t, err)
 	return e
 }
 
 // Scene returns the name of the current scene.
-func (g *Game) Scene() string { return g.stage.Scene() }
+func (g *Game) Scene() string { return g.stage.Scene().String() }
 
 // Over says whether a script has ended the game. Nothing happens in it after that.
 func (g *Game) Over() bool { return g.stage.Over() }

@@ -39,29 +39,26 @@ func (s *Session) OpenScene(file paths.InGame) (err error) {
 
 // NewScene makes an empty scene and opens it, as OpenScene does. One in 3D begins with a
 // camera, a sun and a ground.
-func (s *Session) NewScene(name string, in3D bool) error {
-	start := scene.New
+func (s *Session) NewScene(as api.SceneRef, in3D bool) error {
+	contents := scene.New()
 	if in3D {
-		start = scene.New3D
+		contents = scene.New3D()
 	}
-	return s.newFile(api.RefScene, name, func(string) *scene.Scene { return start() })
+	return s.newFile(as, contents)
 }
 
 // CopyScene makes a scene that begins as another one is now, also with its unsaved edits,
 // and opens it.
-func (s *Session) CopyScene(of paths.InGame, name string) error {
-	name, err := newName(api.RefScene, name)
-	if err != nil {
-		return err
-	}
+func (s *Session) CopyScene(of paths.InGame, as api.SceneRef) error {
 	s.mu.Lock()
 	var file paths.InGame
+	var err error
 	if s.scene == nil {
 		err = errNotStarted
 	} else {
 		var doc *sceneDocument
 		if doc, err = s.opened(of); err == nil {
-			file, err = s.create(api.RefScene, name, doc.Scene)
+			file, err = s.create(as, doc.Scene)
 		}
 	}
 	s.mu.Unlock()
@@ -73,12 +70,10 @@ func (s *Session) CopyScene(of paths.InGame, name string) error {
 
 // NewTemplate makes a template of one empty entity and opens it, as OpenScene
 // does.
-func (s *Session) NewTemplate(name string) error {
-	return s.newFile(api.RefTemplate, name, func(name string) *scene.Scene {
-		template := scene.New()
-		template.Add(name)
-		return template
-	})
+func (s *Session) NewTemplate(as api.TemplateRef) error {
+	template := scene.New()
+	template.Add(as.String())
+	return s.newFile(as, template)
 }
 
 // DeleteScene deletes the file of a scene or template, as a step that can be undone. It
@@ -170,16 +165,10 @@ func writeNew(path paths.OnDisk, contents []byte) error {
 	return errors.Join(err, file.Close())
 }
 
-// newFile makes a file and opens it. The kind is api.RefScene or api.RefTemplate, and start
-// returns what is in it.
-func (s *Session) newFile(kind api.RefType, name string, start func(name string) *scene.Scene) error {
-	name, err := newName(kind, name)
-	if err != nil {
-		return err
-	}
-	contents := start(name)
+// newFile makes the file of a scene or template and opens it.
+func (s *Session) newFile(as api.Reference, contents *scene.Scene) error {
 	s.mu.Lock()
-	file, err := s.create(kind, name, contents)
+	file, err := s.create(as, contents)
 	s.mu.Unlock()
 	if err != nil {
 		return err
@@ -187,17 +176,24 @@ func (s *Session) newFile(kind api.RefType, name string, start func(name string)
 	return s.OpenScene(file)
 }
 
-// newName returns the name for a new scene or template from what the user has typed.
-func newName(kind api.RefType, name string) (string, error) {
-	name = strings.TrimSuffix(strings.TrimSpace(name), sceneExt)
-	if name == "" || strings.HasPrefix(name, ".") || strings.ContainsAny(name, `/\:`) {
-		return "", fmt.Errorf("%q cannot be the name of a %s", name, kind)
-	}
-	return name, nil
+// NewSceneRef returns a reference to a scene that can be made, from what the user has typed as
+// its name.
+func NewSceneRef(text string) (api.SceneRef, error) {
+	return newRef[api.SceneRef](text)
 }
 
-// create writes a file that is not there yet, and returns its path. Call it with mu held.
-func (s *Session) create(kind api.RefType, name string, contents *scene.Scene) (file paths.InGame, err error) {
+// newRef returns a reference to a new scene or template.
+func newRef[T api.Reference](text string) (as T, err error) {
+	name := strings.TrimSuffix(strings.TrimSpace(text), sceneExt)
+	if name == "" || strings.HasPrefix(name, ".") || strings.ContainsAny(name, `/\:`) {
+		return as, fmt.Errorf("%q cannot be the name of a %s", name, as.RefersTo().Title())
+	}
+	return api.RefTo[T](name), nil
+}
+
+// create writes the file of a scene or template that is not there yet, and returns its path.
+// Call it with mu held.
+func (s *Session) create(as api.Reference, contents *scene.Scene) (file paths.InGame, err error) {
 	if s.scene == nil {
 		return paths.NoFile, errNotStarted
 	}
@@ -205,11 +201,11 @@ func (s *Session) create(kind api.RefType, name string, contents *scene.Scene) (
 	if err != nil {
 		return paths.NoFile, err
 	}
-	file = filekind.Path(kind, api.NewRefName(name))
+	file = filekind.FileOf(as)
 	if err := writeNew(file.OnDisk(s.dir), data); errors.Is(err, os.ErrExist) {
-		return paths.NoFile, fmt.Errorf("there is a %s %s already", kind, name)
+		return paths.NoFile, fmt.Errorf("there is a %s %s already", as.RefersTo().Title(), as)
 	} else if err != nil {
-		return paths.NoFile, fmt.Errorf("make a %s: %w", kind, err)
+		return paths.NoFile, fmt.Errorf("make a %s: %w", as.RefersTo().Title(), err)
 	}
 	// One with this name that was deleted cannot come back any more.
 	for _, st := range slices.Concat(s.past, s.future) {

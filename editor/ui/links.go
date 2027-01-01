@@ -14,9 +14,9 @@ import (
 
 // fieldLink says how a field is tied to the template of its entity.
 type fieldLink struct {
-	template string // empty for a field that has none to follow
-	own      bool   // it does not follow it now
-	follow   func() // makes it do so
+	template api.TemplateRef // empty for a field that has none to follow
+	own      bool            // it does not follow it now
+	follow   func()          // makes it do so
 }
 
 // linkRow returns the link of a field of the selected entity. Call it with mu held.
@@ -41,7 +41,7 @@ func (m *model) linkRow(state *protocol.EntityState, of scene.OwnField) fieldLin
 
 // followButton marks a field that has a value of its own, and gives that up.
 func followButton(r row, f *field) fluidui.Element {
-	return iconButton(r.key+"/follow", "undo-2", "Set here. Click to follow the template "+r.template+" again", func() { f.follow() }).
+	return iconButton(r.key+"/follow", "undo-2", "Set here. Click to follow the template "+r.template.String()+" again", func() { f.follow() }).
 		AccessibleName("Follow the template for " + r.label).
 		BindVisible(f.own).WithTabStop(func() bool { return false })
 }
@@ -72,10 +72,10 @@ func templateElement(m *model, r row) fluidui.Element {
 	}
 	return lineOf(r,
 		fluidui.Text(r.label).Muted().Width(fluidui.Px(labelWidth)).NoShrink(),
-		fluidui.Text(r.template).Truncate().Grow(1),
+		fluidui.Text(r.template.String()).Truncate().Grow(1),
 		button("follow-all", "undo-2", "Reset all: follow the template in everything but the place", func() { m.report(m.session().FollowAll(r.entity)) }),
 		button("unlink", "unlink", "Unlink: make ordinary entities of it", func() { m.report(m.session().Unlink(r.entity)) }),
-		button("open", "arrow-right", "Open the template", func() { m.visit(session.Place{Scene: filekind.FileOf(api.RefTo[api.TemplateRef](r.template))}) }),
+		button("open", "arrow-right", "Open the template", func() { m.visit(session.Place{Scene: filekind.FileOf(r.template)}) }),
 	)
 }
 
