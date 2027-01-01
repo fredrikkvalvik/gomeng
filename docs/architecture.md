@@ -641,6 +641,8 @@ A `scene.Edit` is one change to a scene, as plain data: `SetField`, `Rename`, `A
 
 An entity has two types. An `api.EntityID` says which one is meant in the engine, the editor, files and messages, where it is plain text. An `api.EntityRef` is what a script or a field points to one with, and no text fits in it. `EntityID.Ref` and `EntityRef.ID` in `engine/api/names.go` turn one into the other.
 
+An `api.DataID` says which entry of data is meant: its `api.TableName` and its `api.EntryKey`. Scripts and fields have a reference to an entry instead, and `RefKind.Entry` turns the text of one into a `DataID`.
+
 A type of component has an `api.ComponentName`, and a field an `api.FieldName`. That is the name of any `api.Field`, so it can also be a key of a map. An `api.FieldPath` leads to a value inside another one, through fields and items of lists: `data.Spot.At` and `With` follow it, and problems, references and the controls of tools have one. `PathTo("Levels").At(0).Into("Damage")` makes one, and as text that is `Levels, item 1, Damage`. What people call an entity is a `scene.EntityName`. A template is an `api.TemplateRef` for the functions that place one.
 
 - Removing or moving an entity includes its family: everything that moves with it. Edits store the index of each member, so an undo puts all of them back in their old places.

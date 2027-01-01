@@ -69,4 +69,10 @@ The fields and components that the code itself knows are constants: in `engine/a
 
 **Files on the computer, 2027-01-01.** Their path is a `paths.OnDisk`, as the system writes it. A path in a game becomes one with `InGame.OnDisk`, which needs the folder of the game. The packages `os` and `filepath` take text, so a call of them has a conversion. The list of recent projects is written as it was.
 
-**The list of the checker, 2027-01-01.** It has nine whole packages: those that have little text. The others wait for the kinds that are still plain text, mostly tables, keys and names of scripts.
+**Tables and keys, 2027-01-01.** A table has an `api.TableName`, an entry an `api.EntryKey`, and the two together are an `api.DataID`. A `script.Ref` could not be that: it has the type of the entry in Go, which the editor does not know.
+
+- `api.DataID` takes the place of `protocol.Subject`, `session.Part` and the many pairs of text. The names of its fields are those of `Subject`, so the version of the protocol stays 54.
+- In scripts, `Tool.SetData` takes a `script.EntryKey`, and `RegisterData` a `script.TableName`. Both take a literal. A key that is put together needs `script.NewEntryKey`.
+- Found on the way: a row in the editor had one text for the key of an entry or for a heading of the project list.
+
+**The list of the checker, 2027-01-01.** It has nine whole packages, those that have little text, and 15 files of others. With everything on the list it would report about 1,590 places. Many are text for people, such as titles and problems. Of what is left, the kinds to do next are what a reference points to (`RefKind.What`), the names of scripts and scenes, and the IDs of controls.

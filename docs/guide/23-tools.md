@@ -48,7 +48,7 @@ The function runs whenever the tool has to be shown, and once for everything tha
 | `t.Group("Wave 1", func() { … })` | A **section**: a title with controls below it. Two sections can have controls with the same name. |
 | `t.FoldedGroup("More", func() { … })` | The same, but at first only the title shows. The small arrow in it opens the section. |
 
-`t.SetData("hard", level)` stores a whole entry of data under a key, which can be a new one, and returns a reference to it.
+`t.SetData("hard", level)` stores a whole entry of data under a key, which can be a new one, and returns a reference to it. `script.NewEntryKey(text)` makes a key of text that your code has put together.
 
 A tool can also show things in the scene, for a script, or in the [preview](21-previews.md), for data. Places count from the entity, or from the middle of the preview.
 

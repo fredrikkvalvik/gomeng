@@ -9,7 +9,13 @@ import "golang.org/x/tools/go/analysis/unitchecker"
 // longer.
 var following = []string{
 	"editor/session/entities.go",
+	"editor/session/history.go",
+	"editor/session/parts.go",
+	"editor/session/scenefile.go",
 	"engine/api/names.go",
+	"engine/data/data.go",
+	"engine/data/edit.go",
+	"engine/data/path.go",
 	"engine/draw",
 	"engine/libffi",
 	"engine/pathfind",
@@ -18,11 +24,14 @@ var following = []string{
 	"engine/scene/edit_placed.go",
 	"engine/scene/edit_structure.go",
 	"engine/scene/names.go",
+	"engine/scene/redirect.go",
 	"engine/space",
 	"packages/camera",
 	"packages/input",
 	"packages/view",
+	"project/files.go",
 	"project/newgame",
+	"project/references.go",
 }
 
 func main() { unitchecker.Main(checker(following)) }

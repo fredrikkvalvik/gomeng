@@ -445,7 +445,7 @@ func (m *model) openEntry(id api.DataID) {
 	if entryIndex(t, id.Key) < 0 && len(t.Entries) > 0 {
 		id.Key = t.Entries[0].Key
 	}
-	switch view := tableViews + string(id.Table); {
+	switch view := viewOfTable(id.Table); {
 	case id.Table == api.SettingsTable: // the inspector shows all of it
 		m.panels.reveal(inspectorView)
 	case m.panels.whereIs(view) != "":
