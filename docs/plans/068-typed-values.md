@@ -116,9 +116,11 @@ The fields and components that the code itself knows are constants: in `engine/a
 - Text in quotes still works in games. A name that is put together needs `script.NewMarkName`. `Selected`, `stroke.From` and `stroke.To` are no plain text anymore.
 - A name that is kept in data can be a field of type `script.MarkName`. Files stay the same.
 
-**How the checker can tell text for people, 2027-01-01.** It cannot without a mark at every place, so nothing is built, and the owner chooses. With an empty list it reports 1,037 places in 200 files, all of them plain text. These are the options:
+**How the checker can tell text for people, 2027-01-01.** It cannot without a mark at every place. With an empty list it reports 1,037 places in 200 files, all of them plain text. These were the options, and the first one is built:
 
 - Check text in quotes and conversions in every file, so that the list only excuses plain strings. No file has such a mistake now, so this needs no marks, but the list stays as long as it is.
 - Go by names such as `title`, `label` and `problem`. That allows 216 places and takes 20 files out of the list. Another 199 places are called `name`, which can be both.
 - Go by use: report plain text that is compared with text in quotes, is the key of a map, or comes from a value with a type. That is 332 places in 104 files, many of them right, such as the names of systems. A new function that takes an entity as plain text is not reported.
 - Mark each place. By the sample, that is about 500 marks.
+
+**Done, 2027-01-01.** The checker finds literals and conversions in every file. Its list is called `plainStrings` now, and only allows plain strings in the 200 files. Most of those are text for people, which stays a `string` by the owner's rule, so the list does not have to become empty. Numbers and units get a plan of their own.
