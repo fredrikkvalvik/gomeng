@@ -69,8 +69,9 @@ func kindMark(kind api.RefKind) mark {
 		return soundMark
 	case api.RefFont:
 		return fontMark
+	default:
+		return imageMark
 	}
-	return imageMark
 }
 
 func (k mark) paint(r *fluidui.Renderer, area fluidui.Rect) {

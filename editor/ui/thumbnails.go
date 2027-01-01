@@ -90,7 +90,7 @@ func sheetsIn(tables []session.Table) []api.DataEntry {
 }
 
 // hasThumbnail says if files of a kind can have one.
-func hasThumbnail(kind string) bool {
+func hasThumbnail(kind api.RefType) bool {
 	return kind == api.RefImage || kind == api.RefModel || kind == api.RefTemplate
 }
 

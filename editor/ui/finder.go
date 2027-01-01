@@ -297,7 +297,7 @@ func (f *finder) everything() []found {
 	var all []found
 	for _, file := range slices.Concat(m.scenes.Get(), m.templates.Get()) {
 		at := session.Place{Scene: file}
-		all = append(all, found{id: nodeOf(at), name: filekind.NameOf(file), detail: filekind.Of(file), mark: m.markOf(at), at: at})
+		all = append(all, found{id: nodeOf(at), name: filekind.NameOf(file), detail: string(filekind.Of(file)), mark: m.markOf(at), at: at})
 	}
 	tables := m.tables.Get()
 	if at := slices.IndexFunc(tables, func(t session.Table) bool { return t.Name == api.SettingsTable }); at >= 0 {

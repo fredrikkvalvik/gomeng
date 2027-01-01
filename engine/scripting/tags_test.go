@@ -91,7 +91,7 @@ func TestFieldsSayWhichStructTheyAreIn(t *testing.T) {
 func TestFilesByType(t *testing.T) {
 	types, err := newHost(t).Types()
 	require.NoError(t, err)
-	got := map[string]string{}
+	got := map[string]api.RefType{}
 	note := func(of string, fields []api.FieldShape) {
 		for _, f := range fields {
 			path := of + "." + string(f.Name)
@@ -109,5 +109,5 @@ func TestFilesByType(t *testing.T) {
 	for _, s := range types.Scripts {
 		note(s.Name, s.Fields)
 	}
-	assert.Equal(t, map[string]string{"sheets.Image": "image", "stock.One": "template", "stock.Many[]": "template", "Filer.One": "template", "Filer.Many[]": "template", "Filer.Noise": "sound", "Filer.Level": "scene", "Digger.Hole": "template", "tagged.Picture": "image", "tagged.Shot": "template", "tagged.Shots[]": "template", "Tagged.Noise": "sound", "Tagged.Hums[]": "sound", "Tagged.Bell": "sound"}, got)
+	assert.Equal(t, map[string]api.RefType{"sheets.Image": "image", "stock.One": "template", "stock.Many[]": "template", "Filer.One": "template", "Filer.Many[]": "template", "Filer.Noise": "sound", "Filer.Level": "scene", "Digger.Hole": "template", "tagged.Picture": "image", "tagged.Shot": "template", "tagged.Shots[]": "template", "Tagged.Noise": "sound", "Tagged.Hums[]": "sound", "Tagged.Bell": "sound"}, got)
 }

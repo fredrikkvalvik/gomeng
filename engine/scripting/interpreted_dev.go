@@ -119,6 +119,7 @@ func init() {
 			"Animation":         reflect.TypeFor[api.Animation](),
 			"Named":             reflect.TypeFor[api.Named](),
 			"RefKind":           reflect.TypeFor[api.RefKind](),
+			"RefType":           reflect.TypeFor[api.RefType](),
 			"SheetRef":          reflect.TypeFor[api.SheetRef](),
 			"ActionRef":         reflect.TypeFor[api.ActionRef](),
 			"EntityRef":         reflect.TypeFor[api.EntityRef](),

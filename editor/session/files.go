@@ -18,7 +18,7 @@ import (
 // File is a file of the game that a field can hold the path of.
 type File struct {
 	Path paths.InGame
-	Kind string // such as api.RefImage
+	Kind api.RefType
 	// Animations are the names of those that a model has.
 	Animations []string
 }
@@ -56,7 +56,7 @@ func (a *assets) list(before []File) (files []File) {
 		}
 		path := paths.NewInGame(name)
 		times[path] = info.ModTime()
-		if filekind.Of(path) == "" {
+		if filekind.Of(path) == api.NoRef {
 			return nil // but it can be a part of a model
 		}
 		file := File{Path: path, Kind: filekind.Of(path)}

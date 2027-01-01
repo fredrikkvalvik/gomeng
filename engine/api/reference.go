@@ -21,7 +21,7 @@ type Reference interface {
 // RefKind is a kind of things that a Reference can point to. A field that is no reference
 // has the zero value.
 type RefKind struct {
-	What  string    // one of the constants below
+	What  RefType
 	Table TableName // of a RefData
 }
 
@@ -29,28 +29,33 @@ type RefKind struct {
 // RefData.
 func (k RefKind) Entry(name string) DataID { return DataID{k.Table, EntryKey(name)} }
 
-// What a Reference can point to.
+// RefType is what a Reference can point to: a type of file, or something in one.
+type RefType string
+
+// The types of things that a Reference can point to.
 const (
-	RefImage     = "image"
-	RefModel     = "model"
-	RefSound     = "sound"
-	RefFont      = "font"
-	RefTemplate  = "template"
-	RefScene     = "scene"
-	RefData      = "data"
-	RefEntity    = "entity"
-	RefAnimation = "animation"
+	NoRef        RefType = "" // for what nothing can point to
+	RefImage     RefType = "image"
+	RefModel     RefType = "model"
+	RefSound     RefType = "sound"
+	RefFont      RefType = "font"
+	RefTemplate  RefType = "template"
+	RefScene     RefType = "scene"
+	RefData      RefType = "data"
+	RefEntity    RefType = "entity"
+	RefAnimation RefType = "animation"
 	// RefModelAnimation is one that the file of a model has.
-	RefModelAnimation = "model animation"
+	RefModelAnimation RefType = "model animation"
 )
 
 // IsFile says if references of this kind point to a file.
 func (k RefKind) IsFile() bool {
 	switch k.What {
-	case "", RefData, RefEntity, RefAnimation, RefModelAnimation:
+	case NoRef, RefData, RefEntity, RefAnimation, RefModelAnimation:
 		return false
+	default:
+		return true
 	}
-	return true
 }
 
 // Owner returns what has the thing with a name inside it, such as the sheet of an animation. It
@@ -86,8 +91,9 @@ func (k RefKind) inside() (owner RefKind, between string) {
 		return SheetRef{}.RefersTo(), "/"
 	case RefModelAnimation:
 		return ModelRef{}.RefersTo(), ":"
+	default:
+		return RefKind{}, ""
 	}
-	return RefKind{}, ""
 }
 
 // Value is what a reference of this kind has in files, for what it points to. It is empty for
@@ -105,7 +111,7 @@ func (k RefKind) Title() string {
 	if k.What == RefData {
 		return "entry of " + string(k.Table)
 	}
-	return k.What
+	return string(k.What)
 }
 
 type (

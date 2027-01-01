@@ -61,11 +61,12 @@ func PlaceOf(t data.Target) (Place, bool) {
 		return Place{Scene: filekind.Path(t.Kind.What, t.Name)}, true
 	case api.RefEntity:
 		return Place{Scene: t.In, Entity: api.RefTo[api.EntityRef](t.Name).ID()}, true
+	default:
+		if kind, owner, ok := t.Kind.Owner(t.Name); ok {
+			return PlaceOf(data.Target{Kind: kind, Name: owner})
+		}
+		return Place{}, false
 	}
-	if kind, owner, ok := t.Kind.Owner(t.Name); ok {
-		return PlaceOf(data.Target{Kind: kind, Name: owner})
-	}
-	return Place{}, false
 }
 
 // Uses returns every place that refers to something: in entries, and in scripts and

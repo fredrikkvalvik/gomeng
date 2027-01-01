@@ -23,7 +23,7 @@ var inRelease = []paths.InGame{data.FileOf(api.SettingsTable), filekind.AssetDir
 var otherFormats = []string{".toml", ".bin", ".jpg", ".jpeg"}
 
 func hasFormat(file paths.InGame) bool {
-	return filekind.Of(file) != "" || slices.Contains(otherFormats, strings.ToLower(path.Ext(string(file))))
+	return filekind.Of(file) != api.NoRef || slices.Contains(otherFormats, strings.ToLower(path.Ext(string(file))))
 }
 
 // unnameable cannot be in the name of a file that Go packs.

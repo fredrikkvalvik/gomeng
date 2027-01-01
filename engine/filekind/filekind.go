@@ -25,10 +25,12 @@ const (
 
 // All returns the kinds that a field can hold the path of, in the order in which the
 // editor shows them.
-func All() []string { return []string{api.RefImage, api.RefModel, api.RefSound, api.RefFont} }
+func All() []api.RefType {
+	return []api.RefType{api.RefImage, api.RefModel, api.RefSound, api.RefFont}
+}
 
-// Of says by its path of which kind a file is. It is empty for one that no field can hold.
-func Of(file paths.InGame) string {
+// Of says by its path of which kind a file is. It is NoRef for one that no field can hold.
+func Of(file paths.InGame) api.RefType {
 	switch ext := strings.ToLower(path.Ext(string(file))); ext {
 	case sceneExt:
 		if file.IsIn(SceneDir) {
@@ -45,21 +47,22 @@ func Of(file paths.InGame) string {
 	case ".ttf", ".otf":
 		return api.RefFont
 	}
-	return ""
+	return api.NoRef
 }
 
 // FileOf returns the file that a reference points to. It is for those that point to one.
 func FileOf(to api.Reference) paths.InGame { return Path(to.RefersTo().What, to.String()) }
 
 // Path returns the file that a field of a kind names.
-func Path(kind, name string) paths.InGame {
+func Path(kind api.RefType, name string) paths.InGame {
 	switch kind {
 	case api.RefTemplate:
 		return paths.NewInGame(name + sceneExt).In(TemplateDir)
 	case api.RefScene:
 		return paths.NewInGame(name + sceneExt).In(SceneDir)
+	default:
+		return paths.NewInGame(name)
 	}
-	return paths.NewInGame(name)
 }
 
 // NameOf returns what fields call a file. It is the reverse of Path.
@@ -69,6 +72,7 @@ func NameOf(file paths.InGame) string {
 		return strings.TrimSuffix(string(file.From(TemplateDir)), sceneExt)
 	case api.RefScene:
 		return strings.TrimSuffix(string(file.From(SceneDir)), sceneExt)
+	default:
+		return string(file)
 	}
-	return string(file)
 }

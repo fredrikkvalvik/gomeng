@@ -10,7 +10,7 @@ import (
 )
 
 func TestOf(t *testing.T) {
-	for name, kind := range map[paths.InGame]string{
+	for name, kind := range map[paths.InGame]api.RefType{
 		"assets/hero.png": api.RefImage, "assets/HERO.PNG": api.RefImage, "assets/click.wav": api.RefSound, "assets/wind.ogg": api.RefSound,
 		"assets/rock.glb": api.RefModel, "assets/rock.gltf": api.RefModel, "assets/small.ttf": api.RefFont, "assets/small.otf": api.RefFont,
 		"assets/rock.bin": "", "assets/hero.aseprite": "", "assets/hero": "", "": "",

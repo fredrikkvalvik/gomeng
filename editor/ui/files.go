@@ -322,7 +322,7 @@ func nameOfKind(kind api.RefKind) string {
 	case templateKind:
 		return "Templates"
 	}
-	return map[string]string{api.RefImage: "Images", api.RefModel: "Models", api.RefSound: "Sounds", api.RefFont: "Fonts"}[kind.What]
+	return map[api.RefType]string{api.RefImage: "Images", api.RefModel: "Models", api.RefSound: "Sounds", api.RefFont: "Fonts"}[kind.What]
 }
 
 // panelKinds returns the kinds that the panel can show.

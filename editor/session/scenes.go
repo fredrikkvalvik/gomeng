@@ -172,7 +172,7 @@ func writeNew(path paths.OnDisk, contents []byte) error {
 
 // newFile makes a file and opens it. The kind is api.RefScene or api.RefTemplate, and start
 // returns what is in it.
-func (s *Session) newFile(kind, name string, start func(name string) *scene.Scene) error {
+func (s *Session) newFile(kind api.RefType, name string, start func(name string) *scene.Scene) error {
 	name, err := newName(kind, name)
 	if err != nil {
 		return err
@@ -188,7 +188,7 @@ func (s *Session) newFile(kind, name string, start func(name string) *scene.Scen
 }
 
 // newName returns the name for a new scene or template from what the user has typed.
-func newName(kind, name string) (string, error) {
+func newName(kind api.RefType, name string) (string, error) {
 	name = strings.TrimSuffix(strings.TrimSpace(name), sceneExt)
 	if name == "" || strings.HasPrefix(name, ".") || strings.ContainsAny(name, `/\:`) {
 		return "", fmt.Errorf("%q cannot be the name of a %s", name, kind)
@@ -197,7 +197,7 @@ func newName(kind, name string) (string, error) {
 }
 
 // create writes a file that is not there yet, and returns its path. Call it with mu held.
-func (s *Session) create(kind, name string, contents *scene.Scene) (file paths.InGame, err error) {
+func (s *Session) create(kind api.RefType, name string, contents *scene.Scene) (file paths.InGame, err error) {
 	if s.scene == nil {
 		return paths.NoFile, errNotStarted
 	}

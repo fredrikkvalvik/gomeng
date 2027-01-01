@@ -247,7 +247,7 @@ func (s *Session) Unlink(entity api.EntityID) error {
 // NewTemplateRef returns a reference to a template that can be made, from what the user has
 // typed as its name.
 func NewTemplateRef(text string) (api.TemplateRef, error) {
-	name, err := newName("template", text)
+	name, err := newName(api.RefTemplate, text)
 	return api.RefTo[api.TemplateRef](name), err
 }
 

@@ -16,8 +16,8 @@ func TestListingFiles(t *testing.T) {
 	dir := paths.OnDisk(t.TempDir())
 	write := func(file paths.InGame, text string) { writeFile(t, file.OnDisk(dir), text) }
 	a := &assets{dir: dir}
-	kinds := func(before []File) map[paths.InGame]string {
-		found := map[paths.InGame]string{}
+	kinds := func(before []File) map[paths.InGame]api.RefType {
+		found := map[paths.InGame]api.RefType{}
 		for _, f := range a.list(before) {
 			found[f.Path] = f.Kind
 		}
@@ -35,7 +35,7 @@ func TestListingFiles(t *testing.T) {
 	write("assets/rocks/my bark.png", "")
 	write("assets/rocks/moss.png", "")
 	write("elsewhere/hero.png", "")
-	want := map[paths.InGame]string{
+	want := map[paths.InGame]api.RefType{
 		"assets/hero.png": api.RefImage, "assets/sounds/ui/click.wav": api.RefSound,
 		"assets/broken.gltf": api.RefModel, "assets/rocks/rock.gltf": api.RefModel, "assets/rocks/moss.png": api.RefImage,
 	}
