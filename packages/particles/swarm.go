@@ -235,7 +235,7 @@ func (s *Swarm) prepare(ref EffectRef) *prepared {
 		p := preparedPart{Part: &e.Parts[i]}
 		p.from = p.Color.Color()
 		p.to = p.from
-		if p.EndColor != "" {
+		if p.EndColor.IsSet() {
 			p.to = p.EndColor.Color()
 		}
 		if p.Image.Animation.IsSet() {

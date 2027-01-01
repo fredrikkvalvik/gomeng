@@ -6,6 +6,12 @@ import (
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 )
 
+// The colors of what is in a new scene in 3D.
+const (
+	groundColor api.HexColor = "#7f9f5f"
+	boxColor    api.HexColor = "#e0a458"
+)
+
 // New3D returns a scene with what one needs to see something in 3D: a camera, a sun, a
 // sky and a ground, and a box that stands on it.
 func New3D() *Scene {
@@ -24,10 +30,10 @@ func New3D() *Scene {
 
 	ground := s.Add("Ground")
 	has[Transform3D](ground)
-	*has[Shape](ground) = Shape{Form: api.FormPlane, Size: api.Vec3{X: 20, Y: 1, Z: 20}, Color: "#7f9f5f"}
+	*has[Shape](ground) = Shape{Form: api.FormPlane, Size: api.Vec3{X: 20, Y: 1, Z: 20}, Color: groundColor}
 	box := s.Add("Box")
 	has[Transform3D](box).Position.Y = 0.5
-	has[Shape](box).Color = "#e0a458"
+	has[Shape](box).Color = boxColor
 	return s
 }
 

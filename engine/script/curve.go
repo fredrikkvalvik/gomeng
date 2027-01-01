@@ -42,7 +42,7 @@ type Color = api.Color
 
 // HexColor is a color as it is in files, such as #ffcc00, or #ffcc0080 for half of it to see.
 // The editor has a color picker for a field with this type. An empty one is not set. Its Color
-// is the one to compute with, and Hex of a Color turns that back.
+// is the one to compute with, and Hex of a Color turns that back. IsSet says if there is one.
 type HexColor = api.HexColor
 
 // ParseColor reads a color as it is in files, such as #ffcc00, or #ffcc0080 for half of it to

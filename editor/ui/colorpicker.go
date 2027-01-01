@@ -196,7 +196,7 @@ func (p *colorPicker) follow() {
 		return
 	}
 	value, start := p.of.value()
-	c, set := rgbaOf(api.HexColor(orStart(value, start).String))
+	c, set := rgbaOf(colorOf(orStart(value, start)))
 	if !set {
 		c = color.NRGBA{R: 0xff, G: 0xff, B: 0xff, A: 0xff}
 	}
@@ -243,7 +243,7 @@ func (p *colorPicker) give(to shade) error {
 	}
 	switch {
 	case p.m.trying:
-		p.of.try(api.HexColor(v.String))
+		p.of.try(colorOf(v))
 		p.code.show(v, p.start, api.NoLimits())
 	case !p.onPad:
 		p.letGo()
@@ -283,7 +283,7 @@ func (p *colorPicker) hold() {
 func (p *colorPicker) giveBack() {
 	p.shade, p.set = p.held.shade, p.held.set
 	_ = p.of.change(p.held.value)
-	p.of.try(api.HexColor(p.held.value.String))
+	p.of.try(colorOf(p.held.value))
 	p.code.show(p.held.value, p.start, api.NoLimits())
 	p.show()
 }

@@ -204,7 +204,7 @@ func (g *game) surround(w *space.World) {
 	if e := g.find(shown[scene.Surroundings]); e != nil {
 		around = *scene.ComponentsOf[scene.Surroundings](e)[0]
 	} else if g.dark {
-		around.Sky = "#000000"
+		around.Sky = api.HexBlack
 	}
 	w.Sky, w.Light = colorOr(around.Sky, graphics.White), brightness(around.Light, 1)
 	fog := colorOr(around.Fog, graphics.White)
@@ -217,7 +217,7 @@ func (g *game) surround(w *space.World) {
 			w.Sun.Reach = light.Reach
 		}
 	} else if g.daylight {
-		w.Sun = space.Sun{Way: api.Vec3{X: -0.4, Y: -1, Z: -0.6}.Unit(), Light: brightness("#ffffff", 1), Reach: 30}
+		w.Sun = space.Sun{Way: api.Vec3{X: -0.4, Y: -1, Z: -0.6}.Unit(), Light: brightness(api.HexWhite, 1), Reach: 30}
 	}
 }
 

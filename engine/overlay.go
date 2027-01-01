@@ -425,7 +425,7 @@ func (g *game) drawOverlays(target *graphics.Target, view scene.Matrix, lens len
 			o.runs = append(o.runs, run{l.color, len(o.ends)})
 		}
 	}
-	white, _ := g.plain.frame("#ffffff", "", unchanged)
+	white, _ := g.plain.frame(api.HexWhite, api.NoColor, unchanged)
 	strip := func(ends []api.Vec2, width float64, tint graphics.Tint) {
 		o.strips.Clear()
 		o.strips.Width = width

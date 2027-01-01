@@ -11,7 +11,7 @@ import (
 func tintOf(e *scene.Entity) graphics.Tint {
 	tint := graphics.White
 	for ; e != nil; e = e.Parent() {
-		if e.Transform.Tint == "" {
+		if !e.Transform.Tint.IsSet() {
 			continue
 		}
 		if c, err := parseColor(e.Transform.Tint); err == nil {

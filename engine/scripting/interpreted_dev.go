@@ -33,6 +33,7 @@ func init() {
 			"DataInUse":         reflect.ValueOf(api.DataInUse),
 			"UseData":           reflect.ValueOf(api.UseData),
 			"ParseColor":        reflect.ValueOf(api.ParseColor),
+			"NewHexColor":       reflect.ValueOf(api.NewHexColor),
 			"NewEntityID":       reflect.ValueOf(api.NewEntityID),
 			"MustEntityID":      reflect.ValueOf(api.MustEntityID),
 			"NewComponentName":  reflect.ValueOf(api.NewComponentName),

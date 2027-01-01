@@ -57,6 +57,13 @@ const (
 	ofScripts   = "Scripts"
 )
 
+// The colors that new components begin with. Those of a Surroundings are for a clear day.
+const (
+	shapeColor   api.HexColor = "#c8c8c8"
+	skyColor     api.HexColor = "#8fb8de"
+	ambientColor api.HexColor = "#9aa2b4"
+)
+
 // engineTypes is what EngineTypes returns.
 var engineTypes = func() *Catalogue {
 	c := &Catalogue{types: map[api.ComponentName]componentType{}}
@@ -71,11 +78,11 @@ var engineTypes = func() *Catalogue {
 	add(c, in2D, icon.Diamond, Projection{Right: api.Vec2{X: 1, Y: 0.5}, Down: api.Vec2{X: -1, Y: 0.5}}) // isometric
 	add(c, in3D, icon.Move3d, Transform3D{Scale: api.Vec3{X: 1, Y: 1, Z: 1}})
 	add(c, in3D, icon.Rotate3d, Facing{Turn: api.TurnUpright})
-	add(c, in3D, icon.Shapes, Shape{Form: api.FormBox, Size: api.Vec3{X: 1, Y: 1, Z: 1}, Color: "#c8c8c8"})
+	add(c, in3D, icon.Shapes, Shape{Form: api.FormBox, Size: api.Vec3{X: 1, Y: 1, Z: 1}, Color: shapeColor})
 	add(c, in3D, icon.Box, Model{Rate: 1})
-	add(c, in3D, icon.Sun, Light{Color: "#ffffff", Strength: 0.8, Shadows: true, Reach: 40})
+	add(c, in3D, icon.Sun, Light{Color: api.HexWhite, Strength: 0.8, Shadows: true, Reach: 40})
 	add(c, in3D, icon.Contrast, Shading{Lit: true, Shadow: true})
-	add(c, in3D, icon.CloudSun, Surroundings{Sky: "#8fb8de", Light: "#9aa2b4", Fog: "#8fb8de", FogStart: 20})
+	add(c, in3D, icon.CloudSun, Surroundings{Sky: skyColor, Light: ambientColor, Fog: skyColor, FogStart: 20})
 	add(c, in3D, icon.Camera, Camera3D{Angle: 45, Height: 10, Far: 200, Screen: true})
 	add(c, in3D, icon.PictureInPicture, View3D{Size: api.Vec2{X: 160, Y: 90}})
 	add(c, in2D, icon.Grid3x3, newTilemap())
@@ -253,7 +260,7 @@ func (c *Catalogue) Check(of *Component) error {
 			return fmt.Errorf("the %s of a %s must be one of %s, not %q", f.Name, of.Type, strings.Join(f.Shape.Choices, ", "), v.String())
 		}
 		if f.Shape.Color {
-			if err := api.HexColor(v.String()).Check(); err != nil {
+			if _, err := api.NewHexColor(v.String()); err != nil {
 				return fmt.Errorf("the %s of a %s: %w", f.Name, of.Type, err)
 			}
 		}

@@ -137,7 +137,7 @@ func (c *checker) value(path api.FieldPath, shape api.Shape, v api.Value) {
 	case shape.Refers.What == api.RefData && v.String != "" && !hasEntry(c.tables, shape.Refers.Entry(api.NewRefName(v.String))):
 		c.fail(path, "there is no %q in %s", v.String, shape.Refers.Table)
 	case shape.Color:
-		if err := api.HexColor(v.String).Check(); err != nil {
+		if _, err := api.NewHexColor(v.String); err != nil {
 			c.fail(path, "%v", err)
 		}
 	case len(shape.Choices) > 0 && v.String != "" && !slices.Contains(shape.Choices, v.String):

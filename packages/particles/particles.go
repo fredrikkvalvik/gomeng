@@ -79,11 +79,17 @@ func (Facing) Choices() []string {
 	return []string{string(FacingUpright), string(FacingAny), string(FacingFlight)}
 }
 
+// The colors of a new part. It goes from yellow to a red that cannot be seen.
+const (
+	firstColor    script.HexColor = "#ffcc00"
+	firstEndColor script.HexColor = "#ff330000"
+)
+
 // firstPart is what a new Effect has, and what the workbench adds, so that there is something to
 // see at once.
 func firstPart(in3D bool) Part {
 	p := Part{
-		Name: "sparks", Size: script.Vec2{X: 6, Y: 6}, Color: "#ffcc00", EndColor: "#ff330000", Glow: true,
+		Name: "sparks", Size: script.Vec2{X: 6, Y: 6}, Color: firstColor, EndColor: firstEndColor, Glow: true,
 		AtOnce: 30, Lifetime: 1, Direction: script.Vec3{Y: -1}, Spread: 180, Speed: 100,
 		Slowdown: 2, Facing: FacingAny, Randomness: 0.7,
 	}

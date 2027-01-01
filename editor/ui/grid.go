@@ -518,9 +518,9 @@ func (g *entryGrid) paintColor(r *fluidui.Renderer, box fluidui.Rect, key api.En
 	case g.tried.key == key && g.tried.field == field:
 		paintSwatch(r, box, g.tried.color)
 	case value.Kind == 0 && start.String != "":
-		r.WithOpacity(0.5, func() { paintSwatch(r, box, api.HexColor(start.String)) })
+		r.WithOpacity(0.5, func() { paintSwatch(r, box, colorOf(start)) })
 	default:
-		paintSwatch(r, box, api.HexColor(value.String))
+		paintSwatch(r, box, colorOf(value))
 	}
 }
 

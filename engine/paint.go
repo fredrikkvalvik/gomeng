@@ -109,7 +109,7 @@ func (g *game) visualOfSprite(s api.Sprite) *pictureVisual {
 	}
 	var v *pictureVisual
 	if !s.Image.IsSet() && !s.Shown().IsSet() {
-		white, _ := g.plain.frame("#ffffff", "", unchanged)
+		white, _ := g.plain.frame(api.HexWhite, api.NoColor, unchanged)
 		v = &pictureVisual{spriteVisual{image: white.image, style: g.style("").OfPlain()}, true}
 	} else {
 		if err := g.fetchSprite(&s); err != nil {

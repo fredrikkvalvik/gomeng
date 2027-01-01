@@ -475,7 +475,7 @@ func parse(name string, kind rowKind, text string) (v api.Value, err error) {
 		}
 	case colorRow:
 		v = api.Value{Kind: api.KindString, String: strings.TrimSpace(text)}
-		if err := api.HexColor(v.String).Check(); err != nil {
+		if _, err := api.NewHexColor(v.String); err != nil {
 			return v, fmt.Errorf("%s: %w", name, err)
 		}
 	default:

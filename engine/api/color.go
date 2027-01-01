@@ -14,6 +14,28 @@ type Color struct{ R, G, B, A float64 }
 // An empty one is not set. Scripts use script.HexColor.
 type HexColor string
 
+// NoColor is for a color that is not set.
+const NoColor HexColor = ""
+
+// The colors that the engine uses in several places.
+const (
+	HexWhite HexColor = "#ffffff"
+	HexBlack HexColor = "#000000"
+)
+
+// NewHexColor returns the color in a text, which can be empty. A text that is no color gives
+// NoColor and says what is wrong.
+func NewHexColor(text string) (HexColor, error) {
+	h := HexColor(text)
+	if err := h.Check(); err != nil {
+		return NoColor, err
+	}
+	return h, nil
+}
+
+// IsSet says if there is any color.
+func (h HexColor) IsSet() bool { return h != NoColor }
+
 // ParseColor reads a color as it is in files, such as #ffcc00, or #ffcc0080 for half of it to
 // see. Scripts use script.ParseColor.
 func ParseColor(text string) (Color, error) {
@@ -28,7 +50,7 @@ func ParseColor(text string) (Color, error) {
 
 // Check says what is wrong with the text. Nothing is, if it is empty.
 func (h HexColor) Check() error {
-	if h == "" {
+	if !h.IsSet() {
 		return nil
 	}
 	_, err := ParseColor(string(h))

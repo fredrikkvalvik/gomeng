@@ -14,8 +14,8 @@ const healthWidth = 12
 
 // The colors of the bar. It is red when there is little left.
 const (
-	healthy = "#63c74d"
-	weak    = "#e43b44"
+	healthy script.HexColor = "#63c74d"
+	weak    script.HexColor = "#e43b44"
 )
 
 // Enemy walks to the castle until it has no health left.

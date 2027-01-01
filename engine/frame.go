@@ -12,17 +12,19 @@ import (
 
 // What panels and buttons look like if nothing says how.
 const (
-	panelColor  = "#262b44"
-	buttonColor = "#3a4466"
-	borderColor = "#8b9bb4"
+	panelColor  api.HexColor = "#262b44"
+	buttonColor api.HexColor = "#3a4466"
+	borderColor api.HexColor = "#8b9bb4"
 )
 
 // markGap is how many pixels a mark is outside of what it is around.
 const markGap = 2
 
-// markColor is the color of the mark around a selected button whose look does not
-// change.
-const markColor = "#ffffff"
+// The mark around a selected button whose look does not change. The button shows through it.
+const (
+	markFill  api.HexColor = "#00000000"
+	markColor              = api.HexWhite
+)
 
 // faint is how much is left to see of what is disabled.
 const faint = 0.5
@@ -114,7 +116,7 @@ func (p plainFrames) frame(fill, border api.HexColor, shade func(color.NRGBA) co
 	}
 	inside = shade(inside)
 	outside := inside
-	if border != "" {
+	if border.IsSet() {
 		if outside, err = parseColor(border); err != nil {
 			return frame{}, false
 		}
@@ -150,7 +152,7 @@ func towards(gray float64) func(color.NRGBA) color.NRGBA {
 func (g *game) panelVisual(e *scene.Entity, p *scene.Panel) visual {
 	path, edge := p.Image, p.Edge
 	fill, border := p.Color, p.Border
-	if !path.IsSet() && fill == "" {
+	if !path.IsSet() && !fill.IsSet() {
 		if theme := g.theme(e, func(t *scene.Theme) bool { return t.PanelImage.IsSet() }); theme != nil {
 			path, edge = theme.PanelImage, theme.PanelEdge
 		} else {
@@ -188,7 +190,7 @@ func (g *game) imageFrame(path api.ImageRef, edge int, size api.Vec2) visual {
 func (g *game) buttonVisual(e *scene.Entity, b *scene.Button) visual {
 	look := scene.Theme{ButtonImage: b.Image, ButtonPointed: b.Pointed, ButtonHeld: b.Held, ButtonOff: b.Off, ButtonEdge: b.Edge}
 	fill, border := b.Color, b.Border
-	if !b.Image.IsSet() && fill == "" {
+	if !b.Image.IsSet() && !fill.IsSet() {
 		if theme := g.theme(e, func(t *scene.Theme) bool { return t.ButtonImage.IsSet() }); theme != nil {
 			look = *theme
 		} else {
@@ -209,7 +211,7 @@ func (g *game) buttonVisual(e *scene.Entity, b *scene.Button) visual {
 	var mark *frame
 	if g.inMenu(e) { // only one button is lit, whatever else the pointer is on
 		if pointed = g.selected() == e.ID(); pointed && !look.ButtonPointed.IsSet() {
-			if f, ok := g.plain.frame("#00000000", markColor, unchanged); ok {
+			if f, ok := g.plain.frame(markFill, markColor, unchanged); ok {
 				mark = &f
 			}
 		}
@@ -273,9 +275,9 @@ func (g *game) themed(e *scene.Entity, words *scene.Text) *scene.Text {
 			full.Size = t.TextSize
 		}
 	}
-	if full.Color == "" {
-		full.Color = "#ffffff"
-		if t := g.theme(e, func(t *scene.Theme) bool { return t.TextColor != "" }); t != nil {
+	if !full.Color.IsSet() {
+		full.Color = api.HexWhite
+		if t := g.theme(e, func(t *scene.Theme) bool { return t.TextColor.IsSet() }); t != nil {
 			full.Color = t.TextColor
 		}
 	}

@@ -71,16 +71,23 @@ func swatchIn(cell fluidui.Rect) fluidui.Rect {
 // shownColor returns the color that the user sees in a colorRow: the one that is typed, if it is
 // one already. faint says that it is only what the field starts with.
 func (f *field) shownColor() (shown api.HexColor, faint bool) {
-	text, hint := f.inputs[0].text.Get(), f.inputs[0].hint.Get()
-	if text == "" {
-		return api.HexColor(hint), hint != ""
+	typed, err := api.NewHexColor(f.inputs[0].text.Get())
+	if err != nil {
+		f.mu.Lock()
+		defer f.mu.Unlock()
+		return colorOf(f.current()), false
 	}
-	if api.HexColor(text).Check() == nil {
-		return api.HexColor(text), false
+	if typed.IsSet() {
+		return typed, false
 	}
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	return api.HexColor(f.current().String), false
+	start, _ := api.NewHexColor(f.inputs[0].hint.Get())
+	return start, start.IsSet()
+}
+
+// colorOf returns the color in a value. It is not set if there is none, or if it is no color.
+func colorOf(v api.Value) api.HexColor {
+	h, _ := api.NewHexColor(v.String)
+	return h
 }
 
 // colorElement shows a color and its text. A click on the color opens the picker.

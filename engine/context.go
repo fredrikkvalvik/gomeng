@@ -147,7 +147,7 @@ func (e scriptEntity) SetTint(c api.Color) {
 	e.game.changes()
 	e.entity.Transform.Tint = c.Hex()
 	if c == (api.Color{R: 1, G: 1, B: 1, A: 1}) {
-		e.entity.Transform.Tint = "" // white changes nothing, so it needs no place in the file
+		e.entity.Transform.Tint = api.NoColor // white changes nothing, so it needs no place in the file
 	}
 }
 

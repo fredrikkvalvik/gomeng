@@ -49,7 +49,7 @@ func encodeTOML(doc Document) []byte {
 		if e.Transform.Hidden {
 			w.Field("hidden", "true")
 		}
-		if e.Transform.Tint != "" {
+		if e.Transform.Tint.IsSet() {
 			w.Field("tint", toml.String(string(e.Transform.Tint)))
 		}
 		w.Fields(e.Unknown)
