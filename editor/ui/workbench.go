@@ -200,7 +200,7 @@ func (m *workbench) addPanel(v panelView) { m.panels.add(v) }
 
 // addCommands registers commands that are about the whole window, in a menu of the menu bar.
 // Their shortcuts work while this window has the focus.
-func (m *workbench) addCommands(menu string, all ...command) {
+func (m *workbench) addCommands(menu menuName, all ...command) {
 	m.commands.on(wholeWindow, in(menu, all)...)
 }
 

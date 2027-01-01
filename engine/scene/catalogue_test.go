@@ -43,7 +43,7 @@ func TestComponentsHaveNoStructsInside(t *testing.T) {
 }
 
 func TestSizesHaveAGizmo(t *testing.T) {
-	gizmos := map[string]string{}
+	gizmos := map[string]api.Gizmo{}
 	for _, name := range EngineTypes().Names() {
 		for _, f := range EngineTypes().Fields(name) {
 			if f.Gizmo != "" {
@@ -51,7 +51,7 @@ func TestSizesHaveAGizmo(t *testing.T) {
 			}
 		}
 	}
-	assert.Equal(t, map[string]string{"Panel.Size": "pixels", "Shape.Size": "size", "Button.Size": "pixels", "Area.Size": "pixels", "View3D.Size": "pixels"}, gizmos)
+	assert.Equal(t, map[string]api.Gizmo{"Panel.Size": "pixels", "Shape.Size": "size", "Button.Size": "pixels", "Area.Size": "pixels", "View3D.Size": "pixels"}, gizmos)
 }
 
 // A script gets a copy of a component. What a slice or a map points to would be

@@ -498,10 +498,10 @@ func (p *gripped) draws() bool {
 // draw handles the pointer while a tool wants what is drawn. in is on the surface, and at the
 // same on the game's screen. A click is a stroke with one place, unless it is on something that
 // can be selected.
-func (p *gripped) draw(phase string, in, at api.Vec2) {
+func (p *gripped) draw(phase surfacePhase, in, at api.Vec2) {
 	d := &p.drawing
 	switch s := d.stroke; {
-	case phase == "down" && s == nil:
+	case phase == pointerDown && s == nil:
 		p.mu.Lock()
 		v, _ := p.drawn()
 		p.mu.Unlock()
@@ -510,7 +510,7 @@ func (p *gripped) draw(phase string, in, at api.Vec2) {
 		d.stroke, d.points = &toolStroke{box: v.box, from: in, mark: mark, line: line && mark.name == "", begin: mark.name, to: mark.name}, []api.Vec2{at}
 	case s != nil && !s.done:
 		if !s.moved && distance(in, s.from) < clickSlack {
-			if phase != "up" {
+			if phase != pointerUp {
 				return
 			}
 			d.stroke = nil
@@ -533,7 +533,7 @@ func (p *gripped) draw(phase string, in, at api.Vec2) {
 			s.to = p.spotAt(in).name
 			s.moved = true
 		}
-		s.done = phase == "up"
+		s.done = phase == pointerUp
 	case s == nil:
 		d.points = []api.Vec2{at} // only the newest counts
 	}
@@ -573,10 +573,10 @@ type boxDrag struct {
 }
 
 // selectWith handles the pointer where a drag draws a box to select with.
-func (p *gripped) selectWith(phase string, in api.Vec2) {
+func (p *gripped) selectWith(phase surfacePhase, in api.Vec2) {
 	d := &p.drawing
 	switch b := d.box; {
-	case phase == "down":
+	case phase == pointerDown:
 		mark := p.spotAt(in)
 		_, _, line := p.lineAt(in)
 		d.box = &boxDrag{from: in, to: in, mark: mark, line: line && mark.name == ""}
@@ -584,7 +584,7 @@ func (p *gripped) selectWith(phase string, in api.Vec2) {
 		p.hover(in)
 	default:
 		b.to, b.moved, p.stale = in, b.moved || distance(in, b.from) >= clickSlack, true
-		if phase != "up" {
+		if phase != pointerUp {
 			return
 		}
 		d.box = nil

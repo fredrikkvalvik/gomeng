@@ -18,7 +18,7 @@ type panelView struct {
 	gone        func() // called when no panel has it any more; can be nil
 	// home is the panel where it opens when it is in none. Without one, addPanel gives it
 	// the next, and it can be there from the start.
-	home string
+	home panelName
 }
 
 // The names of the views that are always there, for the settings. A table of data has its own
@@ -32,14 +32,18 @@ const (
 	tableViews    = "data/"
 )
 
+// panelName says which panel is meant. It is also the ID of its element.
+type panelName string
+
 // The panels are around what is open, which is in the middle.
 const (
-	leftPanel   = "left"
-	rightPanel  = "right"
-	bottomPanel = "bottom"
+	noPanel     panelName = ""
+	leftPanel   panelName = "left"
+	rightPanel  panelName = "right"
+	bottomPanel panelName = "bottom"
 )
 
-var panelNames = []string{leftPanel, rightPanel, bottomPanel}
+var panelNames = [3]panelName{leftPanel, rightPanel, bottomPanel}
 
 const (
 	panesID  = "panes"  // the panels at the sides, and what is between them
@@ -98,7 +102,7 @@ func (p *panels) follow(settings session.LayoutSettings) {
 
 // add is addPanel of the workbench.
 func (p *panels) add(v panelView) {
-	if v.home == "" {
+	if v.home == noPanel {
 		v.home = panelNames[p.next%len(panelNames)]
 		p.next++
 		if at := panelIn(&p.first, v.home); at.View == "" {
@@ -115,14 +119,15 @@ func (p *panels) also(more fluidui.Ref[[]panelView]) {
 }
 
 // panelIn returns one of the panels of a layout, by its name.
-func panelIn(l *session.Layout, name string) *session.Panel {
+func panelIn(l *session.Layout, name panelName) *session.Panel {
 	switch name {
 	case leftPanel:
 		return &l.Left
 	case rightPanel:
 		return &l.Right
+	default:
+		return &l.Bottom
 	}
-	return &l.Bottom
 }
 
 // change makes a new layout of the one there is, and remembers it.
@@ -143,32 +148,32 @@ func (p *panels) set(l session.Layout) {
 	}
 }
 
-// whereIs returns the panel that has a view, or nothing. It can be hidden.
-func (p *panels) whereIs(view string) string {
+// whereIs returns the panel that has a view, or noPanel. It can be hidden.
+func (p *panels) whereIs(view string) panelName {
 	l := p.layout.Get()
 	for _, name := range panelNames {
 		if panelIn(&l, name).View == view {
 			return name
 		}
 	}
-	return ""
+	return noPanel
 }
 
 func (p *panels) shows(view string) bool {
 	l, at := p.layout.Get(), p.whereIs(view)
-	return at != "" && !panelIn(&l, at).Hidden
+	return at != noPanel && !panelIn(&l, at).Hidden
 }
 
 // choose puts a view in a panel. If another one has it, they swap, because a view is only in
 // one place.
-func (p *panels) choose(panel, view string) {
+func (p *panels) choose(panel panelName, view string) {
 	if p.choosing != nil {
 		p.choosing(view)
 	}
 	from := p.whereIs(view)
 	p.change(func(l *session.Layout) {
 		to := panelIn(l, panel)
-		if from != "" {
+		if from != noPanel {
 			panelIn(l, from).View = to.View
 		}
 		to.View = view
@@ -178,7 +183,7 @@ func (p *panels) choose(panel, view string) {
 // reveal makes sure that a view can be seen.
 func (p *panels) reveal(view string) {
 	at := p.whereIs(view)
-	if at == "" {
+	if at == noPanel {
 		i := slices.IndexFunc(p.views.Get(), func(v panelView) bool { return v.name == view })
 		if i < 0 {
 			return
@@ -198,7 +203,7 @@ func (p *panels) toggleView(view string) {
 	}
 }
 
-func (p *panels) toggle(panel string) {
+func (p *panels) toggle(panel panelName) {
 	p.change(func(l *session.Layout) { panelIn(l, panel).Hidden = !panelIn(l, panel).Hidden })
 }
 
@@ -206,18 +211,18 @@ func (p *panels) toggle(panel string) {
 func (p *panels) element(middle fluidui.Element) fluidui.Element {
 	side := fluidui.ResizablePanelOptions{MinSize: 10, MaxSize: 60}
 	centre := fluidui.NewResizable(fluidui.ResizableProps{
-		Options:  fluidui.ResizableOptions{Vertical: true, Panels: map[string]fluidui.ResizablePanelOptions{middleID: {MinSize: 15}, bottomPanel: {MinSize: 10}}},
+		Options:  fluidui.ResizableOptions{Vertical: true, Panels: map[string]fluidui.ResizablePanelOptions{middleID: {MinSize: 15}, string(bottomPanel): {MinSize: 10}}},
 		OnCommit: p.resized,
 	}, middle.ID(middleID), p.panel(bottomPanel)).ID(centreID)
 	all := fluidui.NewResizable(fluidui.ResizableProps{
-		Options:  fluidui.ResizableOptions{Panels: map[string]fluidui.ResizablePanelOptions{leftPanel: side, centreID: {MinSize: 20}, rightPanel: side}},
+		Options:  fluidui.ResizableOptions{Panels: map[string]fluidui.ResizablePanelOptions{string(leftPanel): side, centreID: {MinSize: 20}, string(rightPanel): side}},
 		OnCommit: p.resized,
 	}, p.panel(leftPanel), centre, p.panel(rightPanel)).ID(panesID)
 	all = inFrames(all, func(ui *fluidui.UI) bool {
 		p.letEdgesPass(ui)
 		return false
 	}, nil)
-	shown := map[string]panelView{} // what each panel has now
+	shown := map[panelName]panelView{} // what each panel has now
 	all = bind(all, fluidui.Computed2(p.layout, p.views, inPanels), fluidui.Target[[3]string]{
 		Name: "views", OneWay: true,
 		Apply: func(ui *fluidui.UI, _ *fluidui.Widget, wanted [3]string) error { return p.fill(ui, shown, wanted) },
@@ -234,13 +239,17 @@ func (p *panels) element(middle fluidui.Element) fluidui.Element {
 // letEdgesPass makes what is around an edge ignore the pointer while that is dragged.
 // Otherwise a surface below the pointer, such as the scene, takes the drag and its release.
 func (p *panels) letEdgesPass(ui *fluidui.UI) {
-	has := "" // the panel that the edge is in, if it is in one
+	has := noPanel // the one that the edge is in, if it is in one
 	if strings.HasPrefix(ui.Focused(), inspectorPartsID) {
 		has = p.whereIs(inspectorView)
 	}
-	for _, name := range append([]string{middleID, previewPaneID, inspectorID}, panelNames...) {
-		if w, ok := ui.Lookup(name); ok {
-			w.Inert = name != has && dragsEdge(ui)
+	ids := []string{middleID, previewPaneID, inspectorID}
+	for _, panel := range panelNames {
+		ids = append(ids, string(panel))
+	}
+	for _, id := range ids {
+		if w, ok := ui.Lookup(id); ok {
+			w.Inert = id != string(has) && dragsEdge(ui)
 		}
 	}
 }
@@ -252,8 +261,8 @@ func dragsEdge(ui *fluidui.UI) bool {
 	return edge == ui.Hovered() && slices.ContainsFunc(edgesOf, func(id string) bool { return strings.HasPrefix(edge, id+"::handle:") })
 }
 
-func (p *panels) panel(name string) fluidui.Element {
-	return fluidui.FlexColumn().ID(name).BindVisible(fluidui.Computed(p.layout, func(l session.Layout) bool { return !panelIn(&l, name).Hidden }))
+func (p *panels) panel(name panelName) fluidui.Element {
+	return fluidui.FlexColumn().ID(string(name)).BindVisible(fluidui.Computed(p.layout, func(l session.Layout) bool { return !panelIn(&l, name).Hidden }))
 }
 
 // noView is for a panel whose view is not there, such as a table that the game no longer has.
@@ -276,8 +285,8 @@ func inPanels(l session.Layout, views []panelView) (shown [3]string) {
 
 // fill gives the panels their views. All that must go goes first, because a view that moves
 // has the same IDs in its new place.
-func (p *panels) fill(ui *fluidui.UI, shown map[string]panelView, wanted [3]string) error {
-	part := func(panel string) string { return panel + "/view" }
+func (p *panels) fill(ui *fluidui.UI, shown map[panelName]panelView, wanted [3]string) error {
+	part := func(panel panelName) string { return string(panel) + "/view" }
 	for i, panel := range panelNames {
 		if shown[panel].name == wanted[i] || shown[panel].name == "" {
 			continue
@@ -296,7 +305,7 @@ func (p *panels) fill(ui *fluidui.UI, shown map[string]panelView, wanted [3]stri
 		}
 		v := p.named(wanted[i])
 		shown[panel] = v
-		if err := ui.AddChildTree(panel, p.view(ui, panel, v).ID(part(panel)).AccessibleName(v.title)); err != nil {
+		if err := ui.AddChildTree(string(panel), p.view(ui, panel, v).ID(part(panel)).AccessibleName(v.title)); err != nil {
 			return err
 		}
 	}
@@ -313,15 +322,15 @@ func (p *panels) named(name string) panelView {
 }
 
 // view is a view below its title, which is the menu for choosing another.
-func (p *panels) view(ui *fluidui.UI, panel string, v panelView) fluidui.Element {
+func (p *panels) view(ui *fluidui.UI, panel panelName, v panelView) fluidui.Element {
 	menu := fluidui.NewDropdownMenu(v.title, fluidui.DropdownMenuProps{Variant: fluidui.Ghost, OnAction: func(view string) {
 		ui.Post(func() { p.choose(panel, view) }) // which takes this menu away
-	}}).ID(panel + "/menu").Icon("chevron-down").Height(fluidui.Px(rowHeight)).BindOptions(fluidui.Computed(p.views, viewChoices))
+	}}).ID(string(panel) + "/menu").Icon("chevron-down").Height(fluidui.Px(rowHeight)).BindOptions(fluidui.Computed(p.views, viewChoices))
 	head := []fluidui.Element{menu, fluidui.FlexRow().Grow(1)}
 	if v.controls != nil {
 		head = append(head, v.controls()...)
 	}
-	head = append(head, iconButton(panel+"/hide", "x", "Hide this panel", func() { ui.Post(func() { p.toggle(panel) }) }))
+	head = append(head, iconButton(string(panel)+"/hide", "x", "Hide this panel", func() { ui.Post(func() { p.toggle(panel) }) }))
 	parts := []fluidui.Element{
 		fluidui.FlexRow(head...).Gap(space).Padding(0, space).Align(fluidui.AlignCenter).Height(fluidui.Px(rowHeight + 2*space)).NoShrink(),
 		line(),
@@ -345,11 +354,11 @@ func viewChoices(views []panelView) (options []fluidui.SelectOption) {
 // resize gives the panels the sizes of the layout. The middle has the rest.
 func (p *panels) resize(ui *fluidui.UI) {
 	l := p.layout.Get()
-	apply := func(group, rest string, panels ...string) {
+	apply := func(group, rest string, panels ...panelName) {
 		sizes, left := map[string]float64{}, 100.
 		for _, name := range panels {
 			if at := panelIn(&l, name); !at.Hidden {
-				sizes[name] = at.Size
+				sizes[string(name)] = at.Size
 				left -= at.Size
 			}
 		}
@@ -372,10 +381,9 @@ func (p *panels) resized(sizes []fluidui.ResizablePanelSize) {
 	p.change(func(l *session.Layout) {
 		for _, s := range sizes {
 			size := float64(int(s.Size*10+0.5)) / 10
-			switch {
-			case slices.Contains(panelNames, s.ID):
-				panelIn(l, s.ID).Size = size
-			case s.ID == previewPaneID:
+			if panel := panelName(s.ID); slices.Contains(panelNames[:], panel) {
+				panelIn(l, panel).Size = size
+			} else if s.ID == previewPaneID {
 				l.Preview = size
 			}
 		}
@@ -384,8 +392,8 @@ func (p *panels) resized(sizes []fluidui.ResizablePanelSize) {
 
 // panelButtons show and hide the panels.
 func panelButtons(m *workbench) fluidui.Element {
-	button := func(name, title string) fluidui.Element {
-		return iconButton("toggle-"+name, "panel-"+name, title, func() { m.panels.toggle(name) })
+	button := func(name panelName, title string) fluidui.Element {
+		return iconButton("toggle-"+string(name), "panel-"+string(name), title, func() { m.panels.toggle(name) })
 	}
 	return fluidui.FlexRow(button(leftPanel, "Left panel"), button(bottomPanel, "Bottom panel"), button(rightPanel, "Right panel")).
 		Gap(space).NoShrink().BindVisible(m.hasProject)

@@ -54,7 +54,7 @@ func newViewControls(m *workbench, id string, of viewed) *viewControls {
 // around puts the controls on a surface. pointer gets what the pointer does on it and if Shift was
 // down at a press, or is nil if the surface sees to that itself. in3D says if it shows a 3D world,
 // and shown if there is anything to look at.
-func (v *viewControls) around(surface fluidui.Element, pointer func(event fluidui.SurfacePointer, shift bool), in3D, shown fluidui.Ref[bool]) fluidui.Element {
+func (v *viewControls) around(surface fluidui.Element, pointer func(event surfaceEvent, shift bool), in3D, shown fluidui.Ref[bool]) fluidui.Element {
 	v.surface = surface.Widget
 	all, edge, free := fluidui.Px(0), fluidui.Px(space), fluidui.Length{}
 	flat := fluidui.Computed(in3D, func(in3D bool) bool { return !in3D })
@@ -91,6 +91,29 @@ func (v *viewControls) isUnder(ui *fluidui.UI) bool {
 	return at == v.id || at == v.glassID()
 }
 
+// surfacePhase says what the pointer does in a surfaceEvent.
+type surfacePhase string
+
+// The phases, as FluidUI names them.
+const (
+	pointerDown   surfacePhase = "down"
+	pointerMove   surfacePhase = "move" // with or without the button
+	pointerUp     surfacePhase = "up"
+	pointerLeave  surfacePhase = "leave"  // without a place
+	pointerCancel surfacePhase = "cancel" // something else has taken the pointer
+)
+
+// surfaceEvent is what the pointer does on a surface, and where.
+type surfaceEvent struct {
+	phase surfacePhase
+	api.Vec2
+}
+
+// onSurface gives a surface what FluidUI tells it about the pointer.
+func onSurface(pointer func(event surfaceEvent)) func(fluidui.SurfacePointer) {
+	return func(e fluidui.SurfacePointer) { pointer(surfaceEvent{surfacePhase(e.Phase), api.Vec2{X: e.X, Y: e.Y}}) }
+}
+
 // glass lies over a surface and gets what the pointer does there, because FluidUI does not tell
 // a surface which keys are down at a press. Nobody sees it, and the keys are still for the
 // surface. A press and the drag after it come to held. Where the pointer rests is looked up in
@@ -98,7 +121,7 @@ func (v *viewControls) isUnder(ui *fluidui.UI) bool {
 // element that takes what it does.
 type glass struct {
 	of      *viewControls
-	pointer func(event fluidui.SurfacePointer, shift bool)
+	pointer func(event surfaceEvent, shift bool)
 	down    bool
 	over    bool     // the pointer is on it, with no button down
 	at      api.Vec2 // where it was then
@@ -106,21 +129,20 @@ type glass struct {
 
 // held is for a press, and for what the pointer does until the button is up.
 func (g *glass) held(event fluidui.PointerEvent) bool {
-	at := fluidui.SurfacePointer{X: event.X, Y: event.Y}
+	at := surfaceEvent{X: event.X, Y: event.Y}
 	switch event.Phase {
 	case fluidui.PointerPress:
-		at.Phase, g.down = "down", true
+		at.phase, g.down = pointerDown, true
 		if ui := g.of.m.ui.Load(); ui != nil {
 			ui.RestoreFocus(g.of.id)
 		}
 	case fluidui.PointerMove:
-		at.Phase = "move"
+		at.phase = pointerMove
 	case fluidui.PointerRelease:
-		at.Phase, g.down = "up", false
+		at.phase, g.down = pointerUp, false
 	case fluidui.PointerCancel:
-		at.Phase, g.down = "cancel", false
+		at.phase, g.down = pointerCancel, false
 	}
-	at.Down = g.down
 	g.pointer(at, event.Modifiers.Shift)
 	return true
 }
@@ -138,7 +160,7 @@ func (g *glass) rests(ui *fluidui.UI) bool {
 			return false
 		}
 		g.over = false
-		g.pointer(fluidui.SurfacePointer{Phase: "leave"}, false)
+		g.pointer(surfaceEvent{phase: pointerLeave}, false)
 		return true
 	}
 	x, y := ui.PointerPosition()
@@ -147,7 +169,7 @@ func (g *glass) rests(ui *fluidui.UI) bool {
 		return false
 	}
 	g.over, g.at = true, at
-	g.pointer(fluidui.SurfacePointer{Phase: "move", X: at.X, Y: at.Y}, false)
+	g.pointer(surfaceEvent{pointerMove, at}, false)
 	return true
 }
 
@@ -215,18 +237,18 @@ func (v *viewControls) take(at api.Vec2) { v.dragged = &at }
 
 // drag moves the view if the pointer does that now. It returns false if the event is for
 // the surface.
-func (v *viewControls) drag(event fluidui.SurfacePointer) bool {
-	at := api.Vec2{X: event.X, Y: event.Y}
+func (v *viewControls) drag(event surfaceEvent) bool {
+	at := event.Vec2
 	switch {
-	case event.Phase == "down" && (v.held || v.hand.Get()):
+	case event.phase == pointerDown && (v.held || v.hand.Get()):
 		v.dragged = &at
 	case v.dragged == nil:
 		return false
-	case event.Phase == "move" || event.Phase == "up":
+	case event.phase == pointerMove || event.phase == pointerUp:
 		v.move(api.Vec2{X: at.X - v.dragged.X, Y: at.Y - v.dragged.Y})
 		v.dragged = &at
 	}
-	if event.Phase == "up" || event.Phase == "cancel" {
+	if event.phase == pointerUp || event.phase == pointerCancel {
 		v.dragged = nil
 	}
 	return true

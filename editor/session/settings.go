@@ -62,18 +62,20 @@ type Snapping struct {
 
 // Colors says how the picker for a color looks.
 type Colors struct {
-	Numbers string `toml:"numbers"` // one of ColorWays
+	Numbers ColorWay `toml:"numbers"`
 }
+
+// ColorWay is a way to write a color as numbers.
+type ColorWay string
 
 // The ways to write a color as numbers.
 const (
-	RGBA = "rgba"
-	HSLA = "hsla"
+	RGBA ColorWay = "rgba"
+	HSLA ColorWay = "hsla"
 )
 
-// ColorWays are the ways to write a color as numbers, and the first one is what counts until
-// somebody chooses.
-var ColorWays = []string{RGBA, HSLA}
+// ColorWays are all of them, and the first one is what counts until somebody chooses.
+var ColorWays = []ColorWay{RGBA, HSLA}
 
 // LayoutSettings are those for the layout of one kind of window.
 type LayoutSettings struct {

@@ -408,16 +408,16 @@ func (p *previewPanel) write(r *fluidui.Renderer, bounds fluidui.Rect, text stri
 }
 
 // pointer drags the grips, and looks around with a drag anywhere else.
-func (p *previewPanel) pointer(event fluidui.SurfacePointer, shift bool) {
-	in := api.Vec2{X: event.X, Y: event.Y}
+func (p *previewPanel) pointer(event surfaceEvent, shift bool) {
+	in := event.Vec2
 	switch {
 	case p.controls.drag(event):
 		return
-	case event.Phase == "leave":
+	case event.phase == pointerLeave:
 		p.leave() // it has no coordinates
 		p.leaveTool()
 		return
-	case event.Phase == "cancel":
+	case event.phase == pointerCancel:
 		p.cancel()
 		return
 	case p.shown.scale == 0:
@@ -429,30 +429,30 @@ func (p *previewPanel) pointer(event fluidui.SurfacePointer, shift bool) {
 	if old && p.held == nil {
 		return // it is a picture of what was here before
 	}
-	if event.Phase == "down" {
+	if event.phase == pointerDown {
 		p.drawing.adds = shift
 	}
 	at := p.shown.toScreen(event.X, event.Y)
 	if p.drawing.stroke != nil || p.held == nil && p.draws() && p.gripAt(in) == nil {
 		p.leave()
-		if event.Phase == "down" && p.m.clicks.isDouble(previewID) && p.pressLine(in, true) {
+		if event.phase == pointerDown && p.m.clicks.isDouble(previewID) && p.pressLine(in, true) {
 			return
 		}
-		p.draw(event.Phase, in, at)
+		p.draw(event.phase, in, at)
 		return
 	}
 	p.leaveTool()
-	if event.Phase == "down" {
+	if event.phase == pointerDown {
 		if p.m.clicks.isDouble(previewID) && p.gripAt(in) == nil && p.pressLine(in, true) {
 			return
 		}
 	}
 	switch {
 	case p.drawing.box != nil:
-		p.selectWith(event.Phase, in)
+		p.selectWith(event.phase, in)
 	case p.held != nil:
 		p.pull(in, at)
-		if event.Phase == "up" {
+		if event.phase == pointerUp {
 			ofTool := p.held != nil && p.held.putBack != nil
 			if p.held != nil {
 				p.letGo()
@@ -463,13 +463,13 @@ func (p *previewPanel) pointer(event fluidui.SurfacePointer, shift bool) {
 			p.hover(in)
 		}
 	case p.in3D.Get():
-		p.lookWith(event.Phase, in, at)
-		if event.Phase == "down" {
+		p.lookWith(event.phase, in, at)
+		if event.phase == pointerDown {
 			p.chooseMark()
 		}
-	case event.Phase == "down" && !p.grab(in, at) && p.boxes():
-		p.selectWith(event.Phase, in)
-	case event.Phase == "down":
+	case event.phase == pointerDown && !p.grab(in, at) && p.boxes():
+		p.selectWith(event.phase, in)
+	case event.phase == pointerDown:
 		p.chooseMark()
 		if p.held == nil {
 			p.controls.take(in)

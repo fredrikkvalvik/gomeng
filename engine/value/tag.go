@@ -94,7 +94,7 @@ func (s *Shapes) aroundOf(of reflect.Type, f reflect.StructField) api.FieldName 
 	}
 	middle, ok := of.FieldByName(around)
 	switch {
-	case f.Tag.Get("gizmo") != api.GizmoSize:
+	case f.Tag.Get("gizmo") != string(api.GizmoSize):
 		s.Problems = append(s.Problems, fmt.Sprintf("%s.%s: the tag around is only for the gizmo %s", of.Name(), f.Name, api.GizmoSize))
 	case !ok || middle.Type != f.Type || around == f.Name:
 		s.Problems = append(s.Problems, fmt.Sprintf("%s.%s: the tag around must name another Vec2, not %q", of.Name(), f.Name, around))
@@ -127,25 +127,23 @@ func (s *Shapes) isOptional(of reflect.Type, f reflect.StructField, shape api.Sh
 
 // gizmoOf returns the gizmo that the tag of a field asks for, or notes why it cannot
 // have it.
-func (s *Shapes) gizmoOf(of reflect.Type, f reflect.StructField, shape api.Shape) string {
-	gizmo, tagged := f.Tag.Lookup("gizmo")
+func (s *Shapes) gizmoOf(of reflect.Type, f reflect.StructField, shape api.Shape) api.Gizmo {
+	tag, tagged := f.Tag.Lookup("gizmo")
 	if !tagged {
-		return ""
+		return api.NoGizmo
 	}
-	var fits bool
-	var needs string
-	switch gizmo {
-	case api.GizmoRadius:
+	gizmo, err := api.NewGizmo(tag)
+	if err != nil {
+		s.Problems = append(s.Problems, fmt.Sprintf("%s.%s: %v", of.Name(), f.Name, err))
+		return api.NoGizmo
+	}
+	fits, needs := shape.Vec2, "a Vec2"
+	if gizmo == api.GizmoRadius {
 		fits, needs = shape.Kind == api.KindFloat, "a float64"
-	case api.GizmoBox, api.GizmoPoint, api.GizmoSize:
-		fits, needs = shape.Vec2, "a Vec2"
-	default:
-		s.Problems = append(s.Problems, fmt.Sprintf("%s.%s: there is no gizmo %q", of.Name(), f.Name, gizmo))
-		return ""
 	}
 	if !fits {
 		s.Problems = append(s.Problems, fmt.Sprintf("%s.%s: the gizmo %s is for %s", of.Name(), f.Name, gizmo, needs))
-		return ""
+		return api.NoGizmo
 	}
 	return gizmo
 }

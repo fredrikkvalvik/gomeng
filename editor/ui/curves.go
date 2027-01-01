@@ -164,7 +164,7 @@ func (c *curveEditor) toggle() {
 // element is the large picture, with what can be done to it.
 func (c *curveEditor) element() fluidui.Element {
 	surface := fluidui.NewEmbeddedSurface(fluidui.EmbeddedSurfaceProps{
-		Paint: c.paint, Pointer: c.pointer, Key: c.key,
+		Paint: c.paint, Pointer: onSurface(c.pointer), Key: c.key,
 	}).ID(c.id + "/curve").AccessibleName("Curve of " + c.name).Height(fluidui.Px(curveHeight)).Width(fluidui.Percent(100))
 	surface = inFrames(surface, func(*fluidui.UI) bool { return c.stale }, nil)
 	surface = bind(surface, c.curve, fluidui.Target[api.Curve]{
@@ -249,13 +249,13 @@ func (c *curveEditor) arrange() {
 	}
 }
 
-func (c *curveEditor) pointer(event fluidui.SurfacePointer) {
+func (c *curveEditor) pointer(event surfaceEvent) {
 	if c.readOnly {
 		return
 	}
 	c.arrange()
 	switch {
-	case event.Phase == "down":
+	case event.phase == pointerDown:
 		at := c.pointAt(event.X, event.Y)
 		if c.m.clicks.isDouble(c.id) && at < 0 {
 			c.add(c.view.point(event.X, event.Y))
@@ -263,14 +263,14 @@ func (c *curveEditor) pointer(event fluidui.SurfacePointer) {
 		}
 		c.choose(at)
 		if at >= 0 {
-			c.drag = &curveDrag{curve: slices.Clone(c.now()), view: c.view, from: api.Vec2{X: event.X, Y: event.Y}}
+			c.drag = &curveDrag{curve: slices.Clone(c.now()), view: c.view, from: event.Vec2}
 		}
 	case c.drag == nil:
-	case event.Phase == "cancel":
+	case event.phase == pointerCancel:
 		c.putBack()
 	default:
 		c.pull(event.X, event.Y)
-		if event.Phase == "up" {
+		if event.phase == pointerUp {
 			c.letGo()
 		}
 	}

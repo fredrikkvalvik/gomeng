@@ -23,7 +23,7 @@ import (
 type command struct {
 	id, label string                // the ID stays the same
 	labelOf   func(of thing) string // in place of the label, if it depends on the thing
-	menu      string                // of the menu bar, for one that is about the whole window
+	menu      menuName              // of the menu bar, for one that is about the whole window
 	keys      shortcut
 	do        func(of thing)
 	named     func(of thing, name string) error // see takes
@@ -82,7 +82,7 @@ func (c *commands) about(k kind) []command {
 }
 
 // replace puts others in place of the window's commands in a menu.
-func (c *commands) replace(menu string, all []command) {
+func (c *commands) replace(menu menuName, all []command) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	kept := slices.DeleteFunc(slices.Clone(c.by[wholeWindow]), func(c command) bool { return c.menu == menu })
@@ -90,30 +90,33 @@ func (c *commands) replace(menu string, all []command) {
 }
 
 // in puts commands in a menu of the menu bar.
-func in(menu string, all []command) []command {
+func in(menu menuName, all []command) []command {
 	for i := range all {
 		all[i].menu = menu
 	}
 	return all
 }
 
+// menuName is a menu of the menu bar, by what the user reads there.
+type menuName string
+
 // The menus of the menu bar. The overlays and the panels are at the end of the menu View, and the
 // menu of the game's own workbench has the name of that.
 const (
-	fileMenu    = "File"
-	editMenu    = "Edit"
-	viewMenu    = "View"
-	overlayMenu = "Overlays"
-	panelMenu   = "Panels"
-	entityMenu  = "Entity"
-	entryMenu   = "Data"
-	ownMenu     = "own"
+	fileMenu    menuName = "File"
+	editMenu    menuName = "Edit"
+	viewMenu    menuName = "View"
+	overlayMenu menuName = "Overlays"
+	panelMenu   menuName = "Panels"
+	entityMenu  menuName = "Entity"
+	entryMenu   menuName = "Data"
+	ownMenu     menuName = "own"
 )
 
 // thingMenu is a menu of the menu bar with the commands for a kind of thing, except those that
 // an earlier one has already.
 type thingMenu struct {
-	name string
+	name menuName
 	of   kind
 }
 
@@ -163,7 +166,7 @@ func (m *workbench) rowCommands() {
 }
 
 // menuItemsIn returns what a menu of the menu bar has.
-func (m *workbench) menuItemsIn(name string) (items []command) {
+func (m *workbench) menuItemsIn(name menuName) (items []command) {
 	for _, c := range m.commands.about(wholeWindow) {
 		if c.menu == name {
 			items = append(items, c)
@@ -183,7 +186,7 @@ func (m *workbench) menuItemsIn(name string) (items []command) {
 
 // menuItems returns what all menus of the menu bar have.
 func (m *workbench) menuItems() (items []command) {
-	for _, name := range []string{fileMenu, editMenu, viewMenu, overlayMenu, panelMenu, ownMenu, entityMenu, entryMenu} {
+	for _, name := range []menuName{fileMenu, editMenu, viewMenu, overlayMenu, panelMenu, ownMenu, entityMenu, entryMenu} {
 		items = append(items, m.menuItemsIn(name)...)
 	}
 	return items
@@ -217,7 +220,7 @@ func menuBar(m *workbench, main *model) *application.Menu {
 			}
 		}
 	}
-	file := menu.AddSubmenu("File")
+	file := menu.AddSubmenu(string(fileMenu))
 	add(file, m.menuItemsIn(fileMenu))
 	if m == main.workbench {
 		recent := file.AddSubmenu("Open Recent")
@@ -229,22 +232,22 @@ func menuBar(m *workbench, main *model) *application.Menu {
 			})
 		}
 	}
-	edit := menu.AddSubmenu("Edit")
+	edit := menu.AddSubmenu(string(editMenu))
 	add(edit, m.menuItemsIn(editMenu))
 	edit.AddSeparator()
 	for _, role := range []application.Role{application.Cut, application.Copy, application.Paste, application.SelectAll} {
 		edit.AddRole(role)
 	}
-	view := menu.AddSubmenu("View")
+	view := menu.AddSubmenu(string(viewMenu))
 	add(view, m.menuItemsIn(viewMenu))
 	if overlays := m.menuItemsIn(overlayMenu); len(overlays) > 0 {
 		view.AddSeparator()
-		add(view.AddSubmenu(overlayMenu), overlays)
+		add(view.AddSubmenu(string(overlayMenu)), overlays)
 	}
 	view.AddSeparator()
 	add(view, m.menuItemsIn(panelMenu))
 	for _, of := range m.thingMenus {
-		add(menu.AddSubmenu(of.name), m.menuItemsIn(of.name))
+		add(menu.AddSubmenu(string(of.name)), m.menuItemsIn(of.name))
 	}
 	if len(own) > 0 {
 		add(menu.AddSubmenu(m.tableNamed(m.of.Table).Workbench.Name), own)

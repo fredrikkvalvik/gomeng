@@ -12,7 +12,7 @@ import (
 func TestGizmoTags(t *testing.T) {
 	types, err := newHost(t).Types()
 	require.NoError(t, err)
-	got := map[string]string{}
+	got := map[string]api.Gizmo{}
 	note := func(of string, fields []api.FieldShape) {
 		for _, f := range fields {
 			path := of + "." + string(f.Name)
@@ -42,7 +42,7 @@ func TestGizmoTags(t *testing.T) {
 			}
 		}
 	}
-	assert.Equal(t, map[string]string{
+	assert.Equal(t, map[string]api.Gizmo{
 		"data.Range": "radius", "data.Reach": "box", "data.Inside.Deep": "radius",
 		"script.Range": "radius", "script.Feet": "point",
 	}, got)

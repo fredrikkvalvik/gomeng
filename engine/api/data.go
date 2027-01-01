@@ -137,7 +137,7 @@ type StructShape struct{ Fields []FieldShape }
 type FieldShape struct {
 	Name  FieldName
 	Shape Shape
-	Gizmo string // how the editor shows the field in the scene, or empty
+	Gizmo Gizmo
 	// Around is for a GizmoSize: the field with the place that is in its middle, counted inside
 	// the entity like the size, or empty for the entity itself.
 	Around FieldName
@@ -199,15 +199,29 @@ type ComponentType struct {
 	Icon   string  // what Lucide calls it; empty for none
 }
 
+// Gizmo says how the editor shows the value of a field next to its entity.
+type Gizmo string
+
 // The gizmos that a field can have. They are in units, except for GizmoPixels. That one is for
 // components of the engine, and no tag can ask for it: 0 there follows what the entity shows.
 const (
-	GizmoRadius = "radius" // a circle around the entity
-	GizmoBox    = "box"    // how far something reaches to each side of the entity
-	GizmoPoint  = "point"  // a place, relative to the entity
-	GizmoSize   = "size"   // from side to side, turned and scaled like the entity
-	GizmoPixels = "pixels" // the same in pixels
+	NoGizmo     Gizmo = ""
+	GizmoRadius Gizmo = "radius" // a circle around the entity
+	GizmoBox    Gizmo = "box"    // how far something reaches to each side of the entity
+	GizmoPoint  Gizmo = "point"  // a place, relative to the entity
+	GizmoSize   Gizmo = "size"   // from side to side, turned and scaled like the entity
+	GizmoPixels Gizmo = "pixels" // the same in pixels
 )
+
+// NewGizmo returns the gizmo that a tag asks for.
+func NewGizmo(tag string) (Gizmo, error) {
+	switch g := Gizmo(tag); g {
+	case GizmoRadius, GizmoBox, GizmoPoint, GizmoSize:
+		return g, nil
+	default:
+		return NoGizmo, fmt.Errorf("there is no gizmo %q", tag)
+	}
+}
 
 // Shape says which values fit.
 type Shape struct {

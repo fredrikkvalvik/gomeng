@@ -307,15 +307,15 @@ func (s placedPicture) toScreen(x, y float64) api.Vec2 {
 }
 
 // pointer handles the mouse. Its coordinates are relative to the panel.
-func (p *scenePanel) pointer(event fluidui.SurfacePointer, shift bool) {
+func (p *scenePanel) pointer(event surfaceEvent, shift bool) {
 	if p.controls.drag(event) {
 		return
 	}
-	if event.Phase == "cancel" {
+	if event.phase == pointerCancel {
 		p.cancel()
 		return
 	}
-	if event.Phase == "leave" {
+	if event.phase == pointerLeave {
 		p.leave() // it has no coordinates
 		p.leaveTool()
 		return
@@ -325,55 +325,55 @@ func (p *scenePanel) pointer(event fluidui.SurfacePointer, shift bool) {
 		p.dropStroke()
 		return
 	}
-	if event.Phase == "down" {
+	if event.phase == pointerDown {
 		p.drawing.adds = shift
 	}
 	at := p.shown.toScreen(event.X, event.Y)
 	if b, tiles := p.m.brushed(); b != nil {
-		p.paintWith(b, tiles, event.Phase, at)
+		p.paintWith(b, tiles, event.phase, at)
 		return
 	}
-	in := api.Vec2{X: event.X, Y: event.Y}
+	in := event.Vec2
 	if p.drawing.stroke != nil || p.held == nil && p.draws() && p.gripAt(in) == nil {
 		p.leave()
-		if event.Phase == "down" && p.m.clicks.isDouble(sceneID) && p.pressLine(in, true) {
+		if event.phase == pointerDown && p.m.clicks.isDouble(sceneID) && p.pressLine(in, true) {
 			return
 		}
-		p.draw(event.Phase, in, at)
+		p.draw(event.phase, in, at)
 		return
 	}
 	p.leaveTool()
-	if event.Phase == "down" {
+	if event.phase == pointerDown {
 		defer p.chooseMark()
 		if double := p.m.clicks.isDouble(sceneID); p.gripAt(in) == nil && p.pressLine(in, double) {
 			return
 		}
 	}
 	if p.eyeNow() != nil && p.press == nil && p.held == nil || p.turning != nil {
-		p.lookWith(event.Phase, in, at)
+		p.lookWith(event.phase, in, at)
 		return
 	}
 	switch {
-	case event.Phase == "down":
+	case event.phase == pointerDown:
 		if !p.grab(in, at) {
 			p.begin(at)
 		}
 	case p.held != nil:
 		p.pull(in, at)
-		if event.Phase == "up" {
+		if event.phase == pointerUp {
 			if from := p.held.from; !p.letGo() {
 				p.clicked(from)
 			}
 			p.hover(in)
 		}
 	case p.press == nil || p.press.released:
-		if event.Phase == "move" {
+		if event.phase == pointerMove {
 			p.hover(in)
 		}
-	case event.Phase == "move":
+	case event.phase == pointerMove:
 		p.press.to = at
 		p.drag()
-	case event.Phase == "up":
+	case event.phase == pointerUp:
 		p.press.to, p.press.released = at, true
 		p.drag()
 		p.finish()

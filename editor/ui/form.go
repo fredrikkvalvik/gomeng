@@ -161,7 +161,7 @@ func (f *form) addField(of target, path api.FieldPath, as rowSpec) {
 		}
 		return
 	}
-	as.kind, as.refers, as.gizmo, as.limits = kindOfShape(known.Shape), known.Shape.Refers, known.Gizmo != "", limitsOf(known.FieldShape)
+	as.kind, as.refers, as.gizmo, as.limits = kindOfShape(known.Shape), known.Shape.Refers, known.Gizmo != api.NoGizmo, limitsOf(known.FieldShape)
 	as.low, as.high = sliderOf(known.FieldShape)
 	as.strict = !of.at.Table.IsSet()
 	as.options, as.required = optionsFor(known.Shape, known.Value, known.Start), !known.Optional

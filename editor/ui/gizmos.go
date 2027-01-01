@@ -16,16 +16,16 @@ import (
 
 // The gizmos of the transform. The others come from the shapes of the fields.
 const (
-	gizmoScale  = "scale"
-	gizmoRotate = "rotate"
-	gizmoPlace  = "place" // like api.GizmoPoint, but not measured from an entity
-	gizmoMove   = "move"  // only for what is flat in the 3D world: elsewhere one drags the entity
+	gizmoScale  api.Gizmo = "scale"
+	gizmoRotate api.Gizmo = "rotate"
+	gizmoPlace  api.Gizmo = "place" // like api.GizmoPoint, but not measured from an entity
+	gizmoMove   api.Gizmo = "move"  // only for what is flat in the 3D world: elsewhere one drags the entity
 	// Those of a Transform3D.
-	gizmoMove3D    = "move 3D"
-	gizmoTurn3D    = "turn 3D"
-	gizmoStretch3D = "stretch 3D" // a Scale, or the Size of a Shape
+	gizmoMove3D    api.Gizmo = "move 3D"
+	gizmoTurn3D    api.Gizmo = "turn 3D"
+	gizmoStretch3D api.Gizmo = "stretch 3D" // a Scale, or the Size of a Shape
 
-	gizmoAlong = "along" // how far something is along a line, in 2D and in 3D
+	gizmoAlong api.Gizmo = "along" // how far something is along a line, in 2D and in 3D
 )
 
 const (
@@ -49,7 +49,7 @@ type gizmo struct {
 	id     string // different for every gizmo that can be shown at the same time
 	mark   markOf // the handle of a tool that it is for, if it is for one
 	name   string // for the user
-	kind   string
+	kind   api.Gizmo
 	value  api.Value
 	unset  bool                // the value is what the field starts with
 	step   float64             // where a place stops; 0 for wherever the pointer is
@@ -74,7 +74,7 @@ type gizmo struct {
 
 // ofEntity says if the gizmo is about the entity itself, not about a setting.
 func (g gizmo) ofEntity() bool {
-	return slices.Contains([]string{gizmoScale, gizmoRotate, api.GizmoSize, api.GizmoPixels, gizmoMove, gizmoMove3D, gizmoTurn3D, gizmoStretch3D}, g.kind)
+	return slices.Contains([]api.Gizmo{gizmoScale, gizmoRotate, api.GizmoSize, api.GizmoPixels, gizmoMove, gizmoMove3D, gizmoTurn3D, gizmoStretch3D}, g.kind)
 }
 
 // grip is a part of a gizmo to drag.
@@ -119,7 +119,7 @@ func (m *model) gizmos(at *protocol.Placement) (all []gizmo) {
 	}
 	playing := m.playing.Get()
 	entity := at.Entity
-	gizmoOf := func(component int, field api.FieldName, kind string, v api.Value) gizmo {
+	gizmoOf := func(component int, field api.FieldName, kind api.Gizmo, v api.Value) gizmo {
 		edit := func(v api.Value) scene.Edit {
 			return scene.SetField{Entity: entity, Component: component, Field: field, Value: v}
 		}
@@ -144,7 +144,7 @@ func (m *model) gizmos(at *protocol.Placement) (all []gizmo) {
 		for _, f := range shapes {
 			g := gizmoOf(i, f.Name, f.Gizmo, valueIn(c.Fields, f.Name))
 			switch {
-			case g.kind == "" || g.value.Kind == 0:
+			case g.kind == api.NoGizmo || g.value.Kind == 0:
 			case g.kind == api.GizmoPixels || len(g.value.List) == 3:
 				// What the entity covers shows it already, so it is not there faintly.
 				if i != handled || playing {
@@ -170,7 +170,7 @@ func (m *model) gizmos(at *protocol.Placement) (all []gizmo) {
 	}
 	if in3D {
 		for _, of := range []struct {
-			kind  string
+			kind  api.Gizmo
 			field api.FieldName
 		}{{gizmoMove3D, api.PositionField}, {gizmoTurn3D, api.RotationField}, {gizmoStretch3D, api.ScaleField}} {
 			g := gizmoOf(transform3D, of.field, of.kind, valueIn(m.state.Components[transform3D].Fields, of.field))
@@ -219,7 +219,7 @@ func (m *workbench) entryGizmos(t session.Table, key api.EntryKey) (all []gizmo)
 	add := func(place string, of target, siblings []api.FieldShape, path api.FieldPath) {
 		known, _ := of.all.At(of.types, path)
 		g := gizmo{id: place + "/" + string(known.Name), name: inWords(known.Name), kind: known.Gizmo, value: inFloats(known.Now()), unset: known.Value.Kind == 0}
-		if g.kind == "" || g.value.Kind == 0 {
+		if g.kind == api.NoGizmo || g.value.Kind == 0 {
 			return
 		}
 		g.measure(known.Name, siblings, func(field api.FieldName) api.Value {
@@ -265,6 +265,7 @@ func (g gizmo) reach() scene.Rect {
 		return scene.Rect{Min: api.Vec2{X: min(0, far.X), Y: min(0, far.Y)}, Max: api.Vec2{X: max(0, far.X), Y: max(0, far.Y)}}
 	case api.GizmoSize:
 		return g.sized(far)
+	default:
 	}
 	far = api.Vec2{X: math.Abs(far.X), Y: math.Abs(far.Y)}
 	return scene.Rect{Min: api.Vec2{X: -far.X, Y: -far.Y}, Max: far}
@@ -359,6 +360,7 @@ func (g gizmo) grips(at *protocol.Placement, shown placedPicture) []grip {
 			all = append(all, grip{gizmo: g, line: line[:1], side: from})
 		}
 		return all
+	default:
 	}
 	all := g.around(g.covers(at), func(p api.Vec2) api.Vec2 { return in(at.Seen(p)) })
 	if g.kind == gizmoRotate {
@@ -501,6 +503,7 @@ func (g grip) dragged(at *protocol.Placement, from, to api.Vec2, scale float64) 
 		turned, ok := at.Turned(from, to)
 		_, away, _ := g.dial(at, placedPicture{scale: scale}).heading(to)
 		return valueOf(turnTo(turned, away, g.radius)), ok
+	default:
 	}
 	was, _ := at.Within(from)
 	is, ok := at.Within(to)

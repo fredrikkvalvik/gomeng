@@ -19,12 +19,14 @@ const (
 	wins     = "wins"
 )
 
-// What the player does now.
+// phase is what the player does now.
+type phase string
+
 const (
-	building = "building"
-	fighting = "fighting"
-	choosing = "choosing"
-	over     = "over"
+	building phase = "building"
+	fighting phase = "fighting"
+	choosing phase = "choosing"
+	over     phase = "over"
 )
 
 // Rules owns the lives and the energy, and says how the run goes on. Nothing else
@@ -41,7 +43,7 @@ type Rules struct {
 type rulesState struct {
 	Lives, Energy int
 	Wave          int // counted from 1
-	Phase         string
+	Phase         phase
 }
 
 func (r *Rules) ScriptName() string { return "Rules" }

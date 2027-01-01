@@ -149,7 +149,7 @@ func viewOfTable(table api.TableName) string { return tableViews + string(table)
 // leaveTable is for when the panels have changed. What one showed of a table is not what the
 // user looks at after that is gone.
 func (m *model) leaveTable() {
-	if table := m.table.Get(); table.IsSet() && table != m.middle.Get() && m.panels.whereIs(viewOfTable(table)) == "" {
+	if table := m.table.Get(); table.IsSet() && table != m.middle.Get() && m.panels.whereIs(viewOfTable(table)) == noPanel {
 		m.lookAt(api.DataID{Table: m.middle.Get(), Key: m.data.entry.Get()})
 	}
 }

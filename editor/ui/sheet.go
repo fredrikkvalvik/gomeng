@@ -137,7 +137,7 @@ func (s *sheetEditor) element() fluidui.Element {
 	animations := fluidui.FlexColumn(line(), head, line()).ID("animations-pane").AccessibleName("Animations").Grow(2).Basis(fluidui.Px(0)).Width(fluidui.Percent(100))
 	animations = s.in(animations, fluidui.Computed(m.sheet, func(open openSheet) session.Table { return open.animations }))
 
-	picture := fluidui.NewEmbeddedSurface(fluidui.EmbeddedSurfaceProps{Paint: s.paint, Pointer: s.pointer, Key: s.key, Text: s.controls.text}).
+	picture := fluidui.NewEmbeddedSurface(fluidui.EmbeddedSurfaceProps{Paint: s.paint, Pointer: onSurface(s.pointer), Key: s.key, Text: s.controls.text}).
 		ID(sheetID).AccessibleName("Sheet")
 	// An open sheet plays its animation, and looks from time to time if its image has changed.
 	picture = inFrames(picture, func(ui *fluidui.UI) bool { return s.update(ui.AnimationTime) }, func() bool { return m.sheet.Get().key.IsSet() })
@@ -379,14 +379,14 @@ func (s *sheetEditor) paintPlaying(r *fluidui.Renderer, box fluidui.Rect, sheet 
 
 // pointer lets the user drag over the frames of the selected animation. It becomes
 // one edit when the button is let go.
-func (s *sheetEditor) pointer(event fluidui.SurfacePointer) {
+func (s *sheetEditor) pointer(event surfaceEvent) {
 	if s.controls.drag(event) {
 		return
 	}
 	open := s.m.sheet.Get()
 	frame, ok := s.frameAt(&open.sheet, event.X, event.Y)
 	switch {
-	case event.Phase == "down" && ok:
+	case event.phase == pointerDown && ok:
 		if open.animations.ReadOnly != "" {
 			return
 		}
@@ -397,12 +397,12 @@ func (s *sheetEditor) pointer(event fluidui.SurfacePointer) {
 		s.drag = &frameDrag{frame, frame}
 		s.restart()
 	case s.drag == nil:
-	case event.Phase == "cancel":
+	case event.phase == pointerCancel:
 		s.stopDrag()
-	case event.Phase == "move" && ok && frame != s.drag.to:
+	case event.phase == pointerMove && ok && frame != s.drag.to:
 		s.drag.to = frame
 		s.restart()
-	case event.Phase == "up":
+	case event.phase == pointerUp:
 		if ok {
 			s.drag.to = frame
 		}

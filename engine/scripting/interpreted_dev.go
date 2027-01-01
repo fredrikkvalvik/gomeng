@@ -41,6 +41,7 @@ func init() {
 			"NewTableName":      reflect.ValueOf(api.NewTableName),
 			"NewEntryKey":       reflect.ValueOf(api.NewEntryKey),
 			"NewRefName":        reflect.ValueOf(api.NewRefName),
+			"NewGizmo":          reflect.ValueOf(api.NewGizmo),
 			"PathTo":            reflect.ValueOf(api.PathTo),
 		},
 		Vars: map[string]reflect.Value{
@@ -177,6 +178,7 @@ func init() {
 			"StructShape":       reflect.TypeFor[api.StructShape](),
 			"PreviewHandle":     reflect.TypeFor[api.PreviewHandle](),
 			"FieldShape":        reflect.TypeFor[api.FieldShape](),
+			"Gizmo":             reflect.TypeFor[api.Gizmo](),
 			"BlockShape":        reflect.TypeFor[api.BlockShape](),
 			"BlockKind":         reflect.TypeFor[api.BlockKind](),
 			"Shape":             reflect.TypeFor[api.Shape](),

@@ -38,7 +38,7 @@ func TestComponentFields(t *testing.T) {
 		"Holes":  {Least: -none, Most: 3},
 		"Steps":  {Least: -none, Most: none, Whole: true},
 	}, limits)
-	assert.Equal(t, "point", fields[0].Gizmo)
+	assert.Equal(t, api.GizmoPoint, fields[0].Gizmo)
 	assert.Equal(t, api.RefKind{What: api.RefSound}, fields[5].Shape.Refers)
 	assert.Equal(t, api.RefKind{What: api.RefData, Table: api.SheetTable}, fields[6].Shape.Refers)
 }

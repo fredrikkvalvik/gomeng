@@ -135,23 +135,23 @@ func (p *looking) eyeNow() *scene.Eye {
 
 // lookWith handles the mouse for the eye: a drag turns it, and a click selects. On a grip,
 // a drag is for that.
-func (p *looking) lookWith(phase string, in, at api.Vec2) {
+func (p *looking) lookWith(phase surfacePhase, in, at api.Vec2) {
 	t := p.turning
 	switch {
-	case phase == "down" && p.grab(in, at):
-	case phase == "move" && t == nil:
+	case phase == pointerDown && p.grab(in, at):
+	case phase == pointerMove && t == nil:
 		p.hover(in)
-	case phase == "down":
+	case phase == pointerDown:
 		p.turning = &turning{from: in}
 	case t == nil:
-	case phase == "move":
+	case phase == pointerMove:
 		by := api.Vec2{X: in.X - t.from.X, Y: in.Y - t.from.Y}
 		if !t.moved && math.Hypot(by.X, by.Y) < clickSlack {
 			return
 		}
 		t.moved, t.from = true, in
 		p.turnEye(-by.X*turnSpeed, by.Y*turnSpeed)
-	case phase == "up":
+	case phase == pointerUp:
 		p.turning = nil
 		if !t.moved {
 			p.click(at)

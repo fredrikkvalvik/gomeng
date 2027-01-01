@@ -200,7 +200,7 @@ func paletteElement(m *model, r row) fluidui.Element {
 	p := &palette{m: m}
 	surface := fluidui.NewEmbeddedSurface(fluidui.EmbeddedSurfaceProps{
 		Paint:   func(renderer *fluidui.Renderer, bounds fluidui.Rect) { p.paint(renderer, bounds, r) },
-		Pointer: func(event fluidui.SurfacePointer) { p.pointer(event, r) },
+		Pointer: onSurface(func(event surfaceEvent) { p.pointer(event, r) }),
 	}).ID(r.key).AccessibleName("Tiles").Height(fluidui.Px(paletteHeight)).Width(fluidui.Percent(100))
 	surface = inFrames(surface, func(*fluidui.UI) bool {
 		if size, ok := m.sizeOnScreen(r.key); ok {
@@ -275,8 +275,8 @@ func (p *palette) paint(r *fluidui.Renderer, bounds fluidui.Rect, row row) {
 	}
 }
 
-func (p *palette) pointer(event fluidui.SurfacePointer, r row) {
-	if event.Phase != "down" {
+func (p *palette) pointer(event surfaceEvent, r row) {
+	if event.phase != pointerDown {
 		return
 	}
 	sheet := p.sheet(r)
@@ -297,11 +297,11 @@ var errPlaying = errors.New("pause the game to paint")
 
 // paintWith handles the mouse while the user has a brush. at is on the game's
 // screen.
-func (p *scenePanel) paintWith(b *brush, tiles *scene.Tilemap, phase string, at api.Vec2) {
+func (p *scenePanel) paintWith(b *brush, tiles *scene.Tilemap, phase surfacePhase, at api.Vec2) {
 	cell, ok := p.cellAt(b, tiles, at)
 	p.pointAt(cell, ok && tiles.Has(cell))
 	switch {
-	case phase == "down":
+	case phase == pointerDown:
 		if !p.canMove() {
 			p.m.report(errPlaying)
 			return
@@ -311,9 +311,9 @@ func (p *scenePanel) paintWith(b *brush, tiles *scene.Tilemap, phase string, at 
 			p.paintTo(cell)
 		}
 	case p.stroke == nil:
-	case phase == "move" && ok:
+	case phase == pointerMove && ok:
 		p.paintTo(cell)
-	case phase == "up":
+	case phase == pointerUp:
 		if ok {
 			p.paintTo(cell)
 		}
