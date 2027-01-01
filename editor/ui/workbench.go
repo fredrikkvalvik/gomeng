@@ -339,6 +339,24 @@ func (m *workbench) toggle(name foldName) {
 	m.setRows()
 }
 
+// foldAll folds all headers of some rows, or unfolds them if all are folded.
+func (m *workbench) foldAll(rows *fluidui.Property[[]row]) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	open := slices.ContainsFunc(rows.Get(), func(r row) bool { return r.folds() && !r.folded })
+	for changed := true; changed; { // what unfolds can have headers in it that are folded too
+		changed = false
+		for _, r := range rows.Get() {
+			if name := r.foldName(); r.folds() && m.folded[name] != open {
+				m.folded[name], changed = open, true
+			}
+		}
+		if changed {
+			m.setRows()
+		}
+	}
+}
+
 // refresh shows what is selected now.
 func (m *workbench) refresh() {
 	m.mu.Lock()

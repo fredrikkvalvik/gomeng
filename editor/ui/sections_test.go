@@ -161,6 +161,20 @@ func TestFoldASection(t *testing.T) {
 	})
 }
 
+func TestOpenOrCloseAllSections(t *testing.T) {
+	atLamp(t, func(t *testing.T, e *editortest.Editor, torch *editortest.Entry, light *editortest.Scope) {
+		light.Click("Open or close all")
+		assert.False(t, light.Sees("Beam Width"))
+		assert.False(t, light.Sees("Bulbs"))
+		light.Click("Open or close all")
+		assert.True(t, light.Sees("Beam Width"))
+		assert.True(t, light.Sees("Bulbs"))
+		assert.True(t, light.Sees("Note"), "also what starts folded")
+		assert.True(t, lengthen(e, torch), "all sections still have the gizmos")
+		assert.True(t, refill(e, torch))
+	})
+}
+
 func TestTheArrowOfASectionOnlyFolds(t *testing.T) {
 	atLamp(t, func(t *testing.T, e *editortest.Editor, torch *editortest.Entry, light *editortest.Scope) {
 		light.Click("Fold Beam")

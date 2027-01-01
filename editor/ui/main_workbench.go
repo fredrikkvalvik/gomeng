@@ -22,7 +22,10 @@ func (m *model) register() {
 
 	// The first three are there from the start: left, right and at the bottom.
 	m.addPanel(panelView{name: projectView, title: "Project", content: func(*fluidui.UI) fluidui.Element { return projectPane(m) }})
-	m.addPanel(panelView{name: inspectorView, title: "Inspector", content: func(*fluidui.UI) fluidui.Element { return m.shownEntry.above(inspector(m.workbench)) }})
+	inspector := inspectorPanel(m.workbench)
+	fields := inspector.content
+	inspector.content = func(ui *fluidui.UI) fluidui.Element { return m.shownEntry.above(fields(ui)) }
+	m.addPanel(inspector)
 	m.addPanel(panelView{name: previewView, title: "Preview", home: bottomPanel, content: func(*fluidui.UI) fluidui.Element { return m.shownEntry.element(m.shownEntry.large) }})
 	m.addPanel(panelView{name: filesView, title: "Files", controls: func() []fluidui.Element { return filesControls(m.browser) }, content: func(*fluidui.UI) fluidui.Element { return filesPane(m.browser) }})
 	for _, add := range mainFeatures {

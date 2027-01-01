@@ -78,7 +78,7 @@ func (w *entryWorkbench) register(m *model) {
 	own, hasPreview := w.tableNamed(w.of.Table).Workbench, w.preview.Get() != session.Place{}
 	if !hasPreview {
 		w.setSurface(surface{element: func() fluidui.Element {
-			return fluidui.FlexColumn(inspector(w.workbench)).AccessibleName("Inspector")
+			return fluidui.FlexColumn(rowsArea(w.workbench, inspectorID, w.rows)).AccessibleName("Inspector")
 		}, view: func() *viewControls { return nil }})
 	} else {
 		p := w.shownEntry
@@ -119,7 +119,9 @@ func (w *entryWorkbench) register(m *model) {
 }
 
 func (w *entryWorkbench) inspectorPanel() panelView {
-	return panelView{name: inspectorView, title: "Inspector", home: rightPanel, content: func(*fluidui.UI) fluidui.Element { return inspector(w.workbench) }}
+	v := inspectorPanel(w.workbench)
+	v.home = rightPanel
+	return v
 }
 
 // look shows an entry in the inspector, or the one of the window if that is gone.

@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"slices"
 	"strconv"
 
 	"github.com/wailsapp/wails/v3/pkg/fluidui"
@@ -10,16 +11,36 @@ import (
 // This file draws the rows of the inspector and of whatever else has some. What there is to draw
 // comes from a form.
 
-// inspector is a column that is made again when the rows change. A
-// fluidui.List would do that by itself, but there Tab cannot leave a row.
-func inspector(m *workbench) fluidui.Element { return rowsArea(m, inspectorID, m.rows) }
+// rowsPanel makes a panel of rows. Every panel that has them comes from here, so each has the
+// button that folds them all. rows is called when the panel shows, without mu held.
+func rowsPanel(m *workbench, v panelView, id elementID, rows func() *fluidui.Property[[]row]) panelView {
+	v.controls = func() []fluidui.Element { return []fluidui.Element{foldAllButton(m, id, rows())} }
+	v.content = func(*fluidui.UI) fluidui.Element { return rowsArea(m, id, rows()) }
+	return v
+}
 
-// rowsArea shows some rows, as the inspector does.
+// rowsArea shows some rows, and is for what is no panel.
 func rowsArea(m *workbench, id elementID, rows *fluidui.Property[[]row]) fluidui.Element {
 	return withRows(m, fluidui.ScrollArea().ID(string(id)).Grow(1).Width(fluidui.Percent(100)), id, rows)
 }
 
-// withRows puts rows in an element with an ID.
+func inspectorPanel(m *workbench) panelView {
+	return rowsPanel(m, panelView{name: inspectorView, title: "Inspector"}, inspectorID, func() *fluidui.Property[[]row] { return m.rows })
+}
+
+// foldAllButton is there while the rows have a header.
+func foldAllButton(m *workbench, id elementID, rows *fluidui.Property[[]row]) fluidui.Element {
+	return openOrCloseAll("fold-all/"+id, func() { m.foldAll(rows) }).
+		BindVisible(fluidui.Computed(rows, func(now []row) bool { return slices.ContainsFunc(now, row.folds) }))
+}
+
+// openOrCloseAll is the button for everything in a list that folds.
+func openOrCloseAll(id elementID, onClick func()) fluidui.Element {
+	return iconButton(id, lucide.ChevronsUpDown, "Open or close all", onClick)
+}
+
+// withRows puts rows in an element with an ID. They are made again when they change. A
+// fluidui.List would do that by itself, but there Tab cannot leave a row.
 func withRows(m *workbench, area fluidui.Element, id elementID, rows *fluidui.Property[[]row]) fluidui.Element {
 	rowsID := string(id + "/rows")
 	return bind(area, rows, fluidui.Target[[]row]{

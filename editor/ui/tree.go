@@ -36,7 +36,7 @@ func entityButtons(m *model) fluidui.Element {
 		button(deleteID, lucide.Trash, "Delete", deleteVerb.id),
 		button(templateID, lucide.Component, "Make a template of it", makeTemplateCommand),
 		fluidui.FlexRow().Grow(1), // the last one goes to the right
-		iconButton(foldID, lucide.ChevronsUpDown, "Open or close all", m.tree.foldAll).BindEnabled(fluidui.Computed(m.search, func(search string) bool { return search == "" })),
+		openOrCloseAll(foldID, m.tree.foldAll).BindEnabled(fluidui.Computed(m.search, func(search string) bool { return search == "" })),
 	).Gap(space).Padding(space).NoShrink()
 }
 

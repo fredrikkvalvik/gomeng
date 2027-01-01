@@ -66,12 +66,11 @@ func (w *entryWorkbench) registerOwn(m *model, name string) {
 }
 
 func (m *workbench) ownPanel(name string) panelView {
-	return panelView{name: viewName(ownPanels + name), title: name, content: func(*fluidui.UI) fluidui.Element {
+	return rowsPanel(m, panelView{name: viewName(ownPanels + name), title: name}, elementID(ownPanels+name), func() *fluidui.Property[[]row] {
 		m.mu.Lock()
-		rows := m.ownRows(name)
-		m.mu.Unlock()
-		return rowsArea(m, elementID(ownPanels+name), rows)
-	}}
+		defer m.mu.Unlock()
+		return m.ownRows(name)
+	})
 }
 
 // ownRows returns the rows of a panel that the game has. Call it with mu held.

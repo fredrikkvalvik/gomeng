@@ -115,6 +115,9 @@ type foldName struct {
 	label   string
 }
 
+// folds says if a row is a header, which folds what is below it.
+func (r row) folds() bool { return r.kind == headerRow || r.kind == sectionRow }
+
 // foldName is for a row that is a header.
 func (r row) foldName() foldName {
 	if r.kind == sectionRow {
