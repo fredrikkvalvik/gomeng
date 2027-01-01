@@ -35,6 +35,7 @@ type Outside struct {
 	ShowFolder func(dir paths.OnDisk) error  // outside the editor
 	PlaySound  func(file paths.OnDisk) error // or stop it, if it plays; without a file, stop what plays
 	OpenWindow func(Content) SystemWindow
+	Fault      func(text string) // hears what is wrong in the editor itself, which the log has too; can be nil
 }
 
 // Content is what the editor puts in a window of the system.
@@ -68,7 +69,13 @@ func NewWindow(out Outside) *Window {
 	log := session.NewLog(m.log.lines.Set)
 	projects := session.NewWorkspace(out.Folders, out.Games, AllSettings, session.Output{Log: log, Changed: m.show, Pictured: m.panel.pictured, PreviewPictured: m.shownEntry.takePreview, ThumbnailDrawn: m.thumbnails.take})
 	m.quit, m.pickFolder, m.pickPlace, m.showFolder, m.playSound, m.openWindow = out.Quit, out.PickFolder, out.PickPlace, out.ShowFolder, out.PlaySound, out.OpenWindow
-	m.log.clear, m.note, m.fault, m.cache = log.Clear, log.Note, log.Fault, out.Cache
+	m.log.clear, m.note, m.cache = log.Clear, log.Note, out.Cache
+	m.fault = func(text string) {
+		log.Fault(text)
+		if out.Fault != nil {
+			out.Fault(text)
+		}
+	}
 	m.settingsOf = projects.SettingsOf
 	m.recentProjects = projects.Recent
 	m.newGamesIn = projects.NewGamesIn

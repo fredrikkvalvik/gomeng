@@ -25,6 +25,7 @@ import (
 	"math"
 	"os"
 	"runtime"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -71,6 +72,7 @@ type Editor struct {
 	windows []*window // the main one first
 	front   *window   // the one with the focus, or nil if another program has it
 	opened  int       // how many have opened besides the main one, for this project
+	faults  []string  // see ExpectFault
 }
 
 // Outside is what the editor has asked of the computer, and what that answers.
@@ -136,9 +138,11 @@ func RunOn(t *testing.T, system string, project Project, test func(t *testing.T,
 			ShowFolder: func(dir paths.OnDisk) error { e.Outside.Shown = append(e.Outside.Shown, dir); return nil },
 			PlaySound:  func(file paths.OnDisk) error { e.Outside.Played = append(e.Outside.Played, file); return nil },
 			OpenWindow: e.openWindow,
+			Fault:      e.fault,
 		})
 		t.Cleanup(e.editor.Close)
 		t.Cleanup(e.explain) // before the window closes
+		t.Cleanup(e.missFaults)
 		e.editor.Show()
 		if project != nil {
 			e.editor.Open(dir)
@@ -153,6 +157,38 @@ func (e *Editor) setProject(dir paths.OnDisk) {
 	e.Dir, e.Game = dir, newGame(e.t, dir)
 	e.Game.settle, e.Game.runGo, e.Game.preview = e.settle, e.runGo, func() int { return e.at.preview }
 	e.Game.takes = func() (build, start time.Duration) { return e.Outside.BuildTakes, e.Outside.StartTakes }
+}
+
+// ExpectFault is for a test that makes something go wrong in the editor itself, such as a listener
+// that returns an error. Without it, that fails the test. The next fault that has the text is
+// expected, and must come before the test ends.
+func (e *Editor) ExpectFault(text string) {
+	e.note("expect the fault %q", text)
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	e.faults = append(e.faults, text)
+}
+
+// fault hears what is wrong in the editor itself, on any goroutine.
+func (e *Editor) fault(text string) {
+	e.mu.Lock()
+	at := slices.IndexFunc(e.faults, func(expected string) bool { return strings.Contains(text, expected) })
+	if at >= 0 {
+		e.faults = slices.Delete(e.faults, at, at+1)
+	}
+	e.mu.Unlock()
+	if at < 0 {
+		e.t.Errorf("something is wrong in the editor itself: %s", text)
+	}
+}
+
+// missFaults fails the test if a fault that it expected did not come.
+func (e *Editor) missFaults() {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	for _, text := range e.faults {
+		e.t.Errorf("the fault %q did not come", text)
+	}
 }
 
 // runGo stands in for the Go tools.

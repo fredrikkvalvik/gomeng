@@ -140,6 +140,19 @@ func TestAWrongTestFails(t *testing.T) {
 	}
 }
 
+func TestAFaultInTheEditorFailsTheTest(t *testing.T) {
+	Run(t, pair, func(t *testing.T, e *Editor) {
+		assert.Contains(t, failureOf(t, e, func() { e.fault("no bulb (ui.lit)") }), "no bulb (ui.lit)")
+
+		e.ExpectFault("no bulb")
+		e.fault("no bulb (ui.lit)")
+		assert.Contains(t, failureOf(t, e, func() { e.fault("no bulb (ui.lit)") }), "no bulb", "only one was expected")
+
+		assert.Contains(t, failureOf(t, e, func() { e.ExpectFault("no power"); e.missFaults() }), `"no power" did not come`)
+		e.fault("no power")
+	})
+}
+
 func TestAFailureSaysWhatHappened(t *testing.T) {
 	Run(t, pair, func(t *testing.T, e *Editor) {
 		e.Click("Box")

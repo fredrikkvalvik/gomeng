@@ -30,6 +30,7 @@ Two things can be replaced from outside. `session.Launcher` builds, starts and e
 - A `Scope` is a part of the window with everything that a user can do there. `Panel`, `Dialog`, `Entity`, `Table` and so on call a function with theirs, and fail the test if there is no such thing, or more than one.
 - A test is in the main window. `Window` and `EntryWindow` in `windows.go` go to another one and back, and all that the `Editor` does is in that one meanwhile. All windows go on all the time. Keys go to the window with the focus, so pressing one from another fails the test.
 - What should not happen is counted: `Frames` of a window, `Game.Pictures`, and with `Scope.Remade` what is made again although only a value has changed.
+- What is wrong in the editor itself, such as a listener that returns an error or panics, fails the test, because nobody would see it otherwise. `ui.Outside.Fault` tells it. A test that wants this to happen says so with `ExpectFault`.
 - A failure prints the steps so far, what is on the screen in each window and the last messages of the protocol.
 
 **A new kind of thing** gets a file of its own, with a struct that has a `*Scope` in it and the methods that only it has. The method of `Editor` that opens it finds it, fails if it is not there, and calls the test inside `enter`, which puts its name in front of what fails. `sheet.go` is a short one to copy. Each way to use it wrongly gets a line in `TestAWrongTestFails`.

@@ -12,6 +12,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"github.com/wailsapp/wails/v3/pkg/fluidui"
+
+	"github.com/fredrikkvalvik/gomeng/editor/settings"
+	"github.com/fredrikkvalvik/gomeng/engine/paths"
 )
 
 type lampLit struct{ room int }
@@ -47,6 +50,16 @@ func TestAListenerThatFailsDoesNotKeepOthersFromHearing(t *testing.T) {
 	assert.Regexp(t, `^no bulb \(ui\.TestAListener.*, ui\.lampLit\)$`, faults[0])
 	assert.Regexp(t, `^no power `, faults[1])
 	assert.Equal(t, "panic: a spark (ui.(*socket).lit, ui.lampLit)", faults[2])
+}
+
+// So that tests in editortest fail then.
+func TestAFailedListenerIsToldOutside(t *testing.T) {
+	temp := func() paths.OnDisk { return paths.OnDisk(t.TempDir()) }
+	var faults []string
+	m := NewWindow(Outside{Folders: settings.Folders{Settings: temp(), State: temp()}, Fault: func(text string) { faults = append(faults, text) }}).m
+	m.listen((&socket{}).lit)
+	m.send(lampLit{})
+	assert.Equal(t, []string{"panic: a spark (ui.(*socket).lit, ui.lampLit)"}, faults)
 }
 
 type socket struct{}
