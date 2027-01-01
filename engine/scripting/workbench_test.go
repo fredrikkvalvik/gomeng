@@ -48,7 +48,7 @@ func TestWorkbenchRunsAllItsPanels(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, []api.Field{{Name: "Seed", Value: valueOf(t, 7)}}, done.Changed)
 
-	call.Selected = []string{"Seed"}
+	call.Selected = []api.MarkName{"Seed"}
 	call.Act = api.ToolAct{Kind: api.ToolDrag, ID: "Both/Another", Places: []api.Vec3{{}}, By: api.Vec3{X: 10}}
 	done, err = h.RunTool(call)
 	require.NoError(t, err)
@@ -78,10 +78,10 @@ func TestOnlyTheModeInUseRuns(t *testing.T) {
 	assert.Equal(t, []string{"Move", "Draw"}, bench.Modes)
 	ids := func(a api.ToolAnswer) (all []string) {
 		for _, m := range a.Marks {
-			all = append(all, m.ID)
+			all = append(all, string(m.ID))
 		}
 		for _, c := range a.Controls {
-			all = append(all, c.Panel+":"+c.ID)
+			all = append(all, c.Panel+":"+string(c.ID))
 		}
 		return all
 	}
@@ -102,7 +102,7 @@ func TestOnlyTheModeInUseRuns(t *testing.T) {
 	assert.Empty(t, done.Changed)
 	assert.Equal(t, api.ToolControl{Kind: api.ToolProblem, Label: "it broke"}, done.Controls[len(done.Controls)-1])
 
-	call.Act.ID, call.Selected = "mode:Draw/Clear", []string{"1"}
+	call.Act.ID, call.Selected = "mode:Draw/Clear", []api.MarkName{"1"}
 	done, err = h.RunTool(call)
 	require.NoError(t, err)
 	require.Len(t, done.Changed, 1)
@@ -143,7 +143,7 @@ func TestAllThatIsSelectedMoves(t *testing.T) {
 	_, call := canvasOf(t, h)
 	spots := func(at ...api.Vec2) []api.Field { return []api.Field{{Name: "Spots", Value: valueOf(t, at)}} }
 	call.Fields = spots(api.Vec2{X: 1}, api.Vec2{X: 2}, api.Vec2{X: 3})
-	call.Selected = []string{"1", "gone", "0"}
+	call.Selected = []api.MarkName{"1", "gone", "0"}
 	call.Act = api.ToolAct{Kind: api.ToolDrag, ID: "mode:Move/0", Places: []api.Vec3{{X: 1.1, Y: 5}}, By: api.Vec3{X: 0.1, Y: 5}}
 	done, err := h.RunTool(call)
 	require.NoError(t, err)
@@ -158,7 +158,7 @@ func TestAllThatIsSelectedMoves(t *testing.T) {
 	call.Act = api.ToolAct{Kind: api.ToolClick, ID: "Count/Select the last"}
 	done, err = h.RunTool(call)
 	require.NoError(t, err)
-	assert.Equal(t, []string{"2"}, done.Selected)
+	assert.Equal(t, []api.MarkName{"2"}, done.Selected)
 	assert.True(t, done.Selects)
 }
 
@@ -172,7 +172,7 @@ func TestACommand(t *testing.T) {
 	done, err := h.RunTool(call)
 	require.NoError(t, err)
 	assert.Equal(t, spots(api.Vec2{X: 1}, api.Vec2{X: 2}, api.Vec2{X: 1}, api.Vec2{X: 2}), done.Changed)
-	assert.Equal(t, []string{"3"}, done.Selected)
+	assert.Equal(t, []api.MarkName{"3"}, done.Selected)
 	assert.Len(t, done.Marks, 4, "and the mode shows it")
 
 	call.Fields = spots()

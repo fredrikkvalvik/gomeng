@@ -246,11 +246,19 @@ func TestMoveTheViewWithAButton(t *testing.T) {
 	})
 }
 
+// selectedOnSurface returns what the editor tells the preview about that.
+func selectedOnSurface(e *editortest.Editor) (names []string) {
+	for _, name := range e.Game.Preview().Selected {
+		names = append(names, string(name))
+	}
+	return names
+}
+
 func TestSelectWithABox(t *testing.T) {
 	atBoard(t, func(t *testing.T, e *editortest.Editor, wall *editortest.Entry) {
 		selected := func(names ...string) {
 			t.Helper()
-			assert.Equal(t, names, e.Game.Preview().Selected, "the surface knows")
+			assert.Equal(t, names, selectedOnSurface(e), "the surface knows")
 			assert.True(t, panelSees(e, "Pins", "Selected: "+strings.Join(names, " ")), "and the panels")
 		}
 		places := func() (all []script.Vec2) {
@@ -294,7 +302,7 @@ func TestSelectWithABox(t *testing.T) {
 		})
 		selected("c", "a")
 		e.Click(editortest.InPreview(1, 3))
-		assert.Empty(t, e.Game.Preview().Selected)
+		assert.Empty(t, selectedOnSurface(e))
 	})
 }
 
@@ -311,7 +319,7 @@ func TestSelectWithARow(t *testing.T) {
 				}
 			})
 			assert.Equal(t, want, is, "the rows")
-			assert.Equal(t, want, e.Game.Preview().Selected, "and the surface")
+			assert.Equal(t, want, selectedOnSurface(e), "and the surface")
 		}
 		e.Click("Pin b")
 		selected("b")
@@ -356,7 +364,7 @@ func TestCommandsOfAWorkbench(t *testing.T) {
 					}
 					e.Press(keys.command)
 					assert.Equal(t, []string{"a", "b", "c", "b2"}, names(t, wall))
-					assert.Equal(t, []string{"b2"}, e.Game.Preview().Selected)
+					assert.Equal(t, []string{"b2"}, selectedOnSurface(e))
 					e.Command("Duplicate")
 					assert.Equal(t, []string{"a", "b", "c", "b2", "b22"}, names(t, wall), "it is in the menu bar too")
 					e.Press("cmd+z")

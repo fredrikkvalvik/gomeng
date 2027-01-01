@@ -103,7 +103,7 @@ type toolView struct {
 	marks    []api.ToolMark // in the world, see placed
 	stroke   bool           // it wants what the pointer draws
 	brush    float64        // see api.ToolAnswer
-	selected []string
+	selected []api.MarkName
 	sections
 }
 
@@ -164,8 +164,8 @@ func (p *previewPanel) toolsNow() []toolView {
 // markOf is a mark of an open tool.
 type markOf struct {
 	box  *toolbox
-	id   string
-	name string // of a handle and a spot
+	id   api.ControlID
+	name api.MarkName // of a handle and a spot
 }
 
 // toolGizmos returns one for each handle of the tools. Call it with mu held.
@@ -176,7 +176,7 @@ func (p *gripped) toolGizmos() (all []gizmo) {
 				continue
 			}
 			at := mark.Points[0]
-			g := gizmo{id: "tool/" + v.box.name + "/" + mark.ID, mark: markOf{v.box, mark.ID, mark.Name}, name: mark.Label, chosen: slices.Contains(v.selected, mark.Name), corner: mark.Square, turns: mark.Turns, echoes: true, faint: v.isFaint(mark.ID)}
+			g := gizmo{id: "tool/" + v.box.name + "/" + string(mark.ID), mark: markOf{v.box, mark.ID, mark.Name}, name: mark.Label, chosen: slices.Contains(v.selected, mark.Name), corner: mark.Square, turns: mark.Turns, echoes: true, faint: v.isFaint(mark.ID)}
 			place := vector3Of
 			switch {
 			case mark.Along:
@@ -235,7 +235,7 @@ func (m *workbench) selectMark(mark markOf, adds bool) {
 	if adds && mark.box == nil {
 		return
 	}
-	m.chooseMarks(func(box *toolbox) []string {
+	m.chooseMarks(func(box *toolbox) []api.MarkName {
 		at := slices.Index(box.selected, mark.name)
 		switch {
 		case box != mark.box && adds:
@@ -243,7 +243,7 @@ func (m *workbench) selectMark(mark markOf, adds bool) {
 		case box != mark.box:
 			return nil
 		case !adds:
-			return []string{mark.name}
+			return []api.MarkName{mark.name}
 		case at >= 0:
 			return slices.Delete(slices.Clone(box.selected), at, at+1)
 		}
@@ -255,8 +255,8 @@ func (m *workbench) selectMark(mark markOf, adds bool) {
 // selected. Say the handles shape the selected row of a list: otherwise, taking one of them would
 // select another row. A row with a mark of the same name is selected with that mark. A name with
 // neither is of something that is gone, and does not stay.
-func (m *workbench) chooseMarks(selected func(*toolbox) []string) {
-	m.choose(func(box *toolbox) (now []string) {
+func (m *workbench) chooseMarks(selected func(*toolbox) []api.MarkName) {
+	m.choose(func(box *toolbox) (now []api.MarkName) {
 		for _, c := range box.look.Controls {
 			drawn := slices.ContainsFunc(box.look.Marks, func(m api.ToolMark) bool { return m.Name == c.Name })
 			if c.Kind == api.ToolRow && !drawn && slices.Contains(box.selected, c.Name) {
@@ -273,7 +273,7 @@ func (m *workbench) chooseMarks(selected func(*toolbox) []string) {
 }
 
 // choose gives every open tool another selection.
-func (m *workbench) choose(selected func(*toolbox) []string) {
+func (m *workbench) choose(selected func(*toolbox) []api.MarkName) {
 	m.mu.Lock()
 	changed := false
 	for _, box := range m.tools.open {
@@ -293,7 +293,7 @@ func (m *workbench) choose(selected func(*toolbox) []string) {
 
 // selectedIn returns what is selected with the tools for an entry: with those of the window
 // itself, or else with the one that is open. Call it with mu held.
-func (b *toolboxes) selectedIn(at session.Place) []string {
+func (b *toolboxes) selectedIn(at session.Place) []api.MarkName {
 	for _, box := range b.open {
 		if of := box.asked.at; of.Place == at && !of.Field.IsSet() {
 			return box.selected
@@ -471,8 +471,8 @@ type toolStroke struct {
 	line      bool     // there is a line
 	moved     bool     // it is more than a click
 	places    []api.Vec3
-	begin, to string // the names of what is under the first and the last place
-	done      bool   // the button is up
+	begin, to api.MarkName // what is under the first and the last place
+	done      bool         // the button is up
 }
 
 // drawn returns the tool that the pointer draws for, if there is one. The one that the user has
@@ -507,7 +507,7 @@ func (p *gripped) draw(phase surfacePhase, in, at api.Vec2) {
 		p.mu.Unlock()
 		_, _, line := p.lineAt(in)
 		mark := p.spotAt(in)
-		d.stroke, d.points = &toolStroke{box: v.box, from: in, mark: mark, line: line && mark.name == "", begin: mark.name, to: mark.name}, []api.Vec2{at}
+		d.stroke, d.points = &toolStroke{box: v.box, from: in, mark: mark, line: line && !mark.name.IsSet(), begin: mark.name, to: mark.name}, []api.Vec2{at}
 	case s != nil && !s.done:
 		if !s.moved && distance(in, s.from) < clickSlack {
 			if phase != pointerUp {
@@ -519,7 +519,7 @@ func (p *gripped) draw(phase surfacePhase, in, at api.Vec2) {
 				return // the second click is the one that counts
 			}
 			p.m.selectMark(s.mark, d.adds)
-			if s.begin != "" {
+			if s.begin.IsSet() {
 				d.points = nil
 				return
 			}
@@ -579,7 +579,7 @@ func (p *gripped) selectWith(phase surfacePhase, in api.Vec2) {
 	case phase == pointerDown:
 		mark := p.spotAt(in)
 		_, _, line := p.lineAt(in)
-		d.box = &boxDrag{from: in, to: in, mark: mark, line: line && mark.name == ""}
+		d.box = &boxDrag{from: in, to: in, mark: mark, line: line && !mark.name.IsSet()}
 	case b == nil:
 		p.hover(in)
 	default:
@@ -600,7 +600,7 @@ func (p *gripped) selectWith(phase surfacePhase, in api.Vec2) {
 // selectIn selects all handles and spots in an area of the surface.
 func (p *gripped) selectIn(area scene.Rect) {
 	p.mu.Lock()
-	inside := map[*toolbox][]string{}
+	inside := map[*toolbox][]api.MarkName{}
 	for _, v := range p.tools() {
 		for _, mark := range v.marks {
 			if !v.canSelect(mark) {
@@ -612,7 +612,7 @@ func (p *gripped) selectIn(area scene.Rect) {
 		}
 	}
 	p.mu.Unlock()
-	p.m.chooseMarks(func(box *toolbox) (now []string) {
+	p.m.chooseMarks(func(box *toolbox) (now []api.MarkName) {
 		if p.drawing.adds {
 			now = slices.Clone(box.selected)
 		}

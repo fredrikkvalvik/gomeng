@@ -104,11 +104,11 @@ func (t *Tool) handle(name string, m api.ToolMark) Grip3D {
 	g := Grip3D{At: m.Points[0], Selected: slices.Contains(t.selected, m.Name)}
 	if to, ok := t.did(api.ToolDrag, m.ID); ok && len(to) == 1 {
 		g.At, g.Moved = to[0], true
-	} else if act := t.call.Act; g.Selected && act.Kind == api.ToolDrag && strings.HasPrefix(act.ID, t.part) {
+	} else if act := t.call.Act; g.Selected && act.Kind == api.ToolDrag && strings.HasPrefix(string(act.ID), t.part) {
 		g.At, g.Moved = movedBy(m, act), true
 	}
 	if g.Selected {
-		_, g.Deleted = t.did(api.ToolDelete, "")
+		_, g.Deleted = t.did(api.ToolDelete, api.NoControl)
 	}
 	t.marks = append(t.marks, m)
 	return g
@@ -131,7 +131,9 @@ func movedBy(m api.ToolMark, act api.ToolAct) Vec3 {
 
 // nameOf returns the name of a mark with those of its groups, which is the same in every mode
 // and panel.
-func (t *Tool) nameOf(name string) string { return strings.TrimPrefix(t.group, t.part) + name }
+func (t *Tool) nameOf(name string) api.MarkName {
+	return api.NewMarkName(strings.TrimPrefix(t.group, t.part) + name)
+}
 
 func flatGrip(g Grip3D) Grip {
 	return Grip{At: Vec2{X: g.At.X, Y: g.At.Y}, Moved: g.Moved, Selected: g.Selected, Deleted: g.Deleted}
@@ -140,10 +142,23 @@ func flatGrip(g Grip3D) Grip {
 // Selected returns what the user has selected: the names of handles and spots, in the order in
 // which that happened. In a workbench it is the same in all modes and panels. The name of one in
 // a Group begins with the title of that and a slash. Names of what is gone can be among them.
-func (t *Tool) Selected() []string { return slices.Clone(t.selected) }
+func (t *Tool) Selected() []string { return textsOf(t.selected) }
+
+// textsOf returns names as a game has them.
+func textsOf(names []api.MarkName) (texts []string) {
+	for _, n := range names {
+		texts = append(texts, string(n))
+	}
+	return texts
+}
 
 // Select changes what is selected to these, such as something that is new, or to nothing.
-func (t *Tool) Select(names ...string) { t.selected, t.selects = slices.Clone(names), true }
+func (t *Tool) Select(names ...string) {
+	t.selected, t.selects = nil, true
+	for _, n := range names {
+		t.selected = append(t.selected, api.NewMarkName(n))
+	}
+}
 
 // Line draws a line through places. When the user clicks twice on it, Line returns where.
 func (t *Tool) Line(name string, through []Vec2) (at Vec2, clicked bool) {
@@ -177,7 +192,7 @@ func (t *Tool) Dots(at []Vec2) { t.Dots3D(lifted(at)) }
 
 // Dots3D is Dots in the 3D world.
 func (t *Tool) Dots3D(at []Vec3) {
-	t.marks = append(t.marks, api.ToolMark{ID: t.group, Kind: api.ToolDots, Points: at})
+	t.marks = append(t.marks, api.ToolMark{ID: api.NewControlID(t.group), Kind: api.ToolDots, Points: at})
 }
 
 func lifted(flat []Vec2) []Vec3 {
@@ -227,12 +242,12 @@ func (t *Tool) Stroke() (s Stroke, drawn bool) {
 // Stroke3D is Stroke in the 3D world, where it goes over what is under the pointer.
 func (t *Tool) Stroke3D() (s Stroke3D, drawn bool) {
 	t.stroke = true
-	way, drawn := t.did(api.ToolStroke, "")
+	way, drawn := t.did(api.ToolStroke, api.NoControl)
 	if !drawn {
 		return s, false
 	}
 	act := t.call.Act
-	return Stroke3D{Way: way, From: act.From, To: act.To, Done: !act.GoesOn}, true
+	return Stroke3D{Way: way, From: string(act.From), To: string(act.To), Done: !act.GoesOn}, true
 }
 
 // Brush lets the user paint, with a circle around the pointer that is size wide. When a
@@ -264,7 +279,7 @@ func (t *Tool) Brush3D(size float64) (stroke []Vec3, painted bool) {
 // PreviewPlace returns where a handle of the preview is, by its name.
 func (t *Tool) PreviewPlace(handle string) (at Vec3, ok bool) {
 	for _, h := range t.call.Handles {
-		if h.Name == handle {
+		if string(h.Name) == handle {
 			return h.Place, true
 		}
 	}

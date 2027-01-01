@@ -105,10 +105,10 @@ func (m *model) handleFocused(id string) {
 
 // tinted marks a header while it is the one of what has the gizmos: a component, or a section of
 // a tool.
-func tinted(header fluidui.Element, handled fluidui.Ref[string], own string) fluidui.Element {
-	return bind(header, handled, fluidui.Target[string]{
+func tinted[K comparable](header fluidui.Element, handled fluidui.Ref[K], own K) fluidui.Element {
+	return bind(header, handled, fluidui.Target[K]{
 		Name: "handled", OneWay: true,
-		Apply: func(_ *fluidui.UI, w *fluidui.Widget, now string) error {
+		Apply: func(_ *fluidui.UI, w *fluidui.Widget, now K) error {
 			fill := paint(fluidui.ColorSecondary)
 			if now == own {
 				fill = fluidui.Solid(handledFill)

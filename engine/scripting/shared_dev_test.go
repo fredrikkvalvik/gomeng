@@ -142,7 +142,7 @@ func TestAToolFromAnotherModule(t *testing.T) {
 			require.Len(t, types.Scripts[0].Tools, 1)
 			tool := types.Scripts[0].Tools[0]
 			assert.Equal(t, "Plant", tool.Name)
-			assert.Equal(t, "example.com/forest.Forest/Plant", tool.ID, "or the program below has another one")
+			assert.Equal(t, api.ToolID("example.com/forest.Forest/Plant"), tool.ID, "or the program below has another one")
 			tree := []api.Field{{Name: "Tree", Value: valueOf(t, "pine")}}
 			answer, err := host.RunTool(api.ToolCall{Tool: tool.ID, Fields: tree, In3D: name == "deep", Act: api.ToolAct{Kind: api.ToolStroke, Places: []api.Vec3{{X: 1, Y: 2, Z: 3}}}})
 			require.NoError(t, err)

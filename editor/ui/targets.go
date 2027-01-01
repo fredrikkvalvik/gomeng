@@ -22,7 +22,7 @@ type target struct {
 }
 
 // toolName tells apart what can be open. It is the same for all entries of a table.
-func (o target) toolName(tool api.ToolType) string { return tool.ID + "/" + string(o.at.Field) }
+func (o target) toolName(tool api.ToolType) string { return string(tool.ID) + "/" + string(o.at.Field) }
 
 // value returns all that counts of a field.
 func (o target) value(field api.FieldName) api.Value {

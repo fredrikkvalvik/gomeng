@@ -2,7 +2,7 @@ package api
 
 // ToolType is a tool that a game has for a type, see script.RegisterTool.
 type ToolType struct {
-	ID   string // different for every tool
+	ID   ToolID // different for every tool
 	Name string // for the user
 }
 
@@ -33,7 +33,7 @@ type Shortcut struct {
 
 // ToolCall asks a tool what it looks like, or lets it act first.
 type ToolCall struct {
-	Tool   string   // an ID
+	Tool   ToolID
 	Key    EntryKey // of the entry that it is used on, or empty
 	Fields []Field  // of the value that it is for; a missing one is what it starts with
 	Kept   []Field  // what the user has set its own controls to, by their ID
@@ -42,7 +42,7 @@ type ToolCall struct {
 	Act        ToolAct // what the user has done with it, if anything
 	Mode       string  // the one of a workbench that is in use; another name means the first
 
-	Selected []string        // the names of the handles and spots that are, also of some that are gone
+	Selected []MarkName      // the handles, spots and rows that are, also some that are gone
 	In3D     bool            // the places below are in 3D
 	Handles  []PreviewHandle // those of the preview that it works in
 	Children []ToolChild     // what is right under the entity that it works on
@@ -51,15 +51,15 @@ type ToolCall struct {
 // ToolAct is something that the user does with a tool.
 type ToolAct struct {
 	Kind ToolActKind
-	ID   string // of the control or the mark, or the name of the command; empty for a stroke, and when all that is selected goes
+	ID   ControlID // that of a command is its name; NoControl for a stroke, and when all that is selected goes
 	// Places is where a mark was dragged to, where a line was clicked, or the way of a stroke.
 	Places []Vec3
 	By     Vec3 // how far a handle was dragged. All that are selected move with it.
 	// Right and Up are where those are for the user during a drag, each with a length of 1.
 	Right, Up Vec3
-	// Of a stroke: the names of what is under its start and its end, or empty, and if it goes
-	// on. While it does, the answer is only shown.
-	From, To string
+	// Of a stroke: what is under its start and its end, or NoMark, and if it goes on. While it
+	// does, the answer is only shown.
+	From, To MarkName
 	GoesOn   bool
 }
 
@@ -95,7 +95,7 @@ type ToolAnswer struct {
 	Remove []EntityID
 	Marks  []ToolMark
 	// Selected is what is selected now, if the tool Selects something else than before.
-	Selected []string
+	Selected []MarkName
 	Selects  bool
 	Stroke   bool    // it uses what the pointer draws
 	Brush    float64 // how large a circle to show around the pointer for that, or 0
@@ -103,8 +103,8 @@ type ToolAnswer struct {
 
 // ToolMark is something that a tool shows in the scene or the preview.
 type ToolMark struct {
-	ID     string // begins with those of its groups, as that of a control; of dots it is only that
-	Name   string // of a handle and a spot: the same without the mode or the panel that it is in
+	ID     ControlID // of dots it is only what those of their groups are
+	Name   MarkName  // of a handle and a spot
 	Kind   ToolMarkKind
 	Label  string
 	Points []Vec3 // one for a handle; if there is a Plane, their X and Y on that
@@ -182,7 +182,7 @@ type ToolEntry struct {
 
 // ToolControl is one row of a tool.
 type ToolControl struct {
-	ID    string // different for every control of a tool, with those of its groups and a slash before it
+	ID    ControlID // different for every control of a tool, except for a ToolText
 	Kind  ToolControlKind
 	Label string
 	// Panel is the one of a workbench that it is in; its ID begins with that and a slash. That of
@@ -196,7 +196,7 @@ type ToolControl struct {
 	Remembered string
 	Shape      Shape
 	In         string
-	Name       string   // what a ToolRow selects: the same as in a ToolMark
+	Name       MarkName // what a ToolRow selects
 	Value      Value    // of a slider, a switch or a choice; for a ToolRow, if it is selected
 	Low, High  float64  // of a slider
 	Choices    []string // of a choice

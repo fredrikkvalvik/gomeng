@@ -3,7 +3,6 @@ package script
 import (
 	"fmt"
 	"reflect"
-	"slices"
 
 	"github.com/fredrikkvalvik/gomeng/engine/api"
 )
@@ -62,7 +61,7 @@ type Preview interface {
 // Handle is a place in a preview that the user can drag.
 type Handle struct {
 	of    *preview
-	name  string
+	name  api.MarkName
 	start Vec3
 }
 
@@ -75,7 +74,7 @@ func (h Handle) Place() Vec2 {
 // Handle3D is a place in a 3D preview that the user can drag.
 type Handle3D struct {
 	of    *preview
-	name  string
+	name  api.MarkName
 	start Vec3
 }
 
@@ -111,7 +110,7 @@ type preview struct {
 	Key        EntryKey
 	Moved      []api.PreviewHandle // where the user has dragged handles
 	Remembered []api.Field         // what the editor has for Remember
-	Selection  []string            // what is selected in the editor
+	Selection  []api.MarkName      // what is selected in the editor
 	Changed    bool                // the engine sets it to have show called again
 
 	// The engine reads these.
@@ -203,7 +202,7 @@ func (p *preview) showAll(ctx Context) {
 	p.Repeats = !p.Spawned
 }
 
-func (p *preview) placeOf(name string, start Vec3) Vec3 {
+func (p *preview) placeOf(name api.MarkName, start Vec3) Vec3 {
 	for _, h := range p.Moved {
 		if h.Name == name {
 			return h.Place
@@ -321,18 +320,19 @@ const noSpawn = "a preview with Show cannot use Spawn as well: show everything"
 
 func (c previewContext) Selected() []string {
 	c.of.Selects = true
-	return slices.Clone(c.of.Selection)
+	return textsOf(c.of.Selection)
 }
 
 func (c previewContext) Handle(name string, start Vec2) Handle {
-	at := Vec3{X: start.X, Y: start.Y}
-	c.of.addHandle(api.PreviewHandle{Name: name, Place: at})
-	return Handle{c.of, name, at}
+	h := Handle{c.of, api.NewMarkName(name), Vec3{X: start.X, Y: start.Y}}
+	c.of.addHandle(api.PreviewHandle{Name: h.name, Place: h.start})
+	return h
 }
 
 func (c previewContext) Handle3D(name string, start Vec3) Handle3D {
-	c.of.addHandle(api.PreviewHandle{Name: name, Place: start, Is3D: true})
-	return Handle3D{c.of, name, start}
+	h := Handle3D{c.of, api.NewMarkName(name), start}
+	c.of.addHandle(api.PreviewHandle{Name: h.name, Place: start, Is3D: true})
+	return h
 }
 
 func (c previewContext) Around(size Vec3) { c.of.Around = size }

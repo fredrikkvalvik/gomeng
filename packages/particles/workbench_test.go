@@ -20,8 +20,13 @@ type bench struct {
 	effect   particles.Effect
 	section  string // the one whose gizmos are used
 	in3D     bool   // the preview
-	selected []string
+	selected []api.MarkName
 	look     api.ToolAnswer
+}
+
+// idOf returns the ID of a handle or a line of the section.
+func (b *bench) idOf(name string) api.ControlID {
+	return api.NewControlID("Part/" + b.section + "/" + name)
 }
 
 func benchFor(t *testing.T, names ...string) *bench {
@@ -38,7 +43,7 @@ func (b *bench) act(act api.ToolAct) {
 	fields, err := value.DataFields(&b.effect)
 	require.NoError(b.t, err)
 	typ := reflect.TypeFor[particles.Effect]()
-	b.look, err = script.NewHost().RunTool(api.ToolCall{Tool: typ.PkgPath() + ".Effect/workbench/Effect", Fields: fields, In3D: b.in3D, Selected: b.selected, Act: act})
+	b.look, err = script.NewHost().RunTool(api.ToolCall{Tool: api.NewToolID(typ.PkgPath() + ".Effect/workbench/Effect"), Fields: fields, In3D: b.in3D, Selected: b.selected, Act: act})
 	require.NoError(b.t, err)
 	require.NoError(b.t, value.Fill(&b.effect, b.look.Changed))
 	if b.look.Selects {
@@ -49,15 +54,19 @@ func (b *bench) act(act api.ToolAct) {
 	}
 }
 
-func (b *bench) click(id string) { b.t.Helper(); b.act(api.ToolAct{Kind: api.ToolClick, ID: id}) }
-func (b *bench) command(name string) {
+func (b *bench) click(id api.ControlID) {
 	b.t.Helper()
-	b.act(api.ToolAct{Kind: api.ToolCommand, ID: name})
+	b.act(api.ToolAct{Kind: api.ToolClick, ID: id})
 }
 
-func (b *bench) pick(row string) {
+func (b *bench) command(name string) {
 	b.t.Helper()
-	b.selected = []string{row}
+	b.act(api.ToolAct{Kind: api.ToolCommand, ID: api.NewControlID(name)})
+}
+
+func (b *bench) pick(row api.MarkName) {
+	b.t.Helper()
+	b.selected = []api.MarkName{row}
 	b.act(api.ToolAct{})
 }
 
@@ -65,7 +74,7 @@ func (b *bench) pick(row string) {
 func (b *bench) shows(want ...string) {
 	b.t.Helper()
 	var rows []string
-	of, chosen := "", ""
+	of, chosen := api.NoMark, api.NoMark
 	for _, c := range b.look.Controls {
 		switch {
 		case c.Kind == api.ToolRow && c.Value.Bool:
@@ -73,7 +82,7 @@ func (b *bench) shows(want ...string) {
 		case c.Kind == api.ToolRow:
 			rows = append(rows, c.Label)
 		case c.Kind == api.ToolField && c.Path.First() == "Parts":
-			of = strconv.Itoa(c.Path[1].Item - 1)
+			of = api.NewMarkName(strconv.Itoa(c.Path[1].Item - 1))
 		}
 	}
 	assert.Equal(b.t, want, rows)
@@ -135,7 +144,7 @@ func TestAddAPart(t *testing.T) {
 // drag moves a handle of the section, which the editor selects first.
 func (b *bench) drag(handle string, x, y float64) {
 	b.t.Helper()
-	b.selected = []string{b.selected[0], b.section + "/" + handle}
+	b.selected = []api.MarkName{b.selected[0], api.NewMarkName(b.section + "/" + handle)}
 	b.pull(handle, script.Vec3{X: x, Y: y})
 }
 

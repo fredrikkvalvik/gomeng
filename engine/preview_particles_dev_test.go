@@ -73,7 +73,7 @@ func TestPreviewOfParticles(t *testing.T) {
 	assert.Len(t, seen().flat, 7+30, "a part that the workbench adds can be seen at once")
 	done, err = g.scripts.RunTool(api.ToolCall{
 		Tool: bench.ID, Key: "fresh", Fields: done.Changed,
-		Selected: []string{"1", "Start/Tip"}, Act: api.ToolAct{Kind: api.ToolDrag, ID: "Part/Start/Tip", Places: []api.Vec3{{X: 100}}},
+		Selected: []api.MarkName{"1", "Start/Tip"}, Act: api.ToolAct{Kind: api.ToolDrag, ID: "Part/Start/Tip", Places: []api.Vec3{{X: 100}}},
 	})
 	require.NoError(t, err)
 	require.Len(t, done.Changed, 1)

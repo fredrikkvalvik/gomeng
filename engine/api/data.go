@@ -115,7 +115,7 @@ const PreviewScript ScriptName = "(preview)"
 
 // PreviewHandle is a place in a preview that the user can drag.
 type PreviewHandle struct {
-	Name  string
+	Name  MarkName
 	Place Vec3 // without a Z in 2D
 	Is3D  bool
 }

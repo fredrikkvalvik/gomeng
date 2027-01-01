@@ -169,7 +169,7 @@ func (m *workbench) useCommand(name string) {
 	}
 	m.mu.Unlock()
 	if box != nil { // or else the entry cannot be changed
-		m.actTool(box, api.ToolAct{Kind: api.ToolCommand, ID: name}, false)
+		m.actTool(box, api.ToolAct{Kind: api.ToolCommand, ID: api.NewControlID(name)}, false)
 	}
 }
 

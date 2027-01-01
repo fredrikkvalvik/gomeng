@@ -72,7 +72,8 @@ type row struct {
 	open     bool                   // for a curveRow: the large picture is there; for a toolRow: its controls are; for a toolSelectRow: it is selected
 	of       api.FieldName          // the field that a toolRow is for, if it is for one
 	tool     string                 // which one a toolRow is, or has a toolButtonRow, a toolMenuRow, a toolSelectRow or a sectionRow
-	control  string                 // the ID of a button, a menu or a section of that, or what a toolSelectRow selects
+	control  api.ControlID          // the button, the menu or the section of that
+	selects  api.MarkName           // for a toolSelectRow
 	low      float64                // where the slider of a number begins and ends; without one, both are 0
 	high     float64
 	to       session.Place   // where a useRow leads, or the entry of a header that can open its workbench

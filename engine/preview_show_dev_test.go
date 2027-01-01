@@ -112,7 +112,7 @@ func TestShowKeepsWhatIsThere(t *testing.T) {
 	assert.Equal(t, heard+1, field(t, b.p.game, a, "Heard").Int)
 	assert.Greater(t, field(t, b.p.game, a, "Age").Float, age, "nothing has started over")
 
-	b.change(func(w *editorlink.Preview) { w.Selected = []string{"gone", "a"} })
+	b.change(func(w *editorlink.Preview) { w.Selected = []api.MarkName{"gone", "a"} })
 	assert.Equal(t, "second selected", field(t, b.p.game, a, "Text").String)
 	b.change(func(w *editorlink.Preview) { w.Selected = nil })
 	assert.Equal(t, "second", field(t, b.p.game, a, "Text").String)

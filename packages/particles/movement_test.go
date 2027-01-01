@@ -24,7 +24,7 @@ func shaping(t *testing.T, section string, in3D bool, p particles.Part) *bench {
 // marks returns the names of all handles and lines of the section.
 func (b *bench) marks() (names []string) {
 	for _, m := range b.look.Marks {
-		if name, ok := strings.CutPrefix(m.ID, "Part/"+b.section+"/"); ok && m.Kind != api.ToolDots {
+		if name, ok := strings.CutPrefix(string(m.ID), "Part/"+b.section+"/"); ok && m.Kind != api.ToolDots {
 			names = append(names, name)
 		}
 	}
@@ -34,7 +34,7 @@ func (b *bench) marks() (names []string) {
 // paths returns the dots of the section: those of the path in the middle come first.
 func (b *bench) paths() (all [][]script.Vec3) {
 	for _, m := range b.look.Marks {
-		if m.Kind == api.ToolDots && strings.HasPrefix(m.ID, "Part/"+b.section) {
+		if m.Kind == api.ToolDots && strings.HasPrefix(string(m.ID), "Part/"+b.section) {
 			all = append(all, m.Points)
 		}
 	}

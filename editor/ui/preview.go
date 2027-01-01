@@ -156,7 +156,7 @@ func (p *previewPanel) gizmosNow(at *protocol.Placement) (all []gizmo) {
 		move := func(place api.Vec3) {
 			p.moveHandle(p.wanted.Table, api.PreviewHandle{Name: h.Name, Place: place, Is3D: h.Is3D})
 		}
-		g := gizmo{id: "handle/" + h.Name, name: inWords(h.Name), echoes: true}
+		g := gizmo{id: "handle/" + string(h.Name), name: inWords(h.Name), echoes: true}
 		if h.Is3D && p.newest.World != nil {
 			world := *p.newest.World
 			place := scene.Transform3D{Position: h.Place, Scale: api.Vec3{X: 1, Y: 1, Z: 1}}

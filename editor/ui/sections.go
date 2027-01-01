@@ -16,16 +16,13 @@ import (
 // their gizmos.
 
 func newToolbox(name string, stays bool) *toolbox {
-	return &toolbox{name: name, stays: stays, section: fluidui.NewProperty("")}
+	return &toolbox{name: name, stays: stays, section: fluidui.NewProperty(api.NoControl)}
 }
 
-// isIn says if a control or a mark is in a group.
-func isIn(id, group string) bool { return strings.HasPrefix(id, group+"/") }
-
-// sections are those of a tool, by their IDs.
+// sections are those of a tool.
 type sections struct {
-	selected string
-	others   []string // without those that the selected one is inside of; none if that is gone
+	selected api.ControlID
+	others   []api.ControlID // without those that the selected one is inside of; none if that is gone
 }
 
 // sections returns those that there are now. Call it with the mu of the workbench held.
@@ -36,7 +33,7 @@ func (b *toolbox) sections() sections {
 		case c.Kind != api.ToolGroup:
 		case c.ID == s.selected:
 			there = true
-		case !isIn(s.selected, c.ID):
+		case !s.selected.IsIn(c.ID):
 			s.others = append(s.others, c.ID)
 		}
 	}
@@ -47,13 +44,13 @@ func (b *toolbox) sections() sections {
 }
 
 // isFaint says if a mark only shows where it is: one in another section than the selected one.
-func (s sections) isFaint(id string) bool {
-	return !isIn(id, s.selected) && slices.ContainsFunc(s.others, func(other string) bool { return isIn(id, other) })
+func (s sections) isFaint(id api.ControlID) bool {
+	return !id.IsIn(s.selected) && slices.ContainsFunc(s.others, id.IsIn)
 }
 
-// selectSection gives the gizmos to a section of an open tool, or to all of them if it is empty.
-// It returns false if that was so already.
-func (m *workbench) selectSection(tool, id string) bool {
+// selectSection gives the gizmos to a section of an open tool, or to all of them for
+// NoControl. It returns false if that was so already.
+func (m *workbench) selectSection(tool string, id api.ControlID) bool {
 	m.mu.Lock()
 	box := m.tools.named(tool)
 	if box == nil || box.section.Get() == id {
@@ -63,7 +60,7 @@ func (m *workbench) selectSection(tool, id string) bool {
 	box.section.Set(id)
 	// What cannot be seen well is not selected either, or a key could delete it.
 	now := box.sections()
-	box.selected = slices.DeleteFunc(slices.Clone(box.selected), func(name string) bool {
+	box.selected = slices.DeleteFunc(slices.Clone(box.selected), func(name api.MarkName) bool {
 		return slices.ContainsFunc(box.look.Marks, func(m api.ToolMark) bool { return m.Name == name && now.isFaint(m.ID) })
 	})
 	m.tools.looks++
@@ -79,7 +76,7 @@ func (m *workbench) leaveSections() (left bool) {
 	open := slices.Clone(m.tools.open)
 	m.mu.Unlock()
 	for _, box := range open {
-		left = m.selectSection(box.name, "") || left
+		left = m.selectSection(box.name, api.NoControl) || left
 	}
 	return left
 }
@@ -102,7 +99,7 @@ func (m *workbench) sectionRows() (headers []row) {
 func (m *workbench) sectionOfFocus(id string) {
 	in := row{}
 	for _, r := range m.sectionRows() {
-		if isIn(id, r.key) {
+		if strings.HasPrefix(id, r.key+"/") {
 			in = r // the last one is the innermost
 		}
 	}
@@ -114,7 +111,7 @@ func (m *workbench) sectionOfFocus(id string) {
 // foldName is what the header of a row is called in workbench.folded.
 func (r row) foldName() string {
 	if r.kind == sectionRow {
-		return r.tool + "/" + r.control
+		return r.tool + "/" + string(r.control)
 	}
 	return r.label
 }

@@ -19,7 +19,7 @@ type Tool struct {
 	panel  string        // of a workbench, or empty
 	heard  bool          // the part of a workbench that runs now was told what the user did
 	failed bool          // that part did not get to its end
-	seen   map[string]bool
+	seen   map[api.ControlID]bool
 	memory memory
 
 	controls []api.ToolControl
@@ -30,7 +30,7 @@ type Tool struct {
 
 	spawn, move []api.ToolChild
 	remove      []EntityID
-	selected    []string
+	selected    []api.MarkName
 	selects     bool // the tool has chosen that
 }
 
@@ -63,7 +63,7 @@ func RegisterTool[T any](name string, run func(t *Tool, v *T)) {
 		}
 	}
 	tools[typ] = append(tools[typ], toolType{
-		ID: fullName(typ) + "/" + name, Name: name,
+		ID: api.NewToolID(fullName(typ) + "/" + name), Name: name,
 		typ:   typ,
 		by:    run,
 		fresh: func() any { return new(T) },
@@ -79,7 +79,7 @@ func toolsOf(typ reflect.Type) (all []api.ToolType) {
 	return all
 }
 
-func toolWith(id string) (toolType, bool) {
+func toolWith(id api.ToolID) (toolType, bool) {
 	for _, b := range workbenches {
 		if b.ID == id {
 			return b.toolType, true
@@ -132,7 +132,7 @@ func runTool(call api.ToolCall) (answer api.ToolAnswer, err error) {
 		return answer, err
 	}
 	run := func() *Tool {
-		t := &Tool{call: call, selected: call.Selected, target: reflect.ValueOf(v).Elem(), seen: map[string]bool{}, memory: memory{kept: call.Remembered}}
+		t := &Tool{call: call, selected: call.Selected, target: reflect.ValueOf(v).Elem(), seen: map[api.ControlID]bool{}, memory: memory{kept: call.Remembered}}
 		tool.run(t, v)
 		return t
 	}
@@ -208,15 +208,15 @@ func (t toolType) valueOf(call api.ToolCall) (any, error) {
 func (t *Tool) Entry[T any]() Ref[T] { return refTo[T](t.call.Key) }
 
 // add shows a control and returns its ID.
-func (t *Tool) add(name string, c api.ToolControl) string {
+func (t *Tool) add(name string, c api.ToolControl) api.ControlID {
 	c.ID, c.Panel = t.idOf(name), t.panel
 	t.controls = append(t.controls, c)
 	return c.ID
 }
 
 // idOf returns the ID of a control or a mark with a name.
-func (t *Tool) idOf(name string) string {
-	id := t.group + name
+func (t *Tool) idOf(name string) api.ControlID {
+	id := api.NewControlID(t.group + name)
 	if t.seen[id] {
 		panic(fmt.Sprintf("two controls are named %q: put them in groups", id))
 	}
@@ -225,7 +225,7 @@ func (t *Tool) idOf(name string) string {
 }
 
 // did returns the places of an act, if that is what the user has done now.
-func (t *Tool) did(kind api.ToolActKind, id string) ([]Vec3, bool) {
+func (t *Tool) did(kind api.ToolActKind, id api.ControlID) ([]Vec3, bool) {
 	is := t.call.Act.Kind == kind && t.call.Act.ID == id
 	t.heard = t.heard || is
 	return t.call.Act.Places, is
@@ -326,7 +326,7 @@ func (t *Tool) Button(label string) bool {
 func (t *Tool) Menu(label string, options ...string) (picked string, ok bool) {
 	id := t.add(label, api.ToolControl{Kind: api.ToolMenu, Label: label, Choices: options})
 	for _, o := range options {
-		if _, ok := t.did(api.ToolClick, id+"/"+o); ok {
+		if _, ok := t.did(api.ToolClick, api.NewControlID(o).In(id)); ok {
 			return o, true
 		}
 	}
@@ -344,7 +344,7 @@ func (t *Tool) Row(name, label string) (selected bool) {
 
 // Text shows a line of text.
 func (t *Tool) Text(text string) {
-	t.controls = append(t.controls, api.ToolControl{Kind: api.ToolText, Label: text, ID: t.group, Panel: t.panel})
+	t.controls = append(t.controls, api.ToolControl{Kind: api.ToolText, Label: text, ID: api.NewControlID(t.group), Panel: t.panel})
 }
 
 // Group shows controls together below a title, such as those for one item of a list.
@@ -358,7 +358,7 @@ func (t *Tool) FoldedGroup(title string, show func()) { t.section(title, true, s
 
 func (t *Tool) section(title string, folded bool, show func()) {
 	before := t.group
-	t.group = t.add(title, api.ToolControl{Kind: api.ToolGroup, Label: title, Folded: folded}) + "/"
+	t.group = string(t.add(title, api.ToolControl{Kind: api.ToolGroup, Label: title, Folded: folded})) + "/"
 	show()
 	t.group = before
 }

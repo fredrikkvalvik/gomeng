@@ -14,12 +14,12 @@ import (
 
 // use lets the tool act on a trajectory that goes from the left to the right, 8 units long. It
 // returns what that makes of it, and what the tool shows then.
-func use(t *testing.T, w Trajectory, selected []string, act api.ToolAct) (Trajectory, api.ToolAnswer) {
+func use(t *testing.T, w Trajectory, selected []api.MarkName, act api.ToolAct) (Trajectory, api.ToolAnswer) {
 	t.Helper()
 	fields, err := value.DataFields(&w)
 	require.NoError(t, err)
 	answer, err := script.NewHost().RunTool(api.ToolCall{
-		Tool: reflect.TypeFor[Trajectory]().PkgPath() + ".Trajectory/Way", Fields: fields, Selected: selected, Act: act,
+		Tool: api.NewToolID(reflect.TypeFor[Trajectory]().PkgPath() + ".Trajectory/Way"), Fields: fields, Selected: selected, Act: act,
 		Handles: []api.PreviewHandle{{Name: "From", Place: api.Vec3{X: -4}}, {Name: "To", Place: api.Vec3{X: 4}}},
 	})
 	require.NoError(t, err)
@@ -27,13 +27,13 @@ func use(t *testing.T, w Trajectory, selected []string, act api.ToolAct) (Trajec
 	return w, answer
 }
 
-func click(id string, at ...api.Vec3) api.ToolAct {
+func click(id api.ControlID, at ...api.Vec3) api.ToolAct {
 	return api.ToolAct{Kind: api.ToolClick, ID: id, Places: at}
 }
 
 func TestDragAPoint(t *testing.T) {
 	w := Trajectory{Shape: []Point{{Along: 0.5, Arc: 0.25}}}
-	w, look := use(t, w, []string{"Point 1"}, api.ToolAct{Kind: api.ToolDrag, ID: "Point 1", Places: []api.Vec3{{X: 0.25, Y: 0.375}}})
+	w, look := use(t, w, []api.MarkName{"Point 1"}, api.ToolAct{Kind: api.ToolDrag, ID: "Point 1", Places: []api.Vec3{{X: 0.25, Y: 0.375}}})
 	assert.Equal(t, []Point{{Along: 0.25, Arc: 0.375}}, w.Shape)
 
 	handle, line := look.Marks[1], look.Marks[0]
@@ -46,7 +46,7 @@ func TestDragAPoint(t *testing.T) {
 
 func TestAWayFromTheMiddle(t *testing.T) {
 	answer, err := script.NewHost().RunTool(api.ToolCall{
-		Tool:    reflect.TypeFor[Trajectory]().PkgPath() + ".Trajectory/Way",
+		Tool:    api.NewToolID(reflect.TypeFor[Trajectory]().PkgPath() + ".Trajectory/Way"),
 		Handles: []api.PreviewHandle{{Name: "To", Place: api.Vec3{X: 4}}},
 	})
 	require.NoError(t, err)
@@ -58,16 +58,16 @@ func TestAWayFromTheMiddle(t *testing.T) {
 func TestAddAndDeletePoints(t *testing.T) {
 	w, look := use(t, Trajectory{}, nil, click("Way", api.Vec3{X: 2}))
 	assert.Equal(t, []Point{{Along: 0.75}}, w.Shape)
-	assert.Equal(t, []string{"Point 1"}, look.Selected)
+	assert.Equal(t, []api.MarkName{"Point 1"}, look.Selected)
 	w, look = use(t, w, nil, click("Way", api.Vec3{X: -2}))
 	assert.Equal(t, []Point{{Along: 0.25}, {Along: 0.75}}, w.Shape)
-	assert.Equal(t, []string{"Point 1"}, look.Selected)
+	assert.Equal(t, []api.MarkName{"Point 1"}, look.Selected)
 
-	one, look := use(t, w, []string{"Point 2"}, api.ToolAct{Kind: api.ToolDelete})
+	one, look := use(t, w, []api.MarkName{"Point 2"}, api.ToolAct{Kind: api.ToolDelete})
 	assert.Equal(t, []Point{{Along: 0.25}}, one.Shape)
 	assert.True(t, look.Selects)
 	assert.Empty(t, look.Selected)
-	one, _ = use(t, w, []string{"Point 1"}, click("Delete the point"))
+	one, _ = use(t, w, []api.MarkName{"Point 1"}, click("Delete the point"))
 	assert.Equal(t, []Point{{Along: 0.75}}, one.Shape)
 }
 

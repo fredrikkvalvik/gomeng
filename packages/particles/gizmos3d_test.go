@@ -25,7 +25,7 @@ func (b *bench) part() particles.Part { return b.effect.Parts[0] }
 // along the Z of the world.
 func (b *bench) mark(name string) api.ToolMark {
 	b.t.Helper()
-	at := slices.IndexFunc(b.look.Marks, func(m api.ToolMark) bool { return m.ID == "Part/"+b.section+"/"+name })
+	at := slices.IndexFunc(b.look.Marks, func(m api.ToolMark) bool { return m.ID == b.idOf(name) })
 	require.GreaterOrEqual(b.t, at, 0, "there is no %s", name)
 	m := b.look.Marks[at]
 	if m.Plane != nil {
@@ -61,7 +61,7 @@ func (b *bench) pull(handle string, to script.Vec3) {
 		require.True(b.t, ok)
 		to = script.Vec3{X: x, Y: y}
 	}
-	b.act(api.ToolAct{Kind: api.ToolDrag, ID: "Part/" + b.section + "/" + handle, Places: []api.Vec3{to}})
+	b.act(api.ToolAct{Kind: api.ToolDrag, ID: b.idOf(handle), Places: []api.Vec3{to}})
 }
 
 // turn drags one of the handles that turn the cone until they say an angle. away is how far from the
@@ -70,7 +70,7 @@ func (b *bench) turn(handle string, angle, away float64) script.Vec3 {
 	b.t.Helper()
 	at := b.mark(handle).Points[0]
 	to := script.Vec2{X: script.Vec2{X: at.X, Y: at.Y}.Length() * away}.Rotated(angle)
-	b.act(api.ToolAct{Kind: api.ToolDrag, ID: "Part/" + b.section + "/" + handle, Places: []api.Vec3{{X: to.X, Y: to.Y}}})
+	b.act(api.ToolAct{Kind: api.ToolDrag, ID: b.idOf(handle), Places: []api.Vec3{{X: to.X, Y: to.Y}}})
 	return b.part().Direction
 }
 
@@ -205,7 +205,7 @@ func TestStretchTheAreaIn3D(t *testing.T) {
 	assert.Equal(t, script.Vec3{Y: 2.23, Z: 3}, pull(script.Vec3{X: -7}), "it does not turn inside out")
 	low, high := script.Vec3{}, script.Vec3{}
 	for _, m := range b.look.Marks {
-		if name := strings.TrimPrefix(m.ID, "Part/Start/"); name == "Bottom" || name == "Top" {
+		if m.ID == b.idOf("Bottom") || m.ID == b.idOf("Top") {
 			for _, at := range m.Points {
 				low = script.Vec3{X: min(low.X, at.X), Y: min(low.Y, at.Y), Z: min(low.Z, at.Z)}
 				high = script.Vec3{X: max(high.X, at.X), Y: max(high.Y, at.Y), Z: max(high.Z, at.Z)}
@@ -233,6 +233,7 @@ func TestTheConeIn3D(t *testing.T) {
 	}
 	b := benchIn3D(t, particles.Part{Lifetime: 1})
 	assert.False(t, slices.ContainsFunc(b.look.Marks, func(m api.ToolMark) bool {
-		return strings.HasPrefix(m.ID, "Part/Start/Cone") || strings.HasPrefix(m.ID, "Part/Start/Side") || strings.HasPrefix(m.ID, "Part/Start/Up")
+		id := string(m.ID)
+		return strings.HasPrefix(id, "Part/Start/Cone") || strings.HasPrefix(id, "Part/Start/Side") || strings.HasPrefix(id, "Part/Start/Up")
 	}), "nothing flies")
 }

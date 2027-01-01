@@ -100,13 +100,13 @@ func RegisterWorkbench[T any](name string, describe func(w *Workbench[T])) {
 	describe(w)
 	var b workbenchType
 	b = workbenchType{
-		ID: fullName(typ) + "/workbench/" + name, Name: name,
+		ID: api.NewToolID(fullName(typ) + "/workbench/" + name), Name: name,
 		typ:   typ,
 		by:    describe,
 		fresh: func() any { return new(T) },
 		run: func(t *Tool, v any) {
 			for _, a := range w.commands {
-				if _, now := t.did(api.ToolCommand, a.name); now {
+				if _, now := t.did(api.ToolCommand, api.NewControlID(a.name)); now {
 					t.showPart("", "command:"+a.name+"/", func() { t.heard = true; a.show(t, v.(*T)) })
 				}
 			}
@@ -145,7 +145,7 @@ func (t *Tool) showPart(panel, group string, show func()) {
 	defer func() {
 		if problem := recover(); problem != nil {
 			t.controls = append(t.controls, api.ToolControl{Kind: api.ToolProblem, Label: fmt.Sprint(problem), Panel: panel})
-			if t.call.Act.Kind != 0 && (t.heard || strings.HasPrefix(t.call.Act.ID, group)) {
+			if t.call.Act.Kind != 0 && (t.heard || strings.HasPrefix(string(t.call.Act.ID), group)) {
 				t.failed = true
 			}
 		}

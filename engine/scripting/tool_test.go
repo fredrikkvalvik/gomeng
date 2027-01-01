@@ -12,14 +12,14 @@ import (
 )
 
 // toolOf returns the ID of a tool.
-func toolOf(t *testing.T, all []api.ToolType, name string) string {
+func toolOf(t *testing.T, all []api.ToolType, name string) api.ToolID {
 	t.Helper()
 	at := slices.IndexFunc(all, func(o api.ToolType) bool { return o.Name == name })
 	require.GreaterOrEqual(t, at, 0, "there is no tool %s in %v", name, all)
 	return all[at].ID
 }
 
-func chartTool(t *testing.T, h scripting.Host, name string) string {
+func chartTool(t *testing.T, h scripting.Host, name string) api.ToolID {
 	t.Helper()
 	types, err := h.Types()
 	require.NoError(t, err)
@@ -84,11 +84,11 @@ func TestToolWithGroups(t *testing.T) {
 	done, err := h.RunTool(call)
 	require.NoError(t, err)
 	assert.Equal(t, []api.Field{{Name: "Waves", Value: valueOf(t, []wave{{"rat", 6}})}}, done.Changed)
-	var ids []string
+	var ids []api.ControlID
 	for _, c := range done.Controls {
 		ids = append(ids, c.ID)
 	}
-	assert.Equal(t, []string{"Wave 1", "Wave 1/Waves.item 1.Count", "Wave 1/Remove", "Add"}, ids)
+	assert.Equal(t, []api.ControlID{"Wave 1", "Wave 1/Waves.item 1.Count", "Wave 1/Remove", "Add"}, ids)
 	assert.Equal(t, api.PathTo("Waves").At(0).Into("Count"), done.Controls[1].Path)
 }
 
@@ -97,18 +97,18 @@ func TestToolWithSections(t *testing.T) {
 	h := newHost(t)
 	look, err := h.RunTool(api.ToolCall{Tool: chartTool(t, h, "Sections")})
 	require.NoError(t, err)
-	folded := map[string]bool{}
+	folded := map[api.ControlID]bool{}
 	for _, c := range look.Controls {
 		if c.Kind == api.ToolGroup {
 			folded[c.ID] = c.Folded
 		}
 	}
-	assert.Equal(t, map[string]bool{"Seed": false, "More": true}, folded)
-	var ids []string
+	assert.Equal(t, map[api.ControlID]bool{"Seed": false, "More": true}, folded)
+	var ids []api.ControlID
 	for _, m := range look.Marks {
 		ids = append(ids, m.ID)
 	}
-	assert.Equal(t, []string{"Seed/Grain", "Seed/", "More/Edge", ""}, ids)
+	assert.Equal(t, []api.ControlID{"Seed/Grain", "Seed/", "More/Edge", ""}, ids)
 }
 
 func TestToolWithRowsToSelect(t *testing.T) {
@@ -120,7 +120,7 @@ func TestToolWithRowsToSelect(t *testing.T) {
 	look, err := h.RunTool(api.ToolCall{
 		Tool:     chartTool(t, h, "Pick"),
 		Fields:   []api.Field{{Name: "Waves", Value: valueOf(t, []wave{{"bat", 5}, {"rat", 6}})}},
-		Selected: []string{"Waves/1"},
+		Selected: []api.MarkName{"Waves/1"},
 	})
 	require.NoError(t, err)
 	assert.Equal(t, []api.ToolControl{
@@ -190,7 +190,7 @@ func digging(t *testing.T, act api.ToolAct) (scripting.Host, api.ToolCall) {
 
 func TestToolShowsMarks(t *testing.T) {
 	h, call := digging(t, api.ToolAct{})
-	call.Selected = []string{"Point 1"}
+	call.Selected = []api.MarkName{"Point 1"}
 	look, err := h.RunTool(call)
 	require.NoError(t, err)
 	plane := &api.Plane{X: api.Vec3{X: 10}, Y: api.Vec3{Y: -1}}
@@ -211,15 +211,15 @@ func TestToolActsOnMarks(t *testing.T) {
 	for name, test := range map[string]struct {
 		act  api.ToolAct
 		way  []api.Vec2
-		says []string // the names of what is selected then
+		says []api.MarkName // what is selected then
 	}{
 		"drag":   {api.ToolAct{Kind: api.ToolDrag, ID: "Point 1", Places: place}, []api.Vec2{{X: 1}, {X: 5, Y: 6}}, nil},
 		"delete": {api.ToolAct{Kind: api.ToolDelete}, []api.Vec2{{X: 2, Y: 3}}, nil},
-		"add":    {api.ToolAct{Kind: api.ToolClick, ID: "Way", Places: place}, []api.Vec2{{X: 1}, {X: 2, Y: 3}, {X: 5, Y: 6}}, []string{"Point 2"}},
+		"add":    {api.ToolAct{Kind: api.ToolClick, ID: "Way", Places: place}, []api.Vec2{{X: 1}, {X: 2, Y: 3}, {X: 5, Y: 6}}, []api.MarkName{"Point 2"}},
 	} {
 		t.Run(name, func(t *testing.T) {
 			h, call := digging(t, test.act)
-			call.Selected = []string{"Point 0"}
+			call.Selected = []api.MarkName{"Point 0"}
 			done, err := h.RunTool(call)
 			require.NoError(t, err)
 			assert.Equal(t, []api.Field{{Name: "Way", Value: valueOf(t, test.way)}}, done.Changed)
